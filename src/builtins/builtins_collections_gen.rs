@@ -5,6 +5,7 @@
 //
 // From src/builtins/builtins-collections-gen.cc, src/builtins/builtins-collections-gen.h
 
+use crate::lib::type_traits;
 use crate::lib::source_location::source_location_impl;
 use crate::src::baseline::baseline_compiler::Call;
 use crate::src::codegen::tnode::TNode;
@@ -121,8 +122,6 @@ use crate::src::codegen::code_stub_assembler::{
     CodeStubArguments, CodeStubAssembler, PrototypeCheckAssembler, SlackTrackingMode,
 };
 #[cfg(feature = "builtins")]
-use crate::src::codegen::define_code_stub_assembler_macros::{bind_2, bind_3};
-#[cfg(feature = "builtins")]
 use crate::src::codegen::interface_descriptors::{
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_21, ArrayIncludesHoleyDoublesDescriptorParameterIndices_47,
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_48, ArrayIncludesHoleyDoublesDescriptorParameterIndices_49,
@@ -136,8 +135,6 @@ use crate::builtin_definitions::builtin;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_source_location::SourceLocation;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::type_traits;
-#[cfg(not(feature = "libv8.so"))]
 use crate::lib::functional::{ConstructTestBodyClosure, __policy_storage, function, function_2, function_5, function_7};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::initializer_list::initializer_list;
@@ -146,7 +143,7 @@ use crate::lib::optional::{NULLOPT, optional};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::source_location::source_location;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::{tie, tie_3, tuple_2};
+use crate::lib::tuple::{tie_with_2_args, tie_with_3_args, tuple_2};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::type_traits::CallWithArgs;
 #[cfg(not(feature = "libv8.so"))]
@@ -175,9 +172,9 @@ use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::MachineType;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::tnode::{
-    BoolT, Float64T, Int32T, IntPtrT, IntegralT, MachineRepresentationOf, PHI_MACHINE_REPRESENTATION_OF,
-    PHI_MACHINE_REPRESENTATION_OF_BOOLEAN, PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_OBJECT,
-    Uint32T, Word32T, Word64T, WordT,
+    BoolT, Float64T, Int32T, IntPtrT, IntegralT, MachineRepresentationOf, MachineTypeOfSmi, MachineTypeOf_2,
+    PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_BOOLEAN, PHI_MACHINE_REPRESENTATION_OF_JS_ANY,
+    PHI_MACHINE_REPRESENTATION_OF_OBJECT, Uint32T, Word32T, Word64T,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::globals::{BranchHint, GotoHint, IterationKind, SMI_HASH_MASK, TAGGED_SIZE};
@@ -185,9 +182,9 @@ use crate::src::common::globals::{BranchHint, GotoHint, IterationKind, SMI_HASH_
 use crate::src::common::message_template::MessageTemplate;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::code_assembler::{
-    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeJSReceiver, CodeAssemblerLabel,
-    CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable, ScopedExceptionHandler,
-    TypedCodeAssemblerVariable, cast_2, cast_4,
+    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
+    CodeAssemblerState, CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast, cast_3,
+    cast_4,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::execution::isolate::Isolate;
@@ -210,9 +207,11 @@ use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::elements_kind::ElementsKind;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_array::{ArrayList, ELEMENT_SIZE, FixedArray};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::fixed_array_base::FixedArrayBase;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::hash_table::{
     ELEMENTS_START_INDEX, ENTRY_KEY_INDEX, ENTRY_SIZE, EphemeronHashTable, EphemeronHashTableShape, HashTableBase,
@@ -222,8 +221,6 @@ use crate::src::objects::hash_table::{
 use crate::src::objects::heap_number::HeapNumber;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::heap_object::HeapObject;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::hole::TheHole;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::instance_type::THIN_STRING_TAG_BIT;
 #[cfg(not(feature = "libv8.so"))]
@@ -237,15 +234,15 @@ use crate::src::objects::js_collection_iterator::JSCollectionIterator;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::js_function::JSFunction;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::js_objects::{JSMessageObject, JSObject, JSReceiver};
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::map::Map;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::name::Name;
+use crate::src::objects::name::{Name, Symbol};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::objects::{HASH_BITS, WriteBarrierMode};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::oddball::{Boolean, True, Undefined};
+use crate::src::objects::oddball::{Boolean, Undefined};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::ordered_hash_table::{
     CLEARED_TABLE_SENTINEL, INITIAL_CAPACITY, NOT_FOUND, OrderedHashMap, OrderedHashSet, OrderedHashTable,
@@ -257,13 +254,9 @@ use crate::src::objects::smi::Smi;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::string::{InternalizedString, String, ThinString};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::struct_::Tuple2;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::tagged::ReadOnly;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::union::{
-    JSAny, JSAnyNotSmi, MaybeObject, Number, Union, Union4, UnionHeapObject, UnionStringArrayList,
-};
+use crate::src::objects::union::{JSAny, JSAnyNotSmi, UnionStringArrayList};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::roots::roots::RootIndex;
 #[cfg(not(feature = "libv8.so"))]
@@ -272,6 +265,12 @@ use crate::src::runtime::runtime::FunctionId;
 use crate::src::zone::zone_containers::CodeAssemblerVariableList;
 #[cfg(not(feature = "libv8.so"))]
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use std::marker::PhantomData;
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::heap::Heap, src::objects::heap_object::is_property_cell_heap_object};
 
 #[cfg(feature = "builtins")]
 #[repr(C)]
@@ -391,7 +390,7 @@ pub struct BaseCollectionsAssemblerVtable {
 pub static BASE_COLLECTIONS_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<BaseCollectionsAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BaseCollectionsAssemblerVtable {
             destroy: BaseCollectionsAssembler::destroy,
             delete: |p0| unsafe {
@@ -469,7 +468,7 @@ impl AddNewToOrderedHashSetClosure {
         CollectionsBuiltinsAssembler::unsafe_store_key_in_ordered_hash_set_entry(
             (*this).this_,
             table,
-            TNode::<Object>::from_t_node_js_any((*this).key),
+            TNode::from_t_node_js_any((*this).key),
             entry_start,
         );
     }
@@ -517,7 +516,7 @@ impl CollectionsBuiltinsAssembler {
         TNode<FixedArray>: New<TNode<CollectionType>, CollectionType>,
         OrderedHashTable<CollectionType, N>: HashTableStartIndex,
     {
-        Self::load_key_from_ordered_hash_table_entry::<CollectionType, N>(this, table, entry, CheckBounds::DebugOnly)
+        Self::load_key_from_ordered_hash_table_entry::<_, N>(this, table, entry, CheckBounds::DebugOnly)
     }
 
     /// Builds code that finds OrderedHashTable entry for a key with hash code
@@ -550,16 +549,16 @@ impl CollectionsBuiltinsAssembler {
         // Get the index of the bucket.
         let number_of_buckets = CodeStubAssembler::positive_smi_to_uint32(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::unsafe_load_fixed_array_element_i32(
                     &raw mut (*this).base.base,
                     <TNode<FixedArray> as New<TNode<CollectionType>, CollectionType>>::new(table),
                     OrderedHashTable::<CollectionType, N>::number_of_buckets_index::<M>(),
-                    0,
+                    0
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         let bucket = CodeAssembler::word32_and_uint32_t(
             &raw mut (*this).base.base.base_code_assembler,
@@ -572,29 +571,29 @@ impl CollectionsBuiltinsAssembler {
         );
         let first_entry = CodeStubAssembler::smi_untag(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::unsafe_load_fixed_array_element(
                     &raw mut (*this).base.base,
                     <TNode<FixedArray> as New<TNode<CollectionType>, CollectionType>>::new(table),
                     CodeAssembler::signed_word_t(
                         &raw mut (*this).base.base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                        TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                             &raw mut (*this).base.base.base_code_assembler,
-                            TNode::<Word32T>::from_t_node_uint32_t(bucket),
-                        )),
+                            TNode::from_t_node_uint32_t(bucket)
+                        ))
                     ),
                     <OrderedHashTable<CollectionType, N> as HashTableStartIndex>::hash_table_start_index()
-                        .wrapping_mul(TAGGED_SIZE),
+                        .wrapping_mul(TAGGED_SIZE)
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         let number_of_buckets_intptr = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+            TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(number_of_buckets),
+                TNode::from_t_node_uint32_t(number_of_buckets),
             )),
         );
         // Walk the bucket chain.
@@ -629,14 +628,14 @@ impl CollectionsBuiltinsAssembler {
                 )
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-            bind_2!(this, loop_);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, loop_);
             // If the entry index is the not-found sentinel, we are done.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+                TNode::from_t_node(CodeAssembler::int_ptr_equal(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry)),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_entry)),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base.base_code_assembler,
                         NOT_FOUND as isize,
                     )),
@@ -650,30 +649,28 @@ impl CollectionsBuiltinsAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeAssembler::int_ptr_mul(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_entry),
                     CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, K as isize),
                 ),
                 number_of_buckets_intptr,
             );
             // Load the key from the entry.
-            let candidate_key =
-                TNode::<Object>::from_t_node_js_any(Self::unsafe_load_key_from_ordered_hash_table_entry::<
-                    CollectionType,
-                    N,
-                >(this, table, entry_start));
+            let candidate_key = TNode::<Object>::from_t_node_js_any(
+                Self::unsafe_load_key_from_ordered_hash_table_entry::<_, N>(this, table, entry_start),
+            );
             <function_7<*mut TNode<Object>, *mut CodeAssemblerLabel>>::call_object(
                 key_compare,
                 candidate_key,
                 if_key_found,
                 continue_next_entry,
             );
-            bind_2!(this, continue_next_entry);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, continue_next_entry);
             // Load the index of the next entry in the bucket chain.
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_entry,
                 CodeStubAssembler::smi_untag(
                     &raw mut (*this).base.base,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                    cast!(
                         &raw mut (*this).base.base.base_code_assembler,
                         CodeStubAssembler::unsafe_load_fixed_array_element(
                             &raw mut (*this).base.base,
@@ -681,16 +678,16 @@ impl CollectionsBuiltinsAssembler {
                             entry_start,
                             <OrderedHashTable<CollectionType, N> as HashTableStartIndex>::hash_table_start_index()
                                 .wrapping_add(L)
-                                .wrapping_mul(TAGGED_SIZE),
+                                .wrapping_mul(TAGGED_SIZE)
                         ),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        Smi
+                    ),
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
         }
-        bind_2!(this, if_key_found);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(entry_start_position, entry_start);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_found);
+        TypedCodeAssemblerVariable::assign(entry_start_position, entry_start);
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, entry_found);
     }
 
@@ -720,13 +717,13 @@ impl CollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             Self::compute_unseeded_hash(this, key_untagged),
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             result,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(hash),
+                    TNode::from_t_node_uint32_t(hash),
                 )),
             ),
         );
@@ -739,10 +736,10 @@ impl CollectionsBuiltinsAssembler {
                 FindOrderedHashTableEntryForSmiKeyClosure::<CollectionType> {
                     this_: this,
                     smi_key: &raw mut smi_key,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
-            Self::find_ordered_hash_table_entry::<CollectionType, N, M, K, L>(
+            Self::find_ordered_hash_table_entry::<_, N, M, K, L>(
                 this,
                 table,
                 hash,
@@ -777,15 +774,15 @@ impl CollectionsBuiltinsAssembler {
     {
         let hash = CodeStubAssembler::load_name_hash_assume_computed(
             &raw mut (*this).base.base,
-            TNode::<Name>::from_t_node_string(key_tagged),
+            TNode::from_t_node_string(key_tagged),
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             result,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(hash),
+                    TNode::from_t_node_uint32_t(hash),
                 )),
             ),
         );
@@ -798,10 +795,10 @@ impl CollectionsBuiltinsAssembler {
                 FindOrderedHashTableEntryForStringKeyClosure::<CollectionType> {
                     this_: this,
                     key_tagged: &raw mut key_tagged,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
-            Self::find_ordered_hash_table_entry::<CollectionType, N, M, K, L>(
+            Self::find_ordered_hash_table_entry::<_, N, M, K, L>(
                 this,
                 table,
                 hash,
@@ -831,20 +828,20 @@ impl CollectionsBuiltinsAssembler {
         TNode<FixedArray>: New<TNode<CollectionType>, CollectionType>,
         OrderedHashTable<CollectionType, N>: HashTableStartIndex,
     {
-        let hash = Self::call_get_hash_raw(this, TNode::<HeapObject>::from_t_node_heap_number(key_heap_number));
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        let hash = Self::call_get_hash_raw(this, TNode::from_t_node_heap_number(key_heap_number));
+        TypedCodeAssemblerVariable::assign(
             result,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(hash),
+                    TNode::from_t_node_uint32_t(hash),
                 )),
             ),
         );
         let key_float = CodeStubAssembler::load_heap_number_value(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_heap_number(key_heap_number),
+            TNode::from_t_node_heap_number(key_heap_number),
         );
         {
             rt::temp!(t, function_7<*mut TNode<Object>, *mut CodeAssemblerLabel>);
@@ -855,10 +852,10 @@ impl CollectionsBuiltinsAssembler {
                 FindOrderedHashTableEntryForHeapNumberKeyClosure::<CollectionType> {
                     this_: this,
                     key_float: &raw const key_float,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
-            Self::find_ordered_hash_table_entry::<CollectionType, N, M, K, L>(
+            Self::find_ordered_hash_table_entry::<_, N, M, K, L>(
                 this,
                 table,
                 hash,
@@ -888,14 +885,14 @@ impl CollectionsBuiltinsAssembler {
         TNode<FixedArray>: New<TNode<CollectionType>, CollectionType>,
         OrderedHashTable<CollectionType, N>: HashTableStartIndex,
     {
-        let hash = Self::call_get_hash_raw(this, TNode::<HeapObject>::from_t_node_bigint(key_big_int));
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        let hash = Self::call_get_hash_raw(this, TNode::from_t_node_bigint(key_big_int));
+        TypedCodeAssemblerVariable::assign(
             result,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(hash),
+                    TNode::from_t_node_uint32_t(hash),
                 )),
             ),
         );
@@ -908,10 +905,10 @@ impl CollectionsBuiltinsAssembler {
                 FindOrderedHashTableEntryForBigIntKeyClosure::<CollectionType> {
                     this_: this,
                     key_big_int: &raw mut key_big_int,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
-            Self::find_ordered_hash_table_entry::<CollectionType, N, M, K, L>(
+            Self::find_ordered_hash_table_entry::<_, N, M, K, L>(
                 this,
                 table,
                 hash,
@@ -947,13 +944,13 @@ impl CollectionsBuiltinsAssembler {
         OrderedHashTable<CollectionType, N>: HashTableStartIndex,
     {
         let hash = Self::get_hash(this, key_heap_object);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             result,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(hash),
+                    TNode::from_t_node_uint32_t(hash),
                 )),
             ),
         );
@@ -966,10 +963,10 @@ impl CollectionsBuiltinsAssembler {
                 FindOrderedHashTableEntryForOtherKeyClosure::<CollectionType> {
                     this_: this,
                     key_heap_object: &raw mut key_heap_object,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
-            Self::find_ordered_hash_table_entry::<CollectionType, N, M, K, L>(
+            Self::find_ordered_hash_table_entry::<_, N, M, K, L>(
                 this,
                 table,
                 hash,
@@ -979,6 +976,130 @@ impl CollectionsBuiltinsAssembler {
                 not_found,
             );
         }
+    }
+
+    pub unsafe fn transition<TableType: Copy, const N: u8, const M: i32, const K: i32>(
+        this: *mut Self,
+        table: TNode<TableType>,
+        index: TNode<IntPtrT>,
+        update_in_transition: *const function_5<*const __policy_storage, *mut TNode<TableType>, *mut TNode<IntPtrT>>,
+    ) -> pair<TNode<TableType>, TNode<IntPtrT>>
+    where
+        TNode<HeapObject>: New<TNode<TableType>, TableType>,
+    {
+        rt::object!(
+            TypedCodeAssemblerVariable<IntPtrT>,
+            var_index = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
+                { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
+            >(index, &raw mut (*this).base.base.base_code_assembler)
+        );
+        rt::object!(
+            TypedCodeAssemblerVariable<TableType>,
+            var_table = TypedCodeAssemblerVariable::<TableType>::construct_with_initial_value::<N>(
+                table,
+                &raw mut (*this).base.base.base_code_assembler
+            )
+        );
+        rt::object!(
+            if_done = CodeAssemblerLabel::construct(
+                &raw mut (*this).base.base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        rt::object!(
+            if_transition = CodeAssemblerLabel::construct(
+                &raw mut (*this).base.base.base_code_assembler,
+                CodeAssemblerLabelType::Deferred
+            )
+        );
+        CodeAssembler::branch_integral_t(
+            &raw mut (*this).base.base.base_code_assembler,
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
+                &raw mut (*this).base.base,
+                TNode::from_t_node_object(CodeStubAssembler::load_object_field(
+                    &raw mut (*this).base.base,
+                    <TNode<HeapObject> as New<TNode<TableType>, TableType>>::new(TypedCodeAssemblerVariable::value(
+                        var_table,
+                    )),
+                    OrderedHashTable::<TableType, M>::next_table_offset::<K>(),
+                )),
+            )),
+            if_done,
+            if_transition,
+            BranchHint::None,
+        );
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_transition);
+        {
+            rt::object!(
+                loop_ = CodeAssemblerLabel::construct_with_vars(
+                    &raw mut (*this).base.base.base_code_assembler,
+                    initializer_list::of(&[
+                        var_table as *mut CodeAssemblerVariable,
+                        var_index as *mut CodeAssemblerVariable
+                    ]),
+                    CodeAssemblerLabelType::NonDeferred
+                )
+            );
+            rt::object!(
+                done_loop = CodeAssemblerLabel::construct(
+                    &raw mut (*this).base.base.base_code_assembler,
+                    CodeAssemblerLabelType::NonDeferred
+                )
+            );
+            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, loop_);
+            let current_table = TypedCodeAssemblerVariable::value(var_table);
+            let current_index = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index);
+            let next_table = CodeStubAssembler::load_object_field(
+                &raw mut (*this).base.base,
+                <TNode<HeapObject> as New<TNode<TableType>, TableType>>::new(current_table),
+                OrderedHashTable::<TableType, M>::next_table_offset::<K>(),
+            );
+            CodeAssembler::goto_if(
+                &raw mut (*this).base.base.base_code_assembler,
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
+                    &raw mut (*this).base.base,
+                    TNode::from_t_node_object(next_table),
+                )),
+                done_loop,
+                GotoHint::None,
+            );
+            TypedCodeAssemblerVariable::assign(
+                var_table,
+                cast!(&raw mut (*this).base.base.base_code_assembler, next_table, TableType),
+            );
+            TypedCodeAssemblerVariable::assign(
+                var_index,
+                CodeStubAssembler::smi_untag(
+                    &raw mut (*this).base.base,
+                    cast!(
+                        &raw mut (*this).base.base.base_code_assembler,
+                        CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
+                            &raw mut (*this).base.base.base_code_assembler,
+                            builtin::OrderedHashTableHealIndex,
+                            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(&raw mut (*this).base.base)),
+                            current_table,
+                            CodeStubAssembler::smi_tag(&raw mut (*this).base.base, current_index)
+                        ),
+                        Smi
+                    ),
+                ),
+            );
+            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, done_loop);
+            // Update with the new {table} and {index}.
+            function_5::<*const __policy_storage, *mut TNode<TableType>, *mut TNode<IntPtrT>>::call(
+                update_in_transition,
+                TypedCodeAssemblerVariable::value(var_table),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index),
+            );
+            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_done);
+        }
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_done);
+        pair::with_u1(
+            TypedCodeAssemblerVariable::value(var_table),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index),
+        )
     }
 
     pub unsafe fn next_skip_hash_table_holes<TableType: Copy, const N: i32, const M: i32, const K: i32>(
@@ -1014,7 +1135,7 @@ impl CollectionsBuiltinsAssembler {
             number_of_elements,
             number_of_deleted_elements,
         );
-        Self::next_skip_hash_table_holes_int32_t::<TableType, K, N>(
+        Self::next_skip_hash_table_holes_int32_t::<_, K, N>(
             this,
             table,
             number_of_buckets,
@@ -1060,13 +1181,13 @@ impl CollectionsBuiltinsAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-        bind_2!(this, loop_);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, loop_);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int32_less_than(
+            TNode::from_t_node(CodeAssembler::int32_less_than(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(TypedCodeAssemblerVariable::<Int32T>::value(var_index)),
-                TNode::<Word32T>::from_t_node_int32_t(used_capacity),
+                TNode::from_t_node_int32_t(TypedCodeAssemblerVariable::value(var_index)),
+                TNode::from_t_node_int32_t(used_capacity),
             )),
             if_end,
             GotoHint::None,
@@ -1075,29 +1196,29 @@ impl CollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             CodeAssembler::int32_mul(
                 &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<Int32T>::value(var_index),
+                TypedCodeAssemblerVariable::value(var_index),
                 CodeAssembler::int32_constant(&raw mut (*this).base.base.base_code_assembler, N),
             ),
             number_of_buckets,
         );
-        let entry_key = Self::unsafe_load_key_from_ordered_hash_table_entry::<TableType, M>(
+        let entry_key = Self::unsafe_load_key_from_ordered_hash_table_entry::<_, M>(
             this,
             table,
             CodeStubAssembler::change_positive_int32_to_int_ptr(&raw mut (*this).base.base, entry_start_position),
         );
-        TypedCodeAssemblerVariable::<Int32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_index,
             CodeAssembler::int32_add(
                 &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<Int32T>::value(var_index),
+                TypedCodeAssemblerVariable::value(var_index),
                 CodeAssembler::int32_constant(&raw mut (*this).base.base.base_code_assembler, 1),
             ),
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_hash_table_hole(
+            TNode::from_t_node(CodeStubAssembler::is_hash_table_hole(
                 &raw mut (*this).base.base,
-                TNode::<Object>::from_t_node_js_any(entry_key),
+                TNode::from_t_node_js_any(entry_key),
                 SourceLocation::current(source_location {
                     __ptr: <TableType as NextSkipHashTableHolesValue>::value().p(),
                 }),
@@ -1106,13 +1227,13 @@ impl CollectionsBuiltinsAssembler {
             done_loop,
             BranchHint::None,
         );
-        bind_2!(this, done_loop);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done_loop);
         let a = CodeStubAssembler::change_positive_int32_to_int_ptr(&raw mut (*this).base.base, entry_start_position);
         let a_2 = CodeStubAssembler::change_positive_int32_to_int_ptr(
             &raw mut (*this).base.base,
-            TypedCodeAssemblerVariable::<Int32T>::value(var_index),
+            TypedCodeAssemblerVariable::value(var_index),
         );
-        TupleJSAnyIntPtrT::with_3_u(entry_key, a, a_2)
+        TupleJSAnyIntPtrT::with_3_values_0(entry_key, a, a_2)
     }
 
     /// Direct iteration helpers.
@@ -1133,7 +1254,7 @@ impl CollectionsBuiltinsAssembler {
         let mut key = TNode::<JSAny>::new();
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut next_index = TNode::<IntPtrT>::new();
-        let mut t = Self::next_skip_hash_table_holes_int32_t::<CollectionType, N, M>(
+        let mut t = Self::next_skip_hash_table_holes_int32_t::<_, N, M>(
             this,
             table,
             number_of_buckets,
@@ -1142,11 +1263,7 @@ impl CollectionsBuiltinsAssembler {
             if_end,
         );
         TupleJSAnyRef::assign_js_any(
-            &mut tie_3::<*mut TNode<JSAny>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                &raw mut key,
-                &raw mut entry_start_position,
-                &raw mut next_index,
-            ),
+            &mut tie_with_3_args(&raw mut key, &raw mut entry_start_position, &raw mut next_index),
             &raw mut t,
         );
         TorqueStructKeyIndexPair { key, index: next_index }
@@ -1167,13 +1284,9 @@ impl CollectionsBuiltinsAssembler {
         let mut key = TNode::<JSAny>::new();
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut next_index = TNode::<IntPtrT>::new();
-        let mut t = Self::next_skip_hash_table_holes::<CollectionType, N, M, K>(this, table, index, if_end);
+        let mut t = Self::next_skip_hash_table_holes::<_, N, M, K>(this, table, index, if_end);
         TupleJSAnyRef::assign_js_any(
-            &mut tie_3::<*mut TNode<JSAny>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                &raw mut key,
-                &raw mut entry_start_position,
-                &raw mut next_index,
-            ),
+            &mut tie_with_3_args(&raw mut key, &raw mut entry_start_position, &raw mut next_index),
             &raw mut t,
         );
         TorqueStructKeyIndexPair { key, index: next_index }
@@ -1243,7 +1356,7 @@ impl CollectionsBuiltinsAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        Self::try_lookup_ordered_hash_table_index::<CollectionType, M, K, L, N2>(
+        Self::try_lookup_ordered_hash_table_index::<_, M, K, L, N2>(
             this,
             table,
             key,
@@ -1251,12 +1364,12 @@ impl CollectionsBuiltinsAssembler {
             entry_found,
             not_found,
         );
-        bind_2!(this, entry_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, entry_found);
         // If we found the entry, we just store the value there.
         function_5::<*const __policy_storage, *mut TNode<CollectionType>, *mut TNode<IntPtrT>>::call(
             store_at_existing_entry,
             table,
-            TypedCodeAssemblerVariable::<IntPtrT>::value(entry_start_position_or_hash),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(entry_start_position_or_hash),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
         rt::object!(
@@ -1277,13 +1390,13 @@ impl CollectionsBuiltinsAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        bind_2!(this, not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, not_found);
         // If the key is a Smi, we know the hash has been computed.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(key)),
+                TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(key)),
             )),
             add_entry,
             GotoHint::None,
@@ -1291,12 +1404,12 @@ impl CollectionsBuiltinsAssembler {
         // If we have a hash code, we can start adding the new entry.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_greater_than(
+            TNode::from_t_node(CodeAssembler::int_ptr_greater_than(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                     entry_start_position_or_hash,
                 )),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base.base_code_assembler,
                     0,
                 )),
@@ -1305,24 +1418,22 @@ impl CollectionsBuiltinsAssembler {
             GotoHint::None,
         );
         // Otherwise, go to runtime to compute the hash code.
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             entry_start_position_or_hash,
             CodeStubAssembler::smi_untag(
                 &raw mut (*this).base.base,
                 Self::call_get_or_create_hash_raw(
                     this,
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
+                    cast!(
                         &raw mut (*this).base.base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<JSAny>::value(key),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        TypedCodeAssemblerVariable::value(key),
+                        HeapObject
+                    ),
                 ),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, add_entry);
-        bind_2!(this, add_entry);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, add_entry);
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             number_of_buckets = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
@@ -1336,25 +1447,25 @@ impl CollectionsBuiltinsAssembler {
             >(&raw mut (*this).base.base.base_code_assembler)
         );
         // Check we have enough space for the entry.
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             number_of_buckets,
             CodeStubAssembler::positive_smi_untag(
                 &raw mut (*this).base.base,
-                <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
                     &raw mut (*this).base.base.base_code_assembler,
                     CodeStubAssembler::unsafe_load_fixed_array_element_i32(
                         &raw mut (*this).base.base,
                         <TNode<FixedArray> as New<TNode<CollectionType>, CollectionType>>::new(table),
                         OrderedHashTable::<CollectionType, M>::number_of_buckets_index::<K>(),
-                        0,
+                        0
                     ),
-                    rt::EMPTY.as_ptr(),
-                )),
+                    Smi
+                ),
             ),
         );
         let capacity = CodeAssembler::word_shl_word_t_i32(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(number_of_buckets)),
+            TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(number_of_buckets)),
             1,
         );
         let number_of_elements = CodeStubAssembler::load_and_untag_positive_smi_object_field(
@@ -1364,17 +1475,17 @@ impl CollectionsBuiltinsAssembler {
         );
         let number_of_deleted = CodeStubAssembler::positive_smi_untag(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
                     <TNode<HeapObject> as New<TNode<CollectionType>, CollectionType>>::new(table),
-                    OrderedHashTable::<CollectionType, M>::number_of_deleted_elements_offset::<K>(),
+                    OrderedHashTable::<CollectionType, M>::number_of_deleted_elements_offset::<K>()
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             occupancy,
             CodeAssembler::int_ptr_add(
                 &raw mut (*this).base.base.base_code_assembler,
@@ -1384,9 +1495,9 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+            TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(occupancy)),
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(occupancy)),
                 capacity,
             )),
             store_new_entry,
@@ -1394,50 +1505,47 @@ impl CollectionsBuiltinsAssembler {
         );
         // We do not have enough space, grow the table and reload the relevant
         // fields.
-        TypedCodeAssemblerVariable::<CollectionType>::assign(
-            table_var,
-            function_2::<TNode<CollectionType>>::call(grow),
-        );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(table_var, function_2::call(grow));
+        TypedCodeAssemblerVariable::assign(
             number_of_buckets,
             CodeStubAssembler::positive_smi_untag(
                 &raw mut (*this).base.base,
-                <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
                     &raw mut (*this).base.base.base_code_assembler,
                     CodeStubAssembler::unsafe_load_fixed_array_element_i32(
                         &raw mut (*this).base.base,
                         <TNode<FixedArray> as New<TNode<CollectionType>, CollectionType>>::new(
-                            TypedCodeAssemblerVariable::<CollectionType>::value(table_var),
+                            TypedCodeAssemblerVariable::value(table_var)
                         ),
                         OrderedHashTable::<CollectionType, M>::number_of_buckets_index::<K>(),
-                        0,
+                        0
                     ),
-                    rt::EMPTY.as_ptr(),
-                )),
+                    Smi
+                ),
             ),
         );
         let new_number_of_elements = CodeStubAssembler::load_and_untag_positive_smi_object_field(
             &raw mut (*this).base.base,
-            <TNode<HeapObject> as New<TNode<CollectionType>, CollectionType>>::new(TypedCodeAssemblerVariable::<
-                CollectionType,
-            >::value(table_var)),
+            <TNode<HeapObject> as New<TNode<CollectionType>, CollectionType>>::new(TypedCodeAssemblerVariable::value(
+                table_var,
+            )),
             <OrderedHashTable<CollectionType, M> as NumberOfElementsOffset>::number_of_elements_offset(),
         );
         let new_number_of_deleted = CodeStubAssembler::positive_smi_untag(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
                     <TNode<HeapObject> as New<TNode<CollectionType>, CollectionType>>::new(
-                        TypedCodeAssemblerVariable::<CollectionType>::value(table_var),
+                        TypedCodeAssemblerVariable::value(table_var)
                     ),
-                    OrderedHashTable::<CollectionType, M>::number_of_deleted_elements_offset::<K>(),
+                    OrderedHashTable::<CollectionType, M>::number_of_deleted_elements_offset::<K>()
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             occupancy,
             CodeAssembler::int_ptr_add(
                 &raw mut (*this).base.base.base_code_assembler,
@@ -1446,18 +1554,18 @@ impl CollectionsBuiltinsAssembler {
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, store_new_entry);
-        bind_2!(this, store_new_entry);
-        Self::store_ordered_hash_table_new_entry::<CollectionType, M, L, N2>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, store_new_entry);
+        Self::store_ordered_hash_table_new_entry::<_, M, L, N2>(
             this,
-            TypedCodeAssemblerVariable::<CollectionType>::value(table_var),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(entry_start_position_or_hash),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(number_of_buckets),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(occupancy),
+            TypedCodeAssemblerVariable::value(table_var),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(entry_start_position_or_hash),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(number_of_buckets),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(occupancy),
             store_at_new_entry,
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, done);
-        TypedCodeAssemblerVariable::<CollectionType>::value(table_var)
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
+        TypedCodeAssemblerVariable::value(table_var)
     }
 
     /// Generates code to store a new entry into {table}, connecting to the bucket
@@ -1485,18 +1593,17 @@ impl CollectionsBuiltinsAssembler {
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, 1),
             ),
         );
-        let bucket_entry =
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::unsafe_load_fixed_array_element(
-                    &raw mut (*this).base.base,
-                    <TNode<FixedArray> as New<TNode<CollectionType>, CollectionType>>::new(table),
-                    bucket,
-                    <OrderedHashTable<CollectionType, N> as HashTableStartIndex>::hash_table_start_index()
-                        .wrapping_mul(TAGGED_SIZE),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let bucket_entry = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            CodeStubAssembler::unsafe_load_fixed_array_element(
+                &raw mut (*this).base.base,
+                <TNode<FixedArray> as New<TNode<CollectionType>, CollectionType>>::new(table),
+                bucket,
+                <OrderedHashTable<CollectionType, N> as HashTableStartIndex>::hash_table_start_index()
+                    .wrapping_mul(TAGGED_SIZE)
+            ),
+            Smi
+        );
         // Store the entry elements.
         let entry_start = CodeAssembler::int_ptr_add(
             &raw mut (*this).base.base.base_code_assembler,
@@ -1532,20 +1639,16 @@ impl CollectionsBuiltinsAssembler {
                 .wrapping_mul(TAGGED_SIZE),
         );
         // Bump the elements count.
-        let number_of_elements =
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::load_object_field(
-                    &raw mut (*this).base.base,
-                    <TNode<HeapObject> as New<TNode<CollectionType>, CollectionType>>::new(table),
-                    <OrderedHashTable<CollectionType, N> as NumberOfElementsOffset>::number_of_elements_offset(),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        let number_of_elements = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            CodeStubAssembler::load_object_field(
+                &raw mut (*this).base.base,
+                <TNode<HeapObject> as New<TNode<CollectionType>, CollectionType>>::new(table),
+                <OrderedHashTable<CollectionType, N> as NumberOfElementsOffset>::number_of_elements_offset()
+            ),
+            Smi
+        );
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base,
             <TNode<HeapObject> as New<TNode<CollectionType>, CollectionType>>::new(table),
             <OrderedHashTable<CollectionType, N> as NumberOfElementsOffset>::number_of_elements_offset(),
@@ -1568,19 +1671,19 @@ impl CollectionsBuiltinsAssembler {
         TNode<FixedArray>: New<TNode<CollectionType>, CollectionType>,
         OrderedHashTable<CollectionType, N>: HashTableStartIndex,
     {
-        <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        cast!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeStubAssembler::load_fixed_array_element_t_node::<IntPtrT>(
+            CodeStubAssembler::load_fixed_array_element_t_node(
                 &raw mut (*this).base.base,
                 <TNode<FixedArray> as New<TNode<CollectionType>, CollectionType>>::new(table),
                 entry,
                 TAGGED_SIZE.wrapping_mul(
-                    <OrderedHashTable<CollectionType, N> as HashTableStartIndex>::hash_table_start_index(),
+                    <OrderedHashTable<CollectionType, N> as HashTableStartIndex>::hash_table_start_index()
                 ),
-                check_bounds,
+                check_bounds
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+            JSAny
+        )
     }
 
     pub unsafe fn try_lookup_ordered_hash_table_index<
@@ -1638,26 +1741,22 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(key)),
+                TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(key)),
             )),
             if_key_smi,
             GotoHint::None,
         );
         let key_map = CodeStubAssembler::load_map(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<JSAny>::value(key),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, TypedCodeAssemblerVariable::value(key), HeapObject),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_heap_number_map(
+            TNode::from_t_node(CodeStubAssembler::is_heap_number_map(
                 &raw mut (*this).base.base,
-                TNode::<Object>::from_t_node_map(key_map),
+                TNode::from_t_node_map(key_map),
                 SourceLocation::current(source_location {
                     __ptr: <CollectionType as TryLookupOrderedHashTableIndexValue>::value().p(),
                 }),
@@ -1668,35 +1767,31 @@ impl CollectionsBuiltinsAssembler {
         let key_instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, key_map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_string_instance_type(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(key_instance_type),
+                TNode::from_t_node_uint16_t(key_instance_type),
             )),
             if_key_string,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_bigint_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_bigint_instance_type(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(key_instance_type),
+                TNode::from_t_node_uint16_t(key_instance_type),
             )),
             if_key_bigint,
             GotoHint::None,
         );
-        Self::find_ordered_hash_table_entry_for_other_key::<CollectionType, N, M, K, L>(
+        Self::find_ordered_hash_table_entry_for_other_key::<_, N, M, K, L>(
             this,
             table,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<JSAny>::value(key),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, TypedCodeAssemblerVariable::value(key), HeapObject),
             result,
             if_entry_found,
             if_not_found,
         );
-        bind_2!(this, if_key_string);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_string);
         {
             rt::object!(
                 if_unique = CodeAssemblerLabel::construct(
@@ -1712,81 +1807,72 @@ impl CollectionsBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_internalized_string_instance_type(
+                TNode::from_t_node(CodeStubAssembler::is_internalized_string_instance_type(
                     &raw mut (*this).base.base,
-                    TNode::<Int32T>::from_t_node_uint16_t(key_instance_type),
+                    TNode::from_t_node_uint16_t(key_instance_type),
                 )),
                 if_unique,
                 GotoHint::None,
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+                TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                     &raw mut (*this).base.base,
-                    TNode::<Word32T>::from_t_node_uint16_t(key_instance_type),
+                    TNode::from_t_node_uint16_t(key_instance_type),
                     THIN_STRING_TAG_BIT,
                 )),
                 if_not_thin,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::<JSAny>::assign(
+            TypedCodeAssemblerVariable::assign(
                 key,
-                TNode::<JSAny>::from_t_node_string(CodeStubAssembler::load_object_field_as_string(
+                TNode::<JSAny>::from_t_node_string(CodeStubAssembler::load_object_field_as::<
+                    String,
+                    MachineTypeOf_2<String>,
+                >(
                     &raw mut (*this).base.base,
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
+                    cast!(
                         &raw mut (*this).base.base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<JSAny>::value(key),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        TypedCodeAssemblerVariable::value(key),
+                        HeapObject
+                    ),
                     offset_of!(ThinString, actual) as i32,
                 )),
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_unique);
-            bind_2!(this, if_not_thin);
-            TypedCodeAssemblerVariable::<JSAny>::assign(
+            CodeStubAssembler::bind(&raw mut (*this).base.base, if_not_thin);
+            TypedCodeAssemblerVariable::assign(
                 key,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
                     &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssembler::call_runtime_object_function_id::<JSAny, Object>(
+                    CodeAssembler::call_runtime_with_arg_2::<Object, JSAny>(
                         &raw mut (*this).base.base.base_code_assembler,
                         FunctionId::InternalizeString,
-                        TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(
-                            &raw mut (*this).base.base,
-                        )),
-                        TypedCodeAssemblerVariable::<JSAny>::value(key),
+                        TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(&raw mut (*this).base.base)),
+                        TypedCodeAssemblerVariable::value(key)
                     ),
-                    rt::EMPTY.as_ptr(),
-                )),
+                    JSAny
+                ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_unique);
-            bind_2!(this, if_unique);
-            Self::find_ordered_hash_table_entry_for_string_key::<CollectionType, N, M, K, L>(
+            CodeStubAssembler::bind(&raw mut (*this).base.base, if_unique);
+            Self::find_ordered_hash_table_entry_for_string_key::<_, N, M, K, L>(
                 this,
                 table,
-                <CodeAssemblerCheckedNode<JSAny, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<JSAny>::value(key),
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base.base_code_assembler, TypedCodeAssemblerVariable::value(key), String),
                 result,
                 if_entry_found,
                 if_not_found,
             );
         }
-        bind_2!(this, if_key_heap_number);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_heap_number);
         let number = CodeStubAssembler::load_heap_number_value(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<JSAny>::value(key),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, TypedCodeAssemblerVariable::value(key), HeapObject),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::float64_equal(
+            TNode::from_t_node(CodeAssembler::float64_equal(
                 &raw mut (*this).base.base.base_code_assembler,
                 number,
                 CodeAssembler::float64_constant(&raw mut (*this).base.base.base_code_assembler, 0.0),
@@ -1796,20 +1882,16 @@ impl CollectionsBuiltinsAssembler {
         );
         // We know the value is zero, so we take the key to be Smi 0.
         // Another option would be to normalize to Smi here.
-        Self::find_ordered_hash_table_entry_for_heap_number_key::<CollectionType, N, M, K, L>(
+        Self::find_ordered_hash_table_entry_for_heap_number_key::<_, N, M, K, L>(
             this,
             table,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_number_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<JSAny>::value(key),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, TypedCodeAssemblerVariable::value(key), HeapNumber),
             result,
             if_entry_found,
             if_not_found,
         );
-        bind_2!(this, if_key_minus_0);
-        TypedCodeAssemblerVariable::<JSAny>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_minus_0);
+        TypedCodeAssemblerVariable::assign(
             key,
             TNode::<JSAny>::from_t_node_smi(CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base_code_assembler,
@@ -1817,28 +1899,20 @@ impl CollectionsBuiltinsAssembler {
             )),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_key_smi);
-        bind_2!(this, if_key_smi);
-        Self::find_ordered_hash_table_entry_for_smi_key::<CollectionType, N, M, K, L>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_smi);
+        Self::find_ordered_hash_table_entry_for_smi_key::<_, N, M, K, L>(
             this,
             table,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<JSAny>::value(key),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, TypedCodeAssemblerVariable::value(key), Smi),
             result,
             if_entry_found,
             if_not_found,
         );
-        bind_2!(this, if_key_bigint);
-        Self::find_ordered_hash_table_entry_for_bigint_key::<CollectionType, N, M, K, L>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_bigint);
+        Self::find_ordered_hash_table_entry_for_bigint_key::<_, N, M, K, L>(
             this,
             table,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_bigint_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<JSAny>::value(key),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, TypedCodeAssemblerVariable::value(key), BigInt),
             result,
             if_entry_found,
             if_not_found,
@@ -1875,7 +1949,7 @@ impl rt::Destroy for CollectionsBuiltinsAssembler {
 pub static COLLECTIONS_BUILTINS_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<CollectionsBuiltinsAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CollectionsBuiltinsAssemblerVtable {
             destroy: CollectionsBuiltinsAssembler::destroy,
             delete: |p0| unsafe {
@@ -1987,7 +2061,7 @@ pub static WEAK_COLLECTIONS_BUILTINS_ASSEMBLER_VTABLE: rt::Const<
     (rt::VTable<WeakCollectionsBuiltinsAssemblerVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakCollectionsBuiltinsAssemblerVtable {
         destroy: WeakCollectionsBuiltinsAssembler::destroy,
         delete: |p0| unsafe {
@@ -2062,7 +2136,7 @@ impl BaseCollectionsAssembler {
             };
             let key_n = TNode::<Object>::from_t_node_js_any(pair.key);
             let value_n = TNode::<Object>::from_t_node_js_any(pair.value);
-            CodeStubAssembler::call_js_any_t_node::<Object, Object>(
+            CodeStubAssembler::call_js_any_with_2_args(
                 &raw mut (*this).base,
                 context,
                 add_function,
@@ -2071,7 +2145,11 @@ impl BaseCollectionsAssembler {
                 value_n,
             );
         } else {
-            CodeStubAssembler::call_js_any_js_any::<Object, JSAny>(
+            rt::dcheck!(matches!(
+                variant,
+                BaseCollectionsAssemblerVariant::Set | BaseCollectionsAssemblerVariant::WeakSet
+            ));
+            CodeStubAssembler::call_js_any_with_arg(
                 &raw mut (*this).base,
                 context,
                 add_function,
@@ -2142,18 +2220,16 @@ impl BaseCollectionsAssembler {
             this,
             variant,
             native_context,
-            TNode::<HeapObject>::from_t_node_js_any_not_smi(collection),
+            TNode::from_t_node_js_any_not_smi(collection),
             allocate_table,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(
-                TorqueGeneratedExportedMacrosAssembler::IsFastJSArrayWithNoCustomIteration(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    TNode::<Object>::from_t_node_js_any(initial_entries),
-                ),
-            ),
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsFastJSArrayWithNoCustomIteration(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                context,
+                TNode::from_t_node_js_any(initial_entries),
+            )),
             if_fast_js_array,
             GotoHint::None,
         );
@@ -2161,13 +2237,13 @@ impl BaseCollectionsAssembler {
             Self::get_entries_if_fast_collection_or_iterable(
                 this,
                 variant,
-                TNode::<Object>::from_t_node_js_any(initial_entries),
+                TNode::from_t_node_js_any(initial_entries),
                 context,
                 var_entries_table,
                 var_at_least_space_for,
                 allocate_table,
             );
-            TypedCodeAssemblerVariable::<Int32T>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_mode,
                 CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
@@ -2179,7 +2255,7 @@ impl BaseCollectionsAssembler {
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, allocate_table);
         }
         CodeStubAssembler::bind(&raw mut (*this).base, if_fast_js_array);
-        TypedCodeAssemblerVariable::<Int32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_mode,
             CodeAssembler::int32_constant(
                 &raw mut (*this).base.base_code_assembler,
@@ -2187,25 +2263,20 @@ impl BaseCollectionsAssembler {
             ),
         );
         if matches!(variant, BaseCollectionsAssemblerVariant::WeakSet | BaseCollectionsAssemblerVariant::WeakMap) {
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_at_least_space_for,
                 CodeStubAssembler::positive_smi_untag(
                     &raw mut (*this).base,
                     CodeStubAssembler::load_fast_js_array_length(
                         &raw mut (*this).base,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_js_array_t_node(&mut CodeAssembler::cast_t_node::<
-                            JSAny,
-                        >(
-                            &raw mut (*this).base.base_code_assembler,
-                            initial_entries,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        cast!(&raw mut (*this).base.base_code_assembler, initial_entries, JSArray),
                     ),
                 ),
             );
         } else {
             // TODO(ishell): consider using array length for all collections
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            const { assert!(INITIAL_CAPACITY == INITIAL_CAPACITY) };
+            TypedCodeAssemblerVariable::assign(
                 var_at_least_space_for,
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, INITIAL_CAPACITY as isize),
             );
@@ -2254,21 +2325,24 @@ impl BaseCollectionsAssembler {
             )
         );
         CodeStubAssembler::bind(&raw mut (*this).base, allocate_table);
-        let table =
-            Self::allocate_table(this, variant, TypedCodeAssemblerVariable::<IntPtrT>::value(var_at_least_space_for));
+        let table = Self::allocate_table(
+            this,
+            variant,
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_at_least_space_for),
+        );
         CodeStubAssembler::store_object_field_object(
             &raw mut (*this).base,
-            TNode::<HeapObject>::from_t_node_js_any_not_smi(collection),
+            TNode::from_t_node_js_any_not_smi(collection),
             Self::get_table_offset(this, variant),
-            TNode::<Object>::from_t_node_heap_object(table),
+            TNode::from_t_node_heap_object(table),
         );
         if matches!(variant, BaseCollectionsAssemblerVariant::Set) {
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(TypedCodeAssemblerVariable::<Int32T>::value(var_mode)),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_int32_t(TypedCodeAssemblerVariable::value(var_mode)),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         AddConstructorEntriesMode::FastCollection as i32,
                     )),
@@ -2279,10 +2353,10 @@ impl BaseCollectionsAssembler {
         }
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(TypedCodeAssemblerVariable::<Int32T>::value(var_mode)),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(TypedCodeAssemblerVariable::value(var_mode)),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     AddConstructorEntriesMode::FastJSArray as i32,
                 )),
@@ -2308,7 +2382,7 @@ impl BaseCollectionsAssembler {
                     &raw mut (*this).base.base_code_assembler
                 )
             );
-            let initial_entries_jsarray = CodeAssembler::unchecked_cast_t_node::<JSAny, JSArray>(
+            let initial_entries_jsarray = CodeAssembler::unchecked_cast_t_node::<JSArray, _>(
                 &raw mut (*this).base.base_code_assembler,
                 initial_entries,
             );
@@ -2330,8 +2404,8 @@ impl BaseCollectionsAssembler {
                     this,
                     variant,
                     context,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    TNode::<JSAny>::from_t_node_js_any_not_smi(collection),
+                    TNode::from_t_node_native_context(native_context),
+                    TNode::from_t_node_js_any_not_smi(collection),
                     initial_entries_jsarray,
                     if_may_have_side_effects,
                     var_index,
@@ -2340,7 +2414,7 @@ impl BaseCollectionsAssembler {
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, exit);
             if matches!(variant, BaseCollectionsAssemblerVariant::Map | BaseCollectionsAssemblerVariant::WeakMap) {
                 CodeStubAssembler::bind(&raw mut (*this).base, if_may_have_side_effects);
-                TypedCodeAssemblerVariable::<Int32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_mode,
                     CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
@@ -2356,23 +2430,21 @@ impl BaseCollectionsAssembler {
             // iterator's prototype chain.
             let next_index = CodeAssembler::int_ptr_add(
                 &raw mut (*this).base.base_code_assembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index),
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 1),
             );
-            TypedCodeAssemblerVariable::<JSReceiver>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_iterator_object,
                 TNode::<JSReceiver>::from_t_node_js_array_iterator(
                     TorqueGeneratedExportedMacrosAssembler::CreateArrayIterator(
                         &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
                         CodeStubAssembler::load_native_context(&raw mut (*this).base, context),
-                        TNode::<JSReceiver>::from_t_node_js_array(
-                            CodeAssembler::unchecked_cast_t_node::<JSAny, JSArray>(
-                                &raw mut (*this).base.base_code_assembler,
-                                initial_entries,
-                            ),
-                        ),
+                        TNode::from_t_node_js_array(CodeAssembler::unchecked_cast_t_node::<JSArray, _>(
+                            &raw mut (*this).base.base_code_assembler,
+                            initial_entries,
+                        )),
                         IterationKind::Values,
-                        TNode::<Number>::from_t_node_smi(CodeStubAssembler::smi_tag(&raw mut (*this).base, next_index)),
+                        TNode::from_t_node_smi(CodeStubAssembler::smi_tag(&raw mut (*this).base, next_index)),
                     ),
                 ),
             );
@@ -2383,8 +2455,8 @@ impl BaseCollectionsAssembler {
             Self::add_constructor_entries_from_fast_collection(
                 this,
                 variant,
-                TNode::<HeapObject>::from_t_node_js_any_not_smi(collection),
-                TypedCodeAssemblerVariable::<HeapObject>::value(var_entries_table),
+                TNode::from_t_node_js_any_not_smi(collection),
+                TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_entries_table),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, exit);
         }
@@ -2393,8 +2465,8 @@ impl BaseCollectionsAssembler {
             this,
             variant,
             context,
-            TNode::<Context>::from_t_node_native_context(native_context),
-            TNode::<JSAny>::from_t_node_js_any_not_smi(collection),
+            TNode::from_t_node_native_context(native_context),
+            TNode::from_t_node_js_any_not_smi(collection),
             initial_entries,
             if_exception,
             var_iterator_object,
@@ -2407,25 +2479,23 @@ impl BaseCollectionsAssembler {
         ));
         CodeStubAssembler::set_pending_message(
             &raw mut (*this).base,
-            TNode::<Union<TheHole, JSMessageObject>>::from_t_node_the_hole_read_only(
-                CodeStubAssembler::the_hole_constant(&raw mut (*this).base),
-            ),
+            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(&raw mut (*this).base)),
         );
         // iterator.next field is not used by IteratorCloseOnException.
         let iterator = TorqueStructIteratorRecord {
-            object: TypedCodeAssemblerVariable::<JSReceiver>::value(var_iterator_object),
-            next: TNode::<JSAny>::new(),
+            object: TypedCodeAssemblerVariable::value(var_iterator_object),
+            next: TNode::new(),
         };
         TorqueGeneratedExportedMacrosAssembler::IteratorCloseOnException(
             &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
             context,
             iterator.object,
         );
-        CodeAssembler::call_runtime_function_id_object::<HeapObject>(
+        CodeAssembler::call_runtime_object_object_t_node(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrowWithMessage,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
             message,
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
@@ -2455,14 +2525,10 @@ impl BaseCollectionsAssembler {
         mut if_may_have_side_effects: *mut CodeAssemblerLabel,
         var_current_index: *mut TypedCodeAssemblerVariable<IntPtrT>,
     ) {
-        let mut elements = CodeStubAssembler::load_elements(
-            &raw mut (*this).base,
-            TNode::<JSObject>::from_t_node_js_array(fast_jsarray),
-        );
-        let elements_kind = CodeStubAssembler::load_elements_kind(
-            &raw mut (*this).base,
-            TNode::<HeapObject>::from_t_node_js_array(fast_jsarray),
-        );
+        let mut elements =
+            CodeStubAssembler::load_elements(&raw mut (*this).base, TNode::from_t_node_js_array(fast_jsarray));
+        let elements_kind =
+            CodeStubAssembler::load_elements_kind(&raw mut (*this).base, TNode::from_t_node_js_array(fast_jsarray));
         let mut add_func = Self::get_initial_add_function(this, variant, native_context);
         let length = CodeStubAssembler::positive_smi_untag(
             &raw mut (*this).base,
@@ -2488,10 +2554,10 @@ impl BaseCollectionsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(length),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(length),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -2501,7 +2567,7 @@ impl BaseCollectionsAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_fast_smi_or_tagged_elements_kind(
+            TNode::from_t_node(CodeStubAssembler::is_fast_smi_or_tagged_elements_kind(
                 &raw mut (*this).base,
                 elements_kind,
             )),
@@ -2531,9 +2597,7 @@ impl BaseCollectionsAssembler {
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
                 length,
                 {
-                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
-                        BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure,
-                    >(t.p(), set_entry);
+                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(t.p(), set_entry);
                     t.live()
                 },
                 1,
@@ -2548,18 +2612,22 @@ impl BaseCollectionsAssembler {
         if matches!(variant, BaseCollectionsAssemblerVariant::Map | BaseCollectionsAssemblerVariant::WeakMap) {
             let element = Self::load_and_normalize_fixed_double_array_element(
                 this,
-                TNode::<HeapObject>::from_t_node_fixed_array_base(elements),
+                TNode::from_t_node_fixed_array_base(elements),
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
             );
             CodeStubAssembler::throw_type_error_object(
                 &raw mut (*this).base,
                 context,
                 MessageTemplate::IteratorValueNotAnObject,
-                optional::<TNode<Object>>::from_v_ref(element),
-                optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
-                optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+                optional::from_value_ref(element),
+                optional::from_nullopt_t(NULLOPT),
+                optional::from_nullopt_t(NULLOPT),
             );
         } else {
+            rt::dcheck!(matches!(
+                variant,
+                BaseCollectionsAssemblerVariant::Set | BaseCollectionsAssemblerVariant::WeakSet
+            ));
             let set_entry = BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure_2 {
                 this_: this,
                 elements: &raw mut elements,
@@ -2576,9 +2644,7 @@ impl BaseCollectionsAssembler {
                     CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
                     length,
                     {
-                        function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
-                            BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure_2,
-                        >(t.p(), set_entry);
+                        function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(t.p(), set_entry);
                         t.live()
                     },
                     1,
@@ -2609,32 +2675,29 @@ pub struct BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure {
 impl BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        let element =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*(*this).this_).base.base_code_assembler,
-                BaseCollectionsAssembler::load_and_normalize_fixed_array_element(
-                    (*this).this_,
-                    <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(
-                        &mut CodeAssembler::cast_t_node::<FixedArrayBase>(
-                            &raw mut (*(*this).this_).base.base_code_assembler,
-                            *(*this).elements,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    index,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let element = CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut CodeAssembler::cast_t_node(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            BaseCollectionsAssembler::load_and_normalize_fixed_array_element(
+                (*this).this_,
+                CodeAssemblerCheckedNode::to_t_node::<FixedArray>(&mut CodeAssembler::cast_t_node(
+                    &raw mut (*(*this).this_).base.base_code_assembler,
+                    *(*this).elements,
+                    rt::EMPTY.as_ptr(),
+                )),
+                index,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         BaseCollectionsAssembler::add_constructor_entry(
             (*this).this_,
             *(*this).variant,
             *(*this).context,
             *(*this).collection,
-            TNode::<Object>::from_t_node_js_function(*(*this).add_func),
+            TNode::from_t_node_js_function(*(*this).add_func),
             element,
             *(*this).if_may_have_side_effects,
-            std::ptr::null_mut::<CodeAssemblerLabel>(),
-            std::ptr::null_mut::<TypedCodeAssemblerVariable<Object>>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         );
     }
 }
@@ -2655,29 +2718,28 @@ pub struct BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure_2
 impl BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        let entry =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*(*this).this_).base.base_code_assembler,
-                BaseCollectionsAssembler::load_and_normalize_fixed_double_array_element(
-                    (*this).this_,
-                    TNode::<HeapObject>::from_t_node_fixed_array_base(*(*this).elements),
-                    CodeAssembler::unchecked_cast_t_node::<IntPtrT, IntPtrT>(
-                        &raw mut (*(*this).this_).base.base_code_assembler,
-                        index,
-                    ),
+        let entry = CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut CodeAssembler::cast_t_node(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            BaseCollectionsAssembler::load_and_normalize_fixed_double_array_element(
+                (*this).this_,
+                TNode::from_t_node_fixed_array_base(*(*this).elements),
+                CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
+                    &raw mut (*(*this).this_).base.base_code_assembler,
+                    index,
                 ),
-                rt::EMPTY.as_ptr(),
-            ));
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         BaseCollectionsAssembler::add_constructor_entry(
             (*this).this_,
             *(*this).variant,
             *(*this).context,
             *(*this).collection,
-            TNode::<Object>::from_t_node_js_function(*(*this).add_func),
+            TNode::from_t_node_js_function(*(*this).add_func),
             entry,
-            std::ptr::null_mut::<CodeAssemblerLabel>(),
-            std::ptr::null_mut::<CodeAssemblerLabel>(),
-            std::ptr::null_mut::<TypedCodeAssemblerVariable<Object>>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         );
     }
 }
@@ -2719,17 +2781,16 @@ impl BaseCollectionsAssembler {
                 IteratorBuiltinsAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
         );
         let iterator = IteratorBuiltinsAssembler::get_iterator(iterator_assembler, context, iterable);
-        TypedCodeAssemblerVariable::<JSReceiver>::assign(var_iterator_object, iterator.object);
-        let fast_iterator_result_map =
-            <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    native_context,
-                    ContextField::ITERATOR_RESULT_MAP_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        TypedCodeAssemblerVariable::assign(var_iterator_object, iterator.object);
+        let fast_iterator_result_map = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                native_context,
+                ContextField::ITERATOR_RESULT_MAP_INDEX as i32
+            ),
+            Map
+        );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
         CodeStubAssembler::bind(&raw mut (*this).base, loop_);
         let next = IteratorBuiltinsAssembler::iterator_step_code_assembler_label(
@@ -2737,13 +2798,13 @@ impl BaseCollectionsAssembler {
             context,
             &raw const iterator,
             exit,
-            optional::<TNode<Map>>::from_v_ref(fast_iterator_result_map),
+            optional::from_value_ref(fast_iterator_result_map),
         );
         let next_value = IteratorBuiltinsAssembler::iterator_value(
             iterator_assembler,
             context,
             next,
-            optional::<TNode<Map>>::from_v_ref(fast_iterator_result_map),
+            optional::from_value_ref(fast_iterator_result_map),
         );
         Self::add_constructor_entry(
             this,
@@ -2752,7 +2813,7 @@ impl BaseCollectionsAssembler {
             collection,
             add_func,
             next_value,
-            std::ptr::null_mut::<CodeAssemblerLabel>(),
+            ptr::null_mut(),
             if_exception,
             var_exception,
         );
@@ -2792,9 +2853,9 @@ impl BaseCollectionsAssembler {
                 Self::get_initial_collection_prototype(
                     this,
                     variant,
-                    TNode::<Context>::from_t_node_native_context(native_context)
+                    TNode::from_t_node_native_context(native_context)
                 ),
-                Vector::<DescriptorIndexNameValue>::with_data(&raw mut property_to_check, 1)
+                Vector::with_data(&raw mut property_to_check, 1)
             )
         );
         let prototype = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
@@ -2816,7 +2877,7 @@ impl BaseCollectionsAssembler {
 /// verification.
 #[cfg(feature = "builtins")]
 pub const GOTO_IF_INITIAL_ADD_FUNCTION_MODIFIED_FLAGS: Flags<u32, u32, u32> =
-    Flags::<u32, u32, u32> { mask: 1, _of: std::marker::PhantomData };
+    Flags::<u32, u32, u32> { mask: 1, _of: PhantomData };
 
 pub const NO_CONTEXT_INDEX: i32 = -1;
 
@@ -2831,14 +2892,14 @@ impl BaseCollectionsAssembler {
     ) -> TNode<JSObject> {
         let is_target_unmodified = CodeStubAssembler::tagged_equal(
             &raw mut (*this).base,
-            TNode::<UnionHeapObject>::from_t_node_js_function(constructor),
-            TNode::<UnionHeapObject>::from_t_node_js_receiver(new_target),
+            TNode::from_t_node_js_function(constructor),
+            TNode::from_t_node_js_receiver(new_target),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1995_VALUE.p() }),
         );
         {
             rt::temp!(t, function_2<TNode<JSObject>>);
             rt::temp!(t_2, function_2<TNode<JSObject>>);
-            function_2::<TNode<JSObject>>::construct::<BaseCollectionsAssemblerAllocateJSCollectionClosure_2>(
+            function_2::<TNode<JSObject>>::construct(
                 t.p(),
                 BaseCollectionsAssemblerAllocateJSCollectionClosure_2 { this_: this, constructor },
             );
@@ -2847,7 +2908,7 @@ impl BaseCollectionsAssembler {
                 is_target_unmodified,
                 t.live(),
                 {
-                    function_2::<TNode<JSObject>>::construct::<BaseCollectionsAssemblerAllocateJSCollectionClosure>(
+                    function_2::<TNode<JSObject>>::construct(
                         t_2.p(),
                         BaseCollectionsAssemblerAllocateJSCollectionClosure {
                             this_: this,
@@ -2904,27 +2965,25 @@ impl BaseCollectionsAssemblerAllocateJSCollectionClosure {
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(BaseCollectionsAssemblerAllocateJSCollectionClosure_2 as type_traits::Call<TNode<JSObject>, 0, (), ()>: call(this: *const Self) -> TNode<JSObject> = Self::call);
+rt::forward!(BaseCollectionsAssemblerAllocateJSCollectionClosure_2 as type_traits::Call<TNode<JSObject>, 0>: call(this: *const Self) -> TNode<JSObject> = Self::call);
 #[cfg(feature = "builtins")]
-rt::forward!(BaseCollectionsAssemblerAllocateJSCollectionClosure as type_traits::Call<TNode<JSObject>, 0, (), ()>: call(this: *const Self) -> TNode<JSObject> = Self::call);
+rt::forward!(BaseCollectionsAssemblerAllocateJSCollectionClosure as type_traits::Call<TNode<JSObject>, 0>: call(this: *const Self) -> TNode<JSObject> = Self::call);
 
 #[cfg(feature = "builtins")]
 impl BaseCollectionsAssembler {
     /// Fast path for constructing a collection instance if the constructor
     /// function has not been modified.
     pub unsafe fn allocate_js_collection_fast(this: *mut Self, constructor: TNode<JSFunction>) -> TNode<JSObject> {
-        let initial_map = CodeAssemblerCheckedNodeJSReceiver::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-            Union4<JSReceiver, Map, Tuple2, TheHole>,
-        >(
+        let initial_map = cast_4!(
             &raw mut (*this).base.base_code_assembler,
             CodeStubAssembler::load_js_function_prototype_or_initial_map(&raw mut (*this).base, constructor),
-            rt::EMPTY.as_ptr(),
-        ));
+            Map
+        );
         CodeStubAssembler::allocate_js_object_from_map(
             &raw mut (*this).base,
             initial_map,
-            optional::<TNode<HeapObject>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<FixedArray>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
             SlackTrackingMode::NoSlackTracking,
         )
@@ -2966,7 +3025,7 @@ impl BaseCollectionsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 &raw mut (*this).base,
                 new_target,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_315_VALUE.p() }),
@@ -2978,12 +3037,8 @@ impl BaseCollectionsAssembler {
         let collection = Self::allocate_js_collection(
             this,
             context,
-            Self::get_constructor(this, variant, TNode::<Context>::from_t_node_native_context(native_context)),
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                new_target,
-                rt::EMPTY.as_ptr(),
-            )),
+            Self::get_constructor(this, variant, TNode::from_t_node_native_context(native_context)),
+            cast!(&raw mut (*this).base.base_code_assembler, new_target, JSReceiver),
         );
         rt::object!(
             add_constructor_entries = CodeAssemblerLabel::construct(
@@ -2997,9 +3052,9 @@ impl BaseCollectionsAssembler {
         // complex and contains multiple fast paths.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_null_or_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_null_or_undefined(
                 &raw mut (*this).base,
-                TNode::<Object>::from_t_node_js_any(iterable),
+                TNode::from_t_node_js_any(iterable),
             )),
             add_constructor_entries,
             GotoHint::None,
@@ -3011,34 +3066,32 @@ impl BaseCollectionsAssembler {
         );
         CodeStubAssembler::store_object_field_object(
             &raw mut (*this).base,
-            TNode::<HeapObject>::from_t_node_js_object(collection),
+            TNode::from_t_node_js_object(collection),
             Self::get_table_offset(this, variant),
-            TNode::<Object>::from_t_node_heap_object(table),
+            TNode::from_t_node_heap_object(table),
         );
-        CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_object(collection));
+        CodeStubArguments::pop_and_return(args, TNode::from_t_node_js_object(collection));
         CodeStubAssembler::bind(&raw mut (*this).base, add_constructor_entries);
         Self::add_constructor_entries(
             this,
             variant,
             context,
             native_context,
-            TNode::<JSAnyNotSmi>::from_t_node_js_object(collection),
+            TNode::from_t_node_js_object(collection),
             iterable,
         );
-        CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_object(collection));
+        CodeStubArguments::pop_and_return(args, TNode::from_t_node_js_object(collection));
         CodeStubAssembler::bind(&raw mut (*this).base, if_undefined);
         CodeStubAssembler::throw_type_error_object(
             &raw mut (*this).base,
             context,
             MessageTemplate::ConstructorNotFunction,
-            optional::<TNode<Object>>::from_v_3::<TNode<String>, String>(
-                CodeAssembler::heap_constant_no_hole::<String>(
-                    &raw mut (*this).base.base_code_assembler,
-                    constructor_function_name,
-                ),
-            ),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_value_3::<_, String>(CodeAssembler::heap_constant_no_hole(
+                &raw mut (*this).base.base_code_assembler,
+                constructor_function_name,
+            )),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
     }
 
@@ -3056,7 +3109,7 @@ impl BaseCollectionsAssembler {
                     &raw const (*this).base.base_code_assembler,
                 )) as *mut FactoryBase<Factory>)
             } else {
-                FactoryBase::<Factory>::add_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
+                FactoryBase::add_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
                     &raw const (*this).base.base_code_assembler,
                 )) as *mut FactoryBase<Factory>)
             },
@@ -3065,7 +3118,7 @@ impl BaseCollectionsAssembler {
             &raw mut (*this).base,
             context,
             collection,
-            Handle::<Name>::from_handle::<String>(add_func_name),
+            Handle::from_handle(add_func_name),
         ));
         rt::object!(
             exit = CodeAssemblerLabel::construct(
@@ -3081,18 +3134,18 @@ impl BaseCollectionsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base,
-                TNode::<MaybeObject>::from_t_node_object(add_func),
+                TNode::from_t_node_object(add_func),
             )),
             if_notcallable,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_callable(
+            TNode::from_t_node(CodeStubAssembler::is_callable(
                 &raw mut (*this).base,
-                cast_2!(this, add_func),
+                cast!(&raw mut (*this).base.base_code_assembler, add_func, HeapObject),
             )),
             if_notcallable,
             GotoHint::None,
@@ -3103,14 +3156,12 @@ impl BaseCollectionsAssembler {
             &raw mut (*this).base,
             context,
             MessageTemplate::PropertyNotFunction,
-            optional::<TNode<Object>>::from_v_ref(add_func),
-            optional::<TNode<Object>>::from_v_3::<TNode<String>, String>(
-                CodeAssembler::heap_constant_no_hole::<String>(
-                    &raw mut (*this).base.base_code_assembler,
-                    add_func_name,
-                ),
-            ),
-            optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(collection),
+            optional::from_value_ref(add_func),
+            optional::from_value_3::<_, String>(CodeAssembler::heap_constant_no_hole(
+                &raw mut (*this).base.base_code_assembler,
+                add_func_name,
+            )),
+            optional::from_value_3::<_, JSAny>(collection),
         );
         CodeStubAssembler::bind(&raw mut (*this).base, exit);
         add_func
@@ -3128,15 +3179,15 @@ impl BaseCollectionsAssembler {
             BaseCollectionsAssemblerVariant::WeakMap => ContextField::JS_WEAK_MAP_FUN_INDEX as i32,
             BaseCollectionsAssemblerVariant::WeakSet => ContextField::JS_WEAK_SET_FUN_INDEX as i32,
         };
-        <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        cast!(
             &raw mut (*this).base.base_code_assembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
                 native_context,
-                index,
+                index
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+            JSFunction
+        )
     }
 
     /// Retrieves the initial collection function that adds an entry. Should only
@@ -3153,15 +3204,15 @@ impl BaseCollectionsAssembler {
             BaseCollectionsAssemblerVariant::WeakMap => ContextField::WEAKMAP_SET_INDEX as i32,
             BaseCollectionsAssemblerVariant::WeakSet => ContextField::WEAKSET_ADD_INDEX as i32,
         };
-        <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        cast!(
             &raw mut (*this).base.base_code_assembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
                 native_context,
-                index,
+                index
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+            JSFunction
+        )
     }
 
     /// Retrieves the offset to access the backing table from the collection.
@@ -3200,31 +3251,31 @@ impl BaseCollectionsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                &raw mut (*this).base,
-                TNode::<MaybeObject>::from_t_node_object(obj),
-            )),
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(&raw mut (*this).base, TNode::from_t_node_object(obj))),
             if_cannot_be_held_weakly,
             GotoHint::None,
         );
         let instance_type = CodeStubAssembler::load_map_instance_type(
             &raw mut (*this).base,
-            CodeStubAssembler::load_map(&raw mut (*this).base, cast_2!(this, obj)),
+            CodeStubAssembler::load_map(
+                &raw mut (*this).base,
+                cast!(&raw mut (*this).base.base_code_assembler, obj, HeapObject),
+            ),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_receiver_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_js_receiver_instance_type(
                 &raw mut (*this).base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
             )),
             check_symbol_key,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_wasm_object_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_wasm_object_instance_type(
                 &raw mut (*this).base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
             )),
             check_not_in_shared_space,
             GotoHint::None,
@@ -3233,7 +3284,7 @@ impl BaseCollectionsAssembler {
         CodeStubAssembler::bind(&raw mut (*this).base, check_not_in_shared_space);
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_page_flag_set(
+            TNode::from_t_node(CodeStubAssembler::is_page_flag_set(
                 &raw mut (*this).base,
                 CodeAssembler::bitcast_tagged_to_word(&raw mut (*this).base.base_code_assembler, obj),
                 MemoryChunkFlag::IN_WRITABLE_SHARED_SPACE as i32,
@@ -3245,26 +3296,22 @@ impl BaseCollectionsAssembler {
         CodeStubAssembler::bind(&raw mut (*this).base, check_symbol_key);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_symbol_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_symbol_instance_type(
                 &raw mut (*this).base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
             )),
             if_cannot_be_held_weakly,
             GotoHint::None,
         );
         let flags = TorqueGeneratedExportedMacrosAssembler::LoadSymbolFlags(
             &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_symbol_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                obj,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, obj, Symbol),
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node_word32_t(CodeAssembler::word32_and_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(flags),
+                TNode::from_t_node_uint32_t(flags),
                 <BitField<bool, 3, 1>>::MASK_BOOL as i32,
             )),
             if_cannot_be_held_weakly,
@@ -3286,15 +3333,15 @@ impl BaseCollectionsAssembler {
             BaseCollectionsAssemblerVariant::WeakMap => ContextField::INITIAL_WEAKMAP_PROTOTYPE_MAP_INDEX as i32,
             BaseCollectionsAssemblerVariant::WeakSet => ContextField::INITIAL_WEAKSET_PROTOTYPE_MAP_INDEX as i32,
         };
-        <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        cast!(
             &raw mut (*this).base.base_code_assembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
                 native_context,
-                initial_prototype_index,
+                initial_prototype_index
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+            Map
+        )
     }
 
     /// Determines whether the collection's prototype has been modified.
@@ -3306,28 +3353,18 @@ impl BaseCollectionsAssembler {
     ) -> TNode<BoolT> {
         let collection_proto_map = CodeStubAssembler::load_map(
             &raw mut (*this).base,
-            TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
+            TNode::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
                 &raw mut (*this).base,
                 CodeStubAssembler::load_map(
                     &raw mut (*this).base,
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        collection,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, collection, HeapObject),
                 ),
             )),
         );
         CodeStubAssembler::tagged_equal(
             &raw mut (*this).base,
-            TNode::<UnionHeapObject>::from_t_node_map(collection_proto_map),
-            TNode::<UnionHeapObject>::from_t_node_map(Self::get_initial_collection_prototype(
-                this,
-                variant,
-                native_context,
-            )),
+            TNode::from_t_node_map(collection_proto_map),
+            TNode::from_t_node_map(Self::get_initial_collection_prototype(this, variant, native_context)),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_817_VALUE.p() }),
         )
     }
@@ -3351,18 +3388,16 @@ impl BaseCollectionsAssembler {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_373_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<Object>>::construct::<
-                        BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2,
-                    >(
-                        t.p(), BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2 { this_: this }
+                    function_2::<TNode<Object>>::construct(
+                        t.p(),
+                        BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2 { this_: this },
                     );
                     t.live()
                 },
                 {
-                    function_2::<TNode<Object>>::construct::<
-                        BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure,
-                    >(
-                        t_2.p(), BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure { element }
+                    function_2::<TNode<Object>>::construct(
+                        t_2.p(),
+                        BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure { element },
                     );
                     t_2.live()
                 },
@@ -3399,9 +3434,8 @@ impl BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure {
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2 as type_traits::Call<TNode<ReadOnly<Undefined>>, 0, (), ()>: call(this: *const Self) -> TNode<ReadOnly<Undefined>> = Self::call);
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure as type_traits::Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2 as type_traits::Call<TNode<ReadOnly<Undefined>>, 0>: call(this: *const Self) -> TNode<ReadOnly<Undefined>> = Self::call);
+rt::forward!(BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure as type_traits::Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
 
 #[cfg(feature = "builtins")]
 impl BaseCollectionsAssembler {
@@ -3432,20 +3466,14 @@ impl BaseCollectionsAssembler {
         );
         let element = CodeStubAssembler::load_fixed_double_array_element(
             &raw mut (*this).base,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_fixed_double_array_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    elements,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, elements, FixedDoubleArray),
             index,
             if_hole_or_undefined,
             if_hole_or_undefined,
             MachineType::Float64(),
         );
         // not hole
-        TypedCodeAssemblerVariable::<Object>::assign(
+        TypedCodeAssemblerVariable::assign(
             entry,
             TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                 &raw mut (*this).base,
@@ -3454,7 +3482,7 @@ impl BaseCollectionsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(&raw mut (*this).base, if_hole_or_undefined);
-        TypedCodeAssemblerVariable::<Object>::assign(
+        TypedCodeAssemblerVariable::assign(
             entry,
             TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base,
@@ -3462,7 +3490,7 @@ impl BaseCollectionsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(&raw mut (*this).base, next);
-        TypedCodeAssemblerVariable::<Object>::value(entry)
+        TypedCodeAssemblerVariable::<Object>::value_object(entry)
     }
 }
 
@@ -3498,6 +3526,7 @@ impl CollectionsBuiltinsAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
+        rt::dcheck!(matches!(variant, BaseCollectionsAssemblerVariant::Set));
         Self::branch_if_iterable_with_original_value_set_iterator(
             this,
             initial_entries,
@@ -3505,22 +3534,22 @@ impl CollectionsBuiltinsAssembler {
             if_fast_js_set,
             if_not_fast_collection,
         );
-        bind_2!(this, if_fast_js_set);
-        TypedCodeAssemblerVariable::<HeapObject>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_fast_js_set);
+        TypedCodeAssemblerVariable::assign(
             var_entries_table,
             TNode::<HeapObject>::from_t_node_ordered_hash_set(Self::set_or_set_iterator_to_set(this, initial_entries)),
         );
-        let size_smi = CodeStubAssembler::load_object_field_as_smi(
+        let size_smi = CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
             &raw mut (*this).base.base,
-            TypedCodeAssemblerVariable::<HeapObject>::value(var_entries_table),
+            TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_entries_table),
             OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset(),
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_number_of_elements,
             CodeStubAssembler::positive_smi_untag(&raw mut (*this).base.base, size_smi),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, exit);
-        bind_2!(this, exit);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, exit);
     }
 
     /// Adds constructor entries to a collection when constructing from a Set
@@ -3529,7 +3558,7 @@ impl CollectionsBuiltinsAssembler {
         collection: TNode<JSSet>,
         mut table: TNode<OrderedHashSet>,
     ) {
-        let mut entry_table = CodeStubAssembler::load_object_field_as_ordered_hash_set(
+        let mut entry_table = CodeStubAssembler::load_object_field_as::<OrderedHashSet, MachineTypeOf_2<OrderedHashSet>>(
             &raw mut (*this).base.base,
             TNode::<HeapObject>::from_t_node_js_set(collection),
             BaseCollectionsAssembler::get_table_offset(
@@ -3539,35 +3568,35 @@ impl CollectionsBuiltinsAssembler {
         );
         let number_of_buckets = CodeStubAssembler::positive_smi_untag(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::unsafe_load_fixed_array_element_i32(
                     &raw mut (*this).base.base,
-                    TNode::<FixedArray>::from_t_node_ordered_hash_set(table),
+                    TNode::from_t_node_ordered_hash_set(table),
                     OrderedHashTable::<OrderedHashSet, 1>::number_of_buckets_index::<{ OrderedHashSet::PREFIX_SIZE }>(),
-                    0,
+                    0
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         let number_of_elements = CodeStubAssembler::load_and_untag_positive_smi_object_field(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
+            TNode::from_t_node_ordered_hash_set(table),
             OrderedHashTable::<OrderedHashSet, 1>::number_of_elements_offset(),
         );
         let number_of_deleted_elements = CodeStubAssembler::positive_smi_untag(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
-                    TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
+                    TNode::from_t_node_ordered_hash_set(table),
                     OrderedHashTable::<OrderedHashSet, 1>::number_of_deleted_elements_offset::<
                         { OrderedHashSet::PREFIX_SIZE },
-                    >(),
+                    >()
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         let used_capacity = CodeAssembler::int_ptr_add(
             &raw mut (*this).base.base.base_code_assembler,
@@ -3588,16 +3617,16 @@ impl CollectionsBuiltinsAssembler {
         );
         let mut number_of_buckets_entry_table = CodeStubAssembler::positive_smi_untag(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::unsafe_load_fixed_array_element_i32(
                     &raw mut (*this).base.base,
-                    TNode::<FixedArray>::from_t_node_ordered_hash_set(entry_table),
+                    TNode::from_t_node_ordered_hash_set(entry_table),
                     OrderedHashTable::<OrderedHashSet, 1>::number_of_buckets_index::<{ OrderedHashSet::PREFIX_SIZE }>(),
-                    0,
+                    0
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         rt::object!(
             TypedCodeAssemblerVariable<JSAny>,
@@ -3639,12 +3668,9 @@ impl CollectionsBuiltinsAssembler {
         // table.
         {
             rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
-            function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<AddConstructorEntriesFromSetClosure>(
-                t.p(),
-                set_entry,
-            );
+            function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(t.p(), set_entry);
             CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
-                IntPtrT,
+                _,
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
             >(
                 &raw mut (*this).base.base,
@@ -3658,7 +3684,7 @@ impl CollectionsBuiltinsAssembler {
             );
         }
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, exit);
-        bind_2!(this, exit);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, exit);
     }
 }
 
@@ -3678,9 +3704,9 @@ pub struct AddConstructorEntriesFromSetClosure {
 impl AddConstructorEntriesFromSetClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        TypedCodeAssemblerVariable::<JSAny>::assign(
+        TypedCodeAssemblerVariable::assign(
             (*this).entry_key,
-            CollectionsBuiltinsAssembler::unsafe_load_key_from_ordered_hash_table_entry::<OrderedHashSet, 1>(
+            CollectionsBuiltinsAssembler::unsafe_load_key_from_ordered_hash_table_entry::<_, 1>(
                 (*this).this_,
                 *(*this).table,
                 index,
@@ -3700,9 +3726,9 @@ impl AddConstructorEntriesFromSetClosure {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_hash_table_hole(
+            TNode::from_t_node(CodeStubAssembler::is_hash_table_hole(
                 &raw mut (*(*this).this_).base.base,
-                TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value((*this).entry_key)),
+                TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value((*this).entry_key)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1787_VALUE.p() }),
             )),
             continue_loop,
@@ -3713,15 +3739,11 @@ impl AddConstructorEntriesFromSetClosure {
         CollectionsBuiltinsAssembler::add_new_to_ordered_hash_set(
             (*this).this_,
             *(*this).entry_table,
-            TypedCodeAssemblerVariable::<JSAny>::value((*this).entry_key),
+            TypedCodeAssemblerVariable::value((*this).entry_key),
             *(*this).number_of_buckets_entry_table,
-            TypedCodeAssemblerVariable::<IntPtrT>::value((*this).var_entry_table_occupancy),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t((*this).var_entry_table_occupancy),
         );
-        CodeStubAssembler::increment::<IntPtrT>(
-            &raw mut (*(*this).this_).base.base,
-            (*this).var_entry_table_occupancy,
-            1,
-        );
+        CodeStubAssembler::increment(&raw mut (*(*this).this_).base.base, (*this).var_entry_table_occupancy, 1);
         CodeAssembler::goto(&raw mut (*(*this).this_).base.base.base_code_assembler, continue_loop);
         CodeStubAssembler::bind(&raw mut (*(*this).this_).base.base, continue_loop);
     }
@@ -3742,20 +3764,8 @@ impl CollectionsBuiltinsAssembler {
         if matches!(variant, BaseCollectionsAssemblerVariant::Set) {
             Self::add_constructor_entries_from_set(
                 this,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_set_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    collection,
-                    rt::EMPTY.as_ptr(),
-                )),
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_ordered_hash_set_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        source_table,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base.base_code_assembler, collection, JSSet),
+                cast!(&raw mut (*this).base.base.base_code_assembler, source_table, OrderedHashSet),
             );
         }
     }
@@ -3770,6 +3780,7 @@ impl CollectionsBuiltinsAssembler {
                 &raw mut (*this).base.base,
             ))
         } else {
+            rt::dcheck!(matches!(variant, BaseCollectionsAssemblerVariant::Set));
             let capacity =
                 CodeStubAssembler::hash_table_compute_capacity(&raw mut (*this).base.base, at_least_space_for);
             TNode::<HeapObject>::from_t_node_ordered_hash_set(
@@ -3812,7 +3823,7 @@ impl MapConstructorAssembler {
         );
         let argc = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(Self::unchecked_parameter(
+            TNode::from_t_node_int32_t(Self::unchecked_parameter(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_54::JSActualArgumentsCount,
             )),
@@ -3825,10 +3836,9 @@ impl MapConstructorAssembler {
         BaseCollectionsAssembler::generate_constructor(
             &raw mut (*this).base.base,
             BaseCollectionsAssemblerVariant::Map,
-            Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::map_string::<Isolate>(
-                Isolate::factory(CodeAssembler::isolate(&raw const (*this).base.base.base.base_code_assembler))
-                    as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::map_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
+                &raw const (*this).base.base.base.base_code_assembler,
+            )) as *mut FactoryBase<Factory>)),
             new_target,
             argc,
             context,
@@ -3851,15 +3861,8 @@ impl MapConstructorAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_54,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -3892,7 +3895,7 @@ impl rt::Destroy for MapConstructorAssembler {
 pub static MAP_CONSTRUCTOR_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapConstructorAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapConstructorAssemblerVtable {
             destroy: MapConstructorAssembler::destroy,
             delete: |p0| unsafe {
@@ -3961,7 +3964,7 @@ impl SetConstructorAssembler {
         );
         let argc = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(Self::unchecked_parameter(
+            TNode::from_t_node_int32_t(Self::unchecked_parameter(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_59::JSActualArgumentsCount,
             )),
@@ -3974,10 +3977,9 @@ impl SetConstructorAssembler {
         BaseCollectionsAssembler::generate_constructor(
             &raw mut (*this).base.base,
             BaseCollectionsAssemblerVariant::Set,
-            Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::set_string::<Isolate>(
-                Isolate::factory(CodeAssembler::isolate(&raw const (*this).base.base.base.base_code_assembler))
-                    as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::set_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
+                &raw const (*this).base.base.base.base_code_assembler,
+            )) as *mut FactoryBase<Factory>)),
             new_target,
             argc,
             context,
@@ -3994,15 +3996,8 @@ impl SetConstructorAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_59,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4041,7 +4036,7 @@ impl rt::Destroy for SetConstructorAssembler {
 pub static SET_CONSTRUCTOR_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetConstructorAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetConstructorAssemblerVtable {
             destroy: SetConstructorAssembler::destroy,
             delete: |p0| unsafe {
@@ -4090,17 +4085,17 @@ impl CollectionsBuiltinsAssembler {
         );
         let type_ptr = MachineType::Pointer();
         let type_tagged = MachineType::AnyTagged();
-        let result = <CodeAssemblerCheckedNode<Object, false>>::to_smi_t_node(&mut CodeAssembler::cast(
+        let result = cast_3!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_c_function_node::<ExternalReference, HeapObject>(
+            CodeAssembler::call_c_function_with_2_cargs(
                 &raw mut (*this).base.base.base_code_assembler,
                 function_addr.to_node_ptr(),
-                optional::<MachineType>::from_v_ref(type_tagged),
-                make_pair::<MachineType, TNode<ExternalReference>>(type_ptr, isolate_ptr),
-                make_pair::<MachineType, TNode<HeapObject>>(type_tagged, key),
+                optional::from_value_ref(type_tagged),
+                make_pair(type_ptr, isolate_ptr),
+                make_pair(type_tagged, key)
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         result
     }
 
@@ -4115,17 +4110,17 @@ impl CollectionsBuiltinsAssembler {
         );
         let type_ptr = MachineType::Pointer();
         let type_tagged = MachineType::AnyTagged();
-        let result = <CodeAssemblerCheckedNode<Object, false>>::to_smi_t_node(&mut CodeAssembler::cast(
+        let result = cast_3!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_c_function_node::<ExternalReference, HeapObject>(
+            CodeAssembler::call_c_function_with_2_cargs(
                 &raw mut (*this).base.base.base_code_assembler,
                 function_addr.to_node_ptr(),
-                optional::<MachineType>::from_v_ref(type_tagged),
-                make_pair::<MachineType, TNode<ExternalReference>>(type_ptr, isolate_ptr),
-                make_pair::<MachineType, TNode<HeapObject>>(type_tagged, key),
+                optional::from_value_ref(type_tagged),
+                make_pair(type_ptr, isolate_ptr),
+                make_pair(type_tagged, key)
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         CodeStubAssembler::positive_smi_to_uint32(&raw mut (*this).base.base, result)
     }
 
@@ -4156,32 +4151,26 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_receiver(&raw mut (*this).base.base, key)),
+            TNode::from_t_node(CodeStubAssembler::is_js_receiver(&raw mut (*this).base.base, key)),
             if_receiver,
             if_other,
             BranchHint::None,
         );
-        bind_2!(this, if_receiver);
-        TypedCodeAssemblerVariable::<Uint32T>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_receiver);
+        TypedCodeAssemblerVariable::assign(
             var_hash,
             CodeStubAssembler::load_js_receiver_identity_hash(
                 &raw mut (*this).base.base,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    key,
-                    rt::EMPTY.as_ptr(),
-                )),
-                std::ptr::null_mut::<CodeAssemblerLabel>(),
+                cast!(&raw mut (*this).base.base.base_code_assembler, key, JSReceiver),
+                ptr::null_mut(),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, if_other);
-        TypedCodeAssemblerVariable::<Uint32T>::assign(var_hash, Self::call_get_hash_raw(this, key));
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_other);
+        TypedCodeAssemblerVariable::assign(var_hash, Self::call_get_hash_raw(this, key));
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, done);
-        TypedCodeAssemblerVariable::<Uint32T>::value(var_hash)
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
+        TypedCodeAssemblerVariable::value(var_hash)
     }
 
     pub unsafe fn same_value_zero_smi(
@@ -4194,10 +4183,10 @@ impl CollectionsBuiltinsAssembler {
         // If the key is the same, we are done.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(candidate_key),
-                TNode::<UnionHeapObject>::from_t_node_smi(key_smi),
+                TNode::from_t_node_object(candidate_key),
+                TNode::from_t_node_smi(key_smi),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_38_VALUE.p() }),
             )),
             if_same,
@@ -4207,9 +4196,9 @@ impl CollectionsBuiltinsAssembler {
         // we already checked for equality above).
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_object(candidate_key),
+                TNode::from_t_node_object(candidate_key),
             )),
             if_not_same,
             GotoHint::None,
@@ -4218,19 +4207,21 @@ impl CollectionsBuiltinsAssembler {
         // heap number with the same value.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                cast_4!(this, candidate_key),
+                cast!(&raw mut (*this).base.base.base_code_assembler, candidate_key, HeapObject),
             )),
             if_not_same,
             GotoHint::None,
         );
-        let candidate_key_number =
-            CodeStubAssembler::load_heap_number_value(&raw mut (*this).base.base, cast_4!(this, candidate_key));
+        let candidate_key_number = CodeStubAssembler::load_heap_number_value(
+            &raw mut (*this).base.base,
+            cast!(&raw mut (*this).base.base.base_code_assembler, candidate_key, HeapObject),
+        );
         let key_number = CodeStubAssembler::smi_to_float64(&raw mut (*this).base.base, key_smi);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::float64_equal(
+            TNode::from_t_node(CodeAssembler::float64_equal(
                 &raw mut (*this).base.base.base_code_assembler,
                 candidate_key_number,
                 key_number,
@@ -4247,16 +4238,22 @@ impl CollectionsBuiltinsAssembler {
         if_false: *mut CodeAssemblerLabel,
     ) {
         let protector_cell = CodeStubAssembler::map_iterator_protector_constant(&raw mut (*this).base.base);
+        rt::dcheck!(is_property_cell_heap_object(
+            Heap::map_iterator_protector(Isolate::heap_mut(CodeAssembler::isolate(
+                &raw const (*this).base.base.base_code_assembler
+            )))
+            .base
+        ));
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(CodeStubAssembler::load_object_field(
+                TNode::from_t_node_object(CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
-                    TNode::<HeapObject>::from_t_node_property_cell(protector_cell),
+                    TNode::from_t_node_property_cell(protector_cell),
                     offset_of!(PropertyCell, value) as i32,
                 )),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base_code_assembler,
                     Protectors::PROTECTOR_VALID,
                 )),
@@ -4293,20 +4290,23 @@ impl CollectionsBuiltinsAssembler {
         // Check if iterator is a keys or values JSMapIterator.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_object(iterator),
+                TNode::from_t_node_object(iterator),
             )),
             if_false,
             GotoHint::None,
         );
-        let iter_map = CodeStubAssembler::load_map(&raw mut (*this).base.base, cast_4!(this, iterator));
+        let iter_map = CodeStubAssembler::load_map(
+            &raw mut (*this).base.base,
+            cast!(&raw mut (*this).base.base.base_code_assembler, iterator, HeapObject),
+        );
         let instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, iter_map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
                 instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32,
             )),
             if_key_or_value_iterator,
@@ -4314,28 +4314,28 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
                 instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32,
             )),
             if_key_or_value_iterator,
             if_false,
             BranchHint::None,
         );
-        bind_2!(this, if_key_or_value_iterator);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_or_value_iterator);
         // Check that the iterator is not partially consumed.
         let index = CodeStubAssembler::load_object_field(
             &raw mut (*this).base.base,
-            cast_4!(this, iterator),
+            cast!(&raw mut (*this).base.base.base_code_assembler, iterator, HeapObject),
             offset_of!(JSCollectionIterator, index) as i32,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(index),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                TNode::from_t_node_object(index),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base_code_assembler,
                     0,
                 )),
@@ -4345,12 +4345,12 @@ impl CollectionsBuiltinsAssembler {
             GotoHint::None,
         );
         Self::branch_if_map_iterator_protector_valid(this, extra_checks, if_false);
-        bind_2!(this, extra_checks);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, extra_checks);
         // Check if the iterator object has the original %MapIteratorPrototype%.
         let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
         let initial_map_iter_proto = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             ContextField::INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX as i32,
         );
         let map_iter_proto = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
@@ -4359,10 +4359,10 @@ impl CollectionsBuiltinsAssembler {
         ));
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(map_iter_proto),
-                TNode::<UnionHeapObject>::from_t_node_object(initial_map_iter_proto),
+                TNode::from_t_node_heap_object(map_iter_proto),
+                TNode::from_t_node_object(initial_map_iter_proto),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1231_VALUE.p() }),
             )),
             if_false,
@@ -4372,7 +4372,7 @@ impl CollectionsBuiltinsAssembler {
         // %IteratorPrototype%.
         let initial_iter_proto = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             ContextField::INITIAL_ITERATOR_PROTOTYPE_INDEX as i32,
         );
         let iter_proto = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
@@ -4381,10 +4381,10 @@ impl CollectionsBuiltinsAssembler {
         ));
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(iter_proto),
-                TNode::<UnionHeapObject>::from_t_node_object(initial_iter_proto),
+                TNode::from_t_node_heap_object(iter_proto),
+                TNode::from_t_node_object(initial_iter_proto),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1972_VALUE.p() }),
             )),
             if_true,
@@ -4416,16 +4416,22 @@ impl CollectionsBuiltinsAssembler {
         if_false: *mut CodeAssemblerLabel,
     ) {
         let protector_cell = CodeStubAssembler::set_iterator_protector_constant(&raw mut (*this).base.base);
+        rt::dcheck!(is_property_cell_heap_object(
+            Heap::set_iterator_protector(Isolate::heap_mut(CodeAssembler::isolate(
+                &raw const (*this).base.base.base_code_assembler
+            )))
+            .base
+        ));
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(CodeStubAssembler::load_object_field(
+                TNode::from_t_node_object(CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
-                    TNode::<HeapObject>::from_t_node_property_cell(protector_cell),
+                    TNode::from_t_node_property_cell(protector_cell),
                     offset_of!(PropertyCell, value) as i32,
                 )),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base_code_assembler,
                     Protectors::PROTECTOR_VALID,
                 )),
@@ -4473,20 +4479,23 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_object(iterable),
+                TNode::from_t_node_object(iterable),
             )),
             if_false,
             GotoHint::None,
         );
-        let iterable_map = CodeStubAssembler::load_map(&raw mut (*this).base.base, cast_4!(this, iterable));
+        let iterable_map = CodeStubAssembler::load_map(
+            &raw mut (*this).base.base,
+            cast!(&raw mut (*this).base.base.base_code_assembler, iterable, HeapObject),
+        );
         let instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, iterable_map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
                 instance_types::JS_SET_TYPE as i32,
             )),
             if_set,
@@ -4494,20 +4503,20 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
                 instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32,
             )),
             if_value_iterator,
             if_false,
             BranchHint::None,
         );
-        bind_2!(this, if_set);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_set);
         // Check if the set object has the original Set prototype.
         let initial_set_proto = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(CodeStubAssembler::load_native_context(
+            TNode::from_t_node_native_context(CodeStubAssembler::load_native_context(
                 &raw mut (*this).base.base,
                 context,
             )),
@@ -4519,29 +4528,29 @@ impl CollectionsBuiltinsAssembler {
         ));
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(set_proto),
-                TNode::<UnionHeapObject>::from_t_node_object(initial_set_proto),
+                TNode::from_t_node_heap_object(set_proto),
+                TNode::from_t_node_object(initial_set_proto),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1512_VALUE.p() }),
             )),
             if_false,
             GotoHint::None,
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, check_protector);
-        bind_2!(this, if_value_iterator);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_value_iterator);
         // Check that the iterator is not partially consumed.
         let index = CodeStubAssembler::load_object_field(
             &raw mut (*this).base.base,
-            cast_4!(this, iterable),
+            cast!(&raw mut (*this).base.base.base_code_assembler, iterable, HeapObject),
             offset_of!(JSCollectionIterator, index) as i32,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(index),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                TNode::from_t_node_object(index),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base_code_assembler,
                     0,
                 )),
@@ -4554,7 +4563,7 @@ impl CollectionsBuiltinsAssembler {
         let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
         let initial_set_iter_proto = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             ContextField::INITIAL_SET_ITERATOR_PROTOTYPE_INDEX as i32,
         );
         let set_iter_proto = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
@@ -4563,10 +4572,10 @@ impl CollectionsBuiltinsAssembler {
         ));
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(set_iter_proto),
-                TNode::<UnionHeapObject>::from_t_node_object(initial_set_iter_proto),
+                TNode::from_t_node_heap_object(set_iter_proto),
+                TNode::from_t_node_object(initial_set_iter_proto),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1325_VALUE.p() }),
             )),
             if_false,
@@ -4576,7 +4585,7 @@ impl CollectionsBuiltinsAssembler {
         // %IteratorPrototype%.
         let initial_iter_proto = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             ContextField::INITIAL_ITERATOR_PROTOTYPE_INDEX as i32,
         );
         let iter_proto = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
@@ -4585,17 +4594,17 @@ impl CollectionsBuiltinsAssembler {
         ));
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(iter_proto),
-                TNode::<UnionHeapObject>::from_t_node_object(initial_iter_proto),
+                TNode::from_t_node_heap_object(iter_proto),
+                TNode::from_t_node_object(initial_iter_proto),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_718_VALUE.p() }),
             )),
             if_false,
             GotoHint::None,
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, check_protector);
-        bind_2!(this, check_protector);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, check_protector);
         Self::branch_if_set_iterator_protector_valid(this, if_true, if_false);
     }
 }
@@ -4644,25 +4653,28 @@ impl CollectionsBuiltinsAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let instance_type = CodeStubAssembler::load_instance_type(&raw mut (*this).base.base, cast_4!(this, iterable));
+        let instance_type = CodeStubAssembler::load_instance_type(
+            &raw mut (*this).base.base,
+            cast!(&raw mut (*this).base.base.base_code_assembler, iterable, HeapObject),
+        );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
                 instance_types::JS_SET_TYPE as i32,
             )),
             if_set,
             if_iterator,
             BranchHint::None,
         );
-        bind_2!(this, if_set);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_set);
         // {iterable} is a JSSet.
-        TypedCodeAssemblerVariable::<OrderedHashSet>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_table,
-            CodeStubAssembler::load_object_field_as_ordered_hash_set(
+            CodeStubAssembler::load_object_field_as::<OrderedHashSet, MachineTypeOf_2<OrderedHashSet>>(
                 &raw mut (*this).base.base,
-                cast_4!(this, iterable),
+                cast!(&raw mut (*this).base.base.base_code_assembler, iterable, HeapObject),
                 BaseCollectionsAssembler::get_table_offset(
                     this as *mut BaseCollectionsAssembler,
                     BaseCollectionsAssemblerVariant::Set,
@@ -4670,29 +4682,21 @@ impl CollectionsBuiltinsAssembler {
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, if_iterator);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_iterator);
         // {iterable} is a JSSetIterator.
         // Transition the {iterable} table if necessary.
-        let iterator =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_set_iterator_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base.base_code_assembler,
-                iterable,
-                rt::EMPTY.as_ptr(),
-            ));
+        let iterator = cast!(&raw mut (*this).base.base.base_code_assembler, iterable, JSSetIterator);
         let mut table = TNode::<OrderedHashSet>::new();
         let mut index = TNode::<IntPtrT>::new();
         let mut t = Self::transition_and_update_js_set_iterator(this, iterator);
         tuple_2::<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>::assign_pair(
-            &mut tie::<
-                *mut TNode<OrderedHashSet>,
-                *mut TNode<IntPtrT>,
-                tuple_2<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>,
-            >(&raw mut table, &raw mut index),
+            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>>(
+                &raw mut table,
+                &raw mut index,
+            ),
             &raw mut t,
         );
-        TypedCodeAssemblerVariable::<OrderedHashSet>::assign(var_table, table);
+        TypedCodeAssemblerVariable::assign(var_table, table);
         // Set the {iterable} to exhausted if it's an iterator.
         CodeStubAssembler::store_object_field_root(
             &raw mut (*this).base.base,
@@ -4702,21 +4706,18 @@ impl CollectionsBuiltinsAssembler {
         );
         let number_of_elements = CodeStubAssembler::load_and_untag_positive_smi_object_field(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
+            TNode::from_t_node_ordered_hash_set(table),
             OrderedHashTable::<OrderedHashSet, 1>::number_of_elements_offset(),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base,
             TNode::<HeapObject>::from_t_node_js_set_iterator(iterator),
             offset_of!(JSCollectionIterator, index) as i32,
             CodeStubAssembler::smi_tag(&raw mut (*this).base.base, number_of_elements),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, done);
-        TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table)
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
+        TypedCodeAssemblerVariable::value(var_table)
     }
 
     /// Create a JSArray with PACKED_ELEMENTS kind from a Map.prototype.keys() or
@@ -4734,16 +4735,15 @@ impl CollectionsBuiltinsAssembler {
         let mut index = TNode::<IntPtrT>::new();
         let mut t = Self::transition_and_update_js_map_iterator(this, iterator);
         tuple_2::<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>::assign_pair(
-            &mut tie::<
-                *mut TNode<OrderedHashMap>,
-                *mut TNode<IntPtrT>,
-                tuple_2<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>,
-            >(&raw mut table, &raw mut index),
+            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>>(
+                &raw mut table,
+                &raw mut index,
+            ),
             &raw mut t,
         );
-        let size_smi = CodeStubAssembler::load_object_field_as_smi(
+        let size_smi = CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_map(table),
+            TNode::from_t_node_ordered_hash_map(table),
             OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset(),
         );
         let size = CodeStubAssembler::positive_smi_untag(&raw mut (*this).base.base, size_smi);
@@ -4761,19 +4761,13 @@ impl CollectionsBuiltinsAssembler {
             size_smi,
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         );
-        let elements =
-            <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                FixedArrayBase,
-            >(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::load_elements(
-                    &raw mut (*this).base.base,
-                    TNode::<JSObject>::from_t_node_js_array(array),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let elements = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            CodeStubAssembler::load_elements(&raw mut (*this).base.base, TNode::from_t_node_js_array(array)),
+            FixedArray
+        );
         let first_element_offset: i32 = 7;
-        let first_to_element_offset = CodeStubAssembler::element_offset_from_index::<IntPtrT>(
+        let first_to_element_offset = CodeStubAssembler::element_offset_from_index(
             &raw mut (*this).base.base,
             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, 0),
             kind,
@@ -4841,31 +4835,27 @@ impl CollectionsBuiltinsAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-        bind_2!(this, loop_);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, loop_);
         // Read the next entry from the {table}, skipping holes.
         let mut entry_key = TNode::<Object>::new();
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut cur_index = TNode::<IntPtrT>::new();
         let mut t_2 = Self::next_skip_hash_table_holes::<
-            OrderedHashMap,
+            _,
             2,
             { OrderedHashMap::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
-        >(this, table, TypedCodeAssemblerVariable::<IntPtrT>::value(var_index), done);
+        >(this, table, TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index), done);
         TupleObjectRef::assign_js_any(
-            &mut tie_3::<*mut TNode<Object>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                &raw mut entry_key,
-                &raw mut entry_start_position,
-                &raw mut cur_index,
-            ),
+            &mut tie_with_3_args(&raw mut entry_key, &raw mut entry_start_position, &raw mut cur_index),
             &raw mut t_2,
         );
         // Decide to write key or value.
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(CodeStubAssembler::load_instance_type(
+                TNode::from_t_node_uint16_t(CodeStubAssembler::load_instance_type(
                     &raw mut (*this).base.base,
                     TNode::<HeapObject>::from_t_node_js_map_iterator(iterator),
                 )),
@@ -4875,38 +4865,38 @@ impl CollectionsBuiltinsAssembler {
             write_value,
             BranchHint::None,
         );
-        bind_2!(this, write_key);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, write_key);
         CodeAssembler::store_with_value(
             &raw mut (*this).base.base.base_code_assembler,
             elements.to_node_ptr(),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
             entry_key.to_node_ptr(),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, continue_loop);
-        bind_2!(this, write_value);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, write_value);
         let entry_value = TNode::<Object>::from_t_node_smi_union_object_2(
             Self::unsafe_load_value_from_ordered_hash_map_entry(this, table, entry_start_position),
         );
         CodeAssembler::store_with_value(
             &raw mut (*this).base.base.base_code_assembler,
             elements.to_node_ptr(),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
             entry_value.to_node_ptr(),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, continue_loop);
-        bind_2!(this, continue_loop);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, continue_loop);
         // Increment the array offset and continue the loop to the next entry.
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(var_index, cur_index);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(var_index, cur_index);
+        TypedCodeAssemblerVariable::assign(
             var_offset,
             CodeAssembler::int_ptr_add(
                 &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, TAGGED_SIZE as isize),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-        bind_2!(this, done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
         // Set the {iterator} to exhausted.
         CodeStubAssembler::store_object_field_root(
             &raw mut (*this).base.base,
@@ -4914,19 +4904,16 @@ impl CollectionsBuiltinsAssembler {
             offset_of!(JSCollectionIterator, table) as i32,
             RootIndex::EmptyOrderedHashMap,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base,
             TNode::<HeapObject>::from_t_node_js_map_iterator(iterator),
             offset_of!(JSCollectionIterator, index) as i32,
             CodeStubAssembler::smi_tag(
                 &raw mut (*this).base.base,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index),
             ),
         );
-        CodeAssembler::unchecked_cast_t_node::<JSArray, JSArray>(&raw mut (*this).base.base.base_code_assembler, array)
+        CodeAssembler::unchecked_cast_t_node::<JSArray, _>(&raw mut (*this).base.base.base_code_assembler, array)
     }
 }
 
@@ -4968,7 +4955,7 @@ impl MapIteratorToListAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_array(CollectionsBuiltinsAssembler::map_iterator_to_list(
+            TNode::from_t_node_js_array(CollectionsBuiltinsAssembler::map_iterator_to_list(
                 this as *mut CollectionsBuiltinsAssembler,
                 context,
                 iterator,
@@ -4992,15 +4979,8 @@ impl MapIteratorToListAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_60,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -5033,7 +5013,7 @@ impl rt::Destroy for MapIteratorToListAssembler {
 pub static MAP_ITERATOR_TO_LIST_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapIteratorToListAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapIteratorToListAssemblerVtable {
             destroy: MapIteratorToListAssembler::destroy,
             delete: |p0| unsafe {
@@ -5082,10 +5062,10 @@ impl CollectionsBuiltinsAssembler {
         context: TNode<Context>,
         iterable: TNode<HeapObject>,
     ) -> TNode<JSArray> {
-        let table = Self::set_or_set_iterator_to_set(this, TNode::<Object>::from_t_node_heap_object(iterable));
-        let size_smi = CodeStubAssembler::load_object_field_as_smi(
+        let table = Self::set_or_set_iterator_to_set(this, TNode::from_t_node_heap_object(iterable));
+        let size_smi = CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
+            TNode::from_t_node_ordered_hash_set(table),
             OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset(),
         );
         let size = CodeStubAssembler::positive_smi_untag(&raw mut (*this).base.base, size_smi);
@@ -5103,19 +5083,13 @@ impl CollectionsBuiltinsAssembler {
             size_smi,
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         );
-        let elements =
-            <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                FixedArrayBase,
-            >(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::load_elements(
-                    &raw mut (*this).base.base,
-                    TNode::<JSObject>::from_t_node_js_array(array),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let elements = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            CodeStubAssembler::load_elements(&raw mut (*this).base.base, TNode::from_t_node_js_array(array)),
+            FixedArray
+        );
         let first_element_offset: i32 = 7;
-        let first_to_element_offset = CodeStubAssembler::element_offset_from_index::<IntPtrT>(
+        let first_to_element_offset = CodeStubAssembler::element_offset_from_index(
             &raw mut (*this).base.base,
             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, 0),
             kind,
@@ -5163,43 +5137,39 @@ impl CollectionsBuiltinsAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-        bind_2!(this, loop_);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, loop_);
         // Read the next entry from the {table}, skipping holes.
         let mut entry_key = TNode::<Object>::new();
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut cur_index = TNode::<IntPtrT>::new();
         let mut t = Self::next_skip_hash_table_holes::<
-            OrderedHashSet,
+            _,
             1,
             { OrderedHashSet::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
-        >(this, table, TypedCodeAssemblerVariable::<IntPtrT>::value(var_index), done);
+        >(this, table, TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index), done);
         TupleObjectRef::assign_js_any(
-            &mut tie_3::<*mut TNode<Object>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                &raw mut entry_key,
-                &raw mut entry_start_position,
-                &raw mut cur_index,
-            ),
+            &mut tie_with_3_args(&raw mut entry_key, &raw mut entry_start_position, &raw mut cur_index),
             &raw mut t,
         );
         CodeAssembler::store_with_value(
             &raw mut (*this).base.base.base_code_assembler,
             elements.to_node_ptr(),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
             entry_key.to_node_ptr(),
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(var_index, cur_index);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(var_index, cur_index);
+        TypedCodeAssemblerVariable::assign(
             var_offset,
             CodeAssembler::int_ptr_add(
                 &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, TAGGED_SIZE as isize),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-        bind_2!(this, done);
-        CodeAssembler::unchecked_cast_t_node::<JSArray, JSArray>(&raw mut (*this).base.base.base_code_assembler, array)
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
+        CodeAssembler::unchecked_cast_t_node::<JSArray, _>(&raw mut (*this).base.base.base_code_assembler, array)
     }
 }
 
@@ -5241,7 +5211,7 @@ impl SetOrSetIteratorToListAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_array(CollectionsBuiltinsAssembler::set_or_set_iterator_to_list(
+            TNode::from_t_node_js_array(CollectionsBuiltinsAssembler::set_or_set_iterator_to_list(
                 this as *mut CollectionsBuiltinsAssembler,
                 context,
                 object,
@@ -5259,15 +5229,8 @@ impl SetOrSetIteratorToListAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_62,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5308,7 +5271,7 @@ pub static SET_OR_SET_ITERATOR_TO_LIST_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<SetOrSetIteratorToListAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SetOrSetIteratorToListAssemblerVtable {
         destroy: SetOrSetIteratorToListAssembler::destroy,
         delete: |p0| unsafe {
@@ -5354,10 +5317,7 @@ impl CollectionsBuiltinsAssembler {
 
         let k = CodeAssembler::change_uint32_to_uint64(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
-                &raw mut (*this).base.base,
-                key,
-            )),
+            TNode::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(&raw mut (*this).base.base, key)),
         );
         let a = CodeAssembler::word64_xor(
             &raw mut (*this).base.base.base_code_assembler,
@@ -5379,10 +5339,10 @@ impl CollectionsBuiltinsAssembler {
                 hi,
             )),
         );
-        CodeAssembler::word32_and_word32_t_word32_t(
+        CodeAssembler::word32_and_2_word32_ts(
             &raw mut (*this).base.base.base_code_assembler,
             hash,
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                 &raw mut (*this).base.base.base_code_assembler,
                 SMI_HASH_MASK as i32,
             )),
@@ -5396,7 +5356,7 @@ impl CollectionsBuiltinsAssembler {
 pub struct FindOrderedHashTableEntryForSmiKeyClosure<CollectionType> {
     pub this_: *mut CollectionsBuiltinsAssembler,
     pub smi_key: *mut TNode<Smi>,
-    pub _of: std::marker::PhantomData<CollectionType>,
+    pub _of: PhantomData<CollectionType>,
 }
 
 #[cfg(feature = "builtins")]
@@ -5439,7 +5399,7 @@ impl<CollectionType: Copy> js_weak_refs::Call<TNode<Object>, *mut CodeAssemblerL
 pub struct FindOrderedHashTableEntryForStringKeyClosure<CollectionType> {
     pub this_: *mut CollectionsBuiltinsAssembler,
     pub key_tagged: *mut TNode<String>,
-    pub _of: std::marker::PhantomData<CollectionType>,
+    pub _of: PhantomData<CollectionType>,
 }
 
 #[cfg(feature = "builtins")]
@@ -5455,10 +5415,10 @@ impl<CollectionType: Copy> FindOrderedHashTableEntryForStringKeyClosure<Collecti
     {
         CodeAssembler::branch_integral_t(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*(*this).this_).base.base,
-                TNode::<UnionHeapObject>::from_t_node_string(*(*this).key_tagged),
-                TNode::<UnionHeapObject>::from_t_node_object(other_key),
+                TNode::from_t_node_string(*(*this).key_tagged),
+                TNode::from_t_node_object(other_key),
                 SourceLocation::current(source_location { __ptr: <CollectionType as CallValue>::value().p() }),
             )),
             if_same,
@@ -5495,7 +5455,7 @@ where
 pub struct FindOrderedHashTableEntryForHeapNumberKeyClosure<CollectionType> {
     pub this_: *mut CollectionsBuiltinsAssembler,
     pub key_float: *const TNode<Float64T>,
-    pub _of: std::marker::PhantomData<CollectionType>,
+    pub _of: PhantomData<CollectionType>,
 }
 
 #[cfg(feature = "builtins")]
@@ -5538,7 +5498,7 @@ impl<CollectionType: Copy> js_weak_refs::Call<TNode<Object>, *mut CodeAssemblerL
 pub struct FindOrderedHashTableEntryForBigIntKeyClosure<CollectionType> {
     pub this_: *mut CollectionsBuiltinsAssembler,
     pub key_big_int: *mut TNode<BigInt>,
-    pub _of: std::marker::PhantomData<CollectionType>,
+    pub _of: PhantomData<CollectionType>,
 }
 
 #[cfg(feature = "builtins")]
@@ -5581,7 +5541,7 @@ impl<CollectionType: Copy> js_weak_refs::Call<TNode<Object>, *mut CodeAssemblerL
 pub struct FindOrderedHashTableEntryForOtherKeyClosure<CollectionType> {
     pub this_: *mut CollectionsBuiltinsAssembler,
     pub key_heap_object: *mut TNode<HeapObject>,
-    pub _of: std::marker::PhantomData<CollectionType>,
+    pub _of: PhantomData<CollectionType>,
 }
 
 #[cfg(feature = "builtins")]
@@ -5597,10 +5557,10 @@ impl<CollectionType: Copy> FindOrderedHashTableEntryForOtherKeyClosure<Collectio
     {
         CodeAssembler::branch_integral_t(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*(*this).this_).base.base,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(*(*this).key_heap_object),
-                TNode::<UnionHeapObject>::from_t_node_object(other_key),
+                TNode::from_t_node_heap_object(*(*this).key_heap_object),
+                TNode::from_t_node_object(other_key),
                 SourceLocation::current(source_location { __ptr: <CollectionType as CallValue_2>::value().p() }),
             )),
             if_same,
@@ -5645,40 +5605,34 @@ impl CollectionsBuiltinsAssembler {
     ) {
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_object(candidate_key),
+                TNode::from_t_node_object(candidate_key),
             )),
             if_not_same,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_bigint(
+            TNode::from_t_node(CodeStubAssembler::is_bigint(
                 &raw mut (*this).base.base,
-                cast_4!(this, candidate_key),
+                cast!(&raw mut (*this).base.base.base_code_assembler, candidate_key, HeapObject),
             )),
             if_not_same,
             GotoHint::None,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(
-                    CodeAssembler::call_runtime_function_id_2::<BigInt, Object>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        FunctionId::BigIntEqualToBigInt,
-                        TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(
-                            &raw mut (*this).base.base,
-                        )),
-                        key,
-                        candidate_key,
-                    ),
-                ),
-                TNode::<UnionHeapObject>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                    &raw mut (*this).base.base,
+                TNode::from_t_node_object(CodeAssembler::call_runtime_object_t_node::<Object, _>(
+                    &raw mut (*this).base.base.base_code_assembler,
+                    FunctionId::BigIntEqualToBigInt,
+                    TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(&raw mut (*this).base.base)),
+                    key,
+                    candidate_key,
                 )),
+                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_440_VALUE.p() }),
             )),
             if_same,
@@ -5711,28 +5665,30 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_object(candidate_key),
+                TNode::from_t_node_object(candidate_key),
             )),
             if_smi,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                cast_4!(this, candidate_key),
+                cast!(&raw mut (*this).base.base.base_code_assembler, candidate_key, HeapObject),
             )),
             if_not_same,
             GotoHint::None,
         );
         // {candidate_key} is a heap number.
-        let candidate_float =
-            CodeStubAssembler::load_heap_number_value(&raw mut (*this).base.base, cast_4!(this, candidate_key));
+        let candidate_float = CodeStubAssembler::load_heap_number_value(
+            &raw mut (*this).base.base,
+            cast!(&raw mut (*this).base.base.base_code_assembler, candidate_key, HeapObject),
+        );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::float64_equal(
+            TNode::from_t_node(CodeAssembler::float64_equal(
                 &raw mut (*this).base.base.base_code_assembler,
                 key_float,
                 candidate_float,
@@ -5743,11 +5699,11 @@ impl CollectionsBuiltinsAssembler {
         // same_value_zero needs to treat NaNs as equal. First check if {key_float}
         // is NaN.
         CodeStubAssembler::branch_if_float64_is_nan(&raw mut (*this).base.base, key_float, if_keyisnan, if_not_same);
-        bind_2!(this, if_keyisnan);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_keyisnan);
         // Return true iff {candidate_key} is NaN.
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::float64_equal(
+            TNode::from_t_node(CodeAssembler::float64_equal(
                 &raw mut (*this).base.base.base_code_assembler,
                 candidate_float,
                 candidate_float,
@@ -5756,18 +5712,14 @@ impl CollectionsBuiltinsAssembler {
             if_same,
             BranchHint::None,
         );
-        bind_2!(this, if_smi);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_smi);
         let candidate_float = CodeStubAssembler::smi_to_float64(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                candidate_key,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, candidate_key, Smi),
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::float64_equal(
+            TNode::from_t_node(CodeAssembler::float64_equal(
                 &raw mut (*this).base.base.base_code_assembler,
                 key_float,
                 candidate_float,
@@ -5833,7 +5785,7 @@ impl OrderedHashTableHealIndexAssembler {
         // Check if we need to update the {index}.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_less_than(
+            TNode::from_t_node(CodeStubAssembler::smi_less_than(
                 &raw mut (*this).base.base.base,
                 CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base.base_code_assembler, 0),
                 index,
@@ -5842,18 +5794,27 @@ impl OrderedHashTableHealIndexAssembler {
             GotoHint::None,
         );
         // Check if the {table} was cleared.
+        const {
+            assert!(
+                offset_of!(FixedArray, flexible_array_member_data) as i32
+                    + (OrderedHashMap::PREFIX_SIZE + 1) * ELEMENT_SIZE
+                    == offset_of!(FixedArray, flexible_array_member_data) as i32
+                        + (OrderedHashSet::PREFIX_SIZE + 1) * ELEMENT_SIZE
+            )
+        };
         let number_of_deleted_elements = CodeStubAssembler::load_and_untag_to_word32_object_field(
             &raw mut (*this).base.base.base,
             table,
             OrderedHashTable::<OrderedHashMap, 2>::number_of_deleted_elements_offset::<{ OrderedHashMap::PREFIX_SIZE }>(
             ),
         );
+        const { assert!(CLEARED_TABLE_SENTINEL == CLEARED_TABLE_SENTINEL) };
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(number_of_deleted_elements),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(number_of_deleted_elements),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base.base.base_code_assembler,
                     CLEARED_TABLE_SENTINEL,
                 )),
@@ -5884,42 +5845,35 @@ impl OrderedHashTableHealIndexAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, loop_);
-        bind_3!(this, loop_);
-        let i = TypedCodeAssemblerVariable::<Int32T>::value(var_i);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, loop_);
+        let i = TypedCodeAssemblerVariable::value(var_i);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int32_less_than(
+            TNode::from_t_node(CodeAssembler::int32_less_than(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(i),
-                TNode::<Word32T>::from_t_node_int32_t(number_of_deleted_elements),
+                TNode::from_t_node_int32_t(i),
+                TNode::from_t_node_int32_t(number_of_deleted_elements),
             )),
             return_index,
             GotoHint::None,
         );
-        let removed_index =
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                CodeStubAssembler::load_fixed_array_element_t_node_uint_ptr_t(
-                    &raw mut (*this).base.base.base,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_fixed_array_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base.base.base_code_assembler,
-                            table,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    CodeAssembler::change_uint32_to_word(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(i),
-                    ),
-                    OrderedHashTable::<OrderedHashMap, 2>::removed_holes_index().wrapping_mul(TAGGED_SIZE),
-                    CheckBounds::Always,
+        let removed_index = cast!(
+            &raw mut (*this).base.base.base.base_code_assembler,
+            CodeStubAssembler::load_fixed_array_element_t_node_uint_ptr_t(
+                &raw mut (*this).base.base.base,
+                cast!(&raw mut (*this).base.base.base.base_code_assembler, table, FixedArray),
+                CodeAssembler::change_uint32_to_word(
+                    &raw mut (*this).base.base.base.base_code_assembler,
+                    TNode::from_t_node_int32_t(i)
                 ),
-                rt::EMPTY.as_ptr(),
-            ));
+                OrderedHashTable::<OrderedHashMap, 2>::removed_holes_index().wrapping_mul(TAGGED_SIZE),
+                CheckBounds::Always
+            ),
+            Smi
+        );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_greater_than_or_equal(
+            TNode::from_t_node(CodeStubAssembler::smi_greater_than_or_equal(
                 &raw mut (*this).base.base.base,
                 removed_index,
                 index,
@@ -5928,24 +5882,24 @@ impl OrderedHashTableHealIndexAssembler {
             GotoHint::None,
         );
         CodeStubAssembler::decrement(&raw mut (*this).base.base.base, var_index, 1);
-        TypedCodeAssemblerVariable::<Int32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_i,
             CodeAssembler::int32_add(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<Int32T>::value(var_i),
+                TypedCodeAssemblerVariable::value(var_i),
                 CodeAssembler::int32_constant(&raw mut (*this).base.base.base.base_code_assembler, 1),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, loop_);
-        bind_3!(this, return_index);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_index);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(TypedCodeAssemblerVariable::<Smi>::value(var_index)),
+            TNode::from_t_node_smi(TypedCodeAssemblerVariable::<Smi>::value_smi(var_index)),
         );
-        bind_3!(this, return_zero);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_zero);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 0,
             )),
@@ -6013,7 +5967,7 @@ pub static ORDERED_HASH_TABLE_HEAL_INDEX_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<OrderedHashTableHealIndexAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableHealIndexAssemblerVtable {
         destroy: OrderedHashTableHealIndexAssembler::destroy,
         delete: |p0| unsafe {
@@ -6055,13 +6009,13 @@ pub static ORDERED_HASH_TABLE_HEAL_INDEX_ASSEMBLER_VTABLE: rt::Const<(
 pub struct TransitionAndUpdateClosure<IteratorType, TableType> {
     pub this_: *mut CollectionsBuiltinsAssembler,
     pub iterator: TNode<IteratorType>,
-    pub _of: std::marker::PhantomData<(IteratorType, TableType)>,
+    pub _of: PhantomData<(IteratorType, TableType)>,
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap> as Call<TNode<OrderedHashMap>, TNode<IntPtrT>>: call(this: *const Self, table: TNode<OrderedHashMap>, index: TNode<IntPtrT>) = TransitionAndUpdateClosure::<JSMapIterator, OrderedHashMap>::call);
+rt::forward!(TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap> as Call<TNode<OrderedHashMap>, TNode<IntPtrT>>: call(this: *const Self, table: TNode<OrderedHashMap>, index: TNode<IntPtrT>) = Self::call);
 #[cfg(feature = "builtins")]
-rt::forward!(TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet> as Call<TNode<OrderedHashSet>, TNode<IntPtrT>>: call(this: *const Self, table: TNode<OrderedHashSet>, index: TNode<IntPtrT>) = TransitionAndUpdateClosure::<JSSetIterator, OrderedHashSet>::call);
+rt::forward!(TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet> as Call<TNode<OrderedHashSet>, TNode<IntPtrT>>: call(this: *const Self, table: TNode<OrderedHashSet>, index: TNode<IntPtrT>) = Self::call);
 
 #[cfg(feature = "builtins")]
 impl CollectionsBuiltinsAssembler {
@@ -6074,17 +6028,18 @@ impl CollectionsBuiltinsAssembler {
         let mut index = TNode::<IntPtrT>::new();
         {
             rt::temp!(t, function_39);
-            function_39::construct::<TransitionOrderedHashSetNoUpdateClosure>(
-                t.p(),
-                TransitionOrderedHashSetNoUpdateClosure { _empty: 0 },
-            );
-            let mut t_2 = Self::transition_ordered_hash_set(this, table_arg, index_arg, t.live());
+            function_39::construct(t.p(), TransitionOrderedHashSetNoUpdateClosure { _empty: 0 });
+            let mut t_2 = Self::transition::<
+                _,
+                { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET as u8 },
+                1,
+                { OrderedHashSet::PREFIX_SIZE },
+            >(this, table_arg, index_arg, t.live());
             tuple_2::<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>::assign_pair(
-                &mut tie::<
-                    *mut TNode<OrderedHashSet>,
-                    *mut TNode<IntPtrT>,
-                    tuple_2<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>,
-                >(&raw mut table, &raw mut index),
+                &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>>(
+                    &raw mut table,
+                    &raw mut index,
+                ),
                 &raw mut t_2,
             );
         }
@@ -6120,24 +6075,18 @@ impl CollectionsBuiltinsAssembler {
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut next_index = TNode::<IntPtrT>::new();
         let mut t = Self::next_skip_hash_table_holes_int32_t::<
-            OrderedHashMap,
+            _,
             { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
             2,
         >(this, table, number_of_buckets, used_capacity, index, if_end);
         TupleJSAnyRef::assign_js_any(
-            &mut tie_3::<*mut TNode<JSAny>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                &raw mut key,
-                &raw mut entry_start_position,
-                &raw mut next_index,
-            ),
+            &mut tie_with_3_args(&raw mut key, &raw mut entry_start_position, &raw mut next_index),
             &raw mut t,
         );
-        let value = <CodeAssemblerCheckedNode<UnionStringArrayList, true>>::to_js_any_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionStringArrayList>(
-                &raw mut (*this).base.base.base_code_assembler,
-                Self::unsafe_load_value_from_ordered_hash_map_entry(this, table, entry_start_position),
-                rt::EMPTY.as_ptr(),
-            ),
+        let value = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            Self::unsafe_load_value_from_ordered_hash_map_entry(this, table, entry_start_position),
+            JSAny
         );
         TorqueStructKeyValueIndexTuple { key, value, index: next_index }
     }
@@ -6152,33 +6101,27 @@ impl CollectionsBuiltinsAssembler {
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut next_index = TNode::<IntPtrT>::new();
         let mut t = Self::next_skip_hash_table_holes::<
-            OrderedHashMap,
+            _,
             2,
             { OrderedHashMap::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
         >(this, table, index, if_end);
         TupleJSAnyRef::assign_js_any(
-            &mut tie_3::<*mut TNode<JSAny>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                &raw mut key,
-                &raw mut entry_start_position,
-                &raw mut next_index,
-            ),
+            &mut tie_with_3_args(&raw mut key, &raw mut entry_start_position, &raw mut next_index),
             &raw mut t,
         );
-        let value = <CodeAssemblerCheckedNode<UnionStringArrayList, true>>::to_js_any_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionStringArrayList>(
-                &raw mut (*this).base.base.base_code_assembler,
-                Self::unsafe_load_value_from_ordered_hash_map_entry(this, table, entry_start_position),
-                rt::EMPTY.as_ptr(),
-            ),
+        let value = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            Self::unsafe_load_value_from_ordered_hash_map_entry(this, table, entry_start_position),
+            JSAny
         );
         TorqueStructKeyValueIndexTuple { key, value, index: next_index }
     }
 
     pub unsafe fn load_table(this: *mut Self, receiver: TNode<JSMap>) -> TNode<OrderedHashMap> {
-        CodeStubAssembler::load_object_field_as_ordered_hash_map(
+        CodeStubAssembler::load_object_field_as::<OrderedHashMap, MachineTypeOf_2<OrderedHashMap>>(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_js_map(receiver),
+            TNode::from_t_node_js_map(receiver),
             offset_of!(JSMap, base.table) as i32,
         )
     }
@@ -6192,17 +6135,17 @@ impl CollectionsBuiltinsAssembler {
         if_found: *mut CodeAssemblerLabel,
         if_not_found: *mut CodeAssemblerLabel,
     ) -> TNode<JSAny> {
-        let index = <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let index = cast!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_builtin::<OrderedHashMap, Object, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::FindOrderedHashMapEntry,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 table,
-                key,
+                key
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         rt::object!(
             if_found_internal = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base.base_code_assembler,
@@ -6211,7 +6154,7 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_greater_than_or_equal(
+            TNode::from_t_node(CodeStubAssembler::smi_greater_than_or_equal(
                 &raw mut (*this).base.base,
                 index,
                 CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, 0),
@@ -6220,18 +6163,16 @@ impl CollectionsBuiltinsAssembler {
             if_not_found,
             BranchHint::None,
         );
-        bind_2!(this, if_found_internal);
-        let res = <CodeAssemblerCheckedNode<UnionStringArrayList, true>>::to_js_any_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionStringArrayList>(
-                &raw mut (*this).base.base.base_code_assembler,
-                Self::load_value_from_ordered_hash_map_entry(
-                    this,
-                    table,
-                    CodeStubAssembler::smi_untag(&raw mut (*this).base.base, index),
-                    CheckBounds::Always,
-                ),
-                rt::EMPTY.as_ptr(),
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_found_internal);
+        let res = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            Self::load_value_from_ordered_hash_map_entry(
+                this,
+                table,
+                CodeStubAssembler::smi_untag(&raw mut (*this).base.base, index),
+                CheckBounds::Always
             ),
+            JSAny
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_found);
         res
@@ -6282,16 +6223,11 @@ impl MapPrototypeGetAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_MAP_TYPE,
             c"Map.prototype.get".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSMap);
         rt::object!(
             if_found = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base.base.base_code_assembler,
@@ -6309,16 +6245,16 @@ impl MapPrototypeGetAssembler {
             context,
             receiver,
             CollectionsBuiltinsAssembler::load_table(this as *mut CollectionsBuiltinsAssembler, receiver),
-            TNode::<Object>::from_t_node_js_any(key),
+            TNode::from_t_node_js_any(key),
             if_found,
             if_not_found,
         ));
-        bind_3!(this, if_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_found);
         CodeAssembler::return_(&raw mut (*this).base.base.base.base_code_assembler, res);
-        bind_3!(this, if_not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_not_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base,
             )),
         );
@@ -6340,15 +6276,8 @@ impl MapPrototypeGetAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_24,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -6381,7 +6310,7 @@ impl rt::Destroy for MapPrototypeGetAssembler {
 pub static MAP_PROTOTYPE_GET_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeGetAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeGetAssemblerVtable {
             destroy: MapPrototypeGetAssembler::destroy,
             delete: |p0| unsafe {
@@ -6461,16 +6390,11 @@ impl MapPrototypeHasAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_MAP_TYPE,
             c"Map.prototype.has".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSMap);
         let table = CollectionsBuiltinsAssembler::load_table(this as *mut CollectionsBuiltinsAssembler, receiver);
         rt::object!(
             if_found = CodeAssemblerLabel::construct(
@@ -6486,9 +6410,9 @@ impl MapPrototypeHasAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CollectionsBuiltinsAssembler::table_has_key(
+            TNode::from_t_node(CollectionsBuiltinsAssembler::table_has_key(
                 this as *mut CollectionsBuiltinsAssembler,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 table,
                 key,
             )),
@@ -6496,19 +6420,15 @@ impl MapPrototypeHasAssembler {
             if_not_found,
             BranchHint::None,
         );
-        bind_3!(this, if_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, if_not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_not_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base.base)),
         );
     }
 
@@ -6528,15 +6448,8 @@ impl MapPrototypeHasAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_25,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -6569,7 +6482,7 @@ impl rt::Destroy for MapPrototypeHasAssembler {
 pub static MAP_PROTOTYPE_HAS_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeHasAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeHasAssemblerVtable {
             destroy: MapPrototypeHasAssembler::destroy,
             delete: |p0| unsafe {
@@ -6613,17 +6526,17 @@ impl CollectionsBuiltinsAssembler {
         table: TNode<OrderedHashMap>,
         key: TNode<JSAny>,
     ) -> TNode<BoolT> {
-        let index = <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let index = cast!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_builtin::<OrderedHashMap, JSAny, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::FindOrderedHashMapEntry,
                 context,
                 table,
-                key,
+                key
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         CodeStubAssembler::smi_greater_than_or_equal(
             &raw mut (*this).base.base,
             index,
@@ -6647,39 +6560,29 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_js_any(key),
+                TNode::from_t_node_js_any(key),
             )),
             done,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<JSAny>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        key,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base.base_code_assembler, key, HeapObject),
             )),
             done,
             GotoHint::None,
         );
         let number = CodeStubAssembler::load_heap_number_value(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base_code_assembler,
-                key,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, key, HeapObject),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::float64_equal(
+            TNode::from_t_node(CodeAssembler::float64_equal(
                 &raw mut (*this).base.base.base_code_assembler,
                 number,
                 CodeAssembler::float64_constant(&raw mut (*this).base.base.base_code_assembler, 0.0),
@@ -6689,7 +6592,7 @@ impl CollectionsBuiltinsAssembler {
         );
         // We know the value is zero, so we take the key to be Smi 0.
         // Another option would be to normalize to Smi here.
-        TypedCodeAssemblerVariable::<JSAny>::assign(
+        TypedCodeAssemblerVariable::assign(
             result,
             TNode::<JSAny>::from_t_node_smi(CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base_code_assembler,
@@ -6697,8 +6600,8 @@ impl CollectionsBuiltinsAssembler {
             )),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, done);
-        TypedCodeAssemblerVariable::<JSAny>::value(result)
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
+        TypedCodeAssemblerVariable::value(result)
     }
 
     pub unsafe fn table_set(
@@ -6728,7 +6631,7 @@ impl CollectionsBuiltinsAssembler {
             )
         );
         Self::add_to_ordered_hash_table::<
-            OrderedHashMap,
+            _,
             { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP as u8 },
             2,
             { OrderedHashMap::PREFIX_SIZE },
@@ -6751,10 +6654,10 @@ pub struct CollectionsBuiltinsAssemblerTableSetClosure {
 impl CollectionsBuiltinsAssemblerTableSetClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<OrderedHashMap> {
-        CodeAssembler::call_runtime_object_function_id::<JSMap, Object>(
+        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
             FunctionId::MapGrow,
-            TNode::<Object>::from_t_node_context((*this).context),
+            TNode::from_t_node_context((*this).context),
             (*this).receiver,
         );
         CollectionsBuiltinsAssembler::load_table((*this).this_, (*this).receiver)
@@ -6777,8 +6680,8 @@ impl CollectionsBuiltinsAssemblerTableSetClosure_2 {
         CollectionsBuiltinsAssembler::unsafe_store_key_value_in_ordered_hash_map_entry(
             (*this).this_,
             tbl,
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(*(*this).key)),
-            TNode::<Object>::from_t_node_js_any((*this).value),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(*(*this).key)),
+            TNode::from_t_node_js_any((*this).value),
             entry_start,
         );
     }
@@ -6799,14 +6702,14 @@ impl CollectionsBuiltinsAssemblerTableSetClosure_3 {
         CollectionsBuiltinsAssembler::unsafe_store_value_in_ordered_hash_map_entry(
             (*this).this_,
             tbl,
-            TNode::<Object>::from_t_node_js_any((*this).value),
+            TNode::from_t_node_js_any((*this).value),
             entry_start,
         );
     }
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(CollectionsBuiltinsAssemblerTableSetClosure as type_traits::Call<TNode<OrderedHashMap>, 0, (), ()>: call(this: *const Self) -> TNode<OrderedHashMap> = Self::call);
+rt::forward!(CollectionsBuiltinsAssemblerTableSetClosure as type_traits::Call<TNode<OrderedHashMap>, 0>: call(this: *const Self) -> TNode<OrderedHashMap> = Self::call);
 #[cfg(feature = "builtins")]
 rt::forward!(CollectionsBuiltinsAssemblerTableSetClosure_2 as Call<TNode<OrderedHashMap>, TNode<IntPtrT>>: call(this: *const Self, tbl: TNode<OrderedHashMap>, entry_start: TNode<IntPtrT>) = Self::call);
 #[cfg(feature = "builtins")]
@@ -6867,16 +6770,11 @@ impl MapPrototypeSetAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_MAP_TYPE,
             c"Map.prototype.set".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSMap);
         CollectionsBuiltinsAssembler::table_set(
             this as *mut CollectionsBuiltinsAssembler,
             context,
@@ -6887,7 +6785,7 @@ impl MapPrototypeSetAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_map(receiver),
+            TNode::from_t_node_js_map(receiver),
         );
     }
 
@@ -6907,15 +6805,8 @@ impl MapPrototypeSetAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_12,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -6948,7 +6839,7 @@ impl rt::Destroy for MapPrototypeSetAssembler {
 pub static MAP_PROTOTYPE_SET_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeSetAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeSetAssemblerVtable {
             destroy: MapPrototypeSetAssembler::destroy,
             delete: |p0| unsafe {
@@ -7039,16 +6930,11 @@ impl MapPrototypeGetOrInsertAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_MAP_TYPE,
             c"Map.prototype.getOrInsert".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSMap);
         rt::object!(
             TypedCodeAssemblerVariable<JSAny>,
             res = TypedCodeAssemblerVariable::<JSAny>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_JS_ANY as u8 }>(
@@ -7089,7 +6975,7 @@ impl MapPrototypeGetOrInsertAssembler {
                 )
         );
         CollectionsBuiltinsAssembler::add_to_ordered_hash_table::<
-            OrderedHashMap,
+            _,
             { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP as u8 },
             2,
             { OrderedHashMap::PREFIX_SIZE },
@@ -7105,7 +6991,7 @@ impl MapPrototypeGetOrInsertAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(res)),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(res)),
         );
     }
 
@@ -7128,10 +7014,10 @@ pub struct MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplCl
 impl MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<OrderedHashMap> {
-        CodeAssembler::call_runtime_object_function_id::<JSMap, Object>(
+        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
             &raw mut (*(*this).this_).base.base.base.base_code_assembler,
             FunctionId::MapGrow,
-            TNode::<Object>::from_t_node_context((*this).context),
+            TNode::from_t_node_context((*this).context),
             (*this).receiver,
         );
         CollectionsBuiltinsAssembler::load_table((*this).this_ as *mut CollectionsBuiltinsAssembler, (*this).receiver)
@@ -7155,11 +7041,11 @@ impl MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_
         CollectionsBuiltinsAssembler::unsafe_store_key_value_in_ordered_hash_map_entry(
             (*this).this_ as *mut CollectionsBuiltinsAssembler,
             tbl,
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value((*this).key)),
-            TNode::<Object>::from_t_node_js_any((*this).value),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value((*this).key)),
+            TNode::from_t_node_js_any((*this).value),
             entry_start,
         );
-        TypedCodeAssemblerVariable::<JSAny>::assign((*this).res, (*this).value);
+        TypedCodeAssemblerVariable::assign((*this).res, (*this).value);
     }
 }
 
@@ -7176,20 +7062,18 @@ pub struct MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplCl
 impl MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, tbl: TNode<OrderedHashMap>, entry_start: TNode<IntPtrT>) {
-        TypedCodeAssemblerVariable::<JSAny>::assign(
+        TypedCodeAssemblerVariable::assign(
             (*this).res,
-            <CodeAssemblerCheckedNode<UnionStringArrayList, true>>::to_js_any_t_node(
-                &mut CodeAssembler::cast_t_node::<UnionStringArrayList>(
-                    &raw mut (*(*this).this_).base.base.base.base_code_assembler,
-                    CollectionsBuiltinsAssembler::load_value_from_ordered_hash_map_entry(
-                        (*this).this_ as *mut CollectionsBuiltinsAssembler,
-                        tbl,
-                        entry_start,
-                        CheckBounds::Always,
-                    ),
-                    rt::EMPTY.as_ptr(),
+            CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut CodeAssembler::cast_t_node(
+                &raw mut (*(*this).this_).base.base.base.base_code_assembler,
+                CollectionsBuiltinsAssembler::load_value_from_ordered_hash_map_entry(
+                    (*this).this_ as *mut CollectionsBuiltinsAssembler,
+                    tbl,
+                    entry_start,
+                    CheckBounds::Always,
                 ),
-            ),
+                rt::EMPTY.as_ptr(),
+            )),
         );
     }
 }
@@ -7207,15 +7091,8 @@ impl MapPrototypeGetOrInsertAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_11,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -7250,7 +7127,7 @@ pub static MAP_PROTOTYPE_GET_OR_INSERT_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<MapPrototypeGetOrInsertAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MapPrototypeGetOrInsertAssemblerVtable {
         destroy: MapPrototypeGetOrInsertAssembler::destroy,
         delete: |p0| unsafe {
@@ -7287,7 +7164,7 @@ pub static MAP_PROTOTYPE_GET_OR_INSERT_ASSEMBLER_VTABLE: rt::Const<(
 },));
 
 #[cfg(feature = "builtins")]
-rt::forward!(MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure as type_traits::Call<TNode<OrderedHashMap>, 0, (), ()>: call(this: *const Self) -> TNode<OrderedHashMap> = Self::call);
+rt::forward!(MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure as type_traits::Call<TNode<OrderedHashMap>, 0>: call(this: *const Self) -> TNode<OrderedHashMap> = Self::call);
 #[cfg(feature = "builtins")]
 rt::forward!(MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_2 as Call<TNode<OrderedHashMap>, TNode<IntPtrT>>: call(this: *const Self, tbl: TNode<OrderedHashMap>, entry_start: TNode<IntPtrT>) = Self::call);
 #[cfg(feature = "builtins")]
@@ -7351,20 +7228,15 @@ impl MapPrototypeGetOrInsertComputedAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_MAP_TYPE,
             c"Map.prototype.getOrInsertComputed".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSMap);
         CodeStubAssembler::throw_if_not_callable(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(callback),
+            TNode::from_t_node_js_any(callback),
             c"Map.prototype.getOrInsertComputed".as_ptr(),
         );
         rt::object!(
@@ -7384,28 +7256,28 @@ impl MapPrototypeGetOrInsertComputedAssembler {
             context,
             receiver,
             CollectionsBuiltinsAssembler::load_table(this as *mut CollectionsBuiltinsAssembler, receiver),
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(key)),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(key)),
             if_found,
             if_not_found,
         ));
-        bind_3!(this, if_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_found);
         CodeAssembler::return_(&raw mut (*this).base.base.base.base_code_assembler, res);
-        bind_3!(this, if_not_found);
-        TypedCodeAssemblerVariable::<JSAny>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_not_found);
+        TypedCodeAssemblerVariable::assign(
             key,
             CollectionsBuiltinsAssembler::normalize_number_key(
                 this as *mut CollectionsBuiltinsAssembler,
-                TypedCodeAssemblerVariable::<JSAny>::value(key),
+                TypedCodeAssemblerVariable::value(key),
             ),
         );
-        let value = CodeStubAssembler::call_js_any_js_any::<JSAny, JSAny>(
+        let value = CodeStubAssembler::call_js_any_with_arg(
             &raw mut (*this).base.base.base,
             context,
             callback,
-            TNode::<JSAny>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base,
             )),
-            TypedCodeAssemblerVariable::<JSAny>::value(key),
+            TypedCodeAssemblerVariable::value(key),
         );
         // NOTE: The Map may have been modified during execution of _callback_.
         // TODO(olivf): Add a fastcase similar to GetOrInsert for when it doesn't.
@@ -7418,10 +7290,7 @@ impl MapPrototypeGetOrInsertComputedAssembler {
             key,
             value,
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any(value),
-        );
+        CodeAssembler::return_(&raw mut (*this).base.base.base.base_code_assembler, TNode::from_t_node_js_any(value));
     }
 
     #[inline]
@@ -7440,15 +7309,8 @@ impl MapPrototypeGetOrInsertComputedAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_10,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -7485,7 +7347,7 @@ pub static MAP_PROTOTYPE_GET_OR_INSERT_COMPUTED_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<MapPrototypeGetOrInsertComputedAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MapPrototypeGetOrInsertComputedAssemblerVtable {
         destroy: MapPrototypeGetOrInsertComputedAssembler::destroy,
         delete: |p0| unsafe {
@@ -7532,9 +7394,9 @@ impl CollectionsBuiltinsAssembler {
         entry_start: TNode<IntPtrT>,
         check_bounds: CheckBounds,
     ) {
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<IntPtrT>(
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ordered_hash_map(table),
+            TNode::from_t_node_ordered_hash_map(table),
             entry_start,
             value,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -7554,9 +7416,9 @@ impl CollectionsBuiltinsAssembler {
         entry_start: TNode<IntPtrT>,
         check_bounds: CheckBounds,
     ) {
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<IntPtrT>(
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ordered_hash_map(table),
+            TNode::from_t_node_ordered_hash_map(table),
             entry_start,
             key,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -7621,13 +7483,9 @@ impl MapPrototypeDeleteAssembler {
             instance_types::JS_MAP_TYPE,
             c"Map.prototype.delete".as_ptr(),
         );
-        let table = CodeStubAssembler::load_object_field_as_ordered_hash_map(
+        let table = CodeStubAssembler::load_object_field_as::<OrderedHashMap, MachineTypeOf_2<OrderedHashMap>>(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
             offset_of!(JSMap, base.table) as i32,
         );
         rt::object!(
@@ -7652,7 +7510,7 @@ impl MapPrototypeDeleteAssembler {
             )
         );
         CollectionsBuiltinsAssembler::try_lookup_ordered_hash_table_index::<
-            OrderedHashMap,
+            _,
             2,
             { OrderedHashMap::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
@@ -7660,86 +7518,77 @@ impl MapPrototypeDeleteAssembler {
         >(
             this as *mut CollectionsBuiltinsAssembler, table, key, entry_start_position_or_hash, entry_found, not_found
         );
-        bind_3!(this, not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, not_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, entry_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, entry_found);
         // If we found the entry, mark the entry as deleted.
         CollectionsBuiltinsAssembler::store_key_value_in_ordered_hash_map_entry(
             this as *mut CollectionsBuiltinsAssembler,
             table,
-            TNode::<Object>::from_t_node_hash_table_hole(CodeStubAssembler::hash_table_hole_constant(
+            TNode::from_t_node_hash_table_hole(CodeStubAssembler::hash_table_hole_constant(
                 &raw mut (*this).base.base.base,
             )),
-            TNode::<Object>::from_t_node_hash_table_hole(CodeStubAssembler::hash_table_hole_constant(
+            TNode::from_t_node_hash_table_hole(CodeStubAssembler::hash_table_hole_constant(
                 &raw mut (*this).base.base.base,
             )),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(entry_start_position_or_hash),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(entry_start_position_or_hash),
             CheckBounds::Always,
         );
         // Decrement the number of elements, increment the number of deleted elements.
         let number_of_elements = CodeStubAssembler::smi_sub(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base.base,
-                    TNode::<HeapObject>::from_t_node_ordered_hash_map(table),
-                    OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset(),
+                    TNode::from_t_node_ordered_hash_map(table),
+                    OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset()
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base.base_code_assembler, 1),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_map(table),
+            TNode::from_t_node_ordered_hash_map(table),
             OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset(),
             number_of_elements,
         );
         let number_of_deleted = CodeStubAssembler::smi_add(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base.base,
-                    TNode::<HeapObject>::from_t_node_ordered_hash_map(table),
+                    TNode::from_t_node_ordered_hash_map(table),
                     OrderedHashTable::<OrderedHashMap, 2>::number_of_deleted_elements_offset::<
                         { OrderedHashMap::PREFIX_SIZE },
-                    >(),
+                    >()
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base.base_code_assembler, 1),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_map(table),
+            TNode::from_t_node_ordered_hash_map(table),
             OrderedHashTable::<OrderedHashMap, 2>::number_of_deleted_elements_offset::<{ OrderedHashMap::PREFIX_SIZE }>(
             ),
             number_of_deleted,
         );
-        let number_of_buckets =
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                CodeStubAssembler::load_fixed_array_element(
-                    &raw mut (*this).base.base.base,
-                    TNode::<FixedArray>::from_t_node_ordered_hash_map(table),
-                    OrderedHashTable::<OrderedHashMap, 2>::number_of_buckets_index::<{ OrderedHashMap::PREFIX_SIZE }>(),
-                    0,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let number_of_buckets = cast!(
+            &raw mut (*this).base.base.base.base_code_assembler,
+            CodeStubAssembler::load_fixed_array_element(
+                &raw mut (*this).base.base.base,
+                TNode::from_t_node_ordered_hash_map(table),
+                OrderedHashTable::<OrderedHashMap, 2>::number_of_buckets_index::<{ OrderedHashMap::PREFIX_SIZE }>(),
+                0
+            ),
+            Smi
+        );
         // If there fewer elements than #buckets / 2, shrink the table.
         rt::object!(
             shrink = CodeAssemblerLabel::construct(
@@ -7749,7 +7598,7 @@ impl MapPrototypeDeleteAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_less_than(
+            TNode::from_t_node(CodeStubAssembler::smi_less_than(
                 &raw mut (*this).base.base.base,
                 CodeStubAssembler::smi_add(&raw mut (*this).base.base.base, number_of_elements, number_of_elements),
                 number_of_buckets,
@@ -7759,22 +7608,18 @@ impl MapPrototypeDeleteAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, shrink);
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, shrink);
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base.base.base_code_assembler,
             FunctionId::MapShrink,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
     }
 
@@ -7794,15 +7639,8 @@ impl MapPrototypeDeleteAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_23,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -7835,7 +7673,7 @@ impl rt::Destroy for MapPrototypeDeleteAssembler {
 pub static MAP_PROTOTYPE_DELETE_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeDeleteAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeDeleteAssemblerVtable {
             destroy: MapPrototypeDeleteAssembler::destroy,
             delete: |p0| unsafe {
@@ -7948,17 +7786,13 @@ impl SetPrototypeAddAssembler {
                     SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_3 { _empty: 0 }
                 )
         );
-        let table = CodeStubAssembler::load_object_field_as_ordered_hash_set(
+        let table = CodeStubAssembler::load_object_field_as::<OrderedHashSet, MachineTypeOf_2<OrderedHashSet>>(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
             offset_of!(JSSet, base.table) as i32,
         );
         CollectionsBuiltinsAssembler::add_to_ordered_hash_table::<
-            OrderedHashSet,
+            _,
             { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET as u8 },
             1,
             { OrderedHashSet::PREFIX_SIZE },
@@ -7989,15 +7823,15 @@ pub struct SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure {
 impl SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<OrderedHashSet> {
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*(*this).this_).base.base.base.base_code_assembler,
             FunctionId::SetGrow,
-            TNode::<Object>::from_t_node_context((*this).context),
+            TNode::from_t_node_context((*this).context),
             (*this).receiver,
         );
-        CodeStubAssembler::load_object_field_as_ordered_hash_set(
+        CodeStubAssembler::load_object_field_as::<OrderedHashSet, MachineTypeOf_2<OrderedHashSet>>(
             &raw mut (*(*this).this_).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            CodeAssemblerCheckedNode::to_t_node::<HeapObject>(&mut CodeAssembler::cast_t_node(
                 &raw mut (*(*this).this_).base.base.base.base_code_assembler,
                 (*this).receiver,
                 rt::EMPTY.as_ptr(),
@@ -8022,7 +7856,7 @@ impl SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_2 {
         CollectionsBuiltinsAssembler::unsafe_store_key_in_ordered_hash_set_entry(
             (*this).this_ as *mut CollectionsBuiltinsAssembler,
             table,
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value((*this).key)),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value((*this).key)),
             entry_start,
         );
     }
@@ -8041,15 +7875,8 @@ impl SetPrototypeAddAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_29,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8088,7 +7915,7 @@ impl rt::Destroy for SetPrototypeAddAssembler {
 pub static SET_PROTOTYPE_ADD_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetPrototypeAddAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetPrototypeAddAssemblerVtable {
             destroy: SetPrototypeAddAssembler::destroy,
             delete: |p0| unsafe {
@@ -8125,7 +7952,7 @@ pub static SET_PROTOTYPE_ADD_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetPrototyp
     },));
 
 #[cfg(feature = "builtins")]
-rt::forward!(SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure as type_traits::Call<TNode<OrderedHashSet>, 0, (), ()>: call(this: *const Self) -> TNode<OrderedHashSet> = Self::call);
+rt::forward!(SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure as type_traits::Call<TNode<OrderedHashSet>, 0>: call(this: *const Self) -> TNode<OrderedHashSet> = Self::call);
 #[cfg(feature = "builtins")]
 rt::forward!(SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_2 as Call<TNode<OrderedHashSet>, TNode<IntPtrT>>: call(this: *const Self, table: TNode<OrderedHashSet>, entry_start: TNode<IntPtrT>) = Self::call);
 
@@ -8164,7 +7991,7 @@ impl CollectionsBuiltinsAssembler {
             )
         );
         Self::add_to_ordered_hash_table::<
-            OrderedHashSet,
+            _,
             { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET as u8 },
             1,
             { OrderedHashSet::PREFIX_SIZE },
@@ -8188,20 +8015,17 @@ pub struct CollectionsBuiltinsAssemblerAddToSetTableClosure {
 impl CollectionsBuiltinsAssemblerAddToSetTableClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<OrderedHashSet> {
-        let new_table =
-            <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_set_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
+        let new_table = CodeAssemblerCheckedNode::to_t_node::<OrderedHashSet>(&mut CodeAssembler::cast_t_node(
+            &raw mut (*(*this).this_).base.base.base_code_assembler,
+            CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
                 &raw mut (*(*this).this_).base.base.base_code_assembler,
-                CodeAssembler::call_runtime_function_id::<OrderedHashSet, String, Object>(
-                    &raw mut (*(*this).this_).base.base.base_code_assembler,
-                    FunctionId::OrderedHashSetGrow,
-                    (*this).context,
-                    (*this).table,
-                    (*this).method_name,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                FunctionId::OrderedHashSetGrow,
+                (*this).context,
+                (*this).table,
+                (*this).method_name,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         // TODO(v8:13556): check if the table is updated and remove pointer to the
         // new table.
         new_table
@@ -8223,7 +8047,7 @@ impl CollectionsBuiltinsAssemblerAddToSetTableClosure_2 {
         CollectionsBuiltinsAssembler::unsafe_store_key_in_ordered_hash_set_entry(
             (*this).this_,
             table,
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value((*this).key)),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value((*this).key)),
             entry_start,
         );
     }
@@ -8236,7 +8060,7 @@ pub struct CollectionsBuiltinsAssemblerAddToSetTableClosure_3 {
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(CollectionsBuiltinsAssemblerAddToSetTableClosure as type_traits::Call<TNode<OrderedHashSet>, 0, (), ()>: call(this: *const Self) -> TNode<OrderedHashSet> = Self::call);
+rt::forward!(CollectionsBuiltinsAssemblerAddToSetTableClosure as type_traits::Call<TNode<OrderedHashSet>, 0>: call(this: *const Self) -> TNode<OrderedHashSet> = Self::call);
 #[cfg(feature = "builtins")]
 rt::forward!(CollectionsBuiltinsAssemblerAddToSetTableClosure_2 as Call<TNode<OrderedHashSet>, TNode<IntPtrT>>: call(this: *const Self, table: TNode<OrderedHashSet>, entry_start: TNode<IntPtrT>) = Self::call);
 
@@ -8249,9 +8073,9 @@ impl CollectionsBuiltinsAssembler {
         entry_start: TNode<IntPtrT>,
         check_bounds: CheckBounds,
     ) {
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<IntPtrT>(
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ordered_hash_set(table),
+            TNode::from_t_node_ordered_hash_set(table),
             entry_start,
             key,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -8266,20 +8090,20 @@ impl CollectionsBuiltinsAssembler {
         entry: TNode<IntPtrT>,
         check_bounds: CheckBounds,
     ) -> TNode<UnionStringArrayList> {
-        <CodeAssemblerCheckedNode<Object, true>>::to_smi_union_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        cast!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeStubAssembler::load_fixed_array_element_t_node::<IntPtrT>(
+            CodeStubAssembler::load_fixed_array_element_t_node(
                 &raw mut (*this).base.base,
-                TNode::<FixedArray>::from_t_node_ordered_hash_map(table),
+                TNode::from_t_node_ordered_hash_map(table),
                 entry,
                 TAGGED_SIZE.wrapping_mul(
                     OrderedHashTable::<OrderedHashMap, 2>::hash_table_start_index()
-                        .wrapping_add(OrderedHashMap::VALUE_OFFSET),
+                        .wrapping_add(OrderedHashMap::VALUE_OFFSET)
                 ),
-                check_bounds,
+                check_bounds
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+            UnionStringArrayList
+        )
     }
 }
 
@@ -8334,7 +8158,7 @@ impl SetPrototypeDeleteAssembler {
         // This check breaks a known exploitation technique. See crbug.com/1263462
         {
             rt::temp!(t, function_2<TNode<BoolT>>);
-            function_2::<TNode<BoolT>>::construct::<GenerateSetPrototypeDeleteImplClosure>(
+            function_2::<TNode<BoolT>>::construct(
                 t.p(),
                 GenerateSetPrototypeDeleteImplClosure { this_: this, key: &raw const key },
             );
@@ -8342,17 +8166,13 @@ impl SetPrototypeDeleteAssembler {
                 &raw mut (*this).base.base.base,
                 t.live(),
                 c"TaggedNotEqual(key, HashTableHoleConstant())".as_ptr(),
-                initializer_list::<pair<TNode<Object>, *const i8>>::new(),
+                initializer_list::new(),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1624_VALUE.p() }),
             );
         }
-        let table = CodeStubAssembler::load_object_field_as_ordered_hash_set(
+        let table = CodeStubAssembler::load_object_field_as::<OrderedHashSet, MachineTypeOf_2<OrderedHashSet>>(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
             offset_of!(JSMap, base.table) as i32,
         );
         rt::object!(
@@ -8363,22 +8183,21 @@ impl SetPrototypeDeleteAssembler {
         );
         let number_of_elements = CollectionsBuiltinsAssembler::delete_from_set_table(
             this as *mut CollectionsBuiltinsAssembler,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             table,
             key,
             not_found,
         );
-        let number_of_buckets =
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                CodeStubAssembler::load_fixed_array_element(
-                    &raw mut (*this).base.base.base,
-                    TNode::<FixedArray>::from_t_node_ordered_hash_set(table),
-                    OrderedHashTable::<OrderedHashSet, 1>::number_of_buckets_index::<{ OrderedHashSet::PREFIX_SIZE }>(),
-                    0,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let number_of_buckets = cast!(
+            &raw mut (*this).base.base.base.base_code_assembler,
+            CodeStubAssembler::load_fixed_array_element(
+                &raw mut (*this).base.base.base,
+                TNode::from_t_node_ordered_hash_set(table),
+                OrderedHashTable::<OrderedHashSet, 1>::number_of_buckets_index::<{ OrderedHashSet::PREFIX_SIZE }>(),
+                0
+            ),
+            Smi
+        );
         // If there fewer elements than #buckets / 2, shrink the table.
         rt::object!(
             shrink = CodeAssemblerLabel::construct(
@@ -8388,7 +8207,7 @@ impl SetPrototypeDeleteAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_less_than(
+            TNode::from_t_node(CodeStubAssembler::smi_less_than(
                 &raw mut (*this).base.base.base,
                 CodeStubAssembler::smi_add(&raw mut (*this).base.base.base, number_of_elements, number_of_elements),
                 number_of_buckets,
@@ -8398,29 +8217,23 @@ impl SetPrototypeDeleteAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, shrink);
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, shrink);
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base.base.base_code_assembler,
             FunctionId::SetShrink,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, not_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base.base)),
         );
     }
 
@@ -8446,8 +8259,8 @@ impl GenerateSetPrototypeDeleteImplClosure {
         // This check breaks a known exploitation technique. See crbug.com/1263462
         CodeStubAssembler::tagged_not_equal(
             &raw mut (*(*this).this_).base.base.base,
-            TNode::<UnionHeapObject>::from_t_node_js_any(*(*this).key),
-            TNode::<UnionHeapObject>::from_t_node_hash_table_hole(CodeStubAssembler::hash_table_hole_constant(
+            TNode::from_t_node_js_any(*(*this).key),
+            TNode::from_t_node_hash_table_hole(CodeStubAssembler::hash_table_hole_constant(
                 &raw mut (*(*this).this_).base.base.base,
             )),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_327_VALUE.p() }),
@@ -8462,15 +8275,8 @@ impl SetPrototypeDeleteAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_30,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8509,7 +8315,7 @@ impl rt::Destroy for SetPrototypeDeleteAssembler {
 pub static SET_PROTOTYPE_DELETE_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetPrototypeDeleteAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetPrototypeDeleteAssemblerVtable {
             destroy: SetPrototypeDeleteAssembler::destroy,
             delete: |p0| unsafe {
@@ -8546,7 +8352,7 @@ pub static SET_PROTOTYPE_DELETE_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetProto
     },));
 
 #[cfg(feature = "builtins")]
-rt::forward!(GenerateSetPrototypeDeleteImplClosure as type_traits::Call<TNode<BoolT>, 0, (), ()>: call(this: *const Self) -> TNode<BoolT> = Self::call);
+rt::forward!(GenerateSetPrototypeDeleteImplClosure as type_traits::Call<TNode<BoolT>, 0>: call(this: *const Self) -> TNode<BoolT> = Self::call);
 
 #[cfg(feature = "builtins")]
 impl CollectionsBuiltinsAssembler {
@@ -8579,67 +8385,59 @@ impl CollectionsBuiltinsAssembler {
             >(original_key, &raw mut (*this).base.base.base_code_assembler)
         );
         Self::try_lookup_ordered_hash_table_index::<
-            OrderedHashSet,
+            _,
             1,
             { OrderedHashSet::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
             { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
         >(this, table, key, entry_start_position_or_hash, entry_found, not_found);
-        bind_2!(this, entry_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, entry_found);
         // If we found the entry, mark the entry as deleted.
         Self::store_key_in_ordered_hash_set_entry(
             this,
             table,
-            TNode::<Object>::from_t_node_hash_table_hole(CodeStubAssembler::hash_table_hole_constant(
-                &raw mut (*this).base.base,
-            )),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(entry_start_position_or_hash),
+            TNode::from_t_node_hash_table_hole(CodeStubAssembler::hash_table_hole_constant(&raw mut (*this).base.base)),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(entry_start_position_or_hash),
             CheckBounds::Always,
         );
         // Decrement the number of elements, increment the number of deleted elements.
         let number_of_elements = CodeStubAssembler::smi_sub(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
-                    TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
-                    OrderedHashTable::<OrderedHashSet, 1>::number_of_elements_offset(),
+                    TNode::from_t_node_ordered_hash_set(table),
+                    OrderedHashTable::<OrderedHashSet, 1>::number_of_elements_offset()
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, 1),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
+            TNode::from_t_node_ordered_hash_set(table),
             OrderedHashTable::<OrderedHashSet, 1>::number_of_elements_offset(),
             number_of_elements,
         );
         let number_of_deleted = CodeStubAssembler::smi_add(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
-                    TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
+                    TNode::from_t_node_ordered_hash_set(table),
                     OrderedHashTable::<OrderedHashSet, 1>::number_of_deleted_elements_offset::<
                         { OrderedHashSet::PREFIX_SIZE },
-                    >(),
+                    >()
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, 1),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
+            TNode::from_t_node_ordered_hash_set(table),
             OrderedHashTable::<OrderedHashSet, 1>::number_of_deleted_elements_offset::<{ OrderedHashSet::PREFIX_SIZE }>(
             ),
             number_of_deleted,
@@ -8695,18 +8493,12 @@ impl MapPrototypeEntriesAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_object(
+            TNode::from_t_node_heap_object(
                 CollectionsBuiltinsAssembler::allocate_js_collection_iterator_js_map_iterator(
                     this as *mut CollectionsBuiltinsAssembler,
                     context,
                     ContextField::MAP_KEY_VALUE_ITERATOR_MAP_INDEX as i32,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
                 ),
             ),
         );
@@ -8729,16 +8521,9 @@ impl MapPrototypeEntriesAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_104,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-map.prototype.entries
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -8771,7 +8556,7 @@ impl rt::Destroy for MapPrototypeEntriesAssembler {
 pub static MAP_PROTOTYPE_ENTRIES_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeEntriesAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeEntriesAssemblerVtable {
             destroy: MapPrototypeEntriesAssembler::destroy,
             delete: |p0| unsafe {
@@ -8852,20 +8637,16 @@ impl MapPrototypeGetSizeAssembler {
             instance_types::JS_MAP_TYPE,
             c"get Map.prototype.size".as_ptr(),
         );
-        let table = CodeStubAssembler::load_object_field_as_ordered_hash_map(
+        let table = CodeStubAssembler::load_object_field_as::<OrderedHashMap, MachineTypeOf_2<OrderedHashMap>>(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
             offset_of!(JSMap, base.table) as i32,
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
             CodeStubAssembler::load_object_field(
                 &raw mut (*this).base.base.base,
-                TNode::<HeapObject>::from_t_node_ordered_hash_map(table),
+                TNode::from_t_node_ordered_hash_map(table),
                 OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset(),
             ),
         );
@@ -8888,16 +8669,9 @@ impl MapPrototypeGetSizeAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_106,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-get-map.prototype.size
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -8930,7 +8704,7 @@ impl rt::Destroy for MapPrototypeGetSizeAssembler {
 pub static MAP_PROTOTYPE_GET_SIZE_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeGetSizeAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeGetSizeAssemblerVtable {
             destroy: MapPrototypeGetSizeAssembler::destroy,
             delete: |p0| unsafe {
@@ -9011,7 +8785,7 @@ impl MapPrototypeForEachAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(receiver),
+            TNode::from_t_node_js_any(receiver),
             instance_types::JS_MAP_TYPE,
             method_name,
         );
@@ -9024,24 +8798,18 @@ impl MapPrototypeForEachAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<MaybeObject>::from_t_node_js_any(callback),
+                TNode::from_t_node_js_any(callback),
             )),
             callback_not_callable,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_callable(
+            TNode::from_t_node(CodeStubAssembler::is_callable(
                 &raw mut (*this).base.base.base,
-                <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<JSAny>(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        callback,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base.base.base_code_assembler, callback, HeapObject),
             )),
             callback_not_callable,
             GotoHint::None,
@@ -9060,22 +8828,14 @@ impl MapPrototypeForEachAssembler {
             var_table = TypedCodeAssemblerVariable::<OrderedHashMap>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP as u8 },
             >(
-                <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_map_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        CodeStubAssembler::load_object_field(
-                            &raw mut (*this).base.base.base,
-                            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                                &mut CodeAssembler::cast_t_node::<JSAny>(
-                                    &raw mut (*this).base.base.base.base_code_assembler,
-                                    receiver,
-                                    rt::EMPTY.as_ptr()
-                                )
-                            ),
-                            offset_of!(JSMap, base.table) as i32
-                        ),
-                        rt::EMPTY.as_ptr()
-                    )
+                cast!(
+                    &raw mut (*this).base.base.base.base_code_assembler,
+                    CodeStubAssembler::load_object_field(
+                        &raw mut (*this).base.base.base,
+                        cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
+                        offset_of!(JSMap, base.table) as i32
+                    ),
+                    OrderedHashMap
                 ),
                 &raw mut (*this).base.base.base.base_code_assembler
             )
@@ -9097,31 +8857,27 @@ impl MapPrototypeForEachAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, loop_);
-        bind_3!(this, loop_);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, loop_);
         // Transition {table} and {index} if there was any modification to
         // the {receiver} while we're iterating.
-        let mut index = TypedCodeAssemblerVariable::<IntPtrT>::value(var_index);
-        let mut table = TypedCodeAssemblerVariable::<OrderedHashMap>::value(var_table);
+        let mut index = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index);
+        let mut table = TypedCodeAssemblerVariable::value(var_table);
         {
             rt::temp!(t, function_38);
-            let mut t_2 = CollectionsBuiltinsAssembler::transition_ordered_hash_map(
-                this as *mut CollectionsBuiltinsAssembler,
-                table,
-                index,
-                {
-                    function_38::construct::<GenerateMapPrototypeForEachImplClosure>(
-                        t.p(),
-                        GenerateMapPrototypeForEachImplClosure { _empty: 0 },
-                    );
-                    t.live()
-                },
-            );
+            let mut t_2 = CollectionsBuiltinsAssembler::transition::<
+                _,
+                { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP as u8 },
+                2,
+                { OrderedHashMap::PREFIX_SIZE },
+            >(this as *mut CollectionsBuiltinsAssembler, table, index, {
+                function_38::construct(t.p(), GenerateMapPrototypeForEachImplClosure { _empty: 0 });
+                t.live()
+            });
             tuple_2::<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>::assign_pair(
-                &mut tie::<
-                    *mut TNode<OrderedHashMap>,
-                    *mut TNode<IntPtrT>,
-                    tuple_2<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>,
-                >(&raw mut table, &raw mut index),
+                &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>>(
+                    &raw mut table,
+                    &raw mut index,
+                ),
                 &raw mut t_2,
             );
         }
@@ -9129,17 +8885,13 @@ impl MapPrototypeForEachAssembler {
         let mut entry_key = TNode::<JSAny>::new();
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut t = CollectionsBuiltinsAssembler::next_skip_hash_table_holes::<
-            OrderedHashMap,
+            _,
             2,
             { OrderedHashMap::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
         >(this as *mut CollectionsBuiltinsAssembler, table, index, done_loop);
         TupleJSAnyRef::assign_js_any(
-            &mut tie_3::<*mut TNode<JSAny>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                &raw mut entry_key,
-                &raw mut entry_start_position,
-                &raw mut index,
-            ),
+            &mut tie_with_3_args(&raw mut entry_key, &raw mut entry_start_position, &raw mut index),
             &raw mut t,
         );
         // Load the entry value as well.
@@ -9153,7 +8905,7 @@ impl MapPrototypeForEachAssembler {
         );
         // Invoke the {callback} passing the {entry_key}, {entry_value} and the
         // {receiver}.
-        CodeStubAssembler::call_js_any_context::<JSAny, Object, JSAny, JSAny>(
+        CodeStubAssembler::call_js_any_with_3_args(
             &raw mut (*this).base.base.base,
             context,
             callback,
@@ -9163,21 +8915,21 @@ impl MapPrototypeForEachAssembler {
             receiver,
         );
         // Continue with the next entry.
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(var_index, index);
-        TypedCodeAssemblerVariable::<OrderedHashMap>::assign(var_table, table);
+        TypedCodeAssemblerVariable::assign(var_index, index);
+        TypedCodeAssemblerVariable::assign(var_table, table);
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, loop_);
-        bind_3!(this, done_loop);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, done_loop);
         CodeStubArguments::pop_and_return(
             args,
-            TNode::<JSAny>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base,
             )),
         );
-        bind_3!(this, callback_not_callable);
-        CodeAssembler::call_runtime_object_function_id::<JSAny, Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, callback_not_callable);
+        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
             &raw mut (*this).base.base.base.base_code_assembler,
             FunctionId::ThrowCalledNonCallable,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             callback,
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base.base.base_code_assembler);
@@ -9234,7 +8986,7 @@ impl rt::Destroy for MapPrototypeForEachAssembler {
 pub static MAP_PROTOTYPE_FOR_EACH_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeForEachAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeForEachAssemblerVtable {
             destroy: MapPrototypeForEachAssembler::destroy,
             delete: |p0| unsafe {
@@ -9317,18 +9069,12 @@ impl MapPrototypeKeysAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_object(
+            TNode::from_t_node_heap_object(
                 CollectionsBuiltinsAssembler::allocate_js_collection_iterator_js_map_iterator(
                     this as *mut CollectionsBuiltinsAssembler,
                     context,
                     ContextField::MAP_KEY_ITERATOR_MAP_INDEX as i32,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
                 ),
             ),
         );
@@ -9351,16 +9097,9 @@ impl MapPrototypeKeysAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_107,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-map.prototype.keys
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -9393,7 +9132,7 @@ impl rt::Destroy for MapPrototypeKeysAssembler {
 pub static MAP_PROTOTYPE_KEYS_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeKeysAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeKeysAssemblerVtable {
             destroy: MapPrototypeKeysAssembler::destroy,
             delete: |p0| unsafe {
@@ -9476,18 +9215,12 @@ impl MapPrototypeValuesAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_object(
+            TNode::from_t_node_heap_object(
                 CollectionsBuiltinsAssembler::allocate_js_collection_iterator_js_map_iterator(
                     this as *mut CollectionsBuiltinsAssembler,
                     context,
                     ContextField::MAP_VALUE_ITERATOR_MAP_INDEX as i32,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
                 ),
             ),
         );
@@ -9510,16 +9243,9 @@ impl MapPrototypeValuesAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_108,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-map.prototype.values
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -9552,7 +9278,7 @@ impl rt::Destroy for MapPrototypeValuesAssembler {
 pub static MAP_PROTOTYPE_VALUES_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MapPrototypeValuesAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MapPrototypeValuesAssemblerVtable {
             destroy: MapPrototypeValuesAssembler::destroy,
             delete: |p0| unsafe {
@@ -9642,26 +9368,22 @@ impl MapIteratorPrototypeNextAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<MaybeObject>::from_t_node_object(maybe_receiver),
+                TNode::from_t_node_object(maybe_receiver),
             )),
             if_receiver_invalid,
             GotoHint::None,
         );
         let receiver_instance_type = CodeStubAssembler::load_instance_type(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                maybe_receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, maybe_receiver, HeapObject),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(receiver_instance_type),
+                TNode::from_t_node_uint16_t(receiver_instance_type),
                 instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
@@ -9669,9 +9391,9 @@ impl MapIteratorPrototypeNextAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(receiver_instance_type),
+                TNode::from_t_node_uint16_t(receiver_instance_type),
                 instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
@@ -9679,36 +9401,29 @@ impl MapIteratorPrototypeNextAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(receiver_instance_type),
+                TNode::from_t_node_uint16_t(receiver_instance_type),
                 instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
             if_receiver_invalid,
             BranchHint::None,
         );
-        bind_3!(this, if_receiver_invalid);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_receiver_invalid);
         CodeStubAssembler::throw_type_error_object(
             &raw mut (*this).base.base.base,
             context,
             MessageTemplate::IncompatibleMethodReceiver,
-            optional::<TNode<Object>>::from_v_3::<TNode<String>, String>(CodeAssembler::string_constant(
+            optional::from_value_3::<_, String>(CodeAssembler::string_constant(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 method_name,
             )),
-            optional::<TNode<Object>>::from_v_2(maybe_receiver),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_value_2(maybe_receiver),
+            optional::from_nullopt_t(NULLOPT),
         );
-        bind_3!(this, if_receiver_valid);
-        let receiver =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_map_iterator_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                maybe_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_receiver_valid);
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, maybe_receiver, JSMapIterator);
         // Check if the {receiver} is exhausted.
         rt::object!(
             TypedCodeAssemblerVariable<Boolean>,
@@ -9762,11 +9477,10 @@ impl MapIteratorPrototypeNextAssembler {
             receiver,
         );
         tuple_2::<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>::assign_pair(
-            &mut tie::<
-                *mut TNode<OrderedHashMap>,
-                *mut TNode<IntPtrT>,
-                tuple_2<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>,
-            >(&raw mut table, &raw mut index),
+            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<OrderedHashMap>, *mut TNode<IntPtrT>>>(
+                &raw mut table,
+                &raw mut index,
+            ),
             &raw mut t,
         );
         // Read the next entry from the {table}, skipping holes.
@@ -9774,31 +9488,24 @@ impl MapIteratorPrototypeNextAssembler {
         let mut entry_start_position = TNode::<IntPtrT>::new();
         {
             let mut t_2 = CollectionsBuiltinsAssembler::next_skip_hash_table_holes::<
-                OrderedHashMap,
+                _,
                 2,
                 { OrderedHashMap::PREFIX_SIZE },
                 { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
             >(this as *mut CollectionsBuiltinsAssembler, table, index, return_end);
             TupleObjectRef::assign_js_any(
-                &mut tie_3::<*mut TNode<Object>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                    &raw mut entry_key,
-                    &raw mut entry_start_position,
-                    &raw mut index,
-                ),
+                &mut tie_with_3_args(&raw mut entry_key, &raw mut entry_start_position, &raw mut index),
                 &raw mut t_2,
             );
         }
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_map_iterator(receiver),
             offset_of!(JSCollectionIterator, index) as i32,
             CodeStubAssembler::smi_tag(&raw mut (*this).base.base.base, index),
         );
-        TypedCodeAssemblerVariable::<Object>::assign(var_value, entry_key);
-        TypedCodeAssemblerVariable::<Boolean>::assign(
+        TypedCodeAssemblerVariable::assign(var_value, entry_key);
+        TypedCodeAssemblerVariable::assign(
             var_done,
             TNode::<Boolean>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
                 &raw mut (*this).base.base.base,
@@ -9807,15 +9514,15 @@ impl MapIteratorPrototypeNextAssembler {
         // Check how to return the {key} (depending on {receiver} type).
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(receiver_instance_type),
+                TNode::from_t_node_uint16_t(receiver_instance_type),
                 instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32,
             )),
             return_value,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::<Object>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_value,
             TNode::<Object>::from_t_node_smi_union_object_2(
                 CollectionsBuiltinsAssembler::load_value_from_ordered_hash_map_entry(
@@ -9828,38 +9535,38 @@ impl MapIteratorPrototypeNextAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(receiver_instance_type),
+                TNode::from_t_node_uint16_t(receiver_instance_type),
                 instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32,
             )),
             return_value,
             return_entry,
             BranchHint::None,
         );
-        bind_3!(this, return_entry);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_entry);
         let result = CodeStubAssembler::allocate_js_iterator_result_for_entry(
             &raw mut (*this).base.base.base,
             context,
             entry_key,
-            TypedCodeAssemblerVariable::<Object>::value(var_value),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_object(result),
+            TNode::from_t_node_js_object(result),
         );
-        bind_3!(this, return_value);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_value);
         let result = CodeStubAssembler::allocate_js_iterator_result(
             &raw mut (*this).base.base.base,
             context,
-            TypedCodeAssemblerVariable::<Object>::value(var_value),
-            TypedCodeAssemblerVariable::<Boolean>::value(var_done),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
+            TypedCodeAssemblerVariable::value(var_done),
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_object(result),
+            TNode::from_t_node_js_object(result),
         );
-        bind_3!(this, return_end);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_end);
         CodeStubAssembler::store_object_field_root(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_map_iterator(receiver),
@@ -9886,16 +9593,9 @@ impl MapIteratorPrototypeNextAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_103,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-%mapiteratorprototype%.next
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -9930,7 +9630,7 @@ pub static MAP_ITERATOR_PROTOTYPE_NEXT_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<MapIteratorPrototypeNextAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MapIteratorPrototypeNextAssemblerVtable {
         destroy: MapIteratorPrototypeNextAssembler::destroy,
         delete: |p0| unsafe {
@@ -10014,24 +9714,15 @@ impl SetPrototypeHasAssembler {
             instance_types::JS_SET_TYPE,
             c"Set.prototype.has".as_ptr(),
         );
-        let table =
-            <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_set_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                CodeStubAssembler::load_object_field(
-                    &raw mut (*this).base.base.base,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
-                    offset_of!(JSMap, base.table) as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let table = cast!(
+            &raw mut (*this).base.base.base.base_code_assembler,
+            CodeStubAssembler::load_object_field(
+                &raw mut (*this).base.base.base,
+                cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
+                offset_of!(JSMap, base.table) as i32
+            ),
+            OrderedHashSet
+        );
         rt::object!(
             if_found = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base.base.base_code_assembler,
@@ -10046,9 +9737,9 @@ impl SetPrototypeHasAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CollectionsBuiltinsAssembler::table_has_key_ordered_hash_set(
+            TNode::from_t_node(CollectionsBuiltinsAssembler::table_has_key_ordered_hash_set(
                 this as *mut CollectionsBuiltinsAssembler,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 table,
                 key,
             )),
@@ -10056,19 +9747,15 @@ impl SetPrototypeHasAssembler {
             if_not_found,
             BranchHint::None,
         );
-        bind_3!(this, if_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, if_not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_not_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base.base)),
         );
     }
 
@@ -10082,15 +9769,8 @@ impl SetPrototypeHasAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_31,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10129,7 +9809,7 @@ impl rt::Destroy for SetPrototypeHasAssembler {
 pub static SET_PROTOTYPE_HAS_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetPrototypeHasAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetPrototypeHasAssemblerVtable {
             destroy: SetPrototypeHasAssembler::destroy,
             delete: |p0| unsafe {
@@ -10174,17 +9854,17 @@ impl CollectionsBuiltinsAssembler {
         table: TNode<OrderedHashSet>,
         key: TNode<JSAny>,
     ) -> TNode<BoolT> {
-        let index = <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let index = cast!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_builtin::<OrderedHashSet, JSAny, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::FindOrderedHashSetEntry,
                 context,
                 table,
-                key,
+                key
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         CodeStubAssembler::smi_greater_than_or_equal(
             &raw mut (*this).base.base,
             index,
@@ -10240,18 +9920,12 @@ impl SetPrototypeEntriesAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_object(
+            TNode::from_t_node_heap_object(
                 CollectionsBuiltinsAssembler::allocate_js_collection_iterator_js_set_iterator(
                     this as *mut CollectionsBuiltinsAssembler,
                     context,
                     ContextField::SET_KEY_VALUE_ITERATOR_MAP_INDEX as i32,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
                 ),
             ),
         );
@@ -10267,16 +9941,9 @@ impl SetPrototypeEntriesAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_113,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-set.prototype.entries
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10316,7 +9983,7 @@ impl rt::Destroy for SetPrototypeEntriesAssembler {
 pub static SET_PROTOTYPE_ENTRIES_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetPrototypeEntriesAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetPrototypeEntriesAssemblerVtable {
             destroy: SetPrototypeEntriesAssembler::destroy,
             delete: |p0| unsafe {
@@ -10397,20 +10064,16 @@ impl SetPrototypeGetSizeAssembler {
             instance_types::JS_SET_TYPE,
             c"get Set.prototype.size".as_ptr(),
         );
-        let table = CodeStubAssembler::load_object_field_as_ordered_hash_set(
+        let table = CodeStubAssembler::load_object_field_as::<OrderedHashSet, MachineTypeOf_2<OrderedHashSet>>(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
             offset_of!(JSSet, base.table) as i32,
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
             CodeStubAssembler::load_object_field(
                 &raw mut (*this).base.base.base,
-                TNode::<HeapObject>::from_t_node_ordered_hash_set(table),
+                TNode::from_t_node_ordered_hash_set(table),
                 OrderedHashTable::<OrderedHashSet, 1>::number_of_elements_offset(),
             ),
         );
@@ -10426,16 +10089,9 @@ impl SetPrototypeGetSizeAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_115,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-get-set.prototype.size
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10475,7 +10131,7 @@ impl rt::Destroy for SetPrototypeGetSizeAssembler {
 pub static SET_PROTOTYPE_GET_SIZE_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetPrototypeGetSizeAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetPrototypeGetSizeAssemblerVtable {
             destroy: SetPrototypeGetSizeAssembler::destroy,
             delete: |p0| unsafe {
@@ -10556,7 +10212,7 @@ impl SetPrototypeForEachAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(receiver),
+            TNode::from_t_node_js_any(receiver),
             instance_types::JS_SET_TYPE,
             method_name,
         );
@@ -10569,24 +10225,18 @@ impl SetPrototypeForEachAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<MaybeObject>::from_t_node_js_any(callback),
+                TNode::from_t_node_js_any(callback),
             )),
             callback_not_callable,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_callable(
+            TNode::from_t_node(CodeStubAssembler::is_callable(
                 &raw mut (*this).base.base.base,
-                <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<JSAny>(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        callback,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base.base.base_code_assembler, callback, HeapObject),
             )),
             callback_not_callable,
             GotoHint::None,
@@ -10605,22 +10255,14 @@ impl SetPrototypeForEachAssembler {
             var_table = TypedCodeAssemblerVariable::<OrderedHashSet>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET as u8 },
             >(
-                <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_set_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        CodeStubAssembler::load_object_field(
-                            &raw mut (*this).base.base.base,
-                            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                                &mut CodeAssembler::cast_t_node::<JSAny>(
-                                    &raw mut (*this).base.base.base.base_code_assembler,
-                                    receiver,
-                                    rt::EMPTY.as_ptr()
-                                )
-                            ),
-                            offset_of!(JSSet, base.table) as i32
-                        ),
-                        rt::EMPTY.as_ptr()
-                    )
+                cast!(
+                    &raw mut (*this).base.base.base.base_code_assembler,
+                    CodeStubAssembler::load_object_field(
+                        &raw mut (*this).base.base.base,
+                        cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
+                        offset_of!(JSSet, base.table) as i32
+                    ),
+                    OrderedHashSet
                 ),
                 &raw mut (*this).base.base.base.base_code_assembler
             )
@@ -10642,31 +10284,27 @@ impl SetPrototypeForEachAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, loop_);
-        bind_3!(this, loop_);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, loop_);
         // Transition {table} and {index} if there was any modification to
         // the {receiver} while we're iterating.
-        let mut index = TypedCodeAssemblerVariable::<IntPtrT>::value(var_index);
-        let mut table = TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table);
+        let mut index = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index);
+        let mut table = TypedCodeAssemblerVariable::value(var_table);
         {
             rt::temp!(t, function_39);
-            let mut t_2 = CollectionsBuiltinsAssembler::transition_ordered_hash_set(
-                this as *mut CollectionsBuiltinsAssembler,
-                table,
-                index,
-                {
-                    function_39::construct::<GenerateSetPrototypeForEachImplClosure>(
-                        t.p(),
-                        GenerateSetPrototypeForEachImplClosure { _empty: 0 },
-                    );
-                    t.live()
-                },
-            );
+            let mut t_2 = CollectionsBuiltinsAssembler::transition::<
+                _,
+                { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET as u8 },
+                1,
+                { OrderedHashSet::PREFIX_SIZE },
+            >(this as *mut CollectionsBuiltinsAssembler, table, index, {
+                function_39::construct(t.p(), GenerateSetPrototypeForEachImplClosure { _empty: 0 });
+                t.live()
+            });
             tuple_2::<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>::assign_pair(
-                &mut tie::<
-                    *mut TNode<OrderedHashSet>,
-                    *mut TNode<IntPtrT>,
-                    tuple_2<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>,
-                >(&raw mut table, &raw mut index),
+                &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>>(
+                    &raw mut table,
+                    &raw mut index,
+                ),
                 &raw mut t_2,
             );
         }
@@ -10674,21 +10312,17 @@ impl SetPrototypeForEachAssembler {
         let mut entry_key = TNode::<JSAny>::new();
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut t = CollectionsBuiltinsAssembler::next_skip_hash_table_holes::<
-            OrderedHashSet,
+            _,
             1,
             { OrderedHashSet::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
         >(this as *mut CollectionsBuiltinsAssembler, table, index, done_loop);
         TupleJSAnyRef::assign_js_any(
-            &mut tie_3::<*mut TNode<JSAny>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                &raw mut entry_key,
-                &raw mut entry_start_position,
-                &raw mut index,
-            ),
+            &mut tie_with_3_args(&raw mut entry_key, &raw mut entry_start_position, &raw mut index),
             &raw mut t,
         );
         // Invoke the {callback} passing the {entry_key} (twice) and the {receiver}.
-        CodeStubAssembler::call_js_any_context::<JSAny, JSAny, JSAny, JSAny>(
+        CodeStubAssembler::call_js_any_with_3_args(
             &raw mut (*this).base.base.base,
             context,
             callback,
@@ -10698,21 +10332,21 @@ impl SetPrototypeForEachAssembler {
             receiver,
         );
         // Continue with the next entry.
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(var_index, index);
-        TypedCodeAssemblerVariable::<OrderedHashSet>::assign(var_table, table);
+        TypedCodeAssemblerVariable::assign(var_index, index);
+        TypedCodeAssemblerVariable::assign(var_table, table);
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, loop_);
-        bind_3!(this, done_loop);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, done_loop);
         CodeStubArguments::pop_and_return(
             args,
-            TNode::<JSAny>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base,
             )),
         );
-        bind_3!(this, callback_not_callable);
-        CodeAssembler::call_runtime_object_function_id::<JSAny, Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, callback_not_callable);
+        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
             &raw mut (*this).base.base.base.base_code_assembler,
             FunctionId::ThrowCalledNonCallable,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             callback,
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base.base.base_code_assembler);
@@ -10769,7 +10403,7 @@ impl rt::Destroy for SetPrototypeForEachAssembler {
 pub static SET_PROTOTYPE_FOR_EACH_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetPrototypeForEachAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetPrototypeForEachAssemblerVtable {
             destroy: SetPrototypeForEachAssembler::destroy,
             delete: |p0| unsafe {
@@ -10852,18 +10486,12 @@ impl SetPrototypeValuesAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_object(
+            TNode::from_t_node_heap_object(
                 CollectionsBuiltinsAssembler::allocate_js_collection_iterator_js_set_iterator(
                     this as *mut CollectionsBuiltinsAssembler,
                     context,
                     ContextField::SET_VALUE_ITERATOR_MAP_INDEX as i32,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base.base.base_code_assembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
                 ),
             ),
         );
@@ -10879,16 +10507,9 @@ impl SetPrototypeValuesAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_116,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-set.prototype.values
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10928,7 +10549,7 @@ impl rt::Destroy for SetPrototypeValuesAssembler {
 pub static SET_PROTOTYPE_VALUES_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SetPrototypeValuesAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetPrototypeValuesAssemblerVtable {
             destroy: SetPrototypeValuesAssembler::destroy,
             delete: |p0| unsafe {
@@ -11018,26 +10639,22 @@ impl SetIteratorPrototypeNextAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<MaybeObject>::from_t_node_object(maybe_receiver),
+                TNode::from_t_node_object(maybe_receiver),
             )),
             if_receiver_invalid,
             GotoHint::None,
         );
         let receiver_instance_type = CodeStubAssembler::load_instance_type(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                maybe_receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, maybe_receiver, HeapObject),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(receiver_instance_type),
+                TNode::from_t_node_uint16_t(receiver_instance_type),
                 instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
@@ -11045,36 +10662,29 @@ impl SetIteratorPrototypeNextAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(receiver_instance_type),
+                TNode::from_t_node_uint16_t(receiver_instance_type),
                 instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
             if_receiver_invalid,
             BranchHint::None,
         );
-        bind_3!(this, if_receiver_invalid);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_receiver_invalid);
         CodeStubAssembler::throw_type_error_object(
             &raw mut (*this).base.base.base,
             context,
             MessageTemplate::IncompatibleMethodReceiver,
-            optional::<TNode<Object>>::from_v_3::<TNode<String>, String>(CodeAssembler::string_constant(
+            optional::from_value_3::<_, String>(CodeAssembler::string_constant(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 method_name,
             )),
-            optional::<TNode<Object>>::from_v_2(maybe_receiver),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_value_2(maybe_receiver),
+            optional::from_nullopt_t(NULLOPT),
         );
-        bind_3!(this, if_receiver_valid);
-        let receiver =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_set_iterator_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                maybe_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_receiver_valid);
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, maybe_receiver, JSSetIterator);
         // Check if the {receiver} is exhausted.
         rt::object!(
             TypedCodeAssemblerVariable<Boolean>,
@@ -11128,11 +10738,10 @@ impl SetIteratorPrototypeNextAssembler {
             receiver,
         );
         tuple_2::<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>::assign_pair(
-            &mut tie::<
-                *mut TNode<OrderedHashSet>,
-                *mut TNode<IntPtrT>,
-                tuple_2<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>,
-            >(&raw mut table, &raw mut index),
+            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<OrderedHashSet>, *mut TNode<IntPtrT>>>(
+                &raw mut table,
+                &raw mut index,
+            ),
             &raw mut t,
         );
         // Read the next entry from the {table}, skipping holes.
@@ -11140,31 +10749,24 @@ impl SetIteratorPrototypeNextAssembler {
         let mut entry_start_position = TNode::<IntPtrT>::new();
         {
             let mut t_2 = CollectionsBuiltinsAssembler::next_skip_hash_table_holes::<
-                OrderedHashSet,
+                _,
                 1,
                 { OrderedHashSet::PREFIX_SIZE },
                 { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
             >(this as *mut CollectionsBuiltinsAssembler, table, index, return_end);
             TupleObjectRef::assign_js_any(
-                &mut tie_3::<*mut TNode<Object>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>>(
-                    &raw mut entry_key,
-                    &raw mut entry_start_position,
-                    &raw mut index,
-                ),
+                &mut tie_with_3_args(&raw mut entry_key, &raw mut entry_start_position, &raw mut index),
                 &raw mut t_2,
             );
         }
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_set_iterator(receiver),
             offset_of!(JSCollectionIterator, index) as i32,
             CodeStubAssembler::smi_tag(&raw mut (*this).base.base.base, index),
         );
-        TypedCodeAssemblerVariable::<Object>::assign(var_value, entry_key);
-        TypedCodeAssemblerVariable::<Boolean>::assign(
+        TypedCodeAssemblerVariable::assign(var_value, entry_key);
+        TypedCodeAssemblerVariable::assign(
             var_done,
             TNode::<Boolean>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
                 &raw mut (*this).base.base.base,
@@ -11173,38 +10775,38 @@ impl SetIteratorPrototypeNextAssembler {
         // Check how to return the {key} (depending on {receiver} type).
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(receiver_instance_type),
+                TNode::from_t_node_uint16_t(receiver_instance_type),
                 instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32,
             )),
             return_value,
             return_entry,
             BranchHint::None,
         );
-        bind_3!(this, return_entry);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_entry);
         let result = CodeStubAssembler::allocate_js_iterator_result_for_entry(
             &raw mut (*this).base.base.base,
             context,
-            TypedCodeAssemblerVariable::<Object>::value(var_value),
-            TypedCodeAssemblerVariable::<Object>::value(var_value),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_object(result),
+            TNode::from_t_node_js_object(result),
         );
-        bind_3!(this, return_value);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_value);
         let result = CodeStubAssembler::allocate_js_iterator_result(
             &raw mut (*this).base.base.base,
             context,
-            TypedCodeAssemblerVariable::<Object>::value(var_value),
-            TypedCodeAssemblerVariable::<Boolean>::value(var_done),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
+            TypedCodeAssemblerVariable::value(var_done),
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_object(result),
+            TNode::from_t_node_js_object(result),
         );
-        bind_3!(this, return_end);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_end);
         CodeStubAssembler::store_object_field_root(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_set_iterator(receiver),
@@ -11224,16 +10826,9 @@ impl SetIteratorPrototypeNextAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_112,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-%setiteratorprototype%.next
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11275,7 +10870,7 @@ pub static SET_ITERATOR_PROTOTYPE_NEXT_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<SetIteratorPrototypeNextAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SetIteratorPrototypeNextAssemblerVtable {
         destroy: SetIteratorPrototypeNextAssembler::destroy,
         delete: |p0| unsafe {
@@ -11379,24 +10974,24 @@ impl FindOrderedHashMapEntryAssembler {
             )
         );
         CollectionsBuiltinsAssembler::try_lookup_ordered_hash_table_index::<
-            OrderedHashMap,
+            _,
             2,
             { OrderedHashMap::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
             { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
         >(this as *mut CollectionsBuiltinsAssembler, table, key, entry_start_position, entry_found, not_found);
-        bind_3!(this, entry_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, entry_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(
+            TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
                 &raw mut (*this).base.base.base,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(entry_start_position),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(entry_start_position),
             )),
         );
-        bind_3!(this, not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, not_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 -1,
             )),
@@ -11419,15 +11014,8 @@ impl FindOrderedHashMapEntryAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_48,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -11462,7 +11050,7 @@ pub static FIND_ORDERED_HASH_MAP_ENTRY_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<FindOrderedHashMapEntryAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FindOrderedHashMapEntryAssemblerVtable {
         destroy: FindOrderedHashMapEntryAssembler::destroy,
         delete: |p0| unsafe {
@@ -11562,24 +11150,24 @@ impl FindOrderedHashSetEntryAssembler {
             )
         );
         CollectionsBuiltinsAssembler::try_lookup_ordered_hash_table_index::<
-            OrderedHashSet,
+            _,
             1,
             { OrderedHashSet::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
             { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
         >(this as *mut CollectionsBuiltinsAssembler, table, key, entry_start_position, entry_found, not_found);
-        bind_3!(this, entry_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, entry_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(
+            TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
                 &raw mut (*this).base.base.base,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(entry_start_position),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(entry_start_position),
             )),
         );
-        bind_3!(this, not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, not_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 -1,
             )),
@@ -11602,15 +11190,8 @@ impl FindOrderedHashSetEntryAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_49,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -11645,7 +11226,7 @@ pub static FIND_ORDERED_HASH_SET_ENTRY_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<FindOrderedHashSetEntryAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FindOrderedHashSetEntryAssemblerVtable {
         destroy: FindOrderedHashSetEntryAssembler::destroy,
         delete: |p0| unsafe {
@@ -11724,7 +11305,7 @@ impl CollectionsBuiltinsAssembler {
             )
         );
         Self::add_to_ordered_hash_table::<
-            OrderedHashMap,
+            _,
             { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP as u8 },
             2,
             { OrderedHashMap::PREFIX_SIZE },
@@ -11748,20 +11329,17 @@ pub struct CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure {
 impl CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<OrderedHashMap> {
-        let new_groups =
-            <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_map_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
+        let new_groups = CodeAssemblerCheckedNode::to_t_node::<OrderedHashMap>(&mut CodeAssembler::cast_t_node(
+            &raw mut (*(*this).this_).base.base.base_code_assembler,
+            CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
                 &raw mut (*(*this).this_).base.base.base_code_assembler,
-                CodeAssembler::call_runtime_function_id::<OrderedHashMap, String, Object>(
-                    &raw mut (*(*this).this_).base.base.base_code_assembler,
-                    FunctionId::OrderedHashMapGrow,
-                    TNode::<Object>::from_t_node_context(*(*this).context),
-                    *(*this).groups,
-                    *(*this).method_name,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                FunctionId::OrderedHashMapGrow,
+                TNode::from_t_node_context(*(*this).context),
+                *(*this).groups,
+                *(*this).method_name,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         // The groups OrderedHashMap is not escaped to user script while grouping
         // items, so there can't be live iterators. So we don't need to keep the
         // pointer from the old table to the new one.
@@ -11779,10 +11357,10 @@ impl CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*(*this).this_).base.base,
-                TNode::<UnionHeapObject>::from_t_node_ordered_hash_map(*(*this).groups),
-                TNode::<UnionHeapObject>::from_t_node_ordered_hash_map(new_groups),
+                TNode::from_t_node_ordered_hash_map(*(*this).groups),
+                TNode::from_t_node_ordered_hash_map(new_groups),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_574_VALUE.p() }),
             )),
             done,
@@ -11790,12 +11368,9 @@ impl CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure {
             BranchHint::None,
         );
         CodeStubAssembler::bind(&raw mut (*(*this).this_).base.base, did_grow);
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*(*this).this_).base.base,
-            TNode::<HeapObject>::from_t_node_ordered_hash_map(*(*this).groups),
+            TNode::from_t_node_ordered_hash_map(*(*this).groups),
             OrderedHashTable::<OrderedHashMap, 2>::next_table_offset::<{ OrderedHashMap::PREFIX_SIZE }>(),
             CodeAssembler::smi_constant_i32(&raw mut (*(*this).this_).base.base.base_code_assembler, 0),
         );
@@ -11836,8 +11411,8 @@ impl CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_2 {
         CollectionsBuiltinsAssembler::store_key_value_in_ordered_hash_map_entry(
             (*this).this_,
             table,
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value((*this).key)),
-            TNode::<Object>::from_t_node_array_list(array),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value((*this).key)),
+            TNode::from_t_node_array_list(array),
             entry_start,
             CheckBounds::Always,
         );
@@ -11857,24 +11432,22 @@ pub struct CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_3 {
 impl CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, table: TNode<OrderedHashMap>, entry_start: TNode<IntPtrT>) {
-        let array = <CodeAssemblerCheckedNode<UnionStringArrayList, true>>::to_array_list_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionStringArrayList>(
-                &raw mut (*(*this).this_).base.base.base_code_assembler,
-                CollectionsBuiltinsAssembler::load_value_from_ordered_hash_map_entry(
-                    (*this).this_,
-                    table,
-                    entry_start,
-                    CheckBounds::Always,
-                ),
-                rt::EMPTY.as_ptr(),
+        let array = CodeAssemblerCheckedNode::to_t_node::<ArrayList>(&mut CodeAssembler::cast_t_node(
+            &raw mut (*(*this).this_).base.base.base_code_assembler,
+            CollectionsBuiltinsAssembler::load_value_from_ordered_hash_map_entry(
+                (*this).this_,
+                table,
+                entry_start,
+                CheckBounds::Always,
             ),
-        );
+            rt::EMPTY.as_ptr(),
+        ));
         let new_array = CodeStubAssembler::array_list_add(&raw mut (*(*this).this_).base.base, array, (*this).value);
         CollectionsBuiltinsAssembler::store_key_value_in_ordered_hash_map_entry(
             (*this).this_,
             table,
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value((*this).key)),
-            TNode::<Object>::from_t_node_array_list(new_array),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value((*this).key)),
+            TNode::from_t_node_array_list(new_array),
             entry_start,
             CheckBounds::Always,
         );
@@ -11882,7 +11455,7 @@ impl CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_3 {
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure as type_traits::Call<TNode<OrderedHashMap>, 0, (), ()>: call(this: *const Self) -> TNode<OrderedHashMap> = Self::call);
+rt::forward!(CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure as type_traits::Call<TNode<OrderedHashMap>, 0>: call(this: *const Self) -> TNode<OrderedHashMap> = Self::call);
 #[cfg(feature = "builtins")]
 rt::forward!(CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_2 as Call<TNode<OrderedHashMap>, TNode<IntPtrT>>: call(this: *const Self, table: TNode<OrderedHashMap>, entry_start: TNode<IntPtrT>) = Self::call);
 #[cfg(feature = "builtins")]
@@ -11902,7 +11475,7 @@ impl WeakCollectionsBuiltinsAssembler {
         let value_index = Self::value_index_from_key_index(this, key_index);
         CodeStubAssembler::unsafe_store_fixed_array_element_int_ptr_t_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             key_index,
             key,
             WriteBarrierMode::UPDATE_EPHEMERON_KEY_WRITE_BARRIER,
@@ -11910,7 +11483,7 @@ impl WeakCollectionsBuiltinsAssembler {
         );
         CodeStubAssembler::unsafe_store_fixed_array_element_int_ptr_t_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             value_index,
             value,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -11919,7 +11492,7 @@ impl WeakCollectionsBuiltinsAssembler {
         // See HashTableBase::element_added().
         CodeStubAssembler::unsafe_store_fixed_array_element(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             HashTableBase::NUMBER_OF_ELEMENTS_INDEX,
             CodeStubAssembler::smi_from_int32(&raw mut (*this).base.base, number_of_elements),
         );
@@ -11950,25 +11523,19 @@ impl WeakCollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_receiver(&raw mut (*this).base.base, key)),
+            TNode::from_t_node(CodeStubAssembler::is_js_receiver(&raw mut (*this).base.base, key)),
             if_symbol,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_hash,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_js_receiver_identity_hash(
+                    TNode::from_t_node_uint32_t(CodeStubAssembler::load_js_receiver_identity_hash(
                         &raw mut (*this).base.base,
-                        <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_receiver_t_node(
-                            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                                &raw mut (*this).base.base.base_code_assembler,
-                                key,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base.base_code_assembler, key, JSReceiver),
                         if_no_hash,
                     )),
                 )),
@@ -11976,28 +11543,22 @@ impl WeakCollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, return_result);
         CodeStubAssembler::bind(&raw mut (*this).base.base, if_symbol);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_hash,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_name_hash_assume_computed(
+                    TNode::from_t_node_uint32_t(CodeStubAssembler::load_name_hash_assume_computed(
                         &raw mut (*this).base.base,
-                        <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_t_node(
-                            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                                &raw mut (*this).base.base.base_code_assembler,
-                                key,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base.base_code_assembler, key, Name),
                     )),
                 )),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, return_result);
         CodeStubAssembler::bind(&raw mut (*this).base.base, return_result);
-        TypedCodeAssemblerVariable::<IntPtrT>::value(var_hash)
+        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_hash)
     }
 
     pub unsafe fn allocate_table(
@@ -12006,24 +11567,25 @@ impl WeakCollectionsBuiltinsAssembler {
         at_least_space_for: TNode<IntPtrT>,
     ) -> TNode<HeapObject> {
         // See HashTable::New().
+        rt::dcheck!(matches!(
+            variant,
+            BaseCollectionsAssemblerVariant::WeakSet | BaseCollectionsAssemblerVariant::WeakMap
+        ));
         let capacity = CodeStubAssembler::hash_table_compute_capacity(&raw mut (*this).base.base, at_least_space_for);
         // See HashTable::new_internal().
         let length = Self::key_index_from_entry(this, capacity);
-        let table =
-            <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                FixedArrayBase,
-            >(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::allocate_fixed_array_int_ptr_t(
-                    &raw mut (*this).base.base,
-                    ElementsKind::HOLEY_ELEMENTS,
-                    length,
-                    <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
-                    optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        let map = CodeAssembler::heap_constant_no_hole::<Map>(
+        let table = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            CodeStubAssembler::allocate_fixed_array_int_ptr_t(
+                &raw mut (*this).base.base,
+                ElementsKind::HOLEY_ELEMENTS,
+                length,
+                <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
+                optional::from_nullopt_t(NULLOPT)
+            ),
+            FixedArray
+        );
+        let map = CodeAssembler::heap_constant_no_hole(
             &raw mut (*this).base.base.base_code_assembler,
             EphemeronHashTable::get_map(Isolate::roots_table(CodeAssembler::isolate(
                 &raw const (*this).base.base.base_code_assembler,
@@ -12031,17 +11593,14 @@ impl WeakCollectionsBuiltinsAssembler {
         );
         CodeStubAssembler::store_map_no_write_barrier_map(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_fixed_array(table),
+            TNode::from_t_node_fixed_array(table),
             map,
         );
         CodeStubAssembler::store_fixed_array_element_object(
             &raw mut (*this).base.base,
             table,
             HashTableBase::NUMBER_OF_ELEMENTS_INDEX,
-            TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(
-                &raw mut (*this).base.base.base_code_assembler,
-                0,
-            )),
+            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, 0)),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
             CheckBounds::Always,
         );
@@ -12049,10 +11608,7 @@ impl WeakCollectionsBuiltinsAssembler {
             &raw mut (*this).base.base,
             table,
             HashTableBase::NUMBER_OF_DELETED_ELEMENTS_INDEX,
-            TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(
-                &raw mut (*this).base.base.base_code_assembler,
-                0,
-            )),
+            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, 0)),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
             CheckBounds::Always,
         );
@@ -12060,7 +11616,7 @@ impl WeakCollectionsBuiltinsAssembler {
             &raw mut (*this).base.base,
             table,
             HashTableBase::CAPACITY_INDEX,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int_ptr(&raw mut (*this).base.base, capacity)),
+            TNode::from_t_node_smi(CodeStubAssembler::smi_from_int_ptr(&raw mut (*this).base.base, capacity)),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
             CheckBounds::Always,
         );
@@ -12091,17 +11647,17 @@ impl WeakCollectionsBuiltinsAssembler {
         );
         let type_ptr = MachineType::Pointer();
         let type_tagged = MachineType::AnyTagged();
-        <CodeAssemblerCheckedNode<Object, false>>::to_smi_t_node(&mut CodeAssembler::cast(
+        cast_3!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_c_function_node::<ExternalReference, Object>(
+            CodeAssembler::call_c_function_with_2_cargs(
                 &raw mut (*this).base.base.base_code_assembler,
                 function_addr.to_node_ptr(),
-                optional::<MachineType>::from_v_ref(type_tagged),
-                make_pair::<MachineType, TNode<ExternalReference>>(type_ptr, isolate_ptr),
-                make_pair::<MachineType, TNode<Object>>(type_tagged, key),
+                optional::from_value_ref(type_tagged),
+                make_pair(type_ptr, isolate_ptr),
+                make_pair(type_tagged, key)
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+            Smi
+        )
     }
 
     pub unsafe fn entry_mask(this: *mut Self, capacity: TNode<IntPtrT>) -> TNode<IntPtrT> {
@@ -12114,6 +11670,8 @@ impl WeakCollectionsBuiltinsAssembler {
 
     pub unsafe fn coefficient(this: *mut Self, capacity: TNode<IntPtrT>) -> TNode<IntPtrT> {
         const { assert!(EphemeronHashTableShape::DO_HASH_SPREADING) };
+        rt::dcheck!(*HASH_BITS.p() >= 1);
+        rt::dcheck!(*HASH_BITS.p() <= 32);
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             coeff = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
@@ -12132,10 +11690,10 @@ impl WeakCollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+            TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(capacity),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(capacity),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base.base_code_assembler,
                     1i32.wrapping_shl(*HASH_BITS.p()) as isize,
                 )),
@@ -12143,14 +11701,14 @@ impl WeakCollectionsBuiltinsAssembler {
             done,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             coeff,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeAssembler::word_shr_word_t(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(capacity),
-                    TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(capacity),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base.base_code_assembler,
                         *HASH_BITS.p() as isize,
                     )),
@@ -12158,8 +11716,8 @@ impl WeakCollectionsBuiltinsAssembler {
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, done);
-        TypedCodeAssemblerVariable::<IntPtrT>::value(coeff)
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
+        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(coeff)
     }
 
     pub unsafe fn find_key_index(
@@ -12214,41 +11772,32 @@ impl WeakCollectionsBuiltinsAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-        bind_2!(this, loop_);
-        let key_index = Self::key_index_from_entry(this, TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry));
+        CodeStubAssembler::bind(&raw mut (*this).base.base, loop_);
+        let key_index =
+            Self::key_index_from_entry(this, TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_entry));
         let entry_key = CodeStubAssembler::unsafe_load_fixed_array_element(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base.base_code_assembler,
-                table,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, table, FixedArray),
             key_index,
             0,
         );
-        function_5::<*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel>::call_3(
-            key_compare,
-            entry_key,
-            if_found,
-        );
+        function_5::call_3(key_compare, entry_key, if_found);
         // See HashTable::next_probe().
-        CodeStubAssembler::increment::<IntPtrT>(&raw mut (*this).base.base, var_count, 1);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::increment(&raw mut (*this).base.base, var_count, 1);
+        TypedCodeAssemblerVariable::assign(
             var_entry,
             CodeAssembler::word_and(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_count),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_entry),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_count),
                 ),
                 entry_mask,
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-        bind_2!(this, if_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_found);
         key_index
     }
 
@@ -12264,9 +11813,10 @@ impl WeakCollectionsBuiltinsAssembler {
         let is_not_live = FindKeyIndexForInsertionClosure { this_: this };
         {
             rt::temp!(t, function_5<*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel>);
-            function_5::<*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel>::construct::<
-                FindKeyIndexForInsertionClosure,
-            >(t.p(), is_not_live);
+            function_5::<*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel>::construct(
+                t.p(),
+                is_not_live,
+            );
             Self::find_key_index(this, table, key_hash, capacity, t.live())
         }
     }
@@ -12287,7 +11837,7 @@ impl FindKeyIndexForInsertionClosure {
         // This is the negative form of BaseShape::is_live().
         CodeAssembler::goto_if(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_or_bool_t(
+            TNode::from_t_node(CodeAssembler::word32_or_bool_t(
                 &raw mut (*(*this).this_).base.base.base_code_assembler,
                 CodeStubAssembler::is_the_hole(
                     &raw mut (*(*this).this_).base.base,
@@ -12327,9 +11877,10 @@ impl WeakCollectionsBuiltinsAssembler {
             FindKeyIndexForKeyClosure { this_: this, if_not_found: &raw mut if_not_found, key: &raw mut key };
         {
             rt::temp!(t, function_5<*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel>);
-            function_5::<*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel>::construct::<
-                FindKeyIndexForKeyClosure,
-            >(t.p(), match_key_or_exit_on_empty);
+            function_5::<*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel>::construct(
+                t.p(),
+                match_key_or_exit_on_empty,
+            );
             Self::find_key_index(this, table, hash, capacity, t.live())
         }
     }
@@ -12350,7 +11901,7 @@ impl FindKeyIndexForKeyClosure {
     pub unsafe fn call(this: *const Self, entry_key: TNode<Object>, if_same: *mut CodeAssemblerLabel) {
         CodeAssembler::goto_if(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 &raw mut (*(*this).this_).base.base,
                 entry_key,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1917_VALUE.p() }),
@@ -12360,10 +11911,10 @@ impl FindKeyIndexForKeyClosure {
         );
         CodeAssembler::goto_if(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*(*this).this_).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(entry_key),
-                TNode::<UnionHeapObject>::from_t_node_object(*(*this).key),
+                TNode::from_t_node_object(entry_key),
+                TNode::from_t_node_object(*(*this).key),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_601_VALUE.p() }),
             )),
             if_same,
@@ -12401,16 +11952,16 @@ impl WeakCollectionsBuiltinsAssembler {
     ) -> TNode<Int32T> {
         let number_of_elements = CodeStubAssembler::smi_to_int32(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::unsafe_load_fixed_array_element_i32(
                     &raw mut (*this).base.base,
-                    TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+                    TNode::from_t_node_ephemeron_hash_table(table),
                     HashTableBase::NUMBER_OF_ELEMENTS_INDEX,
-                    0,
+                    0
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         CodeAssembler::int32_add(
             &raw mut (*this).base.base.base_code_assembler,
@@ -12426,16 +11977,16 @@ impl WeakCollectionsBuiltinsAssembler {
     ) -> TNode<Int32T> {
         let number_of_deleted = CodeStubAssembler::smi_to_int32(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::unsafe_load_fixed_array_element_i32(
                     &raw mut (*this).base.base,
-                    TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+                    TNode::from_t_node_ephemeron_hash_table(table),
                     HashTableBase::NUMBER_OF_DELETED_ELEMENTS_INDEX,
-                    0,
+                    0
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         CodeAssembler::int32_add(
             &raw mut (*this).base.base.base_code_assembler,
@@ -12445,32 +11996,30 @@ impl WeakCollectionsBuiltinsAssembler {
     }
 
     pub unsafe fn load_table(this: *mut Self, collection: TNode<JSWeakCollection>) -> TNode<EphemeronHashTable> {
-        <CodeAssemblerCheckedNode<Object, true>>::to_ephemeron_hash_table_t_node(&mut CodeAssembler::cast_t_node::<
-            Object,
-        >(
+        cast!(
             &raw mut (*this).base.base.base_code_assembler,
             CodeStubAssembler::load_object_field(
                 &raw mut (*this).base.base,
-                TNode::<HeapObject>::from_t_node_js_weak_collection(collection),
-                offset_of!(JSWeakCollection, table) as i32,
+                TNode::from_t_node_js_weak_collection(collection),
+                offset_of!(JSWeakCollection, table) as i32
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+            EphemeronHashTable
+        )
     }
 
     pub unsafe fn load_table_capacity(this: *mut Self, table: TNode<EphemeronHashTable>) -> TNode<IntPtrT> {
         CodeStubAssembler::positive_smi_untag(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::unsafe_load_fixed_array_element_i32(
                     &raw mut (*this).base.base,
-                    TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+                    TNode::from_t_node_ephemeron_hash_table(table),
                     HashTableBase::CAPACITY_INDEX,
-                    0,
+                    0
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         )
     }
 
@@ -12490,7 +12039,7 @@ impl WeakCollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             CodeAssembler::word32_shr_word32_t_i32(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(available),
+                TNode::from_t_node_int32_t(available),
                 1,
             ),
         );
@@ -12498,7 +12047,7 @@ impl WeakCollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             CodeAssembler::word32_shr_word32_t_i32(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(number_of_elements),
+                TNode::from_t_node_int32_t(number_of_elements),
                 1,
             ),
         );
@@ -12508,17 +12057,17 @@ impl WeakCollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             CodeAssembler::int32_greater_than(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(number_of_deleted),
-                TNode::<Word32T>::from_t_node_int32_t(half_available),
+                TNode::from_t_node_int32_t(number_of_deleted),
+                TNode::from_t_node_int32_t(half_available),
             ),
             CodeAssembler::int32_greater_than(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_add(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_add(
                     &raw mut (*this).base.base.base_code_assembler,
                     number_of_elements,
                     needed_available,
                 )),
-                TNode::<Word32T>::from_t_node_int32_t(capacity),
+                TNode::from_t_node_int32_t(capacity),
             ),
         ))
     }
@@ -12531,24 +12080,20 @@ impl WeakCollectionsBuiltinsAssembler {
     ) {
         // See EphemeronHashTable::remove_entry().
         let value_index = Self::value_index_from_key_index(this, key_index);
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<IntPtrT>(
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             key_index,
-            TNode::<Object>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                &raw mut (*this).base.base,
-            )),
+            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(&raw mut (*this).base.base)),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             0,
             CheckBounds::Always,
         );
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<IntPtrT>(
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             value_index,
-            TNode::<Object>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                &raw mut (*this).base.base,
-            )),
+            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(&raw mut (*this).base.base)),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             0,
             CheckBounds::Always,
@@ -12557,23 +12102,17 @@ impl WeakCollectionsBuiltinsAssembler {
         let number_of_deleted = Self::load_number_of_deleted(this, table, 1);
         CodeStubAssembler::store_fixed_array_element_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             HashTableBase::NUMBER_OF_ELEMENTS_INDEX,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int_ptr(
-                &raw mut (*this).base.base,
-                number_of_elements,
-            )),
+            TNode::from_t_node_smi(CodeStubAssembler::smi_from_int_ptr(&raw mut (*this).base.base, number_of_elements)),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
             CheckBounds::Always,
         );
         CodeStubAssembler::store_fixed_array_element_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             HashTableBase::NUMBER_OF_DELETED_ELEMENTS_INDEX,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
-                &raw mut (*this).base.base,
-                number_of_deleted,
-            )),
+            TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(&raw mut (*this).base.base, number_of_deleted)),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
             CheckBounds::Always,
         );
@@ -12587,12 +12126,12 @@ impl WeakCollectionsBuiltinsAssembler {
         // Rehash if more than 33% of the entries are deleted.
         CodeAssembler::int32_greater_than_or_equal(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_shl_i32(
+            TNode::from_t_node_int32_t(CodeAssembler::word32_shl_i32(
                 &raw mut (*this).base.base.base_code_assembler,
                 number_of_deleted,
                 1,
             )),
-            TNode::<Word32T>::from_t_node_int32_t(number_of_elements),
+            TNode::from_t_node_int32_t(number_of_elements),
         )
     }
 
@@ -12614,13 +12153,13 @@ impl WeakCollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             CodeAssembler::int_ptr_less_than_or_equal(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(number_of_elements),
-                TNode::<WordT>::from_t_node_int_ptr_t(quarter_capacity),
+                TNode::from_t_node_int_ptr_t(number_of_elements),
+                TNode::from_t_node_int_ptr_t(quarter_capacity),
             ),
             CodeAssembler::int_ptr_greater_than_or_equal(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(number_of_elements),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(number_of_elements),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base.base_code_assembler,
                     16,
                 )),
@@ -12673,7 +12212,7 @@ impl WeakMapConstructorAssembler {
         );
         let argc = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(Self::unchecked_parameter(
+            TNode::from_t_node_int32_t(Self::unchecked_parameter(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_62::JSActualArgumentsCount,
             )),
@@ -12686,10 +12225,9 @@ impl WeakMapConstructorAssembler {
         BaseCollectionsAssembler::generate_constructor(
             &raw mut (*this).base.base,
             BaseCollectionsAssemblerVariant::WeakMap,
-            Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::weak_map_string::<Isolate>(
-                Isolate::factory(CodeAssembler::isolate(&raw const (*this).base.base.base.base_code_assembler))
-                    as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::weak_map_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
+                &raw const (*this).base.base.base.base_code_assembler,
+            )) as *mut FactoryBase<Factory>)),
             new_target,
             argc,
             context,
@@ -12706,15 +12244,8 @@ impl WeakMapConstructorAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_62,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12753,7 +12284,7 @@ impl rt::Destroy for WeakMapConstructorAssembler {
 pub static WEAK_MAP_CONSTRUCTOR_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakMapConstructorAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapConstructorAssemblerVtable {
             destroy: WeakMapConstructorAssembler::destroy,
             delete: |p0| unsafe {
@@ -12822,7 +12353,7 @@ impl WeakSetConstructorAssembler {
         );
         let argc = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(Self::unchecked_parameter(
+            TNode::from_t_node_int32_t(Self::unchecked_parameter(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_63::JSActualArgumentsCount,
             )),
@@ -12835,10 +12366,9 @@ impl WeakSetConstructorAssembler {
         BaseCollectionsAssembler::generate_constructor(
             &raw mut (*this).base.base,
             BaseCollectionsAssemblerVariant::WeakSet,
-            Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::weak_set_string::<Isolate>(
-                Isolate::factory(CodeAssembler::isolate(&raw const (*this).base.base.base.base_code_assembler))
-                    as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::weak_set_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
+                &raw const (*this).base.base.base.base_code_assembler,
+            )) as *mut FactoryBase<Factory>)),
             new_target,
             argc,
             context,
@@ -12855,15 +12385,8 @@ impl WeakSetConstructorAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_63,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12902,7 +12425,7 @@ impl rt::Destroy for WeakSetConstructorAssembler {
 pub static WEAK_SET_CONSTRUCTOR_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakSetConstructorAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakSetConstructorAssemblerVtable {
             destroy: WeakSetConstructorAssembler::destroy,
             delete: |p0| unsafe {
@@ -12987,18 +12510,14 @@ impl WeakMapLookupHashIndexAssembler {
         );
         let hash = WeakCollectionsBuiltinsAssembler::get_hash(
             this as *mut WeakCollectionsBuiltinsAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                key,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, key, HeapObject),
             if_cannot_be_held_weakly,
         );
         let capacity =
             WeakCollectionsBuiltinsAssembler::load_table_capacity(this as *mut WeakCollectionsBuiltinsAssembler, table);
         let key_index = WeakCollectionsBuiltinsAssembler::find_key_index_for_key(
             this as *mut WeakCollectionsBuiltinsAssembler,
-            TNode::<HeapObject>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             key,
             hash,
             capacity,
@@ -13006,7 +12525,7 @@ impl WeakMapLookupHashIndexAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(
+            TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
                 &raw mut (*this).base.base.base,
                 WeakCollectionsBuiltinsAssembler::value_index_from_key_index(
                     this as *mut WeakCollectionsBuiltinsAssembler,
@@ -13014,10 +12533,10 @@ impl WeakMapLookupHashIndexAssembler {
                 ),
             )),
         );
-        bind_3!(this, if_cannot_be_held_weakly);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_cannot_be_held_weakly);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 -1,
             )),
@@ -13034,15 +12553,8 @@ impl WeakMapLookupHashIndexAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_52,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13083,7 +12595,7 @@ pub static WEAK_MAP_LOOKUP_HASH_INDEX_ASSEMBLER_VTABLE: rt::Const<
     (rt::VTable<WeakMapLookupHashIndexAssemblerVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakMapLookupHashIndexAssemblerVtable {
         destroy: WeakMapLookupHashIndexAssembler::destroy,
         delete: |p0| unsafe {
@@ -13130,23 +12642,23 @@ impl WeakCollectionsBuiltinsAssembler {
         if_found: *mut CodeAssemblerLabel,
         if_not_found: *mut CodeAssemblerLabel,
     ) -> TNode<JSAny> {
-        let index = <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let index = cast!(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_builtin::<EphemeronHashTable, JSAny, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::WeakMapLookupHashIndex,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 table,
-                key,
+                key
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_smi(index),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                TNode::from_t_node_smi(index),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base_code_assembler,
                     -1,
                 )),
@@ -13155,18 +12667,17 @@ impl WeakCollectionsBuiltinsAssembler {
             if_not_found,
             GotoHint::None,
         );
-        let res =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::load_fixed_array_element_t_node::<IntPtrT>(
-                    &raw mut (*this).base.base,
-                    TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
-                    CodeStubAssembler::smi_untag(&raw mut (*this).base.base, index),
-                    0,
-                    CheckBounds::Always,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let res = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            CodeStubAssembler::load_fixed_array_element_t_node(
+                &raw mut (*this).base.base,
+                TNode::from_t_node_ephemeron_hash_table(table),
+                CodeStubAssembler::smi_untag(&raw mut (*this).base.base, index),
+                0,
+                CheckBounds::Always
+            ),
+            JSAny
+        );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_found);
         res
     }
@@ -13222,16 +12733,11 @@ impl WeakMapPrototypeGetAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.get".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_weak_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSWeakMap);
         rt::object!(
             if_found = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base.base.base_code_assembler,
@@ -13256,12 +12762,12 @@ impl WeakMapPrototypeGetAssembler {
             if_found,
             if_not_found,
         ));
-        bind_3!(this, if_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_found);
         CodeAssembler::return_(&raw mut (*this).base.base.base.base_code_assembler, res);
-        bind_3!(this, if_not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_not_found);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base,
             )),
         );
@@ -13277,15 +12783,8 @@ impl WeakMapPrototypeGetAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_36,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13324,7 +12823,7 @@ impl rt::Destroy for WeakMapPrototypeGetAssembler {
 pub static WEAK_MAP_PROTOTYPE_GET_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakMapPrototypeGetAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapPrototypeGetAssemblerVtable {
             destroy: WeakMapPrototypeGetAssembler::destroy,
             delete: |p0| unsafe {
@@ -13410,33 +12909,28 @@ impl WeakMapPrototypeHasAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.has".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_weak_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSWeakMap);
         let table = WeakCollectionsBuiltinsAssembler::load_table(
             this as *mut WeakCollectionsBuiltinsAssembler,
             TNode::<JSWeakCollection>::from_t_node_js_weak_map(receiver),
         );
-        let index = CodeAssembler::call_builtin::<EphemeronHashTable, JSAny, Object>(
+        let index = CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::WeakMapLookupHashIndex,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             table,
             key,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(index),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                TNode::from_t_node_object(index),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base.base_code_assembler,
                     -1,
                 )),
@@ -13447,16 +12941,12 @@ impl WeakMapPrototypeHasAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, return_false);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_false);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base.base)),
         );
     }
 
@@ -13470,15 +12960,8 @@ impl WeakMapPrototypeHasAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_37,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13517,7 +13000,7 @@ impl rt::Destroy for WeakMapPrototypeHasAssembler {
 pub static WEAK_MAP_PROTOTYPE_HAS_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakMapPrototypeHasAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapPrototypeHasAssemblerVtable {
             destroy: WeakMapPrototypeHasAssembler::destroy,
             delete: |p0| unsafe {
@@ -13617,11 +13100,7 @@ impl WeakCollectionDeleteAssembler {
         );
         let hash = WeakCollectionsBuiltinsAssembler::get_hash(
             this as *mut WeakCollectionsBuiltinsAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                key,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, key, HeapObject),
             if_cannot_be_held_weakly,
         );
         let table =
@@ -13630,7 +13109,7 @@ impl WeakCollectionDeleteAssembler {
             WeakCollectionsBuiltinsAssembler::load_table_capacity(this as *mut WeakCollectionsBuiltinsAssembler, table);
         let key_index = WeakCollectionsBuiltinsAssembler::find_key_index_for_key(
             this as *mut WeakCollectionsBuiltinsAssembler,
-            TNode::<HeapObject>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             key,
             hash,
             capacity,
@@ -13648,7 +13127,7 @@ impl WeakCollectionDeleteAssembler {
                 capacity,
                 CodeAssembler::change_int32_to_int_ptr(
                     &raw mut (*this).base.base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(number_of_elements),
+                    TNode::from_t_node_int32_t(number_of_elements),
                 ),
             )),
             call_runtime,
@@ -13660,29 +13139,25 @@ impl WeakCollectionDeleteAssembler {
             key_index,
             CodeAssembler::change_int32_to_int_ptr(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(number_of_elements),
+                TNode::from_t_node_int32_t(number_of_elements),
             ),
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, if_cannot_be_held_weakly);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_cannot_be_held_weakly);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, call_runtime);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, call_runtime);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            CodeAssembler::call_runtime_t_node_object::<JSWeakCollection, Smi>(
+            CodeAssembler::call_runtime_function_id_object_object(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 FunctionId::WeakCollectionDelete,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 collection,
                 key,
                 CodeStubAssembler::smi_tag(&raw mut (*this).base.base.base, hash),
@@ -13700,17 +13175,10 @@ impl WeakCollectionDeleteAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_47,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // Helper that removes the entry with a given key from the backing store
         // (EphemeronHashTable) of a WeakMap or WeakSet.
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13751,7 +13219,7 @@ impl rt::Destroy for WeakCollectionDeleteAssembler {
 pub static WEAK_COLLECTION_DELETE_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakCollectionDeleteAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakCollectionDeleteAssemblerVtable {
             destroy: WeakCollectionDeleteAssembler::destroy,
             delete: |p0| unsafe {
@@ -13832,24 +13300,24 @@ impl WeakCollectionsBuiltinsAssembler {
         );
         let key_index = Self::find_key_index_for_key(
             this,
-            TNode::<HeapObject>::from_t_node_ephemeron_hash_table(table),
-            TNode::<Object>::from_t_node_heap_object(key),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(var_hash),
+            TNode::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_heap_object(key),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_hash),
             capacity,
             if_not_found,
         );
         function_33::call_2(existing_entry, table, Self::value_index_from_key_index(this, key_index), value);
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, if_no_hash);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_no_hash);
+        TypedCodeAssemblerVariable::assign(
             var_hash,
             CodeStubAssembler::smi_untag(
                 &raw mut (*this).base.base,
-                Self::create_identity_hash(this, TNode::<Object>::from_t_node_heap_object(key)),
+                Self::create_identity_hash(this, TNode::from_t_node_heap_object(key)),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_not_found);
-        bind_2!(this, if_not_found);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_not_found);
         let number_of_deleted = Self::load_number_of_deleted(this, table, 0);
         let number_of_elements = Self::load_number_of_elements(this, table, 1);
         // TODO(pwong): Port HashTable's Rehash() and ensure_capacity() to CSA.
@@ -13857,7 +13325,7 @@ impl WeakCollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node_word32_t(CodeAssembler::word32_or_word32_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<Word32T>::from_t_node(Self::should_rehash(this, number_of_elements, number_of_deleted)),
+                TNode::from_t_node(Self::should_rehash(this, number_of_elements, number_of_deleted)),
                 Self::insufficient_capacity_to_add(
                     this,
                     CodeStubAssembler::truncate_int_ptr_to_int32(&raw mut (*this).base.base, capacity),
@@ -13870,34 +13338,34 @@ impl WeakCollectionsBuiltinsAssembler {
         );
         let insertion_key_index = Self::find_key_index_for_insertion(
             this,
-            TNode::<HeapObject>::from_t_node_ephemeron_hash_table(table),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(var_hash),
+            TNode::from_t_node_ephemeron_hash_table(table),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_hash),
             capacity,
         );
         Self::add_entry(
             this,
             table,
             insertion_key_index,
-            TNode::<Object>::from_t_node_heap_object(key),
-            TNode::<Object>::from_t_node_js_any(value),
+            TNode::from_t_node_heap_object(key),
+            TNode::from_t_node_js_any(value),
             number_of_elements,
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, call_runtime);
-        CodeAssembler::call_runtime_t_node::<JSWeakCollection, HeapObject, JSAny, Smi, Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, call_runtime);
+        CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
             &raw mut (*this).base.base.base_code_assembler,
             FunctionId::WeakCollectionSet,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             collection,
             key,
             value,
             CodeStubAssembler::smi_tag(
                 &raw mut (*this).base.base,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_hash),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_hash),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        bind_2!(this, done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
     }
 }
 
@@ -13954,7 +13422,7 @@ impl WeakCollectionSetAssembler {
         let store_at_existing_entry = GenerateWeakCollectionSetImplClosure { this_: this };
         {
             rt::temp!(t, function_33);
-            function_33::construct::<GenerateWeakCollectionSetImplClosure>(t.p(), store_at_existing_entry);
+            function_33::construct(t.p(), store_at_existing_entry);
             WeakCollectionsBuiltinsAssembler::add_to_ephemeron_hash_table(
                 this as *mut WeakCollectionsBuiltinsAssembler,
                 context,
@@ -13966,7 +13434,7 @@ impl WeakCollectionSetAssembler {
         }
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_weak_collection(collection),
+            TNode::from_t_node_js_weak_collection(collection),
         );
     }
 
@@ -13992,11 +13460,11 @@ impl GenerateWeakCollectionSetImplClosure {
         entry_start: TNode<IntPtrT>,
         value: TNode<JSAny>,
     ) {
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<IntPtrT>(
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             &raw mut (*(*this).this_).base.base.base,
-            TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+            TNode::from_t_node_ephemeron_hash_table(table),
             entry_start,
-            TNode::<Object>::from_t_node_js_any(value),
+            TNode::from_t_node_js_any(value),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             0,
             CheckBounds::Always,
@@ -14011,17 +13479,10 @@ impl WeakCollectionSetAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_21,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // Helper that sets the key and value to the backing store (EphemeronHashTable)
         // of a WeakMap or WeakSet.
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14062,7 +13523,7 @@ impl rt::Destroy for WeakCollectionSetAssembler {
 pub static WEAK_COLLECTION_SET_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakCollectionSetAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakCollectionSetAssemblerVtable {
             destroy: WeakCollectionSetAssembler::destroy,
             delete: |p0| unsafe {
@@ -14152,7 +13613,7 @@ impl WeakMapPrototypeDeleteAssembler {
         // This check breaks a known exploitation technique. See crbug.com/1263462
         {
             rt::temp!(t, function_2<TNode<BoolT>>);
-            function_2::<TNode<BoolT>>::construct::<GenerateWeakMapPrototypeDeleteImplClosure>(
+            function_2::<TNode<BoolT>>::construct(
                 t.p(),
                 GenerateWeakMapPrototypeDeleteImplClosure { this_: this, key: &raw mut key },
             );
@@ -14160,16 +13621,16 @@ impl WeakMapPrototypeDeleteAssembler {
                 this as *mut CodeStubAssembler,
                 t.live(),
                 c"TaggedNotEqual(key, TheHoleConstant())".as_ptr(),
-                initializer_list::<pair<TNode<Object>, *const i8>>::new(),
+                initializer_list::new(),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1726_VALUE.p() }),
             );
         }
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_builtin::<Object, Object, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::WeakCollectionDelete,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 receiver,
                 key,
             ),
@@ -14196,8 +13657,8 @@ impl GenerateWeakMapPrototypeDeleteImplClosure {
         // This check breaks a known exploitation technique. See crbug.com/1263462
         CodeStubAssembler::tagged_not_equal(
             (*this).this_ as *mut CodeStubAssembler,
-            TNode::<UnionHeapObject>::from_t_node_object(*(*this).key),
-            TNode::<UnionHeapObject>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
+            TNode::from_t_node_object(*(*this).key),
+            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
                 (*this).this_ as *mut CodeStubAssembler,
             )),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1806_VALUE.p() }),
@@ -14212,11 +13673,8 @@ impl WeakMapPrototypeDeleteAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_35,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14232,7 +13690,7 @@ impl rt::Destroy for WeakMapPrototypeDeleteAssembler {
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(GenerateWeakMapPrototypeDeleteImplClosure as type_traits::Call<TNode<BoolT>, 0, (), ()>: call(this: *const Self) -> TNode<BoolT> = Self::call);
+rt::forward!(GenerateWeakMapPrototypeDeleteImplClosure as type_traits::Call<TNode<BoolT>, 0>: call(this: *const Self) -> TNode<BoolT> = Self::call);
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
@@ -14296,22 +13754,22 @@ impl WeakMapPrototypeSetAssembler {
         BaseCollectionsAssembler::goto_if_cannot_be_held_weakly(&raw mut (*this).base.base, key, throw_invalid_key);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            CodeAssembler::call_builtin_t_node_object::<Object, Object, Object, Object>(
+            CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 builtin::WeakCollectionSet,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 receiver,
                 key,
                 value,
             ),
         );
-        bind_3!(this, throw_invalid_key);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, throw_invalid_key);
         CodeStubAssembler::throw_type_error(
             &raw mut (*this).base.base.base,
             context,
             MessageTemplate::InvalidWeakMapKey,
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
         );
     }
 
@@ -14325,15 +13783,8 @@ impl WeakMapPrototypeSetAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_19,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14372,7 +13823,7 @@ impl rt::Destroy for WeakMapPrototypeSetAssembler {
 pub static WEAK_MAP_PROTOTYPE_SET_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakMapPrototypeSetAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapPrototypeSetAssemblerVtable {
             destroy: WeakMapPrototypeSetAssembler::destroy,
             delete: |p0| unsafe {
@@ -14460,16 +13911,11 @@ impl WeakMapPrototypeGetOrInsertAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.getOrInsert".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_weak_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSWeakMap);
         rt::object!(
             throw_invalid_key = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base.base.base_code_assembler,
@@ -14490,31 +13936,25 @@ impl WeakMapPrototypeGetOrInsertAssembler {
                 this as *mut WeakCollectionsBuiltinsAssembler,
                 context,
                 TNode::<JSWeakCollection>::from_t_node_js_weak_map(receiver),
-                <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base.base.base_code_assembler,
-                    key,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base.base.base_code_assembler, key, HeapObject),
                 orig_value,
                 {
-                    function_33::construct::<GenerateWeakMapPrototypeGetOrInsertImplClosure>(t.p(), existing_entry);
+                    function_33::construct(t.p(), existing_entry);
                     t.live()
                 },
             );
         }
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(value)),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(value)),
         );
-        bind_3!(this, throw_invalid_key);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, throw_invalid_key);
         CodeStubAssembler::throw_type_error(
             &raw mut (*this).base.base.base,
             context,
             MessageTemplate::InvalidWeakMapKey,
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
         );
     }
 
@@ -14541,13 +13981,13 @@ impl GenerateWeakMapPrototypeGetOrInsertImplClosure {
         entry_start: TNode<IntPtrT>,
         unused_: TNode<JSAny>,
     ) {
-        TypedCodeAssemblerVariable::<JSAny>::assign(
+        TypedCodeAssemblerVariable::assign(
             (*this).value,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut CodeAssembler::cast_t_node(
                 &raw mut (*(*this).this_).base.base.base.base_code_assembler,
-                CodeStubAssembler::load_fixed_array_element_t_node::<IntPtrT>(
+                CodeStubAssembler::load_fixed_array_element_t_node(
                     &raw mut (*(*this).this_).base.base.base,
-                    TNode::<FixedArray>::from_t_node_ephemeron_hash_table(table),
+                    TNode::from_t_node_ephemeron_hash_table(table),
                     entry_start,
                     0,
                     CheckBounds::Always,
@@ -14565,15 +14005,8 @@ impl WeakMapPrototypeGetOrInsertAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_18,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14616,7 +14049,7 @@ pub static WEAK_MAP_PROTOTYPE_GET_OR_INSERT_ASSEMBLER_VTABLE: rt::Const<(
     rt::VTable<WeakMapPrototypeGetOrInsertAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakMapPrototypeGetOrInsertAssemblerVtable {
         destroy: WeakMapPrototypeGetOrInsertAssembler::destroy,
         delete: |p0| unsafe {
@@ -14709,16 +14142,11 @@ impl WeakMapPrototypeGetOrInsertComputedAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.getOrInsertComputed".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_weak_map_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSWeakMap);
         CodeStubAssembler::throw_if_not_callable(
             &raw mut (*this).base.base.base,
             context,
@@ -14752,25 +14180,18 @@ impl WeakMapPrototypeGetOrInsertComputedAssembler {
                 this as *mut WeakCollectionsBuiltinsAssembler,
                 TNode::<JSWeakCollection>::from_t_node_js_weak_map(receiver),
             ),
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                key,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, key, JSAny),
             if_found,
             if_not_found,
         );
-        bind_3!(this, if_found);
-        CodeAssembler::return_(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any(res),
-        );
-        bind_3!(this, if_not_found);
-        let value = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_js_any::<Object, Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_found);
+        CodeAssembler::return_(&raw mut (*this).base.base.base.base_code_assembler, TNode::from_t_node_js_any(res));
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_not_found);
+        let value = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_with_arg(
             &raw mut (*this).base.base.base,
             context,
             callback,
-            TNode::<JSAny>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base,
             )),
             key,
@@ -14778,22 +14199,22 @@ impl WeakMapPrototypeGetOrInsertComputedAssembler {
         // NOTE: The WeakMap may have been modified during execution of _callback_.
         // TODO(olivf): Add a fastcase similar to GetOrInsert for when it doesn't.
 
-        CodeAssembler::call_builtin_t_node_object::<JSWeakMap, Object, Object, Object>(
+        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::WeakCollectionSet,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
             value,
         );
         CodeAssembler::return_(&raw mut (*this).base.base.base.base_code_assembler, value);
-        bind_3!(this, throw_invalid_key);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, throw_invalid_key);
         CodeStubAssembler::throw_type_error(
             &raw mut (*this).base.base.base,
             context,
             MessageTemplate::InvalidWeakMapKey,
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
         );
     }
 
@@ -14807,15 +14228,8 @@ impl WeakMapPrototypeGetOrInsertComputedAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_17,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14858,7 +14272,7 @@ pub static WEAK_MAP_PROTOTYPE_GET_OR_INSERT_COMPUTED_ASSEMBLER_VTABLE: rt::Const
     rt::VTable<WeakMapPrototypeGetOrInsertComputedAssemblerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakMapPrototypeGetOrInsertComputedAssemblerVtable {
         destroy: WeakMapPrototypeGetOrInsertComputedAssembler::destroy,
         delete: |p0| unsafe {
@@ -14951,22 +14365,22 @@ impl WeakSetPrototypeAddAssembler {
         BaseCollectionsAssembler::goto_if_cannot_be_held_weakly(&raw mut (*this).base.base, value, throw_invalid_value);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            CodeAssembler::call_builtin_t_node_object::<Object, Object, ReadOnly<True>, Object>(
+            CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 builtin::WeakCollectionSet,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 receiver,
                 value,
                 CodeStubAssembler::true_constant(&raw mut (*this).base.base.base),
             ),
         );
-        bind_3!(this, throw_invalid_value);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, throw_invalid_value);
         CodeStubAssembler::throw_type_error(
             &raw mut (*this).base.base.base,
             context,
             MessageTemplate::InvalidWeakSetValue,
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
         );
     }
 
@@ -14980,15 +14394,8 @@ impl WeakSetPrototypeAddAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_38,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -15027,7 +14434,7 @@ impl rt::Destroy for WeakSetPrototypeAddAssembler {
 pub static WEAK_SET_PROTOTYPE_ADD_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakSetPrototypeAddAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakSetPrototypeAddAssemblerVtable {
             destroy: WeakSetPrototypeAddAssembler::destroy,
             delete: |p0| unsafe {
@@ -15114,7 +14521,7 @@ impl WeakSetPrototypeDeleteAssembler {
         // This check breaks a known exploitation technique. See crbug.com/1263462
         {
             rt::temp!(t, function_2<TNode<BoolT>>);
-            function_2::<TNode<BoolT>>::construct::<GenerateWeakSetPrototypeDeleteImplClosure>(
+            function_2::<TNode<BoolT>>::construct(
                 t.p(),
                 GenerateWeakSetPrototypeDeleteImplClosure { this_: this, value: &raw mut value },
             );
@@ -15122,16 +14529,16 @@ impl WeakSetPrototypeDeleteAssembler {
                 this as *mut CodeStubAssembler,
                 t.live(),
                 c"TaggedNotEqual(value, TheHoleConstant())".as_ptr(),
-                initializer_list::<pair<TNode<Object>, *const i8>>::new(),
+                initializer_list::new(),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_360_VALUE.p() }),
             );
         }
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_builtin::<Object, Object, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::WeakCollectionDelete,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 receiver,
                 value,
             ),
@@ -15158,8 +14565,8 @@ impl GenerateWeakSetPrototypeDeleteImplClosure {
         // This check breaks a known exploitation technique. See crbug.com/1263462
         CodeStubAssembler::tagged_not_equal(
             (*this).this_ as *mut CodeStubAssembler,
-            TNode::<UnionHeapObject>::from_t_node_object(*(*this).value),
-            TNode::<UnionHeapObject>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
+            TNode::from_t_node_object(*(*this).value),
+            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
                 (*this).this_ as *mut CodeStubAssembler,
             )),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_310_VALUE.p() }),
@@ -15174,11 +14581,8 @@ impl WeakSetPrototypeDeleteAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_39,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -15194,7 +14598,7 @@ impl rt::Destroy for WeakSetPrototypeDeleteAssembler {
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(GenerateWeakSetPrototypeDeleteImplClosure as type_traits::Call<TNode<BoolT>, 0, (), ()>: call(this: *const Self) -> TNode<BoolT> = Self::call);
+rt::forward!(GenerateWeakSetPrototypeDeleteImplClosure as type_traits::Call<TNode<BoolT>, 0>: call(this: *const Self) -> TNode<BoolT> = Self::call);
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
@@ -15246,33 +14650,28 @@ impl WeakSetPrototypeHasAssembler {
         CodeStubAssembler::throw_if_not_instance_type(
             &raw mut (*this).base.base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(orig_receiver),
+            TNode::from_t_node_js_any(orig_receiver),
             instance_types::JS_WEAK_SET_TYPE,
             c"WeakSet.prototype.has".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_weak_set_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                orig_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base.base_code_assembler, orig_receiver, JSWeakSet);
         let table = WeakCollectionsBuiltinsAssembler::load_table(
             this as *mut WeakCollectionsBuiltinsAssembler,
             TNode::<JSWeakCollection>::from_t_node_js_weak_set(receiver),
         );
-        let index = CodeAssembler::call_builtin::<EphemeronHashTable, JSAny, Object>(
+        let index = CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::WeakMapLookupHashIndex,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             table,
             key,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(index),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                TNode::from_t_node_object(index),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base.base_code_assembler,
                     -1,
                 )),
@@ -15283,16 +14682,12 @@ impl WeakSetPrototypeHasAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, return_false);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, return_false);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base.base)),
         );
     }
 
@@ -15306,15 +14701,8 @@ impl WeakSetPrototypeHasAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_40,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -15353,7 +14741,7 @@ impl rt::Destroy for WeakSetPrototypeHasAssembler {
 pub static WEAK_SET_PROTOTYPE_HAS_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakSetPrototypeHasAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakSetPrototypeHasAssemblerVtable {
             destroy: WeakSetPrototypeHasAssembler::destroy,
             delete: |p0| unsafe {
@@ -15388,9 +14776,3 @@ pub static WEAK_SET_PROTOTYPE_HAS_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WeakSe
             },
         },
     },));
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/builtins/builtins_collections_gen.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

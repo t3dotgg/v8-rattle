@@ -4,6 +4,7 @@
 //
 // From src/objects/js-temporal-zoneinfo64.cc, src/objects/js-temporal-zoneinfo64.h
 
+use std::ptr;
 use crate::imports::{udata_close_78, udata_get_memory_78, udata_get_raw_memory_78, udata_open_78};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::OptionalProvider;
@@ -31,26 +32,21 @@ impl ZoneInfo64Provider {
 
     /// People should be using the singleton
     pub unsafe fn construct(this: *mut Self) {
-        (*this).provider = unique_ptr::<Provider, default_delete<Provider>>::new();
+        (*this).provider = unique_ptr::new();
         let mut status = U_ZERO_ERROR;
-        (*this).memory =
-            udata_open_78(std::ptr::null::<i8>(), c"res".as_ptr(), c"zoneinfo64".as_ptr(), &raw mut status);
+        (*this).memory = udata_open_78(ptr::null(), c"res".as_ptr(), c"zoneinfo64".as_ptr(), &raw mut status);
         if u_failure(status) != 0 {
-            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
-                &raw mut (*this).provider,
-                &mut rt::scoped(Provider::empty()).0,
-            );
+            rt::dcheck!(false);
+            unique_ptr::assign_move_unique_ptr_3(&raw mut (*this).provider, &mut rt::scoped(Provider::empty()).0);
             return;
         }
         // NOT udata_getLength: this ignores the header,
         // and we're parsing resb files with the header
         let mut length = (*(*this).memory).length;
         let data = udata_get_raw_memory_78((*this).memory);
+        rt::dcheck!(!data.is_null());
         if data.is_null() {
-            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
-                &raw mut (*this).provider,
-                &mut rt::scoped(Provider::empty()).0,
-            );
+            unique_ptr::assign_move_unique_ptr_3(&raw mut (*this).provider, &mut rt::scoped(Provider::empty()).0);
             return;
         }
         // ICU4C sets length = -1 for the last entry in an offset TOC (.dat) archive
@@ -83,11 +79,10 @@ impl ZoneInfo64Provider {
                 }
             }
         }
+        rt::dcheck!(resb_length != -1);
+        rt::dcheck!(!(length != -1) || resb_length <= length);
         if resb_length == -1 || (length != -1 && resb_length > length) {
-            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
-                &raw mut (*this).provider,
-                &mut rt::scoped(Provider::empty()).0,
-            );
+            unique_ptr::assign_move_unique_ptr_3(&raw mut (*this).provider, &mut rt::scoped(Provider::empty()).0);
             return;
         }
         if length == -1 {
@@ -95,32 +90,26 @@ impl ZoneInfo64Provider {
         }
         // This really shouldn't happen: ICU4C pads these files
         // to 4 when baking them in
+        rt::dcheck!(length % 4 == 0);
         // Length may not be known. If we're not OK with that, don't proceed.
+        rt::dcheck!(length != -1);
         if length % 4 != 0 || length == -1 {
-            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
-                &raw mut (*this).provider,
-                &mut rt::scoped(Provider::empty()).0,
-            );
+            unique_ptr::assign_move_unique_ptr_3(&raw mut (*this).provider, &mut rt::scoped(Provider::empty()).0);
             return;
         }
         let data_span = span::<u32, *const u32>::with_first(data as *const u32, (length / 4) as usize);
         let mut result = rt::room!(ResultProvider);
         Provider::new_zoneinfo64(&raw mut result, data_span);
         let _result = rt::guard(&raw mut result);
+        // DCHECK_WITH_MSG(result.is_ok(), "Baked-in zoneinfo64 file must parse");
         if ResultProvider::is_ok(&raw const result) {
             {
                 rt::temp!(t, OptionalProvider);
                 ResultProvider::ok::<(), ()>(t.p(), &raw mut result);
-                unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
-                    &raw mut (*this).provider,
-                    OptionalProvider::value_move(t.live()),
-                );
+                unique_ptr::assign_move_unique_ptr_3(&raw mut (*this).provider, OptionalProvider::value_move(t.live()));
             }
         } else {
-            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
-                &raw mut (*this).provider,
-                &mut rt::scoped(Provider::empty()).0,
-            );
+            unique_ptr::assign_move_unique_ptr_3(&raw mut (*this).provider, &mut rt::scoped(Provider::empty()).0);
         }
     }
 
@@ -149,7 +138,7 @@ impl ZoneInfo64Provider {
         // may reference memory
         unique_ptr::<Provider, default_delete<Provider>>::assign_mutrtcvoid_provider(
             &raw mut (*this).provider,
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
         );
         // Then clean up memory
         // This ideally is a no-op when using static data
@@ -157,6 +146,6 @@ impl ZoneInfo64Provider {
         if !(*this).memory.is_null() {
             udata_close_78((*this).memory);
         }
-        unique_ptr::<Provider, default_delete<Provider>>::destroy_5(&raw mut (*this).provider);
+        unique_ptr::destroy_5(&raw mut (*this).provider);
     }
 }

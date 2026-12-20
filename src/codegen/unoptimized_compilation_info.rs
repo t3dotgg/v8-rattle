@@ -4,6 +4,7 @@
 //
 // From src/codegen/unoptimized-compilation-info.cc, src/codegen/unoptimized-compilation-info.h
 
+use std::ptr;
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::ast_source_ranges::SourceRangeMap;
 use crate::src::ast::scopes::DeclarationScope;
@@ -56,7 +57,7 @@ impl UnoptimizedCompilationInfo {
     pub unsafe fn literal(this: *const Self) -> *mut FunctionLiteral { (*this).literal }
 
     #[inline]
-    pub unsafe fn clear_literal(this: *mut Self) { (*this).literal = std::ptr::null_mut::<FunctionLiteral>(); }
+    pub unsafe fn clear_literal(this: *mut Self) { (*this).literal = ptr::null_mut(); }
 
     #[inline]
     pub unsafe fn has_source_range_map(this: *const Self) -> bool { !(*this).source_range_map.is_null() }
@@ -97,8 +98,8 @@ impl UnoptimizedCompilationInfo {
         (*this).flags = *ParseInfo::flags(parse_info);
         (*this).dispatcher = ParseInfo::dispatcher(parse_info);
         (*this).character_stream = ParseInfo::character_stream(parse_info);
-        (*this).coverage_info = Handle::<CoverageInfo>::new();
-        (*this).bytecode_array = Handle::<BytecodeArray>::new();
+        (*this).coverage_info = Handle::new();
+        (*this).bytecode_array = Handle::new();
         FeedbackVectorSpec::construct(&raw mut (*this).feedback_vector_spec, zone);
         // NOTE: The parse_info passed here represents the global information gathered
         // during parsing, but does not represent specific details of the actual
@@ -106,10 +107,12 @@ impl UnoptimizedCompilationInfo {
         // parse_info->literal() might be different from literal, and only global
         // details of the script being parsed are relevant to this
         // OptimizedCompilationInfo.
+        rt::dcheck!(!literal.is_null());
         (*this).literal = literal;
         (*this).source_range_map = ParseInfo::source_range_map(parse_info);
     }
 
+    // DCHECK_NOT_NULL(literal);
     pub unsafe fn scope(this: *const Self) -> *mut DeclarationScope { FunctionLiteral::scope((*this).literal) }
 
     pub unsafe fn num_parameters(this: *const Self) -> i32 { DeclarationScope::num_parameters(Self::scope(this)) }

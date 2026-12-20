@@ -6,6 +6,7 @@
 
 use crate::lib::span::span;
 use crate::src::base::vector::ConstVector;
+use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestInfo};
 #[cfg(feature = "testing")]
@@ -87,6 +88,8 @@ use crate::src::handles::handles::HandleScope;
 use crate::src::zone::zone::Zone;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSetupShouldBeSpelledSetUp;
+#[cfg(not(feature = "libv8.so"))]
+use std::ptr;
 
 #[cfg(feature = "unittests")]
 pub static LOGIC_OPCODES: rt::Const<[TurboshaftBinop; 2]> =
@@ -190,7 +193,7 @@ pub static UINT32_TEST_VECTOR: rt::Const<ConstVector<u32>> = rt::Const::new(Cons
     span: span::<u32, *const u32> {
         __data: UINT32_TEST_ARRAY.p() as *const u32,
         __size: rt::len(UINT32_TEST_ARRAY.p()),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 });
 
@@ -217,7 +220,7 @@ pub static UINT64_TEST_VECTOR: rt::Const<ConstVector<usize>> = rt::Const::new(Co
     span: span::<usize, *const usize> {
         __data: UINT64_TEST_ARRAY.p() as *const usize,
         __size: rt::len(UINT64_TEST_ARRAY.p()),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 });
 
@@ -244,7 +247,7 @@ pub static FLOAT32_TEST_VECTOR: rt::Const<ConstVector<f32>> = rt::Const::new(Con
     span: span::<f32, *const f32> {
         __data: FLOAT32_TEST_ARRAY.p() as *const f32,
         __size: rt::len(FLOAT32_TEST_ARRAY.p()),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 });
 
@@ -270,7 +273,7 @@ pub static FLOAT64_TEST_VECTOR: rt::Const<ConstVector<f64>> = rt::Const::new(Con
     span: span::<f64, *const f64> {
         __data: FLOAT64_TEST_ARRAY.p() as *const f64,
         __size: rt::len(FLOAT64_TEST_ARRAY.p()),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 });
 
@@ -459,7 +462,7 @@ pub struct CombineCompares<const NUM_LOGIC: u32, CompareType, const N: usize, co
     pub blockb: *mut Block,
     pub logic_ops: array<TurboshaftBinop, N>,
     pub compare_ops: array<TurboshaftComparison, M>,
-    pub _of: std::marker::PhantomData<CompareType>,
+    pub _of: PhantomData<CompareType>,
 }
 
 #[cfg(feature = "unittests")]
@@ -647,7 +650,13 @@ impl<const NUM_LOGIC: u32, CompareType: Copy, const N: usize, const M: usize>
                 )
             }
             TurboshaftComparison::Float32Equal => {
-                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_equal(
+                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_equal::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
                     &raw mut (*Self::m(this)).base_assembler.base_reducer_stack
                         as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
@@ -655,7 +664,13 @@ impl<const NUM_LOGIC: u32, CompareType: Copy, const N: usize, const M: usize>
                 )
             }
             TurboshaftComparison::Float32LessThan => {
-                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than(
+                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
                     &raw mut (*Self::m(this)).base_assembler.base_reducer_stack
                         as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
@@ -663,7 +678,13 @@ impl<const NUM_LOGIC: u32, CompareType: Copy, const N: usize, const M: usize>
                 )
             }
             TurboshaftComparison::Float32LessThanOrEqual => {
-                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than_or_equal(
+                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than_or_equal::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
                     &raw mut (*Self::m(this)).base_assembler.base_reducer_stack
                         as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
@@ -754,21 +775,21 @@ impl<const NUM_LOGIC: u32, CompareType: Copy, const N: usize, const M: usize>
     {
         let mut compares = <array<V<Word32>, M> as New>::new();
         for i in 0..K {
-            let a = *array::<OpIndex, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let b = *array::<OpIndex, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let a = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let b = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let cmp = Self::make_compare(this, Self::compare_opcode(this, i), a, b);
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<V<Word32>, M>::index_mut(&raw mut compares, i as usize) = Self::make_not_compare(this, cmp);
+                *array::index_mut(&raw mut compares, i as usize) = Self::make_not_compare(this, cmp);
             } else {
-                *array::<V<Word32>, M>::index_mut(&raw mut compares, i as usize) = cmp;
+                *array::index_mut(&raw mut compares, i as usize) = cmp;
             }
         }
         let first_combine = Self::make_binop(
             this,
             Self::logic_opcode(this, 0),
-            *array::<V<Word32>, M>::index_mut(&raw mut compares, 0),
-            *array::<V<Word32>, M>::index_mut(&raw mut compares, 1),
+            *array::index_mut(&raw mut compares, 0),
+            *array::index_mut(&raw mut compares, 1),
         );
         if matches!(Self::graph_shape(this), GraphShape::Unbalanced) {
             let mut combine = first_combine;
@@ -780,7 +801,7 @@ impl<const NUM_LOGIC: u32, CompareType: Copy, const N: usize, const M: usize>
                 combine = Self::make_binop(
                     this,
                     Self::logic_opcode(this, i),
-                    *array::<V<Word32>, M>::at_mut(&raw mut compares, (i + 1) as usize),
+                    *array::at_mut(&raw mut compares, (i + 1) as usize),
                     combine,
                 );
             }
@@ -789,11 +810,11 @@ impl<const NUM_LOGIC: u32, CompareType: Copy, const N: usize, const M: usize>
             let num_first_layer_logic = K / 2;
             let mut first_layer_logic = array::<V<Word32>, 2> { __elems: [first_combine, V::<Word32>::new()] };
             for i in 1..num_first_layer_logic {
-                *array::<V<Word32>, 2>::index_mut(&raw mut first_layer_logic, i as usize) = Self::make_binop(
+                *array::index_mut(&raw mut first_layer_logic, i as usize) = Self::make_binop(
                     this,
                     Self::logic_opcode(this, i),
-                    *array::<V<Word32>, M>::at_mut(&raw mut compares, (2 * i) as usize),
-                    *array::<V<Word32>, M>::at_mut(&raw mut compares, (2 * i + 1) as usize),
+                    *array::at_mut(&raw mut compares, (2 * i) as usize),
+                    *array::at_mut(&raw mut compares, (2 * i + 1) as usize),
                 );
             }
             let mut combine = first_combine;
@@ -803,7 +824,7 @@ impl<const NUM_LOGIC: u32, CompareType: Copy, const N: usize, const M: usize>
                 combine = Self::make_not_logic(this, combine);
             }
             for i in 1..num_first_layer_logic {
-                let mut logic_node = *array::<V<Word32>, 2>::at_mut(&raw mut first_layer_logic, i as usize);
+                let mut logic_node = *array::at_mut(&raw mut first_layer_logic, i as usize);
                 if Self::should_invert_logic(this) && i % 2 == 0 {
                     logic_node = Self::make_not_logic(this, logic_node);
                 }
@@ -851,12 +872,12 @@ impl<const NUM_LOGIC: u32, CompareType: Copy, const N: usize, const M: usize>
 
     #[inline]
     pub unsafe fn logic_opcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array::<TurboshaftBinop, N>::at(&raw const (*this).logic_ops, i as usize)
+        *array::at(&raw const (*this).logic_ops, i as usize)
     }
 
     #[inline]
     pub unsafe fn compare_opcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array::<TurboshaftComparison, M>::at(&raw const (*this).compare_ops, i as usize)
+        *array::at(&raw const (*this).compare_ops, i as usize)
     }
 
     #[inline]
@@ -872,21 +893,21 @@ impl<CompareType: Copy> CombineCompares<1, CompareType, 1, 2> {
     pub unsafe fn build_graph_op_index(this: *mut Self, inputs: *mut array<OpIndex, 4>) {
         let mut compares = array::<V<Word32>, 2>::new();
         for i in 0..NUM_COMPARES_1 {
-            let a = *array::<OpIndex, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let b = *array::<OpIndex, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let a = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let b = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let cmp = Self::make_compare(this, Self::compare_opcode(this, i), a, b);
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<V<Word32>, 2>::index_mut(&raw mut compares, i as usize) = Self::make_not_compare(this, cmp);
+                *array::index_mut(&raw mut compares, i as usize) = Self::make_not_compare(this, cmp);
             } else {
-                *array::<V<Word32>, 2>::index_mut(&raw mut compares, i as usize) = cmp;
+                *array::index_mut(&raw mut compares, i as usize) = cmp;
             }
         }
         let first_combine = Self::make_binop(
             this,
             Self::logic_opcode(this, 0),
-            *array::<V<Word32>, 2>::index_mut(&raw mut compares, 0),
-            *array::<V<Word32>, 2>::index_mut(&raw mut compares, 1),
+            *array::index_mut(&raw mut compares, 0),
+            *array::index_mut(&raw mut compares, 1),
         );
         if Self::should_invert_logic(this) {
             Self::generate_return(this, Self::make_not_logic(this, first_combine));
@@ -902,23 +923,21 @@ impl<CompareType: Copy> CombineCompares<1, CompareType, 1, 2> {
     {
         let mut compare_results = rt::room!(array<u32, 2>);
         for i in 0..NUM_COMPARES_1 {
-            let cmp_lhs = *array::<CompareType, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let cmp_rhs = *array::<CompareType, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let cmp_lhs = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let cmp_rhs = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let mut cmpw = CompareWrapper::new(Self::compare_opcode(this, i));
             let cmp_res =
                 <T as EvalCompare<CompareType>>::eval_compare(this as *const T, &raw mut cmpw, cmp_lhs, cmp_rhs);
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<u32, 2>::index_mut(&raw mut compare_results, i as usize) = Self::invert_compare(this, cmp_res);
+                *array::index_mut(&raw mut compare_results, i as usize) = Self::invert_compare(this, cmp_res);
             } else {
-                *array::<u32, 2>::index_mut(&raw mut compare_results, i as usize) = cmp_res;
+                *array::index_mut(&raw mut compare_results, i as usize) = cmp_res;
             }
         }
         let logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, 0));
-        let mut first_combine = logicw.eval(
-            *array::<u32, 2>::index_mut(&raw mut compare_results, 0),
-            *array::<u32, 2>::index_mut(&raw mut compare_results, 1),
-        );
+        let mut first_combine =
+            logicw.eval(*array::index_mut(&raw mut compare_results, 0), *array::index_mut(&raw mut compare_results, 1));
         if Self::should_invert_logic(this) {
             first_combine = Self::invert_logic(this, first_combine);
         }
@@ -932,21 +951,21 @@ impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
     pub unsafe fn build_graph_op_index(this: *mut Self, inputs: *mut array<OpIndex, 4>) {
         let mut compares = array::<V<Word32>, 3>::new();
         for i in 0..NUM_COMPARES_2 {
-            let a = *array::<OpIndex, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let b = *array::<OpIndex, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let a = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let b = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let cmp = Self::make_compare(this, Self::compare_opcode(this, i), a, b);
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<V<Word32>, 3>::index_mut(&raw mut compares, i as usize) = Self::make_not_compare(this, cmp);
+                *array::index_mut(&raw mut compares, i as usize) = Self::make_not_compare(this, cmp);
             } else {
-                *array::<V<Word32>, 3>::index_mut(&raw mut compares, i as usize) = cmp;
+                *array::index_mut(&raw mut compares, i as usize) = cmp;
             }
         }
         let first_combine = Self::make_binop(
             this,
             Self::logic_opcode(this, 0),
-            *array::<V<Word32>, 3>::index_mut(&raw mut compares, 0),
-            *array::<V<Word32>, 3>::index_mut(&raw mut compares, 1),
+            *array::index_mut(&raw mut compares, 0),
+            *array::index_mut(&raw mut compares, 1),
         );
         if matches!(Self::graph_shape(this), GraphShape::Unbalanced) {
             let mut combine = first_combine;
@@ -958,7 +977,7 @@ impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
                 combine = Self::make_binop(
                     this,
                     Self::logic_opcode(this, i),
-                    *array::<V<Word32>, 3>::at_mut(&raw mut compares, (i + 1) as usize),
+                    *array::at_mut(&raw mut compares, (i + 1) as usize),
                     combine,
                 );
             }
@@ -967,11 +986,11 @@ impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
             let num_first_layer_logic = NUM_COMPARES_2 / 2;
             let mut first_layer_logic = array::<V<Word32>, 1> { __elems: [first_combine] };
             for i in 1..num_first_layer_logic {
-                *array::<V<Word32>, 1>::index_mut(&raw mut first_layer_logic, i as usize) = Self::make_binop(
+                *array::index_mut(&raw mut first_layer_logic, i as usize) = Self::make_binop(
                     this,
                     Self::logic_opcode(this, i),
-                    *array::<V<Word32>, 3>::at_mut(&raw mut compares, 2u32.wrapping_mul(i) as usize),
-                    *array::<V<Word32>, 3>::at_mut(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
+                    *array::at_mut(&raw mut compares, (2 * i) as usize),
+                    *array::at_mut(&raw mut compares, (2 * i + 1) as usize),
                 );
             }
             let mut combine = first_combine;
@@ -981,11 +1000,11 @@ impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
                 combine = Self::make_not_logic(this, combine);
             }
             for i in 1..num_first_layer_logic {
-                let mut logic_node = *array::<V<Word32>, 1>::at_mut(&raw mut first_layer_logic, i as usize);
+                let mut logic_node = *array::at_mut(&raw mut first_layer_logic, i as usize);
                 if Self::should_invert_logic(this) && i % 2 == 0 {
                     logic_node = Self::make_not_logic(this, logic_node);
                 }
-                let logic_idx = num_first_layer_logic.wrapping_add(i).wrapping_sub(1);
+                let logic_idx = num_first_layer_logic + i - 1;
                 combine = Self::make_binop(this, Self::logic_opcode(this, logic_idx), logic_node, combine);
             }
             Self::generate_return(this, combine);
@@ -999,23 +1018,21 @@ impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
     {
         let mut compare_results = rt::room!(array<u32, 3>);
         for i in 0..NUM_COMPARES_2 {
-            let cmp_lhs = *array::<CompareType, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let cmp_rhs = *array::<CompareType, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let cmp_lhs = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let cmp_rhs = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let mut cmpw = CompareWrapper::new(Self::compare_opcode(this, i));
             let cmp_res =
                 <T as EvalCompare_2<CompareType>>::eval_compare(this as *const T, &raw mut cmpw, cmp_lhs, cmp_rhs);
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<u32, 3>::index_mut(&raw mut compare_results, i as usize) = Self::invert_compare(this, cmp_res);
+                *array::index_mut(&raw mut compare_results, i as usize) = Self::invert_compare(this, cmp_res);
             } else {
-                *array::<u32, 3>::index_mut(&raw mut compare_results, i as usize) = cmp_res;
+                *array::index_mut(&raw mut compare_results, i as usize) = cmp_res;
             }
         }
         let mut logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, 0));
-        let first_combine = logicw.eval(
-            *array::<u32, 3>::index_mut(&raw mut compare_results, 0),
-            *array::<u32, 3>::index_mut(&raw mut compare_results, 1),
-        );
+        let first_combine =
+            logicw.eval(*array::index_mut(&raw mut compare_results, 0), *array::index_mut(&raw mut compare_results, 1));
         if matches!(Self::graph_shape(this), GraphShape::Unbalanced) {
             let mut combine = first_combine;
             for i in 1..2u32 {
@@ -1024,7 +1041,7 @@ impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
                     combine = Self::invert_logic(this, combine);
                 }
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, i));
-                combine = logicw.eval(*array::<u32, 3>::at_mut(&raw mut compare_results, (i + 1) as usize), combine);
+                combine = logicw.eval(*array::at_mut(&raw mut compare_results, (i + 1) as usize), combine);
             }
             Self::expected_return(this, combine)
         } else {
@@ -1032,9 +1049,9 @@ impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
             let mut first_layer_logic = array::<u32, 1> { __elems: [first_combine] };
             for i in 1..num_first_layer_logic {
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, i));
-                *array::<u32, 1>::index_mut(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array::<u32, 3>::at_mut(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array::<u32, 3>::at_mut(&raw mut compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
+                *array::index_mut(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *array::at_mut(&raw mut compare_results, (2 * i) as usize),
+                    *array::at_mut(&raw mut compare_results, (2 * i + 1) as usize),
                 );
             }
             let mut combine = first_combine;
@@ -1044,11 +1061,11 @@ impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
                 combine = Self::invert_logic(this, combine);
             }
             for i in 1..num_first_layer_logic {
-                let mut logic_res = *array::<u32, 1>::at_mut(&raw mut first_layer_logic, i as usize);
+                let mut logic_res = *array::at_mut(&raw mut first_layer_logic, i as usize);
                 if Self::should_invert_logic(this) && i % 2 == 0 {
                     logic_res = Self::invert_logic(this, logic_res);
                 }
-                let logic_idx = num_first_layer_logic.wrapping_add(i).wrapping_sub(1);
+                let logic_idx = num_first_layer_logic + i - 1;
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, logic_idx));
                 combine = logicw.eval(logic_res, combine);
             }
@@ -1066,23 +1083,21 @@ impl<CompareType: Copy> CombineCompares<3, CompareType, 3, 4> {
     {
         let mut compare_results = rt::room!(array<u32, 4>);
         for i in 0..NUM_COMPARES_3 {
-            let cmp_lhs = *array::<CompareType, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let cmp_rhs = *array::<CompareType, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let cmp_lhs = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let cmp_rhs = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let mut cmpw = CompareWrapper::new(Self::compare_opcode(this, i));
             let cmp_res =
                 <T as EvalCompare_3<CompareType>>::eval_compare(this as *const T, &raw mut cmpw, cmp_lhs, cmp_rhs);
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<u32, 4>::index_mut(&raw mut compare_results, i as usize) = Self::invert_compare(this, cmp_res);
+                *array::index_mut(&raw mut compare_results, i as usize) = Self::invert_compare(this, cmp_res);
             } else {
-                *array::<u32, 4>::index_mut(&raw mut compare_results, i as usize) = cmp_res;
+                *array::index_mut(&raw mut compare_results, i as usize) = cmp_res;
             }
         }
         let mut logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, 0));
-        let first_combine = logicw.eval(
-            *array::<u32, 4>::index_mut(&raw mut compare_results, 0),
-            *array::<u32, 4>::index_mut(&raw mut compare_results, 1),
-        );
+        let first_combine =
+            logicw.eval(*array::index_mut(&raw mut compare_results, 0), *array::index_mut(&raw mut compare_results, 1));
         if matches!(Self::graph_shape(this), GraphShape::Unbalanced) {
             let mut combine = first_combine;
             for i in 1..3u32 {
@@ -1091,7 +1106,7 @@ impl<CompareType: Copy> CombineCompares<3, CompareType, 3, 4> {
                     combine = Self::invert_logic(this, combine);
                 }
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, i));
-                combine = logicw.eval(*array::<u32, 4>::at_mut(&raw mut compare_results, (i + 1) as usize), combine);
+                combine = logicw.eval(*array::at_mut(&raw mut compare_results, (i + 1) as usize), combine);
             }
             Self::expected_return(this, combine)
         } else {
@@ -1099,9 +1114,9 @@ impl<CompareType: Copy> CombineCompares<3, CompareType, 3, 4> {
             let mut first_layer_logic = array::<u32, 2> { __elems: [first_combine, 0] };
             for i in 1..num_first_layer_logic {
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, i));
-                *array::<u32, 2>::index_mut(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array::<u32, 4>::at_mut(&raw mut compare_results, (2 * i) as usize),
-                    *array::<u32, 4>::at_mut(&raw mut compare_results, (2 * i + 1) as usize),
+                *array::index_mut(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *array::at_mut(&raw mut compare_results, (2 * i) as usize),
+                    *array::at_mut(&raw mut compare_results, (2 * i + 1) as usize),
                 );
             }
             let mut combine = first_combine;
@@ -1111,7 +1126,7 @@ impl<CompareType: Copy> CombineCompares<3, CompareType, 3, 4> {
                 combine = Self::invert_logic(this, combine);
             }
             for i in 1..num_first_layer_logic {
-                let mut logic_res = *array::<u32, 2>::at_mut(&raw mut first_layer_logic, i as usize);
+                let mut logic_res = *array::at_mut(&raw mut first_layer_logic, i as usize);
                 if Self::should_invert_logic(this) && i % 2 == 0 {
                     logic_res = Self::invert_logic(this, logic_res);
                 }
@@ -1166,9 +1181,9 @@ pub struct CombineCompareWord32<const NUM_LOGIC: u32, const N: usize, const M: u
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord32<1, 1, 2> as NewWithU32: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 1>, p6: array<TurboshaftComparison, 2>) -> Self = CombineCompareWord32::<1, 1, 2>::new);
+rt::forward!(CombineCompareWord32<1, 1, 2> as NewWithU32: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 1>, p6: array<TurboshaftComparison, 2>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord32<2, 2, 3> as NewWithU32_2: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 2>, p6: array<TurboshaftComparison, 3>) -> Self = CombineCompareWord32::<2, 2, 3>::new);
+rt::forward!(CombineCompareWord32<2, 2, 3> as NewWithU32_2: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 2>, p6: array<TurboshaftComparison, 3>) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1181,11 +1196,11 @@ pub struct CombineCompareWord32Vtable<const NUM_LOGIC: u32, const N: usize, cons
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord32<1, 1, 2> as EvalCompare<u32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 = CombineCompareWord32::<1, 1, 2>::eval_compare);
+rt::forward!(CombineCompareWord32<1, 1, 2> as EvalCompare<u32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 = Self::eval_compare);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord32<2, 2, 3> as EvalCompare_2<u32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 = CombineCompareWord32::<2, 2, 3>::eval_compare);
+rt::forward!(CombineCompareWord32<2, 2, 3> as EvalCompare_2<u32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 = Self::eval_compare);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord32<3, 3, 4> as EvalCompare_3<u32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 = CombineCompareWord32::<3, 3, 4>::eval_compare);
+rt::forward!(CombineCompareWord32<3, 3, 4> as EvalCompare_3<u32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 = Self::eval_compare);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1195,9 +1210,9 @@ pub struct CombineCompareWord64<const NUM_LOGIC: u32, const N: usize, const M: u
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord64<1, 1, 2> as NewWithU32: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 1>, p6: array<TurboshaftComparison, 2>) -> Self = CombineCompareWord64::<1, 1, 2>::new);
+rt::forward!(CombineCompareWord64<1, 1, 2> as NewWithU32: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 1>, p6: array<TurboshaftComparison, 2>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord64<2, 2, 3> as NewWithU32_2: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 2>, p6: array<TurboshaftComparison, 3>) -> Self = CombineCompareWord64::<2, 2, 3>::new);
+rt::forward!(CombineCompareWord64<2, 2, 3> as NewWithU32_2: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 2>, p6: array<TurboshaftComparison, 3>) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1210,11 +1225,11 @@ pub struct CombineCompareWord64Vtable<const NUM_LOGIC: u32, const N: usize, cons
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord64<1, 1, 2> as EvalCompare<usize>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 = CombineCompareWord64::<1, 1, 2>::eval_compare);
+rt::forward!(CombineCompareWord64<1, 1, 2> as EvalCompare<usize>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 = Self::eval_compare);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord64<2, 2, 3> as EvalCompare_2<usize>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 = CombineCompareWord64::<2, 2, 3>::eval_compare);
+rt::forward!(CombineCompareWord64<2, 2, 3> as EvalCompare_2<usize>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 = Self::eval_compare);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareWord64<3, 3, 4> as EvalCompare_3<usize>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 = CombineCompareWord64::<3, 3, 4>::eval_compare);
+rt::forward!(CombineCompareWord64<3, 3, 4> as EvalCompare_3<usize>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 = Self::eval_compare);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1224,9 +1239,9 @@ pub struct CombineCompareFloat32<const NUM_LOGIC: u32, const N: usize, const M: 
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareFloat32<1, 1, 2> as NewWithU32: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 1>, p6: array<TurboshaftComparison, 2>) -> Self = CombineCompareFloat32::<1, 1, 2>::new);
+rt::forward!(CombineCompareFloat32<1, 1, 2> as NewWithU32: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 1>, p6: array<TurboshaftComparison, 2>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareFloat32<2, 2, 3> as NewWithU32_2: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 2>, p6: array<TurboshaftComparison, 3>) -> Self = CombineCompareFloat32::<2, 2, 3>::new);
+rt::forward!(CombineCompareFloat32<2, 2, 3> as NewWithU32_2: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 2>, p6: array<TurboshaftComparison, 3>) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1239,9 +1254,9 @@ pub struct CombineCompareFloat32Vtable<const NUM_LOGIC: u32, const N: usize, con
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareFloat32<1, 1, 2> as EvalCompare<f32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f32, rhs: f32) -> u32 = CombineCompareFloat32::<1, 1, 2>::eval_compare);
+rt::forward!(CombineCompareFloat32<1, 1, 2> as EvalCompare<f32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f32, rhs: f32) -> u32 = Self::eval_compare);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareFloat32<2, 2, 3> as EvalCompare_2<f32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f32, rhs: f32) -> u32 = CombineCompareFloat32::<2, 2, 3>::eval_compare);
+rt::forward!(CombineCompareFloat32<2, 2, 3> as EvalCompare_2<f32>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f32, rhs: f32) -> u32 = Self::eval_compare);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1251,9 +1266,9 @@ pub struct CombineCompareFloat64<const NUM_LOGIC: u32, const N: usize, const M: 
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareFloat64<1, 1, 2> as NewWithU32: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 1>, p6: array<TurboshaftComparison, 2>) -> Self = CombineCompareFloat64::<1, 1, 2>::new);
+rt::forward!(CombineCompareFloat64<1, 1, 2> as NewWithU32: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 1>, p6: array<TurboshaftComparison, 2>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareFloat64<2, 2, 3> as NewWithU32_2: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 2>, p6: array<TurboshaftComparison, 3>) -> Self = CombineCompareFloat64::<2, 2, 3>::new);
+rt::forward!(CombineCompareFloat64<2, 2, 3> as NewWithU32_2: new(p1: *mut RawMachineAssemblerTester<u32>, p2: GraphShape, p3: InvertPattern, p4: BranchPattern, p5: array<TurboshaftBinop, 2>, p6: array<TurboshaftComparison, 3>) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1266,9 +1281,9 @@ pub struct CombineCompareFloat64Vtable<const NUM_LOGIC: u32, const N: usize, con
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareFloat64<1, 1, 2> as EvalCompare<f64>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f64, rhs: f64) -> u32 = CombineCompareFloat64::<1, 1, 2>::eval_compare);
+rt::forward!(CombineCompareFloat64<1, 1, 2> as EvalCompare<f64>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f64, rhs: f64) -> u32 = Self::eval_compare);
 #[cfg(feature = "unittests")]
-rt::forward!(CombineCompareFloat64<2, 2, 3> as EvalCompare_2<f64>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f64, rhs: f64) -> u32 = CombineCompareFloat64::<2, 2, 3>::eval_compare);
+rt::forward!(CombineCompareFloat64<2, 2, 3> as EvalCompare_2<f64>: eval_compare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f64, rhs: f64) -> u32 = Self::eval_compare);
 
 #[cfg(feature = "unittests")]
 pub trait NewWithU32: Sized {
@@ -1283,7 +1298,7 @@ pub trait NewWithU32: Sized {
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn combine_compare_logic1<const NUM_CMPS: usize, InputType: Copy, Combiner: Copy>(
+pub unsafe fn combine_compare_logic1<Combiner: Copy, InputType: Copy, const NUM_CMPS: usize>(
     isolate: *mut Isolate,
     cmp_opcodes: *const array<TurboshaftComparison, NUM_CMPS>,
     input_type: Option<unsafe fn() -> MachineType>,
@@ -1295,14 +1310,8 @@ pub unsafe fn combine_compare_logic1<const NUM_CMPS: usize, InputType: Copy, Com
         FromAddress_2 + CallWith4Args<InputType, InputType, InputType, InputType, u32>,
 {
     let shape = GraphShape::Balanced;
-    for cmp0 in rt::values(
-        array::<TurboshaftComparison, NUM_CMPS>::begin(cmp_opcodes).__i,
-        array::<TurboshaftComparison, NUM_CMPS>::end(cmp_opcodes).__i,
-    ) {
-        for cmp1 in rt::values(
-            array::<TurboshaftComparison, NUM_CMPS>::begin(cmp_opcodes).__i,
-            array::<TurboshaftComparison, NUM_CMPS>::end(cmp_opcodes).__i,
-        ) {
+    for cmp0 in rt::values(array::begin(cmp_opcodes).__i, array::end(cmp_opcodes).__i) {
+        for cmp1 in rt::values(array::begin(cmp_opcodes).__i, array::end(cmp_opcodes).__i) {
             for logic in rt::values_in(LOGIC_OPCODES.p()) {
                 for invert_pattern in rt::values_in(INVERT_PATTERNS.p()) {
                     for branch_pattern in rt::values_in(BRANCH_PATTERNS.p()) {
@@ -1311,7 +1320,7 @@ pub unsafe fn combine_compare_logic1<const NUM_CMPS: usize, InputType: Copy, Com
                             zone = Zone::construct(Isolate::allocator(isolate), c"CombineCompareLogic1".as_ptr())
                         );
                         rt::object!(
-                            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                                 isolate,
                                 zone,
                                 rt::known(input_type)(),
@@ -1332,10 +1341,10 @@ pub unsafe fn combine_compare_logic1<const NUM_CMPS: usize, InputType: Copy, Com
                         );
                         let mut inputs = array::<OpIndex, 4> {
                             __elems: [
-                                RawMachineAssemblerTester::<u32>::parameter(m, 0),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 1),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                                RawMachineAssemblerTester::parameter(m, 0),
+                                RawMachineAssemblerTester::parameter(m, 1),
+                                RawMachineAssemblerTester::parameter(m, 2),
+                                RawMachineAssemblerTester::parameter(m, 3),
                             ],
                         };
                         CombineCompares::<1, InputType, 1, 2>::build_graph_op_index(
@@ -1349,7 +1358,7 @@ pub unsafe fn combine_compare_logic1<const NUM_CMPS: usize, InputType: Copy, Com
                                     &raw mut gen_ as *mut CombineCompares<1, InputType, 1, 2>,
                                     &raw mut call_inputs,
                                 );
-                                let actual = CallHelper::<u32>::call_8::<InputType, InputType, InputType>(
+                                let actual = CallHelper::<u32>::call_with_4_args::<InputType, InputType, InputType>(
                                     m as *mut CallHelper<u32>,
                                     a,
                                     b,
@@ -1376,7 +1385,7 @@ pub struct TurboshaftCompareCombineTestCombineCompareWord32Logic1Test {
 #[cfg(feature = "unittests")]
 impl TurboshaftCompareCombineTestCombineCompareWord32Logic1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        combine_compare_logic1::<6, u32, CombineCompareWord32<1, 1, 2>>(
+        combine_compare_logic1::<CombineCompareWord32<1, 1, 2>, _, 6>(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             INT32_CMP_OPCODES.p(),
             Some(MachineType::Uint32),
@@ -1391,7 +1400,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 #[cfg(feature = "unittests")]
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord32Logic1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 730)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 730), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 730), UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord32Logic1Test>, UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic1Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord32Logic1Test>::new_turboshaft_compare_combine_test_combine_compare_word32_logic1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord32Logic1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 730)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 730), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 730), UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic1Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord32Logic1Test>::new_turboshaft_compare_combine_test_combine_compare_word32_logic1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1427,7 +1436,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC1_TEST_VT
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord32Logic1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord32Logic1TestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord32Logic1Test::destroy,
         delete: |p0| unsafe {
@@ -1451,7 +1460,7 @@ pub struct TurboshaftCompareCombineTestCombineCompareFloat32Logic1Test {
 #[cfg(feature = "unittests")]
 impl TurboshaftCompareCombineTestCombineCompareFloat32Logic1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        combine_compare_logic1::<3, f32, CombineCompareFloat32<1, 1, 2>>(
+        combine_compare_logic1::<CombineCompareFloat32<1, 1, 2>, _, 3>(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             FLOAT32_CMP_OPCODES.p(),
             Some(MachineType::Float32),
@@ -1467,7 +1476,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT32_LOGIC1_TEST_T
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_float32_logic1_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT32_LOGIC1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloat32Logic1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 735)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 735), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 735), UniquePtrTurboshaftCompareCombineTestCombineCompareFloat32Logic1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareFloat32Logic1Test>, UniquePtrTurboshaftCompareCombineTestCombineCompareFloat32Logic1Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloat32Logic1Test>::new_turboshaft_compare_combine_test_combine_compare_float32_logic1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloat32Logic1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 735)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 735), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 735), UniquePtrTurboshaftCompareCombineTestCombineCompareFloat32Logic1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareFloat32Logic1Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloat32Logic1Test>::new_turboshaft_compare_combine_test_combine_compare_float32_logic1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1503,7 +1512,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT32_LOGIC1_TEST_V
     rt::VTable<TurboshaftCompareCombineTestCombineCompareFloat32Logic1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareFloat32Logic1TestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareFloat32Logic1Test::destroy,
         delete: |p0| unsafe {
@@ -1527,7 +1536,7 @@ pub struct TurboshaftCompareCombineTestCombineCompareWord64Logic1Test {
 #[cfg(feature = "unittests")]
 impl TurboshaftCompareCombineTestCombineCompareWord64Logic1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        combine_compare_logic1::<5, usize, CombineCompareWord64<1, 1, 2>>(
+        combine_compare_logic1::<CombineCompareWord64<1, 1, 2>, _, 5>(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             INT64_CMP_OPCODES.p(),
             Some(MachineType::Uint64),
@@ -1543,7 +1552,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC1_TEST_TE
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word64_logic1_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord64Logic1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 742)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 742), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 742), UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord64Logic1Test>, UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic1Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord64Logic1Test>::new_turboshaft_compare_combine_test_combine_compare_word64_logic1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord64Logic1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 742)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 742), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 742), UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic1Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord64Logic1Test>::new_turboshaft_compare_combine_test_combine_compare_word64_logic1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1579,7 +1588,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC1_TEST_VT
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord64Logic1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord64Logic1TestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord64Logic1Test::destroy,
         delete: |p0| unsafe {
@@ -1603,7 +1612,7 @@ pub struct TurboshaftCompareCombineTestCombineCompareFloat64Logic1Test {
 #[cfg(feature = "unittests")]
 impl TurboshaftCompareCombineTestCombineCompareFloat64Logic1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        combine_compare_logic1::<3, f64, CombineCompareFloat64<1, 1, 2>>(
+        combine_compare_logic1::<CombineCompareFloat64<1, 1, 2>, _, 3>(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             FLOAT64_CMP_OPCODES.p(),
             Some(MachineType::Float64),
@@ -1619,7 +1628,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT64_LOGIC1_TEST_T
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_float64_logic1_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT64_LOGIC1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloat64Logic1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 747)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 747), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 747), UniquePtrTurboshaftCompareCombineTestCombineCompareFloat64Logic1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareFloat64Logic1Test>, UniquePtrTurboshaftCompareCombineTestCombineCompareFloat64Logic1Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloat64Logic1Test>::new_turboshaft_compare_combine_test_combine_compare_float64_logic1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloat64Logic1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 747)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 747), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 747), UniquePtrTurboshaftCompareCombineTestCombineCompareFloat64Logic1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareFloat64Logic1Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloat64Logic1Test>::new_turboshaft_compare_combine_test_combine_compare_float64_logic1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1655,7 +1664,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT64_LOGIC1_TEST_V
     rt::VTable<TurboshaftCompareCombineTestCombineCompareFloat64Logic1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareFloat64Logic1TestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareFloat64Logic1Test::destroy,
         delete: |p0| unsafe {
@@ -1682,7 +1691,7 @@ pub trait NewWithU32_2: Sized {
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn combine_compare_logic2<const NUM_CMPS: usize, InputType: Copy, Combiner: Copy>(
+pub unsafe fn combine_compare_logic2<Combiner: Copy, InputType: Copy, const NUM_CMPS: usize>(
     isolate: *mut Isolate,
     cmp_opcodes: *const array<TurboshaftComparison, NUM_CMPS>,
     input_type: Option<unsafe fn() -> MachineType>,
@@ -1695,9 +1704,9 @@ pub unsafe fn combine_compare_logic2<const NUM_CMPS: usize, InputType: Copy, Com
 {
     let shape = GraphShape::Unbalanced;
     let branch_pattern = BranchPattern::None;
-    let cmp0 = *array::<TurboshaftComparison, NUM_CMPS>::index(cmp_opcodes, 2);
-    let cmp1 = *array::<TurboshaftComparison, NUM_CMPS>::index(cmp_opcodes, 1);
-    let cmp2 = *array::<TurboshaftComparison, NUM_CMPS>::index(cmp_opcodes, 0);
+    let cmp0 = *array::index(cmp_opcodes, 2);
+    let cmp1 = *array::index(cmp_opcodes, 1);
+    let cmp2 = *array::index(cmp_opcodes, 0);
     let compare_ops = array::<TurboshaftComparison, 3> { __elems: [cmp0, cmp1, cmp2] };
     for logic0 in rt::values_in(LOGIC_OPCODES.p()) {
         for logic1 in rt::values_in(LOGIC_OPCODES.p()) {
@@ -1705,7 +1714,7 @@ pub unsafe fn combine_compare_logic2<const NUM_CMPS: usize, InputType: Copy, Com
                 let _scope = rt::scoped(HandleScope::new(isolate));
                 rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"CombineCompareLogic2".as_ptr()));
                 rt::object!(
-                    m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                    m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                         isolate,
                         zone,
                         rt::known(input_type)(),
@@ -1719,10 +1728,10 @@ pub unsafe fn combine_compare_logic2<const NUM_CMPS: usize, InputType: Copy, Com
                     <Combiner as NewWithU32_2>::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
                 let mut inputs = array::<OpIndex, 4> {
                     __elems: [
-                        RawMachineAssemblerTester::<u32>::parameter(m, 0),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 1),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                        RawMachineAssemblerTester::parameter(m, 0),
+                        RawMachineAssemblerTester::parameter(m, 1),
+                        RawMachineAssemblerTester::parameter(m, 2),
+                        RawMachineAssemblerTester::parameter(m, 3),
                     ],
                 };
                 CombineCompares::<2, InputType, 2, 3>::build_graph_op_index(
@@ -1736,7 +1745,7 @@ pub unsafe fn combine_compare_logic2<const NUM_CMPS: usize, InputType: Copy, Com
                             &raw mut gen_ as *mut CombineCompares<2, InputType, 2, 3>,
                             &raw mut call_inputs,
                         );
-                        let actual = CallHelper::<u32>::call_8::<InputType, InputType, InputType>(
+                        let actual = CallHelper::<u32>::call_with_4_args::<InputType, InputType, InputType>(
                             m as *mut CallHelper<u32>,
                             a,
                             b,
@@ -1761,7 +1770,7 @@ pub struct TurboshaftCompareCombineTestCombineCompareWord32Logic2Test {
 #[cfg(feature = "unittests")]
 impl TurboshaftCompareCombineTestCombineCompareWord32Logic2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        combine_compare_logic2::<6, u32, CombineCompareWord32<2, 2, 3>>(
+        combine_compare_logic2::<CombineCompareWord32<2, 2, 3>, _, 6>(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             INT32_CMP_OPCODES.p(),
             Some(MachineType::Uint32),
@@ -1777,7 +1786,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC2_TEST_TE
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word32_logic2_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord32Logic2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 798)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 798), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 798), UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord32Logic2Test>, UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic2Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord32Logic2Test>::new_turboshaft_compare_combine_test_combine_compare_word32_logic2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord32Logic2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 798)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 798), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 798), UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic2Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord32Logic2Test>::new_turboshaft_compare_combine_test_combine_compare_word32_logic2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1813,7 +1822,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC2_TEST_VT
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord32Logic2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord32Logic2TestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord32Logic2Test::destroy,
         delete: |p0| unsafe {
@@ -1837,7 +1846,7 @@ pub struct TurboshaftCompareCombineTestCombineCompareFloat32Logic2Test {
 #[cfg(feature = "unittests")]
 impl TurboshaftCompareCombineTestCombineCompareFloat32Logic2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        combine_compare_logic2::<3, f32, CombineCompareFloat32<2, 2, 3>>(
+        combine_compare_logic2::<CombineCompareFloat32<2, 2, 3>, _, 3>(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             FLOAT32_CMP_OPCODES.p(),
             Some(MachineType::Float32),
@@ -1853,7 +1862,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT32_LOGIC2_TEST_T
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_float32_logic2_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT32_LOGIC2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloat32Logic2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 803)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 803), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 803), UniquePtrTurboshaftCompareCombineTestCombineCompareFloat32Logic2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareFloat32Logic2Test>, UniquePtrTurboshaftCompareCombineTestCombineCompareFloat32Logic2Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloat32Logic2Test>::new_turboshaft_compare_combine_test_combine_compare_float32_logic2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloat32Logic2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 803)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 803), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 803), UniquePtrTurboshaftCompareCombineTestCombineCompareFloat32Logic2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareFloat32Logic2Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloat32Logic2Test>::new_turboshaft_compare_combine_test_combine_compare_float32_logic2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1889,7 +1898,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT32_LOGIC2_TEST_V
     rt::VTable<TurboshaftCompareCombineTestCombineCompareFloat32Logic2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareFloat32Logic2TestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareFloat32Logic2Test::destroy,
         delete: |p0| unsafe {
@@ -1913,7 +1922,7 @@ pub struct TurboshaftCompareCombineTestCombineCompareWord64Logic2Test {
 #[cfg(feature = "unittests")]
 impl TurboshaftCompareCombineTestCombineCompareWord64Logic2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        combine_compare_logic2::<5, usize, CombineCompareWord64<2, 2, 3>>(
+        combine_compare_logic2::<CombineCompareWord64<2, 2, 3>, _, 5>(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             INT64_CMP_OPCODES.p(),
             Some(MachineType::Uint64),
@@ -1929,7 +1938,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC2_TEST_TE
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word64_logic2_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord64Logic2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 810)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 810), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 810), UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord64Logic2Test>, UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic2Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord64Logic2Test>::new_turboshaft_compare_combine_test_combine_compare_word64_logic2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord64Logic2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 810)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 810), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 810), UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic2Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord64Logic2Test>::new_turboshaft_compare_combine_test_combine_compare_word64_logic2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1965,7 +1974,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC2_TEST_VT
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord64Logic2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord64Logic2TestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord64Logic2Test::destroy,
         delete: |p0| unsafe {
@@ -1989,7 +1998,7 @@ pub struct TurboshaftCompareCombineTestCombineCompareFloat64Logic2Test {
 #[cfg(feature = "unittests")]
 impl TurboshaftCompareCombineTestCombineCompareFloat64Logic2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        combine_compare_logic2::<3, f64, CombineCompareFloat64<2, 2, 3>>(
+        combine_compare_logic2::<CombineCompareFloat64<2, 2, 3>, _, 3>(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             FLOAT64_CMP_OPCODES.p(),
             Some(MachineType::Float64),
@@ -2005,7 +2014,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT64_LOGIC2_TEST_T
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_float64_logic2_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT64_LOGIC2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloat64Logic2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 815)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 815), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 815), UniquePtrTurboshaftCompareCombineTestCombineCompareFloat64Logic2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareFloat64Logic2Test>, UniquePtrTurboshaftCompareCombineTestCombineCompareFloat64Logic2Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloat64Logic2Test>::new_turboshaft_compare_combine_test_combine_compare_float64_logic2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloat64Logic2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 815)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 815), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 815), UniquePtrTurboshaftCompareCombineTestCombineCompareFloat64Logic2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareFloat64Logic2Test>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloat64Logic2Test>::new_turboshaft_compare_combine_test_combine_compare_float64_logic2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2041,7 +2050,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT64_LOGIC2_TEST_V
     rt::VTable<TurboshaftCompareCombineTestCombineCompareFloat64Logic2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareFloat64Logic2TestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareFloat64Logic2Test::destroy,
         delete: |p0| unsafe {
@@ -2081,42 +2090,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_ZERO_TE
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word32_logic3_zero_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CombineCompareWord32Logic3Zero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                870,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                870,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                870,
-            ),
-            UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTest>,
-                        UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTest,
-                    >::new_turboshaft_compare_combine_test_combine_compare_word32_logic3_zero_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord32Logic3Zero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 870)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 870), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 870), UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTest>::new_turboshaft_compare_combine_test_combine_compare_word32_logic3_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2152,7 +2126,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_ZERO_TE
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord32Logic3ZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2192,42 +2166,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_ZERO_TE
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word64_logic3_zero_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CombineCompareWord64Logic3Zero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                875,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                875,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                875,
-            ),
-            UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTest>,
-                        UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTest,
-                    >::new_turboshaft_compare_combine_test_combine_compare_word64_logic3_zero_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord64Logic3Zero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 875)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 875), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 875), UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTest>::new_turboshaft_compare_combine_test_combine_compare_word64_logic3_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2263,7 +2202,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_ZERO_TE
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord64Logic3ZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2303,42 +2242,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_ONE_TES
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word32_logic3_one_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_ONE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CombineCompareWord32Logic3One".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                928,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                928,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                928,
-            ),
-            UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3OneTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord32Logic3OneTest>,
-                        UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3OneTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftCompareCombineTestCombineCompareWord32Logic3OneTest,
-                    >::new_turboshaft_compare_combine_test_combine_compare_word32_logic3_one_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord32Logic3One".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 928)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 928), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 928), UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3OneTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3OneTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord32Logic3OneTest>::new_turboshaft_compare_combine_test_combine_compare_word32_logic3_one_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2374,7 +2278,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_ONE_TES
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord32Logic3OneTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord32Logic3OneTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord32Logic3OneTest::destroy,
         delete: |p0| unsafe {
@@ -2414,42 +2318,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_ONE_TES
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word64_logic3_one_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_ONE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CombineCompareWord64Logic3One".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                933,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                933,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                933,
-            ),
-            UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3OneTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord64Logic3OneTest>,
-                        UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3OneTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftCompareCombineTestCombineCompareWord64Logic3OneTest,
-                    >::new_turboshaft_compare_combine_test_combine_compare_word64_logic3_one_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord64Logic3One".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 933)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 933), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 933), UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3OneTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3OneTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord64Logic3OneTest>::new_turboshaft_compare_combine_test_combine_compare_word64_logic3_one_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2485,7 +2354,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_ONE_TES
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord64Logic3OneTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord64Logic3OneTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord64Logic3OneTest::destroy,
         delete: |p0| unsafe {
@@ -2526,7 +2395,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_THIRTY_
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word32_logic3_thirty_two_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_THIRTY_TWO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord32Logic3ThirtyTwo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 986)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 986), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 986), UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTest>, UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTest>::new_turboshaft_compare_combine_test_combine_compare_word32_logic3_thirty_two_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord32Logic3ThirtyTwo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 986)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 986), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 986), UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTest>::new_turboshaft_compare_combine_test_combine_compare_word32_logic3_thirty_two_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2562,7 +2431,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD32_LOGIC3_THIRTY_
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord32Logic3ThirtyTwoTest::destroy,
         delete: |p0| unsafe {
@@ -2603,7 +2472,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_THIRTY_
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_word64_logic3_thirty_two_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_THIRTY_TWO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord64Logic3ThirtyTwo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 992)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 992), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 992), UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTest>, UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTest>::new_turboshaft_compare_combine_test_combine_compare_word64_logic3_thirty_two_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareWord64Logic3ThirtyTwo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 992)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 992), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 992), UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTest>::new_turboshaft_compare_combine_test_combine_compare_word64_logic3_thirty_two_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2639,7 +2508,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_WORD64_LOGIC3_THIRTY_
     rt::VTable<TurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareWord64Logic3ThirtyTwoTest::destroy,
         delete: |p0| unsafe {
@@ -2703,7 +2572,7 @@ impl TurboshaftCompareCombineTestCombineCompareMaxDepthTest {
                 )
             );
             rt::object!(
-                m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     zone,
                     MachineType::Uint32(),
@@ -2716,13 +2585,13 @@ impl TurboshaftCompareCombineTestCombineCompareMaxDepthTest {
                 CombineCompareWord32::<4, 4, 5>::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
             let mut inputs = array::<OpIndex, 4> {
                 __elems: [
-                    RawMachineAssemblerTester::<u32>::parameter(m, 0),
-                    RawMachineAssemblerTester::<u32>::parameter(m, 1),
-                    RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                    RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                    RawMachineAssemblerTester::parameter(m, 0),
+                    RawMachineAssemblerTester::parameter(m, 1),
+                    RawMachineAssemblerTester::parameter(m, 2),
+                    RawMachineAssemblerTester::parameter(m, 3),
                 ],
             };
-            CombineCompares::<4, u32, 4, 5>::build_graph::<{ CombineCompares::<4, u32, 4, 5>::NUM_COMPARES }>(
+            CombineCompares::build_graph::<{ CombineCompares::<4, u32, 4, 5>::NUM_COMPARES }>(
                 &raw mut gen_.base,
                 &raw mut inputs,
             );
@@ -2732,7 +2601,7 @@ impl TurboshaftCompareCombineTestCombineCompareMaxDepthTest {
                 for b in rt::values(range_2.begin(), range_2.end()) {
                     let mut call_inputs = array::<u32, 4> { __elems: [a, b, b, a] };
                     let expected = CombineCompares::<4, u32, 4, 5>::expected(&raw mut gen_.base, &raw mut call_inputs);
-                    let actual = CallHelper::<u32>::call_8::<u32, u32, u32>(m as *mut CallHelper<u32>, a, b, b, a);
+                    let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                     check_eq_2!(expected, actual, c"expected == actual");
                 }
             }
@@ -2747,40 +2616,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_MAX_DEPTH_TEST_TEST_I
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_max_depth_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_MAX_DEPTH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CombineCompareMaxDepth".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1012,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                1012,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                1012,
-            ),
-            UniquePtrTurboshaftCompareCombineTestCombineCompareMaxDepthTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareMaxDepthTest>,
-                    UniquePtrTurboshaftCompareCombineTestCombineCompareMaxDepthTest,
-                >(TestFactoryImpl::<
-                    TurboshaftCompareCombineTestCombineCompareMaxDepthTest,
-                >::new_turboshaft_compare_combine_test_combine_compare_max_depth_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareMaxDepth".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1012)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1012), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1012), UniquePtrTurboshaftCompareCombineTestCombineCompareMaxDepthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareMaxDepthTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareMaxDepthTest>::new_turboshaft_compare_combine_test_combine_compare_max_depth_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2827,7 +2663,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_MAX_DEPTH_TEST_VTABLE
     rt::VTable<TurboshaftCompareCombineTestCombineCompareMaxDepthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareMaxDepthTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareMaxDepthTest::destroy,
         delete: |p0| unsafe {
@@ -2879,7 +2715,7 @@ impl TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest {
                     )
                 );
                 rt::object!(
-                    m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                    m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         zone,
                         MachineType::Uint32(),
@@ -2898,13 +2734,13 @@ impl TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest {
                 );
                 let mut inputs = array::<OpIndex, 4> {
                     __elems: [
-                        RawMachineAssemblerTester::<u32>::parameter(m, 0),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 1),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                        RawMachineAssemblerTester::parameter(m, 0),
+                        RawMachineAssemblerTester::parameter(m, 1),
+                        RawMachineAssemblerTester::parameter(m, 2),
+                        RawMachineAssemblerTester::parameter(m, 3),
                     ],
                 };
-                CombineCompares::<4, u32, 4, 5>::build_graph::<{ CombineCompares::<4, u32, 4, 5>::NUM_COMPARES }>(
+                CombineCompares::build_graph::<{ CombineCompares::<4, u32, 4, 5>::NUM_COMPARES }>(
                     &raw mut gen_.base,
                     &raw mut inputs,
                 );
@@ -2915,7 +2751,7 @@ impl TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest {
                         let mut call_inputs = array::<u32, 4> { __elems: [a, b, b, a] };
                         let expected =
                             CombineCompares::<4, u32, 4, 5>::expected(&raw mut gen_.base, &raw mut call_inputs);
-                        let actual = CallHelper::<u32>::call_8::<u32, u32, u32>(m as *mut CallHelper<u32>, a, b, b, a);
+                        let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                         check_eq_2!(expected, actual, c"expected == actual");
                     }
                 }
@@ -2931,42 +2767,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_BRANCHES_MAX_DEPTH_TE
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_branches_max_depth_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_BRANCHES_MAX_DEPTH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CombineCompareBranchesMaxDepth".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1050,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                1050,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                1050,
-            ),
-            UniquePtrTurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest>,
-                        UniquePtrTurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest,
-                    >::new_turboshaft_compare_combine_test_combine_compare_branches_max_depth_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareBranchesMaxDepth".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1050)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1050), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1050), UniquePtrTurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest>::new_turboshaft_compare_combine_test_combine_compare_branches_max_depth_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3002,7 +2803,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_BRANCHES_MAX_DEPTH_TE
     rt::VTable<TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareBranchesMaxDepthTest::destroy,
         delete: |p0| unsafe {
@@ -3056,7 +2857,7 @@ impl TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest {
                     )
                 );
                 rt::object!(
-                    m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                    m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         zone,
                         MachineType::Uint32(),
@@ -3075,10 +2876,10 @@ impl TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest {
                 );
                 let mut inputs = array::<OpIndex, 4> {
                     __elems: [
-                        RawMachineAssemblerTester::<u32>::parameter(m, 0),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 1),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                        RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                        RawMachineAssemblerTester::parameter(m, 0),
+                        RawMachineAssemblerTester::parameter(m, 1),
+                        RawMachineAssemblerTester::parameter(m, 2),
+                        RawMachineAssemblerTester::parameter(m, 3),
                     ],
                 };
                 CombineCompares::<5, u32, 5, 6>::build_graph_5(&raw mut gen_.base, &raw mut inputs);
@@ -3089,7 +2890,7 @@ impl TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest {
                         let mut call_inputs = array::<u32, 4> { __elems: [a, b, b, a] };
                         let expected =
                             CombineCompares::<5, u32, 5, 6>::expected(&raw mut gen_.base, &raw mut call_inputs);
-                        let actual = CallHelper::<u32>::call_8::<u32, u32, u32>(m as *mut CallHelper<u32>, a, b, b, a);
+                        let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                         check_eq_2!(expected, actual, c"expected == actual");
                     }
                 }
@@ -3105,42 +2906,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_MAX_DEPTH_PLUS_ONE_TE
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_max_depth_plus_one_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_MAX_DEPTH_PLUS_ONE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CombineCompareMaxDepthPlusOne".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1089,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                1089,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                1089,
-            ),
-            UniquePtrTurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest>,
-                        UniquePtrTurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest,
-                    >::new_turboshaft_compare_combine_test_combine_compare_max_depth_plus_one_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareMaxDepthPlusOne".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1089)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1089), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1089), UniquePtrTurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest>::new_turboshaft_compare_combine_test_combine_compare_max_depth_plus_one_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3176,7 +2942,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_MAX_DEPTH_PLUS_ONE_TE
     rt::VTable<TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareMaxDepthPlusOneTest::destroy,
         delete: |p0| unsafe {
@@ -3228,7 +2994,7 @@ impl TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest {
             )
         );
         rt::object!(
-            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 zone,
                 MachineType::Uint32(),
@@ -3240,13 +3006,13 @@ impl TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest {
         let cmp1 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::int32_less_than(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 0)),
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 1)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 0)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 1)),
         );
         let cmp2 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::int32_less_than_or_equal(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 0)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 0)),
             ConstOrV::<Word32, u32>::from_v(
                 AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
                     &raw mut (*m).base_assembler.base_reducer_stack
@@ -3258,13 +3024,13 @@ impl TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest {
         let cmp3 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::int32_less_than(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 2)),
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 3)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 2)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 3)),
         );
         let cmp4 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::int32_less_than_or_equal(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 2)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 2)),
             ConstOrV::<Word32, u32>::from_v(
                 AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
                     &raw mut (*m).base_assembler.base_reducer_stack
@@ -3276,14 +3042,14 @@ impl TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest {
         let cmp5 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::uint32_less_than(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 0)),
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 3)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 0)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 3)),
         );
         let cmp6 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::uint32_less_than_or_equal(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 1)),
-            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 2)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 1)),
+            ConstOrV::<Word32, u32>::from_op_index(RawMachineAssemblerTester::parameter(m, 2)),
         );
         let logic1 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -3324,7 +3090,7 @@ impl TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest {
             for b in rt::values((*UINT32_TEST_VECTOR.p()).begin(), (*UINT32_TEST_VECTOR.p()).end()) {
                 for c in rt::values((*UINT32_TEST_VECTOR.p()).begin(), (*UINT32_TEST_VECTOR.p()).end()) {
                     for d in rt::values((*UINT32_TEST_VECTOR.p()).begin(), (*UINT32_TEST_VECTOR.p()).end()) {
-                        let result = CallHelper::<u32>::call_8::<u32, u32, u32>(m as *mut CallHelper<u32>, a, b, c, d);
+                        let result = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, c, d);
                         let expected: u32 = run(a, b, c, d);
                         check_eq_2!(result, expected, c"result == expected");
                     }
@@ -3341,42 +3107,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_TWO_LOGIC_INPUTS_TEST
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_two_logic_inputs_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_TWO_LOGIC_INPUTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CombineCompareTwoLogicInputs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1132,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                1132,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                1132,
-            ),
-            UniquePtrTurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest>,
-                        UniquePtrTurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest,
-                    >::new_turboshaft_compare_combine_test_combine_compare_two_logic_inputs_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareTwoLogicInputs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1132)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1132), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1132), UniquePtrTurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest>::new_turboshaft_compare_combine_test_combine_compare_two_logic_inputs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3412,7 +3143,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_TWO_LOGIC_INPUTS_TEST
     rt::VTable<TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareTwoLogicInputsTest::destroy,
         delete: |p0| unsafe {
@@ -3455,7 +3186,7 @@ impl TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest {
             )
         );
         rt::object!(
-            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 zone,
                 MachineType::Uint32(),
@@ -3464,15 +3195,21 @@ impl TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest {
                 MachineType::Float64()
             )
         );
-        let a = V::<Word32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 0));
-        let b = V::<Word32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 1));
-        let c = V::<Float32>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 2));
-        let d = V::<Float64>::from_op_index(RawMachineAssemblerTester::<u32>::parameter(m, 3));
-        let fcmp0 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than_or_equal(
+        let a = V::<Word32>::from_op_index(RawMachineAssemblerTester::parameter(m, 0));
+        let b = V::<Word32>::from_op_index(RawMachineAssemblerTester::parameter(m, 1));
+        let c = V::<Float32>::from_op_index(RawMachineAssemblerTester::parameter(m, 2));
+        let d = V::<Float64>::from_op_index(RawMachineAssemblerTester::parameter(m, 3));
+        let fcmp0 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than_or_equal::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
             ConstOrV::<Float32, f32>::from_v(
-                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32(
+                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32_2(
                     &raw mut (*m).base_assembler.base_reducer_stack
                         as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                     0.0f64 as f32,
@@ -3480,19 +3217,25 @@ impl TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest {
             ),
             ConstOrV::<Float32, f32>::from_v(c),
         );
-        let icmp0 = RawMachineAssemblerTester::<u32>::int32_greater_than_or_equal(m, b, a);
+        let icmp0 = RawMachineAssemblerTester::int32_greater_than_or_equal(m, b, a);
         let and0 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_or(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
             ConstOrV::<Word32, u32>::from_v(fcmp0),
             ConstOrV::<Word32, u32>::from_v(icmp0),
         );
-        let fcmp1 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than(
+        let fcmp1 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
             ConstOrV::<Float32, f32>::from_v(c),
             ConstOrV::<Float32, f32>::from_v(
-                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32(
+                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32_2(
                     &raw mut (*m).base_assembler.base_reducer_stack
                         as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                     -1.0f64 as f32,
@@ -3505,7 +3248,7 @@ impl TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest {
             ConstOrV::<Word32, u32>::from_v(and0),
             ConstOrV::<Word32, u32>::from_v(fcmp1),
         );
-        let icmp1 = RawMachineAssemblerTester::<u32>::uint32_greater_than(m, b, a);
+        let icmp1 = RawMachineAssemblerTester::uint32_greater_than(m, b, a);
         let and1 = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3516,7 +3259,13 @@ impl TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest {
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
             ConstOrV::<Float64, f64>::from_v(
-                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64(
+                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
                     &raw mut (*m).base_assembler.base_reducer_stack
                         as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                     1.0,
@@ -3539,7 +3288,7 @@ impl TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest {
             for b in rt::values((*UINT32_TEST_VECTOR.p()).begin(), (*UINT32_TEST_VECTOR.p()).end()) {
                 for c in rt::values((*FLOAT32_TEST_VECTOR.p()).begin(), (*FLOAT32_TEST_VECTOR.p()).end()) {
                     for d in rt::values((*FLOAT64_TEST_VECTOR.p()).begin(), (*FLOAT64_TEST_VECTOR.p()).end()) {
-                        let result = CallHelper::<u32>::call_8::<u32, f32, f64>(m as *mut CallHelper<u32>, a, b, c, d);
+                        let result = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, c, d);
                         let expected = run(a, b, c, d) as u32;
                         check_eq_2!(result, expected, c"result == expected");
                     }
@@ -3557,7 +3306,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT_AND_INT_MAX_DEP
 #[cfg(feature = "unittests")]
 pub unsafe fn start_turboshaft_compare_combine_test_combine_compare_float_and_int_max_depth_test_test_info() {
     *TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT_AND_INT_MAX_DEPTH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloatAndIntMaxDepth".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1191)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1191), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1191), UniquePtrTurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest>, UniquePtrTurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest>::new_turboshaft_compare_combine_test_combine_compare_float_and_int_max_depth_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineCompareFloatAndIntMaxDepth".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1191)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1191), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(), 1191), UniquePtrTurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest>(TestFactoryImpl::<TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest>::new_turboshaft_compare_combine_test_combine_compare_float_and_int_max_depth_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3593,7 +3342,7 @@ pub static TURBOSHAFT_COMPARE_COMBINE_TEST_COMBINE_COMPARE_FLOAT_AND_INT_MAX_DEP
     rt::VTable<TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTestVtable {
         destroy: TurboshaftCompareCombineTestCombineCompareFloatAndIntMaxDepthTest::destroy,
         delete: |p0| unsafe {

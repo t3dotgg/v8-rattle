@@ -14,13 +14,13 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/fastmath.h
 
-use crate::imports::log_with_x;
+use crate::imports::log_with_f64;
 
 #[inline]
 pub unsafe fn stirling_log_factorial(n: f64) -> f64 {
     // Using Stirling's approximation.
     let log2_pi: f64 = 1.83787706640934548356;
-    let logn = log_with_x(n);
+    let logn = log_with_f64(n);
     let ninv: f64 = 1.0 / n;
     n * logn - n + 0.5 * (log2_pi + logn) + 1.0 / 12.0 * ninv - 1.0 / 360.0 * ninv * ninv * ninv
 }

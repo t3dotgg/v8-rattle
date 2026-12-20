@@ -31,13 +31,12 @@ impl SegmentedTableBase {
         );
         let mut pkey = optional::<i32>::new_2();
         if Self::USE_CONTIGUOUS_MEMORY && wants_write_protection && ThreadIsolation::enabled() {
-            pkey = optional::<i32>::from_v(ThreadIsolation::pkey());
+            pkey = optional::from_value(ThreadIsolation::pkey());
         }
         if ((**(root_space as *const *const VirtualAddressSpaceVtable)).can_allocate_subspaces)(root_space) {
             {
                 rt::scoped!(unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>, subspace = rt::same_bytes(((**(root_space as *const *const VirtualAddressSpaceVtable)).allocate_subspace)(root_space, VirtualAddressSpace::NO_HINT, reservation_size, Self::ALIGNMENT, PagePermissions::ReadWrite as i32, rt::same_bytes(pkey), rt::same_bytes(PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)))));
-                (*this).vas =
-                    unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::release(&raw mut subspace);
+                (*this).vas = unique_ptr::release(&raw mut subspace);
             }
         } else {
             // This may be required on old Windows versions that don't support
@@ -66,14 +65,14 @@ impl SegmentedTableBase {
         }
         if (*this).vas.is_null() {
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
+                ptr::null_mut(),
                 c"SegmentedTable::InitializeTable (subspace allocation)".as_ptr(),
                 NO_OOM_DETAILS.p(),
             );
         }
         ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_name)(
             (*this).vas,
-            &rt::scoped(string::with_s(*POINTER_TABLE_ADDRESS_SPACE_NAME.p(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(*POINTER_TABLE_ADDRESS_SPACE_NAME.p(), rt::zeroed!(allocator<i8>))).0,
         );
         (*this).base = VirtualAddressSpace::base((*this).vas) as *mut rt::c_void;
         if read_only_reservation_size != 0 {
@@ -90,7 +89,7 @@ impl SegmentedTableBase {
             );
             if first_segment != VirtualAddressSpace::base((*this).vas) {
                 V8::fatal_process_out_of_memory(
-                    std::ptr::null_mut::<Isolate>(),
+                    ptr::null_mut(),
                     c"SegmentedTableBase::Initialize (r/o segments allocation)".as_ptr(),
                     NO_OOM_DETAILS.p(),
                 );
@@ -114,11 +113,11 @@ impl SegmentedTableBase {
                 (*this).read_only_reservation_size,
             );
         }
-        (*this).base = std::ptr::null_mut::<rt::c_void>();
+        (*this).base = ptr::null_mut();
         if !(*this).vas.is_null() {
             ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).delete)((*this).vas);
         }
-        (*this).vas = std::ptr::null_mut::<VirtualAddressSpace>();
+        (*this).vas = ptr::null_mut();
     }
 
     /// Free the specified segment of this table.
@@ -148,7 +147,7 @@ impl SegmentedTableBase {
         }
         let offset = start.wrapping_sub(VirtualAddressSpace::base((*this).vas)) as u32;
         let segment = SegmentedTableBaseSegmentBase::at(offset);
-        OptionalSegmentBase::from_v(segment)
+        OptionalSegmentBase::from_value(segment)
     }
 
     pub unsafe fn unseal_read_only_segments(this: *mut Self) {

@@ -45,8 +45,8 @@ impl CsaEarlyMachineOptimizationPhase {
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>,
                 >,
             >,
-            (),
-            (),
+            _,
+            _,
             AssemblerMachineOptimizationReducerValueNumberingReducer,
             List1ReducerBase,
         >(data, temp_zone);

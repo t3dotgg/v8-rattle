@@ -79,14 +79,14 @@ pub unsafe fn log_range_reduction(
         if vv4 < 0 {
             rt::local!(v_2, DyadicFloat<128, 2>);
             t_3 = [vv4.wrapping_neg() as usize, (vv4.wrapping_neg() >> 64) as usize];
-            BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_3);
-            DyadicFloat::<128, 2>::construct_with_s(v_2, Sign::NEG, -125, t);
+            BigInt::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_3);
+            DyadicFloat::<128, 2>::construct_with_sign(v_2, Sign::NEG, -125, t);
             *v_2
         } else {
             rt::local!(v_2, DyadicFloat<128, 2>);
             t_4 = [vv4 as usize, (vv4 >> 64) as usize];
-            BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t_2, &raw const t_4);
-            DyadicFloat::<128, 2>::construct_with_s(v_2, Sign::POS, -125, t_2);
+            BigInt::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t_2, &raw const t_4);
+            DyadicFloat::<128, 2>::construct_with_sign(v_2, Sign::POS, -125, t_2);
             *v_2
         }
     }

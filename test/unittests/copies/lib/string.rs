@@ -17,6 +17,7 @@
 //
 // From third_party/libc++/src/include/__string/char_traits.h, third_party/libc++/src/include/string
 
+use std::marker::PhantomData;
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{allocator, allocator_traits};
@@ -90,7 +91,7 @@ impl string {
         __last: __wrap_iter<*const i16>,
         mut __dest: *mut i8,
     ) -> *mut i8 {
-        while !eq_wrap_iter_wrap_iter::<i16>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             CharTraitsI8::assign_2(__dest, *__first.deref() as i8);
             __dest = __dest.add(1);
             __wrap_iter::<*const i16>::inc(&raw mut __first);
@@ -104,7 +105,7 @@ impl string {
         __last: __wrap_iter<*mut u8>,
         mut __dest: *mut i8,
     ) -> *mut i8 {
-        while !eq_wrap_iter::<u8>(__first, __last) {
+        while !eq_wrap_iter(__first, __last) {
             CharTraitsI8::assign_2(__dest, *__first.deref() as i8);
             __dest = __dest.add(1);
             __wrap_iter::<*mut u8>::inc(&raw mut __first);
@@ -120,18 +121,15 @@ impl string {
     ) {
         (*this).__rep = rt::zeroed!(basic_string_rep<i8>);
         let mut guard = rt::room!(__exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*const i16>>>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*const i16>>>,
-            InitWithSentinelClosure<__wrap_iter<*const i16>>,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            InitWithSentinelClosure::<__wrap_iter<*const i16>> { this_: this, _of: std::marker::PhantomData },
+            InitWithSentinelClosure::<__wrap_iter<*const i16>> { this_: this, _of: PhantomData },
         );
-        while !eq_wrap_iter_wrap_iter::<i16>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             Self::push_back(this, *__first.deref() as i8);
             __wrap_iter::<*const i16>::inc(&raw mut __first);
         }
-        __exception_guard_noexceptions::<InitWithSentinelClosure<__wrap_iter<*const i16>>>::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
     }
 
     #[inline]
@@ -153,7 +151,7 @@ impl string {
             Self::__grow_by_without_replace_i8(this, cap, __n.wrapping_sub(cap), sz, 0, sz, 0);
         }
         let mut p = Self::__get_pointer_mut(this);
-        while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             CharTraitsI8::assign_2(p, *__first.deref());
             p = p.add(1);
             __wrap_iter::<*const i8>::inc(&raw mut __first);
@@ -181,7 +179,7 @@ impl string {
             Self::__grow_by_without_replace_i8(this, cap, __n.wrapping_sub(cap), sz, 0, sz, 0);
         }
         let mut p = Self::__get_pointer_mut(this);
-        while !eq_wrap_iter_wrap_iter::<u8>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             CharTraitsI8::assign_2(p, *__first.deref() as i8);
             p = p.add(1);
             __wrap_iter::<*const u8>::inc(&raw mut __first);
@@ -200,26 +198,22 @@ impl string {
         let cap = Self::__get_long_cap(this);
         // We're a long string and we're shrinking into the small buffer.
         if Self::__fits_in_sso::<{ Self::MIN_CAP }>(size) {
-            let _g = rt::scoped(<__annotation_guard<i8>>::new(this));
+            let _g = rt::scoped(__annotation_guard::new(this));
             Self::__set_short_size_i8(this, size);
             CharTraitsI8::copy_2(Self::__get_short_pointer_mut_i8(this), ptr, size.wrapping_add(1));
-            allocator_traits::<allocator<i8>>::deallocate::<i8>(&raw mut (*this).__rep as *mut allocator<i8>, ptr, cap);
+            allocator_traits::deallocate(&raw mut (*this).__rep as *mut allocator<i8>, ptr, cap);
             return;
         }
         if Self::__align_allocation_size::<16, { Self::MIN_CAP }>(size) == cap {
             return;
         }
-        let _g_2 = rt::scoped(<__annotation_guard<i8>>::new(this));
+        let _g_2 = rt::scoped(__annotation_guard::new(this));
         let buffer = Self::__allocate_long_buffer_i8(&raw mut (*this).__rep as *mut allocator<i8>, size);
         // The Standard mandates shrink_to_fit() does not increase the capacity.
         // With equal capacity keep the existing buffer. This avoids extra work
         // due to swapping the elements.
         if buffer.__cap().wrapping_sub(1) >= Self::capacity::<{ Self::MIN_CAP }>(this) {
-            allocator_traits::<allocator<i8>>::deallocate::<i8>(
-                &raw mut (*this).__rep as *mut allocator<i8>,
-                buffer.__data,
-                buffer.__cap(),
-            );
+            allocator_traits::deallocate(&raw mut (*this).__rep as *mut allocator<i8>, buffer.__data, buffer.__cap());
             return;
         }
         CharTraitsI8::copy_2(buffer.__data, Self::__get_long_pointer_mut(this), size.wrapping_add(1));

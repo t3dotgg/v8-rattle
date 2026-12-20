@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/types.cc, src/compiler/turboshaft/types.h
 
+use std::ptr;
 use crate::imports::nextafter;
 use crate::lib::math;
 use crate::lib::algorithm::unique;
@@ -22,10 +23,11 @@ use crate::lib::vector::vector;
 use crate::src::base::container_utils::{sort, vector_append};
 use crate::src::base::logging::{unimplemented, unreachable};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::vector::{ConstVector, Vector, vector_of_2, vector_of_initializer_list};
+use crate::src::base::vector::{ConstVector, Vector, vector_of_2, vector_of_initializer_list, vector_of_u32};
 use crate::src::common::globals::AllocationType;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::compiler::turboshaft::type_parser;
+use crate::src::compiler::turboshaft::fast_hash::Call;
 use crate::src::compiler::turboshaft::type_parser::{Range, RangeWithMin, TypeParser};
 use crate::src::compiler::turboshaft::typer::Any;
 use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_8};
@@ -34,8 +36,7 @@ use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::numbers::conversions::is_minus_zero;
 use crate::src::objects::turboshaft_types::{
-    TurboshaftFloat64RangeType, TurboshaftFloat64SetType, TurboshaftType, TurboshaftWord32RangeType,
-    TurboshaftWord32SetType, TurboshaftWord64RangeType, TurboshaftWord64SetType,
+    TurboshaftFloat64SetType, TurboshaftType, TurboshaftWord32SetType, TurboshaftWord64SetType,
 };
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
@@ -102,14 +103,22 @@ pub struct PayloadOutlineSet<T> {
     pub array: *mut T,
 }
 
+// DCHECK(!std::isnan(v));
+// DCHECK_LT(-std::numeric_limits<T>::infinity(), v);
 pub unsafe fn next_smaller_f64(v: f64) -> f64 { nextafter(v, -f64::INFINITY) }
 
+// DCHECK(!std::isnan(v));
+// DCHECK_LT(-std::numeric_limits<T>::infinity(), v);
 pub unsafe fn next_smaller_f32(v: f32) -> f32 { math::nextafter(v, -f32::INFINITY) }
 
+// DCHECK(!std::isnan(v));
+// DCHECK_LT(v, std::numeric_limits<T>::infinity());
 pub unsafe fn next_larger(v: f64) -> f64 { nextafter(v, f64::INFINITY) }
 
+// DCHECK_LT(std::numeric_limits<T>::min(), v);
 pub unsafe fn next_smaller_u32(v: u32) -> u32 { v.wrapping_sub(1) }
 
+// DCHECK_LT(v, std::numeric_limits<T>::max());
 pub unsafe fn next_larger_u32(v: u32) -> u32 { v.wrapping_add(1) }
 
 pub const NAN_V_32: f32 = TypeForBits32::NAN;
@@ -327,6 +336,7 @@ impl Type {
     #[inline]
     pub unsafe fn construct_with_kind(this: *mut Self, kind: TypeKind) {
         Self::construct_with_kind_and_sub_kind_payload_empty(this, kind, 0, 0, 0, 0, &PayloadEmpty { dummy: 0 });
+        rt::dcheck!(matches!(kind, TypeKind::Invalid | TypeKind::None | TypeKind::Any));
     }
 }
 
@@ -375,7 +385,7 @@ pub const MAX_SET_SIZE: i32 = 8;
 impl Word32Type {
     /// Constructors
     #[inline]
-    pub unsafe fn any() -> Self { Self::range_with_from(0, u32::MAX, std::ptr::null_mut::<Zone>()) }
+    pub unsafe fn any() -> Self { Self::range_with_from(0, u32::MAX, ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn range_with_from(from: u32, to: u32, zone: *mut Zone) -> Self {
@@ -386,10 +396,10 @@ impl Word32Type {
                 // Normalizing non-wrapping ranges to a Set.
                 rt::object!(SmallVector<u32, 8>, elements = <SmallVector<u32, 8>>::construct::<{ INLINE_SIZE_8 }>());
                 for i in from..to {
-                    <SmallVector<u32, 8>>::push_back(elements, i);
+                    SmallVector::push_back(elements, i);
                 }
-                <SmallVector<u32, 8>>::push_back(elements, to);
-                return Self::set::<u32, 8>(elements, zone);
+                SmallVector::push_back(elements, to);
+                return Self::set(elements, zone);
             }
         } else {
             // (max - from + 1) + (to + 1) <= kMaxSetSize
@@ -397,15 +407,15 @@ impl Word32Type {
                 // Normalizing wrapping ranges to a Set.
                 rt::object!(SmallVector<u32, 8>, elements = <SmallVector<u32, 8>>::construct::<{ INLINE_SIZE_8 }>());
                 for i in from..u32::MAX {
-                    <SmallVector<u32, 8>>::push_back(elements, i);
+                    SmallVector::push_back(elements, i);
                 }
                 <SmallVector<u32, 8>>::push_back(elements, u32::MAX);
                 for i in 0..to {
-                    <SmallVector<u32, 8>>::push_back(elements, i);
+                    SmallVector::push_back(elements, i);
                 }
-                <SmallVector<u32, 8>>::push_back(elements, to);
-                sort::<SmallVector<u32, 8>, *mut u32>(elements);
-                return Self::set::<u32, 8>(elements, zone);
+                SmallVector::push_back(elements, to);
+                sort(elements);
+                return Self::set(elements, zone);
             }
         }
         {
@@ -413,22 +423,32 @@ impl Word32Type {
             {
                 rt::local!(v, Self);
                 t = PayloadRange::<u32> { min: from, max: to };
-                Self::construct::<PayloadRange<u32>, { Self::KIND as u8 }>(v, WordTypeSubKind::Range, 0, &raw const t);
+                Self::construct::<_, { Self::KIND as u8 }>(v, WordTypeSubKind::Range, 0, &raw const t);
                 *v
             }
         }
     }
 
     #[inline]
+    pub unsafe fn set_vector(elements: *const vector<u32, allocator<u32>>, zone: *mut Zone) -> Self {
+        Self::set_vector_vector(vector_of_u32(elements), zone)
+    }
+
+    #[inline]
     pub unsafe fn set_initializer_list(elements: initializer_list<u32>, zone: *mut Zone) -> Self {
-        Self::set_vector_vector(vector_of_initializer_list::<u32>(elements), zone)
+        Self::set_vector_vector(vector_of_initializer_list(elements), zone)
     }
 
     #[inline]
     pub unsafe fn set_vector_vector(elements: ConstVector<u32>, zone: *mut Zone) -> Self {
+        // DCHECK(detail::is_unique_and_sorted(elements));
+        // DCHECK_IMPLIES(elements.size() > kMaxInlineSetSize, zone != nullptr);
+        // DCHECK_GT(elements.size(), 0);
+        // DCHECK_LE(elements.size(), kMaxSetSize);
         if elements.size() <= MAX_INLINE_SET_SIZE as usize {
             // Use inline storage.
             let mut p = rt::room!(PayloadInlineSet<u32>);
+            // DCHECK_LT(0, elements.size());
             p.elements[0] = *elements.index(0);
             if elements.size() > 1 {
                 p.elements[1] = *elements.index(1);
@@ -447,6 +467,7 @@ impl Word32Type {
         } else {
             let mut p = rt::room!(PayloadOutlineSet<u32>);
             p.array = Zone::allocate_array::<u32>(zone, elements.size());
+            // DCHECK_NOT_NULL(p.array);
             for i in 0..elements.size() {
                 *p.array.add(i) = *elements.index(i);
             }
@@ -466,7 +487,7 @@ impl Word32Type {
 
     #[inline]
     pub unsafe fn constant(constant: u32) -> Self {
-        Self::set_initializer_list(initializer_list::of(&[constant]), std::ptr::null_mut::<Zone>())
+        Self::set_initializer_list(initializer_list::of(&[constant]), ptr::null_mut())
     }
 
     #[inline]
@@ -481,16 +502,21 @@ impl Word32Type {
 
     /// Accessors
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range_from(this: *const Self) -> u32 {
         (*Type::get_payload::<PayloadRange<u32>>(this as *const Type)).min
     }
 
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range_to(this: *const Self) -> u32 {
         (*Type::get_payload::<PayloadRange<u32>>(this as *const Type)).max
     }
 
     #[inline]
+    // DCHECK(is_set());
+    // DCHECK_GE(index, 0);
+    // DCHECK_LT(index, set_size());
     pub unsafe fn set_element(this: *const Self, index: i32) -> u32 {
         *Self::set_elements::<u32>(this).index(index as usize)
     }
@@ -500,14 +526,16 @@ impl Word32Type {
         if !Self::is_constant(this) {
             return optional::<u32>::from_nullopt_t_u32(NULLOPT);
         }
-        optional::from_v(Self::set_element(this, 0))
+        // DCHECK(is_set());
+        // DCHECK_EQ(set_size(), 1);
+        optional::from_value(Self::set_element(this, 0))
     }
 
     #[inline]
     pub unsafe fn is_constant_with_value(this: *const Self, value: u32) -> bool {
         let mut c = Self::try_get_constant(this);
         if c.to_bool() {
-            return *optional::<u32>::deref_mut(&raw mut c) == value;
+            return *optional::deref_mut(&raw mut c) == value;
         }
         false
     }
@@ -536,6 +564,7 @@ impl Word32Type {
                     Self::range_to(this)
                 }
             }
+            // DCHECK_GE(set_size(), 1);
             WordTypeSubKind::Set => Self::set_element(this, Self::set_size(this).wrapping_sub(1)),
         }
     }
@@ -599,6 +628,7 @@ impl Word32Type {
                 if Self::is_set(other) {
                     return false;
                 }
+                // DCHECK(other.is_range());
                 if Self::is_wrapping(this) == Self::is_wrapping(other) {
                     return Self::range_from(this) >= Self::range_from(other)
                         && Self::range_to(this) <= Self::range_to(other);
@@ -653,25 +683,20 @@ impl Word32Type {
             }
             // Both sides are sets. We try to construct the combined set.
             rt::object!(SmallVector<u32, 16>, result_elements = <SmallVector<u32, 16>>::construct::<{ INLINE_SIZE_16 }>());
-            vector_append::<u32>(result_elements, Self::set_elements::<u32>(lhs));
-            vector_append::<u32>(result_elements, Self::set_elements::<u32>(rhs));
-            sort::<SmallVector<u32, 16>, *mut u32>(result_elements);
-            let it = unique::<*mut u32>(
-                <SmallVector<u32, 16>>::begin_mut(result_elements),
-                <SmallVector<u32, 16>>::end_mut(result_elements),
-            );
-            <SmallVector<u32, 16>>::pop_back(
-                result_elements,
-                distance::<*mut u32>(it, <SmallVector<u32, 16>>::end_mut(result_elements)) as usize,
-            );
-            if <SmallVector<u32, 16>>::size(result_elements) <= MAX_SET_SIZE as usize {
-                return Self::set::<u32, 16>(result_elements, zone);
+            vector_append(result_elements, Self::set_elements::<u32>(lhs));
+            vector_append(result_elements, Self::set_elements::<u32>(rhs));
+            // DCHECK(!result_elements.empty());
+            sort(result_elements);
+            let it = unique(SmallVector::begin_mut(result_elements), SmallVector::end_mut(result_elements));
+            SmallVector::pop_back(result_elements, distance(it, SmallVector::end_mut(result_elements)) as usize);
+            if SmallVector::size(result_elements) <= MAX_SET_SIZE as usize {
+                return Self::set(result_elements, zone);
             }
             // We have to construct a range instead.
             // TODO(nicohartmann@): A wrapping range may be a better fit in some cases.
             return Self::range_with_from(
-                *<SmallVector<u32, 16>>::front(result_elements),
-                *<SmallVector<u32, 16>>::back_mut(result_elements),
+                *SmallVector::front(result_elements),
+                *SmallVector::back_mut(result_elements),
                 zone,
             );
         } else if Self::is_set(rhs) {
@@ -707,15 +732,17 @@ impl Word32Type {
             while i < Self::set_size(x) {
                 let element = Self::set_element(x, i);
                 if Self::contains(y, element) {
-                    <SmallVector<u32, 16>>::push_back(result_elements, element);
+                    SmallVector::push_back(result_elements, element);
                 }
                 i += 1;
             }
-            if <SmallVector<u32, 16>>::empty(result_elements) {
+            if SmallVector::empty(result_elements) {
                 return Type::none();
             }
-            return Self::set::<u32, 16>(result_elements, zone).base;
+            // DCHECK(detail::is_unique_and_sorted(result_elements));
+            return Self::set(result_elements, zone).base;
         }
+        // DCHECK(lhs.is_range() && rhs.is_range());
         let lhs_wrapping = Self::is_wrapping(lhs);
         if !lhs_wrapping && !Self::is_wrapping(rhs) {
             let result_from = Self::range_from(lhs).max(Self::range_from(rhs));
@@ -742,6 +769,7 @@ impl Word32Type {
                 let result = Self::range_with_from(result_from, result_to, zone);
                 // The result might be optimized to be a Set instead of Range, if it has
                 // only a few elements. But if it's Range, then it's a wrapping range.
+                // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
                 return result.base;
             }
             // Case 2:
@@ -798,18 +826,22 @@ impl Word32Type {
         }
         let x: *const Self = if lhs_wrapping { lhs } else { rhs };
         let y: *const Self = if lhs_wrapping { rhs } else { lhs };
+        // DCHECK(x.is_wrapping());
+        // DCHECK(!y.is_wrapping());
         let subrange_low = Self::intersect(
             y,
             &Self::range_with_from(0, Self::range_to(x), zone),
             ResolutionMode::PreciseOrInvalid,
             zone,
         );
+        // DCHECK(!subrange_low.is_invalid());
         let subrange_high = Self::intersect(
             y,
             &Self::range_with_from(Self::range_from(x), u32::MAX, zone),
             ResolutionMode::PreciseOrInvalid,
             zone,
         );
+        // DCHECK(!subrange_high.is_invalid());
         if Type::is_none(&raw const subrange_low) {
             return subrange_high;
         }
@@ -870,15 +902,14 @@ impl Word32Type {
 
     pub unsafe fn allocate_on_heap(this: *const Self, factory: *mut Factory) -> Handle<TurboshaftType> {
         if Self::is_range(this) {
-            Handle::<TurboshaftType>::from_handle::<TurboshaftWord32RangeType>(
-                Factory::new_turboshaft_word32_range_type(
-                    factory,
-                    Self::range_from(this),
-                    Self::range_to(this),
-                    AllocationType::Young,
-                ),
-            )
+            Handle::<TurboshaftType>::from_handle(Factory::new_turboshaft_word32_range_type(
+                factory,
+                Self::range_from(this),
+                Self::range_to(this),
+                AllocationType::Young,
+            ))
         } else {
+            // DCHECK(is_set());
             let result =
                 Factory::new_turboshaft_word32_set_type(factory, Self::set_size(this) as u32, AllocationType::Young);
             let mut i: i32 = 0;
@@ -886,14 +917,14 @@ impl Word32Type {
                 TurboshaftWord32SetType::set_elements(result.arrow().arrow(), i, Self::set_element(this, i));
                 i += 1;
             }
-            Handle::<TurboshaftType>::from_handle::<TurboshaftWord32SetType>(result)
+            Handle::<TurboshaftType>::from_handle(result)
         }
     }
 }
 
 impl Word64Type {
     #[inline]
-    pub unsafe fn any() -> Self { Self::range_with_from(0, usize::MAX, std::ptr::null_mut::<Zone>()) }
+    pub unsafe fn any() -> Self { Self::range_with_from(0, usize::MAX, ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn range_with_from(from: usize, to: usize, zone: *mut Zone) -> Self {
@@ -904,10 +935,10 @@ impl Word64Type {
                 // Normalizing non-wrapping ranges to a Set.
                 rt::object!(SmallVector<usize, 8>, elements = <SmallVector<usize, 8>>::construct::<{ INLINE_SIZE_8 }>());
                 for i in from..to {
-                    <SmallVector<usize, 8>>::push_back(elements, i);
+                    SmallVector::push_back(elements, i);
                 }
-                <SmallVector<usize, 8>>::push_back(elements, to);
-                return Self::set::<usize, 8>(elements, zone);
+                SmallVector::push_back(elements, to);
+                return Self::set(elements, zone);
             }
         } else {
             // (max - from + 1) + (to + 1) <= kMaxSetSize
@@ -915,38 +946,49 @@ impl Word64Type {
                 // Normalizing wrapping ranges to a Set.
                 rt::object!(SmallVector<usize, 8>, elements = <SmallVector<usize, 8>>::construct::<{ INLINE_SIZE_8 }>());
                 for i in from..usize::MAX {
-                    <SmallVector<usize, 8>>::push_back(elements, i);
+                    SmallVector::push_back(elements, i);
                 }
                 <SmallVector<usize, 8>>::push_back(elements, usize::MAX);
                 for i in 0..to {
-                    <SmallVector<usize, 8>>::push_back(elements, i);
+                    SmallVector::push_back(elements, i);
                 }
-                <SmallVector<usize, 8>>::push_back(elements, to);
-                sort::<SmallVector<usize, 8>, *mut usize>(elements);
-                return Self::set::<usize, 8>(elements, zone);
+                SmallVector::push_back(elements, to);
+                sort(elements);
+                return Self::set(elements, zone);
             }
         }
-        Self::new::<PayloadRange<usize>>(WordTypeSubKind::Range, 0, &PayloadRange::<usize> { min: from, max: to })
+        Self::new(WordTypeSubKind::Range, 0, &PayloadRange::<usize> { min: from, max: to })
+    }
+
+    #[inline]
+    pub unsafe fn set_vector(elements: *const vector<usize, allocator<usize>>, zone: *mut Zone) -> Self {
+        Self::set_vector_vector(vector_of_2(elements), zone)
     }
 
     #[inline]
     pub unsafe fn set_initializer_list(elements: initializer_list<usize>, zone: *mut Zone) -> Self {
-        Self::set_vector_vector(vector_of_initializer_list::<usize>(elements), zone)
+        Self::set_vector_vector(vector_of_initializer_list(elements), zone)
     }
 
     #[inline]
     pub unsafe fn set_vector_vector(elements: ConstVector<usize>, zone: *mut Zone) -> Self {
+        // DCHECK(detail::is_unique_and_sorted(elements));
+        // DCHECK_IMPLIES(elements.size() > kMaxInlineSetSize, zone != nullptr);
+        // DCHECK_GT(elements.size(), 0);
+        // DCHECK_LE(elements.size(), kMaxSetSize);
         if elements.size() <= MAX_INLINE_SET_SIZE as usize {
             // Use inline storage.
             let mut p = rt::room!(PayloadInlineSet<usize>);
+            // DCHECK_LT(0, elements.size());
             p.elements[0] = *elements.index(0);
             if elements.size() > 1 {
                 p.elements[1] = *elements.index(1);
             }
-            Self::new::<PayloadInlineSet<usize>>(WordTypeSubKind::Set, elements.size() as u8, &raw const p)
+            Self::new(WordTypeSubKind::Set, elements.size() as u8, &raw const p)
         } else {
             let mut p = rt::room!(PayloadOutlineSet<usize>);
             p.array = Zone::allocate_array::<usize>(zone, elements.size());
+            // DCHECK_NOT_NULL(p.array);
             for i in 0..elements.size() {
                 *p.array.add(i) = *elements.index(i);
             }
@@ -966,7 +1008,7 @@ impl Word64Type {
 
     #[inline]
     pub unsafe fn constant(constant: usize) -> Self {
-        Self::set_initializer_list(initializer_list::of(&[constant]), std::ptr::null_mut::<Zone>())
+        Self::set_initializer_list(initializer_list::of(&[constant]), ptr::null_mut())
     }
 
     #[inline]
@@ -980,16 +1022,21 @@ impl Word64Type {
     }
 
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range_from(this: *const Self) -> usize {
         (*Type::get_payload::<PayloadRange<usize>>(this as *const Type)).min
     }
 
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range_to(this: *const Self) -> usize {
         (*Type::get_payload::<PayloadRange<usize>>(this as *const Type)).max
     }
 
     #[inline]
+    // DCHECK(is_set());
+    // DCHECK_GE(index, 0);
+    // DCHECK_LT(index, set_size());
     pub unsafe fn set_element(this: *const Self, index: i32) -> usize {
         *Self::set_elements::<usize>(this).index(index as usize)
     }
@@ -999,14 +1046,16 @@ impl Word64Type {
         if !Self::is_constant(this) {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v(Self::set_element(this, 0))
+        // DCHECK(is_set());
+        // DCHECK_EQ(set_size(), 1);
+        optional::from_value(Self::set_element(this, 0))
     }
 
     #[inline]
     pub unsafe fn is_constant_with_value(this: *const Self, value: usize) -> bool {
         let mut c = Self::try_get_constant(this);
         if c.to_bool() {
-            return *optional::<usize>::deref_mut(&raw mut c) == value;
+            return *optional::deref_mut(&raw mut c) == value;
         }
         false
     }
@@ -1035,6 +1084,7 @@ impl Word64Type {
                     Self::range_to(this)
                 }
             }
+            // DCHECK_GE(set_size(), 1);
             WordTypeSubKind::Set => Self::set_element(this, Self::set_size(this).wrapping_sub(1)),
         }
     }
@@ -1097,6 +1147,7 @@ impl Word64Type {
                 if Self::is_set(other) {
                     return false;
                 }
+                // DCHECK(other.is_range());
                 if Self::is_wrapping(this) == Self::is_wrapping(other) {
                     return Self::range_from(this) >= Self::range_from(other)
                         && Self::range_to(this) <= Self::range_to(other);
@@ -1151,25 +1202,20 @@ impl Word64Type {
             }
             // Both sides are sets. We try to construct the combined set.
             rt::object!(SmallVector<usize, 16>, result_elements = <SmallVector<usize, 16>>::construct::<{ INLINE_SIZE_16 }>());
-            vector_append::<usize>(result_elements, Self::set_elements::<usize>(lhs));
-            vector_append::<usize>(result_elements, Self::set_elements::<usize>(rhs));
-            sort::<SmallVector<usize, 16>, *mut usize>(result_elements);
-            let it = unique::<*mut usize>(
-                <SmallVector<usize, 16>>::begin_mut(result_elements),
-                <SmallVector<usize, 16>>::end_mut(result_elements),
-            );
-            <SmallVector<usize, 16>>::pop_back(
-                result_elements,
-                distance::<*mut usize>(it, <SmallVector<usize, 16>>::end_mut(result_elements)) as usize,
-            );
-            if <SmallVector<usize, 16>>::size(result_elements) <= MAX_SET_SIZE as usize {
-                return Self::set::<usize, 16>(result_elements, zone);
+            vector_append(result_elements, Self::set_elements::<usize>(lhs));
+            vector_append(result_elements, Self::set_elements::<usize>(rhs));
+            // DCHECK(!result_elements.empty());
+            sort(result_elements);
+            let it = unique(SmallVector::begin_mut(result_elements), SmallVector::end_mut(result_elements));
+            SmallVector::pop_back(result_elements, distance(it, SmallVector::end_mut(result_elements)) as usize);
+            if SmallVector::size(result_elements) <= MAX_SET_SIZE as usize {
+                return Self::set(result_elements, zone);
             }
             // We have to construct a range instead.
             // TODO(nicohartmann@): A wrapping range may be a better fit in some cases.
             return Self::range_with_from(
-                *<SmallVector<usize, 16>>::front(result_elements),
-                *<SmallVector<usize, 16>>::back_mut(result_elements),
+                *SmallVector::front(result_elements),
+                *SmallVector::back_mut(result_elements),
                 zone,
             );
         } else if Self::is_set(rhs) {
@@ -1205,15 +1251,17 @@ impl Word64Type {
             while i < Self::set_size(x) {
                 let element = Self::set_element(x, i);
                 if Self::contains(y, element) {
-                    <SmallVector<usize, 16>>::push_back(result_elements, element);
+                    SmallVector::push_back(result_elements, element);
                 }
                 i += 1;
             }
-            if <SmallVector<usize, 16>>::empty(result_elements) {
+            if SmallVector::empty(result_elements) {
                 return Type::none();
             }
-            return Self::set::<usize, 16>(result_elements, zone).base;
+            // DCHECK(detail::is_unique_and_sorted(result_elements));
+            return Self::set(result_elements, zone).base;
         }
+        // DCHECK(lhs.is_range() && rhs.is_range());
         let lhs_wrapping = Self::is_wrapping(lhs);
         if !lhs_wrapping && !Self::is_wrapping(rhs) {
             let result_from = Self::range_from(lhs).max(Self::range_from(rhs));
@@ -1240,6 +1288,7 @@ impl Word64Type {
                 let result = Self::range_with_from(result_from, result_to, zone);
                 // The result might be optimized to be a Set instead of Range, if it has
                 // only a few elements. But if it's Range, then it's a wrapping range.
+                // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
                 return result.base;
             }
             // Case 2:
@@ -1296,18 +1345,22 @@ impl Word64Type {
         }
         let x: *const Self = if lhs_wrapping { lhs } else { rhs };
         let y: *const Self = if lhs_wrapping { rhs } else { lhs };
+        // DCHECK(x.is_wrapping());
+        // DCHECK(!y.is_wrapping());
         let subrange_low = Self::intersect(
             y,
             &Self::range_with_from(0, Self::range_to(x), zone),
             ResolutionMode::PreciseOrInvalid,
             zone,
         );
+        // DCHECK(!subrange_low.is_invalid());
         let subrange_high = Self::intersect(
             y,
             &Self::range_with_from(Self::range_from(x), usize::MAX, zone),
             ResolutionMode::PreciseOrInvalid,
             zone,
         );
+        // DCHECK(!subrange_high.is_invalid());
         if Type::is_none(&raw const subrange_low) {
             return subrange_high;
         }
@@ -1370,17 +1423,16 @@ impl Word64Type {
         if Self::is_range(this) {
             let pair { first: from_high, second: from_low } = uint64_to_high_low(Self::range_from(this));
             let pair { first: to_high, second: to_low } = uint64_to_high_low(Self::range_to(this));
-            Handle::<TurboshaftType>::from_handle::<TurboshaftWord64RangeType>(
-                Factory::new_turboshaft_word64_range_type(
-                    factory,
-                    from_high,
-                    from_low,
-                    to_high,
-                    to_low,
-                    AllocationType::Young,
-                ),
-            )
+            Handle::<TurboshaftType>::from_handle(Factory::new_turboshaft_word64_range_type(
+                factory,
+                from_high,
+                from_low,
+                to_high,
+                to_low,
+                AllocationType::Young,
+            ))
         } else {
+            // DCHECK(is_set());
             let result =
                 Factory::new_turboshaft_word64_set_type(factory, Self::set_size(this) as u32, AllocationType::Young);
             let mut i: i32 = 0;
@@ -1390,32 +1442,18 @@ impl Word64Type {
                 TurboshaftWord64SetType::set_elements_low(result.arrow().arrow(), i, low);
                 i += 1;
             }
-            Handle::<TurboshaftType>::from_handle::<TurboshaftWord64SetType>(result)
+            Handle::<TurboshaftType>::from_handle(result)
         }
     }
 }
 
 impl<const BITS: usize> WordType<BITS> {
     #[inline]
-    pub unsafe fn set<T: Copy, const N: usize>(elements: *const SmallVector<T, N>, zone: *mut Zone) -> Self
+    pub unsafe fn set<const N: usize, T: Copy>(elements: *const SmallVector<T, N>, zone: *mut Zone) -> Self
     where
         Self: Set<T>,
     {
-        <Self as Set<T>>::set(
-            vector_of_2::<*const SmallVector<T, N>, ConstVector<T>, *const T, SmallVector<T, N>>(elements),
-            zone,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn set_vector<T: Copy>(elements: *const vector<T, allocator<T>>, zone: *mut Zone) -> Self
-    where
-        Self: Set<T>,
-    {
-        <Self as Set<T>>::set(
-            vector_of_2::<*const vector<T, allocator<T>>, ConstVector<T>, *const T, vector<T, allocator<T>>>(elements),
-            zone,
-        )
+        <Self as Set<T>>::set(vector_of_2::<_, ConstVector<T>, _>(elements), zone)
     }
 
     /// Checks
@@ -1436,28 +1474,32 @@ impl<const BITS: usize> WordType<BITS> {
     }
 
     #[inline]
+    // DCHECK_EQ(set_size > 0, is_set());
     pub unsafe fn is_constant(this: *const Self) -> bool { *(*this).base.set_size() == 1 }
 
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range<T: Copy>(this: *const Self) -> pair<T, T>
     where
         Self: RangeFrom<T> + RangeTo<T>,
     {
-        pair::<T, T>::with_u1(<Self as RangeFrom<T>>::range_from(this), <Self as RangeTo<T>>::range_to(this))
+        pair::with_u1(<Self as RangeFrom<T>>::range_from(this), <Self as RangeTo<T>>::range_to(this))
     }
 
     #[inline]
+    // DCHECK(is_set());
     pub unsafe fn set_size(this: *const Self) -> i32 { *(*this).base.set_size() as i32 }
 
     #[inline]
     pub unsafe fn set_elements<T: Copy>(this: *const Self) -> ConstVector<T> {
+        // DCHECK(is_set());
         if Self::set_size(this) <= MAX_INLINE_SET_SIZE {
-            ConstVector::<T>::with_data(
+            ConstVector::with_data(
                 &raw const (*Type::get_payload::<PayloadInlineSet<T>>(this as *const Type)).elements as *const T,
                 Self::set_size(this) as usize,
             )
         } else {
-            ConstVector::<T>::with_data(
+            ConstVector::with_data(
                 (*Type::get_payload::<PayloadOutlineSet<T>>(this as *const Type)).array,
                 Self::set_size(this) as usize,
             )
@@ -1471,7 +1513,7 @@ impl<const BITS: usize> WordType<BITS> {
         set_size: u8,
         payload: *const Payload,
     ) {
-        Type::construct_with_kind_and_sub_kind::<Payload>(
+        Type::construct_with_kind_and_sub_kind(
             this as *mut Type,
             TypeKind::from_raw(N),
             sub_kind as u8,
@@ -1486,7 +1528,7 @@ impl<const BITS: usize> WordType<BITS> {
 impl Word64Type {
     #[inline]
     pub unsafe fn new<Payload: Copy>(sub_kind: WordTypeSubKind, set_size: u8, payload: *const Payload) -> Self {
-        Self { base: Type::new::<Payload>(Word64Type::KIND, sub_kind as u8, set_size, 0, 0, payload) }
+        Self { base: Type::new(Word64Type::KIND, sub_kind as u8, set_size, 0, 0, payload) }
     }
 }
 
@@ -1497,16 +1539,7 @@ pub trait Set<T>: Sized {
     unsafe fn set(elements: ConstVector<T>, zone: *mut Zone) -> Self;
 }
 
-impl<T: Copy, const BITS: usize> type_parser::Set<T> for WordType<BITS>
-where
-    Self: Set<T>,
-{
-    #[inline(always)]
-    unsafe fn set(elements: *const vector<T, allocator<T>>, zone: *mut Zone) -> Self {
-        WordType::<BITS>::set_vector::<T>(elements, zone)
-    }
-}
-
+rt::forward!(Word64Type as type_parser::Set<usize>: set(elements: *const vector<usize, allocator<usize>>, zone: *mut Zone) -> Self = Self::set_vector);
 rt::forward!(Word32Type as Set<u32>: set(elements: ConstVector<u32>, zone: *mut Zone) -> Self = Self::set_vector_vector);
 rt::forward!(Word64Type as Set<usize>: set(elements: ConstVector<usize>, zone: *mut Zone) -> Self = Self::set_vector_vector);
 rt::forward!(Word32Type as Constant<u32>: constant(constant: u32) -> Self = Self::constant);
@@ -1585,6 +1618,7 @@ impl<const BITS: usize> FloatType<BITS> {
     /// Constructors
     #[inline]
     pub unsafe fn only_special_values<const N: u8>(special_values: u32) -> Self {
+        // DCHECK_NE(0, special_values);
         let mut t = rt::room!(PayloadEmpty);
         {
             rt::local!(v, Self);
@@ -1637,11 +1671,7 @@ impl<const BITS: usize> FloatType<BITS> {
     where
         Self: SetF32<T>,
     {
-        <Self as SetF32<T>>::set(
-            vector_of_2::<*const SmallVector<T, 16>, ConstVector<T>, *const T, SmallVector<T, 16>>(elements),
-            special_values,
-            zone,
-        )
+        <Self as SetF32<T>>::set(vector_of_2::<_, ConstVector<T>, _>(elements), special_values, zone)
     }
 
     #[inline]
@@ -1661,11 +1691,7 @@ impl<const BITS: usize> FloatType<BITS> {
     where
         Self: SetF32<T>,
     {
-        <Self as SetF32<T>>::set(
-            vector_of_2::<*const vector<T, allocator<T>>, ConstVector<T>, *const T, vector<T, allocator<T>>>(elements),
-            special_values,
-            zone,
-        )
+        <Self as SetF32<T>>::set(vector_of_2::<_, ConstVector<T>, _>(elements), special_values, zone)
     }
 
     /// Checks
@@ -1710,6 +1736,7 @@ impl<const BITS: usize> FloatType<BITS> {
     }
 
     #[inline]
+    // DCHECK_EQ(set_size > 0, is_set());
     pub unsafe fn is_constant(this: *const Self) -> bool {
         *(*this).base.set_size() == 1 && !Self::has_special_values(this)
     }
@@ -1731,25 +1758,28 @@ impl<const BITS: usize> FloatType<BITS> {
     }
 
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range<T: Copy>(this: *const Self) -> pair<T, T>
     where
         Self: RangeMin<T> + RangeMax<T>,
     {
-        pair::<T, T>::with_u1(<Self as RangeMin<T>>::range_min(this), <Self as RangeMax<T>>::range_max(this))
+        pair::with_u1(<Self as RangeMin<T>>::range_min(this), <Self as RangeMax<T>>::range_max(this))
     }
 
     #[inline]
+    // DCHECK(is_set());
     pub unsafe fn set_size(this: *const Self) -> i32 { *(*this).base.set_size() as i32 }
 
     #[inline]
     pub unsafe fn set_elements<T: Copy>(this: *const Self) -> ConstVector<T> {
+        // DCHECK(is_set());
         if Self::set_size(this) <= FLOAT_TYPE_MAX_INLINE_SET_SIZE {
-            ConstVector::<T>::with_data(
+            ConstVector::with_data(
                 &raw const (*Type::get_payload::<PayloadInlineSet<T>>(this as *const Type)).elements as *const T,
                 Self::set_size(this) as usize,
             )
         } else {
-            ConstVector::<T>::with_data(
+            ConstVector::with_data(
                 (*Type::get_payload::<PayloadOutlineSet<T>>(this as *const Type)).array,
                 Self::set_size(this) as usize,
             )
@@ -1789,7 +1819,7 @@ impl<const BITS: usize> FloatType<BITS> {
     where
         Self: SubKind + RangeMin<T> + SetElement<T> + RangeMax<T>,
     {
-        pair::<T, T>::with_u1(Self::range_or_set_min::<T>(this), Self::range_or_set_max::<T>(this))
+        pair::with_u1(Self::range_or_set_min::<T>(this), Self::range_or_set_max::<T>(this))
     }
 
     #[inline]
@@ -1802,6 +1832,7 @@ impl<const BITS: usize> FloatType<BITS> {
         }
         let mut result = *t;
         *result.base.bitfield() = special_values;
+        // DCHECK_EQ(result.bitfield, result.special_values());
         result.base
     }
 
@@ -1822,6 +1853,7 @@ impl<const BITS: usize> FloatType<BITS> {
             0,
             payload,
         );
+        // DCHECK_EQ(special_values & ~(Special::kNaN | Special::kMinusZero), 0);
     }
 
     #[inline]
@@ -1832,7 +1864,7 @@ impl<const BITS: usize> FloatType<BITS> {
         special_values: u32,
         payload: *const Payload,
     ) {
-        Type::construct_with_kind_and_sub_kind::<Payload>(
+        Type::construct_with_kind_and_sub_kind(
             this as *mut Type,
             TypeKind::from_raw(N),
             sub_kind as u8,
@@ -1841,13 +1873,14 @@ impl<const BITS: usize> FloatType<BITS> {
             0,
             payload,
         );
+        // DCHECK_EQ(special_values & ~(Special::kNaN | Special::kMinusZero), 0);
     }
 }
 
 impl Float32Type {
     #[inline]
     pub unsafe fn any(special_values: u32) -> Self {
-        Self::range_with_min_u32(-f32::INFINITY, f32::INFINITY, special_values, std::ptr::null_mut::<Zone>())
+        Self::range_with_min_u32(-f32::INFINITY, f32::INFINITY, special_values, ptr::null_mut())
     }
 
     #[inline]
@@ -1859,6 +1892,9 @@ impl Float32Type {
     pub unsafe fn range_with_min_u32(mut min: f32, mut max: f32, mut special_values: u32, zone: *mut Zone) -> Self {
         special_values |= Self::identify_minus_zero(&raw mut min);
         special_values |= Self::identify_minus_zero(&raw mut max);
+        // DCHECK(!detail::is_float_special_value(min));
+        // DCHECK(!detail::is_float_special_value(max));
+        // DCHECK_LE(min, max);
         if min == max {
             return Self::set_initializer_list(initializer_list::of(&[min]), special_values, zone);
         }
@@ -1884,15 +1920,21 @@ impl Float32Type {
 
     #[inline]
     pub unsafe fn set_initializer_list(elements: initializer_list<f32>, special_values: u32, zone: *mut Zone) -> Self {
-        Self::set_vector(vector_of_initializer_list::<f32>(elements), special_values, zone)
+        Self::set_vector(vector_of_initializer_list(elements), special_values, zone)
     }
 
     #[inline]
     pub unsafe fn set_vector(elements: ConstVector<f32>, mut special_values: u32, zone: *mut Zone) -> Self {
+        // DCHECK(detail::is_unique_and_sorted(elements));
         // NaN should be passed via {special_values} rather than {elements}.
+        // DCHECK(base::none_of(elements, [](float_t f) { return std::isnan(f); }));
+        // DCHECK_IMPLIES(elements.size() > kMaxInlineSetSize, zone != nullptr);
+        // DCHECK_GT(elements.size(), 0);
+        // DCHECK_LE(elements.size(), kMaxSetSize);
         if elements.size() <= FLOAT_TYPE_MAX_INLINE_SET_SIZE as usize {
             // Use inline storage.
             let mut p = rt::room!(PayloadInlineSet<f32>);
+            // DCHECK_LT(0, elements.size());
             p.elements[0] = *elements.index(0);
             special_values |= Self::identify_minus_zero(&raw mut p.elements[0]);
             if elements.size() > 1 {
@@ -1915,6 +1957,7 @@ impl Float32Type {
             // Allocate storage in the zone.
             let mut p = rt::room!(PayloadOutlineSet<f32>);
             p.array = Zone::allocate_array::<f32>(zone, elements.size());
+            // DCHECK_NOT_NULL(p.array);
             for i in 0..elements.size() {
                 *p.array.add(i) = *elements.index(i);
                 special_values |= Self::identify_minus_zero(p.array.add(i));
@@ -1936,7 +1979,7 @@ impl Float32Type {
 
     #[inline]
     pub unsafe fn constant(constant: f32) -> Self {
-        Self::set_initializer_list(initializer_list::of(&[constant]), 0, std::ptr::null_mut::<Zone>())
+        Self::set_initializer_list(initializer_list::of(&[constant]), 0, ptr::null_mut())
     }
 
     #[inline]
@@ -1946,16 +1989,21 @@ impl Float32Type {
 
     /// Accessors
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range_min(this: *const Self) -> f32 {
         (*Type::get_payload::<PayloadRange<f32>>(this as *const Type)).min
     }
 
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range_max(this: *const Self) -> f32 {
         (*Type::get_payload::<PayloadRange<f32>>(this as *const Type)).max
     }
 
     #[inline]
+    // DCHECK(is_set());
+    // DCHECK_GE(index, 0);
+    // DCHECK_LT(index, set_size());
     pub unsafe fn set_element(this: *const Self, index: i32) -> f32 {
         *Self::set_elements::<f32>(this).index(index as usize)
     }
@@ -1967,6 +2015,7 @@ impl Float32Type {
                 if Self::has_minus_zero(this) {
                     return -0.0f64 as f32;
                 }
+                // DCHECK(is_only_nan());
                 NAN_V_32
             }
             FloatTypeSubKind::Range => {
@@ -1991,6 +2040,7 @@ impl Float32Type {
                 if Self::has_minus_zero(this) {
                     return -0.0f64 as f32;
                 }
+                // DCHECK(is_only_nan());
                 NAN_V_32
             }
             FloatTypeSubKind::Range => {
@@ -2009,16 +2059,16 @@ impl Float32Type {
     }
 
     #[inline]
-    pub unsafe fn minmax(this: *const Self) -> pair<f32, f32> {
-        pair::<f32, f32>::with_u1(Self::min(this), Self::max(this))
-    }
+    pub unsafe fn minmax(this: *const Self) -> pair<f32, f32> { pair::with_u1(Self::min(this), Self::max(this)) }
 
     #[inline]
     pub unsafe fn try_get_constant(this: *const Self) -> optional<f32> {
         if !Self::is_constant(this) {
             return optional::<f32>::from_nullopt_t_f32(NULLOPT);
         }
-        optional::from_v(Self::set_element(this, 0))
+        // DCHECK(is_set());
+        // DCHECK_EQ(set_size(), 1);
+        optional::from_value(Self::set_element(this, 0))
     }
 
     #[inline]
@@ -2031,7 +2081,7 @@ impl Float32Type {
         }
         let mut c = Self::try_get_constant(this);
         if c.to_bool() {
-            return *optional::<f32>::deref_mut(&raw mut c) == value;
+            return *optional::deref_mut(&raw mut c) == value;
         }
         false
     }
@@ -2110,6 +2160,7 @@ impl Float32Type {
             FloatTypeSubKind::Range => {
                 if !Self::is_range(other) {
                     // This relies on the fact that we don't have singleton ranges.
+                    // DCHECK_NE(range_min(), range_max());
                     return false;
                 }
                 Self::range_min(other) <= Self::range_min(this) && Self::range_max(this) <= Self::range_max(other)
@@ -2143,29 +2194,23 @@ impl Float32Type {
         if lhs_finite && rhs_finite {
             rt::object!(SmallVector<f32, 16>, result_elements = <SmallVector<f32, 16>>::construct::<{ INLINE_SIZE_16 }>());
             if Self::is_set(lhs) {
-                vector_append::<f32>(result_elements, Self::set_elements::<f32>(lhs));
+                vector_append(result_elements, Self::set_elements::<f32>(lhs));
             }
             if Self::is_set(rhs) {
-                vector_append::<f32>(result_elements, Self::set_elements::<f32>(rhs));
+                vector_append(result_elements, Self::set_elements::<f32>(rhs));
             }
-            if <SmallVector<f32, 16>>::empty(result_elements) {
+            if SmallVector::empty(result_elements) {
                 return Self::only_special_values::<{ Self::KIND as u8 }>(special_values);
             }
-            sort::<SmallVector<f32, 16>, *mut f32>(result_elements);
-            let it = unique::<*mut f32>(
-                <SmallVector<f32, 16>>::begin_mut(result_elements),
-                <SmallVector<f32, 16>>::end_mut(result_elements),
-            );
-            <SmallVector<f32, 16>>::pop_back(
-                result_elements,
-                distance::<*mut f32>(it, <SmallVector<f32, 16>>::end_mut(result_elements)) as usize,
-            );
-            if <SmallVector<f32, 16>>::size(result_elements) <= FLOAT_TYPE_MAX_SET_SIZE as usize {
-                return Self::set_small_vector::<f32>(result_elements, special_values, zone);
+            sort(result_elements);
+            let it = unique(SmallVector::begin_mut(result_elements), SmallVector::end_mut(result_elements));
+            SmallVector::pop_back(result_elements, distance(it, SmallVector::end_mut(result_elements)) as usize);
+            if SmallVector::size(result_elements) <= FLOAT_TYPE_MAX_SET_SIZE as usize {
+                return Self::set_small_vector(result_elements, special_values, zone);
             }
             return Self::range_with_min_u32(
-                *<SmallVector<f32, 16>>::front(result_elements),
-                *<SmallVector<f32, 16>>::back_mut(result_elements),
+                *SmallVector::front(result_elements),
+                *SmallVector::back_mut(result_elements),
                 special_values,
                 zone,
             );
@@ -2203,19 +2248,20 @@ impl Float32Type {
             while i < Self::set_size(x) {
                 let element = Self::set_element(x, i);
                 if Self::contains(y, element) {
-                    <SmallVector<f32, 16>>::push_back(result_elements, element);
+                    SmallVector::push_back(result_elements, element);
                 }
                 i += 1;
             }
-            if <SmallVector<f32, 16>>::empty(result_elements) {
+            if SmallVector::empty(result_elements) {
                 return if special_values != 0 {
                     Self::only_special_values::<{ Self::KIND as u8 }>(special_values).base
                 } else {
                     Type::none()
                 };
             }
-            return Self::set_small_vector::<f32>(result_elements, special_values, zone).base;
+            return Self::set_small_vector(result_elements, special_values, zone).base;
         }
+        // DCHECK(lhs.is_range() && rhs.is_range());
         let result_min: f32 = rt::max(Self::min(lhs), Self::min(rhs));
         let result_max: f32 = rt::min(Self::max(lhs), Self::max(rhs));
         if result_min < result_max {
@@ -2235,7 +2281,7 @@ impl Float32Type {
         print_str(stream, c"Float32".as_ptr());
         match Self::sub_kind(this) {
             FloatTypeSubKind::OnlySpecialValues => {
-                PrintToClosure::<32>::call(&raw const print_specials, stream);
+                PrintToClosure::call(&raw const print_specials, stream);
             }
             FloatTypeSubKind::Range => {
                 print_str(
@@ -2250,7 +2296,7 @@ impl Float32Type {
                 );
                 if Self::has_special_values(this) {
                     print_str(stream, c"|".as_ptr());
-                    PrintToClosure::<32>::call(&raw const print_specials, stream);
+                    PrintToClosure::call(&raw const print_specials, stream);
                 }
             }
             FloatTypeSubKind::Set => {
@@ -2265,7 +2311,7 @@ impl Float32Type {
                 }
                 if Self::has_special_values(this) {
                     print_str(stream, c"}|".as_ptr());
-                    PrintToClosure::<32>::call(&raw const print_specials, stream);
+                    PrintToClosure::call(&raw const print_specials, stream);
                 } else {
                     print_str(stream, c"}".as_ptr());
                 }
@@ -2280,29 +2326,26 @@ impl Float32Type {
         if Self::is_only_special_values(this) {
             min = f32::INFINITY;
             max = -f32::INFINITY;
-            Handle::<TurboshaftType>::from_handle::<TurboshaftFloat64RangeType>(
-                Factory::new_turboshaft_float64_range_type(
-                    factory,
-                    Self::special_values(this),
-                    padding,
-                    min as f64,
-                    max as f64,
-                    AllocationType::Young,
-                ),
-            )
+            Handle::<TurboshaftType>::from_handle(Factory::new_turboshaft_float64_range_type(
+                factory,
+                Self::special_values(this),
+                padding,
+                min as f64,
+                max as f64,
+                AllocationType::Young,
+            ))
         } else if Self::is_range(this) {
             pair { first: min, second: max } = Self::minmax(this);
-            Handle::<TurboshaftType>::from_handle::<TurboshaftFloat64RangeType>(
-                Factory::new_turboshaft_float64_range_type(
-                    factory,
-                    Self::special_values(this),
-                    padding,
-                    min as f64,
-                    max as f64,
-                    AllocationType::Young,
-                ),
-            )
+            Handle::<TurboshaftType>::from_handle(Factory::new_turboshaft_float64_range_type(
+                factory,
+                Self::special_values(this),
+                padding,
+                min as f64,
+                max as f64,
+                AllocationType::Young,
+            ))
         } else {
+            // DCHECK(is_set());
             let result = Factory::new_turboshaft_float64_set_type(
                 factory,
                 Self::special_values(this),
@@ -2314,7 +2357,7 @@ impl Float32Type {
                 TurboshaftFloat64SetType::set_elements(result.arrow().arrow(), i, Self::set_element(this, i) as f64);
                 i += 1;
             }
-            Handle::<TurboshaftType>::from_handle::<TurboshaftFloat64SetType>(result)
+            Handle::<TurboshaftType>::from_handle(result)
         }
     }
 }
@@ -2322,7 +2365,7 @@ impl Float32Type {
 impl Float64Type {
     #[inline]
     pub unsafe fn any(special_values: u32) -> Self {
-        Self::range_with_min_u32(-f64::INFINITY, f64::INFINITY, special_values, std::ptr::null_mut::<Zone>())
+        Self::range_with_min_u32(-f64::INFINITY, f64::INFINITY, special_values, ptr::null_mut())
     }
 
     #[inline]
@@ -2334,39 +2377,44 @@ impl Float64Type {
     pub unsafe fn range_with_min_u32(mut min: f64, mut max: f64, mut special_values: u32, zone: *mut Zone) -> Self {
         special_values |= Self::identify_minus_zero(&raw mut min);
         special_values |= Self::identify_minus_zero(&raw mut max);
+        // DCHECK(!detail::is_float_special_value(min));
+        // DCHECK(!detail::is_float_special_value(max));
+        // DCHECK_LE(min, max);
         if min == max {
             return Self::set_initializer_list(initializer_list::of(&[min]), special_values, zone);
         }
-        Self::new::<PayloadRange<f64>>(FloatTypeSubKind::Range, 0, special_values, &PayloadRange::<f64> { min, max })
+        Self::new(FloatTypeSubKind::Range, 0, special_values, &PayloadRange::<f64> { min, max })
     }
 
     #[inline]
     pub unsafe fn set_initializer_list(elements: initializer_list<f64>, special_values: u32, zone: *mut Zone) -> Self {
-        Self::set_vector(vector_of_initializer_list::<f64>(elements), special_values, zone)
+        Self::set_vector(vector_of_initializer_list(elements), special_values, zone)
     }
 
     #[inline]
     pub unsafe fn set_vector(elements: ConstVector<f64>, mut special_values: u32, zone: *mut Zone) -> Self {
+        // DCHECK(detail::is_unique_and_sorted(elements));
         // NaN should be passed via {special_values} rather than {elements}.
+        // DCHECK(base::none_of(elements, [](float_t f) { return std::isnan(f); }));
+        // DCHECK_IMPLIES(elements.size() > kMaxInlineSetSize, zone != nullptr);
+        // DCHECK_GT(elements.size(), 0);
+        // DCHECK_LE(elements.size(), kMaxSetSize);
         if elements.size() <= FLOAT_TYPE_MAX_INLINE_SET_SIZE as usize {
             // Use inline storage.
             let mut p = rt::room!(PayloadInlineSet<f64>);
+            // DCHECK_LT(0, elements.size());
             p.elements[0] = *elements.index(0);
             special_values |= Self::identify_minus_zero(&raw mut p.elements[0]);
             if elements.size() > 1 {
                 p.elements[1] = *elements.index(1);
                 special_values |= Self::identify_minus_zero(&raw mut p.elements[1]);
             }
-            Self::new::<PayloadInlineSet<f64>>(
-                FloatTypeSubKind::Set,
-                elements.size() as u8,
-                special_values,
-                &raw const p,
-            )
+            Self::new(FloatTypeSubKind::Set, elements.size() as u8, special_values, &raw const p)
         } else {
             // Allocate storage in the zone.
             let mut p = rt::room!(PayloadOutlineSet<f64>);
             p.array = Zone::allocate_array::<f64>(zone, elements.size());
+            // DCHECK_NOT_NULL(p.array);
             for i in 0..elements.size() {
                 *p.array.add(i) = *elements.index(i);
                 special_values |= Self::identify_minus_zero(p.array.add(i));
@@ -2388,7 +2436,7 @@ impl Float64Type {
 
     #[inline]
     pub unsafe fn constant(constant: f64) -> Self {
-        Self::set_initializer_list(initializer_list::of(&[constant]), 0, std::ptr::null_mut::<Zone>())
+        Self::set_initializer_list(initializer_list::of(&[constant]), 0, ptr::null_mut())
     }
 
     #[inline]
@@ -2397,16 +2445,21 @@ impl Float64Type {
     }
 
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range_min(this: *const Self) -> f64 {
         (*Type::get_payload::<PayloadRange<f64>>(this as *const Type)).min
     }
 
     #[inline]
+    // DCHECK(is_range());
     pub unsafe fn range_max(this: *const Self) -> f64 {
         (*Type::get_payload::<PayloadRange<f64>>(this as *const Type)).max
     }
 
     #[inline]
+    // DCHECK(is_set());
+    // DCHECK_GE(index, 0);
+    // DCHECK_LT(index, set_size());
     pub unsafe fn set_element(this: *const Self, index: i32) -> f64 {
         *Self::set_elements::<f64>(this).index(index as usize)
     }
@@ -2418,6 +2471,7 @@ impl Float64Type {
                 if Self::has_minus_zero(this) {
                     return -0.0;
                 }
+                // DCHECK(is_only_nan());
                 NAN_V_64
             }
             FloatTypeSubKind::Range => {
@@ -2442,6 +2496,7 @@ impl Float64Type {
                 if Self::has_minus_zero(this) {
                     return -0.0;
                 }
+                // DCHECK(is_only_nan());
                 NAN_V_64
             }
             FloatTypeSubKind::Range => {
@@ -2460,16 +2515,16 @@ impl Float64Type {
     }
 
     #[inline]
-    pub unsafe fn minmax(this: *const Self) -> pair<f64, f64> {
-        pair::<f64, f64>::with_u1(Self::min(this), Self::max(this))
-    }
+    pub unsafe fn minmax(this: *const Self) -> pair<f64, f64> { pair::with_u1(Self::min(this), Self::max(this)) }
 
     #[inline]
     pub unsafe fn try_get_constant(this: *const Self) -> optional<f64> {
         if !Self::is_constant(this) {
             return optional::<f64>::from_nullopt_t_f64(NULLOPT);
         }
-        optional::from_v(Self::set_element(this, 0))
+        // DCHECK(is_set());
+        // DCHECK_EQ(set_size(), 1);
+        optional::from_value(Self::set_element(this, 0))
     }
 
     #[inline]
@@ -2482,7 +2537,7 @@ impl Float64Type {
         }
         let mut c = Self::try_get_constant(this);
         if c.to_bool() {
-            return *optional::<f64>::deref_mut(&raw mut c) == value;
+            return *optional::deref_mut(&raw mut c) == value;
         }
         false
     }
@@ -2557,6 +2612,7 @@ impl Float64Type {
             FloatTypeSubKind::Range => {
                 if !Self::is_range(other) {
                     // This relies on the fact that we don't have singleton ranges.
+                    // DCHECK_NE(range_min(), range_max());
                     return false;
                 }
                 Self::range_min(other) <= Self::range_min(this) && Self::range_max(this) <= Self::range_max(other)
@@ -2590,29 +2646,23 @@ impl Float64Type {
         if lhs_finite && rhs_finite {
             rt::object!(SmallVector<f64, 16>, result_elements = <SmallVector<f64, 16>>::construct::<{ INLINE_SIZE_16 }>());
             if Self::is_set(lhs) {
-                vector_append::<f64>(result_elements, Self::set_elements::<f64>(lhs));
+                vector_append(result_elements, Self::set_elements::<f64>(lhs));
             }
             if Self::is_set(rhs) {
-                vector_append::<f64>(result_elements, Self::set_elements::<f64>(rhs));
+                vector_append(result_elements, Self::set_elements::<f64>(rhs));
             }
-            if <SmallVector<f64, 16>>::empty(result_elements) {
+            if SmallVector::empty(result_elements) {
                 return Self::only_special_values::<{ Self::KIND as u8 }>(special_values);
             }
-            sort::<SmallVector<f64, 16>, *mut f64>(result_elements);
-            let it = unique::<*mut f64>(
-                <SmallVector<f64, 16>>::begin_mut(result_elements),
-                <SmallVector<f64, 16>>::end_mut(result_elements),
-            );
-            <SmallVector<f64, 16>>::pop_back(
-                result_elements,
-                distance::<*mut f64>(it, <SmallVector<f64, 16>>::end_mut(result_elements)) as usize,
-            );
-            if <SmallVector<f64, 16>>::size(result_elements) <= FLOAT_TYPE_MAX_SET_SIZE as usize {
-                return Self::set_small_vector::<f64>(result_elements, special_values, zone);
+            sort(result_elements);
+            let it = unique(SmallVector::begin_mut(result_elements), SmallVector::end_mut(result_elements));
+            SmallVector::pop_back(result_elements, distance(it, SmallVector::end_mut(result_elements)) as usize);
+            if SmallVector::size(result_elements) <= FLOAT_TYPE_MAX_SET_SIZE as usize {
+                return Self::set_small_vector(result_elements, special_values, zone);
             }
             return Self::range_with_min_u32(
-                *<SmallVector<f64, 16>>::front(result_elements),
-                *<SmallVector<f64, 16>>::back_mut(result_elements),
+                *SmallVector::front(result_elements),
+                *SmallVector::back_mut(result_elements),
                 special_values,
                 zone,
             );
@@ -2650,19 +2700,20 @@ impl Float64Type {
             while i < Self::set_size(x) {
                 let element = Self::set_element(x, i);
                 if Self::contains(y, element) {
-                    <SmallVector<f64, 16>>::push_back(result_elements, element);
+                    SmallVector::push_back(result_elements, element);
                 }
                 i += 1;
             }
-            if <SmallVector<f64, 16>>::empty(result_elements) {
+            if SmallVector::empty(result_elements) {
                 return if special_values != 0 {
                     Self::only_special_values::<{ Self::KIND as u8 }>(special_values).base
                 } else {
                     Type::none()
                 };
             }
-            return Self::set_small_vector::<f64>(result_elements, special_values, zone).base;
+            return Self::set_small_vector(result_elements, special_values, zone).base;
         }
+        // DCHECK(lhs.is_range() && rhs.is_range());
         let result_min: f64 = rt::max(Self::min(lhs), Self::min(rhs));
         let result_max: f64 = rt::min(Self::max(lhs), Self::max(rhs));
         if result_min < result_max {
@@ -2682,7 +2733,7 @@ impl Float64Type {
         print_str(stream, c"Float64".as_ptr());
         match Self::sub_kind(this) {
             FloatTypeSubKind::OnlySpecialValues => {
-                PrintToClosure::<64>::call(&raw const print_specials, stream);
+                PrintToClosure::call(&raw const print_specials, stream);
             }
             FloatTypeSubKind::Range => {
                 print_str(
@@ -2697,7 +2748,7 @@ impl Float64Type {
                 );
                 if Self::has_special_values(this) {
                     print_str(stream, c"|".as_ptr());
-                    PrintToClosure::<64>::call(&raw const print_specials, stream);
+                    PrintToClosure::call(&raw const print_specials, stream);
                 }
             }
             FloatTypeSubKind::Set => {
@@ -2712,7 +2763,7 @@ impl Float64Type {
                 }
                 if Self::has_special_values(this) {
                     print_str(stream, c"}|".as_ptr());
-                    PrintToClosure::<64>::call(&raw const print_specials, stream);
+                    PrintToClosure::call(&raw const print_specials, stream);
                 } else {
                     print_str(stream, c"}".as_ptr());
                 }
@@ -2727,29 +2778,26 @@ impl Float64Type {
         if Self::is_only_special_values(this) {
             min = f64::INFINITY;
             max = -f64::INFINITY;
-            Handle::<TurboshaftType>::from_handle::<TurboshaftFloat64RangeType>(
-                Factory::new_turboshaft_float64_range_type(
-                    factory,
-                    Self::special_values(this),
-                    padding,
-                    min,
-                    max,
-                    AllocationType::Young,
-                ),
-            )
+            Handle::<TurboshaftType>::from_handle(Factory::new_turboshaft_float64_range_type(
+                factory,
+                Self::special_values(this),
+                padding,
+                min,
+                max,
+                AllocationType::Young,
+            ))
         } else if Self::is_range(this) {
             pair { first: min, second: max } = Self::minmax(this);
-            Handle::<TurboshaftType>::from_handle::<TurboshaftFloat64RangeType>(
-                Factory::new_turboshaft_float64_range_type(
-                    factory,
-                    Self::special_values(this),
-                    padding,
-                    min,
-                    max,
-                    AllocationType::Young,
-                ),
-            )
+            Handle::<TurboshaftType>::from_handle(Factory::new_turboshaft_float64_range_type(
+                factory,
+                Self::special_values(this),
+                padding,
+                min,
+                max,
+                AllocationType::Young,
+            ))
         } else {
+            // DCHECK(is_set());
             let result = Factory::new_turboshaft_float64_set_type(
                 factory,
                 Self::special_values(this),
@@ -2761,7 +2809,7 @@ impl Float64Type {
                 TurboshaftFloat64SetType::set_elements(result.arrow().arrow(), i, Self::set_element(this, i));
                 i += 1;
             }
-            Handle::<TurboshaftType>::from_handle::<TurboshaftFloat64SetType>(result)
+            Handle::<TurboshaftType>::from_handle(result)
         }
     }
 
@@ -2772,7 +2820,8 @@ impl Float64Type {
         special_values: u32,
         payload: *const Payload,
     ) -> Self {
-        Self { base: Type::new::<Payload>(Float64Type::KIND, sub_kind as u8, set_size, special_values, 0, payload) }
+        // DCHECK_EQ(special_values & ~(Special::kNaN | Special::kMinusZero), 0);
+        Self { base: Type::new(Float64Type::KIND, sub_kind as u8, set_size, special_values, 0, payload) }
     }
 }
 
@@ -2844,6 +2893,7 @@ impl TupleType {
     pub unsafe fn tuple_type(element0: *const Type, element1: *const Type, zone: *mut Zone) -> Self {
         let mut p = rt::room!(PayloadOutlineSet<Type>);
         p.array = Zone::allocate_array::<Type>(zone, 2);
+        rt::dcheck!(!p.array.is_null());
         *p.array.add(0) = *element0;
         *p.array.add(1) = *element1;
         {
@@ -2854,8 +2904,10 @@ impl TupleType {
 
     #[inline]
     pub unsafe fn tuple(elements: Vector<Type>, zone: *mut Zone) -> Self {
+        // DCHECK_LE(elements.size(), kMaxTupleSize);
         let mut p = rt::room!(PayloadOutlineSet<Type>);
         p.array = Zone::allocate_array::<Type>(zone, elements.size());
+        rt::dcheck!(!p.array.is_null());
         for i in 0..elements.size() {
             *p.array.add(i) = *elements.index(i);
         }
@@ -2870,6 +2922,8 @@ impl TupleType {
     pub unsafe fn size(this: *const Self) -> i32 { *(*this).base.set_size() as i32 }
 
     #[inline]
+    // DCHECK_LE(0, index);
+    // DCHECK_LT(index, size());
     pub unsafe fn element(this: *const Self, index: i32) -> *const Type {
         (*Type::get_payload::<PayloadOutlineSet<Type>>(this as *const Type)).array.offset(index as isize)
     }
@@ -2878,33 +2932,30 @@ impl TupleType {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, tuple_size: u8, payload: *const PayloadOutlineSet<Type>) {
-        Type::construct_with_kind_and_sub_kind::<PayloadOutlineSet<Type>>(
-            this as *mut Type,
-            Self::KIND,
-            0,
-            tuple_size,
-            0,
-            0,
-            payload,
-        );
+        Type::construct_with_kind_and_sub_kind(this as *mut Type, Self::KIND, 0, tuple_size, 0, 0, payload);
     }
 }
 
 impl Type {
     /// Casts
     #[inline]
+    // DCHECK(is_word32());
     pub unsafe fn as_word32(this: *const Self) -> *const Word32Type { this as *const Word32Type }
 
     #[inline]
+    // DCHECK(is_word64());
     pub unsafe fn as_word64(this: *const Self) -> *const Word64Type { this as *const Word64Type }
 
     #[inline]
+    // DCHECK(is_float32());
     pub unsafe fn as_float32(this: *const Self) -> *const Float32Type { this as *const Float32Type }
 
     #[inline]
+    // DCHECK(is_float64());
     pub unsafe fn as_float64(this: *const Self) -> *const Float64Type { this as *const Float64Type }
 
     #[inline]
+    // DCHECK(is_tuple());
     pub unsafe fn as_tuple(this: *const Self) -> *const TupleType { this as *const TupleType }
 }
 
@@ -2928,7 +2979,7 @@ pub unsafe fn print_type(stream: *mut ostream, type_: *const Type) -> *mut ostre
     stream
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const Type>: print_opcode(stream: Self, type_: *const Type) -> Self = print_type);
+rt::forward!(*mut ostream as OpShl<*const Type>: op_shl(stream: Self, type_: *const Type) -> Self = print_type);
 
 #[inline]
 pub unsafe fn eq(lhs: *const Type, rhs: *const Type) -> bool { Type::equals(lhs, rhs) }
@@ -2948,11 +2999,15 @@ impl FastHashType {
     }
 }
 
+rt::forward!(FastHashType as Call<*const Type, (), ()>: call(this: Self, v: *const Type) -> usize = Self::call);
+
 pub unsafe fn uint64_to_high_low(value: usize) -> pair<u32, u32> { pair::with_u1((value >> 32) as u32, value as u32) }
 
 impl Type {
     /// Comparison
     pub unsafe fn equals(this: *const Self, other: *const Self) -> bool {
+        rt::dcheck!(!Self::is_invalid(this));
+        rt::dcheck!(!Self::is_invalid(other));
         if *(*this).kind_value() != *(*other).kind_value() {
             return false;
         }
@@ -2969,6 +3024,8 @@ impl Type {
     }
 
     pub unsafe fn is_subtype_of(this: *const Self, other: *const Self) -> bool {
+        rt::dcheck!(!Self::is_invalid(this));
+        rt::dcheck!(!Self::is_invalid(other));
         if Self::is_any(other) || Self::is_none(this) {
             return true;
         }
@@ -3058,6 +3115,7 @@ impl Type {
     }
 
     pub unsafe fn allocate_on_heap(this: *const Self, factory: *mut Factory) -> Handle<TurboshaftType> {
+        rt::dcheck!(!factory.is_null());
         match *(*this).kind_value() {
             TypeKind::Invalid => unreachable!(),
             TypeKind::None => unimplemented!(),
@@ -3101,11 +3159,14 @@ pub unsafe fn least_upper_bound_from_ranges_32(
             return Word32Type::any();
         }
         let result = Word32Type::range_with_from(from, to, zone);
+        // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
         return result;
     }
     if rhs_wrapping {
         return least_upper_bound_from_ranges_32(r_from, r_to, l_from, l_to, zone);
     }
+    // DCHECK(lhs_wrapping);
+    // DCHECK(!rhs_wrapping);
     // Case 3 & 4: lhs is wrapping, rhs is not
     // lhs XXX|----|XXX   XXX|----|XXX   XXXXX|--|XXX   X|-------|XX
     // rhs -------|XX|-   -|XX|-------   ----|XXXXX|-   ---|XX|-----
@@ -3120,13 +3181,16 @@ pub unsafe fn least_upper_bound_from_ranges_32(
             return Word32Type::any();
         }
         let result = Word32Type::range_with_from(l_from, r_to, zone); // ex 1
+        // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
         result
     } else if r_to >= l_from {
         if r_from >= l_from {
             // y covered by x
             return Word32Type::range_with_from(l_from, l_to, zone);
         }
+        // DCHECK_GT(r_from, l_to);  // handled above
         let result = Word32Type::range_with_from(r_from, l_to, zone); // ex 2
+        // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
         result
     } else {
         let df = r_from.wrapping_sub(l_to);
@@ -3137,6 +3201,7 @@ pub unsafe fn least_upper_bound_from_ranges_32(
         } else {
             Word32Type::range_with_from(l_from, r_to, zone)
         };
+        // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
         result
     }
 }
@@ -3168,11 +3233,14 @@ pub unsafe fn least_upper_bound_from_ranges_64(
             return Word64Type::any();
         }
         let result = Word64Type::range_with_from(from, to, zone);
+        // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
         return result;
     }
     if rhs_wrapping {
         return least_upper_bound_from_ranges_64(r_from, r_to, l_from, l_to, zone);
     }
+    // DCHECK(lhs_wrapping);
+    // DCHECK(!rhs_wrapping);
     // Case 3 & 4: lhs is wrapping, rhs is not
     // lhs XXX|----|XXX   XXX|----|XXX   XXXXX|--|XXX   X|-------|XX
     // rhs -------|XX|-   -|XX|-------   ----|XXXXX|-   ---|XX|-----
@@ -3187,13 +3255,16 @@ pub unsafe fn least_upper_bound_from_ranges_64(
             return Word64Type::any();
         }
         let result = Word64Type::range_with_from(l_from, r_to, zone); // ex 1
+        // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
         result
     } else if r_to >= l_from {
         if r_from >= l_from {
             // y covered by x
             return Word64Type::range_with_from(l_from, l_to, zone);
         }
+        // DCHECK_GT(r_from, l_to);  // handled above
         let result = Word64Type::range_with_from(r_from, l_to, zone); // ex 2
+        // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
         result
     } else {
         let df = r_from.wrapping_sub(l_to);
@@ -3204,6 +3275,7 @@ pub unsafe fn least_upper_bound_from_ranges_64(
         } else {
             Word64Type::range_with_from(l_from, r_to, zone)
         };
+        // DCHECK_IMPLIES(result.is_range(), result.is_wrapping());
         result
     }
 }
@@ -3217,16 +3289,13 @@ pub struct PrintToClosure<const BITS: usize> {
 impl<const BITS: usize> PrintToClosure<BITS> {
     #[inline]
     pub unsafe fn call(this: *const Self, stream: *mut ostream) {
-        if FloatType::<BITS>::has_nan((*this).this_) {
+        if FloatType::has_nan((*this).this_) {
             print_str(
                 print_str(stream, c"NaN".as_ptr()),
-                if FloatType::<BITS>::has_minus_zero((*this).this_) {
-                    c"|MinusZero".as_ptr()
-                } else {
-                    rt::EMPTY.as_ptr()
-                },
+                if FloatType::has_minus_zero((*this).this_) { c"|MinusZero".as_ptr() } else { rt::EMPTY.as_ptr() },
             );
         } else {
+            // DCHECK(has_minus_zero());
             print_str(stream, c"MinusZero".as_ptr());
         }
     }

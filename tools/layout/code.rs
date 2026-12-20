@@ -4,7 +4,7 @@ use crate::object::{NEAR, Relocation, Symbol, word32};
 
 /// What an instruction does to the order of execution. `to` is where it may go, as an offset in the function.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Flow {
+pub enum Flow {
     On,
     Call,
     Jump,
@@ -14,17 +14,17 @@ enum Flow {
     Away,
 }
 
-struct Instruction {
-    len: usize,
-    flow: Flow,
+pub struct Instruction {
+    pub len: usize,
+    pub flow: Flow,
     /// The bytes of the distance at the end of a jump or a call, or 0.
-    distance: usize,
+    pub distance: usize,
     /// Where in the instruction a distance to data is, or 0.
-    data: usize,
+    pub data: usize,
 }
 
 /// Reads one instruction of those that a compiler writes for x86-64-v3.
-fn instruction(code: &[u8], at: usize) -> Option<Instruction> {
+pub fn instruction(code: &[u8], at: usize) -> Option<Instruction> {
     let byte = |i: usize| code.get(i).copied().unwrap_or(0xF4);
     let (mut i, mut is_short, mut is_wide) = (at, false, false);
     while matches!(byte(i), 0x66 | 0xF2 | 0xF3 | 0xF0 | 0x2E | 0x3E | 0x64 | 0x65) {
@@ -171,27 +171,24 @@ enum Place {
 /// Other bytes for the instruction at `at`, or none. The relocation counts from the start of the new ones.
 pub struct Change {
     pub at: u32,
-    code: [u8; 24],
-    len: u8,
+    code: Vec<u8>,
     relocation: Option<Relocation>,
     /// Where the instruction itself is in the new bytes, if it stays.
-    inner: Option<u8>,
+    inner: Option<u32>,
 }
 
 impl Change {
     pub fn none(at: u32) -> Change {
-        Change { at, code: [0; 24], len: 0, relocation: None, inner: None }
+        Change::new(at, &[], None)
     }
 
     /// The instruction `own` with others before it and after it.
     pub fn around(at: u32, before: &[u8], own: &[u8], after: &[u8]) -> Change {
-        Change { inner: Some(before.len() as u8), ..Change::new(at, &[before, own, after].concat(), None) }
+        Change { inner: Some(before.len() as u32), ..Change::new(at, &[before, own, after].concat(), None) }
     }
 
     pub fn new(at: u32, code: &[u8], relocation: Option<Relocation>) -> Change {
-        let mut new = Change { relocation, len: code.len() as u8, ..Change::none(at) };
-        new.code[..code.len()].copy_from_slice(code);
-        new
+        Change { at, code: code.to_vec(), relocation, inner: None }
     }
 }
 
@@ -306,7 +303,7 @@ pub const UNTESTED: u32 = 64 << 10;
 
 /// Whether the instruction at `at` loads a row of the table whose address the one before it, `lea`, has put into a register:
 /// `movsxd to, [base + 4 * index]`.
-fn loads_row(code: &[u8], lea: usize, at: usize) -> bool {
+pub fn loads_row(code: &[u8], lea: usize, at: usize) -> bool {
     let byte = |i: usize| code.get(i).copied().unwrap_or(0);
     let base = byte(lea + 2) >> 3 & 7 | (byte(lea) & 4) << 1;
     let (prefix, sib) = (byte(at), byte(at + 3));
@@ -660,7 +657,7 @@ impl<'a> Function<'a> {
                 let change = changes.get(next).filter(|it| it.at == at);
                 match change {
                     Some(it) => {
-                        code.extend_from_slice(&it.code[..it.len as usize]);
+                        code.extend_from_slice(&it.code);
                         if let Some(it) = it.relocation {
                             relocations.push(Relocation { offset: start + it.offset, ..it });
                         }
@@ -669,7 +666,7 @@ impl<'a> Function<'a> {
                     None => code.extend_from_slice(&self.code[at as usize..end as usize]),
                 }
                 // Where the instruction starts now, if it is still there.
-                let own = change.map_or(Some(start), |it| Some(start + it.inner? as u32));
+                let own = change.map_or(Some(start), |it| Some(start + it.inner?));
                 while row < self.relocations.len() && self.relocations[row].offset < end {
                     let it = self.relocations[row];
                     if let Some(own) = own {
@@ -754,10 +751,6 @@ impl<'a> Function<'a> {
             if it & COPY == 0 {
                 self.blocks[number as usize].is_turned = it & TURNED != 0;
                 plain.push(number);
-                continue;
-            }
-            if matches!(self.blocks[*plain.last().unwrap() as usize].next, Next::Stops) {
-                // It has become a jump to another function (last.rs), and that was the end of this one.
                 continue;
             }
             let copy = self.blocks.len() as u32;

@@ -4,6 +4,7 @@
 //
 // From src/parsing/preparse-data.cc, src/parsing/preparse-data.h
 
+use std::ptr;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
 use crate::lib::vector::vector;
@@ -146,9 +147,7 @@ pub struct DataGatheringScope {
 
 impl DataGatheringScope {
     #[inline]
-    pub unsafe fn new(preparser: *mut PreParser) -> Self {
-        Self { preparser, builder: std::ptr::null_mut::<PreparseDataBuilder>() }
-    }
+    pub unsafe fn new(preparser: *mut PreParser) -> Self { Self { preparser, builder: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -188,7 +187,7 @@ impl PreparseDataBuilderByteData {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { zone_byte_data: rt::room!(Vector<u8>), free_quarters_in_last_byte: 0 };
-        *this.byte_data() = std::ptr::null_mut::<vector<u8, allocator<u8>>>();
+        *this.byte_data() = ptr::null_mut();
         *this.index() = 0;
         this
     }
@@ -232,7 +231,7 @@ pub struct ProducedPreparseDataVtable {
 pub static PRODUCED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<ProducedPreparseDataVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProducedPreparseDataVtable {
             serialize: |p0, p1| rt::pure_virtual(),
             serialize_2: |p0, p1| rt::pure_virtual(),
@@ -325,7 +324,7 @@ pub struct ConsumedPreparseDataVtable {
 pub static CONSUMED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<ConsumedPreparseDataVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConsumedPreparseDataVtable {
             destroy: ConsumedPreparseData::destroy,
             delete: |p0| unsafe {
@@ -392,8 +391,8 @@ impl PreparseDataBuilder {
     ) {
         (*this).parent = parent_builder;
         (*this).byte_data = PreparseDataBuilderByteData::new();
-        (*this).children_buffer = <ScopedList<*mut Self>>::new(children_buffer);
-        (*this).function_scope = std::ptr::null_mut::<DeclarationScope>();
+        (*this).children_buffer = ScopedList::new(children_buffer);
+        (*this).function_scope = ptr::null_mut();
         (*this).function_length = -1;
         (*this).num_inner_functions = 0;
         (*this).num_inner_with_data = 0;
@@ -403,11 +402,10 @@ impl PreparseDataBuilder {
 
 impl DataGatheringScope {
     pub unsafe fn start(this: *mut Self, function_scope: *mut DeclarationScope) {
-        let main_zone =
-            <ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>>::main_zone(
-                (*this).preparser
-                    as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
-            );
+        let main_zone = ParserBase::main_zone(
+            (*this).preparser
+                as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
+        );
         (*this).builder = Zone::make_preparse_data_builder(
             main_zone,
             main_zone,
@@ -423,7 +421,7 @@ impl DataGatheringScope {
         PreParser::set_preparse_data_builder((*this).preparser, parent);
         PreparseDataBuilder::finalize_children(
             (*this).builder,
-            <ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>>::main_zone(
+            ParserBase::main_zone(
                 (*this).preparser
                     as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
             ),
@@ -439,30 +437,35 @@ impl DataGatheringScope {
 }
 
 impl PreparseDataBuilderByteData {
-    pub unsafe fn start(this: *mut Self, buffer: *mut vector<u8, allocator<u8>>) { *(*this).byte_data() = buffer; }
+    pub unsafe fn start(this: *mut Self, buffer: *mut vector<u8, allocator<u8>>) {
+        // DCHECK(!is_finalized);
+        *(*this).byte_data() = buffer;
+        // DCHECK_EQ(byte_data->size(), 0);
+        rt::dcheck!(*(*this).index() == 0);
+    }
 
     pub unsafe fn finalize(this: *mut Self, zone: *mut Zone) {
-        let raw_zone_data = Zone::allocate_array_2::<u8>(zone, *(*this).index() as usize);
+        let raw_zone_data = Zone::allocate_array::<u8>(zone, *(*this).index() as usize);
         rt::memcpy(
             raw_zone_data as *mut rt::c_void,
-            vector::<u8, allocator<u8>>::data_mut(*(*this).byte_data()) as *const rt::c_void,
+            vector::data_mut(*(*this).byte_data()) as *const rt::c_void,
             *(*this).index() as usize,
         );
-        vector::<u8, allocator<u8>>::resize_usize(*(*this).byte_data(), 0);
-        (*this).zone_byte_data = Vector::<u8>::with_data(raw_zone_data, *(*this).index() as usize);
+        vector::resize(*(*this).byte_data(), 0);
+        (*this).zone_byte_data = Vector::with_data(raw_zone_data, *(*this).index() as usize);
     }
 
     pub unsafe fn reserve(this: *mut Self, bytes: usize) {
         // Make sure we have at least {bytes} capacity left in the buffer.
-        let capacity =
-            vector::<u8, allocator<u8>>::size(*(*this).byte_data()).wrapping_sub(Self::length(this) as usize);
+        // DCHECK_LE(length(), byte_data->size());
+        let capacity = vector::size(*(*this).byte_data()).wrapping_sub(Self::length(this) as usize);
         if capacity >= bytes {
             return;
         }
         let delta = bytes.wrapping_sub(capacity);
         vector::<u8, allocator<u8>>::insert_str_usize(
             *(*this).byte_data(),
-            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(*(*this).byte_data())),
+            __wrap_iter::from_ptr(vector::end_mut(*(*this).byte_data())),
             delta,
             &0,
         );
@@ -471,7 +474,9 @@ impl PreparseDataBuilderByteData {
     pub unsafe fn length(this: *const Self) -> i32 { *(*this).index() }
 
     pub unsafe fn add(this: *mut Self, byte: u8) {
-        *vector::<u8, allocator<u8>>::index_mut(*(*this).byte_data(), {
+        rt::dcheck!(0 <= *(*this).index());
+        // DCHECK_LT(index, byte_data->size());
+        *vector::index_mut(*(*this).byte_data(), {
             let p = (*this).index();
             let v = *p;
             *p = v.wrapping_add(1);
@@ -497,11 +502,14 @@ impl PreparseDataBuilderByteData {
     }
 
     pub unsafe fn write_uint8(this: *mut Self, data: u8) {
+        // DCHECK(!is_finalized);
         Self::add(this, data);
         (*this).free_quarters_in_last_byte = 0;
     }
 
     pub unsafe fn write_quarter(this: *mut Self, data: u8) {
+        // DCHECK(!is_finalized);
+        rt::dcheck!(data <= 3);
         if (*this).free_quarters_in_last_byte == 0 {
             Self::add(this, 0);
             (*this).free_quarters_in_last_byte = 3;
@@ -509,7 +517,8 @@ impl PreparseDataBuilderByteData {
             (*this).free_quarters_in_last_byte = (*this).free_quarters_in_last_byte.wrapping_sub(1);
         }
         let shift_amount = (*this).free_quarters_in_last_byte.wrapping_mul(2);
-        *vector::<u8, allocator<u8>>::index_mut(*(*this).byte_data(), (*(*this).index()).wrapping_sub(1) as usize) |=
+        // DCHECK_EQ(byte_data->at(index - 1) & (3 << shift_amount), 0);
+        *vector::index_mut(*(*this).byte_data(), (*(*this).index()).wrapping_sub(1) as usize) |=
             (data as i32).wrapping_shl(shift_amount as u32) as u8;
     }
 }
@@ -521,7 +530,9 @@ impl DataGatheringScope {
         function_length: i32,
         num_inner_functions: i32,
     ) {
+        rt::dcheck!((*(*this).builder).function_scope.is_null());
         (*(*this).builder).function_scope = function_scope;
+        rt::dcheck!((*(*this).builder).num_inner_functions == 0);
         (*(*this).builder).function_length = function_length;
         (*(*this).builder).num_inner_functions = num_inner_functions;
         (*(*(*this).builder).parent).set_has_data(true);
@@ -538,12 +549,14 @@ impl PreparseDataBuilder {
     }
 
     pub unsafe fn add_child(this: *mut Self, child: *mut Self) {
+        // DCHECK(!finalized_children);
         <ScopedList<*mut Self>>::add(&raw mut (*this).children_buffer, child);
     }
 
     pub unsafe fn finalize_children(this: *mut Self, zone: *mut Zone) {
-        let children = clone_vector(zone, <ScopedList<*mut Self>>::to_const_vector(&raw const (*this).children_buffer));
-        <ScopedList<*mut Self>>::rewind(&raw mut (*this).children_buffer, 0);
+        // DCHECK(!finalized_children);
+        let children = clone_vector(zone, ScopedList::to_const_vector(&raw const (*this).children_buffer));
+        ScopedList::rewind(&raw mut (*this).children_buffer, 0);
         *(*this).children() = children;
     }
 
@@ -555,14 +568,14 @@ impl PreparseDataBuilder {
         }
         if !Scope::is_hidden(scope) {
             let range = Scope::locals(scope);
-            let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
-            let end = <ThreadedListBase<Variable>>::end_mut(range);
+            let mut begin = ThreadedListBase::begin_mut(range);
+            let end = ThreadedListBase::end_mut(range);
             while !begin.eq(end) {
-                let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
+                let var = *ThreadedListBaseIterator::deref(&raw mut begin);
                 if is_serializable_variable_mode(Variable::mode(var)) {
                     return true;
                 }
-                <ThreadedListBaseIterator<Variable>>::inc(&raw mut begin);
+                ThreadedListBaseIterator::inc(&raw mut begin);
             }
         }
         let mut inner = Scope::inner_scope(scope);
@@ -615,11 +628,13 @@ impl PreparseDataBuilder {
         if !(*this).has_data_bit() {
             return;
         }
+        rt::dcheck!(Self::has_inner_functions(this));
         PreparseDataBuilderByteData::start(&raw mut (*this).byte_data, Parser::preparse_data_buffer(parser));
         PreparseDataBuilderByteData::reserve(
             &raw mut (*this).byte_data,
             (*(*this).children()).size().wrapping_mul(PreparseByteDataConstants::SKIPPABLE_FUNCTION_MAX_DATA_SIZE),
         );
+        // DCHECK(finalized_children);
         for builder in rt::each((*(*this).children()).begin(), (*(*this).children()).end()) {
             // Keep track of functions with inner data. {children} contains also the
             // builders that have no inner functions at all.
@@ -640,6 +655,8 @@ impl PreparseDataBuilder {
     }
 
     pub unsafe fn save_data_for_scope(this: *mut Self, scope: *mut Scope) {
+        rt::dcheck!(Scope::end_position(scope) != NO_SOURCE_POSITION);
+        rt::dcheck!(Self::scope_needs_data(scope));
         let scope_data_flags = BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(
             Scope::is_declaration_scope(scope)
                 && DeclarationScope::sloppy_eval_can_extend_vars(Scope::as_declaration_scope_mut(scope)),
@@ -660,14 +677,14 @@ impl PreparseDataBuilder {
             }
         }
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
-        let end = <ThreadedListBase<Variable>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
+            let var = *ThreadedListBaseIterator::deref(&raw mut begin);
             if is_serializable_variable_mode(Variable::mode(var)) {
                 Self::save_data_for_variable(this, var);
             }
-            <ThreadedListBaseIterator<Variable>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
         Self::save_data_for_inner_scopes(this, scope);
     }
@@ -693,6 +710,9 @@ impl PreparseDataBuilder {
                 if Scope::is_skippable_function_scope(inner) {
                     // Don't save data about function scopes, since they'll have their own
                     // PreparseDataBuilder where their data is saved.
+                    rt::dcheck!(
+                        !DeclarationScope::preparse_data_builder(Scope::as_declaration_scope_mut(inner)).is_null()
+                    );
                     break 'next;
                 }
                 if !Self::scope_needs_data(inner) {
@@ -707,8 +727,9 @@ impl PreparseDataBuilder {
 
 impl PreparseDataBuilderByteData {
     pub unsafe fn copy_to_heap(this: *mut Self, isolate: *mut Isolate, children_length: i32) -> Handle<PreparseData> {
+        // DCHECK(is_finalized);
         let data_length = (*this).zone_byte_data.length();
-        let data = FactoryBase::<Factory>::new_preparse_data::<Isolate>(
+        let data = FactoryBase::new_preparse_data::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             data_length,
             children_length,
@@ -722,8 +743,9 @@ impl PreparseDataBuilderByteData {
         isolate: *mut LocalIsolate,
         children_length: i32,
     ) -> Handle<PreparseData> {
+        // DCHECK(is_finalized);
         let data_length = (*this).zone_byte_data.length();
-        let data = FactoryBase::<LocalFactory>::new_preparse_data::<LocalIsolate>(
+        let data = FactoryBase::new_preparse_data::<LocalIsolate>(
             LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             data_length,
             children_length,
@@ -735,14 +757,17 @@ impl PreparseDataBuilderByteData {
 
 impl PreparseDataBuilder {
     pub unsafe fn serialize(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> {
+        rt::dcheck!(Self::has_data(this));
+        // DCHECK(!ThisOrParentBailedOut());
         let data =
             PreparseDataBuilderByteData::copy_to_heap(&raw mut (*this).byte_data, isolate, (*this).num_inner_with_data);
         let mut i: i32 = 0;
+        // DCHECK(finalized_children);
         for builder in rt::each((*(*this).children()).begin(), (*(*this).children()).end()) {
             if !Self::has_data(*builder) {
                 continue;
             }
-            let child_data = DirectHandle::<PreparseData>::from_handle(Self::serialize(*builder, isolate));
+            let child_data = DirectHandle::from_handle(Self::serialize(*builder, isolate));
             PreparseData::set_child(
                 data.arrow().arrow(),
                 i,
@@ -751,22 +776,25 @@ impl PreparseDataBuilder {
             );
             i = i.wrapping_add(1);
         }
+        // DCHECK_EQ(i, data->children_length());
         data
     }
 
     pub unsafe fn serialize_local_isolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
+        rt::dcheck!(Self::has_data(this));
+        // DCHECK(!ThisOrParentBailedOut());
         let data = PreparseDataBuilderByteData::copy_to_local_heap(
             &raw mut (*this).byte_data,
             isolate,
             (*this).num_inner_with_data,
         );
         let mut i: i32 = 0;
+        // DCHECK(finalized_children);
         for builder in rt::each((*(*this).children()).begin(), (*(*this).children()).end()) {
             if !Self::has_data(*builder) {
                 continue;
             }
-            let child_data =
-                DirectHandle::<PreparseData>::from_handle(Self::serialize_local_isolate(*builder, isolate));
+            let child_data = DirectHandle::from_handle(Self::serialize_local_isolate(*builder, isolate));
             PreparseData::set_child(
                 data.arrow().arrow(),
                 i,
@@ -775,13 +803,17 @@ impl PreparseDataBuilder {
             );
             i = i.wrapping_add(1);
         }
+        // DCHECK_EQ(i, data->children_length());
         data
     }
 
     pub unsafe fn serialize_zone(this: *mut Self, zone: *mut Zone) -> *mut ZonePreparseData {
+        rt::dcheck!(Self::has_data(this));
+        // DCHECK(!ThisOrParentBailedOut());
         let data =
             PreparseDataBuilderByteData::copy_to_zone(&raw mut (*this).byte_data, zone, (*this).num_inner_with_data);
         let mut i: i32 = 0;
+        // DCHECK(finalized_children);
         for builder in rt::each((*(*this).children()).begin(), (*(*this).children()).end()) {
             if !Self::has_data(*builder) {
                 continue;
@@ -790,6 +822,7 @@ impl PreparseDataBuilder {
             ZonePreparseData::set_child(data, i, child);
             i = i.wrapping_add(1);
         }
+        rt::dcheck!(i == ZonePreparseData::children_length(data));
         data
     }
 }
@@ -806,6 +839,7 @@ impl BuilderProducedPreparseData {
     pub unsafe fn new(builder: *mut PreparseDataBuilder) -> Self {
         let mut this = Self { base: ProducedPreparseData::new(), builder };
         this.base.vptr = rt::table!(BUILDER_PRODUCED_PREPARSE_DATA_VTABLE);
+        rt::dcheck!(PreparseDataBuilder::has_data(builder));
         this
     }
 
@@ -836,7 +870,7 @@ pub struct BuilderProducedPreparseDataVtable {
 pub static BUILDER_PRODUCED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<BuilderProducedPreparseDataVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BuilderProducedPreparseDataVtable {
             serialize: BuilderProducedPreparseData::serialize,
             serialize_2: BuilderProducedPreparseData::serialize_local_isolate,
@@ -860,9 +894,12 @@ impl OnHeapProducedPreparseData {
     }
 
     #[inline]
+    // DCHECK(!data.is_null());
     pub unsafe fn serialize(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> { (*this).data }
 
     #[inline]
+    // DCHECK(!data.is_null());
+    // DCHECK_IMPLIES(!isolate->is_main_thread(), isolate->heap()->ContainsLocalHandle(data.location()));
     pub unsafe fn serialize_local_isolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
         (*this).data
     }
@@ -885,7 +922,7 @@ pub struct OnHeapProducedPreparseDataVtable {
 pub static ON_HEAP_PRODUCED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<OnHeapProducedPreparseDataVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OnHeapProducedPreparseDataVtable {
             serialize: OnHeapProducedPreparseData::serialize,
             serialize_2: OnHeapProducedPreparseData::serialize_local_isolate,
@@ -920,9 +957,9 @@ impl ZoneProducedPreparseData {
 
     #[inline]
     pub unsafe fn serialize_zone(this: *mut Self, zone: *mut Zone) -> *mut ZonePreparseData {
-        let mut data = Vector::<u8>::with_data(
-            ZoneVector::<u8>::data_mut(ZonePreparseData::byte_data((*this).data)),
-            ZoneVector::<u8>::size(ZonePreparseData::byte_data((*this).data)),
+        let mut data = Vector::with_data(
+            ZoneVector::data_mut(ZonePreparseData::byte_data((*this).data)),
+            ZoneVector::size(ZonePreparseData::byte_data((*this).data)),
         );
         Zone::make_zone_preparse_data(zone, zone, &raw mut data, ZonePreparseData::children_length((*this).data))
     }
@@ -939,7 +976,7 @@ pub struct ZoneProducedPreparseDataVtable {
 pub static ZONE_PRODUCED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<ZoneProducedPreparseDataVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ZoneProducedPreparseDataVtable {
             serialize: ZoneProducedPreparseData::serialize,
             serialize_2: ZoneProducedPreparseData::serialize_local_isolate,
@@ -951,19 +988,19 @@ impl ProducedPreparseData {
     /// Create a ProducedPreparseData which is a proxy for a previous
     /// produced PreparseData in zone.
     pub unsafe fn for_(builder: *mut PreparseDataBuilder, zone: *mut Zone) -> *mut Self {
-        Zone::make::<BuilderProducedPreparseData>(zone, BuilderProducedPreparseData::new(builder)) as *mut Self
+        Zone::make(zone, BuilderProducedPreparseData::new(builder)) as *mut Self
     }
 
     /// Create a ProducedPreparseData which is a proxy for a previous
     /// produced PreparseData on the heap.
     pub unsafe fn for_preparse_data(data: Handle<PreparseData>, zone: *mut Zone) -> *mut Self {
-        Zone::make::<OnHeapProducedPreparseData>(zone, OnHeapProducedPreparseData::new(data)) as *mut Self
+        Zone::make(zone, OnHeapProducedPreparseData::new(data)) as *mut Self
     }
 
     /// Create a ProducedPreparseData which is a proxy for a previous
     /// produced PreparseData in zone.
     pub unsafe fn for_zone_preparse_data(data: *mut ZonePreparseData, zone: *mut Zone) -> *mut Self {
-        Zone::make::<ZoneProducedPreparseData>(zone, ZoneProducedPreparseData::new(data)) as *mut Self
+        Zone::make(zone, ZoneProducedPreparseData::new(data)) as *mut Self
     }
 }
 
@@ -981,7 +1018,7 @@ impl BaseConsumedPreparseData<Tagged<PreparseData>> {
     ) -> *mut ProducedPreparseData {
         // The skippable function *must* be the next function in the data. Use the
         // start position as a sanity check.
-        ReadingScope::<Tagged<PreparseData>>::new::<OnHeapConsumedPreparseData>(this);
+        ReadingScope::new::<OnHeapConsumedPreparseData>(this);
         check!(
             (*(*this).scope_data.arrow())
                 .has_remaining_bytes(PreparseByteDataConstants::SKIPPABLE_FUNCTION_MIN_DATA_SIZE),
@@ -1016,7 +1053,7 @@ impl BaseConsumedPreparseData<Tagged<PreparseData>> {
         *uses_super_property =
             BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(language_and_super);
         if !has_data {
-            return std::ptr::null_mut::<ProducedPreparseData>();
+            return ptr::null_mut();
         }
         // Retrieve the corresponding PreparseData and associate it to the
         // skipped function. If the skipped functions contains inner functions, those
@@ -1032,9 +1069,11 @@ impl BaseConsumedPreparseData<Tagged<PreparseData>> {
         ast_value_factory: *mut AstValueFactory,
         zone: *mut Zone,
     ) {
-        ReadingScope::<Tagged<PreparseData>>::new::<OnHeapConsumedPreparseData>(this);
+        // DCHECK_EQ(scope->scope_type(), ScopeType::FUNCTION_SCOPE);
+        ReadingScope::new::<OnHeapConsumedPreparseData>(this);
         Self::restore_data_for_scope(this, scope as *mut Scope, ast_value_factory, zone);
         // Check that we consumed all scope data.
+        // DCHECK_EQ(scope_data->remaining_bytes(), 0);
     }
 
     pub unsafe fn restore_data_for_scope(
@@ -1055,6 +1094,7 @@ impl BaseConsumedPreparseData<Tagged<PreparseData>> {
             return;
         }
         // scope_type is stored only in debug mode.
+        // DCHECK_EQ(scope_data->read_uint8(), scope->scope_type());
         check!(
             (*(*this).scope_data.arrow()).has_remaining_bytes(PreparseByteDataConstants::UINT8_SIZE),
             c"scope_data_->HasRemainingBytes(ByteData::kUint8Size)"
@@ -1077,6 +1117,7 @@ impl BaseConsumedPreparseData<Tagged<PreparseData>> {
             // the inner scopes that contain potential access to static private
             // methods. So create it now.
             if var.is_null() {
+                // DCHECK(scope->as_class_scope()->is_anonymous_class());
                 var = ClassScope::declare_class_variable(
                     Scope::as_class_scope_mut(scope),
                     ast_value_factory,
@@ -1086,7 +1127,7 @@ impl BaseConsumedPreparseData<Tagged<PreparseData>> {
                 let mut factory = AstNodeFactory::new(ast_value_factory, zone);
                 let declaration =
                     AstNodeFactory::new_variable_declaration(&raw mut factory, NO_SOURCE_POSITION) as *mut Declaration;
-                <ThreadedListBase<Declaration>>::add(Scope::declarations(scope), declaration);
+                ThreadedListBase::add(Scope::declarations(scope), declaration);
                 Declaration::set_var(declaration, var);
             }
             Variable::set_is_used(var);
@@ -1101,14 +1142,14 @@ impl BaseConsumedPreparseData<Tagged<PreparseData>> {
             }
         }
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
-        let end = <ThreadedListBase<Variable>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let mut var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
+            let mut var = *ThreadedListBaseIterator::deref(&raw mut begin);
             if is_serializable_variable_mode(Variable::mode(var)) {
                 Self::restore_data_for_variable(this, var);
             }
-            <ThreadedListBaseIterator<Variable>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
         Self::restore_data_for_inner_scopes(this, scope, ast_value_factory, zone);
     }
@@ -1128,7 +1169,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
     ) -> *mut ProducedPreparseData {
         // The skippable function *must* be the next function in the data. Use the
         // start position as a sanity check.
-        ReadingScope::<ZoneVectorWrapper>::new::<ZoneConsumedPreparseData>(this);
+        ReadingScope::new::<ZoneConsumedPreparseData>(this);
         check!(
             BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::has_remaining_bytes(
                 (*this).scope_data.arrow(),
@@ -1165,7 +1206,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
         *uses_super_property =
             BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(language_and_super);
         if !has_data {
-            return std::ptr::null_mut::<ProducedPreparseData>();
+            return ptr::null_mut();
         }
         // Retrieve the corresponding PreparseData and associate it to the
         // skipped function. If the skipped functions contains inner functions, those
@@ -1181,9 +1222,11 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
         ast_value_factory: *mut AstValueFactory,
         zone: *mut Zone,
     ) {
-        ReadingScope::<ZoneVectorWrapper>::new::<ZoneConsumedPreparseData>(this);
+        // DCHECK_EQ(scope->scope_type(), ScopeType::FUNCTION_SCOPE);
+        ReadingScope::new::<ZoneConsumedPreparseData>(this);
         Self::restore_data_for_scope(this, scope as *mut Scope, ast_value_factory, zone);
         // Check that we consumed all scope data.
+        // DCHECK_EQ(scope_data->remaining_bytes(), 0);
     }
 
     pub unsafe fn restore_data_for_scope(
@@ -1204,6 +1247,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
             return;
         }
         // scope_type is stored only in debug mode.
+        // DCHECK_EQ(scope_data->read_uint8(), scope->scope_type());
         check!(
             BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::has_remaining_bytes(
                 (*this).scope_data.arrow(),
@@ -1229,6 +1273,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
             // the inner scopes that contain potential access to static private
             // methods. So create it now.
             if var.is_null() {
+                // DCHECK(scope->as_class_scope()->is_anonymous_class());
                 var = ClassScope::declare_class_variable(
                     Scope::as_class_scope_mut(scope),
                     ast_value_factory,
@@ -1238,7 +1283,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
                 let mut factory = AstNodeFactory::new(ast_value_factory, zone);
                 let declaration =
                     AstNodeFactory::new_variable_declaration(&raw mut factory, NO_SOURCE_POSITION) as *mut Declaration;
-                <ThreadedListBase<Declaration>>::add(Scope::declarations(scope), declaration);
+                ThreadedListBase::add(Scope::declarations(scope), declaration);
                 Declaration::set_var(declaration, var);
             }
             Variable::set_is_used(var);
@@ -1253,21 +1298,21 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
             }
         }
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
-        let end = <ThreadedListBase<Variable>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let mut var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
+            let mut var = *ThreadedListBaseIterator::deref(&raw mut begin);
             if is_serializable_variable_mode(Variable::mode(var)) {
                 Self::restore_data_for_variable(this, var);
             }
-            <ThreadedListBaseIterator<Variable>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
         Self::restore_data_for_inner_scopes(this, scope, ast_value_factory, zone);
     }
 }
 
-rt::forward!(BaseConsumedPreparseData<Tagged<PreparseData>> as RestoreDataForScope: restore_data_for_scope(this: *mut Self, scope: *mut Scope, ast_value_factory: *mut AstValueFactory, zone: *mut Zone) = BaseConsumedPreparseData::<Tagged<PreparseData>>::restore_data_for_scope);
-rt::forward!(BaseConsumedPreparseData<ZoneVectorWrapper> as RestoreDataForScope: restore_data_for_scope(this: *mut Self, scope: *mut Scope, ast_value_factory: *mut AstValueFactory, zone: *mut Zone) = BaseConsumedPreparseData::<ZoneVectorWrapper>::restore_data_for_scope);
+rt::forward!(BaseConsumedPreparseData<Tagged<PreparseData>> as RestoreDataForScope: restore_data_for_scope(this: *mut Self, scope: *mut Scope, ast_value_factory: *mut AstValueFactory, zone: *mut Zone) = Self::restore_data_for_scope);
+rt::forward!(BaseConsumedPreparseData<ZoneVectorWrapper> as RestoreDataForScope: restore_data_for_scope(this: *mut Self, scope: *mut Scope, ast_value_factory: *mut AstValueFactory, zone: *mut Zone) = Self::restore_data_for_scope);
 
 pub trait ReadQuarter: Sized {
     unsafe fn read_quarter(this: *mut Self) -> u8;
@@ -1322,7 +1367,7 @@ rt::forward!(OnHeapConsumedPreparseData as GetScopeData<Tagged<PreparseData>>: g
 
 impl OnHeapConsumedPreparseData {
     pub unsafe fn get_child_data(this: *mut Self, zone: *mut Zone, index: i32) -> *mut ProducedPreparseData {
-        let child_data_handle = Handle::<PreparseData>::with_object_local_isolate(
+        let child_data_handle = Handle::with_object_local_isolate(
             PreparseData::get_child((*this).data.arrow().arrow(), index),
             (*this).isolate,
         );
@@ -1335,27 +1380,31 @@ impl OnHeapConsumedPreparseData {
         (*this).base.base.vptr = rt::table!(ON_HEAP_CONSUMED_PREPARSE_DATA_VTABLE);
         (*this).isolate = isolate;
         (*this).data = data;
+        rt::dcheck!(!isolate.is_null());
+        // DCHECK(is_preparse_data(*data));
+        // DCHECK(VerifyDataStart());
     }
 }
 
 impl ZonePreparseData {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, byte_data: *mut Vector<u8>, children_length: i32) {
-        (*this).byte_data = ZoneVector::<u8>::with_first_u8((*byte_data).begin(), (*byte_data).end(), zone);
-        (*this).children = ZoneVector::<*mut Self>::with_size_usize_zone(children_length as usize, zone);
+        (*this).byte_data = ZoneVector::with_first_ptr((*byte_data).begin(), (*byte_data).end(), zone);
+        (*this).children = ZoneVector::with_size_usize_zone(children_length as usize, zone);
     }
 
     pub unsafe fn serialize(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> {
-        let data_size = ZoneVector::<u8>::size(Self::byte_data(this)) as i32;
+        let data_size = ZoneVector::size(Self::byte_data(this)) as i32;
         let child_data_length = Self::children_length(this);
-        let result = FactoryBase::<Factory>::new_preparse_data::<Isolate>(
+        let result = FactoryBase::new_preparse_data::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             data_size,
             child_data_length,
         );
-        PreparseData::copy_in(result.arrow().arrow(), 0, ZoneVector::<u8>::data_mut(Self::byte_data(this)), data_size);
+        PreparseData::copy_in(result.arrow().arrow(), 0, ZoneVector::data_mut(Self::byte_data(this)), data_size);
         for i in 0..child_data_length {
             let child = Self::get_child(this, i);
-            let child_data = DirectHandle::<PreparseData>::from_handle(Self::serialize(child, isolate));
+            rt::dcheck!(!child.is_null());
+            let child_data = DirectHandle::from_handle(Self::serialize(child, isolate));
             PreparseData::set_child(
                 result.arrow().arrow(),
                 i,
@@ -1367,17 +1416,18 @@ impl ZonePreparseData {
     }
 
     pub unsafe fn serialize_local_isolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
-        let data_size = ZoneVector::<u8>::size(Self::byte_data(this)) as i32;
+        let data_size = ZoneVector::size(Self::byte_data(this)) as i32;
         let child_data_length = Self::children_length(this);
-        let result = FactoryBase::<LocalFactory>::new_preparse_data::<LocalIsolate>(
+        let result = FactoryBase::new_preparse_data::<LocalIsolate>(
             LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             data_size,
             child_data_length,
         );
-        PreparseData::copy_in(result.arrow().arrow(), 0, ZoneVector::<u8>::data_mut(Self::byte_data(this)), data_size);
+        PreparseData::copy_in(result.arrow().arrow(), 0, ZoneVector::data_mut(Self::byte_data(this)), data_size);
         for i in 0..child_data_length {
             let child = Self::get_child(this, i);
-            let child_data = DirectHandle::<PreparseData>::from_handle(Self::serialize_local_isolate(child, isolate));
+            rt::dcheck!(!child.is_null());
+            let child_data = DirectHandle::from_handle(Self::serialize_local_isolate(child, isolate));
             PreparseData::set_child(
                 result.arrow().arrow(),
                 i,
@@ -1396,6 +1446,7 @@ impl ZoneConsumedPreparseData {
         (*this).base.base.vptr = rt::table!(ZONE_CONSUMED_PREPARSE_DATA_VTABLE);
         (*this).data = data;
         (*this).scope_data_wrapper = ZoneVectorWrapper::with_data(ZonePreparseData::byte_data((*this).data));
+        // DCHECK(VerifyDataStart());
     }
 
     pub unsafe fn get_scope_data(this: *mut Self) -> ZoneVectorWrapper { (*this).scope_data_wrapper }
@@ -1412,7 +1463,7 @@ impl ZoneConsumedPreparseData {
         );
         let child_data = ZonePreparseData::get_child((*this).data, child_index);
         if child_data.is_null() {
-            return std::ptr::null_mut::<ProducedPreparseData>();
+            return ptr::null_mut();
         }
         ProducedPreparseData::for_zone_preparse_data(child_data, zone)
     }
@@ -1423,6 +1474,7 @@ impl ConsumedPreparseData {
         Self::for_local_isolate(Isolate::main_thread_local_isolate(isolate), data)
     }
 
+    // DCHECK(!data.is_null());
     pub unsafe fn for_local_isolate(
         isolate: *mut LocalIsolate,
         data: Handle<PreparseData>,

@@ -27,22 +27,21 @@
 //
 // From test/unittests/assembler/assembler-x64-unittest.cc
 
+use std::ptr;
 use crate::include::v8_container::Array;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_primitive::{Integer, Number};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrAssemblerX64TestAssemblerMultiByteNopTest, UniquePtrAssemblerX64TestAssemblerX64AVX2Op256bitTest,
@@ -91,8 +90,8 @@ use crate::src::codegen::x64::assembler_x64::{
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::{
     R10, R11, R12, R13, R14, R15, R8, R9, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP, Register, XMM0, XMM1, XMM10, XMM11,
-    XMM12, XMM13, XMM14, XMM15, XMM2, XMM3, XMM4, XMM5, XMM6, XMM7, XMM8, XMM9, XMMRegister, YMM0, YMM1, YMM10, YMM11,
-    YMM12, YMM13, YMM14, YMM15, YMM2, YMM3, YMM4, YMM5, YMM6, YMM7, YMM8, YMM9,
+    XMM12, XMM13, XMM14, XMM15, XMM2, XMM3, XMM4, XMM5, XMM6, XMM7, XMM8, XMM9, YMM0, YMM1, YMM10, YMM11, YMM12, YMM13,
+    YMM14, YMM15, YMM2, YMM3, YMM4, YMM5, YMM6, YMM7, YMM8, YMM9,
 };
 use crate::src::common::globals::{DOUBLE_SIZE, SIMD128_SIZE};
 use crate::src::copies::base::logging::cmp_eq_impl_u32;
@@ -105,7 +104,7 @@ use crate::src::heap::factory::CodeBuilder;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::utils::allocation::JitPermission;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::test_::common::assembler_tester::{TestingAssemblerBuffer, allocate_assembler_buffer};
 use crate::test_::unittests::copies::src::base::logging::{cmp_eq_impl_f32, cmp_eq_impl_u16_u32, cmp_eq_impl_usize};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
@@ -132,7 +131,7 @@ pub struct AssemblerX64TestAssemblerX64ReturnOperationTest {
 
 impl AssemblerX64TestAssemblerX64ReturnOperationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -145,14 +144,14 @@ impl AssemblerX64TestAssemblerX64ReturnOperationTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
             )
         );
         // Assemble a simple function that copies argument 2 and returns it.
-        Assembler::movq::<Register, Register>(masm, RAX, ARG2);
+        Assembler::movq(masm, RAX, ARG2);
         Assembler::nop(masm);
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
@@ -163,7 +162,7 @@ impl AssemblerX64TestAssemblerX64ReturnOperationTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 3, 2);
+        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 3, 2);
         check_eq!(2, result, c"2 == result");
     }
 }
@@ -172,7 +171,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ReturnOperation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 77), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 77), UniquePtrAssemblerX64TestAssemblerX64ReturnOperationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64ReturnOperationTest>, UniquePtrAssemblerX64TestAssemblerX64ReturnOperationTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ReturnOperationTest>::new_assembler_x64_test_assembler_x64_return_operation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ReturnOperation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 77), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 77), UniquePtrAssemblerX64TestAssemblerX64ReturnOperationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64ReturnOperationTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ReturnOperationTest>::new_assembler_x64_test_assembler_x64_return_operation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -208,7 +207,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_RETURN_OPERATION_TEST_VTABLE: rt::Co
     rt::VTable<AssemblerX64TestAssemblerX64ReturnOperationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64ReturnOperationTestVtable {
         destroy: AssemblerX64TestAssemblerX64ReturnOperationTest::destroy,
         delete: |p0| unsafe {
@@ -230,7 +229,7 @@ pub struct AssemblerX64TestAssemblerX64StackOperationsTest {
 
 impl AssemblerX64TestAssemblerX64StackOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -243,7 +242,7 @@ impl AssemblerX64TestAssemblerX64StackOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -253,7 +252,7 @@ impl AssemblerX64TestAssemblerX64StackOperationsTest {
         // We compile without stack frame pointers, so the gdb debugger shows
         // incorrect stack frames when debugging this function (which has them).
         Assembler::pushq(masm, RBP);
-        Assembler::movq::<Register, Register>(masm, RBP, RSP);
+        Assembler::movq(masm, RBP, RSP);
         Assembler::pushq(masm, ARG2); // Value at (rbp - 8)
         Assembler::pushq(masm, ARG2); // Value at (rbp - 16)
         Assembler::pushq(masm, ARG1); // Value at (rbp - 24)
@@ -271,7 +270,7 @@ impl AssemblerX64TestAssemblerX64StackOperationsTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 3, 2);
+        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 3, 2);
         check_eq!(2, result, c"2 == result");
     }
 }
@@ -281,7 +280,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_STACK_OPERATIONS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_stack_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_STACK_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64StackOperations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 95), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 95), UniquePtrAssemblerX64TestAssemblerX64StackOperationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64StackOperationsTest>, UniquePtrAssemblerX64TestAssemblerX64StackOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64StackOperationsTest>::new_assembler_x64_test_assembler_x64_stack_operations_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64StackOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 95), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 95), UniquePtrAssemblerX64TestAssemblerX64StackOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64StackOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64StackOperationsTest>::new_assembler_x64_test_assembler_x64_stack_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -317,7 +316,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_STACK_OPERATIONS_TEST_VTABLE: rt::Co
     rt::VTable<AssemblerX64TestAssemblerX64StackOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64StackOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64StackOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -339,7 +338,7 @@ pub struct AssemblerX64TestAssemblerX64ArithmeticOperationsTest {
 
 impl AssemblerX64TestAssemblerX64ArithmeticOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -352,15 +351,15 @@ impl AssemblerX64TestAssemblerX64ArithmeticOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
             )
         );
         // Assemble a simple function that adds arguments returning the sum.
-        Assembler::movq::<Register, Register>(masm, RAX, ARG2);
-        Assembler::addq::<Register, Register>(masm, RAX, ARG1);
+        Assembler::movq(masm, RAX, ARG2);
+        Assembler::addq_register_register(masm, RAX, ARG1);
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(masm, TestWithIsolate::i_isolate(this as *const TestWithIsolate), &raw mut desc);
@@ -370,7 +369,7 @@ impl AssemblerX64TestAssemblerX64ArithmeticOperationsTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 3, 2);
+        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 3, 2);
         check_eq!(5, result, c"5 == result");
     }
 }
@@ -380,40 +379,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_ARITHMETIC_OPERATIONS_TEST_TEST_INFO
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_arithmetic_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_ARITHMETIC_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AssemblerX64ArithmeticOperations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                123,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                123,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                123,
-            ),
-            UniquePtrAssemblerX64TestAssemblerX64ArithmeticOperationsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AssemblerX64TestAssemblerX64ArithmeticOperationsTest>,
-                    UniquePtrAssemblerX64TestAssemblerX64ArithmeticOperationsTest,
-                >(TestFactoryImpl::<
-                    AssemblerX64TestAssemblerX64ArithmeticOperationsTest,
-                >::new_assembler_x64_test_assembler_x64_arithmetic_operations_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ArithmeticOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 123), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 123), UniquePtrAssemblerX64TestAssemblerX64ArithmeticOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64ArithmeticOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ArithmeticOperationsTest>::new_assembler_x64_test_assembler_x64_arithmetic_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -451,7 +417,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_ARITHMETIC_OPERATIONS_TEST_VTABLE: r
     rt::VTable<AssemblerX64TestAssemblerX64ArithmeticOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64ArithmeticOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64ArithmeticOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -473,7 +439,7 @@ pub struct AssemblerX64TestAssemblerX64CmpbOperationTest {
 
 impl AssemblerX64TestAssemblerX64CmpbOperationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -486,7 +452,7 @@ impl AssemblerX64TestAssemblerX64CmpbOperationTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -497,10 +463,10 @@ impl AssemblerX64TestAssemblerX64CmpbOperationTest {
         // on Linux, it compares rdi with rsi which requires REX prefix.
 
         let mut done = Label::new();
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(1));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(1));
         Assembler::cmpb_register(masm, ARG1, ARG2);
         Assembler::j(masm, Condition::Equal, &raw mut done, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(0));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(0));
         Assembler::bind(masm, &raw mut done);
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
@@ -512,9 +478,9 @@ impl AssemblerX64TestAssemblerX64CmpbOperationTest {
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
         let mut result =
-            GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 0x1002, 0x2002);
+            GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 0x1002, 0x2002);
         check_eq!(1, result, c"1 == result");
-        result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 0x1002, 0x2003);
+        result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 0x1002, 0x2003);
         check_eq!(0, result, c"0 == result");
     }
 }
@@ -523,7 +489,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_CMPB_OPERATION_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_cmpb_operation_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_CMPB_OPERATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64CmpbOperation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 141), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 141), UniquePtrAssemblerX64TestAssemblerX64CmpbOperationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64CmpbOperationTest>, UniquePtrAssemblerX64TestAssemblerX64CmpbOperationTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64CmpbOperationTest>::new_assembler_x64_test_assembler_x64_cmpb_operation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64CmpbOperation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 141), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 141), UniquePtrAssemblerX64TestAssemblerX64CmpbOperationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64CmpbOperationTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64CmpbOperationTest>::new_assembler_x64_test_assembler_x64_cmpb_operation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -559,7 +525,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_CMPB_OPERATION_TEST_VTABLE: rt::Cons
     rt::VTable<AssemblerX64TestAssemblerX64CmpbOperationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64CmpbOperationTestVtable {
         destroy: AssemblerX64TestAssemblerX64CmpbOperationTest::destroy,
         delete: |p0| unsafe {
@@ -581,7 +547,7 @@ pub struct AssemblerX64TestAssemblerX64ImulOperationTest {
 
 impl AssemblerX64TestAssemblerX64ImulOperationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -594,7 +560,7 @@ impl AssemblerX64TestAssemblerX64ImulOperationTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -602,9 +568,9 @@ impl AssemblerX64TestAssemblerX64ImulOperationTest {
         );
         // Assemble a simple function that multiplies arguments returning the high
         // word.
-        Assembler::movq::<Register, Register>(masm, RAX, ARG2);
+        Assembler::movq(masm, RAX, ARG2);
         Assembler::imulq_register(masm, ARG1);
-        Assembler::movq::<Register, Register>(masm, RAX, RDX);
+        Assembler::movq(masm, RAX, RDX);
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(masm, TestWithIsolate::i_isolate(this as *const TestWithIsolate), &raw mut desc);
@@ -614,12 +580,15 @@ impl AssemblerX64TestAssemblerX64ImulOperationTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        let mut result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 3, 2);
+        let mut result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 3, 2);
         check_eq!(0, result, c"0 == result");
-        result =
-            GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 0x100000000, 0x100000000);
+        result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(
+            &raw mut f,
+            0x100000000,
+            0x100000000,
+        );
         check_eq!(1, result, c"1 == result");
-        result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(
+        result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(
             &raw mut f,
             -0x100000000,
             0x100000000,
@@ -632,7 +601,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_IMUL_OPERATION_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_imul_operation_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_IMUL_OPERATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ImulOperation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 168), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 168), UniquePtrAssemblerX64TestAssemblerX64ImulOperationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64ImulOperationTest>, UniquePtrAssemblerX64TestAssemblerX64ImulOperationTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ImulOperationTest>::new_assembler_x64_test_assembler_x64_imul_operation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ImulOperation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 168), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 168), UniquePtrAssemblerX64TestAssemblerX64ImulOperationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64ImulOperationTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ImulOperationTest>::new_assembler_x64_test_assembler_x64_imul_operation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -668,7 +637,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_IMUL_OPERATION_TEST_VTABLE: rt::Cons
     rt::VTable<AssemblerX64TestAssemblerX64ImulOperationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64ImulOperationTestVtable {
         destroy: AssemblerX64TestAssemblerX64ImulOperationTest::destroy,
         delete: |p0| unsafe {
@@ -690,7 +659,7 @@ pub struct AssemblerX64TestAssemblerX64testbwqOperationTest {
 
 impl AssemblerX64TestAssemblerX64testbwqOperationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -703,7 +672,7 @@ impl AssemblerX64TestAssemblerX64testbwqOperationTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -720,16 +689,16 @@ impl AssemblerX64TestAssemblerX64testbwqOperationTest {
         let mut bad = Label::new();
         let mut done = Label::new();
         // Test immediate testb and testw
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(2));
-        Assembler::movq::<Register, Immediate>(masm, RBX, Immediate::new(4));
-        Assembler::movq::<Register, Immediate>(masm, RCX, Immediate::new(8));
-        Assembler::movq::<Register, Immediate>(masm, RDX, Immediate::new(16));
-        Assembler::movq::<Register, Immediate>(masm, RSI, Immediate::new(32));
-        Assembler::movq::<Register, Immediate>(masm, RDI, Immediate::new(64));
-        Assembler::movq::<Register, Immediate>(masm, R10, Immediate::new(128));
-        Assembler::movq::<Register, Immediate>(masm, R11, Immediate::new(0));
-        Assembler::movq::<Register, Immediate>(masm, R12, Immediate::new(0));
-        Assembler::movq::<Register, Immediate>(masm, R13, Immediate::new(0));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(2));
+        Assembler::movq_immediate_register(masm, RBX, Immediate::new(4));
+        Assembler::movq_immediate_register(masm, RCX, Immediate::new(8));
+        Assembler::movq_immediate_register(masm, RDX, Immediate::new(16));
+        Assembler::movq_immediate_register(masm, RSI, Immediate::new(32));
+        Assembler::movq_immediate_register(masm, RDI, Immediate::new(64));
+        Assembler::movq_immediate_register(masm, R10, Immediate::new(128));
+        Assembler::movq_immediate_register(masm, R11, Immediate::new(0));
+        Assembler::movq_immediate_register(masm, R12, Immediate::new(0));
+        Assembler::movq_immediate_register(masm, R13, Immediate::new(0));
         Assembler::testb_immediate(masm, RAX, Immediate::new(2));
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
         Assembler::testb_immediate(masm, RBX, Immediate::new(4));
@@ -759,55 +728,55 @@ impl AssemblerX64TestAssemblerX64testbwqOperationTest {
         Assembler::testw_immediate(masm, R10, Immediate::new(128));
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
         // Test reg, reg testb and testw
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(2));
-        Assembler::movq::<Register, Immediate>(masm, RBX, Immediate::new(2));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(2));
+        Assembler::movq_immediate_register(masm, RBX, Immediate::new(2));
         Assembler::testb_register(masm, RAX, RBX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RBX, Immediate::new(4));
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(4));
+        Assembler::movq_immediate_register(masm, RBX, Immediate::new(4));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(4));
         Assembler::testb_register(masm, RBX, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(8));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(8));
         Assembler::testb_register(masm, RCX, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(16));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(16));
         Assembler::testb_register(masm, RDX, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(32));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(32));
         Assembler::testb_register(masm, RSI, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(64));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(64));
         Assembler::testb_register(masm, RDI, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(128));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(128));
         Assembler::testb_register(masm, R10, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(2));
-        Assembler::movq::<Register, Immediate>(masm, RBX, Immediate::new(2));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(2));
+        Assembler::movq_immediate_register(masm, RBX, Immediate::new(2));
         Assembler::testw_register(masm, RAX, RBX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RBX, Immediate::new(4));
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(4));
+        Assembler::movq_immediate_register(masm, RBX, Immediate::new(4));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(4));
         Assembler::testw_register(masm, RBX, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(8));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(8));
         Assembler::testw_register(masm, RCX, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(16));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(16));
         Assembler::testw_register(masm, RDX, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(32));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(32));
         Assembler::testw_register(masm, RSI, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(64));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(64));
         Assembler::testw_register(masm, RDI, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(128));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(128));
         Assembler::testw_register(masm, R10, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
         // Test diffrrent extended register coding combinations.
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(5));
-        Assembler::movq::<Register, Immediate>(masm, R11, Immediate::new(5));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(5));
+        Assembler::movq_immediate_register(masm, R11, Immediate::new(5));
         Assembler::testb_register(masm, R11, RAX);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
         Assembler::testb_register(masm, RAX, R11);
@@ -816,9 +785,9 @@ impl AssemblerX64TestAssemblerX64testbwqOperationTest {
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
         Assembler::testw_register(masm, RAX, R11);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, R11, Immediate::new(3));
-        Assembler::movq::<Register, Immediate>(masm, R12, Immediate::new(3));
-        Assembler::movq::<Register, Immediate>(masm, RDI, Immediate::new(3));
+        Assembler::movq_immediate_register(masm, R11, Immediate::new(3));
+        Assembler::movq_immediate_register(masm, R12, Immediate::new(3));
+        Assembler::movq_immediate_register(masm, RDI, Immediate::new(3));
         Assembler::testb_register(masm, R12, RDI);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
         Assembler::testb_register(masm, RDI, R12);
@@ -832,15 +801,15 @@ impl AssemblerX64TestAssemblerX64testbwqOperationTest {
         Assembler::testw_register(masm, R11, R12);
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
         // Test sign-extended imediate tests
-        Assembler::movq::<Register, Immediate>(masm, R11, Immediate::new(2));
+        Assembler::movq_immediate_register(masm, R11, Immediate::new(2));
         Assembler::shlq_register(masm, R11, Immediate::new(32));
-        Assembler::testq_register::<Immediate>(masm, R11, Immediate::new(-1));
+        Assembler::testq_register_immediate(masm, R11, Immediate::new(-1));
         Assembler::j(masm, Condition::ZERO, &raw mut bad, LabelDistance::Far);
         // All tests passed
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(1));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(1));
         Assembler::jmp(masm, &raw mut done, LabelDistance::Far);
         Assembler::bind(masm, &raw mut bad);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(0));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(0));
         Assembler::bind(masm, &raw mut done);
         Assembler::popq(masm, R15);
         Assembler::popq(masm, R14);
@@ -858,7 +827,7 @@ impl AssemblerX64TestAssemblerX64testbwqOperationTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 0, 0);
+        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 0, 0);
         check_eq!(1, result, c"1 == result");
     }
 }
@@ -868,7 +837,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64TESTBWQ_OPERATION_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_assembler_x64_test_assembler_x64testbwq_operation_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64TESTBWQ_OPERATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64testbwqOperation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 192), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 192), UniquePtrAssemblerX64TestAssemblerX64testbwqOperationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64testbwqOperationTest>, UniquePtrAssemblerX64TestAssemblerX64testbwqOperationTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64testbwqOperationTest>::new_assembler_x64_test_assembler_x64testbwq_operation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64testbwqOperation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 192), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 192), UniquePtrAssemblerX64TestAssemblerX64testbwqOperationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64testbwqOperationTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64testbwqOperationTest>::new_assembler_x64_test_assembler_x64testbwq_operation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -904,7 +873,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64TESTBWQ_OPERATION_TEST_VTABLE: rt::Co
     rt::VTable<AssemblerX64TestAssemblerX64testbwqOperationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64testbwqOperationTestVtable {
         destroy: AssemblerX64TestAssemblerX64testbwqOperationTest::destroy,
         delete: |p0| unsafe {
@@ -926,7 +895,7 @@ pub struct AssemblerX64TestAssemblerX64XchglOperationsTest {
 
 impl AssemblerX64TestAssemblerX64XchglOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -939,22 +908,22 @@ impl AssemblerX64TestAssemblerX64XchglOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
             )
         );
-        Assembler::movq::<Register, Operand>(masm, RAX, {
+        Assembler::movq_operand(masm, RAX, {
             rt::local!(v = Operand::construct(ARG1, 0));
             *v
         });
-        Assembler::movq::<Register, Operand>(masm, R11, {
+        Assembler::movq_operand(masm, R11, {
             rt::local!(v = Operand::construct(ARG2, 0));
             *v
         });
         Assembler::xchgl_register(masm, RAX, R11);
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm,
             {
                 rt::local!(v = Operand::construct(ARG1, 0));
@@ -962,7 +931,7 @@ impl AssemblerX64TestAssemblerX64XchglOperationsTest {
             },
             RAX,
         );
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm,
             {
                 rt::local!(v = Operand::construct(ARG2, 0));
@@ -981,7 +950,7 @@ impl AssemblerX64TestAssemblerX64XchglOperationsTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_usize_ptr_usize(
+        GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_with_2_args_4(
             &raw mut f,
             &raw mut left,
             &raw mut right,
@@ -998,7 +967,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_XCHGL_OPERATIONS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_xchgl_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_XCHGL_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64XchglOperations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 356), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 356), UniquePtrAssemblerX64TestAssemblerX64XchglOperationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64XchglOperationsTest>, UniquePtrAssemblerX64TestAssemblerX64XchglOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64XchglOperationsTest>::new_assembler_x64_test_assembler_x64_xchgl_operations_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64XchglOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 356), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 356), UniquePtrAssemblerX64TestAssemblerX64XchglOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64XchglOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64XchglOperationsTest>::new_assembler_x64_test_assembler_x64_xchgl_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1034,7 +1003,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_XCHGL_OPERATIONS_TEST_VTABLE: rt::Co
     rt::VTable<AssemblerX64TestAssemblerX64XchglOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64XchglOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64XchglOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -1056,7 +1025,7 @@ pub struct AssemblerX64TestAssemblerX64OrlOperationsTest {
 
 impl AssemblerX64TestAssemblerX64OrlOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1069,13 +1038,13 @@ impl AssemblerX64TestAssemblerX64OrlOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
             )
         );
-        Assembler::movq::<Register, Operand>(masm, RAX, {
+        Assembler::movq_operand(masm, RAX, {
             rt::local!(v = Operand::construct(ARG2, 0));
             *v
         });
@@ -1098,7 +1067,7 @@ impl AssemblerX64TestAssemblerX64OrlOperationsTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_usize_ptr_usize(
+        GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_with_2_args_4(
             &raw mut f,
             &raw mut left,
             &raw mut right,
@@ -1112,7 +1081,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_ORL_OPERATIONS_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_orl_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_ORL_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64OrlOperations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 380)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 380), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 380), UniquePtrAssemblerX64TestAssemblerX64OrlOperationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64OrlOperationsTest>, UniquePtrAssemblerX64TestAssemblerX64OrlOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64OrlOperationsTest>::new_assembler_x64_test_assembler_x64_orl_operations_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64OrlOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 380)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 380), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 380), UniquePtrAssemblerX64TestAssemblerX64OrlOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64OrlOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64OrlOperationsTest>::new_assembler_x64_test_assembler_x64_orl_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1148,7 +1117,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_ORL_OPERATIONS_TEST_VTABLE: rt::Cons
     rt::VTable<AssemblerX64TestAssemblerX64OrlOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64OrlOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64OrlOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -1170,7 +1139,7 @@ pub struct AssemblerX64TestAssemblerX64RollOperationsTest {
 
 impl AssemblerX64TestAssemblerX64RollOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1183,13 +1152,13 @@ impl AssemblerX64TestAssemblerX64RollOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
             )
         );
-        Assembler::movq::<Register, Register>(masm, RAX, ARG1);
+        Assembler::movq(masm, RAX, ARG1);
         Assembler::roll_register(masm, RAX, Immediate::new(1));
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
@@ -1212,7 +1181,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_ROLL_OPERATIONS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_roll_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_ROLL_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64RollOperations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 400)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 400), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 400), UniquePtrAssemblerX64TestAssemblerX64RollOperationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64RollOperationsTest>, UniquePtrAssemblerX64TestAssemblerX64RollOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64RollOperationsTest>::new_assembler_x64_test_assembler_x64_roll_operations_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64RollOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 400)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 400), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 400), UniquePtrAssemblerX64TestAssemblerX64RollOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64RollOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64RollOperationsTest>::new_assembler_x64_test_assembler_x64_roll_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1248,7 +1217,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_ROLL_OPERATIONS_TEST_VTABLE: rt::Con
     rt::VTable<AssemblerX64TestAssemblerX64RollOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64RollOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64RollOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -1270,7 +1239,7 @@ pub struct AssemblerX64TestAssemblerX64SublOperationsTest {
 
 impl AssemblerX64TestAssemblerX64SublOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1283,13 +1252,13 @@ impl AssemblerX64TestAssemblerX64SublOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
             )
         );
-        Assembler::movq::<Register, Operand>(masm, RAX, {
+        Assembler::movq_operand(masm, RAX, {
             rt::local!(v = Operand::construct(ARG2, 0));
             *v
         });
@@ -1312,7 +1281,7 @@ impl AssemblerX64TestAssemblerX64SublOperationsTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_usize_ptr_usize(
+        GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_with_2_args_4(
             &raw mut f,
             &raw mut left,
             &raw mut right,
@@ -1327,7 +1296,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SUBL_OPERATIONS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_subl_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_SUBL_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64SublOperations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 418), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 418), UniquePtrAssemblerX64TestAssemblerX64SublOperationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64SublOperationsTest>, UniquePtrAssemblerX64TestAssemblerX64SublOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64SublOperationsTest>::new_assembler_x64_test_assembler_x64_subl_operations_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64SublOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 418), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 418), UniquePtrAssemblerX64TestAssemblerX64SublOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64SublOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64SublOperationsTest>::new_assembler_x64_test_assembler_x64_subl_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1363,7 +1332,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SUBL_OPERATIONS_TEST_VTABLE: rt::Con
     rt::VTable<AssemblerX64TestAssemblerX64SublOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64SublOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64SublOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -1385,7 +1354,7 @@ pub struct AssemblerX64TestAssemblerX64TestlOperationsTest {
 
 impl AssemblerX64TestAssemblerX64TestlOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1398,7 +1367,7 @@ impl AssemblerX64TestAssemblerX64TestlOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -1406,12 +1375,12 @@ impl AssemblerX64TestAssemblerX64TestlOperationsTest {
         );
         // Set rax with the ZF flag of the testl instruction.
         let mut done = Label::new();
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(1));
-        Assembler::movq::<Register, Operand>(masm, R11, {
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(1));
+        Assembler::movq_operand(masm, R11, {
             rt::local!(v = Operand::construct(ARG2, 0));
             *v
         });
-        Assembler::testl_2::<Operand, Register>(
+        Assembler::testl_2::<Operand, _>(
             masm,
             {
                 rt::local!(v = Operand::construct(ARG1, 0));
@@ -1420,7 +1389,7 @@ impl AssemblerX64TestAssemblerX64TestlOperationsTest {
             R11,
         );
         Assembler::j(masm, Condition::ZERO, &raw mut done, LabelDistance::Near);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(0));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(0));
         Assembler::bind(masm, &raw mut done);
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
@@ -1433,7 +1402,7 @@ impl AssemblerX64TestAssemblerX64TestlOperationsTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        let result = GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_usize_ptr_usize(
+        let result = GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_with_2_args_4(
             &raw mut f,
             &raw mut left,
             &raw mut right,
@@ -1448,7 +1417,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_TESTL_OPERATIONS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_testl_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_TESTL_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64TestlOperations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 438)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 438), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 438), UniquePtrAssemblerX64TestAssemblerX64TestlOperationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64TestlOperationsTest>, UniquePtrAssemblerX64TestAssemblerX64TestlOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64TestlOperationsTest>::new_assembler_x64_test_assembler_x64_testl_operations_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64TestlOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 438)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 438), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 438), UniquePtrAssemblerX64TestAssemblerX64TestlOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64TestlOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64TestlOperationsTest>::new_assembler_x64_test_assembler_x64_testl_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1484,7 +1453,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_TESTL_OPERATIONS_TEST_VTABLE: rt::Co
     rt::VTable<AssemblerX64TestAssemblerX64TestlOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64TestlOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64TestlOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -1506,7 +1475,7 @@ pub struct AssemblerX64TestAssemblerX64TestwOperationsTest {
 
 impl AssemblerX64TestAssemblerX64TestwOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1519,7 +1488,7 @@ impl AssemblerX64TestAssemblerX64TestwOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -1527,7 +1496,7 @@ impl AssemblerX64TestAssemblerX64TestwOperationsTest {
         );
         // Set rax with the ZF flag of the testl instruction.
         let mut done = Label::new();
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(1));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(1));
         Assembler::testw_operand(
             masm,
             {
@@ -1537,7 +1506,7 @@ impl AssemblerX64TestAssemblerX64TestwOperationsTest {
             Immediate::new(0xF0F0),
         );
         Assembler::j(masm, Condition::NOT_ZERO, &raw mut done, LabelDistance::Near);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(0));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(0));
         Assembler::bind(masm, &raw mut done);
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
@@ -1560,7 +1529,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_TESTW_OPERATIONS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_testw_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_TESTW_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64TestwOperations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 463), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 463), UniquePtrAssemblerX64TestAssemblerX64TestwOperationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64TestwOperationsTest>, UniquePtrAssemblerX64TestAssemblerX64TestwOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64TestwOperationsTest>::new_assembler_x64_test_assembler_x64_testw_operations_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64TestwOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 463), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 463), UniquePtrAssemblerX64TestAssemblerX64TestwOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64TestwOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64TestwOperationsTest>::new_assembler_x64_test_assembler_x64_testw_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1596,7 +1565,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_TESTW_OPERATIONS_TEST_VTABLE: rt::Co
     rt::VTable<AssemblerX64TestAssemblerX64TestwOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64TestwOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64TestwOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -1618,7 +1587,7 @@ pub struct AssemblerX64TestAssemblerX64XorlOperationsTest {
 
 impl AssemblerX64TestAssemblerX64XorlOperationsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1631,13 +1600,13 @@ impl AssemblerX64TestAssemblerX64XorlOperationsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
             )
         );
-        Assembler::movq::<Register, Operand>(masm, RAX, {
+        Assembler::movq_operand(masm, RAX, {
             rt::local!(v = Operand::construct(ARG2, 0));
             *v
         });
@@ -1660,7 +1629,7 @@ impl AssemblerX64TestAssemblerX64XorlOperationsTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_usize_ptr_usize(
+        GeneratedCode::<unsafe fn(*mut usize, *mut usize) -> usize>::call_with_2_args_4(
             &raw mut f,
             &raw mut left,
             &raw mut right,
@@ -1675,7 +1644,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_XORL_OPERATIONS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_xorl_operations_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_XORL_OPERATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64XorlOperations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 488), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 488), UniquePtrAssemblerX64TestAssemblerX64XorlOperationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64XorlOperationsTest>, UniquePtrAssemblerX64TestAssemblerX64XorlOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64XorlOperationsTest>::new_assembler_x64_test_assembler_x64_xorl_operations_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64XorlOperations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 488), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 488), UniquePtrAssemblerX64TestAssemblerX64XorlOperationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64XorlOperationsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64XorlOperationsTest>::new_assembler_x64_test_assembler_x64_xorl_operations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1711,7 +1680,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_XORL_OPERATIONS_TEST_VTABLE: rt::Con
     rt::VTable<AssemblerX64TestAssemblerX64XorlOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64XorlOperationsTestVtable {
         destroy: AssemblerX64TestAssemblerX64XorlOperationsTest::destroy,
         delete: |p0| unsafe {
@@ -1733,7 +1702,7 @@ pub struct AssemblerX64TestAssemblerX64MemoryOperandsTest {
 
 impl AssemblerX64TestAssemblerX64MemoryOperandsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1746,7 +1715,7 @@ impl AssemblerX64TestAssemblerX64MemoryOperandsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -1754,12 +1723,12 @@ impl AssemblerX64TestAssemblerX64MemoryOperandsTest {
         );
         // Assemble a simple function that copies argument 2 and returns it.
         Assembler::pushq(masm, RBP);
-        Assembler::movq::<Register, Register>(masm, RBP, RSP);
+        Assembler::movq(masm, RBP, RSP);
         Assembler::pushq(masm, ARG2); // Value at (rbp - 8)
         Assembler::pushq(masm, ARG2); // Value at (rbp - 16)
         Assembler::pushq(masm, ARG1); // Value at (rbp - 24)
         let stack_element_size: i32 = 8;
-        Assembler::movq::<Register, Operand>(masm, RAX, {
+        Assembler::movq_operand(masm, RAX, {
             rt::local!(v = Operand::construct(RBP, -3 * stack_element_size));
             *v
         });
@@ -1777,7 +1746,7 @@ impl AssemblerX64TestAssemblerX64MemoryOperandsTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 3, 2);
+        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 3, 2);
         check_eq!(3, result, c"3 == result");
     }
 }
@@ -1787,7 +1756,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_MEMORY_OPERANDS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_memory_operands_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_MEMORY_OPERANDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64MemoryOperands".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 508), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 508), UniquePtrAssemblerX64TestAssemblerX64MemoryOperandsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64MemoryOperandsTest>, UniquePtrAssemblerX64TestAssemblerX64MemoryOperandsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64MemoryOperandsTest>::new_assembler_x64_test_assembler_x64_memory_operands_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64MemoryOperands".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 508), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 508), UniquePtrAssemblerX64TestAssemblerX64MemoryOperandsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64MemoryOperandsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64MemoryOperandsTest>::new_assembler_x64_test_assembler_x64_memory_operands_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1823,7 +1792,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_MEMORY_OPERANDS_TEST_VTABLE: rt::Con
     rt::VTable<AssemblerX64TestAssemblerX64MemoryOperandsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64MemoryOperandsTestVtable {
         destroy: AssemblerX64TestAssemblerX64MemoryOperandsTest::destroy,
         delete: |p0| unsafe {
@@ -1845,7 +1814,7 @@ pub struct AssemblerX64TestAssemblerX64ControlFlowTest {
 
 impl AssemblerX64TestAssemblerX64ControlFlowTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1858,7 +1827,7 @@ impl AssemblerX64TestAssemblerX64ControlFlowTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -1866,11 +1835,11 @@ impl AssemblerX64TestAssemblerX64ControlFlowTest {
         );
         // Assemble a simple function that copies argument 1 and returns it.
         Assembler::pushq(masm, RBP);
-        Assembler::movq::<Register, Register>(masm, RBP, RSP);
-        Assembler::movq::<Register, Register>(masm, RAX, ARG1);
+        Assembler::movq(masm, RBP, RSP);
+        Assembler::movq(masm, RAX, ARG1);
         let mut target = Label::new();
         Assembler::jmp(masm, &raw mut target, LabelDistance::Far);
-        Assembler::movq::<Register, Register>(masm, RAX, ARG2);
+        Assembler::movq(masm, RAX, ARG2);
         Assembler::bind(masm, &raw mut target);
         Assembler::popq(masm, RBP);
         Assembler::ret(masm, 0);
@@ -1882,7 +1851,7 @@ impl AssemblerX64TestAssemblerX64ControlFlowTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             TestingAssemblerBuffer::start(buffer.arrow()),
         );
-        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_isize_isize_i32(&raw mut f, 3, 2);
+        let result = GeneratedCode::<unsafe fn(isize, isize) -> i32>::call_with_2_args_i32_2(&raw mut f, 3, 2);
         check_eq!(3, result, c"3 == result");
     }
 }
@@ -1891,7 +1860,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_CONTROL_FLOW_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_control_flow_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_CONTROL_FLOW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ControlFlow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 538)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 538), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 538), UniquePtrAssemblerX64TestAssemblerX64ControlFlowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64ControlFlowTest>, UniquePtrAssemblerX64TestAssemblerX64ControlFlowTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ControlFlowTest>::new_assembler_x64_test_assembler_x64_control_flow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ControlFlow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 538)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 538), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 538), UniquePtrAssemblerX64TestAssemblerX64ControlFlowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64ControlFlowTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ControlFlowTest>::new_assembler_x64_test_assembler_x64_control_flow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1927,7 +1896,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_CONTROL_FLOW_TEST_VTABLE: rt::Const<
     rt::VTable<AssemblerX64TestAssemblerX64ControlFlowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64ControlFlowTestVtable {
         destroy: AssemblerX64TestAssemblerX64ControlFlowTest::destroy,
         delete: |p0| unsafe {
@@ -1949,7 +1918,7 @@ pub struct AssemblerX64TestAssemblerX64LoopImmediatesTest {
 
 impl AssemblerX64TestAssemblerX64LoopImmediatesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -1962,7 +1931,7 @@ impl AssemblerX64TestAssemblerX64LoopImmediatesTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -1970,34 +1939,34 @@ impl AssemblerX64TestAssemblerX64LoopImmediatesTest {
         );
         // Assemble two loops using rax as counter, and verify the ending counts.
         let mut fail = Label::new();
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(-3));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(-3));
         let mut loop1_test = Label::new();
         let mut loop1_body = Label::new();
         Assembler::jmp(masm, &raw mut loop1_test, LabelDistance::Far);
         Assembler::bind(masm, &raw mut loop1_body);
-        Assembler::addq::<Register, Immediate>(masm, RAX, Immediate::new(7));
+        Assembler::addq_immediate_register(masm, RAX, Immediate::new(7));
         Assembler::bind(masm, &raw mut loop1_test);
-        Assembler::cmpq::<Register, Immediate>(masm, RAX, Immediate::new(20));
+        Assembler::cmpq_register_immediate(masm, RAX, Immediate::new(20));
         Assembler::j(masm, Condition::LessEqual, &raw mut loop1_body, LabelDistance::Far);
         // Did the loop terminate with the expected value?
-        Assembler::cmpq::<Register, Immediate>(masm, RAX, Immediate::new(25));
+        Assembler::cmpq_register_immediate(masm, RAX, Immediate::new(25));
         Assembler::j(masm, Condition::NotEqual, &raw mut fail, LabelDistance::Far);
         let mut loop2_test = Label::new();
         let mut loop2_body = Label::new();
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(0x11FEED00));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(0x11FEED00));
         Assembler::jmp(masm, &raw mut loop2_test, LabelDistance::Far);
         Assembler::bind(masm, &raw mut loop2_body);
-        Assembler::addq::<Register, Immediate>(masm, RAX, Immediate::new(-0x1100));
+        Assembler::addq_immediate_register(masm, RAX, Immediate::new(-0x1100));
         Assembler::bind(masm, &raw mut loop2_test);
-        Assembler::cmpq::<Register, Immediate>(masm, RAX, Immediate::new(0x11FE8000));
+        Assembler::cmpq_register_immediate(masm, RAX, Immediate::new(0x11FE8000));
         Assembler::j(masm, Condition::Greater, &raw mut loop2_body, LabelDistance::Far);
         // Did the loop terminate with the expected value?
-        Assembler::cmpq::<Register, Immediate>(masm, RAX, Immediate::new(0x11FE7600));
+        Assembler::cmpq_register_immediate(masm, RAX, Immediate::new(0x11FE7600));
         Assembler::j(masm, Condition::NotEqual, &raw mut fail, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(1));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(1));
         Assembler::ret(masm, 0);
         Assembler::bind(masm, &raw mut fail);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(0));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(0));
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(masm, TestWithIsolate::i_isolate(this as *const TestWithIsolate), &raw mut desc);
@@ -2017,7 +1986,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_LOOP_IMMEDIATES_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_loop_immediates_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_LOOP_IMMEDIATES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64LoopImmediates".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 563)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 563), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 563), UniquePtrAssemblerX64TestAssemblerX64LoopImmediatesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64LoopImmediatesTest>, UniquePtrAssemblerX64TestAssemblerX64LoopImmediatesTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64LoopImmediatesTest>::new_assembler_x64_test_assembler_x64_loop_immediates_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64LoopImmediates".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 563)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 563), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 563), UniquePtrAssemblerX64TestAssemblerX64LoopImmediatesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64LoopImmediatesTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64LoopImmediatesTest>::new_assembler_x64_test_assembler_x64_loop_immediates_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2053,7 +2022,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_LOOP_IMMEDIATES_TEST_VTABLE: rt::Con
     rt::VTable<AssemblerX64TestAssemblerX64LoopImmediatesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64LoopImmediatesTestVtable {
         destroy: AssemblerX64TestAssemblerX64LoopImmediatesTest::destroy,
         delete: |p0| unsafe {
@@ -2347,7 +2316,7 @@ pub static ASSEMBLER_X64_TEST_OPERAND_REGISTER_DEPENDENCY_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_assembler_x64_test_operand_register_dependency_test_test_info() {
     *ASSEMBLER_X64_TEST_OPERAND_REGISTER_DEPENDENCY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OperandRegisterDependency".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 610)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 610), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 610), UniquePtrAssemblerX64TestOperandRegisterDependencyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestOperandRegisterDependencyTest>, UniquePtrAssemblerX64TestOperandRegisterDependencyTest>(TestFactoryImpl::<AssemblerX64TestOperandRegisterDependencyTest>::new_assembler_x64_test_operand_register_dependency_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OperandRegisterDependency".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 610)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 610), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 610), UniquePtrAssemblerX64TestOperandRegisterDependencyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestOperandRegisterDependencyTest>(TestFactoryImpl::<AssemblerX64TestOperandRegisterDependencyTest>::new_assembler_x64_test_operand_register_dependency_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2383,7 +2352,7 @@ pub static ASSEMBLER_X64_TEST_OPERAND_REGISTER_DEPENDENCY_TEST_VTABLE: rt::Const
     rt::VTable<AssemblerX64TestOperandRegisterDependencyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestOperandRegisterDependencyTestVtable {
         destroy: AssemblerX64TestOperandRegisterDependencyTest::destroy,
         delete: |p0| unsafe {
@@ -2419,7 +2388,7 @@ impl AssemblerX64TestAssemblerX64LabelChainingTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new()
@@ -2437,7 +2406,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_LABEL_CHAINING_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_label_chaining_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_LABEL_CHAINING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64LabelChaining".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 652), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 652), UniquePtrAssemblerX64TestAssemblerX64LabelChainingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64LabelChainingTest>, UniquePtrAssemblerX64TestAssemblerX64LabelChainingTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64LabelChainingTest>::new_assembler_x64_test_assembler_x64_label_chaining_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64LabelChaining".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 652), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 652), UniquePtrAssemblerX64TestAssemblerX64LabelChainingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64LabelChainingTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64LabelChainingTest>::new_assembler_x64_test_assembler_x64_label_chaining_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2473,7 +2442,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_LABEL_CHAINING_TEST_VTABLE: rt::Cons
     rt::VTable<AssemblerX64TestAssemblerX64LabelChainingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64LabelChainingTestVtable {
         destroy: AssemblerX64TestAssemblerX64LabelChainingTest::destroy,
         delete: |p0| unsafe {
@@ -2509,7 +2478,7 @@ impl AssemblerX64TestAssemblerMultiByteNopTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 external_assembler_buffer(buffer as *mut rt::c_void, rt::len(buffer) as i32)
@@ -2520,12 +2489,12 @@ impl AssemblerX64TestAssemblerMultiByteNopTest {
         Assembler::pushq(masm, RDX);
         Assembler::pushq(masm, RDI);
         Assembler::pushq(masm, RSI);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(1));
-        Assembler::movq::<Register, Immediate>(masm, RBX, Immediate::new(2));
-        Assembler::movq::<Register, Immediate>(masm, RCX, Immediate::new(3));
-        Assembler::movq::<Register, Immediate>(masm, RDX, Immediate::new(4));
-        Assembler::movq::<Register, Immediate>(masm, RDI, Immediate::new(5));
-        Assembler::movq::<Register, Immediate>(masm, RSI, Immediate::new(6));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(1));
+        Assembler::movq_immediate_register(masm, RBX, Immediate::new(2));
+        Assembler::movq_immediate_register(masm, RCX, Immediate::new(3));
+        Assembler::movq_immediate_register(masm, RDX, Immediate::new(4));
+        Assembler::movq_immediate_register(masm, RDI, Immediate::new(5));
+        Assembler::movq_immediate_register(masm, RSI, Immediate::new(6));
         for i in 0..16i32 {
             let before = AssemblerBase::pc_offset(masm as *const AssemblerBase);
             Assembler::nop_with_n(masm, i);
@@ -2536,19 +2505,19 @@ impl AssemblerX64TestAssemblerMultiByteNopTest {
             );
         }
         let mut fail = Label::new();
-        Assembler::cmpq::<Register, Immediate>(masm, RAX, Immediate::new(1));
+        Assembler::cmpq_register_immediate(masm, RAX, Immediate::new(1));
         Assembler::j(masm, Condition::NotEqual, &raw mut fail, LabelDistance::Far);
-        Assembler::cmpq::<Register, Immediate>(masm, RBX, Immediate::new(2));
+        Assembler::cmpq_register_immediate(masm, RBX, Immediate::new(2));
         Assembler::j(masm, Condition::NotEqual, &raw mut fail, LabelDistance::Far);
-        Assembler::cmpq::<Register, Immediate>(masm, RCX, Immediate::new(3));
+        Assembler::cmpq_register_immediate(masm, RCX, Immediate::new(3));
         Assembler::j(masm, Condition::NotEqual, &raw mut fail, LabelDistance::Far);
-        Assembler::cmpq::<Register, Immediate>(masm, RDX, Immediate::new(4));
+        Assembler::cmpq_register_immediate(masm, RDX, Immediate::new(4));
         Assembler::j(masm, Condition::NotEqual, &raw mut fail, LabelDistance::Far);
-        Assembler::cmpq::<Register, Immediate>(masm, RDI, Immediate::new(5));
+        Assembler::cmpq_register_immediate(masm, RDI, Immediate::new(5));
         Assembler::j(masm, Condition::NotEqual, &raw mut fail, LabelDistance::Far);
-        Assembler::cmpq::<Register, Immediate>(masm, RSI, Immediate::new(6));
+        Assembler::cmpq_register_immediate(masm, RSI, Immediate::new(6));
         Assembler::j(masm, Condition::NotEqual, &raw mut fail, LabelDistance::Far);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(42));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(42));
         Assembler::popq(masm, RSI);
         Assembler::popq(masm, RDI);
         Assembler::popq(masm, RDX);
@@ -2556,7 +2525,7 @@ impl AssemblerX64TestAssemblerMultiByteNopTest {
         Assembler::popq(masm, RBX);
         Assembler::ret(masm, 0);
         Assembler::bind(masm, &raw mut fail);
-        Assembler::movq::<Register, Immediate>(masm, RAX, Immediate::new(13));
+        Assembler::movq_immediate_register(masm, RAX, Immediate::new(13));
         Assembler::popq(masm, RSI);
         Assembler::popq(masm, RDI);
         Assembler::popq(masm, RDX);
@@ -2567,7 +2536,7 @@ impl AssemblerX64TestAssemblerMultiByteNopTest {
         Assembler::get_code_isolate(masm, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn() -> i32>::from_code(isolate, code.deref());
         let res = GeneratedCode::<unsafe fn() -> i32>::call_i32(&raw mut f);
@@ -2579,7 +2548,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_MULTI_BYTE_NOP_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_assembler_x64_test_assembler_multi_byte_nop_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_MULTI_BYTE_NOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerMultiByteNop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 664)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 664), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 664), UniquePtrAssemblerX64TestAssemblerMultiByteNopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerMultiByteNopTest>, UniquePtrAssemblerX64TestAssemblerMultiByteNopTest>(TestFactoryImpl::<AssemblerX64TestAssemblerMultiByteNopTest>::new_assembler_x64_test_assembler_multi_byte_nop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerMultiByteNop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 664)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 664), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 664), UniquePtrAssemblerX64TestAssemblerMultiByteNopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerMultiByteNopTest>(TestFactoryImpl::<AssemblerX64TestAssemblerMultiByteNopTest>::new_assembler_x64_test_assembler_multi_byte_nop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2615,7 +2584,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_MULTI_BYTE_NOP_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerMultiByteNopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerMultiByteNopTestVtable {
         destroy: AssemblerX64TestAssemblerMultiByteNopTest::destroy,
         delete: |p0| unsafe {
@@ -2635,12 +2604,9 @@ pub unsafe fn do_sse2(info: *const FunctionCallbackInfo<Value>) {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Isolate::get_current_context(isolate);
     rt::local!(buffer, [u8; 1024]);
-    check!(
-        Value::is_array(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-        c"info[0]->IsArray()"
-    );
+    check!(Value::is_array(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsArray()");
     let vec = Local::<Array>::cast(FunctionCallbackInfo::<Value>::index(info, 0));
-    check_eq_2!(4, Array::length(Local::<Array>::arrow(&raw const vec)), c"4u == vec->Length()");
+    check_eq_2!(4, Array::length(Local::arrow(&raw const vec)), c"4u == vec->Length()");
     let i_isolate = isolate as *mut isolate::Isolate;
     rt::object!(
         masm = Assembler::construct(
@@ -2654,7 +2620,7 @@ pub unsafe fn do_sse2(info: *const FunctionCallbackInfo<Value>) {
                 generating_embedded_builtin: false,
                 code_range_base: 0,
                 collect_win64_unwind_info: false,
-                emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                 is_wasm: false
             },
             external_assembler_buffer(buffer as *mut rt::c_void, rt::len(buffer) as i32)
@@ -2665,12 +2631,12 @@ pub unsafe fn do_sse2(info: *const FunctionCallbackInfo<Value>) {
     // Store input vector on the stack.
     let mut i: u32 = 0;
     while i < 4 {
-        Assembler::movl::<Register, Immediate>(
+        Assembler::movl(
             masm,
             RAX,
-            Immediate::new(Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-                    Local::<Array>::arrow(&raw const vec) as *mut Object,
+            Immediate::new(Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+                    Local::arrow(&raw const vec) as *mut Object,
                     context,
                     i,
                 ))),
@@ -2679,12 +2645,12 @@ pub unsafe fn do_sse2(info: *const FunctionCallbackInfo<Value>) {
         );
         Assembler::shlq_register(masm, RAX, Immediate::new(0x20));
         i += 1;
-        Assembler::orq_register::<Immediate>(
+        Assembler::orq_register_immediate(
             masm,
             RAX,
-            Immediate::new(Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-                    Local::<Array>::arrow(&raw const vec) as *mut Object,
+            Immediate::new(Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+                    Local::arrow(&raw const vec) as *mut Object,
                     context,
                     i,
                 ))),
@@ -2703,7 +2669,7 @@ pub unsafe fn do_sse2(info: *const FunctionCallbackInfo<Value>) {
     // Create mask and store it in the return register.
     Assembler::movmskps(masm, RAX, XMM0);
     // Remove unused data from the stack.
-    Assembler::addq::<Register, Immediate>(masm, RSP, Immediate::new((4 * size_of::<i32>()) as i32));
+    Assembler::addq_immediate_register(masm, RSP, Immediate::new((4 * size_of::<i32>()) as i32));
     // Restore return address.
     Assembler::pushq(masm, RCX);
     Assembler::ret(masm, 0);
@@ -2711,14 +2677,11 @@ pub unsafe fn do_sse2(info: *const FunctionCallbackInfo<Value>) {
     Assembler::get_code_isolate(masm, i_isolate, &raw mut desc);
     let code: DirectHandle<Code> = {
         rt::local!(t = CodeBuilder::construct(i_isolate, &raw const desc, CodeKind::FOR_TESTING));
-        DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+        DirectHandle::from_handle(CodeBuilder::build(t))
     };
     let mut f = GeneratedCode::<unsafe fn() -> i32>::from_code(i_isolate, code.deref());
     let res = GeneratedCode::<unsafe fn() -> i32>::call_i32(&raw mut f);
-    ReturnValue::<Value>::set_local::<Integer>(
-        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-        Integer::make(isolate, res),
-    );
+    ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), Integer::make(isolate, res));
 }
 
 #[repr(C)]
@@ -2730,24 +2693,24 @@ pub struct AssemblerX64TestStackAlignmentForSSE2Test {
 impl AssemblerX64TestStackAlignmentForSSE2Test {
     pub unsafe fn test_body(this: *mut Self) {
         check_eq!(0, OS::activation_frame_alignment() % 16, c"0 == v8::base::OS::ActivationFrameAlignment() % 16");
-        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let global_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let global_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"do_sse2".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(do_sse2),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -2756,50 +2719,47 @@ impl AssemblerX64TestStackAlignmentForSSE2Test {
         );
         let context = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(global_template),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(global_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         TestWithIsolate::try_run_js(
             this as *mut TestWithIsolate,
             c"function foo(vec) {  return do_sse2(vec);}".as_ptr(),
         );
-        let global_object = Context::global(Local::<Context>::arrow(&raw const context));
-        let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&raw const global_object),
+        let global_object = Context::global(Local::arrow(&raw const context));
+        let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&raw const global_object),
             context,
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
         )));
         let mut vec: [i32; 4] = [-1, 1, 1, 1];
         let v8_vec = Array::make(isolate, 4);
         for i in 0..4u32 {
-            Maybe::<bool>::from_just_move(&mut Object::set_u32(
-                Local::<Array>::arrow(&raw const v8_vec) as *mut Object,
+            Maybe::from_just_move(&mut Object::set_u32(
+                Local::arrow(&raw const v8_vec) as *mut Object,
                 context,
                 i,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    isolate,
-                    *(&raw mut vec as *mut i32).offset(i as isize),
-                )),
+                Local::from_local_number(Number::make_i32(isolate, *(&raw mut vec as *mut i32).offset(i as isize))),
             ));
         }
         let mut args: [Local<Value>; 1] = [Local::<Value>::from_local_array(v8_vec)];
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(global_object),
+            Local::from_local_object(global_object),
             1,
             &raw mut args as *mut Local<Value>,
         ));
         // The mask should be 0b1000.
         check_eq!(
             8,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&raw const result), context)),
+            Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&raw const result), context)),
             c"8 == result->Int32Value(context).FromJust()"
         );
     }
@@ -2809,7 +2769,7 @@ pub static ASSEMBLER_X64_TEST_STACK_ALIGNMENT_FOR_SSE2_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_assembler_x64_test_stack_alignment_for_sse2_test_test_info() {
     *ASSEMBLER_X64_TEST_STACK_ALIGNMENT_FOR_SSE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackAlignmentForSSE2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 783)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 783), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 783), UniquePtrAssemblerX64TestStackAlignmentForSSE2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestStackAlignmentForSSE2Test>, UniquePtrAssemblerX64TestStackAlignmentForSSE2Test>(TestFactoryImpl::<AssemblerX64TestStackAlignmentForSSE2Test>::new_assembler_x64_test_stack_alignment_for_sse2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackAlignmentForSSE2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 783)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 783), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 783), UniquePtrAssemblerX64TestStackAlignmentForSSE2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestStackAlignmentForSSE2Test>(TestFactoryImpl::<AssemblerX64TestStackAlignmentForSSE2Test>::new_assembler_x64_test_stack_alignment_for_sse2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2845,7 +2805,7 @@ pub static ASSEMBLER_X64_TEST_STACK_ALIGNMENT_FOR_SSE2_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestStackAlignmentForSSE2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestStackAlignmentForSSE2TestVtable {
         destroy: AssemblerX64TestStackAlignmentForSSE2Test::destroy,
         delete: |p0| unsafe {
@@ -2884,7 +2844,7 @@ impl AssemblerX64TestAssemblerX64ExtractpsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 external_assembler_buffer(buffer as *mut rt::c_void, rt::len(buffer) as i32)
@@ -2896,19 +2856,19 @@ impl AssemblerX64TestAssemblerX64ExtractpsTest {
         Assembler::get_code_isolate(masm, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f64) -> u32>::from_code(isolate, code.deref());
         let value1: usize = 0x1234_5678_8765_4321;
         check_eq_2!(
             0x12345678,
-            GeneratedCode::<unsafe fn(f64) -> u32>::call_f64_u32(&raw mut f, uint64_to_double(value1)),
+            GeneratedCode::<unsafe fn(f64) -> u32>::call_with_arg_u32(&raw mut f, uint64_to_double(value1)),
             c"0x12345678u == f.Call(base::uint64_to_double(value1))"
         );
         let value2: usize = 0x8765_4321_1234_5678;
         check_eq_2!(
             0x87654321,
-            GeneratedCode::<unsafe fn(f64) -> u32>::call_f64_u32(&raw mut f, uint64_to_double(value2)),
+            GeneratedCode::<unsafe fn(f64) -> u32>::call_with_arg_u32(&raw mut f, uint64_to_double(value2)),
             c"0x87654321u == f.Call(base::uint64_to_double(value2))"
         );
     }
@@ -2918,7 +2878,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_EXTRACTPS_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_extractps_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_EXTRACTPS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64Extractps".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 822)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 822), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 822), UniquePtrAssemblerX64TestAssemblerX64ExtractpsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64ExtractpsTest>, UniquePtrAssemblerX64TestAssemblerX64ExtractpsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ExtractpsTest>::new_assembler_x64_test_assembler_x64_extractps_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64Extractps".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 822)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 822), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 822), UniquePtrAssemblerX64TestAssemblerX64ExtractpsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64ExtractpsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ExtractpsTest>::new_assembler_x64_test_assembler_x64_extractps_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2954,7 +2914,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_EXTRACTPS_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64ExtractpsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64ExtractpsTestVtable {
         destroy: AssemblerX64TestAssemblerX64ExtractpsTest::destroy,
         delete: |p0| unsafe {
@@ -2999,12 +2959,12 @@ impl AssemblerX64TestAssemblerX64SSETest {
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f32, f32) -> i32>::from_code(isolate, code.deref());
         check_eq!(
             2,
-            GeneratedCode::<unsafe fn(f32, f32) -> i32>::call_f32_i32(&raw mut f, 1.0f64 as f32, 2.0f64 as f32),
+            GeneratedCode::<unsafe fn(f32, f32) -> i32>::call_with_2_args_i32(&raw mut f, 1.0f64 as f32, 2.0f64 as f32),
             c"2 == f.Call(1.0, 2.0)"
         );
     }
@@ -3014,7 +2974,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSE_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_sse_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64SSE".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 852)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 852), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 852), UniquePtrAssemblerX64TestAssemblerX64SSETest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64SSETest>, UniquePtrAssemblerX64TestAssemblerX64SSETest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64SSETest>::new_assembler_x64_test_assembler_x64_sse_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64SSE".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 852)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 852), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 852), UniquePtrAssemblerX64TestAssemblerX64SSETest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64SSETest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64SSETest>::new_assembler_x64_test_assembler_x64_sse_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3050,7 +3010,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSE_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64SSETestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64SSETestVtable {
         destroy: AssemblerX64TestAssemblerX64SSETest::destroy,
         delete: |p0| unsafe {
@@ -3094,12 +3054,12 @@ impl AssemblerX64TestAssemblerX64SSE3Test {
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f32, f32) -> i32>::from_code(isolate, code.deref());
         check_eq!(
             4,
-            GeneratedCode::<unsafe fn(f32, f32) -> i32>::call_f32_i32(&raw mut f, 1.0f64 as f32, 2.0f64 as f32),
+            GeneratedCode::<unsafe fn(f32, f32) -> i32>::call_with_2_args_i32(&raw mut f, 1.0f64 as f32, 2.0f64 as f32),
             c"4 == f.Call(1.0, 2.0)"
         );
     }
@@ -3109,7 +3069,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSE3_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_sse3_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSE3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64SSE3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 883)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 883), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 883), UniquePtrAssemblerX64TestAssemblerX64SSE3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64SSE3Test>, UniquePtrAssemblerX64TestAssemblerX64SSE3Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64SSE3Test>::new_assembler_x64_test_assembler_x64_sse3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64SSE3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 883)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 883), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 883), UniquePtrAssemblerX64TestAssemblerX64SSE3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64SSE3Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64SSE3Test>::new_assembler_x64_test_assembler_x64_sse3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3145,7 +3105,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSE3_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64SSE3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64SSE3TestVtable {
         destroy: AssemblerX64TestAssemblerX64SSE3Test::destroy,
         delete: |p0| unsafe {
@@ -3188,25 +3148,25 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::addsd(masm as *mut Assembler, XMM3, XMM2); // Expected result in xmm3
         MacroAssembler::allocate_stack_space_i32(masm, DOUBLE_SIZE); // For memory operand
         // vfmadd132sd
-        Assembler::movl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
+        Assembler::movl(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::vfmadd132sd(masm as *mut Assembler, XMM8, XMM2, XMM1);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd213sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::vfmadd213sd(masm as *mut Assembler, XMM8, XMM0, XMM2);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd231sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::vfmadd231sd(masm as *mut Assembler, XMM8, XMM0, XMM1);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd132sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3223,7 +3183,7 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd213sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3240,7 +3200,7 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd231sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3261,25 +3221,25 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::mulsd(masm as *mut Assembler, XMM3, XMM1);
         Assembler::subsd(masm as *mut Assembler, XMM3, XMM2); // Expected result in xmm3
         // vfmsub132sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::vfmsub132sd(masm as *mut Assembler, XMM8, XMM2, XMM1);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd213sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::vfmsub213sd(masm as *mut Assembler, XMM8, XMM0, XMM2);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub231sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::vfmsub231sd(masm as *mut Assembler, XMM8, XMM0, XMM1);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub132sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3296,7 +3256,7 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub213sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3313,7 +3273,7 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub231sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3336,25 +3296,25 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::xorpd(masm as *mut Assembler, XMM3, XMM4);
         Assembler::addsd(masm as *mut Assembler, XMM3, XMM2); // Expected result in xmm3
         // vfnmadd132sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::vfnmadd132sd(masm as *mut Assembler, XMM8, XMM2, XMM1);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd213sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::vfnmadd213sd(masm as *mut Assembler, XMM8, XMM0, XMM2);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmadd231sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::vfnmadd231sd(masm as *mut Assembler, XMM8, XMM0, XMM1);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmadd132sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3371,7 +3331,7 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmadd213sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3388,7 +3348,7 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmadd231sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3411,25 +3371,25 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::xorpd(masm as *mut Assembler, XMM3, XMM4);
         Assembler::subsd(masm as *mut Assembler, XMM3, XMM2); // Expected result in xmm3
         // vfnmsub132sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::vfnmsub132sd(masm as *mut Assembler, XMM8, XMM2, XMM1);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub213sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::vfnmsub213sd(masm as *mut Assembler, XMM8, XMM0, XMM2);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmsub231sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::vfnmsub231sd(masm as *mut Assembler, XMM8, XMM0, XMM1);
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmsub132sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3446,7 +3406,7 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmsub213sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3463,7 +3423,7 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmsub231sd
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::movsd(
             masm as *mut Assembler,
@@ -3479,20 +3439,20 @@ impl AssemblerX64TestAssemblerX64FMASdTest {
         });
         Assembler::ucomisd(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
+        Assembler::xorl_register(masm as *mut Assembler, RAX, RAX);
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
-        Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(DOUBLE_SIZE));
+        Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(DOUBLE_SIZE));
         Assembler::ret(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f64, f64, f64) -> i32>::from_code(isolate, code.deref());
         check_eq!(
             0,
-            GeneratedCode::<unsafe fn(f64, f64, f64) -> i32>::call_f64_i32(
+            GeneratedCode::<unsafe fn(f64, f64, f64) -> i32>::call_with_3_args_2(
                 &raw mut f,
                 0.000092662107262076,
                 -2.460774966188315,
@@ -3507,7 +3467,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMA_SD_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_fma_sd_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMA_SD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64FMA_sd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 914)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 914), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 914), UniquePtrAssemblerX64TestAssemblerX64FMASdTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64FMASdTest>, UniquePtrAssemblerX64TestAssemblerX64FMASdTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64FMASdTest>::new_assembler_x64_test_assembler_x64_fma_sd_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64FMA_sd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 914)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 914), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 914), UniquePtrAssemblerX64TestAssemblerX64FMASdTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64FMASdTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64FMASdTest>::new_assembler_x64_test_assembler_x64_fma_sd_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3543,7 +3503,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMA_SD_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64FMASdTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64FMASdTestVtable {
         destroy: AssemblerX64TestAssemblerX64FMASdTest::destroy,
         delete: |p0| unsafe {
@@ -3586,25 +3546,25 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::addss(masm as *mut Assembler, XMM3, XMM2); // Expected result in xmm3
         MacroAssembler::allocate_stack_space_i32(masm, DOUBLE_SIZE); // For memory operand
         // vfmadd132ss
-        Assembler::movl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
+        Assembler::movl(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::vfmadd132ss(masm as *mut Assembler, XMM8, XMM2, XMM1);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd213ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::vfmadd213ss(masm as *mut Assembler, XMM8, XMM0, XMM2);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd231ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::vfmadd231ss(masm as *mut Assembler, XMM8, XMM0, XMM1);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd132ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3621,7 +3581,7 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd213ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3638,7 +3598,7 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd231ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3659,25 +3619,25 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::mulss(masm as *mut Assembler, XMM3, XMM1);
         Assembler::subss(masm as *mut Assembler, XMM3, XMM2); // Expected result in xmm3
         // vfmsub132ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::vfmsub132ss(masm as *mut Assembler, XMM8, XMM2, XMM1);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd213ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::vfmsub213ss(masm as *mut Assembler, XMM8, XMM0, XMM2);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub231ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::vfmsub231ss(masm as *mut Assembler, XMM8, XMM0, XMM1);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub132ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3694,7 +3654,7 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub213ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3711,7 +3671,7 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub231ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3734,25 +3694,25 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::xorps(masm as *mut Assembler, XMM3, XMM4);
         Assembler::addss(masm as *mut Assembler, XMM3, XMM2); // Expected result in xmm3
         // vfnmadd132ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::vfnmadd132ss(masm as *mut Assembler, XMM8, XMM2, XMM1);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmadd213ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::vfnmadd213ss(masm as *mut Assembler, XMM8, XMM0, XMM2);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmadd231ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::vfnmadd231ss(masm as *mut Assembler, XMM8, XMM0, XMM1);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmadd132ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3769,7 +3729,7 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmadd213ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3786,7 +3746,7 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmadd231ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3809,25 +3769,25 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::xorps(masm as *mut Assembler, XMM3, XMM4);
         Assembler::subss(masm as *mut Assembler, XMM3, XMM2); // Expected result in xmm3
         // vfnmsub132ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::vfnmsub132ss(masm as *mut Assembler, XMM8, XMM2, XMM1);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfmsub213ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::vfnmsub213ss(masm as *mut Assembler, XMM8, XMM0, XMM2);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmsub231ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::vfnmsub231ss(masm as *mut Assembler, XMM8, XMM0, XMM1);
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmsub132ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM0);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3844,7 +3804,7 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmsub213ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM1);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3861,7 +3821,7 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // vfnmsub231ss
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::movaps(masm as *mut Assembler, XMM8, XMM2);
         Assembler::movss_operand_operand(
             masm as *mut Assembler,
@@ -3877,20 +3837,20 @@ impl AssemblerX64TestAssemblerX64FMASsTest {
         });
         Assembler::ucomiss(masm as *mut Assembler, XMM8, XMM3);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
+        Assembler::xorl_register(masm as *mut Assembler, RAX, RAX);
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
-        Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(DOUBLE_SIZE));
+        Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(DOUBLE_SIZE));
         Assembler::ret(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::from_code(isolate, code.deref());
         check_eq!(
             0,
-            GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::call_f32_i32_f32(
+            GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::call_with_3_args(
                 &raw mut f,
                 9.26621069e-05,
                 -2.4607749,
@@ -3905,7 +3865,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMA_SS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_fma_ss_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMA_SS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64FMA_ss".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1136)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1136), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1136), UniquePtrAssemblerX64TestAssemblerX64FMASsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64FMASsTest>, UniquePtrAssemblerX64TestAssemblerX64FMASsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64FMASsTest>::new_assembler_x64_test_assembler_x64_fma_ss_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64FMA_ss".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1136)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1136), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1136), UniquePtrAssemblerX64TestAssemblerX64FMASsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64FMASsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64FMASsTest>::new_assembler_x64_test_assembler_x64_fma_ss_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3941,7 +3901,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMASS_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64FMASsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64FMASsTestVtable {
         destroy: AssemblerX64TestAssemblerX64FMASsTest::destroy,
         delete: |p0| unsafe {
@@ -3978,7 +3938,7 @@ impl AssemblerX64TestAssemblerX64SSESsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 external_assembler_buffer(buffer as *mut rt::c_void, rt::len(buffer) as i32)
@@ -3986,37 +3946,37 @@ impl AssemblerX64TestAssemblerX64SSESsTest {
         );
         let mut exit = Label::new();
         // arguments in xmm0, xmm1 and xmm2
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(0));
+        Assembler::movl(masm, RAX, Immediate::new(0));
         Assembler::movaps(masm, XMM3, XMM0);
         Assembler::maxss(masm, XMM3, XMM1);
         Assembler::ucomiss(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(1));
+        Assembler::movl(masm, RAX, Immediate::new(1));
         Assembler::movaps(masm, XMM3, XMM1);
         Assembler::minss(masm, XMM3, XMM2);
         Assembler::ucomiss(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(2));
+        Assembler::movl(masm, RAX, Immediate::new(2));
         Assembler::movaps(masm, XMM3, XMM2);
         Assembler::subss(masm, XMM3, XMM1);
         Assembler::ucomiss(masm, XMM3, XMM0);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(3));
+        Assembler::movl(masm, RAX, Immediate::new(3));
         Assembler::movaps(masm, XMM3, XMM0);
         Assembler::addss(masm, XMM3, XMM1);
         Assembler::ucomiss(masm, XMM3, XMM2);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(4));
+        Assembler::movl(masm, RAX, Immediate::new(4));
         Assembler::movaps(masm, XMM3, XMM0);
         Assembler::mulss(masm, XMM3, XMM1);
         Assembler::ucomiss(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(5));
+        Assembler::movl(masm, RAX, Immediate::new(5));
         Assembler::movaps(masm, XMM3, XMM0);
         Assembler::divss(masm, XMM3, XMM1);
         Assembler::mulss(masm, XMM3, XMM2);
@@ -4024,7 +3984,7 @@ impl AssemblerX64TestAssemblerX64SSESsTest {
         Assembler::ucomiss(masm, XMM3, XMM2);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(6));
+        Assembler::movl(masm, RAX, Immediate::new(6));
         // result in eax
         Assembler::bind(masm, &raw mut exit);
         Assembler::ret(masm, 0);
@@ -4032,11 +3992,11 @@ impl AssemblerX64TestAssemblerX64SSESsTest {
         Assembler::get_code_isolate(masm, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::from_code(isolate, code.deref());
-        let res = GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::call_f32_i32_f32(&raw mut f, 1.0, 2.0, 3.0);
-        print_f(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
+        let res = GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::call_with_3_args(&raw mut f, 1.0, 2.0, 3.0);
+        printf(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
         check_eq!(6, res, c"6 == res");
     }
 }
@@ -4045,7 +4005,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSE_SS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_sse_ss_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSE_SS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64SSE_ss".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1356)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1356), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1356), UniquePtrAssemblerX64TestAssemblerX64SSESsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64SSESsTest>, UniquePtrAssemblerX64TestAssemblerX64SSESsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64SSESsTest>::new_assembler_x64_test_assembler_x64_sse_ss_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64SSE_ss".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1356)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1356), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1356), UniquePtrAssemblerX64TestAssemblerX64SSESsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64SSESsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64SSESsTest>::new_assembler_x64_test_assembler_x64_sse_ss_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4081,7 +4041,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SSESS_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64SSESsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64SSESsTestVtable {
         destroy: AssemblerX64TestAssemblerX64SSESsTest::destroy,
         delete: |p0| unsafe {
@@ -4121,7 +4081,7 @@ impl AssemblerX64TestAssemblerX64AVXSsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 external_assembler_buffer(buffer as *mut rt::c_void, rt::len(buffer) as i32)
@@ -4129,8 +4089,8 @@ impl AssemblerX64TestAssemblerX64AVXSsTest {
         );
         let mut exit = Label::new();
         // arguments in xmm0, xmm1 and xmm2
-        Assembler::subq_ps::<Register, Immediate>(masm, RSP, Immediate::new(DOUBLE_SIZE * 2)); // For memory operand
-        Assembler::movl::<Register, Immediate>(masm, RDX, Immediate::new(-1024049152)); // -123.125
+        Assembler::subq_ps_immediate(masm, RSP, Immediate::new(DOUBLE_SIZE * 2)); // For memory operand
+        Assembler::movl(masm, RDX, Immediate::new(-1024049152)); // -123.125
         Assembler::vmovd(masm, XMM4, RDX);
         Assembler::vmovss_operand(
             masm,
@@ -4146,55 +4106,55 @@ impl AssemblerX64TestAssemblerX64AVXSsTest {
         });
         Assembler::vmovaps(masm, XMM6, XMM5);
         Assembler::vmovd_register(masm, RCX, XMM6);
-        Assembler::cmpl::<Register, Register>(masm, RCX, RDX);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(9));
+        Assembler::cmpl(masm, RCX, RDX);
+        Assembler::movl(masm, RAX, Immediate::new(9));
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(0));
+        Assembler::movl(masm, RAX, Immediate::new(0));
         Assembler::vmaxss(masm, XMM3, XMM0, XMM1);
         Assembler::vucomiss(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(1));
+        Assembler::movl(masm, RAX, Immediate::new(1));
         Assembler::vminss(masm, XMM3, XMM1, XMM2);
         Assembler::vucomiss(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(2));
+        Assembler::movl(masm, RAX, Immediate::new(2));
         Assembler::vsubss(masm, XMM3, XMM2, XMM1);
         Assembler::vucomiss(masm, XMM3, XMM0);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(3));
+        Assembler::movl(masm, RAX, Immediate::new(3));
         Assembler::vaddss(masm, XMM3, XMM0, XMM1);
         Assembler::vucomiss(masm, XMM3, XMM2);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(4));
+        Assembler::movl(masm, RAX, Immediate::new(4));
         Assembler::vmulss(masm, XMM3, XMM0, XMM1);
         Assembler::vucomiss(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(5));
+        Assembler::movl(masm, RAX, Immediate::new(5));
         Assembler::vdivss(masm, XMM3, XMM0, XMM1);
         Assembler::vmulss(masm, XMM3, XMM3, XMM2);
         Assembler::vmulss(masm, XMM3, XMM3, XMM1);
         Assembler::vucomiss(masm, XMM3, XMM2);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(6));
+        Assembler::movl(masm, RAX, Immediate::new(6));
         // result in eax
         Assembler::bind(masm, &raw mut exit);
-        Assembler::addq::<Register, Immediate>(masm, RSP, Immediate::new(DOUBLE_SIZE * 2));
+        Assembler::addq_immediate_register(masm, RSP, Immediate::new(DOUBLE_SIZE * 2));
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(masm, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::from_code(isolate, code.deref());
-        let res = GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::call_f32_i32_f32(&raw mut f, 1.0, 2.0, 3.0);
-        print_f(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
+        let res = GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::call_with_3_args(&raw mut f, 1.0, 2.0, 3.0);
+        printf(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
         check_eq!(6, res, c"6 == res");
     }
 }
@@ -4203,7 +4163,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVX_SS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_avx_ss_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVX_SS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVX_ss".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1431)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1431), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1431), UniquePtrAssemblerX64TestAssemblerX64AVXSsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64AVXSsTest>, UniquePtrAssemblerX64TestAssemblerX64AVXSsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVXSsTest>::new_assembler_x64_test_assembler_x64_avx_ss_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVX_ss".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1431)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1431), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1431), UniquePtrAssemblerX64TestAssemblerX64AVXSsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64AVXSsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVXSsTest>::new_assembler_x64_test_assembler_x64_avx_ss_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4239,7 +4199,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVXSS_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64AVXSsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64AVXSsTestVtable {
         destroy: AssemblerX64TestAssemblerX64AVXSsTest::destroy,
         delete: |p0| unsafe {
@@ -4279,7 +4239,7 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 external_assembler_buffer(buffer as *mut rt::c_void, rt::len(buffer) as i32)
@@ -4287,8 +4247,8 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
         );
         let mut exit = Label::new();
         // arguments in xmm0, xmm1 and xmm2
-        Assembler::subq_ps::<Register, Immediate>(masm, RSP, Immediate::new(DOUBLE_SIZE * 2)); // For memory operand
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(0));
+        Assembler::subq_ps_immediate(masm, RSP, Immediate::new(DOUBLE_SIZE * 2)); // For memory operand
+        Assembler::movl(masm, RAX, Immediate::new(0));
         Assembler::vmaxsd(masm, XMM4, XMM0, XMM1);
         Assembler::vmovsd_operand(
             masm,
@@ -4305,9 +4265,9 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
         Assembler::vmovsd_xmm_register(masm, XMM6, XMM6, XMM5);
         Assembler::vmovapd(masm, XMM3, XMM6);
         // Test vcvtss2sd & vcvtsd2ss
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(9));
+        Assembler::movl(masm, RAX, Immediate::new(9));
         Assembler::movq_register_usize(masm, RDX, 0x426D1A0000000000);
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm,
             {
                 rt::local!(v = Operand::construct(RSP, 0));
@@ -4334,16 +4294,16 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
             *v
         });
         Assembler::vmovq_register(masm, RCX, XMM9);
-        Assembler::cmpq::<Register, Register>(masm, RCX, RDX);
+        Assembler::cmpq(masm, RCX, RDX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vcvttsd2si
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(10));
-        Assembler::movl::<Register, Immediate>(masm, RDX, Immediate::new(123));
+        Assembler::movl(masm, RAX, Immediate::new(10));
+        Assembler::movl(masm, RDX, Immediate::new(123));
         Assembler::vcvtlsi2sd(masm, XMM6, XMM6, RDX);
         Assembler::vcvttsd2si(masm, RCX, XMM6);
-        Assembler::cmpl::<Register, Register>(masm, RCX, RDX);
+        Assembler::cmpl(masm, RCX, RDX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::xorl_register::<Register>(masm, RCX, RCX);
+        Assembler::xorl_register(masm, RCX, RCX);
         Assembler::vmovsd_operand(
             masm,
             {
@@ -4356,17 +4316,17 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
-        Assembler::cmpl::<Register, Register>(masm, RCX, RDX);
+        Assembler::cmpl(masm, RCX, RDX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vcvttsd2siq
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(11));
+        Assembler::movl(masm, RAX, Immediate::new(11));
         Assembler::movq_register_usize(masm, RDX, 0x426D1A94A2000000); // 1.0e12
         Assembler::vmovq(masm, XMM6, RDX);
         Assembler::vcvttsd2siq(masm, RCX, XMM6);
         Assembler::movq_register_usize(masm, RDX, 1000000000000);
-        Assembler::cmpq::<Register, Register>(masm, RCX, RDX);
+        Assembler::cmpq(masm, RCX, RDX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::xorq_register::<Register>(masm, RCX, RCX);
+        Assembler::xorq_register_register(masm, RCX, RCX);
         Assembler::vmovsd_operand(
             masm,
             {
@@ -4379,17 +4339,17 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
-        Assembler::cmpq::<Register, Register>(masm, RCX, RDX);
+        Assembler::cmpq(masm, RCX, RDX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vmovmskpd
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(12));
+        Assembler::movl(masm, RAX, Immediate::new(12));
         Assembler::movq_register_usize(masm, RDX, 0x426D1A94A2000000); // 1.0e12
         Assembler::vmovq(masm, XMM6, RDX);
         Assembler::movq_register_usize(masm, RDX, 0xC26D1A94A2000000); // -1.0e12
         Assembler::vmovq(masm, XMM7, RDX);
         Assembler::shufps(masm, XMM6, XMM7, 0x44);
         Assembler::vmovmskpd(masm, RDX, XMM6);
-        Assembler::cmpl::<Register, Immediate>(masm, RDX, Immediate::new(2));
+        Assembler::cmpl(masm, RDX, Immediate::new(2));
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vpcmpeqd
         Assembler::movq_register_usize(masm, RDX, 0x0123456789ABCDEF);
@@ -4399,43 +4359,43 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
         Assembler::vpcmpeqd(masm, XMM8, XMM6, XMM7);
         Assembler::vmovq_register(masm, RDX, XMM8);
         Assembler::movq_register_usize(masm, RCX, 0xFFFFFFFF00000000);
-        Assembler::cmpq::<Register, Register>(masm, RCX, RDX);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(13));
+        Assembler::cmpq(masm, RCX, RDX);
+        Assembler::movl(masm, RAX, Immediate::new(13));
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vpsllq, vpsrlq
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(13));
+        Assembler::movl(masm, RAX, Immediate::new(13));
         Assembler::movq_register_usize(masm, RDX, 0x0123456789ABCDEF);
         Assembler::vmovq(masm, XMM6, RDX);
         Assembler::vpsrlq_u8(masm, XMM7, XMM6, 4);
         Assembler::vmovq_register(masm, RDX, XMM7);
         Assembler::movq_register_usize(masm, RCX, 0x00123456789ABCDE);
-        Assembler::cmpq::<Register, Register>(masm, RDX, RCX);
+        Assembler::cmpq(masm, RDX, RCX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::vpsllq_u8(masm, XMM7, XMM6, 12);
         Assembler::vmovq_register(masm, RDX, XMM7);
         Assembler::movq_register_usize(masm, RCX, 0x3456789ABCDEF000);
-        Assembler::cmpq::<Register, Register>(masm, RDX, RCX);
+        Assembler::cmpq(masm, RDX, RCX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vandpd, vorpd, vxorpd
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(14));
-        Assembler::movl::<Register, Immediate>(masm, RDX, Immediate::new(0x00FF00FF));
-        Assembler::movl::<Register, Immediate>(masm, RCX, Immediate::new(0x0F0F0F0F));
+        Assembler::movl(masm, RAX, Immediate::new(14));
+        Assembler::movl(masm, RDX, Immediate::new(0x00FF00FF));
+        Assembler::movl(masm, RCX, Immediate::new(0x0F0F0F0F));
         Assembler::vmovd(masm, XMM4, RDX);
         Assembler::vmovd(masm, XMM5, RCX);
         Assembler::vandpd(masm, XMM6, XMM4, XMM5);
         Assembler::vmovd_register(masm, RDX, XMM6);
-        Assembler::cmpl::<Register, Immediate>(masm, RDX, Immediate::new(0x000F000F));
+        Assembler::cmpl(masm, RDX, Immediate::new(0x000F000F));
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::vorpd(masm, XMM6, XMM4, XMM5);
         Assembler::vmovd_register(masm, RDX, XMM6);
-        Assembler::cmpl::<Register, Immediate>(masm, RDX, Immediate::new(0x0FFF0FFF));
+        Assembler::cmpl(masm, RDX, Immediate::new(0x0FFF0FFF));
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::vxorpd(masm, XMM6, XMM4, XMM5);
         Assembler::vmovd_register(masm, RDX, XMM6);
-        Assembler::cmpl::<Register, Immediate>(masm, RDX, Immediate::new(0x0FF00FF0));
+        Assembler::cmpl(masm, RDX, Immediate::new(0x0FF00FF0));
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vsqrtsd
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(15));
+        Assembler::movl(masm, RAX, Immediate::new(15));
         Assembler::movq_register_usize(masm, RDX, 0x4004000000000000); // 2.5
         Assembler::vmovq(masm, XMM4, RDX);
         Assembler::vmulsd(masm, XMM5, XMM4, XMM4);
@@ -4449,17 +4409,17 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
         );
         Assembler::vsqrtsd(masm, XMM6, XMM5, XMM5);
         Assembler::vmovq_register(masm, RCX, XMM6);
-        Assembler::cmpq::<Register, Register>(masm, RCX, RDX);
+        Assembler::cmpq(masm, RCX, RDX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::vsqrtsd_operand(masm, XMM7, XMM7, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::vmovq_register(masm, RCX, XMM7);
-        Assembler::cmpq::<Register, Register>(masm, RCX, RDX);
+        Assembler::cmpq(masm, RCX, RDX);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vroundsd
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(16));
+        Assembler::movl(masm, RAX, Immediate::new(16));
         Assembler::movq_register_usize(masm, RDX, 0x4002000000000000); // 2.25
         Assembler::vmovq(masm, XMM4, RDX);
         Assembler::vroundsd(masm, XMM5, XMM4, XMM4, RoundingMode::RoundUp);
@@ -4468,14 +4428,14 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
         Assembler::vucomisd(masm, XMM5, XMM6);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vcvtlsi2sd
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(17));
-        Assembler::movl::<Register, Immediate>(masm, RDX, Immediate::new(6));
+        Assembler::movl(masm, RAX, Immediate::new(17));
+        Assembler::movl(masm, RDX, Immediate::new(6));
         Assembler::movq_register_usize(masm, RCX, 0x4018000000000000); // 6.0
         Assembler::vmovq(masm, XMM5, RCX);
         Assembler::vcvtlsi2sd(masm, XMM6, XMM6, RDX);
         Assembler::vucomisd(masm, XMM5, XMM6);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Operand, Register>(
+        Assembler::movl::<Operand, _>(
             masm,
             {
                 rt::local!(v = Operand::construct(RSP, 0));
@@ -4490,7 +4450,7 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
         Assembler::vucomisd(masm, XMM5, XMM6);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vcvtqsi2sd
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(18));
+        Assembler::movl(masm, RAX, Immediate::new(18));
         Assembler::movq_register_usize(masm, RDX, 0x2000000000000000); // 2 << 0x3C
         Assembler::movq_register_usize(masm, RCX, 0x43C0000000000000);
         Assembler::vmovq(masm, XMM5, RCX);
@@ -4498,16 +4458,16 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
         Assembler::vucomisd(masm, XMM5, XMM6);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // Test vcvtsd2si
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(19));
+        Assembler::movl(masm, RAX, Immediate::new(19));
         Assembler::movq_register_usize(masm, RDX, 0x4018000000000000); // 6.0
         Assembler::vmovq(masm, XMM5, RDX);
         Assembler::vcvtsd2si(masm, RCX, XMM5);
-        Assembler::cmpl::<Register, Immediate>(masm, RCX, Immediate::new(6));
+        Assembler::cmpl(masm, RCX, Immediate::new(6));
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::movq_register_usize(masm, RDX, 0x3FF0000000000000); // 1.0
         Assembler::vmovq(masm, XMM7, RDX);
         Assembler::vmulsd(masm, XMM1, XMM1, XMM7);
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm,
             {
                 rt::local!(v = Operand::construct(RSP, 0));
@@ -4523,47 +4483,47 @@ impl AssemblerX64TestAssemblerX64AVXSdTest {
         Assembler::vucomisd(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(1));
+        Assembler::movl(masm, RAX, Immediate::new(1));
         Assembler::vminsd(masm, XMM3, XMM1, XMM2);
         Assembler::vucomisd(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(2));
+        Assembler::movl(masm, RAX, Immediate::new(2));
         Assembler::vsubsd(masm, XMM3, XMM2, XMM1);
         Assembler::vucomisd(masm, XMM3, XMM0);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(3));
+        Assembler::movl(masm, RAX, Immediate::new(3));
         Assembler::vaddsd(masm, XMM3, XMM0, XMM1);
         Assembler::vucomisd(masm, XMM3, XMM2);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(4));
+        Assembler::movl(masm, RAX, Immediate::new(4));
         Assembler::vmulsd(masm, XMM3, XMM0, XMM1);
         Assembler::vucomisd(masm, XMM3, XMM1);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(5));
+        Assembler::movl(masm, RAX, Immediate::new(5));
         Assembler::vdivsd(masm, XMM3, XMM0, XMM1);
         Assembler::vmulsd(masm, XMM3, XMM3, XMM2);
         Assembler::vmulsd(masm, XMM3, XMM3, XMM1);
         Assembler::vucomisd(masm, XMM3, XMM2);
         Assembler::j(masm, Condition::ParityEven, &raw mut exit, LabelDistance::Far);
         Assembler::j(masm, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::movl::<Register, Immediate>(masm, RAX, Immediate::new(6));
+        Assembler::movl(masm, RAX, Immediate::new(6));
         // result in eax
         Assembler::bind(masm, &raw mut exit);
-        Assembler::addq::<Register, Immediate>(masm, RSP, Immediate::new(DOUBLE_SIZE * 2));
+        Assembler::addq_immediate_register(masm, RSP, Immediate::new(DOUBLE_SIZE * 2));
         Assembler::ret(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(masm, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f64, f64, f64) -> i32>::from_code(isolate, code.deref());
-        let res = GeneratedCode::<unsafe fn(f64, f64, f64) -> i32>::call_f64_i32(&raw mut f, 1.0, 2.0, 3.0);
-        print_f(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
+        let res = GeneratedCode::<unsafe fn(f64, f64, f64) -> i32>::call_with_3_args_2(&raw mut f, 1.0, 2.0, 3.0);
+        printf(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
         check_eq!(6, res, c"6 == res");
     }
 }
@@ -4572,7 +4532,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVX_SD_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_avx_sd_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVX_SD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVX_sd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1515)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1515), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1515), UniquePtrAssemblerX64TestAssemblerX64AVXSdTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64AVXSdTest>, UniquePtrAssemblerX64TestAssemblerX64AVXSdTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVXSdTest>::new_assembler_x64_test_assembler_x64_avx_sd_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVX_sd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1515)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1515), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1515), UniquePtrAssemblerX64TestAssemblerX64AVXSdTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64AVXSdTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVXSdTest>::new_assembler_x64_test_assembler_x64_avx_sd_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4608,7 +4568,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVX_SD_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64AVXSdTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64AVXSdTestVtable {
         destroy: AssemblerX64TestAssemblerX64AVXSdTest::destroy,
         delete: |p0| unsafe {
@@ -4648,40 +4608,40 @@ impl AssemblerX64TestAssemblerX64BMI1Test {
         Assembler::pushq(masm as *mut Assembler, RCX); // For memory operand
         // andn
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 0x1000000020000000);
-        Assembler::movl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
+        Assembler::movl(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
         Assembler::andnq(masm as *mut Assembler, R8, RDX, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0122334455667788); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::andnq_operand(masm as *mut Assembler, R8, RDX, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0122334455667788); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::andnl(masm as *mut Assembler, R8, RDX, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000055667788); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::andnl_operand(masm as *mut Assembler, R8, RDX, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000055667788); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // bextr
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 0x0000000000002808);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::bextrq(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000003344556677); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::bextrq_operand(
             masm as *mut Assembler,
             R8,
@@ -4692,14 +4652,14 @@ impl AssemblerX64TestAssemblerX64BMI1Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000003344556677); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::bextrl(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000000556677); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::bextrl_operand(
             masm as *mut Assembler,
             R8,
@@ -4710,117 +4670,117 @@ impl AssemblerX64TestAssemblerX64BMI1Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000000556677); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // blsi
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsiq(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 8); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsiq_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 8); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsil(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 8); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsil_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 8); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // blsmsk
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsmskq(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x000000000000000F); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsmskq_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x000000000000000F); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsmskl(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x000000000000000F); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsmskl_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x000000000000000F); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // blsr
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsrq(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x1122334455667780); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsrq_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x1122334455667780); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsrl(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000055667780); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::blsrl_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000055667780); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // tzcnt
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::tzcntq(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 3); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::tzcntq_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 3); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::tzcntl(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 3); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::tzcntl_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 3); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
+        Assembler::xorl_register(masm as *mut Assembler, RAX, RAX);
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         Assembler::popq(masm as *mut Assembler, RCX);
         Assembler::ret(masm as *mut Assembler, 0);
@@ -4828,7 +4788,7 @@ impl AssemblerX64TestAssemblerX64BMI1Test {
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn() -> i32>::from_code(isolate, code.deref());
         check_eq!(0, GeneratedCode::<unsafe fn() -> i32>::call_i32(&raw mut f), c"0 == f.Call()");
@@ -4839,7 +4799,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_BMI1_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_bmi1_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_BMI1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64BMI1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1753)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1753), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1753), UniquePtrAssemblerX64TestAssemblerX64BMI1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64BMI1Test>, UniquePtrAssemblerX64TestAssemblerX64BMI1Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64BMI1Test>::new_assembler_x64_test_assembler_x64_bmi1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64BMI1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1753)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1753), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1753), UniquePtrAssemblerX64TestAssemblerX64BMI1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64BMI1Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64BMI1Test>::new_assembler_x64_test_assembler_x64_bmi1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4875,7 +4835,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_BMI1_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64BMI1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64BMI1TestVtable {
         destroy: AssemblerX64TestAssemblerX64BMI1Test::destroy,
         delete: |p0| unsafe {
@@ -4913,33 +4873,33 @@ impl AssemblerX64TestAssemblerX64LZCNTTest {
         let mut exit = Label::new();
         Assembler::movq_register_usize(masm as *mut Assembler, RCX, 0x1122334455667788); // source operand
         Assembler::pushq(masm as *mut Assembler, RCX); // For memory operand
-        Assembler::movl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
+        Assembler::movl(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
         Assembler::lzcntq(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 3); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::lzcntq_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 3); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::lzcntl(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 1); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::lzcntl_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 1); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
+        Assembler::xorl_register(masm as *mut Assembler, RAX, RAX);
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         Assembler::popq(masm as *mut Assembler, RCX);
         Assembler::ret(masm as *mut Assembler, 0);
@@ -4947,7 +4907,7 @@ impl AssemblerX64TestAssemblerX64LZCNTTest {
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn() -> i32>::from_code(isolate, code.deref());
         check_eq!(0, GeneratedCode::<unsafe fn() -> i32>::call_i32(&raw mut f), c"0 == f.Call()");
@@ -4958,7 +4918,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_LZCNT_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_lzcnt_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_LZCNT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64LZCNT".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1941)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1941), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1941), UniquePtrAssemblerX64TestAssemblerX64LZCNTTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64LZCNTTest>, UniquePtrAssemblerX64TestAssemblerX64LZCNTTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64LZCNTTest>::new_assembler_x64_test_assembler_x64_lzcnt_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64LZCNT".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1941)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1941), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1941), UniquePtrAssemblerX64TestAssemblerX64LZCNTTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64LZCNTTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64LZCNTTest>::new_assembler_x64_test_assembler_x64_lzcnt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4994,7 +4954,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_LZCNT_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64LZCNTTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64LZCNTTestVtable {
         destroy: AssemblerX64TestAssemblerX64LZCNTTest::destroy,
         delete: |p0| unsafe {
@@ -5032,33 +4992,33 @@ impl AssemblerX64TestAssemblerX64POPCNTTest {
         let mut exit = Label::new();
         Assembler::movq_register_usize(masm as *mut Assembler, RCX, 0x1111111111111100); // source operand
         Assembler::pushq(masm as *mut Assembler, RCX); // For memory operand
-        Assembler::movl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
+        Assembler::movl(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
         Assembler::popcntq(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x000000000000000E); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::popcntq_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x000000000000000E); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::popcntl(masm as *mut Assembler, R8, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 6); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::popcntl_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 6); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
+        Assembler::xorl_register(masm as *mut Assembler, RAX, RAX);
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         Assembler::popq(masm as *mut Assembler, RCX);
         Assembler::ret(masm as *mut Assembler, 0);
@@ -5066,7 +5026,7 @@ impl AssemblerX64TestAssemblerX64POPCNTTest {
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn() -> i32>::from_code(isolate, code.deref());
         check_eq!(0, GeneratedCode::<unsafe fn() -> i32>::call_i32(&raw mut f), c"0 == f.Call()");
@@ -5077,7 +5037,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_POPCNT_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_popcnt_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_POPCNT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64POPCNT".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1999)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1999), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1999), UniquePtrAssemblerX64TestAssemblerX64POPCNTTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64POPCNTTest>, UniquePtrAssemblerX64TestAssemblerX64POPCNTTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64POPCNTTest>::new_assembler_x64_test_assembler_x64_popcnt_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64POPCNT".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1999)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1999), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 1999), UniquePtrAssemblerX64TestAssemblerX64POPCNTTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64POPCNTTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64POPCNTTest>::new_assembler_x64_test_assembler_x64_popcnt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5113,7 +5073,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_POPCNT_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64POPCNTTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64POPCNTTestVtable {
         destroy: AssemblerX64TestAssemblerX64POPCNTTest::destroy,
         delete: |p0| unsafe {
@@ -5154,12 +5114,12 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
         Assembler::pushq(masm as *mut Assembler, RCX); // For memory operand
         // bzhi
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 9);
-        Assembler::movl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
+        Assembler::movl(masm as *mut Assembler, RAX, Immediate::new(1)); // Test number
         Assembler::bzhiq(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000000000188); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::bzhiq_operand(
             masm as *mut Assembler,
             R8,
@@ -5170,14 +5130,14 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000000000188); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::bzhil(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000000000188); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::bzhil_operand(
             masm as *mut Assembler,
             R8,
@@ -5188,112 +5148,112 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000000000188); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // mulx
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 0x0000000000001000);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::mulxq(masm as *mut Assembler, R8, R9, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, RBX, 0x0000000000000112); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, RBX);
+        Assembler::cmpq(masm as *mut Assembler, R8, RBX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::movq_register_usize(masm as *mut Assembler, RBX, 0x2334455667788000); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R9, RBX);
+        Assembler::cmpq(masm as *mut Assembler, R9, RBX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::mulxq_operand(masm as *mut Assembler, R8, R9, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, RBX, 0x0000000000000112); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, RBX);
+        Assembler::cmpq(masm as *mut Assembler, R8, RBX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::movq_register_usize(masm as *mut Assembler, RBX, 0x2334455667788000); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R9, RBX);
+        Assembler::cmpq(masm as *mut Assembler, R9, RBX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::mulxl(masm as *mut Assembler, R8, R9, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, RBX, 0x0000000000000556); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, RBX);
+        Assembler::cmpq(masm as *mut Assembler, R8, RBX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::movq_register_usize(masm as *mut Assembler, RBX, 0x0000000067788000); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R9, RBX);
+        Assembler::cmpq(masm as *mut Assembler, R9, RBX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::mulxl_operand(masm as *mut Assembler, R8, R9, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, RBX, 0x0000000000000556); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, RBX);
+        Assembler::cmpq(masm as *mut Assembler, R8, RBX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         Assembler::movq_register_usize(masm as *mut Assembler, RBX, 0x0000000067788000); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R9, RBX);
+        Assembler::cmpq(masm as *mut Assembler, R9, RBX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // pdep
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 0xFFFFFFFFFFFFFFF0);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::pdepq(masm as *mut Assembler, R8, RDX, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x1122334455667400); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::pdepq_operand(masm as *mut Assembler, R8, RDX, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x1122334455667400); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::pdepl(masm as *mut Assembler, R8, RDX, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000055667400); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::pdepl_operand(masm as *mut Assembler, R8, RDX, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000055667400); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // pext
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 0xFFFFFFFFFFFFFFF0);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::pextq(masm as *mut Assembler, R8, RDX, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000003FFFFFE); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::pextq_operand(masm as *mut Assembler, R8, RDX, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000003FFFFFE); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::pextl(masm as *mut Assembler, R8, RDX, RCX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x000000000000FFFE); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::pextl_operand(masm as *mut Assembler, R8, RDX, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x000000000000FFFE); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // sarx
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 4);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::sarxq(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0112233445566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::sarxq_operand(
             masm as *mut Assembler,
             R8,
@@ -5304,14 +5264,14 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0112233445566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::sarxl(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000005566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::sarxl_operand(
             masm as *mut Assembler,
             R8,
@@ -5322,16 +5282,16 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000005566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // shlx
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 4);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::shlxq(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x1223344556677880); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::shlxq_operand(
             masm as *mut Assembler,
             R8,
@@ -5342,14 +5302,14 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x1223344556677880); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::shlxl(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000056677880); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::shlxl_operand(
             masm as *mut Assembler,
             R8,
@@ -5360,16 +5320,16 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000056677880); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // shrx
         Assembler::movq_register_usize(masm as *mut Assembler, RDX, 4);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::shrxq(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0112233445566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::shrxq_operand(
             masm as *mut Assembler,
             R8,
@@ -5380,14 +5340,14 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0112233445566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::shrxl(masm as *mut Assembler, R8, RCX, RDX);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000005566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::shrxl_operand(
             masm as *mut Assembler,
             R8,
@@ -5398,15 +5358,15 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             RDX,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000005566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
         // rorx
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::rorxq(masm as *mut Assembler, R8, RCX, 4);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x8112233445566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::rorxq_operand(
             masm as *mut Assembler,
             R8,
@@ -5417,14 +5377,14 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             4,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x8112233445566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::rorxl(masm as *mut Assembler, R8, RCX, 4);
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000085566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::rorxl_operand(
             masm as *mut Assembler,
             R8,
@@ -5435,9 +5395,9 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
             4,
         );
         Assembler::movq_register_usize(masm as *mut Assembler, R9, 0x0000000085566778); // expected result
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, R8, R9);
+        Assembler::cmpq(masm as *mut Assembler, R8, R9);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut exit, LabelDistance::Far);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
+        Assembler::xorl_register(masm as *mut Assembler, RAX, RAX);
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         Assembler::popq(masm as *mut Assembler, RCX);
         Assembler::popq(masm as *mut Assembler, RBX);
@@ -5446,7 +5406,7 @@ impl AssemblerX64TestAssemblerX64BMI2Test {
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn() -> i32>::from_code(isolate, code.deref());
         check_eq!(0, GeneratedCode::<unsafe fn() -> i32>::call_i32(&raw mut f), c"0 == f.Call()");
@@ -5457,7 +5417,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_BMI2_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_bmi2_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_BMI2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64BMI2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2057)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2057), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2057), UniquePtrAssemblerX64TestAssemblerX64BMI2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64BMI2Test>, UniquePtrAssemblerX64TestAssemblerX64BMI2Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64BMI2Test>::new_assembler_x64_test_assembler_x64_bmi2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64BMI2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2057)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2057), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2057), UniquePtrAssemblerX64TestAssemblerX64BMI2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64BMI2Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64BMI2Test>::new_assembler_x64_test_assembler_x64_bmi2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5493,7 +5453,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_BMI2_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64BMI2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64BMI2TestVtable {
         destroy: AssemblerX64TestAssemblerX64BMI2Test::destroy,
         delete: |p0| unsafe {
@@ -5553,7 +5513,7 @@ impl AssemblerX64TestAssemblerX64JumpTables1Test {
         }
         for i in 0..num_cases {
             Assembler::bind(masm as *mut Assembler, (labels as *mut Label).offset(i as isize));
-            Assembler::movq::<Register, Immediate>(
+            Assembler::movq_immediate_register(
                 masm as *mut Assembler,
                 RAX,
                 Immediate::new(*(values as *mut i32).offset(i as isize)),
@@ -5566,12 +5526,12 @@ impl AssemblerX64TestAssemblerX64JumpTables1Test {
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(isize) -> i32>::from_code(isolate, code.deref());
         for i in 0..num_cases {
-            let res = GeneratedCode::<unsafe fn(isize) -> i32>::call_isize_i32(&raw mut f, i as isize);
-            print_f(c"f(%d) = %d\n".as_ptr(), rt::va!(i, res));
+            let res = GeneratedCode::<unsafe fn(isize) -> i32>::call_with_arg_i32_2(&raw mut f, i as isize);
+            printf(c"f(%d) = %d\n".as_ptr(), rt::va!(i, res));
             check_eq!(*(values as *mut i32).offset(i as isize), res, c"values[i] == res");
         }
     }
@@ -5581,7 +5541,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_JUMP_TABLES1_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_jump_tables1_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_JUMP_TABLES1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64JumpTables1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2318)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2318), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2318), UniquePtrAssemblerX64TestAssemblerX64JumpTables1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64JumpTables1Test>, UniquePtrAssemblerX64TestAssemblerX64JumpTables1Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64JumpTables1Test>::new_assembler_x64_test_assembler_x64_jump_tables1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64JumpTables1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2318)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2318), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2318), UniquePtrAssemblerX64TestAssemblerX64JumpTables1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64JumpTables1Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64JumpTables1Test>::new_assembler_x64_test_assembler_x64_jump_tables1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5617,7 +5577,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_JUMP_TABLES1_TEST_VTABLE: rt::Const<
     rt::VTable<AssemblerX64TestAssemblerX64JumpTables1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64JumpTables1TestVtable {
         destroy: AssemblerX64TestAssemblerX64JumpTables1Test::destroy,
         delete: |p0| unsafe {
@@ -5673,7 +5633,7 @@ impl AssemblerX64TestAssemblerX64JumpTables2Test {
         Assembler::ud2(masm as *mut Assembler);
         for i in 0..num_cases {
             Assembler::bind(masm as *mut Assembler, (labels as *mut Label).offset(i as isize));
-            Assembler::movq::<Register, Immediate>(
+            Assembler::movq_immediate_register(
                 masm as *mut Assembler,
                 RAX,
                 Immediate::new(*(values as *mut i32).offset(i as isize)),
@@ -5690,12 +5650,12 @@ impl AssemblerX64TestAssemblerX64JumpTables2Test {
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(isize) -> i32>::from_code(isolate, code.deref());
         for i in 0..num_cases {
-            let res = GeneratedCode::<unsafe fn(isize) -> i32>::call_isize_i32(&raw mut f, i as isize);
-            print_f(c"f(%d) = %d\n".as_ptr(), rt::va!(i, res));
+            let res = GeneratedCode::<unsafe fn(isize) -> i32>::call_with_arg_i32_2(&raw mut f, i as isize);
+            printf(c"f(%d) = %d\n".as_ptr(), rt::va!(i, res));
             check_eq!(*(values as *mut i32).offset(i as isize), res, c"values[i] == res");
         }
     }
@@ -5705,7 +5665,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_JUMP_TABLES2_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_jump_tables2_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_JUMP_TABLES2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64JumpTables2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2364)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2364), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2364), UniquePtrAssemblerX64TestAssemblerX64JumpTables2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64JumpTables2Test>, UniquePtrAssemblerX64TestAssemblerX64JumpTables2Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64JumpTables2Test>::new_assembler_x64_test_assembler_x64_jump_tables2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64JumpTables2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2364)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2364), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2364), UniquePtrAssemblerX64TestAssemblerX64JumpTables2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64JumpTables2Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64JumpTables2Test>::new_assembler_x64_test_assembler_x64_jump_tables2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5741,7 +5701,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_JUMP_TABLES2_TEST_VTABLE: rt::Const<
     rt::VTable<AssemblerX64TestAssemblerX64JumpTables2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64JumpTables2TestVtable {
         destroy: AssemblerX64TestAssemblerX64JumpTables2Test::destroy,
         delete: |p0| unsafe {
@@ -5763,7 +5723,7 @@ pub struct AssemblerX64TestAssemblerX64PslldWithXmm15Test {
 
 impl AssemblerX64TestAssemblerX64PslldWithXmm15Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         rt::object!(
             masm = Assembler::construct(
                 &AssemblerOptions {
@@ -5776,7 +5736,7 @@ impl AssemblerX64TestAssemblerX64PslldWithXmm15Test {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -5803,7 +5763,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_PSLLD_WITH_XMM15_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_pslld_with_xmm15_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_PSLLD_WITH_XMM15_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64PslldWithXmm15".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2411)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2411), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2411), UniquePtrAssemblerX64TestAssemblerX64PslldWithXmm15Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64PslldWithXmm15Test>, UniquePtrAssemblerX64TestAssemblerX64PslldWithXmm15Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64PslldWithXmm15Test>::new_assembler_x64_test_assembler_x64_pslld_with_xmm15_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64PslldWithXmm15".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2411)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2411), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2411), UniquePtrAssemblerX64TestAssemblerX64PslldWithXmm15Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64PslldWithXmm15Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64PslldWithXmm15Test>::new_assembler_x64_test_assembler_x64_pslld_with_xmm15_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5839,7 +5799,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_PSLLD_WITH_XMM15_TEST_VTABLE: rt::Co
     rt::VTable<AssemblerX64TestAssemblerX64PslldWithXmm15TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64PslldWithXmm15TestVtable {
         destroy: AssemblerX64TestAssemblerX64PslldWithXmm15Test::destroy,
         delete: |p0| unsafe {
@@ -5890,18 +5850,22 @@ impl AssemblerX64TestAssemblerX64vmovupsTest {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
-        Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(SIMD128_SIZE));
+        Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(SIMD128_SIZE));
         Assembler::ret(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         let mut f = GeneratedCode::<unsafe fn(f32, f32) -> f32>::from_code(isolate, code.deref());
         let _cmp = cmp_eq_impl_f32(
             -1.5,
-            GeneratedCode::<unsafe fn(f32, f32) -> f32>::call_f32_f32(&raw mut f, 1.5f64 as f32, -1.5f64 as f32),
+            GeneratedCode::<unsafe fn(f32, f32) -> f32>::call_with_2_args_f32(
+                &raw mut f,
+                1.5f64 as f32,
+                -1.5f64 as f32,
+            ),
         );
         rt::check!(_cmp, v8_fatal, c"-1.5 == f.Call(1.5, -1.5)");
     }
@@ -5911,7 +5875,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64VMOVUPS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_assembler_x64_test_assembler_x64vmovups_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64VMOVUPS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64vmovups".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2429)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2429), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2429), UniquePtrAssemblerX64TestAssemblerX64vmovupsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64vmovupsTest>, UniquePtrAssemblerX64TestAssemblerX64vmovupsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64vmovupsTest>::new_assembler_x64_test_assembler_x64vmovups_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64vmovups".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2429)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2429), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2429), UniquePtrAssemblerX64TestAssemblerX64vmovupsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64vmovupsTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64vmovupsTest>::new_assembler_x64_test_assembler_x64vmovups_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5947,7 +5911,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64VMOVUPS_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64vmovupsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64vmovupsTestVtable {
         destroy: AssemblerX64TestAssemblerX64vmovupsTest::destroy,
         delete: |p0| unsafe {
@@ -5972,7 +5936,7 @@ impl AssemblerX64TestAssemblerX64Regmove256bitTest {
         if !CpuFeatures::is_supported(CpuFeature::AVX) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -5986,18 +5950,18 @@ impl AssemblerX64TestAssemblerX64Regmove256bitTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
             )
         );
-        Assembler::vmovdqa_ymm_register_ymm_register(masm, YMM0, YMM1);
+        Assembler::vmovdqa_2_ymm_registers(masm, YMM0, YMM1);
         Assembler::vmovdqa_ymm_register(masm, YMM4, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
         });
-        Assembler::vmovdqu_ymm_register_ymm_register(masm, YMM10, YMM11);
+        Assembler::vmovdqu_2_ymm_registers(masm, YMM10, YMM11);
         Assembler::vmovdqu_ymm_register(masm, YMM9, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
@@ -6080,7 +6044,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_REGMOVE256BIT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_regmove256bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_REGMOVE256BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64Regmove256bit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2463)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2463), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2463), UniquePtrAssemblerX64TestAssemblerX64Regmove256bitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64Regmove256bitTest>, UniquePtrAssemblerX64TestAssemblerX64Regmove256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64Regmove256bitTest>::new_assembler_x64_test_assembler_x64_regmove256bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64Regmove256bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2463)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2463), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2463), UniquePtrAssemblerX64TestAssemblerX64Regmove256bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64Regmove256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64Regmove256bitTest>::new_assembler_x64_test_assembler_x64_regmove256bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6116,7 +6080,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_REGMOVE256BIT_TEST_VTABLE: rt::Const
     rt::VTable<AssemblerX64TestAssemblerX64Regmove256bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64Regmove256bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64Regmove256bitTest::destroy,
         delete: |p0| unsafe {
@@ -6141,7 +6105,7 @@ impl AssemblerX64TestAssemblerX64AVX2Op256bitTest {
         if !CpuFeatures::is_supported(CpuFeature::AVX2) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -6155,7 +6119,7 @@ impl AssemblerX64TestAssemblerX64AVX2Op256bitTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -6216,13 +6180,13 @@ impl AssemblerX64TestAssemblerX64AVX2Op256bitTest {
         );
         Assembler::vbroadcastss_ymm_register_xmm_register(masm, YMM7, XMM0);
         Assembler::vbroadcastsd_xmm_register(masm, YMM6, XMM5);
-        Assembler::vpbroadcastb::<XMMRegister>(masm, YMM2, XMM1);
-        Assembler::vpbroadcastb::<Operand>(masm, YMM3, {
+        Assembler::vpbroadcastb_ymm_register(masm, YMM2, XMM1);
+        Assembler::vpbroadcastb_ymm_register_operand(masm, YMM3, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
         });
-        Assembler::vpbroadcastw::<XMMRegister>(masm, YMM15, XMM4);
-        Assembler::vpbroadcastw::<Operand>(masm, YMM5, {
+        Assembler::vpbroadcastw_ymm_register_xmm_register(masm, YMM15, XMM4);
+        Assembler::vpbroadcastw_ymm_register::<Operand>(masm, YMM5, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
         });
@@ -6296,7 +6260,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVX2_OP256BIT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_avx2_op256bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVX2_OP256BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVX2Op256bit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2534)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2534), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2534), UniquePtrAssemblerX64TestAssemblerX64AVX2Op256bitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64AVX2Op256bitTest>, UniquePtrAssemblerX64TestAssemblerX64AVX2Op256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVX2Op256bitTest>::new_assembler_x64_test_assembler_x64_avx2_op256bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVX2Op256bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2534)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2534), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2534), UniquePtrAssemblerX64TestAssemblerX64AVX2Op256bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64AVX2Op256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVX2Op256bitTest>::new_assembler_x64_test_assembler_x64_avx2_op256bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6332,7 +6296,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVX2_OP256BIT_TEST_VTABLE: rt::Const
     rt::VTable<AssemblerX64TestAssemblerX64AVX2Op256bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64AVX2Op256bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64AVX2Op256bitTest::destroy,
         delete: |p0| unsafe {
@@ -6357,7 +6321,7 @@ impl AssemblerX64TestAssemblerX64FloatingPoint256bitTest {
         if !CpuFeatures::is_supported(CpuFeature::AVX) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -6371,7 +6335,7 @@ impl AssemblerX64TestAssemblerX64FloatingPoint256bitTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -6481,40 +6445,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_FLOATING_POINT256BIT_TEST_TEST_INFO:
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_floating_point256bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_FLOATING_POINT256BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AssemblerX64FloatingPoint256bit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2628,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                2628,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                2628,
-            ),
-            UniquePtrAssemblerX64TestAssemblerX64FloatingPoint256bitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AssemblerX64TestAssemblerX64FloatingPoint256bitTest>,
-                    UniquePtrAssemblerX64TestAssemblerX64FloatingPoint256bitTest,
-                >(TestFactoryImpl::<
-                    AssemblerX64TestAssemblerX64FloatingPoint256bitTest,
-                >::new_assembler_x64_test_assembler_x64_floating_point256bit_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64FloatingPoint256bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2628)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2628), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2628), UniquePtrAssemblerX64TestAssemblerX64FloatingPoint256bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64FloatingPoint256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64FloatingPoint256bitTest>::new_assembler_x64_test_assembler_x64_floating_point256bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6552,7 +6483,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_FLOATING_POINT256BIT_TEST_VTABLE: rt
     rt::VTable<AssemblerX64TestAssemblerX64FloatingPoint256bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64FloatingPoint256bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64FloatingPoint256bitTest::destroy,
         delete: |p0| unsafe {
@@ -6577,7 +6508,7 @@ impl AssemblerX64TestAssemblerX64Integer256bitTest {
         if !CpuFeatures::is_supported(CpuFeature::AVX2) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -6591,7 +6522,7 @@ impl AssemblerX64TestAssemblerX64Integer256bitTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -6705,7 +6636,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_INTEGER256BIT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_integer256bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_INTEGER256BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64Integer256bit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2725)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2725), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2725), UniquePtrAssemblerX64TestAssemblerX64Integer256bitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64Integer256bitTest>, UniquePtrAssemblerX64TestAssemblerX64Integer256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64Integer256bitTest>::new_assembler_x64_test_assembler_x64_integer256bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64Integer256bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2725)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2725), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2725), UniquePtrAssemblerX64TestAssemblerX64Integer256bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64Integer256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64Integer256bitTest>::new_assembler_x64_test_assembler_x64_integer256bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6741,7 +6672,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_INTEGER256BIT_TEST_VTABLE: rt::Const
     rt::VTable<AssemblerX64TestAssemblerX64Integer256bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64Integer256bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64Integer256bitTest::destroy,
         delete: |p0| unsafe {
@@ -6766,7 +6697,7 @@ impl AssemblerX64TestAssemblerX64CmpOperations256bitTest {
         if !CpuFeatures::is_supported(CpuFeature::AVX) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -6780,7 +6711,7 @@ impl AssemblerX64TestAssemblerX64CmpOperations256bitTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -6846,40 +6777,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_CMP_OPERATIONS256BIT_TEST_TEST_INFO:
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_cmp_operations256bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_CMP_OPERATIONS256BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AssemblerX64CmpOperations256bit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2841,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                2841,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                2841,
-            ),
-            UniquePtrAssemblerX64TestAssemblerX64CmpOperations256bitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AssemblerX64TestAssemblerX64CmpOperations256bitTest>,
-                    UniquePtrAssemblerX64TestAssemblerX64CmpOperations256bitTest,
-                >(TestFactoryImpl::<
-                    AssemblerX64TestAssemblerX64CmpOperations256bitTest,
-                >::new_assembler_x64_test_assembler_x64_cmp_operations256bit_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64CmpOperations256bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2841)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2841), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2841), UniquePtrAssemblerX64TestAssemblerX64CmpOperations256bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64CmpOperations256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64CmpOperations256bitTest>::new_assembler_x64_test_assembler_x64_cmp_operations256bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6917,7 +6815,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_CMP_OPERATIONS256BIT_TEST_VTABLE: rt
     rt::VTable<AssemblerX64TestAssemblerX64CmpOperations256bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64CmpOperations256bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64CmpOperations256bitTest::destroy,
         delete: |p0| unsafe {
@@ -6942,7 +6840,7 @@ impl AssemblerX64TestAssemblerX64FMA256bitTest {
         if !CpuFeatures::is_supported(CpuFeature::AVX) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -6956,7 +6854,7 @@ impl AssemblerX64TestAssemblerX64FMA256bitTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -7076,7 +6974,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMA256BIT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_fma256bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMA256BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64FMA256bit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2893)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2893), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2893), UniquePtrAssemblerX64TestAssemblerX64FMA256bitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64FMA256bitTest>, UniquePtrAssemblerX64TestAssemblerX64FMA256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64FMA256bitTest>::new_assembler_x64_test_assembler_x64_fma256bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64FMA256bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2893)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2893), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2893), UniquePtrAssemblerX64TestAssemblerX64FMA256bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64FMA256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64FMA256bitTest>::new_assembler_x64_test_assembler_x64_fma256bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7112,7 +7010,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_FMA256BIT_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64FMA256bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64FMA256bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64FMA256bitTest::destroy,
         delete: |p0| unsafe {
@@ -7137,7 +7035,7 @@ impl AssemblerX64TestAssemblerX64ShiftImm128bitTest {
         if !CpuFeatures::is_supported(CpuFeature::AVX) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -7151,7 +7049,7 @@ impl AssemblerX64TestAssemblerX64ShiftImm128bitTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -7197,7 +7095,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SHIFT_IMM128BIT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_shift_imm128bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_SHIFT_IMM128BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ShiftImm128bit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2990)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2990), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2990), UniquePtrAssemblerX64TestAssemblerX64ShiftImm128bitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64ShiftImm128bitTest>, UniquePtrAssemblerX64TestAssemblerX64ShiftImm128bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ShiftImm128bitTest>::new_assembler_x64_test_assembler_x64_shift_imm128bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ShiftImm128bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2990)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2990), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 2990), UniquePtrAssemblerX64TestAssemblerX64ShiftImm128bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64ShiftImm128bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ShiftImm128bitTest>::new_assembler_x64_test_assembler_x64_shift_imm128bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7233,7 +7131,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SHIFT_IMM128BIT_TEST_VTABLE: rt::Con
     rt::VTable<AssemblerX64TestAssemblerX64ShiftImm128bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64ShiftImm128bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64ShiftImm128bitTest::destroy,
         delete: |p0| unsafe {
@@ -7258,7 +7156,7 @@ impl AssemblerX64TestAssemblerX64ShiftImm256bitTest {
         if !CpuFeatures::is_supported(CpuFeature::AVX2) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -7272,7 +7170,7 @@ impl AssemblerX64TestAssemblerX64ShiftImm256bitTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -7318,7 +7216,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SHIFT_IMM256BIT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_shift_imm256bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_SHIFT_IMM256BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ShiftImm256bit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3035)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3035), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3035), UniquePtrAssemblerX64TestAssemblerX64ShiftImm256bitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64ShiftImm256bitTest>, UniquePtrAssemblerX64TestAssemblerX64ShiftImm256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ShiftImm256bitTest>::new_assembler_x64_test_assembler_x64_shift_imm256bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64ShiftImm256bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3035)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3035), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3035), UniquePtrAssemblerX64TestAssemblerX64ShiftImm256bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64ShiftImm256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64ShiftImm256bitTest>::new_assembler_x64_test_assembler_x64_shift_imm256bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7354,7 +7252,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_SHIFT_IMM256BIT_TEST_VTABLE: rt::Con
     rt::VTable<AssemblerX64TestAssemblerX64ShiftImm256bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64ShiftImm256bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64ShiftImm256bitTest::destroy,
         delete: |p0| unsafe {
@@ -7380,7 +7278,7 @@ impl AssemblerX64TestAssemblerX64BinOp256bitTest {
             if !CpuFeatures::is_supported(CpuFeature::AVX) {
                 return;
             }
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
             let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
             rt::object!(
                 masm = Assembler::construct(
@@ -7394,7 +7292,7 @@ impl AssemblerX64TestAssemblerX64BinOp256bitTest {
                         generating_embedded_builtin: false,
                         code_range_base: 0,
                         collect_win64_unwind_info: false,
-                        emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                        emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                         is_wasm: false
                     },
                     TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -7440,7 +7338,7 @@ impl AssemblerX64TestAssemblerX64BinOp256bitTest {
             if !CpuFeatures::is_supported(CpuFeature::AVX2) {
                 return;
             }
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
             let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
             rt::object!(
                 masm = Assembler::construct(
@@ -7454,7 +7352,7 @@ impl AssemblerX64TestAssemblerX64BinOp256bitTest {
                         generating_embedded_builtin: false,
                         code_range_base: 0,
                         collect_win64_unwind_info: false,
-                        emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                        emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                         is_wasm: false
                     },
                     TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -7509,7 +7407,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_BIN_OP256BIT_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_bin_op256bit_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_BIN_OP256BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64BinOp256bit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3080)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3080), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3080), UniquePtrAssemblerX64TestAssemblerX64BinOp256bitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64BinOp256bitTest>, UniquePtrAssemblerX64TestAssemblerX64BinOp256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64BinOp256bitTest>::new_assembler_x64_test_assembler_x64_bin_op256bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64BinOp256bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3080)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3080), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3080), UniquePtrAssemblerX64TestAssemblerX64BinOp256bitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64BinOp256bitTest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64BinOp256bitTest>::new_assembler_x64_test_assembler_x64_bin_op256bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7545,7 +7443,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_BIN_OP256BIT_TEST_VTABLE: rt::Const<
     rt::VTable<AssemblerX64TestAssemblerX64BinOp256bitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64BinOp256bitTestVtable {
         destroy: AssemblerX64TestAssemblerX64BinOp256bitTest::destroy,
         delete: |p0| unsafe {
@@ -7570,7 +7468,7 @@ impl AssemblerX64TestF16CTest {
         if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -7584,7 +7482,7 @@ impl AssemblerX64TestF16CTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -7621,12 +7519,12 @@ pub static ASSEMBLER_X64_TEST_F16_C_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_assembler_x64_test_f16_c_test_test_info() {
     *ASSEMBLER_X64_TEST_F16_C_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"F16C".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7644,12 +7542,10 @@ pub unsafe fn start_assembler_x64_test_f16_c_test_test_info() {
                 3191,
             ),
             UniquePtrAssemblerX64TestF16CTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AssemblerX64TestF16CTest>,
-                    UniquePtrAssemblerX64TestF16CTest,
-                >(
-                    TestFactoryImpl::<AssemblerX64TestF16CTest>::new_assembler_x64_test_f16_c_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestF16CTest>(TestFactoryImpl::<
+                    AssemblerX64TestF16CTest,
+                >::new_assembler_x64_test_f16_c_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -7687,7 +7583,7 @@ pub struct AssemblerX64TestF16CTestVtable {
 pub static ASSEMBLER_X64_TEST_F16_C_TEST_VTABLE: rt::Const<(rt::VTable<AssemblerX64TestF16CTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AssemblerX64TestF16CTestVtable {
             destroy: AssemblerX64TestF16CTest::destroy,
             delete: |p0| unsafe {
@@ -7712,7 +7608,7 @@ impl AssemblerX64TestAssemblerX64AVXVNNITest {
         if !CpuFeatures::is_supported(CpuFeature::AVX_VNNI) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -7726,7 +7622,7 @@ impl AssemblerX64TestAssemblerX64AVXVNNITest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -7755,7 +7651,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVXVNNI_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_avxvnni_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVXVNNI_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVXVNNI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3218)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3218), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3218), UniquePtrAssemblerX64TestAssemblerX64AVXVNNITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64AVXVNNITest>, UniquePtrAssemblerX64TestAssemblerX64AVXVNNITest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVXVNNITest>::new_assembler_x64_test_assembler_x64_avxvnni_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVXVNNI".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3218)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3218), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3218), UniquePtrAssemblerX64TestAssemblerX64AVXVNNITest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64AVXVNNITest>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVXVNNITest>::new_assembler_x64_test_assembler_x64_avxvnni_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7791,7 +7687,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVXVNNI_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64AVXVNNITestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64AVXVNNITestVtable {
         destroy: AssemblerX64TestAssemblerX64AVXVNNITest::destroy,
         delete: |p0| unsafe {
@@ -7816,7 +7712,7 @@ impl AssemblerX64TestAssemblerX64AVXVNNIINT8Test {
         if !CpuFeatures::is_supported(CpuFeature::AVX_VNNI_INT8) {
             return;
         }
-        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, std::ptr::null_mut::<rt::c_void>(), JitPermission::MapAsJittable));
+        rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         rt::object!(
             masm = Assembler::construct(
@@ -7830,7 +7726,7 @@ impl AssemblerX64TestAssemblerX64AVXVNNIINT8Test {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 TestingAssemblerBuffer::create_view(buffer.arrow())
@@ -7859,7 +7755,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVXVNNIINT8_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_assembler_x64_test_assembler_x64_avxvnniint8_test_test_info() {
     *ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVXVNNIINT8_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVXVNNIINT8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3245)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3245), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3245), UniquePtrAssemblerX64TestAssemblerX64AVXVNNIINT8Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestAssemblerX64AVXVNNIINT8Test>, UniquePtrAssemblerX64TestAssemblerX64AVXVNNIINT8Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVXVNNIINT8Test>::new_assembler_x64_test_assembler_x64_avxvnniint8_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssemblerX64AVXVNNIINT8".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3245)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3245), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3245), UniquePtrAssemblerX64TestAssemblerX64AVXVNNIINT8Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestAssemblerX64AVXVNNIINT8Test>(TestFactoryImpl::<AssemblerX64TestAssemblerX64AVXVNNIINT8Test>::new_assembler_x64_test_assembler_x64_avxvnniint8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7895,7 +7791,7 @@ pub static ASSEMBLER_X64_TEST_ASSEMBLER_X64_AVXVNNIINT8_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestAssemblerX64AVXVNNIINT8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestAssemblerX64AVXVNNIINT8TestVtable {
         destroy: AssemblerX64TestAssemblerX64AVXVNNIINT8Test::destroy,
         delete: |p0| unsafe {
@@ -8007,7 +7903,7 @@ pub static ASSEMBLER_X64_TEST_CPU_FEATURES_PROBE_IMPL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_assembler_x64_test_cpu_features_probe_impl_test_test_info() {
     *ASSEMBLER_X64_TEST_CPU_FEATURES_PROBE_IMPL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CpuFeatures_ProbeImpl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3929)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3929), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3929), UniquePtrAssemblerX64TestCpuFeaturesProbeImplTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AssemblerX64TestCpuFeaturesProbeImplTest>, UniquePtrAssemblerX64TestCpuFeaturesProbeImplTest>(TestFactoryImpl::<AssemblerX64TestCpuFeaturesProbeImplTest>::new_assembler_x64_test_cpu_features_probe_impl_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CpuFeatures_ProbeImpl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3929)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3929), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(), 3929), UniquePtrAssemblerX64TestCpuFeaturesProbeImplTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAssemblerX64TestCpuFeaturesProbeImplTest>(TestFactoryImpl::<AssemblerX64TestCpuFeaturesProbeImplTest>::new_assembler_x64_test_cpu_features_probe_impl_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8043,7 +7939,7 @@ pub static ASSEMBLER_X64_TEST_CPU_FEATURES_PROBE_IMPL_TEST_VTABLE: rt::Const<(
     rt::VTable<AssemblerX64TestCpuFeaturesProbeImplTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssemblerX64TestCpuFeaturesProbeImplTestVtable {
         destroy: AssemblerX64TestCpuFeaturesProbeImplTest::destroy,
         delete: |p0| unsafe {

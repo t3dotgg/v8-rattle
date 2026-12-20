@@ -8,11 +8,10 @@
 //
 // From third_party/libc++/src/include/__vector/vector.h
 
-use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
 use crate::lib::vector::{
-    VectorConstructTransactionJSFunction, VectorI32Vector, VectorJSObjectHandle, VectorLayoutU16Vector,
-    VectorNameHandle, VectorObjectHandle, VectorU16Vector, vector,
+    VectorConstructTransactionJSFunction, VectorI32Vector, VectorJSObjectHandle, VectorNameHandle, VectorObjectHandle,
+    vector,
 };
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 
@@ -20,15 +19,6 @@ impl rt::Destroy for VectorConstructTransactionJSFunction {
     #[inline(always)]
     unsafe fn destroy(this: *mut VectorConstructTransactionJSFunction) {
         VectorConstructTransactionJSFunction::destroy(this)
-    }
-}
-
-impl VectorU16Vector {
-    #[inline]
-    pub unsafe fn from_initializer_list_u16(__il: initializer_list<vector<u16, allocator<u16>>>) -> Self {
-        let mut this = Self { __layout: VectorLayoutU16Vector::new(), _of: std::marker::PhantomData };
-        Self::__init_with_size_vector(&raw mut this, __il.begin(), __il.end(), __il.size());
-        this
     }
 }
 
@@ -54,7 +44,5 @@ impl rt::Destroy for VectorObjectHandle {
 
 impl rt::Destroy for vector<*mut HeapEntry, allocator<*mut HeapEntry>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<*mut HeapEntry, allocator<*mut HeapEntry>>) {
-        vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut vector<*mut HeapEntry, allocator<*mut HeapEntry>>) { vector::destroy(this) }
 }

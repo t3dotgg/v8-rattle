@@ -1,6 +1,6 @@
 // From third_party/fuzztest/src/fuzztest/internal/status.cc
 
-use crate::imports::str_cat_with_c;
+use crate::imports::str_cat_with_alpha_num;
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::strings::cord::Cord;
 use crate::lib::absl::strings::str_cat::AlphaNum;
@@ -23,9 +23,7 @@ pub unsafe fn set_message(ret: *mut Status, status: *const Status, message: stri
     let _result = rt::guard(ret);
     Status::for_each_payload(
         status,
-        FunctionRef::<unsafe fn(usize, string_view, *const Cord)>::new::<*mut SetMessageClosure, SetMessageClosure>(
-            &mut SetMessageClosure { result: ret },
-        ),
+        FunctionRef::new::<SetMessageClosure, *mut SetMessageClosure>(&mut SetMessageClosure { result: ret }),
     );
     core::mem::forget(_result);
 }
@@ -62,7 +60,7 @@ pub unsafe fn prefix(ret: *mut Status, status: *const Status, prefix: string_vie
         let mut t_2 = rt::room!(AlphaNum);
         let mut t_3 = rt::room!(AlphaNum);
         rt::temp!(t_4, string);
-        str_cat_with_c(
+        str_cat_with_alpha_num(
             t_4.p(),
             {
                 t = AlphaNum::from_string_view(prefix);
@@ -77,7 +75,7 @@ pub unsafe fn prefix(ret: *mut Status, status: *const Status, prefix: string_vie
                 &raw const t_3
             },
         );
-        set_message(ret, status, string::to_string_view(t_4.live()));
+        set_message(ret, status, string::to_basic_string_view(t_4.live()));
     }
 }
 
@@ -92,7 +90,7 @@ pub unsafe fn postfix(ret: *mut Status, status: *const Status, postfix: string_v
         let mut t_2 = rt::room!(AlphaNum);
         let mut t_3 = rt::room!(AlphaNum);
         rt::temp!(t_4, string);
-        str_cat_with_c(
+        str_cat_with_alpha_num(
             t_4.p(),
             {
                 t = AlphaNum::from_string_view(Status::message(status));
@@ -107,6 +105,6 @@ pub unsafe fn postfix(ret: *mut Status, status: *const Status, postfix: string_v
                 &raw const t_3
             },
         );
-        set_message(ret, status, string::to_string_view(t_4.live()));
+        set_message(ret, status, string::to_basic_string_view(t_4.live()));
     }
 }

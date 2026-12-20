@@ -4,6 +4,7 @@
 //
 // From src/compiler/js-generic-lowering.cc, src/compiler/js-generic-lowering.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::src::ast::ast::AggregateLiteralFlags;
 use crate::src::base::flags::Flags;
@@ -20,7 +21,7 @@ use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
-use crate::src::compiler::heap_refs::{AccessMode, MapRef, ObjectBoilerplateDescriptionRef, OptionalNameRef};
+use crate::src::compiler::heap_refs::{AccessMode, ObjectBoilerplateDescriptionRef, OptionalNameRef};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_operator::{
@@ -53,14 +54,12 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
-use crate::src::objects::code::Code;
-use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector};
-use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
-use crate::src::objects::objects::Object;
+use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(feature = "dchecks")]
+use crate::{src::compiler::common_operator::FrameState};
 
 /// Lowers JS-level operators to runtime and IC calls in the "generic" case.
 #[repr(C)]
@@ -100,7 +99,7 @@ impl rt::Destroy for JSGenericLowering {
 pub static JS_GENERIC_LOWERING_VTABLE: rt::Const<(rt::VTable<JSGenericLoweringVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JSGenericLoweringVtable {
             destroy: JSGenericLowering::destroy,
             delete: |p0| unsafe {
@@ -632,10 +631,7 @@ impl JSGenericLowering {
             properties,
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         Node::insert_input(node, Self::zone(this), 0, stub_code);
         NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
@@ -670,6 +666,7 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn replace_unary_op_with_builtin_call(this: *mut Self, node: *mut Node, builtin: Builtin) {
+        // DCHECK(JSOperator::IsUnaryWithEmbeddedFeedback(node->opcode()));
         Self::replace_with_builtin_call(this, node, builtin);
     }
 
@@ -695,6 +692,8 @@ impl JSGenericLowering {
         builtin_without_feedback: Builtin,
         builtin_with_feedback: Builtin,
     ) {
+        // DCHECK(JSOperator::is_binary_with_feedback(node->opcode()) ||
+        //     (JSOperator::IsBinaryWithEmbeddedFeedback(node->opcode())));
         if Operator::value_input_count(Node::op(node)) > 2 {
             Node::remove_input(node, JSBinaryOpNode::feedback_vector_index());
         }
@@ -810,6 +809,7 @@ impl JSGenericLowering {
     pub unsafe fn lower_js_strict_equal(this: *mut Self, node: *mut Node) {
         // The === operator doesn't need the current context.
         NodeProperties::replace_context_input(node, JSGraph::no_context_constant(Self::jsgraph(this)).to_node_ptr());
+        rt::dcheck!(Operator::control_input_count(Node::op(node)) == 1);
         Node::remove_input(node, NodeProperties::first_control_index(node));
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::StrictEqual);
         Self::replace_with_builtin_call_callable_with_properties(
@@ -833,11 +833,11 @@ pub unsafe fn should_use_megamorphic_access_builtin(
 ) -> bool {
     let feedback = JSHeapBroker::get_feedback_for_property_access(broker, source, mode, name, false);
     if matches!((*feedback).kind(), ProcessedFeedbackKind::ElementAccess) {
-        return ZoneVector::<ZoneVector<MapRef>>::empty(ElementAccessFeedback::transition_groups(
-            ProcessedFeedback::as_element_access(feedback),
-        ));
+        return ZoneVector::empty(ElementAccessFeedback::transition_groups(ProcessedFeedback::as_element_access(
+            feedback,
+        )));
     } else if matches!((*feedback).kind(), ProcessedFeedbackKind::NamedAccess) {
-        return ZoneVector::<MapRef>::empty(NamedAccessFeedback::maps(ProcessedFeedback::as_named_access(feedback)));
+        return ZoneVector::empty(NamedAccessFeedback::maps(ProcessedFeedback::as_named_access(feedback)));
     } else if matches!((*feedback).kind(), ProcessedFeedbackKind::Insufficient)
         || matches!((*feedback).kind(), ProcessedFeedbackKind::Proxy)
     {
@@ -848,6 +848,7 @@ pub unsafe fn should_use_megamorphic_access_builtin(
 
 impl JSGenericLowering {
     pub unsafe fn lower_js_detach_context_cell(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSDetachContextCell));
         let index = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node));
         Node::replace_input(
             node,
@@ -1032,7 +1033,7 @@ impl JSGenericLowering {
         // Node inputs: receiver, home object, FeedbackVector.
         // LoadSuperIC expects: receiver, lookup start object, name, slot,
         // FeedbackVector.
-        effect = TFGraph::new_node_node_node_operator::<Object>(
+        effect = TFGraph::new_node_node_node_operator(
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
@@ -1043,7 +1044,7 @@ impl JSGenericLowering {
             control,
         );
         let home_object_map = effect;
-        effect = TFGraph::new_node_node_node_operator_3(
+        effect = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
@@ -1059,6 +1060,7 @@ impl JSGenericLowering {
         // If the code below will be used for the invalid feedback case, it needs to
         // be double-checked that the FeedbackVector parameter will be the
         // UndefinedConstant.
+        rt::dcheck!((*NamedAccess::feedback(p)).is_valid());
         Node::insert_input(
             node,
             Self::zone(this),
@@ -1468,7 +1470,7 @@ impl JSGenericLowering {
     pub unsafe fn lower_js_define_keyed_own_property_in_literal(this: *mut Self, node: *mut Node) {
         let n = JSDefineKeyedOwnPropertyInLiteralNode::new(node);
         let p = n.parameters();
-        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, ptr::null_mut());
         Node::insert_input(
             node,
             Self::zone(this),
@@ -1484,7 +1486,7 @@ impl JSGenericLowering {
     pub unsafe fn lower_js_store_in_array_literal(this: *mut Self, node: *mut Node) {
         let n = JSStoreInArrayLiteralNode::new(node);
         let p = n.parameters();
-        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, ptr::null_mut());
         Node::insert_input(
             node,
             Self::zone(this),
@@ -1505,7 +1507,7 @@ impl JSGenericLowering {
         let active_function = NodeProperties::get_value_input(node, 0);
         let mut effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        effect = TFGraph::new_node_node_node_operator_3(
+        effect = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
@@ -1516,7 +1518,7 @@ impl JSGenericLowering {
             control,
         );
         let function_map = effect;
-        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, ptr::null_mut());
         Node::replace_input(node, 0, function_map);
         Node::replace_input(node, 1, effect);
         Node::replace_input(node, 2, control);
@@ -1601,6 +1603,7 @@ impl JSGenericLowering {
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
+        // DCHECK_EQ(interface_descriptor.get_stack_parameter_count(), 0);
         let stub_code = JSGraph::array_constructor_stub_constant(Self::jsgraph(this)).to_node_ptr();
         let stub_arity =
             MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arity));
@@ -1840,15 +1843,11 @@ impl JSGenericLowering {
         let p = set_prototype_properties_parameters_of(Node::op(node));
         let boilerplate_desc = JSGraph::heap_constant_no_hole(
             Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<ObjectBoilerplateDescription>(ObjectBoilerplateDescriptionRef::object(
-                &raw const p.constant,
-            )),
+            Handle::from_handle(ObjectBoilerplateDescriptionRef::object(&raw const p.constant)),
         );
         let feedback_array = JSGraph::heap_constant_no_hole(
             Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<ClosureFeedbackCellArray>(JSHeapBroker::canonical_persistent_handle::<
-                ClosureFeedbackCellArray,
-            >(
+            Handle::from_handle(JSHeapBroker::canonical_persistent_handle(
                 Self::broker(this),
                 FeedbackVector::closure_feedback_cell_array(p.source.vector.arrow().arrow()),
             )),
@@ -2000,6 +1999,7 @@ impl JSGenericLowering {
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
+        rt::dcheck!(callable.descriptor().get_stack_parameter_count() == 0);
         let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -2008,10 +2008,7 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         let stub_arity =
             MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arg_count));
         let start_index = MachineGraph::uint32_constant(Self::jsgraph(this) as *mut MachineGraph, p.start_index());
@@ -2026,10 +2023,15 @@ impl JSGenericLowering {
     pub unsafe fn lower_js_construct_forward_all_args(this: *mut Self, node: *mut Node) {
         // Inlined JSConstructForwardAllArgs are reduced earlier in the pipeline in
         // JSCallReducer.
+        rt::dcheck!(!matches!(
+            Node::opcode(FrameState::new(NodeProperties::get_frame_state_input(node)).outer_frame_state()),
+            IrOpcodeValue::FrameState
+        ));
         let n = JSConstructForwardAllArgsNode::new(node);
         // Call a builtin for forwarding the arguments of non-inlined (i.e. outermost)
         // frames.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::ConstructForwardAllArgs);
+        rt::dcheck!(callable.descriptor().get_stack_parameter_count() == 0);
         let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -2038,10 +2040,7 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         // Shuffling inputs.
         // Before: {target, new target, feedback vector}
         Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
@@ -2065,10 +2064,7 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         let stub_arity =
             MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arg_count));
         let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
@@ -2090,12 +2086,14 @@ impl JSGenericLowering {
         let p = JSConstructWithArrayLikeNode::parameters(&raw const n);
         let flags = frame_state_flag_for_call(node);
         let arg_count = ConstructParameters::arity_without_implicit_args(p);
+        rt::dcheck!(arg_count == 1);
         let stack_argument_count =
             arg_count.wrapping_sub(ARGUMENT_LIST).wrapping_add(LOWER_JS_CONSTRUCT_WITH_ARRAY_LIKE_RECEIVER);
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::ConstructWithArrayLike);
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
+        rt::dcheck!(callable.descriptor().get_stack_parameter_count() == 0);
         let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -2104,10 +2102,7 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
         Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
         Node::insert_input(node, Self::zone(this), 0, stub_code);
@@ -2127,6 +2122,7 @@ impl JSGenericLowering {
         let n = JSConstructWithSpreadNode::new(node);
         let p = JSConstructWithSpreadNode::parameters(&raw const n);
         let arg_count = ConstructParameters::arity_without_implicit_args(p);
+        rt::dcheck!(arg_count >= 1);
         let flags = frame_state_flag_for_call(node);
         let stack_argument_count =
             arg_count.wrapping_add(LOWER_JS_CONSTRUCT_WITH_SPREAD_RECEIVER).wrapping_sub(THE_SPREAD);
@@ -2134,6 +2130,7 @@ impl JSGenericLowering {
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
+        rt::dcheck!(callable.descriptor().get_stack_parameter_count() == 0);
         let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -2142,16 +2139,17 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         // We pass the spread in a register, not on the stack.
         let stub_arity = MachineGraph::int32_constant(
             Self::jsgraph(this) as *mut MachineGraph,
             js_parameter_count(arg_count.wrapping_sub(THE_SPREAD)),
         );
         let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        rt::dcheck!(
+            JSCallOrConstructNode::feedback_vector_index(&raw const n.base)
+                > JSCallOrConstructNode::last_argument_index(&raw const n.base)
+        );
         Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
         let spread = Node::remove_input(node, JSCallOrConstructNode::last_argument_index(&raw const n.base));
         Node::insert_input(node, Self::zone(this), 0, stub_code);
@@ -2183,10 +2181,7 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         let stub_arity =
             MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arg_count));
         let start_index = MachineGraph::uint32_constant(Self::jsgraph(this) as *mut MachineGraph, p.start_index());
@@ -2212,10 +2207,7 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         let stub_arity =
             MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arg_count));
         Node::insert_input(node, Self::zone(this), 0, stub_code);
@@ -2227,6 +2219,7 @@ impl JSGenericLowering {
         let n = JSCallWithArrayLikeNode::new(node);
         let p = JSCallWithArrayLikeNode::parameters(&raw const n);
         let arg_count = CallParameters::arity_without_implicit_args(p);
+        rt::dcheck!(arg_count == 1); // The arraylike object.
         let flags = frame_state_flag_for_call(node);
         let stack_argument_count =
             arg_count.wrapping_sub(ARGUMENTS_LIST).wrapping_add(LOWER_JS_CALL_WITH_ARRAY_LIKE_RECEIVER);
@@ -2239,10 +2232,7 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         let receiver = JSCallWithArrayLikeNode::receiver(&raw const n).to_node_ptr();
         let arguments_list = JSCallOrConstructNode::argument(&raw const n.base, 0).to_node_ptr();
         // Shuffling inputs.
@@ -2267,6 +2257,7 @@ impl JSGenericLowering {
         let n = JSCallWithSpreadNode::new(node);
         let p = JSCallWithSpreadNode::parameters(&raw const n);
         let arg_count = CallParameters::arity_without_implicit_args(p);
+        rt::dcheck!(arg_count >= 1); // At least the spread.
         let flags = frame_state_flag_for_call(node);
         let stack_argument_count = arg_count
             .wrapping_sub(LOWER_JS_CALL_WITH_SPREAD_THE_SPREAD)
@@ -2275,6 +2266,7 @@ impl JSGenericLowering {
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
+        rt::dcheck!(callable.descriptor().get_stack_parameter_count() == 0);
         let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -2283,10 +2275,7 @@ impl JSGenericLowering {
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             StubCallMode::CallCodeObject,
         );
-        let stub_code = JSGraph::heap_constant_no_hole(
-            Self::jsgraph(this),
-            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-        );
+        let stub_code = JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code()));
         // We pass the spread in a register, not on the stack.
         let stub_arity = MachineGraph::int32_constant(
             Self::jsgraph(this) as *mut MachineGraph,

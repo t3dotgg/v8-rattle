@@ -491,6 +491,7 @@ pub unsafe fn print_instruction(os: *mut ostream, inst: *const Instruction) -> *
 /// The maximum number of digits required to display a non-negative number < n
 /// in base 10.
 pub unsafe fn digits_required_below(n: i32) -> i32 {
+    rt::dcheck!(n >= 0);
     let mut result: i32 = 1;
     let mut i: i32 = 10;
     while i < n {

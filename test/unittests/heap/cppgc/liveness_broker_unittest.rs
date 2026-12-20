@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/liveness-broker-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, make_garbage_collected_allocation_handle};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::lib::memory::{
@@ -57,7 +58,7 @@ impl LivenessBrokerTestIsHeapObjectAliveForConstPointerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(header)),
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(header)),
                     expected_result: true
                 }
             );
@@ -73,7 +74,7 @@ impl LivenessBrokerTestIsHeapObjectAliveForConstPointerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -92,7 +93,7 @@ impl LivenessBrokerTestIsHeapObjectAliveForConstPointerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LivenessBroker::is_heap_object_alive::<GCed>(
+                    assertion_result: AssertionResult::from_bool_2(LivenessBroker::is_heap_object_alive(
                         &raw const broker,
                         object
                     )),
@@ -111,7 +112,7 @@ impl LivenessBrokerTestIsHeapObjectAliveForConstPointerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc"),
                         33,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -131,7 +132,7 @@ impl LivenessBrokerTestIsHeapObjectAliveForConstPointerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LivenessBroker::is_heap_object_alive::<GCed>(
+                    assertion_result: AssertionResult::from_bool_2(LivenessBroker::is_heap_object_alive(
                         &raw const broker,
                         const_object
                     )),
@@ -150,7 +151,7 @@ impl LivenessBrokerTestIsHeapObjectAliveForConstPointerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -172,7 +173,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LivenessBrokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsHeapObjectAliveForConstPointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_supporting_allocation_only(), SuiteApiResolver::<TestSupportingAllocationOnly>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), 27), SuiteApiResolver::<TestSupportingAllocationOnly>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), 27), UniquePtrLivenessBrokerTestIsHeapObjectAliveForConstPointerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LivenessBrokerTestIsHeapObjectAliveForConstPointerTest>, UniquePtrLivenessBrokerTestIsHeapObjectAliveForConstPointerTest>(TestFactoryImpl::<LivenessBrokerTestIsHeapObjectAliveForConstPointerTest>::new_liveness_broker_test_is_heap_object_alive_for_const_pointer_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LivenessBrokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsHeapObjectAliveForConstPointer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_supporting_allocation_only(), SuiteApiResolver::<TestSupportingAllocationOnly>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), 27), SuiteApiResolver::<TestSupportingAllocationOnly>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), 27), UniquePtrLivenessBrokerTestIsHeapObjectAliveForConstPointerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLivenessBrokerTestIsHeapObjectAliveForConstPointerTest>(TestFactoryImpl::<LivenessBrokerTestIsHeapObjectAliveForConstPointerTest>::new_liveness_broker_test_is_heap_object_alive_for_const_pointer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -206,7 +207,7 @@ pub static LIVENESS_BROKER_TEST_IS_HEAP_OBJECT_ALIVE_FOR_CONST_POINTER_TEST_VTAB
     rt::VTable<LivenessBrokerTestIsHeapObjectAliveForConstPointerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LivenessBrokerTestIsHeapObjectAliveForConstPointerTestVtable {
         destroy: LivenessBrokerTestIsHeapObjectAliveForConstPointerTest::destroy,
         delete: |p0| unsafe {
@@ -228,13 +229,13 @@ pub struct LivenessBrokerTestIsHeapObjectAliveNullptrTest {
 
 impl LivenessBrokerTestIsHeapObjectAliveNullptrTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let object: *mut GCed = std::ptr::null_mut::<GCed>();
+        let object: *mut GCed = ptr::null_mut();
         let broker = LivenessBrokerFactory::create();
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LivenessBroker::is_heap_object_alive::<GCed>(
+                    assertion_result: AssertionResult::from_bool_2(LivenessBroker::is_heap_object_alive(
                         &raw const broker,
                         object
                     )),
@@ -253,7 +254,7 @@ impl LivenessBrokerTestIsHeapObjectAliveNullptrTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc"),
                         41,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -276,7 +277,7 @@ pub static LIVENESS_BROKER_TEST_IS_HEAP_OBJECT_ALIVE_NULLPTR_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_liveness_broker_test_is_heap_object_alive_nullptr_test_test_info() {
     *LIVENESS_BROKER_TEST_IS_HEAP_OBJECT_ALIVE_NULLPTR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LivenessBrokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsHeapObjectAliveNullptr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 38)).0, get_type_id_test_supporting_allocation_only(), SuiteApiResolver::<TestSupportingAllocationOnly>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), 38), SuiteApiResolver::<TestSupportingAllocationOnly>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), 38), UniquePtrLivenessBrokerTestIsHeapObjectAliveNullptrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LivenessBrokerTestIsHeapObjectAliveNullptrTest>, UniquePtrLivenessBrokerTestIsHeapObjectAliveNullptrTest>(TestFactoryImpl::<LivenessBrokerTestIsHeapObjectAliveNullptrTest>::new_liveness_broker_test_is_heap_object_alive_nullptr_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LivenessBrokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsHeapObjectAliveNullptr".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 38)).0, get_type_id_test_supporting_allocation_only(), SuiteApiResolver::<TestSupportingAllocationOnly>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), 38), SuiteApiResolver::<TestSupportingAllocationOnly>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(), 38), UniquePtrLivenessBrokerTestIsHeapObjectAliveNullptrTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLivenessBrokerTestIsHeapObjectAliveNullptrTest>(TestFactoryImpl::<LivenessBrokerTestIsHeapObjectAliveNullptrTest>::new_liveness_broker_test_is_heap_object_alive_nullptr_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -308,7 +309,7 @@ pub static LIVENESS_BROKER_TEST_IS_HEAP_OBJECT_ALIVE_NULLPTR_TEST_VTABLE: rt::Co
     rt::VTable<LivenessBrokerTestIsHeapObjectAliveNullptrTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LivenessBrokerTestIsHeapObjectAliveNullptrTestVtable {
         destroy: LivenessBrokerTestIsHeapObjectAliveNullptrTest::destroy,
         delete: |p0| unsafe {

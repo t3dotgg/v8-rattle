@@ -14,7 +14,6 @@ use crate::lib::optional::{OptionalSourceFileMap, optional};
 use crate::lib::ostream::{flush, ostream, print_str, print_string};
 use crate::lib::stdlib::atoi;
 use crate::lib::string::{eq_str, string};
-use crate::lib::tree::TreeNodePublishDiagnosticsNotification;
 use crate::lib::utility::pair;
 use crate::lib::vector::{JsonArray, vector};
 use crate::src::base::contextual::{
@@ -76,12 +75,12 @@ pub unsafe fn read_message(ret: *mut JsonValue) {
     getline(cin.p(), &raw mut line);
     if string::rfind_str(&raw const line, CONTENT_LENGTH.p() as *const i8, usize::MAX) != 0 {
         // Invalid message, we just crash.
-        Logger::log::<41>(rt::literal(b"[fatal] Did not find Content-Length ...\n\0"));
+        Logger::log(rt::literal(b"[fatal] Did not find Content-Length ...\n\0"));
         OS::abort();
     }
     let content_length: i32 = {
         rt::temp!(t, string);
-        atoi(string::c_str({
+        atoi(string::c_str_i8({
             string::substr(t.p(), &raw const line, CONTENT_LENGTH_SIZE, usize::MAX);
             t.live()
         }))
@@ -116,16 +115,13 @@ pub unsafe fn write_message(message: *mut JsonValue) {
 
 pub unsafe fn reset_compilation_error_diagnostics(writer: *mut function<*const __policy_storage, *mut JsonValue>) {
     let range: *mut vector<SourceId, allocator<SourceId>> = ContextualVariableDiagnosticsFiles::get();
-    for source in rt::each(
-        vector::<SourceId, allocator<SourceId>>::begin_mut(range).__i,
-        vector::<SourceId, allocator<SourceId>>::end_mut(range).__i,
-    ) {
+    for source in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
         rt::local!(notification, PublishDiagnosticsNotification);
         PublishDiagnosticsNotification::construct(notification);
         let _notification = rt::guard(notification);
         PublishDiagnosticsNotification::set_method_2(
             notification,
-            &rt::scoped(string::with_s(c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         rt::local!(error_file, string);
         SourceFileMap::absolute_path(error_file, *source);
@@ -134,7 +130,7 @@ pub unsafe fn reset_compilation_error_diagnostics(writer: *mut function<*const _
             let mut t = rt::room!(PublishDiagnosticsParams);
             PublishDiagnosticsParams::set_uri(
                 {
-                    PublishDiagnosticsNotification::params(&raw mut t, notification);
+                    PublishDiagnosticsNotification::params_publish_diagnostics_params(&raw mut t, notification);
                     &raw mut t
                 },
                 error_file,
@@ -144,7 +140,7 @@ pub unsafe fn reset_compilation_error_diagnostics(writer: *mut function<*const _
         {
             let mut t = rt::room!(PublishDiagnosticsParams);
             [Use::new::<usize>(&mut PublishDiagnosticsParams::diagnostics_size({
-                PublishDiagnosticsNotification::params(&raw mut t, notification);
+                PublishDiagnosticsNotification::params_publish_diagnostics_params(&raw mut t, notification);
                 &raw mut t
             }))];
         }
@@ -188,8 +184,8 @@ impl DiagnosticCollector {
         if !Self::should_add_message_of_kind(this, (*message).kind) {
             return;
         }
-        let id: SourceId = if optional::<SourcePosition>::to_bool_2(&raw const (*message).position) {
-            (*optional::<SourcePosition>::arrow(&raw const (*message).position)).source
+        let id: SourceId = if optional::to_bool_2(&raw const (*message).position) {
+            (*optional::arrow(&raw const (*message).position)).source
         } else {
             SourceId::invalid()
         };
@@ -198,7 +194,7 @@ impl DiagnosticCollector {
         {
             let mut t = rt::room!(PublishDiagnosticsParams);
             PublishDiagnosticsParams::add_diagnostics(&raw mut diagnostic, {
-                PublishDiagnosticsNotification::params(&raw mut t, notification);
+                PublishDiagnosticsNotification::params_publish_diagnostics_params(&raw mut t, notification);
                 &raw mut t
             });
         }
@@ -206,9 +202,9 @@ impl DiagnosticCollector {
         Diagnostic::set_message(&raw mut diagnostic, &raw const (*message).message);
         Diagnostic::set_source(
             &raw mut diagnostic,
-            &rt::scoped(string::with_s(c"Torque Compiler".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"Torque Compiler".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
-        if optional::<SourcePosition>::to_bool_2(&raw const (*message).position) {
+        if optional::to_bool_2(&raw const (*message).position) {
             {
                 let mut t = rt::room!(Range);
                 Self::populate_range_from_source_position(
@@ -217,7 +213,7 @@ impl DiagnosticCollector {
                         Diagnostic::range(&raw mut t, &raw mut diagnostic);
                         &raw mut t
                     },
-                    optional::<SourcePosition>::deref_2(&raw const (*message).position),
+                    optional::deref_2(&raw const (*message).position),
                 );
             }
         }
@@ -234,31 +230,28 @@ impl DiagnosticCollector {
         id: SourceId,
     ) -> *mut PublishDiagnosticsNotification {
         let iter: MapIteratorPublishDiagnosticsNotification =
-            MapPublishDiagnosticsNotification::find_mut_7(&raw mut (*this).notifications, &raw const id);
-        if ne::<SourceId, PublishDiagnosticsNotification, TreeNodePublishDiagnosticsNotification>(
-            iter,
-            MapPublishDiagnosticsNotification::end_mut(&raw mut (*this).notifications),
-        ) {
+            MapPublishDiagnosticsNotification::find_mut(&raw mut (*this).notifications, &raw const id);
+        if ne(iter, MapPublishDiagnosticsNotification::end_mut(&raw mut (*this).notifications)) {
             return &raw mut (*MapIteratorPublishDiagnosticsNotification::arrow(&raw const iter)).second;
         }
         let notification: *mut PublishDiagnosticsNotification =
             MapPublishDiagnosticsNotification::index_copy_source_id(&raw mut (*this).notifications, &raw const id);
         PublishDiagnosticsNotification::set_method_2(
             notification,
-            &rt::scoped(string::with_s(c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         let mut file = rt::room!(string);
         if id.is_valid() {
             SourceFileMap::absolute_path(&raw mut file, id);
         } else {
-            file = string::with_s(c"<unknown>".as_ptr(), rt::zeroed!(allocator<i8>));
+            file = string::with_value(c"<unknown>".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         let _file = rt::guard(&raw mut file);
         {
             let mut t = rt::room!(PublishDiagnosticsParams);
             PublishDiagnosticsParams::set_uri(
                 {
-                    PublishDiagnosticsNotification::params(&raw mut t, notification);
+                    PublishDiagnosticsNotification::params_publish_diagnostics_params(&raw mut t, notification);
                     &raw mut t
                 },
                 &raw const file,
@@ -356,16 +349,15 @@ pub unsafe fn send_compilation_diagnostics(
     DiagnosticCollector::construct(collector);
     let _collector = rt::guard(collector);
     // TODO(szuend): Split up messages by SourceId and sort them by line number.
-    for message in rt::each(
-        vector::<TorqueMessage, allocator<TorqueMessage>>::begin(&raw const (*result).messages).__i,
-        vector::<TorqueMessage, allocator<TorqueMessage>>::end(&raw const (*result).messages).__i,
-    ) {
+    for message in
+        rt::each(vector::begin(&raw const (*result).messages).__i, vector::end(&raw const (*result).messages).__i)
+    {
         DiagnosticCollector::add_torque_message(collector, message);
     }
     let range: *mut MapPublishDiagnosticsNotification = DiagnosticCollector::notifications(collector);
     let mut begin: MapIteratorPublishDiagnosticsNotification = MapPublishDiagnosticsNotification::begin_mut(range);
     let end: MapIteratorPublishDiagnosticsNotification = MapPublishDiagnosticsNotification::end_mut(range);
-    while ne::<SourceId, PublishDiagnosticsNotification, TreeNodePublishDiagnosticsNotification>(begin, end) {
+    while ne(begin, end) {
         let pair: *mut pair<SourceId, PublishDiagnosticsNotification> =
             MapIteratorPublishDiagnosticsNotification::deref(&raw const begin);
         let notification = &raw mut (*pair).second;
@@ -377,10 +369,7 @@ pub unsafe fn send_compilation_diagnostics(
         // can be reset before the next compiler run.
         let source = &raw const (*pair).first;
         if (*source).is_valid() {
-            vector::<SourceId, allocator<SourceId>>::push_back_copy_5(
-                ContextualVariableDiagnosticsFiles::get(),
-                *source,
-            );
+            vector::push_back_copy_4(ContextualVariableDiagnosticsFiles::get(), *source);
         }
         MapIteratorPublishDiagnosticsNotification::inc(&raw mut begin);
     }
@@ -398,14 +387,11 @@ pub unsafe fn compilation_finished(
         ContextualVariable::<SourceFileMap, SourceFileMap>::get(),
         OptionalSourceFileMap::deref_mut(&raw mut (*result).source_file_map),
     );
-    send_compilation_diagnostics(
-        result,
-        &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
-    );
+    send_compilation_diagnostics(result, &mut rt::scoped(function::new_copy(writer)).0);
 }
 
 pub unsafe fn recompile_torque(writer: *mut function<*const __policy_storage, *mut JsonValue>) {
-    Logger::log::<34>(rt::literal(b"[info] Start compilation run ...\n\0"));
+    Logger::log(rt::literal(b"[info] Start compilation run ...\n\0"));
     rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::construct(options);
     let _options = rt::guard(options);
@@ -421,7 +407,7 @@ pub unsafe fn recompile_torque(writer: *mut function<*const __policy_storage, *m
         });
     }
     let _result = rt::guard(result);
-    Logger::log::<37>(rt::literal(b"[info] Finished compilation run ...\n\0"));
+    Logger::log(rt::literal(b"[info] Finished compilation run ...\n\0"));
     {
         rt::temp!(t, TorqueCompilerResult);
         rt::temp!(t_2, function<*const __policy_storage, *mut JsonValue>);
@@ -431,7 +417,7 @@ pub unsafe fn recompile_torque(writer: *mut function<*const __policy_storage, *m
                 t.live()
             },
             {
-                *t_2.p() = function::<*const __policy_storage, *mut JsonValue>::new_copy(writer);
+                *t_2.p() = function::new_copy(writer);
                 t_2.live()
             },
         );
@@ -439,10 +425,8 @@ pub unsafe fn recompile_torque(writer: *mut function<*const __policy_storage, *m
 }
 
 pub unsafe fn recompile_torque_with_diagnostics(writer: *mut function<*const __policy_storage, *mut JsonValue>) {
-    reset_compilation_error_diagnostics(
-        &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
-    );
-    recompile_torque(&mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0);
+    reset_compilation_error_diagnostics(&mut rt::scoped(function::new_copy(writer)).0);
+    recompile_torque(&mut rt::scoped(function::new_copy(writer)).0);
 }
 
 pub unsafe fn handle_initialize_request(
@@ -514,7 +498,7 @@ pub unsafe fn handle_initialized_notification(writer: *mut function<*const __pol
     RegistrationRequest::set_id_2(request, 2000);
     RegistrationRequest::set_method_2(
         request,
-        &rt::scoped(string::with_s(c"client/registerCapability".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"client/registerCapability".as_ptr(), rt::zeroed!(allocator<i8>))).0,
     );
     let mut reg = rt::room!(Registration);
     {
@@ -530,16 +514,16 @@ pub unsafe fn handle_initialized_notification(writer: *mut function<*const __pol
     DidChangeWatchedFilesRegistrationOptions::add_watchers(&raw mut watcher, &raw mut options);
     FileSystemWatcher::set_glob_pattern(
         &raw mut watcher,
-        &rt::scoped(string::with_s(c"**/*.tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"**/*.tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
     );
     FileSystemWatcher::set_kind(&raw mut watcher, FileSystemWatcher::ALL as i32);
     Registration::set_id(
         &raw mut reg,
-        &rt::scoped(string::with_s(c"did-change-id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"did-change-id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
     );
     Registration::set_method(
         &raw mut reg,
-        &rt::scoped(string::with_s(c"workspace/didChangeWatchedFiles".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"workspace/didChangeWatchedFiles".as_ptr(), rt::zeroed!(allocator<i8>))).0,
     );
     function::<*const __policy_storage, *mut JsonValue>::call_2(
         writer,
@@ -559,7 +543,7 @@ pub unsafe fn handle_torque_file_list_notification(
                     TorqueFileListNotification::params(&raw mut t, notification);
                     &raw mut t
                 } as *mut NestedJsonAccessor),
-                &mut rt::scoped(string::with_s(c"files".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"files".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             ))
             .tag,
             JsonValue::ARRAY,
@@ -567,7 +551,7 @@ pub unsafe fn handle_torque_file_list_notification(
     };
     rt::check!(_cmp, v8_fatal, c"notification.params().object()[\"files\"].tag == JsonValue::ARRAY");
     let files: *mut vector<string, allocator<string>> = ContextualVariableTorqueFileList::get();
-    Logger::log::<27>(rt::literal(b"[info] Initial file list:\n\0"));
+    Logger::log(rt::literal(b"[info] Initial file list:\n\0"));
     let range: *mut JsonArray = {
         let mut t = rt::room!(FileListParams);
         JsonValue::to_array_mut(JsonObject::index_json_value(
@@ -575,7 +559,7 @@ pub unsafe fn handle_torque_file_list_notification(
                 TorqueFileListNotification::params(&raw mut t, notification);
                 &raw mut t
             } as *mut NestedJsonAccessor),
-            &mut rt::scoped(string::with_s(c"files".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"files".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         ))
     };
     for file_json in rt::each(JsonArray::begin_mut(range).__i, JsonArray::end_mut(range).__i) {
@@ -584,11 +568,9 @@ pub unsafe fn handle_torque_file_list_notification(
         // Internally we store the URI instead of the path, eliminating the need
         // to encode it again.
         vector::<string, allocator<string>>::push_back_copy_string_basic_string(files, JsonValue::to_string(file_json));
-        Logger::log_string::<5, 2>(rt::literal(b"    \0"), JsonValue::to_string(file_json), rt::literal(b"\n\0"));
+        Logger::log_string(rt::literal(b"    \0"), JsonValue::to_string(file_json), rt::literal(b"\n\0"));
     }
-    recompile_torque_with_diagnostics(
-        &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
-    );
+    recompile_torque_with_diagnostics(&mut rt::scoped(function::new_copy(writer)).0);
 }
 
 pub unsafe fn handle_goto_definition_request(
@@ -615,7 +597,7 @@ pub unsafe fn handle_goto_definition_request(
     if !id.is_valid() {
         BaseJsonAccessor::set_null(
             response as *mut BaseJsonAccessor,
-            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         function::<*const __policy_storage, *mut JsonValue>::call_2(
             writer,
@@ -646,8 +628,8 @@ pub unsafe fn handle_goto_definition_request(
         )
     };
     let mut maybe_definition: optional<SourcePosition> = LanguageServerData::find_definition(id, pos);
-    if optional::<SourcePosition>::to_bool_2(&raw const maybe_definition) {
-        let definition = *optional::<SourcePosition>::deref_mut_2(&raw mut maybe_definition);
+    if optional::to_bool_2(&raw const maybe_definition) {
+        let definition = *optional::deref_mut_2(&raw mut maybe_definition);
         {
             let mut t = rt::room!(Location);
             Location::set_to(
@@ -661,7 +643,7 @@ pub unsafe fn handle_goto_definition_request(
     } else {
         BaseJsonAccessor::set_null(
             response as *mut BaseJsonAccessor,
-            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
     function::<*const __policy_storage, *mut JsonValue>::call_2(
@@ -676,9 +658,7 @@ pub unsafe fn handle_change_watched_files_notification(
 ) {
     // TODO(szuend): Implement updates to the TorqueFile list when create/delete
     //               notifications are received. Currently we simply re-compile.
-    recompile_torque_with_diagnostics(
-        &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
-    );
+    recompile_torque_with_diagnostics(&mut rt::scoped(function::new_copy(writer)).0);
 }
 
 pub unsafe fn handle_document_symbol_request(
@@ -702,10 +682,8 @@ pub unsafe fn handle_document_symbol_request(
     };
     let range: *const vector<*mut Declarable, allocator<*mut Declarable>> =
         LanguageServerData::symbols_for_source_id(id);
-    for symbol in rt::each(
-        vector::<*mut Declarable, allocator<*mut Declarable>>::begin(range).__i,
-        vector::<*mut Declarable, allocator<*mut Declarable>>::end(range).__i,
-    ) {
+    for symbol in rt::each(vector::begin(range).__i, vector::end(range).__i) {
+        rt::dcheck!(Declarable::is_user_defined(*symbol));
         if Declarable::is_macro(*symbol) {
             let macro_: *mut Macro = Macro::cast(*symbol);
             let mut info = rt::room!(SymbolInformation);
@@ -804,7 +782,7 @@ pub unsafe fn handle_message(
     if !Request::<bool>::has_method(&raw const request) {
         Logger::log_i32(
             rt::literal(b"[info] Unhandled response with id \0"),
-            &mut Request::<bool>::id(&raw const request),
+            &mut Request::id(&raw const request),
             rt::literal(b"\n\n\0"),
         );
         return;
@@ -816,19 +794,17 @@ pub unsafe fn handle_message(
                 &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
             ))
             .0,
-            &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
+            &mut rt::scoped(function::new_copy(writer)).0,
         );
     } else if eq_str(&raw const method, c"initialized".as_ptr()) {
-        handle_initialized_notification(
-            &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
-        );
+        handle_initialized_notification(&mut rt::scoped(function::new_copy(writer)).0);
     } else if eq_str(&raw const method, c"torque/fileList".as_ptr()) {
         handle_torque_file_list_notification(
             &mut rt::scoped(TorqueFileListNotification::new(
                 &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
             ))
             .0,
-            &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
+            &mut rt::scoped(function::new_copy(writer)).0,
         );
     } else if eq_str(&raw const method, c"textDocument/definition".as_ptr()) {
         handle_goto_definition_request(
@@ -836,7 +812,7 @@ pub unsafe fn handle_message(
                 &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
             ))
             .0,
-            &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
+            &mut rt::scoped(function::new_copy(writer)).0,
         );
     } else if eq_str(&raw const method, c"workspace/didChangeWatchedFiles".as_ptr()) {
         handle_change_watched_files_notification(
@@ -844,7 +820,7 @@ pub unsafe fn handle_message(
                 &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
             ))
             .0,
-            &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
+            &mut rt::scoped(function::new_copy(writer)).0,
         );
     } else if eq_str(&raw const method, c"textDocument/documentSymbol".as_ptr()) {
         handle_document_symbol_request(
@@ -852,10 +828,10 @@ pub unsafe fn handle_message(
                 &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
             ))
             .0,
-            &mut rt::scoped(function::<*const __policy_storage, *mut JsonValue>::new_copy(writer)).0,
+            &mut rt::scoped(function::new_copy(writer)).0,
         );
     } else {
-        Logger::log_string::<25, 19>(
+        Logger::log_string(
             rt::literal(b"[error] Message of type \0"),
             &raw const method,
             rt::literal(b" is not handled!\n\n\0"),

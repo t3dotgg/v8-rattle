@@ -10,6 +10,8 @@ use crate::test_::unittests::base::threaded_list_unittest::{OtherTraits, Threade
 impl ThreadedListBase<ThreadedListTestNode, OtherTraits> {
     #[inline]
     pub unsafe fn add_front(this: *mut Self, v: *mut ThreadedListTestNode) {
+        // DCHECK_NULL(*TLTraits::next(v));
+        // DCHECK_NOT_NULL(v);
         let next = OtherTraits::next(v);
         *next = (*this).head;
         if (*this).head.is_null() {
@@ -25,10 +27,10 @@ impl ThreadedListBase<ThreadedListTestNode, OtherTraits> {
             let a = Self::end_mut(this);
             it.eq(a)
         } {
-            if *ThreadedListBaseIterator::<ThreadedListTestNode, OtherTraits>::deref(&raw mut it) == v {
+            if *ThreadedListBaseIterator::deref(&raw mut it) == v {
                 return true;
             }
-            ThreadedListBaseIterator::<ThreadedListTestNode, OtherTraits>::inc(&raw mut it);
+            ThreadedListBaseIterator::inc(&raw mut it);
         }
         false
     }

@@ -4,7 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/error_support_test.cc
 
-use crate::lib::iterator::__wrap_iter;
+use std::ptr;
 use crate::lib::memory::{UniquePtrErrorSupportTestEmptyTest, UniquePtrErrorSupportTestNestingTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -37,7 +37,7 @@ impl ErrorSupportTestEmptyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ErrorSupport::errors(&raw const errors).empty()),
+                    assertion_result: AssertionResult::from_bool_2(ErrorSupport::errors(&raw const errors).empty()),
                     expected_result: true
                 }
             );
@@ -53,7 +53,7 @@ impl ErrorSupportTestEmptyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/error_support_test.cc"),
                         15,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -76,12 +76,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -99,11 +99,8 @@ pub unsafe fn start_test_info() {
                 13,
             ),
             UniquePtrErrorSupportTestEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ErrorSupportTestEmptyTest>,
-                    UniquePtrErrorSupportTestEmptyTest,
-                >(
-                    TestFactoryImpl::<ErrorSupportTestEmptyTest>::new_error_support_test_empty_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrErrorSupportTestEmptyTest>(
+                    TestFactoryImpl::<ErrorSupportTestEmptyTest>::new_error_support_test_empty_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -136,7 +133,7 @@ pub struct ErrorSupportTestEmptyTestVtable {
 pub static ERROR_SUPPORT_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<ErrorSupportTestEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ErrorSupportTestEmptyTestVtable {
             destroy: ErrorSupportTestEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -183,7 +180,7 @@ impl ErrorSupportTestNestingTest {
         ErrorSupport::pop(&raw mut errors); // foo
         rt::scoped!(
             string,
-            out = string::with_first::<__wrap_iter<*const u8>, ()>(
+            out = string::with_first::<_, ()>(
                 ErrorSupport::errors(&raw const errors).begin(),
                 ErrorSupport::errors(&raw const errors).end(),
                 rt::zeroed!(allocator<i8>)
@@ -191,7 +188,7 @@ impl ErrorSupportTestNestingTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 54], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"foo.42.bar: something wrong; foo.bang: one last error\"".as_ptr(),
                 c"out".as_ptr(),
@@ -224,12 +221,12 @@ pub static ERROR_SUPPORT_TEST_NESTING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_error_support_test_nesting_test_test_info() {
     *ERROR_SUPPORT_TEST_NESTING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Nesting".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -247,10 +244,7 @@ pub unsafe fn start_error_support_test_nesting_test_test_info() {
                 18,
             ),
             UniquePtrErrorSupportTestNestingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ErrorSupportTestNestingTest>,
-                    UniquePtrErrorSupportTestNestingTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrErrorSupportTestNestingTest>(
                     TestFactoryImpl::<ErrorSupportTestNestingTest>::new_error_support_test_nesting_test(),
                 ))
                 .0,
@@ -284,7 +278,7 @@ pub struct ErrorSupportTestNestingTestVtable {
 pub static ERROR_SUPPORT_TEST_NESTING_TEST_VTABLE: rt::Const<(rt::VTable<ErrorSupportTestNestingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ErrorSupportTestNestingTestVtable {
             destroy: ErrorSupportTestNestingTest::destroy,
             delete: |p0| unsafe {

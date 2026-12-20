@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/index.h
 
+use std::marker::PhantomData;
 use crate::src::compiler::turboshaft::index::{OptionalOpIndex, OptionalV, V};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::objects::Object;
@@ -14,16 +15,16 @@ impl OptionalV<Object> {
     /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn from_v_bigint(index: V<BigInt>) -> Self {
-        Self { base: OptionalOpIndex::from_op_index(index.base), _of: std::marker::PhantomData }
+        Self { base: OptionalOpIndex::from_op_index(index.base), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_v_smi(index: V<Smi>) -> Self {
-        Self { base: OptionalOpIndex::from_op_index(index.base), _of: std::marker::PhantomData }
+        Self { base: OptionalOpIndex::from_op_index(index.base), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_v_undefined(index: V<Undefined>) -> Self {
-        Self { base: OptionalOpIndex::from_op_index(index.base), _of: std::marker::PhantomData }
+        Self { base: OptionalOpIndex::from_op_index(index.base), _of: PhantomData }
     }
 }

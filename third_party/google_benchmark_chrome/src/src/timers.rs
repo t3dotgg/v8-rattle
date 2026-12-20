@@ -14,10 +14,11 @@
 //
 // From third_party/google_benchmark_chrome/src/src/timers.cc, third_party/google_benchmark_chrome/src/src/timers.h
 
+use std::ptr;
 use crate::imports::{
     cerr, clock_gettime, exit, gmtime_r, localtime_r, now_2, now_3, strftime, strncat, strncpy, strtol, to_time_t,
 };
-use crate::lib::chrono::{duration, microseconds, nanoseconds, steady_clock, system_clock, time_point};
+use crate::lib::chrono::{DurationCastNano, duration, microseconds, nanoseconds, steady_clock, system_clock, time_point};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{flush, print_i8, print_str};
 use crate::lib::ratio::ratio;
@@ -28,7 +29,7 @@ use crate::third_party::google_benchmark_chrome::src::src::log::get_null_log_ins
 
 #[inline]
 pub unsafe fn chrono_clock_now() -> f64 {
-    duration::<f64, ratio<1>>::from_0::<i64, 1000000000, 0, 0>(
+    duration::<f64, ratio<1>>::from_0::<_, _, DurationCastNano, 0>(
         rt::same_bytes::<_, time_point<steady_clock, nanoseconds>>(now_2()).time_since_epoch(),
     )
     .count()
@@ -93,7 +94,7 @@ pub unsafe fn local_date_time_string(ret: *mut string) {
         tm_yday: 0,
         tm_isdst: 0,
         tm_gmtoff: 0,
-        tm_zone: std::ptr::null::<i8>(),
+        tm_zone: ptr::null(),
     };
     let timeinfo_p = &raw mut timeinfo;
     localtime_r(&raw const now, &raw mut timeinfo);
@@ -103,7 +104,7 @@ pub unsafe fn local_date_time_string(ret: *mut string) {
         // RFC3339 specifies an offset as +HH:MM or -HH:MM. To convert, we parse
         // the offset as an integer, then reprint it to a string.
 
-        offset_minutes = strtol(tz_offset as *const i8, std::ptr::null_mut::<*mut i8>(), 10);
+        offset_minutes = strtol(tz_offset as *const i8, ptr::null_mut(), 10);
         if offset_minutes < 0 {
             offset_minutes = offset_minutes.wrapping_mul(-1);
             tz_offset_sign = b'-' as i8;
@@ -123,5 +124,5 @@ pub unsafe fn local_date_time_string(ret: *mut string) {
     get_null_log_instance();
     // Prevent unused variable warning in optimized build.
     strncat(storage as *mut i8, tz_offset as *const i8, rt::len(storage).wrapping_sub(timestamp_len).wrapping_sub(1));
-    *ret = string::with_s(storage as *const i8, rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(storage as *const i8, rt::zeroed!(allocator<i8>));
 }

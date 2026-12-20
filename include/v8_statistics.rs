@@ -7,6 +7,7 @@
 use crate::include::v8_context::Context;
 use crate::include::v8_local_handle::Local;
 use crate::lib::span::span;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -115,7 +116,7 @@ pub struct MeasureMemoryDelegateVtable {
 pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MeasureMemoryDelegateVtable {
             destroy: MeasureMemoryDelegate::destroy,
             delete: |p0| unsafe {

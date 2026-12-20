@@ -4,6 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/frontend_channel.h
 
+use std::ptr;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 
@@ -70,7 +71,7 @@ pub struct FrontendChannelVtable {
 
 pub static FRONTEND_CHANNEL_VTABLE: rt::Const<(rt::VTable<FrontendChannelVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrontendChannelVtable {
         destroy: FrontendChannel::destroy,
         delete: |p0| unsafe {

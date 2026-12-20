@@ -4,9 +4,9 @@
 //
 // From test/unittests/objects/concurrent-js-array-unittest.cc
 
+use std::ptr;
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_value::Value;
 use crate::lib::memory::{
     Delete, UniquePtrConcurrentJsArrayTestArrayWithCowElementsTest, allocator, default_delete, make_unique, unique_ptr,
 };
@@ -38,7 +38,6 @@ use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_map;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
@@ -98,7 +97,7 @@ impl BackgroundThread {
         (*this).base.vptr = rt::table!(BACKGROUND_THREAD_VTABLE);
         (*this).heap = heap;
         (*this).handles = VectorJSArray::new_move(handles);
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph);
+        (*this).ph = unique_ptr::new_move(&raw mut ph);
         (*this).sema_started = sema_started;
     }
 
@@ -108,7 +107,7 @@ impl BackgroundThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph),
+                unique_ptr::new_move(&raw mut (*this).ph),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -117,7 +116,7 @@ impl BackgroundThread {
         let isolate = Heap::isolate((*this).heap);
         for i in 0..NUM_ARRAYS {
             *VectorJSArray::index_mut(&raw mut (*this).handles, i as usize) =
-                LocalHeap::new_persistent_handle_object::<JSArray>(
+                LocalHeap::new_persistent_handle_object::<JSArray, _>(
                     local_heap,
                     *VectorJSArray::index_mut(&raw mut (*this).handles, i as usize),
                 );
@@ -126,12 +125,8 @@ impl BackgroundThread {
         // Iterate in the opposite directions as the main thread to make a race at
         // some point more likely.
         for i in 0..NUM_ARRAYS {
-            let x =
-                DirectHandle::<JSArray>::from_handle(*VectorJSArray::index_mut(&raw mut (*this).handles, i as usize));
-            let elements = DirectHandle::<FixedArrayBase>::from_handle(LocalHeap::new_persistent_handle::<
-                Tagged<FixedArrayBase>,
-                FixedArrayBase,
-            >(
+            let x = DirectHandle::from_handle(*VectorJSArray::index_mut(&raw mut (*this).handles, i as usize));
+            let elements = DirectHandle::from_handle(LocalHeap::new_persistent_handle::<FixedArrayBase, _>(
                 local_heap,
                 JSObject::elements_with_relaxed_load_tag(x.arrow().arrow().arrow() as *const JSObject, RELAXED_LOAD),
             ));
@@ -150,7 +145,7 @@ impl BackgroundThread {
             }
             let mut result = ConcurrentLookupIterator::try_get_own_cow_element(
                 isolate,
-                cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(elements.deref()),
+                cast::<FixedArray, FixedArrayBase, _, _>(elements.deref()),
                 elements_kind,
                 Smi::to_int(JSArray::length_with_relaxed_load_tag(x.arrow().arrow().arrow(), RELAXED_LOAD).base),
                 RUN_INDEX as usize,
@@ -162,9 +157,9 @@ impl BackgroundThread {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_smi_object(
-                                *optional::<TaggedObject>::value_mut(&raw mut result)
-                            )),
+                            assertion_result: AssertionResult::from_bool_2(is_smi_object(*optional::value_mut(
+                                &raw mut result
+                            ))),
                             expected_result: true
                         }
                     );
@@ -180,7 +175,7 @@ impl BackgroundThread {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/objects/concurrent-js-array-unittest.cc"),
                                 76,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -195,11 +190,7 @@ impl BackgroundThread {
                         }
                     }
                 }
-                check_eq!(
-                    Smi::to_int(*optional::<TaggedObject>::value_mut(&raw mut result)),
-                    1,
-                    c"Smi::ToInt(result.value()) == 1"
-                );
+                check_eq!(Smi::to_int(*optional::value_mut(&raw mut result)), 1, c"Smi::ToInt(result.value()) == 1");
             }
         }
     }
@@ -221,7 +212,7 @@ pub struct BackgroundThreadVtable {
 
 pub static BACKGROUND_THREAD_VTABLE: rt::Const<(rt::VTable<BackgroundThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundThreadVtable {
         destroy: BackgroundThread::destroy,
         delete: |p0| unsafe {
@@ -252,15 +243,12 @@ impl ConcurrentJsArrayTestArrayWithCowElementsTest {
             c"function f() { return [0,1,2,3,4]; }\nconst xs = [];\nlet i = 0;\n".as_ptr(),
         );
         for _ in 0..NUM_ARRAYS {
-            let x = cast::<Handle<Object>, Handle<JSArray>, JSArray, Object>(Utils::open_handle_data(
-                Local::<Value>::deref(&TestWithIsolate::run_js(
-                    this as *mut TestWithIsolate,
-                    c"xs[i++] = f();".as_ptr(),
-                )) as *const Data,
-            ));
+            let x = cast::<JSArray, Object, _, Handle<JSArray>>(Utils::open_handle_data(Local::deref(
+                &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"xs[i++] = f();".as_ptr()),
+            ) as *const Data));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<Tagged<Map>, TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"x->elements()->map()".as_ptr(),
                     c"ReadOnlyRoots(i_isolate()).fixed_cow_array_map()".as_ptr(),
@@ -289,10 +277,7 @@ impl ConcurrentJsArrayTestArrayWithCowElementsTest {
                 }
             }
             VectorJSArray::push_back_copy(&raw mut handles, x);
-            VectorJSArray::push_back_move(
-                &raw mut persistent_handles,
-                PersistentHandles::new_handle_handle::<JSArray>(ph.arrow(), x),
-            );
+            VectorJSArray::push_back(&raw mut persistent_handles, PersistentHandles::new_handle_handle(ph.arrow(), x));
         }
         rt::object!(sema_started = Semaphore::construct(0));
         // Pass persistent handles to background thread.
@@ -302,14 +287,14 @@ impl ConcurrentJsArrayTestArrayWithCowElementsTest {
             BackgroundThread::construct(p, Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), {
                 *t.p() = VectorJSArray::new_copy(&raw const persistent_handles);
                 t.live()
-            }, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), sema_started);
-            unique_ptr::<BackgroundThread, default_delete<BackgroundThread>>::with_p(p)
+            }, unique_ptr::new_move(&raw mut ph), sema_started);
+            unique_ptr::<BackgroundThread, default_delete<BackgroundThread>>::with_ptr(p)
         });
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Thread::start(thread.arrow() as *mut Thread)),
+                    assertion_result: AssertionResult::from_bool_2(Thread::start(thread.arrow() as *mut Thread)),
                     expected_result: true
                 }
             );
@@ -325,7 +310,7 @@ impl ConcurrentJsArrayTestArrayWithCowElementsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-js-array-unittest.cc"),
                         116,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -391,7 +376,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentJsArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayWithCowElements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(), 89), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(), 89), UniquePtrConcurrentJsArrayTestArrayWithCowElementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentJsArrayTestArrayWithCowElementsTest>, UniquePtrConcurrentJsArrayTestArrayWithCowElementsTest>(TestFactoryImpl::<ConcurrentJsArrayTestArrayWithCowElementsTest>::new_concurrent_js_array_test_array_with_cow_elements_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentJsArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayWithCowElements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(), 89), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(), 89), UniquePtrConcurrentJsArrayTestArrayWithCowElementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentJsArrayTestArrayWithCowElementsTest>(TestFactoryImpl::<ConcurrentJsArrayTestArrayWithCowElementsTest>::new_concurrent_js_array_test_array_with_cow_elements_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -439,7 +424,7 @@ pub static CONCURRENT_JS_ARRAY_TEST_ARRAY_WITH_COW_ELEMENTS_TEST_VTABLE: rt::Con
     rt::VTable<ConcurrentJsArrayTestArrayWithCowElementsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentJsArrayTestArrayWithCowElementsTestVtable {
         destroy: ConcurrentJsArrayTestArrayWithCowElementsTest::destroy,
         delete: |p0| unsafe {

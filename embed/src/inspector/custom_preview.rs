@@ -27,7 +27,7 @@ pub unsafe fn report_error(context: Local<Context>, try_catch: *const TryCatch) 
         to_v8_string(isolate, t.live())
     };
     if !TryCatch::message(try_catch).base.base.is_empty() {
-        message = Message::get(Local::<Message>::arrow(&TryCatch::message(try_catch)));
+        message = Message::get(Local::arrow(&TryCatch::message(try_catch)));
     }
     let prefix: Local<String> = {
         rt::temp!(t, String16);
@@ -45,15 +45,15 @@ pub unsafe fn report_error(context: Local<Context>, try_catch: *const TryCatch) 
         }
     }
     rt::scoped!(LocalVector<Value>, arguments = LocalVector::<Value>::new(isolate));
-    LocalVector::<Value>::push_back(&raw mut arguments, Local::<Value>::from_local(message));
+    LocalVector::push_back(&raw mut arguments, Local::<Value>::from_local(message));
     let object = V8InspectorImpl::client(inspector);
-    rt::scoped!(unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>, console_message = V8ConsoleMessage::create_for_console_api(context, context_id, group_id, inspector, ((**(object as *const *const V8InspectorClientVtable)).current_time_ms)(object), ConsoleAPIType::Error, span::<Local<Value>, *const Local<Value>>::from_r_value(&raw mut arguments), &mut rt::scoped(String16::new()).0, unique_ptr::<V8StackTraceImpl, default_delete<V8StackTraceImpl>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())));
+    rt::scoped!(unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>, console_message = V8ConsoleMessage::create_for_console_api(context, context_id, group_id, inspector, ((**(object as *const *const V8InspectorClientVtable)).current_time_ms)(object), ConsoleAPIType::Error, span::<Local<Value>, *const Local<Value>>::from_value_value(&raw mut arguments), &mut rt::scoped(String16::new()).0, unique_ptr::from_mutrtcvoid(ptr::null_mut())));
     if V8InspectorImpl::context_group_id_i32(inspector, context_id) == 0 {
         return;
     }
     V8ConsoleMessageStorage::add_message(
         V8InspectorImpl::ensure_console_message_storage(inspector, group_id),
-        unique_ptr::<V8ConsoleMessage, default_delete<V8ConsoleMessage>>::new_move(&raw mut console_message),
+        unique_ptr::new_move(&raw mut console_message),
     );
 }
 
@@ -72,8 +72,8 @@ pub unsafe fn generate_custom_preview(
     let session_id = InjectedScript::session_id(injected_script);
     let wrapping_context_id = InspectedContext::context_id(InjectedScript::context(injected_script));
     let mut context = Local::<Context>::new();
-    if !MaybeLocal::<Context>::to_local(
-        &Object::get_creation_context_with_isolate(Local::<Object>::arrow(&raw const object), isolate),
+    if !MaybeLocal::to_local(
+        &Object::get_creation_context_with_isolate(Local::arrow(&raw const object), isolate),
         &raw mut context,
     ) {
         return;
@@ -81,20 +81,20 @@ pub unsafe fn generate_custom_preview(
     rt::object!(context_scope = ContextScope::construct(context));
     rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
     rt::object!(try_catch = TryCatch::construct(isolate));
-    rt::object!(suppress = SuppressMicrotaskExecutionScope::construct(isolate, std::ptr::null_mut::<MicrotaskQueue>()));
+    rt::object!(suppress = SuppressMicrotaskExecutionScope::construct(isolate, ptr::null_mut()));
     let mut config_value = Local::<Value>::new();
-    if !MaybeLocal::<Value>::to_local(&raw const maybe_config, &raw mut config_value) {
+    if !MaybeLocal::to_local(&raw const maybe_config, &raw mut config_value) {
         config_value = Local::<Value>::from_local_primitive(undefined(isolate));
     }
-    let global = Context::global(Local::<Context>::arrow(&raw const context));
+    let global = Context::global(Local::arrow(&raw const context));
     let mut formatters_value = Local::<Value>::new();
     if {
         rt::temp!(t, String16);
-        !MaybeLocal::<Value>::to_local(
+        !MaybeLocal::to_local(
             &Object::get(
-                Local::<Object>::arrow(&raw const global),
+                Local::arrow(&raw const global),
                 context,
-                Local::<Value>::from_local(to_v8_string(isolate, {
+                Local::from_local(to_v8_string(isolate, {
                     String16::construct_from_str(t.p(), c"devtoolsFormatters".as_ptr());
                     t.live()
                 })),
@@ -105,7 +105,7 @@ pub unsafe fn generate_custom_preview(
         report_error(context, try_catch);
         return;
     }
-    if !Value::is_array(Local::<Value>::arrow(&raw const formatters_value)) {
+    if !Value::is_array(Local::arrow(&raw const formatters_value)) {
         return;
     }
     let formatters = formatters_value.as_array();
@@ -120,17 +120,17 @@ pub unsafe fn generate_custom_preview(
         to_v8_string(isolate, t.live())
     };
     let mut i: u32 = 0;
-    while i < Array::length(Local::<Array>::arrow(&raw const formatters)) {
+    while i < Array::length(Local::arrow(&raw const formatters)) {
         'next: {
             let mut formatter_value = Local::<Value>::new();
-            if !MaybeLocal::<Value>::to_local(
-                &Object::get_u32(Local::<Array>::arrow(&raw const formatters) as *mut Object, context, i),
+            if !MaybeLocal::to_local(
+                &Object::get_u32(Local::arrow(&raw const formatters) as *mut Object, context, i),
                 &raw mut formatter_value,
             ) {
                 report_error(context, try_catch);
                 return;
             }
-            if !Value::is_object(Local::<Value>::arrow(&raw const formatter_value)) {
+            if !Value::is_object(Local::arrow(&raw const formatter_value)) {
                 {
                     rt::temp!(t, String16);
                     report_error_with_message(context, try_catch, {
@@ -142,18 +142,14 @@ pub unsafe fn generate_custom_preview(
             }
             let formatter = formatter_value.as_();
             let mut header_value = Local::<Value>::new();
-            if !MaybeLocal::<Value>::to_local(
-                &Object::get(
-                    Local::<Object>::arrow(&raw const formatter),
-                    context,
-                    Local::<Value>::from_local(header_literal),
-                ),
+            if !MaybeLocal::to_local(
+                &Object::get(Local::arrow(&raw const formatter), context, Local::from_local(header_literal)),
                 &raw mut header_value,
             ) {
                 report_error(context, try_catch);
                 return;
             }
-            if !Value::is_function(Local::<Value>::arrow(&raw const header_value)) {
+            if !Value::is_function(Local::arrow(&raw const header_value)) {
                 {
                     rt::temp!(t, String16);
                     report_error_with_message(context, try_catch, {
@@ -166,11 +162,11 @@ pub unsafe fn generate_custom_preview(
             let header_function = header_value.as_function();
             let mut formatted_value = Local::<Value>::new();
             let mut args: [Local<Value>; 2] = [Local::<Value>::from_local_object(object), config_value];
-            if !MaybeLocal::<Value>::to_local(
+            if !MaybeLocal::to_local(
                 &Function::call(
-                    Local::<Function>::arrow(&raw const header_function),
+                    Local::arrow(&raw const header_function),
                     context,
-                    Local::<Value>::from_local_object(formatter),
+                    Local::from_local_object(formatter),
                     2,
                     &raw mut args as *mut Local<Value>,
                 ),
@@ -179,32 +175,28 @@ pub unsafe fn generate_custom_preview(
                 report_error(context, try_catch);
                 return;
             }
-            if !Value::is_array(Local::<Value>::arrow(&raw const formatted_value)) {
+            if !Value::is_array(Local::arrow(&raw const formatted_value)) {
                 break 'next;
             }
             let json_ml = formatted_value.as_array();
             let mut has_body_function_value = Local::<Value>::new();
-            if !MaybeLocal::<Value>::to_local(
-                &Object::get(
-                    Local::<Object>::arrow(&raw const formatter),
-                    context,
-                    Local::<Value>::from_local(has_body_literal),
-                ),
+            if !MaybeLocal::to_local(
+                &Object::get(Local::arrow(&raw const formatter), context, Local::from_local(has_body_literal)),
                 &raw mut has_body_function_value,
             ) {
                 report_error(context, try_catch);
                 return;
             }
-            if !Value::is_function(Local::<Value>::arrow(&raw const has_body_function_value)) {
+            if !Value::is_function(Local::arrow(&raw const has_body_function_value)) {
                 break 'next;
             }
             let has_body_function = has_body_function_value.as_function();
             let mut has_body_value = Local::<Value>::new();
-            if !MaybeLocal::<Value>::to_local(
+            if !MaybeLocal::to_local(
                 &Function::call(
-                    Local::<Function>::arrow(&raw const has_body_function),
+                    Local::arrow(&raw const has_body_function),
                     context,
-                    Local::<Value>::from_local_object(formatter),
+                    Local::from_local_object(formatter),
                     2,
                     &raw mut args as *mut Local<Value>,
                 ),
@@ -213,10 +205,8 @@ pub unsafe fn generate_custom_preview(
                 report_error(context, try_catch);
                 return;
             }
-            let has_body = Boolean::value(Local::<Boolean>::arrow(&Value::to_boolean(
-                Local::<Value>::arrow(&raw const has_body_value),
-                isolate,
-            )));
+            let has_body =
+                Boolean::value(Local::arrow(&Value::to_boolean(Local::arrow(&raw const has_body_value), isolate)));
             rt::scoped!(unique_ptr<ListValue, default_delete<ListValue>>, protocol_json_ml = unique_ptr::<ListValue, default_delete<ListValue>>::new());
             let mut default_budget = CustomPreviewBudget::new();
             if budget.is_null() {
@@ -238,13 +228,13 @@ pub unsafe fn generate_custom_preview(
             {
                 rt::temp!(t, vector<u8, allocator<u8>>);
                 Serializable::serialize(t.p(), &raw const (*protocol_json_ml.arrow()).base.base);
-                convert_cbor_to_json(span_from_vector::<u8>(t.live()), &raw mut json);
+                convert_cbor_to_json(span_from_vector(t.live()), &raw mut json);
             }
             let charged = budget_before.wrapping_sub((*budget).characters);
-            if vector::<u8, allocator<u8>>::size(&raw const json) > charged as usize
+            if vector::size(&raw const json) > charged as usize
                 && !CustomPreviewBudget::take_characters(
                     budget,
-                    vector::<u8, allocator<u8>>::size(&raw const json).wrapping_sub(charged as usize),
+                    vector::size(&raw const json).wrapping_sub(charged as usize),
                 )
             {
                 {
@@ -256,10 +246,8 @@ pub unsafe fn generate_custom_preview(
                 }
                 return;
             }
-            let serialized = StringView::with_characters(
-                vector::<u8, allocator<u8>>::data_mut(&raw mut json),
-                vector::<u8, allocator<u8>>::size(&raw const json),
-            );
+            let serialized =
+                StringView::with_characters(vector::data_mut(&raw mut json), vector::size(&raw const json));
             if StringView::length(&raw const serialized) >= String::MAX_LENGTH as usize {
                 (*budget).exhausted = true;
                 {
@@ -278,13 +266,13 @@ pub unsafe fn generate_custom_preview(
                 if {
                     rt::temp!(t, String16);
                     Object::create_data_property(
-                        Local::<Object>::arrow(&raw const body_config),
+                        Local::arrow(&raw const body_config),
                         context,
-                        Local::<Name>::from_local(to_v8_string(isolate, {
+                        Local::from_local(to_v8_string(isolate, {
                             String16::construct_from_str(t.p(), c"sessionId".as_ptr());
                             t.live()
                         })),
-                        Local::<Value>::from_local_integer(Integer::make(isolate, session_id)),
+                        Local::from_local_integer(Integer::make(isolate, session_id)),
                     )
                     .is_nothing()
                 } {
@@ -294,13 +282,13 @@ pub unsafe fn generate_custom_preview(
                 if {
                     rt::temp!(t, String16);
                     Object::create_data_property(
-                        Local::<Object>::arrow(&raw const body_config),
+                        Local::arrow(&raw const body_config),
                         context,
-                        Local::<Name>::from_local(to_v8_string(isolate, {
+                        Local::from_local(to_v8_string(isolate, {
                             String16::construct_from_str(t.p(), c"formatter".as_ptr());
                             t.live()
                         })),
-                        Local::<Value>::from_local_object(formatter),
+                        Local::from_local_object(formatter),
                     )
                     .is_nothing()
                 } {
@@ -310,13 +298,13 @@ pub unsafe fn generate_custom_preview(
                 if {
                     rt::temp!(t, String16);
                     Object::create_data_property(
-                        Local::<Object>::arrow(&raw const body_config),
+                        Local::arrow(&raw const body_config),
                         context,
-                        Local::<Name>::from_local(to_v8_string(isolate, {
+                        Local::from_local(to_v8_string(isolate, {
                             String16::construct_from_str(t.p(), c"groupName".as_ptr());
                             t.live()
                         })),
-                        Local::<Value>::from_local(to_v8_string(isolate, group_name)),
+                        Local::from_local(to_v8_string(isolate, group_name)),
                     )
                     .is_nothing()
                 } {
@@ -326,9 +314,9 @@ pub unsafe fn generate_custom_preview(
                 if {
                     rt::temp!(t, String16);
                     Object::create_data_property(
-                        Local::<Object>::arrow(&raw const body_config),
+                        Local::arrow(&raw const body_config),
                         context,
-                        Local::<Name>::from_local(to_v8_string(isolate, {
+                        Local::from_local(to_v8_string(isolate, {
                             String16::construct_from_str(t.p(), c"config".as_ptr());
                             t.live()
                         })),
@@ -342,24 +330,24 @@ pub unsafe fn generate_custom_preview(
                 if {
                     rt::temp!(t, String16);
                     Object::create_data_property(
-                        Local::<Object>::arrow(&raw const body_config),
+                        Local::arrow(&raw const body_config),
                         context,
-                        Local::<Name>::from_local(to_v8_string(isolate, {
+                        Local::from_local(to_v8_string(isolate, {
                             String16::construct_from_str(t.p(), c"object".as_ptr());
                             t.live()
                         })),
-                        Local::<Value>::from_local_object(object),
+                        Local::from_local_object(object),
                     )
                     .is_nothing()
                 } {
                     report_error(context, try_catch);
                     return;
                 }
-                if !MaybeLocal::<Function>::to_local(
+                if !MaybeLocal::to_local(
                     &Function::make(
                         context,
                         Some(body_callback_c),
-                        Local::<Data>::from_local_object(body_config),
+                        Local::from_local_object(body_config),
                         0,
                         ConstructorBehavior::Allow,
                         SideEffectType::HasSideEffect,
@@ -370,7 +358,7 @@ pub unsafe fn generate_custom_preview(
                     return;
                 }
             }
-            unique_ptr::<CustomPreview, default_delete<CustomPreview>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 preview,
                 &mut rt::scoped(CustomPreviewBuilder::<2>::build(CustomPreviewBuilder::<0>::set_header(
                     &mut rt::scoped(CustomPreview::create()).0,
@@ -414,7 +402,7 @@ pub unsafe fn generate_custom_preview(
                         InjectedScript::bind_object(
                             t.p(),
                             script.arrow(),
-                            Local::<Value>::from_local_function(body_function),
+                            Local::from_local_function(body_function),
                             group_name,
                         );
                         t.live()

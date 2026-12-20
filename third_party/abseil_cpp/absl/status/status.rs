@@ -65,20 +65,21 @@
 //
 // From third_party/abseil-cpp/absl/status/status.cc, third_party/abseil-cpp/absl/status/status.h
 
-use crate::imports::{str_append_with_b, str_cat, str_cat_with_c, str_error};
+use std::marker::PhantomData;
+use std::ptr;
+use crate::imports::{str_append_with_alpha_num, str_cat, str_cat_with_alpha_num, str_error};
 use crate::lib::absl::base::no_destructor::NoDestructor;
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::strings::cord::Cord;
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::absl::types::source_location::SourceLocation;
-use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::memory::{allocator, unique_ptr};
 use crate::lib::optional::{NULLOPT, OptionalCord};
 use crate::lib::ostream::{ostream, print_string};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::Payloads;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::{StatusRep, map_to_local_code};
-use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::NewCopy;
+use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::New;
 #[cfg(feature = "unittests")]
 use crate::lib::absl::log::internal::log_message::{AbslStringify, StringifySink};
 #[cfg(feature = "unittests")]
@@ -100,9 +101,9 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::stat
 /// error codes are somewhat generic.
 ///
 /// In general, try to return the most specific error that applies if more than
-/// one error may pertain. For example, prefer `OutOfRange` over
-/// `FailedPrecondition` if both codes apply. Similarly prefer `kNotFound` or
-/// `AlreadyExists` over `FailedPrecondition`.
+/// one error may pertain. For example, prefer `OUT_OF_RANGE` over
+/// `FAILED_PRECONDITION` if both codes apply. Similarly prefer `kNotFound` or
+/// `ALREADY_EXISTS` over `FAILED_PRECONDITION`.
 ///
 /// Because these errors may cross RPC boundaries, these codes are tied to the
 /// `google.rpc.Code` definitions within
@@ -112,45 +113,44 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::stat
 /// If your error handling code requires more context, you can attach payloads
 /// to your status. See `absl::Status::set_payload()` and
 /// `absl::Status::get_payload()` below.
-#[repr(i32)]
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum StatusCode {
-    /// StatusCode::Ok
+pub type StatusCode = i32;
+pub mod status_code {
+    /// StatusCode::OK
     ///
     /// OK (gRPC code "OK") does not indicate an error; this value is returned on
     /// success. It is typical to check for this value before proceeding on any
     /// given call across an API or RPC boundary. To check this value, use the
     /// `absl::Status::ok()` member function rather than inspecting the raw code.
-    Ok = 0,
-    /// StatusCode::Cancelled
+    pub const OK: i32 = 0;
+    /// StatusCode::CANCELLED
     ///
-    /// Cancelled (gRPC code "CANCELLED") indicates the operation was cancelled,
+    /// kCancelled (gRPC code "CANCELLED") indicates the operation was cancelled,
     /// typically by the caller.
-    Cancelled = 1,
+    pub const CANCELLED: i32 = 1;
     /// StatusCode::kUnknown
     ///
     /// kUnknown (gRPC code "UNKNOWN") indicates an unknown error occurred. In
     /// general, more specific errors should be raised, if possible. Errors raised
     /// by APIs that do not return enough error information may be converted to
     /// this error.
-    Unknown = 2,
-    /// StatusCode::InvalidArgument
+    pub const UNKNOWN: i32 = 2;
+    /// StatusCode::INVALID_ARGUMENT
     ///
-    /// InvalidArgument (gRPC code "INVALID_ARGUMENT") indicates the caller
+    /// kInvalidArgument (gRPC code "INVALID_ARGUMENT") indicates the caller
     /// specified an invalid argument, such as a malformed filename. Note that use
     /// of such errors should be narrowly limited to indicate the invalid nature of
     /// the arguments themselves. Errors with validly formed arguments that may
     /// cause errors with the state of the receiving system should be denoted with
-    /// `FailedPrecondition` instead.
-    InvalidArgument = 3,
-    /// StatusCode::DeadlineExceeded
+    /// `FAILED_PRECONDITION` instead.
+    pub const INVALID_ARGUMENT: i32 = 3;
+    /// StatusCode::DEADLINE_EXCEEDED
     ///
-    /// DeadlineExceeded (gRPC code "DEADLINE_EXCEEDED") indicates a deadline
+    /// DEADLINE_EXCEEDED (gRPC code "DEADLINE_EXCEEDED") indicates a deadline
     /// expired before the operation could complete. For operations that may change
     /// state within a system, this error may be returned even if the operation has
     /// completed successfully. For example, a successful response from a server
     /// could have been delayed long enough for the deadline to expire.
-    DeadlineExceeded = 4,
+    pub const DEADLINE_EXCEEDED: i32 = 4;
     /// StatusCode::kNotFound
     ///
     /// kNotFound (gRPC code "NOT_FOUND") indicates some requested entity (such as
@@ -159,115 +159,115 @@ pub enum StatusCode {
     /// `kNotFound` is useful if a request should be denied for an entire class of
     /// users, such as during a gradual feature rollout or undocumented allow list.
     /// If a request should be denied for specific sets of users, such as through
-    /// user-based access control, use `PermissionDenied` instead.
-    NotFound = 5,
-    /// StatusCode::AlreadyExists
+    /// user-based access control, use `PERMISSION_DENIED` instead.
+    pub const NOT_FOUND: i32 = 5;
+    /// StatusCode::ALREADY_EXISTS
     ///
-    /// AlreadyExists (gRPC code "ALREADY_EXISTS") indicates that the entity a
+    /// ALREADY_EXISTS (gRPC code "ALREADY_EXISTS") indicates that the entity a
     /// caller attempted to create (such as a file or directory) is already
     /// present.
-    AlreadyExists = 6,
-    /// StatusCode::PermissionDenied
+    pub const ALREADY_EXISTS: i32 = 6;
+    /// StatusCode::PERMISSION_DENIED
     ///
-    /// PermissionDenied (gRPC code "PERMISSION_DENIED") indicates that the caller
+    /// PERMISSION_DENIED (gRPC code "PERMISSION_DENIED") indicates that the caller
     /// does not have permission to execute the specified operation. Note that this
     /// error is different than an error due to an *un*authenticated user. This
     /// error code does not imply the request is valid or the requested entity
     /// exists or satisfies any other pre-conditions.
     ///
-    /// `PermissionDenied` must not be used for rejections caused by exhausting
-    /// some resource. Instead, use `ResourceExhausted` for those errors.
-    /// `PermissionDenied` must not be used if the caller cannot be identified.
-    /// Instead, use `Unauthenticated` for those errors.
-    PermissionDenied = 7,
-    /// StatusCode::ResourceExhausted
+    /// `PERMISSION_DENIED` must not be used for rejections caused by exhausting
+    /// some resource. Instead, use `RESOURCE_EXHAUSTED` for those errors.
+    /// `PERMISSION_DENIED` must not be used if the caller cannot be identified.
+    /// Instead, use `UNAUTHENTICATED` for those errors.
+    pub const PERMISSION_DENIED: i32 = 7;
+    /// StatusCode::RESOURCE_EXHAUSTED
     ///
-    /// ResourceExhausted (gRPC code "RESOURCE_EXHAUSTED") indicates some resource
+    /// RESOURCE_EXHAUSTED (gRPC code "RESOURCE_EXHAUSTED") indicates some resource
     /// has been exhausted, perhaps a per-user quota, or perhaps the entire file
     /// system is out of space.
-    ResourceExhausted = 8,
-    /// StatusCode::FailedPrecondition
+    pub const RESOURCE_EXHAUSTED: i32 = 8;
+    /// StatusCode::FAILED_PRECONDITION
     ///
-    /// FailedPrecondition (gRPC code "FAILED_PRECONDITION") indicates that the
+    /// FAILED_PRECONDITION (gRPC code "FAILED_PRECONDITION") indicates that the
     /// operation was rejected because the system is not in a state required for
     /// the operation's execution. For example, a directory to be deleted may be
     /// non-empty, an "rmdir" operation is applied to a non-directory, etc.
     ///
     /// Some guidelines that may help a service implementer in deciding between
-    /// `FailedPrecondition`, `Aborted`, and `Unavailable`:
+    /// `FAILED_PRECONDITION`, `kAborted`, and `UNAVAILABLE`:
     ///
-    ///  (a) Use `Unavailable` if the client can retry just the failing call.
-    ///  (b) Use `Aborted` if the client should retry at a higher transaction
+    ///  (a) Use `UNAVAILABLE` if the client can retry just the failing call.
+    ///  (b) Use `kAborted` if the client should retry at a higher transaction
     ///      level (such as when a client-specified test-and-set fails, indicating
     ///      the client should restart a read-modify-write sequence).
-    ///  (c) Use `FailedPrecondition` if the client should not retry until
+    ///  (c) Use `FAILED_PRECONDITION` if the client should not retry until
     ///      the system state has been explicitly fixed. For example, if a "rmdir"
-    ///      fails because the directory is non-empty, `FailedPrecondition`
+    ///      fails because the directory is non-empty, `FAILED_PRECONDITION`
     ///      should be returned since the client should not retry unless
     ///      the files are deleted from the directory.
-    FailedPrecondition = 9,
-    /// StatusCode::Aborted
+    pub const FAILED_PRECONDITION: i32 = 9;
+    /// StatusCode::ABORTED
     ///
-    /// Aborted (gRPC code "ABORTED") indicates the operation was aborted,
+    /// kAborted (gRPC code "ABORTED") indicates the operation was aborted,
     /// typically due to a concurrency issue such as a sequencer check failure or a
     /// failed transaction.
     ///
-    /// See the guidelines above for deciding between `FailedPrecondition`,
-    /// `Aborted`, and `Unavailable`.
-    Aborted = 10,
-    /// StatusCode::OutOfRange
+    /// See the guidelines above for deciding between `FAILED_PRECONDITION`,
+    /// `kAborted`, and `UNAVAILABLE`.
+    pub const ABORTED: i32 = 10;
+    /// StatusCode::OUT_OF_RANGE
     ///
-    /// OutOfRange (gRPC code "OUT_OF_RANGE") indicates the operation was
+    /// OUT_OF_RANGE (gRPC code "OUT_OF_RANGE") indicates the operation was
     /// attempted past the valid range, such as seeking or reading past an
     /// end-of-file.
     ///
-    /// Unlike `InvalidArgument`, this error indicates a problem that may
+    /// Unlike `kInvalidArgument`, this error indicates a problem that may
     /// be fixed if the system state changes. For example, a 32-bit file
-    /// system will generate `InvalidArgument` if asked to read at an
+    /// system will generate `kInvalidArgument` if asked to read at an
     /// offset that is not in the range [0,2^32-1], but it will generate
-    /// `OutOfRange` if asked to read from an offset past the current
+    /// `OUT_OF_RANGE` if asked to read from an offset past the current
     /// file size.
     ///
-    /// There is a fair bit of overlap between `FailedPrecondition` and
-    /// `OutOfRange`.  We recommend using `OutOfRange` (the more specific
+    /// There is a fair bit of overlap between `FAILED_PRECONDITION` and
+    /// `OUT_OF_RANGE`.  We recommend using `OUT_OF_RANGE` (the more specific
     /// error) when it applies so that callers who are iterating through
-    /// a space can easily look for an `OutOfRange` error to detect when
+    /// a space can easily look for an `OUT_OF_RANGE` error to detect when
     /// they are done.
-    OutOfRange = 11,
-    /// StatusCode::Unimplemented
+    pub const OUT_OF_RANGE: i32 = 11;
+    /// StatusCode::UNIMPLEMENTED
     ///
-    /// Unimplemented (gRPC code "UNIMPLEMENTED") indicates the operation is not
+    /// UNIMPLEMENTED (gRPC code "UNIMPLEMENTED") indicates the operation is not
     /// implemented or supported in this service. In this case, the operation
     /// should not be re-attempted.
-    Unimplemented = 12,
-    /// StatusCode::kInternal
+    pub const UNIMPLEMENTED: i32 = 12;
+    /// StatusCode::INTERNAL
     ///
     /// kInternal (gRPC code "INTERNAL") indicates an internal error has occurred
     /// and some invariants expected by the underlying system have not been
     /// satisfied. This error code is reserved for serious errors.
-    Internal = 13,
-    /// StatusCode::Unavailable
+    pub const INTERNAL: i32 = 13;
+    /// StatusCode::UNAVAILABLE
     ///
-    /// Unavailable (gRPC code "UNAVAILABLE") indicates the service is currently
+    /// UNAVAILABLE (gRPC code "UNAVAILABLE") indicates the service is currently
     /// unavailable and that this is most likely a transient condition. An error
     /// such as this can be corrected by retrying with a backoff scheme. Note that
     /// it is not always safe to retry non-idempotent operations.
     ///
-    /// See the guidelines above for deciding between `FailedPrecondition`,
-    /// `Aborted`, and `Unavailable`.
-    Unavailable = 14,
-    /// StatusCode::DataLoss
+    /// See the guidelines above for deciding between `FAILED_PRECONDITION`,
+    /// `kAborted`, and `UNAVAILABLE`.
+    pub const UNAVAILABLE: i32 = 14;
+    /// StatusCode::DATA_LOSS
     ///
-    /// DataLoss (gRPC code "DATA_LOSS") indicates that unrecoverable data loss or
+    /// DATA_LOSS (gRPC code "DATA_LOSS") indicates that unrecoverable data loss or
     /// corruption has occurred. As this error is serious, proper alerting should
     /// be attached to errors such as this.
-    DataLoss = 15,
-    /// StatusCode::Unauthenticated
+    pub const DATA_LOSS: i32 = 15;
+    /// StatusCode::UNAUTHENTICATED
     ///
-    /// Unauthenticated (gRPC code "UNAUTHENTICATED") indicates that the request
+    /// UNAUTHENTICATED (gRPC code "UNAUTHENTICATED") indicates that the request
     /// does not have valid authentication credentials for the operation. Correct
     /// the authentication and try again.
-    Unauthenticated = 16,
+    pub const UNAUTHENTICATED: i32 = 16;
     /// StatusCode::DoNotUseReservedForFutureExpansionUseDefaultInSwitchInstead_
     ///
     /// NOTE: this error code entry should not be used and you should not rely on
@@ -277,18 +277,7 @@ pub enum StatusCode {
     /// codes with `switch()` statements to *not* simply enumerate all possible
     /// values, but instead provide a "default:" case. Providing such a default
     /// case ensures that code will compile when new codes are added.
-    DoNotUseReservedForFutureExpansionUseDefaultInSwitchInstead_ = 20,
-}
-
-impl StatusCode {
-    // The one with this number. There has to be one.
-    #[inline(always)]
-    pub const fn from_raw(number: i32) -> Self {
-        if !matches!(number, 0..=16 | 20) {
-            rt::no_enumerator();
-        }
-        unsafe { std::mem::transmute(number) }
-    }
+    pub const DO_NOT_USE_RESERVED_FOR_FUTURE_EXPANSION_USE_DEFAULT_IN_SWITCH_INSTEAD: i32 = 20;
 }
 
 /// absl::StatusToStringMode
@@ -327,7 +316,7 @@ pub unsafe fn bitand(lhs: StatusToStringMode, rhs: StatusToStringMode) -> Status
 ///
 /// API developers should construct their functions to return `absl::ok_status()`
 /// upon success, or an `absl::StatusCode` upon another type of error (e.g
-/// an `absl::StatusCode::InvalidArgument` error). The API provides convenience
+/// an `absl::StatusCode::INVALID_ARGUMENT` error). The API provides convenience
 /// functions to construct each status code.
 ///
 /// Example:
@@ -336,7 +325,7 @@ pub unsafe fn bitand(lhs: StatusToStringMode, rhs: StatusToStringMode) -> Status
 ///   ...
 ///   // encounter error
 ///   if (error condition) {
-///     // Construct an absl::StatusCode::InvalidArgument error
+///     // Construct an absl::StatusCode::INVALID_ARGUMENT error
 ///     return absl::invalid_argument_error("bad mode");
 ///   }
 ///   // else, return OK
@@ -362,11 +351,11 @@ pub unsafe fn bitand(lhs: StatusToStringMode, rhs: StatusToStringMode) -> Status
 ///   // Provide a default if switching on multiple error codes
 ///   switch (result.code()) {
 ///     // The user hasn't authenticated. Ask them to reauth
-///     case absl::StatusCode::Unauthenticated:
+///     case absl::StatusCode::UNAUTHENTICATED:
 ///       DoReAuth();
 ///       break;
 ///     // The user does not have permission. Log an error.
-///     case absl::StatusCode::PermissionDenied:
+///     case absl::StatusCode::PERMISSION_DENIED:
 ///       LOG(ERROR) << result;
 ///       break;
 ///     // Propagate the error otherwise.
@@ -478,7 +467,7 @@ impl Status {
     /// Avoid this constructor and prefer explicit construction of an OK status
     /// with `absl::ok_status()`.
     #[inline]
-    pub unsafe fn new() -> Self { Self::with_code(StatusCode::Ok) }
+    pub unsafe fn new() -> Self { Self::with_code(status_code::OK) }
 
     /// Creates a status in the canonical error space with the specified
     /// code, and an empty error message.
@@ -486,14 +475,14 @@ impl Status {
     pub unsafe fn with_code(code: StatusCode) -> Self { Self::with_rep(Self::code_to_inlined_rep(code)) }
 
     /// Creates a status in the canonical error space with the specified
-    /// `absl::StatusCode` and error message.  If `code == absl::StatusCode::Ok`,
+    /// `absl::StatusCode` and error message.  If `code == absl::StatusCode::OK`,
     /// `msg` is ignored and an object identical to an OK status is constructed.
     ///
     /// The `msg` string must be in UTF-8. The implementation may complain (e.g.,
     /// by printing a warning) if it is not.
     ///
     /// The `loc` is the SourceLocation of the callsite. It will be stored in the
-    /// Status iff `code != absl::StatusCode::Ok` and `!msg.empty()`.
+    /// Status iff `code != absl::StatusCode::OK` and `!msg.empty()`.
     #[inline]
     pub unsafe fn with_code_and_msg(code: StatusCode, msg: string_view, loc: SourceLocation) -> Self {
         Self::with_rep(Self::make_rep_from_string_view(Self::code_to_inlined_rep(code), msg, loc))
@@ -515,7 +504,7 @@ impl Status {
     }
 }
 
-rt::forward!(Status as NewCopy<*const Status>: new_copy(x: *const Self) -> Self = Self::new_copy);
+rt::forward!(Status as New<*const Status>: new(x: *const Self) -> Self = Self::new_copy);
 
 impl Status {
     #[inline]
@@ -540,7 +529,7 @@ impl Status {
     }
 }
 
-rt::forward!(Status as NewCopy<*mut Status>: new_copy(x: *mut Self) -> Self = Self::new_move);
+rt::forward!(Status as New<*mut Status>: new(x: *mut Self) -> Self = Self::new_move);
 
 impl Status {
     #[inline]
@@ -566,11 +555,11 @@ impl Status {
 
     /// Status::ok()
     ///
-    /// Returns `true` if `this->code()` == `absl::StatusCode::Ok`,
+    /// Returns `true` if `this->code()` == `absl::StatusCode::OK`,
     /// indicating the absence of an error.
     /// Prefer checking for an OK status using this member function.
     #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { (*this).rep == Self::code_to_inlined_rep(StatusCode::Ok) }
+    pub unsafe fn ok(this: *const Self) -> bool { (*this).rep == Self::code_to_inlined_rep(status_code::OK) }
 
     /// Status::code()
     ///
@@ -591,9 +580,9 @@ impl Status {
     #[inline]
     pub unsafe fn raw_code(this: *const Self) -> i32 {
         if Self::is_inlined((*this).rep) {
-            return Self::inlined_rep_to_code((*this).rep) as i32;
+            return Self::inlined_rep_to_code((*this).rep);
         }
-        StatusRep::code(Self::rep_to_pointer((*this).rep)) as i32
+        StatusRep::code(Self::rep_to_pointer((*this).rep))
     }
 
     /// Status::message()
@@ -605,9 +594,9 @@ impl Status {
     #[inline]
     pub unsafe fn message(this: *const Self) -> string_view {
         if !Self::is_inlined((*this).rep) {
-            string::to_string_view(StatusRep::message(Self::rep_to_pointer((*this).rep)))
+            string::to_basic_string_view(StatusRep::message(Self::rep_to_pointer((*this).rep)))
         } else if Self::is_moved_from((*this).rep) {
-            string_view::from_s(MOVED_FROM_STRING.p() as *const i8)
+            string_view::from_value(MOVED_FROM_STRING.p() as *const i8)
         } else {
             string_view::new()
         }
@@ -630,7 +619,7 @@ impl Status {
     #[inline]
     pub unsafe fn to_string(ret: *mut string, this: *const Self, mode: StatusToStringMode) {
         if Self::ok(this) {
-            *ret = string::with_s(c"OK".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"OK".as_ptr(), rt::zeroed!(allocator<i8>));
         } else {
             Self::to_string_slow(ret, (*this).rep, mode);
         }
@@ -739,10 +728,10 @@ impl Status {
     pub unsafe fn code_to_inlined_rep(code: StatusCode) -> usize { ((code as usize) << 2).wrapping_add(1) }
 
     #[inline]
-    pub unsafe fn inlined_rep_to_code(rep: usize) -> StatusCode { StatusCode::from_raw((rep >> 2) as i32) }
+    pub unsafe fn inlined_rep_to_code(rep: usize) -> StatusCode { (rep >> 2) as StatusCode }
 
     #[inline]
-    pub unsafe fn moved_from_rep() -> usize { Self::code_to_inlined_rep(StatusCode::Internal) | 2 }
+    pub unsafe fn moved_from_rep() -> usize { Self::code_to_inlined_rep(status_code::INTERNAL) | 2 }
 
     #[inline]
     pub unsafe fn rep_to_pointer(rep: usize) -> *const StatusRep { rep as *const StatusRep }
@@ -774,24 +763,16 @@ impl Status {
 #[inline]
 pub unsafe fn ok_status(ret: *mut Status) { *ret = Status::new(); }
 
-pub unsafe fn make_error_from_string_view<const ERROR_CODE: i32>(
-    ret: *mut Status,
-    message: string_view,
-    loc: SourceLocation,
-) {
-    make_error_string_view_impl::<ERROR_CODE>(ret, message, loc);
+pub unsafe fn make_error_from_string_view<const N: i32>(ret: *mut Status, message: string_view, loc: SourceLocation) {
+    make_error_string_view_impl::<N>(ret, message, loc);
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
     core::mem::forget(_out);
 }
 
-pub unsafe fn make_error_from_string_rvalue<const ERROR_CODE: i32>(
-    ret: *mut Status,
-    message: *mut string,
-    loc: SourceLocation,
-) {
-    make_error_string_rvalue_impl::<ERROR_CODE>(ret, message, loc);
+pub unsafe fn make_error_from_string_rvalue<const N: i32>(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+    make_error_string_rvalue_impl::<N>(ret, message, loc);
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
@@ -802,41 +783,41 @@ pub unsafe fn make_error_from_string_rvalue<const ERROR_CODE: i32>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn failed_precondition_error(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    make_error_from_string_view::<{ StatusCode::FailedPrecondition as i32 }>(ret, message, loc);
+    make_error_from_string_view::<9>(ret, message, loc);
 }
 
 /// internal_error
 #[inline]
 pub unsafe fn internal_error(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    make_error_from_string_view::<{ StatusCode::Internal as i32 }>(ret, message, loc);
+    make_error_from_string_view::<13>(ret, message, loc);
 }
 
 /// invalid_argument_error
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn invalid_argument_error(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    make_error_from_string_view::<{ StatusCode::InvalidArgument as i32 }>(ret, message, loc);
+    make_error_from_string_view::<3>(ret, message, loc);
 }
 
 /// out_of_range_error
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn out_of_range_error(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    make_error_from_string_view::<{ StatusCode::OutOfRange as i32 }>(ret, message, loc);
+    make_error_from_string_view::<11>(ret, message, loc);
 }
 
 /// resource_exhausted_error
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn resource_exhausted_error(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    make_error_from_string_view::<{ StatusCode::ResourceExhausted as i32 }>(ret, message, loc);
+    make_error_from_string_view::<8>(ret, message, loc);
 }
 
 /// unknown_error
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn unknown_error(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    make_error_from_string_view::<{ StatusCode::Unknown as i32 }>(ret, message, loc);
+    make_error_from_string_view::<2>(ret, message, loc);
 }
 
 const _: () =
@@ -846,7 +827,7 @@ const _: () =
 ///
 /// Returns the name for the status code, or "" if it is an unknown value.
 pub unsafe fn status_code_to_string(ret: *mut string, code: StatusCode) {
-    *ret = string::with_t(status_code_to_string_view(code), rt::zeroed!(allocator<i8>));
+    *ret = string::with_string_view(status_code_to_string_view(code), rt::zeroed!(allocator<i8>));
 }
 
 /// status_code_to_string_view()
@@ -854,24 +835,24 @@ pub unsafe fn status_code_to_string(ret: *mut string, code: StatusCode) {
 /// Same as status_code_to_string(), but returns a string_view.
 pub unsafe fn status_code_to_string_view(code: StatusCode) -> string_view {
     match code {
-        StatusCode::Ok => string_view::of(c"OK"),
-        StatusCode::Cancelled => string_view::of(c"CANCELLED"),
-        StatusCode::Unknown => string_view::of(c"UNKNOWN"),
-        StatusCode::InvalidArgument => string_view::of(c"INVALID_ARGUMENT"),
-        StatusCode::DeadlineExceeded => string_view::of(c"DEADLINE_EXCEEDED"),
-        StatusCode::NotFound => string_view::of(c"NOT_FOUND"),
-        StatusCode::AlreadyExists => string_view::of(c"ALREADY_EXISTS"),
-        StatusCode::PermissionDenied => string_view::of(c"PERMISSION_DENIED"),
-        StatusCode::Unauthenticated => string_view::of(c"UNAUTHENTICATED"),
-        StatusCode::ResourceExhausted => string_view::of(c"RESOURCE_EXHAUSTED"),
-        StatusCode::FailedPrecondition => string_view::of(c"FAILED_PRECONDITION"),
-        StatusCode::Aborted => string_view::of(c"ABORTED"),
-        StatusCode::OutOfRange => string_view::of(c"OUT_OF_RANGE"),
-        StatusCode::Unimplemented => string_view::of(c"UNIMPLEMENTED"),
-        StatusCode::Internal => string_view::of(c"INTERNAL"),
-        StatusCode::Unavailable => string_view::of(c"UNAVAILABLE"),
-        StatusCode::DataLoss => string_view::of(c"DATA_LOSS"),
-        _ => string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+        status_code::OK => string_view::of(c"OK"),
+        status_code::CANCELLED => string_view::of(c"CANCELLED"),
+        status_code::UNKNOWN => string_view::of(c"UNKNOWN"),
+        status_code::INVALID_ARGUMENT => string_view::of(c"INVALID_ARGUMENT"),
+        status_code::DEADLINE_EXCEEDED => string_view::of(c"DEADLINE_EXCEEDED"),
+        status_code::NOT_FOUND => string_view::of(c"NOT_FOUND"),
+        status_code::ALREADY_EXISTS => string_view::of(c"ALREADY_EXISTS"),
+        status_code::PERMISSION_DENIED => string_view::of(c"PERMISSION_DENIED"),
+        status_code::UNAUTHENTICATED => string_view::of(c"UNAUTHENTICATED"),
+        status_code::RESOURCE_EXHAUSTED => string_view::of(c"RESOURCE_EXHAUSTED"),
+        status_code::FAILED_PRECONDITION => string_view::of(c"FAILED_PRECONDITION"),
+        status_code::ABORTED => string_view::of(c"ABORTED"),
+        status_code::OUT_OF_RANGE => string_view::of(c"OUT_OF_RANGE"),
+        status_code::UNIMPLEMENTED => string_view::of(c"UNIMPLEMENTED"),
+        status_code::INTERNAL => string_view::of(c"INTERNAL"),
+        status_code::UNAVAILABLE => string_view::of(c"UNAVAILABLE"),
+        status_code::DATA_LOSS => string_view::of(c"DATA_LOSS"),
+        _ => string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
     }
 }
 
@@ -914,23 +895,19 @@ pub static MOVED_FROM_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Status {
     /// Returns a `Status` object which is not `ok()` but
-    /// `code() == absl::StatusCode::Ok`. This is necessary to be compatible with
+    /// `code() == absl::StatusCode::OK`. This is necessary to be compatible with
     /// `Status` objects created with an error code in a custom `ErrorSpace` that
-    /// is mapped to the canonical code `absl::StatusCode::Ok`.
+    /// is mapped to the canonical code `absl::StatusCode::OK`.
     pub unsafe fn make_non_ok_status_with_ok_code(ret: *mut Self, message: string_view) {
         *ret = Self::with_rep(Self::pointer_to_rep(rt::new_at(
             rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep,
-            StatusRep::new(
-                StatusCode::Ok,
-                message,
-                unique_ptr::<Payloads, default_delete<Payloads>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            ),
+            StatusRep::new(status_code::OK, message, unique_ptr::from_mutrtcvoid(ptr::null_mut())),
         )));
     }
 }
 
 pub unsafe fn make_status_rep_impl_string(inlined_rep: usize, msg: *mut string, loc: SourceLocation) -> usize {
-    let ok = inlined_rep == Status::code_to_inlined_rep(StatusCode::Ok);
+    let ok = inlined_rep == Status::code_to_inlined_rep(status_code::OK);
     if ok {
         return inlined_rep;
     }
@@ -942,7 +919,7 @@ pub unsafe fn make_status_rep_impl_string(inlined_rep: usize, msg: *mut string, 
         StatusRep::new_string(
             Status::inlined_rep_to_code(inlined_rep),
             msg,
-            unique_ptr::<Payloads, default_delete<Payloads>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
         ),
     );
     if *loc.file_name().add(0) != 0 {
@@ -952,7 +929,7 @@ pub unsafe fn make_status_rep_impl_string(inlined_rep: usize, msg: *mut string, 
 }
 
 pub unsafe fn make_status_rep_impl_string_view(inlined_rep: usize, msg: string_view, loc: SourceLocation) -> usize {
-    let ok = inlined_rep == Status::code_to_inlined_rep(StatusCode::Ok);
+    let ok = inlined_rep == Status::code_to_inlined_rep(status_code::OK);
     if ok {
         return inlined_rep;
     }
@@ -961,11 +938,7 @@ pub unsafe fn make_status_rep_impl_string_view(inlined_rep: usize, msg: string_v
     }
     let rep = rt::new_at(
         rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep,
-        StatusRep::new(
-            Status::inlined_rep_to_code(inlined_rep),
-            msg,
-            unique_ptr::<Payloads, default_delete<Payloads>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-        ),
+        StatusRep::new(Status::inlined_rep_to_code(inlined_rep), msg, unique_ptr::from_mutrtcvoid(ptr::null_mut())),
     );
     if *loc.file_name().add(0) != 0 {
         StatusRep::add_source_location(rep, loc);
@@ -1006,10 +979,10 @@ impl Status {
         if string::empty(&raw const (*rep_ptr).message) {
             string::assign_move(
                 &raw mut (*rep_ptr).message,
-                &mut rt::scoped(string::with_t(context, rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_string_view(context, rt::zeroed!(allocator<i8>))).0,
             );
         } else {
-            str_append_with_b(
+            str_append_with_alpha_num(
                 &raw mut (*rep_ptr).message,
                 &AlphaNum::new(c"; ".as_ptr()),
                 &AlphaNum::from_string_view(context),
@@ -1027,9 +1000,7 @@ impl Status {
                 StatusRep::new(
                     Self::inlined_rep_to_code(rep),
                     string_view::new(),
-                    unique_ptr::<Payloads, default_delete<Payloads>>::from_mutrtcvoid(
-                        std::ptr::null_mut::<rt::c_void>(),
-                    ),
+                    unique_ptr::from_mutrtcvoid(ptr::null_mut()),
                 ),
             );
         }
@@ -1062,8 +1033,12 @@ pub unsafe fn print_status(os: *mut ostream, x: *const Status) -> *mut ostream {
 }
 
 /// We use an int in the template parameter to shorten mangled names.
-pub unsafe fn make_error_string_view_impl<const N: i32>(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::with_code_and_msg(StatusCode::from_raw(N), message, loc);
+pub unsafe fn make_error_string_view_impl<const ERROR_CODE: i32>(
+    ret: *mut Status,
+    message: string_view,
+    loc: SourceLocation,
+) {
+    *ret = Status::with_code_and_msg(ERROR_CODE, message, loc);
 }
 
 // Same as above, but for rvalue std::string.
@@ -1071,8 +1046,12 @@ pub unsafe fn make_error_string_view_impl<const N: i32>(ret: *mut Status, messag
 // Same as above, but for rvalue strings.
 
 /// We use an int in the template parameter to shorten mangled names.
-pub unsafe fn make_error_string_rvalue_impl<const N: i32>(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::with_code_and_msg_string(StatusCode::from_raw(N), message, loc);
+pub unsafe fn make_error_string_rvalue_impl<const ERROR_CODE: i32>(
+    ret: *mut Status,
+    message: *mut string,
+    loc: SourceLocation,
+) {
+    *ret = Status::with_code_and_msg_string(ERROR_CODE, message, loc);
 }
 
 /// is_aborted()
@@ -1094,53 +1073,47 @@ pub unsafe fn make_error_string_rvalue_impl<const N: i32>(ret: *mut Status, mess
 ///
 /// These convenience functions return `true` if a given status matches the
 /// `absl::StatusCode` error code of its associated function.
-pub unsafe fn is_aborted(status: *const Status) -> bool { matches!(Status::code(status), StatusCode::Aborted) }
+pub unsafe fn is_aborted(status: *const Status) -> bool { Status::code(status) == status_code::ABORTED }
 
-pub unsafe fn is_already_exists(status: *const Status) -> bool {
-    matches!(Status::code(status), StatusCode::AlreadyExists)
-}
+pub unsafe fn is_already_exists(status: *const Status) -> bool { Status::code(status) == status_code::ALREADY_EXISTS }
 
-pub unsafe fn is_cancelled(status: *const Status) -> bool { matches!(Status::code(status), StatusCode::Cancelled) }
+pub unsafe fn is_cancelled(status: *const Status) -> bool { Status::code(status) == status_code::CANCELLED }
 
-pub unsafe fn is_data_loss(status: *const Status) -> bool { matches!(Status::code(status), StatusCode::DataLoss) }
+pub unsafe fn is_data_loss(status: *const Status) -> bool { Status::code(status) == status_code::DATA_LOSS }
 
 pub unsafe fn is_deadline_exceeded(status: *const Status) -> bool {
-    matches!(Status::code(status), StatusCode::DeadlineExceeded)
+    Status::code(status) == status_code::DEADLINE_EXCEEDED
 }
 
 pub unsafe fn is_failed_precondition(status: *const Status) -> bool {
-    matches!(Status::code(status), StatusCode::FailedPrecondition)
+    Status::code(status) == status_code::FAILED_PRECONDITION
 }
 
-pub unsafe fn is_internal(status: *const Status) -> bool { matches!(Status::code(status), StatusCode::Internal) }
+pub unsafe fn is_internal(status: *const Status) -> bool { Status::code(status) == status_code::INTERNAL }
 
 pub unsafe fn is_invalid_argument(status: *const Status) -> bool {
-    matches!(Status::code(status), StatusCode::InvalidArgument)
+    Status::code(status) == status_code::INVALID_ARGUMENT
 }
 
-pub unsafe fn is_not_found(status: *const Status) -> bool { matches!(Status::code(status), StatusCode::NotFound) }
+pub unsafe fn is_not_found(status: *const Status) -> bool { Status::code(status) == status_code::NOT_FOUND }
 
-pub unsafe fn is_out_of_range(status: *const Status) -> bool { matches!(Status::code(status), StatusCode::OutOfRange) }
+pub unsafe fn is_out_of_range(status: *const Status) -> bool { Status::code(status) == status_code::OUT_OF_RANGE }
 
 pub unsafe fn is_permission_denied(status: *const Status) -> bool {
-    matches!(Status::code(status), StatusCode::PermissionDenied)
+    Status::code(status) == status_code::PERMISSION_DENIED
 }
 
 pub unsafe fn is_resource_exhausted(status: *const Status) -> bool {
-    matches!(Status::code(status), StatusCode::ResourceExhausted)
+    Status::code(status) == status_code::RESOURCE_EXHAUSTED
 }
 
-pub unsafe fn is_unauthenticated(status: *const Status) -> bool {
-    matches!(Status::code(status), StatusCode::Unauthenticated)
-}
+pub unsafe fn is_unauthenticated(status: *const Status) -> bool { Status::code(status) == status_code::UNAUTHENTICATED }
 
-pub unsafe fn is_unavailable(status: *const Status) -> bool { matches!(Status::code(status), StatusCode::Unavailable) }
+pub unsafe fn is_unavailable(status: *const Status) -> bool { Status::code(status) == status_code::UNAVAILABLE }
 
-pub unsafe fn is_unimplemented(status: *const Status) -> bool {
-    matches!(Status::code(status), StatusCode::Unimplemented)
-}
+pub unsafe fn is_unimplemented(status: *const Status) -> bool { Status::code(status) == status_code::UNIMPLEMENTED }
 
-pub unsafe fn is_unknown(status: *const Status) -> bool { matches!(Status::code(status), StatusCode::Unknown) }
+pub unsafe fn is_unknown(status: *const Status) -> bool { Status::code(status) == status_code::UNKNOWN }
 
 /// errno_to_status_code()
 ///
@@ -1149,7 +1122,7 @@ pub unsafe fn is_unknown(status: *const Status) -> bool { matches!(Status::code(
 /// references.
 pub unsafe fn errno_to_status_code(error_number: i32) -> StatusCode {
     match error_number {
-        0 => StatusCode::Ok,
+        0 => status_code::OK,
         // Invalid argument
         // Filename too long
         // Argument list too long
@@ -1162,25 +1135,25 @@ pub unsafe fn errno_to_status_code(error_number: i32) -> StatusCode {
         // Inappropriate I/O control operation
         // Protocol wrong type for socket
         // Invalid seek
-        22 | 36 | 7 | 89 | 33 | 14 | 84 | 92 | 88 | 25 | 91 | 29 => StatusCode::InvalidArgument,
+        22 | 36 | 7 | 89 | 33 | 14 | 84 | 92 | 88 | 25 | 91 | 29 => status_code::INVALID_ARGUMENT,
         // Connection timed out
-        110 => StatusCode::DeadlineExceeded,
+        110 => status_code::DEADLINE_EXCEEDED,
         // No such device
         // No such file or directory
         // No medium found
         // No such device or address
         // No such process
-        19 | 2 | 123 | 6 | 3 => StatusCode::NotFound,
+        19 | 2 | 123 | 6 | 3 => status_code::NOT_FOUND,
         // File exists
         // Address not available
         // Connection already in progress
         // Name not unique on network
-        17 | 99 | 114 | 76 => StatusCode::AlreadyExists,
+        17 | 99 | 114 | 76 => status_code::ALREADY_EXISTS,
         // Operation not permitted
         // Permission denied
         // Required key not available
         // Read only file system
-        1 | 13 | 126 | 30 => StatusCode::PermissionDenied,
+        1 | 13 | 126 | 30 => status_code::PERMISSION_DENIED,
         // Directory not empty
         // Is a directory
         // Not a directory
@@ -1198,7 +1171,7 @@ pub unsafe fn errno_to_status_code(error_number: i32) -> StatusCode {
         // Text file busy
         // Protocol driver not attached
         39 | 21 | 20 | 98 | 9 | 77 | 16 | 10 | 106 | 120 | 15 | 107 | 32 | 108 | 26 | 49 => {
-            StatusCode::FailedPrecondition
+            status_code::FAILED_PRECONDITION
         }
         // No space left on device
         // Disk quota exceeded
@@ -1208,12 +1181,12 @@ pub unsafe fn errno_to_status_code(error_number: i32) -> StatusCode {
         // No buffer space available
         // Not enough space
         // Too many users
-        28 | 122 | 24 | 31 | 23 | 105 | 12 | 87 => StatusCode::ResourceExhausted,
+        28 | 122 | 24 | 31 | 23 | 105 | 12 | 87 => status_code::RESOURCE_EXHAUSTED,
         // Channel number out of range
         // File too large
         // Value too large to be stored in data type
         // Result too large
-        44 | 27 | 75 | 34 => StatusCode::OutOfRange,
+        44 | 27 | 75 | 34 => status_code::OUT_OF_RANGE,
         // Package not installed
         // Function not implemented
         // Operation not supported
@@ -1222,7 +1195,7 @@ pub unsafe fn errno_to_status_code(error_number: i32) -> StatusCode {
         // Protocol not supported
         // Socket type not supported
         // Improper link
-        65 | 38 | 95 | 97 | 96 | 93 | 94 | 18 => StatusCode::Unimplemented,
+        65 | 38 | 95 | 97 | 96 | 93 | 94 | 18 => status_code::UNIMPLEMENTED,
         // Resource temporarily unavailable
         // Communication error on send
         // Connection refused
@@ -1237,20 +1210,20 @@ pub unsafe fn errno_to_status_code(error_number: i32) -> StatusCode {
         // No locks available
         // Link has been severed
         // Machine is not on the network
-        11 | 70 | 111 | 103 | 104 | 4 | 112 | 113 | 100 | 102 | 101 | 37 | 67 | 64 => StatusCode::Unavailable,
+        11 | 70 | 111 | 103 | 104 | 4 | 112 | 113 | 100 | 102 | 101 | 37 | 67 | 64 => status_code::UNAVAILABLE,
         // Resource deadlock avoided
         // Stale file handle
-        35 | 116 => StatusCode::Aborted,
+        35 | 116 => status_code::ABORTED,
         // Operation cancelled
-        125 => StatusCode::Cancelled,
-        _ => StatusCode::Unknown,
+        125 => status_code::CANCELLED,
+        _ => status_code::UNKNOWN,
     }
 }
 
 pub unsafe fn message_for_errno_to_status(ret: *mut string, error_number: i32, message: string_view) {
     {
         rt::temp!(t, string);
-        str_cat_with_c(
+        str_cat_with_alpha_num(
             ret,
             &AlphaNum::from_string_view(message),
             &AlphaNum::new(c": ".as_ptr()),

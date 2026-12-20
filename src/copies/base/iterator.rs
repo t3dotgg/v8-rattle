@@ -4,7 +4,8 @@
 //
 // From src/base/iterator.h
 
-use crate::lib::iterator::{begin_mut, end_mut, reverse_iterator};
+use std::marker::PhantomData;
+use crate::lib::iterator::{begin_mut_2, end_mut, reverse_iterator};
 use crate::lib::set::SetBlock;
 use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
 use crate::lib::tuple::{apply, tuple_2_2, tuple_2_3};
@@ -13,13 +14,9 @@ use crate::src::base::iterator::{
     DerefClosure, DerefClosureBlock, IncClosure, IncClosureBlock, TupleIteratorBlock, TupleIteratorMapRef,
     iterator_range, make_iterator_range,
 };
-use crate::src::codegen::reglist_base::{RegListBase, RegListBaseReverseIterator};
-use crate::src::codegen::x64::register_x64::Register;
 use crate::src::compiler::heap_refs::{MapRef, OptionalObjectRef};
 use crate::src::compiler::turboshaft::graph::Block;
-use crate::src::copies::lib::iterator::{
-    rbegin_liftoff_var_state, rbegin_register_reg_list_base, rend_liftoff_var_state, rend_register_reg_list_base,
-};
+use crate::src::copies::lib::iterator::{rbegin, rend};
 use crate::src::copies::lib::tuple::{
     apply_deref_closure, get_copy_block_tree_const_iterator_0, get_copy_block_tree_const_iterator_1,
     get_copy_map_ref_ptr_0, get_copy_map_ref_ptr_1,
@@ -40,20 +37,10 @@ use crate::src::zone::zone_containers::{SmallZoneVector, ZoneSetBlock, ZoneVecto
 ///
 /// The signature avoids binding to temporaries (T&& / const T&) on purpose. The
 /// lifetime of a temporary would not extend to a range-based for loop using it.
-pub unsafe fn reversed_register(t: RegListBase<Register>) -> iterator_range<RegListBaseReverseIterator<Register>> {
-    make_iterator_range::<RegListBaseReverseIterator<Register>>(
-        rbegin_register_reg_list_base(t),
-        rend_register_reg_list_base(t),
-    )
-}
-
-pub unsafe fn reversed_liftoff_var_state(
+pub unsafe fn reversed(
     t: *mut SmallZoneVector<LiftoffVarState, 16>,
 ) -> iterator_range<reverse_iterator<*mut LiftoffVarState>> {
-    make_iterator_range::<reverse_iterator<*mut LiftoffVarState>>(
-        rbegin_liftoff_var_state(t),
-        rend_liftoff_var_state(t),
-    )
+    make_iterator_range(rbegin(t), rend(t))
 }
 
 /// {iterate_without_first} returns a container adapter usable in a range-based
@@ -62,12 +49,10 @@ pub unsafe fn reversed_liftoff_var_state(
 pub unsafe fn iterate_without_first(
     t: *mut ZoneVector<DeferredCommandsEntry>,
 ) -> iterator_range<*mut DeferredCommandsEntry> {
-    let mut new_begin = begin_mut::<ZoneVector<DeferredCommandsEntry>, *mut DeferredCommandsEntry>(t);
+    // DCHECK_NE(std::begin(t), std::end(t));
+    let mut new_begin = begin_mut_2(t);
     new_begin = new_begin.add(1);
-    make_iterator_range::<*mut DeferredCommandsEntry>(
-        new_begin,
-        end_mut::<ZoneVector<DeferredCommandsEntry>, *mut DeferredCommandsEntry>(t),
-    )
+    make_iterator_range::<*mut DeferredCommandsEntry>(new_begin, end_mut(t))
 }
 
 impl IncClosure<*const MapRef, *const OptionalObjectRef> {
@@ -85,7 +70,7 @@ impl IncClosureBlock {
         iterators: *mut __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>,
         iterators_2: *mut *mut *mut Block,
     ) {
-        __tree_const_iterator::<*const Block, *mut __tree_node<*const Block, *const Block>>::inc(iterators);
+        __tree_const_iterator::inc(iterators);
         *iterators_2 = (*iterators_2).add(1);
     }
 }
@@ -94,11 +79,11 @@ impl TupleIteratorMapRef {
     #[inline]
     pub unsafe fn deref(this: *const Self) -> tuple_2_2<*const MapRef, *const OptionalObjectRef> {
         apply::<
+            _,
+            _,
             *mut DerefClosure<*const MapRef, *const OptionalObjectRef>,
-            *const tuple_2_2<*const MapRef, *const OptionalObjectRef>,
-            tuple_2_2<*const MapRef, *const OptionalObjectRef>,
-            DerefClosure<*const MapRef, *const OptionalObjectRef>,
-            *const tuple_2_2<*const MapRef, *const OptionalObjectRef>,
+            _,
+            _,
             *const MapRef,
             *const OptionalObjectRef,
             (),
@@ -109,7 +94,7 @@ impl TupleIteratorMapRef {
             0,
             0,
         >(
-            &mut DerefClosure::<*const MapRef, *const OptionalObjectRef> { _empty: 0, _of: std::marker::PhantomData },
+            &mut DerefClosure::<*const MapRef, *const OptionalObjectRef> { _empty: 0, _of: PhantomData },
             &raw const (*this).its,
         )
     }
@@ -124,12 +109,12 @@ impl TupleIteratorMapRef {
 impl TupleIteratorBlock {
     #[inline]
     pub unsafe fn deref(this: *const Self) -> tuple_2_3<*const *const Block, *mut *mut Block> {
-        apply_deref_closure(&mut DerefClosureBlock { _empty: 0, _of: std::marker::PhantomData }, &raw const (*this).its)
+        apply_deref_closure(&mut DerefClosureBlock { _empty: 0, _of: PhantomData }, &raw const (*this).its)
     }
 
     #[inline]
     pub unsafe fn not_equal_impl(this: *const Self, other: *const Self, p2: integer_sequence_2<usize>) -> bool {
-        ne_tree_const_iterator::<*const Block, __tree_node<*const Block, *const Block>>(
+        ne_tree_const_iterator(
             *get_copy_block_tree_const_iterator_0(&raw const (*this).its),
             *get_copy_block_tree_const_iterator_0(&raw const (*other).its),
         ) || *get_copy_block_tree_const_iterator_1(&raw const (*this).its)
@@ -144,7 +129,7 @@ impl DerefClosure<*const MapRef, *const OptionalObjectRef> {
         this_iterators: *const MapRef,
         this_iterators_2: *const OptionalObjectRef,
     ) -> tuple_2_2<*const MapRef, *const OptionalObjectRef> {
-        tuple_2_2::<*const MapRef, *const OptionalObjectRef>::new(this_iterators, this_iterators_2)
+        tuple_2_2::new(this_iterators, this_iterators_2)
     }
 }
 
@@ -156,9 +141,7 @@ impl DerefClosureBlock {
         this_iterators_2: *mut *mut Block,
     ) -> tuple_2_3<*const *const Block, *mut *mut Block> {
         tuple_2_3::<*const *const Block, *mut *mut Block>::new(
-            __tree_const_iterator::<*const Block, *mut __tree_node<*const Block, *const Block>>::deref::<*const Block>(
-                this_iterators,
-            ),
+            __tree_const_iterator::deref::<*const Block>(this_iterators),
             this_iterators_2,
         )
     }
@@ -178,15 +161,9 @@ pub unsafe fn zip_map_ref(
     containers: *const ZoneVector<MapRef>,
     containers_2: *const ZoneVector<OptionalObjectRef>,
 ) -> iterator_range<TupleIteratorMapRef> {
-    make_iterator_range::<TupleIteratorMapRef>(
-        TupleIteratorMapRef::new(
-            ZoneVector::<MapRef>::begin(containers),
-            ZoneVector::<OptionalObjectRef>::begin(containers_2),
-        ),
-        TupleIteratorMapRef::new(
-            ZoneVector::<MapRef>::end(containers),
-            ZoneVector::<OptionalObjectRef>::end(containers_2),
-        ),
+    make_iterator_range(
+        TupleIteratorMapRef::new(ZoneVector::begin(containers), ZoneVector::begin(containers_2)),
+        TupleIteratorMapRef::new(ZoneVector::end(containers), ZoneVector::end(containers_2)),
     )
 }
 
@@ -194,14 +171,8 @@ pub unsafe fn zip_block(
     containers: *mut ZoneSetBlock,
     containers_2: *mut ZoneVector<*mut Block>,
 ) -> iterator_range<TupleIteratorBlock> {
-    make_iterator_range::<TupleIteratorBlock>(
-        TupleIteratorBlock::new(
-            SetBlock::begin_mut(containers as *mut SetBlock),
-            ZoneVector::<*mut Block>::begin_mut(containers_2),
-        ),
-        TupleIteratorBlock::new(
-            SetBlock::end_mut(containers as *mut SetBlock),
-            ZoneVector::<*mut Block>::end_mut(containers_2),
-        ),
+    make_iterator_range(
+        TupleIteratorBlock::new(SetBlock::begin_mut(containers as *mut SetBlock), ZoneVector::begin_mut(containers_2)),
+        TupleIteratorBlock::new(SetBlock::end_mut(containers as *mut SetBlock), ZoneVector::end_mut(containers_2)),
     )
 }

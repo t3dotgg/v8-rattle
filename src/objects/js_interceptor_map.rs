@@ -40,12 +40,8 @@ impl JSInterceptorMap {
         interceptor_info: Tagged<InterceptorInfo>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<InterceptorInfo>>::store(
-            &raw mut (*this).named_interceptor,
-            this as *mut HeapObject,
-            interceptor_info,
-            mode,
-        );
+        // DCHECK(interceptor_info->is_named());
+        TaggedMember::store(&raw mut (*this).named_interceptor, this as *mut HeapObject, interceptor_info, mode);
     }
 
     #[inline]
@@ -59,12 +55,8 @@ impl JSInterceptorMap {
         interceptor_info: Tagged<InterceptorInfo>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<InterceptorInfo>>::store(
-            &raw mut (*this).indexed_interceptor,
-            this as *mut HeapObject,
-            interceptor_info,
-            mode,
-        );
+        // DCHECK(!interceptor_info->is_named());
+        TaggedMember::store(&raw mut (*this).indexed_interceptor, this as *mut HeapObject, interceptor_info, mode);
     }
 
     #[inline]
@@ -72,7 +64,7 @@ impl JSInterceptorMap {
 
     #[inline]
     pub unsafe fn set_fast_case_validity_cell(this: *mut Self, cell: Tagged<Cell>, mode: WriteBarrierMode) {
-        <TaggedMember<Cell>>::store(&raw mut (*this).fast_case_validity_cell, this as *mut HeapObject, cell, mode);
+        TaggedMember::store(&raw mut (*this).fast_case_validity_cell, this as *mut HeapObject, cell, mode);
     }
 
     #[inline]
@@ -104,19 +96,21 @@ impl Map {
     /// Retrieve interceptors.
     #[inline]
     pub unsafe fn get_named_interceptor(this: *const Self) -> Tagged<InterceptorInfo> {
+        rt::dcheck!(Self::has_named_interceptor(this));
         let interceptor_info = JSInterceptorMap::named_interceptor(
-            cast::<Tagged<Self>, Tagged<JSInterceptorMap>, JSInterceptorMap, Self>(<Tagged<Self>>::from_ptr(this))
-                .arrow(),
+            cast::<JSInterceptorMap, Self, _, Tagged<JSInterceptorMap>>(Tagged::from_ptr(this)).arrow(),
         );
+        // DCHECK_EQ(get_function_template_info()->get_named_property_handler(), interceptor_info);
         interceptor_info
     }
 
     #[inline]
     pub unsafe fn get_indexed_interceptor(this: *const Self) -> Tagged<InterceptorInfo> {
+        rt::dcheck!(Self::has_indexed_interceptor(this));
         let interceptor_info = JSInterceptorMap::indexed_interceptor(
-            cast::<Tagged<Self>, Tagged<JSInterceptorMap>, JSInterceptorMap, Self>(<Tagged<Self>>::from_ptr(this))
-                .arrow(),
+            cast::<JSInterceptorMap, Self, _, Tagged<JSInterceptorMap>>(Tagged::from_ptr(this)).arrow(),
         );
+        // DCHECK_EQ(get_function_template_info()->get_indexed_property_handler(), interceptor_info);
         interceptor_info
     }
 }

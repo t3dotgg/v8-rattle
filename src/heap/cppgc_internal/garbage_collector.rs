@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/garbage-collector.h
 
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::lib::optional::optional;
 use crate::src::base::functional::function_ref::FunctionRef;
@@ -80,7 +81,7 @@ pub struct GarbageCollectorVtable {
 
 pub static GARBAGE_COLLECTOR_VTABLE: rt::Const<(rt::VTable<GarbageCollectorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GarbageCollectorVtable {
         collect_garbage: |p0, p1| rt::pure_virtual(),
         start_incremental_garbage_collection: |p0, p1| rt::pure_virtual(),

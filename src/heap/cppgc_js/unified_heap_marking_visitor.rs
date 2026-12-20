@@ -13,7 +13,6 @@ use crate::include::v8_cppgc::JSVisitor;
 use crate::include::v8_traced_handle::TracedReferenceBase;
 use crate::lib::memory::{default_delete, make_unique_with_args_marking_worklists_local, unique_ptr};
 use crate::lib::optional::OptionalSetCurrentIsolateScope;
-use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::CollectionType;
@@ -28,6 +27,7 @@ use crate::src::heap::heap::Heap;
 use crate::src::heap::mark_compact::MarkCompactCollector;
 use crate::src::heap::marking_worklist::{MarkingWorklists, MarkingWorklistsLocal};
 use crate::src::heap::minor_mark_sweep::MinorMarkSweepCollector;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -100,7 +100,7 @@ pub struct UnifiedHeapMarkingVisitorBaseVtable {
 pub static UNIFIED_HEAP_MARKING_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<UnifiedHeapMarkingVisitorBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UnifiedHeapMarkingVisitorBaseVtable {
             destroy: UnifiedHeapMarkingVisitorBase::destroy,
             delete: |p0| unsafe {
@@ -193,7 +193,7 @@ pub static MUTATOR_UNIFIED_HEAP_MARKING_VISITOR_VTABLE: rt::Const<(
     rt::VTable<MutatorUnifiedHeapMarkingVisitorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MutatorUnifiedHeapMarkingVisitorVtable {
         destroy: MutatorUnifiedHeapMarkingVisitor::destroy,
         delete: |p0| unsafe {
@@ -331,7 +331,7 @@ pub static CONCURRENT_UNIFIED_HEAP_MARKING_VISITOR_VTABLE: rt::Const<(
     rt::VTable<ConcurrentUnifiedHeapMarkingVisitorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentUnifiedHeapMarkingVisitorVtable {
         destroy: ConcurrentUnifiedHeapMarkingVisitor::destroy,
         delete: |p0| unsafe {
@@ -575,7 +575,7 @@ impl ConcurrentUnifiedHeapMarkingVisitor {
         // For testing there also exist configurations with stand-alone CppHeap's that
         // are not yet attached to an Isolate.
         if !v8_heap.is_null() {
-            OptionalSetCurrentIsolateScope::emplace::<Isolate>(
+            OptionalSetCurrentIsolateScope::emplace_with_arg(
                 &raw mut (*this).current_isolate_scope,
                 &mut Heap::isolate(v8_heap),
             );
@@ -601,7 +601,7 @@ impl ConcurrentUnifiedHeapMarkingVisitor {
         callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::push(
+        WorklistLocal::push(
             BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state),
             ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
         );

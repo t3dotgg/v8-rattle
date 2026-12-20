@@ -4,6 +4,7 @@
 //
 // From test/unittests/parser/preparser-unittest.cc
 
+use std::ptr;
 use crate::imports::stdout;
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
@@ -22,7 +23,7 @@ use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::scopes::Scope;
 use crate::src::base::logging::{check, check_eq, cmp_eq_impl_i32_lhs, v8_fatal};
 use crate::src::base::macros::arraysize;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::ReportStatisticsMode;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::common::globals::ScriptEventType;
@@ -34,13 +35,9 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::Undefined;
-use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo, UncompiledDataWithPreparseData};
-use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::Union;
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
@@ -120,7 +117,7 @@ pub struct PreParserTestVtable {
 
 pub static PRE_PARSER_TEST_VTABLE: rt::Const<(rt::VTable<PreParserTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PreParserTestVtable {
         destroy: PreParserTest::destroy,
         delete: |p0| unsafe {
@@ -143,17 +140,17 @@ pub struct PreParserTestLazyFunctionLengthTest {
 impl PreParserTestLazyFunctionLengthTest {
     pub unsafe fn test_body(this: *mut Self) {
         let script_source: *const i8 = c"function lazy(a, b, c) { } lazy".as_ptr();
-        let lazy_function = DirectHandle::<JSFunction>::from_handle(TestWithNativeContext::run_js_js_function(
+        let lazy_function = DirectHandle::from_handle(TestWithNativeContext::run_js_js_function(
             this as *mut TestWithNativeContext,
             script_source,
         ));
-        let shared = DirectHandle::<SharedFunctionInfo>::with_object(
+        let shared = DirectHandle::with_object(
             JSFunction::shared(lazy_function.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let _cmp = cmp_eq_impl_i32_2(3, SharedFunctionInfo::length(shared.arrow().arrow().arrow()));
         rt::check!(_cmp, v8_fatal, c"3 == shared->length()");
-        let length = DirectHandle::<Smi>::from_handle(TestWithNativeContext::run_js_smi(
+        let length = DirectHandle::from_handle(TestWithNativeContext::run_js_smi(
             this as *mut TestWithNativeContext,
             c"lazy.length".as_ptr(),
         ));
@@ -170,7 +167,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazyFunctionLength".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 49), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 49), UniquePtrPreParserTestLazyFunctionLengthTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestLazyFunctionLengthTest>, UniquePtrPreParserTestLazyFunctionLengthTest>(TestFactoryImpl::<PreParserTestLazyFunctionLengthTest>::new_pre_parser_test_lazy_function_length_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazyFunctionLength".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 49), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 49), UniquePtrPreParserTestLazyFunctionLengthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestLazyFunctionLengthTest>(TestFactoryImpl::<PreParserTestLazyFunctionLengthTest>::new_pre_parser_test_lazy_function_length_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -200,7 +197,7 @@ pub static PRE_PARSER_TEST_LAZY_FUNCTION_LENGTH_TEST_VTABLE: rt::Const<(
     rt::VTable<PreParserTestLazyFunctionLengthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PreParserTestLazyFunctionLengthTestVtable {
         destroy: PreParserTestLazyFunctionLengthTest::destroy,
         delete: |p0| unsafe {
@@ -360,12 +357,12 @@ impl PreParserTestPreParserScopeAnalysisTest {
             TestBodyInner::with_skip(c"if (true) { arguments = 5; }".as_ptr(), SKIP_STRICT);
         *(inners as *mut TestBodyInner).add(55) = TestBodyInner::new(c"() => { arguments; };".as_ptr());
         *(inners as *mut TestBodyInner).add(56) =
-            TestBodyInner::with_s(c"var1, var2, var3".as_ptr(), c"arguments;".as_ptr());
+            TestBodyInner::with_source(c"var1, var2, var3".as_ptr(), c"arguments;".as_ptr());
         *(inners as *mut TestBodyInner).add(57) =
-            TestBodyInner::with_s_and_skip(c"var1, var2, var3".as_ptr(), c"arguments = 5;".as_ptr(), SKIP_STRICT);
+            TestBodyInner::with_source_and_skip(c"var1, var2, var3".as_ptr(), c"arguments = 5;".as_ptr(), SKIP_STRICT);
         *(inners as *mut TestBodyInner).add(58) =
-            TestBodyInner::with_s(c"var1, var2, var3".as_ptr(), c"() => { arguments; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(59) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source(c"var1, var2, var3".as_ptr(), c"() => { arguments; };".as_ptr());
+        *(inners as *mut TestBodyInner).add(59) = TestBodyInner::with_source_and_skip(
             c"var1, var2, var3".as_ptr(),
             c"() => { arguments = 5; };".as_ptr(),
             SKIP_STRICT,
@@ -702,250 +699,285 @@ impl PreParserTestPreParserScopeAnalysisTest {
         *(inners as *mut TestBodyInner).add(232) = TestBodyInner::new(c"if (true) { async function f1() {} }".as_ptr());
         *(inners as *mut TestBodyInner).add(233) =
             TestBodyInner::new(c"try { } catch(var1) { if (true) { function var1() {} } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(234) = TestBodyInner::with_s(c"var1".as_ptr(), rt::EMPTY.as_ptr());
-        *(inners as *mut TestBodyInner).add(235) = TestBodyInner::with_s(c"var1".as_ptr(), c"var1;".as_ptr());
-        *(inners as *mut TestBodyInner).add(236) = TestBodyInner::with_s(c"var1".as_ptr(), c"var1 = 9;".as_ptr());
+        *(inners as *mut TestBodyInner).add(234) = TestBodyInner::with_source(c"var1".as_ptr(), rt::EMPTY.as_ptr());
+        *(inners as *mut TestBodyInner).add(235) = TestBodyInner::with_source(c"var1".as_ptr(), c"var1;".as_ptr());
+        *(inners as *mut TestBodyInner).add(236) = TestBodyInner::with_source(c"var1".as_ptr(), c"var1 = 9;".as_ptr());
         *(inners as *mut TestBodyInner).add(237) =
-            TestBodyInner::with_s(c"var1".as_ptr(), c"function f1() { var1; }".as_ptr());
+            TestBodyInner::with_source(c"var1".as_ptr(), c"function f1() { var1; }".as_ptr());
         *(inners as *mut TestBodyInner).add(238) =
-            TestBodyInner::with_s(c"var1".as_ptr(), c"function f1() { var1 = 9; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(239) = TestBodyInner::with_s(c"var1, var2".as_ptr(), rt::EMPTY.as_ptr());
-        *(inners as *mut TestBodyInner).add(240) = TestBodyInner::with_s(c"var1, var2".as_ptr(), c"var2;".as_ptr());
-        *(inners as *mut TestBodyInner).add(241) = TestBodyInner::with_s(c"var1, var2".as_ptr(), c"var2 = 9;".as_ptr());
+            TestBodyInner::with_source(c"var1".as_ptr(), c"function f1() { var1 = 9; }".as_ptr());
+        *(inners as *mut TestBodyInner).add(239) =
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), rt::EMPTY.as_ptr());
+        *(inners as *mut TestBodyInner).add(240) =
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var2;".as_ptr());
+        *(inners as *mut TestBodyInner).add(241) =
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var2 = 9;".as_ptr());
         *(inners as *mut TestBodyInner).add(242) =
-            TestBodyInner::with_s(c"var1, var2".as_ptr(), c"function f1() { var2; }".as_ptr());
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"function f1() { var2; }".as_ptr());
         *(inners as *mut TestBodyInner).add(243) =
-            TestBodyInner::with_s(c"var1, var2".as_ptr(), c"function f1() { var2 = 9; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(244) = TestBodyInner::with_s(c"var1, var2".as_ptr(), c"var1;".as_ptr());
-        *(inners as *mut TestBodyInner).add(245) = TestBodyInner::with_s(c"var1, var2".as_ptr(), c"var1 = 9;".as_ptr());
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"function f1() { var2 = 9; }".as_ptr());
+        *(inners as *mut TestBodyInner).add(244) =
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var1;".as_ptr());
+        *(inners as *mut TestBodyInner).add(245) =
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var1 = 9;".as_ptr());
         *(inners as *mut TestBodyInner).add(246) =
-            TestBodyInner::with_s(c"var1, var2".as_ptr(), c"function f1() { var1; }".as_ptr());
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"function f1() { var1; }".as_ptr());
         *(inners as *mut TestBodyInner).add(247) =
-            TestBodyInner::with_s(c"var1, var2".as_ptr(), c"function f1() { var1 = 9; }".as_ptr());
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"function f1() { var1 = 9; }".as_ptr());
         *(inners as *mut TestBodyInner).add(248) =
-            TestBodyInner::with_s_and_skip(c"var1, var1".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT | SKIP_ARROW);
+            TestBodyInner::with_source_and_skip(c"var1, var1".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT | SKIP_ARROW);
         *(inners as *mut TestBodyInner).add(249) =
-            TestBodyInner::with_s_and_skip(c"var1, var1".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT | SKIP_ARROW);
-        *(inners as *mut TestBodyInner).add(250) =
-            TestBodyInner::with_s_and_skip(c"var1, var1".as_ptr(), c"var1 = 9;".as_ptr(), SKIP_STRICT | SKIP_ARROW);
-        *(inners as *mut TestBodyInner).add(251) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source_and_skip(c"var1, var1".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT | SKIP_ARROW);
+        *(inners as *mut TestBodyInner).add(250) = TestBodyInner::with_source_and_skip(
+            c"var1, var1".as_ptr(),
+            c"var1 = 9;".as_ptr(),
+            SKIP_STRICT | SKIP_ARROW,
+        );
+        *(inners as *mut TestBodyInner).add(251) = TestBodyInner::with_source_and_skip(
             c"var1, var1".as_ptr(),
             c"function f1() { var1; }".as_ptr(),
             SKIP_STRICT | SKIP_ARROW,
         );
-        *(inners as *mut TestBodyInner).add(252) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(252) = TestBodyInner::with_source_and_skip(
             c"var1, var1".as_ptr(),
             c"function f1() { var1 = 9; }".as_ptr(),
             SKIP_STRICT | SKIP_ARROW,
         );
         *(inners as *mut TestBodyInner).add(253) =
-            TestBodyInner::with_s_and_skip(c"...var2".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"...var2".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(254) =
-            TestBodyInner::with_s_and_skip(c"...var2".as_ptr(), c"var2;".as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"...var2".as_ptr(), c"var2;".as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(255) =
-            TestBodyInner::with_s_and_skip(c"...var2".as_ptr(), c"var2 = 9;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(256) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source_and_skip(c"...var2".as_ptr(), c"var2 = 9;".as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(256) = TestBodyInner::with_source_and_skip(
             c"...var2".as_ptr(),
             c"function f1() { var2; }".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(257) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(257) = TestBodyInner::with_source_and_skip(
             c"...var2".as_ptr(),
             c"function f1() { var2 = 9; }".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
         *(inners as *mut TestBodyInner).add(258) =
-            TestBodyInner::with_s_and_skip(c"var1, ...var2".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"var1, ...var2".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(259) =
-            TestBodyInner::with_s_and_skip(c"var1, ...var2".as_ptr(), c"var2;".as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"var1, ...var2".as_ptr(), c"var2;".as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(260) =
-            TestBodyInner::with_s_and_skip(c"var1, ...var2".as_ptr(), c"var2 = 9;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(261) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source_and_skip(c"var1, ...var2".as_ptr(), c"var2 = 9;".as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(261) = TestBodyInner::with_source_and_skip(
             c"var1, ...var2".as_ptr(),
             c"function f1() { var2; }".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(262) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(262) = TestBodyInner::with_source_and_skip(
             c"var1, ...var2".as_ptr(),
             c"function f1() { var2 = 9; }".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
         *(inners as *mut TestBodyInner).add(263) =
-            TestBodyInner::with_s_and_skip(c"var1 = 3".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(264) =
-            TestBodyInner::with_s_and_skip(c"var1, var2 = var1".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(265) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source_and_skip(c"var1 = 3".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(264) = TestBodyInner::with_source_and_skip(
+            c"var1, var2 = var1".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *(inners as *mut TestBodyInner).add(265) = TestBodyInner::with_source_and_skip(
             c"var1, var2 = 4, ...var3".as_ptr(),
             rt::EMPTY.as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
         *(inners as *mut TestBodyInner).add(266) =
-            TestBodyInner::with_s_and_skip(c"[]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"[]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(267) =
-            TestBodyInner::with_s_and_skip(c"{}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"{}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(268) =
-            TestBodyInner::with_s_and_skip(c"[var1]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"[var1]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(269) =
-            TestBodyInner::with_s_and_skip(c"{name1: var1}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(270) =
-            TestBodyInner::with_s_and_skip(c"{var1}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"{var1}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(271) =
-            TestBodyInner::with_s_and_skip(c"[var1]".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"[var1]".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(272) =
-            TestBodyInner::with_s_and_skip(c"{name1: var1}".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(273) =
-            TestBodyInner::with_s_and_skip(c"{name1: var1}".as_ptr(), c"name1;".as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".as_ptr(), c"name1;".as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(274) =
-            TestBodyInner::with_s_and_skip(c"{var1}".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"{var1}".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(275) =
-            TestBodyInner::with_s_and_skip(c"[var1]".as_ptr(), c"var1 = 16;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(276) =
-            TestBodyInner::with_s_and_skip(c"{name1: var1}".as_ptr(), c"var1 = 16;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(277) =
-            TestBodyInner::with_s_and_skip(c"{name1: var1}".as_ptr(), c"name1 = 16;".as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"[var1]".as_ptr(), c"var1 = 16;".as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(276) = TestBodyInner::with_source_and_skip(
+            c"{name1: var1}".as_ptr(),
+            c"var1 = 16;".as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *(inners as *mut TestBodyInner).add(277) = TestBodyInner::with_source_and_skip(
+            c"{name1: var1}".as_ptr(),
+            c"name1 = 16;".as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
         *(inners as *mut TestBodyInner).add(278) =
-            TestBodyInner::with_s_and_skip(c"{var1}".as_ptr(), c"var1 = 16;".as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"{var1}".as_ptr(), c"var1 = 16;".as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(279) =
-            TestBodyInner::with_s_and_skip(c"[var1]".as_ptr(), c"() => { var1; };".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(280) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source_and_skip(c"[var1]".as_ptr(), c"() => { var1; };".as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(280) = TestBodyInner::with_source_and_skip(
             c"{name1: var1}".as_ptr(),
             c"() => { var1; };".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(281) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(281) = TestBodyInner::with_source_and_skip(
             c"{name1: var1}".as_ptr(),
             c"() => { name1; };".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
         *(inners as *mut TestBodyInner).add(282) =
-            TestBodyInner::with_s_and_skip(c"{var1}".as_ptr(), c"() => { var1; };".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(283) =
-            TestBodyInner::with_s_and_skip(c"[var1, var2, var3]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(284) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source_and_skip(c"{var1}".as_ptr(), c"() => { var1; };".as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(283) = TestBodyInner::with_source_and_skip(
+            c"[var1, var2, var3]".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *(inners as *mut TestBodyInner).add(284) = TestBodyInner::with_source_and_skip(
             c"{name1: var1, name2: var2, name3: var3}".as_ptr(),
             rt::EMPTY.as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(285) =
-            TestBodyInner::with_s_and_skip(c"{var1, var2, var3}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(286) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(285) = TestBodyInner::with_source_and_skip(
+            c"{var1, var2, var3}".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *(inners as *mut TestBodyInner).add(286) = TestBodyInner::with_source_and_skip(
             c"[var1, var2, var3]".as_ptr(),
             c"() => { var2 = 16;};".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(287) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(287) = TestBodyInner::with_source_and_skip(
             c"{name1: var1, name2: var2, name3: var3}".as_ptr(),
             c"() => { var2 = 16;};".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(288) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(288) = TestBodyInner::with_source_and_skip(
             c"{name1: var1, name2: var2, name3: var3}".as_ptr(),
             c"() => { name2 = 16;};".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(289) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(289) = TestBodyInner::with_source_and_skip(
             c"{var1, var2, var3}".as_ptr(),
             c"() => { var2 = 16;};".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(290) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(290) = TestBodyInner::with_source_and_skip(
             c"[var1, [var2, var3], {var4, name5: [var5, var6]}]".as_ptr(),
             rt::EMPTY.as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(291) = TestBodyInner::with_s_and_skip(c"var1, [var2], var3 = 24, [var4, var5] = [2, 4], var6, {var7}, var8, {name9: var9, name10: var10}, ...var11".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(291) = TestBodyInner::with_source_and_skip(c"var1, [var2], var3 = 24, [var4, var5] = [2, 4], var6, {var7}, var8, {name9: var9, name10: var10}, ...var11".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(292) =
-            TestBodyInner::with_s_and_skip(c"var1 = {} = {}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"var1 = {} = {}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(293) =
-            TestBodyInner::with_s_and_skip(c"var1, ...[var2]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(294) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source_and_skip(c"var1, ...[var2]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(294) = TestBodyInner::with_source_and_skip(
             c"var1, ...[var2]".as_ptr(),
             c"() => { var2; };".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(295) =
-            TestBodyInner::with_s_and_skip(c"var1, ...{0: var2}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(296) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(295) = TestBodyInner::with_source_and_skip(
+            c"var1, ...{0: var2}".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *(inners as *mut TestBodyInner).add(296) = TestBodyInner::with_source_and_skip(
             c"var1, ...{0: var2}".as_ptr(),
             c"() => { var2; };".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
         *(inners as *mut TestBodyInner).add(297) =
-            TestBodyInner::with_s_and_skip(c"var1, ...[]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+            TestBodyInner::with_source_and_skip(c"var1, ...[]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
         *(inners as *mut TestBodyInner).add(298) =
-            TestBodyInner::with_s_and_skip(c"var1, ...{}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(299) =
-            TestBodyInner::with_s_and_skip(c"var1, ...[var2, var3]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(300) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source_and_skip(c"var1, ...{}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(299) = TestBodyInner::with_source_and_skip(
+            c"var1, ...[var2, var3]".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *(inners as *mut TestBodyInner).add(300) = TestBodyInner::with_source_and_skip(
             c"var1, ...{0: var2, 1: var3}".as_ptr(),
             rt::EMPTY.as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(301) =
-            TestBodyInner::with_s_and_skip(c"[var1, var2] = [2, 4]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(302) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(301) = TestBodyInner::with_source_and_skip(
+            c"[var1, var2] = [2, 4]".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *(inners as *mut TestBodyInner).add(302) = TestBodyInner::with_source_and_skip(
             c"{var1, var2} = {var1: 3, var2: 3}".as_ptr(),
             rt::EMPTY.as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(303) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(303) = TestBodyInner::with_source_and_skip(
             c"[var1 = 4, var2 = var1]".as_ptr(),
             rt::EMPTY.as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(304) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(304) = TestBodyInner::with_source_and_skip(
             c"{var1 = 4, var2 = var1}".as_ptr(),
             rt::EMPTY.as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
         *(inners as *mut TestBodyInner).add(305) =
-            TestBodyInner::with_s(c"var1, var2".as_ptr(), c"var var1 = 16; () => { var1 = 17; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(306) = TestBodyInner::with_s_and_skip(
+            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var var1 = 16; () => { var1 = 17; };".as_ptr());
+        *(inners as *mut TestBodyInner).add(306) = TestBodyInner::with_source_and_skip(
             c"[var1, var2]".as_ptr(),
             c"var var1 = 16; () => { var1 = 17; };".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(307) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(307) = TestBodyInner::with_source_and_skip(
             c"{var1, var2}".as_ptr(),
             c"var var1 = 16; () => { var1 = 17; };".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(308) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(308) = TestBodyInner::with_source_and_skip(
             c"var1, var2, ...var3".as_ptr(),
             c"var var3 = 16; () => { var3 = 17; };".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(309) = TestBodyInner::with_s_and_skip(
+        *(inners as *mut TestBodyInner).add(309) = TestBodyInner::with_source_and_skip(
             c"var1, var2 = var1".as_ptr(),
             c"var var1 = 16; () => { var1 = 17; };".as_ptr(),
             SKIP_STRICT_FUNCTION,
         );
-        *(inners as *mut TestBodyInner).add(310) = TestBodyInner::with_s_and_skip_and_precise(
+        *(inners as *mut TestBodyInner).add(310) = TestBodyInner::with_source_and_skip_and_precise(
             c"var1, var2".as_ptr(),
             c"for (;;) { function var1() { } }".as_ptr(),
             DONT_SKIP,
             PreciseMaybeAssigned::NO,
         );
-        *(inners as *mut TestBodyInner).add(311) = TestBodyInner::with_s_and_skip_and_precise(
+        *(inners as *mut TestBodyInner).add(311) = TestBodyInner::with_source_and_skip_and_precise(
             c"var1, var2 = eval(''), var3".as_ptr(),
             c"let var4 = 0;".as_ptr(),
             SKIP_STRICT_FUNCTION,
             PreciseMaybeAssigned::NO,
         );
-        *(inners as *mut TestBodyInner).add(312) = TestBodyInner::with_s_and_skip_and_precise(
+        *(inners as *mut TestBodyInner).add(312) = TestBodyInner::with_source_and_skip_and_precise(
             c"var1, var2 = eval(''), var3 = eval('')".as_ptr(),
             c"let var4 = 0;".as_ptr(),
             SKIP_STRICT_FUNCTION,
             PreciseMaybeAssigned::NO,
         );
-        *(inners as *mut TestBodyInner).add(313) = TestBodyInner::with_s_and_skip_and_precise(
+        *(inners as *mut TestBodyInner).add(313) = TestBodyInner::with_source_and_skip_and_precise(
             c"var1, var2 = (var3, var4 = eval(''), var5) => { let var6; }, var7".as_ptr(),
             c"let var8 = 0;".as_ptr(),
             SKIP_STRICT_FUNCTION,
             PreciseMaybeAssigned::NO,
         );
-        *(inners as *mut TestBodyInner).add(314) =
-            TestBodyInner::with_s_and_skip(c"var1 = 1, var2 = 2".as_ptr(), c"eval('');".as_ptr(), SKIP_STRICT_FUNCTION);
+        *(inners as *mut TestBodyInner).add(314) = TestBodyInner::with_source_and_skip(
+            c"var1 = 1, var2 = 2".as_ptr(),
+            c"eval('');".as_ptr(),
+            SKIP_STRICT_FUNCTION,
+        );
         *(inners as *mut TestBodyInner).add(315) = TestBodyInner::new(c"try { } catch(var1) { }".as_ptr());
         *(inners as *mut TestBodyInner).add(316) = TestBodyInner::new(c"try { } catch(var1) { var1; }".as_ptr());
         *(inners as *mut TestBodyInner).add(317) = TestBodyInner::new(c"try { } catch(var1) { var1 = 3; }".as_ptr());
@@ -1064,44 +1096,37 @@ impl PreParserTestPreParserScopeAnalysisTest {
                     let source_len = utf8_length_helper(inner.source);
                     let len = code_len.wrapping_add(params_len).wrapping_add(source_len);
                     let mut program = rt::room!(UniqueArray<i8>);
-                    <UniqueArray<i8>>::new_for_overwrite(&raw mut program, len.wrapping_add(1) as usize);
+                    UniqueArray::new_for_overwrite(&raw mut program, len.wrapping_add(1) as usize);
                     let _program = rt::guard(&raw mut program);
-                    sn_print_f(
-                        <UniqueArray<i8>>::as_span(&raw const program),
-                        code,
-                        rt::va!(inner.params, inner.source),
-                    );
+                    snprintf(UniqueArray::as_span(&raw const program), code, rt::va!(inner.params, inner.source));
                     let _scope = rt::scoped(HandleScope::new(isolate));
                     rt::object!(reusable_state = ReusableUnoptimizedCompileState::construct(isolate));
-                    let source = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+                    let source = DirectHandle::from_handle(Factory::internalize_utf8_string(
                         factory,
-                        string_view::from_s(<UniqueArray<i8>>::begin(&raw const program)),
+                        string_view::from_value(<UniqueArray<i8>>::begin_i8(&raw const program)),
                     ));
                     String::print_on(source.arrow().arrow().arrow(), *stdout.p());
                     rt::printf(c"\n".as_ptr(), rt::va!());
                     // Compile and run the script to get a pointer to the lazy function.
-                    let v = MaybeLocal::<Value>::to_local_checked(&mut TestWithIsolate::try_run_js(
+                    let v = MaybeLocal::<Value>::to_local_checked_value(&mut TestWithIsolate::try_run_js(
                         this as *mut TestWithIsolate,
-                        <UniqueArray<i8>>::begin(&raw const program),
+                        <UniqueArray<i8>>::begin_i8(&raw const program),
                     ));
-                    let o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-                    let f = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(o);
-                    let shared = DirectHandle::<SharedFunctionInfo>::with_object(
-                        JSFunction::shared(f.arrow().arrow().arrow()),
-                        isolate,
-                    );
+                    let o = Utils::open_direct_handle_data(Local::deref(&raw const v) as *const Data);
+                    let f = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(o);
+                    let shared = DirectHandle::with_object(JSFunction::shared(f.arrow().arrow().arrow()), isolate);
                     check!(
                         SharedFunctionInfo::has_uncompiled_data_with_preparse_data(
                             shared.arrow().arrow().arrow(),
-                            IsolateForSandbox::new::<Isolate>(isolate)
+                            IsolateForSandbox::new(isolate)
                         ),
                         c"shared->HasUncompiledDataWithPreparseData(isolate)"
                     );
-                    let produced_data_on_heap = Handle::<PreparseData>::with_object(
+                    let produced_data_on_heap = Handle::with_object(
                         UncompiledDataWithPreparseData::preparse_data(
                             SharedFunctionInfo::uncompiled_data_with_preparse_data(
                                 shared.arrow().arrow().arrow(),
-                                IsolateForSandbox::new::<Isolate>(isolate),
+                                IsolateForSandbox::new(isolate),
                             )
                             .arrow(),
                         ),
@@ -1160,7 +1185,7 @@ pub static PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_pre_parser_test_pre_parser_scope_analysis_test_test_info() {
     *PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreParserScopeAnalysis".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 63), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 63), UniquePtrPreParserTestPreParserScopeAnalysisTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestPreParserScopeAnalysisTest>, UniquePtrPreParserTestPreParserScopeAnalysisTest>(TestFactoryImpl::<PreParserTestPreParserScopeAnalysisTest>::new_pre_parser_test_pre_parser_scope_analysis_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreParserScopeAnalysis".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 63), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 63), UniquePtrPreParserTestPreParserScopeAnalysisTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestPreParserScopeAnalysisTest>(TestFactoryImpl::<PreParserTestPreParserScopeAnalysisTest>::new_pre_parser_test_pre_parser_scope_analysis_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1211,8 +1236,8 @@ impl TestBodyInner {
             source: s,
             skip: DONT_SKIP,
             precise_maybe_assigned: PreciseMaybeAssigned::YES,
-            prologue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            epilogue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
         }
     }
 
@@ -1223,8 +1248,8 @@ impl TestBodyInner {
             source: s,
             skip,
             precise_maybe_assigned: PreciseMaybeAssigned::YES,
-            prologue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            epilogue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
         }
     }
 
@@ -1235,37 +1260,37 @@ impl TestBodyInner {
             source: s,
             skip,
             precise_maybe_assigned: precise,
-            prologue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            epilogue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
         }
     }
 
     #[inline]
-    pub unsafe fn with_s(p: *const i8, s: *const i8) -> Self {
+    pub unsafe fn with_source(p: *const i8, s: *const i8) -> Self {
         Self {
             params: p,
             source: s,
             skip: DONT_SKIP,
             precise_maybe_assigned: PreciseMaybeAssigned::YES,
-            prologue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            epilogue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
         }
     }
 
     #[inline]
-    pub unsafe fn with_s_and_skip(p: *const i8, s: *const i8, skip: SkipTests) -> Self {
+    pub unsafe fn with_source_and_skip(p: *const i8, s: *const i8, skip: SkipTests) -> Self {
         Self {
             params: p,
             source: s,
             skip,
             precise_maybe_assigned: PreciseMaybeAssigned::YES,
-            prologue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            epilogue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
         }
     }
 
     #[inline]
-    pub unsafe fn with_s_and_skip_and_precise(
+    pub unsafe fn with_source_and_skip_and_precise(
         p: *const i8,
         s: *const i8,
         skip: SkipTests,
@@ -1276,8 +1301,8 @@ impl TestBodyInner {
             source: s,
             skip,
             precise_maybe_assigned: precise,
-            prologue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            epilogue: function_6::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
         }
     }
 }
@@ -1313,7 +1338,7 @@ pub static PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_VTABLE: rt::Const<(
     rt::VTable<PreParserTestPreParserScopeAnalysisTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PreParserTestPreParserScopeAnalysisTestVtable {
         destroy: PreParserTestPreParserScopeAnalysisTest::destroy,
         delete: |p0| unsafe {
@@ -1341,13 +1366,13 @@ impl PreParserTestRegress753896Test {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let source = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let source = DirectHandle::from_handle(Factory::internalize_utf8_string(
             factory,
             string_view::of(c"function lazy() { let v = 0; if (true) { var v = 0; } }"),
         ));
-        let script = DirectHandle::<Script>::from_handle(FactoryBase::<Factory>::new_script(
+        let script = DirectHandle::from_handle(FactoryBase::<Factory>::new_script(
             factory as *mut FactoryBase<Factory>,
-            DirectHandle::<Union<String, Undefined>>::from_direct_handle(source),
+            DirectHandle::from_direct_handle(source),
             ScriptEventType::Create,
         ));
         rt::scoped!(UnoptimizedCompileState, state = UnoptimizedCompileState::new());
@@ -1365,12 +1390,12 @@ pub static PRE_PARSER_TEST_REGRESS753896_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_pre_parser_test_regress753896_test_test_info() {
     *PRE_PARSER_TEST_REGRESS753896_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress753896".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1388,10 +1413,7 @@ pub unsafe fn start_pre_parser_test_regress753896_test_test_info() {
                 778,
             ),
             UniquePtrPreParserTestRegress753896Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<PreParserTestRegress753896Test>,
-                    UniquePtrPreParserTestRegress753896Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrPreParserTestRegress753896Test>(
                     TestFactoryImpl::<PreParserTestRegress753896Test>::new_pre_parser_test_regress753896_test(),
                 ))
                 .0,
@@ -1428,7 +1450,7 @@ pub struct PreParserTestRegress753896TestVtable {
 pub static PRE_PARSER_TEST_REGRESS753896_TEST_VTABLE: rt::Const<(rt::VTable<PreParserTestRegress753896TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PreParserTestRegress753896TestVtable {
             destroy: PreParserTestRegress753896Test::destroy,
             delete: |p0| unsafe {
@@ -1452,26 +1474,25 @@ impl PreParserTestTopLevelArrowFunctionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        MaybeLocal::<Value>::to_local_checked(&mut TestWithIsolate::try_run_js(
+        MaybeLocal::<Value>::to_local_checked_value(&mut TestWithIsolate::try_run_js(
             this as *mut TestWithIsolate,
             TEST_BODY_SOURCE.p() as *const i8,
         ));
         let is_compiled = move |name: *const i8| -> bool {
-            let v = MaybeLocal::<Value>::to_local_checked(&mut TestWithIsolate::try_run_js(
+            let v = MaybeLocal::<Value>::to_local_checked_value(&mut TestWithIsolate::try_run_js(
                 this as *mut TestWithIsolate,
                 name,
             ));
-            let o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-            let f = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(o);
-            let shared =
-                DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(f.arrow().arrow().arrow()), isolate);
+            let o = Utils::open_direct_handle_data(Local::deref(&raw const v) as *const Data);
+            let f = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(o);
+            let shared = DirectHandle::with_object(JSFunction::shared(f.arrow().arrow().arrow()), isolate);
             SharedFunctionInfo::is_compiled(shared.arrow().arrow().arrow())
         };
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"a".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"a".as_ptr())),
                     expected_result: false
                 }
             );
@@ -1487,7 +1508,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         821,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1506,7 +1527,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"b".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"b".as_ptr())),
                     expected_result: true
                 }
             );
@@ -1522,7 +1543,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         822,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1541,7 +1562,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"c".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"c".as_ptr())),
                     expected_result: false
                 }
             );
@@ -1557,7 +1578,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         823,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1576,7 +1597,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"d".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"d".as_ptr())),
                     expected_result: true
                 }
             );
@@ -1592,7 +1613,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         824,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1611,7 +1632,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"e".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"e".as_ptr())),
                     expected_result: false
                 }
             );
@@ -1627,7 +1648,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         825,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1646,7 +1667,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"f".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"f".as_ptr())),
                     expected_result: true
                 }
             );
@@ -1662,7 +1683,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         826,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1681,7 +1702,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"g".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"g".as_ptr())),
                     expected_result: false
                 }
             );
@@ -1697,7 +1718,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         827,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1716,7 +1737,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"h".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"h".as_ptr())),
                     expected_result: true
                 }
             );
@@ -1732,7 +1753,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         828,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1751,7 +1772,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"i".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"i".as_ptr())),
                     expected_result: false
                 }
             );
@@ -1767,7 +1788,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         829,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1786,7 +1807,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"g()".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"g()".as_ptr())),
                     expected_result: true
                 }
             );
@@ -1802,7 +1823,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         830,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1821,7 +1842,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"h()".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"h()".as_ptr())),
                     expected_result: false
                 }
             );
@@ -1837,7 +1858,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         831,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1856,7 +1877,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_compiled(c"i()".as_ptr())),
+                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"i()".as_ptr())),
                     expected_result: false
                 }
             );
@@ -1872,7 +1893,7 @@ impl PreParserTestTopLevelArrowFunctionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         832,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1894,7 +1915,7 @@ pub static PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_pre_parser_test_top_level_arrow_functions_test_test_info() {
     *PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TopLevelArrowFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 798)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 798), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 798), UniquePtrPreParserTestTopLevelArrowFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestTopLevelArrowFunctionsTest>, UniquePtrPreParserTestTopLevelArrowFunctionsTest>(TestFactoryImpl::<PreParserTestTopLevelArrowFunctionsTest>::new_pre_parser_test_top_level_arrow_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TopLevelArrowFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 798)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 798), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 798), UniquePtrPreParserTestTopLevelArrowFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestTopLevelArrowFunctionsTest>(TestFactoryImpl::<PreParserTestTopLevelArrowFunctionsTest>::new_pre_parser_test_top_level_arrow_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1926,7 +1947,7 @@ pub static PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_VTABLE: rt::Const<(
     rt::VTable<PreParserTestTopLevelArrowFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PreParserTestTopLevelArrowFunctionsTestVtable {
         destroy: PreParserTestTopLevelArrowFunctionsTest::destroy,
         delete: |p0| unsafe {
@@ -1956,11 +1977,11 @@ impl PreParserTestProducingAndConsumingByteDataTest {
         PreparseDataBuilderByteData::start(&raw mut bytes, &raw mut buffer);
         PreparseDataBuilderByteData::reserve(&raw mut bytes, 32);
         PreparseDataBuilderByteData::reserve(&raw mut bytes, 32);
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), 32);
+        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), 32);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == 32");
         let buffer_size: i32 = 64;
         PreparseDataBuilderByteData::reserve(&raw mut bytes, buffer_size as usize);
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), buffer_size);
+        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), buffer_size);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == kBufferSize");
         PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 1983);
         PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 2147483647);
@@ -1989,27 +2010,26 @@ impl PreParserTestProducingAndConsumingByteDataTest {
         PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 0xff);
         // End with a lonely quarter.
         PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 2);
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), 64);
+        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), 64);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == 64");
         let data_size: i32 = 21;
         check_eq!(PreparseDataBuilderByteData::length(&raw const bytes), data_size, c"bytes.length() == kDataSize");
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), buffer_size);
+        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), buffer_size);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == kBufferSize");
         // Copy buffer for sanity checks later-on.
-        rt::scoped!(vector<u8, allocator<u8>>, copied_buffer = vector::<u8, allocator<u8>>::new_copy_vector(&raw const buffer));
+        rt::scoped!(vector<u8, allocator<u8>>, copied_buffer = vector::new_copy(&raw const buffer));
         // Move the data from the temporary buffer into the zone for later
         // serialization.
         PreparseDataBuilderByteData::finalize(&raw mut bytes, zone);
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), 0);
+        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), 0);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == 0");
-        let _cmp =
-            cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const copied_buffer), buffer_size);
+        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const copied_buffer), buffer_size);
         rt::check!(_cmp, v8_fatal, c"copied_buffer.size() == kBufferSize");
         // Serialize as a ZoneConsumedPreparseData, and read back data.
         let data_in_zone = PreparseDataBuilderByteData::copy_to_zone(&raw mut bytes, zone, 0);
         let mut bytes_for_reading = BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::new();
         let wrapper = ZoneVectorWrapper::with_data(ZonePreparseData::byte_data(data_in_zone));
-        ReadingScope::<ZoneVectorWrapper>::with_consumed_data(&raw mut bytes_for_reading, wrapper);
+        ReadingScope::with_consumed_data(&raw mut bytes_for_reading, wrapper);
         check_eq!(
             (*ZoneVectorWrapper::arrow(&raw const wrapper)).data_length(),
             data_size,
@@ -2017,7 +2037,7 @@ impl PreParserTestProducingAndConsumingByteDataTest {
         );
         for i in 0..data_size {
             let _cmp = cmp_eq_impl_u8_u8(
-                *vector::<u8, allocator<u8>>::at_mut(&raw mut copied_buffer, i as usize),
+                *vector::at_mut(&raw mut copied_buffer, i as usize),
                 (*ZoneVectorWrapper::arrow(&raw const wrapper)).get(i),
             );
             rt::check!(_cmp, v8_fatal, c"copied_buffer.at(i) == wrapper->get(i)");
@@ -2146,11 +2166,8 @@ impl PreParserTestProducingAndConsumingByteDataTest {
             c"!bytes_for_reading.HasRemainingBytes(1)"
         );
         // Serialize as an OnHeapConsumedPreparseData, and read back data.
-        let data_on_heap = DirectHandle::<PreparseData>::from_handle(PreparseDataBuilderByteData::copy_to_heap(
-            &raw mut bytes,
-            isolate,
-            0,
-        ));
+        let data_on_heap =
+            DirectHandle::from_handle(PreparseDataBuilderByteData::copy_to_heap(&raw mut bytes, isolate, 0));
         check_eq!(
             PreparseData::data_length(data_on_heap.arrow().arrow().arrow()),
             data_size,
@@ -2162,10 +2179,10 @@ impl PreParserTestProducingAndConsumingByteDataTest {
             c"data_on_heap->children_length() == 0"
         );
         let mut bytes_for_reading = BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::new();
-        ReadingScope::<Tagged<PreparseData>>::with_consumed_data(&raw mut bytes_for_reading, data_on_heap.deref());
+        ReadingScope::with_consumed_data(&raw mut bytes_for_reading, data_on_heap.deref());
         for i in 0..data_size {
             let _cmp = cmp_eq_impl_u8_u8(
-                *vector::<u8, allocator<u8>>::index_mut(&raw mut copied_buffer, i as usize),
+                *vector::index_mut(&raw mut copied_buffer, i as usize),
                 PreparseData::get(data_on_heap.arrow().arrow().arrow(), i),
             );
             rt::check!(_cmp, v8_fatal, c"copied_buffer[i] == data_on_heap->get(i)");
@@ -2295,7 +2312,7 @@ pub static PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_pre_parser_test_producing_and_consuming_byte_data_test_test_info() {
     *PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProducingAndConsumingByteData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 835)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 835), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 835), UniquePtrPreParserTestProducingAndConsumingByteDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestProducingAndConsumingByteDataTest>, UniquePtrPreParserTestProducingAndConsumingByteDataTest>(TestFactoryImpl::<PreParserTestProducingAndConsumingByteDataTest>::new_pre_parser_test_producing_and_consuming_byte_data_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProducingAndConsumingByteData".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 835)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 835), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 835), UniquePtrPreParserTestProducingAndConsumingByteDataTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestProducingAndConsumingByteDataTest>(TestFactoryImpl::<PreParserTestProducingAndConsumingByteDataTest>::new_pre_parser_test_producing_and_consuming_byte_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2325,7 +2342,7 @@ pub static PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_VTABLE: rt::Co
     rt::VTable<PreParserTestProducingAndConsumingByteDataTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PreParserTestProducingAndConsumingByteDataTestVtable {
         destroy: PreParserTestProducingAndConsumingByteDataTest::destroy,
         delete: |p0| unsafe {
@@ -2372,7 +2389,7 @@ pub static PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_pre_parser_test_default_expression_is_not_this_test_test_info() {
     *PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultExpressionIsNotThis".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1010)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 1010), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 1010), UniquePtrPreParserTestDefaultExpressionIsNotThisTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestDefaultExpressionIsNotThisTest>, UniquePtrPreParserTestDefaultExpressionIsNotThisTest>(TestFactoryImpl::<PreParserTestDefaultExpressionIsNotThisTest>::new_pre_parser_test_default_expression_is_not_this_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultExpressionIsNotThis".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1010)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 1010), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 1010), UniquePtrPreParserTestDefaultExpressionIsNotThisTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestDefaultExpressionIsNotThisTest>(TestFactoryImpl::<PreParserTestDefaultExpressionIsNotThisTest>::new_pre_parser_test_default_expression_is_not_this_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2402,7 +2419,7 @@ pub static PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_VTABLE: rt::Const
     rt::VTable<PreParserTestDefaultExpressionIsNotThisTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PreParserTestDefaultExpressionIsNotThisTestVtable {
         destroy: PreParserTestDefaultExpressionIsNotThisTest::destroy,
         delete: |p0| unsafe {

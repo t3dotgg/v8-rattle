@@ -41,7 +41,7 @@ pub unsafe fn configure_partitions_for_testing() {
     // Since the only user of this function is a test function, we use
     // synchronous reporting mode, if MTE is enabled.
     let memory_tagging_reporting_mode: TagViolationReportingMode =
-        if *EnableMemoryTagging::to_bool(&raw const enable_memory_tagging) {
+        if *EnableMemoryTagging::to_ref(&raw const enable_memory_tagging) {
             tag_violation_reporting_mode::SYNCHRONOUS
         } else {
             tag_violation_reporting_mode::DISABLED

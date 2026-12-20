@@ -14,13 +14,15 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/registration.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphFuzzTest;
 use crate::imports::{cerr, stderr};
 use crate::include::v8_maybe::NewWithZone;
 use crate::lib::absl::numeric::int128::Int128;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate524292;
-use crate::lib::absl::strings::str_format::{FormatRawSink, f_print_f_2};
+use crate::lib::absl::strings::str_format::{FormatRawSink, fprintf_with_5_args};
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::absl::types::span::Span;
 use crate::lib::array::array;
@@ -46,22 +48,17 @@ use crate::src::base::template_utils;
 use crate::src::base::flags::Flags;
 use crate::src::common::simd128::Simd128;
 use crate::src::compiler::turboshaft::assembler;
-use crate::src::heap::memory_pool;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::codegen::safepoint_table_unittest::SafepointTableFuzzTest;
 use crate::test_::unittests::compiler::simplified_lowering_unittest::SimplifiedLoweringFuzzTest;
 use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate0;
-use crate::test_::unittests::copies::lib::absl::strings::str_format::f_print_f_io_file;
+use crate::test_::unittests::copies::lib::absl::strings::str_format::fprintf_io_file;
 use crate::test_::unittests::copies::lib::tuple::{
     TupleCopyableAny, TupleElementOfImplCorpusTypeCopyableAny, TupleI32Set, TupleI32VectorI32, TupleModule,
     TupleModuleGraphSpec, TupleStringArbitraryImplString, TupleStringBasicStringI8, TupleStringBasicStringString,
     TupleWasmOpcode, get_copy_float32_0, get_copy_float32_1, get_copy_wasm_opcode_4, get_copy_wasm_opcode_8,
-};
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::{
-    arbitrary_string, tuple_of_fn, tuple_of_fuzz_ext_mul_pairwise_tree, tuple_of_i32_arbitrary_impl,
-    tuple_of_i32_element_of_impl, tuple_of_simd128, tuple_of_u8_array, tuple_of_u8_vector, tuple_of_wasm_opcode,
-    tuple_of_wasm_opcode_2,
 };
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImplU8InRangeImplU8, AggregateOfImplWasmOpcodeElementOfImplSimd128,
@@ -78,7 +75,11 @@ use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{
 };
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{Module, TypeCanonicalizerTest};
 use crate::third_party::abseil_cpp::absl::status::status::{Status, invalid_argument_error, status_to_string_mode};
-use crate::third_party::fuzztest::src::fuzztest::domain_core::{tuple_of, tuple_of_2, tuple_of_domain};
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{
+    arbitrary_string, tuple_of, tuple_of_2, tuple_of_domain, tuple_of_float32, tuple_of_fn,
+    tuple_of_fuzz_ext_mul_pairwise_tree, tuple_of_i32_bool, tuple_of_i32_i32, tuple_of_simd128,
+    tuple_of_wasm_opcode_fuzz_binop_op, tuple_of_wasm_opcode_simd128, tuple_of_wasm_opcode_wasm_opcode,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
@@ -108,7 +109,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::ApplyIndexUpdateMemoryDictionaryClosure;
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    CallWith3I_2, CallWith8I, CallWithI_2, apply_index_report_bad_seed_closure,
+    CallWith3Values_2, CallWith8Values, apply_index_report_bad_seed_closure_2, apply_index_report_bad_seed_closure_3,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::printer::PrintMode;
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::Seeds;
@@ -178,7 +179,7 @@ pub struct NoFixture {
 #[derive(Clone, Copy)]
 pub struct DefaultRegistrationBase4<Args0, Args1, Args2, Args3> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Args0, Args1, Args2, Args3)>,
+    pub _of: PhantomData<(Args0, Args1, Args2, Args3)>,
 }
 
 pub type DefaultRegistrationBaseU8 = DefaultRegistrationBase4<i32, i32, vector<u8, allocator<u8>>, bool>;
@@ -187,7 +188,7 @@ pub type DefaultRegistrationBaseU8 = DefaultRegistrationBase4<i32, i32, vector<u
 #[derive(Clone, Copy)]
 pub struct DefaultRegistrationBase<Args0, Args1, Args2> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Args0, Args1, Args2)>,
+    pub _of: PhantomData<(Args0, Args1, Args2)>,
 }
 
 pub type DefaultRegistrationBaseU8Allocator = DefaultRegistrationBase<i32, i32, vector<u8, allocator<u8>>>;
@@ -196,7 +197,7 @@ pub type DefaultRegistrationBaseU8Allocator = DefaultRegistrationBase<i32, i32, 
 #[derive(Clone, Copy)]
 pub struct DefaultRegistrationBase1<Args0> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Args0>,
+    pub _of: PhantomData<Args0>,
 }
 
 pub type DefaultRegistrationBaseSimd128Simd128 =
@@ -206,7 +207,7 @@ pub type DefaultRegistrationBaseSimd128Simd128 =
 #[derive(Clone, Copy)]
 pub struct DefaultRegistrationBase2<Args0, Args1> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Args0, Args1)>,
+    pub _of: PhantomData<(Args0, Args1)>,
 }
 
 pub type DefaultRegistrationBaseI8U8 = DefaultRegistrationBase<string, Flags<i32, i32, i32>, vector<u8, allocator<u8>>>;
@@ -240,17 +241,15 @@ impl DefaultRegistrationBase1<string> {
             rt::temp!(t, ArbitraryImplString);
             rt::temp!(t_2, AggregateOfImplStringStringBasicString);
             tuple_of::<
-                TupleStringBasicStringI8,
                 ArbitraryImplString,
+                TupleStringBasicStringI8,
                 TupleStringBasicStringI8,
                 TupleStringArbitraryImplString,
             >(t_2.p(), {
                 arbitrary_string(t.p());
                 t.live()
             });
-            Domain::<TupleStringBasicStringI8>::new::<AggregateOfImplStringStringBasicString, TupleStringBasicStringI8>(
-                t_2.live() as *mut DomainBaseStringTupleVoid,
-            )
+            Domain::new(t_2.live() as *mut DomainBaseStringTupleVoid)
         };
     }
 }
@@ -260,7 +259,7 @@ impl DefaultRegistrationBase1<string> {
 #[derive(Clone, Copy)]
 pub struct RegistrationWithDomainsBase<T> {
     pub domains: Domain<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> RegistrationWithDomainsBase<T> {
@@ -280,16 +279,19 @@ impl<T: Copy> RegistrationWithDomainsBase<T> {
         this: *mut Self,
         other: *mut Self,
     ) where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
     {
-        <Domain<T> as memory_pool::ConstructMove<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>>::construct_move(&raw mut (*this).domains, &raw const (*other).domains);
+        <Domain<T> as Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>>::ctor(
+            &raw mut (*this).domains,
+            &raw const (*other).domains,
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Domain::<T>::destroy(&raw mut (*this).domains); }
+    pub unsafe fn destroy(this: *mut Self) { Domain::destroy(&raw mut (*this).domains); }
 
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) { Domain::<T>::destroy_2(&raw mut (*this).domains); }
+    pub unsafe fn destroy_2(this: *mut Self) { Domain::destroy_2(&raw mut (*this).domains); }
 
     #[inline]
     pub unsafe fn get_domains(this: *const Self) -> *const Domain<T> { &raw const (*this).domains }
@@ -298,7 +300,7 @@ impl<T: Copy> RegistrationWithDomainsBase<T> {
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, T2_4: Copy>
     ConstructMove<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4> for RegistrationWithDomainsBase<T>
 where
-    Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+    Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
 {
     #[inline(always)]
     unsafe fn construct_move(this: *mut Self, other: *mut Self) {
@@ -314,126 +316,126 @@ impl<T: Copy> Destroy for RegistrationWithDomainsBase<T> {
 impl rt::Destroy for RegistrationWithDomainsBase<TupleI32I32U8Allocator> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleI32I32U8Allocator>) {
-        RegistrationWithDomainsBase::<TupleI32I32U8Allocator>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleI32I32U8> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleI32I32U8>) {
-        RegistrationWithDomainsBase::<TupleI32I32U8>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<tuple_1_3> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<tuple_1_3>) {
-        RegistrationWithDomainsBase::<tuple_1_3>::destroy_2(this)
+        RegistrationWithDomainsBase::destroy_2(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleSimd128ArraySimd128> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleSimd128ArraySimd128>) {
-        RegistrationWithDomainsBase::<TupleSimd128ArraySimd128>::destroy_2(this)
+        RegistrationWithDomainsBase::destroy_2(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleI32Set> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleI32Set>) {
-        RegistrationWithDomainsBase::<TupleI32Set>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleStringBasicStringString> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleStringBasicStringString>) {
-        RegistrationWithDomainsBase::<TupleStringBasicStringString>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>) {
-        RegistrationWithDomainsBase::<TupleStringBasicStringFlagsU8>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>) {
-        RegistrationWithDomainsBase::<TupleStringBasicStringFlagsU16>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleStringBasicStringI8> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleStringBasicStringI8>) {
-        RegistrationWithDomainsBase::<TupleStringBasicStringI8>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleI32VectorI32> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleI32VectorI32>) {
-        RegistrationWithDomainsBase::<TupleI32VectorI32>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleModule> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleModule>) {
-        RegistrationWithDomainsBase::<TupleModule>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleModuleGraphSpec> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleModuleGraphSpec>) {
-        RegistrationWithDomainsBase::<TupleModuleGraphSpec>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>) {
-        RegistrationWithDomainsBase::<TupleWasmOpcodeBoolSimd128>::destroy_2(this)
+        RegistrationWithDomainsBase::destroy_2(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<tuple<WasmOpcode, Float32, Float32>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<tuple<WasmOpcode, Float32, Float32>>) {
-        RegistrationWithDomainsBase::<tuple<WasmOpcode, Float32, Float32>>::destroy_2(this)
+        RegistrationWithDomainsBase::destroy_2(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleWasmOpcode> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleWasmOpcode>) {
-        RegistrationWithDomainsBase::<TupleWasmOpcode>::destroy_2(this)
+        RegistrationWithDomainsBase::destroy_2(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>) {
-        RegistrationWithDomainsBase::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::destroy(this)
+        RegistrationWithDomainsBase::destroy(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128>) {
-        RegistrationWithDomainsBase::<TupleWasmOpcodeSimd128Simd128>::destroy_2(this)
+        RegistrationWithDomainsBase::destroy_2(this)
     }
 }
 
 impl rt::Destroy for RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>) {
-        RegistrationWithDomainsBase::<TupleWasmOpcodeWasmOpcodeSimd128>::destroy_2(this)
+        RegistrationWithDomainsBase::destroy_2(this)
     }
 }
 
@@ -462,19 +464,19 @@ impl<T: Copy> RegistrationWithSeedsBase<RegistrationWithDomainsBase<T>> {
         this: *mut Self,
         other: *mut Self,
     ) where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
     {
         RegistrationWithDomainsBase::<T>::construct_move::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>(
             this as *mut RegistrationWithDomainsBase<T>,
             other as *mut RegistrationWithDomainsBase<T>,
         );
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(&raw mut (*other).seeds);
+        (*this).seeds = vector::new_move(&raw mut (*other).seeds);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        RegistrationWithDomainsBase::<T>::destroy_2(this as *mut RegistrationWithDomainsBase<T>);
+        vector::destroy_2(&raw mut (*this).seeds);
+        RegistrationWithDomainsBase::destroy_2(this as *mut RegistrationWithDomainsBase<T>);
     }
 
     #[inline]
@@ -493,23 +495,21 @@ impl<T: Copy> RegistrationWithSeedsBase<RegistrationWithDomainsBase<T>> {
         this: *mut Self,
         base: *mut RegistrationWithDomainsBase<T>,
     ) where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
     {
         RegistrationWithDomainsBase::<T>::construct_move::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>(
             this as *mut RegistrationWithDomainsBase<T>,
             base,
         );
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new();
+        (*this).seeds = vector::new();
     }
 }
 
 impl RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleI32I32U8Allocator>> {
     #[inline]
     pub unsafe fn destroy_i32(this: *mut Self) {
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        RegistrationWithDomainsBase::<TupleI32I32U8Allocator>::destroy(
-            this as *mut RegistrationWithDomainsBase<TupleI32I32U8Allocator>,
-        );
+        vector::destroy_2(&raw mut (*this).seeds);
+        RegistrationWithDomainsBase::destroy(this as *mut RegistrationWithDomainsBase<TupleI32I32U8Allocator>);
     }
 }
 
@@ -519,7 +519,7 @@ pub type RegistrationWithSeedsBaseWasmOpcode =
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, T2_4: Copy>
     ConstructMove<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4> for RegistrationWithSeedsBase<RegistrationWithDomainsBase<T>>
 where
-    Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+    Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
 {
     #[inline(always)]
     unsafe fn construct_move(this: *mut Self, other: *mut Self) {
@@ -553,7 +553,7 @@ impl rt::Destroy for RegistrationWithSeedsBase<RegistrationWithDomainsBase<Tuple
 impl rt::Destroy for RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>>) {
-        RegistrationWithSeedsBase::<RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>>::destroy(this)
+        RegistrationWithSeedsBase::destroy(this)
     }
 }
 
@@ -567,7 +567,7 @@ impl rt::Destroy for RegistrationWithSeedsBaseWasmOpcode {
 impl rt::Destroy for RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcode>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcode>>) {
-        RegistrationWithSeedsBase::<RegistrationWithDomainsBase<TupleWasmOpcode>>::destroy(this)
+        RegistrationWithSeedsBase::destroy(this)
     }
 }
 
@@ -576,7 +576,7 @@ impl rt::Destroy for RegistrationWithSeedsBase<RegistrationWithDomainsBase<Tuple
     unsafe fn destroy(
         this: *mut RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>>,
     ) {
-        RegistrationWithSeedsBase::<RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>>::destroy(this)
+        RegistrationWithSeedsBase::destroy(this)
     }
 }
 
@@ -589,7 +589,7 @@ pub trait Destroy: Sized {
 pub struct RegistrationDefaultRegistrationBase<Fixture, TargetFunction, Base> {
     pub test_info: BasicTestInfo,
     pub target_function: TargetFunction,
-    pub _of: std::marker::PhantomData<(Fixture, Base)>,
+    pub _of: PhantomData<(Fixture, Base)>,
 }
 
 pub type RegistrationStringDefaultRegistrationBase = RegistrationDefaultRegistrationBase<
@@ -606,7 +606,7 @@ impl<Fixture: Copy, TargetFunction: Copy, Base: Copy>
 
     #[inline]
     pub unsafe fn new(info: *mut BasicTestInfo, target_function: TargetFunction) -> Self {
-        Self { test_info: BasicTestInfo::new_move(info), target_function, _of: std::marker::PhantomData }
+        Self { test_info: BasicTestInfo::new_move(info), target_function, _of: PhantomData }
     }
 
     /// Registers domains for a property function as a `tuple_of` individual
@@ -641,7 +641,7 @@ impl<Fixture: Copy, TargetFunction: Copy, Base: Copy>
     ) where
         unique_ptr<DomainModel<U, T>, default_delete<DomainModel<U, T>>>: rt::Destroy,
         RegistrationWithDomainsBase<T>: rt::Destroy,
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5>,
+        Domain<T>: Ctor<*const Domain<T>, 0, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5>,
         DomainModel<U, T>: ConstructWithDomain<U>,
     {
         Registration::<Fixture, TargetFunction, RegistrationWithDomainsBase<T>>::construct::<
@@ -663,7 +663,7 @@ impl<Fixture: Copy, TargetFunction: Copy, Base: Copy>
                 domains: Domain::<T>::new::<U, T2_6>(
                     domain as *mut DomainBase<U, T, T2_6, vector<T2_6, allocator<T2_6>>, vector<T, allocator<T>>>,
                 ),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             })
             .0,
         );
@@ -676,7 +676,7 @@ pub struct Registration<Fixture, TargetFunction, Base> {
     pub base: Base,
     pub test_info: BasicTestInfo,
     pub target_function: TargetFunction,
-    pub _of: std::marker::PhantomData<Fixture>,
+    pub _of: PhantomData<Fixture>,
 }
 
 pub type RegistrationStringRegistrationWithDomainsBase = Registration<
@@ -696,7 +696,7 @@ impl<Fixture: Copy, TargetFunction: Copy, Base: Copy> Registration<Fixture, Targ
     }
 
     #[inline]
-    pub unsafe fn seed_provider(this: *mut Self) -> *mut rt::c_void { std::ptr::null_mut::<rt::c_void>() }
+    pub unsafe fn seed_provider(this: *mut Self) -> *mut rt::c_void { ptr::null_mut() }
 
     #[inline]
     pub unsafe fn construct<
@@ -746,7 +746,7 @@ impl<Fixture: Copy, T: Copy> Registration<Fixture, rt::MemberFn, RegistrationWit
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self) {
         BasicTestInfo::destroy(&raw mut (*this).test_info);
-        RegistrationWithDomainsBase::<T>::destroy_2(this as *mut RegistrationWithDomainsBase<T>);
+        RegistrationWithDomainsBase::destroy_2(this as *mut RegistrationWithDomainsBase<T>);
     }
 
     #[inline]
@@ -772,7 +772,7 @@ impl<Fixture: Copy, T: Copy> Registration<Fixture, rt::MemberFn, RegistrationWit
         RegistrationWithSeedsBase<RegistrationWithDomainsBase<T>>: rt::Destroy,
         Registration<Fixture, rt::MemberFn, RegistrationWithSeedsBase<RegistrationWithDomainsBase<T>>>:
             rt::Destroy + ReportBadSeed<T, N>,
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
         DomainModel<T2_5, T>: TypedFromValue<T> + UntypedValidateCorpusValue,
     {
         {
@@ -856,7 +856,7 @@ impl<Fixture: Copy, T: Copy>
         this: *mut Self,
         other: *mut Self,
     ) where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
     {
         RegistrationWithSeedsBase::<RegistrationWithDomainsBase<T>>::construct_move::<
             U,
@@ -882,14 +882,13 @@ impl<Fixture: Copy, T: Copy>
     where
         RegistrationReportBadSeedClosure_2<Fixture, T>: ApplyIndexUpdateMemoryDictionaryClosure<
                 N,
-                (),
-                (),
                 0,
                 (),
                 (),
                 (),
                 (),
-                0,
+                (),
+                (),
                 (),
                 (),
                 (),
@@ -918,7 +917,7 @@ impl<Fixture: Copy, T: Copy>
     {
         {
             rt::temp!(t, string);
-            f_print_f_2::<524292, 524292, 655355, string, string, string, i32, *const string, string>(
+            fprintf_with_5_args::<_, _, _, _, _, _, _, _, *const string>(
                 *stderr.p(),
                 &FormatSpecTemplate524292::new(c"\n[!] Skipping WithSeeds() value in %s.%s:\n%s:%d: %s:\n{".as_ptr()),
                 &raw const (*this).test_info.suite_name,
@@ -933,18 +932,16 @@ impl<Fixture: Copy, T: Copy>
         }
         // We use a direct call to PrintUserValue because we don't have a
         // corpus_type object to pass to PrintValue.
-        let mut print_one_arg =
-            RegistrationReportBadSeedClosure::<Fixture, T> { seed, first: true, _of: std::marker::PhantomData };
+        let mut print_one_arg = RegistrationReportBadSeedClosure::<Fixture, T> { seed, first: true, _of: PhantomData };
         <RegistrationReportBadSeedClosure_2<Fixture, T> as ApplyIndexUpdateMemoryDictionaryClosure<
             N,
-            (),
-            (),
             0,
             (),
             (),
             (),
             (),
-            0,
+            (),
+            (),
             (),
             (),
             (),
@@ -971,9 +968,9 @@ impl<Fixture: Copy, T: Copy>
             0,
         >>::apply_index(RegistrationReportBadSeedClosure_2::<Fixture, T> {
             print_one_arg: &raw mut print_one_arg,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         });
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n\n".as_ptr()));
     }
 
     #[inline]
@@ -997,9 +994,9 @@ impl<Fixture: Copy, T: Copy>
     ) where
         DomainModel<U, T>: TypedFromValue<T> + UntypedValidateCorpusValue,
         Self: ReportBadSeed<T, N>,
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5>,
+        Domain<T>: Ctor<*const Domain<T>, 0, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5>,
     {
-        let domains = RegistrationWithDomainsBase::<T>::get_domains(this as *const RegistrationWithDomainsBase<T>);
+        let domains = RegistrationWithDomainsBase::get_domains(this as *const RegistrationWithDomainsBase<T>);
         for seed in rt::each(seeds.begin(), seeds.end()) {
             let mut corpus_value = rt::room!(OptionalCopyableAny);
             Domain::<T>::from_value::<U>(&raw mut corpus_value, domains, seed);
@@ -1030,7 +1027,7 @@ impl<Fixture: Copy, T: Copy>
                 <Self as ReportBadSeed<T, N>>::report_bad_seed(this, seed, &raw const status);
                 continue;
             }
-            vector::<CopyableAny, allocator<CopyableAny>>::push_back_move_6(
+            vector::push_back_move_5(
                 &raw mut (*this).base.seeds,
                 OptionalCopyableAny::deref_move(&raw mut corpus_value),
             );
@@ -1040,7 +1037,7 @@ impl<Fixture: Copy, T: Copy>
 
     #[inline]
     pub unsafe fn seeds(ret: *mut vector<CopyableAny, allocator<CopyableAny>>, this: *const Self) {
-        *ret = vector::<CopyableAny, allocator<CopyableAny>>::new_copy_vector_2(&raw const (*this).base.seeds);
+        *ret = vector::new_copy_vector(&raw const (*this).base.seeds);
     }
 }
 
@@ -1100,7 +1097,7 @@ impl<Fixture: Copy, TargetFunction: Copy, T: Copy, U: Copy>
     /// void MyProperty(std::string s, int n) { ... }
     /// FUZZ_TEST(MySuite, MyProperty).with_domains(String(), Positive<int>());
     #[inline]
-    pub unsafe fn with_domains_move<V: Copy, NewDomains0: Copy, NewDomains1: Copy, W: Copy, X: Copy>(
+    pub unsafe fn with_domains_move<NewDomains0: Copy, NewDomains1: Copy, V: Copy, W: Copy, X: Copy>(
         ret: *mut Registration<Fixture, TargetFunction, RegistrationWithDomainsBase<V>>,
         this: *mut Self,
         domains: *mut NewDomains0,
@@ -1112,10 +1109,8 @@ impl<Fixture: Copy, TargetFunction: Copy, T: Copy, U: Copy>
                 + ConstructWithDomain<
                     AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, NewDomains0, NewDomains1, W, X>,
                 >,
-        NewDomains0:
-            rt::Destroy + memory_pool::ConstructMove<*mut NewDomains0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        NewDomains1:
-            rt::Destroy + memory_pool::ConstructMove<*mut NewDomains1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        NewDomains0: rt::Destroy + Ctor<*mut NewDomains0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        NewDomains1: rt::Destroy + Ctor<*mut NewDomains1, 0, (), (), (), (), (), (), (), (), (), ()>,
         unique_ptr<
             DomainModel<AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, NewDomains0, NewDomains1, W, X>, V>,
             default_delete<
@@ -1129,46 +1124,26 @@ impl<Fixture: Copy, TargetFunction: Copy, T: Copy, U: Copy>
         AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, NewDomains0, NewDomains1, W, X>: rt::Destroy,
         __policy_func<unsafe fn(*mut vector<V, allocator<V>>, *const __policy_storage)>: New,
         X: ConstructI32<NewDomains0, NewDomains1>,
-        Domain<V>: memory_pool::ConstructMove<*const Domain<V>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<V>: Ctor<*const Domain<V>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         {
             rt::temp!(t, NewDomains0);
             rt::temp!(t_2, NewDomains1);
             rt::temp!(t_3, AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, NewDomains0, NewDomains1, W, X>);
-            tuple_of_2::<V, NewDomains0, NewDomains1, W, X>(
+            tuple_of_2::<NewDomains0, NewDomains1, V, W, X>(
                 t_3.p(),
                 {
-                    <NewDomains0 as memory_pool::ConstructMove<
-                        *mut NewDomains0,
-                        0,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                    >>::construct_move(t.p(), domains);
+                    <NewDomains0 as Ctor<*mut NewDomains0, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
+                        t.p(),
+                        domains,
+                    );
                     t.live()
                 },
                 {
-                    <NewDomains1 as memory_pool::ConstructMove<
-                        *mut NewDomains1,
-                        0,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                    >>::construct_move(t_2.p(), domains_2);
+                    <NewDomains1 as Ctor<*mut NewDomains1, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
+                        t_2.p(),
+                        domains_2,
+                    );
                     t_2.live()
                 },
             );
@@ -1226,7 +1201,7 @@ impl RegistrationDefaultRegistrationBase<JSONTest, rt::MemberFn, DefaultRegistra
 
 impl<Fixture: Copy, T: Copy> RegistrationDefaultRegistrationBase<Fixture, rt::MemberFn, DefaultRegistrationBase1<T>> {
     #[inline]
-    pub unsafe fn with_domains_move<U: Copy, NewDomains0: Copy, V: Copy, W: Copy>(
+    pub unsafe fn with_domains_move<NewDomains0: Copy, U: Copy, V: Copy, W: Copy>(
         ret: *mut Registration<Fixture, rt::MemberFn, RegistrationWithDomainsBase<U>>,
         this: *mut Self,
         domains: *mut NewDomains0,
@@ -1235,8 +1210,7 @@ impl<Fixture: Copy, T: Copy> RegistrationDefaultRegistrationBase<Fixture, rt::Me
             rt::Destroy
                 + Construct<AggregateOfImpl1<U, { RequireCustomCorpusType::No as i32 }, NewDomains0, V, W>>
                 + ConstructWithDomain<AggregateOfImpl1<U, { RequireCustomCorpusType::No as i32 }, NewDomains0, V, W>>,
-        NewDomains0:
-            rt::Destroy + memory_pool::ConstructMove<*mut NewDomains0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        NewDomains0: rt::Destroy + Ctor<*mut NewDomains0, 0, (), (), (), (), (), (), (), (), (), ()>,
         unique_ptr<
             DomainModel<AggregateOfImpl1<U, { RequireCustomCorpusType::No as i32 }, NewDomains0, V, W>, U>,
             default_delete<
@@ -1247,26 +1221,16 @@ impl<Fixture: Copy, T: Copy> RegistrationDefaultRegistrationBase<Fixture, rt::Me
         AggregateOfImpl1<U, { RequireCustomCorpusType::No as i32 }, NewDomains0, V, W>: rt::Destroy,
         __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: New,
         W: aggregate_of_impl::Construct<NewDomains0>,
-        Domain<U>: memory_pool::ConstructMove<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<U>: Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         {
             rt::temp!(t, NewDomains0);
             rt::temp!(t_2, AggregateOfImpl1<U, { RequireCustomCorpusType::No as i32 }, NewDomains0, V, W>);
-            tuple_of::<U, NewDomains0, V, W>(t_2.p(), {
-                <NewDomains0 as memory_pool::ConstructMove<
-                    *mut NewDomains0,
-                    0,
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                >>::construct_move(t.p(), domains);
+            tuple_of::<NewDomains0, U, V, W>(t_2.p(), {
+                <NewDomains0 as Ctor<*mut NewDomains0, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
+                    t.p(),
+                    domains,
+                );
                 t.live()
             });
             Self::with_domains::<
@@ -1331,10 +1295,8 @@ impl<Fixture: Copy, T: Copy, U: Copy, V: Copy>
                 >,
             >,
         NewDomains0: rt::Destroy + NewWithZone<*mut NewDomains0, (), false, (), (), false>,
-        Domain<U>:
-            rt::Destroy + memory_pool::ConstructMove<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        Domain<V>:
-            rt::Destroy + memory_pool::ConstructMove<*const Domain<V>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<U>: rt::Destroy + Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<V>: rt::Destroy + Ctor<*const Domain<V>, 0, (), (), (), (), (), (), (), (), (), ()>,
         unique_ptr<
             DomainModel<
                 AggregateOfImpl3<
@@ -1384,44 +1346,24 @@ impl<Fixture: Copy, T: Copy, U: Copy, V: Copy>
                     W,
                 >
             );
-            tuple_of_domain::<T, U, V, NewDomains0, W>(
+            tuple_of_domain::<NewDomains0, T, U, V, W>(
                 t_4.p(),
                 {
                     *t.p() = <NewDomains0 as NewWithZone<*mut NewDomains0, (), false, (), (), false>>::new(domains);
                     t.live()
                 },
                 {
-                    <Domain<U> as memory_pool::ConstructMove<
-                        *const Domain<U>,
-                        0,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                    >>::construct_move(t_2.p(), domains_2);
+                    <Domain<U> as Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
+                        t_2.p(),
+                        domains_2,
+                    );
                     t_2.live()
                 },
                 {
-                    <Domain<V> as memory_pool::ConstructMove<
-                        *const Domain<V>,
-                        0,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                    >>::construct_move(t_3.p(), domains_3);
+                    <Domain<V> as Ctor<*const Domain<V>, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
+                        t_3.p(),
+                        domains_3,
+                    );
                     t_3.live()
                 },
             );
@@ -1467,14 +1409,14 @@ impl RegistrationWasmOpcodeDefaultRegistrationBase {
             rt::temp!(t, ElementOfImplWasmOpcode);
             rt::temp!(t_2, Domain<Float32>);
             rt::temp!(t_3, AggregateOfImplWasmOpcode);
-            tuple_of_wasm_opcode(
+            tuple_of_float32(
                 t_3.p(),
                 {
                     *t.p() = ElementOfImplWasmOpcode::new_move(domains);
                     t.live()
                 },
                 {
-                    Domain::<Float32>::construct_copy::<
+                    Domain::construct_copy::<
                         unsafe fn(*mut TypedDomainConcept<Float32>, BitGenRef) -> Float32,
                         unsafe fn(*const TypedDomainConcept<Float32>, *const CopyableAny) -> Float32,
                         ReversibleMapImplArbitraryFloat32Closure,
@@ -1534,11 +1476,11 @@ impl
                     t.live()
                 },
                 {
-                    Domain::<FuzzExtMulPairwiseTree>::construct_copy_3(t_2.p(), domains_2);
+                    Domain::construct_copy_3(t_2.p(), domains_2);
                     t_2.live()
                 },
                 {
-                    InRangeImpl::<i32>::construct_move(t_3.p(), domains_3);
+                    InRangeImpl::construct_move(t_3.p(), domains_3);
                     t_3.live()
                 },
                 {
@@ -1605,7 +1547,7 @@ impl
                     t_2.live()
                 },
                 {
-                    InRangeImpl::<i32>::construct_move(t_3.p(), domains_3);
+                    InRangeImpl::construct_move(t_3.p(), domains_3);
                     t_3.live()
                 },
                 {
@@ -1661,7 +1603,7 @@ impl
             rt::temp!(t_2, Domain<Simd128>);
             rt::temp!(t_3, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>);
             rt::temp!(t_5, AggregateOfImplSimd128DomainFuzzBinopOp);
-            tuple_of_wasm_opcode_2(
+            tuple_of_wasm_opcode_fuzz_binop_op(
                 t_5.p(),
                 {
                     *t.p() = ElementOfImplWasmOpcode::new_move(domains);
@@ -1672,7 +1614,7 @@ impl
                     t_4.live()
                 },
                 {
-                    Domain::<Simd128>::construct_copy::<
+                    Domain::construct_copy::<
                         unsafe fn(*mut TypedDomainConcept<Simd128>, BitGenRef) -> Simd128,
                         unsafe fn(*const TypedDomainConcept<Simd128>, *const CopyableAny) -> Simd128,
                         ReversibleMapImplArbitrarySimdClosure,
@@ -1749,7 +1691,7 @@ impl
             rt::temp!(t_9, InRangeImpl<i32>);
             rt::temp!(t_12, ArbitraryImplBool);
             rt::temp!(t_13, AggregateOfImplWasmOpcodeElementOfImplSimd128);
-            tuple_of_u8_array(
+            tuple_of_wasm_opcode_simd128(
                 t_13.p(),
                 {
                     *t.p() = ElementOfImplWasmOpcode::new_move(domains);
@@ -1792,7 +1734,7 @@ impl
                     t_8.live()
                 },
                 {
-                    InRangeImpl::<i32>::construct_move(t_9.p(), domains_11);
+                    InRangeImpl::construct_move(t_9.p(), domains_11);
                     t_9.live()
                 },
                 {
@@ -1855,7 +1797,7 @@ impl
             rt::temp!(t_5, InRangeImpl<i32>);
             rt::temp!(t_9, ArbitraryImplBool);
             rt::temp!(t_10, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode);
-            tuple_of_i32_element_of_impl(
+            tuple_of_wasm_opcode_wasm_opcode(
                 t_10.p(),
                 {
                     *t.p() = ElementOfImplWasmOpcode::new_move(domains);
@@ -1882,11 +1824,11 @@ impl
                     t_3.live()
                 },
                 {
-                    InRangeImpl::<u8>::construct_move(t_4.p(), domains_7);
+                    InRangeImpl::construct_move(t_4.p(), domains_7);
                     t_4.live()
                 },
                 {
-                    InRangeImpl::<i32>::construct_move(t_5.p(), domains_8);
+                    InRangeImpl::construct_move(t_5.p(), domains_8);
                     t_5.live()
                 },
                 {
@@ -1927,14 +1869,14 @@ impl RegistrationDefaultRegistrationBase<ModuleGenerationTest, rt::MemberFn, Def
             rt::temp!(t_3, ArbitraryImpl<i32>);
             rt::temp!(t_2, SequenceContainerOfImplU8);
             rt::temp!(t_4, AggregateOfImplU8SequenceContainerOfImplI32);
-            tuple_of_u8_vector(
+            tuple_of_i32_i32(
                 t_4.p(),
                 {
-                    *t.p() = ArbitraryImpl::<i32>::new_move(domains);
+                    *t.p() = ArbitraryImpl::new_move(domains);
                     t.live()
                 },
                 {
-                    *t_3.p() = ArbitraryImpl::<i32>::new_move(domains_2);
+                    *t_3.p() = ArbitraryImpl::new_move(domains_2);
                     t_3.live()
                 },
                 {
@@ -1977,14 +1919,14 @@ impl RegistrationDefaultRegistrationBase<ModuleGenerationTest, rt::MemberFn, Def
             rt::temp!(t_2, SequenceContainerOfImplU8);
             rt::temp!(t_4, ArbitraryImplBool);
             rt::temp!(t_5, AggregateOfImplU8SequenceContainerOfImplBool);
-            tuple_of_i32_arbitrary_impl(
+            tuple_of_i32_bool(
                 t_5.p(),
                 {
-                    *t.p() = ArbitraryImpl::<i32>::new_move(domains);
+                    *t.p() = ArbitraryImpl::new_move(domains);
                     t.live()
                 },
                 {
-                    *t_3.p() = ArbitraryImpl::<i32>::new_move(domains_2);
+                    *t_3.p() = ArbitraryImpl::new_move(domains_2);
                     t_3.live()
                 },
                 {
@@ -2019,16 +1961,12 @@ impl RegistrationDefaultRegistrationBase<ModuleGenerationTest, rt::MemberFn, Def
     }
 }
 
-impl Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithSeedsBaseWasmOpcode> {
+impl RegistrationWasmOpcodeRegistrationWithSeedsBaseFloat32 {
     #[inline]
-    pub unsafe fn report_bad_seed_float32_cross_compiler_determinism_test(
-        this: *mut Self,
-        seed: *const tuple<WasmOpcode, Float32, Float32>,
-        status: *const Status,
-    ) {
+    pub unsafe fn report_bad_seed_wasm_opcode(this: *mut Self, seed: *const TupleWasmOpcode, status: *const Status) {
         {
             rt::temp!(t, string);
-            f_print_f_2::<524292, 524292, 655355, string, string, string, i32, *const string, string>(
+            fprintf_with_5_args::<_, _, _, _, _, _, _, _, *const string>(
                 *stderr.p(),
                 &FormatSpecTemplate524292::new(c"\n[!] Skipping WithSeeds() value in %s.%s:\n%s:%d: %s:\n{".as_ptr()),
                 &raw const (*this).test_info.suite_name,
@@ -2043,16 +1981,54 @@ impl Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, Registratio
         }
         // We use a direct call to PrintUserValue because we don't have a
         // corpus_type object to pass to PrintValue.
-        let mut print_one_arg = RegistrationReportBadSeedClosureFloat32CrossCompilerDeterminismTest {
-            seed,
-            first: true,
-            _of: std::marker::PhantomData,
-        };
-        apply_index_report_bad_seed_closure(RegistrationReportBadSeedClosureFloat32CrossCompilerDeterminismTest_2 {
+        let mut print_one_arg =
+            RegistrationReportBadSeedClosure::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> {
+                seed,
+                first: true,
+                _of: PhantomData,
+            };
+        apply_index_report_bad_seed_closure_2(RegistrationReportBadSeedClosure_2::<
+            Float32CrossCompilerDeterminismTest,
+            TupleWasmOpcode,
+        > {
             print_one_arg: &raw mut print_one_arg,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         });
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n\n".as_ptr()));
+    }
+}
+
+impl Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithSeedsBaseWasmOpcode> {
+    #[inline]
+    pub unsafe fn report_bad_seed_float32(
+        this: *mut Self,
+        seed: *const tuple<WasmOpcode, Float32, Float32>,
+        status: *const Status,
+    ) {
+        {
+            rt::temp!(t, string);
+            fprintf_with_5_args::<_, _, _, _, _, _, _, _, *const string>(
+                *stderr.p(),
+                &FormatSpecTemplate524292::new(c"\n[!] Skipping WithSeeds() value in %s.%s:\n%s:%d: %s:\n{".as_ptr()),
+                &raw const (*this).test_info.suite_name,
+                &raw const (*this).test_info.test_name,
+                &raw const (*this).test_info.file,
+                &raw const (*this).test_info.line,
+                {
+                    Status::to_string(t.p(), status, status_to_string_mode::DEFAULT);
+                    t.live()
+                },
+            );
+        }
+        // We use a direct call to PrintUserValue because we don't have a
+        // corpus_type object to pass to PrintValue.
+        let mut print_one_arg =
+            RegistrationReportBadSeedClosureFloat32CrossCompilerDeterminismTest { seed, first: true, _of: PhantomData };
+        apply_index_report_bad_seed_closure_3(RegistrationReportBadSeedClosureFloat32CrossCompilerDeterminismTest_2 {
+            print_one_arg: &raw mut print_one_arg,
+            _of: PhantomData,
+        });
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n\n".as_ptr()));
     }
 }
 
@@ -2061,14 +2037,14 @@ impl Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, Registratio
 pub struct RegistrationReportBadSeedClosure<Fixture, T> {
     pub seed: *const T,
     pub first: bool,
-    pub _of: std::marker::PhantomData<Fixture>,
+    pub _of: PhantomData<Fixture>,
 }
 
 impl RegistrationReportBadSeedClosure<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> {
     #[inline]
     pub unsafe fn call(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         IntegralPrinter::print_user_value_wasm_opcode(
@@ -2082,10 +2058,10 @@ impl RegistrationReportBadSeedClosure<Float32CrossCompilerDeterminismTest, Tuple
     #[inline]
     pub unsafe fn call_usize(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
-        CustomPrinter::print_user_value::<Float32>(
+        CustomPrinter::print_user_value(
             &mut autodetect_type_printer_4(),
             get_copy_float32_1((*this).seed),
             FormatRawSink::new::<ostream>(cerr.p()),
@@ -2098,12 +2074,12 @@ impl RegistrationReportBadSeedClosureFloat32CrossCompilerDeterminismTest {
     #[inline]
     pub unsafe fn call_float32(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         IntegralPrinter::print_user_value_wasm_opcode(
             &autodetect_type_printer(),
-            *get_copy_0_tuple::<WasmOpcode, Float32, Float32>((*this).seed),
+            *get_copy_0_tuple((*this).seed),
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
@@ -2115,10 +2091,10 @@ impl RegistrationReportBadSeedClosureFloat32CrossCompilerDeterminismTest {
         *const tuple<WasmOpcode, Float32, Float32>: assembler::Get<*const Float32, N, WasmOpcode, Float32, Float32>,
     {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
-        CustomPrinter::print_user_value::<Float32>(
+        CustomPrinter::print_user_value(
             &mut autodetect_type_printer_4(),
             <*const tuple<WasmOpcode, Float32, Float32> as assembler::Get<
                 *const Float32,
@@ -2137,12 +2113,12 @@ impl RegistrationReportBadSeedClosure<SimdCrossCompilerDeterminismTest, TupleWas
     #[inline]
     pub unsafe fn call_i32(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         IntegralPrinter::print_user_value_wasm_opcode(
             &autodetect_type_printer(),
-            *get_copy_0_3::<WasmOpcode, array<Simd128, 3>, i32, bool>((*this).seed),
+            *get_copy_0_3((*this).seed),
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
@@ -2151,12 +2127,12 @@ impl RegistrationReportBadSeedClosure<SimdCrossCompilerDeterminismTest, TupleWas
     #[inline]
     pub unsafe fn call_i32_2(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         AutodetectAggregatePrinter::print_user_value_simd128_2(
             &mut autodetect_type_printer_3(),
-            get_copy_1_3::<WasmOpcode, array<Simd128, 3>, i32, bool>((*this).seed),
+            get_copy_1_3((*this).seed),
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
@@ -2170,10 +2146,10 @@ impl<Fixture: Copy, T: Copy, U: Copy, V: Copy> RegistrationReportBadSeedClosure<
         *const tuple_4<T, U, V, bool>: template_utils::Get<*const i32, N, T, U, V, bool, 0>,
     {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
-        IntegralPrinter::print_user_value::<i32, Int128>(
+        IntegralPrinter::print_user_value::<_, Int128>(
             &autodetect_type_printer(),
             *<*const tuple_4<T, U, V, bool> as template_utils::Get<*const i32, N, T, U, V, bool, 0>>::get((*this).seed),
             FormatRawSink::new::<ostream>(cerr.p()),
@@ -2184,12 +2160,12 @@ impl<Fixture: Copy, T: Copy, U: Copy, V: Copy> RegistrationReportBadSeedClosure<
     #[inline]
     pub unsafe fn call_2(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         IntegralPrinter::print_user_value_bool(
             &autodetect_type_printer(),
-            *get_copy_3_2::<T, U, V, bool>((*this).seed),
+            *get_copy_3_2((*this).seed),
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
@@ -2203,7 +2179,7 @@ impl RegistrationReportBadSeedClosure<SimdCrossCompilerDeterminismTest, TupleWas
         *const TupleWasmOpcodeWasmOpcodeSimd128: Get<N>,
     {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         IntegralPrinter::print_user_value_wasm_opcode(
@@ -2221,7 +2197,7 @@ impl RegistrationReportBadSeedClosure<SimdCrossCompilerDeterminismTest, TupleWas
         *const TupleWasmOpcodeWasmOpcodeSimd128: Get_2<T, N>,
     {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         <IntegralPrinter as PrintUserValueI32<T>>::print_user_value(
@@ -2235,7 +2211,7 @@ impl RegistrationReportBadSeedClosure<SimdCrossCompilerDeterminismTest, TupleWas
     #[inline]
     pub unsafe fn call_wasm_opcode(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         AutodetectAggregatePrinter::print_user_value_simd128(
@@ -2249,7 +2225,7 @@ impl RegistrationReportBadSeedClosure<SimdCrossCompilerDeterminismTest, TupleWas
     #[inline]
     pub unsafe fn call_wasm_opcode_2(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         IntegralPrinter::print_user_value_bool(
@@ -2265,11 +2241,11 @@ impl RegistrationReportBadSeedClosure<ModuleGenerationTest, TupleI32I32U8Allocat
     #[inline]
     pub unsafe fn call_u8(this: *mut Self, i: integral_constant<usize>) {
         if !(*this).first {
-            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
+            fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c", ".as_ptr()));
         }
         (*this).first = false;
         autodetect_type_printer_5().print_user_value_u8(
-            get_copy_2_tuple::<i32, i32, vector<u8, allocator<u8>>, bool>((*this).seed),
+            get_copy_2_tuple((*this).seed),
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
@@ -2280,7 +2256,7 @@ impl RegistrationReportBadSeedClosure<ModuleGenerationTest, TupleI32I32U8Allocat
 #[derive(Clone, Copy)]
 pub struct RegistrationReportBadSeedClosure_2<Fixture, T> {
     pub print_one_arg: *mut RegistrationReportBadSeedClosure<Fixture, T>,
-    pub _of: std::marker::PhantomData<Fixture>,
+    pub _of: PhantomData<Fixture>,
 }
 
 impl RegistrationReportBadSeedClosure_2<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> {
@@ -2419,18 +2395,18 @@ impl<Fixture: Copy, TargetFunction: Copy, T: Copy>
 {
     #[inline]
     pub unsafe fn seeds(ret: *mut vector<CopyableAny, allocator<CopyableAny>>, this: *const Self) {
-        *ret = vector::<CopyableAny, allocator<CopyableAny>>::new();
+        *ret = vector::new();
     }
 }
 
 impl RegistrationDefaultRegistrationBase<NoFixture, Option<unsafe fn(*mut string)>, DefaultRegistrationBase1<string>> {
     #[inline]
     pub unsafe fn seeds(ret: *mut vector<CopyableAny, allocator<CopyableAny>>, this: *const Self) {
-        *ret = vector::<CopyableAny, allocator<CopyableAny>>::new();
+        *ret = vector::new();
     }
 
     #[inline]
-    pub unsafe fn seed_provider(this: *mut Self) -> *mut rt::c_void { std::ptr::null_mut::<rt::c_void>() }
+    pub unsafe fn seed_provider(this: *mut Self) -> *mut rt::c_void { ptr::null_mut() }
 }
 
 impl<Fixture: Copy, TargetFunction: Copy, Base: Copy> rt::Destroy
@@ -2438,7 +2414,7 @@ impl<Fixture: Copy, TargetFunction: Copy, Base: Copy> rt::Destroy
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationDefaultRegistrationBase<Fixture, TargetFunction, Base>) {
-        RegistrationDefaultRegistrationBase::<Fixture, TargetFunction, Base>::destroy(this)
+        RegistrationDefaultRegistrationBase::destroy(this)
     }
 }
 
@@ -2461,7 +2437,7 @@ impl rt::Destroy for Registration<JSONTest, rt::MemberFn, RegistrationWithDomain
     unsafe fn destroy(
         this: *mut Registration<JSONTest, rt::MemberFn, RegistrationWithDomainsBase<TupleStringBasicStringI8>>,
     ) {
-        Registration::<JSONTest, rt::MemberFn, RegistrationWithDomainsBase<TupleStringBasicStringI8>>::destroy(this)
+        Registration::destroy(this)
     }
 }
 
@@ -2472,9 +2448,7 @@ impl rt::Destroy
     unsafe fn destroy(
         this: *mut Registration<ModuleGraphFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModuleGraphSpec>>,
     ) {
-        Registration::<ModuleGraphFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModuleGraphSpec>>::destroy(
-            this,
-        )
+        Registration::destroy(this)
     }
 }
 
@@ -2489,7 +2463,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>,
         >,
     ) {
-        Registration::<RegExpOneByteTest, rt::MemberFn, RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>>::destroy(this)
+        Registration::destroy(this)
     }
 }
 
@@ -2504,7 +2478,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>,
         >,
     ) {
-        Registration::<RegExpTwoByteTest, rt::MemberFn, RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>>::destroy(this)
+        Registration::destroy(this)
     }
 }
 
@@ -2513,7 +2487,7 @@ impl rt::Destroy for Registration<SafepointTableFuzzTest, rt::MemberFn, Registra
     unsafe fn destroy(
         this: *mut Registration<SafepointTableFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32Set>>,
     ) {
-        Registration::<SafepointTableFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32Set>>::destroy(this)
+        Registration::destroy(this)
     }
 }
 
@@ -2522,9 +2496,7 @@ impl rt::Destroy for Registration<SimplifiedLoweringFuzzTest, rt::MemberFn, Regi
     unsafe fn destroy(
         this: *mut Registration<SimplifiedLoweringFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<tuple_1_3>>,
     ) {
-        Registration::<SimplifiedLoweringFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<tuple_1_3>>::destroy_2(
-            this,
-        )
+        Registration::destroy_2(this)
     }
 }
 
@@ -2539,7 +2511,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleWasmOpcode>,
         >,
     ) {
-        Registration::<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithDomainsBase<TupleWasmOpcode>>::destroy_2(this)
+        Registration::destroy_2(this)
     }
 }
 
@@ -2564,9 +2536,7 @@ impl rt::Destroy
     unsafe fn destroy(
         this: *mut Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithSeedsBaseWasmOpcode>,
     ) {
-        Registration::<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithSeedsBaseWasmOpcode>::destroy(
-            this,
-        )
+        Registration::destroy(this)
     }
 }
 
@@ -2585,11 +2555,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleSimd128ArraySimd128>,
         >,
     ) {
-        Registration::<
-            SimdCrossCompilerDeterminismTest,
-            rt::MemberFn,
-            RegistrationWithDomainsBase<TupleSimd128ArraySimd128>,
-        >::destroy_2(this)
+        Registration::destroy_2(this)
     }
 }
 
@@ -2608,11 +2574,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>,
         >,
     ) {
-        Registration::<
-            SimdCrossCompilerDeterminismTest,
-            rt::MemberFn,
-            RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>,
-        >::destroy_2(this)
+        Registration::destroy_2(this)
     }
 }
 
@@ -2638,11 +2600,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
         >,
     ) {
-        Registration::<
-            SimdCrossCompilerDeterminismTest,
-            rt::MemberFn,
-            RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
-        >::destroy(this)
+        Registration::destroy(this)
     }
 }
 
@@ -2661,11 +2619,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128>,
         >,
     ) {
-        Registration::<
-            SimdCrossCompilerDeterminismTest,
-            rt::MemberFn,
-            RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128>,
-        >::destroy_2(this)
+        Registration::destroy_2(this)
     }
 }
 
@@ -2684,11 +2638,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>,
         >,
     ) {
-        Registration::<
-            SimdCrossCompilerDeterminismTest,
-            rt::MemberFn,
-            RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>,
-        >::destroy_2(this)
+        Registration::destroy_2(this)
     }
 }
 
@@ -2704,7 +2654,7 @@ impl rt::Destroy for Registration<TypeCanonicalizerTest, rt::MemberFn, Registrat
     unsafe fn destroy(
         this: *mut Registration<TypeCanonicalizerTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModule>>,
     ) {
-        Registration::<TypeCanonicalizerTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModule>>::destroy(this)
+        Registration::destroy(this)
     }
 }
 
@@ -2713,7 +2663,7 @@ impl rt::Destroy for Registration<ModuleGenerationTest, rt::MemberFn, Registrati
     unsafe fn destroy(
         this: *mut Registration<ModuleGenerationTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32I32U8>>,
     ) {
-        Registration::<ModuleGenerationTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32I32U8>>::destroy(this)
+        Registration::destroy(this)
     }
 }
 
@@ -2728,9 +2678,7 @@ impl rt::Destroy
             RegistrationWithDomainsBase<TupleI32I32U8Allocator>,
         >,
     ) {
-        Registration::<ModuleGenerationTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32I32U8Allocator>>::destroy(
-            this,
-        )
+        Registration::destroy(this)
     }
 }
 
@@ -2741,7 +2689,8 @@ impl rt::Destroy for RegistrationI32RegistrationWithDomainsBase {
     }
 }
 
-rt::forward!(RegistrationWasmOpcodeRegistrationWithSeedsBaseFloat32 as ReportBadSeed<TupleWasmOpcode, 0>: report_bad_seed(this: *mut Self, seed: *const TupleWasmOpcode, status: *const Status) = Self::report_bad_seed::<2>);
+rt::forward!(RegistrationWasmOpcodeRegistrationWithSeedsBaseFloat32 as ReportBadSeed<TupleWasmOpcode, 0>: report_bad_seed(this: *mut Self, seed: *const TupleWasmOpcode, status: *const Status) = Self::report_bad_seed_wasm_opcode);
+rt::forward!(Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithSeedsBaseWasmOpcode> as ReportBadSeed<tuple<WasmOpcode, Float32, Float32>, 0>: report_bad_seed(this: *mut Self, seed: *const tuple<WasmOpcode, Float32, Float32>, status: *const Status) = Self::report_bad_seed_float32);
 
 impl<T: Copy, const N: usize> ReportBadSeed<T, N>
     for Registration<
@@ -2752,14 +2701,13 @@ impl<T: Copy, const N: usize> ReportBadSeed<T, N>
 where
     RegistrationReportBadSeedClosure_2<SimdCrossCompilerDeterminismTest, T>: ApplyIndexUpdateMemoryDictionaryClosure<
             N,
-            (),
-            (),
             0,
             (),
             (),
             (),
             (),
-            0,
+            (),
+            (),
             (),
             (),
             (),
@@ -2797,7 +2745,6 @@ where
 }
 
 rt::forward!(RegistrationI32RegistrationWithDomainsBase as ReportBadSeed<TupleI32I32U8Allocator, 0>: report_bad_seed(this: *mut Self, seed: *const TupleI32I32U8Allocator, status: *const Status) = Self::report_bad_seed::<4>);
-rt::forward!(Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithSeedsBaseWasmOpcode> as ReportBadSeed<tuple<WasmOpcode, Float32, Float32>, 0>: report_bad_seed(this: *mut Self, seed: *const tuple<WasmOpcode, Float32, Float32>, status: *const Status) = Registration::<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithSeedsBaseWasmOpcode>::report_bad_seed_float32_cross_compiler_determinism_test);
 
 pub type RegistrationReportBadSeedClosureFloat32CrossCompilerDeterminismTest =
     RegistrationReportBadSeedClosure<Float32CrossCompilerDeterminismTest, tuple<WasmOpcode, Float32, Float32>>;
@@ -2813,10 +2760,9 @@ pub trait Get_2<T, const IP: usize>: Sized {
 pub type RegistrationReportBadSeedClosureFloat32CrossCompilerDeterminismTest_2 =
     RegistrationReportBadSeedClosure_2<Float32CrossCompilerDeterminismTest, tuple<WasmOpcode, Float32, Float32>>;
 
-rt::forward!(RegistrationReportBadSeedClosure_2<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> as CallWithI_2<(), (), (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = RegistrationReportBadSeedClosure_2::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>::call);
-rt::forward!(RegistrationReportBadSeedClosure_2<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128> as CallWith3I_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = RegistrationReportBadSeedClosure_2::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>::call);
-rt::forward!(RegistrationReportBadSeedClosure_2<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128> as CallWith8I: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>) = RegistrationReportBadSeedClosure_2::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>::call);
-rt::forward!(RegistrationReportBadSeedClosure_2<ModuleGenerationTest, TupleI32I32U8Allocator> as CallWith3I_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = RegistrationReportBadSeedClosure_2::<ModuleGenerationTest, TupleI32I32U8Allocator>::call);
+rt::forward!(RegistrationReportBadSeedClosure_2<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call);
+rt::forward!(RegistrationReportBadSeedClosure_2<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128> as CallWith8Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>) = Self::call);
+rt::forward!(RegistrationReportBadSeedClosure_2<ModuleGenerationTest, TupleI32I32U8Allocator> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call);
 
 pub trait ReportBadSeed<T, const N: usize>: Sized {
     unsafe fn report_bad_seed(this: *mut Self, seed: *const T, status: *const Status);

@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/dead-code-elimination-unittest.cc
 
+use std::ptr;
 use crate::lib::functional::{__policy_storage, function, function_5};
 use crate::lib::memory::{
     UniquePtrDeadCodeEliminationTestBranchWithDeadControlInputTest,
@@ -118,7 +119,7 @@ pub struct DeadCodeEliminationTestVtable {
 pub static DEAD_CODE_ELIMINATION_TEST_VTABLE: rt::Const<(rt::VTable<DeadCodeEliminationTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeadCodeEliminationTestVtable {
             destroy: DeadCodeEliminationTest::destroy,
             delete: |p0| unsafe {
@@ -179,19 +180,14 @@ impl DeadCodeEliminationTestGeneralDeadPropagationTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::dead(GraphTest::common(this as *mut GraphTest)),
         );
-        let node = TFGraph::new_node_node_node_operator_3(
-            GraphTest::graph(this as *mut GraphTest),
-            OP0.p(),
-            value,
-            effect,
-            dead,
-        );
+        let node =
+            TFGraph::new_node_with_3_nodes(GraphTest::graph(this as *mut GraphTest), OP0.p(), value, effect, dead);
         let r = DeadCodeEliminationTest::reduce(this as *mut DeadCodeEliminationTest, node);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -207,7 +203,7 @@ impl DeadCodeEliminationTestGeneralDeadPropagationTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         65,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -235,8 +231,9 @@ impl DeadCodeEliminationTestGeneralDeadPropagationTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -264,7 +261,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GeneralDeadPropagation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 59)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 59), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 59), UniquePtrDeadCodeEliminationTestGeneralDeadPropagationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestGeneralDeadPropagationTest>, UniquePtrDeadCodeEliminationTestGeneralDeadPropagationTest>(TestFactoryImpl::<DeadCodeEliminationTestGeneralDeadPropagationTest>::new_dead_code_elimination_test_general_dead_propagation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GeneralDeadPropagation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 59)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 59), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 59), UniquePtrDeadCodeEliminationTestGeneralDeadPropagationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestGeneralDeadPropagationTest>(TestFactoryImpl::<DeadCodeEliminationTestGeneralDeadPropagationTest>::new_dead_code_elimination_test_general_dead_propagation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -296,7 +293,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_GENERAL_DEAD_PROPAGATION_TEST_VTABLE: rt::
     rt::VTable<DeadCodeEliminationTestGeneralDeadPropagationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestGeneralDeadPropagationTestVtable {
         destroy: DeadCodeEliminationTestGeneralDeadPropagationTest::destroy,
         delete: |p0| unsafe {
@@ -332,9 +329,9 @@ impl DeadCodeEliminationTestBranchWithDeadControlInputTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                             77,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -351,7 +348,7 @@ impl DeadCodeEliminationTestBranchWithDeadControlInputTest {
                     while !hint_done {
                         let r = DeadCodeEliminationTest::reduce(
                             this as *mut DeadCodeEliminationTest,
-                            TFGraph::new_node_node_operator_node(
+                            TFGraph::new_node_with_2_nodes(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::branch(
                                     GraphTest::common(this as *mut GraphTest),
@@ -369,7 +366,7 @@ impl DeadCodeEliminationTestBranchWithDeadControlInputTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                     expected_result: true
                                 }
                             );
@@ -387,7 +384,7 @@ impl DeadCodeEliminationTestBranchWithDeadControlInputTest {
                                             c"../../test/unittests/compiler/dead-code-elimination-unittest.cc",
                                         ),
                                         81,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -415,8 +412,9 @@ impl DeadCodeEliminationTestBranchWithDeadControlInputTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                 );
@@ -452,40 +450,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_BRANCH_WITH_DEAD_CONTROL_INPUT_TEST_TEST_I
 
 pub unsafe fn start_dead_code_elimination_test_branch_with_dead_control_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_BRANCH_WITH_DEAD_CONTROL_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchWithDeadControlInput".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                74,
-            ))
-            .0,
-            get_type_id_dead_code_elimination_test(),
-            SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
-                74,
-            ),
-            SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
-                74,
-            ),
-            UniquePtrDeadCodeEliminationTestBranchWithDeadControlInputTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeadCodeEliminationTestBranchWithDeadControlInputTest>,
-                    UniquePtrDeadCodeEliminationTestBranchWithDeadControlInputTest,
-                >(TestFactoryImpl::<
-                    DeadCodeEliminationTestBranchWithDeadControlInputTest,
-                >::new_dead_code_elimination_test_branch_with_dead_control_input_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithDeadControlInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 74)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 74), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 74), UniquePtrDeadCodeEliminationTestBranchWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestBranchWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestBranchWithDeadControlInputTest>::new_dead_code_elimination_test_branch_with_dead_control_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -522,7 +487,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_BRANCH_WITH_DEAD_CONTROL_INPUT_TEST_VTABLE
     rt::VTable<DeadCodeEliminationTestBranchWithDeadControlInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestBranchWithDeadControlInputTestVtable {
         destroy: DeadCodeEliminationTestBranchWithDeadControlInputTest::destroy,
         delete: |p0| unsafe {
@@ -549,7 +514,7 @@ impl DeadCodeEliminationTestIfTrueWithDeadInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         let r = DeadCodeEliminationTest::reduce(
             this as *mut DeadCodeEliminationTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
                 TFGraph::new_node_2(
@@ -562,7 +527,7 @@ impl DeadCodeEliminationTestIfTrueWithDeadInputTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -578,7 +543,7 @@ impl DeadCodeEliminationTestIfTrueWithDeadInputTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         94,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -606,8 +571,9 @@ impl DeadCodeEliminationTestIfTrueWithDeadInputTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -636,7 +602,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_IF_TRUE_WITH_DEAD_INPUT_TEST_TEST_INFO: rt
 
 pub unsafe fn start_dead_code_elimination_test_if_true_with_dead_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_IF_TRUE_WITH_DEAD_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IfTrueWithDeadInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 91)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 91), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 91), UniquePtrDeadCodeEliminationTestIfTrueWithDeadInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestIfTrueWithDeadInputTest>, UniquePtrDeadCodeEliminationTestIfTrueWithDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestIfTrueWithDeadInputTest>::new_dead_code_elimination_test_if_true_with_dead_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IfTrueWithDeadInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 91)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 91), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 91), UniquePtrDeadCodeEliminationTestIfTrueWithDeadInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestIfTrueWithDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestIfTrueWithDeadInputTest>::new_dead_code_elimination_test_if_true_with_dead_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -668,7 +634,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_IF_TRUE_WITH_DEAD_INPUT_TEST_VTABLE: rt::C
     rt::VTable<DeadCodeEliminationTestIfTrueWithDeadInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestIfTrueWithDeadInputTestVtable {
         destroy: DeadCodeEliminationTestIfTrueWithDeadInputTest::destroy,
         delete: |p0| unsafe {
@@ -695,7 +661,7 @@ impl DeadCodeEliminationTestIfFalseWithDeadInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         let r = DeadCodeEliminationTest::reduce(
             this as *mut DeadCodeEliminationTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
                 TFGraph::new_node_2(
@@ -708,7 +674,7 @@ impl DeadCodeEliminationTestIfFalseWithDeadInputTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -724,7 +690,7 @@ impl DeadCodeEliminationTestIfFalseWithDeadInputTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         106,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -752,8 +718,9 @@ impl DeadCodeEliminationTestIfFalseWithDeadInputTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -782,7 +749,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_IF_FALSE_WITH_DEAD_INPUT_TEST_TEST_INFO: r
 
 pub unsafe fn start_dead_code_elimination_test_if_false_with_dead_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_IF_FALSE_WITH_DEAD_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IfFalseWithDeadInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 103), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 103), UniquePtrDeadCodeEliminationTestIfFalseWithDeadInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestIfFalseWithDeadInputTest>, UniquePtrDeadCodeEliminationTestIfFalseWithDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestIfFalseWithDeadInputTest>::new_dead_code_elimination_test_if_false_with_dead_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IfFalseWithDeadInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 103), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 103), UniquePtrDeadCodeEliminationTestIfFalseWithDeadInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestIfFalseWithDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestIfFalseWithDeadInputTest>::new_dead_code_elimination_test_if_false_with_dead_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -814,7 +781,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_IF_FALSE_WITH_DEAD_INPUT_TEST_VTABLE: rt::
     rt::VTable<DeadCodeEliminationTestIfFalseWithDeadInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestIfFalseWithDeadInputTestVtable {
         destroy: DeadCodeEliminationTestIfFalseWithDeadInputTest::destroy,
         delete: |p0| unsafe {
@@ -841,7 +808,7 @@ impl DeadCodeEliminationTestIfSuccessWithDeadInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         let r = DeadCodeEliminationTest::reduce(
             this as *mut DeadCodeEliminationTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::if_success(GraphTest::common(this as *mut GraphTest)),
                 TFGraph::new_node_2(
@@ -863,8 +830,9 @@ impl DeadCodeEliminationTestIfSuccessWithDeadInputTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -893,7 +861,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_IF_SUCCESS_WITH_DEAD_INPUT_TEST_TEST_INFO:
 
 pub unsafe fn start_dead_code_elimination_test_if_success_with_dead_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_IF_SUCCESS_WITH_DEAD_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IfSuccessWithDeadInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 115), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 115), UniquePtrDeadCodeEliminationTestIfSuccessWithDeadInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestIfSuccessWithDeadInputTest>, UniquePtrDeadCodeEliminationTestIfSuccessWithDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestIfSuccessWithDeadInputTest>::new_dead_code_elimination_test_if_success_with_dead_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IfSuccessWithDeadInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 115), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 115), UniquePtrDeadCodeEliminationTestIfSuccessWithDeadInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestIfSuccessWithDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestIfSuccessWithDeadInputTest>::new_dead_code_elimination_test_if_success_with_dead_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -926,7 +894,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_IF_SUCCESS_WITH_DEAD_INPUT_TEST_VTABLE: rt
     rt::VTable<DeadCodeEliminationTestIfSuccessWithDeadInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestIfSuccessWithDeadInputTestVtable {
         destroy: DeadCodeEliminationTestIfSuccessWithDeadInputTest::destroy,
         delete: |p0| unsafe {
@@ -953,7 +921,7 @@ impl DeadCodeEliminationTestIfExceptionWithDeadControlInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         let r = DeadCodeEliminationTest::reduce(
             this as *mut DeadCodeEliminationTest,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::if_exception(GraphTest::common(this as *mut GraphTest)),
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
@@ -967,7 +935,7 @@ impl DeadCodeEliminationTestIfExceptionWithDeadControlInputTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -983,7 +951,7 @@ impl DeadCodeEliminationTestIfExceptionWithDeadControlInputTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1011,8 +979,9 @@ impl DeadCodeEliminationTestIfExceptionWithDeadControlInputTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1041,7 +1010,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_IF_EXCEPTION_WITH_DEAD_CONTROL_INPUT_TEST_
 
 pub unsafe fn start_dead_code_elimination_test_if_exception_with_dead_control_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_IF_EXCEPTION_WITH_DEAD_CONTROL_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IfExceptionWithDeadControlInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 127), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 127), UniquePtrDeadCodeEliminationTestIfExceptionWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestIfExceptionWithDeadControlInputTest>, UniquePtrDeadCodeEliminationTestIfExceptionWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestIfExceptionWithDeadControlInputTest>::new_dead_code_elimination_test_if_exception_with_dead_control_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IfExceptionWithDeadControlInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 127), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 127), UniquePtrDeadCodeEliminationTestIfExceptionWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestIfExceptionWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestIfExceptionWithDeadControlInputTest>::new_dead_code_elimination_test_if_exception_with_dead_control_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1076,7 +1045,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_IF_EXCEPTION_WITH_DEAD_CONTROL_INPUT_TEST_
     rt::VTable<DeadCodeEliminationTestIfExceptionWithDeadControlInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestIfExceptionWithDeadControlInputTestVtable {
         destroy: DeadCodeEliminationTestIfExceptionWithDeadControlInputTest::destroy,
         delete: |p0| unsafe {
@@ -1108,7 +1077,7 @@ impl DeadCodeEliminationTestEndWithDeadAndStartTest {
         let start = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let r = DeadCodeEliminationTest::reduce(
             this as *mut DeadCodeEliminationTest,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 2),
                 dead,
@@ -1119,7 +1088,7 @@ impl DeadCodeEliminationTestEndWithDeadAndStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -1135,7 +1104,7 @@ impl DeadCodeEliminationTestEndWithDeadAndStartTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         144,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1167,8 +1136,9 @@ impl DeadCodeEliminationTestEndWithDeadAndStartTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1197,7 +1167,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_END_WITH_DEAD_AND_START_TEST_TEST_INFO: rt
 
 pub unsafe fn start_dead_code_elimination_test_end_with_dead_and_start_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_END_WITH_DEAD_AND_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EndWithDeadAndStart".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 140)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 140), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 140), UniquePtrDeadCodeEliminationTestEndWithDeadAndStartTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestEndWithDeadAndStartTest>, UniquePtrDeadCodeEliminationTestEndWithDeadAndStartTest>(TestFactoryImpl::<DeadCodeEliminationTestEndWithDeadAndStartTest>::new_dead_code_elimination_test_end_with_dead_and_start_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EndWithDeadAndStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 140)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 140), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 140), UniquePtrDeadCodeEliminationTestEndWithDeadAndStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestEndWithDeadAndStartTest>(TestFactoryImpl::<DeadCodeEliminationTestEndWithDeadAndStartTest>::new_dead_code_elimination_test_end_with_dead_and_start_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1229,7 +1199,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_END_WITH_DEAD_AND_START_TEST_VTABLE: rt::C
     rt::VTable<DeadCodeEliminationTestEndWithDeadAndStartTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestEndWithDeadAndStartTestVtable {
         destroy: DeadCodeEliminationTestEndWithDeadAndStartTest::destroy,
         delete: |p0| unsafe {
@@ -1266,9 +1236,9 @@ impl DeadCodeEliminationTestEndWithOnlyDeadInputsTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 151,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -1306,7 +1276,7 @@ impl DeadCodeEliminationTestEndWithOnlyDeadInputsTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -1324,7 +1294,7 @@ impl DeadCodeEliminationTestEndWithOnlyDeadInputsTest {
                                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc",
                                             ),
                                             157,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -1352,8 +1322,9 @@ impl DeadCodeEliminationTestEndWithOnlyDeadInputsTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -1391,7 +1362,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_END_WITH_ONLY_DEAD_INPUTS_TEST_TEST_INFO: 
 
 pub unsafe fn start_dead_code_elimination_test_end_with_only_dead_inputs_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_END_WITH_ONLY_DEAD_INPUTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EndWithOnlyDeadInputs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 149)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 149), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 149), UniquePtrDeadCodeEliminationTestEndWithOnlyDeadInputsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestEndWithOnlyDeadInputsTest>, UniquePtrDeadCodeEliminationTestEndWithOnlyDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestEndWithOnlyDeadInputsTest>::new_dead_code_elimination_test_end_with_only_dead_inputs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EndWithOnlyDeadInputs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 149)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 149), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 149), UniquePtrDeadCodeEliminationTestEndWithOnlyDeadInputsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestEndWithOnlyDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestEndWithOnlyDeadInputsTest>::new_dead_code_elimination_test_end_with_only_dead_inputs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1421,7 +1392,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_END_WITH_ONLY_DEAD_INPUTS_TEST_VTABLE: rt:
     rt::VTable<DeadCodeEliminationTestEndWithOnlyDeadInputsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestEndWithOnlyDeadInputsTestVtable {
         destroy: DeadCodeEliminationTestEndWithOnlyDeadInputsTest::destroy,
         delete: |p0| unsafe {
@@ -1461,9 +1432,9 @@ impl DeadCodeEliminationTestMergeWithOnlyDeadInputsTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 169,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -1501,7 +1472,7 @@ impl DeadCodeEliminationTestMergeWithOnlyDeadInputsTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -1519,7 +1490,7 @@ impl DeadCodeEliminationTestMergeWithOnlyDeadInputsTest {
                                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc",
                                             ),
                                             175,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -1547,8 +1518,9 @@ impl DeadCodeEliminationTestMergeWithOnlyDeadInputsTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -1586,7 +1558,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_ONLY_DEAD_INPUTS_TEST_TEST_INFO
 
 pub unsafe fn start_dead_code_elimination_test_merge_with_only_dead_inputs_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_ONLY_DEAD_INPUTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeWithOnlyDeadInputs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 167), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 167), UniquePtrDeadCodeEliminationTestMergeWithOnlyDeadInputsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestMergeWithOnlyDeadInputsTest>, UniquePtrDeadCodeEliminationTestMergeWithOnlyDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestMergeWithOnlyDeadInputsTest>::new_dead_code_elimination_test_merge_with_only_dead_inputs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeWithOnlyDeadInputs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 167), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 167), UniquePtrDeadCodeEliminationTestMergeWithOnlyDeadInputsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestMergeWithOnlyDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestMergeWithOnlyDeadInputsTest>::new_dead_code_elimination_test_merge_with_only_dead_inputs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1619,7 +1591,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_ONLY_DEAD_INPUTS_TEST_VTABLE: r
     rt::VTable<DeadCodeEliminationTestMergeWithOnlyDeadInputsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestMergeWithOnlyDeadInputsTestVtable {
         destroy: DeadCodeEliminationTestMergeWithOnlyDeadInputsTest::destroy,
         delete: |p0| unsafe {
@@ -1643,7 +1615,7 @@ impl DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         let v0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let v1 = GraphTest::parameter(this as *mut GraphTest, 1);
-        let c0 = TFGraph::new_node_node_node_operator_3(
+        let c0 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v0,
@@ -1654,34 +1626,34 @@ impl DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::dead(GraphTest::common(this as *mut GraphTest)),
         );
-        let e0 = TFGraph::new_node_node_node_operator_3(
+        let e0 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v0,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             c0,
         );
-        let e1 = TFGraph::new_node_node_node_operator_3(
+        let e1 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v1,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             c1,
         );
-        let merge = TFGraph::new_node_node_operator_node(
+        let merge = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
             c0,
             c1,
         );
-        let phi = TFGraph::new_node_node_node_operator_3(
+        let phi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 2),
             v0,
             v1,
             merge,
         );
-        let ephi = TFGraph::new_node_node_node_operator_3(
+        let ephi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 2),
             e0,
@@ -1709,7 +1681,7 @@ impl DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 194,
                 c"editor".as_ptr(),
@@ -1736,7 +1708,7 @@ impl DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 195,
                 c"editor".as_ptr(),
@@ -1752,7 +1724,7 @@ impl DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -1768,7 +1740,7 @@ impl DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         197,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1786,7 +1758,7 @@ impl DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"c0".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -1819,7 +1791,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_ONE_LIVE_AND_ONE_DEAD_INPUT_TES
 
 pub unsafe fn start_dead_code_elimination_test_merge_with_one_live_and_one_dead_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_ONE_LIVE_AND_ONE_DEAD_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeWithOneLiveAndOneDeadInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 181), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 181), UniquePtrDeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest>, UniquePtrDeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest>::new_dead_code_elimination_test_merge_with_one_live_and_one_dead_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeWithOneLiveAndOneDeadInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 181), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 181), UniquePtrDeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest>::new_dead_code_elimination_test_merge_with_one_live_and_one_dead_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1852,7 +1824,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_ONE_LIVE_AND_ONE_DEAD_INPUT_TES
     rt::VTable<DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTestVtable {
         destroy: DeadCodeEliminationTestMergeWithOneLiveAndOneDeadInputTest::destroy,
         delete: |p0| unsafe {
@@ -1878,7 +1850,7 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
         let v1 = GraphTest::parameter(this as *mut GraphTest, 1);
         let v2 = GraphTest::parameter(this as *mut GraphTest, 2);
         let v3 = GraphTest::parameter(this as *mut GraphTest, 3);
-        let c0 = TFGraph::new_node_node_node_operator_3(
+        let c0 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v0,
@@ -1893,7 +1865,7 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::dead(GraphTest::common(this as *mut GraphTest)),
         );
-        let c3 = TFGraph::new_node_node_node_operator_3(
+        let c3 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v3,
@@ -1901,16 +1873,16 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
             c0,
         );
         let e0 = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let e1 = TFGraph::new_node_node_node_operator_3(GraphTest::graph(this as *mut GraphTest), OP0.p(), v1, e0, c0);
-        let e2 = TFGraph::new_node_node_node_operator_3(GraphTest::graph(this as *mut GraphTest), OP0.p(), v2, e1, c0);
-        let e3 = TFGraph::new_node_node_node_operator_3(
+        let e1 = TFGraph::new_node_with_3_nodes(GraphTest::graph(this as *mut GraphTest), OP0.p(), v1, e0, c0);
+        let e2 = TFGraph::new_node_with_3_nodes(GraphTest::graph(this as *mut GraphTest), OP0.p(), v2, e1, c0);
+        let e3 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v3,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             c3,
         );
-        let merge = TFGraph::new_node_node_node_node_16(
+        let merge = TFGraph::new_node_with_4_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 4),
             c0,
@@ -1918,7 +1890,7 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
             c2,
             c3,
         );
-        let phi = TFGraph::new_node_node_node_node_15(
+        let phi = TFGraph::new_node_with_5_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 4),
             v0,
@@ -1927,7 +1899,7 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
             v3,
             merge,
         );
-        let ephi = TFGraph::new_node_node_node_node_15(
+        let ephi = TFGraph::new_node_with_5_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 4),
             e0,
@@ -1944,15 +1916,8 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
                 <Matcher<*mut Node>>::construct_from_value(t.p(), phi);
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                tuple_1_2<*mut Node>,
-                function<*const __policy_storage, *mut Node>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
+                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 222,
                 c"editor".as_ptr(),
@@ -1966,15 +1931,8 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
                 <Matcher<*mut Node>>::construct_from_value(t.p(), ephi);
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                tuple_1_2<*mut Node>,
-                function<*const __policy_storage, *mut Node>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
+                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 223,
                 c"editor".as_ptr(),
@@ -1990,7 +1948,7 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -2006,7 +1964,7 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         225,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2046,8 +2004,9 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2105,8 +2064,9 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_6.live(), c"phi".as_ptr(), &raw const phi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2156,8 +2116,9 @@ impl DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_5.live(), c"ephi".as_ptr(), &raw const ephi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2186,7 +2147,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_TWO_LIVE_AND_TWO_DEAD_INPUTS_TE
 
 pub unsafe fn start_dead_code_elimination_test_merge_with_two_live_and_two_dead_inputs_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_TWO_LIVE_AND_TWO_DEAD_INPUTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeWithTwoLiveAndTwoDeadInputs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 202), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 202), UniquePtrDeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest>, UniquePtrDeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest>::new_dead_code_elimination_test_merge_with_two_live_and_two_dead_inputs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeWithTwoLiveAndTwoDeadInputs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 202), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 202), UniquePtrDeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest>::new_dead_code_elimination_test_merge_with_two_live_and_two_dead_inputs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2219,7 +2180,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_MERGE_WITH_TWO_LIVE_AND_TWO_DEAD_INPUTS_TE
     rt::VTable<DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTestVtable {
         destroy: DeadCodeEliminationTestMergeWithTwoLiveAndTwoDeadInputsTest::destroy,
         delete: |p0| unsafe {
@@ -2259,9 +2220,9 @@ impl DeadCodeEliminationTestLoopWithDeadFirstInputTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 239,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -2302,7 +2263,7 @@ impl DeadCodeEliminationTestLoopWithDeadFirstInputTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -2320,7 +2281,7 @@ impl DeadCodeEliminationTestLoopWithDeadFirstInputTest {
                                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc",
                                             ),
                                             246,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -2348,8 +2309,9 @@ impl DeadCodeEliminationTestLoopWithDeadFirstInputTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -2387,7 +2349,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_DEAD_FIRST_INPUT_TEST_TEST_INFO:
 
 pub unsafe fn start_dead_code_elimination_test_loop_with_dead_first_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_DEAD_FIRST_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopWithDeadFirstInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 237), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 237), UniquePtrDeadCodeEliminationTestLoopWithDeadFirstInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestLoopWithDeadFirstInputTest>, UniquePtrDeadCodeEliminationTestLoopWithDeadFirstInputTest>(TestFactoryImpl::<DeadCodeEliminationTestLoopWithDeadFirstInputTest>::new_dead_code_elimination_test_loop_with_dead_first_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopWithDeadFirstInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 237), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 237), UniquePtrDeadCodeEliminationTestLoopWithDeadFirstInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestLoopWithDeadFirstInputTest>(TestFactoryImpl::<DeadCodeEliminationTestLoopWithDeadFirstInputTest>::new_dead_code_elimination_test_loop_with_dead_first_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2420,7 +2382,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_DEAD_FIRST_INPUT_TEST_VTABLE: rt
     rt::VTable<DeadCodeEliminationTestLoopWithDeadFirstInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestLoopWithDeadFirstInputTestVtable {
         destroy: DeadCodeEliminationTestLoopWithDeadFirstInputTest::destroy,
         delete: |p0| unsafe {
@@ -2457,9 +2419,9 @@ impl DeadCodeEliminationTestLoopWithOnlyDeadInputsTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 254,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -2498,7 +2460,7 @@ impl DeadCodeEliminationTestLoopWithOnlyDeadInputsTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -2516,7 +2478,7 @@ impl DeadCodeEliminationTestLoopWithOnlyDeadInputsTest {
                                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc",
                                             ),
                                             260,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -2544,8 +2506,9 @@ impl DeadCodeEliminationTestLoopWithOnlyDeadInputsTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -2583,7 +2546,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_ONLY_DEAD_INPUTS_TEST_TEST_INFO:
 
 pub unsafe fn start_dead_code_elimination_test_loop_with_only_dead_inputs_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_ONLY_DEAD_INPUTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopWithOnlyDeadInputs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 252)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 252), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 252), UniquePtrDeadCodeEliminationTestLoopWithOnlyDeadInputsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestLoopWithOnlyDeadInputsTest>, UniquePtrDeadCodeEliminationTestLoopWithOnlyDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestLoopWithOnlyDeadInputsTest>::new_dead_code_elimination_test_loop_with_only_dead_inputs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopWithOnlyDeadInputs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 252)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 252), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 252), UniquePtrDeadCodeEliminationTestLoopWithOnlyDeadInputsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestLoopWithOnlyDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestLoopWithOnlyDeadInputsTest>::new_dead_code_elimination_test_loop_with_only_dead_inputs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2614,7 +2577,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_ONLY_DEAD_INPUTS_TEST_VTABLE: rt
     rt::VTable<DeadCodeEliminationTestLoopWithOnlyDeadInputsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestLoopWithOnlyDeadInputsTestVtable {
         destroy: DeadCodeEliminationTestLoopWithOnlyDeadInputsTest::destroy,
         delete: |p0| unsafe {
@@ -2638,7 +2601,7 @@ impl DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         let v0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let v1 = GraphTest::parameter(this as *mut GraphTest, 1);
-        let c0 = TFGraph::new_node_node_node_operator_3(
+        let c0 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v0,
@@ -2649,41 +2612,41 @@ impl DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::dead(GraphTest::common(this as *mut GraphTest)),
         );
-        let e0 = TFGraph::new_node_node_node_operator_3(
+        let e0 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v0,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             c0,
         );
-        let e1 = TFGraph::new_node_node_node_operator_3(
+        let e1 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v1,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             c1,
         );
-        let loop_ = TFGraph::new_node_node_operator_node(
+        let loop_ = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 2, &FeedbackSource::new()),
             c0,
             c1,
         );
-        let phi = TFGraph::new_node_node_node_operator_3(
+        let phi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 2),
             v0,
             v1,
             loop_,
         );
-        let ephi = TFGraph::new_node_node_node_operator_3(
+        let ephi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 2),
             e0,
             e1,
             loop_,
         );
-        let terminate = TFGraph::new_node_node_operator_node(
+        let terminate = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::terminate(GraphTest::common(this as *mut GraphTest)),
             ephi,
@@ -2710,7 +2673,7 @@ impl DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 280,
                 c"editor".as_ptr(),
@@ -2737,7 +2700,7 @@ impl DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 281,
                 c"editor".as_ptr(),
@@ -2764,7 +2727,7 @@ impl DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 282,
                 c"editor".as_ptr(),
@@ -2779,7 +2742,7 @@ impl DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest {
         assert_true!(r.changed(), c"../../test/unittests/compiler/dead-code-elimination-unittest.cc", c"r.Changed()");
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"c0".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -2812,7 +2775,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_ONE_LIVE_AND_ONE_DEAD_INPUT_TEST
 
 pub unsafe fn start_dead_code_elimination_test_loop_with_one_live_and_one_dead_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_ONE_LIVE_AND_ONE_DEAD_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopWithOneLiveAndOneDeadInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 266)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 266), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 266), UniquePtrDeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest>, UniquePtrDeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest>::new_dead_code_elimination_test_loop_with_one_live_and_one_dead_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopWithOneLiveAndOneDeadInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 266)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 266), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 266), UniquePtrDeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest>(TestFactoryImpl::<DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest>::new_dead_code_elimination_test_loop_with_one_live_and_one_dead_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2844,7 +2807,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_ONE_LIVE_AND_ONE_DEAD_INPUT_TEST
     rt::VTable<DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTestVtable {
         destroy: DeadCodeEliminationTestLoopWithOneLiveAndOneDeadInputTest::destroy,
         delete: |p0| unsafe {
@@ -2870,7 +2833,7 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
         let v1 = GraphTest::parameter(this as *mut GraphTest, 1);
         let v2 = GraphTest::parameter(this as *mut GraphTest, 2);
         let v3 = GraphTest::parameter(this as *mut GraphTest, 3);
-        let c0 = TFGraph::new_node_node_node_operator_3(
+        let c0 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v0,
@@ -2885,7 +2848,7 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::dead(GraphTest::common(this as *mut GraphTest)),
         );
-        let c3 = TFGraph::new_node_node_node_operator_3(
+        let c3 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v3,
@@ -2893,16 +2856,16 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
             c0,
         );
         let e0 = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let e1 = TFGraph::new_node_node_node_operator_3(GraphTest::graph(this as *mut GraphTest), OP0.p(), v1, e0, c0);
-        let e2 = TFGraph::new_node_node_node_operator_3(GraphTest::graph(this as *mut GraphTest), OP0.p(), v2, e1, c0);
-        let e3 = TFGraph::new_node_node_node_operator_3(
+        let e1 = TFGraph::new_node_with_3_nodes(GraphTest::graph(this as *mut GraphTest), OP0.p(), v1, e0, c0);
+        let e2 = TFGraph::new_node_with_3_nodes(GraphTest::graph(this as *mut GraphTest), OP0.p(), v2, e1, c0);
+        let e3 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             OP0.p(),
             v3,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             c3,
         );
-        let loop_ = TFGraph::new_node_node_node_node_16(
+        let loop_ = TFGraph::new_node_with_4_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 4, &FeedbackSource::new()),
             c0,
@@ -2910,7 +2873,7 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
             c2,
             c3,
         );
-        let phi = TFGraph::new_node_node_node_node_15(
+        let phi = TFGraph::new_node_with_5_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 4),
             v0,
@@ -2919,7 +2882,7 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
             v3,
             loop_,
         );
-        let ephi = TFGraph::new_node_node_node_node_15(
+        let ephi = TFGraph::new_node_with_5_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 4),
             e0,
@@ -2936,15 +2899,8 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
                 <Matcher<*mut Node>>::construct_from_value(t.p(), phi);
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                tuple_1_2<*mut Node>,
-                function<*const __policy_storage, *mut Node>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
+                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 309,
                 c"editor".as_ptr(),
@@ -2958,15 +2914,8 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
                 <Matcher<*mut Node>>::construct_from_value(t.p(), ephi);
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                tuple_1_2<*mut Node>,
-                function<*const __policy_storage, *mut Node>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
+                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                 310,
                 c"editor".as_ptr(),
@@ -2982,7 +2931,7 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -2998,7 +2947,7 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         312,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3038,8 +2987,9 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3097,8 +3047,9 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_6.live(), c"phi".as_ptr(), &raw const phi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3148,8 +3099,9 @@ impl DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_5.live(), c"ephi".as_ptr(), &raw const ephi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3178,7 +3130,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_TWO_LIVE_AND_TWO_DEAD_INPUTS_TES
 
 pub unsafe fn start_dead_code_elimination_test_loop_with_two_live_and_two_dead_inputs_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_TWO_LIVE_AND_TWO_DEAD_INPUTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopWithTwoLiveAndTwoDeadInputs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 289), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 289), UniquePtrDeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest>, UniquePtrDeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest>::new_dead_code_elimination_test_loop_with_two_live_and_two_dead_inputs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopWithTwoLiveAndTwoDeadInputs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 289), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 289), UniquePtrDeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest>(TestFactoryImpl::<DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest>::new_dead_code_elimination_test_loop_with_two_live_and_two_dead_inputs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3211,7 +3163,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_LOOP_WITH_TWO_LIVE_AND_TWO_DEAD_INPUTS_TES
     rt::VTable<DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTestVtable {
         destroy: DeadCodeEliminationTestLoopWithTwoLiveAndTwoDeadInputsTest::destroy,
         delete: |p0| unsafe {
@@ -3248,9 +3200,9 @@ impl DeadCodeEliminationTestPhiWithDeadControlInputTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                             326,
-                            Message::shl_2::<MachineRepresentation>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<4>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -3280,9 +3232,9 @@ impl DeadCodeEliminationTestPhiWithDeadControlInputTest {
                                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"
                                                     .as_ptr(),
                                                 327,
-                                                Message::shl::<i32>(
-                                                    Message::shl_i8_array::<4>(
-                                                        Message::shl_i8_array::<12>(
+                                                Message::shl(
+                                                    Message::shl_i8_array(
+                                                        Message::shl_i8_array(
                                                             {
                                                                 Message::construct(t.p());
                                                                 t.live()
@@ -3326,7 +3278,7 @@ impl DeadCodeEliminationTestPhiWithDeadControlInputTest {
                                                 rt::scoped!(
                                                     AssertionResultExpectation,
                                                     gtest_are_ = AssertionResultExpectation {
-                                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                                         expected_result: true
                                                     }
                                                 );
@@ -3337,7 +3289,7 @@ impl DeadCodeEliminationTestPhiWithDeadControlInputTest {
                                                         rt::temp!(t_3, AssertHelper);
                                                         Message::construct(t.p());
                                                         let a = t.live() as *const Message;
-                                                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"), 334, string::to_string_view({
+                                                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"), 334, string::to_basic_string_view({
                                                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                             t_2.live()
                                                         }));
@@ -3361,8 +3313,9 @@ impl DeadCodeEliminationTestPhiWithDeadControlInputTest {
                                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                                         *mut Node,
                                                         *mut Node,
-                                                        0,
                                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                                        0,
+                                                        (),
                                                     >(
                                                         &raw mut gtest_ar,
                                                         t_2.live(),
@@ -3402,7 +3355,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_PHI_WITH_DEAD_CONTROL_INPUT_TEST_TEST_INFO
 
 pub unsafe fn start_dead_code_elimination_test_phi_with_dead_control_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_PHI_WITH_DEAD_CONTROL_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiWithDeadControlInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 324)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 324), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 324), UniquePtrDeadCodeEliminationTestPhiWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestPhiWithDeadControlInputTest>, UniquePtrDeadCodeEliminationTestPhiWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestPhiWithDeadControlInputTest>::new_dead_code_elimination_test_phi_with_dead_control_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiWithDeadControlInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 324)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 324), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 324), UniquePtrDeadCodeEliminationTestPhiWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestPhiWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestPhiWithDeadControlInputTest>::new_dead_code_elimination_test_phi_with_dead_control_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3435,7 +3388,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_PHI_WITH_DEAD_CONTROL_INPUT_TEST_VTABLE: r
     rt::VTable<DeadCodeEliminationTestPhiWithDeadControlInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestPhiWithDeadControlInputTestVtable {
         destroy: DeadCodeEliminationTestPhiWithDeadControlInputTest::destroy,
         delete: |p0| unsafe {
@@ -3475,9 +3428,9 @@ impl DeadCodeEliminationTestEffectPhiWithDeadControlInputTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(),
                                 347,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -3517,7 +3470,7 @@ impl DeadCodeEliminationTestEffectPhiWithDeadControlInputTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -3535,7 +3488,7 @@ impl DeadCodeEliminationTestEffectPhiWithDeadControlInputTest {
                                                 c"../../test/unittests/compiler/dead-code-elimination-unittest.cc",
                                             ),
                                             354,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3563,8 +3516,9 @@ impl DeadCodeEliminationTestEffectPhiWithDeadControlInputTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -3602,7 +3556,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_EFFECT_PHI_WITH_DEAD_CONTROL_INPUT_TEST_TE
 
 pub unsafe fn start_dead_code_elimination_test_effect_phi_with_dead_control_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_EFFECT_PHI_WITH_DEAD_CONTROL_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EffectPhiWithDeadControlInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 345), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 345), UniquePtrDeadCodeEliminationTestEffectPhiWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestEffectPhiWithDeadControlInputTest>, UniquePtrDeadCodeEliminationTestEffectPhiWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestEffectPhiWithDeadControlInputTest>::new_dead_code_elimination_test_effect_phi_with_dead_control_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EffectPhiWithDeadControlInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 345), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 345), UniquePtrDeadCodeEliminationTestEffectPhiWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestEffectPhiWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestEffectPhiWithDeadControlInputTest>::new_dead_code_elimination_test_effect_phi_with_dead_control_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3636,7 +3590,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_EFFECT_PHI_WITH_DEAD_CONTROL_INPUT_TEST_VT
     rt::VTable<DeadCodeEliminationTestEffectPhiWithDeadControlInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestEffectPhiWithDeadControlInputTestVtable {
         destroy: DeadCodeEliminationTestEffectPhiWithDeadControlInputTest::destroy,
         delete: |p0| unsafe {
@@ -3663,7 +3617,7 @@ impl DeadCodeEliminationTestTerminateWithDeadControlInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         let r = DeadCodeEliminationTest::reduce(
             this as *mut DeadCodeEliminationTest,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::terminate(GraphTest::common(this as *mut GraphTest)),
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
@@ -3677,7 +3631,7 @@ impl DeadCodeEliminationTestTerminateWithDeadControlInputTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -3693,7 +3647,7 @@ impl DeadCodeEliminationTestTerminateWithDeadControlInputTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc"),
                         368,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3721,8 +3675,9 @@ impl DeadCodeEliminationTestTerminateWithDeadControlInputTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3751,7 +3706,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_TERMINATE_WITH_DEAD_CONTROL_INPUT_TEST_TES
 
 pub unsafe fn start_dead_code_elimination_test_terminate_with_dead_control_input_test_test_info() {
     *DEAD_CODE_ELIMINATION_TEST_TERMINATE_WITH_DEAD_CONTROL_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateWithDeadControlInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 364)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 364), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 364), UniquePtrDeadCodeEliminationTestTerminateWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeadCodeEliminationTestTerminateWithDeadControlInputTest>, UniquePtrDeadCodeEliminationTestTerminateWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestTerminateWithDeadControlInputTest>::new_dead_code_elimination_test_terminate_with_dead_control_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeadCodeEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateWithDeadControlInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 364)).0, get_type_id_dead_code_elimination_test(), SuiteApiResolver::<DeadCodeEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 364), SuiteApiResolver::<DeadCodeEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/dead-code-elimination-unittest.cc".as_ptr(), 364), UniquePtrDeadCodeEliminationTestTerminateWithDeadControlInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeadCodeEliminationTestTerminateWithDeadControlInputTest>(TestFactoryImpl::<DeadCodeEliminationTestTerminateWithDeadControlInputTest>::new_dead_code_elimination_test_terminate_with_dead_control_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3785,7 +3740,7 @@ pub static DEAD_CODE_ELIMINATION_TEST_TERMINATE_WITH_DEAD_CONTROL_INPUT_TEST_VTA
     rt::VTable<DeadCodeEliminationTestTerminateWithDeadControlInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeadCodeEliminationTestTerminateWithDeadControlInputTestVtable {
         destroy: DeadCodeEliminationTestTerminateWithDeadControlInputTest::destroy,
         delete: |p0| unsafe {

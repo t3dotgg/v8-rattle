@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/division-by-constant-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrDivisionByConstantSigned32Test, UniquePtrDivisionByConstantSigned64Test,
     UniquePtrDivisionByConstantUnsigned32Test, UniquePtrDivisionByConstantUnsigned64Test, allocator, make_unique,
@@ -14,8 +15,7 @@ use crate::src::base::division_by_constant::{
     MagicNumbersForDivision, signed_division_by_constant_u32, signed_division_by_constant_usize,
     unsigned_division_by_constant_u32, unsigned_division_by_constant_usize,
 };
-use crate::src::base::logging::Shl;
-use crate::src::base::string_format::PrintArrayType;
+use crate::src::base::string_format::OpShl;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -29,16 +29,13 @@ use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_
 
 // Check all examples from table 10-1 of "Hacker's Delight".
 
-pub unsafe fn print_u32<T: Copy>(os: *mut ostream, mag: *const MagicNumbersForDivision<T>) -> *mut ostream
-where
-    ostream: Shl<T>,
-{
+pub unsafe fn print_u32(os: *mut ostream, mag: *const MagicNumbersForDivision<u32>) -> *mut ostream {
     print_str(
         ostream::shl_bool(
             print_str(
                 ostream::shl_u32(
                     print_str(
-                        <ostream as Shl<T>>::shl(print_str(os, c"{ multiplier: ".as_ptr()), (*mag).multiplier),
+                        ostream::shl_u32(print_str(os, c"{ multiplier: ".as_ptr()), (*mag).multiplier),
                         c", shift: ".as_ptr(),
                     ),
                     (*mag).shift,
@@ -51,13 +48,27 @@ where
     )
 }
 
-impl<T: Copy> PrintArrayType<*const MagicNumbersForDivision<T>, T> for *mut ostream
-where
-    ostream: Shl<T>,
-{
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, mag: *const MagicNumbersForDivision<T>) -> Self { print_u32::<T>(os, mag) }
+pub unsafe fn print_usize(os: *mut ostream, mag: *const MagicNumbersForDivision<usize>) -> *mut ostream {
+    print_str(
+        ostream::shl_bool(
+            print_str(
+                ostream::shl_u32(
+                    print_str(
+                        ostream::shl_usize(print_str(os, c"{ multiplier: ".as_ptr()), (*mag).multiplier),
+                        c", shift: ".as_ptr(),
+                    ),
+                    (*mag).shift,
+                ),
+                c", add: ".as_ptr(),
+            ),
+            (*mag).add,
+        ),
+        c" }".as_ptr(),
+    )
 }
+
+rt::forward!(*mut ostream as OpShl<*const MagicNumbersForDivision<u32>, u32>: op_shl(os: Self, mag: *const MagicNumbersForDivision<u32>) -> Self = print_u32);
+rt::forward!(*mut ostream as OpShl<*const MagicNumbersForDivision<usize>, usize>: op_shl(os: Self, mag: *const MagicNumbersForDivision<usize>) -> Self = print_usize);
 
 pub unsafe fn s32(d: i32) -> MagicNumbersForDivision<u32> { signed_division_by_constant_u32(d as u32) }
 
@@ -77,7 +88,7 @@ impl DivisionByConstantSigned32Test {
     pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x99999999U, 1, false)".as_ptr(),
                 c"s32(-5)".as_ptr(),
@@ -104,7 +115,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x55555555U, 1, false)".as_ptr(),
                 c"s32(-3)".as_ptr(),
@@ -135,7 +146,7 @@ impl DivisionByConstantSigned32Test {
             d = d.wrapping_mul(2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+                EqHelper::compare_4(
                     &raw mut gtest_ar,
                     c"M32(0x7FFFFFFFU, k - 1, false)".as_ptr(),
                     c"s32(d)".as_ptr(),
@@ -166,7 +177,7 @@ impl DivisionByConstantSigned32Test {
         while k <= (32i32 - 2) as u32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+                EqHelper::compare_4(
                     &raw mut gtest_ar,
                     c"M32(0x80000001U, k - 1, false)".as_ptr(),
                     c"s32(1 << k)".as_ptr(),
@@ -195,7 +206,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x55555556U, 0, false)".as_ptr(),
                 c"s32(3)".as_ptr(),
@@ -222,7 +233,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x66666667U, 1, false)".as_ptr(),
                 c"s32(5)".as_ptr(),
@@ -249,7 +260,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x2AAAAAABU, 0, false)".as_ptr(),
                 c"s32(6)".as_ptr(),
@@ -276,7 +287,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x92492493U, 2, false)".as_ptr(),
                 c"s32(7)".as_ptr(),
@@ -303,7 +314,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x38E38E39U, 1, false)".as_ptr(),
                 c"s32(9)".as_ptr(),
@@ -330,7 +341,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x66666667U, 2, false)".as_ptr(),
                 c"s32(10)".as_ptr(),
@@ -357,7 +368,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x2E8BA2E9U, 1, false)".as_ptr(),
                 c"s32(11)".as_ptr(),
@@ -384,7 +395,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x2AAAAAABU, 1, false)".as_ptr(),
                 c"s32(12)".as_ptr(),
@@ -411,7 +422,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x51EB851FU, 3, false)".as_ptr(),
                 c"s32(25)".as_ptr(),
@@ -438,7 +449,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x10624DD3U, 3, false)".as_ptr(),
                 c"s32(125)".as_ptr(),
@@ -465,7 +476,7 @@ impl DivisionByConstantSigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x68DB8BADU, 8, false)".as_ptr(),
                 c"s32(625)".as_ptr(),
@@ -498,12 +509,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Signed32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -521,10 +532,7 @@ pub unsafe fn start_test_info() {
                 45,
             ),
             UniquePtrDivisionByConstantSigned32Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DivisionByConstantSigned32Test>,
-                    UniquePtrDivisionByConstantSigned32Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDivisionByConstantSigned32Test>(
                     TestFactoryImpl::<DivisionByConstantSigned32Test>::new_division_by_constant_signed32_test(),
                 ))
                 .0,
@@ -558,7 +566,7 @@ pub struct DivisionByConstantSigned32TestVtable {
 pub static DIVISION_BY_CONSTANT_SIGNED32_TEST_VTABLE: rt::Const<(rt::VTable<DivisionByConstantSigned32TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DivisionByConstantSigned32TestVtable {
             destroy: DivisionByConstantSigned32Test::destroy,
             delete: |p0| unsafe {
@@ -582,7 +590,7 @@ impl DivisionByConstantUnsigned32Test {
     pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x00000000U, 0, true)".as_ptr(),
                 c"u32(1)".as_ptr(),
@@ -611,7 +619,7 @@ impl DivisionByConstantUnsigned32Test {
         while k <= 30 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+                EqHelper::compare_4(
                     &raw mut gtest_ar,
                     c"M32(1U << (32 - k), 0, false)".as_ptr(),
                     c"u32(1U << k)".as_ptr(),
@@ -640,7 +648,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0xAAAAAAABU, 1, false)".as_ptr(),
                 c"u32(3)".as_ptr(),
@@ -667,7 +675,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0xCCCCCCCDU, 2, false)".as_ptr(),
                 c"u32(5)".as_ptr(),
@@ -694,7 +702,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0xAAAAAAABU, 2, false)".as_ptr(),
                 c"u32(6)".as_ptr(),
@@ -721,7 +729,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x24924925U, 3, true)".as_ptr(),
                 c"u32(7)".as_ptr(),
@@ -748,7 +756,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x38E38E39U, 1, false)".as_ptr(),
                 c"u32(9)".as_ptr(),
@@ -775,7 +783,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0xCCCCCCCDU, 3, false)".as_ptr(),
                 c"u32(10)".as_ptr(),
@@ -802,7 +810,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0xBA2E8BA3U, 3, false)".as_ptr(),
                 c"u32(11)".as_ptr(),
@@ -829,7 +837,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0xAAAAAAABU, 3, false)".as_ptr(),
                 c"u32(12)".as_ptr(),
@@ -856,7 +864,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x51EB851FU, 3, false)".as_ptr(),
                 c"u32(25)".as_ptr(),
@@ -883,7 +891,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0x10624DD3U, 3, false)".as_ptr(),
                 c"u32(125)".as_ptr(),
@@ -910,7 +918,7 @@ impl DivisionByConstantUnsigned32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M32(0xD1B71759U, 9, false)".as_ptr(),
                 c"u32(625)".as_ptr(),
@@ -943,12 +951,12 @@ pub static DIVISION_BY_CONSTANT_UNSIGNED32_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_division_by_constant_unsigned32_test_test_info() {
     *DIVISION_BY_CONSTANT_UNSIGNED32_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unsigned32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -966,10 +974,7 @@ pub unsafe fn start_division_by_constant_unsigned32_test_test_info() {
                 70,
             ),
             UniquePtrDivisionByConstantUnsigned32Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DivisionByConstantUnsigned32Test>,
-                    UniquePtrDivisionByConstantUnsigned32Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDivisionByConstantUnsigned32Test>(
                     TestFactoryImpl::<DivisionByConstantUnsigned32Test>::new_division_by_constant_unsigned32_test(),
                 ))
                 .0,
@@ -1004,7 +1009,7 @@ pub static DIVISION_BY_CONSTANT_UNSIGNED32_TEST_VTABLE: rt::Const<(
     rt::VTable<DivisionByConstantUnsigned32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DivisionByConstantUnsigned32TestVtable {
         destroy: DivisionByConstantUnsigned32Test::destroy,
         delete: |p0| unsafe {
@@ -1028,7 +1033,7 @@ impl DivisionByConstantSigned64Test {
     pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x9999999999999999ULL, 1, false)".as_ptr(),
                 c"s64(-5)".as_ptr(),
@@ -1055,7 +1060,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x5555555555555555ULL, 1, false)".as_ptr(),
                 c"s64(-3)".as_ptr(),
@@ -1086,7 +1091,7 @@ impl DivisionByConstantSigned64Test {
             d = d.wrapping_mul(2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+                EqHelper::compare_4(
                     &raw mut gtest_ar,
                     c"M64(0x7FFFFFFFFFFFFFFFULL, k - 1, false)".as_ptr(),
                     c"s64(d)".as_ptr(),
@@ -1117,7 +1122,7 @@ impl DivisionByConstantSigned64Test {
         while k <= (64i32 - 2) as u32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+                EqHelper::compare_4(
                     &raw mut gtest_ar,
                     c"M64(0x8000000000000001ULL, k - 1, false)".as_ptr(),
                     c"s64(1LL << k)".as_ptr(),
@@ -1146,7 +1151,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x5555555555555556ULL, 0, false)".as_ptr(),
                 c"s64(3)".as_ptr(),
@@ -1173,7 +1178,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x6666666666666667ULL, 1, false)".as_ptr(),
                 c"s64(5)".as_ptr(),
@@ -1200,7 +1205,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x2AAAAAAAAAAAAAABULL, 0, false)".as_ptr(),
                 c"s64(6)".as_ptr(),
@@ -1227,7 +1232,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x4924924924924925ULL, 1, false)".as_ptr(),
                 c"s64(7)".as_ptr(),
@@ -1254,7 +1259,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x1C71C71C71C71C72ULL, 0, false)".as_ptr(),
                 c"s64(9)".as_ptr(),
@@ -1281,7 +1286,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x6666666666666667ULL, 2, false)".as_ptr(),
                 c"s64(10)".as_ptr(),
@@ -1308,7 +1313,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x2E8BA2E8BA2E8BA3ULL, 1, false)".as_ptr(),
                 c"s64(11)".as_ptr(),
@@ -1335,7 +1340,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x2AAAAAAAAAAAAAABULL, 1, false)".as_ptr(),
                 c"s64(12)".as_ptr(),
@@ -1362,7 +1367,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0xA3D70A3D70A3D70BULL, 4, false)".as_ptr(),
                 c"s64(25)".as_ptr(),
@@ -1389,7 +1394,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x20C49BA5E353F7CFULL, 4, false)".as_ptr(),
                 c"s64(125)".as_ptr(),
@@ -1416,7 +1421,7 @@ impl DivisionByConstantSigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x346DC5D63886594BULL, 7, false)".as_ptr(),
                 c"s64(625)".as_ptr(),
@@ -1449,12 +1454,12 @@ pub static DIVISION_BY_CONSTANT_SIGNED64_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_division_by_constant_signed64_test_test_info() {
     *DIVISION_BY_CONSTANT_SIGNED64_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Signed64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1472,10 +1477,7 @@ pub unsafe fn start_division_by_constant_signed64_test_test_info() {
                 89,
             ),
             UniquePtrDivisionByConstantSigned64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DivisionByConstantSigned64Test>,
-                    UniquePtrDivisionByConstantSigned64Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDivisionByConstantSigned64Test>(
                     TestFactoryImpl::<DivisionByConstantSigned64Test>::new_division_by_constant_signed64_test(),
                 ))
                 .0,
@@ -1509,7 +1511,7 @@ pub struct DivisionByConstantSigned64TestVtable {
 pub static DIVISION_BY_CONSTANT_SIGNED64_TEST_VTABLE: rt::Const<(rt::VTable<DivisionByConstantSigned64TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DivisionByConstantSigned64TestVtable {
             destroy: DivisionByConstantSigned64Test::destroy,
             delete: |p0| unsafe {
@@ -1533,7 +1535,7 @@ impl DivisionByConstantUnsigned64Test {
     pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x0000000000000000ULL, 0, true)".as_ptr(),
                 c"u64(1)".as_ptr(),
@@ -1562,11 +1564,11 @@ impl DivisionByConstantUnsigned64Test {
         while k <= (64i32 - 2) as u32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+                EqHelper::compare_4(
                     &raw mut gtest_ar,
                     c"M64(1ULL << (64 - k), 0, false)".as_ptr(),
                     c"u64(1ULL << k)".as_ptr(),
-                    &MagicNumbersForDivision::<usize>::new(1u64.wrapping_shl(64 - k) as usize, 0, false),
+                    &MagicNumbersForDivision::new(1u64.wrapping_shl(64 - k) as usize, 0, false),
                     &u64_((1u64 << k) as usize),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1591,7 +1593,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0xAAAAAAAAAAAAAAABULL, 1, false)".as_ptr(),
                 c"u64(3)".as_ptr(),
@@ -1618,7 +1620,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0xCCCCCCCCCCCCCCCDULL, 2, false)".as_ptr(),
                 c"u64(5)".as_ptr(),
@@ -1645,7 +1647,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0xAAAAAAAAAAAAAAABULL, 2, false)".as_ptr(),
                 c"u64(6)".as_ptr(),
@@ -1672,7 +1674,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x2492492492492493ULL, 3, true)".as_ptr(),
                 c"u64(7)".as_ptr(),
@@ -1699,7 +1701,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0xE38E38E38E38E38FULL, 3, false)".as_ptr(),
                 c"u64(9)".as_ptr(),
@@ -1726,7 +1728,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0xCCCCCCCCCCCCCCCDULL, 3, false)".as_ptr(),
                 c"u64(10)".as_ptr(),
@@ -1753,7 +1755,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x2E8BA2E8BA2E8BA3ULL, 1, false)".as_ptr(),
                 c"u64(11)".as_ptr(),
@@ -1780,7 +1782,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0xAAAAAAAAAAAAAAABULL, 3, false)".as_ptr(),
                 c"u64(12)".as_ptr(),
@@ -1807,7 +1809,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x47AE147AE147AE15ULL, 5, true)".as_ptr(),
                 c"u64(25)".as_ptr(),
@@ -1834,7 +1836,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x0624DD2F1A9FBE77ULL, 7, true)".as_ptr(),
                 c"u64(125)".as_ptr(),
@@ -1861,7 +1863,7 @@ impl DivisionByConstantUnsigned64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"M64(0x346DC5D63886594BULL, 7, false)".as_ptr(),
                 c"u64(625)".as_ptr(),
@@ -1894,12 +1896,12 @@ pub static DIVISION_BY_CONSTANT_UNSIGNED64_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_division_by_constant_unsigned64_test_test_info() {
     *DIVISION_BY_CONSTANT_UNSIGNED64_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unsigned64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1917,10 +1919,7 @@ pub unsafe fn start_division_by_constant_unsigned64_test_test_info() {
                 114,
             ),
             UniquePtrDivisionByConstantUnsigned64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DivisionByConstantUnsigned64Test>,
-                    UniquePtrDivisionByConstantUnsigned64Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDivisionByConstantUnsigned64Test>(
                     TestFactoryImpl::<DivisionByConstantUnsigned64Test>::new_division_by_constant_unsigned64_test(),
                 ))
                 .0,
@@ -1955,7 +1954,7 @@ pub static DIVISION_BY_CONSTANT_UNSIGNED64_TEST_VTABLE: rt::Const<(
     rt::VTable<DivisionByConstantUnsigned64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DivisionByConstantUnsigned64TestVtable {
         destroy: DivisionByConstantUnsigned64Test::destroy,
         delete: |p0| unsafe {

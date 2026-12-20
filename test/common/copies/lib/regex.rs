@@ -9,15 +9,16 @@
 //
 // From third_party/libc++/src/include/regex
 
+use std::ptr;
 use crate::imports::assign_locale;
 use crate::lib::algorithm::search;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter, next};
 use crate::lib::locale_dir::ctype_base;
-use crate::lib::memory::{allocator, shared_ptr};
+use crate::lib::memory::shared_ptr;
 use crate::lib::regex::{
     ECMA_SCRIPT, FULL_MATCH, MATCH_CONTINUOUS, __bracket_expression, __empty_state, __get_grammar, __owns_one_state,
-    __throw_regex_error, bitand, bitor_assign, bitor_match_flag_type, cmatch, csub_match, match_flag_type, regex,
-    regex_traits, syntax_option_type,
+    __throw_regex_error, bitand, bitor_assign, bitor_match_flag_type, cmatch, match_flag_type, regex, regex_traits,
+    syntax_option_type,
 };
 use crate::lib::string::string;
 use crate::lib::vector::vector;
@@ -41,7 +42,7 @@ impl regex {
         (*this).__marked_count = (*other).__marked_count;
         (*this).__loop_count = (*other).__loop_count;
         (*this).__open_count = (*other).__open_count;
-        <shared_ptr<__empty_state>>::assign_move(&raw mut (*this).__start, &raw mut (*other).__start);
+        shared_ptr::assign_move(&raw mut (*this).__start, &raw mut (*other).__start);
         (*this).__end = (*other).__end;
         this
     }
@@ -49,14 +50,14 @@ impl regex {
     ///     basic_regex(const basic_regex&) = default;
     ///     basic_regex(basic_regex&&) = default;
     #[inline]
-    pub unsafe fn construct_with_p_string(this: *mut Self, __p: *const string, __f: syntax_option_type) {
+    pub unsafe fn construct_with_string(this: *mut Self, __p: *const string, __f: syntax_option_type) {
         regex_traits::construct(&raw mut (*this).__traits);
         (*this).__flags = __f;
         (*this).__marked_count = 0;
         (*this).__loop_count = 0;
         (*this).__open_count = 0;
         (*this).__start = <shared_ptr<__empty_state>>::new();
-        (*this).__end = std::ptr::null_mut::<__owns_one_state>();
+        (*this).__end = ptr::null_mut();
         Self::__init_wrap_iter(this, string::begin(__p), string::end(__p));
     }
 
@@ -64,8 +65,8 @@ impl regex {
         if __get_grammar((*this).__flags) == 0 {
             bitor_assign(&raw mut (*this).__flags, ECMA_SCRIPT);
         }
-        let temp = Self::__parse::<__wrap_iter<*const i8>>(this, __first, __last);
-        if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        let temp = Self::__parse(this, __first, __last);
+        if !eq_wrap_iter_wrap_iter(temp, __last) {
             __throw_regex_error();
         }
     }
@@ -75,22 +76,22 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             if *__first.deref() as u8 == b'^' {
                 Self::__push_l_anchor(this);
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
             }
-            if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+            if !eq_wrap_iter_wrap_iter(__first, __last) {
                 __first = Self::__parse_re_expression_wrap_iter(this, __first, __last);
-                if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-                    let temp = next::<__wrap_iter<*const i8>>(__first, 1);
-                    if eq_wrap_iter_wrap_iter::<i8>(temp, __last) && *__first.deref() as u8 == b'$' {
+                if !eq_wrap_iter_wrap_iter(__first, __last) {
+                    let temp = next(__first, 1);
+                    if eq_wrap_iter_wrap_iter(temp, __last) && *__first.deref() as u8 == b'$' {
                         Self::__push_r_anchor(this);
                         __wrap_iter::<*const i8>::inc(&raw mut __first);
                     }
                 }
             }
-            if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+            if !eq_wrap_iter_wrap_iter(__first, __last) {
                 __throw_regex_error();
             }
         }
@@ -104,14 +105,14 @@ impl regex {
     ) -> __wrap_iter<*const i8> {
         let sa = (*this).__end;
         let mut temp = Self::__parse_ere_branch_wrap_iter(this, __first, __last);
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+        if eq_wrap_iter_wrap_iter(temp, __first) {
             __throw_regex_error();
         }
         __first = temp;
-        while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) && *__first.deref() as u8 == b'|' {
+        while !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() as u8 == b'|' {
             let sb = (*this).__end;
             temp = Self::__parse_ere_branch_wrap_iter(this, *__wrap_iter::<*const i8>::inc(&raw mut __first), __last);
-            if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+            if eq_wrap_iter_wrap_iter(temp, __first) {
                 __throw_regex_error();
             }
             Self::__push_alternation(this, sa, sb);
@@ -126,13 +127,13 @@ impl regex {
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
         let mut temp = Self::__parse_ere_expression_wrap_iter(this, __first, __last);
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+        if eq_wrap_iter_wrap_iter(temp, __first) {
             __throw_regex_error();
         }
         loop {
             __first = temp;
             temp = Self::__parse_ere_expression_wrap_iter(this, __first, __last);
-            if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+            if eq_wrap_iter_wrap_iter(temp, __first) {
                 break;
             }
         }
@@ -147,7 +148,7 @@ impl regex {
         let e = (*this).__end;
         let mexp_begin = (*this).__marked_count;
         let mut temp = Self::__parse_one_char_or_coll_elem_ere_wrap_iter(this, __first, __last);
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) && !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        if eq_wrap_iter_wrap_iter(temp, __first) && !eq_wrap_iter_wrap_iter(temp, __last) {
             match *temp.deref() as u8 {
                 b'^' => {
                     Self::__push_l_anchor(this);
@@ -166,7 +167,7 @@ impl regex {
                         *__wrap_iter::<*const i8>::inc(&raw mut temp),
                         __last,
                     );
-                    if eq_wrap_iter_wrap_iter::<i8>(temp, __last) || *temp.deref() as u8 != b')' {
+                    if eq_wrap_iter_wrap_iter(temp, __last) || *temp.deref() as u8 != b')' {
                         __throw_regex_error();
                     }
                     Self::__push_end_marked_subexpression(this, temp_count);
@@ -176,7 +177,7 @@ impl regex {
                 _ => {}
             }
         }
-        if !eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+        if !eq_wrap_iter_wrap_iter(temp, __first) {
             temp = Self::__parse_ere_dupl_symbol_wrap_iter(
                 this,
                 temp,
@@ -197,7 +198,7 @@ impl regex {
     ) -> __wrap_iter<*const i8> {
         loop {
             let temp = Self::__parse_simple_re_wrap_iter(this, __first, __last);
-            if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+            if eq_wrap_iter_wrap_iter(temp, __first) {
                 break;
             }
             __first = temp;
@@ -210,11 +211,11 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             let e = (*this).__end;
             let mexp_begin = (*this).__marked_count;
             let temp = Self::__parse_nondupl_re_wrap_iter(this, __first, __last);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+            if !eq_wrap_iter_wrap_iter(temp, __first) {
                 __first = Self::__parse_re_dupl_symbol_wrap_iter(
                     this,
                     temp,
@@ -235,14 +236,14 @@ impl regex {
     ) -> __wrap_iter<*const i8> {
         let mut temp = __first;
         __first = Self::__parse_one_char_or_coll_elem_re_wrap_iter(this, __first, __last);
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+        if eq_wrap_iter_wrap_iter(temp, __first) {
             temp = Self::__parse_back_open_paren_wrap_iter(this, __first, __last);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+            if !eq_wrap_iter_wrap_iter(temp, __first) {
                 Self::__push_begin_marked_subexpression(this);
                 let temp_count = (*this).__marked_count;
                 __first = Self::__parse_re_expression_wrap_iter(this, temp, __last);
                 temp = Self::__parse_back_close_paren_wrap_iter(this, __first, __last);
-                if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+                if eq_wrap_iter_wrap_iter(temp, __first) {
                     __throw_regex_error();
                 }
                 Self::__push_end_marked_subexpression(this, temp_count);
@@ -260,10 +261,10 @@ impl regex {
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
         let mut temp = Self::__parse_ord_char_wrap_iter(this, __first, __last);
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+        if eq_wrap_iter_wrap_iter(temp, __first) {
             temp = Self::__parse_quoted_char_wrap_iter(this, __first, __last);
-            if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
-                if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) && *temp.deref() as u8 == b'.' {
+            if eq_wrap_iter_wrap_iter(temp, __first) {
+                if !eq_wrap_iter_wrap_iter(temp, __last) && *temp.deref() as u8 == b'.' {
                     Self::__push_match_any(this);
                     __wrap_iter::<*const i8>::inc(&raw mut temp);
                 } else {
@@ -281,10 +282,10 @@ impl regex {
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
         let mut temp = Self::__parse_ord_char_ere_wrap_iter(this, __first, __last);
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+        if eq_wrap_iter_wrap_iter(temp, __first) {
             temp = Self::__parse_quoted_char_ere_wrap_iter(this, __first, __last);
-            if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
-                if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) && *temp.deref() as u8 == b'.' {
+            if eq_wrap_iter_wrap_iter(temp, __first) {
+                if !eq_wrap_iter_wrap_iter(temp, __last) && *temp.deref() as u8 == b'.' {
                     Self::__push_match_any(this);
                     __wrap_iter::<*const i8>::inc(&raw mut temp);
                 } else {
@@ -301,9 +302,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let mut temp = next(__first, 1);
+            if !eq_wrap_iter_wrap_iter(temp, __last) {
                 if *__first.deref() == 92 && *temp.deref() as u8 == b'(' {
                     __first = *__wrap_iter::<*const i8>::inc(&raw mut temp);
                 }
@@ -317,9 +318,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let mut temp = next(__first, 1);
+            if !eq_wrap_iter_wrap_iter(temp, __last) {
                 if *__first.deref() == 92 && *temp.deref() as u8 == b')' {
                     __first = *__wrap_iter::<*const i8>::inc(&raw mut temp);
                 }
@@ -333,9 +334,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let mut temp = next(__first, 1);
+            if !eq_wrap_iter_wrap_iter(temp, __last) {
                 if *__first.deref() == 92 && *temp.deref() as u8 == b'{' {
                     __first = *__wrap_iter::<*const i8>::inc(&raw mut temp);
                 }
@@ -349,9 +350,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let mut temp = next(__first, 1);
+            if !eq_wrap_iter_wrap_iter(temp, __last) {
                 if *__first.deref() == 92 && *temp.deref() as u8 == b'}' {
                     __first = *__wrap_iter::<*const i8>::inc(&raw mut temp);
                 }
@@ -365,9 +366,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __last)
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let mut temp = next(__first, 1);
+            if !eq_wrap_iter_wrap_iter(temp, __last)
                 && *__first.deref() == 92
                 && Self::__test_back_ref(this, *temp.deref())
             {
@@ -382,9 +383,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let temp = next::<__wrap_iter<*const i8>>(__first, 1);
-            if eq_wrap_iter_wrap_iter::<i8>(temp, __last) && *__first.deref() as u8 == b'$' {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let temp = next(__first, 1);
+            if eq_wrap_iter_wrap_iter(temp, __last) && *__first.deref() as u8 == b'$' {
                 return __first;
             }
             // Not called inside a bracket
@@ -402,7 +403,7 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             match *__first.deref() as u8 {
                 b'^' | b'.' | b'[' | b'$' | b'(' | b'|' | b'*' | b'+' | b'?' | b'{' | b'\\' => {}
                 b')' => {
@@ -425,9 +426,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let mut temp = next(__first, 1);
+            if !eq_wrap_iter_wrap_iter(temp, __last) {
                 if *__first.deref() == 92 {
                     match *temp.deref() as u8 {
                         b'^' | b'.' | b'*' | b'[' | b'$' | b'\\' => {
@@ -447,9 +448,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let mut temp = next(__first, 1);
+            if !eq_wrap_iter_wrap_iter(temp, __last) {
                 if *__first.deref() == 92 {
                     match *temp.deref() as u8 {
                         b'^' | b'.' | b'*' | b'[' | b'$' | b'\\' | b'(' | b')' | b'|' | b'+' | b'?' | b'{' | b'}' => {
@@ -462,7 +463,7 @@ impl regex {
                                     this,
                                     *__wrap_iter::<*const i8>::inc(&raw mut __first),
                                     __last,
-                                    std::ptr::null_mut::<string>(),
+                                    ptr::null_mut(),
                                 );
                             } else if Self::__test_back_ref(this, *temp.deref()) {
                                 __first = *__wrap_iter::<*const i8>::inc(&raw mut temp);
@@ -483,26 +484,26 @@ impl regex {
         __mexp_begin: u32,
         __mexp_end: u32,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             if *__first.deref() as u8 == b'*' {
                 Self::__push_greedy_inf_repeat(this, 0, __s, __mexp_begin, __mexp_end);
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
             } else {
                 let mut temp = Self::__parse_back_open_brace_wrap_iter(this, __first, __last);
-                if !eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+                if !eq_wrap_iter_wrap_iter(temp, __first) {
                     let mut min: i32 = 0;
                     __first = temp;
                     temp = Self::__parse_dup_count_wrap_iter(this, __first, __last, &raw mut min);
-                    if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+                    if eq_wrap_iter_wrap_iter(temp, __first) {
                         __throw_regex_error();
                     }
                     __first = temp;
-                    if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+                    if eq_wrap_iter_wrap_iter(__first, __last) {
                         __throw_regex_error();
                     }
                     if *__first.deref() as u8 != b',' {
                         temp = Self::__parse_back_close_brace_wrap_iter(this, __first, __last);
-                        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+                        if eq_wrap_iter_wrap_iter(temp, __first) {
                             __throw_regex_error();
                         }
                         Self::__push_loop(
@@ -520,7 +521,7 @@ impl regex {
                         let mut max: i32 = -1;
                         __first = Self::__parse_dup_count_wrap_iter(this, __first, __last, &raw mut max);
                         temp = Self::__parse_back_close_brace_wrap_iter(this, __first, __last);
-                        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+                        if eq_wrap_iter_wrap_iter(temp, __first) {
                             __throw_regex_error();
                         }
                         if max == -1 {
@@ -555,15 +556,12 @@ impl regex {
         __mexp_begin: u32,
         __mexp_end: u32,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             let grammar = __get_grammar((*this).__flags);
             match *__first.deref() as u8 {
                 b'*' => {
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
-                    if grammar == 512
-                        && !eq_wrap_iter_wrap_iter::<i8>(__first, __last)
-                        && *__first.deref() as u8 == b'?'
-                    {
+                    if grammar == 512 && !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() as u8 == b'?' {
                         __wrap_iter::<*const i8>::inc(&raw mut __first);
                         Self::__push_nongreedy_inf_repeat(this, 0, __s, __mexp_begin, __mexp_end);
                     } else {
@@ -572,10 +570,7 @@ impl regex {
                 }
                 b'+' => {
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
-                    if grammar == 512
-                        && !eq_wrap_iter_wrap_iter::<i8>(__first, __last)
-                        && *__first.deref() as u8 == b'?'
-                    {
+                    if grammar == 512 && !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() as u8 == b'?' {
                         __wrap_iter::<*const i8>::inc(&raw mut __first);
                         Self::__push_nongreedy_inf_repeat(this, 1, __s, __mexp_begin, __mexp_end);
                     } else {
@@ -584,10 +579,7 @@ impl regex {
                 }
                 b'?' => {
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
-                    if grammar == 512
-                        && !eq_wrap_iter_wrap_iter::<i8>(__first, __last)
-                        && *__first.deref() as u8 == b'?'
-                    {
+                    if grammar == 512 && !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() as u8 == b'?' {
                         __wrap_iter::<*const i8>::inc(&raw mut __first);
                         Self::__push_loop(this, 0, 1, __s, __mexp_begin as usize, __mexp_end as usize, false);
                     } else {
@@ -602,18 +594,18 @@ impl regex {
                         __last,
                         &raw mut min,
                     );
-                    if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+                    if eq_wrap_iter_wrap_iter(temp, __first) {
                         __throw_regex_error();
                     }
                     __first = temp;
-                    if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+                    if eq_wrap_iter_wrap_iter(__first, __last) {
                         __throw_regex_error();
                     }
                     match *__first.deref() as u8 {
                         b'}' => {
                             __wrap_iter::<*const i8>::inc(&raw mut __first);
                             if grammar == 512
-                                && !eq_wrap_iter_wrap_iter::<i8>(__first, __last)
+                                && !eq_wrap_iter_wrap_iter(__first, __last)
                                 && *__first.deref() as u8 == b'?'
                             {
                                 __wrap_iter::<*const i8>::inc(&raw mut __first);
@@ -640,13 +632,13 @@ impl regex {
                         }
                         b',' => {
                             __wrap_iter::<*const i8>::inc(&raw mut __first);
-                            if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+                            if eq_wrap_iter_wrap_iter(__first, __last) {
                                 __throw_regex_error();
                             }
                             if *__first.deref() as u8 == b'}' {
                                 __wrap_iter::<*const i8>::inc(&raw mut __first);
                                 if grammar == 512
-                                    && !eq_wrap_iter_wrap_iter::<i8>(__first, __last)
+                                    && !eq_wrap_iter_wrap_iter(__first, __last)
                                     && *__first.deref() as u8 == b'?'
                                 {
                                     __wrap_iter::<*const i8>::inc(&raw mut __first);
@@ -663,11 +655,11 @@ impl regex {
                             } else {
                                 let mut max: i32 = -1;
                                 temp = Self::__parse_dup_count_wrap_iter(this, __first, __last, &raw mut max);
-                                if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+                                if eq_wrap_iter_wrap_iter(temp, __first) {
                                     __throw_regex_error();
                                 }
                                 __first = temp;
-                                if eq_wrap_iter_wrap_iter::<i8>(__first, __last) || *__first.deref() as u8 != b'}' {
+                                if eq_wrap_iter_wrap_iter(__first, __last) || *__first.deref() as u8 != b'}' {
                                     __throw_regex_error();
                                 }
                                 __wrap_iter::<*const i8>::inc(&raw mut __first);
@@ -675,7 +667,7 @@ impl regex {
                                     __throw_regex_error();
                                 }
                                 if grammar == 512
-                                    && !eq_wrap_iter_wrap_iter::<i8>(__first, __last)
+                                    && !eq_wrap_iter_wrap_iter(__first, __last)
                                     && *__first.deref() as u8 == b'?'
                                 {
                                     __wrap_iter::<*const i8>::inc(&raw mut __first);
@@ -717,9 +709,9 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) && *__first.deref() as u8 == b'[' {
+        if !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() as u8 == b'[' {
             __wrap_iter::<*const i8>::inc(&raw mut __first);
-            if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+            if eq_wrap_iter_wrap_iter(__first, __last) {
                 __throw_regex_error();
             }
             let mut negate = false;
@@ -729,7 +721,7 @@ impl regex {
             }
             let ml = Self::__start_matching_list(this, negate);
             // __ml owned by *this
-            if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+            if eq_wrap_iter_wrap_iter(__first, __last) {
                 __throw_regex_error();
             }
             if __get_grammar((*this).__flags) != 512 && *__first.deref() as u8 == b']' {
@@ -737,14 +729,14 @@ impl regex {
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
             }
             __first = Self::__parse_follow_list_wrap_iter(this, __first, __last, ml);
-            if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+            if eq_wrap_iter_wrap_iter(__first, __last) {
                 __throw_regex_error();
             }
             if *__first.deref() as u8 == b'-' {
                 __bracket_expression::__add_char(ml, b'-' as i8);
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
             }
-            if eq_wrap_iter_wrap_iter::<i8>(__first, __last) || *__first.deref() as u8 != b']' {
+            if eq_wrap_iter_wrap_iter(__first, __last) || *__first.deref() as u8 != b']' {
                 __throw_regex_error();
             }
             __wrap_iter::<*const i8>::inc(&raw mut __first);
@@ -758,10 +750,10 @@ impl regex {
         __last: __wrap_iter<*const i8>,
         __ml: *mut __bracket_expression,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             loop {
                 let temp = Self::__parse_expression_term_wrap_iter(this, __first, __last, __ml);
-                if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+                if eq_wrap_iter_wrap_iter(temp, __first) {
                     break;
                 }
                 __first = temp;
@@ -776,10 +768,10 @@ impl regex {
         __last: __wrap_iter<*const i8>,
         __ml: *mut __bracket_expression,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) && *__first.deref() as u8 != b']' {
-            let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
+        if !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() as u8 != b']' {
+            let mut temp = next(__first, 1);
             rt::scoped!(string, start_range = string::new());
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) && *__first.deref() as u8 == b'[' {
+            if !eq_wrap_iter_wrap_iter(temp, __last) && *__first.deref() as u8 == b'[' {
                 if *temp.deref() as u8 == b'=' {
                     return Self::__parse_equivalence_class_wrap_iter(
                         this,
@@ -823,13 +815,13 @@ impl regex {
                         );
                     }
                 } else {
-                    string::assign_c(&raw mut start_range, *__first.deref());
+                    string::assign_value_2(&raw mut start_range, *__first.deref());
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
                 }
             }
-            if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) && *__first.deref() as u8 != b']' {
-                temp = next::<__wrap_iter<*const i8>>(__first, 1);
-                if !eq_wrap_iter_wrap_iter::<i8>(temp, __last)
+            if !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() as u8 != b']' {
+                temp = next(__first, 1);
+                if !eq_wrap_iter_wrap_iter(temp, __last)
                     && *__first.deref() as u8 == b'-'
                     && *temp.deref() as u8 != b']'
                 {
@@ -837,7 +829,7 @@ impl regex {
                     rt::scoped!(string, end_range = string::new());
                     __first = temp;
                     __wrap_iter::<*const i8>::inc(&raw mut temp);
-                    if !eq_wrap_iter_wrap_iter::<i8>(temp, __last)
+                    if !eq_wrap_iter_wrap_iter(temp, __last)
                         && *__first.deref() as u8 == b'['
                         && *temp.deref() as u8 == b'.'
                     {
@@ -865,7 +857,7 @@ impl regex {
                             );
                         }
                     } else {
-                        string::assign_c(&raw mut end_range, *__first.deref());
+                        string::assign_value_2(&raw mut end_range, *__first.deref());
                         __wrap_iter::<*const i8>::inc(&raw mut __first);
                     }
                     __bracket_expression::__add_range(
@@ -906,16 +898,16 @@ impl regex {
         __str: *mut string,
         __ml: *mut __bracket_expression,
     ) -> __wrap_iter<*const i8> {
-        if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if eq_wrap_iter_wrap_iter(__first, __last) {
             __throw_regex_error();
         }
         match *__first.deref() as u8 {
             0 => {
-                string::assign_c(__str, *__first.deref());
+                string::assign_value_2(__str, *__first.deref());
                 return *__wrap_iter::<*const i8>::inc(&raw mut __first);
             }
             b'b' => {
-                string::assign_c(__str, 8);
+                string::assign_value_2(__str, 8);
                 return *__wrap_iter::<*const i8>::inc(&raw mut __first);
             }
             b'd' => {
@@ -956,13 +948,13 @@ impl regex {
         __last: __wrap_iter<*const i8>,
         __str: *mut string,
     ) -> __wrap_iter<*const i8> {
-        if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if eq_wrap_iter_wrap_iter(__first, __last) {
             __throw_regex_error();
         }
         match *__first.deref() as u8 {
             b'\\' | b'"' | b'/' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, *__first.deref());
+                    string::assign_value_2(__str, *__first.deref());
                 } else {
                     Self::__push_char(this, *__first.deref());
                 }
@@ -970,7 +962,7 @@ impl regex {
             }
             b'a' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 7);
+                    string::assign_value_2(__str, 7);
                 } else {
                     Self::__push_char(this, 7);
                 }
@@ -978,7 +970,7 @@ impl regex {
             }
             b'b' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 8);
+                    string::assign_value_2(__str, 8);
                 } else {
                     Self::__push_char(this, 8);
                 }
@@ -986,7 +978,7 @@ impl regex {
             }
             b'f' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 0xC);
+                    string::assign_value_2(__str, 0xC);
                 } else {
                     Self::__push_char(this, 0xC);
                 }
@@ -994,7 +986,7 @@ impl regex {
             }
             b'n' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 0xA);
+                    string::assign_value_2(__str, 0xA);
                 } else {
                     Self::__push_char(this, 0xA);
                 }
@@ -1002,7 +994,7 @@ impl regex {
             }
             b'r' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 0xD);
+                    string::assign_value_2(__str, 0xD);
                 } else {
                     Self::__push_char(this, 0xD);
                 }
@@ -1010,7 +1002,7 @@ impl regex {
             }
             b't' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 9);
+                    string::assign_value_2(__str, 9);
                 } else {
                     Self::__push_char(this, 9);
                 }
@@ -1018,7 +1010,7 @@ impl regex {
             }
             b'v' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 0xB);
+                    string::assign_value_2(__str, 0xB);
                 } else {
                     Self::__push_char(this, 0xB);
                 }
@@ -1028,21 +1020,21 @@ impl regex {
         }
         if b'0' as i8 <= *__first.deref() && *__first.deref() <= b'7' as i8 {
             let mut val = (*__first.deref() as u32).wrapping_sub(b'0' as u32);
-            if !eq_wrap_iter_wrap_iter::<i8>(*__wrap_iter::<*const i8>::inc(&raw mut __first), __last)
+            if !eq_wrap_iter_wrap_iter(*__wrap_iter::<*const i8>::inc(&raw mut __first), __last)
                 && (b'0' as i8 <= *__first.deref() && *__first.deref() <= b'7' as i8)
             {
                 val = 8u32.wrapping_mul(val).wrapping_add(*__first.deref() as u32).wrapping_sub(b'0' as u32);
-                if !eq_wrap_iter_wrap_iter::<i8>(*__wrap_iter::<*const i8>::inc(&raw mut __first), __last)
+                if !eq_wrap_iter_wrap_iter(*__wrap_iter::<*const i8>::inc(&raw mut __first), __last)
                     && (b'0' as i8 <= *__first.deref() && *__first.deref() <= b'7' as i8)
                 {
                     val = 8u32
                         .wrapping_mul(val)
-                        .wrapping_add(*__wrap_iter::<*const i8>::post_inc(&raw mut __first, 0).deref() as u32)
+                        .wrapping_add(*__wrap_iter::post_inc(&raw mut __first, 0).deref() as u32)
                         .wrapping_sub(b'0' as u32);
                 }
             }
             if !__str.is_null() {
-                string::assign_c(__str, val as i8);
+                string::assign_value_2(__str, val as i8);
             } else {
                 Self::__push_char(this, val as i8);
             }
@@ -1061,29 +1053,19 @@ impl regex {
         // Found [=
         //   This means =] must exist
         let mut equal_close: [i8; 2] = [b'=' as i8, b']' as i8];
-        let temp = search::<__wrap_iter<*const i8>, *mut i8>(
-            __first,
-            __last,
-            &raw mut equal_close as *mut i8,
-            (&raw mut equal_close as *mut i8).add(2),
-        );
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        let temp = search(__first, __last, &raw mut equal_close as *mut i8, (&raw mut equal_close as *mut i8).add(2));
+        if eq_wrap_iter_wrap_iter(temp, __last) {
             __throw_regex_error();
         }
         // [__first, __temp) contains all text in [= ... =]
         let mut collate_name = rt::room!(string);
-        regex_traits::lookup_collatename::<__wrap_iter<*const i8>>(
-            &raw mut collate_name,
-            &raw const (*this).__traits,
-            __first,
-            temp,
-        );
+        regex_traits::lookup_collatename(&raw mut collate_name, &raw const (*this).__traits, __first, temp);
         let _collate_name = rt::guard(&raw mut collate_name);
         if string::empty(&raw const collate_name) {
             __throw_regex_error();
         }
         let mut equiv_name = rt::room!(string);
-        regex_traits::transform_primary::<__wrap_iter<*mut i8>, ()>(
+        regex_traits::transform_primary::<_, ()>(
             &raw mut equiv_name,
             &raw const (*this).__traits,
             string::begin_mut(&raw mut collate_name),
@@ -1109,7 +1091,7 @@ impl regex {
                 }
             }
         }
-        __first = next::<__wrap_iter<*const i8>>(temp, 2);
+        __first = next(temp, 2);
         __first
     }
 
@@ -1122,27 +1104,18 @@ impl regex {
         // Found [:
         //   This means :] must exist
         let mut colon_close: [i8; 2] = [b':' as i8, b']' as i8];
-        let temp = search::<__wrap_iter<*const i8>, *mut i8>(
-            __first,
-            __last,
-            &raw mut colon_close as *mut i8,
-            (&raw mut colon_close as *mut i8).add(2),
-        );
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        let temp = search(__first, __last, &raw mut colon_close as *mut i8, (&raw mut colon_close as *mut i8).add(2));
+        if eq_wrap_iter_wrap_iter(temp, __last) {
             __throw_regex_error();
         }
         // [__first, __temp) contains all text in [: ... :]
-        let class_type = regex_traits::lookup_classname::<__wrap_iter<*const i8>>(
-            &raw const (*this).__traits,
-            __first,
-            temp,
-            bitand((*this).__flags, 1) != 0,
-        );
+        let class_type =
+            regex_traits::lookup_classname(&raw const (*this).__traits, __first, temp, bitand((*this).__flags, 1) != 0);
         if class_type == 0 {
             __throw_regex_error();
         }
         __bracket_expression::__add_class(__ml, class_type);
-        __first = next::<__wrap_iter<*const i8>>(temp, 2);
+        __first = next(temp, 2);
         __first
     }
 
@@ -1155,24 +1128,14 @@ impl regex {
         // Found [.
         //   This means .] must exist
         let mut dot_close: [i8; 2] = [b'.' as i8, b']' as i8];
-        let temp = search::<__wrap_iter<*const i8>, *mut i8>(
-            __first,
-            __last,
-            &raw mut dot_close as *mut i8,
-            (&raw mut dot_close as *mut i8).add(2),
-        );
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+        let temp = search(__first, __last, &raw mut dot_close as *mut i8, (&raw mut dot_close as *mut i8).add(2));
+        if eq_wrap_iter_wrap_iter(temp, __last) {
             __throw_regex_error();
         }
         // [__first, __temp) contains all text in [. ... .]
         {
             rt::temp!(t, string);
-            regex_traits::lookup_collatename::<__wrap_iter<*const i8>>(
-                t.p(),
-                &raw const (*this).__traits,
-                __first,
-                temp,
-            );
+            regex_traits::lookup_collatename(t.p(), &raw const (*this).__traits, __first, temp);
             string::assign_move(__col_sym, t.live());
         }
         match string::size(__col_sym) {
@@ -1181,7 +1144,7 @@ impl regex {
                 __throw_regex_error();
             }
         }
-        __first = next::<__wrap_iter<*const i8>>(temp, 2);
+        __first = next(temp, 2);
         __first
     }
 
@@ -1191,12 +1154,12 @@ impl regex {
         __last: __wrap_iter<*const i8>,
         __c: *mut i32,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             let mut val = regex_traits::value(&raw const (*this).__traits, *__first.deref(), 10);
             if val != -1 {
                 *__c = val;
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
-                while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) && {
+                while !eq_wrap_iter_wrap_iter(__first, __last) && {
                     val = regex_traits::value(&raw const (*this).__traits, *__first.deref(), 10);
                     val
                 } != -1
@@ -1220,14 +1183,14 @@ impl regex {
     ) -> __wrap_iter<*const i8> {
         let sa = (*this).__end;
         let mut temp = Self::__parse_alternative_wrap_iter(this, __first, __last);
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+        if eq_wrap_iter_wrap_iter(temp, __first) {
             Self::__push_empty(this);
         }
         __first = temp;
-        while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) && *__first.deref() as u8 == b'|' {
+        while !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() as u8 == b'|' {
             let sb = (*this).__end;
             temp = Self::__parse_alternative_wrap_iter(this, *__wrap_iter::<*const i8>::inc(&raw mut __first), __last);
-            if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+            if eq_wrap_iter_wrap_iter(temp, __first) {
                 Self::__push_empty(this);
             }
             Self::__push_alternation(this, sa, sb);
@@ -1243,7 +1206,7 @@ impl regex {
     ) -> __wrap_iter<*const i8> {
         loop {
             let temp = Self::__parse_term_wrap_iter(this, __first, __last);
-            if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+            if eq_wrap_iter_wrap_iter(temp, __first) {
                 break;
             }
             __first = temp;
@@ -1257,11 +1220,11 @@ impl regex {
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
         let mut temp = Self::__parse_assertion_wrap_iter(this, __first, __last);
-        if eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+        if eq_wrap_iter_wrap_iter(temp, __first) {
             let e = (*this).__end;
             let mexp_begin = (*this).__marked_count;
             temp = Self::__parse_atom_wrap_iter(this, __first, __last);
-            if !eq_wrap_iter_wrap_iter::<i8>(temp, __first) {
+            if !eq_wrap_iter_wrap_iter(temp, __first) {
                 __first = Self::__parse_ere_dupl_symbol_wrap_iter(
                     this,
                     temp,
@@ -1282,7 +1245,7 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             match *__first.deref() as u8 {
                 b'^' => {
                     Self::__push_l_anchor(this);
@@ -1293,8 +1256,8 @@ impl regex {
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
                 }
                 b'\\' => {
-                    let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-                    if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) {
+                    let mut temp = next(__first, 1);
+                    if !eq_wrap_iter_wrap_iter(temp, __last) {
                         if *temp.deref() as u8 == b'b' {
                             Self::__push_word_boundary(this, false);
                             __first = *__wrap_iter::<*const i8>::inc(&raw mut temp);
@@ -1305,22 +1268,18 @@ impl regex {
                     }
                 }
                 b'(' => {
-                    let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-                    if !eq_wrap_iter_wrap_iter::<i8>(temp, __last) && *temp.deref() as u8 == b'?' {
-                        if !eq_wrap_iter_wrap_iter::<i8>(*__wrap_iter::<*const i8>::inc(&raw mut temp), __last) {
+                    let mut temp = next(__first, 1);
+                    if !eq_wrap_iter_wrap_iter(temp, __last) && *temp.deref() as u8 == b'?' {
+                        if !eq_wrap_iter_wrap_iter(*__wrap_iter::<*const i8>::inc(&raw mut temp), __last) {
                             match *temp.deref() as u8 {
                                 b'=' => {
                                     rt::object!(exp = Self::construct());
                                     (*exp).__flags = (*this).__flags;
-                                    temp = Self::__parse::<__wrap_iter<*const i8>>(
-                                        exp,
-                                        *__wrap_iter::<*const i8>::inc(&raw mut temp),
-                                        __last,
-                                    );
+                                    temp = Self::__parse(exp, *__wrap_iter::<*const i8>::inc(&raw mut temp), __last);
                                     let mexp = (*exp).__marked_count;
                                     Self::__push_lookahead(this, exp, false, (*this).__marked_count);
                                     (*this).__marked_count = (*this).__marked_count.wrapping_add(mexp);
-                                    if eq_wrap_iter_wrap_iter::<i8>(temp, __last) || *temp.deref() as u8 != b')' {
+                                    if eq_wrap_iter_wrap_iter(temp, __last) || *temp.deref() as u8 != b')' {
                                         __throw_regex_error();
                                     }
                                     __first = *__wrap_iter::<*const i8>::inc(&raw mut temp);
@@ -1328,15 +1287,11 @@ impl regex {
                                 b'!' => {
                                     rt::object!(exp = Self::construct());
                                     (*exp).__flags = (*this).__flags;
-                                    temp = Self::__parse::<__wrap_iter<*const i8>>(
-                                        exp,
-                                        *__wrap_iter::<*const i8>::inc(&raw mut temp),
-                                        __last,
-                                    );
+                                    temp = Self::__parse(exp, *__wrap_iter::<*const i8>::inc(&raw mut temp), __last);
                                     let mexp = (*exp).__marked_count;
                                     Self::__push_lookahead(this, exp, true, (*this).__marked_count);
                                     (*this).__marked_count = (*this).__marked_count.wrapping_add(mexp);
-                                    if eq_wrap_iter_wrap_iter::<i8>(temp, __last) || *temp.deref() as u8 != b')' {
+                                    if eq_wrap_iter_wrap_iter(temp, __last) || *temp.deref() as u8 != b')' {
                                         __throw_regex_error();
                                     }
                                     __first = *__wrap_iter::<*const i8>::inc(&raw mut temp);
@@ -1357,7 +1312,7 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             match *__first.deref() as u8 {
                 b'.' => {
                     Self::__push_match_any_but_newline(this);
@@ -1371,11 +1326,11 @@ impl regex {
                 }
                 b'(' => {
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
-                    if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+                    if eq_wrap_iter_wrap_iter(__first, __last) {
                         __throw_regex_error();
                     }
-                    let mut temp = next::<__wrap_iter<*const i8>>(__first, 1);
-                    if !eq_wrap_iter_wrap_iter::<i8>(temp, __last)
+                    let mut temp = next(__first, 1);
+                    if !eq_wrap_iter_wrap_iter(temp, __last)
                         && *__first.deref() as u8 == b'?'
                         && *temp.deref() as u8 == b':'
                     {
@@ -1385,7 +1340,7 @@ impl regex {
                             *__wrap_iter::<*const i8>::inc(&raw mut temp),
                             __last,
                         );
-                        if eq_wrap_iter_wrap_iter::<i8>(__first, __last) || *__first.deref() as u8 != b')' {
+                        if eq_wrap_iter_wrap_iter(__first, __last) || *__first.deref() as u8 != b')' {
                             __throw_regex_error();
                         }
                         (*this).__open_count = (*this).__open_count.wrapping_sub(1);
@@ -1395,7 +1350,7 @@ impl regex {
                         let temp_count = (*this).__marked_count;
                         (*this).__open_count = (*this).__open_count.wrapping_add(1);
                         __first = Self::__parse_ecma_exp_wrap_iter(this, __first, __last);
-                        if eq_wrap_iter_wrap_iter::<i8>(__first, __last) || *__first.deref() as u8 != b')' {
+                        if eq_wrap_iter_wrap_iter(__first, __last) || *__first.deref() as u8 != b')' {
                             __throw_regex_error();
                         }
                         Self::__push_end_marked_subexpression(this, temp_count);
@@ -1419,21 +1374,21 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) && *__first.deref() == 92 {
-            let t1 = next::<__wrap_iter<*const i8>>(__first, 1);
-            if eq_wrap_iter_wrap_iter::<i8>(t1, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) && *__first.deref() == 92 {
+            let t1 = next(__first, 1);
+            if eq_wrap_iter_wrap_iter(t1, __last) {
                 __throw_regex_error();
             }
             let mut t2 = Self::__parse_decimal_escape_wrap_iter(this, t1, __last);
-            if !eq_wrap_iter_wrap_iter::<i8>(t2, t1) {
+            if !eq_wrap_iter_wrap_iter(t2, t1) {
                 __first = t2;
             } else {
                 t2 = Self::__parse_character_class_escape_wrap_iter(this, t1, __last);
-                if !eq_wrap_iter_wrap_iter::<i8>(t2, t1) {
+                if !eq_wrap_iter_wrap_iter(t2, t1) {
                     __first = t2;
                 } else {
-                    t2 = Self::__parse_character_escape_wrap_iter(this, t1, __last, std::ptr::null_mut::<string>());
-                    if !eq_wrap_iter_wrap_iter::<i8>(t2, t1) {
+                    t2 = Self::__parse_character_escape_wrap_iter(this, t1, __last, ptr::null_mut());
+                    if !eq_wrap_iter_wrap_iter(t2, t1) {
                         __first = t2;
                     }
                 }
@@ -1447,14 +1402,14 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             if *__first.deref() as u8 == b'0' {
                 Self::__push_char(this, 0);
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
             } else if b'1' as i8 <= *__first.deref() && *__first.deref() <= b'9' as i8 {
                 let mut v = (*__first.deref() as u32).wrapping_sub(b'0' as u32);
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
-                while !eq_wrap_iter_wrap_iter::<i8>(__first, __last)
+                while !eq_wrap_iter_wrap_iter(__first, __last)
                     && b'0' as i8 <= *__first.deref()
                     && *__first.deref() <= b'9' as i8
                 {
@@ -1478,8 +1433,8 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-            let mut ml = std::ptr::null_mut::<__bracket_expression>();
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
+            let mut ml = ptr::null_mut::<__bracket_expression>();
             match *__first.deref() as u8 {
                 b'd' => {
                     ml = Self::__start_matching_list(this, false);
@@ -1525,7 +1480,7 @@ impl regex {
         __last: __wrap_iter<*const i8>,
         __str: *mut string,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             let mut t = __wrap_iter::<*const i8>::new();
             let mut sum: u32 = 0;
             let mut hd: i32 = 0;
@@ -1533,7 +1488,7 @@ impl regex {
             match on {
                 b'f' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0xC);
+                        string::assign_value_2(__str, 0xC);
                     } else {
                         Self::__push_char(this, 0xC);
                     }
@@ -1541,7 +1496,7 @@ impl regex {
                 }
                 b'n' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0xA);
+                        string::assign_value_2(__str, 0xA);
                     } else {
                         Self::__push_char(this, 0xA);
                     }
@@ -1549,7 +1504,7 @@ impl regex {
                 }
                 b'r' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0xD);
+                        string::assign_value_2(__str, 0xD);
                     } else {
                         Self::__push_char(this, 0xD);
                     }
@@ -1557,7 +1512,7 @@ impl regex {
                 }
                 b't' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 9);
+                        string::assign_value_2(__str, 9);
                     } else {
                         Self::__push_char(this, 9);
                     }
@@ -1565,20 +1520,20 @@ impl regex {
                 }
                 b'v' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0xB);
+                        string::assign_value_2(__str, 0xB);
                     } else {
                         Self::__push_char(this, 0xB);
                     }
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
                 }
                 b'c' => {
-                    t = next::<__wrap_iter<*const i8>>(__first, 1);
-                    if !eq_wrap_iter_wrap_iter::<i8>(*&raw mut t, __last) {
+                    t = next(__first, 1);
+                    if !eq_wrap_iter_wrap_iter(*&raw mut t, __last) {
                         if (b'A' as i8 <= *t.deref() && *t.deref() <= b'Z' as i8)
                             || (b'a' as i8 <= *t.deref() && *t.deref() <= b'z' as i8)
                         {
                             if !__str.is_null() {
-                                string::assign_c(__str, (*t.deref() as i32 % 32) as i8);
+                                string::assign_value_2(__str, (*t.deref() as i32 % 32) as i8);
                             } else {
                                 Self::__push_char(this, (*t.deref() as i32 % 32) as i8);
                             }
@@ -1593,7 +1548,7 @@ impl regex {
                 b'u' | b'x' => {
                     if on == b'u' {
                         __wrap_iter::<*const i8>::inc(&raw mut __first);
-                        if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+                        if eq_wrap_iter_wrap_iter(__first, __last) {
                             __throw_regex_error();
                         }
                         hd = regex_traits::value(&raw const (*this).__traits, *__first.deref(), 16);
@@ -1602,7 +1557,7 @@ impl regex {
                         }
                         sum = 16u32.wrapping_mul(sum).wrapping_add(hd as u32);
                         __wrap_iter::<*const i8>::inc(&raw mut __first);
-                        if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+                        if eq_wrap_iter_wrap_iter(__first, __last) {
                             __throw_regex_error();
                         }
                         hd = regex_traits::value(&raw const (*this).__traits, *__first.deref(), 16);
@@ -1612,7 +1567,7 @@ impl regex {
                         sum = 16u32.wrapping_mul(sum).wrapping_add(hd as u32);
                     }
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
-                    if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+                    if eq_wrap_iter_wrap_iter(__first, __last) {
                         __throw_regex_error();
                     }
                     hd = regex_traits::value(&raw const (*this).__traits, *__first.deref(), 16);
@@ -1621,7 +1576,7 @@ impl regex {
                     }
                     sum = 16u32.wrapping_mul(sum).wrapping_add(hd as u32);
                     __wrap_iter::<*const i8>::inc(&raw mut __first);
-                    if eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+                    if eq_wrap_iter_wrap_iter(__first, __last) {
                         __throw_regex_error();
                     }
                     hd = regex_traits::value(&raw const (*this).__traits, *__first.deref(), 16);
@@ -1630,7 +1585,7 @@ impl regex {
                     }
                     sum = 16u32.wrapping_mul(sum).wrapping_add(hd as u32);
                     if !__str.is_null() {
-                        string::assign_c(__str, sum as i8);
+                        string::assign_value_2(__str, sum as i8);
                     } else {
                         Self::__push_char(this, sum as i8);
                     }
@@ -1638,7 +1593,7 @@ impl regex {
                 }
                 b'0' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0);
+                        string::assign_value_2(__str, 0);
                     } else {
                         Self::__push_char(this, 0);
                     }
@@ -1647,7 +1602,7 @@ impl regex {
                 _ => {
                     if !regex_traits::isctype(&raw const (*this).__traits, *__first.deref(), ctype_base::ALNUM) {
                         if !__str.is_null() {
-                            string::assign_c(__str, *__first.deref());
+                            string::assign_value_2(__str, *__first.deref());
                         } else {
                             Self::__push_char(this, *__first.deref());
                         }
@@ -1666,7 +1621,7 @@ impl regex {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*const i8> {
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             match *__first.deref() as u8 {
                 b'^' | b'$' | b'\\' | b'.' | b'*' | b'+' | b'?' | b'(' | b')' | b'[' | b']' | b'{' | b'}' | b'|' => {}
                 _ => {
@@ -1685,26 +1640,26 @@ impl regex {
     ) -> __wrap_iter<*const i8> {
         let sa = (*this).__end;
         let mut t1 = find_str_wrap_iter(__first, __last, b'\n' as i8);
-        if !eq_wrap_iter_wrap_iter::<i8>(t1, __first) {
+        if !eq_wrap_iter_wrap_iter(t1, __first) {
             Self::__parse_basic_reg_exp_wrap_iter(this, __first, t1);
         } else {
             Self::__push_empty(this);
         }
         __first = t1;
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             __wrap_iter::<*const i8>::inc(&raw mut __first);
         }
-        while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             t1 = find_str_wrap_iter(__first, __last, b'\n' as i8);
             let sb = (*this).__end;
-            if !eq_wrap_iter_wrap_iter::<i8>(t1, __first) {
+            if !eq_wrap_iter_wrap_iter(t1, __first) {
                 Self::__parse_basic_reg_exp_wrap_iter(this, __first, t1);
             } else {
                 Self::__push_empty(this);
             }
             Self::__push_alternation(this, sa, sb);
             __first = t1;
-            if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+            if !eq_wrap_iter_wrap_iter(__first, __last) {
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
             }
         }
@@ -1718,26 +1673,26 @@ impl regex {
     ) -> __wrap_iter<*const i8> {
         let sa = (*this).__end;
         let mut t1 = find_str_wrap_iter(__first, __last, b'\n' as i8);
-        if !eq_wrap_iter_wrap_iter::<i8>(t1, __first) {
+        if !eq_wrap_iter_wrap_iter(t1, __first) {
             Self::__parse_extended_reg_exp_wrap_iter(this, __first, t1);
         } else {
             Self::__push_empty(this);
         }
         __first = t1;
-        if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if !eq_wrap_iter_wrap_iter(__first, __last) {
             __wrap_iter::<*const i8>::inc(&raw mut __first);
         }
-        while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             t1 = find_str_wrap_iter(__first, __last, b'\n' as i8);
             let sb = (*this).__end;
-            if !eq_wrap_iter_wrap_iter::<i8>(t1, __first) {
+            if !eq_wrap_iter_wrap_iter(t1, __first) {
                 Self::__parse_extended_reg_exp_wrap_iter(this, __first, t1);
             } else {
                 Self::__push_empty(this);
             }
             Self::__push_alternation(this, sa, sb);
             __first = t1;
-            if !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+            if !eq_wrap_iter_wrap_iter(__first, __last) {
                 __wrap_iter::<*const i8>::inc(&raw mut __first);
             }
         }
@@ -1791,7 +1746,7 @@ pub unsafe fn regex_match_str_cmatch(
     if r {
         r = !(*cmatch::suffix(__m)).matched;
         if !r {
-            vector::<csub_match, allocator<csub_match>>::clear(&raw mut (*__m).__matches);
+            vector::clear(&raw mut (*__m).__matches);
         }
     }
     r

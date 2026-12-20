@@ -30,7 +30,7 @@ pub unsafe fn __quoted_output(
         __first = __first.add(1);
     }
     string::push_back(&raw mut str_, __delim);
-    __put_character_sequence_2(__os, string::data_mut(&raw mut str_), string::size(&raw const str_))
+    __put_character_sequence_2(__os, string::data_mut_i8(&raw mut str_), string::size(&raw const str_))
 }
 
 pub unsafe fn quoted(__s: *const i8, __delim: i8, __escape: i8) -> __quoted_output_proxy<()> {

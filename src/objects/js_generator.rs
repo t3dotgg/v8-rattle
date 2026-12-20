@@ -86,7 +86,7 @@ impl JSGeneratorObject {
 
     #[inline]
     pub unsafe fn set_function(this: *mut Self, value: Tagged<JSFunction>, mode: WriteBarrierMode) {
-        <TaggedMember<JSFunction>>::store(&raw mut (*this).function, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).function, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -94,7 +94,7 @@ impl JSGeneratorObject {
 
     #[inline]
     pub unsafe fn set_context(this: *mut Self, value: Tagged<Context>, mode: WriteBarrierMode) {
-        <TaggedMember<Context>>::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -102,12 +102,7 @@ impl JSGeneratorObject {
 
     #[inline]
     pub unsafe fn set_receiver(this: *mut Self, value: TaggedUnion<JSAny, TaggedObject>, mode: WriteBarrierMode) {
-        <TaggedMember<JSAny>>::store_heap_object_ptr_2(
-            &raw mut (*this).receiver,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_2(&raw mut (*this).receiver, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -143,12 +138,7 @@ impl JSGeneratorObject {
 
     #[inline]
     pub unsafe fn set_parameters_and_registers(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(
-            &raw mut (*this).parameters_and_registers,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).parameters_and_registers, &raw mut (*this).base.base.base, value, mode);
     }
 }
 
@@ -158,7 +148,7 @@ impl JSAsyncFunctionObject {
 
     #[inline]
     pub unsafe fn set_promise(this: *mut Self, value: Tagged<JSPromise>, mode: WriteBarrierMode) {
-        <TaggedMember<JSPromise>>::store(&raw mut (*this).promise, &raw mut (*this).base.base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).promise, &raw mut (*this).base.base.base.base, value, mode);
     }
 }
 
@@ -181,6 +171,8 @@ impl JSAsyncGeneratorObject {
 
 impl JSGeneratorObject {
     #[inline]
+    // DCHECK_LT(GENERATOR_EXECUTING, 0);
+    // DCHECK_LT(GENERATOR_CLOSED, 0);
     pub unsafe fn is_suspended(this: *const Self) -> bool { Self::continuation(this) >= 0 }
 
     #[inline]

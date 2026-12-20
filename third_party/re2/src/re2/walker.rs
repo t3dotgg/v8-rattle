@@ -4,6 +4,7 @@
 //
 // From third_party/re2/src/re2/walker-inl.h
 
+use std::ptr;
 use crate::imports::construct_with_file_and_severity;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
@@ -84,15 +85,12 @@ impl<T: Copy> RegexpWalker<T> {
                     151,
                     LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
-                    LogMessage::internal_stream(t.live()),
-                    rt::literal(b"Stack not empty.\0"),
-                ));
+                rt::zeroed!(Voidify)
+                    .and(LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Stack not empty.\0")));
             }
             while !stack::<WalkState<T>, deque<WalkState<T>>>::empty(&raw const (*this).stack) {
-                if (*(*stack::<WalkState<T>, deque<WalkState<T>>>::top_mut::<N>(&raw mut (*this).stack)).re).nsub > 1 {
-                    let p =
-                        (*stack::<WalkState<T>, deque<WalkState<T>>>::top_mut::<N>(&raw mut (*this).stack)).child_args;
+                if (*(*stack::top_mut::<N>(&raw mut (*this).stack)).re).nsub > 1 {
+                    let p = (*stack::top_mut::<N>(&raw mut (*this).stack)).child_args;
                     if !p.is_null() {
                         rt::operator_delete_array(p as *mut rt::c_void);
                     }
@@ -148,7 +146,7 @@ pub struct RegexpWalkerVtable<T> {
 pub static REGEXP_WALKER_BOOL_VTABLE: rt::Const<(rt::VTable<RegexpWalkerVtable<bool>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegexpWalkerVtable::<bool> {
             destroy: RegexpWalker::<bool>::destroy,
             delete: |p0| unsafe {
@@ -164,7 +162,7 @@ pub static REGEXP_WALKER_BOOL_VTABLE: rt::Const<(rt::VTable<RegexpWalkerVtable<b
 
 pub static REGEXP_WALKER_I32_VTABLE: rt::Const<(rt::VTable<RegexpWalkerVtable<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RegexpWalkerVtable::<i32> {
         destroy: RegexpWalker::<i32>::destroy,
         delete: |p0| unsafe {
@@ -181,7 +179,7 @@ pub static REGEXP_WALKER_I32_VTABLE: rt::Const<(rt::VTable<RegexpWalkerVtable<i3
 pub static REGEXP_WALKER_FRAG_VTABLE: rt::Const<(rt::VTable<RegexpWalkerVtable<Frag>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegexpWalkerVtable::<Frag> {
             destroy: RegexpWalker::<Frag>::destroy,
             delete: |p0| unsafe {
@@ -198,7 +196,7 @@ pub static REGEXP_WALKER_FRAG_VTABLE: rt::Const<(rt::VTable<RegexpWalkerVtable<F
 pub static REGEXP_WALKER_PREFILTER_INFO_VTABLE: rt::Const<(rt::VTable<RegexpWalkerVtable<*mut PrefilterInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegexpWalkerVtable::<*mut PrefilterInfo> {
             destroy: RegexpWalker::<*mut PrefilterInfo>::destroy,
             delete: |p0| unsafe {
@@ -215,7 +213,7 @@ pub static REGEXP_WALKER_PREFILTER_INFO_VTABLE: rt::Const<(rt::VTable<RegexpWalk
 pub static REGEXP_WALKER_REGEXP_VTABLE: rt::Const<(rt::VTable<RegexpWalkerVtable<*mut Regexp>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegexpWalkerVtable::<*mut Regexp> {
             destroy: RegexpWalker::<*mut Regexp>::destroy,
             delete: |p0| unsafe {
@@ -289,7 +287,7 @@ impl RegexpWalker<bool> {
                     LOG_DEBUG_FATAL,
                 );
                 rt::zeroed!(Voidify)
-                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
+                    .and(LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
@@ -297,7 +295,7 @@ impl RegexpWalker<bool> {
             &raw mut (*this).stack,
             &mut WalkState::<bool>::new(re, top_arg),
         );
-        let mut s = std::ptr::null_mut::<WalkState<bool>>();
+        let mut s = ptr::null_mut::<WalkState<bool>>();
         'outer: loop {
             let mut t = false;
             s = StackBool::top_mut::<21>(&raw mut (*this).stack);
@@ -318,7 +316,7 @@ impl RegexpWalker<bool> {
                         break 'switch;
                     }
                     (*s).n = 0;
-                    (*s).child_args = std::ptr::null_mut::<bool>();
+                    (*s).child_args = ptr::null_mut();
                     if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
                     } else if (*re).nsub > 1 {
@@ -409,12 +407,12 @@ impl RegexpWalker<i32> {
                     LOG_DEBUG_FATAL,
                 );
                 rt::zeroed!(Voidify)
-                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
+                    .and(LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
         StackI32::push_move::<*mut WalkState<i32>, 16>(&raw mut (*this).stack, &mut WalkState::<i32>::new(re, top_arg));
-        let mut s = std::ptr::null_mut::<WalkState<i32>>();
+        let mut s = ptr::null_mut::<WalkState<i32>>();
         'outer: loop {
             let mut t: i32 = 0;
             s = StackI32::top_mut::<16>(&raw mut (*this).stack);
@@ -435,7 +433,7 @@ impl RegexpWalker<i32> {
                         break 'switch;
                     }
                     (*s).n = 0;
-                    (*s).child_args = std::ptr::null_mut::<i32>();
+                    (*s).child_args = ptr::null_mut();
                     if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
                     } else if (*re).nsub > 1 {
@@ -526,7 +524,7 @@ impl RegexpWalker<Frag> {
                     LOG_DEBUG_FATAL,
                 );
                 rt::zeroed!(Voidify)
-                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
+                    .and(LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
@@ -534,7 +532,7 @@ impl RegexpWalker<Frag> {
             &raw mut (*this).stack,
             &mut WalkState::<Frag>::new(re, top_arg),
         );
-        let mut s = std::ptr::null_mut::<WalkState<Frag>>();
+        let mut s = ptr::null_mut::<WalkState<Frag>>();
         'outer: loop {
             let mut t = Frag::new();
             s = StackFrag::top_mut::<7>(&raw mut (*this).stack);
@@ -555,7 +553,7 @@ impl RegexpWalker<Frag> {
                         break 'switch;
                     }
                     (*s).n = 0;
-                    (*s).child_args = std::ptr::null_mut::<Frag>();
+                    (*s).child_args = ptr::null_mut();
                     if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
                     } else if (*re).nsub > 1 {
@@ -660,7 +658,7 @@ impl RegexpWalker<*mut PrefilterInfo> {
                     LOG_DEBUG_FATAL,
                 );
                 rt::zeroed!(Voidify)
-                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
+                    .and(LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
@@ -668,9 +666,9 @@ impl RegexpWalker<*mut PrefilterInfo> {
             &raw mut (*this).stack,
             &mut WalkState::<*mut PrefilterInfo>::new(re, top_arg),
         );
-        let mut s = std::ptr::null_mut::<WalkState<*mut PrefilterInfo>>();
+        let mut s = ptr::null_mut::<WalkState<*mut PrefilterInfo>>();
         'outer: loop {
-            let mut t = std::ptr::null_mut::<PrefilterInfo>();
+            let mut t = ptr::null_mut::<PrefilterInfo>();
             s = StackPrefilterInfo::top_mut::<10>(&raw mut (*this).stack);
             re = (*s).re;
             let on = (*s).n;
@@ -689,7 +687,7 @@ impl RegexpWalker<*mut PrefilterInfo> {
                         break 'switch;
                     }
                     (*s).n = 0;
-                    (*s).child_args = std::ptr::null_mut::<*mut PrefilterInfo>();
+                    (*s).child_args = ptr::null_mut();
                     if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
                     } else if (*re).nsub > 1 {
@@ -788,7 +786,7 @@ impl RegexpWalker<*mut Regexp> {
                     LOG_DEBUG_FATAL,
                 );
                 rt::zeroed!(Voidify)
-                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
+                    .and(LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
@@ -796,9 +794,9 @@ impl RegexpWalker<*mut Regexp> {
             &raw mut (*this).stack,
             &mut WalkState::<*mut Regexp>::new(re, top_arg),
         );
-        let mut s = std::ptr::null_mut::<WalkState<*mut Regexp>>();
+        let mut s = ptr::null_mut::<WalkState<*mut Regexp>>();
         'outer: loop {
-            let mut t = std::ptr::null_mut::<Regexp>();
+            let mut t = ptr::null_mut::<Regexp>();
             s = StackRegexp::top_mut::<10>(&raw mut (*this).stack);
             re = (*s).re;
             let on = (*s).n;
@@ -817,7 +815,7 @@ impl RegexpWalker<*mut Regexp> {
                         break 'switch;
                     }
                     (*s).n = 0;
-                    (*s).child_args = std::ptr::null_mut::<*mut Regexp>();
+                    (*s).child_args = ptr::null_mut();
                     if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
                     } else if (*re).nsub > 1 {
@@ -887,21 +885,14 @@ pub struct WalkState<T> {
 impl WalkState<bool> {
     #[inline]
     pub unsafe fn new(re: *mut Regexp, parent: bool) -> Self {
-        Self {
-            re,
-            n: -1,
-            parent_arg: parent,
-            pre_arg: false,
-            child_arg: false,
-            child_args: std::ptr::null_mut::<bool>(),
-        }
+        Self { re, n: -1, parent_arg: parent, pre_arg: false, child_arg: false, child_args: ptr::null_mut() }
     }
 }
 
 impl WalkState<i32> {
     #[inline]
     pub unsafe fn new(re: *mut Regexp, parent: i32) -> Self {
-        Self { re, n: -1, parent_arg: parent, pre_arg: 0, child_arg: 0, child_args: std::ptr::null_mut::<i32>() }
+        Self { re, n: -1, parent_arg: parent, pre_arg: 0, child_arg: 0, child_args: ptr::null_mut() }
     }
 }
 
@@ -914,7 +905,7 @@ impl WalkState<Frag> {
             parent_arg: parent,
             pre_arg: Frag::new(),
             child_arg: Frag::new(),
-            child_args: std::ptr::null_mut::<Frag>(),
+            child_args: ptr::null_mut(),
         }
     }
 }
@@ -926,18 +917,18 @@ impl<T: Copy> WalkState<*mut T> {
             re,
             n: -1,
             parent_arg: parent,
-            pre_arg: std::ptr::null_mut::<T>(),
-            child_arg: std::ptr::null_mut::<T>(),
-            child_args: std::ptr::null_mut::<*mut T>(),
+            pre_arg: ptr::null_mut(),
+            child_arg: ptr::null_mut(),
+            child_args: ptr::null_mut(),
         }
     }
 }
 
-rt::forward!(RegexpWalker<bool> as WalkInternal<bool>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: bool, use_copy: bool) -> bool = RegexpWalker::<bool>::walk_internal);
-rt::forward!(RegexpWalker<i32> as WalkInternal<i32>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: i32, use_copy: bool) -> i32 = RegexpWalker::<i32>::walk_internal);
-rt::forward!(RegexpWalker<Frag> as WalkInternal<Frag>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: Frag, use_copy: bool) -> Frag = RegexpWalker::<Frag>::walk_internal);
-rt::forward!(RegexpWalker<*mut PrefilterInfo> as WalkInternal<*mut PrefilterInfo>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: *mut PrefilterInfo, use_copy: bool) -> *mut PrefilterInfo = RegexpWalker::<*mut PrefilterInfo>::walk_internal);
-rt::forward!(RegexpWalker<*mut Regexp> as WalkInternal<*mut Regexp>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: *mut Regexp, use_copy: bool) -> *mut Regexp = RegexpWalker::<*mut Regexp>::walk_internal);
+rt::forward!(RegexpWalker<bool> as WalkInternal<bool>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: bool, use_copy: bool) -> bool = Self::walk_internal);
+rt::forward!(RegexpWalker<i32> as WalkInternal<i32>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: i32, use_copy: bool) -> i32 = Self::walk_internal);
+rt::forward!(RegexpWalker<Frag> as WalkInternal<Frag>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: Frag, use_copy: bool) -> Frag = Self::walk_internal);
+rt::forward!(RegexpWalker<*mut PrefilterInfo> as WalkInternal<*mut PrefilterInfo>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: *mut PrefilterInfo, use_copy: bool) -> *mut PrefilterInfo = Self::walk_internal);
+rt::forward!(RegexpWalker<*mut Regexp> as WalkInternal<*mut Regexp>: walk_internal(this: *mut Self, re: *mut Regexp, top_arg: *mut Regexp, use_copy: bool) -> *mut Regexp = Self::walk_internal);
 
 pub trait WalkInternal<T>: Sized {
     unsafe fn walk_internal(this: *mut Self, re: *mut Regexp, top_arg: T, use_copy: bool) -> T;

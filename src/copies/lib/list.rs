@@ -9,6 +9,8 @@
 //
 // From third_party/libc++/src/include/list
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::list::{
     ListBFEntry, ListControlEquivalenceBracket, ListImpBFEntry, ListImpControlEquivalenceBracket, ListImpLookaround,
@@ -16,7 +18,7 @@ use crate::lib::list::{
     __list_node_base, ne_list_const_iterator,
 };
 use crate::lib::memory::{
-    AllocationGuardControlEquivalenceBracket, AllocationGuardEntryBuilder, __construct_at_ptr_ptr, __destroy_at,
+    AllocationGuardControlEquivalenceBracket, AllocationGuardEntryBuilder, __construct_at_with_2_args, __destroy_at,
     allocator, allocator_traits,
 };
 use crate::lib::vector::vector;
@@ -30,7 +32,7 @@ use crate::src::zone::zone_allocator::ZoneAllocator;
 impl __list_node<u32> {
     #[inline]
     pub unsafe fn new_u32(__prev: *mut __list_node_base<u32>, __next: *mut __list_node_base<u32>) -> Self {
-        Self { base: __list_node_base::<u32>::new(__prev, __next), __value: 0 }
+        Self { base: __list_node_base::new(__prev, __next), __value: 0 }
     }
 }
 
@@ -40,10 +42,7 @@ impl __list_node<*mut Lookaround> {
         __prev: *mut __list_node_base<*mut Lookaround>,
         __next: *mut __list_node_base<*mut Lookaround>,
     ) -> Self {
-        Self {
-            base: __list_node_base::<*mut Lookaround>::new(__prev, __next),
-            __value: std::ptr::null_mut::<Lookaround>(),
-        }
+        Self { base: __list_node_base::new(__prev, __next), __value: ptr::null_mut() }
     }
 }
 
@@ -62,20 +61,11 @@ impl ListImpControlEquivalenceBracket {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<
-            __list_node<ControlEquivalenceBracket>,
-            *mut __list_node_base<ControlEquivalenceBracket>,
-            *mut __list_node_base<ControlEquivalenceBracket>,
-        >(AllocationGuardControlEquivalenceBracket::__get(guard), __prev, __next);
+        __construct_at_with_2_args(AllocationGuardControlEquivalenceBracket::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<ZoneAllocator<__list_node<ControlEquivalenceBracket>>>::construct_ref_6::<
-            *mut ZoneAllocator<__list_node<ControlEquivalenceBracket>>,
-            ControlEquivalenceBracket,
-        >(
+        allocator_traits::<ZoneAllocator<__list_node<ControlEquivalenceBracket>>>::construct_with_arg_ref_4(
             &raw mut (*this).__node_alloc,
-            __list_node::<ControlEquivalenceBracket>::__get_value(AllocationGuardControlEquivalenceBracket::__get(
-                guard,
-            )),
+            __list_node::__get_value(AllocationGuardControlEquivalenceBracket::__get(guard)),
             __args,
         );
         AllocationGuardControlEquivalenceBracket::__release_ptr(guard)
@@ -94,10 +84,7 @@ impl __list_imp<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuild
     ) -> *mut __list_node<DebugSideTableBuilderEntryBuilder> {
         rt::object!(
             guard = AllocationGuardEntryBuilder::construct_allocator(
-                allocator::<__list_node<DebugSideTableBuilderEntryBuilder>> {
-                    _empty: 0,
-                    _of: std::marker::PhantomData
-                },
+                allocator::<__list_node<DebugSideTableBuilderEntryBuilder>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -107,23 +94,11 @@ impl __list_imp<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuild
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<
-            __list_node<DebugSideTableBuilderEntryBuilder>,
-            *mut __list_node_base<DebugSideTableBuilderEntryBuilder>,
-            *mut __list_node_base<DebugSideTableBuilderEntryBuilder>,
-        >(AllocationGuardEntryBuilder::__get(guard), __prev, __next);
+        __construct_at_with_2_args(AllocationGuardEntryBuilder::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<DebugSideTableBuilderEntryBuilder>>>::construct_allocator_16::<
-            DebugSideTableBuilderEntryBuilder,
-            i32,
-            i32,
-            *mut vector<EntryValue, allocator<EntryValue>>,
-            *const i32,
-            i32,
-            vector<EntryValue, allocator<EntryValue>>,
-        >(
-            allocator::<__list_node<DebugSideTableBuilderEntryBuilder>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<DebugSideTableBuilderEntryBuilder>::__get_value(AllocationGuardEntryBuilder::__get(guard)),
+        allocator_traits::construct_with_3_args_allocator::<_, *const i32, _, _, _, _, _>(
+            allocator::<__list_node<DebugSideTableBuilderEntryBuilder>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(AllocationGuardEntryBuilder::__get(guard)),
             *__args,
             *__args_2,
             __args_3,
@@ -137,7 +112,7 @@ impl ListImpBFEntry {
     pub unsafe fn __delete_node(this: *mut Self, __node: *mut __list_node<BFEntry>) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        __destroy_at::<__list_node<BFEntry>, (), (), 0>(__node);
+        __destroy_at::<_, (), (), 0>(__node);
     }
 }
 
@@ -162,7 +137,7 @@ impl ListControlEquivalenceBracket {
         this: *mut Self,
         __p: __list_const_iterator<ControlEquivalenceBracket>,
     ) -> __list_iterator<ControlEquivalenceBracket> {
-        rt::check!(ne_list_const_iterator::<ControlEquivalenceBracket>(__p, __list_const_iterator::<ControlEquivalenceBracket>::from___list_iterator(Self::end(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"list:1412: libc++ Hardening assertion __p != end() failed: list::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        rt::check!(ne_list_const_iterator(__p, __list_const_iterator::from___list_iterator(Self::end(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"list:1412: libc++ Hardening assertion __p != end() failed: list::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
         let n = __p.__ptr;
         let r = (*n).__next;
         ListImpControlEquivalenceBracket::__unlink_nodes(n, n);
@@ -187,11 +162,11 @@ impl ListU32 {
     pub unsafe fn push_back_u32(this: *mut Self, __x: *mut u32) {
         let node = ListImpU32::__create_node(
             this as *mut ListImpU32,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<u32>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<u32>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __x,
         );
-        let nl = __list_node::<u32>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
     }
@@ -210,7 +185,7 @@ impl ListBFEntry {
         let n = (*this).base.__end.__next;
         ListImpBFEntry::__unlink_nodes(n, n);
         (*this).base.__size = (*this).base.__size.wrapping_sub(1);
-        ListImpBFEntry::__delete_node(this as *mut ListImpBFEntry, __list_node_base::<BFEntry>::__as_node(n));
+        ListImpBFEntry::__delete_node(this as *mut ListImpBFEntry, __list_node_base::__as_node(n));
     }
 }
 

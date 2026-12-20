@@ -38,10 +38,10 @@ pub unsafe fn string_resize_and_overwrite_fallback(
         throw_std_length_error(c"absl::StringResizeAndOverwrite".as_ptr());
     }
     string::resize(str_, n);
-    let new_size: usize = op(string::data_mut(str_), n);
+    let new_size: usize = op(string::data_mut_i8(str_), n);
     hardening_assert_ge(new_size, 0);
     hardening_assert_le_usize(new_size, n);
-    hardening_assert(*string::data_mut(str_).add(n) == 0);
+    hardening_assert(*string::data_mut_i8(str_).add(n) == 0);
     string::erase_usize(str_, new_size, usize::MAX);
 }
 

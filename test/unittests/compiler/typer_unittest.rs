@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/typer-unittest.cc
 
+use std::ptr;
 use crate::lib::algorithm::CallWithContext;
 use crate::lib::functional::{equal_to, function_3, function_4, greater, less, plus};
 use crate::lib::math::isnan_f64;
@@ -120,6 +121,7 @@ use crate::lib::string_view::string_view;
 use crate::lib::type_traits::CallWithSeed;
 use crate::lib::utility::swap_mut;
 use crate::lib::vector::vector;
+use crate::src::base::small_map;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::common::globals::{MAX_INT, MIN_INT};
@@ -143,7 +145,6 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::is_minus_zero;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::type_hints::CompareOperationHint;
 use crate::src::utils::utils::{FeedbackSlot, modulo};
 use crate::test_::common::types_fuzz::Types;
@@ -152,7 +153,7 @@ use crate::test_::unittests::copies::lib::functional::{greater_equal, less_equal
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_typer_test;
 use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -187,8 +188,8 @@ impl TyperTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(TYPER_TEST_VTABLE);
-        vector::<f64, allocator<f64>>::destroy(&raw mut (*this).int32s);
-        vector::<f64, allocator<f64>>::destroy(&raw mut (*this).integers);
+        vector::destroy(&raw mut (*this).int32s);
+        vector::destroy(&raw mut (*this).integers);
         Types::destroy(&raw mut (*this).types);
         TypedGraphTest::destroy(this as *mut TypedGraphTest);
     }
@@ -218,39 +219,36 @@ impl TyperTest {
             &raw mut (*this).simplified,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        (*this).integers = vector::<f64, allocator<f64>>::new();
-        (*this).int32s = vector::<f64, allocator<f64>>::new();
-        (*this).context_node = TFGraph::new_node_operator_node(
+        (*this).integers = vector::new();
+        (*this).int32s = vector::new();
+        (*this).context_node = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::parameter(GraphTest::common(this as *mut GraphTest), 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(GraphTest::common(this as *mut GraphTest), 2, ptr::null()),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
         (*this).rng = TestWithNativeContext::random_number_generator(this as *const TestWithNativeContext);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).integers, 0.0);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).integers, 0.0);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).integers, -1.0);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).integers, 1.0);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).integers, -f64::INFINITY);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).integers, f64::INFINITY);
+        vector::push_back(&raw mut (*this).integers, 0.0);
+        vector::push_back(&raw mut (*this).integers, 0.0);
+        vector::push_back(&raw mut (*this).integers, -1.0);
+        vector::push_back(&raw mut (*this).integers, 1.0);
+        vector::<f64, allocator<f64>>::push_back(&raw mut (*this).integers, -f64::INFINITY);
+        vector::<f64, allocator<f64>>::push_back(&raw mut (*this).integers, f64::INFINITY);
         for _ in 0..5i32 {
             let mut x = RandomNumberGenerator::next_int((*this).rng) as f64;
-            vector::<f64, allocator<f64>>::push_back_copy(&raw mut (*this).integers, x);
+            vector::push_back_copy(&raw mut (*this).integers, x);
             x *= RandomNumberGenerator::next_int((*this).rng) as f64;
             if !is_minus_zero(x) {
-                vector::<f64, allocator<f64>>::push_back_copy(&raw mut (*this).integers, x);
+                vector::push_back_copy(&raw mut (*this).integers, x);
             }
         }
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).int32s, 0.0);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).int32s, 0.0);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).int32s, -1.0);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).int32s, 1.0);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).int32s, MIN_INT as f64);
-        vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).int32s, MAX_INT as f64);
+        vector::push_back(&raw mut (*this).int32s, 0.0);
+        vector::push_back(&raw mut (*this).int32s, 0.0);
+        vector::push_back(&raw mut (*this).int32s, -1.0);
+        vector::push_back(&raw mut (*this).int32s, 1.0);
+        vector::push_back(&raw mut (*this).int32s, MIN_INT as f64);
+        vector::push_back(&raw mut (*this).int32s, MAX_INT as f64);
         for _ in 0..10i32 {
-            vector::<f64, allocator<f64>>::push_back_move(
-                &raw mut (*this).int32s,
-                RandomNumberGenerator::next_int((*this).rng) as f64,
-            );
+            vector::push_back(&raw mut (*this).int32s, RandomNumberGenerator::next_int((*this).rng) as f64);
         }
     }
 
@@ -259,39 +257,30 @@ impl TyperTest {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         NodeProperties::set_type(p0, type0);
         rt::scoped!(vector<*mut Node, allocator<*mut Node>>, inputs = vector::<*mut Node, allocator<*mut Node>>::new());
-        vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, p0);
+        vector::push_back_copy(&raw mut inputs, p0);
         if OperatorProperties::has_context_input(op) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, (*this).context_node);
+            vector::push_back_copy(&raw mut inputs, (*this).context_node);
         }
         let mut i: i32 = 0;
         while i < OperatorProperties::get_frame_state_input_count(op) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                &raw mut inputs,
-                GraphTest::empty_frame_state(this as *mut GraphTest),
-            );
+            vector::push_back(&raw mut inputs, GraphTest::empty_frame_state(this as *mut GraphTest));
             i += 1;
         }
         let mut i: i32 = 0;
         while i < Operator::effect_input_count(op) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                &raw mut inputs,
-                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            );
+            vector::push_back(&raw mut inputs, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
             i += 1;
         }
         let mut i: i32 = 0;
         while i < Operator::control_input_count(op) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                &raw mut inputs,
-                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            );
+            vector::push_back(&raw mut inputs, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
             i += 1;
         }
         let n = TFGraph::new_node_with_input_count(
             GraphTest::graph(this as *mut GraphTest),
             op,
-            vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32,
-            vector::<*mut Node, allocator<*mut Node>>::front_mut(&raw mut inputs),
+            vector::size(&raw const inputs) as i32,
+            vector::front_mut(&raw mut inputs),
             false,
         );
         NodeProperties::get_type(n)
@@ -299,10 +288,10 @@ impl TyperTest {
 
     #[inline]
     pub unsafe fn undefined_constant(this: *mut Self) -> *mut Node {
-        let value = Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
-                as *mut FactoryBase<Factory>,
-        ));
+        let value = Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        )
+            as *mut FactoryBase<Factory>));
         TFGraph::new_node_2(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::heap_constant(GraphTest::common(this as *mut GraphTest), &raw const value),
@@ -316,43 +305,34 @@ impl TyperTest {
         NodeProperties::set_type(p0, lhs);
         NodeProperties::set_type(p1, rhs);
         rt::scoped!(vector<*mut Node, allocator<*mut Node>>, inputs = vector::<*mut Node, allocator<*mut Node>>::new());
-        vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, p0);
-        vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, p1);
+        vector::push_back_copy(&raw mut inputs, p0);
+        vector::push_back_copy(&raw mut inputs, p1);
         if JSOperator::is_binary_with_feedback(Operator::opcode(op)) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_move(&raw mut inputs, Self::undefined_constant(this)); // Feedback vector.
+            vector::push_back(&raw mut inputs, Self::undefined_constant(this)); // Feedback vector.
         }
         if OperatorProperties::has_context_input(op) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, (*this).context_node);
+            vector::push_back_copy(&raw mut inputs, (*this).context_node);
         }
         let mut i: i32 = 0;
         while i < OperatorProperties::get_frame_state_input_count(op) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                &raw mut inputs,
-                GraphTest::empty_frame_state(this as *mut GraphTest),
-            );
+            vector::push_back(&raw mut inputs, GraphTest::empty_frame_state(this as *mut GraphTest));
             i += 1;
         }
         let mut i: i32 = 0;
         while i < Operator::effect_input_count(op) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                &raw mut inputs,
-                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            );
+            vector::push_back(&raw mut inputs, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
             i += 1;
         }
         let mut i: i32 = 0;
         while i < Operator::control_input_count(op) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                &raw mut inputs,
-                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            );
+            vector::push_back(&raw mut inputs, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
             i += 1;
         }
         let n = TFGraph::new_node_with_input_count(
             GraphTest::graph(this as *mut GraphTest),
             op,
-            vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32,
-            vector::<*mut Node, allocator<*mut Node>>::front_mut(&raw mut inputs),
+            vector::size(&raw const inputs) as i32,
+            vector::front_mut(&raw mut inputs),
             false,
         );
         NodeProperties::get_type(n)
@@ -362,15 +342,13 @@ impl TyperTest {
     pub unsafe fn random_range(this: *mut Self, int32: bool) -> Type {
         let numbers: *mut vector<f64, allocator<f64>> =
             if int32 { &raw mut (*this).int32s } else { &raw mut (*this).integers };
-        let i = *vector::<f64, allocator<f64>>::index_mut(
+        let i = *vector::index_mut(
             numbers,
-            RandomNumberGenerator::next_int_with_max((*this).rng, vector::<f64, allocator<f64>>::size(numbers) as i32)
-                as usize,
+            RandomNumberGenerator::next_int_with_max((*this).rng, vector::size(numbers) as i32) as usize,
         );
-        let j = *vector::<f64, allocator<f64>>::index_mut(
+        let j = *vector::index_mut(
             numbers,
-            RandomNumberGenerator::next_int_with_max((*this).rng, vector::<f64, allocator<f64>>::size(numbers) as i32)
-                as usize,
+            RandomNumberGenerator::next_int_with_max((*this).rng, vector::size(numbers) as i32) as usize,
         );
         Self::new_range(this, i, j)
     }
@@ -378,7 +356,7 @@ impl TyperTest {
     #[inline]
     pub unsafe fn new_range(this: *mut Self, mut i: f64, mut j: f64) -> Type {
         if i > j {
-            swap_mut::<f64>(&raw mut i, &raw mut j);
+            swap_mut(&raw mut i, &raw mut j);
         }
         Type::range_f64(i, j, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone))
     }
@@ -407,6 +385,7 @@ impl TyperTest {
         if isnan_f64(result) {
             return if RandomNumberGenerator::next_int_with_max((*this).rng, 2) != 0 { min } else { max };
         }
+        rt::dcheck!(min <= result && result <= max);
         result
     }
 
@@ -456,7 +435,7 @@ impl TyperTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(Type::is(
+                                        assertion_result: AssertionResult::from_bool_2(Type::is(
                                             &raw const result_type,
                                             expected_type
                                         )),
@@ -475,7 +454,7 @@ impl TyperTest {
                                             TestPartResultType::NonFatalFailure,
                                             string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
                                             187,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -500,12 +479,14 @@ impl TyperTest {
     }
 
     #[inline]
-    pub unsafe fn test_binary_arith_op_close_to_zero_f64_minus(
+    pub unsafe fn test_binary_arith_op_close_to_zero<BinaryFunction: Copy>(
         this: *mut Self,
         op: *const Operator,
-        opfun: minus,
+        opfun: BinaryFunction,
         max_width: i32,
-    ) {
+    ) where
+        BinaryFunction: Call,
+    {
         let min_min: i32 = -2 - max_width / 2;
         let max_min: i32 = 2 + max_width / 2;
         for width in 0..max_width {
@@ -518,7 +499,7 @@ impl TyperTest {
                     let expected_type = Self::type_binary_op(this, op, r1, r2);
                     for x1 in lmin..lmin.wrapping_add(width) {
                         for x2 in rmin..rmin.wrapping_add(width) {
-                            let result_value = opfun.call(x1 as f64, x2 as f64);
+                            let result_value = <BinaryFunction as Call>::call(opfun, x1 as f64, x2 as f64);
                             let result_type = Type::constant(
                                 result_value,
                                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -527,7 +508,7 @@ impl TyperTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(Type::is(
+                                        assertion_result: AssertionResult::from_bool_2(Type::is(
                                             &raw const result_type,
                                             expected_type
                                         )),
@@ -546,7 +527,7 @@ impl TyperTest {
                                             TestPartResultType::NonFatalFailure,
                                             string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
                                             187,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -571,143 +552,176 @@ impl TyperTest {
     }
 
     #[inline]
-    pub unsafe fn test_binary_arith_op_close_to_zero_f64_multiplies(
+    pub unsafe fn test_binary_arith_op<BinaryFunction: Copy>(
         this: *mut Self,
         op: *const Operator,
-        opfun: multiplies,
-        max_width: i32,
-    ) {
-        let min_min: i32 = -2 - max_width / 2;
-        let max_min: i32 = 2 + max_width / 2;
-        for width in 0..max_width {
-            let mut lmin = min_min;
-            while lmin <= max_min {
-                let mut rmin = min_min;
-                while rmin <= max_min {
-                    let r1 = Self::new_range(this, lmin as f64, lmin.wrapping_add(width) as f64);
-                    let r2 = Self::new_range(this, rmin as f64, rmin.wrapping_add(width) as f64);
-                    let expected_type = Self::type_binary_op(this, op, r1, r2);
-                    for x1 in lmin..lmin.wrapping_add(width) {
-                        for x2 in rmin..rmin.wrapping_add(width) {
-                            let result_value = opfun.call(x1 as f64, x2 as f64);
-                            let result_type = Type::constant(
-                                result_value,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+        opfun: BinaryFunction,
+    ) where
+        BinaryFunction: Call,
+    {
+        Self::test_binary_arith_op_close_to_zero(this, op, opfun, 8);
+        for _ in 0..100i32 {
+            let r1 = Self::random_range(this, false);
+            let r2 = Self::random_range(this, false);
+            let expected_type = Self::type_binary_op(this, op, r1, r2);
+            for _ in 0..10i32 {
+                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
+                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
+                let result_value = <BinaryFunction as Call>::call(opfun, x1, x2);
+                let result_type = Type::constant(
+                    result_value,
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                );
+                {
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool_2(Type::is(
+                                &raw const result_type,
+                                expected_type
+                            )),
+                            expected_result: true
+                        }
+                    );
+                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, string);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
+                                207,
+                                string::to_basic_string_view({
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
+                                        &raw const gtest_are_.assertion_result,
+                                        c"result_type.Is(expected_type)".as_ptr(),
+                                        c"false".as_ptr(),
+                                        c"true".as_ptr(),
+                                    );
+                                    t_2.live()
+                                }),
                             );
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(Type::is(
-                                            &raw const result_type,
-                                            expected_type
-                                        )),
-                                        expected_result: true
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                                            187,
-                                            string::to_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"result_type.Is(expected_type)".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
-                    rmin += 1;
                 }
-                lmin += 1;
+            }
+        }
+        // Test extreme cases.
+        let x1: f64 = 1e-308;
+        let x2: f64 = -1e-308;
+        let r1 = Type::constant(x1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let r2 = Type::constant(x2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let expected_type = Self::type_binary_op(this, op, r1, r2);
+        let result_value = <BinaryFunction as Call>::call(opfun, x1, x2);
+        let result_type =
+            Type::constant(result_value, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(Type::is(&raw const result_type, expected_type)),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
+                        218,
+                        string::to_basic_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"result_type.Is(expected_type)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
             }
         }
     }
 
     #[inline]
-    pub unsafe fn test_binary_arith_op_close_to_zero_f64_plus(
+    pub unsafe fn test_binary_compare_op<BinaryFunction: Copy>(
         this: *mut Self,
         op: *const Operator,
-        opfun: plus<f64>,
-        max_width: i32,
-    ) {
-        let min_min: i32 = -2 - max_width / 2;
-        let max_min: i32 = 2 + max_width / 2;
-        for width in 0..max_width {
-            let mut lmin = min_min;
-            while lmin <= max_min {
-                let mut rmin = min_min;
-                while rmin <= max_min {
-                    let r1 = Self::new_range(this, lmin as f64, lmin.wrapping_add(width) as f64);
-                    let r2 = Self::new_range(this, rmin as f64, rmin.wrapping_add(width) as f64);
-                    let expected_type = Self::type_binary_op(this, op, r1, r2);
-                    for x1 in lmin..lmin.wrapping_add(width) {
-                        for x2 in rmin..rmin.wrapping_add(width) {
-                            let result_value = opfun.call(x1 as f64, x2 as f64);
-                            let result_type = Type::constant(
-                                result_value,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+        opfun: BinaryFunction,
+    ) where
+        BinaryFunction: small_map::Call<f64, f64>,
+    {
+        for _ in 0..100i32 {
+            let r1 = Self::random_range(this, false);
+            let r2 = Self::random_range(this, false);
+            let expected_type = Self::type_binary_op(this, op, r1, r2);
+            for _ in 0..10i32 {
+                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
+                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
+                let result_value = <BinaryFunction as small_map::Call<f64, f64>>::call(opfun, x1, x2);
+                let result_type = Type::constant_js_heap_broker_object_ref(
+                    GraphTest::broker(this as *mut GraphTest),
+                    (if result_value {
+                        JSHeapBroker::true_value(GraphTest::broker(this as *mut GraphTest))
+                    } else {
+                        JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
+                    })
+                    .base,
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                );
+                {
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool_2(Type::is(
+                                &raw const result_type,
+                                expected_type
+                            )),
+                            expected_result: true
+                        }
+                    );
+                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, string);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
+                                235,
+                                string::to_basic_string_view({
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
+                                        &raw const gtest_are_.assertion_result,
+                                        c"result_type.Is(expected_type)".as_ptr(),
+                                        c"false".as_ptr(),
+                                        c"true".as_ptr(),
+                                    );
+                                    t_2.live()
+                                }),
                             );
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(Type::is(
-                                            &raw const result_type,
-                                            expected_type
-                                        )),
-                                        expected_result: true
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                                            187,
-                                            string::to_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"result_type.Is(expected_type)".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
-                    rmin += 1;
                 }
-                lmin += 1;
             }
         }
     }
@@ -731,11 +745,44 @@ impl TyperTest {
                     result_value,
                     TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
-                expect_true_3!(
-                    Type::is(&raw const result_type, expected_type),
-                    c"../../test/unittests/compiler/typer-unittest.cc",
-                    c"result_type.Is(expected_type)"
-                );
+                {
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool_2(Type::is(
+                                &raw const result_type,
+                                expected_type
+                            )),
+                            expected_result: true
+                        }
+                    );
+                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, string);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
+                                207,
+                                string::to_basic_string_view({
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
+                                        &raw const gtest_are_.assertion_result,
+                                        c"result_type.Is(expected_type)".as_ptr(),
+                                        c"false".as_ptr(),
+                                        c"true".as_ptr(),
+                                    );
+                                    t_2.live()
+                                }),
+                            );
+                            AssertHelper::assign(t_3.live(), a);
+                        }
+                    }
+                }
             }
         }
         // Test extreme cases.
@@ -751,7 +798,7 @@ impl TyperTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is(&raw const result_type, expected_type)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is(&raw const result_type, expected_type)),
                     expected_result: true
                 }
             );
@@ -767,7 +814,7 @@ impl TyperTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
                         218,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -779,520 +826,6 @@ impl TyperTest {
                         }),
                     );
                     AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn test_binary_arith_op_f64_minus(this: *mut Self, op: *const Operator, opfun: minus) {
-        Self::test_binary_arith_op_close_to_zero_f64_minus(this, op, opfun, 8);
-        for _ in 0..100i32 {
-            let r1 = Self::random_range(this, false);
-            let r2 = Self::random_range(this, false);
-            let expected_type = Self::type_binary_op(this, op, r1, r2);
-            for _ in 0..10i32 {
-                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
-                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
-                let result_value = opfun.call(x1, x2);
-                let result_type = Type::constant(
-                    result_value,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                );
-                expect_true_3!(
-                    Type::is(&raw const result_type, expected_type),
-                    c"../../test/unittests/compiler/typer-unittest.cc",
-                    c"result_type.Is(expected_type)"
-                );
-            }
-        }
-        // Test extreme cases.
-        let x1: f64 = 1e-308;
-        let x2: f64 = -1e-308;
-        let r1 = Type::constant(x1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        let r2 = Type::constant(x2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        let expected_type = Self::type_binary_op(this, op, r1, r2);
-        let result_value = opfun.call(x1, x2);
-        let result_type =
-            Type::constant(result_value, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is(&raw const result_type, expected_type)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                        218,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result_type.Is(expected_type)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn test_binary_arith_op_f64_multiplies(this: *mut Self, op: *const Operator, opfun: multiplies) {
-        Self::test_binary_arith_op_close_to_zero_f64_multiplies(this, op, opfun, 8);
-        for _ in 0..100i32 {
-            let r1 = Self::random_range(this, false);
-            let r2 = Self::random_range(this, false);
-            let expected_type = Self::type_binary_op(this, op, r1, r2);
-            for _ in 0..10i32 {
-                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
-                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
-                let result_value = opfun.call(x1, x2);
-                let result_type = Type::constant(
-                    result_value,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                );
-                expect_true_3!(
-                    Type::is(&raw const result_type, expected_type),
-                    c"../../test/unittests/compiler/typer-unittest.cc",
-                    c"result_type.Is(expected_type)"
-                );
-            }
-        }
-        // Test extreme cases.
-        let x1: f64 = 1e-308;
-        let x2: f64 = -1e-308;
-        let r1 = Type::constant(x1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        let r2 = Type::constant(x2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        let expected_type = Self::type_binary_op(this, op, r1, r2);
-        let result_value = opfun.call(x1, x2);
-        let result_type =
-            Type::constant(result_value, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is(&raw const result_type, expected_type)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                        218,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result_type.Is(expected_type)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn test_binary_arith_op_f64_plus(this: *mut Self, op: *const Operator, opfun: plus<f64>) {
-        Self::test_binary_arith_op_close_to_zero_f64_plus(this, op, opfun, 8);
-        for _ in 0..100i32 {
-            let r1 = Self::random_range(this, false);
-            let r2 = Self::random_range(this, false);
-            let expected_type = Self::type_binary_op(this, op, r1, r2);
-            for _ in 0..10i32 {
-                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
-                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
-                let result_value = opfun.call(x1, x2);
-                let result_type = Type::constant(
-                    result_value,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                );
-                expect_true_3!(
-                    Type::is(&raw const result_type, expected_type),
-                    c"../../test/unittests/compiler/typer-unittest.cc",
-                    c"result_type.Is(expected_type)"
-                );
-            }
-        }
-        // Test extreme cases.
-        let x1: f64 = 1e-308;
-        let x2: f64 = -1e-308;
-        let r1 = Type::constant(x1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        let r2 = Type::constant(x2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        let expected_type = Self::type_binary_op(this, op, r1, r2);
-        let result_value = opfun.call(x1, x2);
-        let result_type =
-            Type::constant(result_value, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is(&raw const result_type, expected_type)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                        218,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result_type.Is(expected_type)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn test_binary_compare_op_equal_to(this: *mut Self, op: *const Operator, opfun: equal_to<f64>) {
-        for _ in 0..100i32 {
-            let r1 = Self::random_range(this, false);
-            let r2 = Self::random_range(this, false);
-            let expected_type = Self::type_binary_op(this, op, r1, r2);
-            for _ in 0..10i32 {
-                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
-                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
-                let result_value = opfun.call(x1, x2);
-                let result_type = Type::constant_js_heap_broker_object_ref(
-                    GraphTest::broker(this as *mut GraphTest),
-                    (if result_value {
-                        JSHeapBroker::true_value(GraphTest::broker(this as *mut GraphTest))
-                    } else {
-                        JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
-                    })
-                    .base,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                );
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Type::is(
-                                &raw const result_type,
-                                expected_type
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                                235,
-                                string::to_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"result_type.Is(expected_type)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn test_binary_compare_op_greater(this: *mut Self, op: *const Operator, opfun: greater<f64>) {
-        for _ in 0..100i32 {
-            let r1 = Self::random_range(this, false);
-            let r2 = Self::random_range(this, false);
-            let expected_type = Self::type_binary_op(this, op, r1, r2);
-            for _ in 0..10i32 {
-                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
-                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
-                let result_value = opfun.call(x1, x2);
-                let result_type = Type::constant_js_heap_broker_object_ref(
-                    GraphTest::broker(this as *mut GraphTest),
-                    (if result_value {
-                        JSHeapBroker::true_value(GraphTest::broker(this as *mut GraphTest))
-                    } else {
-                        JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
-                    })
-                    .base,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                );
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Type::is(
-                                &raw const result_type,
-                                expected_type
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                                235,
-                                string::to_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"result_type.Is(expected_type)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn test_binary_compare_op_greater_equal(this: *mut Self, op: *const Operator, opfun: greater_equal) {
-        for _ in 0..100i32 {
-            let r1 = Self::random_range(this, false);
-            let r2 = Self::random_range(this, false);
-            let expected_type = Self::type_binary_op(this, op, r1, r2);
-            for _ in 0..10i32 {
-                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
-                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
-                let result_value = opfun.call(x1, x2);
-                let result_type = Type::constant_js_heap_broker_object_ref(
-                    GraphTest::broker(this as *mut GraphTest),
-                    (if result_value {
-                        JSHeapBroker::true_value(GraphTest::broker(this as *mut GraphTest))
-                    } else {
-                        JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
-                    })
-                    .base,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                );
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Type::is(
-                                &raw const result_type,
-                                expected_type
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                                235,
-                                string::to_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"result_type.Is(expected_type)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn test_binary_compare_op_less(this: *mut Self, op: *const Operator, opfun: less<f64>) {
-        for _ in 0..100i32 {
-            let r1 = Self::random_range(this, false);
-            let r2 = Self::random_range(this, false);
-            let expected_type = Self::type_binary_op(this, op, r1, r2);
-            for _ in 0..10i32 {
-                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
-                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
-                let result_value = opfun.call(x1, x2);
-                let result_type = Type::constant_js_heap_broker_object_ref(
-                    GraphTest::broker(this as *mut GraphTest),
-                    (if result_value {
-                        JSHeapBroker::true_value(GraphTest::broker(this as *mut GraphTest))
-                    } else {
-                        JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
-                    })
-                    .base,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                );
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Type::is(
-                                &raw const result_type,
-                                expected_type
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                                235,
-                                string::to_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"result_type.Is(expected_type)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn test_binary_compare_op_less_equal(this: *mut Self, op: *const Operator, opfun: less_equal) {
-        for _ in 0..100i32 {
-            let r1 = Self::random_range(this, false);
-            let r2 = Self::random_range(this, false);
-            let expected_type = Self::type_binary_op(this, op, r1, r2);
-            for _ in 0..10i32 {
-                let x1 = Self::random_int(this, Type::as_range(&raw const r1));
-                let x2 = Self::random_int(this, Type::as_range(&raw const r2));
-                let result_value = opfun.call(x1, x2);
-                let result_type = Type::constant_js_heap_broker_object_ref(
-                    GraphTest::broker(this as *mut GraphTest),
-                    (if result_value {
-                        JSHeapBroker::true_value(GraphTest::broker(this as *mut GraphTest))
-                    } else {
-                        JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
-                    })
-                    .base,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                );
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Type::is(
-                                &raw const result_type,
-                                expected_type
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
-                                235,
-                                string::to_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"result_type.Is(expected_type)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
                 }
             }
         }
@@ -1316,7 +849,7 @@ impl TyperTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Type::is(
+                            assertion_result: AssertionResult::from_bool_2(Type::is(
                                 &raw const result_type,
                                 expected_type
                             )),
@@ -1335,7 +868,7 @@ impl TyperTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
                                 251,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1361,14 +894,15 @@ impl TyperTest {
             upper1,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        let type_ = function_3::<*mut Type, Type>::call_2(typer, type1);
+        rt::dcheck!(Type::is(&raw const type1, upper1));
+        let type_ = function_3::call_2(typer, type1);
         let subtype1 = Self::random_subtype(this, type1);
-        let subtype = function_3::<*mut Type, Type>::call_2(typer, subtype1);
+        let subtype = function_3::call_2(typer, subtype1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is(&raw const subtype, type_)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is(&raw const subtype, type_)),
                     expected_result: true
                 }
             );
@@ -1384,7 +918,7 @@ impl TyperTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
                         267,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1413,11 +947,13 @@ impl TyperTest {
             upper1,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
+        rt::dcheck!(Type::is(&raw const type1, upper1));
         let type2 = Type::intersect(
             Types::fuzz(&raw mut (*this).types, 4),
             upper2,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
+        rt::dcheck!(Type::is(&raw const type2, upper2));
         let type_ = function_4::<*mut Type, *mut Type, Type>::call(typer, type1, type2);
         let subtype1 = Self::random_subtype(this, type1);
         let subtype2 = Self::random_subtype(this, type2);
@@ -1426,7 +962,7 @@ impl TyperTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is(&raw const subtype, type_)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is(&raw const subtype, type_)),
                     expected_result: true
                 }
             );
@@ -1442,7 +978,7 @@ impl TyperTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/typer-unittest.cc"),
                         282,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1468,11 +1004,7 @@ impl TyperTest {
             )
         );
         for _ in 0..(*this).repetitions {
-            Self::test_unary_monotonicity(
-                this,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
-                upper1,
-            );
+            Self::test_unary_monotonicity(this, &mut rt::scoped(function_3::new_copy(typer)).0, upper1);
         }
     }
 }
@@ -1506,12 +1038,7 @@ impl TyperTest {
             )
         );
         for _ in 0..(*this).repetitions {
-            Self::test_binary_monotonicity(
-                this,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
-                upper1,
-                upper2,
-            );
+            Self::test_binary_monotonicity(this, &mut rt::scoped(function_4::new_copy(typer)).0, upper1, upper2);
         }
     }
 }
@@ -1543,7 +1070,7 @@ pub struct TyperTestVtable {
 
 pub static TYPER_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestVtable {
         destroy: TyperTest::destroy,
         delete: |p0| unsafe {
@@ -1556,6 +1083,10 @@ pub static TYPER_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestVtable>,)> = rt::Co
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
+
+pub trait Call: Sized {
+    unsafe fn call(this: Self, __x: f64, __y: f64) -> f64;
+}
 
 rt::forward!(TestUnaryMonotonicityClosure as CallWithSeed<Type, Type, 0, 0>: call(this: *const Self, type1: Type) -> Type = Self::call);
 rt::forward!(TestBinaryMonotonicityClosure as CallWithContext<Type, Type, Type>: call(this: *const Self, type1: Type, type2: Type) -> Type = Self::call);
@@ -1601,7 +1132,7 @@ pub struct TyperTestTypeJSAddTest {
 
 impl TyperTestTypeJSAddTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_arith_op_f64_plus(
+        TyperTest::test_binary_arith_op::<plus<f64>>(
             this as *mut TyperTest,
             JSOperatorBuilder::add(
                 &raw mut (*this).base.javascript,
@@ -1617,12 +1148,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1640,11 +1171,10 @@ pub unsafe fn start_test_info() {
                 331,
             ),
             UniquePtrTyperTestTypeJSAddTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<TyperTestTypeJSAddTest>, UniquePtrTyperTestTypeJSAddTest>(
-                        TestFactoryImpl::<TyperTestTypeJSAddTest>::new_typer_test_type_js_add_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSAddTest>(TestFactoryImpl::<
+                    TyperTestTypeJSAddTest,
+                >::new_typer_test_type_js_add_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1681,7 +1211,7 @@ pub struct TyperTestTypeJSAddTestVtable {
 pub static TYPER_TEST_TYPE_JS_ADD_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSAddTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSAddTestVtable {
             destroy: TyperTestTypeJSAddTest::destroy,
             delete: |p0| unsafe {
@@ -1703,7 +1233,7 @@ pub struct TyperTestTypeJSSubtractTest {
 
 impl TyperTestTypeJSSubtractTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_arith_op_f64_minus(
+        TyperTest::test_binary_arith_op::<minus>(
             this as *mut TyperTest,
             JSOperatorBuilder::subtract(
                 &raw mut (*this).base.javascript,
@@ -1719,12 +1249,12 @@ pub static TYPER_TEST_TYPE_JS_SUBTRACT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_typer_test_type_js_subtract_test_test_info() {
     *TYPER_TEST_TYPE_JS_SUBTRACT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSSubtract".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1742,10 +1272,7 @@ pub unsafe fn start_typer_test_type_js_subtract_test_test_info() {
                 336,
             ),
             UniquePtrTyperTestTypeJSSubtractTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSSubtractTest>,
-                    UniquePtrTyperTestTypeJSSubtractTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSSubtractTest>(
                     TestFactoryImpl::<TyperTestTypeJSSubtractTest>::new_typer_test_type_js_subtract_test(),
                 ))
                 .0,
@@ -1779,7 +1306,7 @@ pub struct TyperTestTypeJSSubtractTestVtable {
 pub static TYPER_TEST_TYPE_JS_SUBTRACT_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSSubtractTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSSubtractTestVtable {
             destroy: TyperTestTypeJSSubtractTest::destroy,
             delete: |p0| unsafe {
@@ -1801,7 +1328,7 @@ pub struct TyperTestTypeJSMultiplyTest {
 
 impl TyperTestTypeJSMultiplyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_arith_op_f64_multiplies(
+        TyperTest::test_binary_arith_op::<multiplies>(
             this as *mut TyperTest,
             JSOperatorBuilder::multiply(
                 &raw mut (*this).base.javascript,
@@ -1817,12 +1344,12 @@ pub static TYPER_TEST_TYPE_JS_MULTIPLY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_typer_test_type_js_multiply_test_test_info() {
     *TYPER_TEST_TYPE_JS_MULTIPLY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSMultiply".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1840,10 +1367,7 @@ pub unsafe fn start_typer_test_type_js_multiply_test_test_info() {
                 341,
             ),
             UniquePtrTyperTestTypeJSMultiplyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSMultiplyTest>,
-                    UniquePtrTyperTestTypeJSMultiplyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSMultiplyTest>(
                     TestFactoryImpl::<TyperTestTypeJSMultiplyTest>::new_typer_test_type_js_multiply_test(),
                 ))
                 .0,
@@ -1877,7 +1401,7 @@ pub struct TyperTestTypeJSMultiplyTestVtable {
 pub static TYPER_TEST_TYPE_JS_MULTIPLY_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSMultiplyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSMultiplyTestVtable {
             destroy: TyperTestTypeJSMultiplyTest::destroy,
             delete: |p0| unsafe {
@@ -1915,12 +1439,12 @@ pub static TYPER_TEST_TYPE_JS_DIVIDE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_typer_test_type_js_divide_test_test_info() {
     *TYPER_TEST_TYPE_JS_DIVIDE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSDivide".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1938,11 +1462,8 @@ pub unsafe fn start_typer_test_type_js_divide_test_test_info() {
                 346,
             ),
             UniquePtrTyperTestTypeJSDivideTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSDivideTest>,
-                    UniquePtrTyperTestTypeJSDivideTest,
-                >(
-                    TestFactoryImpl::<TyperTestTypeJSDivideTest>::new_typer_test_type_js_divide_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSDivideTest>(
+                    TestFactoryImpl::<TyperTestTypeJSDivideTest>::new_typer_test_type_js_divide_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1975,7 +1496,7 @@ pub struct TyperTestTypeJSDivideTestVtable {
 pub static TYPER_TEST_TYPE_JS_DIVIDE_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSDivideTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSDivideTestVtable {
             destroy: TyperTestTypeJSDivideTest::destroy,
             delete: |p0| unsafe {
@@ -2013,12 +1534,12 @@ pub static TYPER_TEST_TYPE_JS_MODULUS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_typer_test_type_js_modulus_test_test_info() {
     *TYPER_TEST_TYPE_JS_MODULUS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSModulus".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2036,11 +1557,8 @@ pub unsafe fn start_typer_test_type_js_modulus_test_test_info() {
                 351,
             ),
             UniquePtrTyperTestTypeJSModulusTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSModulusTest>,
-                    UniquePtrTyperTestTypeJSModulusTest,
-                >(
-                    TestFactoryImpl::<TyperTestTypeJSModulusTest>::new_typer_test_type_js_modulus_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSModulusTest>(
+                    TestFactoryImpl::<TyperTestTypeJSModulusTest>::new_typer_test_type_js_modulus_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -2073,7 +1591,7 @@ pub struct TyperTestTypeJSModulusTestVtable {
 pub static TYPER_TEST_TYPE_JS_MODULUS_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSModulusTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSModulusTestVtable {
             destroy: TyperTestTypeJSModulusTest::destroy,
             delete: |p0| unsafe {
@@ -2111,12 +1629,12 @@ pub static TYPER_TEST_TYPE_JS_BITWISE_OR_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_typer_test_type_js_bitwise_or_test_test_info() {
     *TYPER_TEST_TYPE_JS_BITWISE_OR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSBitwiseOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2134,10 +1652,7 @@ pub unsafe fn start_typer_test_type_js_bitwise_or_test_test_info() {
                 356,
             ),
             UniquePtrTyperTestTypeJSBitwiseOrTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSBitwiseOrTest>,
-                    UniquePtrTyperTestTypeJSBitwiseOrTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSBitwiseOrTest>(
                     TestFactoryImpl::<TyperTestTypeJSBitwiseOrTest>::new_typer_test_type_js_bitwise_or_test(),
                 ))
                 .0,
@@ -2171,7 +1686,7 @@ pub struct TyperTestTypeJSBitwiseOrTestVtable {
 pub static TYPER_TEST_TYPE_JS_BITWISE_OR_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSBitwiseOrTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSBitwiseOrTestVtable {
             destroy: TyperTestTypeJSBitwiseOrTest::destroy,
             delete: |p0| unsafe {
@@ -2209,12 +1724,12 @@ pub static TYPER_TEST_TYPE_JS_BITWISE_AND_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_typer_test_type_js_bitwise_and_test_test_info() {
     *TYPER_TEST_TYPE_JS_BITWISE_AND_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSBitwiseAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2232,10 +1747,7 @@ pub unsafe fn start_typer_test_type_js_bitwise_and_test_test_info() {
                 361,
             ),
             UniquePtrTyperTestTypeJSBitwiseAndTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSBitwiseAndTest>,
-                    UniquePtrTyperTestTypeJSBitwiseAndTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSBitwiseAndTest>(
                     TestFactoryImpl::<TyperTestTypeJSBitwiseAndTest>::new_typer_test_type_js_bitwise_and_test(),
                 ))
                 .0,
@@ -2269,7 +1781,7 @@ pub struct TyperTestTypeJSBitwiseAndTestVtable {
 pub static TYPER_TEST_TYPE_JS_BITWISE_AND_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSBitwiseAndTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSBitwiseAndTestVtable {
             destroy: TyperTestTypeJSBitwiseAndTest::destroy,
             delete: |p0| unsafe {
@@ -2307,12 +1819,12 @@ pub static TYPER_TEST_TYPE_JS_BITWISE_XOR_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_typer_test_type_js_bitwise_xor_test_test_info() {
     *TYPER_TEST_TYPE_JS_BITWISE_XOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSBitwiseXor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2330,10 +1842,7 @@ pub unsafe fn start_typer_test_type_js_bitwise_xor_test_test_info() {
                 366,
             ),
             UniquePtrTyperTestTypeJSBitwiseXorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSBitwiseXorTest>,
-                    UniquePtrTyperTestTypeJSBitwiseXorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSBitwiseXorTest>(
                     TestFactoryImpl::<TyperTestTypeJSBitwiseXorTest>::new_typer_test_type_js_bitwise_xor_test(),
                 ))
                 .0,
@@ -2367,7 +1876,7 @@ pub struct TyperTestTypeJSBitwiseXorTestVtable {
 pub static TYPER_TEST_TYPE_JS_BITWISE_XOR_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSBitwiseXorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSBitwiseXorTestVtable {
             destroy: TyperTestTypeJSBitwiseXorTest::destroy,
             delete: |p0| unsafe {
@@ -2405,12 +1914,12 @@ pub static TYPER_TEST_TYPE_JS_SHIFT_LEFT_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_typer_test_type_js_shift_left_test_test_info() {
     *TYPER_TEST_TYPE_JS_SHIFT_LEFT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSShiftLeft".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2428,10 +1937,7 @@ pub unsafe fn start_typer_test_type_js_shift_left_test_test_info() {
                 371,
             ),
             UniquePtrTyperTestTypeJSShiftLeftTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSShiftLeftTest>,
-                    UniquePtrTyperTestTypeJSShiftLeftTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSShiftLeftTest>(
                     TestFactoryImpl::<TyperTestTypeJSShiftLeftTest>::new_typer_test_type_js_shift_left_test(),
                 ))
                 .0,
@@ -2465,7 +1971,7 @@ pub struct TyperTestTypeJSShiftLeftTestVtable {
 pub static TYPER_TEST_TYPE_JS_SHIFT_LEFT_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSShiftLeftTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSShiftLeftTestVtable {
             destroy: TyperTestTypeJSShiftLeftTest::destroy,
             delete: |p0| unsafe {
@@ -2503,12 +2009,12 @@ pub static TYPER_TEST_TYPE_JS_SHIFT_RIGHT_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_typer_test_type_js_shift_right_test_test_info() {
     *TYPER_TEST_TYPE_JS_SHIFT_RIGHT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSShiftRight".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2526,10 +2032,7 @@ pub unsafe fn start_typer_test_type_js_shift_right_test_test_info() {
                 376,
             ),
             UniquePtrTyperTestTypeJSShiftRightTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSShiftRightTest>,
-                    UniquePtrTyperTestTypeJSShiftRightTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSShiftRightTest>(
                     TestFactoryImpl::<TyperTestTypeJSShiftRightTest>::new_typer_test_type_js_shift_right_test(),
                 ))
                 .0,
@@ -2563,7 +2066,7 @@ pub struct TyperTestTypeJSShiftRightTestVtable {
 pub static TYPER_TEST_TYPE_JS_SHIFT_RIGHT_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSShiftRightTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSShiftRightTestVtable {
             destroy: TyperTestTypeJSShiftRightTest::destroy,
             delete: |p0| unsafe {
@@ -2585,7 +2088,7 @@ pub struct TyperTestTypeJSLessThanTest {
 
 impl TyperTestTypeJSLessThanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_less(
+        TyperTest::test_binary_compare_op::<less<f64>>(
             this as *mut TyperTest,
             JSOperatorBuilder::less_than(&raw mut (*this).base.javascript, CompareOperationHint::None),
             rt::zeroed!(less<f64>),
@@ -2598,12 +2101,12 @@ pub static TYPER_TEST_TYPE_JS_LESS_THAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_typer_test_type_js_less_than_test_test_info() {
     *TYPER_TEST_TYPE_JS_LESS_THAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSLessThan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2621,10 +2124,7 @@ pub unsafe fn start_typer_test_type_js_less_than_test_test_info() {
                 381,
             ),
             UniquePtrTyperTestTypeJSLessThanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSLessThanTest>,
-                    UniquePtrTyperTestTypeJSLessThanTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSLessThanTest>(
                     TestFactoryImpl::<TyperTestTypeJSLessThanTest>::new_typer_test_type_js_less_than_test(),
                 ))
                 .0,
@@ -2658,7 +2158,7 @@ pub struct TyperTestTypeJSLessThanTestVtable {
 pub static TYPER_TEST_TYPE_JS_LESS_THAN_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSLessThanTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSLessThanTestVtable {
             destroy: TyperTestTypeJSLessThanTest::destroy,
             delete: |p0| unsafe {
@@ -2680,7 +2180,7 @@ pub struct TyperTestTypeNumberLessThanTest {
 
 impl TyperTestTypeNumberLessThanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_less(
+        TyperTest::test_binary_compare_op::<less<f64>>(
             this as *mut TyperTest,
             SimplifiedOperatorBuilder::number_less_than(&raw mut (*this).base.simplified),
             rt::zeroed!(less<f64>),
@@ -2693,12 +2193,12 @@ pub static TYPER_TEST_TYPE_NUMBER_LESS_THAN_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_typer_test_type_number_less_than_test_test_info() {
     *TYPER_TEST_TYPE_NUMBER_LESS_THAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeNumberLessThan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2716,10 +2216,7 @@ pub unsafe fn start_typer_test_type_number_less_than_test_test_info() {
                 386,
             ),
             UniquePtrTyperTestTypeNumberLessThanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeNumberLessThanTest>,
-                    UniquePtrTyperTestTypeNumberLessThanTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeNumberLessThanTest>(
                     TestFactoryImpl::<TyperTestTypeNumberLessThanTest>::new_typer_test_type_number_less_than_test(),
                 ))
                 .0,
@@ -2754,7 +2251,7 @@ pub static TYPER_TEST_TYPE_NUMBER_LESS_THAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestTypeNumberLessThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestTypeNumberLessThanTestVtable {
         destroy: TyperTestTypeNumberLessThanTest::destroy,
         delete: |p0| unsafe {
@@ -2776,7 +2273,7 @@ pub struct TyperTestTypeSpeculativeNumberLessThanTest {
 
 impl TyperTestTypeSpeculativeNumberLessThanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_less(
+        TyperTest::test_binary_compare_op::<less<f64>>(
             this as *mut TyperTest,
             SimplifiedOperatorBuilder::speculative_number_less_than(
                 &raw mut (*this).base.simplified,
@@ -2791,7 +2288,7 @@ pub static TYPER_TEST_TYPE_SPECULATIVE_NUMBER_LESS_THAN_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_type_speculative_number_less_than_test_test_info() {
     *TYPER_TEST_TYPE_SPECULATIVE_NUMBER_LESS_THAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeSpeculativeNumberLessThan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 390)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 390), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 390), UniquePtrTyperTestTypeSpeculativeNumberLessThanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestTypeSpeculativeNumberLessThanTest>, UniquePtrTyperTestTypeSpeculativeNumberLessThanTest>(TestFactoryImpl::<TyperTestTypeSpeculativeNumberLessThanTest>::new_typer_test_type_speculative_number_less_than_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeSpeculativeNumberLessThan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 390)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 390), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 390), UniquePtrTyperTestTypeSpeculativeNumberLessThanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeSpeculativeNumberLessThanTest>(TestFactoryImpl::<TyperTestTypeSpeculativeNumberLessThanTest>::new_typer_test_type_speculative_number_less_than_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2821,7 +2318,7 @@ pub static TYPER_TEST_TYPE_SPECULATIVE_NUMBER_LESS_THAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestTypeSpeculativeNumberLessThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestTypeSpeculativeNumberLessThanTestVtable {
         destroy: TyperTestTypeSpeculativeNumberLessThanTest::destroy,
         delete: |p0| unsafe {
@@ -2843,7 +2340,7 @@ pub struct TyperTestTypeJSLessThanOrEqualTest {
 
 impl TyperTestTypeJSLessThanOrEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_less_equal(
+        TyperTest::test_binary_compare_op::<less_equal>(
             this as *mut TyperTest,
             JSOperatorBuilder::less_than_or_equal(&raw mut (*this).base.javascript, CompareOperationHint::None),
             rt::zeroed!(less_equal),
@@ -2855,7 +2352,7 @@ pub static TYPER_TEST_TYPE_JS_LESS_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_typer_test_type_js_less_than_or_equal_test_test_info() {
     *TYPER_TEST_TYPE_JS_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeJSLessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 396), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 396), UniquePtrTyperTestTypeJSLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestTypeJSLessThanOrEqualTest>, UniquePtrTyperTestTypeJSLessThanOrEqualTest>(TestFactoryImpl::<TyperTestTypeJSLessThanOrEqualTest>::new_typer_test_type_js_less_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeJSLessThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 396), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 396), UniquePtrTyperTestTypeJSLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSLessThanOrEqualTest>(TestFactoryImpl::<TyperTestTypeJSLessThanOrEqualTest>::new_typer_test_type_js_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2885,7 +2382,7 @@ pub static TYPER_TEST_TYPE_JS_LESS_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestTypeJSLessThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestTypeJSLessThanOrEqualTestVtable {
         destroy: TyperTestTypeJSLessThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -2907,7 +2404,7 @@ pub struct TyperTestTypeNumberLessThanOrEqualTest {
 
 impl TyperTestTypeNumberLessThanOrEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_less_equal(
+        TyperTest::test_binary_compare_op::<less_equal>(
             this as *mut TyperTest,
             SimplifiedOperatorBuilder::number_less_than_or_equal(&raw mut (*this).base.simplified),
             rt::zeroed!(less_equal),
@@ -2919,7 +2416,7 @@ pub static TYPER_TEST_TYPE_NUMBER_LESS_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_typer_test_type_number_less_than_or_equal_test_test_info() {
     *TYPER_TEST_TYPE_NUMBER_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeNumberLessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 401), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 401), UniquePtrTyperTestTypeNumberLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestTypeNumberLessThanOrEqualTest>, UniquePtrTyperTestTypeNumberLessThanOrEqualTest>(TestFactoryImpl::<TyperTestTypeNumberLessThanOrEqualTest>::new_typer_test_type_number_less_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeNumberLessThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 401), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 401), UniquePtrTyperTestTypeNumberLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeNumberLessThanOrEqualTest>(TestFactoryImpl::<TyperTestTypeNumberLessThanOrEqualTest>::new_typer_test_type_number_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2949,7 +2446,7 @@ pub static TYPER_TEST_TYPE_NUMBER_LESS_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestTypeNumberLessThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestTypeNumberLessThanOrEqualTestVtable {
         destroy: TyperTestTypeNumberLessThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -2971,7 +2468,7 @@ pub struct TyperTestTypeSpeculativeNumberLessThanOrEqualTest {
 
 impl TyperTestTypeSpeculativeNumberLessThanOrEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_less_equal(
+        TyperTest::test_binary_compare_op::<less_equal>(
             this as *mut TyperTest,
             SimplifiedOperatorBuilder::speculative_number_less_than_or_equal(
                 &raw mut (*this).base.simplified,
@@ -2987,7 +2484,7 @@ pub static TYPER_TEST_TYPE_SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_TEST_TEST_INFO:
 
 pub unsafe fn start_typer_test_type_speculative_number_less_than_or_equal_test_test_info() {
     *TYPER_TEST_TYPE_SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeSpeculativeNumberLessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 406)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 406), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 406), UniquePtrTyperTestTypeSpeculativeNumberLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestTypeSpeculativeNumberLessThanOrEqualTest>, UniquePtrTyperTestTypeSpeculativeNumberLessThanOrEqualTest>(TestFactoryImpl::<TyperTestTypeSpeculativeNumberLessThanOrEqualTest>::new_typer_test_type_speculative_number_less_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeSpeculativeNumberLessThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 406)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 406), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 406), UniquePtrTyperTestTypeSpeculativeNumberLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeSpeculativeNumberLessThanOrEqualTest>(TestFactoryImpl::<TyperTestTypeSpeculativeNumberLessThanOrEqualTest>::new_typer_test_type_speculative_number_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3018,7 +2515,7 @@ pub static TYPER_TEST_TYPE_SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_TEST_VTABLE: rt
     rt::VTable<TyperTestTypeSpeculativeNumberLessThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestTypeSpeculativeNumberLessThanOrEqualTestVtable {
         destroy: TyperTestTypeSpeculativeNumberLessThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -3040,7 +2537,7 @@ pub struct TyperTestTypeJSGreaterThanTest {
 
 impl TyperTestTypeJSGreaterThanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_greater(
+        TyperTest::test_binary_compare_op::<greater<f64>>(
             this as *mut TyperTest,
             JSOperatorBuilder::greater_than(&raw mut (*this).base.javascript, CompareOperationHint::None),
             rt::zeroed!(greater<f64>),
@@ -3053,12 +2550,12 @@ pub static TYPER_TEST_TYPE_JS_GREATER_THAN_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_typer_test_type_js_greater_than_test_test_info() {
     *TYPER_TEST_TYPE_JS_GREATER_THAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSGreaterThan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3076,10 +2573,7 @@ pub unsafe fn start_typer_test_type_js_greater_than_test_test_info() {
                 412,
             ),
             UniquePtrTyperTestTypeJSGreaterThanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSGreaterThanTest>,
-                    UniquePtrTyperTestTypeJSGreaterThanTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSGreaterThanTest>(
                     TestFactoryImpl::<TyperTestTypeJSGreaterThanTest>::new_typer_test_type_js_greater_than_test(),
                 ))
                 .0,
@@ -3113,7 +2607,7 @@ pub struct TyperTestTypeJSGreaterThanTestVtable {
 pub static TYPER_TEST_TYPE_JS_GREATER_THAN_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSGreaterThanTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSGreaterThanTestVtable {
             destroy: TyperTestTypeJSGreaterThanTest::destroy,
             delete: |p0| unsafe {
@@ -3135,7 +2629,7 @@ pub struct TyperTestTypeJSGreaterThanOrEqualTest {
 
 impl TyperTestTypeJSGreaterThanOrEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_greater_equal(
+        TyperTest::test_binary_compare_op::<greater_equal>(
             this as *mut TyperTest,
             JSOperatorBuilder::greater_than_or_equal(&raw mut (*this).base.javascript, CompareOperationHint::None),
             rt::zeroed!(greater_equal),
@@ -3147,7 +2641,7 @@ pub static TYPER_TEST_TYPE_JS_GREATER_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_typer_test_type_js_greater_than_or_equal_test_test_info() {
     *TYPER_TEST_TYPE_JS_GREATER_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeJSGreaterThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 418), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 418), UniquePtrTyperTestTypeJSGreaterThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestTypeJSGreaterThanOrEqualTest>, UniquePtrTyperTestTypeJSGreaterThanOrEqualTest>(TestFactoryImpl::<TyperTestTypeJSGreaterThanOrEqualTest>::new_typer_test_type_js_greater_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeJSGreaterThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 418), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 418), UniquePtrTyperTestTypeJSGreaterThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSGreaterThanOrEqualTest>(TestFactoryImpl::<TyperTestTypeJSGreaterThanOrEqualTest>::new_typer_test_type_js_greater_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3177,7 +2671,7 @@ pub static TYPER_TEST_TYPE_JS_GREATER_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestTypeJSGreaterThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestTypeJSGreaterThanOrEqualTestVtable {
         destroy: TyperTestTypeJSGreaterThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -3199,7 +2693,7 @@ pub struct TyperTestTypeJSEqualTest {
 
 impl TyperTestTypeJSEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_equal_to(
+        TyperTest::test_binary_compare_op::<equal_to<f64>>(
             this as *mut TyperTest,
             JSOperatorBuilder::equal(&raw mut (*this).base.javascript, CompareOperationHint::None),
             rt::zeroed!(equal_to<f64>),
@@ -3212,12 +2706,12 @@ pub static TYPER_TEST_TYPE_JS_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_typer_test_type_js_equal_test_test_info() {
     *TYPER_TEST_TYPE_JS_EQUAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3235,12 +2729,10 @@ pub unsafe fn start_typer_test_type_js_equal_test_test_info() {
                 424,
             ),
             UniquePtrTyperTestTypeJSEqualTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSEqualTest>,
-                    UniquePtrTyperTestTypeJSEqualTest,
-                >(
-                    TestFactoryImpl::<TyperTestTypeJSEqualTest>::new_typer_test_type_js_equal_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSEqualTest>(TestFactoryImpl::<
+                    TyperTestTypeJSEqualTest,
+                >::new_typer_test_type_js_equal_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -3272,7 +2764,7 @@ pub struct TyperTestTypeJSEqualTestVtable {
 pub static TYPER_TEST_TYPE_JS_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSEqualTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSEqualTestVtable {
             destroy: TyperTestTypeJSEqualTest::destroy,
             delete: |p0| unsafe {
@@ -3294,7 +2786,7 @@ pub struct TyperTestTypeNumberEqualTest {
 
 impl TyperTestTypeNumberEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_equal_to(
+        TyperTest::test_binary_compare_op::<equal_to<f64>>(
             this as *mut TyperTest,
             SimplifiedOperatorBuilder::number_equal(&raw mut (*this).base.simplified),
             rt::zeroed!(equal_to<f64>),
@@ -3307,12 +2799,12 @@ pub static TYPER_TEST_TYPE_NUMBER_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_typer_test_type_number_equal_test_test_info() {
     *TYPER_TEST_TYPE_NUMBER_EQUAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeNumberEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3330,10 +2822,7 @@ pub unsafe fn start_typer_test_type_number_equal_test_test_info() {
                 429,
             ),
             UniquePtrTyperTestTypeNumberEqualTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeNumberEqualTest>,
-                    UniquePtrTyperTestTypeNumberEqualTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeNumberEqualTest>(
                     TestFactoryImpl::<TyperTestTypeNumberEqualTest>::new_typer_test_type_number_equal_test(),
                 ))
                 .0,
@@ -3367,7 +2856,7 @@ pub struct TyperTestTypeNumberEqualTestVtable {
 pub static TYPER_TEST_TYPE_NUMBER_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeNumberEqualTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeNumberEqualTestVtable {
             destroy: TyperTestTypeNumberEqualTest::destroy,
             delete: |p0| unsafe {
@@ -3389,7 +2878,7 @@ pub struct TyperTestTypeSpeculativeNumberEqualTest {
 
 impl TyperTestTypeSpeculativeNumberEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_equal_to(
+        TyperTest::test_binary_compare_op::<equal_to<f64>>(
             this as *mut TyperTest,
             SimplifiedOperatorBuilder::speculative_number_equal(
                 &raw mut (*this).base.simplified,
@@ -3404,7 +2893,7 @@ pub static TYPER_TEST_TYPE_SPECULATIVE_NUMBER_EQUAL_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_typer_test_type_speculative_number_equal_test_test_info() {
     *TYPER_TEST_TYPE_SPECULATIVE_NUMBER_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeSpeculativeNumberEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 433), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 433), UniquePtrTyperTestTypeSpeculativeNumberEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestTypeSpeculativeNumberEqualTest>, UniquePtrTyperTestTypeSpeculativeNumberEqualTest>(TestFactoryImpl::<TyperTestTypeSpeculativeNumberEqualTest>::new_typer_test_type_speculative_number_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeSpeculativeNumberEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 433), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 433), UniquePtrTyperTestTypeSpeculativeNumberEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeSpeculativeNumberEqualTest>(TestFactoryImpl::<TyperTestTypeSpeculativeNumberEqualTest>::new_typer_test_type_speculative_number_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3434,7 +2923,7 @@ pub static TYPER_TEST_TYPE_SPECULATIVE_NUMBER_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestTypeSpeculativeNumberEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestTypeSpeculativeNumberEqualTestVtable {
         destroy: TyperTestTypeSpeculativeNumberEqualTest::destroy,
         delete: |p0| unsafe {
@@ -3457,7 +2946,7 @@ pub struct TyperTestTypeJSStrictEqualTest {
 
 impl TyperTestTypeJSStrictEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        TyperTest::test_binary_compare_op_equal_to(
+        TyperTest::test_binary_compare_op::<equal_to<f64>>(
             this as *mut TyperTest,
             JSOperatorBuilder::strict_equal(&raw mut (*this).base.javascript, CompareOperationHint::None),
             rt::zeroed!(equal_to<f64>),
@@ -3470,12 +2959,12 @@ pub static TYPER_TEST_TYPE_JS_STRICT_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_typer_test_type_js_strict_equal_test_test_info() {
     *TYPER_TEST_TYPE_JS_STRICT_EQUAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypeJSStrictEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3493,10 +2982,7 @@ pub unsafe fn start_typer_test_type_js_strict_equal_test_test_info() {
                 440,
             ),
             UniquePtrTyperTestTypeJSStrictEqualTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestTypeJSStrictEqualTest>,
-                    UniquePtrTyperTestTypeJSStrictEqualTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestTypeJSStrictEqualTest>(
                     TestFactoryImpl::<TyperTestTypeJSStrictEqualTest>::new_typer_test_type_js_strict_equal_test(),
                 ))
                 .0,
@@ -3531,7 +3017,7 @@ pub struct TyperTestTypeJSStrictEqualTestVtable {
 pub static TYPER_TEST_TYPE_JS_STRICT_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestTypeJSStrictEqualTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestTypeJSStrictEqualTestVtable {
             destroy: TyperTestTypeJSStrictEqualTest::destroy,
             delete: |p0| unsafe {
@@ -3566,12 +3052,12 @@ pub static TYPER_TEST_MONOTONICITY_TO_LENGTH_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_typer_test_monotonicity_to_length_test_test_info() {
     *TYPER_TEST_MONOTONICITY_TO_LENGTH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_ToLength".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3589,10 +3075,7 @@ pub unsafe fn start_typer_test_monotonicity_to_length_test_test_info() {
                 453,
             ),
             UniquePtrTyperTestMonotonicityToLengthTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityToLengthTest>,
-                    UniquePtrTyperTestMonotonicityToLengthTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityToLengthTest>(
                     TestFactoryImpl::<TyperTestMonotonicityToLengthTest>::new_typer_test_monotonicity_to_length_test(),
                 ))
                 .0,
@@ -3627,7 +3110,7 @@ pub static TYPER_TEST_MONOTONICITY_TO_LENGTH_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityToLengthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityToLengthTestVtable {
         destroy: TyperTestMonotonicityToLengthTest::destroy,
         delete: |p0| unsafe {
@@ -3662,12 +3145,12 @@ pub static TYPER_TEST_MONOTONICITY_TO_NAME_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_typer_test_monotonicity_to_name_test_test_info() {
     *TYPER_TEST_MONOTONICITY_TO_NAME_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_ToName".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3685,10 +3168,7 @@ pub unsafe fn start_typer_test_monotonicity_to_name_test_test_info() {
                 454,
             ),
             UniquePtrTyperTestMonotonicityToNameTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityToNameTest>,
-                    UniquePtrTyperTestMonotonicityToNameTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityToNameTest>(
                     TestFactoryImpl::<TyperTestMonotonicityToNameTest>::new_typer_test_monotonicity_to_name_test(),
                 ))
                 .0,
@@ -3723,7 +3203,7 @@ pub static TYPER_TEST_MONOTONICITY_TO_NAME_TEST_VTABLE: rt::Const<
     (rt::VTable<TyperTestMonotonicityToNameTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityToNameTestVtable {
         destroy: TyperTestMonotonicityToNameTest::destroy,
         delete: |p0| unsafe {
@@ -3758,12 +3238,12 @@ pub static TYPER_TEST_MONOTONICITY_TO_NUMBER_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_typer_test_monotonicity_to_number_test_test_info() {
     *TYPER_TEST_MONOTONICITY_TO_NUMBER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_ToNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3781,10 +3261,7 @@ pub unsafe fn start_typer_test_monotonicity_to_number_test_test_info() {
                 455,
             ),
             UniquePtrTyperTestMonotonicityToNumberTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityToNumberTest>,
-                    UniquePtrTyperTestMonotonicityToNumberTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityToNumberTest>(
                     TestFactoryImpl::<TyperTestMonotonicityToNumberTest>::new_typer_test_monotonicity_to_number_test(),
                 ))
                 .0,
@@ -3819,7 +3296,7 @@ pub static TYPER_TEST_MONOTONICITY_TO_NUMBER_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityToNumberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityToNumberTestVtable {
         destroy: TyperTestMonotonicityToNumberTest::destroy,
         delete: |p0| unsafe {
@@ -3854,12 +3331,12 @@ pub static TYPER_TEST_MONOTONICITY_TO_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_typer_test_monotonicity_to_object_test_test_info() {
     *TYPER_TEST_MONOTONICITY_TO_OBJECT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_ToObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3877,10 +3354,7 @@ pub unsafe fn start_typer_test_monotonicity_to_object_test_test_info() {
                 456,
             ),
             UniquePtrTyperTestMonotonicityToObjectTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityToObjectTest>,
-                    UniquePtrTyperTestMonotonicityToObjectTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityToObjectTest>(
                     TestFactoryImpl::<TyperTestMonotonicityToObjectTest>::new_typer_test_monotonicity_to_object_test(),
                 ))
                 .0,
@@ -3915,7 +3389,7 @@ pub static TYPER_TEST_MONOTONICITY_TO_OBJECT_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityToObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityToObjectTestVtable {
         destroy: TyperTestMonotonicityToObjectTest::destroy,
         delete: |p0| unsafe {
@@ -3950,12 +3424,12 @@ pub static TYPER_TEST_MONOTONICITY_TO_STRING_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_typer_test_monotonicity_to_string_test_test_info() {
     *TYPER_TEST_MONOTONICITY_TO_STRING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_ToString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3973,10 +3447,7 @@ pub unsafe fn start_typer_test_monotonicity_to_string_test_test_info() {
                 457,
             ),
             UniquePtrTyperTestMonotonicityToStringTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityToStringTest>,
-                    UniquePtrTyperTestMonotonicityToStringTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityToStringTest>(
                     TestFactoryImpl::<TyperTestMonotonicityToStringTest>::new_typer_test_monotonicity_to_string_test(),
                 ))
                 .0,
@@ -4011,7 +3482,7 @@ pub static TYPER_TEST_MONOTONICITY_TO_STRING_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityToStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityToStringTestVtable {
         destroy: TyperTestMonotonicityToStringTest::destroy,
         delete: |p0| unsafe {
@@ -4047,12 +3518,12 @@ pub static TYPER_TEST_MONOTONICITY_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_typer_test_monotonicity_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_EQUAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_Equal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4070,10 +3541,7 @@ pub unsafe fn start_typer_test_monotonicity_equal_test_test_info() {
                 465,
             ),
             UniquePtrTyperTestMonotonicityEqualTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityEqualTest>,
-                    UniquePtrTyperTestMonotonicityEqualTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityEqualTest>(
                     TestFactoryImpl::<TyperTestMonotonicityEqualTest>::new_typer_test_monotonicity_equal_test(),
                 ))
                 .0,
@@ -4107,7 +3575,7 @@ pub struct TyperTestMonotonicityEqualTestVtable {
 pub static TYPER_TEST_MONOTONICITY_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestMonotonicityEqualTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestMonotonicityEqualTestVtable {
             destroy: TyperTestMonotonicityEqualTest::destroy,
             delete: |p0| unsafe {
@@ -4142,7 +3610,7 @@ pub static TYPER_TEST_MONOTONICITY_STRICT_EQUAL_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_typer_test_monotonicity_strict_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_STRICT_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_StrictEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 466)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 466), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 466), UniquePtrTyperTestMonotonicityStrictEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityStrictEqualTest>, UniquePtrTyperTestMonotonicityStrictEqualTest>(TestFactoryImpl::<TyperTestMonotonicityStrictEqualTest>::new_typer_test_monotonicity_strict_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_StrictEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 466)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 466), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 466), UniquePtrTyperTestMonotonicityStrictEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityStrictEqualTest>(TestFactoryImpl::<TyperTestMonotonicityStrictEqualTest>::new_typer_test_monotonicity_strict_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4172,7 +3640,7 @@ pub static TYPER_TEST_MONOTONICITY_STRICT_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityStrictEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityStrictEqualTestVtable {
         destroy: TyperTestMonotonicityStrictEqualTest::destroy,
         delete: |p0| unsafe {
@@ -4208,12 +3676,12 @@ pub static TYPER_TEST_MONOTONICITY_LESS_THAN_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_typer_test_monotonicity_less_than_test_test_info() {
     *TYPER_TEST_MONOTONICITY_LESS_THAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_LessThan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4231,10 +3699,7 @@ pub unsafe fn start_typer_test_monotonicity_less_than_test_test_info() {
                 467,
             ),
             UniquePtrTyperTestMonotonicityLessThanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityLessThanTest>,
-                    UniquePtrTyperTestMonotonicityLessThanTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityLessThanTest>(
                     TestFactoryImpl::<TyperTestMonotonicityLessThanTest>::new_typer_test_monotonicity_less_than_test(),
                 ))
                 .0,
@@ -4269,7 +3734,7 @@ pub static TYPER_TEST_MONOTONICITY_LESS_THAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityLessThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityLessThanTestVtable {
         destroy: TyperTestMonotonicityLessThanTest::destroy,
         delete: |p0| unsafe {
@@ -4304,7 +3769,7 @@ pub static TYPER_TEST_MONOTONICITY_GREATER_THAN_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_typer_test_monotonicity_greater_than_test_test_info() {
     *TYPER_TEST_MONOTONICITY_GREATER_THAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_GreaterThan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 468)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 468), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 468), UniquePtrTyperTestMonotonicityGreaterThanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityGreaterThanTest>, UniquePtrTyperTestMonotonicityGreaterThanTest>(TestFactoryImpl::<TyperTestMonotonicityGreaterThanTest>::new_typer_test_monotonicity_greater_than_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_GreaterThan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 468)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 468), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 468), UniquePtrTyperTestMonotonicityGreaterThanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityGreaterThanTest>(TestFactoryImpl::<TyperTestMonotonicityGreaterThanTest>::new_typer_test_monotonicity_greater_than_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4334,7 +3799,7 @@ pub static TYPER_TEST_MONOTONICITY_GREATER_THAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityGreaterThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityGreaterThanTestVtable {
         destroy: TyperTestMonotonicityGreaterThanTest::destroy,
         delete: |p0| unsafe {
@@ -4369,7 +3834,7 @@ pub static TYPER_TEST_MONOTONICITY_LESS_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_typer_test_monotonicity_less_than_or_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_LessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 469)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 469), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 469), UniquePtrTyperTestMonotonicityLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityLessThanOrEqualTest>, UniquePtrTyperTestMonotonicityLessThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicityLessThanOrEqualTest>::new_typer_test_monotonicity_less_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_LessThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 469)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 469), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 469), UniquePtrTyperTestMonotonicityLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityLessThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicityLessThanOrEqualTest>::new_typer_test_monotonicity_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4399,7 +3864,7 @@ pub static TYPER_TEST_MONOTONICITY_LESS_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityLessThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityLessThanOrEqualTestVtable {
         destroy: TyperTestMonotonicityLessThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -4434,7 +3899,7 @@ pub static TYPER_TEST_MONOTONICITY_GREATER_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_greater_than_or_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_GREATER_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_GreaterThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 470)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 470), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 470), UniquePtrTyperTestMonotonicityGreaterThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityGreaterThanOrEqualTest>, UniquePtrTyperTestMonotonicityGreaterThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicityGreaterThanOrEqualTest>::new_typer_test_monotonicity_greater_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_GreaterThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 470)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 470), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 470), UniquePtrTyperTestMonotonicityGreaterThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityGreaterThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicityGreaterThanOrEqualTest>::new_typer_test_monotonicity_greater_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4464,7 +3929,7 @@ pub static TYPER_TEST_MONOTONICITY_GREATER_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityGreaterThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityGreaterThanOrEqualTestVtable {
         destroy: TyperTestMonotonicityGreaterThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -4503,12 +3968,12 @@ pub static TYPER_TEST_MONOTONICITY_ADD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_typer_test_monotonicity_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_ADD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_Add".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4526,10 +3991,7 @@ pub unsafe fn start_typer_test_monotonicity_add_test_test_info() {
                 479,
             ),
             UniquePtrTyperTestMonotonicityAddTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityAddTest>,
-                    UniquePtrTyperTestMonotonicityAddTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityAddTest>(
                     TestFactoryImpl::<TyperTestMonotonicityAddTest>::new_typer_test_monotonicity_add_test(),
                 ))
                 .0,
@@ -4563,7 +4025,7 @@ pub struct TyperTestMonotonicityAddTestVtable {
 pub static TYPER_TEST_MONOTONICITY_ADD_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestMonotonicityAddTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestMonotonicityAddTestVtable {
             destroy: TyperTestMonotonicityAddTest::destroy,
             delete: |p0| unsafe {
@@ -4601,7 +4063,7 @@ pub static TYPER_TEST_MONOTONICITY_BITWISE_AND_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_typer_test_monotonicity_bitwise_and_test_test_info() {
     *TYPER_TEST_MONOTONICITY_BITWISE_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_BitwiseAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 480)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 480), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 480), UniquePtrTyperTestMonotonicityBitwiseAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityBitwiseAndTest>, UniquePtrTyperTestMonotonicityBitwiseAndTest>(TestFactoryImpl::<TyperTestMonotonicityBitwiseAndTest>::new_typer_test_monotonicity_bitwise_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_BitwiseAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 480)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 480), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 480), UniquePtrTyperTestMonotonicityBitwiseAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityBitwiseAndTest>(TestFactoryImpl::<TyperTestMonotonicityBitwiseAndTest>::new_typer_test_monotonicity_bitwise_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4631,7 +4093,7 @@ pub static TYPER_TEST_MONOTONICITY_BITWISE_AND_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityBitwiseAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityBitwiseAndTestVtable {
         destroy: TyperTestMonotonicityBitwiseAndTest::destroy,
         delete: |p0| unsafe {
@@ -4670,12 +4132,12 @@ pub static TYPER_TEST_MONOTONICITY_BITWISE_OR_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_typer_test_monotonicity_bitwise_or_test_test_info() {
     *TYPER_TEST_MONOTONICITY_BITWISE_OR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_BitwiseOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4693,10 +4155,7 @@ pub unsafe fn start_typer_test_monotonicity_bitwise_or_test_test_info() {
                 481,
             ),
             UniquePtrTyperTestMonotonicityBitwiseOrTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityBitwiseOrTest>,
-                    UniquePtrTyperTestMonotonicityBitwiseOrTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityBitwiseOrTest>(
                     TestFactoryImpl::<TyperTestMonotonicityBitwiseOrTest>::new_typer_test_monotonicity_bitwise_or_test(
                     ),
                 ))
@@ -4732,7 +4191,7 @@ pub static TYPER_TEST_MONOTONICITY_BITWISE_OR_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityBitwiseOrTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityBitwiseOrTestVtable {
         destroy: TyperTestMonotonicityBitwiseOrTest::destroy,
         delete: |p0| unsafe {
@@ -4770,7 +4229,7 @@ pub static TYPER_TEST_MONOTONICITY_BITWISE_XOR_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_typer_test_monotonicity_bitwise_xor_test_test_info() {
     *TYPER_TEST_MONOTONICITY_BITWISE_XOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_BitwiseXor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 482)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 482), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 482), UniquePtrTyperTestMonotonicityBitwiseXorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityBitwiseXorTest>, UniquePtrTyperTestMonotonicityBitwiseXorTest>(TestFactoryImpl::<TyperTestMonotonicityBitwiseXorTest>::new_typer_test_monotonicity_bitwise_xor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_BitwiseXor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 482)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 482), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 482), UniquePtrTyperTestMonotonicityBitwiseXorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityBitwiseXorTest>(TestFactoryImpl::<TyperTestMonotonicityBitwiseXorTest>::new_typer_test_monotonicity_bitwise_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4800,7 +4259,7 @@ pub static TYPER_TEST_MONOTONICITY_BITWISE_XOR_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityBitwiseXorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityBitwiseXorTestVtable {
         destroy: TyperTestMonotonicityBitwiseXorTest::destroy,
         delete: |p0| unsafe {
@@ -4839,12 +4298,12 @@ pub static TYPER_TEST_MONOTONICITY_DIVIDE_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_typer_test_monotonicity_divide_test_test_info() {
     *TYPER_TEST_MONOTONICITY_DIVIDE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_Divide".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4862,10 +4321,7 @@ pub unsafe fn start_typer_test_monotonicity_divide_test_test_info() {
                 483,
             ),
             UniquePtrTyperTestMonotonicityDivideTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityDivideTest>,
-                    UniquePtrTyperTestMonotonicityDivideTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityDivideTest>(
                     TestFactoryImpl::<TyperTestMonotonicityDivideTest>::new_typer_test_monotonicity_divide_test(),
                 ))
                 .0,
@@ -4899,7 +4355,7 @@ pub struct TyperTestMonotonicityDivideTestVtable {
 pub static TYPER_TEST_MONOTONICITY_DIVIDE_TEST_VTABLE: rt::Const<(rt::VTable<TyperTestMonotonicityDivideTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TyperTestMonotonicityDivideTestVtable {
             destroy: TyperTestMonotonicityDivideTest::destroy,
             delete: |p0| unsafe {
@@ -4938,12 +4394,12 @@ pub static TYPER_TEST_MONOTONICITY_MODULUS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_typer_test_monotonicity_modulus_test_test_info() {
     *TYPER_TEST_MONOTONICITY_MODULUS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_Modulus".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4961,10 +4417,7 @@ pub unsafe fn start_typer_test_monotonicity_modulus_test_test_info() {
                 484,
             ),
             UniquePtrTyperTestMonotonicityModulusTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityModulusTest>,
-                    UniquePtrTyperTestMonotonicityModulusTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityModulusTest>(
                     TestFactoryImpl::<TyperTestMonotonicityModulusTest>::new_typer_test_monotonicity_modulus_test(),
                 ))
                 .0,
@@ -4999,7 +4452,7 @@ pub static TYPER_TEST_MONOTONICITY_MODULUS_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityModulusTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityModulusTestVtable {
         destroy: TyperTestMonotonicityModulusTest::destroy,
         delete: |p0| unsafe {
@@ -5038,12 +4491,12 @@ pub static TYPER_TEST_MONOTONICITY_MULTIPLY_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_typer_test_monotonicity_multiply_test_test_info() {
     *TYPER_TEST_MONOTONICITY_MULTIPLY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_Multiply".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5061,10 +4514,7 @@ pub unsafe fn start_typer_test_monotonicity_multiply_test_test_info() {
                 485,
             ),
             UniquePtrTyperTestMonotonicityMultiplyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityMultiplyTest>,
-                    UniquePtrTyperTestMonotonicityMultiplyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityMultiplyTest>(
                     TestFactoryImpl::<TyperTestMonotonicityMultiplyTest>::new_typer_test_monotonicity_multiply_test(),
                 ))
                 .0,
@@ -5099,7 +4549,7 @@ pub static TYPER_TEST_MONOTONICITY_MULTIPLY_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityMultiplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityMultiplyTestVtable {
         destroy: TyperTestMonotonicityMultiplyTest::destroy,
         delete: |p0| unsafe {
@@ -5138,12 +4588,12 @@ pub static TYPER_TEST_MONOTONICITY_SHIFT_LEFT_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_typer_test_monotonicity_shift_left_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SHIFT_LEFT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_ShiftLeft".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5161,10 +4611,7 @@ pub unsafe fn start_typer_test_monotonicity_shift_left_test_test_info() {
                 486,
             ),
             UniquePtrTyperTestMonotonicityShiftLeftTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityShiftLeftTest>,
-                    UniquePtrTyperTestMonotonicityShiftLeftTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityShiftLeftTest>(
                     TestFactoryImpl::<TyperTestMonotonicityShiftLeftTest>::new_typer_test_monotonicity_shift_left_test(
                     ),
                 ))
@@ -5200,7 +4647,7 @@ pub static TYPER_TEST_MONOTONICITY_SHIFT_LEFT_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityShiftLeftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityShiftLeftTestVtable {
         destroy: TyperTestMonotonicityShiftLeftTest::destroy,
         delete: |p0| unsafe {
@@ -5238,7 +4685,7 @@ pub static TYPER_TEST_MONOTONICITY_SHIFT_RIGHT_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_typer_test_monotonicity_shift_right_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SHIFT_RIGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ShiftRight".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 487), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 487), UniquePtrTyperTestMonotonicityShiftRightTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityShiftRightTest>, UniquePtrTyperTestMonotonicityShiftRightTest>(TestFactoryImpl::<TyperTestMonotonicityShiftRightTest>::new_typer_test_monotonicity_shift_right_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ShiftRight".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 487), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 487), UniquePtrTyperTestMonotonicityShiftRightTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityShiftRightTest>(TestFactoryImpl::<TyperTestMonotonicityShiftRightTest>::new_typer_test_monotonicity_shift_right_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5268,7 +4715,7 @@ pub static TYPER_TEST_MONOTONICITY_SHIFT_RIGHT_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityShiftRightTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityShiftRightTestVtable {
         destroy: TyperTestMonotonicityShiftRightTest::destroy,
         delete: |p0| unsafe {
@@ -5306,7 +4753,7 @@ pub static TYPER_TEST_MONOTONICITY_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_typer_test_monotonicity_shift_right_logical_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ShiftRightLogical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 488), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 488), UniquePtrTyperTestMonotonicityShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityShiftRightLogicalTest>, UniquePtrTyperTestMonotonicityShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicityShiftRightLogicalTest>::new_typer_test_monotonicity_shift_right_logical_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ShiftRightLogical".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 488), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 488), UniquePtrTyperTestMonotonicityShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicityShiftRightLogicalTest>::new_typer_test_monotonicity_shift_right_logical_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5336,7 +4783,7 @@ pub static TYPER_TEST_MONOTONICITY_SHIFT_RIGHT_LOGICAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityShiftRightLogicalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityShiftRightLogicalTestVtable {
         destroy: TyperTestMonotonicityShiftRightLogicalTest::destroy,
         delete: |p0| unsafe {
@@ -5375,12 +4822,12 @@ pub static TYPER_TEST_MONOTONICITY_SUBTRACT_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_typer_test_monotonicity_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SUBTRACT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_Subtract".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5398,10 +4845,7 @@ pub unsafe fn start_typer_test_monotonicity_subtract_test_test_info() {
                 489,
             ),
             UniquePtrTyperTestMonotonicitySubtractTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicitySubtractTest>,
-                    UniquePtrTyperTestMonotonicitySubtractTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySubtractTest>(
                     TestFactoryImpl::<TyperTestMonotonicitySubtractTest>::new_typer_test_monotonicity_subtract_test(),
                 ))
                 .0,
@@ -5436,7 +4880,7 @@ pub static TYPER_TEST_MONOTONICITY_SUBTRACT_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicitySubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySubtractTestVtable {
         destroy: TyperTestMonotonicitySubtractTest::destroy,
         delete: |p0| unsafe {
@@ -5471,7 +4915,7 @@ pub static TYPER_TEST_MONOTONICITY_INSTANCE_OF_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_typer_test_monotonicity_instance_of_test_test_info() {
     *TYPER_TEST_MONOTONICITY_INSTANCE_OF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_InstanceOf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 492)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 492), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 492), UniquePtrTyperTestMonotonicityInstanceOfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityInstanceOfTest>, UniquePtrTyperTestMonotonicityInstanceOfTest>(TestFactoryImpl::<TyperTestMonotonicityInstanceOfTest>::new_typer_test_monotonicity_instance_of_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_InstanceOf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 492)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 492), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 492), UniquePtrTyperTestMonotonicityInstanceOfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityInstanceOfTest>(TestFactoryImpl::<TyperTestMonotonicityInstanceOfTest>::new_typer_test_monotonicity_instance_of_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5501,7 +4945,7 @@ pub static TYPER_TEST_MONOTONICITY_INSTANCE_OF_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityInstanceOfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityInstanceOfTestVtable {
         destroy: TyperTestMonotonicityInstanceOfTest::destroy,
         delete: |p0| unsafe {
@@ -5536,7 +4980,7 @@ pub static TYPER_TEST_MONOTONICITY_ORDINARY_HAS_INSTANCE_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_ordinary_has_instance_test_test_info() {
     *TYPER_TEST_MONOTONICITY_ORDINARY_HAS_INSTANCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_OrdinaryHasInstance".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 496), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 496), UniquePtrTyperTestMonotonicityOrdinaryHasInstanceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOrdinaryHasInstanceTest>, UniquePtrTyperTestMonotonicityOrdinaryHasInstanceTest>(TestFactoryImpl::<TyperTestMonotonicityOrdinaryHasInstanceTest>::new_typer_test_monotonicity_ordinary_has_instance_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_OrdinaryHasInstance".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 496), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 496), UniquePtrTyperTestMonotonicityOrdinaryHasInstanceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOrdinaryHasInstanceTest>(TestFactoryImpl::<TyperTestMonotonicityOrdinaryHasInstanceTest>::new_typer_test_monotonicity_ordinary_has_instance_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5566,7 +5010,7 @@ pub static TYPER_TEST_MONOTONICITY_ORDINARY_HAS_INSTANCE_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOrdinaryHasInstanceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOrdinaryHasInstanceTestVtable {
         destroy: TyperTestMonotonicityOrdinaryHasInstanceTest::destroy,
         delete: |p0| unsafe {
@@ -5601,40 +5045,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_DETECTABLE_CALLABLE_TEST_TEST_INFO:
 
 pub unsafe fn start_typer_test_monotonicity_object_is_detectable_callable_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_DETECTABLE_CALLABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_ObjectIsDetectableCallable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                505,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                505,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                505,
-            ),
-            UniquePtrTyperTestMonotonicityObjectIsDetectableCallableTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityObjectIsDetectableCallableTest>,
-                    UniquePtrTyperTestMonotonicityObjectIsDetectableCallableTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicityObjectIsDetectableCallableTest,
-                >::new_typer_test_monotonicity_object_is_detectable_callable_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsDetectableCallable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 505)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 505), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 505), UniquePtrTyperTestMonotonicityObjectIsDetectableCallableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsDetectableCallableTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsDetectableCallableTest>::new_typer_test_monotonicity_object_is_detectable_callable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5666,7 +5077,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_DETECTABLE_CALLABLE_TEST_VTABLE: rt
     rt::VTable<TyperTestMonotonicityObjectIsDetectableCallableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsDetectableCallableTestVtable {
         destroy: TyperTestMonotonicityObjectIsDetectableCallableTest::destroy,
         delete: |p0| unsafe {
@@ -5700,7 +5111,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_NAN_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_typer_test_monotonicity_object_is_nan_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_NAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsNaN".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 506)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 506), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 506), UniquePtrTyperTestMonotonicityObjectIsNaNTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityObjectIsNaNTest>, UniquePtrTyperTestMonotonicityObjectIsNaNTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsNaNTest>::new_typer_test_monotonicity_object_is_nan_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsNaN".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 506)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 506), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 506), UniquePtrTyperTestMonotonicityObjectIsNaNTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsNaNTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsNaNTest>::new_typer_test_monotonicity_object_is_nan_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5730,7 +5141,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_NAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityObjectIsNaNTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsNaNTestVtable {
         destroy: TyperTestMonotonicityObjectIsNaNTest::destroy,
         delete: |p0| unsafe {
@@ -5764,7 +5175,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_NON_CALLABLE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_object_is_non_callable_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_NON_CALLABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsNonCallable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 507)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 507), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 507), UniquePtrTyperTestMonotonicityObjectIsNonCallableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityObjectIsNonCallableTest>, UniquePtrTyperTestMonotonicityObjectIsNonCallableTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsNonCallableTest>::new_typer_test_monotonicity_object_is_non_callable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsNonCallable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 507)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 507), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 507), UniquePtrTyperTestMonotonicityObjectIsNonCallableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsNonCallableTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsNonCallableTest>::new_typer_test_monotonicity_object_is_non_callable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5794,7 +5205,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_NON_CALLABLE_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityObjectIsNonCallableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsNonCallableTestVtable {
         destroy: TyperTestMonotonicityObjectIsNonCallableTest::destroy,
         delete: |p0| unsafe {
@@ -5828,7 +5239,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_NUMBER_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_typer_test_monotonicity_object_is_number_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_NUMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 508), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 508), UniquePtrTyperTestMonotonicityObjectIsNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityObjectIsNumberTest>, UniquePtrTyperTestMonotonicityObjectIsNumberTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsNumberTest>::new_typer_test_monotonicity_object_is_number_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsNumber".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 508), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 508), UniquePtrTyperTestMonotonicityObjectIsNumberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsNumberTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsNumberTest>::new_typer_test_monotonicity_object_is_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5858,7 +5269,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_NUMBER_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityObjectIsNumberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsNumberTestVtable {
         destroy: TyperTestMonotonicityObjectIsNumberTest::destroy,
         delete: |p0| unsafe {
@@ -5892,7 +5303,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_RECEIVER_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_typer_test_monotonicity_object_is_receiver_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_RECEIVER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsReceiver".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 509)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 509), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 509), UniquePtrTyperTestMonotonicityObjectIsReceiverTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityObjectIsReceiverTest>, UniquePtrTyperTestMonotonicityObjectIsReceiverTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsReceiverTest>::new_typer_test_monotonicity_object_is_receiver_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsReceiver".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 509)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 509), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 509), UniquePtrTyperTestMonotonicityObjectIsReceiverTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsReceiverTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsReceiverTest>::new_typer_test_monotonicity_object_is_receiver_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5922,7 +5333,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_RECEIVER_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityObjectIsReceiverTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsReceiverTestVtable {
         destroy: TyperTestMonotonicityObjectIsReceiverTest::destroy,
         delete: |p0| unsafe {
@@ -5956,7 +5367,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_SMI_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_typer_test_monotonicity_object_is_smi_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_SMI_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsSmi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 510)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 510), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 510), UniquePtrTyperTestMonotonicityObjectIsSmiTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityObjectIsSmiTest>, UniquePtrTyperTestMonotonicityObjectIsSmiTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsSmiTest>::new_typer_test_monotonicity_object_is_smi_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsSmi".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 510)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 510), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 510), UniquePtrTyperTestMonotonicityObjectIsSmiTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsSmiTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsSmiTest>::new_typer_test_monotonicity_object_is_smi_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5986,7 +5397,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_SMI_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityObjectIsSmiTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsSmiTestVtable {
         destroy: TyperTestMonotonicityObjectIsSmiTest::destroy,
         delete: |p0| unsafe {
@@ -6020,7 +5431,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_STRING_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_typer_test_monotonicity_object_is_string_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 511)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 511), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 511), UniquePtrTyperTestMonotonicityObjectIsStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityObjectIsStringTest>, UniquePtrTyperTestMonotonicityObjectIsStringTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsStringTest>::new_typer_test_monotonicity_object_is_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 511)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 511), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 511), UniquePtrTyperTestMonotonicityObjectIsStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsStringTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsStringTest>::new_typer_test_monotonicity_object_is_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6050,7 +5461,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_STRING_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityObjectIsStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsStringTestVtable {
         destroy: TyperTestMonotonicityObjectIsStringTest::destroy,
         delete: |p0| unsafe {
@@ -6084,7 +5495,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_SYMBOL_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_typer_test_monotonicity_object_is_symbol_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_SYMBOL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsSymbol".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 512)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 512), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 512), UniquePtrTyperTestMonotonicityObjectIsSymbolTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityObjectIsSymbolTest>, UniquePtrTyperTestMonotonicityObjectIsSymbolTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsSymbolTest>::new_typer_test_monotonicity_object_is_symbol_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsSymbol".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 512)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 512), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 512), UniquePtrTyperTestMonotonicityObjectIsSymbolTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsSymbolTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsSymbolTest>::new_typer_test_monotonicity_object_is_symbol_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6114,7 +5525,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_SYMBOL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityObjectIsSymbolTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsSymbolTestVtable {
         destroy: TyperTestMonotonicityObjectIsSymbolTest::destroy,
         delete: |p0| unsafe {
@@ -6148,7 +5559,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_UNDETECTABLE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_object_is_undetectable_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OBJECT_IS_UNDETECTABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsUndetectable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 513)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 513), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 513), UniquePtrTyperTestMonotonicityObjectIsUndetectableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityObjectIsUndetectableTest>, UniquePtrTyperTestMonotonicityObjectIsUndetectableTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsUndetectableTest>::new_typer_test_monotonicity_object_is_undetectable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ObjectIsUndetectable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 513)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 513), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 513), UniquePtrTyperTestMonotonicityObjectIsUndetectableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityObjectIsUndetectableTest>(TestFactoryImpl::<TyperTestMonotonicityObjectIsUndetectableTest>::new_typer_test_monotonicity_object_is_undetectable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6178,7 +5589,7 @@ pub static TYPER_TEST_MONOTONICITY_OBJECT_IS_UNDETECTABLE_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityObjectIsUndetectableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityObjectIsUndetectableTestVtable {
         destroy: TyperTestMonotonicityObjectIsUndetectableTest::destroy,
         delete: |p0| unsafe {
@@ -6213,12 +5624,12 @@ pub static TYPER_TEST_MONOTONICITY_TYPE_OF_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_typer_test_monotonicity_type_of_test_test_info() {
     *TYPER_TEST_MONOTONICITY_TYPE_OF_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_TypeOf".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6236,10 +5647,7 @@ pub unsafe fn start_typer_test_monotonicity_type_of_test_test_info() {
                 514,
             ),
             UniquePtrTyperTestMonotonicityTypeOfTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityTypeOfTest>,
-                    UniquePtrTyperTestMonotonicityTypeOfTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityTypeOfTest>(
                     TestFactoryImpl::<TyperTestMonotonicityTypeOfTest>::new_typer_test_monotonicity_type_of_test(),
                 ))
                 .0,
@@ -6274,7 +5682,7 @@ pub static TYPER_TEST_MONOTONICITY_TYPE_OF_TEST_VTABLE: rt::Const<
     (rt::VTable<TyperTestMonotonicityTypeOfTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityTypeOfTestVtable {
         destroy: TyperTestMonotonicityTypeOfTest::destroy,
         delete: |p0| unsafe {
@@ -6309,12 +5717,12 @@ pub static TYPER_TEST_MONOTONICITY_TO_BOOLEAN_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_typer_test_monotonicity_to_boolean_test_test_info() {
     *TYPER_TEST_MONOTONICITY_TO_BOOLEAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_ToBoolean".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6332,10 +5740,7 @@ pub unsafe fn start_typer_test_monotonicity_to_boolean_test_test_info() {
                 515,
             ),
             UniquePtrTyperTestMonotonicityToBooleanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityToBooleanTest>,
-                    UniquePtrTyperTestMonotonicityToBooleanTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityToBooleanTest>(
                     TestFactoryImpl::<TyperTestMonotonicityToBooleanTest>::new_typer_test_monotonicity_to_boolean_test(
                     ),
                 ))
@@ -6371,7 +5776,7 @@ pub static TYPER_TEST_MONOTONICITY_TO_BOOLEAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityToBooleanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityToBooleanTestVtable {
         destroy: TyperTestMonotonicityToBooleanTest::destroy,
         delete: |p0| unsafe {
@@ -6407,12 +5812,12 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_ADD_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_typer_test_monotonicity_number_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_ADD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_NumberAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6430,10 +5835,7 @@ pub unsafe fn start_typer_test_monotonicity_number_add_test_test_info() {
                 524,
             ),
             UniquePtrTyperTestMonotonicityNumberAddTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityNumberAddTest>,
-                    UniquePtrTyperTestMonotonicityNumberAddTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberAddTest>(
                     TestFactoryImpl::<TyperTestMonotonicityNumberAddTest>::new_typer_test_monotonicity_number_add_test(
                     ),
                 ))
@@ -6464,7 +5866,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_ATAN2_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_typer_test_monotonicity_number_atan2_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_ATAN2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberAtan2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberAtan2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberAtan2Test>, UniquePtrTyperTestMonotonicityNumberAtan2Test>(TestFactoryImpl::<TyperTestMonotonicityNumberAtan2Test>::new_typer_test_monotonicity_number_atan2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberAtan2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberAtan2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberAtan2Test>(TestFactoryImpl::<TyperTestMonotonicityNumberAtan2Test>::new_typer_test_monotonicity_number_atan2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6489,7 +5891,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_AND_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_typer_test_monotonicity_number_bitwise_and_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberBitwiseAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberBitwiseAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberBitwiseAndTest>, UniquePtrTyperTestMonotonicityNumberBitwiseAndTest>(TestFactoryImpl::<TyperTestMonotonicityNumberBitwiseAndTest>::new_typer_test_monotonicity_number_bitwise_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberBitwiseAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberBitwiseAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberBitwiseAndTest>(TestFactoryImpl::<TyperTestMonotonicityNumberBitwiseAndTest>::new_typer_test_monotonicity_number_bitwise_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6514,7 +5916,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_OR_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_typer_test_monotonicity_number_bitwise_or_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_OR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberBitwiseOr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberBitwiseOrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberBitwiseOrTest>, UniquePtrTyperTestMonotonicityNumberBitwiseOrTest>(TestFactoryImpl::<TyperTestMonotonicityNumberBitwiseOrTest>::new_typer_test_monotonicity_number_bitwise_or_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberBitwiseOr".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberBitwiseOrTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberBitwiseOrTest>(TestFactoryImpl::<TyperTestMonotonicityNumberBitwiseOrTest>::new_typer_test_monotonicity_number_bitwise_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6539,7 +5941,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_XOR_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_typer_test_monotonicity_number_bitwise_xor_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_XOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberBitwiseXor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberBitwiseXorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberBitwiseXorTest>, UniquePtrTyperTestMonotonicityNumberBitwiseXorTest>(TestFactoryImpl::<TyperTestMonotonicityNumberBitwiseXorTest>::new_typer_test_monotonicity_number_bitwise_xor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberBitwiseXor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberBitwiseXorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberBitwiseXorTest>(TestFactoryImpl::<TyperTestMonotonicityNumberBitwiseXorTest>::new_typer_test_monotonicity_number_bitwise_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6564,7 +5966,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_DIVIDE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_typer_test_monotonicity_number_divide_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_DIVIDE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberDivide".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberDivideTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberDivideTest>, UniquePtrTyperTestMonotonicityNumberDivideTest>(TestFactoryImpl::<TyperTestMonotonicityNumberDivideTest>::new_typer_test_monotonicity_number_divide_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberDivide".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberDivideTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberDivideTest>(TestFactoryImpl::<TyperTestMonotonicityNumberDivideTest>::new_typer_test_monotonicity_number_divide_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6589,7 +5991,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_IMUL_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_typer_test_monotonicity_number_imul_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_IMUL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberImul".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberImulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberImulTest>, UniquePtrTyperTestMonotonicityNumberImulTest>(TestFactoryImpl::<TyperTestMonotonicityNumberImulTest>::new_typer_test_monotonicity_number_imul_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberImul".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberImulTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberImulTest>(TestFactoryImpl::<TyperTestMonotonicityNumberImulTest>::new_typer_test_monotonicity_number_imul_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6615,12 +6017,12 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_MAX_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_typer_test_monotonicity_number_max_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_MAX_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_NumberMax".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6638,10 +6040,7 @@ pub unsafe fn start_typer_test_monotonicity_number_max_test_test_info() {
                 524,
             ),
             UniquePtrTyperTestMonotonicityNumberMaxTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityNumberMaxTest>,
-                    UniquePtrTyperTestMonotonicityNumberMaxTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberMaxTest>(
                     TestFactoryImpl::<TyperTestMonotonicityNumberMaxTest>::new_typer_test_monotonicity_number_max_test(
                     ),
                 ))
@@ -6673,12 +6072,12 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_MIN_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_typer_test_monotonicity_number_min_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_MIN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_NumberMin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6696,10 +6095,7 @@ pub unsafe fn start_typer_test_monotonicity_number_min_test_test_info() {
                 524,
             ),
             UniquePtrTyperTestMonotonicityNumberMinTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityNumberMinTest>,
-                    UniquePtrTyperTestMonotonicityNumberMinTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberMinTest>(
                     TestFactoryImpl::<TyperTestMonotonicityNumberMinTest>::new_typer_test_monotonicity_number_min_test(
                     ),
                 ))
@@ -6730,7 +6126,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_MODULUS_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_typer_test_monotonicity_number_modulus_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_MODULUS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberModulus".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberModulusTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberModulusTest>, UniquePtrTyperTestMonotonicityNumberModulusTest>(TestFactoryImpl::<TyperTestMonotonicityNumberModulusTest>::new_typer_test_monotonicity_number_modulus_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberModulus".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberModulusTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberModulusTest>(TestFactoryImpl::<TyperTestMonotonicityNumberModulusTest>::new_typer_test_monotonicity_number_modulus_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6755,7 +6151,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_MULTIPLY_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_typer_test_monotonicity_number_multiply_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_MULTIPLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberMultiply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberMultiplyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberMultiplyTest>, UniquePtrTyperTestMonotonicityNumberMultiplyTest>(TestFactoryImpl::<TyperTestMonotonicityNumberMultiplyTest>::new_typer_test_monotonicity_number_multiply_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberMultiply".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberMultiplyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberMultiplyTest>(TestFactoryImpl::<TyperTestMonotonicityNumberMultiplyTest>::new_typer_test_monotonicity_number_multiply_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6781,12 +6177,12 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_POW_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_typer_test_monotonicity_number_pow_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_POW_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Monotonicity_NumberPow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6804,10 +6200,7 @@ pub unsafe fn start_typer_test_monotonicity_number_pow_test_test_info() {
                 524,
             ),
             UniquePtrTyperTestMonotonicityNumberPowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityNumberPowTest>,
-                    UniquePtrTyperTestMonotonicityNumberPowTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberPowTest>(
                     TestFactoryImpl::<TyperTestMonotonicityNumberPowTest>::new_typer_test_monotonicity_number_pow_test(
                     ),
                 ))
@@ -6838,7 +6231,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_LEFT_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_typer_test_monotonicity_number_shift_left_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_LEFT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberShiftLeft".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberShiftLeftTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberShiftLeftTest>, UniquePtrTyperTestMonotonicityNumberShiftLeftTest>(TestFactoryImpl::<TyperTestMonotonicityNumberShiftLeftTest>::new_typer_test_monotonicity_number_shift_left_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberShiftLeft".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberShiftLeftTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberShiftLeftTest>(TestFactoryImpl::<TyperTestMonotonicityNumberShiftLeftTest>::new_typer_test_monotonicity_number_shift_left_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6864,7 +6257,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_typer_test_monotonicity_number_shift_right_logical_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberShiftRightLogical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberShiftRightLogicalTest>, UniquePtrTyperTestMonotonicityNumberShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicityNumberShiftRightLogicalTest>::new_typer_test_monotonicity_number_shift_right_logical_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberShiftRightLogical".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicityNumberShiftRightLogicalTest>::new_typer_test_monotonicity_number_shift_right_logical_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6889,7 +6282,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_RIGHT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_typer_test_monotonicity_number_shift_right_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_RIGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberShiftRight".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberShiftRightTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberShiftRightTest>, UniquePtrTyperTestMonotonicityNumberShiftRightTest>(TestFactoryImpl::<TyperTestMonotonicityNumberShiftRightTest>::new_typer_test_monotonicity_number_shift_right_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberShiftRight".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberShiftRightTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberShiftRightTest>(TestFactoryImpl::<TyperTestMonotonicityNumberShiftRightTest>::new_typer_test_monotonicity_number_shift_right_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6914,7 +6307,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_SUBTRACT_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_typer_test_monotonicity_number_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_SUBTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberSubtract".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberSubtractTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberSubtractTest>, UniquePtrTyperTestMonotonicityNumberSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityNumberSubtractTest>::new_typer_test_monotonicity_number_subtract_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberSubtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 524)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 524), UniquePtrTyperTestMonotonicityNumberSubtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityNumberSubtractTest>::new_typer_test_monotonicity_number_subtract_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7109,7 +6502,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_ADD_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberAddTestVtable {
         destroy: TyperTestMonotonicityNumberAddTest::destroy,
         delete: |p0| unsafe {
@@ -7138,7 +6531,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_ATAN2_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberAtan2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberAtan2TestVtable {
         destroy: TyperTestMonotonicityNumberAtan2Test::destroy,
         delete: |p0| unsafe {
@@ -7167,7 +6560,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_AND_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberBitwiseAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberBitwiseAndTestVtable {
         destroy: TyperTestMonotonicityNumberBitwiseAndTest::destroy,
         delete: |p0| unsafe {
@@ -7196,7 +6589,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_OR_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberBitwiseOrTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberBitwiseOrTestVtable {
         destroy: TyperTestMonotonicityNumberBitwiseOrTest::destroy,
         delete: |p0| unsafe {
@@ -7225,7 +6618,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_BITWISE_XOR_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberBitwiseXorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberBitwiseXorTestVtable {
         destroy: TyperTestMonotonicityNumberBitwiseXorTest::destroy,
         delete: |p0| unsafe {
@@ -7254,7 +6647,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_DIVIDE_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberDivideTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberDivideTestVtable {
         destroy: TyperTestMonotonicityNumberDivideTest::destroy,
         delete: |p0| unsafe {
@@ -7283,7 +6676,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_IMUL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberImulTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberImulTestVtable {
         destroy: TyperTestMonotonicityNumberImulTest::destroy,
         delete: |p0| unsafe {
@@ -7312,7 +6705,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_MAX_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberMaxTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberMaxTestVtable {
         destroy: TyperTestMonotonicityNumberMaxTest::destroy,
         delete: |p0| unsafe {
@@ -7341,7 +6734,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_MIN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberMinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberMinTestVtable {
         destroy: TyperTestMonotonicityNumberMinTest::destroy,
         delete: |p0| unsafe {
@@ -7370,7 +6763,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_MODULUS_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberModulusTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberModulusTestVtable {
         destroy: TyperTestMonotonicityNumberModulusTest::destroy,
         delete: |p0| unsafe {
@@ -7399,7 +6792,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_MULTIPLY_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberMultiplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberMultiplyTestVtable {
         destroy: TyperTestMonotonicityNumberMultiplyTest::destroy,
         delete: |p0| unsafe {
@@ -7428,7 +6821,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_POW_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberPowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberPowTestVtable {
         destroy: TyperTestMonotonicityNumberPowTest::destroy,
         delete: |p0| unsafe {
@@ -7457,7 +6850,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_LEFT_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberShiftLeftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberShiftLeftTestVtable {
         destroy: TyperTestMonotonicityNumberShiftLeftTest::destroy,
         delete: |p0| unsafe {
@@ -7486,7 +6879,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_VTABLE: rt::C
     rt::VTable<TyperTestMonotonicityNumberShiftRightLogicalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberShiftRightLogicalTestVtable {
         destroy: TyperTestMonotonicityNumberShiftRightLogicalTest::destroy,
         delete: |p0| unsafe {
@@ -7515,7 +6908,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_SHIFT_RIGHT_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberShiftRightTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberShiftRightTestVtable {
         destroy: TyperTestMonotonicityNumberShiftRightTest::destroy,
         delete: |p0| unsafe {
@@ -7544,7 +6937,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_SUBTRACT_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberSubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberSubtractTestVtable {
         destroy: TyperTestMonotonicityNumberSubtractTest::destroy,
         delete: |p0| unsafe {
@@ -7579,7 +6972,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_LESS_THAN_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_typer_test_monotonicity_number_less_than_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_LESS_THAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberLessThan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 532)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 532), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 532), UniquePtrTyperTestMonotonicityNumberLessThanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberLessThanTest>, UniquePtrTyperTestMonotonicityNumberLessThanTest>(TestFactoryImpl::<TyperTestMonotonicityNumberLessThanTest>::new_typer_test_monotonicity_number_less_than_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberLessThan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 532)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 532), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 532), UniquePtrTyperTestMonotonicityNumberLessThanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberLessThanTest>(TestFactoryImpl::<TyperTestMonotonicityNumberLessThanTest>::new_typer_test_monotonicity_number_less_than_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7609,7 +7002,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_LESS_THAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberLessThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberLessThanTestVtable {
         destroy: TyperTestMonotonicityNumberLessThanTest::destroy,
         delete: |p0| unsafe {
@@ -7645,7 +7038,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_LESS_THAN_OR_EQUAL_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_typer_test_monotonicity_number_less_than_or_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberLessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 533)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 533), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 533), UniquePtrTyperTestMonotonicityNumberLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberLessThanOrEqualTest>, UniquePtrTyperTestMonotonicityNumberLessThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicityNumberLessThanOrEqualTest>::new_typer_test_monotonicity_number_less_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberLessThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 533)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 533), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 533), UniquePtrTyperTestMonotonicityNumberLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberLessThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicityNumberLessThanOrEqualTest>::new_typer_test_monotonicity_number_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7675,7 +7068,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_LESS_THAN_OR_EQUAL_TEST_VTABLE: rt::Co
     rt::VTable<TyperTestMonotonicityNumberLessThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberLessThanOrEqualTestVtable {
         destroy: TyperTestMonotonicityNumberLessThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -7710,7 +7103,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_EQUAL_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_typer_test_monotonicity_number_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_NUMBER_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 534)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 534), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 534), UniquePtrTyperTestMonotonicityNumberEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityNumberEqualTest>, UniquePtrTyperTestMonotonicityNumberEqualTest>(TestFactoryImpl::<TyperTestMonotonicityNumberEqualTest>::new_typer_test_monotonicity_number_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_NumberEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 534)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 534), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 534), UniquePtrTyperTestMonotonicityNumberEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityNumberEqualTest>(TestFactoryImpl::<TyperTestMonotonicityNumberEqualTest>::new_typer_test_monotonicity_number_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7740,7 +7133,7 @@ pub static TYPER_TEST_MONOTONICITY_NUMBER_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityNumberEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityNumberEqualTestVtable {
         destroy: TyperTestMonotonicityNumberEqualTest::destroy,
         delete: |p0| unsafe {
@@ -7775,7 +7168,7 @@ pub static TYPER_TEST_MONOTONICITY_REFERENCE_EQUAL_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_typer_test_monotonicity_reference_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_REFERENCE_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ReferenceEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 535)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 535), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 535), UniquePtrTyperTestMonotonicityReferenceEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityReferenceEqualTest>, UniquePtrTyperTestMonotonicityReferenceEqualTest>(TestFactoryImpl::<TyperTestMonotonicityReferenceEqualTest>::new_typer_test_monotonicity_reference_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_ReferenceEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 535)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 535), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 535), UniquePtrTyperTestMonotonicityReferenceEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityReferenceEqualTest>(TestFactoryImpl::<TyperTestMonotonicityReferenceEqualTest>::new_typer_test_monotonicity_reference_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7805,7 +7198,7 @@ pub static TYPER_TEST_MONOTONICITY_REFERENCE_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityReferenceEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityReferenceEqualTestVtable {
         destroy: TyperTestMonotonicityReferenceEqualTest::destroy,
         delete: |p0| unsafe {
@@ -7840,7 +7233,7 @@ pub static TYPER_TEST_MONOTONICITY_STRING_EQUAL_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_typer_test_monotonicity_string_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_STRING_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_StringEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 536)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 536), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 536), UniquePtrTyperTestMonotonicityStringEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityStringEqualTest>, UniquePtrTyperTestMonotonicityStringEqualTest>(TestFactoryImpl::<TyperTestMonotonicityStringEqualTest>::new_typer_test_monotonicity_string_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_StringEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 536)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 536), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 536), UniquePtrTyperTestMonotonicityStringEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityStringEqualTest>(TestFactoryImpl::<TyperTestMonotonicityStringEqualTest>::new_typer_test_monotonicity_string_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7870,7 +7263,7 @@ pub static TYPER_TEST_MONOTONICITY_STRING_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityStringEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityStringEqualTestVtable {
         destroy: TyperTestMonotonicityStringEqualTest::destroy,
         delete: |p0| unsafe {
@@ -7905,7 +7298,7 @@ pub static TYPER_TEST_MONOTONICITY_STRING_LESS_THAN_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_typer_test_monotonicity_string_less_than_test_test_info() {
     *TYPER_TEST_MONOTONICITY_STRING_LESS_THAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_StringLessThan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 537)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 537), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 537), UniquePtrTyperTestMonotonicityStringLessThanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityStringLessThanTest>, UniquePtrTyperTestMonotonicityStringLessThanTest>(TestFactoryImpl::<TyperTestMonotonicityStringLessThanTest>::new_typer_test_monotonicity_string_less_than_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_StringLessThan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 537)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 537), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 537), UniquePtrTyperTestMonotonicityStringLessThanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityStringLessThanTest>(TestFactoryImpl::<TyperTestMonotonicityStringLessThanTest>::new_typer_test_monotonicity_string_less_than_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7935,7 +7328,7 @@ pub static TYPER_TEST_MONOTONICITY_STRING_LESS_THAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityStringLessThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityStringLessThanTestVtable {
         destroy: TyperTestMonotonicityStringLessThanTest::destroy,
         delete: |p0| unsafe {
@@ -7971,7 +7364,7 @@ pub static TYPER_TEST_MONOTONICITY_STRING_LESS_THAN_OR_EQUAL_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_typer_test_monotonicity_string_less_than_or_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_STRING_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_StringLessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 538)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 538), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 538), UniquePtrTyperTestMonotonicityStringLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityStringLessThanOrEqualTest>, UniquePtrTyperTestMonotonicityStringLessThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicityStringLessThanOrEqualTest>::new_typer_test_monotonicity_string_less_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_StringLessThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 538)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 538), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 538), UniquePtrTyperTestMonotonicityStringLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityStringLessThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicityStringLessThanOrEqualTest>::new_typer_test_monotonicity_string_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8001,7 +7394,7 @@ pub static TYPER_TEST_MONOTONICITY_STRING_LESS_THAN_OR_EQUAL_TEST_VTABLE: rt::Co
     rt::VTable<TyperTestMonotonicityStringLessThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityStringLessThanOrEqualTestVtable {
         destroy: TyperTestMonotonicityStringLessThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -8040,7 +7433,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_EQUAL_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 546)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 546), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 546), UniquePtrTyperTestMonotonicitySpeculativeNumberEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberEqualTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberEqualTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberEqualTest>::new_typer_test_monotonicity_speculative_number_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 546)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 546), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 546), UniquePtrTyperTestMonotonicitySpeculativeNumberEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberEqualTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberEqualTest>::new_typer_test_monotonicity_speculative_number_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8070,7 +7463,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_EQUAL_TEST_VTABLE: rt::Con
     rt::VTable<TyperTestMonotonicitySpeculativeNumberEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberEqualTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberEqualTest::destroy,
         delete: |p0| unsafe {
@@ -8109,7 +7502,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_LESS_THAN_TEST_TEST_INFO: 
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_less_than_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_LESS_THAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberLessThan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 547)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 547), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 547), UniquePtrTyperTestMonotonicitySpeculativeNumberLessThanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberLessThanTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberLessThanTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberLessThanTest>::new_typer_test_monotonicity_speculative_number_less_than_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberLessThan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 547)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 547), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 547), UniquePtrTyperTestMonotonicitySpeculativeNumberLessThanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberLessThanTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberLessThanTest>::new_typer_test_monotonicity_speculative_number_less_than_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8139,7 +7532,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_LESS_THAN_TEST_VTABLE: rt:
     rt::VTable<TyperTestMonotonicitySpeculativeNumberLessThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberLessThanTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberLessThanTest::destroy,
         delete: |p0| unsafe {
@@ -8178,7 +7571,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_TEST_TE
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_less_than_or_equal_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberLessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 548), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 548), UniquePtrTyperTestMonotonicitySpeculativeNumberLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberLessThanOrEqualTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberLessThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberLessThanOrEqualTest>::new_typer_test_monotonicity_speculative_number_less_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberLessThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 548), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 548), UniquePtrTyperTestMonotonicitySpeculativeNumberLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberLessThanOrEqualTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberLessThanOrEqualTest>::new_typer_test_monotonicity_speculative_number_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8210,7 +7603,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_TEST_VT
     rt::VTable<TyperTestMonotonicitySpeculativeNumberLessThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberLessThanOrEqualTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberLessThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -8249,7 +7642,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_TEST_TE
 
 pub unsafe fn start_typer_test_monotonicity_speculative_additive_safe_integer_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeAdditiveSafeIntegerAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTest>, UniquePtrTyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTest>::new_typer_test_monotonicity_speculative_additive_safe_integer_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeAdditiveSafeIntegerAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTest>::new_typer_test_monotonicity_speculative_additive_safe_integer_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8278,42 +7671,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_TE
 
 pub unsafe fn start_typer_test_monotonicity_speculative_additive_safe_integer_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                556,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            UniquePtrTyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTest>,
-                        UniquePtrTyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTest,
-                    >(TestFactoryImpl::<
-                        TyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTest,
-                    >::new_typer_test_monotonicity_speculative_additive_safe_integer_subtract_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeAdditiveSafeIntegerSubtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTest>::new_typer_test_monotonicity_speculative_additive_safe_integer_subtract_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8341,7 +7699,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_ADD_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberAddTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberAddTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberAddTest>::new_typer_test_monotonicity_speculative_number_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberAddTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberAddTest>::new_typer_test_monotonicity_speculative_number_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8370,40 +7728,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_AND_TEST_TEST_INFO
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_bitwise_and_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_SpeculativeNumberBitwiseAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                556,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseAndTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberBitwiseAndTest>,
-                    UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseAndTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicitySpeculativeNumberBitwiseAndTest,
-                >::new_typer_test_monotonicity_speculative_number_bitwise_and_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberBitwiseAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseAndTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberBitwiseAndTest>::new_typer_test_monotonicity_speculative_number_bitwise_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8432,40 +7757,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_OR_TEST_TEST_INFO:
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_bitwise_or_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_OR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_SpeculativeNumberBitwiseOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                556,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseOrTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberBitwiseOrTest>,
-                    UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseOrTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicitySpeculativeNumberBitwiseOrTest,
-                >::new_typer_test_monotonicity_speculative_number_bitwise_or_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberBitwiseOr".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseOrTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseOrTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberBitwiseOrTest>::new_typer_test_monotonicity_speculative_number_bitwise_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8494,40 +7786,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_XOR_TEST_TEST_INFO
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_bitwise_xor_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_XOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_SpeculativeNumberBitwiseXor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                556,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseXorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberBitwiseXorTest>,
-                    UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseXorTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicitySpeculativeNumberBitwiseXorTest,
-                >::new_typer_test_monotonicity_speculative_number_bitwise_xor_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberBitwiseXor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseXorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberBitwiseXorTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberBitwiseXorTest>::new_typer_test_monotonicity_speculative_number_bitwise_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8556,7 +7815,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_DIVIDE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_divide_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_DIVIDE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberDivide".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberDivideTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberDivideTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberDivideTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberDivideTest>::new_typer_test_monotonicity_speculative_number_divide_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberDivide".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberDivideTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberDivideTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberDivideTest>::new_typer_test_monotonicity_speculative_number_divide_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8585,7 +7844,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_MODULUS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_modulus_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_MODULUS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberModulus".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberModulusTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberModulusTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberModulusTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberModulusTest>::new_typer_test_monotonicity_speculative_number_modulus_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberModulus".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberModulusTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberModulusTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberModulusTest>::new_typer_test_monotonicity_speculative_number_modulus_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8614,7 +7873,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_MULTIPLY_TEST_TEST_INFO: r
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_multiply_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_MULTIPLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberMultiply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberMultiplyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberMultiplyTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberMultiplyTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberMultiplyTest>::new_typer_test_monotonicity_speculative_number_multiply_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberMultiply".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberMultiplyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberMultiplyTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberMultiplyTest>::new_typer_test_monotonicity_speculative_number_multiply_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8642,7 +7901,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_POW_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_pow_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_POW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberPow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberPowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberPowTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberPowTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberPowTest>::new_typer_test_monotonicity_speculative_number_pow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberPow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberPowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberPowTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberPowTest>::new_typer_test_monotonicity_speculative_number_pow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8671,40 +7930,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_LEFT_TEST_TEST_INFO:
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_shift_left_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_LEFT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_SpeculativeNumberShiftLeft".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                556,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            UniquePtrTyperTestMonotonicitySpeculativeNumberShiftLeftTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberShiftLeftTest>,
-                    UniquePtrTyperTestMonotonicitySpeculativeNumberShiftLeftTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicitySpeculativeNumberShiftLeftTest,
-                >::new_typer_test_monotonicity_speculative_number_shift_left_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberShiftLeft".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberShiftLeftTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberShiftLeftTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberShiftLeftTest>::new_typer_test_monotonicity_speculative_number_shift_left_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8733,7 +7959,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_T
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_shift_right_logical_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberShiftRightLogical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberShiftRightLogicalTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberShiftRightLogicalTest>::new_typer_test_monotonicity_speculative_number_shift_right_logical_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberShiftRightLogical".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberShiftRightLogicalTest>::new_typer_test_monotonicity_speculative_number_shift_right_logical_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8762,40 +7988,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_RIGHT_TEST_TEST_INFO
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_shift_right_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_RIGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_SpeculativeNumberShiftRight".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                556,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            UniquePtrTyperTestMonotonicitySpeculativeNumberShiftRightTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberShiftRightTest>,
-                    UniquePtrTyperTestMonotonicitySpeculativeNumberShiftRightTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicitySpeculativeNumberShiftRightTest,
-                >::new_typer_test_monotonicity_speculative_number_shift_right_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberShiftRight".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberShiftRightTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberShiftRightTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberShiftRightTest>::new_typer_test_monotonicity_speculative_number_shift_right_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8824,7 +8017,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SUBTRACT_TEST_TEST_INFO: r
 
 pub unsafe fn start_typer_test_monotonicity_speculative_number_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SUBTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberSubtract".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberSubtractTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicitySpeculativeNumberSubtractTest>, UniquePtrTyperTestMonotonicitySpeculativeNumberSubtractTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberSubtractTest>::new_typer_test_monotonicity_speculative_number_subtract_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeNumberSubtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeNumberSubtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeNumberSubtractTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeNumberSubtractTest>::new_typer_test_monotonicity_speculative_number_subtract_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8853,40 +8046,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_SMALL_INTEGER_ADD_TEST_TEST_INFO:
 
 pub unsafe fn start_typer_test_monotonicity_speculative_small_integer_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_SMALL_INTEGER_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_SpeculativeSmallIntegerAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                556,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            UniquePtrTyperTestMonotonicitySpeculativeSmallIntegerAddTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicitySpeculativeSmallIntegerAddTest>,
-                    UniquePtrTyperTestMonotonicitySpeculativeSmallIntegerAddTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicitySpeculativeSmallIntegerAddTest,
-                >::new_typer_test_monotonicity_speculative_small_integer_add_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeSmallIntegerAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeSmallIntegerAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeSmallIntegerAddTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeSmallIntegerAddTest>::new_typer_test_monotonicity_speculative_small_integer_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8915,40 +8075,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_SMALL_INTEGER_SUBTRACT_TEST_TEST_
 
 pub unsafe fn start_typer_test_monotonicity_speculative_small_integer_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_SPECULATIVE_SMALL_INTEGER_SUBTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_SpeculativeSmallIntegerSubtract".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                556,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                556,
-            ),
-            UniquePtrTyperTestMonotonicitySpeculativeSmallIntegerSubtractTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicitySpeculativeSmallIntegerSubtractTest>,
-                    UniquePtrTyperTestMonotonicitySpeculativeSmallIntegerSubtractTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicitySpeculativeSmallIntegerSubtractTest,
-                >::new_typer_test_monotonicity_speculative_small_integer_subtract_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_SpeculativeSmallIntegerSubtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 556), UniquePtrTyperTestMonotonicitySpeculativeSmallIntegerSubtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicitySpeculativeSmallIntegerSubtractTest>(TestFactoryImpl::<TyperTestMonotonicitySpeculativeSmallIntegerSubtractTest>::new_typer_test_monotonicity_speculative_small_integer_subtract_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9155,7 +8282,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_TEST_VT
     rt::VTable<TyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTestVtable {
         destroy: TyperTestMonotonicitySpeculativeAdditiveSafeIntegerAddTest::destroy,
         delete: |p0| unsafe {
@@ -9186,7 +8313,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_TE
     rt::VTable<TyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTestVtable {
         destroy: TyperTestMonotonicitySpeculativeAdditiveSafeIntegerSubtractTest::destroy,
         delete: |p0| unsafe {
@@ -9215,7 +8342,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_ADD_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicitySpeculativeNumberAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberAddTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberAddTest::destroy,
         delete: |p0| unsafe {
@@ -9245,7 +8372,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_AND_TEST_VTABLE: r
     rt::VTable<TyperTestMonotonicitySpeculativeNumberBitwiseAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberBitwiseAndTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberBitwiseAndTest::destroy,
         delete: |p0| unsafe {
@@ -9275,7 +8402,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_OR_TEST_VTABLE: rt
     rt::VTable<TyperTestMonotonicitySpeculativeNumberBitwiseOrTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberBitwiseOrTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberBitwiseOrTest::destroy,
         delete: |p0| unsafe {
@@ -9305,7 +8432,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_BITWISE_XOR_TEST_VTABLE: r
     rt::VTable<TyperTestMonotonicitySpeculativeNumberBitwiseXorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberBitwiseXorTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberBitwiseXorTest::destroy,
         delete: |p0| unsafe {
@@ -9334,7 +8461,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_DIVIDE_TEST_VTABLE: rt::Co
     rt::VTable<TyperTestMonotonicitySpeculativeNumberDivideTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberDivideTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberDivideTest::destroy,
         delete: |p0| unsafe {
@@ -9363,7 +8490,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_MODULUS_TEST_VTABLE: rt::C
     rt::VTable<TyperTestMonotonicitySpeculativeNumberModulusTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberModulusTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberModulusTest::destroy,
         delete: |p0| unsafe {
@@ -9392,7 +8519,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_MULTIPLY_TEST_VTABLE: rt::
     rt::VTable<TyperTestMonotonicitySpeculativeNumberMultiplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberMultiplyTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberMultiplyTest::destroy,
         delete: |p0| unsafe {
@@ -9421,7 +8548,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_POW_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicitySpeculativeNumberPowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberPowTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberPowTest::destroy,
         delete: |p0| unsafe {
@@ -9451,7 +8578,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_LEFT_TEST_VTABLE: rt
     rt::VTable<TyperTestMonotonicitySpeculativeNumberShiftLeftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberShiftLeftTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberShiftLeftTest::destroy,
         delete: |p0| unsafe {
@@ -9482,7 +8609,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_V
     rt::VTable<TyperTestMonotonicitySpeculativeNumberShiftRightLogicalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberShiftRightLogicalTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberShiftRightLogicalTest::destroy,
         delete: |p0| unsafe {
@@ -9512,7 +8639,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SHIFT_RIGHT_TEST_VTABLE: r
     rt::VTable<TyperTestMonotonicitySpeculativeNumberShiftRightTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberShiftRightTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberShiftRightTest::destroy,
         delete: |p0| unsafe {
@@ -9541,7 +8668,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_NUMBER_SUBTRACT_TEST_VTABLE: rt::
     rt::VTable<TyperTestMonotonicitySpeculativeNumberSubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeNumberSubtractTestVtable {
         destroy: TyperTestMonotonicitySpeculativeNumberSubtractTest::destroy,
         delete: |p0| unsafe {
@@ -9571,7 +8698,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_SMALL_INTEGER_ADD_TEST_VTABLE: rt
     rt::VTable<TyperTestMonotonicitySpeculativeSmallIntegerAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeSmallIntegerAddTestVtable {
         destroy: TyperTestMonotonicitySpeculativeSmallIntegerAddTest::destroy,
         delete: |p0| unsafe {
@@ -9601,7 +8728,7 @@ pub static TYPER_TEST_MONOTONICITY_SPECULATIVE_SMALL_INTEGER_SUBTRACT_TEST_VTABL
     rt::VTable<TyperTestMonotonicitySpeculativeSmallIntegerSubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicitySpeculativeSmallIntegerSubtractTestVtable {
         destroy: TyperTestMonotonicitySpeculativeSmallIntegerSubtractTest::destroy,
         delete: |p0| unsafe {
@@ -9632,7 +8759,7 @@ impl TyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9645,7 +8772,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_INTEGRAL32_OR_MINUS_ZERO_TO_BIGINT_
 
 pub unsafe fn start_typer_test_monotonicity_operation_integral32_or_minus_zero_to_bigint_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_INTEGRAL32_OR_MINUS_ZERO_TO_BIGINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_Integral32OrMinusZeroToBigInt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest>, UniquePtrTyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest>(TestFactoryImpl::<TyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest>::new_typer_test_monotonicity_operation_integral32_or_minus_zero_to_bigint_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_Integral32OrMinusZeroToBigInt".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest>(TestFactoryImpl::<TyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest>::new_typer_test_monotonicity_operation_integral32_or_minus_zero_to_bigint_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9666,7 +8793,7 @@ impl TyperTestMonotonicityOperationNumberAbsTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9677,7 +8804,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ABS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_abs_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ABS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAbs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAbsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAbsTest>, UniquePtrTyperTestMonotonicityOperationNumberAbsTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAbsTest>::new_typer_test_monotonicity_operation_number_abs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAbs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAbsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAbsTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAbsTest>::new_typer_test_monotonicity_operation_number_abs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9698,7 +8825,7 @@ impl TyperTestMonotonicityOperationNumberAcosTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9709,7 +8836,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ACOS_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_acos_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ACOS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAcos".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAcosTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAcosTest>, UniquePtrTyperTestMonotonicityOperationNumberAcosTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAcosTest>::new_typer_test_monotonicity_operation_number_acos_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAcos".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAcosTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAcosTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAcosTest>::new_typer_test_monotonicity_operation_number_acos_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9730,7 +8857,7 @@ impl TyperTestMonotonicityOperationNumberAcoshTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9741,7 +8868,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ACOSH_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_acosh_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ACOSH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAcosh".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAcoshTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAcoshTest>, UniquePtrTyperTestMonotonicityOperationNumberAcoshTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAcoshTest>::new_typer_test_monotonicity_operation_number_acosh_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAcosh".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAcoshTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAcoshTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAcoshTest>::new_typer_test_monotonicity_operation_number_acosh_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9762,7 +8889,7 @@ impl TyperTestMonotonicityOperationNumberAsinTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9773,7 +8900,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ASIN_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_asin_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ASIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAsin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAsinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAsinTest>, UniquePtrTyperTestMonotonicityOperationNumberAsinTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAsinTest>::new_typer_test_monotonicity_operation_number_asin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAsin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAsinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAsinTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAsinTest>::new_typer_test_monotonicity_operation_number_asin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9794,7 +8921,7 @@ impl TyperTestMonotonicityOperationNumberAsinhTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9805,7 +8932,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ASINH_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_asinh_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ASINH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAsinh".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAsinhTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAsinhTest>, UniquePtrTyperTestMonotonicityOperationNumberAsinhTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAsinhTest>::new_typer_test_monotonicity_operation_number_asinh_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAsinh".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAsinhTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAsinhTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAsinhTest>::new_typer_test_monotonicity_operation_number_asinh_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9826,7 +8953,7 @@ impl TyperTestMonotonicityOperationNumberAtanTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9837,7 +8964,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATAN_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_atan_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAtan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAtanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAtanTest>, UniquePtrTyperTestMonotonicityOperationNumberAtanTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAtanTest>::new_typer_test_monotonicity_operation_number_atan_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAtan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAtanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAtanTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAtanTest>::new_typer_test_monotonicity_operation_number_atan_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9858,7 +8985,7 @@ impl TyperTestMonotonicityOperationNumberAtanhTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9869,7 +8996,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATANH_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_atanh_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATANH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAtanh".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAtanhTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAtanhTest>, UniquePtrTyperTestMonotonicityOperationNumberAtanhTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAtanhTest>::new_typer_test_monotonicity_operation_number_atanh_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAtanh".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberAtanhTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAtanhTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAtanhTest>::new_typer_test_monotonicity_operation_number_atanh_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9890,7 +9017,7 @@ impl TyperTestMonotonicityOperationNumberCbrtTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9901,7 +9028,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CBRT_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_cbrt_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CBRT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberCbrt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberCbrtTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberCbrtTest>, UniquePtrTyperTestMonotonicityOperationNumberCbrtTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberCbrtTest>::new_typer_test_monotonicity_operation_number_cbrt_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberCbrt".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberCbrtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberCbrtTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberCbrtTest>::new_typer_test_monotonicity_operation_number_cbrt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9922,7 +9049,7 @@ impl TyperTestMonotonicityOperationNumberCeilTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9933,7 +9060,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CEIL_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_ceil_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CEIL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberCeil".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberCeilTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberCeilTest>, UniquePtrTyperTestMonotonicityOperationNumberCeilTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberCeilTest>::new_typer_test_monotonicity_operation_number_ceil_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberCeil".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberCeilTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberCeilTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberCeilTest>::new_typer_test_monotonicity_operation_number_ceil_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9954,7 +9081,7 @@ impl TyperTestMonotonicityOperationNumberClz32Test {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9965,7 +9092,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CLZ32_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_clz32_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CLZ32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberClz32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberClz32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberClz32Test>, UniquePtrTyperTestMonotonicityOperationNumberClz32Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberClz32Test>::new_typer_test_monotonicity_operation_number_clz32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberClz32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberClz32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberClz32Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberClz32Test>::new_typer_test_monotonicity_operation_number_clz32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9986,7 +9113,7 @@ impl TyperTestMonotonicityOperationNumberCosTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -9997,7 +9124,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_COS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_cos_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_COS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberCos".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberCosTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberCosTest>, UniquePtrTyperTestMonotonicityOperationNumberCosTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberCosTest>::new_typer_test_monotonicity_operation_number_cos_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberCos".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberCosTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberCosTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberCosTest>::new_typer_test_monotonicity_operation_number_cos_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10018,7 +9145,7 @@ impl TyperTestMonotonicityOperationNumberCoshTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10029,7 +9156,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_COSH_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_cosh_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_COSH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberCosh".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberCoshTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberCoshTest>, UniquePtrTyperTestMonotonicityOperationNumberCoshTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberCoshTest>::new_typer_test_monotonicity_operation_number_cosh_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberCosh".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberCoshTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberCoshTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberCoshTest>::new_typer_test_monotonicity_operation_number_cosh_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10050,7 +9177,7 @@ impl TyperTestMonotonicityOperationNumberExpTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10061,7 +9188,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_EXP_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_exp_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_EXP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberExp".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberExpTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberExpTest>, UniquePtrTyperTestMonotonicityOperationNumberExpTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberExpTest>::new_typer_test_monotonicity_operation_number_exp_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberExp".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberExpTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberExpTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberExpTest>::new_typer_test_monotonicity_operation_number_exp_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10082,7 +9209,7 @@ impl TyperTestMonotonicityOperationNumberExpm1Test {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10093,7 +9220,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_EXPM1_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_expm1_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_EXPM1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberExpm1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberExpm1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberExpm1Test>, UniquePtrTyperTestMonotonicityOperationNumberExpm1Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberExpm1Test>::new_typer_test_monotonicity_operation_number_expm1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberExpm1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberExpm1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberExpm1Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberExpm1Test>::new_typer_test_monotonicity_operation_number_expm1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10114,7 +9241,7 @@ impl TyperTestMonotonicityOperationNumberFloorTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10125,7 +9252,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_FLOOR_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_floor_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_FLOOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberFloor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberFloorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberFloorTest>, UniquePtrTyperTestMonotonicityOperationNumberFloorTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberFloorTest>::new_typer_test_monotonicity_operation_number_floor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberFloor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberFloorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberFloorTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberFloorTest>::new_typer_test_monotonicity_operation_number_floor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10146,7 +9273,7 @@ impl TyperTestMonotonicityOperationNumberFroundTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10157,7 +9284,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_FROUND_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_fround_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_FROUND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberFround".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberFroundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberFroundTest>, UniquePtrTyperTestMonotonicityOperationNumberFroundTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberFroundTest>::new_typer_test_monotonicity_operation_number_fround_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberFround".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberFroundTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberFroundTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberFroundTest>::new_typer_test_monotonicity_operation_number_fround_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10178,7 +9305,7 @@ impl TyperTestMonotonicityOperationNumberLog10Test {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10189,7 +9316,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG10_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_log10_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG10_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberLog10".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberLog10Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberLog10Test>, UniquePtrTyperTestMonotonicityOperationNumberLog10Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberLog10Test>::new_typer_test_monotonicity_operation_number_log10_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberLog10".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberLog10Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberLog10Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberLog10Test>::new_typer_test_monotonicity_operation_number_log10_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10210,7 +9337,7 @@ impl TyperTestMonotonicityOperationNumberLog1pTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10221,7 +9348,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG1P_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_log1p_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG1P_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberLog1p".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberLog1pTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberLog1pTest>, UniquePtrTyperTestMonotonicityOperationNumberLog1pTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberLog1pTest>::new_typer_test_monotonicity_operation_number_log1p_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberLog1p".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberLog1pTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberLog1pTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberLog1pTest>::new_typer_test_monotonicity_operation_number_log1p_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10242,7 +9369,7 @@ impl TyperTestMonotonicityOperationNumberLog2Test {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10253,7 +9380,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG2_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_log2_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberLog2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberLog2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberLog2Test>, UniquePtrTyperTestMonotonicityOperationNumberLog2Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberLog2Test>::new_typer_test_monotonicity_operation_number_log2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberLog2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberLog2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberLog2Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberLog2Test>::new_typer_test_monotonicity_operation_number_log2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10274,7 +9401,7 @@ impl TyperTestMonotonicityOperationNumberLogTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10285,7 +9412,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_log_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberLog".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberLogTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberLogTest>, UniquePtrTyperTestMonotonicityOperationNumberLogTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberLogTest>::new_typer_test_monotonicity_operation_number_log_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberLog".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberLogTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberLogTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberLogTest>::new_typer_test_monotonicity_operation_number_log_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10306,7 +9433,7 @@ impl TyperTestMonotonicityOperationNumberRoundTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10317,7 +9444,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ROUND_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_round_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ROUND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberRound".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberRoundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberRoundTest>, UniquePtrTyperTestMonotonicityOperationNumberRoundTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberRoundTest>::new_typer_test_monotonicity_operation_number_round_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberRound".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberRoundTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberRoundTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberRoundTest>::new_typer_test_monotonicity_operation_number_round_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10338,7 +9465,7 @@ impl TyperTestMonotonicityOperationNumberSignTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10349,7 +9476,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SIGN_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_sign_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SIGN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSign".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSignTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberSignTest>, UniquePtrTyperTestMonotonicityOperationNumberSignTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSignTest>::new_typer_test_monotonicity_operation_number_sign_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSign".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSignTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberSignTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSignTest>::new_typer_test_monotonicity_operation_number_sign_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10370,7 +9497,7 @@ impl TyperTestMonotonicityOperationNumberSilenceNaNTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10382,7 +9509,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SILENCE_NAN_TEST_TEST_INFO: 
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_silence_nan_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SILENCE_NAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSilenceNaN".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSilenceNaNTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberSilenceNaNTest>, UniquePtrTyperTestMonotonicityOperationNumberSilenceNaNTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSilenceNaNTest>::new_typer_test_monotonicity_operation_number_silence_nan_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSilenceNaN".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSilenceNaNTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberSilenceNaNTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSilenceNaNTest>::new_typer_test_monotonicity_operation_number_silence_nan_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10403,7 +9530,7 @@ impl TyperTestMonotonicityOperationNumberSinTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10414,7 +9541,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SIN_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_sin_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberSinTest>, UniquePtrTyperTestMonotonicityOperationNumberSinTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSinTest>::new_typer_test_monotonicity_operation_number_sin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberSinTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSinTest>::new_typer_test_monotonicity_operation_number_sin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10435,7 +9562,7 @@ impl TyperTestMonotonicityOperationNumberSinhTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10446,7 +9573,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SINH_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_sinh_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SINH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSinh".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSinhTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberSinhTest>, UniquePtrTyperTestMonotonicityOperationNumberSinhTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSinhTest>::new_typer_test_monotonicity_operation_number_sinh_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSinh".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSinhTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberSinhTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSinhTest>::new_typer_test_monotonicity_operation_number_sinh_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10467,7 +9594,7 @@ impl TyperTestMonotonicityOperationNumberSqrtTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10478,7 +9605,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SQRT_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_sqrt_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SQRT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSqrt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSqrtTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberSqrtTest>, UniquePtrTyperTestMonotonicityOperationNumberSqrtTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSqrtTest>::new_typer_test_monotonicity_operation_number_sqrt_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSqrt".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberSqrtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberSqrtTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSqrtTest>::new_typer_test_monotonicity_operation_number_sqrt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10499,7 +9626,7 @@ impl TyperTestMonotonicityOperationNumberTanTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10510,7 +9637,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TAN_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_tan_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberTan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberTanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberTanTest>, UniquePtrTyperTestMonotonicityOperationNumberTanTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberTanTest>::new_typer_test_monotonicity_operation_number_tan_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberTan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberTanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberTanTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberTanTest>::new_typer_test_monotonicity_operation_number_tan_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10531,7 +9658,7 @@ impl TyperTestMonotonicityOperationNumberTanhTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10542,7 +9669,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TANH_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_tanh_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TANH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberTanh".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberTanhTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberTanhTest>, UniquePtrTyperTestMonotonicityOperationNumberTanhTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberTanhTest>::new_typer_test_monotonicity_operation_number_tanh_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberTanh".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberTanhTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberTanhTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberTanhTest>::new_typer_test_monotonicity_operation_number_tanh_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10563,7 +9690,7 @@ impl TyperTestMonotonicityOperationNumberToBooleanTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10575,7 +9702,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_BOOLEAN_TEST_TEST_INFO: r
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_to_boolean_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_BOOLEAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToBoolean".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToBooleanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberToBooleanTest>, UniquePtrTyperTestMonotonicityOperationNumberToBooleanTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToBooleanTest>::new_typer_test_monotonicity_operation_number_to_boolean_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToBoolean".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToBooleanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberToBooleanTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToBooleanTest>::new_typer_test_monotonicity_operation_number_to_boolean_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10596,7 +9723,7 @@ impl TyperTestMonotonicityOperationNumberToInt32Test {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10608,7 +9735,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_INT32_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_to_int32_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_INT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToInt32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToInt32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberToInt32Test>, UniquePtrTyperTestMonotonicityOperationNumberToInt32Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToInt32Test>::new_typer_test_monotonicity_operation_number_to_int32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToInt32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToInt32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberToInt32Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToInt32Test>::new_typer_test_monotonicity_operation_number_to_int32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10629,7 +9756,7 @@ impl TyperTestMonotonicityOperationNumberToStringTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10641,7 +9768,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_STRING_TEST_TEST_INFO: rt
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_to_string_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberToStringTest>, UniquePtrTyperTestMonotonicityOperationNumberToStringTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToStringTest>::new_typer_test_monotonicity_operation_number_to_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberToStringTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToStringTest>::new_typer_test_monotonicity_operation_number_to_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10662,7 +9789,7 @@ impl TyperTestMonotonicityOperationNumberToUint32Test {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10674,7 +9801,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_UINT32_TEST_TEST_INFO: rt
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_to_uint32_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_UINT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToUint32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToUint32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberToUint32Test>, UniquePtrTyperTestMonotonicityOperationNumberToUint32Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToUint32Test>::new_typer_test_monotonicity_operation_number_to_uint32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToUint32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToUint32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberToUint32Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToUint32Test>::new_typer_test_monotonicity_operation_number_to_uint32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10695,7 +9822,7 @@ impl TyperTestMonotonicityOperationNumberToUint8ClampedTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10707,40 +9834,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_UINT8_CLAMPED_TEST_TEST_I
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_to_uint8_clamped_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_UINT8_CLAMPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_NumberToUint8Clamped".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                572,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                572,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                572,
-            ),
-            UniquePtrTyperTestMonotonicityOperationNumberToUint8ClampedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityOperationNumberToUint8ClampedTest>,
-                    UniquePtrTyperTestMonotonicityOperationNumberToUint8ClampedTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicityOperationNumberToUint8ClampedTest,
-                >::new_typer_test_monotonicity_operation_number_to_uint8_clamped_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberToUint8Clamped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberToUint8ClampedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberToUint8ClampedTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberToUint8ClampedTest>::new_typer_test_monotonicity_operation_number_to_uint8_clamped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10761,7 +9855,7 @@ impl TyperTestMonotonicityOperationNumberTruncTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_unary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_3::<*mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_3::new_copy(typer)).0,
                 Type::number(),
             );
         }
@@ -10772,7 +9866,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TRUNC_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_trunc_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TRUNC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberTrunc".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberTruncTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberTruncTest>, UniquePtrTyperTestMonotonicityOperationNumberTruncTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberTruncTest>::new_typer_test_monotonicity_operation_number_trunc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberTrunc".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 572), UniquePtrTyperTestMonotonicityOperationNumberTruncTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberTruncTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberTruncTest>::new_typer_test_monotonicity_operation_number_trunc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11671,7 +10765,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_INTEGRAL32_OR_MINUS_ZERO_TO_BIGINT_
     rt::VTable<TyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTestVtable {
         destroy: TyperTestMonotonicityOperationIntegral32OrMinusZeroToBigIntTest::destroy,
         delete: |p0| unsafe {
@@ -11700,7 +10794,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ABS_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberAbsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAbsTestVtable {
         destroy: TyperTestMonotonicityOperationNumberAbsTest::destroy,
         delete: |p0| unsafe {
@@ -11729,7 +10823,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ACOS_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberAcosTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAcosTestVtable {
         destroy: TyperTestMonotonicityOperationNumberAcosTest::destroy,
         delete: |p0| unsafe {
@@ -11758,7 +10852,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ACOSH_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberAcoshTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAcoshTestVtable {
         destroy: TyperTestMonotonicityOperationNumberAcoshTest::destroy,
         delete: |p0| unsafe {
@@ -11787,7 +10881,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ASIN_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberAsinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAsinTestVtable {
         destroy: TyperTestMonotonicityOperationNumberAsinTest::destroy,
         delete: |p0| unsafe {
@@ -11816,7 +10910,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ASINH_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberAsinhTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAsinhTestVtable {
         destroy: TyperTestMonotonicityOperationNumberAsinhTest::destroy,
         delete: |p0| unsafe {
@@ -11845,7 +10939,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATAN_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberAtanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAtanTestVtable {
         destroy: TyperTestMonotonicityOperationNumberAtanTest::destroy,
         delete: |p0| unsafe {
@@ -11874,7 +10968,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATANH_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberAtanhTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAtanhTestVtable {
         destroy: TyperTestMonotonicityOperationNumberAtanhTest::destroy,
         delete: |p0| unsafe {
@@ -11903,7 +10997,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CBRT_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberCbrtTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberCbrtTestVtable {
         destroy: TyperTestMonotonicityOperationNumberCbrtTest::destroy,
         delete: |p0| unsafe {
@@ -11932,7 +11026,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CEIL_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberCeilTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberCeilTestVtable {
         destroy: TyperTestMonotonicityOperationNumberCeilTest::destroy,
         delete: |p0| unsafe {
@@ -11961,7 +11055,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_CLZ32_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberClz32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberClz32TestVtable {
         destroy: TyperTestMonotonicityOperationNumberClz32Test::destroy,
         delete: |p0| unsafe {
@@ -11990,7 +11084,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_COS_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberCosTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberCosTestVtable {
         destroy: TyperTestMonotonicityOperationNumberCosTest::destroy,
         delete: |p0| unsafe {
@@ -12019,7 +11113,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_COSH_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberCoshTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberCoshTestVtable {
         destroy: TyperTestMonotonicityOperationNumberCoshTest::destroy,
         delete: |p0| unsafe {
@@ -12048,7 +11142,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_EXP_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberExpTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberExpTestVtable {
         destroy: TyperTestMonotonicityOperationNumberExpTest::destroy,
         delete: |p0| unsafe {
@@ -12077,7 +11171,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_EXPM1_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberExpm1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberExpm1TestVtable {
         destroy: TyperTestMonotonicityOperationNumberExpm1Test::destroy,
         delete: |p0| unsafe {
@@ -12106,7 +11200,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_FLOOR_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberFloorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberFloorTestVtable {
         destroy: TyperTestMonotonicityOperationNumberFloorTest::destroy,
         delete: |p0| unsafe {
@@ -12135,7 +11229,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_FROUND_TEST_VTABLE: rt::Cons
     rt::VTable<TyperTestMonotonicityOperationNumberFroundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberFroundTestVtable {
         destroy: TyperTestMonotonicityOperationNumberFroundTest::destroy,
         delete: |p0| unsafe {
@@ -12164,7 +11258,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG10_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberLog10TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberLog10TestVtable {
         destroy: TyperTestMonotonicityOperationNumberLog10Test::destroy,
         delete: |p0| unsafe {
@@ -12193,7 +11287,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG1P_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberLog1pTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberLog1pTestVtable {
         destroy: TyperTestMonotonicityOperationNumberLog1pTest::destroy,
         delete: |p0| unsafe {
@@ -12222,7 +11316,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG2_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberLog2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberLog2TestVtable {
         destroy: TyperTestMonotonicityOperationNumberLog2Test::destroy,
         delete: |p0| unsafe {
@@ -12251,7 +11345,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_LOG_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberLogTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberLogTestVtable {
         destroy: TyperTestMonotonicityOperationNumberLogTest::destroy,
         delete: |p0| unsafe {
@@ -12280,7 +11374,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ROUND_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberRoundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberRoundTestVtable {
         destroy: TyperTestMonotonicityOperationNumberRoundTest::destroy,
         delete: |p0| unsafe {
@@ -12309,7 +11403,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SIGN_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberSignTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberSignTestVtable {
         destroy: TyperTestMonotonicityOperationNumberSignTest::destroy,
         delete: |p0| unsafe {
@@ -12338,7 +11432,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SILENCE_NAN_TEST_VTABLE: rt:
     rt::VTable<TyperTestMonotonicityOperationNumberSilenceNaNTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberSilenceNaNTestVtable {
         destroy: TyperTestMonotonicityOperationNumberSilenceNaNTest::destroy,
         delete: |p0| unsafe {
@@ -12367,7 +11461,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SIN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberSinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberSinTestVtable {
         destroy: TyperTestMonotonicityOperationNumberSinTest::destroy,
         delete: |p0| unsafe {
@@ -12396,7 +11490,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SINH_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberSinhTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberSinhTestVtable {
         destroy: TyperTestMonotonicityOperationNumberSinhTest::destroy,
         delete: |p0| unsafe {
@@ -12425,7 +11519,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SQRT_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberSqrtTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberSqrtTestVtable {
         destroy: TyperTestMonotonicityOperationNumberSqrtTest::destroy,
         delete: |p0| unsafe {
@@ -12454,7 +11548,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TAN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberTanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberTanTestVtable {
         destroy: TyperTestMonotonicityOperationNumberTanTest::destroy,
         delete: |p0| unsafe {
@@ -12483,7 +11577,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TANH_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberTanhTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberTanhTestVtable {
         destroy: TyperTestMonotonicityOperationNumberTanhTest::destroy,
         delete: |p0| unsafe {
@@ -12512,7 +11606,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_BOOLEAN_TEST_VTABLE: rt::
     rt::VTable<TyperTestMonotonicityOperationNumberToBooleanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberToBooleanTestVtable {
         destroy: TyperTestMonotonicityOperationNumberToBooleanTest::destroy,
         delete: |p0| unsafe {
@@ -12541,7 +11635,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_INT32_TEST_VTABLE: rt::Co
     rt::VTable<TyperTestMonotonicityOperationNumberToInt32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberToInt32TestVtable {
         destroy: TyperTestMonotonicityOperationNumberToInt32Test::destroy,
         delete: |p0| unsafe {
@@ -12570,7 +11664,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_STRING_TEST_VTABLE: rt::C
     rt::VTable<TyperTestMonotonicityOperationNumberToStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberToStringTestVtable {
         destroy: TyperTestMonotonicityOperationNumberToStringTest::destroy,
         delete: |p0| unsafe {
@@ -12599,7 +11693,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_UINT32_TEST_VTABLE: rt::C
     rt::VTable<TyperTestMonotonicityOperationNumberToUint32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberToUint32TestVtable {
         destroy: TyperTestMonotonicityOperationNumberToUint32Test::destroy,
         delete: |p0| unsafe {
@@ -12629,7 +11723,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TO_UINT8_CLAMPED_TEST_VTABLE
     rt::VTable<TyperTestMonotonicityOperationNumberToUint8ClampedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberToUint8ClampedTestVtable {
         destroy: TyperTestMonotonicityOperationNumberToUint8ClampedTest::destroy,
         delete: |p0| unsafe {
@@ -12658,7 +11752,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_TRUNC_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberTruncTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberTruncTestVtable {
         destroy: TyperTestMonotonicityOperationNumberTruncTest::destroy,
         delete: |p0| unsafe {
@@ -12691,7 +11785,7 @@ impl TyperTestMonotonicityOperationNumberAddTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12703,7 +11797,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ADD_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAddTest>, UniquePtrTyperTestMonotonicityOperationNumberAddTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAddTest>::new_typer_test_monotonicity_operation_number_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAddTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAddTest>::new_typer_test_monotonicity_operation_number_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12726,7 +11820,7 @@ impl TyperTestMonotonicityOperationNumberAtan2Test {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12738,7 +11832,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATAN2_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_atan2_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATAN2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAtan2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberAtan2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberAtan2Test>, UniquePtrTyperTestMonotonicityOperationNumberAtan2Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAtan2Test>::new_typer_test_monotonicity_operation_number_atan2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberAtan2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberAtan2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberAtan2Test>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberAtan2Test>::new_typer_test_monotonicity_operation_number_atan2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12761,7 +11855,7 @@ impl TyperTestMonotonicityOperationNumberBitwiseAndTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12774,7 +11868,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_AND_TEST_TEST_INFO: 
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_bitwise_and_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberBitwiseAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberBitwiseAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberBitwiseAndTest>, UniquePtrTyperTestMonotonicityOperationNumberBitwiseAndTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberBitwiseAndTest>::new_typer_test_monotonicity_operation_number_bitwise_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberBitwiseAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberBitwiseAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberBitwiseAndTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberBitwiseAndTest>::new_typer_test_monotonicity_operation_number_bitwise_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12797,7 +11891,7 @@ impl TyperTestMonotonicityOperationNumberBitwiseOrTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12810,7 +11904,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_OR_TEST_TEST_INFO: r
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_bitwise_or_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_OR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberBitwiseOr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberBitwiseOrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberBitwiseOrTest>, UniquePtrTyperTestMonotonicityOperationNumberBitwiseOrTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberBitwiseOrTest>::new_typer_test_monotonicity_operation_number_bitwise_or_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberBitwiseOr".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberBitwiseOrTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberBitwiseOrTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberBitwiseOrTest>::new_typer_test_monotonicity_operation_number_bitwise_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12833,7 +11927,7 @@ impl TyperTestMonotonicityOperationNumberBitwiseXorTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12846,7 +11940,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_XOR_TEST_TEST_INFO: 
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_bitwise_xor_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_XOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberBitwiseXor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberBitwiseXorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberBitwiseXorTest>, UniquePtrTyperTestMonotonicityOperationNumberBitwiseXorTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberBitwiseXorTest>::new_typer_test_monotonicity_operation_number_bitwise_xor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberBitwiseXor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberBitwiseXorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberBitwiseXorTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberBitwiseXorTest>::new_typer_test_monotonicity_operation_number_bitwise_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12869,7 +11963,7 @@ impl TyperTestMonotonicityOperationNumberDivideTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12881,7 +11975,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_DIVIDE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_divide_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_DIVIDE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberDivide".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberDivideTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberDivideTest>, UniquePtrTyperTestMonotonicityOperationNumberDivideTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberDivideTest>::new_typer_test_monotonicity_operation_number_divide_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberDivide".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberDivideTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberDivideTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberDivideTest>::new_typer_test_monotonicity_operation_number_divide_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12904,7 +11998,7 @@ impl TyperTestMonotonicityOperationNumberImulTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12916,7 +12010,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_IMUL_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_imul_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_IMUL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberImul".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberImulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberImulTest>, UniquePtrTyperTestMonotonicityOperationNumberImulTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberImulTest>::new_typer_test_monotonicity_operation_number_imul_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberImul".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberImulTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberImulTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberImulTest>::new_typer_test_monotonicity_operation_number_imul_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12939,7 +12033,7 @@ impl TyperTestMonotonicityOperationNumberMaxTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12951,7 +12045,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MAX_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_max_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MAX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberMax".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberMaxTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberMaxTest>, UniquePtrTyperTestMonotonicityOperationNumberMaxTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberMaxTest>::new_typer_test_monotonicity_operation_number_max_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberMax".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberMaxTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberMaxTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberMaxTest>::new_typer_test_monotonicity_operation_number_max_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12974,7 +12068,7 @@ impl TyperTestMonotonicityOperationNumberMinTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -12986,7 +12080,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MIN_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_min_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberMin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberMinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberMinTest>, UniquePtrTyperTestMonotonicityOperationNumberMinTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberMinTest>::new_typer_test_monotonicity_operation_number_min_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberMin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberMinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberMinTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberMinTest>::new_typer_test_monotonicity_operation_number_min_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13009,7 +12103,7 @@ impl TyperTestMonotonicityOperationNumberModulusTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -13022,7 +12116,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MODULUS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_modulus_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MODULUS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberModulus".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberModulusTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberModulusTest>, UniquePtrTyperTestMonotonicityOperationNumberModulusTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberModulusTest>::new_typer_test_monotonicity_operation_number_modulus_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberModulus".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberModulusTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberModulusTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberModulusTest>::new_typer_test_monotonicity_operation_number_modulus_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13045,7 +12139,7 @@ impl TyperTestMonotonicityOperationNumberMultiplyTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -13058,7 +12152,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MULTIPLY_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_multiply_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MULTIPLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberMultiply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberMultiplyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberMultiplyTest>, UniquePtrTyperTestMonotonicityOperationNumberMultiplyTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberMultiplyTest>::new_typer_test_monotonicity_operation_number_multiply_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberMultiply".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberMultiplyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberMultiplyTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberMultiplyTest>::new_typer_test_monotonicity_operation_number_multiply_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13081,7 +12175,7 @@ impl TyperTestMonotonicityOperationNumberPowTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -13093,7 +12187,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_POW_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_pow_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_POW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberPow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberPowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberPowTest>, UniquePtrTyperTestMonotonicityOperationNumberPowTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberPowTest>::new_typer_test_monotonicity_operation_number_pow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberPow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberPowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberPowTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberPowTest>::new_typer_test_monotonicity_operation_number_pow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13116,7 +12210,7 @@ impl TyperTestMonotonicityOperationNumberShiftLeftTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -13129,7 +12223,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_LEFT_TEST_TEST_INFO: r
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_shift_left_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_LEFT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberShiftLeft".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberShiftLeftTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberShiftLeftTest>, UniquePtrTyperTestMonotonicityOperationNumberShiftLeftTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberShiftLeftTest>::new_typer_test_monotonicity_operation_number_shift_left_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberShiftLeft".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberShiftLeftTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberShiftLeftTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberShiftLeftTest>::new_typer_test_monotonicity_operation_number_shift_left_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13152,7 +12246,7 @@ impl TyperTestMonotonicityOperationNumberShiftRightLogicalTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -13165,7 +12259,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_TES
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_shift_right_logical_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberShiftRightLogical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberShiftRightLogicalTest>, UniquePtrTyperTestMonotonicityOperationNumberShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberShiftRightLogicalTest>::new_typer_test_monotonicity_operation_number_shift_right_logical_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberShiftRightLogical".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberShiftRightLogicalTest>::new_typer_test_monotonicity_operation_number_shift_right_logical_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13188,7 +12282,7 @@ impl TyperTestMonotonicityOperationNumberShiftRightTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -13201,7 +12295,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_RIGHT_TEST_TEST_INFO: 
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_shift_right_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_RIGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberShiftRight".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberShiftRightTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberShiftRightTest>, UniquePtrTyperTestMonotonicityOperationNumberShiftRightTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberShiftRightTest>::new_typer_test_monotonicity_operation_number_shift_right_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberShiftRight".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberShiftRightTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberShiftRightTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberShiftRightTest>::new_typer_test_monotonicity_operation_number_shift_right_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13224,7 +12318,7 @@ impl TyperTestMonotonicityOperationNumberSubtractTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::number(),
                 Type::number(),
             );
@@ -13237,7 +12331,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SUBTRACT_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_typer_test_monotonicity_operation_number_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SUBTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSubtract".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberSubtractTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationNumberSubtractTest>, UniquePtrTyperTestMonotonicityOperationNumberSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSubtractTest>::new_typer_test_monotonicity_operation_number_subtract_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_NumberSubtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 585), UniquePtrTyperTestMonotonicityOperationNumberSubtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationNumberSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityOperationNumberSubtractTest>::new_typer_test_monotonicity_operation_number_subtract_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13658,7 +12752,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ADD_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAddTestVtable {
         destroy: TyperTestMonotonicityOperationNumberAddTest::destroy,
         delete: |p0| unsafe {
@@ -13687,7 +12781,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_ATAN2_TEST_VTABLE: rt::Const
     rt::VTable<TyperTestMonotonicityOperationNumberAtan2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberAtan2TestVtable {
         destroy: TyperTestMonotonicityOperationNumberAtan2Test::destroy,
         delete: |p0| unsafe {
@@ -13716,7 +12810,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_AND_TEST_VTABLE: rt:
     rt::VTable<TyperTestMonotonicityOperationNumberBitwiseAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberBitwiseAndTestVtable {
         destroy: TyperTestMonotonicityOperationNumberBitwiseAndTest::destroy,
         delete: |p0| unsafe {
@@ -13745,7 +12839,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_OR_TEST_VTABLE: rt::
     rt::VTable<TyperTestMonotonicityOperationNumberBitwiseOrTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberBitwiseOrTestVtable {
         destroy: TyperTestMonotonicityOperationNumberBitwiseOrTest::destroy,
         delete: |p0| unsafe {
@@ -13774,7 +12868,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_BITWISE_XOR_TEST_VTABLE: rt:
     rt::VTable<TyperTestMonotonicityOperationNumberBitwiseXorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberBitwiseXorTestVtable {
         destroy: TyperTestMonotonicityOperationNumberBitwiseXorTest::destroy,
         delete: |p0| unsafe {
@@ -13803,7 +12897,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_DIVIDE_TEST_VTABLE: rt::Cons
     rt::VTable<TyperTestMonotonicityOperationNumberDivideTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberDivideTestVtable {
         destroy: TyperTestMonotonicityOperationNumberDivideTest::destroy,
         delete: |p0| unsafe {
@@ -13832,7 +12926,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_IMUL_TEST_VTABLE: rt::Const<
     rt::VTable<TyperTestMonotonicityOperationNumberImulTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberImulTestVtable {
         destroy: TyperTestMonotonicityOperationNumberImulTest::destroy,
         delete: |p0| unsafe {
@@ -13861,7 +12955,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MAX_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberMaxTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberMaxTestVtable {
         destroy: TyperTestMonotonicityOperationNumberMaxTest::destroy,
         delete: |p0| unsafe {
@@ -13890,7 +12984,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MIN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberMinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberMinTestVtable {
         destroy: TyperTestMonotonicityOperationNumberMinTest::destroy,
         delete: |p0| unsafe {
@@ -13919,7 +13013,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MODULUS_TEST_VTABLE: rt::Con
     rt::VTable<TyperTestMonotonicityOperationNumberModulusTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberModulusTestVtable {
         destroy: TyperTestMonotonicityOperationNumberModulusTest::destroy,
         delete: |p0| unsafe {
@@ -13948,7 +13042,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_MULTIPLY_TEST_VTABLE: rt::Co
     rt::VTable<TyperTestMonotonicityOperationNumberMultiplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberMultiplyTestVtable {
         destroy: TyperTestMonotonicityOperationNumberMultiplyTest::destroy,
         delete: |p0| unsafe {
@@ -13977,7 +13071,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_POW_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestMonotonicityOperationNumberPowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberPowTestVtable {
         destroy: TyperTestMonotonicityOperationNumberPowTest::destroy,
         delete: |p0| unsafe {
@@ -14006,7 +13100,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_LEFT_TEST_VTABLE: rt::
     rt::VTable<TyperTestMonotonicityOperationNumberShiftLeftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberShiftLeftTestVtable {
         destroy: TyperTestMonotonicityOperationNumberShiftLeftTest::destroy,
         delete: |p0| unsafe {
@@ -14036,7 +13130,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_VTA
     rt::VTable<TyperTestMonotonicityOperationNumberShiftRightLogicalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberShiftRightLogicalTestVtable {
         destroy: TyperTestMonotonicityOperationNumberShiftRightLogicalTest::destroy,
         delete: |p0| unsafe {
@@ -14065,7 +13159,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SHIFT_RIGHT_TEST_VTABLE: rt:
     rt::VTable<TyperTestMonotonicityOperationNumberShiftRightTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberShiftRightTestVtable {
         destroy: TyperTestMonotonicityOperationNumberShiftRightTest::destroy,
         delete: |p0| unsafe {
@@ -14094,7 +13188,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_NUMBER_SUBTRACT_TEST_VTABLE: rt::Co
     rt::VTable<TyperTestMonotonicityOperationNumberSubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationNumberSubtractTestVtable {
         destroy: TyperTestMonotonicityOperationNumberSubtractTest::destroy,
         delete: |p0| unsafe {
@@ -14127,7 +13221,7 @@ impl TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14141,7 +13235,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_ADDITIVE_SAFE_INTEGER_A
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_additive_safe_integer_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest>, UniquePtrTyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest>::new_typer_test_monotonicity_operation_speculative_additive_safe_integer_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest>::new_typer_test_monotonicity_operation_speculative_additive_safe_integer_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14164,7 +13258,7 @@ impl TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14178,7 +13272,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_ADDITIVE_SAFE_INTEGER_S
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_additive_safe_integer_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtract".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest>, UniquePtrTyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest>::new_typer_test_monotonicity_operation_speculative_additive_safe_integer_subtract_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest>::new_typer_test_monotonicity_operation_speculative_additive_safe_integer_subtract_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14201,7 +13295,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberAddTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14214,40 +13308,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_ADD_TEST_TEST_IN
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_SpeculativeNumberAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrTyperTestMonotonicityOperationSpeculativeNumberAddTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberAddTest>,
-                    UniquePtrTyperTestMonotonicityOperationSpeculativeNumberAddTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicityOperationSpeculativeNumberAddTest,
-                >::new_typer_test_monotonicity_operation_speculative_number_add_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberAddTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberAddTest>::new_typer_test_monotonicity_operation_speculative_number_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14270,7 +13331,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14283,42 +13344,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_AND_TEST
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_bitwise_and_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_SpeculativeNumberBitwiseAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest>,
-                        UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest,
-                    >(TestFactoryImpl::<
-                        TyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest,
-                    >::new_typer_test_monotonicity_operation_speculative_number_bitwise_and_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberBitwiseAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest>::new_typer_test_monotonicity_operation_speculative_number_bitwise_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14341,7 +13367,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14354,42 +13380,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_OR_TEST_
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_bitwise_or_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_OR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_SpeculativeNumberBitwiseOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest>,
-                        UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest,
-                    >(TestFactoryImpl::<
-                        TyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest,
-                    >::new_typer_test_monotonicity_operation_speculative_number_bitwise_or_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberBitwiseOr".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest>::new_typer_test_monotonicity_operation_speculative_number_bitwise_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14412,7 +13403,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14425,42 +13416,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_XOR_TEST
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_bitwise_xor_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_XOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_SpeculativeNumberBitwiseXor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest>,
-                        UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest,
-                    >(TestFactoryImpl::<
-                        TyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest,
-                    >::new_typer_test_monotonicity_operation_speculative_number_bitwise_xor_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberBitwiseXor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest>::new_typer_test_monotonicity_operation_speculative_number_bitwise_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14483,7 +13439,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberDivideTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14496,7 +13452,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_DIVIDE_TEST_TEST
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_divide_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_DIVIDE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberDivide".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberDivideTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberDivideTest>, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberDivideTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberDivideTest>::new_typer_test_monotonicity_operation_speculative_number_divide_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberDivide".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberDivideTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberDivideTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberDivideTest>::new_typer_test_monotonicity_operation_speculative_number_divide_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14519,7 +13475,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberModulusTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14532,7 +13488,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_MODULUS_TEST_TES
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_modulus_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_MODULUS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberModulus".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberModulusTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberModulusTest>, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberModulusTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberModulusTest>::new_typer_test_monotonicity_operation_speculative_number_modulus_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberModulus".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberModulusTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberModulusTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberModulusTest>::new_typer_test_monotonicity_operation_speculative_number_modulus_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14555,7 +13511,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberMultiplyTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14568,7 +13524,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_MULTIPLY_TEST_TE
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_multiply_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_MULTIPLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberMultiply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberMultiplyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberMultiplyTest>, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberMultiplyTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberMultiplyTest>::new_typer_test_monotonicity_operation_speculative_number_multiply_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberMultiply".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberMultiplyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberMultiplyTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberMultiplyTest>::new_typer_test_monotonicity_operation_speculative_number_multiply_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14591,7 +13547,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberPowTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14604,40 +13560,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_POW_TEST_TEST_IN
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_pow_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_POW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_SpeculativeNumberPow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrTyperTestMonotonicityOperationSpeculativeNumberPowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberPowTest>,
-                    UniquePtrTyperTestMonotonicityOperationSpeculativeNumberPowTest,
-                >(TestFactoryImpl::<
-                    TyperTestMonotonicityOperationSpeculativeNumberPowTest,
-                >::new_typer_test_monotonicity_operation_speculative_number_pow_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberPow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberPowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberPowTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberPowTest>::new_typer_test_monotonicity_operation_speculative_number_pow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14660,7 +13583,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14673,42 +13596,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_LEFT_TEST_
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_shift_left_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_LEFT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_SpeculativeNumberShiftLeft".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest>,
-                        UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest,
-                    >(TestFactoryImpl::<
-                        TyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest,
-                    >::new_typer_test_monotonicity_operation_speculative_number_shift_left_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberShiftLeft".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest>::new_typer_test_monotonicity_operation_speculative_number_shift_left_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14731,7 +13619,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14745,7 +13633,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGI
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_shift_right_logical_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberShiftRightLogical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest>, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest>::new_typer_test_monotonicity_operation_speculative_number_shift_right_logical_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberShiftRightLogical".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest>::new_typer_test_monotonicity_operation_speculative_number_shift_right_logical_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14768,7 +13656,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberShiftRightTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14781,42 +13669,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_RIGHT_TEST
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_shift_right_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_RIGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_SpeculativeNumberShiftRight".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftRightTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberShiftRightTest>,
-                        UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftRightTest,
-                    >(TestFactoryImpl::<
-                        TyperTestMonotonicityOperationSpeculativeNumberShiftRightTest,
-                    >::new_typer_test_monotonicity_operation_speculative_number_shift_right_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberShiftRight".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftRightTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberShiftRightTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberShiftRightTest>::new_typer_test_monotonicity_operation_speculative_number_shift_right_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14839,7 +13692,7 @@ impl TyperTestMonotonicityOperationSpeculativeNumberSubtractTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14852,7 +13705,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SUBTRACT_TEST_TE
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_number_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SUBTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberSubtract".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberSubtractTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeNumberSubtractTest>, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberSubtractTest>::new_typer_test_monotonicity_operation_speculative_number_subtract_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeNumberSubtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeNumberSubtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeNumberSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeNumberSubtractTest>::new_typer_test_monotonicity_operation_speculative_number_subtract_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14875,7 +13728,7 @@ impl TyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14888,42 +13741,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_SMALL_INTEGER_ADD_TEST_
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_small_integer_add_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_SMALL_INTEGER_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Monotonicity_Operation_SpeculativeSmallIntegerAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_typer_test(),
-            SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrTyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest>,
-                        UniquePtrTyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest,
-                    >(TestFactoryImpl::<
-                        TyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest,
-                    >::new_typer_test_monotonicity_operation_speculative_small_integer_add_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeSmallIntegerAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest>::new_typer_test_monotonicity_operation_speculative_small_integer_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14946,7 +13764,7 @@ impl TyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest {
         for _ in 0..(*this).base.repetitions {
             TyperTest::test_binary_monotonicity(
                 this as *mut TyperTest,
-                &mut rt::scoped(function_4::<*mut Type, *mut Type, Type>::new_copy(typer)).0,
+                &mut rt::scoped(function_4::new_copy(typer)).0,
                 Type::any(),
                 Type::any(),
             );
@@ -14960,7 +13778,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_SMALL_INTEGER_SUBTRACT_
 
 pub unsafe fn start_typer_test_monotonicity_operation_speculative_small_integer_subtract_test_test_info() {
     *TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_SMALL_INTEGER_SUBTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeSmallIntegerSubtract".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest>, UniquePtrTyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest>::new_typer_test_monotonicity_operation_speculative_small_integer_subtract_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Monotonicity_Operation_SpeculativeSmallIntegerSubtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 598), UniquePtrTyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest>(TestFactoryImpl::<TyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest>::new_typer_test_monotonicity_operation_speculative_small_integer_subtract_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15410,7 +14228,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_ADDITIVE_SAFE_INTEGER_A
     rt::VTable<TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerAddTest::destroy,
         delete: |p0| unsafe {
@@ -15441,7 +14259,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_ADDITIVE_SAFE_INTEGER_S
     rt::VTable<TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeAdditiveSafeIntegerSubtractTest::destroy,
         delete: |p0| unsafe {
@@ -15471,7 +14289,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_ADD_TEST_VTABLE:
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberAddTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberAddTest::destroy,
         delete: |p0| unsafe {
@@ -15502,7 +14320,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_AND_TEST
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberBitwiseAndTest::destroy,
         delete: |p0| unsafe {
@@ -15533,7 +14351,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_OR_TEST_
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberBitwiseOrTest::destroy,
         delete: |p0| unsafe {
@@ -15564,7 +14382,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_BITWISE_XOR_TEST
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberBitwiseXorTest::destroy,
         delete: |p0| unsafe {
@@ -15594,7 +14412,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_DIVIDE_TEST_VTAB
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberDivideTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberDivideTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberDivideTest::destroy,
         delete: |p0| unsafe {
@@ -15625,7 +14443,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_MODULUS_TEST_VTA
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberModulusTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberModulusTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberModulusTest::destroy,
         delete: |p0| unsafe {
@@ -15656,7 +14474,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_MULTIPLY_TEST_VT
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberMultiplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberMultiplyTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberMultiplyTest::destroy,
         delete: |p0| unsafe {
@@ -15686,7 +14504,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_POW_TEST_VTABLE:
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberPowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberPowTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberPowTest::destroy,
         delete: |p0| unsafe {
@@ -15717,7 +14535,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_LEFT_TEST_
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberShiftLeftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberShiftLeftTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberShiftLeftTest::destroy,
         delete: |p0| unsafe {
@@ -15748,7 +14566,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGI
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberShiftRightLogicalTest::destroy,
         delete: |p0| unsafe {
@@ -15779,7 +14597,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SHIFT_RIGHT_TEST
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberShiftRightTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberShiftRightTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberShiftRightTest::destroy,
         delete: |p0| unsafe {
@@ -15810,7 +14628,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_NUMBER_SUBTRACT_TEST_VT
     rt::VTable<TyperTestMonotonicityOperationSpeculativeNumberSubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeNumberSubtractTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeNumberSubtractTest::destroy,
         delete: |p0| unsafe {
@@ -15841,7 +14659,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_SMALL_INTEGER_ADD_TEST_
     rt::VTable<TyperTestMonotonicityOperationSpeculativeSmallIntegerAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeSmallIntegerAddTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeSmallIntegerAddTest::destroy,
         delete: |p0| unsafe {
@@ -15872,7 +14690,7 @@ pub static TYPER_TEST_MONOTONICITY_OPERATION_SPECULATIVE_SMALL_INTEGER_SUBTRACT_
     rt::VTable<TyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTestVtable {
         destroy: TyperTestMonotonicityOperationSpeculativeSmallIntegerSubtractTest::destroy,
         delete: |p0| unsafe {
@@ -15960,7 +14778,7 @@ pub static TYPER_TEST_MANUAL_OPERATION_NUMBER_MAX_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_typer_test_manual_operation_number_max_test_test_info() {
     *TYPER_TEST_MANUAL_OPERATION_NUMBER_MAX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Manual_Operation_NumberMax".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 601)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 601), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 601), UniquePtrTyperTestManualOperationNumberMaxTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestManualOperationNumberMaxTest>, UniquePtrTyperTestManualOperationNumberMaxTest>(TestFactoryImpl::<TyperTestManualOperationNumberMaxTest>::new_typer_test_manual_operation_number_max_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Manual_Operation_NumberMax".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 601)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 601), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 601), UniquePtrTyperTestManualOperationNumberMaxTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestManualOperationNumberMaxTest>(TestFactoryImpl::<TyperTestManualOperationNumberMaxTest>::new_typer_test_manual_operation_number_max_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16003,7 +14821,7 @@ pub static TYPER_TEST_MANUAL_OPERATION_NUMBER_MAX_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestManualOperationNumberMaxTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestManualOperationNumberMaxTestVtable {
         destroy: TyperTestManualOperationNumberMaxTest::destroy,
         delete: |p0| unsafe {
@@ -16096,7 +14914,7 @@ pub static TYPER_TEST_MANUAL_OPERATION_NUMBER_MIN_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_typer_test_manual_operation_number_min_test_test_info() {
     *TYPER_TEST_MANUAL_OPERATION_NUMBER_MIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Manual_Operation_NumberMin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 650)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 650), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 650), UniquePtrTyperTestManualOperationNumberMinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TyperTestManualOperationNumberMinTest>, UniquePtrTyperTestManualOperationNumberMinTest>(TestFactoryImpl::<TyperTestManualOperationNumberMinTest>::new_typer_test_manual_operation_number_min_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Manual_Operation_NumberMin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 650)).0, get_type_id_typer_test(), SuiteApiResolver::<TyperTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 650), SuiteApiResolver::<TyperTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(), 650), UniquePtrTyperTestManualOperationNumberMinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTyperTestManualOperationNumberMinTest>(TestFactoryImpl::<TyperTestManualOperationNumberMinTest>::new_typer_test_manual_operation_number_min_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16139,7 +14957,7 @@ pub static TYPER_TEST_MANUAL_OPERATION_NUMBER_MIN_TEST_VTABLE: rt::Const<(
     rt::VTable<TyperTestManualOperationNumberMinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TyperTestManualOperationNumberMinTestVtable {
         destroy: TyperTestManualOperationNumberMinTest::destroy,
         delete: |p0| unsafe {

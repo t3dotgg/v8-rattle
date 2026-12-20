@@ -27,6 +27,7 @@
 //
 // From test/unittests/objects/dictionary-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrDictionaryTestHashMapTest, UniquePtrDictionaryTestHashSetTest, UniquePtrDictionaryTestHashTableRehashTest,
     UniquePtrDictionaryTestMaximumClonedShallowObjectPropertiesTest, allocator, make_unique,
@@ -107,16 +108,16 @@ impl DictionaryTest {
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
             table,
-            DirectHandle::<Object>::from_direct_handle_js_object(a),
-            DirectHandle::<Object>::from_direct_handle_js_object(b),
+            DirectHandle::from_direct_handle_js_object(a),
+            DirectHandle::from_direct_handle_js_object(b),
         );
         let _cmp =
             cmp_eq_impl_i32_2(1, HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase));
         rt::check!(_cmp, v8_fatal, c"1 == table->NumberOfElements()");
-        let _cmp = cmp_eq_impl_object_2::<JSObject>(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+        let _cmp = cmp_eq_impl_object_2(
+            ObjectHashTableBase::lookup(
                 table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle_js_object(a),
+                DirectHandle::from_direct_handle_js_object(a),
             ),
             b.deref(),
         );
@@ -124,9 +125,9 @@ impl DictionaryTest {
         // When the key does not exist in the map, Lookup returns the hole.
         let roots = ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         let _cmp = cmp_eq_impl_the_hole(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+            ObjectHashTableBase::lookup(
                 table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle_js_object(b),
+                DirectHandle::from_direct_handle_js_object(b),
             ),
             roots.the_hole_value(),
         );
@@ -136,18 +137,18 @@ impl DictionaryTest {
         let _cmp =
             cmp_eq_impl_i32_2(1, HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase));
         rt::check!(_cmp, v8_fatal, c"1 == table->NumberOfElements()");
-        let _cmp = cmp_eq_impl_object_2::<JSObject>(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+        let _cmp = cmp_eq_impl_object_2(
+            ObjectHashTableBase::lookup(
                 table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle_js_object(a),
+                DirectHandle::from_direct_handle_js_object(a),
             ),
             b.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"table->Lookup(a) == *b");
         let _cmp = cmp_eq_impl_the_hole(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+            ObjectHashTableBase::lookup(
                 table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle_js_object(b),
+                DirectHandle::from_direct_handle_js_object(b),
             ),
             roots.the_hole_value(),
         );
@@ -158,8 +159,8 @@ impl DictionaryTest {
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
             table,
-            DirectHandle::<Object>::from_direct_handle_js_object(a),
-            DirectHandle::<Object>::from_handle_js_array(Factory::new_js_array(
+            DirectHandle::from_direct_handle_js_object(a),
+            DirectHandle::from_handle_js_array(Factory::new_js_array(
                 factory,
                 13,
                 ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
@@ -169,10 +170,10 @@ impl DictionaryTest {
         let _cmp =
             cmp_eq_impl_i32_2(1, HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase));
         rt::check!(_cmp, v8_fatal, c"1 == table->NumberOfElements()");
-        let _cmp = cmp_ne_impl_object::<JSObject>(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+        let _cmp = cmp_ne_impl_object(
+            ObjectHashTableBase::lookup(
                 table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle_js_object(a),
+                DirectHandle::from_direct_handle_js_object(a),
             ),
             b.deref(),
         );
@@ -184,7 +185,7 @@ impl DictionaryTest {
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
             table,
-            DirectHandle::<Object>::from_direct_handle_js_object(a),
+            DirectHandle::from_direct_handle_js_object(a),
             &raw mut was_present,
         );
         check!(was_present, c"was_present");
@@ -192,9 +193,9 @@ impl DictionaryTest {
             cmp_eq_impl_i32_2(0, HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase));
         rt::check!(_cmp, v8_fatal, c"0 == table->NumberOfElements()");
         let _cmp = cmp_eq_impl_the_hole(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+            ObjectHashTableBase::lookup(
                 table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle_js_object(a),
+                DirectHandle::from_direct_handle_js_object(a),
             ),
             roots.the_hole_value(),
         );
@@ -219,17 +220,19 @@ impl DictionaryTest {
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ),
                 table,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(key),
-                DirectHandle::<Object>::from_direct_handle_js_object(value),
+                DirectHandle::from_direct_handle_js_receiver(key),
+                DirectHandle::from_direct_handle_js_object(value),
             );
-            let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+            let _cmp = cmp_eq_impl_i32_lhs(
                 HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase),
                 i + 1,
             );
             rt::check!(_cmp, v8_fatal, c"table->NumberOfElements() == i + 1");
             check!(
-                HashTable::<ObjectHashTable, ObjectHashTableShape>::find_entry::<
-                    DirectHandle<Object>,
+                HashTable::find_entry::<
+                    _,
+                    { ENTRY_SIZE },
+                    { ELEMENTS_START_INDEX },
                     { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
                     ObjectHashTableShapeBase,
                     ObjectHashTableShapeBase,
@@ -243,10 +246,10 @@ impl DictionaryTest {
                 .is_found(),
                 c"table->FindEntry(isolate(), key).is_found()"
             );
-            let _cmp = cmp_eq_impl_object_2::<JSObject>(
-                ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+            let _cmp = cmp_eq_impl_object_2(
+                ObjectHashTableBase::lookup(
                     table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                    DirectHandle::<Object>::from_direct_handle_js_receiver(key),
+                    DirectHandle::from_direct_handle_js_receiver(key),
                 ),
                 value.deref(),
             );
@@ -275,8 +278,10 @@ impl DictionaryTest {
                 c"IsSmi(key->GetOrCreateIdentityHash(isolate()))"
             );
             check!(
-                HashTable::<ObjectHashTable, ObjectHashTableShape>::find_entry::<
-                    DirectHandle<Object>,
+                HashTable::find_entry::<
+                    _,
+                    { ENTRY_SIZE },
+                    { ELEMENTS_START_INDEX },
                     { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
                     ObjectHashTableShapeBase,
                     ObjectHashTableShapeBase,
@@ -291,9 +296,9 @@ impl DictionaryTest {
                 c"table->FindEntry(isolate(), key).is_not_found()"
             );
             let _cmp = cmp_eq_impl_the_hole(
-                ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+                ObjectHashTableBase::lookup(
                     table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                    DirectHandle::<Object>::from_direct_handle_js_receiver(key),
+                    DirectHandle::from_direct_handle_js_receiver(key),
                 ),
                 roots.the_hole_value(),
             );
@@ -313,9 +318,9 @@ impl DictionaryTest {
                 AllocationType::Young,
             ));
             let _cmp = cmp_eq_impl_the_hole(
-                ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+                ObjectHashTableBase::lookup(
                     table.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                    DirectHandle::<Object>::from_direct_handle_js_receiver(key),
+                    DirectHandle::from_direct_handle_js_receiver(key),
                 ),
                 roots.the_hole_value(),
             );
@@ -348,7 +353,7 @@ impl DictionaryTest {
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
             table,
-            DirectHandle::<Object>::from_direct_handle_js_object(a),
+            DirectHandle::from_direct_handle_js_object(a),
         );
         let _cmp =
             cmp_eq_impl_i32_2(1, HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase));
@@ -359,7 +364,7 @@ impl DictionaryTest {
                 WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                     this as *const WithInternalIsolateMixinWithCppHeap
                 ),
-                DirectHandle::<Object>::from_direct_handle_js_object(a)
+                DirectHandle::from_direct_handle_js_object(a)
             ),
             c"table->Has(isolate(), a)"
         );
@@ -369,7 +374,7 @@ impl DictionaryTest {
                 WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                     this as *const WithInternalIsolateMixinWithCppHeap
                 ),
-                DirectHandle::<Object>::from_direct_handle_js_object(b)
+                DirectHandle::from_direct_handle_js_object(b)
             ),
             c"!table->Has(isolate(), b)"
         );
@@ -384,7 +389,7 @@ impl DictionaryTest {
                 WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                     this as *const WithInternalIsolateMixinWithCppHeap
                 ),
-                DirectHandle::<Object>::from_direct_handle_js_object(a)
+                DirectHandle::from_direct_handle_js_object(a)
             ),
             c"table->Has(isolate(), a)"
         );
@@ -394,7 +399,7 @@ impl DictionaryTest {
                 WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                     this as *const WithInternalIsolateMixinWithCppHeap
                 ),
-                DirectHandle::<Object>::from_direct_handle_js_object(b)
+                DirectHandle::from_direct_handle_js_object(b)
             ),
             c"!table->Has(isolate(), b)"
         );
@@ -404,7 +409,7 @@ impl DictionaryTest {
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
             table,
-            DirectHandle::<Object>::from_direct_handle_js_object(a),
+            DirectHandle::from_direct_handle_js_object(a),
         );
         let _cmp =
             cmp_eq_impl_i32_2(1, HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase));
@@ -415,7 +420,7 @@ impl DictionaryTest {
                 WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                     this as *const WithInternalIsolateMixinWithCppHeap
                 ),
-                DirectHandle::<Object>::from_direct_handle_js_object(a)
+                DirectHandle::from_direct_handle_js_object(a)
             ),
             c"table->Has(isolate(), a)"
         );
@@ -425,7 +430,7 @@ impl DictionaryTest {
                 WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                     this as *const WithInternalIsolateMixinWithCppHeap
                 ),
-                DirectHandle::<Object>::from_direct_handle_js_object(b)
+                DirectHandle::from_direct_handle_js_object(b)
             ),
             c"!table->Has(isolate(), b)"
         );
@@ -435,8 +440,8 @@ impl DictionaryTest {
         // table = HashSet::Remove(table, a, &was_present);
         // CHECK(was_present);
         // CHECK_EQ(0, table->NumberOfElements());
-        // CHECK(!table->has(a));
-        // CHECK(!table->has(b));
+        // CHECK(!table->Has(a));
+        // CHECK(!table->Has(b));
 
         // Keys should map back to their respective values and also should get
         // an identity hash code generated.
@@ -452,9 +457,9 @@ impl DictionaryTest {
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ),
                 table,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(key),
+                DirectHandle::from_direct_handle_js_receiver(key),
             );
-            let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+            let _cmp = cmp_eq_impl_i32_lhs(
                 HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase),
                 i + 2,
             );
@@ -465,7 +470,7 @@ impl DictionaryTest {
                     WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                         this as *const WithInternalIsolateMixinWithCppHeap
                     ),
-                    DirectHandle::<Object>::from_direct_handle_js_receiver(key)
+                    DirectHandle::from_direct_handle_js_receiver(key)
                 ),
                 c"table->Has(isolate(), key)"
             );
@@ -498,7 +503,7 @@ impl DictionaryTest {
                     WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                         this as *const WithInternalIsolateMixinWithCppHeap
                     ),
-                    DirectHandle::<Object>::from_direct_handle_js_receiver(key)
+                    DirectHandle::from_direct_handle_js_receiver(key)
                 ),
                 c"!table->Has(isolate(), key)"
             );
@@ -522,7 +527,7 @@ impl DictionaryTest {
                     WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
                         this as *const WithInternalIsolateMixinWithCppHeap
                     ),
-                    DirectHandle::<Object>::from_direct_handle_js_receiver(key)
+                    DirectHandle::from_direct_handle_js_receiver(key)
                 ),
                 c"!table->Has(isolate(), key)"
             );
@@ -550,7 +555,7 @@ pub struct DictionaryTestVtable {
 
 pub static DICTIONARY_TEST_VTABLE: rt::Const<(rt::VTable<DictionaryTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTestVtable {
         destroy: DictionaryTest::destroy,
         delete: |p0| unsafe {
@@ -591,12 +596,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HashMap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -614,11 +619,8 @@ pub unsafe fn start_test_info() {
                 223,
             ),
             UniquePtrDictionaryTestHashMapTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DictionaryTestHashMapTest>,
-                    UniquePtrDictionaryTestHashMapTest,
-                >(
-                    TestFactoryImpl::<DictionaryTestHashMapTest>::new_dictionary_test_hash_map_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDictionaryTestHashMapTest>(
+                    TestFactoryImpl::<DictionaryTestHashMapTest>::new_dictionary_test_hash_map_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -651,7 +653,7 @@ pub struct DictionaryTestHashMapTestVtable {
 pub static DICTIONARY_TEST_HASH_MAP_TEST_VTABLE: rt::Const<(rt::VTable<DictionaryTestHashMapTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DictionaryTestHashMapTestVtable {
             destroy: DictionaryTestHashMapTest::destroy,
             delete: |p0| unsafe {
@@ -692,12 +694,12 @@ pub static DICTIONARY_TEST_HASH_SET_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_dictionary_test_hash_set_test_test_info() {
     *DICTIONARY_TEST_HASH_SET_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HashSet".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -715,11 +717,8 @@ pub unsafe fn start_dictionary_test_hash_set_test_test_info() {
                 227,
             ),
             UniquePtrDictionaryTestHashSetTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DictionaryTestHashSetTest>,
-                    UniquePtrDictionaryTestHashSetTest,
-                >(
-                    TestFactoryImpl::<DictionaryTestHashSetTest>::new_dictionary_test_hash_set_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDictionaryTestHashSetTest>(
+                    TestFactoryImpl::<DictionaryTestHashSetTest>::new_dictionary_test_hash_set_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -752,7 +751,7 @@ pub struct DictionaryTestHashSetTestVtable {
 pub static DICTIONARY_TEST_HASH_SET_TEST_VTABLE: rt::Const<(rt::VTable<DictionaryTestHashSetTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DictionaryTestHashSetTestVtable {
             destroy: DictionaryTestHashSetTest::destroy,
             delete: |p0| unsafe {
@@ -799,7 +798,7 @@ impl ObjectHashTableTest {
             TaggedObject::from_tagged_impl(Smi::from_int(key).base),
             isolate,
         );
-        Smi::to_int(ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+        Smi::to_int(ObjectHashTableBase::lookup(
             (*this).table.arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
             key_obj,
         ))
@@ -812,9 +811,13 @@ impl ObjectHashTableTest {
 
     #[inline]
     pub unsafe fn rehash(this: *mut Self) {
-        HashTable::<ObjectHashTable, ObjectHashTableShape>::rehash::<ObjectHashTableShapeBase>(
-            (*this).table.arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>
-        );
+        HashTable::rehash::<
+            { ENTRY_SIZE },
+            { ELEMENTS_START_INDEX },
+            ObjectHashTableShapeBase,
+            2,
+            { ObjectHashTableShapeBase::ENTRY_SIZE },
+        >((*this).table.arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>);
     }
 }
 
@@ -827,15 +830,14 @@ pub struct DictionaryTestHashTableRehashTest {
 impl DictionaryTestHashTableRehashTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Test almost filled table.
-        let table =
-            DirectHandle::<ObjectHashTable>::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
-                100,
-                AllocationType::Young,
-                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-            ));
+        let table = DirectHandle::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            100,
+            AllocationType::Young,
+            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+        ));
         let mut t = ObjectHashTableTest::new(table.deref());
         let capacity = ObjectHashTableTest::capacity(ObjectHashTableTest::arrow(&raw mut t));
         for i in 0..capacity.wrapping_sub(1) {
@@ -861,15 +863,14 @@ impl DictionaryTestHashTableRehashTest {
             );
         }
         // Test half-filled table.
-        let table =
-            DirectHandle::<ObjectHashTable>::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
-                100,
-                AllocationType::Young,
-                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-            ));
+        let table = DirectHandle::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            100,
+            AllocationType::Young,
+            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+        ));
         let mut t = ObjectHashTableTest::new(table.deref());
         let capacity = ObjectHashTableTest::capacity(ObjectHashTableTest::arrow(&raw mut t));
         for i in 0..capacity / 2 {
@@ -902,12 +903,12 @@ pub static DICTIONARY_TEST_HASH_TABLE_REHASH_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_dictionary_test_hash_table_rehash_test_test_info() {
     *DICTIONARY_TEST_HASH_TABLE_REHASH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HashTableRehash".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -925,10 +926,7 @@ pub unsafe fn start_dictionary_test_hash_table_rehash_test_test_info() {
                 258,
             ),
             UniquePtrDictionaryTestHashTableRehashTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DictionaryTestHashTableRehashTest>,
-                    UniquePtrDictionaryTestHashTableRehashTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDictionaryTestHashTableRehashTest>(
                     TestFactoryImpl::<DictionaryTestHashTableRehashTest>::new_dictionary_test_hash_table_rehash_test(),
                 ))
                 .0,
@@ -963,7 +961,7 @@ pub static DICTIONARY_TEST_HASH_TABLE_REHASH_TEST_VTABLE: rt::Const<(
     rt::VTable<DictionaryTestHashTableRehashTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTestHashTableRehashTestVtable {
         destroy: DictionaryTestHashTableRehashTest::destroy,
         delete: |p0| unsafe {
@@ -1005,40 +1003,7 @@ pub static DICTIONARY_TEST_MAXIMUM_CLONED_SHALLOW_OBJECT_PROPERTIES_TEST_TEST_IN
 
 pub unsafe fn start_dictionary_test_maximum_cloned_shallow_object_properties_test_test_info() {
     *DICTIONARY_TEST_MAXIMUM_CLONED_SHALLOW_OBJECT_PROPERTIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MaximumClonedShallowObjectProperties".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                296,
-            ))
-            .0,
-            get_type_id_dictionary_test(),
-            SuiteApiResolver::<DictionaryTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
-                296,
-            ),
-            SuiteApiResolver::<DictionaryTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
-                296,
-            ),
-            UniquePtrDictionaryTestMaximumClonedShallowObjectPropertiesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DictionaryTestMaximumClonedShallowObjectPropertiesTest>,
-                    UniquePtrDictionaryTestMaximumClonedShallowObjectPropertiesTest,
-                >(TestFactoryImpl::<
-                    DictionaryTestMaximumClonedShallowObjectPropertiesTest,
-                >::new_dictionary_test_maximum_cloned_shallow_object_properties_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MaximumClonedShallowObjectProperties".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 296)).0, get_type_id_dictionary_test(), SuiteApiResolver::<DictionaryTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(), 296), SuiteApiResolver::<DictionaryTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(), 296), UniquePtrDictionaryTestMaximumClonedShallowObjectPropertiesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDictionaryTestMaximumClonedShallowObjectPropertiesTest>(TestFactoryImpl::<DictionaryTestMaximumClonedShallowObjectPropertiesTest>::new_dictionary_test_maximum_cloned_shallow_object_properties_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1070,7 +1035,7 @@ pub static DICTIONARY_TEST_MAXIMUM_CLONED_SHALLOW_OBJECT_PROPERTIES_TEST_VTABLE:
     rt::VTable<DictionaryTestMaximumClonedShallowObjectPropertiesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTestMaximumClonedShallowObjectPropertiesTestVtable {
         destroy: DictionaryTestMaximumClonedShallowObjectPropertiesTest::destroy,
         delete: |p0| unsafe {

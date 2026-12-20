@@ -4,11 +4,12 @@
 //
 // From src/objects/instance-type-inl.h, src/objects/instance-type.h
 
+use std::marker::PhantomData;
 use crate::instance_types;
 use crate::lib::array::array;
 use crate::lib::optional::{
-    OptionalCopyAssignBaseTrue, OptionalDestructBaseTrue, OptionalMoveAssignBaseTrue, OptionalMoveBaseTrue,
-    OptionalMoveBaseU32Pair, __optional_copy_base, __optional_storage_base, optional, optional_2,
+    OptionalDestructBaseTrue, OptionalMoveBaseTrue, OptionalMoveBaseU32Pair, __optional_copy_assign_base,
+    __optional_copy_base, __optional_move_assign_base, __optional_storage_base, optional, optional_2,
 };
 use crate::lib::utility::{PairInstanceType, pair};
 use crate::src::base::bounds::{is_in_range_2, is_in_range_3};
@@ -10380,144 +10381,110 @@ impl Map {
     pub unsafe fn try_get_map_root_idx_for(type_: InstanceType) -> optional<RootIndex> {
         match type_ {
             instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::PromiseFulfillReactionJobTaskMap);
+                return optional::from_value(RootIndex::PromiseFulfillReactionJobTaskMap);
             }
             instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::PromiseRejectReactionJobTaskMap);
+                return optional::from_value(RootIndex::PromiseRejectReactionJobTaskMap);
             }
-            instance_types::ASYNC_RESUME_TASK_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::AsyncResumeTaskMap);
-            }
-            instance_types::CALLABLE_TASK_TYPE => return optional::<RootIndex>::from_v(RootIndex::CallableTaskMap),
-            instance_types::CALLBACK_TASK_TYPE => return optional::<RootIndex>::from_v(RootIndex::CallbackTaskMap),
+            instance_types::ASYNC_RESUME_TASK_TYPE => return optional::from_value(RootIndex::AsyncResumeTaskMap),
+            instance_types::CALLABLE_TASK_TYPE => return optional::from_value(RootIndex::CallableTaskMap),
+            instance_types::CALLBACK_TASK_TYPE => return optional::from_value(RootIndex::CallbackTaskMap),
             instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::PromiseResolveThenableJobTaskMap);
+                return optional::from_value(RootIndex::PromiseResolveThenableJobTaskMap);
             }
-            instance_types::ACCESS_CHECK_INFO_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::AccessCheckInfoMap);
-            }
-            instance_types::ACCESSOR_PAIR_TYPE => return optional::<RootIndex>::from_v(RootIndex::AccessorPairMap),
+            instance_types::ACCESS_CHECK_INFO_TYPE => return optional::from_value(RootIndex::AccessCheckInfoMap),
+            instance_types::ACCESSOR_PAIR_TYPE => return optional::from_value(RootIndex::AccessorPairMap),
             instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::AliasedArgumentsEntryMap);
+                return optional::from_value(RootIndex::AliasedArgumentsEntryMap);
             }
             instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::ArrayBoilerplateDescriptionMap);
+                return optional::from_value(RootIndex::ArrayBoilerplateDescriptionMap);
             }
             instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::AsyncGeneratorRequestMap);
+                return optional::from_value(RootIndex::AsyncGeneratorRequestMap);
             }
-            instance_types::BREAK_POINT_TYPE => return optional::<RootIndex>::from_v(RootIndex::BreakPointMap),
-            instance_types::BREAK_POINT_INFO_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::BreakPointInfoMap);
-            }
-            instance_types::BYTECODE_WRAPPER_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::BytecodeWrapperMap);
-            }
-            instance_types::CALL_SITE_INFO_TYPE => return optional::<RootIndex>::from_v(RootIndex::CallSiteInfoMap),
-            instance_types::CLASS_BOILERPLATE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::ClassBoilerplateMap);
-            }
-            instance_types::CLASS_POSITIONS_TYPE => return optional::<RootIndex>::from_v(RootIndex::ClassPositionsMap),
-            instance_types::CODE_WRAPPER_TYPE => return optional::<RootIndex>::from_v(RootIndex::CodeWrapperMap),
+            instance_types::BREAK_POINT_TYPE => return optional::from_value(RootIndex::BreakPointMap),
+            instance_types::BREAK_POINT_INFO_TYPE => return optional::from_value(RootIndex::BreakPointInfoMap),
+            instance_types::BYTECODE_WRAPPER_TYPE => return optional::from_value(RootIndex::BytecodeWrapperMap),
+            instance_types::CALL_SITE_INFO_TYPE => return optional::from_value(RootIndex::CallSiteInfoMap),
+            instance_types::CLASS_BOILERPLATE_TYPE => return optional::from_value(RootIndex::ClassBoilerplateMap),
+            instance_types::CLASS_POSITIONS_TYPE => return optional::from_value(RootIndex::ClassPositionsMap),
+            instance_types::CODE_WRAPPER_TYPE => return optional::from_value(RootIndex::CodeWrapperMap),
             instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::DebugScriptScopeInfoMap);
+                return optional::from_value(RootIndex::DebugScriptScopeInfoMap);
             }
-            instance_types::ENUM_CACHE_TYPE => return optional::<RootIndex>::from_v(RootIndex::EnumCacheMap),
-            instance_types::ERROR_STACK_DATA_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::ErrorStackDataMap);
-            }
+            instance_types::ENUM_CACHE_TYPE => return optional::from_value(RootIndex::EnumCacheMap),
+            instance_types::ERROR_STACK_DATA_TYPE => return optional::from_value(RootIndex::ErrorStackDataMap),
             instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::ForInEnumeratorHolderMap);
+                return optional::from_value(RootIndex::ForInEnumeratorHolderMap);
             }
             instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::FunctionTemplateRareDataMap);
+                return optional::from_value(RootIndex::FunctionTemplateRareDataMap);
             }
-            instance_types::MODULE_REQUEST_TYPE => return optional::<RootIndex>::from_v(RootIndex::ModuleRequestMap),
-            instance_types::PROMISE_CAPABILITY_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::PromiseCapabilityMap);
-            }
-            instance_types::PROMISE_REACTION_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::PromiseReactionMap);
-            }
+            instance_types::MODULE_REQUEST_TYPE => return optional::from_value(RootIndex::ModuleRequestMap),
+            instance_types::PROMISE_CAPABILITY_TYPE => return optional::from_value(RootIndex::PromiseCapabilityMap),
+            instance_types::PROMISE_REACTION_TYPE => return optional::from_value(RootIndex::PromiseReactionMap),
             instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::PropertyDescriptorObjectMap);
+                return optional::from_value(RootIndex::PropertyDescriptorObjectMap);
             }
-            instance_types::PROTOTYPE_INFO_TYPE => return optional::<RootIndex>::from_v(RootIndex::PrototypeInfoMap),
+            instance_types::PROTOTYPE_INFO_TYPE => return optional::from_value(RootIndex::PrototypeInfoMap),
             instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::PrototypeSharedClosureInfoMap);
+                return optional::from_value(RootIndex::PrototypeSharedClosureInfoMap);
             }
             instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::RegExpBoilerplateDescriptionMap);
+                return optional::from_value(RootIndex::RegExpBoilerplateDescriptionMap);
             }
-            instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::RegExpDataWrapperMap);
-            }
-            instance_types::SCRIPT_TYPE => return optional::<RootIndex>::from_v(RootIndex::ScriptMap),
-            instance_types::SCRIPT_OR_MODULE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::ScriptOrModuleMap);
-            }
+            instance_types::REG_EXP_DATA_WRAPPER_TYPE => return optional::from_value(RootIndex::RegExpDataWrapperMap),
+            instance_types::SCRIPT_TYPE => return optional::from_value(RootIndex::ScriptMap),
+            instance_types::SCRIPT_OR_MODULE_TYPE => return optional::from_value(RootIndex::ScriptOrModuleMap),
             instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::SourceTextModuleInfoEntryMap);
+                return optional::from_value(RootIndex::SourceTextModuleInfoEntryMap);
             }
-            instance_types::STACK_FRAME_INFO_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::StackFrameInfoMap);
-            }
-            instance_types::STACK_TRACE_INFO_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::StackTraceInfoMap);
-            }
+            instance_types::STACK_FRAME_INFO_TYPE => return optional::from_value(RootIndex::StackFrameInfoMap),
+            instance_types::STACK_TRACE_INFO_TYPE => return optional::from_value(RootIndex::StackTraceInfoMap),
             instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TemplateObjectDescriptionMap);
+                return optional::from_value(RootIndex::TemplateObjectDescriptionMap);
             }
-            instance_types::TUPLE2_TYPE => return optional::<RootIndex>::from_v(RootIndex::Tuple2Map),
-            instance_types::WASM_EXCEPTION_TAG_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::WasmExceptionTagMap);
-            }
-            instance_types::ALLOCATION_SITE_TYPE => return optional::<RootIndex>::from_v(RootIndex::AllocationSiteMap),
-            instance_types::DESCRIPTOR_ARRAY_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::DescriptorArrayMap);
-            }
+            instance_types::TUPLE2_TYPE => return optional::from_value(RootIndex::Tuple2Map),
+            instance_types::WASM_EXCEPTION_TAG_TYPE => return optional::from_value(RootIndex::WasmExceptionTagMap),
+            instance_types::ALLOCATION_SITE_TYPE => return optional::from_value(RootIndex::AllocationSiteMap),
+            instance_types::DESCRIPTOR_ARRAY_TYPE => return optional::from_value(RootIndex::DescriptorArrayMap),
             instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::OnHeapBasicBlockProfilerDataMap);
+                return optional::from_value(RootIndex::OnHeapBasicBlockProfilerDataMap);
             }
-            instance_types::TURBOFAN_BITSET_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurbofanBitsetTypeMap);
-            }
-            instance_types::TURBOFAN_UNION_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurbofanUnionTypeMap);
-            }
-            instance_types::TURBOFAN_RANGE_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurbofanRangeTypeMap);
-            }
+            instance_types::TURBOFAN_BITSET_TYPE_TYPE => return optional::from_value(RootIndex::TurbofanBitsetTypeMap),
+            instance_types::TURBOFAN_UNION_TYPE_TYPE => return optional::from_value(RootIndex::TurbofanUnionTypeMap),
+            instance_types::TURBOFAN_RANGE_TYPE_TYPE => return optional::from_value(RootIndex::TurbofanRangeTypeMap),
             instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurbofanHeapConstantTypeMap);
+                return optional::from_value(RootIndex::TurbofanHeapConstantTypeMap);
             }
             instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurbofanOtherNumberConstantTypeMap);
+                return optional::from_value(RootIndex::TurbofanOtherNumberConstantTypeMap);
             }
             instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurboshaftWord32RangeTypeMap);
+                return optional::from_value(RootIndex::TurboshaftWord32RangeTypeMap);
             }
             instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurboshaftWord32SetTypeMap);
+                return optional::from_value(RootIndex::TurboshaftWord32SetTypeMap);
             }
             instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurboshaftWord64RangeTypeMap);
+                return optional::from_value(RootIndex::TurboshaftWord64RangeTypeMap);
             }
             instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurboshaftWord64SetTypeMap);
+                return optional::from_value(RootIndex::TurboshaftWord64SetTypeMap);
             }
             instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurboshaftFloat64RangeTypeMap);
+                return optional::from_value(RootIndex::TurboshaftFloat64RangeTypeMap);
             }
             instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::TurboshaftFloat64SetTypeMap);
+                return optional::from_value(RootIndex::TurboshaftFloat64SetTypeMap);
             }
-            instance_types::SORT_STATE_TYPE => return optional::<RootIndex>::from_v(RootIndex::SortStateMap),
+            instance_types::SORT_STATE_TYPE => return optional::from_value(RootIndex::SortStateMap),
             instance_types::WASM_FAST_API_CALL_DATA_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::WasmFastApiCallDataMap);
+                return optional::from_value(RootIndex::WasmFastApiCallDataMap);
             }
             instance_types::WASM_STRING_VIEW_ITER_TYPE => {
-                return optional::<RootIndex>::from_v(RootIndex::WasmStringViewIterMap);
+                return optional::from_value(RootIndex::WasmStringViewIterMap);
             }
             _ => {}
         }
@@ -10529,8 +10496,8 @@ impl Map {
 pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootIndex> {
     if type_ == instance_types::SYMBOL_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10538,10 +10505,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::SymbolMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10550,8 +10517,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::BIG_INT_BASE_TYPE, type_);
     if type_ == instance_types::HEAP_NUMBER_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10559,10 +10526,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::HeapNumberMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10580,8 +10547,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::ACCESS_CHECK_INFO_TYPE, type_);
     if type_ == instance_types::ACCESSOR_PAIR_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10589,10 +10556,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::AccessorPairMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10601,8 +10568,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE, type_);
     if type_ == instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10610,10 +10577,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::ArrayBoilerplateDescriptionMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10622,8 +10589,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::ASYNC_GENERATOR_REQUEST_TYPE, type_);
     if type_ == instance_types::BREAK_POINT_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10631,10 +10598,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::BreakPointMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10642,8 +10609,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::BREAK_POINT_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10651,10 +10618,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::BreakPointInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10677,8 +10644,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE, type_);
     if type_ == instance_types::PROTOTYPE_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10686,10 +10653,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::PrototypeInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10706,8 +10673,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE, type_);
     if type_ == instance_types::TUPLE2_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10715,10 +10682,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::Tuple2Map,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10733,8 +10700,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE, type_);
     if type_ == instance_types::BYTECODE_ARRAY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10742,10 +10709,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::BytecodeArrayMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10753,8 +10720,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::CODE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10762,10 +10729,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::CodeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10773,8 +10740,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::DEBUG_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10782,10 +10749,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::DebugInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10793,8 +10760,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::INTERPRETER_DATA_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10802,10 +10769,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::InterpreterDataMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10822,8 +10789,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE, type_);
     if type_ == instance_types::INSTRUCTION_STREAM_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10831,10 +10798,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::InstructionStreamMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10849,8 +10816,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::EPHEMERON_HASH_TABLE_TYPE, type_);
     if type_ == instance_types::GLOBAL_DICTIONARY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10858,10 +10825,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::GlobalDictionaryMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10869,8 +10836,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::NAME_DICTIONARY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10878,10 +10845,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::NameDictionaryMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10896,8 +10863,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::ORDERED_HASH_SET_TYPE, type_);
     if type_ == instance_types::ORDERED_NAME_DICTIONARY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10905,10 +10872,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::OrderedNameDictionaryMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10916,8 +10883,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TRANSITION_ARRAY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10925,10 +10892,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TransitionArrayMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10936,8 +10903,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::BYTE_ARRAY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10945,10 +10912,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::ByteArrayMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10957,8 +10924,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, type_);
     if type_ == instance_types::FIXED_DOUBLE_ARRAY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10966,10 +10933,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::FixedDoubleArrayMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10979,8 +10946,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::REG_EXP_MATCH_INFO_TYPE, type_);
     if type_ == instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -10988,10 +10955,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::SloppyArgumentsElementsMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -10999,8 +10966,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11008,10 +10975,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::WeakHomomorphicFixedArrayMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11029,8 +10996,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::WITH_CONTEXT_TYPE, type_);
     if type_ == instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11038,10 +11005,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurboshaftFloat64RangeTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11049,8 +11016,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11058,10 +11025,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurboshaftFloat64SetTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11069,8 +11036,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11078,10 +11045,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurboshaftWord32RangeTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11089,8 +11056,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11098,10 +11065,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurboshaftWord32SetTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11109,8 +11076,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11118,10 +11085,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurboshaftWord64RangeTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11129,8 +11096,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11138,10 +11105,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurboshaftWord64SetTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11149,8 +11116,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOFAN_BITSET_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11158,10 +11125,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurbofanBitsetTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11169,8 +11136,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11178,10 +11145,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurbofanHeapConstantTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11189,8 +11156,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11198,10 +11165,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurbofanOtherNumberConstantTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11209,8 +11176,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOFAN_RANGE_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11218,10 +11185,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurbofanRangeTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11229,8 +11196,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::TURBOFAN_UNION_TYPE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11238,10 +11205,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::TurbofanUnionTypeMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11249,8 +11216,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::SMALL_ORDERED_HASH_MAP_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11258,10 +11225,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::SmallOrderedHashMapMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11269,8 +11236,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::SMALL_ORDERED_HASH_SET_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11278,10 +11245,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::SmallOrderedHashSetMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11289,8 +11256,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11298,10 +11265,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::SmallOrderedNameDictionaryMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11309,8 +11276,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::FUNCTION_TEMPLATE_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11318,10 +11285,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::FunctionTemplateInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11329,8 +11296,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::OBJECT_TEMPLATE_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11338,10 +11305,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::ObjectTemplateInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11349,8 +11316,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::DICTIONARY_TEMPLATE_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11358,10 +11325,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::DictionaryTemplateInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11371,8 +11338,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::SYNTHETIC_MODULE_TYPE, type_);
     if type_ == instance_types::ACCESSOR_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11380,10 +11347,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::AccessorInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11391,8 +11358,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::ALLOCATION_SITE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11400,10 +11367,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::AllocationSiteMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11412,8 +11379,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::ARRAY_LIST_TYPE, type_);
     if type_ == instance_types::CELL_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11421,10 +11388,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::CellMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11432,8 +11399,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::CONTEXT_CELL_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11441,10 +11408,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::ContextCellMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11452,8 +11419,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::COVERAGE_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11461,10 +11428,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::CoverageInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11474,8 +11441,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE, type_);
     if type_ == instance_types::DESCRIPTOR_ARRAY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11483,10 +11450,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::DescriptorArrayMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11497,8 +11464,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::FEEDBACK_METADATA_TYPE, type_);
     if type_ == instance_types::FEEDBACK_VECTOR_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11506,10 +11473,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::FeedbackVectorMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11518,8 +11485,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::FILLER_TYPE, type_);
     if type_ == instance_types::FREE_SPACE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11527,10 +11494,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::FreeSpaceMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11541,8 +11508,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::INTERCEPTOR_INFO_TYPE, type_);
     if type_ == instance_types::MEGA_DOM_HANDLER_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11550,10 +11517,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::MegaDomHandlerMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11561,8 +11528,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11570,10 +11537,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::OnHeapBasicBlockProfilerDataMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11581,8 +11548,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::PREPARSE_DATA_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11590,10 +11557,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::PreparseDataMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11601,8 +11568,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::PROPERTY_ARRAY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11610,10 +11577,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::PropertyArrayMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11621,8 +11588,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::PROPERTY_CELL_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11630,10 +11597,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::GlobalPropertyCellMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11641,8 +11608,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::SCOPE_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11650,10 +11617,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::ScopeInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11662,8 +11629,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::SCRIPT_CONTEXT_TABLE_TYPE, type_);
     if type_ == instance_types::SHARED_FUNCTION_INFO_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11671,10 +11638,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::SharedFunctionInfoMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11682,8 +11649,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::SORT_STATE_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11691,10 +11658,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::SortStateMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11702,8 +11669,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::SWISS_NAME_DICTIONARY_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11711,10 +11678,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::SwissNameDictionaryMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11722,8 +11689,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11731,10 +11698,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::UninitializedHeapNumberMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11743,8 +11710,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::WASM_CONTINUATION_OBJECT_TYPE, type_);
     if type_ == instance_types::WASM_FAST_API_CALL_DATA_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11752,10 +11719,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::WasmFastApiCallDataMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11766,8 +11733,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::WASM_STACK_OBJECT_TYPE, type_);
     if type_ == instance_types::WASM_STRING_VIEW_ITER_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11775,10 +11742,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::WasmStringViewIterMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11787,8 +11754,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::WASM_TYPE_INFO_TYPE, type_);
     if type_ == instance_types::WEAK_ARRAY_LIST_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11796,10 +11763,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::WeakArrayListMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11807,8 +11774,8 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     if type_ == instance_types::WEAK_CELL_TYPE {
         return optional::<RootIndex> {
-            base: OptionalMoveAssignBaseTrue::<RootIndex> {
-                base: OptionalCopyAssignBaseTrue::<RootIndex> {
+            base: __optional_move_assign_base::<RootIndex> {
+                base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
                         base: __optional_copy_base::<RootIndex> {
                             base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
@@ -11816,10 +11783,10 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
                                     __val: RootIndex::WeakCellMap,
                                     __engaged: true,
                                 },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -11946,8 +11913,8 @@ macro_rules! instance_type_check {
     ($forinstancetype:expr, $type:expr) => {
         if $type == $forinstancetype {
             return crate::lib::optional::optional::<crate::src::roots::roots::RootIndex> {
-                base: crate::lib::optional::OptionalMoveAssignBaseTrue::<crate::src::roots::roots::RootIndex> {
-                    base: crate::lib::optional::OptionalCopyAssignBaseTrue::<crate::src::roots::roots::RootIndex> {
+                base: crate::lib::optional::__optional_move_assign_base::<crate::src::roots::roots::RootIndex> {
+                    base: crate::lib::optional::__optional_copy_assign_base::<crate::src::roots::roots::RootIndex> {
                         base: crate::lib::optional::OptionalMoveBaseTrue::<
                             crate::src::roots::roots::RootIndex,
                             crate::lib::optional::__optional_copy_base<crate::src::roots::roots::RootIndex>,
@@ -12133,12 +12100,12 @@ pub unsafe fn unique_map_range_of_instance_type_range(
             && (*array::<PairInstanceType, 8>::index(UNIQUE_MAP_RANGE_OF_INSTANCE_TYPE_RANGE_LIST.p(), i)).first.second
                 == last
         {
-            return optional_2::<pair<u32, u32>, OptionalMoveBaseU32Pair>::from_v_2(
+            return optional_2::from_value_3(
                 (*array::<PairInstanceType, 8>::index(UNIQUE_MAP_RANGE_OF_INSTANCE_TYPE_RANGE_LIST.p(), i)).second,
             );
         }
     }
-    optional_2::<pair<u32, u32>, OptionalMoveBaseU32Pair>::new()
+    optional_2::new()
 }
 
 #[inline]
@@ -15669,42 +15636,48 @@ pub unsafe fn is_thin_string_map(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
+// DCHECK(IsString(instance_type));
 pub unsafe fn is_one_byte_string(instance_type: InstanceType) -> bool {
     (instance_type as u32 & STRING_ENCODING_MASK) == kOneByteStringTag
 }
 
 #[inline(always)]
 pub unsafe fn is_one_byte_string_map(map_object: Tagged<Map>) -> bool {
+    rt::dcheck!(is_string_map(map_object));
     let ptr = V8HeapCompressionScheme::compress_object(map_object.base.base.ptr());
     (ptr & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT
 }
 
 #[inline(always)]
+// DCHECK(IsString(instance_type));
 pub unsafe fn is_two_byte_string(instance_type: InstanceType) -> bool {
     (instance_type as u32 & STRING_ENCODING_MASK) == kTwoByteStringTag
 }
 
 #[inline(always)]
 pub unsafe fn is_two_byte_string_map(map_object: Tagged<Map>) -> bool {
+    rt::dcheck!(is_string_map(map_object));
     let ptr = V8HeapCompressionScheme::compress_object(map_object.base.base.ptr());
     (ptr & STRING_MAP_ENCODING_MASK) == TWO_BYTE_STRING_MAP_BIT
 }
 
 #[inline(always)]
 pub unsafe fn is_shared_string(instance_type: InstanceType) -> bool {
+    rt::dcheck!(is_string(instance_type));
     // TODO(v8:12007): Set is_shared to true on internalized string when
     // v8_flags.shared_string_table is removed.
     (instance_type as u32 & SHARED_STRING_MASK) == kSharedStringTag
-        || (FlagValues::SHARED_STRING_TABLE.to_bool() && is_internalized_string(instance_type))
+        || (FlagValues::SHARED_STRING_TABLE.to_value() && is_internalized_string(instance_type))
 }
 
 #[inline(always)]
 pub unsafe fn is_shared_string_map(map_object: Tagged<Map>) -> bool {
+    rt::dcheck!(is_string_map(map_object));
     // TODO(v8:12007): Set is_shared to true on internalized string when
     // v8_flags.shared_string_table is removed.
     check_instance_map_range(UniqueMapRangeOfStringType::SHARED_SEQ_STRING, map_object)
         || check_instance_map_range(UniqueMapRangeOfStringType::SHARED_EXTERNAL_STRING, map_object)
-        || (FlagValues::SHARED_STRING_TABLE.to_bool() && is_internalized_string_map(map_object))
+        || (FlagValues::SHARED_STRING_TABLE.to_value() && is_internalized_string_map(map_object))
 }
 
 #[inline(always)]
@@ -15743,7 +15716,7 @@ pub unsafe fn is_free_space_or_filler(map: Tagged<Map>) -> bool {
     };
     // Make sure that we can use fast immediate constants on arm64.
     check_instance_map_range(
-        pair::<u32, u32>::with_t1(crate::static_roots::FreeSpaceMap, crate::static_roots::TwoPointerFillerMap),
+        pair::with_t1(crate::static_roots::FreeSpaceMap, crate::static_roots::TwoPointerFillerMap),
         map,
     )
 }

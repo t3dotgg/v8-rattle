@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/concurrent-shared-function-info-unittest.cc
 
+use std::ptr;
 use crate::include::v8_object;
 use crate::include::v8_context::Context;
 use crate::include::v8_function::Function;
@@ -42,8 +43,7 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::tagged::Tagged;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::test_::common::flag_utils::FlagScope;
@@ -72,8 +72,7 @@ pub unsafe fn expect_shared_function_info_state(
     sfi: Tagged<SharedFunctionInfo>,
     expected_state: SfiState,
 ) {
-    let function_data =
-        SharedFunctionInfo::get_trusted_data(sfi.arrow(), IsolateForSandbox::new::<Isolate>(isolate)).base;
+    let function_data = SharedFunctionInfo::get_trusted_data(sfi.arrow(), IsolateForSandbox::new(isolate)).base;
     let script = SharedFunctionInfo::script_with_acquire_load_tag(sfi.arrow(), ACQUIRE_LOAD);
     match expected_state {
         SfiState::Compiled => {
@@ -81,10 +80,7 @@ pub unsafe fn expect_shared_function_info_state(
                 is_bytecode_array(function_data)
                     || matches!(
                         Code::kind(
-                            checked_cast::<TaggedObject, Tagged<Code>, Code, Object, (), (), (), (), (), (), false>(
-                                function_data
-                            )
-                            .arrow()
+                            checked_cast::<Code, Object, _, Tagged<Code>, _, _, _, _, _, _, _>(function_data).arrow()
                         ),
                         CodeKind::BASELINE
                     ),
@@ -97,10 +93,7 @@ pub unsafe fn expect_shared_function_info_state(
                 is_bytecode_array(function_data)
                     || matches!(
                         Code::kind(
-                            checked_cast::<TaggedObject, Tagged<Code>, Code, Object, (), (), (), (), (), (), false>(
-                                function_data
-                            )
-                            .arrow()
+                            checked_cast::<Code, Object, _, Tagged<Code>, _, _, _, _, _, _, _>(function_data).arrow()
                         ),
                         CodeKind::BASELINE
                     ),
@@ -191,7 +184,7 @@ impl rt::Destroy for BackgroundCompilationThread {
 pub static BACKGROUND_COMPILATION_THREAD_VTABLE: rt::Const<(rt::VTable<BackgroundCompilationThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BackgroundCompilationThreadVtable {
             destroy: BackgroundCompilationThread::destroy,
             delete: |p0| unsafe {
@@ -221,35 +214,34 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
         TestWithNativeContext::run_js(this as *mut TestWithNativeContext, source_code);
         // Get function "test"
         let function_test =
-            Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
-                    &TestWithContext::v8_context(this as *const TestWithContext),
-                ))),
+            Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::v8_context(
+                    this as *const TestWithContext,
+                )))),
                 TestWithContext::v8_context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"test".as_ptr())),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"test".as_ptr())),
             )));
-        let test = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(Utils::open_handle_function(
-            Local::<Function>::deref(&raw const function_test),
-        ));
-        let test_sfi = Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(test.arrow().arrow()), isolate);
-        let mut compiled_scope_test = IsCompiledScope::with_shared(test_sfi.deref(), isolate);
-        JSFunction::ensure_feedback_vector(
-            isolate,
-            DirectHandle::<JSFunction>::from_handle(test),
-            &raw mut compiled_scope_test,
-        );
-        // Get function "f"
-        let function_f = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(
-                this as *const TestWithContext,
-            )))),
-            TestWithContext::v8_context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
+        let test = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(Local::deref(
+            &raw const function_test,
         )));
-        let f = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(Utils::open_handle_function(
-            Local::<Function>::deref(&raw const function_f),
-        ));
-        let f_sfi = Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(f.arrow().arrow()), isolate);
+        let test_sfi = Handle::with_object(JSFunction::shared(test.arrow().arrow()), isolate);
+        // DCHECK(test_sfi->has_bytecode_array());
+        let mut compiled_scope_test = IsCompiledScope::with_shared(test_sfi.deref(), isolate);
+        JSFunction::ensure_feedback_vector(isolate, DirectHandle::from_handle(test), &raw mut compiled_scope_test);
+        // Get function "f"
+        let function_f =
+            Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::v8_context(
+                    this as *const TestWithContext,
+                )))),
+                TestWithContext::v8_context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
+            )));
+        let f = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(Local::deref(
+            &raw const function_f,
+        )));
+        let f_sfi = Handle::with_object(JSFunction::shared(f.arrow().arrow()), isolate);
+        // DCHECK(f_sfi->has_bytecode_array());
         rt::object!(
             f_info = OptimizedCompilationInfo::construct_with_zone(
                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -260,7 +252,7 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
             )
         );
         let f_code =
-            DirectHandle::<Code>::from_handle(Pipeline::generate_code_for_testing(f_info, isolate).to_handle_checked());
+            DirectHandle::from_handle(Pipeline::generate_code_for_testing(f_info, isolate).to_handle_checked());
         JSFunction::update_optimized_code(
             f.arrow().arrow(),
             isolate,
@@ -268,11 +260,7 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         let mut compiled_scope_f = IsCompiledScope::with_shared(f_sfi.deref(), isolate);
-        JSFunction::ensure_feedback_vector(
-            isolate,
-            DirectHandle::<JSFunction>::from_handle(f),
-            &raw mut compiled_scope_f,
-        );
+        JSFunction::ensure_feedback_vector(isolate, DirectHandle::from_handle(f), &raw mut compiled_scope_f);
         expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::Compiled);
         rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, job = Pipeline::new_compilation_job(isolate, test, CodeKind::TURBOFAN_JS, true, BytecodeOffset::none()));
         // Prepare job.
@@ -305,15 +293,12 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
         // Background thread is running, now mess with test's SFI.
         expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::Compiled);
         // Compiled ==> DebugInfo
-        Debug::get_or_create_debug_info(
-            Isolate::debug(isolate),
-            DirectHandle::<SharedFunctionInfo>::from_handle(test_sfi),
-        );
+        Debug::get_or_create_debug_info(Isolate::debug(isolate), DirectHandle::from_handle(test_sfi));
         expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::DebugInfo);
         for _ in 0..100i32 {
             // DebugInfo ==> PreparedForDebugExecution
             let mut breakpoint_id: i32 = 0;
-            check!(Debug::set_breakpoint_for_function(Isolate::debug(isolate), test_sfi, DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), &raw mut breakpoint_id, BreakPointKind::Regular), c"isolate->debug()->SetBreakpointForFunction( test_sfi, isolate->factory()->empty_string(), &breakpoint_id)");
+            check!(Debug::set_breakpoint_for_function(Isolate::debug(isolate), test_sfi, DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), &raw mut breakpoint_id, BreakPointKind::Regular), c"isolate->debug()->SetBreakpointForFunction( test_sfi, isolate->factory()->empty_string(), &breakpoint_id)");
             expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::PreparedForDebugExecution);
             // PreparedForDebugExecution ==> DebugInfo
             let debug_info = SharedFunctionInfo::get_debug_info(test_sfi.arrow().arrow(), isolate);
@@ -343,7 +328,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentSharedFunctionInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestConcurrentSharedFunctionInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), 93), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), 93), UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>, UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>(TestFactoryImpl::<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>::new_concurrent_shared_function_info_test_test_concurrent_shared_function_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentSharedFunctionInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestConcurrentSharedFunctionInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), 93), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), 93), UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>(TestFactoryImpl::<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>::new_concurrent_shared_function_info_test_test_concurrent_shared_function_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -378,7 +363,7 @@ pub static CONCURRENT_SHARED_FUNCTION_INFO_TEST_TEST_CONCURRENT_SHARED_FUNCTION_
     rt::VTable<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTestVtable {
         destroy: ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::destroy,
         delete: |p0| unsafe {

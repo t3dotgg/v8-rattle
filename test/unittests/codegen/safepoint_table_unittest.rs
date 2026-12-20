@@ -4,8 +4,8 @@
 //
 // From test/unittests/codegen/safepoint-table-unittest.cc
 
-use crate::lib::algorithm::copy_3;
-use crate::lib::functional::less;
+use std::ptr;
+use crate::lib::algorithm::copy;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::list::list;
 use crate::lib::memory::{
@@ -36,10 +36,9 @@ use crate::src::flags::flags::FlagValues;
 use crate::src::utils::bit_vector::{BitVector, BitVectorIterator, GrowableBitVector, IteratorBase};
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::lib::tuple::{TupleI32Set, TupleI32SetAssociativeContainerOfImpl};
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::set_of;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_zone;
 use crate::test_::unittests::test_utils::TestWithZone;
-use crate::third_party::fuzztest::src::fuzztest::domain_core::in_range;
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{in_range, set_of};
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
     GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
 };
@@ -120,11 +119,11 @@ impl SafepointTableTestCreatePatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<BitVector>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"patch".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 patch,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -181,7 +180,7 @@ impl SafepointTableTestCreatePatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"patch->length()".as_ptr(),
@@ -210,7 +209,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 0)),
                     expected_result: true
                 }
             );
@@ -226,7 +225,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         37,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -277,7 +276,7 @@ impl SafepointTableTestCreatePatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"patch->length()".as_ptr(),
@@ -306,7 +305,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 0)),
                     expected_result: true
                 }
             );
@@ -322,7 +321,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -373,7 +372,7 @@ impl SafepointTableTestCreatePatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"patch->length()".as_ptr(),
@@ -402,7 +401,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 0)),
                     expected_result: true
                 }
             );
@@ -418,7 +417,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         49,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -471,7 +470,7 @@ impl SafepointTableTestCreatePatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"192 - 81".as_ptr(),
                 c"patch->length()".as_ptr(),
@@ -500,7 +499,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 81 - 81)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 81 - 81)),
                     expected_result: true
                 }
             );
@@ -516,7 +515,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         57,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -535,7 +534,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 191 - 81)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 191 - 81)),
                     expected_result: true
                 }
             );
@@ -551,7 +550,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         58,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -604,7 +603,7 @@ impl SafepointTableTestCreatePatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"patch->length()".as_ptr(),
@@ -633,7 +632,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 81 - 81)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 81 - 81)),
                     expected_result: true
                 }
             );
@@ -649,7 +648,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         66,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -668,7 +667,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 83 - 81)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 83 - 81)),
                     expected_result: true
                 }
             );
@@ -684,7 +683,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         67,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -736,7 +735,7 @@ impl SafepointTableTestCreatePatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"84 - 64".as_ptr(),
                 c"patch->length()".as_ptr(),
@@ -765,7 +764,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 64 - 64)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 64 - 64)),
                     expected_result: true
                 }
             );
@@ -781,7 +780,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         74,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -800,7 +799,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 80 - 64)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 80 - 64)),
                     expected_result: false
                 }
             );
@@ -816,7 +815,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         75,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -835,7 +834,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 81 - 64)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 81 - 64)),
                     expected_result: true
                 }
             );
@@ -851,7 +850,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         76,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -870,7 +869,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 83 - 64)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 83 - 64)),
                     expected_result: true
                 }
             );
@@ -886,7 +885,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         77,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -939,7 +938,7 @@ impl SafepointTableTestCreatePatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"84 - 64".as_ptr(),
                 c"patch->length()".as_ptr(),
@@ -968,7 +967,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 64 - 64)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 64 - 64)),
                     expected_result: true
                 }
             );
@@ -984,7 +983,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         85,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1003,7 +1002,7 @@ impl SafepointTableTestCreatePatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(patch, 83 - 64)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(patch, 83 - 64)),
                     expected_result: true
                 }
             );
@@ -1019,7 +1018,7 @@ impl SafepointTableTestCreatePatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                         86,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1042,12 +1041,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CreatePatch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1065,10 +1064,7 @@ pub unsafe fn start_test_info() {
                 17,
             ),
             UniquePtrSafepointTableTestCreatePatchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SafepointTableTestCreatePatchTest>,
-                    UniquePtrSafepointTableTestCreatePatchTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSafepointTableTestCreatePatchTest>(
                     TestFactoryImpl::<SafepointTableTestCreatePatchTest>::new_safepoint_table_test_create_patch_test(),
                 ))
                 .0,
@@ -1103,7 +1099,7 @@ pub static SAFEPOINT_TABLE_TEST_CREATE_PATCH_TEST_VTABLE: rt::Const<(
     rt::VTable<SafepointTableTestCreatePatchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SafepointTableTestCreatePatchTestVtable {
         destroy: SafepointTableTestCreatePatchTest::destroy,
         delete: |p0| unsafe {
@@ -1171,18 +1167,18 @@ impl SafepointTableFuzzTest {
         rt::local!(a = GrowableBitVector::construct());
         let mut begin = SetI32Allocator::begin_2(bits_a);
         let end = SetI32Allocator::end_2(bits_a);
-        while ne_tree_const_iterator::<i32, __tree_node_2<i32>>(begin, end) {
-            let mut bit = *__tree_const_iterator::<i32, *mut __tree_node_2<i32>>::deref::<i32>(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let mut bit = *__tree_const_iterator::deref::<i32>(&raw const begin);
             GrowableBitVector::add(a, bit, TestWithZone::zone(this as *mut TestWithZone));
-            __tree_const_iterator::<i32, *mut __tree_node_2<i32>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         rt::local!(b = GrowableBitVector::construct());
         let mut begin_2 = SetI32Allocator::begin_2(bits_b);
         let end_2 = SetI32Allocator::end_2(bits_b);
-        while ne_tree_const_iterator::<i32, __tree_node_2<i32>>(begin_2, end_2) {
-            let mut bit = *__tree_const_iterator::<i32, *mut __tree_node_2<i32>>::deref::<i32>(&raw const begin_2);
+        while ne_tree_const_iterator(begin_2, end_2) {
+            let mut bit = *__tree_const_iterator::deref::<i32>(&raw const begin_2);
             GrowableBitVector::add(b, bit, TestWithZone::zone(this as *mut TestWithZone));
-            __tree_const_iterator::<i32, *mut __tree_node_2<i32>>::inc(&raw mut begin_2);
+            __tree_const_iterator::inc(&raw mut begin_2);
         }
         let mut common_prefix_bits: u32 = 0;
         let xor_patch = compare_and_create_xor_patch(
@@ -1191,7 +1187,7 @@ impl SafepointTableFuzzTest {
             a,
             &raw mut common_prefix_bits,
         );
-        rt::object!(patched_a = SetI32Allocator::construct_copy_2(bits_a));
+        rt::object!(patched_a = SetI32Allocator::construct_copy_set(bits_a));
         if !xor_patch.is_null() {
             // Apply patch to `patched_a`. That should result in `b`.
             let mut begin_3 = BitVector::begin(xor_patch);
@@ -1199,8 +1195,8 @@ impl SafepointTableFuzzTest {
             while !IteratorBase::eq(&raw const begin_3.base, &raw const end_3.base) {
                 let mut bit = IteratorBase::deref(&raw const begin_3.base);
                 bit = bit.wrapping_add(common_prefix_bits as i32);
-                if SetI32Allocator::erase_k(patched_a, &raw const bit) == 0 {
-                    SetI32Allocator::insert_copy_i32(patched_a, &raw const bit);
+                if SetI32Allocator::erase_value_2(patched_a, &raw const bit) == 0 {
+                    SetI32Allocator::insert_copy_2(patched_a, &raw const bit);
                 }
                 BitVectorIterator::inc(&raw mut begin_3);
             }
@@ -1235,7 +1231,7 @@ impl SafepointTableFuzzTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3::<SetI32Allocator, i32, less<i32>, __tree_node_2<i32>>(
+            EqHelper::compare_6::<_, _, _, __tree_node_2<i32>>(
                 &raw mut gtest_ar,
                 c"patched_a".as_ptr(),
                 c"bits_b".as_ptr(),
@@ -1281,7 +1277,7 @@ pub static SAFEPOINT_TABLE_FUZZ_TEST_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(SafepointTableFuzzTest, base_instantiation_type) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SafepointTableFuzzTestVtable {
             destroy: SafepointTableFuzzTest::destroy,
             delete: |p0| unsafe {
@@ -1307,7 +1303,7 @@ pub static SAFEPOINT_TABLE_FUZZ_TEST_VTABLE: rt::Const<(
             -(offset_of!(SafepointTableFuzzTest, base_instantiation_type) as isize),
         ],
         offset_to_top: -(offset_of!(SafepointTableFuzzTest, base_instantiation_type) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 SafepointTableFuzzTest::destroy(
@@ -1345,7 +1341,7 @@ static SAFEPOINT_TABLE_FUZZ_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithZone> {
             destroy: GoogleTestFixtureAdapter::<TestWithZone>::destroy,
             delete: |p0| unsafe {
@@ -1361,7 +1357,7 @@ static SAFEPOINT_TABLE_FUZZ_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-120, -120, -120],
         offset_to_top: -120,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter::<TestWithZone>::destroy(
@@ -1416,9 +1412,9 @@ pub unsafe fn start_fuzztest_reg_safepoint_table_fuzz_test_test_xor_patch() {
         rt::temp!(t_9, Registration<SafepointTableFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32Set>>);
         *RegistrationToken::assign_i32_set(&mut RegistrationToken { _empty: 0 }, {
             RegistrationI32Set::with_domains_move::<
+                AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
+                AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
                 TupleI32Set,
-                AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
-                AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
                 TupleListList<list<i32, allocator<i32>>>,
                 TupleI32SetAssociativeContainerOfImpl,
             >(
@@ -1430,15 +1426,15 @@ pub unsafe fn start_fuzztest_reg_safepoint_table_fuzz_test_test_xor_patch() {
                     >(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(c"SafepointTableFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(c"SafepointTableFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            *t_7.p() = string::with_s(c"TestXorPatch".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_7.p() = string::with_value(c"TestXorPatch".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_7.live()
                         },
                         {
-                            *t_8.p() = string::with_s(
+                            *t_8.p() = string::with_value(
                                 c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -1458,14 +1454,14 @@ pub unsafe fn start_fuzztest_reg_safepoint_table_fuzz_test_test_xor_patch() {
                 },
                 {
                     set_of(t_3.p(), {
-                        in_range::<i32>(t_4.p(), 0, 1 << 16);
+                        in_range(t_4.p(), 0, 1 << 16);
                         t_4.live()
                     });
                     t_3.live()
                 },
                 {
                     set_of(t_5.p(), {
-                        in_range::<i32>(t_6.p(), 0, 1 << 16);
+                        in_range(t_6.p(), 0, 1 << 16);
                         t_6.live()
                     });
                     t_5.live()
@@ -1506,7 +1502,7 @@ impl SafepointTableTestNoTaggedSlotsTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new()
@@ -1533,7 +1529,7 @@ impl SafepointTableTestNoTaggedSlotsTest {
         let _table = rt::guard(&raw mut table);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kStackSlotCount".as_ptr(),
                 c"table.stack_slots()".as_ptr(),
@@ -1562,7 +1558,7 @@ impl SafepointTableTestNoTaggedSlotsTest {
         let entry = SafepointTable::find_entry(&raw mut table, instruction_start.wrapping_add(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u8, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"entry.tagged_slots()[0]".as_ptr(),
                 c"0".as_ptr(),
@@ -1594,7 +1590,7 @@ pub static SAFEPOINT_TABLE_TEST_NO_TAGGED_SLOTS_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_safepoint_table_test_no_tagged_slots_test_test_info() {
     *SAFEPOINT_TABLE_TEST_NO_TAGGED_SLOTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoTaggedSlots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 131)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 131), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 131), UniquePtrSafepointTableTestNoTaggedSlotsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SafepointTableTestNoTaggedSlotsTest>, UniquePtrSafepointTableTestNoTaggedSlotsTest>(TestFactoryImpl::<SafepointTableTestNoTaggedSlotsTest>::new_safepoint_table_test_no_tagged_slots_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoTaggedSlots".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 131)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 131), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 131), UniquePtrSafepointTableTestNoTaggedSlotsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSafepointTableTestNoTaggedSlotsTest>(TestFactoryImpl::<SafepointTableTestNoTaggedSlotsTest>::new_safepoint_table_test_no_tagged_slots_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1628,7 +1624,7 @@ pub static SAFEPOINT_TABLE_TEST_NO_TAGGED_SLOTS_TEST_VTABLE: rt::Const<(
     rt::VTable<SafepointTableTestNoTaggedSlotsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SafepointTableTestNoTaggedSlotsTestVtable {
         destroy: SafepointTableTestNoTaggedSlotsTest::destroy,
         delete: |p0| unsafe {
@@ -1663,7 +1659,7 @@ impl SafepointTableTestBasicTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new()
@@ -1694,7 +1690,7 @@ impl SafepointTableTestBasicTest {
             let _table = rt::guard(&raw mut table);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"kStackSlotCount".as_ptr(),
                     c"table.stack_slots()".as_ptr(),
@@ -1722,7 +1718,7 @@ impl SafepointTableTestBasicTest {
             let entry = SafepointTable::find_entry(&raw mut table, instruction_start.wrapping_add(0x12f));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<_, i32>(
                     &raw mut gtest_ar,
                     c"entry.pc()".as_ptr(),
                     c"0x12f".as_ptr(),
@@ -1749,7 +1745,7 @@ impl SafepointTableTestBasicTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u8, i32>(
+                EqHelper::compare::<_, i32>(
                     &raw mut gtest_ar,
                     c"entry.tagged_slots()[0]".as_ptr(),
                     c"1 << flip_index(5)".as_ptr(),
@@ -1782,7 +1778,7 @@ impl SafepointTableTestBasicTest {
             let entry = SafepointTable::find_entry(&raw mut table, instruction_start.wrapping_add(0x143));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<_, i32>(
                     &raw mut gtest_ar,
                     c"entry.pc()".as_ptr(),
                     c"0x143".as_ptr(),
@@ -1809,7 +1805,7 @@ impl SafepointTableTestBasicTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u8, i32>(
+                EqHelper::compare::<_, i32>(
                     &raw mut gtest_ar,
                     c"entry.tagged_slots()[0]".as_ptr(),
                     c"0".as_ptr(),
@@ -1843,12 +1839,12 @@ pub static SAFEPOINT_TABLE_TEST_BASIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_safepoint_table_test_basic_test_test_info() {
     *SAFEPOINT_TABLE_TEST_BASIC_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Basic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1866,10 +1862,7 @@ pub unsafe fn start_safepoint_table_test_basic_test_test_info() {
                 159,
             ),
             UniquePtrSafepointTableTestBasicTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SafepointTableTestBasicTest>,
-                    UniquePtrSafepointTableTestBasicTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSafepointTableTestBasicTest>(
                     TestFactoryImpl::<SafepointTableTestBasicTest>::new_safepoint_table_test_basic_test(),
                 ))
                 .0,
@@ -1907,7 +1900,7 @@ pub struct SafepointTableTestBasicTestVtable {
 pub static SAFEPOINT_TABLE_TEST_BASIC_TEST_VTABLE: rt::Const<(rt::VTable<SafepointTableTestBasicTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SafepointTableTestBasicTestVtable {
             destroy: SafepointTableTestBasicTest::destroy,
             delete: |p0| unsafe {
@@ -1942,7 +1935,7 @@ impl SafepointTableTestBiggerTest {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new()
@@ -2219,7 +2212,7 @@ impl SafepointTableTestBiggerTest {
             let _table = rt::guard(&raw mut table);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"kStackSlotCount".as_ptr(),
                     c"table.stack_slots()".as_ptr(),
@@ -2247,7 +2240,7 @@ impl SafepointTableTestBiggerTest {
             let entry = SafepointTable::find_entry(&raw mut table, instruction_start.wrapping_add((*data).pc as usize));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"entry.pc()".as_ptr(),
                     c"data.pc".as_ptr(),
@@ -2275,7 +2268,7 @@ impl SafepointTableTestBiggerTest {
             if (*data).deopt != no_deopt {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"entry.deoptimization_index()".as_ptr(),
                         c"data.deopt".as_ptr(),
@@ -2302,7 +2295,7 @@ impl SafepointTableTestBiggerTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"entry.trampoline_pc()".as_ptr(),
                         c"data.trampoline".as_ptr(),
@@ -2344,7 +2337,7 @@ impl SafepointTableTestBiggerTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(contains(
+                                assertion_result: AssertionResult::from_bool_2(contains(
                                     SafepointEntry::tagged_slots(entry),
                                     flip_index(bit)
                                 )),
@@ -2363,7 +2356,7 @@ impl SafepointTableTestBiggerTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/codegen/safepoint-table-unittest.cc"),
                                     299,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2402,7 +2395,7 @@ impl SafepointTableTestBiggerTest {
             let entry = SafepointTable::find_entry(&raw mut table, instruction_start.wrapping_add(lookup as usize));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"entry.pc()".as_ptr(),
                     c"returned".as_ptr(),
@@ -2436,12 +2429,12 @@ pub static SAFEPOINT_TABLE_TEST_BIGGER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_safepoint_table_test_bigger_test_test_info() {
     *SAFEPOINT_TABLE_TEST_BIGGER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Bigger".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2459,10 +2452,7 @@ pub unsafe fn start_safepoint_table_test_bigger_test_test_info() {
                 212,
             ),
             UniquePtrSafepointTableTestBiggerTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SafepointTableTestBiggerTest>,
-                    UniquePtrSafepointTableTestBiggerTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSafepointTableTestBiggerTest>(
                     TestFactoryImpl::<SafepointTableTestBiggerTest>::new_safepoint_table_test_bigger_test(),
                 ))
                 .0,
@@ -2530,7 +2520,7 @@ pub struct SafepointTableTestBiggerTestVtable {
 pub static SAFEPOINT_TABLE_TEST_BIGGER_TEST_VTABLE: rt::Const<(rt::VTable<SafepointTableTestBiggerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SafepointTableTestBiggerTestVtable {
             destroy: SafepointTableTestBiggerTest::destroy,
             delete: |p0| unsafe {
@@ -2553,30 +2543,31 @@ pub struct SafepointTableTestDecodeSafepointEntryTest {
 impl SafepointTableTestDecodeSafepointEntryTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut safepoint = rt::room!(UniqueArray<u8>);
-        <UniqueArray<u8>>::make(&raw mut safepoint, TEST_BODY_SIZE);
+        UniqueArray::make(&raw mut safepoint, TEST_BODY_SIZE);
         let _safepoint = rt::guard(&raw mut safepoint);
         let mut tagged_slots = rt::room!(UniqueArray<u8>);
-        <UniqueArray<u8>>::make(&raw mut tagged_slots, TEST_BODY_SIZE);
+        UniqueArray::make(&raw mut tagged_slots, TEST_BODY_SIZE);
         let _tagged_slots = rt::guard(&raw mut tagged_slots);
         let mut expected_vector = rt::room!(UniqueArray<u8>);
-        <UniqueArray<u8>>::make(&raw mut expected_vector, TEST_BODY_SIZE);
+        UniqueArray::make(&raw mut expected_vector, TEST_BODY_SIZE);
         let _expected_vector = rt::guard(&raw mut expected_vector);
         let safepoint = &raw mut safepoint;
         let expected_vector = &raw mut expected_vector;
         let tagged_slots = &raw mut tagged_slots;
         let test = move |input: initializer_list<u8>, expected: initializer_list<u8>| {
-            copy_3::<*const u8, u8>(input.begin(), input.end(), <UniqueArray<u8>>::data(safepoint));
+            copy::<_, _, *const u8>(input.begin(), input.end(), UniqueArray::data(safepoint));
             // We could zero out the tail of {safepoint}, but we shouldn't need to:
             // the decoder shouldn't read too far.
             // We can't compare against {expected[i]} directly, so write {expected}
             // into {expected_vector}.
-            copy_3::<*const u8, u8>(expected.begin(), expected.end(), <UniqueArray<u8>>::data(expected_vector));
-            let mut ptr = <UniqueArray<u8>>::data(safepoint) as *const u8;
+            copy::<_, _, *const u8>(expected.begin(), expected.end(), UniqueArray::data(expected_vector));
+            let mut ptr = UniqueArray::data(safepoint) as *const u8;
             decode_safepoint_entry_update_tagged_slots(&raw mut ptr, tagged_slots);
+            // DCHECK_EQ(ptr, safepoint.data() + input.size());
             for i in 0..expected.size() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u8, u8>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"tagged_slots[i]".as_ptr(),
                         c"expected_vector[i]".as_ptr(),
@@ -2604,12 +2595,13 @@ impl SafepointTableTestDecodeSafepointEntryTest {
             }
             // In {update_tagged_slots=false} mode, we consume the same number of
             // bytes, but don't touch the output vector.
-            let mut no_update = <UniqueArray<u8>>::data(safepoint) as *const u8;
+            let mut no_update = UniqueArray::data(safepoint) as *const u8;
             decode_safepoint_entry_no_update_tagged_slots(&raw mut no_update, tagged_slots);
+            rt::dcheck!(ptr == no_update);
             for i in 0..expected.size() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u8, u8>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"tagged_slots[i]".as_ptr(),
                         c"expected_vector[i]".as_ptr(),
@@ -2668,7 +2660,7 @@ pub static SAFEPOINT_TABLE_TEST_DECODE_SAFEPOINT_ENTRY_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_safepoint_table_test_decode_safepoint_entry_test_test_info() {
     *SAFEPOINT_TABLE_TEST_DECODE_SAFEPOINT_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DecodeSafepointEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 322)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 322), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 322), UniquePtrSafepointTableTestDecodeSafepointEntryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SafepointTableTestDecodeSafepointEntryTest>, UniquePtrSafepointTableTestDecodeSafepointEntryTest>(TestFactoryImpl::<SafepointTableTestDecodeSafepointEntryTest>::new_safepoint_table_test_decode_safepoint_entry_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DecodeSafepointEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 322)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 322), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 322), UniquePtrSafepointTableTestDecodeSafepointEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSafepointTableTestDecodeSafepointEntryTest>(TestFactoryImpl::<SafepointTableTestDecodeSafepointEntryTest>::new_safepoint_table_test_decode_safepoint_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2701,7 +2693,7 @@ pub static SAFEPOINT_TABLE_TEST_DECODE_SAFEPOINT_ENTRY_TEST_VTABLE: rt::Const<(
     rt::VTable<SafepointTableTestDecodeSafepointEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SafepointTableTestDecodeSafepointEntryTestVtable {
         destroy: SafepointTableTestDecodeSafepointEntryTest::destroy,
         delete: |p0| unsafe {
@@ -2741,7 +2733,7 @@ impl SafepointTableTestEncodeSafepointEntryTest {
                         generating_embedded_builtin: false,
                         code_range_base: 0,
                         collect_win64_unwind_info: false,
-                        emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                        emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                         is_wasm: false
                     },
                     unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new()
@@ -2751,18 +2743,18 @@ impl SafepointTableTestEncodeSafepointEntryTest {
             for bit in rt::values(bit_list.begin(), bit_list.end()) {
                 BitVector::add(bits, bit);
             }
-            rt::scoped!(vector<u8, allocator<u8>>, result = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(result_bytes));
+            rt::scoped!(vector<u8, allocator<u8>>, result = vector::from_initializer_list(result_bytes));
             encode_safepoint_entry(stack_slot_count, common_prefix, bits, assembler);
             let num_bytes_generated = AssemblerBase::pc_offset(assembler as *const AssemblerBase) as usize;
             rt::scoped!(unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>, output = AssemblerBase::release_buffer(assembler as *mut AssemblerBase));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"num_bytes_generated".as_ptr(),
                     c"result.size()".as_ptr(),
                     &raw const num_bytes_generated,
-                    &vector::<u8, allocator<u8>>::size(&raw const result),
+                    &vector::size(&raw const result),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2783,15 +2775,15 @@ impl SafepointTableTestEncodeSafepointEntryTest {
                 }
             }
             let mut i: usize = 0;
-            while i < vector::<u8, allocator<u8>>::size(&raw const result) {
+            while i < vector::size(&raw const result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u8, u8>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"output->start()[i]".as_ptr(),
                         c"result[i]".as_ptr(),
                         AssemblerBuffer::start(output.arrow()).add(i),
-                        vector::<u8, allocator<u8>>::index_mut(&raw mut result, i),
+                        vector::index_mut(&raw mut result, i),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2874,7 +2866,7 @@ pub static SAFEPOINT_TABLE_TEST_ENCODE_SAFEPOINT_ENTRY_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_safepoint_table_test_encode_safepoint_entry_test_test_info() {
     *SAFEPOINT_TABLE_TEST_ENCODE_SAFEPOINT_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeSafepointEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 367)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 367), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 367), UniquePtrSafepointTableTestEncodeSafepointEntryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SafepointTableTestEncodeSafepointEntryTest>, UniquePtrSafepointTableTestEncodeSafepointEntryTest>(TestFactoryImpl::<SafepointTableTestEncodeSafepointEntryTest>::new_safepoint_table_test_encode_safepoint_entry_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeSafepointEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 367)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 367), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(), 367), UniquePtrSafepointTableTestEncodeSafepointEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSafepointTableTestEncodeSafepointEntryTest>(TestFactoryImpl::<SafepointTableTestEncodeSafepointEntryTest>::new_safepoint_table_test_encode_safepoint_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2904,7 +2896,7 @@ pub static SAFEPOINT_TABLE_TEST_ENCODE_SAFEPOINT_ENTRY_TEST_VTABLE: rt::Const<(
     rt::VTable<SafepointTableTestEncodeSafepointEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SafepointTableTestEncodeSafepointEntryTestVtable {
         destroy: SafepointTableTestEncodeSafepointEntryTest::destroy,
         delete: |p0| unsafe {

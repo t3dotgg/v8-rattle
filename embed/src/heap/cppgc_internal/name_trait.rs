@@ -20,7 +20,7 @@ impl NameTraitBase {
         if signature.is_null() {
             return HeapObjectName { value: NO_NAME_DEDUCIBLE.p() as *const i8, name_was_hidden: false };
         }
-        let raw = string_view::from_s(signature);
+        let raw = string_view::from_value(signature);
         let start_pos = raw.rfind_str_2(c"T = ".as_ptr(), usize::MAX).wrapping_add(4);
         let len = raw.length().wrapping_sub(start_pos).wrapping_sub(1);
         let name = raw.substr_i8(start_pos, len);

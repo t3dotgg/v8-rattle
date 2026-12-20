@@ -11,7 +11,7 @@ use crate::include::v8_platform::{JobDelegateVtable, JobHandleVtable, PlatformVt
 impl OptimizingCompileTaskExecutorCompileTask {
     #[inline]
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
-        let task_state = <UniqueArray<OptimizingCompileTaskState>>::index(
+        let task_state = UniqueArray::index(
             &raw const (*(*this).task_executor).task_states,
             ((**(delegate as *const *const JobDelegateVtable)).get_task_id)(delegate) as usize,
         );
@@ -108,7 +108,7 @@ pub static OPTIMIZING_COMPILE_TASK_EXECUTOR_COMPILE_TASK_VTABLE: rt::Const<(
     rt::VTable<OptimizingCompileTaskExecutorCompileTaskVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OptimizingCompileTaskExecutorCompileTaskVtable {
         destroy: optimizing_compile_task_executor_compile_task_vtable_destroy,
         delete: optimizing_compile_task_executor_compile_task_vtable_delete,
@@ -118,26 +118,18 @@ pub static OPTIMIZING_COMPILE_TASK_EXECUTOR_COMPILE_TASK_VTABLE: rt::Const<(
 },));
 
 impl OptimizingCompileTaskExecutor {
-    pub unsafe fn destroy(this: *mut Self) {
-        <UniqueArray<OptimizingCompileTaskState>>::destroy_optimizing_compile_task_state(&raw mut (*this).task_states);
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy_job_handle(&raw mut (*this).job_handle);
-        OptimizingCompileInputQueue::destroy(&raw mut (*this).input_queue);
-    }
-}
-
-impl OptimizingCompileTaskExecutor {
     /// Creates Job with post_job.
     pub unsafe fn ensure_started(this: *mut Self) {
         if (*this).is_initialized {
             return;
         }
         (*this).is_initialized = true;
-        if V8_FLAGS.concurrent_recompilation.to_bool() || V8_FLAGS.concurrent_builtin_generation.to_bool() {
-            let max_tasks: i32 = if V8_FLAGS.concurrent_turbofan_max_threads.to_u32() == 0 {
+        if V8_FLAGS.concurrent_recompilation.to_value() || V8_FLAGS.concurrent_builtin_generation.to_value() {
+            let max_tasks: i32 = if V8_FLAGS.concurrent_turbofan_max_threads.to_value() == 0 {
                 let object = V8::get_current_platform();
                 ((**(object as *const *const PlatformVtable)).number_of_worker_threads)(object)
             } else {
-                V8_FLAGS.concurrent_turbofan_max_threads.to_u32() as i32
+                V8_FLAGS.concurrent_turbofan_max_threads.to_value() as i32
             };
             {
                 rt::temp!(t, UniqueArray<OptimizingCompileTaskState>);
@@ -150,20 +142,14 @@ impl OptimizingCompileTaskExecutor {
                     t.live(),
                 );
             }
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move_job_handle(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).job_handle,
                 &mut rt::scoped(Platform::post_job(
                     V8::get_current_platform(),
                     Self::TASK_PRIORITY,
-                    unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                        unique_ptr<
-                            OptimizingCompileTaskExecutorCompileTask,
-                            default_delete<OptimizingCompileTaskExecutorCompileTask>,
-                        >,
-                        OptimizingCompileTaskExecutorCompileTask,
-                    >(
+                    unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(
                         &mut rt::scoped(make_unique::<
-                            OptimizingCompileTaskExecutorCompileTask,
+                            _,
                             unique_ptr<
                                 OptimizingCompileTaskExecutorCompileTask,
                                 default_delete<OptimizingCompileTaskExecutorCompileTask>,
@@ -185,9 +171,9 @@ impl OptimizingCompileTaskExecutor {
             // Cancel all running tasks.
             let object = (*this).job_handle.arrow();
             ((**(object as *const *const JobHandleVtable)).cancel)(object);
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_job_handle(
+            unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).job_handle,
-                std::ptr::null_mut::<JobHandle>(),
+                ptr::null_mut(),
             );
         }
         (*this).is_initialized = false;
@@ -217,13 +203,12 @@ impl OptimizingCompileTaskExecutor {
             ((**(object_2 as *const *const JobHandleVtable)).notify_concurrency_increase)(object_2);
             true
         } else {
-            if V8_FLAGS.trace_concurrent_recompilation.to_bool() {
+            if V8_FLAGS.trace_concurrent_recompilation.to_value() {
                 let info = TurbofanCompilationJob::compilation_info((*job).arrow());
-                let function =
-                    DirectHandle::<JSFunction>::with_object(OptimizedCompilationInfo::closure(info).deref(), isolate);
-                print_f(c"  ** Failed to enqueue a job for".as_ptr(), rt::va!());
-                short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(function.deref().base.base, *stdout.p());
-                print_f(c"\n".as_ptr(), rt::va!());
+                let function = DirectHandle::with_object(OptimizedCompilationInfo::closure(info).deref(), isolate);
+                printf(c"  ** Failed to enqueue a job for".as_ptr(), rt::va!());
+                short_print(function.deref().base.base, *stdout.p());
+                printf(c"\n".as_ptr(), rt::va!());
             }
             false
         }

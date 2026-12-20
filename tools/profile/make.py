@@ -101,12 +101,13 @@ def main():
     (keep / 'all.txt').write_bytes((keep / 'compiler.txt').read_bytes() + (keep / 'order.txt').read_bytes())
     run([here / 'names.py', 'list', d8.crate], keep / 'crate.names')
     run([here / 'names.py', 'pack', keep / 'all.txt', *(keep / f'{it}.names' for it in ('calls', 'functions', 'crate')), keep / 'packed.txt'])
-    run([here / 'names.py', 'check', keep / 'packed.txt', d8.crate])
     if options.out.endswith('.zst'):
         run(['zstd', '-19', '-qf', keep / 'packed.txt', '-o', options.out])
     else:
         Path(options.out).write_bytes((keep / 'packed.txt').read_bytes())
-    print(f'{options.out}: {os.path.getsize(options.out) / 1e6:.1f} MB')
+    print(f'{options.out}: {os.path.getsize(options.out) / 1e6:.1f} MB', flush=True)
+    # At the end, where its warning isn't overlooked.
+    run([here / 'names.py', 'check', keep / 'packed.txt', d8.crate])
 
 
 if __name__ == '__main__':

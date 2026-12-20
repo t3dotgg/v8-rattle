@@ -4,6 +4,7 @@
 //
 // From src/heap/list.h
 
+use std::ptr;
 use crate::lib::utility::exchange;
 use crate::src::heap::mutable_page::MutablePage;
 
@@ -17,14 +18,17 @@ pub struct List<T> {
 
 impl<T: Copy> List<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { front: std::ptr::null_mut::<T>(), back: std::ptr::null_mut::<T>(), size: 0 } }
+    pub unsafe fn new() -> Self { Self { front: ptr::null_mut(), back: ptr::null_mut(), size: 0 } }
 
     #[inline]
     pub unsafe fn push_back(this: *mut Self, element: *mut T)
     where
         T: ListNode_2,
     {
+        // DCHECK(!element->list_node().next());
+        // DCHECK(!element->list_node().prev());
         if !(*this).back.is_null() {
+            // DCHECK(front);
             Self::insert_after(this, element, (*this).back);
         } else {
             Self::add_first_element(this, element);
@@ -37,7 +41,10 @@ impl<T: Copy> List<T> {
     where
         T: ListNode_2,
     {
+        // DCHECK(!element->list_node().next());
+        // DCHECK(!element->list_node().prev());
         if !(*this).front.is_null() {
+            // DCHECK(back);
             Self::insert_before(this, element, (*this).front);
         } else {
             Self::add_first_element(this, element);
@@ -50,26 +57,29 @@ impl<T: Copy> List<T> {
     where
         T: ListNode_2,
     {
+        // DCHECK(Contains(element));
         if (*this).back == element {
-            (*this).back = ListNode::<T>::prev(<T as ListNode_2>::list_node(element));
+            (*this).back = ListNode::prev(<T as ListNode_2>::list_node(element));
         }
         if (*this).front == element {
-            (*this).front = ListNode::<T>::next_mut(<T as ListNode_2>::list_node(element));
+            (*this).front = ListNode::next_mut(<T as ListNode_2>::list_node(element));
         }
-        let next = ListNode::<T>::next_mut(<T as ListNode_2>::list_node(element));
-        let prev = ListNode::<T>::prev(<T as ListNode_2>::list_node(element));
+        let next = ListNode::next_mut(<T as ListNode_2>::list_node(element));
+        let prev = ListNode::prev(<T as ListNode_2>::list_node(element));
         if !next.is_null() {
-            ListNode::<T>::set_prev(<T as ListNode_2>::list_node(next), prev);
+            ListNode::set_prev(<T as ListNode_2>::list_node(next), prev);
         }
         if !prev.is_null() {
-            ListNode::<T>::set_next(<T as ListNode_2>::list_node(prev), next);
+            ListNode::set_next(<T as ListNode_2>::list_node(prev), next);
         }
-        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(element), std::ptr::null_mut::<T>());
-        ListNode::<T>::set_next(<T as ListNode_2>::list_node(element), std::ptr::null_mut::<T>());
+        ListNode::set_prev(<T as ListNode_2>::list_node(element), ptr::null_mut());
+        ListNode::set_next(<T as ListNode_2>::list_node(element), ptr::null_mut());
         (*this).size = (*this).size.wrapping_sub(1);
     }
 
     #[inline]
+    // DCHECK_EQ(size == 0, !front);
+    // DCHECK_EQ(size == 0, !back);
     pub unsafe fn empty(this: *const Self) -> bool { (*this).size == 0 }
 
     #[inline]
@@ -86,8 +96,12 @@ impl<T: Copy> List<T> {
     where
         T: ListNode_2,
     {
-        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(element), std::ptr::null_mut::<T>());
-        ListNode::<T>::set_next(<T as ListNode_2>::list_node(element), std::ptr::null_mut::<T>());
+        // DCHECK(!back);
+        // DCHECK(!front);
+        // DCHECK(!element->list_node().next());
+        // DCHECK(!element->list_node().prev());
+        ListNode::set_prev(<T as ListNode_2>::list_node(element), ptr::null_mut());
+        ListNode::set_next(<T as ListNode_2>::list_node(element), ptr::null_mut());
         (*this).front = element;
         (*this).back = element;
     }
@@ -97,12 +111,12 @@ impl<T: Copy> List<T> {
     where
         T: ListNode_2,
     {
-        let other_next = ListNode::<T>::next_mut(<T as ListNode_2>::list_node(other));
-        ListNode::<T>::set_next(<T as ListNode_2>::list_node(element), other_next);
-        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(element), other);
-        ListNode::<T>::set_next(<T as ListNode_2>::list_node(other), element);
+        let other_next = ListNode::next_mut(<T as ListNode_2>::list_node(other));
+        ListNode::set_next(<T as ListNode_2>::list_node(element), other_next);
+        ListNode::set_prev(<T as ListNode_2>::list_node(element), other);
+        ListNode::set_next(<T as ListNode_2>::list_node(other), element);
         if !other_next.is_null() {
-            ListNode::<T>::set_prev(<T as ListNode_2>::list_node(other_next), element);
+            ListNode::set_prev(<T as ListNode_2>::list_node(other_next), element);
         } else {
             (*this).back = element;
         }
@@ -113,12 +127,12 @@ impl<T: Copy> List<T> {
     where
         T: ListNode_2,
     {
-        let other_prev = ListNode::<T>::prev(<T as ListNode_2>::list_node(other));
-        ListNode::<T>::set_next(<T as ListNode_2>::list_node(element), other);
-        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(element), other_prev);
-        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(other), element);
+        let other_prev = ListNode::prev(<T as ListNode_2>::list_node(other));
+        ListNode::set_next(<T as ListNode_2>::list_node(element), other);
+        ListNode::set_prev(<T as ListNode_2>::list_node(element), other_prev);
+        ListNode::set_prev(<T as ListNode_2>::list_node(other), element);
         if !other_prev.is_null() {
-            ListNode::<T>::set_next(<T as ListNode_2>::list_node(other_prev), element);
+            ListNode::set_next(<T as ListNode_2>::list_node(other_prev), element);
         } else {
             (*this).front = element;
         }
@@ -129,29 +143,25 @@ impl List<MutablePage> {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            front: exchange::<*mut MutablePage, *mut *mut rt::c_void, *mut rt::c_void>(
+            front: exchange::<*mut MutablePage, _, *mut *mut rt::c_void>(
                 &raw mut (*other).front,
-                &mut std::ptr::null_mut::<rt::c_void>(),
+                &mut ptr::null_mut::<rt::c_void>(),
             ),
-            back: exchange::<*mut MutablePage, *mut *mut rt::c_void, *mut rt::c_void>(
+            back: exchange::<*mut MutablePage, _, *mut *mut rt::c_void>(
                 &raw mut (*other).back,
-                &mut std::ptr::null_mut::<rt::c_void>(),
+                &mut ptr::null_mut::<rt::c_void>(),
             ),
-            size: exchange::<usize, i32, i32>(&raw mut (*other).size, 0),
+            size: exchange(&raw mut (*other).size, 0),
         }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).front = exchange::<*mut MutablePage, *mut *mut rt::c_void, *mut rt::c_void>(
-            &raw mut (*other).front,
-            &mut std::ptr::null_mut::<rt::c_void>(),
-        );
-        (*this).back = exchange::<*mut MutablePage, *mut *mut rt::c_void, *mut rt::c_void>(
-            &raw mut (*other).back,
-            &mut std::ptr::null_mut::<rt::c_void>(),
-        );
-        (*this).size = exchange::<usize, i32, i32>(&raw mut (*other).size, 0);
+        (*this).front =
+            exchange::<_, _, *mut *mut rt::c_void>(&raw mut (*other).front, &mut ptr::null_mut::<rt::c_void>());
+        (*this).back =
+            exchange::<_, _, *mut *mut rt::c_void>(&raw mut (*other).back, &mut ptr::null_mut::<rt::c_void>());
+        (*this).size = exchange(&raw mut (*other).size, 0);
         this
     }
 
@@ -176,7 +186,7 @@ pub struct ListNode<T> {
 impl<T: Copy> ListNode<T> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { next: std::ptr::null_mut::<T>(), prev: std::ptr::null_mut::<T>() };
+        let mut this = Self { next: ptr::null_mut(), prev: ptr::null_mut() };
         Self::initialize(&raw mut this);
         this
     }
@@ -192,8 +202,8 @@ impl<T: Copy> ListNode<T> {
 
     #[inline]
     pub unsafe fn initialize(this: *mut Self) {
-        (*this).next = std::ptr::null_mut::<T>();
-        (*this).prev = std::ptr::null_mut::<T>();
+        (*this).next = ptr::null_mut();
+        (*this).prev = ptr::null_mut();
     }
 
     #[inline]

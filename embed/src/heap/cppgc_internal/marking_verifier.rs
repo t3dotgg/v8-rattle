@@ -8,19 +8,6 @@
 use super::*;
 
 impl MarkingVerifierBase {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_conservative_tracing_visitor.vptr = rt::table!(MARKING_VERIFIER_BASE_VTABLE);
-        (*this).base_stack_visitor.vptr = rt::table!(MARKING_VERIFIER_BASE_VTABLE, 1);
-        FlatHashSetHeapObjectHeader::destroy(&raw mut (*this).in_construction_objects_stack);
-        FlatHashSetHeapObjectHeader::destroy(&raw mut (*this).in_construction_objects_heap);
-        unique_ptr::<Visitor, default_delete<Visitor>>::destroy_visitor(&raw mut (*this).visitor);
-        StackVisitor::destroy(rt::base_after::<ConservativeTracingVisitor, _, _>(this));
-        ConservativeTracingVisitor::destroy(this as *mut ConservativeTracingVisitor);
-    }
-}
-
-impl MarkingVerifierBase {
     pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
         // Verify only non-free marked objects.
         if !HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(header) {
@@ -54,12 +41,11 @@ impl MarkingVerifierBase {
         }
         {
             let mut t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
-            ObjectView::<{ AccessMode::NonAtomic as u8 }>::construct(&raw mut t, header);
-            let v = ObjectView::<{ AccessMode::NonAtomic as u8 }>::size(&raw mut t)
-                .wrapping_add(size_of::<HeapObjectHeader>());
+            ObjectView::construct(&raw mut t, header);
+            let v = ObjectView::size(&raw mut t).wrapping_add(size_of::<HeapObjectHeader>());
             (*this).verifier_found_marked_bytes = (*this).verifier_found_marked_bytes.wrapping_add(v);
         }
-        VerificationState::set_current_parent((*this).verification_state, std::ptr::null::<HeapObjectHeader>());
+        VerificationState::set_current_parent((*this).verification_state, ptr::null());
         true
     }
 }
@@ -245,7 +231,7 @@ unsafe extern "C" fn verification_visitor_vtable_visit_multiple_compressed_membe
 pub static VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<VerificationVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VerificationVisitorVtable {
             destroy: verification_visitor_vtable_destroy,
             delete: verification_visitor_vtable_delete,

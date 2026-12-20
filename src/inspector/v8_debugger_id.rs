@@ -64,9 +64,7 @@ impl v8_inspector::V8DebuggerId {
 
     pub unsafe fn is_valid(this: *const Self) -> bool { (*this).m_first != 0 || (*this).m_second != 0 }
 
-    pub unsafe fn pair(this: *const Self) -> pair<isize, isize> {
-        make_pair_2::<isize, isize>((*this).m_first, (*this).m_second)
-    }
+    pub unsafe fn pair(this: *const Self) -> pair<isize, isize> { make_pair_2((*this).m_first, (*this).m_second) }
 }
 
 impl V8DebuggerId {
@@ -76,7 +74,7 @@ impl V8DebuggerId {
 
     pub unsafe fn generate(inspector: *mut V8InspectorImpl) -> Self {
         rt::local!(
-            v = Self::construct(make_pair::<isize, isize>(
+            v = Self::construct(make_pair(
                 V8InspectorImpl::generate_unique_id(inspector),
                 V8InspectorImpl::generate_unique_id(inspector)
             ))
@@ -110,7 +108,7 @@ impl V8DebuggerId {
         }
         {
             let mut t = rt::room!(v8_inspector::V8DebuggerId);
-            v8_inspector::V8DebuggerId::construct(&raw mut t, make_pair::<isize, isize>(first, second));
+            v8_inspector::V8DebuggerId::construct(&raw mut t, make_pair(first, second));
             (*this).m_debugger_id = t;
         }
     }

@@ -27,12 +27,14 @@ pub struct BlockCoverageBuilder {
 
 impl BlockCoverageBuilder {
     #[inline]
+    // DCHECK_NOT_NULL(builder);
+    // DCHECK_NOT_NULL(source_range_map);
     pub unsafe fn new(
         zone: *mut Zone,
         builder: *mut BytecodeArrayBuilder,
         source_range_map: *mut SourceRangeMap,
     ) -> Self {
-        Self { slots: ZoneVector::<SourceRange>::with_size(0, zone), builder, source_range_map }
+        Self { slots: ZoneVector::with_size(0, zone), builder, source_range_map }
     }
 
     pub const NO_COVERAGE_ARRAY_SLOT: i32 = -1;
@@ -47,8 +49,8 @@ impl BlockCoverageBuilder {
         if range.is_empty() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let slot = ZoneVector::<SourceRange>::size(&raw const (*this).slots) as i32;
-        ZoneVector::<SourceRange>::emplace_back(&raw mut (*this).slots, &raw mut range);
+        let slot = ZoneVector::size(&raw const (*this).slots) as i32;
+        ZoneVector::emplace_back(&raw mut (*this).slots, &raw mut range);
         slot
     }
 
@@ -63,8 +65,8 @@ impl BlockCoverageBuilder {
         if range.is_empty() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let slot = ZoneVector::<SourceRange>::size(&raw const (*this).slots) as i32;
-        ZoneVector::<SourceRange>::emplace_back(&raw mut (*this).slots, &raw mut range);
+        let slot = ZoneVector::size(&raw const (*this).slots) as i32;
+        ZoneVector::emplace_back(&raw mut (*this).slots, &raw mut range);
         slot
     }
 
@@ -84,8 +86,8 @@ impl BlockCoverageBuilder {
         if range.is_empty() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let slot = ZoneVector::<SourceRange>::size(&raw const (*this).slots) as i32;
-        ZoneVector::<SourceRange>::emplace_back(&raw mut (*this).slots, &raw mut range);
+        let slot = ZoneVector::size(&raw const (*this).slots) as i32;
+        ZoneVector::emplace_back(&raw mut (*this).slots, &raw mut range);
         slot
     }
 

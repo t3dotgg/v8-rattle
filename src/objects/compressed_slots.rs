@@ -4,6 +4,7 @@
 //
 // From src/objects/compressed-slots-inl.h, src/objects/compressed-slots.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::common::globals::{HeapObjectReferenceType, PtrComprCageBase};
@@ -11,16 +12,22 @@ use crate::src::common::ptr_compr::{
     DecompressTagged, ExternalCodeCompressionScheme, TrustedSpaceCompressionScheme, V8HeapCompressionScheme,
     V8HeapCompressionSchemeImpl,
 };
-use crate::src::heap::weak_object_worklists;
+use crate::src::heap::{scavenger, weak_object_worklists};
+use crate::src::heap::heap_visitor::{RawToTagged, RelaxedLoadRaw};
+use crate::src::heap::mark_compact::{Deref, RelaxedLoad, RelaxedLoad_2, RelaxedStore};
+use crate::src::heap::scavenger::ToHeapObject;
 use crate::src::objects::{casting, fixed_array};
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
+use crate::src::objects::maybe_object::Store;
 use crate::src::objects::objects::Object;
 use crate::src::objects::slots::{New, SlotBase};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{HeapObjectReference, MaybeObject};
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::HEAP_OBJECT_TAG, include::v8_internal::HEAP_OBJECT_TAG_MASK};
 
 /// A CompressedObjectSlot instance describes a kTaggedSize-sized field ("slot")
 /// holding a compressed tagged pointer (smi or heap object).
@@ -36,20 +43,16 @@ impl CompressedObjectSlot {
     pub const CAN_BE_WEAK: bool = false;
 
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase::<Self, u32, 4>::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase::new(ptr) } }
 
     #[inline]
     pub unsafe fn from_tagged_impl(member: *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) -> Self {
-        Self {
-            base: SlotBase::<Self, u32, 4>::new(
-                TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location(member) as usize,
-            ),
-        }
+        Self { base: SlotBase::new(TaggedImpl::ptr_location(member) as usize) }
     }
 
     #[inline]
     pub unsafe fn from_slot_base<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
-        Self { base: SlotBase::<Self, u32, 4>::new(slot.address()) }
+        Self { base: SlotBase::new(slot.address()) }
     }
 }
 
@@ -71,20 +74,16 @@ impl CompressedMaybeObjectSlot {
     pub const CAN_BE_WEAK: bool = true;
 
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase::<Self, u32, 4>::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase::new(ptr) } }
 
     #[inline]
     pub unsafe fn from_tagged_impl(member: *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) -> Self {
-        Self {
-            base: SlotBase::<Self, u32, 4>::new(
-                TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location(member) as usize,
-            ),
-        }
+        Self { base: SlotBase::new(TaggedImpl::ptr_location(member) as usize) }
     }
 
     #[inline]
     pub unsafe fn from_slot_base<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
-        Self { base: SlotBase::<Self, u32, 4>::new(slot.address()) }
+        Self { base: SlotBase::new(slot.address()) }
     }
 }
 
@@ -97,7 +96,7 @@ rt::forward!(CompressedMaybeObjectSlot as fixed_array::New: new(member: *const T
 /// Its address() is the address of the slot.
 /// The slot's contents can be read and written using operator* and store().
 /// In case it is known that that slot contains a strong heap object pointer,
-/// to_heap_object() can be used to retrieve that heap object.
+/// ToHeapObject() can be used to retrieve that heap object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedHeapObjectSlot {
@@ -106,12 +105,10 @@ pub struct CompressedHeapObjectSlot {
 
 impl CompressedHeapObjectSlot {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: SlotBase::<Self, u32, 4>::new(NULL_ADDRESS) } }
+    pub unsafe fn new() -> Self { Self { base: SlotBase::new(NULL_ADDRESS) } }
 
     #[inline]
-    pub unsafe fn with_slot<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
-        Self { base: SlotBase::<Self, u32, 4>::new(slot.address()) }
-    }
+    pub unsafe fn with_slot<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self { Self { base: SlotBase::new(slot.address()) } }
 }
 
 rt::forward!(CompressedHeapObjectSlot as weak_object_worklists::New: new() -> Self = Self::new);
@@ -126,7 +123,7 @@ rt::forward!(CompressedHeapObjectSlot as weak_object_worklists::New: new() -> Se
 #[derive(Clone, Copy)]
 pub struct OffHeapCompressedObjectSlotBase<CompressionScheme, TObject, Subclass> {
     pub base: SlotBase<Subclass, u32, 4>,
-    pub _of: std::marker::PhantomData<(CompressionScheme, TObject, Subclass)>,
+    pub _of: PhantomData<(CompressionScheme, TObject, Subclass)>,
 }
 
 pub type OffHeapCompressedObjectSlotBaseTrustedSpaceCompressionScheme = OffHeapCompressedObjectSlotBase<
@@ -139,9 +136,7 @@ impl<CompressionScheme: Copy, TObject: Copy, Subclass: Copy>
     OffHeapCompressedObjectSlotBase<CompressionScheme, TObject, Subclass>
 {
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self {
-        Self { base: SlotBase::<Subclass, u32, 4>::new(ptr), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase::new(ptr), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn load_with_cage_base(self, cage_base: PtrComprCageBase) -> TObject
@@ -185,7 +180,7 @@ pub struct OffHeapCompressedObjectSlot<CompressionScheme> {
         TaggedObject,
         OffHeapCompressedObjectSlot<CompressionScheme>,
     >,
-    pub _of: std::marker::PhantomData<CompressionScheme>,
+    pub _of: PhantomData<CompressionScheme>,
 }
 
 pub type InstructionStreamSlot = OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>;
@@ -196,25 +191,13 @@ pub type ProtectedPointerSlot = OffHeapCompressedObjectSlot<TrustedSpaceCompress
 
 impl<CompressionScheme: Copy> OffHeapCompressedObjectSlot<CompressionScheme> {
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self {
-        Self {
-            base: OffHeapCompressedObjectSlotBase::<
-                CompressionScheme,
-                TaggedObject,
-                OffHeapCompressedObjectSlot<CompressionScheme>,
-            >::new(ptr),
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: OffHeapCompressedObjectSlotBase::new(ptr), _of: PhantomData } }
 }
 
 impl OffHeapObjectSlot {
     #[inline]
     pub unsafe fn from_u32(ptr: *const u32) -> Self {
-        Self {
-            base: OffHeapCompressedObjectSlotBase::<V8HeapCompressionScheme, TaggedObject, Self>::new(ptr as usize),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OffHeapCompressedObjectSlotBase::new(ptr as usize), _of: PhantomData }
     }
 }
 
@@ -251,6 +234,7 @@ impl CompressedObjectSlot {
     /// raw value without decompression.
     #[inline]
     pub unsafe fn contains_map_value(self, raw_value: usize) -> bool {
+        rt::dcheck!(!false);
         let value = *self.base.location();
         value == raw_value as u32
     }
@@ -260,7 +244,7 @@ impl CompressedObjectSlot {
     #[inline]
     pub unsafe fn deref(self) -> TaggedObject {
         let value = *self.base.location();
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(value))
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(value))
     }
 
     /// TODO(saelo): it would be nice if we could have two load variants: one that
@@ -272,13 +256,13 @@ impl CompressedObjectSlot {
     #[inline]
     pub unsafe fn load(self) -> TaggedObject {
         let value = *self.base.location() as i32;
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(value as u32))
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(value as u32))
     }
 
     #[inline]
     pub unsafe fn load_with_cage_base(self, cage_base: PtrComprCageBase) -> TaggedObject {
         let value = *self.base.location();
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(value))
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(value))
     }
 
     #[inline]
@@ -290,41 +274,56 @@ impl CompressedObjectSlot {
     pub unsafe fn store_map(self, map: Tagged<Map>) {
         // Simply forward to store because map packing is not supported with pointer
         // compression.
+        rt::dcheck!(!false);
         self.store(TaggedObject::from_tagged_impl(map.base.base));
     }
 
     #[inline]
     pub unsafe fn acquire_load(self) -> TaggedObject {
-        let value = AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location()) as i32;
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(value as u32))
+        let value = AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(self.base.location()) as i32;
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(value as u32))
     }
 
     #[inline]
     pub unsafe fn relaxed_load(self) -> TaggedObject {
         let value = AsAtomic32::relaxed_load_u32(self.base.location()) as i32;
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(value as u32))
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(value as u32))
     }
 
     #[inline]
     pub unsafe fn relaxed_load_with_cage_base(self, cage_base: PtrComprCageBase) -> TaggedObject {
         let value = AsAtomic32::relaxed_load_u32(self.base.location()) as i32;
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(value as u32))
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(value as u32))
     }
+}
 
+rt::forward!(CompressedObjectSlot as RelaxedLoad_2: relaxed_load(this: Self, cage_base: PtrComprCageBase) -> TaggedObject = Self::relaxed_load_with_cage_base);
+
+impl CompressedObjectSlot {
     #[inline]
     pub unsafe fn relaxed_load_raw(self) -> u32 { AsAtomic32::relaxed_load_u32(self.base.location()) }
+}
 
+rt::forward!(CompressedObjectSlot as RelaxedLoadRaw: relaxed_load_raw(this: Self) -> u32 = Self::relaxed_load_raw);
+
+impl CompressedObjectSlot {
     #[inline]
     pub unsafe fn raw_to_tagged(cage_base: PtrComprCageBase, raw: u32) -> TaggedObject {
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(raw))
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(raw))
     }
+}
 
+rt::forward!(CompressedObjectSlot as RawToTagged: raw_to_tagged(cage_base: PtrComprCageBase, raw: u32) -> TaggedObject = Self::raw_to_tagged);
+
+impl CompressedObjectSlot {
     #[inline]
     pub unsafe fn relaxed_store(self, value: TaggedObject) {
         let ptr = V8HeapCompressionScheme::compress_object(value.base.ptr());
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
     }
 }
+
+rt::forward!(CompressedObjectSlot as RelaxedStore<TaggedObject>: relaxed_store(this: Self, value: TaggedObject) = Self::relaxed_store);
 
 impl CompressedMaybeObjectSlot {
     //
@@ -337,7 +336,11 @@ impl CompressedMaybeObjectSlot {
             V8HeapCompressionScheme::decompress_tagged(value),
         )
     }
+}
 
+rt::forward!(CompressedMaybeObjectSlot as Deref: deref(this: Self) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> = Self::deref);
+
+impl CompressedMaybeObjectSlot {
     #[inline]
     pub unsafe fn load(self) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         let value = *self.base.location();
@@ -375,24 +378,38 @@ impl CompressedMaybeObjectSlot {
             V8HeapCompressionScheme::decompress_tagged(value as u32),
         )
     }
+}
 
+rt::forward!(CompressedMaybeObjectSlot as RelaxedLoad: relaxed_load(this: Self, cage_base: PtrComprCageBase) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> = Self::relaxed_load);
+
+impl CompressedMaybeObjectSlot {
     #[inline]
     pub unsafe fn relaxed_load_raw(self) -> u32 { AsAtomic32::relaxed_load_u32(self.base.location()) }
+}
 
+rt::forward!(CompressedMaybeObjectSlot as RelaxedLoadRaw: relaxed_load_raw(this: Self) -> u32 = Self::relaxed_load_raw);
+
+impl CompressedMaybeObjectSlot {
     #[inline]
     pub unsafe fn raw_to_tagged(cage_base: PtrComprCageBase, raw: u32) -> TaggedObject {
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(raw))
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(raw))
     }
+}
 
+rt::forward!(CompressedMaybeObjectSlot as RawToTagged: raw_to_tagged(cage_base: PtrComprCageBase, raw: u32) -> TaggedObject = Self::raw_to_tagged);
+
+impl CompressedMaybeObjectSlot {
     #[inline]
     pub unsafe fn relaxed_store(
         self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) {
         let ptr = V8HeapCompressionScheme::compress_object(value.base.ptr());
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
     }
 }
+
+rt::forward!(CompressedMaybeObjectSlot as RelaxedStore<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>: relaxed_store(this: Self, value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>) = Self::relaxed_store);
 
 impl CompressedHeapObjectSlot {
     //
@@ -403,16 +420,18 @@ impl CompressedHeapObjectSlot {
         self,
     ) -> TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         let value = *self.base.location();
-        cast::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            HeapObjectReference,
+        cast::<HeapObjectReference, MaybeObject, _, _>(TaggedUnion::<
             MaybeObject,
-        >(TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
-            V8HeapCompressionScheme::decompress_tagged(value),
-        ))
+            TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
+        >::with_ptr(V8HeapCompressionScheme::decompress_tagged(
+            value,
+        )))
     }
+}
 
+rt::forward!(CompressedHeapObjectSlot as scavenger::Deref: deref(this: Self) -> TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> = Self::deref);
+
+impl CompressedHeapObjectSlot {
     #[inline]
     pub unsafe fn store(
         self,
@@ -420,15 +439,22 @@ impl CompressedHeapObjectSlot {
     ) {
         *self.base.location() = V8HeapCompressionScheme::compress_object(value.base.ptr());
     }
+}
 
+rt::forward!(CompressedHeapObjectSlot as Store: store(this: Self, value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>) = Self::store);
+
+impl CompressedHeapObjectSlot {
     #[inline]
     pub unsafe fn to_heap_object(self) -> TaggedHeapObject {
         let value = *self.base.location();
-        cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
-            V8HeapCompressionScheme::decompress_tagged(value),
-        ))
+        rt::dcheck!((value as isize & HEAP_OBJECT_TAG_MASK) == HEAP_OBJECT_TAG as isize);
+        cast::<HeapObject, Object, _, _>(TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(value)))
     }
+}
 
+rt::forward!(CompressedHeapObjectSlot as ToHeapObject: to_heap_object(this: Self) -> TaggedHeapObject = Self::to_heap_object);
+
+impl CompressedHeapObjectSlot {
     #[inline]
     pub unsafe fn store_heap_object(self, value: TaggedHeapObject) {
         *self.base.location() = V8HeapCompressionScheme::compress_object(value.base.ptr());
@@ -477,29 +503,29 @@ impl OffHeapCompressedObjectSlotBaseTrustedSpaceCompressionScheme {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) {
         let ptr = TrustedSpaceCompressionScheme::compress_object(value.base.ptr());
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
     }
 }
 
 impl OffHeapCompressedObjectSlotBase<TrustedSpaceCompressionScheme, TaggedObject, ProtectedPointerSlot> {
     #[inline]
     pub unsafe fn acquire_load(self) -> TaggedObject {
-        let value = AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location()) as i32;
-        TaggedObject::with_o(TrustedSpaceCompressionScheme::decompress_tagged(value as u32))
+        let value = AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(self.base.location()) as i32;
+        TaggedObject::with_usize(TrustedSpaceCompressionScheme::decompress_tagged(value as u32))
     }
 }
 
 impl OffHeapCompressedObjectSlotBase<V8HeapCompressionScheme, TaggedObject, OffHeapObjectSlot> {
     #[inline]
     pub unsafe fn acquire_load_with_cage_base(self, cage_base: PtrComprCageBase) -> TaggedObject {
-        let value = AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location()) as i32;
-        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(value as u32))
+        let value = AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(self.base.location()) as i32;
+        TaggedObject::with_usize(V8HeapCompressionScheme::decompress_tagged(value as u32))
     }
 
     #[inline]
     pub unsafe fn release_store(self, value: TaggedObject) {
         let ptr = V8HeapCompressionScheme::compress_object(value.base.ptr());
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
     }
 }
 
@@ -516,6 +542,6 @@ impl<CompressionScheme: Copy>
         CompressionScheme: CompressObject,
     {
         let ptr = <CompressionScheme as CompressObject>::compress_object(value.base.ptr());
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), ptr);
     }
 }

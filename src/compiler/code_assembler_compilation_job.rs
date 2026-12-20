@@ -4,10 +4,9 @@
 //
 // From src/compiler/code-assembler-compilation-job.h
 
-use crate::lib::functional::{__policy_storage, function, function_5};
+use crate::lib::functional::{__policy_storage, function};
 use crate::lib::memory::{Delete, default_delete, unique_ptr};
 use crate::lib::optional::OptionalNodeOriginTable;
-use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::assembler::{AssemblerOptions, JumpOptimizationInfo};
 use crate::src::codegen::compiler::TurbofanCompilationJob;
@@ -25,7 +24,13 @@ use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::objects::code::Code;
 use crate::src::utils::allocation::Malloced;
 use crate::src::zone::zone::Zone;
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::function_5;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::builtins::builtins::Builtin;
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssemblerCompilationJob {
@@ -53,12 +58,11 @@ impl CodeAssemblerCompilationJob {
         ((**(this as *const *const CodeAssemblerCompilationJobVtable)).delete)(this)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(CODE_ASSEMBLER_COMPILATION_JOB_VTABLE);
-        unique_ptr::<TurbofanPipelineStatistics, default_delete<TurbofanPipelineStatistics>>::destroy_6::<Malloced>(
-            &raw mut (*this).pipeline_statistics,
-        );
+        unique_ptr::destroy_6::<Malloced>(&raw mut (*this).pipeline_statistics);
         unique_ptr::<JumpOptimizationInfo, default_delete<JumpOptimizationInfo>>::destroy_2::<()>(
             &raw mut (*this).jump_opt,
         );
@@ -67,8 +71,8 @@ impl CodeAssemblerCompilationJob {
         CodeAssemblerState::destroy(&raw mut (*this).code_assembler_state);
         ZoneStats::destroy(&raw mut (*this).zone_stats);
         Zone::destroy(&raw mut (*this).zone);
-        function_5::<*const __policy_storage, Builtin, *mut Handle<Code>>::destroy(&raw mut (*this).installer);
-        function::<*const __policy_storage, *mut CodeAssemblerState>::destroy(&raw mut (*this).generator);
+        function_5::destroy(&raw mut (*this).installer);
+        function::destroy(&raw mut (*this).generator);
         TurbofanCompilationJob::destroy(this as *mut TurbofanCompilationJob);
     }
 }
@@ -77,6 +81,7 @@ rt::forward!(CodeAssemblerCompilationJob as Delete<(), (), ()>: delete(this: *mu
 
 impl CodeAssemblerCompilationJob {
     #[inline]
+    // DCHECK_NE(kNoFinalizeOrder, finalize_order);
     pub unsafe fn finalize_order(this: *const Self) -> i32 { (*this).finalize_order }
 
     #[inline]
@@ -104,7 +109,7 @@ pub struct CodeAssemblerCompilationJobVtable {
 pub static CODE_ASSEMBLER_COMPILATION_JOB_VTABLE: rt::Const<(rt::VTable<CodeAssemblerCompilationJobVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeAssemblerCompilationJobVtable {
             destroy: CodeAssemblerCompilationJob::destroy,
             delete: |p0| unsafe {
@@ -119,3 +124,9 @@ pub static CODE_ASSEMBLER_COMPILATION_JOB_VTABLE: rt::Const<(rt::VTable<CodeAsse
             finalize_code: |p0, p1| rt::pure_virtual(),
         },
     },));
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/compiler/code_assembler_compilation_job.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -20,7 +20,6 @@ use crate::lib::map::{MapIteratorStringConst, MapStringBasicStringString, ne};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::string::{add_str_copy, string};
-use crate::lib::tree::TreeNodeStringConst;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
@@ -28,7 +27,7 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::report
     RunType, get_time_unit_multiplier,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinfo::{
-    CPUInfo, CPUInfoScaling, CacheInfo, SystemInfo, SystemInfoASLR,
+    CPUInfo, CPUInfoScaling, SystemInfo, SystemInfoASLR,
 };
 use crate::third_party::google_benchmark_chrome::src::src::benchmark::get_global_context;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
@@ -46,7 +45,7 @@ impl BenchmarkReporter {
     pub unsafe fn destroy(this: *mut Self) { (*this).vptr = rt::table!(BENCHMARK_REPORTER_VTABLE); }
 
     pub unsafe fn print_basic_context(out: *mut ostream, context: *const BenchmarkReporterContext) {
-        shl_i8_array::<15>(get_null_log_instance(), rt::literal(b"cannot be null\0"));
+        shl_i8_array(get_null_log_instance(), rt::literal(b"cannot be null\0"));
         // Date/time information is not available on QuRT.
         // Attempting to get it via this call cause the binary to crash.
         {
@@ -74,12 +73,11 @@ impl BenchmarkReporter {
             ),
             c")\n".as_ptr(),
         );
-        if !vector::<CacheInfo, allocator<CacheInfo>>::empty(&raw const (*info).caches) {
+        if !vector::empty(&raw const (*info).caches) {
             print_str(out, c"CPU Caches:\n".as_ptr());
-            for c_info in rt::each(
-                vector::<CacheInfo, allocator<CacheInfo>>::begin(&raw const (*info).caches).__i,
-                vector::<CacheInfo, allocator<CacheInfo>>::end(&raw const (*info).caches).__i,
-            ) {
+            for c_info in
+                rt::each(vector::begin(&raw const (*info).caches).__i, vector::end(&raw const (*info).caches).__i)
+            {
                 print_str(
                     ostream::shl_i32(
                         print_str(
@@ -108,20 +106,16 @@ impl BenchmarkReporter {
                 print_str(out, c"\n".as_ptr());
             }
         }
-        if !vector::<f64, allocator<f64>>::empty(&raw const (*info).load_avg) {
+        if !vector::empty(&raw const (*info).load_avg) {
             print_str(out, c"Load Average: ".as_ptr());
-            let mut it = vector::<f64, allocator<f64>>::begin(&raw const (*info).load_avg);
-            while !eq_wrap_iter_wrap_iter::<f64>(it, vector::<f64, allocator<f64>>::end(&raw const (*info).load_avg)) {
+            let mut it = vector::begin(&raw const (*info).load_avg);
+            while !eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*info).load_avg)) {
                 {
                     rt::temp!(t, string);
-                    str_format(
-                        t.p(),
-                        c"%.2f".as_ptr(),
-                        rt::va!(*__wrap_iter::<*const f64>::post_inc(&raw mut it, 0).deref()),
-                    );
+                    str_format(t.p(), c"%.2f".as_ptr(), rt::va!(*__wrap_iter::post_inc(&raw mut it, 0).deref()));
                     print_string(out, t.live());
                 }
-                if !eq_wrap_iter_wrap_iter::<f64>(it, vector::<f64, allocator<f64>>::end(&raw const (*info).load_avg)) {
+                if !eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*info).load_avg)) {
                     print_str(out, c", ".as_ptr());
                 }
             }
@@ -131,7 +125,7 @@ impl BenchmarkReporter {
         if !global_context.is_null() {
             let mut begin = MapStringBasicStringString::begin_mut_3(global_context);
             let end = MapStringBasicStringString::end_mut_2(global_context);
-            while ne::<string, string, TreeNodeStringConst>(begin, end) {
+            while ne(begin, end) {
                 let kv = MapIteratorStringConst::deref(&raw const begin) as *const pair<string, string>;
                 print_str(
                     print_string(
@@ -204,10 +198,7 @@ impl BenchmarkReporter {
     /// implementation prints one benchmark name per line without any markup.
     pub unsafe fn list(this: *mut Self, benchmarks: *const vector<BenchmarkInstance, allocator<BenchmarkInstance>>) {
         let out = Self::get_output_stream(this);
-        for benchmark in rt::each(
-            vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::begin(benchmarks).__i,
-            vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::end(benchmarks).__i,
-        ) {
+        for benchmark in rt::each(vector::begin(benchmarks).__i, vector::end(benchmarks).__i) {
             {
                 rt::temp!(t, string);
                 BenchmarkName::str(t.p(), BenchmarkInstance::name(benchmark));

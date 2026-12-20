@@ -56,9 +56,11 @@ impl LinkageLocation {
     }
 
     #[inline]
+    // DCHECK_LE(0, reg);
     pub unsafe fn for_register(reg: i32, type_: MachineType) -> Self { Self::new(LocationType::REGISTER, reg, type_) }
 
     #[inline]
+    // DCHECK_GT(0, slot);
     pub unsafe fn for_caller_frame_slot(slot: i32, type_: MachineType) -> Self {
         Self::new(LocationType::STACK_SLOT, slot, type_)
     }
@@ -66,6 +68,7 @@ impl LinkageLocation {
     #[inline]
     pub unsafe fn for_callee_frame_slot(slot: i32, type_: MachineType) -> Self {
         // TODO(titzer): bailout instead of crashing here.
+        // DCHECK(slot >= 0 && slot < LinkageLocation::MAX_STACK_SLOT);
         Self::new(LocationType::STACK_SLOT, slot, type_)
     }
 
@@ -109,7 +112,7 @@ impl LinkageLocation {
     pub unsafe fn get_location(self) -> i32 {
         // We can't use LocationField::decode here because it doesn't work for
         // negative values!
-        (self.bit_field & BIT_FIELD_MASK_1 as i32) >> BIT_FIELD_SHIFT_1
+        (self.bit_field & BIT_FIELD_MASK_1 as i32).wrapping_shr(BIT_FIELD_SHIFT_1 as u32)
     }
 
     #[inline]
@@ -130,12 +133,15 @@ impl LinkageLocation {
     pub unsafe fn is_callee_frame_slot(self) -> bool { !self.is_register() && self.get_location() >= 0 }
 
     #[inline]
+    // DCHECK(is_register());
     pub unsafe fn as_register(self) -> i32 { self.get_location() }
 
     #[inline]
+    // DCHECK(is_caller_frame_slot());
     pub unsafe fn as_caller_frame_slot(self) -> i32 { self.get_location() }
 
     #[inline]
+    // DCHECK(is_callee_frame_slot());
     pub unsafe fn as_callee_frame_slot(self) -> i32 { self.get_location() }
 }
 
@@ -158,7 +164,8 @@ impl LinkageLocation {
         let mut this = Self { bit_field: 0, machine_type: MachineType::new() };
         // {location} can be -1 (ANY_REGISTER).
         this.bit_field = (<BitField<LocationType, 0, 1>>::encode(type_)
-            | (((location as u32) << BIT_FIELD_SHIFT_1) & BIT_FIELD_MASK_1)) as i32;
+            | ((location as u32).wrapping_shl(BIT_FIELD_SHIFT_1 as u32) & BIT_FIELD_MASK_1))
+            as i32;
         this.machine_type = machine_type;
         this
     }

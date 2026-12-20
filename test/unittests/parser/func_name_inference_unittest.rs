@@ -27,9 +27,9 @@
 //
 // From test/unittests/parser/func-name-inference-unittest.cc
 
+use std::ptr;
 use crate::include::{v8_isolate, v8_primitive};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_primitive::NewStringType;
 use crate::include::v8_script::Script;
 use crate::include::v8_value::Value;
@@ -54,7 +54,7 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{check, check_ne};
+use crate::src::base::logging::{check, check_ne_2};
 use crate::src::base::vector::one_byte_vector;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::debug::debug::Debug;
@@ -68,7 +68,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{FlatContent, String};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::Union;
 use crate::src::strings::string_search::search_string;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_func_name_inference_test;
@@ -113,22 +113,19 @@ impl FuncNameInferenceTest {
     ) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         // Get script source.
-        let obj =
-            DirectHandle::<Object>::from_direct_handle_js_function(Utils::open_direct_handle_script(
-                Local::<Script>::deref(&raw const script),
-            ));
+        let obj = DirectHandle::<Object>::from_direct_handle_js_function(Utils::open_direct_handle_script(
+            Local::deref(&raw const script),
+        ));
         let shared_function = DirectHandle::<SharedFunctionInfo>::with_object(
             if is_shared_function_info(obj.deref_object()) {
-                cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(obj.deref_object())
+                cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(obj.deref_object())
             } else {
-                JSFunction::shared(
-                    cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(obj.deref_object()).arrow(),
-                )
+                JSFunction::shared(cast::<JSFunction, Object, _, Tagged<JSFunction>>(obj.deref_object()).arrow())
             },
             isolate,
         );
-        let i_script = Handle::<script::Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(SharedFunctionInfo::script(
+        let i_script = Handle::with_object(
+            cast::<script::Script, HeapObject, _, Tagged<script::Script>>(SharedFunctionInfo::script(
                 shared_function.arrow().arrow().arrow(),
             )),
             isolate,
@@ -137,10 +134,10 @@ impl FuncNameInferenceTest {
             is_string_heap_object(script::Script::source(i_script.arrow().arrow()).base),
             c"IsString(i_script->source())"
         );
-        let script_src = DirectHandle::<String>::with_object(
-            cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                script::Script::source(i_script.arrow().arrow()),
-            ),
+        let script_src = DirectHandle::with_object(
+            cast::<String, Union<String, Undefined>, _, Tagged<String>>(script::Script::source(
+                i_script.arrow().arrow(),
+            )),
             isolate,
         );
         // Find the position of a given func source substring in the source.
@@ -149,25 +146,16 @@ impl FuncNameInferenceTest {
             let func_pos_str = one_byte_vector(func_pos_src);
             let mut script_content = rt::room!(FlatContent);
             String::get_flat_content(&raw mut script_content, script_src.arrow().arrow().arrow(), &raw const no_gc);
-            search_string::<u8, u8>(
-                isolate,
-                FlatContent::to_one_byte_vector(&raw const script_content),
-                func_pos_str,
-                0,
-            )
+            search_string(isolate, FlatContent::to_one_byte_vector(&raw const script_content), func_pos_str, 0)
         };
-        check_ne!(0, func_pos, c"0 != func_pos");
+        check_ne_2!(0, func_pos, c"0 != func_pos");
         // Obtain SharedFunctionInfo for the function.
-        let shared_func_info = DirectHandle::<SharedFunctionInfo>::from_handle(cast::<
-            Handle<Object>,
-            Handle<SharedFunctionInfo>,
-            SharedFunctionInfo,
-            Object,
-        >(
-            Debug::find_innermost_containing_function_info(Isolate::debug(isolate), i_script, func_pos),
-        ));
+        let shared_func_info =
+            DirectHandle::from_handle(cast::<SharedFunctionInfo, Object, _, Handle<SharedFunctionInfo>>(
+                Debug::find_innermost_containing_function_info(Isolate::debug(isolate), i_script, func_pos),
+            ));
         // Verify inferred function name.
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, inferred_name = String::to_c_string(SharedFunctionInfo::inferred_name(shared_func_info.arrow().arrow().arrow()).arrow(), std::ptr::null_mut::<usize>()));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, inferred_name = String::to_c_string(SharedFunctionInfo::inferred_name(shared_func_info.arrow().arrow().arrow()).arrow(), ptr::null_mut()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_streq(
@@ -199,15 +187,15 @@ impl FuncNameInferenceTest {
 
     #[inline]
     pub unsafe fn compile(this: *mut Self, isolate: *mut v8_isolate::Isolate, src: *const i8) -> Local<Script> {
-        MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             TestWithContext::v8_context(this as *const TestWithContext),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 src,
                 NewStringType::Normal,
                 -1,
             )),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ))
     }
 }
@@ -226,7 +214,7 @@ pub struct FuncNameInferenceTestVtable {
 pub static FUNC_NAME_INFERENCE_TEST_VTABLE: rt::Const<(rt::VTable<FuncNameInferenceTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FuncNameInferenceTestVtable {
             destroy: FuncNameInferenceTest::destroy,
             delete: |p0| unsafe {
@@ -248,15 +236,12 @@ pub struct FuncNameInferenceTestGlobalPropertyTest {
 
 impl FuncNameInferenceTestGlobalPropertyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"fun1 = function() { return 1; }\nfun2 = function() { return 2; }\n".as_ptr(),
@@ -280,7 +265,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GlobalProperty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 88), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 88), UniquePtrFuncNameInferenceTestGlobalPropertyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestGlobalPropertyTest>, UniquePtrFuncNameInferenceTestGlobalPropertyTest>(TestFactoryImpl::<FuncNameInferenceTestGlobalPropertyTest>::new_func_name_inference_test_global_property_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GlobalProperty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 88), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 88), UniquePtrFuncNameInferenceTestGlobalPropertyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestGlobalPropertyTest>(TestFactoryImpl::<FuncNameInferenceTestGlobalPropertyTest>::new_func_name_inference_test_global_property_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -310,7 +295,7 @@ pub static FUNC_NAME_INFERENCE_TEST_GLOBAL_PROPERTY_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestGlobalPropertyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestGlobalPropertyTestVtable {
         destroy: FuncNameInferenceTestGlobalPropertyTest::destroy,
         delete: |p0| unsafe {
@@ -332,15 +317,12 @@ pub struct FuncNameInferenceTestGlobalVarTest {
 
 impl FuncNameInferenceTestGlobalVarTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"var fun1 = function() { return 1; }\nvar fun2 = function() { return 2; }\n".as_ptr(),
@@ -365,12 +347,12 @@ pub static FUNC_NAME_INFERENCE_TEST_GLOBAL_VAR_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_func_name_inference_test_global_var_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_GLOBAL_VAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GlobalVar".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -388,10 +370,7 @@ pub unsafe fn start_func_name_inference_test_global_var_test_test_info() {
                 98,
             ),
             UniquePtrFuncNameInferenceTestGlobalVarTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FuncNameInferenceTestGlobalVarTest>,
-                    UniquePtrFuncNameInferenceTestGlobalVarTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestGlobalVarTest>(
                     TestFactoryImpl::<FuncNameInferenceTestGlobalVarTest>::new_func_name_inference_test_global_var_test(
                     ),
                 ))
@@ -427,7 +406,7 @@ pub static FUNC_NAME_INFERENCE_TEST_GLOBAL_VAR_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestGlobalVarTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestGlobalVarTestVtable {
         destroy: FuncNameInferenceTestGlobalVarTest::destroy,
         delete: |p0| unsafe {
@@ -449,15 +428,12 @@ pub struct FuncNameInferenceTestLocalVarTest {
 
 impl FuncNameInferenceTestLocalVarTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"function outer() {\n  var fun1 = function() { return 1; }\n  var fun2 = function() { return 2; }\n}"
@@ -483,12 +459,12 @@ pub static FUNC_NAME_INFERENCE_TEST_LOCAL_VAR_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_func_name_inference_test_local_var_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_LOCAL_VAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LocalVar".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -506,10 +482,7 @@ pub unsafe fn start_func_name_inference_test_local_var_test_test_info() {
                 109,
             ),
             UniquePtrFuncNameInferenceTestLocalVarTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FuncNameInferenceTestLocalVarTest>,
-                    UniquePtrFuncNameInferenceTestLocalVarTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestLocalVarTest>(
                     TestFactoryImpl::<FuncNameInferenceTestLocalVarTest>::new_func_name_inference_test_local_var_test(),
                 ))
                 .0,
@@ -544,7 +517,7 @@ pub static FUNC_NAME_INFERENCE_TEST_LOCAL_VAR_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestLocalVarTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestLocalVarTestVtable {
         destroy: FuncNameInferenceTestLocalVarTest::destroy,
         delete: |p0| unsafe {
@@ -566,15 +539,12 @@ pub struct FuncNameInferenceTestObjectPropertyTest {
 
 impl FuncNameInferenceTestObjectPropertyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"var obj = {\n  fun1: function() { return 1; },\n  fun2: class { constructor() { return 2; } }\n}"
@@ -599,7 +569,7 @@ pub static FUNC_NAME_INFERENCE_TEST_OBJECT_PROPERTY_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_func_name_inference_test_object_property_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_OBJECT_PROPERTY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectProperty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 122), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 122), UniquePtrFuncNameInferenceTestObjectPropertyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestObjectPropertyTest>, UniquePtrFuncNameInferenceTestObjectPropertyTest>(TestFactoryImpl::<FuncNameInferenceTestObjectPropertyTest>::new_func_name_inference_test_object_property_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectProperty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 122), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 122), UniquePtrFuncNameInferenceTestObjectPropertyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestObjectPropertyTest>(TestFactoryImpl::<FuncNameInferenceTestObjectPropertyTest>::new_func_name_inference_test_object_property_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -629,7 +599,7 @@ pub static FUNC_NAME_INFERENCE_TEST_OBJECT_PROPERTY_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestObjectPropertyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestObjectPropertyTestVtable {
         destroy: FuncNameInferenceTestObjectPropertyTest::destroy,
         delete: |p0| unsafe {
@@ -651,13 +621,10 @@ pub struct FuncNameInferenceTestInConstructorTest {
 
 impl FuncNameInferenceTestInConstructorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function MyClass() {\n  this.method1 = function() { return 1; }\n  this.method2 = function() { return 2; }\n}".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function MyClass() {\n  this.method1 = function() { return 1; }\n  this.method2 = function() { return 2; }\n}".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -677,7 +644,7 @@ pub static FUNC_NAME_INFERENCE_TEST_IN_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_func_name_inference_test_in_constructor_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_IN_CONSTRUCTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InConstructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 135), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 135), UniquePtrFuncNameInferenceTestInConstructorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestInConstructorTest>, UniquePtrFuncNameInferenceTestInConstructorTest>(TestFactoryImpl::<FuncNameInferenceTestInConstructorTest>::new_func_name_inference_test_in_constructor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InConstructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 135), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 135), UniquePtrFuncNameInferenceTestInConstructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestInConstructorTest>(TestFactoryImpl::<FuncNameInferenceTestInConstructorTest>::new_func_name_inference_test_in_constructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -707,7 +674,7 @@ pub static FUNC_NAME_INFERENCE_TEST_IN_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestInConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestInConstructorTestVtable {
         destroy: FuncNameInferenceTestInConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -729,13 +696,10 @@ pub struct FuncNameInferenceTestFactoryTest {
 
 impl FuncNameInferenceTestFactoryTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function createMyObj() {\n  var obj = {};\n  obj.method1 = function() { return 1; }\n  obj.method2 = function() { return 2; }\n  return obj;\n}".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function createMyObj() {\n  var obj = {};\n  obj.method1 = function() { return 1; }\n  obj.method2 = function() { return 2; }\n  return obj;\n}".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -756,12 +720,12 @@ pub static FUNC_NAME_INFERENCE_TEST_FACTORY_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_func_name_inference_test_factory_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_FACTORY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Factory".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -779,10 +743,7 @@ pub unsafe fn start_func_name_inference_test_factory_test_test_info() {
                 148,
             ),
             UniquePtrFuncNameInferenceTestFactoryTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FuncNameInferenceTestFactoryTest>,
-                    UniquePtrFuncNameInferenceTestFactoryTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestFactoryTest>(
                     TestFactoryImpl::<FuncNameInferenceTestFactoryTest>::new_func_name_inference_test_factory_test(),
                 ))
                 .0,
@@ -817,7 +778,7 @@ pub static FUNC_NAME_INFERENCE_TEST_FACTORY_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestFactoryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestFactoryTestVtable {
         destroy: FuncNameInferenceTestFactoryTest::destroy,
         delete: |p0| unsafe {
@@ -839,13 +800,10 @@ pub struct FuncNameInferenceTestStaticTest {
 
 impl FuncNameInferenceTestStaticTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function MyClass() {}\nMyClass.static1 = function() { return 1; }\nMyClass.static2 = function() { return 2; }\nMyClass.MyInnerClass = {}\nMyClass.MyInnerClass.static3 = function() { return 3; }\nMyClass.MyInnerClass.static4 = function() { return 4; }".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function MyClass() {}\nMyClass.static1 = function() { return 1; }\nMyClass.static2 = function() { return 2; }\nMyClass.MyInnerClass = {}\nMyClass.MyInnerClass.static3 = function() { return 3; }\nMyClass.MyInnerClass.static4 = function() { return 4; }".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -878,12 +836,12 @@ pub static FUNC_NAME_INFERENCE_TEST_STATIC_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_func_name_inference_test_static_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_STATIC_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Static".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -901,10 +859,7 @@ pub unsafe fn start_func_name_inference_test_static_test_test_info() {
                 163,
             ),
             UniquePtrFuncNameInferenceTestStaticTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FuncNameInferenceTestStaticTest>,
-                    UniquePtrFuncNameInferenceTestStaticTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestStaticTest>(
                     TestFactoryImpl::<FuncNameInferenceTestStaticTest>::new_func_name_inference_test_static_test(),
                 ))
                 .0,
@@ -939,7 +894,7 @@ pub static FUNC_NAME_INFERENCE_TEST_STATIC_TEST_VTABLE: rt::Const<
     (rt::VTable<FuncNameInferenceTestStaticTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestStaticTestVtable {
         destroy: FuncNameInferenceTestStaticTest::destroy,
         delete: |p0| unsafe {
@@ -961,13 +916,10 @@ pub struct FuncNameInferenceTestPrototypeTest {
 
 impl FuncNameInferenceTestPrototypeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function MyClass() {}\nMyClass.prototype.method1 = function() { return 1; }\nMyClass.prototype.method2 = function() { return 2; }\nMyClass.MyInnerClass = function() {}\nMyClass.MyInnerClass.prototype.method3 = function() { return 3; }\nMyClass.MyInnerClass.prototype.method4 = function() { return 4; }".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function MyClass() {}\nMyClass.prototype.method1 = function() { return 1; }\nMyClass.prototype.method2 = function() { return 2; }\nMyClass.MyInnerClass = function() {}\nMyClass.MyInnerClass.prototype.method3 = function() { return 3; }\nMyClass.MyInnerClass.prototype.method4 = function() { return 4; }".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1000,12 +952,12 @@ pub static FUNC_NAME_INFERENCE_TEST_PROTOTYPE_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_func_name_inference_test_prototype_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_PROTOTYPE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Prototype".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1023,10 +975,7 @@ pub unsafe fn start_func_name_inference_test_prototype_test_test_info() {
                 180,
             ),
             UniquePtrFuncNameInferenceTestPrototypeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FuncNameInferenceTestPrototypeTest>,
-                    UniquePtrFuncNameInferenceTestPrototypeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestPrototypeTest>(
                     TestFactoryImpl::<FuncNameInferenceTestPrototypeTest>::new_func_name_inference_test_prototype_test(
                     ),
                 ))
@@ -1062,7 +1011,7 @@ pub static FUNC_NAME_INFERENCE_TEST_PROTOTYPE_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestPrototypeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestPrototypeTestVtable {
         destroy: FuncNameInferenceTestPrototypeTest::destroy,
         delete: |p0| unsafe {
@@ -1084,13 +1033,10 @@ pub struct FuncNameInferenceTestObjectLiteralTest {
 
 impl FuncNameInferenceTestObjectLiteralTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function MyClass() {}\nMyClass.prototype = {\n  method1: function() { return 1; },\n  method2: function() { return 2; } }".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function MyClass() {}\nMyClass.prototype = {\n  method1: function() { return 1; },\n  method2: function() { return 2; } }".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1110,7 +1056,7 @@ pub static FUNC_NAME_INFERENCE_TEST_OBJECT_LITERAL_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_func_name_inference_test_object_literal_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_OBJECT_LITERAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteral".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 197)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 197), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 197), UniquePtrFuncNameInferenceTestObjectLiteralTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestObjectLiteralTest>, UniquePtrFuncNameInferenceTestObjectLiteralTest>(TestFactoryImpl::<FuncNameInferenceTestObjectLiteralTest>::new_func_name_inference_test_object_literal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteral".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 197)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 197), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 197), UniquePtrFuncNameInferenceTestObjectLiteralTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestObjectLiteralTest>(TestFactoryImpl::<FuncNameInferenceTestObjectLiteralTest>::new_func_name_inference_test_object_literal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1140,7 +1086,7 @@ pub static FUNC_NAME_INFERENCE_TEST_OBJECT_LITERAL_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestObjectLiteralTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestObjectLiteralTestVtable {
         destroy: FuncNameInferenceTestObjectLiteralTest::destroy,
         delete: |p0| unsafe {
@@ -1162,13 +1108,10 @@ pub struct FuncNameInferenceTestUpperCaseClassTest {
 
 impl FuncNameInferenceTestUpperCaseClassTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"'use strict';\nclass MyClass {\n  constructor() {\n    this.value = 1;\n  }\n  method() {\n    this.value = 2;\n  }\n}".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"'use strict';\nclass MyClass {\n  constructor() {\n    this.value = 1;\n  }\n  method() {\n    this.value = 2;\n  }\n}".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1188,7 +1131,7 @@ pub static FUNC_NAME_INFERENCE_TEST_UPPER_CASE_CLASS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_func_name_inference_test_upper_case_class_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_UPPER_CASE_CLASS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UpperCaseClass".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 210), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 210), UniquePtrFuncNameInferenceTestUpperCaseClassTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestUpperCaseClassTest>, UniquePtrFuncNameInferenceTestUpperCaseClassTest>(TestFactoryImpl::<FuncNameInferenceTestUpperCaseClassTest>::new_func_name_inference_test_upper_case_class_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UpperCaseClass".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 210), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 210), UniquePtrFuncNameInferenceTestUpperCaseClassTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestUpperCaseClassTest>(TestFactoryImpl::<FuncNameInferenceTestUpperCaseClassTest>::new_func_name_inference_test_upper_case_class_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1218,7 +1161,7 @@ pub static FUNC_NAME_INFERENCE_TEST_UPPER_CASE_CLASS_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestUpperCaseClassTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestUpperCaseClassTestVtable {
         destroy: FuncNameInferenceTestUpperCaseClassTest::destroy,
         delete: |p0| unsafe {
@@ -1240,13 +1183,10 @@ pub struct FuncNameInferenceTestLowerCaseClassTest {
 
 impl FuncNameInferenceTestLowerCaseClassTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"'use strict';\nclass myclass {\n  constructor() {\n    this.value = 1;\n  }\n  method() {\n    this.value = 2;\n  }\n}".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"'use strict';\nclass myclass {\n  constructor() {\n    this.value = 1;\n  }\n  method() {\n    this.value = 2;\n  }\n}".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1266,7 +1206,7 @@ pub static FUNC_NAME_INFERENCE_TEST_LOWER_CASE_CLASS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_func_name_inference_test_lower_case_class_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_LOWER_CASE_CLASS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LowerCaseClass".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 227)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 227), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 227), UniquePtrFuncNameInferenceTestLowerCaseClassTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestLowerCaseClassTest>, UniquePtrFuncNameInferenceTestLowerCaseClassTest>(TestFactoryImpl::<FuncNameInferenceTestLowerCaseClassTest>::new_func_name_inference_test_lower_case_class_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LowerCaseClass".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 227)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 227), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 227), UniquePtrFuncNameInferenceTestLowerCaseClassTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestLowerCaseClassTest>(TestFactoryImpl::<FuncNameInferenceTestLowerCaseClassTest>::new_func_name_inference_test_lower_case_class_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1296,7 +1236,7 @@ pub static FUNC_NAME_INFERENCE_TEST_LOWER_CASE_CLASS_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestLowerCaseClassTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestLowerCaseClassTestVtable {
         destroy: FuncNameInferenceTestLowerCaseClassTest::destroy,
         delete: |p0| unsafe {
@@ -1318,13 +1258,10 @@ pub struct FuncNameInferenceTestAsParameterTest {
 
 impl FuncNameInferenceTestAsParameterTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function f1(a) { return a(); }\nfunction f2(a, b) { return a() + b(); }\nvar result1 = f1(function() { return 1; })\nvar result2 = f2(function() { return 2; }, function() { return 3; })".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function f1(a) { return a(); }\nfunction f2(a, b) { return a() + b(); }\nvar result1 = f1(function() { return 1; })\nvar result2 = f2(function() { return 2; }, function() { return 3; })".as_ptr());
         // Can't infer names here.
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
@@ -1351,7 +1288,7 @@ pub static FUNC_NAME_INFERENCE_TEST_AS_PARAMETER_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_func_name_inference_test_as_parameter_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_AS_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AsParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 244), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 244), UniquePtrFuncNameInferenceTestAsParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestAsParameterTest>, UniquePtrFuncNameInferenceTestAsParameterTest>(TestFactoryImpl::<FuncNameInferenceTestAsParameterTest>::new_func_name_inference_test_as_parameter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AsParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 244), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 244), UniquePtrFuncNameInferenceTestAsParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestAsParameterTest>(TestFactoryImpl::<FuncNameInferenceTestAsParameterTest>::new_func_name_inference_test_as_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1381,7 +1318,7 @@ pub static FUNC_NAME_INFERENCE_TEST_AS_PARAMETER_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestAsParameterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestAsParameterTestVtable {
         destroy: FuncNameInferenceTestAsParameterTest::destroy,
         delete: |p0| unsafe {
@@ -1403,15 +1340,12 @@ pub struct FuncNameInferenceTestMultipleFuncsConditionalTest {
 
 impl FuncNameInferenceTestMultipleFuncsConditionalTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"var x = 0;\nfun1 = x ?\n    function() { return 1; } :\n    function() { return 2; }".as_ptr(),
@@ -1436,7 +1370,7 @@ pub static FUNC_NAME_INFERENCE_TEST_MULTIPLE_FUNCS_CONDITIONAL_TEST_TEST_INFO: r
 
 pub unsafe fn start_func_name_inference_test_multiple_funcs_conditional_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_MULTIPLE_FUNCS_CONDITIONAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleFuncsConditional".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 259)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 259), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 259), UniquePtrFuncNameInferenceTestMultipleFuncsConditionalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestMultipleFuncsConditionalTest>, UniquePtrFuncNameInferenceTestMultipleFuncsConditionalTest>(TestFactoryImpl::<FuncNameInferenceTestMultipleFuncsConditionalTest>::new_func_name_inference_test_multiple_funcs_conditional_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleFuncsConditional".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 259)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 259), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 259), UniquePtrFuncNameInferenceTestMultipleFuncsConditionalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestMultipleFuncsConditionalTest>(TestFactoryImpl::<FuncNameInferenceTestMultipleFuncsConditionalTest>::new_func_name_inference_test_multiple_funcs_conditional_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1466,7 +1400,7 @@ pub static FUNC_NAME_INFERENCE_TEST_MULTIPLE_FUNCS_CONDITIONAL_TEST_VTABLE: rt::
     rt::VTable<FuncNameInferenceTestMultipleFuncsConditionalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestMultipleFuncsConditionalTestVtable {
         destroy: FuncNameInferenceTestMultipleFuncsConditionalTest::destroy,
         delete: |p0| unsafe {
@@ -1488,13 +1422,10 @@ pub struct FuncNameInferenceTestMultipleFuncsInLiteralTest {
 
 impl FuncNameInferenceTestMultipleFuncsInLiteralTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"var x = 0;\nfunction MyClass() {}\nMyClass.prototype = {\n  method1: x ? function() { return 1; } :\n               function() { return 2; } }".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"var x = 0;\nfunction MyClass() {}\nMyClass.prototype = {\n  method1: x ? function() { return 1; } :\n               function() { return 2; } }".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1515,7 +1446,7 @@ pub static FUNC_NAME_INFERENCE_TEST_MULTIPLE_FUNCS_IN_LITERAL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_func_name_inference_test_multiple_funcs_in_literal_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_MULTIPLE_FUNCS_IN_LITERAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleFuncsInLiteral".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 271), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 271), UniquePtrFuncNameInferenceTestMultipleFuncsInLiteralTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestMultipleFuncsInLiteralTest>, UniquePtrFuncNameInferenceTestMultipleFuncsInLiteralTest>(TestFactoryImpl::<FuncNameInferenceTestMultipleFuncsInLiteralTest>::new_func_name_inference_test_multiple_funcs_in_literal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleFuncsInLiteral".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 271), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 271), UniquePtrFuncNameInferenceTestMultipleFuncsInLiteralTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestMultipleFuncsInLiteralTest>(TestFactoryImpl::<FuncNameInferenceTestMultipleFuncsInLiteralTest>::new_func_name_inference_test_multiple_funcs_in_literal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1545,7 +1476,7 @@ pub static FUNC_NAME_INFERENCE_TEST_MULTIPLE_FUNCS_IN_LITERAL_TEST_VTABLE: rt::C
     rt::VTable<FuncNameInferenceTestMultipleFuncsInLiteralTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestMultipleFuncsInLiteralTestVtable {
         destroy: FuncNameInferenceTestMultipleFuncsInLiteralTest::destroy,
         delete: |p0| unsafe {
@@ -1567,13 +1498,10 @@ pub struct FuncNameInferenceTestAnonymousInAnonymousClosure1Test {
 
 impl FuncNameInferenceTestAnonymousInAnonymousClosure1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function() {\n  (function() {\n      var a = 1;\n      return;\n  })();\n  var b = function() {\n      var c = 1;\n      return;\n  };\n})();".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function() {\n  (function() {\n      var a = 1;\n      return;\n  })();\n  var b = function() {\n      var c = 1;\n      return;\n  };\n})();".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1588,40 +1516,7 @@ pub static FUNC_NAME_INFERENCE_TEST_ANONYMOUS_IN_ANONYMOUS_CLOSURE1_TEST_TEST_IN
 
 pub unsafe fn start_func_name_inference_test_anonymous_in_anonymous_closure1_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_ANONYMOUS_IN_ANONYMOUS_CLOSURE1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AnonymousInAnonymousClosure1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                285,
-            ))
-            .0,
-            get_type_id_func_name_inference_test(),
-            SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                285,
-            ),
-            SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                285,
-            ),
-            UniquePtrFuncNameInferenceTestAnonymousInAnonymousClosure1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FuncNameInferenceTestAnonymousInAnonymousClosure1Test>,
-                    UniquePtrFuncNameInferenceTestAnonymousInAnonymousClosure1Test,
-                >(TestFactoryImpl::<
-                    FuncNameInferenceTestAnonymousInAnonymousClosure1Test,
-                >::new_func_name_inference_test_anonymous_in_anonymous_closure1_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AnonymousInAnonymousClosure1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 285)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 285), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 285), UniquePtrFuncNameInferenceTestAnonymousInAnonymousClosure1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestAnonymousInAnonymousClosure1Test>(TestFactoryImpl::<FuncNameInferenceTestAnonymousInAnonymousClosure1Test>::new_func_name_inference_test_anonymous_in_anonymous_closure1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1653,7 +1548,7 @@ pub static FUNC_NAME_INFERENCE_TEST_ANONYMOUS_IN_ANONYMOUS_CLOSURE1_TEST_VTABLE:
     rt::VTable<FuncNameInferenceTestAnonymousInAnonymousClosure1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestAnonymousInAnonymousClosure1TestVtable {
         destroy: FuncNameInferenceTestAnonymousInAnonymousClosure1Test::destroy,
         delete: |p0| unsafe {
@@ -1675,15 +1570,12 @@ pub struct FuncNameInferenceTestAnonymousInAnonymousClosure2Test {
 
 impl FuncNameInferenceTestAnonymousInAnonymousClosure2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"(function() {\n  (function() {\n      var a = 1;\n      return;\n  })();\n  var c = 1;\n})();".as_ptr(),
@@ -1702,40 +1594,7 @@ pub static FUNC_NAME_INFERENCE_TEST_ANONYMOUS_IN_ANONYMOUS_CLOSURE2_TEST_TEST_IN
 
 pub unsafe fn start_func_name_inference_test_anonymous_in_anonymous_closure2_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_ANONYMOUS_IN_ANONYMOUS_CLOSURE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AnonymousInAnonymousClosure2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                302,
-            ))
-            .0,
-            get_type_id_func_name_inference_test(),
-            SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                302,
-            ),
-            SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
-                302,
-            ),
-            UniquePtrFuncNameInferenceTestAnonymousInAnonymousClosure2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FuncNameInferenceTestAnonymousInAnonymousClosure2Test>,
-                    UniquePtrFuncNameInferenceTestAnonymousInAnonymousClosure2Test,
-                >(TestFactoryImpl::<
-                    FuncNameInferenceTestAnonymousInAnonymousClosure2Test,
-                >::new_func_name_inference_test_anonymous_in_anonymous_closure2_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AnonymousInAnonymousClosure2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 302)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 302), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 302), UniquePtrFuncNameInferenceTestAnonymousInAnonymousClosure2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestAnonymousInAnonymousClosure2Test>(TestFactoryImpl::<FuncNameInferenceTestAnonymousInAnonymousClosure2Test>::new_func_name_inference_test_anonymous_in_anonymous_closure2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1767,7 +1626,7 @@ pub static FUNC_NAME_INFERENCE_TEST_ANONYMOUS_IN_ANONYMOUS_CLOSURE2_TEST_VTABLE:
     rt::VTable<FuncNameInferenceTestAnonymousInAnonymousClosure2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestAnonymousInAnonymousClosure2TestVtable {
         destroy: FuncNameInferenceTestAnonymousInAnonymousClosure2Test::destroy,
         delete: |p0| unsafe {
@@ -1789,15 +1648,12 @@ pub struct FuncNameInferenceTestNamedInAnonymousClosureTest {
 
 impl FuncNameInferenceTestNamedInAnonymousClosureTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"var foo = function() {\n  (function named() {\n      var a = 1;\n  })();\n  var c = 1;\n  return;\n};"
@@ -1817,7 +1673,7 @@ pub static FUNC_NAME_INFERENCE_TEST_NAMED_IN_ANONYMOUS_CLOSURE_TEST_TEST_INFO: r
 
 pub unsafe fn start_func_name_inference_test_named_in_anonymous_closure_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_NAMED_IN_ANONYMOUS_CLOSURE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NamedInAnonymousClosure".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 316)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 316), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 316), UniquePtrFuncNameInferenceTestNamedInAnonymousClosureTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestNamedInAnonymousClosureTest>, UniquePtrFuncNameInferenceTestNamedInAnonymousClosureTest>(TestFactoryImpl::<FuncNameInferenceTestNamedInAnonymousClosureTest>::new_func_name_inference_test_named_in_anonymous_closure_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NamedInAnonymousClosure".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 316)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 316), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 316), UniquePtrFuncNameInferenceTestNamedInAnonymousClosureTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestNamedInAnonymousClosureTest>(TestFactoryImpl::<FuncNameInferenceTestNamedInAnonymousClosureTest>::new_func_name_inference_test_named_in_anonymous_closure_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1847,7 +1703,7 @@ pub static FUNC_NAME_INFERENCE_TEST_NAMED_IN_ANONYMOUS_CLOSURE_TEST_VTABLE: rt::
     rt::VTable<FuncNameInferenceTestNamedInAnonymousClosureTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestNamedInAnonymousClosureTestVtable {
         destroy: FuncNameInferenceTestNamedInAnonymousClosureTest::destroy,
         delete: |p0| unsafe {
@@ -1870,13 +1726,10 @@ pub struct FuncNameInferenceTestIssue380Test {
 
 impl FuncNameInferenceTestIssue380Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function a() {\nvar result = function(p,a,c,k,e,d){return p}(\"if blah blah\",62,1976,'a|b'.split('|'),0,{})\n}".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function a() {\nvar result = function(p,a,c,k,e,d){return p}(\"if blah blah\",62,1976,'a|b'.split('|'),0,{})\n}".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1891,12 +1744,12 @@ pub static FUNC_NAME_INFERENCE_TEST_ISSUE380_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_func_name_inference_test_issue380_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_ISSUE380_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Issue380".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1914,10 +1767,7 @@ pub unsafe fn start_func_name_inference_test_issue380_test_test_info() {
                 331,
             ),
             UniquePtrFuncNameInferenceTestIssue380Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FuncNameInferenceTestIssue380Test>,
-                    UniquePtrFuncNameInferenceTestIssue380Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestIssue380Test>(
                     TestFactoryImpl::<FuncNameInferenceTestIssue380Test>::new_func_name_inference_test_issue380_test(),
                 ))
                 .0,
@@ -1953,7 +1803,7 @@ pub static FUNC_NAME_INFERENCE_TEST_ISSUE380_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestIssue380TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestIssue380TestVtable {
         destroy: FuncNameInferenceTestIssue380Test::destroy,
         delete: |p0| unsafe {
@@ -1975,13 +1825,10 @@ pub struct FuncNameInferenceTestMultipleAssignmentsTest {
 
 impl FuncNameInferenceTestMultipleAssignmentsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"var fun1 = fun2 = function () { return 1; }\nvar bar1 = bar2 = bar3 = function () { return 2; }\nfoo1 = foo2 = function () { return 3; }\nbaz1 = baz2 = baz3 = function () { return 4; }".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"var fun1 = fun2 = function () { return 1; }\nvar bar1 = bar2 = bar3 = function () { return 2; }\nfoo1 = foo2 = function () { return 3; }\nbaz1 = baz2 = baz3 = function () { return 4; }".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2013,7 +1860,7 @@ pub static FUNC_NAME_INFERENCE_TEST_MULTIPLE_ASSIGNMENTS_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_func_name_inference_test_multiple_assignments_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_MULTIPLE_ASSIGNMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleAssignments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 343)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 343), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 343), UniquePtrFuncNameInferenceTestMultipleAssignmentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestMultipleAssignmentsTest>, UniquePtrFuncNameInferenceTestMultipleAssignmentsTest>(TestFactoryImpl::<FuncNameInferenceTestMultipleAssignmentsTest>::new_func_name_inference_test_multiple_assignments_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleAssignments".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 343)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 343), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 343), UniquePtrFuncNameInferenceTestMultipleAssignmentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestMultipleAssignmentsTest>(TestFactoryImpl::<FuncNameInferenceTestMultipleAssignmentsTest>::new_func_name_inference_test_multiple_assignments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2043,7 +1890,7 @@ pub static FUNC_NAME_INFERENCE_TEST_MULTIPLE_ASSIGNMENTS_TEST_VTABLE: rt::Const<
     rt::VTable<FuncNameInferenceTestMultipleAssignmentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestMultipleAssignmentsTestVtable {
         destroy: FuncNameInferenceTestMultipleAssignmentsTest::destroy,
         delete: |p0| unsafe {
@@ -2065,13 +1912,10 @@ pub struct FuncNameInferenceTestAsConstructorParameterTest {
 
 impl FuncNameInferenceTestAsConstructorParameterTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function Foo() {}\nvar foo = new Foo(function() { return 1; })\nvar bar = new Foo(function() { return 2; }, function() { return 3; })".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function Foo() {}\nvar foo = new Foo(function() { return 1; })\nvar bar = new Foo(function() { return 2; }, function() { return 3; })".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2098,7 +1942,7 @@ pub static FUNC_NAME_INFERENCE_TEST_AS_CONSTRUCTOR_PARAMETER_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_func_name_inference_test_as_constructor_parameter_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_AS_CONSTRUCTOR_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AsConstructorParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 358)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 358), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 358), UniquePtrFuncNameInferenceTestAsConstructorParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestAsConstructorParameterTest>, UniquePtrFuncNameInferenceTestAsConstructorParameterTest>(TestFactoryImpl::<FuncNameInferenceTestAsConstructorParameterTest>::new_func_name_inference_test_as_constructor_parameter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AsConstructorParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 358)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 358), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 358), UniquePtrFuncNameInferenceTestAsConstructorParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestAsConstructorParameterTest>(TestFactoryImpl::<FuncNameInferenceTestAsConstructorParameterTest>::new_func_name_inference_test_as_constructor_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2128,7 +1972,7 @@ pub static FUNC_NAME_INFERENCE_TEST_AS_CONSTRUCTOR_PARAMETER_TEST_VTABLE: rt::Co
     rt::VTable<FuncNameInferenceTestAsConstructorParameterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestAsConstructorParameterTestVtable {
         destroy: FuncNameInferenceTestAsConstructorParameterTest::destroy,
         delete: |p0| unsafe {
@@ -2150,13 +1994,10 @@ pub struct FuncNameInferenceTestFactoryHashmapTest {
 
 impl FuncNameInferenceTestFactoryHashmapTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function createMyObj() {\n  var obj = {};\n  obj[\"method1\"] = function() { return 1; }\n  obj[\"method2\"] = function() { return 2; }\n  return obj;\n}".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function createMyObj() {\n  var obj = {};\n  obj[\"method1\"] = function() { return 1; }\n  obj[\"method2\"] = function() { return 2; }\n  return obj;\n}".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2176,7 +2017,7 @@ pub static FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_func_name_inference_test_factory_hashmap_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FactoryHashmap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 371)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 371), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 371), UniquePtrFuncNameInferenceTestFactoryHashmapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestFactoryHashmapTest>, UniquePtrFuncNameInferenceTestFactoryHashmapTest>(TestFactoryImpl::<FuncNameInferenceTestFactoryHashmapTest>::new_func_name_inference_test_factory_hashmap_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FactoryHashmap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 371)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 371), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 371), UniquePtrFuncNameInferenceTestFactoryHashmapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestFactoryHashmapTest>(TestFactoryImpl::<FuncNameInferenceTestFactoryHashmapTest>::new_func_name_inference_test_factory_hashmap_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2206,7 +2047,7 @@ pub static FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestFactoryHashmapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestFactoryHashmapTestVtable {
         destroy: FuncNameInferenceTestFactoryHashmapTest::destroy,
         delete: |p0| unsafe {
@@ -2228,13 +2069,10 @@ pub struct FuncNameInferenceTestFactoryHashmapVariableTest {
 
 impl FuncNameInferenceTestFactoryHashmapVariableTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function createMyObj() {\n  var obj = {};\n  var methodName = \"method1\";\n  obj[methodName] = function() { return 1; }\n  methodName = \"method2\";\n  obj[methodName] = function() { return 2; }\n  return obj;\n}".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function createMyObj() {\n  var obj = {};\n  var methodName = \"method1\";\n  obj[methodName] = function() { return 1; }\n  methodName = \"method2\";\n  obj[methodName] = function() { return 2; }\n  return obj;\n}".as_ptr());
         // Can't infer function names statically.
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
@@ -2256,7 +2094,7 @@ pub static FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_VARIABLE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_func_name_inference_test_factory_hashmap_variable_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_VARIABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FactoryHashmapVariable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 386)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 386), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 386), UniquePtrFuncNameInferenceTestFactoryHashmapVariableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestFactoryHashmapVariableTest>, UniquePtrFuncNameInferenceTestFactoryHashmapVariableTest>(TestFactoryImpl::<FuncNameInferenceTestFactoryHashmapVariableTest>::new_func_name_inference_test_factory_hashmap_variable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FactoryHashmapVariable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 386)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 386), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 386), UniquePtrFuncNameInferenceTestFactoryHashmapVariableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestFactoryHashmapVariableTest>(TestFactoryImpl::<FuncNameInferenceTestFactoryHashmapVariableTest>::new_func_name_inference_test_factory_hashmap_variable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2286,7 +2124,7 @@ pub static FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_VARIABLE_TEST_VTABLE: rt::Co
     rt::VTable<FuncNameInferenceTestFactoryHashmapVariableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestFactoryHashmapVariableTestVtable {
         destroy: FuncNameInferenceTestFactoryHashmapVariableTest::destroy,
         delete: |p0| unsafe {
@@ -2308,13 +2146,10 @@ pub struct FuncNameInferenceTestFactoryHashmapConditionalTest {
 
 impl FuncNameInferenceTestFactoryHashmapConditionalTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function createMyObj() {\n  var obj = {};\n  obj[0 ? \"method1\" : \"method2\"] = function() { return 1; }\n  return obj;\n}".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"function createMyObj() {\n  var obj = {};\n  obj[0 ? \"method1\" : \"method2\"] = function() { return 1; }\n  return obj;\n}".as_ptr());
         // Can't infer the function name statically.
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
@@ -2330,7 +2165,7 @@ pub static FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_CONDITIONAL_TEST_TEST_INFO: 
 
 pub unsafe fn start_func_name_inference_test_factory_hashmap_conditional_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_CONDITIONAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FactoryHashmapConditional".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 404)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 404), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 404), UniquePtrFuncNameInferenceTestFactoryHashmapConditionalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestFactoryHashmapConditionalTest>, UniquePtrFuncNameInferenceTestFactoryHashmapConditionalTest>(TestFactoryImpl::<FuncNameInferenceTestFactoryHashmapConditionalTest>::new_func_name_inference_test_factory_hashmap_conditional_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FactoryHashmapConditional".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 404)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 404), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 404), UniquePtrFuncNameInferenceTestFactoryHashmapConditionalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestFactoryHashmapConditionalTest>(TestFactoryImpl::<FuncNameInferenceTestFactoryHashmapConditionalTest>::new_func_name_inference_test_factory_hashmap_conditional_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2360,7 +2195,7 @@ pub static FUNC_NAME_INFERENCE_TEST_FACTORY_HASHMAP_CONDITIONAL_TEST_VTABLE: rt:
     rt::VTable<FuncNameInferenceTestFactoryHashmapConditionalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestFactoryHashmapConditionalTestVtable {
         destroy: FuncNameInferenceTestFactoryHashmapConditionalTest::destroy,
         delete: |p0| unsafe {
@@ -2382,15 +2217,12 @@ pub struct FuncNameInferenceTestGlobalAssignmentAndCallTest {
 
 impl FuncNameInferenceTestGlobalAssignmentAndCallTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"var Foo = function() {\n  return 1;\n}();\nvar Baz = Bar = function() {\n  return 2;\n}".as_ptr(),
@@ -2417,7 +2249,7 @@ pub static FUNC_NAME_INFERENCE_TEST_GLOBAL_ASSIGNMENT_AND_CALL_TEST_TEST_INFO: r
 
 pub unsafe fn start_func_name_inference_test_global_assignment_and_call_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_GLOBAL_ASSIGNMENT_AND_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GlobalAssignmentAndCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 418), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 418), UniquePtrFuncNameInferenceTestGlobalAssignmentAndCallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestGlobalAssignmentAndCallTest>, UniquePtrFuncNameInferenceTestGlobalAssignmentAndCallTest>(TestFactoryImpl::<FuncNameInferenceTestGlobalAssignmentAndCallTest>::new_func_name_inference_test_global_assignment_and_call_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GlobalAssignmentAndCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 418), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 418), UniquePtrFuncNameInferenceTestGlobalAssignmentAndCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestGlobalAssignmentAndCallTest>(TestFactoryImpl::<FuncNameInferenceTestGlobalAssignmentAndCallTest>::new_func_name_inference_test_global_assignment_and_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2447,7 +2279,7 @@ pub static FUNC_NAME_INFERENCE_TEST_GLOBAL_ASSIGNMENT_AND_CALL_TEST_VTABLE: rt::
     rt::VTable<FuncNameInferenceTestGlobalAssignmentAndCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestGlobalAssignmentAndCallTestVtable {
         destroy: FuncNameInferenceTestGlobalAssignmentAndCallTest::destroy,
         delete: |p0| unsafe {
@@ -2469,13 +2301,10 @@ pub struct FuncNameInferenceTestAssignmentAndCallTest {
 
 impl FuncNameInferenceTestAssignmentAndCallTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function Enclosing() {\n  var Foo;\n  Foo = function() {\n    return 1;\n  }();\n  var Baz = Bar = function() {\n    return 2;\n  }\n})();".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function Enclosing() {\n  var Foo;\n  Foo = function() {\n    return 1;\n  }();\n  var Baz = Bar = function() {\n    return 2;\n  }\n})();".as_ptr());
         // The inferred name is empty, because this is an assignment of a result.
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
@@ -2499,7 +2328,7 @@ pub static FUNC_NAME_INFERENCE_TEST_ASSIGNMENT_AND_CALL_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_func_name_inference_test_assignment_and_call_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_ASSIGNMENT_AND_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssignmentAndCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 434)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 434), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 434), UniquePtrFuncNameInferenceTestAssignmentAndCallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestAssignmentAndCallTest>, UniquePtrFuncNameInferenceTestAssignmentAndCallTest>(TestFactoryImpl::<FuncNameInferenceTestAssignmentAndCallTest>::new_func_name_inference_test_assignment_and_call_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssignmentAndCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 434)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 434), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 434), UniquePtrFuncNameInferenceTestAssignmentAndCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestAssignmentAndCallTest>(TestFactoryImpl::<FuncNameInferenceTestAssignmentAndCallTest>::new_func_name_inference_test_assignment_and_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2529,7 +2358,7 @@ pub static FUNC_NAME_INFERENCE_TEST_ASSIGNMENT_AND_CALL_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestAssignmentAndCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestAssignmentAndCallTestVtable {
         destroy: FuncNameInferenceTestAssignmentAndCallTest::destroy,
         delete: |p0| unsafe {
@@ -2551,13 +2380,10 @@ pub struct FuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest {
 
 impl FuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function () {\n    var EventSource = function () { };\n    EventSource.prototype.addListener = function () {\n        return 2012;\n    };\n    this.PublicEventSource = EventSource;\n})();".as_ptr());
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function () {\n    var EventSource = function () { };\n    EventSource.prototype.addListener = function () {\n        return 2012;\n    };\n    this.PublicEventSource = EventSource;\n})();".as_ptr());
         FuncNameInferenceTest::check_function_name(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2573,7 +2399,7 @@ pub static FUNC_NAME_INFERENCE_TEST_METHOD_ASSIGNMENT_IN_ANONYMOUS_FUNCTION_CALL
 
 pub unsafe fn start_func_name_inference_test_method_assignment_in_anonymous_function_call_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_METHOD_ASSIGNMENT_IN_ANONYMOUS_FUNCTION_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MethodAssignmentInAnonymousFunctionCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 455)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 455), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 455), UniquePtrFuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest>, UniquePtrFuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest>(TestFactoryImpl::<FuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest>::new_func_name_inference_test_method_assignment_in_anonymous_function_call_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MethodAssignmentInAnonymousFunctionCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 455)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 455), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 455), UniquePtrFuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest>(TestFactoryImpl::<FuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest>::new_func_name_inference_test_method_assignment_in_anonymous_function_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2606,7 +2432,7 @@ pub static FUNC_NAME_INFERENCE_TEST_METHOD_ASSIGNMENT_IN_ANONYMOUS_FUNCTION_CALL
     rt::VTable<FuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTestVtable {
         destroy: FuncNameInferenceTestMethodAssignmentInAnonymousFunctionCallTest::destroy,
         delete: |p0| unsafe {
@@ -2628,15 +2454,12 @@ pub struct FuncNameInferenceTestReturnAnonymousFunctionTest {
 
 impl FuncNameInferenceTestReturnAnonymousFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function() {\n  function wrapCode() {\n    return function () {\n      return 2012;\n    };\n  };\n  var foo = 10;\n  function f() {\n    return wrapCode();\n  }\n  this.ref = f;\n})()".as_ptr());
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&raw const script),
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function() {\n  function wrapCode() {\n    return function () {\n      return 2012;\n    };\n  };\n  var foo = 10;\n  function f() {\n    return wrapCode();\n  }\n  this.ref = f;\n})()".as_ptr());
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&raw const script),
             TestWithContext::v8_context(this as *const TestWithContext),
         ));
         FuncNameInferenceTest::check_function_name(
@@ -2653,7 +2476,7 @@ pub static FUNC_NAME_INFERENCE_TEST_RETURN_ANONYMOUS_FUNCTION_TEST_TEST_INFO: rt
 
 pub unsafe fn start_func_name_inference_test_return_anonymous_function_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_RETURN_ANONYMOUS_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnAnonymousFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 470)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 470), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 470), UniquePtrFuncNameInferenceTestReturnAnonymousFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestReturnAnonymousFunctionTest>, UniquePtrFuncNameInferenceTestReturnAnonymousFunctionTest>(TestFactoryImpl::<FuncNameInferenceTestReturnAnonymousFunctionTest>::new_func_name_inference_test_return_anonymous_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnAnonymousFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 470)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 470), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 470), UniquePtrFuncNameInferenceTestReturnAnonymousFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestReturnAnonymousFunctionTest>(TestFactoryImpl::<FuncNameInferenceTestReturnAnonymousFunctionTest>::new_func_name_inference_test_return_anonymous_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2683,7 +2506,7 @@ pub static FUNC_NAME_INFERENCE_TEST_RETURN_ANONYMOUS_FUNCTION_TEST_VTABLE: rt::C
     rt::VTable<FuncNameInferenceTestReturnAnonymousFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestReturnAnonymousFunctionTestVtable {
         destroy: FuncNameInferenceTestReturnAnonymousFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -2705,15 +2528,12 @@ pub struct FuncNameInferenceTestIgnoreExtendsClauseTest {
 
 impl FuncNameInferenceTestIgnoreExtendsClauseTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function() {\n  var foo = {};\n  foo.C = class {}\n  class D extends foo.C {}\n  foo.bar = function() { return 1; };\n})()".as_ptr());
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&raw const script),
+        let script = FuncNameInferenceTest::compile(this as *mut FuncNameInferenceTest, WithIsolateMixin::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), c"(function() {\n  var foo = {};\n  foo.C = class {}\n  class D extends foo.C {}\n  foo.bar = function() { return 1; };\n})()".as_ptr());
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&raw const script),
             TestWithContext::v8_context(this as *const TestWithContext),
         ));
         FuncNameInferenceTest::check_function_name(
@@ -2729,7 +2549,7 @@ pub static FUNC_NAME_INFERENCE_TEST_IGNORE_EXTENDS_CLAUSE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_func_name_inference_test_ignore_extends_clause_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_IGNORE_EXTENDS_CLAUSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IgnoreExtendsClause".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 490), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 490), UniquePtrFuncNameInferenceTestIgnoreExtendsClauseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestIgnoreExtendsClauseTest>, UniquePtrFuncNameInferenceTestIgnoreExtendsClauseTest>(TestFactoryImpl::<FuncNameInferenceTestIgnoreExtendsClauseTest>::new_func_name_inference_test_ignore_extends_clause_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IgnoreExtendsClause".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 490), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 490), UniquePtrFuncNameInferenceTestIgnoreExtendsClauseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestIgnoreExtendsClauseTest>(TestFactoryImpl::<FuncNameInferenceTestIgnoreExtendsClauseTest>::new_func_name_inference_test_ignore_extends_clause_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2759,7 +2579,7 @@ pub static FUNC_NAME_INFERENCE_TEST_IGNORE_EXTENDS_CLAUSE_TEST_VTABLE: rt::Const
     rt::VTable<FuncNameInferenceTestIgnoreExtendsClauseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestIgnoreExtendsClauseTestVtable {
         destroy: FuncNameInferenceTestIgnoreExtendsClauseTest::destroy,
         delete: |p0| unsafe {
@@ -2781,21 +2601,18 @@ pub struct FuncNameInferenceTestParameterAndArrowTest {
 
 impl FuncNameInferenceTestParameterAndArrowTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let script = FuncNameInferenceTest::compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             c"(function(param) {\n  (() => { return 2017 })();\n})()".as_ptr(),
         );
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&raw const script),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&raw const script),
             TestWithContext::v8_context(this as *const TestWithContext),
         ));
         FuncNameInferenceTest::check_function_name(
@@ -2811,7 +2628,7 @@ pub static FUNC_NAME_INFERENCE_TEST_PARAMETER_AND_ARROW_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_func_name_inference_test_parameter_and_arrow_test_test_info() {
     *FUNC_NAME_INFERENCE_TEST_PARAMETER_AND_ARROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterAndArrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 505)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 505), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 505), UniquePtrFuncNameInferenceTestParameterAndArrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuncNameInferenceTestParameterAndArrowTest>, UniquePtrFuncNameInferenceTestParameterAndArrowTest>(TestFactoryImpl::<FuncNameInferenceTestParameterAndArrowTest>::new_func_name_inference_test_parameter_and_arrow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterAndArrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 505)).0, get_type_id_func_name_inference_test(), SuiteApiResolver::<FuncNameInferenceTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 505), SuiteApiResolver::<FuncNameInferenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(), 505), UniquePtrFuncNameInferenceTestParameterAndArrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuncNameInferenceTestParameterAndArrowTest>(TestFactoryImpl::<FuncNameInferenceTestParameterAndArrowTest>::new_func_name_inference_test_parameter_and_arrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2841,7 +2658,7 @@ pub static FUNC_NAME_INFERENCE_TEST_PARAMETER_AND_ARROW_TEST_VTABLE: rt::Const<(
     rt::VTable<FuncNameInferenceTestParameterAndArrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuncNameInferenceTestParameterAndArrowTestVtable {
         destroy: FuncNameInferenceTestParameterAndArrowTest::destroy,
         delete: |p0| unsafe {

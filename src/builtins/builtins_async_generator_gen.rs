@@ -16,7 +16,6 @@ use crate::lib::type_traits::CallWithSeed;
 use crate::lib::utility::{make_pair, pair};
 use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_async_gen::{AsyncBuiltinsAssembler, AwaitBehavior};
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_44,
@@ -49,37 +48,34 @@ use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_SMI,
 };
 use crate::src::codegen::code_stub_assembler::{AllocationFlag, CodeStubArguments, CodeStubAssembler};
-use crate::src::codegen::define_code_stub_assembler_macros::bind_3;
 use crate::src::codegen::interface_descriptors::{
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_15, ArrayIncludesHoleyDoublesDescriptorParameterIndices_25,
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_26, ArrayIncludesHoleyDoublesDescriptorParameterIndices_34,
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_35, ArrayIncludesHoleyDoublesDescriptorParameterIndices_53,
 };
 use crate::src::codegen::tnode::{
-    BoolT, Int32T, IntegralT, MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3,
-    MachineRepresentationOf, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, Word32T,
+    BoolT, Int32T, MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf,
+    MachineTypeOfHeapObject, MachineTypeOfSmi, MachineTypeOf_2, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode,
 };
 use crate::src::common::globals::{BranchHint, GotoHint};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable,
+    ScopedExceptionHandler, TypedCodeAssemblerVariable, cast,
 };
 use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::{AsyncGeneratorRequest, JSAsyncGeneratorObject, JSGeneratorObject, ResumeMode};
-use crate::src::objects::js_objects::{JSIteratorResult, JSMessageObject, JSObject};
+use crate::src::objects::js_objects::{JSIteratorResult, JSObject};
 use crate::src::objects::js_promise::JSPromise;
+use crate::src::objects::map::Map;
 use crate::src::objects::microtask::{
     AsyncResumeTask, AsyncResumeTaskKind, ObjectTraitsAsyncResumeTask, ObjectTraitsMicrotask,
 };
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::{False, True, Undefined};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::{JSAny, MaybeObject, Union, UnionHeapObject};
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::RootIndex;
 use rt::offset_of;
 
@@ -100,9 +96,9 @@ impl AsyncGeneratorBuiltinsAssembler {
 
     #[inline]
     pub unsafe fn load_generator_state(this: *mut Self, generator: TNode<JSGeneratorObject>) -> TNode<Smi> {
-        CodeStubAssembler::load_object_field_as_smi(
+        CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_generator_object(generator),
+            TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, continuation) as i32,
         )
     }
@@ -132,13 +128,13 @@ impl AsyncGeneratorBuiltinsAssembler {
     pub unsafe fn is_generator_awaiting(this: *mut Self, generator: TNode<JSGeneratorObject>) -> TNode<BoolT> {
         let is_generator_awaiting = CodeStubAssembler::load_object_field(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_generator_object(generator),
+            TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSAsyncGeneratorObject, is_awaiting) as i32,
         );
         CodeStubAssembler::tagged_equal(
             &raw mut (*this).base.base.base,
-            TNode::<UnionHeapObject>::from_t_node_object(is_generator_awaiting),
-            TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+            TNode::from_t_node_object(is_generator_awaiting),
+            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 1,
             )),
@@ -148,12 +144,9 @@ impl AsyncGeneratorBuiltinsAssembler {
 
     #[inline]
     pub unsafe fn set_generator_awaiting(this: *mut Self, generator: TNode<JSGeneratorObject>) {
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_generator_object(generator),
+            TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSAsyncGeneratorObject, is_awaiting) as i32,
             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base.base_code_assembler, 1),
         );
@@ -161,12 +154,9 @@ impl AsyncGeneratorBuiltinsAssembler {
 
     #[inline]
     pub unsafe fn set_generator_not_awaiting(this: *mut Self, generator: TNode<JSGeneratorObject>) {
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_generator_object(generator),
+            TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSAsyncGeneratorObject, is_awaiting) as i32,
             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base.base_code_assembler, 0),
         );
@@ -174,12 +164,9 @@ impl AsyncGeneratorBuiltinsAssembler {
 
     #[inline]
     pub unsafe fn close_generator(this: *mut Self, generator: TNode<JSGeneratorObject>) {
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_generator_object(generator),
+            TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, continuation) as i32,
             CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base.base_code_assembler,
@@ -193,9 +180,9 @@ impl AsyncGeneratorBuiltinsAssembler {
         this: *mut Self,
         generator: TNode<JSGeneratorObject>,
     ) -> TNode<HeapObject> {
-        CodeStubAssembler::load_object_field_as_heap_object(
+        CodeStubAssembler::load_object_field_as::<HeapObject, MachineTypeOfHeapObject>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_generator_object(generator),
+            TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSAsyncGeneratorObject, queue) as i32,
         )
     }
@@ -205,9 +192,9 @@ impl AsyncGeneratorBuiltinsAssembler {
         this: *mut Self,
         request: TNode<AsyncGeneratorRequest>,
     ) -> TNode<Smi> {
-        CodeStubAssembler::load_object_field_as_smi(
+        CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_async_generator_request(request),
+            TNode::from_t_node_async_generator_request(request),
             offset_of!(AsyncGeneratorRequest, resume_mode) as i32,
         )
     }
@@ -217,9 +204,9 @@ impl AsyncGeneratorBuiltinsAssembler {
         this: *mut Self,
         request: TNode<AsyncGeneratorRequest>,
     ) -> TNode<JSPromise> {
-        CodeStubAssembler::load_object_field_as_js_promise(
+        CodeStubAssembler::load_object_field_as::<JSPromise, MachineTypeOf_2<JSPromise>>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_async_generator_request(request),
+            TNode::from_t_node_async_generator_request(request),
             offset_of!(AsyncGeneratorRequest, promise) as i32,
         )
     }
@@ -231,7 +218,7 @@ impl AsyncGeneratorBuiltinsAssembler {
     ) -> TNode<Object> {
         CodeStubAssembler::load_object_field(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_async_generator_request(request),
+            TNode::from_t_node_async_generator_request(request),
             offset_of!(AsyncGeneratorRequest, value) as i32,
         )
     }
@@ -276,24 +263,18 @@ impl AsyncGeneratorBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<MaybeObject>::from_t_node_object(receiver),
+                TNode::from_t_node_object(receiver),
             )),
             if_receiverisincompatible,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::has_instance_type(
+            TNode::from_t_node(CodeStubAssembler::has_instance_type(
                 &raw mut (*this).base.base.base,
-                <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base.base.base_code_assembler,
-                    receiver,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
                 instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE,
             )),
             if_receiverisincompatible,
@@ -306,26 +287,19 @@ impl AsyncGeneratorBuiltinsAssembler {
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            let generator = <CodeAssemblerCheckedNode<Object, true>>::to_js_async_generator_object_t_node(
-                &mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base.base.base_code_assembler,
-                    receiver,
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
+            let generator =
+                cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, JSAsyncGeneratorObject);
             let req = Self::allocate_async_generator_request(this, resume_mode, value, promise);
             Self::add_async_generator_request_to_queue(this, generator, req);
             // Let state be generator.[[AsyncGeneratorState]]
             // If state is not "executing", then
             //     Perform AsyncGeneratorResumeNext(Generator)
             // Check if the {receiver} is running or already closed.
-            let continuation = Self::load_generator_state(
-                this,
-                TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
-            );
+            let continuation =
+                Self::load_generator_state(this, TNode::from_t_node_js_async_generator_object(generator));
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_equal(
                     &raw mut (*this).base.base.base,
                     continuation,
                     CodeAssembler::smi_constant_i32(
@@ -336,21 +310,21 @@ impl AsyncGeneratorBuiltinsAssembler {
                 done,
                 GotoHint::None,
             );
-            CodeAssembler::call_builtin_object::<JSAsyncGeneratorObject>(
+            CodeAssembler::call_builtin_with_arg(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 builtin::AsyncGeneratorResumeNext,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 generator,
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, done);
-            bind_3!(this, done);
-            CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_promise(promise));
+            CodeStubAssembler::bind(&raw mut (*this).base.base.base, done);
+            CodeStubArguments::pop_and_return(args, TNode::from_t_node_js_promise(promise));
         }
-        bind_3!(this, if_receiverisincompatible);
-        CodeAssembler::call_builtin_t_node_object::<JSPromise, HeapObject, ReadOnly<True>, Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_receiverisincompatible);
+        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::RejectPromise,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             promise,
             CodeStubAssembler::make_type_error_string(
                 &raw mut (*this).base.base.base,
@@ -361,7 +335,7 @@ impl AsyncGeneratorBuiltinsAssembler {
             ),
             CodeStubAssembler::true_constant(&raw mut (*this).base.base.base),
         );
-        CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_promise(promise));
+        CodeStubArguments::pop_and_return(args, TNode::from_t_node_js_promise(promise));
     }
 
     pub unsafe fn allocate_async_generator_request(
@@ -380,47 +354,37 @@ impl AsyncGeneratorBuiltinsAssembler {
             request,
             RootIndex::AsyncGeneratorRequestMap,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            ReadOnly<Undefined>,
-            { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
             &raw mut (*this).base.base.base,
             request,
             offset_of!(AsyncGeneratorRequest, next) as i32,
             CodeStubAssembler::undefined_constant(&raw mut (*this).base.base.base),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
             request,
             offset_of!(AsyncGeneratorRequest, resume_mode) as i32,
             CodeAssembler::smi_constant_resume_mode(&raw mut (*this).base.base.base.base_code_assembler, resume_mode),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<Object, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
             &raw mut (*this).base.base.base,
             request,
             offset_of!(AsyncGeneratorRequest, value) as i32,
             resume_value,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            JSPromise,
-            { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
-        >(&raw mut (*this).base.base.base, request, offset_of!(AsyncGeneratorRequest, promise) as i32, promise);
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
+            &raw mut (*this).base.base.base,
+            request,
+            offset_of!(AsyncGeneratorRequest, promise) as i32,
+            promise,
+        );
         CodeStubAssembler::store_object_field_root(
             &raw mut (*this).base.base.base,
             request,
             offset_of!(AsyncGeneratorRequest, next) as i32,
             RootIndex::UndefinedValue,
         );
-        <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
-            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                request,
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        cast!(&raw mut (*this).base.base.base.base_code_assembler, request, AsyncGeneratorRequest)
     }
 
     pub unsafe fn call_resume_generator_trampoline_and_catch(
@@ -455,38 +419,38 @@ impl AsyncGeneratorBuiltinsAssembler {
                     var_exception
                 )
             );
-            CodeAssembler::call_builtin::<Object, JSAsyncGeneratorObject, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 builtin::ResumeGeneratorTrampoline,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 value,
                 generator,
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, done);
         }
-        bind_3!(this, if_exception);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_exception);
         // Clear the pending message since the exception is converted into a
         // promise rejection rather than propagating as an uncaught exception.
         CodeStubAssembler::set_pending_message(
             &raw mut (*this).base.base.base,
-            TNode::<Union<TheHole, JSMessageObject>>::from_t_node_the_hole_read_only(
-                CodeStubAssembler::the_hole_constant(&raw mut (*this).base.base.base),
-            ),
+            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
+                &raw mut (*this).base.base.base,
+            )),
         );
         // Close the generator before rejecting so that input_or_debug_pos (which
         // ResumeGeneratorTrampoline already overwrote with the resume value) is not
         // left holding a non-Smi value while the generator appears suspended, and
         // so subsequent requests in the queue see a closed generator.
-        Self::close_generator(this, TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator));
-        CodeAssembler::call_builtin::<JSAsyncGeneratorObject, Object, Object>(
+        Self::close_generator(this, TNode::from_t_node_js_async_generator_object(generator));
+        CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::AsyncGeneratorReject,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             generator,
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, done);
-        bind_3!(this, done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, done);
     }
 
     pub unsafe fn async_generator_await_resume(
@@ -496,25 +460,19 @@ impl AsyncGeneratorBuiltinsAssembler {
         value: TNode<Object>,
         resume_mode: ResumeMode,
     ) {
-        Self::set_generator_not_awaiting(
-            this,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(async_generator_object),
-        );
+        Self::set_generator_not_awaiting(this, TNode::from_t_node_js_async_generator_object(async_generator_object));
         // Remember the {resume_mode} for the {async_generator_object}.
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_async_generator_object(async_generator_object),
+            TNode::from_t_node_js_async_generator_object(async_generator_object),
             offset_of!(JSGeneratorObject, resume_mode) as i32,
             CodeAssembler::smi_constant_resume_mode(&raw mut (*this).base.base.base.base_code_assembler, resume_mode),
         );
         Self::call_resume_generator_trampoline_and_catch(this, context, async_generator_object, value);
-        CodeAssembler::tail_call_builtin_object::<JSAsyncGeneratorObject>(
+        CodeAssembler::tail_call_builtin_with_arg(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResumeNext,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             async_generator_object,
         );
     }
@@ -525,16 +483,14 @@ impl AsyncGeneratorBuiltinsAssembler {
         value: TNode<Object>,
         resume_mode: ResumeMode,
     ) {
-        let async_generator_object = <CodeAssemblerCheckedNode<Object, true>>::to_js_async_generator_object_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    ContextField::EXTENSION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
+        let async_generator_object = cast!(
+            &raw mut (*this).base.base.base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base.base.base_torque_generated_exported_macros_assembler,
+                context,
+                ContextField::EXTENSION_INDEX as i32
             ),
+            JSAsyncGeneratorObject
         );
         Self::async_generator_await_resume(this, context, async_generator_object, value, resume_mode);
     }
@@ -542,34 +498,32 @@ impl AsyncGeneratorBuiltinsAssembler {
     /// Shared implementation of the catchable and uncatchable variations of Await
     /// for AsyncGenerators.
     pub unsafe fn async_generator_await(this: *mut Self) {
-        let async_generator_object = CodeAssembler::parameter_js_async_generator_object(
+        let async_generator_object = CodeAssembler::parameter::<JSAsyncGeneratorObject>(
             &raw mut (*this).base.base.base.base_code_assembler,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_34::AsyncGeneratorObject as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_705_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_js_any(
+        let value = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base.base.base_code_assembler,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_34::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_29_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base.base.base_code_assembler,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_34::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_911_VALUE.p() }),
         );
-        let request = <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
-            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                Self::load_first_async_generator_request_from_queue(
-                    this,
-                    TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(async_generator_object),
-                ),
-                rt::EMPTY.as_ptr(),
+        let request = cast!(
+            &raw mut (*this).base.base.base.base_code_assembler,
+            Self::load_first_async_generator_request_from_queue(
+                this,
+                TNode::from_t_node_js_async_generator_object(async_generator_object)
             ),
+            AsyncGeneratorRequest
         );
-        let outer_promise = CodeStubAssembler::load_object_field_as_js_promise(
+        let outer_promise = CodeStubAssembler::load_object_field_as::<JSPromise, MachineTypeOf_2<JSPromise>>(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_async_generator_request(request),
+            TNode::from_t_node_async_generator_request(request),
             offset_of!(AsyncGeneratorRequest, promise) as i32,
         );
         // TODO(jgruber): For non-thenable values, use AsyncResumeTask with a new
@@ -577,19 +531,16 @@ impl AsyncGeneratorBuiltinsAssembler {
         AsyncBuiltinsAssembler::await_(
             this as *mut AsyncBuiltinsAssembler,
             context,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(async_generator_object),
+            TNode::from_t_node_js_async_generator_object(async_generator_object),
             value,
             outer_promise,
             RootIndex::AsyncGeneratorAwaitResolveClosureSharedFun,
             RootIndex::AsyncGeneratorAwaitRejectClosureSharedFun,
         );
-        Self::set_generator_awaiting(
-            this,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(async_generator_object),
-        );
+        Self::set_generator_awaiting(this, TNode::from_t_node_js_async_generator_object(async_generator_object));
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base,
             )),
         );
@@ -625,34 +576,36 @@ impl AsyncGeneratorBuiltinsAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        TypedCodeAssemblerVariable::<HeapObject>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_current,
-            CodeStubAssembler::load_object_field_as_heap_object(
+            CodeStubAssembler::load_object_field_as::<HeapObject, MachineTypeOfHeapObject>(
                 &raw mut (*this).base.base.base,
-                TNode::<HeapObject>::from_t_node_js_async_generator_object(generator),
+                TNode::from_t_node_js_async_generator_object(generator),
                 offset_of!(JSAsyncGeneratorObject, queue) as i32,
             ),
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 &raw mut (*this).base.base.base,
-                TNode::<Object>::from_t_node_heap_object(TypedCodeAssemblerVariable::<HeapObject>::value(var_current)),
+                TNode::from_t_node_heap_object(TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(
+                    var_current,
+                )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1173_VALUE.p() }),
             )),
             empty,
             loop_,
             BranchHint::None,
         );
-        bind_3!(this, empty);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, empty);
         CodeStubAssembler::store_object_field_object(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_async_generator_object(generator),
+            TNode::from_t_node_js_async_generator_object(generator),
             offset_of!(JSAsyncGeneratorObject, queue) as i32,
-            TNode::<Object>::from_t_node_async_generator_request(request),
+            TNode::from_t_node_async_generator_request(request),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, done);
-        bind_3!(this, loop_);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, loop_);
         {
             rt::object!(
                 loop_next = CodeAssemblerLabel::construct(
@@ -666,42 +619,40 @@ impl AsyncGeneratorBuiltinsAssembler {
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            let current = <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<HeapObject>::value(var_current),
-                    rt::EMPTY.as_ptr(),
-                ),
+            let current = cast!(
+                &raw mut (*this).base.base.base.base_code_assembler,
+                TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_current),
+                AsyncGeneratorRequest
             );
-            let next = CodeStubAssembler::load_object_field_as_heap_object(
+            let next = CodeStubAssembler::load_object_field_as::<HeapObject, MachineTypeOfHeapObject>(
                 &raw mut (*this).base.base.base,
-                TNode::<HeapObject>::from_t_node_async_generator_request(current),
+                TNode::from_t_node_async_generator_request(current),
                 offset_of!(AsyncGeneratorRequest, next) as i32,
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                TNode::from_t_node(CodeStubAssembler::is_undefined(
                     &raw mut (*this).base.base.base,
-                    TNode::<Object>::from_t_node_heap_object(next),
+                    TNode::from_t_node_heap_object(next),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1271_VALUE.p() }),
                 )),
                 next_empty,
                 loop_next,
                 BranchHint::None,
             );
-            bind_3!(this, next_empty);
+            CodeStubAssembler::bind(&raw mut (*this).base.base.base, next_empty);
             CodeStubAssembler::store_object_field_object(
                 &raw mut (*this).base.base.base,
-                TNode::<HeapObject>::from_t_node_async_generator_request(current),
+                TNode::from_t_node_async_generator_request(current),
                 offset_of!(AsyncGeneratorRequest, next) as i32,
-                TNode::<Object>::from_t_node_async_generator_request(request),
+                TNode::from_t_node_async_generator_request(request),
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, done);
-            bind_3!(this, loop_next);
-            TypedCodeAssemblerVariable::<HeapObject>::assign(var_current, next);
+            CodeStubAssembler::bind(&raw mut (*this).base.base.base, loop_next);
+            TypedCodeAssemblerVariable::assign(var_current, next);
             CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, loop_);
         }
-        bind_3!(this, done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, done);
     }
 
     pub unsafe fn take_first_async_generator_request_from_queue(
@@ -710,19 +661,20 @@ impl AsyncGeneratorBuiltinsAssembler {
     ) -> TNode<AsyncGeneratorRequest> {
         // Removes and returns the first AsyncGeneratorRequest from a
         // JSAsyncGeneratorObject's queue. Asserts that the queue is not empty.
-        let request = CodeStubAssembler::load_object_field_as_async_generator_request(
-            &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_async_generator_object(generator),
-            offset_of!(JSAsyncGeneratorObject, queue) as i32,
-        );
+        let request =
+            CodeStubAssembler::load_object_field_as::<AsyncGeneratorRequest, MachineTypeOf_2<AsyncGeneratorRequest>>(
+                &raw mut (*this).base.base.base,
+                TNode::from_t_node_js_async_generator_object(generator),
+                offset_of!(JSAsyncGeneratorObject, queue) as i32,
+            );
         let next = CodeStubAssembler::load_object_field(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_async_generator_request(request),
+            TNode::from_t_node_async_generator_request(request),
             offset_of!(AsyncGeneratorRequest, next) as i32,
         );
         CodeStubAssembler::store_object_field_object(
             &raw mut (*this).base.base.base,
-            TNode::<HeapObject>::from_t_node_js_async_generator_object(generator),
+            TNode::from_t_node_js_async_generator_object(generator),
             offset_of!(JSAsyncGeneratorObject, queue) as i32,
             next,
         );
@@ -735,24 +687,21 @@ impl AsyncGeneratorBuiltinsAssembler {
         generator: TNode<JSAsyncGeneratorObject>,
         value: TNode<Object>,
     ) {
-        Self::set_generator_not_awaiting(
-            this,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
-        );
+        Self::set_generator_not_awaiting(this, TNode::from_t_node_js_async_generator_object(generator));
         // https://tc39.es/proposal-async-iteration/
         //    #async-generator-resume-next-return-processor-rejected step 2:
         // Return ! AsyncGeneratorReject(_F_.[[Generator]], _reason_).
-        CodeAssembler::call_builtin::<JSAsyncGeneratorObject, Object, Object>(
+        CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::AsyncGeneratorReject,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             generator,
             value,
         );
-        CodeAssembler::tail_call_builtin_object::<JSAsyncGeneratorObject>(
+        CodeAssembler::tail_call_builtin_with_arg(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResumeNext,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             generator,
         );
     }
@@ -771,7 +720,7 @@ impl AsyncGeneratorPrototypeNextAssembler {
         let value_arg: i32 = 0;
         let argc = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(Self::unchecked_parameter(
+            TNode::from_t_node_int32_t(Self::unchecked_parameter(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_75::JSActualArgumentsCount,
             )),
@@ -837,7 +786,7 @@ impl AsyncGeneratorPrototypeNextAssembler {
     ) -> TNode<Context> {
         // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-next
         // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-next
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -874,7 +823,7 @@ impl AsyncGeneratorPrototypeReturnAssembler {
         let value_arg: i32 = 0;
         let argc = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(Self::unchecked_parameter(
+            TNode::from_t_node_int32_t(Self::unchecked_parameter(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_76::JSActualArgumentsCount,
             )),
@@ -940,7 +889,7 @@ impl AsyncGeneratorPrototypeReturnAssembler {
     ) -> TNode<Context> {
         // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-return
         // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-return
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -977,7 +926,7 @@ impl AsyncGeneratorPrototypeThrowAssembler {
         let value_arg: i32 = 0;
         let argc = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(Self::unchecked_parameter(
+            TNode::from_t_node_int32_t(Self::unchecked_parameter(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_77::JSActualArgumentsCount,
             )),
@@ -1043,7 +992,7 @@ impl AsyncGeneratorPrototypeThrowAssembler {
     ) -> TNode<Context> {
         // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-throw
         // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-throw
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -1088,7 +1037,7 @@ impl AsyncGeneratorAwaitResolveClosureAssembler {
         AsyncGeneratorBuiltinsAssembler::async_generator_await_resume_closure(
             this as *mut AsyncGeneratorBuiltinsAssembler,
             context,
-            TNode::<Object>::from_t_node_js_any(value),
+            TNode::from_t_node_js_any(value),
             ResumeMode::Next,
         );
     }
@@ -1127,15 +1076,8 @@ impl AsyncGeneratorAwaitResolveClosureAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_45,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -1169,7 +1111,7 @@ impl AsyncGeneratorAwaitRejectClosureAssembler {
         AsyncGeneratorBuiltinsAssembler::async_generator_await_resume_closure(
             this as *mut AsyncGeneratorBuiltinsAssembler,
             context,
-            TNode::<Object>::from_t_node_js_any(value),
+            TNode::from_t_node_js_any(value),
             ResumeMode::Rethrow,
         );
     }
@@ -1208,15 +1150,8 @@ impl AsyncGeneratorAwaitRejectClosureAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_44,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -1304,7 +1239,7 @@ impl AsyncGeneratorResumeNextAssembler {
             >(
                 AsyncGeneratorBuiltinsAssembler::load_generator_state(
                     this as *mut AsyncGeneratorBuiltinsAssembler,
-                    TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator)
+                    TNode::from_t_node_js_async_generator_object(generator)
                 ),
                 &raw mut (*this).base.base.base.base.base_code_assembler
             )
@@ -1316,7 +1251,7 @@ impl AsyncGeneratorResumeNextAssembler {
             >(
                 AsyncGeneratorBuiltinsAssembler::load_first_async_generator_request_from_queue(
                     this as *mut AsyncGeneratorBuiltinsAssembler,
-                    TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator)
+                    TNode::from_t_node_js_async_generator_object(generator)
                 ),
                 &raw mut (*this).base.base.base.base.base_code_assembler
             )
@@ -1338,9 +1273,9 @@ impl AsyncGeneratorResumeNextAssembler {
             &raw mut (*this).base.base.base.base.base_code_assembler,
             AsyncGeneratorBuiltinsAssembler::is_generator_awaiting(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
-                TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+                TNode::from_t_node_js_async_generator_object(generator),
             ),
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base.base,
             )),
         );
@@ -1349,19 +1284,17 @@ impl AsyncGeneratorResumeNextAssembler {
             &raw mut (*this).base.base.base.base.base_code_assembler,
             CodeStubAssembler::is_undefined(
                 &raw mut (*this).base.base.base.base,
-                TNode::<Object>::from_t_node_heap_object(TypedCodeAssemblerVariable::<HeapObject>::value(var_next)),
+                TNode::from_t_node_heap_object(TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_next)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1646_VALUE.p() }),
             ),
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base.base,
             )),
         );
-        let next = <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
-            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                &raw mut (*this).base.base.base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<HeapObject>::value(var_next),
-                rt::EMPTY.as_ptr(),
-            ),
+        let next = cast!(
+            &raw mut (*this).base.base.base.base.base_code_assembler,
+            TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_next),
+            AsyncGeneratorRequest
         );
         let resume_type = AsyncGeneratorBuiltinsAssembler::load_resume_type_from_async_generator_request(
             this as *mut AsyncGeneratorBuiltinsAssembler,
@@ -1387,7 +1320,7 @@ impl AsyncGeneratorResumeNextAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(AsyncGeneratorBuiltinsAssembler::is_abrupt_resume_type(
+            TNode::from_t_node(AsyncGeneratorBuiltinsAssembler::is_abrupt_resume_type(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
                 resume_type,
             )),
@@ -1417,20 +1350,18 @@ impl AsyncGeneratorResumeNextAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base.base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(
-                    AsyncGeneratorBuiltinsAssembler::is_generator_state_suspended_at_start(
-                        this as *mut AsyncGeneratorBuiltinsAssembler,
-                        TypedCodeAssemblerVariable::<Smi>::value(var_state),
-                    ),
-                ),
+                TNode::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_suspended_at_start(
+                    this as *mut AsyncGeneratorBuiltinsAssembler,
+                    TypedCodeAssemblerVariable::<Smi>::value_smi(var_state),
+                )),
                 settle_promise,
                 GotoHint::None,
             );
             AsyncGeneratorBuiltinsAssembler::close_generator(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
-                TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+                TNode::from_t_node_js_async_generator_object(generator),
             );
-            TypedCodeAssemblerVariable::<Smi>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_state,
                 CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base.base.base_code_assembler,
@@ -1445,7 +1376,7 @@ impl AsyncGeneratorResumeNextAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base.base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_equal(
                     &raw mut (*this).base.base.base.base,
                     resume_type,
                     CodeAssembler::smi_constant_resume_mode(
@@ -1465,35 +1396,35 @@ impl AsyncGeneratorResumeNextAssembler {
             // generator is not closed, resume the generator with a "throw" completion.
             // If the generator was closed, perform async_generator_reject(thrownValue).
             // In all cases, the last step is to call AsyncGeneratorResumeNext.
-            CodeAssembler::tail_call_builtin_builtin::<JSAsyncGeneratorObject, Object>(
+            CodeAssembler::tail_call_builtin_with_2_args(
                 &raw mut (*this).base.base.base.base.base_code_assembler,
                 builtin::AsyncGeneratorReturn,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 generator,
                 next_value,
             );
             CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, if_throw);
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base.base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_closed(
+                TNode::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_closed(
                     this as *mut AsyncGeneratorBuiltinsAssembler,
-                    TypedCodeAssemblerVariable::<Smi>::value(var_state),
+                    TypedCodeAssemblerVariable::<Smi>::value_smi(var_state),
                 )),
                 resume_generator,
                 GotoHint::None,
             );
-            CodeAssembler::call_builtin::<JSAsyncGeneratorObject, Object, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base.base.base.base_code_assembler,
                 builtin::AsyncGeneratorReject,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 generator,
                 next_value,
             );
-            TypedCodeAssemblerVariable::<HeapObject>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_next,
                 AsyncGeneratorBuiltinsAssembler::load_first_async_generator_request_from_queue(
                     this as *mut AsyncGeneratorBuiltinsAssembler,
-                    TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+                    TNode::from_t_node_js_async_generator_object(generator),
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base.base.base_code_assembler, start);
@@ -1501,44 +1432,41 @@ impl AsyncGeneratorResumeNextAssembler {
         CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, if_normal);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_closed(
+            TNode::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_closed(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
-                TypedCodeAssemblerVariable::<Smi>::value(var_state),
+                TypedCodeAssemblerVariable::<Smi>::value_smi(var_state),
             )),
             resume_generator,
             GotoHint::None,
         );
-        CodeAssembler::call_builtin_t_node_object::<JSAsyncGeneratorObject, ReadOnly<Undefined>, ReadOnly<True>, Object>(
+        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResolve,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             generator,
             CodeStubAssembler::undefined_constant(&raw mut (*this).base.base.base.base),
             CodeStubAssembler::true_constant(&raw mut (*this).base.base.base.base),
         );
-        TypedCodeAssemblerVariable::<Smi>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_state,
             AsyncGeneratorBuiltinsAssembler::load_generator_state(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
-                TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+                TNode::from_t_node_js_async_generator_object(generator),
             ),
         );
-        TypedCodeAssemblerVariable::<HeapObject>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_next,
             AsyncGeneratorBuiltinsAssembler::load_first_async_generator_request_from_queue(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
-                TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+                TNode::from_t_node_js_async_generator_object(generator),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base.base_code_assembler, start);
         CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, resume_generator);
         // Remember the {resume_type} for the {generator}.
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base.base,
-            TNode::<HeapObject>::from_t_node_js_async_generator_object(generator),
+            TNode::from_t_node_js_async_generator_object(generator),
             offset_of!(JSGeneratorObject, resume_mode) as i32,
             resume_type,
         );
@@ -1551,18 +1479,18 @@ impl AsyncGeneratorResumeNextAssembler {
                 next,
             ),
         );
-        TypedCodeAssemblerVariable::<Smi>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_state,
             AsyncGeneratorBuiltinsAssembler::load_generator_state(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
-                TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+                TNode::from_t_node_js_async_generator_object(generator),
             ),
         );
-        TypedCodeAssemblerVariable::<HeapObject>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_next,
             AsyncGeneratorBuiltinsAssembler::load_first_async_generator_request_from_queue(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
-                TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+                TNode::from_t_node_js_async_generator_object(generator),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base.base_code_assembler, start);
@@ -1602,15 +1530,8 @@ impl AsyncGeneratorResumeNextAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_53,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -1667,18 +1588,18 @@ impl AsyncGeneratorResolveAssembler {
             JSIteratorResult::SIZE as i32,
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         );
-        let map = <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let map = cast!(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
                 &raw mut (*this).base.base.base.base.base_torque_generated_exported_macros_assembler,
-                TNode::<Context>::from_t_node_native_context(CodeStubAssembler::load_native_context(
+                TNode::from_t_node_native_context(CodeStubAssembler::load_native_context(
                     &raw mut (*this).base.base.base.base,
-                    context,
+                    context
                 )),
-                ContextField::ITERATOR_RESULT_MAP_INDEX as i32,
+                ContextField::ITERATOR_RESULT_MAP_INDEX as i32
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Map
+        );
         CodeStubAssembler::store_map_no_write_barrier_map(&raw mut (*this).base.base.base.base, iter_result, map);
         CodeStubAssembler::store_object_field_root(
             &raw mut (*this).base.base.base.base,
@@ -1692,13 +1613,13 @@ impl AsyncGeneratorResolveAssembler {
             offset_of!(JSObject, elements) as i32,
             RootIndex::EmptyFixedArray,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<JSAny, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
             &raw mut (*this).base.base.base.base,
             iter_result,
             JSIteratorResult::VALUE_OFFSET as i32,
             value,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<Object, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
             &raw mut (*this).base.base.base.base,
             iter_result,
             JSIteratorResult::DONE_OFFSET as i32,
@@ -1734,17 +1655,15 @@ impl AsyncGeneratorResolveAssembler {
         CodeStubAssembler::goto_if_force_slow_path(&raw mut (*this).base.base.base.base, if_slow);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(
-                CodeStubAssembler::is_isolate_promise_hook_enabled_or_has_async_event_delegate(
-                    &raw mut (*this).base.base.base.base,
-                ),
-            ),
+            TNode::from_t_node(CodeStubAssembler::is_isolate_promise_hook_enabled_or_has_async_event_delegate(
+                &raw mut (*this).base.base.base.base,
+            )),
             if_slow,
             GotoHint::None,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_promise_then_protector_cell_invalid(
+            TNode::from_t_node(CodeStubAssembler::is_promise_then_protector_cell_invalid(
                 &raw mut (*this).base.base.base.base,
             )),
             if_slow,
@@ -1754,20 +1673,20 @@ impl AsyncGeneratorResolveAssembler {
         CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, if_fast);
         // Skip the "then" on {iter_result} and directly fulfill the {promise}
         // with the {iter_result}.
-        CodeAssembler::call_builtin::<JSPromise, HeapObject, Object>(
+        CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::FulfillPromise,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             promise,
             iter_result,
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base.base_code_assembler, return_promise);
         CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, if_slow);
         // Perform Call(promiseCapability.[[Resolve]], undefined, «iteratorResult»).
-        CodeAssembler::call_builtin::<JSPromise, HeapObject, Object>(
+        CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::ResolvePromise,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             promise,
             iter_result,
         );
@@ -1777,7 +1696,7 @@ impl AsyncGeneratorResolveAssembler {
         CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, return_promise);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_promise(promise),
+            TNode::from_t_node_js_promise(promise),
         );
     }
 
@@ -1815,15 +1734,8 @@ impl AsyncGeneratorResolveAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_15,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -1866,10 +1778,10 @@ impl AsyncGeneratorRejectAssembler {
         // No debug event needed, there was already a debug event that got us here.
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            CodeAssembler::call_builtin_t_node_object::<JSPromise, JSAny, ReadOnly<False>, Object>(
+            CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                 &raw mut (*this).base.base.base.base.base_code_assembler,
                 builtin::RejectPromise,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 promise,
                 value,
                 CodeStubAssembler::false_constant(&raw mut (*this).base.base.base.base),
@@ -1911,15 +1823,8 @@ impl AsyncGeneratorRejectAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_25,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -1951,15 +1856,13 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_26::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1772_VALUE.p() }),
         );
-        let request = <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
-            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                &raw mut (*this).base.base.base.base.base_code_assembler,
-                AsyncGeneratorBuiltinsAssembler::load_first_async_generator_request_from_queue(
-                    this as *mut AsyncGeneratorBuiltinsAssembler,
-                    generator,
-                ),
-                rt::EMPTY.as_ptr(),
+        let request = cast!(
+            &raw mut (*this).base.base.base.base.base_code_assembler,
+            AsyncGeneratorBuiltinsAssembler::load_first_async_generator_request_from_queue(
+                this as *mut AsyncGeneratorBuiltinsAssembler,
+                generator
             ),
+            AsyncGeneratorRequest
         );
         let outer_promise = AsyncGeneratorBuiltinsAssembler::load_promise_from_async_generator_request(
             this as *mut AsyncGeneratorBuiltinsAssembler,
@@ -1983,7 +1886,7 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
         AsyncBuiltinsAssembler::branch_if_non_thenable(
             &raw mut (*this).base.base,
             context,
-            TNode::<Object>::from_t_node_js_any(value),
+            TNode::from_t_node_js_any(value),
             enqueue_resume_task,
             slow_path,
         );
@@ -2006,20 +1909,19 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
             ObjectTraitsMicrotask::CONTINUATION_PRESERVED_EMBEDDER_DATA_OFFSET,
             RootIndex::UndefinedValue,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            JSGeneratorObject,
-            { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
-        >(&raw mut (*this).base.base.base.base, task, ObjectTraitsAsyncResumeTask::GENERATOR_OFFSET, generator);
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<JSAny, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
+            &raw mut (*this).base.base.base.base,
+            task,
+            ObjectTraitsAsyncResumeTask::GENERATOR_OFFSET,
+            generator,
+        );
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
             &raw mut (*this).base.base.base.base,
             task,
             ObjectTraitsAsyncResumeTask::VALUE_OFFSET,
             value,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base.base.base,
             task,
             ObjectTraitsAsyncResumeTask::KIND_OFFSET,
@@ -2028,10 +1930,10 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
                 AsyncResumeTaskKind::Yield,
             ),
         );
-        CodeAssembler::call_builtin_object::<HeapObject>(
+        CodeAssembler::call_builtin_with_arg(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::EnqueueMicrotask,
-            TNode::<Object>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             task,
         );
         AsyncGeneratorBuiltinsAssembler::set_generator_awaiting(
@@ -2040,7 +1942,7 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base.base,
             )),
         );
@@ -2061,7 +1963,7 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base.base,
             )),
         );
@@ -2101,15 +2003,8 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_26,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2138,35 +2033,33 @@ impl AsyncGeneratorYieldWithAwaitResolveClosureAssembler {
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_49::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1482_VALUE.p() }),
         );
-        let generator = <CodeAssemblerCheckedNode<Object, true>>::to_js_async_generator_object_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base.base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    ContextField::EXTENSION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
+        let generator = cast!(
+            &raw mut (*this).base.base.base.base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base.base.base.base_torque_generated_exported_macros_assembler,
+                context,
+                ContextField::EXTENSION_INDEX as i32
             ),
+            JSAsyncGeneratorObject
         );
         AsyncGeneratorBuiltinsAssembler::set_generator_not_awaiting(
             this as *mut AsyncGeneratorBuiltinsAssembler,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+            TNode::from_t_node_js_async_generator_object(generator),
         );
         // Per https://tc39.es/proposal-async-iteration/#sec-asyncgeneratoryield step
         // 9 Return ! AsyncGeneratorResolve(_F_.[[Generator]], _value_, *false*).
-        CodeAssembler::call_builtin_t_node_object::<JSAsyncGeneratorObject, JSAny, ReadOnly<False>, Object>(
+        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResolve,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             generator,
             value,
             CodeStubAssembler::false_constant(&raw mut (*this).base.base.base.base),
         );
-        CodeAssembler::tail_call_builtin_object::<JSAsyncGeneratorObject>(
+        CodeAssembler::tail_call_builtin_with_arg(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResumeNext,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             generator,
         );
     }
@@ -2205,15 +2098,8 @@ impl AsyncGeneratorYieldWithAwaitResolveClosureAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_49,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2260,19 +2146,17 @@ impl AsyncGeneratorReturnAssembler {
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_35::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1875_VALUE.p() }),
         );
-        let req = <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
-            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                &raw mut (*this).base.base.base.base.base_code_assembler,
-                AsyncGeneratorBuiltinsAssembler::load_first_async_generator_request_from_queue(
-                    this as *mut AsyncGeneratorBuiltinsAssembler,
-                    TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
-                ),
-                rt::EMPTY.as_ptr(),
+        let req = cast!(
+            &raw mut (*this).base.base.base.base.base_code_assembler,
+            AsyncGeneratorBuiltinsAssembler::load_first_async_generator_request_from_queue(
+                this as *mut AsyncGeneratorBuiltinsAssembler,
+                TNode::from_t_node_js_async_generator_object(generator)
             ),
+            AsyncGeneratorRequest
         );
         let state = AsyncGeneratorBuiltinsAssembler::load_generator_state(
             this as *mut AsyncGeneratorBuiltinsAssembler,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+            TNode::from_t_node_js_async_generator_object(generator),
         );
         let make_closures = GenerateAsyncGeneratorReturnImplClosure {
             this_: this,
@@ -2281,7 +2165,7 @@ impl AsyncGeneratorReturnAssembler {
         };
         AsyncGeneratorBuiltinsAssembler::set_generator_awaiting(
             this as *mut AsyncGeneratorBuiltinsAssembler,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+            TNode::from_t_node_js_async_generator_object(generator),
         );
         let context = Self::parameter::<Context>(
             this,
@@ -2329,11 +2213,11 @@ impl AsyncGeneratorReturnAssembler {
                 AsyncBuiltinsAssembler::await_fn(
                     &raw mut (*this).base.base,
                     context,
-                    TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+                    TNode::from_t_node_js_async_generator_object(generator),
                     value,
                     outer_promise,
                     {
-                        function_13::construct_2::<GenerateAsyncGeneratorReturnImplClosure>(t.p(), make_closures);
+                        function_13::construct_2(t.p(), make_closures);
                         t.live()
                     },
                     AwaitBehavior::Normal,
@@ -2344,7 +2228,7 @@ impl AsyncGeneratorReturnAssembler {
         CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, await_exception);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_closed(
+            TNode::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_closed(
                 this as *mut AsyncGeneratorBuiltinsAssembler,
                 state,
             )),
@@ -2356,7 +2240,7 @@ impl AsyncGeneratorReturnAssembler {
             this as *mut AsyncGeneratorBuiltinsAssembler,
             context,
             generator,
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
             ResumeMode::Throw,
         );
         CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, closed_await_exception);
@@ -2365,12 +2249,12 @@ impl AsyncGeneratorReturnAssembler {
             this as *mut AsyncGeneratorBuiltinsAssembler,
             context,
             generator,
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeStubAssembler::bind(&raw mut (*this).base.base.base.base, done);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base.base,
             )),
         );
@@ -2416,7 +2300,7 @@ impl GenerateAsyncGeneratorReturnImplClosure {
         let await_context = AsyncBuiltinsAssembler::allocate_await_context(
             &raw mut (*(*this).this_).base.base,
             native_context,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(*(*this).generator),
+            TNode::from_t_node_js_async_generator_object(*(*this).generator),
         );
         rt::object!(
             TypedCodeAssemblerVariable<JSFunction>,
@@ -2450,7 +2334,7 @@ impl GenerateAsyncGeneratorReturnImplClosure {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*(*this).this_).base.base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_closed(
+            TNode::from_t_node(AsyncGeneratorBuiltinsAssembler::is_generator_state_closed(
                 (*this).this_ as *mut AsyncGeneratorBuiltinsAssembler,
                 *(*this).state,
             )),
@@ -2459,50 +2343,47 @@ impl GenerateAsyncGeneratorReturnImplClosure {
             BranchHint::None,
         );
         CodeStubAssembler::bind(&raw mut (*(*this).this_).base.base.base.base, closed);
-        TypedCodeAssemblerVariable::<JSFunction>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_on_resolve,
             CodeStubAssembler::allocate_root_function_with_context_root_index(
                 &raw mut (*(*this).this_).base.base.base.base,
                 RootIndex::AsyncGeneratorReturnClosedResolveClosureSharedFun,
                 await_context,
-                optional::<TNode<NativeContext>>::from_v_ref(native_context),
+                optional::from_value_ref(native_context),
             ),
         );
-        TypedCodeAssemblerVariable::<JSFunction>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_on_reject,
             CodeStubAssembler::allocate_root_function_with_context_root_index(
                 &raw mut (*(*this).this_).base.base.base.base,
                 RootIndex::AsyncGeneratorReturnClosedRejectClosureSharedFun,
                 await_context,
-                optional::<TNode<NativeContext>>::from_v_ref(native_context),
+                optional::from_value_ref(native_context),
             ),
         );
         CodeAssembler::goto(&raw mut (*(*this).this_).base.base.base.base.base_code_assembler, done);
         CodeStubAssembler::bind(&raw mut (*(*this).this_).base.base.base.base, not_closed);
-        TypedCodeAssemblerVariable::<JSFunction>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_on_resolve,
             CodeStubAssembler::allocate_root_function_with_context_root_index(
                 &raw mut (*(*this).this_).base.base.base.base,
                 RootIndex::AsyncGeneratorReturnResolveClosureSharedFun,
                 await_context,
-                optional::<TNode<NativeContext>>::from_v_ref(native_context),
+                optional::from_value_ref(native_context),
             ),
         );
-        TypedCodeAssemblerVariable::<JSFunction>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_on_reject,
             CodeStubAssembler::allocate_root_function_with_context_root_index(
                 &raw mut (*(*this).this_).base.base.base.base,
                 RootIndex::AsyncGeneratorAwaitRejectClosureSharedFun,
                 await_context,
-                optional::<TNode<NativeContext>>::from_v_ref(native_context),
+                optional::from_value_ref(native_context),
             ),
         );
         CodeAssembler::goto(&raw mut (*(*this).this_).base.base.base.base.base_code_assembler, done);
         CodeStubAssembler::bind(&raw mut (*(*this).this_).base.base.base.base, done);
-        make_pair::<TNode<JSFunction>, TNode<JSFunction>>(
-            TypedCodeAssemblerVariable::<JSFunction>::value(var_on_resolve),
-            TypedCodeAssemblerVariable::<JSFunction>::value(var_on_reject),
-        )
+        make_pair(TypedCodeAssemblerVariable::value(var_on_resolve), TypedCodeAssemblerVariable::value(var_on_reject))
     }
 }
 
@@ -2517,15 +2398,8 @@ impl AsyncGeneratorReturnAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_35,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2561,7 +2435,7 @@ impl AsyncGeneratorReturnResolveClosureAssembler {
         AsyncGeneratorBuiltinsAssembler::async_generator_await_resume_closure(
             this as *mut AsyncGeneratorBuiltinsAssembler,
             context,
-            TNode::<Object>::from_t_node_js_any(value),
+            TNode::from_t_node_js_any(value),
             ResumeMode::Return,
         );
     }
@@ -2608,19 +2482,12 @@ impl AsyncGeneratorReturnResolveClosureAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_48,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // On-resolve closure for Await in AsyncGeneratorReturn
         // Resume the generator with "return" resume_mode, and finally perform
         // AsyncGeneratorResumeNext. Per
         // https://tc39.es/proposal-async-iteration/#sec-asyncgeneratoryield step 8.e
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2652,36 +2519,34 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_47::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1352_VALUE.p() }),
         );
-        let generator = <CodeAssemblerCheckedNode<Object, true>>::to_js_async_generator_object_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base.base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    ContextField::EXTENSION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
+        let generator = cast!(
+            &raw mut (*this).base.base.base.base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base.base.base.base_torque_generated_exported_macros_assembler,
+                context,
+                ContextField::EXTENSION_INDEX as i32
             ),
+            JSAsyncGeneratorObject
         );
         AsyncGeneratorBuiltinsAssembler::set_generator_not_awaiting(
             this as *mut AsyncGeneratorBuiltinsAssembler,
-            TNode::<JSGeneratorObject>::from_t_node_js_async_generator_object(generator),
+            TNode::from_t_node_js_async_generator_object(generator),
         );
         // https://tc39.es/proposal-async-iteration/
         //    #async-generator-resume-next-return-processor-fulfilled step 2:
         //  Return ! AsyncGeneratorResolve(_F_.[[Generator]], _value_, *true*).
-        CodeAssembler::call_builtin_t_node_object::<JSAsyncGeneratorObject, JSAny, ReadOnly<True>, Object>(
+        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResolve,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             generator,
             value,
             CodeStubAssembler::true_constant(&raw mut (*this).base.base.base.base),
         );
-        CodeAssembler::tail_call_builtin_object::<JSAsyncGeneratorObject>(
+        CodeAssembler::tail_call_builtin_with_arg(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResumeNext,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             generator,
         );
     }
@@ -2728,18 +2593,11 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_47,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // On-resolve closure for Await in AsyncGeneratorReturn
         // Perform async_generator_resolve({awaited_value}, true) and finally perform
         // AsyncGeneratorResumeNext.
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2768,22 +2626,20 @@ impl AsyncGeneratorReturnClosedRejectClosureAssembler {
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_46::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2017_VALUE.p() }),
         );
-        let generator = <CodeAssemblerCheckedNode<Object, true>>::to_js_async_generator_object_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base.base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    ContextField::EXTENSION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
+        let generator = cast!(
+            &raw mut (*this).base.base.base.base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base.base.base.base_torque_generated_exported_macros_assembler,
+                context,
+                ContextField::EXTENSION_INDEX as i32
             ),
+            JSAsyncGeneratorObject
         );
         AsyncGeneratorBuiltinsAssembler::async_generator_return_closed_reject(
             this as *mut AsyncGeneratorBuiltinsAssembler,
             context,
             generator,
-            TNode::<Object>::from_t_node_js_any(value),
+            TNode::from_t_node_js_any(value),
         );
     }
 
@@ -2823,15 +2679,8 @@ impl AsyncGeneratorReturnClosedRejectClosureAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_46,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(
-            &raw mut (*this).base.base.base.base.base_code_assembler,
-            index as i32,
-            loc,
-        )
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base.base.base_code_assembler, index as i32, loc)
     }
 }
 

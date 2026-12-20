@@ -52,6 +52,6 @@ pub unsafe fn free_unreferenced_object<T: Copy>(heap_handle: *mut HeapHandle, ob
 /// \returns true when the operation was successful and the result can be relied
 ///  on, and false otherwise.
 pub unsafe fn resize<T: Copy>(object: *mut T, additional_bytes: AdditionalBytes) -> bool {
-    let new_object_size: usize = size_of::<T>() + additional_bytes.value as usize;
+    let new_object_size: usize = size_of::<T>().wrapping_add(additional_bytes.value as usize);
     ExplicitManagementImpl::resize(object as *mut rt::c_void, new_object_size)
 }

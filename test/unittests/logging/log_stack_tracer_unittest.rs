@@ -29,22 +29,20 @@
 //
 // From test/unittests/logging/log-stack-tracer-unittest.cc
 
+use std::ptr;
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
-use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_internal::SMI_VALUE_SIZE;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
 use crate::lib::memory::{
@@ -56,7 +54,7 @@ use crate::lib::span::span;
 use crate::lib::string::string;
 use crate::src::api::api::{Utils, register_extension, validate_callback_info_value};
 use crate::src::base::logging::{check, check_eq, check_eq_3, cmp_eq_impl_i32_lhs, v8_fatal};
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::execution::isolate;
 use crate::src::execution::frames::{StackFrame, StackFrameIterator};
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
@@ -64,7 +62,7 @@ use crate::src::objects::objects;
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::casting::cast;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::tagged::Tagged;
 use crate::src::profiler::tick_sample::TickSample;
 use crate::test_::unittests::api::api_test_utils::{compile_run_str, v8_int, v8_str};
 use crate::test_::unittests::copies::src::base::logging::cmp_gt_impl_u16;
@@ -83,10 +81,10 @@ pub unsafe fn new_trace_context(isolate: *mut Isolate) -> Local<Context> {
     if NEW_TRACE_CONTEXT_REGISTERED_GUARD.begin() {
         *NEW_TRACE_CONTEXT_REGISTERED.p() = {
             rt::temp!(t, unique_ptr<TraceExtension, default_delete<TraceExtension>>);
-            *t.p() = make_unique_2::<TraceExtension>();
+            *t.p() = make_unique_2();
             register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
-                unique_ptr<TraceExtension, default_delete<TraceExtension>>,
                 TraceExtension,
+                unique_ptr<TraceExtension, default_delete<TraceExtension>>,
             >(t.live()));
             true
         };
@@ -97,12 +95,12 @@ pub unsafe fn new_trace_context(isolate: *mut Isolate) -> Local<Context> {
     Context::make(
         isolate,
         &raw mut config,
-        MaybeLocal::<ObjectTemplate>::new(),
-        MaybeLocal::<Value>::new(),
-        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        std::ptr::null_mut::<MicrotaskQueue>(),
-        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        MaybeLocal::new(),
+        MaybeLocal::new(),
+        DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+        ptr::null_mut(),
+        DeserializeContextDataCallback::new(None, ptr::null_mut()),
+        DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
     )
 }
 
@@ -125,14 +123,14 @@ pub unsafe fn is_address_within_func_code_context(
     func_name: *const i8,
     addr: *mut rt::c_void,
 ) -> bool {
-    let func = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-        Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+    let func = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+        Local::arrow(&Context::global(Local::arrow(&raw const context))),
         context,
-        Local::<Value>::from_local(v8_str(func_name)),
+        Local::from_local(v8_str(func_name)),
     ));
-    check!(Value::is_function(Local::<Value>::arrow(&raw const func)), c"func->IsFunction()");
-    let js_func = cast::<TaggedObject, Tagged<JSFunction>, JSFunction, objects::Object>(
-        Utils::open_direct_handle_data(Local::<Value>::deref(&raw const func) as *const Data).deref_object(),
+    check!(Value::is_function(Local::arrow(&raw const func)), c"func->IsFunction()");
+    let js_func = cast::<JSFunction, objects::Object, _, Tagged<JSFunction>>(
+        Utils::open_direct_handle_data(Local::deref(&raw const func) as *const Data).deref_object(),
     );
     is_address_within_func_code(js_func, isolate, addr)
 }
@@ -166,21 +164,21 @@ pub unsafe fn construct_call(info: *const FunctionCallbackInfo<Value>) {
     let high_bits = (fp & smi_value_mask) as i32;
     fp >>= SMI_VALUE_SIZE - 1;
     // Ensure all the bits are successfully encoded.
-    let _cmp = cmp_eq_impl_i32_lhs::<usize>(fp, 0);
+    let _cmp = cmp_eq_impl_i32_lhs(fp, 0);
     rt::check!(_cmp, v8_fatal, c"fp == 0");
-    Maybe::<bool>::from_just_move(&mut Object::set(
-        Local::<Object>::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
+    Maybe::from_just_move(&mut Object::set(
+        Local::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
         context,
-        Local::<Value>::from_local(v8_str(c"low_bits".as_ptr())),
-        Local::<Value>::from_local_integer(v8_int(low_bits)),
+        Local::from_local(v8_str(c"low_bits".as_ptr())),
+        Local::from_local_integer(v8_int(low_bits)),
     ));
-    Maybe::<bool>::from_just_move(&mut Object::set(
-        Local::<Object>::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
+    Maybe::from_just_move(&mut Object::set(
+        Local::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
         context,
-        Local::<Value>::from_local(v8_str(c"high_bits".as_ptr())),
-        Local::<Value>::from_local_integer(v8_int(high_bits)),
+        Local::from_local(v8_str(c"high_bits".as_ptr())),
+        Local::from_local_integer(v8_int(high_bits)),
     ));
-    ReturnValue::<Value>::set_local::<Object>(
+    ReturnValue::set_local(
         &mut FunctionCallbackInfo::<Value>::get_return_value(info),
         FunctionCallbackInfo::<Value>::this_(info),
     );
@@ -191,29 +189,26 @@ pub unsafe fn create_frame_pointer_grabber_constructor(context: Local<Context>, 
     let constructor_template = FunctionTemplate::make(
         Isolate::get_current(),
         Some(construct_call),
-        Local::<Data>::new(),
-        Local::<Signature>::new(),
+        Local::new(),
+        Local::new(),
         0,
         ConstructorBehavior::Allow,
         SideEffectType::HasSideEffect,
-        std::ptr::null::<CFunction>(),
+        ptr::null(),
         0,
         0,
         0,
     );
-    FunctionTemplate::set_class_name(
-        Local::<FunctionTemplate>::arrow(&raw const constructor_template),
-        v8_str(c"FPGrabber".as_ptr()),
-    );
-    let fun = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-        Local::<FunctionTemplate>::arrow(&raw const constructor_template),
+    FunctionTemplate::set_class_name(Local::arrow(&raw const constructor_template), v8_str(c"FPGrabber".as_ptr()));
+    let fun = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+        Local::arrow(&raw const constructor_template),
         context,
     ));
-    Maybe::<bool>::from_just_move(&mut Object::set(
-        Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+    Maybe::from_just_move(&mut Object::set(
+        Local::arrow(&Context::global(Local::arrow(&raw const context))),
         context,
-        Local::<Value>::from_local(v8_str(constructor_name)),
-        Local::<Value>::from_local_function(fun),
+        Local::from_local(v8_str(constructor_name)),
+        Local::from_local_function(fun),
     ));
 }
 
@@ -222,8 +217,8 @@ pub unsafe fn create_frame_pointer_grabber_constructor(context: Local<Context>, 
 /// encoded as one or two Smis.
 pub unsafe fn create_trace_caller_function(context: Local<Context>, func_name: *const i8, trace_func_name: *const i8) {
     rt::local!(trace_call_buf, array<i8, 256>);
-    sn_print_f(
-        <span<i8>>::from_array_mut::<array<i8, 256>, 256>(trace_call_buf),
+    snprintf(
+        <span<i8>>::from_array_mut_i8(trace_call_buf),
         c"function %s() {  fp = new FPGrabber();  %s(fp.low_bits, fp.high_bits);}".as_ptr(),
         rt::va!(func_name, trace_func_name),
     );
@@ -231,7 +226,7 @@ pub unsafe fn create_trace_caller_function(context: Local<Context>, func_name: *
     // when called as a constructor.
     create_frame_pointer_grabber_constructor(context, c"FPGrabber".as_ptr());
     // Compile the script.
-    compile_run_str(array::<i8, 256>::data_mut(trace_call_buf));
+    compile_run_str(array::<i8, 256>::data_mut_i8(trace_call_buf));
 }
 
 /// This test verifies that stack tracing works when called during
@@ -250,16 +245,12 @@ impl LogStackTracerTestCFromJSStackTraceTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).turbo_inlining, false);
         rt::local!(sample = TickSample::construct());
         TraceExtension::init_trace_env(sample);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let context =
-            new_trace_context(WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
-            ));
+        let context = new_trace_context(WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
         rt::object!(context_scope = ContextScope::construct(context));
         // Create global function JSFuncDoTrace which calls
         // extension function trace() with the current frame pointer value.
@@ -305,7 +296,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CFromJSStackTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 159)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 159), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 159), UniquePtrLogStackTracerTestCFromJSStackTraceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LogStackTracerTestCFromJSStackTraceTest>, UniquePtrLogStackTracerTestCFromJSStackTraceTest>(TestFactoryImpl::<LogStackTracerTestCFromJSStackTraceTest>::new_log_stack_tracer_test_c_from_js_stack_trace_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CFromJSStackTrace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 159)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 159), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 159), UniquePtrLogStackTracerTestCFromJSStackTraceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLogStackTracerTestCFromJSStackTraceTest>(TestFactoryImpl::<LogStackTracerTestCFromJSStackTraceTest>::new_log_stack_tracer_test_c_from_js_stack_trace_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -341,7 +332,7 @@ pub static LOG_STACK_TRACER_TEST_C_FROM_JS_STACK_TRACE_TEST_VTABLE: rt::Const<(
     rt::VTable<LogStackTracerTestCFromJSStackTraceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LogStackTracerTestCFromJSStackTraceTestVtable {
         destroy: LogStackTracerTestCFromJSStackTraceTest::destroy,
         delete: |p0| unsafe {
@@ -373,16 +364,12 @@ impl LogStackTracerTestPureJSStackTraceTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).turbo_inlining, false);
         rt::local!(sample = TickSample::construct());
         TraceExtension::init_trace_env(sample);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let context =
-            new_trace_context(WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
-            ));
+        let context = new_trace_context(WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
         rt::object!(context_scope = ContextScope::construct(context));
         // Create global function JSFuncDoTrace which calls
         // extension function js_trace() with the current frame pointer value.
@@ -430,7 +417,7 @@ pub static LOG_STACK_TRACER_TEST_PURE_JS_STACK_TRACE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_log_stack_tracer_test_pure_js_stack_trace_test_test_info() {
     *LOG_STACK_TRACER_TEST_PURE_JS_STACK_TRACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PureJSStackTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 207)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 207), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 207), UniquePtrLogStackTracerTestPureJSStackTraceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LogStackTracerTestPureJSStackTraceTest>, UniquePtrLogStackTracerTestPureJSStackTraceTest>(TestFactoryImpl::<LogStackTracerTestPureJSStackTraceTest>::new_log_stack_tracer_test_pure_js_stack_trace_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PureJSStackTrace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 207)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 207), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 207), UniquePtrLogStackTracerTestPureJSStackTraceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLogStackTracerTestPureJSStackTraceTest>(TestFactoryImpl::<LogStackTracerTestPureJSStackTraceTest>::new_log_stack_tracer_test_pure_js_stack_trace_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -467,7 +454,7 @@ pub static LOG_STACK_TRACER_TEST_PURE_JS_STACK_TRACE_TEST_VTABLE: rt::Const<(
     rt::VTable<LogStackTracerTestPureJSStackTraceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LogStackTracerTestPureJSStackTraceTestVtable {
         destroy: LogStackTracerTestPureJSStackTraceTest::destroy,
         delete: |p0| unsafe {
@@ -508,16 +495,12 @@ impl LogStackTracerTestPureCStackTraceTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(sample = TickSample::construct());
         TraceExtension::init_trace_env(sample);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let context =
-            new_trace_context(WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
-            ));
+        let context = new_trace_context(WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
         rt::object!(context_scope = ContextScope::construct(context));
         // Check that sampler doesn't crash
         check_eq!(10, c_func(10), c"10 == CFunc(10)");
@@ -528,7 +511,7 @@ pub static LOG_STACK_TRACER_TEST_PURE_C_STACK_TRACE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_log_stack_tracer_test_pure_c_stack_trace_test_test_info() {
     *LOG_STACK_TRACER_TEST_PURE_C_STACK_TRACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PureCStackTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 281)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 281), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 281), UniquePtrLogStackTracerTestPureCStackTraceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LogStackTracerTestPureCStackTraceTest>, UniquePtrLogStackTracerTestPureCStackTraceTest>(TestFactoryImpl::<LogStackTracerTestPureCStackTraceTest>::new_log_stack_tracer_test_pure_c_stack_trace_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PureCStackTrace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 281)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 281), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 281), UniquePtrLogStackTracerTestPureCStackTraceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLogStackTracerTestPureCStackTraceTest>(TestFactoryImpl::<LogStackTracerTestPureCStackTraceTest>::new_log_stack_tracer_test_pure_c_stack_trace_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -563,7 +546,7 @@ pub static LOG_STACK_TRACER_TEST_PURE_C_STACK_TRACE_TEST_VTABLE: rt::Const<(
     rt::VTable<LogStackTracerTestPureCStackTraceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LogStackTracerTestPureCStackTraceTestVtable {
         destroy: LogStackTracerTestPureCStackTraceTest::destroy,
         delete: |p0| unsafe {
@@ -585,16 +568,12 @@ pub struct LogStackTracerTestJsEntrySpTest {
 
 impl LogStackTracerTestJsEntrySpTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        let context =
-            new_trace_context(WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
-            ));
+        let context = new_trace_context(WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
         rt::object!(context_scope = ContextScope::construct(context));
         check!(TraceExtension::get_js_entry_sp() == 0, c"!i::TraceExtension::GetJsEntrySp()");
         compile_run_str(c"a = 1; b = a + 1;".as_ptr());
@@ -611,12 +590,12 @@ pub static LOG_STACK_TRACER_TEST_JS_ENTRY_SP_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_log_stack_tracer_test_js_entry_sp_test_test_info() {
     *LOG_STACK_TRACER_TEST_JS_ENTRY_SP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JsEntrySp".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -634,10 +613,7 @@ pub unsafe fn start_log_stack_tracer_test_js_entry_sp_test_test_info() {
                 291,
             ),
             UniquePtrLogStackTracerTestJsEntrySpTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LogStackTracerTestJsEntrySpTest>,
-                    UniquePtrLogStackTracerTestJsEntrySpTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLogStackTracerTestJsEntrySpTest>(
                     TestFactoryImpl::<LogStackTracerTestJsEntrySpTest>::new_log_stack_tracer_test_js_entry_sp_test(),
                 ))
                 .0,
@@ -674,7 +650,7 @@ pub static LOG_STACK_TRACER_TEST_JS_ENTRY_SP_TEST_VTABLE: rt::Const<(
     rt::VTable<LogStackTracerTestJsEntrySpTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LogStackTracerTestJsEntrySpTestVtable {
         destroy: LogStackTracerTestJsEntrySpTest::destroy,
         delete: |p0| unsafe {

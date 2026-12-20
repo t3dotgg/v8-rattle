@@ -4,8 +4,10 @@
 //
 // From src/inspector/string-16.cc, src/inspector/string-16.h
 
+use std::ptr;
 use crate::imports::strtoll;
-use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
+use crate::include::v8_maybe::{Dtor, New, NewWithZone, OpAssign};
+use crate::lib::string;
 use crate::lib::algorithm::Eq;
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
 use crate::lib::functional::Lt;
@@ -15,9 +17,9 @@ use crate::lib::string::u16string;
 use crate::lib::string_view::string_view;
 use crate::lib::utility::{make_pair, pair};
 use crate::lib::vector::vector;
+use crate::src::base::hashing::Call;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::vector::array_vector;
-use crate::src::copies::lib::string;
 use crate::src::copies::lib::string::{cmp, eq};
 use crate::src::inspector::v8_string_conversions::{utf16_to_utf8, utf8_to_utf16};
 use crate::src::numbers::conversions::{
@@ -36,7 +38,7 @@ impl String16 {
     pub unsafe fn destroy(this: *mut Self) { u16string::destroy_u16(&raw mut (*this).m_impl); }
 }
 
-rt::forward!(String16 as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(String16 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl String16 {
     pub const NOT_FOUND: usize = usize::MAX;
@@ -109,7 +111,7 @@ impl String16 {
         if (*(this as *mut Self)).hash_code == 0 {
             let mut begin = u16string::begin(&raw const (*this).m_impl);
             let end = u16string::end(&raw const (*this).m_impl);
-            while !eq_wrap_iter_wrap_iter::<u16>(begin, end) {
+            while !eq_wrap_iter_wrap_iter(begin, end) {
                 let c = *begin.deref() as i8;
                 (*(this as *mut Self)).hash_code =
                     31usize.wrapping_mul((*(this as *mut Self)).hash_code).wrapping_add(c as usize);
@@ -166,8 +168,8 @@ impl rt::Destroy for String16 {
 rt::forward!(String16 as New: new() -> Self = Self::new);
 rt::forward!(String16 as NewWithZone<*const String16, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(String16 as NewWithZone<*mut String16, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(String16 as AssignMove<*const String16, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(String16 as AssignMove<*mut String16, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(String16 as OpAssign<*const String16, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(String16 as OpAssign<*mut String16, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
 rt::forward!(String16 as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 rt::forward!(String16 as Lt: lt(this: *const Self, other: *const Self) -> bool = Self::lt);
 
@@ -188,12 +190,12 @@ pub struct String16Builder {
 
 impl String16Builder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<u16, allocator<u16>>::destroy(&raw mut (*this).m_buffer); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).m_buffer); }
 
     #[inline]
     pub unsafe fn append_all_string16_i8(this: *mut Self, first: i8, rest: *mut String16, rest_2: i8) {
         Self::append_i8(this, first);
-        Self::append_all_2::<i8>(this, &mut rt::scoped(String16::new_copy(rest)).0, rest_2);
+        Self::append_all_2(this, &mut rt::scoped(String16::new_copy(rest)).0, rest_2);
     }
 
     #[inline]
@@ -214,7 +216,7 @@ impl String16Builder {
             String16::construct_from_str(t.p(), first);
             Self::append(this, t.live());
         }
-        Self::append_all_2::<R1>(this, &mut rt::scoped(String16::new_copy(rest)).0, rest_2);
+        Self::append_all_2(this, &mut rt::scoped(String16::new_copy(rest)).0, rest_2);
     }
 
     #[inline]
@@ -390,7 +392,7 @@ impl String16 {
 
     pub unsafe fn concat_u16(ret: *mut Self, args: *mut Self, args_2: u16) {
         rt::object!(builder = String16Builder::construct());
-        String16Builder::append_all_2::<u16>(builder, &mut rt::scoped(Self::new_copy(args)).0, args_2);
+        String16Builder::append_all_2(builder, &mut rt::scoped(Self::new_copy(args)).0, args_2);
         String16Builder::to_string(ret, builder);
     }
 
@@ -437,6 +439,8 @@ impl HashString16 {
     pub unsafe fn call(self, string: *const String16) -> usize { String16::hash(string) }
 }
 
+rt::forward!(HashString16 as Call<*const String16, ()>: call(this: Self, string: *const String16) -> usize = Self::call);
+
 pub unsafe fn is_ascii(c: u16) -> bool { (c as i32 & !0x7F) == 0 }
 
 pub unsafe fn is_space_or_new_line(c: u16) -> bool {
@@ -445,7 +449,7 @@ pub unsafe fn is_space_or_new_line(c: u16) -> bool {
 
 pub unsafe fn characters_to_integer(characters: *const u16, length: usize, ok: *mut bool) -> isize {
     rt::scoped!(vector<i8, allocator<i8>>, buffer = vector::<i8, allocator<i8>>::new());
-    vector::<i8, allocator<i8>>::reserve_4(&raw mut buffer, length.wrapping_add(1));
+    vector::reserve(&raw mut buffer, length.wrapping_add(1));
     for i in 0..length {
         if !is_ascii(*characters.add(i)) {
             if !ok.is_null() {
@@ -453,11 +457,11 @@ pub unsafe fn characters_to_integer(characters: *const u16, length: usize, ok: *
             }
             return 0;
         }
-        vector::<i8, allocator<i8>>::push_back_move_3(&raw mut buffer, *characters.add(i) as i8);
+        vector::push_back(&raw mut buffer, *characters.add(i) as i8);
     }
-    vector::<i8, allocator<i8>>::push_back_move_3(&raw mut buffer, 0);
-    let mut endptr = std::ptr::null_mut::<i8>();
-    let result = strtoll(vector::<i8, allocator<i8>>::data_mut(&raw mut buffer), &raw mut endptr, 10) as isize;
+    vector::push_back(&raw mut buffer, 0);
+    let mut endptr = ptr::null_mut::<i8>();
+    let result = strtoll(vector::data_mut(&raw mut buffer), &raw mut endptr, 10) as isize;
     if !ok.is_null() {
         *ok = *endptr == 0;
     }
@@ -466,17 +470,17 @@ pub unsafe fn characters_to_integer(characters: *const u16, length: usize, ok: *
 
 impl String16 {
     pub unsafe fn construct_with_size(this: *mut Self, characters: *const u16, size: usize) {
-        (*this).m_impl = u16string::with_s_and_n(characters, size, rt::zeroed!(allocator<u16>));
+        (*this).m_impl = u16string::with_value_and_n(characters, size, rt::zeroed!(allocator<u16>));
         (*this).hash_code = 0;
     }
 
     pub unsafe fn construct_with_size_2(this: *mut Self, characters: *const u16, size: usize) {
-        (*this).m_impl = u16string::with_s_and_n(characters, size, rt::zeroed!(allocator<u16>));
+        (*this).m_impl = u16string::with_value_and_n(characters, size, rt::zeroed!(allocator<u16>));
         (*this).hash_code = 0;
     }
 
     pub unsafe fn construct(this: *mut Self, characters: *const u16) {
-        (*this).m_impl = u16string::with_s(characters, rt::zeroed!(allocator<u16>));
+        (*this).m_impl = u16string::with_value(characters, rt::zeroed!(allocator<u16>));
         (*this).hash_code = 0;
     }
 
@@ -485,8 +489,7 @@ impl String16 {
     }
 
     pub unsafe fn construct_str(this: *mut Self, characters: *const i8, size: usize) {
-        (*this).m_impl =
-            u16string::with_first::<*const i8, ()>(characters, characters.add(size), rt::zeroed!(allocator<u16>));
+        (*this).m_impl = u16string::with_first::<_, ()>(characters, characters.add(size), rt::zeroed!(allocator<u16>));
         (*this).hash_code = 0;
     }
 
@@ -506,7 +509,7 @@ impl String16 {
 
     pub unsafe fn from_integer(ret: *mut Self, number: i32) {
         rt::local!(arr, [i8; 50]);
-        let buffer = array_vector::<i8, 50>(arr);
+        let buffer = array_vector(arr);
         let str_ = int_to_string_view(number, buffer);
         Self::construct_from_string_view(ret, str_);
     }
@@ -514,26 +517,26 @@ impl String16 {
     pub unsafe fn from_integer_usize(ret: *mut Self, number: usize) {
         let buffer_size: usize = 50;
         rt::local!(buffer, [i8; 50]);
-        OS::sn_print_f(buffer as *mut i8, buffer_size, c"%zu".as_ptr(), rt::va!(number));
+        OS::snprintf(buffer as *mut i8, buffer_size, c"%zu".as_ptr(), rt::va!(number));
         Self::construct_from_str(ret, buffer as *const i8);
     }
 
     pub unsafe fn from_integer64(ret: *mut Self, number: isize) {
         rt::local!(buffer, [i8; 50]);
-        OS::sn_print_f(buffer as *mut i8, rt::len(buffer), c"%ld".as_ptr(), rt::va!(number));
+        OS::snprintf(buffer as *mut i8, rt::len(buffer), c"%ld".as_ptr(), rt::va!(number));
         Self::construct_from_str(ret, buffer as *const i8);
     }
 
     pub unsafe fn from_double(ret: *mut Self, number: f64) {
         rt::local!(arr, [i8; 50]);
-        let buffer = array_vector::<i8, 50>(arr);
+        let buffer = array_vector(arr);
         let str_ = double_to_string_view(number, buffer);
         Self::construct_from_string_view(ret, str_);
     }
 
     pub unsafe fn from_double_with_precision(ret: *mut Self, number: f64, precision: i32) {
         rt::local!(arr, [i8; DOUBLE_TO_PRECISION_MAX_CHARS as usize]);
-        let buffer = array_vector::<i8, 108>(arr);
+        let buffer = array_vector(arr);
         let str_ = double_to_precision_string_view(number, precision, buffer);
         Self::construct_from_string_view(ret, str_);
     }
@@ -552,7 +555,7 @@ impl String16 {
 
     pub unsafe fn get_trimmed_offset_and_length(this: *const Self) -> pair<usize, usize> {
         if Self::length(this) == 0 {
-            return pair::<usize, usize>::from_pair(make_pair::<i32, i32>(0, 0));
+            return pair::<usize, usize>::from_pair(make_pair(0, 0));
         }
         let mut start: usize = 0;
         let mut end = Self::length(this).wrapping_sub(1);
@@ -562,13 +565,13 @@ impl String16 {
         }
         // only white space
         if start > end {
-            return pair::<usize, usize>::from_pair(make_pair::<i32, i32>(0, 0));
+            return pair::<usize, usize>::from_pair(make_pair(0, 0));
         }
         // skip white space from end
         while end != 0 && is_space_or_new_line(*Self::characters16(this).add(end)) {
             end -= 1;
         }
-        make_pair::<usize, usize>(start, end.wrapping_add(1).wrapping_sub(start))
+        make_pair(start, end.wrapping_add(1).wrapping_sub(start))
     }
 
     pub unsafe fn strip_white_space(ret: *mut Self, this: *const Self) {
@@ -586,20 +589,18 @@ impl String16 {
 }
 
 impl String16Builder {
-    pub unsafe fn construct(this: *mut Self) { (*this).m_buffer = vector::<u16, allocator<u16>>::new(); }
+    pub unsafe fn construct(this: *mut Self) { (*this).m_buffer = vector::new(); }
 
     pub unsafe fn append(this: *mut Self, s: *const String16) {
         vector::<u16, allocator<u16>>::insert_copy_with_last_u16(
             &raw mut (*this).m_buffer,
-            __wrap_iter::<*const u16>::from_ptr(vector::<u16, allocator<u16>>::end_mut(&raw mut (*this).m_buffer)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).m_buffer)),
             String16::characters16(s),
             String16::characters16(s).add(String16::length(s)),
         );
     }
 
-    pub unsafe fn append_u16(this: *mut Self, c: u16) {
-        vector::<u16, allocator<u16>>::push_back_copy(&raw mut (*this).m_buffer, c);
-    }
+    pub unsafe fn append_u16(this: *mut Self, c: u16) { vector::push_back_copy(&raw mut (*this).m_buffer, c); }
 }
 
 rt::forward!(String16Builder as Append<u16>: append(this: *mut Self, c: u16) = Self::append_u16);
@@ -607,7 +608,7 @@ rt::forward!(String16Builder as Append<u16>: append(this: *mut Self, c: u16) = S
 impl String16Builder {
     pub unsafe fn append_i8(this: *mut Self, c: i8) {
         let u = c as u16;
-        vector::<u16, allocator<u16>>::push_back_copy(&raw mut (*this).m_buffer, u);
+        vector::push_back_copy(&raw mut (*this).m_buffer, u);
     }
 }
 
@@ -615,18 +616,18 @@ rt::forward!(String16Builder as Append<i8>: append(this: *mut Self, c: i8) = Sel
 
 impl String16Builder {
     pub unsafe fn append_u16_ptr(this: *mut Self, characters: *const u16, length: usize) {
-        vector::<u16, allocator<u16>>::insert_copy_with_last_ptr(
+        vector::insert_copy_with_last_wrap_iter(
             &raw mut (*this).m_buffer,
-            __wrap_iter::<*const u16>::from_ptr(vector::<u16, allocator<u16>>::end_mut(&raw mut (*this).m_buffer)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).m_buffer)),
             characters,
             characters.add(length),
         );
     }
 
     pub unsafe fn append_str(this: *mut Self, characters: *const i8, length: usize) {
-        vector::<u16, allocator<u16>>::insert_copy_with_last_str_u16(
+        vector::<u16, allocator<u16>>::insert_copy_with_last_str(
             &raw mut (*this).m_buffer,
-            __wrap_iter::<*const u16>::from_ptr(vector::<u16, allocator<u16>>::end_mut(&raw mut (*this).m_buffer)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).m_buffer)),
             characters,
             characters.add(length),
         );
@@ -635,10 +636,11 @@ impl String16Builder {
     pub unsafe fn append_number(this: *mut Self, number: i32) {
         let buffer_size: i32 = 12;
         rt::local!(buffer, [i8; 12]);
-        let chars = OS::sn_print_f(buffer as *mut i8, buffer_size as usize, c"%d".as_ptr(), rt::va!(number));
-        vector::<u16, allocator<u16>>::insert_copy_with_last_i8(
+        let chars = OS::snprintf(buffer as *mut i8, buffer_size as usize, c"%d".as_ptr(), rt::va!(number));
+        rt::dcheck!(0 <= chars);
+        vector::insert_copy_with_last_wrap_iter_2(
             &raw mut (*this).m_buffer,
-            __wrap_iter::<*const u16>::from_ptr(vector::<u16, allocator<u16>>::end_mut(&raw mut (*this).m_buffer)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).m_buffer)),
             buffer as *mut i8,
             (buffer as *mut i8).offset(chars as isize),
         );
@@ -647,10 +649,11 @@ impl String16Builder {
     pub unsafe fn append_number_usize(this: *mut Self, number: usize) {
         let buffer_size: i32 = 21;
         rt::local!(buffer, [i8; 21]);
-        let chars = OS::sn_print_f(buffer as *mut i8, buffer_size as usize, c"%zu".as_ptr(), rt::va!(number));
-        vector::<u16, allocator<u16>>::insert_copy_with_last_i8(
+        let chars = OS::snprintf(buffer as *mut i8, buffer_size as usize, c"%zu".as_ptr(), rt::va!(number));
+        rt::dcheck!(0 <= chars);
+        vector::insert_copy_with_last_wrap_iter_2(
             &raw mut (*this).m_buffer,
-            __wrap_iter::<*const u16>::from_ptr(vector::<u16, allocator<u16>>::end_mut(&raw mut (*this).m_buffer)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).m_buffer)),
             buffer as *mut i8,
             (buffer as *mut i8).offset(chars as isize),
         );
@@ -659,10 +662,11 @@ impl String16Builder {
     pub unsafe fn append_unsigned_as_hex(this: *mut Self, number: usize) {
         let buffer_size: i32 = 17;
         rt::local!(buffer, [i8; 17]);
-        let chars = OS::sn_print_f(buffer as *mut i8, buffer_size as usize, c"%016lx".as_ptr(), rt::va!(number));
-        vector::<u16, allocator<u16>>::insert_copy_with_last_i8(
+        let chars = OS::snprintf(buffer as *mut i8, buffer_size as usize, c"%016lx".as_ptr(), rt::va!(number));
+        rt::dcheck!(0 <= chars);
+        vector::insert_copy_with_last_wrap_iter_2(
             &raw mut (*this).m_buffer,
-            __wrap_iter::<*const u16>::from_ptr(vector::<u16, allocator<u16>>::end_mut(&raw mut (*this).m_buffer)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).m_buffer)),
             buffer as *mut i8,
             (buffer as *mut i8).offset(chars as isize),
         );
@@ -671,10 +675,11 @@ impl String16Builder {
     pub unsafe fn append_unsigned_as_hex_u32(this: *mut Self, number: u32) {
         let buffer_size: i32 = 9;
         rt::local!(buffer, [i8; 9]);
-        let chars = OS::sn_print_f(buffer as *mut i8, buffer_size as usize, c"%08x".as_ptr(), rt::va!(number));
-        vector::<u16, allocator<u16>>::insert_copy_with_last_i8(
+        let chars = OS::snprintf(buffer as *mut i8, buffer_size as usize, c"%08x".as_ptr(), rt::va!(number));
+        rt::dcheck!(0 <= chars);
+        vector::insert_copy_with_last_wrap_iter_2(
             &raw mut (*this).m_buffer,
-            __wrap_iter::<*const u16>::from_ptr(vector::<u16, allocator<u16>>::end_mut(&raw mut (*this).m_buffer)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).m_buffer)),
             buffer as *mut i8,
             (buffer as *mut i8).offset(chars as isize),
         );
@@ -684,10 +689,11 @@ impl String16Builder {
         let buffer_size: i32 = 3;
         let mut buffer = rt::room!([i8; 3]);
         let chars =
-            OS::sn_print_f(&raw mut buffer as *mut i8, buffer_size as usize, c"%02x".as_ptr(), rt::va!(number as i32));
-        vector::<u16, allocator<u16>>::insert_copy_with_last_i8(
+            OS::snprintf(&raw mut buffer as *mut i8, buffer_size as usize, c"%02x".as_ptr(), rt::va!(number as i32));
+        rt::dcheck!(0 <= chars);
+        vector::insert_copy_with_last_wrap_iter_2(
             &raw mut (*this).m_buffer,
-            __wrap_iter::<*const u16>::from_ptr(vector::<u16, allocator<u16>>::end_mut(&raw mut (*this).m_buffer)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).m_buffer)),
             &raw mut buffer as *mut i8,
             (&raw mut buffer as *mut i8).offset(chars as isize),
         );
@@ -696,13 +702,13 @@ impl String16Builder {
     pub unsafe fn to_string(ret: *mut String16, this: *mut Self) {
         String16::construct_with_size(
             ret,
-            vector::<u16, allocator<u16>>::data_mut(&raw mut (*this).m_buffer),
-            vector::<u16, allocator<u16>>::size(&raw const (*this).m_buffer),
+            vector::data_mut(&raw mut (*this).m_buffer),
+            vector::size(&raw const (*this).m_buffer),
         );
     }
 
     pub unsafe fn reserve_capacity(this: *mut Self, capacity: usize) {
-        vector::<u16, allocator<u16>>::reserve(&raw mut (*this).m_buffer, capacity);
+        vector::reserve(&raw mut (*this).m_buffer, capacity);
     }
 }
 
@@ -726,7 +732,7 @@ impl String16 {
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn utf8(ret: *mut crate::lib::string::string, this: *const Self) {
+    pub unsafe fn utf8(ret: *mut string::string, this: *const Self) {
         utf16_to_utf8(ret, u16string::data(&raw const (*this).m_impl), u16string::size(&raw const (*this).m_impl));
     }
 }

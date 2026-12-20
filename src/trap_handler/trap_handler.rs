@@ -23,11 +23,11 @@ pub unsafe fn is_trap_handler_enabled() -> bool {
     // Re-enabling them late can produce issues because code or objects might have
     // been generated under the assumption that trap handlers are disabled.
     // Note: We test before setting to avoid contention by an unconditional write.
-    if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+    if __atomic_base::load(
         G_CAN_ENABLE_TRAP_HANDLER.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
         MEMORY_ORDER_RELAXED,
     ) {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+        __atomic_base::store(
             G_CAN_ENABLE_TRAP_HANDLER.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             false,
             MEMORY_ORDER_RELAXED,

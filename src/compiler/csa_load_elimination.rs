@@ -4,6 +4,7 @@
 //
 // From src/compiler/csa-load-elimination.cc, src/compiler/csa-load-elimination.h
 
+use std::ptr;
 use crate::lib::deque::deque;
 use crate::lib::queue::queue;
 use crate::lib::unordered_set::UnorderedSetNodeAllocator;
@@ -23,13 +24,15 @@ use crate::src::compiler::node_matchers::{ExternalReferenceMatcher, Int64Matcher
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{Operator, OperatorProperty};
-use crate::src::compiler::persistent_map::{PersistentMap, PersistentMapIterator};
+use crate::src::compiler::persistent_map::{AssignMove, Ne, PersistentMap, PersistentMapIterator};
 use crate::src::compiler::simplified_operator::{ObjectAccess, object_access_of};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::zone::zone::{ConstructWithMutableState, ConstructWithZone, Zone};
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::machine_type::MachineSemantic};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -50,9 +53,7 @@ pub struct CsaLoadEliminationFieldInfo {
 
 impl CsaLoadEliminationFieldInfo {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { value: std::ptr::null_mut::<Node>(), representation: MachineRepresentation::None }
-    }
+    pub unsafe fn new() -> Self { Self { value: ptr::null_mut(), representation: MachineRepresentation::None } }
 
     #[inline]
     pub unsafe fn with_value(value: *mut Node, representation: MachineRepresentation) -> Self {
@@ -88,33 +89,30 @@ impl CsaLoadEliminationHalfState {
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
         (*this).zone = zone;
-        (*this).fresh_entries = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::new(
+        (*this).fresh_entries = PersistentMap::new(
             zone,
             PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
         );
-        (*this).constant_entries = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::new(
+        (*this).constant_entries = PersistentMap::new(
             zone,
             PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
         );
-        (*this).arbitrary_entries = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::new(
+        (*this).arbitrary_entries = PersistentMap::new(
             zone,
             PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
         );
-        (*this).fresh_unknown_entries =
-            PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::new(
-                zone,
-                PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
-            );
-        (*this).constant_unknown_entries =
-            PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::new(
-                zone,
-                PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
-            );
-        (*this).arbitrary_unknown_entries =
-            PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::new(
-                zone,
-                PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
-            );
+        (*this).fresh_unknown_entries = PersistentMap::new(
+            zone,
+            PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
+        );
+        (*this).constant_unknown_entries = PersistentMap::new(
+            zone,
+            PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
+        );
+        (*this).arbitrary_unknown_entries = PersistentMap::new(
+            zone,
+            PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
+        );
     }
 
     #[inline]
@@ -128,13 +126,13 @@ impl CsaLoadEliminationHalfState {
         ) && PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::eq(
             &raw const (*this).arbitrary_entries,
             &raw const (*that).arbitrary_entries,
-        ) && PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::eq(
+        ) && PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::eq_node(
             &raw const (*this).fresh_unknown_entries,
             &raw const (*that).fresh_unknown_entries,
-        ) && PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::eq(
+        ) && PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::eq_node(
             &raw const (*this).constant_unknown_entries,
             &raw const (*that).constant_unknown_entries,
-        ) && PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::eq(
+        ) && PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::eq_node(
             &raw const (*this).arbitrary_unknown_entries,
             &raw const (*that).arbitrary_unknown_entries,
         )
@@ -148,12 +146,9 @@ impl CsaLoadEliminationHalfState {
         inner_key: *mut Node,
         info: CsaLoadEliminationFieldInfo,
     ) {
-        let mut map_copy = *PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::get_2(
-            map,
-            &raw const outer_key,
-        );
-        PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::set(&raw mut map_copy, inner_key, info);
-        PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(map, outer_key, map_copy);
+        let mut map_copy = *PersistentMap::get_2(map, &raw const outer_key);
+        PersistentMap::set_2(&raw mut map_copy, inner_key, info);
+        PersistentMap::set(map, outer_key, map_copy);
     }
 
     #[inline]
@@ -167,10 +162,8 @@ impl CsaLoadEliminationHalfState {
             map,
             &raw const outer_key,
         );
-        PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::set(&raw mut map_copy, inner_key, info);
-        PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(
-            map, outer_key, map_copy,
-        );
+        PersistentMap::set_2(&raw mut map_copy, inner_key, info);
+        PersistentMap::set(map, outer_key, map_copy);
     }
 }
 
@@ -231,7 +224,7 @@ impl CsaLoadElimination {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
         (*this).base.base.vptr = rt::table!(CSA_LOAD_ELIMINATION_VTABLE);
         CsaLoadEliminationAbstractState::construct(&raw mut (*this).empty_state, zone);
-        (*this).node_states = NodeAuxData::<*const CsaLoadEliminationAbstractState>::with_initial_size(
+        (*this).node_states = NodeAuxData::with_initial_size(
             TFGraph::node_count(MachineGraph::graph(jsgraph as *const MachineGraph)),
             zone,
         );
@@ -286,7 +279,7 @@ impl rt::Destroy for CsaLoadElimination {
 pub static CSA_LOAD_ELIMINATION_VTABLE: rt::Const<(rt::VTable<CsaLoadEliminationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CsaLoadEliminationVtable {
             destroy: CsaLoadElimination::destroy,
             delete: |p0| unsafe {
@@ -299,44 +292,43 @@ pub static CSA_LOAD_ELIMINATION_VTABLE: rt::Const<(rt::VTable<CsaLoadElimination
         },
     },));
 
+rt::forward!(CsaLoadEliminationFieldInfo as AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(CsaLoadEliminationFieldInfo as Ne: ne(this: Self, other: Self) -> bool = Self::ne);
 rt::forward!(CsaLoadEliminationHalfState as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 rt::forward!(CsaLoadEliminationAbstractState as ConstructWithMutableState<CsaLoadEliminationHalfState>: construct(this: *mut Self, mutable_state: CsaLoadEliminationHalfState, immutable_state: CsaLoadEliminationHalfState) = Self::construct_with_mutable_state);
 
 impl CsaLoadElimination {
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if V8_FLAGS.trace_turbo_load_elimination.to_bool() {
+        if V8_FLAGS.trace_turbo_load_elimination.to_value() {
             if Operator::effect_input_count(Node::op(node)) > 0 {
-                print_f(c" visit #%d:%s".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))));
+                printf(c" visit #%d:%s".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))));
                 if Operator::value_input_count(Node::op(node)) > 0 {
-                    print_f(c"(".as_ptr(), rt::va!());
+                    printf(c"(".as_ptr(), rt::va!());
                     let mut i: i32 = 0;
                     while i < Operator::value_input_count(Node::op(node)) {
                         if i > 0 {
-                            print_f(c", ".as_ptr(), rt::va!());
+                            printf(c", ".as_ptr(), rt::va!());
                         }
                         let value = NodeProperties::get_value_input(node, i);
-                        print_f(c"#%d:%s".as_ptr(), rt::va!(Node::id(value), Operator::mnemonic(Node::op(value))));
+                        printf(c"#%d:%s".as_ptr(), rt::va!(Node::id(value), Operator::mnemonic(Node::op(value))));
                         i += 1;
                     }
-                    print_f(c")".as_ptr(), rt::va!());
+                    printf(c")".as_ptr(), rt::va!());
                 }
-                print_f(c"\n".as_ptr(), rt::va!());
+                printf(c"\n".as_ptr(), rt::va!());
                 let mut i: i32 = 0;
                 while i < Operator::effect_input_count(Node::op(node)) {
                     let effect = NodeProperties::get_effect_input(node, i);
-                    let state = NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(
-                        &raw const (*this).node_states,
-                        effect,
-                    );
+                    let state = NodeAuxData::get(&raw const (*this).node_states, effect);
                     if !state.is_null() {
-                        print_f(
+                        printf(
                             c"  state[%i]: #%d:%s\n".as_ptr(),
                             rt::va!(i, Node::id(effect), Operator::mnemonic(Node::op(effect))),
                         );
                         CsaLoadEliminationHalfState::print(&raw const (*state).mutable_state);
                         CsaLoadEliminationHalfState::print(&raw const (*state).immutable_state);
                     } else {
-                        print_f(
+                        printf(
                             c"  no state[%i]: #%d:%s\n".as_ptr(),
                             rt::va!(i, Node::id(effect), Operator::mnemonic(Node::op(effect))),
                         );
@@ -398,44 +390,29 @@ impl CsaLoadEliminationHalfState {
         let mut begin = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::begin::<
             PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
         >(to);
-        let end = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::end(to);
-        while <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::ne(
-            &raw const begin,
-            &raw const end,
-        ) {
-            let to_map = <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::deref(
-                &raw const begin,
-            );
+        let end = PersistentMap::end(to);
+        while PersistentMapIterator::ne(&raw const begin, &raw const end) {
+            let to_map = PersistentMapIterator::deref(&raw const begin);
             let mut to_map_copy = to_map.second;
             let key = to_map.first;
-            let current_map = *PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::get_2(
-                from,
-                &raw const key,
-            );
+            let current_map = *PersistentMap::get_2(from, &raw const key);
             let mut begin_2 =
                 PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::begin::<()>(&raw const to_map.second);
-            let end_2 = PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::end(&raw const to_map.second);
-            while <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::ne(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let info = <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::deref(&raw const begin_2);
+            let end_2 = PersistentMap::end(&raw const to_map.second);
+            while PersistentMapIterator::ne(&raw const begin_2, &raw const end_2) {
+                let info = PersistentMapIterator::deref(&raw const begin_2);
                 if (*PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::get(
                     &raw const current_map,
                     &raw const info.first,
                 ))
                 .ne(info.second)
                 {
-                    PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::set(
-                        &raw mut to_map_copy,
-                        info.first,
-                        empty_info,
-                    );
+                    PersistentMap::set_2(&raw mut to_map_copy, info.first, empty_info);
                 }
                 <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::inc(&raw mut begin_2);
             }
-            PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(to, key, to_map_copy);
-            <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc::<
+            PersistentMap::set(to, key, to_map_copy);
+            <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc_2::<
                 PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
             >(&raw mut begin);
         }
@@ -449,15 +426,9 @@ impl CsaLoadEliminationHalfState {
         let mut begin = PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::begin::<
             PersistentMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
         >(to);
-        let end = PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::end(to);
-        while <PersistentMapIterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::ne(
-            &raw const begin,
-            &raw const end,
-        ) {
-            let to_map =
-                <PersistentMapIterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::deref(
-                    &raw const begin,
-                );
+        let end = PersistentMap::end(to);
+        while PersistentMapIterator::ne(&raw const begin, &raw const end) {
+            let to_map = PersistentMapIterator::deref(&raw const begin);
             let mut to_map_copy = to_map.second;
             let key = to_map.first;
             let current_map = *PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::get(
@@ -466,32 +437,21 @@ impl CsaLoadEliminationHalfState {
             );
             let mut begin_2 =
                 PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::begin::<()>(&raw const to_map.second);
-            let end_2 = PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::end(&raw const to_map.second);
-            while <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::ne(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let info = <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::deref(&raw const begin_2);
+            let end_2 = PersistentMap::end(&raw const to_map.second);
+            while PersistentMapIterator::ne(&raw const begin_2, &raw const end_2) {
+                let info = PersistentMapIterator::deref(&raw const begin_2);
                 if (*PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::get(
                     &raw const current_map,
                     &raw const info.first,
                 ))
                 .ne(info.second)
                 {
-                    PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::set(
-                        &raw mut to_map_copy,
-                        info.first,
-                        empty_info,
-                    );
+                    PersistentMap::set_2(&raw mut to_map_copy, info.first, empty_info);
                 }
                 <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::inc(&raw mut begin_2);
             }
-            PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(
-                to,
-                key,
-                to_map_copy,
-            );
-            <PersistentMapIterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc::<
+            PersistentMap::set(to, key, to_map_copy);
+            <PersistentMapIterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc_2::<
                 PersistentMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
             >(&raw mut begin);
         }
@@ -524,7 +484,7 @@ impl CsaLoadEliminationHalfState {
         offset: *mut Node,
         repr: MachineRepresentation,
     ) -> *const Self {
-        let result = Zone::make_with_args::<Self>((*this).zone, this);
+        let result = Zone::make_with_args((*this).zone, this);
         let empty_unknown = PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::new(
             (*this).zone,
             PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(
@@ -533,10 +493,8 @@ impl CsaLoadEliminationHalfState {
             ),
         );
         let m = Int64Matcher::new(offset);
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base) {
-            let num_offset =
-                *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(&raw const m.base)
-                    as u32;
+        if ValueMatcher::has_resolved_value(&raw const m.base) {
+            let num_offset = *ValueMatcher::resolved_value(&raw const m.base) as u32;
             if is_fresh_object(object) {
                 // May alias with:
                 // - The same object/offset
@@ -545,7 +503,7 @@ impl CsaLoadEliminationHalfState {
                 // - Arbitrary objects with unkwown offset
                 Self::kill_offset_in_fresh(result, object, num_offset, repr);
                 Self::kill_offset(&raw mut (*result).arbitrary_entries, num_offset, repr, (*this).zone);
-                PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(
+                PersistentMap::set(
                     &raw mut (*result).fresh_unknown_entries,
                     object,
                     PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(
@@ -587,35 +545,19 @@ impl CsaLoadEliminationHalfState {
                 let mut begin = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::begin::<
                     PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
                 >(&raw const (*result).fresh_entries);
-                let end = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::end(
-                    &raw const (*result).fresh_entries,
-                );
-                while <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::ne(
-                    &raw const begin,
-                    &raw const end,
-                ) {
-                    let map =
-                        <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::deref(
-                            &raw const begin,
-                        );
+                let end = PersistentMap::end(&raw const (*result).fresh_entries);
+                while PersistentMapIterator::ne(&raw const begin, &raw const end) {
+                    let map = PersistentMapIterator::deref(&raw const begin);
                     // TODO(manoskouk): Consider adding a map from fresh objects to offsets
                     // to implement this efficiently.
                     let mut map_copy = map.second;
-                    PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::set(
-                        &raw mut map_copy,
-                        object,
-                        CsaLoadEliminationFieldInfo::new(),
-                    );
-                    PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(
-                        &raw mut (*result).fresh_entries,
-                        map.first,
-                        map_copy,
-                    );
-                    <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc::<
+                    PersistentMap::set_2(&raw mut map_copy, object, CsaLoadEliminationFieldInfo::new());
+                    PersistentMap::set(&raw mut (*result).fresh_entries, map.first, map_copy);
+                    <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc_2::<
                         PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
                     >(&raw mut begin);
                 }
-                PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(
+                PersistentMap::set(
                     &raw mut (*result).fresh_unknown_entries,
                     object,
                     PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(
@@ -647,12 +589,10 @@ impl CsaLoadEliminationHalfState {
         value: *mut Node,
         repr: MachineRepresentation,
     ) -> *const Self {
-        let new_state = Zone::make_with_args::<Self>((*this).zone, this);
+        let new_state = Zone::make_with_args((*this).zone, this);
         let m = Int64Matcher::new(offset);
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base) {
-            let offset_num =
-                *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(&raw const m.base)
-                    as u32;
+        if ValueMatcher::has_resolved_value(&raw const m.base) {
+            let offset_num = *ValueMatcher::resolved_value(&raw const m.base) as u32;
             let infos: *mut PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> =
                 if is_fresh_object(object) {
                     &raw mut (*new_state).fresh_entries
@@ -678,10 +618,8 @@ impl CsaLoadEliminationHalfState {
 
     pub unsafe fn lookup(this: *const Self, object: *mut Node, offset: *mut Node) -> CsaLoadEliminationFieldInfo {
         let m = Int64Matcher::new(offset);
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base) {
-            let num_offset =
-                *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(&raw const m.base)
-                    as u32;
+        if ValueMatcher::has_resolved_value(&raw const m.base) {
+            let num_offset = *ValueMatcher::resolved_value(&raw const m.base) as u32;
             let infos: *const PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> =
                 if is_fresh_object(object) {
                     &raw const (*this).fresh_entries
@@ -691,10 +629,7 @@ impl CsaLoadEliminationHalfState {
                     &raw const (*this).arbitrary_entries
                 };
             *PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::get(
-                PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::get_2(
-                    infos,
-                    &raw const num_offset,
-                ),
+                PersistentMap::get_2(infos, &raw const num_offset),
                 &raw const object,
             )
         } else {
@@ -730,7 +665,7 @@ impl CsaLoadEliminationHalfState {
         // just clear them.
         let mut i: i32 = 0;
         while i < element_size_in_bytes(repr) {
-            PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(
+            PersistentMap::set(
                 infos,
                 offset.wrapping_add(i as u32),
                 PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::new(zone, CsaLoadEliminationFieldInfo::new()),
@@ -751,29 +686,20 @@ impl CsaLoadEliminationHalfState {
         // overlap with {offset}.
         let mut i = initial_offset;
         while i < offset {
-            let mut map_copy = *PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::get_2(
-                infos,
-                &raw const i,
-            );
-            let range =
-                PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::get_2(infos, &raw const i);
+            let mut map_copy = *PersistentMap::get_2(infos, &raw const i);
+            let range = PersistentMap::get_2(infos, &raw const i);
             let mut begin = PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::begin::<()>(range);
-            let end = PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::end(range);
-            while <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::ne(&raw const begin, &raw const end)
-            {
-                let info = <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::deref(&raw const begin);
+            let end = PersistentMap::end(range);
+            while PersistentMapIterator::ne(&raw const begin, &raw const end) {
+                let info = PersistentMapIterator::deref(&raw const begin);
                 if !matches!(info.second.representation, MachineRepresentation::None)
                     && element_size_in_bytes(info.second.representation) > offset.wrapping_sub(i) as i32
                 {
-                    PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::set(
-                        &raw mut map_copy,
-                        info.first,
-                        CsaLoadEliminationFieldInfo::new(),
-                    );
+                    PersistentMap::set_2(&raw mut map_copy, info.first, CsaLoadEliminationFieldInfo::new());
                 }
                 <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::inc(&raw mut begin);
             }
-            PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::set(infos, i, map_copy);
+            PersistentMap::set(infos, i, map_copy);
             i = i.wrapping_add(1);
         }
     }
@@ -797,10 +723,7 @@ impl CsaLoadEliminationHalfState {
         let mut i = initial_offset;
         while i < offset {
             let info = PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::get(
-                PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::get_2(
-                    &raw const (*this).fresh_entries,
-                    &raw const i,
-                ),
+                PersistentMap::get_2(&raw const (*this).fresh_entries, &raw const i),
                 &raw const object,
             );
             if !matches!((*info).representation, MachineRepresentation::None)
@@ -818,28 +741,18 @@ impl CsaLoadEliminationHalfState {
         let mut begin = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::begin::<
             PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
         >(infos);
-        let end = PersistentMap::<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::end(infos);
-        while <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::ne(
-            &raw const begin,
-            &raw const end,
-        ) {
-            let outer_entry =
-                <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::deref(
-                    &raw const begin,
-                );
+        let end = PersistentMap::end(infos);
+        while PersistentMapIterator::ne(&raw const begin, &raw const end) {
+            let outer_entry = PersistentMapIterator::deref(&raw const begin);
             let mut begin_2 =
                 PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::begin::<()>(&raw const outer_entry.second);
-            let end_2 = PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::end(&raw const outer_entry.second);
-            while <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::ne(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let inner_entry =
-                    <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::deref(&raw const begin_2);
+            let end_2 = PersistentMap::end(&raw const outer_entry.second);
+            while PersistentMapIterator::ne(&raw const begin_2, &raw const end_2) {
+                let inner_entry = PersistentMapIterator::deref(&raw const begin_2);
                 let object = inner_entry.first;
                 let offset = outer_entry.first;
                 let info = inner_entry.second;
-                print_f(
+                printf(
                     c"    #%d:%s+(%d) -> #%d:%s [repr=%s]\n".as_ptr(),
                     rt::va!(
                         Node::id(object),
@@ -852,7 +765,7 @@ impl CsaLoadEliminationHalfState {
                 );
                 <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::inc(&raw mut begin_2);
             }
-            <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc::<
+            <PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc_2::<
                 PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
             >(&raw mut begin);
         }
@@ -864,28 +777,18 @@ impl CsaLoadEliminationHalfState {
         let mut begin = PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::begin::<
             PersistentMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
         >(infos);
-        let end = PersistentMap::<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>::end(infos);
-        while <PersistentMapIterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::ne(
-            &raw const begin,
-            &raw const end,
-        ) {
-            let outer_entry =
-                <PersistentMapIterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::deref(
-                    &raw const begin,
-                );
+        let end = PersistentMap::end(infos);
+        while PersistentMapIterator::ne(&raw const begin, &raw const end) {
+            let outer_entry = PersistentMapIterator::deref(&raw const begin);
             let mut begin_2 =
                 PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::begin::<()>(&raw const outer_entry.second);
-            let end_2 = PersistentMap::<*mut Node, CsaLoadEliminationFieldInfo>::end(&raw const outer_entry.second);
-            while <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::ne(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let inner_entry =
-                    <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::deref(&raw const begin_2);
+            let end_2 = PersistentMap::end(&raw const outer_entry.second);
+            while PersistentMapIterator::ne(&raw const begin_2, &raw const end_2) {
+                let inner_entry = PersistentMapIterator::deref(&raw const begin_2);
                 let object = outer_entry.first;
                 let offset = inner_entry.first;
                 let info = inner_entry.second;
-                print_f(
+                printf(
                     c"    #%d:%s+#%d:%s -> #%d:%s [repr=%s]\n".as_ptr(),
                     rt::va!(
                         Node::id(object),
@@ -899,7 +802,7 @@ impl CsaLoadEliminationHalfState {
                 );
                 <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::inc(&raw mut begin_2);
             }
-            <PersistentMapIterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc::<
+            <PersistentMapIterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc_2::<
                 PersistentMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
             >(&raw mut begin);
         }
@@ -924,7 +827,7 @@ impl CsaLoadElimination {
     pub unsafe fn assert_unreachable(this: *mut Self, node: *mut Node) -> Reduction {
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        let unreachable = TFGraph::new_node_node_operator_node(
+        let unreachable = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::unreachable(MachineGraph::common(Self::jsgraph(this) as *const MachineGraph)),
             effect,
@@ -934,10 +837,14 @@ impl CsaLoadElimination {
     }
 
     pub unsafe fn reduce_load_from_object(this: *mut Self, node: *mut Node, access: *const ObjectAccess) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::LoadFromObject)
+                || matches!(Node::opcode(node), IrOpcodeValue::LoadImmutableFromObject)
+        );
         let object = NodeProperties::get_value_input(node, 0);
         let offset = NodeProperties::get_value_input(node, 1);
         let effect = NodeProperties::get_effect_input(node, 0);
-        let state = NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(&raw const (*this).node_states, effect);
+        let state = NodeAuxData::get(&raw const (*this).node_states, effect);
         if state.is_null() {
             return Reducer::no_change();
         }
@@ -951,14 +858,14 @@ impl CsaLoadElimination {
         .is_empty()
         {
             let control = NodeProperties::get_control_input(node, 0);
-            let unreachable = TFGraph::new_node_node_operator_node(
+            let unreachable = TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::unreachable(MachineGraph::common(Self::jsgraph(this) as *const MachineGraph)),
                 effect,
                 control,
             );
             let rep = (*object_access_of(Node::op(node))).machine_type.representation();
-            let dead_value = TFGraph::new_node_operator_node(
+            let dead_value = TFGraph::new_node_with_node(
                 Self::graph(this),
                 CommonOperatorBuilder::dead_value(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -986,7 +893,7 @@ impl CsaLoadElimination {
                     node,
                     replacement,
                     effect,
-                    std::ptr::null_mut::<Node>(),
+                    ptr::null_mut(),
                 );
                 // This might have opened an opportunity for escape analysis to eliminate
                 // the object altogether.
@@ -996,13 +903,13 @@ impl CsaLoadElimination {
         }
         half_state = CsaLoadEliminationHalfState::add_field(half_state, object, offset, node, representation);
         let new_state = if is_mutable {
-            Zone::make_abstract_state::<CsaLoadEliminationHalfState, CsaLoadEliminationAbstractState>(
+            Zone::make_abstract_state::<CsaLoadEliminationAbstractState, _>(
                 Self::zone(this),
                 *half_state,
                 (*state).immutable_state,
             )
         } else {
-            Zone::make_abstract_state::<CsaLoadEliminationHalfState, CsaLoadEliminationAbstractState>(
+            Zone::make_abstract_state::<CsaLoadEliminationAbstractState, _>(
                 Self::zone(this),
                 (*state).mutable_state,
                 *half_state,
@@ -1012,11 +919,15 @@ impl CsaLoadElimination {
     }
 
     pub unsafe fn reduce_store_to_object(this: *mut Self, node: *mut Node, access: *const ObjectAccess) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::StoreToObject)
+                || matches!(Node::opcode(node), IrOpcodeValue::InitializeImmutableInObject)
+        );
         let object = NodeProperties::get_value_input(node, 0);
         let offset = NodeProperties::get_value_input(node, 1);
         let value = NodeProperties::get_value_input(node, 2);
         let effect = NodeProperties::get_effect_input(node, 0);
-        let state = NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(&raw const (*this).node_states, effect);
+        let state = NodeAuxData::get(&raw const (*this).node_states, effect);
         if state.is_null() {
             return Reducer::no_change();
         }
@@ -1029,7 +940,7 @@ impl CsaLoadElimination {
             let mut mutable_state =
                 CsaLoadEliminationHalfState::kill_field(&raw const (*state).mutable_state, object, offset, repr);
             mutable_state = CsaLoadEliminationHalfState::add_field(mutable_state, object, offset, value, repr);
-            let new_state = Zone::make_abstract_state::<CsaLoadEliminationHalfState, CsaLoadEliminationAbstractState>(
+            let new_state = Zone::make_abstract_state::<CsaLoadEliminationAbstractState, _>(
                 Self::zone(this),
                 *mutable_state,
                 (*state).immutable_state,
@@ -1041,6 +952,9 @@ impl CsaLoadElimination {
                 return Self::assert_unreachable(this, node);
             }
             // We should not initialize the same immutable field twice.
+            rt::dcheck!(
+                CsaLoadEliminationHalfState::lookup(&raw const (*state).immutable_state, object, offset).is_empty()
+            );
             let immutable_state = CsaLoadEliminationHalfState::add_field(
                 &raw const (*state).immutable_state,
                 object,
@@ -1048,7 +962,7 @@ impl CsaLoadElimination {
                 value,
                 repr,
             );
-            let new_state = Zone::make_abstract_state::<CsaLoadEliminationHalfState, CsaLoadEliminationAbstractState>(
+            let new_state = Zone::make_abstract_state::<CsaLoadEliminationAbstractState, _>(
                 Self::zone(this),
                 (*state).mutable_state,
                 *immutable_state,
@@ -1060,8 +974,7 @@ impl CsaLoadElimination {
     pub unsafe fn reduce_effect_phi(this: *mut Self, node: *mut Node) -> Reduction {
         let effect0 = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        let state0 =
-            NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(&raw const (*this).node_states, effect0);
+        let state0 = NodeAuxData::get(&raw const (*this).node_states, effect0);
         if state0.is_null() {
             return Reducer::no_change();
         }
@@ -1072,13 +985,12 @@ impl CsaLoadElimination {
             let state = Self::compute_loop_state(this, node, state0);
             return Self::update_state(this, node, state);
         }
+        rt::dcheck!(matches!(Node::opcode(control), IrOpcodeValue::Merge));
         // Shortcut for the case when we do not know anything about some input.
         let input_count = Operator::effect_input_count(Node::op(node));
         for i in 1..input_count {
             let effect = NodeProperties::get_effect_input(node, i);
-            if NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(&raw const (*this).node_states, effect)
-                .is_null()
-            {
+            if NodeAuxData::get(&raw const (*this).node_states, effect).is_null() {
                 return Reducer::no_change();
             }
         }
@@ -1086,12 +998,12 @@ impl CsaLoadElimination {
         // from other inputs.
         // TODO(manoskouk): Consider computing phis for at least a subset of the
         // state.
-        let state = Zone::make_with_args::<CsaLoadEliminationAbstractState>(Self::zone(this), state0);
+        let state = Zone::make_with_args(Self::zone(this), state0);
         for i in 1..input_count {
             let input = NodeProperties::get_effect_input(node, i);
             CsaLoadEliminationAbstractState::intersect_with(
                 state,
-                NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(&raw const (*this).node_states, input),
+                NodeAuxData::get(&raw const (*this).node_states, input),
             );
         }
         Self::update_state(this, node, state)
@@ -1113,8 +1025,7 @@ impl CsaLoadElimination {
     pub unsafe fn reduce_other_node(this: *mut Self, node: *mut Node) -> Reduction {
         if Operator::effect_input_count(Node::op(node)) == 1 && Operator::effect_output_count(Node::op(node)) == 1 {
             let effect = NodeProperties::get_effect_input(node, 0);
-            let state =
-                NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(&raw const (*this).node_states, effect);
+            let state = NodeAuxData::get(&raw const (*this).node_states, effect);
             // If we do not know anything about the predecessor, do not propagate just
             // yet because we will have to recompute anyway once we compute the
             // predecessor.
@@ -1130,7 +1041,7 @@ impl CsaLoadElimination {
                 if Operator::has_property(Node::op(node), OperatorProperty::NoWrite) {
                     state
                 } else {
-                    Zone::make_abstract_state::<CsaLoadEliminationHalfState, CsaLoadEliminationAbstractState>(
+                    Zone::make_abstract_state::<CsaLoadEliminationAbstractState, CsaLoadEliminationHalfState>(
                         Self::zone(this),
                         {
                             rt::local!(v = CsaLoadEliminationHalfState::construct(Self::zone(this)));
@@ -1141,6 +1052,7 @@ impl CsaLoadElimination {
                 },
             );
         }
+        rt::dcheck!(0 == Operator::effect_output_count(Node::op(node)));
         Reducer::no_change()
     }
 
@@ -1149,16 +1061,12 @@ impl CsaLoadElimination {
         node: *mut Node,
         state: *const CsaLoadEliminationAbstractState,
     ) -> Reduction {
-        let original = NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(&raw const (*this).node_states, node);
+        let original = NodeAuxData::get(&raw const (*this).node_states, node);
         // Only signal that the {node} has Changed, if the information about {state}
         // has changed wrt. the {original}.
         if state != original {
             if original.is_null() || !CsaLoadEliminationAbstractState::equals(state, original) {
-                NodeAuxData::<*const CsaLoadEliminationAbstractState>::set(
-                    &raw mut (*this).node_states,
-                    node,
-                    &raw const state,
-                );
+                NodeAuxData::set(&raw mut (*this).node_states, node, &raw const state);
                 return Reducer::changed(node);
             }
         }
@@ -1167,7 +1075,7 @@ impl CsaLoadElimination {
 
     pub unsafe fn propagate_input_state(this: *mut Self, node: *mut Node) -> Reduction {
         let effect = NodeProperties::get_effect_input(node, 0);
-        let state = NodeAuxData::<*const CsaLoadEliminationAbstractState>::get(&raw const (*this).node_states, effect);
+        let state = NodeAuxData::get(&raw const (*this).node_states, effect);
         if state.is_null() {
             return Reducer::no_change();
         }
@@ -1179,17 +1087,18 @@ impl CsaLoadElimination {
         node: *mut Node,
         mut state: *const CsaLoadEliminationAbstractState,
     ) -> *const CsaLoadEliminationAbstractState {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::EffectPhi));
         rt::scoped!(queue<*mut Node, deque<*mut Node>>, queue = queue::<*mut Node, deque<*mut Node>>::new());
         rt::scoped!(UnorderedSetNodeAllocator, visited = UnorderedSetNodeAllocator::new());
         UnorderedSetNodeAllocator::insert_copy(&raw mut visited, &raw const node);
         let mut i: i32 = 1;
         while i < Node::input_count(node).wrapping_sub(1) {
-            queue::<*mut Node, deque<*mut Node>>::push_move::<64>(&raw mut queue, &mut Node::input_at(node, i));
+            queue::push_move::<64>(&raw mut queue, &mut Node::input_at(node, i));
             i += 1;
         }
         while !queue::<*mut Node, deque<*mut Node>>::empty(&raw const queue) {
             let current = *queue::<*mut Node, deque<*mut Node>>::front::<64>(&raw mut queue);
-            queue::<*mut Node, deque<*mut Node>>::pop_2::<64>(&raw mut queue);
+            queue::pop_2::<64>(&raw mut queue);
             if UnorderedSetNodeAllocator::insert_copy(&raw mut visited, &raw const current).second {
                 if matches!(Node::opcode(current), IrOpcodeValue::StoreToObject) {
                     let object = NodeProperties::get_value_input(current, 0);
@@ -1201,14 +1110,14 @@ impl CsaLoadElimination {
                         offset,
                         repr,
                     );
-                    state = Zone::make_abstract_state::<CsaLoadEliminationHalfState, CsaLoadEliminationAbstractState>(
+                    state = Zone::make_abstract_state::<CsaLoadEliminationAbstractState, _>(
                         Self::zone(this),
                         *new_mutable_state,
                         (*state).immutable_state,
                     );
                 } else if !matches!(Node::opcode(current), IrOpcodeValue::InitializeImmutableInObject) {
                     if !Operator::has_property(Node::op(current), OperatorProperty::NoWrite) {
-                        return Zone::make_abstract_state::<CsaLoadEliminationHalfState, CsaLoadEliminationAbstractState>(
+                        return Zone::make_abstract_state::<CsaLoadEliminationAbstractState, CsaLoadEliminationHalfState>(
                             Self::zone(this),
                             {
                                 rt::local!(v = CsaLoadEliminationHalfState::construct(Self::zone(this)));
@@ -1220,10 +1129,7 @@ impl CsaLoadElimination {
                 }
                 let mut i: i32 = 0;
                 while i < Operator::effect_input_count(Node::op(current)) {
-                    queue::<*mut Node, deque<*mut Node>>::push_move::<64>(
-                        &raw mut queue,
-                        &mut NodeProperties::get_effect_input(current, i),
-                    );
+                    queue::push_move::<64>(&raw mut queue, &mut NodeProperties::get_effect_input(current, i));
                     i += 1;
                 }
             }
@@ -1237,23 +1143,26 @@ impl CsaLoadElimination {
         from: MachineRepresentation,
         to: MachineType,
     ) -> *mut Node {
+        rt::dcheck!(subsumes(from, to.representation()));
+        rt::dcheck!(element_size_in_bytes(from) >= element_size_in_bytes(to.representation()));
         if to.eq(MachineType::Int8()) || to.eq(MachineType::Int16()) {
             // 1st case: We want to eliminate a signed 8/16-bit load using the value
             // from a previous subsuming load or store. Since that value might be
             // outside 8/16-bit range, we first truncate it accordingly. Then we
             // sign-extend the result to 32-bit.
+            rt::dcheck!(matches!(to.semantic(), MachineSemantic::Int32));
             if matches!(from, MachineRepresentation::Word64) {
-                node = TFGraph::new_node_operator_node(
+                node = TFGraph::new_node_with_node(
                     Self::graph(this),
                     MachineOperatorBuilder::truncate_int64_to_int32(Self::machine(this)),
                     node,
                 );
             }
             let shift: i32 = 32i32.wrapping_sub(8i32.wrapping_mul(element_size_in_bytes(to.representation())));
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::word32_sar(Self::machine(this)),
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::word32_shl(Self::machine(this)),
                     node,
@@ -1266,7 +1175,7 @@ impl CsaLoadElimination {
             // from a previous subsuming load or store. Since that value might be
             // outside 8/16-bit range, we first truncate it accordingly.
             if matches!(from, MachineRepresentation::Word64) {
-                node = TFGraph::new_node_operator_node(
+                node = TFGraph::new_node_with_node(
                     Self::graph(this),
                     MachineOperatorBuilder::truncate_int64_to_int32(Self::machine(this)),
                     node,
@@ -1274,7 +1183,7 @@ impl CsaLoadElimination {
             }
             let mask: i32 =
                 1i32.wrapping_shl(8i32.wrapping_mul(element_size_in_bytes(to.representation())) as u32).wrapping_sub(1);
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::word32_and(Self::machine(this)),
                 node,
@@ -1284,13 +1193,19 @@ impl CsaLoadElimination {
             && matches!(to.representation(), MachineRepresentation::Word32)
         {
             // 3rd case: Truncate 64-bits into 32-bits.
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 Self::graph(this),
                 MachineOperatorBuilder::truncate_int64_to_int32(Self::machine(this)),
                 node,
             )
         } else {
             // 4th case: No need for truncation.
+            rt::dcheck!(
+                (from == to.representation()
+                    && (matches!(from, MachineRepresentation::Word32 | MachineRepresentation::Word64)
+                        || !is_integral(from)))
+                    || (is_any_tagged(from) && is_any_tagged(to.representation()))
+            );
             node
         }
     }

@@ -9,22 +9,18 @@
 //
 // From third_party/libc++/src/include/regex
 
-use crate::lib::iterator::{__wrap_iter, distance_2};
+use crate::lib::iterator::distance_2;
 use crate::lib::regex::{NO_UPDATE_POS, bitand_match_flag_type, cmatch, match_flag_type, regex, smatch, ssub_match};
 use crate::lib::string::string;
 
 impl ssub_match {
     #[inline]
     pub unsafe fn length(this: *const Self) -> isize {
-        if (*this).matched {
-            distance_2::<__wrap_iter<*const i8>, *const i8>((*this).base.first, (*this).base.second)
-        } else {
-            0
-        }
+        if (*this).matched { distance_2((*this).base.first, (*this).base.second) } else { 0 }
     }
 
     #[inline]
-    pub unsafe fn to_string(ret: *mut string, this: *const Self) { Self::str(ret, this); }
+    pub unsafe fn to_string_type(ret: *mut string, this: *const Self) { Self::str(ret, this); }
 }
 
 #[inline]

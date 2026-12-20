@@ -33,7 +33,7 @@ impl FlattenIntoArrayWithMapFnDescriptorParameterIndices {
 #[cfg(feature = "cctest")]
 impl FlattenIntoArrayWithMapFnDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 
     pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
@@ -633,7 +633,7 @@ impl FulfillPromiseDescriptorParameterIndices {
 impl FulfillPromiseDescriptor {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 #[cfg(feature = "builtins")]
@@ -646,7 +646,7 @@ pub struct RejectPromiseDescriptor {
 #[cfg(feature = "builtins")]
 impl RejectPromiseDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 #[repr(C)]
@@ -769,7 +769,7 @@ pub struct WasmInt32ToHeapNumberDescriptor {
 
 impl WasmInt32ToHeapNumberDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 #[repr(C)]
@@ -780,7 +780,7 @@ pub struct WasmTaggedNonSmiToInt32Descriptor {
 
 impl WasmTaggedNonSmiToInt32Descriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 rt::forward!(WasmTaggedNonSmiToInt32Descriptor as New: new() -> Self = Self::new);
@@ -793,7 +793,7 @@ pub struct WasmTaggedToFloat64Descriptor {
 
 impl WasmTaggedToFloat64Descriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 rt::forward!(WasmTaggedToFloat64Descriptor as New: new() -> Self = Self::new);
@@ -812,7 +812,7 @@ pub struct WasmInternalFunctionCreateExternalDescriptor {
 
 impl WasmInternalFunctionCreateExternalDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 rt::forward!(WasmInternalFunctionCreateExternalDescriptor as New: new() -> Self = Self::new);
@@ -845,7 +845,7 @@ impl WasmRethrowExplicitContextDescriptorParameterIndices {
 
 impl WasmRethrowExplicitContextDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 
     pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
@@ -858,7 +858,7 @@ pub struct WasmGrowableStackGuardDescriptor {
 
 impl WasmGrowableStackGuardDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 #[repr(C)]
@@ -869,7 +869,7 @@ pub struct WasmStackGuardDescriptor {
 
 impl WasmStackGuardDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 #[repr(C)]
@@ -898,7 +898,7 @@ pub struct WasmAllocateJSArrayDescriptor {
 
 impl WasmAllocateJSArrayDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+    pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
 }
 
 rt::forward!(WasmAllocateJSArrayDescriptor as New: new() -> Self = Self::new);

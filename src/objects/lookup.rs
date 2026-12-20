@@ -4,19 +4,22 @@
 //
 // From src/objects/lookup-inl.h, src/objects/lookup.cc, src/objects/lookup.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_maybe::{Maybe, just, just_copy};
+use crate::include::v8_maybe::{Maybe, NullMaybeType, just, just_copy};
 use crate::lib::optional::optional;
+use crate::src::api::api::New;
 use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
+use crate::src::builtins::builtins_intl::{Deref, To};
 use crate::src::common::assert_scope::AllowJSObjectModification;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationType, HOLE_NAN_INT64, RELAXED_LOAD, RELAXED_STORE, RELEASE_STORE, ShouldThrow, StoreOrigin,
 };
 use crate::src::copies::base::logging::{cmp_eq_impl_lookup_iterator_state, cmp_eq_impl_map, cmp_eq_impl_object_map};
 use crate::src::copies::include::v8_maybe::nothing_bool;
-use crate::src::execution::isolate::{Isolate, maybe_return, maybe_return_null};
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception_value, maybe_return, maybe_return_null};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::protectors::Protectors;
 use crate::src::flags::flags::V8_FLAGS;
@@ -24,13 +27,14 @@ use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, d
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::{FactoryBase, NumberCacheMode};
+use crate::src::heap::local_heap::ToHandle;
 use crate::src::init::bootstrapper::Bootstrapper;
 use crate::src::numbers::conversions::is_special_index;
+use crate::src::objects::{js_objects, objects};
 use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo, get_holder_for_api};
 use crate::src::objects::arguments::SloppyArgumentsElements;
-use crate::src::objects::casting::{cast, try_cast_object_direct_handle};
-use crate::src::objects::cell::Cell;
-use crate::src::objects::contexts::{ContextField, NativeContext};
+use crate::src::objects::casting::{UncheckedCast, cast, try_cast_direct_handle};
+use crate::src::objects::contexts::ContextField;
 use crate::src::objects::descriptor_array::{DescriptorArray, ENTRY, can_search, search};
 use crate::src::objects::dictionary::{
     BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, Dictionary, GlobalDictionary,
@@ -61,7 +65,6 @@ use crate::src::objects::heap_object::{
     is_symbol_heap_object, is_typed_array_constructor, is_uninitialized_heap_number, is_wasm_object_heap_object,
     object_at, object_of, word,
 };
-use crate::src::objects::hole::{Hole, TheHole};
 use crate::src::objects::instance_type::{
     IS_NOT_INTERNALIZED_MASK, IS_NOT_STRING_MASK, is_any_wasm_object_map, is_internalized_string, is_js_array_map,
     is_js_global_object_map, is_js_global_proxy_map, is_js_module_namespace_map, is_js_proxy_map,
@@ -77,28 +80,31 @@ use crate::src::objects::map_updater::MapUpdater;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_predicates::is_number;
 use crate::src::objects::objects::{
-    Object, PropertyNormalizationMode, WriteBarrierMode, is_special_receiver_map, is_string_wrapper_heap_object,
+    ConvertToString, Object, PropertyNormalizationMode, ToPrimitive, WriteBarrierMode, is_special_receiver_map,
+    is_string_wrapper_heap_object,
 };
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_null, is_property_cell_hole_object, is_uninitialized_hole_object};
-use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::property_details::{
     DONT_ENUM, FROZEN, PropertyAttributes, PropertyCellType, PropertyConstness, PropertyDetails, PropertyKind,
     PropertyLocation, READ_ONLY, Representation, SEALED,
 };
-use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, String};
+use crate::src::objects::string::{ConsString, SharedStringAccessGuardIfNeeded, String};
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::{JSAny, JSPrototype, Union, Union3};
+use crate::src::objects::union::{JSAny, JSPrototype, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::unicode::Latin1;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::objects::elements_kind::is_fast_elements_kind, src::objects::heap_object::is_accessor_info,
+    src::objects::heap_object::is_heap_number, src::objects::oddball_predicates::is_null_object,
+    src::objects::oddball_predicates::is_the_hole_object,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -237,6 +243,7 @@ impl LookupIterator {
     pub unsafe fn index(this: *const Self) -> usize { (*this).index }
 
     #[inline]
+    // DCHECK_LE(index, JSArray::MAX_ARRAY_INDEX);
     pub unsafe fn array_index(this: *const Self) -> u32 { (*this).index as u32 }
 
     /// Returns true if this LookupIterator has an index in the range
@@ -268,6 +275,7 @@ impl LookupIterator {
     }
 
     #[inline]
+    // DCHECK(has_property);
     pub unsafe fn property_details(this: *const Self) -> PropertyDetails { (*this).property_details }
 
     #[inline]
@@ -326,35 +334,36 @@ impl LookupIterator {
 
     #[inline]
     pub unsafe fn get_holder<T: Copy>(this: *const Self) -> DirectHandle<T> {
+        // DCHECK(is_found());
         // Holder is not initialized in this state and one should use
         // lookup_start_object() instead.
-        cast::<DirectHandle<JSReceiver>, DirectHandle<T>, T, JSReceiver>((*this).holder)
+        // DCHECK_NE(state, STRING_LOOKUP_START_OBJECT);
+        cast::<T, JSReceiver, _, _>((*this).holder)
     }
 
     #[inline]
     pub unsafe fn get_store_target<T: Copy>(this: *const Self) -> DirectHandle<T> {
+        // DCHECK(is_js_receiver(*receiver));
         if is_js_global_proxy((*this).receiver.deref_2().base) {
             let prototype = Map::prototype(
                 HeapObject::map(
-                    cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSGlobalProxy>, JSGlobalProxy, JSAny>(
-                        (*this).receiver.deref_2(),
-                    )
-                    .arrow() as *const HeapObject,
+                    cast::<JSGlobalProxy, JSAny, _, Tagged<JSGlobalProxy>>((*this).receiver.deref_2()).arrow()
+                        as *const HeapObject,
                 )
                 .arrow(),
             )
             .base;
             if is_js_global_object_heap_object(prototype) {
                 return DirectHandle::from_direct_handle_js_global_object(direct_handle_tagged::<
-                    Tagged<JSGlobalObject>,
                     JSGlobalObject,
+                    Tagged<JSGlobalObject>,
                 >(
-                    cast::<TaggedHeapObject, Tagged<JSGlobalObject>, JSGlobalObject, HeapObject>(prototype),
+                    cast::<JSGlobalObject, HeapObject, _, Tagged<JSGlobalObject>>(prototype),
                     (*this).isolate,
                 ));
             }
         }
-        cast::<DirectHandle<JSAny>, DirectHandle<T>, T, JSAny>((*this).receiver)
+        cast::<T, JSAny, _, _>((*this).receiver)
     }
 
     pub unsafe fn reload_property_information<const IS_ELEMENT: bool>(this: *mut Self)
@@ -368,6 +377,7 @@ impl LookupIterator {
             HeapObject::map((*this).holder.arrow().arrow().arrow() as *const HeapObject),
             (*this).holder.deref(),
         );
+        // DCHECK(is_found() || !holder->has_fast_properties());
     }
 
     #[inline]
@@ -492,7 +502,7 @@ impl LookupIterator {
             this,
             isolate,
             receiver,
-            DirectHandle::<Name>::new(),
+            DirectHandle::new(),
             Self::assume_valid_index(this, index),
             receiver,
             configuration,
@@ -512,7 +522,7 @@ impl LookupIterator {
             this,
             isolate,
             receiver,
-            DirectHandle::<Name>::new(),
+            DirectHandle::new(),
             Self::assume_valid_index(this, index),
             lookup_start_object,
             configuration,
@@ -574,12 +584,14 @@ impl LookupIterator {
 
 impl PropertyKey {
     #[inline]
+    // DCHECK_EQ(index, static_cast<uint64_t>(index));
     pub unsafe fn new(isolate: *mut Isolate, index: f64) -> Self {
-        Self { name: DirectHandle::<Name>::new(), index: rt::f64_to_usize(index) }
+        Self { name: DirectHandle::new(), index: rt::f64_to_usize(index) }
     }
 
     /// Shortcut for constructing PropertyKey from an active LookupIterator.
     #[inline]
+    // DCHECK_IMPLIES(index == LookupIterator::INVALID_INDEX, !name.is_null());
     pub unsafe fn with_name(isolate: *mut Isolate, name: DirectHandle<Name>, index: usize) -> Self {
         Self { name, index }
     }
@@ -587,7 +599,7 @@ impl PropertyKey {
     /// {name} might be a string representation of an element index.
     #[inline]
     pub unsafe fn construct_direct_handle(this: *mut Self, isolate: *mut Isolate, name: DirectHandle<Name>) {
-        (*this).name = DirectHandle::<Name>::new();
+        (*this).name = DirectHandle::new();
         if Name::as_integer_index(name.arrow().arrow().arrow(), &raw mut (*this).index) {
             (*this).name = name;
         } else {
@@ -598,34 +610,38 @@ impl PropertyKey {
 
     #[inline]
     pub unsafe fn construct_handle(this: *mut Self, isolate: *mut Isolate, name: Handle<Name>) {
-        (*this).name = DirectHandle::<Name>::new();
+        (*this).name = DirectHandle::new();
         if Name::as_integer_index(name.arrow().arrow(), &raw mut (*this).index) {
-            (*this).name = DirectHandle::<Name>::from_handle(name);
+            (*this).name = DirectHandle::from_handle(name);
         } else {
             (*this).index = LookupIterator::INVALID_INDEX;
-            (*this).name =
-                DirectHandle::<Name>::from_handle(Factory::internalize_name_name(Isolate::factory(isolate), name));
+            (*this).name = DirectHandle::from_handle(Factory::internalize_name_name(Isolate::factory(isolate), name));
         }
     }
 
     /// {valid_key} is a Name or Number.
     #[inline]
-    pub unsafe fn construct<T: Copy>(this: *mut Self, isolate: *mut Isolate, valid_key: DirectHandle<T>) {
-        (*this).name = DirectHandle::<Name>::new();
-        let mut valid_obj = cast::<DirectHandle<T>, DirectHandle<Object>, Object, T>(valid_key);
+    pub unsafe fn construct_direct_handle_2<T: Copy>(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        valid_key: DirectHandle<T>,
+    ) {
+        (*this).name = DirectHandle::new();
+        let mut valid_obj = cast::<Object, T, _, DirectHandle<Object>>(valid_key);
+        // DCHECK(is_name(*valid_obj) || IsNumber(*valid_obj));
         if Object::to_integer_index(valid_obj.deref_object(), &raw mut (*this).index) {
             return;
         }
         if is_number(valid_obj.deref_object()) {
             // Negative or out of range -> treat as named property.
-            valid_obj =
-                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::number_to_string_with_number(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    valid_obj,
-                    NumberCacheMode::Both,
-                ));
+            valid_obj = DirectHandle::<Object>::from_handle_string(FactoryBase::number_to_string_with_number(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                valid_obj,
+                NumberCacheMode::Both,
+            ));
         }
-        (*this).name = cast::<DirectHandle<Object>, DirectHandle<Name>, Name, Object>(valid_obj);
+        // DCHECK(is_name(*valid_obj));
+        (*this).name = cast::<Name, Object, _, _>(valid_obj);
         if !Name::as_integer_index((*this).name.arrow().arrow().arrow(), &raw mut (*this).index) {
             (*this).index = LookupIterator::INVALID_INDEX;
             (*this).name = Factory::internalize_name_name_2(Isolate::factory(isolate), (*this).name);
@@ -633,21 +649,23 @@ impl PropertyKey {
     }
 
     #[inline]
-    pub unsafe fn construct_handle_2<T: Copy>(this: *mut Self, isolate: *mut Isolate, valid_key: Handle<T>) {
-        (*this).name = DirectHandle::<Name>::new();
-        let mut valid_obj = cast::<Handle<T>, Handle<Object>, Object, T>(valid_key);
+    pub unsafe fn construct<T: Copy>(this: *mut Self, isolate: *mut Isolate, valid_key: Handle<T>) {
+        (*this).name = DirectHandle::new();
+        let mut valid_obj = cast::<Object, T, _, Handle<Object>>(valid_key);
+        // DCHECK(is_name(*valid_obj) || IsNumber(*valid_obj));
         if Object::to_integer_index(valid_obj.deref_object(), &raw mut (*this).index) {
             return;
         }
         if is_number(valid_obj.deref_object()) {
             // Negative or out of range -> treat as named property.
-            valid_obj = Handle::<Object>::from_handle::<String>(FactoryBase::<Factory>::number_to_string_with_number(
+            valid_obj = Handle::<Object>::from_handle(FactoryBase::number_to_string_with_number(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                DirectHandle::<Object>::from_handle(valid_obj),
+                DirectHandle::from_handle(valid_obj),
                 NumberCacheMode::Both,
             ));
         }
-        (*this).name = DirectHandle::<Name>::from_handle(cast::<Handle<Object>, Handle<Name>, Name, Object>(valid_obj));
+        // DCHECK(is_name(*valid_obj));
+        (*this).name = DirectHandle::from_handle(cast::<Name, Object, _, Handle<Name>>(valid_obj));
         if !Name::as_integer_index((*this).name.arrow().arrow().arrow(), &raw mut (*this).index) {
             (*this).index = LookupIterator::INVALID_INDEX;
             (*this).name = Factory::internalize_name_name_2(Isolate::factory(isolate), (*this).name);
@@ -655,43 +673,34 @@ impl PropertyKey {
     }
 
     /// {key} could be anything.
-    pub unsafe fn construct_with_success_direct_handle(
+    pub unsafe fn construct_with_success<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
         this: *mut Self,
         isolate: *mut Isolate,
-        key: DirectHandle<Object>,
+        key: T,
         success: *mut bool,
-    ) {
-        (*this).name = DirectHandle::<Name>::new();
-        if Object::to_integer_index(key.deref_object(), &raw mut (*this).index) {
+    ) where
+        T: Deref<TaggedObject>
+            + UncheckedCast<V, Name, Object>
+            + UncheckedCast<X, JSReceiver, Object>
+            + UncheckedCast<Z, String, Object>
+            + UncheckedCast<T, Object, Object>,
+        U: New<V, Name> + js_objects::New<NullMaybeType> + objects::New<Y, String> + ToHandle<DirectHandle<Name>, Name>,
+        W: New<T, Object> + To<T, Object>,
+        JSReceiver: ToPrimitive<X, W>,
+        Y: New<Z, String>,
+        Object: ConvertToString<T, Y>,
+    {
+        (*this).name = DirectHandle::new();
+        if Object::to_integer_index(<T as Deref<TaggedObject>>::deref(key), &raw mut (*this).index) {
             *success = true;
             return;
         }
-        *success = Object::to_name_direct_handle(isolate, key).to_handle(&raw mut (*this).name);
+        *success = <U as ToHandle<DirectHandle<Name>, Name>>::to_handle(
+            Object::to_name::<T, U, V, W, X, Y, Z>(isolate, key),
+            &raw mut (*this).name,
+        );
         if !*success {
-            (*this).index = LookupIterator::INVALID_INDEX;
-            return;
-        }
-        if !Name::as_integer_index((*this).name.arrow().arrow().arrow(), &raw mut (*this).index) {
-            // Make sure the name is internalized.
-            (*this).name = Factory::internalize_name_name_2(Isolate::factory(isolate), (*this).name);
-            // {as_integer_index} may modify {index} before deciding to fail.
-            (*this).index = LookupIterator::INVALID_INDEX;
-        }
-    }
-
-    pub unsafe fn construct_with_success_handle(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        key: Handle<Object>,
-        success: *mut bool,
-    ) {
-        (*this).name = DirectHandle::<Name>::new();
-        if Object::to_integer_index(key.deref_object(), &raw mut (*this).index) {
-            *success = true;
-            return;
-        }
-        *success = Object::to_name_handle(isolate, key).to_handle_direct_handle(&raw mut (*this).name);
-        if !*success {
+            // DCHECK(isolate->has_exception());
             (*this).index = LookupIterator::INVALID_INDEX;
             return;
         }
@@ -709,7 +718,8 @@ impl PropertyKey {
     #[inline]
     pub unsafe fn get_name(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<Name> {
         if (*this).name.is_null() {
-            (*this).name = DirectHandle::<Name>::from_handle_string(Factory::size_to_string(
+            rt::dcheck!((*this).is_element());
+            (*this).name = DirectHandle::from_handle_string(Factory::size_to_string(
                 Isolate::factory(isolate),
                 (*this).index,
                 true,
@@ -721,20 +731,21 @@ impl PropertyKey {
 
 impl LookupIterator {
     #[inline]
+    // DCHECK_IMPLIES(holder.is_null(), !is_element());
+    // DCHECK_IMPLIES(!holder.is_null(), !is_element(*holder));
     pub unsafe fn name(this: *const Self) -> DirectHandle<Name> { (*this).name }
 
     /// Same as name() but with relaxed DCHECKs for transition case.
     #[inline]
+    // DCHECK_IMPLIES(holder.is_null(), !is_element());
     pub unsafe fn name_for_transition(this: *const Self) -> DirectHandle<Name> { (*this).name }
 
     #[inline]
     pub unsafe fn get_name(this: *mut Self) -> DirectHandle<Name> {
         if (*this).name.is_null() {
-            (*this).name = DirectHandle::<Name>::from_handle_string(Factory::size_to_string(
-                Self::factory(this),
-                (*this).index,
-                true,
-            ));
+            rt::dcheck!(Self::is_element(this));
+            (*this).name =
+                DirectHandle::from_handle_string(Factory::size_to_string(Self::factory(this), (*this).index, true));
         }
         (*this).name
     }
@@ -768,22 +779,21 @@ impl LookupIterator {
     }
 
     #[inline]
+    // DCHECK_EQ(TRANSITION, state);
     pub unsafe fn transition_map(this: *const Self) -> DirectHandle<Map> {
-        cast::<DirectHandle<Union<Map, PropertyCell>>, DirectHandle<Map>, Map, Union<Map, PropertyCell>>(
-            (*this).transition,
-        )
+        cast::<Map, Union<Map, PropertyCell>, _, _>((*this).transition)
     }
 
     #[inline]
+    // DCHECK_EQ(TRANSITION, state);
     pub unsafe fn transition_cell(this: *const Self) -> DirectHandle<PropertyCell> {
-        cast::<DirectHandle<Union<Map, PropertyCell>>, DirectHandle<PropertyCell>, PropertyCell, Union<Map, PropertyCell>>(
-            (*this).transition,
-        )
+        cast::<PropertyCell, Union<Map, PropertyCell>, _, _>((*this).transition)
     }
 
     /// PROPERTY
     #[inline]
     pub unsafe fn extending_non_extensible(this: *mut Self, receiver: DirectHandle<JSReceiver>) -> bool {
+        // DCHECK(receiver.is_identical_to(get_store_target<JSReceiver>()));
         let receiver_map = HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject);
         if Map::is_extensible(receiver_map.arrow()) {
             return false;
@@ -802,17 +812,21 @@ impl LookupIterator {
         }
         // Extending non-extensible objects with private fields is currently allowed,
         // but we're disallowing it soon.
+        // DCHECK(!receiver_map->is_extensible());
+        // DCHECK(name->is_any_private());
         // Internal private symbols are engine implementation details and can always
         // be added to non-extensible objects.
         if Name::is_private_internal((*this).name.arrow().arrow().arrow()) {
             return false;
         }
+        // DCHECK(name->is_any_private_name());
         Isolate::count_usage(Self::isolate(this), UseCounterFeature::ExtendingNonExtensibleWithPrivate);
-        V8_FLAGS.js_nonextensible_applies_to_private.to_bool()
+        V8_FLAGS.js_nonextensible_applies_to_private.to_value()
     }
 
     #[inline]
     pub unsafe fn is_cacheable_transition(this: *mut Self) -> bool {
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::TRANSITION));
         if is_property_cell_heap_object((*this).transition.deref_3().base)
             || (Map::is_dictionary_map(Self::transition_map(this).arrow().arrow().arrow())
                 && !JSReceiver::has_fast_properties(Self::get_store_target::<JSReceiver>(this).arrow().arrow().arrow()))
@@ -841,6 +855,7 @@ impl LookupIterator {
         value: MaybeDirectHandle<Object>,
         old_value: MaybeDirectHandle<Object>,
     ) {
+        // DCHECK(is_internalized_string(*name) || IsSymbol(*name));
         // This check must be kept in sync with
         // CodeStubAssembler::check_for_associated_protector!
         let roots = ReadOnlyRoots::from_isolate(isolate);
@@ -863,9 +878,17 @@ impl LookupIterator {
     }
 
     #[inline]
+    // DCHECK(!holder.is_null());
+    // DCHECK(!is_element(*holder));
+    // DCHECK(has_property);
+    // DCHECK(holder->has_fast_properties());
     pub unsafe fn descriptor_number(this: *const Self) -> InternalIndex { (*this).number }
 
     #[inline]
+    // DCHECK(!holder.is_null());
+    // DCHECK(!is_element(*holder));
+    // DCHECK(has_property);
+    // DCHECK(!holder->has_fast_properties());
     pub unsafe fn dictionary_entry(this: *const Self) -> InternalIndex { (*this).number }
 
     #[inline]
@@ -890,14 +913,14 @@ impl LookupIterator {
 
     #[inline]
     pub unsafe fn get_interceptor(this: *const Self) -> DirectHandle<InterceptorInfo> {
-        let holder = cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>((*this).holder.deref());
-        let result: Tagged<InterceptorInfo> =
-            if Self::is_element_with_object(this, <Tagged<JSReceiver>>::from_tagged::<JSObject>(holder)) {
-                Self::get_interceptor_with_holder_is_element(this, holder)
-            } else {
-                Self::get_interceptor_with_holder_no_is_element(this, holder)
-            };
-        direct_handle_tagged::<Tagged<InterceptorInfo>, InterceptorInfo>(result, (*this).isolate)
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::INTERCEPTOR));
+        let holder = cast::<JSObject, JSReceiver, _, Tagged<JSObject>>((*this).holder.deref());
+        let result: Tagged<InterceptorInfo> = if Self::is_element_with_object(this, Tagged::from_tagged(holder)) {
+            Self::get_interceptor_with_holder_is_element(this, holder)
+        } else {
+            Self::get_interceptor_with_holder_no_is_element(this, holder)
+        };
+        direct_handle_tagged::<InterceptorInfo, Tagged<InterceptorInfo>>(result, (*this).isolate)
     }
 }
 
@@ -910,8 +933,8 @@ impl Object {
     ) -> MaybeHandle<Self> {
         rt::local!(it = LookupIterator::construct(isolate, object, name, LookupIteratorConfiguration::DEFAULT));
         if !LookupIterator::is_found(it) {
-            return MaybeHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                LookupIterator::factory(it) as *mut FactoryBase<Factory>,
+            return MaybeHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+                LookupIterator::factory(it) as *mut FactoryBase<Factory>
             ));
         }
         Self::get_property(it, false)
@@ -928,8 +951,8 @@ impl Object {
             )
         );
         if !LookupIterator::is_found(it) {
-            return MaybeHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                LookupIterator::factory(it) as *mut FactoryBase<Factory>,
+            return MaybeHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+                LookupIterator::factory(it) as *mut FactoryBase<Factory>
             ));
         }
         Self::get_property(it, false)
@@ -951,12 +974,7 @@ impl Object {
                 LookupIteratorConfiguration::DEFAULT
             )
         );
-        maybe_return_null!(Self::set_property(
-            it,
-            value,
-            StoreOrigin::MaybeKeyed,
-            just_copy::<ShouldThrow>(should_throw)
-        ));
+        maybe_return_null!(Self::set_property(it, value, StoreOrigin::MaybeKeyed, just_copy(should_throw)));
         MaybeDirectHandle::from_direct_handle(value)
     }
 
@@ -1000,8 +1018,7 @@ impl Object {
 impl LookupIterator {
     pub unsafe fn start_no_is_element(this: *mut Self) {
         if is_js_receiver((*this).lookup_start_object.deref_2().base) {
-            (*this).holder =
-                cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>((*this).lookup_start_object);
+            (*this).holder = cast::<JSReceiver, JSAny, _, _>((*this).lookup_start_object);
         } else {
             // Strings are the only non-JSReceiver objects with properties (only
             // elements and 'length') directly on the wrapper. Inline the lookup
@@ -1020,11 +1037,12 @@ impl LookupIterator {
             if !Self::check_prototype_chain(this) {
                 // This is an attempt to perform an own property lookup on a
                 // non-JSReceiver that doesn't have any properties.
+                // DCHECK(!is_js_receiver(*lookup_start_object));
                 (*this).has_property = false;
                 (*this).state = LookupIteratorState::NOT_FOUND;
                 return;
             }
-            (*this).holder = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
+            (*this).holder = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(
                 Self::get_root_for_non_js_receiver(this),
                 (*this).isolate,
             );
@@ -1043,8 +1061,7 @@ impl LookupIterator {
 
     pub unsafe fn start_is_element(this: *mut Self) {
         if is_js_receiver((*this).lookup_start_object.deref_2().base) {
-            (*this).holder =
-                cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>((*this).lookup_start_object);
+            (*this).holder = cast::<JSReceiver, JSAny, _, _>((*this).lookup_start_object);
         } else {
             // Strings are the only non-JSReceiver objects with properties (only
             // elements and 'length') directly on the wrapper. Inline the lookup
@@ -1052,10 +1069,7 @@ impl LookupIterator {
             if is_string((*this).lookup_start_object.deref_2().base)
                 && (*this).index
                     < String::length(
-                        cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<String>, String, JSAny>(
-                            (*this).lookup_start_object.deref_2(),
-                        )
-                        .arrow(),
+                        cast::<String, JSAny, _, Tagged<String>>((*this).lookup_start_object.deref_2()).arrow(),
                     ) as usize
             {
                 (*this).has_property = true;
@@ -1065,11 +1079,12 @@ impl LookupIterator {
             if !Self::check_prototype_chain(this) {
                 // This is an attempt to perform an own property lookup on a
                 // non-JSReceiver that doesn't have any properties.
+                // DCHECK(!is_js_receiver(*lookup_start_object));
                 (*this).has_property = false;
                 (*this).state = LookupIteratorState::NOT_FOUND;
                 return;
             }
-            (*this).holder = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
+            (*this).holder = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(
                 Self::get_root_for_non_js_receiver(this),
                 (*this).isolate,
             );
@@ -1087,6 +1102,10 @@ impl LookupIterator {
     }
 
     pub unsafe fn next(this: *mut Self) {
+        rt::dcheck!(!matches!((*this).state, LookupIteratorState::JSPROXY));
+        rt::dcheck!(!matches!((*this).state, LookupIteratorState::TRANSITION));
+        rt::dcheck!(!matches!((*this).state, LookupIteratorState::NOT_FOUND));
+        rt::dcheck!(!matches!((*this).state, LookupIteratorState::STRING_LOOKUP_START_OBJECT));
         (*this).has_property = false;
         let holder = (*this).holder.deref();
         let map = HeapObject::map(holder.arrow() as *const HeapObject);
@@ -1138,7 +1157,7 @@ impl LookupIterator {
                     (*this).state = LookupIteratorState::NOT_FOUND;
                     if holder.base.base.ne((*this).holder.deref().base.base) {
                         (*this).holder =
-                            direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(holder, (*this).isolate);
+                            direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(holder, (*this).isolate);
                     }
                     return;
                 }
@@ -1169,7 +1188,7 @@ impl LookupIterator {
                     (*this).state = LookupIteratorState::NOT_FOUND;
                     if holder.base.base.ne((*this).holder.deref().base.base) {
                         (*this).holder =
-                            direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(holder, (*this).isolate);
+                            direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(holder, (*this).isolate);
                     }
                     return;
                 }
@@ -1178,7 +1197,7 @@ impl LookupIterator {
                 break;
             }
         }
-        (*this).holder = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(holder, (*this).isolate);
+        (*this).holder = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(holder, (*this).isolate);
     }
 
     pub unsafe fn next_internal_is_element(this: *mut Self, orig_map: Tagged<Map>, mut holder: Tagged<JSReceiver>) {
@@ -1210,7 +1229,7 @@ impl LookupIterator {
                     (*this).state = LookupIteratorState::NOT_FOUND;
                     if holder.base.base.ne((*this).holder.deref().base.base) {
                         (*this).holder =
-                            direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(holder, (*this).isolate);
+                            direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(holder, (*this).isolate);
                     }
                     return;
                 }
@@ -1241,7 +1260,7 @@ impl LookupIterator {
                     (*this).state = LookupIteratorState::NOT_FOUND;
                     if holder.base.base.ne((*this).holder.deref().base.base) {
                         (*this).holder =
-                            direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(holder, (*this).isolate);
+                            direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(holder, (*this).isolate);
                     }
                     return;
                 }
@@ -1253,7 +1272,7 @@ impl LookupIterator {
         if is_js_array_map(orig_map) {
             Isolate::count_usage((*this).isolate, UseCounterFeature::HoleyArrayReadthrough);
         }
-        (*this).holder = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(holder, (*this).isolate);
+        (*this).holder = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(holder, (*this).isolate);
     }
 
     pub unsafe fn restart_internal_no_is_element(this: *mut Self, interceptor_state: InterceptorState) {
@@ -1282,11 +1301,13 @@ impl LookupIterator {
     /// Checks index validity in a TypedArray again, but doesn't do the whole
     /// lookup anew (holder doesn't change).
     pub unsafe fn recheck_typed_array_bounds(this: *mut Self) {
+        // DCHECK(is_js_typed_array(*holder));
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND));
         if !Self::is_element_with_object(this, (*this).holder.deref()) {
             // This happens when the index is not an allowed index.
             return;
         }
-        let js_object = cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>((*this).holder.deref());
+        let js_object = cast::<JSObject, JSReceiver, _, Tagged<JSObject>>((*this).holder.deref());
         let accessor = JSObject::get_elements_accessor(js_object.arrow());
         let backing_store = JSObject::elements(js_object.arrow());
         (*this).number =
@@ -1297,11 +1318,13 @@ impl LookupIterator {
         }
         (*this).property_details = ElementsAccessor::get_details(accessor, js_object, (*this).number);
         (*this).has_property = true;
+        rt::dcheck!(matches!((*this).property_details.kind(), PropertyKind::Data));
         (*this).state = LookupIteratorState::DATA;
     }
 
     pub unsafe fn get_root_for_non_js_receiver(this: *const Self) -> Tagged<JSReceiver> {
         // Own property lookup case is handled before calling this method.
+        rt::dcheck!(Self::check_prototype_chain(this));
         let root = Map::prototype(
             Object::get_prototype_chain_root_map((*this).lookup_start_object.deref_2().base, (*this).isolate).arrow(),
         )
@@ -1311,14 +1334,14 @@ impl LookupIterator {
                 (*this).isolate,
                 c"null prototype chain root".as_ptr(),
                 (*this).lookup_start_object.deref_2().base.base.ptr() as *mut rt::c_void,
-                std::ptr::null_mut::<rt::c_void>(),
-                std::ptr::null_mut::<rt::c_void>(),
-                std::ptr::null_mut::<rt::c_void>(),
-                std::ptr::null_mut::<rt::c_void>(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
         }
-        cast::<TaggedHeapObject, Tagged<JSReceiver>, JSReceiver, HeapObject>(root)
+        cast::<JSReceiver, HeapObject, _, _>(root)
     }
 
     pub unsafe fn get_receiver_map(this: *const Self) -> DirectHandle<Map> {
@@ -1327,9 +1350,9 @@ impl LookupIterator {
                 Self::factory(this) as *mut FactoryBase<Factory>
             ));
         }
-        direct_handle_tagged::<Tagged<Map>, Map>(
+        direct_handle_tagged::<Map, Tagged<Map>>(
             HeapObject::map(
-                cast::<DirectHandle<JSAny>, DirectHandle<HeapObject>, HeapObject, JSAny>((*this).receiver)
+                cast::<HeapObject, JSAny, _, DirectHandle<HeapObject>>((*this).receiver)
                     .arrow()
                     .arrow_heap_object()
                     .arrow(),
@@ -1341,9 +1364,10 @@ impl LookupIterator {
     /// ACCESS_CHECK
     pub unsafe fn has_access(this: *const Self) -> bool {
         // TRANSITION is true when being called from define_named_own_ic.
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::ACCESS_CHECK | LookupIteratorState::TRANSITION));
         Isolate::may_access(
             (*this).isolate,
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context((*this).isolate)),
+            DirectHandle::from_handle(Isolate::native_context((*this).isolate)),
             Self::get_holder::<JSObject>(this),
         )
     }
@@ -1361,7 +1385,7 @@ impl LookupIterator {
         if !is_js_object(receiver_generic.deref_2().base) {
             return;
         }
-        let receiver = cast::<DirectHandle<JSAny>, DirectHandle<JSObject>, JSObject, JSAny>(receiver_generic);
+        let receiver = cast::<JSObject, JSAny, _, DirectHandle<JSObject>>(receiver_generic);
         let roots = ReadOnlyRoots::from_isolate(isolate);
         if name.deref().base.base.eq(roots.constructor_string().base.base.base) {
             // Setting the constructor property could change an instance's @@species
@@ -1396,7 +1420,7 @@ impl LookupIterator {
                 // (of any realm) also needs to invalidate the protector.
                 if Isolate::is_in_creation_context(
                     isolate,
-                    cast::<Tagged<JSObject>, Tagged<JSObject>, JSObject, JSObject>(receiver.deref()),
+                    cast::<JSObject, JSObject, _, _>(receiver.deref()),
                     ContextField::INITIAL_ARRAY_PROTOTYPE_INDEX as u32,
                 ) {
                     if !Protectors::is_array_species_lookup_chain_intact(isolate) {
@@ -1500,7 +1524,7 @@ impl LookupIterator {
                 let mut the_value = DirectHandle::<Object>::new();
                 if old_value.to(&raw mut the_old_value)
                     && value.to(&raw mut the_value)
-                    && the_old_value.is_identical_to_direct_handle::<Object>(the_value)
+                    && the_old_value.is_identical_to_direct_handle(the_value)
                 {
                     return;
                 }
@@ -1621,14 +1645,18 @@ impl LookupIterator {
             AllowJSObjectModification::is_allowed((*this).isolate),
             c"AllowJSObjectModification::IsAllowed(isolate_)"
         );
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::DATA | LookupIteratorState::ACCESSOR));
+        rt::dcheck!(Self::holder_is_receiver_or_hidden_prototype(this));
+        // DCHECK(!is_wasm_object(*receiver));
         let holder = Self::get_holder::<JSReceiver>(this);
         // We are not interested in tracking constness of a JSProxy's direct
         // properties.
+        // DCHECK_IMPLIES(is_js_proxy(*holder), name()->is_any_private());
         if is_js_proxy_heap_object(holder.deref().base) {
             return;
         }
         if Self::is_element_with_object(this, holder.deref()) {
-            let holder_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(holder);
+            let holder_obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(holder);
             let kind = JSObject::get_elements_kind(holder_obj.arrow().arrow().arrow());
             let mut to = Object::optimal_elements_kind(value.deref_object());
             if is_holey_elements_kind(kind) {
@@ -1645,15 +1673,14 @@ impl LookupIterator {
             return;
         }
         if is_js_global_object_heap_object(holder.deref().base) {
-            let dictionary = DirectHandle::<GlobalDictionary>::with_object(
+            let dictionary = DirectHandle::with_object(
                 JSGlobalObject::global_dictionary(
-                    cast::<Tagged<JSReceiver>, Tagged<JSGlobalObject>, JSGlobalObject, JSReceiver>(holder.deref())
-                        .arrow(),
+                    cast::<JSGlobalObject, JSReceiver, _, Tagged<JSGlobalObject>>(holder.deref()).arrow(),
                     ACQUIRE_LOAD,
                 ),
                 Self::isolate(this),
             );
-            let cell = DirectHandle::<PropertyCell>::with_object(
+            let cell = DirectHandle::with_object(
                 GlobalDictionary::cell_at(dictionary.arrow().arrow().arrow(), Self::dictionary_entry(this)),
                 Self::isolate(this),
             );
@@ -1669,6 +1696,7 @@ impl LookupIterator {
         }
         let mut new_constness = PropertyConstness::Const;
         if matches!(Self::constness(this), PropertyConstness::Const) {
+            rt::dcheck!(matches!((*this).property_details.kind(), PropertyKind::Data));
             // Check that current value matches new value otherwise we should make
             // the property mutable.
             if JSReceiver::has_fast_properties(holder.arrow().arrow().arrow()) {
@@ -1680,12 +1708,10 @@ impl LookupIterator {
         if !JSReceiver::has_fast_properties(holder.arrow().arrow().arrow()) {
             return;
         }
-        let holder_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(holder);
-        let old_map = Handle::<Map>::with_object(
-            HeapObject::map(holder.arrow().arrow().arrow() as *const HeapObject),
-            (*this).isolate,
-        );
-        let mut new_map = Map::update((*this).isolate, DirectHandle::<Map>::from_handle(old_map));
+        let holder_obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(holder);
+        let old_map =
+            Handle::with_object(HeapObject::map(holder.arrow().arrow().arrow() as *const HeapObject), (*this).isolate);
+        let mut new_map = Map::update((*this).isolate, DirectHandle::from_handle(old_map));
         if !Map::is_dictionary_map(new_map.arrow().arrow().arrow()) {
             // fast -> fast
             new_map = Map::prepare_for_data_property(
@@ -1695,7 +1721,7 @@ impl LookupIterator {
                 new_constness,
                 value,
             );
-            if old_map.base.is_identical_to::<Map>(new_map) {
+            if old_map.base.is_identical_to(new_map) {
                 // Update the property details if the representation was None.
                 if Self::constness(this) != new_constness || Self::representation(this).is_none() {
                     (*this).property_details = DescriptorArray::get_details(
@@ -1708,11 +1734,13 @@ impl LookupIterator {
         }
         // We should only get here if the new_map is different from the old map,
         // otherwise we would have fallen through to the is_identical_to check above.
+        // DCHECK_NE(*old_map, *new_map);
         JSObject::migrate_to_map((*this).isolate, holder_obj, new_map, 0);
         Self::reload_property_information::<false>(this);
         // If we transitioned from fast to slow and the property changed from kConst
         // to kMutable, then this change in the constness is indicated by neither the
         // old or the new map. We need to update the constness ourselves.
+        // DCHECK(!old_map->is_dictionary_map());
     }
 
     pub unsafe fn reconfigure_data_property(
@@ -1724,20 +1752,23 @@ impl LookupIterator {
             AllowJSObjectModification::is_allowed((*this).isolate),
             c"AllowJSObjectModification::IsAllowed(isolate_)"
         );
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::DATA | LookupIteratorState::ACCESSOR));
+        rt::dcheck!(Self::holder_is_receiver_or_hidden_prototype(this));
         let holder = Self::get_holder::<JSReceiver>(this);
         if is_wasm_object_heap_object(holder.deref().base) {
             unreachable!();
         }
         // Property details can never change for private properties.
         if is_js_proxy_heap_object(holder.deref().base) {
+            // DCHECK(name()->is_any_private());
             return;
         }
-        let holder_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(holder);
+        let holder_obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(holder);
         if Self::is_element_with_object(this, holder.deref()) {
-            let elements = DirectHandle::<FixedArrayBase>::with_object(
-                JSObject::elements(holder_obj.arrow().arrow().arrow()),
-                Self::isolate(this),
-            );
+            // DCHECK(!holder_obj->has_typed_array_or_rab_gsab_typed_array_elements());
+            // DCHECK(attributes != NONE || !holder_obj->has_fast_elements());
+            let elements =
+                DirectHandle::with_object(JSObject::elements(holder_obj.arrow().arrow().arrow()), Self::isolate(this));
             ElementsAccessor::reconfigure(
                 JSObject::get_elements_accessor(holder_obj.arrow().arrow().arrow()),
                 (*this).isolate,
@@ -1749,13 +1780,13 @@ impl LookupIterator {
             );
             Self::reload_property_information::<true>(this);
         } else if JSReceiver::has_fast_properties(holder_obj.arrow().arrow().arrow() as *const JSReceiver) {
-            let old_map = DirectHandle::<Map>::with_object(
+            let old_map = DirectHandle::with_object(
                 HeapObject::map(holder_obj.arrow().arrow().arrow() as *const HeapObject),
                 (*this).isolate,
             );
             // Force mutable to avoid changing constant value by reconfiguring
             // Data -> Accessor -> Data.
-            let mut new_map = DirectHandle::<Map>::from_handle(MapUpdater::reconfigure_existing_property(
+            let mut new_map = DirectHandle::from_handle(MapUpdater::reconfigure_existing_property(
                 (*this).isolate,
                 old_map,
                 Self::descriptor_number(this),
@@ -1796,15 +1827,14 @@ impl LookupIterator {
             if is_js_global_object_heap_object(holder_obj.deref().base) {
                 let mut details =
                     PropertyDetails::with_kind(PropertyKind::Data, attributes, PropertyCellType::Mutable, 0);
-                let dictionary = DirectHandle::<GlobalDictionary>::with_object(
+                let dictionary = DirectHandle::with_object(
                     JSGlobalObject::global_dictionary(
-                        cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(holder_obj.deref())
-                            .arrow(),
+                        cast::<JSGlobalObject, JSObject, _, Tagged<JSGlobalObject>>(holder_obj.deref()).arrow(),
                         ACQUIRE_LOAD,
                     ),
                     Self::isolate(this),
                 );
-                let cell = DirectHandle::<PropertyCell>::from_handle(PropertyCell::prepare_for_and_set_value(
+                let cell = DirectHandle::from_handle(PropertyCell::prepare_for_and_set_value(
                     Self::isolate(this),
                     dictionary,
                     Self::dictionary_entry(this),
@@ -1812,6 +1842,7 @@ impl LookupIterator {
                     details,
                 ));
                 (*this).property_details = PropertyCell::property_details(cell.arrow().arrow().arrow());
+            // DCHECK_EQ(cell->value(), *value);
             } else {
                 let mut details = PropertyDetails::with_kind_and_constness(
                     PropertyKind::Data,
@@ -1819,7 +1850,7 @@ impl LookupIterator {
                     PropertyConstness::Mutable,
                     0,
                 );
-                let dictionary = DirectHandle::<NameDictionary>::with_object(
+                let dictionary = DirectHandle::with_object(
                     JSReceiver::property_dictionary(holder_obj.arrow().arrow().arrow() as *const JSReceiver),
                     Self::isolate(this),
                 );
@@ -1828,8 +1859,11 @@ impl LookupIterator {
                     Self::dictionary_entry(this),
                 );
                 let enumeration_index = original_details.dictionary_index();
+                rt::dcheck!(enumeration_index > 0);
                 details = details.set_index(enumeration_index);
-                Dictionary::<NameDictionary, NameDictionaryShape>::set_entry::<
+                Dictionary::set_entry::<
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                     { NameDictionary::ENTRY_VALUE_INDEX },
                     { HAS_DETAILS },
                     BaseDictionaryShape<DirectHandle<Name>>,
@@ -1861,20 +1895,34 @@ impl LookupIterator {
         mut attributes: PropertyAttributes,
         store_origin: StoreOrigin,
     ) {
+        // DCHECK_IMPLIES(is_js_proxy(*receiver), name_for_transition()->is_any_private());
+        // DCHECK_IMPLIES(!receiver.is_identical_to(get_store_target<JSReceiver>()),
+        //     name_for_transition()->is_any_private_name());
+        // DCHECK(!is_wasm_object(*receiver));
         if matches!((*this).state, LookupIteratorState::TRANSITION) {
             return;
         }
         if !Self::is_element(this) && Name::is_any_private(Self::name_for_transition(this).arrow().arrow().arrow()) {
             attributes = attributes | DONT_ENUM;
         }
+        rt::dcheck!(
+            !matches!((*this).state, LookupIteratorState::ACCESSOR)
+                || is_accessor_info(Self::get_accessors(this).deref_object())
+        );
+        rt::dcheck!(!matches!((*this).state, LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND));
+        rt::dcheck!(
+            matches!((*this).state, LookupIteratorState::NOT_FOUND)
+                || !Self::holder_is_receiver_or_hidden_prototype(this)
+        );
         let mut map =
-            DirectHandle::<Map>::with_object(HeapObject::map(receiver.arrow().arrow_2().base.arrow()), (*this).isolate);
+            DirectHandle::with_object(HeapObject::map(receiver.arrow().arrow_2().base.arrow()), (*this).isolate);
         // Migrate to the newest map before storing the property.
         map = Map::update(Self::isolate(this), map);
         // Dictionary maps can always have additional data properties.
         if Map::is_dictionary_map(map.arrow().arrow().arrow()) {
             (*this).state = LookupIteratorState::TRANSITION;
             if is_js_global_object_map(map.deref()) {
+                rt::dcheck!(!is_the_hole_object(value.deref_object()));
                 // Don't set enumeration index (it will be set during value store).
                 (*this).property_details = PropertyDetails::with_kind(
                     PropertyKind::Data,
@@ -1882,14 +1930,13 @@ impl LookupIterator {
                     PropertyCell::initial_type((*this).isolate, value.deref_object()),
                     0,
                 );
-                (*this).transition =
-                    DirectHandle::<Union<Map, PropertyCell>>::from_handle_property_cell(Factory::new_property_cell(
-                        Isolate::factory((*this).isolate),
-                        Self::name_for_transition(this),
-                        (*this).property_details,
-                        value,
-                        AllocationType::Old,
-                    ));
+                (*this).transition = DirectHandle::from_handle_property_cell(Factory::new_property_cell(
+                    Isolate::factory((*this).isolate),
+                    Self::name_for_transition(this),
+                    (*this).property_details,
+                    value,
+                    AllocationType::Old,
+                ));
                 (*this).has_property = true;
             } else {
                 // Don't set enumeration index (it will be set during value store).
@@ -1899,7 +1946,7 @@ impl LookupIterator {
                     PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                     0,
                 );
-                (*this).transition = DirectHandle::<Union<Map, PropertyCell>>::from_direct_handle_map(map);
+                (*this).transition = DirectHandle::from_direct_handle_map(map);
             }
             return;
         }
@@ -1913,8 +1960,9 @@ impl LookupIterator {
             store_origin,
         );
         (*this).state = LookupIteratorState::TRANSITION;
-        (*this).transition = DirectHandle::<Union<Map, PropertyCell>>::from_direct_handle_map(transition);
+        (*this).transition = DirectHandle::from_direct_handle_map(transition);
         if Map::is_dictionary_map(transition.arrow().arrow().arrow()) {
+            // DCHECK(!is_js_global_object_map(*transition));
             // Don't set enumeration index (it will be set during value store).
             (*this).property_details = PropertyDetails::with_kind_and_constness(
                 PropertyKind::Data,
@@ -1937,39 +1985,39 @@ impl LookupIterator {
             AllowJSObjectModification::is_allowed((*this).isolate),
             c"AllowJSObjectModification::IsAllowed(isolate_)"
         );
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::TRANSITION));
+        // DCHECK_IMPLIES(!receiver.is_identical_to(get_store_target<JSReceiver>()), name()->is_any_private_name());
         (*this).holder = DirectHandle::<JSReceiver>::from_direct_handle_js_object_union(receiver);
         if is_js_global_object_heap_object(receiver.deref_3().base) {
             JSObject::invalidate_prototype_chains(HeapObject::map(receiver.arrow().arrow_2().base.arrow()));
             // Install a property cell.
-            let global = cast::<
-                DirectHandle<Union<JSObject, JSProxy>>,
-                DirectHandle<JSGlobalObject>,
-                JSGlobalObject,
-                Union<JSObject, JSProxy>,
-            >(receiver);
-            let mut dictionary = DirectHandle::<GlobalDictionary>::with_object(
+            let global = cast::<JSGlobalObject, Union<JSObject, JSProxy>, _, DirectHandle<JSGlobalObject>>(receiver);
+            // DCHECK(!global->has_fast_properties());
+            let mut dictionary = DirectHandle::with_object(
                 JSGlobalObject::global_dictionary(global.arrow().arrow().arrow(), ACQUIRE_LOAD),
                 (*this).isolate,
             );
-            if !BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::add::<
-                GlobalDictionaryShape,
-                GlobalDictionaryShape,
-                (),
-                0,
-                0,
-                0,
-            >(
-                (*this).isolate,
-                dictionary,
-                Self::name(this),
-                DirectHandle::<Object>::from_direct_handle_property_cell(Self::transition_cell(this)),
-                (*this).property_details,
-                &raw mut (*this).number,
-            )
-            .to(&raw mut dictionary)
-            {
-                return nothing_bool();
-            }
+            assign_return_on_exception_value!(
+                &raw mut dictionary,
+                BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::add::<
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+                    GlobalDictionaryShape,
+                    GlobalDictionaryShape,
+                    (),
+                    0,
+                    0,
+                    0,
+                >(
+                    (*this).isolate,
+                    dictionary,
+                    Self::name(this),
+                    DirectHandle::<Object>::from_direct_handle_property_cell(Self::transition_cell(this)),
+                    (*this).property_details,
+                    &raw mut (*this).number
+                ),
+                nothing_bool()
+            );
             JSGlobalObject::set_global_dictionary(
                 global.arrow().arrow().arrow(),
                 dictionary.deref(),
@@ -1981,7 +2029,7 @@ impl LookupIterator {
                 PropertyCell::property_details(Self::transition_cell(this).arrow().arrow().arrow());
             (*this).has_property = true;
             (*this).state = LookupIteratorState::DATA;
-            return just::<bool>(true);
+            return just(true);
         }
         let transition = Self::transition_map(this);
         let simple_transition = Map::get_back_pointer(transition.arrow().arrow().arrow()).base.eq(HeapObject::map(
@@ -1999,12 +2047,11 @@ impl LookupIterator {
             // Note that it doesn't make sense to prepare a fast property transition
             // handler for prototype maps because they are not going to be reused
             // anyway.
-            let validity_cell =
-                DirectHandle::<Union<Smi, Cell>>::from_handle(Map::get_or_create_prototype_chain_validity_cell(
-                    transition,
-                    Self::isolate(this),
-                    std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-                ));
+            let validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+                transition,
+                Self::isolate(this),
+                ptr::null_mut(),
+            ));
             Map::set_prototype_validity_cell(
                 transition.arrow().arrow().arrow(),
                 validity_cell.deref_2(),
@@ -2015,12 +2062,7 @@ impl LookupIterator {
         if !is_js_proxy_heap_object(receiver.deref_3().base) {
             JSObject::migrate_to_map(
                 (*this).isolate,
-                cast::<
-                    DirectHandle<Union<JSObject, JSProxy>>,
-                    DirectHandle<JSObject>,
-                    JSObject,
-                    Union<JSObject, JSProxy>,
-                >(receiver),
+                cast::<JSObject, Union<JSObject, JSProxy>, _, _>(receiver),
                 transition,
                 0,
             );
@@ -2035,54 +2077,46 @@ impl LookupIterator {
             {
                 JSObject::invalidate_prototype_chains(HeapObject::map(receiver.arrow().arrow_2().base.arrow()));
             }
-            let mut dictionary = DirectHandle::<NameDictionary>::with_object(
+            let mut dictionary = DirectHandle::with_object(
                 JSReceiver::property_dictionary(
-                    cast::<
-                        DirectHandle<Union<JSObject, JSProxy>>,
-                        DirectHandle<JSReceiver>,
-                        JSReceiver,
-                        Union<JSObject, JSProxy>,
-                    >(receiver)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                    cast::<JSReceiver, Union<JSObject, JSProxy>, _, DirectHandle<JSReceiver>>(receiver)
+                        .arrow()
+                        .arrow()
+                        .arrow(),
                 ),
                 (*this).isolate,
             );
-            if !BaseNameDictionary::<NameDictionary, NameDictionaryShape>::add::<
-                BaseShape<DirectHandle<Name>>,
-                BaseDictionaryShape<DirectHandle<Name>>,
-                NameDictionaryShape,
-                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
-                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
-                { NameDictionary::ENTRY_DETAILS_INDEX },
-            >(
-                Self::isolate(this),
-                dictionary,
-                Self::name(this),
-                DirectHandle::<Object>::from_handle_uninitialized_hole(FactoryBase::<Factory>::uninitialized_value(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                )),
-                (*this).property_details,
-                &raw mut (*this).number,
-            )
-            .to(&raw mut dictionary)
-            {
-                return nothing_bool();
-            }
-            JSReceiver::set_properties(
-                cast::<
-                    DirectHandle<Union<JSObject, JSProxy>>,
-                    DirectHandle<JSReceiver>,
-                    JSReceiver,
-                    Union<JSObject, JSProxy>,
-                >(receiver)
-                .arrow()
-                .arrow()
-                .arrow(),
-                <TaggedUnion<Union3<SwissNameDictionary, FixedArrayBase, PropertyArray>>>::from_tagged::<NameDictionary>(
-                    dictionary.deref(),
+            assign_return_on_exception_value!(
+                &raw mut dictionary,
+                BaseNameDictionary::<NameDictionary, NameDictionaryShape>::add::<
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                    BaseShape<DirectHandle<Name>>,
+                    BaseDictionaryShape<DirectHandle<Name>>,
+                    NameDictionaryShape,
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                    { NameDictionary::ENTRY_DETAILS_INDEX },
+                >(
+                    Self::isolate(this),
+                    dictionary,
+                    Self::name(this),
+                    DirectHandle::<Object>::from_handle_uninitialized_hole(
+                        FactoryBase::<Factory>::uninitialized_value(
+                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
+                        )
+                    ),
+                    (*this).property_details,
+                    &raw mut (*this).number
                 ),
+                nothing_bool()
+            );
+            JSReceiver::set_properties(
+                cast::<JSReceiver, Union<JSObject, JSProxy>, _, DirectHandle<JSReceiver>>(receiver)
+                    .arrow()
+                    .arrow()
+                    .arrow(),
+                TaggedUnion::from_tagged(dictionary.deref()),
             );
             // TODO(pthier): Add flags to swiss dictionaries.
             if Name::is_interesting(Self::name(this).arrow().arrow().arrow(), Self::isolate(this)) {
@@ -2098,7 +2132,7 @@ impl LookupIterator {
         } else {
             Self::reload_property_information::<false>(this);
         }
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn delete(this: *mut Self) {
@@ -2106,12 +2140,13 @@ impl LookupIterator {
             AllowJSObjectModification::is_allowed((*this).isolate),
             c"AllowJSObjectModification::IsAllowed(isolate_)"
         );
-        let holder = cast::<DirectHandle<JSReceiver>, DirectHandle<JSReceiver>, JSReceiver, JSReceiver>((*this).holder);
+        let holder = cast::<JSReceiver, JSReceiver, _, DirectHandle<JSReceiver>>((*this).holder);
         if Self::is_element_with_object(this, holder.deref()) {
-            let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(holder);
+            let object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(holder);
             let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
             ElementsAccessor::delete_with_isolate(accessor, (*this).isolate, object, (*this).number);
         } else {
+            // DCHECK(!name()->is_any_private_name());
             let is_prototype_map =
                 Map::is_prototype_map(HeapObject::map(holder.arrow().arrow().arrow() as *const HeapObject).arrow());
             let mode: PropertyNormalizationMode = if is_prototype_map {
@@ -2122,7 +2157,7 @@ impl LookupIterator {
             if JSReceiver::has_fast_properties(holder.arrow().arrow().arrow()) {
                 JSObject::normalize_properties(
                     (*this).isolate,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(holder),
+                    cast::<JSObject, JSReceiver, _, _>(holder),
                     mode,
                     0,
                     c"DeletingProperty".as_ptr(),
@@ -2131,12 +2166,7 @@ impl LookupIterator {
             }
             JSReceiver::delete_normalized_property(holder, Self::dictionary_entry(this));
             if is_js_object_heap_object(holder.deref().base) {
-                JSObject::reoptimize_if_prototype(cast::<
-                    DirectHandle<JSReceiver>,
-                    DirectHandle<JSObject>,
-                    JSObject,
-                    JSReceiver,
-                >(holder));
+                JSObject::reoptimize_if_prototype(cast::<JSObject, JSReceiver, _, _>(holder));
             }
         }
         (*this).state = LookupIteratorState::NOT_FOUND;
@@ -2148,6 +2178,7 @@ impl LookupIterator {
         setter: DirectHandle<Object>,
         mut attributes: PropertyAttributes,
     ) -> Maybe<bool> {
+        rt::dcheck!(!is_null_object(getter.deref_object()) || !is_null_object(setter.deref_object()));
         // Can only be called when the receiver is a JSObject. JSProxy has to be
         // handled via a trap. Adding properties to primitive values is not
         // observable.
@@ -2155,21 +2186,22 @@ impl LookupIterator {
         if !Self::is_element(this) && Name::is_any_private(Self::name(this).arrow().arrow().arrow()) {
             attributes = attributes | DONT_ENUM;
         }
-        if !Self::is_element_with_object(this, <Tagged<JSReceiver>>::from_tagged::<JSObject>(receiver.deref()))
+        if !Self::is_element_with_object(this, Tagged::from_tagged(receiver.deref()))
             && !Map::is_dictionary_map(HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject).arrow())
         {
-            let old_map = DirectHandle::<Map>::with_object(
+            let old_map = DirectHandle::with_object(
                 HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject),
                 (*this).isolate,
             );
-            if !(*this).holder.is_identical_to_direct_handle::<JSObject>(receiver) {
-                (*this).holder = DirectHandle::<JSReceiver>::from_direct_handle_js_object(receiver);
+            if !(*this).holder.is_identical_to_direct_handle(receiver) {
+                (*this).holder = DirectHandle::from_direct_handle_js_object(receiver);
                 (*this).state = LookupIteratorState::NOT_FOUND;
             } else if matches!((*this).state, LookupIteratorState::INTERCEPTOR) {
                 Self::lookup_in_regular_holder_no_is_element(this, old_map.deref(), (*this).holder.deref());
             }
             // The case of is_found() && number.is_not_found() can occur for
             // interceptors.
+            rt::dcheck!(!!Self::is_found(this) || (*this).number.is_not_found());
             let new_map = Map::transition_to_accessor_property(
                 (*this).isolate,
                 old_map,
@@ -2189,27 +2221,24 @@ impl LookupIterator {
                 (*this).number = Map::last_added(new_map.arrow().arrow().arrow());
                 (*this).property_details = Map::get_last_descriptor_details(new_map.arrow().arrow().arrow());
                 (*this).state = LookupIteratorState::ACCESSOR;
-                return just::<bool>(true);
+                return just(true);
             }
             Self::reload_property_information::<false>(this);
             if !Map::is_dictionary_map(new_map.arrow().arrow().arrow()) {
-                return just::<bool>(true);
+                return just(true);
             }
         }
         let mut pair = DirectHandle::<AccessorPair>::new();
         if matches!(Self::state(this), LookupIteratorState::ACCESSOR)
-            && try_cast_object_direct_handle::<AccessorPair, (), (), (), ()>(Self::get_accessors(this), &raw mut pair)
+            && try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(Self::get_accessors(this), &raw mut pair)
         {
             // If the component and attributes are identical, nothing has to be done.
             if AccessorPair::equals(pair.arrow().arrow().arrow(), getter.deref_object(), setter.deref_object()) {
                 if Self::property_details(this).attributes() == attributes {
-                    if !Self::is_element_with_object(
-                        this,
-                        <Tagged<JSReceiver>>::from_tagged::<JSObject>(receiver.deref()),
-                    ) {
+                    if !Self::is_element_with_object(this, Tagged::from_tagged(receiver.deref())) {
                         JSObject::reoptimize_if_prototype(receiver);
                     }
-                    return just::<bool>(true);
+                    return just(true);
                 }
             } else {
                 pair = AccessorPair::copy(Self::isolate(this), pair);
@@ -2220,10 +2249,9 @@ impl LookupIterator {
                 );
             }
         } else {
-            pair = DirectHandle::<AccessorPair>::from_handle(FactoryBase::<Factory>::new_accessor_pair(Self::factory(
-                this,
-            )
-                as *mut FactoryBase<Factory>));
+            pair = DirectHandle::from_handle(FactoryBase::<Factory>::new_accessor_pair(
+                Self::factory(this) as *mut FactoryBase<Factory>
+            ));
             AccessorPair::set_components(pair.arrow().arrow().arrow(), getter.deref_object(), setter.deref_object());
         }
         let result = Self::transition_to_accessor_pair(
@@ -2240,9 +2268,9 @@ impl LookupIterator {
         attributes: PropertyAttributes,
     ) -> Maybe<bool> {
         let receiver = Self::get_store_target::<JSObject>(this);
-        (*this).holder = DirectHandle::<JSReceiver>::from_direct_handle_js_object(receiver);
+        (*this).holder = DirectHandle::from_direct_handle_js_object(receiver);
         let details = PropertyDetails::with_kind(PropertyKind::Accessor, attributes, PropertyCellType::Mutable, 0);
-        if Self::is_element_with_object(this, <Tagged<JSReceiver>>::from_tagged::<JSObject>(receiver.deref())) {
+        if Self::is_element_with_object(this, Tagged::from_tagged(receiver.deref())) {
             // TODO(verwaest): Move code into the element accessor.
             Isolate::count_usage((*this).isolate, UseCounterFeature::IndexAccessor);
             let mut dictionary = JSObject::normalize_elements((*this).isolate, receiver);
@@ -2256,12 +2284,9 @@ impl LookupIterator {
             );
             JSObject::require_slow_elements(receiver.arrow().arrow().arrow(), dictionary.deref());
             if JSObject::has_slow_arguments_elements(receiver.arrow().arrow().arrow()) {
-                let parameter_map = cast::<
-                    Tagged<FixedArrayBase>,
-                    Tagged<SloppyArgumentsElements>,
-                    SloppyArgumentsElements,
-                    FixedArrayBase,
-                >(JSObject::elements(receiver.arrow().arrow().arrow()));
+                let parameter_map = cast::<SloppyArgumentsElements, FixedArrayBase, _, Tagged<SloppyArgumentsElements>>(
+                    JSObject::elements(receiver.arrow().arrow().arrow()),
+                );
                 let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     parameter_map.arrow() as *const FixedArrayBase
                 ));
@@ -2269,22 +2294,20 @@ impl LookupIterator {
                     SloppyArgumentsElements::set_mapped_entries(
                         parameter_map.arrow(),
                         (*this).number.as_int() as u32,
-                        TaggedUnion::<Union<Smi, Hole>, TaggedObject>::from_tagged_read_only::<TheHole>(
+                        TaggedUnion::from_tagged_read_only(
                             ReadOnlyRoots::from_isolate((*this).isolate).the_hole_value(),
                         ),
                     );
                 }
                 SloppyArgumentsElements::set_arguments(
                     parameter_map.arrow(),
-                    <TaggedUnion<Union<FixedArray, NumberDictionary>>>::from_tagged::<NumberDictionary>(
-                        dictionary.deref(),
-                    ),
+                    TaggedUnion::from_tagged(dictionary.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             } else {
                 JSObject::set_elements(
                     receiver.arrow().arrow().arrow(),
-                    <Tagged<FixedArrayBase>>::from_tagged::<NumberDictionary>(dictionary.deref()),
+                    Tagged::from_tagged(dictionary.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -2303,16 +2326,28 @@ impl LookupIterator {
             JSObject::reoptimize_if_prototype(receiver);
             Self::reload_property_information::<false>(this);
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// Returns holder object suitable for Api callbacks - in case the holder is
     /// JSGlobalObject returns respective JSGlobalProxy.
+    // DCHECK(state == INTERCEPTOR || state == ACCESSOR || state == ACCESS_CHECK);
     pub unsafe fn get_holder_for_api(this: *const Self) -> Tagged<JSObject> {
-        get_holder_for_api(cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>((*this).holder.deref()))
+        get_holder_for_api(cast::<JSObject, JSReceiver, _, _>((*this).holder.deref()))
     }
 
     pub unsafe fn holder_is_receiver(this: *const Self) -> bool {
+        rt::dcheck!(!matches!((*this).state, LookupIteratorState::STRING_LOOKUP_START_OBJECT));
+        rt::dcheck!(
+            (*this).has_property
+                || matches!(
+                    (*this).state,
+                    LookupIteratorState::INTERCEPTOR
+                        | LookupIteratorState::JSPROXY
+                        | LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND
+                        | LookupIteratorState::MODULE_NAMESPACE
+                )
+        );
         // Optimization that only works if configuration is not mutable.
         if !Self::check_prototype_chain(this) {
             return true;
@@ -2321,6 +2356,16 @@ impl LookupIterator {
     }
 
     pub unsafe fn holder_is_receiver_or_hidden_prototype(this: *const Self) -> bool {
+        rt::dcheck!(!matches!((*this).state, LookupIteratorState::STRING_LOOKUP_START_OBJECT));
+        rt::dcheck!(
+            (*this).has_property
+                || matches!(
+                    (*this).state,
+                    LookupIteratorState::INTERCEPTOR
+                        | LookupIteratorState::JSPROXY
+                        | LookupIteratorState::MODULE_NAMESPACE
+                )
+        );
         // Optimization that only works if configuration is not mutable.
         if !Self::check_prototype_chain(this) {
             return true;
@@ -2333,10 +2378,8 @@ impl LookupIterator {
         }
         Map::prototype(
             HeapObject::map(
-                cast::<DirectHandle<JSAny>, DirectHandle<JSGlobalProxy>, JSGlobalProxy, JSAny>((*this).receiver)
-                    .arrow()
-                    .arrow()
-                    .arrow() as *const HeapObject,
+                cast::<JSGlobalProxy, JSAny, _, DirectHandle<JSGlobalProxy>>((*this).receiver).arrow().arrow().arrow()
+                    as *const HeapObject,
             )
             .arrow(),
         )
@@ -2346,15 +2389,12 @@ impl LookupIterator {
     }
 
     pub unsafe fn fetch_value(this: *const Self, allow_allocation: AllowAllocation) -> DirectHandle<Object> {
+        rt::dcheck!(!matches!((*this).state, LookupIteratorState::STRING_LOOKUP_START_OBJECT));
+        // DCHECK(!is_wasm_object(*holder));
         let result: TaggedObject = if Self::is_element_with_object(this, (*this).holder.deref()) {
             let holder = Self::get_holder::<JSObject>(this);
             let accessor = JSObject::get_elements_accessor(holder.arrow().arrow().arrow());
-            return DirectHandle::<Object>::from_handle(ElementsAccessor::get(
-                accessor,
-                (*this).isolate,
-                holder,
-                (*this).number,
-            ));
+            return DirectHandle::from_handle(ElementsAccessor::get(accessor, (*this).isolate, holder, (*this).number));
         } else if is_js_global_object_heap_object((*this).holder.deref().base) {
             let holder = Self::get_holder::<JSGlobalObject>(this);
             GlobalDictionary::value_at(
@@ -2362,24 +2402,29 @@ impl LookupIterator {
                 Self::dictionary_entry(this),
             )
         } else if !JSReceiver::has_fast_properties((*this).holder.arrow().arrow().arrow()) {
-            Dictionary::<NameDictionary, NameDictionaryShape>::value_at::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
+            Dictionary::value_at::<
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                { NameDictionary::ENTRY_VALUE_INDEX },
+            >(
                 JSReceiver::property_dictionary((*this).holder.arrow().arrow().arrow()).arrow()
                     as *mut Dictionary<NameDictionary, NameDictionaryShape>,
                 Self::dictionary_entry(this),
             )
         } else if matches!((*this).property_details.location(), PropertyLocation::Field) {
+            rt::dcheck!(matches!((*this).property_details.kind(), PropertyKind::Data));
             let holder = Self::get_holder::<JSObject>(this);
             let field_index = FieldIndex::for_details(
                 HeapObject::map(holder.arrow().arrow().arrow() as *const HeapObject),
                 (*this).property_details,
             );
-            if !*AllowAllocation::to_bool(&raw const allow_allocation) && field_index.is_double() {
+            if !*AllowAllocation::to_ref(&raw const allow_allocation) && field_index.is_double() {
                 return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
                     (*this).isolate,
                 )
                     as *mut FactoryBase<Factory>));
             }
-            return DirectHandle::<Object>::from_handle_js_any(JSObject::fast_property_at(
+            return DirectHandle::from_handle_js_any(JSObject::fast_property_at(
                 (*this).isolate,
                 holder,
                 (*this).property_details.representation(),
@@ -2394,10 +2439,15 @@ impl LookupIterator {
                 Self::descriptor_number(this),
             )
         };
-        direct_handle_tagged::<TaggedObject, Object>(result, (*this).isolate)
+        direct_handle_tagged::<Object, TaggedObject>(result, (*this).isolate)
     }
 
     pub unsafe fn can_stay_const(this: *const Self, value: TaggedObject) -> bool {
+        // DCHECK(!holder.is_null());
+        // DCHECK(!is_element(*holder));
+        // DCHECK(holder->has_fast_properties());
+        rt::dcheck!(matches!((*this).property_details.location(), PropertyLocation::Field));
+        rt::dcheck!(matches!((*this).property_details.constness(), PropertyConstness::Const));
         if is_uninitialized_hole_object(value) {
             // Storing uninitialized value means that we are preparing for a computed
             // property value in an object literal. The initializing store will follow
@@ -2419,6 +2469,7 @@ impl LookupIterator {
             if is_uninitialized_heap_number(current_value) {
                 return true;
             }
+            rt::dcheck!(is_heap_number(current_value));
             return false;
         }
         let current_value = JSObject::raw_fast_property_at(holder.arrow().arrow().arrow(), field_index).base;
@@ -2426,6 +2477,12 @@ impl LookupIterator {
     }
 
     pub unsafe fn dict_can_stay_const(this: *const Self, value: TaggedObject) -> bool {
+        // DCHECK(!holder.is_null());
+        // DCHECK(!is_element(*holder));
+        // DCHECK(!holder->has_fast_properties());
+        // DCHECK(!is_js_global_object(*holder));
+        // DCHECK(!is_js_proxy(*holder));
+        rt::dcheck!(matches!((*this).property_details.constness(), PropertyConstness::Const));
         if is_uninitialized_hole_object(value) {
             // Storing uninitialized value means that we are preparing for a computed
             // property value in an object literal. The initializing store will follow
@@ -2434,18 +2491,34 @@ impl LookupIterator {
         }
         let holder = Self::get_holder::<JSReceiver>(this);
         let dict = JSReceiver::property_dictionary(holder.arrow().arrow().arrow());
-        let current_value =
-            Dictionary::<NameDictionary, NameDictionaryShape>::value_at::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
-                dict.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                Self::dictionary_entry(this),
-            );
+        let current_value = Dictionary::value_at::<
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+            { NameDictionary::ENTRY_VALUE_INDEX },
+        >(
+            dict.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+            Self::dictionary_entry(this),
+        );
         is_uninitialized_hole_object(current_value)
     }
 
+    // DCHECK(has_property);
+    // DCHECK(holder->has_fast_properties());
+    // DCHECK_EQ(PropertyLocation::kField, property_details.location());
+    // DCHECK_EQ(PropertyKind::Data, property_details.kind());
     pub unsafe fn get_field_descriptor_index(this: *const Self) -> InternalIndex { Self::descriptor_number(this) }
 
+    // DCHECK(has_property);
+    // DCHECK(holder->has_fast_properties());
+    // DCHECK_EQ(PropertyLocation::Descriptor, property_details.location());
+    // DCHECK_EQ(PropertyKind::Accessor, property_details.kind());
     pub unsafe fn get_accessor_index(this: *const Self) -> InternalIndex { Self::descriptor_number(this) }
 
+    // DCHECK(has_property);
+    // DCHECK(!holder.is_null());
+    // DCHECK(holder->has_fast_properties());
+    // DCHECK_EQ(PropertyLocation::kField, property_details.location());
+    // DCHECK(!is_element(*holder));
     pub unsafe fn get_field_index(this: *const Self) -> FieldIndex {
         FieldIndex::for_details(
             HeapObject::map((*this).holder.arrow().arrow().arrow() as *const HeapObject),
@@ -2454,8 +2527,10 @@ impl LookupIterator {
     }
 
     pub unsafe fn get_property_cell(this: *const Self) -> DirectHandle<PropertyCell> {
+        // DCHECK(!holder.is_null());
+        // DCHECK(!is_element(*holder));
         let holder = Self::get_holder::<JSGlobalObject>(this);
-        direct_handle_tagged::<Tagged<PropertyCell>, PropertyCell>(
+        direct_handle_tagged::<PropertyCell, Tagged<PropertyCell>>(
             GlobalDictionary::cell_at(
                 JSGlobalObject::global_dictionary(holder.arrow().arrow().arrow(), ACQUIRE_LOAD).arrow(),
                 Self::dictionary_entry(this),
@@ -2469,29 +2544,32 @@ impl LookupIterator {
     }
 
     pub unsafe fn get_string_property_value(this: *const Self, allow_allocation: AllowAllocation) -> Handle<Object> {
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::STRING_LOOKUP_START_OBJECT));
         if Self::is_element(this) {
-            let string = cast::<DirectHandle<JSAny>, DirectHandle<String>, String, JSAny>((*this).lookup_start_object);
+            let string = cast::<String, JSAny, _, DirectHandle<String>>((*this).lookup_start_object);
             // The state guarantees that it's an access within bounds.
-            return Handle::from_handle::<String>(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+            // DCHECK_LT(index, string->length());
+            return Handle::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                 String::get(
-                    String::flatten_isolate_string_direct_handle((*this).isolate, string, AllocationType::Young)
-                        .arrow()
-                        .arrow()
-                        .arrow(),
+                    String::flatten_isolate::<_, DirectHandle<ConsString>>(
+                        (*this).isolate,
+                        string,
+                        AllocationType::Young,
+                    )
+                    .arrow()
+                    .arrow()
+                    .arrow(),
                     (*this).index as u32,
                 ),
             ));
         }
         // The state guarantees that it's a lookup of "length" property.
-        let length = String::length(
-            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<String>, String, JSAny>(
-                (*this).lookup_start_object.deref_2(),
-            )
-            .arrow(),
-        );
+        // DCHECK_EQ(*name, ReadOnlyRoots(isolate).length_string());
+        let length =
+            String::length(cast::<String, JSAny, _, Tagged<String>>((*this).lookup_start_object.deref_2()).arrow());
         const { assert!(String::MAX_LENGTH < Smi::MAX_VALUE as u32) };
-        Handle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(length as i32), (*this).isolate))
+        Handle::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(length as i32), (*this).isolate))
     }
 
     pub unsafe fn get_data_value(this: *const Self, allow_allocation: AllowAllocation) -> Handle<Object> {
@@ -2499,28 +2577,44 @@ impl LookupIterator {
     }
 
     pub unsafe fn write_data_value(this: *mut Self, value: DirectHandle<Object>, initializing_store: bool) {
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::DATA));
         // WriteDataValueToWasmObject() must be used instead for writing to
         // WasmObjects.
+        // DCHECK(!is_wasm_object(*holder));
         let holder = Self::get_holder::<JSReceiver>(this);
         if Self::is_element_with_object(this, holder.deref()) {
-            let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(holder);
+            let object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(holder);
             let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
             ElementsAccessor::set(accessor, object, (*this).number, value.deref_object());
         } else if JSReceiver::has_fast_properties(holder.arrow().arrow().arrow()) {
+            // DCHECK(is_js_object(*holder));
             if matches!((*this).property_details.location(), PropertyLocation::Field) {
                 // Check that in case of PropertyConstness::kConst field the existing
                 // value is equal to |value| or uninitialized.
+                rt::dcheck!(
+                    !(!initializing_store && matches!((*this).property_details.constness(), PropertyConstness::Const))
+                        || Self::can_stay_const(this, value.deref_object())
+                );
                 JSObject::write_to_field(
-                    cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(holder.deref()).arrow(),
+                    cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(holder.deref()).arrow(),
                     Self::descriptor_number(this),
                     (*this).property_details,
                     value.deref_object(),
                 );
+                // DCHECK_EQ(PropertyLocation::Descriptor, property_details.location());
+                // DCHECK_EQ(PropertyConstness::kConst, property_details.constness());
             }
         } else if !is_js_global_object_heap_object(holder.deref().base) {
+            // DCHECK_IMPLIES(is_js_proxy(*holder), name()->is_any_private());
             // Check similar to fast mode case above.
+            // DCHECK_IMPLIES(V8_DICT_PROPERTY_CONST_TRACKING_BOOL && !initializing_store && property_details.constness()
+            //     == PropertyConstness::kConst, is_js_proxy(*holder) || dict_can_stay_const(*value));
             let dictionary = JSReceiver::property_dictionary(holder.arrow().arrow().arrow());
-            Dictionary::<NameDictionary, NameDictionaryShape>::value_at_put::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
+            Dictionary::value_at_put::<
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                { NameDictionary::ENTRY_VALUE_INDEX },
+            >(
                 dictionary.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
                 Self::dictionary_entry(this),
                 value.deref_object(),
@@ -2578,14 +2672,14 @@ impl LookupIterator {
             .base
             .base)
         {
-            return <Tagged<JSReceiver>>::new();
+            return Tagged::new();
         }
         let check_prototype_chain = Self::check_prototype_chain(this)
             || matches!((*this).interceptor_state, InterceptorState::SkipNonMaskingOwnProperty);
         if !check_prototype_chain && !is_js_global_proxy_map(map) {
-            return <Tagged<JSReceiver>>::new();
+            return Tagged::new();
         }
-        cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Map::prototype(map.arrow()))
+        cast::<JSReceiver, JSPrototype, _, _>(Map::prototype(map.arrow()))
     }
 
     pub unsafe fn not_found_with_holder(this: *const Self, holder: Tagged<JSReceiver>) -> LookupIteratorState {
@@ -2598,7 +2692,7 @@ impl LookupIterator {
         if !is_string_heap_object((*this).name.deref().base) {
             return LookupIteratorState::NOT_FOUND;
         }
-        if is_special_index(cast::<Tagged<Name>, Tagged<String>, String, Name>((*this).name.deref())) {
+        if is_special_index(cast::<String, Name, _, _>((*this).name.deref())) {
             LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND
         } else {
             LookupIteratorState::NOT_FOUND
@@ -2614,6 +2708,7 @@ pub unsafe fn has_interceptor_is_element(map: Tagged<Map>, index: usize) -> bool
     if index > JSObject::MAX_ELEMENT_INDEX as usize {
         // There is currently no way to install interceptors on an object with
         // typed array elements.
+        // DCHECK(!map->has_typed_array_or_rab_gsab_typed_array_elements());
         return Map::has_named_interceptor(map.arrow());
     }
     Map::has_indexed_interceptor(map.arrow())
@@ -2661,10 +2756,7 @@ impl LookupIterator {
                         }
                         if Self::check_interceptor(this)
                             && has_interceptor_no_is_element(map, (*this).index)
-                            && !Self::skip_interceptor_no_is_element(
-                                this,
-                                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(holder),
-                            )
+                            && !Self::skip_interceptor_no_is_element(this, cast::<JSObject, JSReceiver, _, _>(holder))
                         {
                             if !Name::is_any_private((*this).name.arrow().arrow().arrow()) {
                                 return LookupIteratorState::INTERCEPTOR;
@@ -2673,12 +2765,13 @@ impl LookupIterator {
                     }
                     if is_js_global_object_map(map) && !Self::is_js_array_element(this, false) {
                         let dict = JSGlobalObject::global_dictionary(
-                            cast::<Tagged<JSReceiver>, Tagged<JSGlobalObject>, JSGlobalObject, JSReceiver>(holder)
-                                .arrow(),
+                            cast::<JSGlobalObject, JSReceiver, _, Tagged<JSGlobalObject>>(holder).arrow(),
                             ACQUIRE_LOAD,
                         );
-                        (*this).number = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_entry::<
-                            DirectHandle<Name>,
+                        (*this).number = HashTable::find_entry::<
+                            _,
+                            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
                             { GlobalDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                             GlobalDictionaryShape,
                             BaseNameDictionaryShape,
@@ -2749,22 +2842,20 @@ impl LookupIterator {
                         }
                         if Self::check_interceptor(this)
                             && has_interceptor_is_element(map, (*this).index)
-                            && !Self::skip_interceptor_is_element(
-                                this,
-                                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(holder),
-                            )
+                            && !Self::skip_interceptor_is_element(this, cast::<JSObject, JSReceiver, _, _>(holder))
                         {
                             return LookupIteratorState::INTERCEPTOR;
                         }
                     }
                     if is_js_global_object_map(map) && !Self::is_js_array_element(this, true) {
                         let dict = JSGlobalObject::global_dictionary(
-                            cast::<Tagged<JSReceiver>, Tagged<JSGlobalObject>, JSGlobalObject, JSReceiver>(holder)
-                                .arrow(),
+                            cast::<JSGlobalObject, JSReceiver, _, Tagged<JSGlobalObject>>(holder).arrow(),
                             ACQUIRE_LOAD,
                         );
-                        (*this).number = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_entry::<
-                            DirectHandle<Name>,
+                        (*this).number = HashTable::find_entry::<
+                            _,
+                            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
                             { GlobalDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                             GlobalDictionaryShape,
                             BaseNameDictionaryShape,
@@ -2810,6 +2901,7 @@ impl LookupIterator {
         map: Tagged<Map>,
         holder: Tagged<JSReceiver>,
     ) -> LookupIteratorState {
+        // DCHECK(!is_wasm_object(holder));
         if !Map::is_dictionary_map(map.arrow()) {
             let descriptors = Map::instance_descriptors(map.arrow());
             (*this).number =
@@ -2819,9 +2911,12 @@ impl LookupIterator {
             }
             (*this).property_details = DescriptorArray::get_details(descriptors.arrow(), (*this).number);
         } else {
+            // DCHECK_IMPLIES(is_js_proxy(holder), name()->is_any_private());
             let dict = JSReceiver::property_dictionary(holder.arrow());
-            (*this).number = HashTable::<NameDictionary, NameDictionaryShape>::find_entry::<
-                DirectHandle<Name>,
+            (*this).number = HashTable::find_entry::<
+                _,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 BaseNameDictionaryShape,
                 BaseNameDictionaryShape,
@@ -2850,8 +2945,9 @@ impl LookupIterator {
         map: Tagged<Map>,
         holder: Tagged<JSReceiver>,
     ) -> LookupIteratorState {
+        // DCHECK(!is_wasm_object(holder));
         if Self::is_element_with_object(this, holder) {
-            let js_object = cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(holder);
+            let js_object = cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(holder);
             let accessor = JSObject::get_elements_accessor(js_object.arrow());
             let backing_store = JSObject::elements(js_object.arrow());
             (*this).number = ElementsAccessor::get_entry_for_index(
@@ -2883,9 +2979,12 @@ impl LookupIterator {
             }
             (*this).property_details = DescriptorArray::get_details(descriptors.arrow(), (*this).number);
         } else {
+            // DCHECK_IMPLIES(is_js_proxy(holder), name()->is_any_private());
             let dict = JSReceiver::property_dictionary(holder.arrow());
-            (*this).number = HashTable::<NameDictionary, NameDictionaryShape>::find_entry::<
-                DirectHandle<Name>,
+            (*this).number = HashTable::find_entry::<
+                _,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 BaseNameDictionaryShape,
                 BaseNameDictionaryShape,
@@ -2926,8 +3025,10 @@ impl LookupIterator {
         let map = HeapObject::map(holder.arrow() as *const HeapObject);
         if Map::is_dictionary_map(map.arrow()) {
             let dict = JSReceiver::property_dictionary(holder.arrow());
-            let entry = HashTable::<NameDictionary, NameDictionaryShape>::find_entry::<
-                DirectHandle<Name>,
+            let entry = HashTable::find_entry::<
+                _,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 BaseNameDictionaryShape,
                 BaseNameDictionaryShape,
@@ -2942,7 +3043,7 @@ impl LookupIterator {
             let entry = DescriptorArray::search_with_cache(
                 descriptors.arrow(),
                 isolate,
-                <Tagged<Name>>::from_tagged::<Symbol>(marker.deref()),
+                Tagged::from_tagged(marker.deref()),
                 map,
             );
             entry.is_found()
@@ -2950,17 +3051,17 @@ impl LookupIterator {
     }
 
     pub unsafe fn get_interceptor_for_failed_access_check(this: *const Self) -> DirectHandle<InterceptorInfo> {
+        rt::dcheck!(matches!((*this).state, LookupIteratorState::ACCESS_CHECK));
         // Skip the interceptors for private
         if Self::is_any_private_name(this) {
             return DirectHandle::new();
         }
-        let access_check_info = AccessCheckInfo::get(
-            (*this).isolate,
-            cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).holder),
-        );
+        let access_check_info =
+            AccessCheckInfo::get((*this).isolate, cast::<JSObject, JSReceiver, _, _>((*this).holder));
         if !access_check_info.base.is_null() {
             // There is currently no way to create objects with typed array elements
             // and access checks.
+            // DCHECK(!holder->map()->has_typed_array_or_rab_gsab_typed_array_elements());
             let interceptor = (if Self::is_js_array_element(this, Self::is_element(this)) {
                 AccessCheckInfo::indexed_interceptor(access_check_info.arrow())
             } else {
@@ -2968,8 +3069,8 @@ impl LookupIterator {
             })
             .base;
             if interceptor.base.ne(TaggedObject::new().base) {
-                return direct_handle_tagged::<Tagged<InterceptorInfo>, InterceptorInfo>(
-                    cast::<TaggedObject, Tagged<InterceptorInfo>, InterceptorInfo, Object>(interceptor),
+                return direct_handle_tagged::<InterceptorInfo, Tagged<InterceptorInfo>>(
+                    cast::<InterceptorInfo, Object, _, Tagged<InterceptorInfo>>(interceptor),
                     (*this).isolate,
                 );
             }
@@ -2979,6 +3080,7 @@ impl LookupIterator {
 
     /// Lookup a 'cached' private property for an accessor.
     /// If not found returns false and leaves the LookupIterator unmodified.
+    // DCHECK_EQ(state(), LookupIterator::ACCESSOR);
     pub unsafe fn try_lookup_cached_property_with_accessor(
         this: *mut Self,
         accessor: DirectHandle<AccessorPair>,
@@ -2992,21 +3094,20 @@ impl LookupIterator {
         }
         let accessor_pair = Self::get_accessors(this);
         is_accessor_pair(accessor_pair.deref_object())
-            && Self::lookup_cached_property(
-                this,
-                cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(accessor_pair),
-            )
+            && Self::lookup_cached_property(this, cast::<AccessorPair, Object, _, _>(accessor_pair))
     }
 
     pub unsafe fn lookup_cached_property(this: *mut Self, accessor_pair: DirectHandle<AccessorPair>) -> bool {
         if !Self::holder_is_receiver_or_hidden_prototype(this) {
             return false;
         }
-        if !(*this).lookup_start_object.is_identical_to_direct_handle::<JSAny>((*this).receiver)
-            && !(*this).lookup_start_object.is_identical_to_direct_handle::<JSReceiver>((*this).holder)
+        if !(*this).lookup_start_object.is_identical_to_direct_handle((*this).receiver)
+            && !(*this).lookup_start_object.is_identical_to_direct_handle((*this).holder)
         {
             return false;
         }
+        rt::dcheck!(matches!(Self::state(this), LookupIteratorState::ACCESSOR));
+        // DCHECK(IsAccessorPair(*accessor_pair));
         let getter = AccessorPair::getter(accessor_pair.arrow().arrow().arrow());
         let mut maybe_name = FunctionTemplateInfo::try_get_cached_property_name(Self::isolate(this), getter);
         if !maybe_name.base.base.base.base.base.has_value() {
@@ -3020,8 +3121,8 @@ impl LookupIterator {
                 it = Self::construct(
                     (*this).isolate,
                     DirectHandle::<JSAny>::from_direct_handle_js_receiver((*this).holder),
-                    direct_handle_tagged::<Tagged<Name>, Name>(
-                        *optional::<Tagged<Name>>::value_mut(&raw mut maybe_name),
+                    direct_handle_tagged::<Name, Tagged<Name>>(
+                        *optional::value_mut(&raw mut maybe_name),
                         (*this).isolate
                     ),
                     LookupIteratorConfiguration::DEFAULT
@@ -3032,10 +3133,8 @@ impl LookupIterator {
             }
             (*this).name = Self::name(it);
         } else {
-            (*this).name = direct_handle_tagged::<Tagged<Name>, Name>(
-                *optional::<Tagged<Name>>::value_mut(&raw mut maybe_name),
-                (*this).isolate,
-            );
+            (*this).name =
+                direct_handle_tagged::<Name, Tagged<Name>>(*optional::value_mut(&raw mut maybe_name), (*this).isolate);
         }
         // We have found a cached property! Modify the iterator accordingly.
         Self::restart(this);
@@ -3058,6 +3157,8 @@ impl ConcurrentLookupIterator {
             ReadOnlyRoots::from_isolate(isolate).fixed_cow_array_map(),
         );
         rt::check!(_cmp, v8_fatal, c"array_elements->map() == ReadOnlyRoots(isolate).fixed_cow_array_map()");
+        rt::dcheck!(is_fast_elements_kind(elements_kind) && is_smi_or_object_elements_kind(elements_kind));
+        rt::dcheck!(array_length >= 0);
         //  ________________________________________
         // ( Check against both JSArray::length and )
         // ( FixedArray::length.                    )
@@ -3097,7 +3198,7 @@ impl ConcurrentLookupIterator {
         if result.base.eq(ReadOnlyRoots::from_isolate(isolate).the_hole_value().base.base.base) {
             return optional::new();
         }
-        optional::from_v(result)
+        optional::from_value(result)
     }
 
     pub unsafe fn try_get_own_constant_element(
@@ -3109,6 +3210,7 @@ impl ConcurrentLookupIterator {
         elements_kind: ElementsKind,
         index: usize,
     ) -> ConcurrentLookupIteratorResult {
+        rt::dcheck!(index <= JSObject::MAX_ELEMENT_INDEX as usize);
         // Own 'constant' elements (PropertyAttributes READ_ONLY|DONT_DELETE) occur in
         // three main cases:
         //
@@ -3128,8 +3230,7 @@ impl ConcurrentLookupIterator {
             if !is_fixed_array_heap_object(elements.base) {
                 return ConcurrentLookupIteratorResult::GaveUp;
             }
-            let elements_fixed_array =
-                cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(elements);
+            let elements_fixed_array = cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(elements);
             if index
                 >= *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     elements_fixed_array.arrow() as *const FixedArrayBase
@@ -3162,10 +3263,8 @@ impl ConcurrentLookupIterator {
             // In this case we don't care about the actual `elements`. All in-bounds
             // reads are redirected to the wrapped String.
 
-            let js_value = cast::<Tagged<JSObject>, Tagged<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSObject>(holder);
-            let wrapped_string = cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<String>, String, JSAny>(
-                JSPrimitiveWrapper::value(js_value.arrow()),
-            );
+            let js_value = cast::<JSPrimitiveWrapper, JSObject, _, Tagged<JSPrimitiveWrapper>>(holder);
+            let wrapped_string = cast::<String, JSAny, _, Tagged<String>>(JSPrimitiveWrapper::value(js_value.arrow()));
             Self::try_get_own_char(result_out as *mut Tagged<String>, isolate, local_isolate, wrapped_string, index)
         } else {
             ConcurrentLookupIteratorResult::GaveUp
@@ -3199,7 +3298,7 @@ impl ConcurrentLookupIterator {
             return ConcurrentLookupIteratorResult::GaveUp;
         }
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        let value = <Tagged<String>>::from_tagged_read_only(roots.single_character_string(charcode as i32));
+        let value = Tagged::from_tagged_read_only(roots.single_character_string(charcode as i32));
         *result_out = value;
         ConcurrentLookupIteratorResult::Present
     }
@@ -3228,7 +3327,7 @@ impl ConcurrentLookupIterator {
         if !maybe_cell.base.base.base.base.base.has_value() {
             return optional::new();
         }
-        let mut cell = *optional::<Tagged<PropertyCell>>::value_mut(&raw mut maybe_cell);
+        let mut cell = *optional::value_mut(&raw mut maybe_cell);
         if matches!(PropertyCell::property_details_with_tag(cell.arrow(), ACQUIRE_LOAD).kind(), PropertyKind::Accessor)
         {
             if matches!(search_cached_property, SearchCachedProperty::No) {
@@ -3241,7 +3340,7 @@ impl ConcurrentLookupIterator {
             let mut maybe_cached_property_name = FunctionTemplateInfo::try_get_cached_property_name(
                 isolate,
                 AccessorPair::getter_with_acquire_load_tag(
-                    cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(maybe_accessor_pair).arrow(),
+                    cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(maybe_accessor_pair).arrow(),
                     ACQUIRE_LOAD,
                 ),
             );
@@ -3251,8 +3350,8 @@ impl ConcurrentLookupIterator {
             maybe_cell = GlobalDictionary::try_find_property_cell_for_concurrent_lookup_iterator(
                 dict.arrow(),
                 isolate,
-                direct_handle_tagged_local_isolate::<Tagged<Name>, Name>(
-                    *optional::<Tagged<Name>>::deref_mut(&raw mut maybe_cached_property_name),
+                direct_handle_tagged_local_isolate::<Name, Tagged<Name>>(
+                    *optional::deref_mut(&raw mut maybe_cached_property_name),
                     local_isolate,
                 ),
                 RELAXED_LOAD,
@@ -3260,13 +3359,15 @@ impl ConcurrentLookupIterator {
             if !maybe_cell.base.base.base.base.base.has_value() {
                 return optional::new();
             }
-            cell = *optional::<Tagged<PropertyCell>>::value_mut(&raw mut maybe_cell);
+            cell = *optional::value_mut(&raw mut maybe_cell);
             if !matches!(PropertyCell::property_details_with_tag(cell.arrow(), ACQUIRE_LOAD).kind(), PropertyKind::Data)
             {
                 return optional::new();
             }
         }
-        optional::from_v(cell)
+        // DCHECK(maybe_cell.has_value());
+        // DCHECK_EQ(cell->property_details(ACQUIRE_LOAD).kind(), PropertyKind::Data);
+        optional::from_value(cell)
     }
 }
 

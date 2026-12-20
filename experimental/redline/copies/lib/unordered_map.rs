@@ -11,15 +11,15 @@
 
 use crate::experimental::redline::copies::lib::string_view::__string_view_hash;
 use crate::experimental::redline::core_::builder::BindingInfo;
-use crate::lib::functional::equal_to;
-use crate::lib::hash_table::{HashNodeBindingInfo, HashTableBindingInfo, __hash_iterator};
+use crate::experimental::redline::mutators::explore::Action;
+use crate::lib::hash_table::{HashNodeBindingInfo, HashTableAction, HashTableBindingInfo, __hash_iterator};
+use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tuple::{forward_as_tuple_move, tuple_1_2};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2, forward_as_tuple_with_arg, tuple_1, tuple_1_2};
 use crate::lib::unordered_map::{
-    UnorderedMapAction, UnorderedMapBindingInfo, UnorderedMapEqualI8CharTraitsStringView,
-    UnorderedMapHasherI8CharTraitsStringView, __hash_map_iterator,
+    UnorderedMapAction, UnorderedMapBindingInfo, UnorderedMapHasherI8CharTraitsStringView, __hash_map_iterator,
 };
-use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, pair, piecewise_construct_t};
+use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, pair};
 
 impl UnorderedMapHasherI8CharTraitsStringView {
     #[inline]
@@ -28,23 +28,7 @@ impl UnorderedMapHasherI8CharTraitsStringView {
     }
 
     #[inline]
-    pub unsafe fn call_x(self, __x: string_view) -> usize { __string_view_hash { _empty: 0 }.call(__x) }
-}
-
-impl UnorderedMapEqualI8CharTraitsStringView {
-    #[inline]
-    pub unsafe fn call(
-        self,
-        __x: *const pair<string_view, BindingInfo>,
-        __y: *const pair<string_view, BindingInfo>,
-    ) -> bool {
-        equal_to::<string_view> { _empty: 0, _of: std::marker::PhantomData }.call((*__x).first, (*__y).first)
-    }
-
-    #[inline]
-    pub unsafe fn call_y(self, __x: *const pair<string_view, BindingInfo>, __y: string_view) -> bool {
-        equal_to::<string_view> { _empty: 0, _of: std::marker::PhantomData }.call((*__x).first, __y)
-    }
+    pub unsafe fn call_value(self, __x: string_view) -> usize { __string_view_hash { _empty: 0 }.call(__x) }
 }
 
 impl UnorderedMapBindingInfo {
@@ -54,24 +38,32 @@ impl UnorderedMapBindingInfo {
         __k: *mut string_view,
         __args: *mut BindingInfo,
     ) -> pair<__hash_map_iterator<__hash_iterator<*mut HashNodeBindingInfo>>, bool> {
-        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeBindingInfo>>, bool>::from_pair::<
-            __hash_iterator<*mut HashNodeBindingInfo>,
-        >(HashTableBindingInfo::__emplace_unique_move_tuple::<
-            tuple_1_2<*mut BindingInfo>,
-            *const piecewise_construct_t,
-            *mut tuple_1_2<*mut string_view>,
-            *mut tuple_1_2<*mut BindingInfo>,
-            (),
-        >(
-            &raw mut (*this).__table,
-            PIECEWISE_CONSTRUCT_STATIC.p(),
-            &mut forward_as_tuple_move::<*mut string_view, tuple_1_2<*mut string_view>, string_view>(__k),
-            &mut forward_as_tuple_move::<*mut BindingInfo, tuple_1_2<*mut BindingInfo>, BindingInfo>(__args),
-        ))
+        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeBindingInfo>>, bool>::from_pair(
+            HashTableBindingInfo::__emplace_unique_string_view(
+                &raw mut (*this).__table,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_2::<string_view, _, tuple_1_2<*mut string_view>>(__k),
+                &mut forward_as_tuple_2::<BindingInfo, _, tuple_1_2<*mut BindingInfo>>(__args),
+            ),
+        )
     }
 }
 
 impl rt::Destroy for UnorderedMapAction {
     #[inline(always)]
     unsafe fn destroy(this: *mut UnorderedMapAction) { UnorderedMapAction::destroy_6(this) }
+}
+
+impl UnorderedMapAction {
+    pub unsafe fn index_copy_action(this: *mut Self, __k: *const string) -> *mut Action {
+        &raw mut (*HashTableAction::__emplace_unique_string_tuple(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+            &mut forward_as_tuple(),
+        )
+        .first
+        .arrow())
+        .second
+    }
 }

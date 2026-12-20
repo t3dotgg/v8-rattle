@@ -10,6 +10,8 @@ use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::wasm::baseline::liftoff_register::LiftoffRegister;
 use crate::src::wasm::value_type::ValueKind;
 use crate::src::wasm::wasm_value::WasmValue;
+#[cfg(feature = "dchecks")]
+use crate::{src::wasm::baseline::liftoff_register::reg_class_for};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -39,18 +41,23 @@ pub enum LiftoffVarStateLocation {
 
 impl LiftoffVarState {
     #[inline]
+    // DCHECK_LE(0, offset);
     pub unsafe fn new(kind: ValueKind, offset: i32) -> Self {
         Self { loc: LiftoffVarStateLocation::Stack, kind, i32_const: 0, spill_offset: offset }
     }
 
     #[inline]
-    pub unsafe fn with_r(kind: ValueKind, r: LiftoffRegister, offset: i32) -> Self {
+    pub unsafe fn with_value(kind: ValueKind, r: LiftoffRegister, offset: i32) -> Self {
         let mut this = Self { loc: LiftoffVarStateLocation::Register, kind, i32_const: 0, spill_offset: offset };
         *this.reg_value() = r;
+        rt::dcheck!(r.reg_class() == reg_class_for(kind));
+        rt::dcheck!(0 <= offset);
         this
     }
 
     #[inline]
+    // DCHECK(kind == kI32 || kind == I64 || kind == F32 || kind == F64);
+    // DCHECK_LE(0, offset);
     pub unsafe fn with_offset(kind: ValueKind, i32_const: i32, offset: i32) -> Self {
         Self { loc: LiftoffVarStateLocation::IntConst, kind, i32_const, spill_offset: offset }
     }
@@ -97,10 +104,12 @@ impl LiftoffVarState {
 
     /// The constant as 32-bit value, to be sign-extended if {kind()} is 64-bit.
     #[inline]
+    // DCHECK_EQ(loc, IntConst);
     pub unsafe fn i32_const(self) -> i32 { self.i32_const }
 
     #[inline]
     pub unsafe fn constant(this: *const Self) -> WasmValue {
+        rt::dcheck!(matches!((*this).loc, LiftoffVarStateLocation::IntConst));
         match (*this).kind {
             ValueKind::I32 => {
                 rt::local!(v = WasmValue::construct_from_i32((*this).i32_const));
@@ -126,9 +135,13 @@ impl LiftoffVarState {
     pub unsafe fn offset(self) -> i32 { self.spill_offset }
 
     #[inline]
-    pub unsafe fn set_offset(this: *mut Self, offset: i32) { (*this).spill_offset = offset; }
+    pub unsafe fn set_offset(this: *mut Self, offset: i32) {
+        rt::dcheck!(0 <= (*this).spill_offset);
+        (*this).spill_offset = offset;
+    }
 
     #[inline]
+    // DCHECK_EQ(loc, Register);
     pub unsafe fn reg(mut self) -> LiftoffRegister { *self.reg_value() }
 
     #[inline]
@@ -142,6 +155,7 @@ impl LiftoffVarState {
 
     #[inline]
     pub unsafe fn make_constant(this: *mut Self, i32_const: i32) {
+        rt::dcheck!(matches!((*this).kind, ValueKind::I32 | ValueKind::I64 | ValueKind::F32 | ValueKind::F64));
         (*this).loc = LiftoffVarStateLocation::IntConst;
         (*this).i32_const = i32_const;
     }
@@ -160,5 +174,5 @@ impl LiftoffVarState {
     }
 }
 
-rt::forward!(LiftoffVarState as NewWithKind<LiftoffRegister>: new(kind: ValueKind, r: LiftoffRegister, offset: i32) -> Self = Self::with_r);
+rt::forward!(LiftoffVarState as NewWithKind<LiftoffRegister>: new(kind: ValueKind, r: LiftoffRegister, offset: i32) -> Self = Self::with_value);
 rt::forward!(LiftoffVarState as NewWithKind<i32>: new(kind: ValueKind, i32_const: i32, offset: i32) -> Self = Self::with_offset);

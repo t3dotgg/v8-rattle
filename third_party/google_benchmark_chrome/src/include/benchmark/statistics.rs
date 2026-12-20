@@ -14,8 +14,8 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/statistics.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
-use crate::lib::memory::{NewWith3T, allocator};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::lib::memory::{NewWith3Values, allocator};
 use crate::lib::string::string;
 use crate::lib::vector::vector;
 
@@ -59,7 +59,7 @@ impl Statistics {
 }
 
 rt::forward!(Statistics as NewWithZone<*mut Statistics, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(Statistics as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Statistics as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Statistics {
     #[inline]
@@ -72,7 +72,7 @@ impl Statistics {
     }
 }
 
-rt::forward!(Statistics as NewWith3T<*const string, Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, StatisticUnit, (), ()>: new(name: *const string, compute: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, unit: StatisticUnit) -> Self = Self::new);
+rt::forward!(Statistics as NewWith3Values<*const string, Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, StatisticUnit, (), ()>: new(name: *const string, compute: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, unit: StatisticUnit) -> Self = Self::new);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]

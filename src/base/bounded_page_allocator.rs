@@ -5,11 +5,11 @@
 // From src/base/bounded-page-allocator.cc, src/base/bounded-page-allocator.h
 
 use crate::include::v8_platform::{PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission};
-use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{check, check_eq_3, cmp_eq_impl_page_freeing_mode, v8_fatal};
 use crate::src::base::macros::{is_aligned, round_up_usize};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::region_allocator::{AllocationStrategy, RegionAllocator, RegionState};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::PageAllocatorSharedMemory;
 #[cfg(not(feature = "libv8.so"))]
@@ -169,7 +169,7 @@ impl rt::Destroy for BoundedPageAllocator {
 pub static BOUNDED_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<BoundedPageAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BoundedPageAllocatorVtable {
             destroy: BoundedPageAllocator::destroy,
             delete: |p0| unsafe {
@@ -246,6 +246,9 @@ impl BoundedPageAllocator {
         (*this).page_initialization_mode = page_initialization_mode;
         (*this).page_freeing_mode = page_freeing_mode;
         (*this).allocation_status = BoundedPageAllocatorAllocationStatus::Success;
+        rt::dcheck!(!page_allocator.is_null());
+        rt::dcheck!(is_aligned(allocate_page_size, PageAllocator::allocate_page_size(page_allocator)));
+        rt::dcheck!(is_aligned((*this).allocate_page_size, (*this).commit_page_size));
     }
 
     /// These functions are not inlined to avoid https://crbug.com/v8/8275.
@@ -273,9 +276,11 @@ impl BoundedPageAllocator {
         hint: PageAllocatorAllocationHint,
     ) -> *mut rt::c_void {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        rt::dcheck!(is_aligned(alignment, RegionAllocator::page_size(&raw const (*this).region_allocator)));
+        rt::dcheck!(is_aligned(alignment, (*this).allocate_page_size));
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator) {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::RanOutOfReservation;
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         let mut address = RegionAllocator::ALLOCATION_FAILURE;
         let hint_address = hint.address() as usize;
@@ -305,7 +310,7 @@ impl BoundedPageAllocator {
         }
         if address == RegionAllocator::ALLOCATION_FAILURE {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::RanOutOfReservation;
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         let ptr = address as *mut rt::c_void;
         // It's assumed that free regions are in kNoAccess/kNoAccessWillJitLater
@@ -325,16 +330,12 @@ impl BoundedPageAllocator {
         }
         // This most likely means that we ran out of memory.
         check_eq_3!(
-            RegionAllocator::free_region(
-                &raw mut (*this).region_allocator,
-                address,
-                std::ptr::null_mut::<AddressRegion>()
-            ),
+            RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
             size,
             c"region_allocator_.FreeRegion(address) == size"
         );
         (*this).allocation_status = BoundedPageAllocatorAllocationStatus::FailedToCommit;
-        std::ptr::null_mut::<rt::c_void>()
+        ptr::null_mut()
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -350,6 +351,9 @@ impl BoundedPageAllocator {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::HintedAddressTakenOrNotFound;
             return false;
         }
+        rt::dcheck!(is_aligned(address, (*this).allocate_page_size));
+        rt::dcheck!(is_aligned(size, (*this).allocate_page_size));
+        rt::dcheck!(RegionAllocator::contains(&raw const (*this).region_allocator, address, size));
         if !RegionAllocator::allocate_region_at(
             &raw mut (*this).region_allocator,
             address,
@@ -363,11 +367,7 @@ impl BoundedPageAllocator {
         if !PageAllocator::set_permissions((*this).page_allocator, ptr, size, access) {
             // This most likely means that we ran out of memory.
             check_eq_3!(
-                RegionAllocator::free_region(
-                    &raw mut (*this).region_allocator,
-                    address,
-                    std::ptr::null_mut::<AddressRegion>()
-                ),
+                RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
                 size,
                 c"region_allocator_.FreeRegion(address) == size"
             );
@@ -388,6 +388,8 @@ impl BoundedPageAllocator {
     ) -> bool {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let address_at = address as usize;
+        rt::dcheck!(is_aligned(old_size, (*this).commit_page_size));
+        rt::dcheck!(is_aligned(new_size, (*this).commit_page_size));
         if new_size < old_size || new_size > RegionAllocator::size(&raw const (*this).region_allocator) {
             // Shrinking is not supported at the moment.
             return false;
@@ -395,6 +397,7 @@ impl BoundedPageAllocator {
             // Nothing to do in this case.
             return true;
         }
+        rt::dcheck!(old_size < new_size);
         let allocated_old_size = round_up_usize(old_size, (*this).allocate_page_size as isize);
         let allocated_new_size = round_up_usize(new_size, (*this).allocate_page_size as isize);
         if allocated_old_size < allocated_new_size {
@@ -411,7 +414,7 @@ impl BoundedPageAllocator {
         ) {
             if allocated_old_size < allocated_new_size {
                 // This most likely means that we ran out of memory.
-                check_eq_3!(RegionAllocator::trim_region(&raw mut (*this).region_allocator, address_at, allocated_old_size, std::ptr::null_mut::<AddressRegion>()), allocated_new_size.wrapping_sub(allocated_old_size), c"region_allocator_.TrimRegion(address_at, allocated_old_size) == allocated_new_size - allocated_old_size");
+                check_eq_3!(RegionAllocator::trim_region(&raw mut (*this).region_allocator, address_at, allocated_old_size, ptr::null_mut()), allocated_new_size.wrapping_sub(allocated_old_size), c"region_allocator_.TrimRegion(address_at, allocated_old_size) == allocated_new_size - allocated_old_size");
             }
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::FailedToCommit;
             return false;
@@ -428,6 +431,9 @@ impl BoundedPageAllocator {
             return false;
         }
         let address = ptr as usize;
+        rt::dcheck!(is_aligned(address, (*this).allocate_page_size));
+        rt::dcheck!(is_aligned(size, (*this).commit_page_size));
+        rt::dcheck!(RegionAllocator::contains(&raw const (*this).region_allocator, address, size));
         // Region allocator requires page size rather than commit size so just over-
         // allocate there since any extra space couldn't be used anyway.
         let region_size = round_up_usize(size, (*this).allocate_page_size as isize);
@@ -463,6 +469,7 @@ impl BoundedPageAllocator {
         // we don't need to hold the V8-side lock.
         let success: bool;
         if matches!((*this).page_initialization_mode, PageInitializationMode::AllocatedPagesMustBeZeroInitialized) {
+            rt::dcheck!(!matches!((*this).page_freeing_mode, PageFreeingMode::Discard));
             // When we are required to return zero-initialized pages, we decommit the
             // pages here, which will cause any wired pages to be removed by the OS.
             success = PageAllocator::decommit_pages((*this).page_allocator, raw_address, size);
@@ -472,6 +479,10 @@ impl BoundedPageAllocator {
         } else {
             match (*this).page_freeing_mode {
                 PageFreeingMode::MakeInaccessible => {
+                    rt::dcheck!(matches!(
+                        (*this).page_initialization_mode,
+                        PageInitializationMode::AllocatedPagesCanBeUninitialized
+                    ));
                     success = PageAllocator::set_permissions(
                         (*this).page_allocator,
                         raw_address,
@@ -487,11 +498,7 @@ impl BoundedPageAllocator {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         check_eq_3!(
             size,
-            RegionAllocator::free_region(
-                &raw mut (*this).region_allocator,
-                address,
-                std::ptr::null_mut::<AddressRegion>()
-            ),
+            RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
             c"size == region_allocator_.FreeRegion(address)"
         );
         success
@@ -503,6 +510,9 @@ impl BoundedPageAllocator {
             return false;
         }
         let address = raw_address as usize;
+        rt::dcheck!(is_aligned(address, (*this).allocate_page_size));
+        rt::dcheck!(new_size < size);
+        rt::dcheck!(is_aligned(size.wrapping_sub(new_size), (*this).commit_page_size));
         // This must be held until the page permissions are updated.
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // Check if we freed any allocatable pages by this release.
@@ -513,17 +523,22 @@ impl BoundedPageAllocator {
                 &raw mut (*this).region_allocator,
                 address,
                 new_allocated_size,
-                std::ptr::null_mut::<AddressRegion>(),
+                ptr::null_mut(),
             );
         }
         // Keep the region in "used" state just uncommit some pages.
         let free_address = address.wrapping_add(new_size) as *mut rt::c_void;
         let free_size = size.wrapping_sub(new_size);
         if matches!((*this).page_initialization_mode, PageInitializationMode::AllocatedPagesMustBeZeroInitialized) {
+            rt::dcheck!(!matches!((*this).page_freeing_mode, PageFreeingMode::Discard));
             // See comment in free_pages().
             return PageAllocator::decommit_pages((*this).page_allocator, free_address, free_size);
         }
         if matches!((*this).page_freeing_mode, PageFreeingMode::MakeInaccessible) {
+            rt::dcheck!(matches!(
+                (*this).page_initialization_mode,
+                PageInitializationMode::AllocatedPagesCanBeUninitialized
+            ));
             return PageAllocator::set_permissions(
                 (*this).page_allocator,
                 free_address,
@@ -543,6 +558,9 @@ impl BoundedPageAllocator {
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
+        rt::dcheck!(is_aligned(address as usize, (*this).commit_page_size));
+        rt::dcheck!(is_aligned(size, (*this).commit_page_size));
+        rt::dcheck!(RegionAllocator::contains(&raw const (*this).region_allocator, address as usize, size));
         let success = PageAllocator::set_permissions((*this).page_allocator, address, size, access);
         if !success {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::FailedToCommit;
@@ -557,6 +575,9 @@ impl BoundedPageAllocator {
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
+        rt::dcheck!(is_aligned(address as usize, (*this).commit_page_size));
+        rt::dcheck!(is_aligned(size, (*this).commit_page_size));
+        rt::dcheck!(RegionAllocator::contains(&raw const (*this).region_allocator, address as usize, size));
         let success = PageAllocator::dyn_recommit_pages((*this).page_allocator, address, size, access);
         if !success {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::FailedToCommit;

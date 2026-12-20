@@ -5,10 +5,11 @@
 //
 // From src/objects/script-inl.h, src/objects/script.cc, src/objects/script.h
 
+use std::ptr;
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::lib::algorithm::{FindGenericClosure, find};
 use crate::lib::iterator::{cbegin, cend};
-use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::memory::{UniquePtrArray_2, default_delete, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::type_traits::CallWithArgsAndArgs;
 use crate::lib::vector::vector;
@@ -21,6 +22,7 @@ use crate::src::base::logging::{check, check_eq, check_ge, check_lt_2, v8_fatal}
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::ConstVector;
+use crate::src::codegen::compiler;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationType, HeapObjectReferenceType, LanguageMode, RELAXED_LOAD, RELAXED_STORE,
@@ -30,13 +32,11 @@ use crate::src::copies::base::small_vector::INLINE_SIZE_32;
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::{ConstructWithOldScript, ConstructWithSource, FactoryBase};
 use crate::src::heap::heap::Heap;
-use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::{cast, is_2};
@@ -67,8 +67,9 @@ use crate::src::tracing::traced_value::TracedValue;
 use crate::src::utils::hex_format::format_bytes_to_hex;
 use crate::src::utils::sha_256::{SIZE_OF_FORMATTED_SHA256_DIGEST, SIZE_OF_SHA256_DIGEST, sha256_hash};
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::WasmFunction;
 use crate::third_party::libc__::src::src::string::to_string_usize;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_fixed_array_heap_object};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -136,10 +137,7 @@ impl ScriptFlags {
 
     #[inline]
     pub unsafe fn with_compilation_kind(self, value: CompilationKind) -> Self {
-        self.base
-            .with::<CompilationKind, 0, 3, { <BitField<CompilationKind, 0, 3>>::MASK_COMPILATION_KIND }, 0, 0, 0, 0>(
-                value,
-            )
+        self.base.with::<_, 0, 3, { <BitField<CompilationKind, 0, 3>>::MASK_COMPILATION_KIND }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -159,7 +157,7 @@ impl ScriptFlags {
 
     #[inline]
     pub unsafe fn with_is_repl_mode(self, value: bool) -> Self {
-        self.base.with::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
+        self.base.with::<_, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -179,7 +177,7 @@ impl ScriptFlags {
 
     #[inline]
     pub unsafe fn with_break_on_entry(self, value: bool) -> Self {
-        self.base.with::<bool, 9, 1, { <BitField<bool, 9, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0, 0, 0>(value)
+        self.base.with::<_, 9, 1, { <BitField<bool, 9, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -189,7 +187,7 @@ impl ScriptFlags {
 
     #[inline]
     pub unsafe fn with_produce_compile_hints(self, value: bool) -> Self {
-        self.base.with::<bool, 10, 1, { <BitField<bool, 10, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0, 0, 0>(value)
+        self.base.with::<_, 10, 1, { <BitField<bool, 10, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -199,7 +197,7 @@ impl ScriptFlags {
 
     #[inline]
     pub unsafe fn with_deserialized(self, value: bool) -> Self {
-        self.base.with::<bool, 11, 1, { <BitField<bool, 11, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }, 0, 0, 0>(value)
+        self.base.with::<_, 11, 1, { <BitField<bool, 11, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -222,7 +220,7 @@ impl ScriptFlags {
 
     #[inline]
     pub unsafe fn with_is_embedded(self, value: bool) -> Self {
-        self.base.with::<bool, 13, 1, { <BitField<bool, 13, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_13 }, 0, 0, 0>(value)
+        self.base.with::<_, 13, 1, { <BitField<bool, 13, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_13 }, 0, 0, 0>(value)
     }
 }
 
@@ -307,7 +305,7 @@ impl CompilationKind {
 
 impl ScriptFlags {
     #[inline]
-    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
@@ -328,12 +326,8 @@ impl Script {
         script_id: i32,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).script_map());
-        <TaggedMember<Union<String, Undefined>>>::construct_with_witness::<TaggedUnion<Union<String, Undefined>>>(
-            &raw mut (*this).source,
-            witness,
-            source,
-        );
-        <TaggedMember<Object>>::construct_from_read_only_2::<Undefined>(
+        TaggedMember::construct_with_witness(&raw mut (*this).source, witness, source);
+        TaggedMember::construct_from_read_only_2(
             &raw mut (*this).name,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -343,57 +337,50 @@ impl Script {
             &raw mut (*this).script_type,
             Smi::from_enum_script_type(ScriptType::Normal),
         );
-        <TaggedMember<Union<Smi, FixedArray>>>::construct::<TaggedObject>(&raw mut (*this).line_ends, Smi::zero());
+        TaggedMember::construct::<TaggedObject>(&raw mut (*this).line_ends, Smi::zero());
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).id, Smi::from_int(script_id));
-        <TaggedMember<Union3<FixedArray, SharedFunctionInfo, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>,
-        >(
-            &raw mut (*this).eval_from_shared_or_wrapped_arguments, AllocationWitness::roots(witness).undefined_value()
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>>(
+            &raw mut (*this).eval_from_shared_or_wrapped_arguments,
+            AllocationWitness::roots(witness).undefined_value(),
         );
-        <TaggedMember<Union<Smi, CppGCManagedBase>>>::construct::<TaggedObject>(
-            &raw mut (*this).eval_from_position,
-            Smi::zero(),
+        TaggedMember::construct::<TaggedObject>(&raw mut (*this).eval_from_position, Smi::zero());
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<ScopeInfo, Undefined>>>(
+            &raw mut (*this).eval_from_scope_info,
+            AllocationWitness::roots(witness).undefined_value(),
         );
-        <TaggedMember<Union<ScopeInfo, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<ScopeInfo, Undefined>>,
-        >(&raw mut (*this).eval_from_scope_info, AllocationWitness::roots(witness).undefined_value());
-        <TaggedMember<Union<WeakFixedArray, WeakArrayList>>>::construct_from_read_only::<
-            WeakFixedArray,
-            TaggedUnion<Union<WeakFixedArray, WeakArrayList>>,
-        >(&raw mut (*this).infos, AllocationWitness::roots(witness).empty_weak_fixed_array());
-        <TaggedMember<Union<ArrayList, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<ArrayList, Undefined>>,
-        >(
-            &raw mut (*this).compiled_lazy_function_positions, AllocationWitness::roots(witness).undefined_value()
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<WeakFixedArray, WeakArrayList>>>(
+            &raw mut (*this).infos,
+            AllocationWitness::roots(witness).empty_weak_fixed_array(),
+        );
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<ArrayList, Undefined>>>(
+            &raw mut (*this).compiled_lazy_function_positions,
+            AllocationWitness::roots(witness).undefined_value(),
         );
         SmiBitFieldMember::<ScriptFlags>::construct_script_flags(
             &raw mut (*this).flags,
             ScriptFlags::new(),
             RELAXED_STORE,
         );
-        <TaggedMember<Union<String, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<String, Undefined>>,
-        >(&raw mut (*this).source_url, AllocationWitness::roots(witness).undefined_value());
-        <TaggedMember<Object>>::construct_from_read_only_2::<Undefined>(
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<String, Undefined>>>(
+            &raw mut (*this).source_url,
+            AllocationWitness::roots(witness).undefined_value(),
+        );
+        TaggedMember::construct_from_read_only_2(
             &raw mut (*this).source_mapping_url,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        <TaggedMember<Union<String, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<String, Undefined>>,
-        >(&raw mut (*this).debug_id, AllocationWitness::roots(witness).undefined_value());
-        <TaggedMember<FixedArray>>::construct_from_read_only::<FixedArray, Tagged<FixedArray>>(
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<String, Undefined>>>(
+            &raw mut (*this).debug_id,
+            AllocationWitness::roots(witness).undefined_value(),
+        );
+        TaggedMember::construct_from_read_only::<_, Tagged<FixedArray>>(
             &raw mut (*this).host_defined_options,
             AllocationWitness::roots(witness).empty_fixed_array(),
         );
-        <TaggedMember<Union<String, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<String, Undefined>>,
-        >(&raw mut (*this).source_hash, AllocationWitness::roots(witness).undefined_value());
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<String, Undefined>>>(
+            &raw mut (*this).source_hash,
+            AllocationWitness::roots(witness).undefined_value(),
+        );
     }
 }
 
@@ -409,16 +396,12 @@ impl Script {
         script_id: i32,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).script_map());
-        <TaggedMember<Union<String, Undefined>>>::construct_with_witness::<TaggedUnion<Union<String, Undefined>>>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).source,
             witness,
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(source),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged(source),
         );
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
-            &raw mut (*this).name,
-            witness,
-            Self::name(old_script.arrow()),
-        );
+        TaggedMember::construct_with_witness(&raw mut (*this).name, witness, Self::name(old_script.arrow()));
         <TaggedMember<Smi>>::construct_from_smi(
             &raw mut (*this).line_offset,
             Smi::from_int(Self::line_offset(old_script.arrow())),
@@ -431,60 +414,56 @@ impl Script {
             &raw mut (*this).script_type,
             Smi::from_enum_script_type(Self::type_(old_script.arrow())),
         );
-        <TaggedMember<Union<Smi, FixedArray>>>::construct::<TaggedObject>(&raw mut (*this).line_ends, Smi::zero());
+        TaggedMember::construct::<TaggedObject>(&raw mut (*this).line_ends, Smi::zero());
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).id, Smi::from_int(script_id));
-        <TaggedMember<Union3<FixedArray, SharedFunctionInfo, Undefined>>>::construct_with_witness::<
-            TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>,
-        >(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).eval_from_shared_or_wrapped_arguments,
             witness,
             Self::eval_from_shared_or_wrapped_arguments(old_script.arrow()),
         );
-        <TaggedMember<Union<Smi, CppGCManagedBase>>>::construct::<TaggedObject>(
+        TaggedMember::construct::<TaggedObject>(
             &raw mut (*this).eval_from_position,
             Smi::from_int(Self::eval_from_position(old_script.arrow())),
         );
-        <TaggedMember<Union<ScopeInfo, Undefined>>>::construct_with_witness::<TaggedUnion<Union<ScopeInfo, Undefined>>>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).eval_from_scope_info,
             witness,
             (*old_script.arrow()).eval_from_scope_info.load_2(),
         );
-        <TaggedMember<Union<WeakFixedArray, WeakArrayList>>>::construct_from_read_only::<
-            WeakFixedArray,
-            TaggedUnion<Union<WeakFixedArray, WeakArrayList>>,
-        >(&raw mut (*this).infos, AllocationWitness::roots(witness).empty_weak_fixed_array());
-        <TaggedMember<Union<ArrayList, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<ArrayList, Undefined>>,
-        >(
-            &raw mut (*this).compiled_lazy_function_positions, AllocationWitness::roots(witness).undefined_value()
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<WeakFixedArray, WeakArrayList>>>(
+            &raw mut (*this).infos,
+            AllocationWitness::roots(witness).empty_weak_fixed_array(),
+        );
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<ArrayList, Undefined>>>(
+            &raw mut (*this).compiled_lazy_function_positions,
+            AllocationWitness::roots(witness).undefined_value(),
         );
         SmiBitFieldMember::<ScriptFlags>::construct_script_flags(
             &raw mut (*this).flags,
             Self::flags(old_script.arrow()),
             RELAXED_STORE,
         );
-        <TaggedMember<Union<String, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<String, Undefined>>,
-        >(&raw mut (*this).source_url, AllocationWitness::roots(witness).undefined_value());
-        <TaggedMember<Object>>::construct_from_read_only_2::<Undefined>(
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<String, Undefined>>>(
+            &raw mut (*this).source_url,
+            AllocationWitness::roots(witness).undefined_value(),
+        );
+        TaggedMember::construct_from_read_only_2(
             &raw mut (*this).source_mapping_url,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        <TaggedMember<Union<String, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<String, Undefined>>,
-        >(&raw mut (*this).debug_id, AllocationWitness::roots(witness).undefined_value());
-        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<String, Undefined>>>(
+            &raw mut (*this).debug_id,
+            AllocationWitness::roots(witness).undefined_value(),
+        );
+        TaggedMember::construct_with_witness(
             &raw mut (*this).host_defined_options,
             witness,
             Self::host_defined_options(old_script.arrow()),
         );
-        <TaggedMember<Union<String, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<String, Undefined>>,
-        >(&raw mut (*this).source_hash, AllocationWitness::roots(witness).undefined_value());
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<String, Undefined>>>(
+            &raw mut (*this).source_hash,
+            AllocationWitness::roots(witness).undefined_value(),
+        );
     }
 }
 
@@ -497,12 +476,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_source(this: *mut Self, value: TaggedUnion<Union<String, Undefined>>, mode: WriteBarrierMode) {
-        <TaggedMember<Union<String, Undefined>>>::store_heap_object_ptr(
-            &raw mut (*this).source,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).source, this as *mut HeapObject, value, mode);
     }
 
     /// [name]: the script name.
@@ -571,12 +545,7 @@ impl Script {
         value: TaggedUnion<Union<Smi, FixedArray>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Smi, FixedArray>>>::store_heap_object_ptr_2(
-            &raw mut (*this).line_ends,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_2(&raw mut (*this).line_ends, this as *mut HeapObject, value, mode);
     }
 
     /// [id]: the script id.
@@ -606,7 +575,7 @@ impl Script {
         value: TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union3<FixedArray, SharedFunctionInfo, Undefined>>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).eval_from_shared_or_wrapped_arguments,
             this as *mut HeapObject,
             value,
@@ -618,27 +587,23 @@ impl Script {
     /// all WebAssembly breakpoints for modules/instances managed via this script.
     /// This must only be called if the type of this script is TYPE_WASM.
     #[inline]
+    // DCHECK_EQ(type(), Type::Wasm);
     pub unsafe fn wasm_breakpoint_infos(this: *const Self) -> Tagged<FixedArray> {
-        cast::<
-            TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>,
-            Tagged<FixedArray>,
-            FixedArray,
-            Union3<FixedArray, SharedFunctionInfo, Undefined>,
-        >(Self::eval_from_shared_or_wrapped_arguments(this))
+        cast::<FixedArray, Union3<FixedArray, SharedFunctionInfo, Undefined>, _, _>(
+            Self::eval_from_shared_or_wrapped_arguments(this),
+        )
     }
 
     #[inline]
     pub unsafe fn set_wasm_breakpoint_infos(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        Self::set_eval_from_shared_or_wrapped_arguments(
-            this,
-            <TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>>::from_tagged::<FixedArray>(value),
-            mode,
-        );
+        rt::dcheck!(matches!(Self::type_(this), ScriptType::Wasm));
+        Self::set_eval_from_shared_or_wrapped_arguments(this, TaggedUnion::from_tagged(value), mode);
     }
 
     /// [wasm_native_module]: the wasm {NativeModule} this script belongs to.
     /// This must only be called if the type of this script is TYPE_WASM.
     #[inline]
+    // DCHECK_EQ(type(), Type::Wasm);
     pub unsafe fn wasm_managed_native_module(this: *const Self) -> TaggedObject {
         (*this).eval_from_position.load_3().base
     }
@@ -647,21 +612,18 @@ impl Script {
     /// affected by breakpoints that are managed via this script.
     /// This must only be called if the type of this script is TYPE_WASM.
     #[inline]
+    // DCHECK_EQ(type(), Type::Wasm);
     pub unsafe fn wasm_weak_instance_list(this: *const Self) -> Tagged<WeakArrayList> {
-        cast::<
-            TaggedUnion<Union<WeakFixedArray, WeakArrayList>>,
-            Tagged<WeakArrayList>,
-            WeakArrayList,
-            Union<WeakFixedArray, WeakArrayList>,
-        >((*this).infos.load_2())
+        cast::<WeakArrayList, Union<WeakFixedArray, WeakArrayList>, _, _>((*this).infos.load_2())
     }
 
     #[inline]
     pub unsafe fn set_wasm_weak_instance_list(this: *mut Self, value: Tagged<WeakArrayList>, mode: WriteBarrierMode) {
-        <TaggedMember<Union<WeakFixedArray, WeakArrayList>>>::store_heap_object_ptr(
+        rt::dcheck!(matches!(Self::type_(this), ScriptType::Wasm));
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).infos,
             this as *mut HeapObject,
-            <TaggedUnion<Union<WeakFixedArray, WeakArrayList>>>::from_tagged::<WeakArrayList>(value),
+            <TaggedUnion<Union<WeakFixedArray, WeakArrayList>>>::from_tagged(value),
             mode,
         );
     }
@@ -670,6 +632,7 @@ impl Script {
     #[inline]
     pub unsafe fn is_wrapped(this: *const Self) -> bool {
         let is_wrapped = matches!(Self::compilation_kind(this), CompilationKind::Wrapped);
+        rt::dcheck!(is_wrapped == is_fixed_array_heap_object(Self::eval_from_shared_or_wrapped_arguments(this).base));
         is_wrapped
     }
 
@@ -709,38 +672,33 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_wrapped_arguments(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        Self::set_eval_from_shared_or_wrapped_arguments(
-            this,
-            <TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>>::from_tagged::<FixedArray>(value),
-            mode,
-        );
+        rt::dcheck!(matches!(Self::compilation_kind(this), CompilationKind::Wrapped));
+        rt::dcheck!(!Self::has_eval_from_shared(this));
+        Self::set_eval_from_shared_or_wrapped_arguments(this, TaggedUnion::from_tagged(value), mode);
     }
 
     /// [wrapped_arguments]: for the list of arguments in a wrapped script.
     #[inline]
+    // DCHECK(is_wrapped());
     pub unsafe fn wrapped_arguments(this: *const Self) -> Tagged<FixedArray> {
-        cast::<
-            TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>,
-            Tagged<FixedArray>,
-            FixedArray,
-            Union3<FixedArray, SharedFunctionInfo, Undefined>,
-        >(Self::eval_from_shared_or_wrapped_arguments(this))
+        cast::<FixedArray, Union3<FixedArray, SharedFunctionInfo, Undefined>, _, _>(
+            Self::eval_from_shared_or_wrapped_arguments(this),
+        )
     }
 
     /// [eval_from_position]: the source position in the code for the function
     /// from which eval was called, as positive integer. Or the code offset in the
     /// code from which eval was called, as negative integer.
     #[inline]
+    // DCHECK_NE(type(), Type::Wasm);
     pub unsafe fn eval_from_position(this: *const Self) -> i32 {
-        cast::<TaggedUnion<Union<Smi, CppGCManagedBase>, TaggedObject>, TaggedSmi, Smi, Union<Smi, CppGCManagedBase>>(
-            (*this).eval_from_position.load_3(),
-        )
-        .value()
+        cast::<Smi, Union<Smi, CppGCManagedBase>, _, TaggedSmi>((*this).eval_from_position.load_3()).value()
     }
 
     #[inline]
     pub unsafe fn set_eval_from_position(this: *mut Self, value: i32) {
-        <TaggedMember<Union<Smi, CppGCManagedBase>>>::store_heap_object_ptr_2(
+        rt::dcheck!(!matches!(Self::type_(this), ScriptType::Wasm));
+        TaggedMember::store_heap_object_ptr_2(
             &raw mut (*this).eval_from_position,
             this as *mut HeapObject,
             TaggedUnion::<Union<Smi, CppGCManagedBase>, TaggedObject>::from_tagged_smi(Smi::from_int(value)),
@@ -763,22 +721,18 @@ impl Script {
     #[inline]
     pub unsafe fn infos(this: *const Self) -> Tagged<WeakFixedArray> {
         if matches!(Self::type_(this), ScriptType::Wasm) {
-            return <Tagged<WeakFixedArray>>::from_tagged_read_only(get_read_only_roots().empty_weak_fixed_array());
+            return Tagged::from_tagged_read_only(get_read_only_roots().empty_weak_fixed_array());
         }
-        cast::<
-            TaggedUnion<Union<WeakFixedArray, WeakArrayList>>,
-            Tagged<WeakFixedArray>,
-            WeakFixedArray,
-            Union<WeakFixedArray, WeakArrayList>,
-        >((*this).infos.load_2())
+        cast::<WeakFixedArray, Union<WeakFixedArray, WeakArrayList>, _, _>((*this).infos.load_2())
     }
 
     #[inline]
     pub unsafe fn set_infos(this: *mut Self, value: Tagged<WeakFixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<Union<WeakFixedArray, WeakArrayList>>>::store_heap_object_ptr(
+        rt::dcheck!(!matches!(Self::type_(this), ScriptType::Wasm));
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).infos,
             this as *mut HeapObject,
-            <TaggedUnion<Union<WeakFixedArray, WeakArrayList>>>::from_tagged::<WeakFixedArray>(value),
+            <TaggedUnion<Union<WeakFixedArray, WeakArrayList>>>::from_tagged(value),
             mode,
         );
     }
@@ -803,7 +757,7 @@ impl Script {
         // Use a relaxed load since background compile threads read the
         // {compilation_kind()} while the foreground thread might update e.g. the
         // {origin_options}.
-        SmiBitFieldMember::<ScriptFlags>::relaxed_load(&raw const (*this).flags)
+        SmiBitFieldMember::relaxed_load(&raw const (*this).flags)
     }
 
     #[inline]
@@ -892,7 +846,7 @@ impl Script {
         value: TaggedUnion<Union<ArrayList, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<ArrayList, Undefined>>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).compiled_lazy_function_positions,
             this as *mut HeapObject,
             value,
@@ -909,12 +863,7 @@ impl Script {
         value: TaggedUnion<Union<String, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<String, Undefined>>>::store_heap_object_ptr(
-            &raw mut (*this).source_url,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).source_url, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -930,12 +879,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_debug_id(this: *mut Self, value: TaggedUnion<Union<String, Undefined>>, mode: WriteBarrierMode) {
-        <TaggedMember<Union<String, Undefined>>>::store_heap_object_ptr(
-            &raw mut (*this).debug_id,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).debug_id, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -943,7 +887,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_host_defined_options(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).host_defined_options, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).host_defined_options, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -957,12 +901,7 @@ impl Script {
         value: TaggedUnion<Union<String, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<String, Undefined>>>::store_heap_object_ptr(
-            &raw mut (*this).source_hash,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).source_hash, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -979,22 +918,20 @@ impl Script {
     }
 
     pub unsafe fn set_wasm_managed_native_module(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
-        <TaggedMember<Union<Smi, CppGCManagedBase>>>::store_heap_object_ptr_2(
+        rt::dcheck!(matches!(Self::type_(this), ScriptType::Wasm));
+        TaggedMember::store_heap_object_ptr_2(
             &raw mut (*this).eval_from_position,
             this as *mut HeapObject,
-            cast::<
-                TaggedObject,
-                TaggedUnion<Union<Smi, CppGCManagedBase>, TaggedObject>,
-                Union<Smi, CppGCManagedBase>,
-                Object,
-            >(value),
+            cast::<Union<Smi, CppGCManagedBase>, Object, _, TaggedUnion<Union<Smi, CppGCManagedBase>, TaggedObject>>(
+                value,
+            ),
             mode,
         );
     }
 
     pub unsafe fn wasm_native_module(this: *const Self) -> CppGCManagedPtr<NativeModule> {
-        CppGCManaged::<NativeModule>::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
-            cast::<TaggedObject, Tagged<CppGCManaged<NativeModule>>, CppGCManaged<NativeModule>, Object>(
+        CppGCManaged::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
+            cast::<CppGCManaged<NativeModule>, Object, _, Tagged<CppGCManaged<NativeModule>>>(
                 Self::wasm_managed_native_module(this),
             )
             .arrow(),
@@ -1009,10 +946,10 @@ impl Script {
     }
 
     pub unsafe fn set_eval_from_scope_info(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
-        <TaggedMember<Union<ScopeInfo, Undefined>>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).eval_from_scope_info,
             this as *mut HeapObject,
-            cast::<TaggedObject, TaggedUnion<Union<ScopeInfo, Undefined>>, Union<ScopeInfo, Undefined>, Object>(value),
+            cast::<Union<ScopeInfo, Undefined>, Object, _, TaggedUnion<Union<ScopeInfo, Undefined>>>(value),
             mode,
         );
     }
@@ -1024,18 +961,18 @@ impl Script {
         if !is_string(src) {
             return true;
         }
-        let src_str = cast::<TaggedObject, Tagged<String>, String, Object>(src);
+        let src_str = cast::<String, Object, _, Tagged<String>>(src);
         if !StringShape::new(src_str).is_external() {
             return true;
         }
         if String::is_one_byte_representation(src_str.arrow()) {
             return !ExternalOneByteString::resource(
-                cast::<TaggedObject, Tagged<ExternalOneByteString>, ExternalOneByteString, Object>(src).arrow(),
+                cast::<ExternalOneByteString, Object, _, Tagged<ExternalOneByteString>>(src).arrow(),
             )
             .is_null();
         } else if String::is_two_byte_representation(src_str.arrow()) {
             return !ExternalTwoByteString::resource(
-                cast::<TaggedObject, Tagged<ExternalTwoByteString>, ExternalTwoByteString, Object>(src).arrow(),
+                cast::<ExternalTwoByteString, Object, _, Tagged<ExternalTwoByteString>>(src).arrow(),
             )
             .is_null();
         }
@@ -1046,19 +983,14 @@ impl Script {
     pub unsafe fn has_source_url_comment(this: *const Self) -> bool {
         is_string_heap_object(Self::source_url(this).base)
             && String::length(
-                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                    Self::source_url(this),
-                )
-                .arrow(),
+                cast::<String, Union<String, Undefined>, _, Tagged<String>>(Self::source_url(this)).arrow(),
             ) != 0
     }
 
     /// If the script has a non-empty sourceMappingURL comment.
     pub unsafe fn has_source_mapping_url_comment(this: *const Self) -> bool {
         is_string(Self::source_mapping_url(this))
-            && String::length(
-                cast::<TaggedObject, Tagged<String>, String, Object>(Self::source_mapping_url(this)).arrow(),
-            ) != 0
+            && String::length(cast::<String, Object, _, Tagged<String>>(Self::source_mapping_url(this)).arrow()) != 0
     }
 
     /// Streaming compilation only attaches the source to the Script upon
@@ -1068,12 +1000,8 @@ impl Script {
         // TODO(v8:12051): A more robust detection, e.g. with a dedicated sentinel
         // value.
         is_undefined(Self::source(this).base)
-            || String::length(
-                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                    Self::source(this),
-                )
-                .arrow(),
-            ) == 0
+            || String::length(cast::<String, Union<String, Undefined>, _, Tagged<String>>(Self::source(this)).arrow())
+                == 0
     }
 }
 
@@ -1113,8 +1041,9 @@ impl Script {
         function_literal: *mut FunctionLiteral,
     ) -> MaybeHandle<SharedFunctionInfo>
     where
-        Handle<SharedFunctionInfo>: handles::New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
+        Handle<SharedFunctionInfo>: compiler::New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
     {
+        // DCHECK(function_literal->shared_function_info().is_null());
         let function_literal_id = FunctionLiteral::function_literal_id(function_literal);
         check_ge!(function_literal_id, 0, c"function_literal_id >= 0");
         // If this check fails, the problem is most probably the function id
@@ -1128,7 +1057,7 @@ impl Script {
             )),
             c"static_cast<uint32_t>(function_literal_id) < script->infos()->ulength().value()"
         );
-        let shared = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get_with_acquire_load_tag::<
+        let shared = TaggedArrayBase::get_with_acquire_load_tag::<
             TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         >(
             Self::infos(script.arrow().arrow().arrow()).arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -1139,14 +1068,12 @@ impl Script {
         if !shared.base.get_heap_object_with_result_weak(&raw mut heap_object) || is_undefined(heap_object) {
             return MaybeHandle::new();
         }
-        let result = <Handle<SharedFunctionInfo> as handles::New<Tagged<SharedFunctionInfo>, *mut IsolateT>>::new(
-            cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(heap_object),
+        let result = <Handle<SharedFunctionInfo> as compiler::New<Tagged<SharedFunctionInfo>, *mut IsolateT>>::new(
+            cast::<SharedFunctionInfo, HeapObject, _, Tagged<SharedFunctionInfo>>(heap_object),
             isolate,
         );
         check!(
-            is_2::<SharedFunctionInfo, TaggedHeapObject, SharedFunctionInfo, CastTraitsSharedFunctionInfo, ()>(
-                result.deref()
-            ),
+            is_2::<SharedFunctionInfo, _, _, CastTraitsSharedFunctionInfo, _>(result.deref()),
             c"Is<SharedFunctionInfo>(*result)"
         );
         check_eq!(
@@ -1175,7 +1102,7 @@ impl Script {
         );
         rt::check!(_cmp, v8_fatal, c"result->kind() == function_literal->kind()");
         FunctionLiteral::set_shared_function_info(function_literal, result);
-        MaybeHandle::from_handle::<SharedFunctionInfo>(result)
+        MaybeHandle::from_handle(result)
     }
 }
 
@@ -1187,15 +1114,16 @@ impl ScriptIterator {
     pub unsafe fn next(this: *mut Self) -> Tagged<Script> {
         let o = TaggedObject::from_tagged_impl(WeakArrayListIterator::next((*this).iterator()).base);
         if o.base.ne(TaggedObject::new().base) {
-            return cast::<TaggedObject, Tagged<Script>, Script, Object>(o);
+            return cast::<Script, Object, _, _>(o);
         }
-        <Tagged<Script>>::new()
+        Tagged::new()
     }
 }
 
 impl Script {
     /// Retrieve source position from where eval was called.
     pub unsafe fn get_eval_position(isolate: *mut Isolate, script: DirectHandle<Self>) -> i32 {
+        // DCHECK(script->has_eval_origin());
         let mut position = Self::eval_from_position(script.arrow().arrow().arrow());
         if position < 0 {
             // Due to laziness, the position may not have been translated from code
@@ -1204,10 +1132,7 @@ impl Script {
             if !Self::has_eval_from_shared(script.arrow().arrow().arrow()) {
                 position = 0;
             } else {
-                let shared = DirectHandle::<SharedFunctionInfo>::with_object(
-                    Self::eval_from_shared(script.arrow().arrow().arrow()),
-                    isolate,
-                );
+                let shared = DirectHandle::with_object(Self::eval_from_shared(script.arrow().arrow().arrow()), isolate);
                 SharedFunctionInfo::ensure_source_positions_available(isolate, shared);
                 position = AbstractCode::source_position(
                     SharedFunctionInfo::abstract_code(shared.arrow().arrow().arrow(), isolate).arrow(),
@@ -1215,34 +1140,30 @@ impl Script {
                     position.wrapping_neg(),
                 );
             }
+            rt::dcheck!(position >= 0);
             Self::set_eval_from_position(script.arrow().arrow().arrow(), position);
         }
         position
     }
 
     pub unsafe fn set_eval_from_shared(this: *mut Self, shared: Tagged<SharedFunctionInfo>, mode: WriteBarrierMode) {
-        Self::set_eval_from_shared_or_wrapped_arguments(
-            this,
-            <TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>>::from_tagged::<SharedFunctionInfo>(shared),
-            mode,
-        );
+        rt::dcheck!(!Self::is_wrapped(this));
+        Self::set_eval_from_shared_or_wrapped_arguments(this, TaggedUnion::from_tagged(shared), mode);
     }
 
+    // DCHECK(has_eval_from_shared());
     pub unsafe fn eval_from_shared(this: *const Self) -> Tagged<SharedFunctionInfo> {
-        cast::<
-            TaggedUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>,
-            Tagged<SharedFunctionInfo>,
-            SharedFunctionInfo,
-            Union3<FixedArray, SharedFunctionInfo, Undefined>,
-        >(Self::eval_from_shared_or_wrapped_arguments(this))
+        cast::<SharedFunctionInfo, Union3<FixedArray, SharedFunctionInfo, Undefined>, _, _>(
+            Self::eval_from_shared_or_wrapped_arguments(this),
+        )
     }
 
     pub unsafe fn get_eval_origin(this: *mut Self) -> Tagged<Self> {
-        let mut origin_script = <Tagged<Self>>::from_ptr(this);
+        let mut origin_script = Tagged::from_ptr(this);
         while Self::has_eval_from_shared(origin_script.arrow()) {
             let maybe_script = SharedFunctionInfo::script(Self::eval_from_shared(origin_script.arrow()).arrow());
             check!(is_script_heap_object(maybe_script), c"IsScript(maybe_script)");
-            origin_script = cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(maybe_script);
+            origin_script = cast::<Self, HeapObject, _, Tagged<Self>>(maybe_script);
         }
         origin_script
     }
@@ -1252,78 +1173,74 @@ impl Script {
         this: *const Self,
         no_gc: *const DisallowGarbageCollection,
     ) {
+        rt::dcheck!(!Self::has_line_ends(this));
         let src_obj = TaggedObject::from_tagged_impl(Self::source(this).base.base);
         if is_string(src_obj) {
-            String::calculate_line_ends_vector_string(
-                ret,
-                cast::<TaggedObject, Tagged<String>, String, Object>(src_obj),
-                true,
-                no_gc,
-            );
+            String::calculate_line_ends_vector_string(ret, cast::<String, Object, _, _>(src_obj), true, no_gc);
             return;
         }
         *ret = rt::zeroed!(SmallVector<i32, 32>);
-        <SmallVector<i32, 32>>::construct::<{ INLINE_SIZE_32 }>(ret);
+        SmallVector::construct::<{ INLINE_SIZE_32 }>(ret);
     }
 
     pub unsafe fn init_line_ends_internal_isolate(isolate: *mut Isolate, script: DirectHandle<Self>) {
+        // DCHECK(!script->has_line_ends());
+        // DCHECK(script->CanHaveLineEnds());
         let src_obj = TaggedObject::from_tagged_impl(Self::source(script.arrow().arrow().arrow()).base.base);
         if !is_string(src_obj) {
+            // DCHECK(IsUndefined(src_obj));
             Self::set_line_ends(
                 script.arrow().arrow().arrow(),
-                TaggedUnion::<Union<Smi, FixedArray>, TaggedObject>::from_tagged_read_only::<FixedArray>(
-                    ReadOnlyRoots::from_isolate(isolate).empty_fixed_array(),
-                ),
+                TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).empty_fixed_array()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
-            let src = DirectHandle::<String>::with_object(
-                cast::<TaggedObject, Tagged<String>, String, Object>(src_obj),
-                isolate,
-            );
-            let array = DirectHandle::<FixedArray>::from_handle(String::calculate_line_ends::<Isolate, Factory>(
-                isolate, src, true,
-            ));
+            // DCHECK(IsString(src_obj));
+            let src = DirectHandle::with_object(cast::<String, Object, _, Tagged<String>>(src_obj), isolate);
+            let array = DirectHandle::from_handle(String::calculate_line_ends(isolate, src, true));
             Self::set_line_ends(
                 script.arrow().arrow().arrow(),
-                TaggedUnion::<Union<Smi, FixedArray>, TaggedObject>::from_tagged::<FixedArray>(array.deref()),
+                TaggedUnion::from_tagged(array.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
+        // DCHECK(is_fixed_array(script->line_ends()));
+        // DCHECK(script->has_line_ends());
     }
 
     pub unsafe fn init_line_ends_internal_local_isolate(isolate: *mut LocalIsolate, script: DirectHandle<Self>) {
+        // DCHECK(!script->has_line_ends());
+        // DCHECK(script->CanHaveLineEnds());
         let src_obj = TaggedObject::from_tagged_impl(Self::source(script.arrow().arrow().arrow()).base.base);
         if !is_string(src_obj) {
+            // DCHECK(IsUndefined(src_obj));
             Self::set_line_ends(
                 script.arrow().arrow().arrow(),
-                TaggedUnion::<Union<Smi, FixedArray>, TaggedObject>::from_tagged_read_only::<FixedArray>(
-                    ReadOnlyRoots::from_local_isolate(isolate).empty_fixed_array(),
-                ),
+                TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_local_isolate(isolate).empty_fixed_array()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
+            // DCHECK(IsString(src_obj));
             let src = DirectHandle::<String>::with_object_local_isolate::<Tagged<String>>(
-                cast::<TaggedObject, Tagged<String>, String, Object>(src_obj),
+                cast::<String, Object, _, Tagged<String>>(src_obj),
                 isolate,
             );
-            let array = DirectHandle::<FixedArray>::from_handle(String::calculate_line_ends::<
-                LocalIsolate,
-                LocalFactory,
-            >(isolate, src, true));
+            let array = DirectHandle::from_handle(String::calculate_line_ends(isolate, src, true));
             Self::set_line_ends(
                 script.arrow().arrow().arrow(),
-                TaggedUnion::<Union<Smi, FixedArray>, TaggedObject>::from_tagged::<FixedArray>(array.deref()),
+                TaggedUnion::from_tagged(array.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
+        // DCHECK(is_fixed_array(script->line_ends()));
+        // DCHECK(script->has_line_ends());
     }
 
     /// Will initialize the line ends if required.
     pub unsafe fn set_source_isolate(isolate: *mut Isolate, script: DirectHandle<Self>, source: DirectHandle<String>) {
         Self::set_source(
             script.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(source.deref()),
+            TaggedUnion::from_tagged(source.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         if Isolate::needs_source_positions(isolate) {
@@ -1334,11 +1251,13 @@ impl Script {
             .base
             .base)
         {
+            // DCHECK(script->has_line_ends());
             Self::set_line_ends(
                 script.arrow().arrow().arrow(),
-                TaggedUnion::<Union<Smi, FixedArray>, TaggedObject>::from_tagged_smi(Smi::zero()),
+                TaggedUnion::from_tagged_smi(Smi::zero()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
+            // DCHECK(!script->has_line_ends());
         }
     }
 
@@ -1395,25 +1314,16 @@ impl Script {
                 TracedValue::set_string_str(
                     value.arrow(),
                     c"sourceUrl".as_ptr(),
-                    rt::scoped(
-                        String::to_c_string(
-                            cast::<
-                                TaggedUnion<Union<String, Undefined>>,
-                                Tagged<String>,
-                                String,
-                                Union<String, Undefined>,
-                            >(Self::source_url(this))
-                            .arrow(),
-                            std::ptr::null_mut::<usize>(),
-                        ),
-                    )
+                    rt::scoped(String::to_c_string(
+                        cast::<String, Union<String, Undefined>, _, Tagged<String>>(Self::source_url(this)).arrow(),
+                        ptr::null_mut(),
+                    ))
                     .0
                     .get(),
                 );
             }
             if Self::has_source_mapping_url_comment(this) {
-                let source_map_url =
-                    cast::<TaggedObject, Tagged<String>, String, Object>(Self::source_mapping_url(this));
+                let source_map_url = cast::<String, Object, _, Tagged<String>>(Self::source_mapping_url(this));
                 // Source maps can be huge. Don't ever put a huge data url source map in
                 // the trace. Also omit unusually large regular URLs.
                 let max_source_map_url_length: i32 = 2048;
@@ -1426,7 +1336,7 @@ impl Script {
                     TracedValue::set_string_str(
                         value.arrow(),
                         c"sourceMapUrl".as_ptr(),
-                        rt::scoped(String::to_c_string(source_map_url.arrow(), std::ptr::null_mut::<usize>())).0.get(),
+                        rt::scoped(String::to_c_string(source_map_url.arrow(), ptr::null_mut())).0.get(),
                     );
                 }
             }
@@ -1436,8 +1346,8 @@ impl Script {
                 value.arrow(),
                 c"url".as_ptr(),
                 rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(Self::name(this)).arrow(),
-                    std::ptr::null_mut::<usize>(),
+                    cast::<String, Object, _, Tagged<String>>(Self::name(this)).arrow(),
+                    ptr::null_mut(),
                 ))
                 .0
                 .get(),
@@ -1450,9 +1360,7 @@ impl Script {
         if !is_string_heap_object(Self::source(this).base) {
             return;
         }
-        let source = cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-            Self::source(this),
-        );
+        let source = cast::<String, Union<String, Undefined>, _, Tagged<String>>(Self::source(this));
         let script_id = Self::id(this);
         let source_length = String::length(source.arrow()) as i32;
         let source_max_length: i32 = 25000000; // 25mb
@@ -1483,7 +1391,7 @@ impl Script {
             TracedValue::set_string_str(
                 value.arrow(),
                 c"sourceText".as_ptr(),
-                rt::scoped(String::to_c_string(source.arrow(), std::ptr::null_mut::<usize>())).0.get(),
+                rt::scoped(String::to_c_string(source.arrow(), ptr::null_mut())).0.get(),
             );
         } else {
             let split_count = source_length / split_max_length + 1;
@@ -1504,14 +1412,9 @@ impl Script {
                 TracedValue::set_string_str(
                     split_trace_value.arrow(),
                     c"sourceText".as_ptr(),
-                    rt::scoped(String::to_c_string_u32(
-                        source.arrow(),
-                        begin as u32,
-                        length as u32,
-                        std::ptr::null_mut::<usize>(),
-                    ))
-                    .0
-                    .get(),
+                    rt::scoped(String::to_c_string_u32(source.arrow(), begin as u32, length as u32, ptr::null_mut()))
+                        .0
+                        .get(),
                 );
             }
         }
@@ -1524,6 +1427,7 @@ impl Script {
                 (*info).column = (*info).column.wrapping_add(Self::column_offset(this));
             }
             (*info).line = (*info).line.wrapping_add(Self::line_offset(this));
+            // DCHECK_EQ(offset_flag, OffsetFlag::NoOffset);
         }
     }
 }
@@ -1536,15 +1440,16 @@ pub unsafe fn get_position_info_slow_impl<Char: Copy>(
 where
     FindGenericClosure<*const Char, i8>: CallWithArgsAndArgs<Char, bool, *const Char, (), 0, 0, 0>,
 {
+    // DCHECK(DisallowPositionInfoSlow::is_allowed());
     if position < 0 {
         position = 0;
     }
     let mut line: i32 = 0;
-    let begin = cbegin::<Char>(source);
-    let end = cend::<Char>(source);
+    let begin = cbegin(source);
+    let end = cend(source);
     let mut line_begin = begin;
     while line_begin < end {
-        let line_end = find::<Char, i8>(line_begin, end, &(b'\n' as i8));
+        let line_end = find(line_begin, end, &(b'\n' as i8));
         if position as isize <= rt::ptr_diff(line_end, begin) {
             (*info).line = line;
             (*info).column = rt::ptr_diff(begin.offset(position as isize), line_begin) as i32;
@@ -1567,20 +1472,18 @@ pub unsafe fn get_position_info_slow(
     if !is_string_heap_object(Script::source(script.arrow()).base) {
         return false;
     }
-    let source = cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-        Script::source(script.arrow()),
-    );
+    let source = cast::<String, Union<String, Undefined>, _, Tagged<String>>(Script::source(script.arrow()));
     let mut flat = rt::room!(FlatContent);
     String::get_flat_content(&raw mut flat, source.arrow(), no_gc);
     if FlatContent::is_one_byte(&raw const flat) {
-        get_position_info_slow_impl::<u8>(FlatContent::to_one_byte_vector(&raw const flat), position, info)
+        get_position_info_slow_impl(FlatContent::to_one_byte_vector(&raw const flat), position, info)
     } else {
-        get_position_info_slow_impl::<u16>(FlatContent::to_uc16_vector(&raw const flat), position, info)
+        get_position_info_slow_impl(FlatContent::to_uc16_vector(&raw const flat), position, info)
     }
 }
 
 pub unsafe fn get_line_end(vector: *const SmallVector<i32, 32>, line: i32) -> i32 {
-    *<SmallVector<i32, 32>>::index(vector, line as usize)
+    *SmallVector::index(vector, line as usize)
 }
 
 pub unsafe fn get_line_end_fixed_array(array: Tagged<FixedArray>, line: i32) -> i32 {
@@ -1590,7 +1493,7 @@ pub unsafe fn get_line_end_fixed_array(array: Tagged<FixedArray>, line: i32) -> 
     ))
 }
 
-pub unsafe fn get_length(vector: *const SmallVector<i32, 32>) -> u32 { <SmallVector<i32, 32>>::size(vector) as u32 }
+pub unsafe fn get_length(vector: *const SmallVector<i32, 32>) -> u32 { SmallVector::size(vector) as u32 }
 
 pub unsafe fn get_length_fixed_array(array: Tagged<FixedArray>) -> u32 {
     *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(array.arrow() as *const FixedArrayBase))
@@ -1622,6 +1525,7 @@ pub unsafe fn get_line_ends_container_position_info_i32(
         let mut left: i32 = 0;
         let mut right = (ends_len - 1) as i32;
         while right > 0 {
+            // DCHECK_LE(left, right);
             let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
             if position > get_line_end(ends, mid) {
                 left = mid.wrapping_add(1);
@@ -1632,6 +1536,7 @@ pub unsafe fn get_line_ends_container_position_info_i32(
                 break;
             }
         }
+        // DCHECK(get_line_end(ends, info->line) >= position && get_line_end(ends, info->line - 1) < position);
         (*info).line_start = get_line_end(ends, (*info).line.wrapping_sub(1)).wrapping_add(1);
         (*info).column = position.wrapping_sub((*info).line_start);
     }
@@ -1664,6 +1569,7 @@ pub unsafe fn get_line_ends_container_position_info_fixed_array(
         let mut left: i32 = 0;
         let mut right = (ends_len - 1) as i32;
         while right > 0 {
+            // DCHECK_LE(left, right);
             let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
             if position > get_line_end_fixed_array(*ends, mid) {
                 left = mid.wrapping_add(1);
@@ -1674,6 +1580,7 @@ pub unsafe fn get_line_ends_container_position_info_fixed_array(
                 break;
             }
         }
+        // DCHECK(get_line_end(ends, info->line) >= position && get_line_end(ends, info->line - 1) < position);
         (*info).line_start = get_line_end_fixed_array(*ends, (*info).line.wrapping_sub(1)).wrapping_add(1);
         (*info).column = position.wrapping_sub((*info).line_start);
     }
@@ -1694,9 +1601,8 @@ impl Script {
         // Line end is position of the linebreak character.
         (*info).line_end = get_line_end(ends, (*info).line);
         if (*info).line_end > 0 {
-            let src = cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                Self::source(this),
-            );
+            // DCHECK(IsString(source()));
+            let src = cast::<String, Union<String, Undefined>, _, Tagged<String>>(Self::source(this));
             if String::length(src.arrow()) >= (*info).line_end as u32
                 && String::get(src.arrow(), (*info).line_end.wrapping_sub(1) as u32) == 13
             {
@@ -1719,9 +1625,8 @@ impl Script {
         // Line end is position of the linebreak character.
         (*info).line_end = get_line_end_fixed_array(*ends, (*info).line);
         if (*info).line_end > 0 {
-            let src = cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                Self::source(this),
-            );
+            // DCHECK(IsString(source()));
+            let src = cast::<String, Union<String, Undefined>, _, Tagged<String>>(Self::source(this));
             if String::length(src.arrow()) >= (*info).line_end as u32
                 && String::get(src.arrow(), (*info).line_end.wrapping_sub(1) as u32) == 13
             {
@@ -1740,34 +1645,26 @@ impl Script {
         let no_gc = DisallowGarbageCollection::new();
         // For wasm, we use the byte offset as the column.
         if matches!(Self::type_(this), ScriptType::Wasm) {
+            rt::dcheck!(0 <= position);
             rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = Self::wasm_native_module(this));
-            let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
-            if vector::<WasmFunction, allocator<WasmFunction>>::empty(&raw const (*module).functions) {
+            let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+            if vector::empty(&raw const (*module).functions) {
                 return false;
             }
             (*info).line = 0;
             (*info).column = position;
-            (*info).line_start =
-                (*vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, 0))
-                    .code
-                    .offset() as i32;
-            (*info).line_end = (*vector::<WasmFunction, allocator<WasmFunction>>::back(&raw const (*module).functions))
-                .code
-                .end_offset() as i32;
+            (*info).line_start = (*vector::index(&raw const (*module).functions, 0)).code.offset() as i32;
+            (*info).line_end = (*vector::back(&raw const (*module).functions)).code.end_offset() as i32;
             return true;
         }
         if !Self::has_line_ends(this) {
             // Slow mode: we do not have line_ends. We have to iterate through source.
-            if !get_position_info_slow(<Tagged<Self>>::from_ptr(this), position, &raw const no_gc, info) {
+            if !get_position_info_slow(Tagged::from_ptr(this), position, &raw const no_gc, info) {
                 return false;
             }
         } else {
-            let ends = cast::<
-                TaggedUnion<Union<Smi, FixedArray>, TaggedObject>,
-                Tagged<FixedArray>,
-                FixedArray,
-                Union<Smi, FixedArray>,
-            >(Self::line_ends(this));
+            rt::dcheck!(Self::has_line_ends(this));
+            let ends = cast::<FixedArray, Union<Smi, FixedArray>, _, Tagged<FixedArray>>(Self::line_ends(this));
             if !Self::get_position_info_internal_fixed_array(this, &raw const ends, position, info, &raw const no_gc) {
                 return false;
             }
@@ -1855,10 +1752,8 @@ impl Script {
         let maybe_source_hash =
             TaggedObject::from_tagged_impl(Self::source_hash(script.arrow().arrow().arrow()).base.base);
         if is_string(maybe_source_hash) {
-            let precomputed = DirectHandle::<String>::with_object(
-                cast::<TaggedObject, Tagged<String>, String, Object>(maybe_source_hash),
-                isolate,
-            );
+            let precomputed =
+                DirectHandle::with_object(cast::<String, Object, _, Tagged<String>>(maybe_source_hash), isolate);
             if String::length(precomputed.arrow().arrow().arrow()) > 0 {
                 return precomputed;
             }
@@ -1870,12 +1765,12 @@ impl Script {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
         }
-        let src_text = direct_handle_tagged::<Tagged<String>, String>(
-            cast::<TaggedObject, Tagged<String>, String, Object>(maybe_script_source),
+        let src_text = direct_handle_tagged::<String, Tagged<String>>(
+            cast::<String, Object, _, Tagged<String>>(maybe_script_source),
             isolate,
         );
         rt::local!(formatted_hash, [i8; SIZE_OF_FORMATTED_SHA256_DIGEST]);
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, string_val = String::to_c_string(src_text.arrow().arrow().arrow(), std::ptr::null_mut::<usize>()));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, string_val = String::to_c_string(src_text.arrow().arrow().arrow(), ptr::null_mut()));
         let len: usize = rt::strlen(string_val.get());
         rt::local!(hash, [u8; SIZE_OF_SHA256_DIGEST]);
         sha256_hash(string_val.get() as *const rt::c_void, len, hash as *mut u8);
@@ -1886,14 +1781,14 @@ impl Script {
             SIZE_OF_SHA256_DIGEST,
         );
         (*formatted_hash)[SIZE_OF_SHA256_DIGEST * 2] = 0;
-        let result = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let result = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             formatted_hash as *const i8,
             AllocationType::Young,
         ));
         Self::set_source_hash(
             script.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(result.deref()),
+            TaggedUnion::from_tagged(result.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         result

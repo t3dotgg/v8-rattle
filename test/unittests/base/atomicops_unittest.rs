@@ -27,6 +27,7 @@
 //
 // From test/unittests/base/atomicops-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrAtomicopsAtomicExchangeTest, UniquePtrAtomicopsAtomicIncrementBoundsTest,
     UniquePtrAtomicopsAtomicIncrementTest, UniquePtrAtomicopsCompareAndSwapTest, UniquePtrAtomicopsLoadTest,
@@ -35,13 +36,12 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::src::base::atomicops::{
-    acquire_load_i32, acquire_load_isize, relaxed_atomic_increment_i32, relaxed_atomic_increment_isize,
-    relaxed_compare_and_swap_i32, relaxed_compare_and_swap_isize, relaxed_load_i32, relaxed_load_i8,
-    relaxed_load_isize, relaxed_memcmp, relaxed_memmove, relaxed_store_i32, relaxed_store_i8, relaxed_store_isize,
-    release_store_i32, release_store_isize,
+    acquire_load_i32, acquire_load_isize, relaxed_atomic_exchange, relaxed_atomic_increment_i32,
+    relaxed_atomic_increment_isize, relaxed_compare_and_swap_i32, relaxed_compare_and_swap_isize, relaxed_load_i32,
+    relaxed_load_i8, relaxed_load_isize, relaxed_memcmp, relaxed_memmove, relaxed_store_i32, relaxed_store_i8,
+    relaxed_store_isize, release_store_i32, release_store_isize,
 };
 use crate::src::base::logging::{check_eq, check_gt, check_lt, cmp_eq_impl_i8_u8, v8_fatal};
-use crate::test_::unittests::copies::src::base::atomicops::{relaxed_atomic_exchange_i32, relaxed_atomic_exchange_isize};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -432,14 +432,14 @@ pub unsafe fn test_compare_and_swap_isize() {
 
 pub unsafe fn test_atomic_exchange_i32() {
     let mut value: i32 = 0;
-    let mut new_value = relaxed_atomic_exchange_i32(&raw mut value, 1);
+    let mut new_value = relaxed_atomic_exchange(&raw mut value, 1);
     check_equ!(1, value as isize, c"static_cast<int64_t>(1) == static_cast<int64_t>(value)");
     check_equ!(0, new_value as isize, c"static_cast<int64_t>(0) == static_cast<int64_t>(new_value)");
     // Use a test value that has non-zero bits in both halves, for testing
     // the 64-bit implementation on 32-bit platforms.
     let k_test_val: i32 = (1 << (size_of::<i32>() * 8 - 2)) + 11;
     value = k_test_val;
-    new_value = relaxed_atomic_exchange_i32(&raw mut value, k_test_val);
+    new_value = relaxed_atomic_exchange(&raw mut value, k_test_val);
     check_equ!(k_test_val as isize, value as isize, c"static_cast<int64_t>(k_test_val) == static_cast<int64_t>(value)");
     check_equ!(
         k_test_val as isize,
@@ -447,7 +447,7 @@ pub unsafe fn test_atomic_exchange_i32() {
         c"static_cast<int64_t>(k_test_val) == static_cast<int64_t>(new_value)"
     );
     value = k_test_val;
-    new_value = relaxed_atomic_exchange_i32(&raw mut value, 5);
+    new_value = relaxed_atomic_exchange(&raw mut value, 5);
     check_equ!(5, value as isize, c"static_cast<int64_t>(5) == static_cast<int64_t>(value)");
     check_equ!(
         k_test_val as isize,
@@ -458,18 +458,18 @@ pub unsafe fn test_atomic_exchange_i32() {
 
 pub unsafe fn test_atomic_exchange_isize() {
     let mut value: isize = 0;
-    let mut new_value = relaxed_atomic_exchange_isize(&raw mut value, 1);
+    let mut new_value = relaxed_atomic_exchange(&raw mut value, 1);
     check_equ!(1, value, c"static_cast<int64_t>(1) == static_cast<int64_t>(value)");
     check_equ!(0, new_value, c"static_cast<int64_t>(0) == static_cast<int64_t>(new_value)");
     // Use a test value that has non-zero bits in both halves, for testing
     // the 64-bit implementation on 32-bit platforms.
     let k_test_val: isize = (1 << (size_of::<isize>() * 8 - 2)) + 11;
     value = k_test_val;
-    new_value = relaxed_atomic_exchange_isize(&raw mut value, k_test_val);
+    new_value = relaxed_atomic_exchange(&raw mut value, k_test_val);
     check_equ!(k_test_val, value, c"static_cast<int64_t>(k_test_val) == static_cast<int64_t>(value)");
     check_equ!(k_test_val, new_value, c"static_cast<int64_t>(k_test_val) == static_cast<int64_t>(new_value)");
     value = k_test_val;
-    new_value = relaxed_atomic_exchange_isize(&raw mut value, 5);
+    new_value = relaxed_atomic_exchange(&raw mut value, 5);
     check_equ!(5, value, c"static_cast<int64_t>(5) == static_cast<int64_t>(value)");
     check_equ!(k_test_val, new_value, c"static_cast<int64_t>(k_test_val) == static_cast<int64_t>(new_value)");
 }
@@ -477,13 +477,13 @@ pub unsafe fn test_atomic_exchange_isize() {
 pub unsafe fn test_atomic_increment_bounds_i32() {
     // Test at 32-bit boundary for 64-bit atomic type.
     let test_val: i32 = 1 << (size_of::<i32>() * 8 / 2);
-    let mut value = test_val - 1;
+    let mut value = test_val.wrapping_sub(1);
     let new_value = relaxed_atomic_increment_i32(&raw mut value, 1);
     check_equ!(test_val as isize, value as isize, c"static_cast<int64_t>(test_val) == static_cast<int64_t>(value)");
     check_equ!(value as isize, new_value as isize, c"static_cast<int64_t>(value) == static_cast<int64_t>(new_value)");
     relaxed_atomic_increment_i32(&raw mut value, -1);
     check_equ!(
-        (test_val - 1) as isize,
+        test_val.wrapping_sub(1) as isize,
         value as isize,
         c"static_cast<int64_t>(test_val - 1) == static_cast<int64_t>(value)"
     );
@@ -492,12 +492,12 @@ pub unsafe fn test_atomic_increment_bounds_i32() {
 pub unsafe fn test_atomic_increment_bounds_isize() {
     // Test at 32-bit boundary for 64-bit atomic type.
     let test_val: isize = 1 << (size_of::<isize>() * 8 / 2);
-    let mut value = test_val - 1;
+    let mut value = test_val.wrapping_sub(1);
     let new_value = relaxed_atomic_increment_isize(&raw mut value, 1);
     check_equ!(test_val, value, c"static_cast<int64_t>(test_val) == static_cast<int64_t>(value)");
     check_equ!(value, new_value, c"static_cast<int64_t>(value) == static_cast<int64_t>(new_value)");
     relaxed_atomic_increment_isize(&raw mut value, -1);
-    check_equ!(test_val - 1, value, c"static_cast<int64_t>(test_val - 1) == static_cast<int64_t>(value)");
+    check_equ!(test_val.wrapping_sub(1), value, c"static_cast<int64_t>(test_val - 1) == static_cast<int64_t>(value)");
 }
 
 /// Return an AtomicType with the value 0xA5A5A5..
@@ -658,12 +658,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AtomicIncrement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -681,10 +681,7 @@ pub unsafe fn start_test_info() {
                 242,
             ),
             UniquePtrAtomicopsAtomicIncrementTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicopsAtomicIncrementTest>,
-                    UniquePtrAtomicopsAtomicIncrementTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicopsAtomicIncrementTest>(
                     TestFactoryImpl::<AtomicopsAtomicIncrementTest>::new_atomicops_atomic_increment_test(),
                 ))
                 .0,
@@ -718,7 +715,7 @@ pub struct AtomicopsAtomicIncrementTestVtable {
 pub static ATOMICOPS_ATOMIC_INCREMENT_TEST_VTABLE: rt::Const<(rt::VTable<AtomicopsAtomicIncrementTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicopsAtomicIncrementTestVtable {
             destroy: AtomicopsAtomicIncrementTest::destroy,
             delete: |p0| unsafe {
@@ -750,12 +747,12 @@ pub static ATOMICOPS_COMPARE_AND_SWAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_atomicops_compare_and_swap_test_test_info() {
     *ATOMICOPS_COMPARE_AND_SWAP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CompareAndSwap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -773,10 +770,7 @@ pub unsafe fn start_atomicops_compare_and_swap_test_test_info() {
                 247,
             ),
             UniquePtrAtomicopsCompareAndSwapTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicopsCompareAndSwapTest>,
-                    UniquePtrAtomicopsCompareAndSwapTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicopsCompareAndSwapTest>(
                     TestFactoryImpl::<AtomicopsCompareAndSwapTest>::new_atomicops_compare_and_swap_test(),
                 ))
                 .0,
@@ -810,7 +804,7 @@ pub struct AtomicopsCompareAndSwapTestVtable {
 pub static ATOMICOPS_COMPARE_AND_SWAP_TEST_VTABLE: rt::Const<(rt::VTable<AtomicopsCompareAndSwapTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicopsCompareAndSwapTestVtable {
             destroy: AtomicopsCompareAndSwapTest::destroy,
             delete: |p0| unsafe {
@@ -842,12 +836,12 @@ pub static ATOMICOPS_ATOMIC_EXCHANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_atomicops_atomic_exchange_test_test_info() {
     *ATOMICOPS_ATOMIC_EXCHANGE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AtomicExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -865,11 +859,8 @@ pub unsafe fn start_atomicops_atomic_exchange_test_test_info() {
                 252,
             ),
             UniquePtrAtomicopsAtomicExchangeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicopsAtomicExchangeTest>,
-                    UniquePtrAtomicopsAtomicExchangeTest,
-                >(
-                    TestFactoryImpl::<AtomicopsAtomicExchangeTest>::new_atomicops_atomic_exchange_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicopsAtomicExchangeTest>(
+                    TestFactoryImpl::<AtomicopsAtomicExchangeTest>::new_atomicops_atomic_exchange_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -902,7 +893,7 @@ pub struct AtomicopsAtomicExchangeTestVtable {
 pub static ATOMICOPS_ATOMIC_EXCHANGE_TEST_VTABLE: rt::Const<(rt::VTable<AtomicopsAtomicExchangeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicopsAtomicExchangeTestVtable {
             destroy: AtomicopsAtomicExchangeTest::destroy,
             delete: |p0| unsafe {
@@ -934,12 +925,12 @@ pub static ATOMICOPS_ATOMIC_INCREMENT_BOUNDS_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_atomicops_atomic_increment_bounds_test_test_info() {
     *ATOMICOPS_ATOMIC_INCREMENT_BOUNDS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AtomicIncrementBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -957,10 +948,7 @@ pub unsafe fn start_atomicops_atomic_increment_bounds_test_test_info() {
                 257,
             ),
             UniquePtrAtomicopsAtomicIncrementBoundsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicopsAtomicIncrementBoundsTest>,
-                    UniquePtrAtomicopsAtomicIncrementBoundsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicopsAtomicIncrementBoundsTest>(
                     TestFactoryImpl::<AtomicopsAtomicIncrementBoundsTest>::new_atomicops_atomic_increment_bounds_test(),
                 ))
                 .0,
@@ -995,7 +983,7 @@ pub static ATOMICOPS_ATOMIC_INCREMENT_BOUNDS_TEST_VTABLE: rt::Const<(
     rt::VTable<AtomicopsAtomicIncrementBoundsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AtomicopsAtomicIncrementBoundsTestVtable {
         destroy: AtomicopsAtomicIncrementBoundsTest::destroy,
         delete: |p0| unsafe {
@@ -1028,12 +1016,12 @@ pub static ATOMICOPS_STORE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::z
 pub unsafe fn start_atomicops_store_test_test_info() {
     *ATOMICOPS_STORE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Store".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1051,7 +1039,7 @@ pub unsafe fn start_atomicops_store_test_test_info() {
                 262,
             ),
             UniquePtrAtomicopsStoreTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<AtomicopsStoreTest>, UniquePtrAtomicopsStoreTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicopsStoreTest>(
                     TestFactoryImpl::<AtomicopsStoreTest>::new_atomicops_store_test(),
                 ))
                 .0,
@@ -1085,7 +1073,7 @@ pub struct AtomicopsStoreTestVtable {
 pub static ATOMICOPS_STORE_TEST_VTABLE: rt::Const<(rt::VTable<AtomicopsStoreTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicopsStoreTestVtable {
             destroy: AtomicopsStoreTest::destroy,
             delete: |p0| unsafe {
@@ -1118,12 +1106,12 @@ pub static ATOMICOPS_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::ze
 pub unsafe fn start_atomicops_load_test_test_info() {
     *ATOMICOPS_LOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Load".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1141,7 +1129,7 @@ pub unsafe fn start_atomicops_load_test_test_info() {
                 268,
             ),
             UniquePtrAtomicopsLoadTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<AtomicopsLoadTest>, UniquePtrAtomicopsLoadTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicopsLoadTest>(
                     TestFactoryImpl::<AtomicopsLoadTest>::new_atomicops_load_test(),
                 ))
                 .0,
@@ -1175,7 +1163,7 @@ pub struct AtomicopsLoadTestVtable {
 pub static ATOMICOPS_LOAD_TEST_VTABLE: rt::Const<(rt::VTable<AtomicopsLoadTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicopsLoadTestVtable {
             destroy: AtomicopsLoadTest::destroy,
             delete: |p0| unsafe {
@@ -1227,12 +1215,12 @@ pub static ATOMICOPS_RELAXED_MEMMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_atomicops_relaxed_memmove_test_test_info() {
     *ATOMICOPS_RELAXED_MEMMOVE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Relaxed_Memmove".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1250,11 +1238,8 @@ pub unsafe fn start_atomicops_relaxed_memmove_test_test_info() {
                 274,
             ),
             UniquePtrAtomicopsRelaxedMemmoveTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicopsRelaxedMemmoveTest>,
-                    UniquePtrAtomicopsRelaxedMemmoveTest,
-                >(
-                    TestFactoryImpl::<AtomicopsRelaxedMemmoveTest>::new_atomicops_relaxed_memmove_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicopsRelaxedMemmoveTest>(
+                    TestFactoryImpl::<AtomicopsRelaxedMemmoveTest>::new_atomicops_relaxed_memmove_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1287,7 +1272,7 @@ pub struct AtomicopsRelaxedMemmoveTestVtable {
 pub static ATOMICOPS_RELAXED_MEMMOVE_TEST_VTABLE: rt::Const<(rt::VTable<AtomicopsRelaxedMemmoveTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicopsRelaxedMemmoveTestVtable {
             destroy: AtomicopsRelaxedMemmoveTest::destroy,
             delete: |p0| unsafe {
@@ -1337,12 +1322,12 @@ pub static ATOMICOPS_RELAXED_MEMCMP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_atomicops_relaxed_memcmp_test_test_info() {
     *ATOMICOPS_RELAXED_MEMCMP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Relaxed_Memcmp".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1360,11 +1345,8 @@ pub unsafe fn start_atomicops_relaxed_memcmp_test_test_info() {
                 291,
             ),
             UniquePtrAtomicopsRelaxedMemcmpTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicopsRelaxedMemcmpTest>,
-                    UniquePtrAtomicopsRelaxedMemcmpTest,
-                >(
-                    TestFactoryImpl::<AtomicopsRelaxedMemcmpTest>::new_atomicops_relaxed_memcmp_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicopsRelaxedMemcmpTest>(
+                    TestFactoryImpl::<AtomicopsRelaxedMemcmpTest>::new_atomicops_relaxed_memcmp_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1397,7 +1379,7 @@ pub struct AtomicopsRelaxedMemcmpTestVtable {
 pub static ATOMICOPS_RELAXED_MEMCMP_TEST_VTABLE: rt::Const<(rt::VTable<AtomicopsRelaxedMemcmpTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicopsRelaxedMemcmpTestVtable {
             destroy: AtomicopsRelaxedMemcmpTest::destroy,
             delete: |p0| unsafe {

@@ -14,7 +14,7 @@ use crate::lib::memory::allocator;
 use crate::lib::set::SetStringVoid;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tree::{__tree, __tree_iterator, __tree_node};
+use crate::lib::tree::__tree;
 use crate::lib::utility::PairStringTreeConstIterator;
 
 impl SetStringVoid {
@@ -22,8 +22,8 @@ impl SetStringVoid {
 
     #[inline]
     pub unsafe fn emplace(this: *mut Self, __args: *mut string_view) -> PairStringTreeConstIterator {
-        PairStringTreeConstIterator::from_pair::<__tree_iterator<string, *mut __tree_node<string, string>>>(
-            __tree::<string, LessVoid, allocator<string>>::__emplace_unique_string_basic_string_void(
+        PairStringTreeConstIterator::from_pair(
+            __tree::<string, LessVoid, allocator<string>>::__emplace_unique_string_basic_string(
                 &raw mut (*this).__tree,
                 __args,
             ),

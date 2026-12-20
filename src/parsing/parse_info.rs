@@ -4,8 +4,9 @@
 //
 // From src/parsing/parse-info.cc, src/parsing/parse-info.h
 
+use std::ptr;
 use crate::include::v8_extension::Extension;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::include::v8_script::ScriptType;
 use crate::lib::memory::{ConstructWithIsolate, default_delete, unique_ptr};
@@ -35,7 +36,7 @@ use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory_base;
 use crate::src::heap::factory_base::{AllocateRaw, FactoryBase, IndirectHandle, ProcessNewScript, ReadOnlyRoots};
 use crate::src::logging::counters::Counters;
-use crate::src::logging::log::V8FileLogger;
+use crate::src::logging::log::{V8FileLogger, log};
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::script;
@@ -46,12 +47,10 @@ use crate::src::objects::function_kind::FunctionKind;
 use crate::src::objects::function_syntax_kind::FunctionSyntaxKind;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::{CompilationKind, Script};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
-use crate::src::objects::union::Union;
+use crate::src::objects::tagged::Tagged;
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::preparse_data::ConsumedPreparseData;
 use crate::src::parsing::scanner::Utf16CharacterStream;
@@ -513,7 +512,7 @@ impl UnoptimizedCompileState {
     }
 }
 
-rt::forward!(UnoptimizedCompileState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(UnoptimizedCompileState as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl UnoptimizedCompileState {
     #[inline]
@@ -735,10 +734,7 @@ impl ParseInfo {
         mut data: unique_ptr<ConsumedPreparseData, default_delete<ConsumedPreparseData>>,
     ) {
         let _data = rt::guard(&raw mut data);
-        unique_ptr::<ConsumedPreparseData, default_delete<ConsumedPreparseData>>::swap(
-            &raw mut (*this).consumed_preparse_data,
-            &raw mut data,
-        );
+        unique_ptr::swap(&raw mut (*this).consumed_preparse_data, &raw mut data);
     }
 
     #[inline]
@@ -822,6 +818,8 @@ impl ParseInfo {
         callback: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
         data: *mut rt::c_void,
     ) {
+        rt::dcheck!((*this).compile_hint_callback.is_none());
+        rt::dcheck!((*this).compile_hint_callback_data.is_null());
         (*this).compile_hint_callback = callback;
         (*this).compile_hint_callback_data = data;
     }
@@ -852,26 +850,25 @@ impl UnoptimizedCompileFlags {
         (*this).parsing_while_debugging = ParsingWhileDebugging::No;
         Self::set_coverage_enabled(this, Isolate::requires_bytecode_for_code_coverage(isolate));
         Self::set_block_coverage_enabled(this, Isolate::is_block_code_coverage(isolate));
-        Self::set_allow_natives_syntax(this, V8_FLAGS.allow_natives_syntax.to_bool());
+        Self::set_allow_natives_syntax(this, V8_FLAGS.allow_natives_syntax.to_value());
         Self::set_allow_lazy_compile(this, true);
         Self::set_collect_source_positions(
             this,
-            !V8_FLAGS.enable_lazy_source_positions.to_bool()
+            !V8_FLAGS.enable_lazy_source_positions.to_value()
                 || Isolate::needs_detailed_optimized_code_line_info(isolate),
         );
         Self::set_post_parallel_compile_tasks_for_eager_toplevel(
             this,
-            V8_FLAGS.parallel_compile_tasks_for_eager_toplevel.to_bool(),
+            V8_FLAGS.parallel_compile_tasks_for_eager_toplevel.to_value(),
         );
-        Self::set_post_parallel_compile_tasks_for_lazy(this, V8_FLAGS.parallel_compile_tasks_for_lazy.to_bool());
+        Self::set_post_parallel_compile_tasks_for_lazy(this, V8_FLAGS.parallel_compile_tasks_for_lazy.to_value());
         Self::set_allow_heap_allocation(this, true);
     }
 
     /// Set-up flags for a compiling a particular function (either a lazy compile
     /// or a recompile).
     pub unsafe fn for_function_compile(isolate: *mut Isolate, shared: Tagged<SharedFunctionInfo>) -> Self {
-        let script =
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(shared.arrow()));
+        let script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared.arrow()));
         rt::local!(flags = Self::construct(isolate, Script::id(script.arrow())));
         Self::set_flags_from_function_shared_function_info(flags, shared);
         Self::set_flags_for_function_from_script(flags, script);
@@ -896,6 +893,7 @@ impl UnoptimizedCompileFlags {
             SharedFunctionInfo::class_initializer_allows_await(shared.arrow()),
         );
         // Do not support re-parsing top-level function of a wrapped script.
+        // DCHECK_IMPLIES(flags.is_toplevel(), !script->is_wrapped());
         *flags
     }
 
@@ -908,7 +906,7 @@ impl UnoptimizedCompileFlags {
             Script::outer_language_mode(script.arrow()),
             construct_repl_mode(Script::is_repl_mode(script.arrow())),
             if Script::origin_options(script.arrow()).is_module() { ScriptType::Module } else { ScriptType::Classic },
-            V8_FLAGS.lazy.to_bool(),
+            V8_FLAGS.lazy.to_value(),
         );
         Self::set_outer_language_mode(flags, Script::outer_language_mode(script.arrow()));
         Self::set_flags_for_function_from_script(flags, script);
@@ -930,19 +928,15 @@ impl UnoptimizedCompileFlags {
     ) -> Self {
         rt::local!(flags = Self::construct(isolate, Isolate::get_next_script_id(isolate)));
         Self::set_flags_for_toplevel_compile(flags, is_user_javascript, language_mode, repl_mode, type_, lazy);
-        if V8_FLAGS.log.to_bool() {
-            V8FileLogger::script_event(
-                Isolate::v8_file_logger(isolate),
-                ScriptEventType::ReserveId,
-                (*flags).script_id(),
-            );
-        }
+        log!(isolate, script_event(ScriptEventType::ReserveId, (*flags).script_id()));
         *flags
     }
 
     /// Set-up flags for a parallel toplevel function compilation, based on the
     /// flags of an existing toplevel compilation.
     pub unsafe fn for_toplevel_function(toplevel_flags: Self, literal: *const FunctionLiteral) -> Self {
+        rt::dcheck!(toplevel_flags.is_toplevel());
+        rt::dcheck!(!FunctionLiteral::is_toplevel(literal));
         // Replicate the toplevel flags, then setup the function-specific flags.
         let mut flags = toplevel_flags;
         Self::set_flags_from_function_function_literal(&raw mut flags, literal);
@@ -1016,12 +1010,15 @@ impl UnoptimizedCompileFlags {
         Self::set_outer_language_mode(this, stricter_language_mode((*this).outer_language_mode(), language_mode));
         Self::set_is_repl_mode(this, matches!(repl_mode, REPLMode::Yes));
         Self::set_is_module(this, matches!(type_, ScriptType::Module));
+        rt::dcheck!(!(*this).is_eval() || !(*this).is_module());
         Self::set_block_coverage_enabled(this, (*this).block_coverage_enabled() && is_user_javascript);
     }
 
     pub unsafe fn set_flags_for_function_from_script(this: *mut Self, script: Tagged<Script>) {
+        // DCHECK_EQ(script_id(), script->id());
         Self::set_is_eval(this, (*this).is_toplevel() && Script::has_eval_origin(script.arrow()));
         Self::set_is_module(this, Script::origin_options(script.arrow()).is_module());
+        rt::dcheck!(!(*this).is_eval() || !(*this).is_module());
         Self::set_block_coverage_enabled(
             this,
             (*this).block_coverage_enabled() && Script::is_user_java_script(script.arrow()),
@@ -1059,7 +1056,7 @@ impl ReusableUnoptimizedCompileState {
             Self::ast_string_constants(this),
             Self::hash_seed(this),
         );
-        (*this).ast_value_factory = unique_ptr::<AstValueFactory, default_delete<AstValueFactory>>::with_p(p);
+        (*this).ast_value_factory = unique_ptr::with_ptr(p);
     }
 }
 
@@ -1090,7 +1087,7 @@ impl ReusableUnoptimizedCompileState {
             Self::ast_string_constants(this),
             Self::hash_seed(this),
         );
-        (*this).ast_value_factory = unique_ptr::<AstValueFactory, default_delete<AstValueFactory>>::with_p(p);
+        (*this).ast_value_factory = unique_ptr::with_ptr(p);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -1102,7 +1099,7 @@ impl ReusableUnoptimizedCompileState {
     }
 }
 
-rt::forward!(ReusableUnoptimizedCompileState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ReusableUnoptimizedCompileState as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ParseInfo {
     pub unsafe fn construct_with_flags(
@@ -1116,23 +1113,19 @@ impl ParseInfo {
         (*this).flags = flags;
         (*this).state = state;
         (*this).reusable_state = reusable_state;
-        (*this).extension = std::ptr::null_mut::<Extension>();
-        (*this).script_scope = std::ptr::null_mut::<DeclarationScope>();
+        (*this).extension = ptr::null_mut();
+        (*this).script_scope = ptr::null_mut();
         (*this).stack_limit = stack_limit;
         (*this).parameters_end_pos = NO_SOURCE_POSITION;
         (*this).max_info_id = INVALID_INFO_ID;
         (*this).compile_hint_callback = None;
-        (*this).compile_hint_callback_data = std::ptr::null_mut::<rt::c_void>();
-        (*this).character_stream =
-            unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        (*this).consumed_preparse_data =
-            unique_ptr::<ConsumedPreparseData, default_delete<ConsumedPreparseData>>::new();
-        (*this).function_name = std::ptr::null::<AstRawString>();
+        (*this).compile_hint_callback_data = ptr::null_mut();
+        (*this).character_stream = unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        (*this).consumed_preparse_data = unique_ptr::new();
+        (*this).function_name = ptr::null();
         (*this).runtime_call_stats = runtime_call_stats;
-        (*this).source_range_map = std::ptr::null_mut::<SourceRangeMap>();
-        (*this).literal = std::ptr::null_mut::<FunctionLiteral>();
+        (*this).source_range_map = ptr::null_mut();
+        (*this).literal = ptr::null_mut();
         (*this).bits = 0;
         (*this).set_language_mode_bits(flags.outer_language_mode());
         (*this).set_is_background_compilation_bits(false);
@@ -1180,16 +1173,12 @@ impl ParseInfo {
 
     pub unsafe fn destroy(this: *mut Self) {
         ReusableUnoptimizedCompileState::notify_single_parse_completed((*this).reusable_state);
-        unique_ptr::<ConsumedPreparseData, default_delete<ConsumedPreparseData>>::destroy::<(), (), ()>(
-            &raw mut (*this).consumed_preparse_data,
-        );
-        unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::destroy::<(), (), ()>(
-            &raw mut (*this).character_stream,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).consumed_preparse_data);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).character_stream);
     }
 }
 
-rt::forward!(ParseInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ParseInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ParseInfo {
     pub unsafe fn scope(this: *const Self) -> *mut DeclarationScope { FunctionLiteral::scope(Self::literal(this)) }
@@ -1210,6 +1199,7 @@ impl ParseInfo {
         IsolateT: Factory<T>,
     {
         // Create a script object describing the script to be compiled.
+        // DCHECK(flags().script_id() >= 0 || flags().script_id() == Script::TEMPORARY_SCRIPT_ID);
         let mut event = ScriptEventType::Create;
         if Self::is_streaming_compilation(this) {
             event = if Self::is_background_compilation(this) {
@@ -1222,7 +1212,7 @@ impl ParseInfo {
         }
         let script = FactoryBase::<T>::new_script_with_id::<IsolateT>(
             <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-            DirectHandle::<Union<String, Undefined>>::from_direct_handle(source),
+            DirectHandle::from_direct_handle(source),
             (*Self::flags(this)).script_id(),
             event,
         );
@@ -1239,6 +1229,7 @@ impl ParseInfo {
         Script::set_origin_options(raw_script.arrow(), origin_options);
         Script::set_is_repl_mode(raw_script.arrow(), (*Self::flags(this)).is_repl_mode());
         Script::set_outer_language_mode(raw_script.arrow(), (*Self::flags(this)).outer_language_mode());
+        // DCHECK_EQ(is_wrapped_as_function(), !maybe_wrapped_arguments.is_null());
         if Self::is_wrapped_as_function(this) {
             Script::set_compilation_kind(raw_script.arrow(), CompilationKind::Wrapped);
             Script::set_wrapped_arguments(
@@ -1254,13 +1245,15 @@ impl ParseInfo {
     }
 
     pub unsafe fn allocate_source_range_map(this: *mut Self) {
+        rt::dcheck!((*Self::flags(this)).block_coverage_enabled());
+        rt::dcheck!(Self::source_range_map(this).is_null());
         Self::set_source_range_map(this, Zone::make_zone::<SourceRangeMap>(Self::zone(this), Self::zone(this)));
     }
 
     pub unsafe fn reset_character_stream(this: *mut Self) {
         unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).character_stream,
-            std::ptr::null_mut::<Utf16CharacterStream>(),
+            ptr::null_mut(),
         );
     }
 
@@ -1269,20 +1262,26 @@ impl ParseInfo {
         mut character_stream: unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
     ) {
         let _character_stream = rt::guard(&raw mut character_stream);
-        unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::swap(
-            &raw mut (*this).character_stream,
-            &raw mut character_stream,
-        );
+        // DCHECK_NULL(character_stream);
+        unique_ptr::swap(&raw mut (*this).character_stream, &raw mut character_stream);
     }
 
     pub unsafe fn check_flags_for_toplevel_compile_from_script(this: *mut Self, script: Tagged<Script>) {
         Self::check_flags_for_function_from_script(this, script);
+        rt::dcheck!((*Self::flags(this)).is_toplevel());
+        // DCHECK_EQ(flags().is_repl_mode(), script->is_repl_mode());
+        // DCHECK_EQ(flags().function_syntax_kind(), FunctionSyntaxKind::Wrapped);
         Script::is_wrapped(script.arrow());
     }
 
     pub unsafe fn check_flags_for_function_from_script(this: *mut Self, script: Tagged<Script>) {
+        // DCHECK_EQ(flags().script_id(), script->id());
         // We set "is_eval" for wrapped scripts to get an outer declaration scope.
         // This is a bit hacky, but ok since we can't be both eval and wrapped.
+        // DCHECK_EQ(flags().is_eval() && !script->is_wrapped(), flags().is_toplevel() && script->has_eval_origin());
+        // DCHECK_EQ(flags().is_module(), script->origin_options().is_module());
+        // DCHECK_IMPLIES(flags().block_coverage_enabled() && script->is_user_java_script(), source_range_map() !=
+        //     nullptr);
     }
 }
 

@@ -16,7 +16,7 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
     // api callbacks can be called directly, unless we want to take the detour
     // through JS to set up a frame for break-at-entry.
     if is_js_function((*params).target.deref_object()) {
-        let function = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>((*params).target);
+        let function = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>((*params).target);
         if (!(*params).is_construct || is_constructor_heap_object(function.deref().base))
             && SharedFunctionInfo::is_api_function(JSFunction::shared(function.arrow().arrow().arrow()).arrow())
             && !SharedFunctionInfo::break_at_entry(
@@ -28,13 +28,14 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                 save = SaveAndSwitchContext::construct(isolate, JSFunction::context(function.arrow().arrow().arrow()))
             );
             let receiver: DirectHandle<Object> = if (*params).is_construct {
-                DirectHandle::<Object>::from_handle_tdz_hole(FactoryBase::<Factory>::tdz_hole_value::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ))
+                DirectHandle::<Object>::from_handle_tdz_hole(FactoryBase::tdz_hole_value::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>))
             } else {
                 (*params).receiver
             };
-            let fun_data = DirectHandle::<FunctionTemplateInfo>::with_object(
+            let fun_data = DirectHandle::with_object(
                 SharedFunctionInfo::api_func_data(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
                 isolate,
             );
@@ -44,7 +45,7 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                 fun_data,
                 receiver,
                 (*params).args,
-                cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>((*params).new_target),
+                cast::<HeapObject, Object, _, _>((*params).new_target),
                 (*params).overrider_side_effect_type,
             );
             let has_exception = value.base.is_null();
@@ -97,20 +98,20 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             // TODO(crbug.com/576333024): Fix callers to handle empty return values
             // without a pending exception when DumpOnJavascriptExecution disallows
             // execution.
-            return MaybeHandle::from_handle::<JSObject>(Factory::new_js_object(
+            return MaybeHandle::from_handle(Factory::new_js_object(
                 Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+                DirectHandle::from_handle(Isolate::object_function(isolate)),
                 AllocationType::Young,
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ));
         }
-        return MaybeHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        return MaybeHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
     }
     Isolate::increment_javascript_execution_counter(isolate);
     if matches!((*params).execution_target, ExecutionTarget::Callable) {
-        let mut context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
+        let mut context = DirectHandle::from_handle(Isolate::native_context(isolate));
         if !is_undefined_object(Context::script_execution_callback(context.arrow().arrow().arrow() as *const Context)) {
             let callback = to_c_data(
                 isolate,
@@ -127,9 +128,8 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             if is_callback_task(maybe_microtask) {
                 let mut maybe_microtask_map = <Tagged<Map>>::new();
                 if is_heap_object(maybe_microtask) {
-                    maybe_microtask_map = HeapObject::map(
-                        cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(maybe_microtask).arrow(),
-                    );
+                    maybe_microtask_map =
+                        HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(maybe_microtask).arrow());
                 }
                 Isolate::push_stack_trace_and_continue(
                     isolate,
@@ -137,8 +137,8 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                     maybe_microtask.base.ptr() as *mut rt::c_void,
                     maybe_microtask_map.base.base.ptr() as *mut rt::c_void,
                     rt::fn_address(callback) as *mut rt::c_void,
-                    std::ptr::null_mut::<rt::c_void>(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
             }
             // Always throw an exception to abort execution, if callback exists.
@@ -151,7 +151,7 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
     let value: TaggedObject = {
         // Save and restore context around invocation.
         rt::object!(save = SaveContext::construct(isolate));
-        if V8_FLAGS.clear_exceptions_on_js_entry.to_bool() {
+        if V8_FLAGS.clear_exceptions_on_js_entry.to_value() {
             Isolate::clear_exception(isolate);
         }
         if matches!((*params).execution_target, ExecutionTarget::Callable) {
@@ -169,7 +169,7 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             let argc = (*params).args.size() as i32;
             let argv = (*params).args.data() as *mut *mut usize;
             // Block the allocation of handles without explicit handle scopes.
-            TaggedObject::with_o(GeneratedCodeUsizeUsizeUsize::call_usize_usize_usize(
+            TaggedObject::with_usize(GeneratedCodeUsizeUsizeUsize::call_usize_usize_usize(
                 &raw mut stub_entry.base,
                 IsolateData::isolate_root(Isolate::isolate_data_mut(isolate)),
                 orig_func,
@@ -183,9 +183,9 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             // return value: tagged pointers
             // {microtask_queue}: pointer to a C++ object
             // clang-format on
-            let mut stub_entry = GeneratedCodeFn::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::new(GeneratedCode::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::from_address_usize_usize_microtask_queue(isolate, Code::instruction_start(code.arrow().arrow().arrow())));
+            let mut stub_entry = GeneratedCodeFn::new(GeneratedCode::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::from_address_usize_usize_microtask_queue(isolate, Code::instruction_start(code.arrow().arrow().arrow())));
             // Block the allocation of handles without explicit handle scopes.
-            TaggedObject::with_o(
+            TaggedObject::with_usize(
                 GeneratedCode::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::call_usize_microtask_queue(
                     &raw mut stub_entry.base,
                     IsolateData::isolate_root(Isolate::isolate_data_mut(isolate)),
@@ -202,5 +202,5 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
     } else {
         Isolate::clear_pending_message(isolate);
     }
-    MaybeHandle::from_handle::<Object>(Handle::<Object>::with_object_object(value, isolate))
+    MaybeHandle::from_handle(Handle::<Object>::with_object_object(value, isolate))
 }

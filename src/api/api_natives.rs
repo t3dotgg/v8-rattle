@@ -4,26 +4,26 @@
 //
 // From src/api/api-natives.cc, src/api/api-natives.h
 
+use std::ptr;
 use crate::instance_types;
-use crate::builtin_definitions::builtin;
 use crate::include::v8_isolate;
 use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::{NULL_MAYBE, just};
 use crate::include::v8_object::SideEffectType;
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Intrinsic, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Intrinsic};
 use crate::include::v8_value::Value;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_eq};
 use crate::src::base::vector::{Vector, vector_of_array_ref};
-use crate::src::builtins::builtins::Builtins;
+use crate::src::builtins::builtins::builtin_code;
 use crate::src::common::globals::{
     AllocationHint, AllocationType, EMBEDDER_DATA_SLOT_SIZE, ExtendedMapKind, NewJSObjectType, ShouldThrow, StoreOrigin,
 };
 use crate::src::execution::isolate::{
-    Isolate, SaveContext, assign_return_on_exception, maybe_return_null, return_on_exception,
+    Isolate, SaveContext, assign_return_on_exception, assign_return_on_exception_3, assign_return_on_exception_4,
+    maybe_return_null, return_on_exception, return_on_exception_2,
 };
 use crate::src::execution::protectors::Protectors;
 use crate::src::flags::flags::V8_FLAGS;
@@ -33,9 +33,7 @@ use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
-use crate::src::objects::casting::{CastTraitsImpl, cast, try_cast_object_direct_handle};
-use crate::src::objects::cell::Cell;
-use crate::src::objects::code::Code;
+use crate::src::objects::casting::{CastTraitsImpl, cast, try_cast_direct_handle};
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase};
@@ -68,6 +66,8 @@ use crate::src::objects::templates::{
 };
 use crate::src::objects::union::{JSAny, JSPrototype, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::instance_type::is_js_api_object, src::objects::instance_type::is_js_function};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -117,7 +117,7 @@ pub unsafe fn instantiate_function(
 ) -> MaybeHandle<JSFunction> {
     instantiate_function_native_context(
         isolate,
-        DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+        DirectHandle::from_handle(Isolate::native_context(isolate)),
         data,
         maybe_name,
     )
@@ -129,20 +129,20 @@ pub unsafe fn instantiate(
     maybe_name: MaybeDirectHandle<Name>,
 ) -> MaybeDirectHandle<Object> {
     if is_function_template_info(data.deref_object()) {
-        MaybeDirectHandle::<Object>::from_maybe_handle_2::<JSFunction>(instantiate_function(
+        MaybeDirectHandle::<Object>::from_maybe_handle_2(instantiate_function(
             isolate,
-            cast::<DirectHandle<Object>, DirectHandle<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(data),
+            cast::<FunctionTemplateInfo, Object, _, _>(data),
             maybe_name,
         ))
     } else if is_object_template_info(data.deref_object()) {
-        MaybeDirectHandle::<Object>::from_maybe_handle_2::<JSObject>(instantiate_object(
+        MaybeDirectHandle::<Object>::from_maybe_handle_2(instantiate_object(
             isolate,
-            cast::<DirectHandle<Object>, DirectHandle<ObjectTemplateInfo>, ObjectTemplateInfo, Object>(data),
-            DirectHandle::<JSReceiver>::new(),
+            cast::<ObjectTemplateInfo, Object, _, _>(data),
+            DirectHandle::new(),
             false,
         ))
     } else {
-        MaybeDirectHandle::<Object>::from_direct_handle(data)
+        MaybeDirectHandle::from_direct_handle(data)
     }
 }
 
@@ -154,28 +154,23 @@ pub unsafe fn define_accessor_property(
     mut setter: DirectHandle<Object>,
     attributes: PropertyAttributes,
 ) -> MaybeDirectHandle<Object> {
+    // DCHECK_IMPLIES(is_function_template_info(*getter), Cast<FunctionTemplateInfo>(*getter)->is_cacheable());
+    // DCHECK_IMPLIES(is_function_template_info(*setter), Cast<FunctionTemplateInfo>(*setter)->is_cacheable());
     if is_function_template_info(getter.deref_object())
         && FunctionTemplateInfo::break_at_entry(
-            cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(getter.deref_object())
-                .arrow(),
+            cast::<FunctionTemplateInfo, Object, _, Tagged<FunctionTemplateInfo>>(getter.deref_object()).arrow(),
             isolate,
         )
     {
-        if !instantiate_function(
-            isolate,
-            cast::<DirectHandle<Object>, DirectHandle<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(getter),
-            MaybeDirectHandle::<Name>::new(),
-        )
-        .to_direct_handle_2::<Object>(&raw mut getter)
+        if !instantiate_function(isolate, cast::<FunctionTemplateInfo, Object, _, _>(getter), MaybeDirectHandle::new())
+            .to_direct_handle_2(&raw mut getter)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let trampoline = DirectHandle::<Code>::from_handle(Builtins::code_handle(
-            Isolate::builtins(isolate),
-            builtin::DebugBreakTrampoline,
-        ));
+        let trampoline = builtin_code!(isolate);
         JSFunction::update_code(
-            cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(getter).arrow().arrow().arrow(),
+            cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(getter).arrow().arrow().arrow(),
             isolate,
             trampoline.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -183,34 +178,27 @@ pub unsafe fn define_accessor_property(
     }
     if is_function_template_info(setter.deref_object())
         && FunctionTemplateInfo::break_at_entry(
-            cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(setter.deref_object())
-                .arrow(),
+            cast::<FunctionTemplateInfo, Object, _, Tagged<FunctionTemplateInfo>>(setter.deref_object()).arrow(),
             isolate,
         )
     {
-        if !instantiate_function(
-            isolate,
-            cast::<DirectHandle<Object>, DirectHandle<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(setter),
-            MaybeDirectHandle::<Name>::new(),
-        )
-        .to_direct_handle_2::<Object>(&raw mut setter)
+        if !instantiate_function(isolate, cast::<FunctionTemplateInfo, Object, _, _>(setter), MaybeDirectHandle::new())
+            .to_direct_handle_2(&raw mut setter)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let trampoline = DirectHandle::<Code>::from_handle(Builtins::code_handle(
-            Isolate::builtins(isolate),
-            builtin::DebugBreakTrampoline,
-        ));
+        let trampoline = builtin_code!(isolate);
         JSFunction::update_code(
-            cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(setter).arrow().arrow().arrow(),
+            cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(setter).arrow().arrow().arrow(),
             isolate,
             trampoline.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
-    if JSObject::define_own_accessor_ignore_attributes_js_object(object, name, getter, setter, attributes).is_empty() {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    return_on_exception!(JSObject::define_own_accessor_ignore_attributes_js_object(
+        object, name, getter, setter, attributes
+    ));
     MaybeDirectHandle::from_direct_handle_js_object(object)
 }
 
@@ -222,9 +210,10 @@ pub unsafe fn define_data_property(
     attributes: PropertyAttributes,
 ) -> MaybeDirectHandle<Object> {
     let mut value = DirectHandle::<Object>::new();
-    if !instantiate(isolate, prop_data, MaybeDirectHandle::<Name>::from_direct_handle(name)).to(&raw mut value) {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    assign_return_on_exception!(
+        &raw mut value,
+        instantiate(isolate, prop_data, MaybeDirectHandle::from_direct_handle(name))
+    );
     rt::local!(key = PropertyKey::construct_direct_handle(isolate, name));
     rt::local!(
         it = LookupIterator::construct_with_key(
@@ -238,7 +227,7 @@ pub unsafe fn define_data_property(
         it,
         value,
         attributes,
-        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just(ShouldThrow::ThrowOnError),
         StoreOrigin::Named,
         EnforceDefineSemantics::Set
     ));
@@ -247,9 +236,9 @@ pub unsafe fn define_data_property(
 
 pub unsafe fn disable_access_checks(isolate: *mut Isolate, object: DirectHandle<JSObject>) {
     let old_map =
-        DirectHandle::<Map>::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
+        DirectHandle::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
     // Copy map so it won't interfere constructor's initial map.
-    let new_map = DirectHandle::<Map>::from_handle(Map::copy(
+    let new_map = DirectHandle::from_handle(Map::copy(
         isolate,
         old_map,
         c"DisableAccessChecks".as_ptr(),
@@ -261,9 +250,9 @@ pub unsafe fn disable_access_checks(isolate: *mut Isolate, object: DirectHandle<
 
 pub unsafe fn enable_access_checks(isolate: *mut Isolate, object: DirectHandle<JSObject>) {
     let old_map =
-        DirectHandle::<Map>::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
+        DirectHandle::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
     // Copy map so it won't interfere constructor's initial map.
-    let new_map = DirectHandle::<Map>::from_handle(Map::copy(
+    let new_map = DirectHandle::from_handle(Map::copy(
         isolate,
         old_map,
         c"EnableAccessChecks".as_ptr(),
@@ -313,6 +302,7 @@ impl rt::Destroy for AccessCheckDisableScope {
 
 pub unsafe fn get_intrinsic(isolate: *mut Isolate, intrinsic: Intrinsic) -> TaggedObject {
     let native_context = DirectHandle::<Context>::from_handle_native_context(Isolate::native_context(isolate));
+    // DCHECK(!native_context.is_null());
     match intrinsic {
         Intrinsic::ArrayProto_entries => TaggedObject::from_tagged_impl(
             Context::array_entries_iterator(native_context.arrow().arrow().arrow()).base.base,
@@ -360,8 +350,7 @@ where
 {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Disable access checks while instantiating the object.
-    let _access_check_scope =
-        rt::scoped(AccessCheckDisableScope::new(isolate, DirectHandle::<JSObject>::from_handle(obj)));
+    let _access_check_scope = rt::scoped(AccessCheckDisableScope::new(isolate, DirectHandle::from_handle(obj)));
     // Walk the inheritance chain and copy all accessors to current object.
     let mut max_number_of_properties: i32 = 0;
     let mut info = data.deref();
@@ -370,16 +359,15 @@ where
             TemplateInfoWithProperties::property_accessors(info.arrow() as *const TemplateInfoWithProperties).base.base,
         );
         if !is_undefined_object(props) {
-            max_number_of_properties = max_number_of_properties.wrapping_add(ArrayList::length(
-                cast::<TaggedObject, Tagged<ArrayList>, ArrayList, Object>(props).arrow(),
-            ));
+            max_number_of_properties = max_number_of_properties
+                .wrapping_add(ArrayList::length(cast::<ArrayList, Object, _, Tagged<ArrayList>>(props).arrow()));
         }
         info = <TemplateInfoT as GetParent>::get_parent(info.arrow(), isolate);
     }
     if max_number_of_properties > 0 {
         let mut valid_descriptors: i32 = 0;
         // Use a temporary FixedArray to accumulate unique accessors.
-        let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             max_number_of_properties as u32,
             AllocationType::Young,
@@ -387,7 +375,7 @@ where
         ));
         // TODO(leszeks): Avoid creating unnecessary handles for cases where we
         // don't need to append anything.
-        let mut temp = DirectHandle::<TemplateInfoT>::with_object(data.deref(), isolate);
+        let mut temp = DirectHandle::with_object(data.deref(), isolate);
         while !temp.deref().base.is_null() {
             // Accumulate accessors.
             let maybe_properties = TaggedObject::from_tagged_impl(
@@ -400,33 +388,31 @@ where
             if !is_undefined_object(maybe_properties) {
                 valid_descriptors = AccessorInfo::append_unique(
                     isolate,
-                    direct_handle_tagged::<TaggedObject, Object>(maybe_properties, isolate),
+                    direct_handle_tagged::<Object, TaggedObject>(maybe_properties, isolate),
                     array,
                     valid_descriptors,
                 );
             }
-            temp = direct_handle_tagged::<Tagged<TemplateInfoT>, TemplateInfoT>(
+            temp = direct_handle_tagged::<TemplateInfoT, Tagged<TemplateInfoT>>(
                 <TemplateInfoT as GetParent>::get_parent(temp.arrow().arrow().arrow(), isolate),
                 isolate,
             );
         }
         // Install accumulated accessors.
         for i in 0..valid_descriptors {
-            let accessor = DirectHandle::<AccessorInfo>::with_object(
-                cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i as u32,
-                    ),
-                ),
+            let accessor = DirectHandle::with_object(
+                cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i as u32,
+                )),
                 isolate,
             );
-            let name = DirectHandle::<Name>::with_object(
-                cast::<Tagged<Name>, Tagged<Name>, Name, Name>(AccessorInfo::name(accessor.arrow().arrow().arrow())),
+            let name = DirectHandle::with_object(
+                cast::<Name, Name, _, Tagged<Name>>(AccessorInfo::name(accessor.arrow().arrow().arrow())),
                 isolate,
             );
             JSObject::set_accessor(
-                DirectHandle::<JSObject>::from_handle(obj),
+                DirectHandle::from_handle(obj),
                 name,
                 accessor,
                 AccessorInfo::initial_property_attributes(accessor.arrow().arrow().arrow()),
@@ -440,12 +426,10 @@ where
             .base,
     );
     if is_undefined_object(maybe_property_list) {
-        return MaybeHandle::from_handle::<JSObject>(obj);
+        return MaybeHandle::from_handle(obj);
     }
-    let properties = DirectHandle::<ArrayList>::with_object(
-        cast::<TaggedObject, Tagged<ArrayList>, ArrayList, Object>(maybe_property_list),
-        isolate,
-    );
+    let properties =
+        DirectHandle::with_object(cast::<ArrayList, Object, _, Tagged<ArrayList>>(maybe_property_list), isolate);
     // The properties list consists of tuples describing each property:
     //  - <name, property details, property value> (data property),
     //  - <name, property details, getter, setter> (accessor property),
@@ -454,13 +438,13 @@ where
     // See ApiNatives::add_data_property()/AddAccessorProperty() for details.
     let properties_length = ArrayList::length(properties.arrow().arrow().arrow());
     if properties_length == 0 {
-        return MaybeHandle::from_handle::<JSObject>(obj);
+        return MaybeHandle::from_handle(obj);
     }
     let mut properties_count: i32 = 0;
     let mut i: i32 = 0;
     while i < properties_length {
-        let name = direct_handle_tagged::<Tagged<Name>, Name>(
-            cast::<TaggedObject, Tagged<Name>, Name, Object>(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+        let name = direct_handle_tagged::<Name, Tagged<Name>>(
+            cast::<Name, Object, _, Tagged<Name>>(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
                 properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                 i as u32,
             )),
@@ -473,11 +457,11 @@ where
         );
         i = i.wrapping_add(1);
         if is_smi_object(bit) {
-            let details = PropertyDetails::from_smi(cast::<TaggedObject, TaggedSmi, Smi, Object>(bit));
+            let details = PropertyDetails::from_smi(cast::<Smi, Object, _, _>(bit));
             let attributes = details.attributes();
             let kind = details.kind();
             if matches!(kind, PropertyKind::Data) {
-                let prop_data = handle::<TaggedObject, Object>(
+                let prop_data = handle::<Object, TaggedObject>(
                     TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
                         properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                         i as u32,
@@ -485,15 +469,16 @@ where
                     isolate,
                 );
                 i = i.wrapping_add(1);
-                return_on_exception!(define_data_property(
+                // DCHECK((isolate)->has_exception());
+                return_on_exception_2!(define_data_property(
                     isolate,
-                    DirectHandle::<JSObject>::from_handle(obj),
+                    DirectHandle::from_handle(obj),
                     name,
-                    DirectHandle::<Object>::from_handle(prop_data),
+                    DirectHandle::from_handle(prop_data),
                     attributes
                 ));
             } else {
-                let getter = direct_handle_tagged::<TaggedObject, Object>(
+                let getter = direct_handle_tagged::<Object, TaggedObject>(
                     TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
                         properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                         i as u32,
@@ -501,7 +486,7 @@ where
                     isolate,
                 );
                 i = i.wrapping_add(1);
-                let setter = direct_handle_tagged::<TaggedObject, Object>(
+                let setter = direct_handle_tagged::<Object, TaggedObject>(
                     TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
                         properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                         i as u32,
@@ -509,9 +494,10 @@ where
                     isolate,
                 );
                 i = i.wrapping_add(1);
-                return_on_exception!(define_accessor_property(
+                // DCHECK((isolate)->has_exception());
+                return_on_exception_2!(define_accessor_property(
                     isolate,
-                    DirectHandle::<JSObject>::from_handle(obj),
+                    DirectHandle::from_handle(obj),
                     name,
                     getter,
                     setter,
@@ -521,30 +507,32 @@ where
         } else {
             // Intrinsic data property --- Get appropriate value from the current
             // context.
-            let details = PropertyDetails::from_smi(cast::<TaggedObject, TaggedSmi, Smi, Object>(TaggedArrayBase::<
-                ArrayList,
-                Object,
-                HeapObject,
-            >::get(
-                properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
-                i as u32,
-            )));
+            let details =
+                PropertyDetails::from_smi(cast::<Smi, Object, _, _>(
+                    TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                        properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                        i as u32,
+                    ),
+                ));
             i = i.wrapping_add(1);
             let attributes = details.attributes();
+            // DCHECK_EQ(PropertyKind::Data, details.kind());
             let intrinsic = Intrinsic::from_raw(Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
                 properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                 i as u32,
             )) as u32);
             i = i.wrapping_add(1);
-            let prop_data = handle::<TaggedObject, Object>(get_intrinsic(isolate, intrinsic), isolate);
-            return_on_exception!(define_data_property(
+            let prop_data = handle::<Object, TaggedObject>(get_intrinsic(isolate, intrinsic), isolate);
+            // DCHECK((isolate)->has_exception());
+            return_on_exception_2!(define_data_property(
                 isolate,
-                DirectHandle::<JSObject>::from_handle(obj),
+                DirectHandle::from_handle(obj),
                 name,
-                DirectHandle::<Object>::from_handle(prop_data),
+                DirectHandle::from_handle(prop_data),
                 attributes
             ));
         }
+        // DCHECK_LE(i, properties_length);
         properties_count = properties_count.wrapping_add(1);
     }
     check_eq!(
@@ -554,7 +542,7 @@ where
         ),
         c"properties_count == data->number_of_properties()"
     );
-    MaybeHandle::from_handle::<JSObject>(obj)
+    MaybeHandle::from_handle(obj)
 }
 
 pub trait GetParent: Sized {
@@ -569,7 +557,7 @@ pub unsafe fn is_simple_instantiation(
     if !is_js_function_heap_object(new_target.base) {
         return false;
     }
-    let fun = cast::<Tagged<JSReceiver>, Tagged<JSFunction>, JSFunction, JSReceiver>(new_target);
+    let fun = cast::<JSFunction, JSReceiver, _, Tagged<JSFunction>>(new_target);
     if !SharedFunctionInfo::is_api_function(JSFunction::shared(fun.arrow()).arrow()) {
         return false;
     }
@@ -596,8 +584,7 @@ pub unsafe fn instantiate_object(
     let mut should_cache = TemplateInfo::is_cacheable(info.arrow().arrow().arrow() as *const TemplateInfo);
     if !new_target.is_null() {
         if is_simple_instantiation(isolate, info.deref(), new_target.deref()) {
-            constructor =
-                cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(new_target);
+            constructor = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(new_target);
         } else {
             // Disable caching for subclass instantiation.
             should_cache = false;
@@ -608,15 +595,15 @@ pub unsafe fn instantiate_object(
     if should_cache {
         if TemplateInfo::probe_instantiations_cache_as::<JSObject>(
             isolate,
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
-            DirectHandle::<TemplateInfo>::from_direct_handle_object_template_info(info),
+            DirectHandle::from_handle(Isolate::native_context(isolate)),
+            DirectHandle::from_direct_handle_object_template_info(info),
             CachingMode::Limited,
         )
         .to_handle(&raw mut result)
         {
-            return MaybeHandle::from_handle::<JSObject>(Factory::copy_js_object(
+            return MaybeHandle::from_handle(Factory::copy_js_object(
                 Isolate::factory(isolate),
-                DirectHandle::<JSObject>::from_handle(result),
+                DirectHandle::from_handle(result),
             ));
         }
     }
@@ -624,23 +611,22 @@ pub unsafe fn instantiate_object(
         let maybe_constructor_info =
             TaggedObject::from_tagged_impl(ObjectTemplateInfo::constructor(info.arrow().arrow().arrow()).base.base);
         if is_undefined_object(maybe_constructor_info) {
-            constructor = DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate));
+            constructor = DirectHandle::from_handle(Isolate::object_function(isolate));
         } else {
             // Enter a new scope.  Recursion could otherwise create a lot of handles.
             rt::scoped!(HandleScope, scope = HandleScope::new(isolate));
-            let cons_templ = DirectHandle::<FunctionTemplateInfo>::with_object(
-                cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(
-                    maybe_constructor_info,
-                ),
+            let cons_templ = DirectHandle::with_object(
+                cast::<FunctionTemplateInfo, Object, _, Tagged<FunctionTemplateInfo>>(maybe_constructor_info),
                 isolate,
             );
             let mut tmp_constructor = DirectHandle::<JSFunction>::new();
-            if !instantiate_function(isolate, cons_templ, MaybeDirectHandle::<Name>::new())
+            if !instantiate_function(isolate, cons_templ, MaybeDirectHandle::new())
                 .to_direct_handle(&raw mut tmp_constructor)
             {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            constructor = HandleScope::close_and_escape_direct_handle::<JSFunction>(&raw mut scope, tmp_constructor);
+            constructor = HandleScope::close_and_escape::<_, Tagged<JSFunction>>(&raw mut scope, tmp_constructor);
         }
         if new_target.is_null() {
             new_target = DirectHandle::<JSReceiver>::from_direct_handle_js_function(constructor);
@@ -654,41 +640,36 @@ pub unsafe fn instantiate_object(
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper
     };
     let mut object = Handle::<JSObject>::new();
-    if !JSObject::make(constructor, new_target, DirectHandle::<AllocationSite>::new(), new_js_object_type)
-        .to(&raw mut object)
-    {
-        return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    // DCHECK((isolate)->has_exception());
+    assign_return_on_exception_4!(
+        &raw mut object,
+        JSObject::make(constructor, new_target, DirectHandle::new(), new_js_object_type)
+    );
     if is_prototype {
-        JSObject::optimize_as_prototype(DirectHandle::<JSObject>::from_handle(object), true);
+        JSObject::optimize_as_prototype(DirectHandle::from_handle(object), true);
     }
-    if !configure_instance::<ObjectTemplateInfo>(isolate, object, info).to(&raw mut result) {
-        return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    // DCHECK((isolate)->has_exception());
+    assign_return_on_exception_4!(&raw mut result, configure_instance(isolate, object, info));
     if ObjectTemplateInfo::immutable_proto(info.arrow().arrow().arrow()) {
-        JSObject::set_immutable_proto(isolate, DirectHandle::<JSObject>::from_handle(object));
+        JSObject::set_immutable_proto(isolate, DirectHandle::from_handle(object));
     }
     if !is_prototype {
         // Keep prototypes in slow-mode. Let them be lazily turned fast later on.
         // TODO(dcarney): is this necessary?
-        JSObject::migrate_slow_to_fast(
-            DirectHandle::<JSObject>::from_handle(result),
-            0,
-            c"ApiNatives::InstantiateObject".as_ptr(),
-        );
+        JSObject::migrate_slow_to_fast(DirectHandle::from_handle(result), 0, c"ApiNatives::InstantiateObject".as_ptr());
         // Don't cache prototypes.
         if should_cache {
             TemplateInfo::cache_template_instantiation(
                 isolate,
-                DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
-                DirectHandle::<TemplateInfo>::from_direct_handle_object_template_info(info),
+                DirectHandle::from_handle(Isolate::native_context(isolate)),
+                DirectHandle::from_direct_handle_object_template_info(info),
                 CachingMode::Limited,
-                DirectHandle::<Object>::from_handle_js_object(result),
+                DirectHandle::from_handle_js_object(result),
             );
-            result = Factory::copy_js_object(Isolate::factory(isolate), DirectHandle::<JSObject>::from_handle(result));
+            result = Factory::copy_js_object(Isolate::factory(isolate), DirectHandle::from_handle(result));
         }
     }
-    MaybeHandle::from_handle::<JSObject>(result)
+    MaybeHandle::from_handle(result)
 }
 
 pub unsafe fn get_instance_prototype(
@@ -698,33 +679,28 @@ pub unsafe fn get_instance_prototype(
     // Enter a new scope.  Recursion could otherwise create a lot of handles.
     rt::scoped!(HandleScope, scope = HandleScope::new(isolate));
     let mut parent_instance = DirectHandle::<JSFunction>::new();
-    assign_return_on_exception!(
+    assign_return_on_exception_3!(
         &raw mut parent_instance,
         instantiate_function(
             isolate,
-            cast::<DirectHandle<Object>, DirectHandle<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(
-                function_template
-            ),
-            MaybeDirectHandle::<Name>::new()
+            cast::<FunctionTemplateInfo, Object, _, _>(function_template),
+            MaybeDirectHandle::new()
         )
     );
     let mut instance_prototype = Handle::<Object>::new();
     // TODO(cbruni): decide what to do here.
-    if !JSReceiver::get_property(
-        isolate,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_function(parent_instance),
-        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::prototype_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        )),
-    )
-    .to(&raw mut instance_prototype)
-    {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
-    MaybeDirectHandle::from_handle::<Object>(HandleScope::close_and_escape_object_handle(
-        &raw mut scope,
-        instance_prototype,
-    ))
+    assign_return_on_exception!(
+        &raw mut instance_prototype,
+        JSReceiver::get_property(
+            isolate,
+            DirectHandle::from_direct_handle_js_function(parent_instance),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::prototype_string(Isolate::factory(
+                isolate
+            )
+                as *mut FactoryBase<Factory>))
+        )
+    );
+    MaybeDirectHandle::from_handle(HandleScope::close_and_escape::<_, TaggedObject>(&raw mut scope, instance_prototype))
 }
 
 pub unsafe fn instantiate_function_native_context(
@@ -739,17 +715,12 @@ pub unsafe fn instantiate_function_native_context(
         if TemplateInfo::probe_instantiations_cache_as::<JSObject>(
             isolate,
             native_context,
-            DirectHandle::<TemplateInfo>::from_direct_handle_function_template_info(info),
+            DirectHandle::from_direct_handle_function_template_info(info),
             CachingMode::Unlimited,
         )
         .to_handle(&raw mut result)
         {
-            return MaybeHandle::from_handle::<JSFunction>(cast::<
-                Handle<JSObject>,
-                Handle<JSFunction>,
-                JSFunction,
-                JSObject,
-            >(result));
+            return MaybeHandle::from_handle(cast::<JSFunction, JSObject, _, Handle<JSFunction>>(result));
         }
     }
     let mut prototype = DirectHandle::<Object>::new();
@@ -770,7 +741,7 @@ pub unsafe fn instantiate_function_native_context(
             if is_undefined_object(protoype_provider_templ.deref_object()) {
                 prototype = DirectHandle::<Object>::from_handle_js_object(Factory::new_js_object(
                     Isolate::factory(isolate),
-                    direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
+                    direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(
                         Context::object_function(native_context.arrow().arrow().arrow() as *const Context),
                         isolate,
                     ),
@@ -778,16 +749,18 @@ pub unsafe fn instantiate_function_native_context(
                     NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                 ));
             } else if !get_instance_prototype(isolate, protoype_provider_templ).to(&raw mut prototype) {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
             }
         } else if !instantiate_object(
             isolate,
-            cast::<DirectHandle<Object>, DirectHandle<ObjectTemplateInfo>, ObjectTemplateInfo, Object>(prototype_templ),
-            DirectHandle::<JSReceiver>::new(),
+            cast::<ObjectTemplateInfo, Object, _, _>(prototype_templ),
+            DirectHandle::new(),
             true,
         )
-        .to_direct_handle_2::<Object>(&raw mut prototype)
+        .to_direct_handle_2(&raw mut prototype)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let parent = DirectHandle::<Object>::with_object_object(
@@ -798,13 +771,14 @@ pub unsafe fn instantiate_function_native_context(
         );
         if !is_undefined_object(parent.deref_object()) {
             let mut parent_prototype = DirectHandle::<Object>::new();
-            if !get_instance_prototype(isolate, parent).to(&raw mut parent_prototype) {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception_4!(&raw mut parent_prototype, get_instance_prototype(isolate, parent));
             let mut checked_parent_prototype = DirectHandle::<JSPrototype>::new();
             check!(
-                try_cast_object_direct_handle::<
-                    JSPrototype,
+                try_cast_direct_handle::<
+                    _,
+                    _,
+                    TaggedObject,
                     CastTraitsImpl<JSReceiver>,
                     CastTraitsJSReceiver,
                     CastTraitsImpl<Null>,
@@ -812,11 +786,7 @@ pub unsafe fn instantiate_function_native_context(
                 >(parent_prototype, &raw mut checked_parent_prototype),
                 c"TryCast(parent_prototype, &checked_parent_prototype)"
             );
-            JSObject::force_set_prototype(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(prototype),
-                checked_parent_prototype,
-            );
+            JSObject::force_set_prototype(isolate, cast::<JSObject, Object, _, _>(prototype), checked_parent_prototype);
         }
     }
     let mut function_type = instance_types::JS_SPECIAL_API_OBJECT_TYPE;
@@ -825,6 +795,7 @@ pub unsafe fn instantiate_function_native_context(
         && is_undefined(FunctionTemplateInfo::get_indexed_property_handler(info.arrow().arrow().arrow()).base)
     {
         function_type = instance_types::JS_API_OBJECT_TYPE;
+        rt::dcheck!(is_js_api_object(function_type));
     }
     let function = ApiNatives::create_api_function(isolate, native_context, info, prototype, function_type, maybe_name);
     if should_cache {
@@ -832,28 +803,25 @@ pub unsafe fn instantiate_function_native_context(
         TemplateInfo::cache_template_instantiation(
             isolate,
             native_context,
-            DirectHandle::<TemplateInfo>::from_direct_handle_function_template_info(info),
+            DirectHandle::from_direct_handle_function_template_info(info),
             CachingMode::Unlimited,
-            DirectHandle::<Object>::from_handle_js_function(function),
+            DirectHandle::from_handle_js_function(function),
         );
     }
-    let mut result = MaybeDirectHandle::<JSObject>::from_maybe_handle(configure_instance::<FunctionTemplateInfo>(
-        isolate,
-        Handle::<JSObject>::from_handle::<JSFunction>(function),
-        info,
-    ));
+    let mut result =
+        MaybeDirectHandle::from_maybe_handle(configure_instance(isolate, Handle::from_handle(function), info));
     if result.is_null() {
         // Uncache on error.
         TemplateInfo::uncache_template_instantiation(
             isolate,
             native_context,
-            DirectHandle::<TemplateInfo>::from_direct_handle_function_template_info(info),
+            DirectHandle::from_direct_handle_function_template_info(info),
             CachingMode::Unlimited,
         );
         return MaybeHandle::new();
     }
     FunctionTemplateInfo::set_published(info.arrow().arrow().arrow(), true);
-    MaybeHandle::from_handle::<JSFunction>(function)
+    MaybeHandle::from_handle(function)
 }
 
 pub unsafe fn add_property_to_property_list(
@@ -867,8 +835,8 @@ pub unsafe fn add_property_to_property_list(
     let mut list: DirectHandle<ArrayList> = if is_undefined_object(maybe_list) {
         ArrayList::make_isolate(isolate, data.size() as u32, AllocationType::Old)
     } else {
-        direct_handle_tagged::<Tagged<ArrayList>, ArrayList>(
-            cast::<TaggedObject, Tagged<ArrayList>, ArrayList, Object>(maybe_list),
+        direct_handle_tagged::<ArrayList, Tagged<ArrayList>>(
+            cast::<ArrayList, Object, _, Tagged<ArrayList>>(maybe_list),
             isolate,
         )
     };
@@ -878,7 +846,7 @@ pub unsafe fn add_property_to_property_list(
     );
     for mut value in rt::values(data.begin(), data.end()) {
         if value.is_null() {
-            value = DirectHandle::<Object>::from_handle(cast::<Handle<Undefined>, Handle<Object>, Object, Undefined>(
+            value = DirectHandle::from_handle(cast::<Object, Undefined, _, Handle<Object>>(
                 FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
             ));
         }
@@ -886,7 +854,7 @@ pub unsafe fn add_property_to_property_list(
     }
     TemplateInfoWithProperties::set_property_list(
         info.arrow().arrow().arrow(),
-        <TaggedUnion<Union<ArrayList, Undefined>>>::from_tagged::<ArrayList>(list.deref()),
+        TaggedUnion::from_tagged(list.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
 }
@@ -906,17 +874,17 @@ impl ApiNatives {
         let func_template = FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             length,
             ConstructorBehavior::Throw,
             side_effect_type,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const func_template))
+        Utils::open_direct_handle_function_template(Local::deref(&raw const func_template))
     }
 
     pub unsafe fn instantiate_function_native_context(
@@ -950,16 +918,13 @@ impl ApiNatives {
     pub unsafe fn instantiate_remote_object(data: DirectHandle<ObjectTemplateInfo>) -> MaybeHandle<JSObject> {
         let isolate = Isolate::Current();
         rt::object!(invoke_scope = InvokeScope::construct(isolate));
-        let constructor = DirectHandle::<FunctionTemplateInfo>::with_object(
-            cast::<
-                TaggedUnion<Union<FunctionTemplateInfo, Undefined>>,
-                Tagged<FunctionTemplateInfo>,
-                FunctionTemplateInfo,
-                Union<FunctionTemplateInfo, Undefined>,
-            >(ObjectTemplateInfo::constructor(data.arrow().arrow().arrow())),
+        let constructor = DirectHandle::with_object(
+            cast::<FunctionTemplateInfo, Union<FunctionTemplateInfo, Undefined>, _, Tagged<FunctionTemplateInfo>>(
+                ObjectTemplateInfo::constructor(data.arrow().arrow().arrow()),
+            ),
             isolate,
         );
-        let object_map = DirectHandle::<Map>::from_handle(Factory::new_contextless_map(
+        let object_map = DirectHandle::from_handle(Factory::new_contextless_map(
             Isolate::factory(isolate),
             instance_types::JS_SPECIAL_API_OBJECT_TYPE,
             JSSpecialObject::HEADER_SIZE.wrapping_add(
@@ -981,17 +946,17 @@ impl ApiNatives {
             Isolate::factory(isolate),
             object_map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::force_set_prototype(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
-            DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            DirectHandle::from_handle(object),
+            DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )),
         );
-        MaybeHandle::from_handle::<JSObject>(object)
+        MaybeHandle::from_handle(object)
     }
 
     pub unsafe fn add_data_property(
@@ -1004,20 +969,20 @@ impl ApiNatives {
         if is_string_heap_object(name.deref().base) {
             name = DirectHandle::<Name>::from_direct_handle(Factory::internalize_string_direct_handle_string(
                 Isolate::factory(isolate),
-                cast::<DirectHandle<Name>, DirectHandle<String>, String, Name>(name),
+                cast::<String, Name, _, _>(name),
             ));
         }
         let details =
             PropertyDetails::with_kind_and_constness(PropertyKind::Data, attributes, PropertyConstness::Mutable, 0);
         let mut data: [DirectHandle<Object>; 3] = [
             DirectHandle::<Object>::from_direct_handle_name(name),
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 details.as_smi(),
                 isolate,
             )),
             value,
         ];
-        add_property_to_property_list(isolate, info, vector_of_array_ref::<DirectHandle<Object>, 3>(&raw mut data));
+        add_property_to_property_list(isolate, info, vector_of_array_ref(&raw mut data));
     }
 
     pub unsafe fn add_data_property_intrinsic(
@@ -1030,10 +995,10 @@ impl ApiNatives {
         if is_string_heap_object(name.deref().base) {
             name = DirectHandle::<Name>::from_direct_handle(Factory::internalize_string_direct_handle_string(
                 Isolate::factory(isolate),
-                cast::<DirectHandle<Name>, DirectHandle<String>, String, Name>(name),
+                cast::<String, Name, _, _>(name),
             ));
         }
-        let value = direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(intrinsic as i32), isolate);
+        let value = direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(intrinsic as i32), isolate);
         let intrinsic_marker =
             FactoryBase::<Factory>::true_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
         let details =
@@ -1041,13 +1006,13 @@ impl ApiNatives {
         let mut data: [DirectHandle<Object>; 4] = [
             DirectHandle::<Object>::from_direct_handle_name(name),
             DirectHandle::<Object>::from_handle_true(intrinsic_marker),
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 details.as_smi(),
                 isolate,
             )),
             DirectHandle::<Object>::from_direct_handle_smi(value),
         ];
-        add_property_to_property_list(isolate, info, vector_of_array_ref::<DirectHandle<Object>, 4>(&raw mut data));
+        add_property_to_property_list(isolate, info, vector_of_array_ref(&raw mut data));
     }
 
     pub unsafe fn add_accessor_property(
@@ -1061,7 +1026,7 @@ impl ApiNatives {
         if is_string_heap_object(name.deref().base) {
             name = DirectHandle::<Name>::from_direct_handle(Factory::internalize_string_direct_handle_string(
                 Isolate::factory(isolate),
-                cast::<DirectHandle<Name>, DirectHandle<String>, String, Name>(name),
+                cast::<String, Name, _, _>(name),
             ));
         }
         if !getter.is_null() {
@@ -1074,14 +1039,14 @@ impl ApiNatives {
             PropertyDetails::with_kind_and_constness(PropertyKind::Accessor, attributes, PropertyConstness::Mutable, 0);
         let mut data: [DirectHandle<Object>; 4] = [
             DirectHandle::<Object>::from_direct_handle_name(name),
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 details.as_smi(),
                 isolate,
             )),
             DirectHandle::<Object>::from_direct_handle_function_template_info(getter),
             DirectHandle::<Object>::from_direct_handle_function_template_info(setter),
         ];
-        add_property_to_property_list(isolate, info, vector_of_array_ref::<DirectHandle<Object>, 4>(&raw mut data));
+        add_property_to_property_list(isolate, info, vector_of_array_ref(&raw mut data));
     }
 
     pub unsafe fn add_native_data_property(
@@ -1095,8 +1060,8 @@ impl ApiNatives {
         let mut list: DirectHandle<ArrayList> = if is_undefined_object(maybe_list) {
             ArrayList::make_isolate(isolate, 1, AllocationType::Old)
         } else {
-            direct_handle_tagged::<Tagged<ArrayList>, ArrayList>(
-                cast::<TaggedObject, Tagged<ArrayList>, ArrayList, Object>(maybe_list),
+            direct_handle_tagged::<ArrayList, Tagged<ArrayList>>(
+                cast::<ArrayList, Object, _, Tagged<ArrayList>>(maybe_list),
                 isolate,
             )
         };
@@ -1108,7 +1073,7 @@ impl ApiNatives {
         );
         TemplateInfoWithProperties::set_property_accessors(
             info.arrow().arrow().arrow(),
-            <TaggedUnion<Union<ArrayList, Undefined>>>::from_tagged::<ArrayList>(list.deref()),
+            TaggedUnion::from_tagged(list.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -1121,10 +1086,11 @@ impl ApiNatives {
         type_: InstanceType,
         maybe_name: MaybeDirectHandle<Name>,
     ) -> Handle<JSFunction> {
-        let shared = DirectHandle::<SharedFunctionInfo>::from_handle(
-            FunctionTemplateInfo::get_or_create_shared_function_info_isolate(isolate, obj, maybe_name),
-        );
+        let shared = DirectHandle::from_handle(FunctionTemplateInfo::get_or_create_shared_function_info_isolate(
+            isolate, obj, maybe_name,
+        ));
         // To simplify things, API functions always have shared name.
+        // DCHECK(shared->has_shared_name());
         let result: Handle<JSFunction> = {
             rt::local!(
                 t = JSFunctionBuilder::construct(
@@ -1136,10 +1102,15 @@ impl ApiNatives {
             JSFunctionBuilder::build(t)
         };
         if FunctionTemplateInfo::remove_prototype(obj.arrow().arrow().arrow()) {
+            // DCHECK(prototype.is_null());
+            // DCHECK(result->shared()->is_api_function());
+            // DCHECK(!IsConstructor(*result));
+            // DCHECK(!result->has_prototype_slot());
             return result;
         }
         // Down from here is only valid for API functions that can be used as a
         // constructor (don't set the "remove prototype" flag).
+        // DCHECK(result->has_prototype_slot());
         if FunctionTemplateInfo::read_only_prototype(obj.arrow().arrow().arrow()) {
             HeapObject::set_map(
                 result.arrow().arrow() as *mut HeapObject,
@@ -1150,30 +1121,27 @@ impl ApiNatives {
         if is_the_hole_object(prototype.deref_object()) {
             prototype = DirectHandle::<Object>::from_direct_handle_js_object(Factory::new_function_prototype(
                 Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::from_handle(result),
+                DirectHandle::from_handle(result),
             ));
         } else if is_undefined(FunctionTemplateInfo::get_prototype_provider_template(obj.arrow().arrow().arrow()).base)
         {
             JSObject::add_property(
                 isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(prototype),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::constructor_string(
+                cast::<JSObject, Object, _, _>(prototype),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::constructor_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_handle_js_function(result),
+                DirectHandle::from_handle_js_function(result),
                 DONT_ENUM,
             );
         }
         let mut embedder_field_count: i32 = 0;
         let mut immutable_proto = false;
         if !is_undefined(FunctionTemplateInfo::get_instance_template(obj.arrow().arrow().arrow()).base) {
-            let get_instance_template = DirectHandle::<ObjectTemplateInfo>::with_object(
-                cast::<
-                    TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
-                    Tagged<ObjectTemplateInfo>,
-                    ObjectTemplateInfo,
-                    Union<Undefined, ObjectTemplateInfo>,
-                >(FunctionTemplateInfo::get_instance_template(obj.arrow().arrow().arrow())),
+            let get_instance_template = DirectHandle::with_object(
+                cast::<ObjectTemplateInfo, Union<Undefined, ObjectTemplateInfo>, _, Tagged<ObjectTemplateInfo>>(
+                    FunctionTemplateInfo::get_instance_template(obj.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
             embedder_field_count =
@@ -1181,9 +1149,10 @@ impl ApiNatives {
             immutable_proto = ObjectTemplateInfo::immutable_proto(get_instance_template.arrow().arrow().arrow());
         }
         // JSFunction requires information about the prototype slot.
+        rt::dcheck!(!is_js_function(type_));
         let instance_size = JSObject::get_header_size_instance_type(type_)
             .wrapping_add(EMBEDDER_DATA_SLOT_SIZE.wrapping_mul(embedder_field_count));
-        let map = cast::<DirectHandle<ExtendedMap>, DirectHandle<JSInterceptorMap>, JSInterceptorMap, ExtendedMap>(
+        let map = cast::<JSInterceptorMap, ExtendedMap, _, DirectHandle<JSInterceptorMap>>(
             Factory::new_contextful_map_native_context_extended_map_kind(
                 Isolate::factory(isolate),
                 native_context,
@@ -1204,38 +1173,28 @@ impl ApiNatives {
             Map::set_may_have_interesting_properties(map.arrow().arrow().arrow() as *mut Map, true);
             JSInterceptorMap::set_named_interceptor(
                 map.arrow().arrow().arrow(),
-                cast::<
-                    TaggedUnion<Union<Undefined, InterceptorInfo>>,
-                    Tagged<InterceptorInfo>,
-                    InterceptorInfo,
-                    Union<Undefined, InterceptorInfo>,
-                >(maybe_interceptor),
+                cast::<InterceptorInfo, Union<Undefined, InterceptorInfo>, _, _>(maybe_interceptor),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
             JSInterceptorMap::set_named_interceptor(
                 map.arrow().arrow().arrow(),
-                <Tagged<InterceptorInfo>>::from_tagged_read_only(
-                    ReadOnlyRoots::from_isolate(isolate).noop_named_interceptor_info(),
-                ),
+                Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).noop_named_interceptor_info()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
         maybe_interceptor = FunctionTemplateInfo::get_indexed_property_handler(obj.arrow().arrow().arrow());
         if !is_undefined(maybe_interceptor.base) {
             Map::set_has_indexed_interceptor(map.arrow().arrow().arrow() as *mut Map, true);
-            let info = cast::<
-                TaggedUnion<Union<Undefined, InterceptorInfo>>,
-                Tagged<InterceptorInfo>,
-                InterceptorInfo,
-                Union<Undefined, InterceptorInfo>,
-            >(maybe_interceptor);
+            let info = cast::<InterceptorInfo, Union<Undefined, InterceptorInfo>, _, Tagged<InterceptorInfo>>(
+                maybe_interceptor,
+            );
             JSInterceptorMap::set_indexed_interceptor(
                 map.arrow().arrow().arrow(),
                 info,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            if V8_FLAGS.fast_api_iterable_to_list.to_bool()
+            if V8_FLAGS.fast_api_iterable_to_list.to_value()
                 && InterceptorInfo::has_indexed_iterable_to_list(info.arrow())
             {
                 let is_valid = !FunctionTemplateInfo::needs_access_check(obj.arrow().arrow().arrow())
@@ -1245,10 +1204,10 @@ impl ApiNatives {
                     && is_array_list(
                         TemplateInfoWithProperties::property_list(
                             cast::<
-                                TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
-                                Tagged<ObjectTemplateInfo>,
                                 ObjectTemplateInfo,
                                 Union<Undefined, ObjectTemplateInfo>,
+                                _,
+                                Tagged<ObjectTemplateInfo>,
                             >(FunctionTemplateInfo::get_prototype_template(
                                 obj.arrow().arrow().arrow(),
                             ))
@@ -1256,6 +1215,9 @@ impl ApiNatives {
                         )
                         .base,
                     );
+                // DCHECK(!obj->needs_access_check());
+                // DCHECK(is_object_template_info(obj->get_prototype_template()));
+                // DCHECK(is_array_list(Cast<ObjectTemplateInfo>(obj->get_prototype_template()) ->property_list()));
                 if is_valid {
                     JSInterceptorMap::set_supports_fast_iterable_to_list(map.arrow().arrow().arrow(), true);
                 }
@@ -1263,9 +1225,7 @@ impl ApiNatives {
         } else {
             JSInterceptorMap::set_indexed_interceptor(
                 map.arrow().arrow().arrow(),
-                <Tagged<InterceptorInfo>>::from_tagged_read_only(
-                    ReadOnlyRoots::from_isolate(isolate).noop_indexed_interceptor_info(),
-                ),
+                Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).noop_indexed_interceptor_info()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
@@ -1273,9 +1233,7 @@ impl ApiNatives {
         // first usage.
         JSInterceptorMap::set_fast_case_validity_cell(
             map.arrow().arrow().arrow(),
-            <Tagged<Cell>>::from_tagged_read_only(
-                ReadOnlyRoots::from_isolate(isolate).invalid_prototype_validity_cell(),
-            ),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).invalid_prototype_validity_cell()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // Mark as undetectable if needed.
@@ -1312,14 +1270,9 @@ impl ApiNatives {
         }
         JSFunction::set_initial_map(
             isolate,
-            DirectHandle::<JSFunction>::from_handle(result),
+            DirectHandle::from_handle(result),
             DirectHandle::<Map>::from_direct_handle_js_interceptor_map(map),
-            DirectHandle::<JSPrototype>::from_direct_handle_js_object(cast::<
-                DirectHandle<Object>,
-                DirectHandle<JSObject>,
-                JSObject,
-                Object,
-            >(prototype)),
+            DirectHandle::from_direct_handle_js_object(cast::<JSObject, Object, _, _>(prototype)),
         );
         result
     }

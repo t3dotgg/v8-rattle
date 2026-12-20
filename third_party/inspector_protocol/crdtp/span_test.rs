@@ -4,9 +4,10 @@
 //
 // From third_party/inspector_protocol/crdtp/span_test.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::fwd::DYNAMIC_EXTENT;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
     UniquePtrSpanComparisonsByteWiseLexicographicalOrderTest, UniquePtrSpanFromTestFromConstCharAndLiteralTest,
     UniquePtrSpanFromTestFromVectorImplicitTest, UniquePtrSpanFromTestFromVectorUint8AndUint16Test, allocator,
@@ -17,7 +18,7 @@ use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_2, expect_false_4, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -42,7 +43,7 @@ use crate::third_party::inspector_protocol::crdtp::span::{
 #[derive(Clone, Copy)]
 pub struct SpanTest<T> {
     pub base: Test,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl SpanTest<u8> {
@@ -76,12 +77,12 @@ pub struct SpanTestVtable<T> {
     pub tear_down: unsafe fn(*mut SpanTest<T>),
     pub test_body: unsafe fn(*mut SpanTest<T>),
     pub setup: unsafe fn(*mut SpanTest<T>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static SPAN_TEST_U8_VTABLE: rt::Const<(rt::VTable<SpanTestVtable<u8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpanTestVtable::<u8> {
         destroy: SpanTest::<u8>::destroy,
         delete: |p0| unsafe {
@@ -92,13 +93,13 @@ pub static SPAN_TEST_U8_VTABLE: rt::Const<(rt::VTable<SpanTestVtable<u8>>,)> = r
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: |p0| rt::pure_virtual(),
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static SPAN_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestVtable<u16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpanTestVtable::<u16> {
         destroy: SpanTest::<u16>::destroy,
         delete: |p0| unsafe {
@@ -109,7 +110,7 @@ pub static SPAN_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestVtable<u16>>,)> =
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: |p0| rt::pure_virtual(),
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -117,7 +118,7 @@ pub static SPAN_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestVtable<u16>>,)> =
 #[derive(Clone, Copy)]
 pub struct SpanTestEmptyTest<gtest_TypeParam_> {
     pub base: SpanTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 impl SpanTestEmptyTest<u8> {
@@ -127,144 +128,20 @@ impl SpanTestEmptyTest<u8> {
         (*this).base.base.vptr = rt::table!(SPAN_TEST_EMPTY_TEST_U8_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        let empty = span::<u8, *const u8>::new();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(empty.empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
-                        23,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"empty.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"empty.size()".as_ptr(),
-                &0,
-                &empty.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                        24,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"empty.size_bytes()".as_ptr(),
-                &0,
-                &empty.size_bytes_u8(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                        25,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<__wrap_iter<*const u8>, __wrap_iter<*const u8>>(
-                &raw mut gtest_ar,
-                c"empty.begin()".as_ptr(),
-                c"empty.end()".as_ptr(),
-                &empty.begin(),
-                &empty.end(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                        26,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { SpanTest::<u8>::destroy(this as *mut SpanTest<u8>); }
 }
 
-impl SpanTestEmptyTest<u16> {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        SpanTest::<u16>::construct(this as *mut SpanTest<u16>);
-        (*this).base.base.vptr = rt::table!(SPAN_TEST_EMPTY_TEST_U16_VTABLE);
-    }
-
+impl<gtest_TypeParam_: Copy> SpanTestEmptyTest<gtest_TypeParam_> {
     pub unsafe fn test_body(this: *mut Self) {
-        let empty = span::<u16, *const u16>::new();
+        let empty = span::<gtest_TypeParam_, *const gtest_TypeParam_>::new();
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(empty.empty()),
+                    assertion_result: AssertionResult::from_bool_2(empty.empty()),
                     expected_result: true
                 }
             );
@@ -280,7 +157,7 @@ impl SpanTestEmptyTest<u16> {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         23,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -297,13 +174,7 @@ impl SpanTestEmptyTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"empty.size()".as_ptr(),
-                &0,
-                &empty.size(),
-            );
+            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"empty.size()".as_ptr(), &0, &empty.size());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -324,7 +195,7 @@ impl SpanTestEmptyTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"empty.size_bytes()".as_ptr(),
@@ -351,7 +222,7 @@ impl SpanTestEmptyTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<__wrap_iter<*const u16>, __wrap_iter<*const u16>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"empty.begin()".as_ptr(),
                 c"empty.end()".as_ptr(),
@@ -377,6 +248,16 @@ impl SpanTestEmptyTest<u16> {
             }
         }
     }
+}
+
+impl SpanTestEmptyTest<u16> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        SpanTest::<u16>::construct(this as *mut SpanTest<u16>);
+        (*this).base.base.vptr = rt::table!(SPAN_TEST_EMPTY_TEST_U16_VTABLE);
+    }
+
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { SpanTest::<u16>::destroy(this as *mut SpanTest<u16>); }
@@ -392,7 +273,7 @@ pub unsafe fn start_gtest_span_test_empty_registered() {
         TypeParameterizedTest::<Types<u8, u16>>::register_str::<SpanTestEmptyTest<u8>, SpanTestEmptyTest<u16>>(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -419,13 +300,13 @@ pub struct SpanTestEmptyTestVtable<gtest_TypeParam_> {
     pub tear_down: unsafe fn(*mut SpanTestEmptyTest<gtest_TypeParam_>),
     pub test_body: unsafe fn(*mut SpanTestEmptyTest<gtest_TypeParam_>),
     pub setup: unsafe fn(*mut SpanTestEmptyTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 pub static SPAN_TEST_EMPTY_TEST_U8_VTABLE: rt::Const<(rt::VTable<SpanTestEmptyTestVtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SpanTestEmptyTestVtable::<u8> {
             destroy: SpanTestEmptyTest::<u8>::destroy,
             delete: |p0| unsafe {
@@ -434,16 +315,16 @@ pub static SPAN_TEST_EMPTY_TEST_U8_VTABLE: rt::Const<(rt::VTable<SpanTestEmptyTe
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SpanTestEmptyTest::<u8>::test_body,
+            test_body: SpanTestEmptyTest::<u8>::test_body_by_pointer,
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static SPAN_TEST_EMPTY_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestEmptyTestVtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SpanTestEmptyTestVtable::<u16> {
             destroy: SpanTestEmptyTest::<u16>::destroy,
             delete: |p0| unsafe {
@@ -452,9 +333,9 @@ pub static SPAN_TEST_EMPTY_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestEmptyT
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SpanTestEmptyTest::<u16>::test_body,
+            test_body: SpanTestEmptyTest::<u16>::test_body_by_pointer,
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -462,7 +343,7 @@ pub static SPAN_TEST_EMPTY_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestEmptyT
 #[derive(Clone, Copy)]
 pub struct SpanTestSingleItemTest<gtest_TypeParam_> {
     pub base: SpanTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 impl SpanTestSingleItemTest<u8> {
@@ -474,12 +355,12 @@ impl SpanTestSingleItemTest<u8> {
 
     pub unsafe fn test_body(this: *mut Self) {
         let mut single_item: u8 = 42;
-        let singular = span::<u8, *const u8>::with_first_ptr(&raw mut single_item, 1);
+        let singular = span::with_first_ptr(&raw mut single_item, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(singular.empty()),
+                    assertion_result: AssertionResult::from_bool_2(singular.empty()),
                     expected_result: false
                 }
             );
@@ -495,7 +376,7 @@ impl SpanTestSingleItemTest<u8> {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -512,7 +393,7 @@ impl SpanTestSingleItemTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"singular.size()".as_ptr(),
@@ -539,12 +420,12 @@ impl SpanTestSingleItemTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"sizeof(TypeParam)".as_ptr(),
                 c"singular.size_bytes()".as_ptr(),
                 &size_of::<u8>(),
-                &singular.size_bytes_u8(),
+                &singular.size_bytes(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -564,36 +445,16 @@ impl SpanTestSingleItemTest<u8> {
                 }
             }
         }
+        expect_eq_2!(
+            &singular.begin().add(1),
+            &singular.end(),
+            c"singular.begin() + 1",
+            c"singular.end()",
+            c"../../third_party/inspector_protocol/crdtp/span_test.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<__wrap_iter<*const u8>, __wrap_iter<*const u8>>(
-                &raw mut gtest_ar,
-                c"singular.begin() + 1".as_ptr(),
-                c"singular.end()".as_ptr(),
-                &singular.begin().add(1),
-                &singular.end(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                        35,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"42".as_ptr(),
                 c"singular[0]".as_ptr(),
@@ -633,12 +494,12 @@ impl SpanTestSingleItemTest<u16> {
 
     pub unsafe fn test_body(this: *mut Self) {
         let mut single_item: u16 = 42;
-        let singular = span::<u16, *const u16>::with_first_ptr(&raw mut single_item, 1);
+        let singular = span::with_first_ptr(&raw mut single_item, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(singular.empty()),
+                    assertion_result: AssertionResult::from_bool_2(singular.empty()),
                     expected_result: false
                 }
             );
@@ -654,7 +515,7 @@ impl SpanTestSingleItemTest<u16> {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -671,7 +532,7 @@ impl SpanTestSingleItemTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"singular.size()".as_ptr(),
@@ -698,7 +559,7 @@ impl SpanTestSingleItemTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"sizeof(TypeParam)".as_ptr(),
                 c"singular.size_bytes()".as_ptr(),
@@ -723,36 +584,16 @@ impl SpanTestSingleItemTest<u16> {
                 }
             }
         }
+        expect_eq_2!(
+            &singular.begin().add(1),
+            &singular.end(),
+            c"singular.begin() + 1",
+            c"singular.end()",
+            c"../../third_party/inspector_protocol/crdtp/span_test.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<__wrap_iter<*const u16>, __wrap_iter<*const u16>>(
-                &raw mut gtest_ar,
-                c"singular.begin() + 1".as_ptr(),
-                c"singular.end()".as_ptr(),
-                &singular.begin().add(1),
-                &singular.end(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                        35,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"42".as_ptr(),
                 c"singular[0]".as_ptr(),
@@ -793,7 +634,7 @@ pub unsafe fn start_gtest_span_test_single_item_registered() {
         TypeParameterizedTest::<Types<u8, u16>>::register_str::<SpanTestSingleItemTest<u8>, SpanTestSingleItemTest<u16>>(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -820,13 +661,13 @@ pub struct SpanTestSingleItemTestVtable<gtest_TypeParam_> {
     pub tear_down: unsafe fn(*mut SpanTestSingleItemTest<gtest_TypeParam_>),
     pub test_body: unsafe fn(*mut SpanTestSingleItemTest<gtest_TypeParam_>),
     pub setup: unsafe fn(*mut SpanTestSingleItemTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 pub static SPAN_TEST_SINGLE_ITEM_TEST_U8_VTABLE: rt::Const<(rt::VTable<SpanTestSingleItemTestVtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SpanTestSingleItemTestVtable::<u8> {
             destroy: SpanTestSingleItemTest::<u8>::destroy,
             delete: |p0| unsafe {
@@ -837,14 +678,14 @@ pub static SPAN_TEST_SINGLE_ITEM_TEST_U8_VTABLE: rt::Const<(rt::VTable<SpanTestS
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
             test_body: SpanTestSingleItemTest::<u8>::test_body,
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static SPAN_TEST_SINGLE_ITEM_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestSingleItemTestVtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SpanTestSingleItemTestVtable::<u16> {
             destroy: SpanTestSingleItemTest::<u16>::destroy,
             delete: |p0| unsafe {
@@ -855,7 +696,7 @@ pub static SPAN_TEST_SINGLE_ITEM_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTest
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
             test_body: SpanTestSingleItemTest::<u16>::test_body,
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -863,7 +704,7 @@ pub static SPAN_TEST_SINGLE_ITEM_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTest
 #[derive(Clone, Copy)]
 pub struct SpanTestFiveItemsTest<gtest_TypeParam_> {
     pub base: SpanTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 impl SpanTestFiveItemsTest<u8> {
@@ -874,14 +715,13 @@ impl SpanTestFiveItemsTest<u8> {
     }
 
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u8, allocator<u8>>, test_input = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[31, 32, 33, 34, 35])));
-        let five_items =
-            span::<u8, *const u8>::with_first_ptr(vector::<u8, allocator<u8>>::data_mut(&raw mut test_input), 5);
+        rt::scoped!(vector<u8, allocator<u8>>, test_input = vector::from_initializer_list(initializer_list::<u8>::of(&[31, 32, 33, 34, 35])));
+        let five_items = span::with_first_ptr(vector::data_mut(&raw mut test_input), 5);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(five_items.empty()),
+                    assertion_result: AssertionResult::from_bool_2(five_items.empty()),
                     expected_result: false
                 }
             );
@@ -897,7 +737,7 @@ impl SpanTestFiveItemsTest<u8> {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         42,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -914,7 +754,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"5u".as_ptr(),
                 c"five_items.size()".as_ptr(),
@@ -941,12 +781,12 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"sizeof(TypeParam) * 5".as_ptr(),
                 c"five_items.size_bytes()".as_ptr(),
                 &(size_of::<u8>() * 5),
-                &five_items.size_bytes_u8(),
+                &five_items.size_bytes(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -968,7 +808,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<__wrap_iter<*const u8>, __wrap_iter<*const u8>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"five_items.begin() + 5".as_ptr(),
                 c"five_items.end()".as_ptr(),
@@ -995,7 +835,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"31".as_ptr(),
                 c"five_items[0]".as_ptr(),
@@ -1022,7 +862,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"32".as_ptr(),
                 c"five_items[1]".as_ptr(),
@@ -1049,7 +889,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"33".as_ptr(),
                 c"five_items[2]".as_ptr(),
@@ -1076,7 +916,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"34".as_ptr(),
                 c"five_items[3]".as_ptr(),
@@ -1103,7 +943,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"35".as_ptr(),
                 c"five_items[4]".as_ptr(),
@@ -1131,7 +971,7 @@ impl SpanTestFiveItemsTest<u8> {
         let three_items = five_items.subspan(2, DYNAMIC_EXTENT);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3u".as_ptr(),
                 c"three_items.size()".as_ptr(),
@@ -1158,7 +998,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"33".as_ptr(),
                 c"three_items[0]".as_ptr(),
@@ -1185,7 +1025,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"34".as_ptr(),
                 c"three_items[1]".as_ptr(),
@@ -1212,7 +1052,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"35".as_ptr(),
                 c"three_items[2]".as_ptr(),
@@ -1240,7 +1080,7 @@ impl SpanTestFiveItemsTest<u8> {
         let two_items = five_items.subspan(2, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"two_items.size()".as_ptr(),
@@ -1267,7 +1107,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"33".as_ptr(),
                 c"two_items[0]".as_ptr(),
@@ -1294,7 +1134,7 @@ impl SpanTestFiveItemsTest<u8> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"34".as_ptr(),
                 c"two_items[1]".as_ptr(),
@@ -1333,14 +1173,13 @@ impl SpanTestFiveItemsTest<u16> {
     }
 
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u16, allocator<u16>>, test_input = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::<u16>::of(&[31, 32, 33, 34, 35])));
-        let five_items =
-            span::<u16, *const u16>::with_first_ptr(vector::<u16, allocator<u16>>::data_mut(&raw mut test_input), 5);
+        rt::scoped!(vector<u16, allocator<u16>>, test_input = vector::from_initializer_list(initializer_list::<u16>::of(&[31, 32, 33, 34, 35])));
+        let five_items = span::with_first_ptr(vector::data_mut(&raw mut test_input), 5);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(five_items.empty()),
+                    assertion_result: AssertionResult::from_bool_2(five_items.empty()),
                     expected_result: false
                 }
             );
@@ -1356,7 +1195,7 @@ impl SpanTestFiveItemsTest<u16> {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         42,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1373,7 +1212,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"5u".as_ptr(),
                 c"five_items.size()".as_ptr(),
@@ -1400,7 +1239,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"sizeof(TypeParam) * 5".as_ptr(),
                 c"five_items.size_bytes()".as_ptr(),
@@ -1427,7 +1266,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<__wrap_iter<*const u16>, __wrap_iter<*const u16>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"five_items.begin() + 5".as_ptr(),
                 c"five_items.end()".as_ptr(),
@@ -1454,7 +1293,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"31".as_ptr(),
                 c"five_items[0]".as_ptr(),
@@ -1481,7 +1320,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"32".as_ptr(),
                 c"five_items[1]".as_ptr(),
@@ -1508,7 +1347,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"33".as_ptr(),
                 c"five_items[2]".as_ptr(),
@@ -1535,7 +1374,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"34".as_ptr(),
                 c"five_items[3]".as_ptr(),
@@ -1562,7 +1401,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"35".as_ptr(),
                 c"five_items[4]".as_ptr(),
@@ -1590,7 +1429,7 @@ impl SpanTestFiveItemsTest<u16> {
         let three_items = five_items.subspan(2, DYNAMIC_EXTENT);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3u".as_ptr(),
                 c"three_items.size()".as_ptr(),
@@ -1617,7 +1456,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"33".as_ptr(),
                 c"three_items[0]".as_ptr(),
@@ -1644,7 +1483,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"34".as_ptr(),
                 c"three_items[1]".as_ptr(),
@@ -1671,7 +1510,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"35".as_ptr(),
                 c"three_items[2]".as_ptr(),
@@ -1699,7 +1538,7 @@ impl SpanTestFiveItemsTest<u16> {
         let two_items = five_items.subspan(2, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"two_items.size()".as_ptr(),
@@ -1726,7 +1565,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"33".as_ptr(),
                 c"two_items[0]".as_ptr(),
@@ -1753,7 +1592,7 @@ impl SpanTestFiveItemsTest<u16> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"34".as_ptr(),
                 c"two_items[1]".as_ptr(),
@@ -1794,7 +1633,7 @@ pub unsafe fn start_gtest_span_test_five_items_registered() {
         TypeParameterizedTest::<Types<u8, u16>>::register_str::<SpanTestFiveItemsTest<u8>, SpanTestFiveItemsTest<u16>>(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -1821,13 +1660,13 @@ pub struct SpanTestFiveItemsTestVtable<gtest_TypeParam_> {
     pub tear_down: unsafe fn(*mut SpanTestFiveItemsTest<gtest_TypeParam_>),
     pub test_body: unsafe fn(*mut SpanTestFiveItemsTest<gtest_TypeParam_>),
     pub setup: unsafe fn(*mut SpanTestFiveItemsTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 pub static SPAN_TEST_FIVE_ITEMS_TEST_U8_VTABLE: rt::Const<(rt::VTable<SpanTestFiveItemsTestVtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SpanTestFiveItemsTestVtable::<u8> {
             destroy: SpanTestFiveItemsTest::<u8>::destroy,
             delete: |p0| unsafe {
@@ -1838,14 +1677,14 @@ pub static SPAN_TEST_FIVE_ITEMS_TEST_U8_VTABLE: rt::Const<(rt::VTable<SpanTestFi
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
             test_body: SpanTestFiveItemsTest::<u8>::test_body,
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static SPAN_TEST_FIVE_ITEMS_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestFiveItemsTestVtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SpanTestFiveItemsTestVtable::<u16> {
             destroy: SpanTestFiveItemsTest::<u16>::destroy,
             delete: |p0| unsafe {
@@ -1856,7 +1695,7 @@ pub static SPAN_TEST_FIVE_ITEMS_TEST_U16_VTABLE: rt::Const<(rt::VTable<SpanTestF
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
             test_body: SpanTestFiveItemsTest::<u16>::test_body,
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1875,8 +1714,8 @@ impl SpanFromTestFromConstCharAndLiteralTest {
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"SpanFrom(nullptr).data()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
-                span_from(std::ptr::null::<i8>()).data(),
+                ptr::null_mut(),
+                span_from(ptr::null()).data(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1898,12 +1737,12 @@ impl SpanFromTestFromConstCharAndLiteralTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"SpanFrom(nullptr).size()".as_ptr(),
                 &0,
-                &span_from(std::ptr::null::<i8>()).size(),
+                &span_from(ptr::null()).size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1953,7 +1792,7 @@ impl SpanFromTestFromConstCharAndLiteralTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"SpanFrom(kEmpty).size()".as_ptr(),
@@ -2008,7 +1847,7 @@ impl SpanFromTestFromConstCharAndLiteralTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3u".as_ptr(),
                 c"SpanFrom(kFoo).size()".as_ptr(),
@@ -2035,7 +1874,7 @@ impl SpanFromTestFromConstCharAndLiteralTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3u".as_ptr(),
                 c"SpanFrom(\"foo\").size()".as_ptr(),
@@ -2067,7 +1906,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FromConstCharAndLiteral".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 62), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 62), UniquePtrSpanFromTestFromConstCharAndLiteralTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpanFromTestFromConstCharAndLiteralTest>, UniquePtrSpanFromTestFromConstCharAndLiteralTest>(TestFactoryImpl::<SpanFromTestFromConstCharAndLiteralTest>::new_span_from_test_from_const_char_and_literal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FromConstCharAndLiteral".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 62), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 62), UniquePtrSpanFromTestFromConstCharAndLiteralTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSpanFromTestFromConstCharAndLiteralTest>(TestFactoryImpl::<SpanFromTestFromConstCharAndLiteralTest>::new_span_from_test_from_const_char_and_literal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2097,7 +1936,7 @@ pub static SPAN_FROM_TEST_FROM_CONST_CHAR_AND_LITERAL_TEST_VTABLE: rt::Const<(
     rt::VTable<SpanFromTestFromConstCharAndLiteralTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpanFromTestFromConstCharAndLiteralTestVtable {
         destroy: SpanFromTestFromConstCharAndLiteralTest::destroy,
         delete: |p0| unsafe {
@@ -2119,15 +1958,15 @@ pub struct SpanFromTestFromVectorUint8AndUint16Test {
 
 impl SpanFromTestFromVectorUint8AndUint16Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u8, allocator<u8>>, foo = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[b'f', b'o', b'o'])));
-        let foo_span = span_from_vector::<u8>(&raw const foo);
+        rt::scoped!(vector<u8, allocator<u8>>, foo = vector::from_initializer_list(initializer_list::<u8>::of(&[b'f', b'o', b'o'])));
+        let foo_span = span_from_vector(&raw const foo);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"foo.size()".as_ptr(),
                 c"foo_span.size()".as_ptr(),
-                &vector::<u8, allocator<u8>>::size(&raw const foo),
+                &vector::size(&raw const foo),
                 &foo_span.size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2148,15 +1987,15 @@ impl SpanFromTestFromVectorUint8AndUint16Test {
                 }
             }
         }
-        rt::scoped!(vector<u16, allocator<u16>>, bar = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::<u16>::of(&[0xff, 0xef, 0xeb])));
-        let bar_span = span_from_vector::<u16>(&raw const bar);
+        rt::scoped!(vector<u16, allocator<u16>>, bar = vector::from_initializer_list(initializer_list::<u16>::of(&[0xff, 0xef, 0xeb])));
+        let bar_span = span_from_vector(&raw const bar);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"bar.size()".as_ptr(),
                 c"bar_span.size()".as_ptr(),
-                &vector::<u16, allocator<u16>>::size(&raw const bar),
+                &vector::size(&raw const bar),
                 &bar_span.size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2184,7 +2023,7 @@ pub static SPAN_FROM_TEST_FROM_VECTOR_UINT8_AND_UINT16_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_span_from_test_from_vector_uint8_and_uint16_test_test_info() {
     *SPAN_FROM_TEST_FROM_VECTOR_UINT8_AND_UINT16_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FromVectorUint8AndUint16".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 78), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 78), UniquePtrSpanFromTestFromVectorUint8AndUint16Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpanFromTestFromVectorUint8AndUint16Test>, UniquePtrSpanFromTestFromVectorUint8AndUint16Test>(TestFactoryImpl::<SpanFromTestFromVectorUint8AndUint16Test>::new_span_from_test_from_vector_uint8_and_uint16_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FromVectorUint8AndUint16".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 78), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 78), UniquePtrSpanFromTestFromVectorUint8AndUint16Test::release(&mut rt::scoped(make_unique::<_, UniquePtrSpanFromTestFromVectorUint8AndUint16Test>(TestFactoryImpl::<SpanFromTestFromVectorUint8AndUint16Test>::new_span_from_test_from_vector_uint8_and_uint16_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2214,7 +2053,7 @@ pub static SPAN_FROM_TEST_FROM_VECTOR_UINT8_AND_UINT16_TEST_VTABLE: rt::Const<(
     rt::VTable<SpanFromTestFromVectorUint8AndUint16TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpanFromTestFromVectorUint8AndUint16TestVtable {
         destroy: SpanFromTestFromVectorUint8AndUint16Test::destroy,
         delete: |p0| unsafe {
@@ -2236,15 +2075,15 @@ pub struct SpanFromTestFromVectorImplicitTest {
 
 impl SpanFromTestFromVectorImplicitTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u8, allocator<u8>>, foo = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[b'f', b'o', b'o'])));
-        let foo_span = span::<u8, *const u8>::from_r_vector(&raw mut foo);
+        rt::scoped!(vector<u8, allocator<u8>>, foo = vector::from_initializer_list(initializer_list::<u8>::of(&[b'f', b'o', b'o'])));
+        let foo_span = span::from_value_vector(&raw mut foo);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"foo.size()".as_ptr(),
                 c"foo_span.size()".as_ptr(),
-                &vector::<u8, allocator<u8>>::size(&raw const foo),
+                &vector::size(&raw const foo),
                 &foo_span.size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2273,12 +2112,12 @@ pub static SPAN_FROM_TEST_FROM_VECTOR_IMPLICIT_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_span_from_test_from_vector_implicit_test_test_info() {
     *SPAN_FROM_TEST_FROM_VECTOR_IMPLICIT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromVectorImplicit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2296,10 +2135,7 @@ pub unsafe fn start_span_from_test_from_vector_implicit_test_test_info() {
                 88,
             ),
             UniquePtrSpanFromTestFromVectorImplicitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SpanFromTestFromVectorImplicitTest>,
-                    UniquePtrSpanFromTestFromVectorImplicitTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSpanFromTestFromVectorImplicitTest>(
                     TestFactoryImpl::<SpanFromTestFromVectorImplicitTest>::new_span_from_test_from_vector_implicit_test(
                     ),
                 ))
@@ -2335,7 +2171,7 @@ pub static SPAN_FROM_TEST_FROM_VECTOR_IMPLICIT_TEST_VTABLE: rt::Const<(
     rt::VTable<SpanFromTestFromVectorImplicitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpanFromTestFromVectorImplicitTestVtable {
         destroy: SpanFromTestFromVectorImplicitTest::destroy,
         delete: |p0| unsafe {
@@ -2362,7 +2198,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(span_less_than(
+                    assertion_result: AssertionResult::from_bool_2(span_less_than(
                         span::<u8, *const u8>::new(),
                         span::<u8, *const u8>::new()
                     )),
@@ -2381,7 +2217,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         96,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2400,7 +2236,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(span_equals(
+                    assertion_result: AssertionResult::from_bool_2(span_equals(
                         span::<u8, *const u8>::new(),
                         span::<u8, *const u8>::new()
                     )),
@@ -2419,7 +2255,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         97,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2435,12 +2271,12 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
             }
         }
         // Compare message with itself.
-        rt::scoped!(string, msg = string::with_s(c"Hello, world".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, msg = string::with_value(c"Hello, world".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(span_less_than(
+                    assertion_result: AssertionResult::from_bool_2(span_less_than(
                         span_from_string(&raw const msg),
                         span_from_string(&raw const msg)
                     )),
@@ -2459,7 +2295,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         101,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2478,7 +2314,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(span_equals(
+                    assertion_result: AssertionResult::from_bool_2(span_equals(
                         span_from_string(&raw const msg),
                         span_from_string(&raw const msg)
                     )),
@@ -2497,7 +2333,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         102,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2517,7 +2353,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(span_less_than(
+                    assertion_result: AssertionResult::from_bool_2(span_less_than(
                         span_from_string(&raw const msg),
                         span_from_string(&rt::scoped(string::new_copy(&raw const msg)).0)
                     )),
@@ -2536,7 +2372,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2551,52 +2387,22 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(span_equals(
-                        span_from_string(&raw const msg),
-                        span_from_string(&rt::scoped(string::new_copy(&raw const msg)).0)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
-                        106,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SpanEquals(SpanFrom(msg), SpanFrom(std::string(msg)))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_4!(
+            span_equals(
+                span_from_string(&raw const msg),
+                span_from_string(&rt::scoped(string::new_copy(&raw const msg)).0)
+            ),
+            c"../../third_party/inspector_protocol/crdtp/span_test.cc",
+            c"SpanEquals(SpanFrom(msg), SpanFrom(std::string(msg)))"
+        );
         // Compare two messages. |lesser_msg| < |msg| because of the first
         // byte ('A' < 'H').
-        rt::scoped!(string, lesser_msg = string::with_s(c"A lesser message.".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, lesser_msg = string::with_value(c"A lesser message.".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(span_less_than(
+                    assertion_result: AssertionResult::from_bool_2(span_less_than(
                         span_from_string(&raw const lesser_msg),
                         span_from_string(&raw const msg)
                     )),
@@ -2615,7 +2421,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2639,7 +2445,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(span_equals(
+                    assertion_result: AssertionResult::from_bool_2(span_equals(
                         span_from_string(&raw const msg),
                         span_from_string(&raw const lesser_msg)
                     )),
@@ -2658,7 +2464,7 @@ impl SpanComparisonsByteWiseLexicographicalOrderTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/span_test.cc"),
                         113,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2681,7 +2487,7 @@ pub static SPAN_COMPARISONS_BYTE_WISE_LEXICOGRAPHICAL_ORDER_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_span_comparisons_byte_wise_lexicographical_order_test_test_info() {
     *SPAN_COMPARISONS_BYTE_WISE_LEXICOGRAPHICAL_ORDER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpanComparisons".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ByteWiseLexicographicalOrder".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 94), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 94), UniquePtrSpanComparisonsByteWiseLexicographicalOrderTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpanComparisonsByteWiseLexicographicalOrderTest>, UniquePtrSpanComparisonsByteWiseLexicographicalOrderTest>(TestFactoryImpl::<SpanComparisonsByteWiseLexicographicalOrderTest>::new_span_comparisons_byte_wise_lexicographical_order_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SpanComparisons".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ByteWiseLexicographicalOrder".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 94), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(), 94), UniquePtrSpanComparisonsByteWiseLexicographicalOrderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSpanComparisonsByteWiseLexicographicalOrderTest>(TestFactoryImpl::<SpanComparisonsByteWiseLexicographicalOrderTest>::new_span_comparisons_byte_wise_lexicographical_order_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2711,7 +2517,7 @@ pub static SPAN_COMPARISONS_BYTE_WISE_LEXICOGRAPHICAL_ORDER_TEST_VTABLE: rt::Con
     rt::VTable<SpanComparisonsByteWiseLexicographicalOrderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpanComparisonsByteWiseLexicographicalOrderTestVtable {
         destroy: SpanComparisonsByteWiseLexicographicalOrderTest::destroy,
         delete: |p0| unsafe {

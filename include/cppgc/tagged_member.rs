@@ -4,6 +4,7 @@
 //
 // From include/cppgc/tagged-member.h
 
+use std::ptr;
 use crate::include::cppgc::member::BasicMemberGCed;
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCed, TestTag1, TestTag2};
 
@@ -49,17 +50,13 @@ impl TaggedUncompressedMember {
     #[inline]
     pub unsafe fn try_get_as_test_tag1(this: *const Self) -> *mut GCed {
         let raw = BasicMemberGCed::get(&raw const (*this).ptr);
-        if (raw as usize & Self::TAG_BIT) != 0 { std::ptr::null_mut::<GCed>() } else { raw }
+        if (raw as usize & Self::TAG_BIT) != 0 { ptr::null_mut() } else { raw }
     }
 
     #[inline]
     pub unsafe fn try_get_as_test_tag2(this: *const Self) -> *mut GCed {
         let raw = BasicMemberGCed::get(&raw const (*this).ptr);
-        if (raw as usize & Self::TAG_BIT) != 0 {
-            (raw as usize & !Self::TAG_BIT) as *mut GCed
-        } else {
-            std::ptr::null_mut::<GCed>()
-        }
+        if (raw as usize & Self::TAG_BIT) != 0 { (raw as usize & !Self::TAG_BIT) as *mut GCed } else { ptr::null_mut() }
     }
 
     #[inline]

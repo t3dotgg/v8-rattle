@@ -10,7 +10,7 @@ use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::bounds::is_in_range_elements_kind;
 use crate::src::base::logging::{unreachable, v8_fatal};
 use crate::src::common::globals::TAGGED_SIZE_LOG2;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use rt::offset_of;
@@ -349,6 +349,11 @@ pub unsafe fn is_frozen_elements_kind(kind: ElementsKind) -> bool {
 #[inline]
 pub unsafe fn is_fast_or_nonextensible_or_sealed_elements_kind(kind: ElementsKind) -> bool {
     let result = kind as i32 <= ElementsKind::HOLEY_SEALED_ELEMENTS as i32;
+    rt::dcheck!(
+        !result
+            || (is_fast_elements_kind(kind) || is_nonextensible_elements_kind(kind) || is_sealed_elements_kind(kind))
+    );
+    rt::dcheck!(!result || !is_frozen_elements_kind(kind));
     result
 }
 
@@ -424,6 +429,7 @@ pub unsafe fn get_holey_elements_kind(packed_kind: ElementsKind) -> ElementsKind
 }
 
 #[inline]
+// DCHECK(is_typed_array_elements_kind(typed_array_kind));
 pub unsafe fn get_corresponding_rab_gsab_elements_kind(typed_array_kind: ElementsKind) -> ElementsKind {
     ElementsKind::from_raw(
         (typed_array_kind as i32 - ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
@@ -432,6 +438,7 @@ pub unsafe fn get_corresponding_rab_gsab_elements_kind(typed_array_kind: Element
 }
 
 #[inline]
+// DCHECK(is_rab_gsab_typed_array_elements_kind(typed_array_kind));
 pub unsafe fn get_corresponding_non_rab_gsab_elements_kind(typed_array_kind: ElementsKind) -> ElementsKind {
     ElementsKind::from_raw(
         (typed_array_kind as i32 - ElementsKind::FIRST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
@@ -464,19 +471,19 @@ pub unsafe fn union_elements_kind_upto_packedness(a_out: *mut ElementsKind, b: E
     match a {
         ElementsKind::HOLEY_SMI_ELEMENTS | ElementsKind::PACKED_SMI_ELEMENTS => {
             if matches!(b, ElementsKind::PACKED_SMI_ELEMENTS | ElementsKind::HOLEY_SMI_ELEMENTS) {
-                *a_out = *max::<ElementsKind>(&raw const a, &raw const b);
+                *a_out = *max(&raw const a, &raw const b);
                 return true;
             }
         }
         ElementsKind::PACKED_ELEMENTS | ElementsKind::HOLEY_ELEMENTS => {
             if matches!(b, ElementsKind::PACKED_ELEMENTS | ElementsKind::HOLEY_ELEMENTS) {
-                *a_out = *max::<ElementsKind>(&raw const a, &raw const b);
+                *a_out = *max(&raw const a, &raw const b);
                 return true;
             }
         }
         ElementsKind::PACKED_DOUBLE_ELEMENTS | ElementsKind::HOLEY_DOUBLE_ELEMENTS => {
             if matches!(b, ElementsKind::PACKED_DOUBLE_ELEMENTS | ElementsKind::HOLEY_DOUBLE_ELEMENTS) {
-                *a_out = *max::<ElementsKind>(&raw const a, &raw const b);
+                *a_out = *max(&raw const a, &raw const b);
                 return true;
             }
         }
@@ -619,6 +626,7 @@ pub static FAST_ELEMENTS_KIND_SEQUENCE: rt::Const<[ElementsKind; FAST_ELEMENTS_K
 
 const _: () = assert!(ElementsKind::PACKED_SMI_ELEMENTS as i32 == ElementsKind::FIRST_FAST_ELEMENTS_KIND as i32);
 
+// DCHECK(sequence_number >= 0 && sequence_number < FAST_ELEMENTS_KIND_COUNT);
 pub unsafe fn get_fast_elements_kind_from_sequence_index(sequence_number: i32) -> ElementsKind {
     *(FAST_ELEMENTS_KIND_SEQUENCE.p() as *const ElementsKind).offset(sequence_number as isize)
 }
@@ -649,6 +657,8 @@ pub unsafe fn is_more_general_elements_kind_transition(from_kind: ElementsKind, 
     if !is_fast_transition_target(to_kind) {
         return false;
     }
+    rt::dcheck!(!is_typed_array_or_rab_gsab_typed_array_elements_kind(from_kind));
+    rt::dcheck!(!is_typed_array_or_rab_gsab_typed_array_elements_kind(to_kind));
     match from_kind {
         ElementsKind::PACKED_SMI_ELEMENTS => !matches!(to_kind, ElementsKind::PACKED_SMI_ELEMENTS),
         ElementsKind::HOLEY_SMI_ELEMENTS => {
@@ -760,4 +770,4 @@ pub unsafe fn print_elements_kind(os: *mut ostream, kind: ElementsKind) -> *mut 
     print_str(os, elements_kind_to_string(kind))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<ElementsKind>: print_opcode(os: Self, kind: ElementsKind) -> Self = print_elements_kind);
+rt::forward!(*mut ostream as OpShl<ElementsKind>: op_shl(os: Self, kind: ElementsKind) -> Self = print_elements_kind);

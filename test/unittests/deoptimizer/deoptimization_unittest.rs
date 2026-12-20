@@ -27,6 +27,7 @@
 //
 // From test/unittests/deoptimizer/deoptimization-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::include::v8_context::Context;
 use crate::include::v8_function::Function;
@@ -56,7 +57,7 @@ use crate::lib::span::span;
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_eq};
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::execution::isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::handles::handles::{DirectHandle, Handle};
@@ -97,16 +98,14 @@ impl DeoptimizationTest {
 
     #[inline]
     pub unsafe fn get_js_function(this: *mut Self, property_name: *const i8) -> DirectHandle<JSFunction> {
-        let fun = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                this as *const TestWithContext,
-            )))),
+        let fun = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, property_name)),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, property_name)),
         )));
-        DirectHandle::from_handle(cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_handle_function(Local::<Function>::deref(&raw const fun)),
-        ))
+        DirectHandle::from_handle(cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
+            Local::deref(&raw const fun),
+        )))
     }
 }
 
@@ -124,7 +123,7 @@ pub struct DeoptimizationTestVtable {
 pub static DEOPTIMIZATION_TEST_VTABLE: rt::Const<(rt::VTable<DeoptimizationTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeoptimizationTestVtable {
             destroy: DeoptimizationTest::destroy,
             delete: |p0| unsafe {
@@ -156,9 +155,9 @@ impl AllowNativesSyntaxNoInlining {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self {
-            minimum_invocations: V8_FLAGS.minimum_invocations_before_optimization.to_i32(),
-            allow_natives_syntax: V8_FLAGS.allow_natives_syntax.to_bool(),
-            turbo_inlining: V8_FLAGS.turbo_inlining.to_bool(),
+            minimum_invocations: V8_FLAGS.minimum_invocations_before_optimization.to_value(),
+            allow_natives_syntax: V8_FLAGS.allow_natives_syntax.to_value(),
+            turbo_inlining: V8_FLAGS.turbo_inlining.to_value(),
         };
         FlagValue::<i32>::set(&raw mut (*V8_FLAGS.p()).minimum_invocations_before_optimization, 0);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
@@ -183,7 +182,7 @@ impl rt::Destroy for AllowNativesSyntaxNoInlining {
 }
 
 pub unsafe fn check_js_int32(expected: i32, variable_name: *const i8, context: Local<Context>) {
-    let str_ = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+    let str_ = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
         Isolate::get_current(),
         variable_name,
         NewStringType::Normal,
@@ -191,11 +190,11 @@ pub unsafe fn check_js_int32(expected: i32, variable_name: *const i8, context: L
     ));
     check_eq!(
         expected,
-        Maybe::<i32>::from_just_move(&mut Value::int32_value(
-            Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+        Maybe::from_just_move(&mut Value::int32_value(
+            Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(Local::arrow(&raw const context))),
                 context,
-                Local::<Value>::from_local(str_)
+                Local::from_local(str_)
             ))),
             context
         )),
@@ -220,7 +219,7 @@ impl DeoptimizationTestDeoptimizeSimpleTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;function h() { if (count == 2) %DeoptimizeFunction(f); }function g() { count++; h(); }function f() { g(); };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f();%OptimizeFunctionOnNextCall(f);f();".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check!(
             !JSFunction::has_attached_optimized_code(
@@ -228,7 +227,7 @@ impl DeoptimizationTestDeoptimizeSimpleTest {
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -238,7 +237,7 @@ impl DeoptimizationTestDeoptimizeSimpleTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f);               f(false); }function f(x) { if (x) { g(); } else { return } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(true);%OptimizeFunctionOnNextCall(f);f(true);".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check!(
             !JSFunction::has_attached_optimized_code(
@@ -246,7 +245,7 @@ impl DeoptimizationTestDeoptimizeSimpleTest {
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -257,7 +256,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeSimple".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 109), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 109), UniquePtrDeoptimizationTestDeoptimizeSimpleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationTestDeoptimizeSimpleTest>, UniquePtrDeoptimizationTestDeoptimizeSimpleTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeSimpleTest>::new_deoptimization_test_deoptimize_simple_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeSimple".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 109), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 109), UniquePtrDeoptimizationTestDeoptimizeSimpleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationTestDeoptimizeSimpleTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeSimpleTest>::new_deoptimization_test_deoptimize_simple_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -287,7 +286,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_SIMPLE_TEST_VTABLE: rt::Const<(
     rt::VTable<DeoptimizationTestDeoptimizeSimpleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationTestDeoptimizeSimpleTestVtable {
         destroy: DeoptimizationTestDeoptimizeSimpleTest::destroy,
         delete: |p0| unsafe {
@@ -318,7 +317,7 @@ impl DeoptimizationTestDeoptimizeSimpleWithArgumentsTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;function h(x) { if (count == 2) %DeoptimizeFunction(f); }function g(x, y) { count++; h(x); }function f(x, y, z) { g(1,x); y+z; };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(1, \"2\", false);%OptimizeFunctionOnNextCall(f);f(1, \"2\", false);".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check!(
             !JSFunction::has_attached_optimized_code(
@@ -326,7 +325,7 @@ impl DeoptimizationTestDeoptimizeSimpleWithArgumentsTest {
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -337,7 +336,7 @@ impl DeoptimizationTestDeoptimizeSimpleWithArgumentsTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;function g(x, y) { count++;               if (count == 2) %DeoptimizeFunction(f);               f(false, 1, y); }function f(x, y, z) { if (x) { g(x, y); } else { return y + z; } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(true, 1, \"2\");%OptimizeFunctionOnNextCall(f);f(true, 1, \"2\");".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check!(
             !JSFunction::has_attached_optimized_code(
@@ -345,7 +344,7 @@ impl DeoptimizationTestDeoptimizeSimpleWithArgumentsTest {
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -357,40 +356,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_SIMPLE_WITH_ARGUMENTS_TEST_TEST_INFO: 
 
 pub unsafe fn start_deoptimization_test_deoptimize_simple_with_arguments_test_test_info() {
     *DEOPTIMIZATION_TEST_DEOPTIMIZE_SIMPLE_WITH_ARGUMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DeoptimizeSimpleWithArguments".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                155,
-            ))
-            .0,
-            get_type_id_deoptimization_test(),
-            SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
-                155,
-            ),
-            SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
-                155,
-            ),
-            UniquePtrDeoptimizationTestDeoptimizeSimpleWithArgumentsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeoptimizationTestDeoptimizeSimpleWithArgumentsTest>,
-                    UniquePtrDeoptimizationTestDeoptimizeSimpleWithArgumentsTest,
-                >(TestFactoryImpl::<
-                    DeoptimizationTestDeoptimizeSimpleWithArgumentsTest,
-                >::new_deoptimization_test_deoptimize_simple_with_arguments_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeSimpleWithArguments".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 155), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 155), UniquePtrDeoptimizationTestDeoptimizeSimpleWithArgumentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationTestDeoptimizeSimpleWithArgumentsTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeSimpleWithArgumentsTest>::new_deoptimization_test_deoptimize_simple_with_arguments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -421,7 +387,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_SIMPLE_WITH_ARGUMENTS_TEST_VTABLE: rt:
     rt::VTable<DeoptimizationTestDeoptimizeSimpleWithArgumentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationTestDeoptimizeSimpleWithArgumentsTestVtable {
         destroy: DeoptimizationTestDeoptimizeSimpleWithArgumentsTest::destroy,
         delete: |p0| unsafe {
@@ -452,7 +418,7 @@ impl DeoptimizationTestDeoptimizeSimpleNestedTest {
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;var result = 0;function h(x, y, z) { return x + y + z; }function g(z) { count++;                if (count == 2) %DeoptimizeFunction(f);                return z;}function f(x,y,z) { return h(x, y, g(z)); };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(1, 2, 3);%OptimizeFunctionOnNextCall(f);result = f(1, 2, 3);".as_ptr());
-            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
             check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
             check_js_int32(6, c"result".as_ptr(), TestWithContext::context(this as *const TestWithContext));
             check!(
@@ -461,9 +427,7 @@ impl DeoptimizationTestDeoptimizeSimpleNestedTest {
                         .arrow()
                         .arrow()
                         .arrow(),
-                    IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                        this as *const TestWithIsolate
-                    ))
+                    IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                 ),
                 c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
             );
@@ -475,7 +439,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_SIMPLE_NESTED_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_deoptimization_test_deoptimize_simple_nested_test_test_info() {
     *DEOPTIMIZATION_TEST_DEOPTIMIZE_SIMPLE_NESTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeSimpleNested".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 202), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 202), UniquePtrDeoptimizationTestDeoptimizeSimpleNestedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationTestDeoptimizeSimpleNestedTest>, UniquePtrDeoptimizationTestDeoptimizeSimpleNestedTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeSimpleNestedTest>::new_deoptimization_test_deoptimize_simple_nested_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeSimpleNested".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 202), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 202), UniquePtrDeoptimizationTestDeoptimizeSimpleNestedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationTestDeoptimizeSimpleNestedTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeSimpleNestedTest>::new_deoptimization_test_deoptimize_simple_nested_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -505,7 +469,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_SIMPLE_NESTED_TEST_VTABLE: rt::Const<(
     rt::VTable<DeoptimizationTestDeoptimizeSimpleNestedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationTestDeoptimizeSimpleNestedTestVtable {
         destroy: DeoptimizationTestDeoptimizeSimpleNestedTest::destroy,
         delete: |p0| unsafe {
@@ -537,15 +501,13 @@ impl DeoptimizationTestDeoptimizeRecursiveTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;var calls = 0;function g() { count++; if (count == 2) %DeoptimizeFunction(f); }function f(x) { calls++; if (x > 0) { f(x - 1); } else { g(); } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(10);%OptimizeFunctionOnNextCall(f);f(10);".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check_js_int32(22, c"calls".as_ptr(), TestWithContext::context(this as *const TestWithContext));
-        let fun = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                this as *const TestWithContext,
-            )))),
+        let fun = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
         )));
         check!(!fun.base.base.is_empty(), c"!fun.IsEmpty()");
     }
@@ -555,7 +517,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_RECURSIVE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_deoptimization_test_deoptimize_recursive_test_test_info() {
     *DEOPTIMIZATION_TEST_DEOPTIMIZE_RECURSIVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeRecursive".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 232)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 232), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 232), UniquePtrDeoptimizationTestDeoptimizeRecursiveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationTestDeoptimizeRecursiveTest>, UniquePtrDeoptimizationTestDeoptimizeRecursiveTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeRecursiveTest>::new_deoptimization_test_deoptimize_recursive_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeRecursive".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 232)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 232), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 232), UniquePtrDeoptimizationTestDeoptimizeRecursiveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationTestDeoptimizeRecursiveTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeRecursiveTest>::new_deoptimization_test_deoptimize_recursive_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -585,7 +547,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_RECURSIVE_TEST_VTABLE: rt::Const<(
     rt::VTable<DeoptimizationTestDeoptimizeRecursiveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationTestDeoptimizeRecursiveTestVtable {
         destroy: DeoptimizationTestDeoptimizeRecursiveTest::destroy,
         delete: |p0| unsafe {
@@ -615,7 +577,7 @@ impl DeoptimizationTestDeoptimizeMultipleTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) {                 %DeoptimizeFunction(f1);                 %DeoptimizeFunction(f2);                 %DeoptimizeFunction(f3);                 %DeoptimizeFunction(f4);}               }function f4(x) { g(); };function f3(x, y, z) { f4(); return x + y + z; };function f2(x, y) { return x + f3(y + 1, y + 1, y + 1) + y; };function f1(x) { return f2(x + 1, x + 1) + x; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f4);%PrepareFunctionForOptimization(f3);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(f1);f1(1);%OptimizeFunctionOnNextCall(f1);result = f1(1);".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check_js_int32(14, c"result".as_ptr(), TestWithContext::context(this as *const TestWithContext));
     }
@@ -625,7 +587,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_MULTIPLE_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_deoptimization_test_deoptimize_multiple_test_test_info() {
     *DEOPTIMIZATION_TEST_DEOPTIMIZE_MULTIPLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeMultiple".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 261), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 261), UniquePtrDeoptimizationTestDeoptimizeMultipleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationTestDeoptimizeMultipleTest>, UniquePtrDeoptimizationTestDeoptimizeMultipleTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeMultipleTest>::new_deoptimization_test_deoptimize_multiple_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeMultiple".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 261), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 261), UniquePtrDeoptimizationTestDeoptimizeMultipleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationTestDeoptimizeMultipleTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeMultipleTest>::new_deoptimization_test_deoptimize_multiple_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -655,7 +617,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_MULTIPLE_TEST_VTABLE: rt::Const<(
     rt::VTable<DeoptimizationTestDeoptimizeMultipleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationTestDeoptimizeMultipleTestVtable {
         destroy: DeoptimizationTestDeoptimizeMultipleTest::destroy,
         delete: |p0| unsafe {
@@ -685,18 +647,13 @@ impl DeoptimizationTestDeoptimizeConstructorTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f); }function f() {  g(); };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);new f() instanceof f;%OptimizeFunctionOnNextCall(f);result = new f() instanceof f;".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check!(
-            Value::is_true(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Value::is_true(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(
-                    this as *mut TestWithIsolate,
-                    c"result".as_ptr()
-                ))
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr()))
             )))),
             c"context() ->Global() ->Get(context(), NewString(\"result\")) .ToLocalChecked() ->IsTrue()"
         );
@@ -704,7 +661,7 @@ impl DeoptimizationTestDeoptimizeConstructorTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f); }function f(x, y) { this.x = x; g(); this.y = y; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);new f(1, 2);%OptimizeFunctionOnNextCall(f);result = new f(1, 2);result = result.x + result.y;".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check_js_int32(3, c"result".as_ptr(), TestWithContext::context(this as *const TestWithContext));
     }
@@ -714,7 +671,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_deoptimization_test_deoptimize_constructor_test_test_info() {
     *DEOPTIMIZATION_TEST_DEOPTIMIZE_CONSTRUCTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeConstructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 296)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 296), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 296), UniquePtrDeoptimizationTestDeoptimizeConstructorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationTestDeoptimizeConstructorTest>, UniquePtrDeoptimizationTestDeoptimizeConstructorTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeConstructorTest>::new_deoptimization_test_deoptimize_constructor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeConstructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 296)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 296), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 296), UniquePtrDeoptimizationTestDeoptimizeConstructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationTestDeoptimizeConstructorTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeConstructorTest>::new_deoptimization_test_deoptimize_constructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -744,7 +701,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<DeoptimizationTestDeoptimizeConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationTestDeoptimizeConstructorTestVtable {
         destroy: DeoptimizationTestDeoptimizeConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -774,7 +731,7 @@ impl DeoptimizationTestDeoptimizeConstructorMultipleTest {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) {                 %DeoptimizeFunction(f1);                 %DeoptimizeFunction(f2);                 %DeoptimizeFunction(f3);                 %DeoptimizeFunction(f4);}               }function f4(x) { this.result = x; g(); };function f3(x, y, z) { this.result = new f4(x + y + z).result; };function f2(x, y) {    this.result = x + new f3(y + 1, y + 1, y + 1).result + y; };function f1(x) { this.result = new f2(x + 1, x + 1).result + x; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f4);%PrepareFunctionForOptimization(f3);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(f1);new f1(1).result;%OptimizeFunctionOnNextCall(f1);result = new f1(1).result;".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check_js_int32(2, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check_js_int32(14, c"result".as_ptr(), TestWithContext::context(this as *const TestWithContext));
     }
@@ -785,40 +742,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_CONSTRUCTOR_MULTIPLE_TEST_TEST_INFO: r
 
 pub unsafe fn start_deoptimization_test_deoptimize_constructor_multiple_test_test_info() {
     *DEOPTIMIZATION_TEST_DEOPTIMIZE_CONSTRUCTOR_MULTIPLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DeoptimizeConstructorMultiple".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                343,
-            ))
-            .0,
-            get_type_id_deoptimization_test(),
-            SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
-                343,
-            ),
-            SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
-                343,
-            ),
-            UniquePtrDeoptimizationTestDeoptimizeConstructorMultipleTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeoptimizationTestDeoptimizeConstructorMultipleTest>,
-                    UniquePtrDeoptimizationTestDeoptimizeConstructorMultipleTest,
-                >(TestFactoryImpl::<
-                    DeoptimizationTestDeoptimizeConstructorMultipleTest,
-                >::new_deoptimization_test_deoptimize_constructor_multiple_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeConstructorMultiple".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 343)).0, get_type_id_deoptimization_test(), SuiteApiResolver::<DeoptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 343), SuiteApiResolver::<DeoptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 343), UniquePtrDeoptimizationTestDeoptimizeConstructorMultipleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationTestDeoptimizeConstructorMultipleTest>(TestFactoryImpl::<DeoptimizationTestDeoptimizeConstructorMultipleTest>::new_deoptimization_test_deoptimize_constructor_multiple_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -849,7 +773,7 @@ pub static DEOPTIMIZATION_TEST_DEOPTIMIZE_CONSTRUCTOR_MULTIPLE_TEST_VTABLE: rt::
     rt::VTable<DeoptimizationTestDeoptimizeConstructorMultipleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationTestDeoptimizeConstructorMultipleTestVtable {
         destroy: DeoptimizationTestDeoptimizeConstructorMultipleTest::destroy,
         delete: |p0| unsafe {
@@ -892,12 +816,12 @@ impl DeoptimizationDisableConcurrentRecompilationTest {
     #[inline]
     pub unsafe fn test_deoptimize_binary_op(this: *mut Self, binary_op: *const i8) {
         rt::local!(f_source_buffer, array<i8, 80>);
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 80>, 80>(f_source_buffer),
+        snprintf(
+            <span<i8>>::from_array_mut::<80, _>(f_source_buffer),
             c"function f(x, y) { return x %s y; };".as_ptr(),
             rt::va!(binary_op),
         );
-        let f_source = array::<i8, 80>::data_mut(f_source_buffer);
+        let f_source = array::data_mut(f_source_buffer);
         let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
         // Compile function f and collect to type feedback to insert binary op stub
         // call in the optimized code.
@@ -917,22 +841,20 @@ impl DeoptimizationDisableConcurrentRecompilationTest {
                         .arrow()
                         .arrow()
                         .arrow(),
-                    IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                        this as *const TestWithIsolate
-                    ))
+                    IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                 ),
             c"!i_isolate()->use_optimizer() || GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
         // Call f and force deoptimization while processing the binary operation.
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"deopt = true;var result = f(7, new X());".as_ptr());
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check!(
             !JSFunction::has_attached_optimized_code(
                 DeoptimizationTest::get_js_function(this as *mut DeoptimizationTest, c"f".as_ptr())
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -954,7 +876,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_VTABLE: rt::Cons
     rt::VTable<DeoptimizationDisableConcurrentRecompilationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTest::destroy,
         delete: |p0| unsafe {
@@ -1002,34 +924,30 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationAD
                         .arrow()
                         .arrow()
                         .arrow(),
-                    IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                        this as *const TestWithIsolate
-                    ))
+                    IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                 ),
             c"!i_isolate()->use_optimizer() || GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
         // Call f and force deoptimization while processing the binary operation.
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"deopt = true;var result = f('a+', new X());".as_ptr());
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check!(
             !JSFunction::has_attached_optimized_code(
                 DeoptimizationTest::get_js_function(this as *mut DeoptimizationTest, c"f".as_ptr())
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
         check_js_int32(1, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                this as *const TestWithContext,
-            )))),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
         ));
-        check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
+        check!(Value::is_string(Local::arrow(&raw const result)), c"result->IsString()");
         rt::object!(utf8 = Utf8Value::construct(TestWithIsolate::isolate(this as *const TestWithIsolate), result));
         check_eq!(0, strcmp(c"a+an X".as_ptr(), Utf8Value::deref_mut(utf8)), c"0 == strcmp(\"a+an X\", *utf8)");
     }
@@ -1041,7 +959,7 @@ pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptim
  {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINARY_OPERATION_ADD_STRING_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationADDString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 430)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 430), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 430), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_add_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationADDString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 430)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 430), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 430), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_add_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1084,7 +1002,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
         rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTestVtable>,
     )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDStringTest::destroy,
         delete: |p0| unsafe {
@@ -1125,7 +1043,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
 pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_add_test_test_info()
  {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINARY_OPERATION_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationADD".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 480)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 480), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 480), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationADD".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 480)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 480), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 480), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1165,7 +1083,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
     (rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationADDTest::destroy,
         delete: |p0| unsafe {
@@ -1206,7 +1124,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
 pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_sub_test_test_info()
  {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINARY_OPERATION_SUB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationSUB".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 491)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 491), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 491), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_sub_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationSUB".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 491)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 491), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 491), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_sub_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1246,7 +1164,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
     (rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationSUBTest::destroy,
         delete: |p0| unsafe {
@@ -1287,7 +1205,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
 pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_mul_test_test_info()
  {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINARY_OPERATION_MUL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationMUL".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 502), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 502), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_mul_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationMUL".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 502), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 502), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_mul_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1327,7 +1245,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
     (rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMULTest::destroy,
         delete: |p0| unsafe {
@@ -1368,7 +1286,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
 pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_div_test_test_info()
  {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINARY_OPERATION_DIV_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationDIV".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 514)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 514), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 514), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_div_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationDIV".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 514)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 514), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 514), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_div_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1408,7 +1326,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
     (rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationDIVTest::destroy,
         delete: |p0| unsafe {
@@ -1449,7 +1367,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
 pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_mod_test_test_info()
  {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINARY_OPERATION_MOD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationMOD".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 525)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 525), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 525), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_mod_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeBinaryOperationMOD".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 525)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 525), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 525), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_binary_operation_mod_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1489,7 +1407,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_BINAR
     (rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeBinaryOperationMODTest::destroy,
         delete: |p0| unsafe {
@@ -1538,9 +1456,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest {
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                 c"!i_isolate()->use_optimizer() || GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
             );
@@ -1550,29 +1466,24 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest {
                 c"deopt = true;var result = f('a', new X());".as_ptr(),
             );
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check!(
             !JSFunction::has_attached_optimized_code(
                 DeoptimizationTest::get_js_function(this as *mut DeoptimizationTest, c"f".as_ptr())
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
         check_js_int32(1, c"count".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check_js_int32(1, c"result".as_ptr(), TestWithContext::context(this as *const TestWithContext));
         check!(
-            Value::is_true(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Value::is_true(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(
-                    this as *mut TestWithIsolate,
-                    c"result".as_ptr()
-                ))
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr()))
             )))),
             c"context() ->Global() ->Get(context(), NewString(\"result\")) .ToLocalChecked() ->IsTrue()"
         );
@@ -1585,7 +1496,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_COMPA
 
 pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptimize_compare_test_test_info() {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_COMPARE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeCompare".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 535)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 535), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 535), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_compare_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeCompare".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 535)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 535), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 535), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_compare_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1624,7 +1535,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_COMPA
     rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeCompareTest::destroy,
         delete: |p0| unsafe {
@@ -1689,9 +1600,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     c"GetJSFunction(\"f1\")->HasAttachedOptimizedCode(i_isolate())"
                 );
@@ -1701,9 +1610,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     c"GetJSFunction(\"g1\")->HasAttachedOptimizedCode(i_isolate())"
                 );
@@ -1713,9 +1620,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     c"GetJSFunction(\"f2\")->HasAttachedOptimizedCode(i_isolate())"
                 );
@@ -1725,9 +1630,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     c"GetJSFunction(\"g2\")->HasAttachedOptimizedCode(i_isolate())"
                 );
@@ -1738,14 +1641,14 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest
                 c"deopt = true;var result = f1(new X());g1(new X());f2(new X(), 'z');g2(new X(), 'z');".as_ptr(),
             );
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check!(
             !JSFunction::has_attached_optimized_code(
                 DeoptimizationTest::get_js_function(this as *mut DeoptimizationTest, c"f1".as_ptr())
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f1\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -1755,7 +1658,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"g1\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -1765,7 +1668,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f2\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -1775,7 +1678,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"g2\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -1790,7 +1693,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_LOAD_
 
 pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptimize_load_ic_store_ic_test_test_info() {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_LOAD_IC_STORE_IC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeLoadICStoreIC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 585), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 585), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_load_ic_store_ic_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeLoadICStoreIC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 585), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 585), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_load_ic_store_ic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1829,7 +1732,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_LOAD_
     rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTestVtable {
         destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICTest::destroy,
         delete: |p0| unsafe {
@@ -1894,9 +1797,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNest
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     c"GetJSFunction(\"f1\")->HasAttachedOptimizedCode(i_isolate())"
                 );
@@ -1906,9 +1807,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNest
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     c"GetJSFunction(\"g1\")->HasAttachedOptimizedCode(i_isolate())"
                 );
@@ -1918,9 +1817,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNest
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     c"GetJSFunction(\"f2\")->HasAttachedOptimizedCode(i_isolate())"
                 );
@@ -1930,9 +1827,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNest
                             .arrow()
                             .arrow()
                             .arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     c"GetJSFunction(\"g2\")->HasAttachedOptimizedCode(i_isolate())"
                 );
@@ -1940,14 +1835,14 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNest
             // Call functions and force deoptimization while processing the ics.
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"deopt = true;var result = f1(new X());".as_ptr());
         }
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         check!(
             !JSFunction::has_attached_optimized_code(
                 DeoptimizationTest::get_js_function(this as *mut DeoptimizationTest, c"f1".as_ptr())
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f1\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -1957,7 +1852,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNest
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"g1\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -1967,7 +1862,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNest
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"f2\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -1977,7 +1872,7 @@ impl DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNest
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             c"!GetJSFunction(\"g2\")->HasAttachedOptimizedCode(i_isolate())"
         );
@@ -1992,7 +1887,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_LOAD_
 pub unsafe fn start_deoptimization_disable_concurrent_recompilation_test_deoptimize_load_ic_store_ic_nested_test_test_info()
  {
     *DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_LOAD_IC_STORE_IC_NESTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeLoadICStoreICNested".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 673)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 673), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 673), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTest>, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_load_ic_store_ic_nested_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeLoadICStoreICNested".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 673)).0, get_type_id_deoptimization_disable_concurrent_recompilation_test(), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_set_up_case_or_suite_deoptimization_disable_concurrent_recompilation_test(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 673), SuiteApiResolver::<DeoptimizationDisableConcurrentRecompilationTest>::get_tear_down_case_or_suite(c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), 673), UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTest>(TestFactoryImpl::<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTest>::new_deoptimization_disable_concurrent_recompilation_test_deoptimize_load_ic_store_ic_nested_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2032,7 +1927,7 @@ pub static DEOPTIMIZATION_DISABLE_CONCURRENT_RECOMPILATION_TEST_DEOPTIMIZE_LOAD_
     rt::Const<(rt::VTable<DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTestVtable {
             destroy: DeoptimizationDisableConcurrentRecompilationTestDeoptimizeLoadICStoreICNestedTest::destroy,
             delete: |p0| unsafe {

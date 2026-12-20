@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/logging-unittest.cc
 
+use std::ptr;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
     UniquePtrLoggingTestConstexprContextTest, UniquePtrLoggingTestDontReportUnusedTest, UniquePtrLoggingTestFailTest,
@@ -56,12 +57,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Pass".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -79,7 +80,7 @@ pub unsafe fn start_test_info() {
                 29,
             ),
             UniquePtrLoggingTestPassTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<LoggingTestPassTest>, UniquePtrLoggingTestPassTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingTestPassTest>(
                     TestFactoryImpl::<LoggingTestPassTest>::new_logging_test_pass_test(),
                 ))
                 .0,
@@ -113,7 +114,7 @@ pub struct LoggingTestPassTestVtable {
 pub static LOGGING_TEST_PASS_TEST_VTABLE: rt::Const<(rt::VTable<LoggingTestPassTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoggingTestPassTestVtable {
             destroy: LoggingTestPassTest::destroy,
             delete: |p0| unsafe {
@@ -138,7 +139,7 @@ impl LoggingTestFailTest {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(c"do { if ((__builtin_expect(!!(!(false)), 0))) { ::cppgc::internal::FatalImpl(\"false\"); } } while (false)".as_ptr(), {
@@ -151,7 +152,7 @@ impl LoggingTestFailTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -208,12 +209,12 @@ pub static LOGGING_TEST_FAIL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 pub unsafe fn start_logging_test_fail_test_test_info() {
     *LOGGING_TEST_FAIL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Fail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -231,7 +232,7 @@ pub unsafe fn start_logging_test_fail_test_test_info() {
                 34,
             ),
             UniquePtrLoggingTestFailTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<LoggingTestFailTest>, UniquePtrLoggingTestFailTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingTestFailTest>(
                     TestFactoryImpl::<LoggingTestFailTest>::new_logging_test_fail_test(),
                 ))
                 .0,
@@ -265,7 +266,7 @@ pub struct LoggingTestFailTestVtable {
 pub static LOGGING_TEST_FAIL_TEST_VTABLE: rt::Const<(rt::VTable<LoggingTestFailTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoggingTestFailTestVtable {
             destroy: LoggingTestFailTest::destroy,
             delete: |p0| unsafe {
@@ -294,12 +295,12 @@ pub static LOGGING_TEST_DONT_REPORT_UNUSED_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_logging_test_dont_report_unused_test_test_info() {
     *LOGGING_TEST_DONT_REPORT_UNUSED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DontReportUnused".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -317,10 +318,7 @@ pub unsafe fn start_logging_test_dont_report_unused_test_test_info() {
                 41,
             ),
             UniquePtrLoggingTestDontReportUnusedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoggingTestDontReportUnusedTest>,
-                    UniquePtrLoggingTestDontReportUnusedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingTestDontReportUnusedTest>(
                     TestFactoryImpl::<LoggingTestDontReportUnusedTest>::new_logging_test_dont_report_unused_test(),
                 ))
                 .0,
@@ -355,7 +353,7 @@ pub static LOGGING_TEST_DONT_REPORT_UNUSED_TEST_VTABLE: rt::Const<
     (rt::VTable<LoggingTestDontReportUnusedTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingTestDontReportUnusedTestVtable {
         destroy: LoggingTestDontReportUnusedTest::destroy,
         delete: |p0| unsafe {
@@ -384,12 +382,12 @@ pub static LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_logging_test_constexpr_context_test_test_info() {
     *LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConstexprContext".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -407,10 +405,7 @@ pub unsafe fn start_logging_test_constexpr_context_test_test_info() {
                 47,
             ),
             UniquePtrLoggingTestConstexprContextTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoggingTestConstexprContextTest>,
-                    UniquePtrLoggingTestConstexprContextTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingTestConstexprContextTest>(
                     TestFactoryImpl::<LoggingTestConstexprContextTest>::new_logging_test_constexpr_context_test(),
                 ))
                 .0,
@@ -444,7 +439,7 @@ pub struct LoggingTestConstexprContextTestVtable {
 pub static LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_VTABLE: rt::Const<(rt::VTable<LoggingTestConstexprContextTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoggingTestConstexprContextTestVtable {
             destroy: LoggingTestConstexprContextTest::destroy,
             delete: |p0| unsafe {

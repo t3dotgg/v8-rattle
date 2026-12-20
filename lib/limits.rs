@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/limits
 
+use std::marker::PhantomData;
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::MaxDigits10;
 
 #[repr(C)]
@@ -51,7 +52,7 @@ impl LibcppNumericLimitsRtf80 {
 #[derive(Clone, Copy)]
 pub struct numeric_limits<_Tp> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl numeric_limits<f64> {

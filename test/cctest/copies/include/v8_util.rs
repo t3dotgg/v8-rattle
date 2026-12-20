@@ -4,6 +4,7 @@
 //
 // From include/v8-util.h
 
+use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_object::Object;
@@ -14,9 +15,12 @@ use crate::include::v8_util::{
 };
 use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
-use crate::lib::map::{MapIteratorUsizeI32, MapIteratorUsizeString, MapUsizeI32, MapUsizeString, eq, ne};
+use crate::lib::map::{
+    LazySynthThreeWayComparatorUsizeString, MapIteratorUsizeI32, MapIteratorUsizeString, MapUsizeI32, MapUsizeString,
+    eq, ne,
+};
 use crate::lib::string::string;
-use crate::lib::tree::{TreeNodeUsizeI32, TreeNodeUsizeString};
+use crate::lib::tree::TreeNodeUsizeI32;
 use crate::lib::utility::{make_pair, make_pair_string_ref, pair};
 use crate::test_::cctest::copies::test_api::{PhantomStdMapTraits, WeakCallbackDataType};
 
@@ -29,7 +33,7 @@ impl StdMapTraits<i32, Object> {
 
     #[inline]
     pub unsafe fn set(impl_: *mut MapUsizeI32, key: i32, value: usize) -> usize {
-        let res = MapUsizeI32::insert_pair(impl_, &mut make_pair::<i32, usize>(key, value));
+        let res = MapUsizeI32::insert_pair_pair_move::<TreeNodeUsizeI32, ()>(impl_, &mut make_pair(key, value));
         let mut old_value = PERSISTENT_CONTAINER_NOT_FOUND;
         if !res.second {
             old_value = (*MapIteratorUsizeI32::arrow(&raw const res.first)).second;
@@ -40,8 +44,8 @@ impl StdMapTraits<i32, Object> {
 
     #[inline]
     pub unsafe fn get(impl_: *mut MapUsizeI32, key: i32) -> usize {
-        let it = MapUsizeI32::find_mut_4(impl_, &raw const key);
-        if eq::<i32, usize, TreeNodeUsizeI32>(it, MapUsizeI32::end_mut(impl_)) {
+        let it = MapUsizeI32::find_mut(impl_, &raw const key);
+        if eq(it, MapUsizeI32::end_mut(impl_)) {
             return PERSISTENT_CONTAINER_NOT_FOUND;
         }
         (*MapIteratorUsizeI32::arrow(&raw const it)).second
@@ -49,12 +53,12 @@ impl StdMapTraits<i32, Object> {
 
     #[inline]
     pub unsafe fn remove(impl_: *mut MapUsizeI32, key: i32) -> usize {
-        let it = MapUsizeI32::find_mut_4(impl_, &raw const key);
-        if eq::<i32, usize, TreeNodeUsizeI32>(it, MapUsizeI32::end_mut(impl_)) {
+        let it = MapUsizeI32::find_mut(impl_, &raw const key);
+        if eq(it, MapUsizeI32::end_mut(impl_)) {
             return PERSISTENT_CONTAINER_NOT_FOUND;
         }
         let value = (*MapIteratorUsizeI32::arrow(&raw const it)).second;
-        MapUsizeI32::erase_tree_iterator::<TreeNodeUsizeI32>(impl_, it);
+        MapUsizeI32::erase_tree_iterator(impl_, it);
         value
     }
 }
@@ -69,8 +73,8 @@ impl StdMapTraits<string, Value> {
     pub unsafe fn set(impl_: *mut MapUsizeString, key: *mut string, mut value: usize) -> usize {
         let res: pair<MapIteratorUsizeString, bool> = {
             rt::temp!(t, pair<string, usize>);
-            make_pair_string_ref::<usize>(t.p(), key, &raw mut value);
-            MapUsizeString::insert_pair(impl_, t.live())
+            make_pair_string_ref(t.p(), key, &raw mut value);
+            MapUsizeString::insert_pair::<(), (), LazySynthThreeWayComparatorUsizeString>(impl_, t.live())
         };
         let mut old_value = PERSISTENT_CONTAINER_NOT_FOUND;
         if !res.second {
@@ -82,8 +86,8 @@ impl StdMapTraits<string, Value> {
 
     #[inline]
     pub unsafe fn remove(impl_: *mut MapUsizeString, key: *mut string) -> usize {
-        let it = MapUsizeString::find_mut_string(impl_, key);
-        if eq::<string, usize, TreeNodeUsizeString>(it, MapUsizeString::end_mut(impl_)) {
+        let it = MapUsizeString::find_mut(impl_, key);
+        if eq(it, MapUsizeString::end_mut(impl_)) {
             return PERSISTENT_CONTAINER_NOT_FOUND;
         }
         let value = (*MapIteratorUsizeString::arrow(&raw const it)).second;
@@ -114,14 +118,14 @@ impl DefaultPersistentValueMapTraits {
         key: *const string,
         value: Local<Value>,
     ) -> *mut rt::c_void {
-        std::ptr::null_mut::<rt::c_void>()
+        ptr::null_mut()
     }
 
     #[inline]
     pub unsafe fn map_from_weak_callback_info(
         data: *const WeakCallbackInfo<(), rt::c_void>,
     ) -> *mut PersistentValueMap {
-        std::ptr::null_mut::<PersistentValueMap>()
+        ptr::null_mut()
     }
 
     #[inline]
@@ -152,14 +156,14 @@ impl DefaultGlobalMapTraits {
         key: *const i32,
         value: Local<Object>,
     ) -> *mut rt::c_void {
-        std::ptr::null_mut::<rt::c_void>()
+        ptr::null_mut()
     }
 
     #[inline]
     pub unsafe fn map_from_weak_callback_info(
         data: *const WeakCallbackInfo<(), rt::c_void>,
     ) -> *mut GlobalValueMap<Self> {
-        std::ptr::null_mut::<GlobalValueMap<Self>>()
+        ptr::null_mut()
     }
 
     #[inline]
@@ -186,7 +190,7 @@ impl PersistentValueMapBase<string, Value, DefaultPersistentValueMapTraits> {
                     t.live()
                 }),
             );
-            Global::<Value>::pass(ret, t_2.live());
+            Global::pass(ret, t_2.live());
         }
     }
 
@@ -200,7 +204,7 @@ impl PersistentValueMapBase<string, Value, DefaultPersistentValueMapTraits> {
             rt::object!(impl_ = MapUsizeString::construct());
             StdMapTraits::<string, Value>::swap(&raw mut (*this).impl_, impl_);
             let mut i = StdMapTraits::<string, Value>::begin(impl_);
-            while ne::<string, usize, TreeNodeUsizeString>(i, StdMapTraits::<string, Value>::end(impl_)) {
+            while ne(i, StdMapTraits::<string, Value>::end(impl_)) {
                 {
                     rt::temp!(t, Global<Value>);
                     rt::temp!(t_2, Global<Value>);
@@ -252,7 +256,7 @@ impl PersistentValueMap {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        PersistentValueMapBase::<string, Value, DefaultPersistentValueMapTraits>::construct(
+        PersistentValueMapBase::construct(
             this as *mut PersistentValueMapBase<string, Value, DefaultPersistentValueMapTraits>,
             isolate,
         );
@@ -265,8 +269,8 @@ impl PersistentValueMap {
     pub unsafe fn set(ret: *mut Global<Value>, this: *mut Self, key: *const string, value: Local<Value>) {
         rt::scoped!(
             Global<Value>,
-            persistent = Global::<Value>::with_isolate(
-                PersistentValueMapBase::<string, Value, DefaultPersistentValueMapTraits>::isolate(
+            persistent = Global::with_isolate(
+                PersistentValueMapBase::isolate(
                     this as *mut PersistentValueMapBase<string, Value, DefaultPersistentValueMapTraits>
                 ),
                 value
@@ -285,7 +289,7 @@ impl PersistentValueMap {
         persistent: *mut Global<Value>,
     ) {
         if matches!(DefaultPersistentValueMapTraits::CALLBACK_TYPE, PersistentContainerCallbackType::NotWeak) {
-            PersistentValueMapBase::<string, Value, DefaultPersistentValueMapTraits>::annotate_strong_retainer(
+            PersistentValueMapBase::annotate_strong_retainer(
                 this as *mut PersistentValueMapBase<string, Value, DefaultPersistentValueMapTraits>,
                 persistent,
             );
@@ -298,13 +302,13 @@ impl PersistentValueMap {
             } else {
                 WeakCallbackType::Parameter
             };
-            let value = Local::<Value>::make_persistent_base(
-                PersistentValueMapBase::<string, Value, DefaultPersistentValueMapTraits>::isolate(
+            let value = Local::make_persistent_base(
+                PersistentValueMapBase::isolate(
                     this as *mut PersistentValueMapBase<string, Value, DefaultPersistentValueMapTraits>,
                 ),
                 persistent as *const PersistentBase<Value>,
             );
-            PersistentBase::<Value>::set_weak_with_parameter_void(
+            PersistentBase::set_weak_with_parameter_void(
                 persistent as *mut PersistentBase<Value>,
                 DefaultPersistentValueMapTraits::weak_callback_parameter(this, key, value),
                 Some(Self::weak_callback),
@@ -312,7 +316,7 @@ impl PersistentValueMap {
             );
         }
         let old_value = StdMapTraits::<string, Value>::set(
-            PersistentValueMapBase::<string, Value, DefaultPersistentValueMapTraits>::impl_(
+            PersistentValueMapBase::impl_(
                 this as *mut PersistentValueMapBase<string, Value, DefaultPersistentValueMapTraits>,
             ),
             &mut rt::scoped(string::new_copy(key)).0,
@@ -325,7 +329,7 @@ impl PersistentValueMap {
                 rt::c_void,
                 (),
             >(t.p(), old_value);
-            Global::<Value>::pass(ret, t.live());
+            Global::pass(ret, t.live());
         }
     }
 
@@ -341,7 +345,7 @@ impl PersistentValueMap {
                 rt::temp!(t_2, Global<Value>);
                 rt::temp!(t_3, string);
                 DefaultPersistentValueMapTraits::dispose(
-                    WeakCallbackInfo::<(), rt::c_void>::get_isolate(data),
+                    WeakCallbackInfo::get_isolate(data),
                     {
                         Global::<Value>::pass(t_2.p(), {
                             PersistentValueMapBase::<string, Value, DefaultPersistentValueMapTraits>::remove(
@@ -380,7 +384,7 @@ impl GlobalValueMap<PhantomStdMapTraits> {
         persistent: *mut Global<Object>,
     ) {
         if matches!(PhantomStdMapTraits::CALLBACK_TYPE, PersistentContainerCallbackType::NotWeak) {
-            PersistentValueMapBase::<i32, Object, PhantomStdMapTraits>::annotate_strong_retainer(
+            PersistentValueMapBase::annotate_strong_retainer(
                 this as *mut PersistentValueMapBase<i32, Object, PhantomStdMapTraits>,
                 persistent,
             );
@@ -393,13 +397,11 @@ impl GlobalValueMap<PhantomStdMapTraits> {
             } else {
                 WeakCallbackType::Parameter
             };
-            let value = Local::<Object>::make_persistent_base(
-                PersistentValueMapBase::<i32, Object, PhantomStdMapTraits>::isolate(
-                    this as *mut PersistentValueMapBase<i32, Object, PhantomStdMapTraits>,
-                ),
+            let value = Local::make_persistent_base(
+                PersistentValueMapBase::isolate(this as *mut PersistentValueMapBase<i32, Object, PhantomStdMapTraits>),
                 persistent as *const PersistentBase<Object>,
             );
-            PersistentBase::<Object>::set_weak_with_parameter::<WeakCallbackDataType>(
+            PersistentBase::set_weak_with_parameter(
                 persistent as *mut PersistentBase<Object>,
                 PhantomStdMapTraits::weak_callback_parameter(this, key, value),
                 Some(Self::on_weak_callback),
@@ -407,9 +409,7 @@ impl GlobalValueMap<PhantomStdMapTraits> {
             );
         }
         let old_value = StdMapTraits::<i32, Object>::set(
-            PersistentValueMapBase::<i32, Object, PhantomStdMapTraits>::impl_(
-                this as *mut PersistentValueMapBase<i32, Object, PhantomStdMapTraits>,
-            ),
+            PersistentValueMapBase::impl_(this as *mut PersistentValueMapBase<i32, Object, PhantomStdMapTraits>),
             *key,
             PersistentValueMapBase::<i32, Object, PhantomStdMapTraits>::clear_and_leak(persistent),
         );
@@ -420,7 +420,7 @@ impl GlobalValueMap<PhantomStdMapTraits> {
                 WeakCallbackDataType,
                 WeakCallbackDataType,
             >(t.p(), old_value);
-            Global::<Object>::pass(ret, t.live());
+            Global::pass(ret, t.live());
         }
     }
 
@@ -429,11 +429,11 @@ impl GlobalValueMap<PhantomStdMapTraits> {
         if !matches!(PhantomStdMapTraits::CALLBACK_TYPE, PersistentContainerCallbackType::NotWeak) {
             let map = PhantomStdMapTraits::map_from_weak_callback_info(data);
             let key = PhantomStdMapTraits::key_from_weak_callback_info(data);
-            PersistentValueMapBase::<i32, Object, PhantomStdMapTraits>::remove_weak(
+            PersistentValueMapBase::remove_weak(
                 map as *mut PersistentValueMapBase<i32, Object, PhantomStdMapTraits>,
                 &raw const key,
             );
-            <WeakCallbackInfo<WeakCallbackDataType>>::set_second_pass_callback(data, Some(Self::second_weak_callback));
+            WeakCallbackInfo::set_second_pass_callback(data, Some(Self::second_weak_callback));
         }
     }
 
@@ -452,7 +452,7 @@ impl GlobalValueMap<DefaultGlobalMapTraits> {
         persistent: *mut Global<Object>,
     ) {
         if matches!(DefaultGlobalMapTraits::CALLBACK_TYPE, PersistentContainerCallbackType::NotWeak) {
-            PersistentValueMapBase::<i32, Object, DefaultGlobalMapTraits>::annotate_strong_retainer(
+            PersistentValueMapBase::annotate_strong_retainer(
                 this as *mut PersistentValueMapBase<i32, Object, DefaultGlobalMapTraits>,
                 persistent,
             );
@@ -465,13 +465,13 @@ impl GlobalValueMap<DefaultGlobalMapTraits> {
             } else {
                 WeakCallbackType::Parameter
             };
-            let value = Local::<Object>::make_persistent_base(
-                PersistentValueMapBase::<i32, Object, DefaultGlobalMapTraits>::isolate(
+            let value = Local::make_persistent_base(
+                PersistentValueMapBase::isolate(
                     this as *mut PersistentValueMapBase<i32, Object, DefaultGlobalMapTraits>,
                 ),
                 persistent as *const PersistentBase<Object>,
             );
-            PersistentBase::<Object>::set_weak_with_parameter_void(
+            PersistentBase::set_weak_with_parameter_void(
                 persistent as *mut PersistentBase<Object>,
                 DefaultGlobalMapTraits::weak_callback_parameter(this, key, value),
                 Some(Self::on_weak_callback),
@@ -479,9 +479,7 @@ impl GlobalValueMap<DefaultGlobalMapTraits> {
             );
         }
         let old_value = StdMapTraits::<i32, Object>::set(
-            PersistentValueMapBase::<i32, Object, DefaultGlobalMapTraits>::impl_(
-                this as *mut PersistentValueMapBase<i32, Object, DefaultGlobalMapTraits>,
-            ),
+            PersistentValueMapBase::impl_(this as *mut PersistentValueMapBase<i32, Object, DefaultGlobalMapTraits>),
             *key,
             PersistentValueMapBase::<i32, Object, DefaultGlobalMapTraits>::clear_and_leak(persistent),
         );
@@ -492,7 +490,7 @@ impl GlobalValueMap<DefaultGlobalMapTraits> {
                 rt::c_void,
                 (),
             >(t.p(), old_value);
-            Global::<Object>::pass(ret, t.live());
+            Global::pass(ret, t.live());
         }
     }
 
@@ -501,11 +499,11 @@ impl GlobalValueMap<DefaultGlobalMapTraits> {
         if !matches!(DefaultGlobalMapTraits::CALLBACK_TYPE, PersistentContainerCallbackType::NotWeak) {
             let map = DefaultGlobalMapTraits::map_from_weak_callback_info(data);
             let key = DefaultGlobalMapTraits::key_from_weak_callback_info(data);
-            PersistentValueMapBase::<i32, Object, DefaultGlobalMapTraits>::remove_weak(
+            PersistentValueMapBase::remove_weak(
                 map as *mut PersistentValueMapBase<i32, Object, DefaultGlobalMapTraits>,
                 &raw const key,
             );
-            WeakCallbackInfo::<(), rt::c_void>::set_second_pass_callback(data, Some(Self::second_weak_callback));
+            WeakCallbackInfo::set_second_pass_callback(data, Some(Self::second_weak_callback));
         }
     }
 
@@ -516,11 +514,7 @@ impl GlobalValueMap<DefaultGlobalMapTraits> {
 impl rt::Destroy for GlobalValueMap<PhantomStdMapTraits> {
     #[inline(always)]
     unsafe fn destroy(this: *mut GlobalValueMap<PhantomStdMapTraits>) {
-        GlobalValueMap::<PhantomStdMapTraits>::destroy::<
-            { PhantomStdMapTraits::CALLBACK_TYPE as u32 },
-            WeakCallbackDataType,
-            WeakCallbackDataType,
-        >(this)
+        GlobalValueMap::destroy::<{ PhantomStdMapTraits::CALLBACK_TYPE as u32 }, WeakCallbackDataType, _>(this)
     }
 }
 
@@ -538,19 +532,14 @@ pub struct StdGlobalValueMap {
 impl StdGlobalValueMap {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        GlobalValueMap::<DefaultGlobalMapTraits>::destroy::<
-            { DefaultGlobalMapTraits::CALLBACK_TYPE as u32 },
-            rt::c_void,
-            (),
-        >(this as *mut GlobalValueMap<DefaultGlobalMapTraits>);
+        GlobalValueMap::destroy::<{ DefaultGlobalMapTraits::CALLBACK_TYPE as u32 }, rt::c_void, _>(
+            this as *mut GlobalValueMap<DefaultGlobalMapTraits>,
+        );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        GlobalValueMap::<DefaultGlobalMapTraits>::construct(
-            this as *mut GlobalValueMap<DefaultGlobalMapTraits>,
-            isolate,
-        );
+        GlobalValueMap::construct(this as *mut GlobalValueMap<DefaultGlobalMapTraits>, isolate);
     }
 }
 

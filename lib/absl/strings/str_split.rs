@@ -149,7 +149,7 @@ impl AllowEmpty {
 /// Example:
 ///
 ///   std::vector<std::string> v = absl::str_split(" a , ,,b,",
-///                                               ',', skip_whitespace());
+///                                               ',', SkipWhitespace());
 ///   // v[0] == " a ", v[1] == "b"
 ///
 /// See above for more information on predicates.

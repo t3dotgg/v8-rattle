@@ -10,7 +10,7 @@ use crate::imports::{
     temporal_rs_instant_try_new, temporal_rs_instant_until,
 };
 use crate::lib::memory::{OperatorDelete, default_delete, unique_ptr};
-use crate::lib::optional::{OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::optional::{__optional_storage_base, optional};
 use crate::lib::string::string;
 use crate::lib::string_view::{string_view, u16string_view};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::DifferenceSettings::DifferenceSettings;
@@ -198,9 +198,11 @@ impl Instant {
         *ret = {
             if result.is_ok {
                 ResultInstant::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -216,9 +218,11 @@ impl Instant {
         *ret = {
             if result.is_ok {
                 ResultInstant::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -234,9 +238,11 @@ impl Instant {
         *ret = {
             if result.is_ok {
                 ResultInstant::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -252,9 +258,11 @@ impl Instant {
         *ret = {
             if result.is_ok {
                 ResultInstant::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -274,9 +282,11 @@ impl Instant {
         *ret = {
             if result.is_ok {
                 ResultInstant::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -296,9 +306,11 @@ impl Instant {
         *ret = {
             if result.is_ok {
                 ResultInstant::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -317,7 +329,7 @@ impl Instant {
         );
         *ret = {
             if result.is_ok {
-                ResultDuration::new(&mut rt::scoped(Ok::<unique_ptr<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration>>>::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration>>::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration::from_ffi(*result.ok()))).0)).0)
+                ResultDuration::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration::from_ffi(*result.ok()))).0)).0)
             } else {
                 ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
             }
@@ -333,7 +345,7 @@ impl Instant {
         );
         *ret = {
             if result.is_ok {
-                ResultDuration::new(&mut rt::scoped(Ok::<unique_ptr<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration>>>::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration>>::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration::from_ffi(*result.ok()))).0)).0)
+                ResultDuration::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration::from_ffi(*result.ok()))).0)).0)
             } else {
                 ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
             }
@@ -346,9 +358,11 @@ impl Instant {
         *ret = {
             if result.is_ok {
                 ResultInstant::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -388,10 +402,8 @@ impl Instant {
         let mut write = write_from_string(&raw mut output);
         let result = temporal_rs_instant_to_ixdtf_string_with_provider(
             Self::as_ffi(this),
-            if __optional_storage_base::<TimeZone, OptionalDestructBaseTrue<TimeZone>>::has_value_2(
-                &raw const zone.base.base.base.base.base,
-            ) {
-                TimeZoneOption { ok: TimeZone::as_ffi(optional::<TimeZone>::value_mut_2(&raw mut zone)), is_ok: true }
+            if __optional_storage_base::has_value_2(&raw const zone.base.base.base.base.base) {
+                TimeZoneOption { ok: TimeZone::as_ffi(optional::value_mut_2(&raw mut zone)), is_ok: true }
             } else {
                 TimeZoneOption {
                     ok: CapiTimeZone { offset_minutes: 0, resolved_id: 0, normalized_id: 0, is_iana_id: false },
@@ -404,9 +416,7 @@ impl Instant {
         );
         *ret = {
             if result.is_ok {
-                result::<string, TemporalError, VariantString>::new(
-                    &mut rt::scoped(Ok::<string>::new(&raw mut output)).0,
-                )
+                result::<string, TemporalError, VariantString>::new(&mut rt::scoped(Ok::new(&raw mut output)).0)
             } else {
                 result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
                     &mut TemporalError::from_ffi(result.err),
@@ -429,7 +439,7 @@ impl Instant {
         );
         *ret = {
             if result.is_ok {
-                ResultZonedDateTime::new(&mut rt::scoped(Ok::<unique_ptr<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>>::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(*result.ok()))).0)).0)
+                ResultZonedDateTime::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(*result.ok()))).0)).0)
             } else {
                 ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
                     *result.err(),
@@ -441,7 +451,7 @@ impl Instant {
     #[inline]
     pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_instant_clone(Self::as_ffi(this));
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]

@@ -4,6 +4,7 @@
 //
 // From test/common/streaming-helper.h
 
+use std::ptr;
 use crate::include::v8_script::ExternalSourceStream;
 use crate::lib::memory::Delete;
 
@@ -83,7 +84,7 @@ pub struct TestSourceStreamVtable {
 
 pub static TEST_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<TestSourceStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestSourceStreamVtable {
         destroy: TestSourceStream::destroy,
         delete: |p0| unsafe {

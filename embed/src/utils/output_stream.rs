@@ -51,7 +51,7 @@ unsafe extern "C" fn file_output_stream_vtable_write_heap_stats_chunk(
 
 pub static FILE_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<FileOutputStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FileOutputStreamVtable {
         destroy: file_output_stream_vtable_destroy,
         delete: file_output_stream_vtable_delete,
@@ -109,7 +109,7 @@ unsafe extern "C" fn string_output_stream_vtable_write_heap_stats_chunk(
 pub static STRING_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<StringOutputStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringOutputStreamVtable {
             destroy: string_output_stream_vtable_destroy,
             delete: string_output_stream_vtable_delete,

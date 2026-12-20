@@ -12,7 +12,7 @@ impl GuardedCodeCacheForTesting {
     pub unsafe fn construct(this: *mut Self, data: *const u8, length: i32) {
         VirtualMemory::construct(&raw mut (*this).memory);
         (*this).guard_page = NULL_ADDRESS;
-        (*this).data = ConstVector::<u8>::new();
+        (*this).data = ConstVector::new();
         let page_allocator = get_platform_page_allocator();
         let page_size: usize =
             ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator);
@@ -44,8 +44,8 @@ impl GuardedCodeCacheForTesting {
         // is.
         check!(is_aligned_i32_isize(length, POINTER_ALIGNMENT), c"IsAligned(length, kPointerAlignment)");
         let copy = (*this).guard_page.wrapping_sub(length as usize) as *mut u8;
-        copy_n_str_i32(data, length, copy);
-        (*this).data = vector_of_with_size::<*mut u8, Vector<u8>>(copy, length as usize).to_u8_vector();
+        copy_n(data, length, copy);
+        (*this).data = vector_of_with_size::<_, Vector<u8>>(copy, length as usize).to_vector();
     }
 }
 
@@ -54,7 +54,7 @@ impl CodeSerializer {
         rt::object!(
             histogram_timer = NestedTimedHistogramScope::construct(
                 Counters::compile_serialize(Isolate::counters(isolate)),
-                std::ptr::null_mut::<Isolate>()
+                ptr::null_mut()
             )
         );
         let mut trace_event_unique_category_group_enabled =
@@ -80,7 +80,7 @@ impl CodeSerializer {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"V8.CompileSerialize".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 NO_ID,
                 0,
@@ -93,33 +93,27 @@ impl CodeSerializer {
             );
         }
         let mut timer = ElapsedTimer::new();
-        if V8_FLAGS.profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_value() {
             ElapsedTimer::start(&raw mut timer);
         }
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                info.arrow().arrow(),
-            )),
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(info.arrow().arrow())),
             isolate,
         );
-        if V8_FLAGS.trace_serializer.to_bool() {
-            print_f(c"[Serializing from".as_ptr(), rt::va!());
+        if V8_FLAGS.trace_serializer.to_value() {
+            printf(c"[Serializing from".as_ptr(), rt::va!());
             short_print(Script::name(script.arrow().arrow().arrow()), *stdout.p());
-            print_f(c"]\n".as_ptr(), rt::va!());
+            printf(c"]\n".as_ptr(), rt::va!());
         }
         // Serialize code object.
-        let source = DirectHandle::<String>::with_object(
-            cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                Script::source(script.arrow().arrow().arrow()),
-            ),
+        let source = DirectHandle::with_object(
+            cast::<String, Union<String, Undefined>, _, Tagged<String>>(Script::source(script.arrow().arrow().arrow())),
             isolate,
         );
         let mut wrapped_arguments = DirectHandle::<FixedArray>::new();
         if Script::is_wrapped(script.arrow().arrow().arrow()) {
-            wrapped_arguments = DirectHandle::<FixedArray>::with_object(
-                Script::wrapped_arguments(script.arrow().arrow().arrow()),
-                isolate,
-            );
+            wrapped_arguments =
+                DirectHandle::with_object(Script::wrapped_arguments(script.arrow().arrow().arrow()), isolate);
         }
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::object!(
@@ -140,10 +134,10 @@ impl CodeSerializer {
             source.deref().base,
         );
         let cached_data = Self::serialize_shared_function_info(cs, info);
-        if V8_FLAGS.profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_value() {
             let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
             let length = AlignedCachedData::length(cached_data);
-            print_f(c"[Serializing to %d bytes took %0.3f ms]\n".as_ptr(), rt::va!(length, ms));
+            printf(c"[Serializing to %d bytes took %0.3f ms]\n".as_ptr(), rt::va!(length, ms));
         }
         let result = rt::operator_new(size_of::<CachedData>()) as *mut CachedData;
         CachedData::construct(
@@ -192,7 +186,7 @@ pub unsafe fn finalize_deserialization(
             b'X' as i8,
             trace_event_unique_category_group_enabled,
             c"V8.FinalizeDeserialization".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -208,10 +202,8 @@ pub unsafe fn finalize_deserialization(
     if Isolate::interpreted_frames_native_stack(isolate) {
         create_interpreter_data_for_deserialized_code(isolate, result, log_code_creation);
     }
-    let script = DirectHandle::<Script>::with_object(
-        cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-            result.arrow().arrow().arrow(),
-        )),
+    let script = DirectHandle::with_object(
+        cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(result.arrow().arrow().arrow())),
         isolate,
     );
     // Reset the script details, including host-defined options.
@@ -226,14 +218,14 @@ pub unsafe fn finalize_deserialization(
     }
     let name = DirectHandle::<String>::with_object(
         if is_string(Script::name(script.arrow().arrow().arrow())) {
-            cast::<TaggedObject, Tagged<String>, String, Object>(Script::name(script.arrow().arrow().arrow()))
+            cast::<String, Object, _, Tagged<String>>(Script::name(script.arrow().arrow().arrow()))
         } else {
             <Tagged<String>>::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).empty_string())
         },
         isolate,
     );
-    if V8_FLAGS.log_function_events.to_bool() {
-        if V8_FLAGS.log.to_bool() {
+    if V8_FLAGS.log_function_events.to_value() {
+        if V8_FLAGS.log.to_value() {
             V8FileLogger::function_event(
                 Isolate::v8_file_logger(isolate),
                 c"deserialize".as_ptr(),
@@ -252,7 +244,7 @@ pub unsafe fn finalize_deserialization(
             if !SharedFunctionInfo::is_compiled(info.arrow()) {
                 break 'next;
             }
-            let shared_info = DirectHandle::<SharedFunctionInfo>::with_object(info, isolate);
+            let shared_info = DirectHandle::with_object(info, isolate);
             if needs_source_positions {
                 SharedFunctionInfo::ensure_source_positions_available(isolate, shared_info);
             }
@@ -272,7 +264,7 @@ pub unsafe fn finalize_deserialization(
                 } else {
                     CodeTag::Function
                 },
-                direct_handle_tagged::<Tagged<AbstractCode>, AbstractCode>(
+                direct_handle_tagged::<AbstractCode, Tagged<AbstractCode>>(
                     SharedFunctionInfo::abstract_code(shared_info.arrow().arrow().arrow(), isolate),
                     isolate,
                 ),

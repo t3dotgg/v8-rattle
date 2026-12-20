@@ -4,11 +4,9 @@
 //
 // From src/sandbox/trusted-pointer-inl.h, src/sandbox/trusted-pointer.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal::{CppHeapPointerTagRange, HEAP_OBJECT_TAG, NULL_ADDRESS, NULL_TRUSTED_POINTER_HANDLE};
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, atomic,
-    memory_order_,
-};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, __atomic_base, atomic, memory_order_};
 use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::common::globals::{ACQUIRE_LOAD, AcquireLoadTag};
 use crate::src::heap::heap_write_barrier::WriteBarrier;
@@ -34,6 +32,8 @@ use crate::src::sandbox::trusted_pointer_tag::{
 use crate::src::wasm::wasm_objects::{
     WasmCapiFunctionData, WasmExportedFunctionData, WasmFunctionData, WasmInternalFunction,
 };
+#[cfg(feature = "dchecks")]
+use crate::{src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG};
 
 /// TrustedPointerField provides static methods for reading and writing trusted
 /// pointers from HeapObjects.
@@ -60,19 +60,14 @@ pub struct TrustedPointerField {
 #[derive(Clone, Copy)]
 pub struct TrustedPointerMember<T> {
     pub handle: atomic<u32, AtomicBaseTrue<u32>>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type CodePointerMember = TrustedPointerMember<Code>;
 
 impl<T: Copy> TrustedPointerMember<T> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            handle: atomic::<u32, AtomicBaseTrue<u32>>::from_d(NULL_TRUSTED_POINTER_HANDLE),
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn new() -> Self { Self { handle: atomic::from_value(NULL_TRUSTED_POINTER_HANDLE), _of: PhantomData } }
 
     /// Currently, trusted pointer loads/stores always use acquire/release
     /// semantics as the under-the-hood indirect pointer loads/stores use
@@ -118,22 +113,16 @@ impl<T: Copy> TrustedPointerMember<T> {
 
     #[inline]
     pub unsafe fn acquire_load_2<const N: u16>(this: *const Self, isolate: IsolateForSandbox) -> Tagged<T> {
-        trusted_cast::<TaggedObject, Tagged<T>, T, Object>(read_trusted_pointer_handle::<N>(
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-                &raw const (*this).handle.base.base,
-                memory_order_::ACQUIRE,
-            ),
+        trusted_cast::<T, Object, _, _>(read_trusted_pointer_handle::<N>(
+            __atomic_base::load(&raw const (*this).handle.base.base, memory_order_::ACQUIRE),
             isolate,
         ))
     }
 
     #[inline]
     pub unsafe fn acquire_load<const N: u16>(this: *const Self, isolate: IsolateForSandbox) -> Tagged<T> {
-        trusted_cast::<TaggedObject, Tagged<T>, T, Object>(read_trusted_pointer_handle_2::<N>(
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-                &raw const (*this).handle.base.base,
-                memory_order_::ACQUIRE,
-            ),
+        trusted_cast::<T, Object, _, _>(read_trusted_pointer_handle_2::<N>(
+            __atomic_base::load(&raw const (*this).handle.base.base, memory_order_::ACQUIRE),
             isolate,
         ))
     }
@@ -148,10 +137,10 @@ impl<T: Copy> TrustedPointerMember<T> {
         U: UncheckedCast<Tagged<ExposedTrustedObject>, ExposedTrustedObject, T>,
         WriteBarrier: ForTrustedPointer<T, U, N>,
     {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*this).handle.base.base,
             ExposedTrustedObject::self_trusted_pointer_handle(
-                cast::<U, Tagged<ExposedTrustedObject>, ExposedTrustedObject, T>(value).arrow(),
+                cast::<ExposedTrustedObject, T, U, Tagged<ExposedTrustedObject>>(value).arrow(),
             ),
             MEMORY_ORDER_RELEASE,
         );
@@ -165,31 +154,24 @@ impl<T: Copy> TrustedPointerMember<T> {
         value: Tagged<T>,
         mode: WriteBarrierMode,
     ) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*this).handle.base.base,
             ExposedTrustedObject::self_trusted_pointer_handle(
-                cast::<Tagged<T>, Tagged<ExposedTrustedObject>, ExposedTrustedObject, T>(value).arrow(),
+                cast::<ExposedTrustedObject, T, _, Tagged<ExposedTrustedObject>>(value).arrow(),
             ),
             MEMORY_ORDER_RELEASE,
         );
-        WriteBarrier::for_trusted_pointer_ptr_ptr::<T, N, M>(host, this, value, mode);
+        WriteBarrier::for_trusted_pointer_ptr_ptr::<_, N, M>(host, this, value, mode);
     }
 
     #[inline]
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).handle.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        ) == NULL_TRUSTED_POINTER_HANDLE
+        __atomic_base::load(&raw const (*this).handle.base.base, MEMORY_ORDER_ACQUIRE) == NULL_TRUSTED_POINTER_HANDLE
     }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self, host: *mut HeapObject) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
-            &raw mut (*this).handle.base.base,
-            NULL_TRUSTED_POINTER_HANDLE,
-            MEMORY_ORDER_RELEASE,
-        );
+        __atomic_base::store(&raw mut (*this).handle.base.base, NULL_TRUSTED_POINTER_HANDLE, MEMORY_ORDER_RELEASE);
     }
 
     #[inline]
@@ -210,6 +192,7 @@ pub unsafe fn init_self_trusted_pointer_field(
     tag: TrustedPointerTag,
     opt_publishing_scope: *mut TrustedPointerPublishingScope,
 ) {
+    rt::dcheck!(tag != TRUSTED_POINTER_NULL_TAG);
     let space = IsolateForSandbox::get_trusted_pointer_table_space_for(
         &raw mut isolate,
         CppHeapPointerTagRange::new(tag),
@@ -226,7 +209,7 @@ pub unsafe fn init_self_trusted_pointer_field(
     // is not reordered after the store of the handle. Otherwise, other threads
     // may access an uninitialized table entry and crash.
     let location = field_address as *mut u32;
-    AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
+    AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(location, handle);
 }
 
 #[inline(always)]
@@ -238,7 +221,7 @@ pub unsafe fn resolve_trusted_pointer_handle<const N: u16>(
         &raw mut isolate,
         CppHeapPointerTagRange { first: N, last: N },
     ) as *const TrustedPointerTable;
-    TaggedObject::with_o(TrustedPointerTable::get(table, handle, CppHeapPointerTagRange { first: N, last: N }))
+    TaggedObject::with_usize(TrustedPointerTable::get(table, handle, CppHeapPointerTagRange { first: N, last: N }))
 }
 
 #[inline(always)]
@@ -247,7 +230,7 @@ pub unsafe fn resolve_trusted_pointer_handle_12_13(handle: u32, mut isolate: Iso
         &raw mut isolate,
         CppHeapPointerTagRange { first: BYTECODE_ARRAY_TRUSTED_POINTER_TAG, last: 13 },
     ) as *const TrustedPointerTable;
-    TaggedObject::with_o(TrustedPointerTable::get(
+    TaggedObject::with_usize(TrustedPointerTable::get(
         table,
         handle,
         CppHeapPointerTagRange { first: BYTECODE_ARRAY_TRUSTED_POINTER_TAG, last: 13 },
@@ -263,7 +246,7 @@ pub unsafe fn resolve_trusted_pointer_handle_2<const N: u16>(
         &raw mut isolate,
         CppHeapPointerTagRange { first: N, last: N },
     ) as *const TrustedPointerTable;
-    TaggedObject::with_o(TrustedPointerTable::get(table, handle, CppHeapPointerTagRange { first: N, last: N }))
+    TaggedObject::with_usize(TrustedPointerTable::get(table, handle, CppHeapPointerTagRange { first: N, last: N }))
 }
 
 #[inline(always)]
@@ -272,7 +255,7 @@ pub unsafe fn resolve_trusted_pointer_handle_8_9(handle: u32, mut isolate: Isola
         &raw mut isolate,
         CppHeapPointerTagRange { first: 8, last: WASM_CAPI_FUNCTION_DATA_TRUSTED_POINTER_TAG },
     ) as *const TrustedPointerTable;
-    TaggedObject::with_o(TrustedPointerTable::get(
+    TaggedObject::with_usize(TrustedPointerTable::get(
         table,
         handle,
         CppHeapPointerTagRange { first: 8, last: WASM_CAPI_FUNCTION_DATA_TRUSTED_POINTER_TAG },
@@ -314,7 +297,7 @@ pub unsafe fn read_trusted_pointer_field<const N: u16>(
     // Technically, we could use memory_order_consume here as the loads are
     // dependent, but that appears to be deprecated in favor of acquire ordering.
     let location = field_address as *mut u32;
-    let handle = AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(location);
+    let handle = AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(location);
     if handle == NULL_TRUSTED_POINTER_HANDLE {
         return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
@@ -331,7 +314,7 @@ pub unsafe fn read_trusted_pointer_field_2<const N: u16>(
     // Technically, we could use memory_order_consume here as the loads are
     // dependent, but that appears to be deprecated in favor of acquire ordering.
     let location = field_address as *mut u32;
-    let handle = AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(location);
+    let handle = AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(location);
     if handle == NULL_TRUSTED_POINTER_HANDLE {
         return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
@@ -348,7 +331,7 @@ pub unsafe fn read_trusted_pointer_field_8_9(
     // Technically, we could use memory_order_consume here as the loads are
     // dependent, but that appears to be deprecated in favor of acquire ordering.
     let location = field_address as *mut u32;
-    let handle = AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(location);
+    let handle = AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(location);
     if handle == NULL_TRUSTED_POINTER_HANDLE {
         return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
@@ -373,7 +356,7 @@ impl TrustedPointerField {
             acquire_load,
         )
         .base;
-        trusted_cast::<TaggedObject, Tagged<T>, T, Object>(object)
+        trusted_cast::<T, Object, _, _>(object)
     }
 
     /// Like read_trusted_pointer_field, but if the field is cleared, this will
@@ -389,7 +372,7 @@ impl TrustedPointerField {
         // proper tag.
         let field_address = HeapObject::ptr(host.arrow()).wrapping_add(offset).wrapping_sub(HEAP_OBJECT_TAG as usize);
         let object = read_trusted_pointer_field::<N>(field_address, isolate, ACQUIRE_LOAD);
-        trusted_cast::<TaggedObject, TaggedUnion<Union<Smi, T>, TaggedObject>, Union<Smi, T>, Object>(object)
+        trusted_cast::<Union<Smi, T>, Object, _, _>(object)
     }
 
     #[inline]
@@ -403,7 +386,7 @@ impl TrustedPointerField {
         // proper tag.
         let field_address = HeapObject::ptr(host.arrow()).wrapping_add(offset).wrapping_sub(HEAP_OBJECT_TAG as usize);
         let object = read_trusted_pointer_field_2::<N>(field_address, isolate, ACQUIRE_LOAD);
-        trusted_cast::<TaggedObject, TaggedUnion<Union<Smi, T>, TaggedObject>, Union<Smi, T>, Object>(object)
+        trusted_cast::<Union<Smi, T>, Object, _, _>(object)
     }
 }
 
@@ -428,12 +411,7 @@ impl TrustedPointerField {
         // proper tag.
         let field_address = HeapObject::ptr(host.arrow()).wrapping_add(offset).wrapping_sub(HEAP_OBJECT_TAG as usize);
         let object = read_trusted_pointer_field_8_9(field_address, isolate, ACQUIRE_LOAD);
-        trusted_cast::<
-            TaggedObject,
-            TaggedUnion<Union<Smi, WasmFunctionData>, TaggedObject>,
-            Union<Smi, WasmFunctionData>,
-            Object,
-        >(object)
+        trusted_cast::<Union<Smi, WasmFunctionData>, Object, _, _>(object)
     }
 }
 
@@ -451,7 +429,7 @@ impl TrustedPointerField {
         tag_range: CppHeapPointerTagRange,
         mut isolate: IsolateForSandbox,
     ) -> bool {
-        let handle = AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        let handle = AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(
             HeapObject::ptr(host.arrow()).wrapping_add(offset).wrapping_sub(HEAP_OBJECT_TAG as usize) as *mut u32,
         );
         if handle == NULL_TRUSTED_POINTER_HANDLE {
@@ -475,13 +453,8 @@ impl TrustedPointerMember<RegExpData> {
         value: Tagged<RegExpData>,
         mode: WriteBarrierMode,
     ) {
-        (*this).handle = atomic::<u32, AtomicBaseTrue<u32>>::from_d(NULL_TRUSTED_POINTER_HANDLE);
-        Self::store::<Tagged<RegExpData>, { REGEXP_DATA_TRUSTED_POINTER_TAG }>(
-            this,
-            AllocationWitness::object(witness),
-            value,
-            mode,
-        );
+        (*this).handle = atomic::from_value(NULL_TRUSTED_POINTER_HANDLE);
+        Self::store::<_, { REGEXP_DATA_TRUSTED_POINTER_TAG }>(this, AllocationWitness::object(witness), value, mode);
     }
 }
 
@@ -493,13 +466,13 @@ impl TrustedPointerMember<WasmInternalFunction> {
         value: Tagged<WasmInternalFunction>,
         mode: WriteBarrierMode,
     ) {
-        (*this).handle = atomic::<u32, AtomicBaseTrue<u32>>::from_d(NULL_TRUSTED_POINTER_HANDLE);
+        (*this).handle = atomic::from_value(NULL_TRUSTED_POINTER_HANDLE);
         Self::store_2::<3>(this, AllocationWitness::object(witness), value, mode);
     }
 }
 
-rt::forward!(TrustedPointerMember<RegExpData> as Construct<RegExpData>: construct(this: *mut Self, witness: *const AllocationWitness, value: Tagged<RegExpData>, mode: WriteBarrierMode) = TrustedPointerMember::<RegExpData>::construct_with_mode);
-rt::forward!(TrustedPointerMember<WasmInternalFunction> as Construct<WasmInternalFunction>: construct(this: *mut Self, witness: *const AllocationWitness, value: Tagged<WasmInternalFunction>, mode: WriteBarrierMode) = TrustedPointerMember::<WasmInternalFunction>::construct_with_mode);
+rt::forward!(TrustedPointerMember<RegExpData> as Construct<RegExpData>: construct(this: *mut Self, witness: *const AllocationWitness, value: Tagged<RegExpData>, mode: WriteBarrierMode) = Self::construct_with_mode);
+rt::forward!(TrustedPointerMember<WasmInternalFunction> as Construct<WasmInternalFunction>: construct(this: *mut Self, witness: *const AllocationWitness, value: Tagged<WasmInternalFunction>, mode: WriteBarrierMode) = Self::construct_with_mode);
 
 impl TrustedPointerMember<Union<Code, BytecodeArray>> {
     #[inline]
@@ -523,13 +496,13 @@ impl TrustedPointerMember<Union<Code, BytecodeArray>> {
         maybe_value: TaggedUnion<Union3<Code, BytecodeArray, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        (*this).handle = atomic::<u32, AtomicBaseTrue<u32>>::from_d(NULL_TRUSTED_POINTER_HANDLE);
+        (*this).handle = atomic::from_value(NULL_TRUSTED_POINTER_HANDLE);
         let mut value = <TaggedUnion<Union<Code, BytecodeArray>>>::new();
         if try_cast::<
-            TaggedUnion<Union3<Code, BytecodeArray, Undefined>>,
-            TaggedUnion<Union<Code, BytecodeArray>>,
             Union<Code, BytecodeArray>,
             Union3<Code, BytecodeArray, Undefined>,
+            _,
+            _,
             (),
             (),
             (),
@@ -539,23 +512,16 @@ impl TrustedPointerMember<Union<Code, BytecodeArray>> {
             false,
         >(maybe_value, &raw mut value)
         {
-            Self::store::<TaggedUnion<Union<Code, BytecodeArray>>, 0>(
-                this,
-                AllocationWitness::object(witness),
-                value,
-                mode,
-            );
+            Self::store::<_, 0>(this, AllocationWitness::object(witness), value, mode);
         } else {
+            // DCHECK(IsUndefined(maybe_value));
             Self::clear(this, AllocationWitness::object(witness));
         }
     }
 
     #[inline]
     pub unsafe fn acquire_load_maybe_empty(this: *const Self, isolate: IsolateForSandbox) -> TaggedObject {
-        let handle = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).handle.base.base,
-            memory_order_::ACQUIRE,
-        );
+        let handle = __atomic_base::load(&raw const (*this).handle.base.base, memory_order_::ACQUIRE);
         if handle == NULL_TRUSTED_POINTER_HANDLE {
             return TaggedObject::from_tagged_impl(Smi::zero().base);
         }
@@ -571,10 +537,7 @@ impl TrustedPointerMember<ExposedTrustedObject> {
 
     #[inline]
     pub unsafe fn acquire_load_if_published(this: *const Self, mut isolate: IsolateForSandbox) -> TaggedObject {
-        let handle = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).handle.base.base,
-            memory_order_::ACQUIRE,
-        );
+        let handle = __atomic_base::load(&raw const (*this).handle.base.base, memory_order_::ACQUIRE);
         if handle == NULL_TRUSTED_POINTER_HANDLE {
             return TaggedObject::from_tagged_impl(Smi::zero().base);
         }
@@ -587,15 +550,12 @@ impl TrustedPointerMember<ExposedTrustedObject> {
         if pointer == NULL_ADDRESS {
             return TaggedObject::from_tagged_impl(Smi::zero().base);
         }
-        TaggedObject::with_o(pointer)
+        TaggedObject::with_usize(pointer)
     }
 
     #[inline]
     pub unsafe fn is_unpublished(this: *const Self, mut isolate: IsolateForSandbox) -> bool {
-        let handle = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).handle.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        );
+        let handle = __atomic_base::load(&raw const (*this).handle.base.base, MEMORY_ORDER_ACQUIRE);
         if handle == NULL_TRUSTED_POINTER_HANDLE {
             return false;
         }

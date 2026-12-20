@@ -4,6 +4,7 @@
 //
 // From src/codegen/tnode.h
 
+use std::marker::PhantomData;
 use crate::src::builtins::copies::src::objects::union::{UnionFunctionTemplateInfo, UnionHoleContext};
 use crate::src::codegen::tnode;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
@@ -275,504 +276,490 @@ pub const PHI_MACHINE_REPRESENTATION_OF_WORD_T: MachineRepresentation = MachineR
 impl TNode<ExternalString> {
     #[inline]
     pub unsafe fn from_t_node_external_one_byte_string(other: TNode<ExternalOneByteString>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_external_two_byte_string(other: TNode<ExternalTwoByteString>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<FixedArray> {
     #[inline]
     pub unsafe fn from_t_node_hash_table_base(other: TNode<HashTableBase>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_name_to_index_hash_table(other: TNode<NameToIndexHashTable>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_object_hash_table(other: TNode<ObjectHashTable>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_smi_string_cache(other: TNode<SmiStringCache>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<HeapObject> {
     #[inline]
     pub unsafe fn from_t_node_accessor_pair(other: TNode<AccessorPair>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_callable_task(other: TNode<CallableTask>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_cell(other: TNode<Cell>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_cell(other: TNode<Cell>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_code_wrapper(other: TNode<CodeWrapper>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_context_cell(other: TNode<ContextCell>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_data_handler(other: TNode<DataHandler>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_double_string_cache(other: TNode<DoubleStringCache>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_enum_cache(other: TNode<EnumCache>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_external_string(other: TNode<ExternalString>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_function_template_info(other: TNode<FunctionTemplateInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_jsapi_object_with_embedder_slots(other: TNode<JSAPIObjectWithEmbedderSlots>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_async_from_sync_iterator(other: TNode<JSAsyncFromSyncIterator>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_bound_function(other: TNode<JSBoundFunction>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_date(other: TNode<JSDate>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_js_date(other: TNode<JSDate>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_js_map_iterator(other: TNode<JSMapIterator>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_primitive_wrapper(other: TNode<JSPrimitiveWrapper>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_set(other: TNode<JSSet>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_js_set(other: TNode<JSSet>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_js_set_iterator(other: TNode<JSSetIterator>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_wrapped_function(other: TNode<JSWrappedFunction>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_module(other: TNode<Module>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_module(other: TNode<Module>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_property_descriptor_object(other: TNode<PropertyDescriptorObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_prototype_info(other: TNode<PrototypeInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_regexp_boilerplate_description(other: TNode<RegExpBoilerplateDescription>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_source_text_module(other: TNode<SourceTextModule>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_bigint_union_heap_object(other: TNode<UnionJSReceiverSymbol>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_bigint_union_heap_object_2(other: TNode<UnionNull>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_array_union_heap_object(other: TNodeFixedArray) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_array_union_heap_object_2(
         other: TNode<Union3<FixedArray, PropertyArray, HeapObject>>,
     ) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_heap_number_union(other: TNode<Union<HeapNumber, UninitializedHeapNumber>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_wasm_func_ref(other: TNode<WasmFuncRef>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_wasm_import_data(other: TNode<WasmImportData>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_wasm_instance_object(other: TNode<WasmInstanceObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_wasm_trusted_instance_data(other: TNode<WasmTrustedInstanceData>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<Int32T> {
     #[inline]
-    pub unsafe fn from_t_node_int16_t(other: TNode<Int16T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_int16_t(other: TNode<Int16T>) -> Self { Self { node: other.node, _of: PhantomData } }
 }
 
 impl TNode<JSFunction> {
     #[inline]
     pub unsafe fn from_t_node_js_function_with_prototype(other: TNode<JSFunctionWithPrototype>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<JSWeakCollection> {
     #[inline]
     pub unsafe fn from_t_node_js_weak_map(other: TNode<JSWeakMap>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_weak_set(other: TNode<JSWeakSet>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<Object> {
     #[inline]
     pub unsafe fn from_t_node_accessor_info(other: TNode<AccessorInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_array_boilerplate_description(other: TNode<ArrayBoilerplateDescription>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_interceptor_info(other: TNode<InterceptorInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_list_format(other: TNode<JSListFormat>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_module_namespace(other: TNode<JSModuleNamespace>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_regexp_result_indices(other: TNode<JSRegExpResultIndices>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_object_boilerplate_description(other: TNode<ObjectBoilerplateDescription>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_trusted_object(other: TNode<TrustedObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_uninitialized_heap_number(other: TNode<UninitializedHeapNumber>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_bigint_union_object(other: TNode<UnionFunctionTemplateInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_array_union_object(other: TNode<Union<FixedArray, ForInEnumeratorHolder>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_array_base_union(other: TNodeFixedArrayBase) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_heap_object_union_object(other: TNode<Union<HeapObject, TaggedIndex>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_smi_union_object(other: TNode<Union<Smi, Context>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_smi_union_object_2(other: TNode<UnionStringArrayList>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<RawPtrT> {
     #[inline]
     pub unsafe fn from_t_node_uint16_t_raw_ptr(other: TNode<RawPtr<Uint16T>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_uint64_t_raw_ptr(other: TNode<RawPtr<Uint64T>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_uint8_t_raw_ptr(other: TNode<RawPtr<Uint8T>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<String> {
     #[inline]
     pub unsafe fn from_t_node_seq_one_byte_string(other: TNode<SeqOneByteString>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_seq_two_byte_string(other: TNode<SeqTwoByteString>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_seq_one_byte_string_union(other: TNode<Union<SeqOneByteString, String>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_seq_two_byte_string_union(other: TNode<Union<SeqTwoByteString, String>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<TrustedObject> {
     #[inline]
     pub unsafe fn from_t_node_interpreter_data(other: TNode<InterpreterData>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_wasm_function_data(other: TNode<WasmFunctionData>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_wasm_internal_function(other: TNode<WasmInternalFunction>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<Uint32T> {
     #[inline]
     pub unsafe fn from_t_node_cpp_heap_pointer_handle_t(other: TNode<CppHeapPointerHandleT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_external_pointer_handle_t(other: TNode<ExternalPointerHandleT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_dispatch_handle_t(other: TNode<JSDispatchHandleT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<Union<FeedbackVector, Undefined>> {
     #[inline]
     pub unsafe fn from_t_node_undefined_union(other: TNode<Union<Undefined, FeedbackVector>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNodeJSReceiverTuple2 {
     #[inline]
     pub unsafe fn from_t_node_js_receiver_union(other: TNodeJSReceiverTheHole) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<JSAny> {
     #[inline]
     pub unsafe fn from_t_node_null_union_js_any(other: TNode<Union<Null, JSArray>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_undefined_union(other: TNode<Union<Undefined, JSObject>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<MaybeObject> {
     #[inline]
     pub unsafe fn from_t_node_smi_union_maybe_object(other: TNode<UnionHeapObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<UnionHeapObject> {
     #[inline]
     pub unsafe fn from_t_node_array_list_read_only(other: TNode<ReadOnly<ArrayList>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_number_dictionary_read_only(other: TNode<ReadOnly<NumberDictionary>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_ordered_hash_set_read_only(other: TNode<ReadOnly<OrderedHashSet>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_ordered_name_dictionary_read_only(other: TNode<ReadOnly<OrderedNameDictionary>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_promise_hole(other: TNode<ReadOnly<PromiseHole>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_property_cell_hole(other: TNode<ReadOnly<PropertyCellHole>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_scope_info_read_only(other: TNode<ReadOnly<ScopeInfo>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_swiss_name_dictionary_read_only(other: TNode<ReadOnly<SwissNameDictionary>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_uninitialized_hole(other: TNode<ReadOnly<UninitializedHole>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_wasm_null(other: TNode<ReadOnly<WasmNull>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_weak_array_list(other: TNode<ReadOnly<WeakArrayList>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_the_hole(other: TNode<TheHole>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_the_hole(other: TNode<TheHole>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_context_union(other: TNode<UnionHoleContext>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_smi_union_smi(other: TNode<Union<Smi, TrustedFixedArray>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<Union<TheHole, JSMessageObject>> {
     #[inline]
     pub unsafe fn from_t_node_js_message_object(other: TNode<Union<JSMessageObject, TheHole>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<Word64T> {
     #[inline]
-    pub unsafe fn from_t_node_uint64_t(other: TNode<Uint64T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_uint64_t(other: TNode<Uint64T>) -> Self { Self { node: other.node, _of: PhantomData } }
 }
 
 impl TNode<WordT> {
     #[inline]
     pub unsafe fn from_t_node_sandboxed_ptr_t(other: TNode<SandboxedPtrT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }

@@ -17,34 +17,34 @@ use crate::test_::benchmarks::cpp::cppgc::trace_perf::{TraceDynamicBenchmark, Tr
 impl rt::Destroy for unique_ptr<BinaryTreesV1Benchmark, default_delete<BinaryTreesV1Benchmark>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BinaryTreesV1Benchmark, default_delete<BinaryTreesV1Benchmark>>) {
-        unique_ptr::<BinaryTreesV1Benchmark, default_delete<BinaryTreesV1Benchmark>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<AllocateLargeBenchmark, default_delete<AllocateLargeBenchmark>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<AllocateLargeBenchmark, default_delete<AllocateLargeBenchmark>>) {
-        unique_ptr::<AllocateLargeBenchmark, default_delete<AllocateLargeBenchmark>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<AllocateTinyBenchmark, default_delete<AllocateTinyBenchmark>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<AllocateTinyBenchmark, default_delete<AllocateTinyBenchmark>>) {
-        unique_ptr::<AllocateTinyBenchmark, default_delete<AllocateTinyBenchmark>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TraceDynamicBenchmark, default_delete<TraceDynamicBenchmark>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TraceDynamicBenchmark, default_delete<TraceDynamicBenchmark>>) {
-        unique_ptr::<TraceDynamicBenchmark, default_delete<TraceDynamicBenchmark>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TraceStaticBenchmark, default_delete<TraceStaticBenchmark>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TraceStaticBenchmark, default_delete<TraceStaticBenchmark>>) {
-        unique_ptr::<TraceStaticBenchmark, default_delete<TraceStaticBenchmark>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }

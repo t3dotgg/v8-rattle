@@ -11,7 +11,7 @@ use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Platform, Tas
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_traced_handle::{TracedReference, TracedReferenceHandling, TracedReferenceStoreMode};
 use crate::include::v8_value::Value;
-use crate::lib::algorithm::{CallWithOps, __unwrap_iter_impl, sort_with_comp, upper_bound_with_comp};
+use crate::lib::algorithm::{CallWithOps, __unwrap_iter_impl, sort_with_comp, upper_bound_with_comp_2};
 use crate::lib::atomic::{
     AtomicBaseTrue, AtomicBool, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
     __cxx_atomic_base_impl, atomic, memory_order,
@@ -53,6 +53,8 @@ use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::objects::visitors::{Root, RootVisitor};
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 #[cfg(not(feature = "libv8.so"))]
@@ -127,28 +129,17 @@ impl TracedNode {
 
     #[inline]
     pub unsafe fn set_markbit(this: *mut Self) {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).is_marked.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).is_marked.base, true, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn markbit(this: *const Self) -> bool {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
-            &raw const (*this).is_marked.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).is_marked.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn clear_markbit(this: *mut Self) {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).is_marked.base,
-            false,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).is_marked.base, false, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
@@ -167,7 +158,7 @@ impl TracedNode {
 
     #[inline]
     pub unsafe fn set_raw_object_atomic(this: *mut Self, value: usize) {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        __atomic_base::store(
             &raw mut (*(&raw mut (*this).object as *mut atomic<usize, AtomicBaseTrue<usize>>)).base.base,
             value,
             MEMORY_ORDER_RELAXED,
@@ -181,7 +172,7 @@ impl TracedNode {
     pub unsafe fn raw_object(this: *const Self) -> usize { (*this).object }
 
     #[inline]
-    pub unsafe fn object(this: *const Self) -> TaggedObject { TaggedObject::with_o((*this).object) }
+    pub unsafe fn object(this: *const Self) -> TaggedObject { TaggedObject::with_usize((*this).object) }
 
     #[inline]
     pub unsafe fn location(this: *mut Self) -> FullObjectSlot {
@@ -255,7 +246,7 @@ pub struct TracedNodeBlockListNode {
 #[derive(Clone, Copy)]
 pub struct TracedNodeBlockBaseListTraits<ConcreteTraits> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<ConcreteTraits>,
+    pub _of: PhantomData<ConcreteTraits>,
 }
 
 impl<ConcreteTraits: Copy> TracedNodeBlockBaseListTraits<ConcreteTraits> {
@@ -328,9 +319,7 @@ impl YoungListTraits {
 
 impl TracedNodeBlockListNode {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { prev: std::ptr::null_mut::<*mut TracedNodeBlock>(), next: std::ptr::null_mut::<TracedNodeBlock>() }
-    }
+    pub unsafe fn new() -> Self { Self { prev: ptr::null_mut(), next: ptr::null_mut() } }
 }
 
 impl TracedNodeBlock {
@@ -393,7 +382,10 @@ impl TracedNodeBlock {
     pub unsafe fn set_reprocessing(this: *mut Self, value: bool) { (*this).reprocess = value; }
 
     #[inline]
-    pub unsafe fn set_locally_freed(this: *mut Self, count: u16) { (*this).locally_freed = count; }
+    pub unsafe fn set_locally_freed(this: *mut Self, count: u16) {
+        rt::dcheck!((*this).locally_freed == 0);
+        (*this).locally_freed = count;
+    }
 
     #[inline]
     pub unsafe fn consume_locally_freed(this: *mut Self) -> u16 {
@@ -496,9 +488,12 @@ impl TracedNodeBlock {
 
     #[inline(always)]
     pub unsafe fn allocate_node(this: *mut Self) -> *mut TracedNode {
+        rt::dcheck!((*this).used != (*this).capacity);
+        rt::dcheck!((*this).first_free_node != Self::INVALID_FREE_LIST_NODE_INDEX);
         let node = Self::at_mut(this, (*this).first_free_node);
         (*this).first_free_node = TracedNode::next_free(node);
         (*this).used = (*this).used.wrapping_add(1);
+        rt::dcheck!(!TracedNode::is_in_use(node));
         node
     }
 }
@@ -506,10 +501,9 @@ impl TracedNodeBlock {
 impl TracedHandles {
     #[inline(always)]
     pub unsafe fn allocate_node(this: *mut Self) -> pair<*mut TracedNodeBlock, *mut TracedNode> {
-        if DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::empty::<
-            TracedNodeBlockBaseListTraits<UsableListTraits>,
-        >(&raw const (*this).usable_blocks)
-        {
+        if DoublyThreadedList::empty::<TracedNodeBlockBaseListTraits<UsableListTraits>>(
+            &raw const (*this).usable_blocks,
+        ) {
             return Self::refill_and_allocate_node(this);
         }
         Self::allocate_node_unchecked(this)
@@ -517,19 +511,20 @@ impl TracedHandles {
 
     #[inline(always)]
     pub unsafe fn allocate_node_unchecked(this: *mut Self) -> pair<*mut TracedNodeBlock, *mut TracedNode> {
-        let block =
-            DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::front(&raw const (*this).usable_blocks);
+        let block = DoublyThreadedList::front(&raw const (*this).usable_blocks);
         let node = TracedNodeBlock::allocate_node(block);
+        // DCHECK(node->IsMetadataCleared());
         if TracedNodeBlock::is_full(block) {
             DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::remove::<
                 TracedNodeBlockBaseListTraits<UsableListTraits>,
             >(block);
         }
         (*this).used_nodes = (*this).used_nodes.wrapping_add(1);
-        make_pair::<*mut TracedNodeBlock, *mut TracedNode>(block, node)
+        make_pair(block, node)
     }
 
     #[inline(always)]
+    // DCHECK(!node->is_in_young_list());
     pub unsafe fn needs_tracking_in_young_nodes(
         this: *const Self,
         object: TaggedObject,
@@ -542,18 +537,20 @@ impl TracedHandles {
     pub unsafe fn get_cpp_heap_if_unified_young_gc(this: *const Self, isolate: *mut Isolate) -> *mut CppHeap {
         // TODO(v8:13475) Consider removing this check when unified-young-gen becomes
         // default.
-        if !V8_FLAGS.cppgc_young_generation.to_bool() {
-            return std::ptr::null_mut::<CppHeap>();
+        if !V8_FLAGS.cppgc_young_generation.to_value() {
+            return ptr::null_mut();
         }
         let cpp_heap = CppHeap::from(Heap::cpp_heap(Isolate::heap_mut(isolate)));
         if HeapBase::generational_gc_supported(cpp_heap as *const HeapBase) {
             return cpp_heap;
         }
-        std::ptr::null_mut::<CppHeap>()
+        ptr::null_mut()
     }
 
     #[inline(always)]
     pub unsafe fn is_cpp_gc_host_old(this: *const Self, cpp_heap: *mut CppHeap, host: usize) -> bool {
+        rt::dcheck!(host != 0);
+        rt::dcheck!(HeapBase::generational_gc_supported(cpp_heap as *const HeapBase));
         let host_ptr = host as *mut rt::c_void;
         let page = BasePage::from_inner_address_mut(cpp_heap as *const HeapBase, host_ptr);
         // TracedReference may be created on stack, in which case assume it's young
@@ -574,6 +571,7 @@ impl TracedHandles {
         slot: *mut usize,
         store_mode: TracedReferenceStoreMode,
     ) -> bool {
+        rt::dcheck!(!TracedNode::has_old_host(node));
         let cpp_heap = Self::get_cpp_heap_if_unified_young_gc(this, (*this).isolate);
         if cpp_heap.is_null() {
             return false;
@@ -604,14 +602,15 @@ impl TracedNode {
         has_old_host: bool,
         is_droppable_value: bool,
     ) -> FullObjectSlot {
-        (*this).flags = (((needs_young_bit_update as i32) << BIT_FIELD_SHIFT_1)
-            | ((has_old_host as i32) << BIT_FIELD_SHIFT_4)
-            | ((is_droppable_value as i32) << BIT_FIELD_SHIFT_3)
+        // DCHECK(IsMetadataCleared());
+        (*this).flags = ((needs_young_bit_update as i32).wrapping_shl(BIT_FIELD_SHIFT_1 as u32)
+            | (has_old_host as i32).wrapping_shl(BIT_FIELD_SHIFT_4 as u32)
+            | (is_droppable_value as i32).wrapping_shl(BIT_FIELD_SHIFT_3 as u32)
             | (1 << BIT_FIELD_SHIFT_0)) as u8;
         if needs_black_allocation {
             Self::set_markbit(this);
         }
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        __atomic_base::store(
             &raw mut (*(&raw mut (*this).object as *mut atomic<usize, AtomicBaseTrue<usize>>)).base.base,
             object.base.ptr(),
             MEMORY_ORDER_RELEASE,
@@ -629,7 +628,9 @@ impl TracedHandles {
         store_mode: TracedReferenceStoreMode,
         reference_handling: TracedReferenceHandling,
     ) -> FullObjectSlot {
-        let object = TaggedObject::with_o(value);
+        rt::dcheck!(!slot.is_null());
+        rt::dcheck!(!(*this).is_processing_weakness);
+        let object = TaggedObject::with_usize(value);
         let pair { first: block, second: node } = Self::allocate_node(this);
         let needs_young_bit_update = Self::needs_tracking_in_young_nodes(this, object, node);
         let has_old_host = Self::needs_to_be_remembered(this, object, node, slot, store_mode);
@@ -647,9 +648,11 @@ impl TracedHandles {
         // Write barrier and young node tracking may be reordered, so move them below
         // `publish()`.
         if needs_young_bit_update && !TracedNodeBlock::in_young_list(block) {
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::push_front::<
-                TracedNodeBlockBaseListTraits<YoungListTraits>,
-            >(&raw mut (*this).young_blocks, block);
+            DoublyThreadedList::push_front::<TracedNodeBlockBaseListTraits<YoungListTraits>>(
+                &raw mut (*this).young_blocks,
+                block,
+            );
+            rt::dcheck!(TracedNodeBlock::in_young_list(block));
             (*this).num_young_blocks = (*this).num_young_blocks.wrapping_add(1);
         }
         if needs_black_allocation {
@@ -665,16 +668,24 @@ impl TracedNode {
         (*this).next_free_index = next_free_index;
         (*this).index = index;
         (*this).flags = 0;
-        (*this).is_marked = AtomicBool::from_d(false);
+        (*this).is_marked = AtomicBool::from_value(false);
         // TracedNode size should stay within 2 words.
         const { assert!(size_of::<Self>() <= (2 * SYSTEM_POINTER_SIZE) as usize) };
+        rt::dcheck!(!Self::is_in_use(this));
+        rt::dcheck!(!Self::is_in_young_list(this));
+        rt::dcheck!(!Self::is_weak(this));
+        rt::dcheck!(!Self::markbit(this));
+        rt::dcheck!(!Self::has_old_host(this));
+        rt::dcheck!(!Self::is_droppable(this));
     }
 
     pub unsafe fn release(this: *mut Self, zap_value: usize) {
+        rt::dcheck!(Self::is_in_use(this));
         // Clear all flags.
         (*this).flags = 0;
         Self::clear_markbit(this);
         Self::set_raw_object_non_atomic(this, zap_value);
+        // DCHECK(IsMetadataCleared());
     }
 }
 
@@ -693,7 +704,7 @@ impl TracedNodeBlock {
             (raw_result.count.wrapping_sub(size_of::<Self>()) / size_of::<TracedNode>()).min(Self::MAX_CAPACITY);
         let _cmp = cmp_lt_impl_lhs_u16(capacity, u16::MAX);
         rt::check!(_cmp, v8_fatal, c"capacity < std::numeric_limits<TracedNode::IndexType>::max()");
-        let result = make_pair_2::<*mut i8, usize>(raw_result.ptr, capacity);
+        let result = make_pair_2(raw_result.ptr, capacity);
         let p = result.first as *mut Self;
         Self::construct(p, traced_handles, result.second as u16);
         p
@@ -731,7 +742,9 @@ impl TracedNodeBlock {
     pub unsafe fn from(node: *const TracedNode) -> *const Self { Self::from_mut(node as *mut TracedNode) }
 
     pub unsafe fn free_node(this: *mut Self, node: *mut TracedNode, zap_value: usize) {
+        rt::dcheck!(TracedNode::is_in_use(node));
         TracedNode::release(node, zap_value);
+        rt::dcheck!(!TracedNode::is_in_use(node));
         TracedNode::set_next_free(node, (*this).first_free_node);
         (*this).first_free_node = TracedNode::index(node);
         (*this).used = (*this).used.wrapping_sub(1);
@@ -739,33 +752,33 @@ impl TracedNodeBlock {
 }
 
 pub unsafe fn set_slot_thread_safe(slot: *mut *mut usize, val: *mut usize, order: memory_order) {
-    __atomic_base::<*mut usize, __cxx_atomic_base_impl<*mut usize>>::store(
-        slot as *mut __atomic_base<*mut usize, __cxx_atomic_base_impl<*mut usize>>,
-        val,
-        order,
-    );
+    __atomic_base::store(slot as *mut __atomic_base<*mut usize, __cxx_atomic_base_impl<*mut usize>>, val, order);
 }
 
 impl TracedHandles {
     #[inline(never)]
     pub unsafe fn refill_usable_node_blocks(this: *mut Self) {
         let block: *mut TracedNodeBlock;
-        if vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::empty(&raw const (*this).empty_blocks) {
+        if vector::empty(&raw const (*this).empty_blocks) {
             block = TracedNodeBlock::create(this);
             (*this).block_size_bytes = (*this).block_size_bytes.wrapping_add(TracedNodeBlock::size_bytes(block));
         } else {
-            block = *vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::back_mut(
-                &raw mut (*this).empty_blocks,
-            );
-            vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::pop_back(&raw mut (*this).empty_blocks);
+            block = *vector::back_mut(&raw mut (*this).empty_blocks);
+            vector::pop_back(&raw mut (*this).empty_blocks);
         }
-        DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::push_front::<
-            TracedNodeBlockBaseListTraits<UsableListTraits>,
-        >(&raw mut (*this).usable_blocks, block);
-        DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::push_front::<
-            TracedNodeBlockBaseListTraits<OverallListTraits>,
-        >(&raw mut (*this).blocks, block);
+        DoublyThreadedList::push_front::<TracedNodeBlockBaseListTraits<UsableListTraits>>(
+            &raw mut (*this).usable_blocks,
+            block,
+        );
+        DoublyThreadedList::push_front::<TracedNodeBlockBaseListTraits<OverallListTraits>>(
+            &raw mut (*this).blocks,
+            block,
+        );
         (*this).num_blocks = (*this).num_blocks.wrapping_add(1);
+        rt::dcheck!(!TracedNodeBlock::in_young_list(block));
+        rt::dcheck!(TracedNodeBlock::is_empty(block));
+        // DCHECK_EQ(usable_blocks.Front(), block);
+        // DCHECK(!usable_blocks.empty());
     }
 
     #[inline(never)]
@@ -782,9 +795,11 @@ impl TracedHandles {
             return;
         }
         if TracedNodeBlock::is_full(block) {
-            DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::push_front::<
-                TracedNodeBlockBaseListTraits<UsableListTraits>,
-            >(&raw mut (*this).usable_blocks, block);
+            // DCHECK(!usable_blocks.contains_slow(&block));
+            DoublyThreadedList::push_front::<TracedNodeBlockBaseListTraits<UsableListTraits>>(
+                &raw mut (*this).usable_blocks,
+                block,
+            );
         }
         TracedNodeBlock::free_node(block, node, zap_value);
         if TracedNodeBlock::is_empty(block) {
@@ -798,13 +813,11 @@ impl TracedHandles {
                 DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::remove::<
                     TracedNodeBlockBaseListTraits<YoungListTraits>,
                 >(block);
+                rt::dcheck!(!TracedNodeBlock::in_young_list(block));
                 (*this).num_young_blocks = (*this).num_young_blocks.wrapping_sub(1);
             }
             (*this).num_blocks = (*this).num_blocks.wrapping_sub(1);
-            vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::push_back_move(
-                &raw mut (*this).empty_blocks,
-                block,
-            );
+            vector::push_back(&raw mut (*this).empty_blocks, block);
         }
         (*this).used_nodes = (*this).used_nodes.wrapping_sub(1);
     }
@@ -815,7 +828,7 @@ impl TracedHandles {
         (*this).usable_blocks = DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::new();
         (*this).young_blocks = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::new();
         (*this).num_young_blocks = 0;
-        (*this).empty_blocks = vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::new();
+        (*this).empty_blocks = vector::new();
         (*this).isolate = isolate;
         (*this).is_marking = false;
         (*this).is_sweeping_on_mutator_thread = false;
@@ -827,27 +840,28 @@ impl TracedHandles {
 
     pub unsafe fn destroy(this: *mut Self) {
         let mut block_size_bytes: usize = 0;
-        while !DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::empty::<
-            TracedNodeBlockBaseListTraits<OverallListTraits>,
-        >(&raw const (*this).blocks)
+        while !DoublyThreadedList::empty::<TracedNodeBlockBaseListTraits<OverallListTraits>>(&raw const (*this).blocks)
         {
-            let block = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::front(&raw const (*this).blocks);
+            let block = DoublyThreadedList::front(&raw const (*this).blocks);
             DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::pop_front(&raw mut (*this).blocks);
             block_size_bytes = block_size_bytes.wrapping_add(TracedNodeBlock::size_bytes(block));
             TracedNodeBlock::delete(block);
         }
         for block in rt::values(
-            vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::begin_mut(&raw mut (*this).empty_blocks)
-                .__i,
-            vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::end_mut(&raw mut (*this).empty_blocks).__i,
+            vector::begin_mut(&raw mut (*this).empty_blocks).__i,
+            vector::end_mut(&raw mut (*this).empty_blocks).__i,
         ) {
             block_size_bytes = block_size_bytes.wrapping_add(TracedNodeBlock::size_bytes(block));
             TracedNodeBlock::delete(block);
         }
-        vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::destroy(&raw mut (*this).empty_blocks);
+        rt::dcheck!(block_size_bytes == (*this).block_size_bytes);
+        vector::destroy(&raw mut (*this).empty_blocks);
     }
 
     pub unsafe fn destroy_with_node_block(this: *mut Self, node_block: *mut TracedNodeBlock, node: *mut TracedNode) {
+        rt::dcheck!(!(*this).is_marking || !(*this).is_sweeping_on_mutator_thread);
+        rt::dcheck!(!(*this).is_sweeping_on_mutator_thread || !(*this).is_marking);
+        rt::dcheck!(!(*this).is_processing_weakness);
         // If sweeping on the mutator thread is running then the handle destruction
         // may be a result of a Reset() call from a destructor. The node will be
         // reclaimed on the next cycle.
@@ -885,6 +899,8 @@ pub unsafe fn is_traced_handle_zap_value(value: usize) -> bool {
 
 impl TracedHandles {
     pub unsafe fn copy(this: *mut Self, from_node: *const TracedNode, to: *mut *mut usize) {
+        rt::dcheck!(!(*this).is_processing_weakness);
+        rt::dcheck!(!is_traced_handle_zap_value(TracedNode::raw_object(from_node)));
         let o = Self::create(
             this,
             TracedNode::raw_object(from_node),
@@ -901,8 +917,13 @@ impl TracedHandles {
         from: *mut *mut usize,
         to: *mut *mut usize,
     ) {
+        rt::dcheck!(!(*this).is_processing_weakness);
+        rt::dcheck!(TracedNode::is_in_use(from_node));
         // Deal with old "to".
         let mut to_node = TracedNode::from_location_mut(*to);
+        rt::dcheck!((*to).is_null() || TracedNode::is_in_use(to_node));
+        rt::dcheck!((*to).is_null() || !is_traced_handle_zap_value(TracedNode::raw_object(to_node)));
+        rt::dcheck!(!is_traced_handle_zap_value(TracedNode::raw_object(from_node)));
         if !(*to).is_null() {
             let to_node_block = TracedNodeBlock::from_mut(to_node);
             Self::destroy_with_node_block(this, to_node_block, to_node);
@@ -911,6 +932,8 @@ impl TracedHandles {
         set_slot_thread_safe(to, *from, MEMORY_ORDER_RELAXED);
         to_node = from_node;
         // Deal with new "to"
+        rt::dcheck!(!(*to).is_null());
+        rt::dcheck!(*from == *to);
         if (*this).is_marking {
             // Write barrier needs to cover node as well as object.
             TracedNode::set_markbit(to_node);
@@ -921,46 +944,49 @@ impl TracedHandles {
                 let object_is_young_and_not_yet_recorded = !TracedNode::has_old_host(from_node)
                     && HeapLayout::in_young_generation(TracedNode::object(from_node));
                 if object_is_young_and_not_yet_recorded && Self::is_cpp_gc_host_old(this, cpp_heap, to as usize) {
+                    rt::dcheck!(TracedNode::is_in_young_list(from_node));
                     TracedNode::set_has_old_host(from_node, true);
                 }
             }
         }
-        set_slot_thread_safe(from, std::ptr::null_mut::<usize>(), MEMORY_ORDER_RELAXED);
+        set_slot_thread_safe(from, ptr::null_mut(), MEMORY_ORDER_RELAXED);
     }
 
-    pub unsafe fn set_is_marking(this: *mut Self, value: bool) { (*this).is_marking = value; }
+    pub unsafe fn set_is_marking(this: *mut Self, value: bool) {
+        rt::dcheck!((*this).is_marking == !value);
+        (*this).is_marking = value;
+    }
 
     pub unsafe fn set_is_sweeping_on_mutator_thread(this: *mut Self, value: bool) {
+        rt::dcheck!((*this).is_sweeping_on_mutator_thread == !value);
         (*this).is_sweeping_on_mutator_thread = value;
     }
 
-    pub unsafe fn set_is_processing_weakness(this: *mut Self, value: bool) { (*this).is_processing_weakness = value; }
+    pub unsafe fn set_is_processing_weakness(this: *mut Self, value: bool) {
+        rt::dcheck!((*this).is_processing_weakness == !value);
+        (*this).is_processing_weakness = value;
+    }
 
     pub unsafe fn get_node_bounds(ret: *mut VectorVoid, this: *const Self) {
         *ret = VectorVoid::new();
         let _block_bounds = rt::guard(ret);
         VectorVoid::reserve(ret, (*this).num_blocks);
-        let mut begin = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::begin(&raw const (*this).blocks);
-        let end = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::end(&raw const (*this).blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::eq_2(&raw mut begin, end) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::deref(&raw mut begin)
-                as *const TracedNodeBlock;
-            VectorVoid::push_back_move(
+        let mut begin = DoublyThreadedList::begin(&raw const (*this).blocks);
+        let end = DoublyThreadedList::end(&raw const (*this).blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut begin, end) {
+            let block = DoublyThreadedListIterator::deref(&raw mut begin) as *const TracedNodeBlock;
+            VectorVoid::push_back(
                 ret,
-                pair::<*const rt::c_void, *const rt::c_void>::with_u1(
-                    TracedNodeBlock::nodes_begin_address(block),
-                    TracedNodeBlock::nodes_end_address(block),
-                ),
+                pair::with_u1(TracedNodeBlock::nodes_begin_address(block), TracedNodeBlock::nodes_end_address(block)),
             );
-            DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::inc::<
-                TracedNodeBlockBaseListTraits<OverallListTraits>,
-            >(&raw mut begin);
+            DoublyThreadedListIterator::inc::<TracedNodeBlockBaseListTraits<OverallListTraits>>(&raw mut begin);
         }
         sort_with_comp::<
-            __wrap_iter<*mut pair<*const rt::c_void, *const rt::c_void>>,
-            GetNodeBoundsClosure,
+            _,
+            _,
             *mut pair<*const rt::c_void, *const rt::c_void>,
-            (),
+            _,
+            _,
             __unwrap_iter_impl<__wrap_iter<*mut pair<*const rt::c_void, *const rt::c_void>>>,
         >(VectorVoid::begin_mut(ret), VectorVoid::end_mut(ret), GetNodeBoundsClosure { _empty: 0 });
         core::mem::forget(_block_bounds);
@@ -990,14 +1016,11 @@ impl TracedHandles {
     /// Updates the list of young nodes that is maintained separately.
     pub unsafe fn update_list_of_young_nodes(this: *mut Self) {
         let needs_to_mark_as_old = !Self::get_cpp_heap_if_unified_young_gc(this, (*this).isolate).is_null();
-        let mut it =
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(&raw const (*this).young_blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::eq_2(
-            &raw mut it,
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::end(&raw const (*this).young_blocks),
-        ) {
+        let mut it = DoublyThreadedList::begin(&raw const (*this).young_blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut it, DoublyThreadedList::end(&raw const (*this).young_blocks)) {
             let mut contains_young_node = false;
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut it);
+            let block = DoublyThreadedListIterator::deref(&raw mut it);
+            rt::dcheck!(TracedNodeBlock::in_young_list(block));
             {
                 let mut begin = rt::room!(NodeIteratorImpl);
                 TracedNodeBlock::begin(&raw mut begin, block);
@@ -1009,6 +1032,7 @@ impl TracedHandles {
                         if !TracedNode::is_in_young_list(node) {
                             break 'next;
                         }
+                        rt::dcheck!(TracedNode::is_in_use(node));
                         if HeapLayout::in_young_generation(TracedNode::object(node)) {
                             contains_young_node = true;
                             // The node was discovered through a cppgc object, which will be
@@ -1025,14 +1049,13 @@ impl TracedHandles {
                 }
             }
             if contains_young_node {
-                DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::inc::<
-                    TracedNodeBlockBaseListTraits<YoungListTraits>,
-                >(&raw mut it);
+                DoublyThreadedListIterator::inc::<TracedNodeBlockBaseListTraits<YoungListTraits>>(&raw mut it);
             } else {
-                it = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::remove_at::<
+                it = DoublyThreadedList::remove_at::<
                     TracedNodeBlockBaseListTraits<YoungListTraits>,
                     TracedNodeBlockBaseListTraits<YoungListTraits>,
                 >(&raw mut (*this).young_blocks, &raw mut it);
+                rt::dcheck!(!TracedNodeBlock::in_young_list(block));
                 (*this).num_young_blocks = (*this).num_young_blocks.wrapping_sub(1);
             }
         }
@@ -1041,34 +1064,27 @@ impl TracedHandles {
     /// Deletes empty blocks. Sweeping must not be running.
     pub unsafe fn delete_empty_blocks(this: *mut Self) {
         // Keep one node block around for fast allocation/deallocation patterns.
-        if vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::size(&raw const (*this).empty_blocks) <= 1 {
+        if vector::size(&raw const (*this).empty_blocks) <= 1 {
             return;
         }
         let mut i: usize = 1;
-        while i < vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::size(&raw const (*this).empty_blocks)
-        {
-            let block = *vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::index_mut(
-                &raw mut (*this).empty_blocks,
-                i,
-            );
+        while i < vector::size(&raw const (*this).empty_blocks) {
+            let block = *vector::index_mut(&raw mut (*this).empty_blocks, i);
+            rt::dcheck!(TracedNodeBlock::is_empty(block));
+            rt::dcheck!((*this).block_size_bytes >= TracedNodeBlock::size_bytes(block));
             (*this).block_size_bytes = (*this).block_size_bytes.wrapping_sub(TracedNodeBlock::size_bytes(block));
             TracedNodeBlock::delete(block);
             i += 1;
         }
-        vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::resize(&raw mut (*this).empty_blocks, 1);
-        vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::shrink_to_fit(&raw mut (*this).empty_blocks);
+        vector::resize(&raw mut (*this).empty_blocks, 1);
+        vector::shrink_to_fit(&raw mut (*this).empty_blocks);
     }
 
     pub unsafe fn reset_dead_nodes(this: *mut Self, should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>) {
         // Manual iteration as the block may be deleted in `free_node()`.
-        let mut it = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::begin(&raw const (*this).blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::eq_2(
-            &raw mut it,
-            DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::end(&raw const (*this).blocks),
-        ) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::deref(
-                &mut DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::post_inc(&raw mut it, 0),
-            );
+        let mut it = DoublyThreadedList::begin(&raw const (*this).blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut it, DoublyThreadedList::end(&raw const (*this).blocks)) {
+            let block = DoublyThreadedListIterator::deref(&mut DoublyThreadedListIterator::post_inc(&raw mut it, 0));
             {
                 let mut begin = rt::room!(NodeIteratorImpl);
                 TracedNodeBlock::begin(&raw mut begin, block);
@@ -1103,13 +1119,14 @@ impl TracedHandles {
                 DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::remove::<
                     TracedNodeBlockBaseListTraits<YoungListTraits>,
                 >(block);
+                rt::dcheck!(!TracedNodeBlock::in_young_list(block));
                 (*this).num_young_blocks = (*this).num_young_blocks.wrapping_sub(1);
             }
         }
         check!(
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::empty::<
-                TracedNodeBlockBaseListTraits<YoungListTraits>,
-            >(&raw const (*this).young_blocks),
+            DoublyThreadedList::empty::<TracedNodeBlockBaseListTraits<YoungListTraits>>(
+                &raw const (*this).young_blocks
+            ),
             c"young_blocks_.empty()"
         );
     }
@@ -1119,15 +1136,9 @@ impl TracedHandles {
         should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>,
     ) {
         // Manual iteration as the block may be deleted in `free_node()`.
-        let mut it =
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(&raw const (*this).young_blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::eq_2(
-            &raw mut it,
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::end(&raw const (*this).young_blocks),
-        ) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(
-                &mut DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::post_inc(&raw mut it, 0),
-            );
+        let mut it = DoublyThreadedList::begin(&raw const (*this).young_blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut it, DoublyThreadedList::end(&raw const (*this).young_blocks)) {
+            let block = DoublyThreadedListIterator::deref(&mut DoublyThreadedListIterator::post_inc(&raw mut it, 0));
             {
                 let mut begin = rt::room!(NodeIteratorImpl);
                 TracedNodeBlock::begin(&raw mut begin, block);
@@ -1139,6 +1150,8 @@ impl TracedHandles {
                         if !TracedNode::is_in_young_list(node) {
                             break 'next;
                         }
+                        rt::dcheck!(TracedNode::is_in_use(node));
+                        rt::dcheck!(!TracedNode::has_old_host(node) || TracedNode::markbit(node));
                         if !TracedNode::markbit(node) {
                             Self::free_node(this, node, TRACED_HANDLE_MINOR_GC_RESET_ZAP_VALUE);
                             break 'next;
@@ -1161,7 +1174,8 @@ impl TracedHandles {
     }
 
     pub unsafe fn supports_clearing_weak_non_live_wrappers(this: *mut Self) -> bool {
-        if !V8_FLAGS.reclaim_unmodified_wrappers.to_bool() {
+        rt::dcheck!(!(*this).is_marking);
+        if !V8_FLAGS.reclaim_unmodified_wrappers.to_value() {
             return false;
         }
         if Heap::get_embedder_roots_handler(Isolate::heap_mut((*this).isolate)).is_null() {
@@ -1179,7 +1193,7 @@ pub struct ParallelWeakHandlesProcessor<Derived> {
     pub num_young_blocks: usize,
     pub trace_id: usize,
     pub processed_young_blocks: atomic<usize, AtomicBaseTrue<usize>>,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 #[repr(C)]
@@ -1210,7 +1224,6 @@ impl ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
         Self::get_max_concurrency(this, worker_count)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
 }
@@ -1236,7 +1249,6 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
         Self::get_max_concurrency(this, worker_count)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
 }
@@ -1249,8 +1261,10 @@ impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
         Derived: ProcessBlock<true> + ProcessBlock<false>,
     {
         if JobDelegate::is_joining_thread(delegate) {
+            // DCHECK_NE(GCTracer::Scope::MC_SWEEP, scope_id);
+            // DCHECK_NE(GCTracer::Scope::MC_BACKGROUND_SWEEPING, scope_id);
             let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<Derived>::heap(
+                Heap::tracer(ParallelWeakHandlesProcessor::heap(
                     (*this).derived as *const ParallelWeakHandlesProcessor<Derived>,
                 )),
                 ScopeId::from_raw(N),
@@ -1260,7 +1274,7 @@ impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
             Self::run_impl::<true>(this, delegate);
         } else {
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<Derived>::heap(
+                Heap::tracer(ParallelWeakHandlesProcessor::heap(
                     (*this).derived as *const ParallelWeakHandlesProcessor<Derived>,
                 )),
                 ScopeId::from_raw(M),
@@ -1273,7 +1287,7 @@ impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
 
     #[inline]
     pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
-        let processed_young_blocks = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let processed_young_blocks = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>))
                 .processed_young_blocks
                 .base
@@ -1284,7 +1298,7 @@ impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
         {
             return 0;
         }
-        if !V8_FLAGS.parallel_reclaim_unmodified_wrappers.to_bool() {
+        if !V8_FLAGS.parallel_reclaim_unmodified_wrappers.to_value() {
             return 1;
         }
         let blocks_left = (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>))
@@ -1304,34 +1318,33 @@ impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
     {
         // Set the isolate to the heap isolate which is being processed. The
         // handle processor may call the isolate sandbox-checks.
-        let _set_current_isolate =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::<Derived>::heap(
-                (*this).derived as *const ParallelWeakHandlesProcessor<Derived>,
-            ))));
+        let _set_current_isolate = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(
+            ParallelWeakHandlesProcessor::heap((*this).derived as *const ParallelWeakHandlesProcessor<Derived>),
+        )));
         // The following logic parallelizes the handling of the doubly-linked
         // list. We basically race through the list from begin() with acquiring
         // exclusive access by incrementing a single counter.
-        let mut it = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(
-            (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>)).young_blocks,
-        );
+        let mut it =
+            DoublyThreadedList::begin((*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>)).young_blocks);
         let mut current: usize = 0;
-        let mut index = AtomicBaseTrue::<usize>::fetch_add(
+        let mut index = AtomicBaseTrue::fetch_add(
             &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>)).processed_young_blocks.base,
             1,
             MEMORY_ORDER_RELAXED,
         );
         while index < (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>)).num_young_blocks {
             while current < index {
-                DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::post_inc(&raw mut it, 0);
+                DoublyThreadedListIterator::post_inc(&raw mut it, 0);
                 current += 1;
             }
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut it);
+            let block = DoublyThreadedListIterator::deref(&raw mut it);
+            // DCHECK(block->in_young_list());
             <Derived as ProcessBlock<IS_MAIN_THREAD>>::process_block((*this).derived, block);
             // TracedNodeBlock is the minimum granularity of processing.
             if JobDelegate::should_yield(delegate) {
                 return;
             }
-            index = AtomicBaseTrue::<usize>::fetch_add(
+            index = AtomicBaseTrue::fetch_add(
                 &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>)).processed_young_blocks.base,
                 1,
                 MEMORY_ORDER_RELAXED,
@@ -1361,7 +1374,7 @@ pub static PARALLEL_WEAK_HANDLES_PROCESSOR_JOB_CLEAR_WEAKNESS_PROCESSOR_VTABLE: 
     rt::VTable<ParallelWeakHandlesProcessorJobVtable<ClearWeaknessProcessor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ParallelWeakHandlesProcessorJobVtable::<ClearWeaknessProcessor> {
         destroy: ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::destroy,
         delete: |p0| unsafe {
@@ -1378,7 +1391,7 @@ pub static PARALLEL_WEAK_HANDLES_PROCESSOR_JOB_COMPUTE_WEAKNESS_PROCESSOR_VTABLE
     rt::VTable<ParallelWeakHandlesProcessorJobVtable<ComputeWeaknessProcessor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ParallelWeakHandlesProcessorJobVtable::<ComputeWeaknessProcessor> {
         destroy: ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::destroy,
         delete: |p0| unsafe {
@@ -1403,7 +1416,7 @@ impl<Derived: Copy> ParallelWeakHandlesProcessor<Derived> {
         (*this).young_blocks = young_blocks;
         (*this).num_young_blocks = num_young_blocks;
         (*this).trace_id = this as usize ^ GCTracer::current_epoch(Heap::tracer((*this).heap)) as usize;
-        (*this).processed_young_blocks = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).processed_young_blocks = atomic::from_value(0);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -1419,15 +1432,9 @@ impl<Derived: Copy> ParallelWeakHandlesProcessor<Derived> {
             rt::scoped(Platform::create_job(
                 V8::get_current_platform(),
                 TaskPriority::UserBlocking,
-                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                    unique_ptr<
-                        ParallelWeakHandlesProcessorJob<Derived>,
-                        default_delete<ParallelWeakHandlesProcessorJob<Derived>>,
-                    >,
-                    ParallelWeakHandlesProcessorJob<Derived>,
-                >(
+                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(
                     &mut rt::scoped(make_unique::<
-                        ParallelWeakHandlesProcessorJob<Derived>,
+                        _,
                         unique_ptr<
                             ParallelWeakHandlesProcessorJob<Derived>,
                             default_delete<ParallelWeakHandlesProcessorJob<Derived>>,
@@ -1455,9 +1462,9 @@ impl<Derived: Copy> Delete<(), (), ()> for ParallelWeakHandlesProcessorJob<Deriv
 }
 
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> as New<ClearWeaknessProcessor>: new(derived: *mut ClearWeaknessProcessor) -> Self = ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::new);
+rt::forward!(ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> as New<ClearWeaknessProcessor>: new(derived: *mut ClearWeaknessProcessor) -> Self = Self::new);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> as New<ComputeWeaknessProcessor>: new(derived: *mut ComputeWeaknessProcessor) -> Self = ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::new);
+rt::forward!(ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> as New<ComputeWeaknessProcessor>: new(derived: *mut ComputeWeaknessProcessor) -> Self = Self::new);
 
 #[cfg(not(feature = "libv8.so"))]
 pub trait ProcessBlock<const IS_MAIN_THREAD: bool>: Sized {
@@ -1492,7 +1499,7 @@ impl ComputeWeaknessProcessor {
         young_blocks: *mut DoublyThreadedList<*mut TracedNodeBlock, YoungListTraits>,
         num_young_blocks: usize,
     ) {
-        ParallelWeakHandlesProcessor::<Self>::construct(
+        ParallelWeakHandlesProcessor::construct(
             this as *mut ParallelWeakHandlesProcessor<Self>,
             heap,
             young_blocks,
@@ -1513,6 +1520,8 @@ impl ComputeWeaknessProcessor {
                     if !TracedNode::is_in_young_list(node) {
                         break 'next;
                     }
+                    // DCHECK(node->is_in_use());
+                    // DCHECK(!node->is_weak());
                     if TracedNode::is_droppable(node) && JSObject::is_unmodified_api_object(TracedNode::location(node))
                     {
                         TracedNode::set_weak(node, true);
@@ -1532,6 +1541,7 @@ impl<const N: bool> ProcessBlock<N> for ComputeWeaknessProcessor {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TracedHandles {
     /// Computes whether young weak objects should be considered roots for young
     /// generation garbage collections  or just be treated weakly. Per default
@@ -1549,9 +1559,7 @@ impl TracedHandles {
                 (*this).num_young_blocks
             )
         );
-        ParallelWeakHandlesProcessor::<ComputeWeaknessProcessor>::run(
-            job as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>,
-        );
+        ParallelWeakHandlesProcessor::run(job as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>);
     }
 }
 
@@ -1578,7 +1586,7 @@ impl ClearWeaknessProcessor {
         visitor: *mut RootVisitor,
         should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>,
     ) {
-        ParallelWeakHandlesProcessor::<Self>::construct(
+        ParallelWeakHandlesProcessor::construct(
             this as *mut ParallelWeakHandlesProcessor<Self>,
             heap,
             young_blocks,
@@ -1604,8 +1612,10 @@ impl ClearWeaknessProcessor {
                     if !TracedNode::is_weak(node) {
                         break 'next;
                     }
+                    // DCHECK(node->is_in_use());
+                    // DCHECK(node->is_in_young_list());
                     let should_reset: bool = rt::known((*this).should_reset_handle)(
-                        ParallelWeakHandlesProcessor::<Self>::heap(this as *const ParallelWeakHandlesProcessor<Self>),
+                        ParallelWeakHandlesProcessor::heap(this as *const ParallelWeakHandlesProcessor<Self>),
                         rt::same_bytes(TracedNode::location(node)),
                     );
                     if should_reset {
@@ -1617,6 +1627,8 @@ impl ClearWeaknessProcessor {
                         if node_cleared {
                             // Mark as cleared due to weak semantics.
                             TracedNode::set_raw_object_non_atomic(node, TRACED_HANDLE_MINOR_GC_WEAK_RESET_ZAP_VALUE);
+                        // DCHECK(!node->is_in_use());
+                        // DCHECK(!node->is_weak());
                         } else {
                             TracedNodeBlock::set_reprocessing(block, true);
                         }
@@ -1626,7 +1638,7 @@ impl ClearWeaknessProcessor {
                             RootVisitor::dyn_visit_root_pointer(
                                 (*this).visitor,
                                 Root::TracedHandles,
-                                std::ptr::null::<i8>(),
+                                ptr::null(),
                                 TracedNode::location(node),
                             );
                         }
@@ -1635,6 +1647,7 @@ impl ClearWeaknessProcessor {
                 NodeIteratorImpl::inc(&raw mut begin);
             }
         }
+        // DCHECK_GE(saved_used_nodes_in_block, block->used());
         TracedNodeBlock::set_locally_freed(
             block,
             saved_used_nodes_in_block.wrapping_sub(TracedNodeBlock::used(block)) as u16,
@@ -1656,8 +1669,10 @@ impl ClearWeaknessProcessor {
                     if !TracedNode::is_weak(node) {
                         break 'next;
                     }
+                    // DCHECK(node->is_in_use());
+                    // DCHECK(node->is_in_young_list());
                     let should_reset: bool = rt::known((*this).should_reset_handle)(
-                        ParallelWeakHandlesProcessor::<Self>::heap(this as *const ParallelWeakHandlesProcessor<Self>),
+                        ParallelWeakHandlesProcessor::heap(this as *const ParallelWeakHandlesProcessor<Self>),
                         rt::same_bytes(TracedNode::location(node)),
                     );
                     if should_reset {
@@ -1670,6 +1685,8 @@ impl ClearWeaknessProcessor {
                         if node_cleared {
                             // Mark as cleared due to weak semantics.
                             TracedNode::set_raw_object_non_atomic(node, TRACED_HANDLE_MINOR_GC_WEAK_RESET_ZAP_VALUE);
+                        // DCHECK(!node->is_in_use());
+                        // DCHECK(!node->is_weak());
                         } else {
                             TracedNodeBlock::set_reprocessing(block, true);
                         }
@@ -1679,7 +1696,7 @@ impl ClearWeaknessProcessor {
                             RootVisitor::dyn_visit_root_pointer(
                                 (*this).visitor,
                                 Root::TracedHandles,
-                                std::ptr::null::<i8>(),
+                                ptr::null(),
                                 TracedNode::location(node),
                             );
                         }
@@ -1688,6 +1705,7 @@ impl ClearWeaknessProcessor {
                 NodeIteratorImpl::inc(&raw mut begin);
             }
         }
+        // DCHECK_GE(saved_used_nodes_in_block, block->used());
         TracedNodeBlock::set_locally_freed(
             block,
             saved_used_nodes_in_block.wrapping_sub(TracedNodeBlock::used(block)) as u16,
@@ -1701,6 +1719,7 @@ rt::forward!(ClearWeaknessProcessor as ProcessBlock<false>: process_block(this: 
 rt::forward!(ClearWeaknessProcessor as ProcessBlock<true>: process_block(this: *mut Self, block: *mut TracedNodeBlock) = Self::process_block_is_main_thread);
 
 impl TracedHandles {
+    #[cfg(not(feature = "libv8.so"))]
     /// Processes the weak objects that have been computed in
     /// `compute_weakness_for_young_objects()`.
     pub unsafe fn process_weak_young_objects(
@@ -1726,21 +1745,16 @@ impl TracedHandles {
                 should_reset_handle
             )
         );
-        ParallelWeakHandlesProcessor::<ClearWeaknessProcessor>::run(
-            job as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>,
-        );
+        ParallelWeakHandlesProcessor::run(job as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>);
         (*this).disable_block_handling_on_free = false;
         // Post processing on block level.
-        let mut it =
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(&raw const (*this).young_blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::eq_2(
-            &raw mut it,
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::end(&raw const (*this).young_blocks),
-        ) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut it);
+        let mut it = DoublyThreadedList::begin(&raw const (*this).young_blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut it, DoublyThreadedList::end(&raw const (*this).young_blocks)) {
+            let block = DoublyThreadedListIterator::deref(&raw mut it);
             // Avoid iterator invalidation by incrementing iterator here before a block
             // is possible removed below.
-            DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::post_inc(&raw mut it, 0);
+            DoublyThreadedListIterator::post_inc(&raw mut it, 0);
+            rt::dcheck!(TracedNodeBlock::in_young_list(block));
             // Freeing a node will not make the block fuller, so is_full() should mean
             // that the block was already not usable before freeing.
             check_implies!(
@@ -1758,32 +1772,37 @@ impl TracedHandles {
                     &raw const (*this).usable_blocks,
                     block,
                 ) {
-                    DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::push_front::<
-                        TracedNodeBlockBaseListTraits<UsableListTraits>,
-                    >(&raw mut (*this).usable_blocks, block);
+                    // DCHECK(!block->InUsableList());
+                    DoublyThreadedList::push_front::<TracedNodeBlockBaseListTraits<UsableListTraits>>(
+                        &raw mut (*this).usable_blocks,
+                        block,
+                    );
+                    // DCHECK(block->InUsableList());
                 }
             } else if TracedNodeBlock::is_empty(block) {
                 // A non-empty block got empty during freeing. The block must not require
                 // reprocessing which would mean that at least one node was not yet freed.
+                rt::dcheck!(!TracedNodeBlock::needs_reprocessing(block));
                 if DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::contains(
                     &raw const (*this).usable_blocks,
                     block,
                 ) {
+                    // DCHECK(block->InUsableList());
                     DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::remove::<
                         TracedNodeBlockBaseListTraits<UsableListTraits>,
                     >(block);
+                    // DCHECK(!block->InUsableList());
                 }
                 DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::remove::<
                     TracedNodeBlockBaseListTraits<OverallListTraits>,
                 >(block);
+                rt::dcheck!(TracedNodeBlock::in_young_list(block));
                 DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::remove::<
                     TracedNodeBlockBaseListTraits<YoungListTraits>,
                 >(block);
+                rt::dcheck!(!TracedNodeBlock::in_young_list(block));
                 (*this).num_young_blocks = (*this).num_young_blocks.wrapping_sub(1);
-                vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::push_back_copy(
-                    &raw mut (*this).empty_blocks,
-                    block,
-                );
+                vector::push_back_copy(&raw mut (*this).empty_blocks, block);
                 (*this).num_blocks = (*this).num_blocks.wrapping_sub(1);
             }
             let v = TracedNodeBlock::consume_locally_freed(block) as usize;
@@ -1796,19 +1815,21 @@ impl TracedHandles {
             TracedNodeBlock::set_reprocessing(block, false);
             // is_main_thread=
             ClearWeaknessProcessor::process_block_is_main_thread(job, block);
+            rt::dcheck!(!TracedNodeBlock::needs_reprocessing(block));
             // The nodes are fully freed and accounted but still reported as locally
             // freed as we reuse the processor.
             TracedNodeBlock::consume_locally_freed(block);
+            // DCHECK_GT(locally_freed, 0);
         }
         HeapBase::leave_no_gc_scope(cpp_heap as *mut HeapBase);
         HeapBase::leave_disallow_gc_scope(cpp_heap as *mut HeapBase);
     }
 
     pub unsafe fn iterate(this: *mut Self, visitor: *mut RootVisitor) {
-        let mut begin = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::begin(&raw const (*this).blocks);
-        let end = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::end(&raw const (*this).blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::eq_2(&raw mut begin, end) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::deref(&raw mut begin);
+        let mut begin = DoublyThreadedList::begin(&raw const (*this).blocks);
+        let end = DoublyThreadedList::end(&raw const (*this).blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut begin, end) {
+            let block = DoublyThreadedListIterator::deref(&raw mut begin);
             {
                 let mut begin_2 = rt::room!(NodeIteratorImpl);
                 TracedNodeBlock::begin(&raw mut begin_2, block);
@@ -1823,25 +1844,22 @@ impl TracedHandles {
                         RootVisitor::dyn_visit_root_pointer(
                             visitor,
                             Root::TracedHandles,
-                            std::ptr::null::<i8>(),
+                            ptr::null(),
                             TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
                 }
             }
-            DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::inc::<
-                TracedNodeBlockBaseListTraits<OverallListTraits>,
-            >(&raw mut begin);
+            DoublyThreadedListIterator::inc::<TracedNodeBlockBaseListTraits<OverallListTraits>>(&raw mut begin);
         }
     }
 
     pub unsafe fn iterate_young(this: *mut Self, visitor: *mut RootVisitor) {
-        let mut begin =
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(&raw const (*this).young_blocks);
-        let end = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::end(&raw const (*this).young_blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::eq_2(&raw mut begin, end) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut begin);
+        let mut begin = DoublyThreadedList::begin(&raw const (*this).young_blocks);
+        let end = DoublyThreadedList::end(&raw const (*this).young_blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut begin, end) {
+            let block = DoublyThreadedListIterator::deref(&raw mut begin);
             {
                 let mut begin_2 = rt::room!(NodeIteratorImpl);
                 TracedNodeBlock::begin(&raw mut begin_2, block);
@@ -1853,28 +1871,28 @@ impl TracedHandles {
                         if !TracedNode::is_in_young_list(node) {
                             break 'next;
                         }
+                        rt::dcheck!(TracedNode::is_in_use(node));
                         RootVisitor::dyn_visit_root_pointer(
                             visitor,
                             Root::TracedHandles,
-                            std::ptr::null::<i8>(),
+                            ptr::null(),
                             TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
                 }
             }
-            DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::inc::<
-                TracedNodeBlockBaseListTraits<YoungListTraits>,
-            >(&raw mut begin);
+            DoublyThreadedListIterator::inc::<TracedNodeBlockBaseListTraits<YoungListTraits>>(&raw mut begin);
         }
     }
 
     pub unsafe fn iterate_young_roots(this: *mut Self, visitor: *mut RootVisitor) {
-        let mut begin =
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(&raw const (*this).young_blocks);
-        let end = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::end(&raw const (*this).young_blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::eq_2(&raw mut begin, end) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut begin);
+        rt::dcheck!(!(*this).is_marking);
+        let mut begin = DoublyThreadedList::begin(&raw const (*this).young_blocks);
+        let end = DoublyThreadedList::end(&raw const (*this).young_blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut begin, end) {
+            let block = DoublyThreadedListIterator::deref(&raw mut begin);
+            rt::dcheck!(TracedNodeBlock::in_young_list(block));
             {
                 let mut begin_2 = rt::room!(NodeIteratorImpl);
                 TracedNodeBlock::begin(&raw mut begin_2, block);
@@ -1886,31 +1904,30 @@ impl TracedHandles {
                         if !TracedNode::is_in_young_list(node) {
                             break 'next;
                         }
+                        rt::dcheck!(TracedNode::is_in_use(node));
                         if TracedNode::is_weak(node) {
                             break 'next;
                         }
                         RootVisitor::dyn_visit_root_pointer(
                             visitor,
                             Root::TracedHandles,
-                            std::ptr::null::<i8>(),
+                            ptr::null(),
                             TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
                 }
             }
-            DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::inc::<
-                TracedNodeBlockBaseListTraits<YoungListTraits>,
-            >(&raw mut begin);
+            DoublyThreadedListIterator::inc::<TracedNodeBlockBaseListTraits<YoungListTraits>>(&raw mut begin);
         }
     }
 
     pub unsafe fn iterate_and_mark_young_roots_with_old_hosts(this: *mut Self, visitor: *mut RootVisitor) {
-        let mut begin =
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(&raw const (*this).young_blocks);
-        let end = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::end(&raw const (*this).young_blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::eq_2(&raw mut begin, end) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut begin);
+        rt::dcheck!(!(*this).is_marking);
+        let mut begin = DoublyThreadedList::begin(&raw const (*this).young_blocks);
+        let end = DoublyThreadedList::end(&raw const (*this).young_blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut begin, end) {
+            let block = DoublyThreadedListIterator::deref(&raw mut begin);
             {
                 let mut begin_2 = rt::room!(NodeIteratorImpl);
                 TracedNodeBlock::begin(&raw mut begin_2, block);
@@ -1922,6 +1939,7 @@ impl TracedHandles {
                         if !TracedNode::is_in_young_list(node) {
                             break 'next;
                         }
+                        rt::dcheck!(TracedNode::is_in_use(node));
                         if !TracedNode::has_old_host(node) {
                             break 'next;
                         }
@@ -1936,25 +1954,23 @@ impl TracedHandles {
                         RootVisitor::dyn_visit_root_pointer(
                             visitor,
                             Root::TracedHandles,
-                            std::ptr::null::<i8>(),
+                            ptr::null(),
                             TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
                 }
             }
-            DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::inc::<
-                TracedNodeBlockBaseListTraits<YoungListTraits>,
-            >(&raw mut begin);
+            DoublyThreadedListIterator::inc::<TracedNodeBlockBaseListTraits<YoungListTraits>>(&raw mut begin);
         }
     }
 
     pub unsafe fn iterate_young_roots_with_old_hosts_for_testing(this: *mut Self, visitor: *mut RootVisitor) {
-        let mut begin =
-            DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(&raw const (*this).young_blocks);
-        let end = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::end(&raw const (*this).young_blocks);
-        while !DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::eq_2(&raw mut begin, end) {
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut begin);
+        rt::dcheck!(!(*this).is_marking);
+        let mut begin = DoublyThreadedList::begin(&raw const (*this).young_blocks);
+        let end = DoublyThreadedList::end(&raw const (*this).young_blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut begin, end) {
+            let block = DoublyThreadedListIterator::deref(&raw mut begin);
             {
                 let mut begin_2 = rt::room!(NodeIteratorImpl);
                 TracedNodeBlock::begin(&raw mut begin_2, block);
@@ -1966,6 +1982,7 @@ impl TracedHandles {
                         if !TracedNode::is_in_young_list(node) {
                             break 'next;
                         }
+                        rt::dcheck!(TracedNode::is_in_use(node));
                         if !TracedNode::has_old_host(node) {
                             break 'next;
                         }
@@ -1975,16 +1992,14 @@ impl TracedHandles {
                         RootVisitor::dyn_visit_root_pointer(
                             visitor,
                             Root::TracedHandles,
-                            std::ptr::null::<i8>(),
+                            ptr::null(),
                             TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
                 }
             }
-            DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::inc::<
-                TracedNodeBlockBaseListTraits<YoungListTraits>,
-            >(&raw mut begin);
+            DoublyThreadedListIterator::inc::<TracedNodeBlockBaseListTraits<YoungListTraits>>(&raw mut begin);
         }
     }
 
@@ -1999,6 +2014,8 @@ impl TracedHandles {
     }
 
     pub unsafe fn copy_usize(from: *const *const usize, to: *mut *mut usize) {
+        rt::dcheck!(!(*from).is_null());
+        rt::dcheck!((*to).is_null());
         let from_node = TracedNode::from_location(*from);
         let node_block = TracedNodeBlock::from(from_node);
         let traced_handles = TracedNodeBlock::traced_handles(node_block);
@@ -2009,7 +2026,7 @@ impl TracedHandles {
         // Fast path for moving from an empty reference.
         if (*from).is_null() {
             Self::destroy_with_location(*to);
-            set_slot_thread_safe(to, std::ptr::null_mut::<usize>(), MEMORY_ORDER_RELAXED);
+            set_slot_thread_safe(to, ptr::null_mut(), MEMORY_ORDER_RELAXED);
             return;
         }
         let from_node = TracedNode::from_location_mut(*from);
@@ -2036,14 +2053,17 @@ impl TracedHandles {
     pub unsafe fn mark(location: *mut usize, mark_mode: MarkMode) -> TaggedObject {
         // The load synchronizes internal bitfields that are also read atomically
         // from the concurrent marker. The counterpart is `TracedNode::publish()`.
-        let object = TaggedObject::with_o(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let object = TaggedObject::with_usize(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*(location as *mut atomic<usize, AtomicBaseTrue<usize>>)).base.base,
             MEMORY_ORDER_ACQUIRE,
         ));
         let node = TracedNode::from_location_mut(location);
+        rt::dcheck!(TracedNode::is_in_use(node));
         mark_object(object, node, mark_mode)
     }
 
+    // DCHECK_NOT_NULL(node);
+    // DCHECK(node->is_in_use());
     pub unsafe fn mark_conservatively(node: *mut TracedNode, mark_mode: MarkMode) -> TaggedObject {
         mark_object(TracedNode::object(node), node, mark_mode)
     }
@@ -2051,6 +2071,7 @@ impl TracedHandles {
     pub unsafe fn is_valid_in_use_node(location: *const usize) -> bool {
         let node = TracedNode::from_location(location);
         // This method is called after mark bits have been cleared.
+        rt::dcheck!(!TracedNode::markbit(node));
         // Released nodes are zapped with one of the `kTracedHandle*zap_value`s, see
         // `TracedNodeBlock::free_node()`, and never with `GLOBAL_HANDLE_ZAP_VALUE`.
         check_implies!(
@@ -2067,9 +2088,7 @@ impl TracedHandles {
     }
 
     pub unsafe fn has_young(this: *const Self) -> bool {
-        !DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::empty::<
-            TracedNodeBlockBaseListTraits<YoungListTraits>,
-        >(&raw const (*this).young_blocks)
+        !DoublyThreadedList::empty::<TracedNodeBlockBaseListTraits<YoungListTraits>>(&raw const (*this).young_blocks)
     }
 }
 
@@ -2087,34 +2106,27 @@ impl ConservativeTracedHandlesNodeScanner {
         let index = delta as usize / size_of::<TracedNode>();
         let node = (traced_node_block_base as *mut TracedNode).add(index);
         if !TracedNode::is_in_use(node) {
-            return std::ptr::null_mut::<TracedNode>();
+            return ptr::null_mut();
         }
         node
     }
 
     pub unsafe fn try_find_node(this: *const Self, hint: *const rt::c_void) -> *mut TracedNode {
-        let upper_it = upper_bound_with_comp::<
-            __wrap_iter<*const pair<*const rt::c_void, *const rt::c_void>>,
-            *const rt::c_void,
-            TryFindNodeClosure,
-        >(
+        let upper_it = upper_bound_with_comp_2(
             VectorVoid::begin(&raw const (*this).traced_node_bounds),
             VectorVoid::end(&raw const (*this).traced_node_bounds),
             &raw const hint,
             TryFindNodeClosure { _empty: 0 },
         );
         // Also checks emptiness as begin() == end() on empty bounds.
-        if eq_wrap_iter_wrap_iter::<pair<*const rt::c_void, *const rt::c_void>>(
-            upper_it,
-            VectorVoid::begin(&raw const (*this).traced_node_bounds),
-        ) {
-            return std::ptr::null_mut::<TracedNode>();
+        if eq_wrap_iter_wrap_iter(upper_it, VectorVoid::begin(&raw const (*this).traced_node_bounds)) {
+            return ptr::null_mut();
         }
-        let bounds = next::<__wrap_iter<*const pair<*const rt::c_void, *const rt::c_void>>>(upper_it, -1);
+        let bounds = next(upper_it, -1);
         if hint < (*bounds.arrow()).second {
             return Self::try_get_node_from_inner_pointer(hint as *mut usize, (*bounds.arrow()).first as *mut usize);
         }
-        std::ptr::null_mut::<TracedNode>()
+        ptr::null_mut()
     }
 }
 

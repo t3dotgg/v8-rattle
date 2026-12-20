@@ -8,7 +8,6 @@
 use super::*;
 use crate::imports::{G_AGE_TABLE_SIZE, G_HEAP_BASE};
 use crate::include::v8_platform::PageAllocatorVtable;
-use crate::src::base::lazy_instance::ConstructWithPlatformAllocator;
 
 impl CagedHeap {
     pub unsafe fn reserve_caged_heap(ret: *mut CagedHeapReservation, platform_allocator: *mut PageAllocator) {
@@ -95,30 +94,16 @@ impl CagedHeap {
         }
         FatalOutOfMemoryHandler::call(
             get_global_oom_handler(),
-            &rt::scoped(string::with_s(c"Oilpan: CagedHeap reservation.".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"Oilpan: CagedHeap reservation.".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_338_VALUE.p() }),
         )
     }
 }
 
 impl CagedHeap {
-    pub unsafe fn initialize_if_needed(platform_allocator: *mut PageAllocator, desired_heap_size: usize) {
-        if CAGED_HEAP_GUARD.begin() {
-            LeakyObject::<Self>::construct_page_allocator::<usize>(
-                CAGED_HEAP.p(),
-                platform_allocator,
-                desired_heap_size,
-            );
-            CAGED_HEAP_GUARD.end();
-        }
-    }
-}
-
-impl CagedHeap {
     pub unsafe fn construct(this: *mut Self, platform_allocator: *mut PageAllocator, desired_heap_size: usize) {
         Self::reserve_caged_heap(&raw mut (*this).reservation, platform_allocator);
-        (*this).page_bounded_allocator =
-            unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::new();
+        (*this).page_bounded_allocator = unique_ptr::new();
         let cage_start = (VirtualMemory::address(&raw const (*this).reservation.memory) as *mut u8)
             .add((*this).reservation.offset_into_cage_start) as *mut rt::c_void;
         *G_HEAP_BASE.p() = cage_start as usize;
@@ -126,7 +111,7 @@ impl CagedHeap {
         check!(!CageBaseGlobal::is_set(), c"!CageBaseGlobal::IsSet()");
         CageBaseGlobalUpdater::update_cage_base(*G_HEAP_BASE.p());
         let total_heap_size: usize = rt::clamp(
-            bit_ceil::<usize>(desired_heap_size),
+            bit_ceil(desired_heap_size),
             CAGED_HEAP_DEFAULT_RESERVATION_SIZE,
             CAGED_HEAP_MAX_RESERVATION_SIZE,
         );
@@ -147,7 +132,7 @@ impl CagedHeap {
         let caged_heap_start =
             round_up_usize((cage_start as usize).wrapping_add(offset_to_allocatable_start), PAGE_SIZE as isize);
         let unusable_red_zone_size = caged_heap_start.wrapping_sub(cage_start as usize);
-        unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::assign_move_bounded_page_allocator(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).page_bounded_allocator,
             &mut rt::scoped(make_unique_bounded_page_allocator(
                 platform_allocator,
@@ -164,8 +149,6 @@ impl CagedHeap {
     }
 }
 
-rt::forward!(CagedHeap as ConstructWithPlatformAllocator<usize>: construct(this: *mut Self, platform_allocator: *mut PageAllocator, desired_heap_size: usize) = Self::construct);
-
 impl CagedHeap {
     pub unsafe fn commit_age_table(platform_allocator: *mut PageAllocator) {
         if !((**(platform_allocator as *const *const PageAllocatorVtable)).set_permissions)(
@@ -180,7 +163,7 @@ impl CagedHeap {
         ) {
             FatalOutOfMemoryHandler::call(
                 get_global_oom_handler(),
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"Oilpan: CagedHeap commit CageHeapLocalData.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))

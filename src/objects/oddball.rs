@@ -160,9 +160,9 @@ impl Oddball {
     #[inline]
     pub unsafe fn construct(this: *mut Self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>, kind: u8) {
         PrimitiveHeapObject::construct(this as *mut PrimitiveHeapObject, map);
-        (*this).to_string = <TaggedMember<String>>::new();
-        (*this).to_number = <TaggedMember<Number>>::new();
-        (*this).type_of = <TaggedMember<String>>::new();
+        (*this).to_string = TaggedMember::new();
+        (*this).to_number = TaggedMember::new();
+        (*this).type_of = TaggedMember::new();
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).kind, Smi::from_int(kind as i32));
     }
 
@@ -179,10 +179,7 @@ impl Oddball {
         if is_heap_number(to_number.base) {
             Self::set_to_number_raw_as_bits(
                 this,
-                HeapNumber::value_as_bits(
-                    cast::<TaggedUnion<Number, TaggedObject>, Tagged<HeapNumber>, HeapNumber, Number>(to_number)
-                        .arrow(),
-                ),
+                HeapNumber::value_as_bits(cast::<HeapNumber, Number, _, Tagged<HeapNumber>>(to_number).arrow()),
             );
         } else {
             Self::set_to_number_raw(this, Object::number_value(to_number));
@@ -263,7 +260,7 @@ impl Oddball {
 
     #[inline]
     pub unsafe fn set_to_string(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).to_string, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).to_string, &raw mut (*this).base.base, value, mode);
     }
 
     /// [to_number]: Cached to_number computed at startup.
@@ -272,12 +269,7 @@ impl Oddball {
 
     #[inline]
     pub unsafe fn set_to_number(this: *mut Self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
-        <TaggedMember<Number>>::store_heap_object_ptr_2(
-            &raw mut (*this).to_number,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_2(&raw mut (*this).to_number, &raw mut (*this).base.base, value, mode);
     }
 
     /// [typeof]: Cached type_of computed at startup.
@@ -286,7 +278,7 @@ impl Oddball {
 
     #[inline]
     pub unsafe fn set_type_of(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).type_of, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).type_of, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -295,27 +287,26 @@ impl Oddball {
     /// ES6 section 7.1.3 ToNumber for Boolean, Null, Undefined.
     #[inline]
     pub unsafe fn to_number_with_isolate(isolate: *mut Isolate, input: DirectHandle<Self>) -> Handle<Number> {
-        handle::<TaggedUnion<Number, TaggedObject>, Number>(Self::to_number(input.arrow().arrow().arrow()), isolate)
+        handle::<Number, TaggedUnion<Number, TaggedObject>>(Self::to_number(input.arrow().arrow().arrow()), isolate)
     }
 }
 
 #[inline(always)]
 pub unsafe fn is_boolean(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_boolean_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_boolean_heap_object(ho)
 }
 
 #[inline(always)]
 pub unsafe fn is_boolean_heap_object(obj: TaggedHeapObject) -> bool {
     is_oddball_heap_object(obj)
-        && (Oddball::kind(cast::<TaggedHeapObject, Tagged<Oddball>, Oddball, HeapObject>(obj).arrow())
-            & Oddball::NOT_BOOLEAN_MASK)
+        && (Oddball::kind(cast::<Oddball, HeapObject, _, Tagged<Oddball>>(obj).arrow()) & Oddball::NOT_BOOLEAN_MASK)
             == 0
 }
 
 impl Boolean {
     #[inline(always)]
+    // DCHECK(is_boolean(Tagged<HeapObject>(this)));
     pub unsafe fn to_bool(this: *const Self, isolate: *mut Isolate) -> bool {
         is_heap_object::<True, CastTraitsTrue>(&raw const (*this).base.base.base)
     }

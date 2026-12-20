@@ -4,6 +4,7 @@
 //
 // From src/compiler/backend/gap-resolver.cc, src/compiler/backend/gap-resolver.h
 
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::utility::swap_mut;
 use crate::lib::vector::vector;
@@ -13,6 +14,8 @@ use crate::src::compiler::backend::instruction::{
     AllocatedOperand, InstructionOperand, LocationKind, LocationOperand, MoveOperands, ParallelMove, is32_bit_operand,
 };
 use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::machine_type::element_size_in_pointers};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -114,7 +117,7 @@ impl GapResolverAssembler {
 pub static GAP_RESOLVER_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<GapResolverAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GapResolverAssemblerVtable {
             destroy: GapResolverAssembler::destroy,
             delete: |p0| unsafe {
@@ -177,18 +180,15 @@ impl GapResolver {
         // Remove redundant moves, collect source kinds and destination kinds to
         // detect simple non-overlapping moves, and collect FP move representations if
         // aliasing is non-simple.
-        let mut nmoves = ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>);
+        let mut nmoves = ZoneVector::size(moves as *const ZoneVector<*mut MoveOperands>);
         let mut i: usize = 0;
         while i < nmoves {
-            let move_ = *ZoneVector::<*mut MoveOperands>::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, i);
+            let move_ = *ZoneVector::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, i);
             if MoveOperands::is_redundant(move_) {
                 nmoves -= 1;
                 if i < nmoves {
-                    *ZoneVector::<*mut MoveOperands>::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, i) =
-                        *ZoneVector::<*mut MoveOperands>::index_mut(
-                            moves as *mut ZoneVector<*mut MoveOperands>,
-                            nmoves,
-                        );
+                    *ZoneVector::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, i) =
+                        *ZoneVector::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, nmoves);
                 }
                 continue;
             }
@@ -199,16 +199,16 @@ impl GapResolver {
                 get_kind(MoveOperands::destination_mut(move_)),
             );
         }
-        if nmoves != ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) {
-            ZoneVector::<*mut MoveOperands>::resize(moves as *mut ZoneVector<*mut MoveOperands>, nmoves);
+        if nmoves != ZoneVector::size(moves as *const ZoneVector<*mut MoveOperands>) {
+            ZoneVector::<*mut MoveOperands>::resize_usize(moves as *mut ZoneVector<*mut MoveOperands>, nmoves);
         }
         if source_kinds.bitand(destination_kinds).empty()
-            || ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) < 2
+            || ZoneVector::size(moves as *const ZoneVector<*mut MoveOperands>) < 2
         {
             // Fast path for non-conflicting parallel moves.
             for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 GapResolverAssembler::assemble_move(
                     (*this).assembler,
@@ -219,14 +219,15 @@ impl GapResolver {
             return;
         }
         let mut i: usize = 0;
-        while i < ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) {
-            let move_ = *ZoneVector::<*mut MoveOperands>::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, i);
+        while i < ZoneVector::size(moves as *const ZoneVector<*mut MoveOperands>) {
+            let move_ = *ZoneVector::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, i);
             if !MoveOperands::is_eliminated(move_) {
                 Self::perform_move(this, moves, move_);
             }
             i += 1;
         }
         GapResolverAssembler::pop_temp_stack_slots((*this).assembler);
+        rt::dcheck!((*(*this).assembler).temp_slots == 0);
     }
 }
 
@@ -256,22 +257,18 @@ impl GapResolver {
         this: *mut Self,
         cycle: *const vector<*mut MoveOperands, allocator<*mut MoveOperands>>,
     ) {
-        let move1 = *vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::back(cycle);
-        if vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::size(cycle) == 2
-            && is_swap(
-                *vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::front(cycle),
-                *vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::back(cycle),
-            )
-        {
+        // DCHECK(!cycle.empty());
+        let move1 = *vector::back(cycle);
+        if vector::size(cycle) == 2 && is_swap(*vector::front(cycle), *vector::back(cycle)) {
             // Call {assemble_swap} which can generate better code than the generic
             // algorithm below in some cases.
-            let move2 = *vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::front(cycle);
+            let move2 = *vector::front(cycle);
             let mut source = MoveOperands::source_mut(move1);
             let mut destination = MoveOperands::destination_mut(move1);
             // Ensure source is a register or both are stack slots, to limit swap
             // cases.
             if InstructionOperand::is_any_stack_slot(source) {
-                swap_mut::<*mut InstructionOperand>(&raw mut source, &raw mut destination);
+                swap_mut(&raw mut source, &raw mut destination);
             }
             GapResolverAssembler::assemble_swap((*this).assembler, source, destination);
             MoveOperands::eliminate(move1);
@@ -312,27 +309,23 @@ impl GapResolver {
         } else {
             wider_gp_representation(MoveOperands::source_mut(move1), MoveOperands::destination_mut(move1))
         };
+        rt::dcheck!(element_size_in_pointers(src_rep) == element_size_in_pointers(rep));
         let mut i: usize = 0;
-        while i < vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::size(cycle).wrapping_sub(1) {
-            GapResolverAssembler::set_pending_move(
-                (*this).assembler,
-                *vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::index(cycle, i),
-            );
+        while i < vector::size(cycle).wrapping_sub(1) {
+            GapResolverAssembler::set_pending_move((*this).assembler, *vector::index(cycle, i));
             i += 1;
         }
         GapResolverAssembler::move_to_temp_location((*this).assembler, MoveOperands::source_mut(move1), rep);
         let mut destination = *MoveOperands::destination_mut(move1);
         MoveOperands::eliminate(move1);
         let mut i: usize = 0;
-        while i < vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::size(cycle).wrapping_sub(1) {
+        while i < vector::size(cycle).wrapping_sub(1) {
             GapResolverAssembler::assemble_move(
                 (*this).assembler,
-                MoveOperands::source_mut(*vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::index(cycle, i)),
-                MoveOperands::destination_mut(*vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::index(
-                    cycle, i,
-                )),
+                MoveOperands::source_mut(*vector::index(cycle, i)),
+                MoveOperands::destination_mut(*vector::index(cycle, i)),
             );
-            MoveOperands::eliminate(*vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::index(cycle, i));
+            MoveOperands::eliminate(*vector::index(cycle, i));
             i += 1;
         }
         GapResolverAssembler::move_temp_location_to((*this).assembler, &raw mut destination, rep);
@@ -363,14 +356,14 @@ impl GapResolver {
             let scratch = GapResolverAssembler::push((*this).assembler, MoveOperands::source_mut(blocking_move));
             let source = *MoveOperands::source_mut(blocking_move);
             for m in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 if InstructionOperand::eq(MoveOperands::source_mut(m), &raw const source) {
                     MoveOperands::set_source(m, scratch.base.base);
                 }
             }
-            vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::clear(&raw mut cycle);
+            vector::clear(&raw mut cycle);
         }
     }
 
@@ -398,16 +391,19 @@ impl GapResolver {
         // The caller breaks the cycle using a temporary stack slot, and we try
         // again.
 
+        rt::dcheck!(!MoveOperands::is_pending(move_));
+        rt::dcheck!(!MoveOperands::is_redundant(move_));
         // Clear this move's destination to indicate a pending move.  The actual
         // destination is saved on the side.
         let mut source = *MoveOperands::source_mut(move_);
+        rt::dcheck!(!source.is_invalid()); // Or else it will look eliminated.
         let mut destination = *MoveOperands::destination_mut(move_);
         MoveOperands::set_pending(move_);
-        let mut blocking_move: *mut MoveOperands = std::ptr::null_mut::<MoveOperands>();
+        let mut blocking_move: *mut MoveOperands = ptr::null_mut();
         let mut i: usize = 0;
-        'outer: while i < ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) {
+        'outer: while i < ZoneVector::size(moves as *const ZoneVector<*mut MoveOperands>) {
             'next: {
-                let other = *ZoneVector::<*mut MoveOperands>::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, i);
+                let other = *ZoneVector::index_mut(moves as *mut ZoneVector<*mut MoveOperands>, i);
                 if MoveOperands::is_eliminated(other) {
                     break 'next;
                 }
@@ -419,14 +415,13 @@ impl GapResolver {
                         // The conflicting move is pending, we found a cycle. Build the list of
                         // moves that belong to the cycle on the way back.
                         // If this move already belongs to a cycle, bail out.
-                        if !vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::empty(cycle) {
-                            blocking_move =
-                                *vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::front_mut(cycle);
+                        if !vector::empty(cycle) {
+                            blocking_move = *vector::front_mut(cycle);
                             break 'outer;
                         }
                         // Initialize the cycle with {other} and reconstruct the rest of the
                         // cycle on the way back.
-                        vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::push_back_copy(cycle, other);
+                        vector::push_back_copy(cycle, other);
                     } else {
                         rt::scoped!(
                             vector<*mut MoveOperands, allocator<*mut MoveOperands>>,
@@ -436,21 +431,12 @@ impl GapResolver {
                         if !blocking_move.is_null() {
                             break 'outer;
                         }
-                        if !vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::empty(cycle)
-                            && !vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::empty(&raw const cycle_rec)
-                        {
-                            blocking_move = *vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::front_mut(
-                                &raw mut cycle_rec,
-                            );
+                        if !vector::empty(cycle) && !vector::empty(&raw const cycle_rec) {
+                            blocking_move = *vector::front_mut(&raw mut cycle_rec);
                             break 'outer;
                         }
-                        if vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::empty(cycle)
-                            && !vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::empty(&raw const cycle_rec)
-                        {
-                            vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::assign_move(
-                                cycle,
-                                &raw mut cycle_rec,
-                            );
+                        if vector::empty(cycle) && !vector::empty(&raw const cycle_rec) {
+                            vector::assign_move(cycle, &raw mut cycle_rec);
                         }
                     }
                 }
@@ -463,19 +449,19 @@ impl GapResolver {
         if !blocking_move.is_null() {
             return blocking_move;
         }
-        if !vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::empty(cycle) {
-            if *vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::front_mut(cycle) == move_ {
+        if !vector::empty(cycle) {
+            if *vector::front_mut(cycle) == move_ {
                 // We returned to the topmost move in the cycle and assembled all the
                 // other dependencies. Assemble the cycle.
                 Self::perform_cycle(this, cycle);
-                vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::clear(cycle);
+                vector::clear(cycle);
             } else {
-                vector::<*mut MoveOperands, allocator<*mut MoveOperands>>::push_back_copy(cycle, move_);
+                vector::push_back_copy(cycle, move_);
             }
         } else {
             GapResolverAssembler::assemble_move((*this).assembler, &raw mut source, &raw mut destination);
             MoveOperands::eliminate(move_);
         }
-        std::ptr::null_mut::<MoveOperands>()
+        ptr::null_mut()
     }
 }

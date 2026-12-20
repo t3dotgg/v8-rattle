@@ -59,13 +59,14 @@
 //
 // From third_party/abseil-cpp/absl/strings/cord.h
 
+use std::ptr;
 use crate::imports::{destroy_cord_slow, equals_impl, unref_tree};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::absl::strings::internal::cord_internal;
 use crate::lib::absl::strings::internal::cord_internal::{CordRep, InlineData};
 use crate::lib::absl::strings::internal::cordz_info::CordzInfo;
 use crate::lib::absl::strings::internal::cordz_update_tracker::{CordzUpdateTracker, MethodIdentifier};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 
 /// Cord
 ///
@@ -164,8 +165,8 @@ impl rt::Destroy for Cord {
     unsafe fn destroy(this: *mut Cord) { Cord::destroy(this) }
 }
 
-rt::forward!(Cord as ConstructMove<*const Cord, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(Cord as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Cord as Ctor<*const Cord, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(Cord as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl InlineRep {
     #[inline]
@@ -201,7 +202,7 @@ impl InlineRep {
     /// Returns nullptr if holding bytes
     #[inline]
     pub unsafe fn tree(this: *const Self) -> *mut CordRep {
-        if Self::is_tree(this) { Self::as_tree(this) } else { std::ptr::null_mut::<CordRep>() }
+        if Self::is_tree(this) { Self::as_tree(this) } else { ptr::null_mut() }
     }
 
     #[inline]

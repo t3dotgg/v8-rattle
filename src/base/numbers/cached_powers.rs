@@ -135,8 +135,14 @@ impl PowersOfTenCache {
         let k: f64 = rt::math::ceil(min_exponent.wrapping_add(q).wrapping_sub(1) as f64 * D_1_LOG2_10);
         let foo = CACHED_POWERS_OFFSET;
         let index = foo.wrapping_add(rt::f64_to_i32(k)).wrapping_sub(1) / *DECIMAL_EXPONENT_DISTANCE.p() + 1;
+        // DCHECK(0 <= index && index < kCachedPowersLength);
         let cached_power = *(CACHED_POWERS.p() as *const CachedPower).offset(index as isize);
+        rt::dcheck!(min_exponent <= cached_power.binary_exponent as i32);
+        rt::dcheck!(cached_power.binary_exponent as i32 <= max_exponent);
         *decimal_exponent = cached_power.decimal_exponent as i32;
-        DiyFp::assign_move(power, &mut DiyFp::with_f(cached_power.significand, cached_power.binary_exponent as i32));
+        DiyFp::assign_move(
+            power,
+            &mut DiyFp::with_usize(cached_power.significand, cached_power.binary_exponent as i32),
+        );
     }
 }

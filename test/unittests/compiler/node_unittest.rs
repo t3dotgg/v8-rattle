@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/node-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrNodeTestAppendAndTrimTest, UniquePtrNodeTestAppendInputTest, UniquePtrNodeTestAppendInputsAndIteratorTest,
     UniquePtrNodeTestBigNodesTest, UniquePtrNodeTestInputIteratorEmptyTest, UniquePtrNodeTestInputIteratorOneTest,
@@ -31,16 +32,16 @@ use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::test_::unittests::copies::lib::set::eq;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ContainsMatcher, contains, elements_are_node, elements_are_node_node, elements_are_node_node_node,
-    unordered_elements_are, unordered_elements_are_node,
+    ContainsMatcher, contains, elements_are_with_3_matchers, elements_are_with_4_matchers,
+    elements_are_with_5_matchers, unordered_elements_are_with_2_matchers, unordered_elements_are_with_matcher,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_node_test;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     ElementsAreArrayMatcher, ElementsAreMatcher, ElementsAreMatcherNode, PredicateFormatterFromMatcher,
-    PredicateFormatterFromMatcherNodeElementsAreMatcher, UnorderedElementsAreMatcher, elements_are, elements_are_2,
-    elements_are_3, elements_are_array_ptr, make_predicate_formatter_from_matcher,
-    make_predicate_formatter_from_matcher_2,
+    PredicateFormatterFromMatcherNodeElementsAreMatcher, UnorderedElementsAreMatcher, elements_are_array_ptr,
+    elements_are_with_2_matchers, elements_are_with_6_matchers, elements_are_with_matcher,
+    make_predicate_formatter_from_matcher, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_3, expect_true_2,
@@ -48,6 +49,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -87,7 +89,7 @@ pub struct NodeTestVtable {
 
 pub static NODE_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestVtable {
         destroy: NodeTest::destroy,
         delete: |p0| unsafe {
@@ -187,14 +189,7 @@ pub struct NodeTestNewTest {
 
 impl NodeTestNewTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let node = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            1,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP0.p(), 0, ptr::null(), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(&raw mut gtest_ar, c"1U".as_ptr(), c"node->id()".as_ptr(), &1, &Node::id(node));
@@ -218,7 +213,7 @@ impl NodeTestNewTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"node->UseCount()".as_ptr(),
@@ -247,7 +242,7 @@ impl NodeTestNewTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(NodeUses::empty(&Node::uses(node))),
+                    assertion_result: AssertionResult::from_bool_2(NodeUses::empty(&Node::uses(node))),
                     expected_result: true
                 }
             );
@@ -263,7 +258,7 @@ impl NodeTestNewTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         44,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -280,7 +275,7 @@ impl NodeTestNewTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"node->InputCount()".as_ptr(),
@@ -309,7 +304,7 @@ impl NodeTestNewTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: true
                 }
             );
@@ -325,7 +320,7 @@ impl NodeTestNewTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         46,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -342,7 +337,7 @@ impl NodeTestNewTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const Operator, *const Operator>(
+            EqHelper::compare::<*const Operator, _>(
                 &raw mut gtest_ar,
                 c"&kOp0".as_ptr(),
                 c"node->op()".as_ptr(),
@@ -369,7 +364,7 @@ impl NodeTestNewTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<IrOpcodeValue, IrOpcodeValue>(
+            EqHelper::compare::<IrOpcodeValue, _>(
                 &raw mut gtest_ar,
                 c"kOpcode0".as_ptr(),
                 c"node->opcode()".as_ptr(),
@@ -402,12 +397,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"New".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -425,7 +420,7 @@ pub unsafe fn start_test_info() {
                 40,
             ),
             UniquePtrNodeTestNewTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestNewTest>, UniquePtrNodeTestNewTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestNewTest>(
                     TestFactoryImpl::<NodeTestNewTest>::new_node_test_new_test(),
                 ))
                 .0,
@@ -458,7 +453,7 @@ pub struct NodeTestNewTestVtable {
 
 pub static NODE_TEST_NEW_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestNewTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestNewTestVtable {
         destroy: NodeTestNewTest::destroy,
         delete: |p0| unsafe {
@@ -480,17 +475,10 @@ pub struct NodeTestNewWithInputsTest {
 
 impl NodeTestNewWithInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"n0->UseCount()".as_ptr(),
@@ -517,7 +505,7 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"n0->InputCount()".as_ptr(),
@@ -545,7 +533,7 @@ impl NodeTestNewWithInputsTest {
         let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"n0->UseCount()".as_ptr(),
@@ -575,13 +563,12 @@ impl NodeTestNewWithInputsTest {
             PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
                 UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>,
+                (),
                 1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>>(
-                    unordered_elements_are(n1),
-                ),
+                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_matcher(n1)),
                 c"n0->uses()".as_ptr(),
                 &Node::uses(n0),
             );
@@ -605,7 +592,7 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"n1->UseCount()".as_ptr(),
@@ -632,7 +619,7 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"n1->InputCount()".as_ptr(),
@@ -659,7 +646,7 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"n0".as_ptr(),
                 c"n1->InputAt(0)".as_ptr(),
@@ -695,7 +682,7 @@ impl NodeTestNewWithInputsTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"n0->UseCount()".as_ptr(),
@@ -725,13 +712,12 @@ impl NodeTestNewWithInputsTest {
             PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 NodeUses,
                 UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                (),
                 2,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
-                    unordered_elements_are_node(n1, n2),
-                ),
+                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_2_matchers(n1, n2)),
                 c"n0->uses()".as_ptr(),
                 &Node::uses(n0),
             );
@@ -758,13 +744,12 @@ impl NodeTestNewWithInputsTest {
             PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
                 UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>,
+                (),
                 1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>>(
-                    unordered_elements_are(n2),
-                ),
+                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_matcher(n2)),
                 c"n1->uses()".as_ptr(),
                 &Node::uses(n1),
             );
@@ -788,7 +773,7 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"n2->InputCount()".as_ptr(),
@@ -815,7 +800,7 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"n0".as_ptr(),
                 c"n2->InputAt(0)".as_ptr(),
@@ -842,7 +827,7 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"n1".as_ptr(),
                 c"n2->InputAt(1)".as_ptr(),
@@ -875,12 +860,12 @@ pub static NODE_TEST_NEW_WITH_INPUTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_node_test_new_with_inputs_test_test_info() {
     *NODE_TEST_NEW_WITH_INPUTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NewWithInputs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -898,11 +883,8 @@ pub unsafe fn start_node_test_new_with_inputs_test_test_info() {
                 52,
             ),
             UniquePtrNodeTestNewWithInputsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestNewWithInputsTest>,
-                    UniquePtrNodeTestNewWithInputsTest,
-                >(
-                    TestFactoryImpl::<NodeTestNewWithInputsTest>::new_node_test_new_with_inputs_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestNewWithInputsTest>(
+                    TestFactoryImpl::<NodeTestNewWithInputsTest>::new_node_test_new_with_inputs_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -935,7 +917,7 @@ pub struct NodeTestNewWithInputsTestVtable {
 pub static NODE_TEST_NEW_WITH_INPUTS_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestNewWithInputsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestNewWithInputsTestVtable {
             destroy: NodeTestNewWithInputsTest::destroy,
             delete: |p0| unsafe {
@@ -957,17 +939,10 @@ pub struct NodeTestInputIteratorEmptyTest {
 
 impl NodeTestInputIteratorEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let node = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<InputsConstIterator, InputsConstIterator>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"node->inputs().begin()".as_ptr(),
                 c"node->inputs().end()".as_ptr(),
@@ -1000,12 +975,12 @@ pub static NODE_TEST_INPUT_ITERATOR_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_node_test_input_iterator_empty_test_test_info() {
     *NODE_TEST_INPUT_ITERATOR_EMPTY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InputIteratorEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1023,10 +998,7 @@ pub unsafe fn start_node_test_input_iterator_empty_test_test_info() {
                 73,
             ),
             UniquePtrNodeTestInputIteratorEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestInputIteratorEmptyTest>,
-                    UniquePtrNodeTestInputIteratorEmptyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestInputIteratorEmptyTest>(
                     TestFactoryImpl::<NodeTestInputIteratorEmptyTest>::new_node_test_input_iterator_empty_test(),
                 ))
                 .0,
@@ -1060,7 +1032,7 @@ pub struct NodeTestInputIteratorEmptyTestVtable {
 pub static NODE_TEST_INPUT_ITERATOR_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestInputIteratorEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestInputIteratorEmptyTestVtable {
             destroy: NodeTestInputIteratorEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -1082,30 +1054,19 @@ pub struct NodeTestInputIteratorOneTest {
 
 impl NodeTestInputIteratorOneTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 1,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    n0
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(n0)),
                 c"n1->inputs()".as_ptr(),
                 &Node::inputs(n1),
             );
@@ -1135,12 +1096,12 @@ pub static NODE_TEST_INPUT_ITERATOR_ONE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_node_test_input_iterator_one_test_test_info() {
     *NODE_TEST_INPUT_ITERATOR_ONE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InputIteratorOne".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1158,10 +1119,7 @@ pub unsafe fn start_node_test_input_iterator_one_test_test_info() {
                 79,
             ),
             UniquePtrNodeTestInputIteratorOneTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestInputIteratorOneTest>,
-                    UniquePtrNodeTestInputIteratorOneTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestInputIteratorOneTest>(
                     TestFactoryImpl::<NodeTestInputIteratorOneTest>::new_node_test_input_iterator_one_test(),
                 ))
                 .0,
@@ -1195,7 +1153,7 @@ pub struct NodeTestInputIteratorOneTestVtable {
 pub static NODE_TEST_INPUT_ITERATOR_ONE_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestInputIteratorOneTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestInputIteratorOneTestVtable {
             destroy: NodeTestInputIteratorOneTest::destroy,
             delete: |p0| unsafe {
@@ -1217,14 +1175,7 @@ pub struct NodeTestInputIteratorTwoTest {
 
 impl NodeTestInputIteratorTwoTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         let mut n0_n1: [*mut Node; 2] = [n0, n1];
         let n2 = Node::make(
@@ -1240,13 +1191,15 @@ impl NodeTestInputIteratorTwoTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 2,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
-                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(n0, n1),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut Node, *mut Node>,
+                >(n0, n1)),
                 c"n2->inputs()".as_ptr(),
                 &Node::inputs(n2),
             );
@@ -1276,12 +1229,12 @@ pub static NODE_TEST_INPUT_ITERATOR_TWO_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_node_test_input_iterator_two_test_test_info() {
     *NODE_TEST_INPUT_ITERATOR_TWO_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InputIteratorTwo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1299,10 +1252,7 @@ pub unsafe fn start_node_test_input_iterator_two_test_test_info() {
                 86,
             ),
             UniquePtrNodeTestInputIteratorTwoTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestInputIteratorTwoTest>,
-                    UniquePtrNodeTestInputIteratorTwoTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestInputIteratorTwoTest>(
                     TestFactoryImpl::<NodeTestInputIteratorTwoTest>::new_node_test_input_iterator_two_test(),
                 ))
                 .0,
@@ -1336,7 +1286,7 @@ pub struct NodeTestInputIteratorTwoTestVtable {
 pub static NODE_TEST_INPUT_ITERATOR_TWO_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestInputIteratorTwoTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestInputIteratorTwoTestVtable {
             destroy: NodeTestInputIteratorTwoTest::destroy,
             delete: |p0| unsafe {
@@ -1358,17 +1308,10 @@ pub struct NodeTestUseIteratorEmptyTest {
 
 impl NodeTestUseIteratorEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let node = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<UsesConstIterator, UsesConstIterator>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"node->uses().begin()".as_ptr(),
                 c"node->uses().end()".as_ptr(),
@@ -1401,12 +1344,12 @@ pub static NODE_TEST_USE_ITERATOR_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_node_test_use_iterator_empty_test_test_info() {
     *NODE_TEST_USE_ITERATOR_EMPTY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UseIteratorEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1424,10 +1367,7 @@ pub unsafe fn start_node_test_use_iterator_empty_test_test_info() {
                 95,
             ),
             UniquePtrNodeTestUseIteratorEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestUseIteratorEmptyTest>,
-                    UniquePtrNodeTestUseIteratorEmptyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestUseIteratorEmptyTest>(
                     TestFactoryImpl::<NodeTestUseIteratorEmptyTest>::new_node_test_use_iterator_empty_test(),
                 ))
                 .0,
@@ -1461,7 +1401,7 @@ pub struct NodeTestUseIteratorEmptyTestVtable {
 pub static NODE_TEST_USE_ITERATOR_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestUseIteratorEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestUseIteratorEmptyTestVtable {
             destroy: NodeTestUseIteratorEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -1483,30 +1423,19 @@ pub struct NodeTestUseIteratorOneTest {
 
 impl NodeTestUseIteratorOneTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                0,
-                (),
+                Matcher<*const *mut Node, *mut Node>,
+                1,
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    n1
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(n1)),
                 c"n0->uses()".as_ptr(),
                 &Node::uses(n0),
             );
@@ -1536,12 +1465,12 @@ pub static NODE_TEST_USE_ITERATOR_ONE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_node_test_use_iterator_one_test_test_info() {
     *NODE_TEST_USE_ITERATOR_ONE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UseIteratorOne".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1559,11 +1488,8 @@ pub unsafe fn start_node_test_use_iterator_one_test_test_info() {
                 101,
             ),
             UniquePtrNodeTestUseIteratorOneTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestUseIteratorOneTest>,
-                    UniquePtrNodeTestUseIteratorOneTest,
-                >(
-                    TestFactoryImpl::<NodeTestUseIteratorOneTest>::new_node_test_use_iterator_one_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestUseIteratorOneTest>(
+                    TestFactoryImpl::<NodeTestUseIteratorOneTest>::new_node_test_use_iterator_one_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1596,7 +1522,7 @@ pub struct NodeTestUseIteratorOneTestVtable {
 pub static NODE_TEST_USE_ITERATOR_ONE_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestUseIteratorOneTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestUseIteratorOneTestVtable {
             destroy: NodeTestUseIteratorOneTest::destroy,
             delete: |p0| unsafe {
@@ -1618,14 +1544,7 @@ pub struct NodeTestUseIteratorTwoTest {
 
 impl NodeTestUseIteratorTwoTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         let mut n0_n1: [*mut Node; 2] = [n0, n1];
         let n2 = Node::make(
@@ -1641,13 +1560,12 @@ impl NodeTestUseIteratorTwoTest {
             PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 NodeUses,
                 UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                (),
                 2,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
-                    unordered_elements_are_node(n1, n2),
-                ),
+                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_2_matchers(n1, n2)),
                 c"n0->uses()".as_ptr(),
                 &Node::uses(n0),
             );
@@ -1677,12 +1595,12 @@ pub static NODE_TEST_USE_ITERATOR_TWO_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_node_test_use_iterator_two_test_test_info() {
     *NODE_TEST_USE_ITERATOR_TWO_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UseIteratorTwo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1700,11 +1618,8 @@ pub unsafe fn start_node_test_use_iterator_two_test_test_info() {
                 108,
             ),
             UniquePtrNodeTestUseIteratorTwoTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestUseIteratorTwoTest>,
-                    UniquePtrNodeTestUseIteratorTwoTest,
-                >(
-                    TestFactoryImpl::<NodeTestUseIteratorTwoTest>::new_node_test_use_iterator_two_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestUseIteratorTwoTest>(
+                    TestFactoryImpl::<NodeTestUseIteratorTwoTest>::new_node_test_use_iterator_two_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1737,7 +1652,7 @@ pub struct NodeTestUseIteratorTwoTestVtable {
 pub static NODE_TEST_USE_ITERATOR_TWO_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestUseIteratorTwoTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestUseIteratorTwoTestVtable {
             destroy: NodeTestUseIteratorTwoTest::destroy,
             delete: |p0| unsafe {
@@ -1759,19 +1674,12 @@ pub struct NodeTestOwnedByTest {
 
 impl NodeTestOwnedByTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n0, n0)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n0, n0)),
                     expected_result: false
                 }
             );
@@ -1787,7 +1695,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         119,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1807,7 +1715,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n0, n0)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n0, n0)),
                     expected_result: false
                 }
             );
@@ -1823,7 +1731,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         121,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1842,7 +1750,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n1, n1)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n1, n1)),
                     expected_result: false
                 }
             );
@@ -1858,7 +1766,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         122,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1877,7 +1785,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n0, n1)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n0, n1)),
                     expected_result: true
                 }
             );
@@ -1893,7 +1801,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         123,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1921,7 +1829,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n0, n0)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n0, n0)),
                     expected_result: false
                 }
             );
@@ -1937,7 +1845,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         126,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1956,7 +1864,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n1, n1)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n1, n1)),
                     expected_result: false
                 }
             );
@@ -1972,7 +1880,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         127,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1992,7 +1900,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n0, n1)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n0, n1)),
                     expected_result: false
                 }
             );
@@ -2008,7 +1916,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         129,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2027,7 +1935,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n0, n2)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n0, n2)),
                     expected_result: false
                 }
             );
@@ -2043,7 +1951,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         130,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2062,7 +1970,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n1, n2)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n1, n2)),
                     expected_result: true
                 }
             );
@@ -2078,7 +1986,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2097,7 +2005,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by_with_owner2(n0, n1, n2)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by_with_owner2(n0, n1, n2)),
                     expected_result: true
                 }
             );
@@ -2113,7 +2021,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         132,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2133,7 +2041,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n0, n1)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n0, n1)),
                     expected_result: true
                 }
             );
@@ -2149,7 +2057,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2170,7 +2078,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n0, n1)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n0, n1)),
                     expected_result: false
                 }
             );
@@ -2186,7 +2094,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2205,7 +2113,7 @@ impl NodeTestOwnedByTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n1, n2)),
+                    assertion_result: AssertionResult::from_bool_2(Node::owned_by(n1, n2)),
                     expected_result: false
                 }
             );
@@ -2221,7 +2129,7 @@ impl NodeTestOwnedByTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2244,12 +2152,12 @@ pub static NODE_TEST_OWNED_BY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late
 pub unsafe fn start_node_test_owned_by_test_test_info() {
     *NODE_TEST_OWNED_BY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OwnedBy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2267,7 +2175,7 @@ pub unsafe fn start_node_test_owned_by_test_test_info() {
                 117,
             ),
             UniquePtrNodeTestOwnedByTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestOwnedByTest>, UniquePtrNodeTestOwnedByTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestOwnedByTest>(
                     TestFactoryImpl::<NodeTestOwnedByTest>::new_node_test_owned_by_test(),
                 ))
                 .0,
@@ -2301,7 +2209,7 @@ pub struct NodeTestOwnedByTestVtable {
 pub static NODE_TEST_OWNED_BY_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestOwnedByTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestOwnedByTestVtable {
             destroy: NodeTestOwnedByTest::destroy,
             delete: |p0| unsafe {
@@ -2323,14 +2231,7 @@ pub struct NodeTestReplaceUsesNoneTest {
 
 impl NodeTestReplaceUsesNoneTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         let mut n0_n1: [*mut Node; 2] = [n0, n1];
         let n2 = Node::make(
@@ -2341,19 +2242,12 @@ impl NodeTestReplaceUsesNoneTest {
             &raw mut n0_n1 as *const *mut Node,
             false,
         );
-        let node = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            42,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 42, OP0.p(), 0, ptr::null(), false);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(NodeUses::empty(&Node::uses(node))),
+                    assertion_result: AssertionResult::from_bool_2(NodeUses::empty(&Node::uses(node))),
                     expected_result: true
                 }
             );
@@ -2369,7 +2263,7 @@ impl NodeTestReplaceUsesNoneTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         148,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2389,7 +2283,7 @@ impl NodeTestReplaceUsesNoneTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(NodeUses::empty(&Node::uses(node))),
+                    assertion_result: AssertionResult::from_bool_2(NodeUses::empty(&Node::uses(node))),
                     expected_result: true
                 }
             );
@@ -2405,7 +2299,7 @@ impl NodeTestReplaceUsesNoneTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         150,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2425,7 +2319,7 @@ impl NodeTestReplaceUsesNoneTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(NodeUses::empty(&Node::uses(node))),
+                    assertion_result: AssertionResult::from_bool_2(NodeUses::empty(&Node::uses(node))),
                     expected_result: true
                 }
             );
@@ -2441,7 +2335,7 @@ impl NodeTestReplaceUsesNoneTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         152,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2461,7 +2355,7 @@ impl NodeTestReplaceUsesNoneTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(NodeUses::empty(&Node::uses(node))),
+                    assertion_result: AssertionResult::from_bool_2(NodeUses::empty(&Node::uses(node))),
                     expected_result: true
                 }
             );
@@ -2477,7 +2371,7 @@ impl NodeTestReplaceUsesNoneTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         154,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2500,12 +2394,12 @@ pub static NODE_TEST_REPLACE_USES_NONE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_node_test_replace_uses_none_test_test_info() {
     *NODE_TEST_REPLACE_USES_NONE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReplaceUsesNone".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2523,10 +2417,7 @@ pub unsafe fn start_node_test_replace_uses_none_test_test_info() {
                 142,
             ),
             UniquePtrNodeTestReplaceUsesNoneTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestReplaceUsesNoneTest>,
-                    UniquePtrNodeTestReplaceUsesNoneTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestReplaceUsesNoneTest>(
                     TestFactoryImpl::<NodeTestReplaceUsesNoneTest>::new_node_test_replace_uses_none_test(),
                 ))
                 .0,
@@ -2560,7 +2451,7 @@ pub struct NodeTestReplaceUsesNoneTestVtable {
 pub static NODE_TEST_REPLACE_USES_NONE_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestReplaceUsesNoneTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestReplaceUsesNoneTestVtable {
             destroy: NodeTestReplaceUsesNoneTest::destroy,
             delete: |p0| unsafe {
@@ -2582,28 +2473,14 @@ pub struct NodeTestAppendInputTest {
 
 impl NodeTestAppendInputTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
-        let node = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            12345,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            true,
-        );
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 12345, OP0.p(), 0, ptr::null(), true);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: true
                 }
             );
@@ -2619,7 +2496,7 @@ impl NodeTestAppendInputTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         162,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2639,7 +2516,7 @@ impl NodeTestAppendInputTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -2655,7 +2532,7 @@ impl NodeTestAppendInputTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         164,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2675,16 +2552,12 @@ impl NodeTestAppendInputTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 1,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    n0
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(n0)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -2712,13 +2585,15 @@ impl NodeTestAppendInputTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 2,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
-                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(n0, n1),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut Node, *mut Node>,
+                >(n0, n1)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -2746,13 +2621,12 @@ impl NodeTestAppendInputTest {
             PredicateFormatterFromMatcherNodeElementsAreMatcher::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 3,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>>(
-                    elements_are_node(n0, n1, n0),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_3_matchers(n0, n1, n0)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -2777,11 +2651,15 @@ impl NodeTestAppendInputTest {
         Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 4, ()>(
+            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<
+                NodeInputs,
+                ElementsAreMatcherNode,
+                Matcher<*const *mut Node, *mut Node>,
+                4,
+                *mut Node,
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are_node_node(
-                    n0, n1, n0, n0,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_4_matchers(n0, n1, n0, n0)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -2809,13 +2687,12 @@ impl NodeTestAppendInputTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNode>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<TupleNodeNode>,
+                Matcher<*const *mut Node, *mut Node>,
                 5,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNode>>(
-                    elements_are_node_node_node(n0, n1, n0, n0, n1),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_5_matchers(n0, n1, n0, n0, n1)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -2845,12 +2722,12 @@ pub static NODE_TEST_APPEND_INPUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_node_test_append_input_test_test_info() {
     *NODE_TEST_APPEND_INPUT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AppendInput".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2868,12 +2745,10 @@ pub unsafe fn start_node_test_append_input_test_test_info() {
                 158,
             ),
             UniquePtrNodeTestAppendInputTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestAppendInputTest>,
-                    UniquePtrNodeTestAppendInputTest,
-                >(
-                    TestFactoryImpl::<NodeTestAppendInputTest>::new_node_test_append_input_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestAppendInputTest>(TestFactoryImpl::<
+                    NodeTestAppendInputTest,
+                >::new_node_test_append_input_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2905,7 +2780,7 @@ pub struct NodeTestAppendInputTestVtable {
 pub static NODE_TEST_APPEND_INPUT_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestAppendInputTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestAppendInputTestVtable {
             destroy: NodeTestAppendInputTest::destroy,
             delete: |p0| unsafe {
@@ -2927,99 +2802,22 @@ pub struct NodeTestTrimThenAppendTest {
 
 impl NodeTestTrimThenAppendTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n1 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            1,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n2 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            2,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n3 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            3,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n4 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            4,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n5 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            5,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n6 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            6,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n7 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            7,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n8 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            8,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let n9 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            9,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let node = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            12345,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            true,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP0.p(), 0, ptr::null(), false);
+        let n2 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 2, OP0.p(), 0, ptr::null(), false);
+        let n3 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 3, OP0.p(), 0, ptr::null(), false);
+        let n4 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 4, OP0.p(), 0, ptr::null(), false);
+        let n5 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 5, OP0.p(), 0, ptr::null(), false);
+        let n6 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 6, OP0.p(), 0, ptr::null(), false);
+        let n7 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 7, OP0.p(), 0, ptr::null(), false);
+        let n8 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 8, OP0.p(), 0, ptr::null(), false);
+        let n9 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 9, OP0.p(), 0, ptr::null(), false);
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 12345, OP0.p(), 0, ptr::null(), true);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: true
                 }
             );
@@ -3035,7 +2833,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         190,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3055,7 +2853,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3071,7 +2869,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         193,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3091,16 +2889,12 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 1,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    n0
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(n0)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3127,7 +2921,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: true
                 }
             );
@@ -3143,7 +2937,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         197,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3163,7 +2957,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3179,7 +2973,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         200,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3199,16 +2993,12 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 1,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    n1
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(n1)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3235,7 +3025,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3251,7 +3041,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         204,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3271,13 +3061,15 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 2,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
-                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(n1, n2),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut Node, *mut Node>,
+                >(n1, n2)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3304,7 +3096,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3320,7 +3112,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         208,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3340,16 +3132,12 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 1,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    n1
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(n1)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3376,7 +3164,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3392,7 +3180,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         212,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3412,13 +3200,15 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 2,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
-                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(n1, n3),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut Node, *mut Node>,
+                >(n1, n3)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3445,7 +3235,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3461,7 +3251,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         216,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3481,13 +3271,12 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcherNodeElementsAreMatcher::call::<
                 NodeInputs,
                 ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>,
+                Matcher<*const *mut Node, *mut Node>,
                 3,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>>(
-                    elements_are_node(n1, n3, n4),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_3_matchers(n1, n3, n4)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3514,7 +3303,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3530,7 +3319,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         220,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3547,11 +3336,15 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 4, ()>(
+            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<
+                NodeInputs,
+                ElementsAreMatcherNode,
+                Matcher<*const *mut Node, *mut Node>,
+                4,
+                *mut Node,
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are_node_node(
-                    n1, n3, n4, n5,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_4_matchers(n1, n3, n4, n5)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3578,7 +3371,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3594,7 +3387,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         224,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3614,13 +3407,12 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNode>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<TupleNodeNode>,
+                Matcher<*const *mut Node, *mut Node>,
                 5,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNode>>(
-                    elements_are_node_node_node(n1, n3, n4, n5, n6),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_5_matchers(n1, n3, n4, n5, n6)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3647,7 +3439,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3663,7 +3455,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         228,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3683,15 +3475,12 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNodeNode>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<TupleNodeNodeNode>,
+                Matcher<*const *mut Node, *mut Node>,
                 6,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNodeNode>>(elements_are_2::<
-                    *mut Node,
-                >(
-                    n1, n3, n4, n5, n6, n7,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_6_matchers(n1, n3, n4, n5, n6, n7)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3716,11 +3505,15 @@ impl NodeTestTrimThenAppendTest {
         Node::trim_input_count(node, 4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 4, ()>(
+            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<
+                NodeInputs,
+                ElementsAreMatcherNode,
+                Matcher<*const *mut Node, *mut Node>,
+                4,
+                *mut Node,
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are_node_node(
-                    n1, n3, n4, n5,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_4_matchers(n1, n3, n4, n5)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3747,7 +3540,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3763,7 +3556,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         235,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3783,13 +3576,12 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNode>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<TupleNodeNode>,
+                Matcher<*const *mut Node, *mut Node>,
                 5,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNode>>(
-                    elements_are_node_node_node(n1, n3, n4, n5, n8),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_5_matchers(n1, n3, n4, n5, n8)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3816,7 +3608,7 @@ impl NodeTestTrimThenAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::inputs(node).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Node::inputs(node).empty()),
                     expected_result: false
                 }
             );
@@ -3832,7 +3624,7 @@ impl NodeTestTrimThenAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         239,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3852,15 +3644,12 @@ impl NodeTestTrimThenAppendTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNodeNode>>::call::<
                 NodeInputs,
                 ElementsAreMatcher<TupleNodeNodeNode>,
+                Matcher<*const *mut Node, *mut Node>,
                 6,
-                (),
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNodeNode>>(elements_are_2::<
-                    *mut Node,
-                >(
-                    n1, n3, n4, n5, n8, n9,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_6_matchers(n1, n3, n4, n5, n8, n9)),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3890,12 +3679,12 @@ pub static NODE_TEST_TRIM_THEN_APPEND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_node_test_trim_then_append_test_test_info() {
     *NODE_TEST_TRIM_THEN_APPEND_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TrimThenAppend".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3913,11 +3702,8 @@ pub unsafe fn start_node_test_trim_then_append_test_test_info() {
                 177,
             ),
             UniquePtrNodeTestTrimThenAppendTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestTrimThenAppendTest>,
-                    UniquePtrNodeTestTrimThenAppendTest,
-                >(
-                    TestFactoryImpl::<NodeTestTrimThenAppendTest>::new_node_test_trim_then_append_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestTrimThenAppendTest>(
+                    TestFactoryImpl::<NodeTestTrimThenAppendTest>::new_node_test_trim_then_append_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -3950,7 +3736,7 @@ pub struct NodeTestTrimThenAppendTestVtable {
 pub static NODE_TEST_TRIM_THEN_APPEND_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestTrimThenAppendTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestTrimThenAppendTestVtable {
             destroy: NodeTestTrimThenAppendTest::destroy,
             delete: |p0| unsafe {
@@ -3973,14 +3759,7 @@ pub struct NodeTestBigNodesTest {
 impl NodeTestBigNodesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(inputs, [*mut Node; MAX_SIZE as usize]);
-        let n0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            OP0.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let n0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, OP0.p(), 0, ptr::null(), false);
         let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         for i in 0..MAX_SIZE {
             *(inputs as *mut *mut Node).offset(i as isize) = if (i & 1) != 0 { n0 } else { n1 };
@@ -3997,7 +3776,7 @@ impl NodeTestBigNodesTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"size".as_ptr(),
                     c"node->InputCount()".as_ptr(),
@@ -4025,7 +3804,7 @@ impl NodeTestBigNodesTest {
             for i in 0..size {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut Node, *mut Node>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"inputs[i]".as_ptr(),
                         c"node->InputAt(i)".as_ptr(),
@@ -4055,7 +3834,7 @@ impl NodeTestBigNodesTest {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 PredicateFormatterFromMatcher::<ContainsMatcher>::call_2::<NodeUses, false>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ContainsMatcher>(contains(node)),
+                    &make_predicate_formatter_from_matcher_2(contains(node)),
                     c"n0->uses()".as_ptr(),
                     &Node::uses(n0),
                 );
@@ -4081,7 +3860,7 @@ impl NodeTestBigNodesTest {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 PredicateFormatterFromMatcher::<ContainsMatcher>::call_2::<NodeUses, false>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ContainsMatcher>(contains(node)),
+                    &make_predicate_formatter_from_matcher_2(contains(node)),
                     c"n1->uses()".as_ptr(),
                     &Node::uses(n1),
                 );
@@ -4109,12 +3888,13 @@ impl NodeTestBigNodesTest {
                     rt::temp!(t, ElementsAreArrayMatcher<*mut Node>);
                     rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>>);
                     make_predicate_formatter_from_matcher::<ElementsAreArrayMatcher<*mut Node>>(t_2.p(), {
-                        elements_are_array_ptr::<*mut Node>(t.p(), inputs as *const *mut Node, size as usize);
+                        elements_are_array_ptr(t.p(), inputs as *const *mut Node, size as usize);
                         t.live()
                     });
                     PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<*mut Node>>::call::<
                         NodeInputs,
                         ElementsAreArrayMatcher<*mut Node>,
+                        (),
                         0,
                         (),
                     >(
@@ -4149,12 +3929,12 @@ pub static NODE_TEST_BIG_NODES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 pub unsafe fn start_node_test_big_nodes_test_test_info() {
     *NODE_TEST_BIG_NODES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BigNodes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4172,7 +3952,7 @@ pub unsafe fn start_node_test_big_nodes_test_test_info() {
                 244,
             ),
             UniquePtrNodeTestBigNodesTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestBigNodesTest>, UniquePtrNodeTestBigNodesTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestBigNodesTest>(
                     TestFactoryImpl::<NodeTestBigNodesTest>::new_node_test_big_nodes_test(),
                 ))
                 .0,
@@ -4208,7 +3988,7 @@ pub struct NodeTestBigNodesTestVtable {
 pub static NODE_TEST_BIG_NODES_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestBigNodesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestBigNodesTestVtable {
             destroy: NodeTestBigNodesTest::destroy,
             delete: |p0| unsafe {
@@ -4315,7 +4095,7 @@ pub unsafe fn check_use_chain(node: *mut Node, uses: *mut *mut Node, use_count: 
     // Build the expectation set.
     rt::object!(multiset<*mut Node>, expect_set = <multiset<*mut Node>>::construct());
     for i in 0..use_count {
-        <multiset<*mut Node>>::insert::<*mut Node>(expect_set, *uses.offset(i as isize));
+        multiset::insert(expect_set, *uses.offset(i as isize));
     }
     {
         // Check that iterating over the uses gives the right counts.
@@ -4325,7 +4105,7 @@ pub unsafe fn check_use_chain(node: *mut Node, uses: *mut *mut Node, use_count: 
         let end = range.end();
         while begin.ne(end) {
             let use_ = begin.deref();
-            <multiset<*mut Node>>::insert::<*mut Node>(use_set, use_);
+            multiset::insert(use_set, use_);
             UsesConstIterator::inc(&raw mut begin);
         }
         check!(eq(expect_set, use_set), c"expect_set == use_set");
@@ -4339,9 +4119,9 @@ pub unsafe fn check_use_chain(node: *mut Node, uses: *mut *mut Node, use_count: 
         let end = range.end();
         while begin.ne(end) {
             let edge = begin.deref();
-            let _cmp = cmp_eq_impl_ptr::<Node>(node, edge.to());
+            let _cmp = cmp_eq_impl_ptr(node, edge.to());
             rt::check!(_cmp, v8_fatal, c"node == edge.to()");
-            let _cmp = cmp_eq_impl_ptr::<Node>(node, Node::input_at(edge.from(), edge.index()));
+            let _cmp = cmp_eq_impl_ptr(node, Node::input_at(edge.from(), edge.index()));
             rt::check!(_cmp, v8_fatal, c"node == edge.from()->InputAt(edge.index())");
             <multiset<*mut Node>>::insert_node(use_set, edge.from());
             UseEdgesIterator::inc(&raw mut begin);
@@ -4378,7 +4158,7 @@ pub unsafe fn check_inputs_3(node: *mut Node, inputs: *mut *mut Node, input_coun
     check_eq!(input_count, Node::input_count(node), c"input_count == node->InputCount()");
     // Check input_at().
     for i in 0..input_count {
-        let _cmp = cmp_eq_impl_ptr::<Node>(*inputs.offset(i as isize), Node::input_at(node, i));
+        let _cmp = cmp_eq_impl_ptr(*inputs.offset(i as isize), Node::input_at(node, i));
         rt::check!(_cmp, v8_fatal, c"inputs[i] == node->InputAt(i)");
     }
     // Check input iterator.
@@ -4388,7 +4168,7 @@ pub unsafe fn check_inputs_3(node: *mut Node, inputs: *mut *mut Node, input_coun
     let end = range.end();
     while begin.ne(end) {
         let input = begin.deref();
-        let _cmp = cmp_eq_impl_ptr::<Node>(*inputs.offset(index as isize), input);
+        let _cmp = cmp_eq_impl_ptr(*inputs.offset(index as isize), input);
         rt::check!(_cmp, v8_fatal, c"inputs[index] == input");
         index = index.wrapping_add(1);
         InputsConstIterator::inc(&raw mut begin);
@@ -4513,8 +4293,8 @@ impl NodeTestNodeUseIteratorReplaceUsesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         let n3 = TFGraph::new_node_2(graph, OP0.p());
         check_uses!(n0, n1, n2);
         check_inputs!(n1, n0);
@@ -4535,7 +4315,7 @@ pub static NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_node_test_node_use_iterator_replace_uses_test_test_info() {
     *NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeUseIteratorReplaceUses".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 396), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 396), UniquePtrNodeTestNodeUseIteratorReplaceUsesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestNodeUseIteratorReplaceUsesTest>, UniquePtrNodeTestNodeUseIteratorReplaceUsesTest>(TestFactoryImpl::<NodeTestNodeUseIteratorReplaceUsesTest>::new_node_test_node_use_iterator_replace_uses_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeUseIteratorReplaceUses".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 396), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 396), UniquePtrNodeTestNodeUseIteratorReplaceUsesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeTestNodeUseIteratorReplaceUsesTest>(TestFactoryImpl::<NodeTestNodeUseIteratorReplaceUsesTest>::new_node_test_node_use_iterator_replace_uses_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4565,7 +4345,7 @@ pub static NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeTestNodeUseIteratorReplaceUsesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestNodeUseIteratorReplaceUsesTestVtable {
         destroy: NodeTestNodeUseIteratorReplaceUsesTest::destroy,
         delete: |p0| unsafe {
@@ -4589,7 +4369,7 @@ impl NodeTestNodeUseIteratorReplaceUsesSelfTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         check_uses!(n0, n1);
         check_uses!(n1, 1usize as *mut Node);
         Node::replace_input(n1, 0, n1); // Create self-reference.
@@ -4607,7 +4387,7 @@ pub static NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_SELF_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_node_test_node_use_iterator_replace_uses_self_test_test_info() {
     *NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_SELF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeUseIteratorReplaceUsesSelf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 419)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 419), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 419), UniquePtrNodeTestNodeUseIteratorReplaceUsesSelfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestNodeUseIteratorReplaceUsesSelfTest>, UniquePtrNodeTestNodeUseIteratorReplaceUsesSelfTest>(TestFactoryImpl::<NodeTestNodeUseIteratorReplaceUsesSelfTest>::new_node_test_node_use_iterator_replace_uses_self_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeUseIteratorReplaceUsesSelf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 419)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 419), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 419), UniquePtrNodeTestNodeUseIteratorReplaceUsesSelfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeTestNodeUseIteratorReplaceUsesSelfTest>(TestFactoryImpl::<NodeTestNodeUseIteratorReplaceUsesSelfTest>::new_node_test_node_use_iterator_replace_uses_self_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4637,7 +4417,7 @@ pub static NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_SELF_TEST_VTABLE: rt::Const<
     rt::VTable<NodeTestNodeUseIteratorReplaceUsesSelfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestNodeUseIteratorReplaceUsesSelfTestVtable {
         destroy: NodeTestNodeUseIteratorReplaceUsesSelfTest::destroy,
         delete: |p0| unsafe {
@@ -4663,7 +4443,7 @@ impl NodeTestReplaceInputTest {
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_2(graph, OP0.p());
         let n2 = TFGraph::new_node_2(graph, OP0.p());
-        let n3 = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+        let n3 = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
         let n4 = TFGraph::new_node_2(graph, OP0.p());
         check_uses!(n0, n3);
         check_uses!(n1, n3);
@@ -4685,12 +4465,12 @@ pub static NODE_TEST_REPLACE_INPUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_node_test_replace_input_test_test_info() {
     *NODE_TEST_REPLACE_INPUT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReplaceInput".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4708,12 +4488,10 @@ pub unsafe fn start_node_test_replace_input_test_test_info() {
                 441,
             ),
             UniquePtrNodeTestReplaceInputTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestReplaceInputTest>,
-                    UniquePtrNodeTestReplaceInputTest,
-                >(
-                    TestFactoryImpl::<NodeTestReplaceInputTest>::new_node_test_replace_input_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestReplaceInputTest>(TestFactoryImpl::<
+                    NodeTestReplaceInputTest,
+                >::new_node_test_replace_input_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -4745,7 +4523,7 @@ pub struct NodeTestReplaceInputTestVtable {
 pub static NODE_TEST_REPLACE_INPUT_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestReplaceInputTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestReplaceInputTestVtable {
             destroy: NodeTestReplaceInputTest::destroy,
             delete: |p0| unsafe {
@@ -4772,19 +4550,19 @@ impl NodeTestOwnedByGraphTest {
         let n1 = TFGraph::new_node_2(graph, OP0.p());
         check!(!Node::owned_by(n0, n1), c"!n0->OwnedBy(n1)");
         check!(!Node::owned_by(n1, n0), c"!n1->OwnedBy(n0)");
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         check!(Node::owned_by(n0, n2), c"n0->OwnedBy(n2)");
         check!(!Node::owned_by(n2, n0), c"!n2->OwnedBy(n0)");
-        let n3 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n3 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         check!(!Node::owned_by(n0, n2), c"!n0->OwnedBy(n2)");
         check!(!Node::owned_by(n0, n3), c"!n0->OwnedBy(n3)");
         check!(!Node::owned_by(n2, n0), c"!n2->OwnedBy(n0)");
         check!(!Node::owned_by(n3, n0), c"!n3->OwnedBy(n0)");
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         check!(Node::owned_by(n0, n1), c"n0->OwnedBy(n1)");
         check!(!Node::owned_by(n1, n0), c"!n1->OwnedBy(n0)");
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         check!(!Node::owned_by(n0, n1), c"!n0->OwnedBy(n1)");
         check!(!Node::owned_by(n0, n2), c"!n0->OwnedBy(n2)");
         check!(!Node::owned_by(n1, n0), c"!n1->OwnedBy(n0)");
@@ -4809,12 +4587,12 @@ pub static NODE_TEST_OWNED_BY_GRAPH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_node_test_owned_by_graph_test_test_info() {
     *NODE_TEST_OWNED_BY_GRAPH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OwnedByGraph".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4832,12 +4610,10 @@ pub unsafe fn start_node_test_owned_by_graph_test_test_info() {
                 465,
             ),
             UniquePtrNodeTestOwnedByGraphTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestOwnedByGraphTest>,
-                    UniquePtrNodeTestOwnedByGraphTest,
-                >(
-                    TestFactoryImpl::<NodeTestOwnedByGraphTest>::new_node_test_owned_by_graph_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestOwnedByGraphTest>(TestFactoryImpl::<
+                    NodeTestOwnedByGraphTest,
+                >::new_node_test_owned_by_graph_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -4869,7 +4645,7 @@ pub struct NodeTestOwnedByGraphTestVtable {
 pub static NODE_TEST_OWNED_BY_GRAPH_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestOwnedByGraphTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestOwnedByGraphTestVtable {
             destroy: NodeTestOwnedByGraphTest::destroy,
             delete: |p0| unsafe {
@@ -4893,13 +4669,13 @@ impl NodeTestUsesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         check_uses!(n0, n1);
         check_uses!(n1, 1usize as *mut Node);
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         check_uses!(n0, n1, n2);
         check_uses!(n2, 1usize as *mut Node);
-        let n3 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n3 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         {
             let mut array: [*mut Node; 3] = [n1, n2, n3];
             let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
@@ -4914,12 +4690,12 @@ pub static NODE_TEST_USES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::ze
 pub unsafe fn start_node_test_uses_test_test_info() {
     *NODE_TEST_USES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Uses".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4937,7 +4713,7 @@ pub unsafe fn start_node_test_uses_test_test_info() {
                 513,
             ),
             UniquePtrNodeTestUsesTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestUsesTest>, UniquePtrNodeTestUsesTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestUsesTest>(
                     TestFactoryImpl::<NodeTestUsesTest>::new_node_test_uses_test(),
                 ))
                 .0,
@@ -4971,7 +4747,7 @@ pub struct NodeTestUsesTestVtable {
 pub static NODE_TEST_USES_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestUsesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestUsesTestVtable {
             destroy: NodeTestUsesTest::destroy,
             delete: |p0| unsafe {
@@ -4995,11 +4771,11 @@ impl NodeTestInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n3 = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n3 = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
         check_inputs!(n3, n0, n1, n2);
-        let n4 = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+        let n4 = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
         Node::append_input(n3, TFGraph::zone(graph), n4);
         {
             let mut array: [*mut Node; 4] = [n0, n1, n2, n4];
@@ -5014,7 +4790,7 @@ impl NodeTestInputsTest {
             check_inputs_3(n3, &raw mut array as *mut *mut Node, size);
         }
         check_uses_3!(n4, n3);
-        let n5 = TFGraph::new_node_operator_node(graph, OP1.p(), n4);
+        let n5 = TFGraph::new_node_with_node(graph, OP1.p(), n4);
         let mut array: [*mut Node; 3] = [n3, n3, n5];
         let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
         check_use_chain(n4, &raw mut array as *mut *mut Node, size);
@@ -5026,12 +4802,12 @@ pub static NODE_TEST_INPUTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::
 pub unsafe fn start_node_test_inputs_test_test_info() {
     *NODE_TEST_INPUTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Inputs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5049,7 +4825,7 @@ pub unsafe fn start_node_test_inputs_test_test_info() {
                 533,
             ),
             UniquePtrNodeTestInputsTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestInputsTest>, UniquePtrNodeTestInputsTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestInputsTest>(
                     TestFactoryImpl::<NodeTestInputsTest>::new_node_test_inputs_test(),
                 ))
                 .0,
@@ -5083,7 +4859,7 @@ pub struct NodeTestInputsTestVtable {
 pub static NODE_TEST_INPUTS_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestInputsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestInputsTestVtable {
             destroy: NodeTestInputsTest::destroy,
             delete: |p0| unsafe {
@@ -5107,10 +4883,10 @@ impl NodeTestInsertInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         {
-            let node = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let node = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             Node::insert_inputs(node, TFGraph::zone(graph), 0, 1);
             Node::replace_input(node, 0, n1);
             let mut array: [*mut Node; 2] = [n1, n0];
@@ -5118,7 +4894,7 @@ impl NodeTestInsertInputsTest {
             check_inputs_3(node, &raw mut array as *mut *mut Node, size);
         }
         {
-            let node = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let node = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             Node::insert_inputs(node, TFGraph::zone(graph), 0, 2);
             Node::replace_input(node, 0, node);
             Node::replace_input(node, 1, n2);
@@ -5127,31 +4903,31 @@ impl NodeTestInsertInputsTest {
             check_inputs_3(node, &raw mut array as *mut *mut Node, size);
         }
         {
-            let node = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+            let node = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
             Node::insert_inputs(node, TFGraph::zone(graph), 0, 1);
             Node::replace_input(node, 0, node);
             check_inputs!(node, node, n0, n1, n2);
         }
         {
-            let node = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+            let node = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
             Node::insert_inputs(node, TFGraph::zone(graph), 1, 1);
             Node::replace_input(node, 1, node);
             check_inputs!(node, n0, node, n1, n2);
         }
         {
-            let node = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+            let node = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
             Node::insert_inputs(node, TFGraph::zone(graph), 2, 1);
             Node::replace_input(node, 2, node);
             check_inputs!(node, n0, n1, node, n2);
         }
         {
-            let node = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+            let node = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
             Node::insert_inputs(node, TFGraph::zone(graph), 2, 1);
             Node::replace_input(node, 2, node);
             check_inputs!(node, n0, n1, node, n2);
         }
         {
-            let node = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+            let node = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
             Node::insert_inputs(node, TFGraph::zone(graph), 0, 4);
             Node::replace_input(node, 0, node);
             Node::replace_input(node, 1, node);
@@ -5162,7 +4938,7 @@ impl NodeTestInsertInputsTest {
             check_inputs_3(node, &raw mut array as *mut *mut Node, size);
         }
         {
-            let node = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+            let node = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
             Node::insert_inputs(node, TFGraph::zone(graph), 1, 4);
             Node::replace_input(node, 1, node);
             Node::replace_input(node, 2, node);
@@ -5172,7 +4948,7 @@ impl NodeTestInsertInputsTest {
             let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             check_inputs_3(node, &raw mut array as *mut *mut Node, size);
         }
-        let node = TFGraph::new_node_node_node_operator_3(graph, OP3.p(), n0, n1, n2);
+        let node = TFGraph::new_node_with_3_nodes(graph, OP3.p(), n0, n1, n2);
         Node::insert_inputs(node, TFGraph::zone(graph), 2, 4);
         Node::replace_input(node, 2, node);
         Node::replace_input(node, 3, node);
@@ -5189,12 +4965,12 @@ pub static NODE_TEST_INSERT_INPUTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_node_test_insert_inputs_test_test_info() {
     *NODE_TEST_INSERT_INPUTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InsertInputs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5212,12 +4988,10 @@ pub unsafe fn start_node_test_insert_inputs_test_test_info() {
                 559,
             ),
             UniquePtrNodeTestInsertInputsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestInsertInputsTest>,
-                    UniquePtrNodeTestInsertInputsTest,
-                >(
-                    TestFactoryImpl::<NodeTestInsertInputsTest>::new_node_test_insert_inputs_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestInsertInputsTest>(TestFactoryImpl::<
+                    NodeTestInsertInputsTest,
+                >::new_node_test_insert_inputs_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -5249,7 +5023,7 @@ pub struct NodeTestInsertInputsTestVtable {
 pub static NODE_TEST_INSERT_INPUTS_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestInsertInputsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestInsertInputsTestVtable {
             destroy: NodeTestInsertInputsTest::destroy,
             delete: |p0| unsafe {
@@ -5273,8 +5047,8 @@ impl NodeTestRemoveInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n1);
         check_inputs!(n0, 1usize as *mut Node);
         check_inputs!(n1, n0);
         check_inputs!(n2, n0, n1);
@@ -5299,12 +5073,12 @@ pub static NODE_TEST_REMOVE_INPUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_node_test_remove_input_test_test_info() {
     *NODE_TEST_REMOVE_INPUT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RemoveInput".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5322,12 +5096,10 @@ pub unsafe fn start_node_test_remove_input_test_test_info() {
                 632,
             ),
             UniquePtrNodeTestRemoveInputTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestRemoveInputTest>,
-                    UniquePtrNodeTestRemoveInputTest,
-                >(
-                    TestFactoryImpl::<NodeTestRemoveInputTest>::new_node_test_remove_input_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestRemoveInputTest>(TestFactoryImpl::<
+                    NodeTestRemoveInputTest,
+                >::new_node_test_remove_input_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -5359,7 +5131,7 @@ pub struct NodeTestRemoveInputTestVtable {
 pub static NODE_TEST_REMOVE_INPUT_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestRemoveInputTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestRemoveInputTestVtable {
             destroy: NodeTestRemoveInputTest::destroy,
             delete: |p0| unsafe {
@@ -5383,8 +5155,8 @@ impl NodeTestAppendInputsAndIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n1);
         check_inputs!(n0, 1usize as *mut Node);
         check_inputs!(n1, n0);
         check_inputs!(n2, n0, n1);
@@ -5400,7 +5172,7 @@ pub static NODE_TEST_APPEND_INPUTS_AND_ITERATOR_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_node_test_append_inputs_and_iterator_test_test_info() {
     *NODE_TEST_APPEND_INPUTS_AND_ITERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AppendInputsAndIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 660)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 660), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 660), UniquePtrNodeTestAppendInputsAndIteratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestAppendInputsAndIteratorTest>, UniquePtrNodeTestAppendInputsAndIteratorTest>(TestFactoryImpl::<NodeTestAppendInputsAndIteratorTest>::new_node_test_append_inputs_and_iterator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AppendInputsAndIterator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 660)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 660), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 660), UniquePtrNodeTestAppendInputsAndIteratorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeTestAppendInputsAndIteratorTest>(TestFactoryImpl::<NodeTestAppendInputsAndIteratorTest>::new_node_test_append_inputs_and_iterator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5430,7 +5202,7 @@ pub static NODE_TEST_APPEND_INPUTS_AND_ITERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeTestAppendInputsAndIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestAppendInputsAndIteratorTestVtable {
         destroy: NodeTestAppendInputsAndIteratorTest::destroy,
         delete: |p0| unsafe {
@@ -5454,17 +5226,17 @@ impl NodeTestNullInputsSimpleTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n1);
         check_inputs!(n0, 1usize as *mut Node);
         check_inputs!(n1, n0);
         check_inputs!(n2, n0, n1);
         check_uses!(n0, n1, n2);
-        Node::replace_input(n2, 0, std::ptr::null_mut::<Node>());
-        check_inputs!(n2, std::ptr::null_mut::<Node>(), n1);
+        Node::replace_input(n2, 0, ptr::null_mut());
+        check_inputs!(n2, ptr::null_mut(), n1);
         check_uses!(n0, n1);
-        Node::replace_input(n2, 1, std::ptr::null_mut::<Node>());
-        check_inputs_2!(n2, std::ptr::null_mut::<Node>());
+        Node::replace_input(n2, 1, ptr::null_mut());
+        check_inputs_2!(n2, ptr::null_mut());
         check_uses_2!(n1, 1usize as *mut Node);
     }
 }
@@ -5474,12 +5246,12 @@ pub static NODE_TEST_NULL_INPUTS_SIMPLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_node_test_null_inputs_simple_test_test_info() {
     *NODE_TEST_NULL_INPUTS_SIMPLE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NullInputsSimple".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5497,10 +5269,7 @@ pub unsafe fn start_node_test_null_inputs_simple_test_test_info() {
                 680,
             ),
             UniquePtrNodeTestNullInputsSimpleTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestNullInputsSimpleTest>,
-                    UniquePtrNodeTestNullInputsSimpleTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestNullInputsSimpleTest>(
                     TestFactoryImpl::<NodeTestNullInputsSimpleTest>::new_node_test_null_inputs_simple_test(),
                 ))
                 .0,
@@ -5534,7 +5303,7 @@ pub struct NodeTestNullInputsSimpleTestVtable {
 pub static NODE_TEST_NULL_INPUTS_SIMPLE_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestNullInputsSimpleTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestNullInputsSimpleTestVtable {
             destroy: NodeTestNullInputsSimpleTest::destroy,
             delete: |p0| unsafe {
@@ -5558,9 +5327,9 @@ impl NodeTestNullInputsAppendedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n3 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n3 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         Node::append_input(n3, TFGraph::zone(graph), n1);
         Node::append_input(n3, TFGraph::zone(graph), n2);
         check_inputs!(n3, n0, n1, n2);
@@ -5571,9 +5340,9 @@ impl NodeTestNullInputsAppendedTest {
         }
         check_uses!(n1, n3);
         check_uses!(n2, n3);
-        Node::replace_input(n3, 1, std::ptr::null_mut::<Node>());
+        Node::replace_input(n3, 1, ptr::null_mut());
         check_uses!(n1, 1usize as *mut Node);
-        let mut array: [*mut Node; 3] = [n0, std::ptr::null_mut::<Node>(), n2];
+        let mut array: [*mut Node; 3] = [n0, ptr::null_mut(), n2];
         let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
         check_inputs_3(n3, &raw mut array as *mut *mut Node, size);
     }
@@ -5584,12 +5353,12 @@ pub static NODE_TEST_NULL_INPUTS_APPENDED_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_node_test_null_inputs_appended_test_test_info() {
     *NODE_TEST_NULL_INPUTS_APPENDED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NullInputsAppended".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5607,10 +5376,7 @@ pub unsafe fn start_node_test_null_inputs_appended_test_test_info() {
                 705,
             ),
             UniquePtrNodeTestNullInputsAppendedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestNullInputsAppendedTest>,
-                    UniquePtrNodeTestNullInputsAppendedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestNullInputsAppendedTest>(
                     TestFactoryImpl::<NodeTestNullInputsAppendedTest>::new_node_test_null_inputs_appended_test(),
                 ))
                 .0,
@@ -5644,7 +5410,7 @@ pub struct NodeTestNullInputsAppendedTestVtable {
 pub static NODE_TEST_NULL_INPUTS_APPENDED_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestNullInputsAppendedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestNullInputsAppendedTestVtable {
             destroy: NodeTestNullInputsAppendedTest::destroy,
             delete: |p0| unsafe {
@@ -5668,8 +5434,8 @@ impl NodeTestReplaceUsesFromAppendedInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         let n3 = TFGraph::new_node_2(graph, OP0.p());
         check_inputs!(n2, n0);
         Node::append_input(n2, TFGraph::zone(graph), n1);
@@ -5704,7 +5470,7 @@ pub static NODE_TEST_REPLACE_USES_FROM_APPENDED_INPUTS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_node_test_replace_uses_from_appended_inputs_test_test_info() {
     *NODE_TEST_REPLACE_USES_FROM_APPENDED_INPUTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceUsesFromAppendedInputs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 726)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 726), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 726), UniquePtrNodeTestReplaceUsesFromAppendedInputsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestReplaceUsesFromAppendedInputsTest>, UniquePtrNodeTestReplaceUsesFromAppendedInputsTest>(TestFactoryImpl::<NodeTestReplaceUsesFromAppendedInputsTest>::new_node_test_replace_uses_from_appended_inputs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceUsesFromAppendedInputs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 726)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 726), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 726), UniquePtrNodeTestReplaceUsesFromAppendedInputsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeTestReplaceUsesFromAppendedInputsTest>(TestFactoryImpl::<NodeTestReplaceUsesFromAppendedInputsTest>::new_node_test_replace_uses_from_appended_inputs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5734,7 +5500,7 @@ pub static NODE_TEST_REPLACE_USES_FROM_APPENDED_INPUTS_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeTestReplaceUsesFromAppendedInputsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestReplaceUsesFromAppendedInputsTestVtable {
         destroy: NodeTestReplaceUsesFromAppendedInputsTest::destroy,
         delete: |p0| unsafe {
@@ -5759,11 +5525,11 @@ impl NodeTestReplaceInputMultipleUsesTest {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_2(graph, OP0.p());
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         Node::replace_input(n2, 0, n1);
         check_eq!(0, Node::use_count(n0), c"0 == n0->UseCount()");
         check_eq!(1, Node::use_count(n1), c"1 == n1->UseCount()");
-        let n3 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n3 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         Node::replace_input(n3, 0, n1);
         check_eq!(0, Node::use_count(n0), c"0 == n0->UseCount()");
         check_eq!(2, Node::use_count(n1), c"2 == n1->UseCount()");
@@ -5774,7 +5540,7 @@ pub static NODE_TEST_REPLACE_INPUT_MULTIPLE_USES_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_node_test_replace_input_multiple_uses_test_test_info() {
     *NODE_TEST_REPLACE_INPUT_MULTIPLE_USES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceInputMultipleUses".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 752)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 752), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 752), UniquePtrNodeTestReplaceInputMultipleUsesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestReplaceInputMultipleUsesTest>, UniquePtrNodeTestReplaceInputMultipleUsesTest>(TestFactoryImpl::<NodeTestReplaceInputMultipleUsesTest>::new_node_test_replace_input_multiple_uses_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceInputMultipleUses".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 752)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 752), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 752), UniquePtrNodeTestReplaceInputMultipleUsesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeTestReplaceInputMultipleUsesTest>(TestFactoryImpl::<NodeTestReplaceInputMultipleUsesTest>::new_node_test_replace_input_multiple_uses_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5804,7 +5570,7 @@ pub static NODE_TEST_REPLACE_INPUT_MULTIPLE_USES_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeTestReplaceInputMultipleUsesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestReplaceInputMultipleUsesTestVtable {
         destroy: NodeTestReplaceInputMultipleUsesTest::destroy,
         delete: |p0| unsafe {
@@ -5829,14 +5595,14 @@ impl NodeTestTrimInputCountInlineTest {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
-            let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             Node::trim_input_count(n1, 1);
             check_inputs!(n1, n0);
             check_uses_2!(n0, n1);
         }
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
-            let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             Node::trim_input_count(n1, 0);
             check_inputs!(n1, 1usize as *mut Node);
             check_uses_2!(n0, 1usize as *mut Node);
@@ -5844,7 +5610,7 @@ impl NodeTestTrimInputCountInlineTest {
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_2(graph, OP0.p());
-            let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
+            let n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n1);
             Node::trim_input_count(n2, 2);
             check_inputs!(n2, n0, n1);
             check_uses!(n0, n2);
@@ -5853,7 +5619,7 @@ impl NodeTestTrimInputCountInlineTest {
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_2(graph, OP0.p());
-            let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
+            let n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n1);
             Node::trim_input_count(n2, 1);
             check_inputs!(n2, n0);
             check_uses!(n0, n2);
@@ -5862,7 +5628,7 @@ impl NodeTestTrimInputCountInlineTest {
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_2(graph, OP0.p());
-            let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
+            let n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n1);
             Node::trim_input_count(n2, 0);
             check_inputs!(n2, 1usize as *mut Node);
             check_uses!(n0, 1usize as *mut Node);
@@ -5870,13 +5636,13 @@ impl NodeTestTrimInputCountInlineTest {
         }
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
-            let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n0);
+            let n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n0);
             Node::trim_input_count(n2, 1);
             check_inputs!(n2, n0);
             check_uses_2!(n0, n2);
         }
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n0);
+        let n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n0);
         Node::trim_input_count(n2, 0);
         check_inputs!(n2, 1usize as *mut Node);
         check_uses_2!(n0, 1usize as *mut Node);
@@ -5888,12 +5654,12 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_INLINE_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_node_test_trim_input_count_inline_test_test_info() {
     *NODE_TEST_TRIM_INPUT_COUNT_INLINE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TrimInputCountInline".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5911,10 +5677,7 @@ pub unsafe fn start_node_test_trim_input_count_inline_test_test_info() {
                 768,
             ),
             UniquePtrNodeTestTrimInputCountInlineTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestTrimInputCountInlineTest>,
-                    UniquePtrNodeTestTrimInputCountInlineTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestTrimInputCountInlineTest>(
                     TestFactoryImpl::<NodeTestTrimInputCountInlineTest>::new_node_test_trim_input_count_inline_test(),
                 ))
                 .0,
@@ -5949,7 +5712,7 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_INLINE_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeTestTrimInputCountInlineTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestTrimInputCountInlineTestVtable {
         destroy: NodeTestTrimInputCountInlineTest::destroy,
         delete: |p0| unsafe {
@@ -6055,7 +5818,7 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE1_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_node_test_trim_input_count_out_of_line1_test_test_info() {
     *NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrimInputCountOutOfLine1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 834)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 834), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 834), UniquePtrNodeTestTrimInputCountOutOfLine1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestTrimInputCountOutOfLine1Test>, UniquePtrNodeTestTrimInputCountOutOfLine1Test>(TestFactoryImpl::<NodeTestTrimInputCountOutOfLine1Test>::new_node_test_trim_input_count_out_of_line1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrimInputCountOutOfLine1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 834)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 834), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 834), UniquePtrNodeTestTrimInputCountOutOfLine1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeTestTrimInputCountOutOfLine1Test>(TestFactoryImpl::<NodeTestTrimInputCountOutOfLine1Test>::new_node_test_trim_input_count_out_of_line1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6085,7 +5848,7 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE1_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeTestTrimInputCountOutOfLine1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestTrimInputCountOutOfLine1TestVtable {
         destroy: NodeTestTrimInputCountOutOfLine1Test::destroy,
         delete: |p0| unsafe {
@@ -6111,7 +5874,7 @@ impl NodeTestTrimInputCountOutOfLine2Test {
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_2(graph, OP0.p());
-            let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             Node::append_input(n2, TFGraph::zone(graph), n1);
             check_inputs!(n2, n0, n1);
             Node::trim_input_count(n2, 2);
@@ -6123,7 +5886,7 @@ impl NodeTestTrimInputCountOutOfLine2Test {
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_2(graph, OP0.p());
-            let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             Node::append_input(n2, TFGraph::zone(graph), n1);
             check_inputs!(n2, n0, n1);
             Node::trim_input_count(n2, 1);
@@ -6135,7 +5898,7 @@ impl NodeTestTrimInputCountOutOfLine2Test {
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_2(graph, OP0.p());
-            let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             Node::append_input(n2, TFGraph::zone(graph), n1);
             check_inputs!(n2, n0, n1);
             Node::trim_input_count(n2, 0);
@@ -6146,7 +5909,7 @@ impl NodeTestTrimInputCountOutOfLine2Test {
         }
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
-            let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             Node::append_input(n2, TFGraph::zone(graph), n0);
             check_inputs_2!(n2, n0);
             check_uses_3!(n0, n2);
@@ -6156,7 +5919,7 @@ impl NodeTestTrimInputCountOutOfLine2Test {
             check_uses_2!(n2, 1usize as *mut Node);
         }
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         Node::append_input(n2, TFGraph::zone(graph), n0);
         check_eq!(2, Node::input_count(n2), c"2 == n2->InputCount()");
         check_eq!(2, Node::use_count(n0), c"2 == n0->UseCount()");
@@ -6171,7 +5934,7 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE2_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_node_test_trim_input_count_out_of_line2_test_test_info() {
     *NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrimInputCountOutOfLine2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 926)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 926), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 926), UniquePtrNodeTestTrimInputCountOutOfLine2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestTrimInputCountOutOfLine2Test>, UniquePtrNodeTestTrimInputCountOutOfLine2Test>(TestFactoryImpl::<NodeTestTrimInputCountOutOfLine2Test>::new_node_test_trim_input_count_out_of_line2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrimInputCountOutOfLine2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 926)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 926), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 926), UniquePtrNodeTestTrimInputCountOutOfLine2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeTestTrimInputCountOutOfLine2Test>(TestFactoryImpl::<NodeTestTrimInputCountOutOfLine2Test>::new_node_test_trim_input_count_out_of_line2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6201,7 +5964,7 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE2_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeTestTrimInputCountOutOfLine2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeTestTrimInputCountOutOfLine2TestVtable {
         destroy: NodeTestTrimInputCountOutOfLine2Test::destroy,
         delete: |p0| unsafe {
@@ -6226,15 +5989,15 @@ impl NodeTestNullAllInputsTest {
         rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         for i in 0..2i32 {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
-            let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+            let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
             let n2: *mut Node;
             if i == 0 {
-                n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
+                n2 = TFGraph::new_node_with_2_nodes(graph, OP2.p(), n0, n1);
                 let mut array: [*mut Node; 2] = [n0, n1];
                 let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
                 check_inputs_3(n2, &raw mut array as *mut *mut Node, size);
             } else {
-                n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+                n2 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
                 check_inputs!(n2, n0);
                 Node::append_input(n2, TFGraph::zone(graph), n1); // with out-of-line input.
                 let mut array: [*mut Node; 2] = [n0, n1];
@@ -6245,16 +6008,16 @@ impl NodeTestNullAllInputsTest {
             check_inputs!(n0, 1usize as *mut Node);
             check_uses!(n0, n1, n2);
             Node::null_all_inputs(n1);
-            check_inputs!(n1, std::ptr::null_mut::<Node>());
+            check_inputs!(n1, ptr::null_mut());
             check_inputs!(n2, n0, n1);
             check_uses!(n0, n2);
             Node::null_all_inputs(n2);
-            check_inputs!(n1, std::ptr::null_mut::<Node>());
-            check_inputs_2!(n2, std::ptr::null_mut::<Node>());
+            check_inputs!(n1, ptr::null_mut());
+            check_inputs_2!(n2, ptr::null_mut());
             check_uses_2!(n0, 1usize as *mut Node);
         }
         let n0 = TFGraph::new_node_2(graph, OP0.p());
-        let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
+        let n1 = TFGraph::new_node_with_node(graph, OP1.p(), n0);
         Node::replace_input(n1, 0, n1); // self-reference.
         check_inputs!(n0, 1usize as *mut Node);
         check_inputs!(n1, n1);
@@ -6262,7 +6025,7 @@ impl NodeTestNullAllInputsTest {
         check_uses!(n1, n1);
         Node::null_all_inputs(n1);
         check_inputs!(n0, 1usize as *mut Node);
-        check_inputs!(n1, std::ptr::null_mut::<Node>());
+        check_inputs!(n1, ptr::null_mut());
         check_uses!(n0, 1usize as *mut Node);
         check_uses_2!(n1, 1usize as *mut Node);
     }
@@ -6273,12 +6036,12 @@ pub static NODE_TEST_NULL_ALL_INPUTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_node_test_null_all_inputs_test_test_info() {
     *NODE_TEST_NULL_ALL_INPUTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NullAllInputs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6296,11 +6059,8 @@ pub unsafe fn start_node_test_null_all_inputs_test_test_info() {
                 993,
             ),
             UniquePtrNodeTestNullAllInputsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestNullAllInputsTest>,
-                    UniquePtrNodeTestNullAllInputsTest,
-                >(
-                    TestFactoryImpl::<NodeTestNullAllInputsTest>::new_node_test_null_all_inputs_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestNullAllInputsTest>(
+                    TestFactoryImpl::<NodeTestNullAllInputsTest>::new_node_test_null_all_inputs_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -6333,7 +6093,7 @@ pub struct NodeTestNullAllInputsTestVtable {
 pub static NODE_TEST_NULL_ALL_INPUTS_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestNullAllInputsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestNullAllInputsTestVtable {
             destroy: NodeTestNullAllInputsTest::destroy,
             delete: |p0| unsafe {
@@ -6403,12 +6163,12 @@ pub static NODE_TEST_APPEND_AND_TRIM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_node_test_append_and_trim_test_test_info() {
     *NODE_TEST_APPEND_AND_TRIM_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AppendAndTrim".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6426,11 +6186,8 @@ pub unsafe fn start_node_test_append_and_trim_test_test_info() {
                 1043,
             ),
             UniquePtrNodeTestAppendAndTrimTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeTestAppendAndTrimTest>,
-                    UniquePtrNodeTestAppendAndTrimTest,
-                >(
-                    TestFactoryImpl::<NodeTestAppendAndTrimTest>::new_node_test_append_and_trim_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeTestAppendAndTrimTest>(
+                    TestFactoryImpl::<NodeTestAppendAndTrimTest>::new_node_test_append_and_trim_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -6463,7 +6220,7 @@ pub struct NodeTestAppendAndTrimTestVtable {
 pub static NODE_TEST_APPEND_AND_TRIM_TEST_VTABLE: rt::Const<(rt::VTable<NodeTestAppendAndTrimTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodeTestAppendAndTrimTestVtable {
             destroy: NodeTestAppendAndTrimTest::destroy,
             delete: |p0| unsafe {

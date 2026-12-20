@@ -10,9 +10,9 @@
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits, FPRepSemIEEE754Binary64, FPStorage, FPType, eq_fp_rep_impl,
+    FPBits, FPLayoutIEEE754Binary32, FPRepSemIEEE754Binary64, FPStorage, FPType, eq_fp_rep_impl,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_with_a_f64_f64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_with_f64_with_3_args;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, quick_mult_number_pair,
 };
@@ -3150,32 +3150,32 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
 /// -2^-8 <= m_x < 2^-7
 #[inline]
 pub unsafe fn log10_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
-    rt::local!(e_x_f128 = DyadicFloat::<128, 2>::construct_from_x_f32(e_x as f32));
-    let mut sum = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(LOG10_2.p(), e_x_f128);
+    rt::local!(DyadicFloat<128, 2>, e_x_f128 = DyadicFloat::<128, 2>::construct_from_value::<f32, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary32 as i32 }, u32, { <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS }, { FPLayoutIEEE754Binary32::FRACTION_LEN }, 0>(e_x as f32));
+    let mut sum = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(LOG10_2.p(), e_x_f128);
     sum = quick_add_128(
         sum,
         *(&raw const (*LOG10_TABLE.p()).step_1 as *const DyadicFloat<128, 2>).offset(index as isize),
     );
     let v_f128 = log_range_reduction(m_x, LOG10_TABLE.p(), &raw mut sum);
     // Polynomial approximation
-    let mut p = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+    let mut p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
         &raw const v_f128,
         &raw const (*BIG_COEFFS.p())[0],
     );
-    p = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+    p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
         &raw const v_f128,
         &quick_add_128(p, (*BIG_COEFFS.p())[1]),
     );
-    p = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+    p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
         &raw const v_f128,
         &quick_add_128(p, (*BIG_COEFFS.p())[2]),
     );
-    p = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+    p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
         &raw const v_f128,
         &quick_add_128(p, (*BIG_COEFFS.p())[3]),
     );
     let r = quick_add_128(sum, p);
-    DyadicFloat::<128, 2>::to_f64(&raw const r)
+    DyadicFloat::to_value(&raw const r)
 }
 
 #[inline]
@@ -3243,7 +3243,7 @@ pub unsafe fn log10(x: f64) -> f64 {
     let p0 = multiply_add(u, (*LOG_COEFFS.p())[1], (*LOG_COEFFS.p())[0]);
     let p1 = multiply_add(u, (*LOG_COEFFS.p())[3], (*LOG_COEFFS.p())[2]);
     let p2 = multiply_add(u, (*LOG_COEFFS.p())[5], (*LOG_COEFFS.p())[4]);
-    let p = polyeval_f64_with_a_f64_f64(u_sq, lo, p0, p1, p2);
+    let p = polyeval_f64_with_f64_with_3_args(u_sq, lo, p0, p1, p2);
     // Exact sum:
     //   r1.hi + r1.lo = e_x * log(2)_hi - log(r)_hi + u
     let mut r1 = exact_add_fast2_sum(hi, u);

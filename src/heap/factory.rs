@@ -11,14 +11,14 @@ use crate::include::v8_isolate;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_exception::ExceptionContext;
 use crate::include::v8_internal::{ExternalPointerTag, NULL_ADDRESS, SYNTHETIC_MODULE_TAG};
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::include::v8_primitive::{ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase};
 use crate::include::v8_promise::PromiseHookType;
 use crate::lib::array::array;
 use crate::lib::bit::bit_ceil;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{UniquePtrArray_2, default_delete, make_shared_2, shared_ptr, unique_ptr};
+use crate::lib::memory::{UniquePtrArray_2, default_delete, make_shared, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
@@ -28,7 +28,7 @@ use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_22, BIT_FIE
 use crate::src::base::flags::{Flags, GCFlags};
 use crate::src::base::logging::{
     check, check_implies, check_le, check_le_2, check_not_null, cmp_eq_impl_i32_usize, cmp_le_impl_i32,
-    fatal_no_security_impact, unreachable, v8_fatal,
+    cmp_ne_impl_usize_i32, fatal_no_security_impact, unreachable, v8_fatal,
 };
 use crate::src::base::macros::{Use, use_2};
 use crate::src::base::strong_alias::{
@@ -51,20 +51,21 @@ use crate::src::common::globals::{
     ConcurrencyMode, DONT_ADAPT, EXTERNAL_BIGINT64_ARRAY, EXTERNAL_BIG_UINT64_ARRAY, EXTERNAL_FLOAT16_ARRAY,
     EXTERNAL_FLOAT32_ARRAY, EXTERNAL_FLOAT64_ARRAY, EXTERNAL_INT16_ARRAY, EXTERNAL_INT32_ARRAY, EXTERNAL_INT8_ARRAY,
     EXTERNAL_UINT16_ARRAY, EXTERNAL_UINT32_ARRAY, EXTERNAL_UINT8_ARRAY, EXTERNAL_UINT8_CLAMPED_ARRAY, ExtendedMapKind,
-    ExternalArrayType, GarbageCollectionReason, HeapObjectReferenceType, InterceptorKind, LanguageMode, MAX_INT,
-    MAX_REGULAR_HEAP_OBJECT_SIZE, MAX_SAFE_INTEGER, MinimumCapacity, NewJSObjectType, RELAXED_STORE, RELEASE_STORE,
-    RelaxedStoreTag, ScopeType, ScriptEventType, ShouldThrow, StoreOrigin, StringTransitionStrategy, TAGGED_SIZE,
-    ToPrimitiveHint, WasmCodePointer, is_strict,
+    ExternalArrayType, GarbageCollectionReason, InterceptorKind, LanguageMode, MAX_INT, MAX_REGULAR_HEAP_OBJECT_SIZE,
+    MAX_SAFE_INTEGER, MinimumCapacity, NewJSObjectType, RELAXED_STORE, RELEASE_STORE, RelaxedStoreTag, ScopeType,
+    ScriptEventType, ShouldThrow, StoreOrigin, StringTransitionStrategy, TAGGED_SIZE, ToPrimitiveHint, WasmCodePointer,
+    is_strict,
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionScheme};
 use crate::src::copies::base::logging::cmp_ne_impl_i32_2;
 use crate::src::diagnostics::basic_block_profiler::BasicBlockProfilerData;
-use crate::src::execution::isolate::{Isolate, SaveAndSwitchContext, throw_new_error_3, throw_new_error_4};
+use crate::src::execution::isolate::{
+    Isolate, SaveAndSwitchContext, assign_return_on_exception_4, throw_new_error, throw_new_error_2, throw_new_error_4,
+};
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::execution::messages::{ErrorUtils, FrameSkipMode, MessageLocation, StackTraceCollection};
-use crate::src::execution::microtask_queue::MicrotaskQueue;
+use crate::src::execution::messages::{ErrorUtils, FrameSkipMode, StackTraceCollection};
 use crate::src::execution::protectors::Protectors;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{
@@ -116,8 +117,8 @@ use crate::src::objects::contexts::{
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
 use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
 use crate::src::objects::debug_objects::{
-    BreakPoint, BreakPointInfo, CoverageInfo, DebugInfo, DebugInfoFlag, DebugInfoFlags, DebugScriptScopeInfo,
-    DebuggerHints, ErrorStackData, StackFrameInfo, StackTraceInfo,
+    BreakPoint, BreakPointInfo, DebugInfo, DebugInfoFlag, DebugInfoFlags, DebugScriptScopeInfo, DebuggerHints,
+    ErrorStackData, StackFrameInfo, StackTraceInfo,
 };
 use crate::src::objects::deoptimization_data::DeoptimizationData;
 use crate::src::objects::dependent_code::DependentCode;
@@ -150,7 +151,7 @@ use crate::src::objects::heap_object::{
     AllocationWitness, HeapObject, is_internalized_string_heap_object, is_sliced_string_heap_object,
     is_string_heap_object, is_thin_string_heap_object,
 };
-use crate::src::objects::hole::{Hole, TheHole};
+use crate::src::objects::hole::Hole;
 use crate::src::objects::instance_type::{
     InstanceType, is_internalized_string_map, is_js_api_object, is_js_object, is_js_receiver, is_one_byte_string_map,
     is_shared_string,
@@ -180,6 +181,9 @@ use crate::src::objects::js_regexp::{
     AtomRegExpData, IrRegExpData, IrRegExpDataBits, JSRegExp, JSRegExpFlag, RegExpData, RegExpDataType,
     RegExpDataWrapper,
 };
+use crate::src::objects::js_temporal_objects::{
+    JSTemporalPlainDate, JSTemporalPlainMonthDay, JSTemporalPlainTime, JSTemporalPlainYearMonth,
+};
 use crate::src::objects::literal_objects::{ObjectBoilerplateDescription, PrototypeSharedClosureInfo};
 use crate::src::objects::managed::{CppGCManagedBase, TrustedManaged};
 use crate::src::objects::map::{ExtendedMap, Map, MapBits1, MapBits2, MapBits3, extended_map_size_for_kind};
@@ -194,8 +198,9 @@ use crate::src::objects::objects::{
 };
 use crate::src::objects::oddball::{Boolean, Null, Undefined};
 use crate::src::objects::ordered_hash_table::{
-    DataTableSizeFor, OrderedHashMap, OrderedHashSet, PaddingOffset, SmallOrderedHashMap, SmallOrderedHashSet,
-    SmallOrderedHashTable, SmallOrderedHashTableImpl, SmallOrderedNameDictionary,
+    OrderedHashMap, OrderedHashSet, SetNumberOfBuckets, SetNumberOfDeletedElements, SetNumberOfElements,
+    SmallOrderedHashMap, SmallOrderedHashSet, SmallOrderedHashTable, SmallOrderedHashTableImpl,
+    SmallOrderedNameDictionary,
 };
 use crate::src::objects::pod_array::PodArray;
 use crate::src::objects::promise::{PromiseCapability, PromiseResolveThenableJobTask};
@@ -215,8 +220,8 @@ use crate::src::objects::slots::{SLOT_DATA_SIZE_U32, memset_tagged_slot_base};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModuleFlags, SourceTextModuleInfo};
 use crate::src::objects::string::{
-    CompareCharsEqual, ExternalOneByteString, ExternalString, ExternalStringResourceWrapper, ExternalTwoByteString,
-    FlatContent, InternalizedString, SeqOneByteString, SeqSubStringKey, SeqTwoByteString,
+    CompareCharsEqual, ConsString, ExternalOneByteString, ExternalString, ExternalStringResourceWrapper,
+    ExternalTwoByteString, FlatContent, InternalizedString, SeqOneByteString, SeqSubStringKey, SeqTwoByteString,
     SharedStringAccessGuardIfNeeded, SlicedString, String, ThinString,
 };
 use crate::src::objects::string_table::{PrepareForInsertion, StringTable};
@@ -228,10 +233,9 @@ use crate::src::objects::tagged::{
     TaggedUnionMapWeak, TaggedUnionSwissNameDictionary, make_weak,
 };
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
-use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::{
-    DictionaryTemplateInfo, FunctionTemplateInfo, FunctionTemplateInfoFlags, FunctionTemplateRareData,
-    ObjectTemplateInfo, ObjectTemplateInfoFlags, TemplateInfo, TemplateInfoFlags, TemplateInfoWithProperties,
+    DictionaryTemplateInfo, FunctionTemplateInfo, FunctionTemplateInfoFlags, ObjectTemplateInfo,
+    ObjectTemplateInfoFlags, TemplateInfo, TemplateInfoFlags, TemplateInfoWithProperties,
 };
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
@@ -244,8 +248,7 @@ use crate::src::objects::turboshaft_types::{
     TurboshaftWord32RangeType, TurboshaftWord32SetType, TurboshaftWord64RangeType, TurboshaftWord64SetType,
 };
 use crate::src::objects::union::{
-    JSAny, JSCallable, JSObjectOrUndefined, JSPrototype, MaybeObject, Number, Union, Union3, Union4,
-    UnionBigIntPromiseReaction, UnionStringFixedArray, UnionStringSourceTextModule, UnionTransitionArray,
+    JSAny, JSCallable, JSPrototype, MaybeObject, Number, Union, Union3, UnionStringFixedArray,
 };
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable};
 use crate::src::sandbox::external_entity_table::ExternalEntityTableSpace;
@@ -269,10 +272,9 @@ use crate::src::wasm::wasm_code_pointer_table::{WasmCodePointerTable, get_proces
 use crate::src::wasm::wasm_constants::MINIMUM_SUPERTYPE_ARRAY_SIZE;
 use crate::src::wasm::wasm_objects::{
     NewOrExistingEntry, OnResume, PROTECTED_FIELD_OFFSETS, TAGGED_FIELD_OFFSETS, WasmArray, WasmCapiFunctionData,
-    WasmContinuationObject, WasmCustomMap, WasmCustomMapWrapper, WasmDispatchTable, WasmDispatchTableData,
-    WasmDispatchTableForImports, WasmExportedFunctionData, WasmFastApiCallData, WasmFuncRef, WasmFunctionData,
-    WasmImportData, WasmInternalFunction, WasmResumeData, WasmStackObject, WasmStruct, WasmSuspenderObject,
-    WasmTrustedInstanceData, WasmTypeInfo,
+    WasmContinuationObject, WasmCustomMap, WasmDispatchTable, WasmDispatchTableData, WasmDispatchTableForImports,
+    WasmExportedFunctionData, WasmFastApiCallData, WasmFuncRef, WasmFunctionData, WasmImportData, WasmInternalFunction,
+    WasmResumeData, WasmStackObject, WasmStruct, WasmSuspenderObject, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
@@ -280,12 +282,21 @@ use crate::src::zone::zone_containers::ZoneVector;
 use crate::third_party::utf8_decoder::generalized_utf8_decoder::GeneralizedUtf8DfaDecoder;
 use crate::third_party::utf8_decoder::utf8_decoder::Utf8DfaDecoder;
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_promise;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_local_handle::MaybeLocal;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::logging::cmp_ne_impl_usize_i32;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::globals::FUNCTION_ENTRY_BYTECODE_OFFSET, src::copies::base::macros::is_aligned_i32_i32,
+    src::objects::code_kind::code_kind_is_js_function, src::objects::code_kind::code_kind_is_optimized_js_function,
+    src::objects::code_kind::code_kind_is_unoptimized_js_function,
+    src::objects::heap_object::is_property_dictionary_heap_object,
+    src::objects::instance_type::is_js_api_wrapper_object_map,
+    src::objects::instance_type::is_maybe_read_only_js_object, src::objects::map::is_meta_map,
+    src::objects::objects::is_callable,
+};
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -355,7 +366,7 @@ pub struct JSFunctionBuilder {
 impl JSFunctionBuilder {
     #[inline]
     pub unsafe fn set_map(this: *mut Self, v: DirectHandle<Map>) -> *mut Self {
-        (*this).maybe_map = MaybeDirectHandle::<Map>::from_direct_handle(v);
+        (*this).maybe_map = MaybeDirectHandle::from_direct_handle(v);
         this
     }
 
@@ -367,7 +378,7 @@ impl JSFunctionBuilder {
 
     #[inline]
     pub unsafe fn set_feedback_cell(this: *mut Self, v: DirectHandle<FeedbackCell>) -> *mut Self {
-        (*this).maybe_feedback_cell = MaybeDirectHandle::<FeedbackCell>::from_direct_handle(v);
+        (*this).maybe_feedback_cell = MaybeDirectHandle::from_direct_handle(v);
         this
     }
 
@@ -375,7 +386,7 @@ impl JSFunctionBuilder {
     /// JSDispatchTable instead of querying SharedFunctionInfo::get_code.
     #[inline]
     pub unsafe fn set_code(this: *mut Self, v: DirectHandle<Code>) -> *mut Self {
-        (*this).maybe_code = MaybeDirectHandle::<Code>::from_direct_handle(v);
+        (*this).maybe_code = MaybeDirectHandle::from_direct_handle(v);
         this
     }
 }
@@ -410,54 +421,66 @@ impl CodeBuilder {
     /// object by using this handle.
     #[inline]
     pub unsafe fn set_self_reference(this: *mut Self, self_reference: Handle<Object>) -> *mut Self {
-        (*this).self_reference = MaybeHandle::<Object>::from_handle::<Object>(self_reference);
+        rt::dcheck!(!self_reference.base.is_null());
+        (*this).self_reference = MaybeHandle::from_handle(self_reference);
         this
     }
 
     #[inline]
     pub unsafe fn set_builtin(this: *mut Self, builtin: Builtin) -> *mut Self {
+        rt::dcheck!(!(builtin != builtin::NoBuiltinId) || !code_kind_is_js_function((*this).kind));
         (*this).builtin = builtin;
         this
     }
 
     #[inline]
     pub unsafe fn set_inlined_bytecode_size(this: *mut Self, size: u32) -> *mut Self {
+        rt::dcheck!(!(size != 0) || code_kind_is_optimized_js_function((*this).kind));
         (*this).inlined_bytecode_size = size;
         this
     }
 
     #[inline]
     pub unsafe fn set_osr_offset(this: *mut Self, offset: BytecodeOffset) -> *mut Self {
+        // DCHECK_IMPLIES(!offset.is_none(), CodeKindCanOSR(kind));
         (*this).osr_offset = offset;
         this
     }
 
     #[inline]
     pub unsafe fn set_source_position_table(this: *mut Self, table: Handle<TrustedByteArray>) -> *mut Self {
-        (*this).source_position_table = MaybeHandle::<TrustedByteArray>::from_handle::<TrustedByteArray>(table);
+        rt::dcheck!(!matches!((*this).kind, CodeKind::BASELINE));
+        rt::dcheck!(!table.base.is_null());
+        (*this).source_position_table = MaybeHandle::from_handle(table);
         this
     }
 
     #[inline]
     pub unsafe fn set_bytecode_offset_table(this: *mut Self, table: Handle<TrustedByteArray>) -> *mut Self {
-        (*this).bytecode_offset_table = MaybeHandle::<TrustedByteArray>::from_handle::<TrustedByteArray>(table);
+        rt::dcheck!(matches!((*this).kind, CodeKind::BASELINE));
+        rt::dcheck!(!table.base.is_null());
+        (*this).bytecode_offset_table = MaybeHandle::from_handle(table);
         this
     }
 
     #[inline]
     pub unsafe fn set_deoptimization_data(this: *mut Self, deopt_data: Handle<DeoptimizationData>) -> *mut Self {
-        (*this).deoptimization_data = MaybeHandle::<DeoptimizationData>::from_handle::<DeoptimizationData>(deopt_data);
+        rt::dcheck!(!matches!((*this).kind, CodeKind::BASELINE));
+        rt::dcheck!(!deopt_data.base.is_null());
+        (*this).deoptimization_data = MaybeHandle::from_handle(deopt_data);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_context_specialized(this: *mut Self) -> *mut Self {
+        rt::dcheck!(!code_kind_is_unoptimized_js_function((*this).kind));
         (*this).is_context_specialized = true;
         this
     }
 
     #[inline]
     pub unsafe fn set_is_turbofanned(this: *mut Self) -> *mut Self {
+        rt::dcheck!(!code_kind_is_unoptimized_js_function((*this).kind));
         (*this).is_turbofanned = true;
         this
     }
@@ -540,184 +563,32 @@ impl Factory {
         constructor: DirectHandle<JSFunction>,
         template_index: MessageTemplate,
     ) -> DirectHandle<JSObject> {
-        DirectHandle::<JSObject>::from_handle(Self::new_error_js_function_with_args(
+        DirectHandle::from_handle(Self::new_error_js_function_with_args(
             this,
             constructor,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
         ))
     }
 
     #[inline]
-    pub unsafe fn new_error_js_function<Args0: Copy, T: Copy>(
+    pub unsafe fn new_error_js_function<T: Copy>(
         this: *mut Self,
         constructor: DirectHandle<JSFunction>,
         template_index: MessageTemplate,
-        args: Args0,
+        args: DirectHandle<T>,
     ) -> DirectHandle<JSObject>
     where
-        DirectHandle<Object>: New<Args0, T>,
+        DirectHandle<Object>: New<DirectHandle<T>, T>,
     {
-        DirectHandle::<JSObject>::from_handle(Self::new_error_js_function_with_args(
+        DirectHandle::from_handle(Self::new_error_js_function_with_args(
             this,
             constructor,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                <DirectHandle<Object> as New<Args0, T>>::new(args),
+            vector_of_initializer_list(initializer_list::of(&[
+                <DirectHandle<Object> as New<DirectHandle<T>, T>>::new(args),
             ])),
         ))
-    }
-
-    #[inline]
-    pub unsafe fn new_error_with_args<Args0: Copy, T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: Args0,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<Args0, T>,
-    {
-        Self::new_error_with_args_object(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                <DirectHandle<Object> as New<Args0, T>>::new(args),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_range_error_with_args<T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: DirectHandle<T>,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<DirectHandle<T>, T>,
-    {
-        Self::new_range_error_with_args_object_2(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                <DirectHandle<Object> as New<DirectHandle<T>, T>>::new(args),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_range_error_with_2_args_direct_handle<T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: Handle<InternalizedString>,
-        args_2: DirectHandle<T>,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<DirectHandle<T>, T>,
-    {
-        Self::new_range_error_with_args_object_2(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_internalized_string(args),
-                <DirectHandle<Object> as New<DirectHandle<T>, T>>::new(args_2),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_range_error_with_2_args<Args1: Copy, T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: Handle<String>,
-        args_2: Args1,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<Args1, T>,
-    {
-        Self::new_range_error_with_args_object_2(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_string(args),
-                <DirectHandle<Object> as New<Args1, T>>::new(args_2),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_reference_error_with_args<Args0: Copy, T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: Args0,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<Args0, T>,
-    {
-        Self::new_reference_error_with_args_object(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                <DirectHandle<Object> as New<Args0, T>>::new(args),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_type_error_with_args<Args0: Copy, T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: Args0,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<Args0, T>,
-    {
-        Self::new_type_error_with_args_object_2(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                <DirectHandle<Object> as New<Args0, T>>::new(args),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_type_error_with_2_args<Args0: Copy, Args1: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: Args0,
-        args_2: Args1,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<Args0, T> + New<Args1, U>,
-    {
-        Self::new_type_error_with_args_object_2(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                <DirectHandle<Object> as New<Args0, T>>::new(args),
-                <DirectHandle<Object> as New<Args1, U>>::new(args_2),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_type_error_with_2_args_object_direct_handle<T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: DirectHandle<T>,
-        args_2: DirectHandle<Object>,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<DirectHandle<T>, T>,
-    {
-        Self::new_type_error_with_args_object_2(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                <DirectHandle<Object> as New<DirectHandle<T>, T>>::new(args),
-                args_2,
-            ])),
-        )
     }
 
     #[inline]
@@ -731,53 +602,13 @@ impl Factory {
     where
         DirectHandle<Object>: New<DirectHandle<T>, T>,
     {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_direct_handle_name(args),
                 DirectHandle::<Object>::from_handle_string(args_2),
                 <DirectHandle<Object> as New<DirectHandle<T>, T>>::new(args_3),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_type_error_with_2_args_direct_handle<T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: DirectHandle<Object>,
-        args_2: DirectHandle<T>,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<DirectHandle<T>, T>,
-    {
-        Self::new_type_error_with_args_object_2(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                args,
-                <DirectHandle<Object> as New<DirectHandle<T>, T>>::new(args_2),
-            ])),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_type_error_with_2_args_string<Args1: Copy, T: Copy>(
-        this: *mut Self,
-        template_index: MessageTemplate,
-        args: Handle<String>,
-        args_2: Args1,
-    ) -> Handle<JSObject>
-    where
-        DirectHandle<Object>: New<Args1, T>,
-    {
-        Self::new_type_error_with_args_object_2(
-            this,
-            template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_string(args),
-                <DirectHandle<Object> as New<Args1, T>>::new(args_2),
             ])),
         )
     }
@@ -824,6 +655,7 @@ impl Factory {
     /// One-byte strings are allocated in old space when used as keys in the
     /// SourceCodeCache.
     #[inline]
+    // DCHECK_EQ(N, strlen(str) + 1);
     pub unsafe fn new_string_from_static_chars<const N: usize>(
         this: *mut Self,
         str_: *const [i8; N],
@@ -831,7 +663,7 @@ impl Factory {
     ) -> Handle<String> {
         FactoryBase::<Self>::new_string_from_one_byte(
             this as *mut FactoryBase<Self>,
-            static_one_byte_vector::<N>(str_),
+            static_one_byte_vector(str_),
             allocation,
         )
         .to_handle_checked()
@@ -845,42 +677,40 @@ impl Factory {
         allocation_type: AllocationType,
     ) -> Handle<Foreign> {
         // Statically ensure that it is safe to allocate foreigns in paged spaces.
-        let map = FactoryBase::<Self>::foreign_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let foreign = cast::<TaggedHeapObject, Tagged<Foreign>, Foreign, HeapObject>(
-            FactoryBase::<Self>::allocate_raw_with_immortal_map(
+        let map = FactoryBase::foreign_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let foreign =
+            cast::<Foreign, HeapObject, _, Tagged<Foreign>>(FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
                 allocation_type,
                 map,
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
-            ),
-        );
-        Foreign::init_foreign_address::<TAG>(
-            foreign.arrow(),
-            IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
-            addr,
-        );
-        handle::<Tagged<Foreign>, Foreign>(foreign, Self::isolate(this))
+            ));
+        Foreign::init_foreign_address::<TAG>(foreign.arrow(), IsolateForSandbox::new(Self::isolate(this)), addr);
+        handle::<Foreign, Tagged<Foreign>>(foreign, Self::isolate(this))
     }
 
-    pub unsafe fn allocate_small_ordered_hash_table<T: Copy>(
+    pub unsafe fn allocate_small_ordered_hash_table<T: Copy, const N: i32, const M: i32>(
         this: *mut Self,
         map: DirectHandle<Map>,
         mut capacity: i32,
         allocation: AllocationType,
     ) -> Handle<T>
     where
-        SmallOrderedHashTableImpl<T>: DataTableSizeFor + PaddingOffset + Initialize,
+        SmallOrderedHashTableImpl<T>: SetNumberOfBuckets + SetNumberOfElements + SetNumberOfDeletedElements,
     {
         // Capacity must be a power of two, since we depend on being able
         // to divide and multiple by 2 (LOAD_FACTOR) to derive capacity
         // from number of buckets. If we decide to change LOAD_FACTOR
         // to something other than 2, capacity should be stored as another
         // field of this object.
-        capacity = bit_ceil::<u32>(SmallOrderedHashTable::MIN_CAPACITY.max(capacity) as u32) as i32;
+        // DCHECK_EQ(T::LOAD_FACTOR, 2);
+        capacity = bit_ceil(SmallOrderedHashTable::MIN_CAPACITY.max(capacity) as u32) as i32;
         capacity = capacity.min(SmallOrderedHashTable::MAX_CAPACITY);
-        let size = SmallOrderedHashTableImpl::<T>::size_for(capacity);
+        // DCHECK_LT(0, capacity);
+        // DCHECK_EQ(0, capacity % T::LOAD_FACTOR);
+        let size = SmallOrderedHashTableImpl::<T>::size_for::<N, M>(capacity);
         let result = FactoryBase::<Self>::allocate_raw_with_immortal_map(
             this as *mut FactoryBase<Self>,
             size,
@@ -889,9 +719,8 @@ impl Factory {
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let table =
-            Handle::<T>::with_object(cast::<TaggedHeapObject, Tagged<T>, T, HeapObject>(result), Self::isolate(this));
-        <SmallOrderedHashTableImpl<T> as Initialize>::initialize(
+        let table = Handle::with_object(cast::<T, HeapObject, _, Tagged<T>>(result), Self::isolate(this));
+        SmallOrderedHashTableImpl::<T>::initialize::<M, N>(
             table.arrow().arrow() as *mut SmallOrderedHashTableImpl<T>,
             Self::isolate(this),
             capacity,
@@ -912,6 +741,8 @@ impl Factory {
         SeqString: GetChars<T>,
     {
         // Callers should handle the empty and one-char case themselves.
+        // DCHECK_GT(length, 1);
+        // DCHECK_IMPLIES(from == 0, length != string->length());
         rt::local!(
             SeqSubStringKey<SeqString>,
             key = <SeqSubStringKey<SeqString> as Construct<SeqString>>::construct(
@@ -921,11 +752,10 @@ impl Factory {
                 length as i32
             )
         );
-        Handle::from_handle::<InternalizedString>(FactoryBase::<Self>::internalize_string_with_key::<
-            SeqSubStringKey<SeqString>,
-            Isolate,
-            T,
-        >(this as *mut FactoryBase<Self>, key))
+        Handle::from_handle(FactoryBase::<Self>::internalize_string_with_key::<SeqSubStringKey<SeqString>, Isolate, T>(
+            this as *mut FactoryBase<Self>,
+            key,
+        ))
     }
 
     pub unsafe fn internalize_sub_string<SeqString: Copy, T: Copy>(
@@ -941,20 +771,21 @@ impl Factory {
         SeqString: GetChars<T>,
     {
         // Callers should handle the empty and one-char case themselves.
+        // DCHECK_GT(length, 1);
+        // DCHECK_IMPLIES(from == 0, length != string->length());
         rt::local!(
             SeqSubStringKey<SeqString>,
             key = <SeqSubStringKey<SeqString> as Construct<SeqString>>::construct(
                 Self::isolate(this),
-                DirectHandle::<SeqString>::from_handle(string),
+                DirectHandle::from_handle(string),
                 from as i32,
                 length as i32
             )
         );
-        Handle::from_handle::<InternalizedString>(FactoryBase::<Self>::internalize_string_with_key::<
-            SeqSubStringKey<SeqString>,
-            Isolate,
-            T,
-        >(this as *mut FactoryBase<Self>, key))
+        Handle::from_handle(FactoryBase::<Self>::internalize_string_with_key::<SeqSubStringKey<SeqString>, Isolate, T>(
+            this as *mut FactoryBase<Self>,
+            key,
+        ))
     }
 
     /// Creates an internalized copy of an external string. |string| must be
@@ -963,18 +794,15 @@ impl Factory {
         this: *mut Self,
         string: DirectHandle<String>,
     ) -> DirectHandle<InternalizedString> {
-        let map = FactoryBase::<Self>::get_in_place_internalized_string_map::<Isolate>(
+        let map = FactoryBase::get_in_place_internalized_string_map::<Isolate>(
             this as *mut FactoryBase<Self>,
             HeapObject::map(string.arrow().arrow().arrow() as *const HeapObject),
         )
         .to_handle_checked();
-        let external_string = cast::<TaggedHeapObject, Tagged<StringClass>, StringClass, HeapObject>(Self::make(
-            this,
-            map,
-            AllocationType::Old,
-        ));
+        let external_string =
+            cast::<StringClass, HeapObject, _, Tagged<StringClass>>(Self::make(this, map, AllocationType::Old));
         ExternalString::init_pointer_table_fields(external_string.arrow() as *mut ExternalString, Self::isolate(this));
-        let cast_string = cast::<Tagged<String>, Tagged<StringClass>, StringClass, String>(string.deref());
+        let cast_string = cast::<StringClass, String, _, Tagged<StringClass>>(string.deref());
         String::set_length(
             external_string.arrow() as *mut String,
             String::length(cast_string.arrow() as *const String),
@@ -983,12 +811,9 @@ impl Factory {
             external_string.arrow() as *mut Name,
             Name::raw_hash_field(cast_string.arrow() as *const Name),
         );
-        Heap::register_external_string(
-            Isolate::heap_mut(Self::isolate(this)),
-            <Tagged<String>>::from_tagged::<StringClass>(external_string),
-        );
-        direct_handle_tagged::<Tagged<InternalizedString>, InternalizedString>(
-            cast::<Tagged<StringClass>, Tagged<InternalizedString>, InternalizedString, StringClass>(external_string),
+        Heap::register_external_string(Isolate::heap_mut(Self::isolate(this)), Tagged::from_tagged(external_string));
+        direct_handle_tagged::<InternalizedString, Tagged<InternalizedString>>(
+            cast::<InternalizedString, StringClass, _, Tagged<InternalizedString>>(external_string),
             Self::isolate(this),
         )
     }
@@ -1008,6 +833,10 @@ impl Factory {
         inobject_properties: i32,
         allocation_type: AllocationType,
     ) -> Handle<Map> {
+        // DCHECK(!InstanceTypeChecker::MayHaveMapCheckFastCase(type));
+        // DCHECK_IMPLIES(InstanceTypeChecker::is_js_object(type) && !Map::can_have_fast_transitionable_elements_kind(type),
+        //     is_dictionary_elements_kind(elements_kind) || is_terminal_elements_kind(elements_kind));
+        // DCHECK(allocation_type == AllocationType::Map || allocation_type == AllocationType::SharedMap);
         let result = HeapAllocator::allocate_raw_with::<{ AllocationRetryMode::RetryOrFail as u32 }>(
             Self::allocator(this),
             map_size,
@@ -1017,7 +846,7 @@ impl Factory {
             AllocationHint::new(),
         );
         let roots = ReadOnlyRoots::from_isolate(Self::isolate(this));
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Self::isolate(this),
             meta_map_provider(),
@@ -1025,10 +854,10 @@ impl Factory {
         );
         check_implies!(is_js_receiver(type_), V8HeapCompressionScheme::compress_object(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
-        handle::<Tagged<Map>, Map>(
+        handle::<Map, Tagged<Map>>(
             Self::initialize_map(
                 this,
-                cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(result),
+                cast::<Map, HeapObject, _, _>(result),
                 type_,
                 instance_size,
                 elements_kind,
@@ -1054,16 +883,16 @@ impl Factory {
         let len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
             src.arrow().arrow().arrow() as *const FixedArrayBase
         ));
-        let new_object = FactoryBase::<Self>::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, len, allocation);
+        let new_object = FactoryBase::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, len, allocation);
         let no_gc = DisallowGarbageCollection::new();
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             new_object.arrow(),
             Self::isolate(this),
             map.deref(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<T>, T, HeapObject>(new_object);
-        initialize_length::<T, FixedArrayBase>(result, len);
+        let result = cast::<T, HeapObject, _, Tagged<T>>(new_object);
+        initialize_length::<_, FixedArrayBase>(result, len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, result.arrow() as *mut HeapObject, no_gc);
@@ -1077,23 +906,68 @@ impl Factory {
             len,
             WriteBarrierModeScope::deref(&raw mut mode),
         );
-        handle::<Tagged<T>, T>(result, Self::isolate(this))
+        handle::<T, Tagged<T>>(result, Self::isolate(this))
     }
 
     #[inline]
-    pub unsafe fn new_error_js_function_string(
+    pub unsafe fn new_error_js_function_js_receiver(
+        this: *mut Self,
+        constructor: DirectHandle<JSFunction>,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSReceiver>,
+    ) -> DirectHandle<JSObject> {
+        DirectHandle::from_handle(Self::new_error_js_function_with_args(
+            this,
+            constructor,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_js_receiver(args),
+            ])),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn new_error_js_function_string_direct_handle(
+        this: *mut Self,
+        constructor: DirectHandle<JSFunction>,
+        template_index: MessageTemplate,
+        args: DirectHandle<String>,
+    ) -> DirectHandle<JSObject> {
+        DirectHandle::from_handle(Self::new_error_js_function_with_args(
+            this,
+            constructor,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle(args)])),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn new_error_js_function_object(
+        this: *mut Self,
+        constructor: DirectHandle<JSFunction>,
+        template_index: MessageTemplate,
+        args: Handle<Object>,
+    ) -> DirectHandle<JSObject> {
+        DirectHandle::from_handle(Self::new_error_js_function_with_args(
+            this,
+            constructor,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::from_handle(args)])),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn new_error_js_function_string_handle(
         this: *mut Self,
         constructor: DirectHandle<JSFunction>,
         template_index: MessageTemplate,
         args: Handle<String>,
     ) -> DirectHandle<JSObject> {
-        DirectHandle::<JSObject>::from_handle(Self::new_error_js_function_with_args(
+        DirectHandle::from_handle(Self::new_error_js_function_with_args(
             this,
             constructor,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_string(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_string(args)])),
         ))
     }
 
@@ -1108,18 +982,42 @@ impl Factory {
             this,
             original,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_direct_handle(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle(args)])),
         )
     }
 
     #[inline]
     pub unsafe fn new_error(this: *mut Self, template_index: MessageTemplate) -> Handle<JSObject> {
-        Self::new_error_with_args_object(
+        Self::new_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_error_with_args_string(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<String>,
+    ) -> Handle<JSObject> {
+        Self::new_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle(args)])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_error_with_args_object(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<Object>,
+    ) -> Handle<JSObject> {
+        Self::new_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::from_handle(args)])),
         )
     }
 
@@ -1130,10 +1028,10 @@ impl Factory {
         args: Handle<String>,
         args_2: Handle<String>,
     ) -> Handle<JSObject> {
-        Self::new_error_with_args_object(
+        Self::new_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_string(args_2),
             ])),
@@ -1145,7 +1043,7 @@ impl Factory {
         Self::new_eval_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
         )
     }
 
@@ -1158,9 +1056,7 @@ impl Factory {
         Self::new_eval_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::from_handle(args)])),
         )
     }
 
@@ -1173,9 +1069,7 @@ impl Factory {
         Self::new_eval_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_string(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_string(args)])),
         )
     }
 
@@ -1184,7 +1078,7 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
         )
     }
 
@@ -1199,7 +1093,7 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 args,
                 DirectHandle::<Object>::from_handle_string(args_2),
                 DirectHandle::<Object>::from_direct_handle(args_3),
@@ -1216,7 +1110,7 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[args])),
+            vector_of_initializer_list(initializer_list::of(&[args])),
         )
     }
 
@@ -1231,7 +1125,7 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_direct_handle(args),
                 DirectHandle::<Object>::from_direct_handle(args_2),
                 DirectHandle::<Object>::from_direct_handle(args_3),
@@ -1240,7 +1134,52 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_range_error_with_2_args_object(
+    pub unsafe fn new_range_error_with_args_string_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<String>,
+    ) -> Handle<JSObject> {
+        Self::new_range_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle(args)])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_range_error_with_args_number_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<Number>,
+    ) -> Handle<JSObject> {
+        Self::new_range_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle_number(
+                args,
+            )])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_range_error_with_2_args_js_receiver(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<InternalizedString>,
+        args_2: DirectHandle<JSReceiver>,
+    ) -> Handle<JSObject> {
+        Self::new_range_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_internalized_string(args),
+                DirectHandle::<Object>::from_direct_handle_js_receiver(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_range_error_with_2_args_object_direct_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<InternalizedString>,
@@ -1249,9 +1188,26 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_internalized_string(args),
                 args_2,
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_range_error_with_2_args_string_direct_handle_internalized_string(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<InternalizedString>,
+        args_2: DirectHandle<String>,
+    ) -> Handle<JSObject> {
+        Self::new_range_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_internalized_string(args),
+                DirectHandle::<Object>::from_direct_handle(args_2),
             ])),
         )
     }
@@ -1265,8 +1221,42 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_internalized_string(args),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_range_error_with_2_args_string_direct_handle_string(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<String>,
+        args_2: DirectHandle<String>,
+    ) -> Handle<JSObject> {
+        Self::new_range_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_string(args),
+                DirectHandle::<Object>::from_direct_handle(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_range_error_with_2_args_object_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<String>,
+        args_2: Handle<Object>,
+    ) -> Handle<JSObject> {
+        Self::new_range_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_string(args),
+                DirectHandle::from_handle(args_2),
             ])),
         )
     }
@@ -1282,16 +1272,16 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_string(args_2),
-                DirectHandle::<Object>::from_handle(args_3),
+                DirectHandle::from_handle(args_3),
             ])),
         )
     }
 
     #[inline]
-    pub unsafe fn new_range_error_with_2_args_string(
+    pub unsafe fn new_range_error_with_2_args_string_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
@@ -1300,7 +1290,7 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_string(args_2),
             ])),
@@ -1308,7 +1298,7 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_range_error_with_args_string(
+    pub unsafe fn new_range_error_with_args_string_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
@@ -1316,14 +1306,12 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_string(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_string(args)])),
         )
     }
 
     #[inline]
-    pub unsafe fn new_range_error_with_args_number(
+    pub unsafe fn new_range_error_with_args_number_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<Number>,
@@ -1331,48 +1319,81 @@ impl Factory {
         Self::new_range_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_number(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_number(args)])),
         )
     }
 
     #[inline]
     pub unsafe fn new_reference_error(this: *mut Self, template_index: MessageTemplate) -> Handle<JSObject> {
-        Self::new_reference_error_with_args_object(
+        Self::new_reference_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
         )
     }
 
     #[inline]
-    pub unsafe fn new_reference_error_with_args_name(
+    pub unsafe fn new_reference_error_with_args_name_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<Name>,
+    ) -> Handle<JSObject> {
+        Self::new_reference_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle_name(args)])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_reference_error_with_args_string_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<String>,
+    ) -> Handle<JSObject> {
+        Self::new_reference_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle(args)])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_reference_error_with_args_name_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<Name>,
     ) -> Handle<JSObject> {
-        Self::new_reference_error_with_args_object(
+        Self::new_reference_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_name(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_name(args)])),
         )
     }
 
     #[inline]
-    pub unsafe fn new_reference_error_with_args_string(
+    pub unsafe fn new_reference_error_with_args_object(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<Object>,
+    ) -> Handle<JSObject> {
+        Self::new_reference_error_with_args_object_2(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::from_handle(args)])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_reference_error_with_args_string_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
     ) -> Handle<JSObject> {
-        Self::new_reference_error_with_args_object(
+        Self::new_reference_error_with_args_object_2(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_string(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_string(args)])),
         )
     }
 
@@ -1381,7 +1402,7 @@ impl Factory {
         Self::new_suppressed_error_with_args(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
         )
     }
 
@@ -1390,7 +1411,7 @@ impl Factory {
         Self::new_syntax_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
         )
     }
 
@@ -1405,7 +1426,7 @@ impl Factory {
         Self::new_syntax_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_direct_handle(args),
                 DirectHandle::<Object>::from_direct_handle(args_2),
                 DirectHandle::<Object>::from_direct_handle(args_3),
@@ -1423,7 +1444,7 @@ impl Factory {
         Self::new_syntax_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_direct_handle(args),
                 DirectHandle::<Object>::from_direct_handle(args_2),
             ])),
@@ -1440,7 +1461,7 @@ impl Factory {
         Self::new_syntax_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_direct_handle(args),
                 DirectHandle::<Object>::from_handle_string(args_2),
             ])),
@@ -1456,9 +1477,7 @@ impl Factory {
         Self::new_syntax_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_direct_handle(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle(args)])),
         )
     }
 
@@ -1472,7 +1491,7 @@ impl Factory {
         Self::new_syntax_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_direct_handle(args_2),
             ])),
@@ -1488,18 +1507,172 @@ impl Factory {
         Self::new_syntax_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_string(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_string(args)])),
         )
     }
 
     #[inline]
     pub unsafe fn new_type_error(this: *mut Self, template_index: MessageTemplate) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_heap_object_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<HeapObject>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_heap_object(args),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_js_object(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSObject>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle_js_object(
+                args,
+            )])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_js_receiver(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSReceiver>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_js_receiver(args),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_js_temporal_plain_date(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSTemporalPlainDate>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_js_temporal_plain_date(args),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_js_temporal_plain_month_day(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSTemporalPlainMonthDay>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_js_temporal_plain_month_day(args),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_js_temporal_plain_time(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSTemporalPlainTime>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_js_temporal_plain_time(args),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_js_temporal_plain_year_month(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSTemporalPlainYearMonth>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_js_temporal_plain_year_month(args),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_js_object_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<Name>,
+        args_2: DirectHandle<JSObject>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_name(args),
+                DirectHandle::<Object>::from_direct_handle_js_object(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_object_direct_handle_name(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<Name>,
+        args_2: DirectHandle<Object>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_name(args),
+                args_2,
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_js_any_direct_handle_name(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<Name>,
+        args_2: DirectHandle<JSAny>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_name(args),
+                DirectHandle::<Object>::from_direct_handle_js_any(args_2),
+            ])),
         )
     }
 
@@ -1511,10 +1684,10 @@ impl Factory {
         args_2: Handle<JSAny>,
         args_3: DirectHandle<Object>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_direct_handle_name(args),
                 DirectHandle::<Object>::from_handle_js_any(args_2),
                 args_3,
@@ -1523,16 +1696,63 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_object_object(
+    pub unsafe fn new_type_error_with_args_name_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<Name>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle_name(args)])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_name_object(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<Object>,
+        args_2: DirectHandle<Name>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                args,
+                DirectHandle::<Object>::from_direct_handle_name(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_object_direct_handle_object(
         this: *mut Self,
         template_index: MessageTemplate,
         args: DirectHandle<Object>,
         args_2: DirectHandle<Object>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[args, args_2])),
+            vector_of_initializer_list(initializer_list::of(&[args, args_2])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_string_direct_handle_object(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<Object>,
+        args_2: DirectHandle<String>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                args,
+                DirectHandle::<Object>::from_direct_handle(args_2),
+            ])),
         )
     }
 
@@ -1544,10 +1764,10 @@ impl Factory {
         args_2: Handle<String>,
         args_3: DirectHandle<JSAny>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 args,
                 DirectHandle::<Object>::from_handle_string(args_2),
                 DirectHandle::<Object>::from_direct_handle_js_any(args_3),
@@ -1556,15 +1776,49 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_args_object(
+    pub unsafe fn new_type_error_with_args_object_direct_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: DirectHandle<Object>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[args])),
+            vector_of_initializer_list(initializer_list::of(&[args])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_name_string(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<String>,
+        args_2: DirectHandle<Name>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle(args),
+                DirectHandle::<Object>::from_direct_handle_name(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_object_direct_handle_string_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<String>,
+        args_2: DirectHandle<Object>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle(args),
+                args_2,
+            ])),
         )
     }
 
@@ -1576,10 +1830,10 @@ impl Factory {
         args_2: DirectHandle<String>,
         args_3: DirectHandle<Object>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_direct_handle(args),
                 DirectHandle::<Object>::from_direct_handle(args_2),
                 args_3,
@@ -1588,19 +1842,81 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_string_direct_handle(
+    pub unsafe fn new_type_error_with_2_args_symbol(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<String>,
+        args_2: DirectHandle<Symbol>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle(args),
+                DirectHandle::<Object>::from_direct_handle_symbol(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_string_handle_direct_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: DirectHandle<String>,
         args_2: Handle<String>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_direct_handle(args),
                 DirectHandle::<Object>::from_handle_string(args_2),
             ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_string_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<String>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle(args)])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_string_direct_handle_js_any(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSAny>,
+        args_2: DirectHandle<String>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_direct_handle_js_any(args),
+                DirectHandle::<Object>::from_direct_handle(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_js_any_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: DirectHandle<JSAny>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_direct_handle_js_any(
+                args,
+            )])),
         )
     }
 
@@ -1610,41 +1926,37 @@ impl Factory {
         template_index: MessageTemplate,
         args: Handle<Boolean>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_boolean(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_boolean(args)])),
         )
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_args_heap_object(
+    pub unsafe fn new_type_error_with_args_heap_object_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<HeapObject>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_heap_object(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_heap_object(args)])),
         )
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_object_internalized_string(
+    pub unsafe fn new_type_error_with_2_args_object_direct_handle_internalized_string(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<InternalizedString>,
         args_2: DirectHandle<Object>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_internalized_string(args),
                 args_2,
             ])),
@@ -1659,10 +1971,10 @@ impl Factory {
         args_2: Handle<String>,
         args_3: DirectHandle<JSArray>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_internalized_string(args),
                 DirectHandle::<Object>::from_handle_string(args_2),
                 DirectHandle::<Object>::from_direct_handle_js_array(args_3),
@@ -1676,27 +1988,25 @@ impl Factory {
         template_index: MessageTemplate,
         args: Handle<InternalizedString>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_internalized_string(args),
             ])),
         )
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_args_name(
+    pub unsafe fn new_type_error_with_args_name_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<Name>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_name(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_name(args)])),
         )
     }
 
@@ -1707,10 +2017,10 @@ impl Factory {
         args: Handle<Null>,
         args_2: Handle<InternalizedString>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_null(args),
                 DirectHandle::<Object>::from_handle_internalized_string(args_2),
             ])),
@@ -1725,11 +2035,11 @@ impl Factory {
         args_2: DirectHandle<Name>,
         args_3: DirectHandle<JSReceiver>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle(args),
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::from_handle(args),
                 DirectHandle::<Object>::from_direct_handle_name(args_2),
                 DirectHandle::<Object>::from_direct_handle_js_receiver(args_3),
             ])),
@@ -1737,18 +2047,116 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_object_string(
+    pub unsafe fn new_type_error_with_2_args_object_handle_object(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<Object>,
+        args_2: Handle<Object>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::from_handle(args),
+                DirectHandle::from_handle(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_args_object_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<Object>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::from_handle(args)])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_js_array_buffer_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<String>,
+        args_2: DirectHandle<JSArrayBuffer>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_string(args),
+                DirectHandle::<Object>::from_direct_handle_js_array_buffer(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_js_receiver_direct_handle(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<String>,
+        args_2: DirectHandle<JSReceiver>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_string(args),
+                DirectHandle::<Object>::from_direct_handle_js_receiver(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_js_typed_array(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<String>,
+        args_2: DirectHandle<JSTypedArray>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_string(args),
+                DirectHandle::<Object>::from_direct_handle_js_typed_array(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_object_direct_handle_string_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
         args_2: DirectHandle<Object>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 args_2,
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_js_any_direct_handle_string(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<String>,
+        args_2: DirectHandle<JSAny>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_string(args),
+                DirectHandle::<Object>::from_direct_handle_js_any(args_2),
             ])),
         )
     }
@@ -1760,10 +2168,10 @@ impl Factory {
         args: Handle<String>,
         args_2: Handle<InternalizedString>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_internalized_string(args_2),
             ])),
@@ -1771,16 +2179,16 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_js_array_buffer(
+    pub unsafe fn new_type_error_with_2_args_js_array_buffer_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
         args_2: Handle<JSArrayBuffer>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_js_array_buffer(args_2),
             ])),
@@ -1788,16 +2196,16 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_js_object(
+    pub unsafe fn new_type_error_with_2_args_js_object_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
         args_2: Handle<JSObject>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_js_object(args_2),
             ])),
@@ -1805,16 +2213,16 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_js_receiver(
+    pub unsafe fn new_type_error_with_2_args_js_receiver_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
         args_2: Handle<JSReceiver>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_js_receiver(args_2),
             ])),
@@ -1829,28 +2237,45 @@ impl Factory {
         args_2: Handle<Object>,
         args_3: Handle<String>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
-                DirectHandle::<Object>::from_handle(args_2),
+                DirectHandle::from_handle(args_2),
                 DirectHandle::<Object>::from_handle_string(args_3),
             ])),
         )
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_string_handle(
+    pub unsafe fn new_type_error_with_2_args_object_handle_string(
+        this: *mut Self,
+        template_index: MessageTemplate,
+        args: Handle<String>,
+        args_2: Handle<Object>,
+    ) -> Handle<JSObject> {
+        Self::new_type_error_with_args_object(
+            this,
+            template_index,
+            vector_of_initializer_list(initializer_list::of(&[
+                DirectHandle::<Object>::from_handle_string(args),
+                DirectHandle::from_handle(args_2),
+            ])),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_type_error_with_2_args_string_handle_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
         args_2: Handle<String>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_string(args_2),
             ])),
@@ -1858,16 +2283,16 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_js_any(
+    pub unsafe fn new_type_error_with_2_args_js_any_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
         args_2: Handle<JSAny>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_string(args),
                 DirectHandle::<Object>::from_handle_js_any(args_2),
             ])),
@@ -1875,17 +2300,15 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_args_string(
+    pub unsafe fn new_type_error_with_args_string_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<String>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_string(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_string(args)])),
         )
     }
 
@@ -1895,27 +2318,23 @@ impl Factory {
         template_index: MessageTemplate,
         args: Handle<Symbol>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_symbol(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_symbol(args)])),
         )
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_args_js_any(
+    pub unsafe fn new_type_error_with_args_js_any_handle(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<JSAny>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
-                DirectHandle::<Object>::from_handle_js_any(args),
-            ])),
+            vector_of_initializer_list(initializer_list::of(&[DirectHandle::<Object>::from_handle_js_any(args)])),
         )
     }
 
@@ -1926,10 +2345,10 @@ impl Factory {
         args: Handle<Number>,
         args_2: DirectHandle<JSArray>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_number(args),
                 DirectHandle::<Object>::from_direct_handle_js_array(args_2),
             ])),
@@ -1937,16 +2356,16 @@ impl Factory {
     }
 
     #[inline]
-    pub unsafe fn new_type_error_with_2_args_object_number(
+    pub unsafe fn new_type_error_with_2_args_object_direct_handle_number(
         this: *mut Self,
         template_index: MessageTemplate,
         args: Handle<Number>,
         args_2: DirectHandle<Object>,
     ) -> Handle<JSObject> {
-        Self::new_type_error_with_args_object_2(
+        Self::new_type_error_with_args_object(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 DirectHandle::<Object>::from_handle_number(args),
                 args_2,
             ])),
@@ -1958,7 +2377,7 @@ impl Factory {
         Self::new_wasm_suspend_error_with_args(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
         )
     }
 
@@ -1967,13 +2386,13 @@ impl Factory {
         Self::new_wasm_runtime_error_with_args(
             this,
             template_index,
-            vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::new()),
+            vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::new()),
         )
     }
 
     #[inline]
     pub unsafe fn uint32_to_string(this: *mut Self, value: u32, check_cache: bool) -> DirectHandle<String> {
-        DirectHandle::<String>::from_handle(Self::size_to_string(this, value as usize, check_cache))
+        DirectHandle::from_handle(Self::size_to_string(this, value as usize, check_cache))
     }
 
     #[inline]
@@ -1997,7 +2416,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn api_private_symbol_table(this: *mut Self) -> Handle<RegisteredSymbolTable> {
-        Handle::<RegisteredSymbolTable>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ApiPrivateSymbolTable,
         ))
@@ -2005,7 +2424,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn api_symbol_table(this: *mut Self) -> Handle<RegisteredSymbolTable> {
-        Handle::<RegisteredSymbolTable>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ApiSymbolTable,
         ))
@@ -2013,7 +2432,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn arguments_iterator_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArgumentsIteratorAccessor,
         ))
@@ -2021,7 +2440,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_buffer_detaching_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArrayBufferDetachingProtector,
         ))
@@ -2029,7 +2448,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_buffer_mutable_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArrayBufferMutableProtector,
         ))
@@ -2037,7 +2456,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_from_async_array_like_on_fulfilled_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArrayFromAsyncArrayLikeOnFulfilledSharedFun,
         ))
@@ -2045,7 +2464,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_from_async_array_like_on_rejected_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArrayFromAsyncArrayLikeOnRejectedSharedFun,
         ))
@@ -2053,7 +2472,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_from_async_iterable_on_fulfilled_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArrayFromAsyncIterableOnFulfilledSharedFun,
         ))
@@ -2061,7 +2480,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_from_async_iterable_on_rejected_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArrayFromAsyncIterableOnRejectedSharedFun,
         ))
@@ -2069,7 +2488,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_iterator_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArrayIteratorProtector,
         ))
@@ -2077,7 +2496,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_length_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArrayLengthAccessor,
         ))
@@ -2085,7 +2504,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_species_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ArraySpeciesProtector,
         ))
@@ -2093,7 +2512,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_disposable_stack_on_fulfilled_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncDisposableStackOnFulfilledSharedFun,
         ))
@@ -2101,7 +2520,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_disposable_stack_on_rejected_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncDisposableStackOnRejectedSharedFun,
         ))
@@ -2109,7 +2528,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_dispose_from_sync_dispose_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncDisposeFromSyncDisposeSharedFun,
         ))
@@ -2119,7 +2538,7 @@ impl Factory {
     pub unsafe fn async_from_sync_iterator_close_sync_and_rethrow_shared_fun(
         this: *mut Self,
     ) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncFromSyncIteratorCloseSyncAndRethrowSharedFun,
         ))
@@ -2127,7 +2546,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_function_await_reject_closure_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncFunctionAwaitRejectClosureSharedFun,
         ))
@@ -2135,7 +2554,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_function_await_resolve_closure_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncFunctionAwaitResolveClosureSharedFun,
         ))
@@ -2143,7 +2562,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_generator_await_reject_closure_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncGeneratorAwaitRejectClosureSharedFun,
         ))
@@ -2151,7 +2570,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_generator_await_resolve_closure_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncGeneratorAwaitResolveClosureSharedFun,
         ))
@@ -2161,7 +2580,7 @@ impl Factory {
     pub unsafe fn async_generator_return_closed_reject_closure_shared_fun(
         this: *mut Self,
     ) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncGeneratorReturnClosedRejectClosureSharedFun,
         ))
@@ -2171,7 +2590,7 @@ impl Factory {
     pub unsafe fn async_generator_return_closed_resolve_closure_shared_fun(
         this: *mut Self,
     ) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncGeneratorReturnClosedResolveClosureSharedFun,
         ))
@@ -2179,7 +2598,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_generator_return_resolve_closure_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncGeneratorReturnResolveClosureSharedFun,
         ))
@@ -2189,7 +2608,7 @@ impl Factory {
     pub unsafe fn async_generator_yield_with_await_resolve_closure_shared_fun(
         this: *mut Self,
     ) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncGeneratorYieldWithAwaitResolveClosureSharedFun,
         ))
@@ -2199,7 +2618,7 @@ impl Factory {
     pub unsafe fn async_iterator_prototype_async_dispose_resolve_closure_shared_fun(
         this: *mut Self,
     ) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncIteratorPrototypeAsyncDisposeResolveClosureSharedFun,
         ))
@@ -2207,7 +2626,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn async_iterator_value_unwrap_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::AsyncIteratorValueUnwrapSharedFun,
         ))
@@ -2215,7 +2634,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn basic_block_profiling_data(this: *mut Self) -> Handle<ArrayList> {
-        Handle::<ArrayList>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::BasicBlockProfilingData,
         ))
@@ -2223,7 +2642,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn bound_function_length_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::BoundFunctionLengthAccessor,
         ))
@@ -2231,7 +2650,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn bound_function_name_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::BoundFunctionNameAccessor,
         ))
@@ -2239,7 +2658,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn builtins_constants_table(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::BuiltinsConstantsTable,
         ))
@@ -2247,7 +2666,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn cached_bigint_divisor(this: *mut Self) -> Handle<Object> {
-        Handle::<Object>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::CachedBigIntDivisor,
         ))
@@ -2255,7 +2674,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn construct_stub_create_deopt_pc_offset(this: *mut Self) -> Handle<Smi> {
-        Handle::<Smi>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ConstructStubCreateDeoptPCOffset,
         ))
@@ -2263,7 +2682,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn construct_stub_invoke_deopt_pc_offset(this: *mut Self) -> Handle<Smi> {
-        Handle::<Smi>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ConstructStubInvokeDeoptPCOffset,
         ))
@@ -2271,7 +2690,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn current_microtask(this: *mut Self) -> Handle<HeapObject> {
-        Handle::<HeapObject>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::CurrentMicrotask,
         ))
@@ -2279,7 +2698,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn deopt_pc_offset_after_adapt_shadow_stack(this: *mut Self) -> Handle<Smi> {
-        Handle::<Smi>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::DeoptPCOffsetAfterAdaptShadowStack,
         ))
@@ -2287,7 +2706,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn detached_contexts(this: *mut Self) -> Handle<WeakArrayList> {
-        Handle::<WeakArrayList>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::DetachedContexts,
         ))
@@ -2295,7 +2714,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn double_string_cache(this: *mut Self) -> Handle<DoubleStringCache> {
-        Handle::<DoubleStringCache>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::DoubleStringCache,
         ))
@@ -2303,7 +2722,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn empty_protected_fixed_array(this: *mut Self) -> Handle<ProtectedFixedArray> {
-        Handle::<ProtectedFixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::EmptyProtectedFixedArray,
         ))
@@ -2311,7 +2730,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn empty_protected_weak_fixed_array(this: *mut Self) -> Handle<ProtectedWeakFixedArray> {
-        Handle::<ProtectedWeakFixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::EmptyProtectedWeakFixedArray,
         ))
@@ -2319,15 +2738,12 @@ impl Factory {
 
     #[inline]
     pub unsafe fn empty_script(this: *mut Self) -> Handle<Script> {
-        Handle::<Script>::with_location(RootsTable::index_mut(
-            Isolate::roots_table(Self::isolate(this)),
-            RootIndex::EmptyScript,
-        ))
+        Handle::with_location(RootsTable::index_mut(Isolate::roots_table(Self::isolate(this)), RootIndex::EmptyScript))
     }
 
     #[inline]
     pub unsafe fn empty_trusted_byte_array(this: *mut Self) -> Handle<TrustedByteArray> {
-        Handle::<TrustedByteArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::EmptyTrustedByteArray,
         ))
@@ -2335,7 +2751,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn empty_trusted_fixed_array(this: *mut Self) -> Handle<TrustedFixedArray> {
-        Handle::<TrustedFixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::EmptyTrustedFixedArray,
         ))
@@ -2343,7 +2759,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn empty_trusted_weak_fixed_array(this: *mut Self) -> Handle<TrustedWeakFixedArray> {
-        Handle::<TrustedWeakFixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::EmptyTrustedWeakFixedArray,
         ))
@@ -2351,7 +2767,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn empty_wasm_dispatch_table(this: *mut Self) -> Handle<WasmDispatchTable> {
-        Handle::<WasmDispatchTable>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::EmptyWasmDispatchTable,
         ))
@@ -2359,7 +2775,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn error_stack_getter_fun_template(this: *mut Self) -> Handle<FunctionTemplateInfo> {
-        Handle::<FunctionTemplateInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ErrorStackGetterSharedFun,
         ))
@@ -2367,7 +2783,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn error_stack_setter_fun_template(this: *mut Self) -> Handle<FunctionTemplateInfo> {
-        Handle::<FunctionTemplateInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ErrorStackSetterSharedFun,
         ))
@@ -2375,7 +2791,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn feedback_vectors_for_profiling_tools(this: *mut Self) -> Handle<Object> {
-        Handle::<Object>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::FeedbackVectorsForProfilingTools,
         ))
@@ -2383,7 +2799,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn function_length_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::FunctionLengthAccessor,
         ))
@@ -2391,7 +2807,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn function_name_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::FunctionNameAccessor,
         ))
@@ -2399,7 +2815,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn function_prototype_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::FunctionPrototypeAccessor,
         ))
@@ -2407,7 +2823,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn functions_marked_for_disabled_eager_inlining(this: *mut Self) -> Handle<Object> {
-        Handle::<Object>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::FunctionsMarkedForDisabledEagerInlining,
         ))
@@ -2415,7 +2831,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn functions_marked_for_manual_optimization(this: *mut Self) -> Handle<Object> {
-        Handle::<Object>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::FunctionsMarkedForManualOptimization,
         ))
@@ -2423,7 +2839,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn interpreter_entry_return_pc_offset(this: *mut Self) -> Handle<Smi> {
-        Handle::<Smi>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::InterpreterEntryReturnPCOffset,
         ))
@@ -2431,7 +2847,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn is_concat_spreadable_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::IsConcatSpreadableProtector,
         ))
@@ -2439,7 +2855,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn js_to_wasm_wrappers(this: *mut Self) -> Handle<ProtectedWeakFixedArray> {
-        Handle::<ProtectedWeakFixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::JSToWasmWrappers,
         ))
@@ -2447,7 +2863,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn last_debugging_id(this: *mut Self) -> Handle<Smi> {
-        Handle::<Smi>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::LastDebuggingId,
         ))
@@ -2455,15 +2871,12 @@ impl Factory {
 
     #[inline]
     pub unsafe fn last_script_id(this: *mut Self) -> Handle<Smi> {
-        Handle::<Smi>::with_location(RootsTable::index_mut(
-            Isolate::roots_table(Self::isolate(this)),
-            RootIndex::LastScriptId,
-        ))
+        Handle::with_location(RootsTable::index_mut(Isolate::roots_table(Self::isolate(this)), RootIndex::LastScriptId))
     }
 
     #[inline]
     pub unsafe fn last_stack_trace_id(this: *mut Self) -> Handle<Smi> {
-        Handle::<Smi>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::LastStackTraceId,
         ))
@@ -2471,7 +2884,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn lazy_closure_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::InstantiateLazyClosureAccessor,
         ))
@@ -2479,7 +2892,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn locals_block_list_cache(this: *mut Self) -> Handle<HeapObject> {
-        Handle::<HeapObject>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::DebugLocalsBlockListCache,
         ))
@@ -2487,7 +2900,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn map_iterator_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::MapIteratorProtector,
         ))
@@ -2495,7 +2908,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn materialized_objects(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::MaterializedObjects,
         ))
@@ -2503,7 +2916,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn mega_dom_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::MegaDOMProtector,
         ))
@@ -2511,7 +2924,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn message_listeners(this: *mut Self) -> Handle<ArrayList> {
-        Handle::<ArrayList>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::MessageListeners,
         ))
@@ -2519,7 +2932,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn module_namespace_property_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ModuleNamespaceEntryAccessor,
         ))
@@ -2527,7 +2940,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn next_cached_bigint_divisor(this: *mut Self) -> Handle<Object> {
-        Handle::<Object>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::NextCachedBigIntDivisor,
         ))
@@ -2535,7 +2948,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn next_template_serial_number(this: *mut Self) -> Handle<Smi> {
-        Handle::<Smi>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::NextTemplateSerialNumber,
         ))
@@ -2543,7 +2956,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn no_date_time_configuration_change_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::NoDateTimeConfigurationChangeProtector,
         ))
@@ -2551,7 +2964,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn no_elements_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::NoElementsProtector,
         ))
@@ -2559,7 +2972,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn no_profiling_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::NoProfilingProtector,
         ))
@@ -2567,7 +2980,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn no_undetectable_objects_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::NoUndetectableObjectsProtector,
         ))
@@ -2575,7 +2988,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn number_string_not_regexp_like_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::NumberStringNotRegexpLikeProtector,
         ))
@@ -2583,7 +2996,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_all_resolve_element_closure_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseAllResolveElementClosureSharedFun,
         ))
@@ -2591,7 +3004,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_all_settled_reject_element_closure_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseAllSettledRejectElementClosureSharedFun,
         ))
@@ -2601,7 +3014,7 @@ impl Factory {
     pub unsafe fn promise_all_settled_resolve_element_closure_shared_fun(
         this: *mut Self,
     ) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseAllSettledResolveElementClosureSharedFun,
         ))
@@ -2609,7 +3022,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_any_reject_element_closure_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseAnyRejectElementClosureSharedFun,
         ))
@@ -2617,7 +3030,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_capability_default_reject_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseCapabilityDefaultRejectSharedFun,
         ))
@@ -2625,7 +3038,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_capability_default_resolve_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseCapabilityDefaultResolveSharedFun,
         ))
@@ -2633,7 +3046,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_catch_finally_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseCatchFinallySharedFun,
         ))
@@ -2641,7 +3054,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_get_capabilities_executor_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseGetCapabilitiesExecutorSharedFun,
         ))
@@ -2649,7 +3062,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_hook_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseHookProtector,
         ))
@@ -2657,7 +3070,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_resolve_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseResolveProtector,
         ))
@@ -2665,7 +3078,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_species_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseSpeciesProtector,
         ))
@@ -2673,7 +3086,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_then_finally_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseThenFinallySharedFun,
         ))
@@ -2681,7 +3094,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_then_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseThenProtector,
         ))
@@ -2689,7 +3102,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_thrower_finally_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseThrowerFinallySharedFun,
         ))
@@ -2697,7 +3110,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn promise_value_thunk_finally_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PromiseValueThunkFinallySharedFun,
         ))
@@ -2705,7 +3118,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn proxy_revoke_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ProxyRevokeSharedFun,
         ))
@@ -2713,7 +3126,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn public_symbol_table(this: *mut Self) -> Handle<RegisteredSymbolTable> {
-        Handle::<RegisteredSymbolTable>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::PublicSymbolTable,
         ))
@@ -2721,7 +3134,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn regexp_match_global_atom_cache(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::RegExpMatchGlobalAtomCache,
         ))
@@ -2729,7 +3142,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn regexp_multiple_cache(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::RegExpMultipleCache,
         ))
@@ -2737,7 +3150,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn regexp_species_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::RegExpSpeciesProtector,
         ))
@@ -2745,7 +3158,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn regexp_split_cache(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::RegExpSplitCache,
         ))
@@ -2753,15 +3166,12 @@ impl Factory {
 
     #[inline]
     pub unsafe fn script_list(this: *mut Self) -> Handle<WeakArrayList> {
-        Handle::<WeakArrayList>::with_location(RootsTable::index_mut(
-            Isolate::roots_table(Self::isolate(this)),
-            RootIndex::ScriptList,
-        ))
+        Handle::with_location(RootsTable::index_mut(Isolate::roots_table(Self::isolate(this)), RootIndex::ScriptList))
     }
 
     #[inline]
     pub unsafe fn serialized_global_proxy_sizes(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::SerializedGlobalProxySizes,
         ))
@@ -2769,7 +3179,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn serialized_objects(this: *mut Self) -> Handle<HeapObject> {
-        Handle::<HeapObject>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::SerializedObjects,
         ))
@@ -2777,7 +3187,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn set_iterator_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::SetIteratorProtector,
         ))
@@ -2785,7 +3195,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn shadow_realm_import_value_fulfilled_shared_fun(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ShadowRealmImportValueFulfilledSharedFun,
         ))
@@ -2793,7 +3203,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn shared_wasm_memories(this: *mut Self) -> Handle<WeakArrayList> {
-        Handle::<WeakArrayList>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::SharedWasmMemories,
         ))
@@ -2801,7 +3211,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn smi_string_cache(this: *mut Self) -> Handle<SmiStringCache> {
-        Handle::<SmiStringCache>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::SmiStringCache,
         ))
@@ -2809,7 +3219,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn source_text_module_execute_async_module_fulfilled_sfi(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::SourceTextModuleExecuteAsyncModuleFulfilledSFI,
         ))
@@ -2817,7 +3227,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn source_text_module_execute_async_module_rejected_sfi(this: *mut Self) -> Handle<SharedFunctionInfo> {
-        Handle::<SharedFunctionInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::SourceTextModuleExecuteAsyncModuleRejectedSFI,
         ))
@@ -2825,7 +3235,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn string_iterator_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::StringIteratorProtector,
         ))
@@ -2833,7 +3243,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn string_length_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::StringLengthAccessor,
         ))
@@ -2841,7 +3251,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn string_length_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::StringLengthProtector,
         ))
@@ -2849,7 +3259,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn string_split_cache(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::StringSplitCache,
         ))
@@ -2857,7 +3267,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn string_wrapper_to_primitive_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::StringWrapperToPrimitiveProtector,
         ))
@@ -2865,7 +3275,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn typed_array_species_protector(this: *mut Self) -> Handle<PropertyCell> {
-        Handle::<PropertyCell>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::TypedArraySpeciesProtector,
         ))
@@ -2873,7 +3283,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn value_unavailable_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::ValueUnavailableAccessor,
         ))
@@ -2881,7 +3291,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn wasm_canonical_rtts(this: *mut Self) -> Handle<WeakFixedArray> {
-        Handle::<WeakFixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::WasmCanonicalRtts,
         ))
@@ -2889,7 +3299,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn wasm_shared_canonical_rtts(this: *mut Self) -> Handle<WeakFixedArray> {
-        Handle::<WeakFixedArray>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::WasmSharedCanonicalRtts,
         ))
@@ -2897,7 +3307,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn weak_refs_keep_during_job(this: *mut Self) -> Handle<HeapObject> {
-        Handle::<HeapObject>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::WeakRefsKeepDuringJob,
         ))
@@ -2905,7 +3315,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn wrapped_function_length_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::WrappedFunctionLengthAccessor,
         ))
@@ -2913,7 +3323,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn wrapped_function_name_accessor(this: *mut Self) -> Handle<AccessorInfo> {
-        Handle::<AccessorInfo>::with_location(RootsTable::index_mut(
+        Handle::with_location(RootsTable::index_mut(
             Isolate::roots_table(Self::isolate(this)),
             RootIndex::WrappedFunctionNameAccessor,
         ))
@@ -2936,9 +3346,9 @@ impl Factory {
         // T should be a subtype of String, which is enforced by the second template
         // argument.
         if is_internalized_string_heap_object(string.deref().base) {
-            return Handle::from_handle::<SeqOneByteString>(string);
+            return Handle::from_handle(string);
         }
-        Handle::from_handle::<InternalizedString>(indirect_handle_with_isolate::<InternalizedString>(
+        Handle::from_handle(indirect_handle_with_isolate(
             StringTable::lookup_string(
                 Isolate::string_table(Self::isolate(this)),
                 Self::isolate(this),
@@ -2956,9 +3366,9 @@ impl Factory {
         // T should be a subtype of String, which is enforced by the second template
         // argument.
         if is_internalized_string_heap_object(string.deref().base) {
-            return Handle::from_handle::<SeqTwoByteString>(string);
+            return Handle::from_handle(string);
         }
-        Handle::from_handle::<InternalizedString>(indirect_handle_with_isolate::<InternalizedString>(
+        Handle::from_handle(indirect_handle_with_isolate(
             StringTable::lookup_string(
                 Isolate::string_table(Self::isolate(this)),
                 Self::isolate(this),
@@ -2975,11 +3385,11 @@ impl Factory {
         if is_internalized_string_heap_object(string.deref().base) {
             return string;
         }
-        Handle::from_handle::<InternalizedString>(indirect_handle_with_isolate::<InternalizedString>(
+        Handle::from_handle(indirect_handle_with_isolate(
             StringTable::lookup_string(
                 Isolate::string_table(Self::isolate(this)),
                 Self::isolate(this),
-                DirectHandle::<String>::from_handle(string),
+                DirectHandle::from_handle(string),
             ),
             Self::isolate(this),
         ))
@@ -2997,11 +3407,11 @@ impl Factory {
         if is_unique_name_name(name.deref()) {
             return name;
         }
-        Handle::from_handle::<InternalizedString>(indirect_handle_with_isolate::<InternalizedString>(
+        Handle::from_handle(indirect_handle_with_isolate(
             StringTable::lookup_string(
                 Isolate::string_table(Self::isolate(this)),
                 Self::isolate(this),
-                DirectHandle::<String>::from_handle(cast::<Handle<Name>, Handle<String>, String, Name>(name)),
+                DirectHandle::from_handle(cast::<String, Name, _, Handle<String>>(name)),
             ),
             Self::isolate(this),
         ))
@@ -3034,7 +3444,7 @@ impl Factory {
         DirectHandle::from_direct_handle_internalized_string(StringTable::lookup_string(
             Isolate::string_table(Self::isolate(this)),
             Self::isolate(this),
-            cast::<DirectHandle<Name>, DirectHandle<String>, String, Name>(name),
+            cast::<String, Name, _, _>(name),
         ))
     }
 
@@ -3057,7 +3467,7 @@ impl Factory {
         if begin == 0 && end == String::length(str_.arrow().arrow()) {
             return str_;
         }
-        Self::new_proper_sub_string(this, DirectHandle::<String>::from_handle(str_), begin, end)
+        Self::new_proper_sub_string(this, DirectHandle::from_handle(str_), begin, end)
     }
 
     #[inline]
@@ -3109,7 +3519,7 @@ impl Factory {
             map,
             NameDictionary::INITIAL_CAPACITY,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         )
     }
@@ -3137,9 +3547,8 @@ impl CodeBuilder {
         interpreter_data: Handle<Union<BytecodeArray, InterpreterData>>,
     ) -> *mut Self {
         // This DCHECK requires this function to be in -inl.h.
-        (*this).interpreter_data = MaybeHandle::<Union<BytecodeArray, InterpreterData>>::from_handle::<
-            Union<BytecodeArray, InterpreterData>,
-        >(interpreter_data);
+        // DCHECK(is_interpreter_data(*interpreter_data) || is_bytecode_array(*interpreter_data));
+        (*this).interpreter_data = MaybeHandle::from_handle(interpreter_data);
         this
     }
 
@@ -3148,15 +3557,15 @@ impl CodeBuilder {
         (*this).local_isolate = Isolate::main_thread_local_isolate((*this).isolate);
         (*this).code_desc = desc;
         (*this).kind = kind;
-        (*this).self_reference = MaybeHandle::<Object>::new();
+        (*this).self_reference = MaybeHandle::new();
         (*this).builtin = builtin::NoBuiltinId;
         (*this).inlined_bytecode_size = 0;
         (*this).osr_offset = BytecodeOffset::none();
-        (*this).bytecode_offset_table = MaybeHandle::<TrustedByteArray>::new();
-        (*this).source_position_table = MaybeHandle::<TrustedByteArray>::new();
-        (*this).deoptimization_data = MaybeHandle::<DeoptimizationData>::new();
-        (*this).interpreter_data = MaybeHandle::<Union<BytecodeArray, InterpreterData>>::new();
-        (*this).profiler_data = std::ptr::null_mut::<BasicBlockProfilerData>();
+        (*this).bytecode_offset_table = MaybeHandle::new();
+        (*this).source_position_table = MaybeHandle::new();
+        (*this).deoptimization_data = MaybeHandle::new();
+        (*this).interpreter_data = MaybeHandle::new();
+        (*this).profiler_data = ptr::null_mut();
         (*this).is_context_specialized = false;
         (*this).is_turbofanned = false;
         (*this).stack_slots = 0;
@@ -3174,15 +3583,15 @@ impl CodeBuilder {
         (*this).local_isolate = local_isolate;
         (*this).code_desc = desc;
         (*this).kind = kind;
-        (*this).self_reference = MaybeHandle::<Object>::new();
+        (*this).self_reference = MaybeHandle::new();
         (*this).builtin = builtin::NoBuiltinId;
         (*this).inlined_bytecode_size = 0;
         (*this).osr_offset = BytecodeOffset::none();
-        (*this).bytecode_offset_table = MaybeHandle::<TrustedByteArray>::new();
-        (*this).source_position_table = MaybeHandle::<TrustedByteArray>::new();
-        (*this).deoptimization_data = MaybeHandle::<DeoptimizationData>::new();
-        (*this).interpreter_data = MaybeHandle::<Union<BytecodeArray, InterpreterData>>::new();
-        (*this).profiler_data = std::ptr::null_mut::<BasicBlockProfilerData>();
+        (*this).bytecode_offset_table = MaybeHandle::new();
+        (*this).source_position_table = MaybeHandle::new();
+        (*this).deoptimization_data = MaybeHandle::new();
+        (*this).interpreter_data = MaybeHandle::new();
+        (*this).profiler_data = ptr::null_mut();
         (*this).is_context_specialized = false;
         (*this).is_turbofanned = false;
         (*this).stack_slots = 0;
@@ -3205,6 +3614,7 @@ impl CodeBuilder {
     }
 
     pub unsafe fn build_internal(this: *mut Self, retry_allocation_or_fail: bool) -> MaybeHandle<Code> {
+        rt::dcheck!((*(*this).code_desc).reloc_size >= 0);
         let reloc_info = Self::new_trusted_byte_array(this, (*(*this).code_desc).reloc_size as u32);
         // Basic block profiling data for builtins is stored in the JS heap rather
         // than in separately-allocated C++ objects. Allocate that data now if
@@ -3214,7 +3624,7 @@ impl CodeBuilder {
             on_heap_profiler_data = BasicBlockProfilerData::copy_to_js_heap((*this).profiler_data, (*this).isolate);
             // Add the on-heap data to a global list, which keeps it alive and allows
             // iteration.
-            let list = DirectHandle::<ArrayList>::with_object(
+            let list = DirectHandle::with_object(
                 Heap::basic_block_profiling_data(Isolate::heap_mut((*this).isolate)),
                 (*this).isolate,
             );
@@ -3234,7 +3644,7 @@ impl CodeBuilder {
         // rely on the fact that no allocation will happen from this point on.
         let raw_istream = InstructionStream::initialize(
             istream_allocation,
-            <Tagged<Map>>::from_tagged_read_only(
+            Tagged::from_tagged_read_only(
                 ReadOnlyRoots::from_local_isolate((*this).local_isolate).instruction_stream_map(),
             ),
             CodeDesc::body_size((*this).code_desc) as u32,
@@ -3242,7 +3652,10 @@ impl CodeBuilder {
             reloc_info.deref(),
         );
         let istream =
-            handle_local_isolate::<Tagged<InstructionStream>, InstructionStream>(raw_istream, (*this).local_isolate);
+            handle_local_isolate::<InstructionStream, Tagged<InstructionStream>>(raw_istream, (*this).local_isolate);
+        // DCHECK(is_aligned(istream->instruction_start(), CODE_ALIGNMENT));
+        // DCHECK_IMPLIES(!local_isolate->heap()->heap()->code_region().is_empty(),
+        //     local_isolate->heap()->heap()->code_region().contains(istream->address()));
         // instruction_start=
         let new_code_options = NewCodeOptions {
             kind: (*this).kind,
@@ -3263,19 +3676,22 @@ impl CodeBuilder {
             deoptimization_data: (*this).deoptimization_data,
             bytecode_offset_table: (*this).bytecode_offset_table,
             source_position_table: (*this).source_position_table,
-            instruction_stream: MaybeHandle::<InstructionStream>::from_handle::<InstructionStream>(istream),
+            instruction_stream: MaybeHandle::from_handle(istream),
             instruction_start: NULL_ADDRESS,
         };
         let code = Self::new_code(this, &raw const new_code_options);
+        // DCHECK_EQ(istream->body_size(), code->body_size());
         let raw_istream = istream.deref();
         // Allow self references to created code object by patching the handle to
         // point to the newly allocated InstructionStream object.
         let mut self_reference = Handle::<Object>::new();
         if (*this).self_reference.to_handle(&raw mut self_reference) {
+            // DCHECK_EQ(*self_reference, ReadOnlyRoots(isolate).self_reference_marker());
+            rt::dcheck!(!matches!((*this).kind, CodeKind::BASELINE));
             if Isolate::is_generating_embedded_builtins((*this).isolate) {
                 BuiltinsConstantsTableBuilder::patch_self_reference(
                     Isolate::builtins_constants_table_builder((*this).isolate),
-                    DirectHandle::<Object>::from_handle(self_reference),
+                    DirectHandle::from_handle(self_reference),
                     istream,
                 );
             }
@@ -3289,7 +3705,7 @@ impl CodeBuilder {
         if !on_heap_profiler_data.is_null() {
             BuiltinsConstantsTableBuilder::patch_basic_block_counters_reference(
                 Isolate::builtins_constants_table_builder((*this).isolate),
-                handle::<Tagged<ByteArray>, ByteArray>(
+                handle::<ByteArray, Tagged<ByteArray>>(
                     OnHeapBasicBlockProfilerData::counts(on_heap_profiler_data.arrow().arrow().arrow()),
                     (*this).isolate,
                 ),
@@ -3303,10 +3719,10 @@ impl CodeBuilder {
             Isolate::heap_mut((*this).isolate),
         );
         // TODO(leszeks): Remove stack_slots, it's already in the instruction stream.
-        MaybeHandle::from_handle::<Code>(code)
+        // DCHECK_EQ(stack_slots, code->stack_slots());
+        MaybeHandle::from_handle(code)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Return an allocation suitable for InstructionStreams but without writing
     /// the map.
     pub unsafe fn allocate_uninitialized_instruction_stream(
@@ -3320,6 +3736,7 @@ impl CodeBuilder {
             // Only allowed to do `retry_allocation_or_fail` from the main thread.
             // TODO(leszeks): Remove the retrying allocation, always use try_build in
             // the code builder.
+            rt::dcheck!(LocalIsolate::is_main_thread((*this).local_isolate));
             result = HeapAllocator::allocate_raw_with::<{ AllocationRetryMode::RetryOrFail as u32 }>(
                 Heap::allocator(LocalHeap::heap(heap)),
                 object_size,
@@ -3387,7 +3804,9 @@ impl Factory {
     /// Creates a heap object based on the map. The fields of the heap object are
     /// not initialized, it's the responsibility of the caller to do that.
     pub unsafe fn make(this: *mut Self, map: DirectHandle<Map>, allocation: AllocationType) -> TaggedHeapObject {
+        // DCHECK(!InstanceTypeChecker::is_map(map->instance_type()));
         let size = Map::instance_size(map.arrow().arrow().arrow());
+        rt::dcheck!(size != VARIABLE_SIZE_SENTINEL);
         let result = HeapAllocator::allocate_raw_with::<{ AllocationRetryMode::RetryOrFail as u32 }>(
             Self::allocator(this),
             size,
@@ -3402,12 +3821,7 @@ impl Factory {
         } else {
             WriteBarrierMode::UPDATE_WRITE_BARRIER
         };
-        HeapObject::set_map_after_allocation::<Isolate>(
-            result.arrow(),
-            Self::isolate(this),
-            map.deref(),
-            write_barrier_mode,
-        );
+        HeapObject::set_map_after_allocation(result.arrow(), Self::isolate(this), map.deref(), write_barrier_mode);
         result
     }
 
@@ -3434,7 +3848,7 @@ impl Factory {
             result.address(),
             size,
             ClearFreedMemoryMode::new(false),
-            optional::<AllocationType>::from_v_ref(allocation),
+            optional::from_value_ref(allocation),
         );
         let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result, allocation));
         DirectHandle::<HeapObject>::with_object_heap_object(result, Self::isolate(this))
@@ -3442,9 +3856,7 @@ impl Factory {
 
     /// Create a new PrototypeInfo struct.
     pub unsafe fn new_prototype_info(this: *mut Self) -> DirectHandle<PrototypeInfo> {
-        FactoryBase::<Self>::make::<PrototypeInfo, Isolate, { AllocationType::Old as u8 }>(
-            this as *mut FactoryBase<Self>,
-        )
+        FactoryBase::make::<_, { AllocationType::Old as u8 }, Isolate>(this as *mut FactoryBase<Self>)
     }
 
     pub unsafe fn new_prototype_shared_closure_info(
@@ -3453,15 +3865,14 @@ impl Factory {
         mut context: DirectHandle<Context>,
         mut feedback_array: DirectHandle<ClosureFeedbackCellArray>,
     ) -> DirectHandle<PrototypeSharedClosureInfo> {
-        FactoryBase::<Self>::make_direct_handle_direct_handle_ref::<
-            ObjectBoilerplateDescription,
-            ClosureFeedbackCellArray,
-            DirectHandle<Context>,
-            PrototypeSharedClosureInfo,
+        FactoryBase::make_direct_handle_direct_handle_ref::<
+            _,
+            { AllocationType::Old as u8 },
+            _,
+            _,
+            _,
             Tagged<ClosureFeedbackCellArray>,
             Tagged<Context>,
-            *mut DirectHandle<Context>,
-            { AllocationType::Old as u8 },
         >(
             this as *mut FactoryBase<Self>,
             &raw mut object_boilerplate_description,
@@ -3471,16 +3882,19 @@ impl Factory {
     }
 
     /// Create a new EnumCache struct.
+    // DCHECK(allocation == AllocationType::Old || allocation == AllocationType::SharedOld);
+    // DCHECK_EQ(allocation == AllocationType::SharedOld, HeapLayout::in_any_shared_space(*keys) &&
+    //     HeapLayout::in_any_shared_space(*indices));
     pub unsafe fn new_enum_cache(
         this: *mut Self,
         mut keys: DirectHandle<FixedArray>,
         mut indices: DirectHandle<FixedArray>,
         allocation: AllocationType,
     ) -> DirectHandle<EnumCache> {
-        FactoryBase::<Self>::make_with_allocation_allocation_type_direct_handle_ref_direct_handle::<
-            FixedArray,
-            FixedArray,
-            EnumCache,
+        FactoryBase::make_with_allocation_allocation_type_direct_handle_ref_direct_handle::<
+            _,
+            _,
+            _,
             Tagged<FixedArray>,
             Tagged<FixedArray>,
             Isolate,
@@ -3494,14 +3908,12 @@ impl Factory {
         mut value2: DirectHandle<Object>,
         allocation: AllocationType,
     ) -> DirectHandle<Tuple2> {
-        FactoryBase::<Self>::make_with_allocation_allocation_type_direct_handle_ref_direct_handle::<
-            Object,
-            Object,
-            Tuple2,
-            TaggedObject,
-            TaggedObject,
-            Isolate,
-        >(this as *mut FactoryBase<Self>, allocation, &raw mut value1, &raw mut value2)
+        FactoryBase::make_with_allocation_allocation_type_direct_handle_ref_direct_handle::<_, _, _, _, _, Isolate>(
+            this as *mut FactoryBase<Self>,
+            allocation,
+            &raw mut value1,
+            &raw mut value2,
+        )
     }
 
     pub unsafe fn new_tuple2_relaxed_store_tag(
@@ -3511,14 +3923,13 @@ impl Factory {
         mut tag: RelaxedStoreTag,
         allocation: AllocationType,
     ) -> DirectHandle<Tuple2> {
-        FactoryBase::<Self>::make_with_allocation_ref::<
-            Object,
-            Object,
-            RelaxedStoreTag,
-            Tuple2,
-            TaggedObject,
-            TaggedObject,
-        >(this as *mut FactoryBase<Self>, allocation, &raw mut value1, &raw mut value2, &raw mut tag)
+        FactoryBase::make_with_allocation_ref(
+            this as *mut FactoryBase<Self>,
+            allocation,
+            &raw mut value1,
+            &raw mut value2,
+            &raw mut tag,
+        )
     }
 
     pub unsafe fn new_for_in_enumerator_holder(
@@ -3548,21 +3959,25 @@ impl Factory {
         allocation: AllocationType,
     ) -> DirectHandle<PropertyArray> {
         if length == 0 {
-            return DirectHandle::from_handle(FactoryBase::<Self>::empty_property_array::<Isolate>(
+            return DirectHandle::from_handle(FactoryBase::empty_property_array::<Isolate>(
                 this as *mut FactoryBase<Self>,
             ));
         }
-        let result = FactoryBase::<Self>::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, length, allocation);
-        HeapObject::set_map_after_allocation::<Isolate>(
+        let result = FactoryBase::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, length, allocation);
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Self::isolate(this),
-            FactoryBase::<Self>::property_array_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+            FactoryBase::property_array_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let array = cast::<TaggedHeapObject, Tagged<PropertyArray>, PropertyArray, HeapObject>(result);
+        let array = cast::<PropertyArray, HeapObject, _, Tagged<PropertyArray>>(result);
         PropertyArray::initialize_length(array.arrow(), length);
-        memset_tagged_slot_base::<CompressedObjectSlot>(PropertyArray::data_start(array.arrow()).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), length as usize);
-        direct_handle_tagged::<Tagged<PropertyArray>, PropertyArray>(array, Self::isolate(this))
+        memset_tagged_slot_base(
+            PropertyArray::data_start(array.arrow()).base,
+            TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+            length as usize,
+        );
+        direct_handle_tagged::<PropertyArray, Tagged<PropertyArray>>(array, Self::isolate(this))
     }
 
     /// Tries allocating a fixed array initialized with undefined values.
@@ -3576,9 +3991,7 @@ impl Factory {
         allocation_type: AllocationType,
     ) -> MaybeHandle<FixedArray> {
         if length == 0 {
-            return MaybeHandle::from_handle::<FixedArray>(FactoryBase::<Self>::empty_fixed_array(
-                this as *mut FactoryBase<Self>,
-            ));
+            return MaybeHandle::from_handle(FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>));
         }
         let size = <TaggedArrayBase<FixedArray, Object>>::size_for(length as i32);
         let heap = Isolate::heap_mut(Self::isolate(this));
@@ -3590,11 +4003,11 @@ impl Factory {
             AllocationAlignment::TaggedAligned,
         );
         let mut result = TaggedHeapObject::new();
-        if !allocation.to::<TaggedHeapObject, HeapObject>(&raw mut result) {
+        if !allocation.to::<HeapObject, _>(&raw mut result) {
             return MaybeHandle::new();
         }
         if size > Heap::max_regular_heap_object_size(heap, allocation_type)
-            && V8_FLAGS.use_marking_progress_bar.to_bool()
+            && V8_FLAGS.use_marking_progress_bar.to_value()
         {
             MarkingProgressTracker::enable(
                 MutablePage::marking_progress_tracker(
@@ -3603,25 +4016,23 @@ impl Factory {
                 size as usize,
             );
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Self::isolate(this),
             FactoryBase::<Self>::fixed_array_map(this as *mut FactoryBase<Self>).deref(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let array = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(result);
+        let array = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(result);
         FixedArrayBase::set_length(array.arrow() as *mut FixedArrayBase, length);
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
-                array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                array.arrow() as *const TaggedArrayBase<FixedArray, Object>
             )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<
-                Undefined,
-            >(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref()),
+            TaggedUnion::from_tagged(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref()),
             length as usize,
         );
-        MaybeHandle::from_handle::<FixedArray>(handle::<Tagged<FixedArray>, FixedArray>(array, Self::isolate(this)))
+        MaybeHandle::from_handle(handle::<FixedArray, Tagged<FixedArray>>(array, Self::isolate(this)))
     }
 
     /// Allocates a feedback vector whose slots are initialized with undefined
@@ -3634,9 +4045,10 @@ impl Factory {
     ) -> Handle<FeedbackVector> {
         let length =
             FeedbackMetadata::slot_count(SharedFunctionInfo::feedback_metadata(shared.arrow().arrow().arrow()).arrow());
+        rt::dcheck!(0 <= length);
         let size = FeedbackVector::size_for(length);
         let mut witness = rt::room!(AllocationWitness);
-        FactoryBase::<Self>::allocate_with_witness(
+        FactoryBase::allocate_with_witness(
             &raw mut witness,
             this as *mut FactoryBase<Self>,
             size,
@@ -3653,18 +4065,19 @@ impl Factory {
             closure_feedback_cell_array.deref(),
             parent_feedback_cell.deref(),
         );
-        handle_ptr::<FeedbackVector>(p, Self::isolate(this))
+        handle_ptr(p, Self::isolate(this))
     }
 
     /// Allocates a clean embedder data array with given capacity.
     pub unsafe fn new_embedder_data_array(this: *mut Self, length: i32) -> DirectHandle<EmbedderDataArray> {
+        rt::dcheck!(0 <= length);
         let size = EmbedderDataArray::size_for(length);
-        let array = cast::<TaggedHeapObject, Tagged<EmbedderDataArray>, EmbedderDataArray, HeapObject>(
+        let array = cast::<EmbedderDataArray, HeapObject, _, Tagged<EmbedderDataArray>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 size,
                 AllocationType::Young,
-                FactoryBase::<Self>::embedder_data_array_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+                FactoryBase::embedder_data_array_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
@@ -3681,7 +4094,7 @@ impl Factory {
                 );
             }
         }
-        direct_handle_tagged::<Tagged<EmbedderDataArray>, EmbedderDataArray>(array, Self::isolate(this))
+        direct_handle_tagged::<EmbedderDataArray, Tagged<EmbedderDataArray>>(array, Self::isolate(this))
     }
 
     pub unsafe fn new_turboshaft_word32_range_type(
@@ -3690,14 +4103,13 @@ impl Factory {
         to: u32,
         allocation: AllocationType,
     ) -> Handle<TurboshaftWord32RangeType> {
-        let result = Handle::<TurboshaftWord32RangeType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurboshaftWord32RangeType>, TurboshaftWord32RangeType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurboshaftWord32RangeType, HeapObject, _, Tagged<TurboshaftWord32RangeType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     size_of::<TurboshaftWord32RangeType>() as i32,
                     allocation,
-                    FactoryBase::<Self>::turboshaft_word32range_type_map::<Isolate>(this as *mut FactoryBase<Self>)
-                        .deref(),
+                    FactoryBase::turboshaft_word32range_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3714,14 +4126,13 @@ impl Factory {
         set_size: u32,
         allocation: AllocationType,
     ) -> Handle<TurboshaftWord32SetType> {
-        let result = Handle::<TurboshaftWord32SetType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurboshaftWord32SetType>, TurboshaftWord32SetType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurboshaftWord32SetType, HeapObject, _, Tagged<TurboshaftWord32SetType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     TurboshaftWord32SetType::size_for(set_size as i32),
                     allocation,
-                    FactoryBase::<Self>::turboshaft_word32set_type_map::<Isolate>(this as *mut FactoryBase<Self>)
-                        .deref(),
+                    FactoryBase::turboshaft_word32set_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3740,14 +4151,13 @@ impl Factory {
         to_low: u32,
         allocation: AllocationType,
     ) -> Handle<TurboshaftWord64RangeType> {
-        let result = Handle::<TurboshaftWord64RangeType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurboshaftWord64RangeType>, TurboshaftWord64RangeType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurboshaftWord64RangeType, HeapObject, _, Tagged<TurboshaftWord64RangeType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     size_of::<TurboshaftWord64RangeType>() as i32,
                     allocation,
-                    FactoryBase::<Self>::turboshaft_word64range_type_map::<Isolate>(this as *mut FactoryBase<Self>)
-                        .deref(),
+                    FactoryBase::turboshaft_word64range_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3766,14 +4176,13 @@ impl Factory {
         set_size: u32,
         allocation: AllocationType,
     ) -> Handle<TurboshaftWord64SetType> {
-        let result = Handle::<TurboshaftWord64SetType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurboshaftWord64SetType>, TurboshaftWord64SetType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurboshaftWord64SetType, HeapObject, _, Tagged<TurboshaftWord64SetType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     TurboshaftWord64SetType::size_for(set_size as i32),
                     allocation,
-                    FactoryBase::<Self>::turboshaft_word64set_type_map::<Isolate>(this as *mut FactoryBase<Self>)
-                        .deref(),
+                    FactoryBase::turboshaft_word64set_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3792,14 +4201,13 @@ impl Factory {
         max: f64,
         allocation: AllocationType,
     ) -> Handle<TurboshaftFloat64RangeType> {
-        let result = Handle::<TurboshaftFloat64RangeType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurboshaftFloat64RangeType>, TurboshaftFloat64RangeType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurboshaftFloat64RangeType, HeapObject, _, Tagged<TurboshaftFloat64RangeType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     size_of::<TurboshaftFloat64RangeType>() as i32,
                     allocation,
-                    FactoryBase::<Self>::turboshaft_float64range_type_map::<Isolate>(this as *mut FactoryBase<Self>)
-                        .deref(),
+                    FactoryBase::turboshaft_float64range_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3821,14 +4229,13 @@ impl Factory {
         set_size: u32,
         allocation: AllocationType,
     ) -> Handle<TurboshaftFloat64SetType> {
-        let result = Handle::<TurboshaftFloat64SetType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurboshaftFloat64SetType>, TurboshaftFloat64SetType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurboshaftFloat64SetType, HeapObject, _, Tagged<TurboshaftFloat64SetType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     TurboshaftFloat64SetType::size_for(set_size as i32),
                     allocation,
-                    FactoryBase::<Self>::turboshaft_float64set_type_map::<Isolate>(this as *mut FactoryBase<Self>)
-                        .deref(),
+                    FactoryBase::turboshaft_float64set_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3849,13 +4256,13 @@ impl Factory {
         bitset_high: u32,
         allocation: AllocationType,
     ) -> Handle<TurbofanBitsetType> {
-        let result = Handle::<TurbofanBitsetType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurbofanBitsetType>, TurbofanBitsetType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurbofanBitsetType, HeapObject, _, Tagged<TurbofanBitsetType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     size_of::<TurbofanBitsetType>() as i32,
                     allocation,
-                    FactoryBase::<Self>::turbofan_bitset_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+                    FactoryBase::turbofan_bitset_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3873,13 +4280,13 @@ impl Factory {
         type2: DirectHandle<TurbofanType>,
         allocation: AllocationType,
     ) -> Handle<TurbofanUnionType> {
-        let result = Handle::<TurbofanUnionType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurbofanUnionType>, TurbofanUnionType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurbofanUnionType, HeapObject, _, Tagged<TurbofanUnionType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     size_of::<TurbofanUnionType>() as i32,
                     allocation,
-                    FactoryBase::<Self>::turbofan_union_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+                    FactoryBase::turbofan_union_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3897,13 +4304,13 @@ impl Factory {
         max: f64,
         allocation: AllocationType,
     ) -> Handle<TurbofanRangeType> {
-        let result = Handle::<TurbofanRangeType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurbofanRangeType>, TurbofanRangeType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurbofanRangeType, HeapObject, _, Tagged<TurbofanRangeType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     size_of::<TurbofanRangeType>() as i32,
                     allocation,
-                    FactoryBase::<Self>::turbofan_range_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+                    FactoryBase::turbofan_range_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3920,14 +4327,13 @@ impl Factory {
         constant: DirectHandle<HeapObject>,
         allocation: AllocationType,
     ) -> Handle<TurbofanHeapConstantType> {
-        let result = Handle::<TurbofanHeapConstantType>::with_object(
-            cast::<TaggedHeapObject, Tagged<TurbofanHeapConstantType>, TurbofanHeapConstantType, HeapObject>(
+        let result = Handle::with_object(
+            cast::<TurbofanHeapConstantType, HeapObject, _, Tagged<TurbofanHeapConstantType>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     size_of::<TurbofanHeapConstantType>() as i32,
                     allocation,
-                    FactoryBase::<Self>::turbofan_heap_constant_type_map::<Isolate>(this as *mut FactoryBase<Self>)
-                        .deref(),
+                    FactoryBase::turbofan_heap_constant_type_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -3947,21 +4353,18 @@ impl Factory {
         constant: f64,
         allocation: AllocationType,
     ) -> Handle<TurbofanOtherNumberConstantType> {
-        let result = Handle::<TurbofanOtherNumberConstantType>::with_object(
-            cast::<
-                TaggedHeapObject,
-                Tagged<TurbofanOtherNumberConstantType>,
-                TurbofanOtherNumberConstantType,
-                HeapObject,
-            >(FactoryBase::<Self>::allocate_raw_with_immortal_map(
-                this as *mut FactoryBase<Self>,
-                size_of::<TurbofanOtherNumberConstantType>() as i32,
-                allocation,
-                FactoryBase::<Self>::turbofan_other_number_constant_type_map::<Isolate>(this as *mut FactoryBase<Self>)
-                    .deref(),
-                AllocationAlignment::TaggedAligned,
-                AllocationHint::new(),
-            )),
+        let result = Handle::with_object(
+            cast::<TurbofanOtherNumberConstantType, HeapObject, _, Tagged<TurbofanOtherNumberConstantType>>(
+                FactoryBase::<Self>::allocate_raw_with_immortal_map(
+                    this as *mut FactoryBase<Self>,
+                    size_of::<TurbofanOtherNumberConstantType>() as i32,
+                    allocation,
+                    FactoryBase::turbofan_other_number_constant_type_map::<Isolate>(this as *mut FactoryBase<Self>)
+                        .deref(),
+                    AllocationAlignment::TaggedAligned,
+                    AllocationHint::new(),
+                ),
+            ),
             Self::isolate(this),
         );
         TurbofanOtherNumberConstantType::set_constant(result.arrow().arrow(), constant);
@@ -3979,16 +4382,14 @@ impl Factory {
         hash: i32,
         allocation: AllocationType,
     ) -> Handle<OnHeapBasicBlockProfilerData> {
-        let result = Handle::<OnHeapBasicBlockProfilerData>::with_object(
-            cast::<TaggedHeapObject, Tagged<OnHeapBasicBlockProfilerData>, OnHeapBasicBlockProfilerData, HeapObject>(
+        let result = Handle::with_object(
+            cast::<OnHeapBasicBlockProfilerData, HeapObject, _, Tagged<OnHeapBasicBlockProfilerData>>(
                 FactoryBase::<Self>::allocate_raw_with_immortal_map(
                     this as *mut FactoryBase<Self>,
                     size_of::<OnHeapBasicBlockProfilerData>() as i32,
                     allocation,
-                    FactoryBase::<Self>::on_heap_basic_block_profiler_data_map::<Isolate>(
-                        this as *mut FactoryBase<Self>,
-                    )
-                    .deref(),
+                    FactoryBase::on_heap_basic_block_profiler_data_map::<Isolate>(this as *mut FactoryBase<Self>)
+                        .deref(),
                     AllocationAlignment::TaggedAligned,
                     AllocationHint::new(),
                 ),
@@ -4002,19 +4403,11 @@ impl Factory {
         };
         OnHeapBasicBlockProfilerData::set_block_ids(
             result.arrow().arrow(),
-            <Tagged<ByteArray>>::from_tagged::<FixedInt32Array>(block_ids.deref()),
+            Tagged::from_tagged(block_ids.deref()),
             mode,
         );
-        OnHeapBasicBlockProfilerData::set_counts(
-            result.arrow().arrow(),
-            <Tagged<ByteArray>>::from_tagged::<FixedUInt32Array>(counts.deref()),
-            mode,
-        );
-        OnHeapBasicBlockProfilerData::set_branches(
-            result.arrow().arrow(),
-            <Tagged<ByteArray>>::from_tagged::<PodArray<pair<i32, i32>>>(branches.deref()),
-            mode,
-        );
+        OnHeapBasicBlockProfilerData::set_counts(result.arrow().arrow(), Tagged::from_tagged(counts.deref()), mode);
+        OnHeapBasicBlockProfilerData::set_branches(result.arrow().arrow(), Tagged::from_tagged(branches.deref()), mode);
         OnHeapBasicBlockProfilerData::set_name(result.arrow().arrow(), name.deref(), mode);
         OnHeapBasicBlockProfilerData::set_schedule(result.arrow().arrow(), schedule.deref(), mode);
         OnHeapBasicBlockProfilerData::set_code(result.arrow().arrow(), code.deref(), mode);
@@ -4024,40 +4417,36 @@ impl Factory {
 
     /// Allocate a new fixed double array with hole values.
     pub unsafe fn new_fixed_double_array_with_holes(this: *mut Self, length: u32) -> DirectHandle<FixedArrayBase> {
-        let array = DirectHandle::<FixedArrayBase>::from_handle(FactoryBase::<Self>::new_fixed_double_array(
+        let array = DirectHandle::from_handle(FactoryBase::<Self>::new_fixed_double_array(
             this as *mut FactoryBase<Self>,
             length,
             AllocationType::Young,
         ));
         if length > 0 {
             FixedDoubleArray::fill_with_holes(
-                cast::<DirectHandle<FixedArrayBase>, DirectHandle<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
-                    array,
-                )
-                .arrow()
-                .arrow()
-                .arrow(),
+                cast::<FixedDoubleArray, FixedArrayBase, _, DirectHandle<FixedDoubleArray>>(array)
+                    .arrow()
+                    .arrow()
+                    .arrow(),
                 0,
                 length,
             );
         }
         array
     }
-}
 
-pub trait Initialize: Sized {
-    unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, capacity: i32);
-}
-
-impl Factory {
     pub unsafe fn new_small_ordered_hash_set(
         this: *mut Self,
         capacity: i32,
         allocation: AllocationType,
     ) -> Handle<SmallOrderedHashSet> {
-        Self::allocate_small_ordered_hash_table::<SmallOrderedHashSet>(
+        Self::allocate_small_ordered_hash_table::<
+            SmallOrderedHashSet,
+            { SmallOrderedHashSet::ENTRY_SIZE },
+            { SmallOrderedHashSet::PREFIX_SIZE },
+        >(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::small_ordered_hash_set_map::<Isolate>(
+            DirectHandle::from_handle(FactoryBase::small_ordered_hash_set_map::<Isolate>(
                 this as *mut FactoryBase<Self>,
             )),
             capacity,
@@ -4070,9 +4459,13 @@ impl Factory {
         capacity: i32,
         allocation: AllocationType,
     ) -> Handle<SmallOrderedHashMap> {
-        Self::allocate_small_ordered_hash_table::<SmallOrderedHashMap>(
+        Self::allocate_small_ordered_hash_table::<
+            SmallOrderedHashMap,
+            { SmallOrderedHashMap::ENTRY_SIZE },
+            { SmallOrderedHashMap::PREFIX_SIZE },
+        >(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::small_ordered_hash_map_map::<Isolate>(
+            DirectHandle::from_handle(FactoryBase::small_ordered_hash_map_map::<Isolate>(
                 this as *mut FactoryBase<Self>,
             )),
             capacity,
@@ -4085,9 +4478,13 @@ impl Factory {
         capacity: i32,
         allocation: AllocationType,
     ) -> Handle<SmallOrderedNameDictionary> {
-        let dict = Self::allocate_small_ordered_hash_table::<SmallOrderedNameDictionary>(
+        let dict = Self::allocate_small_ordered_hash_table::<
+            SmallOrderedNameDictionary,
+            { SmallOrderedNameDictionary::ENTRY_SIZE },
+            { SmallOrderedNameDictionary::PREFIX_SIZE },
+        >(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::small_ordered_name_dictionary_map::<Isolate>(
+            DirectHandle::from_handle(FactoryBase::small_ordered_name_dictionary_map::<Isolate>(
                 this as *mut FactoryBase<Self>,
             )),
             capacity,
@@ -4110,7 +4507,7 @@ impl Factory {
     /// Allocates a NameDictionary with an internal capacity calculated such that
     /// |at_least_space_for| entries can be added without reallocating.
     pub unsafe fn new_name_dictionary(this: *mut Self, at_least_space_for: i32) -> DirectHandle<NameDictionary> {
-        DirectHandle::from_handle(NameDictionary::make::<Isolate>(
+        DirectHandle::from_handle(NameDictionary::make(
             Self::isolate(this),
             at_least_space_for,
             AllocationType::Young,
@@ -4120,22 +4517,21 @@ impl Factory {
 
     /// Create a new PropertyDescriptorObject struct.
     pub unsafe fn new_property_descriptor_object(this: *mut Self) -> DirectHandle<PropertyDescriptorObject> {
-        FactoryBase::<Self>::make::<PropertyDescriptorObject, Isolate, { AllocationType::Young as u8 }>(
-            this as *mut FactoryBase<Self>,
-        )
+        FactoryBase::make::<_, { AllocationType::Young as u8 }, Isolate>(this as *mut FactoryBase<Self>)
     }
 
     pub unsafe fn create_canonical_empty_swiss_name_dictionary(this: *mut Self) -> DirectHandle<SwissNameDictionary> {
         // This function is only supposed to be used to create the canonical empty
         // version and should not be used afterwards.
+        // DCHECK(!ReadOnlyRoots(isolate()).is_initialized(RootIndex::EmptySwissPropertyDictionary));
         let roots = ReadOnlyRoots::from_isolate(Self::isolate(this));
-        let empty_meta_table = DirectHandle::<ByteArray>::from_handle(FactoryBase::<Self>::new_byte_array(
+        let empty_meta_table = DirectHandle::from_handle(FactoryBase::<Self>::new_byte_array(
             this as *mut FactoryBase<Self>,
             SwissNameDictionary::META_TABLE_ENUMERATION_DATA_START_INDEX,
             AllocationType::ReadOnly,
             AllocationAlignment::TaggedAligned,
         ));
-        let map = <Tagged<Map>>::from_tagged_read_only(roots.swiss_name_dictionary_map());
+        let map = Tagged::from_tagged_read_only(roots.swiss_name_dictionary_map());
         let size = SwissNameDictionary::size_for(0) as i32;
         let obj = FactoryBase::<Self>::allocate_raw_with_immortal_map(
             this as *mut FactoryBase<Self>,
@@ -4145,9 +4541,9 @@ impl Factory {
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let result = cast::<TaggedHeapObject, Tagged<SwissNameDictionary>, SwissNameDictionary, HeapObject>(obj);
+        let result = cast::<SwissNameDictionary, HeapObject, _, Tagged<SwissNameDictionary>>(obj);
         SwissNameDictionary::initialize_isolate(result.arrow(), Self::isolate(this), empty_meta_table.deref(), 0);
-        direct_handle_tagged::<Tagged<SwissNameDictionary>, SwissNameDictionary>(result, Self::isolate(this))
+        direct_handle_tagged::<SwissNameDictionary, Tagged<SwissNameDictionary>>(result, Self::isolate(this))
     }
 
     /// Finds the internalized copy for string in the string table.
@@ -4157,32 +4553,32 @@ impl Factory {
         let utf8_data = one_byte_vector_with_length(str_.data(), str_.size());
         rt::local!(decoder = Utf8Decoder::construct(utf8_data));
         if (*decoder).base.is_ascii() {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<Self>::internalize_string_u8::<Isolate>(
+            return Handle::from_handle(FactoryBase::<Self>::internalize_string_u8::<Isolate>(
                 this as *mut FactoryBase<Self>,
                 utf8_data,
             ));
         }
         if (*decoder).base.is_one_byte() {
             rt::scoped!(UniquePtrArray_2<[u8; 0], *mut u8>, buffer = UniquePtrArray_2::<[u8; 0], *mut u8>::with_ptr(rt::operator_new_array(rt::array_size::<u8>((*decoder).base.utf16_length() as usize, 0)) as *mut u8));
-            Utf8DecoderBase::<Utf8Decoder>::decode::<
+            Utf8DecoderBase::decode::<
                 { Utf8DfaDecoder::ACCEPT },
                 Utf8DfaDecoder,
                 { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
             >(decoder as *mut Utf8DecoderBase<Utf8Decoder>, buffer.get(), utf8_data);
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<Self>::internalize_string_u8::<Isolate>(
+            return Handle::from_handle(FactoryBase::<Self>::internalize_string_u8::<Isolate>(
                 this as *mut FactoryBase<Self>,
-                ConstVector::<u8>::with_data(buffer.get(), (*decoder).base.utf16_length() as usize),
+                ConstVector::with_data(buffer.get(), (*decoder).base.utf16_length() as usize),
             ));
         }
         rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, buffer = UniquePtrArray_2::<[u16; 0], *mut u16>::with_ptr(rt::operator_new_array(rt::array_size::<u16>((*decoder).base.utf16_length() as usize, 0)) as *mut u16));
-        Utf8DecoderBase::<Utf8Decoder>::decode_u16::<
+        Utf8DecoderBase::decode_u16::<
             { Utf8DfaDecoder::ACCEPT },
             Utf8DfaDecoder,
             { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
         >(decoder as *mut Utf8DecoderBase<Utf8Decoder>, buffer.get(), utf8_data);
-        Handle::from_handle::<InternalizedString>(FactoryBase::<Self>::internalize_string_u16::<Isolate>(
+        Handle::from_handle(FactoryBase::<Self>::internalize_string_u16::<Isolate>(
             this as *mut FactoryBase<Self>,
-            ConstVector::<u16>::with_data(buffer.get(), (*decoder).base.utf16_length() as usize),
+            ConstVector::with_data(buffer.get(), (*decoder).base.utf16_length() as usize),
         ))
     }
 }
@@ -4192,25 +4588,23 @@ pub trait Construct<SeqString>: Sized {
 }
 
 pub unsafe fn throw_invalid_encoded_string_bytes(isolate: *mut Isolate, message: MessageTemplate) {
-    let error_obj =
-        DirectHandle::<JSObject>::from_handle(Factory::new_wasm_runtime_error(Isolate::factory(isolate), message));
+    rt::dcheck!(matches!(
+        message,
+        MessageTemplate::WasmTrapStringInvalidWtf8 | MessageTemplate::WasmTrapStringInvalidUtf8
+    ));
+    let error_obj = DirectHandle::from_handle(Factory::new_wasm_runtime_error(Isolate::factory(isolate), message));
     JSObject::add_property(
         isolate,
         error_obj,
-        DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::wasm_uncatchable_symbol::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::from_handle_symbol(FactoryBase::wasm_uncatchable_symbol::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
-        DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(
+        DirectHandle::from_handle_true(FactoryBase::<Factory>::true_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         NONE,
     );
-    Isolate::throw(
-        isolate,
-        TaggedObject::from_tagged_impl(error_obj.deref().base.base),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
+    Isolate::throw(isolate, TaggedObject::from_tagged_impl(error_obj.deref().base.base), ptr::null_mut(), false);
 }
 
 #[repr(C)]
@@ -4226,7 +4620,7 @@ impl NonSharedStringPolicy {
         length: u32,
         allocation: AllocationType,
     ) -> MaybeHandle<SeqOneByteString> {
-        FactoryBase::<Factory>::new_raw_one_byte_string(
+        FactoryBase::new_raw_one_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length,
             allocation,
@@ -4240,7 +4634,7 @@ impl NonSharedStringPolicy {
         length: u32,
         allocation: AllocationType,
     ) -> MaybeHandle<SeqTwoByteString> {
-        FactoryBase::<Factory>::new_raw_two_byte_string(
+        FactoryBase::new_raw_two_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length,
             allocation,
@@ -4265,10 +4659,7 @@ impl SharedStringPolicy {
         length: u32,
         allocation: AllocationType,
     ) -> MaybeHandle<SeqOneByteString> {
-        FactoryBase::<Factory>::new_raw_shared_one_byte_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            length,
-        )
+        FactoryBase::new_raw_shared_one_byte_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>, length)
     }
 
     #[inline]
@@ -4277,10 +4668,7 @@ impl SharedStringPolicy {
         length: u32,
         allocation: AllocationType,
     ) -> MaybeHandle<SeqTwoByteString> {
-        FactoryBase::<Factory>::new_raw_shared_two_byte_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            length,
-        )
+        FactoryBase::new_raw_shared_two_byte_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>, length)
     }
 }
 
@@ -4320,10 +4708,9 @@ where
         return MaybeHandle::new();
     }
     if decoder.utf16_length() == 0 {
-        return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>));
+        return MaybeHandle::from_handle(FactoryBase::<Factory>::empty_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
     synchronization_point!(string_view::of(c"NewStringFromBytes"));
     if decoder.is_one_byte() {
@@ -4332,51 +4719,43 @@ where
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
-            Wtf16Decoder::decode::<u8>(&raw mut decoder, &raw mut codepoint as *mut u8, peek_bytes());
-            return MaybeHandle::from_handle::<String>(
-                FactoryBase::<Factory>::lookup_single_character_string_from_code(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    codepoint[0] as u16,
-                ),
-            );
+            Wtf16Decoder::decode(&raw mut decoder, &raw mut codepoint as *mut u8, peek_bytes());
+            return MaybeHandle::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                codepoint[0] as u16,
+            ));
         }
         // Allocate string.
         let mut result = Handle::<SeqOneByteString>::new();
-        if !<StringPolicy as AllocateOneByteString>::allocate_one_byte_string(
-            isolate,
-            decoder.utf16_length(),
-            allocation,
-        )
-        .to(&raw mut result)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception_4!(
+            &raw mut result,
+            <StringPolicy as AllocateOneByteString>::allocate_one_byte_string(
+                isolate,
+                decoder.utf16_length(),
+                allocation
+            )
+        );
         let no_gc = DisallowGarbageCollection::new();
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.deref().base, allocation));
-        Wtf16Decoder::decode::<u8>(
+        Wtf16Decoder::decode(
             &raw mut decoder,
             SeqOneByteString::get_chars(result.arrow().arrow(), no_gc),
             peek_bytes(),
         );
-        return MaybeHandle::from_handle::<SeqOneByteString>(result);
+        return MaybeHandle::from_handle(result);
     }
     // Allocate string.
     let mut result = Handle::<SeqTwoByteString>::new();
-    if !<StringPolicy as AllocateTwoByteString>::allocate_two_byte_string(isolate, decoder.utf16_length(), allocation)
-        .to(&raw mut result)
-    {
-        return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    assign_return_on_exception_4!(
+        &raw mut result,
+        <StringPolicy as AllocateTwoByteString>::allocate_two_byte_string(isolate, decoder.utf16_length(), allocation)
+    );
     let no_gc = DisallowGarbageCollection::new();
     let _publish_guard =
         rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.deref().base, allocation));
-    Wtf16Decoder::decode::<u16>(
-        &raw mut decoder,
-        SeqTwoByteString::get_chars(result.arrow().arrow(), no_gc),
-        peek_bytes(),
-    );
-    MaybeHandle::from_handle::<SeqTwoByteString>(result)
+    Wtf16Decoder::decode(&raw mut decoder, SeqTwoByteString::get_chars(result.arrow().arrow(), no_gc), peek_bytes());
+    MaybeHandle::from_handle(result)
 }
 
 pub unsafe fn new_string_from_bytes_strict_utf8_decoder<StringPolicy: Copy>(
@@ -4396,10 +4775,9 @@ where
         return MaybeHandle::new();
     }
     if (*decoder).base.utf16_length() == 0 {
-        return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>));
+        return MaybeHandle::from_handle(FactoryBase::<Factory>::empty_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
     synchronization_point!(string_view::of(c"NewStringFromBytes"));
     if (*decoder).base.is_one_byte() {
@@ -4408,35 +4786,32 @@ where
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
-            Utf8DecoderBase::<StrictUtf8Decoder>::decode::<
+            Utf8DecoderBase::decode::<
                 { Utf8DfaDecoder::ACCEPT },
                 Utf8DfaDecoder,
                 { DecoderTraitsStrictUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
             >(
                 decoder as *mut Utf8DecoderBase<StrictUtf8Decoder>, &raw mut codepoint as *mut u8, peek_bytes()
             );
-            return MaybeHandle::from_handle::<String>(
-                FactoryBase::<Factory>::lookup_single_character_string_from_code(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    codepoint[0] as u16,
-                ),
-            );
+            return MaybeHandle::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                codepoint[0] as u16,
+            ));
         }
         // Allocate string.
         let mut result = Handle::<SeqOneByteString>::new();
-        if !<StringPolicy as AllocateOneByteString>::allocate_one_byte_string(
-            isolate,
-            (*decoder).base.utf16_length() as u32,
-            allocation,
-        )
-        .to(&raw mut result)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception_4!(
+            &raw mut result,
+            <StringPolicy as AllocateOneByteString>::allocate_one_byte_string(
+                isolate,
+                (*decoder).base.utf16_length() as u32,
+                allocation
+            )
+        );
         let no_gc = DisallowGarbageCollection::new();
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.deref().base, allocation));
-        Utf8DecoderBase::<StrictUtf8Decoder>::decode::<
+        Utf8DecoderBase::decode::<
             { Utf8DfaDecoder::ACCEPT },
             Utf8DfaDecoder,
             { DecoderTraitsStrictUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -4445,23 +4820,22 @@ where
             SeqOneByteString::get_chars(result.arrow().arrow(), no_gc),
             peek_bytes(),
         );
-        return MaybeHandle::from_handle::<SeqOneByteString>(result);
+        return MaybeHandle::from_handle(result);
     }
     // Allocate string.
     let mut result = Handle::<SeqTwoByteString>::new();
-    if !<StringPolicy as AllocateTwoByteString>::allocate_two_byte_string(
-        isolate,
-        (*decoder).base.utf16_length() as u32,
-        allocation,
-    )
-    .to(&raw mut result)
-    {
-        return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    assign_return_on_exception_4!(
+        &raw mut result,
+        <StringPolicy as AllocateTwoByteString>::allocate_two_byte_string(
+            isolate,
+            (*decoder).base.utf16_length() as u32,
+            allocation
+        )
+    );
     let no_gc = DisallowGarbageCollection::new();
     let _publish_guard =
         rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.deref().base, allocation));
-    Utf8DecoderBase::<StrictUtf8Decoder>::decode_u16::<
+    Utf8DecoderBase::decode_u16::<
         { Utf8DfaDecoder::ACCEPT },
         Utf8DfaDecoder,
         { DecoderTraitsStrictUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -4470,7 +4844,7 @@ where
         SeqTwoByteString::get_chars(result.arrow().arrow(), no_gc),
         peek_bytes(),
     );
-    MaybeHandle::from_handle::<SeqTwoByteString>(result)
+    MaybeHandle::from_handle(result)
 }
 
 pub unsafe fn new_string_from_bytes_utf8_decoder<StringPolicy: Copy>(
@@ -4490,10 +4864,9 @@ where
         return MaybeHandle::new();
     }
     if (*decoder).base.utf16_length() == 0 {
-        return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>));
+        return MaybeHandle::from_handle(FactoryBase::<Factory>::empty_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
     synchronization_point!(string_view::of(c"NewStringFromBytes"));
     if (*decoder).base.is_one_byte() {
@@ -4502,33 +4875,30 @@ where
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
-            Utf8DecoderBase::<Utf8Decoder>::decode::<
+            Utf8DecoderBase::decode::<
                 { Utf8DfaDecoder::ACCEPT },
                 Utf8DfaDecoder,
                 { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
             >(decoder as *mut Utf8DecoderBase<Utf8Decoder>, &raw mut codepoint as *mut u8, peek_bytes());
-            return MaybeHandle::from_handle::<String>(
-                FactoryBase::<Factory>::lookup_single_character_string_from_code(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    codepoint[0] as u16,
-                ),
-            );
+            return MaybeHandle::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                codepoint[0] as u16,
+            ));
         }
         // Allocate string.
         let mut result = Handle::<SeqOneByteString>::new();
-        if !<StringPolicy as AllocateOneByteString>::allocate_one_byte_string(
-            isolate,
-            (*decoder).base.utf16_length() as u32,
-            allocation,
-        )
-        .to(&raw mut result)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception_4!(
+            &raw mut result,
+            <StringPolicy as AllocateOneByteString>::allocate_one_byte_string(
+                isolate,
+                (*decoder).base.utf16_length() as u32,
+                allocation
+            )
+        );
         let no_gc = DisallowGarbageCollection::new();
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.deref().base, allocation));
-        Utf8DecoderBase::<Utf8Decoder>::decode::<
+        Utf8DecoderBase::decode::<
             { Utf8DfaDecoder::ACCEPT },
             Utf8DfaDecoder,
             { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -4537,23 +4907,22 @@ where
             SeqOneByteString::get_chars(result.arrow().arrow(), no_gc),
             peek_bytes(),
         );
-        return MaybeHandle::from_handle::<SeqOneByteString>(result);
+        return MaybeHandle::from_handle(result);
     }
     // Allocate string.
     let mut result = Handle::<SeqTwoByteString>::new();
-    if !<StringPolicy as AllocateTwoByteString>::allocate_two_byte_string(
-        isolate,
-        (*decoder).base.utf16_length() as u32,
-        allocation,
-    )
-    .to(&raw mut result)
-    {
-        return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    assign_return_on_exception_4!(
+        &raw mut result,
+        <StringPolicy as AllocateTwoByteString>::allocate_two_byte_string(
+            isolate,
+            (*decoder).base.utf16_length() as u32,
+            allocation
+        )
+    );
     let no_gc = DisallowGarbageCollection::new();
     let _publish_guard =
         rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.deref().base, allocation));
-    Utf8DecoderBase::<Utf8Decoder>::decode_u16::<
+    Utf8DecoderBase::decode_u16::<
         { Utf8DfaDecoder::ACCEPT },
         Utf8DfaDecoder,
         { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -4562,7 +4931,7 @@ where
         SeqTwoByteString::get_chars(result.arrow().arrow(), no_gc),
         peek_bytes(),
     );
-    MaybeHandle::from_handle::<SeqTwoByteString>(result)
+    MaybeHandle::from_handle(result)
 }
 
 pub unsafe fn new_string_from_bytes_wtf8_decoder<StringPolicy: Copy>(
@@ -4582,10 +4951,9 @@ where
         return MaybeHandle::new();
     }
     if (*decoder).base.utf16_length() == 0 {
-        return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>));
+        return MaybeHandle::from_handle(FactoryBase::<Factory>::empty_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
     synchronization_point!(string_view::of(c"NewStringFromBytes"));
     if (*decoder).base.is_one_byte() {
@@ -4594,33 +4962,30 @@ where
             // data concurrently, causing {Decode()} below to write two bytes now.
             // Appease sanitizers by allocating enough stack space.
             let mut codepoint = rt::room!([u8; 4]);
-            Utf8DecoderBase::<Wtf8Decoder>::decode::<
+            Utf8DecoderBase::decode::<
                 { GeneralizedUtf8DfaDecoder::ACCEPT },
                 GeneralizedUtf8DfaDecoder,
                 { DecoderTraitsWtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
             >(decoder as *mut Utf8DecoderBase<Wtf8Decoder>, &raw mut codepoint as *mut u8, peek_bytes());
-            return MaybeHandle::from_handle::<String>(
-                FactoryBase::<Factory>::lookup_single_character_string_from_code(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    codepoint[0] as u16,
-                ),
-            );
+            return MaybeHandle::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                codepoint[0] as u16,
+            ));
         }
         // Allocate string.
         let mut result = Handle::<SeqOneByteString>::new();
-        if !<StringPolicy as AllocateOneByteString>::allocate_one_byte_string(
-            isolate,
-            (*decoder).base.utf16_length() as u32,
-            allocation,
-        )
-        .to(&raw mut result)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception_4!(
+            &raw mut result,
+            <StringPolicy as AllocateOneByteString>::allocate_one_byte_string(
+                isolate,
+                (*decoder).base.utf16_length() as u32,
+                allocation
+            )
+        );
         let no_gc = DisallowGarbageCollection::new();
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.deref().base, allocation));
-        Utf8DecoderBase::<Wtf8Decoder>::decode::<
+        Utf8DecoderBase::decode::<
             { GeneralizedUtf8DfaDecoder::ACCEPT },
             GeneralizedUtf8DfaDecoder,
             { DecoderTraitsWtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -4629,23 +4994,22 @@ where
             SeqOneByteString::get_chars(result.arrow().arrow(), no_gc),
             peek_bytes(),
         );
-        return MaybeHandle::from_handle::<SeqOneByteString>(result);
+        return MaybeHandle::from_handle(result);
     }
     // Allocate string.
     let mut result = Handle::<SeqTwoByteString>::new();
-    if !<StringPolicy as AllocateTwoByteString>::allocate_two_byte_string(
-        isolate,
-        (*decoder).base.utf16_length() as u32,
-        allocation,
-    )
-    .to(&raw mut result)
-    {
-        return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    assign_return_on_exception_4!(
+        &raw mut result,
+        <StringPolicy as AllocateTwoByteString>::allocate_two_byte_string(
+            isolate,
+            (*decoder).base.utf16_length() as u32,
+            allocation
+        )
+    );
     let no_gc = DisallowGarbageCollection::new();
     let _publish_guard =
         rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.deref().base, allocation));
-    Utf8DecoderBase::<Wtf8Decoder>::decode_u16::<
+    Utf8DecoderBase::decode_u16::<
         { GeneralizedUtf8DfaDecoder::ACCEPT },
         GeneralizedUtf8DfaDecoder,
         { DecoderTraitsWtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -4654,7 +5018,52 @@ where
         SeqTwoByteString::get_chars(result.arrow().arrow(), no_gc),
         peek_bytes(),
     );
-    MaybeHandle::from_handle::<SeqTwoByteString>(result)
+    MaybeHandle::from_handle(result)
+}
+
+impl<StringPolicy: Copy> NewStringFromBytes<StrictUtf8Decoder, StringPolicy> for *mut Isolate
+where
+    StringPolicy: AllocateOneByteString + AllocateTwoByteString,
+{
+    #[inline(always)]
+    unsafe fn new_string_from_bytes(
+        isolate: Self,
+        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
+        allocation: AllocationType,
+        message: MessageTemplate,
+    ) -> MaybeHandle<String> {
+        new_string_from_bytes_strict_utf8_decoder::<StringPolicy>(isolate, peek_bytes, allocation, message)
+    }
+}
+
+impl<StringPolicy: Copy> NewStringFromBytes<Utf8Decoder, StringPolicy> for *mut Isolate
+where
+    StringPolicy: AllocateOneByteString + AllocateTwoByteString,
+{
+    #[inline(always)]
+    unsafe fn new_string_from_bytes(
+        isolate: Self,
+        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
+        allocation: AllocationType,
+        message: MessageTemplate,
+    ) -> MaybeHandle<String> {
+        new_string_from_bytes_utf8_decoder::<StringPolicy>(isolate, peek_bytes, allocation, message)
+    }
+}
+
+impl<StringPolicy: Copy> NewStringFromBytes<Wtf8Decoder, StringPolicy> for *mut Isolate
+where
+    StringPolicy: AllocateOneByteString + AllocateTwoByteString,
+{
+    #[inline(always)]
+    unsafe fn new_string_from_bytes(
+        isolate: Self,
+        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
+        allocation: AllocationType,
+        message: MessageTemplate,
+    ) -> MaybeHandle<String> {
+        new_string_from_bytes_wtf8_decoder::<StringPolicy>(isolate, peek_bytes, allocation, message)
+    }
 }
 
 #[repr(C)]
@@ -4665,36 +5074,44 @@ pub struct StringBuilder {
 
 impl StringBuilder {
     #[inline]
-    pub unsafe fn build(
+    pub unsafe fn build<Decoder: Copy>(
         this: *mut Self,
         isolate: *mut Isolate,
         peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
         allocation: AllocationType,
         message: MessageTemplate,
-    ) -> MaybeHandle<String> {
-        new_string_from_bytes_strict_utf8_decoder::<NonSharedStringPolicy>(isolate, peek_bytes, allocation, message)
+    ) -> MaybeHandle<String>
+    where
+        *mut Isolate: NewStringFromBytes<Decoder, NonSharedStringPolicy>,
+    {
+        <*mut Isolate as NewStringFromBytes<Decoder, NonSharedStringPolicy>>::new_string_from_bytes(
+            isolate, peek_bytes, allocation, message,
+        )
     }
+}
 
-    #[inline]
-    pub unsafe fn build_utf8_decoder(
+pub trait NewStringFromBytes<Decoder, StringPolicy>: Sized {
+    unsafe fn new_string_from_bytes(
+        isolate: *mut Isolate,
+        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
+        allocation: AllocationType,
+        message: MessageTemplate,
+    ) -> MaybeHandle<String>;
+}
+
+impl<Decoder: Copy> Build<Decoder> for StringBuilder
+where
+    *mut Isolate: NewStringFromBytes<Decoder, NonSharedStringPolicy>,
+{
+    #[inline(always)]
+    unsafe fn build(
         this: *mut Self,
         isolate: *mut Isolate,
         peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
         allocation: AllocationType,
         message: MessageTemplate,
     ) -> MaybeHandle<String> {
-        new_string_from_bytes_utf8_decoder::<NonSharedStringPolicy>(isolate, peek_bytes, allocation, message)
-    }
-
-    #[inline]
-    pub unsafe fn build_wtf8_decoder(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
-        allocation: AllocationType,
-        message: MessageTemplate,
-    ) -> MaybeHandle<String> {
-        new_string_from_bytes_wtf8_decoder::<NonSharedStringPolicy>(isolate, peek_bytes, allocation, message)
+        StringBuilder::build::<Decoder>(this, isolate, peek_bytes, allocation, message)
     }
 }
 
@@ -4706,100 +5123,81 @@ pub struct SharedStringBuilder {
 
 impl SharedStringBuilder {
     #[inline]
-    pub unsafe fn build(
+    pub unsafe fn build<Decoder: Copy>(
         this: *mut Self,
         isolate: *mut Isolate,
         peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
         allocation: AllocationType,
         message: MessageTemplate,
-    ) -> MaybeHandle<String> {
-        new_string_from_bytes_strict_utf8_decoder::<SharedStringPolicy>(isolate, peek_bytes, allocation, message)
-    }
-
-    #[inline]
-    pub unsafe fn build_utf8_decoder(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
-        allocation: AllocationType,
-        message: MessageTemplate,
-    ) -> MaybeHandle<String> {
-        new_string_from_bytes_utf8_decoder::<SharedStringPolicy>(isolate, peek_bytes, allocation, message)
-    }
-
-    #[inline]
-    pub unsafe fn build_wtf8_decoder(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
-        allocation: AllocationType,
-        message: MessageTemplate,
-    ) -> MaybeHandle<String> {
-        new_string_from_bytes_wtf8_decoder::<SharedStringPolicy>(isolate, peek_bytes, allocation, message)
+    ) -> MaybeHandle<String>
+    where
+        *mut Isolate: NewStringFromBytes<Decoder, SharedStringPolicy>,
+    {
+        <*mut Isolate as NewStringFromBytes<Decoder, SharedStringPolicy>>::new_string_from_bytes(
+            isolate, peek_bytes, allocation, message,
+        )
     }
 }
 
-pub unsafe fn new_string_from_utf8_variant_shared_string_builder(
-    isolate: *mut Isolate,
-    peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
-    utf8_variant: Utf8Variant,
-    mut string_builder: SharedStringBuilder,
-    allocation: AllocationType,
-) -> MaybeHandle<String> {
-    match utf8_variant {
-        Utf8Variant::LossyUtf8 => SharedStringBuilder::build_utf8_decoder(
-            &raw mut string_builder,
-            isolate,
-            peek_bytes,
-            allocation,
-            MessageTemplate::None,
-        ),
-        Utf8Variant::Utf8 => SharedStringBuilder::build(
-            &raw mut string_builder,
-            isolate,
-            peek_bytes,
-            allocation,
-            MessageTemplate::WasmTrapStringInvalidUtf8,
-        ),
-        Utf8Variant::Utf8NoTrap => {
-            SharedStringBuilder::build(&raw mut string_builder, isolate, peek_bytes, allocation, MessageTemplate::None)
-        }
-        Utf8Variant::Wtf8 => SharedStringBuilder::build_wtf8_decoder(
-            &raw mut string_builder,
-            isolate,
-            peek_bytes,
-            allocation,
-            MessageTemplate::WasmTrapStringInvalidWtf8,
-        ),
+impl<Decoder: Copy> Build<Decoder> for SharedStringBuilder
+where
+    *mut Isolate: NewStringFromBytes<Decoder, SharedStringPolicy>,
+{
+    #[inline(always)]
+    unsafe fn build(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
+        allocation: AllocationType,
+        message: MessageTemplate,
+    ) -> MaybeHandle<String> {
+        SharedStringBuilder::build::<Decoder>(this, isolate, peek_bytes, allocation, message)
     }
 }
 
-pub unsafe fn new_string_from_utf8_variant(
+pub trait Build<Decoder>: Sized {
+    unsafe fn build(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
+        allocation: AllocationType,
+        message: MessageTemplate,
+    ) -> MaybeHandle<String>;
+}
+
+pub unsafe fn new_string_from_utf8_variant<StringBuilder: Copy>(
     isolate: *mut Isolate,
     peek_bytes: impl Fn() -> ConstVector<u8> + Copy,
     utf8_variant: Utf8Variant,
     mut string_builder: StringBuilder,
     allocation: AllocationType,
-) -> MaybeHandle<String> {
+) -> MaybeHandle<String>
+where
+    StringBuilder: Build<Utf8Decoder> + Build<StrictUtf8Decoder> + Build<Wtf8Decoder>,
+{
     match utf8_variant {
-        Utf8Variant::LossyUtf8 => StringBuilder::build_utf8_decoder(
+        Utf8Variant::LossyUtf8 => <StringBuilder as Build<Utf8Decoder>>::build(
             &raw mut string_builder,
             isolate,
             peek_bytes,
             allocation,
             MessageTemplate::None,
         ),
-        Utf8Variant::Utf8 => StringBuilder::build(
+        Utf8Variant::Utf8 => <StringBuilder as Build<StrictUtf8Decoder>>::build(
             &raw mut string_builder,
             isolate,
             peek_bytes,
             allocation,
             MessageTemplate::WasmTrapStringInvalidUtf8,
         ),
-        Utf8Variant::Utf8NoTrap => {
-            StringBuilder::build(&raw mut string_builder, isolate, peek_bytes, allocation, MessageTemplate::None)
-        }
-        Utf8Variant::Wtf8 => StringBuilder::build_wtf8_decoder(
+        Utf8Variant::Utf8NoTrap => <StringBuilder as Build<StrictUtf8Decoder>>::build(
+            &raw mut string_builder,
+            isolate,
+            peek_bytes,
+            allocation,
+            MessageTemplate::None,
+        ),
+        Utf8Variant::Wtf8 => <StringBuilder as Build<Wtf8Decoder>>::build(
             &raw mut string_builder,
             isolate,
             peek_bytes,
@@ -4811,18 +5209,18 @@ pub unsafe fn new_string_from_utf8_variant(
 
 #[inline]
 pub unsafe fn copy_bytes(ret: *mut UniqueArray<u8>, src: *const i8, length: usize) {
-    <UniqueArray<u8>>::new_for_overwrite(ret, length);
+    UniqueArray::new_for_overwrite(ret, length);
     let _copy = rt::guard(ret);
-    relaxed_memcpy(<UniqueArray<u8>>::data(ret) as *mut i8, src, length);
+    relaxed_memcpy(UniqueArray::data(ret) as *mut i8, src, length);
     core::mem::forget(_copy);
 }
 
 #[inline]
 pub unsafe fn copy_code_units(ret: *mut UniqueArray<u16>, src: *const i16, length: usize) {
-    <UniqueArray<u16>>::new_for_overwrite(ret, length);
+    UniqueArray::new_for_overwrite(ret, length);
     let _copy = rt::guard(ret);
     for i in 0..length {
-        let dest = <UniqueArray<u16>>::data(ret).add(i) as *mut i16;
+        let dest = UniqueArray::data(ret).add(i) as *mut i16;
         relaxed_store_i16(dest, relaxed_load_i16(src.add(i)));
     }
     core::mem::forget(_copy);
@@ -4838,25 +5236,25 @@ impl Factory {
         if string.size() > MAX_INT as usize {
             // The Utf8Decode can't handle longer inputs, and we couldn't create
             // strings from them anyway.
-            throw_new_error_4!(Self::isolate(this));
+            throw_new_error_2!(Self::isolate(this), new_invalid_string_length_error());
         }
         rt::scoped!(UniqueArray<u8>, private_copy = <UniqueArray<u8>>::new());
         if config.source_shared() {
             {
                 rt::temp!(t, UniqueArray<u8>);
                 copy_bytes(t.p(), string.data() as *const i8, string.size());
-                <UniqueArray<u8>>::assign(&raw mut private_copy, t.live());
+                UniqueArray::assign(&raw mut private_copy, t.live());
             }
         }
         let private_copy = &raw mut private_copy;
         let peek_bytes = move || -> ConstVector<u8> {
             if config.source_shared() {
-                return ConstVector::from_span_2(<UniqueArray<u8>>::as_span(private_copy));
+                return ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(private_copy));
             }
             string
         };
         if config.dest_shared() {
-            return new_string_from_utf8_variant_shared_string_builder(
+            return new_string_from_utf8_variant(
                 Self::isolate(this),
                 peek_bytes,
                 config.variant(),
@@ -4895,6 +5293,9 @@ impl Factory {
         end: u32,
         config: UnicodeConfig,
     ) -> MaybeDirectHandle<String> {
+        // DCHECK_EQ(sizeof(uint8_t), WasmArray::decode_element_size_from_map(array->map()));
+        rt::dcheck!(start <= end);
+        // DCHECK_LE(end, array->length());
         // {end - start} can never be more than what the Utf8Decoder can handle.
         let length = end.wrapping_sub(start);
         rt::scoped!(UniqueArray<u8>, private_copy = <UniqueArray<u8>>::new());
@@ -4906,19 +5307,19 @@ impl Factory {
                     WasmArray::element_address(array.arrow().arrow().arrow(), start) as *const i8,
                     length as usize,
                 );
-                <UniqueArray<u8>>::assign(&raw mut private_copy, t.live());
+                UniqueArray::assign(&raw mut private_copy, t.live());
             }
         }
         let private_copy = &raw mut private_copy;
         let peek_bytes = move || -> ConstVector<u8> {
             if config.source_shared() {
-                return ConstVector::from_span_2(<UniqueArray<u8>>::as_span(private_copy));
+                return ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(private_copy));
             }
             let contents = WasmArray::element_address(array.arrow().arrow().arrow(), 0) as *const u8;
-            ConstVector::<u8>::with_data(contents.offset(start as isize), length as usize)
+            ConstVector::with_data(contents.offset(start as isize), length as usize)
         };
         if config.dest_shared() {
-            return MaybeDirectHandle::from_maybe_handle(new_string_from_utf8_variant_shared_string_builder(
+            return MaybeDirectHandle::from_maybe_handle(new_string_from_utf8_variant(
                 Self::isolate(this),
                 peek_bytes,
                 config.variant(),
@@ -4943,13 +5344,15 @@ impl Factory {
         utf8_variant: Utf8Variant,
         allocation: AllocationType,
     ) -> MaybeHandle<String> {
+        rt::dcheck!(start <= end);
+        // DCHECK_LE(end, array->ulength().value());
         // {end - start} can never be more than what the Utf8Decoder can handle.
         const { assert!(MAX_LENGTH <= MAX_INT as u32) };
         let peek_bytes = move || -> ConstVector<u8> {
             let contents = <PrimitiveArrayBase<ByteArray, u8>>::begin(
                 array.arrow().arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
             ) as *const u8;
-            ConstVector::<u8>::with_data(contents.offset(start as isize), end.wrapping_sub(start) as usize)
+            ConstVector::with_data(contents.offset(start as isize), end.wrapping_sub(start) as usize)
         };
         new_string_from_utf8_variant(
             Self::isolate(this),
@@ -4973,6 +5376,7 @@ impl Wtf16Decoder {
     pub unsafe fn new(data: ConstVector<u16>) -> Self {
         let mut this = Self { length: data.size() as u32, is_one_byte: false };
         this.is_one_byte = String::is_one_byte(data.begin(), this.length);
+        // DCHECK_LE(data.size(), String::MAX_LENGTH);
         this
     }
 
@@ -5006,10 +5410,13 @@ impl Factory {
         end: u32,
         config: UnicodeConfig,
     ) -> MaybeDirectHandle<String> {
+        // DCHECK_EQ(sizeof(uint16_t), WasmArray::decode_element_size_from_map(array->map()));
+        rt::dcheck!(start <= end);
+        // DCHECK_LE(end, array->length());
         // {end - start} can never be more than what the Utf8Decoder can handle.
         let length = end.wrapping_sub(start);
         if length > String::MAX_LENGTH {
-            throw_new_error_3!(Self::isolate(this));
+            throw_new_error!(Self::isolate(this), new_invalid_string_length_error());
         }
         rt::scoped!(UniqueArray<u16>, private_copy = <UniqueArray<u16>>::new());
         if config.source_shared() {
@@ -5020,16 +5427,16 @@ impl Factory {
                     WasmArray::element_address(array.arrow().arrow().arrow(), start) as *const i16,
                     length as usize,
                 );
-                <UniqueArray<u16>>::assign(&raw mut private_copy, t.live());
+                UniqueArray::assign(&raw mut private_copy, t.live());
             }
         }
         let private_copy = &raw mut private_copy;
         let peek_bytes = move || -> ConstVector<u16> {
             if config.source_shared() {
-                return ConstVector::from_span_2(<UniqueArray<u16>>::as_span(private_copy));
+                return ConstVector::from_span_2(UniqueArray::as_span(private_copy));
             }
             let contents = WasmArray::element_address(array.arrow().arrow().arrow(), 0) as *const u16;
-            ConstVector::<u16>::with_data(contents.offset(start as isize), length as usize)
+            ConstVector::with_data(contents.offset(start as isize), length as usize)
         };
         if config.dest_shared() {
             return MaybeDirectHandle::from_maybe_handle(new_string_from_bytes::<SharedStringPolicy>(
@@ -5052,6 +5459,10 @@ impl Factory {
         left: DirectHandle<String>,
         right: DirectHandle<String>,
     ) -> MaybeDirectHandle<String> {
+        // DCHECK(left->is_flat());
+        // DCHECK(HeapLayout::in_any_shared_space(*left));
+        // DCHECK(right->is_flat());
+        // DCHECK(HeapLayout::in_any_shared_space(*right));
         let left_length = String::length(left.arrow().arrow().arrow());
         let right_length = String::length(right.arrow().arrow().arrow());
         if left_length == 0 {
@@ -5062,14 +5473,13 @@ impl Factory {
         }
         let length = left_length.wrapping_add(right_length);
         if length > String::MAX_LENGTH {
-            throw_new_error_3!(Self::isolate(this));
+            throw_new_error!(Self::isolate(this), new_invalid_string_length_error());
         }
         let one_byte_repr = String::is_one_byte_representation(left.arrow().arrow().arrow())
             && String::is_one_byte_representation(right.arrow().arrow().arrow());
         if one_byte_repr {
-            let result = DirectHandle::<SeqOneByteString>::from_handle(
-                FactoryBase::<Self>::new_raw_shared_one_byte_string(this as *mut FactoryBase<Self>, length)
-                    .to_handle_checked(),
+            let result = DirectHandle::from_handle(
+                FactoryBase::new_raw_shared_one_byte_string(this as *mut FactoryBase<Self>, length).to_handle_checked(),
             );
             let no_gc = DisallowGarbageCollection::new();
             let _publish_guard =
@@ -5097,9 +5507,8 @@ impl Factory {
             copy_chars_u8_u8(dest.offset(left_length as isize), src, right_length as usize);
             MaybeDirectHandle::<String>::from_direct_handle_seq_one_byte_string(result)
         } else {
-            let result = DirectHandle::<SeqTwoByteString>::from_handle(
-                FactoryBase::<Self>::new_raw_shared_two_byte_string(this as *mut FactoryBase<Self>, length)
-                    .to_handle_checked(),
+            let result = DirectHandle::from_handle(
+                FactoryBase::new_raw_shared_two_byte_string(this as *mut FactoryBase<Self>, length).to_handle_checked(),
             );
             let no_gc = DisallowGarbageCollection::new();
             rt::scoped!(
@@ -5111,8 +5520,8 @@ impl Factory {
                 no_gc,
                 &raw const access_guard,
             );
-            String::write_to_flat_with_access_guard::<u16>(left.deref(), dest, 0, left_length, &raw const access_guard);
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(left.deref(), dest, 0, left_length, &raw const access_guard);
+            String::write_to_flat_with_access_guard(
                 right.deref(),
                 dest.offset(left_length as isize),
                 0,
@@ -5129,49 +5538,46 @@ impl Factory {
         length: u32,
         allocation: AllocationType,
     ) -> MaybeHandle<String> {
+        rt::dcheck!(!matches!(allocation, AllocationType::ReadOnly));
         if length == 0 {
-            return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Self>::empty_string(
-                this as *mut FactoryBase<Self>,
-            ));
+            return MaybeHandle::from_handle(FactoryBase::<Self>::empty_string(this as *mut FactoryBase<Self>));
         }
         if String::is_one_byte(string, length) {
             if length == 1 {
-                return MaybeHandle::from_handle::<String>(
-                    FactoryBase::<Self>::lookup_single_character_string_from_code(
-                        this as *mut FactoryBase<Self>,
-                        *string.add(0),
-                    ),
-                );
+                return MaybeHandle::from_handle(FactoryBase::<Self>::lookup_single_character_string_from_code(
+                    this as *mut FactoryBase<Self>,
+                    *string.add(0),
+                ));
             }
             let mut result = Handle::<SeqOneByteString>::new();
-            if !FactoryBase::<Self>::new_raw_one_byte_string(
-                this as *mut FactoryBase<Self>,
-                length,
-                allocation,
-                AllocationHint::new(),
-            )
-            .to(&raw mut result)
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception_4!(
+                &raw mut result,
+                FactoryBase::new_raw_one_byte_string(
+                    this as *mut FactoryBase<Self>,
+                    length,
+                    allocation,
+                    AllocationHint::new()
+                )
+            );
             let no_gc = DisallowGarbageCollection::new();
             copy_chars_u16_u8(SeqOneByteString::get_chars(result.arrow().arrow(), no_gc), string, length as usize);
-            MaybeHandle::<String>::from_handle::<SeqOneByteString>(result)
+            MaybeHandle::<String>::from_handle(result)
         } else {
             let mut result = Handle::<SeqTwoByteString>::new();
-            if !FactoryBase::<Self>::new_raw_two_byte_string(
-                this as *mut FactoryBase<Self>,
-                length,
-                allocation,
-                AllocationHint::new(),
-            )
-            .to(&raw mut result)
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception_4!(
+                &raw mut result,
+                FactoryBase::new_raw_two_byte_string(
+                    this as *mut FactoryBase<Self>,
+                    length,
+                    allocation,
+                    AllocationHint::new()
+                )
+            );
             let no_gc = DisallowGarbageCollection::new();
             copy_chars_u16_u16(SeqTwoByteString::get_chars(result.arrow().arrow(), no_gc), string, length as usize);
-            MaybeHandle::<String>::from_handle::<SeqTwoByteString>(result)
+            MaybeHandle::<String>::from_handle(result)
         }
     }
 
@@ -5181,7 +5587,7 @@ impl Factory {
         allocation: AllocationType,
     ) -> MaybeHandle<String> {
         if string.size() > String::MAX_LENGTH as usize {
-            throw_new_error_4!(Self::isolate(this));
+            throw_new_error_2!(Self::isolate(this), new_invalid_string_length_error());
         }
         Self::new_string_from_two_byte_ptr(this, string.begin(), string.size() as u32, allocation)
     }
@@ -5191,13 +5597,13 @@ impl Factory {
         string: *const ZoneVector<u16>,
         allocation: AllocationType,
     ) -> MaybeDirectHandle<String> {
-        if ZoneVector::<u16>::size(string) > String::MAX_LENGTH as usize {
-            throw_new_error_3!(Self::isolate(this));
+        if ZoneVector::size(string) > String::MAX_LENGTH as usize {
+            throw_new_error!(Self::isolate(this), new_invalid_string_length_error());
         }
         MaybeDirectHandle::from_maybe_handle(Self::new_string_from_two_byte_ptr(
             this,
-            ZoneVector::<u16>::data(string),
-            ZoneVector::<u16>::size(string) as u32,
+            ZoneVector::data(string),
+            ZoneVector::size(string) as u32,
             allocation,
         ))
     }
@@ -5210,20 +5616,20 @@ impl Factory {
         config: UnicodeConfig,
     ) -> MaybeDirectHandle<String> {
         if str_.size() > String::MAX_LENGTH as usize {
-            throw_new_error_3!(Self::isolate(this));
+            throw_new_error!(Self::isolate(this), new_invalid_string_length_error());
         }
         rt::scoped!(UniqueArray<u16>, private_copy = <UniqueArray<u16>>::new());
         if config.source_shared() {
             {
                 rt::temp!(t, UniqueArray<u16>);
                 copy_code_units(t.p(), str_.data() as *const i16, str_.size());
-                <UniqueArray<u16>>::assign(&raw mut private_copy, t.live());
+                UniqueArray::assign(&raw mut private_copy, t.live());
             }
         }
         let private_copy = &raw mut private_copy;
         let peek_bytes = move || -> ConstVector<u16> {
             if config.source_shared() {
-                return ConstVector::from_span_2(<UniqueArray<u16>>::as_span(private_copy));
+                return ConstVector::from_span_2(UniqueArray::as_span(private_copy));
             }
             str_
         };
@@ -5253,45 +5659,35 @@ impl Factory {
         hash_field: u32,
         known_one_byte_content: bool,
     ) -> DirectHandle<InternalizedString> {
+        // DCHECK_IMPLIES(string->is_one_byte_representation(), known_one_byte_content);
         if known_one_byte_content {
-            let result = DirectHandle::<SeqOneByteString>::from_handle(
-                FactoryBase::<Self>::allocate_raw_one_byte_internalized_string::<Isolate>(
-                    this as *mut FactoryBase<Self>,
-                    len,
-                    hash_field,
-                ),
-            );
+            let result = DirectHandle::from_handle(FactoryBase::<Self>::allocate_raw_one_byte_internalized_string::<
+                Isolate,
+            >(this as *mut FactoryBase<Self>, len, hash_field));
             let no_gc = DisallowGarbageCollection::new();
-            String::write_to_flat::<u8>(
+            String::write_to_flat(
                 string.deref(),
                 SeqOneByteString::get_chars(result.arrow().arrow().arrow(), no_gc),
                 0,
                 len as u32,
             );
-            return cast::<
-                DirectHandle<SeqOneByteString>,
-                DirectHandle<InternalizedString>,
-                InternalizedString,
-                SeqOneByteString,
-            >(result);
+            return cast::<InternalizedString, SeqOneByteString, _, _>(result);
         }
-        let result = DirectHandle::<SeqTwoByteString>::from_handle(
-            FactoryBase::<Self>::allocate_raw_two_byte_internalized_string::<Isolate>(
+        let result =
+            DirectHandle::from_handle(FactoryBase::<Self>::allocate_raw_two_byte_internalized_string::<Isolate>(
                 this as *mut FactoryBase<Self>,
                 len,
                 hash_field,
-            ),
-        );
+            ));
         let no_gc = DisallowGarbageCollection::new();
-        String::write_to_flat::<u16>(
+        String::write_to_flat(
             string.deref(),
             SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc),
             0,
             len as u32,
         );
-        cast::<DirectHandle<SeqTwoByteString>, DirectHandle<InternalizedString>, InternalizedString, SeqTwoByteString>(
-            result,
-        )
+        // DCHECK(!String::is_one_byte(result->GetChars(no_gc), len));
+        cast::<InternalizedString, SeqTwoByteString, _, _>(result)
     }
 
     /// Compute the internalization strategy for the input string.
@@ -5328,27 +5724,29 @@ impl Factory {
         }
         // If the string table is shared, we need to copy if the string is not already
         // in the shared heap.
-        if FlagValues::SHARED_STRING_TABLE.to_bool() && !HeapLayout::in_any_shared_space(string.deref().base) {
+        if FlagValues::SHARED_STRING_TABLE.to_value() && !HeapLayout::in_any_shared_space(string.deref().base) {
             return StringTransitionStrategy::Copy;
         }
         // If the string table is not shared and the string is in shared space, we
         // need to copy the string to the local heap.
-        if !FlagValues::SHARED_STRING_TABLE.to_bool() && HeapLayout::in_any_shared_space(string.deref().base) {
+        if !FlagValues::SHARED_STRING_TABLE.to_value() && HeapLayout::in_any_shared_space(string.deref().base) {
+            // DCHECK(v8_flags.shared_strings);
             return StringTransitionStrategy::Copy;
         }
+        rt::dcheck!(!internalized_map.is_null());
         // This method may be called concurrently, so snapshot the map from the input
         // string instead of the calling IsType methods on HeapObject, which would
         // reload the map each time.
         let map = HeapObject::map(string.arrow().arrow().arrow() as *const HeapObject);
         *internalized_map =
-            FactoryBase::<Self>::get_in_place_internalized_string_map::<Isolate>(this as *mut FactoryBase<Self>, map);
+            FactoryBase::get_in_place_internalized_string_map::<Isolate>(this as *mut FactoryBase<Self>, map);
         if !(*internalized_map).is_null() {
             // The map says 2-byte but the caller verified the content fits in one
             // byte; fall back to Copy so new_internalized_string_impl can allocate a
             // one-byte internalized string. Otherwise the in-place map swap would
             // lock the wider representation in for the lifetime of the intern entry.
             if known_one_byte_content && !is_one_byte_string_map(map) {
-                *internalized_map = MaybeDirectHandle::<Map>::new();
+                *internalized_map = MaybeDirectHandle::new();
                 return StringTransitionStrategy::Copy;
             }
             return StringTransitionStrategy::InPlace;
@@ -5374,10 +5772,12 @@ impl Factory {
         string: DirectHandle<String>,
         shared_map: *mut MaybeDirectHandle<Map>,
     ) -> StringTransitionStrategy {
+        // DCHECK(v8_flags.shared_strings);
         // TODO(pthier): Avoid copying LO-space strings. Update page flags instead.
         if !HeapLayout::in_any_shared_space(string.deref().base) {
             return StringTransitionStrategy::Copy;
         }
+        rt::dcheck!(!shared_map.is_null());
         let instance_type =
             Map::instance_type(HeapObject::map(string.arrow().arrow().arrow() as *const HeapObject).arrow());
         if is_shared_string(instance_type) {
@@ -5385,40 +5785,40 @@ impl Factory {
         }
         match instance_type {
             instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
-                *shared_map = MaybeDirectHandle::<Map>::from_handle::<Map>(
-                    FactoryBase::<Self>::shared_seq_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>),
-                );
+                *shared_map = MaybeDirectHandle::from_handle(FactoryBase::shared_seq_two_byte_string_map::<Isolate>(
+                    this as *mut FactoryBase<Self>,
+                ));
                 StringTransitionStrategy::InPlace
             }
             instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
-                *shared_map = MaybeDirectHandle::<Map>::from_handle::<Map>(
-                    FactoryBase::<Self>::shared_seq_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>),
-                );
+                *shared_map = MaybeDirectHandle::from_handle(FactoryBase::shared_seq_one_byte_string_map::<Isolate>(
+                    this as *mut FactoryBase<Self>,
+                ));
                 StringTransitionStrategy::InPlace
             }
             instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
-                *shared_map = MaybeDirectHandle::<Map>::from_handle::<Map>(
-                    FactoryBase::<Self>::shared_external_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>),
+                *shared_map = MaybeDirectHandle::from_handle(
+                    FactoryBase::shared_external_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>),
                 );
                 StringTransitionStrategy::InPlace
             }
             instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
-                *shared_map = MaybeDirectHandle::<Map>::from_handle::<Map>(
-                    FactoryBase::<Self>::shared_external_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>),
+                *shared_map = MaybeDirectHandle::from_handle(
+                    FactoryBase::shared_external_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>),
                 );
                 StringTransitionStrategy::InPlace
             }
             instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-                *shared_map = MaybeDirectHandle::<Map>::from_handle::<Map>(
-                    FactoryBase::<Self>::shared_uncached_external_two_byte_string_map::<Isolate>(
+                *shared_map = MaybeDirectHandle::from_handle(
+                    FactoryBase::shared_uncached_external_two_byte_string_map::<Isolate>(
                         this as *mut FactoryBase<Self>,
                     ),
                 );
                 StringTransitionStrategy::InPlace
             }
             instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-                *shared_map = MaybeDirectHandle::<Map>::from_handle::<Map>(
-                    FactoryBase::<Self>::shared_uncached_external_one_byte_string_map::<Isolate>(
+                *shared_map = MaybeDirectHandle::from_handle(
+                    FactoryBase::shared_uncached_external_one_byte_string_map::<Isolate>(
                         this as *mut FactoryBase<Self>,
                     ),
                 );
@@ -5431,8 +5831,12 @@ impl Factory {
     /// Create or lookup a single character string made up of a utf16 surrogate
     /// pair.
     pub unsafe fn new_surrogate_pair_string(this: *mut Self, lead: u16, trail: u16) -> DirectHandle<String> {
-        let str_ = DirectHandle::<SeqTwoByteString>::from_handle(
-            FactoryBase::<Self>::new_raw_two_byte_string(
+        rt::dcheck!(lead >= 0xD800);
+        rt::dcheck!(lead <= 0xDBFF);
+        rt::dcheck!(trail >= 0xDC00);
+        rt::dcheck!(trail <= 0xDFFF);
+        let str_ = DirectHandle::from_handle(
+            FactoryBase::new_raw_two_byte_string(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Self>,
                 2,
                 AllocationType::Young,
@@ -5455,6 +5859,8 @@ impl Factory {
         begin: u32,
         length: u32,
     ) -> Handle<String> {
+        // DCHECK(str->is_flat());  // Callers must flatten.
+        rt::dcheck!(length > 0); // Callers must handle empty string.
         let one_byte: bool = {
             let no_gc = DisallowGarbageCollection::new();
             let mut flat = rt::room!(FlatContent);
@@ -5466,7 +5872,7 @@ impl Factory {
             }
         };
         if one_byte {
-            let result = FactoryBase::<Self>::new_raw_one_byte_string(
+            let result = FactoryBase::new_raw_one_byte_string(
                 this as *mut FactoryBase<Self>,
                 length,
                 AllocationType::Young,
@@ -5475,10 +5881,10 @@ impl Factory {
             .to_handle_checked();
             let no_gc = DisallowGarbageCollection::new();
             let dest = SeqOneByteString::get_chars(result.arrow().arrow(), no_gc);
-            String::write_to_flat::<u8>(str_.deref(), dest, begin, length);
-            Handle::<String>::from_handle::<SeqOneByteString>(result)
+            String::write_to_flat(str_.deref(), dest, begin, length);
+            Handle::<String>::from_handle(result)
         } else {
-            let result = FactoryBase::<Self>::new_raw_two_byte_string(
+            let result = FactoryBase::new_raw_two_byte_string(
                 this as *mut FactoryBase<Self>,
                 length,
                 AllocationType::Young,
@@ -5487,8 +5893,8 @@ impl Factory {
             .to_handle_checked();
             let no_gc = DisallowGarbageCollection::new();
             let dest = SeqTwoByteString::get_chars(result.arrow().arrow(), no_gc);
-            String::write_to_flat::<u16>(str_.deref(), dest, begin, length);
-            Handle::<String>::from_handle::<SeqTwoByteString>(result)
+            String::write_to_flat(str_.deref(), dest, begin, length);
+            Handle::<String>::from_handle(result)
         }
     }
 
@@ -5499,6 +5905,8 @@ impl Factory {
         begin: u32,
         length: u32,
     ) -> Handle<String> {
+        // DCHECK(str->is_flat());  // Callers must flatten.
+        rt::dcheck!(length > 0); // Callers must handle empty string.
         let one_byte: bool = {
             let no_gc = DisallowGarbageCollection::new();
             let mut flat = rt::room!(FlatContent);
@@ -5510,23 +5918,23 @@ impl Factory {
             }
         };
         if one_byte {
-            let result = FactoryBase::<Self>::new_raw_shared_one_byte_string(this as *mut FactoryBase<Self>, length)
-                .to_handle_checked();
+            let result =
+                FactoryBase::new_raw_shared_one_byte_string(this as *mut FactoryBase<Self>, length).to_handle_checked();
             let no_gc = DisallowGarbageCollection::new();
             let _publish_guard =
                 rt::scoped(SharedObjectConditionalSafePublishGuard::new(result.deref().base, SharedFlag::new(true)));
             let dest = SeqOneByteString::get_chars(result.arrow().arrow(), no_gc);
-            String::write_to_flat::<u8>(str_.deref(), dest, begin, length);
-            Handle::<String>::from_handle::<SeqOneByteString>(result)
+            String::write_to_flat(str_.deref(), dest, begin, length);
+            Handle::<String>::from_handle(result)
         } else {
-            let result = FactoryBase::<Self>::new_raw_shared_two_byte_string(this as *mut FactoryBase<Self>, length)
-                .to_handle_checked();
+            let result =
+                FactoryBase::new_raw_shared_two_byte_string(this as *mut FactoryBase<Self>, length).to_handle_checked();
             let no_gc = DisallowGarbageCollection::new();
             let _publish_guard =
                 rt::scoped(SharedObjectConditionalSafePublishGuard::new(result.deref().base, SharedFlag::new(true)));
             let dest = SeqTwoByteString::get_chars(result.arrow().arrow(), no_gc);
-            String::write_to_flat::<u16>(str_.deref(), dest, begin, length);
-            Handle::<String>::from_handle::<SeqTwoByteString>(result)
+            String::write_to_flat(str_.deref(), dest, begin, length);
+            Handle::<String>::from_handle(result)
         }
     }
 
@@ -5537,11 +5945,11 @@ impl Factory {
         begin: u32,
         end: u32,
     ) -> Handle<String> {
-        str_ = String::flatten_isolate_string_direct_handle(Self::isolate(this), str_, AllocationType::Young);
+        // DCHECK_LE(begin, str->length());
+        // DCHECK_LE(end, str->length());
+        str_ = String::flatten_isolate::<_, DirectHandle<ConsString>>(Self::isolate(this), str_, AllocationType::Young);
         if begin >= end {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<Self>::empty_string(
-                this as *mut FactoryBase<Self>,
-            ));
+            return Handle::from_handle(FactoryBase::<Self>::empty_string(this as *mut FactoryBase<Self>));
         }
         let length = end.wrapping_sub(begin);
         if length == 1 {
@@ -5562,44 +5970,42 @@ impl Factory {
                 c2,
             );
         }
-        if !FlagValues::STRING_SLICES.to_bool() || length < SlicedString::MIN_LENGTH {
+        if !FlagValues::STRING_SLICES.to_value() || length < SlicedString::MIN_LENGTH {
             return Self::new_copied_substring(this, str_, begin, length);
         }
         let mut offset = begin as i32;
         if is_sliced_string_heap_object(str_.deref().base) {
-            let slice = cast::<DirectHandle<String>, DirectHandle<SlicedString>, SlicedString, String>(str_);
-            str_ = direct_handle_tagged::<Tagged<String>, String>(
+            let slice = cast::<SlicedString, String, _, DirectHandle<SlicedString>>(str_);
+            str_ = direct_handle_tagged::<String, Tagged<String>>(
                 SlicedString::parent(slice.arrow().arrow().arrow()),
                 Self::isolate(this),
             );
             offset = offset.wrapping_add(SlicedString::offset(slice.arrow().arrow().arrow()));
         }
         if is_thin_string_heap_object(str_.deref().base) {
-            let thin = cast::<DirectHandle<String>, DirectHandle<ThinString>, ThinString, String>(str_);
+            let thin = cast::<ThinString, String, _, DirectHandle<ThinString>>(str_);
             str_ = DirectHandle::<String>::from_direct_handle_internalized_string(direct_handle_tagged::<
-                Tagged<InternalizedString>,
                 InternalizedString,
+                Tagged<InternalizedString>,
             >(
                 ThinString::actual(thin.arrow().arrow().arrow()),
                 Self::isolate(this),
             ));
         }
+        // DCHECK(is_seq_string(*str) || is_external_string(*str));
         let map =
             DirectHandle::<Map>::from_handle(if String::is_one_byte_representation(str_.arrow().arrow().arrow()) {
-                FactoryBase::<Self>::sliced_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
+                FactoryBase::sliced_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
             } else {
-                FactoryBase::<Self>::sliced_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
+                FactoryBase::sliced_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
             });
-        let slice = cast::<TaggedHeapObject, Tagged<SlicedString>, SlicedString, HeapObject>(Self::make(
-            this,
-            map,
-            AllocationType::Young,
-        ));
+        let slice =
+            cast::<SlicedString, HeapObject, _, Tagged<SlicedString>>(Self::make(this, map, AllocationType::Young));
         Name::set_raw_hash_field(slice.arrow() as *mut Name, Name::EMPTY_HASH_FIELD as u32);
         String::set_length(slice.arrow() as *mut String, length);
         SlicedString::set_parent(slice.arrow(), str_.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         SlicedString::set_offset(slice.arrow(), offset);
-        Handle::from_handle::<SlicedString>(handle::<Tagged<SlicedString>, SlicedString>(slice, Self::isolate(this)))
+        Handle::from_handle(handle::<SlicedString, Tagged<SlicedString>>(slice, Self::isolate(this)))
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -5614,24 +6020,24 @@ impl Factory {
     ) -> MaybeHandle<String> {
         let length = ExternalOneByteStringResource::length(resource);
         if length > String::MAX_LENGTH as usize {
-            throw_new_error_4!(Self::isolate(this));
+            throw_new_error_2!(Self::isolate(this), new_invalid_string_length_error());
         }
         if length == 0 {
-            return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Self>::empty_string(
-                this as *mut FactoryBase<Self>,
-            ));
+            return MaybeHandle::from_handle(FactoryBase::<Self>::empty_string(this as *mut FactoryBase<Self>));
         }
         let map = DirectHandle::<Map>::from_handle(
             if ExternalStringResourceBase::dyn_is_cacheable(resource as *const ExternalStringResourceBase) {
-                FactoryBase::<Self>::external_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
+                FactoryBase::external_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
             } else {
-                FactoryBase::<Self>::uncached_external_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
+                FactoryBase::uncached_external_one_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
             },
         );
         let wrapper = ExternalStringResourceWrapper::make(Self::isolate(this));
-        let external_string = cast::<TaggedHeapObject, Tagged<ExternalOneByteString>, ExternalOneByteString, HeapObject>(
-            Self::make(this, map, AllocationType::Old),
-        );
+        let external_string = cast::<ExternalOneByteString, HeapObject, _, Tagged<ExternalOneByteString>>(Self::make(
+            this,
+            map,
+            AllocationType::Old,
+        ));
         ExternalString::init_pointer_table_fields(external_string.arrow() as *mut ExternalString, Self::isolate(this));
         String::set_length(external_string.arrow() as *mut String, length as u32);
         Name::set_raw_hash_field(external_string.arrow() as *mut Name, Name::EMPTY_HASH_FIELD as u32);
@@ -5641,12 +6047,9 @@ impl Factory {
             Self::isolate(this),
             wrapper,
         );
-        Heap::register_external_string(
-            Isolate::heap_mut(Self::isolate(this)),
-            <Tagged<String>>::from_tagged::<ExternalOneByteString>(external_string),
-        );
-        MaybeHandle::from_handle::<String>(Handle::<String>::with_object(
-            <Tagged<String>>::from_tagged::<ExternalOneByteString>(external_string),
+        Heap::register_external_string(Isolate::heap_mut(Self::isolate(this)), Tagged::from_tagged(external_string));
+        MaybeHandle::from_handle(Handle::with_object(
+            <Tagged<String>>::from_tagged(external_string),
             Self::isolate(this),
         ))
     }
@@ -5658,63 +6061,54 @@ impl Factory {
     ) -> MaybeHandle<String> {
         let length = ExternalStringResource::length(resource);
         if length > String::MAX_LENGTH as usize {
-            throw_new_error_4!(Self::isolate(this));
+            throw_new_error_2!(Self::isolate(this), new_invalid_string_length_error());
         }
         if length == 0 {
-            return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Self>::empty_string(
-                this as *mut FactoryBase<Self>,
-            ));
+            return MaybeHandle::from_handle(FactoryBase::<Self>::empty_string(this as *mut FactoryBase<Self>));
         }
         let map = DirectHandle::<Map>::from_handle(
             if ExternalStringResourceBase::dyn_is_cacheable(resource as *const ExternalStringResourceBase) {
-                FactoryBase::<Self>::external_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
+                FactoryBase::external_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
             } else {
-                FactoryBase::<Self>::uncached_external_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
+                FactoryBase::uncached_external_two_byte_string_map::<Isolate>(this as *mut FactoryBase<Self>)
             },
         );
         let wrapper = ExternalStringResourceWrapper::make(Self::isolate(this));
-        let string = cast::<TaggedHeapObject, Tagged<ExternalTwoByteString>, ExternalTwoByteString, HeapObject>(
-            Self::make(this, map, AllocationType::Old),
-        );
+        let string = cast::<ExternalTwoByteString, HeapObject, _, Tagged<ExternalTwoByteString>>(Self::make(
+            this,
+            map,
+            AllocationType::Old,
+        ));
         ExternalString::init_pointer_table_fields(string.arrow() as *mut ExternalString, Self::isolate(this));
         String::set_length(string.arrow() as *mut String, length as u32);
         Name::set_raw_hash_field(string.arrow() as *mut Name, Name::EMPTY_HASH_FIELD as u32);
         ExternalStringResourceWrapper::set_resource(wrapper, resource as *mut ExternalStringResourceBase);
         ExternalString::set_resource_wrapper(string.arrow() as *mut ExternalString, Self::isolate(this), wrapper);
-        Heap::register_external_string(
-            Isolate::heap_mut(Self::isolate(this)),
-            <Tagged<String>>::from_tagged::<ExternalTwoByteString>(string),
-        );
-        MaybeHandle::from_handle::<ExternalTwoByteString>(Handle::<ExternalTwoByteString>::with_object(
-            string,
-            Self::isolate(this),
-        ))
+        Heap::register_external_string(Isolate::heap_mut(Self::isolate(this)), Tagged::from_tagged(string));
+        MaybeHandle::from_handle(Handle::with_object(string, Self::isolate(this)))
     }
 
     pub unsafe fn new_js_string_iterator(this: *mut Self, string: Handle<String>) -> DirectHandle<JSStringIterator> {
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             Context::initial_string_iterator_map(
                 Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context
             ),
             Self::isolate(this),
         );
-        let flat_string = DirectHandle::<String>::from_handle(String::flatten_isolate_string_handle(
+        let flat_string = DirectHandle::from_handle(String::flatten_isolate::<_, Handle<ConsString>>(
             Self::isolate(this),
             string,
             AllocationType::Young,
         ));
-        let iterator = DirectHandle::<JSStringIterator>::from_handle(cast::<
-            Handle<JSObject>,
-            Handle<JSStringIterator>,
-            JSStringIterator,
-            JSObject,
-        >(Self::new_js_object_from_map(
-            this,
-            map,
-            AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        )));
+        let iterator = DirectHandle::from_handle(cast::<JSStringIterator, JSObject, _, Handle<JSStringIterator>>(
+            Self::new_js_object_from_map(
+                this,
+                map,
+                AllocationType::Young,
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+            ),
+        ));
         let raw = iterator.deref();
         JSStringIterator::set_string(raw.arrow(), flat_string.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         JSStringIterator::set_index(raw.arrow(), 0);
@@ -5726,18 +6120,18 @@ impl Factory {
         kind: PrivateSymbolKind,
         allocation: AllocationType,
     ) -> Tagged<Symbol> {
+        rt::dcheck!(!matches!(allocation, AllocationType::Young));
         // Statically ensure that it is safe to allocate symbols in paged spaces.
         const { assert!(size_of::<Symbol>() <= MAX_REGULAR_HEAP_OBJECT_SIZE as usize) };
-        let symbol = cast::<TaggedHeapObject, Tagged<Symbol>, Symbol, HeapObject>(
-            FactoryBase::<Self>::allocate_raw_with_immortal_map(
+        let symbol =
+            cast::<Symbol, HeapObject, _, Tagged<Symbol>>(FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 size_of::<Symbol>() as i32,
                 allocation,
-                <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).symbol_map()),
+                Tagged::from_tagged_read_only(Self::read_only_roots(this).symbol_map()),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
-            ),
-        );
+            ));
         // Generate a random hash value.
         let hash = Isolate::generate_identity_hash(Self::isolate(this), BitField::<u32, 2, 30, u32>::MAX);
         Name::set_raw_hash_field(
@@ -5747,18 +6141,16 @@ impl Factory {
         if ReadOnlyHeap::roots_init_complete(Isolate::read_only_heap(Self::isolate(this))) {
             Symbol::set_description(
                 symbol.arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged_read_only::<Undefined>(
-                    Self::read_only_roots(this).undefined_value(),
-                ),
+                TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
         } else {
             // Can't use setter during bootstrapping as its typecheck tries to access
             // the roots table before it is initialized.
-            <TaggedMember<Union<String, Undefined>>>::store_heap_object_ptr(
+            TaggedMember::store_heap_object_ptr(
                 &raw mut (*symbol.arrow()).description,
                 symbol.deref() as *mut HeapObject,
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged_read_only::<Undefined>(
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged_read_only(
                     Self::read_only_roots(this).undefined_value(),
                 ),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -5771,35 +6163,36 @@ impl Factory {
 
     /// Create a symbol in old or read-only space.
     pub unsafe fn new_symbol(this: *mut Self, allocation: AllocationType) -> Handle<Symbol> {
-        handle::<Tagged<Symbol>, Symbol>(
+        handle::<Symbol, Tagged<Symbol>>(
             Self::new_symbol_internal(this, PrivateSymbolKind::Public, allocation),
             Self::isolate(this),
         )
     }
 
     pub unsafe fn new_private_symbol(this: *mut Self, allocation: AllocationType) -> Handle<Symbol> {
+        rt::dcheck!(!matches!(allocation, AllocationType::Young));
         let symbol = Self::new_symbol_internal(this, PrivateSymbolKind::Internal, allocation);
-        handle::<Tagged<Symbol>, Symbol>(symbol, Self::isolate(this))
+        handle::<Symbol, Tagged<Symbol>>(symbol, Self::isolate(this))
     }
 
     pub unsafe fn new_private_name_symbol(this: *mut Self, name: DirectHandle<String>) -> DirectHandle<Symbol> {
         let symbol = Self::new_symbol_internal(this, PrivateSymbolKind::FieldName, AllocationType::Old);
         Symbol::set_description(
             symbol.arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(name.deref()),
+            TaggedUnion::from_tagged(name.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        direct_handle_tagged::<Tagged<Symbol>, Symbol>(symbol, Self::isolate(this))
+        direct_handle_tagged::<Symbol, Tagged<Symbol>>(symbol, Self::isolate(this))
     }
 
     pub unsafe fn new_private_brand_symbol(this: *mut Self, name: DirectHandle<String>) -> DirectHandle<Symbol> {
         let symbol = Self::new_symbol_internal(this, PrivateSymbolKind::Brand, AllocationType::Old);
         Symbol::set_description(
             symbol.arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(name.deref()),
+            TaggedUnion::from_tagged(name.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        direct_handle_tagged::<Tagged<Symbol>, Symbol>(symbol, Self::isolate(this))
+        direct_handle_tagged::<Symbol, Tagged<Symbol>>(symbol, Self::isolate(this))
     }
 
     /// Allocates new context with given map, sets length and initializes the
@@ -5812,6 +6205,10 @@ impl Factory {
         variadic_part_length: i32,
         allocation: AllocationType,
     ) -> Tagged<Context> {
+        rt::dcheck!(Context::TODO_HEADER_SIZE <= size);
+        rt::dcheck!(is_aligned_i32_i32(size, TAGGED_SIZE));
+        rt::dcheck!(ContextField::MIN_CONTEXT_SLOTS as i32 <= variadic_part_length);
+        rt::dcheck!(Context::size_for(variadic_part_length) <= size);
         let result = HeapAllocator::allocate_raw_with::<{ AllocationRetryMode::RetryOrFail as u32 }>(
             Self::allocator(this),
             size,
@@ -5820,23 +6217,22 @@ impl Factory {
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Self::isolate(this),
             map.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let context = cast::<TaggedHeapObject, Tagged<Context>, Context, HeapObject>(result);
+        let context = cast::<Context, HeapObject, _, Tagged<Context>>(result);
         Context::set_length(context.arrow(), variadic_part_length);
+        // DCHECK_EQ(context->size_from_map(*map), size);
         if size > Context::TODO_HEADER_SIZE {
             let start = HeapObject::raw_field(context.arrow() as *const HeapObject, Context::TODO_HEADER_SIZE);
             let end = HeapObject::raw_field(context.arrow() as *const HeapObject, size);
             let slot_count = end.base.sub::<{ SLOT_DATA_SIZE_U32 }>(start.base);
-            memset_tagged_slot_base::<CompressedObjectSlot>(
+            memset_tagged_slot_base(
                 start.base,
-                TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<
-                    Undefined,
-                >(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref()),
+                TaggedUnion::from_tagged(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref()),
                 slot_count,
             );
         }
@@ -5863,7 +6259,7 @@ impl Factory {
         // All maps that belong to this new native context will have this meta map.
         // The native context does not exist yet, so create the map as contextless
         // for now.
-        let contextful_meta_map = DirectHandle::<Map>::from_handle(Self::new_contextless_map(
+        let contextful_meta_map = DirectHandle::from_handle(Self::new_contextless_map(
             this,
             instance_types::MAP_TYPE,
             VARIABLE_SIZE_SENTINEL,
@@ -5885,42 +6281,39 @@ impl Factory {
             0,
             AllocationType::Map,
         );
-        if V8_FLAGS.log_maps.to_bool() {
-            if V8_FLAGS.log.to_bool() {
+        if V8_FLAGS.log_maps.to_value() {
+            if V8_FLAGS.log.to_value() {
                 V8FileLogger::map_event(
                     Isolate::v8_file_logger(Self::isolate(this)),
                     c"NewNativeContext".as_ptr(),
-                    DirectHandle::<Map>::from_handle(FactoryBase::<Self>::meta_map::<Isolate>(Isolate::factory(
-                        Self::isolate(this),
-                    )
-                        as *mut FactoryBase<Self>)),
+                    DirectHandle::from_handle(FactoryBase::meta_map::<Isolate>(
+                        Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Self>
+                    )),
                     contextful_meta_map,
                     c"contextful meta map".as_ptr(),
                     DirectHandle::<HeapObject>::new(),
                 );
             }
-            if V8_FLAGS.log.to_bool() {
+            if V8_FLAGS.log.to_value() {
                 V8FileLogger::map_event(
                     Isolate::v8_file_logger(Self::isolate(this)),
                     c"NewNativeContext".as_ptr(),
-                    DirectHandle::<Map>::from_handle(FactoryBase::<Self>::meta_map::<Isolate>(Isolate::factory(
-                        Self::isolate(this),
-                    )
-                        as *mut FactoryBase<Self>)),
+                    DirectHandle::from_handle(FactoryBase::meta_map::<Isolate>(
+                        Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Self>
+                    )),
                     context_map,
                     c"native context map".as_ptr(),
                     DirectHandle::<HeapObject>::new(),
                 );
             }
         }
-        let context =
-            cast::<Tagged<Context>, Tagged<NativeContext>, NativeContext, Context>(Self::new_context_internal(
-                this,
-                context_map,
-                NativeContext::SIZE as i32,
-                ContextField::NATIVE_CONTEXT_SLOTS as i32,
-                AllocationType::Old,
-            ));
+        let context = cast::<NativeContext, Context, _, Tagged<NativeContext>>(Self::new_context_internal(
+            this,
+            context_map,
+            NativeContext::SIZE as i32,
+            ContextField::NATIVE_CONTEXT_SLOTS as i32,
+            AllocationType::Old,
+        ));
         Map::set_native_context(
             contextful_meta_map.arrow().arrow().arrow(),
             context,
@@ -5930,14 +6323,10 @@ impl Factory {
         Context::set_meta_map(context.arrow() as *mut Context, contextful_meta_map.deref());
         Context::set_scope_info(
             context.arrow() as *mut Context,
-            FactoryBase::<Self>::native_scope_info::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+            FactoryBase::native_scope_info::<Isolate>(this as *mut FactoryBase<Self>).deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Context::set_previous(
-            context.arrow() as *mut Context,
-            <Tagged<Context>>::new(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        Context::set_previous(context.arrow() as *mut Context, Tagged::new(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Context::set_extension(
             context.arrow() as *mut Context,
             FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref().base,
@@ -5954,15 +6343,15 @@ impl Factory {
         NativeContext::init_microtask_queue(
             context.arrow(),
             IsolateForPointerCompression::new(Self::isolate(this)),
-            std::ptr::null_mut::<MicrotaskQueue>(),
+            ptr::null_mut(),
         );
         Context::set_retained_maps(
             context.arrow() as *mut Context,
             TaggedObject::from_tagged_impl(
-                FactoryBase::<Self>::empty_weak_array_list::<Isolate>(this as *mut FactoryBase<Self>).deref().base.base,
+                FactoryBase::empty_weak_array_list::<Isolate>(this as *mut FactoryBase<Self>).deref().base.base,
             ),
         );
-        handle::<Tagged<NativeContext>, NativeContext>(context, Self::isolate(this))
+        handle::<NativeContext, Tagged<NativeContext>>(context, Self::isolate(this))
     }
 
     /// Create a script context.
@@ -5971,10 +6360,11 @@ impl Factory {
         outer: DirectHandle<NativeContext>,
         scope_info: DirectHandle<ScopeInfo>,
     ) -> DirectHandle<Context> {
+        // DCHECK(scope_info->is_script_scope());
         let variadic_part_length = ScopeInfo::context_length(scope_info.arrow().arrow().arrow());
         let context = Self::new_context_internal(
             this,
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 Context::script_context_map(outer.arrow().arrow().arrow() as *const Context),
                 Self::isolate(this),
             ),
@@ -5985,10 +6375,11 @@ impl Factory {
         Context::set_scope_info(context.arrow(), scope_info.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Context::set_previous(
             context.arrow(),
-            <Tagged<Context>>::from_tagged::<NativeContext>(outer.deref()),
+            Tagged::from_tagged(outer.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        direct_handle_tagged::<Tagged<Context>, Context>(context, Self::isolate(this))
+        // DCHECK(context->is_script_context());
+        direct_handle_tagged::<Context, Tagged<Context>>(context, Self::isolate(this))
     }
 
     /// Create an empty script context table.
@@ -6008,10 +6399,11 @@ impl Factory {
         scope_info: DirectHandle<ScopeInfo>,
     ) -> DirectHandle<Context> {
         // TODO(v8:13567): Const tracking let in module contexts.
+        // DCHECK_EQ(scope_info->scope_type(), MODULE_SCOPE);
         let variadic_part_length = ScopeInfo::context_length(scope_info.arrow().arrow().arrow());
         let context = Self::new_context_internal(
             this,
-            DirectHandle::<Map>::from_handle(Isolate::module_context_map(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::module_context_map(Self::isolate(this))),
             Context::size_for(variadic_part_length),
             variadic_part_length,
             AllocationType::Old,
@@ -6019,11 +6411,12 @@ impl Factory {
         Context::set_scope_info(context.arrow(), scope_info.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Context::set_previous(
             context.arrow(),
-            <Tagged<Context>>::from_tagged::<NativeContext>(outer.deref()),
+            Tagged::from_tagged(outer.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Context::set_extension(context.arrow(), module.deref().base, WriteBarrierMode::UPDATE_WRITE_BARRIER);
-        direct_handle_tagged::<Tagged<Context>, Context>(context, Self::isolate(this))
+        // DCHECK(context->is_module_context());
+        direct_handle_tagged::<Context, Tagged<Context>>(context, Self::isolate(this))
     }
 
     /// Create a function or eval context.
@@ -6033,10 +6426,8 @@ impl Factory {
         scope_info: DirectHandle<ScopeInfo>,
     ) -> DirectHandle<Context> {
         let map: DirectHandle<Map> = match ScopeInfo::scope_type(scope_info.arrow().arrow().arrow()) {
-            ScopeType::EVAL_SCOPE => DirectHandle::<Map>::from_handle(Isolate::eval_context_map(Self::isolate(this))),
-            ScopeType::FUNCTION_SCOPE => {
-                DirectHandle::<Map>::from_handle(Isolate::function_context_map(Self::isolate(this)))
-            }
+            ScopeType::EVAL_SCOPE => DirectHandle::from_handle(Isolate::eval_context_map(Self::isolate(this))),
+            ScopeType::FUNCTION_SCOPE => DirectHandle::from_handle(Isolate::function_context_map(Self::isolate(this))),
             _ => unreachable!(),
         };
         let variadic_part_length = ScopeInfo::context_length(scope_info.arrow().arrow().arrow());
@@ -6049,7 +6440,7 @@ impl Factory {
         );
         Context::set_scope_info(context.arrow(), scope_info.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Context::set_previous(context.arrow(), outer.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
-        direct_handle_tagged::<Tagged<Context>, Context>(context, Self::isolate(this))
+        direct_handle_tagged::<Context, Tagged<Context>>(context, Self::isolate(this))
     }
 
     /// Create a catch context.
@@ -6059,16 +6450,18 @@ impl Factory {
         scope_info: DirectHandle<ScopeInfo>,
         thrown_object: DirectHandle<Object>,
     ) -> DirectHandle<Context> {
+        // DCHECK_EQ(scope_info->scope_type(), CATCH_SCOPE);
         const { assert!(ContextField::MIN_CONTEXT_SLOTS as i32 == ContextField::THROWN_OBJECT_INDEX as i32) };
         // TODO(ishell): Take the details from CatchContext class.
         let variadic_part_length = ContextField::MIN_CONTEXT_SLOTS as i32 + 1;
         let context = Self::new_context_internal(
             this,
-            DirectHandle::<Map>::from_handle(Isolate::catch_context_map(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::catch_context_map(Self::isolate(this))),
             Context::size_for(variadic_part_length),
             variadic_part_length,
             AllocationType::Young,
         );
+        rt::dcheck!(HeapLayout::in_young_generation_heap_object(context.base));
         Context::set_scope_info(context.arrow(), scope_info.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         Context::set_previous(context.arrow(), previous.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         Context::set_no_cell(
@@ -6077,7 +6470,7 @@ impl Factory {
             thrown_object.deref_object(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        direct_handle_tagged::<Tagged<Context>, Context>(context, Self::isolate(this))
+        direct_handle_tagged::<Context, Tagged<Context>>(context, Self::isolate(this))
     }
 
     pub unsafe fn new_debug_evaluate_context(
@@ -6087,24 +6480,24 @@ impl Factory {
         extension: DirectHandle<JSReceiver>,
         wrapped: DirectHandle<Context>,
     ) -> Handle<Context> {
+        // DCHECK(scope_info->is_debug_evaluate_scope());
         let ext: DirectHandle<HeapObject> = if extension.is_null() {
-            DirectHandle::<HeapObject>::from_handle(
-                cast::<Handle<Undefined>, Handle<HeapObject>, HeapObject, Undefined>(
-                    FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>),
-                ),
-            )
+            DirectHandle::from_handle(cast::<HeapObject, Undefined, _, Handle<HeapObject>>(
+                FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>),
+            ))
         } else {
-            cast::<DirectHandle<JSReceiver>, DirectHandle<HeapObject>, HeapObject, JSReceiver>(extension)
+            cast::<HeapObject, JSReceiver, _, DirectHandle<HeapObject>>(extension)
         };
         // TODO(ishell): Take the details from DebugEvaluateContextContext class.
         let variadic_part_length = ContextField::MIN_CONTEXT_EXTENDED_SLOTS as i32 + 1;
         let context = Self::new_context_internal(
             this,
-            DirectHandle::<Map>::from_handle(Isolate::debug_evaluate_context_map(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::debug_evaluate_context_map(Self::isolate(this))),
             Context::size_for(variadic_part_length),
             variadic_part_length,
             AllocationType::Young,
         );
+        rt::dcheck!(HeapLayout::in_young_generation_heap_object(context.base));
         Context::set_scope_info(context.arrow(), scope_info.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         Context::set_previous(context.arrow(), previous.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         Context::set_extension(context.arrow(), ext.deref_heap_object(), WriteBarrierMode::SKIP_WRITE_BARRIER);
@@ -6116,7 +6509,7 @@ impl Factory {
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
         }
-        handle::<Tagged<Context>, Context>(context, Self::isolate(this))
+        handle::<Context, Tagged<Context>>(context, Self::isolate(this))
     }
 
     /// Create a 'with' context.
@@ -6126,19 +6519,21 @@ impl Factory {
         scope_info: DirectHandle<ScopeInfo>,
         extension: DirectHandle<JSReceiver>,
     ) -> Handle<Context> {
+        // DCHECK_EQ(scope_info->scope_type(), WITH_SCOPE);
         // TODO(ishell): Take the details from WithContext class.
         let variadic_part_length = ContextField::MIN_CONTEXT_EXTENDED_SLOTS as i32;
         let context = Self::new_context_internal(
             this,
-            DirectHandle::<Map>::from_handle(Isolate::with_context_map(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::with_context_map(Self::isolate(this))),
             Context::size_for(variadic_part_length),
             variadic_part_length,
             AllocationType::Young,
         );
+        rt::dcheck!(HeapLayout::in_young_generation_heap_object(context.base));
         Context::set_scope_info(context.arrow(), scope_info.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         Context::set_previous(context.arrow(), previous.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         Context::set_extension(context.arrow(), extension.deref().base, WriteBarrierMode::SKIP_WRITE_BARRIER);
-        handle::<Tagged<Context>, Context>(context, Self::isolate(this))
+        handle::<Context, Tagged<Context>>(context, Self::isolate(this))
     }
 
     /// Create a block context.
@@ -6147,17 +6542,19 @@ impl Factory {
         previous: DirectHandle<Context>,
         scope_info: DirectHandle<ScopeInfo>,
     ) -> DirectHandle<Context> {
+        // DCHECK_IMPLIES(scope_info->scope_type() != BLOCK_SCOPE, scope_info->scope_type() == CLASS_SCOPE);
         let variadic_part_length = ScopeInfo::context_length(scope_info.arrow().arrow().arrow());
         let context = Self::new_context_internal(
             this,
-            DirectHandle::<Map>::from_handle(Isolate::block_context_map(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::block_context_map(Self::isolate(this))),
             Context::size_for(variadic_part_length),
             variadic_part_length,
             AllocationType::Young,
         );
+        rt::dcheck!(HeapLayout::in_young_generation_heap_object(context.base));
         Context::set_scope_info(context.arrow(), scope_info.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         Context::set_previous(context.arrow(), previous.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
-        direct_handle_tagged::<Tagged<Context>, Context>(context, Self::isolate(this))
+        direct_handle_tagged::<Context, Tagged<Context>>(context, Self::isolate(this))
     }
 
     /// Create a context that's used by builtin functions.
@@ -6170,24 +6567,26 @@ impl Factory {
         native_context: DirectHandle<NativeContext>,
         variadic_part_length: i32,
     ) -> DirectHandle<Context> {
+        rt::dcheck!(ContextField::MIN_CONTEXT_SLOTS as i32 <= variadic_part_length);
         let context = Self::new_context_internal(
             this,
-            DirectHandle::<Map>::from_handle(Isolate::function_context_map(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::function_context_map(Self::isolate(this))),
             Context::size_for(variadic_part_length),
             variadic_part_length,
             AllocationType::Young,
         );
+        rt::dcheck!(HeapLayout::in_young_generation_heap_object(context.base));
         Context::set_scope_info(
             context.arrow(),
-            <Tagged<ScopeInfo>>::from_tagged_read_only(Self::read_only_roots(this).empty_scope_info()),
+            Tagged::from_tagged_read_only(Self::read_only_roots(this).empty_scope_info()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         Context::set_previous(
             context.arrow(),
-            <Tagged<Context>>::from_tagged::<NativeContext>(native_context.deref()),
+            Tagged::from_tagged(native_context.deref()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        direct_handle_tagged::<Tagged<Context>, Context>(context, Self::isolate(this))
+        direct_handle_tagged::<Context, Tagged<Context>>(context, Self::isolate(this))
     }
 
     /// Create a context cell with a const value.
@@ -6196,11 +6595,9 @@ impl Factory {
         value: DirectHandle<JSAny>,
         allocation_type: AllocationType,
     ) -> DirectHandle<ContextCell> {
-        let cell = cast::<TaggedHeapObject, Tagged<ContextCell>, ContextCell, HeapObject>(Self::make(
+        let cell = cast::<ContextCell, HeapObject, _, Tagged<ContextCell>>(Self::make(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::context_cell_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle(FactoryBase::<Self>::context_cell_map(this as *mut FactoryBase<Self>)),
             allocation_type,
         ));
         ContextCell::set_tagged_value(cell.arrow(), value.deref_2(), WriteBarrierMode::SKIP_WRITE_BARRIER);
@@ -6211,25 +6608,23 @@ impl Factory {
         );
         ContextCell::set_float64_value(cell.arrow(), 0.0);
         ContextCell::set_state(cell.arrow(), ContextCellState::Const);
-        direct_handle_tagged::<Tagged<ContextCell>, ContextCell>(cell, Self::isolate(this))
+        direct_handle_tagged::<ContextCell, Tagged<ContextCell>>(cell, Self::isolate(this))
     }
 
     pub unsafe fn new_aliased_arguments_entry(
         this: *mut Self,
         mut aliased_context_slot: i32,
     ) -> DirectHandle<AliasedArgumentsEntry> {
-        FactoryBase::<Self>::make_3::<i32, AliasedArgumentsEntry, { AllocationType::Young as u8 }>(
+        FactoryBase::make_3::<_, { AllocationType::Young as u8 }, _>(
             this as *mut FactoryBase<Self>,
             &raw mut aliased_context_slot,
         )
     }
 
     pub unsafe fn new_accessor_info(this: *mut Self) -> DirectHandle<AccessorInfo> {
-        let info = cast::<TaggedHeapObject, Tagged<AccessorInfo>, AccessorInfo, HeapObject>(Self::make(
+        let info = cast::<AccessorInfo, HeapObject, _, Tagged<AccessorInfo>>(Self::make(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::accessor_info_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle(FactoryBase::accessor_info_map::<Isolate>(this as *mut FactoryBase<Self>)),
             AllocationType::Old,
         ));
         AccessorInfo::set_data(
@@ -6241,25 +6636,21 @@ impl Factory {
         );
         AccessorInfo::set_name(
             info.arrow(),
-            <Tagged<Name>>::from_tagged::<InternalizedString>(
-                FactoryBase::<Self>::empty_string(this as *mut FactoryBase<Self>).deref(),
-            ),
+            Tagged::from_tagged(FactoryBase::<Self>::empty_string(this as *mut FactoryBase<Self>).deref()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         // Must clear the flags, it was initialized as undefined.
         AccessorInfo::set_flags(info.arrow(), AccessorInfoFlags::new());
         AccessorInfo::set_is_sloppy(info.arrow(), true);
         AccessorInfo::set_initial_property_attributes(info.arrow(), NONE);
-        AccessorInfo::init_getter(info.arrow(), IsolateForSandbox::new::<Isolate>(Self::isolate(this)), NULL_ADDRESS);
-        AccessorInfo::init_setter(info.arrow(), IsolateForSandbox::new::<Isolate>(Self::isolate(this)), NULL_ADDRESS);
+        AccessorInfo::init_getter(info.arrow(), IsolateForSandbox::new(Self::isolate(this)), NULL_ADDRESS);
+        AccessorInfo::init_setter(info.arrow(), IsolateForSandbox::new(Self::isolate(this)), NULL_ADDRESS);
         AccessorInfo::clear_padding(info.arrow());
-        direct_handle_tagged::<Tagged<AccessorInfo>, AccessorInfo>(info, Self::isolate(this))
+        direct_handle_tagged::<AccessorInfo, Tagged<AccessorInfo>>(info, Self::isolate(this))
     }
 
     pub unsafe fn new_access_check_info(this: *mut Self) -> DirectHandle<AccessCheckInfo> {
-        FactoryBase::<Self>::make::<AccessCheckInfo, Isolate, { AllocationType::Old as u8 }>(
-            this as *mut FactoryBase<Self>,
-        )
+        FactoryBase::make::<_, { AllocationType::Old as u8 }, Isolate>(this as *mut FactoryBase<Self>)
     }
 
     pub unsafe fn new_interceptor_info(
@@ -6267,11 +6658,9 @@ impl Factory {
         kind: InterceptorKind,
         allocation: AllocationType,
     ) -> DirectHandle<InterceptorInfo> {
-        let info = cast::<TaggedHeapObject, Tagged<InterceptorInfo>, InterceptorInfo, HeapObject>(Self::make(
+        let info = cast::<InterceptorInfo, HeapObject, _, Tagged<InterceptorInfo>>(Self::make(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::interceptor_info_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle(FactoryBase::interceptor_info_map::<Isolate>(this as *mut FactoryBase<Self>)),
             allocation,
         ));
         InterceptorInfo::set_data(
@@ -6295,7 +6684,7 @@ impl Factory {
         InterceptorInfo::init_named_definer(info.arrow());
         InterceptorInfo::init_indexed_index_of(info.arrow());
         InterceptorInfo::init_indexed_iterable_to_list(info.arrow());
-        direct_handle_tagged::<Tagged<InterceptorInfo>, InterceptorInfo>(info, Self::isolate(this))
+        direct_handle_tagged::<InterceptorInfo, Tagged<InterceptorInfo>>(info, Self::isolate(this))
     }
 
     pub unsafe fn new_error_stack_data(
@@ -6317,11 +6706,11 @@ impl Factory {
     ) {
         let script_id = Script::id(script.arrow().arrow().arrow());
         if script_id != Script::TEMPORARY_SCRIPT_ID {
-            let mut scripts = DirectHandle::<WeakArrayList>::from_handle(Self::script_list(this));
+            let mut scripts = DirectHandle::from_handle(Self::script_list(this));
             scripts = WeakArrayList::append(
                 Self::isolate(this),
                 scripts,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_script(script)),
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_script(script)),
                 AllocationType::Old,
             );
             Heap::set_script_list(Isolate::heap_mut(Self::isolate(this)), scripts.deref());
@@ -6331,9 +6720,7 @@ impl Factory {
         {
             Script::init_line_ends(Self::isolate(this), script);
         }
-        if V8_FLAGS.log.to_bool() {
-            V8FileLogger::script_event(Isolate::v8_file_logger(Self::isolate(this)), script_event_type, script_id);
-        }
+        log!(Self::isolate(this), script_event(script_event_type, script_id));
     }
 }
 
@@ -6346,7 +6733,7 @@ impl Factory {
         mut source: DirectHandle<String>,
     ) -> Handle<Script> {
         let mut script_id = Isolate::get_next_script_id(Self::isolate(this));
-        let new_script_handle = indirect_handle_with_isolate::<Script>(
+        let new_script_handle = indirect_handle_with_isolate(
             FactoryBase::<Self>::make_string_direct_handle(
                 this as *mut FactoryBase<Self>,
                 &raw mut script,
@@ -6355,7 +6742,7 @@ impl Factory {
             ),
             Self::isolate(this),
         );
-        Self::process_new_script(this, DirectHandle::<Script>::from_handle(new_script_handle), ScriptEventType::Create);
+        Self::process_new_script(this, DirectHandle::from_handle(new_script_handle), ScriptEventType::Create);
         new_script_handle
     }
 
@@ -6365,16 +6752,16 @@ impl Factory {
         mut callable: DirectHandle<JSReceiver>,
         mut context: DirectHandle<NativeContext>,
     ) -> DirectHandle<CallableTask> {
+        // DCHECK(is_callable(*callable));
         // V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA
-        FactoryBase::<Self>::make_direct_handle_direct_handle_ref::<
-            JSReceiver,
-            NativeContext,
-            Handle<Object>,
-            CallableTask,
+        FactoryBase::make_direct_handle_direct_handle_ref::<
+            _,
+            { AllocationType::Young as u8 },
+            _,
+            _,
+            _,
             Tagged<NativeContext>,
             TaggedObject,
-            Handle<Object>,
-            { AllocationType::Young as u8 },
         >(
             this as *mut FactoryBase<Self>,
             &raw mut callable,
@@ -6391,16 +6778,7 @@ impl Factory {
         mut data: DirectHandle<Object>,
     ) -> DirectHandle<CallbackTask> {
         // V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA
-        FactoryBase::<Self>::make_direct_handle_direct_handle_ref::<
-            Foreign,
-            Object,
-            Handle<Object>,
-            CallbackTask,
-            TaggedObject,
-            TaggedObject,
-            Handle<Object>,
-            { AllocationType::Young as u8 },
-        >(
+        FactoryBase::make_direct_handle_direct_handle_ref::<_, { AllocationType::Young as u8 }, _, _, _, _, _>(
             this as *mut FactoryBase<Self>,
             &raw mut callback,
             &raw mut data,
@@ -6417,18 +6795,19 @@ impl Factory {
         mut then: DirectHandle<JSReceiver>,
         mut context: DirectHandle<Context>,
     ) -> DirectHandle<PromiseResolveThenableJobTask> {
+        // DCHECK(is_callable(*then));
         // V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA
-        FactoryBase::<Self>::make_2::<
-            DirectHandle<JSPromise>,
-            JSReceiver,
-            DirectHandle<JSReceiver>,
-            DirectHandle<Context>,
-            Handle<Object>,
-            PromiseResolveThenableJobTask,
-            DirectHandle<JSPromise>,
+        FactoryBase::make_2::<
+            _,
+            { AllocationType::Young as u8 },
             *mut DirectHandle<JSReceiver>,
             Handle<Object>,
-            { AllocationType::Young as u8 },
+            _,
+            _,
+            _,
+            _,
+            _,
+            DirectHandle<JSPromise>,
         >(
             this as *mut FactoryBase<Self>,
             &raw mut promise_to_resolve,
@@ -6442,22 +6821,21 @@ impl Factory {
     }
 
     pub unsafe fn new_wasm_trusted_instance_data(this: *mut Self) -> DirectHandle<WasmTrustedInstanceData> {
-        let result =
-            trusted_cast::<TaggedHeapObject, Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData, HeapObject>(
-                FactoryBase::<Self>::allocate_raw_with_immortal_map(
-                    this as *mut FactoryBase<Self>,
-                    WasmTrustedInstanceData::SIZE as i32,
-                    AllocationType::Trusted,
-                    <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).wasm_trusted_instance_data_map()),
-                    AllocationAlignment::TaggedAligned,
-                    AllocationHint::new(),
-                ),
-            );
+        let result = trusted_cast::<WasmTrustedInstanceData, HeapObject, _, Tagged<WasmTrustedInstanceData>>(
+            FactoryBase::<Self>::allocate_raw_with_immortal_map(
+                this as *mut FactoryBase<Self>,
+                WasmTrustedInstanceData::SIZE as i32,
+                AllocationType::Trusted,
+                Tagged::from_tagged_read_only(Self::read_only_roots(this).wasm_trusted_instance_data_map()),
+                AllocationAlignment::TaggedAligned,
+                AllocationHint::new(),
+            ),
+        );
         // Published after fields are initialized on the caller side.
         ExposedTrustedObject::init_dont_publish(result.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         let mut begin = array::<u16, 13>::begin(TAGGED_FIELD_OFFSETS.p());
         let end = array::<u16, 13>::end(TAGGED_FIELD_OFFSETS.p());
-        while !eq_wrap_iter_wrap_iter::<u16>(begin, end) {
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let offset = *begin.deref() as i32;
             HeapObject::raw_field(result.arrow() as *const HeapObject, offset)
                 .store(TaggedObject::from_tagged_impl(Self::read_only_roots(this).undefined_value().base.base.base));
@@ -6465,12 +6843,12 @@ impl Factory {
         }
         let mut begin_2 = array::<u16, 8>::begin(PROTECTED_FIELD_OFFSETS.p());
         let end_2 = array::<u16, 8>::end(PROTECTED_FIELD_OFFSETS.p());
-        while !eq_wrap_iter_wrap_iter::<u16>(begin_2, end_2) {
+        while !eq_wrap_iter_wrap_iter(begin_2, end_2) {
             let offset = *begin_2.deref() as i32;
             TrustedObject::clear_protected_pointer_field(result.arrow() as *mut TrustedObject, offset);
             __wrap_iter::<*const u16>::inc(&raw mut begin_2);
         }
-        direct_handle_tagged::<Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmTrustedInstanceData, Tagged<WasmTrustedInstanceData>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_dispatch_table(
@@ -6487,7 +6865,7 @@ impl Factory {
             offheap_data = TrustedManaged::<WasmDispatchTableData>::from(
                 Self::isolate(this),
                 estimated_offheap_size,
-                make_shared_2::<WasmDispatchTableData>(),
+                make_shared(),
             );
         }
         let bytes = WasmDispatchTable::size_for(length);
@@ -6496,13 +6874,13 @@ impl Factory {
                 this as *mut FactoryBase<Self>,
                 bytes,
                 AllocationType::Trusted,
-                <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).wasm_dispatch_table_map()),
+                Tagged::from_tagged_read_only(Self::read_only_roots(this).wasm_dispatch_table_map()),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
         );
-        HeapObject::write_field::<i32>(result.arrow() as *const HeapObject, WasmDispatchTable::LENGTH_OFFSET, length);
-        HeapObject::write_field::<i32>(result.arrow() as *const HeapObject, WasmDispatchTable::CAPACITY_OFFSET, length);
+        HeapObject::write_field(result.arrow() as *const HeapObject, WasmDispatchTable::LENGTH_OFFSET, length);
+        HeapObject::write_field(result.arrow() as *const HeapObject, WasmDispatchTable::CAPACITY_OFFSET, length);
         if length > 0 {
             WasmDispatchTable::set_protected_offheap_data(
                 result.arrow(),
@@ -6522,7 +6900,7 @@ impl Factory {
             WasmDispatchTable::clear(result.arrow(), i, NewOrExistingEntry::NewEntry);
         }
         ExposedTrustedObject::init_and_publish(result.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
-        direct_handle_tagged::<Tagged<WasmDispatchTable>, WasmDispatchTable>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmDispatchTable, Tagged<WasmDispatchTable>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_dispatch_table_for_imports(
@@ -6537,23 +6915,20 @@ impl Factory {
         let per_entry_size: usize =
             size_of::<i32>() + size_of::<shared_ptr<WasmWrapperHandle>>() + 2 * size_of::<*mut rt::c_void>();
         let estimated_offheap_size = (length as usize).wrapping_mul(per_entry_size);
-        let offheap_data = TrustedManaged::<WasmDispatchTableData>::from(
-            Self::isolate(this),
-            estimated_offheap_size,
-            make_shared_2::<WasmDispatchTableData>(),
-        );
+        let offheap_data =
+            TrustedManaged::<WasmDispatchTableData>::from(Self::isolate(this), estimated_offheap_size, make_shared());
         let bytes = WasmDispatchTableForImports::size_for(length);
         let result = unchecked_cast_heap_object::<Tagged<WasmDispatchTableForImports>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 bytes,
                 AllocationType::Trusted,
-                <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).wasm_dispatch_table_for_imports_map()),
+                Tagged::from_tagged_read_only(Self::read_only_roots(this).wasm_dispatch_table_for_imports_map()),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
         );
-        HeapObject::write_field::<i32>(
+        HeapObject::write_field(
             result.arrow() as *const HeapObject,
             WasmDispatchTableForImports::LENGTH_OFFSET,
             length,
@@ -6566,7 +6941,7 @@ impl Factory {
         for i in 0..length {
             WasmDispatchTableForImports::clear(result.arrow(), i, NewOrExistingEntry::NewEntry);
         }
-        direct_handle_tagged::<Tagged<WasmDispatchTableForImports>, WasmDispatchTableForImports>(
+        direct_handle_tagged::<WasmDispatchTableForImports, Tagged<WasmDispatchTableForImports>>(
             result,
             Self::isolate(this),
         )
@@ -6594,12 +6969,12 @@ impl Factory {
         // supertypes list, then {opt_parent} is appended.
         let min_supertypes = MINIMUM_SUPERTYPE_ARRAY_SIZE as i32;
         let actual_supertypes = min_supertypes.max(num_supertypes);
-        let map = FactoryBase::<Self>::wasm_type_info_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let result = cast::<TaggedHeapObject, Tagged<WasmTypeInfo>, WasmTypeInfo, HeapObject>(
+        let map = FactoryBase::wasm_type_info_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let result = cast::<WasmTypeInfo, HeapObject, _, Tagged<WasmTypeInfo>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 WasmTypeInfo::size_for(actual_supertypes),
-                if *SharedFlag::to_bool(&raw const shared) { AllocationType::SharedOld } else { AllocationType::Old },
+                if *SharedFlag::to_ref(&raw const shared) { AllocationType::SharedOld } else { AllocationType::Old },
                 map,
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
@@ -6614,7 +6989,7 @@ impl Factory {
                 WasmTypeInfo::set_supertypes(
                     result.arrow(),
                     i,
-                    WasmTypeInfo::supertypes_with_i(parent_type_info.arrow(), i),
+                    WasmTypeInfo::supertypes_with_i32(parent_type_info.arrow(), i),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 i += 1;
@@ -6640,7 +7015,7 @@ impl Factory {
         }
         WasmTypeInfo::set_canonical_type(result.arrow(), type_.base.raw_bit_field());
         WasmTypeInfo::set_canonical_element_type(result.arrow(), element_type.base.raw_bit_field());
-        direct_handle_tagged::<Tagged<WasmTypeInfo>, WasmTypeInfo>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmTypeInfo, Tagged<WasmTypeInfo>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_import_data(
@@ -6650,12 +7025,12 @@ impl Factory {
         importing_instance_data: MaybeDirectHandle<WasmTrustedInstanceData>,
         sig: *const CanonicalSig,
     ) -> DirectHandle<WasmImportData> {
-        let wrapper_budget_cell = DirectHandle::<Cell>::from_handle(Self::new_cell_with_value(
+        let wrapper_budget_cell = DirectHandle::from_handle(Self::new_cell_with_value(
             this,
-            Smi::from_int(V8_FLAGS.wasm_wrapper_tiering_budget.to_i32()),
+            Smi::from_int(V8_FLAGS.wasm_wrapper_tiering_budget.to_value()),
         ));
-        let map = FactoryBase::<Self>::wasm_import_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let result = trusted_cast::<TaggedHeapObject, Tagged<WasmImportData>, WasmImportData, HeapObject>(
+        let map = FactoryBase::wasm_import_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let result = trusted_cast::<WasmImportData, HeapObject, _, Tagged<WasmImportData>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
@@ -6672,14 +7047,12 @@ impl Factory {
         );
         WasmImportData::set_callable(
             result.arrow(),
-            <TaggedUnion<Union<JSReceiver, Undefined>>>::from_tagged_union_2::<Union<Undefined, JSReceiver>>(cast::<
-                TaggedHeapObject,
-                TaggedUnion<Union<Undefined, JSReceiver>>,
+            TaggedUnion::from_tagged_union_2(cast::<
                 Union<Undefined, JSReceiver>,
                 HeapObject,
-            >(
-                callable.deref_heap_object(),
-            )),
+                _,
+                TaggedUnion<Union<Undefined, JSReceiver>>,
+            >(callable.deref_heap_object())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         WasmImportData::set_suspend(result.arrow(), suspend);
@@ -6698,7 +7071,7 @@ impl Factory {
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         WasmImportData::set_sig(result.arrow(), sig);
-        direct_handle_tagged::<Tagged<WasmImportData>, WasmImportData>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmImportData, Tagged<WasmImportData>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_fast_api_call_data(
@@ -6706,8 +7079,8 @@ impl Factory {
         signature: DirectHandle<HeapObject>,
         callback_data: DirectHandle<Object>,
     ) -> DirectHandle<WasmFastApiCallData> {
-        let map = FactoryBase::<Self>::wasm_fast_api_call_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let result = cast::<TaggedHeapObject, Tagged<WasmFastApiCallData>, WasmFastApiCallData, HeapObject>(
+        let map = FactoryBase::wasm_fast_api_call_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let result = cast::<WasmFastApiCallData, HeapObject, _, Tagged<WasmFastApiCallData>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
@@ -6729,10 +7102,10 @@ impl Factory {
         );
         WasmFastApiCallData::set_cached_map(
             result.arrow(),
-            TaggedUnionMapWeak::from_tagged_read_only::<Null>(Self::read_only_roots(this).null_value()),
+            TaggedUnionMapWeak::from_tagged_read_only(Self::read_only_roots(this).null_value()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        direct_handle_tagged::<Tagged<WasmFastApiCallData>, WasmFastApiCallData>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmFastApiCallData, Tagged<WasmFastApiCallData>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_internal_function(
@@ -6742,25 +7115,25 @@ impl Factory {
         mut call_target: WasmCodePointer,
         mut sig: *const CanonicalSig,
     ) -> DirectHandle<WasmInternalFunction> {
-        FactoryBase::<Self>::make_2::<
-            *mut Isolate,
-            Union<WasmTrustedInstanceData, WasmImportData>,
-            i32,
-            WasmCodePointer,
-            *const CanonicalSig,
-            WasmInternalFunction,
-            Isolate,
+        FactoryBase::make_2::<
+            _,
+            { AllocationType::Trusted as u8 },
             DirectHandle<Union<WasmTrustedInstanceData, WasmImportData>>,
             *mut *const CanonicalSig,
-            { AllocationType::Trusted as u8 },
+            _,
+            _,
+            _,
+            _,
+            _,
+            Isolate,
         >(
             this as *mut FactoryBase<Self>,
             &mut Self::isolate(this),
             &mut trusted_cast::<
-                DirectHandle<TrustedObject>,
-                DirectHandle<Union<WasmTrustedInstanceData, WasmImportData>>,
                 Union<WasmTrustedInstanceData, WasmImportData>,
                 TrustedObject,
+                _,
+                DirectHandle<Union<WasmTrustedInstanceData, WasmImportData>>,
             >(implicit_arg),
             &raw mut function_index,
             &raw mut call_target,
@@ -6773,15 +7146,11 @@ impl Factory {
         mut internal_function: DirectHandle<WasmInternalFunction>,
         mut rtt: DirectHandle<Map>,
     ) -> DirectHandle<WasmFuncRef> {
-        FactoryBase::<Self>::make_old::<
-            DirectHandle<WasmInternalFunction>,
-            DirectHandle<Map>,
-            WasmFuncRef,
-            DirectHandle<Map>,
-            Tagged<WasmInternalFunction>,
-            Tagged<Map>,
-            Isolate,
-        >(this as *mut FactoryBase<Self>, &raw mut internal_function, &raw mut rtt)
+        FactoryBase::make_old::<_, _, _, DirectHandle<Map>, Tagged<WasmInternalFunction>, Tagged<Map>, Isolate>(
+            this as *mut FactoryBase<Self>,
+            &raw mut internal_function,
+            &raw mut rtt,
+        )
     }
 
     pub unsafe fn new_wasm_resume_data(
@@ -6789,8 +7158,8 @@ impl Factory {
         suspender: DirectHandle<WasmSuspenderObject>,
         on_resume: OnResume,
     ) -> DirectHandle<WasmResumeData> {
-        let map = FactoryBase::<Self>::wasm_resume_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let result = cast::<TaggedHeapObject, Tagged<WasmResumeData>, WasmResumeData, HeapObject>(
+        let map = FactoryBase::wasm_resume_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let result = cast::<WasmResumeData, HeapObject, _, Tagged<WasmResumeData>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
@@ -6806,12 +7175,12 @@ impl Factory {
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         WasmResumeData::set_on_resume(result.arrow(), on_resume as i32);
-        direct_handle_tagged::<Tagged<WasmResumeData>, WasmResumeData>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmResumeData, Tagged<WasmResumeData>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_suspender_object(this: *mut Self) -> DirectHandle<WasmSuspenderObject> {
-        let map = FactoryBase::<Self>::wasm_suspender_object_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let suspender = trusted_cast::<TaggedHeapObject, Tagged<WasmSuspenderObject>, WasmSuspenderObject, HeapObject>(
+        let map = FactoryBase::wasm_suspender_object_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let suspender = trusted_cast::<WasmSuspenderObject, HeapObject, _, Tagged<WasmSuspenderObject>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
@@ -6821,39 +7190,33 @@ impl Factory {
                 AllocationHint::new(),
             ),
         );
-        WasmSuspenderObject::set_stack(suspender.arrow(), std::ptr::null_mut::<StackMemory>());
+        WasmSuspenderObject::set_stack(suspender.arrow(), ptr::null_mut());
         WasmSuspenderObject::clear_parent(suspender.arrow());
         WasmSuspenderObject::set_promise(
             suspender.arrow(),
-            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<Undefined>(
-                FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref(),
-            ),
+            TaggedUnion::from_tagged(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         WasmSuspenderObject::set_resume(
             suspender.arrow(),
-            <TaggedUnion<JSObjectOrUndefined>>::from_tagged::<Undefined>(
-                FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref(),
-            ),
+            TaggedUnion::from_tagged(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         WasmSuspenderObject::set_reject(
             suspender.arrow(),
-            <TaggedUnion<JSObjectOrUndefined>>::from_tagged::<Undefined>(
-                FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref(),
-            ),
+            TaggedUnion::from_tagged(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         ExposedTrustedObject::init_and_publish(suspender.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
-        direct_handle_tagged::<Tagged<WasmSuspenderObject>, WasmSuspenderObject>(suspender, Self::isolate(this))
+        direct_handle_tagged::<WasmSuspenderObject, Tagged<WasmSuspenderObject>>(suspender, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_suspender_object_initialized(this: *mut Self) -> DirectHandle<WasmSuspenderObject> {
-        let promise = DirectHandle::<JSPromise>::from_handle(Self::new_js_promise(this, DirectHandle::<Object>::new()));
+        let promise = DirectHandle::from_handle(Self::new_js_promise(this, DirectHandle::new()));
         let suspender = Self::new_wasm_suspender_object(this);
         WasmSuspenderObject::set_promise(
             suspender.arrow().arrow().arrow(),
-            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<JSPromise>(promise.deref()),
+            TaggedUnion::from_tagged(promise.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // Instantiate the callable object which resumes this Suspender. This will be
@@ -6874,12 +7237,12 @@ impl Factory {
         };
         WasmSuspenderObject::set_resume(
             suspender.arrow().arrow().arrow(),
-            <TaggedUnion<JSObjectOrUndefined>>::from_tagged::<JSObject>(resume.deref()),
+            TaggedUnion::from_tagged(resume.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         WasmSuspenderObject::set_reject(
             suspender.arrow().arrow().arrow(),
-            <TaggedUnion<JSObjectOrUndefined>>::from_tagged::<JSObject>(reject.deref()),
+            TaggedUnion::from_tagged(reject.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         suspender
@@ -6889,8 +7252,8 @@ impl Factory {
         this: *mut Self,
         stack_obj: DirectHandle<WasmStackObject>,
     ) -> DirectHandle<WasmContinuationObject> {
-        let map = FactoryBase::<Self>::wasm_continuation_object_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let obj = cast::<TaggedHeapObject, Tagged<WasmContinuationObject>, WasmContinuationObject, HeapObject>(
+        let map = FactoryBase::wasm_continuation_object_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let obj = cast::<WasmContinuationObject, HeapObject, _, Tagged<WasmContinuationObject>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
@@ -6900,7 +7263,7 @@ impl Factory {
                 AllocationHint::new(),
             ),
         );
-        let cont = DirectHandle::<WasmContinuationObject>::with_object(obj, Self::isolate(this));
+        let cont = DirectHandle::with_object(obj, Self::isolate(this));
         WasmContinuationObject::set_stack_obj(
             cont.arrow().arrow().arrow(),
             stack_obj.deref(),
@@ -6910,8 +7273,8 @@ impl Factory {
     }
 
     pub unsafe fn new_wasm_stack_object(this: *mut Self, stack: *mut StackMemory) -> DirectHandle<WasmStackObject> {
-        let map = FactoryBase::<Self>::wasm_stack_object_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let obj = cast::<TaggedHeapObject, Tagged<WasmStackObject>, WasmStackObject, HeapObject>(
+        let map = FactoryBase::wasm_stack_object_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let obj = cast::<WasmStackObject, HeapObject, _, Tagged<WasmStackObject>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
@@ -6921,12 +7284,8 @@ impl Factory {
                 AllocationHint::new(),
             ),
         );
-        let result = DirectHandle::<WasmStackObject>::with_object(obj, Self::isolate(this));
-        WasmStackObject::init_stack(
-            result.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
-            stack,
-        );
+        let result = DirectHandle::with_object(obj, Self::isolate(this));
+        WasmStackObject::init_stack(result.arrow().arrow().arrow(), IsolateForSandbox::new(Self::isolate(this)), stack);
         result
     }
 
@@ -6940,20 +7299,18 @@ impl Factory {
     ) -> DirectHandle<WasmExportedFunctionData> {
         let func_index = WasmInternalFunction::function_index(internal_function.arrow().arrow().arrow());
         let wrapper_budget_cell =
-            DirectHandle::<Cell>::from_handle(Self::new_cell_with_value(this, Smi::from_int(wrapper_budget)));
-        let map =
-            FactoryBase::<Self>::wasm_exported_function_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let result =
-            trusted_cast::<TaggedHeapObject, Tagged<WasmExportedFunctionData>, WasmExportedFunctionData, HeapObject>(
-                FactoryBase::<Self>::allocate_raw_with_immortal_map(
-                    this as *mut FactoryBase<Self>,
-                    Map::instance_size(map.arrow()),
-                    AllocationType::Trusted,
-                    map,
-                    AllocationAlignment::TaggedAligned,
-                    AllocationHint::new(),
-                ),
-            );
+            DirectHandle::from_handle(Self::new_cell_with_value(this, Smi::from_int(wrapper_budget)));
+        let map = FactoryBase::wasm_exported_function_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let result = trusted_cast::<WasmExportedFunctionData, HeapObject, _, Tagged<WasmExportedFunctionData>>(
+            FactoryBase::<Self>::allocate_raw_with_immortal_map(
+                this as *mut FactoryBase<Self>,
+                Map::instance_size(map.arrow()),
+                AllocationType::Trusted,
+                map,
+                AllocationAlignment::TaggedAligned,
+                AllocationHint::new(),
+            ),
+        );
         WasmFunctionData::set_func_ref(
             result.arrow() as *mut WasmFunctionData,
             func_ref.deref(),
@@ -6987,7 +7344,7 @@ impl Factory {
             (<BitField<Suspend, 0, 1>>::encode(Suspend::NoSuspend) | <BitField<Promise, 1, 1>>::encode(promise)) as i32,
         );
         ExposedTrustedObject::init_and_publish(result.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
-        direct_handle_tagged::<Tagged<WasmExportedFunctionData>, WasmExportedFunctionData>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmExportedFunctionData, Tagged<WasmExportedFunctionData>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_capi_function_data(
@@ -6999,13 +7356,9 @@ impl Factory {
     ) -> DirectHandle<WasmCapiFunctionData> {
         let import_data = Self::new_wasm_import_data(
             this,
-            DirectHandle::<HeapObject>::from_handle_undefined(FactoryBase::<Self>::undefined_value(
-                this as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle_undefined(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>)),
             Suspend::NoSuspend,
-            MaybeDirectHandle::<WasmTrustedInstanceData>::from_direct_handle(
-                DirectHandle::<WasmTrustedInstanceData>::new(),
-            ),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<WasmTrustedInstanceData>::new()),
             sig,
         );
         let internal = Self::new_wasm_internal_function(
@@ -7021,8 +7374,8 @@ impl Factory {
         let func_ref = Self::new_wasm_func_ref(this, internal, rtt);
         // We have no generic wrappers for C-API functions, so we don't need to
         // set any call origin on {import_data}.
-        let map = FactoryBase::<Self>::wasm_capi_function_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let result = trusted_cast::<TaggedHeapObject, Tagged<WasmCapiFunctionData>, WasmCapiFunctionData, HeapObject>(
+        let map = FactoryBase::wasm_capi_function_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let result = trusted_cast::<WasmCapiFunctionData, HeapObject, _, Tagged<WasmCapiFunctionData>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
@@ -7053,7 +7406,7 @@ impl Factory {
                 | <BitField<Promise, 1, 1>>::encode(Promise::NoPromise)) as i32,
         );
         ExposedTrustedObject::init_and_publish(result.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
-        direct_handle_tagged::<Tagged<WasmCapiFunctionData>, WasmCapiFunctionData>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmCapiFunctionData, Tagged<WasmCapiFunctionData>>(result, Self::isolate(this))
     }
 
     /// The resulting array will be uninitialized, which means GC might fail for
@@ -7066,7 +7419,9 @@ impl Factory {
         allocation: AllocationType,
     ) -> Tagged<WasmArray> {
         let element_size = WasmArray::decode_element_size_from_map(map.deref());
+        rt::dcheck!(length <= WasmArray::max_length_u32(element_size as u32) as u32);
         let is_shared = matches!(allocation, AllocationType::SharedOld);
+        // DCHECK_EQ(is_shared, HeapLayout::in_writable_shared_space(*map));
         let raw = Self::allocate_raw(
             this,
             WasmArray::size_for_i32(element_size, length as i32, SharedFlag::from_copy(is_shared)),
@@ -7074,16 +7429,16 @@ impl Factory {
             if is_shared { AllocationAlignment::DoubleAligned } else { AllocationAlignment::TaggedAligned },
             AllocationHint::new(),
         );
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             raw.arrow(),
             Self::isolate(this),
             map.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<WasmArray>, WasmArray, HeapObject>(raw);
+        let result = cast::<WasmArray, HeapObject, _, Tagged<WasmArray>>(raw);
         JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
             result.arrow() as *mut JSReceiver,
-            TaggedUnionSwissNameDictionary::from_tagged::<FixedArray>(
+            TaggedUnionSwissNameDictionary::from_tagged(
                 FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref(),
             ),
             RELAXED_STORE,
@@ -7129,7 +7484,7 @@ impl Factory {
                 );
             }
         }
-        direct_handle_tagged::<Tagged<WasmArray>, WasmArray>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmArray, Tagged<WasmArray>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_array_from_elements(
@@ -7161,7 +7516,7 @@ impl Factory {
                 );
             }
         }
-        direct_handle_tagged::<Tagged<WasmArray>, WasmArray>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmArray, Tagged<WasmArray>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_array_from_memory(
@@ -7172,16 +7527,18 @@ impl Factory {
         element_type: CanonicalValueType,
         source: ConstVector<u8>,
     ) -> DirectHandle<WasmArray> {
+        rt::dcheck!(element_type.base.is_numeric());
         let result = Self::new_wasm_array_uninitialized(this, length, map, allocation);
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(result.base, allocation));
         let byte_length = length.wrapping_mul(element_type.base.value_kind_size() as u32) as usize;
+        // DCHECK_LE(byte_length, source.size());
         mem_copy(
             WasmArray::element_address(result.arrow(), 0) as *mut rt::c_void,
             source.data() as *const rt::c_void,
             byte_length,
         );
-        direct_handle_tagged::<Tagged<WasmArray>, WasmArray>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmArray, Tagged<WasmArray>>(result, Self::isolate(this))
     }
 
     /// Returns a handle to a WasmArray if successful, or a Smi containing a
@@ -7196,6 +7553,7 @@ impl Factory {
         allocation: AllocationType,
         element_type: CanonicalValueType,
     ) -> DirectHandle<Object> {
+        rt::dcheck!(element_type.base.is_ref());
         // If the element segment has not been initialized yet, lazily initialize it
         // now.
         let mut opt_error = initialize_element_segment(
@@ -7205,13 +7563,13 @@ impl Factory {
             PrecreateExternal::OnlyInternalFunction,
         );
         if opt_error.base.base.base.base.base.has_value() {
-            return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
-                Smi::from_enum_message_template(*optional::<MessageTemplate>::value_mut(&raw mut opt_error)),
+            return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
+                Smi::from_enum_message_template(*optional::value_mut(&raw mut opt_error)),
                 Self::isolate(this),
             ));
         }
-        let elements = direct_handle_tagged::<Tagged<FixedArray>, FixedArray>(
-            cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let elements = direct_handle_tagged::<FixedArray, Tagged<FixedArray>>(
+            cast::<FixedArray, Object, _, Tagged<FixedArray>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::element_segments(trusted_instance_data.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 segment_index,
@@ -7230,7 +7588,7 @@ impl Factory {
                 Isolate::heap_mut(Self::isolate(this)),
                 result.base,
                 WasmArray::element_slot(result.arrow(), 0),
-                <TaggedArrayBase<FixedArray, Object>>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
+                TaggedArrayBase::raw_field_of_element_at::<_, MainCage>(
                     elements.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     start_offset,
                 ),
@@ -7238,7 +7596,7 @@ impl Factory {
                 wb_mode,
             );
         }
-        DirectHandle::from_direct_handle_wasm_array(direct_handle_tagged::<Tagged<WasmArray>, WasmArray>(
+        DirectHandle::from_direct_handle_wasm_array(direct_handle_tagged::<WasmArray, Tagged<WasmArray>>(
             result,
             Self::isolate(this),
         ))
@@ -7253,29 +7611,30 @@ impl Factory {
         map: DirectHandle<Map>,
         allocation: AllocationType,
     ) -> Handle<WasmStruct> {
+        // DCHECK_IMPLIES(type->is_shared(), allocation == AllocationType::SharedOld);
         let alignment: AllocationAlignment =
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
                 AllocationAlignment::DoubleAligned
             } else {
                 AllocationAlignment::TaggedAligned
             };
         let raw = Self::allocate_raw(this, WasmStruct::size(type_), allocation, alignment, AllocationHint::new());
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             raw.arrow(),
             Self::isolate(this),
             map.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<WasmStruct>, WasmStruct, HeapObject>(raw);
+        let result = cast::<WasmStruct, HeapObject, _, Tagged<WasmStruct>>(raw);
         JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
             result.arrow() as *mut JSReceiver,
-            TaggedUnionSwissNameDictionary::from_tagged::<FixedArray>(
+            TaggedUnionSwissNameDictionary::from_tagged(
                 FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref(),
             ),
             RELAXED_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        handle::<Tagged<WasmStruct>, WasmStruct>(result, Self::isolate(this))
+        handle::<WasmStruct, Tagged<WasmStruct>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_wasm_custom_map_uninitialized(
@@ -7295,28 +7654,29 @@ impl Factory {
         let type_info = Self::new_wasm_type_info(this, heaptype, no_array_element, rtt_parent, num_supertypes, shared);
         // Allocate in old space because we expect descriptors to be long-lived.
         let allocation: AllocationType =
-            if *SharedFlag::to_bool(&raw const shared) { AllocationType::SharedOld } else { AllocationType::Old };
-        let alignment: AllocationAlignment = if *SharedFlag::to_bool(&raw const shared) {
+            if *SharedFlag::to_ref(&raw const shared) { AllocationType::SharedOld } else { AllocationType::Old };
+        let alignment: AllocationAlignment = if *SharedFlag::to_ref(&raw const shared) {
             AllocationAlignment::DoubleAligned
         } else {
             AllocationAlignment::TaggedAligned
         };
         let descriptor_size = WasmCustomMap::size(descriptor);
+        // DCHECK_EQ(descriptor_size, WasmStruct::decode_instance_size_from_map(*map));
         let raw = Self::allocate_raw(this, descriptor_size, allocation, alignment, AllocationHint::new());
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             raw.arrow(),
             Self::isolate(this),
             map.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<WasmCustomMap>, WasmCustomMap, HeapObject>(raw);
+        let result = cast::<WasmCustomMap, HeapObject, _, Tagged<WasmCustomMap>>(raw);
         let inobject_properties: i32 = 0;
         // If NO_ELEMENTS were supported, we could use that here.
         let elements_kind = ElementsKind::TERMINAL_FAST_ELEMENTS_KIND;
         let roots = ReadOnlyRoots::from_isolate(Self::isolate(this));
         Self::initialize_map(
             this,
-            <Tagged<Map>>::from_tagged::<WasmCustomMap>(result),
+            Tagged::from_tagged(result),
             described_instance_type,
             VARIABLE_SIZE_SENTINEL,
             elements_kind,
@@ -7338,14 +7698,12 @@ impl Factory {
         );
         WasmCustomMap::set_js_wrapper(
             result.arrow(),
-            <TaggedUnion<Union<WasmCustomMapWrapper, Null>>>::from_tagged::<Null>(
-                FactoryBase::<Self>::null_value(this as *mut FactoryBase<Self>).deref(),
-            ),
+            TaggedUnion::from_tagged(FactoryBase::<Self>::null_value(this as *mut FactoryBase<Self>).deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        WasmStruct::encode_instance_size_in_map(described_size, <Tagged<Map>>::from_tagged::<WasmCustomMap>(result));
+        WasmStruct::encode_instance_size_in_map(described_size, Tagged::from_tagged(result));
         StatsCounter::increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
-        handle::<Tagged<WasmCustomMap>, WasmCustomMap>(result, Self::isolate(this))
+        handle::<WasmCustomMap, Tagged<WasmCustomMap>>(result, Self::isolate(this))
     }
 
     /// TODO(jkummerow): Replace with ...Uninitialized variant.
@@ -7356,7 +7714,7 @@ impl Factory {
         map: DirectHandle<Map>,
     ) -> DirectHandle<WasmStruct> {
         let alignment: AllocationAlignment =
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
                 AllocationAlignment::DoubleAligned
             } else {
                 AllocationAlignment::TaggedAligned
@@ -7364,7 +7722,7 @@ impl Factory {
         let raw = Self::allocate_raw(
             this,
             WasmStruct::size(type_),
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
                 AllocationType::SharedOld
             } else {
                 AllocationType::Young
@@ -7372,16 +7730,16 @@ impl Factory {
             alignment,
             AllocationHint::new(),
         );
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             raw.arrow(),
             Self::isolate(this),
             map.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<WasmStruct>, WasmStruct, HeapObject>(raw);
+        let result = cast::<WasmStruct, HeapObject, _, Tagged<WasmStruct>>(raw);
         JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
             result.arrow() as *mut JSReceiver,
-            TaggedUnionSwissNameDictionary::from_tagged::<FixedArray>(
+            TaggedUnionSwissNameDictionary::from_tagged(
                 FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref(),
             ),
             RELAXED_STORE,
@@ -7402,7 +7760,7 @@ impl Factory {
                 );
             } else {
                 offset = offset.wrapping_add(WasmStruct::HEADER_SIZE);
-                <TaggedField<Object>>::store_i32::<TaggedObject>(
+                <TaggedField<Object>>::store_i32(
                     result.base,
                     offset,
                     WasmValue::to_ref(args.offset(i as isize)).deref_object(),
@@ -7410,7 +7768,7 @@ impl Factory {
             }
             i += 1;
         }
-        direct_handle_tagged::<Tagged<WasmStruct>, WasmStruct>(result, Self::isolate(this))
+        direct_handle_tagged::<WasmStruct, Tagged<WasmStruct>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_shared_function_info_for_wasm_exported_function(
@@ -7420,9 +7778,9 @@ impl Factory {
         len: i32,
         adapt: AdaptArguments,
     ) -> DirectHandle<SharedFunctionInfo> {
-        DirectHandle::from_handle(FactoryBase::<Self>::new_shared_function_info_string::<Isolate>(
+        DirectHandle::from_handle(FactoryBase::new_shared_function_info_string::<Isolate>(
             this as *mut FactoryBase<Self>,
-            MaybeDirectHandle::<String>::from_direct_handle(name),
+            MaybeDirectHandle::from_direct_handle(name),
             MaybeDirectHandle::<HeapObject>::from_direct_handle_wasm_exported_function_data(data),
             builtin::NoBuiltinId,
             len,
@@ -7435,9 +7793,9 @@ impl Factory {
         this: *mut Self,
         data: DirectHandle<WasmResumeData>,
     ) -> DirectHandle<SharedFunctionInfo> {
-        DirectHandle::from_handle(FactoryBase::<Self>::new_shared_function_info_string::<Isolate>(
+        DirectHandle::from_handle(FactoryBase::new_shared_function_info_string::<Isolate>(
             this as *mut FactoryBase<Self>,
-            MaybeDirectHandle::<String>::new(),
+            MaybeDirectHandle::new(),
             MaybeDirectHandle::<HeapObject>::from_direct_handle_wasm_resume_data(data),
             builtin::NoBuiltinId,
             1,
@@ -7450,9 +7808,9 @@ impl Factory {
         this: *mut Self,
         data: DirectHandle<WasmCapiFunctionData>,
     ) -> DirectHandle<SharedFunctionInfo> {
-        DirectHandle::from_handle(FactoryBase::<Self>::new_shared_function_info_string::<Isolate>(
+        DirectHandle::from_handle(FactoryBase::new_shared_function_info_string::<Isolate>(
             this as *mut FactoryBase<Self>,
-            MaybeDirectHandle::<String>::new(),
+            MaybeDirectHandle::new(),
             MaybeDirectHandle::<HeapObject>::from_direct_handle_wasm_capi_function_data(data),
             builtin::NoBuiltinId,
             0,
@@ -7462,8 +7820,8 @@ impl Factory {
     }
 
     pub unsafe fn new_cell_with_value(this: *mut Self, mut value: TaggedSmi) -> Handle<Cell> {
-        indirect_handle_with_isolate::<Cell>(
-            FactoryBase::<Self>::make_3::<TaggedSmi, Cell, { AllocationType::Old as u8 }>(
+        indirect_handle_with_isolate(
+            FactoryBase::make_3::<Cell, { AllocationType::Old as u8 }, _>(
                 this as *mut FactoryBase<Self>,
                 &raw mut value,
             ),
@@ -7472,37 +7830,32 @@ impl Factory {
     }
 
     pub unsafe fn new_cell(this: *mut Self) -> Handle<Cell> {
-        indirect_handle_with_isolate::<Cell>(
-            FactoryBase::<Self>::make::<Cell, Isolate, { AllocationType::Old as u8 }>(this as *mut FactoryBase<Self>),
+        indirect_handle_with_isolate(
+            FactoryBase::make::<Cell, { AllocationType::Old as u8 }, Isolate>(this as *mut FactoryBase<Self>),
             Self::isolate(this),
         )
     }
 
     pub unsafe fn new_no_closures_cell(this: *mut Self) -> DirectHandle<FeedbackCell> {
-        FactoryBase::<Self>::make_3::<
-            TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>,
-            FeedbackCell,
-            { AllocationType::Old as u8 },
-        >(this as *mut FactoryBase<Self>, &mut Self::read_only_roots(this).no_closures_cell_map())
+        FactoryBase::make_3::<_, { AllocationType::Old as u8 }, _>(
+            this as *mut FactoryBase<Self>,
+            &mut Self::read_only_roots(this).no_closures_cell_map(),
+        )
     }
 
     pub unsafe fn new_one_closure_cell(
         this: *mut Self,
         mut value: DirectHandle<ClosureFeedbackCellArray>,
     ) -> DirectHandle<FeedbackCell> {
-        FactoryBase::<Self>::make_direct_handle::<
-            TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>,
-            ClosureFeedbackCellArray,
-            FeedbackCell,
-            Isolate,
-            { AllocationType::Old as u8 },
-        >(
-            this as *mut FactoryBase<Self>, &mut Self::read_only_roots(this).one_closure_cell_map(), &raw mut value
+        FactoryBase::make_direct_handle::<_, { AllocationType::Old as u8 }, _, _, Isolate>(
+            this as *mut FactoryBase<Self>,
+            &mut Self::read_only_roots(this).one_closure_cell_map(),
+            &raw mut value,
         )
     }
 
     pub unsafe fn new_many_closures_cell(this: *mut Self, allocation: AllocationType) -> DirectHandle<FeedbackCell> {
-        FactoryBase::<Self>::make_with_allocation_3::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>, FeedbackCell>(
+        FactoryBase::make_with_allocation_3(
             this as *mut FactoryBase<Self>,
             allocation,
             &mut Self::read_only_roots(this).many_closures_cell_map(),
@@ -7516,13 +7869,14 @@ impl Factory {
         value: DirectHandle<Object>,
         allocation: AllocationType,
     ) -> Handle<PropertyCell> {
+        // DCHECK(is_unique_name(*name));
         const { assert!(size_of::<PropertyCell>() <= MAX_REGULAR_HEAP_OBJECT_SIZE as usize) };
-        let cell = cast::<TaggedHeapObject, Tagged<PropertyCell>, PropertyCell, HeapObject>(
+        let cell = cast::<PropertyCell, HeapObject, _, Tagged<PropertyCell>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 size_of::<PropertyCell>() as i32,
                 allocation,
-                FactoryBase::<Self>::global_property_cell_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+                FactoryBase::global_property_cell_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
@@ -7540,17 +7894,17 @@ impl Factory {
         PropertyCell::set_name(cell.arrow(), name.deref(), mode);
         PropertyCell::set_value(cell.arrow(), value.deref_object(), mode);
         PropertyCell::set_property_details_raw(cell.arrow(), details.as_smi(), WriteBarrierMode::SKIP_WRITE_BARRIER);
-        handle::<Tagged<PropertyCell>, PropertyCell>(cell, Self::isolate(this))
+        handle::<PropertyCell, Tagged<PropertyCell>>(cell, Self::isolate(this))
     }
 
     pub unsafe fn new_protector(this: *mut Self) -> DirectHandle<PropertyCell> {
         DirectHandle::from_handle(Self::new_property_cell(
             this,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::empty_string(
                 this as *mut FactoryBase<Self>,
             )),
             PropertyDetails::empty(PropertyCellType::ConstantType),
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_int(Protectors::PROTECTOR_VALID),
                 Self::isolate(this),
             )),
@@ -7564,15 +7918,10 @@ impl Factory {
         slack: u32,
     ) -> DirectHandle<TransitionArray> {
         let capacity = TransitionArray::length_for(number_of_transitions.wrapping_add(slack) as i32) as u32;
-        let array = DirectHandle::<TransitionArray>::from_handle(cast::<
-            Handle<WeakFixedArray>,
-            Handle<TransitionArray>,
-            TransitionArray,
-            WeakFixedArray,
-        >(
+        let array = DirectHandle::from_handle(cast::<TransitionArray, WeakFixedArray, _, Handle<TransitionArray>>(
             FactoryBase::<Self>::new_weak_fixed_array_with_map::<Isolate>(
                 this as *mut FactoryBase<Self>,
-                <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).transition_array_map()),
+                Tagged::from_tagged_read_only(Self::read_only_roots(this).transition_array_map()),
                 capacity,
                 AllocationType::Old,
             ),
@@ -7604,12 +7953,10 @@ impl Factory {
 
     /// Allocate a tenured AllocationSite. Its payload is null.
     pub unsafe fn new_allocation_site(this: *mut Self) -> Handle<AllocationSite> {
-        let site = Handle::<AllocationSite>::with_object(
-            cast::<TaggedHeapObject, Tagged<AllocationSite>, AllocationSite, HeapObject>(Self::make(
+        let site = Handle::with_object(
+            cast::<AllocationSite, HeapObject, _, Tagged<AllocationSite>>(Self::make(
                 this,
-                DirectHandle::<Map>::from_handle(FactoryBase::<Self>::allocation_site_map::<Isolate>(
-                    this as *mut FactoryBase<Self>,
-                )),
+                DirectHandle::from_handle(FactoryBase::allocation_site_map::<Isolate>(this as *mut FactoryBase<Self>)),
                 AllocationType::Old,
             )),
             Self::isolate(this),
@@ -7629,6 +7976,10 @@ impl Factory {
         inobject_properties: i32,
         allocation_type: AllocationType,
     ) -> Handle<Map> {
+        // DCHECK(!InstanceTypeChecker::MayHaveMapCheckFastCase(type));
+        // DCHECK_IMPLIES(InstanceTypeChecker::is_js_object(type) && !Map::can_have_fast_transitionable_elements_kind(type),
+        //     is_dictionary_elements_kind(elements_kind) || is_terminal_elements_kind(elements_kind));
+        // DCHECK(allocation_type == AllocationType::Map || allocation_type == AllocationType::SharedMap);
         let result = HeapAllocator::allocate_raw_with::<{ AllocationRetryMode::RetryOrFail as u32 }>(
             Self::allocator(this),
             map_size,
@@ -7638,18 +7989,18 @@ impl Factory {
             AllocationHint::new(),
         );
         let roots = ReadOnlyRoots::from_isolate(Self::isolate(this));
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(meta_map_provider()),
+            Tagged::from_tagged_read_only(meta_map_provider()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         check_implies!(is_js_receiver(type_), V8HeapCompressionScheme::compress_object(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
-        handle::<Tagged<Map>, Map>(
+        handle::<Map, Tagged<Map>>(
             Self::initialize_map(
                 this,
-                cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(result),
+                cast::<Map, HeapObject, _, _>(result),
                 type_,
                 instance_size,
                 elements_kind,
@@ -7697,23 +8048,24 @@ impl Factory {
         if is_js_object(type_) {
             // JSObjects that may be allocated in RO space must have RO maps. No other
             // JS objects have RO maps.
+            rt::dcheck!(is_maybe_read_only_js_object(type_) == ReadOnlyHeap::contains_heap_object(map.base));
             Map::set_in_object_properties_start_in_words_i32(
                 map.arrow(),
                 (instance_size / TAGGED_SIZE).wrapping_sub(inobject_properties),
             );
+            // DCHECK_EQ(map->get_in_object_properties(), inobject_properties);
             Map::set_prototype_validity_cell(
                 map.arrow(),
-                TaggedUnion::<Union<Smi, Cell>, TaggedObject>::from_tagged_read_only::<Cell>(
-                    roots.invalid_prototype_validity_cell(),
-                ),
+                TaggedUnion::from_tagged_read_only(roots.invalid_prototype_validity_cell()),
                 RELAXED_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
+            rt::dcheck!(inobject_properties == 0);
             Map::set_inobject_properties_start_or_constructor_function_index(map.arrow(), 0);
             Map::set_prototype_validity_cell(
                 map.arrow(),
-                TaggedUnion::<Union<Smi, Cell>, TaggedObject>::from_tagged_smi(Map::NO_VALIDITY_CELL_SENTINEL),
+                TaggedUnion::from_tagged_smi(Map::NO_VALIDITY_CELL_SENTINEL),
                 RELAXED_STORE,
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
@@ -7723,21 +8075,24 @@ impl Factory {
             DependentCode::empty_dependent_code(&raw const roots),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        Map::set_raw_transitions(map.arrow(), TaggedUnion::<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(Smi::zero()), WriteBarrierMode::SKIP_WRITE_BARRIER);
+        Map::set_raw_transitions(
+            map.arrow(),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
+        );
         Map::set_in_object_unused_property_fields(map.arrow(), inobject_properties);
         Map::set_instance_descriptors_i32(
             map.arrow(),
-            <Tagged<DescriptorArray>>::from_tagged_read_only(roots.empty_descriptor_array()),
+            Tagged::from_tagged_read_only(roots.empty_descriptor_array()),
             0,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         // Must be called only after |instance_type| and |instance_size| are set.
         Map::set_visitor_id(map.arrow(), Map::get_visitor_id(map));
+        // DCHECK(!map->is_in_retained_map_list());
         Map::set_elements_kind(map.arrow(), elements_kind);
-        if V8_FLAGS.log_maps.to_bool() {
-            if V8_FLAGS.log.to_bool() {
-                V8FileLogger::map_create(Isolate::v8_file_logger(Self::isolate(this)), map);
-            }
+        if V8_FLAGS.log_maps.to_value() {
+            log!(Self::isolate(this), map_create(map));
         }
         map
     }
@@ -7756,6 +8111,7 @@ impl Factory {
         let meta_map_provider = move || -> Tagged<Map> {
             // Tie new map to the same native context as given |meta_map_holder| object.
             let meta_map = HeapObject::map(meta_map_holder.arrow().arrow_heap_object().arrow());
+            rt::dcheck!(is_meta_map(meta_map));
             meta_map
         };
         let map = Self::new_map_impl(
@@ -7781,11 +8137,12 @@ impl Factory {
         inobject_properties: i32,
         allocation_type: AllocationType,
     ) -> DirectHandle<Map> {
+        // DCHECK_EQ(*meta_map, meta_map->map());
         let meta_map_provider = move || -> Tagged<Map> {
             // Use given meta map.
             meta_map.deref()
         };
-        let map = DirectHandle::<Map>::from_handle(Self::new_map_impl(
+        let map = DirectHandle::from_handle(Self::new_map_impl(
             this,
             meta_map_provider,
             map_size,
@@ -7808,12 +8165,14 @@ impl Factory {
         inobject_properties: i32,
         allocation_type: AllocationType,
     ) -> DirectHandle<ExtendedMap> {
+        // DCHECK_EQ(*meta_map, meta_map->map());
         let map_size = extended_map_size_for_kind(map_kind);
+        rt::dcheck!(map_size >= ExtendedMap::MINIMUM_SIZE);
         let meta_map_provider = move || -> Tagged<Map> {
             // Use given meta map.
             meta_map.deref()
         };
-        let map = DirectHandle::<ExtendedMap>::from_handle(unchecked_cast::<Map, ExtendedMap>(Self::new_map_impl(
+        let map = DirectHandle::from_handle(unchecked_cast::<ExtendedMap, _>(Self::new_map_impl(
             this,
             meta_map_provider,
             map_size,
@@ -7828,7 +8187,15 @@ impl Factory {
         // Factory methods must initialize all tagged fields.
         let fields_count = map_size.wrapping_sub(ExtendedMap::START_OF_STRONG_EXTENDED_FIELDS_OFFSET) / TAGGED_SIZE;
         if fields_count > 0 {
-            memset_tagged_slot_base::<CompressedObjectSlot>(HeapObject::raw_field(map.arrow().arrow().arrow() as *const HeapObject, ExtendedMap::START_OF_STRONG_EXTENDED_FIELDS_OFFSET).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), fields_count as usize);
+            memset_tagged_slot_base(
+                HeapObject::raw_field(
+                    map.arrow().arrow().arrow() as *const HeapObject,
+                    ExtendedMap::START_OF_STRONG_EXTENDED_FIELDS_OFFSET,
+                )
+                .base,
+                TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+                fields_count as usize,
+            );
         }
         map
     }
@@ -7850,9 +8217,10 @@ impl Factory {
                 HeapObject::map(creation_context_holder.arrow().arrow().arrow() as *const HeapObject).arrow()
                     as *const HeapObject,
             );
+            rt::dcheck!(is_meta_map(meta_map));
             meta_map
         };
-        let map = DirectHandle::<Map>::from_handle(Self::new_map_impl(
+        let map = DirectHandle::from_handle(Self::new_map_impl(
             this,
             meta_map_provider,
             Map::SIZE,
@@ -7874,11 +8242,14 @@ impl Factory {
         inobject_properties: i32,
         allocation_type: AllocationType,
     ) -> DirectHandle<Map> {
+        // DCHECK(InstanceTypeChecker::IsNativeContextSpecific(type) || #if V8_ENABLE_WEBASSEMBLY
+        //     InstanceTypeChecker::is_wasm_struct(type) || InstanceTypeChecker::is_wasm_custom_map(type) || #endif
+        //     InstanceTypeChecker::is_map(type));
         let meta_map_provider = move || -> Tagged<Map> {
             // Tie new map to given native context.
             Context::meta_map(native_context.arrow().arrow().arrow() as *const Context)
         };
-        let map = DirectHandle::<Map>::from_handle(Self::new_map_impl(
+        let map = DirectHandle::from_handle(Self::new_map_impl(
             this,
             meta_map_provider,
             Map::SIZE,
@@ -7901,7 +8272,9 @@ impl Factory {
         inobject_properties: i32,
         allocation_type: AllocationType,
     ) -> DirectHandle<ExtendedMap> {
-        let meta_map = DirectHandle::<Map>::with_object(
+        // DCHECK(InstanceTypeChecker::IsNativeContextSpecific(type) || #if V8_ENABLE_WEBASSEMBLY
+        //     InstanceTypeChecker::is_wasm_struct(type) || #endif InstanceTypeChecker::is_map(type));
+        let meta_map = DirectHandle::with_object(
             Context::meta_map(native_context.arrow().arrow().arrow() as *const Context),
             Self::isolate(this),
         );
@@ -7925,6 +8298,7 @@ impl Factory {
         inobject_properties: i32,
         allocation_type: AllocationType,
     ) -> Handle<Map> {
+        // DCHECK(InstanceTypeChecker::IsNativeContextSpecific(type) || InstanceTypeChecker::is_map(type));
         let meta_map_provider = move || -> Tagged<Map> {
             // Tie new map to current native context.
             Context::meta_map(Isolate::raw_native_context(Self::isolate(this)).arrow() as *const Context)
@@ -7950,6 +8324,8 @@ impl Factory {
         inobject_properties: i32,
         allocation_type: AllocationType,
     ) -> Handle<Map> {
+        // DCHECK(!InstanceTypeChecker::IsNativeContextSpecific(type) || type == NATIVE_CONTEXT_TYPE || type ==
+        //     JS_GLOBAL_PROXY_TYPE || type == JS_SPECIAL_API_OBJECT_TYPE || InstanceTypeChecker::is_map(type));
         let meta_map_provider = move || -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
             // The new map is not tied to any context.
             ReadOnlyRoots::from_isolate(Self::isolate(this)).meta_map()
@@ -7970,7 +8346,7 @@ impl Factory {
     /// Returns a deep copy of the JavaScript object.
     /// Properties and elements are copied too.
     pub unsafe fn copy_js_object(this: *mut Self, source: DirectHandle<JSObject>) -> Handle<JSObject> {
-        Self::copy_js_object_with_allocation_site(this, source, DirectHandle::<AllocationSite>::new())
+        Self::copy_js_object_with_allocation_site(this, source, DirectHandle::new())
     }
 }
 
@@ -8007,6 +8383,7 @@ impl Factory {
         let raw_map = HeapObject::map(source.arrow().arrow().arrow() as *const HeapObject);
         let instance_type = Map::instance_type(raw_map.arrow());
         check!(is_cloneable(instance_type), c"IsCloneable(instance_type)");
+        // DCHECK_IMPLIES(!site.is_null(), AllocationSite::can_track(instance_type));
         let object_size = Map::instance_size(raw_map.arrow());
         let raw_clone = HeapAllocator::allocate_raw_with::<{ AllocationRetryMode::RetryOrFail as u32 }>(
             Self::allocator(this),
@@ -8016,44 +8393,47 @@ impl Factory {
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
+        rt::dcheck!(HeapLayout::in_young_generation_heap_object(raw_clone));
         Heap::copy_block(
             raw_clone.address(),
             HeapObject::address(source.arrow().arrow().arrow() as *const HeapObject),
             SafeHeapObjectSize::new(object_size as u32),
         );
-        let clone = Handle::<JSObject>::with_object(
-            cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(raw_clone),
-            Self::isolate(this),
-        );
+        let clone =
+            Handle::with_object(cast::<JSObject, HeapObject, _, Tagged<JSObject>>(raw_clone), Self::isolate(this));
         let elements = JSObject::elements(source.arrow().arrow().arrow());
         // Update elements if necessary.
         if *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(elements.arrow())) > 0 {
             let mut elem = <Tagged<FixedArrayBase>>::new();
-            if HeapObject::map(elements.arrow() as *const HeapObject).base.base.eq(
-                FactoryBase::<Self>::fixed_cow_array_map::<Isolate>(this as *mut FactoryBase<Self>).deref().base.base,
-            ) {
+            if HeapObject::map(elements.arrow() as *const HeapObject).base.base.eq(FactoryBase::fixed_cow_array_map::<
+                Isolate,
+            >(
+                this as *mut FactoryBase<Self>
+            )
+            .deref()
+            .base
+            .base)
+            {
                 elem = elements;
             } else if JSObject::has_double_elements(source.arrow().arrow().arrow()) {
-                <Tagged<FixedArrayBase>>::assign::<Tagged<FixedDoubleArray>, FixedDoubleArray>(
+                Tagged::assign::<FixedDoubleArray, _>(
                     &raw mut elem,
                     Self::copy_fixed_double_array(
                         this,
-                        handle::<Tagged<FixedDoubleArray>, FixedDoubleArray>(
-                            cast::<Tagged<FixedArrayBase>, Tagged<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
-                                elements,
-                            ),
+                        handle::<FixedDoubleArray, Tagged<FixedDoubleArray>>(
+                            cast::<FixedDoubleArray, FixedArrayBase, _, Tagged<FixedDoubleArray>>(elements),
                             Self::isolate(this),
                         ),
                     )
                     .deref(),
                 );
             } else {
-                <Tagged<FixedArrayBase>>::assign::<Tagged<FixedArray>, FixedArray>(
+                Tagged::assign::<FixedArray, _>(
                     &raw mut elem,
                     Self::copy_fixed_array(
                         this,
-                        handle::<Tagged<FixedArray>, FixedArray>(
-                            cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(elements),
+                        handle::<FixedArray, Tagged<FixedArray>>(
+                            cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(elements),
                             Self::isolate(this),
                         ),
                     )
@@ -8067,10 +8447,10 @@ impl Factory {
             let properties = JSReceiver::property_array(source.arrow().arrow().arrow() as *const JSReceiver);
             if *SafeHeapObjectSize::value_move(&mut PropertyArray::length(properties.arrow())) > 0 {
                 // TODO(gsathya): Do not copy hash code.
-                let prop = DirectHandle::<PropertyArray>::from_handle(Self::copy_array_with_map_property_array(
+                let prop = DirectHandle::from_handle(Self::copy_array_with_map_property_array(
                     this,
-                    direct_handle_tagged::<Tagged<PropertyArray>, PropertyArray>(properties, Self::isolate(this)),
-                    direct_handle_tagged::<Tagged<Map>, Map>(
+                    direct_handle_tagged::<PropertyArray, Tagged<PropertyArray>>(properties, Self::isolate(this)),
+                    direct_handle_tagged::<Map, Tagged<Map>>(
                         HeapObject::map(properties.arrow() as *const HeapObject),
                         Self::isolate(this),
                     ),
@@ -8078,7 +8458,7 @@ impl Factory {
                 ));
                 JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
                     clone.arrow().arrow() as *mut JSReceiver,
-                    unchecked_cast_2::<PropertyArray, TaggedUnionSwissNameDictionary>(prop.deref()),
+                    unchecked_cast_2(prop.deref()),
                     RELAXED_STORE,
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
@@ -8086,22 +8466,23 @@ impl Factory {
         } else {
             let copied_properties = DirectHandle::<Object>::from_handle_fixed_array(Self::copy_fixed_array(
                 this,
-                Handle::<FixedArray>::from_handle::<NameDictionary>(handle::<Tagged<NameDictionary>, NameDictionary>(
+                Handle::from_handle(handle::<NameDictionary, Tagged<NameDictionary>>(
                     JSReceiver::property_dictionary(source.arrow().arrow().arrow() as *const JSReceiver),
                     Self::isolate(this),
                 )),
             ));
             JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
                 clone.arrow().arrow() as *mut JSReceiver,
-                casting::unchecked_cast::<TaggedUnionSwissNameDictionary>(copied_properties.deref_object()),
+                casting::unchecked_cast(copied_properties.deref_object()),
                 RELAXED_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
         if !site.is_null() {
+            // DCHECK(AllocationSite::should_track(clone->get_elements_kind()));
             AllocationSiteCache::update(
                 Isolate::allocation_site_cache(Self::isolate(this)),
-                cast::<Tagged<JSObject>, Tagged<JSArray>, JSArray, JSObject>(clone.deref()),
+                cast::<JSArray, JSObject, _, _>(clone.deref()),
                 site.deref(),
             );
         }
@@ -8141,15 +8522,15 @@ impl Factory {
         allocation: AllocationType,
     ) -> Handle<PropertyArray> {
         let len = *SafeHeapObjectSize::value_move(&mut PropertyArray::length(src.arrow().arrow().arrow()));
-        let new_object = FactoryBase::<Self>::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, len, allocation);
+        let new_object = FactoryBase::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, len, allocation);
         let no_gc = DisallowGarbageCollection::new();
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             new_object.arrow(),
             Self::isolate(this),
             map.deref(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<PropertyArray>, PropertyArray, HeapObject>(new_object);
+        let result = cast::<PropertyArray, HeapObject, _, Tagged<PropertyArray>>(new_object);
         initialize_length_property_array(result, len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -8164,7 +8545,7 @@ impl Factory {
             len as i32,
             WriteBarrierModeScope::deref(&raw mut mode),
         );
-        handle::<Tagged<PropertyArray>, PropertyArray>(result, Self::isolate(this))
+        handle::<PropertyArray, Tagged<PropertyArray>>(result, Self::isolate(this))
     }
 
     pub unsafe fn copy_array_and_grow_fixed_array(
@@ -8173,22 +8554,23 @@ impl Factory {
         grow_by: u32,
         allocation: AllocationType,
     ) -> Handle<FixedArray> {
+        // DCHECK_LT(0, grow_by);
         let old_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
             src.arrow().arrow().arrow() as *const FixedArrayBase
         ));
+        // DCHECK_LE(grow_by + old_len, static_cast<uint32_t>(MAX_INT));
         let new_len = old_len.wrapping_add(grow_by);
         // TODO(jgruber,v8:14345): Use T::Allocate instead.
-        let new_object =
-            FactoryBase::<Self>::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
+        let new_object = FactoryBase::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
         let no_gc = DisallowGarbageCollection::new();
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             new_object.arrow(),
             Self::isolate(this),
             HeapObject::map(src.arrow().arrow().arrow() as *const HeapObject),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(new_object);
-        initialize_length::<FixedArray, FixedArrayBase>(result, new_len);
+        let result = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(new_object);
+        initialize_length::<_, FixedArrayBase>(result, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, result.arrow() as *mut HeapObject, no_gc);
@@ -8204,8 +8586,16 @@ impl Factory {
         );
         // TODO(jgruber,v8:14345): Enable the static assert once all T's support it:
         // static_assert(T::ELEMENT_SIZE == TAGGED_SIZE);
-        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<FixedArray, Object>>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(result.arrow() as *const TaggedArrayBase<FixedArray, Object>, old_len).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), grow_by as usize);
-        handle::<Tagged<FixedArray>, FixedArray>(result, Self::isolate(this))
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
+                result.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                old_len,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+            grow_by as usize,
+        );
+        handle::<FixedArray, Tagged<FixedArray>>(result, Self::isolate(this))
     }
 
     pub unsafe fn copy_array_and_grow_property_array(
@@ -8214,19 +8604,20 @@ impl Factory {
         grow_by: u32,
         allocation: AllocationType,
     ) -> Handle<PropertyArray> {
+        // DCHECK_LT(0, grow_by);
         let old_len = *SafeHeapObjectSize::value_move(&mut PropertyArray::length(src.arrow().arrow().arrow()));
+        // DCHECK_LE(grow_by + old_len, static_cast<uint32_t>(MAX_INT));
         let new_len = old_len.wrapping_add(grow_by);
         // TODO(jgruber,v8:14345): Use T::Allocate instead.
-        let new_object =
-            FactoryBase::<Self>::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
+        let new_object = FactoryBase::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
         let no_gc = DisallowGarbageCollection::new();
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             new_object.arrow(),
             Self::isolate(this),
             HeapObject::map(src.arrow().arrow().arrow() as *const HeapObject),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<PropertyArray>, PropertyArray, HeapObject>(new_object);
+        let result = cast::<PropertyArray, HeapObject, _, Tagged<PropertyArray>>(new_object);
         initialize_length_property_array(result, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -8243,8 +8634,12 @@ impl Factory {
         );
         // TODO(jgruber,v8:14345): Enable the static assert once all T's support it:
         // static_assert(T::ELEMENT_SIZE == TAGGED_SIZE);
-        memset_tagged_slot_base::<CompressedObjectSlot>(PropertyArray::raw_field_of_element_at(result.arrow(), old_len as i32).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), grow_by as usize);
-        handle::<Tagged<PropertyArray>, PropertyArray>(result, Self::isolate(this))
+        memset_tagged_slot_base(
+            PropertyArray::raw_field_of_element_at(result.arrow(), old_len as i32).base,
+            TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+            grow_by as usize,
+        );
+        handle::<PropertyArray, Tagged<PropertyArray>>(result, Self::isolate(this))
     }
 
     pub unsafe fn copy_array_and_grow_trusted_fixed_array(
@@ -8253,23 +8648,23 @@ impl Factory {
         grow_by: u32,
         allocation: AllocationType,
     ) -> Handle<TrustedFixedArray> {
+        // DCHECK_LT(0, grow_by);
         let old_len = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
             src.arrow().arrow().arrow() as *const TrustedFixedArrayBase
         ));
+        // DCHECK_LE(grow_by + old_len, static_cast<uint32_t>(MAX_INT));
         let new_len = old_len.wrapping_add(grow_by);
         // TODO(jgruber,v8:14345): Use T::Allocate instead.
-        let new_object =
-            FactoryBase::<Self>::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
+        let new_object = FactoryBase::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
         let no_gc = DisallowGarbageCollection::new();
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             new_object.arrow(),
             Self::isolate(this),
             HeapObject::map(src.arrow().arrow().arrow() as *const HeapObject),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let result =
-            trusted_cast::<TaggedHeapObject, Tagged<TrustedFixedArray>, TrustedFixedArray, HeapObject>(new_object);
-        initialize_length::<TrustedFixedArray, TrustedFixedArrayBase>(result, new_len);
+        let result = trusted_cast::<TrustedFixedArray, HeapObject, _, Tagged<TrustedFixedArray>>(new_object);
+        initialize_length::<_, TrustedFixedArrayBase>(result, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, result.arrow() as *mut HeapObject, no_gc);
@@ -8285,8 +8680,16 @@ impl Factory {
         );
         // TODO(jgruber,v8:14345): Enable the static assert once all T's support it:
         // static_assert(T::ELEMENT_SIZE == TAGGED_SIZE);
-        memset_tagged_slot_base::<CompressedObjectSlot>(TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(result.arrow() as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>, old_len).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), grow_by as usize);
-        handle::<Tagged<TrustedFixedArray>, TrustedFixedArray>(result, Self::isolate(this))
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
+                result.arrow() as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
+                old_len,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+            grow_by as usize,
+        );
+        handle::<TrustedFixedArray, Tagged<TrustedFixedArray>>(result, Self::isolate(this))
     }
 
     pub unsafe fn copy_array_and_grow_weak_fixed_array(
@@ -8295,22 +8698,23 @@ impl Factory {
         grow_by: u32,
         allocation: AllocationType,
     ) -> Handle<WeakFixedArray> {
+        // DCHECK_LT(0, grow_by);
         let old_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
             src.arrow().arrow().arrow() as *const FixedArrayBase
         ));
+        // DCHECK_LE(grow_by + old_len, static_cast<uint32_t>(MAX_INT));
         let new_len = old_len.wrapping_add(grow_by);
         // TODO(jgruber,v8:14345): Use T::Allocate instead.
-        let new_object =
-            FactoryBase::<Self>::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
+        let new_object = FactoryBase::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
         let no_gc = DisallowGarbageCollection::new();
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             new_object.arrow(),
             Self::isolate(this),
             HeapObject::map(src.arrow().arrow().arrow() as *const HeapObject),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<WeakFixedArray>, WeakFixedArray, HeapObject>(new_object);
-        initialize_length::<WeakFixedArray, FixedArrayBase>(result, new_len);
+        let result = cast::<WeakFixedArray, HeapObject, _, Tagged<WeakFixedArray>>(new_object);
+        initialize_length::<_, FixedArrayBase>(result, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, result.arrow() as *mut HeapObject, no_gc);
@@ -8326,8 +8730,19 @@ impl Factory {
         );
         // TODO(jgruber,v8:14345): Enable the static assert once all T's support it:
         // static_assert(T::ELEMENT_SIZE == TAGGED_SIZE);
-        memset_tagged_slot_base::<CompressedObjectSlot>(CompressedObjectSlot::from_slot_base::<CompressedMaybeObjectSlot>(<TaggedArrayBase<WeakFixedArray, MaybeObject>>::raw_field_of_element_at::<CompressedMaybeObjectSlot, MainCage>(result.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>, old_len).base).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), grow_by as usize);
-        handle::<Tagged<WeakFixedArray>, WeakFixedArray>(result, Self::isolate(this))
+        memset_tagged_slot_base(
+            CompressedObjectSlot::from_slot_base(
+                TaggedArrayBase::raw_field_of_element_at::<CompressedMaybeObjectSlot, MainCage>(
+                    result.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
+                    old_len,
+                )
+                .base,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+            grow_by as usize,
+        );
+        handle::<WeakFixedArray, Tagged<WeakFixedArray>>(result, Self::isolate(this))
     }
 
     pub unsafe fn copy_fixed_array_with_map(
@@ -8336,7 +8751,7 @@ impl Factory {
         map: DirectHandle<Map>,
         allocation: AllocationType,
     ) -> Handle<FixedArray> {
-        Self::copy_array_with_map::<FixedArray, Object, CompressedObjectSlot>(this, array, map, allocation)
+        Self::copy_array_with_map::<_, _, CompressedObjectSlot>(this, array, map, allocation)
     }
 
     pub unsafe fn new_uninitialized_weak_array_list(
@@ -8345,23 +8760,23 @@ impl Factory {
         allocation: AllocationType,
     ) -> Handle<WeakArrayList> {
         if capacity == 0 {
-            return FactoryBase::<Self>::empty_weak_array_list::<Isolate>(this as *mut FactoryBase<Self>);
+            return FactoryBase::empty_weak_array_list::<Isolate>(this as *mut FactoryBase<Self>);
         }
         let heap_object =
-            FactoryBase::<Self>::allocate_raw_weak_array_list(this as *mut FactoryBase<Self>, capacity, allocation);
-        HeapObject::set_map_after_allocation::<Isolate>(
+            FactoryBase::allocate_raw_weak_array_list(this as *mut FactoryBase<Self>, capacity, allocation);
+        HeapObject::set_map_after_allocation(
             heap_object.arrow(),
             Self::isolate(this),
-            FactoryBase::<Self>::weak_array_list_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+            FactoryBase::weak_array_list_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<WeakArrayList>, WeakArrayList, HeapObject>(heap_object);
+        let result = cast::<WeakArrayList, HeapObject, _, Tagged<WeakArrayList>>(heap_object);
         WeakArrayList::set_length(result.arrow(), 0);
-        TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::set_capacity(
+        TaggedArrayBase::set_capacity(
             result.arrow() as *mut TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
             capacity,
         );
-        handle::<Tagged<WeakArrayList>, WeakArrayList>(result, Self::isolate(this))
+        handle::<WeakArrayList, Tagged<WeakArrayList>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_weak_array_list(
@@ -8369,10 +8784,15 @@ impl Factory {
         capacity: u32,
         allocation: AllocationType,
     ) -> DirectHandle<WeakArrayList> {
-        let result = DirectHandle::<WeakArrayList>::from_handle(Self::new_uninitialized_weak_array_list(
-            this, capacity, allocation,
-        ));
-        memset_tagged_slot_base::<CompressedMaybeObjectSlot>(TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(result.arrow().arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), capacity as usize);
+        let result = DirectHandle::from_handle(Self::new_uninitialized_weak_array_list(this, capacity, allocation));
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
+                result.arrow().arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+            capacity as usize,
+        );
         result
     }
 
@@ -8394,20 +8814,20 @@ impl Factory {
         Self::copy_array_and_grow_trusted_fixed_array(this, array, grow_by, allocation)
     }
 
+    // DCHECK(!is_transition_array(*src));  // Compacted by GC, this code doesn't work
     pub unsafe fn copy_weak_fixed_array(
         this: *mut Self,
         src: DirectHandle<WeakFixedArray>,
     ) -> DirectHandle<WeakFixedArray> {
-        DirectHandle::from_handle(Self::copy_array_with_map::<WeakFixedArray, MaybeObject, CompressedMaybeObjectSlot>(
+        DirectHandle::from_handle(Self::copy_array_with_map::<_, _, CompressedMaybeObjectSlot>(
             this,
             src,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::weak_fixed_array_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle(FactoryBase::weak_fixed_array_map::<Isolate>(this as *mut FactoryBase<Self>)),
             AllocationType::Old,
         ))
     }
 
+    // DCHECK(!is_transition_array(*src));  // Compacted by GC, this code doesn't work
     pub unsafe fn copy_weak_fixed_array_and_grow(
         this: *mut Self,
         src: DirectHandle<WeakFixedArray>,
@@ -8424,6 +8844,7 @@ impl Factory {
     ) -> Handle<WeakArrayList> {
         let old_capacity = *SafeHeapObjectSize::value_move(&mut WeakArrayList::capacity(src.arrow().arrow().arrow()));
         let new_capacity = old_capacity.wrapping_add(grow_by);
+        rt::dcheck!(new_capacity >= old_capacity);
         let result = Self::new_uninitialized_weak_array_list(this, new_capacity, allocation);
         let no_gc = DisallowGarbageCollection::new();
         let raw = result.deref();
@@ -8442,7 +8863,15 @@ impl Factory {
             old_len,
             WriteBarrierModeScope::deref(&raw mut mode),
         );
-        memset_tagged_slot_base::<CompressedMaybeObjectSlot>(TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::raw_field_of_element_at::<CompressedMaybeObjectSlot, MainCage>(raw.arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>, old_len).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), new_capacity.wrapping_sub(old_len) as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_element_at::<CompressedMaybeObjectSlot, MainCage>(
+                raw.arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
+                old_len,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+            new_capacity.wrapping_sub(old_len) as usize,
+        );
         result
     }
 
@@ -8452,11 +8881,7 @@ impl Factory {
         new_capacity: u32,
         allocation: AllocationType,
     ) -> DirectHandle<WeakArrayList> {
-        let result = DirectHandle::<WeakArrayList>::from_handle(Self::new_uninitialized_weak_array_list(
-            this,
-            new_capacity,
-            allocation,
-        ));
+        let result = DirectHandle::from_handle(Self::new_uninitialized_weak_array_list(this, new_capacity, allocation));
         // Copy the content.
         let no_gc = DisallowGarbageCollection::new();
         let raw_src = src.deref();
@@ -8480,7 +8905,15 @@ impl Factory {
             copy_to = copy_to.wrapping_add(1);
         }
         WeakArrayList::set_length(raw_result.arrow(), copy_to);
-        memset_tagged_slot_base::<CompressedMaybeObjectSlot>(TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::raw_field_of_element_at::<CompressedMaybeObjectSlot, MainCage>(raw_result.arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>, copy_to).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(Self::read_only_roots(this).undefined_value()), new_capacity.wrapping_sub(copy_to) as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_element_at::<CompressedMaybeObjectSlot, MainCage>(
+                raw_result.arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
+                copy_to,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(Self::read_only_roots(this).undefined_value()),
+            new_capacity.wrapping_sub(copy_to) as usize,
+        );
         result
     }
 
@@ -8498,19 +8931,19 @@ impl Factory {
         new_len: u32,
         allocation: AllocationType,
     ) -> Handle<FixedArray> {
+        // DCHECK_LE(new_len, array->ulength().value());
         if new_len == 0 {
             return FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>);
         }
-        let heap_object =
-            FactoryBase::<Self>::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
+        let heap_object = FactoryBase::allocate_raw_fixed_array(this as *mut FactoryBase<Self>, new_len, allocation);
         let no_gc = DisallowGarbageCollection::new();
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             heap_object.arrow(),
             Self::isolate(this),
             FactoryBase::<Self>::fixed_array_map(this as *mut FactoryBase<Self>).deref(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let result = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object);
+        let result = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object);
         FixedArrayBase::set_length(result.arrow() as *mut FixedArrayBase, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -8525,7 +8958,7 @@ impl Factory {
             new_len,
             WriteBarrierModeScope::deref(&raw mut mode),
         );
-        handle::<Tagged<FixedArray>, FixedArray>(result, Self::isolate(this))
+        handle::<FixedArray, Tagged<FixedArray>>(result, Self::isolate(this))
     }
 
     pub unsafe fn copy_fixed_array(this: *mut Self, array: Handle<FixedArray>) -> Handle<FixedArray> {
@@ -8534,10 +8967,10 @@ impl Factory {
         {
             return array;
         }
-        Self::copy_array_with_map::<FixedArray, Object, CompressedObjectSlot>(
+        Self::copy_array_with_map::<_, _, CompressedObjectSlot>(
             this,
-            DirectHandle::<FixedArray>::from_handle(array),
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            DirectHandle::from_handle(array),
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 HeapObject::map(array.arrow().arrow() as *const HeapObject),
                 Self::isolate(this),
             ),
@@ -8555,7 +8988,7 @@ impl Factory {
         if len == 0 {
             return array;
         }
-        let result = cast::<Handle<FixedArrayBase>, Handle<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
+        let result = cast::<FixedDoubleArray, FixedArrayBase, _, Handle<FixedDoubleArray>>(
             FactoryBase::<Self>::new_fixed_double_array(this as *mut FactoryBase<Self>, len, AllocationType::Young),
         );
         Heap::copy_block(
@@ -8580,6 +9013,7 @@ impl Factory {
         }
         // Add known HeapNumber constants to the read only roots. This ensures
         // r/o snapshots to be deterministic.
+        rt::dcheck!(!Self::can_allocate_in_read_only_space(this));
         FactoryBase::<Self>::new_heap_number_old(this as *mut FactoryBase<Self>, value)
     }
 
@@ -8590,7 +9024,7 @@ impl Factory {
         args: ConstVector<DirectHandle<Object>>,
     ) -> Handle<JSObject> {
         rt::scoped!(HandleScope, scope = HandleScope::new(Self::isolate(this)));
-        HandleScope::close_and_escape::<JSObject>(
+        HandleScope::close_and_escape::<_, Tagged<JSObject>>(
             &raw mut scope,
             ErrorUtils::make_generic_error(
                 Self::isolate(this),
@@ -8603,7 +9037,7 @@ impl Factory {
     }
 
     /// Interface for creating error objects.
-    pub unsafe fn new_error_js_function_string_2(
+    pub unsafe fn new_error_js_function_string(
         this: *mut Self,
         constructor: DirectHandle<JSFunction>,
         message: DirectHandle<String>,
@@ -8621,8 +9055,8 @@ impl Factory {
         ErrorUtils::construct_with_mode(
             Self::isolate(this),
             constructor,
-            DirectHandle::<Object>::from_direct_handle_js_function(constructor),
-            DirectHandle::<Object>::from_direct_handle(message),
+            DirectHandle::from_direct_handle_js_function(constructor),
+            DirectHandle::from_direct_handle(message),
             options,
             FrameSkipMode::SKIP_NONE,
             no_caller,
@@ -8642,7 +9076,7 @@ impl Factory {
     }
 
     pub unsafe fn new_invalid_string_length_error(this: *mut Self) -> DirectHandle<Object> {
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             fatal_no_security_impact(c"Aborting on invalid string length".as_ptr(), rt::va!());
         }
         // Invalidate the "string length" protector.
@@ -8658,24 +9092,24 @@ impl Factory {
         error: DirectHandle<Object>,
         suppressed_error: DirectHandle<Object>,
     ) -> DirectHandle<JSObject> {
-        let err = DirectHandle::<JSObject>::from_handle(Self::new_suppressed_error(
-            this,
-            MessageTemplate::SuppressedErrorDuringDisposal,
-        ));
+        let err =
+            DirectHandle::from_handle(Self::new_suppressed_error(this, MessageTemplate::SuppressedErrorDuringDisposal));
         JSObject::set_own_property_ignore_attributes(
             err,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::error_string_2::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle_internalized_string(FactoryBase::error_string_2::<Isolate>(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Self>)),
             error,
             DONT_ENUM,
         )
         .assert();
         JSObject::set_own_property_ignore_attributes(
             err,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::suppressed_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle_internalized_string(FactoryBase::suppressed_string::<Isolate>(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Self>)),
             suppressed_error,
             DONT_ENUM,
         )
@@ -8683,7 +9117,7 @@ impl Factory {
         err
     }
 
-    pub unsafe fn new_error_with_args_object(
+    pub unsafe fn new_error_with_args_object_2(
         this: *mut Self,
         template_index: MessageTemplate,
         args: ConstVector<DirectHandle<Object>>,
@@ -8694,16 +9128,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_eval_error_with_args_object_2(
@@ -8717,16 +9146,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::eval_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_range_error_with_args_object_2(
@@ -8740,19 +9164,14 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::range_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
-    pub unsafe fn new_reference_error_with_args_object(
+    pub unsafe fn new_reference_error_with_args_object_2(
         this: *mut Self,
         template_index: MessageTemplate,
         args: ConstVector<DirectHandle<Object>>,
@@ -8763,16 +9182,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::reference_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_syntax_error_with_args_object(
@@ -8786,16 +9200,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::syntax_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_suppressed_error_with_args(
@@ -8809,19 +9218,14 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::suppressed_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
-    pub unsafe fn new_type_error_with_args_object_2(
+    pub unsafe fn new_type_error_with_args_object(
         this: *mut Self,
         template_index: MessageTemplate,
         args: ConstVector<DirectHandle<Object>>,
@@ -8832,16 +9236,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::type_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_wasm_compile_error(
@@ -8855,16 +9254,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::wasm_compile_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_wasm_link_error(
@@ -8878,16 +9272,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::wasm_link_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_wasm_suspend_error_with_args(
@@ -8901,16 +9290,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::wasm_suspend_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_wasm_runtime_error_with_args(
@@ -8924,16 +9308,11 @@ impl Factory {
             v8_fatal,
             c"Cannot create NAME##Error without a native_context."
         );
-        let ctor_function = Handle::<JSFunction>::with_object(
+        let ctor_function = Handle::with_object(
             Context::wasm_runtime_error_function(raw_native_context.arrow() as *const Context),
             Self::isolate(this),
         );
-        Self::new_error_js_function_with_args(
-            this,
-            DirectHandle::<JSFunction>::from_handle(ctor_function),
-            template_index,
-            args,
-        )
+        Self::new_error_js_function_with_args(this, DirectHandle::from_handle(ctor_function), template_index, args)
     }
 
     pub unsafe fn new_function_prototype(
@@ -8942,14 +9321,14 @@ impl Factory {
     ) -> DirectHandle<JSObject> {
         // Make sure to use globals from the function's context, since the function
         // can be from a different context.
-        let native_context = DirectHandle::<NativeContext>::with_object(
+        let native_context = DirectHandle::with_object(
             JSFunction::native_context(function.arrow().arrow().arrow()),
             Self::isolate(this),
         );
         let new_map: DirectHandle<Map> = if is_async_generator_function(SharedFunctionInfo::kind(
             JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
         )) {
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 Context::async_generator_object_prototype_map(native_context.arrow().arrow().arrow() as *const Context),
                 Self::isolate(this),
             )
@@ -8958,27 +9337,29 @@ impl Factory {
         )) {
             // Generator and async function prototypes can share maps since they
             // don't have "constructor" properties.
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 Context::generator_object_prototype_map(native_context.arrow().arrow().arrow() as *const Context),
                 Self::isolate(this),
             )
         } else {
             // Each function prototype gets a fresh map to avoid unwanted sharing of
             // maps between prototypes of different constructors.
-            let object_function = DirectHandle::<JSFunction>::with_object(
+            let object_function = DirectHandle::with_object(
                 Context::object_function(native_context.arrow().arrow().arrow() as *const Context),
                 Self::isolate(this),
             );
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            // DCHECK(object_function->has_initial_map());
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 JSFunction::initial_map(object_function.arrow().arrow().arrow()),
                 Self::isolate(this),
             )
         };
-        let prototype = DirectHandle::<JSObject>::from_handle(Self::new_js_object_from_map(
+        // DCHECK(!new_map->is_prototype_map());
+        let prototype = DirectHandle::from_handle(Self::new_js_object_from_map(
             this,
             new_map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         if !is_resumable_function(SharedFunctionInfo::kind(
@@ -8987,10 +9368,10 @@ impl Factory {
             JSObject::add_property(
                 Self::isolate(this),
                 prototype,
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::constructor_string(
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::constructor_string(
                     this as *mut FactoryBase<Self>,
                 )),
-                DirectHandle::<Object>::from_direct_handle_js_function(function),
+                DirectHandle::from_direct_handle_js_function(function),
                 DONT_ENUM,
             );
         }
@@ -9004,24 +9385,15 @@ impl Factory {
         tag: ExternalPointerTag,
         allocation_type: AllocationType,
     ) -> Handle<JSObject> {
-        let external = cast::<Handle<JSObject>, Handle<JSExternalObject>, JSExternalObject, JSObject>(
-            Self::new_js_object_from_map(
-                this,
-                DirectHandle::<Map>::from_handle(FactoryBase::<Self>::external_map::<Isolate>(
-                    this as *mut FactoryBase<Self>,
-                )),
-                allocation_type,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-        );
-        JSExternalObject::init_value(
-            external.arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
-            tag,
-            value,
-        );
-        Handle::from_handle::<JSExternalObject>(external)
+        let external = cast::<JSExternalObject, JSObject, _, Handle<JSExternalObject>>(Self::new_js_object_from_map(
+            this,
+            DirectHandle::from_handle(FactoryBase::external_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            allocation_type,
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+        ));
+        JSExternalObject::init_value(external.arrow().arrow(), IsolateForSandbox::new(Self::isolate(this)), tag, value);
+        Handle::from_handle(external)
     }
 
     /// Create a CppHeapExternal object for V8's external API.
@@ -9029,37 +9401,31 @@ impl Factory {
         this: *mut Self,
         allocation_type: AllocationType,
     ) -> Handle<CppHeapExternalObject> {
-        let external =
-            cast::<TaggedHeapObject, Tagged<CppHeapExternalObject>, CppHeapExternalObject, HeapObject>(Self::make(
-                this,
-                DirectHandle::<Map>::from_handle(FactoryBase::<Self>::cpp_heap_external_map::<Isolate>(
-                    this as *mut FactoryBase<Self>,
-                )),
-                allocation_type,
-            ));
+        let external = cast::<CppHeapExternalObject, HeapObject, _, Tagged<CppHeapExternalObject>>(Self::make(
+            this,
+            DirectHandle::from_handle(FactoryBase::cpp_heap_external_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            allocation_type,
+        ));
         CppHeapObjectWrapper::initialize_cpp_heap_wrapper(&mut CppHeapObjectWrapper::new(external));
-        handle::<Tagged<CppHeapExternalObject>, CppHeapExternalObject>(external, Self::isolate(this))
+        handle::<CppHeapExternalObject, Tagged<CppHeapExternalObject>>(external, Self::isolate(this))
     }
 
     pub unsafe fn new_cpp_gc_managed_base(
         this: *mut Self,
         allocation_type: AllocationType,
     ) -> Handle<CppGCManagedBase> {
-        let managed = cast::<TaggedHeapObject, Tagged<CppGCManagedBase>, CppGCManagedBase, HeapObject>(Self::make(
+        let managed = cast::<CppGCManagedBase, HeapObject, _, Tagged<CppGCManagedBase>>(Self::make(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::cpp_gc_managed_base_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle(FactoryBase::cpp_gc_managed_base_map::<Isolate>(this as *mut FactoryBase<Self>)),
             allocation_type,
         ));
         HeapObject::setup_lazily_initialized_cpp_heap_pointer_field(
             managed.arrow() as *mut HeapObject,
             offset_of!(CppGCManagedBase, cpp_gc_wrapper),
         );
-        handle::<Tagged<CppGCManagedBase>, CppGCManagedBase>(managed, Self::isolate(this))
+        handle::<CppGCManagedBase, Tagged<CppGCManagedBase>>(managed, Self::isolate(this))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Allocates a new code object and initializes it to point to the given
     /// off-heap entry point.
     ///
@@ -9084,7 +9450,15 @@ impl Factory {
         let _cmp = cmp_ne_impl_i32_2(0, Isolate::embedded_blob_code_size(Self::isolate(this)));
         rt::check!(_cmp, v8_fatal, c"0 != isolate()->embedded_blob_code_size()");
         check!(Builtins::IsIsolateIndependentBuiltin(code.deref()), c"Builtins::IsIsolateIndependentBuiltin(*code)");
+        // DCHECK(code->has_instruction_stream());  // Just generated as on-heap code.
+        // DCHECK(Builtins::is_builtin_id(code->builtin_id()));
+        // DCHECK_EQ(code->inlined_bytecode_size(), 0);
+        // DCHECK_EQ(code->osr_offset(), BytecodeOffset::None());
+        // DCHECK_EQ(code->raw_deoptimization_data_or_interpreter_data(), Smi::zero());
         // .. because we don't explicitly initialize these flags:
+        // DCHECK(!code->marked_for_deoptimization());
+        // DCHECK(!code->can_have_weak_objects());
+        // DCHECK(!code->embedded_objects_cleared());
         // This check would fail. We explicitly clear any existing position tables
         // below. Note this isn't strictly necessary - we could keep the position
         // tables if we'd properly allocate them into RO space when needed.
@@ -9107,11 +9481,11 @@ impl Factory {
             code_comments_offset: Code::code_comments_offset(code.arrow().arrow().arrow()),
             jump_table_info_offset: Code::jump_table_info_offset(code.arrow().arrow().arrow()),
             unwinding_info_offset: Code::unwinding_info_offset(code.arrow().arrow().arrow()),
-            bytecode_or_interpreter_data: MaybeHandle::<Union<BytecodeArray, InterpreterData>>::new(),
-            deoptimization_data: MaybeHandle::<DeoptimizationData>::new(),
-            bytecode_offset_table: MaybeHandle::<TrustedByteArray>::new(),
-            source_position_table: MaybeHandle::<TrustedByteArray>::new(),
-            instruction_stream: MaybeHandle::<InstructionStream>::new(),
+            bytecode_or_interpreter_data: MaybeHandle::new(),
+            deoptimization_data: MaybeHandle::new(),
+            bytecode_offset_table: MaybeHandle::new(),
+            source_position_table: MaybeHandle::new(),
+            instruction_stream: MaybeHandle::new(),
             instruction_start: off_heap_entry,
         };
         let new_code = FactoryBase::<Self>::new_code(this as *mut FactoryBase<Self>, &raw const new_code_options);
@@ -9128,19 +9502,18 @@ impl Factory {
         check!(
             ExposedTrustedObject::is_published(
                 source.arrow().arrow().arrow() as *const ExposedTrustedObject,
-                IsolateForSandbox::new::<Isolate>(Self::isolate(this))
+                IsolateForSandbox::new(Self::isolate(this))
             ),
             c"source->IsPublished(isolate())"
         );
-        let wrapper =
-            FactoryBase::<Self>::new_bytecode_wrapper::<Isolate>(this as *mut FactoryBase<Self>, AllocationType::Old);
+        let wrapper = FactoryBase::new_bytecode_wrapper::<Isolate>(this as *mut FactoryBase<Self>, AllocationType::Old);
         let size = BytecodeArray::size_for(BytecodeArray::length(source.arrow().arrow().arrow()));
-        let copy = trusted_cast::<TaggedHeapObject, Tagged<BytecodeArray>, BytecodeArray, HeapObject>(
+        let copy = trusted_cast::<BytecodeArray, HeapObject, _, Tagged<BytecodeArray>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 size,
                 AllocationType::Trusted,
-                FactoryBase::<Self>::bytecode_array_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+                FactoryBase::bytecode_array_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
@@ -9184,7 +9557,7 @@ impl Factory {
         BytecodeArray::copy_bytecodes_to(raw_source.arrow(), copy);
         ExposedTrustedObject::init_and_publish(copy.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         BytecodeWrapper::set_bytecode(wrapper.arrow().arrow().arrow(), copy, WriteBarrierMode::UPDATE_WRITE_BARRIER);
-        direct_handle_tagged::<Tagged<BytecodeArray>, BytecodeArray>(copy, Self::isolate(this))
+        direct_handle_tagged::<BytecodeArray, Tagged<BytecodeArray>>(copy, Self::isolate(this))
     }
 
     /// Allocates and initializes a new JavaScript object based on a
@@ -9198,17 +9571,18 @@ impl Factory {
         new_js_object_type: NewJSObjectType,
     ) -> Handle<JSObject> {
         JSFunction::ensure_has_initial_map(Self::isolate(this), constructor);
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             JSFunction::initial_map(constructor.arrow().arrow().arrow()),
             Self::isolate(this),
         );
         // new_js_object_from_map does not support creating dictionary mode objects. Need
         // to use new_slow_js_object_from_map instead.
+        // DCHECK(!map->is_dictionary_map());
         Self::new_js_object_from_map(
             this,
             map,
             allocation,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             new_js_object_type,
         )
     }
@@ -9217,30 +9591,27 @@ impl Factory {
     pub unsafe fn new_slow_js_object_with_null_proto(this: *mut Self) -> Handle<JSObject> {
         let result = Self::new_slow_js_object_from_map(
             this,
-            DirectHandle::<Map>::from_handle(Isolate::slow_object_with_null_prototype_map(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::slow_object_with_null_prototype_map(Self::isolate(this))),
         );
         result
     }
 
     /// JSObject without a prototype.
     pub unsafe fn new_js_object_with_null_proto(this: *mut Self) -> Handle<JSObject> {
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             JSFunction::initial_map(Isolate::object_function(Self::isolate(this)).arrow().arrow()),
             Self::isolate(this),
         );
-        let map_with_null_proto =
-            DirectHandle::<Map>::from_handle(Map::transition_root_map_to_prototype_for_new_object(
-                Self::isolate(this),
-                map,
-                DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Self>::null_value(
-                    this as *mut FactoryBase<Self>,
-                )),
-            ));
+        let map_with_null_proto = DirectHandle::from_handle(Map::transition_root_map_to_prototype_for_new_object(
+            Self::isolate(this),
+            map,
+            DirectHandle::from_handle_null(FactoryBase::<Self>::null_value(this as *mut FactoryBase<Self>)),
+        ));
         Self::new_js_object_from_map(
             this,
             map_with_null_proto,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         )
     }
@@ -9251,15 +9622,19 @@ impl Factory {
         this: *mut Self,
         constructor: DirectHandle<JSFunction>,
     ) -> Handle<JSGlobalObject> {
-        let map = DirectHandle::<Map>::with_object(
+        // DCHECK(constructor->has_initial_map());
+        let map = DirectHandle::with_object(
             JSFunction::initial_map(constructor.arrow().arrow().arrow()),
             Self::isolate(this),
         );
+        // DCHECK(map->is_dictionary_map());
         // Make sure no field properties are described in the initial map.
         // This guarantees us that normalizing the properties does not
         // require us to change property values to PropertyCells.
+        // DCHECK_EQ(map->get_in_object_properties(), 0);
         // Make sure we don't have a ton of pre-allocated slots in the
         // global objects. They will be unused once we normalize the object.
+        // DCHECK_EQ(map->unused_property_fields(), 0);
         // Initial size of the backing store to avoid resize of the storage during
         // bootstrapping. The size differs between the JS global object ad the
         // builtins object.
@@ -9268,7 +9643,7 @@ impl Factory {
         let at_least_space_for =
             Map::number_of_own_descriptors(map.arrow().arrow().arrow()).wrapping_mul(2).wrapping_add(initial_size);
         let dictionary = BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::make::<
-            Isolate,
+            _,
             { BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::OBJECT_HASH_INDEX },
         >(
             Self::isolate(this),
@@ -9278,10 +9653,8 @@ impl Factory {
         );
         // The global object might be created from an object template with accessors.
         // Fill these accessors into the dictionary.
-        let descs = DirectHandle::<DescriptorArray>::with_object(
-            Map::instance_descriptors(map.arrow().arrow().arrow()),
-            Self::isolate(this),
-        );
+        let descs =
+            DirectHandle::with_object(Map::instance_descriptors(map.arrow().arrow().arrow()), Self::isolate(this));
         let mut range = Map::iterate_own_descriptors(map.arrow().arrow().arrow());
         let mut begin = InternalIndexRange::begin(&raw mut range);
         let end = InternalIndexRange::end(&raw mut range);
@@ -9290,13 +9663,14 @@ impl Factory {
                 let i = InternalIndex::deref(&raw mut begin);
                 let details = DescriptorArray::get_details(descs.arrow().arrow().arrow(), i);
                 // Only accessors are expected.
+                rt::dcheck!(matches!(details.kind(), PropertyKind::Accessor));
                 let d = PropertyDetails::with_kind(
                     PropertyKind::Accessor,
                     details.attributes(),
                     PropertyCellType::Mutable,
                     0,
                 );
-                let name = DirectHandle::<Name>::with_object(
+                let name = DirectHandle::with_object(
                     DescriptorArray::get_key(descs.arrow().arrow().arrow(), i),
                     Self::isolate(this),
                 );
@@ -9304,18 +9678,12 @@ impl Factory {
                     DescriptorArray::get_strong_value(descs.arrow().arrow().arrow(), i),
                     Self::isolate(this),
                 );
-                let cell = DirectHandle::<PropertyCell>::from_handle(Self::new_property_cell(
-                    this,
-                    name,
-                    d,
-                    value,
-                    AllocationType::Old,
-                ));
+                let cell =
+                    DirectHandle::from_handle(Self::new_property_cell(this, name, d, value, AllocationType::Old));
                 // |dictionary| already contains enough space for all properties.
-                use_2!(Use::new::<MaybeHandle<GlobalDictionary>>(&mut BaseNameDictionary::<
-                    GlobalDictionary,
-                    GlobalDictionaryShape,
-                >::add_handle::<
+                use_2!(Use::new(&mut BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::add_handle::<
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
                     GlobalDictionaryShape,
                     GlobalDictionaryShape,
                     (),
@@ -9328,37 +9696,29 @@ impl Factory {
                     name,
                     DirectHandle::<Object>::from_direct_handle_property_cell(cell),
                     d,
-                    std::ptr::null_mut::<InternalIndex>()
+                    ptr::null_mut()
                 )));
             }
             InternalIndex::inc(&raw mut begin);
         }
         // Allocate the global object and initialize it with the backing store.
-        let global = Handle::<JSGlobalObject>::with_object(
-            cast::<TaggedHeapObject, Tagged<JSGlobalObject>, JSGlobalObject, HeapObject>(Self::make(
-                this,
-                map,
-                AllocationType::Old,
-            )),
+        let global = Handle::with_object(
+            cast::<JSGlobalObject, HeapObject, _, Tagged<JSGlobalObject>>(Self::make(this, map, AllocationType::Old)),
             Self::isolate(this),
         );
         Self::initialize_js_object_from_map(
             this,
             map.deref(),
-            <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(global.deref()),
-            optional::<TaggedUnionSwissNameDictionary>::from_v_3::<Tagged<GlobalDictionary>, GlobalDictionary>(
-                dictionary.deref(),
-            ),
+            Tagged::from_tagged(global.deref()),
+            optional::from_value_3::<_, GlobalDictionary>(dictionary.deref()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         // Create a new map for the global object.
-        let new_map = DirectHandle::<Map>::from_handle(Map::copy_drop_descriptors(Self::isolate(this), map));
+        let new_map = DirectHandle::from_handle(Map::copy_drop_descriptors(Self::isolate(this), map));
         let raw_map = new_map.deref();
         Map::set_may_have_interesting_properties(raw_map.arrow(), true);
         Map::set_is_dictionary_map(raw_map.arrow(), true);
-        if V8_FLAGS.log.to_bool() {
-            V8FileLogger::map_details(Isolate::v8_file_logger(Self::isolate(this)), raw_map);
-        }
+        log!(Self::isolate(this), map_details(raw_map));
         // Set up the global object as a normalized object.
         JSGlobalObject::set_global_dictionary(
             global.arrow().arrow(),
@@ -9366,13 +9726,14 @@ impl Factory {
             RELEASE_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        HeapObject::set_map_isolate::<Isolate>(
+        HeapObject::set_map_isolate(
             global.arrow().arrow() as *mut HeapObject,
             Self::isolate(this),
             raw_map,
             RELEASE_STORE,
         );
         // Make sure result is a global object with properties in dictionary.
+        // DCHECK(is_js_global_object(*global) && !global->has_fast_properties());
         global
     }
 
@@ -9387,7 +9748,7 @@ impl Factory {
         if !maybe_properties.base.base.base.base.base.has_value() {
             JSReceiver::set_raw_properties_or_hash(
                 obj.arrow() as *mut JSReceiver,
-                TaggedUnionSwissNameDictionary::from_tagged::<FixedArray>(
+                TaggedUnionSwissNameDictionary::from_tagged(
                     FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref(),
                 ),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -9395,10 +9756,7 @@ impl Factory {
         } else {
             JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
                 obj.arrow() as *mut JSReceiver,
-                unchecked_cast_union_2::<
-                    Union4<Smi, SwissNameDictionary, FixedArrayBase, PropertyArray>,
-                    TaggedUnionSwissNameDictionary,
-                >(*optional::<TaggedUnionSwissNameDictionary>::value_mut(&raw mut maybe_properties)),
+                unchecked_cast_union_2(*optional::value_mut(&raw mut maybe_properties)),
                 RELAXED_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
@@ -9411,6 +9769,10 @@ impl Factory {
         // fixed array (e.g. Heap::empty_fixed_array()).  Currently, the object
         // verification code has to cope with (temporarily) invalid objects.  See
         // for example, JSArray::JSArrayVerify).
+        rt::dcheck!(
+            is_js_api_wrapper_object_map(map)
+                == matches!(new_js_object_type, NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper)
+        );
         Self::initialize_js_object_body(
             this,
             obj,
@@ -9438,6 +9800,7 @@ impl Factory {
         if start_offset == Map::instance_size(map.arrow()) {
             return;
         }
+        // DCHECK_LT(start_offset, map->instance_size());
         // We cannot always fill with one_pointer_filler_map because objects
         // created from API functions expect their embedder fields to be initialized
         // with undefined_value.
@@ -9468,26 +9831,28 @@ impl Factory {
     ) -> Handle<JSObject> {
         // JSFunctions should be allocated using AllocateFunction to be
         // properly initialized.
+        // DCHECK(!InstanceTypeChecker::is_js_function(*map));
         // Both types of global objects should be allocated using
         // AllocateGlobalObject to be properly initialized.
-        let js_obj =
-            cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(Self::make(this, map, allocation));
+        // DCHECK_NE(map->instance_type(), JS_GLOBAL_OBJECT_TYPE);
+        let js_obj = cast::<JSObject, HeapObject, _, Tagged<JSObject>>(Self::make(this, map, allocation));
         let mut allocation_site = DirectHandle::<AllocationSite>::new();
         if matches!(allocation, AllocationType::Young) && maybe_allocation_site.to(&raw mut allocation_site) {
+            rt::dcheck!(true);
+            // DCHECK(AllocationSite::can_track(map->instance_type()));
+            // DCHECK(AllocationSite::should_track(map->elements_kind()));
             AllocationSiteCache::update(
                 Isolate::allocation_site_cache(Self::isolate(this)),
-                cast::<Tagged<JSObject>, Tagged<JSArray>, JSArray, JSObject>(js_obj),
+                cast::<JSArray, JSObject, _, _>(js_obj),
                 allocation_site.deref(),
             );
         }
-        Self::initialize_js_object_from_map(
-            this,
-            map.deref(),
-            js_obj,
-            optional::<TaggedUnionSwissNameDictionary>::new(),
-            new_js_object_type,
-        );
-        handle::<Tagged<JSObject>, JSObject>(js_obj, Self::isolate(this))
+        Self::initialize_js_object_from_map(this, map.deref(), js_obj, optional::new(), new_js_object_type);
+        // DCHECK(js_obj->has_fast_elements() || (isolate()->bootstrapper()->is_active() || *map == isolate()
+        //     ->raw_native_context() ->js_array_template_literal_object_map()) ||
+        //     js_obj->has_typed_array_or_rab_gsab_typed_array_elements() || js_obj->has_fast_string_wrapper_elements() ||
+        //     js_obj->HasFastArgumentsElements() || js_obj->has_dictionary_elements());
+        handle::<JSObject, Tagged<JSObject>>(js_obj, Self::isolate(this))
     }
 
     /// Like new_js_object_from_map, but includes allocating a properties dictionary.);
@@ -9499,17 +9864,17 @@ impl Factory {
         allocation_site: MaybeDirectHandle<AllocationSite>,
         new_js_object_type: NewJSObjectType,
     ) -> Handle<JSObject> {
-        let object_properties =
-            DirectHandle::<HeapObject>::from_handle_name_dictionary(NameDictionary::make::<Isolate>(
-                Self::isolate(this),
-                capacity,
-                AllocationType::Young,
-                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-            ));
+        // DCHECK(map->is_dictionary_map());
+        let object_properties = DirectHandle::<HeapObject>::from_handle_name_dictionary(NameDictionary::make(
+            Self::isolate(this),
+            capacity,
+            AllocationType::Young,
+            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+        ));
         let js_object = Self::new_js_object_from_map(this, map, allocation, allocation_site, new_js_object_type);
         JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
             js_object.arrow().arrow() as *mut JSReceiver,
-            unchecked_cast_heap_object::<TaggedUnionSwissNameDictionary>(object_properties.deref_heap_object()),
+            unchecked_cast_heap_object(object_properties.deref_heap_object()),
             RELAXED_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -9522,7 +9887,7 @@ impl Factory {
             map,
             NameDictionary::INITIAL_CAPACITY,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         )
     }
@@ -9539,28 +9904,31 @@ impl Factory {
         properties: DirectHandle<HeapObject>,
         elements: DirectHandle<FixedArrayBase>,
     ) -> DirectHandle<JSObject> {
+        rt::dcheck!(is_property_dictionary_heap_object(properties.deref_heap_object()));
         let mut object_map =
-            DirectHandle::<Map>::from_handle(Isolate::slow_object_with_object_prototype_map(Self::isolate(this)));
+            DirectHandle::from_handle(Isolate::slow_object_with_object_prototype_map(Self::isolate(this)));
         if Map::prototype(object_map.arrow().arrow().arrow()).base.base.ne(prototype.deref_3().base.base) {
-            object_map = DirectHandle::<Map>::from_handle(Map::transition_root_map_to_prototype_for_new_object(
+            object_map = DirectHandle::from_handle(Map::transition_root_map_to_prototype_for_new_object(
                 Self::isolate(this),
                 object_map,
                 prototype,
             ));
         }
-        let object = DirectHandle::<JSObject>::from_handle(Self::new_js_object_from_map(
+        // DCHECK(object_map->is_dictionary_map());
+        let object = DirectHandle::from_handle(Self::new_js_object_from_map(
             this,
             object_map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSReceiver::set_raw_properties_or_hash(
             object.arrow().arrow().arrow() as *mut JSReceiver,
-            unchecked_cast_heap_object::<TaggedUnionSwissNameDictionary>(properties.deref_heap_object()),
+            unchecked_cast_heap_object(properties.deref_heap_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         if elements.deref().base.base.ne(Self::read_only_roots(this).empty_fixed_array().base.base.base) {
+            // DCHECK(is_number_dictionary(*elements));
             object_map =
                 JSObject::get_elements_transition_map(Self::isolate(this), object, ElementsKind::DICTIONARY_ELEMENTS);
             JSObject::migrate_to_map(Self::isolate(this), object, object_map, 0);
@@ -9583,10 +9951,11 @@ impl Factory {
         mode: ArrayStorageAllocationMode,
         allocation: AllocationType,
     ) -> Handle<JSArray> {
+        rt::dcheck!(capacity >= length);
         if capacity == 0 {
             return Self::new_js_array_with_elements_u32(
                 this,
-                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(FactoryBase::<Self>::empty_fixed_array(
+                DirectHandle::from_handle_fixed_array(FactoryBase::<Self>::empty_fixed_array(
                     this as *mut FactoryBase<Self>,
                 )),
                 elements_kind,
@@ -9596,7 +9965,7 @@ impl Factory {
         }
         rt::scoped!(HandleScope, inner_scope = HandleScope::new(Self::isolate(this)));
         let elms = Self::new_js_array_storage(this, elements_kind, capacity, mode);
-        HandleScope::close_and_escape::<JSArray>(
+        HandleScope::close_and_escape::<_, Tagged<JSArray>>(
             &raw mut inner_scope,
             Self::new_js_array_with_unverified_elements(this, elms, elements_kind, length, allocation),
         )
@@ -9623,6 +9992,7 @@ impl Factory {
         length: u32,
         allocation: AllocationType,
     ) -> Handle<JSArray> {
+        // DCHECK_LE(length, elements->ulength().value());
         let native_context = Isolate::raw_native_context(Self::isolate(this));
         let mut map = Context::get_initial_js_array_map(native_context.arrow() as *const Context, elements_kind);
         if map.base.is_null() {
@@ -9631,7 +10001,7 @@ impl Factory {
         }
         Self::new_js_array_with_unverified_elements_map(
             this,
-            direct_handle_tagged::<Tagged<Map>, Map>(map, Self::isolate(this)),
+            direct_handle_tagged::<Map, Tagged<Map>>(map, Self::isolate(this)),
             elements,
             length,
             allocation,
@@ -9645,11 +10015,11 @@ impl Factory {
         length: u32,
         allocation: AllocationType,
     ) -> Handle<JSArray> {
-        let array = cast::<Handle<JSObject>, Handle<JSArray>, JSArray, JSObject>(Self::new_js_object_from_map(
+        let array = cast::<JSArray, JSObject, _, Handle<JSArray>>(Self::new_js_object_from_map(
             this,
             map,
             allocation,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         let raw = array.deref();
@@ -9668,38 +10038,39 @@ impl Factory {
         let raw_strings_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             raw_strings.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        let raw_object = DirectHandle::<JSArray>::from_handle(Self::new_js_array_with_elements_u32(
+        let raw_object = DirectHandle::from_handle(Self::new_js_array_with_elements_u32(
             this,
-            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(raw_strings),
+            DirectHandle::from_direct_handle_fixed_array(raw_strings),
             ElementsKind::PACKED_ELEMENTS,
             raw_strings_len,
             AllocationType::Old,
         ));
-        Maybe::<bool>::to_checked(&JSReceiver::set_integrity_level(
+        Maybe::to_checked(&JSReceiver::set_integrity_level(
             Self::isolate(this),
-            DirectHandle::<JSReceiver>::from_direct_handle_js_array(raw_object),
+            DirectHandle::from_direct_handle_js_array(raw_object),
             FROZEN,
             ShouldThrow::ThrowOnError,
         ));
-        let native_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(Self::isolate(this)));
+        let native_context = DirectHandle::from_handle(Isolate::native_context(Self::isolate(this)));
         let cooked_strings_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             cooked_strings.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        let template_object = cast::<Handle<JSArray>, Handle<TemplateLiteralObject>, TemplateLiteralObject, JSArray>(
+        let template_object = cast::<TemplateLiteralObject, JSArray, _, Handle<TemplateLiteralObject>>(
             Self::new_js_array_with_unverified_elements_map(
                 this,
-                direct_handle_tagged::<Tagged<Map>, Map>(
+                direct_handle_tagged::<Map, Tagged<Map>>(
                     Context::js_array_template_literal_object_map(
                         native_context.arrow().arrow().arrow() as *const Context
                     ),
                     Self::isolate(this),
                 ),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(cooked_strings),
+                DirectHandle::from_direct_handle_fixed_array(cooked_strings),
                 cooked_strings_len,
                 AllocationType::Old,
             ),
         );
         let raw_template_object = template_object.deref();
+        // DCHECK_EQ(raw_template_object->map(), native_context->js_array_template_literal_object_map());
         TemplateLiteralObject::set_raw(
             raw_template_object.arrow(),
             raw_object.deref(),
@@ -9717,14 +10088,13 @@ impl Factory {
         capacity: u32,
         mode: ArrayStorageAllocationMode,
     ) {
+        rt::dcheck!(capacity >= length);
         if capacity == 0 {
             let raw = array.deref();
             JSArray::set_length(raw.arrow(), Smi::zero());
             JSObject::set_elements(
                 raw.arrow() as *mut JSObject,
-                <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(
-                    FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref(),
-                ),
+                Tagged::from_tagged(FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return;
@@ -9751,9 +10121,10 @@ impl Factory {
         capacity: u32,
         mode: ArrayStorageAllocationMode,
     ) -> DirectHandle<FixedArrayBase> {
+        rt::dcheck!(capacity > 0);
         let elms: DirectHandle<FixedArrayBase> = if is_double_elements_kind(elements_kind) {
             if matches!(mode, ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS) {
-                DirectHandle::<FixedArrayBase>::from_handle(FactoryBase::<Self>::new_fixed_double_array(
+                DirectHandle::from_handle(FactoryBase::<Self>::new_fixed_double_array(
                     this as *mut FactoryBase<Self>,
                     capacity,
                     AllocationType::Young,
@@ -9782,17 +10153,17 @@ impl Factory {
 
     pub unsafe fn new_js_weak_map(this: *mut Self) -> Handle<JSWeakMap> {
         let native_context = Isolate::raw_native_context(Self::isolate(this));
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             JSFunction::initial_map(Context::js_weak_map_fun(native_context.arrow() as *const Context).arrow()),
             Self::isolate(this),
         );
-        let weakmap = Handle::<JSWeakMap>::with_object(
-            cast::<Tagged<JSObject>, Tagged<JSWeakMap>, JSWeakMap, JSObject>(
+        let weakmap = Handle::with_object(
+            cast::<JSWeakMap, JSObject, _, Tagged<JSWeakMap>>(
                 Self::new_js_object_from_map(
                     this,
                     map,
                     AllocationType::Young,
-                    MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                    MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                     NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                 )
                 .deref(),
@@ -9811,19 +10182,17 @@ impl Factory {
     }
 
     pub unsafe fn new_js_module_namespace(this: *mut Self) -> DirectHandle<JSModuleNamespace> {
-        let map = DirectHandle::<Map>::from_handle(Isolate::js_module_namespace_map(Self::isolate(this)));
-        let module_namespace = DirectHandle::<JSModuleNamespace>::from_handle(cast::<
-            Handle<JSObject>,
-            Handle<JSModuleNamespace>,
-            JSModuleNamespace,
-            JSObject,
-        >(Self::new_js_object_from_map(
-            this,
-            map,
-            AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
-            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-        )));
+        let map = DirectHandle::from_handle(Isolate::js_module_namespace_map(Self::isolate(this)));
+        let module_namespace =
+            DirectHandle::from_handle(cast::<JSModuleNamespace, JSObject, _, Handle<JSModuleNamespace>>(
+                Self::new_js_object_from_map(
+                    this,
+                    map,
+                    AllocationType::Young,
+                    MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+                    NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
+                ),
+            ));
         let index = FieldIndex::for_descriptor(
             map.deref(),
             InternalIndex::new(JSModuleNamespace::TO_STRING_TAG_INDEX as usize),
@@ -9838,20 +10207,19 @@ impl Factory {
     }
 
     pub unsafe fn new_js_deferred_module_namespace(this: *mut Self) -> DirectHandle<JSDeferredModuleNamespace> {
-        let map = DirectHandle::<Map>::from_handle(Isolate::js_deferred_module_namespace_map(Self::isolate(this)));
-        let deferred_namespace =
-            DirectHandle::<JSDeferredModuleNamespace>::from_handle(cast::<
-                Handle<JSObject>,
-                Handle<JSDeferredModuleNamespace>,
-                JSDeferredModuleNamespace,
-                JSObject,
-            >(Self::new_js_object_from_map(
-                this,
-                map,
-                AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
-                NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-            )));
+        let map = DirectHandle::from_handle(Isolate::js_deferred_module_namespace_map(Self::isolate(this)));
+        let deferred_namespace = DirectHandle::from_handle(cast::<
+            JSDeferredModuleNamespace,
+            JSObject,
+            _,
+            Handle<JSDeferredModuleNamespace>,
+        >(Self::new_js_object_from_map(
+            this,
+            map,
+            AllocationType::Young,
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
+        )));
         let index = FieldIndex::for_descriptor(
             map.deref(),
             InternalIndex::new(JSModuleNamespace::TO_STRING_TAG_INDEX as usize),
@@ -9870,8 +10238,9 @@ impl Factory {
         creation_context: DirectHandle<NativeContext>,
         target: DirectHandle<Object>,
     ) -> DirectHandle<JSWrappedFunction> {
-        let map = DirectHandle::<Map>::with_object(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(Context::get_no_cell(
+        rt::dcheck!(is_callable(target.deref_object()));
+        let map = DirectHandle::with_object(
+            cast::<Map, Object, _, Tagged<Map>>(Context::get_no_cell(
                 creation_context.arrow().arrow().arrow() as *mut Context,
                 ContextField::WRAPPED_FUNCTION_MAP_INDEX as i32,
             )),
@@ -9881,22 +10250,19 @@ impl Factory {
         // 3. Set wrapped.[[Prototype]] to
         // callerRealm.[[Intrinsics]].[[%Function->prototype%]].
         // 4. Set wrapped.[[Call]] as described in 2.1.
-        let wrapped = DirectHandle::<JSWrappedFunction>::from_handle(cast::<
-            Handle<JSObject>,
-            Handle<JSWrappedFunction>,
-            JSWrappedFunction,
-            JSObject,
-        >(Self::new_js_object_from_map(
-            Isolate::factory(Self::isolate(this)),
-            map,
-            AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        )));
+        let wrapped = DirectHandle::from_handle(cast::<JSWrappedFunction, JSObject, _, Handle<JSWrappedFunction>>(
+            Self::new_js_object_from_map(
+                Isolate::factory(Self::isolate(this)),
+                map,
+                AllocationType::Young,
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+            ),
+        ));
         // 5. Set wrapped.[[WrappedTargetFunction]] to Target.
         JSWrappedFunction::set_wrapped_target_function(
             wrapped.arrow().arrow().arrow(),
-            cast::<TaggedObject, TaggedUnion<JSCallable>, JSCallable, Object>(target.deref_object()),
+            cast::<JSCallable, Object, _, _>(target.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // 6. Set wrapped.[[Realm]] to callerRealm.
@@ -9914,41 +10280,39 @@ impl Factory {
         this: *mut Self,
         function: DirectHandle<JSFunction>,
     ) -> DirectHandle<JSGeneratorObject> {
+        // DCHECK(is_resumable_function(function->shared()->kind()));
         JSFunction::ensure_has_initial_map(Self::isolate(this), function);
-        let map = DirectHandle::<Map>::with_object(
-            JSFunction::initial_map(function.arrow().arrow().arrow()),
-            Self::isolate(this),
-        );
-        DirectHandle::from_handle(cast::<Handle<JSObject>, Handle<JSGeneratorObject>, JSGeneratorObject, JSObject>(
+        let map =
+            DirectHandle::with_object(JSFunction::initial_map(function.arrow().arrow().arrow()), Self::isolate(this));
+        // DCHECK(map->instance_type() == JS_GENERATOR_OBJECT_TYPE || map->instance_type() ==
+        //     JS_ASYNC_GENERATOR_OBJECT_TYPE);
+        DirectHandle::from_handle(cast::<JSGeneratorObject, JSObject, _, Handle<JSGeneratorObject>>(
             Self::new_js_object_from_map(
                 this,
                 map,
                 AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ),
         ))
     }
 
     pub unsafe fn new_js_disposable_stack_base(this: *mut Self) -> DirectHandle<JSDisposableStackBase> {
-        let native_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(Self::isolate(this)));
-        let map = DirectHandle::<Map>::with_object(
+        let native_context = DirectHandle::from_handle(Isolate::native_context(Self::isolate(this)));
+        let map = DirectHandle::with_object(
             Context::js_disposable_stack_map(native_context.arrow().arrow().arrow() as *const Context),
             Self::isolate(this),
         );
         let disposable_stack =
-            DirectHandle::<JSDisposableStackBase>::from_handle(cast::<
-                Handle<JSObject>,
-                Handle<JSDisposableStackBase>,
-                JSDisposableStackBase,
-                JSObject,
-            >(Self::new_js_object_from_map(
-                this,
-                map,
-                AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-            )));
+            DirectHandle::from_handle(cast::<JSDisposableStackBase, JSObject, _, Handle<JSDisposableStackBase>>(
+                Self::new_js_object_from_map(
+                    this,
+                    map,
+                    AllocationType::Young,
+                    MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+            ));
         JSDisposableStackBase::set_status(
             disposable_stack.arrow().arrow().arrow(),
             JSDisposableStackBaseStatus::new(0),
@@ -9961,18 +10325,15 @@ impl Factory {
         map: DirectHandle<Map>,
     ) -> DirectHandle<JSSyncDisposableStack> {
         let disposable_stack =
-            DirectHandle::<JSSyncDisposableStack>::from_handle(cast::<
-                Handle<JSObject>,
-                Handle<JSSyncDisposableStack>,
-                JSSyncDisposableStack,
-                JSObject,
-            >(Self::new_js_object_from_map(
-                this,
-                map,
-                AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-            )));
+            DirectHandle::from_handle(cast::<JSSyncDisposableStack, JSObject, _, Handle<JSSyncDisposableStack>>(
+                Self::new_js_object_from_map(
+                    this,
+                    map,
+                    AllocationType::Young,
+                    MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+            ));
         JSDisposableStackBase::set_status(
             disposable_stack.arrow().arrow().arrow() as *mut JSDisposableStackBase,
             JSDisposableStackBaseStatus::new(0),
@@ -9985,18 +10346,15 @@ impl Factory {
         map: DirectHandle<Map>,
     ) -> DirectHandle<JSAsyncDisposableStack> {
         let disposable_stack =
-            DirectHandle::<JSAsyncDisposableStack>::from_handle(cast::<
-                Handle<JSObject>,
-                Handle<JSAsyncDisposableStack>,
-                JSAsyncDisposableStack,
-                JSObject,
-            >(Self::new_js_object_from_map(
-                this,
-                map,
-                AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-            )));
+            DirectHandle::from_handle(cast::<JSAsyncDisposableStack, JSObject, _, Handle<JSAsyncDisposableStack>>(
+                Self::new_js_object_from_map(
+                    this,
+                    map,
+                    AllocationType::Young,
+                    MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+            ));
         JSDisposableStackBase::set_status(
             disposable_stack.arrow().arrow().arrow() as *mut JSDisposableStackBase,
             JSDisposableStackBaseStatus::new(0),
@@ -10008,18 +10366,17 @@ impl Factory {
         this: *mut Self,
         sfi: DirectHandle<SharedFunctionInfo>,
     ) -> DirectHandle<SourceTextModule> {
-        let module_info = DirectHandle::<SourceTextModuleInfo>::with_object(
+        let module_info = DirectHandle::with_object(
             ScopeInfo::module_descriptor_info(SharedFunctionInfo::scope_info(sfi.arrow().arrow().arrow()).arrow()),
             Self::isolate(this),
         );
-        let exports =
-            DirectHandle::<ObjectHashTable>::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
-                Self::isolate(this),
-                SourceTextModuleInfo::regular_export_count(module_info.arrow().arrow().arrow()),
-                AllocationType::Young,
-                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-            ));
-        let regular_exports = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Self>::new_fixed_array(
+        let exports = DirectHandle::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
+            Self::isolate(this),
+            SourceTextModuleInfo::regular_export_count(module_info.arrow().arrow().arrow()),
+            AllocationType::Young,
+            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+        ));
+        let regular_exports = DirectHandle::from_handle(FactoryBase::<Self>::new_fixed_array(
             this as *mut FactoryBase<Self>,
             SourceTextModuleInfo::regular_export_count(module_info.arrow().arrow().arrow()),
             AllocationType::Young,
@@ -10028,7 +10385,7 @@ impl Factory {
         let regular_imports_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             SourceTextModuleInfo::regular_imports(module_info.arrow().arrow().arrow()).arrow() as *const FixedArrayBase,
         ));
-        let regular_imports = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Self>::new_fixed_array(
+        let regular_imports = DirectHandle::from_handle(FactoryBase::<Self>::new_fixed_array(
             this as *mut FactoryBase<Self>,
             regular_imports_len,
             AllocationType::Young,
@@ -10048,29 +10405,25 @@ impl Factory {
             FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>)
         });
         let roots = ReadOnlyRoots::from_isolate(Self::isolate(this));
-        let module = cast::<TaggedHeapObject, Tagged<SourceTextModule>, SourceTextModule, HeapObject>(Self::make(
+        let module = cast::<SourceTextModule, HeapObject, _, Tagged<SourceTextModule>>(Self::make(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::source_text_module_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            DirectHandle::from_handle(FactoryBase::source_text_module_map::<Isolate>(this as *mut FactoryBase<Self>)),
             AllocationType::Old,
         ));
         SourceTextModule::set_code(
             module.arrow(),
-            <TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>>::from_tagged::<SharedFunctionInfo>(
-                sfi.deref(),
-            ),
+            TaggedUnion::from_tagged(sfi.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Module::set_status(module.arrow() as *mut Module, ModuleStatus::Unlinked as i32);
         Module::set_module_namespace(
             module.arrow() as *mut Module,
-            <TaggedUnion<Union<Cell, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         Module::set_deferred_module_namespace(
             module.arrow() as *mut Module,
-            <TaggedUnion<Union<Cell, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         Module::set_exports(module.arrow() as *mut Module, exports.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
@@ -10100,12 +10453,12 @@ impl Factory {
         );
         Module::set_top_level_capability(
             module.arrow() as *mut Module,
-            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         SourceTextModule::set_import_meta(
             module.arrow(),
-            <TaggedUnion<Union<TheHole, JSObject>>>::from_tagged_read_only::<TheHole>(roots.the_hole_value()),
+            TaggedUnion::from_tagged_read_only(roots.the_hole_value()),
             RELEASE_STORE,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
@@ -10119,16 +10472,16 @@ impl Factory {
         SourceTextModule::set_async_evaluation_ordinal(module.arrow(), SourceTextModule::NOT_ASYNC_EVALUATED);
         SourceTextModule::set_cycle_root(
             module.arrow(),
-            <TaggedUnion<Union<SourceTextModule, TheHole>>>::from_tagged_read_only::<TheHole>(roots.the_hole_value()),
+            TaggedUnion::from_tagged_read_only(roots.the_hole_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         SourceTextModule::set_async_parent_modules(
             module.arrow(),
-            <Tagged<ArrayList>>::from_tagged_read_only(roots.empty_array_list()),
+            Tagged::from_tagged_read_only(roots.empty_array_list()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         SourceTextModule::set_pending_async_dependencies(module.arrow(), 0);
-        direct_handle_tagged::<Tagged<SourceTextModule>, SourceTextModule>(module, Self::isolate(this))
+        direct_handle_tagged::<SourceTextModule, Tagged<SourceTextModule>>(module, Self::isolate(this))
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -10143,24 +10496,20 @@ impl Factory {
         let exports_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             export_names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        let exports =
-            DirectHandle::<ObjectHashTable>::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
-                Self::isolate(this),
-                exports_len,
-                AllocationType::Young,
-                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-            ));
-        let evaluation_steps_foreign =
-            DirectHandle::<Foreign>::from_handle(Self::new_foreign::<{ SYNTHETIC_MODULE_TAG }>(
-                this,
-                rt::fn_address(evaluation_steps),
-                AllocationType::Young,
-            ));
-        let module = cast::<TaggedHeapObject, Tagged<SyntheticModule>, SyntheticModule, HeapObject>(Self::make(
+        let exports = DirectHandle::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
+            Self::isolate(this),
+            exports_len,
+            AllocationType::Young,
+            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+        ));
+        let evaluation_steps_foreign = DirectHandle::from_handle(Self::new_foreign::<{ SYNTHETIC_MODULE_TAG }>(
             this,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Self>::synthetic_module_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            rt::fn_address(evaluation_steps),
+            AllocationType::Young,
+        ));
+        let module = cast::<SyntheticModule, HeapObject, _, Tagged<SyntheticModule>>(Self::make(
+            this,
+            DirectHandle::from_handle(FactoryBase::synthetic_module_map::<Isolate>(this as *mut FactoryBase<Self>)),
             AllocationType::Old,
         ));
         Module::set_hash(
@@ -10169,12 +10518,12 @@ impl Factory {
         );
         Module::set_module_namespace(
             module.arrow() as *mut Module,
-            <TaggedUnion<Union<Cell, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         Module::set_deferred_module_namespace(
             module.arrow() as *mut Module,
-            <TaggedUnion<Union<Cell, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         Module::set_status(module.arrow() as *mut Module, ModuleStatus::Unlinked as i32);
@@ -10185,7 +10534,7 @@ impl Factory {
         );
         Module::set_top_level_capability(
             module.arrow() as *mut Module,
-            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         SyntheticModule::set_name(module.arrow(), module_name.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
@@ -10201,7 +10550,7 @@ impl Factory {
             host_defined_options.deref_object(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        handle::<Tagged<SyntheticModule>, SyntheticModule>(module, Self::isolate(this))
+        handle::<SyntheticModule, Tagged<SyntheticModule>>(module, Self::isolate(this))
     }
 
     pub unsafe fn new_js_array_buffer(
@@ -10210,7 +10559,7 @@ impl Factory {
         allocation: AllocationType,
     ) -> Handle<JSArrayBuffer> {
         let _backing_store = rt::guard(&raw mut backing_store);
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             JSFunction::initial_map(
                 Context::array_buffer_fun(
                     Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context
@@ -10220,26 +10569,23 @@ impl Factory {
             Self::isolate(this),
         );
         let mut resizable_by_js = ResizableFlag::new(false);
-        if *ResizableFlag::to_bool(&BackingStore::is_resizable_by_js(backing_store.arrow())) {
+        if *ResizableFlag::to_ref(&BackingStore::is_resizable_by_js(backing_store.arrow())) {
             resizable_by_js = ResizableFlag::new(true);
         }
-        let result =
-            cast::<Handle<JSObject>, Handle<JSArrayBuffer>, JSArrayBuffer, JSObject>(Self::new_js_object_from_map(
-                this,
-                map,
-                allocation,
-                MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
-                NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-            ));
+        let result = cast::<JSArrayBuffer, JSObject, _, Handle<JSArrayBuffer>>(Self::new_js_object_from_map(
+            this,
+            map,
+            allocation,
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
+        ));
         JSArrayBuffer::setup(
             result.arrow().arrow(),
             SharedFlag::new(false),
             resizable_by_js,
             <shared_ptr<BackingStore>>::new_move(&raw mut backing_store),
             Self::isolate(this),
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                JSArrayBuffer::NO_VIEW,
-            ),
+            TaggedUnion::from_tagged_smi(JSArrayBuffer::NO_VIEW),
         );
         result
     }
@@ -10268,8 +10614,9 @@ impl Factory {
         resizable: ResizableFlag,
         allocation: AllocationType,
     ) -> MaybeHandle<JSArrayBuffer> {
-        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = unique_ptr::<BackingStore, default_delete<BackingStore>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
-        if *ResizableFlag::to_bool(&raw const resizable) {
+        rt::dcheck!(byte_length <= max_byte_length);
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = unique_ptr::<BackingStore, default_delete<BackingStore>>::from_mutrtcvoid(ptr::null_mut()));
+        if *ResizableFlag::to_ref(&raw const resizable) {
             let mut page_size: usize = 0;
             let mut initial_pages: usize = 0;
             let mut max_pages: usize = 0;
@@ -10286,7 +10633,7 @@ impl Factory {
             {
                 return MaybeHandle::new();
             }
-            unique_ptr::<BackingStore, default_delete<BackingStore>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::try_allocate_and_partially_commit_memory(
                     Self::isolate(this),
@@ -10305,7 +10652,7 @@ impl Factory {
                 return MaybeHandle::new();
             }
         } else if byte_length > 0 {
-            unique_ptr::<BackingStore, default_delete<BackingStore>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::allocate(
                     Self::isolate(this),
@@ -10319,7 +10666,7 @@ impl Factory {
                 return MaybeHandle::new();
             }
         }
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             JSFunction::initial_map(
                 Context::array_buffer_fun(
                     Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context
@@ -10328,25 +10675,22 @@ impl Factory {
             ),
             Self::isolate(this),
         );
-        let array_buffer =
-            cast::<Handle<JSObject>, Handle<JSArrayBuffer>, JSArrayBuffer, JSObject>(Self::new_js_object_from_map(
-                this,
-                map,
-                allocation,
-                MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
-                NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-            ));
+        let array_buffer = cast::<JSArrayBuffer, JSObject, _, Handle<JSArrayBuffer>>(Self::new_js_object_from_map(
+            this,
+            map,
+            allocation,
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
+        ));
         JSArrayBuffer::setup(
             array_buffer.arrow().arrow(),
             SharedFlag::new(false),
             resizable,
             <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store),
             Self::isolate(this),
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                JSArrayBuffer::NO_VIEW,
-            ),
+            TaggedUnion::from_tagged_smi(JSArrayBuffer::NO_VIEW),
         );
-        MaybeHandle::from_handle::<JSArrayBuffer>(array_buffer)
+        MaybeHandle::from_handle(array_buffer)
     }
 
     pub unsafe fn new_js_shared_array_buffer(
@@ -10354,7 +10698,7 @@ impl Factory {
         mut backing_store: shared_ptr<BackingStore>,
     ) -> Handle<JSArrayBuffer> {
         let _backing_store = rt::guard(&raw mut backing_store);
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             JSFunction::initial_map(
                 Context::shared_array_buffer_fun(
                     Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context
@@ -10363,16 +10707,15 @@ impl Factory {
             ),
             Self::isolate(this),
         );
-        let result =
-            cast::<Handle<JSObject>, Handle<JSArrayBuffer>, JSArrayBuffer, JSObject>(Self::new_js_object_from_map(
-                this,
-                map,
-                AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
-                NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-            ));
+        let result = cast::<JSArrayBuffer, JSObject, _, Handle<JSArrayBuffer>>(Self::new_js_object_from_map(
+            this,
+            map,
+            AllocationType::Young,
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
+        ));
         let resizable: ResizableFlag =
-            if *ResizableFlag::to_bool(&BackingStore::is_resizable_by_js(backing_store.arrow())) {
+            if *ResizableFlag::to_ref(&BackingStore::is_resizable_by_js(backing_store.arrow())) {
                 ResizableFlag::new(true)
             } else {
                 ResizableFlag::new(false)
@@ -10383,9 +10726,7 @@ impl Factory {
             resizable,
             <shared_ptr<BackingStore>>::new_move(&raw mut backing_store),
             Self::isolate(this),
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                JSArrayBuffer::NO_VIEW,
-            ),
+            TaggedUnion::from_tagged_smi(JSArrayBuffer::NO_VIEW),
         );
         result
     }
@@ -10395,28 +10736,25 @@ impl Factory {
         value: DirectHandle<Object>,
         done: bool,
     ) -> DirectHandle<JSIteratorResult> {
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             Context::iterator_result_map(Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context),
             Self::isolate(this),
         );
-        let js_iter_result = DirectHandle::<JSIteratorResult>::from_handle(cast::<
-            Handle<JSObject>,
-            Handle<JSIteratorResult>,
-            JSIteratorResult,
-            JSObject,
-        >(Self::new_js_object_from_map(
-            this,
-            map,
-            AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        )));
+        let js_iter_result = DirectHandle::from_handle(
+            cast::<JSIteratorResult, JSObject, _, Handle<JSIteratorResult>>(Self::new_js_object_from_map(
+                this,
+                map,
+                AllocationType::Young,
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+            )),
+        );
         let raw = js_iter_result.deref();
         JSIteratorResult::set_value(raw.arrow(), value.deref_object(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         JSIteratorResult::set_done(
             raw.arrow(),
             TaggedObject::from_tagged_impl(
-                FactoryBase::<Self>::to_boolean(this as *mut FactoryBase<Self>, done).deref().base.base,
+                FactoryBase::to_boolean(this as *mut FactoryBase<Self>, done).deref().base.base,
             ),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
@@ -10428,24 +10766,22 @@ impl Factory {
         sync_iterator: DirectHandle<JSReceiver>,
         next: DirectHandle<Object>,
     ) -> DirectHandle<JSAsyncFromSyncIterator> {
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             Context::async_from_sync_iterator_map(
                 Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context
             ),
             Self::isolate(this),
         );
-        let iterator = DirectHandle::<JSAsyncFromSyncIterator>::from_handle(cast::<
-            Handle<JSObject>,
-            Handle<JSAsyncFromSyncIterator>,
-            JSAsyncFromSyncIterator,
-            JSObject,
-        >(Self::new_js_object_from_map(
-            this,
-            map,
-            AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        )));
+        let iterator =
+            DirectHandle::from_handle(cast::<JSAsyncFromSyncIterator, JSObject, _, Handle<JSAsyncFromSyncIterator>>(
+                Self::new_js_object_from_map(
+                    this,
+                    map,
+                    AllocationType::Young,
+                    MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+            ));
         let raw = iterator.deref();
         JSAsyncFromSyncIterator::set_sync_iterator(
             raw.arrow(),
@@ -10457,37 +10793,35 @@ impl Factory {
     }
 
     pub unsafe fn new_js_map(this: *mut Self) -> DirectHandle<JSMap> {
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             Context::js_map_map(Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context),
             Self::isolate(this),
         );
-        let js_map = DirectHandle::<JSMap>::from_handle(cast::<Handle<JSObject>, Handle<JSMap>, JSMap, JSObject>(
-            Self::new_js_object_from_map(
+        let js_map =
+            DirectHandle::from_handle(cast::<JSMap, JSObject, _, Handle<JSMap>>(Self::new_js_object_from_map(
                 this,
                 map,
                 AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-        ));
+            )));
         JSMap::initialize(js_map, Self::isolate(this));
         js_map
     }
 
     pub unsafe fn new_js_set(this: *mut Self) -> DirectHandle<JSSet> {
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             Context::js_set_map(Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context),
             Self::isolate(this),
         );
-        let js_set = DirectHandle::<JSSet>::from_handle(cast::<Handle<JSObject>, Handle<JSSet>, JSSet, JSObject>(
-            Self::new_js_object_from_map(
+        let js_set =
+            DirectHandle::from_handle(cast::<JSSet, JSObject, _, Handle<JSSet>>(Self::new_js_object_from_map(
                 this,
                 map,
                 AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-        ));
+            )));
         JSSet::initialize(js_set, Self::isolate(this));
         js_set
     }
@@ -10625,15 +10959,14 @@ impl Factory {
                 c"byte_offset + byte_length <= buffer->GetByteLength()"
             );
         }
-        let array_buffer_view = cast::<Handle<JSObject>, Handle<JSArrayBufferView>, JSArrayBufferView, JSObject>(
-            Self::new_js_object_from_map(
+        let array_buffer_view =
+            cast::<JSArrayBufferView, JSObject, _, Handle<JSArrayBufferView>>(Self::new_js_object_from_map(
                 this,
                 map,
                 AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+                MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
                 NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-            ),
-        );
+            ));
         let raw = array_buffer_view.deref();
         JSObject::set_elements(raw.arrow() as *mut JSObject, elements.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
         JSArrayBufferView::set_buffer(raw.arrow(), buffer.deref(), WriteBarrierMode::SKIP_WRITE_BARRIER);
@@ -10642,10 +10975,8 @@ impl Factory {
         JSArrayBufferView::set_bit_field(raw.arrow(), JSArrayBufferViewBits::new(0));
         JSArrayBuffer::attach_view(buffer.arrow().arrow().arrow(), array_buffer_view.deref());
         // TODO(v8) remove once embedder data slots are always zero-initialized.
-        init_embedder_fields(
-            <Tagged<JSObject>>::from_tagged::<JSArrayBufferView>(raw),
-            TaggedObject::from_tagged_impl(Smi::zero().base),
-        );
+        init_embedder_fields(Tagged::from_tagged(raw), TaggedObject::from_tagged_impl(Smi::zero().base));
+        // DCHECK_EQ(raw->get_embedder_field_count(), v8::ArrayBufferView::EMBEDDER_FIELD_COUNT);
         array_buffer_view
     }
 
@@ -10662,10 +10993,10 @@ impl Factory {
         let mut elements_kind = ElementsKind::PACKED_SMI_ELEMENTS;
         JSTypedArray::for_fixed_typed_array(type_, &raw mut element_size, &raw mut elements_kind);
         let is_backed_by_rab =
-            *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow().arrow().arrow()))
-                && !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow()));
+            *ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(buffer.arrow().arrow().arrow()))
+                && !*SharedFlag::to_ref(&JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow()));
         let map: DirectHandle<Map> = if is_backed_by_rab || is_length_tracking {
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 NativeContext::typed_array_elements_kind_to_rab_gsab_ctor_map(
                     Isolate::raw_native_context(Self::isolate(this)).arrow(),
                     elements_kind,
@@ -10673,7 +11004,7 @@ impl Factory {
                 Self::isolate(this),
             )
         } else {
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 NativeContext::typed_array_elements_kind_to_ctor_map(
                     Isolate::raw_native_context(Self::isolate(this)).arrow(),
                     elements_kind,
@@ -10694,18 +11025,17 @@ impl Factory {
         let _cmp = cmp_eq_impl_i32_usize(0, rt::rem(byte_offset, element_size));
         rt::check!(_cmp, v8_fatal, c"0 == byte_offset % element_size");
         let byte_length = length.wrapping_mul(element_size);
-        let typed_array = cast::<Handle<JSArrayBufferView>, Handle<JSTypedArray>, JSTypedArray, JSArrayBufferView>(
-            Self::new_js_array_buffer_view(
+        let typed_array =
+            cast::<JSTypedArray, JSArrayBufferView, _, Handle<JSTypedArray>>(Self::new_js_array_buffer_view(
                 this,
                 map,
-                DirectHandle::<FixedArrayBase>::from_handle_byte_array(
-                    FactoryBase::<Self>::empty_byte_array::<Isolate>(this as *mut FactoryBase<Self>),
-                ),
+                DirectHandle::from_handle_byte_array(FactoryBase::empty_byte_array::<Isolate>(
+                    this as *mut FactoryBase<Self>,
+                )),
                 buffer,
                 byte_offset,
                 byte_length,
-            ),
-        );
+            ));
         let raw = typed_array.deref();
         JSTypedArray::set_off_heap_data_ptr(
             raw.arrow(),
@@ -10730,17 +11060,17 @@ impl Factory {
             // byte_length set to 0.
             byte_length = 0;
         }
-        let is_backed_by_rab = !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow()))
-            && *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow().arrow().arrow()));
+        let is_backed_by_rab = !*SharedFlag::to_ref(&JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow()))
+            && *ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(buffer.arrow().arrow().arrow()));
         let map: DirectHandle<Map> = if is_backed_by_rab || is_length_tracking {
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 Context::js_rab_gsab_data_view_map(
                     Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context
                 ),
                 Self::isolate(this),
             )
         } else {
-            direct_handle_tagged::<Tagged<Map>, Map>(
+            direct_handle_tagged::<Map, Tagged<Map>>(
                 JSFunction::initial_map(
                     Context::data_view_fun(
                         Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context
@@ -10750,21 +11080,18 @@ impl Factory {
                 Self::isolate(this),
             )
         };
-        let obj = cast::<
-            Handle<JSArrayBufferView>,
-            Handle<JSDataViewOrRabGsabDataView>,
-            JSDataViewOrRabGsabDataView,
-            JSArrayBufferView,
-        >(Self::new_js_array_buffer_view(
-            this,
-            map,
-            DirectHandle::<FixedArrayBase>::from_handle_fixed_array(FactoryBase::<Self>::empty_fixed_array(
-                this as *mut FactoryBase<Self>,
-            )),
-            buffer,
-            byte_offset,
-            byte_length,
-        ));
+        let obj = cast::<JSDataViewOrRabGsabDataView, JSArrayBufferView, _, Handle<JSDataViewOrRabGsabDataView>>(
+            Self::new_js_array_buffer_view(
+                this,
+                map,
+                DirectHandle::from_handle_fixed_array(FactoryBase::<Self>::empty_fixed_array(
+                    this as *mut FactoryBase<Self>,
+                )),
+                buffer,
+                byte_offset,
+                byte_length,
+            ),
+        );
         JSDataViewOrRabGsabDataView::set_data_pointer(
             obj.arrow().arrow(),
             Self::isolate(this),
@@ -10781,25 +11108,24 @@ impl Factory {
         read: DirectHandle<Number>,
         written: DirectHandle<Number>,
     ) -> DirectHandle<JSUint8ArraySetFromResult> {
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             Context::set_unit8_array_result_map(
                 Isolate::native_context(Self::isolate(this)).arrow().arrow() as *const Context
             ),
             Self::isolate(this),
         );
-        let js_uint8_array_set_from_result =
-            DirectHandle::<JSUint8ArraySetFromResult>::from_handle(cast::<
-                Handle<JSObject>,
-                Handle<JSUint8ArraySetFromResult>,
-                JSUint8ArraySetFromResult,
-                JSObject,
-            >(Self::new_js_object_from_map(
-                this,
-                map,
-                AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-            )));
+        let js_uint8_array_set_from_result = DirectHandle::from_handle(cast::<
+            JSUint8ArraySetFromResult,
+            JSObject,
+            _,
+            Handle<JSUint8ArraySetFromResult>,
+        >(Self::new_js_object_from_map(
+            this,
+            map,
+            AllocationType::Young,
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+        )));
         let raw = js_uint8_array_set_from_result.deref();
         JSUint8ArraySetFromResult::set_read(raw.arrow(), read.deref_2().base, WriteBarrierMode::SKIP_WRITE_BARRIER);
         JSUint8ArraySetFromResult::set_written(
@@ -10821,38 +11147,26 @@ impl Factory {
         bound_args: Vector<DirectHandle<Object>>,
         prototype: DirectHandle<JSPrototype>,
     ) -> MaybeDirectHandle<JSBoundFunction> {
+        // DCHECK(is_callable(*target_function));
         const { assert!(Code::MAX_ARGUMENTS as u32 <= FixedArray::MAX_LENGTH) };
         if bound_args.length() >= Code::MAX_ARGUMENTS {
-            let isolate = Self::isolate(this);
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Self::new_range_error(Isolate::factory(isolate), MessageTemplate::TooManyArguments)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_4!(Self::isolate(this), new_range_error(MessageTemplate::TooManyArguments));
         }
         rt::object!(
             save = SaveAndSwitchContext::construct(
                 Self::isolate(this),
-                <Tagged<Context>>::from_tagged::<NativeContext>(*optional::<Tagged<NativeContext>>::value_move(
-                    &mut JSReceiver::get_creation_context(target_function.arrow().arrow().arrow())
-                ))
+                <Tagged<Context>>::from_tagged(*optional::value_move(&mut JSReceiver::get_creation_context(
+                    target_function.arrow().arrow().arrow()
+                )))
             )
         );
         // Create the [[BoundArguments]] for the result.
         let bound_arguments: DirectHandle<FixedArray>;
         if bound_args.empty() {
-            bound_arguments = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Self>::empty_fixed_array(
-                this as *mut FactoryBase<Self>,
-            ));
+            bound_arguments =
+                DirectHandle::from_handle(FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>));
         } else {
-            bound_arguments = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Self>::new_fixed_array(
+            bound_arguments = DirectHandle::from_handle(FactoryBase::<Self>::new_fixed_array(
                 this as *mut FactoryBase<Self>,
                 bound_args.length() as u32,
                 AllocationType::Young,
@@ -10876,34 +11190,32 @@ impl Factory {
             Isolate::bound_function_without_constructor_map(Self::isolate(this))
         });
         if Map::prototype(map.arrow().arrow().arrow()).base.base.ne(prototype.deref_3().base.base) {
-            map = DirectHandle::<Map>::from_handle(Map::transition_root_map_to_prototype_for_new_object(
+            map = DirectHandle::from_handle(Map::transition_root_map_to_prototype_for_new_object(
                 Self::isolate(this),
                 map,
                 prototype,
             ));
         }
+        // DCHECK_EQ(IsConstructor(*target_function), map->is_constructor());
         // Setup the JSBoundFunction instance.
-        let result = DirectHandle::<JSBoundFunction>::from_handle(cast::<
-            Handle<JSObject>,
-            Handle<JSBoundFunction>,
-            JSBoundFunction,
-            JSObject,
-        >(Self::new_js_object_from_map(
-            this,
-            map,
-            AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        )));
+        let result = DirectHandle::from_handle(cast::<JSBoundFunction, JSObject, _, Handle<JSBoundFunction>>(
+            Self::new_js_object_from_map(
+                this,
+                map,
+                AllocationType::Young,
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+            ),
+        ));
         let raw = result.deref();
         JSBoundFunction::set_bound_target_function(
             raw.arrow(),
-            cast::<Tagged<JSReceiver>, TaggedUnion<JSCallable>, JSCallable, JSReceiver>(target_function.deref()),
+            cast::<JSCallable, JSReceiver, _, _>(target_function.deref()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         JSBoundFunction::set_bound_this(
             raw.arrow(),
-            TaggedUnion::<UnionStringSourceTextModule, TaggedObject>::from_tagged_union::<JSAny>(bound_this.deref_2()),
+            TaggedUnion::from_tagged_union(bound_this.deref_2()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         JSBoundFunction::set_bound_arguments(
@@ -10932,30 +11244,27 @@ impl Factory {
         } else {
             Isolate::proxy_map(Self::isolate(this))
         });
-        let result = cast::<TaggedHeapObject, Tagged<JSProxy>, JSProxy, HeapObject>(Self::make(
-            this,
-            map,
-            AllocationType::Young,
-        ));
+        // DCHECK(IsNull(map->prototype()));
+        let result = cast::<JSProxy, HeapObject, _, Tagged<JSProxy>>(Self::make(this, map, AllocationType::Young));
         JSReceiver::initialize_properties(result.arrow() as *mut JSReceiver, Self::isolate(this));
         JSProxy::set_target(
             result.arrow(),
-            <TaggedUnion<JSPrototype>>::from_tagged::<JSReceiver>(target.deref()),
+            TaggedUnion::from_tagged(target.deref()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         JSProxy::set_handler(
             result.arrow(),
-            <TaggedUnion<JSPrototype>>::from_tagged::<JSReceiver>(handler.deref()),
+            TaggedUnion::from_tagged(handler.deref()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         JSProxy::set_flags(result.arrow(), <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(revocable) as i32);
-        handle::<Tagged<JSProxy>, JSProxy>(result, Self::isolate(this))
+        handle::<JSProxy, Tagged<JSProxy>>(result, Self::isolate(this))
     }
 
     pub unsafe fn new_uninitialized_js_global_proxy(this: *mut Self, size: i32) -> Handle<JSGlobalProxy> {
         // Create an empty shell of a JSGlobalProxy that needs to be reinitialized
         // via reinitialize_js_global_proxy later.
-        let map = DirectHandle::<Map>::from_handle(Self::new_contextless_map(
+        let map = DirectHandle::from_handle(Self::new_contextless_map(
             this,
             instance_types::JS_GLOBAL_PROXY_TYPE,
             size,
@@ -10967,17 +11276,14 @@ impl Factory {
         let raw = map.deref();
         Map::set_is_access_check_needed(raw.arrow(), true);
         Map::set_may_have_interesting_properties(raw.arrow(), true);
-        if V8_FLAGS.log.to_bool() {
-            V8FileLogger::map_details(Isolate::v8_file_logger(Self::isolate(this)), raw);
-        }
-        let proxy =
-            cast::<Handle<JSObject>, Handle<JSGlobalProxy>, JSGlobalProxy, JSObject>(Self::new_js_object_from_map(
-                this,
-                map,
-                AllocationType::Old,
-                MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
-                NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-            ));
+        log!(Self::isolate(this), map_details(raw));
+        let proxy = cast::<JSGlobalProxy, JSObject, _, Handle<JSGlobalProxy>>(Self::new_js_object_from_map(
+            this,
+            map,
+            AllocationType::Old,
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
+        ));
         // Create identity hash early in case there is any JS collection containing
         // a global proxy key and needs to be rehashed after deserialization.
         JSReceiver::get_or_create_identity_hash(proxy.arrow().arrow() as *mut JSReceiver, Self::isolate(this));
@@ -10993,11 +11299,12 @@ impl Factory {
         object: DirectHandle<JSGlobalProxy>,
         constructor: DirectHandle<JSFunction>,
     ) {
-        let mut map = DirectHandle::<Map>::with_object(
+        // DCHECK(constructor->has_initial_map());
+        let mut map = DirectHandle::with_object(
             JSFunction::initial_map(constructor.arrow().arrow().arrow()),
             Self::isolate(this),
         );
-        let old_map = DirectHandle::<Map>::with_object(
+        let old_map = DirectHandle::with_object(
             HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
             Self::isolate(this),
         );
@@ -11007,7 +11314,7 @@ impl Factory {
             Self::isolate(this),
         );
         if Map::is_prototype_map(old_map.arrow().arrow().arrow()) {
-            map = DirectHandle::<Map>::from_handle(Map::copy(
+            map = DirectHandle::from_handle(Map::copy(
                 Self::isolate(this),
                 map,
                 c"CopyAsPrototypeForJSGlobalProxy".as_ptr(),
@@ -11019,27 +11326,25 @@ impl Factory {
         Map::notify_leaf_map_layout_change(old_map.arrow().arrow().arrow(), Self::isolate(this));
         // Check that the already allocated object has the same size and type as
         // objects allocated using the constructor.
+        // DCHECK(map->instance_size() == old_map->instance_size());
+        // DCHECK(map->instance_type() == old_map->instance_type());
         // In order to keep heap in consistent state there must be no allocations
         // before object re-initialization is finished.
         // Reset the map for the object.
         let raw = object.deref();
-        HeapObject::set_map_isolate::<Isolate>(
-            raw.arrow() as *mut HeapObject,
-            Self::isolate(this),
-            map.deref(),
-            RELEASE_STORE,
-        );
+        HeapObject::set_map_isolate(raw.arrow() as *mut HeapObject, Self::isolate(this), map.deref(), RELEASE_STORE);
         // Reinitialize the object from the constructor map.
         Self::initialize_js_object_from_map(
             this,
             map.deref(),
-            <Tagged<JSObject>>::from_tagged::<JSGlobalProxy>(raw),
-            optional::<TaggedUnionSwissNameDictionary>::from_v(
-                casting::unchecked_cast::<TaggedUnionSwissNameDictionary>(raw_properties_or_hash.deref_object()),
-            ),
+            Tagged::from_tagged(raw),
+            optional::from_value(casting::unchecked_cast::<TaggedUnionSwissNameDictionary>(
+                raw_properties_or_hash.deref_object(),
+            )),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         // Ensure that the object and constructor belongs to the same native context.
+        // DCHECK_EQ(object->map()->map(), constructor->map()->map());
     }
 
     /// Allocates a new JSMessageObject object.
@@ -11054,17 +11359,15 @@ impl Factory {
         script: DirectHandle<Script>,
         stack_trace: DirectHandle<StackTraceInfo>,
     ) -> Handle<JSMessageObject> {
-        let map = DirectHandle::<Map>::from_handle(FactoryBase::<Self>::message_object_map::<Isolate>(
-            this as *mut FactoryBase<Self>,
-        ));
-        let message_obj = cast::<TaggedHeapObject, Tagged<JSMessageObject>, JSMessageObject, HeapObject>(Self::make(
+        let map = DirectHandle::from_handle(FactoryBase::message_object_map::<Isolate>(this as *mut FactoryBase<Self>));
+        let message_obj = cast::<JSMessageObject, HeapObject, _, Tagged<JSMessageObject>>(Self::make(
             this,
             map,
             AllocationType::Young,
         ));
         JSReceiver::set_raw_properties_or_hash(
             message_obj.arrow() as *mut JSReceiver,
-            TaggedUnionSwissNameDictionary::from_tagged::<FixedArray>(
+            TaggedUnionSwissNameDictionary::from_tagged(
                 FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref(),
             ),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -11072,9 +11375,7 @@ impl Factory {
         JSObject::initialize_elements(message_obj.arrow() as *mut JSObject);
         JSObject::set_elements(
             message_obj.arrow() as *mut JSObject,
-            <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(
-                FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref(),
-            ),
+            Tagged::from_tagged(FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         JSMessageObject::set_type(message_obj.arrow(), message);
@@ -11114,31 +11415,31 @@ impl Factory {
                     TaggedObject::from_tagged_impl(Smi::from_int(-1).base),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
+                rt::dcheck!(bytecode_offset == -1);
             } else {
                 JSMessageObject::set_shared_info(
                     message_obj.arrow(),
                     TaggedObject::from_tagged_impl(shared_info.deref().base.base),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
+                rt::dcheck!(bytecode_offset >= FUNCTION_ENTRY_BYTECODE_OFFSET);
             }
         }
         if stack_trace.is_null() {
             JSMessageObject::set_stack_trace(
                 message_obj.arrow(),
-                <TaggedUnion<Union<StackTraceInfo, TheHole>>>::from_tagged::<TheHole>(
-                    FactoryBase::<Self>::the_hole_value(this as *mut FactoryBase<Self>).deref(),
-                ),
+                TaggedUnion::from_tagged(FactoryBase::<Self>::the_hole_value(this as *mut FactoryBase<Self>).deref()),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
         } else {
             JSMessageObject::set_stack_trace(
                 message_obj.arrow(),
-                <TaggedUnion<Union<StackTraceInfo, TheHole>>>::from_tagged::<StackTraceInfo>(stack_trace.deref()),
+                TaggedUnion::from_tagged(stack_trace.deref()),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
         }
         JSMessageObject::set_error_level(message_obj.arrow(), v8_isolate::Isolate::MESSAGE_ERROR as i32);
-        handle::<Tagged<JSMessageObject>, JSMessageObject>(message_obj, Self::isolate(this))
+        handle::<JSMessageObject, Tagged<JSMessageObject>>(message_obj, Self::isolate(this))
     }
 
     /// Allocates a new SharedFunctionInfo object.
@@ -11148,7 +11449,7 @@ impl Factory {
         function_template_info: DirectHandle<FunctionTemplateInfo>,
         kind: FunctionKind,
     ) -> Handle<SharedFunctionInfo> {
-        FactoryBase::<Self>::new_shared_function_info_string::<Isolate>(
+        FactoryBase::new_shared_function_info_string::<Isolate>(
             this as *mut FactoryBase<Self>,
             maybe_name,
             MaybeDirectHandle::<HeapObject>::from_direct_handle_function_template_info(function_template_info),
@@ -11167,10 +11468,10 @@ impl Factory {
         adapt: AdaptArguments,
         kind: FunctionKind,
     ) -> Handle<SharedFunctionInfo> {
-        FactoryBase::<Self>::new_shared_function_info_string::<Isolate>(
+        FactoryBase::new_shared_function_info_string::<Isolate>(
             this as *mut FactoryBase<Self>,
             maybe_name,
-            MaybeDirectHandle::<HeapObject>::new(),
+            MaybeDirectHandle::new(),
             builtin,
             len,
             adapt,
@@ -11183,13 +11484,13 @@ impl Factory {
         bytecode_array: DirectHandle<BytecodeArray>,
         code: DirectHandle<Code>,
     ) -> DirectHandle<InterpreterData> {
-        let map = FactoryBase::<Self>::interpreter_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let interpreter_data = trusted_cast::<TaggedHeapObject, Tagged<InterpreterData>, InterpreterData, HeapObject>(
+        let map = FactoryBase::interpreter_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let interpreter_data = trusted_cast::<InterpreterData, HeapObject, _, Tagged<InterpreterData>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
                 AllocationType::Trusted,
-                FactoryBase::<Self>::interpreter_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+                FactoryBase::interpreter_data_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
@@ -11208,7 +11509,7 @@ impl Factory {
             interpreter_data.arrow() as *mut ExposedTrustedObject,
             Self::isolate(this),
         );
-        direct_handle_tagged::<Tagged<InterpreterData>, InterpreterData>(interpreter_data, Self::isolate(this))
+        direct_handle_tagged::<InterpreterData, Tagged<InterpreterData>>(interpreter_data, Self::isolate(this))
     }
 
     pub unsafe fn size_to_string(this: *mut Self, value: usize, check_cache: bool) -> Handle<String> {
@@ -11228,7 +11529,7 @@ impl Factory {
             FactoryBase::<Self>::double_to_string(this as *mut FactoryBase<Self>, double_value, false, cache_mode)
         } else {
             rt::local!(arr, [i8; NUMBER_TO_STRING_BUFFER_SIZE as usize]);
-            let buffer = Vector::<i8>::with_data(arr as *mut i8, rt::len(arr));
+            let buffer = Vector::with_data(arr as *mut i8, rt::len(arr));
             // Build the string backwards from the least significant digit.
             let mut i = buffer.length();
             let mut value_copy = value;
@@ -11244,11 +11545,7 @@ impl Factory {
             }
             let string = buffer.begin().offset(i as isize);
             // No way to cache this; we'd need an {Object} to use as key.
-            FactoryBase::<Self>::new_string_from_ascii_checked(
-                this as *mut FactoryBase<Self>,
-                string,
-                AllocationType::Young,
-            )
+            FactoryBase::new_string_from_ascii_checked(this as *mut FactoryBase<Self>, string, AllocationType::Young)
         };
         let raw = result.deref();
         if value <= JSArray::MAX_ARRAY_INDEX as usize
@@ -11265,12 +11562,13 @@ impl Factory {
     }
 
     pub unsafe fn new_debug_info(this: *mut Self, shared: DirectHandle<SharedFunctionInfo>) -> Handle<DebugInfo> {
-        let debug_info = trusted_cast::<TaggedHeapObject, Tagged<DebugInfo>, DebugInfo, HeapObject>(
+        // DCHECK(!shared->has_debug_info(isolate()));
+        let debug_info = trusted_cast::<DebugInfo, HeapObject, _, Tagged<DebugInfo>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 size_of::<DebugInfo>() as i32,
                 AllocationType::Trusted,
-                FactoryBase::<Self>::debug_info_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
+                FactoryBase::debug_info_map::<Isolate>(this as *mut FactoryBase<Self>).deref(),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
@@ -11279,6 +11577,7 @@ impl Factory {
         DebugInfo::set_flags(debug_info.arrow(), DebugInfoFlags::new(DebugInfoFlag::None as u32), RELAXED_STORE);
         DebugInfo::set_shared(debug_info.arrow(), raw_shared, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         DebugInfo::set_debugger_hints(debug_info.arrow(), DebuggerHints::new(0));
+        // DCHECK_EQ(DebugInfo::NO_DEBUGGING_ID, debug_info->debugging_id());
         DebugInfo::set_break_points(
             debug_info.arrow(),
             FactoryBase::<Self>::empty_fixed_array(this as *mut FactoryBase<Self>).deref(),
@@ -11286,19 +11585,17 @@ impl Factory {
         );
         DebugInfo::set_coverage_info(
             debug_info.arrow(),
-            <TaggedUnion<Union<CoverageInfo, Undefined>>>::from_tagged::<Undefined>(
-                FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref(),
-            ),
+            TaggedUnion::from_tagged(FactoryBase::<Self>::undefined_value(this as *mut FactoryBase<Self>).deref()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         DebugInfo::clear_original_bytecode_array(debug_info.arrow());
         DebugInfo::clear_debug_bytecode_array(debug_info.arrow());
         ExposedTrustedObject::init_and_publish(debug_info.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
-        handle::<Tagged<DebugInfo>, DebugInfo>(debug_info, Self::isolate(this))
+        handle::<DebugInfo, Tagged<DebugInfo>>(debug_info, Self::isolate(this))
     }
 
     pub unsafe fn new_break_point_info(this: *mut Self, mut source_position: i32) -> DirectHandle<BreakPointInfo> {
-        FactoryBase::<Self>::make_3::<i32, BreakPointInfo, { AllocationType::Old as u8 }>(
+        FactoryBase::make_3::<_, { AllocationType::Old as u8 }, _>(
             this as *mut FactoryBase<Self>,
             &raw mut source_position,
         )
@@ -11309,8 +11606,8 @@ impl Factory {
         mut id: i32,
         mut condition: DirectHandle<String>,
     ) -> Handle<BreakPoint> {
-        indirect_handle_with_isolate::<BreakPoint>(
-            FactoryBase::<Self>::make_direct_handle::<i32, String, BreakPoint, Isolate, { AllocationType::Old as u8 }>(
+        indirect_handle_with_isolate(
+            FactoryBase::make_direct_handle::<BreakPoint, { AllocationType::Old as u8 }, _, _, Isolate>(
                 this as *mut FactoryBase<Self>,
                 &raw mut id,
                 &raw mut condition,
@@ -11327,18 +11624,18 @@ impl Factory {
         mut code_offset_or_source_position: i32,
         mut flags: i32,
     ) -> Handle<CallSiteInfo> {
-        indirect_handle_with_isolate::<CallSiteInfo>(
-            FactoryBase::<Self>::make_2::<
-                DirectHandle<JSAny>,
-                Union<Smi, JSFunction>,
-                DirectHandle<Union3<Code, BytecodeArray, Undefined>>,
-                i32,
-                i32,
+        indirect_handle_with_isolate(
+            FactoryBase::make_2::<
                 CallSiteInfo,
-                DirectHandle<JSAny>,
+                { AllocationType::Young as u8 },
                 *mut DirectHandle<Union<Smi, JSFunction>>,
                 *mut i32,
-                { AllocationType::Young as u8 },
+                _,
+                _,
+                _,
+                _,
+                _,
+                DirectHandle<JSAny>,
             >(
                 this as *mut FactoryBase<Self>,
                 &raw mut receiver_or_instance,
@@ -11351,6 +11648,7 @@ impl Factory {
         )
     }
 
+    // DCHECK_GE(bytecode_offset_or_source_position, 0);
     pub unsafe fn new_stack_frame_info(
         this: *mut Self,
         mut shared_or_script: DirectHandle<Union<SharedFunctionInfo, Script>>,
@@ -11358,15 +11656,15 @@ impl Factory {
         mut function_name: DirectHandle<String>,
         mut is_constructor: bool,
     ) -> DirectHandle<StackFrameInfo> {
-        FactoryBase::<Self>::make_ref::<
-            Union<SharedFunctionInfo, Script>,
-            i32,
-            String,
-            bool,
-            StackFrameInfo,
+        FactoryBase::make_ref::<
+            _,
+            { AllocationType::Young as u8 },
+            _,
+            _,
+            _,
+            _,
             TaggedUnion<Union<SharedFunctionInfo, Script>>,
             Isolate,
-            { AllocationType::Young as u8 },
         >(
             this as *mut FactoryBase<Self>,
             &raw mut shared_or_script,
@@ -11380,14 +11678,8 @@ impl Factory {
         this: *mut Self,
         mut frames: DirectHandle<FixedArray>,
     ) -> Handle<StackTraceInfo> {
-        indirect_handle_with_isolate::<StackTraceInfo>(
-            FactoryBase::<Self>::make_direct_handle::<
-                i32,
-                FixedArray,
-                StackTraceInfo,
-                Isolate,
-                { AllocationType::Young as u8 },
-            >(
+        indirect_handle_with_isolate(
+            FactoryBase::make_direct_handle::<StackTraceInfo, { AllocationType::Young as u8 }, _, _, Isolate>(
                 this as *mut FactoryBase<Self>,
                 &mut Heap::next_stack_trace_id(Isolate::heap_mut(Self::isolate(this))),
                 &raw mut frames,
@@ -11401,11 +11693,11 @@ impl Factory {
         mut numeric_data: DirectHandle<ByteArray>,
         mut string_table: DirectHandle<FixedArray>,
     ) -> Handle<DebugScriptScopeInfo> {
-        indirect_handle_with_isolate::<DebugScriptScopeInfo>(
-            FactoryBase::<Self>::make_old::<
-                DirectHandle<ByteArray>,
-                DirectHandle<FixedArray>,
+        indirect_handle_with_isolate(
+            FactoryBase::make_old::<
                 DebugScriptScopeInfo,
+                _,
+                _,
                 DirectHandle<FixedArray>,
                 Tagged<ByteArray>,
                 Tagged<FixedArray>,
@@ -11437,24 +11729,25 @@ impl Factory {
         callee: DirectHandle<JSFunction>,
         length: i32,
     ) -> Handle<JSObject> {
-        let map = DirectHandle::<Map>::from_handle(Isolate::strict_arguments_map(Self::isolate(this)));
+        let map = DirectHandle::from_handle(Isolate::strict_arguments_map(Self::isolate(this)));
+        rt::dcheck!(!Isolate::has_exception(Self::isolate(this)));
         let result = Self::new_js_object_from_map(
             this,
             map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
         let value = DirectHandle::<Smi>::with_object_smi(Smi::from_int(length), Self::isolate(this));
         Object::set_property_isolate(
             Self::isolate(this),
-            DirectHandle::<JSAny>::from_handle_js_object(result),
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::length_string(
+            DirectHandle::from_handle_js_object(result),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::length_string(
                 this as *mut FactoryBase<Self>,
             )),
-            DirectHandle::<Object>::from_direct_handle_smi(value),
+            DirectHandle::from_direct_handle_smi(value),
             StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just(ShouldThrow::ThrowOnError),
         )
         .assert();
         result
@@ -11465,35 +11758,36 @@ impl Factory {
         callee: DirectHandle<JSFunction>,
         length: i32,
     ) -> Handle<JSObject> {
-        let map = DirectHandle::<Map>::from_handle(Isolate::sloppy_arguments_map(Self::isolate(this)));
+        let map = DirectHandle::from_handle(Isolate::sloppy_arguments_map(Self::isolate(this)));
+        rt::dcheck!(!Isolate::has_exception(Self::isolate(this)));
         let result = Self::new_js_object_from_map(
             this,
             map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
         let value = DirectHandle::<Smi>::with_object_smi(Smi::from_int(length), Self::isolate(this));
         Object::set_property_isolate(
             Self::isolate(this),
-            DirectHandle::<JSAny>::from_handle_js_object(result),
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::length_string(
+            DirectHandle::from_handle_js_object(result),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::length_string(
                 this as *mut FactoryBase<Self>,
             )),
-            DirectHandle::<Object>::from_direct_handle_smi(value),
+            DirectHandle::from_direct_handle_smi(value),
             StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just(ShouldThrow::ThrowOnError),
         )
         .assert();
         Object::set_property_isolate(
             Self::isolate(this),
-            DirectHandle::<JSAny>::from_handle_js_object(result),
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::callee_string::<Isolate>(
+            DirectHandle::from_handle_js_object(result),
+            DirectHandle::from_handle_internalized_string(FactoryBase::callee_string::<Isolate>(
                 this as *mut FactoryBase<Self>,
             )),
-            DirectHandle::<Object>::from_direct_handle_js_function(callee),
+            DirectHandle::from_direct_handle_js_function(callee),
             StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just(ShouldThrow::ThrowOnError),
         )
         .assert();
         result
@@ -11508,15 +11802,15 @@ impl Factory {
     ) -> Handle<Map> {
         // Use initial slow object proto map for too many properties.
         if number_of_properties >= JSObject::MAP_CACHE_SIZE {
-            return handle::<Tagged<Map>, Map>(
+            return handle::<Map, Tagged<Map>>(
                 Context::slow_object_with_object_prototype_map(context.arrow().arrow().arrow() as *const Context),
                 Self::isolate(this),
             );
         }
         // TODO(chromium:1503456): remove once fixed.
         check_le_2!(0, number_of_properties, c"0 <= number_of_properties");
-        let cache = DirectHandle::<WeakFixedArray>::with_object(
-            cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(Context::map_cache(
+        let cache = DirectHandle::with_object(
+            cast::<WeakFixedArray, Object, _, Tagged<WeakFixedArray>>(Context::map_cache(
                 context.arrow().arrow().arrow() as *const Context,
             )),
             Self::isolate(this),
@@ -11528,17 +11822,17 @@ impl Factory {
         );
         let mut heap_object = TaggedHeapObject::new();
         if result.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
-            let map = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(heap_object);
-            return handle::<Tagged<Map>, Map>(map, Self::isolate(this));
+            let map = cast::<Map, HeapObject, _, Tagged<Map>>(heap_object);
+            // DCHECK(!map->is_dictionary_map());
+            return handle::<Map, Tagged<Map>>(map, Self::isolate(this));
         }
         // Create a new map and add it to the cache.
         let map = Map::create(Self::isolate(this), number_of_properties);
+        // DCHECK(!map->is_dictionary_map());
         <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
             cache.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             number_of_properties as u32,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                Map,
-            >(make_weak::<Map>(map.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(map.deref())),
             DEFAULT_MODE,
         );
         map
@@ -11549,14 +11843,10 @@ impl Factory {
         accessor: MaybeObjectDirectHandle,
         context: MaybeObjectDirectHandle,
     ) -> DirectHandle<MegaDomHandler> {
-        let map = DirectHandle::<Map>::from_handle(FactoryBase::<Self>::mega_dom_handler_map::<Isolate>(
-            this as *mut FactoryBase<Self>,
-        ));
-        let handler = cast::<TaggedHeapObject, Tagged<MegaDomHandler>, MegaDomHandler, HeapObject>(Self::make(
-            this,
-            map,
-            AllocationType::Old,
-        ));
+        let map =
+            DirectHandle::from_handle(FactoryBase::mega_dom_handler_map::<Isolate>(this as *mut FactoryBase<Self>));
+        let handler =
+            cast::<MegaDomHandler, HeapObject, _, Tagged<MegaDomHandler>>(Self::make(this, map, AllocationType::Old));
         MegaDomHandler::set_accessor(
             handler.arrow(),
             accessor.deref(),
@@ -11564,7 +11854,7 @@ impl Factory {
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         MegaDomHandler::set_context(handler.arrow(), context.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
-        direct_handle_tagged::<Tagged<MegaDomHandler>, MegaDomHandler>(handler, Self::isolate(this))
+        direct_handle_tagged::<MegaDomHandler, Tagged<MegaDomHandler>>(handler, Self::isolate(this))
     }
 
     pub unsafe fn new_load_handler(
@@ -11573,51 +11863,29 @@ impl Factory {
         allocation: AllocationType,
     ) -> Handle<LoadHandler> {
         let map: DirectHandle<Map> = match data_count {
-            1 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::load_handler1_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
-            2 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::load_handler2_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
-            3 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::load_handler3_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
-            4 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::load_handler4_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
-            5 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::load_handler5_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            1 => DirectHandle::from_handle(FactoryBase::load_handler1_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            2 => DirectHandle::from_handle(FactoryBase::load_handler2_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            3 => DirectHandle::from_handle(FactoryBase::load_handler3_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            4 => DirectHandle::from_handle(FactoryBase::load_handler4_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            5 => DirectHandle::from_handle(FactoryBase::load_handler5_map::<Isolate>(this as *mut FactoryBase<Self>)),
             _ => unreachable!(),
         };
-        handle::<Tagged<LoadHandler>, LoadHandler>(
-            cast::<TaggedHeapObject, Tagged<LoadHandler>, LoadHandler, HeapObject>(Self::make(this, map, allocation)),
+        handle::<LoadHandler, Tagged<LoadHandler>>(
+            cast::<LoadHandler, HeapObject, _, Tagged<LoadHandler>>(Self::make(this, map, allocation)),
             Self::isolate(this),
         )
     }
 
     pub unsafe fn new_store_handler(this: *mut Self, data_count: i32) -> Handle<StoreHandler> {
         let map: DirectHandle<Map> = match data_count {
-            0 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::store_handler0_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
-            1 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::store_handler1_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
-            2 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::store_handler2_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
-            3 => DirectHandle::<Map>::from_handle(FactoryBase::<Self>::store_handler3_map::<Isolate>(
-                this as *mut FactoryBase<Self>,
-            )),
+            0 => DirectHandle::from_handle(FactoryBase::store_handler0_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            1 => DirectHandle::from_handle(FactoryBase::store_handler1_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            2 => DirectHandle::from_handle(FactoryBase::store_handler2_map::<Isolate>(this as *mut FactoryBase<Self>)),
+            3 => DirectHandle::from_handle(FactoryBase::store_handler3_map::<Isolate>(this as *mut FactoryBase<Self>)),
             _ => unreachable!(),
         };
-        handle::<Tagged<StoreHandler>, StoreHandler>(
-            cast::<TaggedHeapObject, Tagged<StoreHandler>, StoreHandler, HeapObject>(Self::make(
-                this,
-                map,
-                AllocationType::Old,
-            )),
+        handle::<StoreHandler, Tagged<StoreHandler>>(
+            cast::<StoreHandler, HeapObject, _, Tagged<StoreHandler>>(Self::make(this, map, AllocationType::Old)),
             Self::isolate(this),
         )
     }
@@ -11691,17 +11959,17 @@ impl Factory {
         flags: Flags<JSRegExpFlag, u32>,
         pattern: DirectHandle<String>,
     ) -> DirectHandle<RegExpData> {
-        let wrapper = FactoryBase::<Self>::new_regexp_data_wrapper::<Isolate>(this as *mut FactoryBase<Self>);
+        let wrapper = FactoryBase::new_regexp_data_wrapper::<Isolate>(this as *mut FactoryBase<Self>);
         let size = size_of::<AtomRegExpData>() as i32;
         let result = FactoryBase::<Self>::allocate_raw_with_immortal_map(
             this as *mut FactoryBase<Self>,
             size,
             AllocationType::Trusted,
-            <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).atom_regexp_data_map()),
+            Tagged::from_tagged_read_only(Self::read_only_roots(this).atom_regexp_data_map()),
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let instance = trusted_cast::<TaggedHeapObject, Tagged<AtomRegExpData>, AtomRegExpData, HeapObject>(result);
+        let instance = trusted_cast::<AtomRegExpData, HeapObject, _, Tagged<AtomRegExpData>>(result);
         RegExpData::set_type_tag(instance.arrow() as *mut RegExpData, RegExpDataType::ATOM);
         RegExpData::set_original_source(
             instance.arrow() as *mut RegExpData,
@@ -11725,12 +11993,12 @@ impl Factory {
         ExposedTrustedObject::init_and_publish(instance.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         RegExpDataWrapper::set_data(
             raw_wrapper.arrow(),
-            <Tagged<RegExpData>>::from_tagged::<AtomRegExpData>(instance),
+            Tagged::from_tagged(instance),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         DirectHandle::<RegExpData>::from_direct_handle_atom_regexp_data(direct_handle_tagged::<
-            Tagged<AtomRegExpData>,
             AtomRegExpData,
+            Tagged<AtomRegExpData>,
         >(instance, Self::isolate(this)))
     }
 
@@ -11744,17 +12012,17 @@ impl Factory {
         bit_field: u32,
         capture_name_map: DirectHandle<TrustedFixedArray>,
     ) -> DirectHandle<RegExpData> {
-        let wrapper = FactoryBase::<Self>::new_regexp_data_wrapper::<Isolate>(this as *mut FactoryBase<Self>);
+        let wrapper = FactoryBase::new_regexp_data_wrapper::<Isolate>(this as *mut FactoryBase<Self>);
         let size = size_of::<IrRegExpData>() as i32;
         let result = FactoryBase::<Self>::allocate_raw_with_immortal_map(
             this as *mut FactoryBase<Self>,
             size,
             AllocationType::Trusted,
-            <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).ir_regexp_data_map()),
+            Tagged::from_tagged_read_only(Self::read_only_roots(this).ir_regexp_data_map()),
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let instance = trusted_cast::<TaggedHeapObject, Tagged<IrRegExpData>, IrRegExpData, HeapObject>(result);
+        let instance = trusted_cast::<IrRegExpData, HeapObject, _, Tagged<IrRegExpData>>(result);
         RegExpData::set_type_tag(instance.arrow() as *mut RegExpData, RegExpDataType::IRREGEXP);
         RegExpData::set_original_source(
             instance.arrow() as *mut RegExpData,
@@ -11774,8 +12042,8 @@ impl Factory {
         IrRegExpData::set_capture_name_map(instance.arrow(), capture_name_map);
         IrRegExpData::set_max_register_count(instance.arrow(), JSRegExp::UNINITIALIZED_VALUE);
         IrRegExpData::set_capture_count(instance.arrow(), capture_count);
-        let ticks_until_tier_up: i32 = if V8_FLAGS.regexp_tier_up.to_bool() {
-            V8_FLAGS.regexp_tier_up_ticks.to_i32()
+        let ticks_until_tier_up: i32 = if V8_FLAGS.regexp_tier_up.to_value() {
+            V8_FLAGS.regexp_tier_up_ticks.to_value()
         } else {
             JSRegExp::UNINITIALIZED_VALUE
         };
@@ -11792,12 +12060,12 @@ impl Factory {
         ExposedTrustedObject::init_and_publish(instance.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         RegExpDataWrapper::set_data(
             raw_wrapper.arrow(),
-            <Tagged<RegExpData>>::from_tagged::<IrRegExpData>(instance),
+            Tagged::from_tagged(instance),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         DirectHandle::<RegExpData>::from_direct_handle_ir_regexp_data(direct_handle_tagged::<
-            Tagged<IrRegExpData>,
             IrRegExpData,
+            Tagged<IrRegExpData>,
         >(instance, Self::isolate(this)))
     }
 
@@ -11809,17 +12077,17 @@ impl Factory {
         capture_count: i32,
         capture_name_map: DirectHandle<TrustedFixedArray>,
     ) -> DirectHandle<RegExpData> {
-        let wrapper = FactoryBase::<Self>::new_regexp_data_wrapper::<Isolate>(this as *mut FactoryBase<Self>);
+        let wrapper = FactoryBase::new_regexp_data_wrapper::<Isolate>(this as *mut FactoryBase<Self>);
         let size = size_of::<IrRegExpData>() as i32;
         let result = FactoryBase::<Self>::allocate_raw_with_immortal_map(
             this as *mut FactoryBase<Self>,
             size,
             AllocationType::Trusted,
-            <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).ir_regexp_data_map()),
+            Tagged::from_tagged_read_only(Self::read_only_roots(this).ir_regexp_data_map()),
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let instance = trusted_cast::<TaggedHeapObject, Tagged<IrRegExpData>, IrRegExpData, HeapObject>(result);
+        let instance = trusted_cast::<IrRegExpData, HeapObject, _, Tagged<IrRegExpData>>(result);
         // TODO(mbid,v8:10765): At the moment the ExperimentalRegExpData is just an
         // alias of IrRegExpData, with most fields set to some default/uninitialized
         // value. This is because EXPERIMENTAL and IRREGEXP regexps take the same code
@@ -11859,12 +12127,12 @@ impl Factory {
         ExposedTrustedObject::init_and_publish(instance.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         RegExpDataWrapper::set_data(
             raw_wrapper.arrow(),
-            <Tagged<RegExpData>>::from_tagged::<IrRegExpData>(instance),
+            Tagged::from_tagged(instance),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         DirectHandle::<RegExpData>::from_direct_handle_ir_regexp_data(direct_handle_tagged::<
-            Tagged<IrRegExpData>,
             IrRegExpData,
+            Tagged<IrRegExpData>,
         >(instance, Self::isolate(this)))
     }
 
@@ -11875,7 +12143,7 @@ impl Factory {
         if Name::equals_isolate(
             Self::isolate(this),
             name,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::undefined_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::undefined_string(
                 this as *mut FactoryBase<Self>,
             )),
         ) {
@@ -11886,7 +12154,7 @@ impl Factory {
         if Name::equals_isolate(
             Self::isolate(this),
             name,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::nan_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::nan_string::<Isolate>(
                 this as *mut FactoryBase<Self>,
             )),
         ) {
@@ -11897,28 +12165,28 @@ impl Factory {
         if Name::equals_isolate(
             Self::isolate(this),
             name,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::infinity_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::infinity_string::<Isolate>(
                 this as *mut FactoryBase<Self>,
             )),
         ) {
-            return DirectHandle::from_handle_heap_number(FactoryBase::<Self>::infinity_value::<Isolate>(
+            return DirectHandle::from_handle_heap_number(FactoryBase::infinity_value::<Isolate>(
                 this as *mut FactoryBase<Self>,
             ));
         }
         DirectHandle::from_handle(Handle::<Object>::null())
     }
 
-    /// Converts the given to_primitive hint to its string representation.
+    /// Converts the given ToPrimitive hint to its string representation.
     pub unsafe fn to_primitive_hint_string(this: *mut Self, hint: ToPrimitiveHint) -> DirectHandle<String> {
         match hint {
             ToPrimitiveHint::Default => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Self>::default_string::<Isolate>(this as *mut FactoryBase<Self>),
+                FactoryBase::default_string::<Isolate>(this as *mut FactoryBase<Self>),
             ),
             ToPrimitiveHint::Number => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Self>::number_string_2::<Isolate>(this as *mut FactoryBase<Self>),
+                FactoryBase::number_string_2::<Isolate>(this as *mut FactoryBase<Self>),
             ),
             ToPrimitiveHint::String => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Self>::string_string_2::<Isolate>(this as *mut FactoryBase<Self>),
+                FactoryBase::string_string_2::<Isolate>(this as *mut FactoryBase<Self>),
             ),
         }
     }
@@ -11943,7 +12211,7 @@ impl Factory {
         if is_function_mode_with_name(function_mode) {
             inobject_properties_count = inobject_properties_count.wrapping_add(1);
         }
-        let map = DirectHandle::<Map>::from_handle(Self::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Self::new_contextful_map_for_current_context(
             this,
             instance_type,
             header_size.wrapping_add(inobject_properties_count.wrapping_mul(TAGGED_SIZE)),
@@ -11965,12 +12233,13 @@ impl Factory {
             Map::set_prototype_isolate(
                 Self::isolate(this),
                 map,
-                DirectHandle::<JSPrototype>::from_direct_handle_js_function(empty_function),
+                DirectHandle::from_direct_handle_js_function(empty_function),
                 true,
             );
         } else {
             // |maybe_empty_function| is allowed to be empty only during empty function
             // creation.
+            // DCHECK(IsUndefined(isolate()->raw_native_context()->get_no_cell(Context::EMPTY_FUNCTION_INDEX)));
         }
         //
         // Setup descriptors array.
@@ -11983,7 +12252,7 @@ impl Factory {
         const { assert!(JSFunctionOrBoundFunctionOrWrappedFunction::LENGTH_DESCRIPTOR_INDEX == 0) };
         // Add length accessor.
         let mut d = Descriptor::accessor_constant(
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::length_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::length_string(
                 this as *mut FactoryBase<Self>,
             )),
             DirectHandle::<Object>::from_handle_accessor_info(Self::function_length_accessor(this)),
@@ -12009,7 +12278,7 @@ impl Factory {
         } else {
             // Add name accessor.
             let mut d = Descriptor::accessor_constant(
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::name_string(
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::name_string(
                     this as *mut FactoryBase<Self>,
                 )),
                 DirectHandle::<Object>::from_handle_accessor_info(Self::function_name_accessor(this)),
@@ -12022,7 +12291,7 @@ impl Factory {
             let attribs: PropertyAttributes =
                 if is_function_mode_with_writable_prototype(function_mode) { rw_attribs } else { ro_attribs };
             let mut d = Descriptor::accessor_constant(
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::prototype_string(
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::prototype_string(
                     this as *mut FactoryBase<Self>,
                 )),
                 DirectHandle::<Object>::from_handle_accessor_info(Self::function_prototype_accessor(this)),
@@ -12030,7 +12299,9 @@ impl Factory {
             );
             Map::append_descriptor(map.arrow().arrow().arrow(), Self::isolate(this), &raw mut d);
         }
-        log!(Self::isolate(this), map);
+        rt::dcheck!(inobject_properties_count == field_index);
+        // DCHECK_EQ(0, map->instance_descriptors()->number_of_slack_descriptors());
+        log!(Self::isolate(this), map_details(map.deref()));
         map
     }
 
@@ -12038,7 +12309,7 @@ impl Factory {
         this: *mut Self,
         empty_function: DirectHandle<JSFunction>,
     ) -> DirectHandle<Map> {
-        let map = DirectHandle::<Map>::from_handle(Self::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Self::new_contextful_map_for_current_context(
             this,
             instance_types::JS_CLASS_CONSTRUCTOR_TYPE,
             JSFunctionWithPrototype::MIN_SIZE,
@@ -12059,7 +12330,7 @@ impl Factory {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandle::<JSPrototype>::from_direct_handle_js_function(empty_function),
+            DirectHandle::from_direct_handle_js_function(empty_function),
             true,
         );
         //
@@ -12070,7 +12341,7 @@ impl Factory {
         let roc_attribs = DONT_ENUM | READ_ONLY;
         // Add length accessor.
         let mut d = Descriptor::accessor_constant(
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::length_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::length_string(
                 this as *mut FactoryBase<Self>,
             )),
             DirectHandle::<Object>::from_handle_accessor_info(Self::function_length_accessor(this)),
@@ -12079,36 +12350,34 @@ impl Factory {
         Map::append_descriptor(map.arrow().arrow().arrow(), Self::isolate(this), &raw mut d);
         // Add prototype accessor.
         let mut d = Descriptor::accessor_constant(
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Self>::prototype_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Self>::prototype_string(
                 this as *mut FactoryBase<Self>,
             )),
             DirectHandle::<Object>::from_handle_accessor_info(Self::function_prototype_accessor(this)),
             ro_attribs,
         );
         Map::append_descriptor(map.arrow().arrow().arrow(), Self::isolate(this), &raw mut d);
-        log!(Self::isolate(this), map);
+        log!(Self::isolate(this), map_details(map.deref()));
         map
     }
 
     pub unsafe fn new_js_promise_without_hook(this: *mut Self) -> Handle<JSPromise> {
-        let promise = cast::<Handle<JSObject>, Handle<JSPromise>, JSPromise, JSObject>(Self::new_js_object(
+        let promise = cast::<JSPromise, JSObject, _, Handle<JSPromise>>(Self::new_js_object(
             this,
-            DirectHandle::<JSFunction>::from_handle(Isolate::promise_function(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::promise_function(Self::isolate(this))),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         let raw = promise.deref();
         JSPromise::set_reactions_or_result(
             raw.arrow(),
-            TaggedUnion::<UnionBigIntPromiseReaction, TaggedObject>::from_tagged_smi(Smi::zero()),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         JSPromise::set_flags(raw.arrow(), JSPromiseFlags::new());
         // TODO(v8) remove once embedder data slots are always zero-initialized.
-        init_embedder_fields(
-            <Tagged<JSObject>>::from_tagged::<JSPromise>(promise.deref()),
-            TaggedObject::from_tagged_impl(Smi::zero().base),
-        );
+        init_embedder_fields(Tagged::from_tagged(promise.deref()), TaggedObject::from_tagged_impl(Smi::zero().base));
+        // DCHECK_EQ(raw->get_embedder_field_count(), v8::Promise::EMBEDDER_FIELD_COUNT);
         promise
     }
 
@@ -12127,7 +12396,7 @@ impl Factory {
         Isolate::run_all_promise_hooks(
             Self::isolate(this),
             PromiseHookType::Init,
-            DirectHandle::<JSPromise>::from_handle(promise),
+            DirectHandle::from_handle(promise),
             hook_parent,
         );
         promise
@@ -12139,7 +12408,7 @@ impl Factory {
     ) -> DirectHandle<Context> {
         let context = Self::new_builtin_context(
             Isolate::factory(Self::isolate(this)),
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::native_context(Self::isolate(this))),
             PromiseBuiltins::PROMISE_ALL_RESOLVE_ELEMENT_LENGTH as i32,
         );
         Context::set_no_cell(
@@ -12171,7 +12440,7 @@ impl Factory {
     ) -> DirectHandle<Context> {
         let context = Self::new_builtin_context(
             Isolate::factory(Self::isolate(this)),
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(Self::isolate(this))),
+            DirectHandle::from_handle(Isolate::native_context(Self::isolate(this))),
             PromiseBuiltins::PROMISE_CONTEXT_LENGTH as i32,
         );
         Context::set_no_cell(
@@ -12188,6 +12457,7 @@ impl Factory {
             ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
+        rt::dcheck!(PromiseBuiltins::PROMISE_CONTEXT_LENGTH as i32 == ContextField::MIN_CONTEXT_SLOTS as i32 + 2);
         context
     }
 
@@ -12196,13 +12466,13 @@ impl Factory {
         context: DirectHandle<Context>,
         index: i32,
     ) -> DirectHandle<JSFunction> {
-        let sfi = direct_handle_tagged::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+        let sfi = direct_handle_tagged::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
             Heap::promise_all_resolve_element_closure_shared_fun(Isolate::heap_mut(Self::isolate(this))),
             Self::isolate(this),
         );
         let function: DirectHandle<JSFunction> = {
             rt::local!(t = JSFunctionBuilder::construct(Self::isolate(this), sfi, context));
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+            DirectHandle::from_handle(JSFunctionBuilder::build(t))
         };
         JSReceiver::set_raw_properties_or_hash(
             function.arrow().arrow().arrow() as *mut JSReceiver,
@@ -12248,9 +12518,9 @@ rt::forward!(Factory as AllocationTypeForInPlaceInternalizableString: allocation
 impl Factory {
     /// For testing only. Creates a sloppy function without code.
     pub unsafe fn new_function_for_testing(this: *mut Self, name: DirectHandle<String>) -> Handle<JSFunction> {
-        let info = DirectHandle::<SharedFunctionInfo>::from_handle(Self::new_shared_function_info_for_builtin(
+        let info = DirectHandle::from_handle(Self::new_shared_function_info_for_builtin(
             this,
-            MaybeDirectHandle::<String>::from_direct_handle(name),
+            MaybeDirectHandle::from_direct_handle(name),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -12283,16 +12553,16 @@ pub unsafe fn initialize_template_with_properties(
     roots: ReadOnlyRoots,
     is_cacheable: bool,
 ) {
-    initialize_template(<Tagged<TemplateInfo>>::from_tagged::<TemplateInfoWithProperties>(that), is_cacheable);
+    initialize_template(Tagged::from_tagged(that), is_cacheable);
     TemplateInfoWithProperties::set_number_of_properties(that.arrow(), 0);
     TemplateInfoWithProperties::set_property_list(
         that.arrow(),
-        <TaggedUnion<Union<ArrayList, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+        TaggedUnion::from_tagged_read_only(roots.undefined_value()),
         WriteBarrierMode::SKIP_WRITE_BARRIER,
     );
     TemplateInfoWithProperties::set_property_accessors(
         that.arrow(),
-        <TaggedUnion<Union<ArrayList, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+        TaggedUnion::from_tagged_read_only(roots.undefined_value()),
         WriteBarrierMode::SKIP_WRITE_BARRIER,
     );
 }
@@ -12303,12 +12573,12 @@ impl Factory {
         length: i32,
         do_not_cache: bool,
     ) -> DirectHandle<FunctionTemplateInfo> {
-        let obj = cast::<TaggedHeapObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, HeapObject>(
+        let obj = cast::<FunctionTemplateInfo, HeapObject, _, Tagged<FunctionTemplateInfo>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 size_of::<FunctionTemplateInfo>() as i32,
                 AllocationType::Old,
-                <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).function_template_info_map()),
+                Tagged::from_tagged_read_only(Self::read_only_roots(this).function_template_info_map()),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
@@ -12316,41 +12586,31 @@ impl Factory {
         // Disallow GC until all fields of obj have acceptable types.
         let raw = obj;
         let roots = ReadOnlyRoots::from_isolate(Self::isolate(this));
-        initialize_template_with_properties(
-            <Tagged<TemplateInfoWithProperties>>::from_tagged::<FunctionTemplateInfo>(raw),
-            roots,
-            !do_not_cache,
-        );
+        initialize_template_with_properties(Tagged::from_tagged(raw), roots, !do_not_cache);
         FunctionTemplateInfo::set_class_name(
             raw.arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FunctionTemplateInfo::set_interface_name(
             raw.arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged_read_only::<Undefined>(roots.undefined_value()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FunctionTemplateInfo::set_signature(
             raw.arrow(),
-            <TaggedUnion<Union<FunctionTemplateInfo, Undefined>>>::from_tagged_read_only::<Undefined>(
-                roots.undefined_value(),
-            ),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FunctionTemplateInfo::set_rare_data(
             raw.arrow(),
-            <TaggedUnion<Union<FunctionTemplateRareData, Undefined>>>::from_tagged_read_only::<Undefined>(
-                roots.undefined_value(),
-            ),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             RELEASE_STORE,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FunctionTemplateInfo::set_shared_function_info(
             raw.arrow(),
-            <TaggedUnion<Union<SharedFunctionInfo, Undefined>>>::from_tagged_read_only::<Undefined>(
-                roots.undefined_value(),
-            ),
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FunctionTemplateInfo::set_cached_property_name(
@@ -12365,18 +12625,14 @@ impl Factory {
         FunctionTemplateInfo::set_exception_context(raw.arrow(), ExceptionContext::Unknown as u32);
         FunctionTemplateInfo::set_length(raw.arrow(), length as i16);
         FunctionTemplateInfo::set_instance_type(raw.arrow(), 0);
-        FunctionTemplateInfo::init_callback(
-            raw.arrow(),
-            IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
-            NULL_ADDRESS,
-        );
+        FunctionTemplateInfo::init_callback(raw.arrow(), IsolateForSandbox::new(Self::isolate(this)), NULL_ADDRESS);
         FunctionTemplateInfo::set_callback_data(
             raw.arrow(),
             TaggedObject::from_tagged_impl(roots.the_hole_value().base.base.base),
             RELEASE_STORE,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        direct_handle_tagged::<Tagged<FunctionTemplateInfo>, FunctionTemplateInfo>(obj, Self::isolate(this))
+        direct_handle_tagged::<FunctionTemplateInfo, Tagged<FunctionTemplateInfo>>(obj, Self::isolate(this))
     }
 
     pub unsafe fn new_object_template_info(
@@ -12384,12 +12640,12 @@ impl Factory {
         constructor: DirectHandle<FunctionTemplateInfo>,
         do_not_cache: bool,
     ) -> DirectHandle<ObjectTemplateInfo> {
-        let obj = cast::<TaggedHeapObject, Tagged<ObjectTemplateInfo>, ObjectTemplateInfo, HeapObject>(
+        let obj = cast::<ObjectTemplateInfo, HeapObject, _, Tagged<ObjectTemplateInfo>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 size_of::<ObjectTemplateInfo>() as i32,
                 AllocationType::Old,
-                <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).object_template_info_map()),
+                Tagged::from_tagged_read_only(Self::read_only_roots(this).object_template_info_map()),
                 AllocationAlignment::TaggedAligned,
                 AllocationHint::new(),
             ),
@@ -12397,40 +12653,32 @@ impl Factory {
         // Disallow GC until all fields of obj have acceptable types.
         let raw = obj;
         let roots = ReadOnlyRoots::from_isolate(Self::isolate(this));
-        initialize_template_with_properties(
-            <Tagged<TemplateInfoWithProperties>>::from_tagged::<ObjectTemplateInfo>(raw),
-            roots,
-            !do_not_cache,
-        );
+        initialize_template_with_properties(Tagged::from_tagged(raw), roots, !do_not_cache);
         if constructor.is_null() {
             ObjectTemplateInfo::set_constructor(
                 raw.arrow(),
-                <TaggedUnion<Union<FunctionTemplateInfo, Undefined>>>::from_tagged_read_only::<Undefined>(
-                    roots.undefined_value(),
-                ),
+                TaggedUnion::from_tagged_read_only(roots.undefined_value()),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
         } else {
             ObjectTemplateInfo::set_constructor(
                 raw.arrow(),
-                <TaggedUnion<Union<FunctionTemplateInfo, Undefined>>>::from_tagged::<FunctionTemplateInfo>(
-                    constructor.deref(),
-                ),
+                TaggedUnion::from_tagged(constructor.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
         ObjectTemplateInfo::set_data(raw.arrow(), ObjectTemplateInfoFlags::new(0));
-        direct_handle_tagged::<Tagged<ObjectTemplateInfo>, ObjectTemplateInfo>(obj, Self::isolate(this))
+        direct_handle_tagged::<ObjectTemplateInfo, Tagged<ObjectTemplateInfo>>(obj, Self::isolate(this))
     }
 
     pub unsafe fn new_dictionary_template_info(
         this: *mut Self,
         property_names: DirectHandle<FixedArray>,
     ) -> DirectHandle<DictionaryTemplateInfo> {
-        let map = DirectHandle::<Map>::from_handle(FactoryBase::<Self>::dictionary_template_info_map::<Isolate>(
+        let map = DirectHandle::from_handle(FactoryBase::dictionary_template_info_map::<Isolate>(
             this as *mut FactoryBase<Self>,
         ));
-        let obj = cast::<TaggedHeapObject, Tagged<DictionaryTemplateInfo>, DictionaryTemplateInfo, HeapObject>(
+        let obj = cast::<DictionaryTemplateInfo, HeapObject, _, Tagged<DictionaryTemplateInfo>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 size_of::<DictionaryTemplateInfo>() as i32,
@@ -12440,20 +12688,20 @@ impl Factory {
                 AllocationHint::new(),
             ),
         );
-        initialize_template(<Tagged<TemplateInfo>>::from_tagged::<DictionaryTemplateInfo>(obj), true);
+        initialize_template(Tagged::from_tagged(obj), true);
         DictionaryTemplateInfo::set_property_names(
             obj.arrow(),
             property_names.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        direct_handle_tagged::<Tagged<DictionaryTemplateInfo>, DictionaryTemplateInfo>(obj, Self::isolate(this))
+        direct_handle_tagged::<DictionaryTemplateInfo, Tagged<DictionaryTemplateInfo>>(obj, Self::isolate(this))
     }
 
     pub unsafe fn new_trusted_foreign(this: *mut Self, addr: usize) -> Handle<TrustedForeign> {
         // Statically ensure that it is safe to allocate foreigns in paged spaces.
         const { assert!(size_of::<TrustedForeign>() <= MAX_REGULAR_HEAP_OBJECT_SIZE as usize) };
-        let map = FactoryBase::<Self>::trusted_foreign_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
-        let foreign = trusted_cast::<TaggedHeapObject, Tagged<TrustedForeign>, TrustedForeign, HeapObject>(
+        let map = FactoryBase::trusted_foreign_map::<Isolate>(this as *mut FactoryBase<Self>).deref();
+        let foreign = trusted_cast::<TrustedForeign, HeapObject, _, Tagged<TrustedForeign>>(
             FactoryBase::<Self>::allocate_raw_with_immortal_map(
                 this as *mut FactoryBase<Self>,
                 Map::instance_size(map.arrow()),
@@ -12464,7 +12712,7 @@ impl Factory {
             ),
         );
         TrustedForeign::set_foreign_address(foreign.arrow(), addr);
-        handle::<Tagged<TrustedForeign>, TrustedForeign>(foreign, Self::isolate(this))
+        handle::<TrustedForeign, Tagged<TrustedForeign>>(foreign, Self::isolate(this))
     }
 }
 
@@ -12478,16 +12726,16 @@ impl JSFunctionBuilder {
         (*this).isolate = isolate;
         (*this).sfi = sfi;
         (*this).context = context;
-        (*this).maybe_map = MaybeDirectHandle::<Map>::new();
-        (*this).maybe_feedback_cell = MaybeDirectHandle::<FeedbackCell>::new();
-        (*this).maybe_code = MaybeDirectHandle::<Code>::new();
+        (*this).maybe_map = MaybeDirectHandle::new();
+        (*this).maybe_feedback_cell = MaybeDirectHandle::new();
+        (*this).maybe_code = MaybeDirectHandle::new();
         (*this).allocation_type = AllocationType::Old;
     }
 
     pub unsafe fn build(this: *mut Self) -> Handle<JSFunction> {
         let mut code = DirectHandle::<Code>::new();
         if !(*this).maybe_code.to_handle(&raw mut code) {
-            code = direct_handle_tagged::<Tagged<Code>, Code>(
+            code = direct_handle_tagged::<Code, Tagged<Code>>(
                 SharedFunctionInfo::get_code((*this).sfi.arrow().arrow().arrow(), (*this).isolate),
                 (*this).isolate,
             );
@@ -12502,15 +12750,11 @@ impl JSFunctionBuilder {
         if matches!(Code::kind(code.arrow().arrow().arrow()), CodeKind::BASELINE) {
             JSFunction::ensure_feedback_vector(
                 (*this).isolate,
-                DirectHandle::<JSFunction>::from_handle(result),
+                DirectHandle::from_handle(result),
                 &raw mut is_compiled_scope,
             );
         }
-        Compiler::post_instantiation(
-            (*this).isolate,
-            DirectHandle::<JSFunction>::from_handle(result),
-            &raw mut is_compiled_scope,
-        );
+        Compiler::post_instantiation((*this).isolate, DirectHandle::from_handle(result), &raw mut is_compiled_scope);
         result
     }
 
@@ -12520,21 +12764,19 @@ impl JSFunctionBuilder {
         let mut map = DirectHandle::<Map>::new();
         if !(*this).maybe_map.to_handle(&raw mut map) {
             // No specific map requested, use the default.
-            map = direct_handle_tagged::<Tagged<Map>, Map>(
-                cast::<TaggedObject, Tagged<Map>, Map, Object>(Context::get_no_cell(
+            map = direct_handle_tagged::<Map, Tagged<Map>>(
+                cast::<Map, Object, _, Tagged<Map>>(Context::get_no_cell(
                     Context::native_context((*this).context.arrow().arrow().arrow()).arrow() as *mut Context,
                     SharedFunctionInfo::function_map_index((*this).sfi.arrow().arrow().arrow()),
                 )),
                 (*this).isolate,
             );
         }
+        // DCHECK(InstanceTypeChecker::is_js_function(*map));
         let mut many_closures_cell = false;
         // Allocation.
-        let function = cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(Factory::make(
-            factory,
-            map,
-            (*this).allocation_type,
-        ));
+        let function =
+            cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(Factory::make(factory, map, (*this).allocation_type));
         // Transition the feedback cell after allocating the JSFunction. This is so
         // that the leap-tiering-relevant one-to-many feedback cell mutation below
         // happens atomically with the closure count increase here, without the
@@ -12548,10 +12790,10 @@ impl JSFunctionBuilder {
                 FeedbackCell::increment_closure_count(feedback_cell.arrow().arrow().arrow(), (*this).isolate);
         } else {
             // Fall back to the many_closures_cell.
-            feedback_cell =
-                DirectHandle::<FeedbackCell>::from_handle(FactoryBase::<Factory>::many_closures_cell::<Isolate>(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                ));
+            feedback_cell = DirectHandle::from_handle(FactoryBase::many_closures_cell::<Isolate>(Isolate::factory(
+                (*this).isolate,
+            )
+                as *mut FactoryBase<Factory>));
             cell_transition = ClosureCountTransition::Many;
             many_closures_cell = true;
         }
@@ -12572,6 +12814,8 @@ impl JSFunctionBuilder {
             // still contains bytecode or compile_lazy and we'll tier on the next call.
             // Otoh, if we would update_code we would risk tiering down already
             // existing closures with optimized code installed.
+            // DCHECK_NE(*feedback_cell, *isolate->factory()->many_closures_cell());
+            // DCHECK_NE(feedback_cell->dispatch_handle(), NULL_JS_DISPATCH_HANDLE);
             let dispatch_handle = FeedbackCell::dispatch_handle(feedback_cell.arrow().arrow().arrow());
             let jdt = Isolate::js_dispatch_table((*this).isolate);
             let old_code = JSDispatchTable::get_code(jdt, dispatch_handle);
@@ -12604,6 +12848,7 @@ impl JSFunctionBuilder {
                         mode,
                     );
                     JSFunction::set_dispatch_handle(function.arrow(), dispatch_handle, mode);
+                    // DCHECK(old_code->kind() == CodeKind::MAGLEV || old_code->kind() == CodeKind::TURBOFAN_JS);
                     if !Code::marked_for_deoptimization(old_code.arrow()) {
                         JSFunction::request_optimization(
                             function.arrow(),
@@ -12622,24 +12867,23 @@ impl JSFunctionBuilder {
             header_size = JSFunctionWithPrototype::HEADER_SIZE;
             JSFunction::set_prototype_or_initial_map(
                 function.arrow(),
-                TaggedUnionMapJSReceiver::from_tagged_read_only::<TheHole>(
-                    ReadOnlyRoots::from_isolate(isolate).the_hole_value(),
-                ),
+                TaggedUnionMapJSReceiver::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).the_hole_value()),
                 RELEASE_STORE,
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
         } else {
             header_size = JSFunctionWithoutPrototype::HEADER_SIZE;
         }
+        // DCHECK_EQ(JSObject::get_header_size(*map), header_size);
         // Potentially body initialization.
         Factory::initialize_js_object_body(
             factory,
-            <Tagged<JSObject>>::from_tagged::<JSFunction>(function),
+            Tagged::from_tagged(function),
             map.deref(),
             header_size,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
-        let function_handle = handle::<Tagged<JSFunction>, JSFunction>(function, (*this).isolate);
+        let function_handle = handle::<JSFunction, Tagged<JSFunction>>(function, (*this).isolate);
         // If the FeedbackCell doesn't have a dispatch handle, we need to allocate a
         // dispatch entry now. This should only be the case for functions using the
         // generic many_closures_cell (for example builtin functions), and only for
@@ -12648,17 +12892,20 @@ impl JSFunctionBuilder {
             // We currently only expect to see these kinds of Code here. For BASELINE
             // code, we will allocate a FeedbackCell after building the JSFunction. See
             // JSFunctionBuilder::Build.
+            // DCHECK(code->kind() == CodeKind::BUILTIN || code->kind() == CodeKind::JS_TO_WASM_FUNCTION || code->kind() ==
+            //     CodeKind::BASELINE);
             // TODO(saelo): in the future, we probably want to use
             // code->parameter_count() here instead, but not all Code objects know
             // their parameter count yet.
             JSFunction::clear_dispatch_handle(function_handle.arrow().arrow());
             JSFunction::allocate_dispatch_handle(
-                DirectHandle::<JSFunction>::from_handle(function_handle),
+                DirectHandle::from_handle(function_handle),
                 isolate,
                 SharedFunctionInfo::internal_formal_parameter_count_with_receiver((*this).sfi.arrow().arrow().arrow()),
                 code,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
+            // DCHECK_NE(function_handle->dispatch_handle(), NULL_JS_DISPATCH_HANDLE);
         }
         function_handle
     }
@@ -12667,7 +12914,7 @@ impl JSFunctionBuilder {
 impl Factory {
     pub unsafe fn new_hash_seed_wrapper(this: *mut Self) -> Handle<HashSeedWrapper> {
         const { assert!(size_of::<HashSeedWrapper>() <= MAX_REGULAR_HEAP_OBJECT_SIZE as usize) };
-        let map = <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).hash_seed_wrapper_map());
+        let map = Tagged::from_tagged_read_only(Self::read_only_roots(this).hash_seed_wrapper_map());
         let data_offset: usize = offset_of!(HashSeedWrapper, data);
         const { assert!(offset_of!(HashSeedWrapper, data) == 4 || offset_of!(HashSeedWrapper, data) == 8) };
         let alignment: AllocationAlignment =
@@ -12680,8 +12927,8 @@ impl Factory {
             alignment,
             AllocationHint::new(),
         );
-        handle::<Tagged<HashSeedWrapper>, HashSeedWrapper>(
-            cast::<TaggedHeapObject, Tagged<HashSeedWrapper>, HashSeedWrapper, HeapObject>(result),
+        handle::<HashSeedWrapper, Tagged<HashSeedWrapper>>(
+            cast::<HashSeedWrapper, HeapObject, _, Tagged<HashSeedWrapper>>(result),
             Self::isolate(this),
         )
     }

@@ -4,22 +4,23 @@
 //
 // From src/extensions/cputracemark-extension.cc, src/extensions/cputracemark-extension.h
 
-use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::{ExternalOneByteStringResource, String};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::memory::ConstructWithFunName;
 use crate::lib::span::span;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
+#[cfg(feature = "dchecks")]
+use crate::{src::api::api::validate_callback_info_value};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,7 +55,7 @@ impl CpuTraceMarkExtension {
             c"v8/cpumark".as_ptr(),
             Self::build_source(&raw mut (*this).buffer as *mut i8, rt::len(&raw const (*this).buffer), fun_name),
             0,
-            std::ptr::null_mut::<*const i8>(),
+            ptr::null_mut(),
             -1,
         );
         (*this).vptr = rt::table!(CPU_TRACE_MARK_EXTENSION_VTABLE);
@@ -62,7 +63,7 @@ impl CpuTraceMarkExtension {
 
     #[inline]
     pub unsafe fn build_source(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
-        sn_print_f(<span<i8>>::with_first(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
+        snprintf(<span<i8>>::with_first(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
         buf
     }
 }
@@ -81,7 +82,7 @@ pub struct CpuTraceMarkExtensionVtable {
 pub static CPU_TRACE_MARK_EXTENSION_VTABLE: rt::Const<(rt::VTable<CpuTraceMarkExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CpuTraceMarkExtensionVtable {
             destroy: CpuTraceMarkExtension::destroy,
             delete: |p0| unsafe {
@@ -106,12 +107,12 @@ impl CpuTraceMarkExtension {
         FunctionTemplate::make(
             isolate,
             Some(Self::mark),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -119,18 +120,19 @@ impl CpuTraceMarkExtension {
     }
 
     pub unsafe fn mark(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_uint32(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_uint32(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            Isolate::throw_error::<60, 60>(
+            Isolate::throw_error::<60, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"First parameter to cputracemark() must be a unsigned int32.\0"),
             );
             return;
         }
         // for non msvc build
-        let param = Maybe::<u32>::to_checked(&Value::uint32_value(
-            Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+        let param = Maybe::to_checked(&Value::uint32_value(
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
         ));
         let registers = rt::cpuid(0x4711 | (param << 16), 0u32);

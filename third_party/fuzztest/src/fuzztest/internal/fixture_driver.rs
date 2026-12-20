@@ -14,6 +14,8 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/fixture_driver.cc, third_party/fuzztest/src/fuzztest/internal/fixture_driver.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::fuzztests::modules_fuzztest::{ModuleGraphFuzzTest, ModuleGraphSpec, ModuleGraphTest};
 use crate::imports::construct_with_file_and_failure_msg;
 use crate::lib::memory;
@@ -104,7 +106,7 @@ pub struct FixtureWithExplicitSetUpVtable {
 pub static FIXTURE_WITH_EXPLICIT_SET_UP_VTABLE: rt::Const<(rt::VTable<FixtureWithExplicitSetUpVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FixtureWithExplicitSetUpVtable {
             destroy: FixtureWithExplicitSetUp::destroy,
             delete: |p0| unsafe {
@@ -146,7 +148,7 @@ pub struct PerFuzzTestFixtureVtable {
 pub static PER_FUZZ_TEST_FIXTURE_VTABLE: rt::Const<(rt::VTable<PerFuzzTestFixtureVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: PerFuzzTestFixture::destroy,
             delete: |p0| unsafe {
@@ -215,7 +217,7 @@ pub struct UntypedFixtureDriverVtable {
 pub static UNTYPED_FIXTURE_DRIVER_VTABLE: rt::Const<(rt::VTable<UntypedFixtureDriverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UntypedFixtureDriverVtable {
             destroy: |p0| rt::pure_virtual(),
             delete: |p0| rt::pure_virtual(),
@@ -239,15 +241,15 @@ pub struct TypedFixtureDriver<ValueType> {
     pub domain: Domain<ValueType>,
     pub seeds: vector<CopyableAny, allocator<CopyableAny>>,
     pub seed_provider: *const *mut rt::c_void,
-    pub _of: std::marker::PhantomData<ValueType>,
+    pub _of: PhantomData<ValueType>,
 }
 
 impl TypedFixtureDriver<TupleI32I32U8Allocator> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_BOOL_I32_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleI32I32U8Allocator>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -260,7 +262,7 @@ impl TypedFixtureDriver<TupleI32I32U8Allocator> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_BOOL_I32_VTABLE);
-        Domain::<TupleI32I32U8Allocator>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TupleI32I32U8Allocator, *mut TypedDomainConcept<TupleI32I32U8Allocator>, BitGenRef),
             unsafe fn(
                 *mut TupleI32I32U8Allocator,
@@ -269,7 +271,7 @@ impl TypedFixtureDriver<TupleI32I32U8Allocator> {
             ),
             AggregateOfImplU8SequenceContainerOfImplBool,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -279,7 +281,7 @@ impl TypedFixtureDriver<TupleI32I32U8Allocator> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleI32I32U8Allocator>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -287,8 +289,8 @@ impl TypedFixtureDriver<TupleI32I32U8> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_U8_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleI32I32U8>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -301,12 +303,12 @@ impl TypedFixtureDriver<TupleI32I32U8> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_U8_VTABLE);
-        Domain::<TupleI32I32U8>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
             unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
             AggregateOfImplU8SequenceContainerOfImplI32,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -316,7 +318,7 @@ impl TypedFixtureDriver<TupleI32I32U8> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleI32I32U8>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -324,8 +326,8 @@ impl TypedFixtureDriver<tuple_1_3> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I32_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<tuple_1_3>::destroy_2(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy_2(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -338,12 +340,12 @@ impl TypedFixtureDriver<tuple_1_3> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I32_VTABLE);
-        Domain::<tuple_1_3>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TypedDomainConcept<tuple_1_3>, BitGenRef) -> tuple_1_3,
             unsafe fn(*const TypedDomainConcept<tuple_1_3>, *const CopyableAny) -> tuple_1_3,
             AggregateOfImplI32,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -353,7 +355,7 @@ impl TypedFixtureDriver<tuple_1_3> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<tuple_1_3>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -361,8 +363,8 @@ impl TypedFixtureDriver<TupleSimd128ArraySimd128> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_BOOL_SIMD128_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleSimd128ArraySimd128>::destroy_2(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy_2(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -375,7 +377,7 @@ impl TypedFixtureDriver<TupleSimd128ArraySimd128> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_BOOL_SIMD128_VTABLE);
-        Domain::<TupleSimd128ArraySimd128>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TypedDomainConcept<TupleSimd128ArraySimd128>, BitGenRef) -> TupleSimd128ArraySimd128,
             unsafe fn(
                 *const TypedDomainConcept<TupleSimd128ArraySimd128>,
@@ -383,7 +385,7 @@ impl TypedFixtureDriver<TupleSimd128ArraySimd128> {
             ) -> TupleSimd128ArraySimd128,
             AggregateOfImplI32InRangeImplSimd128,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -393,7 +395,7 @@ impl TypedFixtureDriver<TupleSimd128ArraySimd128> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleSimd128ArraySimd128>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -401,8 +403,8 @@ impl TypedFixtureDriver<TupleI32Set> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I32_LESS_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleI32Set>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -415,12 +417,12 @@ impl TypedFixtureDriver<TupleI32Set> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I32_LESS_VTABLE);
-        Domain::<TupleI32Set>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TupleI32Set, *mut TypedDomainConcept<TupleI32Set>, BitGenRef),
             unsafe fn(*mut TupleI32Set, *const TypedDomainConcept<TupleI32Set>, *const CopyableAny),
             AggregateOfImplI32Set,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -430,7 +432,7 @@ impl TypedFixtureDriver<TupleI32Set> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleI32Set>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -438,8 +440,8 @@ impl TypedFixtureDriver<TupleStringBasicStringString> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I8_CHAR_TRAITS_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleStringBasicStringString>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -452,7 +454,7 @@ impl TypedFixtureDriver<TupleStringBasicStringString> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I8_CHAR_TRAITS_VTABLE);
-        Domain::<TupleStringBasicStringString>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(
                 *mut TupleStringBasicStringString,
                 *mut TypedDomainConcept<TupleStringBasicStringString>,
@@ -465,7 +467,7 @@ impl TypedFixtureDriver<TupleStringBasicStringString> {
             ),
             AggregateOfImplStringStringSequenceContainerOfImpl,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -477,7 +479,7 @@ impl TypedFixtureDriver<TupleStringBasicStringString> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleStringBasicStringString>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -485,8 +487,8 @@ impl TypedFixtureDriver<TupleStringBasicStringFlagsU8> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I8_U8_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleStringBasicStringFlagsU8>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -499,7 +501,7 @@ impl TypedFixtureDriver<TupleStringBasicStringFlagsU8> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I8_U8_VTABLE);
-        Domain::<TupleStringBasicStringFlagsU8>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(
                 *mut TupleStringBasicStringFlagsU8,
                 *mut TypedDomainConcept<TupleStringBasicStringFlagsU8>,
@@ -512,7 +514,7 @@ impl TypedFixtureDriver<TupleStringBasicStringFlagsU8> {
             ),
             AggregateOfImplU8Domain,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -522,7 +524,7 @@ impl TypedFixtureDriver<TupleStringBasicStringFlagsU8> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleStringBasicStringFlagsU8>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -530,8 +532,8 @@ impl TypedFixtureDriver<TupleStringBasicStringFlagsU16> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I8_U16_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleStringBasicStringFlagsU16>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -544,7 +546,7 @@ impl TypedFixtureDriver<TupleStringBasicStringFlagsU16> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I8_U16_VTABLE);
-        Domain::<TupleStringBasicStringFlagsU16>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(
                 *mut TupleStringBasicStringFlagsU16,
                 *mut TypedDomainConcept<TupleStringBasicStringFlagsU16>,
@@ -557,7 +559,7 @@ impl TypedFixtureDriver<TupleStringBasicStringFlagsU16> {
             ),
             AggregateOfImplU16,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -567,7 +569,7 @@ impl TypedFixtureDriver<TupleStringBasicStringFlagsU16> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleStringBasicStringFlagsU16>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -575,8 +577,8 @@ impl TypedFixtureDriver<TupleStringBasicStringI8> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I8_ALLOCATOR_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleStringBasicStringI8>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -589,8 +591,8 @@ impl TypedFixtureDriver<TupleStringBasicStringI8> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I8_ALLOCATOR_VTABLE);
-        Domain::<TupleStringBasicStringI8>::construct_copy_2(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        Domain::construct_copy_2(&raw mut (*this).domain, domain);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -598,27 +600,19 @@ impl TypedFixtureDriver<TupleStringBasicStringI8> {
     pub unsafe fn get_seeds_string(ret: *mut vector<CopyableAny, allocator<CopyableAny>>, this: *const Self) {
         Self::get_seeds_from_seed_provider(ret, this);
         let _seeds = rt::guard(ret);
-        vector::<CopyableAny, allocator<CopyableAny>>::reserve_2(
+        vector::reserve_2(ret, vector::size(ret).wrapping_add(vector::size(&raw const (*this).seeds)));
+        vector::insert_copy_with_last_ptr_2(
             ret,
-            vector::<CopyableAny, allocator<CopyableAny>>::size(ret).wrapping_add(vector::<
-                CopyableAny,
-                allocator<CopyableAny>,
-            >::size(
-                &raw const (*this).seeds
-            )),
-        );
-        vector::<CopyableAny, allocator<CopyableAny>>::insert_copy_with_last_wrap_iter_ptr_2(
-            ret,
-            __wrap_iter::<*const CopyableAny>::from_ptr(vector::<CopyableAny, allocator<CopyableAny>>::end_mut(ret)),
-            vector::<CopyableAny, allocator<CopyableAny>>::begin(&raw const (*this).seeds),
-            vector::<CopyableAny, allocator<CopyableAny>>::end(&raw const (*this).seeds),
+            __wrap_iter::from_ptr(vector::end_mut(ret)),
+            vector::begin(&raw const (*this).seeds),
+            vector::end(&raw const (*this).seeds),
         );
         core::mem::forget(_seeds);
     }
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleStringBasicStringI8>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 
     #[inline(always)]
@@ -636,8 +630,8 @@ impl TypedFixtureDriver<TupleI32VectorI32> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I32_ALLOCATOR_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleI32VectorI32>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -650,12 +644,12 @@ impl TypedFixtureDriver<TupleI32VectorI32> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_I32_ALLOCATOR_VTABLE);
-        Domain::<TupleI32VectorI32>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TupleI32VectorI32, *mut TypedDomainConcept<TupleI32VectorI32>, BitGenRef),
             unsafe fn(*mut TupleI32VectorI32, *const TypedDomainConcept<TupleI32VectorI32>, *const CopyableAny),
             AggregateOfImplI32Vector,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -665,7 +659,7 @@ impl TypedFixtureDriver<TupleI32VectorI32> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleI32VectorI32>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -673,8 +667,8 @@ impl TypedFixtureDriver<TupleModule> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_MODULE_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleModule>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -687,12 +681,12 @@ impl TypedFixtureDriver<TupleModule> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_MODULE_VTABLE);
-        Domain::<TupleModule>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TupleModule, *mut TypedDomainConcept<TupleModule>, BitGenRef),
             unsafe fn(*mut TupleModule, *const TypedDomainConcept<TupleModule>, *const CopyableAny),
             AggregateOfImplModule,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -702,7 +696,7 @@ impl TypedFixtureDriver<TupleModule> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleModule>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -710,8 +704,8 @@ impl TypedFixtureDriver<TupleModuleGraphSpec> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_MODULE_GRAPH_SPEC_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleModuleGraphSpec>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -724,12 +718,12 @@ impl TypedFixtureDriver<TupleModuleGraphSpec> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_MODULE_GRAPH_SPEC_VTABLE);
-        Domain::<TupleModuleGraphSpec>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TupleModuleGraphSpec, *mut TypedDomainConcept<TupleModuleGraphSpec>, BitGenRef),
             unsafe fn(*mut TupleModuleGraphSpec, *const TypedDomainConcept<TupleModuleGraphSpec>, *const CopyableAny),
             AggregateOfImplModuleGraphSpec,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -739,7 +733,7 @@ impl TypedFixtureDriver<TupleModuleGraphSpec> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleModuleGraphSpec>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -747,8 +741,8 @@ impl TypedFixtureDriver<TupleWasmOpcodeBoolSimd128> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_BOOL_WASM_OPCODE_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleWasmOpcodeBoolSimd128>::destroy_2(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy_2(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -761,7 +755,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeBoolSimd128> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_BOOL_WASM_OPCODE_VTABLE);
-        Domain::<TupleWasmOpcodeBoolSimd128>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeBoolSimd128>, BitGenRef) -> TupleWasmOpcodeBoolSimd128,
             unsafe fn(
                 *const TypedDomainConcept<TupleWasmOpcodeBoolSimd128>,
@@ -769,7 +763,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeBoolSimd128> {
             ) -> TupleWasmOpcodeBoolSimd128,
             AggregateOfImplI32InRangeImplWasmOpcode,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -779,7 +773,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeBoolSimd128> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleWasmOpcodeBoolSimd128>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -787,8 +781,8 @@ impl TypedFixtureDriver<tuple<WasmOpcode, Float32, Float32>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_WASM_OPCODE_FLOAT32_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<tuple<WasmOpcode, Float32, Float32>>::destroy_2(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy_2(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -801,7 +795,7 @@ impl TypedFixtureDriver<tuple<WasmOpcode, Float32, Float32>> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_WASM_OPCODE_FLOAT32_VTABLE);
-        Domain::<tuple<WasmOpcode, Float32, Float32>>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(
                 *mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
                 BitGenRef,
@@ -812,7 +806,7 @@ impl TypedFixtureDriver<tuple<WasmOpcode, Float32, Float32>> {
             ) -> tuple<WasmOpcode, Float32, Float32>,
             AggregateOfImplFloat32,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -822,7 +816,7 @@ impl TypedFixtureDriver<tuple<WasmOpcode, Float32, Float32>> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<tuple<WasmOpcode, Float32, Float32>>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -830,8 +824,8 @@ impl TypedFixtureDriver<TupleWasmOpcode> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_WASM_OPCODE_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleWasmOpcode>::destroy_2(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy_2(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -844,12 +838,12 @@ impl TypedFixtureDriver<TupleWasmOpcode> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_WASM_OPCODE_VTABLE);
-        Domain::<TupleWasmOpcode>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(*mut TypedDomainConcept<TupleWasmOpcode>, BitGenRef) -> TupleWasmOpcode,
             unsafe fn(*const TypedDomainConcept<TupleWasmOpcode>, *const CopyableAny) -> TupleWasmOpcode,
             AggregateOfImplWasmOpcode,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -859,7 +853,7 @@ impl TypedFixtureDriver<TupleWasmOpcode> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleWasmOpcode>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -867,8 +861,8 @@ impl TypedFixtureDriver<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_FUZZ_BINOP_OP_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::destroy(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -881,7 +875,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_FUZZ_BINOP_OP_VTABLE);
-        Domain::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(
                 *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
                 *mut TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
@@ -894,7 +888,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
             ),
             AggregateOfImplSimd128DomainFuzzBinopOp,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -906,7 +900,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -914,8 +908,8 @@ impl TypedFixtureDriver<TupleWasmOpcodeSimd128Simd128> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_SIMD128_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleWasmOpcodeSimd128Simd128>::destroy_2(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy_2(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -928,7 +922,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeSimd128Simd128> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_SIMD128_VTABLE);
-        Domain::<TupleWasmOpcodeSimd128Simd128>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(
                 *mut TypedDomainConcept<TupleWasmOpcodeSimd128Simd128>,
                 BitGenRef,
@@ -939,7 +933,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeSimd128Simd128> {
             ) -> TupleWasmOpcodeSimd128Simd128,
             AggregateOfImplWasmOpcodeElementOfImplSimd128,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -951,7 +945,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeSimd128Simd128> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleWasmOpcodeSimd128Simd128>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -959,8 +953,8 @@ impl TypedFixtureDriver<TupleWasmOpcodeWasmOpcodeSimd128> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_WASM_OPCODE_2_VTABLE);
-        vector::<CopyableAny, allocator<CopyableAny>>::destroy_2(&raw mut (*this).seeds);
-        Domain::<TupleWasmOpcodeWasmOpcodeSimd128>::destroy_2(&raw mut (*this).domain);
+        vector::destroy_2(&raw mut (*this).seeds);
+        Domain::destroy_2(&raw mut (*this).domain);
         UntypedFixtureDriver::destroy(this as *mut UntypedFixtureDriver);
     }
 
@@ -973,7 +967,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeWasmOpcodeSimd128> {
     ) {
         *(this as *mut UntypedFixtureDriver) = UntypedFixtureDriver::new();
         (*this).base.vptr = rt::table!(TYPED_FIXTURE_DRIVER_WASM_OPCODE_2_VTABLE);
-        Domain::<TupleWasmOpcodeWasmOpcodeSimd128>::construct_copy::<
+        Domain::construct_copy::<
             unsafe fn(
                 *mut TypedDomainConcept<TupleWasmOpcodeWasmOpcodeSimd128>,
                 BitGenRef,
@@ -984,7 +978,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeWasmOpcodeSimd128> {
             ) -> TupleWasmOpcodeWasmOpcodeSimd128,
             AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
         >(&raw mut (*this).domain, domain);
-        (*this).seeds = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+        (*this).seeds = vector::new_move(seeds);
         (*this).seed_provider = seed_provider;
     }
 
@@ -996,7 +990,7 @@ impl TypedFixtureDriver<TupleWasmOpcodeWasmOpcodeSimd128> {
 
     #[inline]
     pub unsafe fn get_domains(ret: *mut UntypedDomain, this: *const Self) {
-        *ret = UntypedDomain::new::<TupleWasmOpcodeWasmOpcodeSimd128>(&raw const (*this).domain);
+        *ret = UntypedDomain::new(&raw const (*this).domain);
     }
 }
 
@@ -1008,20 +1002,12 @@ impl<ValueType: Copy> TypedFixtureDriver<ValueType> {
     {
         <T as GetSeedsFromSeedProvider>::get_seeds_from_seed_provider(ret, this as *const T);
         let _seeds = rt::guard(ret);
-        vector::<CopyableAny, allocator<CopyableAny>>::reserve_2(
+        vector::reserve_2(ret, vector::size(ret).wrapping_add(vector::size(&raw const (*this).seeds)));
+        vector::insert_copy_with_last_ptr_2(
             ret,
-            vector::<CopyableAny, allocator<CopyableAny>>::size(ret).wrapping_add(vector::<
-                CopyableAny,
-                allocator<CopyableAny>,
-            >::size(
-                &raw const (*this).seeds
-            )),
-        );
-        vector::<CopyableAny, allocator<CopyableAny>>::insert_copy_with_last_wrap_iter_ptr_2(
-            ret,
-            __wrap_iter::<*const CopyableAny>::from_ptr(vector::<CopyableAny, allocator<CopyableAny>>::end_mut(ret)),
-            vector::<CopyableAny, allocator<CopyableAny>>::begin(&raw const (*this).seeds),
-            vector::<CopyableAny, allocator<CopyableAny>>::end(&raw const (*this).seeds),
+            __wrap_iter::from_ptr(vector::end_mut(ret)),
+            vector::begin(&raw const (*this).seeds),
+            vector::end(&raw const (*this).seeds),
         );
         core::mem::forget(_seeds);
     }
@@ -1042,14 +1028,14 @@ pub struct TypedFixtureDriverVtable<ValueType> {
     pub get_domains: unsafe fn(*mut UntypedDomain, *const TypedFixtureDriver<ValueType>),
     pub get_seeds_from_seed_provider:
         unsafe fn(*mut vector<CopyableAny, allocator<CopyableAny>>, *const TypedFixtureDriver<ValueType>),
-    pub _of: std::marker::PhantomData<ValueType>,
+    pub _of: PhantomData<ValueType>,
 }
 
 pub static TYPED_FIXTURE_DRIVER_BOOL_I32_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleI32I32U8Allocator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleI32I32U8Allocator> {
         destroy: TypedFixtureDriver::<TupleI32I32U8Allocator>::destroy,
         delete: |p0| unsafe {
@@ -1064,14 +1050,14 @@ pub static TYPED_FIXTURE_DRIVER_BOOL_I32_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleI32I32U8Allocator>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleI32I32U8Allocator>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TYPED_FIXTURE_DRIVER_U8_VTABLE: rt::Const<(rt::VTable<TypedFixtureDriverVtable<TupleI32I32U8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypedFixtureDriverVtable::<TupleI32I32U8> {
             destroy: TypedFixtureDriver::<TupleI32I32U8>::destroy,
             delete: |p0| unsafe {
@@ -1086,14 +1072,14 @@ pub static TYPED_FIXTURE_DRIVER_U8_VTABLE: rt::Const<(rt::VTable<TypedFixtureDri
             get_seeds: TypedFixtureDriver::<TupleI32I32U8>::get_seeds_by_pointer,
             get_domains: TypedFixtureDriver::<TupleI32I32U8>::get_domains,
             get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static TYPED_FIXTURE_DRIVER_I32_VTABLE: rt::Const<(rt::VTable<TypedFixtureDriverVtable<tuple_1_3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypedFixtureDriverVtable::<tuple_1_3> {
             destroy: TypedFixtureDriver::<tuple_1_3>::destroy,
             delete: |p0| unsafe {
@@ -1108,7 +1094,7 @@ pub static TYPED_FIXTURE_DRIVER_I32_VTABLE: rt::Const<(rt::VTable<TypedFixtureDr
             get_seeds: TypedFixtureDriver::<tuple_1_3>::get_seeds_by_pointer,
             get_domains: TypedFixtureDriver::<tuple_1_3>::get_domains,
             get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1116,7 +1102,7 @@ pub static TYPED_FIXTURE_DRIVER_BOOL_SIMD128_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleSimd128ArraySimd128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleSimd128ArraySimd128> {
         destroy: TypedFixtureDriver::<TupleSimd128ArraySimd128>::destroy,
         delete: |p0| unsafe {
@@ -1131,14 +1117,14 @@ pub static TYPED_FIXTURE_DRIVER_BOOL_SIMD128_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleSimd128ArraySimd128>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleSimd128ArraySimd128>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TYPED_FIXTURE_DRIVER_I32_LESS_VTABLE: rt::Const<(rt::VTable<TypedFixtureDriverVtable<TupleI32Set>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypedFixtureDriverVtable::<TupleI32Set> {
             destroy: TypedFixtureDriver::<TupleI32Set>::destroy,
             delete: |p0| unsafe {
@@ -1153,7 +1139,7 @@ pub static TYPED_FIXTURE_DRIVER_I32_LESS_VTABLE: rt::Const<(rt::VTable<TypedFixt
             get_seeds: TypedFixtureDriver::<TupleI32Set>::get_seeds_by_pointer,
             get_domains: TypedFixtureDriver::<TupleI32Set>::get_domains,
             get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1161,7 +1147,7 @@ pub static TYPED_FIXTURE_DRIVER_I8_CHAR_TRAITS_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleStringBasicStringString>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleStringBasicStringString> {
         destroy: TypedFixtureDriver::<TupleStringBasicStringString>::destroy,
         delete: |p0| unsafe {
@@ -1176,7 +1162,7 @@ pub static TYPED_FIXTURE_DRIVER_I8_CHAR_TRAITS_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleStringBasicStringString>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleStringBasicStringString>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1184,7 +1170,7 @@ pub static TYPED_FIXTURE_DRIVER_I8_U8_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleStringBasicStringFlagsU8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleStringBasicStringFlagsU8> {
         destroy: TypedFixtureDriver::<TupleStringBasicStringFlagsU8>::destroy,
         delete: |p0| unsafe {
@@ -1199,7 +1185,7 @@ pub static TYPED_FIXTURE_DRIVER_I8_U8_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleStringBasicStringFlagsU8>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleStringBasicStringFlagsU8>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1207,7 +1193,7 @@ pub static TYPED_FIXTURE_DRIVER_I8_U16_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleStringBasicStringFlagsU16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleStringBasicStringFlagsU16> {
         destroy: TypedFixtureDriver::<TupleStringBasicStringFlagsU16>::destroy,
         delete: |p0| unsafe {
@@ -1222,7 +1208,7 @@ pub static TYPED_FIXTURE_DRIVER_I8_U16_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleStringBasicStringFlagsU16>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleStringBasicStringFlagsU16>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1230,7 +1216,7 @@ pub static TYPED_FIXTURE_DRIVER_I8_ALLOCATOR_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleStringBasicStringI8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleStringBasicStringI8> {
         destroy: TypedFixtureDriver::<TupleStringBasicStringI8>::destroy,
         delete: |p0| unsafe {
@@ -1245,7 +1231,7 @@ pub static TYPED_FIXTURE_DRIVER_I8_ALLOCATOR_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleStringBasicStringI8>::get_seeds_string,
         get_domains: TypedFixtureDriver::<TupleStringBasicStringI8>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1253,7 +1239,7 @@ pub static TYPED_FIXTURE_DRIVER_I32_ALLOCATOR_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleI32VectorI32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleI32VectorI32> {
         destroy: TypedFixtureDriver::<TupleI32VectorI32>::destroy,
         delete: |p0| unsafe {
@@ -1268,14 +1254,14 @@ pub static TYPED_FIXTURE_DRIVER_I32_ALLOCATOR_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleI32VectorI32>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleI32VectorI32>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TYPED_FIXTURE_DRIVER_MODULE_VTABLE: rt::Const<(rt::VTable<TypedFixtureDriverVtable<TupleModule>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypedFixtureDriverVtable::<TupleModule> {
             destroy: TypedFixtureDriver::<TupleModule>::destroy,
             delete: |p0| unsafe {
@@ -1290,7 +1276,7 @@ pub static TYPED_FIXTURE_DRIVER_MODULE_VTABLE: rt::Const<(rt::VTable<TypedFixtur
             get_seeds: TypedFixtureDriver::<TupleModule>::get_seeds_by_pointer,
             get_domains: TypedFixtureDriver::<TupleModule>::get_domains,
             get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1298,7 +1284,7 @@ pub static TYPED_FIXTURE_DRIVER_MODULE_GRAPH_SPEC_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleModuleGraphSpec>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleModuleGraphSpec> {
         destroy: TypedFixtureDriver::<TupleModuleGraphSpec>::destroy,
         delete: |p0| unsafe {
@@ -1313,7 +1299,7 @@ pub static TYPED_FIXTURE_DRIVER_MODULE_GRAPH_SPEC_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleModuleGraphSpec>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleModuleGraphSpec>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1321,7 +1307,7 @@ pub static TYPED_FIXTURE_DRIVER_BOOL_WASM_OPCODE_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleWasmOpcodeBoolSimd128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleWasmOpcodeBoolSimd128> {
         destroy: TypedFixtureDriver::<TupleWasmOpcodeBoolSimd128>::destroy,
         delete: |p0| unsafe {
@@ -1336,7 +1322,7 @@ pub static TYPED_FIXTURE_DRIVER_BOOL_WASM_OPCODE_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleWasmOpcodeBoolSimd128>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleWasmOpcodeBoolSimd128>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1344,7 +1330,7 @@ pub static TYPED_FIXTURE_DRIVER_WASM_OPCODE_FLOAT32_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<tuple<WasmOpcode, Float32, Float32>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<tuple<WasmOpcode, Float32, Float32>> {
         destroy: TypedFixtureDriver::<tuple<WasmOpcode, Float32, Float32>>::destroy,
         delete: |p0| unsafe {
@@ -1359,7 +1345,7 @@ pub static TYPED_FIXTURE_DRIVER_WASM_OPCODE_FLOAT32_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<tuple<WasmOpcode, Float32, Float32>>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<tuple<WasmOpcode, Float32, Float32>>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1367,7 +1353,7 @@ pub static TYPED_FIXTURE_DRIVER_WASM_OPCODE_VTABLE: rt::Const<
     (rt::VTable<TypedFixtureDriverVtable<TupleWasmOpcode>>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleWasmOpcode> {
         destroy: TypedFixtureDriver::<TupleWasmOpcode>::destroy,
         delete: |p0| unsafe {
@@ -1382,7 +1368,7 @@ pub static TYPED_FIXTURE_DRIVER_WASM_OPCODE_VTABLE: rt::Const<
         get_seeds: TypedFixtureDriver::<TupleWasmOpcode>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleWasmOpcode>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1390,7 +1376,7 @@ pub static TYPED_FIXTURE_DRIVER_FUZZ_BINOP_OP_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
         destroy: TypedFixtureDriver::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::destroy,
         delete: |p0| unsafe {
@@ -1405,7 +1391,7 @@ pub static TYPED_FIXTURE_DRIVER_FUZZ_BINOP_OP_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1413,7 +1399,7 @@ pub static TYPED_FIXTURE_DRIVER_SIMD128_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleWasmOpcodeSimd128Simd128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleWasmOpcodeSimd128Simd128> {
         destroy: TypedFixtureDriver::<TupleWasmOpcodeSimd128Simd128>::destroy,
         delete: |p0| unsafe {
@@ -1428,7 +1414,7 @@ pub static TYPED_FIXTURE_DRIVER_SIMD128_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleWasmOpcodeSimd128Simd128>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleWasmOpcodeSimd128Simd128>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1436,7 +1422,7 @@ pub static TYPED_FIXTURE_DRIVER_WASM_OPCODE_2_VTABLE: rt::Const<(
     rt::VTable<TypedFixtureDriverVtable<TupleWasmOpcodeWasmOpcodeSimd128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedFixtureDriverVtable::<TupleWasmOpcodeWasmOpcodeSimd128> {
         destroy: TypedFixtureDriver::<TupleWasmOpcodeWasmOpcodeSimd128>::destroy,
         delete: |p0| unsafe {
@@ -1451,7 +1437,7 @@ pub static TYPED_FIXTURE_DRIVER_WASM_OPCODE_2_VTABLE: rt::Const<(
         get_seeds: TypedFixtureDriver::<TupleWasmOpcodeWasmOpcodeSimd128>::get_seeds_by_pointer,
         get_domains: TypedFixtureDriver::<TupleWasmOpcodeWasmOpcodeSimd128>::get_domains,
         get_seeds_from_seed_provider: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1478,16 +1464,14 @@ pub struct FixtureDriverMember<Fixture, T> {
     /// The fixture managed by the fixture driver.
     pub fixture: unique_ptr<Fixture, default_delete<Fixture>>,
     pub target_function: rt::MemberFn,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8Allocator> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_BOOL_VTABLE);
-        unique_ptr::<ModuleGenerationTest, default_delete<ModuleGenerationTest>>::destroy::<(), (), ()>(
-            &raw mut (*this).fixture,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleI32I32U8Allocator>::destroy(this as *mut TypedFixtureDriver<TupleI32I32U8Allocator>);
     }
 
@@ -1502,7 +1486,7 @@ impl FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8Allocator> {
         {
             rt::temp!(t, Domain<TupleI32I32U8Allocator>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleI32I32U8Allocator>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TupleI32I32U8Allocator, *mut TypedDomainConcept<TupleI32I32U8Allocator>, BitGenRef),
                 unsafe fn(
                     *mut TupleI32I32U8Allocator,
@@ -1515,14 +1499,14 @@ impl FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8Allocator> {
                 this as *mut TypedFixtureDriver<TupleI32I32U8Allocator>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_BOOL_VTABLE);
-        (*this).fixture = unique_ptr::<ModuleGenerationTest, default_delete<ModuleGenerationTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -1540,9 +1524,7 @@ impl FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_U8_VTABLE);
-        unique_ptr::<ModuleGenerationTest, default_delete<ModuleGenerationTest>>::destroy::<(), (), ()>(
-            &raw mut (*this).fixture,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleI32I32U8>::destroy(this as *mut TypedFixtureDriver<TupleI32I32U8>);
     }
 
@@ -1557,7 +1539,7 @@ impl FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8> {
         {
             rt::temp!(t, Domain<TupleI32I32U8>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleI32I32U8>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
                 unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
                 AggregateOfImplU8SequenceContainerOfImplI32,
@@ -1566,14 +1548,14 @@ impl FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8> {
                 this as *mut TypedFixtureDriver<TupleI32I32U8>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_U8_VTABLE);
-        (*this).fixture = unique_ptr::<ModuleGenerationTest, default_delete<ModuleGenerationTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -1591,9 +1573,7 @@ impl FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE);
-        unique_ptr::<SimplifiedLoweringFuzzTest, default_delete<SimplifiedLoweringFuzzTest>>::destroy::<(), (), ()>(
-            &raw mut (*this).fixture,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<tuple_1_3>::destroy(this as *mut TypedFixtureDriver<tuple_1_3>);
     }
 
@@ -1608,7 +1588,7 @@ impl FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3> {
         {
             rt::temp!(t, Domain<tuple_1_3>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<tuple_1_3>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TypedDomainConcept<tuple_1_3>, BitGenRef) -> tuple_1_3,
                 unsafe fn(*const TypedDomainConcept<tuple_1_3>, *const CopyableAny) -> tuple_1_3,
                 AggregateOfImplI32,
@@ -1617,14 +1597,14 @@ impl FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3> {
                 this as *mut TypedFixtureDriver<tuple_1_3>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE);
-        (*this).fixture = unique_ptr::<SimplifiedLoweringFuzzTest, default_delete<SimplifiedLoweringFuzzTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -1632,18 +1612,15 @@ impl FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3> {
     pub unsafe fn test(this: *const Self, args_untyped: *mut MoveOnlyAny) {
         {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr::<SimplifiedLoweringFuzzTest, default_delete<SimplifiedLoweringFuzzTest>>(
-                (*this).fixture,
-                std::ptr::null_mut::<rt::c_void>(),
-            ) {
+            if !!eq_unique_ptr((*this).fixture, ptr::null_mut()) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/fixture_driver.h".as_ptr(),
                     263,
                     c"fixture_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<82>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1652,10 +1629,7 @@ impl FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3> {
             }
         }
         apply_i32_tuple(
-            &mut FixtureDriverTestClosure::<SimplifiedLoweringFuzzTest, tuple_1_3> {
-                this_: this,
-                _of: std::marker::PhantomData,
-            },
+            &mut FixtureDriverTestClosure::<SimplifiedLoweringFuzzTest, tuple_1_3> { this_: this, _of: PhantomData },
             AnyBase::get_as_mut::<tuple_1_3>(args_untyped as *mut AnyBase),
         );
     }
@@ -1672,11 +1646,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_4_VTABLE);
-        unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).fixture);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleSimd128ArraySimd128>::destroy(
             this as *mut TypedFixtureDriver<TupleSimd128ArraySimd128>,
         );
@@ -1693,7 +1663,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd
         {
             rt::temp!(t, Domain<TupleSimd128ArraySimd128>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleSimd128ArraySimd128>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TypedDomainConcept<TupleSimd128ArraySimd128>, BitGenRef) -> TupleSimd128ArraySimd128,
                 unsafe fn(
                     *const TypedDomainConcept<TupleSimd128ArraySimd128>,
@@ -1705,15 +1675,14 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd
                 this as *mut TypedFixtureDriver<TupleSimd128ArraySimd128>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_4_VTABLE);
-        (*this).fixture =
-            unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -1731,9 +1700,7 @@ impl FixtureDriverMember<SafepointTableFuzzTest, TupleI32Set> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SAFEPOINT_TABLE_FUZZ_TEST_VTABLE);
-        unique_ptr::<SafepointTableFuzzTest, default_delete<SafepointTableFuzzTest>>::destroy::<(), (), ()>(
-            &raw mut (*this).fixture,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleI32Set>::destroy(this as *mut TypedFixtureDriver<TupleI32Set>);
     }
 
@@ -1748,7 +1715,7 @@ impl FixtureDriverMember<SafepointTableFuzzTest, TupleI32Set> {
         {
             rt::temp!(t, Domain<TupleI32Set>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleI32Set>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TupleI32Set, *mut TypedDomainConcept<TupleI32Set>, BitGenRef),
                 unsafe fn(*mut TupleI32Set, *const TypedDomainConcept<TupleI32Set>, *const CopyableAny),
                 AggregateOfImplI32Set,
@@ -1757,14 +1724,14 @@ impl FixtureDriverMember<SafepointTableFuzzTest, TupleI32Set> {
                 this as *mut TypedFixtureDriver<TupleI32Set>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SAFEPOINT_TABLE_FUZZ_TEST_VTABLE);
-        (*this).fixture = unique_ptr::<SafepointTableFuzzTest, default_delete<SafepointTableFuzzTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -1784,9 +1751,7 @@ impl FixtureDriverMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_REGEXP_ONE_BYTE_TEST_VTABLE);
-        unique_ptr::<RegExpOneByteTest, default_delete<RegExpOneByteTest>>::destroy::<(), (), ()>(
-            &raw mut (*this).fixture,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleStringBasicStringFlagsU8>::destroy(
             this as *mut TypedFixtureDriver<TupleStringBasicStringFlagsU8>,
         );
@@ -1803,7 +1768,7 @@ impl FixtureDriverMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8> {
         {
             rt::temp!(t, Domain<TupleStringBasicStringFlagsU8>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleStringBasicStringFlagsU8>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(
                     *mut TupleStringBasicStringFlagsU8,
                     *mut TypedDomainConcept<TupleStringBasicStringFlagsU8>,
@@ -1820,14 +1785,14 @@ impl FixtureDriverMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8> {
                 this as *mut TypedFixtureDriver<TupleStringBasicStringFlagsU8>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_REGEXP_ONE_BYTE_TEST_VTABLE);
-        (*this).fixture = unique_ptr::<RegExpOneByteTest, default_delete<RegExpOneByteTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -1845,9 +1810,7 @@ impl FixtureDriverMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_REGEXP_TWO_BYTE_TEST_VTABLE);
-        unique_ptr::<RegExpTwoByteTest, default_delete<RegExpTwoByteTest>>::destroy::<(), (), ()>(
-            &raw mut (*this).fixture,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleStringBasicStringFlagsU16>::destroy(
             this as *mut TypedFixtureDriver<TupleStringBasicStringFlagsU16>,
         );
@@ -1864,7 +1827,7 @@ impl FixtureDriverMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16> {
         {
             rt::temp!(t, Domain<TupleStringBasicStringFlagsU16>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleStringBasicStringFlagsU16>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(
                     *mut TupleStringBasicStringFlagsU16,
                     *mut TypedDomainConcept<TupleStringBasicStringFlagsU16>,
@@ -1881,14 +1844,14 @@ impl FixtureDriverMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16> {
                 this as *mut TypedFixtureDriver<TupleStringBasicStringFlagsU16>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_REGEXP_TWO_BYTE_TEST_VTABLE);
-        (*this).fixture = unique_ptr::<RegExpTwoByteTest, default_delete<RegExpTwoByteTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -1906,7 +1869,7 @@ impl FixtureDriverMember<JSONTest, TupleStringBasicStringI8> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_JSON_TEST_VTABLE);
-        unique_ptr::<JSONTest, default_delete<JSONTest>>::destroy::<(), (), ()>(&raw mut (*this).fixture);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleStringBasicStringI8>::destroy(
             this as *mut TypedFixtureDriver<TupleStringBasicStringI8>,
         );
@@ -1923,19 +1886,19 @@ impl FixtureDriverMember<JSONTest, TupleStringBasicStringI8> {
         {
             rt::temp!(t, Domain<TupleStringBasicStringI8>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleStringBasicStringI8>::construct_copy_2(t.p(), domain);
+            Domain::construct_copy_2(t.p(), domain);
             TypedFixtureDriver::<TupleStringBasicStringI8>::construct(
                 this as *mut TypedFixtureDriver<TupleStringBasicStringI8>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_JSON_TEST_VTABLE);
-        (*this).fixture = unique_ptr::<JSONTest, default_delete<JSONTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -1955,9 +1918,7 @@ impl FixtureDriverMember<TypeCanonicalizerTest, TupleModule> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_TYPE_CANONICALIZER_TEST_VTABLE);
-        unique_ptr::<TypeCanonicalizerTest, default_delete<TypeCanonicalizerTest>>::destroy::<(), (), ()>(
-            &raw mut (*this).fixture,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleModule>::destroy(this as *mut TypedFixtureDriver<TupleModule>);
     }
 
@@ -1972,7 +1933,7 @@ impl FixtureDriverMember<TypeCanonicalizerTest, TupleModule> {
         {
             rt::temp!(t, Domain<TupleModule>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleModule>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TupleModule, *mut TypedDomainConcept<TupleModule>, BitGenRef),
                 unsafe fn(*mut TupleModule, *const TypedDomainConcept<TupleModule>, *const CopyableAny),
                 AggregateOfImplModule,
@@ -1981,14 +1942,14 @@ impl FixtureDriverMember<TypeCanonicalizerTest, TupleModule> {
                 this as *mut TypedFixtureDriver<TupleModule>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_TYPE_CANONICALIZER_TEST_VTABLE);
-        (*this).fixture = unique_ptr::<TypeCanonicalizerTest, default_delete<TypeCanonicalizerTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -2008,9 +1969,7 @@ impl FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_MODULE_GRAPH_FUZZ_TEST_VTABLE);
-        unique_ptr::<ModuleGraphFuzzTest, default_delete<ModuleGraphFuzzTest>>::destroy::<(), (), ()>(
-            &raw mut (*this).fixture,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleModuleGraphSpec>::destroy(this as *mut TypedFixtureDriver<TupleModuleGraphSpec>);
     }
 
@@ -2025,7 +1984,7 @@ impl FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
         {
             rt::temp!(t, Domain<TupleModuleGraphSpec>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleModuleGraphSpec>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TupleModuleGraphSpec, *mut TypedDomainConcept<TupleModuleGraphSpec>, BitGenRef),
                 unsafe fn(
                     *mut TupleModuleGraphSpec,
@@ -2038,14 +1997,14 @@ impl FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
                 this as *mut TypedFixtureDriver<TupleModuleGraphSpec>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_MODULE_GRAPH_FUZZ_TEST_VTABLE);
-        (*this).fixture = unique_ptr::<ModuleGraphFuzzTest, default_delete<ModuleGraphFuzzTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -2053,18 +2012,15 @@ impl FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
     pub unsafe fn test(this: *const Self, args_untyped: *mut MoveOnlyAny) {
         {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr::<ModuleGraphFuzzTest, default_delete<ModuleGraphFuzzTest>>(
-                (*this).fixture,
-                std::ptr::null_mut::<rt::c_void>(),
-            ) {
+            if !!eq_unique_ptr((*this).fixture, ptr::null_mut()) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/fixture_driver.h".as_ptr(),
                     263,
                     c"fixture_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<82>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -2075,7 +2031,7 @@ impl FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
         apply_module_graph_spec(
             &mut FixtureDriverTestClosure::<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
                 this_: this,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             AnyBase::get_as_mut::<TupleModuleGraphSpec>(args_untyped as *mut AnyBase),
         );
@@ -2093,11 +2049,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSi
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_3_VTABLE);
-        unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).fixture);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleWasmOpcodeBoolSimd128>::destroy(
             this as *mut TypedFixtureDriver<TupleWasmOpcodeBoolSimd128>,
         );
@@ -2114,7 +2066,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSi
         {
             rt::temp!(t, Domain<TupleWasmOpcodeBoolSimd128>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleWasmOpcodeBoolSimd128>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeBoolSimd128>, BitGenRef) -> TupleWasmOpcodeBoolSimd128,
                 unsafe fn(
                     *const TypedDomainConcept<TupleWasmOpcodeBoolSimd128>,
@@ -2126,15 +2078,14 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSi
                 this as *mut TypedFixtureDriver<TupleWasmOpcodeBoolSimd128>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_3_VTABLE);
-        (*this).fixture =
-            unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -2156,11 +2107,7 @@ impl FixtureDriverMemberWasmOpcode {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr =
             rt::table!(FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_FLOAT32_VTABLE);
-        unique_ptr::<Float32CrossCompilerDeterminismTest, default_delete<Float32CrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).fixture);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<tuple<WasmOpcode, Float32, Float32>>::destroy(
             this as *mut TypedFixtureDriver<tuple<WasmOpcode, Float32, Float32>>,
         );
@@ -2177,7 +2124,7 @@ impl FixtureDriverMemberWasmOpcode {
         {
             rt::temp!(t, Domain<tuple<WasmOpcode, Float32, Float32>>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<tuple<WasmOpcode, Float32, Float32>>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(
                     *mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
                     BitGenRef,
@@ -2192,7 +2139,7 @@ impl FixtureDriverMemberWasmOpcode {
                 this as *mut TypedFixtureDriver<tuple<WasmOpcode, Float32, Float32>>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
@@ -2200,10 +2147,7 @@ impl FixtureDriverMemberWasmOpcode {
         }
         (*this).base.base.vptr =
             rt::table!(FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_FLOAT32_VTABLE);
-        (*this).fixture = unique_ptr::<
-            Float32CrossCompilerDeterminismTest,
-            default_delete<Float32CrossCompilerDeterminismTest>,
-        >::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -2221,11 +2165,7 @@ impl FixtureDriverMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE);
-        unique_ptr::<Float32CrossCompilerDeterminismTest, default_delete<Float32CrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).fixture);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleWasmOpcode>::destroy(this as *mut TypedFixtureDriver<TupleWasmOpcode>);
     }
 
@@ -2240,7 +2180,7 @@ impl FixtureDriverMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> {
         {
             rt::temp!(t, Domain<TupleWasmOpcode>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleWasmOpcode>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TypedDomainConcept<TupleWasmOpcode>, BitGenRef) -> TupleWasmOpcode,
                 unsafe fn(*const TypedDomainConcept<TupleWasmOpcode>, *const CopyableAny) -> TupleWasmOpcode,
                 AggregateOfImplWasmOpcode,
@@ -2249,17 +2189,14 @@ impl FixtureDriverMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> {
                 this as *mut TypedFixtureDriver<TupleWasmOpcode>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE);
-        (*this).fixture = unique_ptr::<
-            Float32CrossCompilerDeterminismTest,
-            default_delete<Float32CrossCompilerDeterminismTest>,
-        >::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -2280,11 +2217,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBi
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr =
             rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_FUZZ_BINOP_OP_VTABLE);
-        unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).fixture);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::destroy(
             this as *mut TypedFixtureDriver<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
         );
@@ -2301,7 +2234,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBi
         {
             rt::temp!(t, Domain<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(
                     *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
                     *mut TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
@@ -2318,7 +2251,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBi
                 this as *mut TypedFixtureDriver<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
@@ -2326,8 +2259,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBi
         }
         (*this).base.base.vptr =
             rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_FUZZ_BINOP_OP_VTABLE);
-        (*this).fixture =
-            unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -2345,11 +2277,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd12
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_U8_VTABLE);
-        unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).fixture);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleWasmOpcodeSimd128Simd128>::destroy(
             this as *mut TypedFixtureDriver<TupleWasmOpcodeSimd128Simd128>,
         );
@@ -2366,7 +2294,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd12
         {
             rt::temp!(t, Domain<TupleWasmOpcodeSimd128Simd128>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleWasmOpcodeSimd128Simd128>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(
                     *mut TypedDomainConcept<TupleWasmOpcodeSimd128Simd128>,
                     BitGenRef,
@@ -2381,15 +2309,14 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd12
                 this as *mut TypedFixtureDriver<TupleWasmOpcodeSimd128Simd128>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_U8_VTABLE);
-        (*this).fixture =
-            unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -2397,18 +2324,15 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd12
     pub unsafe fn test(this: *const Self, args_untyped: *mut MoveOnlyAny) {
         {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>(
-                (*this).fixture,
-                std::ptr::null_mut::<rt::c_void>(),
-            ) {
+            if !!eq_unique_ptr((*this).fixture, ptr::null_mut()) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/fixture_driver.h".as_ptr(),
                     263,
                     c"fixture_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<82>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -2416,13 +2340,10 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd12
                 ));
             }
         }
-        apply_move_10::<
-            FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>,
-            *mut TupleWasmOpcodeSimd128Simd128,
-        >(
+        apply_move_10(
             &mut FixtureDriverTestClosure::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128> {
                 this_: this,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             AnyBase::get_as_mut::<TupleWasmOpcodeSimd128Simd128>(args_untyped as *mut AnyBase),
         );
@@ -2440,11 +2361,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOp
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_I32_VTABLE);
-        unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).fixture);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture);
         TypedFixtureDriver::<TupleWasmOpcodeWasmOpcodeSimd128>::destroy(
             this as *mut TypedFixtureDriver<TupleWasmOpcodeWasmOpcodeSimd128>,
         );
@@ -2461,7 +2378,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOp
         {
             rt::temp!(t, Domain<TupleWasmOpcodeWasmOpcodeSimd128>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleWasmOpcodeWasmOpcodeSimd128>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(
                     *mut TypedDomainConcept<TupleWasmOpcodeWasmOpcodeSimd128>,
                     BitGenRef,
@@ -2476,15 +2393,14 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOp
                 this as *mut TypedFixtureDriver<TupleWasmOpcodeWasmOpcodeSimd128>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
             );
         }
         (*this).base.base.vptr = rt::table!(FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_I32_VTABLE);
-        (*this).fixture =
-            unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::new();
+        (*this).fixture = unique_ptr::new();
         (*this).target_function = target_function;
     }
 
@@ -2492,18 +2408,15 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOp
     pub unsafe fn test(this: *const Self, args_untyped: *mut MoveOnlyAny) {
         {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>(
-                (*this).fixture,
-                std::ptr::null_mut::<rt::c_void>(),
-            ) {
+            if !!eq_unique_ptr((*this).fixture, ptr::null_mut()) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/fixture_driver.h".as_ptr(),
                     263,
                     c"fixture_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<82>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -2514,7 +2427,7 @@ impl FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOp
         apply_wasm_opcode_tuple(
             &mut FixtureDriverTestClosure::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128> {
                 this_: this,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             AnyBase::get_as_mut::<TupleWasmOpcodeWasmOpcodeSimd128>(args_untyped as *mut AnyBase),
         );
@@ -2541,16 +2454,15 @@ impl<Fixture: Copy, T: Copy, U: Copy, V: Copy, W: Copy> FixtureDriverMember<Fixt
     {
         {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr::<Fixture, default_delete<Fixture>>((*this).fixture, std::ptr::null_mut::<rt::c_void>())
-            {
+            if !!eq_unique_ptr((*this).fixture, ptr::null_mut()) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/fixture_driver.h".as_ptr(),
                     263,
                     c"fixture_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<82>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -2558,16 +2470,8 @@ impl<Fixture: Copy, T: Copy, U: Copy, V: Copy, W: Copy> FixtureDriverMember<Fixt
                 ));
             }
         }
-        apply_3::<
-            *mut FixtureDriverTestClosure<Fixture, tuple_4<T, U, V, W>>,
-            *mut tuple_4<T, U, V, W>,
-            FixtureDriverTestClosure<Fixture, tuple_4<T, U, V, W>>,
-            *mut tuple_4<T, U, V, W>,
-        >(
-            &mut FixtureDriverTestClosure::<Fixture, tuple_4<T, U, V, W>> {
-                this_: this,
-                _of: std::marker::PhantomData,
-            },
+        apply_3::<_, _, *mut FixtureDriverTestClosure<Fixture, tuple_4<T, U, V, W>>, _>(
+            &mut FixtureDriverTestClosure::<Fixture, tuple_4<T, U, V, W>> { this_: this, _of: PhantomData },
             AnyBase::get_as_mut::<tuple_4<T, U, V, W>>(args_untyped as *mut AnyBase),
         );
     }
@@ -2582,16 +2486,15 @@ impl<Fixture: Copy, T: Copy, U: Copy, V: Copy> FixtureDriverMember<Fixture, tupl
     {
         {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr::<Fixture, default_delete<Fixture>>((*this).fixture, std::ptr::null_mut::<rt::c_void>())
-            {
+            if !!eq_unique_ptr((*this).fixture, ptr::null_mut()) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/fixture_driver.h".as_ptr(),
                     263,
                     c"fixture_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<82>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -2599,21 +2502,8 @@ impl<Fixture: Copy, T: Copy, U: Copy, V: Copy> FixtureDriverMember<Fixture, tupl
                 ));
             }
         }
-        apply_6::<
-            *mut FixtureDriverTestClosure<Fixture, tuple<T, U, V>>,
-            *mut tuple<T, U, V>,
-            FixtureDriverTestClosure<Fixture, tuple<T, U, V>>,
-            *mut tuple<T, U, V>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-        >(
-            &mut FixtureDriverTestClosure::<Fixture, tuple<T, U, V>> { this_: this, _of: std::marker::PhantomData },
+        apply_6::<_, _, *mut FixtureDriverTestClosure<Fixture, tuple<T, U, V>>, _, _, _, _, _, _, _, _, _>(
+            &mut FixtureDriverTestClosure::<Fixture, tuple<T, U, V>> { this_: this, _of: PhantomData },
             AnyBase::get_as_mut::<tuple<T, U, V>>(args_untyped as *mut AnyBase),
         );
     }
@@ -2629,16 +2519,15 @@ impl<Fixture: Copy, T: Copy> FixtureDriverMember<Fixture, T> {
     {
         {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr::<Fixture, default_delete<Fixture>>((*this).fixture, std::ptr::null_mut::<rt::c_void>())
-            {
+            if !!eq_unique_ptr((*this).fixture, ptr::null_mut()) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/fixture_driver.h".as_ptr(),
                     263,
                     c"fixture_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<82>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -2646,23 +2535,8 @@ impl<Fixture: Copy, T: Copy> FixtureDriverMember<Fixture, T> {
                 ));
             }
         }
-        apply_2::<
-            *mut FixtureDriverTestClosure<Fixture, T>,
-            *mut T,
-            FixtureDriverTestClosure<Fixture, T>,
-            *mut T,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            U,
-            V,
-            *mut U,
-            *mut V,
-        >(
-            &mut FixtureDriverTestClosure::<Fixture, T> { this_: this, _of: std::marker::PhantomData },
+        apply_2::<_, _, *mut FixtureDriverTestClosure<Fixture, T>, _, _, _, _, _, _, _, U, V, *mut U, *mut V>(
+            &mut FixtureDriverTestClosure::<Fixture, T> { this_: this, _of: PhantomData },
             AnyBase::get_as_mut::<T>(args_untyped as *mut AnyBase),
         );
     }
@@ -2675,16 +2549,15 @@ impl<Fixture: Copy, T: Copy> FixtureDriverMember<Fixture, T> {
     {
         {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr::<Fixture, default_delete<Fixture>>((*this).fixture, std::ptr::null_mut::<rt::c_void>())
-            {
+            if !!eq_unique_ptr((*this).fixture, ptr::null_mut()) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/fixture_driver.h".as_ptr(),
                     263,
                     c"fixture_ != nullptr".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<82>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -2692,8 +2565,8 @@ impl<Fixture: Copy, T: Copy> FixtureDriverMember<Fixture, T> {
                 ));
             }
         }
-        apply_test_closure::<FixtureDriverTestClosure<Fixture, T>, T, U>(
-            &mut FixtureDriverTestClosure::<Fixture, T> { this_: this, _of: std::marker::PhantomData },
+        apply_test_closure::<_, _, U>(
+            &mut FixtureDriverTestClosure::<Fixture, T> { this_: this, _of: PhantomData },
             AnyBase::get_as_mut::<T>(args_untyped as *mut AnyBase),
         );
     }
@@ -2703,11 +2576,11 @@ impl<Fixture: Copy, T: Copy> FixtureDriverMember<Fixture, T> {
         ret: *mut vector<CopyableAny, allocator<CopyableAny>>,
         this: *const Self,
     ) {
-        if (*TypedFixtureDriver::<T>::seed_provider(this as *const TypedFixtureDriver<T>)).is_null() {
-            *ret = vector::<CopyableAny, allocator<CopyableAny>>::new();
+        if (*TypedFixtureDriver::seed_provider(this as *const TypedFixtureDriver<T>)).is_null() {
+            *ret = vector::new();
             return;
         }
-        *ret = vector::<CopyableAny, allocator<CopyableAny>>::new();
+        *ret = vector::new();
     }
 }
 
@@ -2715,7 +2588,7 @@ impl<Fixture: Copy, T: Copy> FixtureDriverMember<Fixture, T> {
 #[derive(Clone, Copy)]
 pub struct FixtureDriverTestClosure<Fixture, T> {
     pub this_: *const FixtureDriverMember<Fixture, T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl FixtureDriverTestClosure<ModuleGenerationTest, TupleI32I32U8Allocator> {
@@ -2736,10 +2609,10 @@ impl FixtureDriverTestClosure<ModuleGenerationTest, TupleI32I32U8Allocator> {
             bool,
         ), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<i32>(args),
-            *force_vector_for_string_view::<i32>(args_2),
-            force_vector_for_string_view::<vector<u8, allocator<u8>>>(args_3),
-            *force_vector_for_string_view::<bool>(args_4),
+            *force_vector_for_string_view(args),
+            *force_vector_for_string_view(args_2),
+            force_vector_for_string_view(args_3),
+            *force_vector_for_string_view(args_4),
         );
     }
 }
@@ -2755,9 +2628,9 @@ impl FixtureDriverTestClosure<ModuleGenerationTest, TupleI32I32U8> {
             *const vector<u8, allocator<u8>>,
         ), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<i32>(args),
-            *force_vector_for_string_view::<i32>(args_2),
-            force_vector_for_string_view::<vector<u8, allocator<u8>>>(args_3),
+            *force_vector_for_string_view(args),
+            *force_vector_for_string_view(args_2),
+            force_vector_for_string_view(args_3),
         );
     }
 }
@@ -2768,7 +2641,7 @@ impl FixtureDriverTestClosure<SimplifiedLoweringFuzzTest, tuple_1_3> {
         let object = (*(*this).this_).fixture.get() as *mut SimplifiedLoweringTest;
         (*(*this).this_).target_function.get::<unsafe fn(*mut SimplifiedLoweringTest, i32), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<i32>(args),
+            *force_vector_for_string_view(args),
         );
     }
 }
@@ -2781,10 +2654,10 @@ impl<T: Copy, U: Copy> FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest
             .target_function
             .get::<unsafe fn(*mut SimdCrossCompilerDeterminismTest, T, U, i32, bool), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<T>(args),
-            *force_vector_for_string_view::<U>(args_2),
-            *force_vector_for_string_view::<i32>(args_3),
-            *force_vector_for_string_view::<bool>(args_4),
+            *force_vector_for_string_view(args),
+            *force_vector_for_string_view(args_2),
+            *force_vector_for_string_view(args_3),
+            *force_vector_for_string_view(args_4),
         );
     }
 }
@@ -2799,8 +2672,8 @@ impl FixtureDriverTestClosure<SafepointTableFuzzTest, TupleI32Set> {
             *const SetI32Allocator,
         ), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            force_vector_for_string_view::<SetI32Allocator>(args),
-            force_vector_for_string_view::<SetI32Allocator>(args_2),
+            force_vector_for_string_view(args),
+            force_vector_for_string_view(args_2),
         );
     }
 }
@@ -2823,9 +2696,9 @@ impl<Fixture: Copy, T: Copy>
             *const vector<T, allocator<T>>,
         ), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            force_vector_for_string_view::<string>(args),
-            force_vector_for_string_view::<Flags<i32, i32, i32>>(args_2),
-            force_vector_for_string_view::<vector<T, allocator<T>>>(args_3),
+            force_vector_for_string_view(args),
+            force_vector_for_string_view(args_2),
+            force_vector_for_string_view(args_3),
         );
     }
 }
@@ -2836,7 +2709,7 @@ impl<Fixture: Copy, T: Copy> FixtureDriverTestClosure<Fixture, T> {
         let object = (*(*this).this_).fixture.get();
         (*(*this).this_).target_function.get::<unsafe fn(*mut Fixture, *const U), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            force_vector_for_string_view::<U>(args),
+            force_vector_for_string_view(args),
         );
     }
 }
@@ -2847,7 +2720,7 @@ impl FixtureDriverTestClosure<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
         let object = (*(*this).this_).fixture.get() as *mut ModuleGraphTest;
         (*(*this).this_).target_function.get::<unsafe fn(*mut ModuleGraphTest, *const ModuleGraphSpec), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            force_vector_for_string_view::<ModuleGraphSpec>(args),
+            force_vector_for_string_view(args),
         );
     }
 }
@@ -2860,9 +2733,9 @@ impl FixtureDriverTestClosureFloat32 {
             .target_function
             .get::<unsafe fn(*mut Float32CrossCompilerDeterminismTest, WasmOpcode, u32, u32), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<WasmOpcode>(args),
-            rt::same_bytes(*force_vector_for_string_view::<Float32>(args_2)),
-            rt::same_bytes(*force_vector_for_string_view::<Float32>(args_3)),
+            *force_vector_for_string_view(args),
+            rt::same_bytes(*force_vector_for_string_view(args_2)),
+            rt::same_bytes(*force_vector_for_string_view(args_3)),
         );
     }
 }
@@ -2875,8 +2748,8 @@ impl FixtureDriverTestClosure<Float32CrossCompilerDeterminismTest, TupleWasmOpco
             .target_function
             .get::<unsafe fn(*mut Float32CrossCompilerDeterminismTest, WasmOpcode, u32), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<WasmOpcode>(args),
-            rt::same_bytes(*force_vector_for_string_view::<Float32>(args_2)),
+            *force_vector_for_string_view(args),
+            rt::same_bytes(*force_vector_for_string_view(args_2)),
         );
     }
 }
@@ -2899,13 +2772,10 @@ impl FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeF
             *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
         ), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<WasmOpcode>(args),
-            *force_vector_for_string_view::<WasmOpcode>(args_2),
-            *force_vector_for_string_view::<Simd128>(args_3),
-            &mut rt::scoped(vector::<FuzzBinopOp, allocator<FuzzBinopOp>>::new_move(force_vector_for_string_view::<
-                vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-            >(args_4)))
-            .0,
+            *force_vector_for_string_view(args),
+            *force_vector_for_string_view(args_2),
+            *force_vector_for_string_view(args_3),
+            &mut rt::scoped(vector::new_move(force_vector_for_string_view(args_4))).0,
         );
     }
 }
@@ -2944,18 +2814,18 @@ impl FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeS
             bool,
         ), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<WasmOpcode>(args),
-            *force_vector_for_string_view::<WasmOpcode>(args_2),
-            *force_vector_for_string_view::<WasmOpcode>(args_3),
-            *force_vector_for_string_view::<array<Simd128, 4>>(args_4),
-            *force_vector_for_string_view::<array<u8, 16>>(args_5),
-            *force_vector_for_string_view::<array<u8, 16>>(args_6),
-            *force_vector_for_string_view::<array<u8, 16>>(args_7),
-            *force_vector_for_string_view::<array<u8, 16>>(args_8),
-            *force_vector_for_string_view::<array<u8, 16>>(args_9),
-            *force_vector_for_string_view::<array<u8, 16>>(args_10),
-            *force_vector_for_string_view::<i32>(args_11),
-            *force_vector_for_string_view::<bool>(args_12),
+            *force_vector_for_string_view(args),
+            *force_vector_for_string_view(args_2),
+            *force_vector_for_string_view(args_3),
+            *force_vector_for_string_view(args_4),
+            *force_vector_for_string_view(args_5),
+            *force_vector_for_string_view(args_6),
+            *force_vector_for_string_view(args_7),
+            *force_vector_for_string_view(args_8),
+            *force_vector_for_string_view(args_9),
+            *force_vector_for_string_view(args_10),
+            *force_vector_for_string_view(args_11),
+            *force_vector_for_string_view(args_12),
         );
     }
 }
@@ -2988,15 +2858,15 @@ impl FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeW
             bool,
         ), _>(object)(
             (*(*this).this_).target_function.adjust(object),
-            *force_vector_for_string_view::<WasmOpcode>(args),
-            *force_vector_for_string_view::<WasmOpcode>(args_2),
-            *force_vector_for_string_view::<WasmOpcode>(args_3),
-            *force_vector_for_string_view::<WasmOpcode>(args_4),
-            *force_vector_for_string_view::<array<Simd128, 2>>(args_5),
-            *force_vector_for_string_view::<i32>(args_6),
-            *force_vector_for_string_view::<u8>(args_7),
-            *force_vector_for_string_view::<i32>(args_8),
-            *force_vector_for_string_view::<bool>(args_9),
+            *force_vector_for_string_view(args),
+            *force_vector_for_string_view(args_2),
+            *force_vector_for_string_view(args_3),
+            *force_vector_for_string_view(args_4),
+            *force_vector_for_string_view(args_5),
+            *force_vector_for_string_view(args_6),
+            *force_vector_for_string_view(args_7),
+            *force_vector_for_string_view(args_8),
+            *force_vector_for_string_view(args_9),
         );
     }
 }
@@ -3013,14 +2883,14 @@ pub struct FixtureDriverMemberVtable<Fixture, T> {
     pub get_domains: unsafe fn(*mut UntypedDomain, *const FixtureDriverMember<Fixture, T>),
     pub get_seeds_from_seed_provider:
         unsafe fn(*mut vector<CopyableAny, allocator<CopyableAny>>, *const FixtureDriverMember<Fixture, T>),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_BOOL_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverMemberVtable<ModuleGenerationTest, TupleI32I32U8Allocator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<ModuleGenerationTest, TupleI32I32U8Allocator> {
         destroy: FixtureDriverMember::<ModuleGenerationTest, TupleI32I32U8Allocator>::destroy,
         delete: |p0| unsafe {
@@ -3033,9 +2903,10 @@ pub static FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_BOOL_VTABLE: rt::Const<(
         },
         test: FixtureDriverMember::<ModuleGenerationTest, TupleI32I32U8Allocator>::test_by_pointer,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleI32I32U8Allocator>::get_seeds::<
-                FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8Allocator>,
-            >(p0, p1 as *const TypedFixtureDriver<TupleI32I32U8Allocator>)
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8Allocator>>(
+                p0,
+                p1 as *const TypedFixtureDriver<TupleI32I32U8Allocator>,
+            )
         },
         get_domains: |p0, p1| unsafe {
             TypedFixtureDriver::<TupleI32I32U8Allocator>::get_domains(
@@ -3045,7 +2916,7 @@ pub static FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_BOOL_VTABLE: rt::Const<(
         },
         get_seeds_from_seed_provider:
             FixtureDriverMember::<ModuleGenerationTest, TupleI32I32U8Allocator>::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3053,7 +2924,7 @@ pub static FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_U8_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverMemberVtable<ModuleGenerationTest, TupleI32I32U8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<ModuleGenerationTest, TupleI32I32U8> {
         destroy: FixtureDriverMember::<ModuleGenerationTest, TupleI32I32U8>::destroy,
         delete: |p0| unsafe {
@@ -3066,7 +2937,7 @@ pub static FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_U8_VTABLE: rt::Const<(
         },
         test: FixtureDriverMember::<ModuleGenerationTest, TupleI32I32U8>::test_by_pointer,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleI32I32U8>::get_seeds::<FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8>>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8>>(
                 p0,
                 p1 as *const TypedFixtureDriver<TupleI32I32U8>,
             )
@@ -3076,7 +2947,7 @@ pub static FIXTURE_DRIVER_MEMBER_MODULE_GENERATION_TEST_U8_VTABLE: rt::Const<(
         },
         get_seeds_from_seed_provider:
             FixtureDriverMember::<ModuleGenerationTest, TupleI32I32U8>::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3084,7 +2955,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::Const
     rt::VTable<FixtureDriverMemberVtable<SimplifiedLoweringFuzzTest, tuple_1_3>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<SimplifiedLoweringFuzzTest, tuple_1_3> {
         destroy: FixtureDriverMember::<SimplifiedLoweringFuzzTest, tuple_1_3>::destroy,
         delete: |p0| unsafe {
@@ -3097,7 +2968,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::Const
         },
         test: FixtureDriverMember::<SimplifiedLoweringFuzzTest, tuple_1_3>::test,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<tuple_1_3>::get_seeds::<FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3>>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3>>(
                 p0,
                 p1 as *const TypedFixtureDriver<tuple_1_3>,
             )
@@ -3107,7 +2978,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::Const
         },
         get_seeds_from_seed_provider:
             FixtureDriverMember::<SimplifiedLoweringFuzzTest, tuple_1_3>::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3115,7 +2986,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_4_VTABLE: 
     rt::VTable<FixtureDriverMemberVtable<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots:
         FixtureDriverMemberVtable::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128> {
             destroy: FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::destroy,
@@ -3129,7 +3000,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_4_VTABLE: 
             },
             test: FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::test_by_pointer,
             get_seeds: |p0, p1| unsafe {
-                TypedFixtureDriver::<TupleSimd128ArraySimd128>::get_seeds::<
+                TypedFixtureDriver::get_seeds::<
                     FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>,
                 >(p0, p1 as *const TypedFixtureDriver<TupleSimd128ArraySimd128>)
             },
@@ -3143,7 +3014,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_4_VTABLE: 
                 SimdCrossCompilerDeterminismTest,
                 TupleSimd128ArraySimd128,
             >::get_seeds_from_seed_provider_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
 },));
 
@@ -3151,7 +3022,7 @@ pub static FIXTURE_DRIVER_MEMBER_SAFEPOINT_TABLE_FUZZ_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverMemberVtable<SafepointTableFuzzTest, TupleI32Set>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<SafepointTableFuzzTest, TupleI32Set> {
         destroy: FixtureDriverMember::<SafepointTableFuzzTest, TupleI32Set>::destroy,
         delete: |p0| unsafe {
@@ -3164,7 +3035,7 @@ pub static FIXTURE_DRIVER_MEMBER_SAFEPOINT_TABLE_FUZZ_TEST_VTABLE: rt::Const<(
         },
         test: FixtureDriverMember::<SafepointTableFuzzTest, TupleI32Set>::test_by_pointer,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleI32Set>::get_seeds::<FixtureDriverMember<SafepointTableFuzzTest, TupleI32Set>>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<SafepointTableFuzzTest, TupleI32Set>>(
                 p0,
                 p1 as *const TypedFixtureDriver<TupleI32Set>,
             )
@@ -3174,7 +3045,7 @@ pub static FIXTURE_DRIVER_MEMBER_SAFEPOINT_TABLE_FUZZ_TEST_VTABLE: rt::Const<(
         },
         get_seeds_from_seed_provider:
             FixtureDriverMember::<SafepointTableFuzzTest, TupleI32Set>::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3185,7 +3056,7 @@ pub static FIXTURE_DRIVER_MEMBER_REGEXP_ONE_BYTE_TEST_VTABLE: rt::Const<(
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     FixtureDriverMemberVtable::<RegExpOneByteTest, TupleStringBasicStringFlagsU8> {
                         destroy: FixtureDriverMember::<RegExpOneByteTest, TupleStringBasicStringFlagsU8>::destroy,
@@ -3201,7 +3072,7 @@ pub static FIXTURE_DRIVER_MEMBER_REGEXP_ONE_BYTE_TEST_VTABLE: rt::Const<(
                         },
                         test: FixtureDriverMember::<RegExpOneByteTest, TupleStringBasicStringFlagsU8>::test_by_pointer,
                         get_seeds: |p0, p1| unsafe {
-                            TypedFixtureDriver::<TupleStringBasicStringFlagsU8>::get_seeds::<
+                            TypedFixtureDriver::get_seeds::<
                                 FixtureDriverMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8>,
                             >(
                                 p0, p1 as *const TypedFixtureDriver<TupleStringBasicStringFlagsU8>
@@ -3217,7 +3088,7 @@ pub static FIXTURE_DRIVER_MEMBER_REGEXP_ONE_BYTE_TEST_VTABLE: rt::Const<(
                             RegExpOneByteTest,
                             TupleStringBasicStringFlagsU8,
                         >::get_seeds_from_seed_provider_by_pointer,
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
             },
         ),
@@ -3229,7 +3100,7 @@ pub static FIXTURE_DRIVER_MEMBER_REGEXP_TWO_BYTE_TEST_VTABLE: rt::Const<(
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 FixtureDriverMemberVtable::<RegExpTwoByteTest, TupleStringBasicStringFlagsU16> {
                     destroy: FixtureDriverMember::<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>::destroy,
@@ -3245,7 +3116,7 @@ pub static FIXTURE_DRIVER_MEMBER_REGEXP_TWO_BYTE_TEST_VTABLE: rt::Const<(
                     },
                     test: FixtureDriverMember::<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>::test_by_pointer,
                     get_seeds: |p0, p1| unsafe {
-                        TypedFixtureDriver::<TupleStringBasicStringFlagsU16>::get_seeds::<
+                        TypedFixtureDriver::get_seeds::<
                             FixtureDriverMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>,
                         >(p0, p1 as *const TypedFixtureDriver<TupleStringBasicStringFlagsU16>)
                     },
@@ -3259,7 +3130,7 @@ pub static FIXTURE_DRIVER_MEMBER_REGEXP_TWO_BYTE_TEST_VTABLE: rt::Const<(
                         RegExpTwoByteTest,
                         TupleStringBasicStringFlagsU16,
                     >::get_seeds_from_seed_provider_by_pointer,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
         },
     ));
@@ -3268,7 +3139,7 @@ pub static FIXTURE_DRIVER_MEMBER_JSON_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverMemberVtable<JSONTest, TupleStringBasicStringI8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<JSONTest, TupleStringBasicStringI8> {
         destroy: FixtureDriverMember::<JSONTest, TupleStringBasicStringI8>::destroy,
         delete: |p0| unsafe {
@@ -3294,7 +3165,7 @@ pub static FIXTURE_DRIVER_MEMBER_JSON_TEST_VTABLE: rt::Const<(
         },
         get_seeds_from_seed_provider:
             FixtureDriverMember::<JSONTest, TupleStringBasicStringI8>::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3302,7 +3173,7 @@ pub static FIXTURE_DRIVER_MEMBER_TYPE_CANONICALIZER_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverMemberVtable<TypeCanonicalizerTest, TupleModule>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<TypeCanonicalizerTest, TupleModule> {
         destroy: FixtureDriverMember::<TypeCanonicalizerTest, TupleModule>::destroy,
         delete: |p0| unsafe {
@@ -3315,7 +3186,7 @@ pub static FIXTURE_DRIVER_MEMBER_TYPE_CANONICALIZER_TEST_VTABLE: rt::Const<(
         },
         test: FixtureDriverMember::<TypeCanonicalizerTest, TupleModule>::test_by_pointer,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleModule>::get_seeds::<FixtureDriverMember<TypeCanonicalizerTest, TupleModule>>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<TypeCanonicalizerTest, TupleModule>>(
                 p0,
                 p1 as *const TypedFixtureDriver<TupleModule>,
             )
@@ -3325,7 +3196,7 @@ pub static FIXTURE_DRIVER_MEMBER_TYPE_CANONICALIZER_TEST_VTABLE: rt::Const<(
         },
         get_seeds_from_seed_provider:
             FixtureDriverMember::<TypeCanonicalizerTest, TupleModule>::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3333,7 +3204,7 @@ pub static FIXTURE_DRIVER_MEMBER_MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverMemberVtable<ModuleGraphFuzzTest, TupleModuleGraphSpec>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
         destroy: FixtureDriverMember::<ModuleGraphFuzzTest, TupleModuleGraphSpec>::destroy,
         delete: |p0| unsafe {
@@ -3346,9 +3217,10 @@ pub static FIXTURE_DRIVER_MEMBER_MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
         },
         test: FixtureDriverMember::<ModuleGraphFuzzTest, TupleModuleGraphSpec>::test,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleModuleGraphSpec>::get_seeds::<
-                FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec>,
-            >(p0, p1 as *const TypedFixtureDriver<TupleModuleGraphSpec>)
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec>>(
+                p0,
+                p1 as *const TypedFixtureDriver<TupleModuleGraphSpec>,
+            )
         },
         get_domains: |p0, p1| unsafe {
             TypedFixtureDriver::<TupleModuleGraphSpec>::get_domains(
@@ -3358,7 +3230,7 @@ pub static FIXTURE_DRIVER_MEMBER_MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
         },
         get_seeds_from_seed_provider:
             FixtureDriverMember::<ModuleGraphFuzzTest, TupleModuleGraphSpec>::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3366,7 +3238,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_3_VTABLE: 
     rt::VTable<FixtureDriverMemberVtable<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots:
         FixtureDriverMemberVtable::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128> {
             destroy: FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>::destroy,
@@ -3380,7 +3252,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_3_VTABLE: 
             },
             test: FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>::test_by_pointer,
             get_seeds: |p0, p1| unsafe {
-                TypedFixtureDriver::<TupleWasmOpcodeBoolSimd128>::get_seeds::<
+                TypedFixtureDriver::get_seeds::<
                     FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>,
                 >(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcodeBoolSimd128>)
             },
@@ -3394,7 +3266,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_3_VTABLE: 
                 SimdCrossCompilerDeterminismTest,
                 TupleWasmOpcodeBoolSimd128,
             >::get_seeds_from_seed_provider_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
 },));
 
@@ -3405,7 +3277,7 @@ pub static FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_FLOAT32
     rt::VTable<FixtureDriverVtableMember>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverVtableMember {
         destroy: FixtureDriverMemberWasmOpcode::destroy,
         delete: |p0| unsafe {
@@ -3418,7 +3290,7 @@ pub static FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_FLOAT32
         },
         test: FixtureDriverMemberWasmOpcode::test_by_pointer,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<tuple<WasmOpcode, Float32, Float32>>::get_seeds::<FixtureDriverMemberWasmOpcode>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMemberWasmOpcode>(
                 p0,
                 p1 as *const TypedFixtureDriver<tuple<WasmOpcode, Float32, Float32>>,
             )
@@ -3430,7 +3302,7 @@ pub static FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_FLOAT32
             )
         },
         get_seeds_from_seed_provider: FixtureDriverMemberWasmOpcode::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3440,7 +3312,7 @@ pub static FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE:
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 FixtureDriverMemberVtable::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> {
                     destroy: FixtureDriverMember::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>::destroy,
@@ -3456,7 +3328,7 @@ pub static FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE:
                     },
                     test: FixtureDriverMember::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>::test_by_pointer,
                     get_seeds: |p0, p1| unsafe {
-                        TypedFixtureDriver::<TupleWasmOpcode>::get_seeds::<
+                        TypedFixtureDriver::get_seeds::<
                             FixtureDriverMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>,
                         >(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcode>)
                     },
@@ -3470,7 +3342,7 @@ pub static FIXTURE_DRIVER_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE:
                         Float32CrossCompilerDeterminismTest,
                         TupleWasmOpcode,
                     >::get_seeds_from_seed_provider_by_pointer,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
         },
     ));
@@ -3482,7 +3354,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_FUZZ_BINOP
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     FixtureDriverMemberVtable::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
                         destroy: FixtureDriverMember::<
@@ -3507,7 +3379,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_FUZZ_BINOP
                             TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
                         >::test_by_pointer,
                         get_seeds: |p0, p1| unsafe {
-                            TypedFixtureDriver::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::get_seeds::<
+                            TypedFixtureDriver::get_seeds::<
                                 FixtureDriverMember<
                                     SimdCrossCompilerDeterminismTest,
                                     TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
@@ -3526,7 +3398,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_FUZZ_BINOP
                             SimdCrossCompilerDeterminismTest,
                             TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
                         >::get_seeds_from_seed_provider_by_pointer,
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
             },
         ),
@@ -3536,7 +3408,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_U8_VTABLE:
     rt::VTable<FixtureDriverMemberVtable<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128> {
         destroy: FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>::destroy,
         delete: |p0| unsafe {
@@ -3549,7 +3421,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_U8_VTABLE:
         },
         test: FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>::test,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleWasmOpcodeSimd128Simd128>::get_seeds::<
+            TypedFixtureDriver::get_seeds::<
                 FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>,
             >(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcodeSimd128Simd128>)
         },
@@ -3563,7 +3435,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_U8_VTABLE:
             SimdCrossCompilerDeterminismTest,
             TupleWasmOpcodeSimd128Simd128,
         >::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -3571,7 +3443,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_I32_VTABLE
     rt::VTable<FixtureDriverMemberVtable<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverMemberVtable::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128> {
         destroy: FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>::destroy,
         delete: |p0| unsafe {
@@ -3584,7 +3456,7 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_I32_VTABLE
         },
         test: FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>::test,
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleWasmOpcodeWasmOpcodeSimd128>::get_seeds::<
+            TypedFixtureDriver::get_seeds::<
                 FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>,
             >(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcodeWasmOpcodeSimd128>)
         },
@@ -3598,15 +3470,15 @@ pub static FIXTURE_DRIVER_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_I32_VTABLE
             SimdCrossCompilerDeterminismTest,
             TupleWasmOpcodeWasmOpcodeSimd128,
         >::get_seeds_from_seed_provider_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub type FixtureDriverTestClosureFloat32 =
     FixtureDriverTestClosure<Float32CrossCompilerDeterminismTest, tuple<WasmOpcode, Float32, Float32>>;
 
-rt::forward!(FixtureDriverTestClosure<ModuleGenerationTest, TupleI32I32U8Allocator> as CallWith4Args<*mut i32, *mut i32, *mut vector<u8, allocator<u8>>, *mut bool>: call(this: *const Self, args: *mut i32, args_2: *mut i32, args_3: *mut vector<u8, allocator<u8>>, args_4: *mut bool) = FixtureDriverTestClosure::<ModuleGenerationTest, TupleI32I32U8Allocator>::call);
-rt::forward!(FixtureDriverTestClosure<ModuleGenerationTest, TupleI32I32U8> as CallWith3Ops<*mut i32, *mut i32, *mut vector<u8, allocator<u8>>, 0, 0, 0, 0, 0, 0, 0, 0>: call(this: *const Self, args: *mut i32, args_2: *mut i32, args_3: *mut vector<u8, allocator<u8>>) = FixtureDriverTestClosure::<ModuleGenerationTest, TupleI32I32U8>::call);
+rt::forward!(FixtureDriverTestClosure<ModuleGenerationTest, TupleI32I32U8Allocator> as CallWith4Args<*mut i32, *mut i32, *mut vector<u8, allocator<u8>>, *mut bool>: call(this: *const Self, args: *mut i32, args_2: *mut i32, args_3: *mut vector<u8, allocator<u8>>, args_4: *mut bool) = Self::call);
+rt::forward!(FixtureDriverTestClosure<ModuleGenerationTest, TupleI32I32U8> as CallWith3Ops<*mut i32, *mut i32, *mut vector<u8, allocator<u8>>, 0, 0, 0, 0, 0, 0, 0, 0>: call(this: *const Self, args: *mut i32, args_2: *mut i32, args_3: *mut vector<u8, allocator<u8>>) = Self::call);
 
 impl<T: Copy, U: Copy> CallWith4Args<*mut T, *mut U, *mut i32, *mut bool>
     for FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, tuple_4<T, U, i32, bool>>
@@ -3619,7 +3491,7 @@ impl<T: Copy, U: Copy> CallWith4Args<*mut T, *mut U, *mut i32, *mut bool>
     }
 }
 
-rt::forward!(FixtureDriverTestClosure<SafepointTableFuzzTest, TupleI32Set> as CallWith2Ops_2<*mut SetI32Allocator, *mut SetI32Allocator, *mut SetI32Allocator, *mut SetI32Allocator, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, args: *mut SetI32Allocator, args_2: *mut SetI32Allocator) = FixtureDriverTestClosure::<SafepointTableFuzzTest, TupleI32Set>::call);
+rt::forward!(FixtureDriverTestClosure<SafepointTableFuzzTest, TupleI32Set> as CallWith2Ops_2<*mut SetI32Allocator, *mut SetI32Allocator, *mut SetI32Allocator, *mut SetI32Allocator, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, args: *mut SetI32Allocator, args_2: *mut SetI32Allocator) = Self::call);
 
 impl<T: Copy, Fixture: Copy>
     CallWith3Ops<*mut string, *mut Flags<i32, i32, i32>, *mut vector<T, allocator<T>>, 0, 0, 0, 0, 0, 0, 0, 0>
@@ -3646,9 +3518,9 @@ impl<U: Copy, Fixture: Copy, T: Copy> CallWithAlt<*mut U, *mut U, 0, (), 0, 0>
 }
 
 rt::forward!(FixtureDriverTestClosureFloat32 as CallWith3Ops<*mut WasmOpcode, *mut Float32, *mut Float32, 0, 0, 0, 0, 0, 0, 0, 0>: call(this: *const Self, args: *mut WasmOpcode, args_2: *mut Float32, args_3: *mut Float32) = Self::call);
-rt::forward!(FixtureDriverTestClosure<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> as CallWith2Ops_2<*mut WasmOpcode, *mut Float32, *mut WasmOpcode, *mut Float32, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, args: *mut WasmOpcode, args_2: *mut Float32) = FixtureDriverTestClosure::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>::call);
-rt::forward!(FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> as CallWith4Args<*mut WasmOpcode, *mut WasmOpcode, *mut Simd128, *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>>: call(this: *const Self, args: *mut WasmOpcode, args_2: *mut WasmOpcode, args_3: *mut Simd128, args_4: *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>) = FixtureDriverTestClosure::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::call);
-rt::forward!(FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128> as CallWith12Ops<*mut WasmOpcode, *mut array<Simd128, 4>, *mut array<u8, 16>, *mut i32, *mut bool>: call(this: *const Self, args: *mut WasmOpcode, args_2: *mut WasmOpcode, args_3: *mut WasmOpcode, args_4: *mut array<Simd128, 4>, args_5: *mut array<u8, 16>, args_6: *mut array<u8, 16>, args_7: *mut array<u8, 16>, args_8: *mut array<u8, 16>, args_9: *mut array<u8, 16>, args_10: *mut array<u8, 16>, args_11: *mut i32, args_12: *mut bool) = FixtureDriverTestClosure::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>::call);
+rt::forward!(FixtureDriverTestClosure<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> as CallWith2Ops_2<*mut WasmOpcode, *mut Float32, *mut WasmOpcode, *mut Float32, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, args: *mut WasmOpcode, args_2: *mut Float32) = Self::call);
+rt::forward!(FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> as CallWith4Args<*mut WasmOpcode, *mut WasmOpcode, *mut Simd128, *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>>: call(this: *const Self, args: *mut WasmOpcode, args_2: *mut WasmOpcode, args_3: *mut Simd128, args_4: *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>) = Self::call);
+rt::forward!(FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128> as CallWith12Ops<*mut WasmOpcode, *mut array<Simd128, 4>, *mut array<u8, 16>, *mut i32, *mut bool>: call(this: *const Self, args: *mut WasmOpcode, args_2: *mut WasmOpcode, args_3: *mut WasmOpcode, args_4: *mut array<Simd128, 4>, args_5: *mut array<u8, 16>, args_6: *mut array<u8, 16>, args_7: *mut array<u8, 16>, args_8: *mut array<u8, 16>, args_9: *mut array<u8, 16>, args_10: *mut array<u8, 16>, args_11: *mut i32, args_12: *mut bool) = Self::call);
 
 impl<Fixture: Copy, T: Copy> GetSeedsFromSeedProvider for FixtureDriverMember<Fixture, T> {
     #[inline(always)]
@@ -3668,7 +3540,7 @@ impl<Fixture: Copy, T: Copy> GetSeedsFromSeedProvider for FixtureDriverMember<Fi
 pub struct FixtureDriverFn<TargetFunction, T = TupleI32VectorI32> {
     pub base: TypedFixtureDriver<T>,
     pub target_function: TargetFunction,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl FixtureDriverFn<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> {
@@ -3690,7 +3562,7 @@ impl FixtureDriverFn<Option<unsafe fn(*const string, *const string)>, TupleStrin
         {
             rt::temp!(t, Domain<TupleStringBasicStringString>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleStringBasicStringString>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(
                     *mut TupleStringBasicStringString,
                     *mut TypedDomainConcept<TupleStringBasicStringString>,
@@ -3707,7 +3579,7 @@ impl FixtureDriverFn<Option<unsafe fn(*const string, *const string)>, TupleStrin
                 this as *mut TypedFixtureDriver<TupleStringBasicStringString>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
@@ -3720,19 +3592,19 @@ impl FixtureDriverFn<Option<unsafe fn(*const string, *const string)>, TupleStrin
     #[inline]
     pub unsafe fn test_string(this: *const Self, args_untyped: *mut MoveOnlyAny) {
         apply_2::<
+            _,
+            _,
             *mut FixtureDriverTestClosure_2<
                 Option<unsafe fn(*const string, *const string)>,
                 TupleStringBasicStringString,
             >,
-            *mut TupleStringBasicStringString,
-            FixtureDriverTestClosure_2<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString>,
-            *mut TupleStringBasicStringString,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
             string,
             string,
             *mut string,
@@ -3743,7 +3615,7 @@ impl FixtureDriverFn<Option<unsafe fn(*const string, *const string)>, TupleStrin
                 TupleStringBasicStringString,
             > {
                 this_: this,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             AnyBase::get_as_mut::<TupleStringBasicStringString>(args_untyped as *mut AnyBase),
         );
@@ -3776,12 +3648,12 @@ impl FixtureDriverFn<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> {
         {
             rt::temp!(t, Domain<TupleStringBasicStringI8>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleStringBasicStringI8>::construct_copy_2(t.p(), domain);
+            Domain::construct_copy_2(t.p(), domain);
             TypedFixtureDriver::<TupleStringBasicStringI8>::construct(
                 this as *mut TypedFixtureDriver<TupleStringBasicStringI8>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
@@ -3793,14 +3665,10 @@ impl FixtureDriverFn<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> {
 
     #[inline]
     pub unsafe fn test_i8(this: *const Self, args_untyped: *mut MoveOnlyAny) {
-        apply_test_closure::<
-            FixtureDriverTestClosure_2<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8>,
-            TupleStringBasicStringI8,
-            string,
-        >(
+        apply_test_closure::<_, _, string>(
             &mut FixtureDriverTestClosure_2::<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> {
                 this_: this,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             AnyBase::get_as_mut::<TupleStringBasicStringI8>(args_untyped as *mut AnyBase),
         );
@@ -3833,7 +3701,7 @@ impl FixtureDriverFnI32 {
         {
             rt::temp!(t, Domain<TupleI32VectorI32>);
             rt::temp!(t_2, vector<CopyableAny, allocator<CopyableAny>>);
-            Domain::<TupleI32VectorI32>::construct_copy::<
+            Domain::construct_copy::<
                 unsafe fn(*mut TupleI32VectorI32, *mut TypedDomainConcept<TupleI32VectorI32>, BitGenRef),
                 unsafe fn(*mut TupleI32VectorI32, *const TypedDomainConcept<TupleI32VectorI32>, *const CopyableAny),
                 AggregateOfImplI32Vector,
@@ -3842,7 +3710,7 @@ impl FixtureDriverFnI32 {
                 this as *mut TypedFixtureDriver<TupleI32VectorI32>,
                 t.live(),
                 {
-                    *t_2.p() = vector::<CopyableAny, allocator<CopyableAny>>::new_move(seeds);
+                    *t_2.p() = vector::new_move(seeds);
                     t_2.live()
                 },
                 seed_provider,
@@ -3855,22 +3723,22 @@ impl FixtureDriverFnI32 {
     #[inline]
     pub unsafe fn test_i32(this: *const Self, args_untyped: *mut MoveOnlyAny) {
         apply_2::<
+            _,
+            _,
             *mut FixtureDriverTestClosureI32,
-            *mut TupleI32VectorI32,
-            FixtureDriverTestClosureI32,
-            *mut TupleI32VectorI32,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
             vector<i32, allocator<i32>>,
             i32,
             *mut vector<i32, allocator<i32>>,
             *mut i32,
         >(
-            &mut FixtureDriverTestClosureI32 { this_: this, _of: std::marker::PhantomData },
+            &mut FixtureDriverTestClosureI32 { this_: this, _of: PhantomData },
             AnyBase::get_as_mut::<TupleI32VectorI32>(args_untyped as *mut AnyBase),
         );
     }
@@ -3887,15 +3755,15 @@ impl FixtureDriverFnI32 {
 #[derive(Clone, Copy)]
 pub struct FixtureDriverTestClosure_2<TargetFunction, T = TupleI32VectorI32> {
     pub this_: *const FixtureDriverFn<TargetFunction, T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl FixtureDriverTestClosure_2<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> {
     #[inline]
     pub unsafe fn call_string_ref(this: *const Self, args: *mut string, args_2: *mut string) {
         rt::known((*(*this).this_).target_function)(
-            force_vector_for_string_view::<string>(args),
-            force_vector_for_string_view::<string>(args_2),
+            force_vector_for_string_view(args),
+            force_vector_for_string_view(args_2),
         );
     }
 }
@@ -3904,7 +3772,7 @@ impl FixtureDriverTestClosure_2<Option<unsafe fn(*mut string)>, TupleStringBasic
     #[inline]
     pub unsafe fn call_string_tuple(this: *const Self, args: *mut string) {
         rt::known((*(*this).this_).target_function)(
-            &mut rt::scoped(string::new_move(force_vector_for_string_view::<string>(args))).0,
+            &mut rt::scoped(string::new_move(force_vector_for_string_view(args))).0,
         );
     }
 }
@@ -3913,11 +3781,8 @@ impl FixtureDriverTestClosureI32 {
     #[inline]
     pub unsafe fn call_i32(this: *const Self, args: *mut vector<i32, allocator<i32>>, args_2: *mut i32) {
         rt::known((*(*this).this_).target_function)(
-            &mut rt::scoped(vector::<i32, allocator<i32>>::new_move(force_vector_for_string_view::<
-                vector<i32, allocator<i32>>,
-            >(args)))
-            .0,
-            *force_vector_for_string_view::<i32>(args_2),
+            &mut rt::scoped(vector::new_move(force_vector_for_string_view(args))).0,
+            *force_vector_for_string_view(args_2),
         );
     }
 }
@@ -3928,11 +3793,11 @@ impl<T: Copy, U: Copy> FixtureDriverFn<Option<T>, U> {
         ret: *mut vector<CopyableAny, allocator<CopyableAny>>,
         this: *const Self,
     ) {
-        if (*TypedFixtureDriver::<U>::seed_provider(this as *const TypedFixtureDriver<U>)).is_null() {
-            *ret = vector::<CopyableAny, allocator<CopyableAny>>::new();
+        if (*TypedFixtureDriver::seed_provider(this as *const TypedFixtureDriver<U>)).is_null() {
+            *ret = vector::new();
             return;
         }
-        *ret = vector::<CopyableAny, allocator<CopyableAny>>::new();
+        *ret = vector::new();
     }
 }
 
@@ -3949,7 +3814,7 @@ pub struct FixtureDriverFnVtable<TargetFunction, T = TupleI32VectorI32> {
     pub get_domains: unsafe fn(*mut UntypedDomain, *const FixtureDriverFn<TargetFunction, T>),
     pub get_seeds_from_seed_provider:
         unsafe fn(*mut vector<CopyableAny, allocator<CopyableAny>>, *const FixtureDriverFn<TargetFunction, T>),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static FIXTURE_DRIVER_FN_STRING_VTABLE: rt::Const<(
@@ -3958,7 +3823,7 @@ pub static FIXTURE_DRIVER_FN_STRING_VTABLE: rt::Const<(
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 FixtureDriverFnVtable::<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> {
                     destroy: FixtureDriverFn::<
@@ -3980,7 +3845,7 @@ pub static FIXTURE_DRIVER_FN_STRING_VTABLE: rt::Const<(
                         TupleStringBasicStringString,
                     >::test_string,
                     get_seeds: |p0, p1| unsafe {
-                        TypedFixtureDriver::<TupleStringBasicStringString>::get_seeds::<
+                        TypedFixtureDriver::get_seeds::<
                             FixtureDriverFn<
                                 Option<unsafe fn(*const string, *const string)>,
                                 TupleStringBasicStringString,
@@ -3997,7 +3862,7 @@ pub static FIXTURE_DRIVER_FN_STRING_VTABLE: rt::Const<(
                         Option<unsafe fn(*const string, *const string)>,
                         TupleStringBasicStringString,
                     >::get_seeds_from_seed_provider_by_pointer,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
         },
     ),
@@ -4009,7 +3874,7 @@ pub static FIXTURE_DRIVER_FN_I8_VTABLE: rt::Const<(
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 FixtureDriverFnVtable::<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> {
                     destroy: FixtureDriverFn::<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8>::destroy_i8,
@@ -4040,7 +3905,7 @@ pub static FIXTURE_DRIVER_FN_I8_VTABLE: rt::Const<(
                         Option<unsafe fn(*mut string)>,
                         TupleStringBasicStringI8,
                     >::get_seeds_from_seed_provider_by_pointer,
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
         },
     ));
@@ -4050,7 +3915,7 @@ pub type FixtureDriverVtableFn = FixtureDriverFnVtable<Option<unsafe fn(*mut vec
 pub static FIXTURE_DRIVER_FN_I32_VTABLE: rt::Const<(rt::VTable<FixtureDriverVtableFn>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FixtureDriverVtableFn {
             destroy: FixtureDriverFnI32::destroy_i32,
             delete: |p0| unsafe {
@@ -4063,7 +3928,7 @@ pub static FIXTURE_DRIVER_FN_I32_VTABLE: rt::Const<(rt::VTable<FixtureDriverVtab
             },
             test: FixtureDriverFnI32::test_i32,
             get_seeds: |p0, p1| unsafe {
-                TypedFixtureDriver::<TupleI32VectorI32>::get_seeds::<FixtureDriverFnI32>(
+                TypedFixtureDriver::get_seeds::<FixtureDriverFnI32>(
                     p0,
                     p1 as *const TypedFixtureDriver<TupleI32VectorI32>,
                 )
@@ -4075,15 +3940,15 @@ pub static FIXTURE_DRIVER_FN_I32_VTABLE: rt::Const<(rt::VTable<FixtureDriverVtab
                 )
             },
             get_seeds_from_seed_provider: FixtureDriverFnI32::get_seeds_from_seed_provider_by_pointer_2,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub type FixtureDriverTestClosureI32 =
     FixtureDriverTestClosure_2<Option<unsafe fn(*mut vector<i32, allocator<i32>>, i32)>>;
 
-rt::forward!(FixtureDriverTestClosure_2<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> as CallWith2Ops_2<*mut string, *mut string, *mut string, *mut string, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, args: *mut string, args_2: *mut string) = FixtureDriverTestClosure_2::<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString>::call_string_ref);
-rt::forward!(FixtureDriverTestClosure_2<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> as CallWithAlt<*mut string, *mut string, 0, (), 0, 0>: call(this: *const Self, args: *mut string) = FixtureDriverTestClosure_2::<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8>::call_string_tuple);
+rt::forward!(FixtureDriverTestClosure_2<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> as CallWith2Ops_2<*mut string, *mut string, *mut string, *mut string, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, args: *mut string, args_2: *mut string) = Self::call_string_ref);
+rt::forward!(FixtureDriverTestClosure_2<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> as CallWithAlt<*mut string, *mut string, 0, (), 0, 0>: call(this: *const Self, args: *mut string) = Self::call_string_tuple);
 rt::forward!(FixtureDriverTestClosureI32 as CallWith2Ops_2<*mut vector<i32, allocator<i32>>, *mut i32, *mut vector<i32, allocator<i32>>, *mut i32, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, args: *mut vector<i32, allocator<i32>>, args_2: *mut i32) = Self::call_i32);
 
 impl<T: Copy, U: Copy> GetSeedsFromSeedProvider for FixtureDriverFn<Option<T>, U> {
@@ -4099,7 +3964,7 @@ impl<T: Copy, U: Copy> GetSeedsFromSeedProvider for FixtureDriverFn<Option<T>, U
 #[derive(Clone, Copy)]
 pub struct FixtureDriverImpl<TargetFunction, T = TupleI32VectorI32> {
     pub base: FixtureDriverFn<TargetFunction, T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl FixtureDriverImpl<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> {
@@ -4174,14 +4039,14 @@ impl FixtureDriverImplI32 {
     pub unsafe fn destroy_i32(this: *mut Self) { FixtureDriverFnI32::destroy_i32(this as *mut FixtureDriverFnI32); }
 }
 
-rt::forward!(FixtureDriverImpl<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> as ConstructWithFn<unsafe fn(*const string, *const string), TupleStringBasicStringString>: construct(this: *mut Self, p1: Option<unsafe fn(*const string, *const string)>, p2: *mut Domain<TupleStringBasicStringString>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImpl::<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString>::construct_string);
+rt::forward!(FixtureDriverImpl<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> as ConstructWithFn<unsafe fn(*const string, *const string), TupleStringBasicStringString>: construct(this: *mut Self, p1: Option<unsafe fn(*const string, *const string)>, p2: *mut Domain<TupleStringBasicStringString>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct_string);
 
 impl<T: Copy, U: Copy> Delete<(), (), ()> for FixtureDriverImpl<Option<T>, U> {
     #[inline(always)]
     unsafe fn delete(this: *mut Self) { FixtureDriverImpl::<Option<T>, U>::delete(this) }
 }
 
-rt::forward!(FixtureDriverImpl<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> as ConstructWithFn<unsafe fn(*mut string), TupleStringBasicStringI8>: construct(this: *mut Self, p1: Option<unsafe fn(*mut string)>, p2: *mut Domain<TupleStringBasicStringI8>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImpl::<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8>::construct_i8);
+rt::forward!(FixtureDriverImpl<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> as ConstructWithFn<unsafe fn(*mut string), TupleStringBasicStringI8>: construct(this: *mut Self, p1: Option<unsafe fn(*mut string)>, p2: *mut Domain<TupleStringBasicStringI8>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct_i8);
 rt::forward!(FixtureDriverImplI32 as ConstructWithFn<unsafe fn(*mut vector<i32, allocator<i32>>, i32), TupleI32VectorI32>: construct(this: *mut Self, p1: Option<unsafe fn(*mut vector<i32, allocator<i32>>, i32)>, p2: *mut Domain<TupleI32VectorI32>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct_i32);
 
 #[repr(C)]
@@ -4197,7 +4062,7 @@ pub struct FixtureDriverImplVtable<TargetFunction, T = TupleI32VectorI32> {
     pub get_domains: unsafe fn(*mut UntypedDomain, *const FixtureDriverImpl<TargetFunction, T>),
     pub get_seeds_from_seed_provider:
         unsafe fn(*mut vector<CopyableAny, allocator<CopyableAny>>, *const FixtureDriverImpl<TargetFunction, T>),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static FIXTURE_DRIVER_IMPL_STRING_VTABLE: rt::Const<(
@@ -4205,7 +4070,7 @@ pub static FIXTURE_DRIVER_IMPL_STRING_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots:
             FixtureDriverImplVtable::<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString> {
                 destroy: FixtureDriverImpl::<
@@ -4226,7 +4091,7 @@ pub static FIXTURE_DRIVER_IMPL_STRING_VTABLE: rt::Const<(
                     FixtureDriverFn::<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString>::test_string(p0 as *const FixtureDriverFn<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString>, p1)
                 },
                 get_seeds: |p0, p1| unsafe {
-                    TypedFixtureDriver::<TupleStringBasicStringString>::get_seeds::<
+                    TypedFixtureDriver::get_seeds::<
                         FixtureDriverFn<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString>,
                     >(p0, p1 as *const TypedFixtureDriver<TupleStringBasicStringString>)
                 },
@@ -4237,9 +4102,15 @@ pub static FIXTURE_DRIVER_IMPL_STRING_VTABLE: rt::Const<(
                     )
                 },
                 get_seeds_from_seed_provider: |p0, p1| unsafe {
-                    FixtureDriverFn::<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString>::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverFn<Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString>)
+                    FixtureDriverFn::get_seeds_from_seed_provider(
+                        p0,
+                        p1 as *const FixtureDriverFn<
+                            Option<unsafe fn(*const string, *const string)>,
+                            TupleStringBasicStringString,
+                        >,
+                    )
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
     },
 ));
@@ -4248,7 +4119,7 @@ pub static FIXTURE_DRIVER_IMPL_I8_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverImplVtable<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplVtable::<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8> {
         destroy: FixtureDriverImpl::<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8>::destroy_i8,
         delete: |p0| unsafe {
@@ -4278,12 +4149,12 @@ pub static FIXTURE_DRIVER_IMPL_I8_VTABLE: rt::Const<(
             )
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverFn::<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8>::get_seeds_from_seed_provider(
+            FixtureDriverFn::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverFn<Option<unsafe fn(*mut string)>, TupleStringBasicStringI8>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4292,7 +4163,7 @@ pub type FixtureDriverImplVtable_2 = FixtureDriverImplVtable<Option<unsafe fn(*m
 pub static FIXTURE_DRIVER_IMPL_I32_VTABLE: rt::Const<(rt::VTable<FixtureDriverImplVtable_2>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FixtureDriverImplVtable_2 {
             destroy: FixtureDriverImplI32::destroy_i32,
             delete: |p0| unsafe {
@@ -4305,7 +4176,7 @@ pub static FIXTURE_DRIVER_IMPL_I32_VTABLE: rt::Const<(rt::VTable<FixtureDriverIm
             },
             test: |p0, p1| unsafe { FixtureDriverFnI32::test_i32(p0 as *const FixtureDriverFnI32, p1) },
             get_seeds: |p0, p1| unsafe {
-                TypedFixtureDriver::<TupleI32VectorI32>::get_seeds::<FixtureDriverFnI32>(
+                TypedFixtureDriver::get_seeds::<FixtureDriverFnI32>(
                     p0,
                     p1 as *const TypedFixtureDriver<TupleI32VectorI32>,
                 )
@@ -4319,7 +4190,7 @@ pub static FIXTURE_DRIVER_IMPL_I32_VTABLE: rt::Const<(rt::VTable<FixtureDriverIm
             get_seeds_from_seed_provider: |p0, p1| unsafe {
                 FixtureDriverFnI32::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverFnI32)
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -4329,7 +4200,7 @@ pub static FIXTURE_DRIVER_IMPL_I32_VTABLE: rt::Const<(rt::VTable<FixtureDriverIm
 #[derive(Clone, Copy)]
 pub struct FixtureDriverImplMember<Fixture, T> {
     pub base: FixtureDriverMember<Fixture, T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl FixtureDriverImplMember<ModuleGenerationTest, TupleI32I32U8Allocator> {
@@ -4381,7 +4252,7 @@ impl<Fixture: Copy, T: Copy> FixtureDriverImplMember<Fixture, T> {
         Fixture: Delete<(), (), ()> + Construct,
         GoogleTestFixtureAdapter<U>: SetUp + TearDown,
     {
-        unique_ptr::<Fixture, default_delete<Fixture>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).base.fixture,
             &mut rt::scoped(make_unique_2::<Fixture>()).0,
         );
@@ -4390,10 +4261,7 @@ impl<Fixture: Copy, T: Copy> FixtureDriverImplMember<Fixture, T> {
         <GoogleTestFixtureAdapter<U> as TearDown>::tear_down(
             (*this).base.fixture.arrow() as *mut GoogleTestFixtureAdapter<U>
         );
-        unique_ptr::<Fixture, default_delete<Fixture>>::assign_mutrtcvoid(
-            &raw mut (*this).base.fixture,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid(&raw mut (*this).base.fixture, ptr::null_mut());
     }
 
     #[inline]
@@ -4403,7 +4271,7 @@ impl<Fixture: Copy, T: Copy> FixtureDriverImplMember<Fixture, T> {
         Fixture: Delete<(), (), ()> + memory::Construct,
         GoogleTestFixtureAdapter<U>: SetUp + TearDown,
     {
-        unique_ptr::<Fixture, default_delete<Fixture>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).base.fixture,
             &mut rt::scoped(make_unique_3::<Fixture>()).0,
         );
@@ -4412,10 +4280,7 @@ impl<Fixture: Copy, T: Copy> FixtureDriverImplMember<Fixture, T> {
         <GoogleTestFixtureAdapter<U> as TearDown>::tear_down(
             (*this).base.fixture.arrow() as *mut GoogleTestFixtureAdapter<U>
         );
-        unique_ptr::<Fixture, default_delete<Fixture>>::assign_mutrtcvoid(
-            &raw mut (*this).base.fixture,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid(&raw mut (*this).base.fixture, ptr::null_mut());
     }
 }
 
@@ -4961,28 +4826,28 @@ impl FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWa
     }
 }
 
-rt::forward!(FixtureDriverImplMember<ModuleGenerationTest, TupleI32I32U8Allocator> as ConstructWithMember<TupleI32I32U8Allocator>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleI32I32U8Allocator>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<ModuleGenerationTest, TupleI32I32U8Allocator>::construct);
+rt::forward!(FixtureDriverImplMember<ModuleGenerationTest, TupleI32I32U8Allocator> as ConstructWithMember<TupleI32I32U8Allocator>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleI32I32U8Allocator>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
 
 impl<Fixture: Copy, T: Copy> Delete<(), (), ()> for FixtureDriverImplMember<Fixture, T> {
     #[inline(always)]
     unsafe fn delete(this: *mut Self) { FixtureDriverImplMember::<Fixture, T>::delete(this) }
 }
 
-rt::forward!(FixtureDriverImplMember<ModuleGenerationTest, TupleI32I32U8> as ConstructWithMember<TupleI32I32U8>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleI32I32U8>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<ModuleGenerationTest, TupleI32I32U8>::construct);
-rt::forward!(FixtureDriverImplMember<SimplifiedLoweringFuzzTest, tuple_1_3> as ConstructWithMember<tuple_1_3>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<tuple_1_3>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<SimplifiedLoweringFuzzTest, tuple_1_3>::construct);
-rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128> as ConstructWithMember<TupleSimd128ArraySimd128>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleSimd128ArraySimd128>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::construct);
-rt::forward!(FixtureDriverImplMember<SafepointTableFuzzTest, TupleI32Set> as ConstructWithMember<TupleI32Set>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleI32Set>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<SafepointTableFuzzTest, TupleI32Set>::construct);
-rt::forward!(FixtureDriverImplMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8> as ConstructWithMember<TupleStringBasicStringFlagsU8>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleStringBasicStringFlagsU8>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<RegExpOneByteTest, TupleStringBasicStringFlagsU8>::construct);
-rt::forward!(FixtureDriverImplMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16> as ConstructWithMember<TupleStringBasicStringFlagsU16>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleStringBasicStringFlagsU16>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>::construct);
-rt::forward!(FixtureDriverImplMember<JSONTest, TupleStringBasicStringI8> as ConstructWithMember<TupleStringBasicStringI8>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleStringBasicStringI8>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<JSONTest, TupleStringBasicStringI8>::construct);
-rt::forward!(FixtureDriverImplMember<TypeCanonicalizerTest, TupleModule> as ConstructWithMember<TupleModule>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleModule>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<TypeCanonicalizerTest, TupleModule>::construct);
-rt::forward!(FixtureDriverImplMember<ModuleGraphFuzzTest, TupleModuleGraphSpec> as ConstructWithMember<TupleModuleGraphSpec>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleModuleGraphSpec>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<ModuleGraphFuzzTest, TupleModuleGraphSpec>::construct);
-rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128> as ConstructWithMember<TupleWasmOpcodeBoolSimd128>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcodeBoolSimd128>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>::construct);
+rt::forward!(FixtureDriverImplMember<ModuleGenerationTest, TupleI32I32U8> as ConstructWithMember<TupleI32I32U8>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleI32I32U8>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<SimplifiedLoweringFuzzTest, tuple_1_3> as ConstructWithMember<tuple_1_3>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<tuple_1_3>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128> as ConstructWithMember<TupleSimd128ArraySimd128>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleSimd128ArraySimd128>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<SafepointTableFuzzTest, TupleI32Set> as ConstructWithMember<TupleI32Set>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleI32Set>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8> as ConstructWithMember<TupleStringBasicStringFlagsU8>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleStringBasicStringFlagsU8>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16> as ConstructWithMember<TupleStringBasicStringFlagsU16>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleStringBasicStringFlagsU16>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<JSONTest, TupleStringBasicStringI8> as ConstructWithMember<TupleStringBasicStringI8>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleStringBasicStringI8>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<TypeCanonicalizerTest, TupleModule> as ConstructWithMember<TupleModule>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleModule>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<ModuleGraphFuzzTest, TupleModuleGraphSpec> as ConstructWithMember<TupleModuleGraphSpec>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleModuleGraphSpec>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128> as ConstructWithMember<TupleWasmOpcodeBoolSimd128>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcodeBoolSimd128>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
 rt::forward!(FixtureDriverImplMemberWasmOpcode as ConstructWithMember<tuple<WasmOpcode, Float32, Float32>>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<tuple<WasmOpcode, Float32, Float32>>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
-rt::forward!(FixtureDriverImplMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> as ConstructWithMember<TupleWasmOpcode>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcode>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>::construct);
-rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> as ConstructWithMember<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::construct);
-rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128> as ConstructWithMember<TupleWasmOpcodeSimd128Simd128>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcodeSimd128Simd128>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>::construct);
-rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128> as ConstructWithMember<TupleWasmOpcodeWasmOpcodeSimd128>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcodeWasmOpcodeSimd128>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>::construct);
+rt::forward!(FixtureDriverImplMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> as ConstructWithMember<TupleWasmOpcode>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcode>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> as ConstructWithMember<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128> as ConstructWithMember<TupleWasmOpcodeSimd128Simd128>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcodeSimd128Simd128>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
+rt::forward!(FixtureDriverImplMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128> as ConstructWithMember<TupleWasmOpcodeWasmOpcodeSimd128>: construct(this: *mut Self, p1: rt::MemberFn, p2: *mut Domain<TupleWasmOpcodeWasmOpcodeSimd128>, p3: *mut vector<CopyableAny, allocator<CopyableAny>>, p4: *const *mut rt::c_void) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4997,14 +4862,14 @@ pub struct FixtureDriverImplMemberVtable<Fixture, T> {
     pub get_domains: unsafe fn(*mut UntypedDomain, *const FixtureDriverImplMember<Fixture, T>),
     pub get_seeds_from_seed_provider:
         unsafe fn(*mut vector<CopyableAny, allocator<CopyableAny>>, *const FixtureDriverImplMember<Fixture, T>),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GENERATION_TEST_BOOL_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverImplMemberVtable<ModuleGenerationTest, TupleI32I32U8Allocator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<ModuleGenerationTest, TupleI32I32U8Allocator> {
         destroy: FixtureDriverImplMember::<ModuleGenerationTest, TupleI32I32U8Allocator>::destroy,
         delete: |p0| unsafe {
@@ -5022,9 +4887,10 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GENERATION_TEST_BOOL_VTABLE: rt::Co
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleI32I32U8Allocator>::get_seeds::<
-                FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8Allocator>,
-            >(p0, p1 as *const TypedFixtureDriver<TupleI32I32U8Allocator>)
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8Allocator>>(
+                p0,
+                p1 as *const TypedFixtureDriver<TupleI32I32U8Allocator>,
+            )
         },
         get_domains: |p0, p1| unsafe {
             TypedFixtureDriver::<TupleI32I32U8Allocator>::get_domains(
@@ -5033,12 +4899,12 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GENERATION_TEST_BOOL_VTABLE: rt::Co
             )
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<ModuleGenerationTest, TupleI32I32U8Allocator>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8Allocator>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5046,7 +4912,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GENERATION_TEST_U8_VTABLE: rt::Cons
     rt::VTable<FixtureDriverImplMemberVtable<ModuleGenerationTest, TupleI32I32U8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<ModuleGenerationTest, TupleI32I32U8> {
         destroy: FixtureDriverImplMember::<ModuleGenerationTest, TupleI32I32U8>::destroy,
         delete: |p0| unsafe {
@@ -5063,7 +4929,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GENERATION_TEST_U8_VTABLE: rt::Cons
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleI32I32U8>::get_seeds::<FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8>>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8>>(
                 p0,
                 p1 as *const TypedFixtureDriver<TupleI32I32U8>,
             )
@@ -5072,12 +4938,12 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GENERATION_TEST_U8_VTABLE: rt::Cons
             TypedFixtureDriver::<TupleI32I32U8>::get_domains(p0, p1 as *const TypedFixtureDriver<TupleI32I32U8>)
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<ModuleGenerationTest, TupleI32I32U8>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<ModuleGenerationTest, TupleI32I32U8>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5085,7 +4951,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::
     rt::VTable<FixtureDriverImplMemberVtable<SimplifiedLoweringFuzzTest, tuple_1_3>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<SimplifiedLoweringFuzzTest, tuple_1_3> {
         destroy: FixtureDriverImplMember::<SimplifiedLoweringFuzzTest, tuple_1_3>::destroy,
         delete: |p0| unsafe {
@@ -5102,7 +4968,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<tuple_1_3>::get_seeds::<FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3>>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3>>(
                 p0,
                 p1 as *const TypedFixtureDriver<tuple_1_3>,
             )
@@ -5111,27 +4977,27 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::
             TypedFixtureDriver::<tuple_1_3>::get_domains(p0, p1 as *const TypedFixtureDriver<tuple_1_3>)
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<SimplifiedLoweringFuzzTest, tuple_1_3>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<SimplifiedLoweringFuzzTest, tuple_1_3>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_4_VTABLE: rt::Const<(rt::VTable<FixtureDriverImplMemberVtable<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: FixtureDriverImplMemberVtable::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128> { destroy: FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: FixtureDriverImplMemberVtable::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128> { destroy: FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::destroy, delete: |p0| unsafe {
         FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, run_fuzz_test: FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::run_fuzz_test_by_pointer, run_fuzz_test_iteration: FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::run_fuzz_test_iteration, test: |p0, p1| unsafe { FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::test(p0 as *const FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>, p1) }, get_seeds: |p0, p1| unsafe { TypedFixtureDriver::<TupleSimd128ArraySimd128>::get_seeds::<FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>>(p0, p1 as *const TypedFixtureDriver<TupleSimd128ArraySimd128>) }, get_domains: |p0, p1| unsafe { TypedFixtureDriver::<TupleSimd128ArraySimd128>::get_domains(p0, p1 as *const TypedFixtureDriver<TupleSimd128ArraySimd128>) }, get_seeds_from_seed_provider: |p0, p1| unsafe { FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>) }, _of: std::marker::PhantomData } },
+    }, run_fuzz_test: FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::run_fuzz_test_by_pointer, run_fuzz_test_iteration: FixtureDriverImplMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::run_fuzz_test_iteration, test: |p0, p1| unsafe { FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>::test(p0 as *const FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>, p1) }, get_seeds: |p0, p1| unsafe { TypedFixtureDriver::get_seeds::<FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>>(p0, p1 as *const TypedFixtureDriver<TupleSimd128ArraySimd128>) }, get_domains: |p0, p1| unsafe { TypedFixtureDriver::<TupleSimd128ArraySimd128>::get_domains(p0, p1 as *const TypedFixtureDriver<TupleSimd128ArraySimd128>) }, get_seeds_from_seed_provider: |p0, p1| unsafe { FixtureDriverMember::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>) }, _of: PhantomData } },
 ));
 
 pub static FIXTURE_DRIVER_IMPL_MEMBER_SAFEPOINT_TABLE_FUZZ_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverImplMemberVtable<SafepointTableFuzzTest, TupleI32Set>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<SafepointTableFuzzTest, TupleI32Set> {
         destroy: FixtureDriverImplMember::<SafepointTableFuzzTest, TupleI32Set>::destroy,
         delete: |p0| unsafe {
@@ -5148,7 +5014,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SAFEPOINT_TABLE_FUZZ_TEST_VTABLE: rt::Cons
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleI32Set>::get_seeds::<FixtureDriverMember<SafepointTableFuzzTest, TupleI32Set>>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<SafepointTableFuzzTest, TupleI32Set>>(
                 p0,
                 p1 as *const TypedFixtureDriver<TupleI32Set>,
             )
@@ -5157,12 +5023,12 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SAFEPOINT_TABLE_FUZZ_TEST_VTABLE: rt::Cons
             TypedFixtureDriver::<TupleI32Set>::get_domains(p0, p1 as *const TypedFixtureDriver<TupleI32Set>)
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<SafepointTableFuzzTest, TupleI32Set>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<SafepointTableFuzzTest, TupleI32Set>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5170,7 +5036,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_REGEXP_ONE_BYTE_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverImplMemberVtable<RegExpOneByteTest, TupleStringBasicStringFlagsU8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<RegExpOneByteTest, TupleStringBasicStringFlagsU8> {
         destroy: FixtureDriverImplMember::<RegExpOneByteTest, TupleStringBasicStringFlagsU8>::destroy,
         delete: |p0| unsafe {
@@ -5188,9 +5054,10 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_REGEXP_ONE_BYTE_TEST_VTABLE: rt::Const<(
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleStringBasicStringFlagsU8>::get_seeds::<
-                FixtureDriverMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8>,
-            >(p0, p1 as *const TypedFixtureDriver<TupleStringBasicStringFlagsU8>)
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8>>(
+                p0,
+                p1 as *const TypedFixtureDriver<TupleStringBasicStringFlagsU8>,
+            )
         },
         get_domains: |p0, p1| unsafe {
             TypedFixtureDriver::<TupleStringBasicStringFlagsU8>::get_domains(
@@ -5199,12 +5066,12 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_REGEXP_ONE_BYTE_TEST_VTABLE: rt::Const<(
             )
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<RegExpOneByteTest, TupleStringBasicStringFlagsU8>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<RegExpOneByteTest, TupleStringBasicStringFlagsU8>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5212,7 +5079,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_REGEXP_TWO_BYTE_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverImplMemberVtable<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<RegExpTwoByteTest, TupleStringBasicStringFlagsU16> {
         destroy: FixtureDriverImplMember::<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>::destroy,
         delete: |p0| unsafe {
@@ -5230,9 +5097,10 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_REGEXP_TWO_BYTE_TEST_VTABLE: rt::Const<(
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleStringBasicStringFlagsU16>::get_seeds::<
-                FixtureDriverMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>,
-            >(p0, p1 as *const TypedFixtureDriver<TupleStringBasicStringFlagsU16>)
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>>(
+                p0,
+                p1 as *const TypedFixtureDriver<TupleStringBasicStringFlagsU16>,
+            )
         },
         get_domains: |p0, p1| unsafe {
             TypedFixtureDriver::<TupleStringBasicStringFlagsU16>::get_domains(
@@ -5241,12 +5109,12 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_REGEXP_TWO_BYTE_TEST_VTABLE: rt::Const<(
             )
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<RegExpTwoByteTest, TupleStringBasicStringFlagsU16>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5254,7 +5122,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_JSON_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverImplMemberVtable<JSONTest, TupleStringBasicStringI8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<JSONTest, TupleStringBasicStringI8> {
         destroy: FixtureDriverImplMember::<JSONTest, TupleStringBasicStringI8>::destroy,
         delete: |p0| unsafe {
@@ -5264,7 +5132,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_JSON_TEST_VTABLE: rt::Const<(
         run_fuzz_test: FixtureDriverImplMember::<JSONTest, TupleStringBasicStringI8>::run_fuzz_test_by_pointer,
         run_fuzz_test_iteration: FixtureDriverImplMember::<JSONTest, TupleStringBasicStringI8>::run_fuzz_test_iteration,
         test: |p0, p1| unsafe {
-            FixtureDriverMember::<JSONTest, TupleStringBasicStringI8>::test_3::<string>(
+            FixtureDriverMember::test_3::<string>(
                 p0 as *const FixtureDriverMember<JSONTest, TupleStringBasicStringI8>,
                 p1,
             )
@@ -5282,12 +5150,12 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_JSON_TEST_VTABLE: rt::Const<(
             )
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<JSONTest, TupleStringBasicStringI8>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<JSONTest, TupleStringBasicStringI8>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5295,7 +5163,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_TYPE_CANONICALIZER_TEST_VTABLE: rt::Const<
     rt::VTable<FixtureDriverImplMemberVtable<TypeCanonicalizerTest, TupleModule>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<TypeCanonicalizerTest, TupleModule> {
         destroy: FixtureDriverImplMember::<TypeCanonicalizerTest, TupleModule>::destroy,
         delete: |p0| unsafe {
@@ -5305,13 +5173,13 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_TYPE_CANONICALIZER_TEST_VTABLE: rt::Const<
         run_fuzz_test: FixtureDriverImplMember::<TypeCanonicalizerTest, TupleModule>::run_fuzz_test_by_pointer,
         run_fuzz_test_iteration: FixtureDriverImplMember::<TypeCanonicalizerTest, TupleModule>::run_fuzz_test_iteration,
         test: |p0, p1| unsafe {
-            FixtureDriverMember::<TypeCanonicalizerTest, TupleModule>::test_3::<vector<Module, allocator<Module>>>(
+            FixtureDriverMember::test_3::<vector<Module, allocator<Module>>>(
                 p0 as *const FixtureDriverMember<TypeCanonicalizerTest, TupleModule>,
                 p1,
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleModule>::get_seeds::<FixtureDriverMember<TypeCanonicalizerTest, TupleModule>>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<TypeCanonicalizerTest, TupleModule>>(
                 p0,
                 p1 as *const TypedFixtureDriver<TupleModule>,
             )
@@ -5320,12 +5188,12 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_TYPE_CANONICALIZER_TEST_VTABLE: rt::Const<
             TypedFixtureDriver::<TupleModule>::get_domains(p0, p1 as *const TypedFixtureDriver<TupleModule>)
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<TypeCanonicalizerTest, TupleModule>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<TypeCanonicalizerTest, TupleModule>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5333,7 +5201,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
     rt::VTable<FixtureDriverImplMemberVtable<ModuleGraphFuzzTest, TupleModuleGraphSpec>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<ModuleGraphFuzzTest, TupleModuleGraphSpec> {
         destroy: FixtureDriverImplMember::<ModuleGraphFuzzTest, TupleModuleGraphSpec>::destroy,
         delete: |p0| unsafe {
@@ -5350,9 +5218,10 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleModuleGraphSpec>::get_seeds::<
-                FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec>,
-            >(p0, p1 as *const TypedFixtureDriver<TupleModuleGraphSpec>)
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec>>(
+                p0,
+                p1 as *const TypedFixtureDriver<TupleModuleGraphSpec>,
+            )
         },
         get_domains: |p0, p1| unsafe {
             TypedFixtureDriver::<TupleModuleGraphSpec>::get_domains(
@@ -5361,12 +5230,12 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
             )
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<ModuleGraphFuzzTest, TupleModuleGraphSpec>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<ModuleGraphFuzzTest, TupleModuleGraphSpec>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5376,7 +5245,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_3_VTA
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 FixtureDriverImplMemberVtable::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128> {
                     destroy:
@@ -5403,7 +5272,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_3_VTA
                         )
                     },
                     get_seeds: |p0, p1| unsafe {
-                        TypedFixtureDriver::<TupleWasmOpcodeBoolSimd128>::get_seeds::<
+                        TypedFixtureDriver::get_seeds::<
                             FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>,
                         >(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcodeBoolSimd128>)
                     },
@@ -5414,9 +5283,15 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_3_VTA
                         )
                     },
                     get_seeds_from_seed_provider: |p0, p1| unsafe {
-                        FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeBoolSimd128>)
+                        FixtureDriverMember::get_seeds_from_seed_provider(
+                            p0,
+                            p1 as *const FixtureDriverMember<
+                                SimdCrossCompilerDeterminismTest,
+                                TupleWasmOpcodeBoolSimd128,
+                            >,
+                        )
                     },
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
         },
     ),
@@ -5429,7 +5304,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_FL
     rt::VTable<FixtureDriverImplVtableMember>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplVtableMember {
         destroy: FixtureDriverImplMemberWasmOpcode::destroy,
         delete: |p0| unsafe {
@@ -5440,7 +5315,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_FL
         run_fuzz_test_iteration: FixtureDriverImplMemberWasmOpcode::run_fuzz_test_iteration,
         test: |p0, p1| unsafe { FixtureDriverMemberWasmOpcode::test(p0 as *const FixtureDriverMemberWasmOpcode, p1) },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<tuple<WasmOpcode, Float32, Float32>>::get_seeds::<FixtureDriverMemberWasmOpcode>(
+            TypedFixtureDriver::get_seeds::<FixtureDriverMemberWasmOpcode>(
                 p0,
                 p1 as *const TypedFixtureDriver<tuple<WasmOpcode, Float32, Float32>>,
             )
@@ -5454,7 +5329,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_FL
         get_seeds_from_seed_provider: |p0, p1| unsafe {
             FixtureDriverMemberWasmOpcode::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverMemberWasmOpcode)
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5462,7 +5337,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VT
     rt::VTable<FixtureDriverImplMemberVtable<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureDriverImplMemberVtable::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode> {
         destroy: FixtureDriverImplMember::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>::destroy,
         delete: |p0| unsafe {
@@ -5480,20 +5355,21 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VT
             )
         },
         get_seeds: |p0, p1| unsafe {
-            TypedFixtureDriver::<TupleWasmOpcode>::get_seeds::<
-                FixtureDriverMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>,
-            >(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcode>)
+            TypedFixtureDriver::get_seeds::<FixtureDriverMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>>(
+                p0,
+                p1 as *const TypedFixtureDriver<TupleWasmOpcode>,
+            )
         },
         get_domains: |p0, p1| unsafe {
             TypedFixtureDriver::<TupleWasmOpcode>::get_domains(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcode>)
         },
         get_seeds_from_seed_provider: |p0, p1| unsafe {
-            FixtureDriverMember::<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>::get_seeds_from_seed_provider(
+            FixtureDriverMember::get_seeds_from_seed_provider(
                 p0,
                 p1 as *const FixtureDriverMember<Float32CrossCompilerDeterminismTest, TupleWasmOpcode>,
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -5502,7 +5378,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_FUZZ_
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots:
             FixtureDriverImplMemberVtable::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
                 destroy: FixtureDriverImplMember::<
@@ -5531,7 +5407,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_FUZZ_
                     )
                 },
                 get_seeds: |p0, p1| unsafe {
-                    TypedFixtureDriver::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::get_seeds::<
+                    TypedFixtureDriver::get_seeds::<
                         FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
                     >(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>)
                 },
@@ -5542,9 +5418,15 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_FUZZ_
                     )
                 },
                 get_seeds_from_seed_provider: |p0, p1| unsafe {
-                    FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>)
+                    FixtureDriverMember::get_seeds_from_seed_provider(
+                        p0,
+                        p1 as *const FixtureDriverMember<
+                            SimdCrossCompilerDeterminismTest,
+                            TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
+                        >,
+                    )
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
     },
 ));
@@ -5556,7 +5438,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_U8_VT
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     FixtureDriverImplMemberVtable::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128> {
                         destroy: FixtureDriverImplMember::<
@@ -5585,7 +5467,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_U8_VT
                             )
                         },
                         get_seeds: |p0, p1| unsafe {
-                            TypedFixtureDriver::<TupleWasmOpcodeSimd128Simd128>::get_seeds::<
+                            TypedFixtureDriver::get_seeds::<
                                 FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>,
                             >(
                                 p0, p1 as *const TypedFixtureDriver<TupleWasmOpcodeSimd128Simd128>
@@ -5598,9 +5480,15 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_U8_VT
                             )
                         },
                         get_seeds_from_seed_provider: |p0, p1| unsafe {
-                            FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>)
+                            FixtureDriverMember::get_seeds_from_seed_provider(
+                                p0,
+                                p1 as *const FixtureDriverMember<
+                                    SimdCrossCompilerDeterminismTest,
+                                    TupleWasmOpcodeSimd128Simd128,
+                                >,
+                            )
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
             },
         ),
@@ -5612,7 +5500,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_I32_V
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 FixtureDriverImplMemberVtable::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128> {
                     destroy: FixtureDriverImplMember::<
@@ -5641,7 +5529,7 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_I32_V
                         )
                     },
                     get_seeds: |p0, p1| unsafe {
-                        TypedFixtureDriver::<TupleWasmOpcodeWasmOpcodeSimd128>::get_seeds::<
+                        TypedFixtureDriver::get_seeds::<
                             FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>,
                         >(p0, p1 as *const TypedFixtureDriver<TupleWasmOpcodeWasmOpcodeSimd128>)
                     },
@@ -5652,9 +5540,15 @@ pub static FIXTURE_DRIVER_IMPL_MEMBER_SIMD_CROSS_COMPILER_DETERMINISM_TEST_I32_V
                         )
                     },
                     get_seeds_from_seed_provider: |p0, p1| unsafe {
-                        FixtureDriverMember::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>::get_seeds_from_seed_provider(p0, p1 as *const FixtureDriverMember<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>)
+                        FixtureDriverMember::get_seeds_from_seed_provider(
+                            p0,
+                            p1 as *const FixtureDriverMember<
+                                SimdCrossCompilerDeterminismTest,
+                                TupleWasmOpcodeWasmOpcodeSimd128,
+                            >,
+                        )
                     },
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
         },
     ),

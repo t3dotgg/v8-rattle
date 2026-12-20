@@ -4,6 +4,7 @@
 //
 // From src/compiler/js-intrinsic-lowering.cc, src/compiler/js-intrinsic-lowering.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::src::base::flags::Flags;
 use crate::src::base::strong_alias::SharedFlag;
@@ -37,8 +38,6 @@ use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::Handle;
-use crate::src::objects::code::Code;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::runtime::runtime::{FunctionId, IntrinsicType, Runtime};
@@ -87,7 +86,7 @@ pub struct JSIntrinsicLoweringVtable {
 pub static JS_INTRINSIC_LOWERING_VTABLE: rt::Const<(rt::VTable<JSIntrinsicLoweringVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JSIntrinsicLoweringVtable {
             destroy: JSIntrinsicLowering::destroy,
             delete: |p0| unsafe {
@@ -193,10 +192,7 @@ impl JSIntrinsicLowering {
             node,
             TFGraph::zone(Self::graph(this)),
             0,
-            JSGraph::heap_constant_no_hole(
-                Self::jsgraph(this),
-                Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-            ),
+            JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code())),
         );
         Node::insert_input(
             node,
@@ -213,7 +209,7 @@ impl JSIntrinsicLowering {
         let done = JSGraph::false_constant(Self::jsgraph(this)).to_node_ptr();
         let context = NodeProperties::get_context_input(node);
         let effect = NodeProperties::get_effect_input(node, 0);
-        Self::change_with_a_and_c_and_d(
+        Self::change_with_node_and_node_and_node(
             this,
             node,
             JSOperatorBuilder::create_iter_result_object(Self::javascript(this)),
@@ -229,7 +225,7 @@ impl JSIntrinsicLowering {
         let done = NodeProperties::get_value_input(node, 1);
         let context = NodeProperties::get_context_input(node);
         let effect = NodeProperties::get_effect_input(node, 0);
-        Self::change_with_a_and_c_and_d(
+        Self::change_with_node_and_node_and_node(
             this,
             node,
             JSOperatorBuilder::create_iter_result_object(Self::javascript(this)),
@@ -244,7 +240,7 @@ impl JSIntrinsicLowering {
         let frame_state = NodeProperties::get_frame_state_input(node);
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        let deoptimize = TFGraph::new_node_node_node_operator_3(
+        let deoptimize = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::deoptimize(
                 Self::common(this),
@@ -292,7 +288,7 @@ impl JSIntrinsicLowering {
             node,
             create_generator,
             create_generator,
-            std::ptr::null_mut::<Node>(),
+            ptr::null_mut(),
         );
         Reducer::changed(create_generator)
     }
@@ -308,15 +304,9 @@ impl JSIntrinsicLowering {
             &AccessBuilder::for_js_generator_object_continuation(),
             true,
         );
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            undefined,
-            node,
-            std::ptr::null_mut::<Node>(),
-        );
+        AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, undefined, node, ptr::null_mut());
         NodeProperties::remove_type(node);
-        Self::change_with_a_and_c_and_d(this, node, op, generator, closed, effect, control)
+        Self::change_with_node_and_node_and_node(this, node, op, generator, closed, effect, control)
     }
 
     pub unsafe fn reduce_async_function_await(this: *mut Self, node: *mut Node) -> Reduction {
@@ -330,13 +320,13 @@ impl JSIntrinsicLowering {
     }
 
     pub unsafe fn reduce_async_function_reject(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, ptr::null_mut());
         NodeProperties::change_op(node, JSOperatorBuilder::async_function_reject(Self::javascript(this)));
         Reducer::changed(node)
     }
 
     pub unsafe fn reduce_async_function_resolve(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, ptr::null_mut());
         NodeProperties::change_op(node, JSOperatorBuilder::async_function_resolve(Self::javascript(this)));
         Reducer::changed(node)
     }
@@ -389,7 +379,7 @@ impl JSIntrinsicLowering {
             Self::simplified(this),
             &AccessBuilder::for_js_generator_object_resume_mode(),
         );
-        Self::change_with_a_and_c(this, node, op, generator, effect, control)
+        Self::change_with_node_and_node(this, node, op, generator, effect, control)
     }
 
     pub unsafe fn reduce_is_instance_type(this: *mut Self, node: *mut Node, instance_type: InstanceType) -> Reduction {
@@ -401,31 +391,25 @@ impl JSIntrinsicLowering {
         let value = NodeProperties::get_value_input(node, 0);
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        let check = TFGraph::new_node_operator_node(
+        let check = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::object_is_smi(Self::simplified(this)),
             value,
         );
-        let branch = TFGraph::new_node_node_operator_node(
+        let branch = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::None, BranchSemantics::Unspecified),
             check,
             control,
         );
-        let if_true = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch,
-        );
+        let if_true =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch);
         let etrue = effect;
         let vtrue = JSGraph::false_constant(Self::jsgraph(this)).to_node_ptr();
-        let if_false = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_false(Self::common(this)),
-            branch,
-        );
+        let if_false =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_false(Self::common(this)), branch);
         let mut efalse = effect;
-        efalse = TFGraph::new_node_node_node_operator_3(
+        efalse = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 Self::simplified(this),
@@ -436,7 +420,7 @@ impl JSIntrinsicLowering {
             if_false,
         );
         let map = efalse;
-        efalse = TFGraph::new_node_node_node_operator_3(
+        efalse = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(Self::simplified(this), &AccessBuilder::for_map_instance_type()),
             map,
@@ -444,20 +428,20 @@ impl JSIntrinsicLowering {
             if_false,
         );
         let map_instance_type = efalse;
-        let vfalse = TFGraph::new_node_node_operator_node(
+        let vfalse = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::number_equal(Self::simplified(this)),
             map_instance_type,
             JSGraph::constant_no_hole(Self::jsgraph(this), instance_type as f64),
         );
-        let merge = TFGraph::new_node_node_operator_node(
+        let merge = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::merge(Self::common(this), 2),
             if_true,
             if_false,
         );
         // Replace all effect uses of {node} with the {ephi}.
-        let ephi = TFGraph::new_node_node_node_operator_3(
+        let ephi = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::effect_phi(Self::common(this), 2),
             etrue,
@@ -466,7 +450,7 @@ impl JSIntrinsicLowering {
         );
         AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, node, ephi, merge);
         // Turn the {node} into a Phi.
-        Self::change_with_a_and_c(
+        Self::change_with_node_and_node(
             this,
             node,
             CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Tagged, 2),
@@ -504,58 +488,46 @@ impl JSIntrinsicLowering {
     pub unsafe fn reduce_turbofan_static_assert(this: *mut Self, node: *mut Node) -> Reduction {
         let value = NodeProperties::get_value_input(node, 0);
         let effect = NodeProperties::get_effect_input(node, 0);
-        let assert_ = TFGraph::new_node_node_operator_node(
+        let assert_ = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::static_assert(Self::common(this), c"%TurbofanStaticAssert".as_ptr()),
             value,
             effect,
         );
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            node,
-            assert_,
-            std::ptr::null_mut::<Node>(),
-        );
+        AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, node, assert_, ptr::null_mut());
         Reducer::changed(JSGraph::undefined_constant((*this).jsgraph).to_node_ptr())
     }
 
     pub unsafe fn reduce_verify_type(this: *mut Self, node: *mut Node) -> Reduction {
         let value = NodeProperties::get_value_input(node, 0);
         let mut effect = NodeProperties::get_effect_input(node, 0);
-        effect = TFGraph::new_node_node_operator_node(
+        effect = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::verify_type(Self::simplified(this)),
             value,
             effect,
         );
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            value,
-            effect,
-            std::ptr::null_mut::<Node>(),
-        );
+        AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, value, effect, ptr::null_mut());
         Reducer::changed(effect)
     }
 
     pub unsafe fn reduce_check_turboshaft_type_of(this: *mut Self, node: *mut Node) -> Reduction {
         let value = Node::input_at(node, 0);
-        if !V8_FLAGS.turboshaft.to_bool() {
+        if !V8_FLAGS.turboshaft.to_value() {
             AdvancedReducer::relax_effects_and_controls(this as *mut AdvancedReducer, node);
             AdvancedReducer::replace_with_value(
                 this as *mut AdvancedReducer,
                 node,
                 value,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return Reducer::changed(value);
         }
         let pattern = Node::input_at(node, 1);
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        let check = TFGraph::new_node_node_node_node_16(
+        let check = TFGraph::new_node_with_4_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::check_turboshaft_type_of(Self::simplified(this)),
             value,
@@ -563,13 +535,7 @@ impl JSIntrinsicLowering {
             effect,
             control,
         );
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            value,
-            check,
-            std::ptr::null_mut::<Node>(),
-        );
+        AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, value, check, ptr::null_mut());
         Reducer::changed(value)
     }
 
@@ -601,16 +567,15 @@ impl JSIntrinsicLowering {
     pub unsafe fn reduce_to_string(this: *mut Self, node: *mut Node) -> Reduction {
         // ToString is unnecessary if the input is a string.
         let m = HeapObjectMatcher::new(NodeProperties::get_value_input(node, 0));
-        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-            &raw const m.base,
-        ) && ObjectRef::is_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
+        if ValueMatcher::has_resolved_value(&raw const m.base)
+            && ObjectRef::is_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
         {
             AdvancedReducer::replace_with_value(
                 this as *mut AdvancedReducer,
                 node,
                 m.base.base.node(),
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(m.base.base.node());
         }
@@ -641,6 +606,8 @@ impl JSIntrinsicLowering {
 pub const TARGET_AND_RECEIVER: i32 = 2;
 
 impl JSIntrinsicLowering {
+    // DCHECK(!Linkage::needs_frame_state_input(Runtime::IncBlockCounter));
+    // DCHECK(!Linkage::needs_frame_state_input(Runtime::InlineIncBlockCounter));
     pub unsafe fn reduce_inc_block_counter(this: *mut Self, node: *mut Node) -> Reduction {
         Self::change_callable(
             this,
@@ -678,14 +645,14 @@ impl JSIntrinsicLowering {
         Reducer::changed(node)
     }
 
-    pub unsafe fn change_with_a(
+    pub unsafe fn change_with_node(
         this: *mut Self,
         node: *mut Node,
         op: *const Operator,
         a: *mut Node,
         b: *mut Node,
     ) -> Reduction {
-        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, ptr::null_mut());
         Node::replace_input(node, 0, a);
         Node::replace_input(node, 1, b);
         Node::trim_input_count(node, 2);
@@ -693,7 +660,7 @@ impl JSIntrinsicLowering {
         Reducer::changed(node)
     }
 
-    pub unsafe fn change_with_a_and_c(
+    pub unsafe fn change_with_node_and_node(
         this: *mut Self,
         node: *mut Node,
         op: *const Operator,
@@ -701,7 +668,7 @@ impl JSIntrinsicLowering {
         b: *mut Node,
         c: *mut Node,
     ) -> Reduction {
-        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, ptr::null_mut());
         Node::replace_input(node, 0, a);
         Node::replace_input(node, 1, b);
         Node::replace_input(node, 2, c);
@@ -710,7 +677,7 @@ impl JSIntrinsicLowering {
         Reducer::changed(node)
     }
 
-    pub unsafe fn change_with_a_and_c_and_d(
+    pub unsafe fn change_with_node_and_node_and_node(
         this: *mut Self,
         node: *mut Node,
         op: *const Operator,
@@ -719,7 +686,7 @@ impl JSIntrinsicLowering {
         c: *mut Node,
         d: *mut Node,
     ) -> Reduction {
-        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, ptr::null_mut());
         Node::replace_input(node, 0, a);
         Node::replace_input(node, 1, b);
         Node::replace_input(node, 2, c);
@@ -755,10 +722,7 @@ impl JSIntrinsicLowering {
             node,
             TFGraph::zone(Self::graph(this)),
             0,
-            JSGraph::heap_constant_no_hole(
-                Self::jsgraph(this),
-                Handle::<HeapObject>::from_handle::<Code>((*callable).code()),
-            ),
+            JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle((*callable).code())),
         );
         NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
         Reducer::changed(node)

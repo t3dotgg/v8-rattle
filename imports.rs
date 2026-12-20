@@ -466,10 +466,10 @@ unsafe extern "C" {
     pub fn rmdir(p0: *const i8) -> i32;
     pub fn exp(p0: f64) -> f64;
     #[link_name = "log"]
-    pub fn log_with_x(p0: f64) -> f64;
+    pub fn log_with_f64(p0: f64) -> f64;
     pub fn exp2(p0: f64) -> f64;
     #[link_name = "log2"]
-    pub fn log2_with_x(p0: f64) -> f64;
+    pub fn log2_with_f64(p0: f64) -> f64;
     pub fn nextafter(p0: f64, p1: f64) -> f64;
     pub fn memfd_create(p0: *const i8, p1: u32) -> i32;
     #[link_name = "poll"]
@@ -2712,7 +2712,7 @@ unsafe extern "C" {
     #[link_name = "_ZNKSt4__Cr10filesystem4path6__stemEv"]
     pub fn __stem(p0: *const path) -> string_view;
     #[link_name = "_ZNSt4__Cr10filesystem28recursive_directory_iteratorC1ERKNS0_4pathENS0_17directory_optionsEPNS_10error_codeE"]
-    pub fn construct_with_p(
+    pub fn construct_with_path_and_opt(
         p0: *mut recursive_directory_iterator,
         p1: *const path,
         p2: directory_options,
@@ -2829,7 +2829,7 @@ unsafe extern "C" {
     pub fn wcscasecmp(p0: *const i32, p1: *const i32) -> i32;
     pub fn wcsstr(p0: *const i32, p1: *const i32) -> *const i32;
     #[link_name = "wcslen"]
-    pub fn wcslen_with_s(p0: *const i32) -> usize;
+    pub fn wcslen_with_i32(p0: *const i32) -> usize;
     #[link_name = "clone"]
     pub fn clone_mut(
         p0: Option<unsafe extern "C" fn(*mut rt::c_void) -> i32>,
@@ -3155,9 +3155,9 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl6StrCatERKNS_8AlphaNumES2_"]
     pub fn str_cat(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum);
     #[link_name = "_ZN4absl6StrCatERKNS_8AlphaNumES2_S2_"]
-    pub fn str_cat_with_c(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum, p3: *const AlphaNum);
+    pub fn str_cat_with_alpha_num(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum, p3: *const AlphaNum);
     #[link_name = "_ZN4absl6StrCatERKNS_8AlphaNumES2_S2_S2_"]
-    pub fn str_cat_with_c_and_d(
+    pub fn str_cat_with_alpha_num_and_alpha_num(
         p0: *mut string,
         p1: *const AlphaNum,
         p2: *const AlphaNum,
@@ -3165,11 +3165,16 @@ unsafe extern "C" {
         p4: *const AlphaNum,
     );
     #[link_name = "_ZN4absl9StrAppendEPNSt4__Cr12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKNS_8AlphaNumESA_"]
-    pub fn str_append_with_b(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum);
+    pub fn str_append_with_alpha_num(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum);
     #[link_name = "_ZN4absl9StrAppendEPNSt4__Cr12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKNS_8AlphaNumESA_SA_"]
-    pub fn str_append_with_b_and_c(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum, p3: *const AlphaNum);
+    pub fn str_append_with_alpha_num_and_alpha_num(
+        p0: *mut string,
+        p1: *const AlphaNum,
+        p2: *const AlphaNum,
+        p3: *const AlphaNum,
+    );
     #[link_name = "_ZN4absl9StrAppendEPNSt4__Cr12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKNS_8AlphaNumESA_SA_SA_"]
-    pub fn str_append_with_b_and_c_and_d(
+    pub fn str_append_with_alpha_num_and_alpha_num_and_alpha_num(
         p0: *mut string,
         p1: *const AlphaNum,
         p2: *const AlphaNum,
@@ -3177,7 +3182,7 @@ unsafe extern "C" {
         p4: *const AlphaNum,
     );
     #[link_name = "_ZN4absl24synchronization_internal13KernelTimeoutC1ENS_8DurationE"]
-    pub fn construct_with_d(p0: *mut KernelTimeout, p1: crate::lib::absl::time::time::Duration);
+    pub fn construct_with_duration(p0: *mut KernelTimeout, p1: crate::lib::absl::time::time::Duration);
     #[link_name = "_ZN4absl5Mutex4lockEv"]
     pub fn lock(p0: *mut Mutex);
     #[link_name = "_ZN4absl5Mutex6unlockEv"]
@@ -3281,7 +3286,7 @@ unsafe extern "C" {
     #[link_name = "_ZNSt4__Cr8ios_base4initEPv"]
     pub fn init_with_sb(p0: *mut ios_base, p1: *mut rt::c_void);
     #[link_name = "_ZNSt11logic_errorC1EPKc"]
-    pub fn construct_with_str_str(p0: *mut logic_error, p1: *const i8);
+    pub fn construct_with_c_str(p0: *mut logic_error, p1: *const i8);
     #[link_name = "_ZNSt11logic_errorD1Ev"]
     pub fn dispose_50(p0: *mut logic_error);
     #[link_name = "_ZNSt16invalid_argumentD1Ev"]

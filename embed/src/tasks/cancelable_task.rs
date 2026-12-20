@@ -24,7 +24,7 @@ pub static CANCELABLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableTaskVtable>, 
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: CancelableTaskVtable {
                 destroy: CancelableTask::destroy,
                 delete: |p0| unsafe {
@@ -37,7 +37,7 @@ pub static CANCELABLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableTaskVtable>, 
         },
         rt::VTable {
             offset_to_top: -(offset_of!(CancelableTask, base_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: cancelable_task_vtable_destroy,
                 delete: cancelable_task_vtable_delete,
@@ -70,7 +70,7 @@ pub static CANCELABLE_IDLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableIdleTask
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: CancelableIdleTaskVtable {
                 destroy: CancelableIdleTask::destroy,
                 delete: |p0| unsafe {
@@ -83,7 +83,7 @@ pub static CANCELABLE_IDLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableIdleTask
         },
         rt::VTable {
             offset_to_top: -(offset_of!(CancelableIdleTask, base_idle_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IdleTaskVtable {
                 destroy: cancelable_idle_task_vtable_destroy,
                 delete: cancelable_idle_task_vtable_delete,

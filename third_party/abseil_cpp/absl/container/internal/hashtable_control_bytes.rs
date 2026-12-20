@@ -25,7 +25,7 @@ pub unsafe fn trailing_zeros<T: Copy>(x: T) -> u32
 where
     T: CountrZero,
 {
-    countr_zero::<T>(x) as u32
+    countr_zero(x) as u32
 }
 
 /// 8 bytes bitmask with most significant bit set for every byte.
@@ -57,24 +57,27 @@ impl NonIterableBitMask<u32, 16> {
 
     /// Returns the index of the lowest *abstract* bit set in `self`.
     #[inline]
-    pub unsafe fn lowest_bit_set(self) -> u32 { trailing_zeros::<u32>(self.mask) }
+    pub unsafe fn lowest_bit_set(self) -> u32 { trailing_zeros(self.mask) }
 
     /// Returns the number of trailing zero *abstract* bits.
     #[inline]
-    pub unsafe fn trailing_zeros(self) -> u32 { trailing_zeros::<u32>(self.mask) }
+    pub unsafe fn trailing_zeros(self) -> u32 { trailing_zeros(self.mask) }
 
     /// Returns the number of leading zero *abstract* bits.
     #[inline]
     pub unsafe fn leading_zeros(self) -> u32 {
         let extra_bits = (size_of::<u32>() * 8 - (16 << 0)) as i32;
-        countl_zero::<u32>(self.mask << extra_bits) as u32
+        countl_zero(self.mask.wrapping_shl(extra_bits as u32)) as u32
     }
 }
 
 impl NonIterableBitMask<usize, 8, 3> {
     #[inline]
-    pub unsafe fn lowest_bit_set(self) -> u32 { trailing_zeros::<usize>(self.mask) >> 3 }
+    pub unsafe fn lowest_bit_set(self) -> u32 { trailing_zeros(self.mask) >> 3 }
 }
+
+rt::forward!(NonIterableBitMask<u32, 16> as LowestBitSet: lowest_bit_set(this: Self) -> u32 = Self::lowest_bit_set);
+rt::forward!(NonIterableBitMask<usize, 8, 3> as LowestBitSet: lowest_bit_set(this: Self) -> u32 = Self::lowest_bit_set);
 
 /// Mask that can be iterable
 ///
@@ -97,7 +100,15 @@ pub struct BitMask<T, const SIGNIFICANT_BITS: i32, const SHIFT: i32 = 0> {
 
 impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> BitMask<T, SIGNIFICANT_BITS, SHIFT> {
     #[inline]
-    pub unsafe fn new(mask: T) -> Self { Self { base: NonIterableBitMask::<T, SIGNIFICANT_BITS, SHIFT>::new(mask) } }
+    pub unsafe fn new(mask: T) -> Self { Self { base: NonIterableBitMask::new(mask) } }
+
+    #[inline]
+    pub unsafe fn deref(self) -> u32
+    where
+        NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT>: LowestBitSet,
+    {
+        <NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT> as LowestBitSet>::lowest_bit_set(self.base)
+    }
 
     #[inline]
     pub unsafe fn begin(self) -> Self { self }
@@ -111,9 +122,6 @@ impl BitMask<u32, 16> {
     }
 
     #[inline]
-    pub unsafe fn deref(self) -> u32 { self.base.lowest_bit_set() }
-
-    #[inline]
     pub unsafe fn end(self) -> Self { Self::new(0) }
 }
 
@@ -125,9 +133,6 @@ impl BitMask<usize, 8, 3> {
     }
 
     #[inline]
-    pub unsafe fn deref(self) -> u32 { self.base.lowest_bit_set() }
-
-    #[inline]
     pub unsafe fn end(self) -> Self { Self::new(0) }
 }
 
@@ -136,6 +141,10 @@ pub unsafe fn ne_u32(a: BitMask<u32, 16>, b: BitMask<u32, 16>) -> bool { a.base.
 
 #[inline]
 pub unsafe fn ne_usize(a: BitMask<usize, 8, 3>, b: BitMask<usize, 8, 3>) -> bool { a.base.mask != b.base.mask }
+
+pub trait LowestBitSet: Sized {
+    unsafe fn lowest_bit_set(this: Self) -> u32;
+}
 
 // The values here are selected for maximum performance. See the static asserts
 // below for details.
@@ -281,7 +290,7 @@ impl GroupSse2Impl {
         // unnecessary movzx to zero the upper bits of the output when iterating
         // over matches, even though those bits are already zero. See
         // https://godbolt.org/z/G6xW1Ecbx.
-        <BitMask<u32, 16>>::new(mask)
+        BitMask::new(mask)
     }
 
     /// Returns a bitmask representing the positions of empty slots.
@@ -301,13 +310,13 @@ impl GroupSse2Impl {
     /// Note: this includes: kEmpty, DELETED, kSentinel.
     /// It is useful in contexts when kSentinel is not present.
     #[inline]
-    pub unsafe fn mask_non_full(self) -> BitMask<u32, 16> { <BitMask<u32, 16>>::new(Self::move_mask(self.ctrl)) }
+    pub unsafe fn mask_non_full(self) -> BitMask<u32, 16> { BitMask::new(Self::move_mask(self.ctrl)) }
 
     /// Returns a bitmask representing the positions of empty or deleted slots.
     #[inline]
     pub unsafe fn mask_empty_or_deleted(self) -> NonIterableBitMask<u32, 16> {
         let special: rt::x86::__m128i = rt::x86::_mm_set1_epi8(ctrl_t_::SENTINEL);
-        <NonIterableBitMask<u32, 16>>::new(Self::move_mask(_mm_cmpgt_epi8_fixed(special, self.ctrl)))
+        NonIterableBitMask::new(Self::move_mask(_mm_cmpgt_epi8_fixed(special, self.ctrl)))
     }
 
     #[inline]
@@ -342,7 +351,5 @@ impl GroupPortableImpl {
     /// Note: for `is_small()` tables group may contain the "same" slot twice:
     /// original and mirrored.
     #[inline]
-    pub unsafe fn mask_full(self) -> BitMask<usize, 8, 3> {
-        BitMask::<usize, 8, 3>::new((self.ctrl ^ MSBS8_BYTES) & MSBS8_BYTES)
-    }
+    pub unsafe fn mask_full(self) -> BitMask<usize, 8, 3> { BitMask::new((self.ctrl ^ MSBS8_BYTES) & MSBS8_BYTES) }
 }

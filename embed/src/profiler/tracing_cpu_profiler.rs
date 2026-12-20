@@ -37,7 +37,7 @@ unsafe extern "C" fn tracing_cpu_profiler_impl_vtable_on_trace_disabled(p0: *mut
 pub static TRACING_CPU_PROFILER_IMPL_VTABLE: rt::Const<(rt::VTable<TracingCpuProfilerImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracingCpuProfilerImplVtable {
             destroy: tracing_cpu_profiler_impl_vtable_destroy,
             delete: tracing_cpu_profiler_impl_vtable_delete,
@@ -51,7 +51,7 @@ impl TracingCpuProfilerImpl {
         *(this as *mut TraceStateObserver) = TraceStateObserver::new();
         (*this).base.vptr = rt::table!(TRACING_CPU_PROFILER_IMPL_VTABLE);
         (*this).isolate = isolate;
-        (*this).profiler = unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::new();
+        (*this).profiler = unique_ptr::new();
         (*this).profiling_enabled = false;
         Mutex::construct(&raw mut (*this).mutex);
         let object = V8::get_current_platform();
@@ -120,9 +120,7 @@ pub struct OnTraceEnabledClosure {
 
 impl OnTraceEnabledClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut v8_isolate::Isolate, data: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), p1, data);
-    }
+    pub unsafe fn __invoke(p1: *mut v8_isolate::Isolate, data: *mut rt::c_void) { Self::call(ptr::null(), p1, data); }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut v8_isolate::Isolate, p1: *mut rt::c_void) { Self::__invoke(p0, p1) }
 
@@ -157,7 +155,7 @@ unsafe extern "C" fn run_interrupts_task_vtable_run(p0: *mut RunInterruptsTask) 
 pub static RUN_INTERRUPTS_TASK_VTABLE: rt::Const<(rt::VTable<RunInterruptsTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunInterruptsTaskVtable {
             destroy: run_interrupts_task_vtable_destroy,
             delete: run_interrupts_task_vtable_delete,
@@ -187,14 +185,10 @@ impl TracingCpuProfilerImpl {
             ))
             .0
             .arrow(),
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                unique_ptr<RunInterruptsTask, default_delete<RunInterruptsTask>>,
-                RunInterruptsTask,
-            >(
-                &mut rt::scoped(make_unique::<
-                    RunInterruptsTask,
-                    unique_ptr<RunInterruptsTask, default_delete<RunInterruptsTask>>,
-                >(RunInterruptsTask::new((*this).isolate)))
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<_, unique_ptr<RunInterruptsTask, default_delete<RunInterruptsTask>>>(
+                    RunInterruptsTask::new((*this).isolate),
+                ))
                 .0,
             ),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_127_VALUE.p() }),
@@ -210,9 +204,7 @@ pub struct OnTraceDisabledClosure {
 
 impl OnTraceDisabledClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut v8_isolate::Isolate, data: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), p1, data);
-    }
+    pub unsafe fn __invoke(p1: *mut v8_isolate::Isolate, data: *mut rt::c_void) { Self::call(ptr::null(), p1, data); }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut v8_isolate::Isolate, p1: *mut rt::c_void) { Self::__invoke(p0, p1) }
 

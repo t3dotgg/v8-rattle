@@ -4,8 +4,9 @@
 //
 // From src/runtime/runtime-typedarray.cc
 
+use std::ptr;
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
-use crate::lib::algorithm::{UnwrapIterImplFalse, sort, sort_2, sort_with_comp, sort_with_comp_2};
+use crate::lib::algorithm::{UnwrapIterImplFalse, sort, sort_2, sort_with_comp, sort_with_comp_ptr};
 use crate::lib::atomic::MEMORY_ORDER_RELAXED;
 use crate::lib::math::isnan_f64;
 use crate::lib::memory::allocator;
@@ -25,8 +26,7 @@ use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::lib::algorithm::sort_i8;
 use crate::src::copies::lib::math::signbit_f64;
 use crate::src::execution::arguments::RuntimeArguments;
-use crate::src::execution::isolate::{Isolate, maybe_return};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{Isolate, maybe_return, throw_new_error_return_failure};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
@@ -40,13 +40,17 @@ use crate::src::objects::heap_object::{is_js_array_buffer, is_js_array_buffer_he
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::Object;
-use crate::src::objects::slots::UnalignedSlot;
+use crate::src::objects::slots::{SLOT_DATA_SIZE_U32, SLOT_DATA_SIZE_USIZE, SlotBase, UnalignedSlot};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 pub unsafe fn runtime_array_buffer_detach(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_buffer_detach_impl(args, isolate).base.ptr()
 }
@@ -57,22 +61,15 @@ pub unsafe fn runtime_array_buffer_detach_impl(args: RuntimeArguments, isolate: 
     // This runtime function is exposed in ClusterFuzz and as such has to
     // support arbitrary arguments.
     if args.length() < 1 || !is_js_array_buffer(args.at::<Object>(0).deref_object()) {
-        return Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::NotTypedArray).deref().base.base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+        throw_new_error_return_failure!(isolate, new_type_error(MessageTemplate::NotTypedArray));
     }
-    let array_buffer = cast::<Handle<Object>, Handle<JSArrayBuffer>, JSArrayBuffer, Object>(args.at::<Object>(0));
+    let array_buffer = cast::<JSArrayBuffer, Object, _, Handle<JSArrayBuffer>>(args.at::<Object>(0));
     let force_for_wasm_memory = false;
     maybe_return!(
         JSArrayBuffer::detach(
-            DirectHandle::<JSArrayBuffer>::from_handle(array_buffer),
+            DirectHandle::from_handle(array_buffer),
             force_for_wasm_memory,
-            DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1))
+            DirectHandle::from_handle(args.at_or_undefined(isolate, 1))
         ),
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     );
@@ -84,6 +81,8 @@ pub unsafe fn runtime_array_buffer_set_detach_key(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_buffer_set_detach_key_impl(args, isolate).base.ptr()
 }
@@ -91,21 +90,15 @@ pub unsafe fn runtime_array_buffer_set_detach_key(
 #[inline(always)]
 pub unsafe fn runtime_array_buffer_set_detach_key_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let argument = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
-    let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    // DCHECK_EQ(2, args.length());
+    let argument = DirectHandle::from_handle(args.at::<Object>(0));
+    let key = DirectHandle::from_handle(args.at::<Object>(1));
     // This runtime function is exposed in ClusterFuzz and as such has to
     // support arbitrary arguments.
     if !is_js_array_buffer(argument.deref_object()) {
-        return Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::NotTypedArray).deref().base.base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+        throw_new_error_return_failure!(isolate, new_type_error(MessageTemplate::NotTypedArray));
     }
-    let array_buffer = cast::<DirectHandle<Object>, DirectHandle<JSArrayBuffer>, JSArrayBuffer, Object>(argument);
+    let array_buffer = cast::<JSArrayBuffer, Object, _, DirectHandle<JSArrayBuffer>>(argument);
     if !JSArrayBuffer::is_detachable(array_buffer.arrow().arrow().arrow()) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
@@ -118,6 +111,8 @@ pub unsafe fn runtime_typed_array_copy_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_typed_array_copy_elements_impl(args, isolate).base.ptr()
 }
@@ -125,8 +120,9 @@ pub unsafe fn runtime_typed_array_copy_elements(
 #[inline(always)]
 pub unsafe fn runtime_typed_array_copy_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle::<JSTypedArray>::from_handle(args.at::<JSTypedArray>(0));
-    let source = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
+    // DCHECK_EQ(3, args.length());
+    let target = DirectHandle::from_handle(args.at::<JSTypedArray>(0));
+    let source = DirectHandle::from_handle(args.at::<JSAny>(1));
     let mut length: usize = 0;
     check!(try_number_to_size(args.index(2), &raw mut length), c"TryNumberToSize(args[2], &length)");
     let accessor = JSObject::get_elements_accessor(target.arrow().arrow().arrow() as *const JSObject);
@@ -134,7 +130,7 @@ pub unsafe fn runtime_typed_array_copy_elements_impl(args: RuntimeArguments, iso
         accessor,
         isolate,
         source,
-        DirectHandle::<JSObject>::from_direct_handle_js_typed_array(target),
+        DirectHandle::from_direct_handle_js_typed_array(target),
         length,
         0,
     )
@@ -145,6 +141,8 @@ pub unsafe fn runtime_typed_array_get_buffer(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_typed_array_get_buffer_impl(args, isolate).base.ptr()
 }
@@ -152,7 +150,8 @@ pub unsafe fn runtime_typed_array_get_buffer(
 #[inline(always)]
 pub unsafe fn runtime_typed_array_get_buffer_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle::<JSTypedArray>::from_handle(args.at::<JSTypedArray>(0));
+    // DCHECK_EQ(1, args.length());
+    let holder = DirectHandle::from_handle(args.at::<JSTypedArray>(0));
     TaggedObject::from_tagged_impl(JSTypedArray::get_buffer(holder.arrow().arrow().arrow(), isolate).deref().base.base)
 }
 
@@ -161,6 +160,8 @@ pub unsafe fn runtime_growable_shared_array_buffer_byte_length(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_growable_shared_array_buffer_byte_length_impl(args, isolate).base.ptr()
 }
@@ -171,7 +172,8 @@ pub unsafe fn runtime_growable_shared_array_buffer_byte_length_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let array_buffer = DirectHandle::<JSArrayBuffer>::from_handle(args.at::<JSArrayBuffer>(0));
+    // DCHECK_EQ(1, args.length());
+    let array_buffer = DirectHandle::from_handle(args.at::<JSArrayBuffer>(0));
     let _cmp = cmp_eq_impl_i32_usize(0, JSArrayBuffer::byte_length_unchecked(array_buffer.arrow().arrow().arrow()));
     rt::check!(_cmp, v8_fatal, c"0 == array_buffer->byte_length_unchecked()");
     let byte_length = BackingStore::byte_length(
@@ -301,6 +303,8 @@ pub unsafe fn less_than_float16_raw_bits(x: u16, y: u16) -> bool {
 }
 
 pub unsafe fn runtime_typed_array_sort_fast(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_typed_array_sort_fast_impl(args, isolate).base.ptr()
 }
@@ -308,9 +312,12 @@ pub unsafe fn runtime_typed_array_sort_fast(args_length: i32, args_object: *mut 
 #[inline(always)]
 pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(1, args.length());
     // Validation is handled in the Torque builtin.
-    let array = DirectHandle::<JSTypedArray>::from_handle(args.at::<JSTypedArray>(0));
-    if V8_FLAGS.multi_mapped_mock_allocator.to_bool() {
+    let array = DirectHandle::from_handle(args.at::<JSTypedArray>(0));
+    // DCHECK(!array->was_detached());
+    // DCHECK(!array->is_out_of_bounds());
+    if V8_FLAGS.multi_mapped_mock_allocator.to_value() {
         // Sorting is meaningless with the mock allocator, and std::sort
         // might crash (because aliasing elements violate its assumptions).
         return TaggedObject::from_tagged_impl(array.deref().base.base);
@@ -329,8 +336,8 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
         ),
         c"IsJSArrayBuffer(array->buffer())"
     );
-    let buffer = DirectHandle::<JSArrayBuffer>::with_object(
-        cast::<Tagged<JSArrayBuffer>, Tagged<JSArrayBuffer>, JSArrayBuffer, JSArrayBuffer>(JSArrayBufferView::buffer(
+    let buffer = DirectHandle::with_object(
+        cast::<JSArrayBuffer, JSArrayBuffer, _, Tagged<JSArrayBuffer>>(JSArrayBufferView::buffer(
             array.arrow().arrow().arrow() as *const JSArrayBufferView,
         )),
         isolate,
@@ -338,10 +345,10 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
     let copy_data = *SharedFlag::value_move(&mut JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow()));
     let mut array_copy = DirectHandle::<ByteArray>::new();
     rt::scoped!(vector<u8, allocator<u8>>, offheap_copy = vector::<u8, allocator<u8>>::new());
-    let mut data_copy_ptr: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
+    let mut data_copy_ptr: *mut rt::c_void = ptr::null_mut();
     if copy_data {
         if byte_length <= ByteArray::length_for(MAX_REGULAR_HEAP_OBJECT_SIZE) as usize {
-            array_copy = DirectHandle::<ByteArray>::from_handle(FactoryBase::<Factory>::new_byte_array(
+            array_copy = DirectHandle::from_handle(FactoryBase::<Factory>::new_byte_array(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 byte_length as u32,
                 AllocationType::Young,
@@ -352,8 +359,8 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             ) as *mut rt::c_void;
         } else {
             // Allocate copy in C++ heap.
-            vector::<u8, allocator<u8>>::resize_usize(&raw mut offheap_copy, byte_length);
-            data_copy_ptr = vector::<u8, allocator<u8>>::index_mut(&raw mut offheap_copy, 0) as *mut rt::c_void;
+            vector::resize(&raw mut offheap_copy, byte_length);
+            data_copy_ptr = vector::index_mut(&raw mut offheap_copy, 0) as *mut rt::c_void;
         }
         relaxed_memcpy(
             data_copy_ptr as *mut i8,
@@ -375,36 +382,38 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_UINT8_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_UINT8_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<u8>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<u8>,
+                        _,
                         Option<unsafe fn(u8, u8) -> bool>,
                         UnalignedSlot<u8>,
-                        (),
+                        { SlotBase::<UnalignedSlot<u8>, u8, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<u8>>,
                     >(
-                        UnalignedSlot::<u8>::from_ptr(data),
-                        UnalignedSlot::<u8>::from_ptr(data.add(length)),
-                        Some(compare_num_u8),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_u8)
                     );
                 } else {
-                    sort_with_comp_2::<u8, Option<unsafe fn(u8, u8) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(u8, u8) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_u8),
                     );
                 }
             } else if EXTERNAL_UINT8_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<u8, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<u8>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<u8>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<u8>, UnalignedSlot<u8>, UnwrapIterImplFalse<UnalignedSlot<u8>>>(
-                    UnalignedSlot::<u8>::from_ptr(data),
-                    UnalignedSlot::<u8>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<u8>,
+                    { SlotBase::<UnalignedSlot<u8>, u8, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<u8>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<u8>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_INT8_ARRAY => {
@@ -417,34 +426,36 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_INT8_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_INT8_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<i8>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<i8>,
+                        _,
                         Option<unsafe fn(i8, i8) -> bool>,
                         UnalignedSlot<i8>,
-                        (),
+                        { SlotBase::<UnalignedSlot<i8>, i8, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<i8>>,
                     >(
-                        UnalignedSlot::<i8>::from_ptr(data),
-                        UnalignedSlot::<i8>::from_ptr(data.add(length)),
-                        Some(compare_num_i8),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_i8)
                     );
                 } else {
-                    sort_with_comp_2::<i8, Option<unsafe fn(i8, i8) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(i8, i8) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_i8),
                     );
                 }
             } else if EXTERNAL_INT8_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<i8, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<i8>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<i8>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<i8>, UnalignedSlot<i8>, UnwrapIterImplFalse<UnalignedSlot<i8>>>(
-                    UnalignedSlot::<i8>::from_ptr(data),
-                    UnalignedSlot::<i8>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<i8>,
+                    { SlotBase::<UnalignedSlot<i8>, i8, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<i8>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
                 sort_i8(data, data.add(length));
             }
@@ -459,36 +470,38 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_UINT16_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_UINT16_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<u16>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<u16>,
+                        _,
                         Option<unsafe fn(u16, u16) -> bool>,
                         UnalignedSlot<u16>,
-                        (),
+                        { SlotBase::<UnalignedSlot<u16>, u16, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<u16>>,
                     >(
-                        UnalignedSlot::<u16>::from_ptr(data),
-                        UnalignedSlot::<u16>::from_ptr(data.add(length)),
-                        Some(compare_num_u16),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_u16)
                     );
                 } else {
-                    sort_with_comp_2::<u16, Option<unsafe fn(u16, u16) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_u16),
                     );
                 }
             } else if EXTERNAL_UINT16_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<u16, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<u16>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<u16>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<u16>, UnalignedSlot<u16>, UnwrapIterImplFalse<UnalignedSlot<u16>>>(
-                    UnalignedSlot::<u16>::from_ptr(data),
-                    UnalignedSlot::<u16>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<u16>,
+                    { SlotBase::<UnalignedSlot<u16>, u16, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<u16>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<u16>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_INT16_ARRAY => {
@@ -501,36 +514,38 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_INT16_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_INT16_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<i16>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<i16>,
+                        _,
                         Option<unsafe fn(i16, i16) -> bool>,
                         UnalignedSlot<i16>,
-                        (),
+                        { SlotBase::<UnalignedSlot<i16>, i16, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<i16>>,
                     >(
-                        UnalignedSlot::<i16>::from_ptr(data),
-                        UnalignedSlot::<i16>::from_ptr(data.add(length)),
-                        Some(compare_num_i16),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_i16)
                     );
                 } else {
-                    sort_with_comp_2::<i16, Option<unsafe fn(i16, i16) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(i16, i16) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_i16),
                     );
                 }
             } else if EXTERNAL_INT16_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<i16, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<i16>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<i16>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<i16>, UnalignedSlot<i16>, UnwrapIterImplFalse<UnalignedSlot<i16>>>(
-                    UnalignedSlot::<i16>::from_ptr(data),
-                    UnalignedSlot::<i16>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<i16>,
+                    { SlotBase::<UnalignedSlot<i16>, i16, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<i16>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<i16>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_UINT32_ARRAY => {
@@ -543,36 +558,36 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_UINT32_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_UINT32_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<u32>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<u32>,
+                        _,
                         Option<unsafe fn(u32, u32) -> bool>,
                         UnalignedSlot<u32>,
-                        (),
+                        { SLOT_DATA_SIZE_U32 },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<u32>>,
                     >(
-                        UnalignedSlot::<u32>::from_ptr(data),
-                        UnalignedSlot::<u32>::from_ptr(data.add(length)),
-                        Some(compare_num_u32),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_u32)
                     );
                 } else {
-                    sort_with_comp_2::<u32, Option<unsafe fn(u32, u32) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(u32, u32) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_u32),
                     );
                 }
             } else if EXTERNAL_UINT32_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<u32, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<u32>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<u32>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<u32>, UnalignedSlot<u32>, UnwrapIterImplFalse<UnalignedSlot<u32>>>(
-                    UnalignedSlot::<u32>::from_ptr(data),
-                    UnalignedSlot::<u32>::from_ptr(data.add(length)),
+                sort::<_, UnalignedSlot<u32>, { SLOT_DATA_SIZE_U32 }, UnwrapIterImplFalse<UnalignedSlot<u32>>>(
+                    UnalignedSlot::from_ptr(data),
+                    UnalignedSlot::from_ptr(data.add(length)),
                 );
             } else {
-                sort_2::<u32>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_INT32_ARRAY => {
@@ -585,36 +600,38 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_INT32_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_INT32_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<i32>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<i32>,
+                        _,
                         Option<unsafe fn(i32, i32) -> bool>,
                         UnalignedSlot<i32>,
-                        (),
+                        { SlotBase::<UnalignedSlot<i32>, i32, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<i32>>,
                     >(
-                        UnalignedSlot::<i32>::from_ptr(data),
-                        UnalignedSlot::<i32>::from_ptr(data.add(length)),
-                        Some(compare_num_i32),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_i32)
                     );
                 } else {
-                    sort_with_comp_2::<i32, Option<unsafe fn(i32, i32) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(i32, i32) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_i32),
                     );
                 }
             } else if EXTERNAL_INT32_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<i32, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<i32>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<i32>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<i32>, UnalignedSlot<i32>, UnwrapIterImplFalse<UnalignedSlot<i32>>>(
-                    UnalignedSlot::<i32>::from_ptr(data),
-                    UnalignedSlot::<i32>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<i32>,
+                    { SlotBase::<UnalignedSlot<i32>, i32, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<i32>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<i32>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_BIG_UINT64_ARRAY => {
@@ -629,36 +646,38 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             {
                 if align_of::<usize>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<usize>,
+                        _,
                         Option<unsafe fn(usize, usize) -> bool>,
                         UnalignedSlot<usize>,
-                        (),
+                        { SLOT_DATA_SIZE_USIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<usize>>,
                     >(
-                        UnalignedSlot::<usize>::from_ptr(data),
-                        UnalignedSlot::<usize>::from_ptr(data.add(length)),
+                        UnalignedSlot::from_ptr(data),
+                        UnalignedSlot::from_ptr(data.add(length)),
                         Some(compare_num_usize),
                     );
                 } else {
-                    sort_with_comp_2::<usize, Option<unsafe fn(usize, usize) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(usize, usize) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_usize),
                     );
                 }
             } else if EXTERNAL_BIG_UINT64_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<usize, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<usize>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<usize>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<usize>, UnalignedSlot<usize>, UnwrapIterImplFalse<UnalignedSlot<usize>>>(
-                    UnalignedSlot::<usize>::from_ptr(data),
-                    UnalignedSlot::<usize>::from_ptr(data.add(length)),
+                sort::<_, UnalignedSlot<usize>, { SLOT_DATA_SIZE_USIZE }, UnwrapIterImplFalse<UnalignedSlot<usize>>>(
+                    UnalignedSlot::from_ptr(data),
+                    UnalignedSlot::from_ptr(data.add(length)),
                 );
             } else {
-                sort_2::<usize>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_BIGINT64_ARRAY => {
@@ -671,36 +690,40 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_BIGINT64_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_BIGINT64_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<isize>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<isize>,
+                        _,
                         Option<unsafe fn(isize, isize) -> bool>,
                         UnalignedSlot<isize>,
-                        (),
+                        { SlotBase::<UnalignedSlot<isize>, isize, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<isize>>,
                     >(
-                        UnalignedSlot::<isize>::from_ptr(data),
-                        UnalignedSlot::<isize>::from_ptr(data.add(length)),
+                        UnalignedSlot::from_ptr(data),
+                        UnalignedSlot::from_ptr(data.add(length)),
                         Some(compare_num_isize),
                     );
                 } else {
-                    sort_with_comp_2::<isize, Option<unsafe fn(isize, isize) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(isize, isize) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_isize),
                     );
                 }
             } else if EXTERNAL_BIGINT64_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<isize, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<isize>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<isize>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<isize>, UnalignedSlot<isize>, UnwrapIterImplFalse<UnalignedSlot<isize>>>(
-                    UnalignedSlot::<isize>::from_ptr(data),
-                    UnalignedSlot::<isize>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<isize>,
+                    { SlotBase::<UnalignedSlot<isize>, isize, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<isize>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<isize>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_UINT8_CLAMPED_ARRAY => {
@@ -715,36 +738,38 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             {
                 if align_of::<u8>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<u8>,
+                        _,
                         Option<unsafe fn(u8, u8) -> bool>,
                         UnalignedSlot<u8>,
-                        (),
+                        { SlotBase::<UnalignedSlot<u8>, u8, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<u8>>,
                     >(
-                        UnalignedSlot::<u8>::from_ptr(data),
-                        UnalignedSlot::<u8>::from_ptr(data.add(length)),
-                        Some(compare_num_u8),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_u8)
                     );
                 } else {
-                    sort_with_comp_2::<u8, Option<unsafe fn(u8, u8) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(u8, u8) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_u8),
                     );
                 }
             } else if EXTERNAL_UINT8_CLAMPED_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<u8, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<u8>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<u8>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<u8>, UnalignedSlot<u8>, UnwrapIterImplFalse<UnalignedSlot<u8>>>(
-                    UnalignedSlot::<u8>::from_ptr(data),
-                    UnalignedSlot::<u8>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<u8>,
+                    { SlotBase::<UnalignedSlot<u8>, u8, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<u8>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<u8>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_FLOAT32_ARRAY => {
@@ -757,36 +782,38 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_FLOAT32_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_FLOAT32_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<f32>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<f32>,
+                        _,
                         Option<unsafe fn(f32, f32) -> bool>,
                         UnalignedSlot<f32>,
-                        (),
+                        { SlotBase::<UnalignedSlot<f32>, f32, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<f32>>,
                     >(
-                        UnalignedSlot::<f32>::from_ptr(data),
-                        UnalignedSlot::<f32>::from_ptr(data.add(length)),
-                        Some(compare_num_f32),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_f32)
                     );
                 } else {
-                    sort_with_comp_2::<f32, Option<unsafe fn(f32, f32) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(f32, f32) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_f32),
                     );
                 }
             } else if EXTERNAL_FLOAT32_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<f32, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<f32>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<f32>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<f32>, UnalignedSlot<f32>, UnwrapIterImplFalse<UnalignedSlot<f32>>>(
-                    UnalignedSlot::<f32>::from_ptr(data),
-                    UnalignedSlot::<f32>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<f32>,
+                    { SlotBase::<UnalignedSlot<f32>, f32, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<f32>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<f32>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_FLOAT64_ARRAY => {
@@ -799,36 +826,38 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_FLOAT64_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_FLOAT64_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<f64>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<f64>,
+                        _,
                         Option<unsafe fn(f64, f64) -> bool>,
                         UnalignedSlot<f64>,
-                        (),
+                        { SlotBase::<UnalignedSlot<f64>, f64, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<f64>>,
                     >(
-                        UnalignedSlot::<f64>::from_ptr(data),
-                        UnalignedSlot::<f64>::from_ptr(data.add(length)),
-                        Some(compare_num_f64),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_f64)
                     );
                 } else {
-                    sort_with_comp_2::<f64, Option<unsafe fn(f64, f64) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(f64, f64) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_f64),
                     );
                 }
             } else if EXTERNAL_FLOAT64_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<f64, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<f64>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<f64>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<f64>, UnalignedSlot<f64>, UnwrapIterImplFalse<UnalignedSlot<f64>>>(
-                    UnalignedSlot::<f64>::from_ptr(data),
-                    UnalignedSlot::<f64>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<f64>,
+                    { SlotBase::<UnalignedSlot<f64>, f64, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<f64>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<f64>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         EXTERNAL_FLOAT16_ARRAY => {
@@ -841,41 +870,45 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
             if EXTERNAL_FLOAT16_ARRAY == EXTERNAL_FLOAT64_ARRAY || EXTERNAL_FLOAT16_ARRAY == EXTERNAL_FLOAT32_ARRAY {
                 if align_of::<u16>() > TAGGED_SIZE as usize {
                     sort_with_comp::<
-                        UnalignedSlot<u16>,
+                        _,
                         Option<unsafe fn(u16, u16) -> bool>,
                         UnalignedSlot<u16>,
-                        (),
+                        { SlotBase::<UnalignedSlot<u16>, u16, 1>::SLOT_DATA_SIZE },
+                        _,
                         UnwrapIterImplFalse<UnalignedSlot<u16>>,
                     >(
-                        UnalignedSlot::<u16>::from_ptr(data),
-                        UnalignedSlot::<u16>::from_ptr(data.add(length)),
-                        Some(compare_num_u16),
+                        UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)), Some(compare_num_u16)
                     );
                 } else {
-                    sort_with_comp_2::<u16, Option<unsafe fn(u16, u16) -> bool>>(
+                    sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                         data,
                         data.add(length),
                         Some(compare_num_u16),
                     );
                 }
             } else if EXTERNAL_FLOAT16_ARRAY == EXTERNAL_FLOAT16_ARRAY {
-                sort_with_comp_2::<u16, Option<unsafe fn(u16, u16) -> bool>>(
+                rt::dcheck!(align_of::<u16>() <= TAGGED_SIZE as usize);
+                sort_with_comp_ptr::<Option<unsafe fn(u16, u16) -> bool>, _>(
                     data,
                     data.add(length),
                     Some(less_than_float16_raw_bits),
                 );
             } else if align_of::<u16>() > TAGGED_SIZE as usize {
-                sort::<UnalignedSlot<u16>, UnalignedSlot<u16>, UnwrapIterImplFalse<UnalignedSlot<u16>>>(
-                    UnalignedSlot::<u16>::from_ptr(data),
-                    UnalignedSlot::<u16>::from_ptr(data.add(length)),
-                );
+                sort::<
+                    _,
+                    UnalignedSlot<u16>,
+                    { SlotBase::<UnalignedSlot<u16>, u16, 1>::SLOT_DATA_SIZE },
+                    UnwrapIterImplFalse<UnalignedSlot<u16>>,
+                >(UnalignedSlot::from_ptr(data), UnalignedSlot::from_ptr(data.add(length)));
             } else {
-                sort_2::<u16>(data, data.add(length));
+                sort_2(data, data.add(length));
             }
         }
         _ => {}
     }
     if copy_data {
+        rt::dcheck!(!data_copy_ptr.is_null());
+        // DCHECK_NE(array_copy.is_null(), offheap_copy.empty());
         relaxed_memcpy(
             JSTypedArray::data_ptr(array.arrow().arrow().arrow()) as *mut i8,
             data_copy_ptr as *const i8,
@@ -886,6 +919,8 @@ pub unsafe fn runtime_typed_array_sort_fast_impl(args: RuntimeArguments, isolate
 }
 
 pub unsafe fn runtime_typed_array_set(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_typed_array_set_impl(args, isolate).base.ptr()
 }
@@ -893,8 +928,9 @@ pub unsafe fn runtime_typed_array_set(args_length: i32, args_object: *mut usize,
 #[inline(always)]
 pub unsafe fn runtime_typed_array_set_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle::<JSTypedArray>::from_handle(args.at::<JSTypedArray>(0));
-    let source = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
+    // DCHECK_EQ(4, args.length());
+    let target = DirectHandle::from_handle(args.at::<JSTypedArray>(0));
+    let source = DirectHandle::from_handle(args.at::<JSAny>(1));
     let mut length: usize = 0;
     check!(try_number_to_size(args.index(2), &raw mut length), c"TryNumberToSize(args[2], &length)");
     let mut offset: usize = 0;
@@ -904,7 +940,7 @@ pub unsafe fn runtime_typed_array_set_impl(args: RuntimeArguments, isolate: *mut
         accessor,
         isolate,
         source,
-        DirectHandle::<JSObject>::from_direct_handle_js_typed_array(target),
+        DirectHandle::from_direct_handle_js_typed_array(target),
         length,
         offset,
     )
@@ -915,6 +951,8 @@ pub unsafe fn runtime_array_buffer_max_byte_length(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_buffer_max_byte_length_impl(args, isolate).base.ptr()
 }

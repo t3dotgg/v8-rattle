@@ -4,6 +4,7 @@
 //
 // From test/unittests/strings/char-predicates-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrCharPredicatesTestIdentifierPartTest, UniquePtrCharPredicatesTestIdentifierStartTest,
     UniquePtrCharPredicatesTestSupplementaryPlaneIdentifiersTest,
@@ -16,7 +17,7 @@ use crate::src::strings::char_predicates::{
     is_identifier_part, is_identifier_start, is_white_space, is_white_space_or_line_terminator,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_2, expect_true_4,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_2, expect_true_3, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -42,7 +43,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(9)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(9)),
                     expected_result: true
                 }
             );
@@ -58,7 +59,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         14,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -77,7 +78,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x000B)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x000B)),
                     expected_result: true
                 }
             );
@@ -93,7 +94,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         15,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -112,7 +113,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x000C)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x000C)),
                     expected_result: true
                 }
             );
@@ -128,7 +129,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         16,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -147,7 +148,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(b' ' as u32)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(b' ' as u32)),
                     expected_result: true
                 }
             );
@@ -163,7 +164,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         17,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -182,7 +183,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x00A0)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x00A0)),
                     expected_result: true
                 }
             );
@@ -198,7 +199,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         18,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -217,7 +218,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x1680)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x1680)),
                     expected_result: true
                 }
             );
@@ -233,7 +234,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         19,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -252,7 +253,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x2000)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x2000)),
                     expected_result: true
                 }
             );
@@ -268,7 +269,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         20,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -287,7 +288,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x2007)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x2007)),
                     expected_result: true
                 }
             );
@@ -303,7 +304,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         21,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -322,7 +323,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x202F)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x202F)),
                     expected_result: true
                 }
             );
@@ -338,7 +339,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         22,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -357,7 +358,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x205F)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x205F)),
                     expected_result: true
                 }
             );
@@ -373,7 +374,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         23,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -392,7 +393,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x3000)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x3000)),
                     expected_result: true
                 }
             );
@@ -408,7 +409,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         24,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -427,7 +428,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0xFEFF)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0xFEFF)),
                     expected_result: true
                 }
             );
@@ -443,7 +444,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         25,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -462,7 +463,7 @@ impl CharPredicatesTestWhiteSpaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space(0x180E)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space(0x180E)),
                     expected_result: false
                 }
             );
@@ -478,7 +479,7 @@ impl CharPredicatesTestWhiteSpaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         26,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -501,12 +502,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WhiteSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -524,10 +525,7 @@ pub unsafe fn start_test_info() {
                 13,
             ),
             UniquePtrCharPredicatesTestWhiteSpaceTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CharPredicatesTestWhiteSpaceTest>,
-                    UniquePtrCharPredicatesTestWhiteSpaceTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCharPredicatesTestWhiteSpaceTest>(
                     TestFactoryImpl::<CharPredicatesTestWhiteSpaceTest>::new_char_predicates_test_white_space_test(),
                 ))
                 .0,
@@ -562,7 +560,7 @@ pub static CHAR_PREDICATES_TEST_WHITE_SPACE_TEST_VTABLE: rt::Const<(
     rt::VTable<CharPredicatesTestWhiteSpaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CharPredicatesTestWhiteSpaceTestVtable {
         destroy: CharPredicatesTestWhiteSpaceTest::destroy,
         delete: |p0| unsafe {
@@ -588,7 +586,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(9)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(9)),
                     expected_result: true
                 }
             );
@@ -604,7 +602,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         30,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -623,7 +621,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x000B)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x000B)),
                     expected_result: true
                 }
             );
@@ -639,7 +637,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         31,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -658,7 +656,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x000C)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x000C)),
                     expected_result: true
                 }
             );
@@ -674,7 +672,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -693,7 +691,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(b' ' as u32)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(b' ' as u32)),
                     expected_result: true
                 }
             );
@@ -709,7 +707,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         33,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -728,7 +726,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x00A0)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x00A0)),
                     expected_result: true
                 }
             );
@@ -744,7 +742,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         34,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -763,7 +761,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x1680)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x1680)),
                     expected_result: true
                 }
             );
@@ -779,7 +777,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -798,7 +796,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x2000)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x2000)),
                     expected_result: true
                 }
             );
@@ -814,7 +812,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         36,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -833,7 +831,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x2007)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x2007)),
                     expected_result: true
                 }
             );
@@ -849,7 +847,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         37,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -868,7 +866,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x202F)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x202F)),
                     expected_result: true
                 }
             );
@@ -884,7 +882,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         38,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -903,7 +901,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x205F)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x205F)),
                     expected_result: true
                 }
             );
@@ -919,7 +917,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         39,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -938,7 +936,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0xFEFF)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0xFEFF)),
                     expected_result: true
                 }
             );
@@ -954,7 +952,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         40,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -974,7 +972,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x000A)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x000A)),
                     expected_result: true
                 }
             );
@@ -990,7 +988,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         42,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1009,7 +1007,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x000D)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x000D)),
                     expected_result: true
                 }
             );
@@ -1025,7 +1023,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1044,7 +1042,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x2028)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x2028)),
                     expected_result: true
                 }
             );
@@ -1060,7 +1058,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         44,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1079,7 +1077,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x2029)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x2029)),
                     expected_result: true
                 }
             );
@@ -1095,7 +1093,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         45,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1114,7 +1112,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_white_space_or_line_terminator(0x180E)),
+                    assertion_result: AssertionResult::from_bool_2(is_white_space_or_line_terminator(0x180E)),
                     expected_result: false
                 }
             );
@@ -1130,7 +1128,7 @@ impl CharPredicatesTestWhiteSpaceOrLineTerminatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         46,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1153,7 +1151,7 @@ pub static CHAR_PREDICATES_TEST_WHITE_SPACE_OR_LINE_TERMINATOR_TEST_TEST_INFO: r
 
 pub unsafe fn start_char_predicates_test_white_space_or_line_terminator_test_test_info() {
     *CHAR_PREDICATES_TEST_WHITE_SPACE_OR_LINE_TERMINATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WhiteSpaceOrLineTerminator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 29)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 29), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 29), UniquePtrCharPredicatesTestWhiteSpaceOrLineTerminatorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CharPredicatesTestWhiteSpaceOrLineTerminatorTest>, UniquePtrCharPredicatesTestWhiteSpaceOrLineTerminatorTest>(TestFactoryImpl::<CharPredicatesTestWhiteSpaceOrLineTerminatorTest>::new_char_predicates_test_white_space_or_line_terminator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WhiteSpaceOrLineTerminator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 29)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 29), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 29), UniquePtrCharPredicatesTestWhiteSpaceOrLineTerminatorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCharPredicatesTestWhiteSpaceOrLineTerminatorTest>(TestFactoryImpl::<CharPredicatesTestWhiteSpaceOrLineTerminatorTest>::new_char_predicates_test_white_space_or_line_terminator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1183,7 +1181,7 @@ pub static CHAR_PREDICATES_TEST_WHITE_SPACE_OR_LINE_TERMINATOR_TEST_VTABLE: rt::
     rt::VTable<CharPredicatesTestWhiteSpaceOrLineTerminatorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CharPredicatesTestWhiteSpaceOrLineTerminatorTestVtable {
         destroy: CharPredicatesTestWhiteSpaceOrLineTerminatorTest::destroy,
         delete: |p0| unsafe {
@@ -1209,7 +1207,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(b'$' as u32)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(b'$' as u32)),
                     expected_result: true
                 }
             );
@@ -1225,7 +1223,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         50,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1244,7 +1242,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(b'_' as u32)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(b'_' as u32)),
                     expected_result: true
                 }
             );
@@ -1260,7 +1258,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         51,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1275,7 +1273,7 @@ impl CharPredicatesTestIdentifierStartTest {
                 }
             }
         }
-        expect_true_4!(
+        expect_true_3!(
             is_identifier_start(92),
             c"../../test/unittests/strings/char-predicates-unittest.cc",
             c"IsIdentifierStart('\\\\')"
@@ -1288,7 +1286,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x1885)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x1885)),
                     expected_result: true
                 }
             );
@@ -1304,7 +1302,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         58,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1323,7 +1321,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x1886)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x1886)),
                     expected_result: true
                 }
             );
@@ -1339,7 +1337,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         59,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1358,7 +1356,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x2118)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x2118)),
                     expected_result: true
                 }
             );
@@ -1374,7 +1372,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         60,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1393,7 +1391,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x212E)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x212E)),
                     expected_result: true
                 }
             );
@@ -1409,7 +1407,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         61,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1428,7 +1426,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x309B)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x309B)),
                     expected_result: true
                 }
             );
@@ -1444,7 +1442,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         62,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1463,7 +1461,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x309C)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x309C)),
                     expected_result: true
                 }
             );
@@ -1479,7 +1477,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         63,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1500,7 +1498,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x2E2F)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x2E2F)),
                     expected_result: false
                 }
             );
@@ -1516,7 +1514,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         67,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1537,7 +1535,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x08B3)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x08B3)),
                     expected_result: true
                 }
             );
@@ -1553,7 +1551,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         72,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1572,7 +1570,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x0AF9)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x0AF9)),
                     expected_result: true
                 }
             );
@@ -1588,7 +1586,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         73,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1607,7 +1605,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x13F8)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x13F8)),
                     expected_result: true
                 }
             );
@@ -1623,7 +1621,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         74,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1642,7 +1640,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x9FCD)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x9FCD)),
                     expected_result: true
                 }
             );
@@ -1658,7 +1656,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         75,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1677,7 +1675,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0xAB60)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0xAB60)),
                     expected_result: true
                 }
             );
@@ -1693,7 +1691,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         76,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1712,7 +1710,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x10CC0)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x10CC0)),
                     expected_result: true
                 }
             );
@@ -1728,7 +1726,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         77,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1747,7 +1745,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x108E0)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x108E0)),
                     expected_result: true
                 }
             );
@@ -1763,7 +1761,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         78,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1782,7 +1780,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x2B820)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x2B820)),
                     expected_result: true
                 }
             );
@@ -1798,7 +1796,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         79,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1820,7 +1818,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x1C80)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x1C80)),
                     expected_result: true
                 }
             );
@@ -1836,7 +1834,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         84,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1855,7 +1853,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x104DB)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x104DB)),
                     expected_result: true
                 }
             );
@@ -1871,7 +1869,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         85,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1890,7 +1888,7 @@ impl CharPredicatesTestIdentifierStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x1E922)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x1E922)),
                     expected_result: true
                 }
             );
@@ -1906,7 +1904,7 @@ impl CharPredicatesTestIdentifierStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         86,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1928,7 +1926,7 @@ pub static CHAR_PREDICATES_TEST_IDENTIFIER_START_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_char_predicates_test_identifier_start_test_test_info() {
     *CHAR_PREDICATES_TEST_IDENTIFIER_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdentifierStart".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 49), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 49), UniquePtrCharPredicatesTestIdentifierStartTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CharPredicatesTestIdentifierStartTest>, UniquePtrCharPredicatesTestIdentifierStartTest>(TestFactoryImpl::<CharPredicatesTestIdentifierStartTest>::new_char_predicates_test_identifier_start_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdentifierStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 49), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 49), UniquePtrCharPredicatesTestIdentifierStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCharPredicatesTestIdentifierStartTest>(TestFactoryImpl::<CharPredicatesTestIdentifierStartTest>::new_char_predicates_test_identifier_start_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1958,7 +1956,7 @@ pub static CHAR_PREDICATES_TEST_IDENTIFIER_START_TEST_VTABLE: rt::Const<(
     rt::VTable<CharPredicatesTestIdentifierStartTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CharPredicatesTestIdentifierStartTestVtable {
         destroy: CharPredicatesTestIdentifierStartTest::destroy,
         delete: |p0| unsafe {
@@ -1984,7 +1982,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(b'$' as u32)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(b'$' as u32)),
                     expected_result: true
                 }
             );
@@ -2000,7 +1998,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         91,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2019,7 +2017,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(b'_' as u32)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(b'_' as u32)),
                     expected_result: true
                 }
             );
@@ -2035,7 +2033,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         92,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2054,7 +2052,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(92)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(92)),
                     expected_result: true
                 }
             );
@@ -2070,7 +2068,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         93,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2089,7 +2087,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x200C)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x200C)),
                     expected_result: true
                 }
             );
@@ -2105,7 +2103,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         94,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2124,7 +2122,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x200D)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x200D)),
                     expected_result: true
                 }
             );
@@ -2140,7 +2138,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         95,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2161,7 +2159,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x08B3)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x08B3)),
                     expected_result: true
                 }
             );
@@ -2177,7 +2175,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         100,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2196,7 +2194,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x0AF9)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x0AF9)),
                     expected_result: true
                 }
             );
@@ -2212,7 +2210,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         101,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2231,7 +2229,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x13F8)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x13F8)),
                     expected_result: true
                 }
             );
@@ -2247,7 +2245,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         102,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2266,7 +2264,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x9FCD)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x9FCD)),
                     expected_result: true
                 }
             );
@@ -2282,7 +2280,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         103,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2301,7 +2299,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0xAB60)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0xAB60)),
                     expected_result: true
                 }
             );
@@ -2317,7 +2315,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         104,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2336,7 +2334,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x10CC0)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x10CC0)),
                     expected_result: true
                 }
             );
@@ -2352,7 +2350,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2367,46 +2365,16 @@ impl CharPredicatesTestIdentifierPartTest {
                 }
             }
         }
+        expect_true_4!(
+            is_identifier_part(0x108E0),
+            c"../../test/unittests/strings/char-predicates-unittest.cc",
+            c"IsIdentifierPart(0x108E0)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x108E0)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
-                        106,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsIdentifierPart(0x108E0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x2B820)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x2B820)),
                     expected_result: true
                 }
             );
@@ -2422,7 +2390,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         107,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2443,7 +2411,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x08E3)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x08E3)),
                     expected_result: true
                 }
             );
@@ -2459,7 +2427,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2478,7 +2446,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0xA69E)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0xA69E)),
                     expected_result: true
                 }
             );
@@ -2494,7 +2462,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         112,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2513,7 +2481,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x11730)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x11730)),
                     expected_result: true
                 }
             );
@@ -2529,7 +2497,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         113,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2550,7 +2518,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1C80)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1C80)),
                     expected_result: true
                 }
             );
@@ -2566,7 +2534,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         117,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2585,7 +2553,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x104DB)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x104DB)),
                     expected_result: true
                 }
             );
@@ -2601,7 +2569,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         118,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2620,7 +2588,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1E922)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1E922)),
                     expected_result: true
                 }
             );
@@ -2636,7 +2604,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         119,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2657,7 +2625,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x08D4)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x08D4)),
                     expected_result: true
                 }
             );
@@ -2673,7 +2641,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         123,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2692,7 +2660,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1DFB)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1DFB)),
                     expected_result: true
                 }
             );
@@ -2708,7 +2676,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2727,7 +2695,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0xA8C5)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0xA8C5)),
                     expected_result: true
                 }
             );
@@ -2743,7 +2711,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2762,7 +2730,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x11450)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x11450)),
                     expected_result: true
                 }
             );
@@ -2778,7 +2746,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         126,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2802,7 +2770,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1885)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1885)),
                     expected_result: true
                 }
             );
@@ -2818,7 +2786,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2842,7 +2810,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x2118)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x2118)),
                     expected_result: true
                 }
             );
@@ -2858,7 +2826,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         136,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2877,7 +2845,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x212E)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x212E)),
                     expected_result: true
                 }
             );
@@ -2893,7 +2861,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2912,7 +2880,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x309B)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x309B)),
                     expected_result: true
                 }
             );
@@ -2928,7 +2896,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2947,7 +2915,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x309C)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x309C)),
                     expected_result: true
                 }
             );
@@ -2963,7 +2931,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         139,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2983,7 +2951,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x00B7)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x00B7)),
                     expected_result: true
                 }
             );
@@ -2999,7 +2967,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         142,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3018,7 +2986,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x0387)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x0387)),
                     expected_result: true
                 }
             );
@@ -3034,7 +3002,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         143,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3053,7 +3021,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1369)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1369)),
                     expected_result: true
                 }
             );
@@ -3069,7 +3037,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         144,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3088,7 +3056,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1370)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1370)),
                     expected_result: true
                 }
             );
@@ -3104,7 +3072,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         145,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3123,7 +3091,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1371)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1371)),
                     expected_result: true
                 }
             );
@@ -3139,7 +3107,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         146,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3158,7 +3126,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x19DA)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x19DA)),
                     expected_result: true
                 }
             );
@@ -3174,7 +3142,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         147,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3195,7 +3163,7 @@ impl CharPredicatesTestIdentifierPartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x2E2F)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x2E2F)),
                     expected_result: false
                 }
             );
@@ -3211,7 +3179,7 @@ impl CharPredicatesTestIdentifierPartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         151,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3233,7 +3201,7 @@ pub static CHAR_PREDICATES_TEST_IDENTIFIER_PART_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_char_predicates_test_identifier_part_test_test_info() {
     *CHAR_PREDICATES_TEST_IDENTIFIER_PART_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdentifierPart".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 90), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 90), UniquePtrCharPredicatesTestIdentifierPartTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CharPredicatesTestIdentifierPartTest>, UniquePtrCharPredicatesTestIdentifierPartTest>(TestFactoryImpl::<CharPredicatesTestIdentifierPartTest>::new_char_predicates_test_identifier_part_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdentifierPart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 90), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 90), UniquePtrCharPredicatesTestIdentifierPartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCharPredicatesTestIdentifierPartTest>(TestFactoryImpl::<CharPredicatesTestIdentifierPartTest>::new_char_predicates_test_identifier_part_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3263,7 +3231,7 @@ pub static CHAR_PREDICATES_TEST_IDENTIFIER_PART_TEST_VTABLE: rt::Const<(
     rt::VTable<CharPredicatesTestIdentifierPartTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CharPredicatesTestIdentifierPartTestVtable {
         destroy: CharPredicatesTestIdentifierPartTest::destroy,
         delete: |p0| unsafe {
@@ -3290,7 +3258,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x10403)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x10403)),
                     expected_result: true
                 }
             );
@@ -3306,7 +3274,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         157,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3325,7 +3293,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x10403)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x10403)),
                     expected_result: true
                 }
             );
@@ -3341,7 +3309,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         158,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3360,7 +3328,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x1043C)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x1043C)),
                     expected_result: true
                 }
             );
@@ -3376,7 +3344,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         159,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3395,7 +3363,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1043C)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1043C)),
                     expected_result: true
                 }
             );
@@ -3411,7 +3379,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         160,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3430,7 +3398,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x16F9C)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x16F9C)),
                     expected_result: true
                 }
             );
@@ -3446,7 +3414,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         161,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3465,7 +3433,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x16F9C)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x16F9C)),
                     expected_result: true
                 }
             );
@@ -3481,7 +3449,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         162,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3500,7 +3468,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x10048)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x10048)),
                     expected_result: true
                 }
             );
@@ -3516,7 +3484,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         163,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3535,7 +3503,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x10048)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x10048)),
                     expected_result: true
                 }
             );
@@ -3551,7 +3519,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         164,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3570,7 +3538,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x1014D)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x1014D)),
                     expected_result: true
                 }
             );
@@ -3586,7 +3554,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         165,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3605,7 +3573,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1014D)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1014D)),
                     expected_result: true
                 }
             );
@@ -3621,7 +3589,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         166,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3642,7 +3610,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x108E0)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x108E0)),
                     expected_result: true
                 }
             );
@@ -3658,7 +3626,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         170,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3677,7 +3645,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x10C80)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x10C80)),
                     expected_result: true
                 }
             );
@@ -3693,7 +3661,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         171,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3713,7 +3681,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x101FD)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x101FD)),
                     expected_result: false
                 }
             );
@@ -3729,7 +3697,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         174,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3748,7 +3716,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x101FD)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x101FD)),
                     expected_result: true
                 }
             );
@@ -3764,7 +3732,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         175,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3783,7 +3751,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x11002)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x11002)),
                     expected_result: false
                 }
             );
@@ -3799,7 +3767,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         176,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3818,7 +3786,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x11002)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x11002)),
                     expected_result: true
                 }
             );
@@ -3834,7 +3802,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         177,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3853,7 +3821,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x104A9)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x104A9)),
                     expected_result: false
                 }
             );
@@ -3869,7 +3837,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         178,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3888,7 +3856,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x104A9)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x104A9)),
                     expected_result: true
                 }
             );
@@ -3904,7 +3872,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         179,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3924,7 +3892,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x10111)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x10111)),
                     expected_result: false
                 }
             );
@@ -3940,7 +3908,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         182,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3959,7 +3927,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x10111)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x10111)),
                     expected_result: false
                 }
             );
@@ -3975,7 +3943,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         183,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3994,7 +3962,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_start(0x1F4A9)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_start(0x1F4A9)),
                     expected_result: false
                 }
             );
@@ -4010,7 +3978,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         184,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4029,7 +3997,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_identifier_part(0x1F4A9)),
+                    assertion_result: AssertionResult::from_bool_2(is_identifier_part(0x1F4A9)),
                     expected_result: false
                 }
             );
@@ -4045,7 +4013,7 @@ impl CharPredicatesTestSupplementaryPlaneIdentifiersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/strings/char-predicates-unittest.cc"),
                         185,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4068,40 +4036,7 @@ pub static CHAR_PREDICATES_TEST_SUPPLEMENTARY_PLANE_IDENTIFIERS_TEST_TEST_INFO: 
 
 pub unsafe fn start_char_predicates_test_supplementary_plane_identifiers_test_test_info() {
     *CHAR_PREDICATES_TEST_SUPPLEMENTARY_PLANE_IDENTIFIERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SupplementaryPlaneIdentifiers".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                155,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                155,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                155,
-            ),
-            UniquePtrCharPredicatesTestSupplementaryPlaneIdentifiersTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CharPredicatesTestSupplementaryPlaneIdentifiersTest>,
-                    UniquePtrCharPredicatesTestSupplementaryPlaneIdentifiersTest,
-                >(TestFactoryImpl::<
-                    CharPredicatesTestSupplementaryPlaneIdentifiersTest,
-                >::new_char_predicates_test_supplementary_plane_identifiers_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SupplementaryPlaneIdentifiers".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 155), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(), 155), UniquePtrCharPredicatesTestSupplementaryPlaneIdentifiersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCharPredicatesTestSupplementaryPlaneIdentifiersTest>(TestFactoryImpl::<CharPredicatesTestSupplementaryPlaneIdentifiersTest>::new_char_predicates_test_supplementary_plane_identifiers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4132,7 +4067,7 @@ pub static CHAR_PREDICATES_TEST_SUPPLEMENTARY_PLANE_IDENTIFIERS_TEST_VTABLE: rt:
     rt::VTable<CharPredicatesTestSupplementaryPlaneIdentifiersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CharPredicatesTestSupplementaryPlaneIdentifiersTestVtable {
         destroy: CharPredicatesTestSupplementaryPlaneIdentifiersTest::destroy,
         delete: |p0| unsafe {

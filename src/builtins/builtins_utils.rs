@@ -14,7 +14,6 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::objects::union::JSAny;
 
@@ -29,24 +28,29 @@ impl BuiltinArguments {
     #[inline]
     pub unsafe fn new(length: i32, arguments: *mut usize) -> Self {
         // Check we have at least the receiver.
+        // DCHECK_LE(1, this->length());
+        // DCHECK(Tagged<Object>((*at(0)).ptr()).is_object());
         Self { base: JavaScriptArguments::new(length, arguments) }
     }
 
     /// Zero index states for receiver.
     #[inline]
+    // DCHECK_LT(index, length());
     pub unsafe fn index(self, index: i32) -> TaggedObject {
-        TaggedObject::with_o(*self.base.address_of_arg_at(index.wrapping_add(Self::ARGS_INDEX)))
+        TaggedObject::with_usize(*self.base.address_of_arg_at(index.wrapping_add(Self::ARGS_INDEX)))
     }
 
     /// Zero index states for receiver.
     #[inline]
+    // DCHECK_LT(index, length());
     pub unsafe fn at<S: Copy>(self, index: i32) -> Handle<S> {
-        Handle::<S>::with_location(self.base.address_of_arg_at(index.wrapping_add(Self::ARGS_INDEX)))
+        Handle::with_location(self.base.address_of_arg_at(index.wrapping_add(Self::ARGS_INDEX)))
     }
 
     /// Zero index states for receiver.
     #[inline]
     pub unsafe fn set_at(this: *mut Self, index: i32, value: TaggedObject) {
+        rt::dcheck!(index < (*this).length());
         *(*this).base.address_of_arg_at(index.wrapping_add(Self::ARGS_INDEX)) = value.base.ptr();
     }
 
@@ -103,8 +107,8 @@ impl BuiltinArguments {
     #[inline]
     pub unsafe fn at_or_undefined(self, isolate: *mut Isolate, index: i32) -> Handle<Object> {
         if index >= self.length() {
-            return Handle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            return Handle::from_handle(FactoryBase::<Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ));
         }
         self.at::<Object>(index)
@@ -112,18 +116,16 @@ impl BuiltinArguments {
 
     #[inline]
     pub unsafe fn receiver(self) -> Handle<JSAny> {
-        Handle::<JSAny>::with_location(self.base.address_of_arg_at(Self::RECEIVER_INDEX))
+        Handle::with_location(self.base.address_of_arg_at(Self::RECEIVER_INDEX))
     }
 
     #[inline]
     pub unsafe fn target(self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_location(self.base.address_of_arg_at(Self::TARGET_INDEX))
+        Handle::with_location(self.base.address_of_arg_at(Self::TARGET_INDEX))
     }
 
     #[inline]
     pub unsafe fn new_target(self) -> Handle<HeapObject> {
-        Handle::<HeapObject>::from_handle::<JSFunction>(Handle::<JSFunction>::with_location(
-            self.base.address_of_arg_at(Self::NEW_TARGET_INDEX),
-        ))
+        Handle::from_handle(Handle::<JSFunction>::with_location(self.base.address_of_arg_at(Self::NEW_TARGET_INDEX)))
     }
 }

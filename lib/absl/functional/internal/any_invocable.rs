@@ -16,11 +16,12 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/any_invocable.h
 
+use std::marker::PhantomData;
 use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphFuzzTest;
 use crate::lib::absl::functional::any_invocable::{Construct, Destroy, New};
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::types::span::Span;
-use crate::lib::functional::{invoke_5, invoke_8, invoke_move};
+use crate::lib::functional::{invoke_4, invoke_8, invoke_move};
 use crate::lib::memory::{allocator, default_delete, unique_ptr, unique_ptr_2};
 use crate::lib::new::launder;
 use crate::lib::string::string;
@@ -119,32 +120,18 @@ where
             T2_7,
         >,
 {
-    invoke_5::<
-        GetFuzzTestFuzzerFactoryClosure<T, U, V, W>,
-        *const FuzzTest,
-        unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>,
-        X,
-        Y,
-        Z,
-        T2,
-        T2_2,
-        T2_3,
-        T2_4,
-        T2_5,
-        T2_6,
-        T2_7,
-    >(f, args)
+    invoke_4::<_, _, _, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6, T2_7>(f, args)
 }
 
 pub unsafe fn invoke_r_2<F: Copy>(f: *mut F)
 where
     F: Call_2,
 {
-    invoke_8::<F>(f);
+    invoke_8(f);
 }
 
 pub unsafe fn invoke_r_runtime_closure(f: *const RuntimeClosure, args: string_view, args_2: Span<string>) {
-    invoke_move::<*const RuntimeClosure, string_view, Span<string>>(f, args, args_2);
+    invoke_move(f, args, args_2);
 }
 
 /// A discriminator when calling the "manager" function that describes operation
@@ -224,12 +211,12 @@ pub unsafe fn local_manager_trivial(p1: FunctionToCall, from: *mut TypeErasedSta
 /// qualifiers that must be used when calling the function.
 pub unsafe fn local_invoker_run_in_unit_test_mode_closure(state: *mut TypeErasedState) {
     let f = object_in_local_storage::<RunInUnitTestModeClosure>(state);
-    invoke_r_2::<RunInUnitTestModeClosure>(f);
+    invoke_r_2(f);
 }
 
 pub unsafe fn local_invoker_run_one_input_closure(state: *mut TypeErasedState) {
     let f = object_in_local_storage::<RunOneInputClosure>(state);
-    invoke_r_2::<RunOneInputClosure>(f);
+    invoke_r_2(f);
 }
 
 pub unsafe fn local_invoker_plain(p0: *mut TypeErasedState, p1: *mut string_view, p2: *mut Span<string>) {
@@ -275,7 +262,7 @@ pub unsafe fn remote_manager_nontrivial_2<T: Copy, U: Copy, V: Copy>(
         }
         function_to_call::DISPOSE => {
             if !((*from).remote.target as *mut GetFuzzTestFuzzerFactoryClosure<T, U, rt::MemberFn, V>).is_null() {
-                GetFuzzTestFuzzerFactoryClosure::<T, U, rt::MemberFn, V>::destroy_2(
+                GetFuzzTestFuzzerFactoryClosure::destroy_2(
                     (*from).remote.target as *mut GetFuzzTestFuzzerFactoryClosure<T, U, rt::MemberFn, V>,
                 );
                 rt::operator_delete((*from).remote.target);
@@ -300,7 +287,7 @@ pub unsafe fn remote_manager_nontrivial<T: Copy, U: Copy, V: Copy, W: Copy>(
         }
         function_to_call::DISPOSE => {
             if !((*from).remote.target as *mut GetFuzzTestFuzzerFactoryClosure<T, U, V, W>).is_null() {
-                GetFuzzTestFuzzerFactoryClosure::<T, U, V, W>::destroy(
+                GetFuzzTestFuzzerFactoryClosure::destroy(
                     (*from).remote.target as *mut GetFuzzTestFuzzerFactoryClosure<T, U, V, W>,
                 );
                 rt::operator_delete((*from).remote.target);
@@ -1023,7 +1010,7 @@ pub unsafe fn remote_invoker_fuzz_test_fuzzer_8(
 
 pub unsafe fn remote_invoker_void(state: *mut TypeErasedState) {
     let f = (*state).remote.target as *mut RunInFuzzingModeClosure;
-    invoke_r_2::<RunInFuzzingModeClosure>(f);
+    invoke_r_2(f);
 }
 
 /// A constructor name-tag used with CoreImpl (below) to request the
@@ -1034,7 +1021,7 @@ pub unsafe fn remote_invoker_void(state: *mut TypeErasedState) {
 #[derive(Clone, Copy)]
 pub struct TypedConversionConstruct<QualDecayedTRef> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<QualDecayedTRef>,
+    pub _of: PhantomData<QualDecayedTRef>,
 }
 
 // A std::unique_ptr deleter that deletes memory allocated via ::operator new.
@@ -1149,10 +1136,9 @@ impl CoreImpl<unsafe fn(*mut TypeErasedState)> {
     ) {
         {
             // unique_ptr is used for exception-safety in case construction throws.
-            rt::scoped!(unique_ptr_2<(), TrivialDeleter, rt::c_void>, uninitialized_target = unique_ptr_2::<(), TrivialDeleter, rt::c_void>::with_p_move(rt::operator_new(size_of::<RunInFuzzingModeClosure>()), TrivialDeleter::new(size_of::<RunInFuzzingModeClosure>())));
+            rt::scoped!(unique_ptr_2<(), TrivialDeleter, rt::c_void>, uninitialized_target = unique_ptr_2::<(), TrivialDeleter, rt::c_void>::with_ptr_move(rt::operator_new(size_of::<RunInFuzzingModeClosure>()), TrivialDeleter::new(size_of::<RunInFuzzingModeClosure>())));
             rt::new_at(uninitialized_target.get_2() as *mut RunInFuzzingModeClosure, *args);
-            (*this).state.remote.target =
-                unique_ptr_2::<(), TrivialDeleter, rt::c_void>::release(&raw mut uninitialized_target);
+            (*this).state.remote.target = unique_ptr_2::release(&raw mut uninitialized_target);
             (*this).state.remote.size = size_of::<RunInFuzzingModeClosure>();
             (*this).manager = Some(remote_manager_trivial);
         }
@@ -1798,7 +1784,7 @@ pub trait InitializeStorageRuntimeClosure<T, QualTRef>: Sized {
 }
 
 rt::forward!(CoreImplFuzzTestFuzzer as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_fuzz_test_fuzzer);
-rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = CoreImpl::<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>::construct_move_void);
+rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_void);
 rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<tuple_1_3>, SimplifiedLoweringFuzzTest, rt::MemberFn, tuple_1_3, *const GetFuzzTestFuzzerFactoryClosureI32>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI32) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_3);
 rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleI32I32U8>, ModuleGenerationTest, rt::MemberFn, TupleI32I32U8, *const GetFuzzTestFuzzerFactoryClosureU8>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureU8) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_6);
 rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeWasmOpcodeSimd128, *const GetFuzzTestFuzzerFactoryClosureWasmOpcode>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_16);
@@ -1818,9 +1804,9 @@ rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomains
 rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleI32I32U8Allocator>>, ModuleGenerationTest, rt::MemberFn, TupleI32I32U8Allocator, *const GetFuzzTestFuzzerFactoryClosureU8Vector>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureU8Vector) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_12);
 rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<DefaultRegistrationBase1<string>, NoFixture, Option<unsafe fn(*mut string)>, TupleStringBasicStringI8, *const GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_2);
 rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringI8>, JSONTest, rt::MemberFn, TupleStringBasicStringI8, *const GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_8);
-rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as InitializeStorageRuntimeClosure<RuntimeClosure, *const RuntimeClosure>: initialize_storage(this: *mut Self, args: *mut RuntimeClosure) = CoreImpl::<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>::initialize_storage_runtime_closure);
-rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState)> as InitializeStorageRuntimeClosure<RunInUnitTestModeClosure, *mut RunInUnitTestModeClosure>: initialize_storage(this: *mut Self, args: *mut RunInUnitTestModeClosure) = CoreImpl::<unsafe fn(*mut TypeErasedState)>::initialize_storage_run_in_unit_test_mode_closure);
-rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState)> as InitializeStorageRuntimeClosure<RunOneInputClosure, *mut RunOneInputClosure>: initialize_storage(this: *mut Self, args: *mut RunOneInputClosure) = CoreImpl::<unsafe fn(*mut TypeErasedState)>::initialize_storage_run_one_input_closure);
+rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as InitializeStorageRuntimeClosure<RuntimeClosure, *const RuntimeClosure>: initialize_storage(this: *mut Self, args: *mut RuntimeClosure) = Self::initialize_storage_runtime_closure);
+rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState)> as InitializeStorageRuntimeClosure<RunInUnitTestModeClosure, *mut RunInUnitTestModeClosure>: initialize_storage(this: *mut Self, args: *mut RunInUnitTestModeClosure) = Self::initialize_storage_run_in_unit_test_mode_closure);
+rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState)> as InitializeStorageRuntimeClosure<RunOneInputClosure, *mut RunOneInputClosure>: initialize_storage(this: *mut Self, args: *mut RunOneInputClosure) = Self::initialize_storage_run_one_input_closure);
 
 /// A constructor name-tag used with Impl to request the
 /// conversion-constructor
@@ -1854,7 +1840,7 @@ impl<T: Copy> Impl_2<T> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CoreImpl::<T>::destroy(this as *mut CoreImpl<T>); }
+    pub unsafe fn destroy(this: *mut Self) { CoreImpl::destroy(this as *mut CoreImpl<T>); }
 
     #[inline]
     pub unsafe fn extract_invoker(this: *const Self) -> Option<T> {
@@ -1878,7 +1864,7 @@ impl<T: Copy> Destroy for Impl_2<T> {
     unsafe fn destroy(this: *mut Self) { Impl_2::<T>::destroy(this) }
 }
 
-rt::forward!(Impl_2<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as Construct<RuntimeClosure>: construct(this: *mut Self, p1: ConversionConstruct, f: *mut RuntimeClosure) = Impl_2::<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>::construct);
+rt::forward!(Impl_2<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as Construct<RuntimeClosure>: construct(this: *mut Self, p1: ConversionConstruct, f: *mut RuntimeClosure) = Self::construct);
 
 impl Impl_3 {
     #[inline]
@@ -1909,10 +1895,7 @@ impl Impl_3 {
 impl Impl_2<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: ConversionConstruct, f: *mut RuntimeClosure) {
-        CoreImpl::<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>::construct::<
-            *const RuntimeClosure,
-            RuntimeClosure,
-        >(
+        CoreImpl::construct::<*const RuntimeClosure, _>(
             this as *mut CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>,
             rt::zeroed!(TypedConversionConstruct<*const RuntimeClosure>),
             f,
@@ -1939,7 +1922,7 @@ pub struct Impl {
 impl Impl {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        CoreImpl::<unsafe fn(*mut TypeErasedState)>::destroy(this as *mut CoreImpl<unsafe fn(*mut TypeErasedState)>);
+        CoreImpl::destroy(this as *mut CoreImpl<unsafe fn(*mut TypeErasedState)>);
     }
 
     #[inline]

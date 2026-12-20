@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/schedule-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrBasicBlockTestConstructorTest, UniquePtrBasicBlockTestGetCommonDominator1Test,
     UniquePtrBasicBlockTestGetCommonDominator2Test, UniquePtrBasicBlockTestGetCommonDominator3Test,
@@ -27,7 +28,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone, TestWithZone};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, PredicateFormatterFromMatcher, elements_are, elements_are_3,
+    ElementsAreMatcher, PredicateFormatterFromMatcher, elements_are_with_2_matchers, elements_are_with_matcher,
     make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -37,6 +38,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -67,7 +69,7 @@ impl BasicBlockTestConstructorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(b)),
+                    assertion_result: AssertionResult::from_bool_2(BasicBlock::deferred(b)),
                     expected_result: false
                 }
             );
@@ -83,7 +85,7 @@ impl BasicBlockTestConstructorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/schedule-unittest.cc"),
                         23,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -127,11 +129,11 @@ impl BasicBlockTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<BasicBlock>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"b.dominator()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 BasicBlock::dominator(b),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -154,11 +156,11 @@ impl BasicBlockTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<BasicBlock>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"b.rpo_next()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 BasicBlock::rpo_next(b),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -181,7 +183,7 @@ impl BasicBlockTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"id".as_ptr(),
                 c"b.id().ToInt()".as_ptr(),
@@ -214,12 +216,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -237,10 +239,7 @@ pub unsafe fn start_test_info() {
                 20,
             ),
             UniquePtrBasicBlockTestConstructorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BasicBlockTestConstructorTest>,
-                    UniquePtrBasicBlockTestConstructorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestConstructorTest>(
                     TestFactoryImpl::<BasicBlockTestConstructorTest>::new_basic_block_test_constructor_test(),
                 ))
                 .0,
@@ -274,7 +273,7 @@ pub struct BasicBlockTestConstructorTestVtable {
 pub static BASIC_BLOCK_TEST_CONSTRUCTOR_TEST_VTABLE: rt::Const<(rt::VTable<BasicBlockTestConstructorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BasicBlockTestConstructorTestVtable {
             destroy: BasicBlockTestConstructorTest::destroy,
             delete: |p0| unsafe {
@@ -304,7 +303,7 @@ impl BasicBlockTestGetCommonDominator1Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b, &b)".as_ptr(),
@@ -336,7 +335,7 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_basic_block_test_get_common_dominator1_test_test_info() {
     *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 31)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 31), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 31), UniquePtrBasicBlockTestGetCommonDominator1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BasicBlockTestGetCommonDominator1Test>, UniquePtrBasicBlockTestGetCommonDominator1Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator1Test>::new_basic_block_test_get_common_dominator1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 31)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 31), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 31), UniquePtrBasicBlockTestGetCommonDominator1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator1Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator1Test>::new_basic_block_test_get_common_dominator1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -366,7 +365,7 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_VTABLE: rt::Const<(
     rt::VTable<BasicBlockTestGetCommonDominator1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BasicBlockTestGetCommonDominator1TestVtable {
         destroy: BasicBlockTestGetCommonDominator1Test::destroy,
         delete: |p0| unsafe {
@@ -413,7 +412,7 @@ impl BasicBlockTestGetCommonDominator2Test {
         BasicBlock::set_dominator_depth(b2, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b0".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b0, &b1)".as_ptr(),
@@ -440,7 +439,7 @@ impl BasicBlockTestGetCommonDominator2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b0".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b0, &b2)".as_ptr(),
@@ -467,7 +466,7 @@ impl BasicBlockTestGetCommonDominator2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b0".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b1, &b0)".as_ptr(),
@@ -494,7 +493,7 @@ impl BasicBlockTestGetCommonDominator2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b0".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b2, &b0)".as_ptr(),
@@ -521,7 +520,7 @@ impl BasicBlockTestGetCommonDominator2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b1".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b1, &b2)".as_ptr(),
@@ -548,7 +547,7 @@ impl BasicBlockTestGetCommonDominator2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b1".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b2, &b1)".as_ptr(),
@@ -580,7 +579,7 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_basic_block_test_get_common_dominator2_test_test_info() {
     *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 37), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 37), UniquePtrBasicBlockTestGetCommonDominator2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BasicBlockTestGetCommonDominator2Test>, UniquePtrBasicBlockTestGetCommonDominator2Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator2Test>::new_basic_block_test_get_common_dominator2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 37), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 37), UniquePtrBasicBlockTestGetCommonDominator2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator2Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator2Test>::new_basic_block_test_get_common_dominator2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -610,7 +609,7 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_VTABLE: rt::Const<(
     rt::VTable<BasicBlockTestGetCommonDominator2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BasicBlockTestGetCommonDominator2TestVtable {
         destroy: BasicBlockTestGetCommonDominator2Test::destroy,
         delete: |p0| unsafe {
@@ -665,7 +664,7 @@ impl BasicBlockTestGetCommonDominator3Test {
         BasicBlock::set_dominator_depth(b3, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b0".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b1, &b3)".as_ptr(),
@@ -692,7 +691,7 @@ impl BasicBlockTestGetCommonDominator3Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, _>(
                 &raw mut gtest_ar,
                 c"&b0".as_ptr(),
                 c"BasicBlock::GetCommonDominator(&b3, &b1)".as_ptr(),
@@ -724,7 +723,7 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_basic_block_test_get_common_dominator3_test_test_info() {
     *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 55), UniquePtrBasicBlockTestGetCommonDominator3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BasicBlockTestGetCommonDominator3Test>, UniquePtrBasicBlockTestGetCommonDominator3Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator3Test>::new_basic_block_test_get_common_dominator3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 55), UniquePtrBasicBlockTestGetCommonDominator3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator3Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator3Test>::new_basic_block_test_get_common_dominator3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -754,7 +753,7 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_VTABLE: rt::Const<(
     rt::VTable<BasicBlockTestGetCommonDominator3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BasicBlockTestGetCommonDominator3TestVtable {
         destroy: BasicBlockTestGetCommonDominator3Test::destroy,
         delete: |p0| unsafe {
@@ -798,7 +797,7 @@ pub struct ScheduleTestVtable {
 
 pub static SCHEDULE_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ScheduleTestVtable {
         destroy: ScheduleTest::destroy,
         delete: |p0| unsafe {
@@ -874,11 +873,11 @@ impl ScheduleTestConstructorTest {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid::<BasicBlock>(
+            cmp_helper_ne_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"schedule.start()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &Schedule::start(schedule),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -901,7 +900,7 @@ impl ScheduleTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"schedule.start()".as_ptr(),
                 c"schedule.GetBlockById(BasicBlock::Id::FromInt(0))".as_ptr(),
@@ -928,11 +927,11 @@ impl ScheduleTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid::<BasicBlock>(
+            cmp_helper_ne_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"schedule.end()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &Schedule::end(schedule),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -955,7 +954,7 @@ impl ScheduleTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"schedule.end()".as_ptr(),
                 c"schedule.GetBlockById(BasicBlock::Id::FromInt(1))".as_ptr(),
@@ -982,7 +981,7 @@ impl ScheduleTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr::<BasicBlock>(
+            cmp_helper_ne_ptr_ptr(
                 &raw mut gtest_ar,
                 c"schedule.start()".as_ptr(),
                 c"schedule.end()".as_ptr(),
@@ -1015,12 +1014,12 @@ pub static SCHEDULE_TEST_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_schedule_test_constructor_test_test_info() {
     *SCHEDULE_TEST_CONSTRUCTOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1038,11 +1037,8 @@ pub unsafe fn start_schedule_test_constructor_test_test_info() {
                 84,
             ),
             UniquePtrScheduleTestConstructorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ScheduleTestConstructorTest>,
-                    UniquePtrScheduleTestConstructorTest,
-                >(
-                    TestFactoryImpl::<ScheduleTestConstructorTest>::new_schedule_test_constructor_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestConstructorTest>(
+                    TestFactoryImpl::<ScheduleTestConstructorTest>::new_schedule_test_constructor_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1075,7 +1071,7 @@ pub struct ScheduleTestConstructorTestVtable {
 pub static SCHEDULE_TEST_CONSTRUCTOR_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestConstructorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScheduleTestConstructorTestVtable {
             destroy: ScheduleTestConstructorTest::destroy,
             delete: |p0| unsafe {
@@ -1099,21 +1095,15 @@ impl ScheduleTestAddNodeTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
         let start = Schedule::start(schedule);
-        let node0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            DUMMY_OPERATOR.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let node0 =
+            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, DUMMY_OPERATOR.p(), 0, ptr::null(), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<BasicBlock>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"schedule.block(node0)".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 Schedule::block(schedule, node0),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1137,7 +1127,7 @@ impl ScheduleTestAddNodeTest {
         Schedule::add_node(schedule, start, node0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"schedule.block(node0)".as_ptr(),
@@ -1167,16 +1157,12 @@ impl ScheduleTestAddNodeTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 BasicBlock,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                (),
                 1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    node0
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(node0)),
                 c"*start".as_ptr(),
                 start,
             );
@@ -1198,21 +1184,15 @@ impl ScheduleTestAddNodeTest {
                 }
             }
         }
-        let node1 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            1,
-            DUMMY_OPERATOR.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let node1 =
+            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, DUMMY_OPERATOR.p(), 0, ptr::null(), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<BasicBlock>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"schedule.block(node1)".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 Schedule::block(schedule, node1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1236,7 +1216,7 @@ impl ScheduleTestAddNodeTest {
         Schedule::add_node(schedule, start, node1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"schedule.block(node1)".as_ptr(),
@@ -1266,13 +1246,15 @@ impl ScheduleTestAddNodeTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 BasicBlock,
                 ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                (),
                 2,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
-                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(node0, node1),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut Node, *mut Node>,
+                >(node0, node1)),
                 c"*start".as_ptr(),
                 start,
             );
@@ -1298,7 +1280,7 @@ impl ScheduleTestAddNodeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Schedule::same_basic_block(schedule, node0, node1)),
+                    assertion_result: AssertionResult::from_bool_2(Schedule::same_basic_block(schedule, node0, node1)),
                     expected_result: true
                 }
             );
@@ -1314,7 +1296,7 @@ impl ScheduleTestAddNodeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/schedule-unittest.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1337,12 +1319,12 @@ pub static SCHEDULE_TEST_ADD_NODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_schedule_test_add_node_test_test_info() {
     *SCHEDULE_TEST_ADD_NODE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AddNode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1360,12 +1342,10 @@ pub unsafe fn start_schedule_test_add_node_test_test_info() {
                 95,
             ),
             UniquePtrScheduleTestAddNodeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ScheduleTestAddNodeTest>,
-                    UniquePtrScheduleTestAddNodeTest,
-                >(
-                    TestFactoryImpl::<ScheduleTestAddNodeTest>::new_schedule_test_add_node_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddNodeTest>(TestFactoryImpl::<
+                    ScheduleTestAddNodeTest,
+                >::new_schedule_test_add_node_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1397,7 +1377,7 @@ pub struct ScheduleTestAddNodeTestVtable {
 pub static SCHEDULE_TEST_ADD_NODE_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestAddNodeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScheduleTestAddNodeTestVtable {
             destroy: ScheduleTestAddNodeTest::destroy,
             delete: |p0| unsafe {
@@ -1426,7 +1406,7 @@ impl ScheduleTestAddGotoTest {
         Schedule::add_goto(schedule, start, block);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"start->PredecessorCount()".as_ptr(),
@@ -1453,7 +1433,7 @@ impl ScheduleTestAddGotoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"start->SuccessorCount()".as_ptr(),
@@ -1480,7 +1460,7 @@ impl ScheduleTestAddGotoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"block".as_ptr(),
                 c"start->SuccessorAt(0)".as_ptr(),
@@ -1510,13 +1490,14 @@ impl ScheduleTestAddGotoTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(block),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    block,
+                )),
                 c"start->successors()".as_ptr(),
                 BasicBlock::successors_mut(start),
             );
@@ -1540,7 +1521,7 @@ impl ScheduleTestAddGotoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"block->PredecessorCount()".as_ptr(),
@@ -1567,7 +1548,7 @@ impl ScheduleTestAddGotoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"block->SuccessorCount()".as_ptr(),
@@ -1594,7 +1575,7 @@ impl ScheduleTestAddGotoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"block->PredecessorAt(0)".as_ptr(),
@@ -1624,13 +1605,14 @@ impl ScheduleTestAddGotoTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(start),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    start,
+                )),
                 c"block->predecessors()".as_ptr(),
                 BasicBlock::predecessors_mut(block),
             );
@@ -1654,7 +1636,7 @@ impl ScheduleTestAddGotoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"end->PredecessorCount()".as_ptr(),
@@ -1681,7 +1663,7 @@ impl ScheduleTestAddGotoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"end->SuccessorCount()".as_ptr(),
@@ -1714,12 +1696,12 @@ pub static SCHEDULE_TEST_ADD_GOTO_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_schedule_test_add_goto_test_test_info() {
     *SCHEDULE_TEST_ADD_GOTO_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AddGoto".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1737,12 +1719,10 @@ pub unsafe fn start_schedule_test_add_goto_test_test_info() {
                 115,
             ),
             UniquePtrScheduleTestAddGotoTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ScheduleTestAddGotoTest>,
-                    UniquePtrScheduleTestAddGotoTest,
-                >(
-                    TestFactoryImpl::<ScheduleTestAddGotoTest>::new_schedule_test_add_goto_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddGotoTest>(TestFactoryImpl::<
+                    ScheduleTestAddGotoTest,
+                >::new_schedule_test_add_goto_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1774,7 +1754,7 @@ pub struct ScheduleTestAddGotoTestVtable {
 pub static SCHEDULE_TEST_ADD_GOTO_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestAddGotoTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScheduleTestAddGotoTestVtable {
             destroy: ScheduleTestAddGotoTest::destroy,
             delete: |p0| unsafe {
@@ -1798,20 +1778,14 @@ impl ScheduleTestAddCallTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
         let start = Schedule::start(schedule);
-        let call = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            CALL_OPERATOR.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let call =
+            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, CALL_OPERATOR.p(), 0, ptr::null(), false);
         let sblock = Schedule::new_basic_block(schedule);
         let eblock = Schedule::new_basic_block(schedule);
         Schedule::add_call(schedule, start, call, sblock, eblock);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"schedule.block(call)".as_ptr(),
@@ -1838,7 +1812,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"start->PredecessorCount()".as_ptr(),
@@ -1865,7 +1839,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"start->SuccessorCount()".as_ptr(),
@@ -1892,7 +1866,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sblock".as_ptr(),
                 c"start->SuccessorAt(0)".as_ptr(),
@@ -1919,7 +1893,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"eblock".as_ptr(),
                 c"start->SuccessorAt(1)".as_ptr(),
@@ -1949,13 +1923,15 @@ impl ScheduleTestAddCallTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 2,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>(
-                    elements_are::<*mut BasicBlock, tuple_2<*mut BasicBlock, *mut BasicBlock>>(sblock, eblock),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut BasicBlock, *mut BasicBlock>,
+                >(sblock, eblock)),
                 c"start->successors()".as_ptr(),
                 BasicBlock::successors_mut(start),
             );
@@ -1979,7 +1955,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"sblock->PredecessorCount()".as_ptr(),
@@ -2006,7 +1982,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"sblock->SuccessorCount()".as_ptr(),
@@ -2033,7 +2009,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"sblock->PredecessorAt(0)".as_ptr(),
@@ -2063,13 +2039,14 @@ impl ScheduleTestAddCallTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(start),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    start,
+                )),
                 c"sblock->predecessors()".as_ptr(),
                 BasicBlock::predecessors_mut(sblock),
             );
@@ -2093,7 +2070,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"eblock->PredecessorCount()".as_ptr(),
@@ -2120,7 +2097,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"eblock->SuccessorCount()".as_ptr(),
@@ -2147,7 +2124,7 @@ impl ScheduleTestAddCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"eblock->PredecessorAt(0)".as_ptr(),
@@ -2177,13 +2154,14 @@ impl ScheduleTestAddCallTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(start),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    start,
+                )),
                 c"eblock->predecessors()".as_ptr(),
                 BasicBlock::predecessors_mut(eblock),
             );
@@ -2213,12 +2191,12 @@ pub static SCHEDULE_TEST_ADD_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_schedule_test_add_call_test_test_info() {
     *SCHEDULE_TEST_ADD_CALL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AddCall".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2236,12 +2214,10 @@ pub unsafe fn start_schedule_test_add_call_test_test_info() {
                 138,
             ),
             UniquePtrScheduleTestAddCallTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ScheduleTestAddCallTest>,
-                    UniquePtrScheduleTestAddCallTest,
-                >(
-                    TestFactoryImpl::<ScheduleTestAddCallTest>::new_schedule_test_add_call_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddCallTest>(TestFactoryImpl::<
+                    ScheduleTestAddCallTest,
+                >::new_schedule_test_add_call_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2273,7 +2249,7 @@ pub struct ScheduleTestAddCallTestVtable {
 pub static SCHEDULE_TEST_ADD_CALL_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestAddCallTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScheduleTestAddCallTestVtable {
             destroy: ScheduleTestAddCallTest::destroy,
             delete: |p0| unsafe {
@@ -2297,20 +2273,14 @@ impl ScheduleTestAddBranchTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
         let start = Schedule::start(schedule);
-        let branch = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            BRANCH_OPERATOR.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let branch =
+            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, BRANCH_OPERATOR.p(), 0, ptr::null(), false);
         let tblock = Schedule::new_basic_block(schedule);
         let fblock = Schedule::new_basic_block(schedule);
         Schedule::add_branch(schedule, start, branch, tblock, fblock);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"schedule.block(branch)".as_ptr(),
@@ -2337,7 +2307,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"start->PredecessorCount()".as_ptr(),
@@ -2364,7 +2334,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"start->SuccessorCount()".as_ptr(),
@@ -2391,7 +2361,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"tblock".as_ptr(),
                 c"start->SuccessorAt(0)".as_ptr(),
@@ -2418,7 +2388,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"fblock".as_ptr(),
                 c"start->SuccessorAt(1)".as_ptr(),
@@ -2448,13 +2418,15 @@ impl ScheduleTestAddBranchTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 2,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>(
-                    elements_are::<*mut BasicBlock, tuple_2<*mut BasicBlock, *mut BasicBlock>>(tblock, fblock),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut BasicBlock, *mut BasicBlock>,
+                >(tblock, fblock)),
                 c"start->successors()".as_ptr(),
                 BasicBlock::successors_mut(start),
             );
@@ -2478,7 +2450,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"tblock->PredecessorCount()".as_ptr(),
@@ -2505,7 +2477,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"tblock->SuccessorCount()".as_ptr(),
@@ -2532,7 +2504,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"tblock->PredecessorAt(0)".as_ptr(),
@@ -2562,13 +2534,14 @@ impl ScheduleTestAddBranchTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(start),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    start,
+                )),
                 c"tblock->predecessors()".as_ptr(),
                 BasicBlock::predecessors_mut(tblock),
             );
@@ -2592,7 +2565,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"fblock->PredecessorCount()".as_ptr(),
@@ -2619,7 +2592,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"fblock->SuccessorCount()".as_ptr(),
@@ -2646,7 +2619,7 @@ impl ScheduleTestAddBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"start".as_ptr(),
                 c"fblock->PredecessorAt(0)".as_ptr(),
@@ -2676,13 +2649,14 @@ impl ScheduleTestAddBranchTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(start),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    start,
+                )),
                 c"fblock->predecessors()".as_ptr(),
                 BasicBlock::predecessors_mut(fblock),
             );
@@ -2712,12 +2686,12 @@ pub static SCHEDULE_TEST_ADD_BRANCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_schedule_test_add_branch_test_test_info() {
     *SCHEDULE_TEST_ADD_BRANCH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AddBranch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2735,11 +2709,8 @@ pub unsafe fn start_schedule_test_add_branch_test_test_info() {
                 167,
             ),
             UniquePtrScheduleTestAddBranchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ScheduleTestAddBranchTest>,
-                    UniquePtrScheduleTestAddBranchTest,
-                >(
-                    TestFactoryImpl::<ScheduleTestAddBranchTest>::new_schedule_test_add_branch_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddBranchTest>(
+                    TestFactoryImpl::<ScheduleTestAddBranchTest>::new_schedule_test_add_branch_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -2772,7 +2743,7 @@ pub struct ScheduleTestAddBranchTestVtable {
 pub static SCHEDULE_TEST_ADD_BRANCH_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestAddBranchTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScheduleTestAddBranchTestVtable {
             destroy: ScheduleTestAddBranchTest::destroy,
             delete: |p0| unsafe {
@@ -2797,18 +2768,12 @@ impl ScheduleTestAddReturnTest {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
         let start = Schedule::start(schedule);
         let end = Schedule::end(schedule);
-        let node = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            DUMMY_OPERATOR.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let node =
+            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, DUMMY_OPERATOR.p(), 0, ptr::null(), false);
         Schedule::add_return(schedule, start, node);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"start->PredecessorCount()".as_ptr(),
@@ -2835,7 +2800,7 @@ impl ScheduleTestAddReturnTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"start->SuccessorCount()".as_ptr(),
@@ -2862,7 +2827,7 @@ impl ScheduleTestAddReturnTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"end".as_ptr(),
                 c"start->SuccessorAt(0)".as_ptr(),
@@ -2892,13 +2857,14 @@ impl ScheduleTestAddReturnTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(end),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    end,
+                )),
                 c"start->successors()".as_ptr(),
                 BasicBlock::successors_mut(start),
             );
@@ -2928,12 +2894,12 @@ pub static SCHEDULE_TEST_ADD_RETURN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_schedule_test_add_return_test_test_info() {
     *SCHEDULE_TEST_ADD_RETURN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AddReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2951,11 +2917,8 @@ pub unsafe fn start_schedule_test_add_return_test_test_info() {
                 196,
             ),
             UniquePtrScheduleTestAddReturnTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ScheduleTestAddReturnTest>,
-                    UniquePtrScheduleTestAddReturnTest,
-                >(
-                    TestFactoryImpl::<ScheduleTestAddReturnTest>::new_schedule_test_add_return_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddReturnTest>(
+                    TestFactoryImpl::<ScheduleTestAddReturnTest>::new_schedule_test_add_return_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -2988,7 +2951,7 @@ pub struct ScheduleTestAddReturnTestVtable {
 pub static SCHEDULE_TEST_ADD_RETURN_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestAddReturnTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScheduleTestAddReturnTestVtable {
             destroy: ScheduleTestAddReturnTest::destroy,
             delete: |p0| unsafe {
@@ -3013,22 +2976,10 @@ impl ScheduleTestInsertBranchTest {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
         let start = Schedule::start(schedule);
         let end = Schedule::end(schedule);
-        let node = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            DUMMY_OPERATOR.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
-        let branch = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            BRANCH_OPERATOR.p(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let node =
+            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, DUMMY_OPERATOR.p(), 0, ptr::null(), false);
+        let branch =
+            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, BRANCH_OPERATOR.p(), 0, ptr::null(), false);
         let tblock = Schedule::new_basic_block(schedule);
         let fblock = Schedule::new_basic_block(schedule);
         let mblock = Schedule::new_basic_block(schedule);
@@ -3038,7 +2989,7 @@ impl ScheduleTestInsertBranchTest {
         Schedule::insert_branch(schedule, start, mblock, branch, tblock, fblock);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"start->PredecessorCount()".as_ptr(),
@@ -3065,7 +3016,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"start->SuccessorCount()".as_ptr(),
@@ -3092,7 +3043,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"tblock".as_ptr(),
                 c"start->SuccessorAt(0)".as_ptr(),
@@ -3119,7 +3070,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"fblock".as_ptr(),
                 c"start->SuccessorAt(1)".as_ptr(),
@@ -3149,13 +3100,15 @@ impl ScheduleTestInsertBranchTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 2,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>(
-                    elements_are::<*mut BasicBlock, tuple_2<*mut BasicBlock, *mut BasicBlock>>(tblock, fblock),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut BasicBlock, *mut BasicBlock>,
+                >(tblock, fblock)),
                 c"start->successors()".as_ptr(),
                 BasicBlock::successors_mut(start),
             );
@@ -3179,7 +3132,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"mblock->PredecessorCount()".as_ptr(),
@@ -3206,7 +3159,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"mblock->SuccessorCount()".as_ptr(),
@@ -3233,7 +3186,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"end".as_ptr(),
                 c"mblock->SuccessorAt(0)".as_ptr(),
@@ -3263,13 +3216,15 @@ impl ScheduleTestInsertBranchTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 2,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>(
-                    elements_are::<*mut BasicBlock, tuple_2<*mut BasicBlock, *mut BasicBlock>>(tblock, fblock),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
+                    _,
+                    tuple_2<*mut BasicBlock, *mut BasicBlock>,
+                >(tblock, fblock)),
                 c"mblock->predecessors()".as_ptr(),
                 BasicBlock::predecessors_mut(mblock),
             );
@@ -3296,13 +3251,14 @@ impl ScheduleTestInsertBranchTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(end),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    end,
+                )),
                 c"mblock->successors()".as_ptr(),
                 BasicBlock::successors_mut(mblock),
             );
@@ -3326,7 +3282,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"end->PredecessorCount()".as_ptr(),
@@ -3353,7 +3309,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"end->SuccessorCount()".as_ptr(),
@@ -3380,7 +3336,7 @@ impl ScheduleTestInsertBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"mblock".as_ptr(),
                 c"end->PredecessorAt(0)".as_ptr(),
@@ -3410,13 +3366,14 @@ impl ScheduleTestInsertBranchTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
                 BasicBlockVector,
                 ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
+                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
                 1,
-                (),
+                *mut BasicBlock,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>(
-                    elements_are_3::<*mut BasicBlock, tuple_1_2<*mut BasicBlock>>(mblock),
-                ),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
+                    mblock,
+                )),
                 c"end->predecessors()".as_ptr(),
                 BasicBlock::predecessors_mut(end),
             );
@@ -3446,12 +3403,12 @@ pub static SCHEDULE_TEST_INSERT_BRANCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_schedule_test_insert_branch_test_test_info() {
     *SCHEDULE_TEST_INSERT_BRANCH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InsertBranch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3469,10 +3426,7 @@ pub unsafe fn start_schedule_test_insert_branch_test_test_info() {
                 211,
             ),
             UniquePtrScheduleTestInsertBranchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ScheduleTestInsertBranchTest>,
-                    UniquePtrScheduleTestInsertBranchTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestInsertBranchTest>(
                     TestFactoryImpl::<ScheduleTestInsertBranchTest>::new_schedule_test_insert_branch_test(),
                 ))
                 .0,
@@ -3506,7 +3460,7 @@ pub struct ScheduleTestInsertBranchTestVtable {
 pub static SCHEDULE_TEST_INSERT_BRANCH_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestInsertBranchTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScheduleTestInsertBranchTestVtable {
             destroy: ScheduleTestInsertBranchTest::destroy,
             delete: |p0| unsafe {

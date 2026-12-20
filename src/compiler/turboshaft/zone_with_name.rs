@@ -28,6 +28,7 @@ impl ZoneWithName {
     pub unsafe fn destroy(this: *mut Self) { ZoneStatsScope::destroy(&raw mut (*this).scope); }
 
     #[inline]
+    // DCHECK_EQ(std::strcmp(name, Name.c_str()), 0);
     pub unsafe fn new(pool: *mut ZoneStats, name: *const i8, support_zone_compression: bool) -> Self {
         Self { scope: ZoneStatsScope::new(pool, name, support_zone_compression) }
     }

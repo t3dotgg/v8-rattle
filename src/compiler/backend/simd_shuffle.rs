@@ -4,9 +4,9 @@
 //
 // From src/compiler/backend/simd-shuffle.cc, src/compiler/backend/simd-shuffle.h
 
-use crate::lib::algorithm::{all_of, equal_str};
+use crate::lib::algorithm::{all_of_2, equal_wrap_iter};
 use crate::lib::array::{array, array_53};
-use crate::lib::iterator::{WrapIterU8Array, __wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{WrapIterU8Array, eq_wrap_iter_wrap_iter};
 use crate::lib::optional::optional;
 use crate::lib::type_traits::CallWithArgsAndArgs;
 use crate::lib::utility::pair;
@@ -172,14 +172,15 @@ impl SimdShuffle {
         }
         for i in 1..bytes_per_lane {
             *(&raw mut lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != lane0[0] as i32 + i {
+            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
                 return false;
             }
         }
         // Now check that the other lanes are identical to lane0.
         for i in 1..shuffle_lanes {
             for j in 0..bytes_per_lane {
-                if *(&raw mut lane0 as *mut u8).offset(j as isize) != *shuffle.offset((i * bytes_per_lane + j) as isize)
+                if *(&raw mut lane0 as *mut u8).offset(j as isize)
+                    != *shuffle.offset(i.wrapping_mul(bytes_per_lane).wrapping_add(j) as isize)
                 {
                     return false;
                 }
@@ -209,7 +210,8 @@ impl SimdShuffle {
         // Now check that the other lanes are identical to lane0.
         for i in 1..shuffle_lanes {
             for j in 0..bytes_per_lane {
-                if *(&raw mut lane0 as *mut u8).offset(j as isize) != *shuffle.offset((i * bytes_per_lane + j) as isize)
+                if *(&raw mut lane0 as *mut u8).offset(j as isize)
+                    != *shuffle.offset(i.wrapping_mul(bytes_per_lane).wrapping_add(j) as isize)
                 {
                     return false;
                 }
@@ -232,14 +234,16 @@ impl SimdShuffle {
         }
         for i in 1..bytes_per_lane {
             *(lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(lane0 as *mut u8).offset(i as isize) as i32 != (*lane0)[0] as i32 + i {
+            if *(lane0 as *mut u8).offset(i as isize) as i32 != ((*lane0)[0] as i32).wrapping_add(i) {
                 return false;
             }
         }
         // Now check that the other lanes are identical to lane0.
         for i in 1..shuffle_lanes {
             for j in 0..bytes_per_lane {
-                if *(lane0 as *mut u8).offset(j as isize) != *shuffle.offset((i * bytes_per_lane + j) as isize) {
+                if *(lane0 as *mut u8).offset(j as isize)
+                    != *shuffle.offset(i.wrapping_mul(bytes_per_lane).wrapping_add(j) as isize)
+                {
                     return false;
                 }
             }
@@ -698,15 +702,11 @@ pub unsafe fn try_match_canonical_impl<const N: usize, const M: isize>(
 ) -> CanonicalShuffle {
     let mut begin = array_53::begin(CANONICAL_SHUFFLE_LIST.p());
     let end = array_53::end(CANONICAL_SHUFFLE_LIST.p());
-    while !eq_wrap_iter_wrap_iter::<pair<array<u8, 16>, CanonicalShuffle>>(begin, end) {
+    while !eq_wrap_iter_wrap_iter(begin, end) {
         let parts = begin.deref();
         let lanes = &raw const (*parts).first;
         let canonical = &raw const (*parts).second;
-        if equal_str::<u8>(
-            array::<u8, 16>::begin(lanes),
-            array::<u8, 16>::begin(lanes).add(M),
-            array::<u8, N>::begin(shuffle),
-        ) {
+        if equal_wrap_iter(array::begin(lanes), array::begin(lanes).add(M), array::begin(shuffle)) {
             return *canonical;
         }
         WrapIterU8Array::inc(&raw mut begin);
@@ -719,12 +719,12 @@ impl SimdShuffle {
     pub unsafe fn try_get_canonical_mask(canonical: CanonicalShuffle) -> optional<array<u8, 16>> {
         let mut begin = array_53::begin(CANONICAL_SHUFFLE_LIST.p());
         let end = array_53::end(CANONICAL_SHUFFLE_LIST.p());
-        while !eq_wrap_iter_wrap_iter::<pair<array<u8, 16>, CanonicalShuffle>>(begin, end) {
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let parts = begin.deref();
             let mask = &raw const (*parts).first;
             let kind = &raw const (*parts).second;
             if *kind == canonical {
-                return optional::from_v_2(*mask);
+                return optional::from_value_2(*mask);
             }
             WrapIterU8Array::inc(&raw mut begin);
         }
@@ -732,15 +732,15 @@ impl SimdShuffle {
     }
 
     pub unsafe fn try_match_canonical(shuffle: *const array<u8, 16>) -> CanonicalShuffle {
-        try_match_canonical_impl::<16, 16>(shuffle)
+        try_match_canonical_impl::<_, 16>(shuffle)
     }
 
     pub unsafe fn try_match_canonical_2(shuffle: *const array<u8, 8>) -> CanonicalShuffle {
-        try_match_canonical_impl::<8, 8>(shuffle)
+        try_match_canonical_impl::<_, 8>(shuffle)
     }
 
     pub unsafe fn try_match_canonical_3(shuffle: *const array<u8, 4>) -> CanonicalShuffle {
-        try_match_canonical_impl::<4, 4>(shuffle)
+        try_match_canonical_impl::<_, 4>(shuffle)
     }
 
     /// Tries to match an 8x16 byte shuffle to the identity shuffle, which is
@@ -761,6 +761,7 @@ impl SimdShuffle {
     pub unsafe fn try_match32x4_rotate(shuffle: *const u8, shuffle32x4: *mut u8, is_swizzle: bool) -> bool {
         let mut offset: u8 = 0;
         let is_concat = Self::try_match_concat(shuffle, &raw mut offset);
+        rt::dcheck!(offset != 0); // 0 is identity, it should not be matched.
         // Since we already have a concat shuffle, we know that the indices goes from:
         // [ offset, ..., 15, 0, ... ], it suffices to check that the offset points
         // to the low byte of a 32x4 element.
@@ -814,7 +815,7 @@ impl SimdShuffle {
         for i in 0..2u32 {
             let element = read_unaligned_value_str::<usize>(shuffle.offset((i * 8) as isize));
             for j in 0..4u32 {
-                let pattern = read_unaligned_value_str::<usize>(array::<u8, 8>::data(array::<array<u8, 8>, 4>::index(
+                let pattern = read_unaligned_value_str::<usize>(array::data(array::<array<u8, 8>, 4>::index(
                     ELEMENT_PATTERNS.p(),
                     j as usize,
                 )));
@@ -842,18 +843,18 @@ pub static ELEMENT_PATTERNS: rt::Const<array<array<u8, 8>, 4>> = rt::Const::new(
 
 pub unsafe fn match_helper<const LANES: i32, const LANE_BYTES: i32>(input: *const u8, output: *mut u8) -> bool {
     for i in 0..LANES {
-        if *input.offset((i * LANE_BYTES) as isize) as i32 % LANE_BYTES != 0 {
+        if *input.offset(i.wrapping_mul(LANE_BYTES) as isize) as i32 % LANE_BYTES != 0 {
             return false;
         }
         for j in 1..LANE_BYTES {
-            if *input.offset((i * LANE_BYTES + j) as isize) as i32
-                - *input.offset((i * LANE_BYTES + j - 1) as isize) as i32
+            if *input.offset(i.wrapping_mul(LANE_BYTES).wrapping_add(j) as isize) as i32
+                - *input.offset(i.wrapping_mul(LANE_BYTES).wrapping_add(j).wrapping_sub(1) as isize) as i32
                 != 1
             {
                 return false;
             }
         }
-        *output.offset(i as isize) = (*input.offset((i * LANE_BYTES) as isize) as i32 / LANE_BYTES) as u8;
+        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(LANE_BYTES) as isize) as i32 / LANE_BYTES) as u8;
     }
     true
 }
@@ -933,6 +934,7 @@ impl SimdShuffle {
         if start == 0 {
             return false;
         }
+        rt::dcheck!(SIMD128_SIZE > start as i32); // The shuffle should be canonicalized.
         // A concatenation is a series of consecutive indices, with at most one jump
         // in the middle from the last lane to the first.
         for i in 1..SIMD128_SIZE {
@@ -1198,9 +1200,9 @@ impl SimdSwizzle {
     /// Checks if all the immediates are in range (< SIMD128_SIZE), and if they are
     /// not, the top bit is set.
     pub unsafe fn all_in_range_or_top_bit_set(mut shuffle: array<u8, 16>) -> bool {
-        all_of::<__wrap_iter<*mut u8>, AllInRangeOrTopBitSetClosure>(
-            array::<u8, 16>::begin_mut(&raw mut shuffle),
-            array::<u8, 16>::end_mut(&raw mut shuffle),
+        all_of_2(
+            array::<u8, 16>::begin_mut_u8(&raw mut shuffle),
+            array::<u8, 16>::end_mut_u8(&raw mut shuffle),
             AllInRangeOrTopBitSetClosure { _empty: 0 },
         )
     }

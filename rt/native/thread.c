@@ -62,6 +62,7 @@ static void find_end_of_stacks(void) {
 __attribute__((visibility("hidden"))) uintptr_t rt_adopt_thread(void) {
     ours.record.r14 = (uintptr_t)ours.locals - runtime.first_local;
     ours.record.stack = ours.record.own_stack = above_stacks;
+    ours.record.spare = 0; // if this thread was at its end already, the runtime has unmapped it
     if (pthread_setspecific(runtime.key, &ours.record)) abort();
     return rt_r14 = ours.record.r14;
 }
@@ -88,9 +89,9 @@ __attribute__((visibility("hidden"))) void rt_library_begins(uintptr_t local) {
         if (!made || (uintptr_t)made % PAGE || local - (uintptr_t)made - PAGE >= ROOM || made->mapped - PAGE > ROOM) continue;
         runtime.key = key;
         runtime.first_local = (uintptr_t)made + PAGE - made->r14;
+        rt_adopt_thread();
         ours.record.spare = made->spare; // the stack that the call has borrowed
         munmap(made, made->mapped);
-        rt_adopt_thread();
         atomic_store_explicit(&runtime.state, KNOWN, memory_order_release);
         return;
     }

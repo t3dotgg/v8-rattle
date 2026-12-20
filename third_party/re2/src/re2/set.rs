@@ -4,20 +4,22 @@
 //
 // From third_party/re2/src/re2/set.cc, third_party/re2/src/re2/set.h
 
+use std::ptr;
 use crate::imports::{construct_with_file_and_error_tag, construct_with_file_and_severity, shl, shl_string_view};
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::algorithm::{__unwrap_iter_impl, sort_with_comp_2};
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
+use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, unique_ptr};
 use crate::lib::string::{cmp, string};
 use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairRegexp, vector};
-use crate::test_::unittests::copies::lib::algorithm::sort_string;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::{Prog, ProgAnchor, ProgMatchKind};
-use crate::third_party::re2::src::re2::re2::{CONTEXT, RE2, RE2Anchor, RE2Options};
+use crate::third_party::re2::src::re2::re2::{CONTEXT, RE2Anchor, RE2Options};
 use crate::third_party::re2::src::re2::regexp::{ParseFlags, REGEXP_CONCAT, Regexp, RegexpStatus};
 use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 
@@ -59,7 +61,7 @@ impl RE2Set {
         (*this).elem = VectorStringPairRegexp::new();
         (*this).compiled = false;
         (*this).size = 0;
-        (*this).prog = unique_ptr::<Prog, default_delete<Prog>>::new();
+        (*this).prog = unique_ptr::new();
         RE2Options::set_never_capture(&raw mut (*this).options, true); // might unblock some optimisations
     }
 
@@ -80,12 +82,12 @@ impl RE2Set {
         (*this).elem = VectorStringPairRegexp::new_move(&raw mut (*other).elem);
         (*this).compiled = (*other).compiled;
         (*this).size = (*other).size;
-        (*this).prog = unique_ptr::<Prog, default_delete<Prog>>::new_move(&raw mut (*other).prog);
+        (*this).prog = unique_ptr::new_move(&raw mut (*other).prog);
         VectorStringPairRegexp::clear_3(&raw mut (*other).elem);
         VectorStringPairRegexp::shrink_to_fit(&raw mut (*other).elem);
         (*other).compiled = false;
         (*other).size = 0;
-        unique_ptr::<Prog, default_delete<Prog>>::reset::<()>(&raw mut (*other).prog, std::ptr::null_mut::<Prog>());
+        unique_ptr::<Prog, default_delete<Prog>>::reset::<()>(&raw mut (*other).prog, ptr::null_mut());
     }
 
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
@@ -119,7 +121,7 @@ impl RE2Set {
                     66,
                     LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<39>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"RE2::Set::Add() called after compiling\0"),
                 ));
@@ -143,9 +145,9 @@ impl RE2Set {
                     rt::temp!(t_2, string);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/set.cc".as_ptr(), 78);
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<4>(
+                        LogMessage::shl_i8(
                             shl_string_view(
-                                LogMessage::shl_i8::<16>(
+                                LogMessage::shl_i8(
                                     LogMessage::internal_stream(t.live()),
                                     rt::literal(b"Error parsing '\0"),
                                 ),
@@ -180,9 +182,9 @@ impl RE2Set {
             sub[1] = m;
             re = Regexp::concat(&raw mut sub as *mut *mut Regexp, 2, pf);
         }
-        VectorStringPairRegexp::emplace_back::<*mut string, *mut *mut Regexp, string, *mut *mut Regexp>(
+        VectorStringPairRegexp::emplace_back_with_2_args::<string, *mut *mut Regexp, *mut string, *mut *mut Regexp>(
             &raw mut (*this).elem,
-            &mut rt::scoped(string::with_t(pattern, rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_string_view(pattern, rt::zeroed!(allocator<i8>))).0,
             &raw mut re,
         );
         n
@@ -202,7 +204,7 @@ impl RE2Set {
                     105,
                     LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"RE2::Set::Compile() called more than once\0"),
                 ));
@@ -213,7 +215,12 @@ impl RE2Set {
         (*this).size = VectorStringPairRegexp::size(&raw const (*this).elem) as i32;
         // Sort the elements by their patterns. This is good enough for now
         // until we have a Regexp comparison function. (Maybe someday...)
-        sort_string(
+        sort_with_comp_2::<
+            _,
+            *const pair<string, *mut Regexp>,
+            *mut pair<string, *mut Regexp>,
+            __unwrap_iter_impl<__wrap_iter<*mut pair<string, *mut Regexp>>>,
+        >(
             VectorStringPairRegexp::begin_mut(&raw mut (*this).elem),
             VectorStringPairRegexp::end_mut(&raw mut (*this).elem),
             |a: *const pair<string, *mut Regexp>, b: *const pair<string, *mut Regexp>| {
@@ -238,7 +245,7 @@ impl RE2Set {
             Prog::compile_set(re, (*this).anchor, RE2Options::max_mem(&raw const (*this).options)),
         );
         Regexp::decref(re);
-        !eq_unique_ptr::<Prog, default_delete<Prog>>((*this).prog, std::ptr::null_mut::<rt::c_void>())
+        !eq_unique_ptr((*this).prog, ptr::null_mut())
     }
 
     /// Returns true if text matches at least one of the regexps in the set.
@@ -246,7 +253,7 @@ impl RE2Set {
     /// Callers must not expect v to be sorted.
     /// The indices are in the half-open interval [0, Size()).
     pub unsafe fn match_(this: *const Self, text: string_view, v: *mut vector<i32, allocator<i32>>) -> bool {
-        Self::match_with_error_info(this, text, v, std::ptr::null_mut::<SetErrorInfo>())
+        Self::match_with_error_info(this, text, v, ptr::null_mut())
     }
 
     /// As above, but populates error_info (if not NULL) when none of the regexps
@@ -270,14 +277,14 @@ impl RE2Set {
                     142,
                     LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"RE2::Set::Match() called before compiling\0"),
                 ));
             }
             return false;
         }
-        *CONTEXT.p() = std::ptr::null::<RE2>();
+        *CONTEXT.p() = ptr::null();
         let mut dfa_failed = false;
         rt::scoped!(unique_ptr<SparseSet, default_delete<SparseSet>>, matches = unique_ptr::<SparseSet, default_delete<SparseSet>>::new());
         if !v.is_null() {
@@ -285,7 +292,7 @@ impl RE2Set {
                 &raw mut matches,
                 rt::new_at(rt::operator_new(size_of::<SparseSet>()) as *mut SparseSet, SparseSet::new((*this).size)),
             );
-            vector::<i32, allocator<i32>>::clear(v);
+            vector::clear(v);
         }
         let ret_ = Prog::search_dfa(
             (*this).prog.arrow(),
@@ -293,7 +300,7 @@ impl RE2Set {
             text,
             ProgAnchor::Anchored,
             ProgMatchKind::ManyMatch,
-            std::ptr::null_mut::<string_view>(),
+            ptr::null_mut(),
             &raw mut dfa_failed,
             matches.get(),
         );
@@ -303,14 +310,14 @@ impl RE2Set {
                     rt::temp!(t, LogMessage);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/set.cc".as_ptr(), 158);
                     rt::zeroed!(Voidify).and(LogMessage::shl_i32(
-                        LogMessage::shl_i8::<15>(
-                            LogMessage::shl_i8::<3>(
+                        LogMessage::shl_i8(
+                            LogMessage::shl_i8(
                                 LogMessage::shl_i32(
-                                    LogMessage::shl_i8::<12>(
-                                        LogMessage::shl_i8::<3>(
+                                    LogMessage::shl_i8(
+                                        LogMessage::shl_i8(
                                             LogMessage::shl_i32(
-                                                LogMessage::shl_i8::<14>(
-                                                    LogMessage::shl_i8::<20>(
+                                                LogMessage::shl_i8(
+                                                    LogMessage::shl_i8(
                                                         LogMessage::internal_stream(t.live()),
                                                         rt::literal(b"DFA out of memory: \0"),
                                                     ),
@@ -356,18 +363,14 @@ impl RE2Set {
                         175,
                         LOG_DEBUG_FATAL,
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<51>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live()),
                         rt::literal(b"RE2::Set::Match() matched, but no matches returned\0"),
                     ));
                 }
                 return false;
             }
-            vector::<i32, allocator<i32>>::assign_first::<*mut i32, *mut i32, ()>(
-                v,
-                SparseSet::begin(matches.arrow()),
-                SparseSet::end(matches.arrow()),
-            );
+            vector::assign_first(v, SparseSet::begin(matches.arrow()), SparseSet::end(matches.arrow()));
         }
         if !error_info.is_null() {
             (*error_info).kind = SetErrorKind::NoError;

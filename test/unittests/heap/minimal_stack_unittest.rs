@@ -4,36 +4,33 @@
 //
 // From test/unittests/heap/minimal-stack-unittest.cc
 
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use std::ptr;
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_primitive::{NewStringType, Number, String};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{UniquePtrMinimalStackTestMinimalStackInTurbofanAllocateTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::vector::VectorFixedArrayHandle;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::paged_spaces::PagedSpace;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals;
 use crate::test_::unittests::heap::heap_utils::{TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
     CountersMode, CrashKeyStore, TestWithPlatform, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -56,10 +53,7 @@ pub struct MinimalStackTestMinimalStackInTurbofanAllocateTest {
 impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(crash_key_store = CrashKeyStore::construct());
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            WithCppHeap<TestWithPlatform>,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
@@ -67,16 +61,16 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).enable_lazy_source_positions, true);
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         // Set up the run() method and ensure it is compiled by Turbofan.
@@ -84,8 +78,8 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
         // This code should have only one allocation: the HeapNumber returned from `x
         // + 1.1`.
         let script_src_part2: *const i8 = c"run(4);\n".as_ptr();
-        let source_part1 = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let source_part1 = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             script_src_part1,
@@ -94,8 +88,8 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
         ));
         rt::local!(
             origin_part1 = ScriptOrigin::construct(
-                Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                Local::<Value>::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -117,13 +111,10 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
             )
         );
         let script_part1 =
-            MaybeLocal::<Script>::to_local_checked(&mut Script::compile(context, source_part1, origin_part1));
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&raw const script_part1),
-            context,
-        ));
-        let source_part2 = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, source_part1, origin_part1));
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script_part1), context));
+        let source_part2 = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             script_src_part2,
@@ -132,8 +123,8 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
         ));
         rt::local!(
             origin_part2 = ScriptOrigin::construct(
-                Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                Local::<Value>::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -155,42 +146,43 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
             )
         );
         let script_part2 =
-            MaybeLocal::<Script>::to_local_checked(&mut Script::compile(context, source_part2, origin_part2));
+            MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, source_part2, origin_part2));
         // Disable inline allocation so that allocating the HeapNumber triggers the
         // slow path.
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).inline_new, false);
-        Heap::disable_inline_allocation(Isolate::heap_mut(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        Heap::disable_inline_allocation(Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
         )));
         // Register a GC epilogue callback to trigger Isolate::build_minimal_stack().
         let gc_epilogue_callback = MinimalStackTestMinimalStackInTurbofanAllocateTestTestBodyClosure { _empty: 0 };
-        let local_heap = Heap::main_thread_local_heap(Isolate::heap_mut(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let local_heap = Heap::main_thread_local_heap(Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
         )));
-        LocalHeap::add_gc_epilogue_callback(local_heap, MinimalStackTestMinimalStackInTurbofanAllocateTestTestBodyClosure::to_fn(&raw const gc_epilogue_callback), WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>) as *mut rt::c_void, GCCallbacksInSafepoint::ALL);
+        LocalHeap::add_gc_epilogue_callback(
+            local_heap,
+            MinimalStackTestMinimalStackInTurbofanAllocateTestTestBodyClosure::to_fn(&raw const gc_epilogue_callback),
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >,
+            ) as *mut rt::c_void,
+            GCCallbacksInSafepoint::ALL,
+        );
         // Force a GC on the HeapNumber allocation to trigger the GC epilogue
         // callback.
         Heap::set_force_gc_on_next_allocation(
-            Isolate::heap_mut(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
             )),
             true,
         );
-        if !Heap::new_space(Isolate::heap_mut(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        if !Heap::new_space(Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -199,37 +191,41 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
         {
             TestWithHeapInternals::simulate_full_space_new_space(
                 this as *mut TestWithHeapInternals,
-                Heap::new_space(Isolate::heap_mut(WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                Heap::new_space(Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
                 ))),
-                std::ptr::null_mut::<VectorFixedArrayHandle>(),
+                ptr::null_mut(),
             );
         } else {
-            TestWithHeapInternals::simulate_full_space(Heap::old_space(Isolate::heap_mut(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            TestWithHeapInternals::simulate_full_space(Heap::old_space(Isolate::heap_mut(
+                WithIsolateScopeMixin::i_isolate(
+                    this as *const WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >,
+                ),
+            )) as *mut PagedSpace);
+        }
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&raw const script_part2),
+            context,
+        ));
+        LocalHeap::remove_gc_epilogue_callback(
+            local_heap,
+            MinimalStackTestMinimalStackInTurbofanAllocateTestTestBodyClosure::to_fn(&raw const gc_epilogue_callback),
+            WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
-            ))) as *mut PagedSpace);
-        }
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&raw const script_part2),
-            context,
-        ));
-        LocalHeap::remove_gc_epilogue_callback(local_heap, MinimalStackTestMinimalStackInTurbofanAllocateTestTestBodyClosure::to_fn(&raw const gc_epilogue_callback), WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>) as *mut rt::c_void);
+            ) as *mut rt::c_void,
+        );
         // Just for sanity.
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_number(Local::<Value>::arrow(
-                        &raw const result
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_number(Local::arrow(&raw const result))),
                     expected_result: true
                 }
             );
@@ -245,7 +241,7 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/minimal-stack-unittest.cc"),
                         87,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -263,12 +259,12 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"5.1".as_ptr(),
                 c"result.As<v8::Number>()->Value()".as_ptr(),
                 5.1,
-                Number::value(Local::<Number>::arrow(&result.as_number())),
+                Number::value(Local::arrow(&result.as_number())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -293,9 +289,9 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CrashKeyStore::has_key(
+                    assertion_result: AssertionResult::from_bool_2(CrashKeyStore::has_key(
                         crash_key_store,
-                        &rt::scoped(string::with_s(c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        &rt::scoped(string::with_value(c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator<i8>))).0
                     )),
                     expected_result: true
                 }
@@ -312,7 +308,7 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/minimal-stack-unittest.cc"),
                         91,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -331,13 +327,13 @@ impl MinimalStackTestMinimalStackInTurbofanAllocateTest {
         CrashKeyStore::value_for_key(
             &raw mut output,
             crash_key_store,
-            &rt::scoped(string::with_s(c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"v8-oom-stack".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         let _output = rt::guard(&raw mut output);
         let expected_output: *const i8 = c"run in test_part1.js\n<none> in test_part2.js\n$\n".as_ptr();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<string, *const i8>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"output".as_ptr(),
                 c"expected_output".as_ptr(),
@@ -369,7 +365,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinimalStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MinimalStackInTurbofanAllocate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/minimal-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/minimal-stack-unittest.cc".as_ptr(), 17), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/minimal-stack-unittest.cc".as_ptr(), 17), UniquePtrMinimalStackTestMinimalStackInTurbofanAllocateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinimalStackTestMinimalStackInTurbofanAllocateTest>, UniquePtrMinimalStackTestMinimalStackInTurbofanAllocateTest>(TestFactoryImpl::<MinimalStackTestMinimalStackInTurbofanAllocateTest>::new_minimal_stack_test_minimal_stack_in_turbofan_allocate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinimalStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MinimalStackInTurbofanAllocate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/minimal-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/minimal-stack-unittest.cc".as_ptr(), 17), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/minimal-stack-unittest.cc".as_ptr(), 17), UniquePtrMinimalStackTestMinimalStackInTurbofanAllocateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinimalStackTestMinimalStackInTurbofanAllocateTest>(TestFactoryImpl::<MinimalStackTestMinimalStackInTurbofanAllocateTest>::new_minimal_stack_test_minimal_stack_in_turbofan_allocate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -381,7 +377,7 @@ pub struct MinimalStackTestMinimalStackInTurbofanAllocateTestTestBodyClosure {
 
 impl MinimalStackTestMinimalStackInTurbofanAllocateTestTestBodyClosure {
     #[inline]
-    pub unsafe fn __invoke(data: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), data); }
+    pub unsafe fn __invoke(data: *mut rt::c_void) { Self::call(ptr::null(), data); }
 
     #[inline]
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
@@ -421,7 +417,7 @@ pub static MINIMAL_STACK_TEST_MINIMAL_STACK_IN_TURBOFAN_ALLOCATE_TEST_VTABLE: rt
     rt::VTable<MinimalStackTestMinimalStackInTurbofanAllocateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinimalStackTestMinimalStackInTurbofanAllocateTestVtable {
         destroy: MinimalStackTestMinimalStackInTurbofanAllocateTest::destroy,
         delete: |p0| unsafe {

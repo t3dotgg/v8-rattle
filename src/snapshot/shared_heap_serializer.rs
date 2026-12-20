@@ -4,8 +4,8 @@
 //
 // From src/snapshot/shared-heap-serializer.cc, src/snapshot/shared-heap-serializer.h
 
+use std::ptr;
 use crate::include::v8_internal::ExternalPointerTag;
-use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
@@ -19,10 +19,10 @@ use crate::src::objects::compressed_slots::OffHeapObjectSlot;
 use crate::src::objects::heap_object::{HeapObject, is_internalized_string_heap_object, is_string_heap_object};
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::slots::{FullObjectSlot, SlotBase};
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_U32, SlotBase};
 use crate::src::objects::string::String;
 use crate::src::objects::string_table::StringTable;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
@@ -31,6 +31,8 @@ use crate::src::snapshot::serializer::{Serializer, SerializerObjectSerializer};
 use crate::src::snapshot::serializer_deserializer::{SerializerDeserializer, SerializerDeserializerSlotType};
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_internalized_string};
 
 /// SharedHeapSerializer serializes objects that should be in the shared heap in
 /// the shared Isolate during startup. Currently the shared heap is only in use
@@ -77,7 +79,7 @@ impl rt::Destroy for SharedHeapSerializer {
 pub static SHARED_HEAP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<SharedHeapSerializerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedHeapSerializerVtable {
             destroy: SharedHeapSerializer::destroy,
             delete: |p0| unsafe {
@@ -142,9 +144,7 @@ impl SharedHeapSerializer {
         }
         if is_string_heap_object(obj) {
             return is_internalized_string_heap_object(obj)
-                || String::is_in_place_internalizable(cast::<TaggedHeapObject, Tagged<String>, String, HeapObject>(
-                    obj,
-                ));
+                || String::is_in_place_internalizable(cast::<String, HeapObject, _, _>(obj));
         }
         false
     }
@@ -194,7 +194,7 @@ impl SharedHeapSerializer {
         RootVisitor::visit_root_pointer(
             this as *mut RootVisitor,
             Root::SharedHeapObjectCache,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(
                 &raw mut undefined as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
             ),
@@ -228,16 +228,15 @@ impl SharedHeapSerializer {
             let existing_cache = Isolate::shared_heap_object_cache(Isolate::shared_space_isolate(Serializer::isolate(
                 this as *const Serializer,
             )));
-            let existing_cache_size = vector::<TaggedObject, allocator<TaggedObject>>::size(existing_cache);
+            let existing_cache_size = vector::size(existing_cache);
             // This is strictly < because the existing cache contains the terminating
             // undefined value, which the reconstructed cache does not.
+            rt::dcheck!(checked_cast_usize(cache_index) < existing_cache_size);
             if checked_cast_usize(cache_index) == existing_cache_size.wrapping_sub(1) {
                 let roots = ReadOnlyRoots::from_isolate(Serializer::isolate(this as *const Serializer));
-                TaggedObject::assign(
-                    vector::<TaggedObject, allocator<TaggedObject>>::back_mut(existing_cache),
-                    obj.deref_heap_object().base,
-                );
-                vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
+                // DCHECK(IsUndefined(existing_cache->back()));
+                TaggedObject::assign(vector::back_mut(existing_cache), obj.deref_heap_object().base);
+                vector::push_back(
                     existing_cache,
                     TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base),
                 );
@@ -320,21 +319,23 @@ impl SharedHeapSerializerStringTableVisitor {
         start: OffHeapObjectSlot,
         end: OffHeapObjectSlot,
     ) {
+        rt::dcheck!(matches!(root, Root::StringTable));
         let isolate = Serializer::isolate((*this).serializer as *const Serializer);
         let mut current = start;
         while current.base.base.lt(end.base.base) {
             let obj = current.base.load_with_cage_base(PtrComprCageBase::from_isolate(isolate));
             if is_heap_object(obj) {
+                rt::dcheck!(is_internalized_string(obj));
                 Serializer::serialize_object(
                     (*this).serializer as *mut Serializer,
-                    handle::<TaggedHeapObject, HeapObject>(
-                        cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj),
+                    handle::<HeapObject, TaggedHeapObject>(
+                        cast::<HeapObject, Object, _, TaggedHeapObject>(obj),
                         isolate,
                     ),
                     SerializerDeserializerSlotType::AnySlot,
                 );
             }
-            SlotBase::<OffHeapObjectSlot, u32, 4>::inc(&raw mut current.base.base);
+            SlotBase::inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut current.base.base);
         }
     }
 }
@@ -357,7 +358,7 @@ pub static SHARED_HEAP_SERIALIZER_STRING_TABLE_VISITOR_VTABLE: rt::Const<(
     rt::VTable<SharedHeapSerializerStringTableVisitorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedHeapSerializerStringTableVisitorVtable {
         destroy: SharedHeapSerializerStringTableVisitor::destroy,
         delete: |p0| unsafe {
@@ -401,6 +402,10 @@ impl SharedHeapSerializer {
     ) {
         // Objects in the shared heap cannot depend on per-Isolate roots but can
         // depend on RO roots since sharing objects requires sharing the RO space.
+        rt::dcheck!(
+            Self::can_be_in_shared_old_space(obj.deref_heap_object())
+                || ReadOnlyHeap::contains_heap_object(obj.deref_heap_object())
+        );
         let raw = obj.deref_heap_object();
         if RootsSerializer::is_root_and_has_been_serialized(this as *const RootsSerializer, raw)
             && Serializer::serialize_root(this as *mut Serializer, raw)
@@ -419,6 +424,7 @@ impl SharedHeapSerializer {
             return;
         }
         RootsSerializer::check_rehashability(this as *mut RootsSerializer, raw);
+        rt::dcheck!(!ReadOnlyHeap::contains_heap_object(raw));
         rt::scoped!(
             SerializerObjectSerializer,
             object_serializer =
@@ -443,17 +449,17 @@ impl SharedHeapSerializer {
         // the end of the cache, since serializing the live Isolate may extend the
         // shared object cache.
         let mut i: usize = 0;
-        let size = vector::<TaggedObject, allocator<TaggedObject>>::size(cache);
+        let size = vector::size(cache);
         while i < size.wrapping_sub(1) {
             let obj = Handle::<HeapObject>::with_object_heap_object(
-                cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(*vector::<
-                    TaggedObject,
-                    allocator<TaggedObject>,
-                >::at_mut(cache, i)),
+                cast::<HeapObject, Object, _, _>(*vector::at_mut(cache, i)),
                 Serializer::isolate(this as *const Serializer),
             );
+            rt::dcheck!(Self::should_be_in_shared_heap_object_cache(obj.deref_heap_object()));
             RootsSerializer::serialize_in_object_cache(this as *mut RootsSerializer, obj);
+            // DCHECK_EQ(cache_index, i);
             i += 1;
         }
+        // DCHECK(IsUndefined(cache->back()));
     }
 }

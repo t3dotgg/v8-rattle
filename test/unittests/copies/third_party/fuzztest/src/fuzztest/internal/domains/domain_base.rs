@@ -14,32 +14,34 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphSpec;
 use crate::imports::{cerr, exit, stderr};
 use crate::lib::bit_reference;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::random::distributions::{bernoulli, uniform_bit_gen_ref, uniform_bit_gen_ref_u32};
-use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
 use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate;
-use crate::lib::absl::strings::str_format::{FormatRawSink, f_print_f};
+use crate::lib::absl::strings::str_format::{FormatRawSink, fprintf_with_arg};
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::bit_reference::__bit_iterator;
 use crate::lib::functional::{eq, function, invoke_fn};
 use crate::lib::list::list;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
-    NULLOPT, OptionalCopyableAnyTupleCopyableAnyCopyableAny, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-    OptionalCopyableAnyTupleTuple, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeTupleBool,
+    NULLOPT, OptionalASTNode, OptionalCopyableAnyTuple, OptionalCopyableAnyTupleCopyableAnyCopyableAny,
+    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, OptionalCopyableAnyTupleTuple,
+    OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeTupleBool,
     OptionalElementOfImplCorpusTypeTupleCopyableAny, OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple,
     OptionalElementOfImplCorpusTypeTupleCopyableAny_3, OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType,
-    OptionalElementOfImplCorpusTypeVariantVariant, OptionalFlag, OptionalI32Array, OptionalI32Tuple,
-    OptionalRegexpDFAEdge, OptionalStorageBaseCopyableAnyTuple, OptionalStorageBaseCopyableAnyTupleCopyableAny,
-    OptionalStorageBaseElementOfImplCorpusTypeList,
+    OptionalElementOfImplCorpusTypeVariantU32, OptionalElementOfImplCorpusTypeVariantVariant, OptionalFlag,
+    OptionalI32Array, OptionalI32Tuple, OptionalRegexpDFAEdge, OptionalStorageBaseCopyableAnyTuple,
+    OptionalStorageBaseCopyableAnyTupleCopyableAny, OptionalStorageBaseElementOfImplCorpusTypeList,
     OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny,
     OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType,
-    OptionalStorageBaseI32TupleArray, OptionalStorageBaseRegexpDFAEdge, OptionalStorageBaseTupleVariant,
-    OptionalTupleVariantList_2, OptionalTupleVariantVariant, OptionalU8TupleList, __optional_destruct_base,
-    __optional_storage_base, optional,
+    OptionalStorageBaseElementOfImplCorpusTypeVariantU32, OptionalStorageBaseI32TupleArray,
+    OptionalStorageBaseRegexpDFAEdge, OptionalStorageBaseTupleVariant, OptionalTupleVariantList_2,
+    OptionalTupleVariantVariant, OptionalU8TupleList, __optional_destruct_base, __optional_storage_base, optional,
 };
 use crate::lib::ostream::ostream;
 use crate::lib::string::string;
@@ -49,14 +51,14 @@ use crate::lib::tuple::{
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleElementOfImplCorpusTypeVariantList, TupleI32I32U8,
     TupleI32I32U8Allocator, TupleSimd128ArraySimd128, TupleU8ListTupleU8, TupleWasmOpcodeBoolSimd128,
-    TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, tuple_1_3,
+    TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128,
 };
-use crate::lib::variant::VariantElementOfImplCorpusType;
 use crate::lib::vector::{
     VectorCopyableAnyTuple, VectorCopyableAnyTupleTuple, VectorElementOfImplCorpusTypeList,
-    VectorElementOfImplCorpusTypeTupleCopyableAny, VectorElementOfImplCorpusTypeTupleCopyableAny_2, VectorFlagVariant,
-    VectorFunctionType, VectorI32TupleArray, VectorRegexpDFAEdge, VectorSimd128_3, VectorSimd128_4,
-    VectorSyntheticModuleKind, VectorTupleVariant, VectorU8Vector, VectorWasmOpcode, vector,
+    VectorElementOfImplCorpusTypeTupleCopyableAny, VectorElementOfImplCorpusTypeTupleCopyableAny_2,
+    VectorElementOfImplCorpusTypeVariantU32, VectorFlagVariant, VectorFunctionType, VectorI32TupleArray,
+    VectorRegexpDFAEdge, VectorSimd128_3, VectorSimd128_4, VectorSyntheticModuleKind, VectorTupleVariant,
+    VectorWasmOpcode, vector,
 };
 use crate::src::common::simd128::Simd128;
 use crate::src::copies::lib::vector::VectorBool;
@@ -64,8 +66,8 @@ use crate::src::regexp::regexp_flags::Flag;
 use crate::src::wasm::value_type::GenericKind;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate0;
-use crate::test_::unittests::copies::lib::absl::strings::str_format::f_print_f_io_file;
-use crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariantVariant;
+use crate::test_::unittests::copies::lib::absl::strings::str_format::fprintf_io_file;
+use crate::test_::unittests::copies::lib::tuple::{TupleCopyableAny, TupleElementOfImplCorpusTypeVariantVariant};
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::type_support;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImplWasmOpcodeElementOfImplSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
@@ -73,7 +75,9 @@ use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::inter
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImplGenericKind, ElementOfImplWasmOpcode,
 };
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::OneOfImplFlag;
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
+    OneOfImplFlag, OneOfImplU32,
+};
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, StructType, SubType};
 use crate::third_party::abseil_cpp::absl::status::status::{Status, invalid_argument_error, status_to_string_mode};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
@@ -82,19 +86,18 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
     AggregateOfImplSimd128DomainFuzzBinopOp, AggregateOfImplSimd128DomainSimd128,
     AggregateOfImplSimd128DomainSimd128Domain,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{ArbitraryImpl, ArbitraryImplBool};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImplBool;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    ContainerOfImplBaseSyntheticModuleKind, ContainerOfImplBaseU8, SequenceContainerOfImplBaseU8,
-    SequenceContainerOfImplSyntheticModuleKind,
+    ContainerOfImplBaseSyntheticModuleKind, SequenceContainerOfImplSyntheticModuleKind,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase, DomainBaseArbitraryBinopStructureClosure, DomainBaseArbitrarySimdClosure, DomainBaseBoolArbitraryImpl,
     DomainBaseBoolElementOfImpl, DomainBaseF64, DomainBaseFlag, DomainBaseFlagOneOfImpl, DomainBaseFunctionTypeVariant,
-    DomainBaseI32SetAssociativeContainerOfImpl, DomainBaseI32TupleI32, DomainBaseI32TupleU8, DomainBaseI8ArbitraryImpl,
-    DomainBaseInRegexpImpl, DomainBaseSimd128Simd128, DomainBaseSimd128Simd128Domain, DomainBaseStructType,
-    DomainBaseSyntheticModuleKind, DomainBaseU16ArbitraryImpl, DomainBaseU8ArbitraryImpl,
-    DomainBaseU8SequenceContainerOfImplU8, DomainBaseWasmOpcodeFloat32, DomainBaseWasmOpcodeWasmOpcode,
+    DomainBaseI32SetAssociativeContainerOfImpl, DomainBaseI32TupleI32, DomainBaseI32TupleU8, DomainBaseInRegexpImpl,
+    DomainBaseSimd128Simd128, DomainBaseSimd128Simd128Domain, DomainBaseStructType, DomainBaseSyntheticModuleKind,
+    DomainBaseU16ArbitraryImpl, DomainBaseU32ElementOfImpl, DomainBaseWasmOpcodeFloat32,
+    DomainBaseWasmOpcodeWasmOpcode,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
     DomainModel, DomainModelGenericKindElementOfImpl, DomainModelWasmOpcodeElementOfImpl,
@@ -102,14 +105,14 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{ASTNode, InGrammarImpl};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_regexp_impl::InRegexpImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImplBoolArbitraryImpl, MapImplI32, ReversibleMapImplArbitrarySimdClosure,
+    MapImplBoolArbitraryImpl, MapImplI32, MapImplValue, ReversibleMapImplArbitrarySimdClosure,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::printer::PrintMode;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::TablesOfRecentCompares;
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     FloatingPrinter, IntegralPrinter, autodetect_type_printer,
 };
@@ -117,7 +120,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 impl DomainBaseSimd128Simd128 {
     #[inline]
     pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        <function<*mut VectorSimd128_3>>::destroy(&raw mut (*this).seed_provider);
+        function::destroy(&raw mut (*this).seed_provider);
         VectorCopyableAnyTupleTuple::destroy_5(&raw mut (*this).seeds);
     }
 
@@ -128,7 +131,7 @@ impl DomainBaseSimd128Simd128 {
     /// will result in an ambiguous call, since `{0}` can be interpreted as
     /// `std::function`. Use `.WithSeeds(std::vector{0})` instead.
     #[inline]
-    pub unsafe fn with_seeds_simd128(
+    pub unsafe fn with_seeds_simd128_aggregate_of_impl(
         this: *mut Self,
         seeds: *const VectorSimd128_3,
     ) -> *mut AggregateOfImplSimd128DomainSimd128 {
@@ -177,12 +180,12 @@ impl DomainBaseSimd128Simd128 {
 impl DomainBaseSimd128Simd128Domain {
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self) {
-        <function<*mut VectorSimd128_4>>::destroy(&raw mut (*this).seed_provider);
+        function::destroy(&raw mut (*this).seed_provider);
         VectorCopyableAnyTuple::destroy_copyable_any(&raw mut (*this).seeds);
     }
 
     #[inline]
-    pub unsafe fn with_seeds_simd128_domain(
+    pub unsafe fn with_seeds_simd128_aggregate_of_impl(
         this: *mut Self,
         seeds: *const VectorSimd128_4,
     ) -> *mut AggregateOfImplSimd128DomainSimd128Domain {
@@ -233,9 +236,7 @@ impl DomainBaseSimd128Simd128Domain {
 impl DomainBaseI32TupleI32 {
     #[inline]
     pub unsafe fn destroy_i32(this: *mut Self) {
-        <function<*mut vector<TupleI32I32U8Allocator, allocator<TupleI32I32U8Allocator>>>>::destroy(
-            &raw mut (*this).seed_provider,
-        );
+        function::destroy(&raw mut (*this).seed_provider);
         vector::<TupleI32I32U8Allocator, allocator<TupleI32I32U8Allocator>>::destroy_i32_tuple(&raw mut (*this).seeds);
     }
 }
@@ -245,16 +246,14 @@ impl DomainBaseI32TupleU8 {
     pub unsafe fn new_copy_i32(other: *const Self) -> Self {
         Self {
             seeds: vector::<TupleI32I32U8, allocator<TupleI32I32U8>>::new_copy_i32(&raw const (*other).seeds),
-            seed_provider: <function<*mut vector<TupleI32I32U8, allocator<TupleI32I32U8>>>>::new_copy(
-                &raw const (*other).seed_provider,
-            ),
-            _of: std::marker::PhantomData,
+            seed_provider: function::new_copy(&raw const (*other).seed_provider),
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn destroy_u8(this: *mut Self) {
-        <function<*mut vector<TupleI32I32U8, allocator<TupleI32I32U8>>>>::destroy(&raw mut (*this).seed_provider);
+        function::destroy(&raw mut (*this).seed_provider);
         vector::<TupleI32I32U8, allocator<TupleI32I32U8>>::destroy_i32_tuple(&raw mut (*this).seeds);
     }
 }
@@ -262,22 +261,17 @@ impl DomainBaseI32TupleU8 {
 impl DomainBase<AggregateOfImplI32InRangeImplSimd128, TupleSimd128ArraySimd128, TupleCopyableAnyTupleCopyableAny> {
     #[inline]
     pub unsafe fn destroy_fuzz_ext_mul_pairwise_tree(this: *mut Self) {
-        <function<*mut vector<TupleSimd128ArraySimd128, allocator<TupleSimd128ArraySimd128>>>>::destroy(
-            &raw mut (*this).seed_provider,
-        );
+        function::destroy(&raw mut (*this).seed_provider);
         vector::<TupleCopyableAnyTupleCopyableAny, allocator<TupleCopyableAnyTupleCopyableAny>>::destroy_copyable_any_tuple(&raw mut (*this).seeds);
     }
 
     #[inline]
-    pub unsafe fn with_seeds_bool_arbitrary_impl(
+    pub unsafe fn with_seeds_simd128_tuple(
         this: *mut Self,
         seeds: *const vector<TupleSimd128ArraySimd128, allocator<TupleSimd128ArraySimd128>>,
     ) -> *mut AggregateOfImplI32InRangeImplSimd128 {
-        vector::<TupleCopyableAnyTupleCopyableAny, allocator<TupleCopyableAnyTupleCopyableAny>>::reserve_copyable_any_tuple(&raw mut (*this).seeds, vector::<TupleCopyableAnyTupleCopyableAny, allocator<TupleCopyableAnyTupleCopyableAny>>::size(&raw const (*this).seeds).wrapping_add(vector::<TupleSimd128ArraySimd128, allocator<TupleSimd128ArraySimd128>>::size(seeds)));
-        for seed in rt::each(
-            vector::<TupleSimd128ArraySimd128, allocator<TupleSimd128ArraySimd128>>::begin(seeds).__i,
-            vector::<TupleSimd128ArraySimd128, allocator<TupleSimd128ArraySimd128>>::end(seeds).__i,
-        ) {
+        vector::<TupleCopyableAnyTupleCopyableAny, allocator<TupleCopyableAnyTupleCopyableAny>>::reserve_copyable_any_tuple(&raw mut (*this).seeds, vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)));
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room!(OptionalCopyableAnyTupleTuple);
             AggregateOfImplI32InRangeImplSimd128::from_value(&raw mut corpus_value, Self::derived(this), seed);
             let _corpus_value = rt::guard(&raw mut corpus_value);
@@ -325,9 +319,7 @@ impl
 {
     #[inline]
     pub unsafe fn destroy_simd128(this: *mut Self) {
-        <function<*mut vector<TupleWasmOpcodeBoolSimd128, allocator<TupleWasmOpcodeBoolSimd128>>>>::destroy(
-            &raw mut (*this).seed_provider,
-        );
+        function::destroy(&raw mut (*this).seed_provider);
         vector::<
             TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
             allocator<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
@@ -335,7 +327,7 @@ impl
     }
 
     #[inline]
-    pub unsafe fn with_seeds_bool_arbitrary_impl(
+    pub unsafe fn with_seeds_wasm_opcode(
         this: *mut Self,
         seeds: *const vector<TupleWasmOpcodeBoolSimd128, allocator<TupleWasmOpcodeBoolSimd128>>,
     ) -> *mut AggregateOfImplI32InRangeImplWasmOpcode {
@@ -344,16 +336,9 @@ impl
             allocator<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
         >::reserve_element_of_impl_corpus_type(
             &raw mut (*this).seeds,
-            vector::<
-                TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-                allocator<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-            >::size(&raw const (*this).seeds)
-            .wrapping_add(vector::<TupleWasmOpcodeBoolSimd128, allocator<TupleWasmOpcodeBoolSimd128>>::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<TupleWasmOpcodeBoolSimd128, allocator<TupleWasmOpcodeBoolSimd128>>::begin(seeds).__i,
-            vector::<TupleWasmOpcodeBoolSimd128, allocator<TupleWasmOpcodeBoolSimd128>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room!(OptionalElementOfImplCorpusTypeTupleBool);
             AggregateOfImplI32InRangeImplWasmOpcode::from_value(&raw mut corpus_value, Self::derived(this), seed);
             let _corpus_value = rt::guard(&raw mut corpus_value);
@@ -405,14 +390,14 @@ impl DomainBaseWasmOpcodeFloat32 {
             seeds: VectorElementOfImplCorpusTypeTupleCopyableAny::new_copy_element_of_impl_corpus_type(
                 &raw const (*other).seeds,
             ),
-            seed_provider: <function<*mut VectorWasmOpcode>>::new_copy(&raw const (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            seed_provider: function::new_copy(&raw const (*other).seed_provider),
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn destroy_float32(this: *mut Self) {
-        <function<*mut VectorWasmOpcode>>::destroy(&raw mut (*this).seed_provider);
+        function::destroy(&raw mut (*this).seed_provider);
         VectorElementOfImplCorpusTypeTupleCopyableAny::destroy_element_of_impl_corpus_type(&raw mut (*this).seeds);
     }
 
@@ -469,34 +454,21 @@ impl DomainBaseWasmOpcodeFloat32 {
 impl DomainBaseWasmOpcodeWasmOpcode {
     #[inline]
     pub unsafe fn destroy_wasm_opcode(this: *mut Self) {
-        <function<*mut vector<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, allocator<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>>>>::destroy(&raw mut (*this).seed_provider);
+        function::destroy(&raw mut (*this).seed_provider);
         VectorElementOfImplCorpusTypeTupleCopyableAny_2::destroy_element_of_impl_corpus_type(&raw mut (*this).seeds);
     }
 
     #[inline]
-    pub unsafe fn with_seeds_fuzz_binop_op(
+    pub unsafe fn with_seeds_wasm_opcode(
         this: *mut Self,
         seeds: *const vector<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, allocator<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>>,
     ) -> *mut AggregateOfImplSimd128DomainFuzzBinopOp {
         VectorElementOfImplCorpusTypeTupleCopyableAny_2::reserve_element_of_impl_corpus_type(
             &raw mut (*this).seeds,
-            VectorElementOfImplCorpusTypeTupleCopyableAny_2::size(&raw const (*this).seeds).wrapping_add(vector::<
-                TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-                allocator<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
-            >::size(
-                seeds
-            )),
+            VectorElementOfImplCorpusTypeTupleCopyableAny_2::size(&raw const (*this).seeds)
+                .wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, allocator<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>>::begin(
-                seeds,
-            )
-            .__i,
-            vector::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, allocator<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>>::end(
-                seeds,
-            )
-            .__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room!(OptionalElementOfImplCorpusTypeTupleCopyableAny_3);
             AggregateOfImplSimd128DomainFuzzBinopOp::from_value(&raw mut corpus_value, Self::derived(this), seed);
             let _corpus_value = rt::guard(&raw mut corpus_value);
@@ -539,24 +511,20 @@ impl DomainBaseWasmOpcodeWasmOpcode {
 impl DomainBase<AggregateOfImplDriverActionSpec, ModuleGraphSpec, TupleU8ListTupleU8> {
     #[inline]
     pub unsafe fn destroy_element_of_impl_corpus_type_list(this: *mut Self) {
-        <function<*mut vector<ModuleGraphSpec, allocator<ModuleGraphSpec>>>>::destroy(&raw mut (*this).seed_provider);
+        function::destroy(&raw mut (*this).seed_provider);
         vector::<TupleU8ListTupleU8, allocator<TupleU8ListTupleU8>>::destroy_u8_tuple(&raw mut (*this).seeds);
     }
 
     #[inline]
-    pub unsafe fn with_seeds_u8(
+    pub unsafe fn with_seeds_module_graph_spec(
         this: *mut Self,
         seeds: *const vector<ModuleGraphSpec, allocator<ModuleGraphSpec>>,
     ) -> *mut AggregateOfImplDriverActionSpec {
         vector::<TupleU8ListTupleU8, allocator<TupleU8ListTupleU8>>::reserve_u8(
             &raw mut (*this).seeds,
-            vector::<TupleU8ListTupleU8, allocator<TupleU8ListTupleU8>>::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<ModuleGraphSpec, allocator<ModuleGraphSpec>>::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ModuleGraphSpec, allocator<ModuleGraphSpec>>::begin(seeds).__i,
-            vector::<ModuleGraphSpec, allocator<ModuleGraphSpec>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room!(OptionalU8TupleList);
             AggregateOfImplDriverActionSpec::from_value(&raw mut corpus_value, Self::derived(this), seed);
             let _corpus_value = rt::guard(&raw mut corpus_value);
@@ -602,35 +570,23 @@ impl DomainBase<AggregateOfImplDriverActionSpec, ModuleGraphSpec, TupleU8ListTup
         this: *mut Self,
         mut prng: BitGenRef,
     ) {
-        if !eq::<function<*mut vector<ModuleGraphSpec, allocator<ModuleGraphSpec>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ModuleGraphSpec, allocator<ModuleGraphSpec>>);
-                invoke_fn::<vector<ModuleGraphSpec, allocator<ModuleGraphSpec>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_u8(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_module_graph_spec(this, t.live());
             }
-            <function<*mut vector<ModuleGraphSpec, allocator<ModuleGraphSpec>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<TupleU8ListTupleU8, allocator<TupleU8ListTupleU8>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             *ret = OptionalU8TupleList::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalU8TupleList::construct_from_v_ref(
+        OptionalU8TupleList::construct_from_value_ref(
             ret,
-            vector::<TupleU8ListTupleU8, allocator<TupleU8ListTupleU8>>::index_mut(
+            vector::index_mut(
                 &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<TupleU8ListTupleU8, allocator<TupleU8ListTupleU8>>::size(&raw const (*this).seeds),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
             ),
         );
     }
@@ -639,24 +595,20 @@ impl DomainBase<AggregateOfImplDriverActionSpec, ModuleGraphSpec, TupleU8ListTup
 impl DomainBaseStructType {
     #[inline]
     pub unsafe fn destroy_element_of_impl_corpus_type_variant(this: *mut Self) {
-        <function<*mut vector<StructType, allocator<StructType>>>>::destroy(&raw mut (*this).seed_provider);
+        function::destroy(&raw mut (*this).seed_provider);
         VectorTupleVariant::destroy_tuple_variant(&raw mut (*this).seeds);
     }
 
     #[inline]
-    pub unsafe fn with_seeds_field_type(
+    pub unsafe fn with_seeds_struct_type(
         this: *mut Self,
         seeds: *const vector<StructType, allocator<StructType>>,
     ) -> *mut AggregateOfImplFieldType {
         VectorTupleVariant::reserve_variant_variant(
             &raw mut (*this).seeds,
-            VectorTupleVariant::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<StructType, allocator<StructType>>::size(seeds)),
+            VectorTupleVariant::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<StructType, allocator<StructType>>::begin(seeds).__i,
-            vector::<StructType, allocator<StructType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room!(OptionalTupleVariantVariant);
             AggregateOfImplFieldType::from_value(&raw mut corpus_value, Self::derived(this), seed);
             let _corpus_value = rt::guard(&raw mut corpus_value);
@@ -704,26 +656,20 @@ impl DomainBaseStructType {
         this: *mut Self,
         mut prng: BitGenRef,
     ) {
-        if !eq::<function<*mut vector<StructType, allocator<StructType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<StructType, allocator<StructType>>);
-                invoke_fn::<vector<StructType, allocator<StructType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_field_type(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_struct_type(this, t.live());
             }
-            <function<*mut vector<StructType, allocator<StructType>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
         if VectorTupleVariant::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
         {
             *ret = OptionalTupleVariantVariant::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalTupleVariantVariant::construct_from_v_ref(
+        OptionalTupleVariantVariant::construct_from_value_ref(
             ret,
             VectorTupleVariant::index_mut(
                 &raw mut (*this).seeds,
@@ -737,7 +683,7 @@ impl DomainBaseBoolArbitraryImpl {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         VectorBool::construct_copy(&raw mut (*this).seeds, &raw const (*other).seeds);
-        (*this).seed_provider = <function<*mut VectorBool>>::new_copy(&raw const (*other).seed_provider);
+        (*this).seed_provider = function::new_copy(&raw const (*other).seed_provider);
     }
 
     #[inline]
@@ -748,7 +694,7 @@ impl DomainBaseBoolArbitraryImpl {
         );
         let mut begin = VectorBool::begin(seeds);
         let end = VectorBool::end(seeds);
-        while !bit_reference::eq::<VectorBool>(begin, end) {
+        while !bit_reference::eq(begin, end) {
             {
                 let seed = begin.deref();
                 let mut corpus_value = Self::from_value(Self::derived(this) as *const Self, seed);
@@ -764,20 +710,20 @@ impl DomainBaseBoolArbitraryImpl {
                                 c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
                             ),
                         );
-                        Self::report_bad_seed_and_exit_5(&raw const seed, t.live());
+                        Self::report_bad_seed_and_exit_6(&raw const seed, t.live());
                     }
                 }
                 let mut valid = rt::room!(Status);
                 ArbitraryImplBool::validate_corpus_value(
                     &raw mut valid,
                     Self::derived(this),
-                    optional::<bool>::deref_mut(&raw mut corpus_value),
+                    optional::deref_mut(&raw mut corpus_value),
                 );
                 let _valid = rt::guard(&raw mut valid);
                 if !Status::ok(&raw const valid) {
-                    Self::report_bad_seed_and_exit_5(&raw const seed, &raw const valid);
+                    Self::report_bad_seed_and_exit_6(&raw const seed, &raw const valid);
                 }
-                VectorBool::push_back(&raw mut (*this).seeds, optional::<bool>::deref_move(&raw mut corpus_value));
+                VectorBool::push_back(&raw mut (*this).seeds, optional::deref_move(&raw mut corpus_value));
             }
             <__bit_iterator<VectorBool, true>>::inc(&raw mut begin);
         }
@@ -786,21 +732,18 @@ impl DomainBaseBoolArbitraryImpl {
 
     #[inline]
     pub unsafe fn maybe_get_random_seed(this: *mut Self, mut prng: BitGenRef) -> optional<bool> {
-        if !eq::<function<*mut VectorBool>>(&raw const (*this).seed_provider, std::ptr::null_mut::<rt::c_void>()) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, VectorBool);
-                invoke_fn::<VectorBool>(t.p(), &raw mut (*this).seed_provider);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
                 Self::with_seeds(this, t.live());
             }
-            <function<*mut VectorBool>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
         if VectorBool::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             return optional::<bool>::from_nullopt_t_bool(NULLOPT);
         }
-        optional::<bool>::from_v_bool_vector(VectorBool::index_mut(
+        optional::<bool>::from_value_bool_vector(VectorBool::index_mut(
             &raw mut (*this).seeds,
             uniform_bit_gen_ref_u32(&raw mut prng, 0, VectorBool::size(&raw const (*this).seeds)),
         ))
@@ -811,33 +754,33 @@ impl DomainBase<ElementOfImplGenericKind, GenericKind, ElementOfImplCorpusType> 
     #[inline]
     pub unsafe fn new_copy_generic_kind(other: *const Self) -> Self {
         Self {
-            seeds: vector::<usize, allocator<usize>>::new_copy(&raw const (*other).seeds),
+            seeds: vector::new_copy(&raw const (*other).seeds),
             seed_provider: <function<*mut vector<u32, allocator<u32>>>>::new_copy_fn(&raw const (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn new_move_generic_kind(other: *mut Self) -> Self {
         Self {
-            seeds: vector::<usize, allocator<usize>>::new_move(&raw mut (*other).seeds),
+            seeds: vector::new_move(&raw mut (*other).seeds),
             seed_provider: <function<*mut vector<u32, allocator<u32>>>>::new_move_fn(&raw mut (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn destroy_generic_kind(this: *mut Self) {
         <function<*mut vector<u32, allocator<u32>>>>::destroy_fn(&raw mut (*this).seed_provider);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).seeds);
+        vector::destroy(&raw mut (*this).seeds);
     }
 
     #[inline]
     pub unsafe fn new_generic_kind() -> Self {
         let this = Self {
-            seeds: vector::<usize, allocator<usize>>::new(),
+            seeds: vector::new(),
             seed_provider: <function<*mut vector<u32, allocator<u32>>>>::new_fn(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         // Check that the interface of `Derived` matches the requirements for a
         // domain implementation. We check these inside the constructor of
@@ -846,7 +789,7 @@ impl DomainBase<ElementOfImplGenericKind, GenericKind, ElementOfImplCorpusType> 
         // the checks would not work.
         // Check that `Derived` type-checks against the type-erased `Domain<T>`
         // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut ElementOfImplGenericKind = std::ptr::null_mut::<ElementOfImplGenericKind>();
+        let domain: *mut ElementOfImplGenericKind = ptr::null_mut();
         if !domain.is_null() {
             &mut rt::scoped(DomainModelGenericKindElementOfImpl::new(domain)).0
                 as *mut DomainModelGenericKindElementOfImpl;
@@ -856,32 +799,23 @@ impl DomainBase<ElementOfImplGenericKind, GenericKind, ElementOfImplCorpusType> 
 
     #[inline]
     pub unsafe fn maybe_get_random_seed_generic_kind(this: *mut Self, mut prng: BitGenRef) -> optional<usize> {
-        if !eq::<function<*mut vector<u32, allocator<u32>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<u32, allocator<u32>>);
-                invoke_fn::<vector<u32, allocator<u32>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_3(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_3(this, t.live());
             }
             <function<*mut vector<u32, allocator<u32>>>>::assign_mutrtcvoid_fn(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<usize, allocator<usize>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref(*vector::<usize, allocator<usize>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(
-                &raw mut prng,
-                0,
-                vector::<usize, allocator<usize>>::size(&raw const (*this).seeds),
-            ),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 
@@ -891,7 +825,7 @@ impl DomainBase<ElementOfImplGenericKind, GenericKind, ElementOfImplCorpusType> 
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, _>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -906,7 +840,7 @@ impl DomainBase<ElementOfImplGenericKind, GenericKind, ElementOfImplCorpusType> 
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 }
@@ -915,35 +849,35 @@ impl DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType> {
     #[inline]
     pub unsafe fn new_copy_wasm_opcode_element_of_impl(other: *const Self) -> Self {
         Self {
-            seeds: vector::<usize, allocator<usize>>::new_copy(&raw const (*other).seeds),
+            seeds: vector::new_copy(&raw const (*other).seeds),
             seed_provider: <function<*mut vector<u32, allocator<u32>>>>::new_copy_fn_2(
                 &raw const (*other).seed_provider,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn new_move_wasm_opcode(other: *mut Self) -> Self {
         Self {
-            seeds: vector::<usize, allocator<usize>>::new_move(&raw mut (*other).seeds),
+            seeds: vector::new_move(&raw mut (*other).seeds),
             seed_provider: <function<*mut vector<u32, allocator<u32>>>>::new_move_fn_2(&raw mut (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn destroy_wasm_opcode(this: *mut Self) {
         <function<*mut vector<u32, allocator<u32>>>>::destroy_fn_2(&raw mut (*this).seed_provider);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).seeds);
+        vector::destroy(&raw mut (*this).seeds);
     }
 
     #[inline]
     pub unsafe fn new_wasm_opcode() -> Self {
         let this = Self {
-            seeds: vector::<usize, allocator<usize>>::new(),
+            seeds: vector::new(),
             seed_provider: <function<*mut vector<u32, allocator<u32>>>>::new_fn_2(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         // Check that the interface of `Derived` matches the requirements for a
         // domain implementation. We check these inside the constructor of
@@ -952,7 +886,7 @@ impl DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType> {
         // the checks would not work.
         // Check that `Derived` type-checks against the type-erased `Domain<T>`
         // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut ElementOfImplWasmOpcode = std::ptr::null_mut::<ElementOfImplWasmOpcode>();
+        let domain: *mut ElementOfImplWasmOpcode = ptr::null_mut();
         if !domain.is_null() {
             &mut rt::scoped(DomainModelWasmOpcodeElementOfImpl::new(domain)).0
                 as *mut DomainModelWasmOpcodeElementOfImpl;
@@ -965,32 +899,23 @@ impl DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType> {
         this: *mut Self,
         mut prng: BitGenRef,
     ) -> optional<usize> {
-        if !eq::<function<*mut vector<u32, allocator<u32>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<u32, allocator<u32>>);
-                invoke_fn::<vector<u32, allocator<u32>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_3(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_3(this, t.live());
             }
             <function<*mut vector<u32, allocator<u32>>>>::assign_mutrtcvoid_fn_2(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<usize, allocator<usize>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref(*vector::<usize, allocator<usize>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(
-                &raw mut prng,
-                0,
-                vector::<usize, allocator<usize>>::size(&raw const (*this).seeds),
-            ),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 
@@ -1000,7 +925,7 @@ impl DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType> {
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, _>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -1015,7 +940,7 @@ impl DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType> {
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 }
@@ -1023,20 +948,17 @@ impl DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType> {
 impl DomainBase<MapImplBoolArbitraryImpl, SubType, TupleElementOfImplCorpusTypeVariantList> {
     #[inline]
     pub unsafe fn destroy_function_type(this: *mut Self) {
-        <function<*mut vector<SubType, allocator<SubType>>>>::destroy(&raw mut (*this).seed_provider);
+        function::destroy(&raw mut (*this).seed_provider);
         vector::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::destroy_tuple_list(&raw mut (*this).seeds);
     }
 
     #[inline]
-    pub unsafe fn with_seeds_bool(
+    pub unsafe fn with_seeds_constructor_of_closure(
         this: *mut Self,
         seeds: *const vector<SubType, allocator<SubType>>,
     ) -> *mut MapImplBoolArbitraryImpl {
-        vector::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::reserve_variant_list(&raw mut (*this).seeds, vector::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::size(&raw const (*this).seeds).wrapping_add(vector::<SubType, allocator<SubType>>::size(seeds)));
-        for seed in rt::each(
-            vector::<SubType, allocator<SubType>>::begin(seeds).__i,
-            vector::<SubType, allocator<SubType>>::end(seeds).__i,
-        ) {
+        vector::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::reserve_variant_list(&raw mut (*this).seeds, vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)));
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             rt::object!(
                 OptionalTupleVariantList_2,
                 corpus_value = MapImplBoolArbitraryImpl::from_value_constructor_of_closure(Self::derived(this), seed)
@@ -1086,83 +1008,25 @@ impl DomainBase<MapImplBoolArbitraryImpl, SubType, TupleElementOfImplCorpusTypeV
         this: *mut Self,
         mut prng: BitGenRef,
     ) {
-        if !eq::<function<*mut vector<SubType, allocator<SubType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<SubType, allocator<SubType>>);
-                invoke_fn::<vector<SubType, allocator<SubType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_bool(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_constructor_of_closure(this, t.live());
             }
-            <function<*mut vector<SubType, allocator<SubType>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::empty(
-            &raw const (*this).seeds,
-        ) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             *ret = OptionalTupleVariantList_2::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalTupleVariantList_2::construct_from_v_ref(ret, vector::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::size(&raw const (*this).seeds))));
-    }
-}
-
-impl DomainBaseU8SequenceContainerOfImplU8 {
-    #[inline]
-    pub unsafe fn new_copy_u8(other: *const Self) -> Self {
-        Self {
-            seeds: VectorU8Vector::new_copy_u8(&raw const (*other).seeds),
-            seed_provider: <function<*mut VectorU8Vector>>::new_copy(&raw const (*other).seed_provider),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    /// Returns a random user value from the domain. In general, doesn't provide
-    /// guarantees on the distribution of the returned values. Provides the same
-    /// stability/reproducibility guarantees as `prng`.
-    #[inline]
-    pub unsafe fn get_random_value_u8_vector(ret: *mut vector<u8, allocator<u8>>, this: *mut Self, prng: BitGenRef) {
-        {
-            rt::temp!(t, vector<u8, allocator<u8>>);
-            ContainerOfImplBaseU8::get_value_u8(ret, Self::derived(this) as *const ContainerOfImplBaseU8, {
-                Self::get_random_corpus_value_u8(t.p(), Self::derived(this) as *mut Self, prng);
-                t.live()
-            });
-        }
-    }
-
-    /// Default implementation of GetRandomCorpusValue() without guarantees on the
-    /// distribution of the returned values. If possible, the derived domain should
-    /// override this with a better implementation.
-    #[inline]
-    pub unsafe fn get_random_corpus_value_u8(
-        ret: *mut vector<u8, allocator<u8>>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) {
-        SequenceContainerOfImplBaseU8::init_u8(ret, Self::derived(this) as *mut SequenceContainerOfImplBaseU8, prng);
-        let _corpus_val = rt::guard(ret);
-        // Mutate a random number of times (including zero times). This eliminates
-        // potential cyclicity issues (e.g., even number of mutations cancel out)
-        // and allows returning an initial value with small but positive
-        // probability.
-        let max_mutations: i32 = 1000;
-        let mut i = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, max_mutations);
-        while i > 0 {
-            ContainerOfImplBaseU8::mutate_u8(
-                Self::derived(this) as *mut ContainerOfImplBaseU8,
-                ret,
-                prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                /* only_shrink= */ false,
-            );
-            i -= 1;
-        }
-        core::mem::forget(_corpus_val);
+        OptionalTupleVariantList_2::construct_from_value_ref(
+            ret,
+            vector::index_mut(
+                &raw mut (*this).seeds,
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
+            ),
+        );
     }
 }
 
@@ -1176,9 +1040,9 @@ impl DomainBaseFlag {
     #[inline]
     pub unsafe fn new_flag() -> Self {
         let this = Self {
-            seeds: vector::<i32, allocator<i32>>::new(),
+            seeds: vector::new(),
             seed_provider: <function<*mut vector<i32, allocator<i32>>>>::new_fn(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         // Check that the interface of `Derived` matches the requirements for a
         // domain implementation. We check these inside the constructor of
@@ -1187,7 +1051,7 @@ impl DomainBaseFlag {
         // the checks would not work.
         // Check that `Derived` type-checks against the type-erased `Domain<T>`
         // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut BitFlagCombinationOfImpl = std::ptr::null_mut::<BitFlagCombinationOfImpl>();
+        let domain: *mut BitFlagCombinationOfImpl = ptr::null_mut();
         if !domain.is_null() {
             &mut rt::scoped(DomainModel::<BitFlagCombinationOfImpl, Flag>::from_copy(domain)).0
                 as *mut DomainModel<BitFlagCombinationOfImpl, Flag>;
@@ -1205,14 +1069,11 @@ impl DomainBaseFlag {
         this: *mut Self,
         seeds: *const vector<i32, allocator<i32>>,
     ) -> *mut BitFlagCombinationOfImpl {
-        vector::<i32, allocator<i32>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<i32, allocator<i32>>::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<i32, allocator<i32>>::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in
-            rt::each(vector::<i32, allocator<i32>>::begin(seeds).__i, vector::<i32, allocator<i32>>::end(seeds).__i)
-        {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = Self::from_value(Self::derived(this) as *const Self, *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
@@ -1233,44 +1094,36 @@ impl DomainBaseFlag {
             BitFlagCombinationOfImpl::validate_corpus_value(
                 &raw mut valid,
                 Self::derived(this),
-                *optional::<i32>::deref_mut(&raw mut corpus_value),
+                *optional::deref_mut(&raw mut corpus_value),
             );
             let _valid = rt::guard(&raw mut valid);
             if !Status::ok(&raw const valid) {
                 Self::report_bad_seed_and_exit_flag(seed, &raw const valid);
             }
-            vector::<i32, allocator<i32>>::push_back_move(
-                &raw mut (*this).seeds,
-                *optional::<i32>::deref_move(&raw mut corpus_value),
-            );
+            vector::push_back(&raw mut (*this).seeds, *optional::deref_move(&raw mut corpus_value));
         }
         Self::derived(this)
     }
 
     #[inline]
     pub unsafe fn maybe_get_random_seed_flag(this: *mut Self, mut prng: BitGenRef) -> optional<i32> {
-        if !eq::<function<*mut vector<i32, allocator<i32>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<i32, allocator<i32>>);
-                invoke_fn::<vector<i32, allocator<i32>>>(t.p(), &raw mut (*this).seed_provider);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
                 Self::with_seeds_flag(this, t.live());
             }
             <function<*mut vector<i32, allocator<i32>>>>::assign_mutrtcvoid_fn(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<i32, allocator<i32>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref(*vector::<i32, allocator<i32>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<i32, allocator<i32>>::size(&raw const (*this).seeds)),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 }
@@ -1281,7 +1134,7 @@ impl DomainBaseFlagOneOfImpl {
         let this = Self {
             seeds: VectorFlagVariant::new(),
             seed_provider: <function<*mut vector<i32, allocator<i32>>>>::new_fn(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         // Check that the interface of `Derived` matches the requirements for a
         // domain implementation. We check these inside the constructor of
@@ -1290,7 +1143,7 @@ impl DomainBaseFlagOneOfImpl {
         // the checks would not work.
         // Check that `Derived` type-checks against the type-erased `Domain<T>`
         // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut OneOfImplFlag = std::ptr::null_mut::<OneOfImplFlag>();
+        let domain: *mut OneOfImplFlag = ptr::null_mut();
         if !domain.is_null() {
             {
                 rt::temp!(t, DomainModel<OneOfImplFlag, Flag>);
@@ -1302,14 +1155,15 @@ impl DomainBaseFlagOneOfImpl {
     }
 
     #[inline]
-    pub unsafe fn with_seeds_flag(this: *mut Self, seeds: *const vector<i32, allocator<i32>>) -> *mut OneOfImplFlag {
+    pub unsafe fn with_seeds_flag_one_of_impl(
+        this: *mut Self,
+        seeds: *const vector<i32, allocator<i32>>,
+    ) -> *mut OneOfImplFlag {
         VectorFlagVariant::reserve(
             &raw mut (*this).seeds,
-            VectorFlagVariant::size(&raw const (*this).seeds).wrapping_add(vector::<i32, allocator<i32>>::size(seeds)),
+            VectorFlagVariant::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in
-            rt::each(vector::<i32, allocator<i32>>::begin(seeds).__i, vector::<i32, allocator<i32>>::end(seeds).__i)
-        {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = OneOfImplFlag::from_value(Self::derived(this), seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
@@ -1336,54 +1190,129 @@ impl DomainBaseFlagOneOfImpl {
             if !Status::ok(&raw const valid) {
                 Self::report_bad_seed_and_exit_flag(seed, &raw const valid);
             }
-            VectorFlagVariant::push_back_move(&raw mut (*this).seeds, *OptionalFlag::deref_move(&raw mut corpus_value));
+            VectorFlagVariant::push_back(&raw mut (*this).seeds, *OptionalFlag::deref_move(&raw mut corpus_value));
         }
         Self::derived(this)
     }
 
     #[inline]
     pub unsafe fn maybe_get_random_seed_flag_one_of_impl(this: *mut Self, mut prng: BitGenRef) -> OptionalFlag {
-        if !eq::<function<*mut vector<i32, allocator<i32>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<i32, allocator<i32>>);
-                invoke_fn::<vector<i32, allocator<i32>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_flag(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_flag_one_of_impl(this, t.live());
             }
             <function<*mut vector<i32, allocator<i32>>>>::assign_mutrtcvoid_fn(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
         if VectorFlagVariant::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             return OptionalFlag::from_nullopt_t(NULLOPT);
         }
-        OptionalFlag::from_v_ref(*VectorFlagVariant::index_mut(
+        OptionalFlag::from_value_ref(*VectorFlagVariant::index_mut(
             &raw mut (*this).seeds,
             uniform_bit_gen_ref_u32(&raw mut prng, 0, VectorFlagVariant::size(&raw const (*this).seeds)),
         ))
     }
 }
 
-impl DomainBaseI8ArbitraryImpl {
+impl DomainBase<ElementOfImpl<u32>, u32, ElementOfImplCorpusType> {
+    /// Returns a random user value from the domain. In general, doesn't provide
+    /// guarantees on the distribution of the returned values. Provides the same
+    /// stability/reproducibility guarantees as `prng`.
     #[inline]
-    pub unsafe fn get_random_value_i8(this: *mut Self, prng: BitGenRef) -> i8 {
-        Self::get_value(
-            Self::derived(this) as *const Self,
-            ArbitraryImpl::<i8>::get_random_corpus_value_i8(Self::derived(this), prng),
+    pub unsafe fn get_random_value_u32(this: *mut Self, prng: BitGenRef) -> u32 {
+        <ElementOfImpl<u32>>::get_value_u32(
+            Self::derived(this),
+            Self::get_random_corpus_value_u32(Self::derived(this) as *mut Self, prng),
         )
     }
-}
 
-impl DomainBaseU8ArbitraryImpl {
     #[inline]
-    pub unsafe fn get_random_value_u8_arbitrary_impl(this: *mut Self, prng: BitGenRef) -> u8 {
-        Self::get_value(
-            Self::derived(this) as *const Self,
-            ArbitraryImpl::<u8>::get_random_corpus_value_u8(Self::derived(this), prng),
-        )
+    pub unsafe fn with_seeds_u32_element_of_impl(
+        this: *mut Self,
+        seeds: *const vector<u32, allocator<u32>>,
+    ) -> *mut ElementOfImpl<u32> {
+        vector::reserve(
+            &raw mut (*this).seeds,
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::<u32, allocator<u32>>::size_u32(seeds)),
+        );
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = ElementOfImpl::from_value_3(Self::derived(this), *seed);
+            if !corpus_value.base.base.base.base.base.has_value() {
+                {
+                    rt::temp!(t, Status);
+                    invalid_argument_error(
+                        t.p(),
+                        string_view::of(c"Seed could not be converted to the internal corpus value"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::report_bad_seed_and_exit_3(seed, t.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            <ElementOfImpl<u32>>::validate_corpus_value_u32(
+                &raw mut valid,
+                Self::derived(this),
+                *optional::deref_mut(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::report_bad_seed_and_exit_3(seed, &raw const valid);
+            }
+            vector::push_back(&raw mut (*this).seeds, *optional::deref_move(&raw mut corpus_value));
+        }
+        Self::derived(this)
+    }
+
+    /// Default implementation of GetRandomCorpusValue() without guarantees on the
+    /// distribution of the returned values. If possible, the derived domain should
+    /// override this with a better implementation.
+    #[inline]
+    pub unsafe fn get_random_corpus_value_u32(this: *mut Self, mut prng: BitGenRef) -> ElementOfImplCorpusType {
+        let mut corpus_val = <ElementOfImpl<u32>>::init_u32(Self::derived(this), prng);
+        // Mutate a random number of times (including zero times). This eliminates
+        // potential cyclicity issues (e.g., even number of mutations cancel out)
+        // and allows returning an initial value with small but positive
+        // probability.
+        let max_mutations: i32 = 1000;
+        let mut i = uniform_bit_gen_ref(&raw mut prng, 0, max_mutations);
+        while i > 0 {
+            <ElementOfImpl<u32>>::mutate_u32(
+                Self::derived(this),
+                &raw mut corpus_val,
+                prng,
+                &MutationMetadata { cmp_tables: ptr::null() },
+                /* only_shrink= */ false,
+            );
+            i -= 1;
+        }
+        corpus_val
+    }
+
+    #[inline]
+    pub unsafe fn maybe_get_random_seed_u32(this: *mut Self, mut prng: BitGenRef) -> optional<usize> {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
+            {
+                rt::temp!(t, vector<u32, allocator<u32>>);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_u32_element_of_impl(this, t.live());
+            }
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
+        }
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
+            return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
+        }
+        optional::from_value_ref(*vector::index_mut(
+            &raw mut (*this).seeds,
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
+        ))
     }
 }
 
@@ -1395,27 +1324,15 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn with_seeds_wasm_opcode_element_of_impl(
+    pub unsafe fn with_seeds_wasm_opcode(
         this: *mut Self,
         seeds: *const vector<TupleWasmOpcodeWasmOpcodeSimd128, allocator<TupleWasmOpcodeWasmOpcodeSimd128>>,
     ) -> *mut AggregateOfImplWasmOpcodeElementOfImplWasmOpcode {
-        vector::<
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-            allocator<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
-        >::reserve_2(
+        vector::reserve_2(
             &raw mut (*this).seeds,
-            vector::<
-                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-                allocator<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
-            >::size(&raw const (*this).seeds)
-            .wrapping_add(
-                vector::<TupleWasmOpcodeWasmOpcodeSimd128, allocator<TupleWasmOpcodeWasmOpcodeSimd128>>::size(seeds),
-            ),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<TupleWasmOpcodeWasmOpcodeSimd128, allocator<TupleWasmOpcodeWasmOpcodeSimd128>>::begin(seeds).__i,
-            vector::<TupleWasmOpcodeWasmOpcodeSimd128, allocator<TupleWasmOpcodeWasmOpcodeSimd128>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room!(OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType);
             AggregateOfImplWasmOpcodeElementOfImplWasmOpcode::from_value(
                 &raw mut corpus_value,
@@ -1452,10 +1369,7 @@ impl
             if !Status::ok(&raw const valid) {
                 Self::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<
-                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-                allocator<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
-            >::push_back_move_6(
+            vector::push_back_move_5(
                 &raw mut (*this).seeds,
                 OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::deref_move_2(&raw mut corpus_value),
             );
@@ -1467,13 +1381,13 @@ impl
 impl DomainBaseBoolElementOfImpl {
     #[inline]
     pub unsafe fn with_seeds(this: *mut Self, seeds: *const VectorBool) -> *mut ElementOfImpl<bool, VectorBool> {
-        vector::<usize, allocator<usize>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<usize, allocator<usize>>::size(&raw const (*this).seeds).wrapping_add(VectorBool::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(VectorBool::size(seeds)),
         );
         let mut begin = VectorBool::begin(seeds);
         let end = VectorBool::end(seeds);
-        while !bit_reference::eq::<VectorBool>(begin, end) {
+        while !bit_reference::eq(begin, end) {
             {
                 let seed = begin.deref();
                 let mut corpus_value = ElementOfImpl::<bool, VectorBool>::from_value(Self::derived(this), seed);
@@ -1489,23 +1403,20 @@ impl DomainBaseBoolElementOfImpl {
                                 c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
                             ),
                         );
-                        Self::report_bad_seed_and_exit_5(&raw const seed, t.live());
+                        Self::report_bad_seed_and_exit_6(&raw const seed, t.live());
                     }
                 }
                 let mut valid = rt::room!(Status);
-                ElementOfImpl::<bool, VectorBool>::validate_corpus_value(
+                ElementOfImpl::validate_corpus_value(
                     &raw mut valid,
                     Self::derived(this),
-                    *optional::<usize>::deref_mut(&raw mut corpus_value),
+                    *optional::deref_mut(&raw mut corpus_value),
                 );
                 let _valid = rt::guard(&raw mut valid);
                 if !Status::ok(&raw const valid) {
-                    Self::report_bad_seed_and_exit_5(&raw const seed, &raw const valid);
+                    Self::report_bad_seed_and_exit_6(&raw const seed, &raw const valid);
                 }
-                vector::<usize, allocator<usize>>::push_back_move(
-                    &raw mut (*this).seeds,
-                    *optional::<usize>::deref_move(&raw mut corpus_value),
-                );
+                vector::push_back(&raw mut (*this).seeds, *optional::deref_move(&raw mut corpus_value));
             }
             <__bit_iterator<VectorBool, true>>::inc(&raw mut begin);
         }
@@ -1515,16 +1426,16 @@ impl DomainBaseBoolElementOfImpl {
 
 impl DomainBaseInRegexpImpl {
     #[inline]
-    pub unsafe fn with_seeds_i8(this: *mut Self, seeds: *const vector<string, allocator<string>>) -> *mut InRegexpImpl {
+    pub unsafe fn with_seeds_in_regexp_impl(
+        this: *mut Self,
+        seeds: *const vector<string, allocator<string>>,
+    ) -> *mut InRegexpImpl {
         VectorRegexpDFAEdge::reserve(
             &raw mut (*this).seeds,
             VectorRegexpDFAEdge::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<string, allocator<string>>::size(seeds)),
+                .wrapping_add(vector::<string, allocator<string>>::size_string(seeds)),
         );
-        for seed in rt::each(
-            vector::<string, allocator<string>>::begin(seeds).__i,
-            vector::<string, allocator<string>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             rt::object!(OptionalRegexpDFAEdge, corpus_value = InRegexpImpl::from_value(Self::derived(this), seed));
             if !OptionalStorageBaseRegexpDFAEdge::has_value(&raw const (*corpus_value).base.base.base.base.base) {
                 {
@@ -1538,7 +1449,7 @@ impl DomainBaseInRegexpImpl {
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
                         ),
                     );
-                    Self::report_bad_seed_and_exit_string(seed, t.live());
+                    Self::report_bad_seed_and_exit_5(seed, t.live());
                 }
             }
             rt::object!(
@@ -1549,9 +1460,12 @@ impl DomainBaseInRegexpImpl {
                 )
             );
             if !Status::ok(valid) {
-                Self::report_bad_seed_and_exit_string(seed, valid);
+                Self::report_bad_seed_and_exit_5(seed, valid);
             }
-            VectorRegexpDFAEdge::push_back(&raw mut (*this).seeds, OptionalRegexpDFAEdge::deref_move(corpus_value));
+            VectorRegexpDFAEdge::push_back_move(
+                &raw mut (*this).seeds,
+                OptionalRegexpDFAEdge::deref_move(corpus_value),
+            );
         }
         Self::derived(this)
     }
@@ -1560,14 +1474,13 @@ impl DomainBaseInRegexpImpl {
 impl DomainBaseArbitraryBinopStructureClosure {
     #[inline]
     pub unsafe fn with_seeds(this: *mut Self, seeds: *const VectorBool) -> *mut MapImplI32 {
-        vector::<tuple_1_3, allocator<tuple_1_3>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<tuple_1_3, allocator<tuple_1_3>>::size(&raw const (*this).seeds)
-                .wrapping_add(VectorBool::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(VectorBool::size(seeds)),
         );
         let mut begin = VectorBool::begin(seeds);
         let end = VectorBool::end(seeds);
-        while !bit_reference::eq::<VectorBool>(begin, end) {
+        while !bit_reference::eq(begin, end) {
             {
                 let seed = begin.deref();
                 let mut corpus_value = MapImplI32::from_value(Self::derived(this), &raw const seed);
@@ -1583,7 +1496,7 @@ impl DomainBaseArbitraryBinopStructureClosure {
                                 c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
                             ),
                         );
-                        Self::report_bad_seed_and_exit_5(&raw const seed, t.live());
+                        Self::report_bad_seed_and_exit_6(&raw const seed, t.live());
                     }
                 }
                 let mut valid = rt::room!(Status);
@@ -1594,12 +1507,9 @@ impl DomainBaseArbitraryBinopStructureClosure {
                 );
                 let _valid = rt::guard(&raw mut valid);
                 if !Status::ok(&raw const valid) {
-                    Self::report_bad_seed_and_exit_5(&raw const seed, &raw const valid);
+                    Self::report_bad_seed_and_exit_6(&raw const seed, &raw const valid);
                 }
-                vector::<tuple_1_3, allocator<tuple_1_3>>::push_back_move(
-                    &raw mut (*this).seeds,
-                    *OptionalI32Tuple::deref_move_2(&raw mut corpus_value),
-                );
+                vector::push_back(&raw mut (*this).seeds, *OptionalI32Tuple::deref_move_2(&raw mut corpus_value));
             }
             <__bit_iterator<VectorBool, true>>::inc(&raw mut begin);
         }
@@ -1607,21 +1517,146 @@ impl DomainBaseArbitraryBinopStructureClosure {
     }
 }
 
+impl DomainBase<MapImplValue, string, TupleCopyableAny> {
+    #[inline]
+    pub unsafe fn with_seeds_fn(this: *mut Self, seeds: *const vector<string, allocator<string>>) -> *mut MapImplValue {
+        vector::reserve_2(
+            &raw mut (*this).seeds,
+            vector::size(&raw const (*this).seeds)
+                .wrapping_add(vector::<string, allocator<string>>::size_string(seeds)),
+        );
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = rt::room!(OptionalCopyableAnyTuple);
+            MapImplValue::from_value_2(&raw mut corpus_value, Self::derived(this), seed);
+            let _corpus_value = rt::guard(&raw mut corpus_value);
+            if !__optional_storage_base::<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>>::has_value(
+                &raw const corpus_value.base.base.base.base.base,
+            ) {
+                {
+                    rt::temp!(t, Status);
+                    invalid_argument_error(
+                        t.p(),
+                        string_view::of(c"Seed could not be converted to the internal corpus value"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::report_bad_seed_and_exit_5(seed, t.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            MapImplValue::validate_corpus_value(
+                &raw mut valid,
+                Self::derived(this),
+                OptionalCopyableAnyTuple::deref_mut(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::report_bad_seed_and_exit_5(seed, &raw const valid);
+            }
+            vector::push_back_move_5(
+                &raw mut (*this).seeds,
+                OptionalCopyableAnyTuple::deref_move(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+}
+
+impl DomainBaseU32ElementOfImpl {
+    #[inline]
+    pub unsafe fn with_seeds_u32_one_of_impl(
+        this: *mut Self,
+        seeds: *const vector<u32, allocator<u32>>,
+    ) -> *mut OneOfImplU32 {
+        VectorElementOfImplCorpusTypeVariantU32::reserve(
+            &raw mut (*this).seeds,
+            VectorElementOfImplCorpusTypeVariantU32::size(&raw const (*this).seeds).wrapping_add(vector::<
+                u32,
+                allocator<u32>,
+            >::size_u32(
+                seeds
+            )),
+        );
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = OneOfImplU32::from_value(Self::derived(this), seed);
+            if !OptionalStorageBaseElementOfImplCorpusTypeVariantU32::has_value_2(
+                &raw const corpus_value.base.base.base.base.base,
+            ) {
+                {
+                    rt::temp!(t, Status);
+                    invalid_argument_error(
+                        t.p(),
+                        string_view::of(c"Seed could not be converted to the internal corpus value"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::report_bad_seed_and_exit_3(seed, t.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            OneOfImplU32::validate_corpus_value(
+                &raw mut valid,
+                Self::derived(this),
+                OptionalElementOfImplCorpusTypeVariantU32::deref_mut_2(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::report_bad_seed_and_exit_3(seed, &raw const valid);
+            }
+            VectorElementOfImplCorpusTypeVariantU32::push_back(
+                &raw mut (*this).seeds,
+                *OptionalElementOfImplCorpusTypeVariantU32::deref_move_2(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[inline]
+    pub unsafe fn maybe_get_random_seed_u32_one_of_impl(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> OptionalElementOfImplCorpusTypeVariantU32 {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
+            {
+                rt::temp!(t, vector<u32, allocator<u32>>);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_u32_one_of_impl(this, t.live());
+            }
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
+        }
+        if VectorElementOfImplCorpusTypeVariantU32::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        {
+            return OptionalElementOfImplCorpusTypeVariantU32::from_nullopt_t(NULLOPT);
+        }
+        OptionalElementOfImplCorpusTypeVariantU32::from_value_ref(*VectorElementOfImplCorpusTypeVariantU32::index_mut(
+            &raw mut (*this).seeds,
+            uniform_bit_gen_ref_u32(
+                &raw mut prng,
+                0,
+                VectorElementOfImplCorpusTypeVariantU32::size(&raw const (*this).seeds),
+            ),
+        ))
+    }
+}
+
 impl DomainBaseArbitrarySimdClosure {
     #[inline]
-    pub unsafe fn with_seeds_no(
+    pub unsafe fn with_seeds_arbitrary_simd_closure(
         this: *mut Self,
         seeds: *const vector<Simd128, allocator<Simd128>>,
     ) -> *mut ReversibleMapImplArbitrarySimdClosure {
         VectorI32TupleArray::reserve(
             &raw mut (*this).seeds,
-            VectorI32TupleArray::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<Simd128, allocator<Simd128>>::size(seeds)),
+            VectorI32TupleArray::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<Simd128, allocator<Simd128>>::begin(seeds).__i,
-            vector::<Simd128, allocator<Simd128>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = ReversibleMapImplArbitrarySimdClosure::from_value(Self::derived(this), *seed);
             if !OptionalStorageBaseI32TupleArray::has_value_2(&raw const corpus_value.base.base.base.base.base) {
                 {
@@ -1648,7 +1683,7 @@ impl DomainBaseArbitrarySimdClosure {
             if !Status::ok(&raw const valid) {
                 Self::report_bad_seed_and_exit_4(seed, &raw const valid);
             }
-            VectorI32TupleArray::push_back_move(
+            VectorI32TupleArray::push_back(
                 &raw mut (*this).seeds,
                 *OptionalI32Array::deref_move(&raw mut corpus_value),
             );
@@ -1659,11 +1694,11 @@ impl DomainBaseArbitrarySimdClosure {
 
 impl DomainBaseSyntheticModuleKind {
     #[inline]
-    pub unsafe fn with_seeds_element_of_impl_corpus_type(
+    pub unsafe fn with_seeds_synthetic_module_kind(
         this: *mut Self,
         seeds: *const VectorSyntheticModuleKind,
     ) -> *mut SequenceContainerOfImplSyntheticModuleKind {
-        VectorElementOfImplCorpusTypeList::reserve_9(
+        VectorElementOfImplCorpusTypeList::reserve_8(
             &raw mut (*this).seeds,
             VectorElementOfImplCorpusTypeList::size(&raw const (*this).seeds)
                 .wrapping_add(VectorSyntheticModuleKind::size(seeds)),
@@ -1717,19 +1752,13 @@ impl DomainBaseSyntheticModuleKind {
         this: *mut Self,
         mut prng: BitGenRef,
     ) {
-        if !eq::<function<*mut VectorSyntheticModuleKind>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, VectorSyntheticModuleKind);
-                invoke_fn::<VectorSyntheticModuleKind>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_element_of_impl_corpus_type(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_synthetic_module_kind(this, t.live());
             }
-            <function<*mut VectorSyntheticModuleKind>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
         if VectorElementOfImplCorpusTypeList::empty(&raw const (*this).seeds)
             || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
@@ -1737,7 +1766,7 @@ impl DomainBaseSyntheticModuleKind {
             *ret = OptionalElementOfImplCorpusTypeList::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalElementOfImplCorpusTypeList::construct_from_v_ref(
+        OptionalElementOfImplCorpusTypeList::construct_from_value_ref(
             ret,
             VectorElementOfImplCorpusTypeList::index_mut(
                 &raw mut (*this).seeds,
@@ -1748,6 +1777,54 @@ impl DomainBaseSyntheticModuleKind {
                 ),
             ),
         );
+    }
+}
+
+impl DomainBase<InGrammarImpl, string, ASTNode> {
+    #[inline]
+    pub unsafe fn with_seeds_pattern_node(
+        this: *mut Self,
+        seeds: *const vector<string, allocator<string>>,
+    ) -> *mut InGrammarImpl {
+        vector::reserve_3(
+            &raw mut (*this).seeds,
+            vector::size(&raw const (*this).seeds)
+                .wrapping_add(vector::<string, allocator<string>>::size_string(seeds)),
+        );
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = rt::room!(OptionalASTNode);
+            InGrammarImpl::from_value(&raw mut corpus_value, Self::derived(this), seed);
+            let _corpus_value = rt::guard(&raw mut corpus_value);
+            if !__optional_storage_base::<ASTNode, __optional_destruct_base<ASTNode>>::has_value(
+                &raw const corpus_value.base.base.base.base.base,
+            ) {
+                {
+                    rt::temp!(t, Status);
+                    invalid_argument_error(
+                        t.p(),
+                        string_view::of(c"Seed could not be converted to the internal corpus value"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::report_bad_seed_and_exit_5(seed, t.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            InGrammarImpl::validate_corpus_value(
+                &raw mut valid,
+                Self::derived(this),
+                OptionalASTNode::deref_mut(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::report_bad_seed_and_exit_5(seed, &raw const valid);
+            }
+            vector::push_back_move_2(&raw mut (*this).seeds, OptionalASTNode::deref_move(&raw mut corpus_value));
+        }
+        Self::derived(this)
     }
 }
 
@@ -1764,44 +1841,23 @@ impl
         this: *mut Self,
         mut prng: BitGenRef,
     ) {
-        if !eq::<function<*mut vector<TupleWasmOpcodeSimd128Simd128, allocator<TupleWasmOpcodeSimd128Simd128>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<TupleWasmOpcodeSimd128Simd128, allocator<TupleWasmOpcodeSimd128Simd128>>);
-                invoke_fn::<vector<TupleWasmOpcodeSimd128Simd128, allocator<TupleWasmOpcodeSimd128Simd128>>>(
-                    t.p(),
-                    &raw mut (*this).seed_provider,
-                );
-                Self::with_seeds_vector_5(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_5(this, t.live());
             }
-            <function<*mut vector<TupleWasmOpcodeSimd128Simd128, allocator<TupleWasmOpcodeSimd128Simd128>>>>::assign_mutrtcvoid(&raw mut (*this).seed_provider, std::ptr::null_mut::<rt::c_void>());
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
-            allocator<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
-        >::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_nullopt_t(ret, NULLOPT);
             return;
         }
-        OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_v_ref(
+        OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_value_ref(
             ret,
-            vector::<
-                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
-                allocator<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
-            >::index_mut(
+            vector::index_mut(
                 &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<
-                        TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
-                        allocator<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
-                    >::size(&raw const (*this).seeds),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
             ),
         );
     }
@@ -1810,28 +1866,20 @@ impl
 impl DomainBaseF64 {
     #[inline]
     pub unsafe fn maybe_get_random_seed_f64(this: *mut Self, mut prng: BitGenRef) -> optional<f64> {
-        if !eq::<function<*mut vector<f64, allocator<f64>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<f64, allocator<f64>>);
-                invoke_fn::<vector<f64, allocator<f64>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_2(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_2(this, t.live());
             }
-            <function<*mut vector<f64, allocator<f64>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<f64, allocator<f64>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             return optional::<f64>::from_nullopt_t_f64(NULLOPT);
         }
-        optional::from_v_ref(*vector::<f64, allocator<f64>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<f64, allocator<f64>>::size(&raw const (*this).seeds)),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 
@@ -1841,7 +1889,7 @@ impl DomainBaseF64 {
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, _>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -1856,7 +1904,7 @@ impl DomainBaseF64 {
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 }
@@ -1864,28 +1912,20 @@ impl DomainBaseF64 {
 impl DomainBaseU16ArbitraryImpl {
     #[inline]
     pub unsafe fn maybe_get_random_seed_u16(this: *mut Self, mut prng: BitGenRef) -> optional<u16> {
-        if !eq::<function<*mut vector<u16, allocator<u16>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<u16, allocator<u16>>);
-                invoke_fn::<vector<u16, allocator<u16>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_2(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_2(this, t.live());
             }
-            <function<*mut vector<u16, allocator<u16>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<u16, allocator<u16>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             return optional::<u16>::from_nullopt_t_u16(NULLOPT);
         }
-        optional::from_v_ref(*vector::<u16, allocator<u16>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<u16, allocator<u16>>::size(&raw const (*this).seeds)),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 }
@@ -1897,38 +1937,23 @@ impl DomainBaseFunctionTypeVariant {
         this: *mut Self,
         mut prng: BitGenRef,
     ) {
-        if !eq::<function<*mut VectorFunctionType>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, VectorFunctionType);
-                invoke_fn::<VectorFunctionType>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_5(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_5(this, t.live());
             }
-            <function<*mut VectorFunctionType>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<VariantElementOfImplCorpusType, allocator<VariantElementOfImplCorpusType>>::empty(
-            &raw const (*this).seeds,
-        ) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
+        if vector::empty(&raw const (*this).seeds) || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED) {
             *ret = OptionalElementOfImplCorpusTypeVariantVariant::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalElementOfImplCorpusTypeVariantVariant::construct_from_v_ref(
+        OptionalElementOfImplCorpusTypeVariantVariant::construct_from_value_ref(
             ret,
-            vector::<VariantElementOfImplCorpusType, allocator<VariantElementOfImplCorpusType>>::index_mut(
+            vector::index_mut(
                 &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<VariantElementOfImplCorpusType, allocator<VariantElementOfImplCorpusType>>::size(
-                        &raw const (*this).seeds,
-                    ),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
             ),
         );
     }

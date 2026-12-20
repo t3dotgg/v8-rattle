@@ -7,6 +7,7 @@
 //
 // From src/base/numerics/checked_math.h
 
+use std::marker::PhantomData;
 use crate::src::base::numerics::checked_math_impl;
 use crate::src::base::numerics::checked_math_impl::{CheckedAddOp, CheckedLshOp, CheckedMulOp, CheckedNumericState};
 use crate::src::base::numerics::safe_conversions::{
@@ -32,7 +33,7 @@ pub struct CheckedNumeric<T> {
 #[derive(Clone, Copy)]
 pub struct CheckedNumericWrapper<T, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, Src)>,
+    pub _of: PhantomData<(T, Src)>,
 }
 
 impl<T: Copy, Src: Copy> CheckedNumericWrapper<T, Src> {
@@ -94,10 +95,10 @@ impl<T: Copy> CheckedNumeric<T> {
     {
         self.state.is_valid()
             && is_value_in_range_for_numeric_type::<
-                T,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<T, T>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImpl_2<T, N>,
             >(self.state.value())
     }
@@ -180,7 +181,7 @@ impl CheckedNumeric<i32> {
     where
         CheckedAddFastOp<Src>: checked_math_impl::Do<Src>,
     {
-        Self::math_op::<Src>(this, rhs)
+        Self::math_op(this, rhs)
     }
 }
 
@@ -190,7 +191,7 @@ impl CheckedNumeric<usize> {
         let mut result: usize = 0;
         let is_valid = CheckedNumericWrapper::<usize, usize>::is_valid(lhs)
             && CheckedNumericWrapper::<usize, usize>::is_valid(rhs)
-            && CheckedMulOp::<usize, usize>::do_::<usize>(lhs, rhs, &raw mut result);
+            && CheckedMulOp::do_(lhs, rhs, &raw mut result);
         Self::with_value(result, is_valid)
     }
 }
@@ -201,7 +202,7 @@ impl CheckedNumeric<u32> {
         let mut result: u32 = 0; // Using T as the destination saves a range check.
         let is_valid = (*this).state.is_valid()
             && CheckedNumericWrapper::<u32, usize>::is_valid(rhs)
-            && CheckedMulOp::<u32, usize>::do_::<u32>((*this).state.value(), rhs, &raw mut result);
+            && CheckedMulOp::do_((*this).state.value(), rhs, &raw mut result);
         *this = Self::with_value(result, is_valid);
         this
     }

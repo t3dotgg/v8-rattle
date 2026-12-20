@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/loop-assignment-analysis-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrWasmLoopAssignmentAnalyzerTestBigLocalTest, UniquePtrWasmLoopAssignmentAnalyzerTestBreakTest,
     UniquePtrWasmLoopAssignmentAnalyzerTestEmpty0Test, UniquePtrWasmLoopAssignmentAnalyzerTestEmpty1Test,
@@ -94,7 +95,7 @@ pub struct WasmLoopAssignmentAnalyzerTestVtable {
 pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_VTABLE: rt::Const<(rt::VTable<WasmLoopAssignmentAnalyzerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmLoopAssignmentAnalyzerTestVtable {
             destroy: WasmLoopAssignmentAnalyzerTest::destroy,
             delete: |p0| unsafe {
@@ -121,16 +122,16 @@ impl WasmLoopAssignmentAnalyzerTestEmpty0Test {
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
             &raw mut code as *const u8,
-            std::ptr::null_mut::<bool>(),
+            ptr::null_mut(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid::<BitVector>(
+            EqHelper::compare_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"assigned".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const assigned,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -157,7 +158,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Empty0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 36)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 36), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 36), UniquePtrWasmLoopAssignmentAnalyzerTestEmpty0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestEmpty0Test>, UniquePtrWasmLoopAssignmentAnalyzerTestEmpty0Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestEmpty0Test>::new_wasm_loop_assignment_analyzer_test_empty0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Empty0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 36)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 36), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 36), UniquePtrWasmLoopAssignmentAnalyzerTestEmpty0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestEmpty0Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestEmpty0Test>::new_wasm_loop_assignment_analyzer_test_empty0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -189,7 +190,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_EMPTY0_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestEmpty0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestEmpty0TestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestEmpty0Test::destroy,
         delete: |p0| unsafe {
@@ -217,7 +218,7 @@ impl WasmLoopAssignmentAnalyzerTestEmpty1Test {
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
                 (&raw mut code as *mut u8).add(arraysize!(code)),
-                std::ptr::null_mut::<bool>(),
+                ptr::null_mut(),
             );
             let mut j: i32 = 0;
             while j < BitVector::length(assigned) {
@@ -225,7 +226,7 @@ impl WasmLoopAssignmentAnalyzerTestEmpty1Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(BitVector::contains(assigned, j)),
+                            assertion_result: AssertionResult::from_bool_2(BitVector::contains(assigned, j)),
                             expected_result: false
                         }
                     );
@@ -241,7 +242,7 @@ impl WasmLoopAssignmentAnalyzerTestEmpty1Test {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc"),
                                 47,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -267,7 +268,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_EMPTY1_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_empty1_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_EMPTY1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Empty1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 42), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 42), UniquePtrWasmLoopAssignmentAnalyzerTestEmpty1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestEmpty1Test>, UniquePtrWasmLoopAssignmentAnalyzerTestEmpty1Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestEmpty1Test>::new_wasm_loop_assignment_analyzer_test_empty1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Empty1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 42), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 42), UniquePtrWasmLoopAssignmentAnalyzerTestEmpty1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestEmpty1Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestEmpty1Test>::new_wasm_loop_assignment_analyzer_test_empty1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -299,7 +300,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_EMPTY1_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestEmpty1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestEmpty1TestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestEmpty1Test::destroy,
         delete: |p0| unsafe {
@@ -336,13 +337,13 @@ impl WasmLoopAssignmentAnalyzerTestOneTest {
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
                 (&raw mut code as *mut u8).add(arraysize!(code)),
-                std::ptr::null_mut::<bool>(),
+                ptr::null_mut(),
             );
             let mut j: i32 = 0;
             while j < BitVector::length(assigned) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"j == i".as_ptr(),
                         c"assigned->Contains(j)".as_ptr(),
@@ -377,7 +378,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_ONE_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_one_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_ONE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"One".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 53)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 53), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 53), UniquePtrWasmLoopAssignmentAnalyzerTestOneTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestOneTest>, UniquePtrWasmLoopAssignmentAnalyzerTestOneTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestOneTest>::new_wasm_loop_assignment_analyzer_test_one_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"One".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 53)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 53), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 53), UniquePtrWasmLoopAssignmentAnalyzerTestOneTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestOneTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestOneTest>::new_wasm_loop_assignment_analyzer_test_one_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -409,7 +410,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_ONE_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestOneTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestOneTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestOneTest::destroy,
         delete: |p0| unsafe {
@@ -446,13 +447,13 @@ impl WasmLoopAssignmentAnalyzerTestTeeOneTest {
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
                 (&raw mut code as *mut u8).add(arraysize!(code)),
-                std::ptr::null_mut::<bool>(),
+                ptr::null_mut(),
             );
             let mut j: i32 = 0;
             while j < BitVector::length(assigned) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"j == i".as_ptr(),
                         c"assigned->Contains(j)".as_ptr(),
@@ -487,7 +488,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_TEE_ONE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_tee_one_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_TEE_ONE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TeeOne".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 64), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 64), UniquePtrWasmLoopAssignmentAnalyzerTestTeeOneTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestTeeOneTest>, UniquePtrWasmLoopAssignmentAnalyzerTestTeeOneTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestTeeOneTest>::new_wasm_loop_assignment_analyzer_test_tee_one_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TeeOne".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 64), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 64), UniquePtrWasmLoopAssignmentAnalyzerTestTeeOneTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestTeeOneTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestTeeOneTest>::new_wasm_loop_assignment_analyzer_test_tee_one_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -519,7 +520,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_TEE_ONE_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestTeeOneTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestTeeOneTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestTeeOneTest::destroy,
         delete: |p0| unsafe {
@@ -560,13 +561,13 @@ impl WasmLoopAssignmentAnalyzerTestOneBeyondTest {
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
                 (&raw mut code as *mut u8).add(arraysize!(code)),
-                std::ptr::null_mut::<bool>(),
+                ptr::null_mut(),
             );
             let mut j: i32 = 0;
             while j < BitVector::length(assigned) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"j == i".as_ptr(),
                         c"assigned->Contains(j)".as_ptr(),
@@ -601,7 +602,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_ONE_BEYOND_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_one_beyond_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_ONE_BEYOND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneBeyond".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 75), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 75), UniquePtrWasmLoopAssignmentAnalyzerTestOneBeyondTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestOneBeyondTest>, UniquePtrWasmLoopAssignmentAnalyzerTestOneBeyondTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestOneBeyondTest>::new_wasm_loop_assignment_analyzer_test_one_beyond_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneBeyond".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 75), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 75), UniquePtrWasmLoopAssignmentAnalyzerTestOneBeyondTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestOneBeyondTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestOneBeyondTest>::new_wasm_loop_assignment_analyzer_test_one_beyond_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -633,7 +634,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_ONE_BEYOND_TEST_VTABLE: rt::Const<
     rt::VTable<WasmLoopAssignmentAnalyzerTestOneBeyondTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestOneBeyondTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestOneBeyondTest::destroy,
         delete: |p0| unsafe {
@@ -675,14 +676,14 @@ impl WasmLoopAssignmentAnalyzerTestTwoTest {
                     this as *mut WasmLoopAssignmentAnalyzerTest,
                     &raw mut code as *const u8,
                     (&raw mut code as *mut u8).add(arraysize!(code)),
-                    std::ptr::null_mut::<bool>(),
+                    ptr::null_mut(),
                 );
                 let mut k: i32 = 0;
                 while k < BitVector::length(assigned) {
                     let expected = k == i || k == j;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<bool, bool>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"expected".as_ptr(),
                             c"assigned->Contains(k)".as_ptr(),
@@ -718,7 +719,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_TWO_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_two_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_TWO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Two".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 86)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 86), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 86), UniquePtrWasmLoopAssignmentAnalyzerTestTwoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestTwoTest>, UniquePtrWasmLoopAssignmentAnalyzerTestTwoTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestTwoTest>::new_wasm_loop_assignment_analyzer_test_two_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Two".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 86)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 86), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 86), UniquePtrWasmLoopAssignmentAnalyzerTestTwoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestTwoTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestTwoTest>::new_wasm_loop_assignment_analyzer_test_two_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -750,7 +751,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_TWO_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestTwoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestTwoTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestTwoTest::destroy,
         delete: |p0| unsafe {
@@ -799,14 +800,14 @@ impl WasmLoopAssignmentAnalyzerTestNestedIfTest {
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
                 (&raw mut code as *mut u8).add(arraysize!(code)),
-                std::ptr::null_mut::<bool>(),
+                ptr::null_mut(),
             );
             let mut j: i32 = 0;
             while j < BitVector::length(assigned) {
                 let expected = i == j || j == 0 || j == 1;
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"expected".as_ptr(),
                         c"assigned->Contains(j)".as_ptr(),
@@ -841,7 +842,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_NESTED_IF_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_nested_if_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_NESTED_IF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedIf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 100), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 100), UniquePtrWasmLoopAssignmentAnalyzerTestNestedIfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestNestedIfTest>, UniquePtrWasmLoopAssignmentAnalyzerTestNestedIfTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestNestedIfTest>::new_wasm_loop_assignment_analyzer_test_nested_if_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedIf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 100), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 100), UniquePtrWasmLoopAssignmentAnalyzerTestNestedIfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestNestedIfTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestNestedIfTest>::new_wasm_loop_assignment_analyzer_test_nested_if_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -873,7 +874,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_NESTED_IF_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestNestedIfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestNestedIfTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestNestedIfTest::destroy,
         delete: |p0| unsafe {
@@ -914,14 +915,14 @@ impl WasmLoopAssignmentAnalyzerTestBigLocalTest {
                     this as *mut WasmLoopAssignmentAnalyzerTest,
                     &raw mut code as *const u8,
                     (&raw mut code as *mut u8).add(arraysize!(code)),
-                    std::ptr::null_mut::<bool>(),
+                    ptr::null_mut(),
                 );
                 let mut j: i32 = 0;
                 while j < BitVector::length(assigned) {
                     let expected = i == j;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<bool, bool>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"expected".as_ptr(),
                             c"assigned->Contains(j)".as_ptr(),
@@ -958,7 +959,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_BIG_LOCAL_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_big_local_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_BIG_LOCAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BigLocal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 113), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 113), UniquePtrWasmLoopAssignmentAnalyzerTestBigLocalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestBigLocalTest>, UniquePtrWasmLoopAssignmentAnalyzerTestBigLocalTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestBigLocalTest>::new_wasm_loop_assignment_analyzer_test_big_local_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BigLocal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 113), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 113), UniquePtrWasmLoopAssignmentAnalyzerTestBigLocalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestBigLocalTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestBigLocalTest>::new_wasm_loop_assignment_analyzer_test_big_local_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -990,7 +991,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_BIG_LOCAL_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestBigLocalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestBigLocalTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestBigLocalTest::destroy,
         delete: |p0| unsafe {
@@ -1037,14 +1038,14 @@ impl WasmLoopAssignmentAnalyzerTestBreakTest {
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
             (&raw mut code as *mut u8).add(arraysize!(code)),
-            std::ptr::null_mut::<bool>(),
+            ptr::null_mut(),
         );
         let mut j: i32 = 0;
         while j < BitVector::length(assigned) {
             let expected = j == 1;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"assigned->Contains(j)".as_ptr(),
@@ -1078,7 +1079,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_BREAK_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_break_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_BREAK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Break".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 126), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 126), UniquePtrWasmLoopAssignmentAnalyzerTestBreakTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestBreakTest>, UniquePtrWasmLoopAssignmentAnalyzerTestBreakTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestBreakTest>::new_wasm_loop_assignment_analyzer_test_break_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Break".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 126), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 126), UniquePtrWasmLoopAssignmentAnalyzerTestBreakTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestBreakTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestBreakTest>::new_wasm_loop_assignment_analyzer_test_break_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1110,7 +1111,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_BREAK_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestBreakTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestBreakTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestBreakTest::destroy,
         delete: |p0| unsafe {
@@ -1158,14 +1159,14 @@ impl WasmLoopAssignmentAnalyzerTestLoop1Test {
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
             (&raw mut code as *mut u8).add(arraysize!(code)),
-            std::ptr::null_mut::<bool>(),
+            ptr::null_mut(),
         );
         let mut j: i32 = 0;
         while j < BitVector::length(assigned) {
             let expected = j == 3;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"assigned->Contains(j)".as_ptr(),
@@ -1199,7 +1200,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_LOOP1_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_loop1_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_LOOP1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Loop1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 139)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 139), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 139), UniquePtrWasmLoopAssignmentAnalyzerTestLoop1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestLoop1Test>, UniquePtrWasmLoopAssignmentAnalyzerTestLoop1Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestLoop1Test>::new_wasm_loop_assignment_analyzer_test_loop1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Loop1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 139)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 139), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 139), UniquePtrWasmLoopAssignmentAnalyzerTestLoop1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestLoop1Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestLoop1Test>::new_wasm_loop_assignment_analyzer_test_loop1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1231,7 +1232,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_LOOP1_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestLoop1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestLoop1TestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestLoop1Test::destroy,
         delete: |p0| unsafe {
@@ -1304,14 +1305,14 @@ impl WasmLoopAssignmentAnalyzerTestLoop2Test {
             this as *mut WasmLoopAssignmentAnalyzerTest,
             (&raw mut code as *mut u8).add(2),
             (&raw mut code as *mut u8).add(arraysize!(code)),
-            std::ptr::null_mut::<bool>(),
+            ptr::null_mut(),
         );
         let mut j: i32 = 0;
         while j < BitVector::length(assigned) {
             let expected = j == iter as i32 || j == sum as i32;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"assigned->Contains(j)".as_ptr(),
@@ -1345,7 +1346,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_LOOP2_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_loop2_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_LOOP2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Loop2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 155), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 155), UniquePtrWasmLoopAssignmentAnalyzerTestLoop2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestLoop2Test>, UniquePtrWasmLoopAssignmentAnalyzerTestLoop2Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestLoop2Test>::new_wasm_loop_assignment_analyzer_test_loop2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Loop2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 155), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 155), UniquePtrWasmLoopAssignmentAnalyzerTestLoop2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestLoop2Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestLoop2Test>::new_wasm_loop_assignment_analyzer_test_loop2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1377,7 +1378,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_LOOP2_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestLoop2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestLoop2TestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestLoop2Test::destroy,
         delete: |p0| unsafe {
@@ -1423,7 +1424,7 @@ impl WasmLoopAssignmentAnalyzerTestNestedLoopTest {
             let expected = j == 0;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"outer_assigned->Contains(j)".as_ptr(),
@@ -1454,7 +1455,7 @@ impl WasmLoopAssignmentAnalyzerTestNestedLoopTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(outer_is_innermost),
+                    assertion_result: AssertionResult::from_bool_2(outer_is_innermost),
                     expected_result: false
                 }
             );
@@ -1470,7 +1471,7 @@ impl WasmLoopAssignmentAnalyzerTestNestedLoopTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc"),
                         191,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1497,7 +1498,7 @@ impl WasmLoopAssignmentAnalyzerTestNestedLoopTest {
             let expected = j == 0;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"inner_assigned->Contains(j)".as_ptr(),
@@ -1528,7 +1529,7 @@ impl WasmLoopAssignmentAnalyzerTestNestedLoopTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(inner_is_innermost),
+                    assertion_result: AssertionResult::from_bool_2(inner_is_innermost),
                     expected_result: true
                 }
             );
@@ -1544,7 +1545,7 @@ impl WasmLoopAssignmentAnalyzerTestNestedLoopTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc"),
                         200,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1566,7 +1567,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_NESTED_LOOP_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_nested_loop_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_NESTED_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 180)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 180), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 180), UniquePtrWasmLoopAssignmentAnalyzerTestNestedLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestNestedLoopTest>, UniquePtrWasmLoopAssignmentAnalyzerTestNestedLoopTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestNestedLoopTest>::new_wasm_loop_assignment_analyzer_test_nested_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 180)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 180), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 180), UniquePtrWasmLoopAssignmentAnalyzerTestNestedLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestNestedLoopTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestNestedLoopTest>::new_wasm_loop_assignment_analyzer_test_nested_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1598,7 +1599,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_NESTED_LOOP_TEST_VTABLE: rt::Const
     rt::VTable<WasmLoopAssignmentAnalyzerTestNestedLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestNestedLoopTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestNestedLoopTest::destroy,
         delete: |p0| unsafe {
@@ -1644,16 +1645,16 @@ impl WasmLoopAssignmentAnalyzerTestMalformedTest {
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
             (&raw mut code as *mut u8).add(arraysize!(code)),
-            std::ptr::null_mut::<bool>(),
+            ptr::null_mut(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid::<BitVector>(
+            EqHelper::compare_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"assigned".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const assigned,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1680,7 +1681,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_MALFORMED_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_malformed_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_MALFORMED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Malformed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 203)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 203), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 203), UniquePtrWasmLoopAssignmentAnalyzerTestMalformedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestMalformedTest>, UniquePtrWasmLoopAssignmentAnalyzerTestMalformedTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestMalformedTest>::new_wasm_loop_assignment_analyzer_test_malformed_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Malformed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 203)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 203), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 203), UniquePtrWasmLoopAssignmentAnalyzerTestMalformedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestMalformedTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestMalformedTest>::new_wasm_loop_assignment_analyzer_test_malformed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1712,7 +1713,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_MALFORMED_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmLoopAssignmentAnalyzerTestMalformedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestMalformedTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestMalformedTest::destroy,
         delete: |p0| unsafe {
@@ -1739,16 +1740,16 @@ impl WasmLoopAssignmentAnalyzerTestInvalidOpcodeTest {
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
             (&raw mut code as *mut u8).add(arraysize!(code)),
-            std::ptr::null_mut::<bool>(),
+            ptr::null_mut(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid::<BitVector>(
+            EqHelper::compare_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"assigned".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const assigned,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1776,7 +1777,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_INVALID_OPCODE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_invalid_opcode_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_INVALID_OPCODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidOpcode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 211), UniquePtrWasmLoopAssignmentAnalyzerTestInvalidOpcodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestInvalidOpcodeTest>, UniquePtrWasmLoopAssignmentAnalyzerTestInvalidOpcodeTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestInvalidOpcodeTest>::new_wasm_loop_assignment_analyzer_test_invalid_opcode_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidOpcode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 211), UniquePtrWasmLoopAssignmentAnalyzerTestInvalidOpcodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestInvalidOpcodeTest>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestInvalidOpcodeTest>::new_wasm_loop_assignment_analyzer_test_invalid_opcode_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1808,7 +1809,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_INVALID_OPCODE_TEST_VTABLE: rt::Co
     rt::VTable<WasmLoopAssignmentAnalyzerTestInvalidOpcodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestInvalidOpcodeTestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestInvalidOpcodeTest::destroy,
         delete: |p0| unsafe {
@@ -1851,7 +1852,7 @@ impl WasmLoopAssignmentAnalyzerTestRegress642867Test {
             this as *mut WasmLoopAssignmentAnalyzerTest,
             TEST_BODY_CODE.p() as *const u8,
             (TEST_BODY_CODE.p() as *const u8).add(rt::len(TEST_BODY_CODE.p())),
-            std::ptr::null_mut::<bool>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -1861,7 +1862,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_REGRESS_642867_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_loop_assignment_analyzer_test_regress_642867_test_test_info() {
     *WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_REGRESS_642867_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"regress_642867".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 217), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 217), UniquePtrWasmLoopAssignmentAnalyzerTestRegress642867Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoopAssignmentAnalyzerTestRegress642867Test>, UniquePtrWasmLoopAssignmentAnalyzerTestRegress642867Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestRegress642867Test>::new_wasm_loop_assignment_analyzer_test_regress_642867_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"regress_642867".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_wasm_loop_assignment_analyzer_test(), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 217), SuiteApiResolver::<WasmLoopAssignmentAnalyzerTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(), 217), UniquePtrWasmLoopAssignmentAnalyzerTestRegress642867Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmLoopAssignmentAnalyzerTestRegress642867Test>(TestFactoryImpl::<WasmLoopAssignmentAnalyzerTestRegress642867Test>::new_wasm_loop_assignment_analyzer_test_regress_642867_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1898,7 +1899,7 @@ pub static WASM_LOOP_ASSIGNMENT_ANALYZER_TEST_REGRESS642867_TEST_VTABLE: rt::Con
     rt::VTable<WasmLoopAssignmentAnalyzerTestRegress642867TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmLoopAssignmentAnalyzerTestRegress642867TestVtable {
         destroy: WasmLoopAssignmentAnalyzerTestRegress642867Test::destroy,
         delete: |p0| unsafe {

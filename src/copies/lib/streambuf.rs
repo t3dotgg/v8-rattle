@@ -18,7 +18,7 @@ impl streambuf {
     #[inline]
     pub unsafe fn sputc(this: *mut Self, __c: i8) -> i32 {
         let mut guard = rt::room!(__scope_guard<SputcClosure>);
-        __make_scope_guard::<SputcClosure>(&raw mut guard, SputcClosure { this_: this });
+        __make_scope_guard(&raw mut guard, SputcClosure { this_: this });
         if Self::pptr(this) == Self::epptr(this) {
             return ((**(this as *const *const StreambufVtable)).overflow)(this, CharTraitsI8::to_int_type_2(__c));
         }

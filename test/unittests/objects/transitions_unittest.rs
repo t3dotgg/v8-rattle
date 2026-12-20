@@ -4,13 +4,13 @@
 //
 // From test/unittests/objects/transitions-unittest.cc
 
+use std::ptr;
 use crate::include::{v8_isolate, v8_primitive};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_container::Array;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_isolate::{CreateParams, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{NewStringType, null};
 use crate::include::v8_snapshot::{
@@ -18,7 +18,6 @@ use crate::include::v8_snapshot::{
     FunctionCodeHandling, SerializeAPIWrapperCallback, SerializeContextDataCallback, SerializeInternalFieldsCallback,
     SnapshotCreator, StartupData,
 };
-use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
 use crate::lib::memory::{
@@ -39,7 +38,7 @@ use crate::src::api::api::Utils;
 use crate::src::base::logging::{
     check, check_eq, check_eq_3, check_ge_3, cmp_eq_impl_tagged, cmp_eq_impl_tagged_tagged_2, cmp_ne_impl_3, v8_fatal,
 };
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::execution::isolate::{Isolate, disable_embedded_blob_refcounting, free_current_embedded_blob};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
@@ -85,17 +84,15 @@ impl TransitionsTestTransitionArraySimpleFieldTransitionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let name1 =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
-        let name2 =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
+        let name1 = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
+        let name2 = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
         let attributes = NONE;
-        let map0 = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
-        let map1 = DirectHandle::<Map>::from_handle(
+        let map0 = DirectHandle::from_handle(Map::create(isolate, 0));
+        let map1 = DirectHandle::from_handle(
             Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_direct_handle(name1),
+                DirectHandle::from_direct_handle(name1),
                 FieldType::any_with_isolate(isolate),
                 attributes,
                 PropertyConstness::Mutable,
@@ -104,11 +101,11 @@ impl TransitionsTestTransitionArraySimpleFieldTransitionsTest {
             )
             .to_handle_checked(),
         );
-        let map2 = DirectHandle::<Map>::from_handle(
+        let map2 = DirectHandle::from_handle(
             Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_direct_handle(name2),
+                DirectHandle::from_direct_handle(name2),
                 FieldType::any_with_isolate(isolate),
                 attributes,
                 PropertyConstness::Mutable,
@@ -121,17 +118,17 @@ impl TransitionsTestTransitionArraySimpleFieldTransitionsTest {
         TransitionsAccessor::insert(
             isolate,
             map0,
-            DirectHandle::<Name>::from_direct_handle(name1),
+            DirectHandle::from_direct_handle(name1),
             map1,
             TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(isolate, map0);
         check!(TestTransitionsAccessor::is_weak_ref_encoding(&raw mut transitions), c"transitions.IsWeakRefEncoding()");
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition(
                 &raw mut transitions.base,
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                Tagged::from_tagged(name1.deref()),
                 PropertyKind::Data,
                 attributes,
             ),
@@ -142,18 +139,15 @@ impl TransitionsTestTransitionArraySimpleFieldTransitionsTest {
             TransitionsAccessor::number_of_transitions(&raw mut transitions.base),
             c"1 == transitions.NumberOfTransitions()"
         );
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<String, Name>(
-            name1.deref(),
-            TransitionsAccessor::get_key(&raw mut transitions.base, 0),
-        );
-        rt::check!(_cmp, v8_fatal, c"*name1 == transitions.GetKey(0)");
         let _cmp =
-            cmp_eq_impl_tagged::<Map, Map>(map1.deref(), TransitionsAccessor::get_target(&raw mut transitions.base, 0));
+            cmp_eq_impl_tagged_tagged_2(name1.deref(), TransitionsAccessor::get_key(&raw mut transitions.base, 0));
+        rt::check!(_cmp, v8_fatal, c"*name1 == transitions.GetKey(0)");
+        let _cmp = cmp_eq_impl_tagged(map1.deref(), TransitionsAccessor::get_target(&raw mut transitions.base, 0));
         rt::check!(_cmp, v8_fatal, c"*map1 == transitions.GetTarget(0)");
         TransitionsAccessor::insert(
             isolate,
             map0,
-            DirectHandle::<Name>::from_direct_handle(name2),
+            DirectHandle::from_direct_handle(name2),
             map2,
             TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
         );
@@ -162,21 +156,21 @@ impl TransitionsTestTransitionArraySimpleFieldTransitionsTest {
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
             c"transitions.IsFullTransitionArrayEncoding()"
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition(
                 &raw mut transitions.base,
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                Tagged::from_tagged(name1.deref()),
                 PropertyKind::Data,
                 attributes,
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*map1 == transitions.SearchTransition(*name1, PropertyKind::kData, attributes)");
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map2.deref(),
             TransitionsAccessor::search_transition(
                 &raw mut transitions.base,
-                <Tagged<Name>>::from_tagged::<String>(name2.deref()),
+                Tagged::from_tagged(name2.deref()),
                 PropertyKind::Data,
                 attributes,
             ),
@@ -196,6 +190,7 @@ impl TransitionsTestTransitionArraySimpleFieldTransitionsTest {
                 c"(key == *name1 && target == *map1) || (key == *name2 && target == *map2)"
             );
         }
+        // DCHECK(transitions.IsSortedNoDuplicates());
     }
 }
 
@@ -203,40 +198,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TransitionArray_SimpleFieldTransitions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                34,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                34,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                34,
-            ),
-            UniquePtrTransitionsTestTransitionArraySimpleFieldTransitionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TransitionsTestTransitionArraySimpleFieldTransitionsTest>,
-                    UniquePtrTransitionsTestTransitionArraySimpleFieldTransitionsTest,
-                >(TestFactoryImpl::<
-                    TransitionsTestTransitionArraySimpleFieldTransitionsTest,
-                >::new_transitions_test_transition_array_simple_field_transitions_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_SimpleFieldTransitions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 34)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 34), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 34), UniquePtrTransitionsTestTransitionArraySimpleFieldTransitionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTransitionsTestTransitionArraySimpleFieldTransitionsTest>(TestFactoryImpl::<TransitionsTestTransitionArraySimpleFieldTransitionsTest>::new_transitions_test_transition_array_simple_field_transitions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -270,7 +232,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_SIMPLE_FIELD_TRANSITIONS_TEST_VTABL
     rt::VTable<TransitionsTestTransitionArraySimpleFieldTransitionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TransitionsTestTransitionArraySimpleFieldTransitionsTestVtable {
         destroy: TransitionsTestTransitionArraySimpleFieldTransitionsTest::destroy,
         delete: |p0| unsafe {
@@ -294,17 +256,15 @@ impl TransitionsTestTransitionArrayFullFieldTransitionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let name1 =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
-        let name2 =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
+        let name1 = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
+        let name2 = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
         let attributes = NONE;
-        let map0 = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
-        let map1 = DirectHandle::<Map>::from_handle(
+        let map0 = DirectHandle::from_handle(Map::create(isolate, 0));
+        let map1 = DirectHandle::from_handle(
             Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_direct_handle(name1),
+                DirectHandle::from_direct_handle(name1),
                 FieldType::any_with_isolate(isolate),
                 attributes,
                 PropertyConstness::Mutable,
@@ -313,11 +273,11 @@ impl TransitionsTestTransitionArrayFullFieldTransitionsTest {
             )
             .to_handle_checked(),
         );
-        let map2 = DirectHandle::<Map>::from_handle(
+        let map2 = DirectHandle::from_handle(
             Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_direct_handle(name2),
+                DirectHandle::from_direct_handle(name2),
                 FieldType::any_with_isolate(isolate),
                 attributes,
                 PropertyConstness::Mutable,
@@ -330,7 +290,7 @@ impl TransitionsTestTransitionArrayFullFieldTransitionsTest {
         TransitionsAccessor::insert(
             isolate,
             map0,
-            DirectHandle::<Name>::from_direct_handle(name1),
+            DirectHandle::from_direct_handle(name1),
             map1,
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
@@ -339,11 +299,11 @@ impl TransitionsTestTransitionArrayFullFieldTransitionsTest {
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
             c"transitions.IsFullTransitionArrayEncoding()"
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition(
                 &raw mut transitions.base,
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                Tagged::from_tagged(name1.deref()),
                 PropertyKind::Data,
                 attributes,
             ),
@@ -354,18 +314,15 @@ impl TransitionsTestTransitionArrayFullFieldTransitionsTest {
             TransitionsAccessor::number_of_transitions(&raw mut transitions.base),
             c"1 == transitions.NumberOfTransitions()"
         );
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<String, Name>(
-            name1.deref(),
-            TransitionsAccessor::get_key(&raw mut transitions.base, 0),
-        );
-        rt::check!(_cmp, v8_fatal, c"*name1 == transitions.GetKey(0)");
         let _cmp =
-            cmp_eq_impl_tagged::<Map, Map>(map1.deref(), TransitionsAccessor::get_target(&raw mut transitions.base, 0));
+            cmp_eq_impl_tagged_tagged_2(name1.deref(), TransitionsAccessor::get_key(&raw mut transitions.base, 0));
+        rt::check!(_cmp, v8_fatal, c"*name1 == transitions.GetKey(0)");
+        let _cmp = cmp_eq_impl_tagged(map1.deref(), TransitionsAccessor::get_target(&raw mut transitions.base, 0));
         rt::check!(_cmp, v8_fatal, c"*map1 == transitions.GetTarget(0)");
         TransitionsAccessor::insert(
             isolate,
             map0,
-            DirectHandle::<Name>::from_direct_handle(name2),
+            DirectHandle::from_direct_handle(name2),
             map2,
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
@@ -374,21 +331,21 @@ impl TransitionsTestTransitionArrayFullFieldTransitionsTest {
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
             c"transitions.IsFullTransitionArrayEncoding()"
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition(
                 &raw mut transitions.base,
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                Tagged::from_tagged(name1.deref()),
                 PropertyKind::Data,
                 attributes,
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*map1 == transitions.SearchTransition(*name1, PropertyKind::kData, attributes)");
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map2.deref(),
             TransitionsAccessor::search_transition(
                 &raw mut transitions.base,
-                <Tagged<Name>>::from_tagged::<String>(name2.deref()),
+                Tagged::from_tagged(name2.deref()),
                 PropertyKind::Data,
                 attributes,
             ),
@@ -408,6 +365,7 @@ impl TransitionsTestTransitionArrayFullFieldTransitionsTest {
                 c"(key == *name1 && target == *map1) || (key == *name2 && target == *map2)"
             );
         }
+        // DCHECK(transitions.IsSortedNoDuplicates());
     }
 }
 
@@ -416,40 +374,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_FULL_FIELD_TRANSITIONS_TEST_TEST_IN
 
 pub unsafe fn start_transitions_test_transition_array_full_field_transitions_test_test_info() {
     *TRANSITIONS_TEST_TRANSITION_ARRAY_FULL_FIELD_TRANSITIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TransitionArray_FullFieldTransitions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                94,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                94,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                94,
-            ),
-            UniquePtrTransitionsTestTransitionArrayFullFieldTransitionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TransitionsTestTransitionArrayFullFieldTransitionsTest>,
-                    UniquePtrTransitionsTestTransitionArrayFullFieldTransitionsTest,
-                >(TestFactoryImpl::<
-                    TransitionsTestTransitionArrayFullFieldTransitionsTest,
-                >::new_transitions_test_transition_array_full_field_transitions_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_FullFieldTransitions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 94), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 94), UniquePtrTransitionsTestTransitionArrayFullFieldTransitionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTransitionsTestTransitionArrayFullFieldTransitionsTest>(TestFactoryImpl::<TransitionsTestTransitionArrayFullFieldTransitionsTest>::new_transitions_test_transition_array_full_field_transitions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -483,7 +408,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_FULL_FIELD_TRANSITIONS_TEST_VTABLE:
     rt::VTable<TransitionsTestTransitionArrayFullFieldTransitionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TransitionsTestTransitionArrayFullFieldTransitionsTestVtable {
         destroy: TransitionsTestTransitionArrayFullFieldTransitionsTest::destroy,
         delete: |p0| unsafe {
@@ -513,17 +438,16 @@ impl TransitionsTestTransitionArrayDifferentFieldNamesTest {
         rt::local!(maps, [Handle<Map>; 10]);
         rt::construct_array(maps as *mut Handle<Map>, rt::len(maps), |e_2| *e_2 = Handle::<Map>::new());
         let attributes = NONE;
-        let map0 = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
+        let map0 = DirectHandle::from_handle(Map::create(isolate, 0));
         check!(is_smi(Map::raw_transitions(map0.arrow().arrow().arrow()).base), c"IsSmi(map0->raw_transitions())");
         for i in 0..props_count {
             rt::local!(buffer, array<i8, 64>);
-            sn_print_f(<span<i8>>::from_array_mut::<array<i8, 64>, 64>(buffer), c"prop%d".as_ptr(), rt::va!(i));
-            let name =
-                Factory::internalize_utf8_string(factory, string_view::from_s(array::<i8, 64>::data_mut(buffer)));
+            snprintf(<span<i8>>::from_array_mut::<64, _>(buffer), c"prop%d".as_ptr(), rt::va!(i));
+            let name = Factory::internalize_utf8_string(factory, string_view::from_value(array::data_mut(buffer)));
             let map = Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_handle_string(name),
+                DirectHandle::from_handle_string(name),
                 FieldType::any_with_isolate(isolate),
                 attributes,
                 PropertyConstness::Mutable,
@@ -536,18 +460,18 @@ impl TransitionsTestTransitionArrayDifferentFieldNamesTest {
             TransitionsAccessor::insert(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_handle_string(name),
-                DirectHandle::<Map>::from_handle(map),
+                DirectHandle::from_handle_string(name),
+                DirectHandle::from_handle(map),
                 TransitionKindFlag::PROPERTY_TRANSITION,
             );
         }
         let mut transitions = TransitionsAccessor::new(isolate, map0.deref(), false);
         for i in 0..props_count {
-            let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+            let _cmp = cmp_eq_impl_tagged(
                 (*(maps as *mut Handle<Map>).offset(i as isize)).deref(),
                 TransitionsAccessor::search_transition(
                     &raw mut transitions,
-                    <Tagged<Name>>::from_tagged::<String>((*(names as *mut Handle<String>).offset(i as isize)).deref()),
+                    Tagged::from_tagged((*(names as *mut Handle<String>).offset(i as isize)).deref()),
                     PropertyKind::Data,
                     attributes,
                 ),
@@ -563,15 +487,13 @@ impl TransitionsTestTransitionArrayDifferentFieldNamesTest {
             let target = TransitionsAccessor::get_target(&raw mut transitions, i);
             for _ in 0..props_count {
                 if (*(names as *mut Handle<String>).offset(i as isize)).deref().base.base.eq(key.base.base) {
-                    let _cmp = cmp_eq_impl_tagged::<Map, Map>(
-                        (*(maps as *mut Handle<Map>).offset(i as isize)).deref(),
-                        target,
-                    );
+                    let _cmp = cmp_eq_impl_tagged((*(maps as *mut Handle<Map>).offset(i as isize)).deref(), target);
                     rt::check!(_cmp, v8_fatal, c"*maps[i] == target");
                     break;
                 }
             }
         }
+        // DCHECK(transitions.IsSortedNoDuplicates());
     }
 }
 
@@ -580,40 +502,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_DIFFERENT_FIELD_NAMES_TEST_TEST_INF
 
 pub unsafe fn start_transitions_test_transition_array_different_field_names_test_test_info() {
     *TRANSITIONS_TEST_TRANSITION_ARRAY_DIFFERENT_FIELD_NAMES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TransitionArray_DifferentFieldNames".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                154,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                154,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
-                154,
-            ),
-            UniquePtrTransitionsTestTransitionArrayDifferentFieldNamesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TransitionsTestTransitionArrayDifferentFieldNamesTest>,
-                    UniquePtrTransitionsTestTransitionArrayDifferentFieldNamesTest,
-                >(TestFactoryImpl::<
-                    TransitionsTestTransitionArrayDifferentFieldNamesTest,
-                >::new_transitions_test_transition_array_different_field_names_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_DifferentFieldNames".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 154)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 154), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 154), UniquePtrTransitionsTestTransitionArrayDifferentFieldNamesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTransitionsTestTransitionArrayDifferentFieldNamesTest>(TestFactoryImpl::<TransitionsTestTransitionArrayDifferentFieldNamesTest>::new_transitions_test_transition_array_different_field_names_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -647,7 +536,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_DIFFERENT_FIELD_NAMES_TEST_VTABLE: 
     rt::VTable<TransitionsTestTransitionArrayDifferentFieldNamesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TransitionsTestTransitionArrayDifferentFieldNamesTestVtable {
         destroy: TransitionsTestTransitionArrayDifferentFieldNamesTest::destroy,
         delete: |p0| unsafe {
@@ -671,20 +560,19 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let map0 = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
+        let map0 = DirectHandle::from_handle(Map::create(isolate, 0));
         check!(is_smi(Map::raw_transitions(map0.arrow().arrow().arrow()).base), c"IsSmi(map0->raw_transitions())");
         let attrs_count = (READ_ONLY as i32 | DONT_ENUM as i32 | DONT_DELETE as i32) + 1;
         rt::local!(attr_maps, [Handle<Map>; 8]);
         rt::construct_array(attr_maps as *mut Handle<Map>, rt::len(attr_maps), |e_1| *e_1 = Handle::<Map>::new());
-        let name =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
+        let name = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
         // Add transitions for same field name but different attributes.
         for i in 0..attrs_count {
             let attributes = property_attributes_from_int(i);
             let map = Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_direct_handle(name),
+                DirectHandle::from_direct_handle(name),
                 FieldType::any_with_isolate(isolate),
                 attributes,
                 PropertyConstness::Mutable,
@@ -696,8 +584,8 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest {
             TransitionsAccessor::insert(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_direct_handle(name),
-                DirectHandle::<Map>::from_handle(map),
+                DirectHandle::from_direct_handle(name),
+                DirectHandle::from_handle(map),
                 TransitionKindFlag::PROPERTY_TRANSITION,
             );
         }
@@ -705,11 +593,11 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest {
         let mut transitions = TransitionsAccessor::new(isolate, map0.deref(), false);
         for i in 0..attrs_count {
             let attributes = property_attributes_from_int(i);
-            let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+            let _cmp = cmp_eq_impl_tagged(
                 (*(attr_maps as *mut Handle<Map>).offset(i as isize)).deref(),
                 TransitionsAccessor::search_transition(
                     &raw mut transitions,
-                    <Tagged<Name>>::from_tagged::<String>(name.deref()),
+                    Tagged::from_tagged(name.deref()),
                     PropertyKind::Data,
                     attributes,
                 ),
@@ -721,12 +609,10 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest {
             );
             // All transitions use the same key, so this check doesn't need to
             // care about ordering.
-            let _cmp = cmp_eq_impl_tagged_tagged_2::<String, Name>(
-                name.deref(),
-                TransitionsAccessor::get_key(&raw mut transitions, i),
-            );
+            let _cmp = cmp_eq_impl_tagged_tagged_2(name.deref(), TransitionsAccessor::get_key(&raw mut transitions, i));
             rt::check!(_cmp, v8_fatal, c"*name == transitions.GetKey(i)");
         }
+        // DCHECK(transitions.IsSortedNoDuplicates());
     }
 }
 
@@ -736,7 +622,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_SAME_FIELD_NAMES_DIFFERENT_ATTRIBUT
 
 pub unsafe fn start_transitions_test_transition_array_same_field_names_different_attributes_simple_test_test_info() {
     *TRANSITIONS_TEST_TRANSITION_ARRAY_SAME_FIELD_NAMES_DIFFERENT_ATTRIBUTES_SIMPLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_SameFieldNamesDifferentAttributesSimple".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 201), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 201), UniquePtrTransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest>, UniquePtrTransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest>(TestFactoryImpl::<TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest>::new_transitions_test_transition_array_same_field_names_different_attributes_simple_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_SameFieldNamesDifferentAttributesSimple".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 201), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 201), UniquePtrTransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest>(TestFactoryImpl::<TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest>::new_transitions_test_transition_array_same_field_names_different_attributes_simple_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -771,7 +657,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_SAME_FIELD_NAMES_DIFFERENT_ATTRIBUT
     rt::VTable<TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTestVtable {
         destroy: TransitionsTestTransitionArraySameFieldNamesDifferentAttributesSimpleTest::destroy,
         delete: |p0| unsafe {
@@ -800,18 +686,17 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest {
         rt::construct_array(names as *mut Handle<String>, rt::len(names), |e_1| *e_1 = Handle::<String>::new());
         rt::local!(maps, [Handle<Map>; 10]);
         rt::construct_array(maps as *mut Handle<Map>, rt::len(maps), |e_2| *e_2 = Handle::<Map>::new());
-        let map0 = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
+        let map0 = DirectHandle::from_handle(Map::create(isolate, 0));
         check!(is_smi(Map::raw_transitions(map0.arrow().arrow().arrow()).base), c"IsSmi(map0->raw_transitions())");
         // Some number of fields.
         for i in 0..props_count {
             rt::local!(buffer, array<i8, 64>);
-            sn_print_f(<span<i8>>::from_array_mut::<array<i8, 64>, 64>(buffer), c"prop%d".as_ptr(), rt::va!(i));
-            let name =
-                Factory::internalize_utf8_string(factory, string_view::from_s(array::<i8, 64>::data_mut(buffer)));
+            snprintf(<span<i8>>::from_array_mut::<64, _>(buffer), c"prop%d".as_ptr(), rt::va!(i));
+            let name = Factory::internalize_utf8_string(factory, string_view::from_value(array::data_mut(buffer)));
             let map = Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_handle_string(name),
+                DirectHandle::from_handle_string(name),
                 FieldType::any_with_isolate(isolate),
                 NONE,
                 PropertyConstness::Mutable,
@@ -824,23 +709,22 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest {
             TransitionsAccessor::insert(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_handle_string(name),
-                DirectHandle::<Map>::from_handle(map),
+                DirectHandle::from_handle_string(name),
+                DirectHandle::from_handle(map),
                 TransitionKindFlag::PROPERTY_TRANSITION,
             );
         }
         let attrs_count = (READ_ONLY as i32 | DONT_ENUM as i32 | DONT_DELETE as i32) + 1;
         rt::local!(attr_maps, [Handle<Map>; 8]);
         rt::construct_array(attr_maps as *mut Handle<Map>, rt::len(attr_maps), |e_3| *e_3 = Handle::<Map>::new());
-        let name =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
+        let name = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
         // Add transitions for same field name but different attributes.
         for i in 0..attrs_count {
             let attributes = property_attributes_from_int(i);
             let map = Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_direct_handle(name),
+                DirectHandle::from_direct_handle(name),
                 FieldType::any_with_isolate(isolate),
                 attributes,
                 PropertyConstness::Mutable,
@@ -852,8 +736,8 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest {
             TransitionsAccessor::insert(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_direct_handle(name),
-                DirectHandle::<Map>::from_handle(map),
+                DirectHandle::from_direct_handle(name),
+                DirectHandle::from_handle(map),
                 TransitionKindFlag::PROPERTY_TRANSITION,
             );
         }
@@ -861,11 +745,11 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest {
         let mut transitions = TransitionsAccessor::new(isolate, map0.deref(), false);
         for i in 0..attrs_count {
             let attr = property_attributes_from_int(i);
-            let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+            let _cmp = cmp_eq_impl_tagged(
                 (*(attr_maps as *mut Handle<Map>).offset(i as isize)).deref(),
                 TransitionsAccessor::search_transition(
                     &raw mut transitions,
-                    <Tagged<Name>>::from_tagged::<String>(name.deref()),
+                    Tagged::from_tagged(name.deref()),
                     PropertyKind::Data,
                     attr,
                 ),
@@ -888,7 +772,7 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest {
             if key.base.base.eq(name.deref().base.base) {
                 // Attributes transition.
                 let attributes = Map::get_last_descriptor_details(target.arrow()).attributes();
-                let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+                let _cmp = cmp_eq_impl_tagged(
                     (*(attr_maps as *mut Handle<Map>).offset(attributes as i32 as isize)).deref(),
                     target,
                 );
@@ -896,16 +780,14 @@ impl TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest {
             } else {
                 for j in 0..props_count {
                     if (*(names as *mut Handle<String>).offset(j as isize)).deref().base.base.eq(key.base.base) {
-                        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
-                            (*(maps as *mut Handle<Map>).offset(j as isize)).deref(),
-                            target,
-                        );
+                        let _cmp = cmp_eq_impl_tagged((*(maps as *mut Handle<Map>).offset(j as isize)).deref(), target);
                         rt::check!(_cmp, v8_fatal, c"*maps[j] == target");
                         break;
                     }
                 }
             }
         }
+        // DCHECK(transitions.IsSortedNoDuplicates());
     }
 }
 
@@ -915,7 +797,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_SAME_FIELD_NAMES_DIFFERENT_ATTRIBUT
 
 pub unsafe fn start_transitions_test_transition_array_same_field_names_different_attributes_test_test_info() {
     *TRANSITIONS_TEST_TRANSITION_ARRAY_SAME_FIELD_NAMES_DIFFERENT_ATTRIBUTES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_SameFieldNamesDifferentAttributes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 241)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 241), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 241), UniquePtrTransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest>, UniquePtrTransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest>(TestFactoryImpl::<TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest>::new_transitions_test_transition_array_same_field_names_different_attributes_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_SameFieldNamesDifferentAttributes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 241)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 241), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 241), UniquePtrTransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest>(TestFactoryImpl::<TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest>::new_transitions_test_transition_array_same_field_names_different_attributes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -950,7 +832,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_SAME_FIELD_NAMES_DIFFERENT_ATTRIBUT
     rt::VTable<TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTestVtable {
         destroy: TransitionsTestTransitionArraySameFieldNamesDifferentAttributesTest::destroy,
         delete: |p0| unsafe {
@@ -980,7 +862,7 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
         disable_embedded_blob_refcounting();
         let initial_size = TransitionArray::MAX_ELEMENTS_FOR_LINEAR_SEARCH - 3;
         let final_size = TransitionArray::MAX_ELEMENTS_FOR_LINEAR_SEARCH + 3;
-        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
+        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
         let blob: StartupData;
         {
             rt::object!(testing_params = CreateParams::construct());
@@ -991,21 +873,21 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
                 let context = Context::make(
                     isolate,
-                    std::ptr::null_mut::<ExtensionConfiguration>(),
-                    MaybeLocal::<ObjectTemplate>::new(),
-                    MaybeLocal::<Value>::new(),
-                    DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                    std::ptr::null_mut::<MicrotaskQueue>(),
-                    DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                    DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    ptr::null_mut(),
+                    MaybeLocal::new(),
+                    MaybeLocal::new(),
+                    DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                    ptr::null_mut(),
+                    DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                    DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
                 );
                 rt::object!(context_scope = ContextScope::construct(context));
                 // Get the cached map for empty objects
                 let i_isolate = isolate as *mut Isolate;
                 let obj = Object::make(isolate);
-                let first_map = direct_handle_tagged::<Tagged<Map>, Map>(
+                let first_map = direct_handle_tagged::<Map, Tagged<Map>>(
                     HeapObject::map(
-                        Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)).arrow().arrow().arrow()
+                        Utils::open_direct_handle_object(Local::deref(&raw const obj)).arrow().arrow().arrow()
                             as *const HeapObject,
                     ),
                     i_isolate,
@@ -1017,6 +899,7 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                     TransitionsAccessor::number_of_transitions(&raw mut transitions.base),
                     c"0 == transitions.NumberOfTransitions()"
                 );
+                // DCHECK(transitions.transitions()->IsSortedNoDuplicates());
                 // Insert some transitions to grow the transition array, we'll rehash
                 // later using the snapshot which "shuffles" the entries in hash order.
                 let null_value = Local::<Value>::from_local_primitive(null(isolate));
@@ -1031,47 +914,38 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                         });
                     }
                     let _prop_name = rt::guard(&raw mut prop_name);
-                    let name =
-                        MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
-                            isolate,
-                            string::c_str(&raw const prop_name),
-                            NewStringType::Normal,
-                            -1,
-                        ));
+                    let name = MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                        isolate,
+                        string::c_str_i8(&raw const prop_name),
+                        NewStringType::Normal,
+                        -1,
+                    ));
                     let new_obj = Object::make(isolate);
-                    Object::set(
-                        Local::<Object>::arrow(&raw const new_obj),
-                        context,
-                        Local::<Value>::from_local(name),
-                        null_value,
-                    )
-                    .check();
-                    LocalVector::<Value>::push_back(&raw mut objects, Local::<Value>::from_local_object(new_obj));
+                    Object::set(Local::arrow(&raw const new_obj), context, Local::from_local(name), null_value).check();
+                    LocalVector::push_back(&raw mut objects, Local::<Value>::from_local_object(new_obj));
                 }
                 Object::set(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+                    Local::arrow(&Context::global(Local::arrow(&raw const context))),
                     context,
-                    Local::<Value>::from_local(MaybeLocal::<v8_primitive::String>::to_local_checked(
-                        &mut v8_primitive::String::new_from_utf8(
-                            isolate,
-                            c"objects_for_transitions".as_ptr(),
-                            NewStringType::Normal,
-                            -1,
-                        ),
-                    )),
-                    Local::<Value>::from_local_array(Array::make_value(
+                    Local::from_local(MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                         isolate,
-                        LocalVector::<Value>::data(&raw mut objects),
-                        LocalVector::<Value>::size(&raw const objects),
+                        c"objects_for_transitions".as_ptr(),
+                        NewStringType::Normal,
+                        -1,
+                    ))),
+                    Local::from_local_array(Array::make_value(
+                        isolate,
+                        LocalVector::data(&raw mut objects),
+                        LocalVector::size(&raw const objects),
                     )),
                 )
                 .check();
                 SnapshotCreator::set_default_context(
                     creator,
                     context,
-                    SerializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                    SerializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                    SerializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    SerializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                    SerializeContextDataCallback::new(None, ptr::null_mut()),
+                    SerializeAPIWrapperCallback::new(None, ptr::null_mut()),
                 );
                 // Verify that the cached map has initial_size transitions.
                 let mut transitions = TestTransitionsAccessor::new(i_isolate, first_map);
@@ -1080,6 +954,7 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                     TransitionsAccessor::number_of_transitions(&raw mut transitions.base),
                     c"initial_size == transitions.NumberOfTransitions()"
                 );
+                // DCHECK(transitions.transitions()->IsSortedNoDuplicates());
             }
             blob = SnapshotCreator::create_blob(creator, FunctionCodeHandling::Clear);
             check!(StartupData::can_be_rehashed(&raw const blob), c"blob.CanBeRehashed()");
@@ -1101,24 +976,22 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let context = Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             check!(!context.base.base.is_empty(), c"!context.IsEmpty()");
             rt::object!(context_scope = ContextScope::construct(context));
             // Get the cached map for empty objects.
             let i_isolate = isolate as *mut Isolate;
             let obj = Object::make(isolate);
-            let first_map = direct_handle_tagged::<Tagged<Map>, Map>(
-                HeapObject::map(
-                    Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)).arrow().arrow().arrow()
-                        as *const HeapObject,
-                ),
+            let first_map = direct_handle_tagged::<Map, Tagged<Map>>(
+                HeapObject::map(Utils::open_direct_handle_object(Local::deref(&raw const obj)).arrow().arrow().arrow()
+                    as *const HeapObject),
                 i_isolate,
             );
             // Verify that the cached map still has initial_size transitions.
@@ -1128,6 +1001,7 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                 TransitionsAccessor::number_of_transitions(&raw mut transitions.base),
                 c"initial_size == transitions.NumberOfTransitions()"
             );
+            // DCHECK(transitions.transitions()->IsSortedNoDuplicates());
             let null_value = Local::<Value>::from_local_primitive(null(isolate));
             {
                 rt::scoped!(LocalVector<Value>, objects = LocalVector::<Value>::new(isolate));
@@ -1143,38 +1017,29 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                         });
                     }
                     let _prop_name = rt::guard(&raw mut prop_name);
-                    let name =
-                        MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
-                            isolate,
-                            string::c_str(&raw const prop_name),
-                            NewStringType::Normal,
-                            -1,
-                        ));
+                    let name = MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                        isolate,
+                        string::c_str_i8(&raw const prop_name),
+                        NewStringType::Normal,
+                        -1,
+                    ));
                     let new_obj = Object::make(isolate);
-                    Object::set(
-                        Local::<Object>::arrow(&raw const new_obj),
-                        context,
-                        Local::<Value>::from_local(name),
-                        null_value,
-                    )
-                    .check();
-                    LocalVector::<Value>::push_back(&raw mut objects, Local::<Value>::from_local_object(new_obj));
+                    Object::set(Local::arrow(&raw const new_obj), context, Local::from_local(name), null_value).check();
+                    LocalVector::push_back(&raw mut objects, Local::<Value>::from_local_object(new_obj));
                 }
                 Object::set(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+                    Local::arrow(&Context::global(Local::arrow(&raw const context))),
                     context,
-                    Local::<Value>::from_local(MaybeLocal::<v8_primitive::String>::to_local_checked(
-                        &mut v8_primitive::String::new_from_utf8(
-                            isolate,
-                            c"objects_for_transitions_2".as_ptr(),
-                            NewStringType::Normal,
-                            -1,
-                        ),
-                    )),
-                    Local::<Value>::from_local_array(Array::make_value(
+                    Local::from_local(MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                         isolate,
-                        LocalVector::<Value>::data(&raw mut objects),
-                        LocalVector::<Value>::size(&raw const objects),
+                        c"objects_for_transitions_2".as_ptr(),
+                        NewStringType::Normal,
+                        -1,
+                    ))),
+                    Local::from_local_array(Array::make_value(
+                        isolate,
+                        LocalVector::data(&raw mut objects),
+                        LocalVector::size(&raw const objects),
                     )),
                 )
                 .check();
@@ -1184,6 +1049,7 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                     TransitionsAccessor::number_of_transitions(&raw mut transitions.base),
                     c"final_size == transitions.NumberOfTransitions()"
                 );
+                // DCHECK(transitions.transitions()->IsSortedNoDuplicates());
             }
             // Check existing transitions could be found after rehashing.
             {
@@ -1198,38 +1064,29 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                         });
                     }
                     let _prop_name = rt::guard(&raw mut prop_name);
-                    let name =
-                        MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
-                            isolate,
-                            string::c_str(&raw const prop_name),
-                            NewStringType::Normal,
-                            -1,
-                        ));
+                    let name = MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                        isolate,
+                        string::c_str_i8(&raw const prop_name),
+                        NewStringType::Normal,
+                        -1,
+                    ));
                     let new_obj = Object::make(isolate);
-                    Object::set(
-                        Local::<Object>::arrow(&raw const new_obj),
-                        context,
-                        Local::<Value>::from_local(name),
-                        null_value,
-                    )
-                    .check();
-                    LocalVector::<Value>::push_back(&raw mut objects, Local::<Value>::from_local_object(new_obj));
+                    Object::set(Local::arrow(&raw const new_obj), context, Local::from_local(name), null_value).check();
+                    LocalVector::push_back(&raw mut objects, Local::<Value>::from_local_object(new_obj));
                 }
                 Object::set(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+                    Local::arrow(&Context::global(Local::arrow(&raw const context))),
                     context,
-                    Local::<Value>::from_local(MaybeLocal::<v8_primitive::String>::to_local_checked(
-                        &mut v8_primitive::String::new_from_utf8(
-                            isolate,
-                            c"objects_for_transitions_3".as_ptr(),
-                            NewStringType::Normal,
-                            -1,
-                        ),
-                    )),
-                    Local::<Value>::from_local_array(Array::make_value(
+                    Local::from_local(MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                         isolate,
-                        LocalVector::<Value>::data(&raw mut objects),
-                        LocalVector::<Value>::size(&raw const objects),
+                        c"objects_for_transitions_3".as_ptr(),
+                        NewStringType::Normal,
+                        -1,
+                    ))),
+                    Local::from_local_array(Array::make_value(
+                        isolate,
+                        LocalVector::data(&raw mut objects),
+                        LocalVector::size(&raw const objects),
                     )),
                 )
                 .check();
@@ -1239,6 +1096,7 @@ impl TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterReh
                     TransitionsAccessor::number_of_transitions(&raw mut transitions.base),
                     c"final_size == transitions.NumberOfTransitions()"
                 );
+                // DCHECK(transitions.transitions()->IsSortedNoDuplicates());
             }
         }
         v8_isolate::Isolate::dispose(isolate);
@@ -1255,7 +1113,7 @@ pub unsafe fn start_transitions_uninitialized_test_transition_array_insert_to_bi
  {
     *TRANSITIONS_UNINITIALIZED_TEST_TRANSITION_ARRAY_INSERT_TO_BINARY_SEARCH_SIZE_AFTER_REHASHING_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TransitionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_InsertToBinarySearchSizeAfterRehashing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 319)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 319), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 319), UniquePtrTransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTest>, UniquePtrTransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTest>(TestFactoryImpl::<TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTest>::new_transitions_uninitialized_test_transition_array_insert_to_binary_search_size_after_rehashing_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TransitionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_InsertToBinarySearchSizeAfterRehashing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 319)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 319), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 319), UniquePtrTransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTest>(TestFactoryImpl::<TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTest>::new_transitions_uninitialized_test_transition_array_insert_to_binary_search_size_after_rehashing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1292,7 +1150,7 @@ pub static TRANSITIONS_UNINITIALIZED_TEST_TRANSITION_ARRAY_INSERT_TO_BINARY_SEAR
         (rt::VTable<TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTestVtable>,),
     > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTestVtable {
         destroy: TransitionsUninitializedTestTransitionArrayInsertToBinarySearchSizeAfterRehashingTest::destroy,
         delete: |p0| unsafe {
@@ -1322,7 +1180,7 @@ impl TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSe
         disable_embedded_blob_refcounting();
         // Stay within linear search size.
         let initial_size = TransitionArray::MAX_ELEMENTS_FOR_LINEAR_SEARCH / 2;
-        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
+        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
         let blob: StartupData;
         {
             rt::object!(testing_params = CreateParams::construct());
@@ -1333,20 +1191,20 @@ impl TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSe
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
                 let context = Context::make(
                     isolate,
-                    std::ptr::null_mut::<ExtensionConfiguration>(),
-                    MaybeLocal::<ObjectTemplate>::new(),
-                    MaybeLocal::<Value>::new(),
-                    DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                    std::ptr::null_mut::<MicrotaskQueue>(),
-                    DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                    DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    ptr::null_mut(),
+                    MaybeLocal::new(),
+                    MaybeLocal::new(),
+                    DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                    ptr::null_mut(),
+                    DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                    DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
                 );
                 rt::object!(context_scope = ContextScope::construct(context));
                 let i_isolate = isolate as *mut Isolate;
                 let obj = Object::make(isolate);
-                let first_map = direct_handle_tagged::<Tagged<Map>, Map>(
+                let first_map = direct_handle_tagged::<Map, Tagged<Map>>(
                     HeapObject::map(
-                        Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)).arrow().arrow().arrow()
+                        Utils::open_direct_handle_object(Local::deref(&raw const obj)).arrow().arrow().arrow()
                             as *const HeapObject,
                     ),
                     i_isolate,
@@ -1370,47 +1228,38 @@ impl TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSe
                         });
                     }
                     let _prop_name = rt::guard(&raw mut prop_name);
-                    let name =
-                        MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
-                            isolate,
-                            string::c_str(&raw const prop_name),
-                            NewStringType::Normal,
-                            -1,
-                        ));
+                    let name = MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                        isolate,
+                        string::c_str_i8(&raw const prop_name),
+                        NewStringType::Normal,
+                        -1,
+                    ));
                     let new_obj = Object::make(isolate);
-                    Object::set(
-                        Local::<Object>::arrow(&raw const new_obj),
-                        context,
-                        Local::<Value>::from_local(name),
-                        null_value,
-                    )
-                    .check();
-                    LocalVector::<Value>::push_back(&raw mut objects, Local::<Value>::from_local_object(new_obj));
+                    Object::set(Local::arrow(&raw const new_obj), context, Local::from_local(name), null_value).check();
+                    LocalVector::push_back(&raw mut objects, Local::<Value>::from_local_object(new_obj));
                 }
                 Object::set(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+                    Local::arrow(&Context::global(Local::arrow(&raw const context))),
                     context,
-                    Local::<Value>::from_local(MaybeLocal::<v8_primitive::String>::to_local_checked(
-                        &mut v8_primitive::String::new_from_utf8(
-                            isolate,
-                            c"objects_for_transitions".as_ptr(),
-                            NewStringType::Normal,
-                            -1,
-                        ),
-                    )),
-                    Local::<Value>::from_local_array(Array::make_value(
+                    Local::from_local(MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                         isolate,
-                        LocalVector::<Value>::data(&raw mut objects),
-                        LocalVector::<Value>::size(&raw const objects),
+                        c"objects_for_transitions".as_ptr(),
+                        NewStringType::Normal,
+                        -1,
+                    ))),
+                    Local::from_local_array(Array::make_value(
+                        isolate,
+                        LocalVector::data(&raw mut objects),
+                        LocalVector::size(&raw const objects),
                     )),
                 )
                 .check();
                 SnapshotCreator::set_default_context(
                     creator,
                     context,
-                    SerializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                    SerializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                    SerializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    SerializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                    SerializeContextDataCallback::new(None, ptr::null_mut()),
+                    SerializeAPIWrapperCallback::new(None, ptr::null_mut()),
                 );
                 let mut transitions = TestTransitionsAccessor::new(i_isolate, first_map);
                 check_eq!(
@@ -1438,23 +1287,21 @@ impl TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSe
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let context = Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             check!(!context.base.base.is_empty(), c"!context.IsEmpty()");
             rt::object!(context_scope = ContextScope::construct(context));
             let i_isolate = isolate as *mut Isolate;
             let obj = Object::make(isolate);
-            let first_map = direct_handle_tagged::<Tagged<Map>, Map>(
-                HeapObject::map(
-                    Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)).arrow().arrow().arrow()
-                        as *const HeapObject,
-                ),
+            let first_map = direct_handle_tagged::<Map, Tagged<Map>>(
+                HeapObject::map(Utils::open_direct_handle_object(Local::deref(&raw const obj)).arrow().arrow().arrow()
+                    as *const HeapObject),
                 i_isolate,
             );
             // Collect existing transition keys from the rehashed array.
@@ -1467,11 +1314,8 @@ impl TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSe
                 c"initial_size == transitions.NumberOfTransitions()"
             );
             for i in 0..initial_size {
-                *(keys as *mut Handle<String>).offset(i as isize) = handle::<Tagged<String>, String>(
-                    cast::<Tagged<Name>, Tagged<String>, String, Name>(TransitionsAccessor::get_key(
-                        &raw mut transitions.base,
-                        i,
-                    )),
+                *(keys as *mut Handle<String>).offset(i as isize) = handle::<String, Tagged<String>>(
+                    cast::<String, Name, _, Tagged<String>>(TransitionsAccessor::get_key(&raw mut transitions.base, i)),
                     i_isolate,
                 );
             }
@@ -1481,7 +1325,7 @@ impl TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSe
                 let new_map = Map::copy_with_field(
                     i_isolate,
                     first_map,
-                    DirectHandle::<Name>::from_handle_string(*(keys as *mut Handle<String>).offset(i as isize)),
+                    DirectHandle::from_handle_string(*(keys as *mut Handle<String>).offset(i as isize)),
                     FieldType::any_with_isolate(i_isolate),
                     NONE,
                     PropertyConstness::Mutable,
@@ -1492,8 +1336,8 @@ impl TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSe
                 TransitionsAccessor::insert(
                     i_isolate,
                     first_map,
-                    DirectHandle::<Name>::from_handle_string(*(keys as *mut Handle<String>).offset(i as isize)),
-                    DirectHandle::<Map>::from_handle(new_map),
+                    DirectHandle::from_handle_string(*(keys as *mut Handle<String>).offset(i as isize)),
+                    DirectHandle::from_handle(new_map),
                     TransitionKindFlag::PROPERTY_TRANSITION,
                 );
             }
@@ -1519,7 +1363,7 @@ pub unsafe fn start_transitions_uninitialized_test_transition_array_rehash_no_du
  {
     *TRANSITIONS_UNINITIALIZED_TEST_TRANSITION_ARRAY_REHASH_NO_DUPLICATES_WITHIN_LINEAR_SEARCH_SIZE_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TransitionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_RehashNoDuplicatesWithinLinearSearchSize".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 474), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 474), UniquePtrTransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest>, UniquePtrTransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest>(TestFactoryImpl::<TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest>::new_transitions_uninitialized_test_transition_array_rehash_no_duplicates_within_linear_search_size_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TransitionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_RehashNoDuplicatesWithinLinearSearchSize".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 474), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 474), UniquePtrTransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest>(TestFactoryImpl::<TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest>::new_transitions_uninitialized_test_transition_array_rehash_no_duplicates_within_linear_search_size_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1553,7 +1397,7 @@ pub struct TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLi
 }
 
 pub static TRANSITIONS_UNINITIALIZED_TEST_TRANSITION_ARRAY_REHASH_NO_DUPLICATES_WITHIN_LINEAR_SEARCH_SIZE_TEST_VTABLE: rt::Const<(rt::VTable<TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTestVtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTestVtable { destroy: TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTestVtable { destroy: TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest::destroy, delete: |p0| unsafe {
         TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: TransitionsUninitializedTestTransitionArrayRehashNoDuplicatesWithinLinearSearchSizeTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
@@ -1573,18 +1417,17 @@ impl TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest {
         let factory = Isolate::factory(isolate);
         // Keep the number of transitions small to ensure linear search is used.
         let count = TransitionArray::MAX_ELEMENTS_FOR_LINEAR_SEARCH / 2;
-        let map0 = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
+        let map0 = DirectHandle::from_handle(Map::create(isolate, 0));
         rt::local!(names, [Handle<String>; (TransitionArray::MAX_ELEMENTS_FOR_LINEAR_SEARCH / 2) as usize]);
         rt::construct_array(names as *mut Handle<String>, rt::len(names), |e_1| *e_1 = Handle::<String>::new());
         for i in 0..count {
             rt::local!(buffer, array<i8, 64>);
-            sn_print_f(<span<i8>>::from_array_mut::<array<i8, 64>, 64>(buffer), c"prop%d".as_ptr(), rt::va!(i));
-            let name =
-                Factory::internalize_utf8_string(factory, string_view::from_s(array::<i8, 64>::data_mut(buffer)));
+            snprintf(<span<i8>>::from_array_mut::<64, _>(buffer), c"prop%d".as_ptr(), rt::va!(i));
+            let name = Factory::internalize_utf8_string(factory, string_view::from_value(array::data_mut(buffer)));
             let next = Map::copy_with_field(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_handle_string(name),
+                DirectHandle::from_handle_string(name),
                 FieldType::any_with_isolate(isolate),
                 NONE,
                 PropertyConstness::Mutable,
@@ -1595,8 +1438,8 @@ impl TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest {
             TransitionsAccessor::insert(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_handle_string(name),
-                DirectHandle::<Map>::from_handle(next),
+                DirectHandle::from_handle_string(name),
+                DirectHandle::from_handle(next),
                 TransitionKindFlag::PROPERTY_TRANSITION,
             );
             *(names as *mut Handle<String>).offset(i as isize) = name;
@@ -1642,12 +1485,12 @@ impl TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest {
             let mut insertion: i32 = -1;
             let idx = TransitionArray::search_name_for_testing(
                 array.arrow(),
-                <Tagged<Name>>::from_tagged::<String>((*(names as *mut Handle<String>).offset(i as isize)).deref()),
+                Tagged::from_tagged((*(names as *mut Handle<String>).offset(i as isize)).deref()),
                 &raw mut insertion,
             );
             let _cmp = cmp_ne_impl_3(TransitionArray::NOT_FOUND, idx);
             rt::check!(_cmp, v8_fatal, c"TransitionArray::kNotFound != idx");
-            let _cmp = cmp_eq_impl_tagged_tagged_2::<String, Name>(
+            let _cmp = cmp_eq_impl_tagged_tagged_2(
                 (*(names as *mut Handle<String>).offset(i as isize)).deref(),
                 TransitionArray::get_key(array.arrow(), idx),
             );
@@ -1656,11 +1499,11 @@ impl TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest {
         // Re-inserting any existing key with a fresh target must overwrite in place
         // rather than create a duplicate.
         for i in 0..count {
-            let fresh = DirectHandle::<Map>::from_handle(
+            let fresh = DirectHandle::from_handle(
                 Map::copy_with_field(
                     isolate,
                     map0,
-                    DirectHandle::<Name>::from_handle_string(*(names as *mut Handle<String>).offset(i as isize)),
+                    DirectHandle::from_handle_string(*(names as *mut Handle<String>).offset(i as isize)),
                     FieldType::any_with_isolate(isolate),
                     NONE,
                     PropertyConstness::Mutable,
@@ -1672,7 +1515,7 @@ impl TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest {
             TransitionsAccessor::insert(
                 isolate,
                 map0,
-                DirectHandle::<Name>::from_handle_string(*(names as *mut Handle<String>).offset(i as isize)),
+                DirectHandle::from_handle_string(*(names as *mut Handle<String>).offset(i as isize)),
                 fresh,
                 TransitionKindFlag::PROPERTY_TRANSITION,
             );
@@ -1692,7 +1535,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_LINEAR_SEARCH_HANDLES_UNSORTED_ARRA
 
 pub unsafe fn start_transitions_test_transition_array_linear_search_handles_unsorted_array_test_test_info() {
     *TRANSITIONS_TEST_TRANSITION_ARRAY_LINEAR_SEARCH_HANDLES_UNSORTED_ARRAY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_LinearSearchHandlesUnsortedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 591)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 591), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 591), UniquePtrTransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest>, UniquePtrTransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest>(TestFactoryImpl::<TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest>::new_transitions_test_transition_array_linear_search_handles_unsorted_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArray_LinearSearchHandlesUnsortedArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 591)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 591), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(), 591), UniquePtrTransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest>(TestFactoryImpl::<TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest>::new_transitions_test_transition_array_linear_search_handles_unsorted_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1729,7 +1572,7 @@ pub static TRANSITIONS_TEST_TRANSITION_ARRAY_LINEAR_SEARCH_HANDLES_UNSORTED_ARRA
     rt::VTable<TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTestVtable {
         destroy: TransitionsTestTransitionArrayLinearSearchHandlesUnsortedArrayTest::destroy,
         delete: |p0| unsafe {

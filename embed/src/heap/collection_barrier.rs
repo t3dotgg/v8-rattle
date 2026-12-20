@@ -36,7 +36,7 @@ pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BackgroundCollectionInterruptTaskVtable {
             destroy: BackgroundCollectionInterruptTask::destroy,
             delete: |p0| unsafe {
@@ -49,7 +49,7 @@ pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(BackgroundCollectionInterruptTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: background_collection_interrupt_task_vtable_destroy,
             delete: background_collection_interrupt_task_vtable_delete,

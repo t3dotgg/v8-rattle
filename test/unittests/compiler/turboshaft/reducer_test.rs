@@ -19,8 +19,6 @@ use crate::src::base::small_map::{SmallMapCapturedOperation, SmallMapConstIterat
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::AssemblerOpInterfaceVariableReducer;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::algorithm::count_if;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::memory::make_unique_0_assembler;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerVariableReducer;
@@ -29,9 +27,11 @@ use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeC
 #[cfg(not(feature = "libv8.so"))]
 use crate::builtin_definitions::builtin;
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::utility;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::algorithm::count_if;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::fstream::ofstream;
 #[cfg(not(feature = "libv8.so"))]
@@ -69,8 +69,6 @@ use crate::src::codegen::signature::FunctionSig;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::globals::NO_SOURCE_POSITION;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::frame_states::{FrameStateFunctionInfo, FrameStateInfo, FrameStateType, OutputFrameStateCombine};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage};
@@ -80,7 +78,7 @@ use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::pipeline::Pipeline;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::turboshaft::assembler::{
-    Asm_3, AssemblerData, Bind, BindReachable, CurrentBlock, Data, FinalizeLoop, GeneratingUnreachableOperations,
+    Asm, AssemblerData, Bind, BindReachable, CurrentBlock, Data, FinalizeLoop, GeneratingUnreachableOperations,
     InputGraph, OutputGraph,
 };
 #[cfg(not(feature = "libv8.so"))]
@@ -91,7 +89,7 @@ use crate::src::compiler::turboshaft::copying_phase::{
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::turboshaft::deopt_data::FrameStateDataBuilder;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::graph::{GraphOrigin, OpIndexIterator, OperationIterator};
+use crate::src::compiler::turboshaft::graph::{GraphOrigin, OpIndexIterator};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::turboshaft::index::{OpIndex, V};
 #[cfg(not(feature = "libv8.so"))]
@@ -115,7 +113,7 @@ use crate::src::handles::maybe_handles::MaybeHandle;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::factory::Factory;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::bytecode_array::BytecodeArray;
 #[cfg(not(feature = "libv8.so"))]
@@ -123,9 +121,7 @@ use crate::src::objects::code::Code;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::code_kind::CodeKind;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::contexts::{Context, NativeContext};
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::contexts::Context;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::smi::Smi;
 #[cfg(not(feature = "libv8.so"))]
@@ -134,6 +130,8 @@ use crate::src::utils::utils::BytecodeOffset;
 use crate::src::wasm::wasm_module::WasmModule;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSetupShouldBeSpelledSetUp;
+#[cfg(not(feature = "libv8.so"))]
+use std::ptr;
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -154,7 +152,7 @@ pub struct TestInstance {
 impl TestInstance {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <SmallVector<OpIndex, 4>>::destroy(&raw mut (*this).parameters);
+        SmallVector::destroy(&raw mut (*this).parameters);
         SmallMapCapturedOperation::destroy_string(&raw mut (*this).captured_operations);
         unique_ptr::<ofstream, default_delete<ofstream>>::destroy_ofstream(&raw mut (*this).stream);
         unique_ptr::<AssemblerVariableReducer, default_delete<AssemblerVariableReducer>>::destroy_2::<()>(
@@ -192,27 +190,29 @@ impl CapturedOperation {
     pub unsafe fn get_first<Op: Copy, const N: u8>(this: *const Self) -> *const Op {
         let mut begin = SetOpIndexAllocator::begin_2(&raw const (*this).generated_output);
         let end = SetOpIndexAllocator::end_2(&raw const (*this).generated_output);
-        while ne_tree_const_iterator::<OpIndex, __tree_node_2<OpIndex>>(begin, end) {
-            let o = *__tree_const_iterator::<OpIndex, *mut __tree_node_2<OpIndex>>::deref::<OpIndex>(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let o = *__tree_const_iterator::deref::<OpIndex>(&raw const begin);
             let result = Operation::try_cast_mut::<Op, N>(Graph::get_mut(TestInstance::graph((*this).instance), o));
             if !result.is_null() {
                 return result;
             }
-            __tree_const_iterator::<OpIndex, *mut __tree_node_2<OpIndex>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
-        std::ptr::null::<Op>()
+        ptr::null()
     }
 
     #[inline]
+    // DCHECK_EQ(generated_output.size(), 1);
     pub unsafe fn get_as<Op: Copy, const N: u8>(this: *const Self) -> *const Op { Self::get_first::<Op, N>(this) }
 
     #[inline]
+    // DCHECK_EQ(generated_output.size(), 1);
     pub unsafe fn get(this: *const Self) -> *const Operation {
         Graph::get_mut(
             TestInstance::graph((*this).instance),
-            *__tree_const_iterator::<OpIndex, *mut __tree_node_2<OpIndex>>::deref::<OpIndex>(
-                &SetOpIndexAllocator::begin_2(&raw const (*this).generated_output),
-            ),
+            *__tree_const_iterator::deref::<OpIndex>(&SetOpIndexAllocator::begin_2(
+                &raw const (*this).generated_output,
+            )),
         )
     }
 }
@@ -295,7 +295,7 @@ impl TestInstance {
         let start_block = AssemblerVariableReducer::new_block(Self::asm(ret));
         AssemblerVariableReducer::bind(Self::asm(ret), start_block);
         for i in 0..parameter_count {
-            <SmallVector<OpIndex, 4>>::push_back(
+            SmallVector::push_back(
                 &raw mut (*ret).parameters,
                 AssemblerOpInterfaceVariableReducer::parameter_register_representation_2::<
                     AssemblerOpInterfaceVariableReducer,
@@ -303,7 +303,7 @@ impl TestInstance {
                     rt::base_after::<AssemblerData, _, _>(Self::asm(ret)),
                     i,
                     RegisterRepresentation::tagged(),
-                    std::ptr::null::<i8>(),
+                    ptr::null(),
                 ),
             );
         }
@@ -330,7 +330,7 @@ impl TestInstance {
         let start_block = AssemblerVariableReducer::new_block(Self::asm(ret));
         AssemblerVariableReducer::bind(Self::asm(ret), start_block);
         for i in 0..parameter_reps.size() {
-            <SmallVector<OpIndex, 4>>::push_back(
+            SmallVector::push_back(
                 &raw mut (*ret).parameters,
                 AssemblerOpInterfaceVariableReducer::parameter_register_representation_2::<
                     AssemblerOpInterfaceVariableReducer,
@@ -338,7 +338,7 @@ impl TestInstance {
                     rt::base_after::<AssemblerData, _, _>(Self::asm(ret)),
                     i as i32,
                     *parameter_reps.index(i),
-                    std::ptr::null::<i8>(),
+                    ptr::null(),
                 ),
             );
         }
@@ -367,7 +367,7 @@ impl TestInstance {
         let start_block = AssemblerVariableReducer::new_block(Self::asm(ret));
         AssemblerVariableReducer::bind(Self::asm(ret), start_block);
         for i in 0..parameter_reps.size() {
-            <SmallVector<OpIndex, 4>>::push_back(
+            SmallVector::push_back(
                 &raw mut (*ret).parameters,
                 AssemblerOpInterfaceVariableReducer::parameter_register_representation_2::<
                     AssemblerOpInterfaceVariableReducer,
@@ -375,7 +375,7 @@ impl TestInstance {
                     rt::base_after::<AssemblerData, _, _>(Self::asm(ret)),
                     i as i32,
                     *parameter_reps.index(i),
-                    std::ptr::null::<i8>(),
+                    ptr::null(),
                 ),
             );
         }
@@ -425,17 +425,13 @@ impl TestInstance {
                 let captured = &raw mut (*parts).second;
                 rt::object!(temp = SetOpIndexAllocator::construct_move(&raw mut (*captured).generated_output));
                 let range = Graph::all_operation_indices((*this).graph);
-                let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-                let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+                let mut begin_2 = iterator_range::begin_2(&raw const range);
+                let end_2 = iterator_range::end_2(&raw const range);
                 while begin_2.ne(end_2) {
                     let index = begin_2.deref();
-                    let origin =
-                        *GrowingOpIndexSidetable::<OpIndex>::index_mut(Graph::operation_origins((*this).graph), index);
+                    let origin = *GrowingOpIndexSidetable::index_mut(Graph::operation_origins((*this).graph), index);
                     if SetOpIndexAllocator::contains::<__tree_node_2<OpIndex>, (), ()>(temp, &raw const origin) {
-                        SetOpIndexAllocator::insert_copy_op_index(
-                            &raw mut (*captured).generated_output,
-                            &raw const index,
-                        );
+                        SetOpIndexAllocator::insert_copy_4(&raw mut (*captured).generated_output, &raw const index);
                     }
                     OpIndexIterator::inc(&raw mut begin_2);
                 }
@@ -483,17 +479,13 @@ impl TestInstance {
                 let captured = &raw mut (*parts).second;
                 rt::object!(temp = SetOpIndexAllocator::construct_move(&raw mut (*captured).generated_output));
                 let range = Graph::all_operation_indices((*this).graph);
-                let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-                let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+                let mut begin_2 = iterator_range::begin_2(&raw const range);
+                let end_2 = iterator_range::end_2(&raw const range);
                 while begin_2.ne(end_2) {
                     let index = begin_2.deref();
-                    let origin =
-                        *GrowingOpIndexSidetable::<OpIndex>::index_mut(Graph::operation_origins((*this).graph), index);
+                    let origin = *GrowingOpIndexSidetable::index_mut(Graph::operation_origins((*this).graph), index);
                     if SetOpIndexAllocator::contains::<__tree_node_2<OpIndex>, (), ()>(temp, &raw const origin) {
-                        SetOpIndexAllocator::insert_copy_op_index(
-                            &raw mut (*captured).generated_output,
-                            &raw const index,
-                        );
+                        SetOpIndexAllocator::insert_copy_4(&raw mut (*captured).generated_output, &raw const index);
                     }
                     OpIndexIterator::inc(&raw mut begin_2);
                 }
@@ -542,17 +534,13 @@ impl TestInstance {
                 let captured = &raw mut (*parts).second;
                 rt::object!(temp = SetOpIndexAllocator::construct_move(&raw mut (*captured).generated_output));
                 let range = Graph::all_operation_indices((*this).graph);
-                let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-                let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+                let mut begin_2 = iterator_range::begin_2(&raw const range);
+                let end_2 = iterator_range::end_2(&raw const range);
                 while begin_2.ne(end_2) {
                     let index = begin_2.deref();
-                    let origin =
-                        *GrowingOpIndexSidetable::<OpIndex>::index_mut(Graph::operation_origins((*this).graph), index);
+                    let origin = *GrowingOpIndexSidetable::index_mut(Graph::operation_origins((*this).graph), index);
                     if SetOpIndexAllocator::contains::<__tree_node_2<OpIndex>, (), ()>(temp, &raw const origin) {
-                        SetOpIndexAllocator::insert_copy_op_index(
-                            &raw mut (*captured).generated_output,
-                            &raw const index,
-                        );
+                        SetOpIndexAllocator::insert_copy_4(&raw mut (*captured).generated_output, &raw const index);
                     }
                     OpIndexIterator::inc(&raw mut begin_2);
                 }
@@ -562,13 +550,16 @@ impl TestInstance {
     }
 
     #[inline]
+    // DCHECK_LE(0, index);
+    // DCHECK_LT(index, parameters.size());
+    // DCHECK(v_traits<T>::allows_representation(graph->Get(parameters[index]).Cast<ParameterOp>().rep));
     pub unsafe fn get_parameter<T: Copy>(this: *mut Self, index: i32) -> V<T> {
-        V::<T>::from_op_index(*<SmallVector<OpIndex, 4>>::index_mut(&raw mut (*this).parameters, index as usize))
+        V::from_op_index(*SmallVector::index_mut(&raw mut (*this).parameters, index as usize))
     }
 
     #[inline]
     pub unsafe fn capture_v<T: Copy>(this: *mut Self, input: V<T>, key: *const string) -> V<T> {
-        V::<T>::cast_op_index(Self::capture(this, input.base, key))
+        V::cast_op_index(Self::capture(this, input.base, key))
     }
 
     #[inline]
@@ -577,6 +568,7 @@ impl TestInstance {
     }
 
     #[inline]
+    // DCHECK(assembler);
     pub unsafe fn asm(this: *mut Self) -> *mut AssemblerVariableReducer { (*this).assembler.deref() }
 
     #[inline]
@@ -590,7 +582,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn context(this: *mut Self) -> V<Context> {
-        AssemblerOpInterfaceVariableReducer::heap_constant_no_hole::<Context>(
+        AssemblerOpInterfaceVariableReducer::heap_constant_no_hole(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             (*this).context,
         )
@@ -603,13 +595,13 @@ impl TestInstance {
     pub unsafe fn clear_assembler(this: *mut Self) {
         unique_ptr::<AssemblerVariableReducer, default_delete<AssemblerVariableReducer>>::reset::<()>(
             &raw mut (*this).assembler,
-            std::ptr::null_mut::<AssemblerVariableReducer>(),
+            ptr::null_mut(),
         );
     }
 
     #[inline]
     pub unsafe fn get_parameter_count(this: *const Self) -> i32 {
-        <SmallVector<OpIndex, 4>>::size(&raw const (*this).parameters) as i32
+        SmallVector::size(&raw const (*this).parameters) as i32
     }
 
     #[inline]
@@ -628,20 +620,20 @@ impl TestInstance {
         // TODO(nicohartmann@): Parameters, Context, Locals, Accumulator if
         // necessary.
 
-        let function_info = Zone::make::<FrameStateFunctionInfo>(
+        let function_info = Zone::make(
             (*this).zone,
             FrameStateFunctionInfo::new(
                 FrameStateType::UnoptimizedFunction,
                 0,
                 0,
                 0,
-                Handle::<SharedFunctionInfo>::new(),
-                MaybeHandle::<BytecodeArray>::from_handle::<BytecodeArray>(Handle::<BytecodeArray>::new()),
+                Handle::new(),
+                MaybeHandle::from_handle(Handle::<BytecodeArray>::new()),
                 0,
                 u32::MAX,
             ),
         );
-        let frame_state_info = Zone::make::<FrameStateInfo>(
+        let frame_state_info = Zone::make(
             (*this).zone,
             FrameStateInfo::new(BytecodeOffset::new(0), OutputFrameStateCombine::ignore(), function_info),
         ) as *const FrameStateInfo;
@@ -662,7 +654,7 @@ impl TestInstance {
             (*v).instance = this;
             (*v).input = input;
             let t_2: [OpIndex; 1] = [input];
-            SetOpIndexAllocator::construct_with_il(
+            SetOpIndexAllocator::construct_with_il_less(
                 &raw mut (*v).generated_output,
                 initializer_list::<OpIndex>::of(&raw const t_2),
                 rt::zeroed!(less<OpIndex>),
@@ -679,6 +671,7 @@ impl TestInstance {
     #[inline]
     pub unsafe fn get_capture(this: *const Self, key: *const string) -> *const CapturedOperation {
         let it = SmallMapCapturedOperation::find_string(&raw const (*this).captured_operations, key);
+        // DCHECK_NE(it, captured_operations.end());
         &raw const (*SmallMapConstIteratorStringMap::arrow(&raw const it)).second
     }
 
@@ -686,8 +679,8 @@ impl TestInstance {
     pub unsafe fn count_op(this: *mut Self, opcode: Opcode) -> usize {
         let operations = Graph::all_operations_mut(Self::graph(this));
         count_if(
-            iterator_range::<OperationIterator<*mut Graph>>::begin_2(&raw const operations),
-            iterator_range::<OperationIterator<*mut Graph>>::end_2(&raw const operations),
+            iterator_range::begin_2(&raw const operations),
+            iterator_range::end_2(&raw const operations),
             move |op: *const Operation| (*op).opcode == opcode,
         ) as usize
     }
@@ -718,12 +711,12 @@ impl TestInstance {
         (*this).assembler =
             make_unique_0_assembler(data, PipelineData::graph((*this).data), PipelineData::graph((*this).data), zone);
         (*this).graph = PipelineData::graph((*this).data);
-        (*this).stream = unique_ptr::<ofstream, default_delete<ofstream>>::new();
+        (*this).stream = unique_ptr::new();
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).context = context;
         SmallMapCapturedOperation::construct(&raw mut (*this).captured_operations);
-        <SmallVector<OpIndex, 4>>::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).parameters);
+        SmallVector::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).parameters);
     }
 }
 
@@ -736,9 +729,9 @@ impl rt::Destroy for TestInstance {
 #[cfg(feature = "unittests")]
 rt::forward!(CapturedOperation as utility::Construct: construct(this: *mut Self) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(CapturedOperation as ConstructMove<*mut CapturedOperation, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(CapturedOperation as Ctor<*mut CapturedOperation, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(CapturedOperation as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CapturedOperation as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "unittests")]
 pub trait Call: Sized {
@@ -751,7 +744,7 @@ pub trait Call_2: Sized {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TestInstance as Asm_3<AssemblerVariableReducer>: asm(this: *mut Self) -> *mut AssemblerVariableReducer = Self::asm);
+rt::forward!(TestInstance as Asm<AssemblerVariableReducer>: asm(this: *mut Self) -> *mut AssemblerVariableReducer = Self::asm);
 
 pub trait Construct_2: Sized {
     unsafe fn construct(
@@ -803,8 +796,8 @@ impl ReducerTest {
             &raw mut (*this).zone_stats,
             Zone::allocator(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
         );
-        (*this).info = unique_ptr::<OptimizedCompilationInfo, default_delete<OptimizedCompilationInfo>>::new();
-        (*this).pipeline_data = unique_ptr::<PipelineData, default_delete<PipelineData>>::new();
+        (*this).info = unique_ptr::new();
+        (*this).pipeline_data = unique_ptr::new();
     }
 
     #[inline]
@@ -828,10 +821,10 @@ impl ReducerTest {
         Builder: Call,
     {
         Self::initialize(this, false);
-        let context = Handle::<Context>::from_handle::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
-        ));
-        TestInstance::create_from_graph::<Builder>(
+        let context = Handle::<Context>::from_handle(indirect_handle(TestWithNativeContext::native_context(
+            this as *const TestWithNativeContext,
+        )));
+        TestInstance::create_from_graph(
             ret,
             (*this).pipeline_data.get(),
             parameter_count,
@@ -853,10 +846,10 @@ impl ReducerTest {
         Builder: Call,
     {
         Self::initialize(this, is_wasm);
-        let context = Handle::<Context>::from_handle::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
-        ));
-        TestInstance::create_from_graph::<Builder>(
+        let context = Handle::<Context>::from_handle(indirect_handle(TestWithNativeContext::native_context(
+            this as *const TestWithNativeContext,
+        )));
+        TestInstance::create_from_graph(
             ret,
             (*this).pipeline_data.get(),
             parameter_count,
@@ -875,9 +868,9 @@ impl ReducerTest {
         builder: impl Fn(*mut TestInstance) + Copy,
     ) {
         Self::initialize(this, false);
-        let context = Handle::<Context>::from_handle::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
-        ));
+        let context = Handle::<Context>::from_handle(indirect_handle(TestWithNativeContext::native_context(
+            this as *const TestWithNativeContext,
+        )));
         TestInstance::create_from_graph_register_representation_pipeline_data(
             ret,
             (*this).pipeline_data.get(),
@@ -899,10 +892,10 @@ impl ReducerTest {
         Builder: Call_2,
     {
         Self::initialize(this, false);
-        let context = Handle::<Context>::from_handle::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
-        ));
-        TestInstance::create_from_graph_register_representation::<Builder>(
+        let context = Handle::<Context>::from_handle(indirect_handle(TestWithNativeContext::native_context(
+            this as *const TestWithNativeContext,
+        )));
+        TestInstance::create_from_graph_register_representation(
             ret,
             (*this).pipeline_data.get(),
             parameter_reps,
@@ -926,10 +919,10 @@ impl ReducerTest {
     {
         Self::initialize(this, true);
         PipelineData::set_is_wasm_function((*this).pipeline_data.arrow(), module, sig);
-        let context = Handle::<Context>::from_handle::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
-        ));
-        TestInstance::create_from_graph::<Builder>(
+        let context = Handle::<Context>::from_handle(indirect_handle(TestWithNativeContext::native_context(
+            this as *const TestWithNativeContext,
+        )));
+        TestInstance::create_from_graph(
             ret,
             (*this).pipeline_data.get(),
             parameter_count,
@@ -950,7 +943,7 @@ impl ReducerTest {
         let p = rt::operator_new(size_of::<OptimizedCompilationInfo>()) as *mut OptimizedCompilationInfo;
         OptimizedCompilationInfo::construct(
             p,
-            string_view::from_s(TestInfo::name(test_info)),
+            string_view::from_value(TestInfo::name(test_info)),
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             code_kind,
             builtin::NoBuiltinId,
@@ -975,7 +968,7 @@ impl ReducerTest {
         unique_ptr::<PipelineData, default_delete<PipelineData>>::reset::<()>(&raw mut (*this).pipeline_data, p_2);
         PipelineData::initialize_graph_component(
             (*this).pipeline_data.arrow(),
-            std::ptr::null_mut::<SourcePositionTable>(),
+            ptr::null_mut(),
             GraphOrigin::PureTurboshaft,
         );
     }
@@ -984,11 +977,11 @@ impl ReducerTest {
     pub unsafe fn tear_down(this: *mut Self) {
         unique_ptr::<PipelineData, default_delete<PipelineData>>::reset::<()>(
             &raw mut (*this).pipeline_data,
-            std::ptr::null_mut::<PipelineData>(),
+            ptr::null_mut(),
         );
         unique_ptr::<OptimizedCompilationInfo, default_delete<OptimizedCompilationInfo>>::reset::<()>(
             &raw mut (*this).info,
-            std::ptr::null_mut::<OptimizedCompilationInfo>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -1008,7 +1001,7 @@ pub struct ReducerTestVtable {
 #[cfg(feature = "unittests")]
 pub static REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<ReducerTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ReducerTestVtable {
         destroy: ReducerTest::destroy,
         delete: |p0| unsafe {
@@ -1032,7 +1025,7 @@ impl TestInstance {
     }
 
     pub unsafe fn compile_as_js_builtin(this: *mut Self) -> Handle<Code> {
-        let parameter_count = <SmallVector<OpIndex, 4>>::size(&raw const (*this).parameters) as i32;
+        let parameter_count = SmallVector::size(&raw const (*this).parameters) as i32;
         let call_descriptor = Linkage::get_js_call_descriptor(
             Self::zone(this),
             false,

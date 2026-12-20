@@ -10,7 +10,7 @@
 
 use crate::imports::{assign_locale, dispose_39};
 use crate::lib::locale_dir::locale;
-use crate::lib::memory::__construct_at_ptr_5;
+use crate::lib::memory::__construct_at_with_arg_5;
 use crate::lib::optional::{
     OptionalCopyAssignBaseLocale, OptionalCopyBaseFalse, OptionalLocale, OptionalMoveAssignBaseLocale,
     OptionalMoveBaseJSFunctionDirectHandleVector, OptionalStorageBaseJSFunctionDirectHandleVector,
@@ -56,11 +56,8 @@ impl __optional_storage_base<locale, __optional_destruct_base<locale>> {
 
 impl OptionalStorageBaseJSFunctionDirectHandleVector {
     #[inline]
-    pub unsafe fn __construct_js_function(this: *mut Self, __args: *mut Isolate) {
-        __construct_at_ptr_5::<DirectHandleVector<JSFunction>, *mut Isolate, Isolate>(
-            &raw mut (*this).base.__val,
-            __args,
-        );
+    pub unsafe fn __construct_isolate(this: *mut Self, __args: *mut Isolate) {
+        __construct_at_with_arg_5(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
@@ -146,7 +143,7 @@ impl OptionalLocale {
 
     /// LWG2756
     #[inline]
-    pub unsafe fn assign_v_locale(this: *mut Self, __v: *mut locale) -> *mut Self {
+    pub unsafe fn assign_value_locale(this: *mut Self, __v: *mut locale) -> *mut Self {
         if __optional_storage_base::<locale, __optional_destruct_base<locale>>::has_value(
             &raw const (*this).base.base.base.base.base,
         ) {
@@ -172,10 +169,8 @@ impl optional_2<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirect
         this: *mut Self,
         __args: *mut *mut Isolate,
     ) -> *mut DirectHandleVector<JSFunction> {
-        __optional_destruct_base::<DirectHandleVector<JSFunction>>::reset(
-            &raw mut (*this).base.base.base.base.base.base,
-        );
-        OptionalStorageBaseJSFunctionDirectHandleVector::__construct_js_function(
+        __optional_destruct_base::reset(&raw mut (*this).base.base.base.base.base.base);
+        OptionalStorageBaseJSFunctionDirectHandleVector::__construct_isolate(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );

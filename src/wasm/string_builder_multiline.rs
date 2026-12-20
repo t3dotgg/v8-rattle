@@ -4,7 +4,8 @@
 //
 // From src/wasm/string-builder-multiline.h
 
-use crate::lib::memory::{NewWith3T, allocator};
+use std::ptr;
+use crate::lib::memory::{NewWith3Values, allocator};
 use crate::lib::ostream::ostream;
 use crate::lib::vector::vector;
 use crate::src::wasm::string_builder::{OnGrowth, StringBuilder};
@@ -34,17 +35,11 @@ pub struct LabelInfo {
 impl LabelInfo {
     #[inline]
     pub unsafe fn new(line_number: usize, offset: usize, index_by_occurrence_order: u32) -> Self {
-        Self {
-            name_section_index: index_by_occurrence_order,
-            line_number,
-            offset,
-            start: std::ptr::null::<i8>(),
-            length: 0,
-        }
+        Self { name_section_index: index_by_occurrence_order, line_number, offset, start: ptr::null(), length: 0 }
     }
 }
 
-rt::forward!(LabelInfo as NewWith3T<usize, usize, u32, (), ()>: new(line_number: usize, offset: usize, index_by_occurrence_order: u32) -> Self = Self::new);
+rt::forward!(LabelInfo as NewWith3Values<usize, usize, u32, (), ()>: new(line_number: usize, offset: usize, index_by_occurrence_order: u32) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -57,7 +52,7 @@ pub struct MultiLineStringBuilder {
 impl MultiLineStringBuilder {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::destroy(&raw mut (*this).lines);
+        vector::destroy(&raw mut (*this).lines);
         StringBuilder::destroy(this as *mut StringBuilder);
     }
 }
@@ -81,7 +76,7 @@ impl MultiLineStringBuilder {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StringBuilder::construct_with_on_growth(this as *mut StringBuilder, OnGrowth::KeepOldChunks);
-        (*this).lines = vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::new();
+        (*this).lines = vector::new();
         (*this).pending_bytecode_offset = 0;
     }
 
@@ -89,11 +84,7 @@ impl MultiLineStringBuilder {
     pub unsafe fn next_line(this: *mut Self, byte_offset: u32) {
         *StringBuilder::allocate(this as *mut StringBuilder, 1) = b'\n' as i8;
         let len = StringBuilder::length(this as *const StringBuilder);
-        vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::emplace_back_5::<
-            *const i8,
-            usize,
-            u32,
-        >(
+        vector::emplace_back_with_3_args(
             &raw mut (*this).lines,
             StringBuilder::start(this as *const StringBuilder),
             len,
@@ -104,9 +95,7 @@ impl MultiLineStringBuilder {
     }
 
     #[inline]
-    pub unsafe fn line_number(this: *mut Self) -> usize {
-        vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::size(&raw const (*this).lines)
-    }
+    pub unsafe fn line_number(this: *mut Self) -> usize { vector::size(&raw const (*this).lines) }
 
     #[inline]
     pub unsafe fn set_current_line_bytecode_offset(this: *mut Self, offset: u32) {
@@ -126,12 +115,11 @@ impl MultiLineStringBuilder {
     /// snippet is passed in {label.length}.
     #[inline]
     pub unsafe fn patch_label(this: *mut Self, label: *mut LabelInfo, mut label_source: *const i8) {
+        rt::dcheck!((*label).length > 0);
+        // DCHECK_LT(label.line_number, lines.size());
         // Step 1: Patching a line makes it longer, and we can't grow it in-place
         // because it's boxed in, so allocate space for its patched copy.
-        let l = vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::index_mut(
-            &raw mut (*this).lines,
-            (*label).line_number,
-        );
+        let l = vector::index_mut(&raw mut (*this).lines, (*label).line_number);
         // +1 because we add a space before the label: "block" -> "block $label0",
         // "block i32" -> "block $label0 i32".
         let patched_length = (*l).len.wrapping_add((*label).length).wrapping_add(1);
@@ -188,37 +176,18 @@ impl MultiLineStringBuilder {
         if StringBuilder::length(this as *const StringBuilder) != 0 {
             Self::next_line(this, 0);
         }
-        if vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::size(&raw const (*this).lines)
-            == 0
-        {
+        if vector::size(&raw const (*this).lines) == 0 {
             return;
         }
         if print_offsets {
             // The last offset is expected to be the largest. However, when callers
             // emit multiple snippets (such as wami's --single-wat mode), this is
             // not always true. Approximate detection of that case.
-            let mut largest_offset =
-                (*vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::back_mut(
-                    &raw mut (*this).lines,
-                ))
-                .bytecode_offset;
-            if (*vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::index_mut(
-                &raw mut (*this).lines,
-                0,
-            ))
-            .bytecode_offset
-                > largest_offset
-            {
-                for l in rt::each(
-                    vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::begin_mut(
-                        &raw mut (*this).lines,
-                    )
-                    .__i,
-                    vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::end_mut(
-                        &raw mut (*this).lines,
-                    )
-                    .__i,
-                ) {
+            let mut largest_offset = (*vector::back_mut(&raw mut (*this).lines)).bytecode_offset;
+            if (*vector::index_mut(&raw mut (*this).lines, 0)).bytecode_offset > largest_offset {
+                for l in
+                    rt::each(vector::begin_mut(&raw mut (*this).lines).__i, vector::end_mut(&raw mut (*this).lines).__i)
+                {
                     if (*l).bytecode_offset > largest_offset {
                         largest_offset = (*l).bytecode_offset;
                     }
@@ -231,16 +200,9 @@ impl MultiLineStringBuilder {
             let buffer_end = (&raw mut buffer as *mut i8).offset(buf_size as isize).sub(1);
             let buffer_start = buffer_end.offset((width as isize).wrapping_neg());
             let mut prev_offset: u32 = 0;
-            for l in rt::each(
-                vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::begin_mut(
-                    &raw mut (*this).lines,
-                )
-                .__i,
-                vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::end_mut(
-                    &raw mut (*this).lines,
-                )
-                .__i,
-            ) {
+            for l in
+                rt::each(vector::begin_mut(&raw mut (*this).lines).__i, vector::end_mut(&raw mut (*this).lines).__i)
+            {
                 let mut offset = (*l).bytecode_offset;
                 // We usually encounter offsets in ascending order, so we can just
                 // overwrite the previous value without clearing it first; unless we
@@ -265,20 +227,12 @@ impl MultiLineStringBuilder {
         }
         // In the name of speed, batch up lines that happen to be stored
         // consecutively.
-        let first = vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::index_mut(
-            &raw mut (*this).lines,
-            0,
-        ) as *const MultiLineStringBuilderLine;
+        let first = vector::index_mut(&raw mut (*this).lines, 0) as *const MultiLineStringBuilderLine;
         let mut last_start = (*first).data;
         let mut len = (*first).len;
         let mut i: usize = 1;
-        while i < vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::size(
-            &raw const (*this).lines,
-        ) {
-            let l = vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::index_mut(
-                &raw mut (*this).lines,
-                i,
-            ) as *const MultiLineStringBuilderLine;
+        while i < vector::size(&raw const (*this).lines) {
+            let l = vector::index_mut(&raw mut (*this).lines, i) as *const MultiLineStringBuilderLine;
             if last_start.add(len) == (*l).data {
                 len = len.wrapping_add((*l).len);
             } else {
@@ -290,23 +244,11 @@ impl MultiLineStringBuilder {
         }
         ostream::write(out, last_start, len as isize);
         if !collect_offsets.is_null() {
-            vector::<u32, allocator<u32>>::reserve(
-                collect_offsets,
-                vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::size(
-                    &raw const (*this).lines,
-                ),
-            );
-            for l in rt::each(
-                vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::begin_mut(
-                    &raw mut (*this).lines,
-                )
-                .__i,
-                vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::end_mut(
-                    &raw mut (*this).lines,
-                )
-                .__i,
-            ) {
-                vector::<u32, allocator<u32>>::push_back_copy(collect_offsets, (*l).bytecode_offset);
+            vector::<u32, allocator<u32>>::reserve_u32(collect_offsets, vector::size(&raw const (*this).lines));
+            for l in
+                rt::each(vector::begin_mut(&raw mut (*this).lines).__i, vector::end_mut(&raw mut (*this).lines).__i)
+            {
+                vector::<u32, allocator<u32>>::push_back_copy_u32(collect_offsets, (*l).bytecode_offset);
             }
         }
     }
@@ -322,4 +264,4 @@ impl rt::Destroy for MultiLineStringBuilder {
     unsafe fn destroy(this: *mut MultiLineStringBuilder) { MultiLineStringBuilder::destroy(this) }
 }
 
-rt::forward!(MultiLineStringBuilderLine as NewWith3T<*const i8, usize, u32, (), ()>: new(d: *const i8, length: usize, bytecode_offset: u32) -> Self = Self::new);
+rt::forward!(MultiLineStringBuilderLine as NewWith3Values<*const i8, usize, u32, (), ()>: new(d: *const i8, length: usize, bytecode_offset: u32) -> Self = Self::new);

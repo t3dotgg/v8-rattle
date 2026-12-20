@@ -171,16 +171,12 @@ impl rt::Destroy for SplitBufferConstructTransactionAsyncContext {
 ///    };
 impl rt::Destroy for __split_buffer<ExecutionItem> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<ExecutionItem>) {
-        __split_buffer::<ExecutionItem>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<ExecutionItem>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<MapIteratorModule> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<MapIteratorModule>) {
-        __split_buffer::<MapIteratorModule>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<MapIteratorModule>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for SplitBufferStringGlobal {
@@ -190,9 +186,7 @@ impl rt::Destroy for SplitBufferStringGlobal {
 
 impl rt::Destroy for __split_buffer<shared_ptr<AsyncHooksWrap>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<shared_ptr<AsyncHooksWrap>>) {
-        __split_buffer::<shared_ptr<AsyncHooksWrap>>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<shared_ptr<AsyncHooksWrap>>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<TuplePromise> {
@@ -209,31 +203,25 @@ impl rt::Destroy for __split_buffer<unique_ptr<SerializationData, default_delete
 
 impl rt::Destroy for SplitBufferAllocator<*mut AsyncContext> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut AsyncContext>) {
-        SplitBufferAllocator::<*mut AsyncContext>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut AsyncContext>) { SplitBufferAllocator::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<BundlePart> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<BundlePart>) { __split_buffer::<BundlePart>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<BundlePart>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<Global<SharedArrayBuffer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Global<SharedArrayBuffer>>) {
-        __split_buffer::<Global<SharedArrayBuffer>>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<Global<SharedArrayBuffer>>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<Global<WasmModuleObject>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Global<WasmModuleObject>>) {
-        __split_buffer::<Global<WasmModuleObject>>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<Global<WasmModuleObject>>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<Realm> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Realm>) { __split_buffer::<Realm>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Realm>) { __split_buffer::destroy_2::<()>(this) }
 }

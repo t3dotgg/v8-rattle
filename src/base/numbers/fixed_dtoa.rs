@@ -164,11 +164,13 @@ pub unsafe fn fill_fractionals(
     length: *mut i32,
     decimal_point: *mut i32,
 ) {
+    rt::dcheck!(-128 <= exponent && exponent <= 0);
     // 'fractionals' is a fixed-point number, with binary point at bit
     // (-exponent). Inside the function the non-converted remainder of fractionals
     // is a fixed-point number, with binary point at bit 'point'.
     if exponent.wrapping_neg() <= 64 {
         // One 64 bit number is sufficient.
+        rt::dcheck!(fractionals >> 56 == 0);
         let mut point = exponent.wrapping_neg();
         for _ in 0..fractional_count {
             if fractionals == 0 {
@@ -197,6 +199,7 @@ pub unsafe fn fill_fractionals(
         }
     } else {
         // We need 128 bits.
+        rt::dcheck!(64 < exponent.wrapping_neg() && exponent.wrapping_neg() <= 128);
         let mut fractionals128 = UInt128::new(fractionals, 0);
         UInt128::shift(&raw mut fractionals128, exponent.wrapping_neg().wrapping_sub(64));
         let mut point: i32 = 128;
@@ -321,6 +324,7 @@ pub unsafe fn fast_fixed_dtoa(
     } else if exponent < -128 {
         // This configuration (with at most 20 digits) means that all digits must be
         // 0.
+        rt::dcheck!(fractional_count <= 20);
         *buffer.index(0) = 0;
         *length = 0;
         *decimal_point = fractional_count.wrapping_neg();

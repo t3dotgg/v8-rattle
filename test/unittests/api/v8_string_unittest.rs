@@ -4,6 +4,7 @@
 //
 // From test/unittests/api/v8-string-unittest.cc
 
+use std::ptr;
 use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::lib::memory::{UniquePtrStringApiTestIsInStringTableTest, allocator, make_unique};
@@ -35,17 +36,17 @@ pub struct StringApiTestIsInStringTableTest {
 impl StringApiTestIsInStringTableTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let foo = String::new_from_utf8_literal_with_type::<4, 4>(
+        let foo = String::new_from_utf8_literal_with_type::<4, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"foo\0"),
             NewStringType::Normal,
         );
-        let foo2 = String::new_from_utf8_literal_with_type::<4, 4>(
+        let foo2 = String::new_from_utf8_literal_with_type::<4, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"foo\0"),
             NewStringType::Normal,
         );
-        let bar = String::new_from_utf8_literal_with_type::<4, 4>(
+        let bar = String::new_from_utf8_literal_with_type::<4, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"bar\0"),
             NewStringType::Normal,
@@ -56,8 +57,8 @@ impl StringApiTestIsInStringTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const foo),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const foo),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: false
@@ -75,7 +76,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         22,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -94,8 +95,8 @@ impl StringApiTestIsInStringTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const foo2),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const foo2),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: false
@@ -113,7 +114,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         23,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -132,8 +133,8 @@ impl StringApiTestIsInStringTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const bar),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const bar),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: false
@@ -151,7 +152,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         24,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -168,15 +169,15 @@ impl StringApiTestIsInStringTableTest {
         }
         // Internalize 'foo'.
         let foo_internalized = String::internalize_string(
-            Local::<String>::arrow(&raw const foo),
+            Local::arrow(&raw const foo),
             TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const foo_internalized),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const foo_internalized),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: true
@@ -194,7 +195,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         28,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -215,8 +216,8 @@ impl StringApiTestIsInStringTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const foo),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const foo),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: true
@@ -234,7 +235,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -253,8 +254,8 @@ impl StringApiTestIsInStringTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const foo2),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const foo2),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: true
@@ -272,7 +273,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         33,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -291,8 +292,8 @@ impl StringApiTestIsInStringTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const bar),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const bar),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: false
@@ -310,7 +311,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -327,15 +328,15 @@ impl StringApiTestIsInStringTableTest {
         }
         // Internalize 'bar'.
         let bar_internalized = String::internalize_string(
-            Local::<String>::arrow(&raw const bar),
+            Local::arrow(&raw const bar),
             TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const bar_internalized),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const bar_internalized),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: true
@@ -353,7 +354,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         39,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -372,8 +373,8 @@ impl StringApiTestIsInStringTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_in_string_table(
-                        Local::<String>::arrow(&raw const bar),
+                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
+                        Local::arrow(&raw const bar),
                         TestWithIsolate::isolate(this as *const TestWithIsolate)
                     )),
                     expected_result: true
@@ -391,7 +392,7 @@ impl StringApiTestIsInStringTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
                         40,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -414,12 +415,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StringApiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"StringApiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsInStringTable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -437,10 +438,7 @@ pub unsafe fn start_test_info() {
                 14,
             ),
             UniquePtrStringApiTestIsInStringTableTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StringApiTestIsInStringTableTest>,
-                    UniquePtrStringApiTestIsInStringTableTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrStringApiTestIsInStringTableTest>(
                     TestFactoryImpl::<StringApiTestIsInStringTableTest>::new_string_api_test_is_in_string_table_test(),
                 ))
                 .0,
@@ -477,7 +475,7 @@ pub static STRING_API_TEST_IS_IN_STRING_TABLE_TEST_VTABLE: rt::Const<(
     rt::VTable<StringApiTestIsInStringTableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringApiTestIsInStringTableTestVtable {
         destroy: StringApiTestIsInStringTableTest::destroy,
         delete: |p0| unsafe {

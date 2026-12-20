@@ -216,7 +216,7 @@ pub unsafe fn get_object_properties(
     heap_addresses: *const HeapAddresses,
     type_hint: *const i8,
 ) -> ObjectPropertiesResultPtr {
-    ObjectPropertiesResultPtr::with_p(_v8_debug_helper_get_object_properties(
+    ObjectPropertiesResultPtr::with_ptr(_v8_debug_helper_get_object_properties(
         object,
         memory_accessor,
         heap_addresses,
@@ -243,5 +243,5 @@ pub unsafe fn get_stack_frame(
     frame_pointer: usize,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
 ) -> StackFrameResultPtr {
-    StackFrameResultPtr::with_p(_v8_debug_helper_get_stack_frame(frame_pointer, memory_accessor))
+    StackFrameResultPtr::with_ptr(_v8_debug_helper_get_stack_frame(frame_pointer, memory_accessor))
 }

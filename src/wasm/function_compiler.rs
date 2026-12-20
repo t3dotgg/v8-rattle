@@ -4,12 +4,13 @@
 //
 // From src/wasm/function-compiler.cc, src/wasm/function-compiler.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::KB;
-use crate::include::v8_maybe::Destroy;
-use crate::lib::memory::{NewWithIsolateAndState, allocator, default_delete, unique_ptr};
+use crate::include::v8_maybe::Dtor;
+use crate::lib::memory::{NewWithIsolateAndState, default_delete, unique_ptr};
 use crate::lib::utility::make_pair;
 use crate::lib::vector::{VectorU32PairWellKnownImport, vector};
-use crate::opaque::ValidationFlagTag;
 use crate::src::base::logging::{unreachable, v8_fatal};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::TimeTicks;
@@ -27,21 +28,18 @@ use crate::src::compiler::turboshaft::wasm_turboshaft_compiler::{
 use crate::src::compiler::wasm_compiler::{WasmCompilationData, new_js_to_wasm_compilation_job};
 use crate::src::copies::base::logging::cmp_eq_impl_compilation_job_status;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::logging::code_events::{CodeTag, Logger};
 use crate::src::logging::counters::{Counters, DelayedCounterUpdates, Histogram, StatsCounter, TimedHistogram};
-use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::name::Name;
-use crate::src::objects::string::String;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::baseline::liftoff_bailout_reasons::LiftoffBailoutReason;
 use crate::src::wasm::baseline::liftoff_compiler::{LiftoffOptions, LocationKindForDeopt, execute_liftoff_compilation};
 use crate::src::wasm::compilation_environment::{CompilationEnv, CompilationState, WireBytesStorage};
@@ -61,9 +59,9 @@ use crate::src::wasm::wasm_tier::{ExecutionTier, ForDebugging, execution_tier_to
 use crate::src::wasm::well_known_imports::WellKnownImport;
 use crate::src::zone::zone::Zone;
 
-pub const ALREADY_VALIDATED: Validation = Validation { value: false, _of: std::marker::PhantomData };
+pub const ALREADY_VALIDATED: Validation = Validation { value: false, _of: PhantomData };
 
-pub const MUST_VALIDATE: Validation = Validation { value: true, _of: std::marker::PhantomData };
+pub const MUST_VALIDATE: Validation = Validation { value: true, _of: PhantomData };
 
 /// Stores assumptions that a Wasm compilation job made while executing,
 /// so they can be checked for continued validity when the job finishes.
@@ -83,7 +81,7 @@ impl AssumptionsJournal {
     pub unsafe fn destroy(this: *mut Self) { VectorU32PairWellKnownImport::destroy(&raw mut (*this).imports); }
 }
 
-rt::forward!(AssumptionsJournal as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(AssumptionsJournal as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl AssumptionsJournal {
     #[inline]
@@ -91,10 +89,7 @@ impl AssumptionsJournal {
 
     #[inline]
     pub unsafe fn record_assumption(this: *mut Self, func_index: u32, status: WellKnownImport) {
-        VectorU32PairWellKnownImport::push_back_move(
-            &raw mut (*this).imports,
-            make_pair::<u32, WellKnownImport>(func_index, status),
-        );
+        VectorU32PairWellKnownImport::push_back(&raw mut (*this).imports, make_pair(func_index, status));
     }
 
     #[inline]
@@ -134,18 +129,16 @@ impl WasmCompilationResult {
         unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::destroy_2::<()>(
             &raw mut (*this).assumptions,
         );
-        <UniqueArray<u8>>::destroy(&raw mut (*this).effect_handlers);
-        <UniqueArray<u8>>::destroy(&raw mut (*this).deopt_data);
-        <UniqueArray<u8>>::destroy(&raw mut (*this).trapping_instructions_data);
-        <UniqueArray<u8>>::destroy(&raw mut (*this).inlining_positions);
-        <UniqueArray<u8>>::destroy(&raw mut (*this).source_positions);
-        unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::destroy::<(), (), ()>(
-            &raw mut (*this).instr_buffer,
-        );
+        UniqueArray::destroy(&raw mut (*this).effect_handlers);
+        UniqueArray::destroy(&raw mut (*this).deopt_data);
+        UniqueArray::destroy(&raw mut (*this).trapping_instructions_data);
+        UniqueArray::destroy(&raw mut (*this).inlining_positions);
+        UniqueArray::destroy(&raw mut (*this).source_positions);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).instr_buffer);
     }
 }
 
-rt::forward!(WasmCompilationResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmCompilationResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(i8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -182,26 +175,20 @@ impl WasmCompilationResult {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         (*this).code_desc = (*other).code_desc;
-        (*this).instr_buffer =
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut (*other).instr_buffer);
+        (*this).instr_buffer = unique_ptr::new_move(&raw mut (*other).instr_buffer);
         (*this).frame_slot_count = (*other).frame_slot_count;
         (*this).ool_spill_count = (*other).ool_spill_count;
         (*this).tagged_parameter_slots = (*other).tagged_parameter_slots;
-        <UniqueArray<u8>>::construct(&raw mut (*this).source_positions, &raw mut (*other).source_positions);
-        <UniqueArray<u8>>::construct(&raw mut (*this).inlining_positions, &raw mut (*other).inlining_positions);
-        <UniqueArray<u8>>::construct(
+        UniqueArray::construct(&raw mut (*this).source_positions, &raw mut (*other).source_positions);
+        UniqueArray::construct(&raw mut (*this).inlining_positions, &raw mut (*other).inlining_positions);
+        UniqueArray::construct(
             &raw mut (*this).trapping_instructions_data,
             &raw mut (*other).trapping_instructions_data,
         );
-        <UniqueArray<u8>>::construct(&raw mut (*this).deopt_data, &raw mut (*other).deopt_data);
-        <UniqueArray<u8>>::construct(&raw mut (*this).effect_handlers, &raw mut (*other).effect_handlers);
-        (*this).assumptions = unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::new_move(
-            &raw mut (*other).assumptions,
-        );
-        (*this).liftoff_frame_descriptions = unique_ptr::<
-            LiftoffFrameDescriptionForDeopt,
-            default_delete<LiftoffFrameDescriptionForDeopt>,
-        >::new_move(&raw mut (*other).liftoff_frame_descriptions);
+        UniqueArray::construct(&raw mut (*this).deopt_data, &raw mut (*other).deopt_data);
+        UniqueArray::construct(&raw mut (*this).effect_handlers, &raw mut (*other).effect_handlers);
+        (*this).assumptions = unique_ptr::new_move(&raw mut (*other).assumptions);
+        (*this).liftoff_frame_descriptions = unique_ptr::new_move(&raw mut (*other).liftoff_frame_descriptions);
         (*this).func_index = (*other).func_index;
         (*this).result_tier = (*other).result_tier;
         (*this).kind = (*other).kind;
@@ -213,26 +200,20 @@ impl WasmCompilationResult {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         (*this).code_desc = (*other).code_desc;
-        unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::assign_move::<(), (), ()>(
-            &raw mut (*this).instr_buffer,
-            &raw mut (*other).instr_buffer,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).instr_buffer, &raw mut (*other).instr_buffer);
         (*this).frame_slot_count = (*other).frame_slot_count;
         (*this).ool_spill_count = (*other).ool_spill_count;
         (*this).tagged_parameter_slots = (*other).tagged_parameter_slots;
-        <UniqueArray<u8>>::assign(&raw mut (*this).source_positions, &raw mut (*other).source_positions);
-        <UniqueArray<u8>>::assign(&raw mut (*this).inlining_positions, &raw mut (*other).inlining_positions);
-        <UniqueArray<u8>>::assign(
-            &raw mut (*this).trapping_instructions_data,
-            &raw mut (*other).trapping_instructions_data,
+        UniqueArray::assign(&raw mut (*this).source_positions, &raw mut (*other).source_positions);
+        UniqueArray::assign(&raw mut (*this).inlining_positions, &raw mut (*other).inlining_positions);
+        UniqueArray::assign(&raw mut (*this).trapping_instructions_data, &raw mut (*other).trapping_instructions_data);
+        UniqueArray::assign(&raw mut (*this).deopt_data, &raw mut (*other).deopt_data);
+        UniqueArray::assign(&raw mut (*this).effect_handlers, &raw mut (*other).effect_handlers);
+        unique_ptr::assign_move_unique_ptr(&raw mut (*this).assumptions, &raw mut (*other).assumptions);
+        unique_ptr::assign_move_unique_ptr(
+            &raw mut (*this).liftoff_frame_descriptions,
+            &raw mut (*other).liftoff_frame_descriptions,
         );
-        <UniqueArray<u8>>::assign(&raw mut (*this).deopt_data, &raw mut (*other).deopt_data);
-        <UniqueArray<u8>>::assign(&raw mut (*this).effect_handlers, &raw mut (*other).effect_handlers);
-        unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::assign_move_unique_ptr(
-            &raw mut (*this).assumptions,
-            &raw mut (*other).assumptions,
-        );
-        unique_ptr::<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>::assign_move_unique_ptr(&raw mut (*this).liftoff_frame_descriptions, &raw mut (*other).liftoff_frame_descriptions);
         (*this).func_index = (*other).func_index;
         (*this).result_tier = (*other).result_tier;
         (*this).kind = (*other).kind;
@@ -254,7 +235,7 @@ impl rt::Destroy for WasmCompilationResult {
     unsafe fn destroy(this: *mut WasmCompilationResult) { WasmCompilationResult::destroy(this) }
 }
 
-rt::forward!(WasmCompilationResult as ConstructMove<*mut WasmCompilationResult, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(WasmCompilationResult as Ctor<*mut WasmCompilationResult, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -276,6 +257,7 @@ impl WasmCompilationUnit {
     }
 
     #[inline]
+    // DCHECK_IMPLIES(for_debugging != ForDebugging::NotForDebugging, tier == ExecutionTier::Liftoff);
     pub unsafe fn new(index: i32, tier: ExecutionTier, for_debugging: ForDebugging, validation: Validation) -> Self {
         Self { func_index: index, tier, for_debugging, validation }
     }
@@ -314,7 +296,7 @@ impl rt::Destroy for JSToWasmWrapperCompilationUnit {
 
 #[inline]
 pub unsafe fn can_use_generic_js_to_wasm_wrapper(sig: *const CanonicalSig) -> bool {
-    V8_FLAGS.wasm_generic_wrapper.to_bool() && is_js_compatible_signature(sig)
+    V8_FLAGS.wasm_generic_wrapper.to_value() && is_js_compatible_signature(sig)
 }
 
 impl WasmCompilationUnit {
@@ -326,18 +308,16 @@ impl WasmCompilationUnit {
         counter_updates: *mut DelayedCounterUpdates,
         detected: *mut WasmDetectedFeatures,
     ) {
-        let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
-            &raw const (*(*env).module).functions,
-            (*this).func_index as usize,
-        );
+        rt::dcheck!((*this).func_index >= (*(*env).module).num_imported_functions as i32);
+        let func = vector::index(&raw const (*(*env).module).functions, (*this).func_index as usize);
         let code = WireBytesStorage::get_code(wire_bytes_storage, (*func).code);
         let func_body = FunctionBody::new((*func).sig, (*func).code.offset(), code.begin(), code.end());
         let mut compile_timer = ElapsedTimer::new();
         if TimeTicks::is_high_resolution() {
             ElapsedTimer::start(&raw mut compile_timer);
         }
-        if FlagValues::TRACE_WASM_COMPILER.to_bool() {
-            print_f(
+        if FlagValues::TRACE_WASM_COMPILER.to_value() {
+            printf(
                 c"Compiling wasm function %d with %s\n".as_ptr(),
                 rt::va!((*this).func_index, execution_tier_to_string((*this).tier)),
             );
@@ -347,7 +327,7 @@ impl WasmCompilationUnit {
         // In the rare case when we create both a Liftoff and a Turbofan compilation
         // task up front, we currently validate twice; this is not expected to occur
         // in production.
-        if eq::<ValidationFlagTag>((*this).validation, MUST_VALIDATE) {
+        if eq((*this).validation, MUST_VALIDATE) {
             rt::object!(
                 validation_zone =
                     Zone::construct(WasmEngine::allocator(get_wasm_engine()), c"ExecuteCompilation".as_ptr())
@@ -383,14 +363,14 @@ impl WasmCompilationUnit {
                     // them to be compiled for debugging, see documentation.
                     // Tiering is not supported when we are generating compilation hints.
                     let mut try_liftoff = true;
-                    if V8_FLAGS.wasm_tier_mask_for_testing.to_i32() != 0
-                        && !V8_FLAGS.wasm_generate_compilation_hints.to_bool()
-                        && !V8_FLAGS.trace_wasm_generate_compilation_hints.to_bool()
+                    if V8_FLAGS.wasm_tier_mask_for_testing.to_value() != 0
+                        && !V8_FLAGS.wasm_generate_compilation_hints.to_value()
+                        && !V8_FLAGS.trace_wasm_generate_compilation_hints.to_value()
                     {
-                        let must_use_liftoff = V8_FLAGS.liftoff_only.to_bool()
+                        let must_use_liftoff = V8_FLAGS.liftoff_only.to_value()
                             || !matches!((*this).for_debugging, ForDebugging::NotForDebugging);
                         let tiering_requested = declared_index < 32
-                            && (V8_FLAGS.wasm_tier_mask_for_testing.to_i32()
+                            && (V8_FLAGS.wasm_tier_mask_for_testing.to_value()
                                 & 1i32.wrapping_shl(declared_index as u32))
                                 != 0;
                         if !must_use_liftoff && tiering_requested {
@@ -403,12 +383,10 @@ impl WasmCompilationUnit {
                             for_debugging: (*this).for_debugging,
                             counter_updates,
                             detected_features: detected,
-                            breakpoints: ConstVector::<i32>::new(),
-                            dead_breakpoints: ConstVector::<i32>::new(),
-                            debug_sidetable: std::ptr::null_mut::<
-                                unique_ptr<DebugSideTable, default_delete<DebugSideTable>>,
-                            >(),
-                            max_steps: std::ptr::null_mut::<i32>(),
+                            breakpoints: ConstVector::new(),
+                            dead_breakpoints: ConstVector::new(),
+                            debug_sidetable: ptr::null_mut(),
+                            max_steps: ptr::null_mut(),
                             deopt_info_bytecode_offset: u32::MAX,
                             deopt_location_kind: LocationKindForDeopt::None,
                         };
@@ -416,7 +394,7 @@ impl WasmCompilationUnit {
                         // cover different code paths in Liftoff for testing.
                         rt::scoped!(unique_ptr<DebugSideTable, default_delete<DebugSideTable>>, unused_debug_sidetable = unique_ptr::<DebugSideTable, default_delete<DebugSideTable>>::new());
                         if declared_index < 32
-                            && (V8_FLAGS.wasm_debug_mask_for_testing.to_i32()
+                            && (V8_FLAGS.wasm_debug_mask_for_testing.to_value()
                                 & 1i32.wrapping_shl(declared_index as u32))
                                 != 0
                         {
@@ -425,7 +403,7 @@ impl WasmCompilationUnit {
                                 options.for_debugging = ForDebugging::ForDebugging;
                             }
                         }
-                        if V8_FLAGS.wasm_code_coverage.to_bool()
+                        if V8_FLAGS.wasm_code_coverage.to_value()
                             && matches!(options.for_debugging, ForDebugging::NotForDebugging)
                         {
                             options.for_debugging = ForDebugging::ForDebugging;
@@ -441,7 +419,7 @@ impl WasmCompilationUnit {
                     }
                     // If --liftoff-only, do not fall back to turbofan, even if compilation
                     // failed.
-                    if V8_FLAGS.liftoff_only.to_bool() {
+                    if V8_FLAGS.liftoff_only.to_value() {
                         break 'switch;
                     }
                     // If Liftoff failed, fall back to TurboFan.
@@ -465,6 +443,7 @@ impl WasmCompilationUnit {
                 (*ret).for_debugging = (*this).for_debugging;
             }
         }
+        // DCHECK(result.succeeded());
         DelayedCounterUpdates::add_increment(
             counter_updates,
             rt::MemberFn::new(Counters::wasm_generated_code_size as unsafe fn(*mut Counters) -> *mut StatsCounter),
@@ -478,7 +457,7 @@ impl WasmCompilationUnit {
         DelayedCounterUpdates::add_increment(
             counter_updates,
             rt::MemberFn::new(Counters::wasm_deopt_data_size as unsafe fn(*mut Counters) -> *mut StatsCounter),
-            <UniqueArray<u8>>::size(&raw const (*ret).deopt_data) as i32,
+            <UniqueArray<u8>>::size_u8(&raw const (*ret).deopt_data) as i32,
         );
         (*ret).func_index = (*this).func_index;
         if compile_timer.is_started() {
@@ -515,6 +494,8 @@ impl WasmCompilationUnit {
         tier: ExecutionTier,
     ) {
         ModuleWireBytes::new(NativeModule::wire_bytes(native_module));
+        rt::dcheck!(NativeModule::num_imported_functions(native_module) <= (*function).func_index);
+        rt::dcheck!((*function).func_index < NativeModule::num_functions(native_module));
         let mut unit = Self::new((*function).func_index as i32, tier, ForDebugging::NotForDebugging, ALREADY_VALIDATED);
         rt::scoped!(CompilationEnv, env = CompilationEnv::for_module(native_module));
         rt::object!(
@@ -542,14 +523,14 @@ impl JSToWasmWrapperCompilationUnit {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, sig: *const CanonicalSig) {
         (*this).isolate = isolate;
         (*this).sig = sig;
-        (*this).job = if FlagValues::WASM_JITLESS.to_bool() {
+        (*this).job = if FlagValues::WASM_JITLESS.to_value() {
             unique_ptr::<OptimizedCompilationJob, default_delete<OptimizedCompilationJob>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             )
         } else {
             new_js_to_wasm_compilation_job(isolate, sig)
         };
-        if !FlagValues::WASM_JITLESS.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() {
             let info = TurboshaftCompilationJob::compilation_info((*this).job.get() as *const TurboshaftCompilationJob);
             if OptimizedCompilationInfo::trace_turbo_graph(info) {
                 // Make sure that code tracer is initialized on the main thread if tracing
@@ -559,19 +540,11 @@ impl JSToWasmWrapperCompilationUnit {
         }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<OptimizedCompilationJob, default_delete<OptimizedCompilationJob>>::destroy::<(), (), ()>(
-            &raw mut (*this).job,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).job); }
 
     pub unsafe fn execute(this: *mut Self) {
-        if !FlagValues::WASM_JITLESS.to_bool() {
-            let status = OptimizedCompilationJob::execute_job(
-                (*this).job.arrow(),
-                std::ptr::null_mut::<RuntimeCallStats>(),
-                std::ptr::null_mut::<LocalIsolate>(),
-            );
+        if !FlagValues::WASM_JITLESS.to_value() {
+            let status = OptimizedCompilationJob::execute_job((*this).job.arrow(), ptr::null_mut(), ptr::null_mut());
             let _cmp = cmp_eq_impl_compilation_job_status(status, CompilationJobStatus::SUCCEEDED);
             rt::check!(_cmp, v8_fatal, c"status == CompilationJob::SUCCEEDED");
         }
@@ -582,9 +555,9 @@ impl JSToWasmWrapperCompilationUnit {
         let _cmp = cmp_eq_impl_compilation_job_status(status, CompilationJobStatus::SUCCEEDED);
         rt::check!(_cmp, v8_fatal, c"status == CompilationJob::SUCCEEDED");
         let info = TurboshaftCompilationJob::compilation_info((*this).job.get() as *const TurboshaftCompilationJob);
-        let code = DirectHandle::<Code>::from_handle(OptimizedCompilationInfo::code(info));
+        let code = DirectHandle::from_handle(OptimizedCompilationInfo::code(info));
         if Isolate::is_logging_code_creation((*this).isolate) {
-            let name = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            let name = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                 rt::scoped(OptimizedCompilationInfo::get_debug_name(info)).0.get(),
                 AllocationType::Young,
@@ -592,7 +565,7 @@ impl JSToWasmWrapperCompilationUnit {
             Logger::code_create_event_name(
                 Isolate::logger((*this).isolate),
                 CodeTag::Stub,
-                cast::<DirectHandle<Code>, DirectHandle<AbstractCode>, AbstractCode, Code>(code),
+                cast::<AbstractCode, Code, _, DirectHandle<AbstractCode>>(code),
                 DirectHandle::<Name>::from_direct_handle(name),
             );
         }

@@ -14,10 +14,12 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/subprocess.cc, third_party/fuzztest/src/fuzztest/internal/subprocess.h
 
+use std::ptr;
 use crate::imports::{
     __errno_location, close, construct_with_file, construct_with_file_and_failure_msg, environ, fcntl_2, kill, now,
     pipe, posix_spawn_file_actions_addclose, posix_spawn_file_actions_adddup2, posix_spawn_file_actions_destroy,
-    posix_spawn_file_actions_init, posix_spawnp, str_cat_with_c, strdup, strerror, strndup, waitpid, with_perror,
+    posix_spawn_file_actions_init, posix_spawnp, str_cat_with_alpha_num, strdup, strerror, strndup, waitpid,
+    with_perror,
 };
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
@@ -30,11 +32,11 @@ use crate::lib::future::{async_, future, launch_};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{OptionalStringFlatHashMap, __optional_destruct_base, __optional_storage_base};
-use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
+use crate::lib::spawn::posix_spawn_file_actions_t;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::type_traits::{Call, CallWithArgs};
-use crate::lib::variant::{UnionExitCodeT, __traits_2, variant_2};
+use crate::lib::variant::{UnionExitCodeT, __traits, variant_2};
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
@@ -42,7 +44,7 @@ use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapString};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorStringFlatHashMapPolicyString, ne_const_iterator, raw_hash_set_2, raw_hash_set_const_iterator,
+    ne_const_iterator, raw_hash_set_2, raw_hash_set_const_iterator,
 };
 
 impl ExitCodeT {
@@ -101,11 +103,9 @@ impl TerminationStatus {
 
     /// If Exited, returns an ExitCodeT.
     /// If Signaled, returns a SignalT.
-    pub unsafe fn status(this: *const Self) -> variant_2<__traits_2<ExitCodeT, SignalT>, UnionExitCodeT> {
+    pub unsafe fn status(this: *const Self) -> variant_2<__traits<ExitCodeT, SignalT>, UnionExitCodeT> {
         if Self::exited(this) {
-            return variant_2::<__traits_2<ExitCodeT, SignalT>, UnionExitCodeT>::from_0::<ExitCodeT, ExitCodeT>(
-                ExitCodeT::from_raw(((*this).status & 0xff00) >> 8),
-            );
+            return variant_2::from_0::<_, ExitCodeT>(ExitCodeT::from_raw(((*this).status & 0xff00) >> 8));
         }
         {
             rt::temp!(t, LogMessageFatal);
@@ -116,15 +116,13 @@ impl TerminationStatus {
                     71,
                     c"Signaled()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<21>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"!Exited && !Signaled\0"),
                 ));
             }
         }
-        variant_2::<__traits_2<ExitCodeT, SignalT>, UnionExitCodeT>::new::<SignalT, SignalT>(SignalT::from_raw(
-            (*this).status & 0x7f,
-        ))
+        variant_2::new::<_, SignalT>(SignalT::from_raw((*this).status & 0x7f))
     }
 }
 
@@ -160,7 +158,7 @@ impl SubProcess {
                             111,
                             c"pipe(pipe_fds) == 0".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<19>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                             with_perror(LogMessage::internal_stream(t_2.live() as *mut LogMessage)),
                             rt::literal(b"Cannot create pipe\0"),
                         ));
@@ -178,7 +176,7 @@ impl SubProcess {
                             116,
                             c"fcntl(parent_pipe_[channel], 4, 04000) != -1".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<30>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                             with_perror(LogMessage::internal_stream(t_2.live() as *mut LogMessage)),
                             rt::literal(b"Cannot make pipe non-blocking\0"),
                         ));
@@ -204,7 +202,7 @@ impl SubProcess {
                             123,
                             c"close(child_pipe_[channel]) != -1".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<18>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                             with_perror(LogMessage::internal_stream(t_2.live() as *mut LogMessage)),
                             rt::literal(b"Cannot close pipe\0"),
                         ));
@@ -230,7 +228,7 @@ impl SubProcess {
                             129,
                             c"close(parent_pipe_[channel]) != -1".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<18>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                             with_perror(LogMessage::internal_stream(t_2.live() as *mut LogMessage)),
                             rt::literal(b"Cannot close pipe\0"),
                         ));
@@ -254,8 +252,8 @@ impl SubProcess {
                     140,
                     c"err == 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
-                    LogMessage::shl_i8::<33>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_value_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"Cannot initialize file actions: \0"),
                     ),
@@ -274,8 +272,8 @@ impl SubProcess {
                     145,
                     c"err == 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
-                    LogMessage::shl_i8::<28>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_value_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"Cannot add close() action: \0"),
                     ),
@@ -303,8 +301,8 @@ impl SubProcess {
                             150,
                             c"err == 0".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
-                            LogMessage::shl_i8::<28>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_value_i8(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t_2.live() as *mut LogMessage),
                                 rt::literal(b"Cannot add close() action: \0"),
                             ),
@@ -328,8 +326,8 @@ impl SubProcess {
                             155,
                             c"err == 0".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
-                            LogMessage::shl_i8::<27>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_value_i8(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t_2.live() as *mut LogMessage),
                                 rt::literal(b"Cannot add dup2() action: \0"),
                             ),
@@ -350,8 +348,8 @@ impl SubProcess {
                             157,
                             c"err == 0".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
-                            LogMessage::shl_i8::<28>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_value_i8(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t_2.live() as *mut LogMessage),
                                 rt::literal(b"Cannot add close() action: \0"),
                             ),
@@ -379,34 +377,28 @@ impl SubProcess {
         );
         let mut i: i32 = 0;
         while (i as usize) < argc {
-            *vector::<*mut i8, allocator<*mut i8>>::index_mut(&raw mut argv, i as usize) =
+            *vector::index_mut(&raw mut argv, i as usize) =
                 strndup(string::data(command_line.index(i as usize)), string::size(command_line.index(i as usize)));
             i = i.wrapping_add(1);
         }
-        *vector::<*mut i8, allocator<*mut i8>>::index_mut(&raw mut argv, argc) = std::ptr::null_mut::<i8>();
+        *vector::index_mut(&raw mut argv, argc) = ptr::null_mut();
         rt::scoped!(vector<*mut i8, allocator<*mut i8>>, envp = vector::<*mut i8, allocator<*mut i8>>::new());
         if __optional_storage_base::<FlatHashMapString, __optional_destruct_base<FlatHashMapString>>::has_value(
             &raw const (*environment).base.base.base.base.base,
         ) {
-            let envc = raw_hash_set_2::<FlatHashMapPolicy<string, string>>::size(OptionalStringFlatHashMap::arrow(
-                environment,
-            )
+            let envc = raw_hash_set_2::size(OptionalStringFlatHashMap::arrow(environment)
                 as *const raw_hash_set_2<FlatHashMapPolicy<string, string>>);
-            vector::<*mut i8, allocator<*mut i8>>::resize(&raw mut envp, envc.wrapping_add(1));
+            vector::resize(&raw mut envp, envc.wrapping_add(1));
             let mut i: i32 = 0;
             let range = OptionalStringFlatHashMap::deref(environment);
-            let mut begin = raw_hash_set_2::<FlatHashMapPolicy<string, string>>::begin::<map_slot_type<string, string>>(
+            let mut begin = raw_hash_set_2::begin::<map_slot_type<string, string>>(
                 range as *const raw_hash_set_2<FlatHashMapPolicy<string, string>>,
             );
-            let end = raw_hash_set_2::<FlatHashMapPolicy<string, string>>::end::<map_slot_type<string, string>>(
+            let end = raw_hash_set_2::end::<map_slot_type<string, string>>(
                 range as *const raw_hash_set_2<FlatHashMapPolicy<string, string>>,
             );
-            while ne_const_iterator::<RawHashSetIteratorStringFlatHashMapPolicyString>(&raw const begin, &raw const end)
-            {
-                let parts = raw_hash_set_const_iterator::<RawHashSetIteratorStringFlatHashMapPolicyString>::deref_2::<
-                    string,
-                    string,
-                >(&raw const begin);
+            while ne_const_iterator(&raw const begin, &raw const end) {
+                let parts = raw_hash_set_const_iterator::deref_2::<string, string>(&raw const begin);
                 let key = &raw const (*parts).first;
                 let value = &raw const (*parts).second;
                 {
@@ -414,7 +406,7 @@ impl SubProcess {
                     let mut t_2 = rt::room!(AlphaNum);
                     let mut t_3 = rt::room!(AlphaNum);
                     rt::temp!(t_4, string);
-                    str_cat_with_c(
+                    str_cat_with_alpha_num(
                         t_4.p(),
                         {
                             t = AlphaNum::from_string(key);
@@ -429,27 +421,27 @@ impl SubProcess {
                             &raw const t_3
                         },
                     );
-                    *vector::<*mut i8, allocator<*mut i8>>::index_mut(&raw mut envp, {
+                    *vector::index_mut(&raw mut envp, {
                         let v = i;
                         i = v.wrapping_add(1);
                         v
-                    } as usize) = strdup(string::c_str(t_4.live()));
+                    } as usize) = strdup(string::c_str_i8(t_4.live()));
                 }
-                raw_hash_set_const_iterator::<RawHashSetIteratorStringFlatHashMapPolicyString>::inc(&raw mut begin);
+                raw_hash_set_const_iterator::inc(&raw mut begin);
             }
-            *vector::<*mut i8, allocator<*mut i8>>::index_mut(&raw mut envp, envc) = std::ptr::null_mut::<i8>();
+            *vector::index_mut(&raw mut envp, envc) = ptr::null_mut();
         }
         let mut child_pid: i32 = 0;
         let mut err = posix_spawnp(
             &raw mut child_pid,
-            *vector::<*mut i8, allocator<*mut i8>>::index_mut(&raw mut argv, 0),
+            *vector::index_mut(&raw mut argv, 0),
             &raw const actions,
-            std::ptr::null::<posix_spawnattr_t>(),
-            vector::<*mut i8, allocator<*mut i8>>::data_mut(&raw mut argv),
+            ptr::null(),
+            vector::data_mut(&raw mut argv),
             if __optional_storage_base::<FlatHashMapString, __optional_destruct_base<FlatHashMapString>>::has_value(
                 &raw const (*environment).base.base.base.base.base,
             ) {
-                vector::<*mut i8, allocator<*mut i8>>::data_mut(&raw mut envp)
+                vector::data_mut(&raw mut envp)
             } else {
                 *environ.p()
             },
@@ -463,23 +455,17 @@ impl SubProcess {
                     193,
                     c"err == 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<28>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                     rt::literal(b"Cannot spawn child process.\0"),
                 ));
             }
         }
         // Free up the used parameters.
-        for p in rt::values(
-            vector::<*mut i8, allocator<*mut i8>>::begin_mut(&raw mut argv).__i,
-            vector::<*mut i8, allocator<*mut i8>>::end_mut(&raw mut argv).__i,
-        ) {
+        for p in rt::values(vector::begin_mut(&raw mut argv).__i, vector::end_mut(&raw mut argv).__i) {
             rt::free(p as *mut rt::c_void);
         }
-        for p in rt::values(
-            vector::<*mut i8, allocator<*mut i8>>::begin_mut(&raw mut envp).__i,
-            vector::<*mut i8, allocator<*mut i8>>::end_mut(&raw mut envp).__i,
-        ) {
+        for p in rt::values(vector::begin_mut(&raw mut envp).__i, vector::end_mut(&raw mut envp).__i) {
             rt::free(p as *mut rt::c_void);
         }
         err = posix_spawn_file_actions_destroy(&raw mut actions);
@@ -492,7 +478,7 @@ impl SubProcess {
                     200,
                     c"err == 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<29>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                     rt::literal(b"Cannot destroy file actions.\0"),
                 ));
@@ -538,7 +524,7 @@ impl SubProcess {
                         c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                         228,
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<14>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                         rt::literal(b"Cannot poll()\0"),
                     ));
@@ -551,7 +537,7 @@ impl SubProcess {
                         c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                         230,
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<19>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                         rt::literal(b"Impossible timeout\0"),
                     ));
@@ -580,7 +566,7 @@ impl SubProcess {
                                 } else {
                                     &raw mut on_stderr_output
                                 };
-                                on_output.call_3(string_view::with_s(buf as *const i8, n as usize));
+                                on_output.call_3(string_view::with_value(buf as *const i8, n as usize));
                             } else if n == 0 || !should_retry(*__errno_location()) {
                                 (*(&raw mut pfd as *mut pollfd).offset(channel as isize)).fd = -1;
                                 fd_remain = fd_remain.wrapping_sub(1);
@@ -614,7 +600,7 @@ pub unsafe fn wait(pid: i32) -> i32 {
                         c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                         267,
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<13>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                         rt::literal(b"wait() error\0"),
                     ));
@@ -645,7 +631,7 @@ pub unsafe fn wait_with_stop_checker(pid: i32, should_stop: FunctionRef<unsafe f
                                 284,
                                 c"kill(pid, 15) == 0".as_ptr(),
                             );
-                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<14>(
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                                 with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                                 rt::literal(b"Cannot kill()\0"),
                             ));
@@ -666,7 +652,7 @@ pub unsafe fn wait_with_stop_checker(pid: i32, should_stop: FunctionRef<unsafe f
                         c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                         293,
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<14>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                         rt::literal(b"wait() error.\0"),
                     ));
@@ -740,15 +726,13 @@ pub unsafe fn run_command(
     rt::scoped!(string, stderr_str = string::new());
     let status = run_command_with_callbacks(
         command_line,
-        FunctionRef::<unsafe fn(usize, string_view)>::new::<*mut RunCommandClosure_2, RunCommandClosure_2>(
-            &mut RunCommandClosure_2 { stdout_str: &raw mut stdout_str },
-        ),
-        FunctionRef::<unsafe fn(usize, string_view)>::new::<*mut RunCommandClosure_3, RunCommandClosure_3>(
-            &mut RunCommandClosure_3 { stderr_str: &raw mut stderr_str },
-        ),
-        FunctionRef::<unsafe fn(usize) -> bool>::new::<*mut RunCommandClosure, RunCommandClosure>(
-            &mut RunCommandClosure { wait_until },
-        ),
+        FunctionRef::new::<RunCommandClosure_2, *mut RunCommandClosure_2>(&mut RunCommandClosure_2 {
+            stdout_str: &raw mut stdout_str,
+        }),
+        FunctionRef::new::<RunCommandClosure_3, *mut RunCommandClosure_3>(&mut RunCommandClosure_3 {
+            stderr_str: &raw mut stderr_str,
+        }),
+        FunctionRef::new::<RunCommandClosure, *mut RunCommandClosure>(&mut RunCommandClosure { wait_until }),
         environment,
     );
     *ret = RunResults {
@@ -797,4 +781,4 @@ impl RunCommandClosure {
 
 rt::forward!(RunCommandClosure_2 as CallWithArgs<string_view, ()>: call(this: *const Self, output: string_view) = Self::call);
 rt::forward!(RunCommandClosure_3 as CallWithArgs<string_view, ()>: call(this: *const Self, output: string_view) = Self::call);
-rt::forward!(RunCommandClosure as Call<bool, 0, (), ()>: call(this: *const Self) -> bool = Self::call);
+rt::forward!(RunCommandClosure as Call<bool, 0>: call(this: *const Self) -> bool = Self::call);

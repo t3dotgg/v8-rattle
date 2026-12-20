@@ -48,7 +48,7 @@ impl IndexGenerator {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
         if (*this).first_use {
             (*this).first_use = false;
-            return optional::<usize>::from_v_i32(0);
+            return optional::<usize>::from_value_i32(0);
         }
         if QueueUsize::empty(&raw const (*this).ranges_to_split) {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
@@ -62,19 +62,19 @@ impl IndexGenerator {
         // Both sides of the range are added to |ranges_to_split| so they may be
         // further split if possible.
         if mid.wrapping_sub(range.first) > 1 {
-            QueueUsize::emplace::<usize, *mut usize>(
+            QueueUsize::emplace::<*mut usize, usize>(
                 &raw mut (*this).ranges_to_split,
                 &raw mut range.first,
                 &raw mut mid,
             );
         }
         if range.second.wrapping_sub(mid) > 1 {
-            QueueUsize::emplace::<usize, *mut usize>(
+            QueueUsize::emplace::<*mut usize, usize>(
                 &raw mut (*this).ranges_to_split,
                 &raw mut mid,
                 &raw mut range.second,
             );
         }
-        optional::from_v(mid)
+        optional::from_value(mid)
     }
 }

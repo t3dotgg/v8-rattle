@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/page-promotion-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::iterator::{__wrap_iter, ne_wrap_iter, reverse_iterator};
@@ -73,7 +74,7 @@ pub struct PagePromotionTestVtable {
 pub static PAGE_PROMOTION_TEST_VTABLE: rt::Const<(rt::VTable<PagePromotionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PagePromotionTestVtable {
             destroy: PagePromotionTest::destroy,
             delete: |p0| unsafe {
@@ -88,15 +89,11 @@ pub static PAGE_PROMOTION_TEST_VTABLE: rt::Const<(rt::VTable<PagePromotionTestVt
     },));
 
 pub unsafe fn find_page_in_new_space(handles: *const VectorFixedArrayHandle) -> *mut NormalPage {
-    let range = reversed::<
-        *const VectorFixedArrayHandle,
-        reverse_iterator<__wrap_iter<*const Handle<FixedArray>>>,
-        VectorFixedArrayHandle,
-    >(handles);
+    let range = reversed::<_, __wrap_iter<*const Handle<FixedArray>>, _>(handles);
     let mut begin = range.begin();
     let end = range.end();
-    while ne_wrap_iter::<*const Handle<FixedArray>>(begin, end) {
-        let handle = *begin.deref();
+    while ne_wrap_iter(begin, end) {
+        let handle = *begin.deref_2::<*const Handle<FixedArray>, 0>();
         // One deref gets the Handle, the second deref gets the FixedArray.
         let candidate = NormalPage::from_heap_object(handle.deref().base);
         if MemoryChunk::in_new_space(BasePage::chunk_mut(candidate as *mut BasePage))
@@ -107,9 +104,9 @@ pub unsafe fn find_page_in_new_space(handles: *const VectorFixedArrayHandle) -> 
         {
             return candidate;
         }
-        reverse_iterator::<__wrap_iter<*const Handle<FixedArray>>>::inc_2(&raw mut begin);
+        reverse_iterator::inc(&raw mut begin);
     }
-    std::ptr::null_mut::<NormalPage>()
+    ptr::null_mut()
 }
 
 #[repr(C)]
@@ -120,13 +117,13 @@ pub struct PagePromotionTestPagePromotionNewToOldTest {
 
 impl PagePromotionTestPagePromotionNewToOldTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
-        if !V8_FLAGS.page_promotion.to_bool() {
+        if !V8_FLAGS.page_promotion.to_value() {
             return;
         }
         FlagValue::<i32>::set(&raw mut (*V8_FLAGS.p()).page_promotion_threshold, 0);
@@ -166,7 +163,7 @@ impl PagePromotionTestPagePromotionNewToOldTest {
                 Heap::new_space(heap),
                 &raw mut handles,
             );
-            if V8_FLAGS.minor_ms.to_bool() {
+            if V8_FLAGS.minor_ms.to_value() {
                 TestWithHeapInternals::invoke_minor_gc(this as *mut TestWithHeapInternals);
             }
             let _cmp = cmp_gt_impl_lhs_usize(VectorFixedArrayHandle::size(&raw const handles), 0);
@@ -180,7 +177,7 @@ impl PagePromotionTestPagePromotionNewToOldTest {
             // To perform a sanity check on live bytes we need to mark the heap.
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
             // Sanity check that the page meets the requirements for promotion.
-            let threshold_bytes = ((V8_FLAGS.page_promotion_threshold.to_i32() as usize)
+            let threshold_bytes = ((V8_FLAGS.page_promotion_threshold.to_value() as usize)
                 .wrapping_mul(MemoryChunkLayout::allocatable_memory_in_data_page())
                 / 100) as i32;
             check_ge_4!(
@@ -227,7 +224,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PagePromotionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PagePromotion_NewToOld".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 35)).0, get_type_id_page_promotion_test(), SuiteApiResolver::<PagePromotionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), 35), SuiteApiResolver::<PagePromotionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), 35), UniquePtrPagePromotionTestPagePromotionNewToOldTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PagePromotionTestPagePromotionNewToOldTest>, UniquePtrPagePromotionTestPagePromotionNewToOldTest>(TestFactoryImpl::<PagePromotionTestPagePromotionNewToOldTest>::new_page_promotion_test_page_promotion_new_to_old_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PagePromotionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PagePromotion_NewToOld".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 35)).0, get_type_id_page_promotion_test(), SuiteApiResolver::<PagePromotionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), 35), SuiteApiResolver::<PagePromotionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), 35), UniquePtrPagePromotionTestPagePromotionNewToOldTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPagePromotionTestPagePromotionNewToOldTest>(TestFactoryImpl::<PagePromotionTestPagePromotionNewToOldTest>::new_page_promotion_test_page_promotion_new_to_old_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -257,7 +254,7 @@ pub static PAGE_PROMOTION_TEST_PAGE_PROMOTION_NEW_TO_OLD_TEST_VTABLE: rt::Const<
     rt::VTable<PagePromotionTestPagePromotionNewToOldTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PagePromotionTestPagePromotionNewToOldTestVtable {
         destroy: PagePromotionTestPagePromotionNewToOldTest::destroy,
         delete: |p0| unsafe {

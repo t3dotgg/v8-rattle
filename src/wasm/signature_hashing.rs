@@ -4,6 +4,7 @@
 //
 // From src/wasm/signature-hashing.h
 
+use std::ptr;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_17, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_6, BitField};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, is_any_tagged, is_integral};
@@ -17,6 +18,8 @@ use crate::src::wasm::wasm_linkage::{
     FP_PARAM_REGISTERS, FP_RETURN_REGISTERS, GP_PARAM_REGISTERS, GP_RETURN_REGISTERS, LinkageLocationAllocator,
     SIMD128_PARAM_REGISTERS, SIMD128_RETURN_REGISTERS,
 };
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::machine_type::is_floating_point};
 
 #[inline]
 pub unsafe fn get_machine_representation(type_: ValueTypeBase) -> MachineRepresentation {
@@ -78,7 +81,7 @@ pub unsafe fn iterate_signature_impl<ResultCollector: Copy>(
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = FunctionSig::parameter_count(sig);
+    let parameter_count = FunctionSig::parameter_count_value_type(sig);
     let mut has_tagged_param = false;
     for i in 0..parameter_count {
         let param = get_machine_representation(FunctionSig::get_param(sig, i).base);
@@ -320,10 +323,10 @@ pub unsafe fn iterate_signature_impl_canonical_value_type<ResultCollector: Copy>
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = Signature::<CanonicalValueType>::parameter_count(sig);
+    let parameter_count = Signature::parameter_count(sig);
     let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = get_machine_representation(Signature::<CanonicalValueType>::get_param(sig, i).base);
+        let param = get_machine_representation(Signature::get_param(sig, i).base);
         // Skip tagged parameters (e.g. any-ref).
         if is_any_tagged(param) {
             has_tagged_param = true;
@@ -341,7 +344,7 @@ pub unsafe fn iterate_signature_impl_canonical_value_type<ResultCollector: Copy>
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = get_machine_representation(Signature::<CanonicalValueType>::get_param(sig, i).base);
+            let param = get_machine_representation(Signature::get_param(sig, i).base);
             if !is_any_tagged(param) {
                 // Skip untagged parameters.
                 continue;
@@ -377,10 +380,10 @@ pub unsafe fn iterate_signature_impl_canonical_value_type<ResultCollector: Copy>
         *SIMD128_RETURN_REGISTERS.p(),
         params_stack_height,
     );
-    let return_count = Signature::<CanonicalValueType>::return_count(sig);
+    let return_count = Signature::return_count(sig);
     let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = get_machine_representation(Signature::<CanonicalValueType>::get_return(sig, i).base);
+        let ret_ = get_machine_representation(Signature::get_return(sig, i).base);
         if is_any_tagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -397,7 +400,7 @@ pub unsafe fn iterate_signature_impl_canonical_value_type<ResultCollector: Copy>
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = get_machine_representation(Signature::<CanonicalValueType>::get_return(sig, i).base);
+            let ret_ = get_machine_representation(Signature::get_return(sig, i).base);
             if !is_any_tagged(ret_) {
                 continue;
             }
@@ -440,12 +443,11 @@ pub unsafe fn iterate_signature_impl_canonical_sig(
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>);
+    let parameter_count = Signature::parameter_count(sig as *const Signature<CanonicalValueType>);
     let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = get_machine_representation(
-            Signature::<CanonicalValueType>::get_param(sig as *const Signature<CanonicalValueType>, i).base,
-        );
+        let param =
+            get_machine_representation(Signature::get_param(sig as *const Signature<CanonicalValueType>, i).base);
         // Skip tagged parameters (e.g. any-ref).
         if is_any_tagged(param) {
             has_tagged_param = true;
@@ -463,9 +465,8 @@ pub unsafe fn iterate_signature_impl_canonical_sig(
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = get_machine_representation(
-                Signature::<CanonicalValueType>::get_param(sig as *const Signature<CanonicalValueType>, i).base,
-            );
+            let param =
+                get_machine_representation(Signature::get_param(sig as *const Signature<CanonicalValueType>, i).base);
             if !is_any_tagged(param) {
                 // Skip untagged parameters.
                 continue;
@@ -501,12 +502,11 @@ pub unsafe fn iterate_signature_impl_canonical_sig(
         *SIMD128_RETURN_REGISTERS.p(),
         params_stack_height,
     );
-    let return_count = Signature::<CanonicalValueType>::return_count(sig as *const Signature<CanonicalValueType>);
+    let return_count = Signature::return_count(sig as *const Signature<CanonicalValueType>);
     let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = get_machine_representation(
-            Signature::<CanonicalValueType>::get_return(sig as *const Signature<CanonicalValueType>, i).base,
-        );
+        let ret_ =
+            get_machine_representation(Signature::get_return(sig as *const Signature<CanonicalValueType>, i).base);
         if is_any_tagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -519,9 +519,8 @@ pub unsafe fn iterate_signature_impl_canonical_sig(
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = get_machine_representation(
-                Signature::<CanonicalValueType>::get_return(sig as *const Signature<CanonicalValueType>, i).base,
-            );
+            let ret_ =
+                get_machine_representation(Signature::get_return(sig as *const Signature<CanonicalValueType>, i).base);
             if !is_any_tagged(ret_) {
                 continue;
             }
@@ -684,9 +683,9 @@ impl SignatureHasher {
             false,
             &raw mut hasher,
             &raw mut hasher.params.untagged_on_stack,
-            std::ptr::null_mut::<i32>(),
+            ptr::null_mut(),
             &raw mut hasher.rets.untagged_on_stack,
-            std::ptr::null_mut::<i32>(),
+            ptr::null_mut(),
         );
         Self::get_hash(&raw const hasher)
     }
@@ -716,6 +715,7 @@ impl SignatureHasher {
     pub unsafe fn count_location(this: *mut Self, loc: LinkageLocation, counts: *mut SignatureHasherCounts) {
         let type_ = loc.get_type();
         if !loc.is_register() {
+            rt::dcheck!(loc.is_caller_frame_slot());
             // Tagged values always occupy exactly one stack slot, so counting
             // values is equivalent to counting slots here. {untagged_on_stack}
             // is still taken from {IterateSignatureImpl} because untagged values
@@ -730,6 +730,7 @@ impl SignatureHasher {
         } else if is_integral(type_.representation()) {
             (*counts).untagged_in_reg = (*counts).untagged_in_reg.wrapping_add(1);
         } else {
+            rt::dcheck!(is_floating_point(type_.representation()));
             // No need to count FP registers.
         }
     }

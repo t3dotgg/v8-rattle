@@ -23,7 +23,7 @@ use crate::lib::absl::strings::string_view::null_safe_string_view;
 use crate::lib::absl::strings::strip::consume_prefix;
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::atomic::{AtomicBaseFn_3, AtomicPtr, MEMORY_ORDER_RELAXED};
-use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::optional::{NULLOPT, __optional_storage_base, optional};
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::invalid_argument_error;
@@ -44,40 +44,40 @@ pub unsafe fn maybe_extract_tsan_crash_type(
         || starts_with(error_summary, string_view::of(c"race on"))
         || starts_with(error_summary, string_view::of(c"Swift access race"))
     {
-        return optional::from_v_i8::<10>(rt::literal(b"data-race\0"));
+        return optional::from_value_i8(rt::literal(b"data-race\0"));
     }
     if starts_with(error_summary, string_view::of(c"destroy of a locked mutex")) {
-        return optional::from_v_i8::<21>(rt::literal(b"destroy-locked-mutex\0"));
+        return optional::from_value_i8(rt::literal(b"destroy-locked-mutex\0"));
     }
     if starts_with(error_summary, string_view::of(c"double lock of a mutex")) {
-        return optional::from_v_i8::<21>(rt::literal(b"double-lock-of-mutex\0"));
+        return optional::from_value_i8(rt::literal(b"double-lock-of-mutex\0"));
     }
     if starts_with(error_summary, string_view::of(c"lock-order-inversion")) {
-        return optional::from_v_i8::<21>(rt::literal(b"lock-order-inversion\0"));
+        return optional::from_value_i8(rt::literal(b"lock-order-inversion\0"));
     }
     if starts_with(error_summary, string_view::of(c"mutex held in the wrong context")) {
-        return optional::from_v_i8::<28>(rt::literal(b"mutex-held-in-wrong-context\0"));
+        return optional::from_value_i8(rt::literal(b"mutex-held-in-wrong-context\0"));
     }
     if starts_with(error_summary, string_view::of(c"read lock of a write locked mutex")) {
-        return optional::from_v_i8::<32>(rt::literal(b"read-lock-of-write-locked-mutex\0"));
+        return optional::from_value_i8(rt::literal(b"read-lock-of-write-locked-mutex\0"));
     }
     if starts_with(error_summary, string_view::of(c"read unlock of a write locked mutex")) {
-        return optional::from_v_i8::<34>(rt::literal(b"read-unlock-of-write-locked-mutex\0"));
+        return optional::from_value_i8(rt::literal(b"read-unlock-of-write-locked-mutex\0"));
     }
     if starts_with(error_summary, string_view::of(c"signal handler spoils errno")) {
-        return optional::from_v_i8::<28>(rt::literal(b"signal-handler-spoils-errno\0"));
+        return optional::from_value_i8(rt::literal(b"signal-handler-spoils-errno\0"));
     }
     if starts_with(error_summary, string_view::of(c"signal-unsafe call")) {
-        return optional::from_v_i8::<38>(rt::literal(b"signal-unsafe-call-inside-of-a-signal\0"));
+        return optional::from_value_i8(rt::literal(b"signal-unsafe-call-inside-of-a-signal\0"));
     }
     if starts_with(error_summary, string_view::of(c"thread leak")) {
-        return optional::from_v_i8::<12>(rt::literal(b"thread-leak\0"));
+        return optional::from_value_i8(rt::literal(b"thread-leak\0"));
     }
     if starts_with(error_summary, string_view::of(c"unlock of an unlocked mutex")) {
-        return optional::from_v_i8::<22>(rt::literal(b"unlock-unlocked-mutex\0"));
+        return optional::from_value_i8(rt::literal(b"unlock-unlocked-mutex\0"));
     }
     if starts_with(error_summary, string_view::of(c"use of an invalid mutex")) {
-        return optional::from_v_i8::<18>(rt::literal(b"use-invalid-mutex\0"));
+        return optional::from_value_i8(rt::literal(b"use-invalid-mutex\0"));
     }
     optional::from_nullopt_t(NULLOPT)
 }
@@ -118,7 +118,7 @@ pub unsafe fn parse_crash_type_from_sanitizer_summary(ret: *mut StatusOr<string_
                     c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".as_ptr(),
                 ),
             );
-            <StatusOr<string_view>>::construct_from_status(ret, t_4.live());
+            StatusOr::construct_from_status(ret, t_4.live());
         }
         return;
     }
@@ -153,7 +153,7 @@ pub unsafe fn parse_crash_type_from_sanitizer_summary(ret: *mut StatusOr<string_
                     c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".as_ptr(),
                 ),
             );
-            <StatusOr<string_view>>::construct_from_status(ret, t_4.live());
+            StatusOr::construct_from_status(ret, t_4.live());
         }
         return;
     }
@@ -162,24 +162,16 @@ pub unsafe fn parse_crash_type_from_sanitizer_summary(ret: *mut StatusOr<string_
     // Explicitly handle summaries like:
     // SUMMARY: AddressSanitizer: 1000 byte(s) leaked in 1000 allocation(s).
     if error_summary.find_str_2(c"byte(s) leaked".as_ptr(), 0) != usize::MAX {
-        <StatusOr<string_view>>::construct_from_u_2::<*const [i8; 12], *const [i8; 12]>(
-            ret,
-            rt::literal(b"memory-leak\0"),
-        );
+        StatusOr::construct_from_value_2::<*const [i8; 12], _>(ret, rt::literal(b"memory-leak\0"));
         return;
     }
     let mut tsan_crash_type = maybe_extract_tsan_crash_type(sanitizer_name, error_summary);
-    if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
-        &raw const tsan_crash_type.base.base.base.base.base,
-    ) {
-        <StatusOr<string_view>>::construct_from_u_3(
-            ret,
-            *optional::<string_view>::deref_mut_2(&raw mut tsan_crash_type),
-        );
+    if __optional_storage_base::has_value_2(&raw const tsan_crash_type.base.base.base.base.base) {
+        StatusOr::construct_from_value_3(ret, *optional::deref_mut_2(&raw mut tsan_crash_type));
         return;
     }
     let space_pos = error_summary.find_i8(b' ' as i8, 0);
-    <StatusOr<string_view>>::construct_from_u_3(ret, error_summary.substr_i8(0, space_pos));
+    StatusOr::construct_from_value_3(ret, error_summary.substr_i8(0, space_pos));
 }
 
 #[unsafe(export_name = "__sanitizer_report_error_summary")]
@@ -203,12 +195,12 @@ pub unsafe fn __sanitizer_report_error_summary(error_summary: *const i8) {
                 c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".as_ptr(),
                 123,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_v_2::<*const Status>(
-                LogMessage::shl_i8::<41>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_value_2(
+                LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"Failed to extract sanitizer crash type: \0"),
                 ),
-                <StatusOr<string_view>>::status(crash_type),
+                StatusOr::status(crash_type),
             ));
         }
     }

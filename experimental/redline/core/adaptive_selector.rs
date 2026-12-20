@@ -4,6 +4,8 @@
 //
 // From experimental/redline/core/adaptive_selector.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::redline::base::json::JsonObject;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::time_util::monotonic_now_us;
@@ -21,7 +23,7 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{ConstructWithKind, Delete, allocator};
 use crate::lib::mutex::mutex;
-use crate::lib::string::{add_copy, add_str_copy, add_str_string, eq_str, string};
+use crate::lib::string::{add_str_copy, add_string, add_string_string_copy, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorConstructTransaction, VectorStringPairF64, vector};
@@ -71,13 +73,13 @@ impl<T: Copy> AdaptiveSelector<T> {
     where
         Selector<T>: Destroy,
     {
-        function_2::<usize>::destroy(&raw mut (*this).clock);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).last_gain);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).last_cost);
-        vector::<f64, allocator<f64>>::destroy(&raw mut (*this).rate);
-        vector::<f64, allocator<f64>>::destroy(&raw mut (*this).factor);
-        vector::<f64, allocator<f64>>::destroy(&raw mut (*this).base);
-        vector::<*mut T, allocator<*mut T>>::destroy(&raw mut (*this).candidates);
+        function_2::destroy(&raw mut (*this).clock);
+        vector::destroy(&raw mut (*this).last_gain);
+        vector::destroy(&raw mut (*this).last_cost);
+        vector::destroy(&raw mut (*this).rate);
+        vector::destroy(&raw mut (*this).factor);
+        vector::destroy(&raw mut (*this).base);
+        vector::destroy(&raw mut (*this).candidates);
         VectorStringPairF64::destroy_5(&raw mut (*this).overrides);
         string::destroy(&raw mut (*this).kind);
         <Selector<T> as Destroy>::destroy(this as *mut Selector<T>);
@@ -88,7 +90,7 @@ impl<T: Copy> AdaptiveSelector<T> {
 
     #[inline]
     pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
-        *ret = vector::<ParamSpec, allocator<ParamSpec>>::from_initializer_list(initializer_list::of(&[ParamSpec { name: string_view::of(c"weights"), type_: ParamSpecType::Object, default_value: string_view::of(c"{}"), doc: string_view::of(c"{\"Name\": number, ...}: overrides the built-in base weights, 0 disables") }, ParamSpec { name: string_view::of(c"window"), type_: ParamSpecType::Number, default_value: string_view::of(c"0"), doc: string_view::of(c"picks between two weight updates (0: off)") }, ParamSpec { name: string_view::of(c"window_sec"), type_: ParamSpecType::Number, default_value: string_view::of(c"600"), doc: string_view::of(c"seconds between two weight updates (0: off)") }, ParamSpec { name: string_view::of(c"reward"), type_: ParamSpecType::String, default_value: string_view::of(c"\"edges\""), doc: string_view::of(c"\"edges\": new edges per execution spent; \"adds\": corpus adds per execution") }, ParamSpec { name: string_view::of(c"ema"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.3"), doc: string_view::of(c"weight of the newest window in the moving average") }, ParamSpec { name: string_view::of(c"prior_executions"), type_: ParamSpecType::Number, default_value: string_view::of(c"30000"), doc: string_view::of(c"pseudo-executions at the overall rate added to every candidate's window") }, ParamSpec { name: string_view::of(c"min_factor"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.25"), doc: string_view::of(c"lowest multiple of the base weight") }, ParamSpec { name: string_view::of(c"max_factor"), type_: ParamSpecType::Number, default_value: string_view::of(c"4"), doc: string_view::of(c"highest multiple of the base weight") }, ParamSpec { name: string_view::of(c"target_reward"), type_: ParamSpecType::Number, default_value: string_view::of(c"0"), doc: string_view::of(c"change-based fuzzing, reward \"edges\": extra gain of one new target feature, in edges (0: target features count like other edges)") }]));
+        *ret = vector::from_initializer_list(initializer_list::of(&[ParamSpec { name: string_view::of(c"weights"), type_: ParamSpecType::Object, default_value: string_view::of(c"{}"), doc: string_view::of(c"{\"Name\": number, ...}: overrides the built-in base weights, 0 disables") }, ParamSpec { name: string_view::of(c"window"), type_: ParamSpecType::Number, default_value: string_view::of(c"0"), doc: string_view::of(c"picks between two weight updates (0: off)") }, ParamSpec { name: string_view::of(c"window_sec"), type_: ParamSpecType::Number, default_value: string_view::of(c"600"), doc: string_view::of(c"seconds between two weight updates (0: off)") }, ParamSpec { name: string_view::of(c"reward"), type_: ParamSpecType::String, default_value: string_view::of(c"\"edges\""), doc: string_view::of(c"\"edges\": new edges per execution spent; \"adds\": corpus adds per execution") }, ParamSpec { name: string_view::of(c"ema"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.3"), doc: string_view::of(c"weight of the newest window in the moving average") }, ParamSpec { name: string_view::of(c"prior_executions"), type_: ParamSpecType::Number, default_value: string_view::of(c"30000"), doc: string_view::of(c"pseudo-executions at the overall rate added to every candidate's window") }, ParamSpec { name: string_view::of(c"min_factor"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.25"), doc: string_view::of(c"lowest multiple of the base weight") }, ParamSpec { name: string_view::of(c"max_factor"), type_: ParamSpecType::Number, default_value: string_view::of(c"4"), doc: string_view::of(c"highest multiple of the base weight") }, ParamSpec { name: string_view::of(c"target_reward"), type_: ParamSpecType::Number, default_value: string_view::of(c"0"), doc: string_view::of(c"change-based fuzzing, reward \"edges\": extra gain of one new target feature, in edges (0: target features count like other edges)") }]));
     }
 
     #[inline]
@@ -139,30 +141,30 @@ impl<T: Copy> AdaptiveSelector<T> {
         Self: SetBaseLocked,
     {
         rt::object!(lock = scoped_lock::construct(&raw mut (*this).mutex));
-        vector::<*mut T, allocator<*mut T>>::assign_x(&raw mut (*this).candidates, candidates);
-        vector::<f64, allocator<f64>>::clear(&raw mut (*this).base);
-        let mut begin = vector::<*mut T, allocator<*mut T>>::begin(candidates);
-        let end = vector::<*mut T, allocator<*mut T>>::end(candidates);
-        while !eq_wrap_iter_wrap_iter::<*mut T>(begin, end) {
+        vector::assign_value(&raw mut (*this).candidates, candidates);
+        vector::clear(&raw mut (*this).base);
+        let mut begin = vector::begin(candidates);
+        let end = vector::end(candidates);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let c = *begin.deref() as *const T;
-            vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).base, <T as Weight>::weight(c));
+            vector::push_back(&raw mut (*this).base, <T as Weight>::weight(c));
             __wrap_iter::<*const *mut T>::inc(&raw mut begin);
         }
         let mut begin_2 = VectorStringPairF64::begin_mut(&raw mut (*this).overrides);
         let end_2 = VectorStringPairF64::end_mut(&raw mut (*this).overrides);
-        while !eq_wrap_iter::<pair<string, f64>>(begin_2, end_2) {
+        while !eq_wrap_iter(begin_2, end_2) {
             let parts = begin_2.deref() as *const pair<string, f64>;
             let name = &raw const (*parts).first;
             let weight = &raw const (*parts).second;
-            if !<Self as SetBaseLocked>::set_base_locked(this, string::to_string_view(name), *weight) {
+            if !<Self as SetBaseLocked>::set_base_locked(this, string::to_basic_string_view(name), *weight) {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_3.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
                                     add_str_copy(t.p(), c"unknown ".as_ptr(), &raw const (*this).kind);
@@ -180,26 +182,10 @@ impl<T: Copy> AdaptiveSelector<T> {
             }
             __wrap_iter::<*mut pair<string, f64>>::inc(&raw mut begin_2);
         }
-        vector::<f64, allocator<f64>>::assign_usize_usize(
-            &raw mut (*this).factor,
-            vector::<*mut T, allocator<*mut T>>::size(candidates),
-            &1.0,
-        );
-        vector::<f64, allocator<f64>>::assign_usize_usize(
-            &raw mut (*this).rate,
-            vector::<*mut T, allocator<*mut T>>::size(candidates),
-            &-1.0,
-        ); // no estimate yet
-        vector::<usize, allocator<usize>>::assign_usize_usize(
-            &raw mut (*this).last_cost,
-            vector::<*mut T, allocator<*mut T>>::size(candidates),
-            &0,
-        );
-        vector::<usize, allocator<usize>>::assign_usize_usize(
-            &raw mut (*this).last_gain,
-            vector::<*mut T, allocator<*mut T>>::size(candidates),
-            &0,
-        );
+        vector::assign_usize(&raw mut (*this).factor, vector::size(candidates), &1.0);
+        vector::assign_usize(&raw mut (*this).rate, vector::size(candidates), &-1.0); // no estimate yet
+        vector::assign_usize(&raw mut (*this).last_cost, vector::size(candidates), &0);
+        vector::assign_usize(&raw mut (*this).last_gain, vector::size(candidates), &0);
         true
     }
 
@@ -223,25 +209,19 @@ impl<T: Copy> AdaptiveSelector<T> {
         if picks_due || time_due {
             <Self as UpdateLocked>::update_locked(this);
         }
-        rt::scoped!(vector<f64, allocator<f64>>, weights = vector::<f64, allocator<f64>>::with_n_and_x(vector::<*mut T, allocator<*mut T>>::size(candidates), &0.0));
+        rt::scoped!(vector<f64, allocator<f64>>, weights = vector::<f64, allocator<f64>>::with_n_and_value_2(vector::size(candidates), &0.0));
         let mut total: f64 = 0.0;
         let mut i: usize = 0;
-        while i < vector::<*mut T, allocator<*mut T>>::size(candidates)
-            && i < vector::<f64, allocator<f64>>::size(&raw const (*this).base)
-        {
+        while i < vector::size(candidates) && i < vector::size(&raw const (*this).base) {
             'next: {
-                if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) <= 0.0
-                    || !<function_3<*const T>>::call(
-                        eligible,
-                        *vector::<*mut T, allocator<*mut T>>::index(candidates, i),
-                    )
+                if *vector::index_mut(&raw mut (*this).base, i) <= 0.0
+                    || !<function_3<*const T>>::call(eligible, *vector::index(candidates, i))
                 {
                     break 'next;
                 }
-                *vector::<f64, allocator<f64>>::index_mut(&raw mut weights, i) =
-                    *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i)
-                        * *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).factor, i);
-                total += *vector::<f64, allocator<f64>>::index_mut(&raw mut weights, i);
+                *vector::index_mut(&raw mut weights, i) =
+                    *vector::index_mut(&raw mut (*this).base, i) * *vector::index_mut(&raw mut (*this).factor, i);
+                total += *vector::index_mut(&raw mut weights, i);
             }
             i += 1;
         }
@@ -254,10 +234,9 @@ impl<T: Copy> AdaptiveSelector<T> {
     #[inline]
     pub unsafe fn weight_of(this: *const Self, candidate: *const T) -> f64 {
         rt::object!(lock = scoped_lock::construct(&raw mut (*(this as *mut Self)).mutex));
-        for i in 0..vector::<*mut T, allocator<*mut T>>::size(&raw const (*this).candidates) {
-            if *vector::<*mut T, allocator<*mut T>>::index(&raw const (*this).candidates, i) as *const T == candidate {
-                return *vector::<f64, allocator<f64>>::index(&raw const (*this).base, i)
-                    * *vector::<f64, allocator<f64>>::index(&raw const (*this).factor, i);
+        for i in 0..vector::size(&raw const (*this).candidates) {
+            if *vector::index(&raw const (*this).candidates, i) as *const T == candidate {
+                return *vector::index(&raw const (*this).base, i) * *vector::index(&raw const (*this).factor, i);
             }
         }
         0.0
@@ -268,14 +247,13 @@ impl<T: Copy> AdaptiveSelector<T> {
         rt::object!(lock = scoped_lock::construct(&raw mut (*(this as *mut Self)).mutex));
         rt::scoped!(JsonObject, weights = JsonObject::new());
         let mut i: usize = 0;
-        while i < vector::<*mut T, allocator<*mut T>>::size(&raw const (*this).candidates) {
+        while i < vector::size(&raw const (*this).candidates) {
             JsonObject::add_f64(
                 &raw mut weights,
-                string::to_string_view(Component::name(*vector::<*mut T, allocator<*mut T>>::index(
-                    &raw const (*this).candidates,
-                    i,
-                ) as *const Component)),
-                *vector::<f64, allocator<f64>>::index(&raw const (*this).base, i),
+                string::to_basic_string_view(Component::name(
+                    *vector::index(&raw const (*this).candidates, i) as *const Component
+                )),
+                *vector::index(&raw const (*this).base, i),
             );
             i += 1;
         }
@@ -286,7 +264,7 @@ impl<T: Copy> AdaptiveSelector<T> {
             JsonObject::add_raw(
                 ret,
                 string_view::of(c"weights"),
-                string::to_string_view({
+                string::to_basic_string_view({
                     JsonObject::to_string(t.p(), &raw const weights);
                     t.live()
                 }),
@@ -318,8 +296,8 @@ impl<T: Copy> AdaptiveSelector<T> {
 
     #[inline]
     pub unsafe fn now_us(this: *const Self) -> usize {
-        if function_2::<usize>::to_bool(&raw const (*this).clock) {
-            function_2::<usize>::call(&raw const (*this).clock)
+        if function_2::to_bool(&raw const (*this).clock) {
+            function_2::call(&raw const (*this).clock)
         } else {
             monotonic_now_us()
         }
@@ -328,15 +306,14 @@ impl<T: Copy> AdaptiveSelector<T> {
     #[inline]
     pub unsafe fn set_base_locked(this: *mut Self, candidate_name: string_view, weight: f64) -> bool {
         let mut i: usize = 0;
-        while i < vector::<*mut T, allocator<*mut T>>::size(&raw const (*this).candidates) {
+        while i < vector::size(&raw const (*this).candidates) {
             if eq(
                 candidate_name,
-                string::to_string_view(Component::name(*vector::<*mut T, allocator<*mut T>>::index_mut(
-                    &raw mut (*this).candidates,
-                    i,
-                ) as *const Component)),
+                string::to_basic_string_view(Component::name(
+                    *vector::index_mut(&raw mut (*this).candidates, i) as *const Component
+                )),
             ) {
-                *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) = weight;
+                *vector::index_mut(&raw mut (*this).base, i) = weight;
                 return true;
             }
             i += 1;
@@ -353,52 +330,50 @@ impl<T: Copy> AdaptiveSelector<T> {
     pub unsafe fn update_locked(this: *mut Self) {
         (*this).picks_since_update = 0;
         (*this).last_update_us = Self::now_us(this);
-        let n = vector::<*mut T, allocator<*mut T>>::size(&raw const (*this).candidates);
+        let n = vector::size(&raw const (*this).candidates);
         rt::scoped!(vector<usize, allocator<usize>>, cost = vector::<usize, allocator<usize>>::with_n(n));
         rt::scoped!(vector<usize, allocator<usize>>, gain = vector::<usize, allocator<usize>>::with_n(n));
         let mut total_cost: usize = 0;
         let mut total_gain: usize = 0;
         for i in 0..n {
-            let stats = Component::stats_mut(*vector::<*mut T, allocator<*mut T>>::index_mut(
-                &raw mut (*this).candidates,
-                i,
-            ) as *mut Component) as *const ComponentStats;
-            let executed = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let stats = Component::stats_mut(*vector::index_mut(&raw mut (*this).candidates, i) as *mut Component)
+                as *const ComponentStats;
+            let executed = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*stats).executed.base.base,
                 MEMORY_ORDER_RELAXED,
             );
-            let spent = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let spent = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*stats).spent.base.base,
                 MEMORY_ORDER_RELAXED,
             );
             let mut c = executed;
-            let mut g = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let mut g = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*stats).interesting.base.base,
                 MEMORY_ORDER_RELAXED,
             );
             if (*this).params.reward_edges {
                 c = if spent > 0 { spent } else { executed };
-                g = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                g = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                     &raw const (*stats).new_edges.base.base,
                     MEMORY_ORDER_RELAXED,
                 )
                 .wrapping_add(rt::math::llround(
                     (*this).params.target_reward
-                        * __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                        * __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                             &raw const (*stats).new_targets.base.base,
                             MEMORY_ORDER_RELAXED,
                         ) as f64,
                 ) as usize);
             }
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut cost, i) =
-                c.wrapping_sub(c.min(*vector::<usize, allocator<usize>>::index_mut(&raw mut (*this).last_cost, i)));
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut gain, i) =
-                g.wrapping_sub(g.min(*vector::<usize, allocator<usize>>::index_mut(&raw mut (*this).last_gain, i)));
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut (*this).last_cost, i) = c;
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut (*this).last_gain, i) = g;
-            if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) > 0.0 {
-                total_cost = total_cost.wrapping_add(*vector::<usize, allocator<usize>>::index_mut(&raw mut cost, i));
-                total_gain = total_gain.wrapping_add(*vector::<usize, allocator<usize>>::index_mut(&raw mut gain, i));
+            *vector::index_mut(&raw mut cost, i) =
+                c.wrapping_sub(c.min(*vector::index_mut(&raw mut (*this).last_cost, i)));
+            *vector::index_mut(&raw mut gain, i) =
+                g.wrapping_sub(g.min(*vector::index_mut(&raw mut (*this).last_gain, i)));
+            *vector::index_mut(&raw mut (*this).last_cost, i) = c;
+            *vector::index_mut(&raw mut (*this).last_gain, i) = g;
+            if *vector::index_mut(&raw mut (*this).base, i) > 0.0 {
+                total_cost = total_cost.wrapping_add(*vector::index_mut(&raw mut cost, i));
+                total_gain = total_gain.wrapping_add(*vector::index_mut(&raw mut gain, i));
             }
         }
         if total_cost == 0 {
@@ -408,31 +383,28 @@ impl<T: Copy> AdaptiveSelector<T> {
         let mut sum: f64 = 0.0;
         let mut active: i32 = 0;
         for i in 0..n {
-            if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) <= 0.0 {
+            if *vector::index_mut(&raw mut (*this).base, i) <= 0.0 {
                 continue;
             }
-            let window_rate = (*vector::<usize, allocator<usize>>::index_mut(&raw mut gain, i) as f64
-                + (*this).params.prior_executions * overall)
-                / (*vector::<usize, allocator<usize>>::index_mut(&raw mut cost, i) as f64
-                    + (*this).params.prior_executions);
-            *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i) =
-                if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i) < 0.0 {
-                    window_rate
-                } else {
-                    (1.0 - (*this).params.ema) * *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i)
-                        + (*this).params.ema * window_rate
-                };
-            sum += *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i);
+            let window_rate = (*vector::index_mut(&raw mut gain, i) as f64 + (*this).params.prior_executions * overall)
+                / (*vector::index_mut(&raw mut cost, i) as f64 + (*this).params.prior_executions);
+            *vector::index_mut(&raw mut (*this).rate, i) = if *vector::index_mut(&raw mut (*this).rate, i) < 0.0 {
+                window_rate
+            } else {
+                (1.0 - (*this).params.ema) * *vector::index_mut(&raw mut (*this).rate, i)
+                    + (*this).params.ema * window_rate
+            };
+            sum += *vector::index_mut(&raw mut (*this).rate, i);
             active = active.wrapping_add(1);
         }
         let mean: f64 = if active > 0 { sum / active as f64 } else { 0.0 };
         for i in 0..n {
-            *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).factor, i) =
-                if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) <= 0.0 || mean <= 0.0 {
+            *vector::index_mut(&raw mut (*this).factor, i) =
+                if *vector::index_mut(&raw mut (*this).base, i) <= 0.0 || mean <= 0.0 {
                     1.0
                 } else {
-                    *clamp::<f64>(
-                        &(*vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i) / mean),
+                    *clamp(
+                        &(*vector::index_mut(&raw mut (*this).rate, i) / mean),
                         &raw const (*this).params.min_factor,
                         &raw const (*this).params.max_factor,
                     )
@@ -457,14 +429,14 @@ impl AdaptiveSelector<FakeComponent> {
         (*this).overrides = VectorStringPairF64::new_move(overrides);
         (*this).params = *params;
         (*this).mutex = mutex::new();
-        (*this).candidates = vector::<*mut FakeComponent, allocator<*mut FakeComponent>>::new();
-        (*this).base = vector::<f64, allocator<f64>>::new();
-        (*this).factor = vector::<f64, allocator<f64>>::new();
-        (*this).rate = vector::<f64, allocator<f64>>::new();
-        (*this).last_cost = vector::<usize, allocator<usize>>::new();
-        (*this).last_gain = vector::<usize, allocator<usize>>::new();
+        (*this).candidates = vector::new();
+        (*this).base = vector::new();
+        (*this).factor = vector::new();
+        (*this).rate = vector::new();
+        (*this).last_cost = vector::new();
+        (*this).last_gain = vector::new();
         (*this).picks_since_update = 0;
-        (*this).clock = function_2::<usize>::new();
+        (*this).clock = function_2::new();
         (*this).last_update_us = Self::now_us(this);
     }
 
@@ -511,16 +483,11 @@ impl AdaptiveSelector<FakeComponent> {
         rt::object!(lock = scoped_lock::construct(&raw mut (*(this as *mut Self)).mutex));
         rt::scoped!(JsonObject, weights = JsonObject::new());
         let mut i: usize = 0;
-        while i < vector::<*mut FakeComponent, allocator<*mut FakeComponent>>::size(&raw const (*this).candidates) {
+        while i < vector::size(&raw const (*this).candidates) {
             JsonObject::add_f64(
                 &raw mut weights,
-                string::to_string_view(FakeComponent::name(
-                    *vector::<*mut FakeComponent, allocator<*mut FakeComponent>>::index(
-                        &raw const (*this).candidates,
-                        i,
-                    ),
-                )),
-                *vector::<f64, allocator<f64>>::index(&raw const (*this).base, i),
+                string::to_basic_string_view(FakeComponent::name(*vector::index(&raw const (*this).candidates, i))),
+                *vector::index(&raw const (*this).base, i),
             );
             i += 1;
         }
@@ -531,7 +498,7 @@ impl AdaptiveSelector<FakeComponent> {
             JsonObject::add_raw(
                 ret,
                 string_view::of(c"weights"),
-                string::to_string_view({
+                string::to_basic_string_view({
                     JsonObject::to_string(t.p(), &raw const weights);
                     t.live()
                 }),
@@ -564,17 +531,12 @@ impl AdaptiveSelector<FakeComponent> {
     #[inline]
     pub unsafe fn set_base_locked_fake_component(this: *mut Self, candidate_name: string_view, weight: f64) -> bool {
         let mut i: usize = 0;
-        while i < vector::<*mut FakeComponent, allocator<*mut FakeComponent>>::size(&raw const (*this).candidates) {
+        while i < vector::size(&raw const (*this).candidates) {
             if eq(
                 candidate_name,
-                string::to_string_view(FakeComponent::name(
-                    *vector::<*mut FakeComponent, allocator<*mut FakeComponent>>::index_mut(
-                        &raw mut (*this).candidates,
-                        i,
-                    ),
-                )),
+                string::to_basic_string_view(FakeComponent::name(*vector::index_mut(&raw mut (*this).candidates, i))),
             ) {
-                *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) = weight;
+                *vector::index_mut(&raw mut (*this).base, i) = weight;
                 return true;
             }
             i += 1;
@@ -586,52 +548,50 @@ impl AdaptiveSelector<FakeComponent> {
     pub unsafe fn update_locked_fake_component(this: *mut Self) {
         (*this).picks_since_update = 0;
         (*this).last_update_us = Self::now_us(this);
-        let n = vector::<*mut FakeComponent, allocator<*mut FakeComponent>>::size(&raw const (*this).candidates);
+        let n = vector::size(&raw const (*this).candidates);
         rt::scoped!(vector<usize, allocator<usize>>, cost = vector::<usize, allocator<usize>>::with_n(n));
         rt::scoped!(vector<usize, allocator<usize>>, gain = vector::<usize, allocator<usize>>::with_n(n));
         let mut total_cost: usize = 0;
         let mut total_gain: usize = 0;
         for i in 0..n {
-            let stats = FakeComponent::stats(*vector::<*mut FakeComponent, allocator<*mut FakeComponent>>::index_mut(
-                &raw mut (*this).candidates,
-                i,
-            )) as *const ComponentStats;
-            let executed = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let stats =
+                FakeComponent::stats(*vector::index_mut(&raw mut (*this).candidates, i)) as *const ComponentStats;
+            let executed = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*stats).executed.base.base,
                 MEMORY_ORDER_RELAXED,
             );
-            let spent = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let spent = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*stats).spent.base.base,
                 MEMORY_ORDER_RELAXED,
             );
             let mut c = executed;
-            let mut g = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let mut g = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*stats).interesting.base.base,
                 MEMORY_ORDER_RELAXED,
             );
             if (*this).params.reward_edges {
                 c = if spent > 0 { spent } else { executed };
-                g = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                g = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                     &raw const (*stats).new_edges.base.base,
                     MEMORY_ORDER_RELAXED,
                 )
                 .wrapping_add(rt::math::llround(
                     (*this).params.target_reward
-                        * __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                        * __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                             &raw const (*stats).new_targets.base.base,
                             MEMORY_ORDER_RELAXED,
                         ) as f64,
                 ) as usize);
             }
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut cost, i) =
-                c.wrapping_sub(c.min(*vector::<usize, allocator<usize>>::index_mut(&raw mut (*this).last_cost, i)));
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut gain, i) =
-                g.wrapping_sub(g.min(*vector::<usize, allocator<usize>>::index_mut(&raw mut (*this).last_gain, i)));
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut (*this).last_cost, i) = c;
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut (*this).last_gain, i) = g;
-            if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) > 0.0 {
-                total_cost = total_cost.wrapping_add(*vector::<usize, allocator<usize>>::index_mut(&raw mut cost, i));
-                total_gain = total_gain.wrapping_add(*vector::<usize, allocator<usize>>::index_mut(&raw mut gain, i));
+            *vector::index_mut(&raw mut cost, i) =
+                c.wrapping_sub(c.min(*vector::index_mut(&raw mut (*this).last_cost, i)));
+            *vector::index_mut(&raw mut gain, i) =
+                g.wrapping_sub(g.min(*vector::index_mut(&raw mut (*this).last_gain, i)));
+            *vector::index_mut(&raw mut (*this).last_cost, i) = c;
+            *vector::index_mut(&raw mut (*this).last_gain, i) = g;
+            if *vector::index_mut(&raw mut (*this).base, i) > 0.0 {
+                total_cost = total_cost.wrapping_add(*vector::index_mut(&raw mut cost, i));
+                total_gain = total_gain.wrapping_add(*vector::index_mut(&raw mut gain, i));
             }
         }
         if total_cost == 0 {
@@ -641,31 +601,28 @@ impl AdaptiveSelector<FakeComponent> {
         let mut sum: f64 = 0.0;
         let mut active: i32 = 0;
         for i in 0..n {
-            if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) <= 0.0 {
+            if *vector::index_mut(&raw mut (*this).base, i) <= 0.0 {
                 continue;
             }
-            let window_rate = (*vector::<usize, allocator<usize>>::index_mut(&raw mut gain, i) as f64
-                + (*this).params.prior_executions * overall)
-                / (*vector::<usize, allocator<usize>>::index_mut(&raw mut cost, i) as f64
-                    + (*this).params.prior_executions);
-            *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i) =
-                if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i) < 0.0 {
-                    window_rate
-                } else {
-                    (1.0 - (*this).params.ema) * *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i)
-                        + (*this).params.ema * window_rate
-                };
-            sum += *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i);
+            let window_rate = (*vector::index_mut(&raw mut gain, i) as f64 + (*this).params.prior_executions * overall)
+                / (*vector::index_mut(&raw mut cost, i) as f64 + (*this).params.prior_executions);
+            *vector::index_mut(&raw mut (*this).rate, i) = if *vector::index_mut(&raw mut (*this).rate, i) < 0.0 {
+                window_rate
+            } else {
+                (1.0 - (*this).params.ema) * *vector::index_mut(&raw mut (*this).rate, i)
+                    + (*this).params.ema * window_rate
+            };
+            sum += *vector::index_mut(&raw mut (*this).rate, i);
             active = active.wrapping_add(1);
         }
         let mean: f64 = if active > 0 { sum / active as f64 } else { 0.0 };
         for i in 0..n {
-            *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).factor, i) =
-                if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).base, i) <= 0.0 || mean <= 0.0 {
+            *vector::index_mut(&raw mut (*this).factor, i) =
+                if *vector::index_mut(&raw mut (*this).base, i) <= 0.0 || mean <= 0.0 {
                     1.0
                 } else {
-                    *clamp::<f64>(
-                        &(*vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).rate, i) / mean),
+                    *clamp(
+                        &(*vector::index_mut(&raw mut (*this).rate, i) / mean),
                         &raw const (*this).params.min_factor,
                         &raw const (*this).params.max_factor,
                     )
@@ -690,14 +647,14 @@ impl AdaptiveSelector<Generator> {
         (*this).overrides = VectorStringPairF64::new_move(overrides);
         (*this).params = *params;
         (*this).mutex = mutex::new();
-        (*this).candidates = vector::<*mut Generator, allocator<*mut Generator>>::new();
-        (*this).base = vector::<f64, allocator<f64>>::new();
-        (*this).factor = vector::<f64, allocator<f64>>::new();
-        (*this).rate = vector::<f64, allocator<f64>>::new();
-        (*this).last_cost = vector::<usize, allocator<usize>>::new();
-        (*this).last_gain = vector::<usize, allocator<usize>>::new();
+        (*this).candidates = vector::new();
+        (*this).base = vector::new();
+        (*this).factor = vector::new();
+        (*this).rate = vector::new();
+        (*this).last_cost = vector::new();
+        (*this).last_gain = vector::new();
         (*this).picks_since_update = 0;
-        (*this).clock = function_2::<usize>::new();
+        (*this).clock = function_2::new();
         (*this).last_update_us = Self::now_us(this);
     }
 
@@ -750,14 +707,14 @@ impl AdaptiveSelector<Mutator> {
         (*this).overrides = VectorStringPairF64::new_move(overrides);
         (*this).params = *params;
         (*this).mutex = mutex::new();
-        (*this).candidates = vector::<*mut Mutator, allocator<*mut Mutator>>::new();
-        (*this).base = vector::<f64, allocator<f64>>::new();
-        (*this).factor = vector::<f64, allocator<f64>>::new();
-        (*this).rate = vector::<f64, allocator<f64>>::new();
-        (*this).last_cost = vector::<usize, allocator<usize>>::new();
-        (*this).last_gain = vector::<usize, allocator<usize>>::new();
+        (*this).candidates = vector::new();
+        (*this).base = vector::new();
+        (*this).factor = vector::new();
+        (*this).rate = vector::new();
+        (*this).last_cost = vector::new();
+        (*this).last_gain = vector::new();
         (*this).picks_since_update = 0;
-        (*this).clock = function_2::<usize>::new();
+        (*this).clock = function_2::new();
         (*this).last_update_us = Self::now_us(this);
     }
 
@@ -818,7 +775,7 @@ pub struct AdaptiveSelectorSettings<T> {
     pub max_factor: f64,
     /// Change-based fuzzing: the extra gain of one new target feature, in edges.
     pub target_reward: f64,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static ADAPTIVE_SELECTOR_NAME: rt::Const<string_view> = rt::Const::new(string_view::of(c"adaptive"));
@@ -835,7 +792,7 @@ impl<T: Copy> AdaptiveSelectorSettings<T> {
             min_factor: 0.25,
             max_factor: 4.0,
             target_reward: 0.0,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -872,17 +829,17 @@ pub struct AdaptiveSelectorVtable<T> {
 
 impl rt::Destroy for AdaptiveSelector<FakeComponent> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AdaptiveSelector<FakeComponent>) { AdaptiveSelector::<FakeComponent>::destroy(this) }
+    unsafe fn destroy(this: *mut AdaptiveSelector<FakeComponent>) { AdaptiveSelector::destroy(this) }
 }
 
 pub static ADAPTIVE_SELECTOR_FAKE_COMPONENT_VTABLE: rt::Const<(rt::VTable<AdaptiveSelectorVtable<FakeComponent>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AdaptiveSelectorVtable::<FakeComponent> {
             destroy: AdaptiveSelector::<FakeComponent>::destroy_by_pointer,
             delete: |p0| unsafe {
-                AdaptiveSelector::<FakeComponent>::destroy(p0);
+                AdaptiveSelector::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             name: AdaptiveSelector::<FakeComponent>::name,
@@ -915,11 +872,11 @@ pub static ADAPTIVE_SELECTOR_FAKE_COMPONENT_VTABLE: rt::Const<(rt::VTable<Adapti
 pub static ADAPTIVE_SELECTOR_GENERATOR_VTABLE: rt::Const<(rt::VTable<AdaptiveSelectorVtable<Generator>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AdaptiveSelectorVtable::<Generator> {
             destroy: AdaptiveSelector::<Generator>::dispose,
             delete: |p0| unsafe {
-                AdaptiveSelector::<Generator>::destroy(p0);
+                AdaptiveSelector::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             name: AdaptiveSelector::<Generator>::name,
@@ -948,11 +905,11 @@ pub static ADAPTIVE_SELECTOR_GENERATOR_VTABLE: rt::Const<(rt::VTable<AdaptiveSel
 pub static ADAPTIVE_SELECTOR_MUTATOR_VTABLE: rt::Const<(rt::VTable<AdaptiveSelectorVtable<Mutator>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AdaptiveSelectorVtable::<Mutator> {
             destroy: AdaptiveSelector::<Mutator>::dispose,
             delete: |p0| unsafe {
-                AdaptiveSelector::<Mutator>::destroy(p0);
+                AdaptiveSelector::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             name: AdaptiveSelector::<Mutator>::name,
@@ -974,8 +931,8 @@ pub static ADAPTIVE_SELECTOR_MUTATOR_VTABLE: rt::Const<(rt::VTable<AdaptiveSelec
         },
     },));
 
-rt::forward!(AdaptiveSelector<Generator> as ConstructWithKind<Generator>: construct(this: *mut Self, kind: *mut string, overrides: *mut VectorStringPairF64, params: *const AdaptiveSelectorSettings<Generator>) = AdaptiveSelector::<Generator>::construct);
-rt::forward!(AdaptiveSelector<Mutator> as ConstructWithKind<Mutator>: construct(this: *mut Self, kind: *mut string, overrides: *mut VectorStringPairF64, params: *const AdaptiveSelectorSettings<Mutator>) = AdaptiveSelector::<Mutator>::construct);
+rt::forward!(AdaptiveSelector<Generator> as ConstructWithKind<Generator>: construct(this: *mut Self, kind: *mut string, overrides: *mut VectorStringPairF64, params: *const AdaptiveSelectorSettings<Generator>) = Self::construct);
+rt::forward!(AdaptiveSelector<Mutator> as ConstructWithKind<Mutator>: construct(this: *mut Self, kind: *mut string, overrides: *mut VectorStringPairF64, params: *const AdaptiveSelectorSettings<Mutator>) = Self::construct);
 
 pub trait Weight: Sized {
     unsafe fn weight(this: *const Self) -> f64;
@@ -989,9 +946,9 @@ pub trait UpdateLocked: Sized {
     unsafe fn update_locked(this: *mut Self);
 }
 
-rt::forward!(AdaptiveSelector<FakeComponent> as SetBaseLocked: set_base_locked(this: *mut Self, candidate_name: string_view, weight: f64) -> bool = AdaptiveSelector::<FakeComponent>::set_base_locked_fake_component);
+rt::forward!(AdaptiveSelector<FakeComponent> as SetBaseLocked: set_base_locked(this: *mut Self, candidate_name: string_view, weight: f64) -> bool = Self::set_base_locked_fake_component);
 rt::forward!(AdaptiveSelector<Generator> as SetBaseLocked: set_base_locked(this: *mut Self, candidate_name: string_view, weight: f64) -> bool = Self::set_base_locked);
 rt::forward!(AdaptiveSelector<Mutator> as SetBaseLocked: set_base_locked(this: *mut Self, candidate_name: string_view, weight: f64) -> bool = Self::set_base_locked);
-rt::forward!(AdaptiveSelector<FakeComponent> as UpdateLocked: update_locked(this: *mut Self) = AdaptiveSelector::<FakeComponent>::update_locked_fake_component);
+rt::forward!(AdaptiveSelector<FakeComponent> as UpdateLocked: update_locked(this: *mut Self) = Self::update_locked_fake_component);
 rt::forward!(AdaptiveSelector<Generator> as UpdateLocked: update_locked(this: *mut Self) = Self::update_locked);
 rt::forward!(AdaptiveSelector<Mutator> as UpdateLocked: update_locked(this: *mut Self) = Self::update_locked);

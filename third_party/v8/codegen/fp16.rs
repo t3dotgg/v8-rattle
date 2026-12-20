@@ -9,7 +9,7 @@
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_FLOAT32_T;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::tnode::{
-    Float16RawBitsT, Float32T, IntegralT, PHI_MACHINE_REPRESENTATION_OF, TNode, Uint16T, Uint32T, Word32T,
+    Float16RawBitsT, Float32T, PHI_MACHINE_REPRESENTATION_OF, TNode, Uint16T, Uint32T, Word32T,
 };
 use crate::src::common::globals::{BranchHint, GotoHint};
 use crate::src::compiler::code_assembler::{
@@ -97,7 +97,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             CodeAssembler::bitcast_int32_to_float32(
                 this as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_add(
+                TNode::from_t_node_uint32_t(CodeAssembler::uint32_add(
                     this as *mut CodeAssembler,
                     CodeAssembler::word32_shr(
                         this as *mut CodeAssembler,
@@ -153,16 +153,16 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             CodeAssembler::bitcast_int32_to_float32(
                 this as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::reinterpret_cast::<Uint32T>(
+                TNode::from_t_node_uint32_t(CodeAssembler::reinterpret_cast::<Uint32T>(
                     this as *mut CodeAssembler,
                     CodeAssembler::word32_or_word32_t(
                         this as *mut CodeAssembler,
                         CodeAssembler::word32_shr_word32_t_i32(
                             this as *mut CodeAssembler,
-                            TNode::<Word32T>::from_t_node_uint32_t(two_w),
+                            TNode::from_t_node_uint32_t(two_w),
                             17,
                         ),
-                        TNode::<Word32T>::from_t_node_uint32_t(magic_mask),
+                        TNode::from_t_node_uint32_t(magic_mask),
                     )
                     .to_node_ptr(),
                 )),
@@ -196,23 +196,23 @@ impl CodeStubAssembler {
         );
         CodeAssembler::branch_integral_t(
             this as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_less_than(
+            TNode::from_t_node(CodeAssembler::uint32_less_than(
                 this as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(two_w),
-                TNode::<Word32T>::from_t_node_uint32_t(denormalized_cutoff),
+                TNode::from_t_node_uint32_t(two_w),
+                TNode::from_t_node_uint32_t(denormalized_cutoff),
             )),
             is_denormalized,
             is_normalized,
             BranchHint::None,
         );
         Self::bind(this, is_denormalized);
-        TypedCodeAssemblerVariable::<Uint32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_result,
             CodeAssembler::bitcast_float32_to_int32(this as *mut CodeAssembler, denormalized_value),
         );
         CodeAssembler::goto(this as *mut CodeAssembler, done);
         Self::bind(this, is_normalized);
-        TypedCodeAssemblerVariable::<Uint32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_result,
             CodeAssembler::bitcast_float32_to_int32(this as *mut CodeAssembler, normalized_value),
         );
@@ -223,7 +223,7 @@ impl CodeStubAssembler {
             CodeAssembler::word32_or_word32_t(
                 this as *mut CodeAssembler,
                 sign,
-                TNode::<Word32T>::from_t_node_uint32_t(TypedCodeAssemblerVariable::<Uint32T>::value(var_result)),
+                TNode::from_t_node_uint32_t(TypedCodeAssemblerVariable::value(var_result)),
             ),
         )
     }
@@ -265,7 +265,7 @@ impl CodeStubAssembler {
         );
         let scale_to_inf = CodeAssembler::float32_constant(this as *mut CodeAssembler, 5.192297e33f32 as f64);
         let scale_to_zero = CodeAssembler::float32_constant(this as *mut CodeAssembler, 7.70372e-34f32 as f64);
-        TypedCodeAssemblerVariable::<Float32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             base,
             CodeAssembler::float32_abs(
                 this as *mut CodeAssembler,
@@ -283,7 +283,7 @@ impl CodeStubAssembler {
             w,
             CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x80000000),
         );
-        TypedCodeAssemblerVariable::<Uint32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             bias,
             CodeAssembler::word32_and_uint32_t(
                 this as *mut CodeAssembler,
@@ -293,40 +293,35 @@ impl CodeStubAssembler {
         );
         CodeAssembler::goto_if(
             this as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_less_than(
+            TNode::from_t_node(CodeAssembler::uint32_less_than(
                 this as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(TypedCodeAssemblerVariable::<Uint32T>::value(bias)),
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                    this as *mut CodeAssembler,
-                    0x71000000,
-                )),
+                TNode::from_t_node_uint32_t(TypedCodeAssemblerVariable::value(bias)),
+                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x71000000)),
             )),
             if_bias,
             GotoHint::None,
         );
         CodeAssembler::goto(this as *mut CodeAssembler, bias_done);
         Self::bind(this, if_bias);
-        TypedCodeAssemblerVariable::<Uint32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             bias,
             CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x71000000),
         );
         CodeAssembler::goto(this as *mut CodeAssembler, bias_done);
         Self::bind(this, bias_done);
-        TypedCodeAssemblerVariable::<Float32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             base,
             CodeAssembler::float32_add(
                 this as *mut CodeAssembler,
                 CodeAssembler::bitcast_int32_to_float32(
                     this as *mut CodeAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_add(
+                    TNode::from_t_node_uint32_t(CodeAssembler::uint32_add(
                         this as *mut CodeAssembler,
                         CodeAssembler::reinterpret_cast::<Uint32T>(
                             this as *mut CodeAssembler,
                             CodeAssembler::word32_shr_word32_t_i32(
                                 this as *mut CodeAssembler,
-                                TNode::<Word32T>::from_t_node_uint32_t(TypedCodeAssemblerVariable::<Uint32T>::value(
-                                    bias,
-                                )),
+                                TNode::from_t_node_uint32_t(TypedCodeAssemblerVariable::value(bias)),
                                 1,
                             )
                             .to_node_ptr(),
@@ -334,26 +329,23 @@ impl CodeStubAssembler {
                         CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x07800000),
                     )),
                 ),
-                TypedCodeAssemblerVariable::<Float32T>::value(base),
+                TypedCodeAssemblerVariable::value(base),
             ),
         );
         let bits = CodeAssembler::bitcast_float32_to_int32(
             this as *mut CodeAssembler,
-            TypedCodeAssemblerVariable::<Float32T>::value(base),
+            TypedCodeAssemblerVariable::value(base),
         );
         let exp_bits = CodeAssembler::reinterpret_cast::<Uint32T>(
             this as *mut CodeAssembler,
-            CodeAssembler::word32_and_word32_t_word32_t(
+            CodeAssembler::word32_and_2_word32_ts(
                 this as *mut CodeAssembler,
                 CodeAssembler::word32_shr_word32_t_i32(
                     this as *mut CodeAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(bits),
+                    TNode::from_t_node_uint32_t(bits),
                     13,
                 ),
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                    this as *mut CodeAssembler,
-                    0x00007C00,
-                )),
+                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x00007C00)),
             )
             .to_node_ptr(),
         );
@@ -368,23 +360,20 @@ impl CodeStubAssembler {
         );
         CodeAssembler::branch_integral_t(
             this as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_greater_than(
+            TNode::from_t_node(CodeAssembler::uint32_greater_than(
                 this as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(shl1_w),
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                    this as *mut CodeAssembler,
-                    0xFF000000,
-                )),
+                TNode::from_t_node_uint32_t(shl1_w),
+                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0xFF000000)),
             )),
             is_nan,
             is_not_nan,
             BranchHint::None,
         );
         Self::bind(this, is_nan);
-        TypedCodeAssemblerVariable::<Uint16T>::assign(result, Self::uint16_constant(this, 0x7E00));
+        TypedCodeAssemblerVariable::assign(result, Self::uint16_constant(this, 0x7E00));
         CodeAssembler::goto(this as *mut CodeAssembler, done);
         Self::bind(this, is_not_nan);
-        TypedCodeAssemblerVariable::<Uint16T>::assign(
+        TypedCodeAssemblerVariable::assign(
             result,
             CodeAssembler::reinterpret_cast::<Uint16T>(
                 this as *mut CodeAssembler,
@@ -399,10 +388,10 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 CodeAssembler::word32_shr_word32_t_i32(
                     this as *mut CodeAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(sign),
+                    TNode::from_t_node_uint32_t(sign),
                     16,
                 ),
-                TNode::<Word32T>::from_t_node_uint16_t(TypedCodeAssemblerVariable::<Uint16T>::value(result)),
+                TNode::from_t_node_uint16_t(TypedCodeAssemblerVariable::value(result)),
             )
             .to_node_ptr(),
         )

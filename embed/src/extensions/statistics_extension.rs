@@ -40,7 +40,7 @@ unsafe extern "C" fn statistics_extension_vtable_get_native_function_template(
 pub static STATISTICS_EXTENSION_VTABLE: rt::Const<(rt::VTable<StatisticsExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StatisticsExtensionVtable {
             destroy: statistics_extension_vtable_destroy,
             delete: statistics_extension_vtable_delete,
@@ -57,12 +57,12 @@ impl StatisticsExtension {
         FunctionTemplate::make(
             isolate,
             Some(Self::get_counters_c),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,

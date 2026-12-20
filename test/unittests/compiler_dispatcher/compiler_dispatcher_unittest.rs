@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_platform::{
@@ -13,7 +14,6 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_primitive::ExternalOneByteStringResource;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::atomic::AtomicJobState;
 use crate::lib::memory::{
     Delete, UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest,
     UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest, UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest,
@@ -26,7 +26,7 @@ use crate::lib::memory::{
     UniquePtrLazyCompileDispatcherTestIdleTaskMultipleJobsTest,
     UniquePtrLazyCompileDispatcherTestIdleTaskNoIdleTimeTest,
     UniquePtrLazyCompileDispatcherTestIdleTaskSmallIdleTimeTest, UniquePtrLazyCompileDispatcherTestIsEnqueuedTest,
-    allocator, default_delete, eq_unique_ptr, make_shared, make_unique, shared_ptr, unique_ptr,
+    allocator, default_delete, eq_unique_ptr, make_shared_with_arg, make_unique, shared_ptr, unique_ptr,
 };
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
@@ -38,7 +38,7 @@ use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeConstants;
 use crate::src::common::globals::js_parameter_count;
-use crate::src::compiler_dispatcher::lazy_compile_dispatcher::{JobState, LazyCompileDispatcher, LazyCompileDispatcherJob};
+use crate::src::compiler_dispatcher::lazy_compile_dispatcher::{JobState, LazyCompileDispatcher};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagList, FlagValue, V8_FLAGS};
 use crate::src::flags::save_flags::SaveFlags;
@@ -98,11 +98,11 @@ impl LazyCompileDispatcherTestFlags {
             SaveFlags::destroy(p);
             rt::operator_delete(p as *mut rt::c_void);
         }
-        *SAVE_FLAGS.p() = std::ptr::null_mut::<SaveFlags>();
+        *SAVE_FLAGS.p() = ptr::null_mut();
     }
 }
 
-pub static SAVE_FLAGS: rt::Global<*mut SaveFlags> = rt::Global::new(std::ptr::null_mut::<SaveFlags>());
+pub static SAVE_FLAGS: rt::Global<*mut SaveFlags> = rt::Global::new(ptr::null_mut());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -134,14 +134,14 @@ impl LazyCompileDispatcherTest {
         isolate: *mut Isolate,
         shared: Handle<SharedFunctionInfo>,
     ) {
-        if LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::<SharedFunctionInfo>::from_handle(shared)) {
+        if LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::from_handle(shared)) {
             return;
         }
         LazyCompileDispatcher::enqueue(
             dispatcher,
             Isolate::main_thread_local_isolate(isolate),
             shared,
-            source_character_stream_for_shared(isolate, DirectHandle::<SharedFunctionInfo>::from_handle(shared)),
+            source_character_stream_for_shared(isolate, DirectHandle::from_handle(shared)),
         );
     }
 }
@@ -160,7 +160,7 @@ pub struct LazyCompileDispatcherTestVtable {
 pub static LAZY_COMPILE_DISPATCHER_TEST_VTABLE: rt::Const<(rt::VTable<LazyCompileDispatcherTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LazyCompileDispatcherTestVtable {
             destroy: LazyCompileDispatcherTest::destroy,
             delete: |p0| unsafe {
@@ -192,12 +192,10 @@ impl DeferredPostJob {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            job_task: unique_ptr::<JobTask, default_delete<JobTask>>::new(),
+            job_task: unique_ptr::new(),
             priority: TaskPriority::BestEffort,
-            deferred_handle: std::ptr::null_mut::<DeferredJobHandle>(),
-            real_handle: unique_ptr::<JobHandle, default_delete<JobHandle>>::from_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >()),
+            deferred_handle: ptr::null_mut(),
+            real_handle: unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             was_cancelled: false,
             do_post: false,
         }
@@ -226,13 +224,14 @@ impl DeferredJobHandle {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).owner.is_null() {
-            (*(*this).owner).deferred_handle = std::ptr::null_mut::<Self>();
+            (*(*this).owner).deferred_handle = ptr::null_mut();
         }
         JobHandle::destroy(this as *mut JobHandle);
     }
 
     #[inline]
     pub unsafe fn notify_concurrency_increase(this: *mut Self) {
+        // DCHECK(!was_cancelled());
         if !Self::real_handle(this).is_null() {
             JobHandle::notify_concurrency_increase(Self::real_handle(this));
         }
@@ -262,13 +261,16 @@ impl DeferredJobHandle {
     pub unsafe fn is_valid(this: *mut Self) -> bool { DeferredPostJob::handle_is_valid((*this).owner) }
 
     #[inline]
-    pub unsafe fn clear_owner(this: *mut Self) { (*this).owner = std::ptr::null_mut::<DeferredPostJob>(); }
+    pub unsafe fn clear_owner(this: *mut Self) { (*this).owner = ptr::null_mut(); }
 
     #[inline]
     pub unsafe fn real_handle(this: *mut Self) -> *mut JobHandle { (*(*this).owner).real_handle.get() }
 
     #[inline]
-    pub unsafe fn set_cancelled(this: *mut Self) { (*(*this).owner).was_cancelled = true; }
+    pub unsafe fn set_cancelled(this: *mut Self) {
+        // DCHECK(!was_cancelled());
+        (*(*this).owner).was_cancelled = true;
+    }
 }
 
 #[repr(C)]
@@ -289,7 +291,7 @@ pub struct DeferredJobHandleVtable {
 pub static DEFERRED_JOB_HANDLE_VTABLE: rt::Const<(rt::VTable<DeferredJobHandleVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredJobHandleVtable {
             destroy: DeferredJobHandle::destroy,
             delete: |p0| unsafe {
@@ -315,8 +317,8 @@ impl DeferredPostJob {
         if !(*this).deferred_handle.is_null() {
             DeferredJobHandle::clear_owner((*this).deferred_handle);
         }
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy::<(), (), ()>(&raw mut (*this).real_handle);
-        unique_ptr::<JobTask, default_delete<JobTask>>::destroy::<(), (), ()>(&raw mut (*this).job_task);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).real_handle);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).job_task);
     }
 
     #[inline]
@@ -326,45 +328,40 @@ impl DeferredPostJob {
         mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        unique_ptr::<JobTask, default_delete<JobTask>>::assign_move::<(), (), ()>(
-            &raw mut (*this).job_task,
-            &raw mut job_task,
-        );
+        // DCHECK_NULL(job_task);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).job_task, &raw mut job_task);
         (*this).priority = priority;
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::from_unique_ptr::<
-            unique_ptr<DeferredJobHandle, default_delete<DeferredJobHandle>>,
-            DeferredJobHandle,
-        >(&mut rt::scoped(make_unique_0_deferred_job_handle(this)).0)
+        unique_ptr::<JobHandle, default_delete<JobHandle>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_0_deferred_job_handle(this)).0,
+        )
     }
 
     #[inline]
     pub unsafe fn notify_concurrency_increase(this: *mut Self) { (*this).do_post = true; }
 
     #[inline]
-    pub unsafe fn is_pending(this: *mut Self) -> bool {
-        !eq_unique_ptr::<JobTask, default_delete<JobTask>>((*this).job_task, std::ptr::null_mut::<rt::c_void>())
-    }
+    pub unsafe fn is_pending(this: *mut Self) -> bool { !eq_unique_ptr((*this).job_task, ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn do_real_post_job(this: *mut Self, platform: *mut Platform) {
         if (*this).do_post {
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).real_handle,
                 &mut rt::scoped(Platform::post_job(
                     platform,
                     (*this).priority,
-                    unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut (*this).job_task),
+                    unique_ptr::new_move(&raw mut (*this).job_task),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_493_VALUE.p() }),
                 ))
                 .0,
             );
         } else {
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).real_handle,
                 &mut rt::scoped(Platform::create_job(
                     platform,
                     (*this).priority,
-                    unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut (*this).job_task),
+                    unique_ptr::new_move(&raw mut (*this).job_task),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_588_VALUE.p() }),
                 ))
                 .0,
@@ -382,10 +379,7 @@ impl DeferredPostJob {
         // job it posted, so clear the deferred handle to go back to relying on
         // was_cancelled for validity.
         JobHandle::join((*this).real_handle.arrow());
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_mutrtcvoid(
-            &raw mut (*this).real_handle,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid(&raw mut (*this).real_handle, ptr::null_mut());
     }
 
     #[inline]
@@ -464,14 +458,15 @@ impl MockForegroundTaskRunner {
         p2: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
+        rt::dcheck!(Self::idle_tasks_enabled(this));
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*(*this).platform).idle_task_mutex));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(eq_unique_ptr::<IdleTask, default_delete<IdleTask>>(
+                    assertion_result: AssertionResult::from_bool_2(eq_unique_ptr(
                         (*(*this).platform).idle_task,
-                        std::ptr::null_mut::<rt::c_void>()
+                        ptr::null_mut()
                     )),
                     expected_result: true
                 }
@@ -488,7 +483,7 @@ impl MockForegroundTaskRunner {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         309,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -504,10 +499,7 @@ impl MockForegroundTaskRunner {
                 return;
             }
         }
-        unique_ptr::<IdleTask, default_delete<IdleTask>>::assign_move::<(), (), ()>(
-            &raw mut (*(*this).platform).idle_task,
-            &raw mut task,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*(*this).platform).idle_task, &raw mut task);
     }
 
     #[inline]
@@ -541,8 +533,7 @@ impl MockPlatform {
         (*this).time = 0.0;
         (*this).time_step = 0.0;
         (*this).deferred_post_job = DeferredPostJob::new();
-        (*this).idle_task =
-            unique_ptr::<IdleTask, default_delete<IdleTask>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        (*this).idle_task = unique_ptr::from_mutrtcvoid(ptr::null_mut());
         Mutex::construct(&raw mut (*this).idle_task_mutex);
         (*this).tracing_controller = Platform::get_tracing_controller(V8::get_current_platform());
     }
@@ -555,7 +546,7 @@ impl MockPlatform {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DeferredPostJob::handle_is_valid(
+                        assertion_result: AssertionResult::from_bool_2(DeferredPostJob::handle_is_valid(
                             &raw mut (*this).deferred_post_job
                         )),
                         expected_result: false
@@ -575,7 +566,7 @@ impl MockPlatform {
                                 c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
                             ),
                             199,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -593,12 +584,12 @@ impl MockPlatform {
             let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).idle_task_mutex));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<unique_ptr<IdleTask, default_delete<IdleTask>>, *mut rt::c_void>(
+                EqHelper::compare::<_, *mut rt::c_void>(
                     &raw mut gtest_ar,
                     c"idle_task_".as_ptr(),
                     c"nullptr".as_ptr(),
                     &raw const (*this).idle_task,
-                    &std::ptr::null_mut::<rt::c_void>(),
+                    &ptr::null_mut::<rt::c_void>(),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -620,7 +611,7 @@ impl MockPlatform {
             }
         }
         Mutex::destroy(&raw mut (*this).idle_task_mutex);
-        unique_ptr::<IdleTask, default_delete<IdleTask>>::destroy::<(), (), ()>(&raw mut (*this).idle_task);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).idle_task);
         DeferredPostJob::destroy(&raw mut (*this).deferred_post_job);
         Platform::destroy(this as *mut Platform);
     }
@@ -637,8 +628,8 @@ impl MockPlatform {
         isolate: *mut v8_isolate::Isolate,
         priority: TaskPriority,
     ) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::from_shared_ptr::<MockForegroundTaskRunner>(
-            &mut rt::scoped(make_shared::<*mut Self, MockForegroundTaskRunner, *mut Self>(this)).0,
+        <shared_ptr<TaskRunner>>::from_shared_ptr(
+            &mut rt::scoped(make_shared_with_arg::<MockForegroundTaskRunner, _, _>(this)).0,
         )
     }
 
@@ -679,7 +670,7 @@ impl MockPlatform {
         DeferredPostJob::create_job(
             &raw mut (*this).deferred_post_job,
             priority,
-            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
+            unique_ptr::new_move(&raw mut job_task),
         )
     }
 
@@ -703,7 +694,7 @@ impl MockPlatform {
         rt::scoped!(unique_ptr<IdleTask, default_delete<IdleTask>>, task = unique_ptr::<IdleTask, default_delete<IdleTask>>::new());
         {
             let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).idle_task_mutex));
-            unique_ptr::<IdleTask, default_delete<IdleTask>>::swap(&raw mut task, &raw mut (*this).idle_task);
+            unique_ptr::swap(&raw mut task, &raw mut (*this).idle_task);
         }
         IdleTask::run(task.arrow(), deadline_in_seconds);
     }
@@ -711,7 +702,7 @@ impl MockPlatform {
     #[inline]
     pub unsafe fn idle_task_pending(this: *mut Self) -> bool {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).idle_task_mutex));
-        !eq_unique_ptr::<IdleTask, default_delete<IdleTask>>((*this).idle_task, std::ptr::null_mut::<rt::c_void>())
+        !eq_unique_ptr((*this).idle_task, ptr::null_mut())
     }
 
     #[inline]
@@ -738,14 +729,10 @@ impl MockPlatform {
     #[inline]
     pub unsafe fn clear_idle_task(this: *mut Self) {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).idle_task_mutex));
-        rt::check!(
-            !eq_unique_ptr::<IdleTask, default_delete<IdleTask>>((*this).idle_task, std::ptr::null_mut::<rt::c_void>()),
-            v8_fatal,
-            c"(idle_task_) != nullptr"
-        );
+        rt::check!(!eq_unique_ptr((*this).idle_task, ptr::null_mut()), v8_fatal, c"(idle_task_) != nullptr");
         unique_ptr::<IdleTask, default_delete<IdleTask>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).idle_task,
-            std::ptr::null_mut::<IdleTask>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -758,7 +745,7 @@ impl MockForegroundTaskRunner {
 pub static MOCK_FOREGROUND_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<MockForegroundTaskRunnerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockForegroundTaskRunnerVtable {
             idle_tasks_enabled: MockForegroundTaskRunner::idle_tasks_enabled,
             non_nestable_tasks_enabled: MockForegroundTaskRunner::non_nestable_tasks_enabled,
@@ -830,7 +817,7 @@ impl rt::Destroy for MockPlatform {
 
 pub static MOCK_PLATFORM_VTABLE: rt::Const<(rt::VTable<MockPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockPlatformVtable {
         destroy: MockPlatform::destroy,
         delete: |p0| unsafe {
@@ -895,7 +882,7 @@ impl LazyCompileDispatcherTestConstructTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
         LazyCompileDispatcher::abort_all(dispatcher);
@@ -906,7 +893,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Construct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 338)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 338), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 338), UniquePtrLazyCompileDispatcherTestConstructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestConstructTest>, UniquePtrLazyCompileDispatcherTestConstructTest>(TestFactoryImpl::<LazyCompileDispatcherTestConstructTest>::new_lazy_compile_dispatcher_test_construct_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Construct".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 338)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 338), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 338), UniquePtrLazyCompileDispatcherTestConstructTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestConstructTest>(TestFactoryImpl::<LazyCompileDispatcherTestConstructTest>::new_lazy_compile_dispatcher_test_construct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -938,7 +925,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_CONSTRUCT_TEST_VTABLE: rt::Const<(
     rt::VTable<LazyCompileDispatcherTestConstructTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestConstructTestVtable {
         destroy: LazyCompileDispatcherTestConstructTest::destroy,
         delete: |p0| unsafe {
@@ -965,18 +952,16 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -994,7 +979,7 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         350,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1014,9 +999,9 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -1033,7 +1018,7 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         351,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1058,9 +1043,9 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: true
                 }
@@ -1077,7 +1062,7 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         355,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1098,9 +1083,9 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -1117,7 +1102,7 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         358,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1137,7 +1122,7 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -1153,7 +1138,7 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         360,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1173,7 +1158,7 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -1189,7 +1174,7 @@ impl LazyCompileDispatcherTestIsEnqueuedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         361,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1212,7 +1197,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_lazy_compile_dispatcher_test_is_enqueued_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsEnqueued".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 344)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 344), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 344), UniquePtrLazyCompileDispatcherTestIsEnqueuedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestIsEnqueuedTest>, UniquePtrLazyCompileDispatcherTestIsEnqueuedTest>(TestFactoryImpl::<LazyCompileDispatcherTestIsEnqueuedTest>::new_lazy_compile_dispatcher_test_is_enqueued_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsEnqueued".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 344)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 344), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 344), UniquePtrLazyCompileDispatcherTestIsEnqueuedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIsEnqueuedTest>(TestFactoryImpl::<LazyCompileDispatcherTestIsEnqueuedTest>::new_lazy_compile_dispatcher_test_is_enqueued_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1244,7 +1229,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_VTABLE: rt::Const<(
     rt::VTable<LazyCompileDispatcherTestIsEnqueuedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIsEnqueuedTestVtable {
         destroy: LazyCompileDispatcherTestIsEnqueuedTest::destroy,
         delete: |p0| unsafe {
@@ -1271,18 +1256,16 @@ impl LazyCompileDispatcherTestFinishNowTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -1300,7 +1283,7 @@ impl LazyCompileDispatcherTestFinishNowTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         370,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1325,9 +1308,9 @@ impl LazyCompileDispatcherTestFinishNowTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::finish_now(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::finish_now(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: true
                 }
@@ -1344,7 +1327,7 @@ impl LazyCompileDispatcherTestFinishNowTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         374,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1365,9 +1348,9 @@ impl LazyCompileDispatcherTestFinishNowTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -1384,7 +1367,7 @@ impl LazyCompileDispatcherTestFinishNowTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         376,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1404,7 +1387,7 @@ impl LazyCompileDispatcherTestFinishNowTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -1422,7 +1405,7 @@ impl LazyCompileDispatcherTestFinishNowTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         377,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1442,7 +1425,7 @@ impl LazyCompileDispatcherTestFinishNowTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -1458,7 +1441,7 @@ impl LazyCompileDispatcherTestFinishNowTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         379,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1482,7 +1465,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_lazy_compile_dispatcher_test_finish_now_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinishNow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 364)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 364), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 364), UniquePtrLazyCompileDispatcherTestFinishNowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestFinishNowTest>, UniquePtrLazyCompileDispatcherTestFinishNowTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowTest>::new_lazy_compile_dispatcher_test_finish_now_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinishNow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 364)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 364), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 364), UniquePtrLazyCompileDispatcherTestFinishNowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowTest>::new_lazy_compile_dispatcher_test_finish_now_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1514,7 +1497,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_VTABLE: rt::Const<(
     rt::VTable<LazyCompileDispatcherTestFinishNowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestFinishNowTestVtable {
         destroy: LazyCompileDispatcherTestFinishNowTest::destroy,
         delete: |p0| unsafe {
@@ -1541,18 +1524,16 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -1570,7 +1551,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         389,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1590,7 +1571,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -1606,7 +1587,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         390,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1631,7 +1612,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -1647,7 +1628,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         393,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1671,7 +1652,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -1689,7 +1670,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         400,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1709,7 +1690,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -1725,7 +1706,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         401,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1746,9 +1727,9 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -1765,7 +1746,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         404,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1785,7 +1766,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -1803,7 +1784,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         405,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1823,7 +1804,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -1839,7 +1820,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         406,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1859,7 +1840,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -1875,7 +1856,7 @@ impl LazyCompileDispatcherTestCompileAndFinalizeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         407,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1900,7 +1881,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_lazy_compile_dispatcher_test_compile_and_finalize_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileAndFinalize".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 383)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 383), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 383), UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestCompileAndFinalizeTest>, UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileAndFinalizeTest>::new_lazy_compile_dispatcher_test_compile_and_finalize_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileAndFinalize".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 383)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 383), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 383), UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileAndFinalizeTest>::new_lazy_compile_dispatcher_test_compile_and_finalize_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1932,7 +1913,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_VTABLE: rt::Co
     rt::VTable<LazyCompileDispatcherTestCompileAndFinalizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestCompileAndFinalizeTestVtable {
         destroy: LazyCompileDispatcherTestCompileAndFinalizeTest::destroy,
         delete: |p0| unsafe {
@@ -1959,18 +1940,16 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -1988,7 +1967,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         417,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2008,7 +1987,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -2024,7 +2003,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         418,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2047,13 +2026,11 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2077,13 +2054,11 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2109,13 +2084,11 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
         MockPlatform::run_job_tasks_and_block(platform, V8::get_current_platform());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2139,13 +2112,11 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2169,13 +2140,13 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AtomicJobState, JobState>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+                    DirectHandle::from_handle(shared),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -2204,7 +2175,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -2220,7 +2191,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         436,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2242,9 +2213,9 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: true
                 }
@@ -2261,7 +2232,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         441,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2281,7 +2252,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -2299,7 +2270,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         442,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2319,7 +2290,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -2335,7 +2306,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         443,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2354,13 +2325,11 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
         // Job should be ready to finalize.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2384,13 +2353,13 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AtomicJobState, JobState>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+                    DirectHandle::from_handle(shared),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -2421,9 +2390,9 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -2440,7 +2409,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         455,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2460,7 +2429,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -2478,7 +2447,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         456,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2498,7 +2467,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -2514,7 +2483,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         457,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2534,7 +2503,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -2550,7 +2519,7 @@ impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         458,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2575,7 +2544,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_TEST_INFO: r
 
 pub unsafe fn start_lazy_compile_dispatcher_test_idle_task_no_idle_time_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskNoIdleTime".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 411)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 411), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 411), UniquePtrLazyCompileDispatcherTestIdleTaskNoIdleTimeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestIdleTaskNoIdleTimeTest>, UniquePtrLazyCompileDispatcherTestIdleTaskNoIdleTimeTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskNoIdleTimeTest>::new_lazy_compile_dispatcher_test_idle_task_no_idle_time_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskNoIdleTime".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 411)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 411), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 411), UniquePtrLazyCompileDispatcherTestIdleTaskNoIdleTimeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskNoIdleTimeTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskNoIdleTimeTest>::new_lazy_compile_dispatcher_test_idle_task_no_idle_time_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2607,7 +2576,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_VTABLE: rt::
     rt::VTable<LazyCompileDispatcherTestIdleTaskNoIdleTimeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIdleTaskNoIdleTimeTestVtable {
         destroy: LazyCompileDispatcherTestIdleTaskNoIdleTimeTest::destroy,
         delete: |p0| unsafe {
@@ -2634,18 +2603,16 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared_1 = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared_1 =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: false
@@ -2663,7 +2630,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         468,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2679,15 +2646,13 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                 return;
             }
         }
-        let shared_2 = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared_2 =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: false
@@ -2705,7 +2670,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         471,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2733,13 +2698,11 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2763,13 +2726,11 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2795,13 +2756,11 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         MockPlatform::run_job_tasks_and_block(platform, V8::get_current_platform());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2825,13 +2784,11 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2855,13 +2812,13 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AtomicJobState, JobState>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared_1),
+                    DirectHandle::from_handle(shared_1),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -2888,13 +2845,13 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AtomicJobState, JobState>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared_2),
+                    DirectHandle::from_handle(shared_2),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -2923,7 +2880,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -2939,7 +2896,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         495,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2960,13 +2917,11 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         MockPlatform::run_idle_task(platform, 2.0, 1.0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2990,13 +2945,11 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3018,16 +2971,16 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                 return;
             }
         }
-        if LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::<SharedFunctionInfo>::from_handle(shared_1)) {
+        if LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::from_handle(shared_1)) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AtomicJobState, JobState>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
                     c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                     &raw const (*LazyCompileDispatcher::get_job_for(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_1),
+                        DirectHandle::from_handle(shared_1),
                         &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                     ))
                     .state,
@@ -3055,13 +3008,13 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
         } else {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AtomicJobState, JobState>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
                     c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                     &raw const (*LazyCompileDispatcher::get_job_for(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_2),
+                        DirectHandle::from_handle(shared_2),
                         &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                     ))
                     .state,
@@ -3093,14 +3046,8 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                 &raw mut gtest_ar,
                 c"dispatcher.IsEnqueued(shared_1)".as_ptr(),
                 c"dispatcher.IsEnqueued(shared_2)".as_ptr(),
-                &LazyCompileDispatcher::is_enqueued(
-                    dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared_1),
-                ),
-                &LazyCompileDispatcher::is_enqueued(
-                    dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared_2),
-                ),
+                &LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::from_handle(shared_1)),
+                &LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::from_handle(shared_2)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3153,7 +3100,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -3169,7 +3116,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         518,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3191,9 +3138,9 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_1)
+                        DirectHandle::from_handle(shared_1)
                     )),
                     expected_result: false
                 }
@@ -3210,7 +3157,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         523,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3230,9 +3177,9 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_2)
+                        DirectHandle::from_handle(shared_2)
                     )),
                     expected_result: false
                 }
@@ -3249,7 +3196,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         524,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3269,7 +3216,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: true
@@ -3287,7 +3234,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         525,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3307,7 +3254,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: true
@@ -3325,7 +3272,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         526,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3345,7 +3292,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -3361,7 +3308,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         527,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3381,7 +3328,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -3397,7 +3344,7 @@ impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         528,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3422,7 +3369,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_TEST_INFO
 
 pub unsafe fn start_lazy_compile_dispatcher_test_idle_task_small_idle_time_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskSmallIdleTime".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 462)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 462), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 462), UniquePtrLazyCompileDispatcherTestIdleTaskSmallIdleTimeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>, UniquePtrLazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>::new_lazy_compile_dispatcher_test_idle_task_small_idle_time_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskSmallIdleTime".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 462)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 462), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 462), UniquePtrLazyCompileDispatcherTestIdleTaskSmallIdleTimeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>::new_lazy_compile_dispatcher_test_idle_task_small_idle_time_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3455,7 +3402,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_VTABLE: r
     rt::VTable<LazyCompileDispatcherTestIdleTaskSmallIdleTimeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIdleTaskSmallIdleTimeTestVtable {
         destroy: LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest::destroy,
         delete: |p0| unsafe {
@@ -3485,7 +3432,7 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
                 50
             )
         );
-        rt::scoped!(string, raw_script = string::with_s(c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, raw_script = string::with_value(c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator<i8>)));
         for _ in 0..1000i32 {
             // Alternate + and - to avoid n-ary operation nodes.
             string::add_assign_2(&raw mut raw_script, c"'x' + 'x' - ".as_ptr());
@@ -3494,8 +3441,8 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
         let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
-                string::c_str(&raw const raw_script),
-                rt::strlen(string::c_str(&raw const raw_script)),
+                string::c_str_i8(&raw const raw_script),
+                rt::strlen(string::c_str_i8(&raw const raw_script)),
                 js_parameter_count(1) as u16,
             ),
         );
@@ -3504,7 +3451,7 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -3522,7 +3469,7 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         546,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3550,9 +3497,9 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -3569,7 +3516,7 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         554,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3589,7 +3536,7 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -3607,7 +3554,7 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         555,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3627,7 +3574,7 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Isolate::has_exception(TestWithIsolate::i_isolate(
+                    assertion_result: AssertionResult::from_bool_2(Isolate::has_exception(TestWithIsolate::i_isolate(
                         this as *const TestWithIsolate
                     ))),
                     expected_result: false
@@ -3645,7 +3592,7 @@ impl LazyCompileDispatcherTestIdleTaskExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         556,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3670,7 +3617,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_lazy_compile_dispatcher_test_idle_task_exception_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 532)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 532), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 532), UniquePtrLazyCompileDispatcherTestIdleTaskExceptionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestIdleTaskExceptionTest>, UniquePtrLazyCompileDispatcherTestIdleTaskExceptionTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskExceptionTest>::new_lazy_compile_dispatcher_test_idle_task_exception_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 532)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 532), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 532), UniquePtrLazyCompileDispatcherTestIdleTaskExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskExceptionTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskExceptionTest>::new_lazy_compile_dispatcher_test_idle_task_exception_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3702,7 +3649,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_VTABLE: rt::Con
     rt::VTable<LazyCompileDispatcherTestIdleTaskExceptionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIdleTaskExceptionTestVtable {
         destroy: LazyCompileDispatcherTestIdleTaskExceptionTest::destroy,
         delete: |p0| unsafe {
@@ -3729,18 +3676,16 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -3758,7 +3703,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         566,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3783,9 +3728,9 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: true
                 }
@@ -3802,7 +3747,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         570,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3822,7 +3767,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -3840,7 +3785,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         571,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3858,13 +3803,11 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3888,13 +3831,11 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3924,7 +3865,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+                    DirectHandle::from_handle(shared),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -3953,7 +3894,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -3969,7 +3910,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         578,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3991,9 +3932,9 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::finish_now(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::finish_now(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: true
                 }
@@ -4010,7 +3951,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         583,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4031,9 +3972,9 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -4050,7 +3991,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         585,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4070,7 +4011,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -4088,7 +4029,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         587,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4111,7 +4052,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -4127,7 +4068,7 @@ impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         589,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4152,40 +4093,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_TEST_IN
 
 pub unsafe fn start_lazy_compile_dispatcher_test_finish_now_with_worker_task_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FinishNowWithWorkerTask".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                560,
-            ))
-            .0,
-            get_type_id_lazy_compile_dispatcher_test(),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                560,
-            ),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                560,
-            ),
-            UniquePtrLazyCompileDispatcherTestFinishNowWithWorkerTaskTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LazyCompileDispatcherTestFinishNowWithWorkerTaskTest>,
-                    UniquePtrLazyCompileDispatcherTestFinishNowWithWorkerTaskTest,
-                >(TestFactoryImpl::<
-                    LazyCompileDispatcherTestFinishNowWithWorkerTaskTest,
-                >::new_lazy_compile_dispatcher_test_finish_now_with_worker_task_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinishNowWithWorkerTask".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 560)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 560), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 560), UniquePtrLazyCompileDispatcherTestFinishNowWithWorkerTaskTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowWithWorkerTaskTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowWithWorkerTaskTest>::new_lazy_compile_dispatcher_test_finish_now_with_worker_task_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4219,7 +4127,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_VTABLE:
     rt::VTable<LazyCompileDispatcherTestFinishNowWithWorkerTaskTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestFinishNowWithWorkerTaskTestVtable {
         destroy: LazyCompileDispatcherTestFinishNowWithWorkerTaskTest::destroy,
         delete: |p0| unsafe {
@@ -4246,18 +4154,16 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared_1 = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared_1 =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: false
@@ -4275,7 +4181,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         599,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4291,15 +4197,13 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                 return;
             }
         }
-        let shared_2 = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared_2 =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: false
@@ -4317,7 +4221,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         602,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4347,9 +4251,9 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_1)
+                        DirectHandle::from_handle(shared_1)
                     )),
                     expected_result: true
                 }
@@ -4366,7 +4270,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         607,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4386,9 +4290,9 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_2)
+                        DirectHandle::from_handle(shared_2)
                     )),
                     expected_result: true
                 }
@@ -4405,7 +4309,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         608,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4428,9 +4332,9 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_1)
+                        DirectHandle::from_handle(shared_1)
                     )),
                     expected_result: false
                 }
@@ -4447,7 +4351,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         614,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4467,9 +4371,9 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_2)
+                        DirectHandle::from_handle(shared_2)
                     )),
                     expected_result: false
                 }
@@ -4486,7 +4390,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         615,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4506,7 +4410,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: true
@@ -4524,7 +4428,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         616,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4544,7 +4448,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: true
@@ -4562,7 +4466,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         617,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4582,7 +4486,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -4598,7 +4502,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         618,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4618,7 +4522,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -4634,7 +4538,7 @@ impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         619,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4659,7 +4563,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_TEST_INFO: 
 
 pub unsafe fn start_lazy_compile_dispatcher_test_idle_task_multiple_jobs_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskMultipleJobs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 593)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 593), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 593), UniquePtrLazyCompileDispatcherTestIdleTaskMultipleJobsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestIdleTaskMultipleJobsTest>, UniquePtrLazyCompileDispatcherTestIdleTaskMultipleJobsTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskMultipleJobsTest>::new_lazy_compile_dispatcher_test_idle_task_multiple_jobs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskMultipleJobs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 593)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 593), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 593), UniquePtrLazyCompileDispatcherTestIdleTaskMultipleJobsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskMultipleJobsTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskMultipleJobsTest>::new_lazy_compile_dispatcher_test_idle_task_multiple_jobs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4691,7 +4595,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_VTABLE: rt:
     rt::VTable<LazyCompileDispatcherTestIdleTaskMultipleJobsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIdleTaskMultipleJobsTestVtable {
         destroy: LazyCompileDispatcherTestIdleTaskMultipleJobsTest::destroy,
         delete: |p0| unsafe {
@@ -4721,7 +4625,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
                 50
             )
         );
-        rt::scoped!(string, raw_script = string::with_s(c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, raw_script = string::with_value(c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator<i8>)));
         for _ in 0..1000i32 {
             // Alternate + and - to avoid n-ary operation nodes.
             string::add_assign_2(&raw mut raw_script, c"'x' + 'x' - ".as_ptr());
@@ -4730,8 +4634,8 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
         let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
-                string::c_str(&raw const raw_script),
-                rt::strlen(string::c_str(&raw const raw_script)),
+                string::c_str_i8(&raw const raw_script),
+                rt::strlen(string::c_str_i8(&raw const raw_script)),
                 js_parameter_count(1) as u16,
             ),
         );
@@ -4740,7 +4644,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -4758,7 +4662,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         637,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4783,9 +4687,9 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::finish_now(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::finish_now(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -4802,7 +4706,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         641,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4822,9 +4726,9 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -4841,7 +4745,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         643,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4861,7 +4765,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -4879,7 +4783,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         644,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4899,7 +4803,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Isolate::has_exception(TestWithIsolate::i_isolate(
+                    assertion_result: AssertionResult::from_bool_2(Isolate::has_exception(TestWithIsolate::i_isolate(
                         this as *const TestWithIsolate
                     ))),
                     expected_result: true
@@ -4917,7 +4821,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         645,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4938,7 +4842,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -4954,7 +4858,7 @@ impl LazyCompileDispatcherTestFinishNowExceptionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         648,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4979,7 +4883,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_lazy_compile_dispatcher_test_finish_now_exception_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinishNowException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 623)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 623), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 623), UniquePtrLazyCompileDispatcherTestFinishNowExceptionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestFinishNowExceptionTest>, UniquePtrLazyCompileDispatcherTestFinishNowExceptionTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowExceptionTest>::new_lazy_compile_dispatcher_test_finish_now_exception_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinishNowException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 623)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 623), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 623), UniquePtrLazyCompileDispatcherTestFinishNowExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowExceptionTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowExceptionTest>::new_lazy_compile_dispatcher_test_finish_now_exception_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5011,7 +4915,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_VTABLE: rt::Co
     rt::VTable<LazyCompileDispatcherTestFinishNowExceptionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestFinishNowExceptionTestVtable {
         destroy: LazyCompileDispatcherTestFinishNowExceptionTest::destroy,
         delete: |p0| unsafe {
@@ -5038,18 +4942,16 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -5067,7 +4969,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         658,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5092,7 +4994,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -5110,7 +5012,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         662,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5128,13 +5030,11 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5158,13 +5058,11 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5194,7 +5092,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+                    DirectHandle::from_handle(shared),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -5223,7 +5121,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -5239,7 +5137,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         669,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5255,13 +5153,13 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
                 return;
             }
         }
-        LazyCompileDispatcher::abort_job(dispatcher, DirectHandle::<SharedFunctionInfo>::from_handle(shared));
+        LazyCompileDispatcher::abort_job(dispatcher, DirectHandle::from_handle(shared));
         // Aborting removes the job from the queue.
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -5279,7 +5177,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         674,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5299,7 +5197,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -5315,7 +5213,7 @@ impl LazyCompileDispatcherTestAbortJobNotStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         675,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5340,7 +5238,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_TEST_INFO: rt
 
 pub unsafe fn start_lazy_compile_dispatcher_test_abort_job_not_started_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AbortJobNotStarted".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 652), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 652), UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LazyCompileDispatcherTestAbortJobNotStartedTest>, UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest>(TestFactoryImpl::<LazyCompileDispatcherTestAbortJobNotStartedTest>::new_lazy_compile_dispatcher_test_abort_job_not_started_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AbortJobNotStarted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 652), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 652), UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest>(TestFactoryImpl::<LazyCompileDispatcherTestAbortJobNotStartedTest>::new_lazy_compile_dispatcher_test_abort_job_not_started_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5372,7 +5270,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_VTABLE: rt::C
     rt::VTable<LazyCompileDispatcherTestAbortJobNotStartedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestAbortJobNotStartedTestVtable {
         destroy: LazyCompileDispatcherTestAbortJobNotStartedTest::destroy,
         delete: |p0| unsafe {
@@ -5399,18 +5297,16 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -5428,7 +5324,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         685,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5453,7 +5349,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -5471,7 +5367,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         689,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5489,13 +5385,11 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5519,13 +5413,11 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5555,7 +5447,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+                    DirectHandle::from_handle(shared),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -5584,7 +5476,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -5600,7 +5492,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         696,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5619,16 +5511,13 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
         // Have dispatcher block on the background thread when running the job.
         {
             let _lock = rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex));
-            AtomicValue::<bool>::set_value::<AtomicValueCastHelper<bool>>(
-                &raw mut (*dispatcher).block_for_testing,
-                true,
-            );
+            AtomicValue::set_value::<AtomicValueCastHelper<bool>>(&raw mut (*dispatcher).block_for_testing, true);
         }
         // Start background thread and wait until it is about to run the job.
         MockPlatform::run_job_tasks(platform, V8::get_current_platform());
-        while AtomicValue::<bool>::value_2(&raw const (*dispatcher).block_for_testing) {}
+        while AtomicValue::value_2(&raw const (*dispatcher).block_for_testing) {}
         // Now abort while dispatcher is in the middle of running the job.
-        LazyCompileDispatcher::abort_job(dispatcher, DirectHandle::<SharedFunctionInfo>::from_handle(shared));
+        LazyCompileDispatcher::abort_job(dispatcher, DirectHandle::from_handle(shared));
         // Unblock background thread, and wait for job to complete.
         {
             let _lock = rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex));
@@ -5640,7 +5529,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -5658,7 +5547,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         720,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5676,13 +5565,11 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5706,13 +5593,11 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5736,13 +5621,13 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AtomicJobState, JobState>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
                 c"LazyCompileDispatcher::Job::State::kAborted".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+                    DirectHandle::from_handle(shared),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -5771,7 +5656,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -5787,7 +5672,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         727,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5807,7 +5692,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -5823,7 +5708,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         728,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5846,7 +5731,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -5864,7 +5749,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         734,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5884,7 +5769,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -5900,7 +5785,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         735,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5920,7 +5805,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -5936,7 +5821,7 @@ impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         736,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5961,40 +5846,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_TEST_INFO
 
 pub unsafe fn start_lazy_compile_dispatcher_test_abort_job_already_started_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AbortJobAlreadyStarted".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                679,
-            ))
-            .0,
-            get_type_id_lazy_compile_dispatcher_test(),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                679,
-            ),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                679,
-            ),
-            UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LazyCompileDispatcherTestAbortJobAlreadyStartedTest>,
-                    UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest,
-                >(TestFactoryImpl::<
-                    LazyCompileDispatcherTestAbortJobAlreadyStartedTest,
-                >::new_lazy_compile_dispatcher_test_abort_job_already_started_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AbortJobAlreadyStarted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 679)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 679), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 679), UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest>(TestFactoryImpl::<LazyCompileDispatcherTestAbortJobAlreadyStartedTest>::new_lazy_compile_dispatcher_test_abort_job_already_started_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6028,7 +5880,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_VTABLE: r
     rt::VTable<LazyCompileDispatcherTestAbortJobAlreadyStartedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestAbortJobAlreadyStartedTestVtable {
         destroy: LazyCompileDispatcherTestAbortJobAlreadyStartedTest::destroy,
         delete: |p0| unsafe {
@@ -6061,7 +5913,7 @@ impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
             this as *mut TestWithNativeContext,
             script as *mut ExternalOneByteStringResource,
         );
-        let shared = Handle::<SharedFunctionInfo>::with_object(
+        let shared = Handle::with_object(
             JSFunction::shared(f.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
@@ -6069,7 +5921,7 @@ impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -6087,7 +5939,7 @@ impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         750,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6115,7 +5967,7 @@ impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -6133,7 +5985,7 @@ impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         757,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6153,9 +6005,9 @@ impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared)
+                        DirectHandle::from_handle(shared)
                     )),
                     expected_result: false
                 }
@@ -6172,7 +6024,7 @@ impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         758,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6196,42 +6048,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TES
 
 pub unsafe fn start_lazy_compile_dispatcher_test_compile_lazy_finishes_dispatcher_job_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CompileLazyFinishesDispatcherJob".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                740,
-            ))
-            .0,
-            get_type_id_lazy_compile_dispatcher_test(),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                740,
-            ),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                740,
-            ),
-            UniquePtrLazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest>,
-                        UniquePtrLazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest,
-                    >(TestFactoryImpl::<
-                        LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest,
-                    >::new_lazy_compile_dispatcher_test_compile_lazy_finishes_dispatcher_job_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileLazyFinishesDispatcherJob".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 740)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 740), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 740), UniquePtrLazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest>::new_lazy_compile_dispatcher_test_compile_lazy_finishes_dispatcher_job_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6268,7 +6085,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TES
     rt::VTable<LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTestVtable {
         destroy: LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest::destroy,
         delete: |p0| unsafe {
@@ -6301,7 +6118,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             this as *mut TestWithNativeContext,
             source_2 as *mut ExternalOneByteStringResource,
         );
-        let shared_2 = Handle::<SharedFunctionInfo>::with_object(
+        let shared_2 = Handle::with_object(
             JSFunction::shared(lazy2.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
@@ -6309,7 +6126,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: false
@@ -6327,7 +6144,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         771,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6351,7 +6168,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             this as *mut TestWithNativeContext,
             source_1 as *mut ExternalOneByteStringResource,
         );
-        let shared_1 = Handle::<SharedFunctionInfo>::with_object(
+        let shared_1 = Handle::with_object(
             JSFunction::shared(lazy1.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
@@ -6359,7 +6176,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: false
@@ -6377,7 +6194,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         778,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6407,9 +6224,9 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_1)
+                        DirectHandle::from_handle(shared_1)
                     )),
                     expected_result: true
                 }
@@ -6426,7 +6243,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         783,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6446,9 +6263,9 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_2)
+                        DirectHandle::from_handle(shared_2)
                     )),
                     expected_result: true
                 }
@@ -6465,7 +6282,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         784,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6486,7 +6303,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: true
@@ -6504,7 +6321,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         787,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6524,7 +6341,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: true
@@ -6542,7 +6359,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         788,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6562,9 +6379,9 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_1)
+                        DirectHandle::from_handle(shared_1)
                     )),
                     expected_result: false
                 }
@@ -6581,7 +6398,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         789,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6601,9 +6418,9 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_2)
+                        DirectHandle::from_handle(shared_2)
                     )),
                     expected_result: false
                 }
@@ -6620,7 +6437,7 @@ impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         790,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6644,42 +6461,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TE
 
 pub unsafe fn start_lazy_compile_dispatcher_test_compile_lazy2_finishes_dispatcher_job_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CompileLazy2FinishesDispatcherJob".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                761,
-            ))
-            .0,
-            get_type_id_lazy_compile_dispatcher_test(),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                761,
-            ),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                761,
-            ),
-            UniquePtrLazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest>,
-                        UniquePtrLazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest,
-                    >(TestFactoryImpl::<
-                        LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest,
-                    >::new_lazy_compile_dispatcher_test_compile_lazy2_finishes_dispatcher_job_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileLazy2FinishesDispatcherJob".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 761)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 761), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 761), UniquePtrLazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest>::new_lazy_compile_dispatcher_test_compile_lazy2_finishes_dispatcher_job_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6719,7 +6501,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TE
     rt::VTable<LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTestVtable {
         destroy: LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest::destroy,
         delete: |p0| unsafe {
@@ -6746,18 +6528,16 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             dispatcher = LazyCompileDispatcher::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 platform as *mut Platform,
-                V8_FLAGS.stack_size.to_i32() as usize
+                V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared_1 = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared_1 =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: false
@@ -6775,7 +6555,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         799,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6791,15 +6571,13 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                 return;
             }
         }
-        let shared_2 = create_shared_function_info(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ScriptResource>(),
-        );
+        let shared_2 =
+            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: false
@@ -6817,7 +6595,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         803,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6845,13 +6623,11 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6875,13 +6651,11 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6911,7 +6685,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared_1),
+                    DirectHandle::from_handle(shared_1),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -6944,7 +6718,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared_2),
+                    DirectHandle::from_handle(shared_2),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -6973,9 +6747,9 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_1)
+                        DirectHandle::from_handle(shared_1)
                     )),
                     expected_result: true
                 }
@@ -6992,7 +6766,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         821,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7012,9 +6786,9 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_2)
+                        DirectHandle::from_handle(shared_2)
                     )),
                     expected_result: true
                 }
@@ -7031,7 +6805,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         822,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7051,7 +6825,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: false
@@ -7069,7 +6843,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         823,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7089,7 +6863,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: false
@@ -7107,7 +6881,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         824,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7127,7 +6901,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -7143,7 +6917,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         825,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7163,7 +6937,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -7179,7 +6953,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         826,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7200,7 +6974,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: true
                 }
             );
@@ -7216,7 +6990,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         830,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7236,7 +7010,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::job_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -7252,7 +7026,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         831,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7270,13 +7044,11 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.pending_background_jobs_.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).pending_background_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).pending_background_jobs),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7300,13 +7072,11 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"dispatcher.finalizable_jobs_.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &vector::<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>::size(
-                    &raw const (*dispatcher).finalizable_jobs,
-                ),
+                &vector::size(&raw const (*dispatcher).finalizable_jobs),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7330,13 +7100,13 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AtomicJobState, JobState>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared_1),
+                    DirectHandle::from_handle(shared_1),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -7363,13 +7133,13 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AtomicJobState, JobState>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
                 c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
                 &raw const (*LazyCompileDispatcher::get_job_for(
                     dispatcher,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(shared_2),
+                    DirectHandle::from_handle(shared_2),
                     &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
                 ))
                 .state,
@@ -7400,9 +7170,9 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_1)
+                        DirectHandle::from_handle(shared_1)
                     )),
                     expected_result: false
                 }
@@ -7419,7 +7189,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         847,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7439,9 +7209,9 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LazyCompileDispatcher::is_enqueued(
+                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
                         dispatcher,
-                        DirectHandle::<SharedFunctionInfo>::from_handle(shared_2)
+                        DirectHandle::from_handle(shared_2)
                     )),
                     expected_result: false
                 }
@@ -7458,7 +7228,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         848,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7478,7 +7248,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_1.arrow().arrow()
                     )),
                     expected_result: true
@@ -7496,7 +7266,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         849,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7516,7 +7286,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared_2.arrow().arrow()
                     )),
                     expected_result: true
@@ -7534,7 +7304,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         850,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7554,7 +7324,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::idle_task_pending(platform)),
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
                     expected_result: false
                 }
             );
@@ -7570,7 +7340,7 @@ impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
                         851,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7595,42 +7365,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TE
 
 pub unsafe fn start_lazy_compile_dispatcher_test_compile_multiple_on_background_thread_test_test_info() {
     *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CompileMultipleOnBackgroundThread".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                793,
-            ))
-            .0,
-            get_type_id_lazy_compile_dispatcher_test(),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                793,
-            ),
-            SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(
-                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                793,
-            ),
-            UniquePtrLazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest>,
-                        UniquePtrLazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest,
-                    >(TestFactoryImpl::<
-                        LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest,
-                    >::new_lazy_compile_dispatcher_test_compile_multiple_on_background_thread_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileMultipleOnBackgroundThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 793)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 793), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 793), UniquePtrLazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest>::new_lazy_compile_dispatcher_test_compile_multiple_on_background_thread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7665,7 +7400,7 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TE
     rt::VTable<LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTestVtable {
         destroy: LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest::destroy,
         delete: |p0| unsafe {

@@ -1,7 +1,7 @@
 // From gen/torque-generated/debug-macros.cc
 
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
-use crate::lib::tuple::{make_tuple, tuple};
+use crate::lib::tuple::{make_tuple_with_3_args, tuple};
 use crate::src::common::globals::int31_t;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::objects::prototype_info::CachedHandlerIndex;
@@ -46,7 +46,7 @@ pub unsafe fn tq_debug_field_slice_fixed_array_objects(
     assign_or_return!(tq_debug_new_mutable_slice_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -80,7 +80,7 @@ pub unsafe fn tq_debug_field_slice_context_elements(
     assign_or_return!(tq_debug_new_mutable_slice_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -114,7 +114,7 @@ pub unsafe fn tq_debug_field_slice_weak_fixed_array_objects(
     assign_or_return!(tq_debug_new_mutable_slice_maybe_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -151,7 +151,7 @@ pub unsafe fn tq_debug_field_slice_sloppy_arguments_elements_objects(
     assign_or_return!(tq_debug_new_mutable_slice_smi_or_the_hole_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -185,7 +185,7 @@ pub unsafe fn tq_debug_field_slice_weak_array_list_objects(
     assign_or_return!(tq_debug_new_mutable_slice_maybe_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -222,7 +222,7 @@ pub unsafe fn tq_debug_field_slice_bytecode_array_bytes(
     assign_or_return!(tq_debug_new_mutable_slice_uint8_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -259,7 +259,7 @@ pub unsafe fn tq_debug_field_slice_script_context_table_objects(
     assign_or_return!(tq_debug_new_mutable_slice_context_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -298,7 +298,7 @@ pub unsafe fn tq_debug_field_slice_fixed_double_array_values(
     );
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -332,7 +332,7 @@ pub unsafe fn tq_debug_field_slice_byte_array_values(
     assign_or_return!(tq_debug_new_mutable_slice_uint8_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -369,7 +369,7 @@ pub unsafe fn tq_debug_field_slice_regexp_match_info_objects(
     assign_or_return!(tq_debug_new_mutable_slice_smi_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -403,7 +403,7 @@ pub unsafe fn tq_debug_field_slice_coverage_info_slots(
     assign_or_return!(tq_debug_new_mutable_slice_coverage_info_slot_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -452,7 +452,7 @@ pub unsafe fn tq_debug_field_slice_descriptor_array_entries(
     assign_or_return!(tq_debug_new_mutable_slice_descriptor_entry_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -486,7 +486,7 @@ pub unsafe fn tq_debug_field_slice_closure_feedback_cell_array_objects(
     assign_or_return!(tq_debug_new_mutable_slice_feedback_cell_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -523,7 +523,7 @@ pub unsafe fn tq_debug_field_slice_feedback_vector_raw_feedback_slots(
     assign_or_return!(tq_debug_new_mutable_slice_maybe_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -557,7 +557,7 @@ pub unsafe fn tq_debug_field_slice_trusted_fixed_array_objects(
     assign_or_return!(tq_debug_new_mutable_slice_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -596,7 +596,7 @@ pub unsafe fn tq_debug_field_slice_protected_fixed_array_objects(
     );
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -630,7 +630,7 @@ pub unsafe fn tq_debug_field_slice_weak_homomorphic_fixed_array_objects(
     assign_or_return!(tq_debug_new_mutable_slice_maybe_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -664,7 +664,7 @@ pub unsafe fn tq_debug_field_slice_trusted_weak_fixed_array_objects(
     assign_or_return!(tq_debug_new_mutable_slice_maybe_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -705,7 +705,7 @@ pub unsafe fn tq_debug_field_slice_protected_weak_fixed_array_objects(
     );
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -739,7 +739,7 @@ pub unsafe fn tq_debug_field_slice_array_list_objects(
     assign_or_return!(tq_debug_new_mutable_slice_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -773,7 +773,7 @@ pub unsafe fn tq_debug_field_slice_trusted_byte_array_values(
     assign_or_return!(tq_debug_new_mutable_slice_uint8_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -811,7 +811,7 @@ pub unsafe fn tq_debug_field_slice_js_interceptor_map_extended_padding(
     assign_or_return_2!(tq_debug_new_mutable_slice_uint8_0(accessor, p_o, tmp1, tmp0), tmp2, tmp3, tmp4);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp2, tmp3, tmp4),
+        value: make_tuple_with_3_args(tmp2, tmp3, tmp4),
     }
 }
 
@@ -849,7 +849,7 @@ pub unsafe fn tq_debug_field_slice_regexp_data_quick_check_reject_bitset(
     assign_or_return_2!(tq_debug_new_mutable_slice_uint32_0(accessor, p_o, tmp1, tmp0), tmp2, tmp3, tmp4);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp2, tmp3, tmp4),
+        value: make_tuple_with_3_args(tmp2, tmp3, tmp4),
     }
 }
 
@@ -886,7 +886,7 @@ pub unsafe fn tq_debug_field_slice_object_boilerplate_description_objects(
     assign_or_return!(tq_debug_new_mutable_slice_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -921,7 +921,7 @@ pub unsafe fn tq_debug_field_slice_small_ordered_hash_set_padding(
     assign_or_return_2!(tq_debug_new_mutable_slice_uint8_0(accessor, p_o, tmp1, tmp0), tmp2, tmp3, tmp4);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp2, tmp3, tmp4),
+        value: make_tuple_with_3_args(tmp2, tmp3, tmp4),
     }
 }
 
@@ -956,7 +956,7 @@ pub unsafe fn tq_debug_field_slice_small_ordered_hash_map_padding(
     assign_or_return_2!(tq_debug_new_mutable_slice_uint8_0(accessor, p_o, tmp1, tmp0), tmp2, tmp3, tmp4);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp2, tmp3, tmp4),
+        value: make_tuple_with_3_args(tmp2, tmp3, tmp4),
     }
 }
 
@@ -991,7 +991,7 @@ pub unsafe fn tq_debug_field_slice_small_ordered_name_dictionary_padding1(
     assign_or_return_2!(tq_debug_new_mutable_slice_uint8_0(accessor, p_o, tmp1, tmp0), tmp2, tmp3, tmp4);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp2, tmp3, tmp4),
+        value: make_tuple_with_3_args(tmp2, tmp3, tmp4),
     }
 }
 
@@ -1036,7 +1036,7 @@ pub unsafe fn tq_debug_field_slice_prototype_info_cached_handler(
     assign_or_return_2!(tq_debug_new_mutable_slice_zero_or_load_handler_0(accessor, p_o, tmp1, tmp0), tmp2, tmp3, tmp4);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp2, tmp3, tmp4),
+        value: make_tuple_with_3_args(tmp2, tmp3, tmp4),
     }
 }
 
@@ -1070,7 +1070,7 @@ pub unsafe fn tq_debug_field_slice_seq_one_byte_string_chars(
     assign_or_return!(tq_debug_new_const_slice_char8_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -1104,7 +1104,7 @@ pub unsafe fn tq_debug_field_slice_seq_two_byte_string_chars(
     assign_or_return!(tq_debug_new_const_slice_char16_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -1138,7 +1138,7 @@ pub unsafe fn tq_debug_field_slice_turboshaft_word32_set_type_elements(
     assign_or_return!(tq_debug_new_mutable_slice_uint32_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -1187,7 +1187,7 @@ pub unsafe fn tq_debug_field_slice_turboshaft_word64_set_type_elements(
     (tmp7, tmp8, tmp9) = tq_debug_new_mutable_slice_uint32_0(accessor, p_o, tmp6, tmp5).value.parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp7, tmp8, tmp9),
+        value: make_tuple_with_3_args(tmp7, tmp8, tmp9),
     }
 }
 
@@ -1221,7 +1221,7 @@ pub unsafe fn tq_debug_field_slice_turboshaft_float64_set_type_elements(
     assign_or_return!(tq_debug_new_mutable_slice_float64_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -1258,7 +1258,7 @@ pub unsafe fn tq_debug_field_slice_wasm_type_info_supertypes(
     assign_or_return!(tq_debug_new_mutable_slice_object_0(accessor, p_o, tmp3, tmp2), tmp4, tmp5, tmp6);
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp4, tmp5, tmp6),
+        value: make_tuple_with_3_args(tmp4, tmp5, tmp6),
     }
 }
 
@@ -1267,7 +1267,7 @@ pub unsafe fn tq_debug_from_constexpr_intptr_constexpr_int31_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     p_i: int31_t,
 ) -> Value<isize> {
-    let tmp0 = cast_to_underlying_type_if_enum::<int31_t>(p_i).to_i32() as isize;
+    let tmp0 = cast_to_underlying_type_if_enum(p_i).to_i32() as isize;
     Value::<isize> { validity: MemoryAccessResult::Ok, value: tmp0 }
 }
 
@@ -1320,10 +1320,10 @@ pub unsafe fn tq_debug_new_mutable_slice_object_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1346,10 +1346,10 @@ pub unsafe fn tq_debug_new_mutable_slice_maybe_object_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1360,10 +1360,10 @@ pub unsafe fn tq_debug_new_mutable_slice_smi_or_the_hole_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1374,10 +1374,10 @@ pub unsafe fn tq_debug_new_mutable_slice_uint8_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1388,10 +1388,10 @@ pub unsafe fn tq_debug_new_mutable_slice_context_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1402,10 +1402,10 @@ pub unsafe fn tq_debug_new_mutable_slice_float64_or_undefined_or_hole_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1416,10 +1416,10 @@ pub unsafe fn tq_debug_new_mutable_slice_smi_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1442,10 +1442,10 @@ pub unsafe fn tq_debug_new_mutable_slice_coverage_info_slot_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1473,10 +1473,10 @@ pub unsafe fn tq_debug_new_mutable_slice_descriptor_entry_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1487,10 +1487,10 @@ pub unsafe fn tq_debug_new_mutable_slice_feedback_cell_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1501,10 +1501,10 @@ pub unsafe fn tq_debug_new_mutable_slice_protected_pointer_smi_or_trusted_object
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1515,10 +1515,10 @@ pub unsafe fn tq_debug_new_mutable_slice_protected_pointer_smi_or_trusted_object
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1547,10 +1547,10 @@ pub unsafe fn tq_debug_new_mutable_slice_uint32_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1576,10 +1576,10 @@ pub unsafe fn tq_debug_new_mutable_slice_zero_or_load_handler_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1590,10 +1590,10 @@ pub unsafe fn tq_debug_new_const_slice_char8_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1604,10 +1604,10 @@ pub unsafe fn tq_debug_new_const_slice_char16_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1626,10 +1626,10 @@ pub unsafe fn tq_debug_new_mutable_slice_float64_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple<usize, isize, isize>> {
-    let (tmp0, tmp1, tmp2) = make_tuple::<usize, isize, isize>(p_object, p_offset, p_length).parts();
+    let (tmp0, tmp1, tmp2) = make_tuple_with_3_args(p_object, p_offset, p_length).parts();
     Value::<tuple<usize, isize, isize>> {
         validity: MemoryAccessResult::Ok,
-        value: make_tuple::<usize, isize, isize>(tmp0, tmp1, tmp2),
+        value: make_tuple_with_3_args(tmp0, tmp1, tmp2),
     }
 }
 
@@ -1638,6 +1638,6 @@ pub unsafe fn tq_debug_from_constexpr_intptr_constexpr_intptr_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     p_i: isize,
 ) -> Value<isize> {
-    let tmp0 = cast_to_underlying_type_if_enum::<isize>(p_i);
+    let tmp0 = cast_to_underlying_type_if_enum(p_i);
     Value::<isize> { validity: MemoryAccessResult::Ok, value: tmp0 }
 }

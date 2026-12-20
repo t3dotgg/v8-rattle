@@ -24,9 +24,7 @@ pub struct WasmCodeCoverageReducer {
 impl WasmCodeCoverageReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        EmitProjectionReducer::<
-            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
-        >::construct::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, ()>(
+        EmitProjectionReducer::construct::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, ()>(
             this as *mut EmitProjectionReducer<
                 ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
             >,
@@ -35,9 +33,7 @@ impl WasmCodeCoverageReducer {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        EmitProjectionReducer::<
-            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
-        >::destroy(
+        EmitProjectionReducer::destroy(
             this as *mut EmitProjectionReducer<
                 ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
             >,
@@ -58,6 +54,7 @@ impl WasmCodeCoverageReducer {
             (),
             (),
             (),
+            (),
         >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), address);
         let value = V::<Word32>::from_op_index(
             AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::load_off_heap_i32(
@@ -70,7 +67,7 @@ impl WasmCodeCoverageReducer {
         let incremented_value = AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word32_add(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConstOrV::<Word32, u32>::from_v(value),
-            ConstOrV::<Word32, u32>::new(1),
+            ConstOrV::new(1),
         );
         AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::store_off_heap(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),

@@ -4,6 +4,7 @@
 //
 // From src/snapshot/read-only-serializer-deserializer.h
 
+use std::ptr;
 use crate::src::base::build_config::PAGE_SIZE_BITS;
 use crate::src::base::macros::round_up;
 use crate::src::common::globals::{BITS_PER_BYTE, UINT32_SIZE, UINT8_SIZE};
@@ -63,7 +64,7 @@ pub struct BitSet {
 impl BitSet {
     #[inline]
     pub unsafe fn new(size_in_bits: usize) -> Self {
-        let mut this = Self { size_in_bits, data: std::ptr::null_mut::<u8>(), owns_data: false };
+        let mut this = Self { size_in_bits, data: ptr::null_mut(), owns_data: false };
         let n = Self::size_in_bytes(&raw const this);
         let p = rt::operator_new_array(rt::array_size::<u8>(n, 0)) as *mut u8;
         p.write_bytes(0, n);
@@ -87,12 +88,14 @@ impl BitSet {
     }
 
     #[inline]
+    // DCHECK(0 <= i && i < static_cast<int>(size_in_bits));
     pub unsafe fn contains(this: *const Self, i: i32) -> bool {
         (*(*this).data.offset(Self::chunk_index(i) as isize) as u32 & Self::bit_mask(i)) != 0
     }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, i: i32) {
+        rt::dcheck!(0 <= i && i < (*this).size_in_bits as i32);
         *(*this).data.offset(Self::chunk_index(i) as isize) |= Self::bit_mask(i) as u8;
     }
 
@@ -163,6 +166,8 @@ impl EncodedTagged {
         let mut this = Self { bits: 0 };
         this.set_page_index(page_index);
         this.set_offset(offset);
+        rt::dcheck!((page_index as usize) < 1 << Self::PAGE_INDEX_BITS);
+        rt::dcheck!((offset as usize) < 1 << Self::OFFSET_BITS);
         this
     }
 
@@ -220,6 +225,8 @@ impl EncodedExternalReference {
         this.set_tag(tag as u32);
         this.set_is_api_reference(is_api_reference as u32);
         this.set_index(index);
+        // DCHECK(is_uint23(index));
+        // DCHECK(is_uint8(tag));
         this
     }
 }

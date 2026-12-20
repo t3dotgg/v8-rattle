@@ -9,23 +9,32 @@
 // From src/base/small-map.h
 
 use crate::include::v8_maybe;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::functional::{equal_to, less};
 use crate::lib::hash_table::{
     HashNodeI32I32HashValueType, HashNodeI32String, __hash_const_iterator, __hash_iterator, __hash_node,
 };
 use crate::lib::map::{
-    EmplaceUnique, EmplaceUniqueIsolate, EmplaceUniqueMut, MapI32I32Allocator, MapIteratorI32I32, __map_const_iterator,
-    __map_iterator, __map_value_compare, map,
+    MapI32I32Allocator, MapIteratorI32I32, __map_const_iterator, __map_iterator, __map_value_compare, map,
 };
-use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::memory::{ConstructAt, allocator, default_delete, unique_ptr, unique_ptr_2};
 use crate::lib::string::string;
-use crate::lib::tree::{GetValue, __tree, __tree_2, __tree_const_iterator, __tree_iterator, __tree_node, __tree_node_2};
+use crate::lib::tree::{
+    ConstructNode, FindEqual, FindEqualAstRawString, GetValue, __tree, __tree_2, __tree_const_iterator,
+    __tree_iterator, __tree_node, __tree_node_2, __tree_node_destructor,
+};
+use crate::lib::tuple::{tuple_0, tuple_1};
 use crate::lib::unordered_map::{
     UnorderedMapI32I32, UnorderedMapI32String, __hash_map_const_iterator, __hash_map_iterator, unordered_map,
 };
-use crate::lib::utility::{make_pair, pair};
+use crate::lib::utility::{
+    TryKeyExtractionImpl, TryKeyExtractionImplWithArg1, TryKeyExtractionImplWithPc, __priority_tag_1, make_pair, pair,
+    piecewise_construct_t,
+};
 use crate::opaque::{__hash_value_type, __value_type};
 use crate::src::base::logging::{EqString, check, check_le};
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::lib::map::{
     MapBlock, MapCapturedOperation, MapConstIteratorCapturedOperation, MapI32MoveOnlyType, MapIteratorBlock,
@@ -54,6 +63,8 @@ use crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar;
 use crate::lib::third_party::icu::source::i18n::unicode::dtptngen::DateTimePatternGenerator;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::icu::source::i18n::unicode::smpdtfmt::SimpleDateFormat;
+#[cfg(feature = "v8")]
+use crate::lib::tree::ConstructNodeI32Copy;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::move_optimizer::{MigrateMovesDummy, MoveKey};
 #[cfg(feature = "v8")]
@@ -155,14 +166,12 @@ use crate::src::compiler::turboshaft::graph::Block;
 #[derive(Clone, Copy)]
 pub struct SmallMapDefaultInit<NormalMap> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<NormalMap>,
+    pub _of: PhantomData<NormalMap>,
 }
 
 impl<T: Copy, U: Copy> SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>> {
     #[inline]
-    pub unsafe fn call(self, map: *mut map<T, U, less<T>, allocator<pair<T, U>>>) {
-        map::<T, U, less<T>, allocator<pair<T, U>>>::construct(map);
-    }
+    pub unsafe fn call(self, map: *mut map<T, U, less<T>, allocator<pair<T, U>>>) { map::construct(map); }
 }
 
 impl<T: Copy, U: Copy> SmallMapDefaultInit<unordered_map<T, i32, U, equal_to<T>>> {
@@ -176,26 +185,23 @@ impl<T: Copy, U: Copy> SmallMapDefaultInit<unordered_map<T, i32, U, equal_to<T>>
 #[derive(Clone, Copy)]
 pub struct select_equal_key_equal_key<M> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<M>,
+    pub _of: PhantomData<M>,
 }
 
-impl<T: Copy> select_equal_key_equal_key<map<i32, T, less<i32>, allocator<pair<i32, T>>>> {
+impl<T: Copy, U: Copy> select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>> {
     #[inline]
-    pub unsafe fn call(this: *mut Self, left: i32, right: i32) -> bool {
+    pub unsafe fn call<V: Copy>(this: *mut Self, left: V, right: V) -> bool
+    where
+        less<T>: Call<V, V>,
+    {
         // Implements equality in terms of a strict weak ordering comparator.
-        let comp = rt::room!(less<i32>);
-        !comp.call(left, right) && !comp.call(right, left)
+        let comp = rt::room::<less<T>>();
+        !<less<T> as Call<V, V>>::call(comp, left, right) && !<less<T> as Call<V, V>>::call(comp, right, left)
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>> {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, left: *mut T, right: *mut T) -> bool {
-        // Implements equality in terms of a strict weak ordering comparator.
-        let comp = rt::room::<less<*mut T>>();
-        !comp.call(left, right) && !comp.call(right, left)
-    }
+pub trait Call<T, U>: Sized {
+    unsafe fn call(this: Self, __x: T, __y: U) -> bool;
 }
 
 #[repr(C)]
@@ -208,7 +214,7 @@ pub struct SmallMapMap<EqualKey, T = i32> {
     pub functor: SmallMapDefaultInit<map<T, T, less<T>, allocator<pair<T, T>>>>,
     pub pad_9: [u8; 7],
     pub array: [pair<T, T>; 4],
-    pub _of: std::marker::PhantomData<EqualKey>,
+    pub _of: PhantomData<EqualKey>,
 }
 
 impl<EqualKey: Copy, T: Copy> SmallMapMap<EqualKey, T> {
@@ -233,7 +239,7 @@ pub struct SmallMap<
     pub size: usize,
     pub functor: MapInit,
     pub map: NormalMap,
-    pub _of: std::marker::PhantomData<(EqualKey, T)>,
+    pub _of: PhantomData<(EqualKey, T)>,
 }
 
 impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T: Copy>
@@ -263,7 +269,7 @@ pub struct SmallMap_3<NormalMap, const ARRAY_SIZE: usize, EqualKey, MapInit, con
     pub size: usize,
     pub functor: MapInit,
     pub bytes: [u64; N],
-    pub _of: std::marker::PhantomData<(NormalMap, EqualKey, T, U)>,
+    pub _of: PhantomData<(NormalMap, EqualKey, T, U)>,
 }
 
 impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, const N: usize, T: Copy, U: Copy>
@@ -291,7 +297,7 @@ pub struct SmallMap_2<NormalMap, const ARRAY_SIZE: usize, EqualKey, MapInit, T, 
     pub size: usize,
     pub functor: MapInit,
     pub array: [pair<T, U>; ARRAY_SIZE],
-    pub _of: std::marker::PhantomData<(NormalMap, EqualKey)>,
+    pub _of: PhantomData<(NormalMap, EqualKey)>,
 }
 
 impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T: Copy, U: Copy>
@@ -433,7 +439,7 @@ pub type SmallMapI32TopLevelLiveRange = SmallMap_3<
 pub struct SmallMapIterator<NormalMap, const ARRAY_SIZE: usize, EqualKey, MapInit, T, U, V> {
     pub array_iter: *mut pair<T, U>,
     pub map_iter: V,
-    pub _of: std::marker::PhantomData<(NormalMap, EqualKey, MapInit)>,
+    pub _of: PhantomData<(NormalMap, EqualKey, MapInit)>,
 }
 
 impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T: Copy, U: Copy, V: Copy>
@@ -469,12 +475,12 @@ impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T:
     where
         V: New,
     {
-        Self { array_iter: init, map_iter: <V as New>::new(), _of: std::marker::PhantomData }
+        Self { array_iter: init, map_iter: <V as New>::new(), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn with_init_init(init: V) -> Self {
-        Self { array_iter: std::ptr::null_mut::<pair<T, U>>(), map_iter: init, _of: std::marker::PhantomData }
+        Self { array_iter: ptr::null_mut(), map_iter: init, _of: PhantomData }
     }
 }
 
@@ -536,7 +542,7 @@ impl<T: Copy, U: Copy>
 pub struct SmallMapConstIterator<NormalMap, const ARRAY_SIZE: usize, EqualKey, MapInit, T, U, V> {
     pub array_iter: *const pair<T, U>,
     pub map_iter: V,
-    pub _of: std::marker::PhantomData<(NormalMap, EqualKey, MapInit)>,
+    pub _of: PhantomData<(NormalMap, EqualKey, MapInit)>,
 }
 
 impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T: Copy, U: Copy, V: Copy>
@@ -571,13 +577,11 @@ impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T:
     where
         V: v8_maybe::New,
     {
-        Self { array_iter: init, map_iter: <V as v8_maybe::New>::new(), _of: std::marker::PhantomData }
+        Self { array_iter: init, map_iter: <V as v8_maybe::New>::new(), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_init(init: V) -> Self {
-        Self { array_iter: std::ptr::null::<pair<T, U>>(), map_iter: init, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_init(init: V) -> Self { Self { array_iter: ptr::null(), map_iter: init, _of: PhantomData } }
 }
 
 impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T: Copy, U: Copy, V: Copy>
@@ -614,7 +618,7 @@ impl<EqualKey: Copy, T: Copy> SmallMapMap<EqualKey, T> {
             functor: rt::zeroed::<SmallMapDefaultInit<map<T, T, less<T>, allocator<pair<T, T>>>>>(),
             pad_9: [0; 7],
             array: rt::room::<[pair<T, T>; 4]>(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -724,7 +728,28 @@ impl<EqualKey: Copy, T: Copy> SmallMapMap<EqualKey, T> {
     #[inline(never)]
     pub unsafe fn convert_to_real_map(this: *mut Self)
     where
-        map<T, T, less<T>, allocator<pair<T, T>>>: Insert<T>,
+        unique_ptr_2<
+            __tree_node_2<__value_type<T, T>, pair<T, T>>,
+            __tree_node_destructor<allocator<__tree_node_2<__value_type<T, T>, pair<T, T>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                T,
+                *mut pair<T, T>,
+                __value_type<T, T>,
+                __tree_node_2<__value_type<T, T>, pair<T, T>>,
+                pair<T, T>,
+                pair<__tree_iterator<__value_type<T, T>, *mut __tree_node_2<__value_type<T, T>, pair<T, T>>>, bool>,
+                pair<T, T>,
+            >,
+        __tree<__value_type<T, T>, __map_value_compare<T, pair<T, T>, less<T>>, allocator<pair<T, T>>>: FindEqual<T, (), ()>
+            + ConstructNode<
+                pair<T, T>,
+                unique_ptr_2<
+                    __tree_node_2<__value_type<T, T>, pair<T, T>>,
+                    __tree_node_destructor<allocator<__tree_node_2<__value_type<T, T>, pair<T, T>>>>,
+                >,
+                pair<T, T>,
+            > + FindEqual<pair<T, T>, (), ()>,
     {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |ARRAY_SIZE|
@@ -748,10 +773,9 @@ impl<EqualKey: Copy, T: Copy> SmallMapMap<EqualKey, T> {
         (*this).functor.call((*this).map_value());
         // Insert elements into it.
         for i in 0..4usize {
-            <map<T, T, less<T>, allocator<pair<T, T>>> as Insert<T>>::insert(
-                (*this).map_value(),
-                (&raw mut temp.array as *mut pair<T, T>).add(i),
-            );
+            map::<T, T, less<T>, allocator<pair<T, T>>>::insert_pair_move::<
+                __tree_node_2<__value_type<T, T>, pair<T, T>>,
+            >((*this).map_value(), (&raw mut temp.array as *mut pair<T, T>).add(i));
         }
     }
 
@@ -775,7 +799,7 @@ impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, T: Copy>
             size: 0,
             functor: rt::zeroed::<SmallMapDefaultInit<NormalMap>>(),
             map: rt::room::<NormalMap>(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -908,7 +932,7 @@ impl<T: Copy, U: Copy>
             size: 0,
             functor: rt::zeroed::<SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>>(),
             array: rt::room::<[pair<T, U>; 4]>(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -917,7 +941,7 @@ impl<T: Copy, U: Copy>
 impl<MapInit: Copy> SmallMap<unordered_map_add_item, 4, equal_to<i32>, MapInit> {
     #[inline]
     pub unsafe fn with_functor(functor: MapInit) -> Self {
-        Self { size: 0, functor, map: rt::room!(unordered_map_add_item), _of: std::marker::PhantomData }
+        Self { size: 0, functor, map: rt::room!(unordered_map_add_item), _of: PhantomData }
     }
 
     #[inline]
@@ -935,33 +959,17 @@ impl<MapInit: Copy> SmallMap<unordered_map_add_item, 4, equal_to<i32>, MapInit> 
     > {
         let compare = rt::room!(equal_to<i32>);
         if Self::using_full_map(this) {
-            return SmallMapConstIterator::from_init(UnorderedMapI32I32::find_i32(
+            return SmallMapConstIterator::from_init(UnorderedMapI32I32::find(
                 Self::map(this) as *const UnorderedMapI32I32,
                 key,
             ));
         }
         for i in 0..(*this).size {
-            if compare.call((*((*this).array() as *const pair<i32, i32>).add(i)).first, *key) {
-                return SmallMapConstIterator::<
-                    unordered_map_add_item,
-                    4,
-                    equal_to<i32>,
-                    MapInit,
-                    i32,
-                    i32,
-                    __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeI32I32HashValueType>>,
-                >::from_pair(((*this).array() as *const pair<i32, i32>).add(i));
+            if compare.call_2((*((*this).array() as *const pair<i32, i32>).add(i)).first, *key) {
+                return SmallMapConstIterator::from_pair(((*this).array() as *const pair<i32, i32>).add(i));
             }
         }
-        SmallMapConstIterator::<
-            unordered_map_add_item,
-            4,
-            equal_to<i32>,
-            MapInit,
-            i32,
-            i32,
-            __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeI32I32HashValueType>>,
-        >::from_pair(((*this).array() as *const pair<i32, i32>).add((*this).size))
+        SmallMapConstIterator::from_pair(((*this).array() as *const pair<i32, i32>).add((*this).size))
     }
 
     /// Invalidates iterators.
@@ -972,21 +980,22 @@ impl<MapInit: Copy> SmallMap<unordered_map_add_item, 4, equal_to<i32>, MapInit> 
     {
         let compare = rt::room!(equal_to<i32>);
         if Self::using_full_map(this) {
-            return UnorderedMapI32I32::index_copy_i32(&raw mut (*this).map as *mut UnorderedMapI32I32, key);
+            return UnorderedMapI32I32::index_copy(&raw mut (*this).map as *mut UnorderedMapI32I32, key);
         }
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size;
         while i > 0 {
             let index = i - 1;
-            if compare.call((*((*this).array() as *mut pair<i32, i32>).add(index)).first, *key) {
+            if compare.call_2((*((*this).array() as *mut pair<i32, i32>).add(index)).first, *key) {
                 return &raw mut (*((*this).array() as *mut pair<i32, i32>).add(index)).second;
             }
             i -= 1;
         }
         if (*this).size == 4 {
             <Self as ConvertToRealMap_2>::convert_to_real_map(this);
-            return UnorderedMapI32I32::index_copy_i32(&raw mut (*this).map as *mut UnorderedMapI32I32, key);
+            return UnorderedMapI32I32::index_copy(&raw mut (*this).map as *mut UnorderedMapI32I32, key);
         }
+        // DCHECK(size < ARRAY_SIZE);
         rt::new_at(((*this).array() as *mut pair<i32, i32>).add((*this).size), pair::<i32, i32>::with_u1(*key, 0));
         &raw mut (*((*this).array() as *mut pair<i32, i32>).add({
             let v = (*this).size;
@@ -1033,16 +1042,9 @@ impl<MapInit: Copy> SmallMap<unordered_map_add_item, 4, equal_to<i32>, MapInit> 
 
     #[inline]
     pub unsafe fn count(this: *const Self, key: *const i32) -> usize {
-        (if SmallMapConstIterator::<
-            unordered_map_add_item,
-            4,
-            equal_to<i32>,
-            MapInit,
-            i32,
-            i32,
-            __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeI32I32HashValueType>>,
-        >::eq::<__hash_const_iterator<*mut HashNodeI32I32HashValueType>>(
-            &Self::find(this, key), &Self::end(this)
+        (if SmallMapConstIterator::eq::<__hash_const_iterator<*mut HashNodeI32I32HashValueType>>(
+            &Self::find(this, key),
+            &Self::end(this),
         ) {
             0i32
         } else {
@@ -1100,12 +1102,7 @@ impl<T: Copy, U: Copy, const N: usize>
                 T,
                 U,
                 __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
-            >::with_init_init(MapPairZoneAllocator::<
-                T,
-                U,
-                less<T>,
-                __tree_node<__value_type<T, U>, pair<T, U>>,
-            >::begin_mut((*this).map_value()
+            >::with_init_init(MapPairZoneAllocator::begin_mut((*this).map_value()
                 as *mut MapPairZoneAllocator<T, U, less<T>, __tree_node<__value_type<T, U>, pair<T, U>>>))
         } else {
             SmallMapIterator::<
@@ -1141,12 +1138,7 @@ impl<T: Copy, U: Copy, const N: usize>
                 T,
                 U,
                 __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
-            >::with_init_init(MapPairZoneAllocator::<
-                T,
-                U,
-                less<T>,
-                __tree_node<__value_type<T, U>, pair<T, U>>,
-            >::end_mut((*this).map_value()
+            >::with_init_init(MapPairZoneAllocator::end_mut((*this).map_value()
                 as *mut MapPairZoneAllocator<T, U, less<T>, __tree_node<__value_type<T, U>, pair<T, U>>>))
         } else {
             SmallMapIterator::<
@@ -1184,12 +1176,7 @@ impl<T: Copy, U: Copy, const N: usize>
         __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
     > {
         if Self::using_full_map(this) {
-            return SmallMapIterator::with_init_init(MapPairZoneAllocator::<
-                T,
-                U,
-                less<T>,
-                __tree_node<__value_type<T, U>, pair<T, U>>,
-            >::erase(
+            return SmallMapIterator::with_init_init(MapPairZoneAllocator::erase(
                 (*this).map_value()
                     as *mut MapPairZoneAllocator<T, U, less<T>, __tree_node<__value_type<T, U>, pair<T, U>>>,
                 (*position).map_iter,
@@ -1205,60 +1192,9 @@ impl<T: Copy, U: Copy, const N: usize>
                 ((*this).array() as *mut pair<T, U>).add(i),
                 *((*this).array() as *mut pair<T, U>).add((*this).size),
             );
-            return SmallMapIterator::<
-                ZoneMap<T, U, less<T>>,
-                16,
-                equal_to<T>,
-                ZoneMapInit<ZoneMap<T, U, less<T>>>,
-                T,
-                U,
-                __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
-            >::with_init(((*this).array() as *mut pair<T, U>).add(i));
+            return SmallMapIterator::with_init(((*this).array() as *mut pair<T, U>).add(i));
         }
         Self::end_mut(this)
-    }
-
-    #[inline(never)]
-    pub unsafe fn convert_to_real_map(this: *mut Self)
-    where
-        __tree_2<
-            __value_type<T, U>,
-            __map_value_compare<T, pair<T, U>, less<T>>,
-            ZoneAllocator<pair<T, U>>,
-            ZoneAllocator<__tree_node<__value_type<T, U>, pair<T, U>>>,
-        >: EmplaceUnique<T, U, __tree_node<__value_type<T, U>, pair<T, U>>>,
-    {
-        // Storage for the elements in the temporary array. This is intentionally
-        // declared as a union to avoid having to default-construct |ARRAY_SIZE|
-        // elements, only to move construct over them in the initial loop.
-        rt::local!(
-            temp = ConvertToRealMapStorage::<
-                ZoneMap<T, U, less<T>>,
-                16,
-                equal_to<T>,
-                ZoneMapInit<ZoneMap<T, U, less<T>>>,
-                T,
-                U,
-            >::construct()
-        );
-        // Move the current elements into a temporary array.
-        for i in 0..16usize {
-            rt::new_at(
-                (&raw mut (*temp).array as *mut pair<T, U>).add(i),
-                *((*this).array() as *mut pair<T, U>).add(i),
-            );
-        }
-        // Initialize the map.
-        (*this).size = USING_FULL_MAP_SENTINEL;
-        (*this).functor.call((*this).map_value());
-        // Insert elements into it.
-        for i in 0..16usize {
-            MapPairZoneAllocator::<T, U, less<T>, __tree_node<__value_type<T, U>, pair<T, U>>>::insert_pair(
-                (*this).map_value()
-                    as *mut MapPairZoneAllocator<T, U, less<T>, __tree_node<__value_type<T, U>, pair<T, U>>>,
-                (&raw mut (*temp).array as *mut pair<T, U>).add(i),
-            );
-        }
     }
 
     #[inline]
@@ -1298,12 +1234,9 @@ impl<T: Copy, U: Copy, V: Copy> SmallMap_2<ZoneMap<T, U, V>, 16, equal_to<T>, Zo
                 T,
                 U,
                 __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
-            >::with_init_init(
-                MapPairZoneAllocator::<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>::begin_mut(
-                    (*this).map_value()
-                        as *mut MapPairZoneAllocator<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>,
-                ),
-            )
+            >::with_init_init(MapPairZoneAllocator::begin_mut(
+                (*this).map_value() as *mut MapPairZoneAllocator<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>
+            ))
         } else {
             SmallMapIterator::<
                 ZoneMap<T, U, V>,
@@ -1338,12 +1271,9 @@ impl<T: Copy, U: Copy, V: Copy> SmallMap_2<ZoneMap<T, U, V>, 16, equal_to<T>, Zo
                 T,
                 U,
                 __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
-            >::with_init_init(
-                MapPairZoneAllocator::<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>::end_mut(
-                    (*this).map_value()
-                        as *mut MapPairZoneAllocator<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>,
-                ),
-            )
+            >::with_init_init(MapPairZoneAllocator::end_mut(
+                (*this).map_value() as *mut MapPairZoneAllocator<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>
+            ))
         } else {
             SmallMapIterator::<
                 ZoneMap<T, U, V>,
@@ -1360,12 +1290,27 @@ impl<T: Copy, U: Copy, V: Copy> SmallMap_2<ZoneMap<T, U, V>, 16, equal_to<T>, Zo
     #[inline(never)]
     pub unsafe fn convert_to_real_map(this: *mut Self)
     where
+        unique_ptr_2<
+            __tree_node<__value_type<T, U>, pair<T, U>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<T, U>, pair<T, U>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                T,
+                *mut pair<T, U>,
+                __value_type<T, U>,
+                __tree_node<__value_type<T, U>, pair<T, U>>,
+                *mut pair<T, U>,
+                pair<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>, bool>,
+                pair<T, U>,
+            >,
         __tree_2<
             __value_type<T, U>,
             __map_value_compare<T, pair<T, U>, V>,
             ZoneAllocator<pair<T, U>>,
             ZoneAllocator<__tree_node<__value_type<T, U>, pair<T, U>>>,
-        >: EmplaceUnique<T, U, __tree_node<__value_type<T, U>, pair<T, U>>>,
+        >: FindEqualAstRawString<T, (), ()>
+            + ConstructNodeI32Copy<*mut pair<T, U>, __value_type<T, U>, pair<T, U>, pair<T, U>>
+            + FindEqualAstRawString<pair<T, U>, (), ()>,
     {
         // Storage for the elements in the temporary array. This is intentionally
         // declared as a union to avoid having to default-construct |ARRAY_SIZE|
@@ -1383,7 +1328,7 @@ impl<T: Copy, U: Copy, V: Copy> SmallMap_2<ZoneMap<T, U, V>, 16, equal_to<T>, Zo
         (*this).functor.call((*this).map_value());
         // Insert elements into it.
         for i in 0..16usize {
-            MapPairZoneAllocator::<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>::insert_pair(
+            MapPairZoneAllocator::<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>::insert_pair_2::<(), ()>(
                 (*this).map_value() as *mut MapPairZoneAllocator<T, U, V, __tree_node<__value_type<T, U>, pair<T, U>>>,
                 (&raw mut (*temp).array as *mut pair<T, U>).add(i),
             );
@@ -1406,7 +1351,7 @@ impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T:
     #[inline]
     pub unsafe fn destroy<U: Copy>(this: *mut Self)
     where
-        NormalMap: v8_maybe::Destroy<U, (), (), 0, 0, 0>,
+        NormalMap: Dtor<U, (), (), 0, 0, 0>,
     {
         Self::dispose::<U>(this);
     }
@@ -1419,10 +1364,10 @@ impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T:
     #[inline]
     pub unsafe fn dispose<U: Copy>(this: *mut Self)
     where
-        NormalMap: v8_maybe::Destroy<U, (), (), 0, 0, 0>,
+        NormalMap: Dtor<U, (), (), 0, 0, 0>,
     {
         if Self::using_full_map(this) {
-            <NormalMap as v8_maybe::Destroy<U, (), (), 0, 0, 0>>::destroy(&raw mut (*this).map);
+            <NormalMap as Dtor<U, (), (), 0, 0, 0>>::dtor(&raw mut (*this).map);
         }
     }
 }
@@ -1531,82 +1476,21 @@ impl<T: Copy>
     > {
         let compare = rt::room!(equal_to<string>);
         if Self::using_full_map(this) {
-            return SmallMapIterator::with_init_init(map::<
-                string,
-                unique_ptr<T, default_delete<T>>,
-                less<string>,
-                allocator<pair<string, unique_ptr<T, default_delete<T>>>>,
-            >::find_mut_string(Self::map_mut(this), key));
+            return SmallMapIterator::with_init_init(map::find_mut(Self::map_mut(this), key));
         }
         for i in 0..(*this).size {
-            if compare.call(
+            if compare.call_string(
                 &raw const (*(&raw mut (*this).array as *mut pair<string, unique_ptr<T, default_delete<T>>>).add(i))
                     .first,
                 key,
             ) {
-                return SmallMapIterator::<
-                    map<
-                        string,
-                        unique_ptr<T, default_delete<T>>,
-                        less<string>,
-                        allocator<pair<string, unique_ptr<T, default_delete<T>>>>,
-                    >,
-                    9,
-                    equal_to<string>,
-                    SmallMapDefaultInit<
-                        map<
-                            string,
-                            unique_ptr<T, default_delete<T>>,
-                            less<string>,
-                            allocator<pair<string, unique_ptr<T, default_delete<T>>>>,
-                        >,
-                    >,
-                    string,
-                    unique_ptr<T, default_delete<T>>,
-                    __map_iterator<
-                        __tree_iterator<
-                            __value_type<string, unique_ptr<T, default_delete<T>>>,
-                            *mut __tree_node<
-                                __value_type<string, unique_ptr<T, default_delete<T>>>,
-                                pair<string, unique_ptr<T, default_delete<T>>>,
-                            >,
-                        >,
-                    >,
-                >::with_init(
-                    (&raw mut (*this).array as *mut pair<string, unique_ptr<T, default_delete<T>>>).add(i)
+                return SmallMapIterator::with_init(
+                    (&raw mut (*this).array as *mut pair<string, unique_ptr<T, default_delete<T>>>).add(i),
                 );
             }
         }
-        SmallMapIterator::<
-            map<
-                string,
-                unique_ptr<T, default_delete<T>>,
-                less<string>,
-                allocator<pair<string, unique_ptr<T, default_delete<T>>>>,
-            >,
-            9,
-            equal_to<string>,
-            SmallMapDefaultInit<
-                map<
-                    string,
-                    unique_ptr<T, default_delete<T>>,
-                    less<string>,
-                    allocator<pair<string, unique_ptr<T, default_delete<T>>>>,
-                >,
-            >,
-            string,
-            unique_ptr<T, default_delete<T>>,
-            __map_iterator<
-                __tree_iterator<
-                    __value_type<string, unique_ptr<T, default_delete<T>>>,
-                    *mut __tree_node<
-                        __value_type<string, unique_ptr<T, default_delete<T>>>,
-                        pair<string, unique_ptr<T, default_delete<T>>>,
-                    >,
-                >,
-            >,
-        >::with_init(
-            (&raw mut (*this).array as *mut pair<string, unique_ptr<T, default_delete<T>>>).add((*this).size)
+        SmallMapIterator::with_init(
+            (&raw mut (*this).array as *mut pair<string, unique_ptr<T, default_delete<T>>>).add((*this).size),
         )
     }
 
@@ -1614,29 +1498,62 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn index(this: *mut Self, key: *const string) -> *mut unique_ptr<T, default_delete<T>>
     where
+        unique_ptr_2<
+            __tree_node<
+                __value_type<string, unique_ptr<T, default_delete<T>>>,
+                pair<string, unique_ptr<T, default_delete<T>>>,
+            >,
+            __tree_node_destructor<
+                allocator<
+                    __tree_node<
+                        __value_type<string, unique_ptr<T, default_delete<T>>>,
+                        pair<string, unique_ptr<T, default_delete<T>>>,
+                    >,
+                >,
+            >,
+        >: rt::Destroy,
         unique_ptr<T, default_delete<T>>: rt::Destroy,
-        map<
-            string,
-            unique_ptr<T, default_delete<T>>,
-            less<string>,
-            allocator<pair<string, unique_ptr<T, default_delete<T>>>>,
-        >: Index<T>,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                string,
+                *const piecewise_construct_t,
+                tuple_1<*const string>,
+                *mut tuple_0,
+                unique_ptr<T, default_delete<T>>,
+                __tree_node<
+                    __value_type<string, unique_ptr<T, default_delete<T>>>,
+                    pair<string, unique_ptr<T, default_delete<T>>>,
+                >,
+                *const piecewise_construct_t,
+                *mut tuple_1<*const string>,
+                *mut tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<string, unique_ptr<T, default_delete<T>>>,
+                        *mut __tree_node<
+                            __value_type<string, unique_ptr<T, default_delete<T>>>,
+                            pair<string, unique_ptr<T, default_delete<T>>>,
+                        >,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
         Self: ConvertToRealMap,
     {
         let compare = rt::room!(equal_to<string>);
         if Self::using_full_map(this) {
-            return <map<
+            return map::<
                 string,
                 unique_ptr<T, default_delete<T>>,
                 less<string>,
                 allocator<pair<string, unique_ptr<T, default_delete<T>>>>,
-            > as Index<T>>::index((*this).map_value(), key);
+            >::index_copy_string_3((*this).map_value(), key);
         }
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size;
         while i > 0 {
             let index = i - 1;
-            if compare.call(
+            if compare.call_string(
                 &raw const (*(&raw mut (*this).array as *mut pair<string, unique_ptr<T, default_delete<T>>>)
                     .add(index))
                 .first,
@@ -1650,16 +1567,16 @@ impl<T: Copy>
         }
         if (*this).size == 9 {
             <Self as ConvertToRealMap>::convert_to_real_map(this);
-            return <map<
+            return map::<
                 string,
                 unique_ptr<T, default_delete<T>>,
                 less<string>,
                 allocator<pair<string, unique_ptr<T, default_delete<T>>>>,
-            > as Index<T>>::index((*this).map_value(), key);
+            >::index_copy_string_3((*this).map_value(), key);
         }
         rt::new_at(
             (&raw mut (*this).array as *mut pair<string, unique_ptr<T, default_delete<T>>>).add((*this).size),
-            pair::<string, unique_ptr<T, default_delete<T>>>::with_u1_move_3::<*const string>(
+            pair::<string, unique_ptr<T, default_delete<T>>>::with_u1_move_3(
                 key,
                 &mut rt::scoped(unique_ptr::<T, default_delete<T>>::new()).0,
             ),
@@ -1667,6 +1584,216 @@ impl<T: Copy>
         let v = (*this).size;
         (*this).size = v.wrapping_add(1);
         &raw mut (*(&raw mut (*this).array as *mut pair<string, unique_ptr<T, default_delete<T>>>).add(v)).second
+    }
+}
+
+impl<T: Copy, U: Copy, const ARRAY_SIZE: usize>
+    SmallMap_2<
+        map<T, U, less<T>, allocator<pair<T, U>>>,
+        ARRAY_SIZE,
+        select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
+        SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
+        T,
+        U,
+    >
+{
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn find(
+        this: *mut Self,
+        key: *const T,
+    ) -> SmallMapIterator<
+        map<T, U, less<T>, allocator<pair<T, U>>>,
+        ARRAY_SIZE,
+        select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
+        SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
+        T,
+        U,
+        __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
+    >
+    where
+        __tree<__value_type<T, U>, __map_value_compare<T, pair<T, U>, less<T>>, allocator<pair<T, U>>>:
+            FindEqual<T, (), ()>,
+        less<T>: Call<T, T>,
+    {
+        let mut compare = rt::room::<select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>>();
+        if Self::using_full_map(this) {
+            return SmallMapIterator::with_init_init(map::<T, U, less<T>, allocator<pair<T, U>>>::find_mut(
+                Self::map_mut(this),
+                key,
+            ));
+        }
+        for i in 0..(*this).size {
+            if select_equal_key_equal_key::<map<T, U, less<T>, allocator<pair<T, U>>>>::call::<T>(
+                &raw mut compare,
+                (*(&raw mut (*this).array as *mut pair<T, U>).add(i)).first,
+                *key,
+            ) {
+                return SmallMapIterator::with_init((&raw mut (*this).array as *mut pair<T, U>).add(i));
+            }
+        }
+        SmallMapIterator::with_init((&raw mut (*this).array as *mut pair<T, U>).add((*this).size))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn begin(
+        this: *mut Self,
+    ) -> SmallMapIterator<
+        map<T, U, less<T>, allocator<pair<T, U>>>,
+        ARRAY_SIZE,
+        select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
+        SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
+        T,
+        U,
+        __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
+    > {
+        if Self::using_full_map(this) {
+            SmallMapIterator::<
+                map<T, U, less<T>, allocator<pair<T, U>>>,
+                ARRAY_SIZE,
+                select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
+                SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
+                T,
+                U,
+                __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
+            >::with_init_init(map::<T, U, less<T>, allocator<pair<T, U>>>::begin_mut((*this).map_value()))
+        } else {
+            SmallMapIterator::<
+                map<T, U, less<T>, allocator<pair<T, U>>>,
+                ARRAY_SIZE,
+                select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
+                SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
+                T,
+                U,
+                __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
+            >::with_init(&raw mut (*this).array as *mut pair<T, U>)
+        }
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    SmallMap_3<
+        ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>,
+        16,
+        equal_to<*mut TopLevelLiveRange>,
+        ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>>,
+        32,
+        *mut TopLevelLiveRange,
+        T,
+    >
+{
+    #[inline]
+    pub unsafe fn find(
+        this: *mut Self,
+        key: *const *mut TopLevelLiveRange,
+    ) -> SmallMapIterator<
+        ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>,
+        16,
+        equal_to<*mut TopLevelLiveRange>,
+        ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>>,
+        *mut TopLevelLiveRange,
+        T,
+        __map_iterator<
+            __tree_iterator<
+                __value_type<*mut TopLevelLiveRange, T>,
+                *mut __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
+            >,
+        >,
+    > {
+        let compare = rt::room!(equal_to<*mut TopLevelLiveRange>);
+        if Self::using_full_map(this) {
+            return SmallMapIterator::with_init_init(MapPairZoneAllocator::<
+                *mut TopLevelLiveRange,
+                T,
+                less<*mut TopLevelLiveRange>,
+                __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
+            >::find_mut(
+                Self::map_mut(this)
+                    as *mut MapPairZoneAllocator<
+                        *mut TopLevelLiveRange,
+                        T,
+                        less<*mut TopLevelLiveRange>,
+                        __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
+                    >,
+                key,
+            ));
+        }
+        for i in 0..(*this).size {
+            if compare.call_ptr((*((*this).array() as *mut pair<*mut TopLevelLiveRange, T>).add(i)).first, *key) {
+                return SmallMapIterator::with_init(((*this).array() as *mut pair<*mut TopLevelLiveRange, T>).add(i));
+            }
+        }
+        SmallMapIterator::with_init(((*this).array() as *mut pair<*mut TopLevelLiveRange, T>).add((*this).size))
+    }
+
+    #[inline(never)]
+    pub unsafe fn convert_to_real_map(this: *mut Self)
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
+            __tree_node_destructor<
+                ZoneAllocator<__tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>>,
+            >,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                *mut TopLevelLiveRange,
+                *mut pair<*mut TopLevelLiveRange, T>,
+                __value_type<*mut TopLevelLiveRange, T>,
+                __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
+                *mut pair<*mut TopLevelLiveRange, T>,
+                pair<
+                    __tree_iterator<
+                        __value_type<*mut TopLevelLiveRange, T>,
+                        *mut __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
+                    >,
+                    bool,
+                >,
+                pair<*mut TopLevelLiveRange, T>,
+            >,
+    {
+        // Storage for the elements in the temporary array. This is intentionally
+        // declared as a union to avoid having to default-construct |ARRAY_SIZE|
+        // elements, only to move construct over them in the initial loop.
+        rt::local!(
+            temp = ConvertToRealMapStorage::<
+                ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>,
+                16,
+                equal_to<*mut TopLevelLiveRange>,
+                ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>>,
+                *mut TopLevelLiveRange,
+                T,
+            >::construct()
+        );
+        // Move the current elements into a temporary array.
+        for i in 0..16usize {
+            rt::new_at(
+                (&raw mut (*temp).array as *mut pair<*mut TopLevelLiveRange, T>).add(i),
+                *((*this).array() as *mut pair<*mut TopLevelLiveRange, T>).add(i),
+            );
+        }
+        // Initialize the map.
+        (*this).size = USING_FULL_MAP_SENTINEL;
+        (*this).functor.call((*this).map_value());
+        // Insert elements into it.
+        for i in 0..16usize {
+            MapPairZoneAllocator::<
+                *mut TopLevelLiveRange,
+                T,
+                less<*mut TopLevelLiveRange>,
+                __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
+            >::insert_pair_3::<(), ()>(
+                (*this).map_value()
+                    as *mut MapPairZoneAllocator<
+                        *mut TopLevelLiveRange,
+                        T,
+                        less<*mut TopLevelLiveRange>,
+                        __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
+                    >,
+                (&raw mut (*temp).array as *mut pair<*mut TopLevelLiveRange, T>).add(i),
+            );
+        }
     }
 }
 
@@ -1681,56 +1808,6 @@ impl<T: Copy, const ARRAY_SIZE: usize>
         HeadAndTail,
     >
 {
-    #[inline]
-    pub unsafe fn find(
-        this: *mut Self,
-        key: *const *mut T,
-    ) -> SmallMapIterator<
-        map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-        ARRAY_SIZE,
-        select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-        SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-        *mut T,
-        HeadAndTail,
-        __map_iterator<
-            __tree_iterator<
-                __value_type<*mut T, HeadAndTail>,
-                *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-            >,
-        >,
-    > {
-        let mut compare = rt::room::<
-            select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-        >();
-        if Self::using_full_map(this) {
-            return SmallMapIterator::with_init_init(map::<
-                *mut T,
-                HeadAndTail,
-                less<*mut T>,
-                allocator<pair<*mut T, HeadAndTail>>,
-            >::find_mut_2(Self::map_mut(this), key));
-        }
-        for i in 0..(*this).size {
-            if select_equal_key_equal_key::<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>::call(&raw mut compare, (*(&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i)).first, *key) {
-                return SmallMapIterator::<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>, ARRAY_SIZE, select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>, SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>, *mut T, HeadAndTail, __map_iterator<__tree_iterator<__value_type<*mut T, HeadAndTail>, *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>>>>::with_init((&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i));
-            }
-        }
-        SmallMapIterator::<
-            map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-            ARRAY_SIZE,
-            select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-            SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-            *mut T,
-            HeadAndTail,
-            __map_iterator<
-                __tree_iterator<
-                    __value_type<*mut T, HeadAndTail>,
-                    *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-                >,
-            >,
-        >::with_init((&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add((*this).size))
-    }
-
     /// Invalidates iterators.
     #[inline]
     pub unsafe fn insert(
@@ -1754,44 +1831,43 @@ impl<T: Copy, const ARRAY_SIZE: usize>
         bool,
     >
     where
+        unique_ptr_2<
+            __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+            __tree_node_destructor<
+                allocator<__tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>>,
+            >,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                *mut T,
+                *const pair<*mut T, HeadAndTail>,
+                __value_type<*mut T, HeadAndTail>,
+                __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+                *const pair<*mut T, HeadAndTail>,
+                pair<
+                    __tree_iterator<
+                        __value_type<*mut T, HeadAndTail>,
+                        *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+                    >,
+                    bool,
+                >,
+                *const pair<*mut T, HeadAndTail>,
+            >,
         __tree<
             __value_type<*mut T, HeadAndTail>,
             __map_value_compare<*mut T, pair<*mut T, HeadAndTail>, less<*mut T>>,
             allocator<pair<*mut T, HeadAndTail>>,
-        >: EmplaceUniqueIsolate<
-                *mut T,
-                HeadAndTail,
-                __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-                *const pair<*mut T, HeadAndTail>,
-            >,
+        >: FindEqual<pair<*mut T, HeadAndTail>, (), ()>,
         Self: ConvertToRealMap_3,
     {
         let mut compare = rt::room::<
             select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
         >();
         if Self::using_full_map(this) {
-            let ret_ = map::<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>::insert_copy::<
-                __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-            >((*this).map_value(), x);
-            return make_pair::<
-                SmallMapIterator<
-                    map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-                    ARRAY_SIZE,
-                    select_equal_key_equal_key<
-                        map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-                    >,
-                    SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-                    *mut T,
-                    HeadAndTail,
-                    __map_iterator<
-                        __tree_iterator<
-                            __value_type<*mut T, HeadAndTail>,
-                            *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-                        >,
-                    >,
-                >,
-                bool,
-            >(
+            let ret_ = map::<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>::insert_copy(
+                (*this).map_value(),
+                x,
+            );
+            return make_pair(
                 SmallMapIterator::<
                     map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
                     ARRAY_SIZE,
@@ -1812,34 +1888,17 @@ impl<T: Copy, const ARRAY_SIZE: usize>
             );
         }
         for i in 0..(*this).size {
-            if select_equal_key_equal_key::<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>::call(&raw mut compare, (*(&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i)).first, (*x).first) {
-                return make_pair::<SmallMapIterator<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>, ARRAY_SIZE, select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>, SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>, *mut T, HeadAndTail, __map_iterator<__tree_iterator<__value_type<*mut T, HeadAndTail>, *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>>>>, bool>(SmallMapIterator::<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>, ARRAY_SIZE, select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>, SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>, *mut T, HeadAndTail, __map_iterator<__tree_iterator<__value_type<*mut T, HeadAndTail>, *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>>>>::with_init((&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i)), false);
+            if select_equal_key_equal_key::<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>::call::<*mut T>(&raw mut compare, (*(&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i)).first, (*x).first) {
+                return make_pair(SmallMapIterator::<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>, ARRAY_SIZE, select_equal_key_equal_key<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>, SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>, *mut T, HeadAndTail, __map_iterator<__tree_iterator<__value_type<*mut T, HeadAndTail>, *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>>>>::with_init((&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i)), false);
             }
         }
         if (*this).size == ARRAY_SIZE {
             <Self as ConvertToRealMap_3>::convert_to_real_map(this); // Invalidates all iterators!
-            let ret_ = map::<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>::insert_copy::<
-                __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-            >((*this).map_value(), x);
-            return make_pair::<
-                SmallMapIterator<
-                    map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-                    ARRAY_SIZE,
-                    select_equal_key_equal_key<
-                        map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-                    >,
-                    SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-                    *mut T,
-                    HeadAndTail,
-                    __map_iterator<
-                        __tree_iterator<
-                            __value_type<*mut T, HeadAndTail>,
-                            *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-                        >,
-                    >,
-                >,
-                bool,
-            >(
+            let ret_ = map::<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>::insert_copy(
+                (*this).map_value(),
+                x,
+            );
+            return make_pair(
                 SmallMapIterator::<
                     map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
                     ARRAY_SIZE,
@@ -1859,28 +1918,11 @@ impl<T: Copy, const ARRAY_SIZE: usize>
                 ret_.second,
             );
         }
+        // DCHECK(size < ARRAY_SIZE);
         rt::new_at((&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add((*this).size), *x);
         let v = (*this).size;
         (*this).size = v.wrapping_add(1);
-        make_pair::<
-            SmallMapIterator<
-                map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-                ARRAY_SIZE,
-                select_equal_key_equal_key<
-                    map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-                >,
-                SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-                *mut T,
-                HeadAndTail,
-                __map_iterator<
-                    __tree_iterator<
-                        __value_type<*mut T, HeadAndTail>,
-                        *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-                    >,
-                >,
-            >,
-            bool,
-        >(
+        make_pair(
             SmallMapIterator::<
                 map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
                 ARRAY_SIZE,
@@ -1938,9 +1980,9 @@ impl<T: Copy, const ARRAY_SIZE: usize>
                 HeadAndTail,
                 less<*mut T>,
                 allocator<pair<*mut T, HeadAndTail>>,
-            >::erase_tree_iterator::<
-                __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-            >((*this).map_value(), (*position).map_iter));
+            >::erase_tree_iterator(
+                (*this).map_value(), (*position).map_iter
+            ));
         }
         let i =
             rt::ptr_diff((*position).array_iter, &raw mut (*this).array as *const pair<*mut T, HeadAndTail>) as usize;
@@ -1953,107 +1995,9 @@ impl<T: Copy, const ARRAY_SIZE: usize>
                 (&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i),
                 *(&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add((*this).size),
             );
-            return SmallMapIterator::<
-                map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-                ARRAY_SIZE,
-                select_equal_key_equal_key<
-                    map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>,
-                >,
-                SmallMapDefaultInit<map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>>>,
-                *mut T,
-                HeadAndTail,
-                __map_iterator<
-                    __tree_iterator<
-                        __value_type<*mut T, HeadAndTail>,
-                        *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
-                    >,
-                >,
-            >::with_init((&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i));
+            return SmallMapIterator::with_init((&raw mut (*this).array as *mut pair<*mut T, HeadAndTail>).add(i));
         }
         Self::end(this)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    SmallMap_3<
-        ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>,
-        16,
-        equal_to<*mut TopLevelLiveRange>,
-        ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>>,
-        32,
-        *mut TopLevelLiveRange,
-        T,
-    >
-{
-    #[inline]
-    pub unsafe fn find(
-        this: *mut Self,
-        key: *const *mut TopLevelLiveRange,
-    ) -> SmallMapIterator<
-        ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>,
-        16,
-        equal_to<*mut TopLevelLiveRange>,
-        ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>>,
-        *mut TopLevelLiveRange,
-        T,
-        __map_iterator<
-            __tree_iterator<
-                __value_type<*mut TopLevelLiveRange, T>,
-                *mut __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
-            >,
-        >,
-    > {
-        let compare = rt::room!(equal_to<*mut TopLevelLiveRange>);
-        if Self::using_full_map(this) {
-            return SmallMapIterator::with_init_init(MapPairZoneAllocator::<
-                *mut TopLevelLiveRange,
-                T,
-                less<*mut TopLevelLiveRange>,
-                __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
-            >::find_mut(
-                Self::map_mut(this)
-                    as *mut MapPairZoneAllocator<
-                        *mut TopLevelLiveRange,
-                        T,
-                        less<*mut TopLevelLiveRange>,
-                        __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
-                    >,
-                key,
-            ));
-        }
-        for i in 0..(*this).size {
-            if compare.call((*((*this).array() as *mut pair<*mut TopLevelLiveRange, T>).add(i)).first, *key) {
-                return SmallMapIterator::<
-                    ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>,
-                    16,
-                    equal_to<*mut TopLevelLiveRange>,
-                    ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>>,
-                    *mut TopLevelLiveRange,
-                    T,
-                    __map_iterator<
-                        __tree_iterator<
-                            __value_type<*mut TopLevelLiveRange, T>,
-                            *mut __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
-                        >,
-                    >,
-                >::with_init(((*this).array() as *mut pair<*mut TopLevelLiveRange, T>).add(i));
-            }
-        }
-        SmallMapIterator::<
-            ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>,
-            16,
-            equal_to<*mut TopLevelLiveRange>,
-            ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, T, less<*mut TopLevelLiveRange>>>,
-            *mut TopLevelLiveRange,
-            T,
-            __map_iterator<
-                __tree_iterator<
-                    __value_type<*mut TopLevelLiveRange, T>,
-                    *mut __tree_node<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
-                >,
-            >,
-        >::with_init(((*this).array() as *mut pair<*mut TopLevelLiveRange, T>).add((*this).size))
     }
 }
 
@@ -2093,30 +2037,53 @@ impl<Args1: Copy>
         bool,
     >
     where
-        __tree_2<
-            __value_type<*mut TopLevelLiveRange, Args1>,
-            __map_value_compare<
+        unique_ptr_2<
+            __tree_node<__value_type<*mut TopLevelLiveRange, Args1>, pair<*mut TopLevelLiveRange, Args1>>,
+            __tree_node_destructor<
+                ZoneAllocator<
+                    __tree_node<__value_type<*mut TopLevelLiveRange, Args1>, pair<*mut TopLevelLiveRange, Args1>>,
+                >,
+            >,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithArg1<
                 *mut TopLevelLiveRange,
-                pair<*mut TopLevelLiveRange, Args1>,
-                less<*mut TopLevelLiveRange>,
-            >,
-            ZoneAllocator<pair<*mut TopLevelLiveRange, Args1>>,
-            ZoneAllocator<
-                __tree_node<__value_type<*mut TopLevelLiveRange, Args1>, pair<*mut TopLevelLiveRange, Args1>>,
-            >,
-        >: EmplaceUniqueMut<
                 *mut *mut TopLevelLiveRange,
                 *mut Args1,
-                *mut TopLevelLiveRange,
                 Args1,
                 __tree_node<__value_type<*mut TopLevelLiveRange, Args1>, pair<*mut TopLevelLiveRange, Args1>>,
+                *mut *mut TopLevelLiveRange,
+                *mut Args1,
+                pair<
+                    __tree_iterator<
+                        __value_type<*mut TopLevelLiveRange, Args1>,
+                        *mut __tree_node<
+                            __value_type<*mut TopLevelLiveRange, Args1>,
+                            pair<*mut TopLevelLiveRange, Args1>,
+                        >,
+                    >,
+                    bool,
+                >,
                 *mut T,
                 Args1,
-            > + EmplaceUnique<
+            > + TryKeyExtractionImpl<
                 *mut TopLevelLiveRange,
-                Args1,
+                *mut pair<*mut TopLevelLiveRange, Args1>,
+                __value_type<*mut TopLevelLiveRange, Args1>,
                 __tree_node<__value_type<*mut TopLevelLiveRange, Args1>, pair<*mut TopLevelLiveRange, Args1>>,
+                *mut pair<*mut TopLevelLiveRange, Args1>,
+                pair<
+                    __tree_iterator<
+                        __value_type<*mut TopLevelLiveRange, Args1>,
+                        *mut __tree_node<
+                            __value_type<*mut TopLevelLiveRange, Args1>,
+                            pair<*mut TopLevelLiveRange, Args1>,
+                        >,
+                    >,
+                    bool,
+                >,
+                pair<*mut TopLevelLiveRange, Args1>,
             >,
+        *mut pair<*mut TopLevelLiveRange, Args1>: ConstructAt<*mut TopLevelLiveRange, Args1, *mut T, Args1>,
     {
         let compare = rt::room!(equal_to<*mut TopLevelLiveRange>);
         if Self::using_full_map(this) {
@@ -2125,7 +2092,7 @@ impl<Args1: Copy>
                 Args1,
                 less<*mut TopLevelLiveRange>,
                 __tree_node<__value_type<*mut TopLevelLiveRange, Args1>, pair<*mut TopLevelLiveRange, Args1>>,
-            >::emplace::<*mut *mut TopLevelLiveRange, *mut Args1, *mut T, Args1>(
+            >::emplace::<*mut T, Args1, *mut *mut TopLevelLiveRange, *mut Args1, (), ()>(
                 (*this).map_value()
                     as *mut MapPairZoneAllocator<
                         *mut TopLevelLiveRange,
@@ -2136,26 +2103,7 @@ impl<Args1: Copy>
                 args,
                 args_2,
             );
-            return make_pair::<
-                SmallMapIterator<
-                    ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>,
-                    16,
-                    equal_to<*mut TopLevelLiveRange>,
-                    ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>>,
-                    *mut TopLevelLiveRange,
-                    Args1,
-                    __map_iterator<
-                        __tree_iterator<
-                            __value_type<*mut TopLevelLiveRange, Args1>,
-                            *mut __tree_node<
-                                __value_type<*mut TopLevelLiveRange, Args1>,
-                                pair<*mut TopLevelLiveRange, Args1>,
-                            >,
-                        >,
-                    >,
-                >,
-                bool,
-            >(
+            return make_pair(
                 SmallMapIterator::<
                     ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>,
                     16,
@@ -2176,29 +2124,11 @@ impl<Args1: Copy>
                 ret_.second,
             );
         }
-        let mut x = pair::<*mut TopLevelLiveRange, Args1>::with_u1(*args, *args_2);
+        let mut x = pair::with_u1(*args, *args_2);
         for i in 0..(*this).size {
-            if compare.call((*((*this).array() as *mut pair<*mut TopLevelLiveRange, Args1>).add(i)).first, x.first) {
-                return make_pair::<
-                    SmallMapIterator<
-                        ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>,
-                        16,
-                        equal_to<*mut TopLevelLiveRange>,
-                        ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>>,
-                        *mut TopLevelLiveRange,
-                        Args1,
-                        __map_iterator<
-                            __tree_iterator<
-                                __value_type<*mut TopLevelLiveRange, Args1>,
-                                *mut __tree_node<
-                                    __value_type<*mut TopLevelLiveRange, Args1>,
-                                    pair<*mut TopLevelLiveRange, Args1>,
-                                >,
-                            >,
-                        >,
-                    >,
-                    bool,
-                >(
+            if compare.call_ptr((*((*this).array() as *mut pair<*mut TopLevelLiveRange, Args1>).add(i)).first, x.first)
+            {
+                return make_pair(
                     SmallMapIterator::<
                         ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>,
                         16,
@@ -2229,7 +2159,7 @@ impl<Args1: Copy>
                 Args1,
                 less<*mut TopLevelLiveRange>,
                 __tree_node<__value_type<*mut TopLevelLiveRange, Args1>, pair<*mut TopLevelLiveRange, Args1>>,
-            >::emplace_pair(
+            >::emplace_top_level_live_range(
                 (*this).map_value()
                     as *mut MapPairZoneAllocator<
                         *mut TopLevelLiveRange,
@@ -2239,26 +2169,7 @@ impl<Args1: Copy>
                     >,
                 &raw mut x,
             );
-            return make_pair::<
-                SmallMapIterator<
-                    ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>,
-                    16,
-                    equal_to<*mut TopLevelLiveRange>,
-                    ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>>,
-                    *mut TopLevelLiveRange,
-                    Args1,
-                    __map_iterator<
-                        __tree_iterator<
-                            __value_type<*mut TopLevelLiveRange, Args1>,
-                            *mut __tree_node<
-                                __value_type<*mut TopLevelLiveRange, Args1>,
-                                pair<*mut TopLevelLiveRange, Args1>,
-                            >,
-                        >,
-                    >,
-                >,
-                bool,
-            >(
+            return make_pair(
                 SmallMapIterator::<
                     ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>,
                     16,
@@ -2279,27 +2190,9 @@ impl<Args1: Copy>
                 ret_.second,
             );
         }
+        // DCHECK(size < ARRAY_SIZE);
         rt::new_at(((*this).array() as *mut pair<*mut TopLevelLiveRange, Args1>).add((*this).size), x);
-        make_pair::<
-            SmallMapIterator<
-                ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>,
-                16,
-                equal_to<*mut TopLevelLiveRange>,
-                ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>>,
-                *mut TopLevelLiveRange,
-                Args1,
-                __map_iterator<
-                    __tree_iterator<
-                        __value_type<*mut TopLevelLiveRange, Args1>,
-                        *mut __tree_node<
-                            __value_type<*mut TopLevelLiveRange, Args1>,
-                            pair<*mut TopLevelLiveRange, Args1>,
-                        >,
-                    >,
-                >,
-            >,
-            bool,
-        >(
+        make_pair(
             SmallMapIterator::<
                 ZoneMap<*mut TopLevelLiveRange, Args1, less<*mut TopLevelLiveRange>>,
                 16,
@@ -2323,53 +2216,6 @@ impl<Args1: Copy>
             })),
             true,
         )
-    }
-}
-
-impl<T: Copy, U: Copy, const ARRAY_SIZE: usize>
-    SmallMap_2<
-        map<T, U, less<T>, allocator<pair<T, U>>>,
-        ARRAY_SIZE,
-        select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
-        SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
-        T,
-        U,
-    >
-{
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn begin(
-        this: *mut Self,
-    ) -> SmallMapIterator<
-        map<T, U, less<T>, allocator<pair<T, U>>>,
-        ARRAY_SIZE,
-        select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
-        SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
-        T,
-        U,
-        __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
-    > {
-        if Self::using_full_map(this) {
-            SmallMapIterator::<
-                map<T, U, less<T>, allocator<pair<T, U>>>,
-                ARRAY_SIZE,
-                select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
-                SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
-                T,
-                U,
-                __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
-            >::with_init_init(map::<T, U, less<T>, allocator<pair<T, U>>>::begin_mut((*this).map_value()))
-        } else {
-            SmallMapIterator::<
-                map<T, U, less<T>, allocator<pair<T, U>>>,
-                ARRAY_SIZE,
-                select_equal_key_equal_key<map<T, U, less<T>, allocator<pair<T, U>>>>,
-                SmallMapDefaultInit<map<T, U, less<T>, allocator<pair<T, U>>>>,
-                T,
-                U,
-                __map_iterator<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>>,
-            >::with_init(&raw mut (*this).array as *mut pair<T, U>)
-        }
     }
 }
 
@@ -2397,16 +2243,14 @@ pub struct ConvertToRealMapStorage<
     U = T,
 > {
     pub array: [pair<T, U>; ARRAY_SIZE],
-    pub _of: std::marker::PhantomData<(NormalMap, EqualKey, MapInit)>,
+    pub _of: PhantomData<(NormalMap, EqualKey, MapInit)>,
 }
 
 impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, MapInit: Copy, T: Copy, U: Copy>
     ConvertToRealMapStorage<NormalMap, ARRAY_SIZE, EqualKey, MapInit, T, U>
 {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { array: rt::room::<[pair<T, U>; ARRAY_SIZE]>(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new() -> Self { Self { array: rt::room::<[pair<T, U>; ARRAY_SIZE]>(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {}
@@ -2426,16 +2270,14 @@ impl<NormalMap: Copy, const ARRAY_SIZE: usize, EqualKey: Copy, T: Copy> rt::Dest
     unsafe fn destroy(
         this: *mut ConvertToRealMapStorage<NormalMap, ARRAY_SIZE, EqualKey, SmallMapDefaultInit<NormalMap>, string, T>,
     ) {
-        ConvertToRealMapStorage::<NormalMap, ARRAY_SIZE, EqualKey, SmallMapDefaultInit<NormalMap>, string, T>::destroy(
-            this,
-        )
+        ConvertToRealMapStorage::destroy(this)
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<EqualKey: Copy> rt::Destroy for SmallMapMap<EqualKey> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SmallMapMap<EqualKey>) { <SmallMapMap<EqualKey>>::destroy(this) }
+    unsafe fn destroy(this: *mut SmallMapMap<EqualKey>) { SmallMapMap::destroy(this) }
 }
 
 impl<EqualKey: Copy, T: Copy> v8_maybe::New for SmallMapMap<EqualKey, T> {
@@ -2474,9 +2316,9 @@ pub trait Destroy_2: Sized {
 }
 
 #[cfg(feature = "v8")]
-impl<EqualKey: Copy, T: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for SmallMapMap<EqualKey, T> {
+impl<EqualKey: Copy, T: Copy> Dtor<(), (), (), 0, 0, 0> for SmallMapMap<EqualKey, T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SmallMapMap::<EqualKey, T>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { SmallMapMap::<EqualKey, T>::destroy(this) }
 }
 
 #[cfg(feature = "v8")]
@@ -2791,10 +2633,6 @@ pub trait ConvertToRealMap_2: Sized {
     unsafe fn convert_to_real_map(this: *mut Self);
 }
 
-pub trait Index<T>: Sized {
-    unsafe fn index(this: *mut Self, __k: *const string) -> *mut unique_ptr<T, default_delete<T>>;
-}
-
 pub trait ConvertToRealMap_3: Sized {
     unsafe fn convert_to_real_map(this: *mut Self);
 }
@@ -2816,18 +2654,6 @@ rt::forward!(SmallMapSimpleDateFormat as Clear: clear(this: *mut Self) = Self::c
 
 pub trait Size: Sized {
     unsafe fn size(this: *const Self) -> usize;
-}
-
-pub trait Insert<_Key>: Sized {
-    unsafe fn insert(
-        this: *mut Self,
-        __v: *mut pair<_Key, _Key>,
-    ) -> pair<
-        __map_iterator<
-            __tree_iterator<__value_type<_Key, _Key>, *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
-        >,
-        bool,
-    >;
 }
 
 #[cfg(feature = "v8")]

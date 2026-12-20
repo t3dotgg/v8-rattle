@@ -163,7 +163,7 @@ unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_visit_2(
 pub static UNIFIED_HEAP_MARKING_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<UnifiedHeapMarkingVisitorBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UnifiedHeapMarkingVisitorBaseVtable {
             destroy: unified_heap_marking_visitor_base_vtable_destroy,
             delete: unified_heap_marking_visitor_base_vtable_delete,
@@ -354,7 +354,7 @@ pub static MUTATOR_UNIFIED_HEAP_MARKING_VISITOR_VTABLE: rt::Const<(
     rt::VTable<MutatorUnifiedHeapMarkingVisitorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MutatorUnifiedHeapMarkingVisitorVtable {
         destroy: mutator_unified_heap_marking_visitor_vtable_destroy,
         delete: mutator_unified_heap_marking_visitor_vtable_delete,
@@ -550,7 +550,7 @@ pub static CONCURRENT_UNIFIED_HEAP_MARKING_VISITOR_VTABLE: rt::Const<(
     rt::VTable<ConcurrentUnifiedHeapMarkingVisitorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentUnifiedHeapMarkingVisitorVtable {
         destroy: concurrent_unified_heap_marking_visitor_vtable_destroy,
         delete: concurrent_unified_heap_marking_visitor_vtable_delete,
@@ -665,7 +665,7 @@ impl ConcurrentUnifiedHeapMarkingVisitor {
         callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::push(
+        WorklistLocal::push(
             BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state),
             ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
         );

@@ -8,7 +8,6 @@ use crate::lib::map::{MapIteratorStringBasicStringDefinitionLocation, MapStringB
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{add_str, string};
-use crate::lib::tree::TreeNodeStringBasicStringDefinitionLocation;
 use crate::lib::utility::pair;
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
 use crate::src::torque::copies::lib::utility::{make_pair, make_pair_basic_string};
@@ -79,28 +78,30 @@ impl TorqueCodeGenerator {
             stringstream::str(ret, stream);
         } else if DefinitionLocation::is_parameter(location) {
             let mut it: MapIteratorStringBasicStringDefinitionLocation =
-                MapStringBasicStringDefinitionLocation::find_mut_7(&raw mut (*this).location_map, location);
+                MapStringBasicStringDefinitionLocation::find_mut(&raw mut (*this).location_map, location);
+            // DCHECK_NE(it, location_map.end());
             *ret = string::new_copy(
                 &raw const (*MapIteratorStringBasicStringDefinitionLocation::arrow(&raw const it)).second,
             );
             return;
         } else {
+            // DCHECK(location.IsInstruction());
             let mut it: MapIteratorStringBasicStringDefinitionLocation =
-                MapStringBasicStringDefinitionLocation::find_mut_7(&raw mut (*this).location_map, location);
-            if eq::<DefinitionLocation, string, TreeNodeStringBasicStringDefinitionLocation>(
-                it,
-                MapStringBasicStringDefinitionLocation::end_mut(&raw mut (*this).location_map),
-            ) {
+                MapStringBasicStringDefinitionLocation::find_mut(&raw mut (*this).location_map, location);
+            if eq(it, MapStringBasicStringDefinitionLocation::end_mut(&raw mut (*this).location_map)) {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, pair<DefinitionLocation, string>);
-                    it = MapStringBasicStringDefinitionLocation::insert_pair(&raw mut (*this).location_map, {
-                        make_pair_basic_string(t_2.p(), location, {
-                            Self::fresh_node_name(t.p(), this);
-                            t.live()
-                        });
-                        t_2.live()
-                    })
+                    it = MapStringBasicStringDefinitionLocation::insert_pair_pair_move_2(
+                        &raw mut (*this).location_map,
+                        {
+                            make_pair_basic_string(t_2.p(), location, {
+                                Self::fresh_node_name(t.p(), this);
+                                t.live()
+                            });
+                            t_2.live()
+                        },
+                    )
                     .first;
                 }
             }
@@ -113,9 +114,10 @@ impl TorqueCodeGenerator {
 
     #[inline]
     pub unsafe fn set_definition_variable(this: *mut Self, definition: *const DefinitionLocation, str_: *const string) {
+        // DCHECK_EQ(location_map.find(definition), location_map.end());
         {
             rt::temp!(t, pair<DefinitionLocation, string>);
-            MapStringBasicStringDefinitionLocation::insert_pair(&raw mut (*this).location_map, {
+            MapStringBasicStringDefinitionLocation::insert_pair_pair_move_2(&raw mut (*this).location_map, {
                 make_pair(t.p(), definition, str_);
                 t.live()
             });
@@ -192,18 +194,15 @@ impl TorqueCodeGenerator {
     #[inline]
     pub unsafe fn emit_ir_annotation<T: Copy>(this: *mut Self, instruction: *const T, stack: *mut Stack<string>)
     where
-        *mut ostream: PrintNamespaceConstantInstruction<T>,
+        *mut ostream: OpShl<T>,
     {
         print_str(
             ostream::shl_usize(
                 print_str(
-                    <*mut ostream as PrintNamespaceConstantInstruction<T>>::print_namespace_constant_instruction(
-                        print_str(Self::out(this), c"    // ".as_ptr()),
-                        instruction,
-                    ),
+                    <*mut ostream as OpShl<T>>::op_shl(print_str(Self::out(this), c"    // ".as_ptr()), instruction),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::size(stack),
+                Stack::size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -212,18 +211,18 @@ impl TorqueCodeGenerator {
     #[inline]
     pub unsafe fn emit_ir_annotation_2<T: Copy>(this: *mut Self, instruction: *const T, stack: *mut Stack<string>)
     where
-        *mut ostream: PrintMakeLazyNodeInstruction<T>,
+        *mut ostream: OpShlMakeLazyNodeInstruction<T>,
     {
         print_str(
             ostream::shl_usize(
                 print_str(
-                    rt::ok!(<*mut ostream as PrintMakeLazyNodeInstruction<T>>::print_make_lazy_node_instruction(
+                    rt::ok!(<*mut ostream as OpShlMakeLazyNodeInstruction<T>>::op_shl(
                         print_str(Self::out(this), c"    // ".as_ptr()),
                         instruction
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::size(stack),
+                Stack::size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -495,12 +494,12 @@ pub static TORQUE_CODE_GENERATOR_VTABLE: rt::Const<(rt::VTable<TorqueCodeGenerat
         },
     },));
 
-pub trait PrintNamespaceConstantInstruction<T>: Sized {
-    unsafe fn print_namespace_constant_instruction(os: *mut ostream, instruction: *const T) -> *mut ostream;
+pub trait OpShl<T>: Sized {
+    unsafe fn op_shl(os: *mut ostream, instruction: *const T) -> *mut ostream;
 }
 
-pub trait PrintMakeLazyNodeInstruction<T>: Sized {
-    unsafe fn print_make_lazy_node_instruction(os: *mut ostream, instruction: *const T) -> *mut ostream;
+pub trait OpShlMakeLazyNodeInstruction<T>: Sized {
+    unsafe fn op_shl(os: *mut ostream, instruction: *const T) -> *mut ostream;
 }
 
 impl TorqueCodeGenerator {
@@ -867,10 +866,7 @@ impl TorqueCodeGenerator {
         instruction: *const PeekInstruction,
         stack: *mut Stack<string>,
     ) {
-        Stack::<string>::push(
-            stack,
-            &mut rt::scoped(string::new_copy(Stack::<string>::peek(stack, (*instruction).slot))).0,
-        );
+        Stack::<string>::push(stack, &mut rt::scoped(string::new_copy(Stack::peek(stack, (*instruction).slot))).0);
     }
 
     pub unsafe fn emit_instruction_poke_instruction(
@@ -881,7 +877,7 @@ impl TorqueCodeGenerator {
         Stack::<string>::poke_string(
             stack,
             (*instruction).slot,
-            &mut rt::scoped(string::new_copy(Stack::<string>::top(stack))).0,
+            &mut rt::scoped(string::new_copy(Stack::top(stack))).0,
         );
         {
             rt::temp!(t, string);

@@ -4,6 +4,7 @@
 //
 // From test/unittests/interpreter/bytecode-source-info-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrBytecodeSourceInfoOperationsTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq, check_eq_4};
@@ -59,12 +60,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeSourceInfo".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeSourceInfo".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Operations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/interpreter/bytecode-source-info-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -82,10 +83,7 @@ pub unsafe fn start_test_info() {
                 14,
             ),
             UniquePtrBytecodeSourceInfoOperationsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeSourceInfoOperationsTest>,
-                    UniquePtrBytecodeSourceInfoOperationsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeSourceInfoOperationsTest>(
                     TestFactoryImpl::<BytecodeSourceInfoOperationsTest>::new_bytecode_source_info_operations_test(),
                 ))
                 .0,
@@ -120,7 +118,7 @@ pub static BYTECODE_SOURCE_INFO_OPERATIONS_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeSourceInfoOperationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeSourceInfoOperationsTestVtable {
         destroy: BytecodeSourceInfoOperationsTest::destroy,
         delete: |p0| unsafe {

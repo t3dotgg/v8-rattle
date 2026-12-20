@@ -28,7 +28,7 @@ unsafe extern "C" fn traced_value_vtable_append_as_trace_format(p0: *const Trace
 
 pub static TRACED_VALUE_VTABLE: rt::Const<(rt::VTable<TracedValueVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedValueVtable {
         destroy: traced_value_vtable_destroy,
         delete: traced_value_vtable_delete,

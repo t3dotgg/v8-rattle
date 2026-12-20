@@ -4,6 +4,7 @@
 //
 // From src/regexp/regexp-result-vector.cc, src/regexp/regexp-result-vector.h
 
+use std::ptr;
 use crate::lib::unordered_set::UnorderedSetI32Ptr;
 use crate::src::execution::isolate::Isolate;
 
@@ -17,6 +18,7 @@ pub struct ResultVectorScope {
 
 impl ResultVectorScope {
     #[inline]
+    // DCHECK_NOT_NULL(value);
     pub unsafe fn value(this: *const Self) -> *mut i32 { (*this).value }
 }
 
@@ -35,13 +37,13 @@ impl ResultVectorScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
         (*this).is_dynamic = false;
-        (*this).value = std::ptr::null_mut::<i32>();
+        (*this).value = ptr::null_mut();
     }
 
     pub unsafe fn construct_with_size(this: *mut Self, isolate: *mut Isolate, size: i32) {
         (*this).isolate = isolate;
         (*this).is_dynamic = false;
-        (*this).value = std::ptr::null_mut::<i32>();
+        (*this).value = ptr::null_mut();
         Self::initialize(this, size);
     }
 
@@ -57,6 +59,7 @@ impl ResultVectorScope {
     }
 
     pub unsafe fn initialize(this: *mut Self, size: i32) -> *mut i32 {
+        rt::dcheck!((*this).value.is_null());
         let static_vector_or_null = Isolate::regexp_static_result_offsets_vector((*this).isolate);
         if size > Isolate::JS_REGEXP_STATIC_OFFSETS_VECTOR_SIZE || static_vector_or_null.is_null() {
             (*this).is_dynamic = true;
@@ -65,8 +68,9 @@ impl ResultVectorScope {
             (*this).value = static_vector_or_null;
             // Take ownership of the static vector. See also:
             // RegExpBuiltinsAssembler::TryLoadStaticRegExpResultVector.
-            Isolate::set_regexp_static_result_offsets_vector((*this).isolate, std::ptr::null_mut::<i32>());
+            Isolate::set_regexp_static_result_offsets_vector((*this).isolate, ptr::null_mut());
         }
+        rt::dcheck!(!(*this).value.is_null());
         (*this).value
     }
 }
@@ -81,7 +85,8 @@ impl ResultVector {
 
     /// Note this may be called through call_c_function.
     pub unsafe fn free(isolate: *mut Isolate, vector: *mut i32) {
-        UnorderedSetI32Ptr::erase_k(Isolate::active_dynamic_regexp_result_vectors(isolate), &raw const vector);
+        rt::dcheck!(!vector.is_null());
+        UnorderedSetI32Ptr::erase_value(Isolate::active_dynamic_regexp_result_vectors(isolate), &raw const vector);
         if !vector.is_null() {
             rt::operator_delete_array(vector as *mut rt::c_void);
         }

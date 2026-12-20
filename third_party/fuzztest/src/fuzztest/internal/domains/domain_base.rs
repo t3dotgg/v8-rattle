@@ -14,8 +14,7 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h
 
-use crate::include::v8_maybe;
-use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::array::array;
 use crate::lib::functional::{Destroy, NewCopy, NewMove, __policy_func, __policy_storage, function};
 use crate::lib::list::list;
@@ -23,16 +22,12 @@ use crate::lib::memory::allocator;
 use crate::lib::optional::{
     OptionalMoveBaseTrue, __optional_copy_base, __optional_destruct_base, __optional_move_base, optional, optional_2,
 };
-use crate::lib::tuple::{TupleImplUsize_2, tuple, tuple_4};
 use crate::lib::vector::{VectorConstructTransaction, vector};
 use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl4, RequireCustomCorpusType,
-};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::experimental::fuzztests::modules_fuzztest::{
     DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind,
@@ -43,49 +38,45 @@ use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 #[cfg(feature = "unittests")]
 use crate::lib::absl::random::distributions::{bernoulli, uniform_bit_gen_ref, uniform_bit_gen_ref_u32};
 #[cfg(feature = "unittests")]
-use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
-#[cfg(feature = "unittests")]
-use crate::lib::absl::strings::str_format::f_print_f;
+use crate::lib::absl::strings::str_format::fprintf_with_arg;
 #[cfg(feature = "unittests")]
 use crate::lib::json::value::Value;
 #[cfg(feature = "unittests")]
 use crate::lib::map::MapValueString;
 #[cfg(feature = "unittests")]
 use crate::lib::optional::{
-    OptionalASTNode, OptionalASTNodeTuple, OptionalCopyableAnyList, OptionalCopyableAnyListTuple,
-    OptionalElementOfImplCorpusTypeListU8, OptionalElementOfImplCorpusTypeVariant,
-    OptionalElementOfImplCorpusTypeVariantList, OptionalI8List, OptionalI8TupleList, OptionalList,
+    OptionalASTNode, OptionalASTNodeTuple, OptionalCopyableAnyList, OptionalCopyableAnyListTuple, OptionalList,
     OptionalMoveBaseCopyableAnyVariant, OptionalMoveBaseStringDictionaryEntry, OptionalStringList,
-    OptionalTupleVariantList, OptionalTupleVariantVariant, OptionalU8List, OptionalU8ListTuple, OptionalU8TupleList,
+    OptionalTupleVariantList, OptionalTupleVariantVariant, OptionalU8ListTuple, OptionalU8TupleList,
     OptionalU8TupleList_2, OptionalU8TupleTuple, OptionalVariantList, OptionalVariantTuple,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::tuple::{
     TupleCopyableAnyTupleCopyableAny, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleElementOfImplCorpusTypeVariantList, TupleI8Variant,
-    TupleSimd128ArraySimd128, TupleU8ListTupleU8, TupleU8ListU8, TupleWasmOpcodeBoolSimd128,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleElementOfImplCorpusTypeVariantList, TupleFlagVariant,
+    TupleI8Variant, TupleSimd128ArraySimd128, TupleU8ListTupleU8, TupleU8ListU8, TupleWasmOpcodeBoolSimd128,
     TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::variant::{
     CopyAssignmentArrayType, CopyAssignmentElementOfImplCorpusType, CopyAssignmentElementOfImplCorpusTypeTuple,
-    CopyConstructorStringTuple, TraitsString, VariantElementOfImplCorpusType, VariantI8TupleU16, VariantI8TupleU8,
-    VariantNumType, VariantVariant,
+    CopyConstructorStringTuple, TraitsString, VariantCopyableAny, VariantElementOfImplCorpusType, VariantI8TupleU16,
+    VariantI8TupleU8, VariantNumType, VariantVariant,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::vector::{VectorSimd128_3, VectorSimd128_4, VectorWasmOpcode};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate0;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::absl::strings::str_format::f_print_f_io_file;
+use crate::test_::unittests::copies::lib::absl::strings::str_format::fprintf_io_file;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::tuple::{
     TupleCopyableAny, TupleCopyableAnyCopyableAny, TupleElementOfImplCorpusTypeCopyableAny,
     TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeU8, TupleElementOfImplCorpusTypeVariant,
     TupleElementOfImplCorpusTypeVariantVariant, TupleF64, TupleI32Set, TupleI32VectorI32, TupleI8, TupleModule,
     TupleModuleGraphSpec, TupleStringBasicStringCopyableAny, TupleStringBasicStringI8, TupleStringBasicStringString,
-    TupleU8ElementOfImplCorpusType, TupleU8Tuple, TupleVariant, TupleWasmOpcode,
+    TupleU8ElementOfImplCorpusType, TupleU8Tuple, TupleWasmOpcode,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
@@ -115,7 +106,7 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
 #[cfg(feature = "unittests")]
 use crate::third_party::abseil_cpp::absl::status::status::invalid_argument_error;
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::common::fuzztest_status_macros::fuzztest_return_if_not_ok;
+use crate::third_party::fuzztest::src::common::fuzztest_status_macros::fuzztest_return_if_not_ok_2;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization;
 #[cfg(feature = "unittests")]
@@ -170,16 +161,17 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_imp
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_regexp_impl::InRegexpImpl;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    CallWithBits, CallWithVal, MapImpl, MapImplBool, MapImplBoolArbitraryImpl, MapImplF64, MapImplI32,
-    MapImplI32InRangeImpl, MapImplI8, MapImplI8InRangeImpl, MapImplInitClosure, MapImplNumType, MapImplNumTypeVariant,
-    MapImplSharedFlag, MapImplStringBasicString, MapImplStringMap, MapImplValue, MapImplValueVector, MapImplWasmOpcode,
-    ReversibleMapImplArbitraryFloat32Closure, ReversibleMapImplArbitrarySimdClosure,
+    CallWithBits, CallWithVal, MapImpl, MapImplBool, MapImplBoolArbitraryImpl, MapImplF64, MapImplFlag, MapImplI32,
+    MapImplI32InRangeImpl, MapImplI8, MapImplI8InRangeImpl, MapImplI8InRangeImpl_2, MapImplI8_2, MapImplInitClosure,
+    MapImplNumType, MapImplNumTypeVariant, MapImplSharedFlag, MapImplStringBasicString, MapImplStringMap, MapImplValue,
+    MapImplValueVector, MapImplWasmOpcode, ReversibleMapImplArbitraryFloat32Closure,
+    ReversibleMapImplArbitrarySimdClosure,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
-    OneOfImpl, OneOfImplExtMulPairwiseTreeClosure, OneOfImplMapImpl, OneOfImplU16, OneOfImplU8,
+    OneOfImpl, OneOfImplExtMulPairwiseTreeClosure, OneOfImplMapImpl, OneOfImplU16, OneOfImplU8, OneOfImplValue,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::RegexpDFAEdge;
@@ -194,17 +186,21 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_i
     VariantOfImplFunctionType, VariantOfImplGenericKind, VariantOfImplNumType,
 };
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::meta::{CallWith3I, CallWithIs, SwitchClosure};
+use crate::third_party::fuzztest::src::fuzztest::internal::meta::{CallWith3Values, CallWithIs, SwitchClosure};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::printer::PrintMode;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::TablesOfRecentCompares;
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
+    ContainerDictionary, DictionaryEntry, TablesOfRecentCompares,
+};
 #[cfg(feature = "v8")]
 use crate::src::wasm::value_type::ValueType;
 #[cfg(not(feature = "libv8.so"))]
 use crate::imports::{cerr, exit, stderr};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_maybe;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::functional;
 #[cfg(not(feature = "libv8.so"))]
@@ -212,13 +208,11 @@ use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::functional::{Assign, eq, invoke_fn};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::iterator::__wrap_iter;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::list::{CreateNode, DeleteNode, ListElementOfImplCorpusType, __list_imp};
+use crate::lib::list::{CreateNode, DeleteNode, ListElementOfImplCorpusType, __list_imp, __list_iterator};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::optional::{
-    NULLOPT, OptionalDestructBaseTrue, OptionalElementOfImplCorpusTypeList,
-    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType, OptionalI32List, __optional_storage_base, nullopt_t,
+    NULLOPT, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
+    OptionalI32List, OptionalStringBasicString, __optional_storage_base, nullopt_t,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::ostream::ostream;
@@ -233,8 +227,8 @@ use crate::lib::string_view::string_view;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::tuple::{
     TupleArray, TupleI32I32U8, TupleI32I32U8Allocator, TupleInRangeImpl, TupleList, TupleListList, TupleOneOfImpl,
-    TupleStringBasicStringFlagsU16, TupleStringBasicStringFlagsU8, TupleTuple, tuple_13, tuple_1_3, tuple_1_4,
-    tuple_1_5,
+    TupleStringBasicStringFlagsU16, TupleStringBasicStringFlagsU8, TupleTuple, TupleVariant, tuple, tuple_13,
+    tuple_1_3, tuple_1_4, tuple_1_5, tuple_4,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::type_traits::CallWithAs;
@@ -247,9 +241,7 @@ use crate::src::base::flags::Flags;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::template_utils::GetOperation;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::heap::memory_pool::ConstructMove;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
+use crate::src::heap::memory_pool::Ctor;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{StatusOrData, StatusOrData_2};
 #[cfg(not(feature = "libv8.so"))]
@@ -257,16 +249,23 @@ use crate::third_party::abseil_cpp::absl::status::status::status_to_string_mode;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 #[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{aggregate_of_impl, container_of_impl};
+#[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl, AggregateOfImpl1, AggregateOfImplFromValueClosure, FromValueValue, GetI32Array,
+    AggregateOfImpl, AggregateOfImpl1, AggregateOfImpl4, AggregateOfImplFromValueClosure, FromValueValue, Get,
+    RequireCustomCorpusType,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
+    ContainerOfImplBase, Erase, SequenceContainerOfImpl, SequenceContainerOfImplBase,
+};
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
-    AutodetectAggregatePrinter, CustomPrinter, IntegralPrinter, UnknownPrinter, autodetect_type_printer,
+    AutodetectAggregatePrinter, CustomPrinter, IntegralPrinter, StringPrinter, UnknownPrinter, autodetect_type_printer,
     autodetect_type_printer_2, autodetect_type_printer_3, autodetect_type_printer_4, autodetect_type_printer_5,
 };
+#[cfg(not(feature = "libv8.so"))]
+use std::ptr;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::absl::strings::internal::str_format::arg;
@@ -285,7 +284,7 @@ use crate::lib::variant::{
     CopyConstructorElementOfImplCorpusType, DestroyClosure, GenericConstructClosure, TraitsElementOfImplCorpusType,
     UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionGenericKind, UnionI8, VisitAlt,
     VisitAltAt, VisitAltAtCopyConstructor, VisitationBase, __copy_assignment, __copy_constructor, __copy_constructor_2,
-    __dtor, __move_constructor, __traits_2, __traits_4, variant, variant_2, variant_3,
+    __dtor, __move_constructor, __traits, __traits_4, variant, variant_2, variant_3,
 };
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -313,23 +312,11 @@ use crate::src::wasm::value_type::{GenericKind, Nullability};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    ContainerOfImplBase, Erase, SequenceContainerOfImpl, SequenceContainerOfImplBase,
-};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
     Call, Call_2, Call_3, Call_4, OneOfImplFromValueClosure, OneOfImplValidateCorpusValueClosure,
 };
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    ContainerDictionary, DictionaryEntry,
-};
 
+#[cfg(not(feature = "libv8.so"))]
 /// `DomainBase` is the base class for all domain implementations.
 ///
 /// The type parameters are as follows:
@@ -397,9 +384,10 @@ pub struct DomainBase<
 > {
     pub seeds: T,
     pub seed_provider: function<*mut U>,
-    pub _of: std::marker::PhantomData<(Derived, ValueType, CorpusType)>,
+    pub _of: PhantomData<(Derived, ValueType, CorpusType)>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
     DomainBase<
         Derived,
@@ -409,21 +397,20 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
         vector<ValueType, allocator<ValueType>>,
     >
 {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self
+    pub unsafe fn new_copy_domain_base_2(other: *const Self) -> Self
     where
         VectorConstructTransaction<CorpusType, allocator<CorpusType>, vector<CorpusType, allocator<CorpusType>>>:
             rt::Destroy,
-        CorpusType: NewWithZone<*const CorpusType, (), false, (), (), false>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: NewCopy,
+        CorpusType: NewWithZone<*const CorpusType, (), false, (), (), false>,
     {
         Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy_vector_2(&raw const (*other).seeds),
+            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy_vector(&raw const (*other).seeds),
             seed_provider: <function<*mut vector<ValueType, allocator<ValueType>>>>::new_copy(
                 &raw const (*other).seed_provider,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -431,7 +418,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
     pub unsafe fn destroy_2(this: *mut Self)
     where
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Destroy,
-        CorpusType: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        CorpusType: Dtor<(), (), (), 0, 0, 0>,
     {
         <function<*mut vector<ValueType, allocator<ValueType>>>>::destroy(&raw mut (*this).seed_provider);
         vector::<CorpusType, allocator<CorpusType>>::destroy_2(&raw mut (*this).seeds);
@@ -446,9 +433,9 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
             functional::New,
     {
         let this = Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new(),
+            seeds: vector::new(),
             seed_provider: <function<*mut vector<ValueType, allocator<ValueType>>>>::new(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         // Check that the interface of `Derived` matches the requirements for a
         // domain implementation. We check these inside the constructor of
@@ -457,7 +444,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
         // the checks would not work.
         // Check that `Derived` type-checks against the type-erased `Domain<T>`
         // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut Derived = std::ptr::null_mut::<Derived>();
+        let domain: *mut Derived = ptr::null_mut();
         if !domain.is_null() {
             &mut rt::scoped(<DomainModel<Derived, ValueType> as New<Derived>>::new(domain)).0
                 as *mut DomainModel<Derived, ValueType>;
@@ -476,20 +463,24 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
         prng: BitGenRef,
     ) where
         CorpusType: rt::Destroy,
-        Derived: aggregate_of_impl::GetValue<ValueType, CorpusType, T>
+        Derived: aggregate_of_impl::GetValue<ValueType, *const CorpusType, T>
             + container_of_impl::Init<CorpusType, U, V>
             + Mutate<CorpusType, W, X, Y, Z, N>,
     {
         {
             rt::temp!(t, CorpusType);
-            <Derived as aggregate_of_impl::GetValue<ValueType, CorpusType, T>>::get_value(ret, Self::derived(this), {
-                Self::get_random_corpus_value_bit_gen_ref::<U, V, W, X, Y, Z, N>(
-                    t.p(),
-                    Self::derived(this) as *mut Self,
-                    prng,
-                );
-                t.live()
-            });
+            <Derived as aggregate_of_impl::GetValue<ValueType, *const CorpusType, T>>::get_value(
+                ret,
+                Self::derived(this),
+                {
+                    Self::get_random_corpus_value_bit_gen_ref::<U, V, W, X, Y, Z, N>(
+                        t.p(),
+                        Self::derived(this) as *mut Self,
+                        prng,
+                    );
+                    t.live()
+                },
+            );
         }
     }
 
@@ -529,31 +520,20 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
     /// `std::function`. Use `.WithSeeds(std::vector{0})` instead.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds<T: Copy>(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
+    pub unsafe fn with_seeds(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
         __split_buffer<CorpusType>: rt::Destroy,
         optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>: rt::Destroy,
         Derived: aggregate_of_impl::FromValue<CorpusType, ValueType, (), (), (), (), ()>
-            + aggregate_of_impl::ValidateCorpusValue<CorpusType, T, (), (), (), ()>,
+            + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
         Self: ReportBadSeedAndExit<ValueType>,
         CorpusType: NewWithZone<*mut CorpusType, (), false, (), (), false>,
     {
-        vector::<CorpusType, allocator<CorpusType>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room::<
                 optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
             >();
@@ -581,42 +561,31 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
                 }
             }
             let mut valid = rt::room!(Status);
-            <Derived as aggregate_of_impl::ValidateCorpusValue<CorpusType, T, (), (), (), ()>>::validate_corpus_value(&raw mut valid, Self::derived(this), optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::deref_mut(&raw mut corpus_value));
+            <Derived as aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>>::validate_corpus_value(&raw mut valid, Self::derived(this), optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::deref_mut(&raw mut corpus_value));
             let _valid = rt::guard(&raw mut valid);
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<CorpusType, allocator<CorpusType>>::push_back(&raw mut (*this).seeds, optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::deref_move(&raw mut corpus_value));
+            vector::<CorpusType, allocator<CorpusType>>::push_back_move(&raw mut (*this).seeds, optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::deref_move(&raw mut corpus_value));
         }
         Self::derived(this)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_14(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
+    pub unsafe fn with_seeds_13(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
         __split_buffer<CorpusType>: rt::Destroy,
-        Derived: FromValueWithValueI32Tuple<ValueType, CorpusType> + ValidateCorpusValue<CorpusType>,
+        Derived: FromValueWithValueTuple<ValueType, CorpusType> + ValidateCorpusValue<CorpusType>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
-        vector::<CorpusType, allocator<CorpusType>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value =
-                <Derived as FromValueWithValueI32Tuple<ValueType, CorpusType>>::from_value(Self::derived(this), *seed);
+                <Derived as FromValueWithValueTuple<ValueType, CorpusType>>::from_value(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t, Status);
@@ -644,17 +613,14 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<CorpusType, allocator<CorpusType>>::push_back_move(&raw mut (*this).seeds, *optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move_2(&raw mut corpus_value));
+            vector::push_back(&raw mut (*this).seeds, *optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move_2(&raw mut corpus_value));
         }
         Self::derived(this)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_13(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
+    pub unsafe fn with_seeds_12(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
         __split_buffer<CorpusType>: rt::Destroy,
         Derived: FromValueValue<
@@ -665,28 +631,18 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
             > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
-        vector::<CorpusType, allocator<CorpusType>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = <Derived as FromValueValue<
                 ValueType,
                 optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
                 (),
                 (),
             >>::from_value(Self::derived(this), seed);
-            if !__optional_storage_base::<CorpusType, OptionalDestructBaseTrue<CorpusType>>::has_value_2(
-                &raw const corpus_value.base.base.base.base.base,
-            ) {
+            if !__optional_storage_base::has_value_2(&raw const corpus_value.base.base.base.base.base) {
                 {
                     rt::temp!(t, Status);
                     invalid_argument_error(
@@ -707,7 +663,66 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<CorpusType, allocator<CorpusType>>::push_back_move(&raw mut (*this).seeds, *optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move(&raw mut corpus_value));
+            vector::push_back(&raw mut (*this).seeds, *optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move(&raw mut corpus_value));
+        }
+        Self::derived(this)
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn with_seeds_7<T: Copy, U: Copy>(
+        this: *mut Self,
+        seeds: *const vector<ValueType, allocator<ValueType>>,
+    ) -> *mut Derived
+    where
+        __split_buffer<CorpusType>: rt::Destroy,
+        Derived: FromValueValue<
+                ValueType,
+                optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
+                T,
+                U,
+            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
+        Self: ReportBadSeedAndExit<ValueType>,
+    {
+        vector::reserve(
+            &raw mut (*this).seeds,
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
+        );
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = <Derived as FromValueValue<
+                ValueType,
+                optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
+                T,
+                U,
+            >>::from_value(Self::derived(this), seed);
+            if !corpus_value.base.base.base.base.base.has_value() {
+                {
+                    rt::temp!(t, Status);
+                    invalid_argument_error(
+                        t.p(),
+                        string_view::of(c"Seed could not be converted to the internal corpus value"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, t.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            <Derived as aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>>::validate_corpus_value(
+                &raw mut valid,
+                Self::derived(this),
+                optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_mut(
+                    &raw mut corpus_value,
+                ),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
+            }
+            vector::push_back(&raw mut (*this).seeds, *optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move_2(&raw mut corpus_value));
         }
         Self::derived(this)
     }
@@ -740,13 +755,13 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
         // and allows returning an initial value with small but positive
         // probability.
         let max_mutations: i32 = 1000;
-        let mut i = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, max_mutations);
+        let mut i = uniform_bit_gen_ref(&raw mut prng, 0, max_mutations);
         while i > 0 {
             <Derived as Mutate<CorpusType, V, W, X, Y, N>>::mutate(
                 Self::derived(this),
                 ret,
                 prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                &MutationMetadata { cmp_tables: ptr::null() },
                 /* only_shrink= */ false,
             );
             i -= 1;
@@ -765,65 +780,61 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
         vector<ValueType, allocator<ValueType>>: rt::Destroy,
         Self: WithSeeds<ValueType, Derived, T, U>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
+        Derived: HasProbabilityToReturnSeed<ValueType, CorpusType>,
         CorpusType: NewWithZone<*const CorpusType, (), false, (), (), false>,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
                 <Self as WithSeeds<ValueType, Derived, T, U>>::with_seeds(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed<ValueType, CorpusType>>::value())
         {
-            *ret = optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            *ret = optional_2::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::from_v_ref(vector::<CorpusType, allocator<CorpusType>>::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds))));
+        *ret = optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::from_value_ref(vector::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds))));
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_5<T: Copy>(
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_8(
         ret: *mut optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
         this: *mut Self,
         mut prng: BitGenRef,
     ) where
         vector<ValueType, allocator<ValueType>>: rt::Destroy,
-        Self: WithSeeds<ValueType, Derived, T, ()>,
+        Self: WithSeeds<ValueType, Derived, (), ()>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
+        Derived: HasProbabilityToReturnSeed_7<ValueType, CorpusType>,
         optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>:
-            NewWithV<CorpusType, *mut CorpusType>,
+            NewWithValue<CorpusType, *mut CorpusType>,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                <Self as WithSeeds<ValueType, Derived, T, ()>>::with_seeds(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                <Self as WithSeeds<ValueType, Derived, (), ()>>::with_seeds(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_7<ValueType, CorpusType>>::value())
         {
-            *ret = optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            *ret = optional_2::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = <optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>> as NewWithV<CorpusType, *mut CorpusType>>::new(vector::<CorpusType, allocator<CorpusType>>::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds))));
+        *ret = <optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>> as NewWithValue<CorpusType, *mut CorpusType>>::new(vector::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds))));
     }
 
     #[cfg(feature = "unittests")]
@@ -835,37 +846,32 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
     where
         __split_buffer<CorpusType>: rt::Destroy,
         vector<ValueType, allocator<ValueType>>: rt::Destroy,
-        Derived: FromValueWithValueI32Tuple<ValueType, CorpusType> + ValidateCorpusValue<CorpusType>,
+        Derived: FromValueWithValueTuple<ValueType, CorpusType>
+            + ValidateCorpusValue<CorpusType>
+            + HasProbabilityToReturnSeed_19<ValueType, CorpusType>,
         Self: ReportBadSeedAndExit<ValueType>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_14(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_13(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_19<ValueType, CorpusType>>::value())
         {
-            return optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_v_ref(
-            *vector::<CorpusType, allocator<CorpusType>>::index_mut(
+        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_value_ref(
+            *vector::index_mut(
                 &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
             ),
         )
     }
@@ -884,37 +890,74 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
                 optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
                 (),
                 (),
-            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
+            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>
+            + HasProbabilityToReturnSeed_6<ValueType, CorpusType>,
         Self: ReportBadSeedAndExit<ValueType>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_13(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_12(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_6<ValueType, CorpusType>>::value())
         {
-            return optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_v_ref(
-            *vector::<CorpusType, allocator<CorpusType>>::index_mut(
+        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_value_ref(
+            *vector::index_mut(
                 &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
+            ),
+        )
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_9<T: Copy, U: Copy>(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>
+    where
+        __split_buffer<CorpusType>: rt::Destroy,
+        vector<ValueType, allocator<ValueType>>: rt::Destroy,
+        Derived: FromValueValue<
+                ValueType,
+                optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
+                T,
+                U,
+            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>
+            + HasProbabilityToReturnSeed_4<ValueType, CorpusType>,
+        Self: ReportBadSeedAndExit<ValueType>,
+        __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
+    {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
+            {
+                rt::temp!(t, vector<ValueType, allocator<ValueType>>);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_7::<T, U>(this, t.live());
+            }
+            <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
+                &raw mut (*this).seed_provider,
+                ptr::null_mut(),
+            );
+        }
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_4<ValueType, CorpusType>>::value())
+        {
+            return optional_2::from_nullopt_t(NULLOPT);
+        }
+        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_value_ref(
+            *vector::index_mut(
+                &raw mut (*this).seeds,
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
             ),
         )
     }
@@ -929,7 +972,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, _>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -944,7 +987,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 
@@ -958,7 +1001,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, _>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -973,7 +1016,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 
@@ -984,7 +1027,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, _>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -993,13 +1036,42 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
                 },
             );
         }
-        UnknownPrinter::print_user_value::<ValueType>(
+        UnknownPrinter::print_user_value(
             &mut autodetect_type_printer_2(),
             seed,
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        exit(1)
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn report_bad_seed_and_exit_5(seed: *const ValueType, status: *const Status)
+    where
+        StringPrinter: PrintUserValueString<ValueType>,
+    {
+        // This may run during fuzz test registration (i.e., global variable
+        // initialization), so we can't use `get_stderr()`.
+        {
+            rt::temp!(t, string);
+            fprintf_with_arg::<string, _>(
+                *stderr.p(),
+                &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
+                {
+                    Status::to_string(t.p(), status, status_to_string_mode::DEFAULT);
+                    t.live()
+                },
+            );
+        }
+        <StringPrinter as PrintUserValueString<ValueType>>::print_user_value(
+            autodetect_type_printer_5(),
+            seed,
+            FormatRawSink::new::<ostream>(cerr.p()),
+            PrintMode::HumanReadable,
+        );
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 }
@@ -1007,6 +1079,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy>
 impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy, U: Copy>
     DomainBase<Derived, ValueType, CorpusType, T, U>
 {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self
     where
@@ -1016,18 +1089,19 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy, U: Copy>
         Self {
             seeds: <T as NewWithZone<*mut T, (), false, (), (), false>>::new(&raw mut (*other).seeds),
             seed_provider: <function<*mut U>>::new_move(&raw mut (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
         __policy_func<unsafe fn(*mut U, *const __policy_storage)>: Destroy,
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         <function<*mut U>>::destroy(&raw mut (*this).seed_provider);
-        <T as v8_maybe::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).seeds);
+        <T as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).seeds);
     }
 
     #[cfg(feature = "unittests")]
@@ -1038,11 +1112,8 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy, U: Copy>
         T: v8_maybe::New,
         __policy_func<unsafe fn(*mut U, *const __policy_storage)>: functional::New,
     {
-        let this = Self {
-            seeds: <T as v8_maybe::New>::new(),
-            seed_provider: <function<*mut U>>::new(),
-            _of: std::marker::PhantomData,
-        };
+        let this =
+            Self { seeds: <T as v8_maybe::New>::new(), seed_provider: <function<*mut U>>::new(), _of: PhantomData };
         // Check that the interface of `Derived` matches the requirements for a
         // domain implementation. We check these inside the constructor of
         // `DomainBase`, where `Derived` is already fully defined. If we try to
@@ -1050,7 +1121,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy, U: Copy>
         // the checks would not work.
         // Check that `Derived` type-checks against the type-erased `Domain<T>`
         // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut Derived = std::ptr::null_mut::<Derived>();
+        let domain: *mut Derived = ptr::null_mut();
         if !domain.is_null() {
             {
                 rt::temp!(t, DomainModel<Derived, ValueType>);
@@ -1073,17 +1144,14 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy, U: Copy>
     {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Derived>::status(&raw mut status_value, ctx as *const TraversalContext<Derived>);
+            TraversalContext::status(&raw mut status_value, ctx as *const TraversalContext<Derived>);
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr::<CorpusType, StatusOrData_2<CorpusType>>::construct_from_status_status(
-                    ret,
-                    &raw const status_value,
-                );
+                StatusOr::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
-        StatusOr::<CorpusType, StatusOrData_2<CorpusType>>::construct_from_u_2::<CorpusType, CorpusType>(
+        StatusOr::construct_from_value_2::<CorpusType, _>(
             ret,
             <Derived as aggregate_of_impl::Init<CorpusType>>::init(Self::derived(this), prng),
         );
@@ -1114,7 +1182,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy, U: Copy>
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn report_bad_seed_and_exit_5(seed: *const ValueType, status: *const Status)
+    pub unsafe fn report_bad_seed_and_exit_6(seed: *const ValueType, status: *const Status)
     where
         IntegralPrinter: PrintUserValueI8<ValueType>,
     {
@@ -1122,7 +1190,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy, U: Copy>
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, _>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -1137,7 +1205,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy, U: Copy>
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 }
@@ -1152,16 +1220,16 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy>
 {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new_copy_domain_base_2(other: *const Self) -> Self
+    pub unsafe fn new_copy(other: *const Self) -> Self
     where
         VectorConstructTransaction<CorpusType, allocator<CorpusType>, vector<CorpusType, allocator<CorpusType>>>:
             rt::Destroy,
         __policy_func<unsafe fn(*mut T, *const __policy_storage)>: NewCopy,
     {
         Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy(&raw const (*other).seeds),
+            seeds: vector::new_copy(&raw const (*other).seeds),
             seed_provider: <function<*mut T>>::new_copy(&raw const (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -1174,9 +1242,9 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy>
         __policy_func<unsafe fn(*mut T, *const __policy_storage)>: NewCopy,
     {
         Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy_vector_4(&raw const (*other).seeds),
+            seeds: vector::new_copy_vector_3(&raw const (*other).seeds),
             seed_provider: <function<*mut T>>::new_copy(&raw const (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -1221,8 +1289,8 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy>
     ) where
         Derived: aggregate_of_impl::Init<CorpusType>,
     {
-        fuzztest_return_if_not_ok!(ctx, ret);
-        <StatusOr<CorpusType>>::construct_from_u_3(
+        fuzztest_return_if_not_ok_2!(ctx, ret);
+        StatusOr::construct_from_value_3(
             ret,
             <Derived as aggregate_of_impl::Init<CorpusType>>::init(Self::derived(this), prng),
         );
@@ -1243,13 +1311,13 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy>
         // and allows returning an initial value with small but positive
         // probability.
         let max_mutations: i32 = 1000;
-        let mut i = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, max_mutations);
+        let mut i = uniform_bit_gen_ref(&raw mut prng, 0, max_mutations);
         while i > 0 {
             <Derived as Mutate<CorpusType, U, V, W, X, false>>::mutate(
                 Self::derived(this),
                 &raw mut corpus_val,
                 prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                &MutationMetadata { cmp_tables: ptr::null() },
                 /* only_shrink= */ false,
             );
             i -= 1;
@@ -1262,33 +1330,28 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy, T: Copy>
     pub unsafe fn maybe_get_random_seed_bit_gen_ref_2<U: Copy>(this: *mut Self, mut prng: BitGenRef) -> U
     where
         T: rt::Destroy,
-        Self: WithSeedsI32<T, Derived>,
+        Self: WithSeedsVector<T, Derived>,
         __policy_func<unsafe fn(*mut T, *const __policy_storage)>: Assign,
-        U: NewWithZone<nullopt_t, (), false, (), (), false> + NewWithVUCollationResult<CorpusType, *mut CorpusType>,
+        Derived: HasProbabilityToReturnSeed_12<ValueType, CorpusType>,
+        U: NewWithZone<nullopt_t, (), false, (), (), false> + NewWithValueUCollationResult<CorpusType, *mut CorpusType>,
     {
-        if !eq::<function<*mut T>>(&raw const (*this).seed_provider, std::ptr::null_mut::<rt::c_void>()) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, T);
-                invoke_fn::<T>(t.p(), &raw mut (*this).seed_provider);
-                <Self as WithSeedsI32<T, Derived>>::with_seeds(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                <Self as WithSeedsVector<T, Derived>>::with_seeds(this, t.live());
             }
-            <function<*mut T>>::assign_mutrtcvoid(&raw mut (*this).seed_provider, std::ptr::null_mut::<rt::c_void>());
+            <function<*mut T>>::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_12<ValueType, CorpusType>>::value())
         {
             return <U as NewWithZone<nullopt_t, (), false, (), (), false>>::new(NULLOPT);
         }
-        <U as NewWithVUCollationResult<CorpusType, *mut CorpusType>>::new(
-            *vector::<CorpusType, allocator<CorpusType>>::index_mut(
-                &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds),
-                ),
-            ),
-        )
+        <U as NewWithValueUCollationResult<CorpusType, *mut CorpusType>>::new(*vector::index_mut(
+            &raw mut (*this).seeds,
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
+        ))
     }
 }
 
@@ -1354,14 +1417,14 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
         VectorConstructTransaction<CorpusType, allocator<CorpusType>, vector<CorpusType, allocator<CorpusType>>>:
             rt::Destroy,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: NewCopy,
-        CorpusType: ConstructMove<*const CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
+        CorpusType: Ctor<*const CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy_vector_5(&raw const (*other).seeds),
+            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy_vector_4(&raw const (*other).seeds),
             seed_provider: <function<*mut vector<ValueType, allocator<ValueType>>>>::new_copy(
                 &raw const (*other).seed_provider,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -1374,11 +1437,11 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: NewCopy,
     {
         Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy_vector_7(&raw const (*other).seeds),
+            seeds: vector::new_copy_vector_6(&raw const (*other).seeds),
             seed_provider: <function<*mut vector<ValueType, allocator<ValueType>>>>::new_copy(
                 &raw const (*other).seed_provider,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -1413,14 +1476,14 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<Derived>,
     ) where
-        CorpusType: rt::Destroy + ConstructMove<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
+        CorpusType: rt::Destroy + Ctor<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
         Derived: container_of_impl::Init<CorpusType, T, ()>,
     {
-        fuzztest_return_if_not_ok!(ctx, ret);
+        fuzztest_return_if_not_ok_2!(ctx, ret);
         {
             rt::temp!(t, CorpusType);
             <Derived as container_of_impl::Init<CorpusType, T, ()>>::init(t.p(), Self::derived(this), prng);
-            <StatusOr<CorpusType>>::construct_from_u_2::<*mut CorpusType, CorpusType>(ret, t.live());
+            StatusOr::construct_from_value_2::<CorpusType, *mut CorpusType>(ret, t.live());
         }
     }
 
@@ -1435,11 +1498,11 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
         CorpusType: rt::Destroy + NewWithZone<*mut CorpusType, (), false, (), (), false>,
         Derived: container_of_impl::Init<CorpusType, (), ()>,
     {
-        fuzztest_return_if_not_ok!(ctx, ret);
+        fuzztest_return_if_not_ok_2!(ctx, ret);
         {
             rt::temp!(t, CorpusType);
             <Derived as container_of_impl::Init<CorpusType, (), ()>>::init(t.p(), Self::derived(this), prng);
-            <StatusOr<CorpusType>>::construct_from_u(ret, t.live());
+            <StatusOr<CorpusType>>::construct_from_value(ret, t.live());
         }
     }
 
@@ -1453,8 +1516,8 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
     ) where
         Derived: aggregate_of_impl::Init<CorpusType>,
     {
-        fuzztest_return_if_not_ok!(ctx, ret);
-        <StatusOr<CorpusType>>::construct_from_u_move(
+        fuzztest_return_if_not_ok_2!(ctx, ret);
+        StatusOr::construct_from_value_move(
             ret,
             &mut <Derived as aggregate_of_impl::Init<CorpusType>>::init(Self::derived(this), prng),
         );
@@ -1462,31 +1525,23 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector<T: Copy, U: Copy>(
+    pub unsafe fn with_seeds_4<T: Copy, U: Copy>(
         this: *mut Self,
         seeds: *const vector<ValueType, allocator<ValueType>>,
     ) -> *mut Derived
     where
         __split_buffer<CorpusType>: rt::Destroy,
         optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>: rt::Destroy,
-        CorpusType: NewWithZone<*mut CorpusType, (), false, (), (), false> + v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        CorpusType: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut CorpusType, (), false, (), (), false>,
         Derived: aggregate_of_impl::FromValue<CorpusType, ValueType, T, U, (), (), ()>
             + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
         vector::<CorpusType, allocator<CorpusType>>::reserve_2(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room::<
                 optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
             >();
@@ -1519,39 +1574,30 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<CorpusType, allocator<CorpusType>>::push_back_move_6(&raw mut (*this).seeds, optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::deref_move(&raw mut corpus_value));
+            vector::<CorpusType, allocator<CorpusType>>::push_back_move_5(&raw mut (*this).seeds, optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::deref_move(&raw mut corpus_value));
         }
         Self::derived(this)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_6<T: Copy>(
+    pub unsafe fn with_seeds_6<T: Copy>(
         this: *mut Self,
         seeds: *const vector<ValueType, allocator<ValueType>>,
     ) -> *mut Derived
     where
         __split_buffer<CorpusType>: rt::Destroy,
         optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>: rt::Destroy,
-        CorpusType: v8_maybe::Destroy<(), (), (), 0, 0, 0>
-            + ConstructMove<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
+        CorpusType: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
         Derived: aggregate_of_impl::FromValue<CorpusType, ValueType, (), (), (), (), ()>
             + aggregate_of_impl::ValidateCorpusValue<CorpusType, T, (), (), (), ()>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
         vector::<CorpusType, allocator<CorpusType>>::reserve_3(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room::<
                 optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
             >();
@@ -1591,32 +1637,20 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_12(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
+    pub unsafe fn with_seeds_11(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
         __split_buffer<CorpusType>: rt::Destroy,
         optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>: rt::Destroy,
-        CorpusType: v8_maybe::Destroy<(), (), (), 0, 0, 0>
-            + ConstructMove<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
+        CorpusType: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
         Derived: aggregate_of_impl::FromValue<CorpusType, ValueType, (), (), (), (), ()>
             + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
         vector::<CorpusType, allocator<CorpusType>>::reserve_3(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room::<
                 optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
             >();
@@ -1656,32 +1690,20 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_5(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
+    pub unsafe fn with_seeds_5(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
         __split_buffer<CorpusType>: rt::Destroy,
         optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>: rt::Destroy,
-        CorpusType: v8_maybe::Destroy<(), (), (), 0, 0, 0>
-            + ConstructMove<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
+        CorpusType: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
         Derived: FromValueWithValueWasmOpcode<CorpusType, ValueType>
             + ValidateCorpusValueElementOfImplCorpusType<CorpusType>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
         vector::<CorpusType, allocator<CorpusType>>::reserve_3(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             rt::object!(optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>, corpus_value = <Derived as FromValueWithValueWasmOpcode<CorpusType, ValueType>>::from_value(Self::derived(this), seed));
             if !__optional_storage_base::<CorpusType, __optional_destruct_base<CorpusType>>::has_value(
                 corpus_value as *const __optional_storage_base<CorpusType, __optional_destruct_base<CorpusType>>,
@@ -1713,10 +1735,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_8(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
+    pub unsafe fn with_seeds_9(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
         __split_buffer<CorpusType>: rt::Destroy,
         Derived: FromValueValue<
@@ -1727,28 +1746,18 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
             > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
-        vector::<CorpusType, allocator<CorpusType>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = <Derived as FromValueValue<
                 ValueType,
                 optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
                 (),
                 (),
             >>::from_value(Self::derived(this), seed);
-            if !__optional_storage_base::<CorpusType, OptionalDestructBaseTrue<CorpusType>>::has_value_2(
-                &raw const corpus_value.base.base.base.base.base,
-            ) {
+            if !__optional_storage_base::has_value_2(&raw const corpus_value.base.base.base.base.base) {
                 {
                     rt::temp!(t, Status);
                     invalid_argument_error(
@@ -1769,14 +1778,14 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<CorpusType, allocator<CorpusType>>::push_back_move_4(&raw mut (*this).seeds, optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move(&raw mut corpus_value));
+            vector::push_back_move_3(&raw mut (*this).seeds, optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move(&raw mut corpus_value));
         }
         Self::derived(this)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_9<T: Copy, U: Copy>(
+    pub unsafe fn with_seeds_10<T: Copy, U: Copy>(
         this: *mut Self,
         seeds: *const vector<ValueType, allocator<ValueType>>,
     ) -> *mut Derived
@@ -1790,89 +1799,18 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
             > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
-        vector::<CorpusType, allocator<CorpusType>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = <Derived as FromValueValue<
                 ValueType,
                 optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
                 T,
                 U,
             >>::from_value(Self::derived(this), seed);
-            if !__optional_storage_base::<CorpusType, OptionalDestructBaseTrue<CorpusType>>::has_value_2(
-                &raw const corpus_value.base.base.base.base.base,
-            ) {
-                {
-                    rt::temp!(t, Status);
-                    invalid_argument_error(
-                        t.p(),
-                        string_view::of(c"Seed could not be converted to the internal corpus value"),
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, t.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            <Derived as aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>>::validate_corpus_value(&raw mut valid, Self::derived(this), optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_mut_3(&raw mut corpus_value));
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
-            }
-            vector::<CorpusType, allocator<CorpusType>>::push_back_move_4(&raw mut (*this).seeds, optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move_3(&raw mut corpus_value));
-        }
-        Self::derived(this)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn with_seeds_vector_10<T: Copy, U: Copy>(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
-    where
-        __split_buffer<CorpusType>: rt::Destroy,
-        Derived: FromValueValue<
-                ValueType,
-                optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
-                T,
-                U,
-            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
-        Self: ReportBadSeedAndExit<ValueType>,
-    {
-        vector::<CorpusType, allocator<CorpusType>>::reserve(
-            &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
-        );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
-            let mut corpus_value = <Derived as FromValueValue<
-                ValueType,
-                optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
-                T,
-                U,
-            >>::from_value(Self::derived(this), seed);
-            if !corpus_value.base.base.base.base.base.has_value() {
+            if !__optional_storage_base::has_value_2(&raw const corpus_value.base.base.base.base.base) {
                 {
                     rt::temp!(t, Status);
                     invalid_argument_error(
@@ -1891,15 +1829,13 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
             <Derived as aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>>::validate_corpus_value(
                 &raw mut valid,
                 Self::derived(this),
-                optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_mut(
-                    &raw mut corpus_value,
-                ),
+                optional_2::deref_mut_3(&raw mut corpus_value),
             );
             let _valid = rt::guard(&raw mut valid);
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<CorpusType, allocator<CorpusType>>::push_back_move(&raw mut (*this).seeds, *optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move_2(&raw mut corpus_value));
+            vector::push_back_move_3(&raw mut (*this).seeds, optional_2::deref_move_3(&raw mut corpus_value));
         }
         Self::derived(this)
     }
@@ -1914,40 +1850,38 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
         __split_buffer<CorpusType>: rt::Destroy,
         optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>: rt::Destroy,
         vector<ValueType, allocator<ValueType>>: rt::Destroy,
-        CorpusType: v8_maybe::Destroy<(), (), (), 0, 0, 0>
-            + ConstructMove<*const CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>
-            + ConstructMove<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
+        CorpusType: Dtor<(), (), (), 0, 0, 0>
+            + Ctor<*const CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>
+            + Ctor<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
         Derived: aggregate_of_impl::FromValue<CorpusType, ValueType, (), (), (), (), ()>
-            + aggregate_of_impl::ValidateCorpusValue<CorpusType, T, (), (), (), ()>,
+            + aggregate_of_impl::ValidateCorpusValue<CorpusType, T, (), (), (), ()>
+            + HasProbabilityToReturnSeed_3<ValueType, CorpusType>,
         Self: ReportBadSeedAndExit<ValueType>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_6::<T>(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_6::<T>(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_3<ValueType, CorpusType>>::value())
         {
-            *ret = optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            *ret = optional_2::from_nullopt_t(NULLOPT);
             return;
         }
-        optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::construct_from_v_ref(ret, vector::<CorpusType, allocator<CorpusType>>::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds))));
+        optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::construct_from_value_ref(ret, vector::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds))));
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_8(
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_6(
         ret: *mut optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
         this: *mut Self,
         mut prng: BitGenRef,
@@ -1955,40 +1889,38 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
         __split_buffer<CorpusType>: rt::Destroy,
         optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>: rt::Destroy,
         vector<ValueType, allocator<ValueType>>: rt::Destroy,
-        CorpusType: v8_maybe::Destroy<(), (), (), 0, 0, 0>
-            + ConstructMove<*const CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>
-            + ConstructMove<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
+        CorpusType: Dtor<(), (), (), 0, 0, 0>
+            + Ctor<*const CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>
+            + Ctor<*mut CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
         Derived: aggregate_of_impl::FromValue<CorpusType, ValueType, (), (), (), (), ()>
-            + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
+            + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>
+            + HasProbabilityToReturnSeed_11<ValueType, CorpusType>,
         Self: ReportBadSeedAndExit<ValueType>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_12(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_11(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_11<ValueType, CorpusType>>::value())
         {
-            *ret = optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            *ret = optional_2::from_nullopt_t(NULLOPT);
             return;
         }
-        optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::construct_from_v_ref(ret, vector::<CorpusType, allocator<CorpusType>>::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds))));
+        optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::construct_from_value_ref(ret, vector::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds))));
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_6(
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_4(
         this: *mut Self,
         mut prng: BitGenRef,
     ) -> optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>
@@ -2000,44 +1932,38 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
                 optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
                 (),
                 (),
-            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
+            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>
+            + HasProbabilityToReturnSeed_14<ValueType, CorpusType>,
         Self: ReportBadSeedAndExit<ValueType>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_8(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_9(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_14<ValueType, CorpusType>>::value())
         {
-            return optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_v_3(
-            vector::<CorpusType, allocator<CorpusType>>::index_mut(
+        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_value_2(
+            vector::index_mut(
                 &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
             ),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_7<T: Copy, U: Copy>(
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_5<T: Copy, U: Copy>(
         this: *mut Self,
         mut prng: BitGenRef,
     ) -> optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>
@@ -2049,88 +1975,66 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
                 optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
                 T,
                 U,
-            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
+            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>
+            + HasProbabilityToReturnSeed_13<ValueType, CorpusType>,
         Self: ReportBadSeedAndExit<ValueType>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_9::<T, U>(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_10::<T, U>(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_13<ValueType, CorpusType>>::value())
         {
-            return optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_v_3(
-            vector::<CorpusType, allocator<CorpusType>>::index_mut(
+        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_value_2(
+            vector::index_mut(
                 &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
             ),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_9<T: Copy, U: Copy>(
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_7<T: Copy>(
+        ret: *mut optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
         this: *mut Self,
         mut prng: BitGenRef,
-    ) -> optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>
-    where
-        __split_buffer<CorpusType>: rt::Destroy,
+    ) where
         vector<ValueType, allocator<ValueType>>: rt::Destroy,
-        Derived: FromValueValue<
-                ValueType,
-                optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>,
-                T,
-                U,
-            > + aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
-        Self: ReportBadSeedAndExit<ValueType>,
+        Self: WithSeedsSet<ValueType, Derived, T>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
+        Derived: HasProbabilityToReturnSeed_2<ValueType, CorpusType>,
+        CorpusType: Ctor<*const CorpusType, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_10::<T, U>(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                <Self as WithSeedsSet<ValueType, Derived, T>>::with_seeds(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_2<ValueType, CorpusType>>::value())
         {
-            return optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_nullopt_t(NULLOPT);
+            *ret = optional_2::from_nullopt_t(NULLOPT);
+            return;
         }
-        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_v_ref(
-            *vector::<CorpusType, allocator<CorpusType>>::index_mut(
-                &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds),
-                ),
-            ),
-        )
+        optional_2::<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>::construct_from_value_ref(ret, vector::index_mut(&raw mut (*this).seeds, uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds))));
     }
 
     #[cfg(feature = "unittests")]
@@ -2143,7 +2047,7 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, 524292>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -2152,13 +2056,13 @@ impl<Derived: Copy, ValueType: Copy, CorpusType: Copy> DomainBase<Derived, Value
                 },
             );
         }
-        CustomPrinter::print_user_value::<ValueType>(
+        CustomPrinter::print_user_value(
             &mut autodetect_type_printer_4(),
             seed,
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 }
@@ -2255,162 +2159,6 @@ pub type DomainBaseBoolArbitraryImpl = DomainBase<ArbitraryImplBool, bool, bool,
 pub type DomainBaseI8ArbitraryImpl =
     DomainBase<ArbitraryImpl<i8>, i8, i8, vector<i8, allocator<i8>>, vector<i8, allocator<i8>>>;
 
-#[cfg(not(feature = "libv8.so"))]
-impl<Derived: Copy, ValueType: Copy>
-    DomainBase<
-        Derived,
-        ValueType,
-        ValueType,
-        vector<ValueType, allocator<ValueType>>,
-        vector<ValueType, allocator<ValueType>>,
-    >
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn new_copy_domain_base_6(other: *const Self) -> Self
-    where
-        VectorConstructTransaction<ValueType, allocator<ValueType>, vector<ValueType, allocator<ValueType>>>:
-            rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: NewCopy,
-    {
-        Self {
-            seeds: vector::<ValueType, allocator<ValueType>>::new_copy_vector(&raw const (*other).seeds),
-            seed_provider: <function<*mut vector<ValueType, allocator<ValueType>>>>::new_copy(
-                &raw const (*other).seed_provider,
-            ),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn get_random_value_bit_gen_ref_7(this: *mut Self, prng: BitGenRef) -> ValueType
-    where
-        Derived: aggregate_of_impl::Init<ValueType> + Mutate<ValueType, (), (), (), (), false>,
-    {
-        Self::get_value(
-            Self::derived(this) as *const Self,
-            Self::get_random_corpus_value::<(), (), (), ()>(Self::derived(this) as *mut Self, prng),
-        )
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn with_seeds_vector_4(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
-    where
-        __split_buffer<ValueType>: rt::Destroy,
-        Self: ReportBadSeedAndExit<ValueType>,
-        Derived: aggregate_of_impl::ValidateCorpusValue<ValueType, (), (), (), (), ()>,
-    {
-        vector::<ValueType, allocator<ValueType>>::reserve_4(
-            &raw mut (*this).seeds,
-            vector::<ValueType, allocator<ValueType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
-        );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
-            let mut corpus_value = Self::from_value(Self::derived(this) as *const Self, *seed);
-            if !corpus_value.base.base.base.base.base.has_value() {
-                {
-                    rt::temp!(t, Status);
-                    invalid_argument_error(
-                        t.p(),
-                        string_view::of(c"Seed could not be converted to the internal corpus value"),
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, t.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            <Derived as aggregate_of_impl::ValidateCorpusValue<ValueType, (), (), (), (), ()>>::validate_corpus_value(
-                &raw mut valid,
-                Self::derived(this),
-                optional::<ValueType>::deref_mut(&raw mut corpus_value),
-            );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
-            }
-            vector::<ValueType, allocator<ValueType>>::push_back_move_3(
-                &raw mut (*this).seeds,
-                *optional::<ValueType>::deref_move(&raw mut corpus_value),
-            );
-        }
-        Self::derived(this)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn with_seeds_vector_2(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
-    where
-        __split_buffer<ValueType>: rt::Destroy,
-        Self: ReportBadSeedAndExit<ValueType>,
-        Derived: aggregate_of_impl::ValidateCorpusValue<ValueType, (), (), (), (), ()>,
-    {
-        vector::<ValueType, allocator<ValueType>>::reserve(
-            &raw mut (*this).seeds,
-            vector::<ValueType, allocator<ValueType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
-        );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
-            let mut corpus_value = Self::from_value(Self::derived(this) as *const Self, *seed);
-            if !corpus_value.base.base.base.base.base.has_value() {
-                {
-                    rt::temp!(t, Status);
-                    invalid_argument_error(
-                        t.p(),
-                        string_view::of(c"Seed could not be converted to the internal corpus value"),
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, t.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            <Derived as aggregate_of_impl::ValidateCorpusValue<ValueType, (), (), (), (), ()>>::validate_corpus_value(
-                &raw mut valid,
-                Self::derived(this),
-                optional::<ValueType>::deref_mut(&raw mut corpus_value),
-            );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
-            }
-            vector::<ValueType, allocator<ValueType>>::push_back_move(
-                &raw mut (*this).seeds,
-                *optional::<ValueType>::deref_move(&raw mut corpus_value),
-            );
-        }
-        Self::derived(this)
-    }
-}
-
 #[cfg(feature = "unittests")]
 pub type DomainBaseF64 =
     DomainBase<ArbitraryImplF64, f64, f64, vector<f64, allocator<f64>>, vector<f64, allocator<f64>>>;
@@ -2427,6 +2175,94 @@ pub type DomainBaseU8ArbitraryImpl =
 pub type DomainBaseU32ArbitraryImpl =
     DomainBase<ArbitraryImpl<u32>, u32, u32, vector<u32, allocator<u32>>, vector<u32, allocator<u32>>>;
 
+#[cfg(not(feature = "libv8.so"))]
+impl<Derived: Copy> DomainBase<Derived, u32, u32, vector<u32, allocator<u32>>, vector<u32, allocator<u32>>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn new_copy_domain_base_5(other: *const Self) -> Self {
+        Self {
+            seeds: vector::<u32, allocator<u32>>::new_copy_u32(&raw const (*other).seeds),
+            seed_provider: function::new_copy(&raw const (*other).seed_provider),
+            _of: PhantomData,
+        }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn with_seeds_u32_vector(this: *mut Self, seeds: *const vector<u32, allocator<u32>>) -> *mut Derived
+    where
+        Derived: aggregate_of_impl::ValidateCorpusValue<u32, (), (), (), (), ()>,
+    {
+        vector::<u32, allocator<u32>>::reserve_u32(
+            &raw mut (*this).seeds,
+            vector::<u32, allocator<u32>>::size_u32(&raw const (*this).seeds)
+                .wrapping_add(vector::<u32, allocator<u32>>::size_u32(seeds)),
+        );
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = Self::from_value(Self::derived(this) as *const Self, *seed);
+            if !corpus_value.base.base.base.base.base.has_value() {
+                {
+                    rt::temp!(t, Status);
+                    invalid_argument_error(
+                        t.p(),
+                        string_view::of(c"Seed could not be converted to the internal corpus value"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::report_bad_seed_and_exit_3(seed, t.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            <Derived as aggregate_of_impl::ValidateCorpusValue<u32, (), (), (), (), ()>>::validate_corpus_value(
+                &raw mut valid,
+                Self::derived(this),
+                optional::deref_mut(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::report_bad_seed_and_exit_3(seed, &raw const valid);
+            }
+            vector::<u32, allocator<u32>>::push_back_u32(
+                &raw mut (*this).seeds,
+                *optional::deref_move(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_3(this: *mut Self, mut prng: BitGenRef) -> optional<u32>
+    where
+        Derived: aggregate_of_impl::ValidateCorpusValue<u32, (), (), (), (), ()> + HasProbabilityToReturnSeed_18,
+    {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
+            {
+                rt::temp!(t, vector<u32, allocator<u32>>);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_u32_vector(this, t.live());
+            }
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
+        }
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_18>::value())
+        {
+            return optional::<u32>::from_nullopt_t_u32(NULLOPT);
+        }
+        optional::from_value_ref(*vector::<u32, allocator<u32>>::index_mut_u32(
+            &raw mut (*this).seeds,
+            uniform_bit_gen_ref_u32(
+                &raw mut prng,
+                0,
+                vector::<u32, allocator<u32>>::size_u32(&raw const (*this).seeds),
+            ),
+        ))
+    }
+}
+
 #[cfg(feature = "unittests")]
 pub type DomainBaseU16ArbitraryImpl =
     DomainBase<ArbitraryImpl<u16>, u16, u16, vector<u16, allocator<u16>>, vector<u16, allocator<u16>>>;
@@ -2438,6 +2274,7 @@ pub type DomainBaseStringMap = DomainBase<
     list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, list<T, allocator<T>>> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -2448,7 +2285,7 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
             allocator<list<T, allocator<T>>>,
             vector<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>,
         >: rt::Destroy,
-        list<T, allocator<T>>: ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: NewCopy,
     {
         Self {
@@ -2458,7 +2295,7 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
             seed_provider: <function<*mut vector<ValueType, allocator<ValueType>>>>::new_copy(
                 &raw const (*other).seed_provider,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -2473,7 +2310,7 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_7<U: Copy>(
+    pub unsafe fn with_seeds_8<U: Copy>(
         this: *mut Self,
         seeds: *const vector<ValueType, allocator<ValueType>>,
     ) -> *mut Derived
@@ -2483,20 +2320,16 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
             list<T, allocator<T>>,
             __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
         >: rt::Destroy,
-        __list_imp<T, allocator<T>>: DeleteNode<T>,
         ContainerOfImplBase<Derived, ValueType, U, list<T, allocator<T>>>:
             aggregate_of_impl::FromValueWithValue<T, ValueType>,
         U: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
+        __list_imp<T, allocator<T>>: DeleteNode<T>,
     {
-        vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::reserve_10(
+        vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::reserve_9(
             &raw mut (*this).seeds,
-            vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<ValueType, allocator<ValueType>>::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room::<
                 optional_2<
                     list<T, allocator<T>>,
@@ -2538,7 +2371,7 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_3<U: Copy>(
+    pub unsafe fn with_seeds_3<U: Copy>(
         this: *mut Self,
         seeds: *const vector<ValueType, allocator<ValueType>>,
     ) -> *mut Derived
@@ -2553,15 +2386,11 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
         Self: ReportBadSeedAndExit<ValueType>,
         U: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
     {
-        vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::reserve_9(
+        vector::reserve_8(
             &raw mut (*this).seeds,
-            vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<ValueType, allocator<ValueType>>::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room::<
                 optional_2<
                     list<T, allocator<T>>,
@@ -2590,7 +2419,7 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::push_back_list(
+            vector::push_back_list(
                 &raw mut (*this).seeds,
                 optional_2::<
                     list<T, allocator<T>>,
@@ -2599,68 +2428,6 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
             );
         }
         Self::derived(this)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_4<U: Copy>(
-        ret: *mut optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >,
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-        optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >: rt::Destroy,
-        vector<ValueType, allocator<ValueType>>: rt::Destroy,
-        __list_imp<T, allocator<T>>: DeleteNode<T>,
-        ContainerOfImplBase<Derived, ValueType, U, list<T, allocator<T>>>:
-            aggregate_of_impl::FromValueWithValue<T, ValueType>,
-        U: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
-        __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
-        list<T, allocator<T>>: ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_7::<U>(this, t.live());
-            }
-            <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
-            *ret = optional_2::<
-                list<T, allocator<T>>,
-                __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-            >::from_nullopt_t(NULLOPT);
-            return;
-        }
-        optional_2::<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >::construct_from_v_ref(
-            ret,
-            vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::index_mut(
-                &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::size(&raw const (*this).seeds),
-                ),
-            ),
-        );
     }
 
     #[cfg(feature = "unittests")]
@@ -2681,46 +2448,40 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, lis
         vector<ValueType, allocator<ValueType>>: rt::Destroy,
         ContainerOfImplBase<Derived, ValueType, U, list<T, allocator<T>>>:
             aggregate_of_impl::FromValueWithValue<T, ValueType>,
-        Self: ReportBadSeedAndExit<ValueType>,
         U: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
-        list<T, allocator<T>>: ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Derived: HasProbabilityToReturnSeed_5<ValueType, list<T, allocator<T>>>,
+        list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        __list_imp<T, allocator<T>>: DeleteNode<T>,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_3::<U>(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_8::<U>(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(
+                &raw mut prng,
+                <Derived as HasProbabilityToReturnSeed_5<ValueType, list<T, allocator<T>>>>::value(),
+            )
         {
-            *ret = optional_2::<
-                list<T, allocator<T>>,
-                __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-            >::from_nullopt_t(NULLOPT);
+            *ret = optional_2::from_nullopt_t(NULLOPT);
             return;
         }
         optional_2::<
             list<T, allocator<T>>,
             __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >::construct_from_v_ref(
+        >::construct_from_value_ref(
             ret,
-            vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::index_mut(
+            vector::index_mut(
                 &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::size(&raw const (*this).seeds),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
             ),
         );
     }
@@ -2744,15 +2505,15 @@ impl<Derived: Copy, CorpusType: Copy>
 {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new_copy_domain_base_7(other: *const Self) -> Self
+    pub unsafe fn new_copy_domain_base_6(other: *const Self) -> Self
     where
         VectorConstructTransaction<CorpusType, allocator<CorpusType>, vector<CorpusType, allocator<CorpusType>>>:
             rt::Destroy,
     {
         Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy(&raw const (*other).seeds),
+            seeds: vector::new_copy(&raw const (*other).seeds),
             seed_provider: <function<*mut vector<i32, allocator<i32>>>>::new_copy_fn(&raw const (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -2760,9 +2521,9 @@ impl<Derived: Copy, CorpusType: Copy>
     #[inline]
     pub unsafe fn new_move_domain_base_move(other: *mut Self) -> Self {
         Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new_move(&raw mut (*other).seeds),
+            seeds: vector::new_move(&raw mut (*other).seeds),
             seed_provider: <function<*mut vector<i32, allocator<i32>>>>::new_move_fn(&raw mut (*other).seed_provider),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -2770,7 +2531,7 @@ impl<Derived: Copy, CorpusType: Copy>
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self) {
         <function<*mut vector<i32, allocator<i32>>>>::destroy_fn(&raw mut (*this).seed_provider);
-        vector::<CorpusType, allocator<CorpusType>>::destroy(&raw mut (*this).seeds);
+        vector::destroy(&raw mut (*this).seeds);
     }
 
     #[cfg(feature = "unittests")]
@@ -2780,7 +2541,7 @@ impl<Derived: Copy, CorpusType: Copy>
         // initialization), so we can't use `get_stderr()`.
         {
             rt::temp!(t, string);
-            f_print_f::<524292, string>(
+            fprintf_with_arg::<string, _>(
                 *stderr.p(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
                 {
@@ -2795,7 +2556,7 @@ impl<Derived: Copy, CorpusType: Copy>
             FormatRawSink::new::<ostream>(cerr.p()),
             PrintMode::HumanReadable,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
         exit(1)
     }
 }
@@ -2864,140 +2625,12 @@ impl<Derived: Copy, ValueType: Copy, T: Copy>
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: NewCopy,
     {
         Self {
-            seeds: vector::<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>::new_copy_vector_vector(
-                &raw const (*other).seeds,
-            ),
+            seeds: vector::new_copy_vector_vector(&raw const (*other).seeds),
             seed_provider: <function<*mut vector<ValueType, allocator<ValueType>>>>::new_copy(
                 &raw const (*other).seed_provider,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, ValueType: Copy, CorpusType: Copy, V: Copy>
-    DomainBase<
-        MapImpl<T, U, ValueType, CorpusType, V, vector<ValueType, allocator<ValueType>>>,
-        ValueType,
-        CorpusType,
-        vector<CorpusType, allocator<CorpusType>>,
-        vector<ValueType, allocator<ValueType>>,
-    >
-{
-    #[inline]
-    pub unsafe fn new_copy_map_impl(other: *const Self) -> Self
-    where
-        VectorConstructTransaction<CorpusType, allocator<CorpusType>, vector<CorpusType, allocator<CorpusType>>>:
-            rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: NewCopy,
-    {
-        Self {
-            seeds: vector::<CorpusType, allocator<CorpusType>>::new_copy_tuple(&raw const (*other).seeds),
-            seed_provider: <function<*mut vector<ValueType, allocator<ValueType>>>>::new_copy(
-                &raw const (*other).seed_provider,
-            ),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn with_seeds_vector_11(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut MapImpl<T, U, ValueType, CorpusType, V, vector<ValueType, allocator<ValueType>>>
-    where
-        __split_buffer<CorpusType>: rt::Destroy,
-        Self: ReportBadSeedAndExit<ValueType>,
-        MapImpl<T, U, ValueType, CorpusType, V, vector<ValueType, allocator<ValueType>>>:
-            aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
-    {
-        vector::<CorpusType, allocator<CorpusType>>::reserve_4(
-            &raw mut (*this).seeds,
-            vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
-        );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
-            let mut corpus_value =
-                MapImpl::<T, U, ValueType, CorpusType, V, vector<ValueType, allocator<ValueType>>>::from_value(
-                    Self::derived(this),
-                    seed,
-                );
-            if !corpus_value.base.base.base.base.base.has_value() {
-                {
-                    rt::temp!(t, Status);
-                    invalid_argument_error(
-                        t.p(),
-                        string_view::of(c"Seed could not be converted to the internal corpus value"),
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, t.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            <MapImpl<T, U, ValueType, CorpusType, V, vector<ValueType, allocator<ValueType>>> as aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>>::validate_corpus_value(&raw mut valid, Self::derived(this), optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_mut(&raw mut corpus_value));
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
-            }
-            vector::<CorpusType, allocator<CorpusType>>::push_back_move_3(&raw mut (*this).seeds, *optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::deref_move_2(&raw mut corpus_value));
-        }
-        Self::derived(this)
-    }
-
-    #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_12(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> optional_2<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>
-    where
-        __split_buffer<CorpusType>: rt::Destroy,
-        vector<ValueType, allocator<ValueType>>: rt::Destroy,
-        Self: ReportBadSeedAndExit<ValueType>,
-        MapImpl<T, U, ValueType, CorpusType, V, vector<ValueType, allocator<ValueType>>>:
-            aggregate_of_impl::ValidateCorpusValue<CorpusType, (), (), (), (), ()>,
-        __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
-    {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_11(this, t.live());
-            }
-            <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector::<CorpusType, allocator<CorpusType>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
-            return optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_nullopt_t(NULLOPT);
-        }
-        optional_2::<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>::from_v_ref(
-            *vector::<CorpusType, allocator<CorpusType>>::index_mut(
-                &raw mut (*this).seeds,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<CorpusType, allocator<CorpusType>>::size(&raw const (*this).seeds),
-                ),
-            ),
-        )
     }
 }
 
@@ -3044,11 +2677,11 @@ pub type DomainBaseValueDomain = DomainBase<
 >;
 
 #[cfg(feature = "unittests")]
-pub type DomainBaseFlagOneOfImpl = DomainBase<OneOfImplFlag, Flag, variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type DomainBaseFlagOneOfImpl = DomainBase<OneOfImplFlag, Flag, variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[cfg(feature = "unittests")]
 pub type DomainBaseI32ElementOfImpl =
-    DomainBase<OneOfImplI32, i32, variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    DomainBase<OneOfImplI32, i32, variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type DomainBaseU8OneOfImpl = DomainBase<OneOfImplU8, vector<u8, allocator<u8>>, VariantI8TupleU8>;
@@ -3058,7 +2691,7 @@ pub type DomainBaseU16OneOfImpl = DomainBase<OneOfImplU16, vector<u16, allocator
 
 #[cfg(feature = "unittests")]
 pub type DomainBaseU32ElementOfImpl =
-    DomainBase<OneOfImplU32, u32, variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    DomainBase<OneOfImplU32, u32, variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
 pub type DomainBaseFuzzExtMulPairwiseTree = DomainBase<
@@ -3068,8 +2701,7 @@ pub type DomainBaseFuzzExtMulPairwiseTree = DomainBase<
 >;
 
 #[cfg(feature = "unittests")]
-pub type DomainBaseI8OneOfImpl =
-    DomainBase<OneOfImplI8, i8, variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type DomainBaseI8OneOfImpl = DomainBase<OneOfImplI8, i8, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type DomainBaseConstructorOfClosureOneOfImpl =
@@ -3087,6 +2719,200 @@ pub type DomainBaseStringSequenceContainerOfImplArbitraryImpl = DomainBase<
     vector<string, allocator<string>>,
     vector<string, allocator<string>>,
 >;
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    DomainBase<
+        SequenceContainerOfImpl<
+            string,
+            T,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >,
+        string,
+        string,
+        vector<string, allocator<string>>,
+        vector<string, allocator<string>>,
+    >
+{
+    #[inline]
+    pub unsafe fn new_copy_string(other: *const Self) -> Self {
+        Self {
+            seeds: vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*other).seeds),
+            seed_provider: function::new_copy(&raw const (*other).seed_provider),
+            _of: PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn with_seeds_string(
+        this: *mut Self,
+        seeds: *const vector<string, allocator<string>>,
+    ) -> *mut SequenceContainerOfImpl<
+        string,
+        T,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >
+    where
+        T: aggregate_of_impl::ValidateCorpusValue<i8, (), (), (), (), ()>,
+    {
+        vector::<string, allocator<string>>::reserve_string(
+            &raw mut (*this).seeds,
+            vector::<string, allocator<string>>::size_string(&raw const (*this).seeds).wrapping_add(vector::<
+                string,
+                allocator<string>,
+            >::size_string(
+                seeds
+            )),
+        );
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = rt::room!(OptionalStringBasicString);
+            ContainerOfImplBase::<
+                SequenceContainerOfImpl<
+                    string,
+                    T,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                >,
+                string,
+                T,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+            >::from_value(
+                &raw mut corpus_value,
+                Self::derived(this)
+                    as *const ContainerOfImplBase<
+                        SequenceContainerOfImpl<
+                            string,
+                            T,
+                            string,
+                            ContainerDictionary<string>,
+                            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                        >,
+                        string,
+                        T,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                    >,
+                seed,
+            );
+            let _corpus_value = rt::guard(&raw mut corpus_value);
+            if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+                &raw const corpus_value.base.base.base.base.base,
+            ) {
+                {
+                    rt::temp!(t, Status);
+                    invalid_argument_error(
+                        t.p(),
+                        string_view::of(c"Seed could not be converted to the internal corpus value"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::report_bad_seed_and_exit_5(seed, t.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            ContainerOfImplBase::<
+                SequenceContainerOfImpl<
+                    string,
+                    T,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                >,
+                string,
+                T,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+            >::validate_corpus_value::<i8>(
+                &raw mut valid,
+                Self::derived(this)
+                    as *const ContainerOfImplBase<
+                        SequenceContainerOfImpl<
+                            string,
+                            T,
+                            string,
+                            ContainerDictionary<string>,
+                            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                        >,
+                        string,
+                        T,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                    >,
+                OptionalStringBasicString::deref_mut(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::report_bad_seed_and_exit_5(seed, &raw const valid);
+            }
+            vector::<string, allocator<string>>::push_back_string_basic_string(
+                &raw mut (*this).seeds,
+                OptionalStringBasicString::deref_move(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[inline]
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_3(
+        ret: *mut OptionalStringBasicString,
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) where
+        T: aggregate_of_impl::ValidateCorpusValue<i8, (), (), (), (), ()>,
+        SequenceContainerOfImpl<
+            string,
+            T,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >: HasProbabilityToReturnSeed_10,
+    {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
+            {
+                rt::temp!(t, vector<string, allocator<string>>);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_string(this, t.live());
+            }
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
+        }
+        if vector::<string, allocator<string>>::empty_string(&raw const (*this).seeds)
+            || !bernoulli(
+                &raw mut prng,
+                <SequenceContainerOfImpl<
+                    string,
+                    T,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                > as HasProbabilityToReturnSeed_10>::value(),
+            )
+        {
+            *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
+            return;
+        }
+        *ret = OptionalStringBasicString::from_value_ref(vector::<string, allocator<string>>::index_mut_string(
+            &raw mut (*this).seeds,
+            uniform_bit_gen_ref_u32(
+                &raw mut prng,
+                0,
+                vector::<string, allocator<string>>::size_string(&raw const (*this).seeds),
+            ),
+        ));
+    }
+}
 
 #[cfg(feature = "unittests")]
 pub type DomainBaseStringSequenceContainerOfImplInRangeImpl = DomainBase<
@@ -3236,8 +3062,8 @@ pub type DomainBaseValType = DomainBase<
 #[cfg(feature = "unittests")]
 pub type DomainBaseGenericKind = DomainBase<
     VariantOfImplGenericKind,
-    variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<GenericKind, u32>, UnionGenericKind>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -3247,317 +3073,6 @@ pub type DomainBaseFunctionTypeVariant =
 #[cfg(feature = "unittests")]
 pub type DomainBaseNumType =
     DomainBase<VariantOfImplNumType, VariantNumType, variant_3<8, CopyAssignmentElementOfImplCorpusType>>;
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> aggregate_of_impl::NewCopy for DomainBase<T, U, CopyableAny>
-where
-    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewCopy,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self { <DomainBase<T, U, CopyableAny>>::new_copy(other) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseSimd128_2 as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseSimd128Simd128 as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy> aggregate_of_impl::NewCopy
-    for DomainBase<
-        AggregateOfImpl4<T, { RequireCustomCorpusType::No as i32 }, U, V, W, X, tuple_4<Y, Z, T2, T2_2>>,
-        T,
-        tuple_4<Y, Z, T2, T2_2>,
-        vector<tuple_4<Y, Z, T2, T2_2>, allocator<tuple_4<Y, Z, T2, T2_2>>>,
-        vector<T, allocator<T>>,
-    >
-where
-    VectorConstructTransaction<
-        tuple_4<Y, Z, T2, T2_2>,
-        allocator<tuple_4<Y, Z, T2, T2_2>>,
-        vector<tuple_4<Y, Z, T2, T2_2>, allocator<tuple_4<Y, Z, T2, T2_2>>>,
-    >: rt::Destroy,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-    TupleImplUsize_2<Y, Z, T2, T2_2>: crate::lib::tuple::NewCopy,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        DomainBase::<
-            AggregateOfImpl4<T, { RequireCustomCorpusType::No as i32 }, U, V, W, X, tuple_4<Y, Z, T2, T2_2>>,
-            T,
-            tuple_4<Y, Z, T2, T2_2>,
-            vector<tuple_4<Y, Z, T2, T2_2>, allocator<tuple_4<Y, Z, T2, T2_2>>>,
-            vector<T, allocator<T>>,
-        >::new_copy(other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseStringPair as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseStringTupleString as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> aggregate_of_impl::NewCopy
-    for DomainBase<
-        T,
-        U,
-        TupleStringBasicStringI8,
-        vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-        vector<U, allocator<U>>,
-    >
-where
-    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewCopy,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        DomainBase::<
-            T,
-            U,
-            TupleStringBasicStringI8,
-            vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-            vector<U, allocator<U>>,
-        >::new_copy(other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplFn, TupleStringBasicStringI8, TupleTuple<TupleCopyableAny>> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplFn, TupleStringBasicStringI8, TupleTuple<TupleCopyableAny>>>::new_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseI32VectorTuple as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplWasmOpcode, TupleWasmOpcode, TupleElementOfImplCorpusTypeCopyableAny> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplWasmOpcode, TupleWasmOpcode, TupleElementOfImplCorpusTypeCopyableAny>>::new_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeWasmOpcodeSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeWasmOpcodeSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>>::new_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<MapImplValue, string, TupleCopyableAny> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<MapImplValue, string, TupleCopyableAny>>::new_copy);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> aggregate_of_impl::NewCopy
-    for DomainBase<
-        SequenceContainerOfImpl<
-            string,
-            T,
-            string,
-            ContainerDictionary<string>,
-            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
-        >,
-        string,
-        string,
-        vector<string, allocator<string>>,
-        vector<string, allocator<string>>,
-    >
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        DomainBase::<
-            SequenceContainerOfImpl<
-                string,
-                T,
-                string,
-                ContainerDictionary<string>,
-                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
-            >,
-            string,
-            string,
-            vector<string, allocator<string>>,
-            vector<string, allocator<string>>,
-        >::new_copy(other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseI32TupleU8 as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy_i32);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, const N: i32, U: Copy, V: Copy, W: Copy> aggregate_of_impl::NewCopy
-    for DomainBase<
-        AggregateOfImpl<T, N, U, U, TupleListList<list<V, allocator<V>>>, W>,
-        T,
-        TupleListList<list<V, allocator<V>>>,
-    >
-where
-    VectorConstructTransaction<
-        TupleListList<list<V, allocator<V>>>,
-        allocator<TupleListList<list<V, allocator<V>>>>,
-        vector<TupleListList<list<V, allocator<V>>>, allocator<TupleListList<list<V, allocator<V>>>>>,
-    >: rt::Destroy,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-    list<V, allocator<V>>: ConstructMove<*const list<V, allocator<V>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        <DomainBase<
-            AggregateOfImpl<T, N, U, U, TupleListList<list<V, allocator<V>>>, W>,
-            T,
-            TupleListList<list<V, allocator<V>>>,
-        >>::new_copy_domain_base(other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> aggregate_of_impl::NewCopy
-    for DomainBase<
-        AggregateOfImpl3<
-            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            { RequireCustomCorpusType::No as i32 },
-            InGrammarImpl,
-            Domain<Flags<i32, i32, i32>>,
-            Domain<vector<T, allocator<T>>>,
-            ASTNode,
-        >,
-        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        tuple<ASTNode, CopyableAny, CopyableAny>,
-    >
-where
-    __policy_func<
-        unsafe fn(
-            *mut vector<
-                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-            >,
-            *const __policy_storage,
-        ),
-    >: NewCopy,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        <DomainBase<
-            AggregateOfImpl3<
-                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                { RequireCustomCorpusType::No as i32 },
-                InGrammarImpl,
-                Domain<Flags<i32, i32, i32>>,
-                Domain<vector<T, allocator<T>>>,
-                ASTNode,
-            >,
-            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            tuple<ASTNode, CopyableAny, CopyableAny>,
-        >>::new_copy_domain_base(other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy> aggregate_of_impl::NewCopy for DomainBase<T, U, TupleList<list<V, allocator<V>>>>
-where
-    VectorConstructTransaction<
-        TupleList<list<V, allocator<V>>>,
-        allocator<TupleList<list<V, allocator<V>>>>,
-        vector<TupleList<list<V, allocator<V>>>, allocator<TupleList<list<V, allocator<V>>>>>,
-    >: rt::Destroy,
-    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewCopy,
-    list<V, allocator<V>>: ConstructMove<*const list<V, allocator<V>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        <DomainBase<T, U, TupleList<list<V, allocator<V>>>>>::new_copy_domain_base(other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplModuleGraphSpec, TupleModuleGraphSpec, TupleU8Tuple> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplModuleGraphSpec, TupleModuleGraphSpec, TupleU8Tuple>>::new_copy_domain_base);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeSimd128Simd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::new_copy_domain_base);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplDriverActionSpec, ModuleGraphSpec, TupleU8ListTupleU8> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplDriverActionSpec, ModuleGraphSpec, TupleU8ListTupleU8>>::new_copy_domain_base);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplU8InRangeImplSourceModuleSpec, SourceModuleSpec, TupleU8ListU8> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplU8InRangeImplSourceModuleSpec, SourceModuleSpec, TupleU8ListU8>>::new_copy_domain_base);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplSubType, RecursionGroup, TupleVariant> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplSubType, RecursionGroup, TupleVariant>>::new_copy_domain_base);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<MapImplBoolArbitraryImpl, SubType, TupleElementOfImplCorpusTypeVariantList> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<MapImplBoolArbitraryImpl, SubType, TupleElementOfImplCorpusTypeVariantList>>::new_copy_domain_base);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy> aggregate_of_impl::NewCopy
-    for DomainBase<T, U, variant<V, __copy_constructor<V, W>>>
-where
-    VectorConstructTransaction<
-        variant<V, __copy_constructor<V, W>>,
-        allocator<variant<V, __copy_constructor<V, W>>>,
-        vector<variant<V, __copy_constructor<V, W>>, allocator<variant<V, __copy_constructor<V, W>>>>,
-    >: rt::Destroy,
-    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewCopy,
-    W: crate::lib::variant::New,
-    VisitationBase: VisitAlt<V, W, DestroyClosure<V>, *mut __dtor<V, W>>
-        + VisitAltAtCopyConstructor<V, W, GenericConstructClosure<V, *const __copy_constructor<V, W>, W>>,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        <DomainBase<T, U, variant<V, __copy_constructor<V, W>>>>::new_copy_domain_base(other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseFunctionTypeVariant as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy_domain_base);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<InGrammarImpl, string, ASTNode> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<InGrammarImpl, string, ASTNode>>::new_copy_domain_base);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseWasmOpcodeFloat32 as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy_wasm_opcode_tuple);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseStmtSpecAggregateOfImpl as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy_domain_base_3);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseThenExportSpec as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy_domain_base_3);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplYes, ArrayType, TupleElementOfImplCorpusTypeTuple> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplYes, ArrayType, TupleElementOfImplCorpusTypeTuple>>::new_copy_domain_base_3);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplConstructorOfClosure, FieldType, TupleElementOfImplCorpusTypeVariantVariant> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<AggregateOfImplConstructorOfClosure, FieldType, TupleElementOfImplCorpusTypeVariantVariant>>::new_copy_domain_base_3);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseExtMulPairwiseTreeClosure as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy_domain_base_3);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<MapImplSharedFlag, RefType, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<MapImplSharedFlag, RefType, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>>::new_copy_domain_base_3);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<MapImplNumTypeVariant, ValType, TupleElementOfImplCorpusTypeVariant> as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = <DomainBase<MapImplNumTypeVariant, ValType, TupleElementOfImplCorpusTypeVariant>>::new_copy_domain_base_3);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBaseFuzzExtMulPairwiseTree as aggregate_of_impl::NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy_domain_base_3);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> aggregate_of_impl::NewCopy
-    for DomainBase<T, U, variant_3<8, __copy_assignment<__traits_2<V, W>, __copy_constructor_2<__traits_2<V, W>, X>>>>
-where
-    VectorConstructTransaction<
-        variant_3<8, __copy_assignment<__traits_2<V, W>, __copy_constructor_2<__traits_2<V, W>, X>>>,
-        allocator<variant_3<8, __copy_assignment<__traits_2<V, W>, __copy_constructor_2<__traits_2<V, W>, X>>>>,
-        vector<
-            variant_3<8, __copy_assignment<__traits_2<V, W>, __copy_constructor_2<__traits_2<V, W>, X>>>,
-            allocator<variant_3<8, __copy_assignment<__traits_2<V, W>, __copy_constructor_2<__traits_2<V, W>, X>>>>,
-        >,
-    >: rt::Destroy,
-    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewCopy,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        <DomainBase<T, U, variant_3<8, __copy_assignment<__traits_2<V, W>, __copy_constructor_2<__traits_2<V, W>, X>>>>>::new_copy_domain_base_3(other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<Derived: Copy, ValueType: Copy, T: Copy> aggregate_of_impl::NewCopy
-    for DomainBase<
-        Derived,
-        ValueType,
-        vector<T, allocator<T>>,
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-        vector<ValueType, allocator<ValueType>>,
-    >
-where
-    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-    VectorConstructTransaction<
-        vector<T, allocator<T>>,
-        allocator<vector<T, allocator<T>>>,
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-    >: rt::Destroy,
-    __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: NewCopy,
-{
-    #[inline(always)]
-    unsafe fn new_copy(other: *const Self) -> Self {
-        DomainBase::<
-            Derived,
-            ValueType,
-            vector<T, allocator<T>>,
-            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-            vector<ValueType, allocator<ValueType>>,
-        >::new_copy_domain_base_5(other)
-    }
-}
 
 impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, ValueType, T, T> {
     #[cfg(feature = "unittests")]
@@ -3578,9 +3093,7 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, Val
     pub unsafe fn get_value(this: *const Self, v: ValueType) -> ValueType { v }
 
     #[inline]
-    pub unsafe fn from_value(this: *const Self, v: ValueType) -> optional<ValueType> {
-        optional::<ValueType>::from_v_2(v)
-    }
+    pub unsafe fn from_value(this: *const Self, v: ValueType) -> optional<ValueType> { optional::from_value_2(v) }
 
     #[cfg(feature = "unittests")]
     #[inline]
@@ -3602,40 +3115,41 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, Val
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl<ValueType: Copy> DomainBase<ElementOfImpl<ValueType>, ValueType, ElementOfImplCorpusType> {
+impl<Derived: Copy, ValueType: Copy>
+    DomainBase<
+        Derived,
+        ValueType,
+        ValueType,
+        vector<ValueType, allocator<ValueType>>,
+        vector<ValueType, allocator<ValueType>>,
+    >
+{
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn get_random_value_bit_gen_ref_6(ret: *mut ValueType, this: *mut Self, prng: BitGenRef)
+    pub unsafe fn get_random_value_bit_gen_ref_7(this: *mut Self, prng: BitGenRef) -> ValueType
     where
-        ElementOfImpl<ValueType>:
-            GetValueElementOfImplCorpusType_2<ValueType> + aggregate_of_impl::Init<ElementOfImplCorpusType>,
+        Derived: aggregate_of_impl::Init<ValueType> + Mutate<ValueType, (), (), (), (), false>,
     {
-        <ElementOfImpl<ValueType> as GetValueElementOfImplCorpusType_2<ValueType>>::get_value(
-            ret,
-            Self::derived(this),
+        Self::get_value(
+            Self::derived(this) as *const Self,
             Self::get_random_corpus_value::<(), (), (), ()>(Self::derived(this) as *mut Self, prng),
-        );
+        )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_7(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut ElementOfImpl<ValueType>
+    pub unsafe fn with_seeds_2(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
+        __split_buffer<ValueType>: rt::Destroy,
         Self: ReportBadSeedAndExit<ValueType>,
+        Derived: aggregate_of_impl::ValidateCorpusValue<ValueType, (), (), (), (), ()>,
     {
-        vector::<usize, allocator<usize>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<usize, allocator<usize>>::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<ValueType, allocator<ValueType>>::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
-            let mut corpus_value = <ElementOfImpl<ValueType>>::from_value_2(Self::derived(this), seed);
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = Self::from_value(Self::derived(this) as *const Self, *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
                     rt::temp!(t, Status);
@@ -3652,57 +3166,110 @@ impl<ValueType: Copy> DomainBase<ElementOfImpl<ValueType>, ValueType, ElementOfI
                 }
             }
             let mut valid = rt::room!(Status);
-            <ElementOfImpl<ValueType>>::validate_corpus_value(
+            <Derived as aggregate_of_impl::ValidateCorpusValue<ValueType, (), (), (), (), ()>>::validate_corpus_value(
                 &raw mut valid,
                 Self::derived(this),
-                *optional::<usize>::deref_mut(&raw mut corpus_value),
+                optional::deref_mut(&raw mut corpus_value),
             );
             let _valid = rt::guard(&raw mut valid);
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<usize, allocator<usize>>::push_back_move(
-                &raw mut (*this).seeds,
-                *optional::<usize>::deref_move(&raw mut corpus_value),
+            vector::push_back(&raw mut (*this).seeds, *optional::deref_move(&raw mut corpus_value));
+        }
+        Self::derived(this)
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<ValueType: Copy> DomainBase<ElementOfImpl<ValueType>, ValueType, ElementOfImplCorpusType> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn get_random_value_bit_gen_ref_6(ret: *mut ValueType, this: *mut Self, prng: BitGenRef)
+    where
+        ElementOfImpl<ValueType>: aggregate_of_impl::GetValue<ValueType, ElementOfImplCorpusType, ()>
+            + aggregate_of_impl::Init<ElementOfImplCorpusType>,
+    {
+        <ElementOfImpl<ValueType> as aggregate_of_impl::GetValue<ValueType, ElementOfImplCorpusType, ()>>::get_value(
+            ret,
+            Self::derived(this),
+            Self::get_random_corpus_value::<(), (), (), ()>(Self::derived(this) as *mut Self, prng),
+        );
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn with_seeds_8(
+        this: *mut Self,
+        seeds: *const vector<ValueType, allocator<ValueType>>,
+    ) -> *mut ElementOfImpl<ValueType>
+    where
+        Self: ReportBadSeedAndExit<ValueType>,
+    {
+        vector::reserve(
+            &raw mut (*this).seeds,
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
+        );
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = ElementOfImpl::from_value_2(Self::derived(this), seed);
+            if !corpus_value.base.base.base.base.base.has_value() {
+                {
+                    rt::temp!(t, Status);
+                    invalid_argument_error(
+                        t.p(),
+                        string_view::of(c"Seed could not be converted to the internal corpus value"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, t.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            ElementOfImpl::validate_corpus_value(
+                &raw mut valid,
+                Self::derived(this),
+                *optional::deref_mut(&raw mut corpus_value),
             );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
+            }
+            vector::push_back(&raw mut (*this).seeds, *optional::deref_move(&raw mut corpus_value));
         }
         Self::derived(this)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_4(this: *mut Self, mut prng: BitGenRef) -> optional<usize>
+    pub unsafe fn maybe_get_random_seed_bit_gen_ref_12(this: *mut Self, mut prng: BitGenRef) -> optional<usize>
     where
         vector<ValueType, allocator<ValueType>>: rt::Destroy,
         Self: ReportBadSeedAndExit<ValueType>,
         __policy_func<unsafe fn(*mut vector<ValueType, allocator<ValueType>>, *const __policy_storage)>: Assign,
+        ElementOfImpl<ValueType>: HasProbabilityToReturnSeed_9,
     {
-        if !eq::<function<*mut vector<ValueType, allocator<ValueType>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
-                invoke_fn::<vector<ValueType, allocator<ValueType>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_7(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_8(this, t.live());
             }
             <function<*mut vector<ValueType, allocator<ValueType>>>>::assign_mutrtcvoid(
                 &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
-        if vector::<usize, allocator<usize>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <ElementOfImpl<ValueType> as HasProbabilityToReturnSeed_9>::value())
         {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref(*vector::<usize, allocator<usize>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(
-                &raw mut prng,
-                0,
-                vector::<usize, allocator<usize>>::size(&raw const (*this).seeds),
-            ),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 }
@@ -3715,7 +3282,7 @@ impl<T: Copy, U: Copy, CorpusType: Copy, V: Copy>
     pub unsafe fn get_random_value_bit_gen_ref_6<W: Copy>(ret: *mut Value, this: *mut Self, prng: BitGenRef)
     where
         ArbitraryJsonPrimitiveClosure<T>: CallWithVal<T>,
-        *const V: GetI32Array<U>,
+        *const V: Get<U>,
         *const CorpusType: GetOperation<*const T, T>,
         MapImpl<ArbitraryJsonPrimitiveClosure<T>, U, Value, CorpusType, V>:
             aggregate_of_impl::Init<CorpusType> + Mutate<CorpusType, (), (), (), (), false>,
@@ -3737,7 +3304,7 @@ impl<T: Copy, U: Copy, ValueType: Copy, CorpusType: Copy, V: Copy>
     where
         T: CallWithBits<W, ValueType>,
         U: container_of_impl::GetValue<X, W, ()>,
-        *const V: GetI32Array<U>,
+        *const V: Get<U>,
         *const CorpusType: GetOperation<*const X, X>,
         MapImpl<T, U, ValueType, CorpusType, V>:
             aggregate_of_impl::Init<CorpusType> + Mutate<CorpusType, (), (), (), (), false>,
@@ -3750,7 +3317,6 @@ impl<T: Copy, U: Copy, ValueType: Copy, CorpusType: Copy, V: Copy>
 }
 
 #[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy>
     DomainBase<
         SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
@@ -3768,9 +3334,8 @@ impl<T: Copy, U: Copy, V: Copy>
             __optional_move_base<list<V, allocator<V>>, __optional_destruct_base<list<V, allocator<V>>>>,
         >: rt::Destroy,
         vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-        list<V, allocator<V>>: rt::Destroy
-            + ConstructMove<*const list<V, allocator<V>>, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Erase<V>,
+        list<V, allocator<V>>:
+            rt::Destroy + Ctor<*const list<V, allocator<V>>, 0, (), (), (), (), (), (), (), (), (), ()> + Erase<V>,
         V: rt::Destroy,
         ContainerOfImplBase<
             SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
@@ -3779,7 +3344,6 @@ impl<T: Copy, U: Copy, V: Copy>
             list<V, allocator<V>>,
         >: GetValue<vector<T, allocator<T>>, list<V, allocator<V>>>
             + aggregate_of_impl::FromValueWithValue<V, vector<T, allocator<T>>>,
-        __list_imp<V, allocator<V>>: DeleteNode<V> + CreateNode<V, *const V, *const V> + CreateNode<V, *mut V, V>,
         U: aggregate_of_impl::ValidateCorpusValue<V, (), (), (), (), ()> + container_of_impl::Init<V, (), ()>,
         __policy_func<
             unsafe fn(
@@ -3787,8 +3351,11 @@ impl<T: Copy, U: Copy, V: Copy>
                 *const __policy_storage,
             ),
         >: Assign,
+        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>:
+            HasProbabilityToReturnSeed_5<vector<T, allocator<T>>, list<V, allocator<V>>>,
+        __list_imp<V, allocator<V>>: CreateNode<V, *const V, *const V> + CreateNode<V, *mut V, V> + DeleteNode<V>,
         SequenceContainerOfImplBase<vector<T, allocator<T>>, U, list<V, allocator<V>>>:
-            GrowOne<V> + MutateElement<V, (), ()>,
+            GrowOne<V> + MutateElement<list<V, allocator<V>>, __list_iterator<V>, (), ()>,
     {
         {
             rt::temp!(t, list<V, allocator<V>>);
@@ -3827,11 +3394,9 @@ impl<T: Copy, U: Copy, V: Copy>
             __optional_move_base<list<V, allocator<V>>, __optional_destruct_base<list<V, allocator<V>>>>,
         >: rt::Destroy,
         vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-        list<V, allocator<V>>: rt::Destroy
-            + ConstructMove<*const list<V, allocator<V>>, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Erase<V>,
+        list<V, allocator<V>>:
+            rt::Destroy + Ctor<*const list<V, allocator<V>>, 0, (), (), (), (), (), (), (), (), (), ()> + Erase<V>,
         V: rt::Destroy,
-        __list_imp<V, allocator<V>>: DeleteNode<V> + CreateNode<V, *const V, *const V> + CreateNode<V, *mut V, V>,
         ContainerOfImplBase<
             SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
             vector<T, allocator<T>>,
@@ -3845,10 +3410,13 @@ impl<T: Copy, U: Copy, V: Copy>
                 *const __policy_storage,
             ),
         >: Assign,
+        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>:
+            HasProbabilityToReturnSeed_5<vector<T, allocator<T>>, list<V, allocator<V>>>,
+        __list_imp<V, allocator<V>>: CreateNode<V, *const V, *const V> + CreateNode<V, *mut V, V> + DeleteNode<V>,
         SequenceContainerOfImplBase<vector<T, allocator<T>>, U, list<V, allocator<V>>>:
-            GrowOne<V> + MutateElement<V, (), ()>,
+            GrowOne<V> + MutateElement<list<V, allocator<V>>, __list_iterator<V>, (), ()>,
     {
-        <SequenceContainerOfImplBase<vector<T, allocator<T>>, U, list<V, allocator<V>>>>::init_bit_gen_ref(
+        <SequenceContainerOfImplBase<vector<T, allocator<T>>, U, list<V, allocator<V>>>>::init_2(
             ret,
             Self::derived(this) as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
             prng,
@@ -3859,7 +3427,7 @@ impl<T: Copy, U: Copy, V: Copy>
         // and allows returning an initial value with small but positive
         // probability.
         let max_mutations: i32 = 1000;
-        let mut i = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, max_mutations);
+        let mut i = uniform_bit_gen_ref(&raw mut prng, 0, max_mutations);
         while i > 0 {
             <ContainerOfImplBase<
                 SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
@@ -3876,7 +3444,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     >,
                 ret,
                 prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                &MutationMetadata { cmp_tables: ptr::null() },
                 /* only_shrink= */ false,
             );
             i -= 1;
@@ -3903,26 +3471,16 @@ impl<Derived: Copy, T: Copy, const N: usize>
     ) -> *mut Derived
     where
         __split_buffer<array<T, N>>: rt::Destroy,
-        Derived: FromValueWithValueI32<T, N> + aggregate_of_impl::ValidateCorpusValue<array<T, N>, (), (), (), (), ()>,
+        Derived: FromValueWithValue<T, N> + aggregate_of_impl::ValidateCorpusValue<array<T, N>, (), (), (), (), ()>,
         AutodetectAggregatePrinter: PrintUserValue<array<T, N>>,
     {
-        vector::<array<T, N>, allocator<array<T, N>>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<array<T, N>, allocator<array<T, N>>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                array<T, N>,
-                allocator<array<T, N>>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<array<T, N>, allocator<array<T, N>>>::begin(seeds).__i,
-            vector::<array<T, N>, allocator<array<T, N>>>::end(seeds).__i,
-        ) {
-            let mut corpus_value = <Derived as FromValueWithValueI32<T, N>>::from_value(Self::derived(this), *seed);
-            if !__optional_storage_base::<array<T, N>, OptionalDestructBaseTrue<array<T, N>>>::has_value_2(
-                &raw const corpus_value.base.base.base.base.base,
-            ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
+            let mut corpus_value = <Derived as FromValueWithValue<T, N>>::from_value(Self::derived(this), *seed);
+            if !__optional_storage_base::has_value_2(&raw const corpus_value.base.base.base.base.base) {
                 {
                     rt::temp!(t, Status);
                     invalid_argument_error(
@@ -3941,16 +3499,13 @@ impl<Derived: Copy, T: Copy, const N: usize>
             <Derived as aggregate_of_impl::ValidateCorpusValue<array<T, N>, (), (), (), (), ()>>::validate_corpus_value(
                 &raw mut valid,
                 Self::derived(this),
-                optional::<array<T, N>>::deref_mut_2(&raw mut corpus_value),
+                optional::deref_mut_2(&raw mut corpus_value),
             );
             let _valid = rt::guard(&raw mut valid);
             if !Status::ok(&raw const valid) {
                 Self::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<array<T, N>, allocator<array<T, N>>>::push_back_move(
-                &raw mut (*this).seeds,
-                *optional::<array<T, N>>::deref_move_2(&raw mut corpus_value),
-            );
+            vector::push_back(&raw mut (*this).seeds, *optional::deref_move_2(&raw mut corpus_value));
         }
         Self::derived(this)
     }
@@ -3960,23 +3515,16 @@ impl<Derived: Copy, T: Copy, const N: usize>
 impl<Derived: Copy, ValueType: Copy> DomainBase<Derived, ValueType, ElementOfImplCorpusType> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_3(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
+    pub unsafe fn with_seeds_3(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
         Derived: FromValue<ValueType> + aggregate_of_impl::ValidateCorpusValueElementOfImplCorpusType,
         Self: ReportBadSeedAndExit<ValueType>,
     {
-        vector::<usize, allocator<usize>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<usize, allocator<usize>>::size(&raw const (*this).seeds)
-                .wrapping_add(vector::<ValueType, allocator<ValueType>>::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = <Derived as FromValue<ValueType>>::from_value(Self::derived(this), *seed);
             if !corpus_value.base.base.base.base.base.has_value() {
                 {
@@ -3997,16 +3545,13 @@ impl<Derived: Copy, ValueType: Copy> DomainBase<Derived, ValueType, ElementOfImp
             <Derived as aggregate_of_impl::ValidateCorpusValueElementOfImplCorpusType>::validate_corpus_value(
                 &raw mut valid,
                 Self::derived(this),
-                *optional::<usize>::deref_mut(&raw mut corpus_value),
+                *optional::deref_mut(&raw mut corpus_value),
             );
             let _valid = rt::guard(&raw mut valid);
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<usize, allocator<usize>>::push_back_move(
-                &raw mut (*this).seeds,
-                *optional::<usize>::deref_move(&raw mut corpus_value),
-            );
+            vector::push_back(&raw mut (*this).seeds, *optional::deref_move(&raw mut corpus_value));
         }
         Self::derived(this)
     }
@@ -4015,37 +3560,24 @@ impl<Derived: Copy, ValueType: Copy> DomainBase<Derived, ValueType, ElementOfImp
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<Derived: Copy, ValueType: Copy, T: Copy, U: Copy, V: Copy>
-    DomainBase<Derived, ValueType, variant_2<__traits_2<T, U>, V>>
+    DomainBase<Derived, ValueType, variant_2<__traits<T, U>, V>>
 {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_3(
-        this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
-    ) -> *mut Derived
+    pub unsafe fn with_seeds_3(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived
     where
-        __split_buffer<variant_2<__traits_2<T, U>, V>>: rt::Destroy,
+        __split_buffer<variant_2<__traits<T, U>, V>>: rt::Destroy,
         Derived: FromValueI32<ValueType, T, U, V>
-            + aggregate_of_impl::ValidateCorpusValue<variant_2<__traits_2<T, U>, V>, (), (), (), (), ()>,
+            + aggregate_of_impl::ValidateCorpusValue<variant_2<__traits<T, U>, V>, (), (), (), (), ()>,
         Self: ReportBadSeedAndExit<ValueType>,
     {
-        vector::<variant_2<__traits_2<T, U>, V>, allocator<variant_2<__traits_2<T, U>, V>>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<variant_2<__traits_2<T, U>, V>, allocator<variant_2<__traits_2<T, U>, V>>>::size(
-                &raw const (*this).seeds,
-            )
-            .wrapping_add(vector::<ValueType, allocator<ValueType>>::size(seeds)),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = <Derived as FromValueI32<ValueType, T, U, V>>::from_value(Self::derived(this), seed);
-            if !__optional_storage_base::<
-                variant_2<__traits_2<T, U>, V>,
-                OptionalDestructBaseTrue<variant_2<__traits_2<T, U>, V>>,
-            >::has_value_2(&raw const corpus_value.base.base.base.base.base)
-            {
+            if !__optional_storage_base::has_value_2(&raw const corpus_value.base.base.base.base.base) {
                 {
                     rt::temp!(t, Status);
                     invalid_argument_error(
@@ -4061,185 +3593,215 @@ impl<Derived: Copy, ValueType: Copy, T: Copy, U: Copy, V: Copy>
                 }
             }
             let mut valid = rt::room!(Status);
-            <Derived as aggregate_of_impl::ValidateCorpusValue<variant_2<__traits_2<T, U>, V>, (), (), (), (), ()>>::validate_corpus_value(&raw mut valid, Self::derived(this), optional::<variant_2<__traits_2<T, U>, V>>::deref_mut_2(&raw mut corpus_value));
+            <Derived as aggregate_of_impl::ValidateCorpusValue<variant_2<__traits<T, U>, V>, (), (), (), (), ()>>::validate_corpus_value(&raw mut valid, Self::derived(this), optional::deref_mut_2(&raw mut corpus_value));
             let _valid = rt::guard(&raw mut valid);
             if !Status::ok(&raw const valid) {
                 <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
             }
-            vector::<variant_2<__traits_2<T, U>, V>, allocator<variant_2<__traits_2<T, U>, V>>>::push_back_move(
-                &raw mut (*this).seeds,
-                *optional::<variant_2<__traits_2<T, U>, V>>::deref_move_2(&raw mut corpus_value),
-            );
+            vector::push_back(&raw mut (*this).seeds, *optional::deref_move_2(&raw mut corpus_value));
         }
         Self::derived(this)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<ValueType: Copy, T: Copy>
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy>
     DomainBase<
         SequenceContainerOfImpl<
-            ValueType,
-            T,
-            ValueType,
-            ContainerDictionary<ValueType>,
+            vector<T, allocator<T>>,
+            U,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
             optional_2<
-                DictionaryEntry<ValueType>,
-                __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>,
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
             >,
         >,
-        ValueType,
-        ValueType,
-        vector<ValueType, allocator<ValueType>>,
-        vector<ValueType, allocator<ValueType>>,
+        vector<T, allocator<T>>,
+        vector<T, allocator<T>>,
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
     >
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_seeds_vector_11<U: Copy>(
+    pub unsafe fn with_seeds_vector(
         this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
+        seeds: *const vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
     ) -> *mut SequenceContainerOfImpl<
-        ValueType,
-        T,
-        ValueType,
-        ContainerDictionary<ValueType>,
+        vector<T, allocator<T>>,
+        U,
+        vector<T, allocator<T>>,
+        ContainerDictionary<vector<T, allocator<T>>>,
         optional_2<
-            DictionaryEntry<ValueType>,
-            __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>,
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
         >,
     >
     where
-        __split_buffer<ValueType>: rt::Destroy,
-        optional_2<ValueType, __optional_move_base<ValueType, __optional_destruct_base<ValueType>>>: rt::Destroy,
-        ContainerOfImplBase<
-            SequenceContainerOfImpl<
-                ValueType,
-                T,
-                ValueType,
-                ContainerDictionary<ValueType>,
-                optional_2<
-                    DictionaryEntry<ValueType>,
-                    __optional_move_base<
-                        DictionaryEntry<ValueType>,
-                        __optional_destruct_base<DictionaryEntry<ValueType>>,
-                    >,
-                >,
-            >,
-            ValueType,
-            T,
-            ValueType,
-            ContainerDictionary<ValueType>,
-            optional_2<
-                DictionaryEntry<ValueType>,
-                __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>,
-            >,
-        >: FromValueWithValue<ValueType>,
-        Self: ReportBadSeedAndExit<ValueType>,
-        ValueType: Size
-            + Begin<*const ValueType, __wrap_iter<*const U>>
-            + End<*const ValueType, __wrap_iter<*const U>>
-            + NewWithZone<*mut ValueType, (), false, (), (), false>,
-        T: aggregate_of_impl::ValidateCorpusValue<U, (), (), (), (), ()>,
+        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        optional_2<
+            vector<T, allocator<T>>,
+            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+        >: rt::Destroy,
+        Self: ReportBadSeedAndExit<vector<T, allocator<T>>>,
+        U: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
     {
-        vector::<ValueType, allocator<ValueType>>::reserve(
+        vector::reserve(
             &raw mut (*this).seeds,
-            vector::<ValueType, allocator<ValueType>>::size(&raw const (*this).seeds).wrapping_add(vector::<
-                ValueType,
-                allocator<ValueType>,
-            >::size(
-                seeds
-            )),
+            vector::size(&raw const (*this).seeds).wrapping_add(vector::size(seeds)),
         );
-        for seed in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin(seeds).__i,
-            vector::<ValueType, allocator<ValueType>>::end(seeds).__i,
-        ) {
+        for seed in rt::each(vector::begin(seeds).__i, vector::end(seeds).__i) {
             let mut corpus_value = rt::room::<
-                optional_2<ValueType, __optional_move_base<ValueType, __optional_destruct_base<ValueType>>>,
+                optional_2<
+                    vector<T, allocator<T>>,
+                    __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+                >,
             >();
-            <ContainerOfImplBase<
+            ContainerOfImplBase::<
                 SequenceContainerOfImpl<
-                    ValueType,
-                    T,
-                    ValueType,
-                    ContainerDictionary<ValueType>,
+                    vector<T, allocator<T>>,
+                    U,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
                     optional_2<
-                        DictionaryEntry<ValueType>,
+                        DictionaryEntry<vector<T, allocator<T>>>,
                         __optional_move_base<
-                            DictionaryEntry<ValueType>,
-                            __optional_destruct_base<DictionaryEntry<ValueType>>,
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                         >,
                     >,
                 >,
-                ValueType,
-                T,
-                ValueType,
-                ContainerDictionary<ValueType>,
+                vector<T, allocator<T>>,
+                U,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
                 optional_2<
-                    DictionaryEntry<ValueType>,
+                    DictionaryEntry<vector<T, allocator<T>>>,
                     __optional_move_base<
-                        DictionaryEntry<ValueType>,
-                        __optional_destruct_base<DictionaryEntry<ValueType>>,
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                     >,
                 >,
-            > as FromValueWithValue<ValueType>>::from_value(
+            >::from_value(
                 &raw mut corpus_value,
                 Self::derived(this)
                     as *const ContainerOfImplBase<
                         SequenceContainerOfImpl<
-                            ValueType,
-                            T,
-                            ValueType,
-                            ContainerDictionary<ValueType>,
+                            vector<T, allocator<T>>,
+                            U,
+                            vector<T, allocator<T>>,
+                            ContainerDictionary<vector<T, allocator<T>>>,
                             optional_2<
-                                DictionaryEntry<ValueType>,
+                                DictionaryEntry<vector<T, allocator<T>>>,
                                 __optional_move_base<
-                                    DictionaryEntry<ValueType>,
-                                    __optional_destruct_base<DictionaryEntry<ValueType>>,
+                                    DictionaryEntry<vector<T, allocator<T>>>,
+                                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                                 >,
                             >,
                         >,
-                        ValueType,
-                        T,
-                        ValueType,
-                        ContainerDictionary<ValueType>,
+                        vector<T, allocator<T>>,
+                        U,
+                        vector<T, allocator<T>>,
+                        ContainerDictionary<vector<T, allocator<T>>>,
                         optional_2<
-                            DictionaryEntry<ValueType>,
+                            DictionaryEntry<vector<T, allocator<T>>>,
                             __optional_move_base<
-                                DictionaryEntry<ValueType>,
-                                __optional_destruct_base<DictionaryEntry<ValueType>>,
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                             >,
                         >,
                     >,
                 seed,
             );
             let _corpus_value = rt::guard(&raw mut corpus_value);
-            if !__optional_storage_base::<ValueType, __optional_destruct_base<ValueType>>::has_value(
-                &raw const corpus_value.base.base.base.base.base,
-            ) {
+            if !__optional_storage_base::<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>::has_value(&raw const corpus_value.base.base.base.base.base) {
                 {
                     rt::temp!(t, Status);
-                    invalid_argument_error(
-                        t.p(),
-                        string_view::of(c"Seed could not be converted to the internal corpus value"),
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, t.live());
+                    invalid_argument_error(t.p(), string_view::of(c"Seed could not be converted to the internal corpus value"), SourceLocation::current(rt::zeroed!(PrivateTag), 190, c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr()));
+                    <Self as ReportBadSeedAndExit<vector<T, allocator<T>>>>::report_bad_seed_and_exit(seed, t.live());
                 }
             }
             let mut valid = rt::room!(Status);
-            ContainerOfImplBase::<SequenceContainerOfImpl<ValueType, T, ValueType, ContainerDictionary<ValueType>, optional_2<DictionaryEntry<ValueType>, __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>>>, ValueType, T, ValueType, ContainerDictionary<ValueType>, optional_2<DictionaryEntry<ValueType>, __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>>>::validate_corpus_value::<U>(&raw mut valid, Self::derived(this) as *const ContainerOfImplBase<SequenceContainerOfImpl<ValueType, T, ValueType, ContainerDictionary<ValueType>, optional_2<DictionaryEntry<ValueType>, __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>>>, ValueType, T, ValueType, ContainerDictionary<ValueType>, optional_2<DictionaryEntry<ValueType>, __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>>>, optional_2::<ValueType, __optional_move_base<ValueType, __optional_destruct_base<ValueType>>>::deref_mut(&raw mut corpus_value));
+            ContainerOfImplBase::<
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    U,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
+                vector<T, allocator<T>>,
+                U,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >::validate_corpus_value::<T>(
+                &raw mut valid,
+                Self::derived(this)
+                    as *const ContainerOfImplBase<
+                        SequenceContainerOfImpl<
+                            vector<T, allocator<T>>,
+                            U,
+                            vector<T, allocator<T>>,
+                            ContainerDictionary<vector<T, allocator<T>>>,
+                            optional_2<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_move_base<
+                                    DictionaryEntry<vector<T, allocator<T>>>,
+                                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                                >,
+                            >,
+                        >,
+                        vector<T, allocator<T>>,
+                        U,
+                        vector<T, allocator<T>>,
+                        ContainerDictionary<vector<T, allocator<T>>>,
+                        optional_2<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_move_base<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                            >,
+                        >,
+                    >,
+                optional_2::<
+                    vector<T, allocator<T>>,
+                    __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+                >::deref_mut(&raw mut corpus_value),
+            );
             let _valid = rt::guard(&raw mut valid);
             if !Status::ok(&raw const valid) {
-                <Self as ReportBadSeedAndExit<ValueType>>::report_bad_seed_and_exit(seed, &raw const valid);
+                <Self as ReportBadSeedAndExit<vector<T, allocator<T>>>>::report_bad_seed_and_exit(
+                    seed,
+                    &raw const valid,
+                );
             }
-            vector::<ValueType, allocator<ValueType>>::push_back(&raw mut (*this).seeds, optional_2::<ValueType, __optional_move_base<ValueType, __optional_destruct_base<ValueType>>>::deref_move(&raw mut corpus_value));
+            vector::push_back_move(
+                &raw mut (*this).seeds,
+                optional_2::<
+                    vector<T, allocator<T>>,
+                    __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+                >::deref_move(&raw mut corpus_value),
+            );
         }
         Self::derived(this)
     }
@@ -4259,10 +3821,9 @@ impl<ValueType: Copy, T: Copy, U: Copy>
             list<U, allocator<U>>,
             __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
         >: rt::Destroy,
-        list<U, allocator<U>>: rt::Destroy
-            + ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Erase<U>,
-        Self: MaybeGetRandomSeed<U>,
+        list<U, allocator<U>>:
+            rt::Destroy + Ctor<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()> + Erase<U>,
+        Self: MaybeGetRandomSeed<list<U, allocator<U>>>,
         AssociativeContainerOfImpl<ValueType, T, U>: Grow<U> + MutateElementWithVal<U>,
     {
         AssociativeContainerOfImpl::<ValueType, T, U>::init(ret, Self::derived(this), prng);
@@ -4272,9 +3833,9 @@ impl<ValueType: Copy, T: Copy, U: Copy>
         // and allows returning an initial value with small but positive
         // probability.
         let max_mutations: i32 = 1000;
-        let mut i = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, max_mutations);
+        let mut i = uniform_bit_gen_ref(&raw mut prng, 0, max_mutations);
         while i > 0 {
-            <ContainerOfImplBase<AssociativeContainerOfImpl<ValueType, T, U>, ValueType, T, list<U, allocator<U>>>>::mutate::<N>(Self::derived(this) as *mut ContainerOfImplBase<AssociativeContainerOfImpl<ValueType, T, U>, ValueType, T, list<U, allocator<U>>>, ret, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
+            <ContainerOfImplBase<AssociativeContainerOfImpl<ValueType, T, U>, ValueType, T, list<U, allocator<U>>>>::mutate::<N>(Self::derived(this) as *mut ContainerOfImplBase<AssociativeContainerOfImpl<ValueType, T, U>, ValueType, T, list<U, allocator<U>>>, ret, prng, &MutationMetadata { cmp_tables: ptr::null() }, /* only_shrink= */ false);
             i -= 1;
         }
         core::mem::forget(_corpus_val);
@@ -4282,7 +3843,6 @@ impl<ValueType: Copy, T: Copy, U: Copy>
 }
 
 #[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
 impl<ValueType: Copy, T: Copy, CorpusType: Copy, U: Copy, V: Copy>
     DomainBase<
         SequenceContainerOfImpl<ValueType, T, CorpusType, U, V>,
@@ -4315,7 +3875,7 @@ impl<ValueType: Copy, T: Copy, CorpusType: Copy, U: Copy, V: Copy>
         // and allows returning an initial value with small but positive
         // probability.
         let max_mutations: i32 = 1000;
-        let mut i = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, max_mutations);
+        let mut i = uniform_bit_gen_ref(&raw mut prng, 0, max_mutations);
         while i > 0 {
             <ContainerOfImplBase<
                 SequenceContainerOfImpl<ValueType, T, CorpusType, U, V>,
@@ -4336,7 +3896,7 @@ impl<ValueType: Copy, T: Copy, CorpusType: Copy, U: Copy, V: Copy>
                     >,
                 ret,
                 prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                &MutationMetadata { cmp_tables: ptr::null() },
                 /* only_shrink= */ false,
             );
             i -= 1;
@@ -4351,30 +3911,24 @@ impl<Derived: Copy> DomainBase<Derived, i8, i8, vector<i8, allocator<i8>>, vecto
     #[inline]
     pub unsafe fn maybe_get_random_seed_bit_gen_ref_3(this: *mut Self, mut prng: BitGenRef) -> optional<i8>
     where
-        Derived: aggregate_of_impl::ValidateCorpusValue<i8, (), (), (), (), ()>,
+        Derived: aggregate_of_impl::ValidateCorpusValue<i8, (), (), (), (), ()> + HasProbabilityToReturnSeed_15,
     {
-        if !eq::<function<*mut vector<i8, allocator<i8>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<i8, allocator<i8>>);
-                invoke_fn::<vector<i8, allocator<i8>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_4(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_2(this, t.live());
             }
-            <function<*mut vector<i8, allocator<i8>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<i8, allocator<i8>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_15>::value())
         {
             return optional::<i8>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref(*vector::<i8, allocator<i8>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<i8, allocator<i8>>::size(&raw const (*this).seeds)),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 }
@@ -4385,30 +3939,24 @@ impl<Derived: Copy> DomainBase<Derived, i32, i32, vector<i32, allocator<i32>>, v
     #[inline]
     pub unsafe fn maybe_get_random_seed_bit_gen_ref_3(this: *mut Self, mut prng: BitGenRef) -> optional<i32>
     where
-        Derived: aggregate_of_impl::ValidateCorpusValue<i32, (), (), (), (), ()>,
+        Derived: aggregate_of_impl::ValidateCorpusValue<i32, (), (), (), (), ()> + HasProbabilityToReturnSeed_16,
     {
-        if !eq::<function<*mut vector<i32, allocator<i32>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<i32, allocator<i32>>);
-                invoke_fn::<vector<i32, allocator<i32>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_2(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_2(this, t.live());
             }
-            <function<*mut vector<i32, allocator<i32>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<i32, allocator<i32>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_16>::value())
         {
             return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref(*vector::<i32, allocator<i32>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<i32, allocator<i32>>::size(&raw const (*this).seeds)),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 }
@@ -4419,64 +3967,24 @@ impl<Derived: Copy> DomainBase<Derived, u8, u8, vector<u8, allocator<u8>>, vecto
     #[inline]
     pub unsafe fn maybe_get_random_seed_bit_gen_ref_3(this: *mut Self, mut prng: BitGenRef) -> optional<u8>
     where
-        Derived: aggregate_of_impl::ValidateCorpusValue<u8, (), (), (), (), ()>,
+        Derived: aggregate_of_impl::ValidateCorpusValue<u8, (), (), (), (), ()> + HasProbabilityToReturnSeed_17,
     {
-        if !eq::<function<*mut vector<u8, allocator<u8>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, vector<u8, allocator<u8>>);
-                invoke_fn::<vector<u8, allocator<u8>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_4(this, t.live());
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
+                Self::with_seeds_2(this, t.live());
             }
-            <function<*mut vector<u8, allocator<u8>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            function::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<u8, allocator<u8>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <Derived as HasProbabilityToReturnSeed_17>::value())
         {
             return optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref(*vector::<u8, allocator<u8>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<u8, allocator<u8>>::size(&raw const (*this).seeds)),
-        ))
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<Derived: Copy> DomainBase<Derived, u32, u32, vector<u32, allocator<u32>>, vector<u32, allocator<u32>>> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn maybe_get_random_seed_bit_gen_ref_3(this: *mut Self, mut prng: BitGenRef) -> optional<u32>
-    where
-        Derived: aggregate_of_impl::ValidateCorpusValue<u32, (), (), (), (), ()>,
-    {
-        if !eq::<function<*mut vector<u32, allocator<u32>>>>(
-            &raw const (*this).seed_provider,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t, vector<u32, allocator<u32>>);
-                invoke_fn::<vector<u32, allocator<u32>>>(t.p(), &raw mut (*this).seed_provider);
-                Self::with_seeds_vector_2(this, t.live());
-            }
-            <function<*mut vector<u32, allocator<u32>>>>::assign_mutrtcvoid(
-                &raw mut (*this).seed_provider,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector::<u32, allocator<u32>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
-        {
-            return optional::<u32>::from_nullopt_t_u32(NULLOPT);
-        }
-        optional::from_v_ref(*vector::<u32, allocator<u32>>::index_mut(
-            &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<u32, allocator<u32>>::size(&raw const (*this).seeds)),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
     }
 }
@@ -4492,100 +4000,25 @@ impl<ValueType: Copy, T: Copy>
         T: rt::Destroy,
         Self: WithSeedsI8<T, ElementOfImpl<ValueType, T>>,
         __policy_func<unsafe fn(*mut T, *const __policy_storage)>: Assign,
+        ElementOfImpl<ValueType, T>: HasProbabilityToReturnSeed_8,
     {
-        if !eq::<function<*mut T>>(&raw const (*this).seed_provider, std::ptr::null_mut::<rt::c_void>()) {
+        if !eq(&raw const (*this).seed_provider, ptr::null_mut()) {
             {
                 rt::temp!(t, T);
-                invoke_fn::<T>(t.p(), &raw mut (*this).seed_provider);
+                invoke_fn(t.p(), &raw mut (*this).seed_provider);
                 <Self as WithSeedsI8<T, ElementOfImpl<ValueType, T>>>::with_seeds(this, t.live());
             }
-            <function<*mut T>>::assign_mutrtcvoid(&raw mut (*this).seed_provider, std::ptr::null_mut::<rt::c_void>());
+            <function<*mut T>>::assign_mutrtcvoid(&raw mut (*this).seed_provider, ptr::null_mut());
         }
-        if vector::<usize, allocator<usize>>::empty(&raw const (*this).seeds)
-            || !bernoulli(&raw mut prng, PROBABILITY_TO_RETURN_SEED)
+        if vector::empty(&raw const (*this).seeds)
+            || !bernoulli(&raw mut prng, <ElementOfImpl<ValueType, T> as HasProbabilityToReturnSeed_8>::value())
         {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref(*vector::<usize, allocator<usize>>::index_mut(
+        optional::from_value_ref(*vector::index_mut(
             &raw mut (*this).seeds,
-            uniform_bit_gen_ref_u32(
-                &raw mut prng,
-                0,
-                vector::<usize, allocator<usize>>::size(&raw const (*this).seeds),
-            ),
+            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const (*this).seeds)),
         ))
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<Derived: Copy, CorpusType: Copy>
-    DomainBase<
-        Derived,
-        vector<u8, allocator<u8>>,
-        CorpusType,
-        vector<CorpusType, allocator<CorpusType>>,
-        VectorU8Vector,
-    >
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn report_bad_seed_and_exit_u8(seed: *const vector<u8, allocator<u8>>, status: *const Status) {
-        // This may run during fuzz test registration (i.e., global variable
-        // initialization), so we can't use `get_stderr()`.
-        {
-            rt::temp!(t, string);
-            f_print_f::<524292, string>(
-                *stderr.p(),
-                &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
-                {
-                    Status::to_string(t.p(), status, status_to_string_mode::DEFAULT);
-                    t.live()
-                },
-            );
-        }
-        autodetect_type_printer_5().print_user_value_u8(
-            seed,
-            FormatRawSink::new::<ostream>(cerr.p()),
-            PrintMode::HumanReadable,
-        );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
-        exit(1)
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<Derived: Copy, CorpusType: Copy>
-    DomainBase<
-        Derived,
-        string,
-        CorpusType,
-        vector<CorpusType, allocator<CorpusType>>,
-        vector<string, allocator<string>>,
-    >
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn report_bad_seed_and_exit_string(seed: *const string, status: *const Status) {
-        // This may run during fuzz test registration (i.e., global variable
-        // initialization), so we can't use `get_stderr()`.
-        {
-            rt::temp!(t, string);
-            f_print_f::<524292, string>(
-                *stderr.p(),
-                &FormatSpecTemplate::<524292>::new(c"[!] Invalid seed value (%s):\n\n{".as_ptr()),
-                {
-                    Status::to_string(t.p(), status, status_to_string_mode::DEFAULT);
-                    t.live()
-                },
-            );
-        }
-        autodetect_type_printer_5().print_user_value_string(
-            seed,
-            FormatRawSink::new::<ostream>(cerr.p()),
-            PrintMode::HumanReadable,
-        );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"}\n".as_ptr()));
-        exit(1)
     }
 }
 
@@ -4613,10 +4046,6 @@ pub trait GetValue<T, U>: Sized {
 #[cfg(feature = "unittests")]
 pub trait GetRandomCorpusValue_2<CorpusType, T, U, const N: bool, const M: usize>: Sized {
     unsafe fn get_random_corpus_value(ret: *mut CorpusType, this: *mut Self, prng: BitGenRef);
-}
-
-pub trait GetValueElementOfImplCorpusType_2<T>: Sized {
-    unsafe fn get_value(ret: *mut T, this: *const Self, value: ElementOfImplCorpusType);
 }
 
 #[cfg(feature = "unittests")]
@@ -4704,7 +4133,7 @@ where
         TupleI8,
         TupleInRangeImpl<InRangeImpl<i8>>,
         vector<T, allocator<T>>,
-    >: aggregate_of_impl::ValidateCorpusValue<TupleI8, (), (), (), (), ()>,
+    >: aggregate_of_impl::ValidateCorpusValue<TupleI8, (), (), (), (), ()> + HasProbabilityToReturnSeed_4<T, TupleI8>,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
 {
     #[inline(always)]
@@ -4804,78 +4233,38 @@ rt::forward!(DomainBase<MapImplF64, Value, TupleF64> as InitWithTraversalCtx<Tup
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
     InitWithTraversalCtx<
-        crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-        StatusOrData<crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>>,
+        TupleVariant<variant_2<__traits<T, U>, V>>,
+        StatusOrData<TupleVariant<variant_2<__traits<T, U>, V>>>,
         InitTraversalContext<
-            MapImpl<
-                W,
-                X,
-                Y,
-                crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-                TupleOneOfImpl<X>,
-                vector<Y, allocator<Y>>,
-            >,
+            MapImpl<W, X, Y, TupleVariant<variant_2<__traits<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>,
         >,
         (),
     >
     for DomainBase<
-        MapImpl<
-            W,
-            X,
-            Y,
-            crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-            TupleOneOfImpl<X>,
-            vector<Y, allocator<Y>>,
-        >,
+        MapImpl<W, X, Y, TupleVariant<variant_2<__traits<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>,
         Y,
-        crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-        vector<
-            crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-            allocator<crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>>,
-        >,
+        TupleVariant<variant_2<__traits<T, U>, V>>,
+        vector<TupleVariant<variant_2<__traits<T, U>, V>>, allocator<TupleVariant<variant_2<__traits<T, U>, V>>>>,
         vector<Y, allocator<Y>>,
     >
 where
-    MapImpl<
-        W,
-        X,
-        Y,
-        crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-        TupleOneOfImpl<X>,
-        vector<Y, allocator<Y>>,
-    >: aggregate_of_impl::Init<crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>>,
+    MapImpl<W, X, Y, TupleVariant<variant_2<__traits<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>:
+        aggregate_of_impl::Init<TupleVariant<variant_2<__traits<T, U>, V>>>,
 {
     #[inline(always)]
     unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>>,
+        ret: *mut StatusOr<TupleVariant<variant_2<__traits<T, U>, V>>>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<
-            MapImpl<
-                W,
-                X,
-                Y,
-                crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-                TupleOneOfImpl<X>,
-                vector<Y, allocator<Y>>,
-            >,
+            MapImpl<W, X, Y, TupleVariant<variant_2<__traits<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>,
         >,
     ) {
         DomainBase::<
-            MapImpl<
-                W,
-                X,
-                Y,
-                crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-                TupleOneOfImpl<X>,
-                vector<Y, allocator<Y>>,
-            >,
+            MapImpl<W, X, Y, TupleVariant<variant_2<__traits<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>,
             Y,
-            crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-            vector<
-                crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
-                allocator<crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>>,
-            >,
+            TupleVariant<variant_2<__traits<T, U>, V>>,
+            vector<TupleVariant<variant_2<__traits<T, U>, V>>, allocator<TupleVariant<variant_2<__traits<T, U>, V>>>>,
             vector<Y, allocator<Y>>,
         >::init_with_traversal_ctx::<
             InitTraversalContext<
@@ -4883,7 +4272,7 @@ where
                     W,
                     X,
                     Y,
-                    crate::lib::tuple::TupleVariant<variant_2<__traits_2<T, U>, V>>,
+                    TupleVariant<variant_2<__traits<T, U>, V>>,
                     TupleOneOfImpl<X>,
                     vector<Y, allocator<Y>>,
                 >,
@@ -4902,22 +4291,22 @@ rt::forward!(DomainBaseConstructorOfClosure as InitWithTraversalCtx<tuple<i32, i
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     InitWithTraversalCtx<
-        variant_2<__traits_2<T, U>, V>,
-        StatusOrData<variant_2<__traits_2<T, U>, V>>,
+        variant_2<__traits<T, U>, V>,
+        StatusOrData<variant_2<__traits<T, U>, V>>,
         InitTraversalContext<W>,
         (),
-    > for DomainBase<W, X, variant_2<__traits_2<T, U>, V>>
+    > for DomainBase<W, X, variant_2<__traits<T, U>, V>>
 where
-    W: aggregate_of_impl::Init<variant_2<__traits_2<T, U>, V>>,
+    W: aggregate_of_impl::Init<variant_2<__traits<T, U>, V>>,
 {
     #[inline(always)]
     unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<variant_2<__traits_2<T, U>, V>>,
+        ret: *mut StatusOr<variant_2<__traits<T, U>, V>>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<W>,
     ) {
-        <DomainBase<W, X, variant_2<__traits_2<T, U>, V>>>::init_with_traversal_ctx::<InitTraversalContext<W>>(
+        <DomainBase<W, X, variant_2<__traits<T, U>, V>>>::init_with_traversal_ctx::<InitTraversalContext<W>>(
             ret, this, prng, ctx,
         )
     }
@@ -4959,12 +4348,14 @@ where
             __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
         >,
     >: rt::Destroy,
-    list<T, allocator<T>>: ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    *mut W: GetOperation<*mut V, V>,
+    X: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
+    *const W: Get<V>,
+    MapImpl<Option<unsafe fn(*mut Value, *const U)>, V, Value, TupleList<list<T, allocator<T>>>, W>:
+        HasProbabilityToReturnSeed_3<Value, TupleList<list<T, allocator<T>>>>,
+    list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
     MapImplInitClosure<Option<unsafe fn(*mut Value, *const U)>, V>:
         CallWithAs<TupleList<list<T, allocator<T>>>, *mut V, V>,
-    X: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
-    *const W: GetI32Array<V>,
+    *mut W: GetOperation<*mut V, V>,
     __list_imp<T, allocator<T>>: DeleteNode<T>,
 {
     #[inline(always)]
@@ -5032,26 +4423,24 @@ rt::forward!(DomainBaseFuzzExtMulPairwiseTree as InitWithTraversalCtx<variant<Tr
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     InitWithTraversalCtx<
-        variant_3<8, __copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>,
-        StatusOrData<variant_3<8, __copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>,
+        variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
+        StatusOrData<variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>>,
         InitTraversalContext<W>,
         (),
-    > for DomainBase<W, X, variant_3<8, __copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>
+    > for DomainBase<W, X, variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>>
 where
     W: aggregate_of_impl::Init<
-            variant_3<8, __copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>,
+            variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
         >,
 {
     #[inline(always)]
     unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<
-            variant_3<8, __copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>,
-        >,
+        ret: *mut StatusOr<variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<W>,
     ) {
-        <DomainBase<W, X, variant_3<8, __copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>>::init_with_traversal_ctx_4(ret, this, prng, ctx)
+        <DomainBase<W, X, variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>>>::init_with_traversal_ctx_4(ret, this, prng, ctx)
     }
 }
 
@@ -5091,11 +4480,11 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(DomainBaseFlag as ParseCorpus<Flag>: parse_corpus(this: *const Self, obj: *const IRObject) -> optional<i32> = Self::parse_corpus_flag);
 
-pub trait FromValueWithValueI32<T, const N: usize>: Sized {
+pub trait FromValueWithValue<T, const N: usize>: Sized {
     unsafe fn from_value(this: *const Self, value: array<T, N>) -> optional<array<T, N>>;
 }
 
-pub trait FromValueWithValueI32Tuple<T, U>: Sized {
+pub trait FromValueWithValueTuple<T, U>: Sized {
     unsafe fn from_value(
         this: *const Self,
         value: T,
@@ -5118,14 +4507,6 @@ pub trait ValidateCorpusValueElementOfImplCorpusType<T>: Sized {
     unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const T);
 }
 
-pub trait FromValueWithValue<T>: Sized {
-    unsafe fn from_value(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        value: *const T,
-    );
-}
-
 pub trait ReportBadSeedAndExit<ValueType>: Sized {
     unsafe fn report_bad_seed_and_exit(seed: *const ValueType, status: *const Status);
 }
@@ -5136,11 +4517,11 @@ pub trait FromValue<T>: Sized {
 
 #[cfg(feature = "unittests")]
 pub trait FromValueI32<T, U, V, W>: Sized {
-    unsafe fn from_value(this: *const Self, v: *const T) -> optional<variant_2<__traits_2<U, V>, W>>;
+    unsafe fn from_value(this: *const Self, v: *const T) -> optional<variant_2<__traits<U, V>, W>>;
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, const N: usize, Derived: Copy> WithSeedsI32<vector<array<T, N>, allocator<array<T, N>>>, Derived>
+impl<T: Copy, const N: usize, Derived: Copy> WithSeedsVector<vector<array<T, N>, allocator<array<T, N>>>, Derived>
     for DomainBase<
         Derived,
         array<T, N>,
@@ -5150,7 +4531,7 @@ impl<T: Copy, const N: usize, Derived: Copy> WithSeedsI32<vector<array<T, N>, al
     >
 where
     __split_buffer<array<T, N>>: rt::Destroy,
-    Derived: FromValueWithValueI32<T, N> + aggregate_of_impl::ValidateCorpusValue<array<T, N>, (), (), (), (), ()>,
+    Derived: FromValueWithValue<T, N> + aggregate_of_impl::ValidateCorpusValue<array<T, N>, (), (), (), (), ()>,
     AutodetectAggregatePrinter: PrintUserValue<array<T, N>>,
 {
     #[inline(always)]
@@ -5172,7 +4553,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
 where
     __split_buffer<W>: rt::Destroy,
     optional_2<W, __optional_move_base<W, __optional_destruct_base<W>>>: rt::Destroy,
-    W: NewWithZone<*mut W, (), false, (), (), false> + v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    W: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut W, (), false, (), (), false>,
     AggregateOfImplFromValueClosure<T, AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, U, Domain<V>, W, X>>:
         CallWithIs<optional_2<W, __optional_move_base<W, __optional_destruct_base<W>>>, (), (), (), (), (), ()>,
     Self: ReportBadSeedAndExit<T>,
@@ -5184,12 +4565,15 @@ where
         this: *mut Self,
         seeds: *const vector<T, allocator<T>>,
     ) -> *mut AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, U, Domain<V>, W, X> {
-        <DomainBase<AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, U, Domain<V>, W, X>, T, W>>::with_seeds_vector::<(), ()>(this, seeds)
+        <DomainBase<AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, U, Domain<V>, W, X>, T, W>>::with_seeds_4::<
+            (),
+            (),
+        >(this, seeds)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplFn, TupleStringBasicStringI8, TupleTuple<TupleCopyableAny>> as WithSeeds<TupleStringBasicStringI8, AggregateOfImplFn, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>) -> *mut AggregateOfImplFn = <DomainBase<AggregateOfImplFn, TupleStringBasicStringI8, TupleTuple<TupleCopyableAny>>>::with_seeds_vector::<(), ()>);
+rt::forward!(DomainBase<AggregateOfImplFn, TupleStringBasicStringI8, TupleTuple<TupleCopyableAny>> as WithSeeds<TupleStringBasicStringI8, AggregateOfImplFn, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>) -> *mut AggregateOfImplFn = <DomainBase<AggregateOfImplFn, TupleStringBasicStringI8, TupleTuple<TupleCopyableAny>>>::with_seeds_4::<(), ()>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy> WithSeeds<T, FilterImpl<T>, U, V> for DomainBase<FilterImpl<T>, T, CopyableAny>
@@ -5199,38 +4583,57 @@ where
 {
     #[inline(always)]
     unsafe fn with_seeds(this: *mut Self, seeds: *const vector<T, allocator<T>>) -> *mut FilterImpl<T> {
-        <DomainBase<FilterImpl<T>, T, CopyableAny>>::with_seeds_vector::<U, V>(this, seeds)
+        <DomainBase<FilterImpl<T>, T, CopyableAny>>::with_seeds_4::<U, V>(this, seeds)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<MapImplValue, string, TupleCopyableAny> as WithSeeds<string, MapImplValue, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<string, allocator<string>>) -> *mut MapImplValue = <DomainBase<MapImplValue, string, TupleCopyableAny>>::with_seeds_vector::<(), ()>);
+rt::forward!(DomainBaseSimd128Simd128 as WithSeeds<array<Simd128, 3>, AggregateOfImplSimd128DomainSimd128, (), ()>: with_seeds(this: *mut Self, seeds: *const VectorSimd128_3) -> *mut AggregateOfImplSimd128DomainSimd128 = Self::with_seeds_simd128_aggregate_of_impl);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseSimd128Simd128 as WithSeeds<array<Simd128, 3>, AggregateOfImplSimd128DomainSimd128, (), ()>: with_seeds(this: *mut Self, seeds: *const VectorSimd128_3) -> *mut AggregateOfImplSimd128DomainSimd128 = Self::with_seeds_simd128);
+rt::forward!(DomainBaseSimd128Simd128Domain as WithSeeds<array<Simd128, 4>, AggregateOfImplSimd128DomainSimd128Domain, (), ()>: with_seeds(this: *mut Self, seeds: *const VectorSimd128_4) -> *mut AggregateOfImplSimd128DomainSimd128Domain = Self::with_seeds_simd128_aggregate_of_impl);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseSimd128Simd128Domain as WithSeeds<array<Simd128, 4>, AggregateOfImplSimd128DomainSimd128Domain, (), ()>: with_seeds(this: *mut Self, seeds: *const VectorSimd128_4) -> *mut AggregateOfImplSimd128DomainSimd128Domain = Self::with_seeds_simd128_domain);
+rt::forward!(DomainBaseI32TupleI32 as WithSeeds<TupleI32I32U8Allocator, AggregateOfImplU8SequenceContainerOfImplBool, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleI32I32U8Allocator, allocator<TupleI32I32U8Allocator>>) -> *mut AggregateOfImplU8SequenceContainerOfImplBool = Self::with_seeds);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseI32TupleI32 as WithSeeds<TupleI32I32U8Allocator, AggregateOfImplU8SequenceContainerOfImplBool, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleI32I32U8Allocator, allocator<TupleI32I32U8Allocator>>) -> *mut AggregateOfImplU8SequenceContainerOfImplBool = Self::with_seeds::<()>);
+rt::forward!(DomainBaseI32TupleU8 as WithSeeds<TupleI32I32U8, AggregateOfImplU8SequenceContainerOfImplI32, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleI32I32U8, allocator<TupleI32I32U8>>) -> *mut AggregateOfImplU8SequenceContainerOfImplI32 = Self::with_seeds);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseI32TupleU8 as WithSeeds<TupleI32I32U8, AggregateOfImplU8SequenceContainerOfImplI32, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleI32I32U8, allocator<TupleI32I32U8>>) -> *mut AggregateOfImplU8SequenceContainerOfImplI32 = Self::with_seeds::<()>);
+rt::forward!(DomainBaseStringTupleString as WithSeeds<TupleStringBasicStringString, AggregateOfImplStringStringSequenceContainerOfImpl, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleStringBasicStringString, allocator<TupleStringBasicStringString>>) -> *mut AggregateOfImplStringStringSequenceContainerOfImpl = Self::with_seeds);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseStringTupleString as WithSeeds<TupleStringBasicStringString, AggregateOfImplStringStringSequenceContainerOfImpl, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleStringBasicStringString, allocator<TupleStringBasicStringString>>) -> *mut AggregateOfImplStringStringSequenceContainerOfImpl = Self::with_seeds::<i8>);
+rt::forward!(DomainBaseStringTupleVoid as WithSeeds<TupleStringBasicStringI8, AggregateOfImplStringStringBasicString, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>) -> *mut AggregateOfImplStringStringBasicString = Self::with_seeds);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseStringTupleVoid as WithSeeds<TupleStringBasicStringI8, AggregateOfImplStringStringBasicString, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>) -> *mut AggregateOfImplStringStringBasicString = Self::with_seeds::<()>);
+rt::forward!(DomainBaseI32VectorTuple as WithSeeds<TupleI32VectorI32, AggregateOfImplI32Vector, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleI32VectorI32, allocator<TupleI32VectorI32>>) -> *mut AggregateOfImplI32Vector = Self::with_seeds);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseI32VectorTuple as WithSeeds<TupleI32VectorI32, AggregateOfImplI32Vector, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleI32VectorI32, allocator<TupleI32VectorI32>>) -> *mut AggregateOfImplI32Vector = Self::with_seeds::<()>);
+rt::forward!(DomainBase<MapImplStringBasicString, Value, TupleStringBasicStringI8> as WithSeeds<Value, MapImplStringBasicString, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<Value, allocator<Value>>) -> *mut MapImplStringBasicString = <DomainBase<MapImplStringBasicString, Value, TupleStringBasicStringI8>>::with_seeds);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<MapImplStringBasicString, Value, TupleStringBasicStringI8> as WithSeeds<Value, MapImplStringBasicString, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<Value, allocator<Value>>) -> *mut MapImplStringBasicString = <DomainBase<MapImplStringBasicString, Value, TupleStringBasicStringI8>>::with_seeds::<()>);
+rt::forward!(DomainBase<AggregateOfImplI32InRangeImplSimd128, TupleSimd128ArraySimd128, TupleCopyableAnyTupleCopyableAny> as WithSeeds<TupleSimd128ArraySimd128, AggregateOfImplI32InRangeImplSimd128, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleSimd128ArraySimd128, allocator<TupleSimd128ArraySimd128>>) -> *mut AggregateOfImplI32InRangeImplSimd128 = Self::with_seeds_simd128_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplI32InRangeImplSimd128, TupleSimd128ArraySimd128, TupleCopyableAnyTupleCopyableAny> as WithSeeds<TupleSimd128ArraySimd128, AggregateOfImplI32InRangeImplSimd128, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleSimd128ArraySimd128, allocator<TupleSimd128ArraySimd128>>) -> *mut AggregateOfImplI32InRangeImplSimd128 = <DomainBase<AggregateOfImplI32InRangeImplSimd128, TupleSimd128ArraySimd128, TupleCopyableAnyTupleCopyableAny>>::with_seeds_bool_arbitrary_impl);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplI32InRangeImplWasmOpcode, TupleWasmOpcodeBoolSimd128, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> as WithSeeds<TupleWasmOpcodeBoolSimd128, AggregateOfImplI32InRangeImplWasmOpcode, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleWasmOpcodeBoolSimd128, allocator<TupleWasmOpcodeBoolSimd128>>) -> *mut AggregateOfImplI32InRangeImplWasmOpcode = <DomainBase<AggregateOfImplI32InRangeImplWasmOpcode, TupleWasmOpcodeBoolSimd128, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>>::with_seeds_bool_arbitrary_impl);
+rt::forward!(DomainBase<AggregateOfImplI32InRangeImplWasmOpcode, TupleWasmOpcodeBoolSimd128, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> as WithSeeds<TupleWasmOpcodeBoolSimd128, AggregateOfImplI32InRangeImplWasmOpcode, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleWasmOpcodeBoolSimd128, allocator<TupleWasmOpcodeBoolSimd128>>) -> *mut AggregateOfImplI32InRangeImplWasmOpcode = Self::with_seeds_wasm_opcode);
 #[cfg(feature = "unittests")]
 rt::forward!(DomainBaseWasmOpcodeFloat32 as WithSeeds<tuple<WasmOpcode, Float32, Float32>, AggregateOfImplFloat32, (), ()>: with_seeds(this: *mut Self, seeds: *const VectorWasmOpcode) -> *mut AggregateOfImplFloat32 = Self::with_seeds_wasm_opcode);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseWasmOpcodeWasmOpcode as WithSeeds<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, AggregateOfImplSimd128DomainFuzzBinopOp, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, allocator<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>>) -> *mut AggregateOfImplSimd128DomainFuzzBinopOp = Self::with_seeds_fuzz_binop_op);
+rt::forward!(DomainBaseWasmOpcodeWasmOpcode as WithSeeds<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, AggregateOfImplSimd128DomainFuzzBinopOp, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, allocator<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>>) -> *mut AggregateOfImplSimd128DomainFuzzBinopOp = Self::with_seeds_wasm_opcode);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeWasmOpcodeSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> as WithSeeds<TupleWasmOpcodeWasmOpcodeSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleWasmOpcodeWasmOpcodeSimd128, allocator<TupleWasmOpcodeWasmOpcodeSimd128>>) -> *mut AggregateOfImplWasmOpcodeElementOfImplWasmOpcode = <DomainBase<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeWasmOpcodeSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>>::with_seeds_wasm_opcode_element_of_impl);
+rt::forward!(DomainBase<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeWasmOpcodeSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> as WithSeeds<TupleWasmOpcodeWasmOpcodeSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<TupleWasmOpcodeWasmOpcodeSimd128, allocator<TupleWasmOpcodeWasmOpcodeSimd128>>) -> *mut AggregateOfImplWasmOpcodeElementOfImplWasmOpcode = Self::with_seeds_wasm_opcode);
+
+#[cfg(feature = "unittests")]
+impl<ValueType: Copy, Derived: Copy, T: Copy, U: Copy> WithSeedsSet<ValueType, Derived, U>
+    for DomainBase<Derived, ValueType, list<T, allocator<T>>>
+where
+    __split_buffer<list<T, allocator<T>>>: rt::Destroy,
+    optional_2<
+        list<T, allocator<T>>,
+        __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+    >: rt::Destroy,
+    ContainerOfImplBase<Derived, ValueType, U, list<T, allocator<T>>>:
+        aggregate_of_impl::FromValueWithValue<T, ValueType>,
+    Self: ReportBadSeedAndExit<ValueType>,
+    U: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn with_seeds(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived {
+        <DomainBase<Derived, ValueType, list<T, allocator<T>>>>::with_seeds_3::<U>(this, seeds)
+    }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(DomainBaseBoolElementOfImpl as WithSeedsI8<VectorBool, ElementOfImpl<bool, VectorBool>>: with_seeds(this: *mut Self, seeds: *const VectorBool) -> *mut ElementOfImpl<bool, VectorBool> = Self::with_seeds);
 
@@ -5243,132 +4646,126 @@ where
 {
     #[inline(always)]
     unsafe fn with_seeds(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived {
-        <DomainBase<Derived, ValueType, ElementOfImplCorpusType>>::with_seeds_vector_3(this, seeds)
+        <DomainBase<Derived, ValueType, ElementOfImplCorpusType>>::with_seeds_3(this, seeds)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseInRegexpImpl as WithSeeds<string, InRegexpImpl, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<string, allocator<string>>) -> *mut InRegexpImpl = Self::with_seeds_i8);
+rt::forward!(DomainBaseInRegexpImpl as WithSeeds<string, InRegexpImpl, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<string, allocator<string>>) -> *mut InRegexpImpl = Self::with_seeds_in_regexp_impl);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseArbitraryBinopStructureClosure as WithSeedsI32<VectorBool, MapImplI32>: with_seeds(this: *mut Self, seeds: *const VectorBool) -> *mut MapImplI32 = Self::with_seeds);
+rt::forward!(DomainBaseArbitraryBinopStructureClosure as WithSeedsVector<VectorBool, MapImplI32>: with_seeds(this: *mut Self, seeds: *const VectorBool) -> *mut MapImplI32 = Self::with_seeds);
+#[cfg(feature = "unittests")]
+rt::forward!(DomainBase<MapImplValue, string, TupleCopyableAny> as WithSeeds<string, MapImplValue, (), ()>: with_seeds(this: *mut Self, seeds: *const vector<string, allocator<string>>) -> *mut MapImplValue = Self::with_seeds_fn);
 
 #[cfg(feature = "unittests")]
 impl<ValueType: Copy, Derived: Copy, T: Copy, U: Copy, V: Copy>
-    WithSeedsI32<vector<ValueType, allocator<ValueType>>, Derived>
-    for DomainBase<Derived, ValueType, variant_2<__traits_2<T, U>, V>>
+    WithSeedsVector<vector<ValueType, allocator<ValueType>>, Derived>
+    for DomainBase<Derived, ValueType, variant_2<__traits<T, U>, V>>
 where
-    __split_buffer<variant_2<__traits_2<T, U>, V>>: rt::Destroy,
+    __split_buffer<variant_2<__traits<T, U>, V>>: rt::Destroy,
     Derived: FromValueI32<ValueType, T, U, V>
-        + aggregate_of_impl::ValidateCorpusValue<variant_2<__traits_2<T, U>, V>, (), (), (), (), ()>,
+        + aggregate_of_impl::ValidateCorpusValue<variant_2<__traits<T, U>, V>, (), (), (), (), ()>,
     Self: ReportBadSeedAndExit<ValueType>,
 {
     #[inline(always)]
     unsafe fn with_seeds(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived {
-        <DomainBase<Derived, ValueType, variant_2<__traits_2<T, U>, V>>>::with_seeds_vector_3(this, seeds)
+        <DomainBase<Derived, ValueType, variant_2<__traits<T, U>, V>>>::with_seeds_3(this, seeds)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseArbitrarySimdClosure as WithSeedsI32<vector<Simd128, allocator<Simd128>>, ReversibleMapImplArbitrarySimdClosure>: with_seeds(this: *mut Self, seeds: *const vector<Simd128, allocator<Simd128>>) -> *mut ReversibleMapImplArbitrarySimdClosure = Self::with_seeds_no);
+rt::forward!(DomainBaseArbitrarySimdClosure as WithSeedsVector<vector<Simd128, allocator<Simd128>>, ReversibleMapImplArbitrarySimdClosure>: with_seeds(this: *mut Self, seeds: *const vector<Simd128, allocator<Simd128>>) -> *mut ReversibleMapImplArbitrarySimdClosure = Self::with_seeds_arbitrary_simd_closure);
 
 #[cfg(feature = "unittests")]
-impl<ValueType: Copy, T: Copy, U: Copy>
+impl<T: Copy, U: Copy>
     WithSeeds<
-        ValueType,
+        vector<T, allocator<T>>,
         SequenceContainerOfImpl<
-            ValueType,
-            T,
-            ValueType,
-            ContainerDictionary<ValueType>,
+            vector<T, allocator<T>>,
+            U,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
             optional_2<
-                DictionaryEntry<ValueType>,
-                __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>,
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
             >,
         >,
-        U,
+        (),
         (),
     >
     for DomainBase<
         SequenceContainerOfImpl<
-            ValueType,
-            T,
-            ValueType,
-            ContainerDictionary<ValueType>,
+            vector<T, allocator<T>>,
+            U,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
             optional_2<
-                DictionaryEntry<ValueType>,
-                __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>,
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
             >,
         >,
-        ValueType,
-        ValueType,
-        vector<ValueType, allocator<ValueType>>,
-        vector<ValueType, allocator<ValueType>>,
+        vector<T, allocator<T>>,
+        vector<T, allocator<T>>,
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
     >
 where
-    __split_buffer<ValueType>: rt::Destroy,
-    optional_2<ValueType, __optional_move_base<ValueType, __optional_destruct_base<ValueType>>>: rt::Destroy,
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            ValueType,
-            T,
-            ValueType,
-            ContainerDictionary<ValueType>,
-            optional_2<
-                DictionaryEntry<ValueType>,
-                __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>,
-            >,
-        >,
-        ValueType,
-        T,
-        ValueType,
-        ContainerDictionary<ValueType>,
-        optional_2<
-            DictionaryEntry<ValueType>,
-            __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>,
-        >,
-    >: FromValueWithValue<ValueType>,
-    Self: ReportBadSeedAndExit<ValueType>,
-    ValueType: Size
-        + Begin<*const ValueType, __wrap_iter<*const U>>
-        + End<*const ValueType, __wrap_iter<*const U>>
-        + NewWithZone<*mut ValueType, (), false, (), (), false>,
-    T: aggregate_of_impl::ValidateCorpusValue<U, (), (), (), (), ()>,
+    __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    optional_2<
+        vector<T, allocator<T>>,
+        __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+    >: rt::Destroy,
+    Self: ReportBadSeedAndExit<vector<T, allocator<T>>>,
+    U: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn with_seeds(
         this: *mut Self,
-        seeds: *const vector<ValueType, allocator<ValueType>>,
+        seeds: *const vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
     ) -> *mut SequenceContainerOfImpl<
-        ValueType,
-        T,
-        ValueType,
-        ContainerDictionary<ValueType>,
+        vector<T, allocator<T>>,
+        U,
+        vector<T, allocator<T>>,
+        ContainerDictionary<vector<T, allocator<T>>>,
         optional_2<
-            DictionaryEntry<ValueType>,
-            __optional_move_base<DictionaryEntry<ValueType>, __optional_destruct_base<DictionaryEntry<ValueType>>>,
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
         >,
     > {
         DomainBase::<
             SequenceContainerOfImpl<
-                ValueType,
-                T,
-                ValueType,
-                ContainerDictionary<ValueType>,
+                vector<T, allocator<T>>,
+                U,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
                 optional_2<
-                    DictionaryEntry<ValueType>,
+                    DictionaryEntry<vector<T, allocator<T>>>,
                     __optional_move_base<
-                        DictionaryEntry<ValueType>,
-                        __optional_destruct_base<DictionaryEntry<ValueType>>,
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                     >,
                 >,
             >,
-            ValueType,
-            ValueType,
-            vector<ValueType, allocator<ValueType>>,
-            vector<ValueType, allocator<ValueType>>,
-        >::with_seeds_vector_11::<U>(this, seeds)
+            vector<T, allocator<T>>,
+            vector<T, allocator<T>>,
+            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+        >::with_seeds_vector(this, seeds)
     }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(DomainBase<InGrammarImpl, string, ASTNode> as WithSeedsSet<string, InGrammarImpl, ()>: with_seeds(this: *mut Self, seeds: *const vector<string, allocator<string>>) -> *mut InGrammarImpl = Self::with_seeds_pattern_node);
 
 #[cfg(feature = "unittests")]
 pub trait Init<T>: Sized {
@@ -5384,8 +4781,8 @@ where
         __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
     >: rt::Destroy,
     list<U, allocator<U>>:
-        rt::Destroy + ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()> + Erase<U>,
-    Self: MaybeGetRandomSeed<U>,
+        rt::Destroy + Ctor<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()> + Erase<U>,
+    Self: MaybeGetRandomSeed<list<U, allocator<U>>>,
     AssociativeContainerOfImpl<ValueType, T, U>: Grow<U> + MutateElementWithVal<U>,
 {
     #[inline(always)]
@@ -5422,7 +4819,7 @@ where
     }
 }
 
-pub trait WithSeedsI32<T, Derived>: Sized {
+pub trait WithSeedsVector<T, Derived>: Sized {
     unsafe fn with_seeds(this: *mut Self, seeds: *const T) -> *mut Derived;
 }
 
@@ -5430,16 +4827,95 @@ pub trait WithSeeds<ValueType, Derived, T, U>: Sized {
     unsafe fn with_seeds(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived;
 }
 
+pub trait WithSeedsSet<ValueType, Derived, T>: Sized {
+    unsafe fn with_seeds(this: *mut Self, seeds: *const vector<ValueType, allocator<ValueType>>) -> *mut Derived;
+}
+
 pub trait WithSeedsI8<T, Derived>: Sized {
     unsafe fn with_seeds(this: *mut Self, seeds: *const T) -> *mut Derived;
 }
 
-pub trait NewWithVUCollationResult<_Tp, _Up>: Sized {
+pub trait HasProbabilityToReturnSeed<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_2<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_7<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_9: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_8: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_5<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_11<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_16: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_3<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_4<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_6<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_17: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_15: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_12<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_13<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_19<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_14<ValueType, CorpusType>: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_10: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait HasProbabilityToReturnSeed_18: Sized {
+    unsafe fn value() -> f64;
+}
+
+pub trait NewWithValueUCollationResult<_Tp, _Up>: Sized {
     unsafe fn new(__v: _Tp) -> Self;
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub trait NewWithV<_Tp, _Up>: Sized {
+pub trait NewWithValue<_Tp, _Up>: Sized {
     unsafe fn new(__v: _Up) -> Self;
 }
 
@@ -5450,11 +4926,12 @@ where
     __split_buffer<T>: rt::Destroy,
     optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>: rt::Destroy,
     vector<U, allocator<U>>: rt::Destroy,
-    T: v8_maybe::Destroy<(), (), (), 0, 0, 0>
-        + ConstructMove<*const T, 0, (), (), (), (), (), (), (), (), (), ()>
-        + ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    T: Dtor<(), (), (), 0, 0, 0>
+        + Ctor<*const T, 0, (), (), (), (), (), (), (), (), (), ()>
+        + Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
     AggregateOfImpl<U, N, V, W, T, X>: aggregate_of_impl::FromValue<T, U, (), (), (), (), ()>
-        + aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
+        + aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>
+        + HasProbabilityToReturnSeed_3<U, T>,
     Self: ReportBadSeedAndExit<U>,
     __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: Assign,
 {
@@ -5490,9 +4967,11 @@ where
             __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
         >,
     >: rt::Destroy,
-    list<T, allocator<T>>: ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    MapImpl<Option<unsafe fn(*mut Value, *const U)>, V, Value, TupleList<list<T, allocator<T>>>, W>:
+        HasProbabilityToReturnSeed_3<Value, TupleList<list<T, allocator<T>>>>,
+    list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
     X: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
-    *const W: GetI32Array<V>,
+    *const W: Get<V>,
     __list_imp<T, allocator<T>>: DeleteNode<T>,
 {
     #[inline(always)]
@@ -5536,6 +5015,13 @@ where
         >,
     >: rt::Destroy,
     vector<T2_3, allocator<T2_3>>: rt::Destroy,
+    Self: ReportBadSeedAndExit<T2_3>,
+    __policy_func<unsafe fn(*mut vector<T2_3, allocator<T2_3>>, *const __policy_storage)>: Assign,
+    OneOfImpl<Y, Z, T2, T2_2, T2_3, T, U, V, W, X>: HasProbabilityToReturnSeed_3<
+            T2_3,
+            variant<__traits_4<T, U, V, W>, __copy_constructor<__traits_4<T, U, V, W>, X>>,
+        >,
+    X: crate::lib::variant::New + crate::lib::variant::Destroy,
     VisitationBase: VisitAlt<
             __traits_4<T, U, V, W>,
             X,
@@ -5550,9 +5036,6 @@ where
             X,
             GenericConstructClosure<__traits_4<T, U, V, W>, __move_constructor<__traits_4<T, U, V, W>, X>, X>,
         >,
-    X: crate::lib::variant::Destroy + crate::lib::variant::New,
-    Self: ReportBadSeedAndExit<T2_3>,
-    __policy_func<unsafe fn(*mut vector<T2_3, allocator<T2_3>>, *const __policy_storage)>: Assign,
     OneOfImplFromValueClosure<
         OneOfImpl<Y, Z, T2, T2_2, T2_3, T, U, V, W, X>,
         T2_3,
@@ -5572,7 +5055,7 @@ where
             OneOfImpl<Y, Z, T2, T2_2, T2_3, T, U, V, W, X>,
             variant<__traits_4<T, U, V, W>, __copy_constructor<__traits_4<T, U, V, W>, X>>,
         >,
-    >: CallWith3I<
+    >: CallWith3Values<
         *const Option<
             unsafe fn(
                 *mut Status,
@@ -5610,8 +5093,6 @@ where
 rt::forward!(DomainBaseValueDomain as aggregate_of_impl::MaybeGetRandomSeed<variant<TraitsString, CopyConstructorStringTuple>, ()>: maybe_get_random_seed(ret: *mut optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref::<()>);
 #[cfg(feature = "unittests")]
 rt::forward!(DomainBase<OneOfImplRecursionGroup, RecursionGroup, VariantVariant> as aggregate_of_impl::MaybeGetRandomSeed<VariantVariant, ()>: maybe_get_random_seed(ret: *mut OptionalList, this: *mut Self, prng: BitGenRef) = <DomainBase<OneOfImplRecursionGroup, RecursionGroup, VariantVariant>>::maybe_get_random_seed_bit_gen_ref::<()>);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<InGrammarImpl, string, ASTNode> as aggregate_of_impl::MaybeGetRandomSeed<ASTNode, ()>: maybe_get_random_seed(ret: *mut OptionalASTNode, this: *mut Self, prng: BitGenRef) = <DomainBase<InGrammarImpl, string, ASTNode>>::maybe_get_random_seed_bit_gen_ref::<()>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> MaybeGetRandomSeed_2<tuple<ASTNode, CopyableAny, CopyableAny>>
@@ -5639,7 +5120,11 @@ where
         Domain<Flags<i32, i32, i32>>,
         Domain<vector<T, allocator<T>>>,
         ASTNode,
-    >: aggregate_of_impl::ValidateCorpusValue<tuple<ASTNode, CopyableAny, CopyableAny>, (), (), (), (), ()>,
+    >: aggregate_of_impl::ValidateCorpusValue<tuple<ASTNode, CopyableAny, CopyableAny>, (), (), (), (), ()>
+        + HasProbabilityToReturnSeed_11<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<ASTNode, CopyableAny, CopyableAny>,
+        >,
     __policy_func<
         unsafe fn(
             *mut vector<
@@ -5664,24 +5149,36 @@ where
             >,
             tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             tuple<ASTNode, CopyableAny, CopyableAny>,
-        >>::maybe_get_random_seed_bit_gen_ref_8(ret, this, prng)
+        >>::maybe_get_random_seed_bit_gen_ref_6(ret, this, prng)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplModuleGraphSpec, TupleModuleGraphSpec, TupleU8Tuple> as MaybeGetRandomSeed_2<TupleU8Tuple>: maybe_get_random_seed(ret: *mut OptionalU8TupleTuple, this: *mut Self, prng: BitGenRef) = <DomainBase<AggregateOfImplModuleGraphSpec, TupleModuleGraphSpec, TupleU8Tuple>>::maybe_get_random_seed_bit_gen_ref_8);
+rt::forward!(DomainBase<AggregateOfImplModuleGraphSpec, TupleModuleGraphSpec, TupleU8Tuple> as MaybeGetRandomSeed_2<TupleU8Tuple>: maybe_get_random_seed(ret: *mut OptionalU8TupleTuple, this: *mut Self, prng: BitGenRef) = <DomainBase<AggregateOfImplModuleGraphSpec, TupleModuleGraphSpec, TupleU8Tuple>>::maybe_get_random_seed_bit_gen_ref_6);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplU8InRangeImplSourceModuleSpec, SourceModuleSpec, TupleU8ListU8> as MaybeGetRandomSeed_2<TupleU8ListU8>: maybe_get_random_seed(ret: *mut OptionalU8TupleList_2, this: *mut Self, prng: BitGenRef) = <DomainBase<AggregateOfImplU8InRangeImplSourceModuleSpec, SourceModuleSpec, TupleU8ListU8>>::maybe_get_random_seed_bit_gen_ref_8);
+rt::forward!(DomainBase<AggregateOfImplU8InRangeImplSourceModuleSpec, SourceModuleSpec, TupleU8ListU8> as MaybeGetRandomSeed_2<TupleU8ListU8>: maybe_get_random_seed(ret: *mut OptionalU8TupleList_2, this: *mut Self, prng: BitGenRef) = <DomainBase<AggregateOfImplU8InRangeImplSourceModuleSpec, SourceModuleSpec, TupleU8ListU8>>::maybe_get_random_seed_bit_gen_ref_6);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<AggregateOfImplDriverActionSpec, ModuleGraphSpec, TupleU8ListTupleU8> as MaybeGetRandomSeed_2<TupleU8ListTupleU8>: maybe_get_random_seed(ret: *mut OptionalU8TupleList, this: *mut Self, prng: BitGenRef) = <DomainBase<AggregateOfImplDriverActionSpec, ModuleGraphSpec, TupleU8ListTupleU8>>::maybe_get_random_seed_module_graph_spec);
+rt::forward!(DomainBase<AggregateOfImplDriverActionSpec, ModuleGraphSpec, TupleU8ListTupleU8> as MaybeGetRandomSeed_2<TupleU8ListTupleU8>: maybe_get_random_seed(ret: *mut OptionalU8TupleList, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_module_graph_spec);
 #[cfg(feature = "unittests")]
 rt::forward!(DomainBaseStructType as aggregate_of_impl::MaybeGetRandomSeed<TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>, ()>: maybe_get_random_seed(ret: *mut OptionalTupleVariantVariant, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_struct_type);
+
+#[cfg(feature = "unittests")]
+impl<Derived: Copy> arbitrary_impl::MaybeGetRandomSeed<i8>
+    for DomainBase<Derived, i8, i8, vector<i8, allocator<i8>>, vector<i8, allocator<i8>>>
+where
+    Derived: aggregate_of_impl::ValidateCorpusValue<i8, (), (), (), (), ()> + HasProbabilityToReturnSeed_15,
+{
+    #[inline(always)]
+    unsafe fn maybe_get_random_seed(this: *mut Self, prng: BitGenRef) -> optional<i8> {
+        DomainBase::<Derived, i8, i8, vector<i8, allocator<i8>>, vector<i8, allocator<i8>>>::maybe_get_random_seed_bit_gen_ref_3(this, prng)
+    }
+}
 
 #[cfg(feature = "unittests")]
 impl<Derived: Copy> arbitrary_impl::MaybeGetRandomSeed<i32>
     for DomainBase<Derived, i32, i32, vector<i32, allocator<i32>>, vector<i32, allocator<i32>>>
 where
-    Derived: aggregate_of_impl::ValidateCorpusValue<i32, (), (), (), (), ()>,
+    Derived: aggregate_of_impl::ValidateCorpusValue<i32, (), (), (), (), ()> + HasProbabilityToReturnSeed_16,
 {
     #[inline(always)]
     unsafe fn maybe_get_random_seed(this: *mut Self, prng: BitGenRef) -> optional<i32> {
@@ -5690,10 +5187,22 @@ where
 }
 
 #[cfg(feature = "unittests")]
+impl<Derived: Copy> arbitrary_impl::MaybeGetRandomSeed<u8>
+    for DomainBase<Derived, u8, u8, vector<u8, allocator<u8>>, vector<u8, allocator<u8>>>
+where
+    Derived: aggregate_of_impl::ValidateCorpusValue<u8, (), (), (), (), ()> + HasProbabilityToReturnSeed_17,
+{
+    #[inline(always)]
+    unsafe fn maybe_get_random_seed(this: *mut Self, prng: BitGenRef) -> optional<u8> {
+        DomainBase::<Derived, u8, u8, vector<u8, allocator<u8>>, vector<u8, allocator<u8>>>::maybe_get_random_seed_bit_gen_ref_3(this, prng)
+    }
+}
+
+#[cfg(feature = "unittests")]
 impl<Derived: Copy> arbitrary_impl::MaybeGetRandomSeed<u32>
     for DomainBase<Derived, u32, u32, vector<u32, allocator<u32>>, vector<u32, allocator<u32>>>
 where
-    Derived: aggregate_of_impl::ValidateCorpusValue<u32, (), (), (), (), ()>,
+    Derived: aggregate_of_impl::ValidateCorpusValue<u32, (), (), (), (), ()> + HasProbabilityToReturnSeed_18,
 {
     #[inline(always)]
     unsafe fn maybe_get_random_seed(this: *mut Self, prng: BitGenRef) -> optional<u32> {
@@ -5704,10 +5213,10 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(DomainBaseU16ArbitraryImpl as arbitrary_impl::MaybeGetRandomSeed<u16>: maybe_get_random_seed(this: *mut Self, prng: BitGenRef) -> optional<u16> = Self::maybe_get_random_seed_u16);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseStringMap as MaybeGetRandomSeed<TupleStringBasicStringCopyableAny>: maybe_get_random_seed(ret: *mut OptionalStringList, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_4::<AggregateOfImplStringValue>);
+rt::forward!(DomainBaseStringMap as MaybeGetRandomSeed<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>: maybe_get_random_seed(ret: *mut OptionalStringList, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<AggregateOfImplStringValue>);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> MaybeGetRandomSeed<CopyableAny>
+impl<T: Copy> MaybeGetRandomSeed<list<CopyableAny, allocator<CopyableAny>>>
     for DomainBase<
         SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
         vector<T, allocator<T>>,
@@ -5720,6 +5229,8 @@ where
     __policy_func<
         unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
     >: Assign,
+    SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>:
+        HasProbabilityToReturnSeed_5<vector<T, allocator<T>>, list<CopyableAny, allocator<CopyableAny>>>,
 {
     #[inline(always)]
     unsafe fn maybe_get_random_seed(ret: *mut OptionalCopyableAnyList, this: *mut Self, prng: BitGenRef) {
@@ -5727,157 +5238,384 @@ where
             SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
             vector<T, allocator<T>>,
             list<CopyableAny, allocator<CopyableAny>>,
-        >>::maybe_get_random_seed_bit_gen_ref_4::<Domain<T>>(ret, this, prng)
+        >>::maybe_get_random_seed_bit_gen_ref_3::<Domain<T>>(ret, this, prng)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseSourceModuleSpec as MaybeGetRandomSeed<TupleU8ListU8>: maybe_get_random_seed(ret: *mut OptionalU8ListTuple, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_4::<AggregateOfImplU8InRangeImplSourceModuleSpec>);
+rt::forward!(DomainBaseSourceModuleSpec as MaybeGetRandomSeed<list<TupleU8ListU8, allocator<TupleU8ListU8>>>: maybe_get_random_seed(ret: *mut OptionalU8ListTuple, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<AggregateOfImplU8InRangeImplSourceModuleSpec>);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseRecursionGroup as MaybeGetRandomSeed<VariantVariant>: maybe_get_random_seed(ret: *mut OptionalTupleVariantList, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_4::<OneOfImplRecursionGroup>);
+rt::forward!(DomainBaseRecursionGroup as MaybeGetRandomSeed<list<VariantVariant, allocator<VariantVariant>>>: maybe_get_random_seed(ret: *mut OptionalTupleVariantList, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<OneOfImplRecursionGroup>);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseSubType as MaybeGetRandomSeed<TupleElementOfImplCorpusTypeVariantList>: maybe_get_random_seed(ret: *mut OptionalVariantTuple, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_4::<MapImplBoolArbitraryImpl>);
+rt::forward!(DomainBaseSubType as MaybeGetRandomSeed<list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>>: maybe_get_random_seed(ret: *mut OptionalVariantTuple, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<MapImplBoolArbitraryImpl>);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseI32SetAssociativeContainerOfImpl as MaybeGetRandomSeed<i32>: maybe_get_random_seed(ret: *mut OptionalI32List, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<InRangeImpl<i32>>);
+rt::forward!(DomainBaseI32SetAssociativeContainerOfImpl as MaybeGetRandomSeed<list<i32, allocator<i32>>>: maybe_get_random_seed(ret: *mut OptionalI32List, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_7::<InRangeImpl<i32>>);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> MaybeGetRandomSeed<TupleI8>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> MaybeGetRandomSeed<list<T, allocator<T>>>
     for DomainBase<
         SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                InRangeImpl<i8>,
-                T,
-                TupleI8,
-                TupleInRangeImpl<InRangeImpl<i8>>,
-                vector<T, allocator<T>>,
-            >,
-            list<TupleI8, allocator<TupleI8>>,
+            vector<U, allocator<U>>,
+            MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+            list<T, allocator<T>>,
         >,
-        vector<T, allocator<T>>,
-        list<TupleI8, allocator<TupleI8>>,
+        vector<U, allocator<U>>,
+        list<T, allocator<T>>,
     >
 where
-    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-    Self: ReportBadSeedAndExit<vector<T, allocator<T>>>,
-    MapImpl<
-        ArbitraryBytesClosure<T>,
-        InRangeImpl<i8>,
-        T,
-        TupleI8,
-        TupleInRangeImpl<InRangeImpl<i8>>,
-        vector<T, allocator<T>>,
-    >: aggregate_of_impl::ValidateCorpusValue<TupleI8, (), (), (), (), ()>,
+    vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>: rt::Destroy,
+    __split_buffer<list<T, allocator<T>>>: rt::Destroy,
+    optional_2<
+        list<T, allocator<T>>,
+        __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+    >: rt::Destroy,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            vector<U, allocator<U>>,
+            MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+            list<T, allocator<T>>,
+        >,
+        vector<U, allocator<U>>,
+        MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+        list<T, allocator<T>>,
+    >: aggregate_of_impl::FromValueWithValue<T, vector<U, allocator<U>>>,
+    Self: ReportBadSeedAndExit<vector<U, allocator<U>>>,
+    MapImpl<V, W, U, T, X, vector<U, allocator<U>>>: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
     __policy_func<
-        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
+        unsafe fn(*mut vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>, *const __policy_storage),
     >: Assign,
+    SequenceContainerOfImpl<
+        vector<U, allocator<U>>,
+        MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+        list<T, allocator<T>>,
+    >: HasProbabilityToReturnSeed_2<vector<U, allocator<U>>, list<T, allocator<T>>>,
+    list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn maybe_get_random_seed(ret: *mut OptionalI8List, this: *mut Self, prng: BitGenRef) {
+    unsafe fn maybe_get_random_seed(
+        ret: *mut optional_2<
+            list<T, allocator<T>>,
+            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+        >,
+        this: *mut Self,
+        prng: BitGenRef,
+    ) {
         <DomainBase<
             SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
+                vector<U, allocator<U>>,
+                MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+                list<T, allocator<T>>,
             >,
-            vector<T, allocator<T>>,
-            list<TupleI8, allocator<TupleI8>>,
-        >>::maybe_get_random_seed_bit_gen_ref_3::<
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                InRangeImpl<i8>,
-                T,
-                TupleI8,
-                TupleInRangeImpl<InRangeImpl<i8>>,
-                vector<T, allocator<T>>,
-            >,
-        >(ret, this, prng)
+            vector<U, allocator<U>>,
+            list<T, allocator<T>>,
+        >>::maybe_get_random_seed_bit_gen_ref_7::<MapImpl<V, W, U, T, X, vector<U, allocator<U>>>>(
+            ret, this, prng
+        )
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> MaybeGetRandomSeed<TupleI8Variant>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> MaybeGetRandomSeed<list<T, allocator<T>>>
     for DomainBase<
         SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                OneOfImplI8,
-                T,
-                TupleI8Variant,
-                TupleOneOfImpl<OneOfImplI8>,
-                vector<T, allocator<T>>,
-            >,
-            list<TupleI8Variant, allocator<TupleI8Variant>>,
+            vector<U, allocator<U>>,
+            AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+            list<T, allocator<T>>,
         >,
-        vector<T, allocator<T>>,
-        list<TupleI8Variant, allocator<TupleI8Variant>>,
+        vector<U, allocator<U>>,
+        list<T, allocator<T>>,
     >
 where
-    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-    Self: ReportBadSeedAndExit<vector<T, allocator<T>>>,
-    MapImpl<
-        ArbitraryBytesClosure<T>,
-        OneOfImplI8,
-        T,
-        TupleI8Variant,
-        TupleOneOfImpl<OneOfImplI8>,
-        vector<T, allocator<T>>,
-    >: aggregate_of_impl::ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()>,
+    vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>: rt::Destroy,
+    __split_buffer<list<T, allocator<T>>>: rt::Destroy,
+    optional_2<
+        list<T, allocator<T>>,
+        __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+    >: rt::Destroy,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            vector<U, allocator<U>>,
+            AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+            list<T, allocator<T>>,
+        >,
+        vector<U, allocator<U>>,
+        AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+        list<T, allocator<T>>,
+    >: aggregate_of_impl::FromValueWithValue<T, vector<U, allocator<U>>>,
+    Self: ReportBadSeedAndExit<vector<U, allocator<U>>>,
+    AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>:
+        aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
     __policy_func<
-        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
+        unsafe fn(*mut vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>, *const __policy_storage),
     >: Assign,
+    SequenceContainerOfImpl<
+        vector<U, allocator<U>>,
+        AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+        list<T, allocator<T>>,
+    >: HasProbabilityToReturnSeed_2<vector<U, allocator<U>>, list<T, allocator<T>>>,
+    list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn maybe_get_random_seed(ret: *mut OptionalI8TupleList, this: *mut Self, prng: BitGenRef) {
+    unsafe fn maybe_get_random_seed(
+        ret: *mut optional_2<
+            list<T, allocator<T>>,
+            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+        >,
+        this: *mut Self,
+        prng: BitGenRef,
+    ) {
         <DomainBase<
             SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    OneOfImplI8,
-                    T,
-                    TupleI8Variant,
-                    TupleOneOfImpl<OneOfImplI8>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                vector<U, allocator<U>>,
+                AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+                list<T, allocator<T>>,
             >,
-            vector<T, allocator<T>>,
-            list<TupleI8Variant, allocator<TupleI8Variant>>,
-        >>::maybe_get_random_seed_bit_gen_ref_3::<
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                OneOfImplI8,
-                T,
-                TupleI8Variant,
-                TupleOneOfImpl<OneOfImplI8>,
-                vector<T, allocator<T>>,
-            >,
-        >(ret, this, prng)
+            vector<U, allocator<U>>,
+            list<T, allocator<T>>,
+        >>::maybe_get_random_seed_bit_gen_ref_7::<AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>>(
+            ret, this, prng,
+        )
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseDriverActionSpec as MaybeGetRandomSeed<TupleElementOfImplCorpusTypeU8>: maybe_get_random_seed(ret: *mut OptionalElementOfImplCorpusTypeListU8, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<AggregateOfImplDriverActionKind>);
+rt::forward!(DomainBaseStmtSpecVector as MaybeGetRandomSeed<ListElementOfImplCorpusType>: maybe_get_random_seed(ret: *mut OptionalElementOfImplCorpusTypeListElementOfImplCorpusType, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_7::<AggregateOfImplOpKind>);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseEdgeSpec as MaybeGetRandomSeed<TupleU8ElementOfImplCorpusType>: maybe_get_random_seed(ret: *mut OptionalU8List, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<AggregateOfImplU8>);
+rt::forward!(DomainBase<InGrammarImpl, string, ASTNode> as MaybeGetRandomSeed<ASTNode>: maybe_get_random_seed(ret: *mut OptionalASTNode, this: *mut Self, prng: BitGenRef) = <DomainBase<InGrammarImpl, string, ASTNode>>::maybe_get_random_seed_bit_gen_ref_7::<()>);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseStmtSpecVector as MaybeGetRandomSeed<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: maybe_get_random_seed(ret: *mut OptionalElementOfImplCorpusTypeListElementOfImplCorpusType, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<AggregateOfImplOpKind>);
+rt::forward!(DomainBaseSyntheticModuleKind as MaybeGetRandomSeed<list<ElementOfImplCorpusType, allocator<usize>>>: maybe_get_random_seed(ret: *mut OptionalElementOfImplCorpusTypeList, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_synthetic_module_kind);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseFieldType as MaybeGetRandomSeed<TupleElementOfImplCorpusTypeVariantVariant>: maybe_get_random_seed(ret: *mut OptionalElementOfImplCorpusTypeVariantList, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<AggregateOfImplConstructorOfClosure>);
+rt::forward!(AggregateOfImplI32Vector as HasProbabilityToReturnSeed<TupleI32VectorI32, TupleI32VectorI32>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseValType as MaybeGetRandomSeed<TupleElementOfImplCorpusTypeVariant>: maybe_get_random_seed(ret: *mut OptionalElementOfImplCorpusTypeVariant, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_bit_gen_ref_3::<MapImplNumTypeVariant>);
+rt::forward!(SequenceContainerOfImplDriverActionSpec as HasProbabilityToReturnSeed_2<vector<DriverActionSpec, allocator<DriverActionSpec>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseSyntheticModuleKind as MaybeGetRandomSeed<ElementOfImplCorpusType>: maybe_get_random_seed(ret: *mut OptionalElementOfImplCorpusTypeList, this: *mut Self, prng: BitGenRef) = Self::maybe_get_random_seed_synthetic_module_kind);
+rt::forward!(AggregateOfImplFloat32 as HasProbabilityToReturnSeed_7<tuple<WasmOpcode, Float32, Float32>, tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<vector<u16, allocator<u16>>> as HasProbabilityToReturnSeed_9: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<DriverActionKind> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<i32> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<EdgeKind> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplValue as HasProbabilityToReturnSeed_5<vector<Value, allocator<Value>>, list<CopyableAny, allocator<CopyableAny>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplConstructorOfClosureValType as HasProbabilityToReturnSeed_2<vector<ValType, allocator<ValType>>, list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplModuleGraphSpec as HasProbabilityToReturnSeed_11<TupleModuleGraphSpec, TupleU8Tuple>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(InRangeImpl<i32> as HasProbabilityToReturnSeed_16: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplFieldType as HasProbabilityToReturnSeed_2<vector<FieldType, allocator<FieldType>>, list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplModule as HasProbabilityToReturnSeed_3<TupleModule, TupleList<list<CopyableAny, allocator<CopyableAny>>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplFlag as HasProbabilityToReturnSeed_4<Flags<i32, i32, i32>, TupleFlagVariant>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplI8InRangeImpl as HasProbabilityToReturnSeed_6<u8, TupleI8Variant>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ArbitraryImpl<u8> as HasProbabilityToReturnSeed_17: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplI8InRangeImpl_2 as HasProbabilityToReturnSeed_6<u16, TupleI8Variant>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplValueVector as HasProbabilityToReturnSeed_3<Value, TupleList<list<CopyableAny, allocator<CopyableAny>>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplArbitraryBytesClosureU16 as HasProbabilityToReturnSeed_2<vector<u16, allocator<u16>>, list<TupleI8, allocator<TupleI8>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(InGrammarImpl as HasProbabilityToReturnSeed_2<string, ASTNode>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplFn as HasProbabilityToReturnSeed<TupleStringBasicStringI8, TupleTuple<TupleCopyableAny>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ArbitraryImpl<i8> as HasProbabilityToReturnSeed_15: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(VariantOfImplGenericKind as HasProbabilityToReturnSeed_12<variant_2<__traits<GenericKind, u32>, UnionGenericKind>, variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<bool, VectorBool> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8SequenceContainerOfImplBool as HasProbabilityToReturnSeed<TupleI32I32U8Allocator, TupleI32I32U8Allocator>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplWasmOpcode as HasProbabilityToReturnSeed_13<FuzzExtMulPairwiseTree, tuple_13<ElementOfImplCorpusType, u8, bool>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplStringMap as HasProbabilityToReturnSeed_3<Value, TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplValue as HasProbabilityToReturnSeed<string, TupleCopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplEdgeSpec as HasProbabilityToReturnSeed_2<vector<EdgeSpec, allocator<EdgeSpec>>, list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128DomainFuzzBinopOp as HasProbabilityToReturnSeed<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplSourceModuleSpec as HasProbabilityToReturnSeed_5<vector<SourceModuleSpec, allocator<SourceModuleSpec>>, list<TupleU8ListU8, allocator<TupleU8ListU8>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ReversibleMapImplArbitraryFloat32Closure as HasProbabilityToReturnSeed_19<Float32, tuple_1_5>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128DomainSimd128 as HasProbabilityToReturnSeed<array<Simd128, 3>, tuple<CopyableAny, CopyableAny, CopyableAny>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<SyntheticModuleKind> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplRecursionGroup as HasProbabilityToReturnSeed_3<Module, TupleList<list<VariantVariant, allocator<VariantVariant>>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplBool as HasProbabilityToReturnSeed_4<Value, TupleBool>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>> as HasProbabilityToReturnSeed<vector<FuzzBinopOp, allocator<FuzzBinopOp>>, CopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<FuzzExtMulPairwiseTree> as HasProbabilityToReturnSeed_9: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplI8 as HasProbabilityToReturnSeed_4<u8, TupleI8>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplRecursionGroup as HasProbabilityToReturnSeed_3<RecursionGroup, VariantVariant>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as HasProbabilityToReturnSeed_7<TupleI32I32U8, TupleI32I32U8>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(VariantOfImplNumType as HasProbabilityToReturnSeed_14<VariantNumType, variant_3<8, CopyAssignmentElementOfImplCorpusType>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl as HasProbabilityToReturnSeed_2<vector<u16, allocator<u16>>, list<TupleI8Variant, allocator<TupleI8Variant>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(InRangeImpl<u8> as HasProbabilityToReturnSeed_17: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> as HasProbabilityToReturnSeed_2<SetI32Allocator, list<i32, allocator<i32>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(InRangeImpl<i8> as HasProbabilityToReturnSeed_15: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplI8ArbitraryImpl as HasProbabilityToReturnSeed_10: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplModule as HasProbabilityToReturnSeed_5<vector<Module, allocator<Module>>, list<CopyableAny, allocator<CopyableAny>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplF64 as HasProbabilityToReturnSeed_4<Value, TupleF64>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8ArbitraryImpl as HasProbabilityToReturnSeed_14<ThenExportSpec, tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<ValueType> as HasProbabilityToReturnSeed_9: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplYes as HasProbabilityToReturnSeed_13<ArrayType, TupleElementOfImplCorpusTypeTuple>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplI8InRangeImpl as HasProbabilityToReturnSeed_10: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplStmtSpec as HasProbabilityToReturnSeed_2<vector<StmtSpec, allocator<StmtSpec>>, ListElementOfImplCorpusType>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplStringBasicString as HasProbabilityToReturnSeed<Value, TupleStringBasicStringI8>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplU16 as HasProbabilityToReturnSeed_3<vector<u16, allocator<u16>>, VariantI8TupleU16>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplConstructorOfClosure as HasProbabilityToReturnSeed_13<ValType, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringValue as HasProbabilityToReturnSeed<pair<string, Value>, TupleStringBasicStringCopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ArbitraryImpl<i32> as HasProbabilityToReturnSeed_16: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplI32 as HasProbabilityToReturnSeed_12<i32, variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplOpKind as HasProbabilityToReturnSeed_14<StmtSpec, tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSubType as HasProbabilityToReturnSeed_3<RecursionGroup, crate::test_::unittests::copies::lib::tuple::TupleVariant>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8InRangeImplU8 as HasProbabilityToReturnSeed_12<array<u8, 16>, array<u8, 16>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<SharedFlag> as HasProbabilityToReturnSeed_9: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplValue as HasProbabilityToReturnSeed_3<Value, VariantCopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128 as HasProbabilityToReturnSeed<array<Simd128, 2>, TupleCopyableAnyCopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplI8_2 as HasProbabilityToReturnSeed_4<u16, TupleI8>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplI32 as HasProbabilityToReturnSeed_12<bool, tuple_1_3>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplConstructorOfClosure as HasProbabilityToReturnSeed_13<FieldType, TupleElementOfImplCorpusTypeVariantVariant>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplDriverActionKind as HasProbabilityToReturnSeed_6<DriverActionSpec, TupleElementOfImplCorpusTypeU8>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringStringBasicString as HasProbabilityToReturnSeed<TupleStringBasicStringI8, TupleStringBasicStringI8>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32InRangeImplWasmOpcode as HasProbabilityToReturnSeed<TupleWasmOpcodeBoolSimd128, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<vector<u8, allocator<u8>>> as HasProbabilityToReturnSeed_9: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32ArbitraryImpl as HasProbabilityToReturnSeed_12<array<i32, 4>, array<i32, 4>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ArbitraryImpl<u32> as HasProbabilityToReturnSeed_18: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> as HasProbabilityToReturnSeed_3<Value, variant<TraitsString, CopyConstructorStringTuple>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8 as HasProbabilityToReturnSeed_6<EdgeSpec, TupleU8ElementOfImplCorpusType>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU16 as HasProbabilityToReturnSeed_11<TupleStringBasicStringFlagsU16, tuple<ASTNode, CopyableAny, CopyableAny>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> as HasProbabilityToReturnSeed_5<MapValueString, list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplU8 as HasProbabilityToReturnSeed_7<vector<u8, allocator<u8>>, vector<u8, allocator<u8>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplU8 as HasProbabilityToReturnSeed_3<vector<u8, allocator<u8>>, VariantI8TupleU8>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplNumType as HasProbabilityToReturnSeed_4<ValType, TupleTuple<tuple_1_4>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplWasmOpcodeElementOfImplWasmOpcode as HasProbabilityToReturnSeed<TupleWasmOpcodeWasmOpcodeSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplFuzzBinopOp as HasProbabilityToReturnSeed_5<vector<FuzzBinopOp, allocator<FuzzBinopOp>>, list<CopyableAny, allocator<CopyableAny>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(FilterImpl<Flags<i32, i32, i32>> as HasProbabilityToReturnSeed<Flags<i32, i32, i32>, CopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32 as HasProbabilityToReturnSeed_19<tuple_1_3, tuple_1_3>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplU16 as HasProbabilityToReturnSeed_7<vector<u16, allocator<u16>>, vector<u16, allocator<u16>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<ThenSettleKind> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(InRangeImpl<u32> as HasProbabilityToReturnSeed_18: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<DefaultExportKind> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplI32InRangeImpl as HasProbabilityToReturnSeed_4<FuzzBinopOp, tuple<i32, i32, tuple_1_3>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32Set as HasProbabilityToReturnSeed_3<TupleI32Set, TupleListList<list<i32, allocator<i32>>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplWasmOpcode as HasProbabilityToReturnSeed<TupleWasmOpcode, TupleElementOfImplCorpusTypeCopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<Nullability> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(InRegexpImpl as HasProbabilityToReturnSeed_7<string, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128DomainSimd128Domain as HasProbabilityToReturnSeed<array<Simd128, 4>, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<i8> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32InRangeImplSimd128 as HasProbabilityToReturnSeed<TupleSimd128ArraySimd128, TupleCopyableAnyTupleCopyableAny>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValType as HasProbabilityToReturnSeed_3<FunctionType, TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ReversibleMapImplArbitrarySimdClosure as HasProbabilityToReturnSeed_12<Simd128, TupleArray<array<i32, 4>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplSharedFlag as HasProbabilityToReturnSeed_14<RefType, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl as HasProbabilityToReturnSeed_2<vector<u8, allocator<u8>>, list<TupleI8Variant, allocator<TupleI8Variant>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplRecursionGroup as HasProbabilityToReturnSeed_5<vector<RecursionGroup, allocator<RecursionGroup>>, list<VariantVariant, allocator<VariantVariant>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<OpKind> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplConstructorOfClosureSubType as HasProbabilityToReturnSeed_5<vector<SubType, allocator<SubType>>, list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<WrapperKind> as HasProbabilityToReturnSeed_8: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as HasProbabilityToReturnSeed<TupleStringBasicStringString, TupleStringBasicStringString>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplArbitraryBytesClosureU8 as HasProbabilityToReturnSeed_2<vector<u8, allocator<u8>>, list<TupleI8, allocator<TupleI8>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as HasProbabilityToReturnSeed_11<SourceModuleSpec, TupleU8ListU8>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplExtMulPairwiseTreeClosure as HasProbabilityToReturnSeed_13<FuzzExtMulPairwiseTree, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(OneOfImplI8 as HasProbabilityToReturnSeed_12<i8, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<Value> as HasProbabilityToReturnSeed_9: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(MapImplNumTypeVariant as HasProbabilityToReturnSeed_14<ValType, TupleElementOfImplCorpusTypeVariant>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImpl_2 as HasProbabilityToReturnSeed_4<NumType, tuple_1_4>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8Domain as HasProbabilityToReturnSeed_11<TupleStringBasicStringFlagsU8, tuple<ASTNode, CopyableAny, CopyableAny>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplI32 as HasProbabilityToReturnSeed_7<vector<i32, allocator<i32>>, vector<i32, allocator<i32>>>: value() -> f64 = const PROBABILITY_TO_RETURN_SEED);
 
 #[cfg(feature = "unittests")]
 pub trait PrintUserValueI8<T>: Sized {
@@ -5887,6 +5625,11 @@ pub trait PrintUserValueI8<T>: Sized {
 #[cfg(feature = "unittests")]
 pub trait PrintUserValueI32<T>: Sized {
     unsafe fn print_user_value(this: *const IntegralPrinter, v: T, out: FormatRawSink, mode: PrintMode);
+}
+
+#[cfg(feature = "unittests")]
+pub trait PrintUserValueString<T>: Sized {
+    unsafe fn print_user_value(this: StringPrinter, v: *const T, out: FormatRawSink, mode: PrintMode);
 }
 
 #[cfg(feature = "unittests")]
@@ -6083,7 +5826,7 @@ rt::forward!(DomainBaseArbitrarySimdClosure as ReportBadSeedAndExit<Simd128>: re
 impl<T: Copy, U: Copy, V: Copy> ReportBadSeedAndExit<bool> for DomainBase<T, bool, U, V, VectorBool> {
     #[inline(always)]
     unsafe fn report_bad_seed_and_exit(seed: *const bool, status: *const Status) {
-        DomainBase::<T, bool, U, V, VectorBool>::report_bad_seed_and_exit_5(seed, status)
+        DomainBase::<T, bool, U, V, VectorBool>::report_bad_seed_and_exit_6(seed, status)
     }
 }
 
@@ -6093,7 +5836,7 @@ impl<T: Copy, U: Copy> ReportBadSeedAndExit<i8>
 {
     #[inline(always)]
     unsafe fn report_bad_seed_and_exit(seed: *const i8, status: *const Status) {
-        DomainBase::<T, i8, U, vector<U, allocator<U>>, vector<i8, allocator<i8>>>::report_bad_seed_and_exit_5(
+        DomainBase::<T, i8, U, vector<U, allocator<U>>, vector<i8, allocator<i8>>>::report_bad_seed_and_exit_6(
             seed, status,
         )
     }
@@ -6254,7 +5997,7 @@ rt::forward!(DomainBaseSubType as ReportBadSeedAndExit<vector<SubType, allocator
 #[cfg(feature = "unittests")]
 rt::forward!(DomainBaseValType as ReportBadSeedAndExit<vector<ValType, allocator<ValType>>>: report_bad_seed_and_exit(seed: *const vector<ValType, allocator<ValType>>, status: *const Status) = Self::report_bad_seed_and_exit_2);
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBaseGenericKind as ReportBadSeedAndExit<variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>>: report_bad_seed_and_exit(seed: *const variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>, status: *const Status) = Self::report_bad_seed_and_exit_2);
+rt::forward!(DomainBaseGenericKind as ReportBadSeedAndExit<variant_2<__traits<GenericKind, u32>, UnionGenericKind>>: report_bad_seed_and_exit(seed: *const variant_2<__traits<GenericKind, u32>, UnionGenericKind>, status: *const Status) = Self::report_bad_seed_and_exit_2);
 
 #[cfg(feature = "unittests")]
 impl<const N: usize, T: Copy, U: Copy, V: Copy, W: Copy> ReportBadSeedAndExit<variant_3<N, T>>
@@ -6269,53 +6012,29 @@ impl<const N: usize, T: Copy, U: Copy, V: Copy, W: Copy> ReportBadSeedAndExit<va
 }
 
 #[cfg(feature = "unittests")]
-impl<Derived: Copy, CorpusType: Copy> ReportBadSeedAndExit<vector<u8, allocator<u8>>>
-    for DomainBase<
-        Derived,
-        vector<u8, allocator<u8>>,
-        CorpusType,
-        vector<CorpusType, allocator<CorpusType>>,
-        VectorU8Vector,
-    >
+impl<T: Copy, U: Copy> ReportBadSeedAndExit<vector<u8, allocator<u8>>>
+    for DomainBase<T, vector<u8, allocator<u8>>, U, vector<U, allocator<U>>, VectorU8Vector>
 {
     #[inline(always)]
     unsafe fn report_bad_seed_and_exit(seed: *const vector<u8, allocator<u8>>, status: *const Status) {
-        DomainBase::<
-            Derived,
-            vector<u8, allocator<u8>>,
-            CorpusType,
-            vector<CorpusType, allocator<CorpusType>>,
-            VectorU8Vector,
-        >::report_bad_seed_and_exit_u8(seed, status)
+        DomainBase::<T, vector<u8, allocator<u8>>, U, vector<U, allocator<U>>, VectorU8Vector>::report_bad_seed_and_exit_5(seed, status)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DomainBase<ElementOfImplGenericKind, GenericKind, ElementOfImplCorpusType> as ReportBadSeedAndExit<GenericKind>: report_bad_seed_and_exit(seed: *const GenericKind, status: *const Status) = <DomainBase<ElementOfImplGenericKind, GenericKind, ElementOfImplCorpusType>>::report_bad_seed_and_exit_generic_kind);
-#[cfg(feature = "unittests")]
-rt::forward!(DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType> as ReportBadSeedAndExit<WasmOpcode>: report_bad_seed_and_exit(seed: *const WasmOpcode, status: *const Status) = <DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType>>::report_bad_seed_and_exit_wasm_opcode);
-
-#[cfg(feature = "unittests")]
-impl<Derived: Copy, CorpusType: Copy> ReportBadSeedAndExit<string>
-    for DomainBase<
-        Derived,
-        string,
-        CorpusType,
-        vector<CorpusType, allocator<CorpusType>>,
-        vector<string, allocator<string>>,
-    >
+impl<T: Copy, U: Copy> ReportBadSeedAndExit<string>
+    for DomainBase<T, string, U, vector<U, allocator<U>>, vector<string, allocator<string>>>
 {
     #[inline(always)]
     unsafe fn report_bad_seed_and_exit(seed: *const string, status: *const Status) {
-        DomainBase::<
-            Derived,
-            string,
-            CorpusType,
-            vector<CorpusType, allocator<CorpusType>>,
-            vector<string, allocator<string>>,
-        >::report_bad_seed_and_exit_string(seed, status)
+        DomainBase::<T, string, U, vector<U, allocator<U>>, vector<string, allocator<string>>>::report_bad_seed_and_exit_5(seed, status)
     }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(DomainBase<ElementOfImplGenericKind, GenericKind, ElementOfImplCorpusType> as ReportBadSeedAndExit<GenericKind>: report_bad_seed_and_exit(seed: *const GenericKind, status: *const Status) = Self::report_bad_seed_and_exit_generic_kind);
+#[cfg(feature = "unittests")]
+rt::forward!(DomainBase<ElementOfImplWasmOpcode, WasmOpcode, ElementOfImplCorpusType> as ReportBadSeedAndExit<WasmOpcode>: report_bad_seed_and_exit(seed: *const WasmOpcode, status: *const Status) = Self::report_bad_seed_and_exit_wasm_opcode);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../../../../../embed/third_party/fuzztest/src/fuzztest/internal/domains/domain_base.rs"]

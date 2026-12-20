@@ -4,7 +4,8 @@
 //
 // From src/compiler/zone-stats.cc, src/compiler/zone-stats.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::algorithm::{find_wrap_iter, max};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::map::{MapIteratorUsizeZone, MapUsizeZone, ne};
@@ -37,7 +38,7 @@ pub struct ZoneStatsScope {
 impl ZoneStatsScope {
     #[inline]
     pub unsafe fn new(zone_stats: *mut ZoneStats, zone_name: *const i8, support_zone_compression: bool) -> Self {
-        Self { zone_name, zone_stats, zone: std::ptr::null_mut::<Zone>(), support_zone_compression }
+        Self { zone_name, zone_stats, zone: ptr::null_mut(), support_zone_compression }
     }
 
     #[inline]
@@ -47,9 +48,9 @@ impl ZoneStatsScope {
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         (*this).zone_name = (*other).zone_name;
         (*this).zone_stats = (*other).zone_stats;
-        (*this).zone = std::ptr::null_mut::<Zone>();
+        (*this).zone = ptr::null_mut();
         (*this).support_zone_compression = (*other).support_zone_compression;
-        swap_mut::<*mut Zone>(&raw mut (*this).zone, &raw mut (*other).zone);
+        swap_mut(&raw mut (*this).zone, &raw mut (*other).zone);
     }
 
     #[inline]
@@ -65,7 +66,7 @@ impl ZoneStatsScope {
         if !(*this).zone.is_null() {
             ZoneStats::return_zone((*this).zone_stats, (*this).zone);
         }
-        (*this).zone = std::ptr::null_mut::<Zone>();
+        (*this).zone = ptr::null_mut();
     }
 }
 
@@ -99,39 +100,44 @@ impl StatsScope {
         MapUsizeZone::construct(&raw mut (*this).initial_values);
         (*this).total_allocated_bytes_at_start = ZoneStats::get_total_allocated_bytes(zone_stats);
         (*this).max_allocated_bytes = 0;
-        vector::<*mut Self, allocator<*mut Self>>::push_back_move(&raw mut (*(*this).zone_stats).stats, this);
+        vector::push_back(&raw mut (*(*this).zone_stats).stats, this);
         for zone in rt::values(
-            vector::<*mut Zone, allocator<*mut Zone>>::begin_mut(&raw mut (*(*this).zone_stats).zones).__i,
-            vector::<*mut Zone, allocator<*mut Zone>>::end_mut(&raw mut (*(*this).zone_stats).zones).__i,
+            vector::begin_mut(&raw mut (*(*this).zone_stats).zones).__i,
+            vector::end_mut(&raw mut (*(*this).zone_stats).zones).__i,
         ) {
             let size = Zone::allocation_size(zone);
-            MapUsizeZone::insert_pair(&raw mut (*this).initial_values, &mut make_pair::<*mut Zone, usize>(zone, size));
+            MapUsizeZone::insert_pair_pair_move::<TreeNodeUsizeZone, ()>(
+                &raw mut (*this).initial_values,
+                &mut make_pair(zone, size),
+            );
+            // DCHECK(res.second);
         }
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Self, allocator<*mut Self>>::pop_back(&raw mut (*(*this).zone_stats).stats);
+        // DCHECK_EQ(zone_stats->stats.back(), this);
+        vector::pop_back(&raw mut (*(*this).zone_stats).stats);
         MapUsizeZone::destroy_2::<allocator<TreeNodeUsizeZone>>(&raw mut (*this).initial_values);
     }
 }
 
-rt::forward!(StatsScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StatsScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl StatsScope {
     pub unsafe fn get_max_allocated_bytes(this: *mut Self) -> usize {
-        *max::<usize>(&raw const (*this).max_allocated_bytes, &Self::get_current_allocated_bytes(this))
+        *max(&raw const (*this).max_allocated_bytes, &Self::get_current_allocated_bytes(this))
     }
 
     pub unsafe fn get_current_allocated_bytes(this: *mut Self) -> usize {
         let mut total: usize = 0;
         for zone in rt::values(
-            vector::<*mut Zone, allocator<*mut Zone>>::begin_mut(&raw mut (*(*this).zone_stats).zones).__i,
-            vector::<*mut Zone, allocator<*mut Zone>>::end_mut(&raw mut (*(*this).zone_stats).zones).__i,
+            vector::begin_mut(&raw mut (*(*this).zone_stats).zones).__i,
+            vector::end_mut(&raw mut (*(*this).zone_stats).zones).__i,
         ) {
             total = total.wrapping_add(Zone::allocation_size(zone));
             // Adjust for initial values.
-            let it = MapUsizeZone::find_mut_2(&raw mut (*this).initial_values, &raw const zone);
-            if ne::<*mut Zone, usize, TreeNodeUsizeZone>(it, MapUsizeZone::end_mut(&raw mut (*this).initial_values)) {
+            let it = MapUsizeZone::find_mut(&raw mut (*this).initial_values, &raw const zone);
+            if ne(it, MapUsizeZone::end_mut(&raw mut (*this).initial_values)) {
                 total = total.wrapping_sub((*MapIteratorUsizeZone::arrow(&raw const it)).second);
             }
         }
@@ -147,37 +153,36 @@ impl StatsScope {
         // Update max.
         (*this).max_allocated_bytes = (*this).max_allocated_bytes.max(current_total);
         // Drop zone from initial value map.
-        let it = MapUsizeZone::find_mut_2(&raw mut (*this).initial_values, &raw const zone);
-        if ne::<*mut Zone, usize, TreeNodeUsizeZone>(it, MapUsizeZone::end_mut(&raw mut (*this).initial_values)) {
-            MapUsizeZone::erase_tree_iterator::<TreeNodeUsizeZone>(&raw mut (*this).initial_values, it);
+        let it = MapUsizeZone::find_mut(&raw mut (*this).initial_values, &raw const zone);
+        if ne(it, MapUsizeZone::end_mut(&raw mut (*this).initial_values)) {
+            MapUsizeZone::erase_tree_iterator(&raw mut (*this).initial_values, it);
         }
     }
 }
 
 impl ZoneStats {
     pub unsafe fn construct(this: *mut Self, allocator: *mut AccountingAllocator) {
-        (*this).zones = vector::<*mut Zone, allocator<*mut Zone>>::new();
-        (*this).stats = vector::<*mut StatsScope, allocator<*mut StatsScope>>::new();
+        (*this).zones = vector::new();
+        (*this).stats = vector::new();
         (*this).max_allocated_bytes = 0;
         (*this).total_deleted_bytes = 0;
         (*this).allocator = allocator;
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut StatsScope, allocator<*mut StatsScope>>::destroy(&raw mut (*this).stats);
-        vector::<*mut Zone, allocator<*mut Zone>>::destroy(&raw mut (*this).zones);
+        // DCHECK(zones.empty());
+        // DCHECK(stats.empty());
+        vector::destroy(&raw mut (*this).stats);
+        vector::destroy(&raw mut (*this).zones);
     }
 
     pub unsafe fn get_max_allocated_bytes(this: *const Self) -> usize {
-        *max::<usize>(&raw const (*this).max_allocated_bytes, &Self::get_current_allocated_bytes(this))
+        *max(&raw const (*this).max_allocated_bytes, &Self::get_current_allocated_bytes(this))
     }
 
     pub unsafe fn get_current_allocated_bytes(this: *const Self) -> usize {
         let mut total: usize = 0;
-        for zone in rt::values(
-            vector::<*mut Zone, allocator<*mut Zone>>::begin(&raw const (*this).zones).__i,
-            vector::<*mut Zone, allocator<*mut Zone>>::end(&raw const (*this).zones).__i,
-        ) {
+        for zone in rt::values(vector::begin(&raw const (*this).zones).__i, vector::end(&raw const (*this).zones).__i) {
             total = total.wrapping_add(Zone::allocation_size(zone));
         }
         total
@@ -190,7 +195,7 @@ impl ZoneStats {
     pub unsafe fn new_empty_zone(this: *mut Self, zone_name: *const i8) -> *mut Zone {
         let zone = rt::operator_new(size_of::<Zone>()) as *mut Zone;
         Zone::construct(zone, (*this).allocator, zone_name);
-        vector::<*mut Zone, allocator<*mut Zone>>::push_back_copy(&raw mut (*this).zones, zone);
+        vector::push_back_copy(&raw mut (*this).zones, zone);
         zone
     }
 
@@ -199,22 +204,19 @@ impl ZoneStats {
         // Update max.
         (*this).max_allocated_bytes = (*this).max_allocated_bytes.max(current_total);
         // Update stats.
-        for stat_scope in rt::values(
-            vector::<*mut StatsScope, allocator<*mut StatsScope>>::begin_mut(&raw mut (*this).stats).__i,
-            vector::<*mut StatsScope, allocator<*mut StatsScope>>::end_mut(&raw mut (*this).stats).__i,
-        ) {
+        for stat_scope in
+            rt::values(vector::begin_mut(&raw mut (*this).stats).__i, vector::end_mut(&raw mut (*this).stats).__i)
+        {
             StatsScope::zone_returned(stat_scope, zone);
         }
         // Remove from used.
-        let it = find_wrap_iter::<*mut *mut Zone, *mut Zone>(
-            vector::<*mut Zone, allocator<*mut Zone>>::begin_mut(&raw mut (*this).zones),
-            vector::<*mut Zone, allocator<*mut Zone>>::end_mut(&raw mut (*this).zones),
+        let it = find_wrap_iter(
+            vector::begin_mut(&raw mut (*this).zones),
+            vector::end_mut(&raw mut (*this).zones),
             &raw const zone,
         );
-        vector::<*mut Zone, allocator<*mut Zone>>::erase_ptr(
-            &raw mut (*this).zones,
-            __wrap_iter::<*const *mut Zone>::from_ptr(it),
-        );
+        // DCHECK(it != zones.end());
+        vector::erase_ptr(&raw mut (*this).zones, __wrap_iter::from_ptr(it));
         let v = Zone::allocation_size(zone);
         (*this).total_deleted_bytes = (*this).total_deleted_bytes.wrapping_add(v);
         if !zone.is_null() {

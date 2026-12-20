@@ -4,13 +4,15 @@
 //
 // From experimental/redline/mutators/probing.cc, experimental/redline/mutators/probing.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::string_printf;
 use crate::experimental::redline::core_::ast_builder;
 use crate::experimental::redline::core_::ast_builder::{
     assign, bool_, call_method, expr_stmt, function, id, index, member, method, object, prop, return_, str_, yield_,
 };
-use crate::experimental::redline::core_::builder::{Builder, BuilderContext, BuilderSlot, JsType, Variable};
+use crate::experimental::redline::core_::builder::{Builder, BuilderContext, BuilderSlot, Variable, js_type};
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::tunable::Tunable;
 use crate::experimental::redline::fast::ast::{AssignOp, Expression, Identifier, Node, Statement};
@@ -21,22 +23,21 @@ use crate::experimental::redline::generators::generator::GenContext;
 use crate::experimental::redline::generators::generators::make_gen_context;
 use crate::experimental::redline::mutators::explore::{ExploreProbe, RuntimeAssistedMutator};
 use crate::experimental::redline::mutators::mutator::{MutationContext, Mutator};
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::map;
 use crate::lib::algorithm::{CallWithOps, find_wrap_iter_2, stable_sort};
 use crate::lib::functional::function_3;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::map::{MapHit, MapI32StringView, MapIteratorHit, MapIteratorI32StringView, ne};
-use crate::lib::memory::{Delete, allocator};
+use crate::lib::memory::{Delete, UniquePtrStringTreeNode, allocator};
 use crate::lib::set::SetStringString;
-use crate::lib::string::{add_copy, add_copy_copy_str, add_str_copy, add_str_string, eq_str, string};
+use crate::lib::string::{add_str_copy, add_string, add_string_copy, add_string_string_copy, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
-use crate::lib::tree::{TreeNodeI32StringView, __tree_node};
+use crate::lib::tree::__tree_node;
 use crate::lib::type_traits::CallWithSeed;
-use crate::lib::utility::{PairStringBasicStringHit, pair};
+use crate::lib::utility::pair;
 use crate::lib::vector::{VectorBuilderSlot, vector};
-use crate::opaque::ValueTypeHit;
 use crate::src::base::lazy_instance::Construct;
 
 /// The runtime-assisted "Probing" mutator, after Fuzzilli's ProbingMutator.
@@ -101,7 +102,7 @@ pub struct ProbingMutatorVtable {
 
 pub static PROBING_MUTATOR_VTABLE: rt::Const<(rt::VTable<ProbingMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProbingMutatorVtable {
         destroy: ProbingMutator::destroy,
         delete: |p0| unsafe {
@@ -124,7 +125,9 @@ pub static PROBE_RUNTIME: rt::Const<[i8; 2430]> = rt::Const::new(rt::chars(b"con
 
 pub unsafe fn probe_worthy(v: *const Variable) -> bool {
     match (*v).type_ {
-        JsType::Number | JsType::String | JsType::Boolean | JsType::BigInt | JsType::Symbol | JsType::Nullish => false,
+        js_type::NUMBER | js_type::STRING | js_type::BOOLEAN | js_type::BIGINT | js_type::SYMBOL | js_type::NULLISH => {
+            false
+        }
         _ => !eq((*v).name, string_view::of(c"arguments")) && !eq((*v).name, string_view::of(c"undefined")),
     }
 }
@@ -151,7 +154,7 @@ impl Hit {
 }
 
 rt::forward!(Hit as NewWithZone<*mut Hit, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(Hit as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Hit as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for Hit {
     #[inline(always)]
@@ -170,7 +173,7 @@ pub unsafe fn target(t: *mut Tree, variable: string_view, key: *const string) ->
                 member(
                     t,
                     id(t, string_view::of(c"Symbol")) as *mut Expression,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         string::substr(t_2.p(), key, 7, usize::MAX);
                         t_2.live()
                     }),
@@ -178,10 +181,10 @@ pub unsafe fn target(t: *mut Tree, variable: string_view, key: *const string) ->
             ) as *mut Expression
         };
     }
-    if is_identifier_name(string::to_string_view(key)) {
-        return member(t, object, string::to_string_view(key)) as *mut Expression;
+    if is_identifier_name(string::to_basic_string_view(key)) {
+        return member(t, object, string::to_basic_string_view(key)) as *mut Expression;
     }
-    index(t, object, str_(t, string::to_string_view(key)) as *mut Expression) as *mut Expression
+    index(t, object, str_(t, string::to_basic_string_view(key)) as *mut Expression) as *mut Expression
 }
 
 pub unsafe fn key_expression(t: *mut Tree, key: *const string) -> *mut Expression {
@@ -191,14 +194,14 @@ pub unsafe fn key_expression(t: *mut Tree, key: *const string) -> *mut Expressio
             member(
                 t,
                 id(t, string_view::of(c"Symbol")) as *mut Expression,
-                string::to_string_view({
+                string::to_basic_string_view({
                     string::substr(t_2.p(), key, 7, usize::MAX);
                     t_2.live()
                 }),
             ) as *mut Expression
         };
     }
-    str_(t, string::to_string_view(key)) as *mut Expression
+    str_(t, string::to_basic_string_view(key)) as *mut Expression
 }
 
 /// A function suitable as the value of a well-known symbol property.
@@ -209,36 +212,32 @@ pub unsafe fn symbol_hook(cg: *mut CodeGen, t: *mut Tree, key: *const string) ->
     );
     if eq_str(key, c"Symbol.iterator".as_ptr()) || eq_str(key, c"Symbol.asyncIterator".as_ptr()) {
         // function*() { yield <value>; yield <value>; }
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+        vector::push_back(
             &raw mut body,
-            expr_stmt(t, yield_(t, CodeGen::value(cg, JsType::Unknown, 1), false) as *mut Expression) as *mut Statement,
+            expr_stmt(t, yield_(t, CodeGen::value(cg, js_type::UNKNOWN, 1), false) as *mut Expression)
+                as *mut Statement,
         );
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+        vector::push_back(
             &raw mut body,
-            expr_stmt(t, yield_(t, CodeGen::value(cg, JsType::Unknown, 1), false) as *mut Expression) as *mut Statement,
+            expr_stmt(t, yield_(t, CodeGen::value(cg, js_type::UNKNOWN, 1), false) as *mut Expression)
+                as *mut Statement,
         );
         return function(
             t,
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
             &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+            &mut rt::scoped(vector::new_move(&raw mut body)).0,
             eq_str(key, c"Symbol.asyncIterator".as_ptr()),
             /* is_generator= */ true,
         ) as *mut Expression;
     }
     if eq_str(key, c"Symbol.hasInstance".as_ptr()) {
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-            &raw mut body,
-            return_(t, CodeGen::boolean(cg)) as *mut Statement,
-        );
+        vector::push_back(&raw mut body, return_(t, CodeGen::boolean(cg)) as *mut Statement);
         return function(
             t,
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
-            &mut rt::scoped(vector::<string_view, allocator<string_view>>::from_initializer_list(
-                initializer_list::of(&[string_view::of(c"v")]),
-            ))
-            .0,
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[string_view::of(c"v")]))).0,
+            &mut rt::scoped(vector::new_move(&raw mut body)).0,
             false,
             false,
         ) as *mut Expression;
@@ -254,18 +253,12 @@ pub unsafe fn symbol_hook(cg: *mut CodeGen, t: *mut Tree, key: *const string) ->
     }
     // Symbol.toPrimitive and the string/regexp hooks: a function returning a
     // value.
-    vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-        &raw mut body,
-        return_(t, CodeGen::value(cg, JsType::Unknown, 1)) as *mut Statement,
-    );
+    vector::push_back(&raw mut body, return_(t, CodeGen::value(cg, js_type::UNKNOWN, 1)) as *mut Statement);
     function(
         t,
-        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
-        &mut rt::scoped(vector::<string_view, allocator<string_view>>::from_initializer_list(initializer_list::of(&[
-            string_view::of(c"hint"),
-        ])))
-        .0,
-        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[string_view::of(c"hint")]))).0,
+        &mut rt::scoped(vector::new_move(&raw mut body)).0,
         false,
         false,
     ) as *mut Expression
@@ -275,7 +268,7 @@ impl ProbingMutator {
     pub unsafe fn construct(this: *mut Self) {
         RuntimeAssistedMutator::construct(
             this as *mut RuntimeAssistedMutator,
-            &mut rt::scoped(string::with_s(c"Probing".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Probing".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"finds which missing properties a program asks an object for and installs them"),
             2.0,
             false,
@@ -288,7 +281,7 @@ impl ProbingMutator {
 rt::forward!(ProbingMutator as Construct: construct(this: *mut Self) = Self::construct);
 
 impl ProbingMutator {
-    pub unsafe fn runtime(this: *const Self) -> string_view { string_view::from_s(PROBE_RUNTIME.p() as *const i8) }
+    pub unsafe fn runtime(this: *const Self) -> string_view { string_view::from_value(PROBE_RUNTIME.p() as *const i8) }
 }
 
 pub static PROBING_MAX_PROBES: rt::Global<Tunable> = rt::Global::zeroed();
@@ -333,9 +326,9 @@ pub unsafe fn start_probing_unreferenced_candidate_chance() {
 impl ProbingMutator {
     pub unsafe fn mutate(this: *mut Self, b: *mut Builder, ctx: *mut MutationContext) -> bool {
         let r = Builder::rng(b);
-        vector::<ExploreProbe, allocator<ExploreProbe>>::clear_2(&raw mut (*ctx).probes);
+        vector::clear_2(&raw mut (*ctx).probes);
         rt::object!(vector<BuilderSlot, allocator<BuilderSlot>>, slots = Builder::insertion_slots(b));
-        if vector::<BuilderSlot, allocator<BuilderSlot>>::empty(slots) {
+        if vector::empty(slots) {
             return false;
         }
         // A probe only learns something if the program goes on to use the
@@ -346,18 +339,12 @@ impl ProbingMutator {
             rt::local!(range, vector<*mut Node, allocator<*mut Node>>);
             {
                 rt::temp!(t, function_3<*mut Node>);
-                <function_3<*mut Node>>::construct_2::<ProbingMutatorMutateClosure>(
-                    t.p(),
-                    ProbingMutatorMutateClosure { scopes },
-                );
+                <function_3<*mut Node>>::construct_2(t.p(), ProbingMutatorMutateClosure { scopes });
                 Builder::collect(range, b, t.live());
             }
             let _range = rt::guard(range);
-            for n in rt::values(
-                vector::<*mut Node, allocator<*mut Node>>::begin_mut(range).__i,
-                vector::<*mut Node, allocator<*mut Node>>::end_mut(range).__i,
-            ) {
-                let p = MapI32StringView::index_copy_2(references, &raw const (*Node::cast_mut::<Identifier>(n)).name);
+            for n in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                let p = MapI32StringView::index_copy_3(references, &raw const (*Node::cast_mut::<Identifier>(n)).name);
                 *p = (*p).wrapping_add(1);
             }
         }
@@ -367,13 +354,10 @@ impl ProbingMutator {
         rt::scoped!(vector<string, allocator<string>>, probed = vector::<string, allocator<string>>::new());
         let mut attempt: i32 = 0;
         while attempt < Tunable::as_int(PROBING_ATTEMPTS_PER_PROBE.p()).wrapping_mul(wanted)
-            && (vector::<ExploreProbe, allocator<ExploreProbe>>::size(&raw const (*ctx).probes) as i32) < wanted
+            && (vector::size(&raw const (*ctx).probes) as i32) < wanted
         {
             'next: {
-                let slot = vector::<BuilderSlot, allocator<BuilderSlot>>::index_mut(
-                    slots,
-                    Random::index(r, vector::<BuilderSlot, allocator<BuilderSlot>>::size(slots)),
-                ) as *const BuilderSlot;
+                let slot = vector::index_mut(slots, Random::index(r, vector::size(slots))) as *const BuilderSlot;
                 rt::object!(BuilderContext, syntax = Builder::context_at_slot(b, slot));
                 if (*syntax).in_class_field {
                     break 'next;
@@ -384,28 +368,22 @@ impl ProbingMutator {
                     candidates = vector::<*const Variable, allocator<*const Variable>>::new()
                 );
                 rt::scoped!(vector<f64, allocator<f64>>, weights = vector::<f64, allocator<f64>>::new());
-                for v in rt::each(
-                    vector::<Variable, allocator<Variable>>::begin_mut(visible).__i,
-                    vector::<Variable, allocator<Variable>>::end_mut(visible).__i,
-                ) {
+                for v in rt::each(vector::begin_mut(visible).__i, vector::end_mut(visible).__i) {
                     if !probe_worthy(v) {
                         continue;
                     }
-                    if !eq_wrap_iter::<string>(
-                        find_wrap_iter_2::<string, string>(
-                            vector::<string, allocator<string>>::begin_mut(&raw mut probed),
-                            vector::<string, allocator<string>>::end_mut(&raw mut probed),
-                            &rt::scoped(string::with_t((*v).name, rt::zeroed!(allocator<i8>))).0,
+                    if !eq_wrap_iter(
+                        find_wrap_iter_2(
+                            vector::begin_mut(&raw mut probed),
+                            vector::end_mut(&raw mut probed),
+                            &rt::scoped(string::with_string_view((*v).name, rt::zeroed!(allocator<i8>))).0,
                         ),
-                        vector::<string, allocator<string>>::end_mut(&raw mut probed),
+                        vector::end_mut(&raw mut probed),
                     ) {
                         continue;
                     }
-                    let it = MapI32StringView::find_mut_3(references, &raw const (*v).name);
-                    let uses: i32 = if map::eq::<string_view, i32, TreeNodeI32StringView>(
-                        it,
-                        MapI32StringView::end_mut(references),
-                    ) {
+                    let it = MapI32StringView::find_mut(references, &raw const (*v).name);
+                    let uses: i32 = if map::eq(it, MapI32StringView::end_mut(references)) {
                         0
                     } else {
                         (*MapIteratorI32StringView::arrow(&raw const it)).second
@@ -413,16 +391,13 @@ impl ProbingMutator {
                     if uses == 0 && !Random::chance(r, Tunable::call(PROBING_UNREFERENCED_CANDIDATE_CHANCE.p())) {
                         continue;
                     }
-                    vector::<*const Variable, allocator<*const Variable>>::push_back_move(&raw mut candidates, v);
-                    vector::<f64, allocator<f64>>::push_back_move(&raw mut weights, 1.0 + uses as f64);
+                    vector::<*const Variable, allocator<*const Variable>>::push_back(&raw mut candidates, v);
+                    vector::<f64, allocator<f64>>::push_back(&raw mut weights, 1.0 + uses as f64);
                 }
-                if vector::<*const Variable, allocator<*const Variable>>::empty(&raw const candidates) {
+                if vector::empty(&raw const candidates) {
                     break 'next;
                 }
-                let target = *vector::<*const Variable, allocator<*const Variable>>::index_mut(
-                    &raw mut candidates,
-                    Random::weighted(r, &raw const weights),
-                );
+                let target = *vector::index_mut(&raw mut candidates, Random::weighted(r, &raw const weights));
                 rt::scoped!(ExploreProbe, probe = ExploreProbe::new());
                 {
                     rt::temp!(t, string);
@@ -431,9 +406,14 @@ impl ProbingMutator {
                 }
                 string::assign_move(
                     &raw mut probe.variable,
-                    &mut rt::scoped(string::with_t((*target).name, rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_string_view((*target).name, rt::zeroed!(allocator<i8>))).0,
                 );
-                VectorBuilderSlot::emplace_back::<*const BuilderSlot, *mut Statement, *const BuilderSlot, *mut Statement>(
+                VectorBuilderSlot::emplace_back_with_2_args::<
+                    *const BuilderSlot,
+                    *mut Statement,
+                    *const BuilderSlot,
+                    *mut Statement,
+                >(
                     &raw mut insertions,
                     slot,
                     RuntimeAssistedMutator::make_probe(
@@ -447,24 +427,21 @@ impl ProbingMutator {
                     &raw mut probed,
                     &raw const probe.variable,
                 );
-                vector::<ExploreProbe, allocator<ExploreProbe>>::push_back_move_6(
-                    &raw mut (*ctx).probes,
-                    &raw mut probe,
-                );
+                vector::push_back_move_5(&raw mut (*ctx).probes, &raw mut probe);
             }
             attempt += 1;
         }
-        if vector::<ExploreProbe, allocator<ExploreProbe>>::empty(&raw const (*ctx).probes) {
+        if vector::empty(&raw const (*ctx).probes) {
             return false;
         }
-        stable_sort::<__wrap_iter<*mut pair<BuilderSlot, *mut Statement>>, ProbingMutatorMutateClosure_2, 0>(
+        stable_sort::<_, _, 0>(
             VectorBuilderSlot::begin_mut(&raw mut insertions),
             VectorBuilderSlot::end_mut(&raw mut insertions),
             ProbingMutatorMutateClosure_2 { _empty: 0 },
         );
         let mut begin = VectorBuilderSlot::begin_mut(&raw mut insertions);
         let end = VectorBuilderSlot::end_mut(&raw mut insertions);
-        while !eq_wrap_iter::<pair<BuilderSlot, *mut Statement>>(begin, end) {
+        while !eq_wrap_iter(begin, end) {
             let parts = begin.deref();
             let slot = &raw mut (*parts).first;
             let statement = &raw mut (*parts).second;
@@ -472,10 +449,7 @@ impl ProbingMutator {
             __wrap_iter::<*mut pair<BuilderSlot, *mut Statement>>::inc(&raw mut begin);
         }
         string::assign_str_2(&raw mut (*ctx).detail, c"probing".as_ptr());
-        for p in rt::each(
-            vector::<ExploreProbe, allocator<ExploreProbe>>::begin_mut(&raw mut (*ctx).probes).__i,
-            vector::<ExploreProbe, allocator<ExploreProbe>>::end_mut(&raw mut (*ctx).probes).__i,
-        ) {
+        for p in rt::each(vector::begin_mut(&raw mut (*ctx).probes).__i, vector::end_mut(&raw mut (*ctx).probes).__i) {
             {
                 rt::temp!(t, string);
                 add_str_copy(t.p(), c" ".as_ptr(), &raw const (*p).variable);
@@ -591,13 +565,15 @@ pub unsafe fn select_property_value(
     t: *mut Tree,
     key: *const string,
 ) -> *mut Expression {
-    if !is_callable_property(string::to_string_view(key)) {
-        return CodeGen::value(cg, JsType::Unknown, 1);
+    if !is_callable_property(string::to_basic_string_view(key)) {
+        return CodeGen::value(cg, js_type::UNKNOWN, 1);
     }
     let r = GenContext::rng(gen_);
     if Random::chance(r, Tunable::call(PROBING_REUSE_FUNCTION_CHANCE.p())) {
-        let fn_ =
-            CodeGen::variable(cg, if eq_str(key, c"constructor".as_ptr()) { JsType::Class } else { JsType::Function });
+        let fn_ = CodeGen::variable(
+            cg,
+            if eq_str(key, c"constructor".as_ptr()) { js_type::CLASS } else { js_type::FUNCTION },
+        );
         if !fn_.is_null() {
             return fn_ as *mut Expression;
         }
@@ -612,15 +588,12 @@ pub unsafe fn select_property_value(
             Random::small_count(r, Tunable::as_int(PROBING_METHOD_MAX_STATEMENTS.p()), 0.5)
         )
     );
-    vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-        body,
-        return_(t, CodeGen::value(&raw mut icg, JsType::Unknown, 1)) as *mut Statement,
-    );
+    vector::push_back(body, return_(t, CodeGen::value(&raw mut icg, js_type::UNKNOWN, 1)) as *mut Statement);
     function(
         t,
-        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
         &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(body)).0,
+        &mut rt::scoped(vector::new_move(body)).0,
         false,
         false,
     ) as *mut Expression
@@ -642,7 +615,7 @@ impl ProbingMutator {
             if nl == usize::MAX {
                 nl = string::size(fuzzout);
             }
-            let line = string_view::with_s(string::data(fuzzout).add(start), nl.wrapping_sub(start));
+            let line = string_view::with_value(string::data(fuzzout).add(start), nl.wrapping_sub(start));
             start = nl.wrapping_add(1);
             if !line.starts_with_2(*APPLY_HIT.p()) {
                 continue;
@@ -660,7 +633,7 @@ impl ProbingMutator {
                 id = JsonValue::get_string(
                     &raw const json,
                     string_view::of(c"id"),
-                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData }
+                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData }
                 )
             );
             let mut hit = rt::room!(Hit);
@@ -674,22 +647,19 @@ impl ProbingMutator {
                 &raw mut hit.key,
                 &raw const json,
                 string_view::of(c"key"),
-                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
             );
             let _hit = rt::guard(&raw mut hit);
             if string::empty(id) || string::empty(&raw const hit.key) {
                 continue;
             }
-            vector::<Hit, allocator<Hit>>::push_back_move_6(MapHit::index_copy_hit(hits, id), &raw mut hit);
+            vector::push_back_move_5(MapHit::index_copy_string_2(hits, id), &raw mut hit);
         }
         let r = Builder::rng(b);
         let t = Builder::tree(b);
         let mut applied: i32 = 0;
         rt::scoped!(string, description = string::new());
-        for probe in rt::each(
-            vector::<ExploreProbe, allocator<ExploreProbe>>::begin(probes).__i,
-            vector::<ExploreProbe, allocator<ExploreProbe>>::end(probes).__i,
-        ) {
+        for probe in rt::each(vector::begin(probes).__i, vector::end(probes).__i) {
             let statement = RuntimeAssistedMutator::find_probe(b, *PROBE_FUNCTION.p(), &raw const (*probe).id);
             if statement.is_null() {
                 continue;
@@ -702,16 +672,14 @@ impl ProbingMutator {
                 vector<*mut Statement, allocator<*mut Statement>>,
                 replacement = vector::<*mut Statement, allocator<*mut Statement>>::new()
             );
-            let it = MapHit::find_mut_string(hits, &raw const (*probe).id);
-            if ne::<string, vector<Hit, allocator<Hit>>, __tree_node<ValueTypeHit, PairStringBasicStringHit>>(
-                it,
-                MapHit::end_mut(hits),
-            ) && !vector::<Hit, allocator<Hit>>::empty(&raw const (*MapIteratorHit::arrow(&raw const it)).second)
+            let it = MapHit::find_mut(hits, &raw const (*probe).id);
+            if ne(it, MapHit::end_mut(hits))
+                && !vector::empty(&raw const (*MapIteratorHit::arrow(&raw const it)).second)
             {
                 rt::object!(GenContext, gen_ = make_gen_context(b, &raw const slot, (*ctx).generators, (*ctx).env));
                 let mut cg = CodeGen::new(gen_);
                 let found = &raw mut (*MapIteratorHit::arrow(&raw const it)).second;
-                let install: i32 = 1 + if vector::<Hit, allocator<Hit>>::size(found) > 1
+                let install: i32 = 1 + if vector::size(found) > 1
                     && Random::chance(r, Tunable::call(PROBING_SECOND_INSTALL_CHANCE.p()))
                 {
                     1
@@ -720,15 +688,17 @@ impl ProbingMutator {
                 };
                 rt::object!(done = SetStringString::construct());
                 for _ in 0..install {
-                    let mut hit = vector::<Hit, allocator<Hit>>::index_mut(
-                        found,
-                        Random::index(r, vector::<Hit, allocator<Hit>>::size(found)),
-                    ) as *const Hit;
-                    if !SetStringString::insert_copy_string(done, &raw const (*hit).key).second {
+                    let mut hit = vector::index_mut(found, Random::index(r, vector::size(found))) as *const Hit;
+                    if !SetStringString::insert_copy::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
+                        done,
+                        &raw const (*hit).key,
+                    )
+                    .second
+                    {
                         continue;
                     }
                     if string::starts_with_str(&raw const (*hit).key, c"Symbol.".as_ptr()) {
-                        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+                        vector::push_back(
                             &raw mut replacement,
                             expr_stmt(
                                 t,
@@ -736,7 +706,7 @@ impl ProbingMutator {
                                     t,
                                     target(
                                         t,
-                                        string::to_string_view(&raw const (*probe).variable),
+                                        string::to_basic_string_view(&raw const (*probe).variable),
                                         &raw const (*hit).key,
                                     ),
                                     symbol_hook(&raw mut cg, t, &raw const (*hit).key),
@@ -749,34 +719,26 @@ impl ProbingMutator {
                         // configurable: true})
                         rt::scoped!(
                             vector<*mut Statement, allocator<*mut Statement>>,
-                            getter_body = vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-                                initializer_list::of(&[return_(
-                                    t,
-                                    select_property_value(gen_, &raw mut cg, t, &raw const (*hit).key)
-                                ) as *mut Statement])
+                            getter_body = vector::from_initializer_list(initializer_list::of(&[return_(
+                                t,
+                                select_property_value(gen_, &raw mut cg, t, &raw const (*hit).key)
                             )
+                                as *mut Statement]))
                         );
                         rt::scoped!(
                             vector<*mut Node, allocator<*mut Node>>,
                             descriptor = vector::<*mut Node, allocator<*mut Node>>::new()
                         );
-                        vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                        vector::push_back(
                             &raw mut descriptor,
                             method(
                                 t,
                                 string_view::of(c"get"),
                                 function(
                                     t,
-                                    string_view {
-                                        __data: rt::EMPTY.as_ptr(),
-                                        __size: 0,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                                     &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                                    &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(
-                                        &raw mut getter_body,
-                                    ))
-                                    .0,
+                                    &mut rt::scoped(vector::new_move(&raw mut getter_body)).0,
                                     false,
                                     false,
                                 ),
@@ -790,7 +752,7 @@ impl ProbingMutator {
                             );
                             let sink = CodeGen::target(&raw mut cg);
                             if !sink.is_null() {
-                                vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+                                vector::push_back(
                                     &raw mut setter_body,
                                     expr_stmt(
                                         t,
@@ -799,44 +761,33 @@ impl ProbingMutator {
                                     ) as *mut Statement,
                                 );
                             }
-                            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                            vector::push_back(
                                 &raw mut descriptor,
                                 method(
                                     t,
                                     string_view::of(c"set"),
                                     function(
                                         t,
-                                        string_view {
-                                            __data: rt::EMPTY.as_ptr(),
-                                            __size: 0,
-                                            _of: std::marker::PhantomData,
-                                        },
-                                        &mut rt::scoped(
-                                            vector::<string_view, allocator<string_view>>::from_initializer_list(
-                                                initializer_list::of(&[param]),
-                                            ),
-                                        )
-                                        .0,
-                                        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(
-                                            &raw mut setter_body,
-                                        ))
-                                        .0,
+                                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+                                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param])))
+                                            .0,
+                                        &mut rt::scoped(vector::new_move(&raw mut setter_body)).0,
                                         false,
                                         false,
                                     ),
                                 ) as *mut Node,
                             );
                         }
-                        vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                        vector::push_back(
                             &raw mut descriptor,
                             prop(t, string_view::of(c"configurable"), bool_(t, true) as *mut Expression) as *mut Node,
                         );
-                        vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                        vector::push_back(
                             &raw mut descriptor,
                             prop(t, string_view::of(c"enumerable"), bool_(t, Random::coin(r)) as *mut Expression)
                                 as *mut Node,
                         );
-                        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+                        vector::push_back(
                             &raw mut replacement,
                             expr_stmt(
                                 t,
@@ -844,30 +795,19 @@ impl ProbingMutator {
                                     t,
                                     ast_builder::id(t, string_view::of(c"Object")) as *mut Expression,
                                     string_view::of(c"defineProperty"),
-                                    &mut rt::scoped(
-                                        vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                                            initializer_list::of(&[
-                                                ast_builder::id(t, string::to_string_view(&raw const (*probe).variable))
-                                                    as *mut Expression,
-                                                key_expression(t, &raw const (*hit).key),
-                                                object(
-                                                    t,
-                                                    &mut rt::scoped(
-                                                        vector::<*mut Node, allocator<*mut Node>>::new_move(
-                                                            &raw mut descriptor,
-                                                        ),
-                                                    )
-                                                    .0,
-                                                ) as *mut Expression,
-                                            ]),
-                                        ),
-                                    )
+                                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                                        ast_builder::id(t, string::to_basic_string_view(&raw const (*probe).variable))
+                                            as *mut Expression,
+                                        key_expression(t, &raw const (*hit).key),
+                                        object(t, &mut rt::scoped(vector::new_move(&raw mut descriptor)).0)
+                                            as *mut Expression,
+                                    ])))
                                     .0,
                                 ) as *mut Expression,
                             ) as *mut Statement,
                         );
                     } else {
-                        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+                        vector::push_back(
                             &raw mut replacement,
                             expr_stmt(
                                 t,
@@ -875,7 +815,7 @@ impl ProbingMutator {
                                     t,
                                     target(
                                         t,
-                                        string::to_string_view(&raw const (*probe).variable),
+                                        string::to_basic_string_view(&raw const (*probe).variable),
                                         &raw const (*hit).key,
                                     ),
                                     select_property_value(gen_, &raw mut cg, t, &raw const (*hit).key),
@@ -892,16 +832,16 @@ impl ProbingMutator {
                         rt::temp!(t_3, string);
                         rt::temp!(t_2, string);
                         rt::temp!(t_5, string);
-                        add_copy(
+                        add_string_string_copy(
                             t_5.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_2.p(),
                                     {
-                                        add_copy(
+                                        add_string_string_copy(
                                             t_3.p(),
                                             {
-                                                add_copy_copy_str(t_4.p(), &raw const (*probe).variable, c" ".as_ptr());
+                                                add_string_copy(t_4.p(), &raw const (*probe).variable, c" ".as_ptr());
                                                 t_4.live()
                                             },
                                             &raw const (*hit).kind,
@@ -917,12 +857,12 @@ impl ProbingMutator {
                         string::add_assign(&raw mut description, t_5.live());
                     }
                 }
-                if !vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const replacement) {
+                if !vector::empty(&raw const replacement) {
                     applied = applied.wrapping_add(1);
                 }
             }
             Builder::remove(b, &raw const slot);
-            if !vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const replacement) {
+            if !vector::empty(&raw const replacement) {
                 Builder::insert_all(b, &raw const slot, &raw const replacement);
             }
         }

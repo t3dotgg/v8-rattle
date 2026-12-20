@@ -4,6 +4,7 @@
 //
 // From third_party/re2/src/re2/compile.cc
 
+use std::ptr;
 use crate::imports::construct_with_file_and_severity;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
@@ -14,7 +15,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMap
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorUsizeFlatHashMapPolicyI32, ne, ne_const_iterator, raw_hash_set_2, raw_hash_set_const_iterator,
+    ne, ne_const_iterator, raw_hash_set_2, raw_hash_set_const_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
@@ -29,7 +30,6 @@ use crate::third_party::re2::src::re2::regexp::{
     REGEXP_HAVE_MATCH, REGEXP_LITERAL, REGEXP_LITERAL_STRING, REGEXP_NO_MATCH, REGEXP_NO_WORD_BOUNDARY, REGEXP_PLUS,
     REGEXP_QUEST, REGEXP_REPEAT, REGEXP_STAR, REGEXP_WORD_BOUNDARY, Regexp, bitand,
 };
-use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 use crate::third_party::re2::src::re2::walker::RegexpWalker;
 use crate::third_party::re2::src::util::rune::runetochar;
 use crate::third_party::re2::src::util::utf::{RUNEMAX, RUNESELF, UT_FMAX};
@@ -184,7 +184,7 @@ impl rt::Destroy for Compiler {
 
 pub static COMPILER_VTABLE: rt::Const<(rt::VTable<CompilerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerVtable {
         destroy: Compiler::destroy,
         delete: |p0| unsafe {
@@ -202,7 +202,7 @@ impl Compiler {
     pub unsafe fn construct(this: *mut Self) {
         RegexpWalker::<Frag>::construct(this as *mut RegexpWalker<Frag>);
         (*this).base.vptr = rt::table!(COMPILER_VTABLE);
-        (*this).inst = PODArray::<ProgInst>::new();
+        (*this).inst = PODArray::new();
         (*this).rune_cache = FlatHashMapI32Usize::new();
         (*this).rune_range = Frag::new();
         let p = rt::operator_new(size_of::<Prog>()) as *mut Prog;
@@ -226,7 +226,7 @@ impl Compiler {
             rt::operator_delete((*this).prog as *mut rt::c_void);
         }
         FlatHashMapI32Usize::destroy::<16>(&raw mut (*this).rune_cache);
-        PODArray::<ProgInst>::destroy(&raw mut (*this).inst);
+        PODArray::destroy(&raw mut (*this).inst);
         RegexpWalker::<Frag>::destroy(this as *mut RegexpWalker<Frag>);
     }
 
@@ -238,8 +238,8 @@ impl Compiler {
             (*this).failed = true;
             return -1;
         }
-        if (*this).ninst.wrapping_add(n) > PODArray::<ProgInst>::size(&raw const (*this).inst) {
-            let mut cap = PODArray::<ProgInst>::size(&raw const (*this).inst);
+        if (*this).ninst.wrapping_add(n) > PODArray::size(&raw const (*this).inst) {
+            let mut cap = PODArray::size(&raw const (*this).inst);
             if cap == 0 {
                 cap = 8;
             }
@@ -259,7 +259,7 @@ impl Compiler {
                 0i32,
                 (cap.wrapping_sub((*this).ninst) as usize).wrapping_mul(size_of::<ProgInst>()),
             );
-            PODArray::<ProgInst>::assign_move(&raw mut (*this).inst, &raw mut inst);
+            PODArray::assign_move(&raw mut (*this).inst, &raw mut inst);
         }
         let id = (*this).ninst;
         (*this).ninst = (*this).ninst.wrapping_add(n);
@@ -472,7 +472,7 @@ impl Compiler {
 
     /// Begins a new alternation.
     pub unsafe fn begin_range(this: *mut Self) {
-        raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::clear::<false, 16>(&raw mut (*this).rune_cache.base.base);
+        raw_hash_set_2::clear::<false, 16>(&raw mut (*this).rune_cache.base.base);
         (*this).rune_range.begin = 0;
         (*this).rune_range.end = NULL_PATCH_LIST;
     }
@@ -496,35 +496,24 @@ pub unsafe fn make_rune_cache_key(lo: u8, hi: u8, foldcase: bool, next: i32) -> 
 impl Compiler {
     pub unsafe fn cached_rune_byte_suffix(this: *mut Self, lo: u8, hi: u8, foldcase: bool, next: i32) -> i32 {
         let key = make_rune_cache_key(lo, hi, foldcase, next);
-        let it = raw_hash_set_const_iterator::<RawHashSetIteratorUsizeFlatHashMapPolicyI32>::new(raw_hash_set_2::<
-            FlatHashMapPolicy<usize, i32>,
-        >::find_mut::<
-            usize,
+        let it = raw_hash_set_const_iterator::new(raw_hash_set_2::find_mut::<
+            _,
             map_slot_type<usize, i32>,
             (),
             (),
+            (),
             Hash<usize>,
-        >(
-            &raw mut (*this).rune_cache.base.base,
-            &raw const key,
-        ));
-        if ne_const_iterator::<RawHashSetIteratorUsizeFlatHashMapPolicyI32>(
+        >(&raw mut (*this).rune_cache.base.base, &raw const key));
+        if ne_const_iterator(
             &raw const it,
-            &raw_hash_set_const_iterator::<RawHashSetIteratorUsizeFlatHashMapPolicyI32>::new(raw_hash_set_2::<
-                FlatHashMapPolicy<usize, i32>,
-            >::end_mut::<
-                map_slot_type<usize, i32>,
-            >(
+            &raw_hash_set_const_iterator::new(raw_hash_set_2::end_mut::<map_slot_type<usize, i32>>(
                 &raw mut (*this).rune_cache.base.base,
             )),
         ) {
-            return (*raw_hash_set_const_iterator::<RawHashSetIteratorUsizeFlatHashMapPolicyI32>::arrow::<usize, i32>(
-                &raw const it,
-            ))
-            .second;
+            return (*raw_hash_set_const_iterator::arrow::<usize, i32>(&raw const it)).second;
         }
         let id = Self::uncached_rune_byte_suffix(this, lo, hi, foldcase, next);
-        *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<usize, i32>>>::index_flat_hash_map_policy_2(
+        *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<usize, i32>>>::index_flat_hash_map_policy_3(
             &raw mut (*this).rune_cache.base,
             &raw const key,
         ) = id;
@@ -538,17 +527,12 @@ impl Compiler {
         let foldcase = ProgInst::foldcase((*this).inst.index(id)) != 0;
         let next = ProgInst::out((*this).inst.index(id));
         let key = make_rune_cache_key(lo, hi, foldcase, next);
-        ne::<FlatHashMapPolicy<usize, i32>, map_slot_type<usize, i32>>(
-            &raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::find_mut::<
-                usize,
-                map_slot_type<usize, i32>,
-                (),
-                (),
-                Hash<usize>,
-            >(&raw mut (*this).rune_cache.base.base, &raw const key),
-            &raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::end_mut::<map_slot_type<usize, i32>>(
+        ne(
+            &raw_hash_set_2::find_mut::<_, map_slot_type<usize, i32>, (), (), (), Hash<usize>>(
                 &raw mut (*this).rune_cache.base.base,
+                &raw const key,
             ),
+            &raw_hash_set_2::end_mut::<map_slot_type<usize, i32>>(&raw mut (*this).rune_cache.base.base),
         )
     }
 
@@ -681,10 +665,8 @@ impl Compiler {
                 619,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<20>(
-                LogMessage::internal_stream(t.live()),
-                rt::literal(b"should never happen\0"),
-            ));
+            rt::zeroed!(Voidify)
+                .and(LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"should never happen\0")));
         }
         Self::no_match(this)
     }
@@ -894,7 +876,7 @@ impl Compiler {
                 797,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<23>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live()),
                 rt::literal(b"Compiler::Copy called!\0"),
             ));
@@ -1055,7 +1037,7 @@ impl Compiler {
                             924,
                             LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<24>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                             LogMessage::internal_stream(t.live()),
                             rt::literal(b"No ranges in char class\0"),
                         ));
@@ -1128,11 +1110,8 @@ impl Compiler {
                 982,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_v(
-                LogMessage::shl_i8::<27>(
-                    LogMessage::internal_stream(t.live()),
-                    rt::literal(b"Missing case in Compiler: \0"),
-                ),
+            rt::zeroed!(Voidify).and(LogMessage::shl_value(
+                LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Missing case in Compiler: \0")),
                 &Regexp::op(re),
             ));
         }
@@ -1145,7 +1124,7 @@ impl Compiler {
 /// but handles (\A(a|b)).  Could use the Walker to write a more exact one.
 pub unsafe fn is_anchor_start(pre: *mut *mut Regexp, depth: i32) -> bool {
     let re = *pre;
-    let mut sub = std::ptr::null_mut::<Regexp>();
+    let mut sub = ptr::null_mut::<Regexp>();
     // The depth limit makes sure that we don't overflow
     // the stack on a deeply nested regexp.  As the comment
     // above says, is_anchor_start is conservative, so returning
@@ -1182,7 +1161,7 @@ pub unsafe fn is_anchor_start(pre: *mut *mut Regexp, depth: i32) -> bool {
             Regexp::decref(sub);
         }
         REGEXP_BEGIN_TEXT => {
-            *pre = Regexp::literal_string(std::ptr::null_mut::<i32>(), 0, Regexp::parse_flags(re));
+            *pre = Regexp::literal_string(ptr::null_mut(), 0, Regexp::parse_flags(re));
             Regexp::decref(re);
             return true;
         }
@@ -1196,7 +1175,7 @@ pub unsafe fn is_anchor_start(pre: *mut *mut Regexp, depth: i32) -> bool {
 /// but handles ((a|b)\z).  Could use the Walker to write a more exact one.
 pub unsafe fn is_anchor_end(pre: *mut *mut Regexp, depth: i32) -> bool {
     let re = *pre;
-    let mut sub = std::ptr::null_mut::<Regexp>();
+    let mut sub = ptr::null_mut::<Regexp>();
     // The depth limit makes sure that we don't overflow
     // the stack on a deeply nested regexp.  As the comment
     // above says, is_anchor_end is conservative, so returning
@@ -1233,7 +1212,7 @@ pub unsafe fn is_anchor_end(pre: *mut *mut Regexp, depth: i32) -> bool {
             Regexp::decref(sub);
         }
         REGEXP_END_TEXT => {
-            *pre = Regexp::literal_string(std::ptr::null_mut::<i32>(), 0, Regexp::parse_flags(re));
+            *pre = Regexp::literal_string(ptr::null_mut(), 0, Regexp::parse_flags(re));
             Regexp::decref(re);
             return true;
         }
@@ -1293,14 +1272,14 @@ impl Compiler {
         // and character classes like \d.
         let mut sre = Regexp::simplify(re);
         if sre.is_null() {
-            return std::ptr::null_mut::<Prog>();
+            return ptr::null_mut();
         }
         // Record whether prog is anchored, removing the anchors.
         // (They get in the way of other optimizations.)
         let is_anchor_start = self::is_anchor_start(&raw mut sre, 0);
         let is_anchor_end = self::is_anchor_end(&raw mut sre, 0);
         // Generate fragment for entire regexp.
-        let mut all = RegexpWalker::<Frag>::walk_exponential(
+        let mut all = RegexpWalker::walk_exponential(
             c as *mut RegexpWalker<Frag>,
             sre,
             Frag::new(),
@@ -1308,7 +1287,7 @@ impl Compiler {
         );
         Regexp::decref(sre);
         if (*c).failed {
-            return std::ptr::null_mut::<Prog>();
+            return ptr::null_mut();
         }
         // Success!  Finish by putting Match node at end, and record start.
         // Turn off c.reversed (if it is set) to force the remaining concatenations
@@ -1335,14 +1314,14 @@ impl Compiler {
 
     pub unsafe fn finish(this: *mut Self, re: *mut Regexp) -> *mut Prog {
         if (*this).failed {
-            return std::ptr::null_mut::<Prog>();
+            return ptr::null_mut();
         }
         if Prog::start((*this).prog) == 0 && Prog::start_unanchored((*this).prog) == 0 {
             // No possible matches; keep Fail instruction only.
             (*this).ninst = 1;
         }
         // Hand off the array to Prog.
-        PODArray::<ProgInst>::assign_move(&raw mut (*(*this).prog).inst, &raw mut (*this).inst);
+        PODArray::assign_move(&raw mut (*(*this).prog).inst, &raw mut (*this).inst);
         (*(*this).prog).size = (*this).ninst;
         Prog::optimize((*this).prog);
         Prog::flatten((*this).prog);
@@ -1369,7 +1348,7 @@ impl Compiler {
             Prog::set_dfa_mem((*this).prog, m);
         }
         let p = (*this).prog;
-        (*this).prog = std::ptr::null_mut::<Prog>();
+        (*this).prog = ptr::null_mut();
         p
     }
 }
@@ -1402,9 +1381,9 @@ impl Compiler {
         Self::setup(c, Regexp::parse_flags(re), max_mem, anchor);
         let sre = Regexp::simplify(re);
         if sre.is_null() {
-            return std::ptr::null_mut::<Prog>();
+            return ptr::null_mut();
         }
-        let mut all = RegexpWalker::<Frag>::walk_exponential(
+        let mut all = RegexpWalker::walk_exponential(
             c as *mut RegexpWalker<Frag>,
             sre,
             Frag::new(),
@@ -1412,7 +1391,7 @@ impl Compiler {
         );
         Regexp::decref(sre);
         if (*c).failed {
-            return std::ptr::null_mut::<Prog>();
+            return ptr::null_mut();
         }
         Prog::set_anchor_start((*c).prog, true);
         Prog::set_anchor_end((*c).prog, true);
@@ -1425,7 +1404,7 @@ impl Compiler {
         Prog::set_start_unanchored((*c).prog, all.begin as i32);
         let prog = Self::finish(c, re);
         if prog.is_null() {
-            return std::ptr::null_mut::<Prog>();
+            return ptr::null_mut();
         }
         // Make sure DFA has enough memory to operate,
         // since we're not going to fall back to the NFA.
@@ -1437,16 +1416,16 @@ impl Compiler {
             sp,
             ProgAnchor::Anchored,
             ProgMatchKind::ManyMatch,
-            std::ptr::null_mut::<string_view>(),
+            ptr::null_mut(),
             &raw mut dfa_failed,
-            std::ptr::null_mut::<SparseSet>(),
+            ptr::null_mut(),
         );
         if dfa_failed {
             if !prog.is_null() {
                 Prog::destroy(prog);
                 rt::operator_delete(prog as *mut rt::c_void);
             }
-            return std::ptr::null_mut::<Prog>();
+            return ptr::null_mut();
         }
         prog
     }

@@ -12,14 +12,14 @@ use crate::include::v8_callbacks::{
     GC_CALLBACK_FLAG_SYNCHRONOUS_PHANTOM_CALLBACK_PROCESSING, GC_TYPE_PROCESS_WEAK_CALLBACKS, NO_GC_CALLBACK_FLAGS,
 };
 use crate::include::v8_internal::{Internals, NULL_ADDRESS};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_persistent_handle::{Persistent, PersistentHandleVisitor};
 use crate::include::v8_platform::{Platform, Task, TaskRunner};
 use crate::include::v8_profiler::HeapProfiler;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{EMBEDDER_FIELDS_IN_WEAK_CALLBACK, WeakCallbackType};
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELEASE, __atomic_base, atomic};
 use crate::lib::functional::function_6;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::{allocator, default_delete, make_unique, shared_ptr, unique_ptr};
@@ -53,8 +53,15 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use crate::src::tasks::task_utils::make_cancelable_task;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_weak_callback_info::WeakCallbackInfo;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::assert_scope::AllowJSObjectModification, src::common::assert_scope::AllowJavascriptExecution,
+    src::heap::heap::HeapState,
+};
 
 /// Global handles hold handles that are independent of stack-state and can have
 /// callbacks and finalizers attached to them.
@@ -77,9 +84,7 @@ impl GlobalHandles {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
 
     #[inline]
-    pub unsafe fn has_young(this: *const Self) -> bool {
-        !vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::empty(&raw const (*this).young_nodes)
-    }
+    pub unsafe fn has_young(this: *const Self) -> bool { !vector::empty(&raw const (*this).young_nodes) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -130,18 +135,12 @@ pub struct EternalHandles {
 
 impl EternalHandles {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            size: 0,
-            blocks: vector::<*mut usize, allocator<*mut usize>>::new(),
-            young_node_indices: vector::<i32, allocator<i32>>::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { size: 0, blocks: vector::new(), young_node_indices: vector::new() } }
 
     /// Grab the handle for an existing EternalHandle.
     #[inline]
     pub unsafe fn get(this: *mut Self, index: i32) -> Handle<Object> {
-        Handle::<Object>::with_location(Self::get_location(this, index))
+        Handle::with_location(Self::get_location(this, index))
     }
 
     #[inline]
@@ -156,12 +155,10 @@ impl EternalHandles {
     /// Gets the slot for an index. This returns an Address* rather than an
     /// ObjectSlot in order to avoid #including slots.h in this header file.
     #[inline]
+    // DCHECK(index >= 0 && index < size);
     pub unsafe fn get_location(this: *mut Self, index: i32) -> *mut usize {
-        (*vector::<*mut usize, allocator<*mut usize>>::index_mut(
-            &raw mut (*this).blocks,
-            (index >> Self::SHIFT) as usize,
-        ))
-        .offset((index & Self::MASK) as isize)
+        (*vector::index_mut(&raw mut (*this).blocks, (index >> Self::SHIFT) as usize))
+            .offset((index & Self::MASK) as isize)
     }
 }
 
@@ -172,14 +169,12 @@ impl EternalHandles {
 #[derive(Clone, Copy)]
 pub struct GlobalHandleVector<T> {
     pub locations: vector_2<usize, StrongRootAllocatorUsize>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> GlobalHandleVector<T> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector_2::<usize, StrongRootAllocatorUsize>::destroy(&raw mut (*this).locations);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector_2::destroy(&raw mut (*this).locations); }
 
     #[inline]
     pub unsafe fn push(this: *mut Self, val: Tagged<T>) {
@@ -191,23 +186,19 @@ impl<T: Copy> GlobalHandleVector<T> {
 
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> GlobalHandleVectorIterator<T> {
-        GlobalHandleVectorIterator::<T>::new(vector_2::<usize, StrongRootAllocatorUsize>::begin(
-            &raw mut (*this).locations,
-        ))
+        GlobalHandleVectorIterator::new(vector_2::begin(&raw mut (*this).locations))
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> GlobalHandleVectorIterator<T> {
-        GlobalHandleVectorIterator::<T>::new(vector_2::<usize, StrongRootAllocatorUsize>::end(
-            &raw mut (*this).locations,
-        ))
+        GlobalHandleVectorIterator::new(vector_2::end(&raw mut (*this).locations))
     }
 
     #[inline]
     pub unsafe fn new(heap: *mut Heap) -> Self {
         Self {
             locations: vector_2::<usize, StrongRootAllocatorUsize>::new(StrongRootAllocatorUsize::new(heap)),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -216,12 +207,12 @@ impl<T: Copy> GlobalHandleVector<T> {
 #[derive(Clone, Copy)]
 pub struct GlobalHandleVectorIterator<T> {
     pub it: __wrap_iter<*mut usize>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> GlobalHandleVectorIterator<T> {
     #[inline]
-    pub unsafe fn new(it: __wrap_iter<*mut usize>) -> Self { Self { it, _of: std::marker::PhantomData } }
+    pub unsafe fn new(it: __wrap_iter<*mut usize>) -> Self { Self { it, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
@@ -230,10 +221,10 @@ impl<T: Copy> GlobalHandleVectorIterator<T> {
     }
 
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> Handle<T> { Handle::<T>::with_location((*this).it.deref()) }
+    pub unsafe fn deref(this: *mut Self) -> Handle<T> { Handle::with_location((*this).it.deref()) }
 
     #[inline]
-    pub unsafe fn ne(this: *const Self, that: Self) -> bool { !eq_wrap_iter::<usize>((*this).it, that.it) }
+    pub unsafe fn ne(this: *const Self, that: Self) -> bool { !eq_wrap_iter((*this).it, that.it) }
 }
 
 impl GlobalHandleVector<HeapObject> {
@@ -251,7 +242,7 @@ impl GlobalHandleVector<HeapObject> {
     /// so "pop" returns a raw object rather than a handle.
     #[inline]
     pub unsafe fn pop(this: *mut Self) -> TaggedHeapObject {
-        let obj = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(*vector_2::<
+        let obj = cast::<HeapObject, Object, _, TaggedHeapObject>(TaggedObject::with_usize(*vector_2::<
             usize,
             StrongRootAllocatorUsize,
         >::back(
@@ -272,9 +263,7 @@ pub struct GlobalHandleCircularQueue {
 
 impl GlobalHandleCircularQueue {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        GrowingCircularQueue::<usize, StrongRootAllocatorUsize>::destroy(&raw mut (*this).locations);
-    }
+    pub unsafe fn destroy(this: *mut Self) { GrowingCircularQueue::destroy(&raw mut (*this).locations); }
 
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
@@ -283,26 +272,19 @@ impl GlobalHandleCircularQueue {
 
     #[inline]
     pub unsafe fn enqueue(this: *mut Self, val: TaggedHeapObject) {
-        GrowingCircularQueue::<usize, StrongRootAllocatorUsize>::enqueue(&raw mut (*this).locations, val.base.ptr());
+        GrowingCircularQueue::enqueue(&raw mut (*this).locations, val.base.ptr());
     }
 
     #[inline]
     pub unsafe fn dequeue(this: *mut Self) -> TaggedHeapObject {
-        cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(GrowingCircularQueue::<
-            usize,
-            StrongRootAllocatorUsize,
-        >::dequeue(
-            &raw mut (*this).locations
+        cast::<HeapObject, Object, _, _>(TaggedObject::with_usize(GrowingCircularQueue::dequeue(
+            &raw mut (*this).locations,
         )))
     }
 
     #[inline]
     pub unsafe fn new(heap: *mut Heap) -> Self {
-        Self {
-            locations: GrowingCircularQueue::<usize, StrongRootAllocatorUsize>::new(StrongRootAllocatorUsize::new(
-                heap,
-            )),
-        }
+        Self { locations: GrowingCircularQueue::new(StrongRootAllocatorUsize::new(heap)) }
     }
 }
 
@@ -312,28 +294,19 @@ impl GlobalHandles {
     #[inline]
     pub unsafe fn create<T: Copy>(this: *mut Self, value: Tagged<T>) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
-        cast::<Handle<Object>, Handle<T>, T, Object>(Self::create_object(
-            this,
-            TaggedObject::from_tagged_impl(value.base.base),
-        ))
+        cast::<T, Object, _, _>(Self::create_object(this, TaggedObject::from_tagged_impl(value.base.base)))
     }
 
     #[inline]
     pub unsafe fn create_2<T: Copy>(this: *mut Self, value: Tagged<T>) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
-        trusted_cast::<Handle<Object>, Handle<T>, T, Object>(Self::create_object(
-            this,
-            TaggedObject::from_tagged_impl(value.base.base),
-        ))
+        trusted_cast::<T, Object, _, _>(Self::create_object(this, TaggedObject::from_tagged_impl(value.base.base)))
     }
 
     #[inline]
     pub unsafe fn create_union<T: Copy>(this: *mut Self, value: TaggedUnion<T>) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
-        cast::<Handle<Object>, Handle<T>, T, Object>(Self::create_object(
-            this,
-            TaggedObject::from_tagged_impl(value.base.base),
-        ))
+        cast::<T, Object, _, _>(Self::create_object(this, TaggedObject::from_tagged_impl(value.base.base)))
     }
 
     #[inline]
@@ -342,7 +315,7 @@ impl GlobalHandles {
         value: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>,
     ) -> Handle<ReadOnly<FixedArray>> {
         // The compiler should only pick this method if T is not Object.
-        cast::<Handle<Object>, Handle<ReadOnly<FixedArray>>, ReadOnly<FixedArray>, Object>(Self::create_object(
+        cast::<ReadOnly<FixedArray>, Object, _, _>(Self::create_object(
             this,
             TaggedObject::from_tagged_impl(value.base.base.base),
         ))
@@ -407,8 +380,8 @@ impl NodeBlock {
         (*this).next = next;
         (*this).global_handles = global_handles;
         (*this).space = space;
-        (*this).next_used = std::ptr::null_mut::<Self>();
-        (*this).prev_used = std::ptr::null_mut::<Self>();
+        (*this).next_used = ptr::null_mut();
+        (*this).prev_used = ptr::null_mut();
         (*this).used_nodes = 0;
     }
 
@@ -433,11 +406,13 @@ impl NodeBlock {
     pub unsafe fn from(node: *mut GlobalHandlesNode) -> *mut Self {
         let first_node = node.offset((NodeBase::index(node as *const NodeBase) as isize).wrapping_neg());
         let block = first_node as *mut Self;
+        // DCHECK_EQ(node, block->at(node->index()));
         block
     }
 
     #[inline(always)]
     pub unsafe fn increase_usage(this: *mut Self) -> bool {
+        // DCHECK_LT(used_nodes, BLOCK_SIZE);
         let v = (*this).used_nodes;
         (*this).used_nodes = v.wrapping_add(1);
         v == 0
@@ -448,7 +423,7 @@ impl NodeBlock {
         let old_top = *top;
         *top = this;
         (*this).next_used = old_top;
-        (*this).prev_used = std::ptr::null_mut::<Self>();
+        (*this).prev_used = ptr::null_mut();
         if !old_top.is_null() {
             (*old_top).prev_used = this;
         }
@@ -456,6 +431,7 @@ impl NodeBlock {
 
     #[inline(always)]
     pub unsafe fn decrease_usage(this: *mut Self) -> bool {
+        // DCHECK_GT(used_nodes, 0);
         (*this).used_nodes = (*this).used_nodes.wrapping_sub(1);
         (*this).used_nodes == 0
     }
@@ -519,9 +495,9 @@ impl NodeSpace {
     pub unsafe fn new(global_handles: *mut GlobalHandles) -> Self {
         Self {
             global_handles,
-            first_block: std::ptr::null_mut::<NodeBlock>(),
-            first_used_block: std::ptr::null_mut::<NodeBlock>(),
-            first_free: std::ptr::null_mut::<GlobalHandlesNode>(),
+            first_block: ptr::null_mut(),
+            first_used_block: ptr::null_mut(),
+            first_free: ptr::null_mut(),
             blocks: 0,
             handles_count: 0,
         }
@@ -531,7 +507,7 @@ impl NodeSpace {
     pub unsafe fn begin(this: *mut Self) -> NodeIterator { NodeIterator::new((*this).first_used_block) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> NodeIterator { NodeIterator::new(std::ptr::null_mut::<NodeBlock>()) }
+    pub unsafe fn end(this: *mut Self) -> NodeIterator { NodeIterator::new(ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn total_size(this: *const Self) -> usize {
@@ -561,6 +537,7 @@ impl NodeSpace {
             (*this).blocks = (*this).blocks.wrapping_add(1);
             Self::put_nodes_on_free_list(this, (*this).first_block);
         }
+        // DCHECK_NOT_NULL(first_free);
         let node = (*this).first_free;
         (*this).first_free = GlobalHandlesNode::next_free((*this).first_free);
         let block = NodeBlock::from(node);
@@ -580,6 +557,7 @@ impl NodeSpace {
         while i >= 0 {
             let node = NodeBlock::at(block, i as usize);
             let index = i as u8;
+            // DCHECK_EQ(i, index);
             NodeBase::set_index(node as *mut NodeBase, index);
             NodeBase::free(node as *mut NodeBase, (*this).first_free);
             (*this).first_free = node;
@@ -609,7 +587,7 @@ impl NodeSpace {
     }
 }
 
-rt::forward!(NodeSpace as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(NodeSpace as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -651,6 +629,9 @@ impl NodeBase {
     pub unsafe fn from_location(location: *mut usize) -> *mut GlobalHandlesNode { location as *mut GlobalHandlesNode }
 
     #[inline]
+    // DCHECK_EQ(offsetof(NodeBase, object), 0);
+    // DCHECK_EQ(offsetof(NodeBase, class_id), Internals::NODE_CLASS_ID_OFFSET);
+    // DCHECK_EQ(offsetof(NodeBase, flags), Internals::NODE_FLAGS_OFFSET);
     pub unsafe fn new() -> Self {
         Self { object: NULL_ADDRESS, class_id: 0, index: 0, flags: 0, data: NodeBaseUnion::new() }
     }
@@ -665,21 +646,27 @@ impl NodeBase {
     /// Publishes all internal state to be consumed by other threads.
     #[inline]
     pub unsafe fn publish(this: *mut Self, object: TaggedObject) -> Handle<Object> {
-        *(*this).data.parameter() = std::ptr::null_mut::<rt::c_void>();
+        // DCHECK(!as_child()->is_in_use());
+        *(*this).data.parameter() = ptr::null_mut();
         GlobalHandlesNode::mark_as_used(Self::as_child(this));
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        __atomic_base::store(
             &raw mut (*(&raw mut (*this).object as *mut atomic<usize, AtomicBaseTrue<usize>>)).base.base,
             object.base.ptr(),
             MEMORY_ORDER_RELEASE,
         );
+        // DCHECK(as_child()->is_in_use());
         Self::handle(this)
     }
 
     #[inline]
-    pub unsafe fn release(this: *mut Self, free_list: *mut GlobalHandlesNode) { Self::free(this, free_list); }
+    pub unsafe fn release(this: *mut Self, free_list: *mut GlobalHandlesNode) {
+        // DCHECK(as_child()->is_in_use());
+        Self::free(this, free_list);
+        // DCHECK(!as_child()->is_in_use());
+    }
 
     #[inline]
-    pub unsafe fn object(this: *const Self) -> TaggedObject { TaggedObject::with_o((*this).object) }
+    pub unsafe fn object(this: *const Self) -> TaggedObject { TaggedObject::with_usize((*this).object) }
 
     #[inline]
     pub unsafe fn location(this: *mut Self) -> FullObjectSlot {
@@ -687,7 +674,7 @@ impl NodeBase {
     }
 
     #[inline]
-    pub unsafe fn handle(this: *mut Self) -> Handle<Object> { Handle::<Object>::with_location(&raw mut (*this).object) }
+    pub unsafe fn handle(this: *mut Self) -> Handle<Object> { Handle::with_location(&raw mut (*this).object) }
 
     #[inline]
     pub unsafe fn index(this: *const Self) -> u8 { (*this).index }
@@ -699,9 +686,13 @@ impl NodeBase {
     pub unsafe fn wrapper_class_id(this: *const Self) -> u16 { (*this).class_id }
 
     #[inline]
-    pub unsafe fn set_parameter(this: *mut Self, parameter: *mut rt::c_void) { *(*this).data.parameter() = parameter; }
+    pub unsafe fn set_parameter(this: *mut Self, parameter: *mut rt::c_void) {
+        // DCHECK(as_child()->is_in_use());
+        *(*this).data.parameter() = parameter;
+    }
 
     #[inline]
+    // DCHECK(as_child()->is_in_use());
     pub unsafe fn parameter(this: *const Self) -> *mut rt::c_void { *(*this).data.parameter() }
 
     #[inline]
@@ -718,7 +709,7 @@ impl NodeBase {
 
 impl NodeBaseUnion {
     #[inline]
-    pub unsafe fn new() -> Self { Self { next_free: std::ptr::null_mut::<GlobalHandlesNode>() } }
+    pub unsafe fn new() -> Self { Self { next_free: ptr::null_mut() } }
 }
 
 pub unsafe fn extract_internal_fields(jsobject: Tagged<JSObject>, embedder_fields: *mut *mut rt::c_void, len: i32) {
@@ -727,7 +718,7 @@ pub unsafe fn extract_internal_fields(jsobject: Tagged<JSObject>, embedder_field
         if field_count == i {
             break;
         }
-        let mut pointer = std::ptr::null_mut::<rt::c_void>();
+        let mut pointer = ptr::null_mut::<rt::c_void>();
         if EmbedderDataSlot::with_object(jsobject, i)
             .deprecated_to_aligned_pointer(IsolateForPointerCompression::new(Isolate::Current()), &raw mut pointer)
         {
@@ -786,7 +777,7 @@ impl GlobalHandlesNode {
         if matches!(Self::state(this), GlobalHandlesNodeState::NORMAL) {
             *(*this).base.data.parameter() as *mut i8
         } else {
-            std::ptr::null_mut::<i8>()
+            ptr::null_mut()
         }
     }
 
@@ -863,6 +854,7 @@ impl GlobalHandlesNode {
 
     /// Accessors for next free node in the free list.
     #[inline]
+    // DCHECK_EQ(FREE, state());
     pub unsafe fn next_free(this: *mut Self) -> *mut Self { (*this).base.data.next_free }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -873,6 +865,8 @@ impl GlobalHandlesNode {
         phantom_callback: Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>,
         type_: WeakCallbackType,
     ) {
+        rt::dcheck!(phantom_callback.is_some());
+        rt::dcheck!(Self::is_in_use(this));
         let _cmp = cmp_ne_impl_usize((*this).base.object, GLOBAL_HANDLE_ZAP_VALUE);
         rt::check!(_cmp, v8_fatal, c"object_ != kGlobalHandleZapValue");
         Self::set_state(this, GlobalHandlesNodeState::WEAK);
@@ -890,6 +884,7 @@ impl GlobalHandlesNode {
 
     #[inline]
     pub unsafe fn make_weak(this: *mut Self, location_addr: *mut *mut usize) {
+        rt::dcheck!(Self::is_in_use(this));
         let _cmp = cmp_ne_impl_usize((*this).base.object, GLOBAL_HANDLE_ZAP_VALUE);
         rt::check!(_cmp, v8_fatal, c"object_ != kGlobalHandleZapValue");
         Self::set_state(this, GlobalHandlesNodeState::WEAK);
@@ -900,14 +895,16 @@ impl GlobalHandlesNode {
 
     #[inline]
     pub unsafe fn clear_weakness(this: *mut Self) -> *mut rt::c_void {
+        rt::dcheck!(Self::is_in_use(this));
         let p = NodeBase::parameter(this as *const NodeBase);
         Self::set_state(this, GlobalHandlesNodeState::NORMAL);
-        NodeBase::set_parameter(this as *mut NodeBase, std::ptr::null_mut::<rt::c_void>());
+        NodeBase::set_parameter(this as *mut NodeBase, ptr::null_mut());
         p
     }
 
     #[inline]
     pub unsafe fn annotate_strong_retainer(this: *mut Self, label: *const i8) {
+        rt::dcheck!(matches!(Self::state(this), GlobalHandlesNodeState::NORMAL));
         *(*this).base.data.parameter() = label as *mut rt::c_void;
     }
 
@@ -916,22 +913,27 @@ impl GlobalHandlesNode {
         this: *mut Self,
         pending_phantom_callbacks: *mut VectorGlobalHandlesNode,
     ) {
+        rt::dcheck!(
+            matches!(Self::weakness_type(this), WeaknessType::Callback)
+                || matches!(Self::weakness_type(this), WeaknessType::CallbackWithTwoEmbedderFields)
+        );
+        rt::dcheck!((*this).weak_callback.is_some());
         let mut embedder_fields: [*mut rt::c_void; EMBEDDER_FIELDS_IN_WEAK_CALLBACK as usize] =
-            [std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>()];
+            [ptr::null_mut(), ptr::null_mut()];
         if matches!(Self::weakness_type(this), WeaknessType::CallbackWithTwoEmbedderFields)
             && is_js_object(NodeBase::object(this as *const NodeBase))
         {
             extract_internal_fields(
-                cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(NodeBase::object(this as *const NodeBase)),
+                cast::<JSObject, Object, _, _>(NodeBase::object(this as *const NodeBase)),
                 &raw mut embedder_fields as *mut *mut rt::c_void,
                 EMBEDDER_FIELDS_IN_WEAK_CALLBACK,
             );
         }
         // Zap with something dangerous.
-        NodeBase::location(this as *mut NodeBase).store(TaggedObject::with_o(0xCA11));
-        VectorGlobalHandlesNode::push_back_move_4(
+        NodeBase::location(this as *mut NodeBase).store(TaggedObject::with_usize(0xCA11));
+        VectorGlobalHandlesNode::push_back_move_3(
             pending_phantom_callbacks,
-            &mut make_pair_4::<*mut Self, PendingPhantomCallback>(
+            &mut make_pair_4(
                 this,
                 &mut PendingPhantomCallback::new(
                     (*this).weak_callback,
@@ -940,13 +942,16 @@ impl GlobalHandlesNode {
                 ),
             ),
         );
+        rt::dcheck!(Self::is_in_use(this));
         Self::set_state(this, GlobalHandlesNodeState::NEAR_DEATH);
     }
 
     #[inline]
     pub unsafe fn reset_phantom_handle(this: *mut Self) {
+        rt::dcheck!(matches!(Self::weakness_type(this), WeaknessType::NoCallback));
+        rt::dcheck!((*this).weak_callback.is_none());
         let handle = NodeBase::parameter(this as *const NodeBase) as *mut *mut usize;
-        *handle = std::ptr::null_mut::<usize>();
+        *handle = ptr::null_mut();
         NodeSpace::release(this);
     }
 
@@ -978,21 +983,18 @@ impl GlobalHandles {
 
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).regular_nodes =
-            make_unique::<NodeSpace, unique_ptr<NodeSpace, default_delete<NodeSpace>>>(NodeSpace::new(this));
-        (*this).young_nodes = vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::new();
+        (*this).regular_nodes = make_unique(NodeSpace::new(this));
+        (*this).young_nodes = vector::new();
         (*this).pending_phantom_callbacks = VectorGlobalHandlesNode::new();
-        (*this).second_pass_callbacks = vector::<PendingPhantomCallback, allocator<PendingPhantomCallback>>::new();
+        (*this).second_pass_callbacks = vector::new();
         (*this).second_pass_callbacks_task_posted = false;
         (*this).last_gc_custom_callbacks = 0;
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<PendingPhantomCallback, allocator<PendingPhantomCallback>>::destroy(
-            &raw mut (*this).second_pass_callbacks,
-        );
+        vector::destroy(&raw mut (*this).second_pass_callbacks);
         VectorGlobalHandlesNode::destroy(&raw mut (*this).pending_phantom_callbacks);
-        vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::destroy(&raw mut (*this).young_nodes);
+        vector::destroy(&raw mut (*this).young_nodes);
         unique_ptr::<NodeSpace, default_delete<NodeSpace>>::destroy_2::<()>(&raw mut (*this).regular_nodes);
     }
 }
@@ -1006,20 +1008,18 @@ impl GlobalHandles {
     pub unsafe fn create_object(this: *mut Self, value: TaggedObject) -> Handle<Object> {
         let node = NodeSpace::allocate((*this).regular_nodes.arrow());
         if needs_tracking_in_young_nodes(value, node) {
-            vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::push_back_copy(
-                &raw mut (*this).young_nodes,
-                node,
-            );
+            vector::push_back_copy(&raw mut (*this).young_nodes, node);
             GlobalHandlesNode::set_in_young_list(node, true);
         }
         NodeBase::publish(node as *mut NodeBase, value)
     }
 
     pub unsafe fn create_usize(this: *mut Self, value: usize) -> Handle<Object> {
-        Self::create_object(this, TaggedObject::with_o(value))
+        Self::create_object(this, TaggedObject::with_usize(value))
     }
 
     pub unsafe fn copy_global(location: *mut usize) -> Handle<Object> {
+        rt::dcheck!(!location.is_null());
         let global_handles = GlobalHandlesNode::global_handles(NodeBase::from_location(location));
         Self::create_usize(global_handles, *location)
     }
@@ -1028,6 +1028,9 @@ impl GlobalHandles {
     // API for regular handles.
 
     pub unsafe fn move_global(from: *mut *mut usize, to: *mut *mut usize) {
+        rt::dcheck!(!(*from).is_null());
+        rt::dcheck!(!(*to).is_null());
+        rt::dcheck!(*from == *to);
         let node = NodeBase::from_location(*from);
         if GlobalHandlesNode::is_weak(node) && GlobalHandlesNode::is_phantom_reset_handle(node) {
             NodeBase::set_parameter(node as *mut NodeBase, to as *mut rt::c_void);
@@ -1088,6 +1091,7 @@ impl GlobalHandles {
         node: *mut GlobalHandlesNode,
         should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>,
     ) -> bool {
+        rt::dcheck!(GlobalHandlesNode::is_weak_retainer(node));
         if !rt::known(should_reset_handle)(
             Isolate::heap_mut(Self::isolate(this)),
             rt::same_bytes(NodeBase::location(node as *mut NodeBase)),
@@ -1131,12 +1135,8 @@ impl GlobalHandles {
     /// Iterates over strong and dependent handles. See the note above.
     pub unsafe fn iterate_young_strong_and_dependent_roots(this: *mut Self, v: *mut RootVisitor) {
         for node in rt::values(
-            vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::begin_mut(
-                &raw mut (*this).young_nodes,
-            )
-            .__i,
-            vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::end_mut(&raw mut (*this).young_nodes)
-                .__i,
+            vector::begin_mut(&raw mut (*this).young_nodes).__i,
+            vector::end_mut(&raw mut (*this).young_nodes).__i,
         ) {
             if GlobalHandlesNode::is_strong_retainer(node) {
                 RootVisitor::dyn_visit_root_pointer(
@@ -1158,13 +1158,10 @@ impl GlobalHandles {
         should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>,
     ) {
         for node in rt::values(
-            vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::begin_mut(
-                &raw mut (*this).young_nodes,
-            )
-            .__i,
-            vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::end_mut(&raw mut (*this).young_nodes)
-                .__i,
+            vector::begin_mut(&raw mut (*this).young_nodes).__i,
+            vector::end_mut(&raw mut (*this).young_nodes).__i,
         ) {
+            rt::dcheck!(GlobalHandlesNode::is_in_young_list(node));
             if GlobalHandlesNode::is_weak_retainer(node)
                 && !Self::reset_weak_node_if_dead(this, node, should_reset_handle)
             {
@@ -1183,9 +1180,10 @@ impl GlobalHandles {
     }
 
     pub unsafe fn invoke_second_pass_phantom_callbacks(this: *mut Self) {
-        if vector::<PendingPhantomCallback, allocator<PendingPhantomCallback>>::empty(
-            &raw const (*this).second_pass_callbacks,
-        ) {
+        rt::dcheck!(!AllowJavascriptExecution::is_allowed(Self::isolate(this)));
+        rt::dcheck!(!AllowJSObjectModification::is_allowed(Self::isolate(this)));
+        // DCHECK(AllowGarbageCollection::is_allowed());
+        if vector::empty(&raw const (*this).second_pass_callbacks) {
             return;
         }
         // The callbacks may allocate, which in turn may lead to another GC run. If we
@@ -1201,20 +1199,16 @@ impl GlobalHandles {
                 ScopeId::HEAP_EXTERNAL_PROLOGUE,
             );
             {
+                rt::dcheck!(ScopeId::MC_SWEEP != ScopeId::HEAP_EXTERNAL_SECOND_PASS_CALLBACKS);
+                rt::dcheck!(ScopeId::MC_BACKGROUND_SWEEPING != ScopeId::HEAP_EXTERNAL_SECOND_PASS_CALLBACKS);
                 let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
                     Heap::tracer(Isolate::heap_mut((*this).isolate)),
                     ScopeId::HEAP_EXTERNAL_SECOND_PASS_CALLBACKS,
                     ThreadKind::Main,
                 ));
-                while !vector::<PendingPhantomCallback, allocator<PendingPhantomCallback>>::empty(
-                    &raw const (*this).second_pass_callbacks,
-                ) {
-                    let mut callback = *vector::<PendingPhantomCallback, allocator<PendingPhantomCallback>>::back_mut(
-                        &raw mut (*this).second_pass_callbacks,
-                    );
-                    vector::<PendingPhantomCallback, allocator<PendingPhantomCallback>>::pop_back(
-                        &raw mut (*this).second_pass_callbacks,
-                    );
+                while !vector::empty(&raw const (*this).second_pass_callbacks) {
+                    let mut callback = *vector::back_mut(&raw mut (*this).second_pass_callbacks);
+                    vector::pop_back(&raw mut (*this).second_pass_callbacks);
                     PendingPhantomCallback::invoke(&raw mut callback, Self::isolate(this), InvocationType::SecondPass);
                 }
             }
@@ -1233,17 +1227,15 @@ pub unsafe fn update_list_of_young_nodes_impl(
     node_list: *mut vector<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>,
 ) {
     let mut last: usize = 0;
-    for node in rt::values(
-        vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::begin_mut(node_list).__i,
-        vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::end_mut(node_list).__i,
-    ) {
+    for node in rt::values(vector::begin_mut(node_list).__i, vector::end_mut(node_list).__i) {
+        // DCHECK(node->is_in_young_list());
         if GlobalHandlesNode::is_in_use(node)
             && !matches!(GlobalHandlesNode::state(node), GlobalHandlesNodeState::NEAR_DEATH)
         {
             if HeapLayout::in_young_generation(NodeBase::object(node as *const NodeBase)) {
                 let v = last;
                 last = v.wrapping_add(1);
-                *vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::index_mut(node_list, v) = node;
+                *vector::index_mut(node_list, v) = node;
                 Heap::increment_nodes_copied_in_new_space(Isolate::heap_mut(isolate));
             } else {
                 GlobalHandlesNode::set_in_young_list(node, false);
@@ -1254,26 +1246,24 @@ pub unsafe fn update_list_of_young_nodes_impl(
             Heap::increment_nodes_died_in_new_space(Isolate::heap_mut(isolate), 1);
         }
     }
-    vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::resize(node_list, last);
-    vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::shrink_to_fit(node_list);
+    // DCHECK_LE(last, node_list->size());
+    vector::resize(node_list, last);
+    vector::shrink_to_fit(node_list);
 }
 
 pub unsafe fn clear_list_of_young_nodes_impl(
     isolate: *mut Isolate,
     node_list: *mut vector<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>,
 ) {
-    for node in rt::values(
-        vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::begin_mut(node_list).__i,
-        vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::end_mut(node_list).__i,
-    ) {
+    for node in rt::values(vector::begin_mut(node_list).__i, vector::end_mut(node_list).__i) {
+        // DCHECK(node->is_in_young_list());
         GlobalHandlesNode::set_in_young_list(node, false);
+        // DCHECK_IMPLIES(node->is_in_use() && node->state() != T::NEAR_DEATH,
+        //     !HeapLayout::in_young_generation(node->object()));
     }
-    Heap::increment_nodes_died_in_new_space(
-        Isolate::heap_mut(isolate),
-        vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::size(node_list) as i32,
-    );
-    vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::clear(node_list);
-    vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::shrink_to_fit(node_list);
+    Heap::increment_nodes_died_in_new_space(Isolate::heap_mut(isolate), vector::size(node_list) as i32);
+    vector::clear(node_list);
+    vector::shrink_to_fit(node_list);
 }
 
 impl GlobalHandles {
@@ -1293,6 +1283,8 @@ impl GlobalHandles {
         if VectorGlobalHandlesNode::empty(&raw const (*this).pending_phantom_callbacks) {
             return 0;
         }
+        rt::dcheck!(ScopeId::MC_SWEEP != ScopeId::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES);
+        rt::dcheck!(ScopeId::MC_BACKGROUND_SWEEPING != ScopeId::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES);
         let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
             Heap::tracer(Isolate::heap_mut(Self::isolate(this))),
             ScopeId::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES,
@@ -1307,6 +1299,7 @@ impl GlobalHandles {
             VectorGlobalHandlesNode::end_mut(&raw mut pending_phantom_callbacks).__i,
         ) {
             let node = (*pair).first;
+            rt::dcheck!(matches!(GlobalHandlesNode::state(node), GlobalHandlesNodeState::NEAR_DEATH));
             PendingPhantomCallback::invoke(&raw mut (*pair).second, Self::isolate(this), InvocationType::FirstPass);
             // Transition to second pass. It is required that the first pass callback
             // resets the handle using |v8::PersistentBase::Reset|. Also see comments
@@ -1316,10 +1309,7 @@ impl GlobalHandles {
                 c"Handle not reset in first callback. See comments on |v8::WeakCallbackInfo|."
             );
             if PendingPhantomCallback::callback(&raw const (*pair).second).is_some() {
-                vector::<PendingPhantomCallback, allocator<PendingPhantomCallback>>::push_back_copy_6(
-                    &raw mut (*this).second_pass_callbacks,
-                    &raw const (*pair).second,
-                );
+                vector::push_back_copy_5(&raw mut (*this).second_pass_callbacks, &raw const (*pair).second);
             }
             freed_nodes = freed_nodes.wrapping_add(1);
         }
@@ -1331,8 +1321,9 @@ impl GlobalHandles {
 #[cfg(not(feature = "libv8.so"))]
 impl PendingPhantomCallback {
     pub unsafe fn invoke(this: *mut Self, isolate: *mut Isolate, type_: InvocationType) {
-        let mut callback_addr: *mut Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)> =
-            std::ptr::null_mut::<Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>>();
+        rt::dcheck!(!AllowJavascriptExecution::is_allowed(isolate));
+        rt::dcheck!(!AllowJSObjectModification::is_allowed(isolate));
+        let mut callback_addr: *mut Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)> = ptr::null_mut();
         if matches!(type_, InvocationType::FirstPass) {
             callback_addr = &raw mut (*this).callback;
         }
@@ -1354,13 +1345,12 @@ impl GlobalHandles {
         // Process weak global handle callbacks. This must be done after the
         // GC is completely done, because the callbacks may invoke arbitrary
         // API functions.
-        if vector::<PendingPhantomCallback, allocator<PendingPhantomCallback>>::empty(
-            &raw const (*this).second_pass_callbacks,
-        ) {
+        rt::dcheck!(matches!(Heap::gc_state(Isolate::heap_mut((*this).isolate)), HeapState::NOT_IN_GC));
+        if vector::empty(&raw const (*this).second_pass_callbacks) {
             return;
         }
         let synchronous_second_pass = Isolate::memory_saver_mode_enabled((*this).isolate)
-            || V8_FLAGS.predictable.to_bool()
+            || V8_FLAGS.predictable.to_value()
             || Heap::is_tearing_down(Isolate::heap_mut((*this).isolate))
             || (gc_callback_flags
                 & (GC_CALLBACK_FLAG_FORCED
@@ -1385,10 +1375,7 @@ impl GlobalHandles {
                     (*t.live()).arrow(),
                     unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_cancelable_task({
                         *t_3.p() = make_cancelable_task(Self::isolate(this), {
-                            function_6::construct::<PostGarbageCollectionProcessingClosure>(
-                                t_2.p(),
-                                PostGarbageCollectionProcessingClosure { this_: this },
-                            );
+                            function_6::construct(t_2.p(), PostGarbageCollectionProcessingClosure { this_: this });
                             t_2.live()
                         });
                         t_3.live()
@@ -1409,6 +1396,7 @@ pub struct PostGarbageCollectionProcessingClosure {
 impl PostGarbageCollectionProcessingClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
+        rt::dcheck!((*(*this).this_).second_pass_callbacks_task_posted);
         (*(*this).this_).second_pass_callbacks_task_posted = false;
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(GlobalHandles::isolate((*this).this_)));
         rt::object!(
@@ -1478,12 +1466,8 @@ impl GlobalHandles {
 
     pub unsafe fn iterate_all_young_roots(this: *mut Self, v: *mut RootVisitor) {
         for node in rt::values(
-            vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::begin_mut(
-                &raw mut (*this).young_nodes,
-            )
-            .__i,
-            vector::<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>::end_mut(&raw mut (*this).young_nodes)
-                .__i,
+            vector::begin_mut(&raw mut (*this).young_nodes).__i,
+            vector::end_mut(&raw mut (*this).young_nodes).__i,
         ) {
             if GlobalHandlesNode::is_weak_or_strong_retainer(node) {
                 RootVisitor::dyn_visit_root_pointer(
@@ -1549,29 +1533,28 @@ impl GlobalHandles {
 
 impl EternalHandles {
     pub unsafe fn destroy(this: *mut Self) {
-        for block in rt::values(
-            vector::<*mut usize, allocator<*mut usize>>::begin_mut(&raw mut (*this).blocks).__i,
-            vector::<*mut usize, allocator<*mut usize>>::end_mut(&raw mut (*this).blocks).__i,
-        ) {
+        for block in
+            rt::values(vector::begin_mut(&raw mut (*this).blocks).__i, vector::end_mut(&raw mut (*this).blocks).__i)
+        {
             if !block.is_null() {
                 rt::operator_delete_array(block as *mut rt::c_void);
             }
         }
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).young_node_indices);
-        vector::<*mut usize, allocator<*mut usize>>::destroy(&raw mut (*this).blocks);
+        vector::destroy(&raw mut (*this).young_node_indices);
+        vector::destroy(&raw mut (*this).blocks);
     }
 
     /// Iterates over all handles.
     pub unsafe fn iterate_all_roots(this: *mut Self, visitor: *mut RootVisitor) {
         let mut limit = (*this).size;
-        for block in rt::values(
-            vector::<*mut usize, allocator<*mut usize>>::begin_mut(&raw mut (*this).blocks).__i,
-            vector::<*mut usize, allocator<*mut usize>>::end_mut(&raw mut (*this).blocks).__i,
-        ) {
+        for block in
+            rt::values(vector::begin_mut(&raw mut (*this).blocks).__i, vector::end_mut(&raw mut (*this).blocks).__i)
+        {
+            rt::dcheck!(limit > 0);
             RootVisitor::visit_root_pointers(
                 visitor,
                 Root::EternalHandles,
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 FullObjectSlot::with_ptr_ptr(block),
                 FullObjectSlot::with_ptr_ptr(block.offset(limit.min(Self::SIZE) as isize)),
             );
@@ -1582,13 +1565,13 @@ impl EternalHandles {
     /// Iterates over all handles which might be in the young generation.
     pub unsafe fn iterate_young_roots(this: *mut Self, visitor: *mut RootVisitor) {
         for index in rt::values(
-            vector::<i32, allocator<i32>>::begin_mut(&raw mut (*this).young_node_indices).__i,
-            vector::<i32, allocator<i32>>::end_mut(&raw mut (*this).young_node_indices).__i,
+            vector::begin_mut(&raw mut (*this).young_node_indices).__i,
+            vector::end_mut(&raw mut (*this).young_node_indices).__i,
         ) {
             RootVisitor::dyn_visit_root_pointer(
                 visitor,
                 Root::EternalHandles,
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 FullObjectSlot::with_ptr_ptr(Self::get_location(this, index)),
             );
         }
@@ -1598,36 +1581,39 @@ impl EternalHandles {
     pub unsafe fn post_garbage_collection_processing(this: *mut Self) {
         let mut last: usize = 0;
         for index in rt::values(
-            vector::<i32, allocator<i32>>::begin_mut(&raw mut (*this).young_node_indices).__i,
-            vector::<i32, allocator<i32>>::end_mut(&raw mut (*this).young_node_indices).__i,
+            vector::begin_mut(&raw mut (*this).young_node_indices).__i,
+            vector::end_mut(&raw mut (*this).young_node_indices).__i,
         ) {
-            if HeapLayout::in_young_generation(TaggedObject::with_o(*Self::get_location(this, index))) {
+            if HeapLayout::in_young_generation(TaggedObject::with_usize(*Self::get_location(this, index))) {
                 let v = last;
                 last = v.wrapping_add(1);
-                *vector::<i32, allocator<i32>>::index_mut(&raw mut (*this).young_node_indices, v) = index;
+                *vector::index_mut(&raw mut (*this).young_node_indices, v) = index;
             }
         }
-        vector::<i32, allocator<i32>>::resize(&raw mut (*this).young_node_indices, last);
+        // DCHECK_LE(last, young_node_indices.size());
+        vector::resize(&raw mut (*this).young_node_indices, last);
     }
 
     pub unsafe fn create(this: *mut Self, isolate: *mut Isolate, object: TaggedObject, index: *mut i32) {
+        // DCHECK_EQ(kInvalidIndex, *index);
         if object.base.eq(TaggedObject::new().base) {
             return;
         }
         let the_hole =
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).the_hole_value().base.base.base);
+        // DCHECK_NE(the_hole, object);
         let block = (*this).size >> Self::SHIFT;
         let offset = (*this).size & Self::MASK;
         // Need to resize.
         if offset == 0 {
             let next_block = rt::operator_new_array(Self::SIZE as usize * size_of::<usize>()) as *mut usize;
             memset_pointer(FullObjectSlot::with_ptr_ptr(next_block), the_hole, Self::SIZE as usize);
-            vector::<*mut usize, allocator<*mut usize>>::push_back_copy(&raw mut (*this).blocks, next_block);
+            vector::push_back_copy(&raw mut (*this).blocks, next_block);
         }
-        *(*vector::<*mut usize, allocator<*mut usize>>::index_mut(&raw mut (*this).blocks, block as usize))
-            .offset(offset as isize) = object.base.ptr();
+        // DCHECK_EQ(the_hole.ptr(), blocks[block][offset]);
+        *(*vector::index_mut(&raw mut (*this).blocks, block as usize)).offset(offset as isize) = object.base.ptr();
         if HeapLayout::in_young_generation(object) {
-            vector::<i32, allocator<i32>>::push_back_copy(&raw mut (*this).young_node_indices, (*this).size);
+            vector::push_back_copy(&raw mut (*this).young_node_indices, (*this).size);
         }
         let v = (*this).size;
         (*this).size = v.wrapping_add(1);

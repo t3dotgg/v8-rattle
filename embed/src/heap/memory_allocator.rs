@@ -10,13 +10,7 @@ use crate::include::v8_platform::{PageAllocatorSharedMemoryVtable, PageAllocator
 
 impl MemoryAllocator {
     pub unsafe fn free_read_only_page(this: *mut Self, chunk: *mut ReadOnlyPage) {
-        if V8_FLAGS.log.to_bool() {
-            V8FileLogger::delete_event(
-                Isolate::v8_file_logger((*this).isolate),
-                c"MemoryChunk".as_ptr(),
-                chunk as *mut rt::c_void,
-            );
-        }
+        log!((*this).isolate, delete_event(c"MemoryChunk".as_ptr(), chunk as *mut rt::c_void));
         Self::unregister_shared_memory_chunk(this, chunk as *mut BasePage);
         let allocator = Self::page_allocator(this, AllocationSpace::RO_SPACE);
         let reservation = BasePage::reserved_memory(chunk as *mut BasePage);

@@ -42,8 +42,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_i
 impl StatusOrData<*mut RemoteFile> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, other: *mut StatusOrData<*mut LocalRemoteFile>) {
-        if StatusOrData::<*mut LocalRemoteFile>::ok(other) {
-            Self::make_value(this, *StatusOrData::<*mut LocalRemoteFile>::maybe_move_data(other));
+        if StatusOrData::ok(other) {
+            Self::make_value(this, *StatusOrData::maybe_move_data(other));
             Self::make_status(this);
         } else {
             Self::make_status_status(this, &raw mut (*other).status);
@@ -54,15 +54,15 @@ impl StatusOrData<*mut RemoteFile> {
     /// argument.
     #[inline]
     pub unsafe fn make_value(this: *mut Self, arg: *mut LocalRemoteFile) {
-        placement_new::<*mut RemoteFile>((*this).dummy() as *mut rt::c_void, arg as *mut RemoteFile);
+        placement_new((*this).dummy() as *mut rt::c_void, arg as *mut RemoteFile);
     }
 }
 
 impl StatusOrData<OptionalStringBasicString> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, other: *mut StatusOrData<string>) {
-        if StatusOrData::<string>::ok(other) {
-            Self::make_value(this, StatusOrData::<string>::maybe_move_data(other));
+        if StatusOrData::ok(other) {
+            Self::make_value(this, StatusOrData::maybe_move_data(other));
             Self::make_status(this);
         } else {
             Self::make_status_status(this, &raw mut (*other).status);
@@ -71,10 +71,7 @@ impl StatusOrData<OptionalStringBasicString> {
 
     #[inline]
     pub unsafe fn make_value(this: *mut Self, arg: *mut string) {
-        placement_new::<OptionalStringBasicString>(
-            (*this).dummy() as *mut rt::c_void,
-            OptionalStringBasicString::from_v(arg),
-        );
+        placement_new((*this).dummy() as *mut rt::c_void, OptionalStringBasicString::from_value(arg));
     }
 }
 
@@ -89,7 +86,7 @@ impl StatusOrData<CopyableAny> {
 impl StatusOrData<string_view> {
     #[inline]
     pub unsafe fn construct_in_place_t_i8(this: *mut Self, p1: in_place_t, args: *const [i8; 12]) {
-        (*this).data = string_view::from_s(args as *const i8);
+        (*this).data = string_view::from_value(args as *const i8);
         Self::make_status(this);
     }
 
@@ -98,7 +95,7 @@ impl StatusOrData<string_view> {
         if Self::ok(this) {
             return (*this).data;
         }
-        string_view::from_s(default_value as *const i8)
+        string_view::from_value(default_value as *const i8)
     }
 }
 
@@ -107,7 +104,7 @@ impl StatusOrDataCopyableAnyTuple {
     pub unsafe fn destroy_copyable_any(this: *mut Self) {
         if Self::ok(this) {
             Status::destroy(&raw mut (*this).status);
-            tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::destroy(&raw mut (*this).data);
+            tuple_4::destroy(&raw mut (*this).data);
         } else {
             Status::destroy(&raw mut (*this).status);
         }
@@ -119,7 +116,7 @@ impl StatusOrData<tuple<CopyableAny, CopyableAny, CopyableAny>> {
     pub unsafe fn destroy_copyable_any(this: *mut Self) {
         if Self::ok(this) {
             Status::destroy(&raw mut (*this).status);
-            tuple::<CopyableAny, CopyableAny, CopyableAny>::destroy(&raw mut (*this).data);
+            tuple::destroy(&raw mut (*this).data);
         } else {
             Status::destroy(&raw mut (*this).status);
         }
@@ -131,7 +128,7 @@ impl StatusOrData<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>> {
     pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
         if Self::ok(this) {
             Status::destroy(&raw mut (*this).status);
-            tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::destroy_3(&raw mut (*this).data);
+            tuple::destroy_3(&raw mut (*this).data);
         } else {
             Status::destroy(&raw mut (*this).status);
         }
@@ -143,9 +140,7 @@ impl StatusOrDataElementOfImplCorpusTypeTupleCopyableAny {
     pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
         if Self::ok(this) {
             Status::destroy(&raw mut (*this).status);
-            tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::destroy_2(
-                &raw mut (*this).data,
-            );
+            tuple_4::destroy_2(&raw mut (*this).data);
         } else {
             Status::destroy(&raw mut (*this).status);
         }
@@ -243,7 +238,7 @@ impl StatusOrData<vector<string, allocator<string>>> {
     pub unsafe fn destroy_string(this: *mut Self) {
         if Self::ok(this) {
             Status::destroy(&raw mut (*this).status);
-            vector::<string, allocator<string>>::destroy_2(&raw mut (*this).data);
+            vector::destroy_2(&raw mut (*this).data);
         } else {
             Status::destroy(&raw mut (*this).status);
         }
@@ -256,7 +251,7 @@ impl OperatorBase<string> {
 
     #[inline]
     pub unsafe fn deref(this: *const Self) -> *const string {
-        StatusOrData::<string>::ensure_ok(Self::self_(this) as *const StatusOrData<string>);
+        StatusOrData::ensure_ok(Self::self_(this) as *const StatusOrData<string>);
         &raw const (*Self::self_(this)).base.data
     }
 
@@ -267,7 +262,7 @@ impl OperatorBase<string> {
 impl OperatorBase<bool> {
     #[inline]
     pub unsafe fn deref_mut_bool(this: *mut Self) -> *mut bool {
-        StatusOrData_2::<bool>::ensure_ok(Self::self_mut::<StatusOrData_2<bool>>(this) as *const StatusOrData_2<bool>);
+        StatusOrData_2::ensure_ok(Self::self_mut::<StatusOrData_2<bool>>(this) as *const StatusOrData_2<bool>);
         (*Self::self_mut::<StatusOrData_2<bool>>(this)).base.data()
     }
 }

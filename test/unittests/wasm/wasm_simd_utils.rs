@@ -4,7 +4,8 @@
 //
 // From test/unittests/wasm/wasm-simd-utils.cc, test/unittests/wasm/wasm-simd-utils.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::math;
 use crate::lib::array::array;
 use crate::lib::functional::{__policy_storage, function, function_3};
@@ -14,7 +15,7 @@ use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::type_traits::CallWithArgs;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::{
-    CmpEqImpl, check, check_eq, check_eq_2, check_eq_3, check_eq_4, cmp_eq_impl_7, cmp_eq_impl_i8, v8_fatal,
+    CmpEqImpl, check, check_eq, check_eq_2, check_eq_3, check_eq_4, cmp_eq_impl_11, cmp_eq_impl_i8, v8_fatal,
 };
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numerics::safe_conversions::{
@@ -48,9 +49,7 @@ use crate::src::zone::zone::Zone;
 use crate::test_::common::copies::src::base::logging::{cmp_eq_impl_f32, cmp_eq_impl_f64};
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::common::wasm::wasm_macro_gen::{
-    extract_prefixed_opcode_bytes, lane, lane_2, lane_3, load_store_opcode_of,
-};
+use crate::test_::common::wasm::wasm_macro_gen::{extract_prefixed_opcode_bytes, lane, load_store_opcode_of};
 use crate::test_::common::wasm::wasm_run_utils::{
     CommonWasmRunner, CommonWasmRunner2, CommonWasmRunner3, TestExecutionTier, TestingModuleBuilder, WasmRunnerBase,
     is_same_nan, is_same_nan_f32, is_same_nan_f64, test_execution_tier,
@@ -85,8 +84,8 @@ impl TSSimd256VerifyScope {
     #[inline]
     pub unsafe fn verify_have_any_simd256_op(graph: *const Graph) -> bool {
         let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
             match (*op).opcode {
@@ -112,8 +111,8 @@ impl TSSimd256VerifyScope {
     #[inline]
     pub unsafe fn verify_have_opcode<const OPCODE: u8>(graph: *const Graph) -> bool {
         let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
             if (*op).opcode as u8 == OPCODE {
@@ -127,8 +126,8 @@ impl TSSimd256VerifyScope {
     #[inline]
     pub unsafe fn verify_have_op_with_kind_simd256_binop_op<const OP_KIND: u8>(graph: *const Graph) -> bool {
         let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
             let t_op = Operation::try_cast::<Simd256BinopOp, { OperationT::<Simd256BinopOp>::OPCODE as u8 }>(op);
@@ -145,8 +144,8 @@ impl TSSimd256VerifyScope {
     #[inline]
     pub unsafe fn verify_have_op_with_kind<const OP_KIND: u8>(graph: *const Graph) -> bool {
         let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
             let t_op = Operation::try_cast::<Simd256SplatOp, { OperationT::<Simd256SplatOp>::OPCODE as u8 }>(op);
@@ -163,8 +162,8 @@ impl TSSimd256VerifyScope {
     #[inline]
     pub unsafe fn verify_have_op_with_kind_simd256_unary_op<const OP_KIND: u8>(graph: *const Graph) -> bool {
         let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
             let t_op = Operation::try_cast::<Simd256UnaryOp, { OperationT::<Simd256UnaryOp>::OPCODE as u8 }>(op);
@@ -253,8 +252,8 @@ impl TSSimd256VerifyScope {
     #[inline]
     pub unsafe fn verify_have_op_with_kind_simd256_ternary_op(graph: *const Graph) -> bool {
         let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
             let t_op = Operation::try_cast::<Simd256TernaryOp, { OperationT::<Simd256TernaryOp>::OPCODE as u8 }>(op);
@@ -287,26 +286,27 @@ impl TSSimd256VerifyScope {
     ) {
         (*this).check_pass = false;
         (*this).expected = expected;
-        (*this).isolate = std::ptr::null_mut::<Isolate>();
-        (*this).verifier = unique_ptr::<WasmRevecVerifier, default_delete<WasmRevecVerifier>>::new();
+        (*this).isolate = ptr::null_mut();
+        (*this).verifier = unique_ptr::new();
         rt::object!(
             function<*const __policy_storage, *const Graph>,
             handler = function::<*const __policy_storage, *const Graph>::construct_2::<
-                *mut TSSimd256VerifyScopeClosure,
                 TSSimd256VerifyScopeClosure,
+                *mut TSSimd256VerifyScopeClosure,
             >(
                 &mut rt::scoped(TSSimd256VerifyScopeClosure {
-                    raw_handler: <function_3<*const Graph>>::new_copy(raw_handler),
+                    raw_handler: function_3::new_copy(raw_handler),
                     this_: this
                 })
                 .0
             )
         );
-        unique_ptr::<WasmRevecVerifier, default_delete<WasmRevecVerifier>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut (*this).verifier,
             &mut rt::scoped(make_unique_wasm_revec_verifier(handler)).0,
         );
         (*this).isolate = WasmExecutionTestBase::init_isolate_once();
+        rt::dcheck!(Isolate::wasm_revec_verifier_for_test((*this).isolate).is_null());
         Isolate::set_wasm_revec_verifier_for_test((*this).isolate, (*this).verifier.get());
     }
 }
@@ -321,24 +321,21 @@ pub struct TSSimd256VerifyScopeClosure {
 impl TSSimd256VerifyScopeClosure {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            raw_handler: <function_3<*const Graph>>::new_copy(&raw const (*other).raw_handler),
-            this_: (*other).this_,
-        }
+        Self { raw_handler: function_3::new_copy(&raw const (*other).raw_handler), this_: (*other).this_ }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { raw_handler: <function_3<*const Graph>>::new_move(&raw mut (*other).raw_handler), this_: (*other).this_ }
+        Self { raw_handler: function_3::new_move(&raw mut (*other).raw_handler), this_: (*other).this_ }
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, graph: *const Graph) {
-        (*(*this).this_).check_pass = <function_3<*const Graph>>::call(&raw const (*this).raw_handler, graph);
+        (*(*this).this_).check_pass = function_3::call(&raw const (*this).raw_handler, graph);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <function_3<*const Graph>>::destroy(&raw mut (*this).raw_handler); }
+    pub unsafe fn destroy(this: *mut Self) { function_3::destroy(&raw mut (*this).raw_handler); }
 }
 
 impl rt::Destroy for TSSimd256VerifyScopeClosure {
@@ -349,7 +346,7 @@ impl rt::Destroy for TSSimd256VerifyScopeClosure {
 impl TSSimd256VerifyScope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_wasm_revec_verifier_for_test((*this).isolate, std::ptr::null_mut::<WasmRevecVerifier>());
+        Isolate::set_wasm_revec_verifier_for_test((*this).isolate, ptr::null_mut());
         check_eq_4!(
             matches!((*this).expected, ExpectedResult::Pass),
             (*this).check_pass,
@@ -366,7 +363,7 @@ impl rt::Destroy for TSSimd256VerifyScope {
 
 rt::forward!(TSSimd256VerifyScopeClosure as NewWithZone<*const TSSimd256VerifyScopeClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(TSSimd256VerifyScopeClosure as CallWithArgs<*const Graph, ()>: call(this: *const Self, graph: *const Graph) = Self::call);
-rt::forward!(TSSimd256VerifyScopeClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TSSimd256VerifyScopeClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// Generic expected value functions.
 pub unsafe fn negate_f64(a: f64) -> f64 { -a }
@@ -589,7 +586,7 @@ pub unsafe fn run_i8x16_bin_op_test_u8(
             for i in 0..16i32 {
                 let _cmp = cmp_eq_impl_u8_u8(
                     expected,
-                    *array::<i8, 16>::index_mut(&mut Simd128::to_i8x16(&raw const actual), i as usize) as u8,
+                    *array::index_mut(&mut Simd128::to_i8x16(&raw const actual), i as usize) as u8,
                 );
                 rt::check!(_cmp, v8_fatal, c"expected == static_cast<T>(actual.to_i8x16()[i])");
             }
@@ -662,11 +659,7 @@ pub unsafe fn run_i8x16_shift_op_test(
                     1 & (1u8 << 7).wrapping_sub(1),
                 ]),
             );
-            TestingModuleBuilder::write_memory::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(0),
-                shift,
-            );
+            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), shift);
             let range = ValueHelper::int8_vector();
             for x in rt::values(range.begin(), range.end()) {
                 CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32);
@@ -797,7 +790,7 @@ pub unsafe fn run_i16x8_un_op_test(
             g,
         ));
         for i in 0..8i32 {
-            let _cmp = cmp_eq_impl_i16(expected, lane_3!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
+            let _cmp = cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
             rt::check!(_cmp, v8_fatal, c"expected == actual.to_i16x8()[i]");
         }
     }
@@ -858,7 +851,7 @@ pub unsafe fn run_i16x8_bin_op_test_i16(
                 g,
             ));
             for i in 0..8i32 {
-                let _cmp = cmp_eq_impl_i16(expected, lane_3!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
+                let _cmp = cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
                 rt::check!(_cmp, v8_fatal, c"expected == static_cast<T>(actual.to_i16x8()[i])");
             }
         }
@@ -920,9 +913,9 @@ pub unsafe fn run_i16x8_bin_op_test_u16(
                 g,
             ));
             for i in 0..8i32 {
-                let _cmp = cmp_eq_impl_7(
+                let _cmp = cmp_eq_impl_11(
                     expected,
-                    *array::<i16, 8>::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16,
+                    *array::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16,
                 );
                 rt::check!(_cmp, v8_fatal, c"expected == static_cast<T>(actual.to_i16x8()[i])");
             }
@@ -995,11 +988,7 @@ pub unsafe fn run_i16x8_shift_op_test(
                     1 & (1u8 << 7).wrapping_sub(1),
                 ]),
             );
-            TestingModuleBuilder::write_memory::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(0),
-                shift,
-            );
+            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), shift);
             let range = ValueHelper::int16_vector();
             for x in rt::values(range.begin(), range.end()) {
                 CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32);
@@ -1014,10 +1003,10 @@ pub unsafe fn run_i16x8_shift_op_test(
                 ));
                 for i in 0..8i32 {
                     let _cmp =
-                        cmp_eq_impl_i16(expected, lane_3!(&mut Simd128::to_i16x8(&raw const actual_imm), i as usize));
+                        cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual_imm), i as usize));
                     rt::check!(_cmp, v8_fatal, c"expected == actual_imm.to_i16x8()[i]");
                     let _cmp =
-                        cmp_eq_impl_i16(expected, lane_3!(&mut Simd128::to_i16x8(&raw const actual_mem), i as usize));
+                        cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual_mem), i as usize));
                     rt::check!(_cmp, v8_fatal, c"expected == actual_mem.to_i16x8()[i]");
                 }
             }
@@ -1132,7 +1121,7 @@ pub unsafe fn run_i32x4_un_op_test(
         for i in 0..4i32 {
             check_eq!(
                 expected,
-                lane_2!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
+                lane!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
                 c"expected == actual.to_i32x4()[i]"
             );
         }
@@ -1196,7 +1185,7 @@ pub unsafe fn run_i32x4_bin_op_test(
             for i in 0..4i32 {
                 check_eq!(
                     expected,
-                    lane_2!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
+                    lane!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
                     c"expected == actual.to_i32x4()[i]"
                 );
             }
@@ -1269,11 +1258,7 @@ pub unsafe fn run_i32x4_shift_op_test(
                     1 & (1u8 << 7).wrapping_sub(1),
                 ]),
             );
-            TestingModuleBuilder::write_memory::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(0),
-                shift,
-            );
+            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), shift);
             let range = ValueHelper::int32_vector();
             for x in rt::values(range.begin(), range.end()) {
                 CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x);
@@ -1289,12 +1274,12 @@ pub unsafe fn run_i32x4_shift_op_test(
                 for i in 0..4i32 {
                     check_eq!(
                         expected,
-                        lane_2!(&mut Simd128::to_i32x4(&raw const actual_imm), i as usize),
+                        lane!(&mut Simd128::to_i32x4(&raw const actual_imm), i as usize),
                         c"expected == actual_imm.to_i32x4()[i]"
                     );
                     check_eq!(
                         expected,
-                        lane_2!(&mut Simd128::to_i32x4(&raw const actual_mem), i as usize),
+                        lane!(&mut Simd128::to_i32x4(&raw const actual_mem), i as usize),
                         c"expected == actual_mem.to_i32x4()[i]"
                     );
                 }
@@ -1346,10 +1331,7 @@ pub unsafe fn run_i64x2_un_op_test(
             g,
         ));
         for i in 0..2i32 {
-            let _cmp = cmp_eq_impl_isize(
-                expected,
-                *array::<isize, 2>::index_mut(&mut Simd128::to_i64x2(&raw const actual), i as usize),
-            );
+            let _cmp = cmp_eq_impl_isize(expected, lane!(&mut Simd128::to_i64x2(&raw const actual), i as usize));
             rt::check!(_cmp, v8_fatal, c"expected == actual.to_i64x2()[i]");
         }
     }
@@ -1410,10 +1392,7 @@ pub unsafe fn run_i64x2_bin_op_test(
                 g,
             ));
             for i in 0..2i32 {
-                let _cmp = cmp_eq_impl_isize(
-                    expected,
-                    *array::<isize, 2>::index_mut(&mut Simd128::to_i64x2(&raw const actual), i as usize),
-                );
+                let _cmp = cmp_eq_impl_isize(expected, lane!(&mut Simd128::to_i64x2(&raw const actual), i as usize));
                 rt::check!(_cmp, v8_fatal, c"expected == actual.to_i64x2()[i]");
             }
         }
@@ -1485,11 +1464,7 @@ pub unsafe fn run_i64x2_shift_op_test(
                     1 & (1u8 << 7).wrapping_sub(1),
                 ]),
             );
-            TestingModuleBuilder::write_memory::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(0),
-                shift,
-            );
+            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), shift);
             let range = ValueHelper::int64_vector();
             for x in rt::values(range.begin(), range.end()) {
                 CommonWasmRunner::<i32, isize>::call(r as *mut CommonWasmRunner<i32, isize>, x);
@@ -1503,15 +1478,11 @@ pub unsafe fn run_i64x2_shift_op_test(
                     g_mem,
                 ));
                 for i in 0..2i32 {
-                    let _cmp = cmp_eq_impl_isize(
-                        expected,
-                        *array::<isize, 2>::index_mut(&mut Simd128::to_i64x2(&raw const actual_imm), i as usize),
-                    );
+                    let _cmp =
+                        cmp_eq_impl_isize(expected, lane!(&mut Simd128::to_i64x2(&raw const actual_imm), i as usize));
                     rt::check!(_cmp, v8_fatal, c"expected == actual_imm.to_i64x2()[i]");
-                    let _cmp = cmp_eq_impl_isize(
-                        expected,
-                        *array::<isize, 2>::index_mut(&mut Simd128::to_i64x2(&raw const actual_mem), i as usize),
-                    );
+                    let _cmp =
+                        cmp_eq_impl_isize(expected, lane!(&mut Simd128::to_i64x2(&raw const actual_mem), i as usize));
                     rt::check!(_cmp, v8_fatal, c"expected == actual_mem.to_i64x2()[i]");
                 }
             }
@@ -1550,11 +1521,11 @@ pub unsafe fn check_float16_lane_result_f32(x: f32, y: f32, z: f32, expected: u1
             return;
         }
         // This is expected to assert; it's useful for debugging.
-        let _cmp = cmp_eq_impl_7(expected, actual);
+        let _cmp = cmp_eq_impl_11(expected, actual);
         rt::check!(_cmp, v8_fatal, c"expected == actual");
     } else {
         if exact {
-            let _cmp = cmp_eq_impl_7(expected, actual);
+            let _cmp = cmp_eq_impl_11(expected, actual);
             rt::check!(_cmp, v8_fatal, c"expected == actual");
             return;
         }
@@ -1613,7 +1584,7 @@ pub unsafe fn run_f16x8_un_op_test(
     );
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         // Extreme values have larger errors so skip them for approximation tests.
@@ -1621,7 +1592,7 @@ pub unsafe fn run_f16x8_un_op_test(
             continue;
         }
         let expected: u16 = rt::known(expected_op)(fp16_ieee_from_fp32_value(x));
-        if !platform_can_represent::<u16>(expected) {
+        if !platform_can_represent(expected) {
             continue;
         }
         CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x);
@@ -1630,7 +1601,7 @@ pub unsafe fn run_f16x8_un_op_test(
             g,
         ));
         for i in 0..8i32 {
-            let actual_lane = *array::<i16, 8>::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane = *array::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
             check_float16_lane_result(x, x, expected, actual_lane, exact);
         }
     }
@@ -1682,16 +1653,16 @@ pub unsafe fn run_f16x8_bin_op_test(
     );
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float32_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f32>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             let expected: u16 = rt::known(expected_op)(fp16_ieee_from_fp32_value(x), fp16_ieee_from_fp32_value(y));
-            if !platform_can_represent::<u16>(expected) {
+            if !platform_can_represent(expected) {
                 continue;
             }
             CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
@@ -1700,8 +1671,7 @@ pub unsafe fn run_f16x8_bin_op_test(
                 g,
             ));
             for i in 0..8i32 {
-                let actual_lane =
-                    *array::<i16, 8>::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+                let actual_lane = *array::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
                 // exact
                 check_float16_lane_result(x, y, expected, actual_lane, true);
             }
@@ -1755,16 +1725,16 @@ pub unsafe fn run_f16x8_compare_op_test(
     );
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float32_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f32>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             let diff = x - y; // Model comparison as subtraction.
-            if !platform_can_represent::<f32>(diff) {
+            if !platform_can_represent(diff) {
                 continue;
             }
             CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
@@ -1774,7 +1744,7 @@ pub unsafe fn run_f16x8_compare_op_test(
                 g,
             ));
             for i in 0..8i32 {
-                let _cmp = cmp_eq_impl_i16(expected, lane_3!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
+                let _cmp = cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
                 rt::check!(_cmp, v8_fatal, c"expected == actual.to_i16x8()[i]");
             }
         }
@@ -1792,7 +1762,7 @@ pub unsafe fn is_extreme(x: f32) -> bool {
 }
 
 pub unsafe fn is_canonical_f32(actual: f32) -> bool {
-    let actual_bits = bit_cast::<f32, u32>(&raw const actual);
+    let actual_bits = bit_cast::<u32, _>(&raw const actual);
     // Canonical NaN has quiet bit and no payload.
     (actual_bits & 0xFFC00000) == actual_bits
 }
@@ -1814,8 +1784,8 @@ pub unsafe fn check_float_result(x: f32, y: f32, expected: f32, actual: f32, exa
         }
         // This is expected to assert; it's useful for debugging.
         check_eq_2!(
-            bit_cast::<f32, u32>(&raw const expected),
-            bit_cast::<f32, u32>(&raw const actual),
+            bit_cast::<u32, _>(&raw const expected),
+            bit_cast::<u32, _>(&raw const actual),
             c"base::bit_cast<uint32_t>(expected) == base::bit_cast<uint32_t>(actual)"
         );
     } else {
@@ -1879,7 +1849,7 @@ pub unsafe fn run_f32x4_un_op_test(
     );
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         // Extreme values have larger errors so skip them for approximation tests.
@@ -1887,7 +1857,7 @@ pub unsafe fn run_f32x4_un_op_test(
             continue;
         }
         let expected: f32 = rt::known(expected_op)(x);
-        if !platform_can_represent::<f32>(expected) {
+        if !platform_can_represent(expected) {
             continue;
         }
         CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x);
@@ -1896,15 +1866,15 @@ pub unsafe fn run_f32x4_un_op_test(
             g,
         ));
         for i in 0..4i32 {
-            let actual_lane = *array::<f32, 4>::index_mut(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+            let actual_lane = lane!(&mut Simd128::to_f32x4(&raw const actual), i as usize);
             check_float_result(x, x, expected, actual_lane, exact);
         }
     }
     let mut f: usize = 0;
     while f < rt::len(NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<u32, f32>((NAN_TEST_ARRAY.p() as *const u32).add(f));
-            if !platform_can_represent::<f32>(x) {
+            let x = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(f));
+            if !platform_can_represent(x) {
                 break 'next;
             }
             // Extreme values have larger errors so skip them for approximation tests.
@@ -1912,7 +1882,7 @@ pub unsafe fn run_f32x4_un_op_test(
                 break 'next;
             }
             let expected: f32 = rt::known(expected_op)(x);
-            if !platform_can_represent::<f32>(expected) {
+            if !platform_can_represent(expected) {
                 break 'next;
             }
             CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x);
@@ -1921,7 +1891,7 @@ pub unsafe fn run_f32x4_un_op_test(
                 g,
             ));
             for i in 0..4i32 {
-                let actual_lane = *array::<f32, 4>::index_mut(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                let actual_lane = lane!(&mut Simd128::to_f32x4(&raw const actual), i as usize);
                 check_float_result(x, x, expected, actual_lane, exact);
             }
         }
@@ -1990,19 +1960,19 @@ pub unsafe fn run_f32x4_bin_op_test(
     );
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float32_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f32>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             if should_skip_testing_constants_f32(opcode, x, y) {
                 continue;
             }
             let expected: f32 = rt::known(expected_op)(x, y);
-            if !platform_can_represent::<f32>(expected) {
+            if !platform_can_represent(expected) {
                 continue;
             }
             CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
@@ -2011,7 +1981,7 @@ pub unsafe fn run_f32x4_bin_op_test(
                 g,
             ));
             for i in 0..4i32 {
-                let actual_lane = *array::<f32, 4>::index_mut(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                let actual_lane = lane!(&mut Simd128::to_f32x4(&raw const actual), i as usize);
                 // exact
                 check_float_result(x, y, expected, actual_lane, true);
             }
@@ -2020,22 +1990,22 @@ pub unsafe fn run_f32x4_bin_op_test(
     let mut f: usize = 0;
     while f < rt::len(NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<u32, f32>((NAN_TEST_ARRAY.p() as *const u32).add(f));
-            if !platform_can_represent::<f32>(x) {
+            let x = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(f));
+            if !platform_can_represent(x) {
                 break 'next;
             }
             let mut j: usize = 0;
             while j < rt::len(NAN_TEST_ARRAY.p()) {
                 'next2: {
-                    let y = bit_cast::<u32, f32>((NAN_TEST_ARRAY.p() as *const u32).add(j));
-                    if !platform_can_represent::<f32>(y) {
+                    let y = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(j));
+                    if !platform_can_represent(y) {
                         break 'next2;
                     }
                     if should_skip_testing_constants_f32(opcode, x, y) {
                         break 'next2;
                     }
                     let expected: f32 = rt::known(expected_op)(x, y);
-                    if !platform_can_represent::<f32>(expected) {
+                    if !platform_can_represent(expected) {
                         break 'next2;
                     }
                     CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
@@ -2044,8 +2014,7 @@ pub unsafe fn run_f32x4_bin_op_test(
                         g,
                     ));
                     for i in 0..4i32 {
-                        let actual_lane =
-                            *array::<f32, 4>::index_mut(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                        let actual_lane = lane!(&mut Simd128::to_f32x4(&raw const actual), i as usize);
                         // exact
                         check_float_result(x, y, expected, actual_lane, true);
                     }
@@ -2103,16 +2072,16 @@ pub unsafe fn run_f32x4_compare_op_test(
     );
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float32_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f32>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             let diff = x - y; // Model comparison as subtraction.
-            if !platform_can_represent::<f32>(diff) {
+            if !platform_can_represent(diff) {
                 continue;
             }
             CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
@@ -2124,7 +2093,7 @@ pub unsafe fn run_f32x4_compare_op_test(
             for i in 0..4i32 {
                 check_eq!(
                     expected,
-                    lane_2!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
+                    lane!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
                     c"expected == actual.to_i32x4()[i]"
                 );
             }
@@ -2141,7 +2110,7 @@ pub unsafe fn is_extreme_f64(x: f64) -> bool {
 }
 
 pub unsafe fn is_canonical_f64(actual: f64) -> bool {
-    let actual_bits = bit_cast::<f64, usize>(&raw const actual);
+    let actual_bits = bit_cast::<usize, _>(&raw const actual);
     // Canonical NaN has quiet bit and no payload.
     (actual_bits & 0xFFF8000000000000) == actual_bits
 }
@@ -2163,8 +2132,8 @@ pub unsafe fn check_double_result(x: f64, y: f64, expected: f64, actual: f64, ex
         }
         // This is expected to assert; it's useful for debugging.
         check_eq_3!(
-            bit_cast::<f64, usize>(&raw const expected),
-            bit_cast::<f64, usize>(&raw const actual),
+            bit_cast::<usize, _>(&raw const expected),
+            bit_cast::<usize, _>(&raw const actual),
             c"base::bit_cast<uint64_t>(expected) == base::bit_cast<uint64_t>(actual)"
         );
     } else {
@@ -2228,7 +2197,7 @@ pub unsafe fn run_f64x2_un_op_test(
     );
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f64>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         // Extreme values have larger errors so skip them for approximation tests.
@@ -2236,7 +2205,7 @@ pub unsafe fn run_f64x2_un_op_test(
             continue;
         }
         let expected: f64 = rt::known(expected_op)(x);
-        if !platform_can_represent::<f64>(expected) {
+        if !platform_can_represent(expected) {
             continue;
         }
         CommonWasmRunner::<i32, f64>::call(r as *mut CommonWasmRunner<i32, f64>, x);
@@ -2245,15 +2214,15 @@ pub unsafe fn run_f64x2_un_op_test(
             g,
         ));
         for i in 0..2i32 {
-            let actual_lane = *array::<f64, 2>::index_mut(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+            let actual_lane = lane!(&mut Simd128::to_f64x2(&raw const actual), i as usize);
             check_double_result(x, x, expected, actual_lane, exact);
         }
     }
     let mut d: usize = 0;
     while d < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<usize, f64>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
-            if !platform_can_represent::<f64>(x) {
+            let x = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
+            if !platform_can_represent(x) {
                 break 'next;
             }
             // Extreme values have larger errors so skip them for approximation tests.
@@ -2261,7 +2230,7 @@ pub unsafe fn run_f64x2_un_op_test(
                 break 'next;
             }
             let expected: f64 = rt::known(expected_op)(x);
-            if !platform_can_represent::<f64>(expected) {
+            if !platform_can_represent(expected) {
                 break 'next;
             }
             CommonWasmRunner::<i32, f64>::call(r as *mut CommonWasmRunner<i32, f64>, x);
@@ -2270,7 +2239,7 @@ pub unsafe fn run_f64x2_un_op_test(
                 g,
             ));
             for i in 0..2i32 {
-                let actual_lane = *array::<f64, 2>::index_mut(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+                let actual_lane = lane!(&mut Simd128::to_f64x2(&raw const actual), i as usize);
                 check_double_result(x, x, expected, actual_lane, exact);
             }
         }
@@ -2324,19 +2293,19 @@ pub unsafe fn run_f64x2_bin_op_test(
     );
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f64>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float64_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f64>(x) {
+            if !platform_can_represent(x) {
                 continue;
             }
             if should_skip_testing_constants_f64(opcode, x, y) {
                 continue;
             }
             let expected: f64 = rt::known(expected_op)(x, y);
-            if !platform_can_represent::<f64>(expected) {
+            if !platform_can_represent(expected) {
                 continue;
             }
             CommonWasmRunner2::<i32, f64, f64>::call(r as *mut CommonWasmRunner2<i32, f64, f64>, x, y);
@@ -2345,7 +2314,7 @@ pub unsafe fn run_f64x2_bin_op_test(
                 g,
             ));
             for i in 0..2i32 {
-                let actual_lane = *array::<f64, 2>::index_mut(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+                let actual_lane = lane!(&mut Simd128::to_f64x2(&raw const actual), i as usize);
                 // exact
                 check_double_result(x, y, expected, actual_lane, true);
             }
@@ -2354,16 +2323,16 @@ pub unsafe fn run_f64x2_bin_op_test(
     let mut d: usize = 0;
     while d < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<usize, f64>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
-            if !platform_can_represent::<f64>(x) {
+            let x = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
+            if !platform_can_represent(x) {
                 break 'next;
             }
             let mut j: usize = 0;
             while j < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
                 'next2: {
-                    let y = bit_cast::<usize, f64>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(j));
+                    let y = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(j));
                     let expected: f64 = rt::known(expected_op)(x, y);
-                    if !platform_can_represent::<f64>(expected) {
+                    if !platform_can_represent(expected) {
                         break 'next2;
                     }
                     if should_skip_testing_constants_f64(opcode, x, y) {
@@ -2375,8 +2344,7 @@ pub unsafe fn run_f64x2_bin_op_test(
                         g,
                     ));
                     for i in 0..2i32 {
-                        let actual_lane =
-                            *array::<f64, 2>::index_mut(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+                        let actual_lane = lane!(&mut Simd128::to_f64x2(&raw const actual), i as usize);
                         // exact
                         check_double_result(x, y, expected, actual_lane, true);
                     }
@@ -2446,16 +2414,16 @@ pub unsafe fn run_f64x2_compare_op_test(
     );
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f64>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float64_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f64>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             let diff = x - y; // Model comparison as subtraction.
-            if !platform_can_represent::<f64>(diff) {
+            if !platform_can_represent(diff) {
                 continue;
             }
             CommonWasmRunner2::<i32, f64, f64>::call(r as *mut CommonWasmRunner2<i32, f64, f64>, x, y);
@@ -2465,15 +2433,9 @@ pub unsafe fn run_f64x2_compare_op_test(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 g,
             ));
-            let _cmp = cmp_eq_impl_isize(
-                expected0,
-                *array::<isize, 2>::index_mut(&mut Simd128::to_i64x2(&raw const actual), 0),
-            );
+            let _cmp = cmp_eq_impl_isize(expected0, lane!(&mut Simd128::to_i64x2(&raw const actual), 0));
             rt::check!(_cmp, v8_fatal, c"expected0 == actual.to_i64x2()[0]");
-            let _cmp = cmp_eq_impl_isize(
-                expected1,
-                *array::<isize, 2>::index_mut(&mut Simd128::to_i64x2(&raw const actual), 1),
-            );
+            let _cmp = cmp_eq_impl_isize(expected1, lane!(&mut Simd128::to_i64x2(&raw const actual), 1));
             rt::check!(_cmp, v8_fatal, c"expected1 == actual.to_i64x2()[1]");
         }
     }
@@ -2593,22 +2555,22 @@ where
         let range_2 = <ValueHelper as GetVector<T>>::get_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..16i32 {
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 16) as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 32) as isize),
                     y,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 48) as isize),
                     y,
@@ -2714,8 +2676,8 @@ pub unsafe fn run_i16x16_un_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     }
     let range = ValueHelper::int16_vector();
     for x in rt::values(range.begin(), range.end()) {
-        TestingModuleBuilder::write_memory::<i16>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-        TestingModuleBuilder::write_memory::<i16>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(10), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(10), x);
         CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
         let expected: i16 = rt::known(expected_op)(x);
         let _cmp = cmp_eq_impl_i16(expected, *memory.add(17));
@@ -2838,22 +2800,22 @@ where
         let range_2 = <ValueHelper as GetVector<T>>::get_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..8i32 {
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 8) as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 16) as isize),
                     y,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 24) as isize),
                     y,
@@ -2995,19 +2957,15 @@ pub unsafe fn run_i16x16_shift_op_revec_test(opcode: WasmOpcode, expected_op: Op
                     ]),
                 );
             }
-            TestingModuleBuilder::write_memory::<i32>(
+            TestingModuleBuilder::write_memory(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.add(32) as *mut i32,
                 shift,
             );
             let range = ValueHelper::int16_vector();
             for x in rt::values(range.begin(), range.end()) {
-                TestingModuleBuilder::write_memory::<i16>(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.add(1),
-                    x,
-                );
-                TestingModuleBuilder::write_memory::<i16>(
+                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.add(10),
                     x,
@@ -3113,8 +3071,8 @@ pub unsafe fn run_i32x8_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
     }
     let range = ValueHelper::int32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        TestingModuleBuilder::write_memory::<i32>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-        TestingModuleBuilder::write_memory::<i32>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
         CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
         let expected: i32 = rt::known(expected_op)(x);
         check_eq!(expected, *memory.add(9), c"expected == memory[9]");
@@ -3235,22 +3193,22 @@ where
         let range_2 = <ValueHelper as GetVector<T>>::get_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..4i32 {
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 4) as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 8) as isize),
                     y,
                 );
-                TestingModuleBuilder::write_memory::<T>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 12) as isize),
                     y,
@@ -3392,23 +3350,15 @@ pub unsafe fn run_i32x8_shift_op_revec_test(opcode: WasmOpcode, expected_op: Opt
                     ]),
                 );
             }
-            TestingModuleBuilder::write_memory::<i32>(
+            TestingModuleBuilder::write_memory(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.add(16),
                 shift,
             );
             let range = ValueHelper::int32_vector();
             for x in rt::values(range.begin(), range.end()) {
-                TestingModuleBuilder::write_memory::<i32>(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.add(1),
-                    x,
-                );
-                TestingModuleBuilder::write_memory::<i32>(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.add(6),
-                    x,
-                );
+                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
+                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
                 CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
                 // Shift twice
                 let expected: i32 = rt::known(expected_op)(rt::known(expected_op)(x, shift), shift);
@@ -3529,22 +3479,22 @@ pub unsafe fn run_i64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
         let range_2 = ValueHelper::int64_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..2i32 {
-                TestingModuleBuilder::write_memory::<isize>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<isize>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 2) as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<isize>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 4) as isize),
                     y,
                 );
-                TestingModuleBuilder::write_memory::<isize>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 6) as isize),
                     y,
@@ -3686,23 +3636,15 @@ pub unsafe fn run_i64x4_shift_op_revec_test(opcode: WasmOpcode, expected_op: Opt
                     ]),
                 );
             }
-            TestingModuleBuilder::write_memory::<i32>(
+            TestingModuleBuilder::write_memory(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.add(8) as *mut i32,
                 shift,
             );
             let range = ValueHelper::int64_vector();
             for x in rt::values(range.begin(), range.end()) {
-                TestingModuleBuilder::write_memory::<isize>(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.add(0),
-                    x,
-                );
-                TestingModuleBuilder::write_memory::<isize>(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.add(3),
-                    x,
-                );
+                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), x);
+                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(3), x);
                 CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
                 // Shift twice
                 let expected: isize = rt::known(expected_op)(rt::known(expected_op)(x, shift), shift);
@@ -3804,15 +3746,15 @@ pub unsafe fn run_f32x8_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
     }
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let expected: f32 = rt::known(expected_op)(x);
-        if !platform_can_represent::<f32>(expected) {
+        if !platform_can_represent(expected) {
             continue;
         }
-        TestingModuleBuilder::write_memory::<f32>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-        TestingModuleBuilder::write_memory::<f32>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
         CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
         check_float_result(x, x, expected, *memory.add(9), true);
         check_float_result(x, x, expected, *memory.add(14), true);
@@ -3820,24 +3762,16 @@ pub unsafe fn run_f32x8_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
     let mut f: usize = 0;
     while f < rt::len(NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<u32, f32>((NAN_TEST_ARRAY.p() as *const u32).add(f));
-            if !platform_can_represent::<f32>(x) {
+            let x = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(f));
+            if !platform_can_represent(x) {
                 break 'next;
             }
             let expected: f32 = rt::known(expected_op)(x);
-            if !platform_can_represent::<f32>(expected) {
+            if !platform_can_represent(expected) {
                 break 'next;
             }
-            TestingModuleBuilder::write_memory::<f32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(1),
-                x,
-            );
-            TestingModuleBuilder::write_memory::<f32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(6),
-                x,
-            );
+            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
+            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
             CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
             check_float_result(x, x, expected, *memory.add(9), true);
             check_float_result(x, x, expected, *memory.add(14), true);
@@ -3952,38 +3886,38 @@ pub unsafe fn run_f32x8_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     }
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float32_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f32>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             if should_skip_testing_constants_f32(opcode, x, y) {
                 continue;
             }
             let expected: f32 = rt::known(expected_op)(x, y);
-            if !platform_can_represent::<f32>(expected) {
+            if !platform_can_represent(expected) {
                 continue;
             }
             for i in 0..4i32 {
-                TestingModuleBuilder::write_memory::<f32>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<f32>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 4) as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<f32>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 8) as isize),
                     y,
                 );
-                TestingModuleBuilder::write_memory::<f32>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 12) as isize),
                     y,
@@ -4001,41 +3935,41 @@ pub unsafe fn run_f32x8_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     let mut f: usize = 0;
     while f < rt::len(NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<u32, f32>((NAN_TEST_ARRAY.p() as *const u32).add(f));
-            if !platform_can_represent::<f32>(x) {
+            let x = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(f));
+            if !platform_can_represent(x) {
                 break 'next;
             }
             let mut j: usize = 0;
             while j < rt::len(NAN_TEST_ARRAY.p()) {
                 'next2: {
-                    let y = bit_cast::<u32, f32>((NAN_TEST_ARRAY.p() as *const u32).add(j));
-                    if !platform_can_represent::<f32>(y) {
+                    let y = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(j));
+                    if !platform_can_represent(y) {
                         break 'next2;
                     }
                     if should_skip_testing_constants_f32(opcode, x, y) {
                         break 'next2;
                     }
                     let expected: f32 = rt::known(expected_op)(x, y);
-                    if !platform_can_represent::<f32>(expected) {
+                    if !platform_can_represent(expected) {
                         break 'next2;
                     }
                     for i in 0..4i32 {
-                        TestingModuleBuilder::write_memory::<f32>(
+                        TestingModuleBuilder::write_memory(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset(i as isize),
                             x,
                         );
-                        TestingModuleBuilder::write_memory::<f32>(
+                        TestingModuleBuilder::write_memory(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset((i + 4) as isize),
                             x,
                         );
-                        TestingModuleBuilder::write_memory::<f32>(
+                        TestingModuleBuilder::write_memory(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset((i + 8) as isize),
                             y,
                         );
-                        TestingModuleBuilder::write_memory::<f32>(
+                        TestingModuleBuilder::write_memory(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset((i + 12) as isize),
                             y,
@@ -4162,26 +4096,26 @@ pub unsafe fn run_f32x8_compare_op_revec_test(opcode: WasmOpcode, expected_op: O
     }
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float32_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f32>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             let diff = x - y; // Model comparison as subtraction.
-            if !platform_can_represent::<f32>(diff) {
+            if !platform_can_represent(diff) {
                 continue;
             }
             let expected: i32 = rt::f32_to_i32(rt::known(expected_op)(x, y));
             for i in 0..8i32 {
-                TestingModuleBuilder::write_memory::<f32>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<f32>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 8) as isize),
                     y,
@@ -4284,15 +4218,15 @@ pub unsafe fn run_f64x4_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
     }
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f64>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let expected: f64 = rt::known(expected_op)(x);
-        if !platform_can_represent::<f64>(expected) {
+        if !platform_can_represent(expected) {
             continue;
         }
-        TestingModuleBuilder::write_memory::<f64>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), x);
-        TestingModuleBuilder::write_memory::<f64>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(3), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(3), x);
         CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
         check_double_result(x, x, expected, *memory.add(4), true);
         check_double_result(x, x, expected, *memory.add(7), true);
@@ -4300,24 +4234,16 @@ pub unsafe fn run_f64x4_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
     let mut d: usize = 0;
     while d < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<usize, f64>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
-            if !platform_can_represent::<f64>(x) {
+            let x = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
+            if !platform_can_represent(x) {
                 break 'next;
             }
             let expected: f64 = rt::known(expected_op)(x);
-            if !platform_can_represent::<f64>(expected) {
+            if !platform_can_represent(expected) {
                 break 'next;
             }
-            TestingModuleBuilder::write_memory::<f64>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(0),
-                x,
-            );
-            TestingModuleBuilder::write_memory::<f64>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(3),
-                x,
-            );
+            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), x);
+            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(3), x);
             CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
             check_double_result(x, x, expected, *memory.add(4), true);
             check_double_result(x, x, expected, *memory.add(7), true);
@@ -4432,38 +4358,38 @@ pub unsafe fn run_f64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     }
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f64>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float64_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f64>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             if should_skip_testing_constants_f64(opcode, x, y) {
                 continue;
             }
             let expected: f64 = rt::known(expected_op)(x, y);
-            if !platform_can_represent::<f64>(expected) {
+            if !platform_can_represent(expected) {
                 continue;
             }
             for i in 0..2i32 {
-                TestingModuleBuilder::write_memory::<f64>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<f64>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 2) as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<f64>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 4) as isize),
                     y,
                 );
-                TestingModuleBuilder::write_memory::<f64>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 6) as isize),
                     y,
@@ -4481,41 +4407,41 @@ pub unsafe fn run_f64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     let mut f: usize = 0;
     while f < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<usize, f64>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(f));
-            if !platform_can_represent::<f64>(x) {
+            let x = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(f));
+            if !platform_can_represent(x) {
                 break 'next;
             }
             let mut j: usize = 0;
             while j < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
                 'next2: {
-                    let y = bit_cast::<usize, f64>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(j));
-                    if !platform_can_represent::<f64>(y) {
+                    let y = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(j));
+                    if !platform_can_represent(y) {
                         break 'next2;
                     }
                     if should_skip_testing_constants_f64(opcode, x, y) {
                         break 'next2;
                     }
                     let expected: f64 = rt::known(expected_op)(x, y);
-                    if !platform_can_represent::<f64>(expected) {
+                    if !platform_can_represent(expected) {
                         break 'next2;
                     }
                     for i in 0..2i32 {
-                        TestingModuleBuilder::write_memory::<f64>(
+                        TestingModuleBuilder::write_memory(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset(i as isize),
                             x,
                         );
-                        TestingModuleBuilder::write_memory::<f64>(
+                        TestingModuleBuilder::write_memory(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset((i + 2) as isize),
                             x,
                         );
-                        TestingModuleBuilder::write_memory::<f64>(
+                        TestingModuleBuilder::write_memory(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset((i + 4) as isize),
                             y,
                         );
-                        TestingModuleBuilder::write_memory::<f64>(
+                        TestingModuleBuilder::write_memory(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                             memory.offset((i + 6) as isize),
                             y,
@@ -4642,25 +4568,25 @@ pub unsafe fn run_f64x4_compare_op_revec_test(opcode: WasmOpcode, expected_op: O
     }
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f64>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         let range_2 = ValueHelper::float64_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            if !platform_can_represent::<f64>(y) {
+            if !platform_can_represent(y) {
                 continue;
             }
             let diff = x - y; // Model comparison as subtraction.
-            if !platform_can_represent::<f64>(diff) {
+            if !platform_can_represent(diff) {
                 continue;
             }
             for i in 0..4i32 {
-                TestingModuleBuilder::write_memory::<f64>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<f64>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset((i + 4) as isize),
                     y,
@@ -4765,8 +4691,8 @@ pub unsafe fn run_i8x32_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
     }
     let range = ValueHelper::int8_vector();
     for x in rt::values(range.begin(), range.end()) {
-        TestingModuleBuilder::write_memory::<i8>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-        TestingModuleBuilder::write_memory::<i8>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(18), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
+        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(18), x);
         CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
         let expected: i8 = rt::known(expected_op)(x);
         let _cmp = cmp_eq_impl_i8_i8(expected, *memory.add(33));
@@ -4851,7 +4777,7 @@ pub unsafe fn run_i32x8_convert_f32x8_revec_test_i32(
     let is_unsigned = false;
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         check_eq!(1, CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x), c"1 == r.Call(x)");
@@ -4937,7 +4863,7 @@ pub unsafe fn run_i32x8_convert_f32x8_revec_test_u32(
     let is_unsigned = true;
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        if !platform_can_represent::<f32>(x) {
+        if !platform_can_represent(x) {
             continue;
         }
         check_eq!(1, CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x), c"1 == r.Call(x)");
@@ -5458,7 +5384,7 @@ pub unsafe fn run_int_extension_revec_test_u8(opcode_low: WasmOpcode, opcode_hig
         );
         let expected_value = x as u16;
         for i in 0..(64 / size_of::<u16>()) as i32 {
-            let _cmp = cmp_eq_impl_7(expected_value, *memory.offset(i as isize));
+            let _cmp = cmp_eq_impl_11(expected_value, *memory.offset(i as isize));
             rt::check!(_cmp, v8_fatal, c"expected_value == memory[i]");
         }
     }
@@ -5800,44 +5726,44 @@ where
         let range_2 = <ValueHelper as GetVector<S>>::get_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..lanes {
-                TestingModuleBuilder::write_memory::<S>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(i as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<S>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + lanes) as isize),
+                    memory.offset(i.wrapping_add(lanes) as isize),
                     x,
                 );
-                TestingModuleBuilder::write_memory::<S>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + (SIMD128_SIZE as usize / size_of::<S>()) as u32 * 2) as isize),
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 2) as isize),
                     y,
                 );
-                TestingModuleBuilder::write_memory::<S>(
+                TestingModuleBuilder::write_memory(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + (SIMD128_SIZE as usize / size_of::<S>()) as u32 * 3) as isize),
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 3) as isize),
                     y,
                 );
             }
             CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
-            let expected_x = saturated_cast::<S, T, { SATURATE_FAST_OP_IS_SUPPORTED_2 }, SaturateFastOp<T, S>, U>(x);
-            let expected_y = saturated_cast::<S, T, { SATURATE_FAST_OP_IS_SUPPORTED_2 }, SaturateFastOp<T, S>, U>(y);
+            let expected_x = saturated_cast::<T, _, { SATURATE_FAST_OP_IS_SUPPORTED_2 }, SaturateFastOp<T, S>, U>(x);
+            let expected_y = saturated_cast::<T, _, { SATURATE_FAST_OP_IS_SUPPORTED_2 }, SaturateFastOp<T, S>, U>(y);
             let output = memory.offset(((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 4) as isize) as *mut T;
             for i in 0..lanes {
                 let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected_x, *output.offset(i as isize));
                 rt::check!(_cmp, v8_fatal, c"expected_x == output[i]");
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected_y, *output.offset((i + lanes) as isize));
+                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected_y, *output.offset(i.wrapping_add(lanes) as isize));
                 rt::check!(_cmp, v8_fatal, c"expected_y == output[i + lanes]");
                 let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(
                     expected_x,
-                    *output.offset((i + (SIMD128_SIZE as usize / size_of::<S>()) as u32 * 2) as isize),
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 2) as isize),
                 );
                 rt::check!(_cmp, v8_fatal, c"expected_x == output[i + lanes * 2]");
                 let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(
                     expected_y,
-                    *output.offset((i + (SIMD128_SIZE as usize / size_of::<S>()) as u32 * 3) as isize),
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 3) as isize),
                 );
                 rt::check!(_cmp, v8_fatal, c"expected_y == output[i + lanes * 3]");
             }

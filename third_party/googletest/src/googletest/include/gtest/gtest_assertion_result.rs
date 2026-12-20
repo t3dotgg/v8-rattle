@@ -42,7 +42,9 @@ use crate::lib::ostream::ostream;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string::{string, wstring};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
+#[cfg(not(feature = "libv8.so"))]
+use std::ptr;
 
 #[cfg(feature = "testing")]
 #[repr(C)]
@@ -74,29 +76,32 @@ impl AssertionResult {
     #[inline]
     pub unsafe fn new<T: Copy>(success: *mut T) -> Self
     where
-        T: ToBool,
+        T: ToBool_2,
     {
-        Self { success: <T as ToBool>::to_bool(success), message: unique_ptr::<string, default_delete<string>>::new() }
+        Self { success: <T as ToBool_2>::to_bool(success), message: unique_ptr::new() }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn from_unique_ptr_ref<T: Copy>(success: unique_ptr<T, default_delete<T>>) -> Self {
-        Self { success: success.to_bool(), message: unique_ptr::<string, default_delete<string>>::new() }
+    pub unsafe fn new_2<T: Copy>(success: T) -> Self
+    where
+        T: ToBool,
+    {
+        Self { success: <T as ToBool>::to_bool(success), message: unique_ptr::new() }
     }
 
     /// Similar to the mutable overload, but for cases where mutability is
     /// unnecessary or problematic (e.g., bitfields).
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new_2<T: Copy>(success: *mut T) -> Self {
-        Self { success: !success.is_null(), message: unique_ptr::<string, default_delete<string>>::new() }
+    pub unsafe fn new_3<T: Copy>(success: *mut T) -> Self {
+        Self { success: !success.is_null(), message: unique_ptr::new() }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn from_ptr<T: Copy>(success: *const T) -> Self {
-        Self { success: !success.is_null(), message: unique_ptr::<string, default_delete<string>>::new() }
+        Self { success: !success.is_null(), message: unique_ptr::new() }
     }
 
     /// Streams a custom failure message into this object.
@@ -116,12 +121,12 @@ impl AssertionResult {
     #[inline]
     pub unsafe fn shl_2<T: Copy>(this: *mut Self, value: *const T) -> *mut Self
     where
-        *mut ostream: PrintOpcode<*const T>,
+        *mut ostream: OpShl<*const T>,
     {
         {
             rt::temp!(t, Message);
             Message::construct(t.p());
-            Self::append_message(this, Message::shl_2::<*const T>(t.live(), value));
+            Self::append_message(this, Message::shl_2(t.live(), value));
         }
         this
     }
@@ -137,8 +142,8 @@ impl AssertionResult {
     /// object, returns an empty string.
     #[inline]
     pub unsafe fn message(this: *const Self) -> *const i8 {
-        if !eq_unique_ptr::<string, default_delete<string>>((*this).message, std::ptr::null_mut::<rt::c_void>()) {
-            string::c_str((*this).message.arrow())
+        if !eq_unique_ptr((*this).message, ptr::null_mut()) {
+            string::c_str_i8((*this).message.arrow())
         } else {
             rt::EMPTY.as_ptr()
         }
@@ -151,17 +156,17 @@ impl AssertionResult {
     /// Appends the contents of message to message.
     #[inline]
     pub unsafe fn append_message(this: *mut Self, a_message: *const Message) {
-        if eq_unique_ptr::<string, default_delete<string>>((*this).message, std::ptr::null_mut::<rt::c_void>()) {
-            unique_ptr::<string, default_delete<string>>::assign_move_unique_ptr(
+        if eq_unique_ptr((*this).message, ptr::null_mut()) {
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).message,
-                &mut rt::scoped(make_unique::<string, unique_ptr<string, default_delete<string>>>(string::new())).0,
+                &mut rt::scoped(make_unique::<_, unique_ptr<string, default_delete<string>>>(string::new())).0,
             );
         }
         {
             rt::temp!(t, string);
             string::append_i8(
                 (*this).message.arrow(),
-                string::c_str({
+                string::c_str_i8({
                     Message::get_string(t.p(), a_message);
                     t.live()
                 }),
@@ -176,8 +181,12 @@ impl rt::Destroy for AssertionResult {
     unsafe fn destroy(this: *mut AssertionResult) { AssertionResult::destroy(this) }
 }
 
-pub trait ToBool: Sized {
+pub trait ToBool_2: Sized {
     unsafe fn to_bool(this: *const Self) -> bool;
+}
+
+pub trait ToBool: Sized {
+    unsafe fn to_bool(this: Self) -> bool;
 }
 
 #[cfg(feature = "testing")]

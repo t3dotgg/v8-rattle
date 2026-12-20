@@ -7,7 +7,6 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::optional::optional;
-use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::base::logging::{check_le, check_le_3, cmp_gt_impl_lhs_i32, fatal_no_security_impact, v8_fatal};
 use crate::src::base::strong_alias::{SafeHeapObjectSize, eq_2};
@@ -40,13 +39,12 @@ use crate::src::objects::hash_table::EphemeronHashTable;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::is_the_hole_object;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{
-    ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionTrustedObject, Weak,
+    Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionTrustedObject, Weak,
 };
 use crate::src::objects::tagged_field::{ForValue, ReleaseStoreNoWriteBarrier, TaggedMember, TaggedMemberTrustedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
@@ -54,16 +52,19 @@ use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{MaybeObject, Union, Union3};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable, get_read_only_roots};
 use rt::offset_of;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::code_stub_assembler::OffsetOfDataStart_2;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::transitions::TransitionArray;
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::MAX_INT};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedArrayBase<Derived, ElementT_, Super = FixedArrayBase> {
     pub base: Super,
-    pub _of: std::marker::PhantomData<(Derived, ElementT_)>,
+    pub _of: PhantomData<(Derived, ElementT_)>,
 }
 
 pub type TaggedArrayBaseProtectedFixedArray =
@@ -92,7 +93,7 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
     where
         Self: CapacityField_2,
     {
-        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const::<u32>(<Self as CapacityField_2>::capacity_field(this)))
+        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const(<Self as CapacityField_2>::capacity_field(this)))
     }
 
     #[inline]
@@ -108,7 +109,7 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
     where
         Self: CapacityField,
     {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             <Self as CapacityField>::capacity_field(this),
             value,
         );
@@ -138,20 +139,22 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
     where
         Derived: Objects<ElementT_, MainCage>,
     {
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        <TaggedMember<ElementT_>>::relaxed_load::<Tagged<ElementT_>>(
+        TaggedMember::relaxed_load(
             (<Derived as Objects<ElementT_, MainCage>>::objects(Self::derived(this)) as *const TaggedMember<ElementT_>)
                 .offset(index as isize),
         )
     }
 
     #[inline]
+    // DCHECK(is_in_bounds(index));
     pub unsafe fn get_with_acquire_load_tag<T: Copy>(this: *const Self, index: u32, p2: AcquireLoadTag) -> T
     where
         T: casting::New<usize>,
         Derived: Objects<ElementT_, MainCage>,
     {
-        <TaggedMember<ElementT_>>::acquire_load::<T>(
+        TaggedMember::acquire_load(
             (<Derived as Objects<ElementT_, MainCage>>::objects(Self::derived(this)) as *const TaggedMember<ElementT_>)
                 .offset(index as isize),
         )
@@ -169,6 +172,8 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
         WriteBarrier: ForValue<T, ElementT_>,
         Derived: Objects_2<ElementT_>,
     {
+        // DCHECK(!is_cow_array());
+        // DCHECK(is_in_bounds(index));
         <TaggedMember<ElementT_>>::release_store::<T>(
             (<Derived as Objects_2<ElementT_>>::objects(Self::derived_mut(this)) as *mut TaggedMember<ElementT_>)
                 .offset(index as isize),
@@ -195,6 +200,11 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
         if len == 0 {
             return;
         }
+        // DCHECK_GE(len, 0);
+        // DCHECK(dst->is_in_bounds(dst_index));
+        // DCHECK_LE(dst_index + len, dst->capacity().value());
+        // DCHECK(src->is_in_bounds(src_index));
+        // DCHECK_LE(src_index + len, src->capacity().value());
         let dst_slot = <T as New>::new(
             (<Derived as Objects_2<ElementT_>>::objects(dst.arrow()) as *mut TaggedMember<ElementT_>)
                 .offset(dst_index as isize)
@@ -258,6 +268,8 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
     {
         // Note 0-capacity is explicitly allowed since not all subtypes can be
         // assumed to have canonical 0-capacity instances.
+        // DCHECK_LE(capacity, kMaxCapacity);
+        // DCHECK(!no_gc_out->has_value());
         let xs = unchecked_cast_heap_object::<Tagged<Derived>>(FactoryBase::<Factory>::allocate_raw_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             Self::size_for(capacity as i32),
@@ -266,15 +278,16 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
             AllocationAlignment::TaggedAligned,
         ));
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(roots.object_at(RootIndex::from_raw(N)));
-        HeapObject::set_map_after_allocation::<Isolate>(
+        let map = cast::<Map, Object, _, Tagged<Map>>(roots.object_at(RootIndex::from_raw(N)));
+        // DCHECK(ReadOnlyHeap::Contains(map));
+        HeapObject::set_map_after_allocation(
             xs.arrow() as *mut HeapObject,
             isolate,
             map,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         Self::set_capacity(xs.arrow() as *mut Self, capacity);
-        handle::<Tagged<Derived>, Derived>(xs, isolate)
+        handle::<Derived, Tagged<Derived>>(xs, isolate)
     }
 
     pub unsafe fn allocate_local_isolate<const N: u16>(
@@ -290,6 +303,8 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
     {
         // Note 0-capacity is explicitly allowed since not all subtypes can be
         // assumed to have canonical 0-capacity instances.
+        // DCHECK_LE(capacity, kMaxCapacity);
+        // DCHECK(!no_gc_out->has_value());
         let xs = unchecked_cast_heap_object::<Tagged<Derived>>(FactoryBase::<LocalFactory>::allocate_raw_array(
             LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             Self::size_for(capacity as i32),
@@ -298,19 +313,21 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, Eleme
             AllocationAlignment::TaggedAligned,
         ));
         let roots = ReadOnlyRoots::from_local_isolate(isolate);
-        let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(roots.object_at(RootIndex::from_raw(N)));
-        HeapObject::set_map_after_allocation::<LocalIsolate>(
+        let map = cast::<Map, Object, _, Tagged<Map>>(roots.object_at(RootIndex::from_raw(N)));
+        // DCHECK(ReadOnlyHeap::Contains(map));
+        HeapObject::set_map_after_allocation(
             xs.arrow() as *mut HeapObject,
             isolate,
             map,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         Self::set_capacity(xs.arrow() as *mut Self, capacity);
-        handle_local_isolate::<Tagged<Derived>, Derived>(xs, isolate)
+        handle_local_isolate::<Derived, Tagged<Derived>>(xs, isolate)
     }
 
     #[inline]
     pub unsafe fn new_capacity_for_index(index: u32, old_capacity: u32) -> u32 {
+        // DCHECK_GE(index, old_capacity);
         // Note this is currently based on JSObject::new_elements_capacity.
         let mut capacity = old_capacity;
         loop {
@@ -375,9 +392,9 @@ impl TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject> {
         tag: RelaxedStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::relaxed_store::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(
+        // DCHECK(!is_cow_array());
+        // DCHECK(is_in_bounds(index));
+        TaggedMember::relaxed_store(
             (WeakArrayList::objects_mut(Self::derived_mut(this)) as *mut TaggedMember<MaybeObject>)
                 .offset(index as isize),
             Self::derived_mut(this) as *mut HeapObject,
@@ -394,6 +411,7 @@ impl TaggedArrayBase<RegExpMatchInfo, Smi> {
 
     #[inline]
     pub unsafe fn get(this: *const Self, index: u32) -> TaggedSmi {
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
         <TaggedMember<Smi>>::relaxed_load_smi(
             (RegExpMatchInfo::objects(Self::derived(this)) as *const TaggedMember<Smi>).offset(index as isize),
@@ -402,6 +420,8 @@ impl TaggedArrayBase<RegExpMatchInfo, Smi> {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, index: u32, value: TaggedSmi, mode: WriteBarrierMode) {
+        // DCHECK(!is_cow_array());
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
         <TaggedMember<Smi>>::relaxed_store_smi(
             (RegExpMatchInfo::objects_mut(Self::derived_mut(this)) as *mut TaggedMember<Smi>).offset(index as isize),
@@ -419,7 +439,7 @@ pub const ELEMENT_SIZE: i32 = TAGGED_SIZE;
 /// filler.
 pub const MAX_CAPACITY: u32 = MAX_FIXED_ARRAY_CAPACITY;
 
-rt::forward!(TaggedArrayBase<ArrayList, Object, HeapObject> as CapacityField: capacity_field(this: *mut Self) -> *mut u32 = TaggedArrayBase::<ArrayList, Object, HeapObject>::capacity_field_mut);
+rt::forward!(TaggedArrayBase<ArrayList, Object, HeapObject> as CapacityField: capacity_field(this: *mut Self) -> *mut u32 = Self::capacity_field_mut);
 
 impl<Derived: Copy, ElementT_: Copy> CapacityField for TaggedArrayBase<Derived, ElementT_> {
     #[inline(always)]
@@ -435,9 +455,9 @@ impl<Derived: Copy, ElementT_: Copy> CapacityField for TaggedArrayBase<Derived, 
     }
 }
 
-rt::forward!(TaggedArrayBase<ScriptContextTable, Context, HeapObject> as CapacityField: capacity_field(this: *mut Self) -> *mut u32 = TaggedArrayBase::<ScriptContextTable, Context, HeapObject>::capacity_field_mut);
-rt::forward!(TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject> as CapacityField: capacity_field(this: *mut Self) -> *mut u32 = TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::capacity_field_mut);
-rt::forward!(TaggedArrayBase<ArrayList, Object, HeapObject> as CapacityField_2: capacity_field(this: *const Self) -> *const u32 = TaggedArrayBase::<ArrayList, Object, HeapObject>::capacity_field);
+rt::forward!(TaggedArrayBase<ScriptContextTable, Context, HeapObject> as CapacityField: capacity_field(this: *mut Self) -> *mut u32 = Self::capacity_field_mut);
+rt::forward!(TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject> as CapacityField: capacity_field(this: *mut Self) -> *mut u32 = Self::capacity_field_mut);
+rt::forward!(TaggedArrayBase<ArrayList, Object, HeapObject> as CapacityField_2: capacity_field(this: *const Self) -> *const u32 = Self::capacity_field);
 
 impl<Derived: Copy, ElementT_: Copy> CapacityField_2 for TaggedArrayBase<Derived, ElementT_> {
     #[inline(always)]
@@ -453,7 +473,7 @@ impl<Derived: Copy, ElementT_: Copy> CapacityField_2 for TaggedArrayBase<Derived
     }
 }
 
-rt::forward!(TaggedArrayBase<ScriptContextTable, Context, HeapObject> as CapacityField_2: capacity_field(this: *const Self) -> *const u32 = TaggedArrayBase::<ScriptContextTable, Context, HeapObject>::capacity_field);
+rt::forward!(TaggedArrayBase<ScriptContextTable, Context, HeapObject> as CapacityField_2: capacity_field(this: *const Self) -> *const u32 = Self::capacity_field);
 
 pub trait CapacityField_2: Sized {
     unsafe fn capacity_field(this: *const Self) -> *const u32;
@@ -816,8 +836,9 @@ impl<Derived: Copy, Super: Copy> TaggedArrayBase<Derived, Object, Super> {
     where
         Derived: Objects<Object, MainCage>,
     {
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
+        TaggedMember::relaxed_load(
             (<Derived as Objects<Object, MainCage>>::objects(Self::derived(this)) as *const TaggedMember<Object>)
                 .offset(index as isize),
         )
@@ -828,8 +849,10 @@ impl<Derived: Copy, Super: Copy> TaggedArrayBase<Derived, Object, Super> {
     where
         Derived: Objects_2<Object>,
     {
+        // DCHECK(!is_cow_array());
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
+        TaggedMember::relaxed_store(
             (<Derived as Objects_2<Object>>::objects(Self::derived_mut(this)) as *mut TaggedMember<Object>)
                 .offset(index as isize),
             Self::derived_mut(this) as *mut HeapObject,
@@ -856,15 +879,15 @@ impl<Derived: Copy, Super: Copy> TaggedArrayBase<Derived, Object, Super> {
     {
         let old_capacity = *SafeHeapObjectSize::value_move(&mut Self::capacity(this));
         // Due to possible canonicalization.
-        let _cmp = cmp_gt_impl_lhs_i32::<u32>(new_capacity, 0);
+        let _cmp = cmp_gt_impl_lhs_i32(new_capacity, 0);
         rt::check!(_cmp, v8_fatal, c"new_capacity > 0");
         check_le_3!(new_capacity, old_capacity, c"new_capacity <= old_capacity");
         if new_capacity == old_capacity {
             return;
         }
-        Heap::right_trim_array::<Derived, { ELEMENT_SIZE }, TaggedArrayBase<Derived, Object, Super>>(
+        Heap::right_trim_array::<_, { ELEMENT_SIZE }, TaggedArrayBase<Derived, Object, Super>>(
             Isolate::heap_mut(isolate),
-            cast_ptr::<TaggedArrayBase<Derived, Object, Super>, Derived, Tagged<TaggedArrayBase<Derived, Object, Super>>>(
+            cast_ptr::<Derived, _, Tagged<TaggedArrayBase<Derived, Object, Super>>>(
                 this,
                 SourceLocation::current_if_debug(),
             ),
@@ -877,10 +900,9 @@ impl<Derived: Copy, Super: Copy> TaggedArrayBase<Derived, Object, Super> {
 impl TaggedArrayBaseProtectedFixedArray {
     #[inline]
     pub unsafe fn get(this: *const Self, index: u32) -> TaggedUnion<Union<Smi, TrustedObject>, TaggedObject> {
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember::<Union<Smi, TrustedObject>, TrustedSpaceCompressionScheme>::relaxed_load::<
-            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
-        >(
+        TaggedMember::relaxed_load(
             (ProtectedFixedArray::objects(Self::derived(this))
                 as *const TaggedMember<Union<Smi, TrustedObject>, TrustedSpaceCompressionScheme>)
                 .offset(index as isize),
@@ -894,10 +916,10 @@ impl TaggedArrayBaseProtectedFixedArray {
         value: TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
+        // DCHECK(!is_cow_array());
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember::<Union<Smi, TrustedObject>, TrustedSpaceCompressionScheme>::relaxed_store::<
-            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
-        >(
+        TaggedMember::relaxed_store(
             (ProtectedFixedArray::objects_mut(Self::derived_mut(this))
                 as *mut TaggedMember<Union<Smi, TrustedObject>, TrustedSpaceCompressionScheme>)
                 .offset(index as isize),
@@ -909,18 +931,14 @@ impl TaggedArrayBaseProtectedFixedArray {
 
     #[inline]
     pub unsafe fn set(this: *mut Self, index: u32, value: TaggedSmi) {
-        Self::set_value(
-            this,
-            index,
-            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged_smi(value),
-            WriteBarrierMode::SKIP_WRITE_BARRIER,
-        );
+        Self::set_value(this, index, TaggedUnion::from_tagged_smi(value), WriteBarrierMode::SKIP_WRITE_BARRIER);
     }
 }
 
 impl TaggedArrayBaseProtectedWeakFixedArray {
     #[inline]
     pub unsafe fn get(this: *const Self, index: u32) -> TaggedUnionTrustedObject {
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
         TaggedMemberTrustedObject::relaxed_load::<TaggedUnionTrustedObject>(
             (ProtectedWeakFixedArray::objects(Self::derived(this)) as *const TaggedMemberTrustedObject)
@@ -930,8 +948,10 @@ impl TaggedArrayBaseProtectedWeakFixedArray {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, index: u32, value: TaggedUnionTrustedObject, mode: WriteBarrierMode) {
+        // DCHECK(!is_cow_array());
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMemberTrustedObject::relaxed_store::<TaggedUnionTrustedObject>(
+        TaggedMemberTrustedObject::relaxed_store(
             (ProtectedWeakFixedArray::objects_mut(Self::derived_mut(this)) as *mut TaggedMemberTrustedObject)
                 .offset(index as isize),
             Self::derived_mut(this) as *mut HeapObject,
@@ -950,10 +970,9 @@ impl<Derived: Copy, Super: Copy> TaggedArrayBase<Derived, MaybeObject, Super> {
     where
         Derived: Objects<MaybeObject, MainCage>,
     {
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        <TaggedMember<MaybeObject>>::relaxed_load::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(
+        TaggedMember::relaxed_load(
             (<Derived as Objects<MaybeObject, MainCage>>::objects(Self::derived(this))
                 as *const TaggedMember<MaybeObject>)
                 .offset(index as isize),
@@ -969,10 +988,10 @@ impl<Derived: Copy, Super: Copy> TaggedArrayBase<Derived, MaybeObject, Super> {
     ) where
         Derived: Objects_2<MaybeObject>,
     {
+        // DCHECK(!is_cow_array());
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        <TaggedMember<MaybeObject>>::relaxed_store::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(
+        TaggedMember::relaxed_store(
             (<Derived as Objects_2<MaybeObject>>::objects(Self::derived_mut(this)) as *mut TaggedMember<MaybeObject>)
                 .offset(index as isize),
             Self::derived_mut(this) as *mut HeapObject,
@@ -984,8 +1003,9 @@ impl<Derived: Copy, Super: Copy> TaggedArrayBase<Derived, MaybeObject, Super> {
 
 impl TaggedArrayBase<FixedArray, Object> {
     #[inline]
+    // DCHECK(is_in_bounds(index));
     pub unsafe fn get_with_relaxed_load_tag(this: *const Self, index: u32, p2: RelaxedLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
+        TaggedMember::relaxed_load(
             (FixedArray::objects(Self::derived(this)) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
@@ -1005,6 +1025,11 @@ impl TaggedArrayBase<FixedArray, Object> {
         if len == 0 {
             return;
         }
+        // DCHECK_GE(len, 0);
+        // DCHECK(dst->is_in_bounds(dst_index));
+        // DCHECK_LE(dst_index + len, dst->ulength().value());
+        // DCHECK(src->is_in_bounds(src_index));
+        // DCHECK_LE(src_index + len, src->ulength().value());
         let dst_slot = CompressedObjectSlot::from_tagged_impl(
             (FixedArray::objects_mut(dst.arrow()) as *mut TaggedMember<Object>).offset(dst_index as isize)
                 as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
@@ -1024,8 +1049,10 @@ pub trait Objects_2<T>: Sized {
 impl TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell> {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, index: u32, value: Tagged<FeedbackCell>, mode: WriteBarrierMode) {
+        // DCHECK(!is_cow_array());
+        // DCHECK(is_in_bounds(index));
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        <TaggedMember<FeedbackCell>>::relaxed_store::<Tagged<FeedbackCell>>(
+        TaggedMember::relaxed_store(
             (ClosureFeedbackCellArray::objects_mut(Self::derived_mut(this)) as *mut TaggedMember<FeedbackCell>)
                 .offset(index as isize),
             Self::derived_mut(this) as *mut HeapObject,
@@ -1100,17 +1127,21 @@ impl FixedArray {
                 rt::va!(length),
             );
         } else if length == 0 {
-            return Handle::from_handle::<ReadOnly<Self>>(RootsTable::empty_fixed_array(Isolate::roots_table(isolate)));
+            return Handle::from_handle(RootsTable::empty_fixed_array(Isolate::roots_table(isolate)));
         }
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result =
-            cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate::<
-                { Self::MAP_ROOT_INDEX as u16 },
-            >(
-                isolate, length, &raw mut no_gc, allocation, hint
-            ));
+        let result = cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBase<Self, Object>>::allocate::<
+            { Self::MAP_ROOT_INDEX as u16 },
+        >(isolate, length, &raw mut no_gc, allocation, hint));
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.deref().arrow() as *const TaggedArrayBase<Self, Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(roots.undefined_value()), length as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, Object>
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
+            length as usize,
+        );
         result
     }
 
@@ -1127,19 +1158,21 @@ impl FixedArray {
                 rt::va!(length),
             );
         } else if length == 0 {
-            return Handle::from_handle::<ReadOnly<Self>>(RootsTable::empty_fixed_array(LocalIsolate::roots_table(
-                isolate,
-            )));
+            return Handle::from_handle(RootsTable::empty_fixed_array(LocalIsolate::roots_table(isolate)));
         }
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result =
-            cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate_local_isolate::<
-                { Self::MAP_ROOT_INDEX as u16 },
-            >(
-                isolate, length, &raw mut no_gc, allocation, hint
-            ));
+        let result = cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBase<Self, Object>>::allocate_local_isolate::<
+            { Self::MAP_ROOT_INDEX as u16 },
+        >(isolate, length, &raw mut no_gc, allocation, hint));
         let roots = ReadOnlyRoots::from_local_isolate(isolate);
-        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.deref().arrow() as *const TaggedArrayBase<Self, Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(roots.undefined_value()), length as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, Object>
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
+            length as usize,
+        );
         result
     }
 
@@ -1157,15 +1190,12 @@ impl FixedArray {
                 rt::va!(length),
             );
         } else if length == 0 {
-            return Handle::from_handle::<ReadOnly<Self>>(RootsTable::empty_fixed_array(Isolate::roots_table(isolate)));
+            return Handle::from_handle(RootsTable::empty_fixed_array(Isolate::roots_table(isolate)));
         }
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result =
-            cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate::<
-                { Self::MAP_ROOT_INDEX as u16 },
-            >(
-                isolate, length, &raw mut no_gc, allocation, hint
-            ));
+        let result = cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBase<Self, Object>>::allocate::<
+            { Self::MAP_ROOT_INDEX as u16 },
+        >(isolate, length, &raw mut no_gc, allocation, hint));
         let write_barrier: WriteBarrierMode = if matches!(allocation, AllocationType::Young) {
             WriteBarrierMode::SKIP_WRITE_BARRIER
         } else {
@@ -1193,6 +1223,7 @@ impl TrustedFixedArray {
     where
         TaggedArrayBase<Self, Object, TrustedFixedArrayBase>: Allocate<IsolateT, Self, { Self::MAP_ROOT_INDEX as u16 }>,
     {
+        // DCHECK(allocation == AllocationType::Trusted || allocation == AllocationType::SharedTrusted);
         if capacity > Self::MAX_LENGTH {
             fatal_no_security_impact(
                 c"Fatal JavaScript invalid size error %d (see crbug.com/1201626)".as_ptr(),
@@ -1205,30 +1236,19 @@ impl TrustedFixedArray {
         // The same is true for the other trusted-space arrays below.
 
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result = trusted_cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<
-            Self,
-            Object,
-            TrustedFixedArrayBase,
-        > as Allocate<
-            IsolateT,
-            Self,
-            { Self::MAP_ROOT_INDEX as u16 },
-        >>::allocate(
-            isolate,
-            capacity,
-            &raw mut no_gc,
-            allocation,
-            AllocationHint::new(),
-        ));
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            TaggedArrayBase::<Self, Object, TrustedFixedArrayBase>::raw_field_of_first_element::<
-                CompressedObjectSlot,
-                MainCage,
-            >(result.deref().arrow() as *const TaggedArrayBase<Self, Object, TrustedFixedArrayBase>)
+        let result = trusted_cast::<Self, Self, _, Handle<Self>>(
+            <TaggedArrayBase<Self, Object, TrustedFixedArrayBase> as Allocate<
+                IsolateT,
+                Self,
+                { Self::MAP_ROOT_INDEX as u16 },
+            >>::allocate(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()),
+        );
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, Object, TrustedFixedArrayBase>
+            )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Smi::zero(),
-            ),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
             capacity as usize,
         );
         result
@@ -1260,26 +1280,23 @@ impl ProtectedFixedArray {
             );
         }
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result =
-            trusted_cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBaseProtectedFixedArray as Allocate<
-                IsolateT,
-                Self,
-                { Self::MAP_ROOT_INDEX as u16 },
-            >>::allocate(
-                isolate,
-                capacity,
-                &raw mut no_gc,
-                AllocationType::Trusted,
-                AllocationHint::new(),
-            ));
-        memset_tagged_slot_base::<CompressedObjectSlot>(
+        let result = trusted_cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBaseProtectedFixedArray as Allocate<
+            IsolateT,
+            Self,
+            { Self::MAP_ROOT_INDEX as u16 },
+        >>::allocate(
+            isolate,
+            capacity,
+            &raw mut no_gc,
+            AllocationType::Trusted,
+            AllocationHint::new(),
+        ));
+        memset_tagged_slot_base(
             TaggedArrayBaseProtectedFixedArray::raw_field_of_first_element::<CompressedObjectSlot, TrustedCage>(
                 result.deref().arrow() as *const TaggedArrayBaseProtectedFixedArray,
             )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Smi::zero(),
-            ),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
             capacity as usize,
         );
         result
@@ -1330,7 +1347,7 @@ impl WeakArrayList {
 
     #[inline]
     pub unsafe fn capacity_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> SafeHeapObjectSize {
-        SafeHeapObjectSize::new(AsAtomic32::relaxed_load::<u32>(&raw const (*this).capacity))
+        SafeHeapObjectSize::new(AsAtomic32::relaxed_load(&raw const (*this).capacity))
     }
 
     /// The function returns an alias instead of uint32_t to incrementally convert
@@ -1406,9 +1423,9 @@ impl FixedArray {
     ) {
         <TaggedArrayBase<Self, Object>>::move_elements(
             isolate,
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             dst_index,
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             src_index,
             len,
             mode,
@@ -1431,7 +1448,7 @@ impl FixedArray {
     ) {
         <TaggedArrayBase<Self, Object>>::copy_elements::<CompressedObjectSlot>(
             isolate,
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             dst_index,
             src,
             src_index,
@@ -1449,10 +1466,9 @@ impl FixedArray {
         mode: WriteBarrierMode,
     ) -> Handle<Self> {
         let ys = Self::make_isolate(isolate, new_capacity, allocation, AllocationHint::new());
-        let elements_to_copy =
-            new_capacity.min(*SafeHeapObjectSize::value_move(&mut <TaggedArrayBase<Self, Object>>::capacity(
-                xs.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object>,
-            )));
+        let elements_to_copy = new_capacity.min(*SafeHeapObjectSize::value_move(&mut TaggedArrayBase::capacity(
+            xs.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object>,
+        )));
         <TaggedArrayBase<Self, Object>>::copy_elements::<CompressedObjectSlot>(
             isolate,
             ys.deref(),
@@ -1486,33 +1502,26 @@ impl WeakFixedArray {
     ) -> Handle<Self> {
         check_le!(capacity, c"capacity <= kMaxCapacity");
         if capacity == 0 {
-            return Handle::from_handle::<ReadOnly<Self>>(RootsTable::empty_weak_fixed_array(Isolate::roots_table(
-                isolate,
-            )));
+            return Handle::from_handle(RootsTable::empty_weak_fixed_array(Isolate::roots_table(isolate)));
         }
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result = cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, MaybeObject>>::allocate::<
-            { Self::MAP_ROOT_INDEX as u16 },
-        >(
-            isolate,
-            capacity,
-            &raw mut no_gc,
-            allocation,
-            AllocationHint::new(),
-        ));
+        let result =
+            cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBase<Self, MaybeObject>>::allocate::<
+                { Self::MAP_ROOT_INDEX as u16 },
+            >(
+                isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()
+            ));
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        memset_tagged_slot_base::<CompressedMaybeObjectSlot>(
-            <TaggedArrayBase<Self, MaybeObject>>::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
-                result.deref().arrow() as *const TaggedArrayBase<Self, MaybeObject>,
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, MaybeObject>
             )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
-                if initial_value.is_null() {
-                    TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base)
-                } else {
-                    initial_value.to_handle_checked().deref_object()
-                },
-            ),
+            TaggedUnion::from_tagged_object(if initial_value.is_null() {
+                TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base)
+            } else {
+                initial_value.to_handle_checked().deref_object()
+            }),
             capacity as usize,
         );
         result
@@ -1527,33 +1536,26 @@ impl WeakFixedArray {
     ) -> Handle<Self> {
         check_le!(capacity, c"capacity <= kMaxCapacity");
         if capacity == 0 {
-            return Handle::from_handle::<ReadOnly<Self>>(RootsTable::empty_weak_fixed_array(
-                LocalIsolate::roots_table(isolate),
-            ));
+            return Handle::from_handle(RootsTable::empty_weak_fixed_array(LocalIsolate::roots_table(isolate)));
         }
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result = cast::<Handle<Self>, Handle<Self>, Self, Self>(
-            <TaggedArrayBase<Self, MaybeObject>>::allocate_local_isolate::<{ Self::MAP_ROOT_INDEX as u16 }>(
-                isolate,
-                capacity,
-                &raw mut no_gc,
-                allocation,
-                AllocationHint::new(),
-            ),
-        );
+        let result =
+            cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBase<Self, MaybeObject>>::allocate_local_isolate::<
+                { Self::MAP_ROOT_INDEX as u16 },
+            >(
+                isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()
+            ));
         let roots = ReadOnlyRoots::from_local_isolate(isolate);
-        memset_tagged_slot_base::<CompressedMaybeObjectSlot>(
-            <TaggedArrayBase<Self, MaybeObject>>::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
-                result.deref().arrow() as *const TaggedArrayBase<Self, MaybeObject>,
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, MaybeObject>
             )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
-                if initial_value.is_null() {
-                    TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base)
-                } else {
-                    initial_value.to_handle_checked().deref_object()
-                },
-            ),
+            TaggedUnion::from_tagged_object(if initial_value.is_null() {
+                TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base)
+            } else {
+                initial_value.to_handle_checked().deref_object()
+            }),
             capacity as usize,
         );
         result
@@ -1569,29 +1571,25 @@ impl WeakHomomorphicFixedArray {
         initial_value: MaybeDirectHandle<Object>,
     ) -> Handle<Self> {
         check_le!(capacity, c"capacity <= kMaxCapacity");
+        // DCHECK_NE(capacity, 0);
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result = cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, MaybeObject>>::allocate::<
-            { Self::MAP_ROOT_INDEX as u16 },
-        >(
-            isolate,
-            capacity,
-            &raw mut no_gc,
-            allocation,
-            AllocationHint::new(),
-        ));
+        let result =
+            cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBase<Self, MaybeObject>>::allocate::<
+                { Self::MAP_ROOT_INDEX as u16 },
+            >(
+                isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()
+            ));
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        memset_tagged_slot_base::<CompressedMaybeObjectSlot>(
-            <TaggedArrayBase<Self, MaybeObject>>::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
-                result.deref().arrow() as *const TaggedArrayBase<Self, MaybeObject>,
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, MaybeObject>
             )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
-                if initial_value.is_null() {
-                    TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base)
-                } else {
-                    initial_value.to_handle_checked().deref_object()
-                },
-            ),
+            TaggedUnion::from_tagged_object(if initial_value.is_null() {
+                TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base)
+            } else {
+                initial_value.to_handle_checked().deref_object()
+            }),
             capacity as usize,
         );
         result
@@ -1612,30 +1610,22 @@ impl TrustedWeakFixedArray {
             );
         }
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result = trusted_cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<
-            Self,
-            MaybeObject,
-            TrustedFixedArrayBase,
-        > as Allocate<
-            IsolateT,
-            Self,
-            { Self::MAP_ROOT_INDEX as u16 },
-        >>::allocate(
-            isolate,
-            capacity,
-            &raw mut no_gc,
-            AllocationType::Trusted,
-            AllocationHint::new(),
-        ));
-        memset_tagged_slot_base::<CompressedMaybeObjectSlot>(
-            TaggedArrayBase::<Self, MaybeObject, TrustedFixedArrayBase>::raw_field_of_first_element::<
-                CompressedMaybeObjectSlot,
-                MainCage,
-            >(result.deref().arrow() as *const TaggedArrayBase<Self, MaybeObject, TrustedFixedArrayBase>)
+        let result =
+            trusted_cast::<Self, Self, _, Handle<Self>>(
+                <TaggedArrayBase<Self, MaybeObject, TrustedFixedArrayBase> as Allocate<
+                    IsolateT,
+                    Self,
+                    { Self::MAP_ROOT_INDEX as u16 },
+                >>::allocate(
+                    isolate, capacity, &raw mut no_gc, AllocationType::Trusted, AllocationHint::new()
+                ),
+            );
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, MaybeObject, TrustedFixedArrayBase>
+            )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Smi::zero(),
-            ),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
             capacity as usize,
         );
         result
@@ -1655,8 +1645,19 @@ impl ProtectedWeakFixedArray {
             );
         }
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result = trusted_cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBaseProtectedWeakFixedArray as Allocate<IsolateT, Self, { Self::MAP_ROOT_INDEX as u16 }>>::allocate(isolate, capacity, &raw mut no_gc, AllocationType::Trusted, AllocationHint::new()));
-        memset_tagged_slot_base::<CompressedMaybeObjectSlot>(TaggedArrayBaseProtectedWeakFixedArray::raw_field_of_first_element::<CompressedMaybeObjectSlot, TrustedCage>(result.deref().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(Smi::zero()), capacity as usize);
+        let result =
+            trusted_cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBaseProtectedWeakFixedArray as Allocate<
+                IsolateT,
+                Self,
+                { Self::MAP_ROOT_INDEX as u16 },
+            >>::allocate(
+                isolate,
+                capacity,
+                &raw mut no_gc,
+                AllocationType::Trusted,
+                AllocationHint::new(),
+            ));
+        memset_tagged_slot_base(TaggedArrayBaseProtectedWeakFixedArray::raw_field_of_first_element::<CompressedMaybeObjectSlot, TrustedCage>(result.deref().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray).base, TaggedUnion::from_tagged_smi(Smi::zero()), capacity as usize);
         result
     }
 }
@@ -1694,14 +1695,7 @@ impl WeakArrayList {
 
     #[inline]
     pub unsafe fn set(this: *mut Self, index: u32, value: TaggedSmi) {
-        Self::set_maybe_object(
-            this,
-            index,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                value,
-            ),
-            WriteBarrierMode::SKIP_WRITE_BARRIER,
-        );
+        Self::set_maybe_object(this, index, TaggedUnion::from_tagged_smi(value), WriteBarrierMode::SKIP_WRITE_BARRIER);
     }
 
     #[inline]
@@ -1716,7 +1710,7 @@ impl WeakArrayList {
     ) {
         TaggedArrayBase::<Self, MaybeObject, HeapObject>::copy_elements::<CompressedMaybeObjectSlot>(
             isolate,
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             dst_index,
             src,
             src_index,
@@ -1737,11 +1731,12 @@ impl WeakArrayListIterator {
                     (*this).index = v.wrapping_add(1);
                     v
                 });
+                rt::dcheck!(item.base.is_weak_or_cleared_weak());
                 if !item.base.is_cleared_weak() {
                     return item.base.get_heap_object_assume_weak_weak();
                 }
             }
-            (*this).array = <Tagged<WeakArrayList>>::new();
+            (*this).array = Tagged::new();
         }
         TaggedHeapObject::new()
     }
@@ -1749,6 +1744,7 @@ impl WeakArrayListIterator {
 
 impl ArrayList {
     #[inline]
+    // DCHECK_LE(length, MAX_INT);
     pub unsafe fn length(this: *const Self) -> i32 { (*this).length as i32 }
 
     /// The function returns an alias instead of uint32_t to force conversion at
@@ -1766,24 +1762,28 @@ impl ArrayList {
         if capacity == 0 {
             return DirectHandle::from_handle_read_only(RootsTable::empty_array_list(Isolate::roots_table(isolate)));
         }
+        // DCHECK_LE(capacity, kMaxCapacity);
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result =
-            DirectHandle::<Self>::from_handle(cast::<Handle<Self>, Handle<Self>, Self, Self>(TaggedArrayBase::<
-                Self,
-                Object,
-                HeapObject,
-            >::allocate::<
-                { Self::MAP_ROOT_INDEX as u16 },
-            >(
-                isolate,
-                capacity,
-                &raw mut no_gc,
-                allocation,
-                AllocationHint::new(),
-            )));
+            DirectHandle::from_handle(cast::<Self, Self, _, Handle<Self>>(
+                TaggedArrayBase::<Self, Object, HeapObject>::allocate::<{ Self::MAP_ROOT_INDEX as u16 }>(
+                    isolate,
+                    capacity,
+                    &raw mut no_gc,
+                    allocation,
+                    AllocationHint::new(),
+                ),
+            ));
         Self::set_length(result.arrow().arrow().arrow(), 0);
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        memset_tagged_slot_base::<CompressedObjectSlot>(TaggedArrayBase::<Self, Object, HeapObject>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object, HeapObject>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(roots.undefined_value()), capacity as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object, HeapObject>,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
+            capacity as usize,
+        );
         result
     }
 
@@ -1798,24 +1798,28 @@ impl ArrayList {
                 isolate,
             )));
         }
+        // DCHECK_LE(capacity, kMaxCapacity);
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result =
-            DirectHandle::<Self>::from_handle(cast::<Handle<Self>, Handle<Self>, Self, Self>(TaggedArrayBase::<
-                Self,
-                Object,
-                HeapObject,
-            >::allocate_local_isolate::<
-                { Self::MAP_ROOT_INDEX as u16 },
-            >(
-                isolate,
-                capacity,
-                &raw mut no_gc,
-                allocation,
-                AllocationHint::new(),
-            )));
+            DirectHandle::from_handle(cast::<Self, Self, _, Handle<Self>>(
+                TaggedArrayBase::<Self, Object, HeapObject>::allocate_local_isolate::<{ Self::MAP_ROOT_INDEX as u16 }>(
+                    isolate,
+                    capacity,
+                    &raw mut no_gc,
+                    allocation,
+                    AllocationHint::new(),
+                ),
+            ));
         Self::set_length(result.arrow().arrow().arrow(), 0);
         let roots = ReadOnlyRoots::from_local_isolate(isolate);
-        memset_tagged_slot_base::<CompressedObjectSlot>(TaggedArrayBase::<Self, Object, HeapObject>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object, HeapObject>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(roots.undefined_value()), capacity as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object, HeapObject>,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(roots.undefined_value()),
+            capacity as usize,
+        );
         result
     }
 }
@@ -1834,7 +1838,7 @@ impl FixedArray {
         ));
         if index >= len {
             let new_capacity = <TaggedArrayBase<Self, Object>>::new_capacity_for_index(index, len);
-            array = DirectHandle::<Self>::from_handle(cast::<Handle<Self>, Handle<Self>, Self, Self>(Self::resize(
+            array = DirectHandle::from_handle(cast::<Self, Self, _, Handle<Self>>(Self::resize(
                 isolate,
                 array,
                 new_capacity,
@@ -1854,9 +1858,9 @@ impl FixedArray {
         ));
         if index >= len {
             let new_capacity = <TaggedArrayBase<Self, Object>>::new_capacity_for_index(index, len);
-            array = cast::<Handle<Self>, Handle<Self>, Self, Self>(Self::resize(
+            array = cast::<Self, Self, _, Handle<Self>>(Self::resize(
                 isolate,
-                DirectHandle::<Self>::from_handle(array),
+                DirectHandle::from_handle(array),
                 new_capacity,
                 AllocationType::Young,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -1928,7 +1932,8 @@ impl FixedArray {
     }
 
     pub unsafe fn right_trim(this: *mut Self, isolate: *mut Isolate, new_capacity: u32) {
-        <TaggedArrayBase<Self, Object>>::right_trim(this as *mut TaggedArrayBase<Self, Object>, isolate, new_capacity);
+        // DCHECK_NE(map(), ReadOnlyRoots{isolate}.fixed_cow_array_map());
+        TaggedArrayBase::right_trim(this as *mut TaggedArrayBase<Self, Object>, isolate, new_capacity);
     }
 
     /// Right-trims the array, and canonicalizes length 0 to empty_fixed_array.
@@ -1969,6 +1974,7 @@ impl ArrayList {
         let length = *SafeHeapObjectSize::value_move(&mut Self::ulength(array.arrow().arrow().arrow()));
         let new_length = length.wrapping_add(1);
         array = Self::ensure_space(isolate, array, new_length, allocation);
+        // DCHECK_EQ(array->ulength().value(), length);
         TaggedArrayBase::<Self, Object, HeapObject>::set_value(
             array.arrow().arrow().arrow() as *mut TaggedArrayBase<Self, Object, HeapObject>,
             length,
@@ -1988,6 +1994,7 @@ impl ArrayList {
         let length = *SafeHeapObjectSize::value_move(&mut Self::ulength(array.arrow().arrow().arrow()));
         let new_length = length.wrapping_add(1);
         array = Self::ensure_space(isolate, array, new_length, allocation);
+        // DCHECK_EQ(array->ulength().value(), length);
         TaggedArrayBase::<Self, Object, HeapObject>::set_value(
             array.arrow().arrow().arrow() as *mut TaggedArrayBase<Self, Object, HeapObject>,
             length,
@@ -2008,6 +2015,7 @@ impl ArrayList {
         let length = *SafeHeapObjectSize::value_move(&mut Self::ulength(array.arrow().arrow().arrow()));
         let new_length = length.wrapping_add(2);
         array = Self::ensure_space(isolate, array, new_length, allocation);
+        // DCHECK_EQ(array->ulength().value(), length);
         TaggedArrayBase::<Self, Object, HeapObject>::set_value(
             array.arrow().arrow().arrow() as *mut TaggedArrayBase<Self, Object, HeapObject>,
             length,
@@ -2035,24 +2043,20 @@ impl ArrayList {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ));
         }
-        let result = DirectHandle::<FixedArray>::from_handle(FixedArray::make_isolate(
-            isolate,
-            length,
-            allocation,
-            AllocationHint::new(),
-        ));
+        let result =
+            DirectHandle::from_handle(FixedArray::make_isolate(isolate, length, allocation, AllocationHint::new()));
         let no_gc = DisallowGarbageCollection::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, result.arrow().arrow().arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
-        let dst_slot = <TaggedArrayBase<FixedArray, Object>>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
+        let dst_slot = TaggedArrayBase::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
             result.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
         );
-        let src_slot = TaggedArrayBase::<Self, Object, HeapObject>::raw_field_of_element_at::<
-            CompressedObjectSlot,
-            MainCage,
-        >(array.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object, HeapObject>, 0);
+        let src_slot = TaggedArrayBase::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
+            array.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object, HeapObject>,
+            0,
+        );
         Heap::copy_range_compressed_object_slot(
             Isolate::heap_mut(isolate),
             result.deref().base,
@@ -2067,11 +2071,7 @@ impl ArrayList {
     /// Right-trim the array.
     /// Invariant: 0 < new_length <= length()
     pub unsafe fn right_trim(this: *mut Self, isolate: *mut Isolate, new_capacity: u32) {
-        TaggedArrayBase::<Self, Object, HeapObject>::right_trim(
-            this as *mut TaggedArrayBase<Self, Object, HeapObject>,
-            isolate,
-            new_capacity,
-        );
+        TaggedArrayBase::right_trim(this as *mut TaggedArrayBase<Self, Object, HeapObject>, isolate, new_capacity);
         if new_capacity < *SafeHeapObjectSize::value_move(&mut Self::ulength(this)) {
             Self::set_length(this, new_capacity);
         }
@@ -2083,7 +2083,8 @@ impl ArrayList {
         length: u32,
         allocation: AllocationType,
     ) -> DirectHandle<Self> {
-        let old_capacity = *SafeHeapObjectSize::value_move(&mut TaggedArrayBase::<Self, Object, HeapObject>::capacity(
+        rt::dcheck!(0 < length);
+        let old_capacity = *SafeHeapObjectSize::value_move(&mut TaggedArrayBase::capacity(
             array.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Object, HeapObject>,
         ));
         if old_capacity >= length {
@@ -2174,6 +2175,7 @@ impl WeakArrayList {
             Self::compact(array.arrow().arrow().arrow(), isolate);
         }
         // Now append value to the array, there should always be enough space now.
+        // DCHECK_LT(array->length(), array->capacity());
         let raw = array.deref();
         // Reload length, allocation might have killed some weak refs.
         let index = *SafeHeapObjectSize::value_move(&mut Self::length(raw.arrow()));
@@ -2197,9 +2199,7 @@ impl WeakArrayList {
         Self::set_length(this, new_length);
     }
 
-    pub unsafe fn is_full(this: *const Self) -> bool {
-        eq_2::<HeapObjectSizeTag>(Self::length(this), Self::capacity(this))
-    }
+    pub unsafe fn is_full(this: *const Self) -> bool { eq_2(Self::length(this), Self::capacity(this)) }
 
     pub unsafe fn ensure_space(
         isolate: *mut Isolate,
@@ -2212,7 +2212,7 @@ impl WeakArrayList {
             let grow_by = Self::capacity_for_length(length).wrapping_sub(capacity);
             array = Factory::copy_weak_array_list_and_grow(
                 Isolate::factory(isolate),
-                DirectHandle::<Self>::from_handle(array),
+                DirectHandle::from_handle(array),
                 grow_by,
                 allocation,
             );
@@ -2246,6 +2246,7 @@ impl WeakArrayList {
 
     pub unsafe fn remove_one(this: *mut Self, value: MaybeObjectDirectHandle) -> bool {
         let len = *SafeHeapObjectSize::value_move(&mut Self::length(this));
+        rt::dcheck!(len <= MAX_INT as u32);
         let last_index = (len as i32).wrapping_sub(1);
         // Optimize for the most recently added element to be removed again.
         let cleared_value = maybe_object::cleared_value();
@@ -2263,7 +2264,12 @@ impl WeakArrayList {
                     Self::get(this, last_index as u32),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
-                Self::set_maybe_object(this, last_index as u32, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(cleared_value), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+                Self::set_maybe_object(
+                    this,
+                    last_index as u32,
+                    TaggedUnion::from_tagged_cleared_weak_value(cleared_value),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
                 Self::set_length(this, last_index as u32);
                 return true;
             }

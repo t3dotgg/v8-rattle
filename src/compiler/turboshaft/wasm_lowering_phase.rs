@@ -41,7 +41,7 @@ impl WasmLoweringPhase {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
                 PipelineData::broker(data),
-                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool()
+                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value()
             )
         );
         // Also run the MachineOptimizationReducer as it can help the late load

@@ -17,9 +17,8 @@ impl MessageHandler {
         api_exception_obj: Local<Value>,
     ) {
         let api_message_obj = Utils::message_to_local_object(message);
-        let error_level = Message::error_level(Local::<Message>::arrow(&raw const api_message_obj));
-        let global_listeners =
-            DirectHandle::<ArrayList>::from_handle(Factory::message_listeners(Isolate::factory(isolate)));
+        let error_level = Message::error_level(Local::arrow(&raw const api_message_obj));
+        let global_listeners = DirectHandle::from_handle(Factory::message_listeners(Isolate::factory(isolate)));
         let global_length =
             *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(global_listeners.arrow().arrow().arrow()));
         if global_length == 0 {
@@ -33,7 +32,7 @@ impl MessageHandler {
                 )) {
                     continue;
                 }
-                let listener = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(TaggedArrayBase::<
+                let listener = cast::<FixedArray, Object, _, Tagged<FixedArray>>(TaggedArrayBase::<
                     ArrayList,
                     Object,
                     HeapObject,
@@ -42,7 +41,7 @@ impl MessageHandler {
                     i,
                 ));
                 let callback_obj =
-                    cast::<TaggedObject, Tagged<Foreign>, Foreign, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    cast::<Foreign, Object, _, Tagged<Foreign>>(<TaggedArrayBase<FixedArray, Object>>::get(
                         listener.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         0,
                     ));

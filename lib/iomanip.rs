@@ -9,10 +9,11 @@
 //
 // From third_party/libc++/src/include/iomanip
 
+use std::marker::PhantomData;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::ostream::ostream;
 use crate::lib::string::CharTraitsI8;
-use crate::src::maglev::maglev_tracer::PrintIomT5;
+use crate::src::maglev::maglev_tracer::OpShl;
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::iomanip::__quoted_output;
 
@@ -60,9 +61,9 @@ pub unsafe fn print___iom_t5(__os: *mut ostream, __x: IomT5) -> *mut ostream {
     __os
 }
 
-impl PrintIomT5<IomT5, i8, CharTraitsI8> for *mut ostream {
+impl OpShl<IomT5, i8, CharTraitsI8> for *mut ostream {
     #[inline(always)]
-    unsafe fn print___iom_t5(__os: Self, __x: IomT5) -> Self { print___iom_t5(__os, __x) }
+    unsafe fn op_shl(__os: Self, __x: IomT5) -> Self { print___iom_t5(__os, __x) }
 }
 
 #[inline]
@@ -90,7 +91,7 @@ pub unsafe fn print___iom_t6(__os: *mut ostream, __x: IomT6) -> *mut ostream {
     __os
 }
 
-rt::forward!(*mut ostream as PrintIomT5<IomT6, i8, CharTraitsI8>: print___iom_t5(__os: Self, __x: IomT6) -> Self = print___iom_t6);
+rt::forward!(*mut ostream as OpShl<IomT6, i8, CharTraitsI8>: op_shl(__os: Self, __x: IomT6) -> Self = print___iom_t6);
 
 #[inline]
 pub unsafe fn setw(__n: i32) -> IomT6 { IomT6::new(__n) }
@@ -102,13 +103,13 @@ pub struct __quoted_output_proxy<_Traits> {
     pub __last: *const i8,
     pub __delim: i8,
     pub __escape: i8,
-    pub _of: std::marker::PhantomData<_Traits>,
+    pub _of: PhantomData<_Traits>,
 }
 
 impl<_Traits: Copy> __quoted_output_proxy<_Traits> {
     #[inline]
     pub unsafe fn new(__f: *const i8, __l: *const i8, __d: i8, __e: i8) -> Self {
-        Self { __first: __f, __last: __l, __delim: __d, __escape: __e, _of: std::marker::PhantomData }
+        Self { __first: __f, __last: __l, __delim: __d, __escape: __e, _of: PhantomData }
     }
 }
 

@@ -4,6 +4,7 @@
 //
 // From experimental/redline/commands/roundtrip_command.cc
 
+use std::ptr;
 use crate::experimental::redline::base::file_util::{
     base_name, file_exists, list_files, make_directories, read_file_to_string, write_string_to_file,
 };
@@ -21,8 +22,8 @@ use crate::experimental::redline::fast::printer::{PrintOptions, print};
 use crate::experimental::redline::fast::scope::{RenameScope, ScopeAnalysis, rename_all_bindings};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::imports::{__errno_location, fputs, getenv, join, mkdtemp, remove, rmdir, stderr, strerror};
-use crate::include::v8_maybe::{Destroy, New};
-use crate::lib::algorithm::shuffle_string;
+use crate::include::v8_maybe::{Dtor, New};
+use crate::lib::algorithm::{__unwrap_iter_impl, shuffle, sort};
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, atomic};
 use crate::lib::ctype::{isdigit, isspace};
 use crate::lib::initializer_list::initializer_list;
@@ -30,12 +31,13 @@ use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{allocator, default_delete, make_unique_2, unique_ptr};
 use crate::lib::mutex::mutex;
 use crate::lib::random::Mt19937_64;
-use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, eq, eq_str, string};
+use crate::lib::string::{
+    add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, eq, eq_str, string,
+};
 use crate::lib::string_view::string_view;
 use crate::lib::thread::thread;
 use crate::lib::type_traits::Call_2;
 use crate::lib::vector::vector;
-use crate::src::copies::lib::algorithm::sort_string;
 
 // "redline roundtrip": measures how faithfully the FAST frontend handles real
 // JavaScript. For every input file it answers, in this order:
@@ -155,9 +157,9 @@ pub struct Options {
 impl Options {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).dirs = vector::<string, allocator<string>>::new();
-        (*this).files = vector::<string, allocator<string>>::new();
-        (*this).suffix = string::with_s(c".js".as_ptr(), rt::zeroed!(allocator<i8>));
+        (*this).dirs = vector::new();
+        (*this).files = vector::new();
+        (*this).suffix = string::with_value(c".js".as_ptr(), rt::zeroed!(allocator<i8>));
         (*this).max_files = 0;
         (*this).sample = 0;
         (*this).seed = 1;
@@ -167,8 +169,8 @@ impl Options {
         (*this).rename_scope = RenameScope::Variables;
         (*this).v8_flags = string::new();
         (*this).d8 = string::new();
-        (*this).d8_args = vector::<string, allocator<string>>::new();
-        (*this).preload = vector::<string, allocator<string>>::new();
+        (*this).d8_args = vector::new();
+        (*this).preload = vector::new();
         (*this).files_base = string::new();
         (*this).timeout_ms = 10000;
         (*this).work_dir = string::new();
@@ -181,8 +183,8 @@ impl Options {
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).dirs = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*other).dirs);
-        (*this).files = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*other).files);
+        (*this).dirs = vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*other).dirs);
+        (*this).files = vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*other).files);
         (*this).suffix = string::new_copy(&raw const (*other).suffix);
         (*this).max_files = (*other).max_files;
         (*this).sample = (*other).sample;
@@ -193,8 +195,10 @@ impl Options {
         (*this).rename_scope = (*other).rename_scope;
         (*this).v8_flags = string::new_copy(&raw const (*other).v8_flags);
         (*this).d8 = string::new_copy(&raw const (*other).d8);
-        (*this).d8_args = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*other).d8_args);
-        (*this).preload = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*other).preload);
+        (*this).d8_args =
+            vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*other).d8_args);
+        (*this).preload =
+            vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*other).preload);
         (*this).files_base = string::new_copy(&raw const (*other).files_base);
         (*this).timeout_ms = (*other).timeout_ms;
         (*this).work_dir = string::new_copy(&raw const (*other).work_dir);
@@ -211,13 +215,13 @@ impl Options {
         string::destroy(&raw mut (*this).events_path);
         string::destroy(&raw mut (*this).work_dir);
         string::destroy(&raw mut (*this).files_base);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).preload);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).d8_args);
+        vector::destroy_2(&raw mut (*this).preload);
+        vector::destroy_2(&raw mut (*this).d8_args);
         string::destroy(&raw mut (*this).d8);
         string::destroy(&raw mut (*this).v8_flags);
         string::destroy(&raw mut (*this).suffix);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).files);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).dirs);
+        vector::destroy_2(&raw mut (*this).files);
+        vector::destroy_2(&raw mut (*this).dirs);
     }
 }
 
@@ -272,7 +276,7 @@ impl FileResult {
 }
 
 rt::forward!(FileResult as New: new() -> Self = Self::new);
-rt::forward!(FileResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(FileResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for FileResult {
     #[inline(always)]
@@ -298,19 +302,13 @@ pub struct TestMeta {
 impl TestMeta {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            flags: vector::<string, allocator<string>>::new(),
-            files: vector::<string, allocator<string>>::new(),
-            is_module: false,
-            only_strict: false,
-            raw: false,
-        }
+        Self { flags: vector::new(), files: vector::new(), is_module: false, only_strict: false, raw: false }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).files);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).flags);
+        vector::destroy_2(&raw mut (*this).files);
+        vector::destroy_2(&raw mut (*this).flags);
     }
 }
 
@@ -320,7 +318,7 @@ impl rt::Destroy for TestMeta {
 }
 
 pub unsafe fn split_whitespace(ret: *mut vector<string, allocator<string>>, text: string_view) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _out = rt::guard(ret);
     let mut i: usize = 0;
     while i < text.size() {
@@ -332,7 +330,7 @@ pub unsafe fn split_whitespace(ret: *mut vector<string, allocator<string>>, text
             i += 1;
         }
         if i > start {
-            vector::<string, allocator<string>>::emplace_back_17(
+            vector::<string, allocator<string>>::emplace_back_with_arg_7(
                 ret,
                 &mut text.substr_i8(start, i.wrapping_sub(start)),
             );
@@ -353,7 +351,7 @@ pub unsafe fn extract_meta(ret: *mut TestMeta, source: *const string, path: *con
         if end == usize::MAX {
             end = string::size(source);
         }
-        let mut line = string_view::with_s(string::data(source).add(pos), end.wrapping_sub(pos));
+        let mut line = string_view::with_value(string::data(source).add(pos), end.wrapping_sub(pos));
         pos = end.wrapping_add(1);
         let first = line.find_first_not_of(c" \t\r".as_ptr(), 0);
         if first == usize::MAX {
@@ -363,21 +361,15 @@ pub unsafe fn extract_meta(ret: *mut TestMeta, source: *const string, path: *con
         if line.starts_with_str_2(c"// Flags:".as_ptr()) {
             {
                 rt::object!(vector<string, allocator<string>>, range = split_whitespace(line.substr_i8(9, usize::MAX)));
-                for flag in rt::each(
-                    vector::<string, allocator<string>>::begin_mut(range).__i,
-                    vector::<string, allocator<string>>::end_mut(range).__i,
-                ) {
-                    vector::<string, allocator<string>>::push_back(&raw mut (*ret).flags, flag);
+                for flag in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                    vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut (*ret).flags, flag);
                 }
             }
         } else if line.starts_with_str_2(c"// Files:".as_ptr()) {
             {
                 rt::object!(vector<string, allocator<string>>, range = split_whitespace(line.substr_i8(9, usize::MAX)));
-                for file in rt::each(
-                    vector::<string, allocator<string>>::begin_mut(range).__i,
-                    vector::<string, allocator<string>>::end_mut(range).__i,
-                ) {
-                    vector::<string, allocator<string>>::push_back(&raw mut (*ret).files, file);
+                for file in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                    vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut (*ret).files, file);
                 }
             }
         } else if line.starts_with_str_2(c"// MODULE".as_ptr()) {
@@ -389,7 +381,7 @@ pub unsafe fn extract_meta(ret: *mut TestMeta, source: *const string, path: *con
     if fm_start != usize::MAX {
         let fm_end = string::find_str(source, c"---*/".as_ptr(), fm_start);
         if fm_end != usize::MAX {
-            let fm = string_view::with_s(string::data(source).add(fm_start), fm_end.wrapping_sub(fm_start));
+            let fm = string_view::with_value(string::data(source).add(fm_start), fm_end.wrapping_sub(fm_start));
             let flags_pos = fm.find_str_2(c"flags:".as_ptr(), 0);
             if flags_pos != usize::MAX {
                 let line_end = fm.find_i8(b'\n' as i8, flags_pos);
@@ -433,7 +425,7 @@ pub unsafe fn replace_all(text: *mut string, from: *const string, to: *const str
 /// of mjsunit's stack frames) by "<script>:L" / "<script> L" so that line
 /// numbers, which legitimately differ after printing, do not count.
 pub unsafe fn normalize_positions(text: *mut string) {
-    rt::scoped!(string, marker = string::with_s(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, marker = string::with_value(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>)));
     let mut pos: usize = 0;
     while {
         pos = string::find(text, &raw const marker, pos);
@@ -466,7 +458,7 @@ pub unsafe fn normalize_positions(text: *mut string) {
                 j = k;
             }
         }
-        string::replace_s(text, digits_start, j.wrapping_sub(digits_start), c"L".as_ptr());
+        string::replace_value(text, digits_start, j.wrapping_sub(digits_start), c"L".as_ptr());
         pos = digits_start.wrapping_add(1);
     }
 }
@@ -486,7 +478,7 @@ pub unsafe fn drop_source_echo_lines(ret: *mut string, text: *const string) {
         if end == usize::MAX {
             end = string::size(text);
         }
-        let line = string_view::with_s(string::data(text).add(pos), end.wrapping_sub(pos));
+        let line = string_view::with_value(string::data(text).add(pos), end.wrapping_sub(pos));
         pos = end.wrapping_add(1);
         if skip > 0 {
             skip -= 1;
@@ -509,8 +501,8 @@ pub unsafe fn drop_source_echo_lines(ret: *mut string, text: *const string) {
 }
 
 pub unsafe fn normalize_stdout(ret: *mut string, text: *mut string, path_a: *const string, path_b: *const string) {
-    replace_all(text, path_a, &rt::scoped(string::with_s(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>))).0);
-    replace_all(text, path_b, &rt::scoped(string::with_s(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+    replace_all(text, path_a, &rt::scoped(string::with_value(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+    replace_all(text, path_b, &rt::scoped(string::with_value(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>))).0);
     normalize_positions(text);
     drop_source_echo_lines(ret, text);
 }
@@ -518,8 +510,8 @@ pub unsafe fn normalize_stdout(ret: *mut string, text: *mut string, path_a: *con
 /// Keeps only the error lines of stderr: uncaught exception reports contain
 /// a source echo and a caret line that differ after printing.
 pub unsafe fn normalize_stderr(ret: *mut string, text: *mut string, path_a: *const string, path_b: *const string) {
-    replace_all(text, path_a, &rt::scoped(string::with_s(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>))).0);
-    replace_all(text, path_b, &rt::scoped(string::with_s(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+    replace_all(text, path_a, &rt::scoped(string::with_value(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+    replace_all(text, path_b, &rt::scoped(string::with_value(c"<script>".as_ptr(), rt::zeroed!(allocator<i8>))).0);
     normalize_positions(text);
     *ret = string::new();
     let _out = rt::guard(ret);
@@ -529,7 +521,7 @@ pub unsafe fn normalize_stderr(ret: *mut string, text: *mut string, path_a: *con
         if end == usize::MAX {
             end = string::size(text);
         }
-        let line = string_view::with_s(string::data_mut(text).add(pos), end.wrapping_sub(pos));
+        let line = string_view::with_value(string::data_mut_i8(text).add(pos), end.wrapping_sub(pos));
         pos = end.wrapping_add(1);
         if line.starts_with_str_2(c"    at ".as_ptr()) {
             continue;
@@ -593,7 +585,7 @@ impl RunSummary {
     #[inline]
     pub unsafe fn describe(ret: *mut string, this: *const Self) {
         if (*this).timed_out {
-            *ret = string::with_s(c"timeout".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"timeout".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if (*this).signal != 0 {
@@ -617,7 +609,7 @@ pub unsafe fn first_difference(ret: *mut string, a: *const string, b: *const str
     }
     let line_of = |ret: *mut string, s: *const string, p: usize| {
         let mut start = string::rfind_2(s, b'\n' as i8, if p == 0 { 0 } else { p - 1 });
-        start = if start == usize::MAX { 0 } else { start + 1 };
+        start = if start == usize::MAX { 0 } else { start.wrapping_add(1) };
         let end = string::find_2(s, b'\n' as i8, p);
         string::substr(ret, s, start, if end == usize::MAX { usize::MAX } else { end.wrapping_sub(start) });
         let _line = rt::guard(ret);
@@ -625,7 +617,7 @@ pub unsafe fn first_difference(ret: *mut string, a: *const string, b: *const str
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         string::substr(t.p(), ret, 0, 160);
@@ -643,7 +635,7 @@ pub unsafe fn first_difference(ret: *mut string, a: *const string, b: *const str
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         rt::temp!(t_4, string);
-        add_str_string(
+        add_string(
             t_3.p(),
             {
                 add_str(t_2.p(), c"original: ".as_ptr(), {
@@ -654,7 +646,7 @@ pub unsafe fn first_difference(ret: *mut string, a: *const string, b: *const str
             },
             c" | printed: ".as_ptr(),
         );
-        add(ret, t_3.live(), {
+        add_string_string(ret, t_3.live(), {
             line_of(t_4.p(), b, pos);
             t_4.live()
         });
@@ -682,20 +674,18 @@ impl Harness {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         JsonlWriter::destroy(&raw mut (*this).events);
-        vector::<FileResult, allocator<FileResult>>::destroy_2(&raw mut (*this).results);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).files);
+        vector::destroy_2(&raw mut (*this).results);
+        vector::destroy_2(&raw mut (*this).files);
         Options::destroy(&raw mut (*this).options);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, options: *const Options, files: *mut vector<string, allocator<string>>) {
         Options::construct_copy(&raw mut (*this).options, options);
-        (*this).files = vector::<string, allocator<string>>::new_move(files);
-        (*this).results = vector::<FileResult, allocator<FileResult>>::with_n(
-            vector::<string, allocator<string>>::size(&raw const (*this).files),
-        );
-        (*this).next = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).done = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).files = vector::new_move(files);
+        (*this).results = vector::with_n(vector::<string, allocator<string>>::size_string(&raw const (*this).files));
+        (*this).next = atomic::from_value(0);
+        (*this).done = atomic::from_value(0);
         (*this).mutex = mutex::new();
         (*this).events = JsonlWriter::new();
         (*this).stopwatch = Stopwatch::new();
@@ -730,26 +720,29 @@ impl Harness {
                 }
                 string::assign_move(
                     &raw mut (*this).options.work_dir,
-                    &mut rt::scoped(string::with_s(&raw mut tmpl as *const i8, rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(&raw mut tmpl as *const i8, rt::zeroed!(allocator<i8>))).0,
                 );
                 clean_work_dir = true;
             } else if !make_directories(&raw const (*this).options.work_dir, &raw mut error) {
-                redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+                redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
                 return false;
             }
         }
         if !string::empty(&raw const (*this).options.out_dir)
             && !make_directories(&raw const (*this).options.out_dir, &raw mut error)
         {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return false;
         }
         if (*this).options.v8_check && !initialize_v8(&raw const (*this).options.v8_flags, &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return false;
         }
-        let jobs =
-            (*this).options.jobs.min(vector::<string, allocator<string>>::size(&raw const (*this).files) as i32).max(1);
+        let jobs = (*this)
+            .options
+            .jobs
+            .min(vector::<string, allocator<string>>::size_string(&raw const (*this).files) as i32)
+            .max(1);
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
@@ -758,12 +751,12 @@ impl Harness {
                 *LOG.p(),
                 c"%zu files, %d workers, v8-check=%s, run=%s%s".as_ptr(),
                 rt::va!(
-                    vector::<string, allocator<string>>::size(&raw const (*this).files),
+                    vector::<string, allocator<string>>::size_string(&raw const (*this).files),
                     jobs,
                     if (*this).options.v8_check { c"yes".as_ptr() } else { c"no".as_ptr() },
                     if (*this).options.run { c"yes".as_ptr() } else { c"no".as_ptr() },
                     if (*this).options.run {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
                                 add_str_copy(t.p(), c" (".as_ptr(), &raw const (*this).options.d8);
@@ -771,7 +764,7 @@ impl Harness {
                             },
                             c")".as_ptr(),
                         );
-                        string::c_str(t_2.live())
+                        string::c_str_i8(t_2.live())
                     } else {
                         rt::EMPTY.as_ptr()
                     }
@@ -786,10 +779,7 @@ impl Harness {
                 &mut HarnessRunClosure { this_: this, i },
             );
         }
-        for thread in rt::each(
-            vector::<thread, allocator<thread>>::begin_mut(&raw mut threads).__i,
-            vector::<thread, allocator<thread>>::end_mut(&raw mut threads).__i,
-        ) {
+        for thread in rt::each(vector::begin_mut(&raw mut threads).__i, vector::end_mut(&raw mut threads).__i) {
             join(thread);
         }
         if clean_work_dir {
@@ -799,21 +789,21 @@ impl Harness {
                     string_printf(
                         t.p(),
                         c"%s/%d.a.js".as_ptr(),
-                        rt::va!(string::c_str(&raw const (*this).options.work_dir), i),
+                        rt::va!(string::c_str_i8(&raw const (*this).options.work_dir), i),
                     );
-                    remove(string::c_str(t.live()));
+                    remove(string::c_str_i8(t.live()));
                 }
                 {
                     rt::temp!(t, string);
                     string_printf(
                         t.p(),
                         c"%s/%d.b.js".as_ptr(),
-                        rt::va!(string::c_str(&raw const (*this).options.work_dir), i),
+                        rt::va!(string::c_str_i8(&raw const (*this).options.work_dir), i),
                     );
-                    remove(string::c_str(t.live()));
+                    remove(string::c_str_i8(t.live()));
                 }
             }
-            rmdir(string::c_str(&raw const (*this).options.work_dir));
+            rmdir(string::c_str_i8(&raw const (*this).options.work_dir));
         }
         JsonlWriter::flush(&raw mut (*this).events);
         true
@@ -838,21 +828,15 @@ impl Harness {
     pub unsafe fn worker(this: *mut Self, worker_id: i32) {
         rt::scoped!(unique_ptr<SyntaxChecker, default_delete<SyntaxChecker>>, checker = unique_ptr::<SyntaxChecker, default_delete<SyntaxChecker>>::new());
         if (*this).options.v8_check {
-            unique_ptr::<SyntaxChecker, default_delete<SyntaxChecker>>::assign_move_unique_ptr(
-                &raw mut checker,
-                &mut rt::scoped(make_unique_2::<SyntaxChecker>()).0,
-            );
+            unique_ptr::assign_move_unique_ptr(&raw mut checker, &mut rt::scoped(make_unique_2::<SyntaxChecker>()).0);
         }
         loop {
-            let index = AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).next.base, 1, MEMORY_ORDER_SEQ_CST);
-            if index >= vector::<string, allocator<string>>::size(&raw const (*this).files) {
+            let index = AtomicBaseTrue::fetch_add(&raw mut (*this).next.base, 1, MEMORY_ORDER_SEQ_CST);
+            if index >= vector::<string, allocator<string>>::size_string(&raw const (*this).files) {
                 break;
             }
             rt::object!(FileResult, result = Self::process_file(this, index, checker.get(), worker_id));
-            FileResult::assign(
-                vector::<FileResult, allocator<FileResult>>::index_mut(&raw mut (*this).results, index),
-                result,
-            );
+            FileResult::assign(vector::index_mut(&raw mut (*this).results, index), result);
             if JsonlWriter::is_open(&raw const (*this).events) {
                 rt::scoped!(JsonObject, record = JsonObject::new());
                 JsonObject::add_bool(
@@ -866,8 +850,8 @@ impl Harness {
                                                 JsonObject::add(
                                                     &raw mut record,
                                                     string_view::of(c"file"),
-                                                    string::to_string_view(
-                                                        vector::<string, allocator<string>>::index_mut(
+                                                    string::to_basic_string_view(
+                                                        vector::<string, allocator<string>>::index_mut_string(
                                                             &raw mut (*this).files,
                                                             index,
                                                         ),
@@ -878,7 +862,7 @@ impl Harness {
                                                     .offset((*result).verdict as isize),
                                             ),
                                             string_view::of(c"detail"),
-                                            string::to_string_view(&raw const (*result).detail),
+                                            string::to_basic_string_view(&raw const (*result).detail),
                                         ),
                                         string_view::of(c"bytes"),
                                         (*result).bytes,
@@ -900,8 +884,7 @@ impl Harness {
                 );
                 JsonlWriter::write(&raw mut (*this).events, &raw const record);
             }
-            let done =
-                AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).done.base, 1, MEMORY_ORDER_SEQ_CST).wrapping_add(1);
+            let done = AtomicBaseTrue::fetch_add(&raw mut (*this).done.base, 1, MEMORY_ORDER_SEQ_CST).wrapping_add(1);
             let now = Stopwatch::elapsed_us(&raw const (*this).stopwatch);
             rt::object!(lock = scoped_lock::construct(&raw mut (*this).mutex));
             if is_real_failure((*result).verdict) {
@@ -911,13 +894,16 @@ impl Harness {
                     c"%s: %s: %s".as_ptr(),
                     rt::va!(
                         *(VERDICT_NAMES.p() as *const *const i8).offset((*result).verdict as isize),
-                        string::c_str(vector::<string, allocator<string>>::index_mut(&raw mut (*this).files, index)),
-                        string::c_str(&raw const (*result).detail)
+                        string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(
+                            &raw mut (*this).files,
+                            index
+                        )),
+                        string::c_str_i8(&raw const (*result).detail)
                     ),
                 );
             }
             if now.wrapping_sub((*this).last_progress_us) > 5000000
-                || done == vector::<string, allocator<string>>::size(&raw const (*this).files)
+                || done == vector::<string, allocator<string>>::size_string(&raw const (*this).files)
             {
                 (*this).last_progress_us = now;
                 log(
@@ -926,7 +912,7 @@ impl Harness {
                     c"%zu/%zu files (%.0f s)".as_ptr(),
                     rt::va!(
                         done,
-                        vector::<string, allocator<string>>::size(&raw const (*this).files),
+                        vector::<string, allocator<string>>::size_string(&raw const (*this).files),
                         now as f64 / 1e6
                     ),
                 );
@@ -1013,20 +999,20 @@ impl Harness {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_copy_copy_str(t.p(), &raw const (*this).options.out_dir, c"/".as_ptr());
-            add(&raw mut base, t.live(), {
+            add_string_copy(t.p(), &raw const (*this).options.out_dir, c"/".as_ptr());
+            add_string_string(&raw mut base, t.live(), {
                 base_name(t_2.p(), path);
                 t_2.live()
             });
         }
         let _base = rt::guard(&raw mut base);
         rt::scoped!(string, error = string::new());
-        write_string_to_file(&raw const base, string::to_string_view(source), &raw mut error);
+        write_string_to_file(&raw const base, string::to_basic_string_view(source), &raw mut error);
         if !string::empty(printed) {
             {
                 rt::temp!(t, string);
-                add_copy_copy_str(t.p(), &raw const base, c".printed.js".as_ptr());
-                write_string_to_file(t.live(), string::to_string_view(printed), &raw mut error);
+                add_string_copy(t.p(), &raw const base, c".printed.js".as_ptr());
+                write_string_to_file(t.live(), string::to_basic_string_view(printed), &raw mut error);
             }
         }
         let mut report = rt::room!(string);
@@ -1034,13 +1020,13 @@ impl Harness {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            add_copy(
+            add_string_string_copy(
                 t_3.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(
+                            *t.p() = string::with_value(
                                 *(VERDICT_NAMES.p() as *const *const i8).offset((*result).verdict as isize),
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -1052,7 +1038,7 @@ impl Harness {
                 },
                 &raw const (*result).detail,
             );
-            add_str_string(&raw mut report, t_3.live(), c"\n".as_ptr());
+            add_string(&raw mut report, t_3.live(), c"\n".as_ptr());
         }
         let _report = rt::guard(&raw mut report);
         if !a.is_null() {
@@ -1063,16 +1049,16 @@ impl Harness {
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
-                add_copy(
+                add_string_string_copy(
                     t_6.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_5.p(),
                             {
-                                add_copy(
+                                add_string_string_copy(
                                     t_4.p(),
                                     {
-                                        add_str_string(
+                                        add_string(
                                             t_3.p(),
                                             {
                                                 add_str(t_2.p(), c"\n=== original: ".as_ptr(), {
@@ -1106,16 +1092,16 @@ impl Harness {
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
-                add_copy(
+                add_string_string_copy(
                     t_6.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_5.p(),
                             {
-                                add_copy(
+                                add_string_string_copy(
                                     t_4.p(),
                                     {
-                                        add_str_string(
+                                        add_string(
                                             t_3.p(),
                                             {
                                                 add_str(t_2.p(), c"\n=== printed: ".as_ptr(), {
@@ -1143,8 +1129,8 @@ impl Harness {
         }
         {
             rt::temp!(t, string);
-            add_copy_copy_str(t.p(), &raw const base, c".report.txt".as_ptr());
-            write_string_to_file(t.live(), string::to_string_view(&raw const report), &raw mut error);
+            add_string_copy(t.p(), &raw const base, c".report.txt".as_ptr());
+            write_string_to_file(t.live(), string::to_basic_string_view(&raw const report), &raw mut error);
         }
     }
 
@@ -1155,7 +1141,8 @@ impl Harness {
         checker: *mut SyntaxChecker,
         worker_id: i32,
     ) {
-        let path = vector::<string, allocator<string>>::index_mut(&raw mut (*this).files, index) as *const string;
+        let path =
+            vector::<string, allocator<string>>::index_mut_string(&raw mut (*this).files, index) as *const string;
         *ret = FileResult::new();
         let _result = rt::guard(ret);
         rt::scoped!(string, source = string::new());
@@ -1189,7 +1176,7 @@ impl Harness {
         if !checker.is_null() {
             v8_accepts = SyntaxChecker::accepts(
                 checker,
-                string::to_string_view(&raw const effective_source),
+                string::to_basic_string_view(&raw const effective_source),
                 &raw mut v8_message,
             );
         }
@@ -1197,7 +1184,7 @@ impl Harness {
         let parse_options = ParseOptions::new();
         rt::scoped!(ParseError, parse_error = ParseError::new());
         let mut stopwatch = Stopwatch::new();
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(string::to_string_view(&raw const effective_source), &raw const parse_options, &raw mut parse_error));
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(string::to_basic_string_view(&raw const effective_source), &raw const parse_options, &raw mut parse_error));
         (*ret).parse_ms = Stopwatch::elapsed_us(&raw const stopwatch) as f64 / 1000.0;
         if !tree.to_bool() {
             if !v8_accepts {
@@ -1218,10 +1205,10 @@ impl Harness {
                     this,
                     path,
                     &raw const source,
-                    &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     ret,
-                    std::ptr::null::<RunSummary>(),
-                    std::ptr::null::<RunSummary>(),
+                    ptr::null(),
+                    ptr::null(),
                 );
             }
             core::mem::forget(_result);
@@ -1245,7 +1232,7 @@ impl Harness {
         rt::object!(string, printed = print(Tree::root(tree.arrow()) as *const Node, &raw const print_options));
         (*ret).print_ms = Stopwatch::elapsed_us(&raw const stopwatch) as f64 / 1000.0;
         rt::scoped!(ParseError, reparse_error = ParseError::new());
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, second = Parser::parse_script(string::to_string_view(printed), &raw const parse_options, &raw mut reparse_error));
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, second = Parser::parse_script(string::to_basic_string_view(printed), &raw const parse_options, &raw mut reparse_error));
         if !second.to_bool() {
             (*ret).verdict = Verdict::ReparseError;
             {
@@ -1253,15 +1240,7 @@ impl Harness {
                 ParseError::to_string(t.p(), &raw const reparse_error);
                 string::assign_move(&raw mut (*ret).detail, t.live());
             }
-            Self::keep_failure(
-                this,
-                path,
-                &raw const source,
-                printed,
-                ret,
-                std::ptr::null::<RunSummary>(),
-                std::ptr::null::<RunSummary>(),
-            );
+            Self::keep_failure(this, path, &raw const source, printed, ret, ptr::null(), ptr::null());
             core::mem::forget(_result);
             return;
         }
@@ -1273,32 +1252,17 @@ impl Harness {
                 first_difference(t.p(), printed, printed_again);
                 string::assign_move(&raw mut (*ret).detail, t.live());
             }
-            Self::keep_failure(
-                this,
-                path,
-                &raw const source,
-                printed,
-                ret,
-                std::ptr::null::<RunSummary>(),
-                std::ptr::null::<RunSummary>(),
-            );
+            Self::keep_failure(this, path, &raw const source, printed, ret, ptr::null(), ptr::null());
             core::mem::forget(_result);
             return;
         }
         // 4. V8's verdict on the printed program.
-        if !checker.is_null() && !SyntaxChecker::accepts(checker, string::to_string_view(printed), &raw mut v8_message)
+        if !checker.is_null()
+            && !SyntaxChecker::accepts(checker, string::to_basic_string_view(printed), &raw mut v8_message)
         {
             (*ret).verdict = Verdict::PrintedRejectedByV8;
             string::assign_str_str_2(&raw mut (*ret).detail, &raw const v8_message);
-            Self::keep_failure(
-                this,
-                path,
-                &raw const source,
-                printed,
-                ret,
-                std::ptr::null::<RunSummary>(),
-                std::ptr::null::<RunSummary>(),
-            );
+            Self::keep_failure(this, path, &raw const source, printed, ret, ptr::null(), ptr::null());
             core::mem::forget(_result);
             return;
         }
@@ -1312,18 +1276,18 @@ impl Harness {
             string,
             path_a = string_printf(
                 c"%s/%d.a.js".as_ptr(),
-                rt::va!(string::c_str(&raw const (*this).options.work_dir), worker_id)
+                rt::va!(string::c_str_i8(&raw const (*this).options.work_dir), worker_id)
             )
         );
         rt::object!(
             string,
             path_b = string_printf(
                 c"%s/%d.b.js".as_ptr(),
-                rt::va!(string::c_str(&raw const (*this).options.work_dir), worker_id)
+                rt::va!(string::c_str_i8(&raw const (*this).options.work_dir), worker_id)
             )
         );
-        if !write_string_to_file(path_a, string::to_string_view(&raw const effective_source), &raw mut error)
-            || !write_string_to_file(path_b, string::to_string_view(printed), &raw mut error)
+        if !write_string_to_file(path_a, string::to_basic_string_view(&raw const effective_source), &raw mut error)
+            || !write_string_to_file(path_b, string::to_basic_string_view(printed), &raw mut error)
         {
             (*ret).verdict = Verdict::EnvError;
             string::assign_str_str_2(&raw mut (*ret).detail, &raw const error);
@@ -1336,42 +1300,38 @@ impl Harness {
             &raw const (*this).options.d8,
         );
         for arg in rt::each(
-            vector::<string, allocator<string>>::begin_mut(&raw mut (*this).options.d8_args).__i,
-            vector::<string, allocator<string>>::end_mut(&raw mut (*this).options.d8_args).__i,
+            vector::begin_mut(&raw mut (*this).options.d8_args).__i,
+            vector::end_mut(&raw mut (*this).options.d8_args).__i,
         ) {
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut argv, arg);
         }
-        for flag in rt::each(
-            vector::<string, allocator<string>>::begin_mut(&raw mut (*meta).flags).__i,
-            vector::<string, allocator<string>>::end_mut(&raw mut (*meta).flags).__i,
-        ) {
+        for flag in rt::each(vector::begin_mut(&raw mut (*meta).flags).__i, vector::end_mut(&raw mut (*meta).flags).__i)
+        {
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut argv, flag);
         }
         for preload in rt::each(
-            vector::<string, allocator<string>>::begin_mut(&raw mut (*this).options.preload).__i,
-            vector::<string, allocator<string>>::end_mut(&raw mut (*this).options.preload).__i,
+            vector::begin_mut(&raw mut (*this).options.preload).__i,
+            vector::end_mut(&raw mut (*this).options.preload).__i,
         ) {
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut argv, preload);
         }
-        for file in rt::each(
-            vector::<string, allocator<string>>::begin_mut(&raw mut (*meta).files).__i,
-            vector::<string, allocator<string>>::end_mut(&raw mut (*meta).files).__i,
-        ) {
+        for file in rt::each(vector::begin_mut(&raw mut (*meta).files).__i, vector::end_mut(&raw mut (*meta).files).__i)
+        {
             if string::empty(file) || *string::index(file, 0) as u8 == b'/' || file_exists(file) {
                 vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut argv, file);
             } else {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_2.p(),
                         {
-                            add_copy_copy_str(t.p(), &raw const (*this).options.files_base, c"/".as_ptr());
+                            add_string_copy(t.p(), &raw const (*this).options.files_base, c"/".as_ptr());
                             t.live()
                         },
                         file,
                     );
-                    vector::<string, allocator<string>>::push_back(&raw mut argv, t_2.live());
+                    vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut argv, t_2.live());
                 }
             }
         }
@@ -1406,7 +1366,7 @@ impl Harness {
             return;
         }
         (*ret).original_exit_zero = (*a).exit_code == 0;
-        string::assign_str_str_2(vector::<string, allocator<string>>::back_mut(&raw mut argv), path_b);
+        string::assign_str_str_2(vector::<string, allocator<string>>::back_mut_string_2(&raw mut argv), path_b);
         rt::object!(RunSummary, b = Self::run_d8(this, &raw const argv, path_a, path_b, &raw mut (*ret).run_ms));
         if RunSummary::eq(a, b) {
             (*ret).verdict = Verdict::Ok;
@@ -1414,7 +1374,7 @@ impl Harness {
             return;
         }
         // Re-run both: is the test deterministic at all?
-        string::assign_str_str_2(vector::<string, allocator<string>>::back_mut(&raw mut argv), path_a);
+        string::assign_str_str_2(vector::<string, allocator<string>>::back_mut_string_2(&raw mut argv), path_a);
         rt::object!(RunSummary, a2 = Self::run_d8(this, &raw const argv, path_a, path_b, &raw mut (*ret).run_ms));
         if !RunSummary::eq(a, a2) {
             (*ret).verdict = Verdict::Flaky;
@@ -1424,10 +1384,10 @@ impl Harness {
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
-                add(
+                add_string_string(
                     t_5.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
                                 add_str(t_2.p(), c"original differs from itself: ".as_ptr(), {
@@ -1450,7 +1410,7 @@ impl Harness {
             core::mem::forget(_result);
             return;
         }
-        string::assign_str_str_2(vector::<string, allocator<string>>::back_mut(&raw mut argv), path_b);
+        string::assign_str_str_2(vector::<string, allocator<string>>::back_mut_string_2(&raw mut argv), path_b);
         rt::object!(RunSummary, b2 = Self::run_d8(this, &raw const argv, path_a, path_b, &raw mut (*ret).run_ms));
         if !RunSummary::eq(b, b2) {
             (*ret).verdict = Verdict::Flaky;
@@ -1460,10 +1420,10 @@ impl Harness {
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
-                add(
+                add_string_string(
                     t_5.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
                                 add_str(t_2.p(), c"printed differs from itself: ".as_ptr(), {
@@ -1494,10 +1454,10 @@ impl Harness {
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
-                add(
+                add_string_string(
                     t_5.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
                                 add_str(t_2.p(), c"status ".as_ptr(), {
@@ -1523,7 +1483,7 @@ impl Harness {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str(t_2.p(), c" (".as_ptr(), {
@@ -1567,10 +1527,9 @@ impl Harness {
         let mut ok_passing: usize = 0;
         let mut total_bytes: usize = 0;
         let mut total_parse_ms: f64 = 0.0;
-        for r in rt::each(
-            vector::<FileResult, allocator<FileResult>>::begin_mut(&raw mut (*this).results).__i,
-            vector::<FileResult, allocator<FileResult>>::end_mut(&raw mut (*this).results).__i,
-        ) {
+        for r in
+            rt::each(vector::begin_mut(&raw mut (*this).results).__i, vector::end_mut(&raw mut (*this).results).__i)
+        {
             let p = (&raw mut counts as *mut usize).add((*r).verdict as usize);
             *p = (*p).wrapping_add(1);
             if matches!((*r).verdict, Verdict::Ok) && (*r).original_exit_zero {
@@ -1579,7 +1538,7 @@ impl Harness {
             total_bytes = total_bytes.wrapping_add((*r).bytes);
             total_parse_ms += (*r).parse_ms;
         }
-        let total = vector::<FileResult, allocator<FileResult>>::size(&raw const (*this).results);
+        let total = vector::size(&raw const (*this).results);
         let mut v8_accepted: usize = 0;
         let mut real_failures: usize = 0;
         for v in 0..Verdict::Count as usize {
@@ -1649,26 +1608,19 @@ impl Harness {
             );
             let mut listed: isize = 0;
             let mut i: usize = 0;
-            while i < vector::<FileResult, allocator<FileResult>>::size(&raw const (*this).results)
-                && listed < (*this).options.list
-            {
+            while i < vector::size(&raw const (*this).results) && listed < (*this).options.list {
                 'next: {
-                    if (*vector::<FileResult, allocator<FileResult>>::index_mut(&raw mut (*this).results, i)).verdict
-                        != verdict
-                    {
+                    if (*vector::index_mut(&raw mut (*this).results, i)).verdict != verdict {
                         break 'next;
                     }
                     rt::printf(
                         c"  %s: %s\n".as_ptr(),
                         rt::va!(
-                            string::c_str(vector::<string, allocator<string>>::index_mut(&raw mut (*this).files, i)),
-                            string::c_str(
-                                &raw const (*vector::<FileResult, allocator<FileResult>>::index_mut(
-                                    &raw mut (*this).results,
-                                    i
-                                ))
-                                .detail
-                            )
+                            string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(
+                                &raw mut (*this).files,
+                                i
+                            )),
+                            string::c_str_i8(&raw const (*vector::index_mut(&raw mut (*this).results, i)).detail)
                         ),
                     );
                     listed += 1;
@@ -1699,14 +1651,17 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
     {
         rt::temp!(t, vector<string, allocator<string>>);
         Flags::get_list(t.p(), flags, string_view::of(c"dir"), b',' as i8);
-        vector::<string, allocator<string>>::assign_move_move(&raw mut (*options).dirs, t.live());
+        vector::assign_move_move(&raw mut (*options).dirs, t.live());
     }
-    vector::<string, allocator<string>>::assign_x_vector_2(&raw mut (*options).files, Flags::positional(flags));
+    vector::<string, allocator<string>>::assign_value_string_basic_string(
+        &raw mut (*options).files,
+        Flags::positional(flags),
+    );
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"suffix"), {
-            *t.p() = string::with_s(c".js".as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(c".js".as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*options).suffix, t_2.live());
@@ -1722,7 +1677,7 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             Flags::get_string(t_2.p(), flags, string_view::of(c"rename"), {
-                *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             (*options).rename_scope =
@@ -1733,7 +1688,7 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"v8-flags"), {
-            *t.p() = string::with_s(
+            *t.p() = string::with_value(
                 c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
@@ -1745,7 +1700,7 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"d8"), {
-            *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*options).d8, t_2.live());
@@ -1754,8 +1709,9 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
         let env = getenv(c"REDLINE_D8".as_ptr()) as *const i8;
         if !env.is_null() && *env.add(0) != 0 {
             string::assign_str_2(&raw mut (*options).d8, env);
-        } else if file_exists(&rt::scoped(string::with_s(c"out/x64.release/d8".as_ptr(), rt::zeroed!(allocator<i8>))).0)
-        {
+        } else if file_exists(
+            &rt::scoped(string::with_value(c"out/x64.release/d8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        ) {
             string::assign_str_2(&raw mut (*options).d8, c"out/x64.release/d8".as_ptr());
         }
     }
@@ -1765,26 +1721,26 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
         rt::temp!(t_3, vector<string, allocator<string>>);
         split_whitespace(
             t_3.p(),
-            string::to_string_view({
+            string::to_basic_string_view({
                 Flags::get_string(t_2.p(), flags, string_view::of(c"d8-args"), {
-                    *t.p() = string::with_s(c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
             }),
         );
-        vector::<string, allocator<string>>::assign_move_move(&raw mut (*options).d8_args, t_3.live());
+        vector::assign_move_move(&raw mut (*options).d8_args, t_3.live());
     }
     {
         rt::temp!(t, vector<string, allocator<string>>);
         Flags::get_list(t.p(), flags, string_view::of(c"preload"), b',' as i8);
-        vector::<string, allocator<string>>::assign_move_move(&raw mut (*options).preload, t.live());
+        vector::assign_move_move(&raw mut (*options).preload, t.live());
     }
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"files-base"), {
-            *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*options).files_base, t_2.live());
@@ -1794,7 +1750,7 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"work-dir"), {
-            *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*options).work_dir, t_2.live());
@@ -1804,7 +1760,7 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"events"), {
-            *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*options).events_path, t_2.live());
@@ -1813,7 +1769,7 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"out-dir"), {
-            *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*options).out_dir, t_2.live());
@@ -1822,18 +1778,15 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
     (*options).max_failures = Flags::get_int(flags, string_view::of(c"max-failures"), 0);
     // mjsunit conventions.
     let mut under_mjsunit = false;
-    for dir in rt::each(
-        vector::<string, allocator<string>>::begin_mut(&raw mut (*options).dirs).__i,
-        vector::<string, allocator<string>>::end_mut(&raw mut (*options).dirs).__i,
-    ) {
+    for dir in rt::each(vector::begin_mut(&raw mut (*options).dirs).__i, vector::end_mut(&raw mut (*options).dirs).__i)
+    {
         if string::find_str(dir, c"mjsunit".as_ptr(), 0) != usize::MAX {
             under_mjsunit = true;
         }
     }
-    for file in rt::each(
-        vector::<string, allocator<string>>::begin_mut(&raw mut (*options).files).__i,
-        vector::<string, allocator<string>>::end_mut(&raw mut (*options).files).__i,
-    ) {
+    for file in
+        rt::each(vector::begin_mut(&raw mut (*options).files).__i, vector::end_mut(&raw mut (*options).files).__i)
+    {
         if string::find_str(file, c"mjsunit".as_ptr(), 0) != usize::MAX {
             under_mjsunit = true;
         }
@@ -1841,13 +1794,14 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
     if under_mjsunit {
         if !Flags::has(flags, string_view::of(c"preload"))
             && file_exists(
-                &rt::scoped(string::with_s(c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             )
         {
-            vector::<string, allocator<string>>::assign_initializer_list_initializer_list_2(
+            vector::<string, allocator<string>>::assign_initializer_list_string(
                 &raw mut (*options).preload,
                 initializer_list::<string>::of(
-                    &rt::scoped([string::with_s(c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
+                    &rt::scoped([string::with_value(c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator<i8>))])
+                        .0,
                 ),
             );
         }
@@ -1856,11 +1810,11 @@ pub unsafe fn parse_options(flags: *const Flags, options: *mut Options) -> bool 
         }
     }
     if string::empty(&raw const (*options).files_base)
-        && !vector::<string, allocator<string>>::empty(&raw const (*options).dirs)
+        && !vector::<string, allocator<string>>::empty_string(&raw const (*options).dirs)
     {
         string::assign_str_str_2(
             &raw mut (*options).files_base,
-            vector::<string, allocator<string>>::index_mut(&raw mut (*options).dirs, 0),
+            vector::<string, allocator<string>>::index_mut_string(&raw mut (*options).dirs, 0),
         );
     }
     if (*options).run && (string::empty(&raw const (*options).d8) || !file_exists(&raw const (*options).d8)) {
@@ -1880,57 +1834,46 @@ pub unsafe fn run_roundtrip(flags: *const Flags) -> i32 {
     if !parse_options(flags, options) {
         return EXIT_USAGE;
     }
-    rt::scoped!(vector<string, allocator<string>>, files = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*options).files));
-    for dir in rt::each(
-        vector::<string, allocator<string>>::begin_mut(&raw mut (*options).dirs).__i,
-        vector::<string, allocator<string>>::end_mut(&raw mut (*options).dirs).__i,
-    ) {
+    rt::scoped!(vector<string, allocator<string>>, files = vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*options).files));
+    for dir in rt::each(vector::begin_mut(&raw mut (*options).dirs).__i, vector::end_mut(&raw mut (*options).dirs).__i)
+    {
         rt::object!(vector<string, allocator<string>>, found = list_files(dir, &raw const (*options).suffix));
-        if vector::<string, allocator<string>>::empty(found) {
+        if vector::<string, allocator<string>>::empty_string(found) {
             log(
                 LogLevel::Warning,
                 *LOG.p(),
                 c"No %s files under %s".as_ptr(),
-                rt::va!(string::c_str(&raw const (*options).suffix), string::c_str(dir)),
+                rt::va!(string::c_str_i8(&raw const (*options).suffix), string::c_str_i8(dir)),
             );
         }
         vector::<string, allocator<string>>::insert_copy_with_last_string_2(
             &raw mut files,
-            __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(&raw mut files)),
-            vector::<string, allocator<string>>::begin_mut(found),
-            vector::<string, allocator<string>>::end_mut(found),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut files)),
+            vector::begin_mut(found),
+            vector::end_mut(found),
         );
     }
-    if vector::<string, allocator<string>>::empty(&raw const files) {
+    if vector::<string, allocator<string>>::empty_string(&raw const files) {
         fputs(USAGE.p() as *const i8, *stderr.p());
         return EXIT_USAGE;
     }
     if (*options).sample > 0
-        && ((*options).sample as usize) < vector::<string, allocator<string>>::size(&raw const files)
+        && ((*options).sample as usize) < vector::<string, allocator<string>>::size_string(&raw const files)
     {
         rt::local!(rng = Mt19937_64::construct((*options).seed));
-        shuffle_string::<Mt19937_64>(
-            vector::<string, allocator<string>>::begin_mut(&raw mut files),
-            vector::<string, allocator<string>>::end_mut(&raw mut files),
-            rng,
-        );
-        vector::<string, allocator<string>>::resize_usize_2(&raw mut files, (*options).sample as usize);
-        sort_string(
-            vector::<string, allocator<string>>::begin_mut(&raw mut files),
-            vector::<string, allocator<string>>::end_mut(&raw mut files),
+        shuffle::<_, _, usize>(vector::begin_mut(&raw mut files), vector::end_mut(&raw mut files), rng);
+        vector::<string, allocator<string>>::resize_string_2(&raw mut files, (*options).sample as usize);
+        sort::<_, *mut string, _, __unwrap_iter_impl<__wrap_iter<*mut string>>>(
+            vector::begin_mut(&raw mut files),
+            vector::end_mut(&raw mut files),
         );
     }
     if (*options).max_files > 0
-        && ((*options).max_files as usize) < vector::<string, allocator<string>>::size(&raw const files)
+        && ((*options).max_files as usize) < vector::<string, allocator<string>>::size_string(&raw const files)
     {
-        vector::<string, allocator<string>>::resize_usize_2(&raw mut files, (*options).max_files as usize);
+        vector::<string, allocator<string>>::resize_string_2(&raw mut files, (*options).max_files as usize);
     }
-    rt::object!(
-        harness = Harness::construct(
-            options,
-            &mut rt::scoped(vector::<string, allocator<string>>::new_move(&raw mut files)).0
-        )
-    );
+    rt::object!(harness = Harness::construct(options, &mut rt::scoped(vector::new_move(&raw mut files)).0));
     if !Harness::run(harness) {
         return EXIT_FAILURE;
     }

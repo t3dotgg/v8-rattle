@@ -4,6 +4,7 @@
 //
 // From src/compiler/node-marker.cc, src/compiler/node-marker.h
 
+use std::marker::PhantomData;
 use crate::src::compiler::escape_analysis::EffectGraphReducerState;
 use crate::src::compiler::graph_reducer::GraphReducerState;
 use crate::src::compiler::node::Node;
@@ -24,11 +25,14 @@ impl NodeMarkerBase {
         if mark < (*this).mark_min {
             return 0;
         }
+        rt::dcheck!(mark < (*this).mark_max);
         mark.wrapping_sub((*this).mark_min)
     }
 
     #[inline(always)]
     pub unsafe fn set(this: *mut Self, node: *mut Node, mark: u32) {
+        rt::dcheck!(mark < (*this).mark_max.wrapping_sub((*this).mark_min));
+        rt::dcheck!(Node::mark(node) < (*this).mark_max);
         Node::set_mark(node, mark.wrapping_add((*this).mark_min));
     }
 }
@@ -53,7 +57,7 @@ impl NodeMarkerBase {
 #[derive(Clone, Copy)]
 pub struct NodeMarker<State> {
     pub base: NodeMarkerBase,
-    pub _of: std::marker::PhantomData<State>,
+    pub _of: PhantomData<State>,
 }
 
 impl<State: Copy> NodeMarker<State> {
@@ -116,5 +120,7 @@ impl NodeMarkerBase {
         (*this).mark_min = (*graph).mark_max;
         (*graph).mark_max = (*graph).mark_max.wrapping_add(num_states);
         (*this).mark_max = (*graph).mark_max;
+        rt::dcheck!(0 != num_states); // user error!
+        rt::dcheck!((*this).mark_min < (*this).mark_max); // check for wraparound.
     }
 }

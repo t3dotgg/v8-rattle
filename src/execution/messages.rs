@@ -34,7 +34,10 @@ use crate::src::execution::execution::Execution;
 use crate::src::execution::frames::{
     CommonFrameWithJSLinkage, FrameSummaries, FrameSummary, JavaScriptFrameSummary, JavaScriptStackFrameIterator,
 };
-use crate::src::execution::isolate::{ExceptionScope, Isolate, StackLimitCheck, maybe_return, return_on_exception};
+use crate::src::execution::isolate::{
+    ExceptionScope, Isolate, StackLimitCheck, assign_return_on_exception, assign_return_on_exception_3,
+    assign_return_on_exception_4, maybe_return, return_on_exception, return_on_exception_2, throw_new_error_4,
+};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{
     DirectHandle, Handle, HandleScope, direct_handle_tagged, handle, indirect_handle_with_isolate,
@@ -45,7 +48,7 @@ use crate::src::heap::factory_base::{FactoryBase, NumberCacheMode};
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::call_site_info::{CallSiteInfo, CallSiteInfoFields, serialize_call_site_info};
-use crate::src::objects::casting::{cast, try_cast_object_direct_handle};
+use crate::src::objects::casting::{cast, try_cast_direct_handle};
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::debug_objects::{ErrorStackData, StackTraceInfo};
 use crate::src::objects::elements_kind::ElementsKind;
@@ -61,10 +64,9 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSMessageObject, JSObject, JSReceiver};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration};
 use crate::src::objects::map::is_primitive;
-use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_number;
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_access_check_needed_heap_object};
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{
     is_false_object, is_null_object, is_null_or_undefined, is_the_hole_object, is_true_object, is_undefined,
     is_undefined_object,
@@ -74,7 +76,7 @@ use crate::src::objects::property_details::DONT_ENUM;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::string::{ConsString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::union::{JSAny, UnionStringFunctionTemplateInfo};
 use crate::src::parsing::parse_info::{
@@ -83,7 +85,8 @@ use crate::src::parsing::parse_info::{
 use crate::src::parsing::parsing::parse_any;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_internal::MESSAGE_LISTENER_TAG;
 #[cfg(not(feature = "libv8.so"))]
@@ -182,7 +185,7 @@ impl MessageLocation {
         (*this).start_pos = start_pos;
         (*this).end_pos = end_pos;
         (*this).bytecode_offset = -1;
-        (*this).shared = Handle::<SharedFunctionInfo>::new();
+        (*this).shared = Handle::new();
     }
 
     pub unsafe fn construct_with_script_and_shared_and_start_pos(
@@ -215,11 +218,11 @@ impl MessageLocation {
     }
 
     pub unsafe fn construct(this: *mut Self) {
-        (*this).script = Handle::<Script>::new();
+        (*this).script = Handle::new();
         (*this).start_pos = -1;
         (*this).end_pos = -1;
         (*this).bytecode_offset = -1;
-        (*this).shared = Handle::<SharedFunctionInfo>::new();
+        (*this).shared = Handle::new();
     }
 }
 
@@ -233,7 +236,7 @@ impl MessageHandler {
     ) {
         rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, str_ = Self::get_localized_message(isolate, message_obj));
         if loc.is_null() {
-            print_f(c"%s\n".as_ptr(), rt::va!(str_.get()));
+            printf(c"%s\n".as_ptr(), rt::va!(str_.get()));
         } else {
             let _scope = rt::scoped(HandleScope::new(isolate));
             let data = DirectHandle::<Object>::with_object_object(
@@ -242,19 +245,16 @@ impl MessageHandler {
             );
             rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, data_str = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
             if is_string(data.deref_object()) {
-                UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+                UniquePtrArray_2::assign_move(
                     &raw mut data_str,
                     &mut rt::scoped(String::to_c_string(
-                        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(data)
-                            .arrow()
-                            .arrow()
-                            .arrow(),
-                        std::ptr::null_mut::<usize>(),
+                        cast::<String, Object, _, DirectHandle<String>>(data).arrow().arrow().arrow(),
+                        ptr::null_mut(),
                     ))
                     .0,
                 );
             }
-            print_f(
+            printf(
                 c"%s:%i: %s\n".as_ptr(),
                 rt::va!(
                     if data_str.to_bool() { data_str.get() as *const i8 } else { c"<unknown>".as_ptr() },
@@ -275,14 +275,14 @@ impl MessageHandler {
         let mut start: i32 = -1;
         let mut end: i32 = -1;
         let mut bytecode_offset: i32 = -1;
-        let mut script_handle = DirectHandle::<Script>::from_handle(Factory::empty_script(Isolate::factory(isolate)));
+        let mut script_handle = DirectHandle::from_handle(Factory::empty_script(Isolate::factory(isolate)));
         let mut shared_info = DirectHandle::<SharedFunctionInfo>::new();
-        if !location.is_null() && !V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        if !location.is_null() && !V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             start = MessageLocation::start_pos(location);
             end = MessageLocation::end_pos(location);
-            script_handle = DirectHandle::<Script>::from_handle(MessageLocation::script(location));
+            script_handle = DirectHandle::from_handle(MessageLocation::script(location));
             bytecode_offset = MessageLocation::bytecode_offset(location);
-            shared_info = DirectHandle::<SharedFunctionInfo>::from_handle(MessageLocation::shared(location));
+            shared_info = DirectHandle::from_handle(MessageLocation::shared(location));
         }
         Factory::new_js_message_object(
             Isolate::factory(isolate),
@@ -304,14 +304,12 @@ impl MessageHandler {
     ) {
         let api_message_obj =
             Utils::message_to_local_object(DirectHandle::<Object>::from_direct_handle_js_message_object(message));
-        if Message::error_level(Local::<Message>::arrow(&raw const api_message_obj))
-            != v8_isolate::Isolate::MESSAGE_ERROR as i32
-        {
+        if Message::error_level(Local::arrow(&raw const api_message_obj)) != v8_isolate::Isolate::MESSAGE_ERROR as i32 {
             Self::report_message_no_exceptions(
                 isolate,
                 loc,
                 DirectHandle::<Object>::from_direct_handle_js_message_object(message),
-                Local::<Value>::new(),
+                Local::new(),
             );
             return;
         }
@@ -324,7 +322,7 @@ impl MessageHandler {
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
         if Isolate::has_exception(isolate) {
-            exception = direct_handle_tagged::<TaggedObject, Object>(Isolate::exception(isolate), isolate);
+            exception = direct_handle_tagged::<Object, TaggedObject>(Isolate::exception(isolate), isolate);
         }
         let _exception_scope = rt::scoped(ExceptionScope::new(isolate));
         Isolate::clear_pending_message(isolate);
@@ -345,17 +343,18 @@ impl MessageHandler {
                 rt::object!(catcher = TryCatch::construct(isolate as *mut v8_isolate::Isolate));
                 TryCatch::set_verbose(catcher, false);
                 TryCatch::set_capture_message(catcher, false);
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<String>(Object::to_string_object_direct_handle(
-                    isolate, argument,
-                ))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Object::to_string::<
+                    _,
+                    MaybeDirectHandle<String>,
+                    DirectHandle<String>,
+                >(isolate, argument))
             };
             if !maybe_stringified.to_handle(&raw mut stringified) {
                 Isolate::clear_pending_message(isolate);
-                stringified = DirectHandle::<Object>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::exception_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
+                stringified =
+                    DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::exception_string::<Isolate>(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    ));
             }
             JSMessageObject::set_argument(
                 message.arrow().arrow().arrow(),
@@ -380,9 +379,8 @@ impl MessageHandler {
         api_exception_obj: Local<Value>,
     ) {
         let api_message_obj = Utils::message_to_local_object(message);
-        let error_level = Message::error_level(Local::<Message>::arrow(&raw const api_message_obj));
-        let global_listeners =
-            DirectHandle::<ArrayList>::from_handle(Factory::message_listeners(Isolate::factory(isolate)));
+        let error_level = Message::error_level(Local::arrow(&raw const api_message_obj));
+        let global_listeners = DirectHandle::from_handle(Factory::message_listeners(Isolate::factory(isolate)));
         let global_length =
             *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(global_listeners.arrow().arrow().arrow()));
         if global_length == 0 {
@@ -396,7 +394,7 @@ impl MessageHandler {
                 )) {
                     continue;
                 }
-                let listener = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(TaggedArrayBase::<
+                let listener = cast::<FixedArray, Object, _, Tagged<FixedArray>>(TaggedArrayBase::<
                     ArrayList,
                     Object,
                     HeapObject,
@@ -405,7 +403,7 @@ impl MessageHandler {
                     i,
                 ));
                 let callback_obj =
-                    cast::<TaggedObject, Tagged<Foreign>, Foreign, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    cast::<Foreign, Object, _, Tagged<Foreign>>(<TaggedArrayBase<FixedArray, Object>>::get(
                         listener.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         0,
                     ));
@@ -416,7 +414,7 @@ impl MessageHandler {
                 if (message_levels & error_level) == 0 {
                     continue;
                 }
-                let callback = to_c_data::<usize, { MESSAGE_LISTENER_TAG }>(
+                let callback = to_c_data::<{ MESSAGE_LISTENER_TAG }, usize>(
                     isolate,
                     TaggedObject::from_tagged_impl(callback_obj.base.base),
                 );
@@ -444,7 +442,7 @@ impl MessageHandler {
     }
 
     pub unsafe fn get_message(isolate: *mut Isolate, data: DirectHandle<Object>) -> DirectHandle<String> {
-        let message = cast::<DirectHandle<Object>, DirectHandle<JSMessageObject>, JSMessageObject, Object>(data);
+        let message = cast::<JSMessageObject, Object, _, DirectHandle<JSMessageObject>>(data);
         let arg = DirectHandle::<Object>::with_object_object(
             JSMessageObject::argument(message.arrow().arrow().arrow()),
             isolate,
@@ -458,9 +456,7 @@ impl MessageHandler {
                     ConstVector::<DirectHandle<Object>>::new()
                 } else {
                     t = [arg];
-                    vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::of(
-                        &raw const t,
-                    ))
+                    vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::of(&raw const t))
                 },
             )
         }
@@ -471,7 +467,7 @@ impl MessageHandler {
         data: DirectHandle<Object>,
     ) -> UniquePtrArray_2<[i8; 0], *mut i8> {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        String::to_c_string(Self::get_message(isolate, data).arrow().arrow().arrow(), std::ptr::null_mut::<usize>())
+        String::to_c_string(Self::get_message(isolate, data).arrow().arrow().arrow(), ptr::null_mut())
     }
 }
 
@@ -484,8 +480,8 @@ pub unsafe fn get_stack_frames(
     let frame_count = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         raw_data_for_call_site_infos.arrow().arrow().arrow() as *const FixedArrayBase,
     )) / CallSiteInfoFields::Count as u32;
-    let constructor = DirectHandle::<JSFunction>::from_handle(Isolate::callsite_function(isolate));
-    let sites = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let constructor = DirectHandle::from_handle(Isolate::callsite_function(isolate));
+    let sites = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         frame_count,
         AllocationType::Young,
@@ -494,29 +490,23 @@ pub unsafe fn get_stack_frames(
     for i in 0..frame_count {
         let frame = CallSiteInfo::construct_from_raw_data(isolate, raw_data_for_call_site_infos, i as i32);
         let mut site = DirectHandle::<JSObject>::new();
-        if !JSObject::make(
-            constructor,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_function(constructor),
-            DirectHandle::<AllocationSite>::from_handle(Handle::<AllocationSite>::null()),
-            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        )
-        .to_direct_handle(&raw mut site)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        if JSObject::set_own_property_ignore_attributes(
-            site,
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate,
+        assign_return_on_exception_3!(
+            &raw mut site,
+            JSObject::make(
+                constructor,
+                DirectHandle::from_direct_handle_js_function(constructor),
+                DirectHandle::from_handle(Handle::<AllocationSite>::null()),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper
             )
-                as *mut FactoryBase<Factory>)),
+        );
+        return_on_exception!(JSObject::set_own_property_ignore_attributes(
+            site,
+            DirectHandle::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )),
             DirectHandle::<Object>::from_direct_handle_call_site_info(frame),
-            DONT_ENUM,
-        )
-        .is_empty()
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+            DONT_ENUM
+        ));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             sites.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
@@ -524,9 +514,9 @@ pub unsafe fn get_stack_frames(
             DEFAULT_MODE,
         );
     }
-    MaybeDirectHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
+    MaybeDirectHandle::from_handle(Factory::new_js_array_with_elements(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(sites),
+        DirectHandle::from_direct_handle_fixed_array(sites),
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         AllocationType::Young,
     ))
@@ -540,34 +530,36 @@ pub unsafe fn append_error_string(
     rt::object!(try_catch = TryCatch::construct(isolate as *mut v8_isolate::Isolate));
     TryCatch::set_verbose(try_catch, false);
     TryCatch::set_capture_message(try_catch, false);
-    let mut err_str = MaybeDirectHandle::<String>::from_maybe_handle(ErrorUtils::to_string(
+    let mut err_str = MaybeDirectHandle::from_maybe_handle(ErrorUtils::to_string(
         isolate,
-        cast::<DirectHandle<Object>, DirectHandle<Object>, Object, Object>(error),
+        cast::<Object, Object, _, _>(error),
         ToStringMessageSource::PreferOriginalMessage,
     ));
     if err_str.is_null() {
         // Error.toString threw. Try to return a string representation of the thrown
         // exception instead.
 
+        rt::dcheck!(Isolate::has_exception(isolate));
         if Isolate::is_execution_terminating(isolate) {
             return MaybeDirectHandle::new();
         }
         let exception = DirectHandle::<Object>::with_object_object(Isolate::exception(isolate), isolate);
         TryCatch::reset(try_catch);
-        err_str = MaybeDirectHandle::<String>::from_maybe_handle(ErrorUtils::to_string(
+        err_str = MaybeDirectHandle::from_maybe_handle(ErrorUtils::to_string(
             isolate,
             exception,
             ToStringMessageSource::PreferOriginalMessage,
         ));
         if err_str.is_null() {
             // Formatting the thrown exception threw again, give up.
+            rt::dcheck!(Isolate::has_exception(isolate));
             if Isolate::is_execution_terminating(isolate) {
                 return MaybeDirectHandle::new();
             }
-            IncrementalStringBuilder::append_c_string_literal::<8, 8>(builder, rt::literal(b"<error>\0"));
+            IncrementalStringBuilder::append_c_string_literal::<8, _>(builder, rt::literal(b"<error>\0"));
         } else {
             // Formatted thrown exception successfully, append it.
-            IncrementalStringBuilder::append_c_string_literal::<9, 9>(builder, rt::literal(b"<error: \0"));
+            IncrementalStringBuilder::append_c_string_literal::<9, _>(builder, rt::literal(b"<error: \0"));
             IncrementalStringBuilder::append_string_string(builder, err_str.to_handle_checked());
             IncrementalStringBuilder::append_character(builder, b'>');
         }
@@ -587,6 +579,7 @@ impl PrepareStackTraceScope {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let this = Self { isolate };
+        rt::dcheck!(!Isolate::formatting_stack_trace(this.isolate));
         Isolate::set_formatting_stack_trace(this.isolate, true);
         this
     }
@@ -608,13 +601,13 @@ impl ErrorUtils {
         error: DirectHandle<JSObject>,
         raw_stack: DirectHandle<Object>,
     ) -> MaybeDirectHandle<JSAny> {
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            return MaybeDirectHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ));
         }
-        let raw_data_for_call_site_infos =
-            cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(raw_stack);
+        rt::dcheck!(is_fixed_array(raw_stack.deref_object()));
+        let raw_data_for_call_site_infos = cast::<FixedArray, Object, _, DirectHandle<FixedArray>>(raw_stack);
         let in_recursion = Isolate::formatting_stack_trace(isolate);
         let has_overflowed = StackLimitCheck::new(isolate).has_overflowed();
         let mut error_context = DirectHandle::<NativeContext>::new();
@@ -629,22 +622,15 @@ impl ErrorUtils {
             if Isolate::has_prepare_stack_trace_callback(isolate) {
                 let _scope = rt::scoped(PrepareStackTraceScope::new(isolate));
                 let mut sites = DirectHandle::<JSArray>::new();
-                if !get_stack_frames(isolate, raw_data_for_call_site_infos).to(&raw mut sites) {
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                }
+                assign_return_on_exception!(&raw mut sites, get_stack_frames(isolate, raw_data_for_call_site_infos));
                 let mut result = DirectHandle::<Object>::new();
-                if !Isolate::run_prepare_stack_trace_callback(isolate, error_context, error, sites).to(&raw mut result)
-                {
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                }
-                return MaybeDirectHandle::from_direct_handle(cast::<
-                    DirectHandle<Object>,
-                    DirectHandle<JSAny>,
-                    JSAny,
-                    Object,
-                >(result));
+                assign_return_on_exception!(
+                    &raw mut result,
+                    Isolate::run_prepare_stack_trace_callback(isolate, error_context, error, sites)
+                );
+                return MaybeDirectHandle::from_direct_handle(cast::<JSAny, Object, _, DirectHandle<JSAny>>(result));
             } else {
-                let global_error = DirectHandle::<JSFunction>::with_object(
+                let global_error = DirectHandle::with_object(
                     Context::error_function(error_context.arrow().arrow().arrow() as *const Context),
                     isolate,
                 );
@@ -652,76 +638,63 @@ impl ErrorUtils {
                 // the frames and use its result.
 
                 let mut prepare_stack_trace = DirectHandle::<Object>::new();
-                if !JSReceiver::get_property_str(
-                    isolate,
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_function(global_error),
-                    c"prepareStackTrace".as_ptr(),
-                )
-                .to_direct_handle(&raw mut prepare_stack_trace)
-                {
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                }
+                assign_return_on_exception_3!(
+                    &raw mut prepare_stack_trace,
+                    JSReceiver::get_property_str(
+                        isolate,
+                        DirectHandle::from_direct_handle_js_function(global_error),
+                        c"prepareStackTrace".as_ptr()
+                    )
+                );
                 if is_js_function(prepare_stack_trace.deref_object()) {
                     let _scope = rt::scoped(PrepareStackTraceScope::new(isolate));
                     Isolate::count_usage(isolate, UseCounterFeature::ErrorPrepareStackTrace);
                     let mut sites = DirectHandle::<JSArray>::new();
-                    if !get_stack_frames(isolate, raw_data_for_call_site_infos).to(&raw mut sites) {
-                        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                    }
+                    assign_return_on_exception!(
+                        &raw mut sites,
+                        get_stack_frames(isolate, raw_data_for_call_site_infos)
+                    );
                     let mut args = array::<DirectHandle<Object>, 2>::new();
                     if is_js_global_object_heap_object(error.deref().base) {
                         // Pass global proxy instead of global object.
-                        *array::<DirectHandle<Object>, 2>::index_mut(&raw mut args, 0) =
-                            DirectHandle::<Object>::from_direct_handle_js_global_proxy(direct_handle_tagged::<
-                                Tagged<JSGlobalProxy>,
+                        *array::index_mut(&raw mut args, 0) =
+                            DirectHandle::from_direct_handle_js_global_proxy(direct_handle_tagged::<
                                 JSGlobalProxy,
+                                Tagged<JSGlobalProxy>,
                             >(
                                 JSGlobalObject::global_proxy(
-                                    cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(
-                                        error.deref(),
-                                    )
-                                    .arrow(),
+                                    cast::<JSGlobalObject, JSObject, _, Tagged<JSGlobalObject>>(error.deref()).arrow(),
                                 ),
                                 isolate,
                             ));
                     } else {
-                        *array::<DirectHandle<Object>, 2>::index_mut(&raw mut args, 0) =
-                            DirectHandle::<Object>::from_direct_handle_js_object(error);
+                        *array::index_mut(&raw mut args, 0) = DirectHandle::from_direct_handle_js_object(error);
                     }
-                    *array::<DirectHandle<Object>, 2>::index_mut(&raw mut args, 1) =
-                        DirectHandle::<Object>::from_direct_handle_js_array(sites);
+                    *array::index_mut(&raw mut args, 1) = DirectHandle::from_direct_handle_js_array(sites);
                     let mut result = DirectHandle::<Object>::new();
-                    if !Execution::call(
-                        isolate,
-                        prepare_stack_trace,
-                        DirectHandle::<Object>::from_direct_handle_js_function(global_error),
-                        vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut args)
-                            .to_object_direct_handle_vector(),
-                    )
-                    .to_direct_handle(&raw mut result)
-                    {
-                        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                    }
-                    return MaybeDirectHandle::from_direct_handle(cast::<
-                        DirectHandle<Object>,
-                        DirectHandle<JSAny>,
-                        JSAny,
-                        Object,
-                    >(result));
+                    assign_return_on_exception_3!(
+                        &raw mut result,
+                        Execution::call(
+                            isolate,
+                            prepare_stack_trace,
+                            DirectHandle::from_direct_handle_js_function(global_error),
+                            vector_of_array_ref_2(&raw mut args).to_vector()
+                        )
+                    );
+                    return MaybeDirectHandle::from_direct_handle(cast::<JSAny, Object, _, DirectHandle<JSAny>>(
+                        result,
+                    ));
                 }
             }
         }
         // Otherwise, run our internal formatting logic.
         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-        if append_error_string(isolate, DirectHandle::<Object>::from_direct_handle_js_object(error), builder).is_empty()
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        return_on_exception!(append_error_string(isolate, DirectHandle::from_direct_handle_js_object(error), builder));
         let elems_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             raw_data_for_call_site_infos.arrow().arrow().arrow() as *const FixedArrayBase,
         )) / CallSiteInfoFields::Count as u32;
         for i in 0..elems_len {
-            IncrementalStringBuilder::append_c_string_literal::<9, 9>(builder, rt::literal(b"\n    at \0"));
+            IncrementalStringBuilder::append_c_string_literal::<9, _>(builder, rt::literal(b"\n    at \0"));
             let frame = CallSiteInfo::construct_from_raw_data(isolate, raw_data_for_call_site_infos, i as i32);
             // TODO(marja): Avoid CallSiteInfo creation since we serialize it right
             // away.
@@ -734,7 +707,7 @@ impl ErrorUtils {
 
                 let exception = DirectHandle::<Object>::with_object_object(Isolate::exception(isolate), isolate);
                 TryCatch::reset(try_catch);
-                let exception_string = MaybeDirectHandle::<String>::from_maybe_handle(Self::to_string(
+                let exception_string = MaybeDirectHandle::from_maybe_handle(Self::to_string(
                     isolate,
                     exception,
                     ToStringMessageSource::CurrentMessageProperty,
@@ -742,16 +715,16 @@ impl ErrorUtils {
                 if exception_string.is_null() {
                     // Formatting the thrown exception threw again, give up.
 
-                    IncrementalStringBuilder::append_c_string_literal::<8, 8>(builder, rt::literal(b"<error>\0"));
+                    IncrementalStringBuilder::append_c_string_literal::<8, _>(builder, rt::literal(b"<error>\0"));
                 } else {
                     // Formatted thrown exception successfully, append it.
-                    IncrementalStringBuilder::append_c_string_literal::<9, 9>(builder, rt::literal(b"<error: \0"));
+                    IncrementalStringBuilder::append_c_string_literal::<9, _>(builder, rt::literal(b"<error: \0"));
                     IncrementalStringBuilder::append_string_string(builder, exception_string.to_handle_checked());
-                    IncrementalStringBuilder::append_c_string_literal::<8, 8>(builder, rt::literal(b"<error>\0"));
+                    IncrementalStringBuilder::append_c_string_literal::<8, _>(builder, rt::literal(b"<error>\0"));
                 }
             }
         }
-        MaybeDirectHandle::from_maybe_direct_handle::<String>(IncrementalStringBuilder::finish(
+        MaybeDirectHandle::from_maybe_direct_handle(IncrementalStringBuilder::finish(
             builder,
             ShouldThrow::ThrowOnError,
         ))
@@ -770,7 +743,9 @@ impl MessageFormatter {
             rt::len(&raw const arg_strings),
             |e_1| *e_1 = DirectHandle::<String>::new(),
         );
+        // DCHECK_LE(args.size(), MAX_ARGS);
         for i in 0..args.size() {
+            // DCHECK(!args[i].is_null());
             *(&raw mut arg_strings as *mut DirectHandle<String>).add(i) =
                 Object::no_side_effects_to_string(isolate, *args.index(i));
         }
@@ -780,14 +755,15 @@ impl MessageFormatter {
         let maybe_result_string = Self::try_format(
             isolate,
             index,
-            vector_of_with_size::<*mut DirectHandle<String>, Vector<DirectHandle<String>>>(
+            vector_of_with_size::<_, Vector<DirectHandle<String>>>(
                 &raw mut arg_strings as *mut DirectHandle<String>,
                 args.size(),
             )
-            .to_string_direct_handle_vector(),
+            .to_vector(),
         );
         let mut result_string = Handle::<String>::new();
         if !maybe_result_string.to_handle(&raw mut result_string) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 string_view::of(c"<error>"),
@@ -798,7 +774,11 @@ impl MessageFormatter {
         // here to improve the efficiency of converting it to a C string and
         // other operations that are likely to take place (see get_localized_message
         // for example).
-        DirectHandle::from_handle(String::flatten_isolate_string_handle(isolate, result_string, AllocationType::Young))
+        DirectHandle::from_handle(String::flatten_isolate::<_, Handle<ConsString>>(
+            isolate,
+            result_string,
+            AllocationType::Young,
+        ))
     }
 
     pub unsafe fn template_string(index: MessageTemplate) -> *const i8 {
@@ -869,7 +849,7 @@ impl MessageFormatter {
             MessageTemplate::TypedArrayDetachedErrorOperation => c"Cannot perform % on a detached ArrayBuffer".as_ptr(),
             MessageTemplate::TypedArrayOOBErrorOperation => c"Cannot perform % out-of-bounds of the ArrayBuffer".as_ptr(),
             MessageTemplate::TypedArrayValidateErrorOperation => c"Cannot perform % on a detached or out-of-bounds ArrayBuffer".as_ptr(),
-            MessageTemplate::TypedArrayValidateWriteErrorOperation => if V8_FLAGS.js_immutable_arraybuffer.to_bool() { c"Cannot perform % on a detached or out-of-bounds or immutable ArrayBuffer".as_ptr() } else { c"Cannot perform % on a detached or out-of-bounds ArrayBuffer".as_ptr() }
+            MessageTemplate::TypedArrayValidateWriteErrorOperation => if V8_FLAGS.js_immutable_arraybuffer.to_value() { c"Cannot perform % on a detached or out-of-bounds or immutable ArrayBuffer".as_ptr() } else { c"Cannot perform % on a detached or out-of-bounds ArrayBuffer".as_ptr() }
             MessageTemplate::TypedArrayImmutableBufferErrorOperation => c"Cannot perform % on an immutable ArrayBuffer".as_ptr(),
             MessageTemplate::DoNotUse => c"Do not use %; %".as_ptr(),
             MessageTemplate::DuplicateTemplateProperty => c"Object template has duplicate property '%'".as_ptr(),
@@ -1322,7 +1302,7 @@ impl MessageFormatter {
                     );
                 } else {
                     let arg = *remaining_args.index(0);
-                    ConstVector::<DirectHandle<String>>::add_assign(&raw mut remaining_args, 1);
+                    ConstVector::add_assign(&raw mut remaining_args, 1);
                     IncrementalStringBuilder::append_string_string(builder, arg);
                 }
             } else {
@@ -1379,10 +1359,10 @@ impl ErrorUtils {
         caller: DirectHandle<Object>,
         stack_trace_collection: StackTraceCollection,
     ) -> MaybeHandle<JSObject> {
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             // Abort range errors in correctness fuzzing, as their causes differ
             // across correctness-fuzzing scenarios.
-            if target.is_identical_to::<JSFunction>(Isolate::range_error_function(isolate)) {
+            if target.is_identical_to(Isolate::range_error_function(isolate)) {
                 fatal_no_security_impact(c"Aborting on range error".as_ptr(), rt::va!());
             }
             // Ignore error messages in correctness fuzzing, because the spec leaves
@@ -1395,23 +1375,23 @@ impl ErrorUtils {
         // 1. If NewTarget is undefined, let newTarget be the active function object,
         // else let newTarget be new_target.
         let new_target_recv: DirectHandle<JSReceiver> = if is_js_receiver(new_target.deref_object()) {
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(new_target)
+            cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(new_target)
         } else {
-            cast::<DirectHandle<JSFunction>, DirectHandle<JSReceiver>, JSReceiver, JSFunction>(target)
+            cast::<JSReceiver, JSFunction, _, DirectHandle<JSReceiver>>(target)
         };
         // 2. Let O be ? OrdinaryCreateFromConstructor(newTarget, "%ErrorPrototype%",
         //    « [[ErrorData]] »).
         let mut err = Handle::<JSObject>::new();
-        if !JSObject::make(
-            target,
-            new_target_recv,
-            DirectHandle::<AllocationSite>::new(),
-            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        )
-        .to(&raw mut err)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(
+            &raw mut err,
+            JSObject::make(
+                target,
+                new_target_recv,
+                DirectHandle::new(),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper
+            )
+        );
         // 3. If message is not undefined, then
         //  a. Let msg be ? ToString(message).
         //  b. Let msgDesc be the PropertyDescriptor{[[Value]]: msg, [[Writable]]:
@@ -1420,26 +1400,27 @@ impl ErrorUtils {
         // 4. Return O.
         if !is_undefined_object(message.deref_object()) {
             let mut msg_string = DirectHandle::<String>::new();
-            if !Object::to_string_object_direct_handle(isolate, message).to(&raw mut msg_string) {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
-            return_on_exception!(JSObject::set_own_property_ignore_attributes(
-                DirectHandle::<JSObject>::from_handle(err),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::message_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    )
-                ),
-                DirectHandle::<Object>::from_direct_handle(msg_string),
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception_4!(
+                &raw mut msg_string,
+                Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, message)
+            );
+            return_on_exception_2!(JSObject::set_own_property_ignore_attributes(
+                DirectHandle::from_handle(err),
+                DirectHandle::from_handle_internalized_string(FactoryBase::message_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )),
+                DirectHandle::from_direct_handle(msg_string),
                 DONT_ENUM
             ));
-            if V8_FLAGS.use_original_message_for_stack_trace.to_bool() {
-                return_on_exception!(JSObject::set_own_property_ignore_attributes(
-                    DirectHandle::<JSObject>::from_handle(err),
-                    DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_message_symbol::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    )),
-                    DirectHandle::<Object>::from_direct_handle(msg_string),
+            if V8_FLAGS.use_original_message_for_stack_trace.to_value() {
+                return_on_exception_2!(JSObject::set_own_property_ignore_attributes(
+                    DirectHandle::from_handle(err),
+                    DirectHandle::from_handle_symbol(FactoryBase::error_message_symbol::<Isolate>(Isolate::factory(
+                        isolate
+                    )
+                        as *mut FactoryBase<Factory>)),
+                    DirectHandle::from_direct_handle(msg_string),
                     DONT_ENUM
                 ));
             }
@@ -1448,22 +1429,25 @@ impl ErrorUtils {
             // If Type(options) is Object and ? HasProperty(options, "cause") then
             //   a. Let cause be ? Get(options, "cause").
             //   b. Perform ! CreateNonEnumerableDataPropertyOrThrow(O, "cause", cause).
-            let cause_string = DirectHandle::<Name>::from_handle_internalized_string(
-                FactoryBase::<Factory>::cause_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-            );
+            let cause_string =
+                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::cause_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                ));
             if is_js_receiver(options.deref_object()) {
-                let js_options = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(options);
+                let js_options = cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(options);
                 let has_cause = JSReceiver::has_property_isolate(isolate, js_options, cause_string);
                 if has_cause.is_nothing() {
+                    rt::dcheck!(Isolate::has_exception(isolate));
                     return MaybeHandle::new();
                 }
-                if Maybe::<bool>::to_checked(&raw const has_cause) {
+                if Maybe::to_checked(&raw const has_cause) {
                     let mut cause = DirectHandle::<Object>::new();
                     if !JSReceiver::get_property(isolate, js_options, cause_string).to_direct_handle(&raw mut cause) {
+                        rt::dcheck!(Isolate::has_exception(isolate));
                         return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
                     }
-                    return_on_exception!(JSObject::set_own_property_ignore_attributes(
-                        DirectHandle::<JSObject>::from_handle(err),
+                    return_on_exception_2!(JSObject::set_own_property_ignore_attributes(
+                        DirectHandle::from_handle(err),
                         cause_string,
                         cause,
                         DONT_ENUM
@@ -1473,16 +1457,16 @@ impl ErrorUtils {
         }
         match stack_trace_collection {
             StackTraceCollection::Enabled => {
-                return_on_exception!(Isolate::capture_and_set_error_stack(
+                return_on_exception_2!(Isolate::capture_and_set_error_stack(
                     isolate,
-                    DirectHandle::<JSObject>::from_handle(err),
+                    DirectHandle::from_handle(err),
                     mode,
-                    indirect_handle_with_isolate::<Object>(caller, isolate)
+                    indirect_handle_with_isolate(caller, isolate)
                 ));
             }
             StackTraceCollection::Disabled => {}
         }
-        MaybeHandle::from_handle::<JSObject>(err)
+        MaybeHandle::from_handle(err)
     }
 }
 
@@ -1493,16 +1477,19 @@ pub unsafe fn get_string_property_or_default(
     default_str: Handle<String>,
 ) -> MaybeHandle<String> {
     let mut obj = Handle::<Object>::new();
-    if !JSReceiver::get_property(isolate, recv, DirectHandle::<Name>::from_direct_handle(key)).to(&raw mut obj) {
-        return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    // DCHECK((isolate)->has_exception());
+    assign_return_on_exception_4!(
+        &raw mut obj,
+        JSReceiver::get_property(isolate, recv, DirectHandle::from_direct_handle(key))
+    );
     let mut str_ = Handle::<String>::new();
     if is_undefined_object(obj.deref_object()) {
         str_ = default_str;
-    } else if !Object::to_string_object_handle(isolate, obj).to(&raw mut str_) {
+    } else if !Object::to_string::<_, MaybeHandle<String>, _>(isolate, obj).to(&raw mut str_) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
     }
-    MaybeHandle::from_handle::<String>(str_)
+    MaybeHandle::from_handle(str_)
 }
 
 impl ErrorUtils {
@@ -1515,14 +1502,14 @@ impl ErrorUtils {
         // 1. Let O be the this value.
         // 2. If Type(O) is not Object, throw a TypeError exception.
         let mut recv = DirectHandle::<JSReceiver>::new();
-        if !try_cast_object_direct_handle::<JSReceiver, (), (), (), ()>(receiver, &raw mut recv) {
+        if !try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(receiver, &raw mut recv) {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_2_args_object_string(
+                    Factory::new_type_error_with_2_args_object_direct_handle_string_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::IncompatibleMethodReceiver,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
+                        FactoryBase::new_string_from_ascii_checked(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             c"Error.prototype.toString".as_ptr(),
                             AllocationType::Young,
@@ -1533,7 +1520,7 @@ impl ErrorUtils {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
@@ -1544,19 +1531,20 @@ impl ErrorUtils {
         let name_key = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
-        let name_default =
-            Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::error_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
+        let name_default = Handle::<String>::from_handle(FactoryBase::error_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
         let mut name = Handle::<String>::new();
-        if !get_string_property_or_default(isolate, recv, name_key, name_default).to(&raw mut name) {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(
+            &raw mut name,
+            get_string_property_or_default(isolate, recv, name_key, name_default)
+        );
         // 5. Let msg be ? Get(O, "message").
         // 6. If msg is undefined, let msg be the empty String; otherwise let msg be
         // ? ToString(msg).
         let mut msg = Handle::<String>::new();
-        let msg_default = Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
+        let msg_default = Handle::<String>::from_handle(FactoryBase::<Factory>::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
         if matches!(message_source, ToStringMessageSource::PreferOriginalMessage) {
@@ -1570,7 +1558,7 @@ impl ErrorUtils {
                 it = LookupIterator::construct(
                     isolate,
                     DirectHandle::<JSAny>::from_direct_handle_js_receiver(recv),
-                    DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_message_symbol::<Isolate>(
+                    DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_message_symbol::<Isolate>(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
                     )),
                     LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
@@ -1580,43 +1568,44 @@ impl ErrorUtils {
             if LookupIterator::is_found(it) && is_undefined_object(result.deref_object()) {
                 msg = msg_default;
             } else if LookupIterator::is_found(it) {
-                if !Object::to_string_object_handle(isolate, result).to(&raw mut msg) {
-                    return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-                }
+                // DCHECK((isolate)->has_exception());
+                assign_return_on_exception_4!(
+                    &raw mut msg,
+                    Object::to_string::<_, MaybeHandle<String>, _>(isolate, result)
+                );
             }
         }
         if msg.base.is_null() {
-            let msg_key =
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::message_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ));
-            if !get_string_property_or_default(isolate, recv, msg_key, msg_default).to(&raw mut msg) {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            let msg_key = DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::message_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            );
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception_4!(
+                &raw mut msg,
+                get_string_property_or_default(isolate, recv, msg_key, msg_default)
+            );
         }
         // 7. If name is the empty String, return msg.
         // 8. If msg is the empty String, return name.
         if String::length(name.arrow().arrow()) == 0 {
-            return MaybeHandle::from_handle::<String>(msg);
+            return MaybeHandle::from_handle(msg);
         }
         if String::length(msg.arrow().arrow()) == 0 {
-            return MaybeHandle::from_handle::<String>(name);
+            return MaybeHandle::from_handle(name);
         }
         // 9. Return the result of concatenating name, the code unit 0x003A (COLON),
         // the code unit 0x0020 (SPACE), and msg.
         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-        IncrementalStringBuilder::append_string_string(builder, DirectHandle::<String>::from_handle(name));
-        IncrementalStringBuilder::append_c_string_literal::<3, 3>(builder, rt::literal(b": \0"));
-        IncrementalStringBuilder::append_string_string(builder, DirectHandle::<String>::from_handle(msg));
+        IncrementalStringBuilder::append_string_string(builder, DirectHandle::from_handle(name));
+        IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b": \0"));
+        IncrementalStringBuilder::append_string_string(builder, DirectHandle::from_handle(msg));
         let mut result = Handle::<String>::new();
-        if !indirect_handle(IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError), isolate)
-            .to(&raw mut result)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        MaybeHandle::from_handle::<String>(result)
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(
+            &raw mut result,
+            indirect_handle(IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError), isolate)
+        );
+        MaybeHandle::from_handle(result)
     }
 
     pub unsafe fn make_generic_error(
@@ -1629,7 +1618,7 @@ impl ErrorUtils {
         // No JS execution may happen here as the message is already a string, and
         // callers rely on this for sandbox guarantees.
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
-        if V8_FLAGS.clear_exceptions_on_js_entry.to_bool() {
+        if V8_FLAGS.clear_exceptions_on_js_entry.to_value() {
             // This function used to be implemented in JavaScript, and js_entry
             // clears any exceptions - so whenever we'd call this from C++,
             // exceptions would be cleared. Preserve this behavior.
@@ -1640,13 +1629,15 @@ impl ErrorUtils {
         let options = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
+        rt::dcheck!(!matches!(mode, FrameSkipMode::SKIP_UNTIL_SEEN));
         let no_caller = DirectHandle::<Object>::new();
         // The call below can't fail because constructor is a builtin.
+        // DCHECK(constructor->shared()->has_builtin_id());
         Self::construct_with_mode(
             isolate,
             constructor,
-            DirectHandle::<Object>::from_direct_handle_js_function(constructor),
-            DirectHandle::<Object>::from_direct_handle(msg),
+            DirectHandle::from_direct_handle_js_function(constructor),
+            DirectHandle::from_direct_handle(msg),
             options,
             mode,
             no_caller,
@@ -1661,7 +1652,7 @@ impl ErrorUtils {
         index: MessageTemplate,
         args: ConstVector<DirectHandle<Object>>,
     ) -> DirectHandle<JSObject> {
-        if V8_FLAGS.clear_exceptions_on_js_entry.to_bool() {
+        if V8_FLAGS.clear_exceptions_on_js_entry.to_value() {
             // This function used to be implemented in JavaScript, and js_entry
             // clears any exceptions - so whenever we'd call this from C++,
             // exceptions would be cleared. Preserve this behavior.
@@ -1676,13 +1667,14 @@ impl ErrorUtils {
         let mut error_stack = DirectHandle::<Object>::new();
         let mut collection = StackTraceCollection::Enabled;
         if is_js_object(original.deref_object()) {
-            maybe_error_object = cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(original);
+            maybe_error_object = cast::<JSObject, Object, _, DirectHandle<JSObject>>(original);
             if !Self::get_formatted_stack(isolate, maybe_error_object).to_handle(&raw mut error_stack) {
-                let exception = direct_handle_tagged::<TaggedObject, Object>(Isolate::exception(isolate), isolate);
+                rt::dcheck!(Isolate::has_exception(isolate));
+                let exception = direct_handle_tagged::<Object, TaggedObject>(Isolate::exception(isolate), isolate);
                 Isolate::clear_exception(isolate);
                 // Return a new side-effect-free type_error to be loud about inner error.
                 let string = Object::no_side_effects_to_string(isolate, exception);
-                return DirectHandle::from_handle(Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                return DirectHandle::from_handle(Factory::new_type_error_with_args_string_direct_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::ShadowRealmErrorStackThrows,
                     string,
@@ -1700,7 +1692,7 @@ impl ErrorUtils {
                 // The error stack property is an arbitrary value. Return a new type_error
                 // about the non-string value.
                 let string = Object::no_side_effects_to_string(isolate, error_stack);
-                return DirectHandle::from_handle(Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                return DirectHandle::from_handle(Factory::new_type_error_with_args_string_direct_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::ShadowRealmErrorStackNonString,
                     string,
@@ -1708,13 +1700,13 @@ impl ErrorUtils {
             }
         }
         let no_caller = DirectHandle::<Object>::new();
-        let constructor = DirectHandle::<JSFunction>::from_handle(Isolate::type_error_function(isolate));
-        let new_error = DirectHandle::<JSObject>::from_handle(
+        let constructor = DirectHandle::from_handle(Isolate::type_error_function(isolate));
+        let new_error = DirectHandle::from_handle(
             Self::construct_with_mode(
                 isolate,
                 constructor,
-                DirectHandle::<Object>::from_direct_handle_js_function(constructor),
-                DirectHandle::<Object>::from_direct_handle(msg),
+                DirectHandle::from_direct_handle_js_function(constructor),
+                DirectHandle::from_direct_handle(msg),
                 options,
                 FrameSkipMode::SKIP_NONE,
                 no_caller,
@@ -1729,13 +1721,13 @@ impl ErrorUtils {
             // created from built-in error constructor should not throw.
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_object(new_error),
-                DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                DirectHandle::from_direct_handle_js_object(new_error),
+                DirectHandle::from_handle_symbol(FactoryBase::error_stack_symbol::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
                 error_stack,
                 StoreOrigin::MaybeKeyed,
-                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just(ShouldThrow::ThrowOnError),
             )
             .check();
         }
@@ -1757,33 +1749,26 @@ pub unsafe fn compute_location(isolate: *mut Isolate, target: *mut MessageLocati
         );
         let _summaries = rt::guard(summaries);
         if FrameSummaries::size(summaries) == 0 {
+            // DCHECK_EQ(it.frame()->function()->shared()->builtin_id(), Builtin::kWasmMethodWrapper);
             return false;
         }
-        let summary =
-            FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::back_mut(&raw mut (*summaries).frames));
-        let shared = Handle::<SharedFunctionInfo>::with_object(
-            JSFunction::shared(JavaScriptFrameSummary::function(summary).arrow().arrow()),
-            isolate,
-        );
+        let summary = FrameSummary::as_java_script(SmallVector::back_mut(&raw mut (*summaries).frames));
+        let shared =
+            Handle::with_object(JSFunction::shared(JavaScriptFrameSummary::function(summary).arrow().arrow()), isolate);
         let script = Handle::<Object>::with_object_object(
             TaggedObject::from_tagged_impl(SharedFunctionInfo::script(shared.arrow().arrow()).base),
             isolate,
         );
-        SharedFunctionInfo::ensure_source_positions_available(
-            isolate,
-            DirectHandle::<SharedFunctionInfo>::from_handle(shared),
-        );
+        SharedFunctionInfo::ensure_source_positions_available(isolate, DirectHandle::from_handle(shared));
         let pos = AbstractCode::source_position(
             JavaScriptFrameSummary::abstract_code(summary).arrow().arrow(),
             isolate,
             JavaScriptFrameSummary::code_offset(summary),
         );
         if is_script(script.deref_object())
-            && !is_undefined(
-                Script::source(cast::<Handle<Object>, Handle<Script>, Script, Object>(script).arrow().arrow()).base,
-            )
+            && !is_undefined(Script::source(cast::<Script, Object, _, Handle<Script>>(script).arrow().arrow()).base)
         {
-            let casted_script = cast::<Handle<Object>, Handle<Script>, Script, Object>(script);
+            let casted_script = cast::<Script, Object, _, Handle<Script>>(script);
             {
                 rt::local!(
                     t = MessageLocation::construct_with_script_and_shared_and_start_pos(
@@ -1805,27 +1790,27 @@ pub unsafe fn build_default_call_site(isolate: *mut Isolate, object: DirectHandl
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
     IncrementalStringBuilder::append_string_string(
         builder,
-        DirectHandle::<String>::from_handle(Object::type_of(isolate, object)),
+        DirectHandle::from_handle(Object::type_of(isolate, object)),
     );
     if is_string(object.deref_object()) {
-        IncrementalStringBuilder::append_c_string_literal::<3, 3>(builder, rt::literal(b" \"\0"));
-        let string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(object);
+        IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b" \"\0"));
+        let string = cast::<String, Object, _, DirectHandle<String>>(object);
         // This threshold must be sufficiently far below String::MAX_LENGTH that
         // the {builder}'s result can never exceed that limit.
         let max_printed_string_length: i32 = 100;
         IncrementalStringBuilder::append_string_capped(builder, string, max_printed_string_length as u32);
-        IncrementalStringBuilder::append_c_string_literal::<2, 2>(builder, rt::literal(b"\"\0"));
+        IncrementalStringBuilder::append_c_string_literal::<2, _>(builder, rt::literal(b"\"\0"));
     } else if is_null_object(object.deref_object()) {
-        IncrementalStringBuilder::append_c_string_literal::<6, 6>(builder, rt::literal(b" null\0"));
+        IncrementalStringBuilder::append_c_string_literal::<6, _>(builder, rt::literal(b" null\0"));
     } else if is_true_object(object.deref_object()) {
-        IncrementalStringBuilder::append_c_string_literal::<6, 6>(builder, rt::literal(b" true\0"));
+        IncrementalStringBuilder::append_c_string_literal::<6, _>(builder, rt::literal(b" true\0"));
     } else if is_false_object(object.deref_object()) {
-        IncrementalStringBuilder::append_c_string_literal::<7, 7>(builder, rt::literal(b" false\0"));
+        IncrementalStringBuilder::append_c_string_literal::<7, _>(builder, rt::literal(b" false\0"));
     } else if is_number(object.deref_object()) {
         IncrementalStringBuilder::append_character(builder, b' ');
         IncrementalStringBuilder::append_string_string(
             builder,
-            DirectHandle::<String>::from_handle(FactoryBase::<Factory>::number_to_string_with_number(
+            DirectHandle::from_handle(FactoryBase::number_to_string_with_number(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 object,
                 NumberCacheMode::Both,
@@ -1850,7 +1835,7 @@ pub unsafe fn render_call_site(
         rt::object!(info = ParseInfo::construct(isolate, flags, &raw mut compile_state, reusable_state));
         if parse_any(
             info,
-            DirectHandle::<SharedFunctionInfo>::from_handle(MessageLocation::shared(location)),
+            DirectHandle::from_handle(MessageLocation::shared(location)),
             isolate,
             ReportStatisticsMode::new(false),
         ) {
@@ -1893,18 +1878,19 @@ impl ErrorUtils {
         let callsite = render_call_site(isolate, source, location, &raw mut hint);
         let mut id = MessageTemplate::NotIterableNoSymbolLoad;
         if matches!(hint, ErrorHint::None) {
-            let iterator_symbol = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::iterator_symbol(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            let iterator_symbol = DirectHandle::from_handle(FactoryBase::<Factory>::iterator_symbol(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>));
+            return DirectHandle::from_handle(Factory::new_type_error_with_2_args_symbol(
+                Isolate::factory(isolate),
+                id,
+                callsite,
+                iterator_symbol,
             ));
-            return DirectHandle::from_handle(Factory::new_type_error_with_2_args::<
-                DirectHandle<String>,
-                DirectHandle<Symbol>,
-                String,
-                Symbol,
-            >(Isolate::factory(isolate), id, callsite, iterator_symbol));
         }
         id = update_error_template(hint, id);
-        DirectHandle::from_handle(Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+        DirectHandle::from_handle(Factory::new_type_error_with_args_string_direct_handle(
             Isolate::factory(isolate),
             id,
             callsite,
@@ -1928,7 +1914,7 @@ impl ErrorUtils {
             rt::object!(info = ParseInfo::construct(isolate, flags, &raw mut compile_state, reusable_state));
             if parse_any(
                 info,
-                DirectHandle::<SharedFunctionInfo>::from_handle(MessageLocation::shared(location)),
+                DirectHandle::from_handle(MessageLocation::shared(location)),
                 isolate,
                 ReportStatisticsMode::new(false),
             ) {
@@ -1972,14 +1958,14 @@ impl ErrorUtils {
         if matches!(id, MessageTemplate::SpreadIteratorSymbolNonCallable) {
             Isolate::throw_at(
                 isolate,
-                DirectHandle::<JSObject>::from_handle(Factory::new_type_error(Isolate::factory(isolate), id)),
+                DirectHandle::from_handle(Factory::new_type_error(Isolate::factory(isolate), id)),
                 location,
             );
         } else {
             Isolate::throw_at(
                 isolate,
-                DirectHandle::<JSObject>::from_handle(
-                    Factory::new_type_error_with_2_args_object_direct_handle::<String>(
+                DirectHandle::from_handle(
+                    Factory::new_type_error_with_2_args_object_direct_handle_string_direct_handle(
                         Isolate::factory(isolate),
                         id,
                         callsite,
@@ -2001,7 +1987,7 @@ impl ErrorUtils {
         let callsite = render_call_site(isolate, source, location, &raw mut hint);
         let mut id = MessageTemplate::CalledNonCallable;
         id = update_error_template(hint, id);
-        DirectHandle::from_handle(Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+        DirectHandle::from_handle(Factory::new_type_error_with_args_string_direct_handle(
             Isolate::factory(isolate),
             id,
             callsite,
@@ -2016,7 +2002,7 @@ impl ErrorUtils {
         let mut hint = ErrorHint::None;
         let callsite = render_call_site(isolate, source, location, &raw mut hint);
         let id = MessageTemplate::NotConstructor;
-        DirectHandle::from_handle(Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+        DirectHandle::from_handle(Factory::new_type_error_with_args_string_direct_handle(
             Isolate::factory(isolate),
             id,
             callsite,
@@ -2029,17 +2015,14 @@ impl ErrorUtils {
         object: DirectHandle<Object>,
         key: MaybeDirectHandle<Object>,
     ) -> TaggedObject {
+        rt::dcheck!(is_null_or_undefined(object.deref_object()));
         let mut maybe_property_name = MaybeDirectHandle::<String>::new();
         // Try to extract the property name from the given key, if any.
         let mut key_handle = DirectHandle::<Object>::new();
         if key.to_handle(&raw mut key_handle) {
             if is_string(key_handle.deref_object()) {
-                maybe_property_name = MaybeDirectHandle::<String>::from_direct_handle(cast::<
-                    DirectHandle<Object>,
-                    DirectHandle<String>,
-                    String,
-                    Object,
-                >(key_handle));
+                maybe_property_name =
+                    MaybeDirectHandle::from_direct_handle(cast::<String, Object, _, DirectHandle<String>>(key_handle));
             } else {
                 maybe_property_name = Object::no_side_effects_to_maybe_string(isolate, key_handle);
             }
@@ -2060,7 +2043,7 @@ impl ErrorUtils {
             rt::object!(info = ParseInfo::construct(isolate, flags, &raw mut compile_state, reusable_state));
             if parse_any(
                 info,
-                DirectHandle::<SharedFunctionInfo>::from_handle(MessageLocation::shared(location)),
+                DirectHandle::from_handle(MessageLocation::shared(location)),
                 isolate,
                 ReportStatisticsMode::new(false),
             ) {
@@ -2087,11 +2070,11 @@ impl ErrorUtils {
                         && !destructuring_prop.is_null()
                         && Expression::is_property_name((*destructuring_prop).base.key())
                     {
-                        maybe_property_name = MaybeDirectHandle::<String>::from_handle::<InternalizedString>(
-                            AstRawString::string(Literal::as_raw_property_name(AstNode::as_literal_mut(
-                                (*destructuring_prop).base.key() as *mut AstNode,
-                            ))),
-                        );
+                        maybe_property_name = MaybeDirectHandle::<String>::from_handle(AstRawString::string(
+                            Literal::as_raw_property_name(AstNode::as_literal_mut(
+                                (*destructuring_prop).base.key() as *mut AstNode
+                            )),
+                        ));
                         // Change the message location to point at the property name.
                         pos = (*(*destructuring_prop).base.key()).base.position();
                     }
@@ -2125,7 +2108,7 @@ impl ErrorUtils {
         let mut property_name = DirectHandle::<String>::new();
         let error: DirectHandle<JSObject> = if is_destructuring {
             if maybe_property_name.to_handle(&raw mut property_name) {
-                DirectHandle::<JSObject>::from_handle(Factory::new_type_error_with_3_args_string_direct_handle(
+                DirectHandle::from_handle(Factory::new_type_error_with_3_args_string_direct_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::NonCoercibleWithProperty,
                     property_name,
@@ -2133,8 +2116,8 @@ impl ErrorUtils {
                     object,
                 ))
             } else {
-                DirectHandle::<JSObject>::from_handle(
-                    Factory::new_type_error_with_2_args_object_direct_handle::<String>(
+                DirectHandle::from_handle(
+                    Factory::new_type_error_with_2_args_object_direct_handle_string_direct_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::NonCoercible,
                         callsite,
@@ -2143,7 +2126,7 @@ impl ErrorUtils {
                 )
             }
         } else if !key.to_handle(&raw mut key_handle) || !maybe_property_name.to_handle(&raw mut property_name) {
-            DirectHandle::<JSObject>::from_handle(Factory::new_type_error_with_args_object(
+            DirectHandle::from_handle(Factory::new_type_error_with_args_object_direct_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::NonObjectPropertyLoad,
                 object,
@@ -2156,7 +2139,7 @@ impl ErrorUtils {
         {
             Self::new_iterator_error(isolate, object)
         } else {
-            DirectHandle::<JSObject>::from_handle(Factory::new_type_error_with_2_args_direct_handle::<String>(
+            DirectHandle::from_handle(Factory::new_type_error_with_2_args_string_direct_handle_object(
                 Isolate::factory(isolate),
                 MessageTemplate::NonObjectPropertyLoadWithProperty,
                 object,
@@ -2166,12 +2149,7 @@ impl ErrorUtils {
         if location_computed {
             Isolate::throw_at(isolate, error, location);
         } else {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(error.deref().base.base),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
+            Isolate::throw(isolate, TaggedObject::from_tagged_impl(error.deref().base.base), ptr::null_mut(), false);
         }
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     }
@@ -2181,18 +2159,15 @@ impl ErrorUtils {
         // TODO(v8:5962): consider adding object->is_wasm_exception_package() here
         // once it's guaranteed that WasmExceptionPackage has |error_stack_symbol|
         // property.
-        let name = DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
+        let name = DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_stack_symbol::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
         if is_js_error_heap_object(object.deref().base) {
+            // DCHECK(JSReceiver::has_own_property(isolate, object, name).from_maybe(false));
             return true;
         }
-        JSReceiver::has_own_property_name(
-            isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(object),
-            name,
-        )
-        .from_maybe(&false)
+        JSReceiver::has_own_property_name(isolate, DirectHandle::from_direct_handle_js_object(object), name)
+            .from_maybe(&false)
     }
 
     /// Gets |error_stack_symbol| property value by looking up the prototype chain.
@@ -2204,25 +2179,26 @@ impl ErrorUtils {
             it = LookupIterator::construct(
                 isolate,
                 DirectHandle::<JSAny>::from_direct_handle_js_receiver(maybe_error_object),
-                DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )),
+                DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_stack_symbol::<Isolate>(Isolate::factory(
+                    isolate
+                )
+                    as *mut FactoryBase<Factory>)),
                 LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
             )
         );
         let result = JSReceiver::get_data_property(it, AllowAllocation::new(true));
         if !LookupIterator::is_found(it) {
             return StackPropertyLookupResult {
-                error_stack_symbol_holder: MaybeDirectHandle::<JSObject>::new(),
-                error_stack: Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                error_stack_symbol_holder: MaybeDirectHandle::new(),
+                error_stack: Handle::from_handle(FactoryBase::<Factory>::undefined_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
             };
         }
         StackPropertyLookupResult {
-            error_stack_symbol_holder: MaybeDirectHandle::<JSObject>::from_direct_handle(LookupIterator::get_holder::<
-                JSObject,
-            >(it)),
+            error_stack_symbol_holder: MaybeDirectHandle::from_direct_handle(LookupIterator::get_holder::<JSObject>(
+                it,
+            )),
             error_stack: result,
         }
     }
@@ -2234,26 +2210,21 @@ impl ErrorUtils {
         if is_access_check_needed_heap_object(maybe_error_object.deref().base)
             && !Isolate::may_access(
                 isolate,
-                DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+                DirectHandle::from_handle(Isolate::native_context(isolate)),
                 maybe_error_object,
             )
         {
-            if Isolate::report_failed_access_check(isolate, maybe_error_object).is_empty() {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            return_on_exception!(Isolate::report_failed_access_check(isolate, maybe_error_object));
             unreachable!();
         }
-        let lookup = Self::get_error_stack_property(
-            isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(maybe_error_object),
-        );
+        let lookup =
+            Self::get_error_stack_property(isolate, DirectHandle::from_direct_handle_js_object(maybe_error_object));
         if is_error_stack_data(lookup.error_stack.deref_object()) {
-            let error_stack_data =
-                cast::<Handle<Object>, Handle<ErrorStackData>, ErrorStackData, Object>(lookup.error_stack);
+            let error_stack_data = cast::<ErrorStackData, Object, _, Handle<ErrorStackData>>(lookup.error_stack);
             if ErrorStackData::has_formatted_stack(error_stack_data.arrow().arrow()) {
                 return MaybeDirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                    TaggedUnion<JSAny, TaggedObject>,
                     JSAny,
+                    TaggedUnion<JSAny, TaggedObject>,
                 >(
                     ErrorStackData::formatted_stack(error_stack_data.arrow().arrow()),
                     isolate,
@@ -2262,24 +2233,21 @@ impl ErrorUtils {
             let error_object = lookup.error_stack_symbol_holder.to_handle_checked();
             let expanded = CallSiteInfo::expand_deferred_frames(
                 isolate,
-                handle::<Tagged<FixedArray>, FixedArray>(
+                handle::<FixedArray, Tagged<FixedArray>>(
                     ErrorStackData::raw_data_for_call_site_infos(error_stack_data.arrow().arrow()),
                     isolate,
                 ),
             );
             let mut formatted_stack = DirectHandle::<Object>::new();
-            if !Self::format_stack_trace(
-                isolate,
-                error_object,
-                DirectHandle::<Object>::from_handle_fixed_array(expanded),
-            )
-            .to_object(&raw mut formatted_stack)
+            if !Self::format_stack_trace(isolate, error_object, DirectHandle::from_handle_fixed_array(expanded))
+                .to_object(&raw mut formatted_stack)
             {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             ErrorStackData::set_formatted_stack(
                 error_stack_data.arrow().arrow(),
-                cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(formatted_stack.deref_object()),
+                cast::<JSAny, Object, _, _>(formatted_stack.deref_object()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return MaybeDirectHandle::from_direct_handle(formatted_stack);
@@ -2288,38 +2256,31 @@ impl ErrorUtils {
             let error_object = lookup.error_stack_symbol_holder.to_handle_checked();
             let expanded = CallSiteInfo::expand_deferred_frames(
                 isolate,
-                handle::<Tagged<FixedArray>, FixedArray>(
-                    cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(lookup.error_stack.deref_object()),
+                handle::<FixedArray, Tagged<FixedArray>>(
+                    cast::<FixedArray, Object, _, Tagged<FixedArray>>(lookup.error_stack.deref_object()),
                     isolate,
                 ),
             );
             let mut formatted_stack = DirectHandle::<Object>::new();
-            if !Self::format_stack_trace(
-                isolate,
-                error_object,
-                DirectHandle::<Object>::from_handle_fixed_array(expanded),
-            )
-            .to_object(&raw mut formatted_stack)
+            if !Self::format_stack_trace(isolate, error_object, DirectHandle::from_handle_fixed_array(expanded))
+                .to_object(&raw mut formatted_stack)
             {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            if Object::set_property_isolate(
+            return_on_exception!(Object::set_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_object(error_object),
-                DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                DirectHandle::from_direct_handle_js_object(error_object),
+                DirectHandle::from_handle_symbol(FactoryBase::error_stack_symbol::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
                 formatted_stack,
                 StoreOrigin::MaybeKeyed,
-                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
-            )
-            .is_empty()
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+                just(ShouldThrow::ThrowOnError)
+            ));
             return MaybeDirectHandle::from_direct_handle(formatted_stack);
         }
-        MaybeDirectHandle::from_handle::<Object>(lookup.error_stack)
+        MaybeDirectHandle::from_handle(lookup.error_stack)
     }
 
     pub unsafe fn set_formatted_stack(
@@ -2330,20 +2291,15 @@ impl ErrorUtils {
         if is_access_check_needed_heap_object(maybe_error_object.deref().base)
             && !Isolate::may_access(
                 isolate,
-                DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+                DirectHandle::from_handle(Isolate::native_context(isolate)),
                 maybe_error_object,
             )
         {
-            use_!(Use::new::<MaybeDirectHandle<Object>>(&mut Isolate::report_failed_access_check(
-                isolate,
-                maybe_error_object
-            )));
+            use_!(Use::new(&mut Isolate::report_failed_access_check(isolate, maybe_error_object)));
             return;
         }
-        let lookup = Self::get_error_stack_property(
-            isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(maybe_error_object),
-        );
+        let lookup =
+            Self::get_error_stack_property(isolate, DirectHandle::from_direct_handle_js_object(maybe_error_object));
         let mut error_object = DirectHandle::<JSObject>::new();
         // Do nothing in case |maybe_error_object| is not an Error, i.e. its
         // prototype doesn't contain objects with |error_stack_symbol| property.
@@ -2351,8 +2307,7 @@ impl ErrorUtils {
             return;
         }
         if is_error_stack_data(lookup.error_stack.deref_object()) {
-            let error_stack_data =
-                cast::<Handle<Object>, Handle<ErrorStackData>, ErrorStackData, Object>(lookup.error_stack);
+            let error_stack_data = cast::<ErrorStackData, Object, _, Handle<ErrorStackData>>(lookup.error_stack);
             ErrorStackData::set_formatted_stack(
                 error_stack_data.arrow().arrow(),
                 formatted_stack.deref_2(),
@@ -2361,13 +2316,13 @@ impl ErrorUtils {
         } else {
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_object(error_object),
-                DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                DirectHandle::from_direct_handle_js_object(error_object),
+                DirectHandle::from_handle_symbol(FactoryBase::error_stack_symbol::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
-                DirectHandle::<Object>::from_direct_handle_js_any(formatted_stack),
+                DirectHandle::from_direct_handle_js_any(formatted_stack),
                 StoreOrigin::MaybeKeyed,
-                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just(ShouldThrow::ThrowOnError),
             )
             .check();
         }
@@ -2381,28 +2336,12 @@ impl ErrorUtils {
         caller: Handle<Object>,
     ) -> MaybeHandle<Object> {
         let factory = Isolate::factory(isolate);
-        let name = Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::stack_string::<Isolate>(
-            factory as *mut FactoryBase<Factory>,
-        ));
+        let name =
+            Handle::<Name>::from_handle(FactoryBase::stack_string::<Isolate>(factory as *mut FactoryBase<Factory>));
         // Explicitly check for frozen objects to simplify things since we need to
         // add both "stack" and "error_stack_symbol" properties in one go.
         if !JSObject::is_extensible(isolate, object) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_name(
-                        Isolate::factory(isolate),
-                        MessageTemplate::DefineDisallowed,
-                        name,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_4!(isolate, new_type_error_with_args_name_handle(MessageTemplate::DefineDisallowed, name));
         }
         // Add the stack accessors.
         let mut desc = PropertyDescriptor::new();
@@ -2422,18 +2361,16 @@ impl ErrorUtils {
         );
         let success = JSReceiver::define_own_property(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(object),
+            DirectHandle::from_direct_handle_js_object(object),
             DirectHandle::<Object>::from_handle_name(name),
             &raw mut desc,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just(ShouldThrow::ThrowOnError),
         );
         maybe_return!(success, MaybeHandle::<Object>::new());
         // Collect the stack trace and store it in |object|'s private
         // "error_stack_symbol" property.
-        if Isolate::capture_and_set_error_stack(isolate, object, mode, caller).is_empty() {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        MaybeHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+        return_on_exception_2!(Isolate::capture_and_set_error_stack(isolate, object, mode, caller));
+        MaybeHandle::from_handle(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ))
     }

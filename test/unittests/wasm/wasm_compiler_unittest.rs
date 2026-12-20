@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/wasm-compiler-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrWasmCallDescriptorTestRegress1174500Test, UniquePtrWasmCallDescriptorTestTestExternRefIsGroupedTest,
     UniquePtrWasmTypeCheckConfigTestEqualityAndHashTest, allocator, make_unique,
@@ -71,7 +72,7 @@ pub struct WasmCallDescriptorTestVtable {
 pub static WASM_CALL_DESCRIPTOR_TEST_VTABLE: rt::Const<(rt::VTable<WasmCallDescriptorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCallDescriptorTestVtable {
             destroy: WasmCallDescriptorTest::destroy,
             delete: |p0| unsafe {
@@ -103,7 +104,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(i + 1 < max_count),
+                        assertion_result: AssertionResult::from_bool_2(i + 1 < max_count),
                         expected_result: true
                     }
                 );
@@ -119,7 +120,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/wasm/wasm-compiler-unittest.cc"),
                             27,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -140,7 +141,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
         let mut count: usize = 1;
         while count <= max_count {
             let sig = FunctionSig::new(/* return_count= */ 0, count, params as *const ValueType);
-            let desc = get_wasm_call_descriptor::<ValueType>(
+            let desc = get_wasm_call_descriptor(
                 TestWithZone::zone(this as *mut TestWithZone),
                 &raw const sig,
                 WasmCallKind::WasmFunction,
@@ -149,7 +150,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
             // The WasmInstance is the implicit first parameter.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"count + 1".as_ptr(),
                     c"desc->ParameterCount()".as_ptr(),
@@ -190,7 +191,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(location.is_caller_frame_slot()),
+                                    assertion_result: AssertionResult::from_bool_2(location.is_caller_frame_slot()),
                                     expected_result: true
                                 }
                             );
@@ -206,7 +207,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
                                         TestPartResultType::NonFatalFailure,
                                         string_view::of(c"../../test/unittests/wasm/wasm-compiler-unittest.cc"),
                                         50,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -233,7 +234,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(location.is_register()),
+                                    assertion_result: AssertionResult::from_bool_2(location.is_register()),
                                     expected_result: true
                                 }
                             );
@@ -249,7 +250,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
                                         TestPartResultType::NonFatalFailure,
                                         string_view::of(c"../../test/unittests/wasm/wasm-compiler-unittest.cc"),
                                         60,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -272,7 +273,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
             // parameter on the stack at the same time.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"false".as_ptr(),
                     c"has_tagged_register_param && has_untagged_stack_param".as_ptr(),
@@ -301,7 +302,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             max_tagged_stack_location < min_untagged_stack_location
                         ),
                         expected_result: true
@@ -319,7 +320,7 @@ impl WasmCallDescriptorTestTestExternRefIsGroupedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/wasm/wasm-compiler-unittest.cc"),
                             67,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -343,7 +344,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestExternRefIsGrouped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_wasm_call_descriptor_test(), SuiteApiResolver::<WasmCallDescriptorTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 21), SuiteApiResolver::<WasmCallDescriptorTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 21), UniquePtrWasmCallDescriptorTestTestExternRefIsGroupedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmCallDescriptorTestTestExternRefIsGroupedTest>, UniquePtrWasmCallDescriptorTestTestExternRefIsGroupedTest>(TestFactoryImpl::<WasmCallDescriptorTestTestExternRefIsGroupedTest>::new_wasm_call_descriptor_test_test_extern_ref_is_grouped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestExternRefIsGrouped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_wasm_call_descriptor_test(), SuiteApiResolver::<WasmCallDescriptorTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 21), SuiteApiResolver::<WasmCallDescriptorTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 21), UniquePtrWasmCallDescriptorTestTestExternRefIsGroupedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmCallDescriptorTestTestExternRefIsGroupedTest>(TestFactoryImpl::<WasmCallDescriptorTestTestExternRefIsGroupedTest>::new_wasm_call_descriptor_test_test_extern_ref_is_grouped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -373,7 +374,7 @@ pub static WASM_CALL_DESCRIPTOR_TEST_TEST_EXTERN_REF_IS_GROUPED_TEST_VTABLE: rt:
     rt::VTable<WasmCallDescriptorTestTestExternRefIsGroupedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmCallDescriptorTestTestExternRefIsGroupedTestVtable {
         destroy: WasmCallDescriptorTestTestExternRefIsGroupedTest::destroy,
         delete: |p0| unsafe {
@@ -421,7 +422,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
         (*types)[(rt::len(FP_RETURN_REGISTERS.p()) as i32 + 1 + rt::len(FP_PARAM_REGISTERS.p()) as i32) as usize] =
             WASM_F32.to_value_type();
         let sig = FunctionSig::new(returns as usize, params as usize, types as *const ValueType);
-        let desc = get_wasm_call_descriptor::<ValueType>(
+        let desc = get_wasm_call_descriptor(
             TestWithZone::zone(this as *mut TestWithZone),
             &raw const sig,
             WasmCallKind::WasmFunction,
@@ -435,7 +436,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(last_param.is_caller_frame_slot()),
+                    assertion_result: AssertionResult::from_bool_2(last_param.is_caller_frame_slot()),
                     expected_result: true
                 }
             );
@@ -451,7 +452,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-compiler-unittest.cc"),
                         95,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -468,7 +469,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MachineType, MachineType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"MachineType::Float32()".as_ptr(),
                 c"last_param.GetType()".as_ptr(),
@@ -495,7 +496,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"last_param.GetLocation()".as_ptr(),
@@ -530,7 +531,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(return_location.is_caller_frame_slot()),
+                    assertion_result: AssertionResult::from_bool_2(return_location.is_caller_frame_slot()),
                     expected_result: true
                 }
             );
@@ -546,7 +547,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-compiler-unittest.cc"),
                         109,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -563,7 +564,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MachineType, MachineType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"MachineType::Simd128()".as_ptr(),
                 c"return_location.GetType()".as_ptr(),
@@ -590,7 +591,7 @@ impl WasmCallDescriptorTestRegress1174500Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"first_return_slot".as_ptr(),
                 c"return_location.GetLocation()".as_ptr(),
@@ -622,7 +623,7 @@ pub static WASM_CALL_DESCRIPTOR_TEST_REGRESS_1174500_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_call_descriptor_test_regress_1174500_test_test_info() {
     *WASM_CALL_DESCRIPTOR_TEST_REGRESS_1174500_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regress_1174500".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_wasm_call_descriptor_test(), SuiteApiResolver::<WasmCallDescriptorTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 71), SuiteApiResolver::<WasmCallDescriptorTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 71), UniquePtrWasmCallDescriptorTestRegress1174500Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmCallDescriptorTestRegress1174500Test>, UniquePtrWasmCallDescriptorTestRegress1174500Test>(TestFactoryImpl::<WasmCallDescriptorTestRegress1174500Test>::new_wasm_call_descriptor_test_regress_1174500_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regress_1174500".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_wasm_call_descriptor_test(), SuiteApiResolver::<WasmCallDescriptorTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 71), SuiteApiResolver::<WasmCallDescriptorTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 71), UniquePtrWasmCallDescriptorTestRegress1174500Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmCallDescriptorTestRegress1174500Test>(TestFactoryImpl::<WasmCallDescriptorTestRegress1174500Test>::new_wasm_call_descriptor_test_regress_1174500_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -652,7 +653,7 @@ pub static WASM_CALL_DESCRIPTOR_TEST_REGRESS1174500_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmCallDescriptorTestRegress1174500TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmCallDescriptorTestRegress1174500TestVtable {
         destroy: WasmCallDescriptorTestRegress1174500Test::destroy,
         delete: |p0| unsafe {
@@ -738,7 +739,7 @@ impl WasmTypeCheckConfigTestEqualityAndHashTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"hash_value(c1)".as_ptr(),
                 c"hash_value(c2)".as_ptr(),
@@ -1094,7 +1095,7 @@ pub static WASM_TYPE_CHECK_CONFIG_TEST_EQUALITY_AND_HASH_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_type_check_config_test_equality_and_hash_test_test_info() {
     *WASM_TYPE_CHECK_CONFIG_TEST_EQUALITY_AND_HASH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmTypeCheckConfigTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EqualityAndHash".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 115), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 115), UniquePtrWasmTypeCheckConfigTestEqualityAndHashTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmTypeCheckConfigTestEqualityAndHashTest>, UniquePtrWasmTypeCheckConfigTestEqualityAndHashTest>(TestFactoryImpl::<WasmTypeCheckConfigTestEqualityAndHashTest>::new_wasm_type_check_config_test_equality_and_hash_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTypeCheckConfigTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EqualityAndHash".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 115), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(), 115), UniquePtrWasmTypeCheckConfigTestEqualityAndHashTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTypeCheckConfigTestEqualityAndHashTest>(TestFactoryImpl::<WasmTypeCheckConfigTestEqualityAndHashTest>::new_wasm_type_check_config_test_equality_and_hash_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1124,7 +1125,7 @@ pub static WASM_TYPE_CHECK_CONFIG_TEST_EQUALITY_AND_HASH_TEST_VTABLE: rt::Const<
     rt::VTable<WasmTypeCheckConfigTestEqualityAndHashTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmTypeCheckConfigTestEqualityAndHashTestVtable {
         destroy: WasmTypeCheckConfigTestEqualityAndHashTest::destroy,
         delete: |p0| unsafe {

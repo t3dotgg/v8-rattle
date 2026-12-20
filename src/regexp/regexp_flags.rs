@@ -21,29 +21,25 @@ pub mod flag {
 }
 
 #[inline]
-pub unsafe fn is_dot_all(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::DOT_ALL).to_i32() != 0 }
+pub unsafe fn is_dot_all(f: Flags<i32, i32, i32>) -> bool { bitand_4(f, flag::DOT_ALL).to_mask_type() != 0 }
 
 #[inline]
-pub unsafe fn is_global(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::GLOBAL).to_i32() != 0 }
+pub unsafe fn is_global(f: Flags<i32, i32, i32>) -> bool { bitand_4(f, flag::GLOBAL).to_mask_type() != 0 }
 
 #[inline]
-pub unsafe fn is_ignore_case(f: Flags<i32, i32, i32>) -> bool {
-    bitand_4::<Flag, i32>(f, flag::IGNORE_CASE).to_i32() != 0
-}
+pub unsafe fn is_ignore_case(f: Flags<i32, i32, i32>) -> bool { bitand_4(f, flag::IGNORE_CASE).to_mask_type() != 0 }
 
 #[inline]
-pub unsafe fn is_multiline(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::MULTILINE).to_i32() != 0 }
+pub unsafe fn is_multiline(f: Flags<i32, i32, i32>) -> bool { bitand_4(f, flag::MULTILINE).to_mask_type() != 0 }
 
 #[inline]
-pub unsafe fn is_sticky(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::STICKY).to_i32() != 0 }
+pub unsafe fn is_sticky(f: Flags<i32, i32, i32>) -> bool { bitand_4(f, flag::STICKY).to_mask_type() != 0 }
 
 #[inline]
-pub unsafe fn is_unicode(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::UNICODE).to_i32() != 0 }
+pub unsafe fn is_unicode(f: Flags<i32, i32, i32>) -> bool { bitand_4(f, flag::UNICODE).to_mask_type() != 0 }
 
 #[inline]
-pub unsafe fn is_unicode_sets(f: Flags<i32, i32, i32>) -> bool {
-    bitand_4::<Flag, i32>(f, flag::UNICODE_SETS).to_i32() != 0
-}
+pub unsafe fn is_unicode_sets(f: Flags<i32, i32, i32>) -> bool { bitand_4(f, flag::UNICODE_SETS).to_mask_type() != 0 }
 
 #[inline]
 pub unsafe fn is_either_unicode(f: Flags<i32, i32, i32>) -> bool { is_unicode(f) || is_unicode_sets(f) }
@@ -58,23 +54,23 @@ pub unsafe fn should_optionally_step_back_to_lead_surrogate(f: Flags<i32, i32, i
 #[inline]
 pub unsafe fn try_flag_from_char(c: i8) -> optional<i32> {
     if c as u8 == b'd' {
-        optional::<i32>::from_v(flag::HAS_INDICES)
+        optional::from_value(flag::HAS_INDICES)
     } else if c as u8 == b'g' {
-        optional::<i32>::from_v(flag::GLOBAL)
+        optional::from_value(flag::GLOBAL)
     } else if c as u8 == b'i' {
-        optional::<i32>::from_v(flag::IGNORE_CASE)
+        optional::from_value(flag::IGNORE_CASE)
     } else if c as u8 == b'l' {
-        optional::<i32>::from_v(flag::LINEAR)
+        optional::from_value(flag::LINEAR)
     } else if c as u8 == b'm' {
-        optional::<i32>::from_v(flag::MULTILINE)
+        optional::from_value(flag::MULTILINE)
     } else if c as u8 == b's' {
-        optional::<i32>::from_v(flag::DOT_ALL)
+        optional::from_value(flag::DOT_ALL)
     } else if c as u8 == b'u' {
-        optional::<i32>::from_v(flag::UNICODE)
+        optional::from_value(flag::UNICODE)
     } else if c as u8 == b'v' {
-        optional::<i32>::from_v(flag::UNICODE_SETS)
+        optional::from_value(flag::UNICODE_SETS)
     } else if c as u8 == b'y' {
-        optional::<i32>::from_v(flag::STICKY)
+        optional::from_value(flag::STICKY)
     } else {
         optional::<i32>::new_2()
     }

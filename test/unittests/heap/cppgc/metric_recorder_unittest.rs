@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/metric-recorder-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
 use crate::lib::math::abs_f64;
 use crate::lib::memory::{
@@ -26,14 +27,13 @@ use crate::src::heap::cppgc_internal::metric_recorder::{
 use crate::src::heap::cppgc_internal::stats_collector::{
     ConcurrentScopeId, InternalScope, ScopeContext, StatsCollector, StatsCollectorScopeId, TraceCategory,
 };
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_ge_isize, cmp_helper_lt_f64, cmp_helper_lt_isize_u32,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_metric_recorder_test;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -105,7 +105,7 @@ pub struct MetricRecorderImplVtable {
 pub static METRIC_RECORDER_IMPL_VTABLE: rt::Const<(rt::VTable<MetricRecorderImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MetricRecorderImplVtable {
             destroy: MetricRecorderImpl::destroy,
             delete: |p0| unsafe {
@@ -154,14 +154,10 @@ impl MetricRecorderTest {
         );
         StatsCollector::set_metric_recorder(
             (*this).stats,
-            unique_ptr::<MetricRecorder, default_delete<MetricRecorder>>::from_unique_ptr::<
-                unique_ptr<MetricRecorderImpl, default_delete<MetricRecorderImpl>>,
-                MetricRecorderImpl,
-            >(
-                &mut rt::scoped(make_unique::<
-                    MetricRecorderImpl,
-                    unique_ptr<MetricRecorderImpl, default_delete<MetricRecorderImpl>>,
-                >(MetricRecorderImpl::new()))
+            unique_ptr::<MetricRecorder, default_delete<MetricRecorder>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<_, unique_ptr<MetricRecorderImpl, default_delete<MetricRecorderImpl>>>(
+                    MetricRecorderImpl::new(),
+                ))
                 .0,
             ),
         );
@@ -198,7 +194,7 @@ pub struct MetricRecorderTestVtable {
 pub static METRIC_RECORDER_TEST_VTABLE: rt::Const<(rt::VTable<MetricRecorderTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MetricRecorderTestVtable {
             destroy: MetricRecorderTest::destroy,
             delete: |p0| unsafe {
@@ -253,7 +249,7 @@ impl MetricRecorderTestIncrementalScopesReportedImmediatelyTest {
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::IncrementalMark));
-            <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(1));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(1));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -338,7 +334,7 @@ impl MetricRecorderTestIncrementalScopesReportedImmediatelyTest {
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::IncrementalSweep));
-            <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(1));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(1));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -429,7 +425,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalScopesReportedImmediately".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 67)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 67), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 67), UniquePtrMetricRecorderTestIncrementalScopesReportedImmediatelyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MetricRecorderTestIncrementalScopesReportedImmediatelyTest>, UniquePtrMetricRecorderTestIncrementalScopesReportedImmediatelyTest>(TestFactoryImpl::<MetricRecorderTestIncrementalScopesReportedImmediatelyTest>::new_metric_recorder_test_incremental_scopes_reported_immediately_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalScopesReportedImmediately".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 67)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 67), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 67), UniquePtrMetricRecorderTestIncrementalScopesReportedImmediatelyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMetricRecorderTestIncrementalScopesReportedImmediatelyTest>(TestFactoryImpl::<MetricRecorderTestIncrementalScopesReportedImmediatelyTest>::new_metric_recorder_test_incremental_scopes_reported_immediately_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -462,7 +458,7 @@ pub static METRIC_RECORDER_TEST_INCREMENTAL_SCOPES_REPORTED_IMMEDIATELY_TEST_VTA
     rt::VTable<MetricRecorderTestIncrementalScopesReportedImmediatelyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MetricRecorderTestIncrementalScopesReportedImmediatelyTestVtable {
         destroy: MetricRecorderTestIncrementalScopesReportedImmediatelyTest::destroy,
         delete: |p0| unsafe {
@@ -647,7 +643,7 @@ pub static METRIC_RECORDER_TEST_NON_INCREMENTAL_SCOPES_NOT_REPORTED_IMMEDIATELY_
 
 pub unsafe fn start_metric_recorder_test_non_incremental_scopes_not_reported_immediately_test_test_info() {
     *METRIC_RECORDER_TEST_NON_INCREMENTAL_SCOPES_NOT_REPORTED_IMMEDIATELY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonIncrementalScopesNotReportedImmediately".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 102)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 102), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 102), UniquePtrMetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest>, UniquePtrMetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest>(TestFactoryImpl::<MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest>::new_metric_recorder_test_non_incremental_scopes_not_reported_immediately_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonIncrementalScopesNotReportedImmediately".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 102)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 102), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 102), UniquePtrMetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest>(TestFactoryImpl::<MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest>::new_metric_recorder_test_non_incremental_scopes_not_reported_immediately_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -680,7 +676,7 @@ pub static METRIC_RECORDER_TEST_NON_INCREMENTAL_SCOPES_NOT_REPORTED_IMMEDIATELY_
     rt::VTable<MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTestVtable {
         destroy: MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest::destroy,
         delete: |p0| unsafe {
@@ -796,40 +792,7 @@ pub static METRIC_RECORDER_TEST_CYCLE_END_METRICS_REPORTED_ON_GC_END_TEST_TEST_I
 
 pub unsafe fn start_metric_recorder_test_cycle_end_metrics_reported_on_gc_end_test_test_info() {
     *METRIC_RECORDER_TEST_CYCLE_END_METRICS_REPORTED_ON_GC_END_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CycleEndMetricsReportedOnGcEnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                139,
-            ))
-            .0,
-            get_type_id_metric_recorder_test(),
-            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                139,
-            ),
-            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                139,
-            ),
-            UniquePtrMetricRecorderTestCycleEndMetricsReportedOnGcEndTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MetricRecorderTestCycleEndMetricsReportedOnGcEndTest>,
-                    UniquePtrMetricRecorderTestCycleEndMetricsReportedOnGcEndTest,
-                >(TestFactoryImpl::<
-                    MetricRecorderTestCycleEndMetricsReportedOnGcEndTest,
-                >::new_metric_recorder_test_cycle_end_metrics_reported_on_gc_end_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CycleEndMetricsReportedOnGcEnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 139)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 139), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 139), UniquePtrMetricRecorderTestCycleEndMetricsReportedOnGcEndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMetricRecorderTestCycleEndMetricsReportedOnGcEndTest>(TestFactoryImpl::<MetricRecorderTestCycleEndMetricsReportedOnGcEndTest>::new_metric_recorder_test_cycle_end_metrics_reported_on_gc_end_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -861,7 +824,7 @@ pub static METRIC_RECORDER_TEST_CYCLE_END_METRICS_REPORTED_ON_GC_END_TEST_VTABLE
     rt::VTable<MetricRecorderTestCycleEndMetricsReportedOnGcEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MetricRecorderTestCycleEndMetricsReportedOnGcEndTestVtable {
         destroy: MetricRecorderTestCycleEndMetricsReportedOnGcEndTest::destroy,
         delete: |p0| unsafe {
@@ -901,43 +864,35 @@ impl MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest {
         MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::IncrementalMark));
-            <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(10));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(10));
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::IncrementalSweep));
-            <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(20));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(20));
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::AtomicMark));
-            <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(30));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(30));
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::AtomicWeak));
-            <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(50));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(50));
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::AtomicCompact));
-            <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(60));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(60));
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::AtomicSweep));
-            <InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(70));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(70));
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>, scope = InternalScope::<{ TraceCategory::Enabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), ConcurrentScopeId::ConcurrentMark));
-            InternalScope::<
-                { TraceCategory::Enabled as u32 },
-                { ScopeContext::ConcurrentThread as u32 },
-                ConcurrentScopeId,
-            >::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(80));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(80));
         }
         {
             rt::scoped!(InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>, scope = InternalScope::<{ TraceCategory::Enabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>::new(HeapBase::stats_collector(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), ConcurrentScopeId::ConcurrentSweep));
-            InternalScope::<
-                { TraceCategory::Enabled as u32 },
-                { ScopeContext::ConcurrentThread as u32 },
-                ConcurrentScopeId,
-            >::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(100));
+            InternalScope::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(100));
         }
         MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 300);
         // Check durations.
@@ -1322,7 +1277,7 @@ impl MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest {
         // Check collection rate and efficiency.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"0.7".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.collection_rate_in_percent".as_ptr(),
@@ -1397,7 +1352,7 @@ pub static METRIC_RECORDER_TEST_CYCLE_END_HISTOGRAM_REPORTS_CORRECT_VALUES_TEST_
 
 pub unsafe fn start_metric_recorder_test_cycle_end_histogram_reports_correct_values_test_test_info() {
     *METRIC_RECORDER_TEST_CYCLE_END_HISTOGRAM_REPORTS_CORRECT_VALUES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CycleEndHistogramReportsCorrectValues".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 150), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 150), UniquePtrMetricRecorderTestCycleEndHistogramReportsCorrectValuesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest>, UniquePtrMetricRecorderTestCycleEndHistogramReportsCorrectValuesTest>(TestFactoryImpl::<MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest>::new_metric_recorder_test_cycle_end_histogram_reports_correct_values_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CycleEndHistogramReportsCorrectValues".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 150), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 150), UniquePtrMetricRecorderTestCycleEndHistogramReportsCorrectValuesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMetricRecorderTestCycleEndHistogramReportsCorrectValuesTest>(TestFactoryImpl::<MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest>::new_metric_recorder_test_cycle_end_histogram_reports_correct_values_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1434,7 +1389,7 @@ pub static METRIC_RECORDER_TEST_CYCLE_END_HISTOGRAM_REPORTS_CORRECT_VALUES_TEST_
     rt::VTable<MetricRecorderTestCycleEndHistogramReportsCorrectValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MetricRecorderTestCycleEndHistogramReportsCorrectValuesTestVtable {
         destroy: MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest::destroy,
         delete: |p0| unsafe {
@@ -1464,7 +1419,7 @@ impl MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
         MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 800);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1000u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.before_bytes".as_ptr(),
@@ -1491,7 +1446,7 @@ impl MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"800u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.after_bytes".as_ptr(),
@@ -1518,7 +1473,7 @@ impl MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"200u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.freed_bytes".as_ptr(),
@@ -1545,7 +1500,7 @@ impl MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.before_bytes".as_ptr(),
@@ -1572,7 +1527,7 @@ impl MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.after_bytes".as_ptr(),
@@ -1599,7 +1554,7 @@ impl MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.freed_bytes".as_ptr(),
@@ -1632,40 +1587,7 @@ pub static METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_NO_ALLOCATIONS_TEST_TEST_INF
 
 pub unsafe fn start_metric_recorder_test_object_size_metrics_no_allocations_test_test_info() {
     *METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_NO_ALLOCATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ObjectSizeMetricsNoAllocations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                256,
-            ))
-            .0,
-            get_type_id_metric_recorder_test(),
-            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                256,
-            ),
-            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                256,
-            ),
-            UniquePtrMetricRecorderTestObjectSizeMetricsNoAllocationsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MetricRecorderTestObjectSizeMetricsNoAllocationsTest>,
-                    UniquePtrMetricRecorderTestObjectSizeMetricsNoAllocationsTest,
-                >(TestFactoryImpl::<
-                    MetricRecorderTestObjectSizeMetricsNoAllocationsTest,
-                >::new_metric_recorder_test_object_size_metrics_no_allocations_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectSizeMetricsNoAllocations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 256), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 256), UniquePtrMetricRecorderTestObjectSizeMetricsNoAllocationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMetricRecorderTestObjectSizeMetricsNoAllocationsTest>(TestFactoryImpl::<MetricRecorderTestObjectSizeMetricsNoAllocationsTest>::new_metric_recorder_test_object_size_metrics_no_allocations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1697,7 +1619,7 @@ pub static METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_NO_ALLOCATIONS_TEST_VTABLE: 
     rt::VTable<MetricRecorderTestObjectSizeMetricsNoAllocationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MetricRecorderTestObjectSizeMetricsNoAllocationsTestVtable {
         destroy: MetricRecorderTestObjectSizeMetricsNoAllocationsTest::destroy,
         delete: |p0| unsafe {
@@ -1734,7 +1656,7 @@ impl MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
         StatsCollector::notify_sweeping_completed((*this).base.stats, HeapSweepingType::Atomic);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1300u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.before_bytes".as_ptr(),
@@ -1761,7 +1683,7 @@ impl MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"800".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.after_bytes".as_ptr(),
@@ -1788,7 +1710,7 @@ impl MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"500u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.freed_bytes".as_ptr(),
@@ -1815,7 +1737,7 @@ impl MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"700u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.before_bytes".as_ptr(),
@@ -1842,7 +1764,7 @@ impl MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"300u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.after_bytes".as_ptr(),
@@ -1869,7 +1791,7 @@ impl MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, isize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"400u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.freed_bytes".as_ptr(),
@@ -1902,40 +1824,7 @@ pub static METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_WITH_ALLOCATIONS_TEST_TEST_I
 
 pub unsafe fn start_metric_recorder_test_object_size_metrics_with_allocations_test_test_info() {
     *METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_WITH_ALLOCATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ObjectSizeMetricsWithAllocations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                271,
-            ))
-            .0,
-            get_type_id_metric_recorder_test(),
-            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                271,
-            ),
-            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
-                271,
-            ),
-            UniquePtrMetricRecorderTestObjectSizeMetricsWithAllocationsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MetricRecorderTestObjectSizeMetricsWithAllocationsTest>,
-                    UniquePtrMetricRecorderTestObjectSizeMetricsWithAllocationsTest,
-                >(TestFactoryImpl::<
-                    MetricRecorderTestObjectSizeMetricsWithAllocationsTest,
-                >::new_metric_recorder_test_object_size_metrics_with_allocations_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectSizeMetricsWithAllocations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_metric_recorder_test(), SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 271), SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(), 271), UniquePtrMetricRecorderTestObjectSizeMetricsWithAllocationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMetricRecorderTestObjectSizeMetricsWithAllocationsTest>(TestFactoryImpl::<MetricRecorderTestObjectSizeMetricsWithAllocationsTest>::new_metric_recorder_test_object_size_metrics_with_allocations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1967,7 +1856,7 @@ pub static METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_WITH_ALLOCATIONS_TEST_VTABLE
     rt::VTable<MetricRecorderTestObjectSizeMetricsWithAllocationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MetricRecorderTestObjectSizeMetricsWithAllocationsTestVtable {
         destroy: MetricRecorderTestObjectSizeMetricsWithAllocationsTest::destroy,
         delete: |p0| unsafe {

@@ -4,27 +4,26 @@
 //
 // From src/wasm/wasm-module-sourcemap.cc, src/wasm/wasm-module-sourcemap.h
 
-use crate::include::v8_context::{Context, ExtensionConfiguration};
+use std::ptr;
+use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_json::JSON;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Destroy, Maybe};
-use crate::include::v8_microtask_queue::MicrotaskQueue;
+use crate::include::v8_maybe::{Dtor, Maybe};
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{NewStringType, String, WriteFlags};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::upper_bound;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter, sub_wrap_iter};
+use crate::lib::iterator::{eq_wrap_iter_wrap_iter, sub_wrap_iter};
 use crate::lib::memory::{UniquePtrArray_2, allocator};
 use crate::lib::optional::{NULLOPT, OptionalScriptOrigin};
 use crate::lib::string::string;
 use crate::lib::vector::vector;
-use crate::src::base::logging::{cmp_ne_impl_4, v8_fatal};
+use crate::src::base::logging::{cmp_ne_impl_5, v8_fatal};
 use crate::src::base::vlq_base64::vlq_base64_decode;
 use crate::src::wasm::std_object_sizes::content_size;
 
@@ -57,14 +56,14 @@ pub struct WasmModuleSourceMap {
 impl WasmModuleSourceMap {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).source_row);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).file_idxs);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).filenames);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).offsets);
+        vector::destroy(&raw mut (*this).source_row);
+        vector::destroy(&raw mut (*this).file_idxs);
+        vector::destroy_2(&raw mut (*this).filenames);
+        vector::destroy(&raw mut (*this).offsets);
     }
 }
 
-rt::forward!(WasmModuleSourceMap as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmModuleSourceMap as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl WasmModuleSourceMap {
     /// Member valid is true only if the source map complies with specification
@@ -73,10 +72,10 @@ impl WasmModuleSourceMap {
     pub unsafe fn is_valid(this: *const Self) -> bool { (*this).valid }
 
     pub unsafe fn construct(this: *mut Self, v8_isolate: *mut Isolate, src_map_str: Local<String>) {
-        (*this).offsets = vector::<usize, allocator<usize>>::new();
-        (*this).filenames = vector::<string, allocator<string>>::new();
-        (*this).file_idxs = vector::<usize, allocator<usize>>::new();
-        (*this).source_row = vector::<usize, allocator<usize>>::new();
+        (*this).offsets = vector::new();
+        (*this).filenames = vector::new();
+        (*this).file_idxs = vector::new();
+        (*this).source_row = vector::new();
         (*this).valid = false;
         if src_map_str.base.base.is_empty() {
             return;
@@ -85,22 +84,22 @@ impl WasmModuleSourceMap {
         rt::object!(try_catch = TryCatch::construct(v8_isolate));
         let context = Context::make(
             v8_isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         if context.base.base.is_empty() {
             return;
         }
         let mut src_map_value = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &JSON::parse(context, src_map_str, OptionalScriptOrigin::from_nullopt_t(NULLOPT)),
             &raw mut src_map_value,
-        ) || !Value::is_object(Local::<Value>::arrow(&raw const src_map_value))
+        ) || !Value::is_object(Local::arrow(&raw const src_map_value))
         {
             return;
         }
@@ -108,50 +107,47 @@ impl WasmModuleSourceMap {
         let mut version_value = Local::<Value>::new();
         let mut sources_value = Local::<Value>::new();
         let mut mappings_value = Local::<Value>::new();
-        let has_valid_version = MaybeLocal::<Value>::to_local(
+        let has_valid_version = MaybeLocal::to_local(
             &Object::get(
-                Local::<Object>::arrow(&raw const src_map_obj),
+                Local::arrow(&raw const src_map_obj),
                 context,
-                Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<8, 8>(
+                Local::from_local(String::new_from_utf8_literal_with_type::<8, _>(
                     v8_isolate,
                     rt::literal(b"version\0"),
                     NewStringType::Normal,
                 )),
             ),
             &raw mut version_value,
-        ) && Value::is_uint32(Local::<Value>::arrow(&raw const version_value));
+        ) && Value::is_uint32(Local::arrow(&raw const version_value));
         let mut version: u32 = 0;
         if !has_valid_version
-            || !Maybe::<u32>::to(
-                &Value::uint32_value(Local::<Value>::arrow(&raw const version_value), context),
-                &raw mut version,
-            )
+            || !Maybe::to(&Value::uint32_value(Local::arrow(&raw const version_value), context), &raw mut version)
             || version != 3
         {
             return;
         }
-        let has_valid_sources = MaybeLocal::<Value>::to_local(
+        let has_valid_sources = MaybeLocal::to_local(
             &Object::get(
-                Local::<Object>::arrow(&raw const src_map_obj),
+                Local::arrow(&raw const src_map_obj),
                 context,
-                Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<8, 8>(
+                Local::from_local(String::new_from_utf8_literal_with_type::<8, _>(
                     v8_isolate,
                     rt::literal(b"sources\0"),
                     NewStringType::Normal,
                 )),
             ),
             &raw mut sources_value,
-        ) && Value::is_array(Local::<Value>::arrow(&raw const sources_value));
+        ) && Value::is_array(Local::arrow(&raw const sources_value));
         if !has_valid_sources {
             return;
         }
         let sources_arr = Local::<Object>::cast(sources_value);
         let mut sources_len_value = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &Object::get(
-                Local::<Object>::arrow(&raw const sources_arr),
+                Local::arrow(&raw const sources_arr),
                 context,
-                Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<7, 7>(
+                Local::from_local(String::new_from_utf8_literal_with_type::<7, _>(
                     v8_isolate,
                     rt::literal(b"length\0"),
                     NewStringType::Normal,
@@ -162,118 +158,106 @@ impl WasmModuleSourceMap {
             return;
         }
         let mut sources_len: u32 = 0;
-        if !Maybe::<u32>::to(
-            &Value::uint32_value(Local::<Value>::arrow(&raw const sources_len_value), context),
-            &raw mut sources_len,
-        ) {
+        if !Maybe::to(&Value::uint32_value(Local::arrow(&raw const sources_len_value), context), &raw mut sources_len) {
             return;
         }
         let mut i: u32 = 0;
         while i < sources_len {
             {
                 let mut file_name_value = Local::<Value>::new();
-                if !MaybeLocal::<Value>::to_local(
-                    &Object::get_u32(Local::<Object>::arrow(&raw const sources_arr), context, i),
+                if !MaybeLocal::to_local(
+                    &Object::get_u32(Local::arrow(&raw const sources_arr), context, i),
                     &raw mut file_name_value,
-                ) || !Value::is_string(Local::<Value>::arrow(&raw const file_name_value))
+                ) || !Value::is_string(Local::arrow(&raw const file_name_value))
                 {
                     return;
                 }
                 let file_name = Local::<String>::cast(file_name_value);
-                let file_name_sz =
-                    String::utf8_length(Local::<String>::arrow(&raw const file_name), v8_isolate).wrapping_add(1);
+                let file_name_sz = String::utf8_length(Local::arrow(&raw const file_name), v8_isolate).wrapping_add(1);
                 rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, file_name_buf = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(file_name_sz, 0)) as *mut i8));
                 String::write_utf8(
-                    Local::<String>::arrow(&raw const file_name),
+                    Local::arrow(&raw const file_name),
                     v8_isolate,
                     file_name_buf.get(),
                     file_name_sz,
                     WriteFlags::NULL_TERMINATE as i32,
-                    std::ptr::null_mut::<usize>(),
+                    ptr::null_mut(),
                 );
-                vector::<string, allocator<string>>::emplace_back_24(
-                    &raw mut (*this).filenames,
-                    &mut file_name_buf.get(),
-                );
+                vector::emplace_back_with_arg_14(&raw mut (*this).filenames, &mut file_name_buf.get());
             }
             i += 1;
         }
-        let has_valid_mappings = MaybeLocal::<Value>::to_local(
+        let has_valid_mappings = MaybeLocal::to_local(
             &Object::get(
-                Local::<Object>::arrow(&raw const src_map_obj),
+                Local::arrow(&raw const src_map_obj),
                 context,
-                Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<9, 9>(
+                Local::from_local(String::new_from_utf8_literal_with_type::<9, _>(
                     v8_isolate,
                     rt::literal(b"mappings\0"),
                     NewStringType::Normal,
                 )),
             ),
             &raw mut mappings_value,
-        ) && Value::is_string(Local::<Value>::arrow(&raw const mappings_value));
+        ) && Value::is_string(Local::arrow(&raw const mappings_value));
         if !has_valid_mappings {
             return;
         }
         let mappings = Local::<String>::cast(mappings_value);
-        let mappings_sz = String::utf8_length(Local::<String>::arrow(&raw const mappings), v8_isolate).wrapping_add(1);
+        let mappings_sz = String::utf8_length(Local::arrow(&raw const mappings), v8_isolate).wrapping_add(1);
         rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, mappings_buf = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(mappings_sz, 0)) as *mut i8));
         String::write_utf8(
-            Local::<String>::arrow(&raw const mappings),
+            Local::arrow(&raw const mappings),
             v8_isolate,
             mappings_buf.get(),
             mappings_sz,
             WriteFlags::NULL_TERMINATE as i32,
-            std::ptr::null_mut::<usize>(),
+            ptr::null_mut(),
         );
-        (*this).valid =
-            Self::decode_mapping(this, &rt::scoped(string::with_s(mappings_buf.get(), rt::zeroed!(allocator<i8>))).0);
+        (*this).valid = Self::decode_mapping(
+            this,
+            &rt::scoped(string::with_value(mappings_buf.get(), rt::zeroed!(allocator<i8>))).0,
+        );
     }
 
     /// This function is responsible for looking up an offset's corresponding line
     /// number in source file. It should only be called when current function is
     /// checked with is_valid, has_source and has_valid_entry.
     pub unsafe fn get_source_line(this: *const Self, wasm_offset: usize) -> usize {
-        let up = upper_bound::<__wrap_iter<*const usize>, usize>(
-            vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets),
-            vector::<usize, allocator<usize>>::end(&raw const (*this).offsets),
+        let up = upper_bound(
+            vector::begin(&raw const (*this).offsets),
+            vector::end(&raw const (*this).offsets),
             &raw const wasm_offset,
         );
-        let _cmp = cmp_ne_impl_4::<__wrap_iter<*const usize>, *const usize>(
-            vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets),
-            up,
-        );
+        let _cmp = cmp_ne_impl_5(vector::begin(&raw const (*this).offsets), up);
         rt::check!(_cmp, v8_fatal, c"offsets.begin() != up");
-        let source_idx =
-            sub_wrap_iter::<usize>(up, vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets))
-                .wrapping_sub(1) as usize;
-        *vector::<usize, allocator<usize>>::index(&raw const (*this).source_row, source_idx)
+        let source_idx = sub_wrap_iter(up, vector::begin(&raw const (*this).offsets)).wrapping_sub(1) as usize;
+        *vector::index(&raw const (*this).source_row, source_idx)
     }
 
     /// This function is responsible for looking up an offset's corresponding
     /// source file name. It should only be called when current function is checked
     /// with is_valid, has_source and has_valid_entry.
     pub unsafe fn get_filename(ret: *mut string, this: *const Self, wasm_offset: usize) {
-        let up = upper_bound::<__wrap_iter<*const usize>, usize>(
-            vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets),
-            vector::<usize, allocator<usize>>::end(&raw const (*this).offsets),
+        let up = upper_bound(
+            vector::begin(&raw const (*this).offsets),
+            vector::end(&raw const (*this).offsets),
             &raw const wasm_offset,
         );
-        let _cmp = cmp_ne_impl_4::<__wrap_iter<*const usize>, *const usize>(
-            vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets),
-            up,
-        );
+        let _cmp = cmp_ne_impl_5(vector::begin(&raw const (*this).offsets), up);
         rt::check!(_cmp, v8_fatal, c"offsets.begin() != up");
-        let offset_idx =
-            sub_wrap_iter::<usize>(up, vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets))
-                .wrapping_sub(1) as usize;
-        let filename_idx = *vector::<usize, allocator<usize>>::index(&raw const (*this).file_idxs, offset_idx);
-        *ret = string::new_copy(vector::<string, allocator<string>>::index(&raw const (*this).filenames, filename_idx));
+        let offset_idx = sub_wrap_iter(up, vector::begin(&raw const (*this).offsets)).wrapping_sub(1) as usize;
+        let filename_idx = *vector::index(&raw const (*this).file_idxs, offset_idx);
+        *ret = string::new_copy(vector::<string, allocator<string>>::index_string(
+            &raw const (*this).filenames,
+            filename_idx,
+        ));
     }
 
     /// Given a function located at [start, end) in Wasm Module, this function
     /// checks if this function has its corresponding source code.
     pub unsafe fn has_source(this: *const Self, start: usize, end: usize) -> bool {
-        start <= *vector::<usize, allocator<usize>>::end(&raw const (*this).offsets).sub(1).deref()
-            && end > *vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets).deref()
+        start <= *vector::end(&raw const (*this).offsets).sub(1).deref()
+            && end > *vector::begin(&raw const (*this).offsets).deref()
     }
 
     /// Given a function's base address start and an address addr within, this
@@ -289,18 +273,16 @@ impl WasmModuleSourceMap {
     /// However, O2 is an address of function foo, thus, this mapping is treated as
     /// invalid.
     pub unsafe fn has_valid_entry(this: *const Self, start: usize, addr: usize) -> bool {
-        let up = upper_bound::<__wrap_iter<*const usize>, usize>(
-            vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets),
-            vector::<usize, allocator<usize>>::end(&raw const (*this).offsets),
+        let up = upper_bound(
+            vector::begin(&raw const (*this).offsets),
+            vector::end(&raw const (*this).offsets),
             &raw const addr,
         );
-        if eq_wrap_iter_wrap_iter::<usize>(up, vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets)) {
+        if eq_wrap_iter_wrap_iter(up, vector::begin(&raw const (*this).offsets)) {
             return false;
         }
-        let offset_idx =
-            sub_wrap_iter::<usize>(up, vector::<usize, allocator<usize>>::begin(&raw const (*this).offsets))
-                .wrapping_sub(1) as usize;
-        let entry_offset = *vector::<usize, allocator<usize>>::index(&raw const (*this).offsets, offset_idx);
+        let offset_idx = sub_wrap_iter(up, vector::begin(&raw const (*this).offsets)).wrapping_sub(1) as usize;
+        let entry_offset = *vector::index(&raw const (*this).offsets, offset_idx);
         if entry_offset < start {
             return false;
         }
@@ -319,24 +301,24 @@ impl WasmModuleSourceMap {
                 pos = pos.wrapping_add(1);
                 continue;
             }
-            qnt = vlq_base64_decode(string::c_str(s), string::size(s), &raw mut pos);
+            qnt = vlq_base64_decode(string::c_str_i8(s), string::size(s), &raw mut pos);
             if qnt == i32::MIN {
                 return false;
             }
             gen_col = gen_col.wrapping_add(qnt as usize);
-            qnt = vlq_base64_decode(string::c_str(s), string::size(s), &raw mut pos);
+            qnt = vlq_base64_decode(string::c_str_i8(s), string::size(s), &raw mut pos);
             if qnt == i32::MIN {
                 return false;
             }
             file_idx = file_idx.wrapping_add(qnt as usize);
-            qnt = vlq_base64_decode(string::c_str(s), string::size(s), &raw mut pos);
+            qnt = vlq_base64_decode(string::c_str_i8(s), string::size(s), &raw mut pos);
             if qnt == i32::MIN {
                 return false;
             }
             ori_line = ori_line.wrapping_add(qnt as usize);
             // Column number in source file is always 0 in source map generated by
             // Emscripten. We just decode this value without further usage of it.
-            qnt = vlq_base64_decode(string::c_str(s), string::size(s), &raw mut pos);
+            qnt = vlq_base64_decode(string::c_str_i8(s), string::size(s), &raw mut pos);
             if qnt == i32::MIN {
                 return false;
             }
@@ -353,16 +335,15 @@ impl WasmModuleSourceMap {
 
     pub unsafe fn estimate_current_memory_consumption(this: *const Self) -> usize {
         let mut result: usize = size_of::<Self>();
-        result = result.wrapping_add(content_size::<usize>(&raw const (*this).offsets));
-        result = result.wrapping_add(content_size::<string>(&raw const (*this).filenames));
-        for s in rt::each(
-            vector::<string, allocator<string>>::begin(&raw const (*this).filenames).__i,
-            vector::<string, allocator<string>>::end(&raw const (*this).filenames).__i,
-        ) {
+        result = result.wrapping_add(content_size(&raw const (*this).offsets));
+        result = result.wrapping_add(content_size(&raw const (*this).filenames));
+        for s in
+            rt::each(vector::begin(&raw const (*this).filenames).__i, vector::end(&raw const (*this).filenames).__i)
+        {
             result = result.wrapping_add(string::length(s));
         }
-        result = result.wrapping_add(content_size::<usize>(&raw const (*this).file_idxs));
-        result = result.wrapping_add(content_size::<usize>(&raw const (*this).source_row));
+        result = result.wrapping_add(content_size(&raw const (*this).file_idxs));
+        result = result.wrapping_add(content_size(&raw const (*this).source_row));
         result
     }
 }

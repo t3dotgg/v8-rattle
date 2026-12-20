@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/branch-combine-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrBranchCombineTestBranchCombineEffectLevelTest, UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest,
     UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest,
@@ -80,7 +81,7 @@ impl BranchCombineTestBranchCombineWord32EqualZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x == 0
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -115,7 +116,7 @@ impl BranchCombineTestBranchCombineWord32EqualZero1Test {
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a == 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -124,7 +125,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualZero_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 23), UniquePtrBranchCombineTestBranchCombineWord32EqualZero1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32EqualZero1Test>, UniquePtrBranchCombineTestBranchCombineWord32EqualZero1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualZero1Test>::new_branch_combine_test_branch_combine_word32_equal_zero_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualZero_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 23), UniquePtrBranchCombineTestBranchCombineWord32EqualZero1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineWord32EqualZero1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualZero1Test>::new_branch_combine_test_branch_combine_word32_equal_zero_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -155,7 +156,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO1_TEST_VTABLE: rt
     rt::VTable<BranchCombineTestBranchCombineWord32EqualZero1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineWord32EqualZero1TestVtable {
         destroy: BranchCombineTestBranchCombineWord32EqualZero1Test::destroy,
         delete: |p0| unsafe {
@@ -182,7 +183,7 @@ impl BranchCombineTestBranchCombineWord32EqualZeroChainTest {
         let ne_constant: i32 = 815118;
         for k in 0..6i32 {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32()
@@ -225,7 +226,7 @@ impl BranchCombineTestBranchCombineWord32EqualZeroChainTest {
                 } else {
                     eq_constant
                 };
-                check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+                check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
             }
         }
     }
@@ -236,40 +237,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_TEST_
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_equal_zero_chain_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineWord32EqualZero_chain".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                44,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                44,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                44,
-            ),
-            UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BranchCombineTestBranchCombineWord32EqualZeroChainTest>,
-                    UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest,
-                >(TestFactoryImpl::<
-                    BranchCombineTestBranchCombineWord32EqualZeroChainTest,
-                >::new_branch_combine_test_branch_combine_word32_equal_zero_chain_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualZero_chain".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 44), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 44), UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualZeroChainTest>::new_branch_combine_test_branch_combine_word32_equal_zero_chain_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -301,7 +269,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_VTABL
     rt::VTable<BranchCombineTestBranchCombineWord32EqualZeroChainTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineWord32EqualZeroChainTestVtable {
         destroy: BranchCombineTestBranchCombineWord32EqualZeroChainTest::destroy,
         delete: |p0| unsafe {
@@ -325,7 +293,7 @@ impl BranchCombineTestBranchCombineInt32LessThanZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x < 0
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -360,7 +328,7 @@ impl BranchCombineTestBranchCombineInt32LessThanZero1Test {
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a < 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -370,40 +338,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO_1_TEST_TEST_I
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_less_than_zero_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineInt32LessThanZero_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                72,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                72,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                72,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32LessThanZero1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BranchCombineTestBranchCombineInt32LessThanZero1Test>,
-                    UniquePtrBranchCombineTestBranchCombineInt32LessThanZero1Test,
-                >(TestFactoryImpl::<
-                    BranchCombineTestBranchCombineInt32LessThanZero1Test,
-                >::new_branch_combine_test_branch_combine_int32_less_than_zero_1_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32LessThanZero_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 72)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 72), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 72), UniquePtrBranchCombineTestBranchCombineInt32LessThanZero1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32LessThanZero1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32LessThanZero1Test>::new_branch_combine_test_branch_combine_int32_less_than_zero_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -435,7 +370,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO1_TEST_VTABLE:
     rt::VTable<BranchCombineTestBranchCombineInt32LessThanZero1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32LessThanZero1TestVtable {
         destroy: BranchCombineTestBranchCombineInt32LessThanZero1Test::destroy,
         delete: |p0| unsafe {
@@ -459,7 +394,7 @@ impl BranchCombineTestBranchCombineUint32LessThan100_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x < 100
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32()
@@ -504,40 +439,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_TEST_IN
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_less_than100_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineUint32LessThan100_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                93,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                93,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                93,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32LessThan100_1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BranchCombineTestBranchCombineUint32LessThan100_1Test>,
-                    UniquePtrBranchCombineTestBranchCombineUint32LessThan100_1Test,
-                >(TestFactoryImpl::<
-                    BranchCombineTestBranchCombineUint32LessThan100_1Test,
-                >::new_branch_combine_test_branch_combine_uint32_less_than100_1_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32LessThan100_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 93), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 93), UniquePtrBranchCombineTestBranchCombineUint32LessThan100_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32LessThan100_1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32LessThan100_1Test>::new_branch_combine_test_branch_combine_uint32_less_than100_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -569,7 +471,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_VTABLE:
     rt::VTable<BranchCombineTestBranchCombineUint32LessThan100_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32LessThan100_1TestVtable {
         destroy: BranchCombineTestBranchCombineUint32LessThan100_1Test::destroy,
         delete: |p0| unsafe {
@@ -593,7 +495,7 @@ impl BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x <= 100
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32()
@@ -638,42 +540,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineUint32LessThanOrEqual100_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                114,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                114,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                114,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>,
-                        UniquePtrBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test,
-                    >(TestFactoryImpl::<
-                        BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test,
-                    >::new_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32LessThanOrEqual100_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 114)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 114), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 114), UniquePtrBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>::new_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -706,7 +573,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TES
     rt::VTable<BranchCombineTestBranchCombineUint32LessThanOrEqual100_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32LessThanOrEqual100_1TestVtable {
         destroy: BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test::destroy,
         delete: |p0| unsafe {
@@ -730,7 +597,7 @@ impl BranchCombineTestBranchCombineZeroLessThanInt32_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with 0 < x
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -765,7 +632,7 @@ impl BranchCombineTestBranchCombineZeroLessThanInt32_1Test {
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if 0 < a { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -775,40 +642,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_TEST_I
 
 pub unsafe fn start_branch_combine_test_branch_combine_zero_less_than_int32_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineZeroLessThanInt32_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                135,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                135,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                135,
-            ),
-            UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BranchCombineTestBranchCombineZeroLessThanInt32_1Test>,
-                    UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test,
-                >(TestFactoryImpl::<
-                    BranchCombineTestBranchCombineZeroLessThanInt32_1Test,
-                >::new_branch_combine_test_branch_combine_zero_less_than_int32_1_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineZeroLessThanInt32_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 135), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 135), UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineZeroLessThanInt32_1Test>::new_branch_combine_test_branch_combine_zero_less_than_int32_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -840,7 +674,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_VTABLE
     rt::VTable<BranchCombineTestBranchCombineZeroLessThanInt32_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineZeroLessThanInt32_1TestVtable {
         destroy: BranchCombineTestBranchCombineZeroLessThanInt32_1Test::destroy,
         delete: |p0| unsafe {
@@ -864,7 +698,7 @@ impl BranchCombineTestBranchCombineInt32GreaterThanZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x > 0
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -899,7 +733,7 @@ impl BranchCombineTestBranchCombineInt32GreaterThanZero1Test {
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a > 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -909,7 +743,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO_1_TEST_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_greater_than_zero_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32GreaterThanZero_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 156), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 156), UniquePtrBranchCombineTestBranchCombineInt32GreaterThanZero1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32GreaterThanZero1Test>, UniquePtrBranchCombineTestBranchCombineInt32GreaterThanZero1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32GreaterThanZero1Test>::new_branch_combine_test_branch_combine_int32_greater_than_zero_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32GreaterThanZero_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 156), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 156), UniquePtrBranchCombineTestBranchCombineInt32GreaterThanZero1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32GreaterThanZero1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32GreaterThanZero1Test>::new_branch_combine_test_branch_combine_int32_greater_than_zero_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -941,7 +775,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO1_TEST_VTAB
     rt::VTable<BranchCombineTestBranchCombineInt32GreaterThanZero1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32GreaterThanZero1TestVtable {
         destroy: BranchCombineTestBranchCombineInt32GreaterThanZero1Test::destroy,
         delete: |p0| unsafe {
@@ -965,7 +799,7 @@ impl BranchCombineTestBranchCombineWord32EqualPTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with an Word32Equal.
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -1002,7 +836,7 @@ impl BranchCombineTestBranchCombineWord32EqualPTest {
                 let expect: i32 = if a == b { eq_constant } else { ne_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -1015,7 +849,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_equal_p_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualP".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 177)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 177), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 177), UniquePtrBranchCombineTestBranchCombineWord32EqualPTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32EqualPTest>, UniquePtrBranchCombineTestBranchCombineWord32EqualPTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualPTest>::new_branch_combine_test_branch_combine_word32_equal_p_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualP".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 177)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 177), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 177), UniquePtrBranchCombineTestBranchCombineWord32EqualPTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineWord32EqualPTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualPTest>::new_branch_combine_test_branch_combine_word32_equal_p_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1045,7 +879,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_VTABLE: rt::Co
     rt::VTable<BranchCombineTestBranchCombineWord32EqualPTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineWord32EqualPTestVtable {
         destroy: BranchCombineTestBranchCombineWord32EqualPTest::destroy,
         delete: |p0| unsafe {
@@ -1073,7 +907,7 @@ impl BranchCombineTestBranchCombineWord32EqualITest {
             let range = ValueHelper::int32_vector();
             for a in rt::values(range.begin(), range.end()) {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Int32()
@@ -1114,7 +948,7 @@ impl BranchCombineTestBranchCombineWord32EqualITest {
                 let range_2 = ValueHelper::int32_vector();
                 for b in rt::values(range_2.begin(), range_2.end()) {
                     let expect: i32 = if a == b { eq_constant } else { ne_constant };
-                    check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
+                    check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
                 }
             }
         }
@@ -1126,7 +960,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_equal_i_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 201), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 201), UniquePtrBranchCombineTestBranchCombineWord32EqualITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32EqualITest>, UniquePtrBranchCombineTestBranchCombineWord32EqualITest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualITest>::new_branch_combine_test_branch_combine_word32_equal_i_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualI".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 201), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 201), UniquePtrBranchCombineTestBranchCombineWord32EqualITest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineWord32EqualITest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualITest>::new_branch_combine_test_branch_combine_word32_equal_i_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1156,7 +990,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_VTABLE: rt::Co
     rt::VTable<BranchCombineTestBranchCombineWord32EqualITestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineWord32EqualITestVtable {
         destroy: BranchCombineTestBranchCombineWord32EqualITest::destroy,
         delete: |p0| unsafe {
@@ -1182,7 +1016,7 @@ impl BranchCombineTestBranchCombineInt32CmpPTest {
         let ne_constant: i32 = 725018;
         for op in 0..2i32 {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
@@ -1234,7 +1068,7 @@ impl BranchCombineTestBranchCombineInt32CmpPTest {
                     }
                     check_eq!(
                         expect,
-                        CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                        CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                         c"expect == m.Call(a, b)"
                     );
                 }
@@ -1247,7 +1081,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_p_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpP".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 229), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 229), UniquePtrBranchCombineTestBranchCombineInt32CmpPTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpPTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpPTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpPTest>::new_branch_combine_test_branch_combine_int32_cmp_p_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpP".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 229), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 229), UniquePtrBranchCombineTestBranchCombineInt32CmpPTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32CmpPTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpPTest>::new_branch_combine_test_branch_combine_int32_cmp_p_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1277,7 +1111,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_VTABLE: rt::Const
     rt::VTable<BranchCombineTestBranchCombineInt32CmpPTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32CmpPTestVtable {
         destroy: BranchCombineTestBranchCombineInt32CmpPTest::destroy,
         delete: |p0| unsafe {
@@ -1305,7 +1139,7 @@ impl BranchCombineTestBranchCombineInt32CmpITest {
             let range = ValueHelper::int32_vector();
             for a in rt::values(range.begin(), range.end()) {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Int32()
@@ -1356,7 +1190,7 @@ impl BranchCombineTestBranchCombineInt32CmpITest {
                     if op == 1 {
                         expect = if a <= b { eq_constant } else { ne_constant };
                     }
-                    check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
+                    check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
                 }
             }
         }
@@ -1367,7 +1201,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_i_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 258), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 258), UniquePtrBranchCombineTestBranchCombineInt32CmpITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpITest>, UniquePtrBranchCombineTestBranchCombineInt32CmpITest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpITest>::new_branch_combine_test_branch_combine_int32_cmp_i_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpI".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 258), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 258), UniquePtrBranchCombineTestBranchCombineInt32CmpITest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32CmpITest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpITest>::new_branch_combine_test_branch_combine_int32_cmp_i_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1397,7 +1231,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_VTABLE: rt::Const
     rt::VTable<BranchCombineTestBranchCombineInt32CmpITestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32CmpITestVtable {
         destroy: BranchCombineTestBranchCombineInt32CmpITest::destroy,
         delete: |p0| unsafe {
@@ -1467,7 +1301,7 @@ pub struct CmpMaterializeBoolGenVtable {
 pub static CMP_MATERIALIZE_BOOL_GEN_VTABLE: rt::Const<(rt::VTable<CmpMaterializeBoolGenVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CmpMaterializeBoolGenVtable {
             gen_: CmpMaterializeBoolGen::gen_,
             expected: CmpMaterializeBoolGen::expected,
@@ -1573,7 +1407,7 @@ pub struct CmpBranchGenVtable {
 
 pub static CMP_BRANCH_GEN_VTABLE: rt::Const<(rt::VTable<CmpBranchGenVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CmpBranchGenVtable {
         gen_: CmpBranchGen::gen_,
         expected: CmpBranchGen::expected,
@@ -1613,7 +1447,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIA
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIALIZED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_materialized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 344)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 344), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 344), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_materialized".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 344)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 344), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 344), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1646,7 +1480,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIA
     rt::VTable<BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTestVtable {
         destroy: BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest::destroy,
         delete: |p0| unsafe {
@@ -1688,7 +1522,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTE
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverted_materialized_test_test_info()
 {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTED_MATERIALIZED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverted_materialized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 353)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 353), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 353), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverted_materialized_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverted_materialized".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 353)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 353), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 353), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverted_materialized_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1721,7 +1555,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTE
     (rt::VTable<BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTestVtable {
         destroy: BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::destroy,
         delete: |p0| unsafe {
@@ -1769,7 +1603,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_TRUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_true".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 361)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 361), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 361), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_true".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 361)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 361), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 361), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1802,7 +1636,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_
     rt::VTable<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTestVtable {
         destroy: BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest::destroy,
         delete: |p0| unsafe {
@@ -1850,7 +1684,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_FALSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_false".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 369), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 369), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_false".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 369), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 369), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1883,7 +1717,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_
     rt::VTable<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTestVtable {
         destroy: BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest::destroy,
         delete: |p0| unsafe {
@@ -1931,7 +1765,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_true_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_TRUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_true".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 378), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 378), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_true_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_true".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 378), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 378), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_true_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1964,7 +1798,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE
     rt::VTable<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTestVtable {
         destroy: BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest::destroy,
         delete: |p0| unsafe {
@@ -2013,7 +1847,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_false_test_test_info()
 {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_FALSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_false".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 387), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 387), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_false_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_false".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 387), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 387), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_false_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2046,7 +1880,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE
     (rt::VTable<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTestVtable {
         destroy: BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest::destroy,
         delete: |p0| unsafe {
@@ -2085,7 +1919,7 @@ impl BranchCombineTestBranchCombineFloat64ComparesTest {
             let cmp = *(&raw mut cmps as *mut CompareWrapper).add(c);
             for invert in 0..2i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
@@ -2142,11 +1976,7 @@ impl BranchCombineTestBranchCombineFloat64ComparesTest {
                         } else {
                             ne_constant
                         };
-                        check_eq!(
-                            expected,
-                            CallHelper::<i32>::call(m as *mut CallHelper<i32>),
-                            c"expected == m.Call()"
-                        );
+                        check_eq!(expected, CallHelper::call(m as *mut CallHelper<i32>), c"expected == m.Call()");
                         j += 1;
                     }
                     i += 1;
@@ -2162,7 +1992,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_TEST_INFO: r
 
 pub unsafe fn start_branch_combine_test_branch_combine_float64_compares_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineFloat64Compares".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 395), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 395), UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineFloat64ComparesTest>, UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest>(TestFactoryImpl::<BranchCombineTestBranchCombineFloat64ComparesTest>::new_branch_combine_test_branch_combine_float64_compares_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineFloat64Compares".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 395), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 395), UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest>(TestFactoryImpl::<BranchCombineTestBranchCombineFloat64ComparesTest>::new_branch_combine_test_branch_combine_float64_compares_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2192,7 +2022,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_VTABLE: rt::
     rt::VTable<BranchCombineTestBranchCombineFloat64ComparesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineFloat64ComparesTestVtable {
         destroy: BranchCombineTestBranchCombineFloat64ComparesTest::destroy,
         delete: |p0| unsafe {
@@ -2218,7 +2048,7 @@ impl BranchCombineTestBranchCombineEffectLevelTest {
         // between them. See http://crbug.com/611976.
         let mut input: i32 = 0;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -2264,7 +2094,7 @@ impl BranchCombineTestBranchCombineEffectLevelTest {
             rt::base_after::<CallHelper<i32>, _, _>(m),
             RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
-        check_eq!(42, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"42 == m.Call()");
+        check_eq!(42, CallHelper::call(m as *mut CallHelper<i32>), c"42 == m.Call()");
     }
 }
 
@@ -2272,7 +2102,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_branch_combine_test_branch_combine_effect_level_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineEffectLevel".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 442)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 442), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 442), UniquePtrBranchCombineTestBranchCombineEffectLevelTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineEffectLevelTest>, UniquePtrBranchCombineTestBranchCombineEffectLevelTest>(TestFactoryImpl::<BranchCombineTestBranchCombineEffectLevelTest>::new_branch_combine_test_branch_combine_effect_level_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineEffectLevel".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 442)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 442), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 442), UniquePtrBranchCombineTestBranchCombineEffectLevelTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineEffectLevelTest>(TestFactoryImpl::<BranchCombineTestBranchCombineEffectLevelTest>::new_branch_combine_test_branch_combine_effect_level_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2302,7 +2132,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_VTABLE: rt::Cons
     rt::VTable<BranchCombineTestBranchCombineEffectLevelTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineEffectLevelTestVtable {
         destroy: BranchCombineTestBranchCombineEffectLevelTest::destroy,
         delete: |p0| unsafe {
@@ -2327,7 +2157,7 @@ impl BranchCombineTestBranchCombineInt32AddLessThanZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -2368,7 +2198,7 @@ impl BranchCombineTestBranchCombineInt32AddLessThanZeroTest {
                 let expect: i32 = if add_with_wraparound_i32(a, b) < 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -2381,7 +2211,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_LESS_THAN_ZERO_TEST_TEST
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_add_less_than_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_LESS_THAN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32AddLessThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 463), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 463), UniquePtrBranchCombineTestBranchCombineInt32AddLessThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32AddLessThanZeroTest>, UniquePtrBranchCombineTestBranchCombineInt32AddLessThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32AddLessThanZeroTest>::new_branch_combine_test_branch_combine_int32_add_less_than_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32AddLessThanZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 463), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 463), UniquePtrBranchCombineTestBranchCombineInt32AddLessThanZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32AddLessThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32AddLessThanZeroTest>::new_branch_combine_test_branch_combine_int32_add_less_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2413,7 +2243,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_LESS_THAN_ZERO_TEST_VTAB
     rt::VTable<BranchCombineTestBranchCombineInt32AddLessThanZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32AddLessThanZeroTestVtable {
         destroy: BranchCombineTestBranchCombineInt32AddLessThanZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2438,7 +2268,7 @@ impl BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -2479,7 +2309,7 @@ impl BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest {
                 let expect: i32 = if add_with_wraparound_i32(a, b) >= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -2493,7 +2323,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_GREATER_THAN_OR_EQUAL_ZE
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_add_greater_than_or_equal_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_GREATER_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32AddGreaterThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 490), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 490), UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>, UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_int32_add_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32AddGreaterThanOrEqualZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 490), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 490), UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_int32_add_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2526,7 +2356,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_GREATER_THAN_OR_EQUAL_ZE
     rt::VTable<BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTestVtable {
         destroy: BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2551,7 +2381,7 @@ impl BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -2592,7 +2422,7 @@ impl BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest {
                 let expect: i32 = if 0 > add_with_wraparound_i32(a, b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -2605,7 +2435,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_T
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_zero_greater_than_add_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 517)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 517), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 517), UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>, UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>::new_branch_combine_test_branch_combine_int32_zero_greater_than_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 517)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 517), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 517), UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>::new_branch_combine_test_branch_combine_int32_zero_greater_than_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2637,7 +2467,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_V
     rt::VTable<BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTestVtable {
         destroy: BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest::destroy,
         delete: |p0| unsafe {
@@ -2662,7 +2492,7 @@ impl BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -2703,7 +2533,7 @@ impl BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest {
                 let expect: i32 = if 0 <= add_with_wraparound_i32(a, b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -2717,7 +2547,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 544)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 544), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 544), UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>, UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>::new_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 544)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 544), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 544), UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>::new_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2750,7 +2580,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_
     rt::VTable<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTestVtable {
         destroy: BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest::destroy,
         delete: |p0| unsafe {
@@ -2775,7 +2605,7 @@ impl BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
@@ -2816,7 +2646,7 @@ impl BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest {
                 let expect: i32 = if a.wrapping_add(b) <= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -2830,7 +2660,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_LESS_THAN_OR_EQUAL_ZERO
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_add_less_than_or_equal_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_LESS_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AddLessThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 571)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 571), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 571), UniquePtrBranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>, UniquePtrBranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_uint32_add_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AddLessThanOrEqualZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 571)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 571), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 571), UniquePtrBranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_uint32_add_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2863,7 +2693,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_LESS_THAN_OR_EQUAL_ZERO
     rt::VTable<BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTestVtable {
         destroy: BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2888,7 +2718,7 @@ impl BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
@@ -2929,7 +2759,7 @@ impl BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest {
                 let expect: i32 = if a.wrapping_add(b) > 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -2942,7 +2772,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_GREATER_THAN_ZERO_TEST_
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_add_greater_than_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_GREATER_THAN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AddGreaterThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 597)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 597), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 597), UniquePtrBranchCombineTestBranchCombineUint32AddGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>, UniquePtrBranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>::new_branch_combine_test_branch_combine_uint32_add_greater_than_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AddGreaterThanZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 597)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 597), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 597), UniquePtrBranchCombineTestBranchCombineUint32AddGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>::new_branch_combine_test_branch_combine_uint32_add_greater_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2975,7 +2805,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_GREATER_THAN_ZERO_TEST_
     rt::VTable<BranchCombineTestBranchCombineUint32AddGreaterThanZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32AddGreaterThanZeroTestVtable {
         destroy: BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3000,7 +2830,7 @@ impl BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
@@ -3041,7 +2871,7 @@ impl BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest {
                 let expect: i32 = if 0 >= a.wrapping_add(b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3055,7 +2885,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 623)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 623), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 623), UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>, UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>::new_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 623)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 623), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 623), UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>::new_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3088,7 +2918,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_
     rt::VTable<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTestVtable {
         destroy: BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest::destroy,
         delete: |p0| unsafe {
@@ -3113,7 +2943,7 @@ impl BranchCombineTestBranchCombineUint32ZeroLessThanAddTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
@@ -3154,7 +2984,7 @@ impl BranchCombineTestBranchCombineUint32ZeroLessThanAddTest {
                 let expect: i32 = if 0 < a.wrapping_add(b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3167,7 +2997,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_zero_less_than_add_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 649)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 649), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 649), UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32ZeroLessThanAddTest>, UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroLessThanAddTest>::new_branch_combine_test_branch_combine_uint32_zero_less_than_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 649)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 649), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 649), UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroLessThanAddTest>::new_branch_combine_test_branch_combine_uint32_zero_less_than_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3199,7 +3029,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_VTA
     rt::VTable<BranchCombineTestBranchCombineUint32ZeroLessThanAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32ZeroLessThanAddTestVtable {
         destroy: BranchCombineTestBranchCombineUint32ZeroLessThanAddTest::destroy,
         delete: |p0| unsafe {
@@ -3224,7 +3054,7 @@ impl BranchCombineTestBranchCombineWord32AndLessThanZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -3265,7 +3095,7 @@ impl BranchCombineTestBranchCombineWord32AndLessThanZeroTest {
                 let expect: i32 = if (a & b) < 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3278,7 +3108,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_LESS_THAN_ZERO_TEST_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_and_less_than_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_LESS_THAN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AndLessThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 675)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 675), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 675), UniquePtrBranchCombineTestBranchCombineWord32AndLessThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32AndLessThanZeroTest>, UniquePtrBranchCombineTestBranchCombineWord32AndLessThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32AndLessThanZeroTest>::new_branch_combine_test_branch_combine_word32_and_less_than_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AndLessThanZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 675)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 675), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 675), UniquePtrBranchCombineTestBranchCombineWord32AndLessThanZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineWord32AndLessThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32AndLessThanZeroTest>::new_branch_combine_test_branch_combine_word32_and_less_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3310,7 +3140,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_LESS_THAN_ZERO_TEST_VTA
     rt::VTable<BranchCombineTestBranchCombineWord32AndLessThanZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineWord32AndLessThanZeroTestVtable {
         destroy: BranchCombineTestBranchCombineWord32AndLessThanZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3335,7 +3165,7 @@ impl BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -3376,7 +3206,7 @@ impl BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest {
                 let expect: i32 = if (a & b) >= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3390,7 +3220,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_GREATER_THAN_OR_EQUAL_Z
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_and_greater_than_or_equal_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_GREATER_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AndGreaterThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 701)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 701), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 701), UniquePtrBranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>, UniquePtrBranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_word32_and_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AndGreaterThanOrEqualZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 701)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 701), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 701), UniquePtrBranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_word32_and_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3423,7 +3253,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_GREATER_THAN_OR_EQUAL_Z
     rt::VTable<BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTestVtable {
         destroy: BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3448,7 +3278,7 @@ impl BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -3489,7 +3319,7 @@ impl BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest {
                 let expect: i32 = if 0 > (a & b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3502,7 +3332,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_T
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_zero_greater_than_and_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 727)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 727), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 727), UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>, UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>::new_branch_combine_test_branch_combine_int32_zero_greater_than_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 727)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 727), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 727), UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>::new_branch_combine_test_branch_combine_int32_zero_greater_than_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3534,7 +3364,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_V
     rt::VTable<BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTestVtable {
         destroy: BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest::destroy,
         delete: |p0| unsafe {
@@ -3559,7 +3389,7 @@ impl BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -3600,7 +3430,7 @@ impl BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest {
                 let expect: i32 = if 0 <= (a & b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3614,7 +3444,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 753)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 753), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 753), UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>, UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>::new_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 753)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 753), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 753), UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>::new_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3647,7 +3477,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_
     rt::VTable<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTestVtable {
         destroy: BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest::destroy,
         delete: |p0| unsafe {
@@ -3672,7 +3502,7 @@ impl BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
@@ -3713,7 +3543,7 @@ impl BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest {
                 let expect: i32 = if (a & b) <= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3727,7 +3557,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndLessThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 779), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 779), UniquePtrBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>, UniquePtrBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndLessThanOrEqualZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 779), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 779), UniquePtrBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3760,7 +3590,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO
     rt::VTable<BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTestVtable {
         destroy: BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3785,7 +3615,7 @@ impl BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
@@ -3826,7 +3656,7 @@ impl BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest {
                 let expect: i32 = if (a & b) > 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3839,7 +3669,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndGreaterThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 805), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 805), UniquePtrBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>, UniquePtrBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>::new_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndGreaterThanZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 805), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 805), UniquePtrBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>::new_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3872,7 +3702,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_
     rt::VTable<BranchCombineTestBranchCombineUint32AndGreaterThanZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32AndGreaterThanZeroTestVtable {
         destroy: BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3897,7 +3727,7 @@ impl BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
@@ -3938,7 +3768,7 @@ impl BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest {
                 let expect: i32 = if 0 >= (a & b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3952,7 +3782,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 831)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 831), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 831), UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>, UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>::new_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 831)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 831), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 831), UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>::new_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3985,7 +3815,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_
     rt::VTable<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTestVtable {
         destroy: BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest::destroy,
         delete: |p0| unsafe {
@@ -4010,7 +3840,7 @@ impl BranchCombineTestBranchCombineUint32ZeroLessThanAndTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
@@ -4051,7 +3881,7 @@ impl BranchCombineTestBranchCombineUint32ZeroLessThanAndTest {
                 let expect: i32 = if 0 < (a & b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -4064,7 +3894,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_AND_TEST_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_zero_less_than_and_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 857)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 857), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 857), UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32ZeroLessThanAndTest>, UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroLessThanAndTest>::new_branch_combine_test_branch_combine_uint32_zero_less_than_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 857)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 857), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 857), UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroLessThanAndTest>::new_branch_combine_test_branch_combine_uint32_zero_less_than_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4096,7 +3926,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_AND_TEST_VTA
     rt::VTable<BranchCombineTestBranchCombineUint32ZeroLessThanAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BranchCombineTestBranchCombineUint32ZeroLessThanAndTestVtable {
         destroy: BranchCombineTestBranchCombineUint32ZeroLessThanAndTest::destroy,
         delete: |p0| unsafe {

@@ -4,7 +4,7 @@ pub mod benchmarks;
 pub mod bigint;
 #[cfg(feature = "v8")]
 pub mod cctest;
-#[cfg(feature = "testing")]
+#[cfg(feature = "v8")]
 pub mod common;
 #[cfg(feature = "testing")]
 pub mod fuzzer;

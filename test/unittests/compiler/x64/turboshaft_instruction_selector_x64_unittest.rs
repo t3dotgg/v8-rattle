@@ -4,6 +4,8 @@
 //
 // From test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrTurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest,
@@ -112,7 +114,7 @@ use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tuple::{TupleImplUsize, TupleParamGenerator, make_tuple_move};
+use crate::lib::tuple::{TupleImplUsize, TupleParamGenerator, make_tuple};
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_27, BitField, LaneSizeField, RecordWriteModeField, VectorLengthField,
 };
@@ -129,14 +131,12 @@ use crate::src::compiler::backend::instruction_codes::{
     AddressingMode, ArchOpcode, FlagsCondition, FlagsMode, LaneSize, RecordWriteMode, VectorLength,
 };
 use crate::src::compiler::globals::BaseTaggedness;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, EmitProjectionReducer,
 };
 use crate::src::compiler::turboshaft::graph::Graph;
-use crate::src::compiler::turboshaft::index::{
-    ConstOrV, Float32, Float64, OpIndex, OptionalOpIndex, Simd128, V, Word32, Word64,
-};
+use crate::src::compiler::turboshaft::index::{ConstOrV, Float32, Float64, OptionalOpIndex, Simd128, V, Word32, Word64};
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::operations::{
     LoadOpKind, Simd128LoadTransformOpTransformKind, Simd128ShuffleOpKind, Simd128TernaryOpKind,
@@ -165,7 +165,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
-    WithParamInterfaceVtable, cmp_helper_ne,
+    WithParamInterfaceVtable, assert_eq, cmp_helper_ne,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -203,14 +203,14 @@ impl TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest {
                 MachineType::Float32()
             )
         );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::change_float32_to_float64(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::parameter(m, 0))).base);
+        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::change_float32_to_float64::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::parameter(m, 0))).base);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
             s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::TargetInstructions)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -238,7 +238,7 @@ impl TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSSEFloat32ToFloat64".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -265,7 +265,7 @@ impl TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -292,7 +292,7 @@ impl TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -324,7 +324,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeFloat32ToFloat64WithParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 26), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 26), UniquePtrTurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest>, UniquePtrTurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest>::new_turboshaft_instruction_selector_test_change_float32_to_float64_with_parameter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeFloat32ToFloat64WithParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 26), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 26), UniquePtrTurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest>::new_turboshaft_instruction_selector_test_change_float32_to_float64_with_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -361,7 +361,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_FLOAT32_TO_FLOAT64_WITH_P
     rt::VTable<TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTestVtable {
         destroy: TurboshaftInstructionSelectorTestChangeFloat32ToFloat64WithParameterTest::destroy,
         delete: |p0| unsafe {
@@ -399,7 +399,7 @@ impl TurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -427,7 +427,7 @@ impl TurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Movsxlq".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -461,7 +461,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_INT32_TO_INT64_WITH_PARAM
 
 pub unsafe fn start_turboshaft_instruction_selector_test_change_int32_to_int64_with_parameter_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_INT32_TO_INT64_WITH_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeInt32ToInt64WithParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 36)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 36), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 36), UniquePtrTurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest>, UniquePtrTurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest>::new_turboshaft_instruction_selector_test_change_int32_to_int64_with_parameter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeInt32ToInt64WithParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 36)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 36), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 36), UniquePtrTurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest>::new_turboshaft_instruction_selector_test_change_int32_to_int64_with_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -496,7 +496,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_INT32_TO_INT64_WITH_PARAM
     rt::VTable<TurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTestVtable {
         destroy: TurboshaftInstructionSelectorTestChangeInt32ToInt64WithParameterTest::destroy,
         delete: |p0| unsafe {
@@ -534,7 +534,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -562,7 +562,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSSEUint32ToFloat64".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -596,7 +596,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_FLOAT64_WITH_PA
 
 pub unsafe fn start_turboshaft_instruction_selector_test_change_uint32_to_float64_with_parameter_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_FLOAT64_WITH_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeUint32ToFloat64WithParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 44), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 44), UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest>, UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest>::new_turboshaft_instruction_selector_test_change_uint32_to_float64_with_parameter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeUint32ToFloat64WithParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 44), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 44), UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest>::new_turboshaft_instruction_selector_test_change_uint32_to_float64_with_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -631,7 +631,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_FLOAT64_WITH_PA
     rt::VTable<TurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTestVtable {
         destroy: TurboshaftInstructionSelectorTestChangeUint32ToFloat64WithParameterTest::destroy,
         delete: |p0| unsafe {
@@ -667,37 +667,17 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest {
             TurboshaftInstructionSelectorTestStream,
             s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::TargetInstructions)
         );
+        assert_eq!(
+            &1,
+            &TurboshaftInstructionSelectorTestStream::size(s),
+            u32,
+            c"1U",
+            c"s.size()",
+            c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"1U".as_ptr(),
-                c"s.size()".as_ptr(),
-                &1,
-                &TurboshaftInstructionSelectorTestStream::size(s),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Movl".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -731,7 +711,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_UINT64_WITH_PAR
 
 pub unsafe fn start_turboshaft_instruction_selector_test_change_uint32_to_uint64_with_parameter_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_UINT64_WITH_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeUint32ToUint64WithParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 52), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 52), UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest>, UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest>::new_turboshaft_instruction_selector_test_change_uint32_to_uint64_with_parameter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeUint32ToUint64WithParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 52), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 52), UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest>::new_turboshaft_instruction_selector_test_change_uint32_to_uint64_with_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -766,7 +746,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_UINT64_WITH_PAR
     rt::VTable<TurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTestVtable {
         destroy: TurboshaftInstructionSelectorTestChangeUint32ToUint64WithParameterTest::destroy,
         delete: |p0| unsafe {
@@ -804,7 +784,7 @@ impl TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest 
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -832,7 +812,7 @@ impl TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest 
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSSEFloat64ToFloat32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -859,7 +839,7 @@ impl TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest 
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -886,7 +866,7 @@ impl TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest 
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -920,7 +900,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_FLOAT32_WITH
 
 pub unsafe fn start_turboshaft_instruction_selector_test_truncate_float64_to_float32_with_parameter_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_FLOAT32_WITH_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateFloat64ToFloat32WithParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 61)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 61), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 61), UniquePtrTurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest>, UniquePtrTurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest>::new_turboshaft_instruction_selector_test_truncate_float64_to_float32_with_parameter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateFloat64ToFloat32WithParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 61)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 61), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 61), UniquePtrTurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest>::new_turboshaft_instruction_selector_test_truncate_float64_to_float32_with_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -955,7 +935,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_FLOAT32_WITH
     rt::VTable<TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTestVtable {
         destroy: TurboshaftInstructionSelectorTestTruncateFloat64ToFloat32WithParameterTest::destroy,
         delete: |p0| unsafe {
@@ -993,7 +973,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -1021,7 +1001,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Movl".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -1055,7 +1035,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_PAR
 
 pub unsafe fn start_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_parameter_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateInt64ToInt32WithParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 71), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 71), UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest>, UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest>::new_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_parameter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateInt64ToInt32WithParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 71), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 71), UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest>::new_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1090,7 +1070,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_PAR
     rt::VTable<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTestVtable {
         destroy: TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithParameterTest::destroy,
         delete: |p0| unsafe {
@@ -1141,7 +1121,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Cmp32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -1168,7 +1148,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -1195,7 +1175,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -1222,7 +1202,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsMode, FlagsMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlags_select".as_ptr(),
                 c"s[0]->flags_mode()".as_ptr(),
@@ -1249,7 +1229,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsCondition, FlagsCondition>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kNotEqual".as_ptr(),
                 c"s[0]->flags_condition()".as_ptr(),
@@ -1279,7 +1259,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*UnallocatedOperand::cast(Instruction::output(
                                 TurboshaftInstructionSelectorTestStream::index(s, 0)
                             )))
@@ -1302,7 +1282,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             91,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1322,7 +1302,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TurboshaftInstructionSelectorTestStream::is_same_as_input(
                                 s,
                                 Instruction::output(TurboshaftInstructionSelectorTestStream::index(s, 0)),
@@ -1346,7 +1326,7 @@ impl TurboshaftInstructionSelectorTestSelectWord32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             93,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1370,7 +1350,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SELECT_WORD32_TEST_TEST_INFO: rt
 
 pub unsafe fn start_turboshaft_instruction_selector_test_select_word32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SELECT_WORD32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWord32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 79)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 79), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 79), UniquePtrTurboshaftInstructionSelectorTestSelectWord32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestSelectWord32Test>, UniquePtrTurboshaftInstructionSelectorTestSelectWord32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSelectWord32Test>::new_turboshaft_instruction_selector_test_select_word32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWord32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 79)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 79), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 79), UniquePtrTurboshaftInstructionSelectorTestSelectWord32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestSelectWord32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSelectWord32Test>::new_turboshaft_instruction_selector_test_select_word32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1402,7 +1382,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SELECT_WORD32_TEST_VTABLE: rt::C
     rt::VTable<TurboshaftInstructionSelectorTestSelectWord32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestSelectWord32TestVtable {
         destroy: TurboshaftInstructionSelectorTestSelectWord32Test::destroy,
         delete: |p0| unsafe {
@@ -1453,7 +1433,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Cmp32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -1480,7 +1460,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -1507,7 +1487,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -1534,7 +1514,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsMode, FlagsMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlags_select".as_ptr(),
                 c"s[0]->flags_mode()".as_ptr(),
@@ -1561,7 +1541,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsCondition, FlagsCondition>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kNotEqual".as_ptr(),
                 c"s[0]->flags_condition()".as_ptr(),
@@ -1591,7 +1571,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*UnallocatedOperand::cast(Instruction::output(
                                 TurboshaftInstructionSelectorTestStream::index(s, 0)
                             )))
@@ -1614,7 +1594,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             109,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1634,7 +1614,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TurboshaftInstructionSelectorTestStream::is_same_as_input(
                                 s,
                                 Instruction::output(TurboshaftInstructionSelectorTestStream::index(s, 0)),
@@ -1658,7 +1638,7 @@ impl TurboshaftInstructionSelectorTestSelectWord64Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             111,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1682,7 +1662,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SELECT_WORD64_TEST_TEST_INFO: rt
 
 pub unsafe fn start_turboshaft_instruction_selector_test_select_word64_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SELECT_WORD64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWord64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 97), UniquePtrTurboshaftInstructionSelectorTestSelectWord64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestSelectWord64Test>, UniquePtrTurboshaftInstructionSelectorTestSelectWord64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSelectWord64Test>::new_turboshaft_instruction_selector_test_select_word64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWord64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 97), UniquePtrTurboshaftInstructionSelectorTestSelectWord64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestSelectWord64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSelectWord64Test>::new_turboshaft_instruction_selector_test_select_word64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1714,7 +1694,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SELECT_WORD64_TEST_VTABLE: rt::C
     rt::VTable<TurboshaftInstructionSelectorTestSelectWord64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestSelectWord64TestVtable {
         destroy: TurboshaftInstructionSelectorTestSelectWord64Test::destroy,
         delete: |p0| unsafe {
@@ -1741,7 +1721,7 @@ pub unsafe fn print_load_with_to_int64_extension(os: *mut ostream, i32toi64: Loa
     print_machine_type(os, i32toi64.type_)
 }
 
-rt::forward!(*mut ostream as PrintOpcode<LoadWithToInt64Extension>: print_opcode(os: Self, i32toi64: LoadWithToInt64Extension) -> Self = print_load_with_to_int64_extension);
+rt::forward!(*mut ostream as OpShl<LoadWithToInt64Extension>: op_shl(os: Self, i32toi64: LoadWithToInt64Extension) -> Self = print_load_with_to_int64_extension);
 
 pub static LOAD_WITH_TO_INT64_EXTENSIONS: rt::Const<[LoadWithToInt64Extension; 5]> = rt::Const::new([
     LoadWithToInt64Extension {
@@ -1789,7 +1769,7 @@ impl TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLo
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -1817,7 +1797,7 @@ impl TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLo
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"extension.expected_opcode".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -1862,7 +1842,7 @@ impl TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLo
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_change_int32_to_int64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0), c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), c"ChangeInt32ToInt64WithLoad".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, LoadWithToInt64Extension>>()) as *mut TestMetaFactory<Self, LoadWithToInt64Extension>, TestMetaFactory::<Self, LoadWithToInt64Extension>::new()) as *mut TestMetaFactoryBase<LoadWithToInt64Extension>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_change_int32_to_int64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0), c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), c"ChangeInt32ToInt64WithLoad".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, LoadWithToInt64Extension>>()) as *mut TestMetaFactory<Self, LoadWithToInt64Extension>, TestMetaFactory::<Self, LoadWithToInt64Extension>::new()) as *mut TestMetaFactoryBase<LoadWithToInt64Extension>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0);
         0
     }
 
@@ -1901,7 +1881,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_INT32_TO_INT64_TEST_CHANGE_INT
     )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLoadTestVtable {
             destroy: TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLoadTest::destroy,
             delete: |p0| unsafe {
@@ -1923,7 +1903,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_INT32_TO_INT64_TEST_CHANGE_INT
             TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLoadTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<LoadWithToInt64Extension> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLoadTest::destroy(
@@ -1947,7 +1927,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_INT32_TO_INT64_TEST_CHANGE_INT
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -1961,20 +1941,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<LoadWithToInt64Extension>);
             values_in::<LoadWithToInt64Extension, 5>(t_2.p(), LOAD_WITH_TO_INT64_EXTENSIONS.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<LoadWithToInt64Extension>>>,
-                ParamGenerator<LoadWithToInt64Extension>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name_2::<LoadWithToInt64Extension>(ret, *info);
+    default_param_name_2(ret, *info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_int32_to_int64_test_eval_generator_(
     ret: *mut ParamGenerator<LoadWithToInt64Extension>,
 ) {
-    values_in::<LoadWithToInt64Extension, 5>(ret, LOAD_WITH_TO_INT64_EXTENSIONS.p());
+    values_in::<_, 5>(ret, LOAD_WITH_TO_INT64_EXTENSIONS.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_INT32_TO_INT64_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
@@ -1982,7 +1959,7 @@ pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SEL
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_int32_to_int64_test_dummy()
  {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_INT32_TO_INT64_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_change_int32_to_int64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_int32_to_int64_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_int32_to_int64_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 158)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_change_int32_to_int64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_int32_to_int64_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_int32_to_int64_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 158)
     };
 }
 
@@ -2001,7 +1978,7 @@ pub unsafe fn print_memory_access(os: *mut ostream, memacc: MemoryAccess) -> *mu
     print_machine_type(os, memacc.type_)
 }
 
-rt::forward!(*mut ostream as PrintOpcode<MemoryAccess>: print_opcode(os: Self, memacc: MemoryAccess) -> Self = print_memory_access);
+rt::forward!(*mut ostream as OpShl<MemoryAccess>: op_shl(os: Self, memacc: MemoryAccess) -> Self = print_memory_access);
 
 pub static MEMORY_ACCESSES: rt::Const<[MemoryAccess; 10]> = rt::Const::new([
     MemoryAccess {
@@ -2089,7 +2066,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -2117,7 +2094,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"memacc.load_opcode".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -2144,7 +2121,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -2171,7 +2148,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -2218,7 +2195,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_memory_access_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), c"LoadWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MemoryAccess>>()) as *mut TestMetaFactory<Self, MemoryAccess>, TestMetaFactory::<Self, MemoryAccess>::new()) as *mut TestMetaFactoryBase<MemoryAccess>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_memory_access_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), c"LoadWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MemoryAccess>>()) as *mut TestMetaFactory<Self, MemoryAccess>, TestMetaFactory::<Self, MemoryAccess>::new()) as *mut TestMetaFactoryBase<MemoryAccess>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0);
         0
     }
 
@@ -2253,7 +2230,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_MEMORY_ACCESS_TEST_LOAD_WITH_PARAMETE
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTestVtable {
             destroy: TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest::destroy,
             delete: |p0| unsafe {
@@ -2275,7 +2252,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_MEMORY_ACCESS_TEST_LOAD_WITH_PARAMETE
             TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MemoryAccess> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest::destroy((p0 as *mut u8).sub(
@@ -2299,7 +2276,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_MEMORY_ACCESS_TEST_LOAD_WITH_PARAMETE
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2341,7 +2318,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -2369,7 +2346,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"memacc.store_opcode".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -2396,7 +2373,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -2423,7 +2400,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -2470,7 +2447,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_memory_access_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), c"StoreWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MemoryAccess>>()) as *mut TestMetaFactory<Self, MemoryAccess>, TestMetaFactory::<Self, MemoryAccess>::new()) as *mut TestMetaFactoryBase<MemoryAccess>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_memory_access_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), c"StoreWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MemoryAccess>>()) as *mut TestMetaFactory<Self, MemoryAccess>, TestMetaFactory::<Self, MemoryAccess>::new()) as *mut TestMetaFactoryBase<MemoryAccess>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0);
         0
     }
 
@@ -2505,7 +2482,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_MEMORY_ACCESS_TEST_STORE_WITH_PARAMET
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTestVtable {
             destroy: TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest::destroy,
             delete: |p0| unsafe {
@@ -2527,7 +2504,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_MEMORY_ACCESS_TEST_STORE_WITH_PARAMET
             TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MemoryAccess> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest::destroy((p0 as *mut u8).sub(
@@ -2551,7 +2528,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_MEMORY_ACCESS_TEST_STORE_WITH_PARAMET
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2565,20 +2542,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<MemoryAccess>);
             values_in::<MemoryAccess, 10>(t_2.p(), MEMORY_ACCESSES.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<MemoryAccess>>>,
-                ParamGenerator<MemoryAccess>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<MemoryAccess>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_memory_access_test_eval_generator_(
     ret: *mut ParamGenerator<MemoryAccess>,
 ) {
-    values_in::<MemoryAccess, 10>(ret, MEMORY_ACCESSES.p());
+    values_in::<_, 10>(ret, MEMORY_ACCESSES.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_MEMORY_ACCESS_TEST_DUMMY:
@@ -2587,7 +2561,7 @@ pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SEL
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_memory_access_test_dummy()
  {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_MEMORY_ACCESS_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_memory_access_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_memory_access_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_memory_access_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 228)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_memory_access_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_memory_access_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_memory_access_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 228)
     };
 }
 
@@ -2605,7 +2579,7 @@ pub unsafe fn print_binary_operation(os: *mut ostream, bop: BinaryOperation) -> 
     print_str(os, bop.constructor_name)
 }
 
-rt::forward!(*mut ostream as PrintOpcode<BinaryOperation>: print_opcode(os: Self, bop: BinaryOperation) -> Self = print_binary_operation);
+rt::forward!(*mut ostream as OpShl<BinaryOperation>: op_shl(os: Self, bop: BinaryOperation) -> Self = print_binary_operation);
 
 pub static WORD32_BINARY_OPERATIONS: rt::Const<[BinaryOperation; 20]> = rt::Const::new([
     BinaryOperation { constructor: TSBinop::Word32BitwiseAnd, constructor_name: c"Word32BitwiseAnd".as_ptr() },
@@ -2662,7 +2636,7 @@ impl TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64Te
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -2708,7 +2682,7 @@ impl TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64Te
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_change_uint32_to_uint64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 278)).0), c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), c"ChangeUint32ToUint64".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, BinaryOperation>>()) as *mut TestMetaFactory<Self, BinaryOperation>, TestMetaFactory::<Self, BinaryOperation>::new()) as *mut TestMetaFactoryBase<BinaryOperation>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 278)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_change_uint32_to_uint64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 278)).0), c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), c"ChangeUint32ToUint64".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, BinaryOperation>>()) as *mut TestMetaFactory<Self, BinaryOperation>, TestMetaFactory::<Self, BinaryOperation>::new()) as *mut TestMetaFactoryBase<BinaryOperation>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 278)).0);
         0
     }
 
@@ -2748,7 +2722,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_UINT32_TO_UINT64_TEST_CHANGE_U
 > = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64TestVtable {
             destroy: TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64Test::destroy,
             delete: |p0| unsafe {
@@ -2770,7 +2744,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_UINT32_TO_UINT64_TEST_CHANGE_U
             TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64Test,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<BinaryOperation> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64Test::destroy(
@@ -2794,7 +2768,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_UINT32_TO_UINT64_TEST_CHANGE_U
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2808,20 +2782,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<BinaryOperation>);
             values_in::<BinaryOperation, 20>(t_2.p(), WORD32_BINARY_OPERATIONS.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<BinaryOperation>>>,
-                ParamGenerator<BinaryOperation>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<BinaryOperation>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_uint32_to_uint64_test_eval_generator_(
     ret: *mut ParamGenerator<BinaryOperation>,
 ) {
-    values_in::<BinaryOperation, 20>(ret, WORD32_BINARY_OPERATIONS.p());
+    values_in::<_, 20>(ret, WORD32_BINARY_OPERATIONS.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_UINT32_TO_UINT64_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
@@ -2830,7 +2801,7 @@ pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instru
  {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_CHANGE_UINT32_TO_UINT64_TEST_DUMMY
         .p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_change_uint32_to_uint64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 293)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_uint32_to_uint64_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_uint32_to_uint64_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 293)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_change_uint32_to_uint64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 293)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_uint32_to_uint64_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_change_uint32_to_uint64_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 293)
     };
 }
 
@@ -2995,7 +2966,7 @@ impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest {
         // Make sure the `ChangeUint32ToUint64` node turned into a no-op.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -3023,7 +2994,7 @@ impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"binop.arch_opcode".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -3050,7 +3021,7 @@ impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -3077,7 +3048,7 @@ impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -3123,7 +3094,7 @@ impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0), c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), c"Parameter".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MachInst2>>()) as *mut TestMetaFactory<Self, MachInst2>, TestMetaFactory::<Self, MachInst2>::new()) as *mut TestMetaFactoryBase<MachInst2>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0), c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), c"Parameter".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MachInst2>>()) as *mut TestMetaFactory<Self, MachInst2>, TestMetaFactory::<Self, MachInst2>::new()) as *mut TestMetaFactoryBase<MachInst2>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0);
         0
     }
 
@@ -3158,7 +3129,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ELIDED_CHANGE_UINT32_TO_UINT64_TEST_P
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTestVtable {
             destroy: TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest::destroy,
             delete: |p0| unsafe {
@@ -3180,7 +3151,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ELIDED_CHANGE_UINT32_TO_UINT64_TEST_P
             TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MachInst2> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest::destroy((p0 as *mut u8).sub(
@@ -3204,7 +3175,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ELIDED_CHANGE_UINT32_TO_UINT64_TEST_P
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -3218,20 +3189,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<MachInst2>);
             values_in::<MachInst2, 20>(t_2.p(), CAN_ELIDE_CHANGE_UINT32_TO_UINT64.p());
-            make_tuple_move::<TupleParamGenerator<TupleImplUsize<ParamGenerator<MachInst2>>>, ParamGenerator<MachInst2>>(
-                &raw mut t,
-                t_2.live(),
-            );
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<MachInst2>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test_eval_generator_(
     ret: *mut ParamGenerator<MachInst2>,
 ) {
-    values_in::<MachInst2, 20>(ret, CAN_ELIDE_CHANGE_UINT32_TO_UINT64.p());
+    values_in::<_, 20>(ret, CAN_ELIDE_CHANGE_UINT32_TO_UINT64.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_ELIDED_CHANGE_UINT32_TO_UINT64_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
@@ -3239,7 +3207,7 @@ pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SEL
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test_dummy()
  {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_ELIDED_CHANGE_UINT32_TO_UINT64_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 375)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 375)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 375)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 375)
     };
 }
 
@@ -3272,7 +3240,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -3301,7 +3269,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movzxbl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -3329,7 +3297,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -3357,7 +3325,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -3385,7 +3353,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -3429,7 +3397,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -3458,7 +3426,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movsxbl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -3486,7 +3454,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -3514,7 +3482,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -3542,7 +3510,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -3586,7 +3554,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -3615,7 +3583,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movzxwl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -3643,7 +3611,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -3671,7 +3639,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -3699,7 +3667,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -3743,7 +3711,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -3772,7 +3740,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movsxwl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -3800,7 +3768,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -3828,7 +3796,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -3856,7 +3824,7 @@ impl TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -3892,7 +3860,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_UINT64_AFTER_LO
 
 pub unsafe fn start_turboshaft_instruction_selector_test_change_uint32_to_uint64_after_load_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_UINT64_AFTER_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeUint32ToUint64AfterLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 378), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 378), UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest>, UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest>::new_turboshaft_instruction_selector_test_change_uint32_to_uint64_after_load_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeUint32ToUint64AfterLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 378), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 378), UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest>::new_turboshaft_instruction_selector_test_change_uint32_to_uint64_after_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3928,7 +3896,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CHANGE_UINT32_TO_UINT64_AFTER_LO
     rt::VTable<TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTestVtable {
         destroy: TurboshaftInstructionSelectorTestChangeUint32ToUint64AfterLoadTest::destroy,
         delete: |p0| unsafe {
@@ -3975,7 +3943,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -4003,7 +3971,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Shr".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -4030,7 +3998,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -4058,7 +4026,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -4088,7 +4056,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"32".as_ptr(),
                 c"s.ToInt32(s[0]->InputAt(1))".as_ptr(),
@@ -4118,7 +4086,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -4148,7 +4116,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         TurboshaftInstructionSelectorTestStream::is_same_as_first(
                             s,
                             Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0)
@@ -4171,7 +4139,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         452,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4188,7 +4156,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(t)".as_ptr(),
                 c"s.ToVreg(s[0]->OutputAt(0))".as_ptr(),
@@ -4225,7 +4193,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_WOR
 
 pub unsafe fn start_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_word64_sar_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_WORD64_SAR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateInt64ToInt32WithWord64Sar".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 439)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 439), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 439), UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest>, UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest>::new_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_word64_sar_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateInt64ToInt32WithWord64Sar".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 439)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 439), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 439), UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest>::new_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_word64_sar_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4262,7 +4230,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_WOR
     rt::VTable<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTestVtable {
         destroy: TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64SarTest::destroy,
         delete: |p0| unsafe {
@@ -4306,7 +4274,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -4334,7 +4302,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Shr".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -4361,7 +4329,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -4389,7 +4357,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -4419,7 +4387,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"32".as_ptr(),
                 c"s.ToInt32(s[0]->InputAt(1))".as_ptr(),
@@ -4449,7 +4417,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -4479,7 +4447,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         TurboshaftInstructionSelectorTestStream::is_same_as_first(
                             s,
                             Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0)
@@ -4502,7 +4470,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         469,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4519,7 +4487,7 @@ impl TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(t)".as_ptr(),
                 c"s.ToVreg(s[0]->OutputAt(0))".as_ptr(),
@@ -4556,7 +4524,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_WOR
 
 pub unsafe fn start_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_word64_shr_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_WORD64_SHR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateInt64ToInt32WithWord64Shr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 456), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 456), UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest>, UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest>::new_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_word64_shr_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateInt64ToInt32WithWord64Shr".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 456), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 456), UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest>::new_turboshaft_instruction_selector_test_truncate_int64_to_int32_with_word64_shr_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4591,7 +4559,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_INT64_TO_INT32_WITH_WOR
     rt::VTable<TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTestVtable {
         destroy: TurboshaftInstructionSelectorTestTruncateInt64ToInt32WithWord64ShrTest::destroy,
         delete: |p0| unsafe {
@@ -4661,7 +4629,7 @@ impl TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -4689,7 +4657,7 @@ impl TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -4716,7 +4684,7 @@ impl TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -4744,7 +4712,7 @@ impl TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -4774,7 +4742,7 @@ impl TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -4811,7 +4779,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_WITH_INT32_PARAMETERS_
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_with_int32_parameters_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_WITH_INT32_PARAMETERS_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddWithInt32ParametersLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 476)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 476), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 476), UniquePtrTurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest>::new_turboshaft_instruction_selector_test_int32_add_with_int32_parameters_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddWithInt32ParametersLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 476)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 476), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 476), UniquePtrTurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest>::new_turboshaft_instruction_selector_test_int32_add_with_int32_parameters_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4848,7 +4816,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_WITH_INT32_PARAMETERS_
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddWithInt32ParametersLeaTest::destroy,
         delete: |p0| unsafe {
@@ -4906,7 +4874,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -4934,7 +4902,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -4961,7 +4929,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MRI".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -4988,7 +4956,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -5016,7 +4984,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -5048,7 +5016,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1))
                             .is_immediate()
                     ),
@@ -5069,7 +5037,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         511,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5093,7 +5061,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_LEA_SINGLE
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_constant_as_lea_single_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_LEA_SINGLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddConstantAsLeaSingle".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 493)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 493), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 493), UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest>::new_turboshaft_instruction_selector_test_int32_add_constant_as_lea_single_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddConstantAsLeaSingle".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 493)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 493), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 493), UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest>::new_turboshaft_instruction_selector_test_int32_add_constant_as_lea_single_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5128,7 +5096,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_LEA_SINGLE
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddConstantAsLeaSingleTest::destroy,
         delete: |p0| unsafe {
@@ -5181,7 +5149,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -5209,7 +5177,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -5236,7 +5204,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MRI".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -5263,7 +5231,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -5291,7 +5259,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -5323,7 +5291,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1))
                             .is_immediate()
                     ),
@@ -5344,7 +5312,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         528,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5367,7 +5335,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_ADD_TEST_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_constant_as_add_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddConstantAsAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 514)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 514), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 514), UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsAddTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest>::new_turboshaft_instruction_selector_test_int32_add_constant_as_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddConstantAsAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 514)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 514), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 514), UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsAddTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest>::new_turboshaft_instruction_selector_test_int32_add_constant_as_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5402,7 +5370,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_ADD_TEST_V
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddConstantAsAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddConstantAsAddTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddConstantAsAddTest::destroy,
         delete: |p0| unsafe {
@@ -5461,7 +5429,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -5489,7 +5457,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -5516,7 +5484,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MRI".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -5543,7 +5511,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -5571,7 +5539,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -5603,7 +5571,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1))
                             .is_immediate()
                     ),
@@ -5624,7 +5592,7 @@ impl TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         544,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5648,7 +5616,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_LEA_DOUBLE
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_constant_as_lea_double_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_LEA_DOUBLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddConstantAsLeaDouble".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 531), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 531), UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest>::new_turboshaft_instruction_selector_test_int32_add_constant_as_lea_double_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddConstantAsLeaDouble".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 531), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 531), UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest>::new_turboshaft_instruction_selector_test_int32_add_constant_as_lea_double_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5683,7 +5651,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_CONSTANT_AS_LEA_DOUBLE
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddConstantAsLeaDoubleTest::destroy,
         delete: |p0| unsafe {
@@ -5740,7 +5708,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -5768,7 +5736,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -5795,7 +5763,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR1".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -5822,7 +5790,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -5850,7 +5818,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -5880,7 +5848,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -5916,7 +5884,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SIMPLE_AS_ADD_TEST_TES
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_simple_as_add_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SIMPLE_AS_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddSimpleAsAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 547)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 547), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 547), UniquePtrTurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest>::new_turboshaft_instruction_selector_test_int32_add_simple_as_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddSimpleAsAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 547)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 547), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 547), UniquePtrTurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest>::new_turboshaft_instruction_selector_test_int32_add_simple_as_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5950,7 +5918,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SIMPLE_AS_ADD_TEST_VTA
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddSimpleAsAddTest::destroy,
         delete: |p0| unsafe {
@@ -6000,7 +5968,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -6028,7 +5996,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -6055,7 +6023,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR1".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -6082,7 +6050,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -6110,7 +6078,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -6140,7 +6108,7 @@ impl TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -6176,7 +6144,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SIMPLE_AS_LEA_TEST_TES
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_simple_as_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SIMPLE_AS_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddSimpleAsLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 568)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 568), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 568), UniquePtrTurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest>::new_turboshaft_instruction_selector_test_int32_add_simple_as_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddSimpleAsLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 568)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 568), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 568), UniquePtrTurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest>::new_turboshaft_instruction_selector_test_int32_add_simple_as_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6210,7 +6178,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SIMPLE_AS_LEA_TEST_VTA
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddSimpleAsLeaTest::destroy,
         delete: |p0| unsafe {
@@ -6244,7 +6212,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -6262,7 +6230,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -6290,7 +6258,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -6317,7 +6285,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -6344,7 +6312,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -6372,7 +6340,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -6402,7 +6370,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -6438,41 +6406,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_TEST_TEST_
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_mul_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Int32AddScaled2Mul".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                585,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                585,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                585,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2MulTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestInt32AddScaled2MulTest,
-                >::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2Mul".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 585), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulTest>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6506,7 +6440,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_TEST_VTABL
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2MulTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2MulTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2MulTest::destroy,
         delete: |p0| unsafe {
@@ -6540,7 +6474,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -6558,7 +6492,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -6586,7 +6520,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -6613,7 +6547,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -6640,7 +6574,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -6668,7 +6602,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -6698,7 +6632,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -6734,43 +6668,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_COMMUTED_SCALED2_MUL_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_commuted_scaled2_mul_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_COMMUTED_SCALED2_MUL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Int32AddCommutedScaled2Mul".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                601,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                601,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                601,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest>,
-                        UniquePtrTurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest,
-                    >::new_turboshaft_instruction_selector_test_int32_add_commuted_scaled2_mul_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddCommutedScaled2Mul".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 601)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 601), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 601), UniquePtrTurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest>::new_turboshaft_instruction_selector_test_int32_add_commuted_scaled2_mul_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6805,7 +6703,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_COMMUTED_SCALED2_MUL_T
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddCommutedScaled2MulTest::destroy,
         delete: |p0| unsafe {
@@ -6839,7 +6737,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -6857,7 +6755,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -6885,7 +6783,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -6912,7 +6810,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -6939,7 +6837,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -6967,7 +6865,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -6997,7 +6895,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -7033,41 +6931,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_SHL_TEST_TEST_
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_shl_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_SHL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Int32AddScaled2Shl".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                617,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                617,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                617,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2ShlTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2ShlTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest,
-                >::new_turboshaft_instruction_selector_test_int32_add_scaled2_shl_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2Shl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 617)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 617), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 617), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2ShlTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2ShlTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest>::new_turboshaft_instruction_selector_test_int32_add_scaled2_shl_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7101,7 +6965,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_SHL_TEST_VTABL
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2ShlTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2ShlTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2ShlTest::destroy,
         delete: |p0| unsafe {
@@ -7135,7 +6999,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -7153,7 +7017,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -7181,7 +7045,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -7208,7 +7072,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -7235,7 +7099,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -7263,7 +7127,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -7293,7 +7157,7 @@ impl TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -7329,43 +7193,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_COMMUTED_SCALED2_SHL_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_commuted_scaled2_shl_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_COMMUTED_SCALED2_SHL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Int32AddCommutedScaled2Shl".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                633,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                633,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                633,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest>,
-                        UniquePtrTurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest,
-                    >::new_turboshaft_instruction_selector_test_int32_add_commuted_scaled2_shl_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddCommutedScaled2Shl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 633)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 633), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 633), UniquePtrTurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest>::new_turboshaft_instruction_selector_test_int32_add_commuted_scaled2_shl_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7400,7 +7228,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_COMMUTED_SCALED2_SHL_T
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddCommutedScaled2ShlTest::destroy,
         delete: |p0| unsafe {
@@ -7434,7 +7262,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(2)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(2)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -7452,7 +7280,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -7480,7 +7308,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -7507,7 +7335,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR4".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -7534,7 +7362,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -7562,7 +7390,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -7592,7 +7420,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -7628,41 +7456,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_MUL_TEST_TEST_
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled4_mul_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_MUL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Int32AddScaled4Mul".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                649,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                649,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                649,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4MulTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled4MulTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4MulTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestInt32AddScaled4MulTest,
-                >::new_turboshaft_instruction_selector_test_int32_add_scaled4_mul_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled4Mul".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 649)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 649), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 649), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4MulTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4MulTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled4MulTest>::new_turboshaft_instruction_selector_test_int32_add_scaled4_mul_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7696,7 +7490,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_MUL_TEST_VTABL
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled4MulTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled4MulTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled4MulTest::destroy,
         delete: |p0| unsafe {
@@ -7748,7 +7542,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -7776,7 +7570,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -7803,7 +7597,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR4".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -7830,7 +7624,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -7858,7 +7652,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -7888,7 +7682,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -7924,41 +7718,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_SHL_TEST_TEST_
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled4_shl_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_SHL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Int32AddScaled4Shl".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                665,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                665,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                665,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4ShlTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4ShlTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest,
-                >::new_turboshaft_instruction_selector_test_int32_add_scaled4_shl_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled4Shl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 665)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 665), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 665), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4ShlTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4ShlTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest>::new_turboshaft_instruction_selector_test_int32_add_scaled4_shl_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7992,7 +7752,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_SHL_TEST_VTABL
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled4ShlTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled4ShlTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled4ShlTest::destroy,
         delete: |p0| unsafe {
@@ -8026,7 +7786,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(3)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(3)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -8044,7 +7804,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -8072,7 +7832,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -8099,7 +7859,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR8".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -8126,7 +7886,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -8154,7 +7914,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -8184,7 +7944,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -8220,41 +7980,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_MUL_TEST_TEST_
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled8_mul_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_MUL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Int32AddScaled8Mul".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                681,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                681,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                681,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8MulTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled8MulTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8MulTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestInt32AddScaled8MulTest,
-                >::new_turboshaft_instruction_selector_test_int32_add_scaled8_mul_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled8Mul".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 681)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 681), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 681), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8MulTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8MulTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled8MulTest>::new_turboshaft_instruction_selector_test_int32_add_scaled8_mul_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8288,7 +8014,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_MUL_TEST_VTABL
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled8MulTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled8MulTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled8MulTest::destroy,
         delete: |p0| unsafe {
@@ -8322,7 +8048,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(3)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(3)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -8340,7 +8066,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -8368,7 +8094,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -8395,7 +8121,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR8".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -8422,7 +8148,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -8450,7 +8176,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -8480,7 +8206,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -8516,41 +8242,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_SHL_TEST_TEST_
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled8_shl_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_SHL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Int32AddScaled8Shl".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                697,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                697,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                697,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8ShlTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8ShlTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest,
-                >::new_turboshaft_instruction_selector_test_int32_add_scaled8_shl_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled8Shl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 697)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 697), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 697), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8ShlTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8ShlTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest>::new_turboshaft_instruction_selector_test_int32_add_scaled8_shl_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8584,7 +8276,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_SHL_TEST_VTABL
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled8ShlTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled8ShlTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled8ShlTest::destroy,
         delete: |p0| unsafe {
@@ -8618,7 +8310,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p0), ConstOrV::<Word32, u32>::from_op_index(s0))), ConstOrV::<Word32, u32>::from_op_index(c0)).base);
         rt::object!(
@@ -8627,7 +8319,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -8655,7 +8347,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -8682,7 +8374,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -8709,7 +8401,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -8737,7 +8429,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -8767,7 +8459,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -8799,7 +8491,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -8820,7 +8512,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         728,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8844,7 +8536,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 713)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 713), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 713), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 713)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 713), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 713), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8879,7 +8571,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -8913,7 +8605,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p0), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(s0), ConstOrV::<Word32, u32>::from_op_index(c0)))).base);
         rt::object!(
@@ -8922,7 +8614,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -8950,7 +8642,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -8977,7 +8669,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -9004,7 +8696,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -9032,7 +8724,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -9062,7 +8754,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -9094,7 +8786,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -9115,7 +8807,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         747,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9139,7 +8831,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle1_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONSTANT_SHUFFLE1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 732)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 732), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 732), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 732)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 732), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 732), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9174,7 +8866,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1TestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle1Test::destroy,
         delete: |p0| unsafe {
@@ -9208,7 +8900,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(s0), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(c0), ConstOrV::<Word32, u32>::from_op_index(p0)))).base);
         rt::object!(
@@ -9217,7 +8909,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -9245,7 +8937,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -9272,7 +8964,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -9299,7 +8991,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -9327,7 +9019,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -9357,7 +9049,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -9389,7 +9081,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -9410,7 +9102,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         766,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9434,7 +9126,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle2_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONSTANT_SHUFFLE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 751)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 751), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 751), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 751)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 751), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 751), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9469,7 +9161,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2TestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle2Test::destroy,
         delete: |p0| unsafe {
@@ -9503,7 +9195,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(s0), ConstOrV::<Word32, u32>::from_op_index(c0))), ConstOrV::<Word32, u32>::from_op_index(p0)).base);
         rt::object!(
@@ -9512,7 +9204,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -9540,7 +9232,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -9567,7 +9259,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -9594,7 +9286,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -9622,7 +9314,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -9652,7 +9344,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -9684,7 +9376,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -9705,7 +9397,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         785,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9729,7 +9421,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle3_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONSTANT_SHUFFLE3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 770)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 770), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 770), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 770)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 770), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 770), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9764,7 +9456,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3TestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle3Test::destroy,
         delete: |p0| unsafe {
@@ -9798,7 +9490,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(c0), ConstOrV::<Word32, u32>::from_op_index(p0))), ConstOrV::<Word32, u32>::from_op_index(s0)).base);
         rt::object!(
@@ -9807,7 +9499,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -9835,7 +9527,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -9862,7 +9554,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -9889,7 +9581,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -9917,7 +9609,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -9947,7 +9639,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -9979,7 +9671,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -10000,7 +9692,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         804,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10024,7 +9716,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle4_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONSTANT_SHUFFLE4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 789)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 789), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 789), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 789)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 789), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 789), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10059,7 +9751,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4TestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle4Test::destroy,
         delete: |p0| unsafe {
@@ -10093,7 +9785,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p0), ConstOrV::<Word32, u32>::from_op_index(s0))), ConstOrV::<Word32, u32>::from_op_index(c0)).base);
         rt::object!(
@@ -10102,7 +9794,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -10130,7 +9822,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -10157,7 +9849,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -10184,7 +9876,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -10212,7 +9904,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -10242,7 +9934,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -10274,7 +9966,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -10295,7 +9987,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         823,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10319,7 +10011,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle5_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONSTANT_SHUFFLE5_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 808)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 808), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 808), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle5_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2MulWithConstantShuffle5".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 808)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 808), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 808), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test>::new_turboshaft_instruction_selector_test_int32_add_scaled2_mul_with_constant_shuffle5_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10354,7 +10046,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_MUL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5TestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2MulWithConstantShuffle5Test::destroy,
         delete: |p0| unsafe {
@@ -10397,7 +10089,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -10425,7 +10117,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -10452,7 +10144,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -10479,7 +10171,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -10507,7 +10199,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -10537,7 +10229,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -10569,7 +10261,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -10590,7 +10282,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         841,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10614,7 +10306,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_SHL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_shl_with_constant_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_SHL_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2ShlWithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 826)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 826), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 826), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled2_shl_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2ShlWithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 826)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 826), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 826), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled2_shl_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10649,7 +10341,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_SHL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2ShlWithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -10683,7 +10375,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(2)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(2)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p0), ConstOrV::<Word32, u32>::from_op_index(s0))), ConstOrV::<Word32, u32>::from_op_index(c0)).base);
         rt::object!(
@@ -10692,7 +10384,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -10720,7 +10412,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -10747,7 +10439,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR4I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -10774,7 +10466,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -10802,7 +10494,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -10832,7 +10524,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -10864,7 +10556,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -10885,7 +10577,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         859,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10909,7 +10601,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_MUL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled4_mul_with_constant_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_MUL_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled4MulWithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 844)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 844), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 844), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled4_mul_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled4MulWithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 844)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 844), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 844), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled4_mul_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10944,7 +10636,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_MUL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled4MulWithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -10987,7 +10679,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -11015,7 +10707,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -11042,7 +10734,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR4I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -11069,7 +10761,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -11097,7 +10789,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -11127,7 +10819,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -11159,7 +10851,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -11180,7 +10872,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         877,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11204,7 +10896,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_SHL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled4_shl_with_constant_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_SHL_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled4ShlWithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 862)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 862), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 862), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled4_shl_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled4ShlWithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 862)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 862), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 862), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled4_shl_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11239,7 +10931,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED4_SHL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled4ShlWithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -11273,7 +10965,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(3)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(3)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p0), ConstOrV::<Word32, u32>::from_op_index(s0))), ConstOrV::<Word32, u32>::from_op_index(c0)).base);
         rt::object!(
@@ -11282,7 +10974,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -11310,7 +11002,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -11337,7 +11029,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR8I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -11364,7 +11056,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -11392,7 +11084,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -11422,7 +11114,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -11454,7 +11146,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -11475,7 +11167,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         895,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11499,7 +11191,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_MUL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled8_mul_with_constant_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_MUL_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled8MulWithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 880)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 880), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 880), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled8_mul_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled8MulWithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 880)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 880), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 880), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled8_mul_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11534,7 +11226,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_MUL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled8MulWithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -11568,7 +11260,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
         );
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(3)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(3)).base;
         let c0 = StreamBuilder::int32_constant(m, 15).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p0), ConstOrV::<Word32, u32>::from_op_index(s0))), ConstOrV::<Word32, u32>::from_op_index(c0)).base);
         rt::object!(
@@ -11577,7 +11269,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -11605,7 +11297,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -11632,7 +11324,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR8I".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -11659,7 +11351,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -11687,7 +11379,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -11717,7 +11409,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -11749,7 +11441,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                             .is_immediate()
                     ),
@@ -11770,7 +11462,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         913,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11794,7 +11486,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_SHL_WITH_CONST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled8_shl_with_constant_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_SHL_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled8ShlWithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 898)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 898), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 898), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled8_shl_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled8ShlWithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 898)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 898), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 898), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest>::new_turboshaft_instruction_selector_test_int32_add_scaled8_shl_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11829,7 +11521,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED8_SHL_WITH_CONST
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled8ShlWithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -11881,7 +11573,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -11909,7 +11601,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -11936,7 +11628,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MRI".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -11963,7 +11655,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -11991,7 +11683,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -12023,7 +11715,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1))
                             .is_immediate()
                     ),
@@ -12044,7 +11736,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         929,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12067,7 +11759,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SUB_CONSTANT_AS_SUB_TEST_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_sub_constant_as_sub_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SUB_CONSTANT_AS_SUB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32SubConstantAsSub".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 916)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 916), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 916), UniquePtrTurboshaftInstructionSelectorTestInt32SubConstantAsSubTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest>, UniquePtrTurboshaftInstructionSelectorTestInt32SubConstantAsSubTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest>::new_turboshaft_instruction_selector_test_int32_sub_constant_as_sub_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32SubConstantAsSub".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 916)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 916), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 916), UniquePtrTurboshaftInstructionSelectorTestInt32SubConstantAsSubTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32SubConstantAsSubTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest>::new_turboshaft_instruction_selector_test_int32_sub_constant_as_sub_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12102,7 +11794,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SUB_CONSTANT_AS_SUB_TEST_V
     rt::VTable<TurboshaftInstructionSelectorTestInt32SubConstantAsSubTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32SubConstantAsSubTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32SubConstantAsSubTest::destroy,
         delete: |p0| unsafe {
@@ -12162,7 +11854,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -12190,7 +11882,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -12217,7 +11909,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MRI".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -12244,7 +11936,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -12272,7 +11964,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -12304,7 +11996,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1))
                             .is_immediate()
                     ),
@@ -12325,7 +12017,7 @@ impl TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         946,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12348,7 +12040,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SUB_CONSTANT_AS_LEA_TEST_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_sub_constant_as_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SUB_CONSTANT_AS_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32SubConstantAsLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 932)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 932), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 932), UniquePtrTurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest>::new_turboshaft_instruction_selector_test_int32_sub_constant_as_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32SubConstantAsLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 932)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 932), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 932), UniquePtrTurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest>::new_turboshaft_instruction_selector_test_int32_sub_constant_as_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12383,7 +12075,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SUB_CONSTANT_AS_LEA_TEST_V
     rt::VTable<TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32SubConstantAsLeaTest::destroy,
         delete: |p0| unsafe {
@@ -12419,7 +12111,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         let p0 = StreamBuilder::parameter(m, 0);
         let p1 = StreamBuilder::parameter(m, 1);
         let p2 = StreamBuilder::parameter(m, 2);
-        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::<Word32, u32>::new(1)).base;
+        let s0 = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p1), ConstOrV::new(1)).base;
         let a0 =
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(
                 &raw mut (*m).base.base_reducer_stack
@@ -12447,7 +12139,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -12475,7 +12167,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -12502,7 +12194,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -12529,7 +12221,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -12557,7 +12249,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p2)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -12587,7 +12279,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -12617,7 +12309,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(a0)".as_ptr(),
                 c"s.ToVreg(s[0]->OutputAt(0))".as_ptr(),
@@ -12647,7 +12339,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[1]->InputCount()".as_ptr(),
@@ -12675,7 +12367,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[1]->arch_opcode()".as_ptr(),
@@ -12702,7 +12394,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(a0)".as_ptr(),
                 c"s.ToVreg(s[1]->InputAt(0))".as_ptr(),
@@ -12732,7 +12424,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[1]->InputAt(1))".as_ptr(),
@@ -12762,7 +12454,7 @@ impl TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(a1)".as_ptr(),
                 c"s.ToVreg(s[1]->OutputAt(0))".as_ptr(),
@@ -12798,7 +12490,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_OTHER_TEST_TES
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_scaled2_other_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_OTHER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2Other".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 949)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 949), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 949), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2OtherTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2OtherTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest>::new_turboshaft_instruction_selector_test_int32_add_scaled2_other_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddScaled2Other".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 949)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 949), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 949), UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2OtherTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddScaled2OtherTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest>::new_turboshaft_instruction_selector_test_int32_add_scaled2_other_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12832,7 +12524,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_SCALED2_OTHER_TEST_VTA
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddScaled2OtherTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddScaled2OtherTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddScaled2OtherTest::destroy,
         delete: |p0| unsafe {
@@ -12898,7 +12590,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -12926,7 +12618,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Sub32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -12953,7 +12645,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -12981,7 +12673,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_None".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -13008,7 +12700,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(c0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -13038,7 +12730,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(c1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -13068,7 +12760,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(a0)".as_ptr(),
                 c"s.ToVreg(s[0]->OutputAt(0))".as_ptr(),
@@ -13098,7 +12790,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[1]->arch_opcode()".as_ptr(),
@@ -13125,7 +12817,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[1]->InputCount()".as_ptr(),
@@ -13153,7 +12845,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MRI".as_ptr(),
                 c"s[1]->addressing_mode()".as_ptr(),
@@ -13180,7 +12872,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(a0)".as_ptr(),
                 c"s.ToVreg(s[1]->InputAt(0))".as_ptr(),
@@ -13212,7 +12904,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 1), 1))
                             .is_immediate()
                     ),
@@ -13233,7 +12925,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         1002,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13250,7 +12942,7 @@ impl TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(a1)".as_ptr(),
                 c"s.ToVreg(s[1]->OutputAt(0))".as_ptr(),
@@ -13287,7 +12979,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_MIN_NEGATIVE_DISPLACEM
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_add_min_negative_displacement_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_MIN_NEGATIVE_DISPLACEMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddMinNegativeDisplacement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 974)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 974), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 974), UniquePtrTurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest>, UniquePtrTurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest>::new_turboshaft_instruction_selector_test_int32_add_min_negative_displacement_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32AddMinNegativeDisplacement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 974)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 974), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 974), UniquePtrTurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest>::new_turboshaft_instruction_selector_test_int32_add_min_negative_displacement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13322,7 +13014,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_ADD_MIN_NEGATIVE_DISPLACEM
     rt::VTable<TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32AddMinNegativeDisplacementTest::destroy,
         delete: |p0| unsafe {
@@ -13384,7 +13076,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -13412,7 +13104,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Imul32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -13439,7 +13131,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -13467,7 +13159,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -13497,7 +13189,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -13527,7 +13219,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -13555,7 +13247,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(m0)".as_ptr(),
                 c"s.ToVreg(s[0]->OutputAt(0))".as_ptr(),
@@ -13585,7 +13277,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Imul32".as_ptr(),
                 c"s[1]->arch_opcode()".as_ptr(),
@@ -13612,7 +13304,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[1]->InputCount()".as_ptr(),
@@ -13640,7 +13332,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[1]->InputAt(0))".as_ptr(),
@@ -13670,7 +13362,7 @@ impl TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(m0)".as_ptr(),
                 c"s.ToVreg(s[1]->InputAt(1))".as_ptr(),
@@ -13707,7 +13399,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL_WITH_INT32_MUL_WITH_PA
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_mul_with_int32_mul_with_parameters_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL_WITH_INT32_MUL_WITH_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32MulWithInt32MulWithParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1009)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1009), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1009), UniquePtrTurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest>, UniquePtrTurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest>::new_turboshaft_instruction_selector_test_int32_mul_with_int32_mul_with_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32MulWithInt32MulWithParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1009)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1009), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1009), UniquePtrTurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest>::new_turboshaft_instruction_selector_test_int32_mul_with_int32_mul_with_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13744,7 +13436,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL_WITH_INT32_MUL_WITH_PA
     rt::VTable<TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32MulWithInt32MulWithParametersTest::destroy,
         delete: |p0| unsafe {
@@ -13790,7 +13482,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -13818,7 +13510,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64ImulHigh32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -13845,7 +13537,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -13873,7 +13565,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -13905,7 +13597,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TurboshaftInstructionSelectorTestStream::is_fixed(
+                    assertion_result: AssertionResult::from_bool_2(TurboshaftInstructionSelectorTestStream::is_fixed(
                         s,
                         Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0),
                         RAX
@@ -13927,7 +13619,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         1042,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13944,7 +13636,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -13976,7 +13668,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         !TurboshaftInstructionSelectorTestStream::is_used_at_start(
                             s,
                             Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1)
@@ -13999,7 +13691,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         1044,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14044,7 +13736,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(n)".as_ptr(),
                 c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -14076,7 +13768,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TurboshaftInstructionSelectorTestStream::is_fixed(
+                    assertion_result: AssertionResult::from_bool_2(TurboshaftInstructionSelectorTestStream::is_fixed(
                         s,
                         Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0),
                         RDX
@@ -14098,7 +13790,7 @@ impl TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         1047,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14121,7 +13813,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL_OVERFLOWN_BITS_TEST_TE
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_mul_overflown_bits_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL_OVERFLOWN_BITS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32MulOverflownBits".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1030)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1030), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1030), UniquePtrTurboshaftInstructionSelectorTestInt32MulOverflownBitsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest>, UniquePtrTurboshaftInstructionSelectorTestInt32MulOverflownBitsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest>::new_turboshaft_instruction_selector_test_int32_mul_overflown_bits_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32MulOverflownBits".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1030)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1030), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1030), UniquePtrTurboshaftInstructionSelectorTestInt32MulOverflownBitsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32MulOverflownBitsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest>::new_turboshaft_instruction_selector_test_int32_mul_overflown_bits_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14156,7 +13848,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL_OVERFLOWN_BITS_TEST_VT
     rt::VTable<TurboshaftInstructionSelectorTestInt32MulOverflownBitsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32MulOverflownBitsTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32MulOverflownBitsTest::destroy,
         delete: |p0| unsafe {
@@ -14202,7 +13894,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -14230,7 +13922,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64UmulHigh32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -14257,7 +13949,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -14285,7 +13977,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -14317,7 +14009,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TurboshaftInstructionSelectorTestStream::is_fixed(
+                    assertion_result: AssertionResult::from_bool_2(TurboshaftInstructionSelectorTestStream::is_fixed(
                         s,
                         Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0),
                         RAX
@@ -14339,7 +14031,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         1062,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14356,7 +14048,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -14388,7 +14080,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         !TurboshaftInstructionSelectorTestStream::is_used_at_start(
                             s,
                             Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1)
@@ -14411,7 +14103,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         1064,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14456,7 +14148,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(n)".as_ptr(),
                 c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -14488,7 +14180,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TurboshaftInstructionSelectorTestStream::is_fixed(
+                    assertion_result: AssertionResult::from_bool_2(TurboshaftInstructionSelectorTestStream::is_fixed(
                         s,
                         Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0),
                         RDX
@@ -14510,7 +14202,7 @@ impl TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         1067,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14533,7 +14225,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_UINT32_MUL_OVERFLOWN_BITS_TEST_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_uint32_mul_overflown_bits_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_UINT32_MUL_OVERFLOWN_BITS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Uint32MulOverflownBits".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1050)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1050), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1050), UniquePtrTurboshaftInstructionSelectorTestUint32MulOverflownBitsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest>, UniquePtrTurboshaftInstructionSelectorTestUint32MulOverflownBitsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest>::new_turboshaft_instruction_selector_test_uint32_mul_overflown_bits_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Uint32MulOverflownBits".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1050)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1050), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1050), UniquePtrTurboshaftInstructionSelectorTestUint32MulOverflownBitsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestUint32MulOverflownBitsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest>::new_turboshaft_instruction_selector_test_uint32_mul_overflown_bits_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14568,7 +14260,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_UINT32_MUL_OVERFLOWN_BITS_TEST_V
     rt::VTable<TurboshaftInstructionSelectorTestUint32MulOverflownBitsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestUint32MulOverflownBitsTestVtable {
         destroy: TurboshaftInstructionSelectorTestUint32MulOverflownBitsTest::destroy,
         delete: |p0| unsafe {
@@ -14620,7 +14312,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -14648,7 +14340,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -14675,7 +14367,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR1".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -14702,7 +14394,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -14730,7 +14422,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -14760,7 +14452,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -14796,7 +14488,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL2_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_mul2_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL2_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul2BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1070)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1070), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1070), UniquePtrTurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul2_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul2BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1070)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1070), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1070), UniquePtrTurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul2_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14830,7 +14522,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL2_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Mul2BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -14882,7 +14574,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -14910,7 +14602,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -14937,7 +14629,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR2".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -14964,7 +14656,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -14992,7 +14684,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -15022,7 +14714,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -15058,7 +14750,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL3_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_mul3_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL3_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul3BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1086)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1086), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1086), UniquePtrTurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul3_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul3BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1086)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1086), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1086), UniquePtrTurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul3_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15092,7 +14784,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL3_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Mul3BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -15144,7 +14836,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -15172,7 +14864,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -15199,7 +14891,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_M4".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -15226,7 +14918,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -15254,7 +14946,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -15290,7 +14982,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL4_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_mul4_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL4_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul4BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1102)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1102), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1102), UniquePtrTurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul4_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul4BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1102)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1102), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1102), UniquePtrTurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul4_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15324,7 +15016,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL4_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Mul4BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -15376,7 +15068,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -15404,7 +15096,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -15431,7 +15123,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR4".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -15458,7 +15150,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -15486,7 +15178,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -15516,7 +15208,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -15552,7 +15244,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL5_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_mul5_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL5_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul5BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1117)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1117), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1117), UniquePtrTurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul5_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul5BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1117)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1117), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1117), UniquePtrTurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul5_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15586,7 +15278,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL5_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Mul5BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -15638,7 +15330,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -15666,7 +15358,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -15693,7 +15385,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_M8".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -15720,7 +15412,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -15748,7 +15440,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -15784,7 +15476,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL8_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_mul8_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL8_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul8BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1133)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1133), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1133), UniquePtrTurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul8_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul8BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1133)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1133), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1133), UniquePtrTurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul8_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15818,7 +15510,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL8_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Mul8BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -15870,7 +15562,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -15898,7 +15590,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -15925,7 +15617,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR8".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -15952,7 +15644,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -15980,7 +15672,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -16010,7 +15702,7 @@ impl TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -16046,7 +15738,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL9_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_mul9_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL9_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul9BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1148)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1148), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1148), UniquePtrTurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul9_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Mul9BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1148)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1148), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1148), UniquePtrTurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_mul9_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16080,7 +15772,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_MUL9_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Mul9BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -16132,7 +15824,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -16160,7 +15852,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -16187,7 +15879,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR1".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -16214,7 +15906,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -16242,7 +15934,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -16272,7 +15964,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -16308,7 +16000,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL1_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_shl1_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL1_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Shl1BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1170)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1170), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1170), UniquePtrTurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_shl1_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Shl1BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1170)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1170), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1170), UniquePtrTurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_shl1_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16347,7 +16039,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL1_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Shl1BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -16393,7 +16085,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -16421,7 +16113,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -16448,7 +16140,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_M4".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -16475,7 +16167,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -16503,7 +16195,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -16539,7 +16231,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL2_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_shl2_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL2_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Shl2BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1186)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1186), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1186), UniquePtrTurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_shl2_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Shl2BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1186)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1186), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1186), UniquePtrTurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_shl2_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16573,7 +16265,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL2_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Shl2BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -16619,7 +16311,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -16647,7 +16339,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -16674,7 +16366,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_M8".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -16701,7 +16393,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -16729,7 +16421,7 @@ impl TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -16765,7 +16457,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL4_BECOMES_LEA_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_int32_shl4_becomes_lea_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL4_BECOMES_LEA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Shl4BecomesLea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1201)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1201), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1201), UniquePtrTurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest>, UniquePtrTurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_shl4_becomes_lea_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Shl4BecomesLea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1201)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1201), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1201), UniquePtrTurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest>::new_turboshaft_instruction_selector_test_int32_shl4_becomes_lea_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16799,7 +16491,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_INT32_SHL4_BECOMES_LEA_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTestVtable {
         destroy: TurboshaftInstructionSelectorTestInt32Shl4BecomesLeaTest::destroy,
         delete: |p0| unsafe {
@@ -16845,7 +16537,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -16874,7 +16566,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp8".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -16902,7 +16594,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -16930,7 +16622,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -16959,7 +16651,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -16990,7 +16682,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -17023,7 +16715,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                                 .is_immediate()
                         ),
@@ -17044,7 +16736,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1235,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -17080,7 +16772,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -17109,7 +16801,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp8".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -17137,7 +16829,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -17165,7 +16857,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -17194,7 +16886,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -17225,7 +16917,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -17258,7 +16950,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                                 .is_immediate()
                         ),
@@ -17279,7 +16971,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1253,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -17314,7 +17006,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -17343,7 +17035,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp8".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -17371,7 +17063,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -17399,7 +17091,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -17428,7 +17120,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -17459,7 +17151,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -17492,7 +17184,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                                 .is_immediate()
                         ),
@@ -17513,7 +17205,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1270,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -17548,7 +17240,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -17577,7 +17269,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp16".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -17605,7 +17297,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -17633,7 +17325,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -17662,7 +17354,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -17693,7 +17385,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -17726,7 +17418,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                                 .is_immediate()
                         ),
@@ -17747,7 +17439,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1287,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -17782,7 +17474,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -17811,7 +17503,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp16".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -17839,7 +17531,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -17867,7 +17559,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -17896,7 +17588,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -17927,7 +17619,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -17960,7 +17652,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                                 .is_immediate()
                         ),
@@ -17981,7 +17673,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1304,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -18016,7 +17708,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -18045,7 +17737,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp32".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -18073,7 +17765,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -18101,7 +17793,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -18130,7 +17822,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -18161,7 +17853,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -18194,7 +17886,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                                 .is_immediate()
                         ),
@@ -18215,7 +17907,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1321,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -18250,7 +17942,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -18279,7 +17971,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp32".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -18307,7 +17999,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<AddressingMode, AddressingMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kMode_MR1".as_ptr(),
                     c"s[0]->addressing_mode()".as_ptr(),
@@ -18335,7 +18027,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -18364,7 +18056,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -18395,7 +18087,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -18428,7 +18120,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 2))
                                 .is_immediate()
                         ),
@@ -18449,7 +18141,7 @@ impl TurboshaftInstructionSelectorTestLoadCmp32Test {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1338,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -18472,7 +18164,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_CMP32_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_cmp32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_CMP32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadCmp32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1219)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1219), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1219), UniquePtrTurboshaftInstructionSelectorTestLoadCmp32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadCmp32Test>, UniquePtrTurboshaftInstructionSelectorTestLoadCmp32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadCmp32Test>::new_turboshaft_instruction_selector_test_load_cmp32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadCmp32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1219)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1219), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1219), UniquePtrTurboshaftInstructionSelectorTestLoadCmp32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadCmp32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadCmp32Test>::new_turboshaft_instruction_selector_test_load_cmp32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18506,7 +18198,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_CMP32_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadCmp32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadCmp32TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadCmp32Test::destroy,
         delete: |p0| unsafe {
@@ -18547,7 +18239,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd32Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -18575,7 +18267,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64And32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -18602,7 +18294,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -18630,7 +18322,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -18660,7 +18352,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -18695,7 +18387,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND32_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_and32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAnd32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1342)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1342), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1342), UniquePtrTurboshaftInstructionSelectorTestLoadAnd32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadAnd32Test>, UniquePtrTurboshaftInstructionSelectorTestLoadAnd32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAnd32Test>::new_turboshaft_instruction_selector_test_load_and32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAnd32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1342)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1342), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1342), UniquePtrTurboshaftInstructionSelectorTestLoadAnd32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadAnd32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAnd32Test>::new_turboshaft_instruction_selector_test_load_and32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18727,7 +18419,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND32_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadAnd32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadAnd32TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadAnd32Test::destroy,
         delete: |p0| unsafe {
@@ -18768,7 +18460,7 @@ impl TurboshaftInstructionSelectorTestLoadOr32Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -18796,7 +18488,7 @@ impl TurboshaftInstructionSelectorTestLoadOr32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Or32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -18823,7 +18515,7 @@ impl TurboshaftInstructionSelectorTestLoadOr32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -18851,7 +18543,7 @@ impl TurboshaftInstructionSelectorTestLoadOr32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -18881,7 +18573,7 @@ impl TurboshaftInstructionSelectorTestLoadOr32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -18916,7 +18608,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_OR32_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_or32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_OR32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadOr32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1357)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1357), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1357), UniquePtrTurboshaftInstructionSelectorTestLoadOr32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadOr32Test>, UniquePtrTurboshaftInstructionSelectorTestLoadOr32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadOr32Test>::new_turboshaft_instruction_selector_test_load_or32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadOr32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1357)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1357), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1357), UniquePtrTurboshaftInstructionSelectorTestLoadOr32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadOr32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadOr32Test>::new_turboshaft_instruction_selector_test_load_or32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18948,7 +18640,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_OR32_TEST_VTABLE: rt::Const
     rt::VTable<TurboshaftInstructionSelectorTestLoadOr32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadOr32TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadOr32Test::destroy,
         delete: |p0| unsafe {
@@ -18989,7 +18681,7 @@ impl TurboshaftInstructionSelectorTestLoadXor32Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -19017,7 +18709,7 @@ impl TurboshaftInstructionSelectorTestLoadXor32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Xor32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -19044,7 +18736,7 @@ impl TurboshaftInstructionSelectorTestLoadXor32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -19072,7 +18764,7 @@ impl TurboshaftInstructionSelectorTestLoadXor32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -19102,7 +18794,7 @@ impl TurboshaftInstructionSelectorTestLoadXor32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -19137,7 +18829,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_XOR32_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_xor32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_XOR32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadXor32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1372)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1372), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1372), UniquePtrTurboshaftInstructionSelectorTestLoadXor32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadXor32Test>, UniquePtrTurboshaftInstructionSelectorTestLoadXor32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadXor32Test>::new_turboshaft_instruction_selector_test_load_xor32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadXor32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1372)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1372), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1372), UniquePtrTurboshaftInstructionSelectorTestLoadXor32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadXor32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadXor32Test>::new_turboshaft_instruction_selector_test_load_xor32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19169,7 +18861,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_XOR32_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadXor32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadXor32TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadXor32Test::destroy,
         delete: |p0| unsafe {
@@ -19226,7 +18918,7 @@ impl TurboshaftInstructionSelectorTestLoadAdd32Test {
         // Use lea instead of add, so memory operand is invalid.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -19254,7 +18946,7 @@ impl TurboshaftInstructionSelectorTestLoadAdd32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Movl".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -19281,7 +18973,7 @@ impl TurboshaftInstructionSelectorTestLoadAdd32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea32".as_ptr(),
                 c"s[1]->arch_opcode()".as_ptr(),
@@ -19313,7 +19005,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_ADD32_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_add32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_ADD32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAdd32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1387)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1387), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1387), UniquePtrTurboshaftInstructionSelectorTestLoadAdd32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadAdd32Test>, UniquePtrTurboshaftInstructionSelectorTestLoadAdd32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAdd32Test>::new_turboshaft_instruction_selector_test_load_add32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAdd32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1387)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1387), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1387), UniquePtrTurboshaftInstructionSelectorTestLoadAdd32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadAdd32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAdd32Test>::new_turboshaft_instruction_selector_test_load_add32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19345,7 +19037,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_ADD32_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadAdd32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadAdd32TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadAdd32Test::destroy,
         delete: |p0| unsafe {
@@ -19401,7 +19093,7 @@ impl TurboshaftInstructionSelectorTestLoadSub32Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -19429,7 +19121,7 @@ impl TurboshaftInstructionSelectorTestLoadSub32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Sub32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -19456,7 +19148,7 @@ impl TurboshaftInstructionSelectorTestLoadSub32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -19484,7 +19176,7 @@ impl TurboshaftInstructionSelectorTestLoadSub32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -19514,7 +19206,7 @@ impl TurboshaftInstructionSelectorTestLoadSub32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -19549,7 +19241,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_SUB32_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_sub32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_SUB32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadSub32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1401)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1401), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1401), UniquePtrTurboshaftInstructionSelectorTestLoadSub32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadSub32Test>, UniquePtrTurboshaftInstructionSelectorTestLoadSub32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadSub32Test>::new_turboshaft_instruction_selector_test_load_sub32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadSub32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1401)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1401), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1401), UniquePtrTurboshaftInstructionSelectorTestLoadSub32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadSub32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadSub32Test>::new_turboshaft_instruction_selector_test_load_sub32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19581,7 +19273,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_SUB32_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadSub32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadSub32TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadSub32Test::destroy,
         delete: |p0| unsafe {
@@ -19622,7 +19314,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd64Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -19650,7 +19342,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64And".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -19677,7 +19369,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -19705,7 +19397,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -19735,7 +19427,7 @@ impl TurboshaftInstructionSelectorTestLoadAnd64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -19770,7 +19462,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND64_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_and64_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAnd64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1416)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1416), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1416), UniquePtrTurboshaftInstructionSelectorTestLoadAnd64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadAnd64Test>, UniquePtrTurboshaftInstructionSelectorTestLoadAnd64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAnd64Test>::new_turboshaft_instruction_selector_test_load_and64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAnd64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1416)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1416), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1416), UniquePtrTurboshaftInstructionSelectorTestLoadAnd64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadAnd64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAnd64Test>::new_turboshaft_instruction_selector_test_load_and64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19802,7 +19494,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND64_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadAnd64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadAnd64TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadAnd64Test::destroy,
         delete: |p0| unsafe {
@@ -19843,7 +19535,7 @@ impl TurboshaftInstructionSelectorTestLoadOr64Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -19871,7 +19563,7 @@ impl TurboshaftInstructionSelectorTestLoadOr64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Or".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -19898,7 +19590,7 @@ impl TurboshaftInstructionSelectorTestLoadOr64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -19926,7 +19618,7 @@ impl TurboshaftInstructionSelectorTestLoadOr64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -19956,7 +19648,7 @@ impl TurboshaftInstructionSelectorTestLoadOr64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -19991,7 +19683,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_OR64_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_or64_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_OR64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadOr64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1431)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1431), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1431), UniquePtrTurboshaftInstructionSelectorTestLoadOr64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadOr64Test>, UniquePtrTurboshaftInstructionSelectorTestLoadOr64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadOr64Test>::new_turboshaft_instruction_selector_test_load_or64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadOr64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1431)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1431), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1431), UniquePtrTurboshaftInstructionSelectorTestLoadOr64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadOr64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadOr64Test>::new_turboshaft_instruction_selector_test_load_or64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20023,7 +19715,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_OR64_TEST_VTABLE: rt::Const
     rt::VTable<TurboshaftInstructionSelectorTestLoadOr64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadOr64TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadOr64Test::destroy,
         delete: |p0| unsafe {
@@ -20064,7 +19756,7 @@ impl TurboshaftInstructionSelectorTestLoadXor64Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -20092,7 +19784,7 @@ impl TurboshaftInstructionSelectorTestLoadXor64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Xor".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -20119,7 +19811,7 @@ impl TurboshaftInstructionSelectorTestLoadXor64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -20147,7 +19839,7 @@ impl TurboshaftInstructionSelectorTestLoadXor64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -20177,7 +19869,7 @@ impl TurboshaftInstructionSelectorTestLoadXor64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -20212,7 +19904,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_XOR64_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_xor64_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_XOR64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadXor64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1446)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1446), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1446), UniquePtrTurboshaftInstructionSelectorTestLoadXor64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadXor64Test>, UniquePtrTurboshaftInstructionSelectorTestLoadXor64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadXor64Test>::new_turboshaft_instruction_selector_test_load_xor64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadXor64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1446)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1446), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1446), UniquePtrTurboshaftInstructionSelectorTestLoadXor64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadXor64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadXor64Test>::new_turboshaft_instruction_selector_test_load_xor64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20244,7 +19936,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_XOR64_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadXor64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadXor64TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadXor64Test::destroy,
         delete: |p0| unsafe {
@@ -20301,7 +19993,7 @@ impl TurboshaftInstructionSelectorTestLoadAdd64Test {
         // Use lea instead of add, so memory operand is invalid.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -20329,7 +20021,7 @@ impl TurboshaftInstructionSelectorTestLoadAdd64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Movq".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -20356,7 +20048,7 @@ impl TurboshaftInstructionSelectorTestLoadAdd64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lea".as_ptr(),
                 c"s[1]->arch_opcode()".as_ptr(),
@@ -20388,7 +20080,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_ADD64_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_add64_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_ADD64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAdd64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1461)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1461), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1461), UniquePtrTurboshaftInstructionSelectorTestLoadAdd64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadAdd64Test>, UniquePtrTurboshaftInstructionSelectorTestLoadAdd64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAdd64Test>::new_turboshaft_instruction_selector_test_load_add64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAdd64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1461)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1461), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1461), UniquePtrTurboshaftInstructionSelectorTestLoadAdd64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadAdd64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAdd64Test>::new_turboshaft_instruction_selector_test_load_add64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20420,7 +20112,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_ADD64_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadAdd64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadAdd64TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadAdd64Test::destroy,
         delete: |p0| unsafe {
@@ -20535,7 +20227,7 @@ impl TurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, TurboshaftInstructionSelectorTestStream);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"CountMemoryReads(m.Build())".as_ptr(),
@@ -20573,7 +20265,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_BY_LEA_AND_BRANCH_ON_A
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_used_by_lea_and_branch_on_add_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_BY_LEA_AND_BRANCH_ON_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadUsedByLeaAndBranchOnAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1492)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1492), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1492), UniquePtrTurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest>, UniquePtrTurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest>::new_turboshaft_instruction_selector_test_load_used_by_lea_and_branch_on_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadUsedByLeaAndBranchOnAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1492)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1492), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1492), UniquePtrTurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest>::new_turboshaft_instruction_selector_test_load_used_by_lea_and_branch_on_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20608,7 +20300,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_BY_LEA_AND_BRANCH_ON_A
     rt::VTable<TurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadUsedByLeaAndBranchOnAddTest::destroy,
         delete: |p0| unsafe {
@@ -20657,7 +20349,7 @@ impl TurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, TurboshaftInstructionSelectorTestStream);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"CountMemoryReads(m.Build())".as_ptr(),
@@ -20695,7 +20387,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_AS_SELECT_CONDITION_AN
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_used_as_select_condition_and_value_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_AS_SELECT_CONDITION_AND_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadUsedAsSelectConditionAndValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1512)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1512), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1512), UniquePtrTurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest>, UniquePtrTurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest>::new_turboshaft_instruction_selector_test_load_used_as_select_condition_and_value_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadUsedAsSelectConditionAndValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1512)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1512), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1512), UniquePtrTurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest>::new_turboshaft_instruction_selector_test_load_used_as_select_condition_and_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20730,7 +20422,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_AS_SELECT_CONDITION_AN
     rt::VTable<TurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadUsedAsSelectConditionAndValueTest::destroy,
         delete: |p0| unsafe {
@@ -20787,7 +20479,7 @@ impl TurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, TurboshaftInstructionSelectorTestStream);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"CountMemoryReads(m.Build())".as_ptr(),
@@ -20825,7 +20517,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_COMPARED_FOR_SELECT_CONDITI
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_compared_for_select_condition_and_value_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_COMPARED_FOR_SELECT_CONDITION_AND_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadComparedForSelectConditionAndValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1522)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1522), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1522), UniquePtrTurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest>, UniquePtrTurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest>::new_turboshaft_instruction_selector_test_load_compared_for_select_condition_and_value_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadComparedForSelectConditionAndValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1522)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1522), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1522), UniquePtrTurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest>::new_turboshaft_instruction_selector_test_load_compared_for_select_condition_and_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20860,7 +20552,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_COMPARED_FOR_SELECT_CONDITI
     rt::VTable<TurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadComparedForSelectConditionAndValueTest::destroy,
         delete: |p0| unsafe {
@@ -20897,7 +20589,7 @@ impl TurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, TurboshaftInstructionSelectorTestStream);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"CountMemoryReads(m.Build())".as_ptr(),
@@ -20935,7 +20627,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_ON_BOTH_SIDES_OF_COMPA
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_used_on_both_sides_of_comparison_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_ON_BOTH_SIDES_OF_COMPARISON_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadUsedOnBothSidesOfComparison".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1532)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1532), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1532), UniquePtrTurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest>, UniquePtrTurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest>::new_turboshaft_instruction_selector_test_load_used_on_both_sides_of_comparison_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadUsedOnBothSidesOfComparison".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1532)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1532), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1532), UniquePtrTurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest>::new_turboshaft_instruction_selector_test_load_used_on_both_sides_of_comparison_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20970,7 +20662,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_USED_ON_BOTH_SIDES_OF_COMPA
     rt::VTable<TurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadUsedOnBothSidesOfComparisonTest::destroy,
         delete: |p0| unsafe {
@@ -21038,7 +20730,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"CountMemoryReads(s)".as_ptr(),
@@ -21077,7 +20769,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
                     memory_adds = memory_adds.wrapping_add(1);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<FlagsMode, FlagsMode>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"kFlags_branch".as_ptr(),
                             c"s[i]->flags_mode()".as_ptr(),
@@ -21101,7 +20793,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"memory_adds".as_ptr(),
@@ -21141,7 +20833,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -21170,7 +20862,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp32".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -21226,7 +20918,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<FlagsMode, FlagsMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kFlags_select".as_ptr(),
                     c"s[0]->flags_mode()".as_ptr(),
@@ -21253,7 +20945,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
                 }
             }
         }
-        // Single-use 1-hop word32_bitwise_and(load8, 0xff) still folds load8 into
+        // Single-use 1-hop Word32BitwiseAnd(load8, 0xff) still folds load8 into
         // X64Cmp8.
         {
             rt::object!(
@@ -21272,7 +20964,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -21301,7 +20993,7 @@ impl TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreserved
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp8".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -21365,7 +21057,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SINGLE_USE_LOAD_MEMORY_OPERAND_F
 pub unsafe fn start_turboshaft_instruction_selector_test_single_use_load_memory_operand_folding_preserved_test_test_info()
  {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SINGLE_USE_LOAD_MEMORY_OPERAND_FOLDING_PRESERVED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleUseLoadMemoryOperandFoldingPreserved".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1541)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1541), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1541), UniquePtrTurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTest>, UniquePtrTurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTest>::new_turboshaft_instruction_selector_test_single_use_load_memory_operand_folding_preserved_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleUseLoadMemoryOperandFoldingPreserved".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1541)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1541), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1541), UniquePtrTurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTest>::new_turboshaft_instruction_selector_test_single_use_load_memory_operand_folding_preserved_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21401,7 +21093,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SINGLE_USE_LOAD_MEMORY_OPERAND_F
     rt::Const<(rt::VTable<TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTestVtable {
             destroy: TurboshaftInstructionSelectorTestSingleUseLoadMemoryOperandFoldingPreservedTest::destroy,
             delete: |p0| unsafe {
@@ -21459,7 +21151,7 @@ impl TurboshaftInstructionSelectorTestLoadSub64Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -21487,7 +21179,7 @@ impl TurboshaftInstructionSelectorTestLoadSub64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Sub".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -21514,7 +21206,7 @@ impl TurboshaftInstructionSelectorTestLoadSub64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -21542,7 +21234,7 @@ impl TurboshaftInstructionSelectorTestLoadSub64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -21572,7 +21264,7 @@ impl TurboshaftInstructionSelectorTestLoadSub64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p1)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -21607,7 +21299,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_SUB64_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_sub64_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_SUB64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadSub64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1600)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1600), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1600), UniquePtrTurboshaftInstructionSelectorTestLoadSub64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestLoadSub64Test>, UniquePtrTurboshaftInstructionSelectorTestLoadSub64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadSub64Test>::new_turboshaft_instruction_selector_test_load_sub64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadSub64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1600)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1600), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1600), UniquePtrTurboshaftInstructionSelectorTestLoadSub64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadSub64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadSub64Test>::new_turboshaft_instruction_selector_test_load_sub64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21639,7 +21331,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_SUB64_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestLoadSub64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadSub64TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadSub64Test::destroy,
         delete: |p0| unsafe {
@@ -21675,7 +21367,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
                 )
             );
             let p0 = StreamBuilder::parameter(m, 0);
-            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_abs::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(p0)).base;
+            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_abs::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(p0)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -21687,7 +21379,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -21716,7 +21408,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Float32Abs".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -21744,7 +21436,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -21773,7 +21465,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -21804,7 +21496,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -21835,7 +21527,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TurboshaftInstructionSelectorTestStream::is_same_as_first(
                                 s,
                                 Instruction::output(TurboshaftInstructionSelectorTestStream::index(s, 0))
@@ -21858,7 +21550,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1630,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -21875,7 +21567,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -21906,7 +21598,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<FlagsMode, FlagsMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kFlags_none".as_ptr(),
                     c"s[0]->flags_mode()".as_ptr(),
@@ -21942,7 +21634,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
                 )
             );
             let p0 = StreamBuilder::parameter(m, 0);
-            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_abs::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(p0)).base;
+            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_abs::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(p0)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -21951,7 +21643,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             rt::object!(TurboshaftInstructionSelectorTestStream, s = StreamBuilder::build(m, CpuFeature::AVX));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -21980,7 +21672,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Float32Abs".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -22008,7 +21700,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -22037,7 +21729,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -22068,7 +21760,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -22097,7 +21789,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -22128,7 +21820,7 @@ impl TurboshaftInstructionSelectorTestFloat32AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<FlagsMode, FlagsMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kFlags_none".as_ptr(),
                     c"s[0]->flags_mode()".as_ptr(),
@@ -22163,7 +21855,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT32_ABS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_turboshaft_instruction_selector_test_float32_abs_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT32_ABS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32Abs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1618)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1618), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1618), UniquePtrTurboshaftInstructionSelectorTestFloat32AbsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestFloat32AbsTest>, UniquePtrTurboshaftInstructionSelectorTestFloat32AbsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat32AbsTest>::new_turboshaft_instruction_selector_test_float32_abs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32Abs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1618)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1618), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1618), UniquePtrTurboshaftInstructionSelectorTestFloat32AbsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestFloat32AbsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat32AbsTest>::new_turboshaft_instruction_selector_test_float32_abs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22197,7 +21889,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT32_ABS_TEST_VTABLE: rt::Con
     rt::VTable<TurboshaftInstructionSelectorTestFloat32AbsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestFloat32AbsTestVtable {
         destroy: TurboshaftInstructionSelectorTestFloat32AbsTest::destroy,
         delete: |p0| unsafe {
@@ -22230,7 +21922,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
                 )
             );
             let p0 = StreamBuilder::parameter(m, 0);
-            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_abs::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(p0)).base;
+            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_abs(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(p0)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -22242,7 +21934,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -22271,7 +21963,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Float64Abs".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -22299,7 +21991,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -22328,7 +22020,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -22359,7 +22051,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -22390,7 +22082,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TurboshaftInstructionSelectorTestStream::is_same_as_first(
                                 s,
                                 Instruction::output(TurboshaftInstructionSelectorTestStream::index(s, 0))
@@ -22413,7 +22105,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             1662,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -22430,7 +22122,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -22461,7 +22153,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<FlagsMode, FlagsMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kFlags_none".as_ptr(),
                     c"s[0]->flags_mode()".as_ptr(),
@@ -22497,7 +22189,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
                 )
             );
             let p0 = StreamBuilder::parameter(m, 0);
-            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_abs::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(p0)).base;
+            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_abs(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(p0)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -22506,7 +22198,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             rt::object!(TurboshaftInstructionSelectorTestStream, s = StreamBuilder::build(m, CpuFeature::AVX));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -22535,7 +22227,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Float64Abs".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -22563,7 +22255,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -22592,7 +22284,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -22623,7 +22315,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -22652,7 +22344,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -22683,7 +22375,7 @@ impl TurboshaftInstructionSelectorTestFloat64AbsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<FlagsMode, FlagsMode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kFlags_none".as_ptr(),
                     c"s[0]->flags_mode()".as_ptr(),
@@ -22718,7 +22410,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_ABS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_turboshaft_instruction_selector_test_float64_abs_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_ABS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64Abs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1650)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1650), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1650), UniquePtrTurboshaftInstructionSelectorTestFloat64AbsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestFloat64AbsTest>, UniquePtrTurboshaftInstructionSelectorTestFloat64AbsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat64AbsTest>::new_turboshaft_instruction_selector_test_float64_abs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64Abs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1650)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1650), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1650), UniquePtrTurboshaftInstructionSelectorTestFloat64AbsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestFloat64AbsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat64AbsTest>::new_turboshaft_instruction_selector_test_float64_abs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22750,7 +22442,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_ABS_TEST_VTABLE: rt::Con
     rt::VTable<TurboshaftInstructionSelectorTestFloat64AbsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestFloat64AbsTestVtable {
         destroy: TurboshaftInstructionSelectorTestFloat64AbsTest::destroy,
         delete: |p0| unsafe {
@@ -22783,10 +22475,10 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
                     MachineType::Float64()
                 )
             );
-            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 0)), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 1))).base;
-            let mul = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(add), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 1))).base;
-            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(mul), ConstOrV::<Float64, f64>::from_op_index(add)).base;
-            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_div::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(mul), ConstOrV::<Float64, f64>::from_op_index(sub)).base;
+            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 0)), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 1))).base;
+            let mul = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(add), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 1))).base;
+            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(mul), ConstOrV::<Float64, f64>::from_op_index(add)).base;
+            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_div::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(mul), ConstOrV::<Float64, f64>::from_op_index(sub)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -22795,7 +22487,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             rt::object!(TurboshaftInstructionSelectorTestStream, s = StreamBuilder::build(m, CpuFeature::AVX));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"4U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -22824,7 +22516,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat64Add".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -22852,7 +22544,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat64Mul".as_ptr(),
                     c"s[1]->arch_opcode()".as_ptr(),
@@ -22880,7 +22572,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat64Sub".as_ptr(),
                     c"s[2]->arch_opcode()".as_ptr(),
@@ -22908,7 +22600,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat64Div".as_ptr(),
                     c"s[3]->arch_opcode()".as_ptr(),
@@ -22944,10 +22636,10 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
                     MachineType::Float64()
                 )
             );
-            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 0)), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 1))).base;
-            let mul = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(add), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 1))).base;
-            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(mul), ConstOrV::<Float64, f64>::from_op_index(add)).base;
-            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_div::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(mul), ConstOrV::<Float64, f64>::from_op_index(sub)).base;
+            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 0)), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 1))).base;
+            let mul = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(add), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 1))).base;
+            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(mul), ConstOrV::<Float64, f64>::from_op_index(add)).base;
+            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_div::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(mul), ConstOrV::<Float64, f64>::from_op_index(sub)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -22959,7 +22651,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"4U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -22988,7 +22680,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat64Add".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -23016,7 +22708,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat64Mul".as_ptr(),
                     c"s[1]->arch_opcode()".as_ptr(),
@@ -23044,7 +22736,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat64Sub".as_ptr(),
                     c"s[2]->arch_opcode()".as_ptr(),
@@ -23072,7 +22764,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat64Div".as_ptr(),
                     c"s[3]->arch_opcode()".as_ptr(),
@@ -23107,7 +22799,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_BINOP_ARITHMETIC_TEST_TE
 
 pub unsafe fn start_turboshaft_instruction_selector_test_float64_binop_arithmetic_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_BINOP_ARITHMETIC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64BinopArithmetic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1682)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1682), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1682), UniquePtrTurboshaftInstructionSelectorTestFloat64BinopArithmeticTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest>, UniquePtrTurboshaftInstructionSelectorTestFloat64BinopArithmeticTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest>::new_turboshaft_instruction_selector_test_float64_binop_arithmetic_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64BinopArithmetic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1682)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1682), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1682), UniquePtrTurboshaftInstructionSelectorTestFloat64BinopArithmeticTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestFloat64BinopArithmeticTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest>::new_turboshaft_instruction_selector_test_float64_binop_arithmetic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23142,7 +22834,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_BINOP_ARITHMETIC_TEST_VT
     rt::VTable<TurboshaftInstructionSelectorTestFloat64BinopArithmeticTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestFloat64BinopArithmeticTestVtable {
         destroy: TurboshaftInstructionSelectorTestFloat64BinopArithmeticTest::destroy,
         delete: |p0| unsafe {
@@ -23171,9 +22863,9 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             let p0 = StreamBuilder::parameter(m, 0);
             let p1 = StreamBuilder::parameter(m, 1);
             let p2 = StreamBuilder::parameter(m, 2);
-            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_add::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(p0), ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
-            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_sub::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(add), ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
-            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_mul::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p2, StreamBuilder::int64_constant(m, 127).base)), ConstOrV::<Float32, f32>::from_op_index(sub)).base;
+            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_add::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(p0), ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
+            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_sub::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(add), ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
+            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_mul::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p2, StreamBuilder::int64_constant(m, 127).base)), ConstOrV::<Float32, f32>::from_op_index(sub)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -23182,7 +22874,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             rt::object!(TurboshaftInstructionSelectorTestStream, s = StreamBuilder::build(m, CpuFeature::AVX));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -23211,7 +22903,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat32Add".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -23239,7 +22931,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -23268,7 +22960,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat32Sub".as_ptr(),
                     c"s[1]->arch_opcode()".as_ptr(),
@@ -23296,7 +22988,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[1]->InputCount()".as_ptr(),
@@ -23325,7 +23017,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat32Mul".as_ptr(),
                     c"s[2]->arch_opcode()".as_ptr(),
@@ -23353,7 +23045,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[2]->InputCount()".as_ptr(),
@@ -23382,7 +23074,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -23413,7 +23105,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -23444,7 +23136,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p2)".as_ptr(),
                     c"s.ToVreg(s[2]->InputAt(1))".as_ptr(),
@@ -23479,9 +23171,9 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             let p0 = StreamBuilder::parameter(m, 0);
             let p1 = StreamBuilder::parameter(m, 1);
             let p2 = StreamBuilder::parameter(m, 2);
-            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_add::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(p0), ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
-            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_sub::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(add), ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
-            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_mul::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p2, StreamBuilder::int64_constant(m, 127).base)), ConstOrV::<Float32, f32>::from_op_index(sub)).base;
+            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_add::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(p0), ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
+            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_sub::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(add), ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
+            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_mul::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float32(), p2, StreamBuilder::int64_constant(m, 127).base)), ConstOrV::<Float32, f32>::from_op_index(sub)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -23493,7 +23185,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -23522,7 +23214,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat32Add".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -23550,7 +23242,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -23579,7 +23271,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat32Sub".as_ptr(),
                     c"s[1]->arch_opcode()".as_ptr(),
@@ -23607,7 +23299,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[1]->InputCount()".as_ptr(),
@@ -23636,7 +23328,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat32Mul".as_ptr(),
                     c"s[2]->arch_opcode()".as_ptr(),
@@ -23664,7 +23356,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[2]->InputCount()".as_ptr(),
@@ -23693,7 +23385,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -23724,7 +23416,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -23755,7 +23447,7 @@ impl TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p2)".as_ptr(),
                     c"s.ToVreg(s[2]->InputAt(1))".as_ptr(),
@@ -23794,7 +23486,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT32_BINOP_ARITHMETIC_WITH_LO
 
 pub unsafe fn start_turboshaft_instruction_selector_test_float32_binop_arithmetic_with_load_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT32_BINOP_ARITHMETIC_WITH_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32BinopArithmeticWithLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1715)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1715), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1715), UniquePtrTurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest>, UniquePtrTurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest>::new_turboshaft_instruction_selector_test_float32_binop_arithmetic_with_load_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32BinopArithmeticWithLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1715)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1715), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1715), UniquePtrTurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest>::new_turboshaft_instruction_selector_test_float32_binop_arithmetic_with_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23829,7 +23521,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT32_BINOP_ARITHMETIC_WITH_LO
     rt::VTable<TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTestVtable {
         destroy: TurboshaftInstructionSelectorTestFloat32BinopArithmeticWithLoadTest::destroy,
         delete: |p0| unsafe {
@@ -23858,9 +23550,9 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             let p0 = StreamBuilder::parameter(m, 0);
             let p1 = StreamBuilder::parameter(m, 1);
             let p2 = StreamBuilder::parameter(m, 2);
-            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(p0), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
-            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(add), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
-            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p2, StreamBuilder::int64_constant(m, 127).base)), ConstOrV::<Float64, f64>::from_op_index(sub)).base;
+            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(p0), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
+            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(add), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
+            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p2, StreamBuilder::int64_constant(m, 127).base)), ConstOrV::<Float64, f64>::from_op_index(sub)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -23869,7 +23561,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             rt::object!(TurboshaftInstructionSelectorTestStream, s = StreamBuilder::build(m, CpuFeature::AVX));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -23898,7 +23590,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat64Add".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -23926,7 +23618,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -23955,7 +23647,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat64Sub".as_ptr(),
                     c"s[1]->arch_opcode()".as_ptr(),
@@ -23983,7 +23675,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[1]->InputCount()".as_ptr(),
@@ -24012,7 +23704,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAVXFloat64Mul".as_ptr(),
                     c"s[2]->arch_opcode()".as_ptr(),
@@ -24040,7 +23732,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[2]->InputCount()".as_ptr(),
@@ -24069,7 +23761,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -24100,7 +23792,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -24131,7 +23823,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p2)".as_ptr(),
                     c"s.ToVreg(s[2]->InputAt(1))".as_ptr(),
@@ -24166,9 +23858,9 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             let p0 = StreamBuilder::parameter(m, 0);
             let p1 = StreamBuilder::parameter(m, 1);
             let p2 = StreamBuilder::parameter(m, 2);
-            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(p0), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
-            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(add), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
-            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p2, StreamBuilder::int64_constant(m, 127).base)), ConstOrV::<Float64, f64>::from_op_index(sub)).base;
+            let add = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(p0), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
+            let sub = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(add), ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p1, StreamBuilder::int64_constant(m, 127).base))).base;
+            let ret_ = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::load_with_index(m, MachineType::Float64(), p2, StreamBuilder::int64_constant(m, 127).base)), ConstOrV::<Float64, f64>::from_op_index(sub)).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -24180,7 +23872,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -24209,7 +23901,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat64Add".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -24237,7 +23929,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -24266,7 +23958,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat64Sub".as_ptr(),
                     c"s[1]->arch_opcode()".as_ptr(),
@@ -24294,7 +23986,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[1]->InputCount()".as_ptr(),
@@ -24323,7 +24015,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kSSEFloat64Mul".as_ptr(),
                     c"s[2]->arch_opcode()".as_ptr(),
@@ -24351,7 +24043,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"3U".as_ptr(),
                     c"s[2]->InputCount()".as_ptr(),
@@ -24380,7 +24072,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -24411,7 +24103,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p1)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -24442,7 +24134,7 @@ impl TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p2)".as_ptr(),
                     c"s.ToVreg(s[2]->InputAt(1))".as_ptr(),
@@ -24481,7 +24173,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_BINOP_ARITHMETIC_WITH_LO
 
 pub unsafe fn start_turboshaft_instruction_selector_test_float64_binop_arithmetic_with_load_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_BINOP_ARITHMETIC_WITH_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64BinopArithmeticWithLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1768)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1768), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1768), UniquePtrTurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest>, UniquePtrTurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest>::new_turboshaft_instruction_selector_test_float64_binop_arithmetic_with_load_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64BinopArithmeticWithLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1768)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1768), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1768), UniquePtrTurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest>::new_turboshaft_instruction_selector_test_float64_binop_arithmetic_with_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24516,7 +24208,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_FLOAT64_BINOP_ARITHMETIC_WITH_LO
     rt::VTable<TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTestVtable {
         destroy: TurboshaftInstructionSelectorTestFloat64BinopArithmeticWithLoadTest::destroy,
         delete: |p0| unsafe {
@@ -24547,7 +24239,7 @@ pub unsafe fn print_overflow_binop_op(os: *mut ostream, bop: *const OverflowBino
     print_str(os, (*bop).constructor_name)
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const OverflowBinopOp>: print_opcode(os: Self, bop: *const OverflowBinopOp) -> Self = print_overflow_binop_op);
+rt::forward!(*mut ostream as OpShl<*const OverflowBinopOp>: op_shl(os: Self, bop: *const OverflowBinopOp) -> Self = print_overflow_binop_op);
 
 pub static OVERFLOW_BINARY_OPERATIONS_FOR_BRANCH_FUSION: rt::Const<[OverflowBinopOp; 6]> = rt::Const::new([
     OverflowBinopOp {
@@ -24650,7 +24342,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParameters
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -24678,7 +24370,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParameters
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ovf_binop.arch_opcode".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -24705,7 +24397,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParameters
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -24732,7 +24424,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParameters
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -24759,7 +24451,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParameters
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsMode, FlagsMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlags_branch".as_ptr(),
                 c"s[0]->flags_mode()".as_ptr(),
@@ -24786,7 +24478,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParameters
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsCondition, FlagsCondition>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kNotOverflow".as_ptr(),
                 c"s[0]->flags_condition()".as_ptr(),
@@ -24831,7 +24523,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParameters
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_branch_if_overflow_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1849)).0), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfZeroWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::new()) as *mut TestMetaFactoryBase<OverflowBinopOp>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1849)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_branch_if_overflow_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1849)).0), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfZeroWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::new()) as *mut TestMetaFactoryBase<OverflowBinopOp>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1849)).0);
         0
     }
 
@@ -24870,7 +24562,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_ZER
     )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParametersTestVtable {
             destroy: TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParametersTest::destroy,
             delete: |p0| unsafe {
@@ -24892,7 +24584,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_ZER
             TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParametersTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<OverflowBinopOp> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParametersTest::destroy(
@@ -24916,7 +24608,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_ZER
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -24951,7 +24643,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParamet
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
             StreamBuilder::word32_not_equal(
                 m,
-                V::<Word32>::from_op_index(StreamBuilder::projection(m, n, 1)),
+                V::from_op_index(StreamBuilder::projection(m, n, 1)),
                 StreamBuilder::int32_constant(m, 0),
             ),
             a,
@@ -24982,7 +24674,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParamet
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -25010,7 +24702,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParamet
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ovf_binop.arch_opcode".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -25037,7 +24729,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParamet
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -25064,7 +24756,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParamet
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -25091,7 +24783,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParamet
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsMode, FlagsMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlags_branch".as_ptr(),
                 c"s[0]->flags_mode()".as_ptr(),
@@ -25118,7 +24810,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParamet
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsCondition, FlagsCondition>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kOverflow".as_ptr(),
                 c"s[0]->flags_condition()".as_ptr(),
@@ -25163,7 +24855,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParamet
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_branch_if_overflow_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1871)).0), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfNotZeroWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::new()) as *mut TestMetaFactoryBase<OverflowBinopOp>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1871)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_branch_if_overflow_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1871)).0), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfNotZeroWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::new()) as *mut TestMetaFactoryBase<OverflowBinopOp>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1871)).0);
         0
     }
 
@@ -25202,7 +24894,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_NOT
     )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParametersTestVtable {
             destroy: TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParametersTest::destroy,
             delete: |p0| unsafe {
@@ -25224,7 +24916,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_NOT
             TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParametersTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<OverflowBinopOp> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParametersTest::destroy(
@@ -25248,7 +24940,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_NOT
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -25294,7 +24986,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
             m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
             loop_header,
         );
-        let phi = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::pending_loop_phi_op_index_2::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, v1, phi_repr.base);
+        let phi = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::pending_loop_phi_op_index_op_index::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, v1, phi_repr.base);
         let binop = StreamBuilder::emit(m, ovf_binop.op, v1, v2);
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::branch_word32(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_equal(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(StreamBuilder::projection(m, binop, 1)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_constant_i32(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, 0))), b1, b2, BranchHint::None);
         AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
@@ -25315,12 +25007,12 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
             v1,
         );
-        Graph::replace::<WordRepresentation>(
+        Graph::replace(
             AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::output_graph(
                 m as *const AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
             ),
             phi,
-            vector_of_initializer_list::<OpIndex>(initializer_list::of(&[v1, StreamBuilder::projection(m, binop, 0)])),
+            vector_of_initializer_list(initializer_list::of(&[v1, StreamBuilder::projection(m, binop, 0)])),
             phi_repr,
         );
         rt::object!(
@@ -25329,7 +25021,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -25357,7 +25049,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ovf_binop.arch_opcode".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -25384,7 +25076,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -25411,7 +25103,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -25438,7 +25130,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsMode, FlagsMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlags_branch".as_ptr(),
                 c"s[0]->flags_mode()".as_ptr(),
@@ -25465,7 +25157,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagsCondition, FlagsCondition>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kNotOverflow".as_ptr(),
                 c"s[0]->flags_condition()".as_ptr(),
@@ -25510,7 +25202,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTe
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_branch_if_overflow_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1893)).0), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfOverflowWithLoop".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::new()) as *mut TestMetaFactoryBase<OverflowBinopOp>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1893)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_branch_if_overflow_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1893)).0), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfOverflowWithLoop".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::new()) as *mut TestMetaFactoryBase<OverflowBinopOp>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1893)).0);
         0
     }
 
@@ -25550,7 +25242,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_OVE
 > = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTestVtable {
             destroy: TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTest::destroy,
             delete: |p0| unsafe {
@@ -25572,7 +25264,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_OVE
             TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<OverflowBinopOp> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTest::destroy(
@@ -25596,7 +25288,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_BRANCH_IF_OVE
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -25610,20 +25302,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<OverflowBinopOp>);
             values_in::<OverflowBinopOp, 6>(t_2.p(), OVERFLOW_BINARY_OPERATIONS_FOR_BRANCH_FUSION.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<OverflowBinopOp>>>,
-                ParamGenerator<OverflowBinopOp>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<OverflowBinopOp>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_branch_if_overflow_test_eval_generator_(
     ret: *mut ParamGenerator<OverflowBinopOp>,
 ) {
-    values_in::<OverflowBinopOp, 6>(ret, OVERFLOW_BINARY_OPERATIONS_FOR_BRANCH_FUSION.p());
+    values_in::<_, 6>(ret, OVERFLOW_BINARY_OPERATIONS_FOR_BRANCH_FUSION.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_DUMMY:
@@ -25632,7 +25321,7 @@ pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SEL
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_branch_if_overflow_test_dummy()
  {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_BRANCH_IF_OVERFLOW_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_branch_if_overflow_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1934)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_branch_if_overflow_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_branch_if_overflow_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1934)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_branch_if_overflow_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1934)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_branch_if_overflow_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_branch_if_overflow_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1934)
     };
 }
 
@@ -25662,9 +25351,9 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                     .as_ptr(),
                                 1941,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<2>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -25699,7 +25388,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                 );
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<u32, usize>(
+                                    EqHelper::compare::<u32, _>(
                                         &raw mut gtest_ar,
                                         c"1U".as_ptr(),
                                         c"s.size()".as_ptr(),
@@ -25721,7 +25410,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"kX64Shl".as_ptr(),
                                         c"s[0]->arch_opcode()".as_ptr(),
@@ -25742,7 +25431,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<u32, usize>(
+                                    EqHelper::compare::<u32, _>(
                                         &raw mut gtest_ar,
                                         c"2U".as_ptr(),
                                         c"s[0]->InputCount()".as_ptr(),
@@ -25764,7 +25453,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<i32, i32>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"s.ToVreg(p0)".as_ptr(),
                                         c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -25791,7 +25480,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<i32, i32>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"x".as_ptr(),
                                         c"s.ToInt32(s[0]->InputAt(1))".as_ptr(),
@@ -25818,7 +25507,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<u32, usize>(
+                                    EqHelper::compare::<u32, _>(
                                         &raw mut gtest_ar,
                                         c"1U".as_ptr(),
                                         c"s[0]->OutputCount()".as_ptr(),
@@ -25844,7 +25533,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(
+                                            assertion_result: AssertionResult::from_bool_2(
                                                 TurboshaftInstructionSelectorTestStream::is_same_as_first(
                                                     s,
                                                     Instruction::output(
@@ -25862,7 +25551,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                             rt::temp!(t_3, AssertHelper);
                                             Message::construct(t.p());
                                             let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 1954, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 1954, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"s.IsSameAsFirst(s[0]->Output())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_2.live()
                                             }));
@@ -25872,7 +25561,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test 
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<i32, i32>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"s.ToVreg(n)".as_ptr(),
                                         c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -25911,7 +25600,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_SHIFT_LEFT_WITH_CHANGE_IN
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_shift_left_with_change_int32_to_int64_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_SHIFT_LEFT_WITH_CHANGE_INT32_TO_INT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64ShiftLeftWithChangeInt32ToInt64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1940)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1940), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1940), UniquePtrTurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test>, UniquePtrTurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test>::new_turboshaft_instruction_selector_test_word64_shift_left_with_change_int32_to_int64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64ShiftLeftWithChangeInt32ToInt64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1940)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1940), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1940), UniquePtrTurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test>::new_turboshaft_instruction_selector_test_word64_shift_left_with_change_int32_to_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -25948,7 +25637,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_SHIFT_LEFT_WITH_CHANGE_IN
     rt::VTable<TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64TestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeInt32ToInt64Test::destroy,
         delete: |p0| unsafe {
@@ -25987,9 +25676,9 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                     .as_ptr(),
                                 1961,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<2>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -26024,7 +25713,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                 );
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<u32, usize>(
+                                    EqHelper::compare::<u32, _>(
                                         &raw mut gtest_ar,
                                         c"1U".as_ptr(),
                                         c"s.size()".as_ptr(),
@@ -26046,7 +25735,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"kX64Shl".as_ptr(),
                                         c"s[0]->arch_opcode()".as_ptr(),
@@ -26067,7 +25756,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<u32, usize>(
+                                    EqHelper::compare::<u32, _>(
                                         &raw mut gtest_ar,
                                         c"2U".as_ptr(),
                                         c"s[0]->InputCount()".as_ptr(),
@@ -26089,7 +25778,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<i32, i32>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"s.ToVreg(p0)".as_ptr(),
                                         c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -26116,7 +25805,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<i32, i32>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"x".as_ptr(),
                                         c"s.ToInt32(s[0]->InputAt(1))".as_ptr(),
@@ -26143,7 +25832,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<u32, usize>(
+                                    EqHelper::compare::<u32, _>(
                                         &raw mut gtest_ar,
                                         c"1U".as_ptr(),
                                         c"s[0]->OutputCount()".as_ptr(),
@@ -26169,7 +25858,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(
+                                            assertion_result: AssertionResult::from_bool_2(
                                                 TurboshaftInstructionSelectorTestStream::is_same_as_first(
                                                     s,
                                                     Instruction::output(
@@ -26187,7 +25876,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                             rt::temp!(t_3, AssertHelper);
                                             Message::construct(t.p());
                                             let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 1974, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 1974, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"s.IsSameAsFirst(s[0]->Output())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_2.live()
                                             }));
@@ -26197,7 +25886,7 @@ impl TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Tes
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<i32, i32>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"s.ToVreg(n)".as_ptr(),
                                         c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -26236,7 +25925,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_SHIFT_LEFT_WITH_CHANGE_UI
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_shift_left_with_change_uint32_to_uint64_test_test_info()
 {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_SHIFT_LEFT_WITH_CHANGE_UINT32_TO_UINT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64ShiftLeftWithChangeUint32ToUint64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1960)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1960), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1960), UniquePtrTurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Test>, UniquePtrTurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Test>::new_turboshaft_instruction_selector_test_word64_shift_left_with_change_uint32_to_uint64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64ShiftLeftWithChangeUint32ToUint64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1960)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1960), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1960), UniquePtrTurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Test>::new_turboshaft_instruction_selector_test_word64_shift_left_with_change_uint32_to_uint64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -26271,7 +25960,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_SHIFT_LEFT_WITH_CHANGE_UI
     (rt::VTable<TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64TestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64ShiftLeftWithChangeUint32ToUint64Test::destroy,
         delete: |p0| unsafe {
@@ -26316,7 +26005,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -26345,7 +26034,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movzxbl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -26373,7 +26062,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -26402,7 +26091,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -26433,7 +26122,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -26462,7 +26151,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -26500,43 +26189,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_BITWISE_AND_WITH0X_FF_TES
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word32_bitwise_and_with0x_ff_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_BITWISE_AND_WITH0X_FF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Word32BitwiseAndWith0xFF".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1979,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                1979,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                1979,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest>,
-                        UniquePtrTurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest,
-                    >::new_turboshaft_instruction_selector_test_word32_bitwise_and_with0x_ff_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32BitwiseAndWith0xFF".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1979)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1979), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1979), UniquePtrTurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest>::new_turboshaft_instruction_selector_test_word32_bitwise_and_with0x_ff_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -26571,7 +26224,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_BITWISE_AND_WITH0X_FF_TES
     rt::VTable<TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFTest::destroy,
         delete: |p0| unsafe {
@@ -26616,7 +26269,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -26645,7 +26298,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -26673,7 +26326,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -26702,7 +26355,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -26733,7 +26386,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -26762,7 +26415,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -26801,7 +26454,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FFFFFF
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ffffffff_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FFFFFFFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64BitwiseAndWith0xFFFFFFFF".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1995)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1995), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1995), UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest>, UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest>::new_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ffffffff_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64BitwiseAndWith0xFFFFFFFF".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1995)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1995), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1995), UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest>::new_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ffffffff_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -26836,7 +26489,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FFFFFF
     rt::VTable<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFFFFFTest::destroy,
         delete: |p0| unsafe {
@@ -26881,7 +26534,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -26910,7 +26563,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movzxwq".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -26938,7 +26591,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -26967,7 +26620,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -26998,7 +26651,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -27027,7 +26680,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -27065,43 +26718,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FFFF_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ffff_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FFFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Word64BitwiseAndWith0xFFFF".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2011,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2011,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2011,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest>,
-                        UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest,
-                    >::new_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ffff_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64BitwiseAndWith0xFFFF".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2011)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2011), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2011), UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest>::new_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ffff_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -27136,7 +26753,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FFFF_T
     rt::VTable<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFFFTest::destroy,
         delete: |p0| unsafe {
@@ -27181,7 +26798,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -27210,7 +26827,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movzxbq".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -27238,7 +26855,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -27267,7 +26884,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -27298,7 +26915,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -27327,7 +26944,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -27365,43 +26982,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FF_TES
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ff_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Word64BitwiseAndWith0xFF".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2027,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2027,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2027,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest>,
-                        UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest,
-                    >::new_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ff_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64BitwiseAndWith0xFF".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2027)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2027), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2027), UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest>::new_turboshaft_instruction_selector_test_word64_bitwise_and_with0x_ff_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -27436,7 +27017,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH0X_FF_TES
     rt::VTable<TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64BitwiseAndWith0xFFTest::destroy,
         delete: |p0| unsafe {
@@ -27481,7 +27062,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -27510,7 +27091,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64And32".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -27538,7 +27119,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -27567,7 +27148,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -27598,7 +27179,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -27627,7 +27208,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -27666,7 +27247,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH_INT64_FI
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_bitwise_and_with_int64_fits_uint32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH_INT64_FITS_UINT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64BitwiseAndWithInt64FitsUint32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2043)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2043), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2043), UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test>, UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test>::new_turboshaft_instruction_selector_test_word64_bitwise_and_with_int64_fits_uint32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64BitwiseAndWithInt64FitsUint32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2043)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2043), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2043), UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test>::new_turboshaft_instruction_selector_test_word64_bitwise_and_with_int64_fits_uint32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -27701,7 +27282,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH_INT64_FI
     rt::VTable<TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32TestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64FitsUint32Test::destroy,
         delete: |p0| unsafe {
@@ -27746,7 +27327,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Tes
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -27775,7 +27356,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Tes
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64And".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -27803,7 +27384,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Tes
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -27832,7 +27413,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Tes
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(1))".as_ptr(),
@@ -27863,7 +27444,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Tes
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -27892,7 +27473,7 @@ impl TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Tes
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -27931,7 +27512,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH_INT64_DO
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_bitwise_and_with_int64_dont_fits_uint32_test_test_info()
 {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH_INT64_DONT_FITS_UINT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64BitwiseAndWithInt64DontFitsUint32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2060)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2060), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2060), UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Test>, UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Test>::new_turboshaft_instruction_selector_test_word64_bitwise_and_with_int64_dont_fits_uint32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64BitwiseAndWithInt64DontFitsUint32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2060)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2060), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2060), UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Test>::new_turboshaft_instruction_selector_test_word64_bitwise_and_with_int64_dont_fits_uint32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -27966,7 +27547,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_BITWISE_AND_WITH_INT64_DO
     (rt::VTable<TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32TestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64BitwiseAndWithInt64DontFitsUint32Test::destroy,
         delete: |p0| unsafe {
@@ -28011,7 +27592,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -28040,7 +27621,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movzxwl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -28068,7 +27649,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -28097,7 +27678,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -28128,7 +27709,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -28157,7 +27738,7 @@ impl TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(n)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -28195,43 +27776,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_BITWISE_AND_WITH0X_FFFF_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word32_bitwise_and_with0x_ffff_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_BITWISE_AND_WITH0X_FFFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"Word32BitwiseAndWith0xFFFF".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2076,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2076,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2076,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest>,
-                        UniquePtrTurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest,
-                    >::new_turboshaft_instruction_selector_test_word32_bitwise_and_with0x_ffff_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32BitwiseAndWith0xFFFF".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2076)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2076), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2076), UniquePtrTurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest>::new_turboshaft_instruction_selector_test_word32_bitwise_and_with0x_ffff_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -28266,7 +27811,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_BITWISE_AND_WITH0X_FFFF_T
     rt::VTable<TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord32BitwiseAndWith0xFFFFTest::destroy,
         delete: |p0| unsafe {
@@ -28298,7 +27843,7 @@ impl TurboshaftInstructionSelectorTestWord32ClzTest {
             )
         );
         let p0 = StreamBuilder::parameter(m, 0);
-        let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_count_leading_zeros::<(), (), (), (), (), ()>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p0)).base;
+        let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_count_leading_zeros(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(p0)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -28310,7 +27855,7 @@ impl TurboshaftInstructionSelectorTestWord32ClzTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -28338,7 +27883,7 @@ impl TurboshaftInstructionSelectorTestWord32ClzTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Lzcnt32".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -28365,7 +27910,7 @@ impl TurboshaftInstructionSelectorTestWord32ClzTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -28393,7 +27938,7 @@ impl TurboshaftInstructionSelectorTestWord32ClzTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(p0)".as_ptr(),
                 c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -28423,7 +27968,7 @@ impl TurboshaftInstructionSelectorTestWord32ClzTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -28451,7 +27996,7 @@ impl TurboshaftInstructionSelectorTestWord32ClzTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(n)".as_ptr(),
                 c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -28486,7 +28031,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_CLZ_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word32_clz_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_CLZ_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32Clz".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2092)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2092), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2092), UniquePtrTurboshaftInstructionSelectorTestWord32ClzTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord32ClzTest>, UniquePtrTurboshaftInstructionSelectorTestWord32ClzTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord32ClzTest>::new_turboshaft_instruction_selector_test_word32_clz_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32Clz".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2092)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2092), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2092), UniquePtrTurboshaftInstructionSelectorTestWord32ClzTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord32ClzTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord32ClzTest>::new_turboshaft_instruction_selector_test_word32_clz_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -28518,7 +28063,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD32_CLZ_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftInstructionSelectorTestWord32ClzTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord32ClzTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord32ClzTest::destroy,
         delete: |p0| unsafe {
@@ -28564,7 +28109,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -28593,7 +28138,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -28621,7 +28166,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -28650,7 +28195,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -28681,7 +28226,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"4".as_ptr(),
                     c"s.ToInt32(s[0]->InputAt(1))".as_ptr(),
@@ -28712,7 +28257,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -28741,7 +28286,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(shift)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -28793,7 +28338,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -28822,7 +28367,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movsxlq".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -28850,7 +28395,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -28879,7 +28424,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -28910,7 +28455,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"4".as_ptr(),
                     c"s.ToInt32(s[0]->InputAt(1))".as_ptr(),
@@ -28941,7 +28486,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -28970,7 +28515,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(shift)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -29023,7 +28568,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -29052,7 +28597,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Movl".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -29080,7 +28625,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -29109,7 +28654,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(p0)".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
@@ -29140,7 +28685,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"4".as_ptr(),
                     c"s.ToInt32(s[0]->InputAt(1))".as_ptr(),
@@ -29171,7 +28716,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -29200,7 +28745,7 @@ impl TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(shift)".as_ptr(),
                     c"s.ToVreg(s[0]->Output())".as_ptr(),
@@ -29238,43 +28783,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND_WORD64_SHIFT_RIGHT32_TE
 
 pub unsafe fn start_turboshaft_instruction_selector_test_load_and_word64_shift_right32_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND_WORD64_SHIFT_RIGHT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"LoadAndWord64ShiftRight32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2106,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2106,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2106,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test>,
-                        UniquePtrTurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test,
-                    >::new_turboshaft_instruction_selector_test_load_and_word64_shift_right32_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadAndWord64ShiftRight32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2106)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2106), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2106), UniquePtrTurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test>(TestFactoryImpl::<TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test>::new_turboshaft_instruction_selector_test_load_and_word64_shift_right32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -29309,7 +28818,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_LOAD_AND_WORD64_SHIFT_RIGHT32_TE
     rt::VTable<TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32TestVtable {
         destroy: TurboshaftInstructionSelectorTestLoadAndWord64ShiftRight32Test::destroy,
         delete: |p0| unsafe {
@@ -29363,7 +28872,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -29391,7 +28900,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64ImulWide".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -29418,7 +28927,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -29446,7 +28955,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -29480,7 +28989,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_TEST_TEST
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_mul_wide_signed_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideSigned".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2157)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2157), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2157), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64MulWideSignedTest>, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideSignedTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_signed_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideSigned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2157)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2157), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2157), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideSignedTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_signed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -29514,7 +29023,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_TEST_VTAB
     rt::VTable<TurboshaftInstructionSelectorTestWord64MulWideSignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64MulWideSignedTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64MulWideSignedTest::destroy,
         delete: |p0| unsafe {
@@ -29569,7 +29078,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -29597,7 +29106,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64ImulWide".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -29624,7 +29133,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -29651,7 +29160,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -29679,7 +29188,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -29714,7 +29223,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_WITH_LOAD
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_mul_wide_signed_with_load_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_WITH_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideSignedWithLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2172)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2172), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2172), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest>, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_signed_with_load_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideSignedWithLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2172)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2172), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2172), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_signed_with_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -29749,7 +29258,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_WITH_LOAD
     rt::VTable<TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64MulWideSignedWithLoadTest::destroy,
         delete: |p0| unsafe {
@@ -29803,7 +29312,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -29831,7 +29340,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64UmulWide".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -29858,7 +29367,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -29886,7 +29395,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -29920,7 +29429,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_TEST_TE
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideUnsigned".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2189)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2189), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2189), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64MulWideUnsignedTest>, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideUnsignedTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideUnsigned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2189)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2189), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2189), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideUnsignedTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -29955,7 +29464,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_TEST_VT
     rt::VTable<TurboshaftInstructionSelectorTestWord64MulWideUnsignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64MulWideUnsignedTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64MulWideUnsignedTest::destroy,
         delete: |p0| unsafe {
@@ -30010,7 +29519,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -30038,7 +29547,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64UmulWide".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -30065,7 +29574,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -30092,7 +29601,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -30120,7 +29629,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -30155,7 +29664,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_WITH_LO
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_with_load_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_WITH_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideUnsignedWithLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2204)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2204), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2204), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest>, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_with_load_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideUnsignedWithLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2204)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2204), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2204), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_with_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -30190,7 +29699,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_WITH_LO
     rt::VTable<TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithLoadTest::destroy,
         delete: |p0| unsafe {
@@ -30244,7 +29753,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest 
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -30272,7 +29781,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest 
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64ImulWide".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -30299,7 +29808,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest 
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -30327,7 +29836,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest 
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -30362,7 +29871,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_WITH_HIGH
 
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_mul_wide_signed_with_high_projection_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_WITH_HIGH_PROJECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideSignedWithHighProjection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2223)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2223), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2223), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest>, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_signed_with_high_projection_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideSignedWithHighProjection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2223)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2223), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2223), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_signed_with_high_projection_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -30397,7 +29906,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_SIGNED_WITH_HIGH
     rt::VTable<TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64MulWideSignedWithHighProjectionTest::destroy,
         delete: |p0| unsafe {
@@ -30451,7 +29960,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTes
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -30479,7 +29988,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTes
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64UmulWide".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -30506,7 +30015,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTes
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -30534,7 +30043,7 @@ impl TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTes
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -30570,7 +30079,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_WITH_HI
 pub unsafe fn start_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_with_high_projection_test_test_info()
 {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_WITH_HIGH_PROJECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideUnsignedWithHighProjection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2239)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2239), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2239), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTest>, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_with_high_projection_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64MulWideUnsignedWithHighProjection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2239)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2239), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2239), UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTest>::new_turboshaft_instruction_selector_test_word64_mul_wide_unsigned_with_high_projection_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -30605,7 +30114,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WORD64_MUL_WIDE_UNSIGNED_WITH_HI
     (rt::VTable<TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTestVtable {
         destroy: TurboshaftInstructionSelectorTestWord64MulWideUnsignedWithHighProjectionTest::destroy,
         delete: |p0| unsafe {
@@ -30639,7 +30148,7 @@ pub unsafe fn print_add_or_sub128(os: *mut ostream, op: *const AddOrSub128) -> *
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const AddOrSub128>: print_opcode(os: Self, op: *const AddOrSub128) -> Self = print_add_or_sub128);
+rt::forward!(*mut ostream as OpShl<*const AddOrSub128>: op_shl(os: Self, op: *const AddOrSub128) -> Self = print_add_or_sub128);
 
 pub static ADD_OR_SUB128: rt::Const<[AddOrSub128; 2]> = rt::Const::new([
     AddOrSub128 { kind: Word64AddSub128BinopOpKind::Add, expected: ArchOpcode::X64Add128 },
@@ -30673,7 +30182,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -30701,7 +30210,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param.expected".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -30728,7 +30237,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -30756,7 +30265,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -30802,7 +30311,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2271)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2271)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2271)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2271)).0);
         0
     }
 
@@ -30835,7 +30344,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_TES
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128TestVtable {
             destroy: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test::destroy,
             delete: |p0| unsafe {
@@ -30857,7 +30366,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_TES
             TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddOrSub128> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test::destroy((p0 as *mut u8).sub(offset_of!(
@@ -30877,7 +30386,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_TES
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -30916,7 +30425,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -30945,7 +30454,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"param.expected".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -30974,7 +30483,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
             // Confirm that input 0 and input 2 are the same virtual register.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"s.ToVreg(s[0]->InputAt(0))".as_ptr(),
                     c"s.ToVreg(s[0]->InputAt(2))".as_ptr(),
@@ -31011,7 +30520,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TurboshaftInstructionSelectorTestStream::is_same_as_first(
                                 s,
                                 Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0)
@@ -31034,7 +30543,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             2307,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31054,7 +30563,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TurboshaftInstructionSelectorTestStream::is_same_as_input(
                                 s,
                                 Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1),
@@ -31078,7 +30587,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             2309,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31120,7 +30629,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -31149,7 +30658,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"param.expected".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -31180,7 +30689,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*UnallocatedOperand::cast(Instruction::input_at(
                                 TurboshaftInstructionSelectorTestStream::index(s, 0),
                                 3
@@ -31204,7 +30713,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             2325,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31247,7 +30756,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -31276,7 +30785,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"param.expected".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -31307,7 +30816,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*UnallocatedOperand::cast(Instruction::input_at(
                                 TurboshaftInstructionSelectorTestStream::index(s, 0),
                                 3
@@ -31331,7 +30840,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             2345,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31350,7 +30859,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             (*UnallocatedOperand::cast(Instruction::input_at(
                                 TurboshaftInstructionSelectorTestStream::index(s, 0),
                                 4
@@ -31374,7 +30883,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             2346,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31410,7 +30919,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2290)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128Aliasing".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2290)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2290)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128Aliasing".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2290)).0);
         0
     }
 
@@ -31443,7 +30952,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_ALI
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTestVtable {
             destroy: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest::destroy,
             delete: |p0| unsafe {
@@ -31465,7 +30974,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_ALI
             TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddOrSub128> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest::destroy((p0 as *mut u8).sub(
@@ -31489,7 +30998,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_ALI
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -31526,7 +31035,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -31554,7 +31063,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param.expected".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -31581,7 +31090,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -31611,7 +31120,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 1))
                             .is_immediate()
                     ),
@@ -31632,7 +31141,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         2364,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31651,7 +31160,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 3))
                             .is_immediate()
                     ),
@@ -31672,7 +31181,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         2365,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31707,7 +31216,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2350)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128Immediate".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2350)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2350)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128Immediate".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2350)).0);
         0
     }
 
@@ -31740,7 +31249,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_IMM
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTestVtable {
             destroy: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest::destroy,
             delete: |p0| unsafe {
@@ -31762,7 +31271,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_IMM
             TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddOrSub128> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorAddSub128TestWord64AddSub128ImmediateTest::destroy((p0 as *mut u8).sub(
@@ -31786,7 +31295,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_IMM
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -31819,7 +31328,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandH
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -31847,7 +31356,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandH
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param.expected".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -31880,7 +31389,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandH
         )) as u8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR".as_ptr(),
                 c"mode".as_ptr(),
@@ -31923,7 +31432,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandH
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2369)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128WithMemoryOperandHigh".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2369)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2369)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128WithMemoryOperandHigh".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2369)).0);
         0
     }
 
@@ -31960,7 +31469,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_WIT
     )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandHighTestVtable {
             destroy: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandHighTest::destroy,
             delete: |p0| unsafe {
@@ -31982,7 +31491,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_WIT
             TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandHighTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddOrSub128> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandHighTest::destroy(
@@ -32006,7 +31515,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_WIT
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -32057,7 +31566,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOper
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -32085,7 +31594,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOper
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Movq".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -32112,7 +31621,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOper
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param.expected".as_ptr(),
                 c"s[1]->arch_opcode()".as_ptr(),
@@ -32139,7 +31648,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOper
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_None".as_ptr(),
                 c"s[1]->addressing_mode()".as_ptr(),
@@ -32172,7 +31681,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOper
         )) as u8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MR1".as_ptr(),
                 c"mode".as_ptr(),
@@ -32215,7 +31724,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOper
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2391)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128WithBothMemoryOperands".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2391)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2391)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128WithBothMemoryOperands".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2391)).0);
         0
     }
 
@@ -32252,7 +31761,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_WIT
     )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOperandsTestVtable {
             destroy: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOperandsTest::destroy,
             delete: |p0| unsafe {
@@ -32274,7 +31783,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_WIT
             TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOperandsTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddOrSub128> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOperandsTest::destroy(
@@ -32298,7 +31807,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_WIT
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -32337,7 +31846,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBot
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -32365,7 +31874,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBot
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Movq".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -32392,7 +31901,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBot
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param.expected".as_ptr(),
                 c"s[1]->arch_opcode()".as_ptr(),
@@ -32419,7 +31928,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBot
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_None".as_ptr(),
                 c"s[1]->addressing_mode()".as_ptr(),
@@ -32452,7 +31961,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBot
         )) as u8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_None".as_ptr(),
                 c"high_mode".as_ptr(),
@@ -32479,7 +31988,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBot
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s.ToVreg(s[1]->InputAt(1))".as_ptr(),
                 c"s.ToVreg(s[1]->InputAt(3))".as_ptr(),
@@ -32528,7 +32037,7 @@ impl TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBot
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2417)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128UsesSameLoadForBothHalves".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2417)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2417)).0), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128UsesSameLoadForBothHalves".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::new()) as *mut TestMetaFactoryBase<AddOrSub128>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2417)).0);
         0
     }
 
@@ -32556,14 +32065,14 @@ pub struct TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoad
 }
 
 pub static TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_WORD64_ADD_SUB128_USES_SAME_LOAD_FOR_BOTH_HALVES_TEST_VTABLE: rt::Const<(rt::VTable<TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTestVtable>, rt::VTable<WithParamInterfaceVtable<AddOrSub128>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTestVtable { destroy: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTestVtable { destroy: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest::destroy, delete: |p0| unsafe {
         TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest) }, tear_down: |p0| unsafe { TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest) }, test_body: TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-    rt::VTable { offset_to_top: -(offset_of!(TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest, base.base_with_param_interface) as isize), type_info: std::ptr::null(), slots: WithParamInterfaceVtable::<AddOrSub128> { destroy: |p0| unsafe { TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest::destroy((p0 as *mut u8).sub(offset_of!(TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest, base.base_with_param_interface)) as *mut TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest) }, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: -(offset_of!(TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest, base.base_with_param_interface) as isize), type_info: ptr::null(), slots: WithParamInterfaceVtable::<AddOrSub128> { destroy: |p0| unsafe { TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest::destroy((p0 as *mut u8).sub(offset_of!(TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest, base.base_with_param_interface)) as *mut TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest) }, delete: |p0| unsafe {
         TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest::destroy((p0 as *mut u8).sub(offset_of!(TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest, base.base_with_param_interface)) as *mut TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest);
         rt::operator_delete((p0 as *mut u8).sub(offset_of!(TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest, base.base_with_param_interface)) as *mut rt::c_void);
-    }, _of: std::marker::PhantomData } },
+    }, _of: PhantomData } },
 ));
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_add_sub128_test_eval_generate_name_(
@@ -32575,20 +32084,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<AddOrSub128>);
             values_in::<AddOrSub128, 2>(t_2.p(), ADD_OR_SUB128.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<AddOrSub128>>>,
-                ParamGenerator<AddOrSub128>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name_2::<AddOrSub128>(ret, *info);
+    default_param_name_2(ret, *info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_add_sub128_test_eval_generator_(
     ret: *mut ParamGenerator<AddOrSub128>,
 ) {
-    values_in::<AddOrSub128, 2>(ret, ADD_OR_SUB128.p());
+    values_in::<_, 2>(ret, ADD_OR_SUB128.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_DUMMY:
@@ -32596,7 +32102,7 @@ pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SEL
 
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_add_sub128_test_dummy() {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_ADD_SUB128_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2440)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_add_sub128_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_add_sub128_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2440)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_add_sub128_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2440)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_add_sub128_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_add_sub128_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2440)
     };
 }
 
@@ -32606,7 +32112,7 @@ pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instru
 /// Returns the fused cascade instruction, or nullptr if the cascade was not
 /// fused. The fused instruction is the one with a conditional-branch flags-mode.
 pub unsafe fn find_fused_ccmp_branch(s: *const TurboshaftInstructionSelectorTestStream) -> *const Instruction {
-    let mut found: *const Instruction = std::ptr::null::<Instruction>();
+    let mut found: *const Instruction = ptr::null();
     let mut i: usize = 0;
     while i < TurboshaftInstructionSelectorTestStream::size(s) {
         if matches!(
@@ -32615,11 +32121,11 @@ pub unsafe fn find_fused_ccmp_branch(s: *const TurboshaftInstructionSelectorTest
         ) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"found".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     found,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -32708,11 +32214,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest {
             let ccmp_insn = find_fused_ccmp_branch(s);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne::<Instruction>(
+                cmp_helper_ne(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"ccmp_insn".as_ptr(),
-                    &std::ptr::null_mut::<rt::c_void>(),
+                    &ptr::null_mut::<rt::c_void>(),
                     &raw const ccmp_insn,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -32737,7 +32243,7 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64Cmp32".as_ptr(),
                     c"ccmp_insn->arch_opcode()".as_ptr(),
@@ -32839,11 +32345,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne::<Instruction>(
+                cmp_helper_ne(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    &std::ptr::null_mut::<rt::c_void>(),
+                    &ptr::null_mut::<rt::c_void>(),
                     &find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -32914,11 +32420,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne::<Instruction>(
+                cmp_helper_ne(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    &std::ptr::null_mut::<rt::c_void>(),
+                    &ptr::null_mut::<rt::c_void>(),
                     &find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -32949,43 +32455,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CCMP_BRANCH_CASCADE_ELIGIBLE_TES
 
 pub unsafe fn start_turboshaft_instruction_selector_test_ccmp_branch_cascade_eligible_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CCMP_BRANCH_CASCADE_ELIGIBLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"CcmpBranchCascadeEligible".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2461,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2461,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2461,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest>,
-                        UniquePtrTurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest,
-                    >::new_turboshaft_instruction_selector_test_ccmp_branch_cascade_eligible_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CcmpBranchCascadeEligible".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2461)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2461), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2461), UniquePtrTurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest>::new_turboshaft_instruction_selector_test_ccmp_branch_cascade_eligible_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -33020,7 +32490,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CCMP_BRANCH_CASCADE_ELIGIBLE_TES
     rt::VTable<TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTestVtable {
         destroy: TurboshaftInstructionSelectorTestCcmpBranchCascadeEligibleTest::destroy,
         delete: |p0| unsafe {
@@ -33097,11 +32567,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33110,8 +32580,8 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t_2, Message);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t_2.p());
-                        let a = Message::shl_i8_array::<20>(t_2.live(), rt::literal(b"different variables\0"))
-                            as *const Message;
+                        let a =
+                            Message::shl_i8_array(t_2.live(), rt::literal(b"different variables\0")) as *const Message;
                         AssertHelper::construct(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
@@ -33173,11 +32643,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33186,8 +32656,8 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t_2, Message);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t_2.p());
-                        let a = Message::shl_i8_array::<21>(t_2.live(), rt::literal(b"non-equality compare\0"))
-                            as *const Message;
+                        let a =
+                            Message::shl_i8_array(t_2.live(), rt::literal(b"non-equality compare\0")) as *const Message;
                         AssertHelper::construct(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
@@ -33249,11 +32719,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33262,7 +32732,7 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t_2, Message);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t_2.p());
-                        let a = Message::shl_i8_array::<22>(t_2.live(), rt::literal(b"word64 representation\0"))
+                        let a = Message::shl_i8_array(t_2.live(), rt::literal(b"word64 representation\0"))
                             as *const Message;
                         AssertHelper::construct(
                             t_3.p(),
@@ -33333,11 +32803,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33346,7 +32816,7 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t_2, Message);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t_2.p());
-                        let a = Message::shl_i8_array::<27>(t_2.live(), rt::literal(b"head compare has extra use\0"))
+                        let a = Message::shl_i8_array(t_2.live(), rt::literal(b"head compare has extra use\0"))
                             as *const Message;
                         AssertHelper::construct(
                             t_3.p(),
@@ -33411,11 +32881,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33424,7 +32894,7 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t_2, Message);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t_2.p());
-                        let a = Message::shl_i8_array::<30>(t_2.live(), rt::literal(b"fused rhs is not an immediate\0"))
+                        let a = Message::shl_i8_array(t_2.live(), rt::literal(b"fused rhs is not an immediate\0"))
                             as *const Message;
                         AssertHelper::construct(
                             t_3.p(),
@@ -33499,11 +32969,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33512,7 +32982,7 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t, Message);
                         rt::temp!(t_2, AssertHelper);
                         Message::construct(t.p());
-                        let a = Message::shl_i8_array::<24>(t.live(), rt::literal(b"true edges do not merge\0"))
+                        let a = Message::shl_i8_array(t.live(), rt::literal(b"true edges do not merge\0"))
                             as *const Message;
                         AssertHelper::construct(
                             t_2.p(),
@@ -33596,11 +33066,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33609,7 +33079,7 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t, Message);
                         rt::temp!(t_2, AssertHelper);
                         Message::construct(t.p());
-                        let a = Message::shl_i8_array::<24>(t.live(), rt::literal(b"merge phi inputs differ\0"))
+                        let a = Message::shl_i8_array(t.live(), rt::literal(b"merge phi inputs differ\0"))
                             as *const Message;
                         AssertHelper::construct(
                             t_2.p(),
@@ -33680,11 +33150,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33693,10 +33163,9 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t_2, Message);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t_2.p());
-                        let a = Message::shl_i8_array::<38>(
-                            t_2.live(),
-                            rt::literal(b"fused block has multiple predecessors\0"),
-                        ) as *const Message;
+                        let a =
+                            Message::shl_i8_array(t_2.live(), rt::literal(b"fused block has multiple predecessors\0"))
+                                as *const Message;
                         AssertHelper::construct(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
@@ -33768,11 +33237,11 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_mutrtcvoid_const::<Instruction>(
+                EqHelper::compare_mutrtcvoid_const(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindFusedCcmpBranch(s)".as_ptr(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                     find_fused_ccmp_branch(s),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -33781,7 +33250,7 @@ impl TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest {
                         rt::temp!(t_2, Message);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t_2.p());
-                        let a = Message::shl_i8_array::<27>(t_2.live(), rt::literal(b"side effect in fused block\0"))
+                        let a = Message::shl_i8_array(t_2.live(), rt::literal(b"side effect in fused block\0"))
                             as *const Message;
                         AssertHelper::construct(
                             t_3.p(),
@@ -33804,43 +33273,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CCMP_BRANCH_CASCADE_INELIGIBLE_T
 
 pub unsafe fn start_turboshaft_instruction_selector_test_ccmp_branch_cascade_ineligible_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CCMP_BRANCH_CASCADE_INELIGIBLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"CcmpBranchCascadeIneligible".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2521,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2521,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                2521,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest>,
-                        UniquePtrTurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest,
-                    >(TestFactoryImpl::<
-                        TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest,
-                    >::new_turboshaft_instruction_selector_test_ccmp_branch_cascade_ineligible_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CcmpBranchCascadeIneligible".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2521)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2521), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2521), UniquePtrTurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest>::new_turboshaft_instruction_selector_test_ccmp_branch_cascade_ineligible_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -33875,7 +33308,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_CCMP_BRANCH_CASCADE_INELIGIBLE_T
     rt::VTable<TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTestVtable {
         destroy: TurboshaftInstructionSelectorTestCcmpBranchCascadeIneligibleTest::destroy,
         delete: |p0| unsafe {
@@ -33925,7 +33358,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -33954,7 +33387,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64SZero".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -33982,7 +33415,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -34011,7 +33444,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -34057,7 +33490,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -34086,7 +33519,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64SZero".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -34114,7 +33547,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -34143,7 +33576,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -34189,7 +33622,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -34218,7 +33651,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64SZero".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -34246,7 +33679,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -34275,7 +33708,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -34321,7 +33754,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -34350,7 +33783,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kX64SZero".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -34378,7 +33811,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0U".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -34407,7 +33840,7 @@ impl TurboshaftInstructionSelectorTestSIMDSplatZeroTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -34442,7 +33875,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SIMD_SPLAT_ZERO_TEST_TEST_INFO: 
 
 pub unsafe fn start_turboshaft_instruction_selector_test_simd_splat_zero_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SIMD_SPLAT_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SIMDSplatZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2685)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2685), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2685), UniquePtrTurboshaftInstructionSelectorTestSIMDSplatZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestSIMDSplatZeroTest>, UniquePtrTurboshaftInstructionSelectorTestSIMDSplatZeroTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSIMDSplatZeroTest>::new_turboshaft_instruction_selector_test_simd_splat_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SIMDSplatZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2685)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2685), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2685), UniquePtrTurboshaftInstructionSelectorTestSIMDSplatZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestSIMDSplatZeroTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSIMDSplatZeroTest>::new_turboshaft_instruction_selector_test_simd_splat_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -34476,7 +33909,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SIMD_SPLAT_ZERO_TEST_VTABLE: rt:
     rt::VTable<TurboshaftInstructionSelectorTestSIMDSplatZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestSIMDSplatZeroTestVtable {
         destroy: TurboshaftInstructionSelectorTestSIMDSplatZeroTest::destroy,
         delete: |p0| unsafe {
@@ -34708,7 +34141,7 @@ impl TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest {
                 )
             );
             let mut param = *WithParamInterface::<ArchShuffle>::get_param();
-            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shuffle(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, V::<Simd128>::from_op_index(StreamBuilder::parameter(m, 0)), V::<Simd128>::from_op_index(StreamBuilder::parameter(m, 1)), Simd128ShuffleOpKind::I8x16, &raw mut param.shuffle as *const u8).base;
+            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shuffle(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, V::from_op_index(StreamBuilder::parameter(m, 0)), V::from_op_index(StreamBuilder::parameter(m, 1)), Simd128ShuffleOpKind::I8x16, &raw mut param.shuffle as *const u8).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -34720,7 +34153,7 @@ impl TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -34749,7 +34182,7 @@ impl TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"param.arch_opcode".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -34777,7 +34210,7 @@ impl TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"param.input_count".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -34806,7 +34239,7 @@ impl TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -34855,7 +34288,7 @@ impl TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_arch_shuffle_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2944)).0), c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), c"SIMDArchShuffle".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, ArchShuffle>>()) as *mut TestMetaFactory<Self, ArchShuffle>, TestMetaFactory::<Self, ArchShuffle>::new()) as *mut TestMetaFactoryBase<ArchShuffle>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2944)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_arch_shuffle_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2944)).0), c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), c"SIMDArchShuffle".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, ArchShuffle>>()) as *mut TestMetaFactory<Self, ArchShuffle>, TestMetaFactory::<Self, ArchShuffle>::new()) as *mut TestMetaFactoryBase<ArchShuffle>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2944)).0);
         0
     }
 
@@ -34890,7 +34323,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_ARCH_SHUFFLE_TEST_SIMD_ARCH_SHUF
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTestVtable {
             destroy: TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest::destroy,
             delete: |p0| unsafe {
@@ -34912,7 +34345,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_ARCH_SHUFFLE_TEST_SIMD_ARCH_SHUF
             TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<ArchShuffle> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest::destroy((p0 as *mut u8).sub(
@@ -34936,7 +34369,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_ARCH_SHUFFLE_TEST_SIMD_ARCH_SHUF
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -34950,20 +34383,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<ArchShuffle>);
             values_in::<ArchShuffle, 37>(t_2.p(), ARCH_SHUFFLES.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<ArchShuffle>>>,
-                ParamGenerator<ArchShuffle>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<ArchShuffle>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_arch_shuffle_test_eval_generator_(
     ret: *mut ParamGenerator<ArchShuffle>,
 ) {
-    values_in::<ArchShuffle, 37>(ret, ARCH_SHUFFLES.p());
+    values_in::<_, 37>(ret, ARCH_SHUFFLES.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_ARCH_SHUFFLE_TEST_DUMMY:
@@ -34972,7 +34402,7 @@ pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SEL
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_arch_shuffle_test_dummy()
  {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_ARCH_SHUFFLE_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_arch_shuffle_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2963)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_arch_shuffle_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_arch_shuffle_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2963)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_arch_shuffle_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2963)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_arch_shuffle_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_arch_shuffle_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2963)
     };
 }
 
@@ -35018,7 +34448,7 @@ impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZer
             );
             let mut param = *WithParamInterface::<ShuffleWithZeroInput>::get_param();
             let c = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_constant(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, &raw mut zeros as *const u8).base;
-            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shuffle(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, V::<Simd128>::from_op_index(c), V::<Simd128>::from_op_index(StreamBuilder::parameter(m, 0)), Simd128ShuffleOpKind::I8x16, &raw mut param.shuffle_mask as *const u8).base;
+            let n = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shuffle(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, V::from_op_index(c), V::from_op_index(StreamBuilder::parameter(m, 0)), Simd128ShuffleOpKind::I8x16, &raw mut param.shuffle_mask as *const u8).base;
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
                 &raw mut (*m).base.base_reducer_stack
                     as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -35030,7 +34460,7 @@ impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZer
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s.size()".as_ptr(),
@@ -35059,7 +34489,7 @@ impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZer
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"param.arch_opcode".as_ptr(),
                     c"s[0]->arch_opcode()".as_ptr(),
@@ -35087,7 +34517,7 @@ impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZer
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"param.input_count".as_ptr(),
                     c"s[0]->InputCount()".as_ptr(),
@@ -35116,7 +34546,7 @@ impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZer
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1U".as_ptr(),
                     c"s[0]->OutputCount()".as_ptr(),
@@ -35163,7 +34593,7 @@ impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZer
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest, ShuffleWithZeroInput>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2990)).0), c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), c"SIMDShuffleWithZeroInputTest".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, ShuffleWithZeroInput>>()) as *mut TestMetaFactory<Self, ShuffleWithZeroInput>, TestMetaFactory::<Self, ShuffleWithZeroInput>::new()) as *mut TestMetaFactoryBase<ShuffleWithZeroInput>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2990)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2990)).0), c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), c"SIMDShuffleWithZeroInputTest".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, ShuffleWithZeroInput>>()) as *mut TestMetaFactory<Self, ShuffleWithZeroInput>, TestMetaFactory::<Self, ShuffleWithZeroInput>::new()) as *mut TestMetaFactoryBase<ShuffleWithZeroInput>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2990)).0);
         0
     }
 
@@ -35196,14 +34626,14 @@ pub struct TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleW
 }
 
 pub static TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_SHUFFLE_WITH_ZERO_INPUT_TEST_SIMD_SHUFFLE_WITH_ZERO_INPUT_TEST_TEST_VTABLE: rt::Const<(rt::VTable<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTestVtable>, rt::VTable<WithParamInterfaceVtable<ShuffleWithZeroInput>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTestVtable { destroy: TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTestVtable { destroy: TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest::destroy, delete: |p0| unsafe {
         TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest) }, tear_down: |p0| unsafe { TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest) }, test_body: TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-    rt::VTable { offset_to_top: -(offset_of!(TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest, base.base_with_param_interface) as isize), type_info: std::ptr::null(), slots: WithParamInterfaceVtable::<ShuffleWithZeroInput> { destroy: |p0| unsafe { TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest::destroy((p0 as *mut u8).sub(offset_of!(TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest, base.base_with_param_interface)) as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest) }, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: -(offset_of!(TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest, base.base_with_param_interface) as isize), type_info: ptr::null(), slots: WithParamInterfaceVtable::<ShuffleWithZeroInput> { destroy: |p0| unsafe { TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest::destroy((p0 as *mut u8).sub(offset_of!(TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest, base.base_with_param_interface)) as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest) }, delete: |p0| unsafe {
         TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest::destroy((p0 as *mut u8).sub(offset_of!(TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest, base.base_with_param_interface)) as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest);
         rt::operator_delete((p0 as *mut u8).sub(offset_of!(TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest, base.base_with_param_interface)) as *mut rt::c_void);
-    }, _of: std::marker::PhantomData } },
+    }, _of: PhantomData } },
 ));
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test_eval_generate_name_(
@@ -35215,20 +34645,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<ShuffleWithZeroInput>);
             values_in::<ShuffleWithZeroInput, 2>(t_2.p(), SHUFFLE_WITH_ZERO_INPUT.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<ShuffleWithZeroInput>>>,
-                ParamGenerator<ShuffleWithZeroInput>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<ShuffleWithZeroInput>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test_eval_generator_(
     ret: *mut ParamGenerator<ShuffleWithZeroInput>,
 ) {
-    values_in::<ShuffleWithZeroInput, 2>(ret, SHUFFLE_WITH_ZERO_INPUT.p());
+    values_in::<_, 2>(ret, SHUFFLE_WITH_ZERO_INPUT.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_SHUFFLE_WITH_ZERO_INPUT_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
@@ -35236,7 +34663,7 @@ pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SEL
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test_dummy()
  {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_SHUFFLE_WITH_ZERO_INPUT_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest, ShuffleWithZeroInput>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3012)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3012)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3012)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3012)
     };
 }
 
@@ -35274,12 +34701,8 @@ impl TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest
             )
         );
         let c = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_constant(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, &raw mut param.shuffle as *const u8).base;
-        let swizzle = StreamBuilder::i8x16_swizzle(
-            m,
-            V::<Simd128>::from_op_index(StreamBuilder::parameter(m, 0)),
-            V::<Simd128>::from_op_index(c),
-        )
-        .base;
+        let swizzle =
+            StreamBuilder::i8x16_swizzle(m, V::from_op_index(StreamBuilder::parameter(m, 0)), V::from_op_index(c)).base;
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -35291,7 +34714,7 @@ impl TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -35319,7 +34742,7 @@ impl TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64I8x16Swizzle".as_ptr(),
                 c"s[1]->arch_opcode()".as_ptr(),
@@ -35347,7 +34770,7 @@ impl TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param.omit_add".as_ptr(),
                 c"s[1]->misc()".as_ptr(),
@@ -35375,7 +34798,7 @@ impl TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -35422,7 +34845,7 @@ impl TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_swizzle_constant_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3041)).0), c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), c"SimdSwizzleConstant".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, SwizzleConstants>>()) as *mut TestMetaFactory<Self, SwizzleConstants>, TestMetaFactory::<Self, SwizzleConstants>::new()) as *mut TestMetaFactoryBase<SwizzleConstants>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3041)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_swizzle_constant_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3041)).0), c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), c"SimdSwizzleConstant".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, SwizzleConstants>>()) as *mut TestMetaFactory<Self, SwizzleConstants>, TestMetaFactory::<Self, SwizzleConstants>::new()) as *mut TestMetaFactoryBase<SwizzleConstants>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3041)).0);
         0
     }
 
@@ -35457,7 +34880,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_SWIZZLE_CONSTANT_TEST_SIMD_SWIZZ
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTestVtable {
             destroy: TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest::destroy,
             delete: |p0| unsafe {
@@ -35479,7 +34902,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_SWIZZLE_CONSTANT_TEST_SIMD_SWIZZ
             TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SwizzleConstants> {
             destroy: |p0| unsafe {
                 TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest::destroy(
@@ -35503,7 +34926,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_SWIZZLE_CONSTANT_TEST_SIMD_SWIZZ
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -35517,20 +34940,17 @@ pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_
         {
             rt::temp!(t_2, ParamGenerator<SwizzleConstants>);
             values_in::<SwizzleConstants, 3>(t_2.p(), SWIZZLE_CONSTANTS.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<SwizzleConstants>>>,
-                ParamGenerator<SwizzleConstants>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<SwizzleConstants>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_swizzle_constant_test_eval_generator_(
     ret: *mut ParamGenerator<SwizzleConstants>,
 ) {
-    values_in::<SwizzleConstants, 3>(ret, SWIZZLE_CONSTANTS.p());
+    values_in::<_, 3>(ret, SWIZZLE_CONSTANTS.p());
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_SWIZZLE_CONSTANT_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
@@ -35538,7 +34958,7 @@ pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SEL
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_swizzle_constant_test_dummy()
  {
     *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_SIMD_SWIZZLE_CONSTANT_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_swizzle_constant_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3057)).0), &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_swizzle_constant_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_swizzle_constant_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3057)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_turboshaft_instruction_selector_simd_swizzle_constant_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3057)).0), &mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_swizzle_constant_test_eval_generator_), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_simd_swizzle_constant_test_eval_generate_name_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3057)
     };
 }
 
@@ -35557,7 +34977,7 @@ impl TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest
                 MachineType::Int64()
             )
         );
-        let load = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_load_transform(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, V::<Word64>::from_op_index(StreamBuilder::parameter(m, 0)), StreamBuilder::int64_constant(m, 2), LoadOpKind::trapping(), Simd128LoadTransformOpTransformKind::_64Zero, 0);
+        let load = AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_load_transform(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, V::from_op_index(StreamBuilder::parameter(m, 0)), StreamBuilder::int64_constant(m, 2), LoadOpKind::trapping(), Simd128LoadTransformOpTransformKind::_64Zero, 0);
         let promote = StreamBuilder::f64x2_promote_low_f32x4(m, load);
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
@@ -35570,7 +34990,7 @@ impl TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -35598,7 +35018,7 @@ impl TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64F64x2PromoteLowF32x4".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -35626,7 +35046,7 @@ impl TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_MRI".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -35654,7 +35074,7 @@ impl TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -35681,7 +35101,7 @@ impl TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -35716,7 +35136,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F64X2_PROMOTE_LOW_F32X4_WITH_S12
 pub unsafe fn start_turboshaft_instruction_selector_test_f64x2_promote_low_f32x4_with_s128_load64_zero_test_test_info()
 {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F64X2_PROMOTE_LOW_F32X4_WITH_S128_LOAD64_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F64x2PromoteLowF32x4WithS128Load64Zero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3060)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3060), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3060), UniquePtrTurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest>, UniquePtrTurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest>::new_turboshaft_instruction_selector_test_f64x2_promote_low_f32x4_with_s128_load64_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F64x2PromoteLowF32x4WithS128Load64Zero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3060)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3060), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3060), UniquePtrTurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest>::new_turboshaft_instruction_selector_test_f64x2_promote_low_f32x4_with_s128_load64_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -35751,7 +35171,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F64X2_PROMOTE_LOW_F32X4_WITH_S12
     (rt::VTable<TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTestVtable {
         destroy: TurboshaftInstructionSelectorTestF64x2PromoteLowF32x4WithS128Load64ZeroTest::destroy,
         delete: |p0| unsafe {
@@ -35798,7 +35218,7 @@ impl TurboshaftInstructionSelectorTestSIMDF32x4SConvertTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -35826,7 +35246,7 @@ impl TurboshaftInstructionSelectorTestSIMDF32x4SConvertTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64F32x4SConvertI32x4".as_ptr(),
                 c"s[2]->arch_opcode()".as_ptr(),
@@ -35853,7 +35273,7 @@ impl TurboshaftInstructionSelectorTestSIMDF32x4SConvertTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[2]->InputCount()".as_ptr(),
@@ -35881,7 +35301,7 @@ impl TurboshaftInstructionSelectorTestSIMDF32x4SConvertTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[2]->OutputCount()".as_ptr(),
@@ -35914,41 +35334,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SIMDF32X4_S_CONVERT_TEST_TEST_IN
 
 pub unsafe fn start_turboshaft_instruction_selector_test_simdf32x4_s_convert_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SIMDF32X4_S_CONVERT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"SIMDF32x4SConvert".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3076,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3076,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3076,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestSIMDF32x4SConvertTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestSIMDF32x4SConvertTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestSIMDF32x4SConvertTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestSIMDF32x4SConvertTest,
-                >::new_turboshaft_instruction_selector_test_simdf32x4_s_convert_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SIMDF32x4SConvert".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3076)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3076), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3076), UniquePtrTurboshaftInstructionSelectorTestSIMDF32x4SConvertTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestSIMDF32x4SConvertTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestSIMDF32x4SConvertTest>::new_turboshaft_instruction_selector_test_simdf32x4_s_convert_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -35982,7 +35368,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_SIMDF32X4_S_CONVERT_TEST_VTABLE:
     rt::VTable<TurboshaftInstructionSelectorTestSIMDF32x4SConvertTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestSIMDF32x4SConvertTestVtable {
         destroy: TurboshaftInstructionSelectorTestSIMDF32x4SConvertTest::destroy,
         delete: |p0| unsafe {
@@ -36022,7 +35408,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                 );
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"1U".as_ptr(),
                         c"s.size()".as_ptr(),
@@ -36051,7 +35437,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                    EqHelper::compare::<ArchOpcode, _>(
                         &raw mut gtest_ar,
                         c"negate ? kX64F16x8Qfms : kX64F16x8Qfma".as_ptr(),
                         c"s[0]->arch_opcode()".as_ptr(),
@@ -36079,7 +35465,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"3U".as_ptr(),
                         c"s[0]->InputCount()".as_ptr(),
@@ -36108,7 +35494,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"1U".as_ptr(),
                         c"s[0]->OutputCount()".as_ptr(),
@@ -36136,7 +35522,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"2U".as_ptr(),
                         c"s[0]->TempCount()".as_ptr(),
@@ -36171,7 +35557,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool((*input).has_register_policy()),
+                                assertion_result: AssertionResult::from_bool_2((*input).has_register_policy()),
                                 expected_result: true
                             }
                         );
@@ -36182,7 +35568,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
-                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3111, string::to_string_view({
+                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3111, string::to_basic_string_view({
                                     get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"input->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_3.live()
                                 }));
@@ -36194,7 +35580,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool((*input).is_used_at_start()),
+                                assertion_result: AssertionResult::from_bool_2((*input).is_used_at_start()),
                                 expected_result: false
                             }
                         );
@@ -36205,7 +35591,7 @@ impl TurboshaftInstructionSelectorTestF16x8FmaFallbackTest {
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
-                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3112, string::to_string_view({
+                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3112, string::to_basic_string_view({
                                     get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"input->IsUsedAtStart()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                     t_3.live()
                                 }));
@@ -36224,41 +35610,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_FMA_FALLBACK_TEST_TEST_INF
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_fma_fallback_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_FMA_FALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"F16x8FmaFallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3092,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3092,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3092,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestF16x8FmaFallbackTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8FmaFallbackTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestF16x8FmaFallbackTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestF16x8FmaFallbackTest,
-                >::new_turboshaft_instruction_selector_test_f16x8_fma_fallback_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8FmaFallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3092)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3092), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3092), UniquePtrTurboshaftInstructionSelectorTestF16x8FmaFallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8FmaFallbackTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8FmaFallbackTest>::new_turboshaft_instruction_selector_test_f16x8_fma_fallback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -36292,7 +35644,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_FMA_FALLBACK_TEST_VTABLE: 
     rt::VTable<TurboshaftInstructionSelectorTestF16x8FmaFallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8FmaFallbackTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8FmaFallbackTest::destroy,
         delete: |p0| unsafe {
@@ -36340,7 +35692,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -36368,7 +35720,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64FAdd".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -36395,7 +35747,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LaneSize, LaneSize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"LaneSize::kL16".as_ptr(),
                 c"LaneSizeField::decode(s[0]->opcode())".as_ptr(),
@@ -36422,7 +35774,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VectorLength, VectorLength>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"VectorLength::kV128".as_ptr(),
                 c"VectorLengthField::decode(s[0]->opcode())".as_ptr(),
@@ -36449,7 +35801,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->InputCount()".as_ptr(),
@@ -36477,7 +35829,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s[0]->OutputCount()".as_ptr(),
@@ -36504,7 +35856,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s[0]->TempCount()".as_ptr(),
@@ -36538,7 +35890,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*input).has_register_policy()),
+                        assertion_result: AssertionResult::from_bool_2((*input).has_register_policy()),
                         expected_result: true
                     }
                 );
@@ -36556,7 +35908,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             3135,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -36575,7 +35927,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*input).is_used_at_start()),
+                        assertion_result: AssertionResult::from_bool_2((*input).is_used_at_start()),
                         expected_result: false
                     }
                 );
@@ -36593,7 +35945,7 @@ impl TurboshaftInstructionSelectorTestF16x8AddFallbackTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             3136,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -36617,41 +35969,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_ADD_FALLBACK_TEST_TEST_INF
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_add_fallback_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_ADD_FALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"F16x8AddFallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3117,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3117,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3117,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestF16x8AddFallbackTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8AddFallbackTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestF16x8AddFallbackTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestF16x8AddFallbackTest,
-                >::new_turboshaft_instruction_selector_test_f16x8_add_fallback_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8AddFallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3117)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3117), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3117), UniquePtrTurboshaftInstructionSelectorTestF16x8AddFallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8AddFallbackTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8AddFallbackTest>::new_turboshaft_instruction_selector_test_f16x8_add_fallback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -36685,7 +36003,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_ADD_FALLBACK_TEST_VTABLE: 
     rt::VTable<TurboshaftInstructionSelectorTestF16x8AddFallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8AddFallbackTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8AddFallbackTest::destroy,
         delete: |p0| unsafe {
@@ -36730,7 +36048,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream.size()".as_ptr(),
@@ -36758,7 +36076,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64FSub".as_ptr(),
                 c"stream[0]->arch_opcode()".as_ptr(),
@@ -36785,7 +36103,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LaneSize, LaneSize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"LaneSize::kL16".as_ptr(),
                 c"LaneSizeField::decode(stream[0]->opcode())".as_ptr(),
@@ -36812,7 +36130,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VectorLength, VectorLength>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"VectorLength::kV128".as_ptr(),
                 c"VectorLengthField::decode(stream[0]->opcode())".as_ptr(),
@@ -36841,7 +36159,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"stream[0]->InputCount()".as_ptr(),
@@ -36869,7 +36187,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream[0]->OutputCount()".as_ptr(),
@@ -36896,7 +36214,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"stream[0]->TempCount()".as_ptr(),
@@ -36923,7 +36241,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stream.ToVreg(lhs)".as_ptr(),
                 c"stream.ToVreg(stream[0]->InputAt(0))".as_ptr(),
@@ -36953,7 +36271,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stream.ToVreg(rhs)".as_ptr(),
                 c"stream.ToVreg(stream[0]->InputAt(1))".as_ptr(),
@@ -36990,7 +36308,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*input).has_register_policy()),
+                        assertion_result: AssertionResult::from_bool_2((*input).has_register_policy()),
                         expected_result: true
                     }
                 );
@@ -37008,7 +36326,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             3163,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37027,7 +36345,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*input).is_used_at_start()),
+                        assertion_result: AssertionResult::from_bool_2((*input).is_used_at_start()),
                         expected_result: false
                     }
                 );
@@ -37045,7 +36363,7 @@ impl TurboshaftInstructionSelectorTestF16x8SubFallbackTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             3164,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37069,41 +36387,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_SUB_FALLBACK_TEST_TEST_INF
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_sub_fallback_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_SUB_FALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"F16x8SubFallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3140,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3140,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3140,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestF16x8SubFallbackTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8SubFallbackTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestF16x8SubFallbackTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestF16x8SubFallbackTest,
-                >::new_turboshaft_instruction_selector_test_f16x8_sub_fallback_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8SubFallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3140)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3140), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3140), UniquePtrTurboshaftInstructionSelectorTestF16x8SubFallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8SubFallbackTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8SubFallbackTest>::new_turboshaft_instruction_selector_test_f16x8_sub_fallback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -37137,7 +36421,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_SUB_FALLBACK_TEST_VTABLE: 
     rt::VTable<TurboshaftInstructionSelectorTestF16x8SubFallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8SubFallbackTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8SubFallbackTest::destroy,
         delete: |p0| unsafe {
@@ -37182,7 +36466,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream.size()".as_ptr(),
@@ -37210,7 +36494,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64FMul".as_ptr(),
                 c"stream[0]->arch_opcode()".as_ptr(),
@@ -37237,7 +36521,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LaneSize, LaneSize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"LaneSize::kL16".as_ptr(),
                 c"LaneSizeField::decode(stream[0]->opcode())".as_ptr(),
@@ -37264,7 +36548,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VectorLength, VectorLength>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"VectorLength::kV128".as_ptr(),
                 c"VectorLengthField::decode(stream[0]->opcode())".as_ptr(),
@@ -37293,7 +36577,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"stream[0]->InputCount()".as_ptr(),
@@ -37321,7 +36605,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream[0]->OutputCount()".as_ptr(),
@@ -37348,7 +36632,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"stream[0]->TempCount()".as_ptr(),
@@ -37375,7 +36659,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stream.ToVreg(lhs)".as_ptr(),
                 c"stream.ToVreg(stream[0]->InputAt(0))".as_ptr(),
@@ -37405,7 +36689,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stream.ToVreg(rhs)".as_ptr(),
                 c"stream.ToVreg(stream[0]->InputAt(1))".as_ptr(),
@@ -37442,7 +36726,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*input).has_register_policy()),
+                        assertion_result: AssertionResult::from_bool_2((*input).has_register_policy()),
                         expected_result: true
                     }
                 );
@@ -37460,7 +36744,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             3191,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37479,7 +36763,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*input).is_used_at_start()),
+                        assertion_result: AssertionResult::from_bool_2((*input).is_used_at_start()),
                         expected_result: false
                     }
                 );
@@ -37497,7 +36781,7 @@ impl TurboshaftInstructionSelectorTestF16x8MulFallbackTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             3192,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37521,41 +36805,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_MUL_FALLBACK_TEST_TEST_INF
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_mul_fallback_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_MUL_FALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"F16x8MulFallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3168,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3168,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3168,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestF16x8MulFallbackTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8MulFallbackTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestF16x8MulFallbackTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestF16x8MulFallbackTest,
-                >::new_turboshaft_instruction_selector_test_f16x8_mul_fallback_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8MulFallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3168)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3168), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3168), UniquePtrTurboshaftInstructionSelectorTestF16x8MulFallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8MulFallbackTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8MulFallbackTest>::new_turboshaft_instruction_selector_test_f16x8_mul_fallback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -37589,7 +36839,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_MUL_FALLBACK_TEST_VTABLE: 
     rt::VTable<TurboshaftInstructionSelectorTestF16x8MulFallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8MulFallbackTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8MulFallbackTest::destroy,
         delete: |p0| unsafe {
@@ -37634,7 +36884,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream.size()".as_ptr(),
@@ -37662,7 +36912,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64FDiv".as_ptr(),
                 c"stream[0]->arch_opcode()".as_ptr(),
@@ -37689,7 +36939,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LaneSize, LaneSize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"LaneSize::kL16".as_ptr(),
                 c"LaneSizeField::decode(stream[0]->opcode())".as_ptr(),
@@ -37716,7 +36966,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VectorLength, VectorLength>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"VectorLength::kV128".as_ptr(),
                 c"VectorLengthField::decode(stream[0]->opcode())".as_ptr(),
@@ -37745,7 +36995,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"stream[0]->InputCount()".as_ptr(),
@@ -37773,7 +37023,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream[0]->OutputCount()".as_ptr(),
@@ -37800,7 +37050,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"stream[0]->TempCount()".as_ptr(),
@@ -37827,7 +37077,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stream.ToVreg(lhs)".as_ptr(),
                 c"stream.ToVreg(stream[0]->InputAt(0))".as_ptr(),
@@ -37857,7 +37107,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stream.ToVreg(rhs)".as_ptr(),
                 c"stream.ToVreg(stream[0]->InputAt(1))".as_ptr(),
@@ -37894,7 +37144,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*input).has_register_policy()),
+                        assertion_result: AssertionResult::from_bool_2((*input).has_register_policy()),
                         expected_result: true
                     }
                 );
@@ -37912,7 +37162,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             3219,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37931,7 +37181,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*input).is_used_at_start()),
+                        assertion_result: AssertionResult::from_bool_2((*input).is_used_at_start()),
                         expected_result: false
                     }
                 );
@@ -37949,7 +37199,7 @@ impl TurboshaftInstructionSelectorTestF16x8DivFallbackTest {
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                             ),
                             3220,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37973,41 +37223,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_DIV_FALLBACK_TEST_TEST_INF
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_div_fallback_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_DIV_FALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"F16x8DivFallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3196,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3196,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3196,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestF16x8DivFallbackTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8DivFallbackTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestF16x8DivFallbackTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestF16x8DivFallbackTest,
-                >::new_turboshaft_instruction_selector_test_f16x8_div_fallback_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8DivFallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3196)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3196), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3196), UniquePtrTurboshaftInstructionSelectorTestF16x8DivFallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8DivFallbackTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8DivFallbackTest>::new_turboshaft_instruction_selector_test_f16x8_div_fallback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -38041,7 +37257,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_DIV_FALLBACK_TEST_VTABLE: 
     rt::VTable<TurboshaftInstructionSelectorTestF16x8DivFallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8DivFallbackTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8DivFallbackTest::destroy,
         delete: |p0| unsafe {
@@ -38095,7 +37311,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                 );
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"2U".as_ptr(),
                         c"stream.size()".as_ptr(),
@@ -38126,7 +37342,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                 while index < TurboshaftInstructionSelectorTestStream::size(stream) {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"kX64F16x8Round".as_ptr(),
                             c"stream[index]->arch_opcode()".as_ptr(),
@@ -38147,7 +37363,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<RoundingMode, i32>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"mode".as_ptr(),
                             c"MiscField::decode(stream[index]->opcode())".as_ptr(),
@@ -38173,7 +37389,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<u32, usize>(
+                        EqHelper::compare::<u32, _>(
                             &raw mut gtest_ar,
                             c"1U".as_ptr(),
                             c"stream[index]->InputCount()".as_ptr(),
@@ -38195,7 +37411,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<u32, usize>(
+                        EqHelper::compare::<u32, _>(
                             &raw mut gtest_ar,
                             c"1U".as_ptr(),
                             c"stream[index]->OutputCount()".as_ptr(),
@@ -38216,7 +37432,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<u32, usize>(
+                        EqHelper::compare::<u32, _>(
                             &raw mut gtest_ar,
                             c"0U".as_ptr(),
                             c"stream[index]->TempCount()".as_ptr(),
@@ -38239,7 +37455,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(
+                                assertion_result: AssertionResult::from_bool_2(
                                     (*UnallocatedOperand::cast(Instruction::input_at(
                                         TurboshaftInstructionSelectorTestStream::index(stream, index),
                                         0
@@ -38256,7 +37472,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
-                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3255, string::to_string_view({
+                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3255, string::to_basic_string_view({
                                     get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[index]->InputAt(0)) ->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_3.live()
                                 }));
@@ -38268,7 +37484,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(
+                                assertion_result: AssertionResult::from_bool_2(
                                     (*UnallocatedOperand::cast(Instruction::input_at(
                                         TurboshaftInstructionSelectorTestStream::index(stream, index),
                                         0
@@ -38285,7 +37501,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
-                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3257, string::to_string_view({
+                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3257, string::to_basic_string_view({
                                     get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[index]->InputAt(0))->IsUsedAtStart()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_3.live()
                                 }));
@@ -38297,7 +37513,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(
+                                assertion_result: AssertionResult::from_bool_2(
                                     (*UnallocatedOperand::cast(Instruction::output(
                                         TurboshaftInstructionSelectorTestStream::index(stream, index)
                                     )))
@@ -38313,7 +37529,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
-                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3259, string::to_string_view({
+                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3259, string::to_basic_string_view({
                                     get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[index]->Output()) ->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_3.live()
                                 }));
@@ -38325,7 +37541,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"stream.ToVreg(input)".as_ptr(),
                         c"stream.ToVreg(stream[0]->InputAt(0))".as_ptr(),
@@ -38356,7 +37572,7 @@ impl TurboshaftInstructionSelectorTestF16x8RoundModesTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"stream.ToVreg(stream[0]->Output())".as_ptr(),
                         c"stream.ToVreg(stream[1]->InputAt(0))".as_ptr(),
@@ -38398,41 +37614,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_ROUND_MODES_TEST_TEST_INFO
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_round_modes_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_ROUND_MODES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"F16x8RoundModes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3224,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3224,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3224,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestF16x8RoundModesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8RoundModesTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestF16x8RoundModesTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestF16x8RoundModesTest,
-                >::new_turboshaft_instruction_selector_test_f16x8_round_modes_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8RoundModes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3224)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3224), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3224), UniquePtrTurboshaftInstructionSelectorTestF16x8RoundModesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8RoundModesTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8RoundModesTest>::new_turboshaft_instruction_selector_test_f16x8_round_modes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -38466,7 +37648,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_ROUND_MODES_TEST_VTABLE: r
     rt::VTable<TurboshaftInstructionSelectorTestF16x8RoundModesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8RoundModesTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8RoundModesTest::destroy,
         delete: |p0| unsafe {
@@ -38509,7 +37691,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream.size()".as_ptr(),
@@ -38537,7 +37719,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64FSqrt".as_ptr(),
                 c"stream[0]->arch_opcode()".as_ptr(),
@@ -38564,7 +37746,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LaneSize, LaneSize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"LaneSize::kL16".as_ptr(),
                 c"LaneSizeField::decode(stream[0]->opcode())".as_ptr(),
@@ -38591,7 +37773,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VectorLength, VectorLength>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"VectorLength::kV128".as_ptr(),
                 c"VectorLengthField::decode(stream[0]->opcode())".as_ptr(),
@@ -38620,7 +37802,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream[0]->InputCount()".as_ptr(),
@@ -38648,7 +37830,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"stream[0]->OutputCount()".as_ptr(),
@@ -38675,7 +37857,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0U".as_ptr(),
                 c"stream[0]->TempCount()".as_ptr(),
@@ -38702,7 +37884,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stream.ToVreg(input)".as_ptr(),
                 c"stream.ToVreg(stream[0]->InputAt(0))".as_ptr(),
@@ -38734,7 +37916,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*UnallocatedOperand::cast(Instruction::input_at(
                             TurboshaftInstructionSelectorTestStream::index(stream, 0),
                             0
@@ -38758,7 +37940,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         3286,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -38777,7 +37959,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*UnallocatedOperand::cast(Instruction::input_at(
                             TurboshaftInstructionSelectorTestStream::index(stream, 0),
                             0
@@ -38801,7 +37983,7 @@ impl TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest {
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc",
                         ),
                         3287,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -38824,41 +38006,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_SQRT_FALLBACK_TEST_TEST_IN
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_sqrt_fallback_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_SQRT_FALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
-            c"F16x8SqrtFallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3267,
-            ))
-            .0,
-            get_type_id_turboshaft_instruction_selector_test(),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3267,
-            ),
-            SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(),
-                3267,
-            ),
-            UniquePtrTurboshaftInstructionSelectorTestF16x8SqrtFallbackTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest>,
-                    UniquePtrTurboshaftInstructionSelectorTestF16x8SqrtFallbackTest,
-                >(TestFactoryImpl::<
-                    TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest,
-                >::new_turboshaft_instruction_selector_test_f16x8_sqrt_fallback_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8SqrtFallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3267)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3267), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3267), UniquePtrTurboshaftInstructionSelectorTestF16x8SqrtFallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8SqrtFallbackTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest>::new_turboshaft_instruction_selector_test_f16x8_sqrt_fallback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -38892,7 +38040,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_SQRT_FALLBACK_TEST_VTABLE:
     rt::VTable<TurboshaftInstructionSelectorTestF16x8SqrtFallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8SqrtFallbackTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8SqrtFallbackTest::destroy,
         delete: |p0| unsafe {
@@ -38957,7 +38105,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                         );
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<u32, usize>(
+                            EqHelper::compare::<u32, _>(
                                 &raw mut gtest_ar,
                                 c"2U".as_ptr(),
                                 c"stream.size()".as_ptr(),
@@ -38981,7 +38129,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                         while index < TurboshaftInstructionSelectorTestStream::size(stream) {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                                EqHelper::compare::<ArchOpcode, _>(
                                     &raw mut gtest_ar,
                                     c"is_min ? kX64FMin : kX64FMax".as_ptr(),
                                     c"stream[index]->arch_opcode()".as_ptr(),
@@ -39004,7 +38152,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<LaneSize, LaneSize>(
+                                EqHelper::compare(
                                     &raw mut gtest_ar,
                                     c"LaneSize::kL16".as_ptr(),
                                     c"LaneSizeField::decode(stream[index]->opcode())".as_ptr(),
@@ -39027,7 +38175,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<VectorLength, VectorLength>(
+                                EqHelper::compare(
                                     &raw mut gtest_ar,
                                     c"VectorLength::kV128".as_ptr(),
                                     c"VectorLengthField::decode(stream[index]->opcode())".as_ptr(),
@@ -39050,7 +38198,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<u32, usize>(
+                                EqHelper::compare::<u32, _>(
                                     &raw mut gtest_ar,
                                     c"2U".as_ptr(),
                                     c"stream[index]->InputCount()".as_ptr(),
@@ -39074,7 +38222,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<u32, usize>(
+                                EqHelper::compare::<u32, _>(
                                     &raw mut gtest_ar,
                                     c"1U".as_ptr(),
                                     c"stream[index]->OutputCount()".as_ptr(),
@@ -39097,7 +38245,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<u32, usize>(
+                                EqHelper::compare::<u32, _>(
                                     &raw mut gtest_ar,
                                     c"2U".as_ptr(),
                                     c"stream[index]->TempCount()".as_ptr(),
@@ -39122,7 +38270,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(
+                                        assertion_result: AssertionResult::from_bool_2(
                                             (*UnallocatedOperand::cast(Instruction::output(
                                                 TurboshaftInstructionSelectorTestStream::index(stream, index)
                                             )))
@@ -39138,7 +38286,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                                         rt::temp!(t_5, AssertHelper);
                                         Message::construct(t_3.p());
                                         let a = t_3.live() as *const Message;
-                                        AssertHelper::construct_string_view(t_5.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3370, string::to_string_view({
+                                        AssertHelper::construct_string_view(t_5.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3370, string::to_basic_string_view({
                                             get_bool_assertion_failure_message(t_4.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[index]->Output()) ->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                             t_4.live()
                                         }));
@@ -39155,7 +38303,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(
+                                            assertion_result: AssertionResult::from_bool_2(
                                                 (*input).has_register_policy()
                                             ),
                                             expected_result: true
@@ -39168,7 +38316,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                                             rt::temp!(t_5, AssertHelper);
                                             Message::construct(t_3.p());
                                             let a = t_3.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_5.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3374, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_5.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3374, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_4.p(), &raw const gtest_are_.assertion_result, c"input->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_4.live()
                                             }));
@@ -39180,7 +38328,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool((*input).is_used_at_start()),
+                                            assertion_result: AssertionResult::from_bool_2((*input).is_used_at_start()),
                                             expected_result: false
                                         }
                                     );
@@ -39191,7 +38339,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                                             rt::temp!(t_5, AssertHelper);
                                             Message::construct(t_3.p());
                                             let a = t_3.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_5.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3375, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_5.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3375, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_4.p(), &raw const gtest_are_.assertion_result, c"input->IsUsedAtStart()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                 t_4.live()
                                             }));
@@ -39204,7 +38352,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"stream.ToVreg(lhs)".as_ptr(),
                                 c"stream.ToVreg(stream[0]->InputAt(0))".as_ptr(),
@@ -39228,7 +38376,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"stream.ToVreg(rhs)".as_ptr(),
                                 c"stream.ToVreg(stream[0]->InputAt(1))".as_ptr(),
@@ -39252,7 +38400,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"stream.ToVreg(stream[0]->Output())".as_ptr(),
                                 c"stream.ToVreg(stream[1]->InputAt(0))".as_ptr(),
@@ -39279,7 +38427,7 @@ impl TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"stream.ToVreg(lhs)".as_ptr(),
                                 c"stream.ToVreg(stream[1]->InputAt(1))".as_ptr(),
@@ -39314,7 +38462,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_MIN_MAX_REGISTER_CONSTRAIN
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_min_max_register_constraints_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_MIN_MAX_REGISTER_CONSTRAINTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8MinMaxRegisterConstraints".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3346)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3346), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3346), UniquePtrTurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest>, UniquePtrTurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest>::new_turboshaft_instruction_selector_test_f16x8_min_max_register_constraints_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8MinMaxRegisterConstraints".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3346)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3346), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3346), UniquePtrTurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest>::new_turboshaft_instruction_selector_test_f16x8_min_max_register_constraints_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -39349,7 +38497,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_MIN_MAX_REGISTER_CONSTRAIN
     rt::VTable<TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8MinMaxRegisterConstraintsTest::destroy,
         delete: |p0| unsafe {
@@ -39396,7 +38544,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                 );
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"1U".as_ptr(),
                         c"stream.size()".as_ptr(),
@@ -39425,7 +38573,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ArchOpcode, ArchOpcode>(
+                    EqHelper::compare::<ArchOpcode, _>(
                         &raw mut gtest_ar,
                         c"is_min ? kX64Minph : kX64Maxph".as_ptr(),
                         c"stream[0]->arch_opcode()".as_ptr(),
@@ -39453,7 +38601,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<VectorLength, VectorLength>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"VectorLength::kV128".as_ptr(),
                         c"VectorLengthField::decode(stream[0]->opcode())".as_ptr(),
@@ -39483,7 +38631,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"2U".as_ptr(),
                         c"stream[0]->InputCount()".as_ptr(),
@@ -39512,7 +38660,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"1U".as_ptr(),
                         c"stream[0]->OutputCount()".as_ptr(),
@@ -39540,7 +38688,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u32, usize>(
+                    EqHelper::compare::<u32, _>(
                         &raw mut gtest_ar,
                         c"2U".as_ptr(),
                         c"stream[0]->TempCount()".as_ptr(),
@@ -39570,7 +38718,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(
+                            assertion_result: AssertionResult::from_bool_2(
                                 (*UnallocatedOperand::cast(Instruction::output(
                                     TurboshaftInstructionSelectorTestStream::index(stream, 0)
                                 )))
@@ -39586,7 +38734,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                             rt::temp!(t_4, AssertHelper);
                             Message::construct(t_2.p());
                             let a = t_2.live() as *const Message;
-                            AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3408, string::to_string_view({
+                            AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3408, string::to_basic_string_view({
                                 get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[0]->Output())->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_3.live()
                             }));
@@ -39596,7 +38744,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"stream.ToVreg(rhs)".as_ptr(),
                         c"stream.ToVreg(stream[0]->InputAt(0))".as_ptr(),
@@ -39627,7 +38775,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"stream.ToVreg(lhs)".as_ptr(),
                         c"stream.ToVreg(stream[0]->InputAt(1))".as_ptr(),
@@ -39665,7 +38813,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool((*input).has_register_policy()),
+                                assertion_result: AssertionResult::from_bool_2((*input).has_register_policy()),
                                 expected_result: true
                             }
                         );
@@ -39676,7 +38824,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
-                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3413, string::to_string_view({
+                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3413, string::to_basic_string_view({
                                     get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"input->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_3.live()
                                 }));
@@ -39688,7 +38836,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool((*input).is_used_at_start()),
+                                assertion_result: AssertionResult::from_bool_2((*input).is_used_at_start()),
                                 expected_result: false
                             }
                         );
@@ -39699,7 +38847,7 @@ impl TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest {
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
-                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3414, string::to_string_view({
+                                AssertHelper::construct_string_view(t_4.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"), 3414, string::to_basic_string_view({
                                     get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"input->IsUsedAtStart()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                     t_3.live()
                                 }));
@@ -39718,7 +38866,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_PMIN_PMAX_FALLBACK_TEST_TE
 
 pub unsafe fn start_turboshaft_instruction_selector_test_f16x8_pmin_pmax_fallback_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_PMIN_PMAX_FALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8PminPmaxFallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3387)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3387), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3387), UniquePtrTurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest>, UniquePtrTurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest>::new_turboshaft_instruction_selector_test_f16x8_pmin_pmax_fallback_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"F16x8PminPmaxFallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3387)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3387), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3387), UniquePtrTurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest>::new_turboshaft_instruction_selector_test_f16x8_pmin_pmax_fallback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -39753,7 +38901,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_F16X8_PMIN_PMAX_FALLBACK_TEST_VT
     rt::VTable<TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTestVtable {
         destroy: TurboshaftInstructionSelectorTestF16x8PminPmaxFallbackTest::destroy,
         delete: |p0| unsafe {
@@ -39782,7 +38930,7 @@ impl TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressing
         rt::object!(
             m = StreamBuilder::construct(
                 this as *mut TurboshaftInstructionSelectorTest,
-                get_wasm_call_descriptor::<ValueType>(
+                get_wasm_call_descriptor(
                     TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     &raw const sig,
                     WasmCallKind::WasmFunction,
@@ -39792,6 +38940,7 @@ impl TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressing
         );
         let top_addr = V::<Word64>::from_op_index(
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::isolate_field::<
+                (),
                 (),
                 (),
                 (),
@@ -39818,7 +38967,7 @@ impl TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressing
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -39846,7 +38995,7 @@ impl TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressing
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kX64Movq".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -39873,7 +39022,7 @@ impl TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressing
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressingMode, AddressingMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kMode_Root".as_ptr(),
                 c"s[0]->addressing_mode()".as_ptr(),
@@ -39907,7 +39056,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WASM_ISOLATE_FIELD_USES_ROOT_REL
 pub unsafe fn start_turboshaft_instruction_selector_test_wasm_isolate_field_uses_root_relative_addressing_test_test_info()
  {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WASM_ISOLATE_FIELD_USES_ROOT_RELATIVE_ADDRESSING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmIsolateFieldUsesRootRelativeAddressing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3924)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3924), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3924), UniquePtrTurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTest>, UniquePtrTurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTest>::new_turboshaft_instruction_selector_test_wasm_isolate_field_uses_root_relative_addressing_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmIsolateFieldUsesRootRelativeAddressing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3924)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3924), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3924), UniquePtrTurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTest>::new_turboshaft_instruction_selector_test_wasm_isolate_field_uses_root_relative_addressing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -39943,7 +39092,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WASM_ISOLATE_FIELD_USES_ROOT_REL
     rt::Const<(rt::VTable<TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTestVtable {
             destroy: TurboshaftInstructionSelectorTestWasmIsolateFieldUsesRootRelativeAddressingTest::destroy,
             delete: |p0| unsafe {
@@ -39969,7 +39118,7 @@ pub struct TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest {
 
 impl TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
+        if FlagValues::DISABLE_WRITE_BARRIERS.to_value() {
             return;
         }
         rt::object!(
@@ -39981,7 +39130,7 @@ impl TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest {
                 MachineType::AnyTagged()
             )
         );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::store_optional_op_index_atomic_memory_order_write_barrier_kind_4::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, StreamBuilder::parameter(m, 0), OptionalOpIndex::from_op_index(StreamBuilder::parameter(m, 1)), StreamBuilder::parameter(m, 2), LoadOpKind::aligned(BaseTaggedness::TaggedBase).atomic(), MemoryRepresentation::tagged_pointer(), WriteBarrierKind::FullWriteBarrier, optional::<u8>::from_v(atomic_memory_order::SEQ_CST), 0, 0, false, TRUSTED_POINTER_NULL_TAG);
+        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::store_optional_op_index_atomic_memory_order_op_index_5::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, StreamBuilder::parameter(m, 0), OptionalOpIndex::from_op_index(StreamBuilder::parameter(m, 1)), StreamBuilder::parameter(m, 2), LoadOpKind::aligned(BaseTaggedness::TaggedBase).atomic(), MemoryRepresentation::tagged_pointer(), WriteBarrierKind::FullWriteBarrier, optional::from_value(atomic_memory_order::SEQ_CST), 0, 0, false, TRUSTED_POINTER_NULL_TAG);
         AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
             &raw mut (*m).base.base_reducer_stack
                 as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -39993,7 +39142,7 @@ impl TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"s.size()".as_ptr(),
@@ -40021,7 +39170,7 @@ impl TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ArchOpcode, ArchOpcode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kArchAtomicStoreWithWriteBarrier".as_ptr(),
                 c"s[0]->arch_opcode()".as_ptr(),
@@ -40078,7 +39227,7 @@ impl TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<RecordWriteMode, RecordWriteMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RecordWriteModeField::decode(s[0]->opcode())".as_ptr(),
                 c"RecordWriteMode::kValueIsAny".as_ptr(),
@@ -40114,7 +39263,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_ATOMIC_STORE_WITH_WRITE_BARRIER_
 
 pub unsafe fn start_turboshaft_instruction_selector_test_atomic_store_with_write_barrier_test_test_info() {
     *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_ATOMIC_STORE_WITH_WRITE_BARRIER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AtomicStoreWithWriteBarrier".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3939)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3939), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3939), UniquePtrTurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest>, UniquePtrTurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest>::new_turboshaft_instruction_selector_test_atomic_store_with_write_barrier_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AtomicStoreWithWriteBarrier".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3939)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3939), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3939), UniquePtrTurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest>::new_turboshaft_instruction_selector_test_atomic_store_with_write_barrier_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -40149,7 +39298,7 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_ATOMIC_STORE_WITH_WRITE_BARRIER_
     rt::VTable<TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTestVtable {
         destroy: TurboshaftInstructionSelectorTestAtomicStoreWithWriteBarrierTest::destroy,
         delete: |p0| unsafe {

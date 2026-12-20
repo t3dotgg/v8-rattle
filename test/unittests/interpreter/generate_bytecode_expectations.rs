@@ -4,22 +4,21 @@
 //
 // From test/unittests/interpreter/generate-bytecode-expectations.cc
 
+use std::ptr;
 use crate::copies::lib::istream::istream;
 use crate::imports::{cerr, cin, cout, strcmp, strncmp};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::Message;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_platform::{Platform, TracingController};
+use crate::include::v8_platform::Platform;
 use crate::include::v8_primitive::Utf8Value;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::filesystem::{path, print_path};
 use crate::lib::fstream::{ifstream, ofstream};
@@ -71,7 +70,7 @@ impl ProgramOptions {
             check_baseline: (*other).check_baseline,
             verbose: (*other).verbose,
             header_options: BytecodeExpectationsHeaderOptions::new_copy(&raw const (*other).header_options),
-            input_filenames: vector::<path, allocator<path>>::new_copy_vector_2(&raw const (*other).input_filenames),
+            input_filenames: vector::new_copy_vector(&raw const (*other).input_filenames),
             output_filename: string::new_copy(&raw const (*other).output_filename),
         }
     }
@@ -79,7 +78,7 @@ impl ProgramOptions {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         string::destroy(&raw mut (*this).output_filename);
-        vector::<path, allocator<path>>::destroy_2(&raw mut (*this).input_filenames);
+        vector::destroy_2(&raw mut (*this).input_filenames);
         BytecodeExpectationsHeaderOptions::destroy(&raw mut (*this).header_options);
     }
 
@@ -94,7 +93,7 @@ impl ProgramOptions {
             check_baseline: false,
             verbose: false,
             header_options: BytecodeExpectationsHeaderOptions::new(),
-            input_filenames: vector::<path, allocator<path>>::new(),
+            input_filenames: vector::new(),
             output_filename: string::new(),
         }
     }
@@ -144,7 +143,7 @@ impl ProgramOptions {
 
     #[inline]
     pub unsafe fn input_filenames(ret: *mut vector<path, allocator<path>>, this: *const Self) {
-        *ret = vector::<path, allocator<path>>::new_copy_vector_2(&raw const (*this).input_filenames);
+        *ret = vector::new_copy_vector(&raw const (*this).input_filenames);
     }
 
     #[inline]
@@ -223,8 +222,8 @@ impl ProgramOptions {
                     // It doesn't start with --
                     {
                         rt::temp!(t, path);
-                        path::construct::<*mut i8, *mut i8>(t.p(), *argv.offset(i as isize));
-                        vector::<path, allocator<path>>::push_back_move_6(&raw mut (*ret).input_filenames, t.live());
+                        path::construct(t.p(), *argv.offset(i as isize));
+                        vector::push_back_move_5(&raw mut (*ret).input_filenames, t.live());
                     }
                 } else {
                     fatal!(c"Unknown option: %s".as_ptr(), *argv.offset(i as isize));
@@ -234,9 +233,7 @@ impl ProgramOptions {
         if Self::rebaseline(ret) && Self::check_baseline(ret) {
             fatal!(c"Can't check baseline and rebaseline at the same time.");
         }
-        if ((*ret).check_baseline || (*ret).rebaseline)
-            && vector::<path, allocator<path>>::empty(&raw const (*ret).input_filenames)
-        {
+        if ((*ret).check_baseline || (*ret).rebaseline) && vector::empty(&raw const (*ret).input_filenames) {
             if (*ret).verbose {
                 print_i8(
                     print_str(print_str(cout.p(), c"Looking for golden files in ".as_ptr()), *GOLDEN_FILES_PATH.p()),
@@ -246,7 +243,7 @@ impl ProgramOptions {
             {
                 rt::temp!(t, vector<path, allocator<path>>);
                 collect_golden_files(t.p(), *GOLDEN_FILES_PATH.p());
-                vector::<path, allocator<path>>::assign_move_move(&raw mut (*ret).input_filenames, t.live());
+                vector::assign_move_move(&raw mut (*ret).input_filenames, t.live());
             }
         }
         core::mem::forget(_options);
@@ -259,10 +256,10 @@ impl ProgramOptions {
         if (*this).print_help {
             return true;
         }
-        if !(*this).read_from_stdin && vector::<path, allocator<path>>::empty(&raw const (*this).input_filenames) {
+        if !(*this).read_from_stdin && vector::empty(&raw const (*this).input_filenames) {
             fatal!(c"No input file specified.");
         }
-        if (*this).read_from_stdin && !vector::<path, allocator<path>>::empty(&raw const (*this).input_filenames) {
+        if (*this).read_from_stdin && !vector::empty(&raw const (*this).input_filenames) {
             fatal!(c"Reading from stdin, but input files supplied.");
         }
         if Self::baseline(this) && (*this).read_raw_js_snippet {
@@ -274,7 +271,7 @@ impl ProgramOptions {
         if Self::baseline(this) && (*this).read_from_stdin {
             fatal!(c"Cannot --rebaseline or --check-baseline when input is --stdin.");
         }
-        if vector::<path, allocator<path>>::size(&raw const (*this).input_filenames) > 1
+        if vector::size(&raw const (*this).input_filenames) > 1
             && !Self::baseline(this)
             && !Self::read_raw_js_snippet(this)
         {
@@ -338,11 +335,11 @@ impl V8InitializationScope {
                 0,
                 IdleTaskSupport::Disabled,
                 InProcessStackDumping::Disabled,
-                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
+                unique_ptr::new(),
                 PriorityMode::DontApply,
             ),
-            allocator: unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::new(),
-            isolate: std::ptr::null_mut::<Isolate>(),
+            allocator: unique_ptr::new(),
+            isolate: ptr::null_mut(),
         };
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).enable_lazy_source_positions, false);
@@ -351,7 +348,7 @@ impl V8InitializationScope {
         // relevant, allow this.
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).freeze_flags_after_init, false);
         check!(
-            V8::initialize_icu_default_location(exec_path, std::ptr::null::<i8>()),
+            V8::initialize_icu_default_location(exec_path, ptr::null()),
             c"v8::V8::InitializeICUDefaultLocation(exec_path)"
         );
         V8::initialize_external_startup_data(exec_path);
@@ -371,10 +368,8 @@ impl V8InitializationScope {
         Isolate::dispose((*this).isolate);
         V8::dispose();
         V8::dispose_platform();
-        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::destroy::<(), (), ()>(
-            &raw mut (*this).allocator,
-        );
-        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).allocator);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).platform);
     }
 }
 
@@ -416,13 +411,13 @@ pub unsafe fn generate_expectations_file(
     let _handle_scope = rt::scoped(HandleScope::new(V8InitializationScope::isolate(platform)));
     let context = Context::make(
         V8InitializationScope::isolate(platform),
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal::<ObjectTemplate>::new(),
-        MaybeLocal::<Value>::new(),
-        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        std::ptr::null_mut::<MicrotaskQueue>(),
-        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        ptr::null_mut(),
+        MaybeLocal::new(),
+        MaybeLocal::new(),
+        DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+        ptr::null_mut(),
+        DeserializeContextDataCallback::new(None, ptr::null_mut()),
+        DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
     );
     rt::object!(context_scope = ContextScope::construct(context));
     if {
@@ -435,7 +430,7 @@ pub unsafe fn generate_expectations_file(
             rt::temp!(t_2, string);
             ProgramOptions::extra_flags(t.p(), options);
             V8::set_flags_from_string_with_length(
-                string::c_str(t.live()),
+                string::c_str_i8(t.live()),
                 string::length({
                     ProgramOptions::extra_flags(t_2.p(), options);
                     t_2.live()
@@ -450,10 +445,7 @@ pub unsafe fn generate_expectations_file(
     BytecodeExpectationsPrinter::set_options(&raw mut printer, ProgramOptions::header_options(options));
     print_str(stream, c"#\n# Autogenerated by generate-bytecode-expectations.\n#\n\n".as_ptr());
     ProgramOptions::print_header(options, stream);
-    for snippet in rt::each(
-        vector::<string, allocator<string>>::begin(snippet_list).__i,
-        vector::<string, allocator<string>>::end(snippet_list).__i,
-    ) {
+    for snippet in rt::each(vector::begin(snippet_list).__i, vector::end(snippet_list).__i) {
         ostream::shl(print_str(stream, c"---".as_ptr()), Some(endl));
         BytecodeExpectationsPrinter::print_expectation(&raw const printer, stream, snippet);
     }
@@ -504,7 +496,7 @@ pub unsafe fn print_message(message: Local<Message>, p2: Local<Value>) {
                     Utf8Value::construct(
                         t.p(),
                         Isolate::get_current(),
-                        Local::<Value>::from_local(Message::get(Local::<Message>::arrow(&raw const message))),
+                        Local::from_local(Message::get(Local::arrow(&raw const message))),
                     );
                     t.live()
                 }),
@@ -576,7 +568,7 @@ pub unsafe fn check_baseline_expectations(
                 if start == usize::MAX {
                     start = 0;
                 } else {
-                    start += 1;
+                    start = start.wrapping_add(1);
                 }
                 // If there is no new line, then these two lines will consume the
                 // remaining characters in the string, because npos - start will
@@ -636,18 +628,19 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
             } else {
                 Some(print_message_plain)
             },
-            Local::<Value>::new(),
+            Local::new(),
         );
     }
     rt::scoped!(vector<string, allocator<string>>, snippet_list = vector::<string, allocator<string>>::new());
     if ProgramOptions::read_from_stdin(options) {
         // Rebaseline will never get here, so we will always take the
         // generate_expectations_file at the end of this function.
+        rt::dcheck!(!ProgramOptions::rebaseline(options) && !ProgramOptions::check_baseline(options));
         if ProgramOptions::read_raw_js_snippet(options) {
             {
                 rt::temp!(t, string);
                 read_raw_js_snippet(t.p(), cin.p());
-                vector::<string, allocator<string>>::push_back(&raw mut snippet_list, t.live());
+                vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut snippet_list, t.live());
             }
         } else {
             let mut parser = BytecodeExpectationsParser::new(cin.p());
@@ -659,10 +652,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
             let mut range = rt::room!(vector<path, allocator<path>>);
             ProgramOptions::input_filenames(&raw mut range, options);
             let _range = rt::guard(&raw mut range);
-            for input_filename in rt::each(
-                vector::<path, allocator<path>>::begin_mut(&raw mut range).__i,
-                vector::<path, allocator<path>>::end_mut(&raw mut range).__i,
-            ) {
+            for input_filename in rt::each(vector::begin_mut(&raw mut range).__i, vector::end_mut(&raw mut range).__i) {
                 if ProgramOptions::verbose(options) {
                     print_i8(print_path(print_str(cerr.p(), c"Processing ".as_ptr()), input_filename), b'\n' as i8);
                 }
@@ -680,7 +670,10 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
                     {
                         rt::temp!(t, string);
                         read_raw_js_snippet(t.p(), input_stream as *mut istream);
-                        vector::<string, allocator<string>>::push_back(&raw mut snippet_list, t.live());
+                        vector::<string, allocator<string>>::push_back_string_basic_string(
+                            &raw mut snippet_list,
+                            t.live(),
+                        );
                     }
                 } else {
                     extract_snippets(&raw mut snippet_list, &raw mut parser);
@@ -704,7 +697,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
                     );
                 }
                 if ProgramOptions::baseline(options) {
-                    vector::<string, allocator<string>>::clear_2(&raw mut snippet_list);
+                    vector::clear_2(&raw mut snippet_list);
                 }
             }
         }

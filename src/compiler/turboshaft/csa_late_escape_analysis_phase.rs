@@ -53,7 +53,7 @@ impl CsaLateEscapeAnalysisPhase {
                     >,
                 >,
             >,
-            (),
+            _,
             AssemblerLateEscapeAnalysisReducerValueNumberingReducer,
             List1,
             AssemblerLateEscapeAnalysisReducerValueNumberingReducer,

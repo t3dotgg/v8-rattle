@@ -5,10 +5,13 @@
 //
 // From src/objects/string-inl.h, src/objects/string.cc, src/objects/string.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::instance_types;
 use crate::imports::{utf8_length_from_latin1, utf8_length_from_utf16, validate_ascii, validate_utf16};
 use crate::include::{v8_isolate, v8_primitive};
-use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
+use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_internal::{CppHeapPointerTagRange, Internals, NULL_ADDRESS, UINTPTR_ALL_BITS_SET};
 use crate::include::v8_primitive::{ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase};
@@ -17,7 +20,7 @@ use crate::lib::absl::functional::overload::{
     Overload, Overload255, OverloadAddressOfCharacterAtClosure, OverloadSerializeJSPrimitiveWrapperClosure,
     OverloadTryGetFlatContentFromDirectStringClosure, OverloadVisitFlatClosure, Overload_2,
 };
-use crate::lib::atomic::{MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::atomic::{MEMORY_ORDER_SEQ_CST, __atomic_base};
 use crate::lib::ctype::isprint;
 use crate::lib::deque::deque;
 use crate::lib::functional::{equal_to, hash};
@@ -36,6 +39,7 @@ use crate::lib::unordered_map::{eq, unordered_map};
 use crate::lib::utility::pair;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::opaque::__hash_value_type;
+use crate::src::api::api;
 use crate::src::api::api::ContainsOnlyOneByteHelper;
 use crate::src::ast::modules;
 use crate::src::ast::ast_value_factory::Factory;
@@ -44,12 +48,14 @@ use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::base::bit_field::{BIT_FIELD_MASK_4, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitField};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::logging::{check_le_3, unreachable, v8_fatal};
-use crate::src::base::platform::mutex::{Mutex, MutexGuardIf};
+use crate::src::base::platform::mutex::MutexGuardIf;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::{ClearRecordedSlots, InvalidateExternalPointerSlots, InvalidateRecordedSlots};
 use crate::src::base::synchronization_point_support::{synchronization_point, synchronization_point_test_only};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::ConstVector;
+use crate::src::builtins::builtins_intl::Deref;
+use crate::src::codegen::compiler;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AcquireLoadTag, AllocationHint, AllocationType, CHAR_SIZE, MAX_INT, OBJECT_ALIGNMENT,
@@ -62,10 +68,10 @@ use crate::src::copies::base::logging::{cmp_le_impl_i32_u32, cmp_le_impl_u32_usi
 use crate::src::copies::base::macros::is_aligned_usize_i32;
 use crate::src::copies::base::small_vector::INLINE_SIZE_32;
 use crate::src::execution::isolate::{
-    Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_3, assign_return_on_exception_4,
+    Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_3, assign_return_on_exception,
+    throw_new_error_return_failure,
 };
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::{factory, factory_base};
@@ -84,7 +90,7 @@ use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::json::{json_parser, json_stringifier};
 use crate::src::json::json_stringifier::{
-    AppendCharacter, Extend, FastJsonStringifierResult, FastJsonStringifierSerializeJSPrimitiveWrapperClosure,
+    AppendCharacter, FastJsonStringifierResult, FastJsonStringifierSerializeJSPrimitiveWrapperClosure,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2, FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4, FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6, FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7,
@@ -92,8 +98,9 @@ use crate::src::json::json_stringifier::{
 };
 use crate::src::numbers::conversions::{ConversionFlag, positive_number_to_uint32, string_to_double_isolate};
 use crate::src::numbers::hash_seed::HashSeed;
+use crate::src::objects::string_table;
 use crate::src::objects::casting::{
-    cast, cast_ptr, is_2, is_heap_object, try_cast_tagged, unchecked_cast_2, unchecked_cast_heap_object,
+    UncheckedCast, cast, cast_ptr, is_2, is_heap_object, try_cast_tagged, unchecked_cast_2, unchecked_cast_heap_object,
     unchecked_cast_read_only,
 };
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
@@ -124,7 +131,7 @@ use crate::src::objects::string_table::{
 };
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::union::{Number, UnionCppGCManagedBase};
+use crate::src::objects::union::Number;
 use crate::src::objects::visitors::{ObjectVisitor, RootVisitor};
 use crate::src::regexp::regexp;
 use crate::src::roots::roots;
@@ -150,19 +157,18 @@ use crate::src::utils::allocation::new_array;
 use crate::src::utils::memcopy::{copy_chars_u16_u16, copy_chars_u16_u8, copy_chars_u8_u16_2, copy_chars_u8_u8};
 use crate::src::utils::ostreams::{AsUC16, print_as_uc16};
 use crate::src::utils::utils::{
-    GetNext, HasMore, compare_chars, compare_chars_equal, print_f_io_file, string_to_index,
+    GetNext, HasMore, compare_chars, compare_chars_equal, printf_io_file, string_to_index,
     string_to_index_string_character_stream,
 };
 use crate::third_party::highway::src::hwy::ops::generic_ops;
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{all_false, load_u, or_mask128, set_u8};
 use rt::offset_of;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::string_table;
-#[cfg(feature = "libv8.so")]
-use crate::src::objects::string_table::New;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::base::macros::is_aligned, src::heap::heap::HeapState,
+    src::objects::heap_object::is_external_string_heap_object, src::objects::heap_object::is_seq_string_heap_object,
+};
 
 /// The characteristics of a string are stored in its map.  Retrieving these
 /// few bits of information is moderately expensive, involving two memory
@@ -230,19 +236,23 @@ impl FlatContent {
     /// Return the one byte content of the string. Only use if is_one_byte()
     /// returns true.
     #[inline]
+    // DCHECK_EQ(ONE_BYTE, state);
     pub unsafe fn to_one_byte_vector(this: *const Self) -> ConstVector<u8> {
-        ConstVector::<u8>::with_data((*this).onebyte_start, (*this).length as usize)
+        ConstVector::with_data((*this).onebyte_start, (*this).length as usize)
     }
 
     /// Return the two-byte content of the string. Only use if is_two_byte()
     /// returns true.
     #[inline]
+    // DCHECK_EQ(TWO_BYTE, state);
     pub unsafe fn to_uc16_vector(this: *const Self) -> ConstVector<u16> {
-        ConstVector::<u16>::with_data(*(*this).twobyte_start(), (*this).length as usize)
+        ConstVector::with_data(*(*this).twobyte_start(), (*this).length as usize)
     }
 
     #[inline]
     pub unsafe fn get(this: *const Self, i: u32) -> u16 {
+        rt::dcheck!(i < (*this).length);
+        rt::dcheck!(!matches!((*this).state, FlatContentState::NON_FLAT));
         if matches!((*this).state, FlatContentState::ONE_BYTE) {
             return *(*this).onebyte_start.offset(i as isize) as u16;
         }
@@ -259,7 +269,7 @@ impl FlatContent {
 
     #[inline]
     pub unsafe fn new(no_gc: *const DisallowGarbageCollection) -> Self {
-        Self { onebyte_start: std::ptr::null::<u8>(), length: 0, state: FlatContentState::NON_FLAT, no_gc }
+        Self { onebyte_start: ptr::null(), length: 0, state: FlatContentState::NON_FLAT, no_gc }
     }
 }
 
@@ -384,7 +394,7 @@ impl StringMatch {
 
 pub static STRING_MATCH_VTABLE: rt::Const<(rt::VTable<StringMatchVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringMatchVtable {
         get_match: |p0| rt::pure_virtual(),
         get_prefix: |p0| rt::pure_virtual(),
@@ -448,6 +458,7 @@ impl String {
 
     #[inline]
     pub unsafe fn non_one_byte_start(mut chars: *const u16, length: u32) -> u32 {
+        rt::dcheck!(is_aligned(chars as usize, size_of::<u16>()));
         let start = chars;
         let limit = chars.offset(length as isize);
         if length as usize >= U_INTPTR_SIZE as usize {
@@ -609,10 +620,9 @@ pub struct ExternalStringResourceWrapper {
 
 impl ExternalStringResourceWrapper {
     #[inline]
-    pub unsafe fn new() -> Self { Self { resource: std::ptr::null_mut::<ExternalStringResourceBase>() } }
+    pub unsafe fn new() -> Self { Self { resource: ptr::null_mut() } }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 rt::forward!(ExternalStringResourceWrapper as New: new() -> Self = Self::new);
 
 impl ExternalStringResourceWrapper {
@@ -622,6 +632,8 @@ impl ExternalStringResourceWrapper {
     /// Takes over the ownership of `resource`.
     #[inline]
     pub unsafe fn set_resource(this: *mut Self, resource: *mut ExternalStringResourceBase) {
+        rt::dcheck!(!resource.is_null());
+        rt::dcheck!((*this).resource.is_null());
         (*this).resource = resource;
     }
 
@@ -629,7 +641,7 @@ impl ExternalStringResourceWrapper {
     #[inline]
     pub unsafe fn release_resource(this: *mut Self) -> *mut ExternalStringResourceBase {
         let resource = (*this).resource;
-        (*this).resource = std::ptr::null_mut::<ExternalStringResourceBase>();
+        (*this).resource = ptr::null_mut();
         resource
     }
 }
@@ -702,7 +714,7 @@ impl rt::Destroy for FlatStringReader {
 
 pub static FLAT_STRING_READER_VTABLE: rt::Const<(rt::VTable<FlatStringReaderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FlatStringReaderVtable {
         destroy: FlatStringReader::destroy,
         delete: |p0| unsafe {
@@ -741,7 +753,7 @@ impl ConsStringIterator {
             rt::len(&raw const (*this).frames),
             |e_1| *e_1 = <Tagged<ConsString>>::new(),
         );
-        (*this).root = <Tagged<ConsString>>::new();
+        (*this).root = Tagged::new();
     }
 
     #[inline]
@@ -751,7 +763,7 @@ impl ConsStringIterator {
             rt::len(&raw const (*this).frames),
             |e_1| *e_1 = <Tagged<ConsString>>::new(),
         );
-        (*this).root = <Tagged<ConsString>>::new();
+        (*this).root = Tagged::new();
         Self::reset(this, cons_string, offset);
     }
 
@@ -774,7 +786,7 @@ impl ConsStringIterator {
     pub unsafe fn next(this: *mut Self, offset_out: *mut u32) -> Tagged<String> {
         *offset_out = 0;
         if (*this).depth == 0 {
-            return <Tagged<String>>::new();
+            return Tagged::new();
         }
         Self::continue_(this, offset_out)
     }
@@ -815,7 +827,7 @@ impl SharedStringAccessGuardIfNeeded {
     pub unsafe fn construct(this: *mut Self, local_isolate: *mut LocalIsolate) {
         (*this).mutex_guard = OptionalMutexGuard::new();
         if Self::is_needed(local_isolate) {
-            OptionalMutexGuard::emplace::<Mutex>(
+            OptionalMutexGuard::emplace_with_arg(
                 &raw mut (*this).mutex_guard,
                 &mut LocalIsolate::internalized_string_access(local_isolate),
             );
@@ -828,7 +840,7 @@ impl SharedStringAccessGuardIfNeeded {
         (*this).mutex_guard = OptionalMutexGuard::new();
         let isolate = Self::get_isolate_if_needed(str_);
         if !isolate.is_null() {
-            OptionalMutexGuard::emplace::<Mutex>(
+            OptionalMutexGuard::emplace_with_arg(
                 &raw mut (*this).mutex_guard,
                 &mut Isolate::internalized_string_access(isolate),
             );
@@ -839,7 +851,7 @@ impl SharedStringAccessGuardIfNeeded {
     pub unsafe fn construct_with_str(this: *mut Self, str_: Tagged<String>, local_isolate: *mut LocalIsolate) {
         (*this).mutex_guard = OptionalMutexGuard::new();
         if Self::is_needed_string(str_, local_isolate) {
-            OptionalMutexGuard::emplace::<Mutex>(
+            OptionalMutexGuard::emplace_with_arg(
                 &raw mut (*this).mutex_guard,
                 &mut LocalIsolate::internalized_string_access(local_isolate),
             );
@@ -861,6 +873,7 @@ impl SharedStringAccessGuardIfNeeded {
             if current.is_null() {
                 // GC worker threads may access the string content but do not have a
                 // LocalHeap.
+                rt::dcheck!(matches!(Heap::gc_state(Isolate::heap_mut(Isolate::Current())), HeapState::MARK_COMPACT));
                 return false;
             } else if LocalHeap::is_main_thread(current) {
                 // Don't acquire the lock for the main thread.
@@ -889,14 +902,16 @@ impl SharedStringAccessGuardIfNeeded {
     #[inline]
     pub unsafe fn get_isolate_if_needed(str_: Tagged<String>) -> *mut Isolate {
         if !Self::is_needed_string_bool(str_, true) {
-            return std::ptr::null_mut::<Isolate>();
+            return ptr::null_mut();
         }
+        rt::dcheck!(!ReadOnlyHeap::contains_heap_object(str_.base));
         let mut isolate = Isolate::Current();
         // For strings in the shared space we need the shared space isolate instead
         // of the current isolate.
         if HeapLayout::in_writable_shared_space(str_.base) {
             isolate = Isolate::shared_space_isolate(isolate);
         }
+        rt::dcheck!(Isolate::heap_mut(isolate) == Heap::from_writable_heap_object(str_.base));
         isolate
     }
 }
@@ -912,17 +927,17 @@ impl String {
 
     #[inline]
     pub unsafe fn length_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> u32 {
-        AsAtomic32::acquire_load_const::<u32>(&raw const (*this).length)
+        AsAtomic32::acquire_load_const(&raw const (*this).length)
     }
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: u32) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
     }
 
     #[inline]
     pub unsafe fn set_length_with_release_store_tag(this: *mut Self, value: u32, p2: ReleaseStoreTag) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
     }
 }
 
@@ -933,6 +948,10 @@ impl StringShape {
     }
 
     #[inline(always)]
+    // DCHECK(Is<Map>(map));
+    // DCHECK(HeapLayout::in_read_only_space(map));
+    // DCHECK(InstanceTypeChecker::IsString(map));
+    // DCHECK(InstanceTypeChecker::IsString(map_or_type()));
     pub unsafe fn from_map(map: Tagged<Map>) -> Self { Self { map } }
 
     #[inline]
@@ -945,6 +964,7 @@ impl StringShape {
     pub unsafe fn is_two_byte(self) -> bool { is_two_byte_string_map(self.map_or_type()) }
 
     #[inline(always)]
+    // DCHECK(valid());
     pub unsafe fn is_internalized(self) -> bool { is_internalized_string_map(self.map_or_type()) }
 
     #[inline(always)]
@@ -990,10 +1010,10 @@ pub unsafe fn try_report_unreachable(string: Tagged<String>, map: Tagged<Map>) -
         c"invalid string dispatch".as_ptr(),
         HeapObject::ptr(string.arrow() as *const HeapObject) as *mut rt::c_void,
         HeapObject::ptr(map.arrow() as *const HeapObject) as *mut rt::c_void,
-        std::ptr::null_mut::<rt::c_void>(),
-        std::ptr::null_mut::<rt::c_void>(),
-        std::ptr::null_mut::<rt::c_void>(),
-        std::ptr::null_mut::<rt::c_void>(),
+        ptr::null_mut(),
+        ptr::null_mut(),
+        ptr::null_mut(),
+        ptr::null_mut(),
     )
 }
 
@@ -1018,60 +1038,42 @@ impl StringShape {
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
         let map = V8HeapCompressionScheme::compress_object((*this).map.base.base.ptr());
         if map <= UniqueMapRangeOfStringType::SEQ_STRING.second {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
-                return GetImplClosure::call::<SeqOneByteString, u8>(
-                    dispatcher,
-                    unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
-                ) as i32;
+                return GetImplClosure::call(dispatcher, unchecked_cast_2::<_, Tagged<SeqOneByteString>>(string))
+                    as i32;
             } else {
-                return GetImplClosure::call::<SeqTwoByteString, u16>(
-                    dispatcher,
-                    unchecked_cast_2::<String, Tagged<SeqTwoByteString>>(string),
-                ) as i32;
+                return GetImplClosure::call(dispatcher, unchecked_cast_2::<_, Tagged<SeqTwoByteString>>(string))
+                    as i32;
             }
         }
         if map <= UniqueMapRangeOfStringType::EXTERNAL_STRING.second {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
-                return GetImplClosure::call::<ExternalOneByteString, u8>(
-                    dispatcher,
-                    unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
-                ) as i32;
+                return GetImplClosure::call(dispatcher, unchecked_cast_2::<_, Tagged<ExternalOneByteString>>(string))
+                    as i32;
             } else {
-                return GetImplClosure::call::<ExternalTwoByteString, u16>(
-                    dispatcher,
-                    unchecked_cast_2::<String, Tagged<ExternalTwoByteString>>(string),
-                ) as i32;
+                return GetImplClosure::call(dispatcher, unchecked_cast_2::<_, Tagged<ExternalTwoByteString>>(string))
+                    as i32;
             }
         }
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
-            return GetImplClosure::call::<ConsString, u16>(
-                dispatcher,
-                unchecked_cast_2::<String, Tagged<ConsString>>(string),
-            ) as i32;
+            return GetImplClosure::call(dispatcher, unchecked_cast_2::<_, Tagged<ConsString>>(string)) as i32;
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
-            return GetImplClosure::call::<SlicedString, u16>(
-                dispatcher,
-                unchecked_cast_2::<String, Tagged<SlicedString>>(string),
-            ) as i32;
+            return GetImplClosure::call(dispatcher, unchecked_cast_2::<_, Tagged<SlicedString>>(string)) as i32;
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
-            return GetImplClosure::call::<ThinString, u16>(
-                dispatcher,
-                unchecked_cast_2::<String, Tagged<ThinString>>(string),
-            ) as i32;
+            return GetImplClosure::call(dispatcher, unchecked_cast_2::<_, Tagged<ThinString>>(string)) as i32;
         }
         if !try_report_unreachable(string, (*this).map) {
-            return GetImplClosure::call::<SeqOneByteString, u8>(
+            return GetImplClosure::call(
                 dispatcher,
-                unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                    get_read_only_roots().empty_string(),
-                ),
+                unchecked_cast_read_only::<_, Tagged<SeqOneByteString>>(get_read_only_roots().empty_string()),
             ) as i32;
         }
         unreachable!()
@@ -1092,7 +1094,7 @@ impl StringShape {
         >,
     ) -> FastJsonStringifierResult
     where
-        OutBuffer<T>: Extend + AppendCharacter<i8>,
+        OutBuffer<T>: AppendCharacter<i8>,
         *mut T: CopyChars<u8>,
         FastJsonStringifierSerializeJSPrimitiveWrapperClosure<T>: CallWithStr,
         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T>: CallWithStrExternalTwoByteString,
@@ -1101,6 +1103,7 @@ impl StringShape {
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1109,14 +1112,14 @@ impl StringShape {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
                 return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3::<T>::call(
                     dispatcher as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<T>,
-                    unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
                 return <FastJsonStringifierSerializeJSPrimitiveWrapperClosure<T> as CallWithStr>::call(
                     (dispatcher as *const u8)
                         .add(size_of::<FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<T>>())
                         as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure<T>,
-                    unchecked_cast_2::<String, Tagged<SeqTwoByteString>>(string),
+                    unchecked_cast_2::<_, Tagged<SeqTwoByteString>>(string),
                 );
             }
         }
@@ -1125,36 +1128,34 @@ impl StringShape {
                 return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4::<T>::call(
                     (dispatcher as *const u8).add(32)
                         as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<T>,
-                    unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
-                return <FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T> as CallWithStrExternalTwoByteString>::call((dispatcher as *const u8).add(48) as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T>, unchecked_cast_2::<String, Tagged<ExternalTwoByteString>>(string));
+                return <FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T> as CallWithStrExternalTwoByteString>::call((dispatcher as *const u8).add(48) as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T>, unchecked_cast_2::<_, Tagged<ExternalTwoByteString>>(string));
             }
         }
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
-            return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6::<T>::call(
+            return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6::call(
                 dispatcher as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<T>,
-                unchecked_cast_2::<String, Tagged<ConsString>>(string),
+                unchecked_cast_2(string),
             );
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
-            return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7::<T>::call(
+            return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7::call(
                 dispatcher as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<T>,
-                unchecked_cast_2::<String, Tagged<SlicedString>>(string),
+                unchecked_cast_2(string),
             );
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
-            return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5::<T>::call(
+            return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5::call(
                 (dispatcher as *const u8).add(64) as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<T>,
-                unchecked_cast_2::<String, Tagged<ThinString>>(string),
+                unchecked_cast_2(string),
             );
         }
         if !try_report_unreachable(string, (*this).map) {
             return FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3::<T>::call(
                 dispatcher as *const FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<T>,
-                unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                    get_read_only_roots().empty_string(),
-                ),
+                unchecked_cast_read_only(get_read_only_roots().empty_string()),
             );
         }
         unreachable!()
@@ -1175,70 +1176,73 @@ impl StringShape {
         >,
     ) -> optional<Tagged<ConsString>>
     where
-        StringVisitFlatClosure<T, U>: CallWithS,
-        StringVisitFlatClosure_2<T, U>: CallWithSSeqTwoByteString,
-        StringVisitFlatClosure_3<T, U>: CallWithSExternalOneByteString,
-        StringVisitFlatClosure_4<T, U>: CallWithSExternalTwoByteString,
+        StringVisitFlatClosure<T, U>: CallWithValue,
+        StringVisitFlatClosure_2<T, U>: CallWithValueSeqTwoByteString,
+        StringVisitFlatClosure_3<T, U>: CallWithValueExternalOneByteString,
+        StringVisitFlatClosure_4<T, U>: CallWithValueExternalTwoByteString,
     {
         // Figure out a common return type from the possible dispatcher overloads.
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
         let map = V8HeapCompressionScheme::compress_object((*this).map.base.base.ptr());
         if map <= UniqueMapRangeOfStringType::SEQ_STRING.second {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
-                return optional::from_v(<StringVisitFlatClosure<T, U> as CallWithS>::call(
+                return optional::from_value(<StringVisitFlatClosure<T, U> as CallWithValue>::call(
                     dispatcher as *const StringVisitFlatClosure<T, U>,
-                    unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
+                    unchecked_cast_2::<_, Tagged<SeqOneByteString>>(string),
                 ));
             } else {
-                return optional::from_v(<StringVisitFlatClosure_2<T, U> as CallWithSSeqTwoByteString>::call(
+                return optional::from_value(<StringVisitFlatClosure_2<T, U> as CallWithValueSeqTwoByteString>::call(
                     (dispatcher as *const u8).add(size_of::<StringVisitFlatClosure<T, U>>())
                         as *const StringVisitFlatClosure_2<T, U>,
-                    unchecked_cast_2::<String, Tagged<SeqTwoByteString>>(string),
+                    unchecked_cast_2::<_, Tagged<SeqTwoByteString>>(string),
                 ));
             }
         }
         if map <= UniqueMapRangeOfStringType::EXTERNAL_STRING.second {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
-                return optional::from_v(<StringVisitFlatClosure_3<T, U> as CallWithSExternalOneByteString>::call(
-                    (dispatcher as *const u8).add(96) as *const StringVisitFlatClosure_3<T, U>,
-                    unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
-                ));
+                return optional::from_value(
+                    <StringVisitFlatClosure_3<T, U> as CallWithValueExternalOneByteString>::call(
+                        (dispatcher as *const u8).add(96) as *const StringVisitFlatClosure_3<T, U>,
+                        unchecked_cast_2::<_, Tagged<ExternalOneByteString>>(string),
+                    ),
+                );
             } else {
-                return optional::from_v(<StringVisitFlatClosure_4<T, U> as CallWithSExternalTwoByteString>::call(
-                    (dispatcher as *const u8).add(128) as *const StringVisitFlatClosure_4<T, U>,
-                    unchecked_cast_2::<String, Tagged<ExternalTwoByteString>>(string),
-                ));
+                return optional::from_value(
+                    <StringVisitFlatClosure_4<T, U> as CallWithValueExternalTwoByteString>::call(
+                        (dispatcher as *const u8).add(128) as *const StringVisitFlatClosure_4<T, U>,
+                        unchecked_cast_2::<_, Tagged<ExternalTwoByteString>>(string),
+                    ),
+                );
             }
         }
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
-            return optional::from_v(StringVisitFlatClosure_7::<T>::call(
+            return optional::from_value(StringVisitFlatClosure_7::call(
                 dispatcher as *const StringVisitFlatClosure_7<T>,
-                unchecked_cast_2::<String, Tagged<ConsString>>(string),
+                unchecked_cast_2(string),
             ));
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
-            return optional::from_nullopt_t(StringVisitFlatClosure_5::<T>::call(
+            return optional::from_nullopt_t(StringVisitFlatClosure_5::call(
                 (dispatcher as *const u8).add(160) as *const StringVisitFlatClosure_5<T>,
-                unchecked_cast_2::<String, Tagged<SlicedString>>(string),
+                unchecked_cast_2(string),
             ));
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
-            return optional::from_nullopt_t(StringVisitFlatClosure_6::<T>::call(
+            return optional::from_nullopt_t(StringVisitFlatClosure_6::call(
                 (dispatcher as *const u8).add(176) as *const StringVisitFlatClosure_6<T>,
-                unchecked_cast_2::<String, Tagged<ThinString>>(string),
+                unchecked_cast_2(string),
             ));
         }
         if !try_report_unreachable(string, (*this).map) {
-            return optional::from_v(<StringVisitFlatClosure<T, U> as CallWithS>::call(
+            return optional::from_value(<StringVisitFlatClosure<T, U> as CallWithValue>::call(
                 dispatcher as *const StringVisitFlatClosure<T, U>,
-                unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                    get_read_only_roots().empty_string(),
-                ),
+                unchecked_cast_read_only::<_, Tagged<SeqOneByteString>>(get_read_only_roots().empty_string()),
             ));
         }
         unreachable!()
@@ -1266,61 +1270,60 @@ impl StringShape {
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
         let map = V8HeapCompressionScheme::compress_object((*this).map.base.base.ptr());
         if map <= UniqueMapRangeOfStringType::SEQ_STRING.second {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
-                return optional::from_v(StringIsEqualToImplClosure::<N, T>::call(
+                return optional::from_value(StringIsEqualToImplClosure::<N, T>::call(
                     dispatcher as *const StringIsEqualToImplClosure<N, T>,
-                    unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
+                    unchecked_cast_2(string),
                 ));
             } else {
-                return optional::from_v(StringIsEqualToImplClosure_2::<N, T>::call(
+                return optional::from_value(StringIsEqualToImplClosure_2::<N, T>::call(
                     (dispatcher as *const u8).add(size_of::<StringIsEqualToImplClosure<N, T>>())
                         as *const StringIsEqualToImplClosure_2<N, T>,
-                    unchecked_cast_2::<String, Tagged<SeqTwoByteString>>(string),
+                    unchecked_cast_2(string),
                 ));
             }
         }
         if map <= UniqueMapRangeOfStringType::EXTERNAL_STRING.second {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
-                return optional::from_v(StringIsEqualToImplClosure_3::<N, T>::call(
+                return optional::from_value(StringIsEqualToImplClosure_3::<N, T>::call(
                     (dispatcher as *const u8).add(80) as *const StringIsEqualToImplClosure_3<N, T>,
-                    unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
+                    unchecked_cast_2(string),
                 ));
             } else {
-                return optional::from_v(StringIsEqualToImplClosure_4::<N, T>::call(
+                return optional::from_value(StringIsEqualToImplClosure_4::<N, T>::call(
                     (dispatcher as *const u8).add(104) as *const StringIsEqualToImplClosure_4<N, T>,
-                    unchecked_cast_2::<String, Tagged<ExternalTwoByteString>>(string),
+                    unchecked_cast_2(string),
                 ));
             }
         }
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
-            return optional::from_v(StringIsEqualToImplClosure_6::<N, T>::call(
+            return optional::from_value(StringIsEqualToImplClosure_6::<N, T>::call(
                 (dispatcher as *const u8).add(144) as *const StringIsEqualToImplClosure_6<N, T>,
-                unchecked_cast_2::<String, Tagged<ConsString>>(string),
+                unchecked_cast_2(string),
             ));
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
-            return optional::<bool>::from_nullopt_t_bool(StringIsEqualToImplClosure_5::<N, T>::call(
+            return optional::<bool>::from_nullopt_t_bool(StringIsEqualToImplClosure_5::call(
                 (dispatcher as *const u8).add(128) as *const StringIsEqualToImplClosure_5<N, T>,
-                unchecked_cast_2::<String, Tagged<SlicedString>>(string),
+                unchecked_cast_2(string),
             ));
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
-            return optional::<bool>::from_nullopt_t_bool(StringIsEqualToImplClosure_7::<N, T>::call(
+            return optional::<bool>::from_nullopt_t_bool(StringIsEqualToImplClosure_7::call(
                 (dispatcher as *const u8).add(160) as *const StringIsEqualToImplClosure_7<N, T>,
-                unchecked_cast_2::<String, Tagged<ThinString>>(string),
+                unchecked_cast_2(string),
             ));
         }
         if !try_report_unreachable(string, (*this).map) {
-            return optional::from_v(StringIsEqualToImplClosure::<N, T>::call(
+            return optional::from_value(StringIsEqualToImplClosure::<N, T>::call(
                 dispatcher as *const StringIsEqualToImplClosure<N, T>,
-                unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                    get_read_only_roots().empty_string(),
-                ),
+                unchecked_cast_read_only(get_read_only_roots().empty_string()),
             ));
         }
         unreachable!()
@@ -1348,6 +1351,7 @@ impl StringShape {
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1356,13 +1360,13 @@ impl StringShape {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
                 return StringWriteToFlatClosure_2::<T>::call(
                     dispatcher as *const StringWriteToFlatClosure_2<T>,
-                    unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
                 return StringWriteToFlatClosure_3::<T>::call(
                     (dispatcher as *const u8).add(size_of::<StringWriteToFlatClosure_2<T>>())
                         as *const StringWriteToFlatClosure_3<T>,
-                    unchecked_cast_2::<String, Tagged<SeqTwoByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             }
         }
@@ -1370,39 +1374,37 @@ impl StringShape {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
                 return StringWriteToFlatClosure_4::<T>::call(
                     (dispatcher as *const u8).add(80) as *const StringWriteToFlatClosure_4<T>,
-                    unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
                 return StringWriteToFlatClosure_5::<T>::call(
                     (dispatcher as *const u8).add(104) as *const StringWriteToFlatClosure_5<T>,
-                    unchecked_cast_2::<String, Tagged<ExternalTwoByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             }
         }
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
             return <StringWriteToFlatClosure<T> as Call>::call(
                 (dispatcher as *const u8).add(128) as *const StringWriteToFlatClosure<T>,
-                unchecked_cast_2::<String, Tagged<ConsString>>(string),
+                unchecked_cast_2::<_, Tagged<ConsString>>(string),
             );
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
-            return StringWriteToFlatClosure_6::<T>::call(
+            return StringWriteToFlatClosure_6::call(
                 (dispatcher as *const u8).add(176) as *const StringWriteToFlatClosure_6<T>,
-                unchecked_cast_2::<String, Tagged<SlicedString>>(string),
+                unchecked_cast_2(string),
             );
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
-            return StringWriteToFlatClosure_7::<T>::call(
+            return StringWriteToFlatClosure_7::call(
                 (dispatcher as *const u8).add(192) as *const StringWriteToFlatClosure_7<T>,
-                unchecked_cast_2::<String, Tagged<ThinString>>(string),
+                unchecked_cast_2(string),
             );
         }
         if !try_report_unreachable(string, (*this).map) {
             return StringWriteToFlatClosure_2::<T>::call(
                 dispatcher as *const StringWriteToFlatClosure_2<T>,
-                unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                    get_read_only_roots().empty_string(),
-                ),
+                unchecked_cast_read_only(get_read_only_roots().empty_string()),
             );
         }
         unreachable!()
@@ -1429,6 +1431,7 @@ impl StringShape {
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1437,13 +1440,13 @@ impl StringShape {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
                 return WriteNonConsToFlat2Closure::<T>::call(
                     dispatcher as *const WriteNonConsToFlat2Closure<T>,
-                    unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
                 return WriteNonConsToFlat2Closure_2::<T>::call(
                     (dispatcher as *const u8).add(size_of::<WriteNonConsToFlat2Closure<T>>())
                         as *const WriteNonConsToFlat2Closure_2<T>,
-                    unchecked_cast_2::<String, Tagged<SeqTwoByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             }
         }
@@ -1451,39 +1454,37 @@ impl StringShape {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
                 return WriteNonConsToFlat2Closure_3::<T>::call(
                     (dispatcher as *const u8).add(80) as *const WriteNonConsToFlat2Closure_3<T>,
-                    unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
                 return WriteNonConsToFlat2Closure_4::<T>::call(
                     (dispatcher as *const u8).add(104) as *const WriteNonConsToFlat2Closure_4<T>,
-                    unchecked_cast_2::<String, Tagged<ExternalTwoByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             }
         }
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
-            return WriteNonConsToFlat2Closure_7::<T>::call(
+            return WriteNonConsToFlat2Closure_7::call(
                 dispatcher as *const WriteNonConsToFlat2Closure_7<T>,
-                unchecked_cast_2::<String, Tagged<ConsString>>(string),
+                unchecked_cast_2(string),
             );
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
             return WriteNonConsToFlat2Closure_5::<T>::call(
                 (dispatcher as *const u8).add(128) as *const WriteNonConsToFlat2Closure_5<T>,
-                unchecked_cast_2::<String, Tagged<SlicedString>>(string),
+                unchecked_cast_2(string),
             );
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
             return WriteNonConsToFlat2Closure_6::<T>::call(
                 (dispatcher as *const u8).add(168) as *const WriteNonConsToFlat2Closure_6<T>,
-                unchecked_cast_2::<String, Tagged<ThinString>>(string),
+                unchecked_cast_2(string),
             );
         }
         if !try_report_unreachable(string, (*this).map) {
             return WriteNonConsToFlat2Closure::<T>::call(
                 dispatcher as *const WriteNonConsToFlat2Closure<T>,
-                unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                    get_read_only_roots().empty_string(),
-                ),
+                unchecked_cast_read_only(get_read_only_roots().empty_string()),
             );
         }
         unreachable!()
@@ -1499,23 +1500,18 @@ impl StringShape {
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
         let map = V8HeapCompressionScheme::compress_object((*this).map.base.base.ptr());
         if map <= UniqueMapRangeOfStringType::SEQ_STRING.second {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
-                return IsFastKeyClosure::call(
-                    dispatcher as *const IsFastKeyClosure,
-                    unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
-                );
+                return IsFastKeyClosure::call(dispatcher as *const IsFastKeyClosure, unchecked_cast_2(string));
             } else {
                 return IsFastKeyClosure_2::call(
                     dispatcher as *const IsFastKeyClosure_2,
-                    <Tagged<String>>::from_tagged::<SeqTwoByteString>(unchecked_cast_2::<
-                        String,
-                        Tagged<SeqTwoByteString>,
-                    >(string)),
+                    Tagged::from_tagged(unchecked_cast_2::<_, Tagged<SeqTwoByteString>>(string)),
                 );
             }
         }
@@ -1523,42 +1519,37 @@ impl StringShape {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
                 return IsFastKeyClosure_3::call(
                     rt::base_after::<IsFastKeyClosure, _, _>(dispatcher),
-                    unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
                 return IsFastKeyClosure_2::call(
                     dispatcher as *const IsFastKeyClosure_2,
-                    <Tagged<String>>::from_tagged::<ExternalTwoByteString>(unchecked_cast_2::<
-                        String,
-                        Tagged<ExternalTwoByteString>,
-                    >(string)),
+                    Tagged::from_tagged(unchecked_cast_2::<_, Tagged<ExternalTwoByteString>>(string)),
                 );
             }
         }
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
             return IsFastKeyClosure_2::call(
                 dispatcher as *const IsFastKeyClosure_2,
-                <Tagged<String>>::from_tagged::<ConsString>(unchecked_cast_2::<String, Tagged<ConsString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<ConsString>>(string)),
             );
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
             return IsFastKeyClosure_2::call(
                 dispatcher as *const IsFastKeyClosure_2,
-                <Tagged<String>>::from_tagged::<SlicedString>(unchecked_cast_2::<String, Tagged<SlicedString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<SlicedString>>(string)),
             );
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
             return IsFastKeyClosure_2::call(
                 dispatcher as *const IsFastKeyClosure_2,
-                <Tagged<String>>::from_tagged::<ThinString>(unchecked_cast_2::<String, Tagged<ThinString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<ThinString>>(string)),
             );
         }
         if !try_report_unreachable(string, (*this).map) {
             return IsFastKeyClosure::call(
                 dispatcher as *const IsFastKeyClosure,
-                unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                    get_read_only_roots().empty_string(),
-                ),
+                unchecked_cast_read_only(get_read_only_roots().empty_string()),
             );
         }
         unreachable!()
@@ -1575,6 +1566,7 @@ impl StringShape {
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1586,9 +1578,9 @@ impl StringShape {
                     StringTryGetFlatContentFromDirectStringClosure::call(
                         &raw mut t,
                         dispatcher as *const StringTryGetFlatContentFromDirectStringClosure,
-                        unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
+                        unchecked_cast_2(string),
                     );
-                    OptionalFlatContent::from_v_flat_content(&raw mut t)
+                    OptionalFlatContent::from_value_flat_content(&raw mut t)
                 };
                 return;
             } else {
@@ -1598,9 +1590,9 @@ impl StringShape {
                         &raw mut t,
                         (dispatcher as *const u8).add(size_of::<StringTryGetFlatContentFromDirectStringClosure>())
                             as *const StringTryGetFlatContentFromDirectStringClosure_3,
-                        unchecked_cast_2::<String, Tagged<SeqTwoByteString>>(string),
+                        unchecked_cast_2(string),
                     );
-                    OptionalFlatContent::from_v_flat_content(&raw mut t)
+                    OptionalFlatContent::from_value_flat_content(&raw mut t)
                 };
                 return;
             }
@@ -1612,9 +1604,9 @@ impl StringShape {
                     StringTryGetFlatContentFromDirectStringClosure_4::call(
                         &raw mut t,
                         (dispatcher as *const u8).add(64) as *const StringTryGetFlatContentFromDirectStringClosure_4,
-                        unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
+                        unchecked_cast_2(string),
                     );
-                    OptionalFlatContent::from_v_flat_content(&raw mut t)
+                    OptionalFlatContent::from_value_flat_content(&raw mut t)
                 };
                 return;
             } else {
@@ -1623,9 +1615,9 @@ impl StringShape {
                     StringTryGetFlatContentFromDirectStringClosure_5::call(
                         &raw mut t,
                         (dispatcher as *const u8).add(88) as *const StringTryGetFlatContentFromDirectStringClosure_5,
-                        unchecked_cast_2::<String, Tagged<ExternalTwoByteString>>(string),
+                        unchecked_cast_2(string),
                     );
-                    OptionalFlatContent::from_v_flat_content(&raw mut t)
+                    OptionalFlatContent::from_value_flat_content(&raw mut t)
                 };
                 return;
             }
@@ -1633,21 +1625,21 @@ impl StringShape {
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
             *ret = OptionalFlatContent::from_nullopt_t(StringTryGetFlatContentFromDirectStringClosure_2::call(
                 dispatcher as *const StringTryGetFlatContentFromDirectStringClosure_2,
-                <Tagged<String>>::from_tagged::<ConsString>(unchecked_cast_2::<String, Tagged<ConsString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<ConsString>>(string)),
             ));
             return;
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
             *ret = OptionalFlatContent::from_nullopt_t(StringTryGetFlatContentFromDirectStringClosure_2::call(
                 dispatcher as *const StringTryGetFlatContentFromDirectStringClosure_2,
-                <Tagged<String>>::from_tagged::<SlicedString>(unchecked_cast_2::<String, Tagged<SlicedString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<SlicedString>>(string)),
             ));
             return;
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
             *ret = OptionalFlatContent::from_nullopt_t(StringTryGetFlatContentFromDirectStringClosure_2::call(
                 dispatcher as *const StringTryGetFlatContentFromDirectStringClosure_2,
-                <Tagged<String>>::from_tagged::<ThinString>(unchecked_cast_2::<String, Tagged<ThinString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<ThinString>>(string)),
             ));
             return;
         }
@@ -1657,11 +1649,9 @@ impl StringShape {
                 StringTryGetFlatContentFromDirectStringClosure::call(
                     &raw mut t,
                     dispatcher as *const StringTryGetFlatContentFromDirectStringClosure,
-                    unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                        get_read_only_roots().empty_string(),
-                    ),
+                    unchecked_cast_read_only(get_read_only_roots().empty_string()),
                 );
-                OptionalFlatContent::from_v_flat_content(&raw mut t)
+                OptionalFlatContent::from_value_flat_content(&raw mut t)
             };
             return;
         }
@@ -1678,6 +1668,7 @@ impl StringShape {
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
         // inlined type switch.
+        // DCHECK(IsValidFor(string));
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1686,12 +1677,12 @@ impl StringShape {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
                 return StringAddressOfCharacterAtClosure::call(
                     dispatcher as *const StringAddressOfCharacterAtClosure,
-                    unchecked_cast_2::<String, Tagged<SeqOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
                 return StringAddressOfCharacterAtClosure_3::call(
                     rt::base_after::<StringAddressOfCharacterAtClosure, _, _>(dispatcher),
-                    unchecked_cast_2::<String, Tagged<SeqTwoByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             }
         }
@@ -1699,58 +1690,56 @@ impl StringShape {
             if (map & STRING_MAP_ENCODING_MASK) == ONE_BYTE_STRING_MAP_BIT {
                 return StringAddressOfCharacterAtClosure_4::call(
                     &raw const (*dispatcher).base_closure__,
-                    unchecked_cast_2::<String, Tagged<ExternalOneByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             } else {
                 return StringAddressOfCharacterAtClosure_5::call(
                     &raw const (*dispatcher).base_closure___,
-                    unchecked_cast_2::<String, Tagged<ExternalTwoByteString>>(string),
+                    unchecked_cast_2(string),
                 );
             }
         }
         if map <= UniqueMapRangeOfStringType::CONS_STRING.second {
             return StringAddressOfCharacterAtClosure_2::call(
                 dispatcher as *const StringAddressOfCharacterAtClosure_2,
-                <Tagged<String>>::from_tagged::<ConsString>(unchecked_cast_2::<String, Tagged<ConsString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<ConsString>>(string)),
             );
         }
         if map <= UniqueMapRangeOfStringType::SLICED_STRING.second {
             return StringAddressOfCharacterAtClosure_2::call(
                 dispatcher as *const StringAddressOfCharacterAtClosure_2,
-                <Tagged<String>>::from_tagged::<SlicedString>(unchecked_cast_2::<String, Tagged<SlicedString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<SlicedString>>(string)),
             );
         }
         if map <= UniqueMapRangeOfStringType::THIN_STRING.second {
             return StringAddressOfCharacterAtClosure_2::call(
                 dispatcher as *const StringAddressOfCharacterAtClosure_2,
-                <Tagged<String>>::from_tagged::<ThinString>(unchecked_cast_2::<String, Tagged<ThinString>>(string)),
+                Tagged::from_tagged(unchecked_cast_2::<_, Tagged<ThinString>>(string)),
             );
         }
         if !try_report_unreachable(string, (*this).map) {
             return StringAddressOfCharacterAtClosure::call(
                 dispatcher as *const StringAddressOfCharacterAtClosure,
-                unchecked_cast_read_only::<InternalizedString, Tagged<SeqOneByteString>>(
-                    get_read_only_roots().empty_string(),
-                ),
+                unchecked_cast_read_only(get_read_only_roots().empty_string()),
             );
         }
         unreachable!()
     }
 }
 
-pub trait CallWithS: Sized {
+pub trait CallWithValue: Sized {
     unsafe fn call(this: *const Self, s: Tagged<SeqOneByteString>) -> Tagged<ConsString>;
 }
 
-pub trait CallWithSSeqTwoByteString: Sized {
+pub trait CallWithValueSeqTwoByteString: Sized {
     unsafe fn call(this: *const Self, s: Tagged<SeqTwoByteString>) -> Tagged<ConsString>;
 }
 
-pub trait CallWithSExternalOneByteString: Sized {
+pub trait CallWithValueExternalOneByteString: Sized {
     unsafe fn call(this: *const Self, s: Tagged<ExternalOneByteString>) -> Tagged<ConsString>;
 }
 
-pub trait CallWithSExternalTwoByteString: Sized {
+pub trait CallWithValueExternalTwoByteString: Sized {
     unsafe fn call(this: *const Self, s: Tagged<ExternalTwoByteString>) -> Tagged<ConsString>;
 }
 
@@ -1774,7 +1763,7 @@ impl<T: Copy>
         FastJsonStringifierResult,
     > for StringShape
 where
-    OutBuffer<T>: Extend + AppendCharacter<i8>,
+    OutBuffer<T>: AppendCharacter<i8>,
     *mut T: CopyChars<u8>,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure<T>: CallWithStr,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T>: CallWithStrExternalTwoByteString,
@@ -1813,10 +1802,10 @@ impl<T: Copy, U: Copy>
         optional<Tagged<ConsString>>,
     > for StringShape
 where
-    StringVisitFlatClosure<T, U>: CallWithS,
-    StringVisitFlatClosure_2<T, U>: CallWithSSeqTwoByteString,
-    StringVisitFlatClosure_3<T, U>: CallWithSExternalOneByteString,
-    StringVisitFlatClosure_4<T, U>: CallWithSExternalTwoByteString,
+    StringVisitFlatClosure<T, U>: CallWithValue,
+    StringVisitFlatClosure_2<T, U>: CallWithValueSeqTwoByteString,
+    StringVisitFlatClosure_3<T, U>: CallWithValueExternalOneByteString,
+    StringVisitFlatClosure_4<T, U>: CallWithValueExternalTwoByteString,
 {
     #[inline(always)]
     unsafe fn dispatch_to_specific_type(
@@ -1957,8 +1946,8 @@ impl String {
         StringShape: DispatchToSpecificType<TDispatcher, T>,
     {
         <StringShape as DispatchToSpecificType<TDispatcher, T>>::dispatch_to_specific_type(
-            &StringShape::new(<Tagged<Self>>::from_ptr(this)),
-            <Tagged<Self>>::from_ptr(this),
+            &StringShape::new(Tagged::from_ptr(this)),
+            Tagged::from_ptr(this),
             dispatcher,
         )
     }
@@ -1969,7 +1958,7 @@ impl String {
     /// The Isolate is passed as "evidence" that this call is on the main thread,
     /// and to distinguish from the LocalIsolate overload.
     #[inline]
-    pub unsafe fn is_equal_to_with_isolate<Char: Copy, const EQ_TYPE: i32>(
+    pub unsafe fn is_equal_to_with_isolate<const EQ_TYPE: i32, Char: Copy>(
         this: *const Self,
         str_: ConstVector<Char>,
         isolate: *mut Isolate,
@@ -1978,9 +1967,10 @@ impl String {
         *const u8: CompareCharsEqual<Char>,
         *const u16: CompareCharsEqual<Char>,
     {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(this));
         rt::temp!(t, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::not_needed(t.p());
-        Self::is_equal_to_impl::<Char, EQ_TYPE>(this, str_, t.live())
+        Self::is_equal_to_impl::<EQ_TYPE, _>(this, str_, t.live())
     }
 
     /// Check if this string matches the given vector of characters, either as a
@@ -1989,20 +1979,21 @@ impl String {
     /// This is main-thread only, like the Isolate* overload, but additionally
     /// computes the PtrComprCageBase for is_equal_to_impl.
     #[inline]
-    pub unsafe fn is_equal_to<Char: Copy, const EQ_TYPE: i32>(this: *const Self, str_: ConstVector<Char>) -> bool
+    pub unsafe fn is_equal_to<const EQ_TYPE: i32, Char: Copy>(this: *const Self, str_: ConstVector<Char>) -> bool
     where
         *const u8: CompareCharsEqual<Char>,
         *const u16: CompareCharsEqual<Char>,
     {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(this));
         rt::temp!(t, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::not_needed(t.p());
-        Self::is_equal_to_impl::<Char, EQ_TYPE>(this, str_, t.live())
+        Self::is_equal_to_impl::<EQ_TYPE, _>(this, str_, t.live())
     }
 
     /// Convenience method for the above using std::string_view instead.
     #[inline]
     pub unsafe fn is_equal_to_string_view<const EQ_TYPE: i32>(this: *const Self, str_: string_view) -> bool {
-        Self::is_equal_to::<i8, EQ_TYPE>(this, ConstVector::<i8>::with_data(str_.data(), str_.size()))
+        Self::is_equal_to::<EQ_TYPE, _>(this, ConstVector::with_data(str_.data(), str_.size()))
     }
 
     /// Check if this string matches the given vector of characters, either as a
@@ -2011,7 +2002,7 @@ impl String {
     /// The LocalIsolate is passed to provide access to the string access lock,
     /// which is taken when reading the string's contents on a background thread.
     #[inline]
-    pub unsafe fn is_equal_to_with_isolate_local_isolate<Char: Copy, const EQ_TYPE: i32>(
+    pub unsafe fn is_equal_to_with_isolate_local_isolate<const EQ_TYPE: i32, Char: Copy>(
         this: *const Self,
         str_: ConstVector<Char>,
         isolate: *mut LocalIsolate,
@@ -2021,12 +2012,12 @@ impl String {
         *const u16: CompareCharsEqual<Char>,
     {
         rt::object!(access_guard = SharedStringAccessGuardIfNeeded::construct(isolate));
-        Self::is_equal_to_impl::<Char, EQ_TYPE>(this, str_, access_guard)
+        Self::is_equal_to_impl::<EQ_TYPE, _>(this, str_, access_guard)
     }
 
     /// Implementation of the IsEqualTo() public methods. Do not use directly.
     #[inline(always)]
-    pub unsafe fn is_equal_to_impl<Char: Copy, const EQ_TYPE: i32>(
+    pub unsafe fn is_equal_to_impl<const EQ_TYPE: i32, Char: Copy>(
         this: *const Self,
         mut str_: ConstVector<Char>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
@@ -2047,11 +2038,12 @@ impl String {
                     return false;
                 }
             }
+            // DCHECK_EQ(length(), len);
             EqualityType::NoLengthCheck => {}
         }
         let mut no_gc = DisallowGarbageCollection::new();
         let mut slice_offset: u32 = 0;
-        let mut string = <Tagged<Self>>::from_ptr(this);
+        let mut string = Tagged::from_ptr(this);
         let mut data = str_.data();
         loop {
             let mut ret_: optional<bool> = {
@@ -2076,17 +2068,9 @@ impl String {
                         StringIsEqualToImplClosure_6<EQ_TYPE, Char>,
                         StringIsEqualToImplClosure_7<EQ_TYPE, Char>,
                     >,
-                    optional<bool>,
+                    _,
                 >(string.arrow(), {
-                    Overload_2::<
-                        StringIsEqualToImplClosure<EQ_TYPE, Char>,
-                        StringIsEqualToImplClosure_2<EQ_TYPE, Char>,
-                        StringIsEqualToImplClosure_3<EQ_TYPE, Char>,
-                        StringIsEqualToImplClosure_4<EQ_TYPE, Char>,
-                        StringIsEqualToImplClosure_5<EQ_TYPE, Char>,
-                        StringIsEqualToImplClosure_6<EQ_TYPE, Char>,
-                        StringIsEqualToImplClosure_7<EQ_TYPE, Char>,
-                    >::construct(
+                    Overload_2::construct(
                         &raw mut t,
                         StringIsEqualToImplClosure::<EQ_TYPE, Char> {
                             no_gc: &raw mut no_gc,
@@ -2115,19 +2099,16 @@ impl String {
                         StringIsEqualToImplClosure_5::<EQ_TYPE, Char> {
                             slice_offset: &raw mut slice_offset,
                             string: &raw mut string,
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                         StringIsEqualToImplClosure_6::<EQ_TYPE, Char> { str_: &raw mut str_, access_guard },
-                        StringIsEqualToImplClosure_7::<EQ_TYPE, Char> {
-                            string: &raw mut string,
-                            _of: std::marker::PhantomData,
-                        },
+                        StringIsEqualToImplClosure_7::<EQ_TYPE, Char> { string: &raw mut string, _of: PhantomData },
                     );
                     &raw mut t
                 })
             };
             if ret_.to_bool() {
-                return *optional::<bool>::value_mut(&raw mut ret_);
+                return *optional::value_mut(&raw mut ret_);
             }
         }
     }
@@ -2145,9 +2126,10 @@ impl String {
     {
         // Already checked the len in is_equal_to_impl. Check GE rather than EQ in case
         // this is a prefix check.
+        // DCHECK_GE(string->length(), str.size());
         rt::local!(
             iter = ConsStringIterator::construct_with_cons_string(
-                cast::<Tagged<ConsString>, Tagged<ConsString>, ConsString, ConsString>(string),
+                cast::<ConsString, ConsString, _, Tagged<ConsString>>(string),
                 0
             )
         );
@@ -2157,23 +2139,26 @@ impl String {
         while !segment.base.is_null() {
             // We create the iterator without an offset, so we should never have a
             // per-segment offset.
+            // DCHECK_EQ(offset, 0);
             // Compare the individual segment against the appropriate subvector of the
             // remaining string.
             let len = (Self::length(segment.arrow()) as usize).min(remaining_str.size());
             let sub_str = remaining_str.sub_vector(0, len);
-            if !Self::is_equal_to_impl::<Char, { EqualityType::NoLengthCheck as i32 }>(
+            if !Self::is_equal_to_impl::<{ EqualityType::NoLengthCheck as i32 }, _>(
                 segment.arrow(),
                 sub_str,
                 access_guard,
             ) {
                 return false;
             }
-            ConstVector::<Char>::add_assign(&raw mut remaining_str, len);
+            ConstVector::add_assign(&raw mut remaining_str, len);
             if remaining_str.empty() {
                 break;
             }
             segment = ConsStringIterator::next(iter, &raw mut offset);
         }
+        // DCHECK_EQ(remaining_str.data(), str.end());
+        // DCHECK_EQ(remaining_str.size(), 0);
         true
     }
 
@@ -2190,7 +2175,7 @@ impl String {
     {
         Self::get_direct_string_chars_string_shape::<Char, T, U>(
             this,
-            StringShape::new(<Tagged<Self>>::from_ptr(this)),
+            StringShape::new(Tagged::from_ptr(this)),
             *no_gc,
             access_guard,
         )
@@ -2209,17 +2194,125 @@ impl String {
         T: json_stringifier::GetChars<Char>,
         U: GetChars<Char>,
     {
+        // DCHECK(shape.IsValidFor(this));
+        // DCHECK(shape.is_direct());
         if shape.is_external() {
             <T as json_stringifier::GetChars<Char>>::get_chars(
-                cast_ptr::<Self, T, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                cast_ptr::<T, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
             )
         } else {
             <U as GetChars<Char>>::get_chars(
-                cast_ptr::<Self, U, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                cast_ptr::<U, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
                 no_gc,
                 access_guard,
             )
         }
+    }
+
+    // Flattens the string.  Checks first inline to see if it is
+    // necessary. The given `string` is in-place flattened, i.e. both
+    //
+    //   `t = String::flatten(s); s->is_flat()` and
+    //   `t = String::flatten(s); t->is_flat()`
+    //
+    // hold. `t` may be an unwrapped but semantically equivalent component of `s`.
+    //
+    // Non-flat ConsStrings are physically flattened by allocating a sequential
+    // string with the same data as the given string. The input `string` is
+    // mutated to a degenerate form, where the first component is the new
+    // sequential string and the second component is the empty string.  This form
+    // is considered flat, i.e. the string is in-place flattened.
+    //
+    // Degenerate cons strings are handled specially by the garbage
+    // collector (see is_shortcut_candidate).
+
+    /// Note that regexp_exec_internal currently relies on this to in-place flatten
+    /// the input `string`.
+    #[inline(always)]
+    pub unsafe fn flatten_isolate_cons_string<T: Copy, U: Copy>(
+        isolate: *mut Isolate,
+        string: T,
+        allocation: AllocationType,
+    ) -> U
+    where
+        T: Deref<Tagged<ConsString>> + UncheckedCast<T, ConsString, ConsString>,
+        U: api::New<T, ConsString> + compiler::New<Tagged<Self>, *mut Isolate>,
+        Self: SlowFlatten<T, U>,
+    {
+        let mut s = <Tagged<Self>>::from_tagged(<T as Deref<Tagged<ConsString>>>::deref(string));
+        let mut shape = StringShape::new(s);
+        // Shortcut already-flat strings.
+        if shape.is_direct() {
+            return <U as api::New<T, ConsString>>::new(string);
+        }
+        if shape.is_cons() {
+            // DCHECK(!HeapLayout::in_any_shared_space(s));
+            let cons = cast::<ConsString, Self, Tagged<Self>, Tagged<ConsString>>(s);
+            if !ConsString::is_flat(cons.arrow()) {
+                // DCHECK_EQ(*string, s);
+                let result = <Self as SlowFlatten<T, U>>::slow_flatten(
+                    isolate,
+                    cast::<ConsString, ConsString, _, T>(string),
+                    allocation,
+                );
+                // DCHECK(result->is_flat());
+                // DCHECK(string->is_flat());  // In-place flattened.
+                return result;
+            }
+            s = ConsString::first(cons.arrow());
+            shape = StringShape::new(s);
+        }
+        if shape.is_thin() {
+            <Tagged<Self>>::assign::<InternalizedString, Tagged<InternalizedString>>(
+                &raw mut s,
+                ThinString::actual(cast::<ThinString, Self, Tagged<Self>, Tagged<ThinString>>(s).arrow()),
+            );
+            // DCHECK(!is_cons_string(s));
+        }
+        // DCHECK(s->is_flat());
+        // DCHECK(string->is_flat());  // In-place flattened.
+        <U as compiler::New<Tagged<Self>, *mut Isolate>>::new(s, isolate)
+    }
+
+    #[inline(always)]
+    pub unsafe fn flatten_isolate<T: Copy, U: Copy>(isolate: *mut Isolate, string: T, allocation: AllocationType) -> T
+    where
+        T: Deref<Tagged<Self>> + UncheckedCast<U, ConsString, Self> + compiler::New<Tagged<Self>, *mut Isolate>,
+        Self: SlowFlatten<U, T>,
+    {
+        let mut s = <T as Deref<Tagged<Self>>>::deref(string);
+        let mut shape = StringShape::new(s);
+        // Shortcut already-flat strings.
+        if shape.is_direct() {
+            return string;
+        }
+        if shape.is_cons() {
+            // DCHECK(!HeapLayout::in_any_shared_space(s));
+            let cons = cast::<ConsString, Self, Tagged<Self>, Tagged<ConsString>>(s);
+            if !ConsString::is_flat(cons.arrow()) {
+                // DCHECK_EQ(*string, s);
+                let result = <Self as SlowFlatten<U, T>>::slow_flatten(
+                    isolate,
+                    cast::<ConsString, Self, T, U>(string),
+                    allocation,
+                );
+                // DCHECK(result->is_flat());
+                // DCHECK(string->is_flat());  // In-place flattened.
+                return result;
+            }
+            s = ConsString::first(cons.arrow());
+            shape = StringShape::new(s);
+        }
+        if shape.is_thin() {
+            Tagged::assign::<InternalizedString, _>(
+                &raw mut s,
+                ThinString::actual(cast::<ThinString, Self, Tagged<Self>, Tagged<ThinString>>(s).arrow()),
+            );
+            // DCHECK(!is_cons_string(s));
+        }
+        // DCHECK(s->is_flat());
+        // DCHECK(string->is_flat());  // In-place flattened.
+        <T as compiler::New<Tagged<Self>, *mut Isolate>>::new(s, isolate)
     }
 
     #[inline]
@@ -2235,6 +2328,7 @@ impl String {
         let mut no_gc = DisallowGarbageCollection::new();
         let mut slice_offset = offset;
         let length = Self::length(string.arrow());
+        // DCHECK_LE(offset, length);
         loop {
             let mut ret_: optional<Tagged<ConsString>> = {
                 let mut t = rt::room::<
@@ -2260,15 +2354,7 @@ impl String {
                     >,
                     optional<Tagged<ConsString>>,
                 >(string.arrow(), {
-                    Overload::<
-                        StringVisitFlatClosure<Visitor>,
-                        StringVisitFlatClosure_2<Visitor>,
-                        StringVisitFlatClosure_3<Visitor>,
-                        StringVisitFlatClosure_4<Visitor>,
-                        StringVisitFlatClosure_5<Visitor>,
-                        StringVisitFlatClosure_6<Visitor>,
-                        StringVisitFlatClosure_7<Visitor>,
-                    >::construct(
+                    Overload::construct(
                         &raw mut t,
                         StringVisitFlatClosure::<Visitor, *const u32> {
                             visitor: &raw mut visitor,
@@ -2301,16 +2387,16 @@ impl String {
                         StringVisitFlatClosure_5::<Visitor> {
                             slice_offset: &raw mut slice_offset,
                             string: &raw mut string,
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
-                        StringVisitFlatClosure_6::<Visitor> { string: &raw mut string, _of: std::marker::PhantomData },
-                        StringVisitFlatClosure_7::<Visitor> { _empty: 0, _of: std::marker::PhantomData },
+                        StringVisitFlatClosure_6::<Visitor> { string: &raw mut string, _of: PhantomData },
+                        StringVisitFlatClosure_7::<Visitor> { _empty: 0, _of: PhantomData },
                     );
                     &raw mut t
                 })
             };
             if ret_.to_bool() {
-                return *optional::<Tagged<ConsString>>::value_mut(&raw mut ret_);
+                return *optional::value_mut(&raw mut ret_);
             }
         }
     }
@@ -2329,7 +2415,7 @@ impl String {
         if Name::is_internalized_forwarding_index(raw_hash) {
             let forwarding_index =
                 BitField::<u32, 4, 28, u32>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash) as i32;
-            if !StringForwardingTable::try_update_external_resource::<T, N>(
+            if !StringForwardingTable::try_update_external_resource::<_, N>(
                 Isolate::string_forwarding_table(isolate),
                 forwarding_index,
                 resource,
@@ -2355,13 +2441,14 @@ impl String {
         if !Name::is_hash_field_computed(raw_hash) {
             raw_hash = Name::ensure_raw_hash(this as *mut Name);
         }
+        // DCHECK(is_hash_field_computed(raw_hash));
         ExternalStringResourceBase::unaccount(
             resource as *mut ExternalStringResourceBase,
             isolate as *mut v8_isolate::Isolate,
         );
-        let forwarding_index = StringForwardingTable::add_external_resource_and_hash::<T, N>(
+        let forwarding_index = StringForwardingTable::add_external_resource_and_hash::<_, N>(
             Isolate::string_forwarding_table(isolate),
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             resource,
             raw_hash,
         );
@@ -2381,7 +2468,9 @@ impl String {
     ) where
         *mut Isolate: ComputeExternalStringMap<N>,
     {
+        // DCHECK_NE(isolate->heap()->gc_state(), Heap::NOT_IN_GC);
         let size = HeapObject::size(&raw const (*this).base.base.base); // Byte size of the original string.
+        // DCHECK_GE(size, sizeof(UncachedExternalString));
         // Morph the string to an external string by replacing the map and
         // reinitializing the fields.  This won't work if the space the existing
         // string occupies is too small for a regular external string.  Instead, we
@@ -2390,12 +2479,13 @@ impl String {
         // strings in generated code, we need to bailout to runtime.
         let new_map = <*mut Isolate as ComputeExternalStringMap<N>>::compute_external_string_map(
             isolate,
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             size,
         );
         // Byte size of the external String object.
         let new_size = HeapObject::size_from_map(&raw const (*this).base.base.base, new_map);
         // Shared strings are never indirect.
+        // DCHECK(!StringShape(this).is_indirect());
         if !HeapLayout::in_any_large_space(TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base)) {
             Heap::notify_object_size_change(
                 Isolate::heap_mut(isolate),
@@ -2415,9 +2505,9 @@ impl String {
         HeapObject::set_map_no_write_barrier(&raw mut (*this).base.base.base, isolate, new_map);
         let wrapper = ExternalStringResourceWrapper::make(isolate);
         ExternalStringResourceWrapper::set_resource(wrapper, resource as *mut ExternalStringResourceBase);
-        let self_ = cast_ptr::<Self, U, Tagged<Self>>(this, SourceLocation::current_if_debug());
+        let self_ = cast_ptr::<U, _, Tagged<Self>>(this, SourceLocation::current_if_debug());
         ExternalString::set_resource_wrapper(self_.arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::register_external_string(Isolate::heap_mut(isolate), <Tagged<Self>>::from_ptr(this));
+        Heap::register_external_string(Isolate::heap_mut(isolate), Tagged::from_ptr(this));
     }
 
     /// Helper function for flattening strings.
@@ -2426,10 +2516,11 @@ impl String {
         *mut SinkCharT: CopyChars<u8> + CopyChars<u16>,
         StringWriteToFlatClosure<SinkCharT>: Call,
     {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(source));
         {
             rt::temp!(t, SharedStringAccessGuardIfNeeded);
             SharedStringAccessGuardIfNeeded::not_needed(t.p());
-            Self::write_to_flat_with_access_guard::<SinkCharT>(source, sink, start, length, t.live());
+            Self::write_to_flat_with_access_guard(source, sink, start, length, t.live());
         }
     }
 
@@ -2448,6 +2539,10 @@ impl String {
             return;
         }
         loop {
+            // DCHECK_GT(length, 0);
+            // DCHECK_LE(length, source->length());
+            // DCHECK_LT(start, source->length());
+            // DCHECK_LE(start + length, source->length());
             if {
                 let mut t = rt::room::<
                     Overload_2<
@@ -2470,17 +2565,9 @@ impl String {
                         StringWriteToFlatClosure_6<SinkCharT>,
                         StringWriteToFlatClosure_7<SinkCharT>,
                     >,
-                    bool,
+                    _,
                 >(source.arrow(), {
-                    Overload_2::<
-                        StringWriteToFlatClosure_2<SinkCharT>,
-                        StringWriteToFlatClosure_3<SinkCharT>,
-                        StringWriteToFlatClosure_4<SinkCharT>,
-                        StringWriteToFlatClosure_5<SinkCharT>,
-                        StringWriteToFlatClosure<SinkCharT>,
-                        StringWriteToFlatClosure_6<SinkCharT>,
-                        StringWriteToFlatClosure_7<SinkCharT>,
-                    >::construct(
+                    Overload_2::construct(
                         &raw mut t,
                         StringWriteToFlatClosure_2::<SinkCharT> {
                             sink: &raw mut sink,
@@ -2517,12 +2604,9 @@ impl String {
                         StringWriteToFlatClosure_6::<SinkCharT> {
                             source: &raw mut source,
                             start: &raw mut start,
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
-                        StringWriteToFlatClosure_7::<SinkCharT> {
-                            source: &raw mut source,
-                            _of: std::marker::PhantomData,
-                        },
+                        StringWriteToFlatClosure_7::<SinkCharT> { source: &raw mut source, _of: PhantomData },
                     );
                     &raw mut t
                 })
@@ -2559,9 +2643,15 @@ impl String {
         >: rt::Destroy,
         *mut SinkCharT: CopyChars<u8> + CopyChars<SinkCharT> + CopyChars<u16>,
     {
+        // DCHECK_NE(length, 0);
+        // DCHECK(!src->is_flat());
+        // DCHECK_LE(src_index + length, src->length());
         // Limitations of the current implementation, which only supports flattening
         // the entire string.
+        // DCHECK_EQ(src_index, 0);
+        // DCHECK_EQ(length, src->length());
         // See also: https://crbug.com/415407113.
+        // DCHECK(Sandbox::current()->Contains(dst));
         // The most common form of cons strings are degenerate unbalanced left-heavy
         // binary trees (i.e. where `second` is a flat string and `first` another
         // cons string). This form is created when building a string by appending
@@ -2588,15 +2678,8 @@ impl String {
         );
         let mut top = ConsString::second(src.arrow());
         rt::scoped!(WriteToFlatRepeatOptimizer<SinkCharT>, ropt = WriteToFlatRepeatOptimizer::<SinkCharT>::new());
-        write_to_flat2_impl_wtf_seq_one_byte::<SinkCharT>(
-            &raw mut rdst,
-            &raw mut top,
-            stack,
-            &raw mut ropt,
-            aguard,
-            no_gc,
-        );
-        write_to_flat2_impl::<SinkCharT>(&raw mut rdst, &raw mut top, stack, &raw mut ropt, aguard, no_gc);
+        write_to_flat2_impl_wtf_seq_one_byte(&raw mut rdst, &raw mut top, stack, &raw mut ropt, aguard, no_gc);
+        write_to_flat2_impl(&raw mut rdst, &raw mut top, stack, &raw mut ropt, aguard, no_gc);
     }
 
     pub unsafe fn calculate_line_ends<IsolateT: Copy, T: Copy>(
@@ -2610,7 +2693,7 @@ impl String {
         IsolateT: Factory<T>,
     {
         rt::object!(SmallVector<i32, 32>, line_ends = <Self as CalculateLineEndsVector<IsolateT>>::calculate_line_ends_vector(isolate, src, include_ending_line));
-        let line_count = <SmallVector<i32, 32>>::size(line_ends) as i32;
+        let line_count = SmallVector::size(line_ends) as i32;
         let array = <FactoryBase<T> as NewFixedArray>::new_fixed_array(
             <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
             line_count as u32,
@@ -2622,7 +2705,7 @@ impl String {
             <TaggedArrayBase<FixedArray, Object>>::set(
                 raw_array.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                Smi::from_int(*<SmallVector<i32, 32>>::index_mut(line_ends, i as usize)),
+                Smi::from_int(*SmallVector::index_mut(line_ends, i as usize)),
             );
         }
         array
@@ -2636,8 +2719,8 @@ impl String {
     ) {
         StringShape::dispatch_to_specific_type_try_get_flat_content_from_direct_string_closure(
             ret,
-            &StringShape::new(<Tagged<Self>>::from_ptr(this)),
-            <Tagged<Self>>::from_ptr(this),
+            &StringShape::new(Tagged::from_ptr(this)),
+            Tagged::from_ptr(this),
             dispatcher,
         );
     }
@@ -2665,6 +2748,7 @@ impl String {
         loop {
             let type_ = Map::instance_type(HeapObject::map(string.arrow() as *const HeapObject).arrow()) as u32;
             const { assert!((IS_INDIRECT_STRING_MASK & STRING_ENCODING_MASK) == 0) };
+            // DCHECK(string->is_flat());
             match type_ & (IS_INDIRECT_STRING_MASK | STRING_ENCODING_MASK) {
                 kOneByteStringTag => return true,
                 kTwoByteStringTag => return false,
@@ -2685,6 +2769,8 @@ impl FlatStringReader {
 
     #[inline]
     pub unsafe fn get_as_u8(this: *const Self, index: u32) -> u8 {
+        // DCHECK_EQ(is_one_byte, sizeof(Char) == 1);
+        // DCHECK_LT(index, length);
         if size_of::<u8>() == 1 {
             *((*this).start as *const u8).offset(index as isize)
         } else {
@@ -2694,6 +2780,8 @@ impl FlatStringReader {
 
     #[inline]
     pub unsafe fn get_as_u16(this: *const Self, index: u32) -> u16 {
+        // DCHECK_EQ(is_one_byte, sizeof(Char) == 1);
+        // DCHECK_LT(index, length);
         if size_of::<u16>() == 1 {
             *((*this).start as *const u8).offset(index as isize) as u16
         } else {
@@ -2723,8 +2811,8 @@ impl OneByteStringKey {
         (*this).base.vptr = rt::table!(SEQUENTIAL_STRING_KEY_U8_VTABLE);
         (*this).chars = chars;
         (*this).one_byte_content = optional::<bool>::new_bool();
-        (*this).internalized_string = DirectHandle::<InternalizedString>::new();
-        let raw_hash_field = StringHasher::hash_sequential_string::<u8>(
+        (*this).internalized_string = DirectHandle::new();
+        let raw_hash_field = StringHasher::hash_sequential_string(
             chars.begin(),
             chars.length() as u32,
             seed,
@@ -2738,8 +2826,8 @@ impl OneByteStringKey {
         let mut this = Self {
             base: StringTableKey::new(raw_hash_field as u32, chars.length() as u32),
             chars,
-            one_byte_content: optional::<bool>::from_v(size_of::<u8>() == 1 || convert),
-            internalized_string: DirectHandle::<InternalizedString>::new(),
+            one_byte_content: optional::from_value(size_of::<u8>() == 1 || convert),
+            internalized_string: DirectHandle::new(),
         };
         this.base.vptr = rt::table!(SEQUENTIAL_STRING_KEY_U8_VTABLE);
         this
@@ -2758,8 +2846,8 @@ impl TwoByteStringKey {
         (*this).base.vptr = rt::table!(SEQUENTIAL_STRING_KEY_U16_VTABLE);
         (*this).chars = chars;
         (*this).one_byte_content = optional::<bool>::new_bool();
-        (*this).internalized_string = DirectHandle::<InternalizedString>::new();
-        let raw_hash_field = StringHasher::hash_sequential_string::<u16>(
+        (*this).internalized_string = DirectHandle::new();
+        let raw_hash_field = StringHasher::hash_sequential_string(
             chars.begin(),
             chars.length() as u32,
             seed,
@@ -2773,8 +2861,8 @@ impl TwoByteStringKey {
         let mut this = Self {
             base: StringTableKey::new(raw_hash_field as u32, chars.length() as u32),
             chars,
-            one_byte_content: optional::<bool>::from_v(size_of::<u16>() == 1 || convert),
-            internalized_string: DirectHandle::<InternalizedString>::new(),
+            one_byte_content: optional::from_value(size_of::<u16>() == 1 || convert),
+            internalized_string: DirectHandle::new(),
         };
         this.base.vptr = rt::table!(SEQUENTIAL_STRING_KEY_U16_VTABLE);
         this
@@ -2795,6 +2883,7 @@ impl<Char: Copy> SequentialStringKey<Char> {
     }
 
     #[inline]
+    // DCHECK(!internalized_string.is_null());
     pub unsafe fn get_handle_for_insertion(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<InternalizedString> {
         (*this).internalized_string
     }
@@ -2810,11 +2899,9 @@ impl OneByteStringKey {
         IsolateT: Factory<T>,
     {
         (*this).internalized_string =
-            DirectHandle::<InternalizedString>::from_handle(FactoryBase::<T>::new_one_byte_internalized_string::<
-                IsolateT,
-            >(
+            DirectHandle::from_handle(FactoryBase::<T>::new_one_byte_internalized_string::<IsolateT>(
                 <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                ConstVector::<u8>::cast_u8_const((*this).chars),
+                ConstVector::<u8>::cast_u8((*this).chars),
                 StringTableKey::raw_hash_field(this as *const StringTableKey),
             ));
     }
@@ -2831,7 +2918,7 @@ impl TwoByteStringKey {
         Tagged<SeqTwoByteString>: modules::Handle<IsolateT, SeqTwoByteString>,
     {
         let is_one_byte: bool = if (*this).one_byte_content.base.base.base.base.base.has_value() {
-            *optional::<bool>::deref_mut(&raw mut (*this).one_byte_content)
+            *optional::deref_mut(&raw mut (*this).one_byte_content)
         } else {
             is_only8_bit((*this).chars.begin(), (*this).chars.length() as u32)
         };
@@ -2843,9 +2930,7 @@ impl TwoByteStringKey {
             );
         } else {
             (*this).internalized_string =
-                DirectHandle::<InternalizedString>::from_handle(FactoryBase::<T>::new_two_byte_internalized_string::<
-                    IsolateT,
-                >(
+                DirectHandle::from_handle(FactoryBase::<T>::new_two_byte_internalized_string::<IsolateT>(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                     ConstVector::<u16>::cast_u16((*this).chars),
                     StringTableKey::raw_hash_field(this as *const StringTableKey),
@@ -2868,7 +2953,7 @@ pub type OneByteStringKeyVtable = SequentialStringKeyVtable<u8>;
 pub static SEQUENTIAL_STRING_KEY_U8_VTABLE: rt::Const<(rt::VTable<OneByteStringKeyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OneByteStringKeyVtable {
             destroy: OneByteStringKey::destroy,
             delete: |p0| unsafe {
@@ -2885,7 +2970,7 @@ pub type TwoByteStringKeyVtable = SequentialStringKeyVtable<u16>;
 pub static SEQUENTIAL_STRING_KEY_U16_VTABLE: rt::Const<(rt::VTable<TwoByteStringKeyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TwoByteStringKeyVtable {
             destroy: TwoByteStringKey::destroy,
             delete: |p0| unsafe {
@@ -2897,9 +2982,7 @@ pub static SEQUENTIAL_STRING_KEY_U16_VTABLE: rt::Const<(rt::VTable<TwoByteString
         },
     },));
 
-#[cfg(not(feature = "libv8.so"))]
 rt::forward!(OneByteStringKey as string_table::New<u8>: new(raw_hash_field: i32, chars: ConstVector<u8>, convert: bool) -> Self = Self::new);
-#[cfg(not(feature = "libv8.so"))]
 rt::forward!(TwoByteStringKey as string_table::New<u16>: new(raw_hash_field: i32, chars: ConstVector<u16>, convert: bool) -> Self = Self::new);
 
 impl<IsolateT: Copy, Char: Copy> IsMatch<IsolateT> for SequentialStringKey<Char>
@@ -2947,7 +3030,7 @@ pub struct SeqSubStringKey<SeqString> {
     pub from: i32,
     pub one_byte_content: optional<bool>,
     pub internalized_string: DirectHandle<InternalizedString>,
-    pub _of: std::marker::PhantomData<SeqString>,
+    pub _of: PhantomData<SeqString>,
 }
 
 pub type SeqOneByteSubStringKey = SeqSubStringKey<SeqOneByteString>;
@@ -2969,23 +3052,27 @@ impl SeqOneByteSubStringKey {
         (*this).string = string;
         (*this).from = from;
         (*this).one_byte_content = optional::<bool>::new_bool();
-        (*this).internalized_string = DirectHandle::<InternalizedString>::new();
+        (*this).internalized_string = DirectHandle::new();
         // We have to set the hash later.
         let no_gc = DisallowGarbageCollection::new();
-        let raw_hash_field = StringHasher::hash_sequential_string::<u8>(
+        let raw_hash_field = StringHasher::hash_sequential_string(
             SeqOneByteString::get_chars(string.arrow().arrow().arrow(), no_gc).offset(from as isize),
             len as u32,
             HashSeed::from_isolate(isolate),
             &raw mut (*this).one_byte_content,
         );
         StringTableKey::set_raw_hash_field(this as *mut StringTableKey, raw_hash_field);
+        // DCHECK_LE(0, length());
+        // DCHECK_LE(from + length(), string->length());
+        // DCHECK_EQ(is_seq_one_byte_string(*string), sizeof(Char) == 1);
+        // DCHECK_EQ(is_seq_two_byte_string(*string), sizeof(Char) == 2);
     }
 
     #[inline]
     pub unsafe fn prepare_for_insertion(this: *mut Self, isolate: *mut Isolate) {
         let is_one_byte = true;
         if is_one_byte {
-            let result = DirectHandle::<SeqOneByteString>::from_handle(
+            let result = DirectHandle::from_handle(
                 FactoryBase::<factory::Factory>::allocate_raw_one_byte_internalized_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     StringTableKey::length(this as *const StringTableKey) as i32,
@@ -2999,14 +3086,9 @@ impl SeqOneByteSubStringKey {
                     .offset((*this).from as isize),
                 StringTableKey::length(this as *const StringTableKey) as usize,
             );
-            (*this).internalized_string = cast::<
-                DirectHandle<SeqOneByteString>,
-                DirectHandle<InternalizedString>,
-                InternalizedString,
-                SeqOneByteString,
-            >(result);
+            (*this).internalized_string = cast::<InternalizedString, SeqOneByteString, _, _>(result);
         } else {
-            let result = DirectHandle::<SeqTwoByteString>::from_handle(
+            let result = DirectHandle::from_handle(
                 FactoryBase::<factory::Factory>::allocate_raw_two_byte_internalized_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     StringTableKey::length(this as *const StringTableKey) as i32,
@@ -3020,12 +3102,8 @@ impl SeqOneByteSubStringKey {
                     .offset((*this).from as isize),
                 StringTableKey::length(this as *const StringTableKey) as usize,
             );
-            (*this).internalized_string = cast::<
-                DirectHandle<SeqTwoByteString>,
-                DirectHandle<InternalizedString>,
-                InternalizedString,
-                SeqTwoByteString,
-            >(result);
+            // DCHECK(!String::is_one_byte(result->GetChars(no_gc), length()));
+            (*this).internalized_string = cast::<InternalizedString, SeqTwoByteString, _, _>(result);
         }
     }
 }
@@ -3049,22 +3127,26 @@ impl SeqTwoByteSubStringKey {
         (*this).string = string;
         (*this).from = from;
         (*this).one_byte_content = optional::<bool>::new_bool();
-        (*this).internalized_string = DirectHandle::<InternalizedString>::new();
+        (*this).internalized_string = DirectHandle::new();
         // We have to set the hash later.
         let no_gc = DisallowGarbageCollection::new();
-        let raw_hash_field = StringHasher::hash_sequential_string::<u16>(
+        let raw_hash_field = StringHasher::hash_sequential_string(
             SeqTwoByteString::get_chars(string.arrow().arrow().arrow(), no_gc).offset(from as isize),
             len as u32,
             HashSeed::from_isolate(isolate),
             &raw mut (*this).one_byte_content,
         );
         StringTableKey::set_raw_hash_field(this as *mut StringTableKey, raw_hash_field);
+        // DCHECK_LE(0, length());
+        // DCHECK_LE(from + length(), string->length());
+        // DCHECK_EQ(is_seq_one_byte_string(*string), sizeof(Char) == 1);
+        // DCHECK_EQ(is_seq_two_byte_string(*string), sizeof(Char) == 2);
     }
 
     #[inline]
     pub unsafe fn prepare_for_insertion(this: *mut Self, isolate: *mut Isolate) {
         let is_one_byte: bool = if (*this).one_byte_content.base.base.base.base.base.has_value() {
-            *optional::<bool>::deref_mut(&raw mut (*this).one_byte_content)
+            *optional::deref_mut(&raw mut (*this).one_byte_content)
         } else {
             let no_gc = DisallowGarbageCollection::new();
             is_only8_bit(
@@ -3074,7 +3156,7 @@ impl SeqTwoByteSubStringKey {
             )
         };
         if is_one_byte {
-            let result = DirectHandle::<SeqOneByteString>::from_handle(
+            let result = DirectHandle::from_handle(
                 FactoryBase::<factory::Factory>::allocate_raw_one_byte_internalized_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     StringTableKey::length(this as *const StringTableKey) as i32,
@@ -3088,14 +3170,9 @@ impl SeqTwoByteSubStringKey {
                     .offset((*this).from as isize),
                 StringTableKey::length(this as *const StringTableKey) as usize,
             );
-            (*this).internalized_string = cast::<
-                DirectHandle<SeqOneByteString>,
-                DirectHandle<InternalizedString>,
-                InternalizedString,
-                SeqOneByteString,
-            >(result);
+            (*this).internalized_string = cast::<InternalizedString, SeqOneByteString, _, _>(result);
         } else {
-            let result = DirectHandle::<SeqTwoByteString>::from_handle(
+            let result = DirectHandle::from_handle(
                 FactoryBase::<factory::Factory>::allocate_raw_two_byte_internalized_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     StringTableKey::length(this as *const StringTableKey) as i32,
@@ -3109,12 +3186,8 @@ impl SeqTwoByteSubStringKey {
                     .offset((*this).from as isize),
                 StringTableKey::length(this as *const StringTableKey) as usize,
             );
-            (*this).internalized_string = cast::<
-                DirectHandle<SeqTwoByteString>,
-                DirectHandle<InternalizedString>,
-                InternalizedString,
-                SeqTwoByteString,
-            >(result);
+            // DCHECK(!String::is_one_byte(result->GetChars(no_gc), length()));
+            (*this).internalized_string = cast::<InternalizedString, SeqTwoByteString, _, _>(result);
         }
     }
 }
@@ -3127,10 +3200,12 @@ impl<SeqString: Copy> SeqSubStringKey<SeqString> {
         *const u16: CompareCharsEqual<T>,
         SeqString: json_parser::GetChars<T>,
     {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(string));
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(*string));
         let no_gc = DisallowGarbageCollection::new();
-        String::is_equal_to_with_isolate::<T, { EqualityType::NoLengthCheck as i32 }>(
+        String::is_equal_to_with_isolate::<{ EqualityType::NoLengthCheck as i32 }, _>(
             string.arrow(),
-            ConstVector::<T>::with_data(
+            ConstVector::with_data(
                 <SeqString as json_parser::GetChars<T>>::get_chars((*this).string.arrow().arrow().arrow(), no_gc)
                     .offset((*this).from as isize),
                 StringTableKey::length(this as *const StringTableKey) as usize,
@@ -3140,6 +3215,7 @@ impl<SeqString: Copy> SeqSubStringKey<SeqString> {
     }
 
     #[inline]
+    // DCHECK(!internalized_string.is_null());
     pub unsafe fn get_handle_for_insertion(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<InternalizedString> {
         (*this).internalized_string
     }
@@ -3152,7 +3228,7 @@ pub struct SeqSubStringKeyVtable<SeqString> {
     pub delete: unsafe fn(*mut SeqSubStringKey<SeqString>),
     pub is_thin_string: unsafe fn(*mut SeqSubStringKey<SeqString>) -> bool,
     pub unwrap_thin_string: unsafe fn(*mut SeqSubStringKey<SeqString>) -> Tagged<InternalizedString>,
-    pub _of: std::marker::PhantomData<SeqString>,
+    pub _of: PhantomData<SeqString>,
 }
 
 pub type SeqOneByteSubStringKeyVtable = SeqSubStringKeyVtable<SeqOneByteString>;
@@ -3160,7 +3236,7 @@ pub type SeqOneByteSubStringKeyVtable = SeqSubStringKeyVtable<SeqOneByteString>;
 pub static SEQ_SUB_STRING_KEY_SEQ_ONE_BYTE_STRING_VTABLE: rt::Const<(rt::VTable<SeqOneByteSubStringKeyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SeqOneByteSubStringKeyVtable {
             destroy: SeqOneByteSubStringKey::destroy,
             delete: |p0| unsafe {
@@ -3169,7 +3245,7 @@ pub static SEQ_SUB_STRING_KEY_SEQ_ONE_BYTE_STRING_VTABLE: rt::Const<(rt::VTable<
             },
             is_thin_string: |p0| unsafe { StringTableKey::is_thin_string(p0 as *mut StringTableKey) },
             unwrap_thin_string: |p0| unsafe { StringTableKey::unwrap_thin_string(p0 as *mut StringTableKey) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -3178,7 +3254,7 @@ pub type SeqTwoByteSubStringKeyVtable = SeqSubStringKeyVtable<SeqTwoByteString>;
 pub static SEQ_SUB_STRING_KEY_SEQ_TWO_BYTE_STRING_VTABLE: rt::Const<(rt::VTable<SeqTwoByteSubStringKeyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SeqTwoByteSubStringKeyVtable {
             destroy: SeqTwoByteSubStringKey::destroy,
             delete: |p0| unsafe {
@@ -3187,7 +3263,7 @@ pub static SEQ_SUB_STRING_KEY_SEQ_TWO_BYTE_STRING_VTABLE: rt::Const<(rt::VTable<
             },
             is_thin_string: |p0| unsafe { StringTableKey::is_thin_string(p0 as *mut StringTableKey) },
             unwrap_thin_string: |p0| unsafe { StringTableKey::unwrap_thin_string(p0 as *mut StringTableKey) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -3217,7 +3293,7 @@ impl String {
             return true;
         }
         if is_heap_object::<InternalizedString, CastTraitsInternalizedString>(&raw const (*this).base.base.base)
-            && is_2::<Self, TaggedHeapObject, InternalizedString, CastTraitsInternalizedString, ()>(other)
+            && is_2::<InternalizedString, _, _, CastTraitsInternalizedString, _>(other)
         {
             return false;
         }
@@ -3226,7 +3302,7 @@ impl String {
 
     #[inline]
     pub unsafe fn equals_isolate(isolate: *mut Isolate, one: DirectHandle<Self>, two: DirectHandle<Self>) -> bool {
-        if one.is_identical_to_direct_handle::<Self>(two) {
+        if one.is_identical_to_direct_handle(two) {
             return true;
         }
         if is_internalized_string_heap_object(one.deref().base) && is_internalized_string_heap_object(two.deref().base)
@@ -3244,7 +3320,7 @@ where
 {
     #[inline(always)]
     unsafe fn is_equal_to(this: *const Self, str_: ConstVector<Char>, isolate: *mut Isolate) -> bool {
-        String::is_equal_to_with_isolate::<Char, EQ_TYPE>(this, str_, isolate)
+        String::is_equal_to_with_isolate::<EQ_TYPE, Char>(this, str_, isolate)
     }
 }
 
@@ -3256,9 +3332,9 @@ impl String {
         str_: string_view,
         isolate: *mut Isolate,
     ) -> bool {
-        Self::is_equal_to_with_isolate::<i8, { EqualityType::WholeString as i32 }>(
+        Self::is_equal_to_with_isolate::<{ EqualityType::WholeString as i32 }, _>(
             this,
-            ConstVector::<i8>::with_data(str_.data(), str_.size()),
+            ConstVector::with_data(str_.data(), str_.size()),
             isolate,
         )
     }
@@ -3271,7 +3347,7 @@ where
 {
     #[inline(always)]
     unsafe fn is_equal_to(this: *const Self, str_: ConstVector<Char>, isolate: *mut LocalIsolate) -> bool {
-        String::is_equal_to_with_isolate_local_isolate::<Char, EQ_TYPE>(this, str_, isolate)
+        String::is_equal_to_with_isolate_local_isolate::<EQ_TYPE, Char>(this, str_, isolate)
     }
 }
 
@@ -3374,7 +3450,7 @@ impl<const EQ_TYPE: i32, Char: Copy> StringIsEqualToImplClosure_4<EQ_TYPE, Char>
 pub struct StringIsEqualToImplClosure_5<const EQ_TYPE: i32, Char> {
     pub slice_offset: *mut u32,
     pub string: *mut Tagged<String>,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<const EQ_TYPE: i32, Char: Copy> StringIsEqualToImplClosure_5<EQ_TYPE, Char> {
@@ -3404,7 +3480,8 @@ impl<const EQ_TYPE: i32, Char: Copy> StringIsEqualToImplClosure_6<EQ_TYPE, Char>
         // out-of-line handler.
         // Slices cannot refer to ConsStrings, so there cannot be a non-zero
         // slice offset here.
-        String::is_cons_string_equal_to_impl::<Char>(s, *(*this).str_, (*this).access_guard)
+        // DCHECK_EQ(slice_offset, 0);
+        String::is_cons_string_equal_to_impl(s, *(*this).str_, (*this).access_guard)
     }
 }
 
@@ -3412,16 +3489,13 @@ impl<const EQ_TYPE: i32, Char: Copy> StringIsEqualToImplClosure_6<EQ_TYPE, Char>
 #[derive(Clone, Copy)]
 pub struct StringIsEqualToImplClosure_7<const EQ_TYPE: i32, Char> {
     pub string: *mut Tagged<String>,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<const EQ_TYPE: i32, Char: Copy> StringIsEqualToImplClosure_7<EQ_TYPE, Char> {
     #[inline]
     pub unsafe fn call(this: *const Self, s: Tagged<ThinString>) -> nullopt_t {
-        <Tagged<String>>::assign::<Tagged<InternalizedString>, InternalizedString>(
-            (*this).string,
-            ThinString::actual(s.arrow()),
-        );
+        Tagged::assign::<InternalizedString, _>((*this).string, ThinString::actual(s.arrow()));
         NULLOPT
     }
 }
@@ -3458,6 +3532,9 @@ impl String {
         cons: DirectHandle<ConsString>,
         mut allocation: AllocationType,
     ) -> DirectHandle<Self> {
+        // DCHECK(!cons->is_flat());
+        // DCHECK_NE(cons->second()->length(), 0);  // Equivalent to !is_flat.
+        // DCHECK(!HeapLayout::in_any_shared_space(*cons));
         let raw_cons = cons.deref();
         // TurboFan can create cons strings with empty first parts. Make sure the
         // cons shape is canonicalized by the end of this function (either here, if
@@ -3468,11 +3545,10 @@ impl String {
                 ConsString::set_first(raw_cons.arrow(), second, WriteBarrierMode::UPDATE_WRITE_BARRIER);
                 ConsString::set_second(
                     raw_cons.arrow(),
-                    <Tagged<Self>>::from_tagged_internalized_string(
-                        roots::ReadOnlyRoots::from_isolate(isolate).empty_string(),
-                    ),
+                    Tagged::from_tagged_internalized_string(roots::ReadOnlyRoots::from_isolate(isolate).empty_string()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
+                // DCHECK(raw_cons->is_flat());
                 return DirectHandle::with_object(second, isolate);
             }
             // Note that the remaining subtree may still be non-flat and we thus
@@ -3485,9 +3561,12 @@ impl String {
         }
         let length = Self::length(raw_cons.arrow() as *const Self);
         let is_one_byte_representation = Self::is_one_byte_representation(cons.arrow().arrow().arrow() as *const Self);
+        // DCHECK_EQ(length, cons->length());
+        // DCHECK_EQ(is_one_byte_representation, cons->is_one_byte_representation());
+        // DCHECK(AllowGarbageCollection::is_allowed());
         let result: DirectHandle<SeqString> = if is_one_byte_representation {
-            let flat = DirectHandle::<SeqOneByteString>::from_handle(
-                FactoryBase::<factory::Factory>::new_raw_one_byte_string(
+            let flat = DirectHandle::from_handle(
+                FactoryBase::new_raw_one_byte_string(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     length,
                     allocation,
@@ -3502,7 +3581,7 @@ impl String {
             let raw_cons = cons.deref();
             {
                 rt::temp!(t, SharedStringAccessGuardIfNeeded);
-                Self::write_to_flat2::<u8>(
+                Self::write_to_flat2(
                     SeqOneByteString::get_chars(flat.arrow().arrow().arrow(), no_gc),
                     raw_cons,
                     0,
@@ -3516,20 +3595,18 @@ impl String {
             }
             ConsString::set_first(
                 raw_cons.arrow(),
-                <Tagged<Self>>::from_tagged::<SeqOneByteString>(flat.deref()),
+                Tagged::from_tagged(flat.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             ConsString::set_second(
                 raw_cons.arrow(),
-                <Tagged<Self>>::from_tagged_internalized_string(
-                    roots::ReadOnlyRoots::from_isolate(isolate).empty_string(),
-                ),
+                Tagged::from_tagged_internalized_string(roots::ReadOnlyRoots::from_isolate(isolate).empty_string()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             DirectHandle::<SeqString>::from_direct_handle_seq_one_byte_string(flat)
         } else {
-            let flat = DirectHandle::<SeqTwoByteString>::from_handle(
-                FactoryBase::<factory::Factory>::new_raw_two_byte_string(
+            let flat = DirectHandle::from_handle(
+                FactoryBase::new_raw_two_byte_string(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     length,
                     allocation,
@@ -3544,7 +3621,7 @@ impl String {
             let raw_cons = cons.deref();
             {
                 rt::temp!(t, SharedStringAccessGuardIfNeeded);
-                Self::write_to_flat2::<u16>(
+                Self::write_to_flat2(
                     SeqTwoByteString::get_chars(flat.arrow().arrow().arrow(), no_gc),
                     raw_cons,
                     0,
@@ -3558,18 +3635,18 @@ impl String {
             }
             ConsString::set_first(
                 raw_cons.arrow(),
-                <Tagged<Self>>::from_tagged::<SeqTwoByteString>(flat.deref()),
+                Tagged::from_tagged(flat.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             ConsString::set_second(
                 raw_cons.arrow(),
-                <Tagged<Self>>::from_tagged_internalized_string(
-                    roots::ReadOnlyRoots::from_isolate(isolate).empty_string(),
-                ),
+                Tagged::from_tagged_internalized_string(roots::ReadOnlyRoots::from_isolate(isolate).empty_string()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             DirectHandle::<SeqString>::from_direct_handle_seq_two_byte_string(flat)
         };
+        // DCHECK(result->is_flat());
+        // DCHECK(cons->is_flat());
         DirectHandle::<Self>::from_direct_handle_seq_string(result)
     }
 
@@ -3579,6 +3656,9 @@ impl String {
         cons: Handle<ConsString>,
         mut allocation: AllocationType,
     ) -> Handle<Self> {
+        // DCHECK(!cons->is_flat());
+        // DCHECK_NE(cons->second()->length(), 0);  // Equivalent to !is_flat.
+        // DCHECK(!HeapLayout::in_any_shared_space(*cons));
         let raw_cons = cons.deref();
         // TurboFan can create cons strings with empty first parts. Make sure the
         // cons shape is canonicalized by the end of this function (either here, if
@@ -3589,11 +3669,10 @@ impl String {
                 ConsString::set_first(raw_cons.arrow(), second, WriteBarrierMode::UPDATE_WRITE_BARRIER);
                 ConsString::set_second(
                     raw_cons.arrow(),
-                    <Tagged<Self>>::from_tagged_internalized_string(
-                        roots::ReadOnlyRoots::from_isolate(isolate).empty_string(),
-                    ),
+                    Tagged::from_tagged_internalized_string(roots::ReadOnlyRoots::from_isolate(isolate).empty_string()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
+                // DCHECK(raw_cons->is_flat());
                 return Handle::with_object(second, isolate);
             }
             // Note that the remaining subtree may still be non-flat and we thus
@@ -3606,8 +3685,11 @@ impl String {
         }
         let length = Self::length(raw_cons.arrow() as *const Self);
         let is_one_byte_representation = Self::is_one_byte_representation(cons.arrow().arrow() as *const Self);
+        // DCHECK_EQ(length, cons->length());
+        // DCHECK_EQ(is_one_byte_representation, cons->is_one_byte_representation());
+        // DCHECK(AllowGarbageCollection::is_allowed());
         let result: Handle<SeqString> = if is_one_byte_representation {
-            let flat = FactoryBase::<factory::Factory>::new_raw_one_byte_string(
+            let flat = FactoryBase::new_raw_one_byte_string(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 length,
                 allocation,
@@ -3621,7 +3703,7 @@ impl String {
             let raw_cons = cons.deref();
             {
                 rt::temp!(t, SharedStringAccessGuardIfNeeded);
-                Self::write_to_flat2::<u8>(
+                Self::write_to_flat2(
                     SeqOneByteString::get_chars(flat.arrow().arrow(), no_gc),
                     raw_cons,
                     0,
@@ -3635,19 +3717,17 @@ impl String {
             }
             ConsString::set_first(
                 raw_cons.arrow(),
-                <Tagged<Self>>::from_tagged::<SeqOneByteString>(flat.deref()),
+                Tagged::from_tagged(flat.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             ConsString::set_second(
                 raw_cons.arrow(),
-                <Tagged<Self>>::from_tagged_internalized_string(
-                    roots::ReadOnlyRoots::from_isolate(isolate).empty_string(),
-                ),
+                Tagged::from_tagged_internalized_string(roots::ReadOnlyRoots::from_isolate(isolate).empty_string()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            Handle::<SeqString>::from_handle::<SeqOneByteString>(flat)
+            Handle::<SeqString>::from_handle(flat)
         } else {
-            let flat = FactoryBase::<factory::Factory>::new_raw_two_byte_string(
+            let flat = FactoryBase::new_raw_two_byte_string(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 length,
                 allocation,
@@ -3661,7 +3741,7 @@ impl String {
             let raw_cons = cons.deref();
             {
                 rt::temp!(t, SharedStringAccessGuardIfNeeded);
-                Self::write_to_flat2::<u16>(
+                Self::write_to_flat2(
                     SeqTwoByteString::get_chars(flat.arrow().arrow(), no_gc),
                     raw_cons,
                     0,
@@ -3675,111 +3755,34 @@ impl String {
             }
             ConsString::set_first(
                 raw_cons.arrow(),
-                <Tagged<Self>>::from_tagged::<SeqTwoByteString>(flat.deref()),
+                Tagged::from_tagged(flat.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             ConsString::set_second(
                 raw_cons.arrow(),
-                <Tagged<Self>>::from_tagged_internalized_string(
-                    roots::ReadOnlyRoots::from_isolate(isolate).empty_string(),
-                ),
+                Tagged::from_tagged_internalized_string(roots::ReadOnlyRoots::from_isolate(isolate).empty_string()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            Handle::<SeqString>::from_handle::<SeqTwoByteString>(flat)
+            Handle::<SeqString>::from_handle(flat)
         };
-        Handle::from_handle::<SeqString>(result)
+        // DCHECK(result->is_flat());
+        // DCHECK(cons->is_flat());
+        Handle::from_handle(result)
     }
+}
 
-    // Flattens the string.  Checks first inline to see if it is
-    // necessary. The given `string` is in-place flattened, i.e. both
-    //
-    //   `t = String::flatten(s); s->is_flat()` and
-    //   `t = String::flatten(s); t->is_flat()`
-    //
-    // hold. `t` may be an unwrapped but semantically equivalent component of `s`.
-    //
-    // Non-flat ConsStrings are physically flattened by allocating a sequential
-    // string with the same data as the given string. The input `string` is
-    // mutated to a degenerate form, where the first component is the new
-    // sequential string and the second component is the empty string.  This form
-    // is considered flat, i.e. the string is in-place flattened.
-    //
-    // Degenerate cons strings are handled specially by the garbage
-    // collector (see is_shortcut_candidate).
+rt::forward!(String as SlowFlatten<DirectHandle<ConsString>, DirectHandle<String>>: slow_flatten(isolate: *mut Isolate, cons: DirectHandle<ConsString>, allocation: AllocationType) -> DirectHandle<String> = Self::slow_flatten_direct_handle);
+rt::forward!(String as SlowFlatten<Handle<ConsString>, Handle<String>>: slow_flatten(isolate: *mut Isolate, cons: Handle<ConsString>, allocation: AllocationType) -> Handle<String> = Self::slow_flatten_handle);
 
-    /// Note that regexp_exec_internal currently relies on this to in-place flatten
-    /// the input `string`.
-    #[inline(always)]
-    pub unsafe fn flatten_isolate_string_direct_handle(
-        isolate: *mut Isolate,
-        string: DirectHandle<Self>,
-        allocation: AllocationType,
-    ) -> DirectHandle<Self> {
-        let mut s = string.deref();
-        let mut shape = StringShape::new(s);
-        // Shortcut already-flat strings.
-        if shape.is_direct() {
-            return string;
-        }
-        if shape.is_cons() {
-            let cons = cast::<Tagged<Self>, Tagged<ConsString>, ConsString, Self>(s);
-            if !ConsString::is_flat(cons.arrow()) {
-                let result = Self::slow_flatten_direct_handle(
-                    isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<ConsString>, ConsString, Self>(string),
-                    allocation,
-                );
-                return result;
-            }
-            s = ConsString::first(cons.arrow());
-            shape = StringShape::new(s);
-        }
-        if shape.is_thin() {
-            <Tagged<Self>>::assign::<Tagged<InternalizedString>, InternalizedString>(
-                &raw mut s,
-                ThinString::actual(cast::<Tagged<Self>, Tagged<ThinString>, ThinString, Self>(s).arrow()),
-            );
-        }
-        DirectHandle::with_object(s, isolate)
-    }
+pub trait SlowFlatten<T, U>: Sized {
+    unsafe fn slow_flatten(isolate: *mut Isolate, cons: T, allocation: AllocationType) -> U;
+}
 
-    #[inline(always)]
-    pub unsafe fn flatten_isolate_string_handle(
-        isolate: *mut Isolate,
-        string: Handle<Self>,
-        allocation: AllocationType,
-    ) -> Handle<Self> {
-        let mut s = string.deref();
-        let mut shape = StringShape::new(s);
-        // Shortcut already-flat strings.
-        if shape.is_direct() {
-            return string;
-        }
-        if shape.is_cons() {
-            let cons = cast::<Tagged<Self>, Tagged<ConsString>, ConsString, Self>(s);
-            if !ConsString::is_flat(cons.arrow()) {
-                let result = Self::slow_flatten_handle(
-                    isolate,
-                    cast::<Handle<Self>, Handle<ConsString>, ConsString, Self>(string),
-                    allocation,
-                );
-                return result;
-            }
-            s = ConsString::first(cons.arrow());
-            shape = StringShape::new(s);
-        }
-        if shape.is_thin() {
-            <Tagged<Self>>::assign::<Tagged<InternalizedString>, InternalizedString>(
-                &raw mut s,
-                ThinString::actual(cast::<Tagged<Self>, Tagged<ThinString>, ThinString, Self>(s).arrow()),
-            );
-        }
-        Handle::with_object(s, isolate)
-    }
-
+impl String {
     #[inline(always)]
     pub unsafe fn flatten(isolate: *mut LocalIsolate, string: DirectHandle<Self>) -> DirectHandle<Self> {
         // We should never pass non-flat strings to String::flatten when off-thread.
+        // DCHECK(string->is_flat());
         string
     }
 
@@ -3792,6 +3795,7 @@ impl String {
         mut length: u32,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) {
+        // DCHECK_LE(offset + length, string->length());
         Self::dispatch_to_specific_type_try_get_flat_content_from_direct_string_closure(
             ret,
             string.arrow(),
@@ -3935,7 +3939,7 @@ impl FlatContent {
 
     #[inline]
     pub unsafe fn with_start_u16(start: *const u16, length: u32, no_gc: *const DisallowGarbageCollection) -> Self {
-        let mut this = Self { onebyte_start: std::ptr::null::<u8>(), length, state: FlatContentState::TWO_BYTE, no_gc };
+        let mut this = Self { onebyte_start: ptr::null(), length, state: FlatContentState::TWO_BYTE, no_gc };
         *this.twobyte_start() = start;
         this
     }
@@ -3953,7 +3957,7 @@ impl String {
         Self::try_get_flat_content_from_direct_string(
             &raw mut flat_content,
             no_gc,
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             0,
             Self::length(this),
             access_guard,
@@ -3973,6 +3977,7 @@ impl String {
     /// and copies into a new shared sequential string.
     #[inline]
     pub unsafe fn share_direct_handle(isolate: *mut Isolate, string: DirectHandle<Self>) -> DirectHandle<Self> {
+        // DCHECK(v8_flags.shared_strings);
         let mut new_map = MaybeDirectHandle::<Map>::new();
         match factory::Factory::compute_sharing_strategy_for_string(Isolate::factory(isolate), string, &raw mut new_map)
         {
@@ -3980,6 +3985,7 @@ impl String {
             StringTransitionStrategy::InPlace => {
                 // A relaxed write is sufficient here, because at this point the string
                 // has not yet escaped the current thread.
+                // DCHECK(HeapLayout::in_any_shared_space(*string));
                 HeapObject::set_map_no_write_barrier(
                     string.arrow().arrow().arrow() as *mut HeapObject,
                     isolate,
@@ -3993,16 +3999,18 @@ impl String {
 
     #[inline]
     pub unsafe fn share_handle(isolate: *mut Isolate, string: Handle<Self>) -> Handle<Self> {
+        // DCHECK(v8_flags.shared_strings);
         let mut new_map = MaybeDirectHandle::<Map>::new();
         match factory::Factory::compute_sharing_strategy_for_string(
             Isolate::factory(isolate),
-            DirectHandle::<Self>::from_handle(string),
+            DirectHandle::from_handle(string),
             &raw mut new_map,
         ) {
             StringTransitionStrategy::Copy => Self::slow_share_handle(isolate, string),
             StringTransitionStrategy::InPlace => {
                 // A relaxed write is sufficient here, because at this point the string
                 // has not yet escaped the current thread.
+                // DCHECK(HeapLayout::in_any_shared_space(*string));
                 HeapObject::set_map_no_write_barrier(
                     string.arrow().arrow() as *mut HeapObject,
                     isolate,
@@ -4018,10 +4026,11 @@ impl String {
     /// shared space.
     #[inline]
     pub unsafe fn unshare(isolate: *mut Isolate, string: DirectHandle<Self>) -> DirectHandle<Self> {
+        // DCHECK(HeapLayout::in_writable_shared_space(*string));
         let length = Self::length(string.arrow().arrow().arrow());
         if Self::is_one_byte_representation(string.arrow().arrow().arrow()) {
-            let copy = DirectHandle::<SeqOneByteString>::from_handle(
-                FactoryBase::<factory::Factory>::new_raw_one_byte_string(
+            let copy = DirectHandle::from_handle(
+                FactoryBase::new_raw_one_byte_string(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     length,
                     AllocationType::Young,
@@ -4030,7 +4039,7 @@ impl String {
                 .to_handle_checked(),
             );
             let no_gc = DisallowGarbageCollection::new();
-            Self::write_to_flat::<u8>(
+            Self::write_to_flat(
                 string.deref(),
                 SeqOneByteString::get_chars(copy.arrow().arrow().arrow(), no_gc),
                 0,
@@ -4038,8 +4047,8 @@ impl String {
             );
             DirectHandle::<Self>::from_direct_handle_seq_one_byte_string(copy)
         } else {
-            let copy = DirectHandle::<SeqTwoByteString>::from_handle(
-                FactoryBase::<factory::Factory>::new_raw_two_byte_string(
+            let copy = DirectHandle::from_handle(
+                FactoryBase::new_raw_two_byte_string(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     length,
                     AllocationType::Young,
@@ -4048,7 +4057,7 @@ impl String {
                 .to_handle_checked(),
             );
             let no_gc = DisallowGarbageCollection::new();
-            Self::write_to_flat::<u16>(
+            Self::write_to_flat(
                 string.deref(),
                 SeqTwoByteString::get_chars(copy.arrow().arrow().arrow(), no_gc),
                 0,
@@ -4064,6 +4073,7 @@ impl String {
     /// be used.
     #[inline(always)]
     pub unsafe fn get(this: *const Self, index: u32) -> u16 {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(this));
         rt::temp!(t, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::not_needed(t.p());
         Self::get_impl(this, index, t.live())
@@ -4095,15 +4105,13 @@ impl String {
 
     /// Implementation of the Get() public methods. Do not use directly.
     #[inline(always)]
+    // DCHECK(index >= 0 && index < length());
     pub unsafe fn get_impl(
         this: *const Self,
         mut index: u32,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> u16 {
-        Self::dispatch_to_specific_type::<GetImplClosure, i32>(
-            this,
-            &mut GetImplClosure { index: &raw mut index, access_guard },
-        ) as u16
+        Self::dispatch_to_specific_type(this, &mut GetImplClosure { index: &raw mut index, access_guard }) as u16
     }
 }
 
@@ -4131,17 +4139,21 @@ pub trait Get<T>: Sized {
 impl String {
     #[inline]
     pub unsafe fn is_flat(this: *const Self) -> bool {
-        if !StringShape::new(<Tagged<Self>>::from_ptr(this)).is_cons() {
+        if !StringShape::new(Tagged::from_ptr(this)).is_cons() {
             return true;
         }
-        ConsString::is_flat(
-            cast_ptr::<Self, ConsString, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
-        )
+        ConsString::is_flat(cast_ptr::<ConsString, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow())
     }
 
     #[inline]
     pub unsafe fn is_shared(this: *const Self) -> bool {
-        let result = StringShape::new(<Tagged<Self>>::from_ptr(this)).is_shared();
+        let result = StringShape::new(Tagged::from_ptr(this)).is_shared();
+        rt::dcheck!(
+            !result
+                || HeapLayout::in_any_shared_space(TaggedHeapObject::from_heap_object(
+                    &raw const (*this).base.base.base
+                ))
+        );
         result
     }
 
@@ -4151,6 +4163,8 @@ impl String {
     pub unsafe fn get_underlying(this: *const Self) -> Tagged<Self> {
         // Giving direct access to underlying string only makes sense if the
         // wrapping string is already flattened.
+        rt::dcheck!(Self::is_flat(this));
+        // DCHECK(StringShape(this).is_indirect());
         const { assert!(offset_of!(ConsString, first) == offset_of!(SlicedString, parent)) };
         const { assert!(offset_of!(ConsString, first) == offset_of!(ThinString, actual)) };
         SlicedString::parent(this as *const SlicedString)
@@ -4164,6 +4178,7 @@ impl String {
         string: Tagged<Self>,
         offset: u32,
     ) -> Tagged<ConsString> {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(string));
         rt::temp!(t, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::not_needed(t.p());
         Self::visit_flat_visitor_contains_only_one_byte_helper(visitor, string, offset, t.live())
@@ -4179,6 +4194,7 @@ impl String {
         let mut no_gc = DisallowGarbageCollection::new();
         let mut slice_offset = offset;
         let length = Self::length(string.arrow());
+        // DCHECK_LE(offset, length);
         loop {
             let mut ret_: optional<Tagged<ConsString>> = {
                 let mut t = rt::room!(OverloadVisitFlatClosure);
@@ -4218,23 +4234,20 @@ impl String {
                             StringVisitFlatClosure_5::<ContainsOnlyOneByteHelper> {
                                 slice_offset: &raw mut slice_offset,
                                 string: &raw mut string,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                             StringVisitFlatClosure_6::<ContainsOnlyOneByteHelper> {
                                 string: &raw mut string,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            StringVisitFlatClosure_7::<ContainsOnlyOneByteHelper> {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
+                            StringVisitFlatClosure_7::<ContainsOnlyOneByteHelper> { _empty: 0, _of: PhantomData },
                         );
                         &raw mut t
                     },
                 )
             };
             if ret_.to_bool() {
-                return *optional::<Tagged<ConsString>>::value_mut(&raw mut ret_);
+                return *optional::value_mut(&raw mut ret_);
             }
         }
     }
@@ -4253,9 +4266,7 @@ pub struct StringVisitFlatClosure<Visitor, T = *const u32> {
 
 impl StringVisitFlatClosure<ContainsOnlyOneByteHelper, *mut u32> {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: Tagged<SeqOneByteString>) -> Tagged<ConsString> {
-        <Tagged<ConsString>>::new()
-    }
+    pub unsafe fn call(this: *const Self, s: Tagged<SeqOneByteString>) -> Tagged<ConsString> { Tagged::new() }
 }
 
 impl<Visitor: Copy> StringVisitFlatClosure<Visitor> {
@@ -4270,7 +4281,7 @@ impl<Visitor: Copy> StringVisitFlatClosure<Visitor> {
                 .offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        <Tagged<ConsString>>::new()
+        Tagged::new()
     }
 }
 
@@ -4294,7 +4305,7 @@ impl StringVisitFlatClosure_2<ContainsOnlyOneByteHelper, *mut u32> {
                 .offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        <Tagged<ConsString>>::new()
+        Tagged::new()
     }
 }
 
@@ -4310,7 +4321,7 @@ impl<Visitor: Copy> StringVisitFlatClosure_2<Visitor> {
                 .offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        <Tagged<ConsString>>::new()
+        Tagged::new()
     }
 }
 
@@ -4331,7 +4342,7 @@ impl StringVisitFlatClosure_3<ContainsOnlyOneByteHelper, *mut u32> {
             ExternalOneByteString::get_chars(s.arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        <Tagged<ConsString>>::new()
+        Tagged::new()
     }
 }
 
@@ -4346,7 +4357,7 @@ impl<Visitor: Copy> StringVisitFlatClosure_3<Visitor> {
             ExternalOneByteString::get_chars(s.arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        <Tagged<ConsString>>::new()
+        Tagged::new()
     }
 }
 
@@ -4367,7 +4378,7 @@ impl StringVisitFlatClosure_4<ContainsOnlyOneByteHelper, *mut u32> {
             ExternalTwoByteString::get_chars(s.arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        <Tagged<ConsString>>::new()
+        Tagged::new()
     }
 }
 
@@ -4382,7 +4393,7 @@ impl<Visitor: Copy> StringVisitFlatClosure_4<Visitor> {
             ExternalTwoByteString::get_chars(s.arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        <Tagged<ConsString>>::new()
+        Tagged::new()
     }
 }
 
@@ -4391,7 +4402,7 @@ impl<Visitor: Copy> StringVisitFlatClosure_4<Visitor> {
 pub struct StringVisitFlatClosure_5<Visitor> {
     pub slice_offset: *mut u32,
     pub string: *mut Tagged<String>,
-    pub _of: std::marker::PhantomData<Visitor>,
+    pub _of: PhantomData<Visitor>,
 }
 
 impl<Visitor: Copy> StringVisitFlatClosure_5<Visitor> {
@@ -4407,16 +4418,13 @@ impl<Visitor: Copy> StringVisitFlatClosure_5<Visitor> {
 #[derive(Clone, Copy)]
 pub struct StringVisitFlatClosure_6<Visitor> {
     pub string: *mut Tagged<String>,
-    pub _of: std::marker::PhantomData<Visitor>,
+    pub _of: PhantomData<Visitor>,
 }
 
 impl<Visitor: Copy> StringVisitFlatClosure_6<Visitor> {
     #[inline]
     pub unsafe fn call(this: *const Self, s: Tagged<ThinString>) -> nullopt_t {
-        <Tagged<String>>::assign::<Tagged<InternalizedString>, InternalizedString>(
-            (*this).string,
-            ThinString::actual(s.arrow()),
-        );
+        Tagged::assign::<InternalizedString, _>((*this).string, ThinString::actual(s.arrow()));
         NULLOPT
     }
 }
@@ -4425,7 +4433,7 @@ impl<Visitor: Copy> StringVisitFlatClosure_6<Visitor> {
 #[derive(Clone, Copy)]
 pub struct StringVisitFlatClosure_7<Visitor> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Visitor>,
+    pub _of: PhantomData<Visitor>,
 }
 
 impl<Visitor: Copy> StringVisitFlatClosure_7<Visitor> {
@@ -4437,9 +4445,9 @@ pub trait VisitOneByteString: Sized {
     unsafe fn visit_one_byte_string(this: *mut Self, chars: *const u8, length: i32);
 }
 
-rt::forward!(StringVisitFlatClosure<ContainsOnlyOneByteHelper, *mut u32> as CallWithS: call(this: *const Self, s: Tagged<SeqOneByteString>) -> Tagged<ConsString> = StringVisitFlatClosure::<ContainsOnlyOneByteHelper, *mut u32>::call);
+rt::forward!(StringVisitFlatClosure<ContainsOnlyOneByteHelper, *mut u32> as CallWithValue: call(this: *const Self, s: Tagged<SeqOneByteString>) -> Tagged<ConsString> = Self::call);
 
-impl<Visitor: Copy> CallWithS for StringVisitFlatClosure<Visitor>
+impl<Visitor: Copy> CallWithValue for StringVisitFlatClosure<Visitor>
 where
     Visitor: VisitOneByteString,
 {
@@ -4453,9 +4461,9 @@ pub trait VisitTwoByteString: Sized {
     unsafe fn visit_two_byte_string(this: *mut Self, chars: *const u16, length: i32);
 }
 
-rt::forward!(StringVisitFlatClosure_2<ContainsOnlyOneByteHelper, *mut u32> as CallWithSSeqTwoByteString: call(this: *const Self, s: Tagged<SeqTwoByteString>) -> Tagged<ConsString> = StringVisitFlatClosure_2::<ContainsOnlyOneByteHelper, *mut u32>::call);
+rt::forward!(StringVisitFlatClosure_2<ContainsOnlyOneByteHelper, *mut u32> as CallWithValueSeqTwoByteString: call(this: *const Self, s: Tagged<SeqTwoByteString>) -> Tagged<ConsString> = Self::call);
 
-impl<Visitor: Copy> CallWithSSeqTwoByteString for StringVisitFlatClosure_2<Visitor>
+impl<Visitor: Copy> CallWithValueSeqTwoByteString for StringVisitFlatClosure_2<Visitor>
 where
     Visitor: VisitTwoByteString,
 {
@@ -4465,9 +4473,9 @@ where
     }
 }
 
-rt::forward!(StringVisitFlatClosure_3<ContainsOnlyOneByteHelper, *mut u32> as CallWithSExternalOneByteString: call(this: *const Self, s: Tagged<ExternalOneByteString>) -> Tagged<ConsString> = StringVisitFlatClosure_3::<ContainsOnlyOneByteHelper, *mut u32>::call);
+rt::forward!(StringVisitFlatClosure_3<ContainsOnlyOneByteHelper, *mut u32> as CallWithValueExternalOneByteString: call(this: *const Self, s: Tagged<ExternalOneByteString>) -> Tagged<ConsString> = Self::call);
 
-impl<Visitor: Copy> CallWithSExternalOneByteString for StringVisitFlatClosure_3<Visitor>
+impl<Visitor: Copy> CallWithValueExternalOneByteString for StringVisitFlatClosure_3<Visitor>
 where
     Visitor: VisitOneByteString,
 {
@@ -4477,9 +4485,9 @@ where
     }
 }
 
-rt::forward!(StringVisitFlatClosure_4<ContainsOnlyOneByteHelper, *mut u32> as CallWithSExternalTwoByteString: call(this: *const Self, s: Tagged<ExternalTwoByteString>) -> Tagged<ConsString> = StringVisitFlatClosure_4::<ContainsOnlyOneByteHelper, *mut u32>::call);
+rt::forward!(StringVisitFlatClosure_4<ContainsOnlyOneByteHelper, *mut u32> as CallWithValueExternalTwoByteString: call(this: *const Self, s: Tagged<ExternalTwoByteString>) -> Tagged<ConsString> = Self::call);
 
-impl<Visitor: Copy> CallWithSExternalTwoByteString for StringVisitFlatClosure_4<Visitor>
+impl<Visitor: Copy> CallWithValueExternalTwoByteString for StringVisitFlatClosure_4<Visitor>
 where
     Visitor: VisitTwoByteString,
 {
@@ -4496,10 +4504,11 @@ impl String {
     /// this operation to improve the performance of utf8 encoding.
     #[inline]
     pub unsafe fn utf8_length(isolate: *mut Isolate, mut string: DirectHandle<Self>) -> usize {
-        string = Self::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+        string = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut content, string.arrow().arrow().arrow(), &raw const no_gc);
+        // DCHECK(content.is_flat());
         if FlatContent::is_one_byte(&raw const content) {
             let vec = FlatContent::to_one_byte_vector(&raw const content);
             return utf8_length_from_latin1(vec.begin() as *const i8, vec.size());
@@ -4531,13 +4540,14 @@ impl String {
         // TODO(v8:13557): The two-byte case can be optimized by extending the
         // InstanceType. See
         // https://docs.google.com/document/d/15f-1c_Ysw3lvjy_Gx0SmmD9qeO8UuXuAbWIpWCnTDO8/
-        string = Self::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+        string = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string, AllocationType::Young);
         if Self::is_one_byte_representation_underneath(string.deref()) {
             return true;
         }
         let no_gc = DisallowGarbageCollection::new();
         let mut flat = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut flat, string.arrow().arrow().arrow(), &raw const no_gc);
+        // DCHECK(flat.is_flat());
         let data = FlatContent::to_uc16_vector(&raw const flat).begin();
         !Utf16::has_unpaired_surrogate(data, Self::length(string.arrow().arrow().arrow()) as usize)
     }
@@ -4546,6 +4556,7 @@ impl String {
     pub unsafe fn get_char_vector(this: *mut Self, no_gc: *const DisallowGarbageCollection) -> ConstVector<u8> {
         let mut flat = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut flat, this, no_gc);
+        rt::dcheck!(FlatContent::is_one_byte(&raw const flat));
         FlatContent::to_one_byte_vector(&raw const flat)
     }
 }
@@ -4557,6 +4568,7 @@ impl String {
     pub unsafe fn get_char_vector_u16(this: *mut Self, no_gc: *const DisallowGarbageCollection) -> ConstVector<u16> {
         let mut flat = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut flat, this, no_gc);
+        rt::dcheck!(FlatContent::is_two_byte(&raw const flat));
         FlatContent::to_uc16_vector(&raw const flat)
     }
 }
@@ -4565,6 +4577,7 @@ rt::forward!(String as GetCharVector<u16>: get_char_vector(this: *mut Self, no_g
 
 impl SeqOneByteString {
     #[inline]
+    // DCHECK(index >= 0 && index < length());
     pub unsafe fn get(this: *const Self, index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u8 {
         *(Self::chars(this) as *const u8).offset(index as isize)
     }
@@ -4575,11 +4588,15 @@ rt::forward!(SeqOneByteString as Get<u8>: get(this: *const Self, index: u32, acc
 impl SeqOneByteString {
     #[inline]
     pub unsafe fn seq_one_byte_string_set(this: *mut Self, index: u32, value: u16) {
+        rt::dcheck!(index >= 0);
+        rt::dcheck!(index < String::length(&raw const (*this).base.base));
+        rt::dcheck!(value as i32 <= String::MAX_ONE_BYTE_CHAR_CODE);
         *(Self::chars_mut(this) as *mut u8).offset(index as isize) = value as u8;
     }
 
     #[inline]
     pub unsafe fn seq_one_byte_string_set_chars(this: *mut Self, index: u32, string: *const u8, string_length: u32) {
+        rt::dcheck!(index.wrapping_add(string_length) < String::length(&raw const (*this).base.base));
         let address = (Self::chars_mut(this) as *mut u8).offset(index as isize) as *mut rt::c_void;
         rt::memcpy(address, string as *const rt::c_void, string_length as usize);
     }
@@ -4592,6 +4609,7 @@ impl SeqOneByteString {
     /// SharedStringAccessGuard is not needed (i.e. on the main thread or on
     /// read-only strings).
     #[inline(always)]
+    // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(this));
     pub unsafe fn get_chars(this: *mut Self, no_gc: DisallowGarbageCollection) -> *mut u8 {
         Self::chars_mut(this) as *mut u8
     }
@@ -4622,6 +4640,7 @@ impl SeqTwoByteString {
     /// SharedStringAccessGuard is not needed (i.e. on the main thread or on
     /// read-only strings).
     #[inline]
+    // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(this));
     pub unsafe fn get_chars(this: *mut Self, no_gc: DisallowGarbageCollection) -> *mut u16 {
         Self::chars_mut(this) as *mut u16
     }
@@ -4646,6 +4665,7 @@ rt::forward!(SeqTwoByteString as GetChars<u16>: get_chars(this: *mut Self, no_gc
 impl SeqTwoByteString {
     /// Dispatched behavior.
     #[inline]
+    // DCHECK(index >= 0 && index < length());
     pub unsafe fn get(this: *const Self, index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u16 {
         *(Self::chars(this) as *const u16).offset(index as isize)
     }
@@ -4656,6 +4676,7 @@ rt::forward!(SeqTwoByteString as Get<u16>: get(this: *const Self, index: u32, ac
 impl SeqTwoByteString {
     #[inline]
     pub unsafe fn seq_two_byte_string_set(this: *mut Self, index: u32, value: u16) {
+        rt::dcheck!(index >= 0 && index < String::length(&raw const (*this).base.base));
         *(Self::chars_mut(this) as *mut u16).offset(index as isize) = value;
     }
 }
@@ -4710,7 +4731,8 @@ impl SlicedString {
 
     #[inline]
     pub unsafe fn set_parent(this: *mut Self, parent: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).parent, &raw mut (*this).base.base.base.base, parent, mode);
+        rt::dcheck!(is_seq_string_heap_object(parent.base) || is_external_string_heap_object(parent.base));
+        TaggedMember::store(&raw mut (*this).parent, &raw mut (*this).base.base.base.base, parent, mode);
     }
 
     #[inline]
@@ -4733,7 +4755,7 @@ impl ConsString {
 
     #[inline]
     pub unsafe fn set_first(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).first, &raw mut (*this).base.base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).first, &raw mut (*this).base.base.base.base, value, mode);
     }
 
     #[inline]
@@ -4741,7 +4763,7 @@ impl ConsString {
 
     #[inline]
     pub unsafe fn set_second(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).second, &raw mut (*this).base.base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).second, &raw mut (*this).base.base.base.base, value, mode);
     }
 
     /// Doesn't check that the result is a string, even in debug mode.  This is
@@ -4756,7 +4778,7 @@ impl ConsString {
     #[inline]
     pub unsafe fn unchecked_second(this: *const Self) -> TaggedObject {
         TaggedObject::from_tagged_impl(
-            <TaggedMember<String>>::relaxed_load::<Tagged<String>>(&raw const (*this).second).base.base,
+            TaggedMember::relaxed_load::<Tagged<String>>(&raw const (*this).second).base.base,
         )
     }
 
@@ -4770,12 +4792,7 @@ impl ThinString {
 
     #[inline]
     pub unsafe fn set_actual(this: *mut Self, value: Tagged<InternalizedString>, mode: WriteBarrierMode) {
-        <TaggedMember<InternalizedString>>::store(
-            &raw mut (*this).actual,
-            &raw mut (*this).base.base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).actual, &raw mut (*this).base.base.base.base, value, mode);
     }
 
     #[inline]
@@ -4799,7 +4816,7 @@ impl ExternalString {
         ExternalPointerMember::init(
             &raw mut (*this).resource_data,
             HeapObject::address(&raw const (*this).base.base.base.base.base),
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
             NULL_ADDRESS,
         );
     }
@@ -4829,21 +4846,18 @@ impl ExternalString {
     #[inline]
     pub unsafe fn resource(this: *const Self, isolate: *mut Isolate) -> *mut ExternalStringResourceBase {
         let wrapper = Self::resource_wrapper(this, isolate);
-        if !wrapper.is_null() {
-            ExternalStringResourceWrapper::resource(wrapper)
-        } else {
-            std::ptr::null_mut::<ExternalStringResourceBase>()
-        }
+        if !wrapper.is_null() { ExternalStringResourceWrapper::resource(wrapper) } else { ptr::null_mut() }
     }
 
     /// Used in the serializer/deserializer.
     #[inline]
     pub unsafe fn init_resource_data_after_deserialization(this: *mut Self, isolate: *mut Isolate) {
         if !Self::is_uncached(this) {
+            // DCHECK_EQ(resource_data.load_encoded(), NULL_EXTERNAL_POINTER);
             ExternalPointerMember::init(
                 &raw mut (*this).resource_data,
                 HeapObject::address(&raw const (*this).base.base.base.base.base),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
                 NULL_ADDRESS,
             );
         }
@@ -4858,6 +4872,7 @@ impl ExternalString {
         isolate: *mut Isolate,
         wrapper: *mut ExternalStringResourceWrapper,
     ) {
+        rt::dcheck!(!wrapper.is_null());
         CppHeapPointerMember::store_lazy(
             &raw mut (*this).base.resource,
             IsolateForPointerCompression::new(isolate),
@@ -4868,7 +4883,7 @@ impl ExternalString {
         // cppgc-young-generation, as the string added to the remembered set might
         // become a thin string by the time of the GC.
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<Self>(<Tagged<Self>>::from_ptr(this)),
+            TaggedUnion::from_tagged(Tagged::from_ptr(this)),
             CppHeapPointerSlot::from_cpp_heap_pointer_member(&raw mut (*this).base.resource),
             wrapper as *mut rt::c_void,
         );
@@ -4885,17 +4900,9 @@ impl ExternalString {
         if is_heap_object::<ExternalOneByteString, CastTraitsExternalOneByteString>(
             &raw const (*this).base.base.base.base.base,
         ) {
-            Self::update_data_cache_impl::<ExternalOneByteStringResource, i8>(
-                this,
-                isolate,
-                resource as *mut ExternalOneByteStringResource,
-            );
+            Self::update_data_cache_impl(this, isolate, resource as *mut ExternalOneByteStringResource);
         } else {
-            Self::update_data_cache_impl::<ExternalStringResource, u16>(
-                this,
-                isolate,
-                resource as *mut ExternalStringResource,
-            );
+            Self::update_data_cache_impl(this, isolate, resource as *mut ExternalStringResource);
         }
     }
 }
@@ -4927,7 +4934,7 @@ impl ExternalString {
         } else {
             ExternalPointerMember::store(
                 &raw mut (*this).resource_data,
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
                 <Resource as Data<T>>::data(resource) as usize,
             );
         }
@@ -4940,11 +4947,7 @@ impl ExternalString {
         isolate: *mut Isolate,
     ) -> *mut ExternalStringResourceBase {
         let wrapper = Self::resource_wrapper(this, isolate);
-        if !wrapper.is_null() {
-            ExternalStringResourceWrapper::release_resource(wrapper)
-        } else {
-            std::ptr::null_mut::<ExternalStringResourceBase>()
-        }
+        if !wrapper.is_null() { ExternalStringResourceWrapper::release_resource(wrapper) } else { ptr::null_mut() }
     }
 }
 
@@ -4976,6 +4979,7 @@ rt::forward!(ExternalOneByteString as json_stringifier::GetChars<u8>: get_chars(
 impl ExternalOneByteString {
     /// Dispatched behavior.
     #[inline]
+    // DCHECK(index >= 0 && index < length());
     pub unsafe fn get(this: *const Self, index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u8 {
         *Self::get_chars(this).offset(index as isize)
     }
@@ -5010,6 +5014,7 @@ rt::forward!(ExternalTwoByteString as json_stringifier::GetChars<u16>: get_chars
 impl ExternalTwoByteString {
     /// Dispatched behavior.
     #[inline]
+    // DCHECK(index >= 0 && index < length());
     pub unsafe fn get(this: *const Self, index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u16 {
         *Self::get_chars(this).offset(index as isize)
     }
@@ -5043,7 +5048,11 @@ impl ConsStringIterator {
     }
 
     #[inline]
-    pub unsafe fn pop(this: *mut Self) { (*this).depth = (*this).depth.wrapping_sub(1); }
+    pub unsafe fn pop(this: *mut Self) {
+        rt::dcheck!((*this).depth > 0);
+        rt::dcheck!((*this).depth <= (*this).maximum_depth);
+        (*this).depth = (*this).depth.wrapping_sub(1);
+    }
 }
 
 #[repr(C)]
@@ -5074,10 +5083,12 @@ impl rt::Destroy for StringCharacterStream {
 impl StringCharacterStream {
     #[inline]
     pub unsafe fn get_next(this: *mut Self) -> u16 {
+        rt::dcheck!(!(*this).buffer8.is_null() && !(*this).end.is_null());
         // Advance cursor if needed.
         if (*this).buffer8 == (*this).end {
             Self::has_more(this);
         }
+        rt::dcheck!((*this).buffer8 < (*this).end);
         (if (*this).is_one_byte {
             let v = (*this).buffer8;
             (*this).buffer8 = v.add(1);
@@ -5107,14 +5118,14 @@ impl StringCharacterStream {
 
     #[inline]
     pub unsafe fn reset(this: *mut Self, mut string: Tagged<String>, mut offset: u32) {
-        (*this).buffer8 = std::ptr::null::<u8>();
-        (*this).end = std::ptr::null::<u8>();
-        let cons_string = String::visit_flat_visitor::<Self>(this, string, offset, &raw const (*this).access_guard);
+        (*this).buffer8 = ptr::null();
+        (*this).end = ptr::null();
+        let cons_string = String::visit_flat_visitor(this, string, offset, &raw const (*this).access_guard);
         ConsStringIterator::reset(&raw mut (*this).iter, cons_string, offset);
         if !cons_string.base.is_null() {
             string = ConsStringIterator::next(&raw mut (*this).iter, &raw mut offset);
             if !string.base.is_null() {
-                String::visit_flat_visitor::<Self>(this, string, offset, &raw const (*this).access_guard);
+                String::visit_flat_visitor(this, string, offset, &raw const (*this).access_guard);
             }
         }
     }
@@ -5126,10 +5137,12 @@ impl StringCharacterStream {
         }
         let mut offset: u32 = 0;
         let string = ConsStringIterator::next(&raw mut (*this).iter, &raw mut offset);
+        rt::dcheck!(offset == 0);
         if string.base.is_null() {
             return false;
         }
-        String::visit_flat_visitor::<Self>(this, string, 0, &raw const (*this).access_guard);
+        String::visit_flat_visitor(this, string, 0, &raw const (*this).access_guard);
+        rt::dcheck!((*this).buffer8 != (*this).end);
         true
     }
 }
@@ -5279,7 +5292,7 @@ impl Name {
     pub unsafe fn as_array_index(this: *mut Self, index: *mut u32) -> bool {
         is_heap_object::<String, CastTraitsString>(&raw const (*this).base.base)
             && String::as_array_index(
-                cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                cast_ptr::<String, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
                 index,
             )
     }
@@ -5288,7 +5301,7 @@ impl Name {
     pub unsafe fn as_integer_index(this: *mut Self, index: *mut usize) -> bool {
         is_heap_object::<String, CastTraitsString>(&raw const (*this).base.base)
             && String::as_integer_index(
-                cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                cast_ptr::<String, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
                 index,
             )
     }
@@ -5446,7 +5459,7 @@ impl SeqOneByteStringBodyDescriptor {
     }
 }
 
-rt::forward!(SeqOneByteStringBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(SeqOneByteStringBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5461,11 +5474,12 @@ impl SeqTwoByteStringBodyDescriptor {
     }
 }
 
-rt::forward!(SeqTwoByteStringBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(SeqTwoByteStringBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 impl String {
     pub unsafe fn slow_share_direct_handle(isolate: *mut Isolate, source: DirectHandle<Self>) -> DirectHandle<Self> {
-        let flat = Self::flatten_isolate_string_direct_handle(isolate, source, AllocationType::SharedOld);
+        // DCHECK(v8_flags.shared_strings);
+        let flat = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, source, AllocationType::SharedOld);
         // Do not recursively call Share, so directly compute the sharing strategy for
         // the flat string, which could already be a copy or an existing string from
         // e.g. a shortcut ConsString.
@@ -5475,6 +5489,7 @@ impl String {
             StringTransitionStrategy::InPlace => {
                 // A relaxed write is sufficient here, because at this point the string
                 // has not yet escaped the current thread.
+                // DCHECK(HeapLayout::in_any_shared_space(*flat));
                 HeapObject::set_map_no_write_barrier(
                     flat.arrow().arrow().arrow() as *mut HeapObject,
                     isolate,
@@ -5486,15 +5501,15 @@ impl String {
         }
         let length = Self::length(flat.arrow().arrow().arrow());
         if Self::is_one_byte_representation(flat.arrow().arrow().arrow()) {
-            let copy = DirectHandle::<SeqOneByteString>::from_handle(
-                FactoryBase::<factory::Factory>::new_raw_shared_one_byte_string(
+            let copy = DirectHandle::from_handle(
+                FactoryBase::new_raw_shared_one_byte_string(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     length,
                 )
                 .to_handle_checked(),
             );
             let no_gc = DisallowGarbageCollection::new();
-            Self::write_to_flat::<u8>(
+            Self::write_to_flat(
                 flat.deref(),
                 SeqOneByteString::get_chars(copy.arrow().arrow().arrow(), no_gc),
                 0,
@@ -5502,38 +5517,35 @@ impl String {
             );
             return DirectHandle::from_direct_handle_seq_one_byte_string(copy);
         }
-        let copy = DirectHandle::<SeqTwoByteString>::from_handle(
-            FactoryBase::<factory::Factory>::new_raw_shared_two_byte_string(
+        let copy = DirectHandle::from_handle(
+            FactoryBase::new_raw_shared_two_byte_string(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 length,
             )
             .to_handle_checked(),
         );
         let no_gc = DisallowGarbageCollection::new();
-        Self::write_to_flat::<u16>(
-            flat.deref(),
-            SeqTwoByteString::get_chars(copy.arrow().arrow().arrow(), no_gc),
-            0,
-            length,
-        );
+        Self::write_to_flat(flat.deref(), SeqTwoByteString::get_chars(copy.arrow().arrow().arrow(), no_gc), 0, length);
         DirectHandle::from_direct_handle_seq_two_byte_string(copy)
     }
 
     pub unsafe fn slow_share_handle(isolate: *mut Isolate, source: Handle<Self>) -> Handle<Self> {
-        let flat = Self::flatten_isolate_string_handle(isolate, source, AllocationType::SharedOld);
+        // DCHECK(v8_flags.shared_strings);
+        let flat = Self::flatten_isolate::<_, Handle<ConsString>>(isolate, source, AllocationType::SharedOld);
         // Do not recursively call Share, so directly compute the sharing strategy for
         // the flat string, which could already be a copy or an existing string from
         // e.g. a shortcut ConsString.
         let mut new_map = MaybeDirectHandle::<Map>::new();
         match factory::Factory::compute_sharing_strategy_for_string(
             Isolate::factory(isolate),
-            DirectHandle::<Self>::from_handle(flat),
+            DirectHandle::from_handle(flat),
             &raw mut new_map,
         ) {
             StringTransitionStrategy::Copy => {}
             StringTransitionStrategy::InPlace => {
                 // A relaxed write is sufficient here, because at this point the string
                 // has not yet escaped the current thread.
+                // DCHECK(HeapLayout::in_any_shared_space(*flat));
                 HeapObject::set_map_no_write_barrier(
                     flat.arrow().arrow() as *mut HeapObject,
                     isolate,
@@ -5545,41 +5557,34 @@ impl String {
         }
         let length = Self::length(flat.arrow().arrow());
         if Self::is_one_byte_representation(flat.arrow().arrow()) {
-            let copy = FactoryBase::<factory::Factory>::new_raw_shared_one_byte_string(
+            let copy = FactoryBase::new_raw_shared_one_byte_string(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 length,
             )
             .to_handle_checked();
             let no_gc = DisallowGarbageCollection::new();
-            Self::write_to_flat::<u8>(
-                flat.deref(),
-                SeqOneByteString::get_chars(copy.arrow().arrow(), no_gc),
-                0,
-                length,
-            );
-            return Handle::from_handle::<SeqOneByteString>(copy);
+            Self::write_to_flat(flat.deref(), SeqOneByteString::get_chars(copy.arrow().arrow(), no_gc), 0, length);
+            return Handle::from_handle(copy);
         }
-        let copy = FactoryBase::<factory::Factory>::new_raw_shared_two_byte_string(
+        let copy = FactoryBase::new_raw_shared_two_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             length,
         )
         .to_handle_checked();
         let no_gc = DisallowGarbageCollection::new();
-        Self::write_to_flat::<u16>(flat.deref(), SeqTwoByteString::get_chars(copy.arrow().arrow(), no_gc), 0, length);
-        Handle::from_handle::<SeqTwoByteString>(copy)
+        Self::write_to_flat(flat.deref(), SeqTwoByteString::get_chars(copy.arrow().arrow(), no_gc), 0, length);
+        Handle::from_handle(copy)
     }
 }
 
 pub unsafe fn migrate_external_string(isolate: *mut Isolate, string: Tagged<String>, internalized: Tagged<String>) {
     let from_wrapper = ExternalString::resource_wrapper(
-        cast::<Tagged<String>, Tagged<ExternalString>, ExternalString, String>(string).arrow(),
+        cast::<ExternalString, String, _, Tagged<ExternalString>>(string).arrow(),
         isolate,
     );
+    rt::dcheck!(!from_wrapper.is_null());
     let mut to = <Tagged<ExternalString>>::new();
-    if !try_cast_tagged::<String, TaggedHeapObject, Tagged<ExternalString>, ExternalString, CastTraitsExternalString, ()>(
-        internalized,
-        &raw mut to,
-    ) {
+    if !try_cast_tagged::<ExternalString, _, _, _, CastTraitsExternalString, _>(internalized, &raw mut to) {
         // Duped into an existing non-external string.
         return;
     }
@@ -5604,7 +5609,7 @@ impl ExternalString {
             ExternalPointerMember::init(
                 &raw mut (*this).resource_data,
                 HeapObject::address(&raw const (*this).base.base.base.base.base),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
                 NULL_ADDRESS,
             );
         }
@@ -5614,9 +5619,11 @@ impl ExternalString {
 impl String {
     pub unsafe fn make_thin_isolate(this: *mut Self, isolate: *mut Isolate, internalized: Tagged<InternalizedString>) {
         let no_gc = DisallowGarbageCollection::new();
+        // DCHECK_NE(this, internalized);
         synchronization_point!(string_view::of(c"MakeThinString"));
         let initial_map = HeapObject::map_with_tag(&raw const (*this).base.base.base, ACQUIRE_LOAD);
         let initial_shape = StringShape::from_map(initial_map);
+        // DCHECK(!initial_shape.is_thin());
         let mut may_contain_recorded_slots = initial_shape.is_indirect();
         // Recorded slots never live on young-generation pages, so for a young string
         // there is nothing to remove. Checking that here lets
@@ -5624,9 +5631,7 @@ impl String {
         // Heap::clear_recorded_slot_range() for a sizable fraction of all transitions: a
         // freshly built cons or sliced string that gets internalized has often never
         // been promoted.
-        if may_contain_recorded_slots
-            && HeapLayout::in_young_generation_heap_object(<Tagged<Self>>::from_ptr(this).base)
-        {
+        if may_contain_recorded_slots && HeapLayout::in_young_generation_heap_object(Tagged::from_ptr(this).base) {
             may_contain_recorded_slots = false;
         }
         let old_size = HeapObject::size_from_map(&raw const (*this).base.base.base, initial_map);
@@ -5647,7 +5652,7 @@ impl String {
             // main-thread.
             Heap::notify_object_layout_change(
                 Isolate::heap_mut(Isolate::as_isolate(isolate)),
-                <Tagged<Self>>::from_ptr(this).base,
+                Tagged::from_ptr(this).base,
                 &raw const no_gc,
                 InvalidateRecordedSlots::new(true),
                 InvalidateExternalPointerSlots::new(true),
@@ -5655,15 +5660,16 @@ impl String {
             );
             migrate_external_string(
                 Isolate::as_isolate(isolate),
-                <Tagged<Self>>::from_ptr(this),
-                <Tagged<Self>>::from_tagged::<InternalizedString>(internalized),
+                Tagged::from_ptr(this),
+                Tagged::from_tagged(internalized),
             );
         }
         // Update actual first and then do release store on the map word. This ensures
         // that the concurrent marker will read the pointer when visiting a
         // ThinString.
-        let thin = unchecked_cast_2::<Self, Tagged<ThinString>>(<Tagged<Self>>::from_ptr(this));
+        let thin = unchecked_cast_2::<_, Tagged<ThinString>>(Tagged::from_ptr(this));
         ThinString::set_actual(thin.arrow(), internalized, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        // DCHECK_GE(old_size, sizeof(ThinString));
         let size_delta = old_size.wrapping_sub(size_of::<ThinString>() as i32);
         if size_delta != 0 {
             if !HeapLayout::in_any_large_space(thin.base) {
@@ -5682,17 +5688,13 @@ impl String {
                 // We don't need special handling for the combination in_any_large_space &&
                 // may_contain_recorded_slots, because indirect strings never get that
                 // large.
+                // DCHECK(!may_contain_recorded_slots);
             }
         }
         if initial_shape.is_external() {
-            HeapObject::set_map_isolate::<Isolate>(&raw mut (*this).base.base.base, isolate, target_map, RELEASE_STORE);
+            HeapObject::set_map_isolate(&raw mut (*this).base.base.base, isolate, target_map, RELEASE_STORE);
         } else {
-            HeapObject::set_map_safe_transition::<Isolate>(
-                &raw mut (*this).base.base.base,
-                isolate,
-                target_map,
-                RELEASE_STORE,
-            );
+            HeapObject::set_map_safe_transition(&raw mut (*this).base.base.base, isolate, target_map, RELEASE_STORE);
         }
     }
 
@@ -5702,9 +5704,11 @@ impl String {
         internalized: Tagged<InternalizedString>,
     ) {
         let no_gc = DisallowGarbageCollection::new();
+        // DCHECK_NE(this, internalized);
         synchronization_point!(string_view::of(c"MakeThinString"));
         let initial_map = HeapObject::map_with_tag(&raw const (*this).base.base.base, ACQUIRE_LOAD);
         let initial_shape = StringShape::from_map(initial_map);
+        // DCHECK(!initial_shape.is_thin());
         let mut may_contain_recorded_slots = initial_shape.is_indirect();
         // Recorded slots never live on young-generation pages, so for a young string
         // there is nothing to remove. Checking that here lets
@@ -5712,9 +5716,7 @@ impl String {
         // Heap::clear_recorded_slot_range() for a sizable fraction of all transitions: a
         // freshly built cons or sliced string that gets internalized has often never
         // been promoted.
-        if may_contain_recorded_slots
-            && HeapLayout::in_young_generation_heap_object(<Tagged<Self>>::from_ptr(this).base)
-        {
+        if may_contain_recorded_slots && HeapLayout::in_young_generation_heap_object(Tagged::from_ptr(this).base) {
             may_contain_recorded_slots = false;
         }
         let old_size = HeapObject::size_from_map(&raw const (*this).base.base.base, initial_map);
@@ -5735,7 +5737,7 @@ impl String {
             // main-thread.
             Heap::notify_object_layout_change(
                 Isolate::heap_mut(LocalIsolate::as_isolate(isolate)),
-                <Tagged<Self>>::from_ptr(this).base,
+                Tagged::from_ptr(this).base,
                 &raw const no_gc,
                 InvalidateRecordedSlots::new(true),
                 InvalidateExternalPointerSlots::new(true),
@@ -5743,15 +5745,16 @@ impl String {
             );
             migrate_external_string(
                 LocalIsolate::as_isolate(isolate),
-                <Tagged<Self>>::from_ptr(this),
-                <Tagged<Self>>::from_tagged::<InternalizedString>(internalized),
+                Tagged::from_ptr(this),
+                Tagged::from_tagged(internalized),
             );
         }
         // Update actual first and then do release store on the map word. This ensures
         // that the concurrent marker will read the pointer when visiting a
         // ThinString.
-        let thin = unchecked_cast_2::<Self, Tagged<ThinString>>(<Tagged<Self>>::from_ptr(this));
+        let thin = unchecked_cast_2::<_, Tagged<ThinString>>(Tagged::from_ptr(this));
         ThinString::set_actual(thin.arrow(), internalized, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        // DCHECK_GE(old_size, sizeof(ThinString));
         let size_delta = old_size.wrapping_sub(size_of::<ThinString>() as i32);
         if size_delta != 0 {
             if !HeapLayout::in_any_large_space(thin.base) {
@@ -5770,22 +5773,13 @@ impl String {
                 // We don't need special handling for the combination in_any_large_space &&
                 // may_contain_recorded_slots, because indirect strings never get that
                 // large.
+                // DCHECK(!may_contain_recorded_slots);
             }
         }
         if initial_shape.is_external() {
-            HeapObject::set_map_isolate::<LocalIsolate>(
-                &raw mut (*this).base.base.base,
-                isolate,
-                target_map,
-                RELEASE_STORE,
-            );
+            HeapObject::set_map_isolate(&raw mut (*this).base.base.base, isolate, target_map, RELEASE_STORE);
         } else {
-            HeapObject::set_map_safe_transition::<LocalIsolate>(
-                &raw mut (*this).base.base.base,
-                isolate,
-                target_map,
-                RELEASE_STORE,
-            );
+            HeapObject::set_map_safe_transition(&raw mut (*this).base.base.base, isolate, target_map, RELEASE_STORE);
         }
     }
 }
@@ -5804,7 +5798,7 @@ pub unsafe fn compute_external_string_map_no_is_one_byte(
     let is_shared = shape.is_shared();
     if size < size_of::<ExternalString>() as i32 {
         if is_internalized {
-            <Tagged<Map>>::from_tagged_read_only(roots.uncached_external_internalized_two_byte_string_map())
+            Tagged::from_tagged_read_only(roots.uncached_external_internalized_two_byte_string_map())
         } else {
             <Tagged<Map>>::from_tagged_read_only(if is_shared {
                 roots.shared_uncached_external_two_byte_string_map()
@@ -5813,7 +5807,7 @@ pub unsafe fn compute_external_string_map_no_is_one_byte(
             })
         }
     } else if is_internalized {
-        <Tagged<Map>>::from_tagged_read_only(roots.external_internalized_two_byte_string_map())
+        Tagged::from_tagged_read_only(roots.external_internalized_two_byte_string_map())
     } else {
         <Tagged<Map>>::from_tagged_read_only(if is_shared {
             roots.shared_external_two_byte_string_map()
@@ -5834,7 +5828,7 @@ pub unsafe fn compute_external_string_map_is_one_byte(
     let is_shared = shape.is_shared();
     if size < size_of::<ExternalString>() as i32 {
         if is_internalized {
-            <Tagged<Map>>::from_tagged_read_only(roots.uncached_external_internalized_one_byte_string_map())
+            Tagged::from_tagged_read_only(roots.uncached_external_internalized_one_byte_string_map())
         } else {
             <Tagged<Map>>::from_tagged_read_only(if is_shared {
                 roots.shared_uncached_external_one_byte_string_map()
@@ -5843,7 +5837,7 @@ pub unsafe fn compute_external_string_map_is_one_byte(
             })
         }
     } else if is_internalized {
-        <Tagged<Map>>::from_tagged_read_only(roots.external_internalized_one_byte_string_map())
+        Tagged::from_tagged_read_only(roots.external_internalized_one_byte_string_map())
     } else {
         <Tagged<Map>>::from_tagged_read_only(if is_shared {
             roots.shared_external_one_byte_string_map()
@@ -5898,9 +5892,13 @@ impl String {
     ) -> bool {
         // Disallow garbage collection to avoid possible GC vs string access deadlock.
         let no_gc = DisallowGarbageCollection::new();
+        rt::dcheck!(!wrapper.is_null());
+        rt::dcheck!(ExternalStringResourceWrapper::resource(wrapper).is_null());
         synchronization_point!(string_view::of(c"MakeExternalTwoByteString"));
         // Externalizing twice leaks the external resource, so it's
         // prohibited by the API.
+        rt::dcheck!(Self::supports_externalization(this, v8_primitive::StringEncoding::TWO_BYTE_ENCODING));
+        rt::dcheck!(ExternalStringResourceBase::dyn_is_cacheable(resource as *const ExternalStringResourceBase));
         let size = HeapObject::size(&raw const (*this).base.base.base); // Byte size of the original string.
         // Abort if size does not allow in-place conversion.
         if size < size_of::<UncachedExternalString>() as i32 {
@@ -5912,11 +5910,11 @@ impl String {
             return false;
         }
         if Self::is_shared(this) {
-            return Self::mark_for_externalization_during_gc::<ExternalStringResource, false>(this, isolate, resource);
+            return Self::mark_for_externalization_during_gc::<_, false>(this, isolate, resource);
         }
         let is_internalized =
             is_heap_object::<InternalizedString, CastTraitsInternalizedString>(&raw const (*this).base.base.base);
-        let has_pointers = StringShape::new(<Tagged<Self>>::from_ptr(this)).is_indirect();
+        let has_pointers = StringShape::new(Tagged::from_ptr(this)).is_indirect();
         rt::object!(
             mutex_guard = MutexGuardIf::construct(Isolate::internalized_string_access(isolate), is_internalized)
         );
@@ -5926,7 +5924,7 @@ impl String {
         // resort to an uncached external string instead, omitting the field caching
         // the address of the backing store.  When we encounter uncached external
         // strings in generated code, we need to bailout to runtime.
-        let new_map = compute_external_string_map_no_is_one_byte(isolate, <Tagged<Self>>::from_ptr(this), size);
+        let new_map = compute_external_string_map_no_is_one_byte(isolate, Tagged::from_ptr(this), size);
         // Byte size of the external String object.
         let new_size = HeapObject::size_from_map(&raw const (*this).base.base.base, new_map);
         if has_pointers {
@@ -5950,6 +5948,7 @@ impl String {
         } else {
             // We don't need special handling for the combination in_any_large_space &&
             // has_pointers, because indirect strings never get that large.
+            rt::dcheck!(!has_pointers);
         }
         // The pointer table slots must be initialized before the new map is
         // installed. Otherwise, a GC marking thread may see the new map before the
@@ -5959,11 +5958,11 @@ impl String {
         // We are storing the new map using release store after creating a filler in
         // the notify_object_size_change call for the left-over space to avoid races with
         // the sweeper thread.
-        HeapObject::set_map_isolate::<Isolate>(&raw mut (*this).base.base.base, isolate, new_map, RELEASE_STORE);
-        let self_ = cast_ptr::<Self, ExternalTwoByteString, Tagged<Self>>(this, SourceLocation::current_if_debug());
+        HeapObject::set_map_isolate(&raw mut (*this).base.base.base, isolate, new_map, RELEASE_STORE);
+        let self_ = cast_ptr::<ExternalTwoByteString, _, Tagged<Self>>(this, SourceLocation::current_if_debug());
         ExternalStringResourceWrapper::set_resource(wrapper, resource as *mut ExternalStringResourceBase);
         ExternalString::set_resource_wrapper(self_.arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::register_external_string(Isolate::heap_mut(isolate), <Tagged<Self>>::from_ptr(this));
+        Heap::register_external_string(Isolate::heap_mut(isolate), Tagged::from_ptr(this));
         // Force regeneration of the hash value.
         if is_internalized {
             Name::ensure_hash(self_.arrow() as *mut Name);
@@ -5980,9 +5979,13 @@ impl String {
     ) -> bool {
         // Disallow garbage collection to avoid possible GC vs string access deadlock.
         let no_gc = DisallowGarbageCollection::new();
+        rt::dcheck!(!wrapper.is_null());
+        rt::dcheck!(ExternalStringResourceWrapper::resource(wrapper).is_null());
         synchronization_point!(string_view::of(c"MakeExternalOneByteString"));
         // Externalizing twice leaks the external resource, so it's
         // prohibited by the API.
+        rt::dcheck!(Self::supports_externalization(this, v8_primitive::StringEncoding::ONE_BYTE_ENCODING));
+        rt::dcheck!(ExternalStringResourceBase::dyn_is_cacheable(resource as *const ExternalStringResourceBase));
         let size = HeapObject::size(&raw const (*this).base.base.base); // Byte size of the original string.
         // Abort if size does not allow in-place conversion.
         if size < size_of::<UncachedExternalString>() as i32 {
@@ -5994,13 +5997,11 @@ impl String {
             return false;
         }
         if Self::is_shared(this) {
-            return Self::mark_for_externalization_during_gc::<ExternalOneByteStringResource, true>(
-                this, isolate, resource,
-            );
+            return Self::mark_for_externalization_during_gc::<_, true>(this, isolate, resource);
         }
         let is_internalized =
             is_heap_object::<InternalizedString, CastTraitsInternalizedString>(&raw const (*this).base.base.base);
-        let has_pointers = StringShape::new(<Tagged<Self>>::from_ptr(this)).is_indirect();
+        let has_pointers = StringShape::new(Tagged::from_ptr(this)).is_indirect();
         rt::object!(
             mutex_guard = MutexGuardIf::construct(Isolate::internalized_string_access(isolate), is_internalized)
         );
@@ -6010,11 +6011,14 @@ impl String {
         // resort to an uncached external string instead, omitting the field caching
         // the address of the backing store.  When we encounter uncached external
         // strings in generated code, we need to bailout to runtime.
-        let new_map = compute_external_string_map_is_one_byte(isolate, <Tagged<Self>>::from_ptr(this), size);
+        let new_map = compute_external_string_map_is_one_byte(isolate, Tagged::from_ptr(this), size);
         if !HeapLayout::in_any_large_space(TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base)) {
             // Byte size of the external String object.
             let new_size = HeapObject::size_from_map(&raw const (*this).base.base.base, new_map);
             if has_pointers {
+                rt::dcheck!(!HeapLayout::in_writable_shared_space(TaggedHeapObject::from_heap_object(
+                    &raw const (*this).base.base.base
+                )));
                 Heap::notify_object_layout_change(
                     Isolate::heap_mut(isolate),
                     TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
@@ -6034,6 +6038,7 @@ impl String {
         } else {
             // We don't need special handling for the combination in_any_large_space &&
             // has_pointers, because indirect strings never get that large.
+            rt::dcheck!(!has_pointers);
         }
         // The pointer table slots must be initialized before the new map is
         // installed. Otherwise, a GC marking thread may see the new map before the
@@ -6043,11 +6048,11 @@ impl String {
         // We are storing the new map using release store after creating a filler in
         // the notify_object_size_change call for the left-over space to avoid races with
         // the sweeper thread.
-        HeapObject::set_map_isolate::<Isolate>(&raw mut (*this).base.base.base, isolate, new_map, RELEASE_STORE);
-        let self_ = cast_ptr::<Self, ExternalOneByteString, Tagged<Self>>(this, SourceLocation::current_if_debug());
+        HeapObject::set_map_isolate(&raw mut (*this).base.base.base, isolate, new_map, RELEASE_STORE);
+        let self_ = cast_ptr::<ExternalOneByteString, _, Tagged<Self>>(this, SourceLocation::current_if_debug());
         ExternalStringResourceWrapper::set_resource(wrapper, resource as *mut ExternalStringResourceBase);
         ExternalString::set_resource_wrapper(self_.arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::register_external_string(Isolate::heap_mut(isolate), <Tagged<Self>>::from_ptr(this));
+        Heap::register_external_string(Isolate::heap_mut(isolate), Tagged::from_ptr(this));
         // Force regeneration of the hash value.
         if is_internalized {
             Name::ensure_hash(self_.arrow() as *mut Name);
@@ -6059,7 +6064,7 @@ impl String {
         if is_heap_object::<ThinString, CastTraitsThinString>(&raw const (*this).base.base.base) {
             return Self::supports_externalization(
                 ThinString::actual(
-                    cast_ptr::<Self, ThinString, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                    cast_ptr::<ThinString, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
                 )
                 .arrow() as *mut Self,
                 encoding,
@@ -6069,18 +6074,19 @@ impl String {
         if HeapLayout::in_read_only_space(TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base)) {
             return false;
         }
-        let shape = StringShape::new(<Tagged<Self>>::from_ptr(this));
+        rt::dcheck!(
+            size_of::<UncachedExternalString>() as i128 <= HeapObject::size(&raw const (*this).base.base.base) as i128
+        );
+        let shape = StringShape::new(Tagged::from_ptr(this));
         // Already an external string.
         if shape.is_external() {
             return false;
         }
         // Only strings in old space can be externalized.
-        if HeapLayout::in_young_generation_heap_object(<Tagged<Self>>::from_ptr(this).base) {
+        if HeapLayout::in_young_generation_heap_object(Tagged::from_ptr(this).base) {
             return false;
         }
-        let page = MemoryChunk::metadata_no_isolate_check_mut(MemoryChunk::from_heap_object::<Self>(
-            <Tagged<Self>>::from_ptr(this),
-        ));
+        let page = MemoryChunk::metadata_no_isolate_check_mut(MemoryChunk::from_heap_object(Tagged::from_ptr(this)));
         if BasePage::is_writable_shared(page) {
             return false;
         }
@@ -6106,7 +6112,7 @@ impl String {
     ///   prefix and suffix depending on the string kind, may add other information
     ///   such as the string heap object address, may truncate long strings, etc.
     pub unsafe fn prefix_for_debug_print(this: *const Self) -> *const i8 {
-        let shape = StringShape::new(<Tagged<Self>>::from_ptr(this));
+        let shape = StringShape::new(Tagged::from_ptr(this));
         if Self::is_two_byte_representation(this) {
             if shape.is_internalized() {
                 c"u#".as_ptr()
@@ -6133,7 +6139,7 @@ impl String {
     }
 
     pub unsafe fn suffix_for_debug_print(this: *const Self) -> *const i8 {
-        let shape = StringShape::new(<Tagged<Self>>::from_ptr(this));
+        let shape = StringShape::new(Tagged::from_ptr(this));
         if shape.is_internalized() {
             return rt::EMPTY.as_ptr();
         }
@@ -6143,15 +6149,15 @@ impl String {
     pub unsafe fn string_short_print(this: *mut Self, accumulator: *mut StringStream) {
         let len = Self::length(this);
         StringStream::add_with_args_string_view_u32(accumulator, string_view::of(c"<String[%u]: "), len);
-        StringStream::add(accumulator, string_view::from_s(Self::prefix_for_debug_print(this)));
+        StringStream::add(accumulator, string_view::from_value(Self::prefix_for_debug_print(this)));
         if len > Self::MAX_SHORT_PRINT_LENGTH {
             StringStream::add(accumulator, string_view::of(c"...<truncated>>"));
-            StringStream::add(accumulator, string_view::from_s(Self::suffix_for_debug_print(this)));
+            StringStream::add(accumulator, string_view::from_value(Self::suffix_for_debug_print(this)));
             StringStream::put(accumulator, b'>' as i8);
             return;
         }
         Self::print_uc16_string_stream(this, accumulator, 0, len as i32);
-        StringStream::add(accumulator, string_view::from_s(Self::suffix_for_debug_print(this)));
+        StringStream::add(accumulator, string_view::from_value(Self::suffix_for_debug_print(this)));
         StringStream::put(accumulator, b'>' as i8);
     }
 
@@ -6159,7 +6165,7 @@ impl String {
         if end < 0 {
             end = Self::length(this) as i32;
         }
-        rt::object!(stream = StringCharacterStream::construct(<Tagged<Self>>::from_ptr(this), start as u32));
+        rt::object!(stream = StringCharacterStream::construct(Tagged::from_ptr(this), start as u32));
         let mut i = start;
         while i < end && StringCharacterStream::has_more(stream) {
             print_as_uc16(os, &AsUC16::new(StringCharacterStream::get_next(stream)));
@@ -6171,7 +6177,7 @@ impl String {
         if end < 0 {
             end = Self::length(this) as i32;
         }
-        rt::object!(stream = StringCharacterStream::construct(<Tagged<Self>>::from_ptr(this), start as u32));
+        rt::object!(stream = StringCharacterStream::construct(Tagged::from_ptr(this), start as u32));
         let mut i = start;
         while i < end && StringCharacterStream::has_more(stream) {
             let c = StringCharacterStream::get_next(stream);
@@ -6225,7 +6231,7 @@ impl String {
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             string_to_double_isolate(
                 isolate,
-                DirectHandle::<Self>::from_handle(subject),
+                DirectHandle::from_handle(subject),
                 ConversionFlag::ALLOW_NON_DECIMAL_PREFIX,
                 0.0,
             ),
@@ -6238,12 +6244,12 @@ impl String {
         no_gc: *const DisallowGarbageCollection,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) {
-        let mut string = <Tagged<Self>>::from_ptr(this);
+        let mut string = Tagged::from_ptr(this);
         let mut shape = StringShape::new(string);
         let mut offset: u32 = 0;
         // Extract cons- and sliced strings.
         if shape.is_cons() {
-            let cons = cast::<Tagged<Self>, Tagged<ConsString>, ConsString, Self>(string);
+            let cons = cast::<ConsString, Self, _, Tagged<ConsString>>(string);
             if !ConsString::is_flat(cons.arrow()) {
                 *ret = FlatContent::new(no_gc);
                 return;
@@ -6251,20 +6257,20 @@ impl String {
             string = ConsString::first(cons.arrow());
             shape = StringShape::new(string);
         } else if shape.is_sliced() {
-            let slice = cast::<Tagged<Self>, Tagged<SlicedString>, SlicedString, Self>(string);
+            let slice = cast::<SlicedString, Self, _, Tagged<SlicedString>>(string);
             offset = SlicedString::offset(slice.arrow()) as u32;
             string = SlicedString::parent(slice.arrow());
             shape = StringShape::new(string);
         }
+        rt::dcheck!(!shape.is_cons());
+        rt::dcheck!(!shape.is_sliced());
         // Extract thin strings.
         if shape.is_thin() {
-            let thin = cast::<Tagged<Self>, Tagged<ThinString>, ThinString, Self>(string);
-            <Tagged<Self>>::assign::<Tagged<InternalizedString>, InternalizedString>(
-                &raw mut string,
-                ThinString::actual(thin.arrow()),
-            );
+            let thin = cast::<ThinString, Self, _, Tagged<ThinString>>(string);
+            Tagged::assign::<InternalizedString, _>(&raw mut string, ThinString::actual(thin.arrow()));
             shape = StringShape::new(string);
         }
+        rt::dcheck!(shape.is_direct());
         *ret = {
             rt::temp!(t, OptionalFlatContent);
             Self::try_get_flat_content_from_direct_string(
@@ -6292,8 +6298,10 @@ impl String {
         length: u32,
         length_return: *mut usize,
     ) -> UniquePtrArray_2<[i8; 0], *mut i8> {
+        rt::dcheck!(length <= Self::length(this));
+        rt::dcheck!(offset <= Self::length(this).wrapping_sub(length));
         sbxcheck_le!(length, c"length <= String::kMaxLength");
-        rt::object!(stream = StringCharacterStream::construct(<Tagged<Self>>::from_ptr(this), offset));
+        rt::object!(stream = StringCharacterStream::construct(Tagged::from_ptr(this), offset));
         // First, compute the required size of the output buffer.
         let utf8_bytes = StringCharacterStream::count_utf8_bytes(stream, length);
         if !length_return.is_null() {
@@ -6303,9 +6311,10 @@ impl String {
         let capacity = utf8_bytes.wrapping_add(1);
         let result = new_array::<i8>(capacity);
         // Third, encode the string into the output buffer.
-        StringCharacterStream::reset(stream, <Tagged<Self>>::from_ptr(this), offset);
+        StringCharacterStream::reset(stream, Tagged::from_ptr(this), offset);
         let pos = StringCharacterStream::write_utf8_bytes(stream, length, result, utf8_bytes);
         // Add an explicit null terminator
+        rt::dcheck!(pos < capacity);
         *result.add(pos) = 0;
         UniquePtrArray_2::with_ptr(result)
     }
@@ -6317,13 +6326,13 @@ impl String {
     pub unsafe fn to_std_string(ret: *mut string, this: *mut Self) {
         let length = Self::length(this);
         sbxcheck_le!(length, c"length <= String::kMaxLength");
-        rt::object!(stream = StringCharacterStream::construct(<Tagged<Self>>::from_ptr(this), 0));
+        rt::object!(stream = StringCharacterStream::construct(Tagged::from_ptr(this), 0));
         let utf8_bytes = StringCharacterStream::count_utf8_bytes(stream, length);
         *ret = string::new();
         let _result = rt::guard(ret);
         string::resize(ret, utf8_bytes);
-        StringCharacterStream::reset(stream, <Tagged<Self>>::from_ptr(this), 0);
-        StringCharacterStream::write_utf8_bytes(stream, length, string::data_mut(ret), utf8_bytes);
+        StringCharacterStream::reset(stream, Tagged::from_ptr(this), 0);
+        StringCharacterStream::write_utf8_bytes(stream, length, string::data_mut_i8(ret), utf8_bytes);
         core::mem::forget(_result);
     }
 }
@@ -6453,10 +6462,14 @@ impl StringWriteToFlatClosure<u8> {
         // case no characters of the respective string are needed.
         let first_length = boundary.wrapping_sub(*(*this).start) as i32;
         let second_length = (*(*this).length as i32).wrapping_sub(first_length);
+        // DCHECK_EQ(static_cast<uint32_t>(first_length + second_length), length);
         if second_length >= first_length {
+            // DCHECK_GT(second_length, 0);
             // Right hand side is longer.  Recurse over left.
             if first_length > 0 {
-                String::write_to_flat_with_access_guard::<u8>(
+                // DCHECK_LT(first_length, length);
+                // DCHECK_LT(second_length, length);
+                String::write_to_flat_with_access_guard(
                     first,
                     *(*this).sink,
                     *(*this).start,
@@ -6464,6 +6477,7 @@ impl StringWriteToFlatClosure<u8> {
                     (*this).access_guard,
                 );
                 if *(*this).start == 0 && ConsString::second(cons_string.arrow()).base.base.eq(first.base.base) {
+                    // DCHECK_LE(boundary * 2, length);
                     copy_chars_u8_u8((*(*this).sink).offset(boundary as isize), *(*this).sink, boundary as usize);
                     return true;
                 }
@@ -6475,9 +6489,13 @@ impl StringWriteToFlatClosure<u8> {
             }
             *(*this).source = ConsString::second(cons_string.arrow());
         } else {
+            // DCHECK_GT(first_length, 0);
             // Left hand side is longer.  Recurse over right.
             if second_length > 0 {
+                // DCHECK_LT(first_length, length);
+                // DCHECK_LT(second_length, length);
                 let second_start = first_length as u32;
+                // DCHECK_EQ(second_start + second_length, length);
                 let second = ConsString::second(cons_string.arrow());
                 // When repeatedly appending to a string, we get a cons string
                 // that is unbalanced to the left, a list, essentially.  We
@@ -6489,14 +6507,14 @@ impl StringWriteToFlatClosure<u8> {
                     copy_chars_u8_u8(
                         (*(*this).sink).offset(second_start as isize),
                         SeqOneByteString::get_chars_with_access_guard(
-                            cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(second).arrow(),
+                            cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>(second).arrow(),
                             *(*this).no_gc,
                             (*this).access_guard,
                         ),
                         second_length as usize,
                     );
                 } else {
-                    String::write_to_flat_with_access_guard::<u8>(
+                    String::write_to_flat_with_access_guard(
                         second,
                         (*(*this).sink).offset(second_start as isize),
                         0,
@@ -6524,10 +6542,14 @@ impl StringWriteToFlatClosure<u16> {
         // case no characters of the respective string are needed.
         let first_length = boundary.wrapping_sub(*(*this).start) as i32;
         let second_length = (*(*this).length as i32).wrapping_sub(first_length);
+        // DCHECK_EQ(static_cast<uint32_t>(first_length + second_length), length);
         if second_length >= first_length {
+            // DCHECK_GT(second_length, 0);
             // Right hand side is longer.  Recurse over left.
             if first_length > 0 {
-                String::write_to_flat_with_access_guard::<u16>(
+                // DCHECK_LT(first_length, length);
+                // DCHECK_LT(second_length, length);
+                String::write_to_flat_with_access_guard(
                     first,
                     *(*this).sink,
                     *(*this).start,
@@ -6535,6 +6557,7 @@ impl StringWriteToFlatClosure<u16> {
                     (*this).access_guard,
                 );
                 if *(*this).start == 0 && ConsString::second(cons_string.arrow()).base.base.eq(first.base.base) {
+                    // DCHECK_LE(boundary * 2, length);
                     copy_chars_u16_u16((*(*this).sink).offset(boundary as isize), *(*this).sink, boundary as usize);
                     return true;
                 }
@@ -6546,9 +6569,13 @@ impl StringWriteToFlatClosure<u16> {
             }
             *(*this).source = ConsString::second(cons_string.arrow());
         } else {
+            // DCHECK_GT(first_length, 0);
             // Left hand side is longer.  Recurse over right.
             if second_length > 0 {
+                // DCHECK_LT(first_length, length);
+                // DCHECK_LT(second_length, length);
                 let second_start = first_length as u32;
+                // DCHECK_EQ(second_start + second_length, length);
                 let second = ConsString::second(cons_string.arrow());
                 // When repeatedly appending to a string, we get a cons string
                 // that is unbalanced to the left, a list, essentially.  We
@@ -6560,14 +6587,14 @@ impl StringWriteToFlatClosure<u16> {
                     copy_chars_u8_u16_2(
                         (*(*this).sink).offset(second_start as isize),
                         SeqOneByteString::get_chars_with_access_guard(
-                            cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(second).arrow(),
+                            cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>(second).arrow(),
                             *(*this).no_gc,
                             (*this).access_guard,
                         ),
                         second_length as usize,
                     );
                 } else {
-                    String::write_to_flat_with_access_guard::<u16>(
+                    String::write_to_flat_with_access_guard(
                         second,
                         (*(*this).sink).offset(second_start as isize),
                         0,
@@ -6588,7 +6615,7 @@ impl StringWriteToFlatClosure<u16> {
 pub struct StringWriteToFlatClosure_6<SinkCharT> {
     pub source: *mut Tagged<String>,
     pub start: *mut u32,
-    pub _of: std::marker::PhantomData<SinkCharT>,
+    pub _of: PhantomData<SinkCharT>,
 }
 
 impl<SinkCharT: Copy> StringWriteToFlatClosure_6<SinkCharT> {
@@ -6606,23 +6633,20 @@ impl<SinkCharT: Copy> StringWriteToFlatClosure_6<SinkCharT> {
 #[derive(Clone, Copy)]
 pub struct StringWriteToFlatClosure_7<SinkCharT> {
     pub source: *mut Tagged<String>,
-    pub _of: std::marker::PhantomData<SinkCharT>,
+    pub _of: PhantomData<SinkCharT>,
 }
 
 impl<SinkCharT: Copy> StringWriteToFlatClosure_7<SinkCharT> {
     #[inline]
     pub unsafe fn call(this: *const Self, thin_string: Tagged<ThinString>) -> bool {
         synchronization_point_test_only!(string_view::of(c"StringWriteToFlatThinString"));
-        <Tagged<String>>::assign::<Tagged<InternalizedString>, InternalizedString>(
-            (*this).source,
-            ThinString::actual(thin_string.arrow()),
-        );
+        Tagged::assign::<InternalizedString, _>((*this).source, ThinString::actual(thin_string.arrow()));
         false
     }
 }
 
-rt::forward!(StringWriteToFlatClosure<u8> as Call: call(this: *const Self, cons_string: Tagged<ConsString>) -> bool = StringWriteToFlatClosure::<u8>::call);
-rt::forward!(StringWriteToFlatClosure<u16> as Call: call(this: *const Self, cons_string: Tagged<ConsString>) -> bool = StringWriteToFlatClosure::<u16>::call);
+rt::forward!(StringWriteToFlatClosure<u8> as Call: call(this: *const Self, cons_string: Tagged<ConsString>) -> bool = Self::call);
+rt::forward!(StringWriteToFlatClosure<u16> as Call: call(this: *const Self, cons_string: Tagged<ConsString>) -> bool = Self::call);
 
 pub unsafe fn write_non_cons_to_flat2<SinkCharT: Copy>(
     mut src: Tagged<String>,
@@ -6636,6 +6660,8 @@ pub unsafe fn write_non_cons_to_flat2<SinkCharT: Copy>(
 where
     *mut SinkCharT: CopyChars<u8> + CopyChars<u16>,
 {
+    // DCHECK(!shape.is_cons());
+    // DCHECK_LE(src_index + length, src->length());
     let mut t = rt::room::<
         Overload<
             WriteNonConsToFlat2Closure<SinkCharT>,
@@ -6648,15 +6674,7 @@ where
         >,
     >();
     StringShape::dispatch_to_specific_type_write_non_cons_to_flat2_closure::<SinkCharT>(&raw const shape, src, {
-        Overload::<
-            WriteNonConsToFlat2Closure<SinkCharT>,
-            WriteNonConsToFlat2Closure_2<SinkCharT>,
-            WriteNonConsToFlat2Closure_3<SinkCharT>,
-            WriteNonConsToFlat2Closure_4<SinkCharT>,
-            WriteNonConsToFlat2Closure_5<SinkCharT>,
-            WriteNonConsToFlat2Closure_6<SinkCharT>,
-            WriteNonConsToFlat2Closure_7<SinkCharT>,
-        >::construct(
+        Overload::construct(
             &raw mut t,
             WriteNonConsToFlat2Closure::<SinkCharT> {
                 dst: &raw mut dst,
@@ -6697,7 +6715,7 @@ where
                 aguard,
                 no_gc,
             },
-            WriteNonConsToFlat2Closure_7::<SinkCharT> { _empty: 0, _of: std::marker::PhantomData },
+            WriteNonConsToFlat2Closure_7::<SinkCharT> { _empty: 0, _of: PhantomData },
         );
         &raw mut t
     })
@@ -6818,7 +6836,7 @@ impl<SinkCharT: Copy> WriteNonConsToFlat2Closure_5<SinkCharT> {
         *mut SinkCharT: CopyChars<u8> + CopyChars<u16>,
     {
         let parent = SlicedString::parent(s.arrow());
-        write_non_cons_to_flat2::<SinkCharT>(
+        write_non_cons_to_flat2(
             parent,
             StringShape::new(parent),
             *(*this).dst,
@@ -6847,10 +6865,10 @@ impl<SinkCharT: Copy> WriteNonConsToFlat2Closure_6<SinkCharT> {
     where
         *mut SinkCharT: CopyChars<u8> + CopyChars<u16>,
     {
-        let actual = <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-            cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(*(*this).src).arrow(),
+        let actual = <Tagged<String>>::from_tagged(ThinString::actual(
+            cast::<ThinString, String, _, Tagged<ThinString>>(*(*this).src).arrow(),
         ));
-        write_non_cons_to_flat2::<SinkCharT>(
+        write_non_cons_to_flat2(
             actual,
             StringShape::new(actual),
             *(*this).dst,
@@ -6866,7 +6884,7 @@ impl<SinkCharT: Copy> WriteNonConsToFlat2Closure_6<SinkCharT> {
 #[derive(Clone, Copy)]
 pub struct WriteNonConsToFlat2Closure_7<SinkCharT> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<SinkCharT>,
+    pub _of: PhantomData<SinkCharT>,
 }
 
 impl<SinkCharT: Copy> WriteNonConsToFlat2Closure_7<SinkCharT> {
@@ -6877,7 +6895,7 @@ impl<SinkCharT: Copy> WriteNonConsToFlat2Closure_7<SinkCharT> {
 #[inline(always)]
 pub unsafe fn wtf_push(top: *mut Tagged<String>, stack: *mut SmallVector<Tagged<String>, 32>, value: Tagged<String>) {
     if !(*top).base.is_null() {
-        <SmallVector<Tagged<String>, 32>>::push_back(stack, *top);
+        SmallVector::push_back(stack, *top);
     }
     *top = value;
 }
@@ -6890,12 +6908,12 @@ pub unsafe fn wtf_try_pop(
 ) -> bool {
     if !(*top).base.is_null() {
         *value = *top;
-        *top = <Tagged<String>>::new();
+        *top = Tagged::new();
         return true;
     }
-    if !<SmallVector<Tagged<String>, 32>>::empty(stack) {
-        *value = *<SmallVector<Tagged<String>, 32>>::back_mut(stack);
-        <SmallVector<Tagged<String>, 32>>::pop_back(stack, 1);
+    if !SmallVector::empty(stack) {
+        *value = *SmallVector::back_mut(stack);
+        SmallVector::pop_back(stack, 1);
         return true;
     }
     false
@@ -6911,25 +6929,15 @@ pub struct WriteToFlatRepeatOptimizer<SinkCharT> {
     pub enabled: bool,
     /// Maps a Tagged<String>::ptr() to its first flattened occurrence.
     pub first_occurrence: unordered_map<usize, *const SinkCharT, hash<usize>, equal_to<usize>>,
-    pub _of: std::marker::PhantomData<SinkCharT>,
+    pub _of: PhantomData<SinkCharT>,
 }
 
 impl<SinkCharT: Copy> WriteToFlatRepeatOptimizer<SinkCharT> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            enabled: false,
-            first_occurrence: unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::new(),
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn new() -> Self { Self { enabled: false, first_occurrence: unordered_map::new(), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::destroy(
-            &raw mut (*this).first_occurrence,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unordered_map::destroy(&raw mut (*this).first_occurrence); }
 
     #[inline(always)]
     pub unsafe fn record_first_occurrence(this: *mut Self, s: Tagged<String>, position: *const SinkCharT)
@@ -6942,21 +6950,14 @@ impl<SinkCharT: Copy> WriteToFlatRepeatOptimizer<SinkCharT> {
         >: rt::Destroy,
     {
         (*this).enabled = true;
-        let it = unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::find_mut(
+        let it = unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::find_mut_2(
             &raw mut (*this).first_occurrence,
             &s.base.base.ptr(),
         );
-        if eq::<usize, *const SinkCharT>(
-            it,
-            unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::end_mut(
+        if eq(it, unordered_map::end_mut(&raw mut (*this).first_occurrence)) {
+            unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::insert_move(
                 &raw mut (*this).first_occurrence,
-            ),
-        ) {
-            unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::insert_move::<
-                pair<usize, *const SinkCharT>,
-            >(
-                &raw mut (*this).first_occurrence,
-                &mut pair::<usize, *const SinkCharT>::with_u1(s.base.base.ptr(), position),
+                &mut pair::with_u1(s.base.base.ptr(), position),
             );
         }
     }
@@ -6967,19 +6968,15 @@ impl<SinkCharT: Copy> WriteToFlatRepeatOptimizer<SinkCharT> {
         *mut SinkCharT: CopyChars<SinkCharT>,
     {
         if (*this).enabled {
-            let it = unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::find_mut(
+            let it = unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::find_mut_2(
                 &raw mut (*this).first_occurrence,
                 &s.base.base.ptr(),
             );
-            if !eq::<usize, *const SinkCharT>(
-                it,
-                unordered_map::<usize, *const SinkCharT, hash<usize>, equal_to<usize>>::end_mut(
-                    &raw mut (*this).first_occurrence,
-                ),
-            ) {
+            if !eq(it, unordered_map::end_mut(&raw mut (*this).first_occurrence)) {
                 let mut previous_position = (*it.arrow()).second;
                 if *current_position as *const SinkCharT != previous_position {
                     let length = String::length(s.arrow());
+                    // DCHECK_LE(*current_position, previous_position - length);
                     previous_position = previous_position.offset((length as isize).wrapping_neg());
                     *current_position = (*current_position).offset((length as isize).wrapping_neg());
                     <*mut SinkCharT as CopyChars<SinkCharT>>::copy_chars(
@@ -7000,9 +6997,7 @@ impl<SinkCharT: Copy> WriteToFlatRepeatOptimizer<SinkCharT> {
 
 impl<SinkCharT: Copy> rt::Destroy for WriteToFlatRepeatOptimizer<SinkCharT> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WriteToFlatRepeatOptimizer<SinkCharT>) {
-        WriteToFlatRepeatOptimizer::<SinkCharT>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut WriteToFlatRepeatOptimizer<SinkCharT>) { WriteToFlatRepeatOptimizer::destroy(this) }
 }
 
 #[inline(always)]
@@ -7036,18 +7031,18 @@ pub unsafe fn write_to_flat2_impl<SinkCharT: Copy>(
         // for example: the stack would have to store both the string and the
         // current `rdst` value, and the write sequence may be less cache-friendly.
         while shape.is_cons() {
-            let cons = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(s);
+            let cons = cast::<ConsString, String, _, Tagged<ConsString>>(s);
             let first = ConsString::first(cons.arrow());
             wtf_push(top, stack, first);
             s = ConsString::second(cons.arrow());
             if s.base.base.eq(first.base.base) {
-                WriteToFlatRepeatOptimizer::<SinkCharT>::record_first_occurrence(ropt, s, *rdst);
+                WriteToFlatRepeatOptimizer::record_first_occurrence(ropt, s, *rdst);
             }
             shape = StringShape::new(s);
         }
         let length = String::length(s.arrow());
         *rdst = (*rdst).offset((length as isize).wrapping_neg());
-        write_non_cons_to_flat2::<SinkCharT>(s, shape, *rdst, 0, length, aguard, no_gc);
+        write_non_cons_to_flat2(s, shape, *rdst, 0, length, aguard, no_gc);
     }
 }
 
@@ -7079,23 +7074,23 @@ pub unsafe fn write_to_flat2_impl_wtf_seq_one_byte<SinkCharT: Copy>(
         // for example: the stack would have to store both the string and the
         // current `rdst` value, and the write sequence may be less cache-friendly.
         while shape.is_cons() {
-            let cons = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(s);
+            let cons = cast::<ConsString, String, _, Tagged<ConsString>>(s);
             let first = ConsString::first(cons.arrow());
             wtf_push(top, stack, first);
             s = ConsString::second(cons.arrow());
             if s.base.base.eq(first.base.base) {
-                WriteToFlatRepeatOptimizer::<SinkCharT>::record_first_occurrence(ropt, s, *rdst);
+                WriteToFlatRepeatOptimizer::record_first_occurrence(ropt, s, *rdst);
             }
             shape = StringShape::new(s);
         }
-        if !shape.is_sequential_one_byte() || WriteToFlatRepeatOptimizer::<SinkCharT>::enabled(ropt) {
+        if !shape.is_sequential_one_byte() || WriteToFlatRepeatOptimizer::enabled(ropt) {
             // Exit the specialized variant. Note the caller MUST follow up with
             // the kGeneric variant.
             wtf_push(top, stack, s);
             return;
         }
         let chars = SeqOneByteString::get_chars_with_access_guard(
-            cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(s).arrow(),
+            cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>(s).arrow(),
             *no_gc,
             aguard,
         );
@@ -7114,25 +7109,28 @@ impl String {
         flags: Flags<Utf8EncodingFlag, i32>,
         processed_characters_return: *mut usize,
     ) -> usize {
-        string = Self::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+        // DCHECK_IMPLIES(flags & Utf8EncodingFlag::NullTerminate, capacity > 0);
+        rt::dcheck!(!(capacity > 0) || !buffer.is_null());
+        string = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut content, string.arrow().arrow().arrow(), &raw const no_gc);
+        // DCHECK(content.is_flat());
         let encoding_result: EncodingResult = if FlatContent::is_one_byte(&raw const content) {
             Utf8::encode_vector_u8(
                 FlatContent::to_one_byte_vector(&raw const content),
                 buffer,
                 capacity,
-                bitand_4::<Utf8EncodingFlag, i32>(flags, Utf8EncodingFlag::NullTerminate).to_i32() != 0,
-                bitand_4::<Utf8EncodingFlag, i32>(flags, Utf8EncodingFlag::ReplaceInvalid).to_i32() != 0,
+                bitand_4(flags, Utf8EncodingFlag::NullTerminate).to_mask_type() != 0,
+                bitand_4(flags, Utf8EncodingFlag::ReplaceInvalid).to_mask_type() != 0,
             )
         } else {
             Utf8::encode_vector_u16(
                 FlatContent::to_uc16_vector(&raw const content),
                 buffer,
                 capacity,
-                bitand_4::<Utf8EncodingFlag, i32>(flags, Utf8EncodingFlag::NullTerminate).to_i32() != 0,
-                bitand_4::<Utf8EncodingFlag, i32>(flags, Utf8EncodingFlag::ReplaceInvalid).to_i32() != 0,
+                bitand_4(flags, Utf8EncodingFlag::NullTerminate).to_mask_type() != 0,
+                bitand_4(flags, Utf8EncodingFlag::ReplaceInvalid).to_mask_type() != 0,
             )
         };
         if !processed_characters_return.is_null() {
@@ -7169,7 +7167,7 @@ pub unsafe fn calculate_line_ends_impl_u8(
         // one-byte encoding so only \n and \r need to be checked.
         if src_len == 0 {
             if include_ending_line {
-                <SmallVector<i32, 32>>::push_back(line_ends, 0);
+                SmallVector::push_back(line_ends, 0);
             }
             return;
         }
@@ -7183,18 +7181,18 @@ pub unsafe fn calculate_line_ends_impl_u8(
         // always peek one character ahead for \r\n detection.
         let simd_end = src_len.wrapping_sub(1).wrapping_sub(stride as i32);
         while i <= simd_end {
-            let chunk = load_u::<u8, 16>(tag, data.offset(i as isize));
-            let is_line_end =
-                or_mask128::<u8, 16>(generic_ops::eq::<u8, 16>(chunk, v_lf), generic_ops::eq::<u8, 16>(chunk, v_cr));
-            if all_false::<u8, 16>(tag, is_line_end) {
+            let chunk = load_u(tag, data.offset(i as isize));
+            let is_line_end = or_mask128(generic_ops::eq(chunk, v_lf), generic_ops::eq(chunk, v_cr));
+            if all_false(tag, is_line_end) {
                 i = i.wrapping_add(stride as i32);
                 continue;
             }
             // At least one line terminator in this chunk — process scalar.
             let mut j: usize = 0;
             while j < stride {
+                // DCHECK_LT(i, src_len - 1);
                 if is_line_terminator_sequence_u8(*data.offset(i as isize), *data.offset(i.wrapping_add(1) as isize)) {
-                    <SmallVector<i32, 32>>::push_back(line_ends, i);
+                    SmallVector::push_back(line_ends, i);
                 }
                 j += 1;
                 i = i.wrapping_add(1);
@@ -7203,19 +7201,19 @@ pub unsafe fn calculate_line_ends_impl_u8(
         // Scalar tail for remaining characters before the last one.
         while i < src_len.wrapping_sub(1) {
             if is_line_terminator_sequence_u8(*data.offset(i as isize), *data.offset((i + 1) as isize)) {
-                <SmallVector<i32, 32>>::push_back(line_ends, i);
+                SmallVector::push_back(line_ends, i);
             }
             i += 1;
         }
         // Handle the very last character (the loops above stop one short).
         if is_line_terminator_sequence_u8(*data.offset(src_len.wrapping_sub(1) as isize), 0) {
-            <SmallVector<i32, 32>>::push_back(line_ends, src_len.wrapping_sub(1));
+            SmallVector::push_back(line_ends, src_len.wrapping_sub(1));
         }
     }
     if include_ending_line {
         // Include one character beyond the end of script. The rewriter uses that
         // position for the implicit return statement.
-        <SmallVector<i32, 32>>::push_back(line_ends, src_len);
+        SmallVector::push_back(line_ends, src_len);
     }
 }
 
@@ -7228,16 +7226,16 @@ pub unsafe fn calculate_line_ends_impl_u16(
     // UC16 scalar path — must also handle U+2028 and U+2029.
     for i in 0..src_len.wrapping_sub(1) {
         if is_line_terminator_sequence_u16(*src.index(i as usize), *src.index((i + 1) as usize)) {
-            <SmallVector<i32, 32>>::push_back(line_ends, i);
+            SmallVector::push_back(line_ends, i);
         }
     }
     if src_len > 0 && is_line_terminator_sequence_u16(*src.index((src_len - 1) as usize), 0) {
-        <SmallVector<i32, 32>>::push_back(line_ends, src_len - 1);
+        SmallVector::push_back(line_ends, src_len - 1);
     }
     if include_ending_line {
         // Include one character beyond the end of script. The rewriter uses that
         // position for the implicit return statement.
-        <SmallVector<i32, 32>>::push_back(line_ends, src_len);
+        SmallVector::push_back(line_ends, src_len);
     }
 }
 
@@ -7248,8 +7246,9 @@ impl String {
         mut src: DirectHandle<Self>,
         include_ending_line: bool,
     ) {
-        src = Self::flatten_isolate_string_direct_handle(isolate, src, AllocationType::Young);
+        src = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, src, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new();
+        // DCHECK(src->is_flat());
         Self::calculate_line_ends_vector_string(ret, src.deref(), include_ending_line, &raw const no_gc);
     }
 
@@ -7261,6 +7260,7 @@ impl String {
     ) {
         src = Self::flatten(isolate, src);
         let no_gc = DisallowGarbageCollection::new();
+        // DCHECK(src->is_flat());
         Self::calculate_line_ends_vector_string(ret, src.deref(), include_ending_line, &raw const no_gc);
     }
 }
@@ -7282,13 +7282,14 @@ impl String {
         // Rough estimate of line count based on a roughly estimated average
         // length of packed code. Most scripts have < 32 lines.
         let line_count_estimate = ((length >> 6) + 16) as i32;
-        <SmallVector<i32, 32>>::construct::<{ INLINE_SIZE_32 }>(ret);
+        SmallVector::construct::<{ INLINE_SIZE_32 }>(ret);
         let _line_ends = rt::guard(ret);
-        <SmallVector<i32, 32>>::reserve(ret, line_count_estimate as usize);
+        SmallVector::reserve(ret, line_count_estimate as usize);
         // Dispatch on type of strings.
         if Self::is_flat(src.arrow()) {
             let mut content = rt::room!(FlatContent);
             Self::get_flat_content(&raw mut content, src.arrow(), no_gc);
+            // DCHECK(content.is_flat());
             if FlatContent::is_one_byte(&raw const content) {
                 calculate_line_ends_impl_u8(
                     ret,
@@ -7302,22 +7303,22 @@ impl String {
             // Copy the non-flat string into an off-heap buffer to avoid allocating on
             // the V8 heap.
             let mut buffer = rt::room!(UniqueArray<u8>);
-            <UniqueArray<u8>>::new_for_overwrite(&raw mut buffer, length as usize);
+            UniqueArray::new_for_overwrite(&raw mut buffer, length as usize);
             let _buffer = rt::guard(&raw mut buffer);
-            Self::write_to_flat::<u8>(src, <UniqueArray<u8>>::begin(&raw const buffer), 0, length);
+            Self::write_to_flat(src, <UniqueArray<u8>>::begin_u8(&raw const buffer), 0, length);
             calculate_line_ends_impl_u8(
                 ret,
-                ConstVector::<u8>::with_data(<UniqueArray<u8>>::begin(&raw const buffer), length as usize),
+                ConstVector::with_data(<UniqueArray<u8>>::begin_u8(&raw const buffer), length as usize),
                 include_ending_line,
             );
         } else {
             let mut buffer = rt::room!(UniqueArray<u16>);
-            <UniqueArray<u16>>::new_for_overwrite(&raw mut buffer, length as usize);
+            UniqueArray::new_for_overwrite(&raw mut buffer, length as usize);
             let _buffer = rt::guard(&raw mut buffer);
-            Self::write_to_flat::<u16>(src, <UniqueArray<u16>>::begin(&raw const buffer), 0, length);
+            Self::write_to_flat(src, UniqueArray::begin(&raw const buffer), 0, length);
             calculate_line_ends_impl_u16(
                 ret,
-                ConstVector::<u16>::with_data(<UniqueArray<u16>>::begin(&raw const buffer), length as usize),
+                ConstVector::with_data(<UniqueArray<u16>>::begin(&raw const buffer), length as usize),
                 include_ending_line,
             );
         }
@@ -7336,6 +7337,8 @@ pub trait CalculateLineEndsVector<IsolateT>: Sized {
 
 impl String {
     pub unsafe fn slow_equals(this: *const Self, other: Tagged<Self>) -> bool {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(this));
+        rt::dcheck!(!SharedStringAccessGuardIfNeeded::is_needed_string_bool(other, true));
         rt::temp!(t, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::not_needed(t.p());
         Self::slow_equals_with_access_guard(this, other, t.live())
@@ -7357,18 +7360,18 @@ impl String {
         // Fast check: if at least one ThinString is involved, dereference it/them
         // and restart.
         if is_heap_object::<ThinString, CastTraitsThinString>(&raw const (*this).base.base.base)
-            || is_2::<Self, TaggedHeapObject, ThinString, CastTraitsThinString, ()>(other)
+            || is_2::<ThinString, _, _, CastTraitsThinString, _>(other)
         {
-            if is_2::<Self, TaggedHeapObject, ThinString, CastTraitsThinString, ()>(other) {
-                <Tagged<Self>>::assign::<Tagged<InternalizedString>, InternalizedString>(
+            if is_2::<ThinString, _, _, CastTraitsThinString, _>(other) {
+                Tagged::assign::<InternalizedString, _>(
                     &raw mut other,
-                    ThinString::actual(cast::<Tagged<Self>, Tagged<ThinString>, ThinString, Self>(other).arrow()),
+                    ThinString::actual(cast::<ThinString, Self, _, Tagged<ThinString>>(other).arrow()),
                 );
             }
             if is_heap_object::<ThinString, CastTraitsThinString>(&raw const (*this).base.base.base) {
                 return Self::equals(
                     ThinString::actual(
-                        cast_ptr::<Self, ThinString, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                        cast_ptr::<ThinString, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
                     )
                     .arrow() as *const Self,
                     other,
@@ -7392,6 +7395,8 @@ impl String {
     }
 
     pub unsafe fn slow_equals_non_thin_same_length(this: *const Self, len: u32, other: Tagged<Self>) -> bool {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(this));
+        rt::dcheck!(!SharedStringAccessGuardIfNeeded::is_needed_string_bool(other, true));
         rt::temp!(t, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::not_needed(t.p());
         Self::slow_equals_non_thin_same_length_with_access_guard(this, len, other, t.live())
@@ -7404,6 +7409,9 @@ impl String {
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
         let no_gc = DisallowGarbageCollection::new();
+        rt::dcheck!(0 != len);
+        rt::dcheck!(len == Self::length(this));
+        // DCHECK_EQ(len, other->length());
         // We know the strings are both non-empty. Compare the first chars
         // before we try to flatten the strings.
         if Self::get_with_access_guard(this, 0, access_guard)
@@ -7412,22 +7420,22 @@ impl String {
             return false;
         }
         if is_heap_object::<SeqOneByteString, CastTraitsSeqOneByteString>(&raw const (*this).base.base.base)
-            && is_2::<Self, TaggedHeapObject, SeqOneByteString, CastTraitsSeqOneByteString, ()>(other)
+            && is_2::<SeqOneByteString, _, _, CastTraitsSeqOneByteString, _>(other)
         {
             let str1 = SeqOneByteString::get_chars_with_access_guard(
-                cast_ptr::<Self, SeqOneByteString, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                cast_ptr::<SeqOneByteString, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
                 no_gc,
                 access_guard,
             ) as *const u8;
             let str2 = SeqOneByteString::get_chars_with_access_guard(
-                cast::<Tagged<Self>, Tagged<SeqOneByteString>, SeqOneByteString, Self>(other).arrow(),
+                cast::<SeqOneByteString, Self, _, Tagged<SeqOneByteString>>(other).arrow(),
                 no_gc,
                 access_guard,
             ) as *const u8;
-            return compare_chars_equal::<u8, u8>(str1, str2, len as usize);
+            return compare_chars_equal(str1, str2, len as usize);
         }
         rt::local!(comparator = StringComparator::construct());
-        StringComparator::equals_string(comparator, <Tagged<Self>>::from_ptr(this), other, access_guard)
+        StringComparator::equals_string(comparator, Tagged::from_ptr(this), other, access_guard)
     }
 
     pub unsafe fn slow_equals_isolate(
@@ -7448,19 +7456,19 @@ impl String {
         if is_thin_string_heap_object(one.deref().base) || is_thin_string_heap_object(two.deref().base) {
             if is_thin_string_heap_object(one.deref().base) {
                 one = DirectHandle::<Self>::from_direct_handle_internalized_string(direct_handle_tagged::<
-                    Tagged<InternalizedString>,
                     InternalizedString,
+                    Tagged<InternalizedString>,
                 >(
-                    ThinString::actual(cast::<Tagged<Self>, Tagged<ThinString>, ThinString, Self>(one.deref()).arrow()),
+                    ThinString::actual(cast::<ThinString, Self, _, Tagged<ThinString>>(one.deref()).arrow()),
                     isolate,
                 ));
             }
             if is_thin_string_heap_object(two.deref().base) {
                 two = DirectHandle::<Self>::from_direct_handle_internalized_string(direct_handle_tagged::<
-                    Tagged<InternalizedString>,
                     InternalizedString,
+                    Tagged<InternalizedString>,
                 >(
-                    ThinString::actual(cast::<Tagged<Self>, Tagged<ThinString>, ThinString, Self>(two.deref()).arrow()),
+                    ThinString::actual(cast::<ThinString, Self, _, Tagged<ThinString>>(two.deref()).arrow()),
                     isolate,
                 ));
             }
@@ -7477,33 +7485,33 @@ impl String {
                 return false;
             }
         }
-        one = Self::flatten_isolate_string_direct_handle(isolate, one, AllocationType::Young);
-        two = Self::flatten_isolate_string_direct_handle(isolate, two, AllocationType::Young);
+        one = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, one, AllocationType::Young);
+        two = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, two, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new();
         let mut flat1 = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut flat1, one.arrow().arrow().arrow(), &raw const no_gc);
         let mut flat2 = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut flat2, two.arrow().arrow().arrow(), &raw const no_gc);
         if FlatContent::is_one_byte(&raw const flat1) && FlatContent::is_one_byte(&raw const flat2) {
-            return compare_chars_equal::<u8, u8>(
+            return compare_chars_equal(
                 FlatContent::to_one_byte_vector(&raw const flat1).begin(),
                 FlatContent::to_one_byte_vector(&raw const flat2).begin(),
                 one_length as usize,
             );
         } else if FlatContent::is_two_byte(&raw const flat1) && FlatContent::is_two_byte(&raw const flat2) {
-            return compare_chars_equal::<u16, u16>(
+            return compare_chars_equal(
                 FlatContent::to_uc16_vector(&raw const flat1).begin(),
                 FlatContent::to_uc16_vector(&raw const flat2).begin(),
                 one_length as usize,
             );
         } else if FlatContent::is_one_byte(&raw const flat1) && FlatContent::is_two_byte(&raw const flat2) {
-            return compare_chars_equal::<u8, u16>(
+            return compare_chars_equal(
                 FlatContent::to_one_byte_vector(&raw const flat1).begin(),
                 FlatContent::to_uc16_vector(&raw const flat2).begin(),
                 one_length as usize,
             );
         } else if FlatContent::is_two_byte(&raw const flat1) && FlatContent::is_one_byte(&raw const flat2) {
-            return compare_chars_equal::<u16, u8>(
+            return compare_chars_equal(
                 FlatContent::to_uc16_vector(&raw const flat1).begin(),
                 FlatContent::to_one_byte_vector(&raw const flat2).begin(),
                 one_length as usize,
@@ -7529,7 +7537,7 @@ impl String {
         mut y: DirectHandle<Self>,
     ) -> ComparisonResult {
         // A few fast case tests before we flatten.
-        if x.is_identical_to_direct_handle::<Self>(y) {
+        if x.is_identical_to_direct_handle(y) {
             return ComparisonResult::Equal;
         } else if Self::length(y.arrow().arrow().arrow()) == 0 {
             return if Self::length(x.arrow().arrow().arrow()) == 0 {
@@ -7547,8 +7555,8 @@ impl String {
             return ComparisonResult::GreaterThan;
         }
         // Slow case.
-        x = Self::flatten_isolate_string_direct_handle(isolate, x, AllocationType::Young);
-        y = Self::flatten_isolate_string_direct_handle(isolate, y, AllocationType::Young);
+        x = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, x, AllocationType::Young);
+        y = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, y, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new();
         let mut result = ComparisonResult::Equal;
         let mut prefix_length = Self::length(x.arrow().arrow().arrow());
@@ -7566,19 +7574,19 @@ impl String {
             let x_chars = FlatContent::to_one_byte_vector(&raw const x_content);
             if FlatContent::is_one_byte(&raw const y_content) {
                 let y_chars = FlatContent::to_one_byte_vector(&raw const y_content);
-                compare_chars::<u8, u8>(x_chars.begin(), y_chars.begin(), prefix_length as usize)
+                compare_chars(x_chars.begin(), y_chars.begin(), prefix_length as usize)
             } else {
                 let y_chars = FlatContent::to_uc16_vector(&raw const y_content);
-                compare_chars::<u8, u16>(x_chars.begin(), y_chars.begin(), prefix_length as usize)
+                compare_chars(x_chars.begin(), y_chars.begin(), prefix_length as usize)
             }
         } else {
             let x_chars = FlatContent::to_uc16_vector(&raw const x_content);
             if FlatContent::is_one_byte(&raw const y_content) {
                 let y_chars = FlatContent::to_one_byte_vector(&raw const y_content);
-                compare_chars::<u16, u8>(x_chars.begin(), y_chars.begin(), prefix_length as usize)
+                compare_chars(x_chars.begin(), y_chars.begin(), prefix_length as usize)
             } else {
                 let y_chars = FlatContent::to_uc16_vector(&raw const y_content);
-                compare_chars::<u16, u16>(x_chars.begin(), y_chars.begin(), prefix_length as usize)
+                compare_chars(x_chars.begin(), y_chars.begin(), prefix_length as usize)
             }
         };
         if r < 0 {
@@ -7608,42 +7616,34 @@ impl String {
         mut position: DirectHandle<Object>,
     ) -> TaggedObject {
         if is_null_or_undefined(receiver.deref_object()) {
-            return Isolate::throw(
+            throw_new_error_return_failure!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args_string(
-                        Isolate::factory(isolate),
-                        MessageTemplate::CalledOnNullOrUndefined,
-                        FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                            c"String.prototype.indexOf".as_ptr(),
-                            AllocationType::Young,
-                        ),
+                new_type_error_with_args_string_handle(
+                    MessageTemplate::CalledOnNullOrUndefined,
+                    FactoryBase::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                        c"String.prototype.indexOf".as_ptr(),
+                        AllocationType::Young
                     )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                )
             );
         }
         let mut receiver_string = DirectHandle::<Self>::new();
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut receiver_string,
-            Object::to_string_object_direct_handle(isolate, receiver),
-            isolate
+            Object::to_string::<_, MaybeDirectHandle<Self>, DirectHandle<Self>>(isolate, receiver)
         );
         let mut search_string = DirectHandle::<Self>::new();
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut search_string,
-            Object::to_string_object_direct_handle(isolate, search),
-            isolate
+            Object::to_string::<_, MaybeDirectHandle<Self>, DirectHandle<Self>>(isolate, search)
         );
         assign_return_failure_on_exception_3!(
+            isolate,
             &raw mut position,
-            Object::to_integer_direct_handle(isolate, position),
-            isolate
+            Object::to_integer_direct_handle(isolate, position)
         );
         let index = to_valid_index(receiver_string.deref(), position.deref_object());
         TaggedObject::from_tagged_impl(
@@ -7663,19 +7663,14 @@ where
     StringSearch<T, u16>: regexp::New<T>,
 {
     if FlatContent::is_one_byte(receiver_content) {
-        return string_search::search_string::<u8, T>(
+        return string_search::search_string(
             isolate,
             FlatContent::to_one_byte_vector(receiver_content),
             pat_vector,
             start_index,
         );
     }
-    string_search::search_string::<u16, T>(
-        isolate,
-        FlatContent::to_uc16_vector(receiver_content),
-        pat_vector,
-        start_index,
-    )
+    string_search::search_string(isolate, FlatContent::to_uc16_vector(receiver_content), pat_vector, start_index)
 }
 
 impl String {
@@ -7688,6 +7683,7 @@ impl String {
         mut search: DirectHandle<Self>,
         start_index: u32,
     ) -> i32 {
+        // DCHECK_LE(start_index, receiver->length());
         let search_length = Self::length(search.arrow().arrow().arrow());
         if search_length == 0 {
             return start_index as i32;
@@ -7696,8 +7692,8 @@ impl String {
         if start_index.wrapping_add(search_length) > receiver_length {
             return -1;
         }
-        receiver = Self::flatten_isolate_string_direct_handle(isolate, receiver, AllocationType::Young);
-        search = Self::flatten_isolate_string_direct_handle(isolate, search, AllocationType::Young);
+        receiver = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, receiver, AllocationType::Young);
+        search = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, search, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new(); // ensure vectors stay valid
         // Extract flattened substrings of cons strings before getting encoding.
         let mut receiver_content = rt::room!(FlatContent);
@@ -7707,10 +7703,10 @@ impl String {
         // dispatch on type of strings
         if FlatContent::is_one_byte(&raw const search_content) {
             let pat_vector = FlatContent::to_one_byte_vector(&raw const search_content);
-            return search_string::<u8>(isolate, &mut { receiver_content }, pat_vector, start_index as i32);
+            return search_string(isolate, &mut { receiver_content }, pat_vector, start_index as i32);
         }
         let pat_vector = FlatContent::to_uc16_vector(&raw const search_content);
-        search_string::<u16>(isolate, &mut { receiver_content }, pat_vector, start_index as i32)
+        search_string(isolate, &mut { receiver_content }, pat_vector, start_index as i32)
     }
 
     /// https://tc39.es/ecma262/#sec-getsubstitution
@@ -7728,13 +7724,12 @@ impl String {
         let factory = Isolate::factory(isolate);
         let replacement_length = Self::length(replacement.arrow().arrow().arrow()) as i32;
         let captures_length = StringMatch::capture_count(match_);
-        replacement = Self::flatten_isolate_string_direct_handle(isolate, replacement, AllocationType::Young);
-        let dollar_string = DirectHandle::<Self>::from_handle(
-            FactoryBase::<factory::Factory>::lookup_single_character_string_from_code(
+        replacement = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, replacement, AllocationType::Young);
+        let dollar_string =
+            DirectHandle::from_handle(FactoryBase::<factory::Factory>::lookup_single_character_string_from_code(
                 factory as *mut FactoryBase<factory::Factory>,
                 b'$' as u16,
-            ),
-        );
+            ));
         let mut next_dollar_ix = Self::index_of_string(isolate, replacement, dollar_string, start_index);
         if next_dollar_ix < 0 {
             return MaybeDirectHandle::from_direct_handle(replacement);
@@ -7796,7 +7791,7 @@ impl String {
                     }
                     let mut capture_exists = false;
                     let mut capture = DirectHandle::<Self>::new();
-                    assign_return_on_exception_4!(&raw mut capture, StringMatch::get_capture(match_, scaled_index, &raw mut capture_exists));
+                    assign_return_on_exception!(&raw mut capture, StringMatch::get_capture(match_, scaled_index, &raw mut capture_exists));
                     if capture_exists {
                         IncrementalStringBuilder::append_string_string(builder, capture);
                     }
@@ -7809,7 +7804,7 @@ impl String {
                         continue_from_ix = peek_ix;
                         break 'switch;
                     }
-                    let bracket_string = DirectHandle::<Self>::from_handle(FactoryBase::<factory::Factory>::lookup_single_character_string_from_code(factory as *mut FactoryBase<factory::Factory>, b'>' as u16));
+                    let bracket_string = DirectHandle::from_handle(FactoryBase::<factory::Factory>::lookup_single_character_string_from_code(factory as *mut FactoryBase<factory::Factory>, b'>' as u16));
                     let closing_bracket_ix = Self::index_of_string(isolate, replacement, bracket_string, (peek_ix + 1) as u32);
                     if closing_bracket_ix == -1 {
                         // No closing bracket was found, treat '$<' as a string literal.
@@ -7820,7 +7815,7 @@ impl String {
                     let capture_name = factory::Factory::new_sub_string_direct_handle(factory, replacement, (peek_ix + 1) as u32, closing_bracket_ix as u32);
                     let mut capture = DirectHandle::<Self>::new();
                     let mut capture_state = CaptureState::UNMATCHED;
-                    assign_return_on_exception_4!(&raw mut capture, StringMatch::get_named_capture(match_, capture_name, &raw mut capture_state));
+                    assign_return_on_exception!(&raw mut capture, StringMatch::get_named_capture(match_, capture_name, &raw mut capture_state));
                     if matches!(capture_state, CaptureState::MATCHED) {
                         IncrementalStringBuilder::append_string_string(builder, capture);
                     }
@@ -7833,6 +7828,7 @@ impl String {
             }
             // Go the next $ in the replacement.
             // TODO(jgruber): Single-char lookups could be much more efficient.
+            rt::dcheck!(continue_from_ix != -1);
             next_dollar_ix = Self::index_of_string(isolate, replacement, dollar_string, continue_from_ix as u32);
             // Return if there are no more $ characters in the replacement. If we
             // haven't reached the end, we need to append the suffix.
@@ -7868,6 +7864,8 @@ impl String {
 
 pub unsafe fn string_match_backwards_u8_u8(subject: ConstVector<u8>, pattern: ConstVector<u8>, idx: i32) -> i32 {
     let pattern_length = pattern.length();
+    // DCHECK_GE(pattern_length, 1);
+    // DCHECK(idx + pattern_length <= subject.length());
     if size_of::<u8>() == 1 && size_of::<u8>() > 1 {
         for i in 0..pattern_length {
             let c = *pattern.index(i as usize) as u16;
@@ -7901,6 +7899,8 @@ pub unsafe fn string_match_backwards_u8_u8(subject: ConstVector<u8>, pattern: Co
 
 pub unsafe fn string_match_backwards_u8_u16(subject: ConstVector<u8>, pattern: ConstVector<u16>, idx: i32) -> i32 {
     let pattern_length = pattern.length();
+    // DCHECK_GE(pattern_length, 1);
+    // DCHECK(idx + pattern_length <= subject.length());
     if size_of::<u8>() == 1 && size_of::<u16>() > 1 {
         for i in 0..pattern_length {
             let c = *pattern.index(i as usize);
@@ -7934,6 +7934,8 @@ pub unsafe fn string_match_backwards_u8_u16(subject: ConstVector<u8>, pattern: C
 
 pub unsafe fn string_match_backwards_u16_u8(subject: ConstVector<u16>, pattern: ConstVector<u8>, idx: i32) -> i32 {
     let pattern_length = pattern.length();
+    // DCHECK_GE(pattern_length, 1);
+    // DCHECK(idx + pattern_length <= subject.length());
     if size_of::<u16>() == 1 && size_of::<u8>() > 1 {
         for i in 0..pattern_length {
             let c = *pattern.index(i as usize) as u16;
@@ -7967,6 +7969,8 @@ pub unsafe fn string_match_backwards_u16_u8(subject: ConstVector<u16>, pattern: 
 
 pub unsafe fn string_match_backwards_u16_u16(subject: ConstVector<u16>, pattern: ConstVector<u16>, idx: i32) -> i32 {
     let pattern_length = pattern.length();
+    // DCHECK_GE(pattern_length, 1);
+    // DCHECK(idx + pattern_length <= subject.length());
     if size_of::<u16>() == 1 && size_of::<u16>() > 1 {
         for i in 0..pattern_length {
             let c = *pattern.index(i as usize);
@@ -8006,50 +8010,42 @@ impl String {
         mut position: DirectHandle<Object>,
     ) -> TaggedObject {
         if is_null_or_undefined(receiver.deref_object()) {
-            return Isolate::throw(
+            throw_new_error_return_failure!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args_string(
-                        Isolate::factory(isolate),
-                        MessageTemplate::CalledOnNullOrUndefined,
-                        FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                            c"String.prototype.lastIndexOf".as_ptr(),
-                            AllocationType::Young,
-                        ),
+                new_type_error_with_args_string_handle(
+                    MessageTemplate::CalledOnNullOrUndefined,
+                    FactoryBase::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                        c"String.prototype.lastIndexOf".as_ptr(),
+                        AllocationType::Young
                     )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                )
             );
         }
         let mut receiver_string = DirectHandle::<Self>::new();
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut receiver_string,
-            Object::to_string_object_direct_handle(isolate, receiver),
-            isolate
+            Object::to_string::<_, MaybeDirectHandle<Self>, DirectHandle<Self>>(isolate, receiver)
         );
         let mut search_string = DirectHandle::<Self>::new();
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut search_string,
-            Object::to_string_object_direct_handle(isolate, search),
-            isolate
+            Object::to_string::<_, MaybeDirectHandle<Self>, DirectHandle<Self>>(isolate, search)
         );
         assign_return_failure_on_exception_3!(
+            isolate,
             &raw mut position,
-            Object::to_number_object_direct_handle(isolate, position),
-            isolate
+            Object::to_number::<_, MaybeDirectHandle<Number>, DirectHandle<Number>>(isolate, position)
         );
         let mut start_index: u32 = if is_nan(position.deref_object()) {
             Self::length(receiver_string.arrow().arrow().arrow())
         } else {
             assign_return_failure_on_exception_3!(
+                isolate,
                 &raw mut position,
-                Object::to_integer_direct_handle(isolate, position),
-                isolate
+                Object::to_integer_direct_handle(isolate, position)
             );
             to_valid_index(receiver_string.deref(), position.deref_object())
         };
@@ -8061,8 +8057,10 @@ impl String {
         if pattern_length == 0 {
             return TaggedObject::from_tagged_impl(Smi::from_int(start_index as i32).base);
         }
-        receiver_string = Self::flatten_isolate_string_direct_handle(isolate, receiver_string, AllocationType::Young);
-        search_string = Self::flatten_isolate_string_direct_handle(isolate, search_string, AllocationType::Young);
+        receiver_string =
+            Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, receiver_string, AllocationType::Young);
+        search_string =
+            Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, search_string, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new(); // ensure vectors stay valid
         let mut receiver_content = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut receiver_content, receiver_string.arrow().arrow().arrow(), &raw const no_gc);
@@ -8140,7 +8138,7 @@ pub unsafe fn is_identifier_vector_u16(vec: ConstVector<u16>) -> bool {
 impl String {
     /// Returns true if the |str| is a valid ECMAScript identifier.
     pub unsafe fn is_identifier(isolate: *mut Isolate, mut str_: DirectHandle<Self>) -> bool {
-        str_ = Self::flatten_isolate_string_direct_handle(isolate, str_, AllocationType::Young);
+        str_ = Self::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, str_, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new();
         let mut flat = rt::room!(FlatContent);
         Self::get_flat_content(&raw mut flat, str_.arrow().arrow().arrow(), &raw const no_gc);
@@ -8174,30 +8172,30 @@ where
     }
     rt::scoped!(UniquePtrArray_2<[Char; 0], *mut Char>, buffer = UniquePtrArray_2::<[Char; 0], *mut Char>::new());
     let chars: *const Char = if is_cons_string(string.base) {
+        // DCHECK_EQ(0, start);
+        // DCHECK(!string->is_flat());
         UniquePtrArray_2::<[Char; 0], *mut Char>::reset_with_ptr(
             &raw mut buffer,
             rt::operator_new_array(rt::array_size::<Char>(length as usize, 0)) as *mut Char,
         );
-        String::write_to_flat_with_access_guard::<Char>(string, buffer.get(), 0, length, access_guard);
+        String::write_to_flat_with_access_guard(string, buffer.get(), 0, length, access_guard);
         buffer.get()
     } else {
         String::get_direct_string_chars::<Char, T, U>(string.arrow(), &raw const no_gc, access_guard).add(start)
     };
-    StringHasher::hash_sequential_string::<Char>(chars, length, seed, out_one_byte_content)
+    StringHasher::hash_sequential_string(chars, length, seed, out_one_byte_content)
 }
 
 impl String {
     pub unsafe fn compute_and_set_raw_hash(this: *mut Self) -> u32 {
-        Self::compute_and_set_raw_hash_with_out_one_byte_content(
-            this,
-            /* out_one_byte_content= */ std::ptr::null_mut::<optional<bool>>(),
-        )
+        Self::compute_and_set_raw_hash_with_out_one_byte_content(this, /* out_one_byte_content= */ ptr::null_mut())
     }
 
     pub unsafe fn compute_and_set_raw_hash_with_out_one_byte_content(
         this: *mut Self,
         out_one_byte_content: *mut optional<bool>,
     ) -> u32 {
+        // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(this));
         rt::temp!(t, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::not_needed(t.p());
         Self::compute_and_set_raw_hash_with_access_guard(this, t.live(), out_one_byte_content)
@@ -8211,7 +8209,7 @@ impl Name {
     /// allows the compiler to inline it.
     pub unsafe fn set_raw_hash_field_if_empty(this: *mut Self, hash: u32) {
         let mut field_value = NameHash::new(Self::EMPTY_HASH_FIELD as u32);
-        __atomic_base::<NameHash, __cxx_atomic_base_impl<NameHash>>::compare_exchange_strong(
+        __atomic_base::compare_exchange_strong(
             &raw mut (*this).raw_hash_field.base,
             &raw mut field_value,
             NameHash::new(hash),
@@ -8222,6 +8220,8 @@ impl Name {
         // a forwarding index (that overwrites the previous hash).
         // In all cases we don't want overwrite the old value, so we don't handle the
         // failure case.
+        // DCHECK_IMPLIES(!result, (Cast<String>(this)->is_shared() || v8_flags.always_use_string_forwarding_table) &&
+        //     (field_value == hash || is_forwarding_index(hash)));
     }
 }
 
@@ -8237,6 +8237,7 @@ impl String {
         // compute_and_set_raw_hash in parallel. Since only flat strings are in-place
         // internalizable and their contents do not change, the result hash is the
         // same. The raw hash field is stored with relaxed ordering.
+        // DCHECK_IMPLIES(!v8_flags.shared_string_table, !has_hash_code());
         // Store the hash code in the object.
         let seed = HashSeed::from_read_only_roots(
             ReadOnlyHeap::early_get_read_only_roots(TaggedHeapObject::from_heap_object(
@@ -8245,27 +8246,28 @@ impl String {
             .base,
         );
         let mut start: usize = 0;
-        let mut string = <Tagged<Self>>::from_ptr(this);
+        let mut string = Tagged::from_ptr(this);
         let mut shape = StringShape::new(string);
         if shape.is_sliced() {
-            let sliced = cast::<Tagged<Self>, Tagged<SlicedString>, SlicedString, Self>(string);
+            let sliced = cast::<SlicedString, Self, _, Tagged<SlicedString>>(string);
             start = SlicedString::offset(sliced.arrow()) as usize;
             string = SlicedString::parent(sliced.arrow());
             shape = StringShape::new(string);
         }
         if shape.is_cons() && Self::is_flat(string.arrow()) {
-            string = ConsString::first(cast::<Tagged<Self>, Tagged<ConsString>, ConsString, Self>(string).arrow());
+            string = ConsString::first(cast::<ConsString, Self, _, Tagged<ConsString>>(string).arrow());
             shape = StringShape::new(string);
         }
         if shape.is_thin() {
-            <Tagged<Self>>::assign::<Tagged<InternalizedString>, InternalizedString>(
+            Tagged::assign::<InternalizedString, _>(
                 &raw mut string,
-                ThinString::actual(cast::<Tagged<Self>, Tagged<ThinString>, ThinString, Self>(string).arrow()),
+                ThinString::actual(cast::<ThinString, Self, _, Tagged<ThinString>>(string).arrow()),
             );
             shape = StringShape::new(string);
             if Self::length(this) == Self::length(string.arrow()) {
                 // We are not running the hasher; leave out_one_byte_content untouched.
                 let raw_hash = Name::raw_hash(string.arrow() as *mut Name);
+                rt::dcheck!(Name::is_hash_field_computed(raw_hash));
                 Name::set_raw_hash_field(this as *mut Name, raw_hash);
                 return raw_hash;
             }
@@ -8292,7 +8294,9 @@ impl String {
         Name::set_raw_hash_field_if_empty(this as *mut Name, raw_hash_field);
         // Check the hash code is there (or a forwarding index if the string was
         // internalized/externalized in parallel).
+        // DCHECK(has_hash_code() || HasForwardingIndex(ACQUIRE_LOAD));
         // Ensure that the hash value of 0 is never computed.
+        // DCHECK_NE(HashBits::decode(raw_hash_field), 0);
         raw_hash_field
     }
 
@@ -8317,8 +8321,8 @@ impl String {
         if length == 0 || length > Name::MAX_ARRAY_INDEX_SIZE as u32 {
             return false;
         }
-        rt::object!(stream = StringCharacterStream::construct(<Tagged<Self>>::from_ptr(this), 0));
-        string_to_index::<StringCharacterStream>(stream, index)
+        rt::object!(stream = StringCharacterStream::construct(Tagged::from_ptr(this), 0));
+        string_to_index(stream, index)
     }
 
     pub unsafe fn slow_as_integer_index(this: *mut Self, index: *mut usize) -> bool {
@@ -8342,14 +8346,14 @@ impl String {
         if length == 0 || length > Name::MAX_INTEGER_INDEX_SIZE as u32 {
             return false;
         }
-        rt::object!(stream = StringCharacterStream::construct(<Tagged<Self>>::from_ptr(this), 0));
+        rt::object!(stream = StringCharacterStream::construct(Tagged::from_ptr(this), 0));
         string_to_index_string_character_stream(stream, index)
     }
 
     pub unsafe fn print_on(this: *mut Self, file: *mut IOFILE) {
         let length = Self::length(this);
         for i in 0..length {
-            print_f_io_file(file, c"%c".as_ptr(), rt::va!(Self::get(this, i) as i32));
+            printf_io_file(file, c"%c".as_ptr(), rt::va!(Self::get(this, i) as i32));
         }
     }
 
@@ -8367,13 +8371,13 @@ impl SeqString {
     /// truncating the original string.
     pub unsafe fn truncate(isolate: *mut Isolate, string: Handle<Self>, new_length: u32) -> Handle<String> {
         if new_length == 0 {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            return Handle::from_handle(FactoryBase::<factory::Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
             ));
         }
         let old_length = String::length(string.arrow().arrow() as *const String);
         if old_length <= new_length {
-            return Handle::from_handle::<Self>(string);
+            return Handle::from_handle(string);
         }
         let new_size: i32;
         let old_size: i32;
@@ -8381,6 +8385,7 @@ impl SeqString {
             old_size = SeqOneByteString::size_for(old_length as i32);
             new_size = SeqOneByteString::size_for(new_length as i32);
         } else {
+            // DCHECK(is_seq_two_byte_string(*string));
             old_size = SeqTwoByteString::size_for(old_length as i32);
             new_size = SeqTwoByteString::size_for(new_length as i32);
         }
@@ -8402,17 +8407,17 @@ impl SeqString {
         // for the left-over space to avoid races with the sweeper thread.
         String::set_length_with_release_store_tag(string.arrow().arrow() as *mut String, new_length, RELEASE_STORE);
         Self::clear_padding(string.arrow().arrow());
-        Handle::from_handle::<Self>(string)
+        Handle::from_handle(string)
     }
 
     pub unsafe fn get_data_and_padding_sizes(this: *const Self) -> DataAndPaddingSizes {
         if is_heap_object::<SeqOneByteString, CastTraitsSeqOneByteString>(&raw const (*this).base.base.base.base) {
             return SeqOneByteString::get_data_and_padding_sizes(
-                cast_ptr::<Self, SeqOneByteString, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                cast_ptr::<SeqOneByteString, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
             );
         }
         SeqTwoByteString::get_data_and_padding_sizes(
-            cast_ptr::<Self, SeqTwoByteString, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+            cast_ptr::<SeqTwoByteString, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
         )
     }
 }
@@ -8439,6 +8444,9 @@ impl SeqString {
     /// Zero out only the padding bytes of this string.
     pub unsafe fn clear_padding(this: *mut Self) {
         let sz = Self::get_data_and_padding_sizes(this);
+        rt::dcheck!(
+            sz.data_size.wrapping_add(sz.padding_size) == HeapObject::size(&raw const (*this).base.base.base.base)
+        );
         if sz.padding_size == 0 {
             return;
         }
@@ -8453,15 +8461,16 @@ impl SeqString {
 
 impl ConsString {
     pub unsafe fn get(this: *const Self, mut index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u16 {
+        rt::dcheck!(index >= 0 && index < String::length(this as *const String));
         // Check for a flattened cons string
         if String::length(Self::second(this).arrow()) == 0 {
             let left = Self::first(this);
             return String::get(left.arrow(), index);
         }
-        let mut string = cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug());
+        let mut string = cast_ptr::<String, _, Tagged<Self>>(this, SourceLocation::current_if_debug());
         loop {
             if StringShape::new(string).is_cons() {
-                let cons_string = cast::<Tagged<String>, Tagged<Self>, Self, String>(string);
+                let cons_string = cast::<Self, String, _, Tagged<Self>>(string);
                 let left = Self::first(cons_string.arrow());
                 if String::length(left.arrow()) > index {
                     string = left;
@@ -8483,7 +8492,7 @@ impl ConsString {
     pub unsafe fn print_tree(this: *mut Self) {
         rt::scoped!(
             StackString,
-            s = StackString::with_c(
+            s = StackString::with_move(
                 &mut rt::scoped(deque::<pair<Tagged<String>, i32>>::from_string(initializer_list::of(&[
                     pair::<Tagged<String>, i32>::with_u1_cons_string(this, 0)
                 ])))
@@ -8495,15 +8504,15 @@ impl ConsString {
             StackString::pop::<32>(&raw mut s);
             let depth = elem.second;
             if is_cons_string(elem.first.base) {
-                let cons = cast::<Tagged<String>, Tagged<Self>, Self, String>(elem.first);
+                let cons = cast::<Self, String, _, Tagged<Self>>(elem.first);
                 rt::printf(c"%d %p\n".as_ptr(), rt::va!(depth, cons.base.base.ptr() as *mut rt::c_void));
                 StackString::push::<32>(
                     &raw mut s,
-                    &mut pair::<Tagged<String>, i32>::with_u1(Self::second(cons.arrow()), depth.wrapping_add(1)),
+                    &mut pair::with_u1(Self::second(cons.arrow()), depth.wrapping_add(1)),
                 );
                 StackString::push::<32>(
                     &raw mut s,
-                    &mut pair::<Tagged<String>, i32>::with_u1(Self::first(cons.arrow()), depth.wrapping_add(1)),
+                    &mut pair::with_u1(Self::first(cons.arrow()), depth.wrapping_add(1)),
                 );
             } else {
                 rt::printf(c"%d ".as_ptr(), rt::va!(depth));
@@ -8534,12 +8543,12 @@ impl SlicedString {
 rt::forward!(SlicedString as Get<u16>: get(this: *const Self, index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u16 = Self::get);
 
 impl ExternalStringResourceWrapper {
-    #[cfg(not(feature = "libv8.so"))]
     /// Allocates a wrapper that doesn't own a resource yet.
     pub unsafe fn make(isolate: *mut Isolate) -> *mut Self {
         // The inline API fast paths rely on this layout.
         const { assert!(offset_of!(Self, resource) == Internals::EXTERNAL_STRING_RESOURCE_WRAPPER_RESOURCE_OFFSET as usize) };
         const { assert!(size_of::<*mut ExternalStringResourceBase>() == size_of::<usize>()) };
+        // DCHECK(AllowGarbageCollection::is_allowed());
         make_garbage_collected::<Self, AllocationDispatcher<Self, { CanContainMixins::No as i32 }>, 0>(
             CppHeap::get_allocation_handle(Heap::cpp_heap(Isolate::heap_mut(isolate))),
         )
@@ -8549,7 +8558,7 @@ impl ExternalStringResourceWrapper {
     pub unsafe fn destroy(this: *mut Self) { Self::dispose_resource(this); }
 }
 
-rt::forward!(ExternalStringResourceWrapper as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ExternalStringResourceWrapper as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(not(feature = "libv8.so"))]
 impl ExternalStringResourceWrapper {
@@ -8588,10 +8597,12 @@ impl FlatStringReader {
     }
 
     pub unsafe fn post_garbage_collection(this: *mut Self) {
+        // DCHECK(str_->is_flat());
         let no_gc = DisallowGarbageCollection::new();
         // This does not actually prevent the vector from being relocated later.
         let mut content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut content, (*this).str_.arrow().arrow().arrow(), &raw const no_gc);
+        // DCHECK(content.is_flat());
         (*this).is_one_byte = FlatContent::is_one_byte(&raw const content);
         if (*this).is_one_byte {
             (*this).start = FlatContent::to_one_byte_vector(&raw const content).begin() as *const rt::c_void;
@@ -8603,14 +8614,18 @@ impl FlatStringReader {
 
 impl ConsStringIterator {
     pub unsafe fn initialize(this: *mut Self, cons_string: Tagged<ConsString>, offset: u32) {
+        rt::dcheck!(!cons_string.base.is_null());
         (*this).root = cons_string;
         (*this).consumed = offset;
         // Force stack blown condition to trigger restart.
         (*this).depth = 1;
         (*this).maximum_depth = Self::STACK_SIZE.wrapping_add((*this).depth);
+        rt::dcheck!(Self::stack_blown(this));
     }
 
     pub unsafe fn continue_(this: *mut Self, offset_out: *mut u32) -> Tagged<String> {
+        rt::dcheck!((*this).depth != 0);
+        rt::dcheck!(0 == *offset_out);
         let mut blew_stack = Self::stack_blown(this);
         let mut string = <Tagged<String>>::new();
         // Get the next leaf if there is one.
@@ -8619,11 +8634,12 @@ impl ConsStringIterator {
         }
         // Restart search from root.
         if blew_stack {
+            rt::dcheck!(string.base.is_null());
             string = Self::search(this, offset_out);
         }
         // Ensure future calls return null immediately.
         if string.base.is_null() {
-            Self::reset(this, <Tagged<ConsString>>::new(), 0);
+            Self::reset(this, Tagged::new(), 0);
         }
         string
     }
@@ -8646,7 +8662,7 @@ impl ConsStringIterator {
                 // Keep going if we're still in a ConString.
                 type_ = Map::instance_type(HeapObject::map(string.arrow() as *const HeapObject).arrow()) as i32;
                 if (type_ as u32 & STRING_REPRESENTATION_MASK) == kConsStringTag {
-                    cons_string = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(string);
+                    cons_string = cast::<ConsString, String, _, Tagged<ConsString>>(string);
                     Self::push_left(this, cons_string);
                     continue;
                 }
@@ -8660,7 +8676,7 @@ impl ConsStringIterator {
                 string = ConsString::second(cons_string.arrow());
                 type_ = Map::instance_type(HeapObject::map(string.arrow() as *const HeapObject).arrow()) as i32;
                 if (type_ as u32 & STRING_REPRESENTATION_MASK) == kConsStringTag {
-                    cons_string = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(string);
+                    cons_string = cast::<ConsString, String, _, Tagged<ConsString>>(string);
                     Self::push_right(this, cons_string);
                     continue;
                 }
@@ -8670,14 +8686,15 @@ impl ConsStringIterator {
                 // This happens only if we have asked for an offset outside the string.
                 if length == 0 {
                     // Reset so future operations will return null immediately.
-                    Self::reset(this, <Tagged<ConsString>>::new(), 0);
-                    return <Tagged<String>>::new();
+                    Self::reset(this, Tagged::new(), 0);
+                    return Tagged::new();
                 }
                 // Tell the stack we're done descending.
                 Self::adjust_maximum_depth(this);
                 // Pop stack so next iteration is in correct place.
                 Self::pop(this);
             }
+            rt::dcheck!(length != 0);
             // Adjust return values and exit.
             (*this).consumed = offset.wrapping_add(length);
             *offset_out = consumed.wrapping_sub(offset);
@@ -8690,12 +8707,12 @@ impl ConsStringIterator {
             // Tree traversal complete.
             if (*this).depth == 0 {
                 *blew_stack = false;
-                return <Tagged<String>>::new();
+                return Tagged::new();
             }
             // We've lost track of higher nodes.
             if Self::stack_blown(this) {
                 *blew_stack = true;
-                return <Tagged<String>>::new();
+                return Tagged::new();
             }
             // Go right.
             let mut cons_string = *(&raw mut (*this).frames as *mut Tagged<ConsString>)
@@ -8713,7 +8730,7 @@ impl ConsStringIterator {
                 (*this).consumed = (*this).consumed.wrapping_add(length);
                 return string;
             }
-            cons_string = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(string);
+            cons_string = cast::<ConsString, String, _, Tagged<ConsString>>(string);
             Self::push_right(this, cons_string);
             // Need to traverse all the way left.
             loop {
@@ -8730,7 +8747,7 @@ impl ConsStringIterator {
                     (*this).consumed = (*this).consumed.wrapping_add(length);
                     return string;
                 }
-                cons_string = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(string);
+                cons_string = cast::<ConsString, String, _, Tagged<ConsString>>(string);
                 Self::push_left(this, cons_string);
             }
         }
@@ -8745,23 +8762,23 @@ impl String {
         mut start_index: u32,
         no_gc: *const DisallowGarbageCollection,
     ) -> *const u8 {
-        let mut subject = <Tagged<Self>>::from_ptr(this);
+        rt::dcheck!(Self::is_flat(this));
+        let mut subject = Tagged::from_ptr(this);
         let mut shape = StringShape::new(subject);
         if shape.is_cons() {
-            subject = ConsString::first(cast::<Tagged<Self>, Tagged<ConsString>, ConsString, Self>(subject).arrow());
+            subject = ConsString::first(cast::<ConsString, Self, _, Tagged<ConsString>>(subject).arrow());
             shape = StringShape::new(subject);
         } else if shape.is_sliced() {
             start_index = start_index.wrapping_add(SlicedString::offset(
-                cast::<Tagged<Self>, Tagged<SlicedString>, SlicedString, Self>(subject).arrow(),
+                cast::<SlicedString, Self, _, Tagged<SlicedString>>(subject).arrow(),
             ) as u32);
-            subject =
-                SlicedString::parent(cast::<Tagged<Self>, Tagged<SlicedString>, SlicedString, Self>(subject).arrow());
+            subject = SlicedString::parent(cast::<SlicedString, Self, _, Tagged<SlicedString>>(subject).arrow());
             shape = StringShape::new(subject);
         }
         if shape.is_thin() {
-            <Tagged<Self>>::assign::<Tagged<InternalizedString>, InternalizedString>(
+            Tagged::assign::<InternalizedString, _>(
                 &raw mut subject,
-                ThinString::actual(cast::<Tagged<Self>, Tagged<ThinString>, ThinString, Self>(subject).arrow()),
+                ThinString::actual(cast::<ThinString, Self, _, Tagged<ThinString>>(subject).arrow()),
             );
             shape = StringShape::new(subject);
         }

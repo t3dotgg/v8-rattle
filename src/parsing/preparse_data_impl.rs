@@ -4,6 +4,7 @@
 //
 // From src/parsing/preparse-data-impl.h
 
+use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::lib::memory::{Delete, UniquePtrByteData, UniquePtrByteData_2, default_delete, unique_ptr};
 use crate::src::ast::ast_value_factory::AstValueFactory;
@@ -38,16 +39,16 @@ pub struct ZoneVectorWrapperInner {
 
 impl ZoneVectorWrapperInner {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data: std::ptr::null_mut::<ZoneVector<u8>>() } }
+    pub unsafe fn new() -> Self { Self { data: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn with_data(data: *mut ZoneVector<u8>) -> Self { Self { data } }
 
     #[inline]
-    pub unsafe fn data_length(self) -> i32 { ZoneVector::<u8>::size(self.data) as i32 }
+    pub unsafe fn data_length(self) -> i32 { ZoneVector::size(self.data) as i32 }
 
     #[inline]
-    pub unsafe fn get(self, index: i32) -> u8 { *ZoneVector::<u8>::at_mut(self.data, index as usize) }
+    pub unsafe fn get(self, index: i32) -> u8 { *ZoneVector::at_mut(self.data, index as usize) }
 }
 
 impl ZoneVectorWrapper {
@@ -88,7 +89,7 @@ impl BaseConsumedPreparseData<Tagged<PreparseData>> {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: ConsumedPreparseData::new(),
-            scope_data: UniquePtrByteData::with_p(rt::new_at(
+            scope_data: UniquePtrByteData::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<BaseConsumedPreparseDataByteData<Tagged<PreparseData>>>())
                     as *mut BaseConsumedPreparseDataByteData<Tagged<PreparseData>>,
                 BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::new(),
@@ -112,7 +113,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: ConsumedPreparseData::new(),
-            scope_data: UniquePtrByteData_2::with_p(rt::new_at(
+            scope_data: UniquePtrByteData_2::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<BaseConsumedPreparseDataByteData<ZoneVectorWrapper>>())
                     as *mut BaseConsumedPreparseDataByteData<ZoneVectorWrapper>,
                 BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::new(),
@@ -164,17 +165,22 @@ impl<Data: Copy> ReadingScope<Data> {
 
 impl BaseConsumedPreparseDataByteData<Tagged<PreparseData>> {
     #[inline]
+    // DCHECK(has_data);
+    // DCHECK_LE(index, data->data_length());
     pub unsafe fn remaining_bytes(self) -> usize {
         PreparseData::data_length(self.data.arrow()).wrapping_sub(self.index) as usize
     }
 
     #[inline]
+    // DCHECK(has_data);
     pub unsafe fn has_remaining_bytes(self, bytes: usize) -> bool {
         self.index <= PreparseData::data_length(self.data.arrow()) && bytes <= self.remaining_bytes()
     }
 
     #[inline]
     pub unsafe fn read_varint32(this: *mut Self) -> i32 {
+        // DCHECK(has_remaining_bytes(VARINT32_MIN_SIZE));
+        // DCHECK_EQ(data->get(index++), VARINT32_MIN_SIZE);
         let mut value: i32 = 0;
         let mut has_another_byte = false;
         let mut shift: u32 = 0;
@@ -191,13 +197,17 @@ impl BaseConsumedPreparseDataByteData<Tagged<PreparseData>> {
                 break;
             }
         }
+        // DCHECK_EQ(data->get(index++), kVarint32EndMarker);
         (*this).stored_quarters = 0;
         value
     }
 
     #[inline]
     pub unsafe fn read_uint8(this: *mut Self) -> u8 {
+        // DCHECK(has_data);
+        // DCHECK(has_remaining_bytes(UINT8_SIZE));
         // Check that there indeed is a byte following.
+        // DCHECK_EQ(data->get(index++), UINT8_SIZE);
         (*this).stored_quarters = 0;
         PreparseData::get((*this).data.arrow(), {
             let v = (*this).index;
@@ -208,8 +218,11 @@ impl BaseConsumedPreparseDataByteData<Tagged<PreparseData>> {
 
     #[inline]
     pub unsafe fn read_quarter(this: *mut Self) -> u8 {
+        // DCHECK(has_data);
         if (*this).stored_quarters == 0 {
+            // DCHECK(has_remaining_bytes(UINT8_SIZE));
             // Check that there indeed are quarters following.
+            // DCHECK_EQ(data->get(index++), kQuarterMarker);
             (*this).stored_byte = PreparseData::get((*this).data.arrow(), {
                 let v = (*this).index;
                 (*this).index = v.wrapping_add(1);
@@ -219,6 +232,7 @@ impl BaseConsumedPreparseDataByteData<Tagged<PreparseData>> {
         }
         // Read the first 2 bits from stored_byte.
         let result = (((*this).stored_byte as i32 >> 6) & 3) as u8;
+        // DCHECK_LE(result, 3);
         (*this).stored_quarters = (*this).stored_quarters.wrapping_sub(1);
         (*this).stored_byte <<= 2;
         result
@@ -227,11 +241,14 @@ impl BaseConsumedPreparseDataByteData<Tagged<PreparseData>> {
 
 impl BaseConsumedPreparseDataByteData<ZoneVectorWrapper> {
     #[inline]
+    // DCHECK(has_data);
+    // DCHECK_LE(index, data->data_length());
     pub unsafe fn remaining_bytes(this: *const Self) -> usize {
         (*ZoneVectorWrapper::arrow(&raw const (*this).data)).data_length().wrapping_sub((*this).index) as usize
     }
 
     #[inline]
+    // DCHECK(has_data);
     pub unsafe fn has_remaining_bytes(this: *const Self, bytes: usize) -> bool {
         (*this).index <= (*ZoneVectorWrapper::arrow(&raw const (*this).data)).data_length()
             && bytes <= Self::remaining_bytes(this)
@@ -239,6 +256,8 @@ impl BaseConsumedPreparseDataByteData<ZoneVectorWrapper> {
 
     #[inline]
     pub unsafe fn read_varint32(this: *mut Self) -> i32 {
+        // DCHECK(has_remaining_bytes(VARINT32_MIN_SIZE));
+        // DCHECK_EQ(data->get(index++), VARINT32_MIN_SIZE);
         let mut value: i32 = 0;
         let mut has_another_byte = false;
         let mut shift: u32 = 0;
@@ -254,13 +273,17 @@ impl BaseConsumedPreparseDataByteData<ZoneVectorWrapper> {
                 break;
             }
         }
+        // DCHECK_EQ(data->get(index++), kVarint32EndMarker);
         (*this).stored_quarters = 0;
         value
     }
 
     #[inline]
     pub unsafe fn read_uint8(this: *mut Self) -> u8 {
+        // DCHECK(has_data);
+        // DCHECK(has_remaining_bytes(UINT8_SIZE));
         // Check that there indeed is a byte following.
+        // DCHECK_EQ(data->get(index++), UINT8_SIZE);
         (*this).stored_quarters = 0;
         let object = ZoneVectorWrapper::arrow(&raw const (*this).data);
         let v = (*this).index;
@@ -270,8 +293,11 @@ impl BaseConsumedPreparseDataByteData<ZoneVectorWrapper> {
 
     #[inline]
     pub unsafe fn read_quarter(this: *mut Self) -> u8 {
+        // DCHECK(has_data);
         if (*this).stored_quarters == 0 {
+            // DCHECK(has_remaining_bytes(UINT8_SIZE));
             // Check that there indeed are quarters following.
+            // DCHECK_EQ(data->get(index++), kQuarterMarker);
             let object = ZoneVectorWrapper::arrow(&raw const (*this).data);
             let v = (*this).index;
             (*this).index = v.wrapping_add(1);
@@ -280,6 +306,7 @@ impl BaseConsumedPreparseDataByteData<ZoneVectorWrapper> {
         }
         // Read the first 2 bits from stored_byte.
         let result = (((*this).stored_byte as i32 >> 6) & 3) as u8;
+        // DCHECK_LE(result, 3);
         (*this).stored_quarters = (*this).stored_quarters.wrapping_sub(1);
         (*this).stored_byte <<= 2;
         result
@@ -322,7 +349,7 @@ pub static BASE_CONSUMED_PREPARSE_DATA_PREPARSE_DATA_VTABLE: rt::Const<(
     rt::VTable<BaseConsumedPreparseDataVtable<Tagged<PreparseData>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BaseConsumedPreparseDataVtable::<Tagged<PreparseData>> {
         destroy: BaseConsumedPreparseData::<Tagged<PreparseData>>::destroy,
         delete: |p0| unsafe {
@@ -341,7 +368,7 @@ pub static BASE_CONSUMED_PREPARSE_DATA_ZONE_VECTOR_WRAPPER_VTABLE: rt::Const<(
     rt::VTable<BaseConsumedPreparseDataVtable<ZoneVectorWrapper>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BaseConsumedPreparseDataVtable::<ZoneVectorWrapper> {
         destroy: BaseConsumedPreparseData::<ZoneVectorWrapper>::destroy,
         delete: |p0| unsafe {
@@ -359,8 +386,8 @@ pub trait GetScopeData<T>: Sized {
     unsafe fn get_scope_data(this: *mut Self) -> T;
 }
 
-rt::forward!(BaseConsumedPreparseDataByteData<Tagged<PreparseData>> as ReadQuarter: read_quarter(this: *mut Self) -> u8 = BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter);
-rt::forward!(BaseConsumedPreparseDataByteData<ZoneVectorWrapper> as ReadQuarter: read_quarter(this: *mut Self) -> u8 = BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter);
+rt::forward!(BaseConsumedPreparseDataByteData<Tagged<PreparseData>> as ReadQuarter: read_quarter(this: *mut Self) -> u8 = Self::read_quarter);
+rt::forward!(BaseConsumedPreparseDataByteData<ZoneVectorWrapper> as ReadQuarter: read_quarter(this: *mut Self) -> u8 = Self::read_quarter);
 
 /// Implementation of ConsumedPreparseData for on-heap data.
 #[repr(C)]
@@ -412,7 +439,7 @@ pub struct OnHeapConsumedPreparseDataVtable {
 pub static ON_HEAP_CONSUMED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<OnHeapConsumedPreparseDataVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OnHeapConsumedPreparseDataVtable {
             destroy: OnHeapConsumedPreparseData::destroy,
             delete: |p0| unsafe {
@@ -455,18 +482,17 @@ pub struct ZonePreparseData {
 
 impl ZonePreparseData {
     #[inline]
-    pub unsafe fn children_length(this: *const Self) -> i32 {
-        ZoneVector::<*mut Self>::size(&raw const (*this).children) as i32
-    }
+    pub unsafe fn children_length(this: *const Self) -> i32 { ZoneVector::size(&raw const (*this).children) as i32 }
 
     #[inline]
     pub unsafe fn get_child(this: *mut Self, index: i32) -> *mut Self {
-        *ZoneVector::<*mut Self>::index_mut(&raw mut (*this).children, index as usize)
+        *ZoneVector::index_mut(&raw mut (*this).children, index as usize)
     }
 
     #[inline]
     pub unsafe fn set_child(this: *mut Self, index: i32, child: *mut Self) {
-        *ZoneVector::<*mut Self>::index_mut(&raw mut (*this).children, index as usize) = child;
+        rt::dcheck!(!child.is_null());
+        *ZoneVector::index_mut(&raw mut (*this).children, index as usize) = child;
     }
 
     #[inline]
@@ -475,6 +501,7 @@ impl ZonePreparseData {
 
 impl PreparseDataBuilderByteData {
     #[inline]
+    // DCHECK(is_finalized);
     pub unsafe fn copy_to_zone(this: *mut Self, zone: *mut Zone, children_length: i32) -> *mut ZonePreparseData {
         Zone::make_zone_preparse_data(zone, zone, &raw mut (*this).zone_byte_data, children_length)
     }
@@ -529,7 +556,7 @@ pub struct ZoneConsumedPreparseDataVtable {
 pub static ZONE_CONSUMED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<ZoneConsumedPreparseDataVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ZoneConsumedPreparseDataVtable {
             destroy: ZoneConsumedPreparseData::destroy,
             delete: |p0| unsafe {

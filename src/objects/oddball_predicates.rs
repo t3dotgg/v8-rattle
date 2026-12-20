@@ -5,7 +5,6 @@
 // From src/objects/oddball-predicates-inl.h
 
 use crate::src::base::bounds::is_in_range_3;
-use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::objects::casting::try_cast;
 use crate::src::objects::heap_object::HeapObject;
@@ -224,14 +223,13 @@ pub unsafe fn is_wasm_null_no_space_check(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_any_hole(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_any_hole_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_any_hole_heap_object(ho)
 }
 
 #[inline(always)]
 pub unsafe fn is_any_hole_heap_object(mut obj: TaggedHeapObject) -> bool {
     if is_any_hole_no_space_check(obj) {
-        if !TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::is_in_main_cage_base(&raw mut obj.base) {
+        if !TaggedImpl::is_in_main_cage_base(&raw mut obj.base) {
             return false;
         }
         return true;
@@ -242,8 +240,7 @@ pub unsafe fn is_any_hole_heap_object(mut obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_null(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_null_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_null_heap_object(ho)
 }
 
 #[inline(always)]
@@ -256,7 +253,7 @@ pub unsafe fn is_wasm_null_heap_object(mut obj: TaggedHeapObject) -> bool {
         //
         // Only check this after the WasmNull check succeeds, to make it cheaper in
         // the common case that things aren't nulls.
-        if !TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::is_in_main_cage_base(&raw mut obj.base) {
+        if !TaggedImpl::is_in_main_cage_base(&raw mut obj.base) {
             // Object is not in main cage, so it can't be WasmNull (which is in RO
             // space which is in the main cage).
             return false;

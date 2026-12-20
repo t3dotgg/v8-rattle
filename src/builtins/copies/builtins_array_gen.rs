@@ -32,7 +32,7 @@ impl ArrayPrototypePopAssembler {
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_69,
         loc: SourceLocation,
     ) -> TNode<Context> {
-        CodeAssembler::parameter_context(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -51,7 +51,7 @@ impl ArrayPrototypePushAssembler {
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_70,
         loc: SourceLocation,
     ) -> TNode<Context> {
-        CodeAssembler::parameter_context(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -70,7 +70,7 @@ impl TypedArrayPrototypeMapAssembler {
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_124,
         loc: SourceLocation,
     ) -> TNode<Context> {
-        CodeAssembler::parameter_context(this as *mut CodeAssembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(this as *mut CodeAssembler, index as i32, loc)
     }
 
     #[inline]
@@ -91,7 +91,7 @@ impl ArrayIncludesAssembler {
         loc: SourceLocation,
     ) -> TNode<Context> {
         // https://tc39.es/ecma262/#sec-array.prototype.includes
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -113,7 +113,7 @@ impl ArrayIndexOfAssembler {
         loc: SourceLocation,
     ) -> TNode<Context> {
         // https://tc39.es/ecma262/#sec-array.prototype.indexof
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]

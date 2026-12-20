@@ -4,6 +4,7 @@
 //
 // From src/zone/zone-segment.cc, src/zone/zone-segment.h
 
+use std::ptr;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -36,9 +37,7 @@ impl Segment {
     pub unsafe fn end(this: *const Self) -> usize { Self::address(this, (*this).size) }
 
     #[inline]
-    pub unsafe fn new(size: usize) -> Self {
-        Self { zone: std::ptr::null_mut::<Zone>(), next: std::ptr::null_mut::<Self>(), size }
-    }
+    pub unsafe fn new(size: usize) -> Self { Self { zone: ptr::null_mut(), next: ptr::null_mut(), size } }
 
     /// Computes the address of the nth byte in this segment.
     #[inline]

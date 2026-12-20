@@ -11,6 +11,7 @@
 //
 // From test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
@@ -34,7 +35,7 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
-use crate::test_::common::wasm::wasm_macro_gen::{extract_prefixed_opcode_bytes, lane, lane_2};
+use crate::test_::common::wasm::wasm_macro_gen::{extract_prefixed_opcode_bytes, lane};
 use crate::test_::common::wasm::wasm_run_utils::{
     CommonWasmRunner0, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
 };
@@ -78,7 +79,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"S128Local".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 25), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 25), UniquePtrRunWasmSimdLiftoffTestS128LocalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmSimdLiftoffTestS128LocalTest>, UniquePtrRunWasmSimdLiftoffTestS128LocalTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestS128LocalTest>::new_run_wasm_simd_liftoff_test_s128_local_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"S128Local".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 25), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 25), UniquePtrRunWasmSimdLiftoffTestS128LocalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmSimdLiftoffTestS128LocalTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestS128LocalTest>::new_run_wasm_simd_liftoff_test_s128_local_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -108,7 +109,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_S128_LOCAL_TEST_VTABLE: rt::Const<(
     rt::VTable<RunWasmSimdLiftoffTestS128LocalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmSimdLiftoffTestS128LocalTestVtable {
         destroy: RunWasmSimdLiftoffTestS128LocalTest::destroy,
         delete: |p0| unsafe {
@@ -153,7 +154,7 @@ impl RunWasmSimdLiftoffTestS128GlobalTest {
         let expected: i32 = 0x1234;
         let mut g0_val = rt::room!(array<i32, 4>);
         for i in 0..4i32 {
-            lane_2!(&raw mut g0_val, i as usize) = expected;
+            lane!(&raw mut g0_val, i as usize) = expected;
         }
         TestingModuleBuilder::write_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
             rt::local!(v = WasmValue::construct_from_simd128(Simd128::with_val_i32(g0_val)));
@@ -166,7 +167,7 @@ impl RunWasmSimdLiftoffTestS128GlobalTest {
         ));
         for i in 0..4i32 {
             check_eq!(
-                lane_2!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
+                lane!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
                 expected,
                 c"actual.to_i32x4()[i] == expected"
             );
@@ -178,7 +179,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_S128_GLOBAL_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_run_wasm_simd_liftoff_test_s128_global_test_test_info() {
     *RUN_WASM_SIMD_LIFTOFF_TEST_S128_GLOBAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"S128Global".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 32), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 32), UniquePtrRunWasmSimdLiftoffTestS128GlobalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmSimdLiftoffTestS128GlobalTest>, UniquePtrRunWasmSimdLiftoffTestS128GlobalTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestS128GlobalTest>::new_run_wasm_simd_liftoff_test_s128_global_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"S128Global".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 32), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 32), UniquePtrRunWasmSimdLiftoffTestS128GlobalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmSimdLiftoffTestS128GlobalTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestS128GlobalTest>::new_run_wasm_simd_liftoff_test_s128_global_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -208,7 +209,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_S128_GLOBAL_TEST_VTABLE: rt::Const<(
     rt::VTable<RunWasmSimdLiftoffTestS128GlobalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmSimdLiftoffTestS128GlobalTestVtable {
         destroy: RunWasmSimdLiftoffTestS128GlobalTest::destroy,
         delete: |p0| unsafe {
@@ -238,11 +239,8 @@ impl RunWasmSimdLiftoffTestS128ParamTest {
         // We use a temp local to materialize a SIMD value, since at this point
         // Liftoff does not support any SIMD operations.
         let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-        let simd_func = WasmRunnerBase::new_function_function_sig(
-            r as *mut WasmRunnerBase,
-            TestSignatures::i_s(),
-            std::ptr::null::<i8>(),
-        );
+        let simd_func =
+            WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_s(), ptr::null());
         WasmFunctionCompiler::build(
             simd_func,
             initializer_list::of(&[EXPR_I32_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1)]),
@@ -264,7 +262,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_S128_PARAM_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_run_wasm_simd_liftoff_test_s128_param_test_test_info() {
     *RUN_WASM_SIMD_LIFTOFF_TEST_S128_PARAM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"S128Param".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 52), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 52), UniquePtrRunWasmSimdLiftoffTestS128ParamTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmSimdLiftoffTestS128ParamTest>, UniquePtrRunWasmSimdLiftoffTestS128ParamTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestS128ParamTest>::new_run_wasm_simd_liftoff_test_s128_param_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"S128Param".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 52), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 52), UniquePtrRunWasmSimdLiftoffTestS128ParamTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmSimdLiftoffTestS128ParamTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestS128ParamTest>::new_run_wasm_simd_liftoff_test_s128_param_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -294,7 +292,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_S128_PARAM_TEST_VTABLE: rt::Const<(
     rt::VTable<RunWasmSimdLiftoffTestS128ParamTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmSimdLiftoffTestS128ParamTestVtable {
         destroy: RunWasmSimdLiftoffTestS128ParamTest::destroy,
         delete: |p0| unsafe {
@@ -319,11 +317,8 @@ impl RunWasmSimdLiftoffTestS128ReturnTest {
         // Test how functions returning SIMD values are processed.
         rt::object!(r = WasmRunner0::<i32>::construct(test_execution_tier::LIFTOFF));
         let sigs = rt::room!(TestSignatures);
-        let simd_func = WasmRunnerBase::new_function_function_sig(
-            r as *mut WasmRunnerBase,
-            TestSignatures::s_i(),
-            std::ptr::null::<i8>(),
-        );
+        let simd_func =
+            WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::s_i(), ptr::null());
         let temp1 = WasmFunctionCompiler::allocate_local(simd_func, WASM_S128.to_value_type());
         WasmFunctionCompiler::build(simd_func, initializer_list::of(&[EXPR_LOCAL_GET as u8, temp1]));
         WasmRunnerBase::build(
@@ -346,7 +341,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_S128_RETURN_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_run_wasm_simd_liftoff_test_s128_return_test_test_info() {
     *RUN_WASM_SIMD_LIFTOFF_TEST_S128_RETURN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"S128Return".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 70), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 70), UniquePtrRunWasmSimdLiftoffTestS128ReturnTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmSimdLiftoffTestS128ReturnTest>, UniquePtrRunWasmSimdLiftoffTestS128ReturnTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestS128ReturnTest>::new_run_wasm_simd_liftoff_test_s128_return_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"S128Return".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 70), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 70), UniquePtrRunWasmSimdLiftoffTestS128ReturnTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmSimdLiftoffTestS128ReturnTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestS128ReturnTest>::new_run_wasm_simd_liftoff_test_s128_return_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -376,7 +371,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_S128_RETURN_TEST_VTABLE: rt::Const<(
     rt::VTable<RunWasmSimdLiftoffTestS128ReturnTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmSimdLiftoffTestS128ReturnTestVtable {
         destroy: RunWasmSimdLiftoffTestS128ReturnTest::destroy,
         delete: |p0| unsafe {
@@ -407,11 +402,8 @@ impl RunWasmSimdLiftoffTestREGRESS1088273Test {
         }
         rt::object!(r = WasmRunner0::<i32>::construct(test_execution_tier::LIFTOFF));
         let sigs = rt::room!(TestSignatures);
-        let simd_func = WasmRunnerBase::new_function_function_sig(
-            r as *mut WasmRunnerBase,
-            TestSignatures::s_i(),
-            std::ptr::null::<i8>(),
-        );
+        let simd_func =
+            WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::s_i(), ptr::null());
         let temp1 = WasmFunctionCompiler::allocate_local(simd_func, WASM_S128.to_value_type());
         WasmFunctionCompiler::build(simd_func, initializer_list::of(&[EXPR_LOCAL_GET as u8, temp1]));
         WasmRunnerBase::build(
@@ -452,7 +444,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_REGRESS_1088273_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_run_wasm_simd_liftoff_test_regress_1088273_test_test_info() {
     *RUN_WASM_SIMD_LIFTOFF_TEST_REGRESS_1088273_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"REGRESS_1088273".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 84), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 84), UniquePtrRunWasmSimdLiftoffTestREGRESS1088273Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmSimdLiftoffTestREGRESS1088273Test>, UniquePtrRunWasmSimdLiftoffTestREGRESS1088273Test>(TestFactoryImpl::<RunWasmSimdLiftoffTestREGRESS1088273Test>::new_run_wasm_simd_liftoff_test_regress_1088273_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"REGRESS_1088273".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 84), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 84), UniquePtrRunWasmSimdLiftoffTestREGRESS1088273Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmSimdLiftoffTestREGRESS1088273Test>(TestFactoryImpl::<RunWasmSimdLiftoffTestREGRESS1088273Test>::new_run_wasm_simd_liftoff_test_regress_1088273_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -482,7 +474,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_REGRESS1088273_TEST_VTABLE: rt::Const<(
     rt::VTable<RunWasmSimdLiftoffTestREGRESS1088273TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmSimdLiftoffTestREGRESS1088273TestVtable {
         destroy: RunWasmSimdLiftoffTestREGRESS1088273Test::destroy,
         delete: |p0| unsafe {
@@ -565,22 +557,22 @@ impl RunWasmSimdLiftoffTestI8x16ShuffleTest {
                 SIMD_PREFIX as u8,
                 (extract_prefixed_opcode_bytes(EXPR_I8X16_SHUFFLE) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((extract_prefixed_opcode_bytes(EXPR_I8X16_SHUFFLE) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                *array::<u8, 16>::index_mut(&raw mut pattern, 0),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 1),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 2),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 3),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 4),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 5),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 6),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 7),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 8),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 9),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 10),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 11),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 12),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 13),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 14),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 15),
+                *array::index_mut(&raw mut pattern, 0),
+                *array::index_mut(&raw mut pattern, 1),
+                *array::index_mut(&raw mut pattern, 2),
+                *array::index_mut(&raw mut pattern, 3),
+                *array::index_mut(&raw mut pattern, 4),
+                *array::index_mut(&raw mut pattern, 5),
+                *array::index_mut(&raw mut pattern, 6),
+                *array::index_mut(&raw mut pattern, 7),
+                *array::index_mut(&raw mut pattern, 8),
+                *array::index_mut(&raw mut pattern, 9),
+                *array::index_mut(&raw mut pattern, 10),
+                *array::index_mut(&raw mut pattern, 11),
+                *array::index_mut(&raw mut pattern, 12),
+                *array::index_mut(&raw mut pattern, 13),
+                *array::index_mut(&raw mut pattern, 14),
+                *array::index_mut(&raw mut pattern, 15),
                 EXPR_GLOBAL_SET as u8,
                 2,
                 EXPR_I32_CONST as u8,
@@ -606,7 +598,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_I8X16_SHUFFLE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_wasm_simd_liftoff_test_i8x16_shuffle_test_test_info() {
     *RUN_WASM_SIMD_LIFTOFF_TEST_I8X16_SHUFFLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"I8x16Shuffle".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 106), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 106), UniquePtrRunWasmSimdLiftoffTestI8x16ShuffleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmSimdLiftoffTestI8x16ShuffleTest>, UniquePtrRunWasmSimdLiftoffTestI8x16ShuffleTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestI8x16ShuffleTest>::new_run_wasm_simd_liftoff_test_i8x16_shuffle_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"I8x16Shuffle".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 106), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 106), UniquePtrRunWasmSimdLiftoffTestI8x16ShuffleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmSimdLiftoffTestI8x16ShuffleTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestI8x16ShuffleTest>::new_run_wasm_simd_liftoff_test_i8x16_shuffle_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -639,7 +631,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_I8X16_SHUFFLE_TEST_VTABLE: rt::Const<(
     rt::VTable<RunWasmSimdLiftoffTestI8x16ShuffleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmSimdLiftoffTestI8x16ShuffleTestVtable {
         destroy: RunWasmSimdLiftoffTestI8x16ShuffleTest::destroy,
         delete: |p0| unsafe {
@@ -702,22 +694,22 @@ impl RunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest {
                 SIMD_PREFIX as u8,
                 (extract_prefixed_opcode_bytes(EXPR_I8X16_SHUFFLE) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((extract_prefixed_opcode_bytes(EXPR_I8X16_SHUFFLE) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                *array::<u8, 16>::index_mut(&raw mut pattern, 0),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 1),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 2),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 3),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 4),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 5),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 6),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 7),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 8),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 9),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 10),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 11),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 12),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 13),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 14),
-                *array::<u8, 16>::index_mut(&raw mut pattern, 15),
+                *array::index_mut(&raw mut pattern, 0),
+                *array::index_mut(&raw mut pattern, 1),
+                *array::index_mut(&raw mut pattern, 2),
+                *array::index_mut(&raw mut pattern, 3),
+                *array::index_mut(&raw mut pattern, 4),
+                *array::index_mut(&raw mut pattern, 5),
+                *array::index_mut(&raw mut pattern, 6),
+                *array::index_mut(&raw mut pattern, 7),
+                *array::index_mut(&raw mut pattern, 8),
+                *array::index_mut(&raw mut pattern, 9),
+                *array::index_mut(&raw mut pattern, 10),
+                *array::index_mut(&raw mut pattern, 11),
+                *array::index_mut(&raw mut pattern, 12),
+                *array::index_mut(&raw mut pattern, 13),
+                *array::index_mut(&raw mut pattern, 14),
+                *array::index_mut(&raw mut pattern, 15),
                 EXPR_GLOBAL_SET as u8,
                 1,
                 EXPR_I32_CONST as u8,
@@ -742,40 +734,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_I8X16_SHUFFLE_SINGLE_OPERAND_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_simd_liftoff_test_i8x16_shuffle_single_operand_test_test_info() {
     *RUN_WASM_SIMD_LIFTOFF_TEST_I8X16_SHUFFLE_SINGLE_OPERAND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"I8x16Shuffle_SingleOperand".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                155,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
-                155,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
-                155,
-            ),
-            UniquePtrRunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest>,
-                    UniquePtrRunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest,
-                >(TestFactoryImpl::<
-                    RunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest,
-                >::new_run_wasm_simd_liftoff_test_i8x16_shuffle_single_operand_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"I8x16Shuffle_SingleOperand".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 155), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 155), UniquePtrRunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest>::new_run_wasm_simd_liftoff_test_i8x16_shuffle_single_operand_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -809,7 +768,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_I8X16_SHUFFLE_SINGLE_OPERAND_TEST_VTABLE: 
     rt::VTable<RunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTestVtable {
         destroy: RunWasmSimdLiftoffTestI8x16ShuffleSingleOperandTest::destroy,
         delete: |p0| unsafe {
@@ -839,8 +798,7 @@ impl RunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest {
         // enough starting offset from which we spill locals.
         // start = 32 * 8 + 16 (instance) = 272 (cannot fit in signed int9).
         let sig = WasmRunnerBase::create_sig_isize_isize_isize(r as *mut WasmRunnerBase) as *const FunctionSig;
-        let simd_func =
-            WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, sig, std::ptr::null::<i8>());
+        let simd_func = WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, sig, ptr::null());
         // We zero 16 bytes at a time using stp, so allocate locals such that we get a
         // remainder, 8 in this case, so we hit the case where we use str.
         WasmFunctionCompiler::allocate_local(simd_func, WASM_S128.to_value_type());
@@ -931,7 +889,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_FILL_STACK_SLOTS_WITH_ZERO_CHECK_START_OFF
 
 pub unsafe fn start_run_wasm_simd_liftoff_test_fill_stack_slots_with_zero_check_start_offset_test_test_info() {
     *RUN_WASM_SIMD_LIFTOFF_TEST_FILL_STACK_SLOTS_WITH_ZERO_CHECK_START_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FillStackSlotsWithZero_CheckStartOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 194)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 194), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 194), UniquePtrRunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest>, UniquePtrRunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest>::new_run_wasm_simd_liftoff_test_fill_stack_slots_with_zero_check_start_offset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FillStackSlotsWithZero_CheckStartOffset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 194)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 194), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(), 194), UniquePtrRunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest>(TestFactoryImpl::<RunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest>::new_run_wasm_simd_liftoff_test_fill_stack_slots_with_zero_check_start_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -967,7 +925,7 @@ pub static RUN_WASM_SIMD_LIFTOFF_TEST_FILL_STACK_SLOTS_WITH_ZERO_CHECK_START_OFF
     rt::VTable<RunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTestVtable {
         destroy: RunWasmSimdLiftoffTestFillStackSlotsWithZeroCheckStartOffsetTest::destroy,
         delete: |p0| unsafe {

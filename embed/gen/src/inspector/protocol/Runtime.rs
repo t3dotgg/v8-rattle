@@ -30,7 +30,7 @@ pub static REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<RemoteObjectVtable>, rt::
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: RemoteObjectVtable {
                 append_serialized: RemoteObject::append_serialized,
                 destroy: RemoteObject::destroy,
@@ -42,7 +42,7 @@ pub static REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<RemoteObjectVtable>, rt::
         },
         rt::VTable {
             offset_to_top: -(offset_of!(RemoteObject, base_remote_object) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: Runtime::RemoteObjectVtable {
                 append_serialized: remote_object_vtable_append_serialized,
                 destroy: remote_object_vtable_destroy,
@@ -74,7 +74,7 @@ pub static STACK_TRACE_VTABLE: rt::Const<(rt::VTable<StackTraceVtable>, rt::VTab
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: StackTraceVtable {
                 append_serialized: StackTrace::append_serialized,
                 destroy: StackTrace::destroy,
@@ -86,7 +86,7 @@ pub static STACK_TRACE_VTABLE: rt::Const<(rt::VTable<StackTraceVtable>, rt::VTab
         },
         rt::VTable {
             offset_to_top: -(offset_of!(StackTrace, base_stack_trace) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: Runtime::StackTraceVtable {
                 append_serialized: stack_trace_vtable_append_serialized,
                 destroy: stack_trace_vtable_destroy,
@@ -118,7 +118,7 @@ pub static STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<StackTraceIdVtable>, rt:
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: StackTraceIdVtable {
                 append_serialized: StackTraceId::append_serialized,
                 destroy: StackTraceId::destroy,
@@ -130,7 +130,7 @@ pub static STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<StackTraceIdVtable>, rt:
         },
         rt::VTable {
             offset_to_top: -(offset_of!(StackTraceId, base_stack_trace_id) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: Runtime::StackTraceIdVtable {
                 append_serialized: stack_trace_id_vtable_append_serialized,
                 destroy: stack_trace_id_vtable_destroy,

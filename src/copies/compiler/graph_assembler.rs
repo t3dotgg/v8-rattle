@@ -5,6 +5,8 @@
 //
 // From src/compiler/graph-assembler.cc, src/compiler/graph-assembler.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::array::{array, array_0, array_0_2};
 use crate::lib::functional::{function_6, swap};
 use crate::lib::utility::__empty;
@@ -43,20 +45,13 @@ use crate::src::zone::zone_containers::ZoneVector;
 impl GraphAssemblerHelper<0> {
     #[inline]
     pub unsafe fn init_node_array_0(reps: *const array_0<MachineRepresentation, 1>) -> array_0_2<*mut Node> {
-        array_0_2::<*mut Node> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData }
+        array_0_2::<*mut Node> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData }
     }
-}
-
-impl GraphAssemblerLabel0 {
-    #[inline]
-    pub unsafe fn count(this: *mut Self) -> usize { (*this).representations.size() }
 }
 
 impl GraphAssemblerDynamicLabel {
     #[inline]
-    pub unsafe fn count(this: *mut Self) -> usize {
-        <SmallVector<MachineRepresentation, 4>>::size(&raw const (*this).representations)
-    }
+    pub unsafe fn count_4294967295(this: *mut Self) -> usize { SmallVector::size(&raw const (*this).representations) }
 
     #[inline]
     pub unsafe fn construct(
@@ -70,16 +65,14 @@ impl GraphAssemblerDynamicLabel {
         (*this).loop_nesting_level = loop_nesting_level;
         (*this).merged_count = 0;
         GraphAssemblerHelper4294967295::init_node_array(&raw mut (*this).bindings, reps);
-        <SmallVector<MachineRepresentation, 4>>::construct_move::<{ INLINE_SIZE_4 }, 4>(
-            &raw mut (*this).representations,
-            reps,
-        );
+        SmallVector::construct_move::<{ INLINE_SIZE_4 }, 4>(&raw mut (*this).representations, reps);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <SmallVector<MachineRepresentation, 4>>::destroy(&raw mut (*this).representations);
-        <SmallVector<*mut Node, 4>>::destroy(&raw mut (*this).bindings);
+        // DCHECK(is_bound() || merged_count == 0);
+        SmallVector::destroy(&raw mut (*this).representations);
+        SmallVector::destroy(&raw mut (*this).bindings);
     }
 }
 
@@ -116,6 +109,7 @@ impl LoopScopeInternalTagged {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*(*this).gasm).loop_nesting_level = (*(*this).gasm).loop_nesting_level.wrapping_sub(1);
+        // DCHECK_EQ(gasm->loop_nesting_level, previous_loop_nesting_level);
     }
 }
 
@@ -130,6 +124,7 @@ impl LoopScopeInternal {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*(*this).gasm).loop_nesting_level = (*(*this).gasm).loop_nesting_level.wrapping_sub(1);
+        // DCHECK_EQ(gasm->loop_nesting_level, previous_loop_nesting_level);
     }
 }
 
@@ -138,17 +133,16 @@ impl GraphAssemblerLoopScope<LoopScopeInternalTagged, 2> {
     pub unsafe fn construct(this: *mut Self, gasm: *mut GraphAssembler) {
         (*this).internal_scope = LoopScopeInternalTagged::new(gasm);
         (*this).gasm = gasm;
-        GraphAssembler::make_loop_label_machine_representation(
+        GraphAssembler::make_loop_label_with_2_reps(
             &raw mut (*this).loop_header_label,
             gasm,
             MachineRepresentation::Tagged,
             MachineRepresentation::Tagged,
         );
         // This feature may only be used if it has been enabled.
-        ZoneVector::<*mut *mut Node>::push_back(
-            &raw mut (*gasm).loop_headers,
-            &mut &raw mut (*this).loop_header_label.control,
-        );
+        // DCHECK(gasm->mark_loop_exits);
+        ZoneVector::push_back(&raw mut (*gasm).loop_headers, &mut &raw mut (*this).loop_header_label.control);
+        // DCHECK_EQ(static_cast<int>(gasm->loop_headers.size()), gasm->loop_nesting_level);
     }
 }
 
@@ -157,12 +151,15 @@ impl GraphAssemblerLoopScope<LoopScopeInternal, 1> {
     pub unsafe fn construct(this: *mut Self, gasm: *mut GraphAssembler) {
         (*this).internal_scope = LoopScopeInternal::new(gasm);
         (*this).gasm = gasm;
-        GraphAssembler::make_loop_label(&raw mut (*this).loop_header_label, gasm, MachineRepresentation::Tagged);
-        // This feature may only be used if it has been enabled.
-        ZoneVector::<*mut *mut Node>::push_back(
-            &raw mut (*gasm).loop_headers,
-            &mut &raw mut (*this).loop_header_label.control,
+        GraphAssembler::make_loop_label_with_rep(
+            &raw mut (*this).loop_header_label,
+            gasm,
+            MachineRepresentation::Tagged,
         );
+        // This feature may only be used if it has been enabled.
+        // DCHECK(gasm->mark_loop_exits);
+        ZoneVector::push_back(&raw mut (*gasm).loop_headers, &mut &raw mut (*this).loop_header_label.control);
+        // DCHECK_EQ(static_cast<int>(gasm->loop_headers.size()), gasm->loop_nesting_level);
     }
 }
 
@@ -170,13 +167,12 @@ impl GraphAssembler {
     /// Create label.
     #[inline]
     pub unsafe fn make_label_for(ret: *mut GraphAssemblerLabel0, this: *mut Self, type_: GraphAssemblerLabelType) {
-        let reps_array =
-            array_0::<MachineRepresentation, 1> { __elems: [__empty { _empty: 0 }; 1], _of: std::marker::PhantomData };
+        let reps_array = array_0::<MachineRepresentation, 1> { __elems: [__empty { _empty: 0 }; 1], _of: PhantomData };
         *ret = GraphAssemblerLabel0::new(type_, (*this).loop_nesting_level, reps_array);
     }
 
     #[inline]
-    pub unsafe fn make_label_for_machine_representation_machine_representation(
+    pub unsafe fn make_label_for_with_3_reps(
         ret: *mut GraphAssemblerLabel<3>,
         this: *mut Self,
         type_: GraphAssemblerLabelType,
@@ -185,11 +181,11 @@ impl GraphAssembler {
         reps_3: MachineRepresentation,
     ) {
         let reps_array = array::<MachineRepresentation, 3> { __elems: [reps, reps_2, reps_3] };
-        *ret = <GraphAssemblerLabel<3>>::new(type_, (*this).loop_nesting_level, reps_array);
+        *ret = GraphAssemblerLabel::new(type_, (*this).loop_nesting_level, reps_array);
     }
 
     #[inline]
-    pub unsafe fn make_label_for_machine_representation_graph_assembler_label_type(
+    pub unsafe fn make_label_for_with_2_reps(
         ret: *mut GraphAssemblerLabel<2>,
         this: *mut Self,
         type_: GraphAssemblerLabelType,
@@ -197,18 +193,18 @@ impl GraphAssembler {
         reps_2: MachineRepresentation,
     ) {
         let reps_array = array::<MachineRepresentation, 2> { __elems: [reps, reps_2] };
-        *ret = <GraphAssemblerLabel<2>>::new(type_, (*this).loop_nesting_level, reps_array);
+        *ret = GraphAssemblerLabel::new(type_, (*this).loop_nesting_level, reps_array);
     }
 
     #[inline]
-    pub unsafe fn make_label_for_graph_assembler_label_type(
+    pub unsafe fn make_label_for_with_rep(
         ret: *mut GraphAssemblerLabel<1>,
         this: *mut Self,
         type_: GraphAssemblerLabelType,
         reps: MachineRepresentation,
     ) {
         let reps_array = array::<MachineRepresentation, 1> { __elems: [reps] };
-        *ret = <GraphAssemblerLabel<1>>::new(type_, (*this).loop_nesting_level, reps_array);
+        *ret = GraphAssemblerLabel::new(type_, (*this).loop_nesting_level, reps_array);
     }
 
     /// Convenience wrapper for creating non-deferred labels.
@@ -218,99 +214,73 @@ impl GraphAssembler {
     }
 
     #[inline]
-    pub unsafe fn make_label_machine_representation_small_vector(
+    pub unsafe fn make_label_machine_representation(
         ret: *mut GraphAssemblerDynamicLabel,
         this: *mut Self,
         reps: *mut SmallVector<MachineRepresentation, 4>,
     ) {
         {
             rt::temp!(t, SmallVector<MachineRepresentation, 4>);
-            <SmallVector<MachineRepresentation, 4>>::construct_copy_machine_representation(t.p(), reps);
+            SmallVector::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), reps);
             Self::make_label_for_with_reps(ret, this, GraphAssemblerLabelType::NonDeferred, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn make_label_machine_representation_machine_representation_machine_representation(
+    pub unsafe fn make_label_with_3_reps(
         ret: *mut GraphAssemblerLabel<3>,
         this: *mut Self,
         reps: MachineRepresentation,
         reps_2: MachineRepresentation,
         reps_3: MachineRepresentation,
     ) {
-        Self::make_label_for_machine_representation_machine_representation(
-            ret,
-            this,
-            GraphAssemblerLabelType::NonDeferred,
-            reps,
-            reps_2,
-            reps_3,
-        );
+        Self::make_label_for_with_3_reps(ret, this, GraphAssemblerLabelType::NonDeferred, reps, reps_2, reps_3);
     }
 
     #[inline]
-    pub unsafe fn make_label_machine_representation_machine_representation(
+    pub unsafe fn make_label_with_2_reps(
         ret: *mut GraphAssemblerLabel<2>,
         this: *mut Self,
         reps: MachineRepresentation,
         reps_2: MachineRepresentation,
     ) {
-        Self::make_label_for_machine_representation_graph_assembler_label_type(
-            ret,
-            this,
-            GraphAssemblerLabelType::NonDeferred,
-            reps,
-            reps_2,
-        );
+        Self::make_label_for_with_2_reps(ret, this, GraphAssemblerLabelType::NonDeferred, reps, reps_2);
     }
 
     #[inline]
-    pub unsafe fn make_label_machine_representation(
-        ret: *mut GraphAssemblerLabel<1>,
-        this: *mut Self,
-        reps: MachineRepresentation,
-    ) {
-        Self::make_label_for_graph_assembler_label_type(ret, this, GraphAssemblerLabelType::NonDeferred, reps);
+    pub unsafe fn make_label_with_rep(ret: *mut GraphAssemblerLabel<1>, this: *mut Self, reps: MachineRepresentation) {
+        Self::make_label_for_with_rep(ret, this, GraphAssemblerLabelType::NonDeferred, reps);
     }
 
     /// Convenience wrapper for creating loop labels.
     #[inline]
-    pub unsafe fn make_loop_label_machine_representation_machine_representation(
+    pub unsafe fn make_loop_label_with_3_reps(
         ret: *mut GraphAssemblerLabel<3>,
         this: *mut Self,
         reps: MachineRepresentation,
         reps_2: MachineRepresentation,
         reps_3: MachineRepresentation,
     ) {
-        Self::make_label_for_machine_representation_machine_representation(
-            ret,
-            this,
-            GraphAssemblerLabelType::Loop,
-            reps,
-            reps_2,
-            reps_3,
-        );
+        Self::make_label_for_with_3_reps(ret, this, GraphAssemblerLabelType::Loop, reps, reps_2, reps_3);
     }
 
     #[inline]
-    pub unsafe fn make_loop_label_machine_representation(
+    pub unsafe fn make_loop_label_with_2_reps(
         ret: *mut GraphAssemblerLabel<2>,
         this: *mut Self,
         reps: MachineRepresentation,
         reps_2: MachineRepresentation,
     ) {
-        Self::make_label_for_machine_representation_graph_assembler_label_type(
-            ret,
-            this,
-            GraphAssemblerLabelType::Loop,
-            reps,
-            reps_2,
-        );
+        Self::make_label_for_with_2_reps(ret, this, GraphAssemblerLabelType::Loop, reps, reps_2);
     }
 
     #[inline]
-    pub unsafe fn make_loop_label(ret: *mut GraphAssemblerLabel<1>, this: *mut Self, reps: MachineRepresentation) {
-        Self::make_label_for_graph_assembler_label_type(ret, this, GraphAssemblerLabelType::Loop, reps);
+    pub unsafe fn make_loop_label_with_rep(
+        ret: *mut GraphAssemblerLabel<1>,
+        this: *mut Self,
+        reps: MachineRepresentation,
+    ) {
+        Self::make_label_for_with_rep(ret, this, GraphAssemblerLabelType::Loop, reps);
     }
 
     /// Convenience wrapper for creating deferred labels.
@@ -325,20 +295,24 @@ impl GraphAssembler {
         this: *mut Self,
         reps: MachineRepresentation,
     ) {
-        Self::make_label_for_graph_assembler_label_type(ret, this, GraphAssemblerLabelType::Deferred, reps);
+        Self::make_label_for_with_rep(ret, this, GraphAssemblerLabelType::Deferred, reps);
     }
 
     pub unsafe fn merge_state_graph_assembler_label(this: *mut Self, label: *mut GraphAssemblerLabel0) {
         let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
         let merged_count = (*label).merged_count as i32;
         let var_count = GraphAssemblerLabel0::count(label);
-        let mut var_array =
-            array_0_2::<*mut Node> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+        let mut var_array = array_0_2::<*mut Node> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
         if is_loop_exit {
             // This feature may only be used if it has been enabled.
+            // DCHECK(mark_loop_exits);
             // Jumping from loops to loops not supported.
+            // DCHECK(!label->is_loop());
             // Currently only the simple case of jumping one level is supported.
+            // DCHECK_EQ(label->loop_nesting_level, loop_nesting_level - 1);
+            // DCHECK(!loop_headers.empty());
+            // DCHECK_NOT_NULL(*loop_headers.back());
             // Mark this exit to enable loop peeling.
             Self::add_node(
                 this,
@@ -346,7 +320,7 @@ impl GraphAssembler {
                     Self::graph(this),
                     CommonOperatorBuilder::loop_exit(Self::common(this)),
                     Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back_mut(&raw mut (*this).loop_headers),
+                    **ZoneVector::back_mut(&raw mut (*this).loop_headers),
                 ),
             );
             Self::add_node(
@@ -372,6 +346,7 @@ impl GraphAssembler {
         }
         if GraphAssemblerLabel0::is_loop(label) {
             if merged_count == 0 {
+                // DCHECK(!label->is_bound());
                 (*label).control = TFGraph::new_node_control_control(
                     Self::graph(this),
                     CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
@@ -385,7 +360,7 @@ impl GraphAssembler {
                     Self::effect(this),
                     (*label).control,
                 );
-                let terminate = TFGraph::new_node_node_operator_node(
+                let terminate = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::terminate(Self::common(this)),
                     (*label).effect,
@@ -393,16 +368,17 @@ impl GraphAssembler {
                 );
                 NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
                 for i in 0..var_count {
-                    *array_0_2::<*mut Node>::index(&raw mut (*label).bindings, i) =
-                        TFGraph::new_node_node_node_operator_3(
-                            Self::graph(this),
-                            CommonOperatorBuilder::phi(Self::common(this), *(*label).representations.index(i), 2),
-                            *array_0_2::<*mut Node>::index(&raw mut var_array, i),
-                            *array_0_2::<*mut Node>::index(&raw mut var_array, i),
-                            (*label).control,
-                        );
+                    *array_0_2::<*mut Node>::index(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                        Self::graph(this),
+                        CommonOperatorBuilder::phi(Self::common(this), *(*label).representations.index(i), 2),
+                        *array_0_2::<*mut Node>::index(&raw mut var_array, i),
+                        *array_0_2::<*mut Node>::index(&raw mut var_array, i),
+                        (*label).control,
+                    );
                 }
             } else {
+                // DCHECK(label->is_bound());
+                // DCHECK_EQ(1, merged_count);
                 Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
                 Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
                 for i in 0..var_count {
@@ -438,7 +414,7 @@ impl GraphAssembler {
                 (*label).control,
             );
             for i in 0..var_count {
-                *array_0_2::<*mut Node>::index(&raw mut (*label).bindings, i) = TFGraph::new_node_node_node_operator_3(
+                *array_0_2::<*mut Node>::index(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::phi(Self::common(this), *(*label).representations.index(i), 2),
                     *array_0_2::<*mut Node>::index(&raw mut (*label).bindings, i),
@@ -448,6 +424,7 @@ impl GraphAssembler {
             }
         } else {
             // Append to the merge, effect phi and phis.
+            // DCHECK_EQ(IrOpcode::Merge, label->control->opcode());
             Node::append_input(
                 (*label).control,
                 TFGraph::zone(Self::graph(this)),
@@ -457,6 +434,7 @@ impl GraphAssembler {
                 (*label).control,
                 CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
             );
+            // DCHECK_EQ(IrOpcode::EffectPhi, label->effect->opcode());
             Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
             Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
             NodeProperties::change_op(
@@ -464,6 +442,7 @@ impl GraphAssembler {
                 CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
             );
             for i in 0..var_count {
+                // DCHECK_EQ(IrOpcode::Phi, label->bindings[i]->opcode());
                 Node::replace_input(
                     *array_0_2::<*mut Node>::index(&raw mut (*label).bindings, i),
                     merged_count,
@@ -508,7 +487,7 @@ impl GraphAssembler {
     ) {
         let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
         let merged_count = (*label).merged_count as i32;
-        let var_count = GraphAssemblerDynamicLabel::count(label);
+        let var_count = GraphAssemblerDynamicLabel::count_4294967295(label);
         rt::object!(
             SmallVector<*mut Node, 4>,
             var_array = <SmallVector<*mut Node, 4>>::construct_copy::<{ INLINE_SIZE_4 }>(vars)
@@ -516,8 +495,13 @@ impl GraphAssembler {
         let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
         if is_loop_exit {
             // This feature may only be used if it has been enabled.
+            // DCHECK(mark_loop_exits);
             // Jumping from loops to loops not supported.
+            // DCHECK(!label->is_loop());
             // Currently only the simple case of jumping one level is supported.
+            // DCHECK_EQ(label->loop_nesting_level, loop_nesting_level - 1);
+            // DCHECK(!loop_headers.empty());
+            // DCHECK_NOT_NULL(*loop_headers.back());
             // Mark this exit to enable loop peeling.
             Self::add_node(
                 this,
@@ -525,7 +509,7 @@ impl GraphAssembler {
                     Self::graph(this),
                     CommonOperatorBuilder::loop_exit(Self::common(this)),
                     Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back_mut(&raw mut (*this).loop_headers),
+                    **ZoneVector::back_mut(&raw mut (*this).loop_headers),
                 ),
             );
             Self::add_node(
@@ -538,12 +522,12 @@ impl GraphAssembler {
                 ),
             );
             for i in 0..var_count {
-                *<SmallVector<*mut Node, 4>>::index_mut(var_array, i) = Self::add_node(
+                *SmallVector::index_mut(var_array, i) = Self::add_node(
                     this,
                     TFGraph::new_node_control_node(
                         Self::graph(this),
                         CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
-                        *<SmallVector<*mut Node, 4>>::index_mut(var_array, i),
+                        *SmallVector::index_mut(var_array, i),
                         Self::control(this),
                     ),
                 );
@@ -551,6 +535,7 @@ impl GraphAssembler {
         }
         if GraphAssemblerDynamicLabel::is_loop(label) {
             if merged_count == 0 {
+                // DCHECK(!label->is_bound());
                 (*label).control = TFGraph::new_node_control_control(
                     Self::graph(this),
                     CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
@@ -564,7 +549,7 @@ impl GraphAssembler {
                     Self::effect(this),
                     (*label).control,
                 );
-                let terminate = TFGraph::new_node_node_operator_node(
+                let terminate = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::terminate(Self::common(this)),
                     (*label).effect,
@@ -572,29 +557,30 @@ impl GraphAssembler {
                 );
                 NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
                 for i in 0..var_count {
-                    *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i) =
-                        TFGraph::new_node_node_node_operator_3(
-                            Self::graph(this),
-                            CommonOperatorBuilder::phi(
-                                Self::common(this),
-                                *<SmallVector<MachineRepresentation, 4>>::index(&raw const (*label).representations, i),
-                                2,
-                            ),
-                            *<SmallVector<*mut Node, 4>>::index_mut(var_array, i),
-                            *<SmallVector<*mut Node, 4>>::index_mut(var_array, i),
-                            (*label).control,
-                        );
+                    *SmallVector::index_mut(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                        Self::graph(this),
+                        CommonOperatorBuilder::phi(
+                            Self::common(this),
+                            *SmallVector::index(&raw const (*label).representations, i),
+                            2,
+                        ),
+                        *SmallVector::index_mut(var_array, i),
+                        *SmallVector::index_mut(var_array, i),
+                        (*label).control,
+                    );
                 }
             } else {
+                // DCHECK(label->is_bound());
+                // DCHECK_EQ(1, merged_count);
                 Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
                 Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
                 for i in 0..var_count {
                     Node::replace_input(
-                        *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i),
+                        *SmallVector::index_mut(&raw mut (*label).bindings, i),
                         1,
-                        *<SmallVector<*mut Node, 4>>::index_mut(var_array, i),
+                        *SmallVector::index_mut(var_array, i),
                     );
-                    check!(!NodeProperties::is_typed(*<SmallVector<*mut Node, 4>>::index_mut(var_array, i)));
+                    check!(!NodeProperties::is_typed(*SmallVector::index_mut(var_array, i)));
                 }
             }
         } else if merged_count == 0 {
@@ -602,8 +588,7 @@ impl GraphAssembler {
             (*label).control = Self::control(this).base.to_node_ptr();
             (*label).effect = Self::effect(this).base.to_node_ptr();
             for i in 0..var_count {
-                *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i) =
-                    *<SmallVector<*mut Node, 4>>::index_mut(var_array, i);
+                *SmallVector::index_mut(&raw mut (*label).bindings, i) = *SmallVector::index_mut(var_array, i);
             }
         } else if merged_count == 1 {
             // Create merge, effect phi and a phi for each variable.
@@ -621,21 +606,21 @@ impl GraphAssembler {
                 (*label).control,
             );
             for i in 0..var_count {
-                *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i) =
-                    TFGraph::new_node_node_node_operator_3(
-                        Self::graph(this),
-                        CommonOperatorBuilder::phi(
-                            Self::common(this),
-                            *<SmallVector<MachineRepresentation, 4>>::index(&raw const (*label).representations, i),
-                            2,
-                        ),
-                        *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i),
-                        *<SmallVector<*mut Node, 4>>::index_mut(var_array, i),
-                        (*label).control,
-                    );
+                *SmallVector::index_mut(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *SmallVector::index(&raw const (*label).representations, i),
+                        2,
+                    ),
+                    *SmallVector::index_mut(&raw mut (*label).bindings, i),
+                    *SmallVector::index_mut(var_array, i),
+                    (*label).control,
+                );
             }
         } else {
             // Append to the merge, effect phi and phis.
+            // DCHECK_EQ(IrOpcode::Merge, label->control->opcode());
             Node::append_input(
                 (*label).control,
                 TFGraph::zone(Self::graph(this)),
@@ -645,6 +630,7 @@ impl GraphAssembler {
                 (*label).control,
                 CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
             );
+            // DCHECK_EQ(IrOpcode::EffectPhi, label->effect->opcode());
             Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
             Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
             NodeProperties::change_op(
@@ -652,42 +638,37 @@ impl GraphAssembler {
                 CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
             );
             for i in 0..var_count {
+                // DCHECK_EQ(IrOpcode::Phi, label->bindings[i]->opcode());
                 Node::replace_input(
-                    *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i),
+                    *SmallVector::index_mut(&raw mut (*label).bindings, i),
                     merged_count,
-                    *<SmallVector<*mut Node, 4>>::index_mut(var_array, i),
+                    *SmallVector::index_mut(var_array, i),
                 );
                 Node::append_input(
-                    *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i),
+                    *SmallVector::index_mut(&raw mut (*label).bindings, i),
                     TFGraph::zone(Self::graph(this)),
                     (*label).control,
                 );
                 NodeProperties::change_op(
-                    *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i),
+                    *SmallVector::index_mut(&raw mut (*label).bindings, i),
                     CommonOperatorBuilder::phi(
                         Self::common(this),
-                        *<SmallVector<MachineRepresentation, 4>>::index(&raw const (*label).representations, i),
+                        *SmallVector::index(&raw const (*label).representations, i),
                         merged_count.wrapping_add(1),
                     ),
                 );
-                if NodeProperties::is_typed(*<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i)) {
+                if NodeProperties::is_typed(*SmallVector::index_mut(&raw mut (*label).bindings, i)) {
                     check!(
-                        NodeProperties::is_typed(*<SmallVector<*mut Node, 4>>::index_mut(var_array, i)),
+                        NodeProperties::is_typed(*SmallVector::index_mut(var_array, i)),
                         c"NodeProperties::IsTyped(var_array[i])"
                     );
-                    let old_type = NodeProperties::get_type(*<SmallVector<*mut Node, 4>>::index_mut(
-                        &raw mut (*label).bindings,
-                        i,
-                    ));
+                    let old_type = NodeProperties::get_type(*SmallVector::index_mut(&raw mut (*label).bindings, i));
                     let new_type = Type::union_(
                         old_type,
-                        NodeProperties::get_type(*<SmallVector<*mut Node, 4>>::index_mut(var_array, i)),
+                        NodeProperties::get_type(*SmallVector::index_mut(var_array, i)),
                         TFGraph::zone(Self::graph(this)),
                     );
-                    NodeProperties::set_type(
-                        *<SmallVector<*mut Node, 4>>::index_mut(&raw mut (*label).bindings, i),
-                        new_type,
-                    );
+                    NodeProperties::set_type(*SmallVector::index_mut(&raw mut (*label).bindings, i), new_type);
                 }
             }
         }
@@ -702,13 +683,18 @@ impl GraphAssembler {
     ) {
         let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
         let merged_count = (*label).merged_count as i32;
-        let var_count = <GraphAssemblerLabel<2>>::count(label);
+        let var_count = GraphAssemblerLabel::count(label);
         let mut var_array = array::<*mut Node, 2> { __elems: [vars.to_node_ptr(), vars_2.to_node_ptr()] };
         let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
         if is_loop_exit {
             // This feature may only be used if it has been enabled.
+            // DCHECK(mark_loop_exits);
             // Jumping from loops to loops not supported.
+            // DCHECK(!label->is_loop());
             // Currently only the simple case of jumping one level is supported.
+            // DCHECK_EQ(label->loop_nesting_level, loop_nesting_level - 1);
+            // DCHECK(!loop_headers.empty());
+            // DCHECK_NOT_NULL(*loop_headers.back());
             // Mark this exit to enable loop peeling.
             Self::add_node(
                 this,
@@ -716,7 +702,7 @@ impl GraphAssembler {
                     Self::graph(this),
                     CommonOperatorBuilder::loop_exit(Self::common(this)),
                     Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back_mut(&raw mut (*this).loop_headers),
+                    **ZoneVector::back_mut(&raw mut (*this).loop_headers),
                 ),
             );
             Self::add_node(
@@ -729,19 +715,20 @@ impl GraphAssembler {
                 ),
             );
             for i in 0..var_count {
-                *array::<*mut Node, 2>::index_mut(&raw mut var_array, i) = Self::add_node(
+                *array::index_mut(&raw mut var_array, i) = Self::add_node(
                     this,
                     TFGraph::new_node_control_node(
                         Self::graph(this),
                         CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
-                        *array::<*mut Node, 2>::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
                         Self::control(this),
                     ),
                 );
             }
         }
-        if <GraphAssemblerLabel<2>>::is_loop(label) {
+        if GraphAssemblerLabel::is_loop(label) {
             if merged_count == 0 {
+                // DCHECK(!label->is_bound());
                 (*label).control = TFGraph::new_node_control_control(
                     Self::graph(this),
                     CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
@@ -755,7 +742,7 @@ impl GraphAssembler {
                     Self::effect(this),
                     (*label).control,
                 );
-                let terminate = TFGraph::new_node_node_operator_node(
+                let terminate = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::terminate(Self::common(this)),
                     (*label).effect,
@@ -763,29 +750,30 @@ impl GraphAssembler {
                 );
                 NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
                 for i in 0..var_count {
-                    *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i) =
-                        TFGraph::new_node_node_node_operator_3(
-                            Self::graph(this),
-                            CommonOperatorBuilder::phi(
-                                Self::common(this),
-                                *array::<MachineRepresentation, 2>::index(&raw const (*label).representations, i),
-                                2,
-                            ),
-                            *array::<*mut Node, 2>::index_mut(&raw mut var_array, i),
-                            *array::<*mut Node, 2>::index_mut(&raw mut var_array, i),
-                            (*label).control,
-                        );
+                    *array::index_mut(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                        Self::graph(this),
+                        CommonOperatorBuilder::phi(
+                            Self::common(this),
+                            *array::index(&raw const (*label).representations, i),
+                            2,
+                        ),
+                        *array::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
+                        (*label).control,
+                    );
                 }
             } else {
+                // DCHECK(label->is_bound());
+                // DCHECK_EQ(1, merged_count);
                 Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
                 Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
                 for i in 0..var_count {
                     Node::replace_input(
-                        *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i),
+                        *array::index_mut(&raw mut (*label).bindings, i),
                         1,
-                        *array::<*mut Node, 2>::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
                     );
-                    check!(!NodeProperties::is_typed(*array::<*mut Node, 2>::index_mut(&raw mut var_array, i)));
+                    check!(!NodeProperties::is_typed(*array::index_mut(&raw mut var_array, i)));
                 }
             }
         } else if merged_count == 0 {
@@ -793,8 +781,7 @@ impl GraphAssembler {
             (*label).control = Self::control(this).base.to_node_ptr();
             (*label).effect = Self::effect(this).base.to_node_ptr();
             for i in 0..var_count {
-                *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i) =
-                    *array::<*mut Node, 2>::index_mut(&raw mut var_array, i);
+                *array::index_mut(&raw mut (*label).bindings, i) = *array::index_mut(&raw mut var_array, i);
             }
         } else if merged_count == 1 {
             // Create merge, effect phi and a phi for each variable.
@@ -812,21 +799,21 @@ impl GraphAssembler {
                 (*label).control,
             );
             for i in 0..var_count {
-                *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i) =
-                    TFGraph::new_node_node_node_operator_3(
-                        Self::graph(this),
-                        CommonOperatorBuilder::phi(
-                            Self::common(this),
-                            *array::<MachineRepresentation, 2>::index(&raw const (*label).representations, i),
-                            2,
-                        ),
-                        *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i),
-                        *array::<*mut Node, 2>::index_mut(&raw mut var_array, i),
-                        (*label).control,
-                    );
+                *array::index_mut(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::index(&raw const (*label).representations, i),
+                        2,
+                    ),
+                    *array::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut var_array, i),
+                    (*label).control,
+                );
             }
         } else {
             // Append to the merge, effect phi and phis.
+            // DCHECK_EQ(IrOpcode::Merge, label->control->opcode());
             Node::append_input(
                 (*label).control,
                 TFGraph::zone(Self::graph(this)),
@@ -836,6 +823,7 @@ impl GraphAssembler {
                 (*label).control,
                 CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
             );
+            // DCHECK_EQ(IrOpcode::EffectPhi, label->effect->opcode());
             Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
             Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
             NodeProperties::change_op(
@@ -843,40 +831,37 @@ impl GraphAssembler {
                 CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
             );
             for i in 0..var_count {
+                // DCHECK_EQ(IrOpcode::Phi, label->bindings[i]->opcode());
                 Node::replace_input(
-                    *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     merged_count,
-                    *array::<*mut Node, 2>::index_mut(&raw mut var_array, i),
+                    *array::index_mut(&raw mut var_array, i),
                 );
                 Node::append_input(
-                    *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     TFGraph::zone(Self::graph(this)),
                     (*label).control,
                 );
                 NodeProperties::change_op(
-                    *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     CommonOperatorBuilder::phi(
                         Self::common(this),
-                        *array::<MachineRepresentation, 2>::index(&raw const (*label).representations, i),
+                        *array::index(&raw const (*label).representations, i),
                         merged_count.wrapping_add(1),
                     ),
                 );
-                if NodeProperties::is_typed(*array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i)) {
+                if NodeProperties::is_typed(*array::index_mut(&raw mut (*label).bindings, i)) {
                     check!(
-                        NodeProperties::is_typed(*array::<*mut Node, 2>::index_mut(&raw mut var_array, i)),
+                        NodeProperties::is_typed(*array::index_mut(&raw mut var_array, i)),
                         c"NodeProperties::IsTyped(var_array[i])"
                     );
-                    let old_type =
-                        NodeProperties::get_type(*array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i));
+                    let old_type = NodeProperties::get_type(*array::index_mut(&raw mut (*label).bindings, i));
                     let new_type = Type::union_(
                         old_type,
-                        NodeProperties::get_type(*array::<*mut Node, 2>::index_mut(&raw mut var_array, i)),
+                        NodeProperties::get_type(*array::index_mut(&raw mut var_array, i)),
                         TFGraph::zone(Self::graph(this)),
                     );
-                    NodeProperties::set_type(
-                        *array::<*mut Node, 2>::index_mut(&raw mut (*label).bindings, i),
-                        new_type,
-                    );
+                    NodeProperties::set_type(*array::index_mut(&raw mut (*label).bindings, i), new_type);
                 }
             }
         }
@@ -892,13 +877,18 @@ impl GraphAssembler {
     ) {
         let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
         let merged_count = (*label).merged_count as i32;
-        let var_count = <GraphAssemblerLabel<3>>::count(label);
+        let var_count = GraphAssemblerLabel::count(label);
         let mut var_array = array::<*mut Node, 3> { __elems: [vars, vars_2, vars_3] };
         let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
         if is_loop_exit {
             // This feature may only be used if it has been enabled.
+            // DCHECK(mark_loop_exits);
             // Jumping from loops to loops not supported.
+            // DCHECK(!label->is_loop());
             // Currently only the simple case of jumping one level is supported.
+            // DCHECK_EQ(label->loop_nesting_level, loop_nesting_level - 1);
+            // DCHECK(!loop_headers.empty());
+            // DCHECK_NOT_NULL(*loop_headers.back());
             // Mark this exit to enable loop peeling.
             Self::add_node(
                 this,
@@ -906,7 +896,7 @@ impl GraphAssembler {
                     Self::graph(this),
                     CommonOperatorBuilder::loop_exit(Self::common(this)),
                     Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back_mut(&raw mut (*this).loop_headers),
+                    **ZoneVector::back_mut(&raw mut (*this).loop_headers),
                 ),
             );
             Self::add_node(
@@ -919,19 +909,20 @@ impl GraphAssembler {
                 ),
             );
             for i in 0..var_count {
-                *array::<*mut Node, 3>::index_mut(&raw mut var_array, i) = Self::add_node(
+                *array::index_mut(&raw mut var_array, i) = Self::add_node(
                     this,
                     TFGraph::new_node_control_node(
                         Self::graph(this),
                         CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
-                        *array::<*mut Node, 3>::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
                         Self::control(this),
                     ),
                 );
             }
         }
-        if <GraphAssemblerLabel<3>>::is_loop(label) {
+        if GraphAssemblerLabel::is_loop(label) {
             if merged_count == 0 {
+                // DCHECK(!label->is_bound());
                 (*label).control = TFGraph::new_node_control_control(
                     Self::graph(this),
                     CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
@@ -945,7 +936,7 @@ impl GraphAssembler {
                     Self::effect(this),
                     (*label).control,
                 );
-                let terminate = TFGraph::new_node_node_operator_node(
+                let terminate = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::terminate(Self::common(this)),
                     (*label).effect,
@@ -953,29 +944,30 @@ impl GraphAssembler {
                 );
                 NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
                 for i in 0..var_count {
-                    *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i) =
-                        TFGraph::new_node_node_node_operator_3(
-                            Self::graph(this),
-                            CommonOperatorBuilder::phi(
-                                Self::common(this),
-                                *array::<MachineRepresentation, 3>::index(&raw const (*label).representations, i),
-                                2,
-                            ),
-                            *array::<*mut Node, 3>::index_mut(&raw mut var_array, i),
-                            *array::<*mut Node, 3>::index_mut(&raw mut var_array, i),
-                            (*label).control,
-                        );
+                    *array::index_mut(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                        Self::graph(this),
+                        CommonOperatorBuilder::phi(
+                            Self::common(this),
+                            *array::index(&raw const (*label).representations, i),
+                            2,
+                        ),
+                        *array::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
+                        (*label).control,
+                    );
                 }
             } else {
+                // DCHECK(label->is_bound());
+                // DCHECK_EQ(1, merged_count);
                 Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
                 Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
                 for i in 0..var_count {
                     Node::replace_input(
-                        *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i),
+                        *array::index_mut(&raw mut (*label).bindings, i),
                         1,
-                        *array::<*mut Node, 3>::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
                     );
-                    check!(!NodeProperties::is_typed(*array::<*mut Node, 3>::index_mut(&raw mut var_array, i)));
+                    check!(!NodeProperties::is_typed(*array::index_mut(&raw mut var_array, i)));
                 }
             }
         } else if merged_count == 0 {
@@ -983,8 +975,7 @@ impl GraphAssembler {
             (*label).control = Self::control(this).base.to_node_ptr();
             (*label).effect = Self::effect(this).base.to_node_ptr();
             for i in 0..var_count {
-                *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i) =
-                    *array::<*mut Node, 3>::index_mut(&raw mut var_array, i);
+                *array::index_mut(&raw mut (*label).bindings, i) = *array::index_mut(&raw mut var_array, i);
             }
         } else if merged_count == 1 {
             // Create merge, effect phi and a phi for each variable.
@@ -1002,21 +993,21 @@ impl GraphAssembler {
                 (*label).control,
             );
             for i in 0..var_count {
-                *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i) =
-                    TFGraph::new_node_node_node_operator_3(
-                        Self::graph(this),
-                        CommonOperatorBuilder::phi(
-                            Self::common(this),
-                            *array::<MachineRepresentation, 3>::index(&raw const (*label).representations, i),
-                            2,
-                        ),
-                        *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i),
-                        *array::<*mut Node, 3>::index_mut(&raw mut var_array, i),
-                        (*label).control,
-                    );
+                *array::index_mut(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::index(&raw const (*label).representations, i),
+                        2,
+                    ),
+                    *array::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut var_array, i),
+                    (*label).control,
+                );
             }
         } else {
             // Append to the merge, effect phi and phis.
+            // DCHECK_EQ(IrOpcode::Merge, label->control->opcode());
             Node::append_input(
                 (*label).control,
                 TFGraph::zone(Self::graph(this)),
@@ -1026,6 +1017,7 @@ impl GraphAssembler {
                 (*label).control,
                 CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
             );
+            // DCHECK_EQ(IrOpcode::EffectPhi, label->effect->opcode());
             Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
             Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
             NodeProperties::change_op(
@@ -1033,40 +1025,37 @@ impl GraphAssembler {
                 CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
             );
             for i in 0..var_count {
+                // DCHECK_EQ(IrOpcode::Phi, label->bindings[i]->opcode());
                 Node::replace_input(
-                    *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     merged_count,
-                    *array::<*mut Node, 3>::index_mut(&raw mut var_array, i),
+                    *array::index_mut(&raw mut var_array, i),
                 );
                 Node::append_input(
-                    *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     TFGraph::zone(Self::graph(this)),
                     (*label).control,
                 );
                 NodeProperties::change_op(
-                    *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     CommonOperatorBuilder::phi(
                         Self::common(this),
-                        *array::<MachineRepresentation, 3>::index(&raw const (*label).representations, i),
+                        *array::index(&raw const (*label).representations, i),
                         merged_count.wrapping_add(1),
                     ),
                 );
-                if NodeProperties::is_typed(*array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i)) {
+                if NodeProperties::is_typed(*array::index_mut(&raw mut (*label).bindings, i)) {
                     check!(
-                        NodeProperties::is_typed(*array::<*mut Node, 3>::index_mut(&raw mut var_array, i)),
+                        NodeProperties::is_typed(*array::index_mut(&raw mut var_array, i)),
                         c"NodeProperties::IsTyped(var_array[i])"
                     );
-                    let old_type =
-                        NodeProperties::get_type(*array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i));
+                    let old_type = NodeProperties::get_type(*array::index_mut(&raw mut (*label).bindings, i));
                     let new_type = Type::union_(
                         old_type,
-                        NodeProperties::get_type(*array::<*mut Node, 3>::index_mut(&raw mut var_array, i)),
+                        NodeProperties::get_type(*array::index_mut(&raw mut var_array, i)),
                         TFGraph::zone(Self::graph(this)),
                     );
-                    NodeProperties::set_type(
-                        *array::<*mut Node, 3>::index_mut(&raw mut (*label).bindings, i),
-                        new_type,
-                    );
+                    NodeProperties::set_type(*array::index_mut(&raw mut (*label).bindings, i), new_type);
                 }
             }
         }
@@ -1080,13 +1069,18 @@ impl GraphAssembler {
     ) {
         let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
         let merged_count = (*label).merged_count as i32;
-        let var_count = <GraphAssemblerLabel<1>>::count(label);
+        let var_count = GraphAssemblerLabel::count(label);
         let mut var_array = array::<*mut Node, 1> { __elems: [vars] };
         let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
         if is_loop_exit {
             // This feature may only be used if it has been enabled.
+            // DCHECK(mark_loop_exits);
             // Jumping from loops to loops not supported.
+            // DCHECK(!label->is_loop());
             // Currently only the simple case of jumping one level is supported.
+            // DCHECK_EQ(label->loop_nesting_level, loop_nesting_level - 1);
+            // DCHECK(!loop_headers.empty());
+            // DCHECK_NOT_NULL(*loop_headers.back());
             // Mark this exit to enable loop peeling.
             Self::add_node(
                 this,
@@ -1094,7 +1088,7 @@ impl GraphAssembler {
                     Self::graph(this),
                     CommonOperatorBuilder::loop_exit(Self::common(this)),
                     Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back_mut(&raw mut (*this).loop_headers),
+                    **ZoneVector::back_mut(&raw mut (*this).loop_headers),
                 ),
             );
             Self::add_node(
@@ -1107,19 +1101,20 @@ impl GraphAssembler {
                 ),
             );
             for i in 0..var_count {
-                *array::<*mut Node, 1>::index_mut(&raw mut var_array, i) = Self::add_node(
+                *array::index_mut(&raw mut var_array, i) = Self::add_node(
                     this,
                     TFGraph::new_node_control_node(
                         Self::graph(this),
                         CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
-                        *array::<*mut Node, 1>::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
                         Self::control(this),
                     ),
                 );
             }
         }
-        if <GraphAssemblerLabel<1>>::is_loop(label) {
+        if GraphAssemblerLabel::is_loop(label) {
             if merged_count == 0 {
+                // DCHECK(!label->is_bound());
                 (*label).control = TFGraph::new_node_control_control(
                     Self::graph(this),
                     CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
@@ -1133,7 +1128,7 @@ impl GraphAssembler {
                     Self::effect(this),
                     (*label).control,
                 );
-                let terminate = TFGraph::new_node_node_operator_node(
+                let terminate = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::terminate(Self::common(this)),
                     (*label).effect,
@@ -1141,29 +1136,30 @@ impl GraphAssembler {
                 );
                 NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
                 for i in 0..var_count {
-                    *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i) =
-                        TFGraph::new_node_node_node_operator_3(
-                            Self::graph(this),
-                            CommonOperatorBuilder::phi(
-                                Self::common(this),
-                                *array::<MachineRepresentation, 1>::index(&raw const (*label).representations, i),
-                                2,
-                            ),
-                            *array::<*mut Node, 1>::index_mut(&raw mut var_array, i),
-                            *array::<*mut Node, 1>::index_mut(&raw mut var_array, i),
-                            (*label).control,
-                        );
+                    *array::index_mut(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                        Self::graph(this),
+                        CommonOperatorBuilder::phi(
+                            Self::common(this),
+                            *array::index(&raw const (*label).representations, i),
+                            2,
+                        ),
+                        *array::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
+                        (*label).control,
+                    );
                 }
             } else {
+                // DCHECK(label->is_bound());
+                // DCHECK_EQ(1, merged_count);
                 Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
                 Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
                 for i in 0..var_count {
                     Node::replace_input(
-                        *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i),
+                        *array::index_mut(&raw mut (*label).bindings, i),
                         1,
-                        *array::<*mut Node, 1>::index_mut(&raw mut var_array, i),
+                        *array::index_mut(&raw mut var_array, i),
                     );
-                    check!(!NodeProperties::is_typed(*array::<*mut Node, 1>::index_mut(&raw mut var_array, i)));
+                    check!(!NodeProperties::is_typed(*array::index_mut(&raw mut var_array, i)));
                 }
             }
         } else if merged_count == 0 {
@@ -1171,8 +1167,7 @@ impl GraphAssembler {
             (*label).control = Self::control(this).base.to_node_ptr();
             (*label).effect = Self::effect(this).base.to_node_ptr();
             for i in 0..var_count {
-                *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i) =
-                    *array::<*mut Node, 1>::index_mut(&raw mut var_array, i);
+                *array::index_mut(&raw mut (*label).bindings, i) = *array::index_mut(&raw mut var_array, i);
             }
         } else if merged_count == 1 {
             // Create merge, effect phi and a phi for each variable.
@@ -1190,21 +1185,21 @@ impl GraphAssembler {
                 (*label).control,
             );
             for i in 0..var_count {
-                *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i) =
-                    TFGraph::new_node_node_node_operator_3(
-                        Self::graph(this),
-                        CommonOperatorBuilder::phi(
-                            Self::common(this),
-                            *array::<MachineRepresentation, 1>::index(&raw const (*label).representations, i),
-                            2,
-                        ),
-                        *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i),
-                        *array::<*mut Node, 1>::index_mut(&raw mut var_array, i),
-                        (*label).control,
-                    );
+                *array::index_mut(&raw mut (*label).bindings, i) = TFGraph::new_node_with_3_nodes(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::index(&raw const (*label).representations, i),
+                        2,
+                    ),
+                    *array::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut var_array, i),
+                    (*label).control,
+                );
             }
         } else {
             // Append to the merge, effect phi and phis.
+            // DCHECK_EQ(IrOpcode::Merge, label->control->opcode());
             Node::append_input(
                 (*label).control,
                 TFGraph::zone(Self::graph(this)),
@@ -1214,6 +1209,7 @@ impl GraphAssembler {
                 (*label).control,
                 CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
             );
+            // DCHECK_EQ(IrOpcode::EffectPhi, label->effect->opcode());
             Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
             Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
             NodeProperties::change_op(
@@ -1221,40 +1217,37 @@ impl GraphAssembler {
                 CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
             );
             for i in 0..var_count {
+                // DCHECK_EQ(IrOpcode::Phi, label->bindings[i]->opcode());
                 Node::replace_input(
-                    *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     merged_count,
-                    *array::<*mut Node, 1>::index_mut(&raw mut var_array, i),
+                    *array::index_mut(&raw mut var_array, i),
                 );
                 Node::append_input(
-                    *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     TFGraph::zone(Self::graph(this)),
                     (*label).control,
                 );
                 NodeProperties::change_op(
-                    *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i),
+                    *array::index_mut(&raw mut (*label).bindings, i),
                     CommonOperatorBuilder::phi(
                         Self::common(this),
-                        *array::<MachineRepresentation, 1>::index(&raw const (*label).representations, i),
+                        *array::index(&raw const (*label).representations, i),
                         merged_count.wrapping_add(1),
                     ),
                 );
-                if NodeProperties::is_typed(*array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i)) {
+                if NodeProperties::is_typed(*array::index_mut(&raw mut (*label).bindings, i)) {
                     check!(
-                        NodeProperties::is_typed(*array::<*mut Node, 1>::index_mut(&raw mut var_array, i)),
+                        NodeProperties::is_typed(*array::index_mut(&raw mut var_array, i)),
                         c"NodeProperties::IsTyped(var_array[i])"
                     );
-                    let old_type =
-                        NodeProperties::get_type(*array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i));
+                    let old_type = NodeProperties::get_type(*array::index_mut(&raw mut (*label).bindings, i));
                     let new_type = Type::union_(
                         old_type,
-                        NodeProperties::get_type(*array::<*mut Node, 1>::index_mut(&raw mut var_array, i)),
+                        NodeProperties::get_type(*array::index_mut(&raw mut var_array, i)),
                         TFGraph::zone(Self::graph(this)),
                     );
-                    NodeProperties::set_type(
-                        *array::<*mut Node, 1>::index_mut(&raw mut (*label).bindings, i),
-                        new_type,
-                    );
+                    NodeProperties::set_type(*array::index_mut(&raw mut (*label).bindings, i), new_type);
                 }
             }
         }
@@ -1310,32 +1303,29 @@ impl GraphAssembler {
         if_false: *mut GraphAssemblerLabel0,
         hint: BranchHint,
     ) {
+        // DCHECK_NOT_NULL(control());
         let branch = TFGraph::new_node_control_node(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), hint, semantics),
             condition,
             Self::control(this),
         );
-        (*this).control = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch,
-        );
+        (*this).control =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch);
         Self::merge_state_graph_assembler_label(this, if_true);
-        (*this).control = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_false(Self::common(this)),
-            branch,
-        );
+        (*this).control =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_false(Self::common(this)), branch);
         Self::merge_state_graph_assembler_label(this, if_false);
-        (*this).control = std::ptr::null_mut::<Node>();
-        (*this).effect = std::ptr::null_mut::<Node>();
+        (*this).control = ptr::null_mut();
+        (*this).effect = ptr::null_mut();
     }
 
     pub unsafe fn goto_graph_assembler_label(this: *mut Self, label: *mut GraphAssemblerLabel0) {
+        // DCHECK_NOT_NULL(control());
+        // DCHECK_NOT_NULL(effect());
         Self::merge_state_graph_assembler_label(this, label);
-        (*this).control = std::ptr::null_mut::<Node>();
-        (*this).effect = std::ptr::null_mut::<Node>();
+        (*this).control = ptr::null_mut();
+        (*this).effect = ptr::null_mut();
     }
 
     pub unsafe fn goto_node_small_vector(
@@ -1343,13 +1333,15 @@ impl GraphAssembler {
         label: *mut GraphAssemblerDynamicLabel,
         vars: *mut SmallVector<*mut Node, 4>,
     ) {
+        // DCHECK_NOT_NULL(control());
+        // DCHECK_NOT_NULL(effect());
         {
             rt::temp!(t, SmallVector<*mut Node, 4>);
-            <SmallVector<*mut Node, 4>>::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
+            SmallVector::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
             Self::merge_state_node_small_vector(this, label, t.live());
         }
-        (*this).control = std::ptr::null_mut::<Node>();
-        (*this).effect = std::ptr::null_mut::<Node>();
+        (*this).control = ptr::null_mut();
+        (*this).effect = ptr::null_mut();
     }
 
     pub unsafe fn goto_number(
@@ -1358,9 +1350,11 @@ impl GraphAssembler {
         vars: TNode<Number>,
         vars_2: TNode<Object>,
     ) {
+        // DCHECK_NOT_NULL(control());
+        // DCHECK_NOT_NULL(effect());
         Self::merge_state_number(this, label, vars, vars_2);
-        (*this).control = std::ptr::null_mut::<Node>();
-        (*this).effect = std::ptr::null_mut::<Node>();
+        (*this).control = ptr::null_mut();
+        (*this).effect = ptr::null_mut();
     }
 
     pub unsafe fn goto_node(
@@ -1370,9 +1364,11 @@ impl GraphAssembler {
         vars_2: *mut Node,
         vars_3: *mut Node,
     ) {
+        // DCHECK_NOT_NULL(control());
+        // DCHECK_NOT_NULL(effect());
         Self::merge_state_node_node(this, label, vars, vars_2, vars_3);
-        (*this).control = std::ptr::null_mut::<Node>();
-        (*this).effect = std::ptr::null_mut::<Node>();
+        (*this).control = ptr::null_mut();
+        (*this).effect = ptr::null_mut();
     }
 
     // Control helpers.
@@ -1391,19 +1387,12 @@ impl GraphAssembler {
             condition,
             Self::control(this),
         );
-        (*this).control = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch,
-        );
+        (*this).control =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch);
         Self::merge_state_graph_assembler_label(this, label);
         (*this).control = Self::add_node(
             this,
-            TFGraph::new_node_operator_node(
-                Self::graph(this),
-                CommonOperatorBuilder::if_false(Self::common(this)),
-                branch,
-            ),
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_false(Self::common(this)), branch),
         );
     }
 
@@ -1420,23 +1409,16 @@ impl GraphAssembler {
             condition,
             Self::control(this),
         );
-        (*this).control = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch,
-        );
+        (*this).control =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch);
         {
             rt::temp!(t, SmallVector<*mut Node, 4>);
-            <SmallVector<*mut Node, 4>>::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
+            SmallVector::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
             Self::merge_state_node_small_vector(this, label, t.live());
         }
         (*this).control = Self::add_node(
             this,
-            TFGraph::new_node_operator_node(
-                Self::graph(this),
-                CommonOperatorBuilder::if_false(Self::common(this)),
-                branch,
-            ),
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_false(Self::common(this)), branch),
         );
     }
 
@@ -1455,19 +1437,12 @@ impl GraphAssembler {
             condition,
             Self::control(this),
         );
-        (*this).control = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch,
-        );
+        (*this).control =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch);
         Self::merge_state_node_node(this, label, vars, vars_2, vars_3);
         (*this).control = Self::add_node(
             this,
-            TFGraph::new_node_operator_node(
-                Self::graph(this),
-                CommonOperatorBuilder::if_false(Self::common(this)),
-                branch,
-            ),
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_false(Self::common(this)), branch),
         );
     }
 
@@ -1488,19 +1463,12 @@ impl GraphAssembler {
             condition,
             Self::control(this),
         );
-        (*this).control = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_false(Self::common(this)),
-            branch,
-        );
+        (*this).control =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_false(Self::common(this)), branch);
         Self::merge_state_graph_assembler_label(this, label);
         (*this).control = Self::add_node(
             this,
-            TFGraph::new_node_operator_node(
-                Self::graph(this),
-                CommonOperatorBuilder::if_true(Self::common(this)),
-                branch,
-            ),
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch),
         );
     }
 
@@ -1521,7 +1489,7 @@ impl GraphAssembler {
             if GraphAssemblerDynamicLabel::is_deferred(label) { BranchHint::False } else { BranchHint::None };
         {
             rt::temp!(t, SmallVector<*mut Node, 4>);
-            <SmallVector<*mut Node, 4>>::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
+            SmallVector::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
             Self::goto_if_with_hint_graph_assembler_dynamic_label(this, condition, label, hint, t.live());
         }
     }
@@ -1535,7 +1503,7 @@ impl GraphAssembler {
         vars_3: *mut Node,
     ) {
         let hint: BranchHint =
-            if <GraphAssemblerLabel<3>>::is_deferred(label) { BranchHint::False } else { BranchHint::None };
+            if GraphAssemblerLabel::is_deferred(label) { BranchHint::False } else { BranchHint::None };
         Self::goto_if_with_hint_node(this, condition, label, hint, vars, vars_2, vars_3);
     }
 
@@ -1645,12 +1613,14 @@ impl IfBuilder0 {
 
     #[inline]
     pub unsafe fn expect_true(this: *mut Self) -> *mut Self {
+        // DCHECK_EQ(hint, BranchHint::kNone);
         (*this).hint = BranchHint::True;
         this
     }
 
     #[inline]
     pub unsafe fn expect_false(this: *mut Self) -> *mut Self {
+        // DCHECK_EQ(hint, BranchHint::kNone);
         (*this).hint = BranchHint::False;
         this
     }
@@ -1672,10 +1642,13 @@ impl IfBuilder0 {
         {
             // Ensure correct usage: effect/control must not have been modified while
             // the IfBuilder0 instance is alive.
+            // DCHECK_EQ(gasm->effect(), initial_effect);
+            // DCHECK_EQ(gasm->control(), initial_control);
             // Unlike IfBuilder1, this supports an empty then or else body. This is
             // possible since the merge does not take any value inputs.
+            // DCHECK(then_body || else_body);
             if (*this).negate_cond {
-                swap::<function_6>(&raw mut (*this).then_body, &raw mut (*this).else_body);
+                swap(&raw mut (*this).then_body, &raw mut (*this).else_body);
             }
             rt::local!(if_true, GraphAssemblerLabel0);
             if matches!((*this).hint, BranchHint::False) {
@@ -1706,30 +1679,21 @@ impl IfBuilder0 {
                     if_false,
                 );
             }
-            GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
-                (*this).gasm as *mut GraphAssembler,
-                if_true,
-            );
+            GraphAssembler::bind((*this).gasm as *mut GraphAssembler, if_true);
             if function_6::to_bool(&raw const (*this).then_body) {
                 function_6::call(&raw const (*this).then_body);
             }
             if GraphAssembler::has_active_block((*this).gasm as *const GraphAssembler) {
                 GraphAssembler::goto_graph_assembler_label((*this).gasm as *mut GraphAssembler, merge);
             }
-            GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
-                (*this).gasm as *mut GraphAssembler,
-                if_false,
-            );
+            GraphAssembler::bind((*this).gasm as *mut GraphAssembler, if_false);
             if function_6::to_bool(&raw const (*this).else_body) {
                 function_6::call(&raw const (*this).else_body);
             }
             if GraphAssembler::has_active_block((*this).gasm as *const GraphAssembler) {
                 GraphAssembler::goto_graph_assembler_label((*this).gasm as *mut GraphAssembler, merge);
             }
-            GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
-                (*this).gasm as *mut GraphAssembler,
-                merge,
-            );
+            GraphAssembler::bind((*this).gasm as *mut GraphAssembler, merge);
         }
         function_6::destroy(&raw mut (*this).else_body);
         function_6::destroy(&raw mut (*this).then_body);
@@ -1763,7 +1727,7 @@ impl JSGraphAssembler {
         false_value: TNode<UintPtrT>,
         hint: BranchHint,
     ) -> TNode<UintPtrT> {
-        TNode::<UintPtrT>::unchecked_cast(GraphAssembler::add_node(
+        TNode::unchecked_cast(GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_uint_ptr_t(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1804,7 +1768,7 @@ impl ArrayBufferViewAccessBuilder {
         object: TNode<HeapObject>,
         use_info: *const UseInfo,
     ) -> TNode<UintPtrT> {
-        JSGraphAssembler::enter_machine_graph::<UintPtrT, UintPtrT>(
+        JSGraphAssembler::enter_machine_graph::<UintPtrT, _>(
             (*this).assembler,
             JSGraphAssembler::load_field::<UintPtrT>((*this).assembler, access, object),
             *use_info,

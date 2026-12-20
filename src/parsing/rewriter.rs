@@ -5,6 +5,7 @@
 //
 // From src/parsing/rewriter.cc, src/parsing/rewriter.h
 
+use std::ptr;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::src::ast::ast::{
     ArrayLiteral, Assignment, AstNode, AstNodeFactory, AstNodeNodeType, AstVisitor, AutoAccessorGetterBody,
@@ -96,13 +97,14 @@ impl Processor {
         zone: *mut Zone,
     ) {
         (*this).result = result;
-        (*this).replacement = std::ptr::null_mut::<Statement>();
+        (*this).replacement = ptr::null_mut();
         (*this).zone = zone;
         (*this).closure_scope = closure_scope;
         (*this).factory = AstNodeFactory::new(ast_value_factory, zone);
         (*this).result_assigned = false;
         (*this).is_set = false;
         (*this).breakable = false;
+        rt::dcheck!(closure_scope == Scope::get_closure_scope_mut(closure_scope as *mut Scope));
         Self::initialize_ast_visitor(this, stack_limit);
     }
 
@@ -166,330 +168,306 @@ impl Processor {
         match (*node).node_type() {
             AstNodeNodeType::VariableDeclaration => {
                 Self::visit_variable_declaration(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut VariableDeclaration,
                 );
             }
             AstNodeNodeType::FunctionDeclaration => {
                 Self::visit_function_declaration(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut FunctionDeclaration,
                 );
             }
             AstNodeNodeType::DoWhileStatement => {
                 Self::visit_do_while_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut DoWhileStatement,
                 );
             }
             AstNodeNodeType::WhileStatement => {
                 Self::visit_while_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut WhileStatement,
                 );
             }
             AstNodeNodeType::ForStatement => {
-                Self::visit_for_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
-                    node as *mut ForStatement,
-                );
+                Self::visit_for_statement(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut ForStatement);
             }
             AstNodeNodeType::ForInStatement => {
                 Self::visit_for_in_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ForInStatement,
                 );
             }
             AstNodeNodeType::ForOfStatement => {
                 Self::visit_for_of_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ForOfStatement,
                 );
             }
             AstNodeNodeType::Block => {
-                Self::visit_block(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Block);
+                Self::visit_block(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Block);
             }
             AstNodeNodeType::SwitchStatement => {
                 Self::visit_switch_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SwitchStatement,
                 );
             }
             AstNodeNodeType::ExpressionStatement => {
                 Self::visit_expression_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ExpressionStatement,
                 );
             }
             AstNodeNodeType::EmptyStatement => {
                 Self::visit_empty_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut EmptyStatement,
                 );
             }
             AstNodeNodeType::SloppyBlockFunctionStatement => {
                 Self::visit_sloppy_block_function_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SloppyBlockFunctionStatement,
                 );
             }
             AstNodeNodeType::IfStatement => {
-                Self::visit_if_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
-                    node as *mut IfStatement,
-                );
+                Self::visit_if_statement(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut IfStatement);
             }
             AstNodeNodeType::ContinueStatement => {
                 Self::visit_continue_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ContinueStatement,
                 );
             }
             AstNodeNodeType::BreakStatement => {
                 Self::visit_break_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut BreakStatement,
                 );
             }
             AstNodeNodeType::ReturnStatement => {
                 Self::visit_return_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ReturnStatement,
                 );
             }
             AstNodeNodeType::WithStatement => {
                 Self::visit_with_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut WithStatement,
                 );
             }
             AstNodeNodeType::TryCatchStatement => {
                 Self::visit_try_catch_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut TryCatchStatement,
                 );
             }
             AstNodeNodeType::TryFinallyStatement => {
                 Self::visit_try_finally_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut TryFinallyStatement,
                 );
             }
             AstNodeNodeType::DebuggerStatement => {
                 Self::visit_debugger_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut DebuggerStatement,
                 );
             }
             AstNodeNodeType::InitializeClassMembersStatement => {
                 Self::visit_initialize_class_members_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut InitializeClassMembersStatement,
                 );
             }
             AstNodeNodeType::InitializeClassStaticElementsStatement => {
                 Self::visit_initialize_class_static_elements_statement(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut InitializeClassStaticElementsStatement,
                 );
             }
             AstNodeNodeType::AutoAccessorGetterBody => {
                 Self::visit_auto_accessor_getter_body(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut AutoAccessorGetterBody,
                 );
             }
             AstNodeNodeType::AutoAccessorSetterBody => {
                 Self::visit_auto_accessor_setter_body(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut AutoAccessorSetterBody,
                 );
             }
             AstNodeNodeType::RegExpLiteral => {
                 Self::visit_regexp_literal(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut RegExpLiteral,
                 );
             }
             AstNodeNodeType::ObjectLiteral => {
                 Self::visit_object_literal(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ObjectLiteral,
                 );
             }
             AstNodeNodeType::ArrayLiteral => {
-                Self::visit_array_literal(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
-                    node as *mut ArrayLiteral,
-                );
+                Self::visit_array_literal(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut ArrayLiteral);
             }
             AstNodeNodeType::Assignment => {
-                Self::visit_assignment(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
-                    node as *mut Assignment,
-                );
+                Self::visit_assignment(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Assignment);
             }
             AstNodeNodeType::Await => {
-                Self::visit_await(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Await);
+                Self::visit_await(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Await);
             }
             AstNodeNodeType::BinaryOperation => {
                 Self::visit_binary_operation(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut BinaryOperation,
                 );
             }
             AstNodeNodeType::NaryOperation => {
                 Self::visit_nary_operation(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut NaryOperation,
                 );
             }
             AstNodeNodeType::Call => {
-                Self::visit_call(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Call);
+                Self::visit_call(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Call);
             }
             AstNodeNodeType::SuperCallForwardArgs => {
                 Self::visit_super_call_forward_args(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SuperCallForwardArgs,
                 );
             }
             AstNodeNodeType::CallNew => {
-                Self::visit_call_new(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut CallNew);
+                Self::visit_call_new(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut CallNew);
             }
             AstNodeNodeType::CallRuntime => {
-                Self::visit_call_runtime(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
-                    node as *mut CallRuntime,
-                );
+                Self::visit_call_runtime(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut CallRuntime);
             }
             AstNodeNodeType::ClassLiteral => {
-                Self::visit_class_literal(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
-                    node as *mut ClassLiteral,
-                );
+                Self::visit_class_literal(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut ClassLiteral);
             }
             AstNodeNodeType::CompareOperation => {
                 Self::visit_compare_operation(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut CompareOperation,
                 );
             }
             AstNodeNodeType::CompoundAssignment => {
                 Self::visit_compound_assignment(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut CompoundAssignment,
                 );
             }
             AstNodeNodeType::ConditionalChain => {
                 Self::visit_conditional_chain(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ConditionalChain,
                 );
             }
             AstNodeNodeType::Conditional => {
-                Self::visit_conditional(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
-                    node as *mut Conditional,
-                );
+                Self::visit_conditional(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Conditional);
             }
             AstNodeNodeType::CountOperation => {
                 Self::visit_count_operation(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut CountOperation,
                 );
             }
             AstNodeNodeType::EmptyParentheses => {
                 Self::visit_empty_parentheses(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut EmptyParentheses,
                 );
             }
             AstNodeNodeType::FunctionLiteral => {
                 Self::visit_function_literal(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut FunctionLiteral,
                 );
             }
             AstNodeNodeType::GetTemplateObject => {
                 Self::visit_get_template_object(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut GetTemplateObject,
                 );
             }
             AstNodeNodeType::ImportCallExpression => {
                 Self::visit_import_call_expression(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ImportCallExpression,
                 );
             }
             AstNodeNodeType::Literal => {
-                Self::visit_literal(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Literal);
+                Self::visit_literal(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Literal);
             }
             AstNodeNodeType::NativeFunctionLiteral => {
                 Self::visit_native_function_literal(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut NativeFunctionLiteral,
                 );
             }
             AstNodeNodeType::OptionalChain => {
                 Self::visit_optional_chain(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut OptionalChain,
                 );
             }
             AstNodeNodeType::Property => {
-                Self::visit_property(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Property);
+                Self::visit_property(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Property);
             }
             AstNodeNodeType::Spread => {
-                Self::visit_spread(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Spread);
+                Self::visit_spread(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Spread);
             }
             AstNodeNodeType::SuperCallReference => {
                 Self::visit_super_call_reference(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SuperCallReference,
                 );
             }
             AstNodeNodeType::SuperPropertyReference => {
                 Self::visit_super_property_reference(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SuperPropertyReference,
                 );
             }
             AstNodeNodeType::TemplateLiteral => {
                 Self::visit_template_literal(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut TemplateLiteral,
                 );
             }
             AstNodeNodeType::ThisExpression => {
                 Self::visit_this_expression(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ThisExpression,
                 );
             }
             AstNodeNodeType::Throw => {
-                Self::visit_throw(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Throw);
+                Self::visit_throw(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Throw);
             }
             AstNodeNodeType::UnaryOperation => {
                 Self::visit_unary_operation(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut UnaryOperation,
                 );
             }
             AstNodeNodeType::VariableProxy => {
                 Self::visit_variable_proxy(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
+                    AstVisitor::impl_(this as *mut AstVisitor<Self>),
                     node as *mut VariableProxy,
                 );
             }
             AstNodeNodeType::Yield => {
-                Self::visit_yield(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Yield);
+                Self::visit_yield(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut Yield);
             }
             AstNodeNodeType::YieldStar => {
-                Self::visit_yield_star(
-                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
-                    node as *mut YieldStar,
-                );
+                Self::visit_yield_star(AstVisitor::impl_(this as *mut AstVisitor<Self>), node as *mut YieldStar);
             }
             AstNodeNodeType::FailureExpression => {
                 rt::fatal!(v8_fatal, c"unreachable code");
@@ -502,13 +480,13 @@ impl Processor {
         let undef = AstNodeFactory::new_undefined_literal(Self::factory(this), NO_SOURCE_POSITION) as *mut Expression;
         let assignment = Self::set_result(this, undef);
         let b = AstNodeFactory::new_block(Self::factory(this), 2, false);
-        ZoneList::<*mut Statement>::add_2(
+        ZoneList::add_2(
             Block::statements(b),
             AstNodeFactory::new_expression_statement(Self::factory(this), assignment, NO_SOURCE_POSITION)
                 as *mut Statement,
             Self::zone(this),
         );
-        ZoneList::<*mut Statement>::add_2(Block::statements(b), s, Self::zone(this));
+        ZoneList::add_2(Block::statements(b), s, Self::zone(this));
         &raw mut (*b).base.base
     }
 
@@ -518,13 +496,13 @@ impl Processor {
         // to assign to .result. If we're not in a breakable scope, only the last
         // value producing statement in the block assigns to .result, so we can stop
         // early.
-        let mut i = ZoneList::<*mut Statement>::length(statements).wrapping_sub(1);
+        let mut i = ZoneList::length(statements).wrapping_sub(1);
         while i >= 0 && ((*this).breakable || !(*this).is_set) {
-            Self::visit(this, *ZoneList::<*mut Statement>::at(statements, i) as *mut AstNode);
+            Self::visit(this, *ZoneList::at(statements, i) as *mut AstNode);
             if Self::check_stack_overflow(this) {
                 return;
             }
-            ZoneList::<*mut Statement>::set(statements, i, (*this).replacement);
+            ZoneList::set(statements, i, (*this).replacement);
             i -= 1;
         }
     }
@@ -585,6 +563,7 @@ impl Processor {
         // before.
         // TODO(verwaest): Omit it if we know that there's no break/continue leaving
         // it early.
+        rt::dcheck!((*this).breakable || !(*this).is_set);
         let _scope = rt::scoped(BreakableScope::new(this, true));
         Self::visit(this, (*node).body() as *mut AstNode);
         if Self::check_stack_overflow(this) {
@@ -713,7 +692,7 @@ impl Processor {
                     as *mut Statement),
                 Self::zone(this),
             );
-            ZoneList::<*mut Statement>::add_2(
+            ZoneList::add_2(
                 Block::statements(TryFinallyStatement::finally_block(node)),
                 AstNodeFactory::new_expression_statement(Self::factory(this), restore, NO_SOURCE_POSITION)
                     as *mut Statement,
@@ -741,12 +720,13 @@ impl Processor {
         // before.
         // TODO(verwaest): Omit it if we know that there's no break/continue leaving
         // it early.
+        rt::dcheck!((*this).breakable || !(*this).is_set);
         let _scope = rt::scoped(BreakableScope::new(this, true));
         // Rewrite statements in all case clauses.
         let clauses = SwitchStatement::cases(node);
-        let mut i = ZoneList::<*mut CaseClause>::length(clauses).wrapping_sub(1);
+        let mut i = ZoneList::length(clauses).wrapping_sub(1);
         while i >= 0 {
-            let clause = *ZoneList::<*mut CaseClause>::at(clauses, i);
+            let clause = *ZoneList::at(clauses, i);
             Self::process(this, CaseClause::statements(clause));
             if Self::check_stack_overflow(this) {
                 return;
@@ -954,7 +934,10 @@ impl Rewriter {
     /// continue to be used in the case of failure.
     pub unsafe fn rewrite(info: *mut ParseInfo, out_has_stack_overflow: *mut bool) -> bool {
         let function = ParseInfo::literal(info);
+        rt::dcheck!(!function.is_null());
         let scope = FunctionLiteral::scope(function) as *mut Scope;
+        rt::dcheck!(!scope.is_null());
+        rt::dcheck!(scope == Scope::get_closure_scope_mut(scope) as *mut Scope);
         if Scope::is_repl_mode_scope(scope) || !(Scope::is_script_scope(scope) || Scope::is_eval_scope(scope)) {
             return true;
         }
@@ -972,7 +955,7 @@ impl Rewriter {
         body: *mut ZoneList<*mut Statement>,
         out_has_stack_overflow: *mut bool,
     ) -> optional<*mut VariableProxy> {
-        if !ZoneList::<*mut Statement>::is_empty(body) {
+        if !ZoneList::is_empty(body) {
             let result = Scope::new_temporary(
                 Scope::as_declaration_scope_mut(scope) as *mut Scope,
                 AstValueFactory::dot_result_string(ParseInfo::ast_value_factory(info)),
@@ -1003,11 +986,11 @@ impl Rewriter {
                     ))
                     .base
                     .base;
-                    ZoneList::<*mut Statement>::add_2(body, result_statement, ParseInfo::zone(info));
+                    ZoneList::add_2(body, result_statement, ParseInfo::zone(info));
                 }
-                return optional::from_v(result_value);
+                return optional::from_value(result_value);
             }
         }
-        optional::<*mut VariableProxy>::from_v_mutrtcvoid(&mut std::ptr::null_mut::<rt::c_void>())
+        optional::<*mut VariableProxy>::from_value_mutrtcvoid(&mut ptr::null_mut::<rt::c_void>())
     }
 }

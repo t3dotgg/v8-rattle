@@ -24,30 +24,30 @@ pub struct Frac128 {
 
 impl Frac128 {
     #[inline]
-    pub unsafe fn new(p1: array<2>) -> Self { Self { base: BigInt::<128, 2>::new(p1) } }
+    pub unsafe fn new(p1: array<2>) -> Self { Self { base: BigInt::new(p1) } }
 
     #[inline]
     pub unsafe fn construct_from_usize(this: *mut Self, p1: *const [usize; 2]) {
-        BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(this as *mut BigInt<128, 2>, p1);
+        BigInt::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(this as *mut BigInt<128, 2>, p1);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: i32) {
-        BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(this as *mut BigInt<128, 2>, p1);
+        BigInt::construct_from_value::<{ BigInt::<128, 2>::WORD_COUNT }>(this as *mut BigInt<128, 2>, p1);
     }
 
     /// Convert Frac128 number to Frac64 with truncation.
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
-        rt::local!(v = Frac64::construct(*array::<2>::index(&raw const (*this).base.val, 1)));
+        rt::local!(v = Frac64::construct(*array::index(&raw const (*this).base.val, 1)));
         *v
     }
 
     #[inline]
     pub unsafe fn bitnot(this: *const Self) -> Self {
         let mut r: Self = rt::zeroed!(Self);
-        *array::<2>::index_mut(&raw mut r.base.val, 0) = !*array::<2>::index(&raw const (*this).base.val, 0);
-        *array::<2>::index_mut(&raw mut r.base.val, 1) = !*array::<2>::index(&raw const (*this).base.val, 1);
+        *array::index_mut(&raw mut r.base.val, 0) = !*array::index(&raw const (*this).base.val, 0);
+        *array::index_mut(&raw mut r.base.val, 1) = !*array::index(&raw const (*this).base.val, 1);
         r
     }
 
@@ -65,7 +65,7 @@ impl Frac128 {
 
     #[inline]
     pub unsafe fn mul(this: *const Self, other: Self) -> Self {
-        let r = BigInt::<128, 2>::quick_mul_hi(this as *const BigInt<128, 2>, &{ other.base });
+        let r = BigInt::quick_mul_hi(this as *const BigInt<128, 2>, &{ other.base });
         Self::new(r.val)
     }
 

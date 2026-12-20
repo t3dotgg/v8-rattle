@@ -16,12 +16,14 @@ use crate::src::wasm::wasm_opcodes::{
 };
 
 #[inline]
+// DCHECK_EQ(static_cast<uint8_t>(x), x);
 pub unsafe fn to_byte(x: i32) -> u8 { x as u8 }
 
 #[inline]
 pub unsafe fn to_byte_value_type_code(type_code: ValueTypeCode) -> u8 { type_code }
 
 #[inline]
+// DCHECK_EQ(static_cast<uint8_t>(type_index.index), type_index.index);
 pub unsafe fn to_byte_module_type_index(type_index: ModuleTypeIndex) -> u8 { type_index.base.index as u8 }
 
 macro_rules! sig_index {
@@ -188,24 +190,10 @@ pub unsafe fn extract_prefixed_opcode_bytes(opcode: WasmOpcode) -> u16 {
 
 macro_rules! lane {
     ($ptr:expr, $index:expr) => {
-        *crate::lib::array::array::<i8, 16>::index_mut($ptr, $index)
+        *crate::lib::array::array::index_mut($ptr, $index)
     };
 }
 pub(crate) use lane;
-
-macro_rules! lane_2 {
-    ($ptr:expr, $index:expr) => {
-        *crate::lib::array::array::<i32, 4>::index_mut($ptr, $index)
-    };
-}
-pub(crate) use lane_2;
-
-macro_rules! lane_3 {
-    ($ptr:expr, $index:expr) => {
-        *crate::lib::array::array::<i16, 8>::index_mut($ptr, $index)
-    };
-}
-pub(crate) use lane_3;
 
 // wasm_gc type definitions.
 macro_rules! field_count {

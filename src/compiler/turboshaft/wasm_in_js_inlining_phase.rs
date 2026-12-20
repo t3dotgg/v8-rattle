@@ -41,7 +41,7 @@ impl WasmInJSInliningPhase {
         // GVN (ValueNumberingReducer) is run here to deduplicate Wasm operations
         // across multiple inlined functions. This can also help with subsequent
         // wasm_gc typed optimizations or Wasm load elimination.
-        CopyingPhase::run_2::<AssemblerWasmInJSInliningReducer, WasmInJSInliningReducer, (), ()>(data, temp_zone);
+        CopyingPhase::run_2::<AssemblerWasmInJSInliningReducer, WasmInJSInliningReducer, _, _>(data, temp_zone);
     }
 }
 

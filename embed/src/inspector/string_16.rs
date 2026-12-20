@@ -16,7 +16,7 @@ impl String16 {
     }
 
     /// Convenience methods.
-    pub unsafe fn utf8(ret: *mut crate::lib::string::string, this: *const Self) {
+    pub unsafe fn utf8(ret: *mut string::string, this: *const Self) {
         utf16_to_utf8(ret, u16string::data(&raw const (*this).m_impl), u16string::size(&raw const (*this).m_impl));
     }
 }

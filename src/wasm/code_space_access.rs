@@ -5,7 +5,7 @@
 //
 // From src/wasm/code-space-access.cc, src/wasm/code-space-access.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::src::base::lazy_instance::Construct;
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
 
@@ -43,7 +43,7 @@ impl CodeSpaceWriteScope {
     pub unsafe fn destroy(this: *mut Self) { RwxMemoryWriteScope::destroy(&raw mut (*this).rwx_write_scope); }
 }
 
-rt::forward!(CodeSpaceWriteScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CodeSpaceWriteScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for CodeSpaceWriteScope {
     #[inline(always)]

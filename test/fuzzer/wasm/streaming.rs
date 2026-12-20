@@ -4,15 +4,16 @@
 //
 // From test/fuzzer/wasm/streaming.cc
 
+use std::ptr;
 use crate::include::{v8_isolate, v8_local_handle};
 use crate::include::libplatform::libplatform::MessageLoopBehavior;
 use crate::include::v8_context::ContextScope;
 use crate::include::v8_internal::KB;
 use crate::include::v8_isolate::{GarbageCollectionType, IsolateScope};
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::include::v8_wasm::ModuleCachingInterface;
 use crate::lib::functional::{__policy_storage, function};
-use crate::lib::memory::{allocator, make_shared, shared_ptr, weak_ptr};
+use crate::lib::memory::{allocator, make_shared_with_arg, shared_ptr, weak_ptr};
 use crate::lib::string::{eq, string};
 use crate::lib::string_view::string_view;
 use crate::src::base::logging::{check_eq_2, v8_fatal};
@@ -24,7 +25,6 @@ use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
 use crate::src::objects::managed::CppGCManagedPtr;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String;
 use crate::src::objects::union::JSAny;
@@ -79,6 +79,7 @@ impl CompilationResult {
 
     #[inline]
     pub unsafe fn for_failure(ret: *mut Self, error_message: *mut string) {
+        // DCHECK(!error_message.empty());
         *ret = Self {
             failed: true,
             error_message: string::new_move(error_message),
@@ -121,13 +122,13 @@ impl TestResolver {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TEST_RESOLVER_VTABLE);
-        CppGCManagedPtr::<NativeModule>::destroy(&raw mut (*this).native_module);
+        CppGCManagedPtr::destroy(&raw mut (*this).native_module);
         string::destroy(&raw mut (*this).error_message);
         CompilationResultResolver::destroy(this as *mut CompilationResultResolver);
     }
 }
 
-rt::forward!(TestResolver as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(TestResolver as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl TestResolver {
     #[inline]
@@ -138,7 +139,7 @@ impl TestResolver {
             done: false,
             failed: false,
             error_message: string::new(),
-            native_module: CppGCManagedPtr::<NativeModule>::new(),
+            native_module: CppGCManagedPtr::new(),
         };
         this.base.vptr = rt::table!(TEST_RESOLVER_VTABLE);
         this
@@ -147,7 +148,7 @@ impl TestResolver {
     #[inline]
     pub unsafe fn on_compilation_succeeded(this: *mut Self, module: DirectHandle<WasmModuleObject>) {
         (*this).done = true;
-        CppGCManagedPtr::<NativeModule>::assign_move(
+        CppGCManagedPtr::assign_move(
             &raw mut (*this).native_module,
             &mut rt::scoped(WasmModuleObject::native_module(module.arrow().arrow().arrow())).0,
         );
@@ -157,10 +158,15 @@ impl TestResolver {
     pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
         (*this).done = true;
         (*this).failed = true;
-        let str_ = Object::to_string_js_any_direct_handle((*this).isolate, error_reason).to_handle_checked();
+        let str_ =
+            Object::to_string_js_any::<_, MaybeDirectHandle<String>, DirectHandle<String>, DirectHandle<Object>>(
+                (*this).isolate,
+                error_reason,
+            )
+            .to_handle_checked();
         string::assign_str(
             &raw mut (*this).error_message,
-            rt::scoped(String::to_c_string(str_.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get(),
+            rt::scoped(String::to_c_string(str_.arrow().arrow().arrow(), ptr::null_mut())).0.get(),
         );
     }
 
@@ -172,12 +178,12 @@ impl TestResolver {
 
     #[inline]
     pub unsafe fn native_module(this: *mut Self) -> *mut NativeModule {
-        CppGCManagedPtr::<NativeModule>::raw(&raw mut (*this).native_module)
+        CppGCManagedPtr::raw(&raw mut (*this).native_module)
     }
 
     #[inline]
     pub unsafe fn shared_native_module(this: *mut Self) -> shared_ptr<NativeModule> {
-        CppGCManagedPtr::<NativeModule>::as_shared_ptr(&raw mut (*this).native_module)
+        CppGCManagedPtr::as_shared_ptr(&raw mut (*this).native_module)
     }
 
     #[inline]
@@ -195,7 +201,7 @@ pub struct TestResolverVtable {
 
 pub static TEST_RESOLVER_VTABLE: rt::Const<(rt::VTable<TestResolverVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestResolverVtable {
         on_compilation_succeeded: |p0, p1| unsafe { TestResolver::on_compilation_succeeded(p0, rt::same_bytes(p1)) },
         on_compilation_failed: |p0, p1| unsafe { TestResolver::on_compilation_failed(p0, rt::same_bytes(p1)) },
@@ -222,10 +228,7 @@ pub unsafe fn compile_streaming(
     rt::scoped!(weak_ptr<NativeModule>, weak_native_module = weak_ptr::<NativeModule>::new());
     {
         let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
-        rt::scoped!(
-            shared_ptr<TestResolver>,
-            resolver = make_shared::<*mut Isolate, TestResolver, *mut *mut Isolate>(i_isolate)
-        );
+        rt::scoped!(shared_ptr<TestResolver>, resolver = make_shared_with_arg::<TestResolver, _, _>(i_isolate));
         rt::scoped!(
             shared_ptr<StreamingDecoder>,
             stream = WasmEngine::start_streaming_compilation(
@@ -233,7 +236,7 @@ pub unsafe fn compile_streaming(
                 enabled_features,
                 &mut rt::scoped(CompileTimeImports::new()).0,
                 c"wasm-streaming-fuzzer".as_ptr(),
-                <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy::<TestResolver>(resolver)
+                <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy(resolver)
             )
         );
         StreamingDecoder::initialize_isolate_specific_info(stream.arrow(), i_isolate);
@@ -264,7 +267,7 @@ pub unsafe fn compile_streaming(
             CompilationResult::for_success(t.p(), NativeModule::module(TestResolver::native_module(resolver.arrow())));
             CompilationResult::assign_move(&raw mut result, t.live());
         }
-        weak_ptr::<NativeModule>::assign(
+        weak_ptr::assign(
             &raw mut weak_native_module,
             rt::scoped(TestResolver::shared_native_module(resolver.arrow())).0,
         );
@@ -275,7 +278,7 @@ pub unsafe fn compile_streaming(
     // If this turns out to be too slow, we could try to explicitly clear the
     // cache, but we have to be careful not to break other internal assumptions
     // then (because we have several identical modules / scripts).
-    while rt::scoped(weak_ptr::<NativeModule>::lock(&raw const weak_native_module)).0.to_bool() {
+    while rt::scoped(weak_ptr::lock(&raw const weak_native_module)).0.to_bool() {
         // We need to invoke GC without stack, otherwise the native module may
         // survive.
         rt::object!(
@@ -314,24 +317,23 @@ pub unsafe fn compile_sync(
             &raw mut thrower,
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                    unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_2.p(), data);
+                    unique_copy_of(t_2.p(), data);
                     t_2.live()
                 });
                 t_3.live()
             },
             string_view::new(),
-            MaybeDirectHandle::<Map>::new(),
+            MaybeDirectHandle::new(),
         )
         .to_handle(&raw mut module_object)
     } {
         let error = DirectHandle::<Object>::from_direct_handle_js_object(ErrorThrower::reify(&raw mut thrower));
-        let error_msg = Object::to_string_object_direct_handle(isolate, error).to_handle_checked();
+        let error_msg =
+            Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, error).to_handle_checked();
         CompilationResult::for_failure(
             ret,
-            &mut rt::scoped(string::with_s(
-                rt::scoped(String::to_c_string(error_msg.arrow().arrow().arrow(), std::ptr::null_mut::<usize>()))
-                    .0
-                    .get(),
+            &mut rt::scoped(string::with_value(
+                rt::scoped(String::to_c_string(error_msg.arrow().arrow().arrow(), ptr::null_mut())).0.get(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
@@ -340,7 +342,7 @@ pub unsafe fn compile_sync(
     }
     CompilationResult::for_success(
         ret,
-        NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(
+        NativeModule::module(CppGCManagedPtr::arrow_mut(
             &mut rt::scoped(WasmModuleObject::native_module(module_object.arrow().arrow().arrow())).0,
         )),
     );
@@ -370,15 +372,15 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     // Limit the maximum module size to avoid OOM.
     FlagValue::<usize>::set(&raw mut (*V8_FLAGS.p()).wasm_max_module_size, (256 * KB) as usize);
     let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
-    let data_vec = ConstVector::<u8>::with_data(data, size - 1);
+    let data_vec = ConstVector::with_data(data, size - 1);
     let config = *data.add(size - 1);
     rt::object!(CompilationResult, streaming_result = compile_streaming(support, enabled_features, data_vec, config));
     rt::object!(CompilationResult, sync_result = compile_sync(i_isolate, enabled_features, data_vec));
     if (*streaming_result).failed != (*sync_result).failed {
         let error_msg: *const i8 = if (*streaming_result).failed {
-            string::c_str(&raw const (*streaming_result).error_message)
+            string::c_str_i8(&raw const (*streaming_result).error_message)
         } else {
-            string::c_str(&raw const (*sync_result).error_message)
+            string::c_str_i8(&raw const (*sync_result).error_message)
         };
         v8_fatal(
             c"Streaming compilation did%s fail, sync compilation did%s. Error message: %s\n".as_ptr(),
@@ -393,8 +395,8 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
         v8_fatal(
             c"Error messages differ:\nstreaming: %s\n     sync: %s".as_ptr(),
             rt::va!(
-                string::c_str(&raw const (*streaming_result).error_message),
-                string::c_str(&raw const (*sync_result).error_message)
+                string::c_str_i8(&raw const (*streaming_result).error_message),
+                string::c_str_i8(&raw const (*sync_result).error_message)
             ),
         );
     }
@@ -409,5 +411,6 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
         c"streaming_result.declared_functions == sync_result.declared_functions"
     );
     // We should not leave exceptions behind.
+    rt::dcheck!(!Isolate::has_exception(i_isolate));
     0
 }

@@ -4,19 +4,19 @@
 //
 // From src/compiler/turboshaft/memory-optimization-reducer.cc, src/compiler/turboshaft/memory-optimization-reducer.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{
     CppHeapPointerTagRange, EXTERNAL_POINTER_INDEX_SHIFT, EXTERNAL_POINTER_PAYLOAD_MASK, EXTERNAL_POINTER_TAG_MASK,
     EXTERNAL_POINTER_TAG_SHIFT, HEAP_OBJECT_TAG, Internals, is_shared_external_pointer_type,
 };
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, OptionalMemoryAnalyzer, __optional_storage_base, optional};
+use crate::lib::optional::{NULLOPT, OptionalMemoryAnalyzer, __optional_storage_base, optional};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::lib::tuple::tuple_2_2;
-use crate::lib::utility::pair;
 use crate::src::base::container_utils::any_of;
 use crate::src::base::flags::Flags;
 use crate::src::base::iterator::iterator_range;
@@ -33,10 +33,9 @@ use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::common::globals::{
     AllocationAlignment, AllocationType, BranchHint, MAX_REGULAR_HEAP_OBJECT_SIZE, StubCallMode,
 };
-use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::operator::OperatorProperty;
-use crate::src::compiler::turboshaft::{branch_elimination_reducer, index, utils};
+use crate::src::compiler::turboshaft::{index, utils};
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerIfElseCascadeToSwitchReducer, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
     AssemblerMachineOptimizationReducerMemoryOptimizationReducer, AssemblerOpInterface,
@@ -46,7 +45,9 @@ use crate::src::compiler::turboshaft::assembler::{
     EmitProjectionReducer, ExternalConstant, GOTO_DESTINATION, GraphEmitter, GraphZone, InputGraph, ReducerBase,
     StackBottom, Store,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::{BranchEliminationReducer, Construct, PhaseZone};
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{
+    BranchEliminationReducer, Construct, Destroy, PhaseZone,
+};
 use crate::src::compiler::turboshaft::call_descriptors_util::NoArguments;
 use crate::src::compiler::turboshaft::copying_phase::{
     Analyze, GraphVisitor, GraphVisitorMemoryOptimizationReducer, ReduceAllocate, ReduceLoadExternalPointer,
@@ -56,7 +57,7 @@ use crate::src::compiler::turboshaft::fast_api_call_lowering_reducer::IntPtrCons
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator};
 use crate::src::compiler::turboshaft::if_else_cascade_to_switch_reducer::IfElseCascadeToSwitchReducer;
 use crate::src::compiler::turboshaft::index::{
-    Any, AnyOrNone, BlockIndex, CallTarget, ConstOrV, None_, OpIndex, OptionalOpIndex, V, Word32, Word64,
+    AnyOrNone, BlockIndex, CallTarget, ConstOrV, None_, OpIndex, OptionalOpIndex, V, Word32, Word64,
 };
 use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducerValueNumberingReducer;
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer;
@@ -64,13 +65,14 @@ use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptim
 use crate::src::compiler::turboshaft::operations::{
     AllocateOp, ConstantOp, ConstantOpKind, GotoOp, IsSmiDecision, OPERATION_T_OPCODE,
     OP_MASK_T_MASK_72057589742960895, OpEffects, OpMaskT, Operation, OperationT, PhiOp, StoreOp, TSCallDescriptor,
-    TaggedBitcastOp, WordBinopOp, WordBinopOpKind, decide_object_is_smi, print_op_index, should_skip_operation,
-    successor_blocks,
+    TaggedBitcastOp, UnreachableOp, WordBinopOp, WordBinopOpKind, decide_object_is_smi, print_op_index,
+    should_skip_operation, successor_blocks,
 };
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, WordRepresentation, eq,
 };
+use crate::src::compiler::turboshaft::runtime_call_descriptors::RuntimeMajorGCForCompilerTesting;
 use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable};
 use crate::src::compiler::turboshaft::snapshot_table::Variable;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
@@ -83,7 +85,6 @@ use crate::src::copies::lib::optional::ne_u32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data_fields::IsolateFieldId;
 use crate::src::flags::flags::FlagValues;
-use crate::src::objects::code::Code;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
@@ -92,11 +93,10 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
     ZoneAbslFlatHashMapAllocateOp, ZoneAbslFlatHashMapU32AllocateOp, ZoneAbslFlatHashSetNone,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetAllocateOp, RawHashSetIteratorAllocateOpAllocateOp, RawHashSetIteratorAllocateOpU32, RawHashSetNone,
@@ -133,7 +133,7 @@ pub unsafe fn value_needs_write_barrier(graph: *const Graph, value: *const Opera
             if !phi.is_null() {
                 if eq((*phi).rep.base, RegisterRepresentation::tagged().base) {
                     return any_of(
-                        OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>),
+                        OperationT::inputs(phi as *const OperationT<PhiOp>),
                         move |input: OpIndex| -> bool {
                             let input_op = Graph::get(graph, input);
                             // If we have a Phi as the Phi's input, we give up to avoid infinite
@@ -164,7 +164,7 @@ pub unsafe fn unwrap_allocate(graph: *const Graph, mut op: *const Operation) -> 
             } else {
                 let binop = Operation::try_cast::<WordBinopOp, { OperationT::<WordBinopOp>::OPCODE as u8 }>(op);
                 if !binop.is_null()
-                    && utils::eq::<WordBinopOpKind>(
+                    && utils::eq(
                         (*binop).kind,
                         utils::any_of::<tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>>::new(
                             &WordBinopOpKind::Add,
@@ -174,7 +174,7 @@ pub unsafe fn unwrap_allocate(graph: *const Graph, mut op: *const Operation) -> 
                 {
                     op = Graph::get(graph, WordBinopOp::left(binop).base);
                 } else {
-                    return std::ptr::null::<AllocateOp>();
+                    return ptr::null();
                 }
             }
         }
@@ -220,7 +220,7 @@ impl MemoryAnalyzer {
     }
 }
 
-rt::forward!(MemoryAnalyzer as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MemoryAnalyzer as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -260,10 +260,8 @@ impl MemoryAnalyzer {
         (*this).isolate = PipelineData::isolate((*this).data);
         (*this).allocation_folding = allocation_folding;
         (*this).is_wasm = is_wasm;
-        (*this).block_states = FixedBlockSidetable::<optional<MemoryAnalyzerBlockState>>::new(
-            Graph::block_count((*this).input_graph) as usize,
-            (*this).phase_zone,
-        );
+        (*this).block_states =
+            FixedBlockSidetable::new(Graph::block_count((*this).input_graph) as usize, (*this).phase_zone);
         ZoneAbslFlatHashMapAllocateOp::construct(&raw mut (*this).folded_into, (*this).phase_zone, 0);
         ZoneAbslFlatHashSetNone::construct(&raw mut (*this).skipped_write_barriers, (*this).phase_zone, 0);
         ZoneAbslFlatHashMapU32AllocateOp::construct(&raw mut (*this).reserved_size, (*this).phase_zone, 0);
@@ -276,10 +274,7 @@ impl MemoryAnalyzer {
 impl MemoryAnalyzerBlockState {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            last_allocation: std::ptr::null::<AllocateOp>(),
-            reserved_size: optional::<u32>::from_nullopt_t_u32(NULLOPT),
-        }
+        Self { last_allocation: ptr::null(), reserved_size: optional::<u32>::from_nullopt_t_u32(NULLOPT) }
     }
 }
 
@@ -300,17 +295,12 @@ impl MemoryAnalyzer {
             return true;
         }
         let it = RawHashSetAllocateOp::find_mut::<
-            *const AllocateOp,
+            _,
             map_slot_type<*const AllocateOp, *const AllocateOp>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw mut (*this).folded_into.base.base.base, &raw const allocation);
-        if raw_hash_set::eq::<
-            FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>,
-            HashEqHash<*const AllocateOp>,
-            HashEqEq<*const AllocateOp>,
-            pair<*const AllocateOp, *const AllocateOp>,
-            map_slot_type<*const AllocateOp, *const AllocateOp>,
-        >(
+        if raw_hash_set::eq(
             &raw const it,
             &RawHashSetAllocateOp::end_mut::<map_slot_type<*const AllocateOp, *const AllocateOp>>(
                 &raw mut (*this).folded_into.base.base.base,
@@ -342,7 +332,7 @@ impl MemoryAnalyzer {
         if !value_needs_write_barrier((*this).input_graph, value, (*this).isolate) {
             return true;
         }
-        if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
+        if FlagValues::DISABLE_WRITE_BARRIERS.to_value() {
             return true;
         }
         if matches!(write_barrier_kind, WriteBarrierKind::AssertNoWriteBarrier) {
@@ -373,7 +363,7 @@ impl MemoryAnalyzer {
             fatal!(
                 t,
                 c"%s".as_ptr(),
-                string::c_str({
+                string::c_str_i8({
                     stringstream::str(t.p(), str_);
                     t.live()
                 })
@@ -384,11 +374,7 @@ impl MemoryAnalyzer {
 
     #[inline]
     pub unsafe fn is_folded_allocation(this: *mut Self, op: V<AnyOrNone>) -> bool {
-        RawHashSetAllocateOp::count::<
-            *const AllocateOp,
-            map_slot_type<*const AllocateOp, *const AllocateOp>,
-            FlatHashMapPolicyBase,
-        >(
+        RawHashSetAllocateOp::count::<_, map_slot_type<*const AllocateOp, *const AllocateOp>, FlatHashMapPolicyBase, ()>(
             &raw const (*this).folded_into.base.base.base,
             &Operation::try_cast::<AllocateOp, { OperationT::<AllocateOp>::OPCODE as u8 }>(Graph::get(
                 (*this).input_graph,
@@ -399,30 +385,20 @@ impl MemoryAnalyzer {
 
     #[inline]
     pub unsafe fn reserved_size(this: *mut Self, alloc_: V<AnyOrNone>) -> optional<u32> {
-        let it = RawHashSetU32AllocateOp::find_mut::<
-            *const AllocateOp,
-            map_slot_type<*const AllocateOp, u32>,
-            FlatHashMapPolicyBase,
-        >(
+        let it = RawHashSetU32AllocateOp::find_mut::<_, map_slot_type<*const AllocateOp, u32>, FlatHashMapPolicyBase, ()>(
             &raw mut (*this).reserved_size.base.base.base,
             &Operation::try_cast::<AllocateOp, { OperationT::<AllocateOp>::OPCODE as u8 }>(Graph::get(
                 (*this).input_graph,
                 alloc_.base,
             )),
         );
-        if ne_2::<
-            FlatHashMapPolicy<*const AllocateOp, u32>,
-            HashEqHash<*const AllocateOp>,
-            HashEqEq<*const AllocateOp>,
-            pair<*const AllocateOp, u32>,
-            map_slot_type<*const AllocateOp, u32>,
-        >(
+        if ne_2(
             &raw const it,
             &RawHashSetU32AllocateOp::end_mut::<map_slot_type<*const AllocateOp, u32>>(
                 &raw mut (*this).reserved_size.base.base.base,
             ),
         ) {
-            return optional::from_v_ref((*RawHashSetIteratorAllocateOpU32::arrow(&raw const it)).second);
+            return optional::from_value_ref((*RawHashSetIteratorAllocateOpU32::arrow(&raw const it)).second);
         }
         optional::<u32>::from_nullopt_t_u32(NULLOPT)
     }
@@ -450,12 +426,12 @@ impl<Next: Copy> MemoryOptimizationReducer<Next> {
         <Next as Construct<T, W, (), U, (), (), (), (), (), ()>>::construct(this as *mut Next);
         OptionalMemoryAnalyzer::construct(&raw mut (*this).analyzer);
         (*this).isolate = PipelineData::isolate(<T as Data>::data(Self::asm::<T>(this)));
-        (*this).allocate_builtin_descriptor = std::ptr::null::<TSCallDescriptor>();
-        (*this).allocate_wasm_shared_builtin_descriptor = std::ptr::null::<TSCallDescriptor>();
+        (*this).allocate_builtin_descriptor = ptr::null();
+        (*this).allocate_wasm_shared_builtin_descriptor = ptr::null();
         rt::construct_array(&raw mut (*this).top as *mut optional<Variable>, rt::len(&raw const (*this).top), |e_1| {
             *e_1 = optional::<Variable>::new()
         });
-        (*this).skipped_write_barrier_kind = if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+        (*this).skipped_write_barrier_kind = if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
             WriteBarrierKind::SkippedWriteBarrier
         } else {
             WriteBarrierKind::NoWriteBarrier
@@ -465,10 +441,10 @@ impl<Next: Copy> MemoryOptimizationReducer<Next> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        Next: branch_elimination_reducer::Destroy,
+        Next: Destroy,
     {
         OptionalMemoryAnalyzer::destroy(&raw mut (*this).analyzer);
-        <Next as branch_elimination_reducer::Destroy>::destroy(this as *mut Next);
+        <Next as Destroy>::destroy(this as *mut Next);
     }
 
     #[inline]
@@ -503,6 +479,7 @@ impl<Next: Copy> MemoryOptimizationReducer<Next> {
 
     #[inline]
     pub unsafe fn top<T: Copy, U: Copy>(this: *mut Self, type_: AllocationType) -> Variable {
+        // DCHECK(type == AllocationType::Young || type == AllocationType::Old);
         if !(*(&raw mut (*this).top as *mut optional<Variable>).offset(type_ as isize))
             .base
             .base
@@ -511,7 +488,7 @@ impl<Next: Copy> MemoryOptimizationReducer<Next> {
             .base
             .has_value()
         {
-            optional::<Variable>::emplace(
+            optional::emplace(
                 (&raw mut (*this).top as *mut optional<Variable>).offset(type_ as isize),
                 &mut VariableReducer::<T>::new_loop_invariant_variable(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<U>(this)),
@@ -519,7 +496,7 @@ impl<Next: Copy> MemoryOptimizationReducer<Next> {
                 ),
             );
         }
-        *optional::<Variable>::value_mut((&raw mut (*this).top as *mut optional<Variable>).offset(type_ as isize))
+        *optional::value_mut((&raw mut (*this).top as *mut optional<Variable>).offset(type_ as isize))
     }
 
     #[inline]
@@ -549,14 +526,15 @@ impl<Next: Copy> MemoryOptimizationReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn set_last_young_allocation<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn set_last_young_allocation<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
         this: *mut Self,
         type_: AllocationType,
         obj: index::V<Word64>,
     ) where
         AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>:
-            IntPtrConstant + ExternalConstant<V, W, X, Y> + Store,
+            IntPtrConstant + ExternalConstant<V, W, X, Y, Z> + Store,
     {
+        // DCHECK(v8_flags.verify_write_barriers);
         let last_value: index::V<Word64> = if matches!(type_, AllocationType::Young) {
             obj
         } else {
@@ -567,7 +545,7 @@ impl<Next: Copy> MemoryOptimizationReducer<Next> {
         };
         AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::store_off_heap(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
-            AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::isolate_field::<V, W, X, Y>(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::isolate_field::<V, W, X, Y, Z>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                 IsolateFieldId::LastYoungAllocation,
             ),
@@ -578,18 +556,19 @@ impl<Next: Copy> MemoryOptimizationReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn get_limit_address<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn get_limit_address<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
         this: *mut Self,
         type_: AllocationType,
     ) -> index::V<Word64>
     where
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ExternalConstant<V, W, X, Y>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ExternalConstant<V, W, X, Y, Z>,
     {
         index::V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::isolate_field::<
             V,
             W,
             X,
             Y,
+            Z,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
             if matches!(type_, AllocationType::Young) {
@@ -611,9 +590,9 @@ where
     unsafe fn construct(this: *mut Self) { MemoryOptimizationReducer::<Next>::construct::<T, U, V, W>(this) }
 }
 
-impl<Next: Copy> branch_elimination_reducer::Destroy for MemoryOptimizationReducer<Next>
+impl<Next: Copy> Destroy for MemoryOptimizationReducer<Next>
 where
-    Next: branch_elimination_reducer::Destroy,
+    Next: Destroy,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { MemoryOptimizationReducer::<Next>::destroy(this) }
@@ -646,21 +625,16 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
             &raw mut is_wasm,
         );
         MemoryAnalyzer::run(OptionalMemoryAnalyzer::arrow_mut(&raw mut (*this).analyzer));
-        LateLoadEliminationReducer::<WasmCodeCoverageReducer>::analyze(
-            this as *mut LateLoadEliminationReducer<WasmCodeCoverageReducer>,
-        );
+        LateLoadEliminationReducer::analyze(this as *mut LateLoadEliminationReducer<WasmCodeCoverageReducer>);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: V<None_>, store: *const StoreOp) -> V<None_> {
         if !matches!((*store).write_barrier, WriteBarrierKind::AssertNoWriteBarrier) {
             // We cannot skip this optimization if we have to eliminate a
             // {AssertNoWriteBarrier}.
             if should_skip_optimization_step() {
-                return V::from_op_index(UniformReducerAdapter::<
-                    ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
-                >::reduce_input_graph_store(
+                return V::from_op_index(UniformReducerAdapter::reduce_input_graph_store(
                     this as *mut UniformReducerAdapter<
                         ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
                     >,
@@ -669,14 +643,15 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 ));
             }
         }
-        if RawHashSetNone::count::<V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(
+        if RawHashSetNone::count::<_, V<None_>, FlatHashSetPolicy<V<None_>>, FlatHashSetPolicy<V<None_>>>(
             &raw const (*OptionalMemoryAnalyzer::arrow_mut(&raw mut (*this).analyzer)).skipped_write_barriers.base.base,
             &raw const ig_index,
         ) != 0
         {
-            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::store_optional_op_index_atomic_memory_order::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_op_index_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::base(store), -1), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_optional_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::index(store), -1), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_op_index_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::store_optional_op_index_atomic_memory_order::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_op_index_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::base(store), -1), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_optional_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::index(store), -1), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_op_index_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
             return V::invalid();
         }
+        // DCHECK_NE(store.write_barrier, WriteBarrierKind::AssertNoWriteBarrier);
         // Checking if we can realx a FullWriteBarrier into a PointerWriteBarrier.
         // Note that it's important to do this here in REDUCE_INPUT_GRAPH rather
         // than in a REDUCE method, since this allows decide_object_is_smi to see
@@ -690,18 +665,16 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                     >(
                         this
                     )),
-                    V::<Object>::from_op_index(StoreOp::value(store)),
+                    V::from_op_index(StoreOp::value(store)),
                     0
                 ),
                 IsSmiDecision::False
             )
         {
-            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::store_optional_op_index_atomic_memory_order::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_op_index_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::base(store), -1), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_optional_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::index(store), -1), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_op_index_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, WriteBarrierKind::PointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::store_optional_op_index_atomic_memory_order::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_op_index_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::base(store), -1), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_optional_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::index(store), -1), GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_op_index_op_index::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, WriteBarrierKind::PointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
-        >::reduce_input_graph_store(
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_store(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
             >,
@@ -710,7 +683,6 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
         ))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_allocate(
         this: *mut Self,
@@ -718,17 +690,21 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
         mut type_: AllocationType,
         alignment: AllocationAlignment,
     ) -> V<HeapObject> {
+        // DCHECK_EQ(type, any_of(AllocationType::Young, AllocationType::Old, AllocationType::SharedOld));
         if matches!(type_, AllocationType::SharedOld) {
+            // DCHECK_EQ(isolate, nullptr);  // Only possible in wasm.
+            // DCHECK(analyzer->is_wasm);
             let allocate_builtin =
                 AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::number_constant_f64::<
                     ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
                     EmitProjectionReducer<
                         ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
                     >,
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    ConstantOp,
                     GraphEmitter<
                         StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
                     >,
-                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -740,7 +716,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                 >(this)),
-                V::<CallTarget>::from_op_index(allocate_builtin),
+                V::from_op_index(allocate_builtin),
                 initializer_list::of(&[
                     size.base,
                     AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::smi_constant_2(
@@ -759,11 +735,12 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
             .base;
             return V::from_op_index(allocated);
         }
-        if FlagValues::SINGLE_GENERATION.to_bool() && matches!(type_, AllocationType::Young) {
+        // DCHECK_EQ(alignment, TaggedAligned);
+        if FlagValues::SINGLE_GENERATION.to_value() && matches!(type_, AllocationType::Young) {
             type_ = AllocationType::Old;
         }
         let top_address = V::<Word64>::from_op_index(
-            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::isolate_field::<(), (), (), ()>(
+            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::isolate_field::<(), (), (), (), ()>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                 >(this)),
@@ -780,6 +757,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
             >(this)),
         ) {
+            // DCHECK_NE(__ get_variable(top(type)), V<word_ptr>::invalid());
             let obj_addr = V::<Word64>::from_op_index(
                 VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::get_variable(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -837,7 +815,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 MemoryRepresentation::uint_ptr(),
                 0,
             );
-            return AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(obj_addr), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))));
+            return AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(obj_addr), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))));
         }
         VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::set_variable::<
             AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -860,7 +838,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
         let allocate_builtin: V<CallTarget> =
             if !(*OptionalMemoryAnalyzer::arrow_mut(&raw mut (*this).analyzer)).is_wasm {
                 if matches!(type_, AllocationType::Young) {
-                    V::<CallTarget>::from_v::<Code>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::builtin_code(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -870,7 +848,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                         ),
                     )
                 } else {
-                    V::<CallTarget>::from_v::<Code>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::builtin_code(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -890,7 +868,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                     } else {
                         builtin::WasmAllocateInOldGeneration
                     };
-                    V::<CallTarget>::from_v::<Smi>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::smi_constant_2(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -899,7 +877,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                         ),
                     )
                 } else if matches!(type_, AllocationType::Young) {
-                    V::<CallTarget>::from_v::<Code>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::builtin_code(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -909,7 +887,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                         ),
                     )
                 } else {
-                    V::<CallTarget>::from_v::<Code>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::builtin_code(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -929,10 +907,11 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
         let limit_address = Self::get_limit_address::<
             AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
             List1GraphVisitor,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
         >(this, type_);
         // If the allocation size is not statically known or is known to be larger
         // than MAX_REGULAR_HEAP_OBJECT_SIZE, do not update {top(type)} in case of a
@@ -945,10 +924,10 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 as *const AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer,
         ))
         .match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word64>(size),
+            V::from_v(size),
             WordRepresentation::word_ptr(),
             &raw mut constant_size,
-            std::ptr::null_mut::<isize>(),
+            ptr::null_mut(),
         ) || constant_size > MAX_REGULAR_HEAP_OBJECT_SIZE as usize
         {
             let result = VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::new_loop_invariant_variable(
@@ -970,7 +949,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                     >(this, type_),
                 ));
-                VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), result, AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(top_value), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize)))).base);
+                VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), result, AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(top_value), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize)))).base);
                 let new_top = AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -987,31 +966,17 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                         MemoryRepresentation::uint_ptr(),
                     ),
                 );
-                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_if_not(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                    >(this)),
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_less_than(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                            >(this)),
-                            ConstOrV::<Word64, usize>::from_v(new_top),
-                            ConstOrV::<Word64, usize>::from_v(limit),
-                        ),
-                        BranchHint::True,
-                    ),
-                    call_runtime,
-                );
-                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_less_than(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(size), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), BranchHint::True), call_runtime);
-                if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_less_than_late_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(new_top), ConstOrV::<Word64, usize>::from_v(limit)), BranchHint::True), call_runtime);
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_less_than_late_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(size), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), BranchHint::True), call_runtime);
+                if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
                     Self::set_last_young_allocation::<
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                         List1GraphVisitor,
-                        (),
-                        (),
-                        (),
-                        (),
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(this, type_, top_value);
                 }
                 VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::set_variable::<
@@ -1038,10 +1003,9 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_3::<
                     LateEscapeAnalysisReducerValueNumberingReducer,
                     BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
-                    (),
-                    (),
-                    (),
-                    (),
+                    _,
+                    _,
+                    _,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -1059,10 +1023,9 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_3::<
                     LateEscapeAnalysisReducerValueNumberingReducer,
                     BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
-                    (),
-                    (),
-                    (),
-                    (),
+                    _,
+                    _,
+                    _,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -1088,37 +1051,23 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
             >(this)),
         );
         let reservation_size: V<Word64> = if c.to_bool() {
-            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_constant::<(), (), (), ()>(
+            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_constant::<
+                (),
+                (),
+                (),
+                (),
+                (),
+            >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                 >(this)),
-                *optional::<u32>::deref_mut(&raw mut c) as usize,
+                *optional::deref_mut(&raw mut c) as usize,
             )
         } else {
             size
         };
         // Check if we can do bump pointer allocation here.
-        let reachable = AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_if_not_word32(
-            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-            >(this)),
-            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_less_than(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                >(this)),
-                ConstOrV::<Word64, usize>::from_v(size),
-                ConstOrV::<Word64, usize>::from_v(
-                    AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                        >(this)),
-                        MAX_REGULAR_HEAP_OBJECT_SIZE as isize,
-                    ),
-                ),
-            ),
-            call_runtime,
-            BranchHint::True,
-        ) != GOTO_DESTINATION;
+        let reachable = AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_if_not_word32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_less_than_late_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(size), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), call_runtime, BranchHint::True) != GOTO_DESTINATION;
         if reachable {
             let limit = V::<Word64>::from_op_index(
                 AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::load_off_heap(
@@ -1129,44 +1078,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                     MemoryRepresentation::uint_ptr(),
                 ),
             );
-            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::branch_word32_2::<
-                MemoryOptimizationReducer<
-                    BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
-                >,
-                (),
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                >(this)),
-                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_less_than(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                    >(this)),
-                    ConstOrV::<Word64, usize>::from_v(
-                        AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                            >(this)),
-                            ConstOrV::<Word64, usize>::from_op_index(VariableReducer::<
-                                LateEscapeAnalysisReducerValueNumberingReducer,
-                            >::get_variable(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                                >(this)),
-                                Self::top::<
-                                    LateEscapeAnalysisReducerValueNumberingReducer,
-                                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                                >(this, type_),
-                            )),
-                            ConstOrV::<Word64, usize>::from_v(reservation_size),
-                        ),
-                    ),
-                    ConstOrV::<Word64, usize>::from_v(limit),
-                ),
-                done,
-                call_runtime,
-                BranchHint::True,
-            );
+            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::branch_word32_2::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, _>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::uint_ptr_less_than_late_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_op_index(VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::get_variable(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), Self::top::<LateEscapeAnalysisReducerValueNumberingReducer, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this, type_))), ConstOrV::<Word64, usize>::from_v(reservation_size))), ConstOrV::<Word64, usize>::from_v(limit)), done, call_runtime, BranchHint::True);
         }
         // Call the runtime if bump pointer area exhausted.
         if AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::bind(
@@ -1182,14 +1094,13 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 Self::allocate_builtin_descriptor::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this),
                 OpEffects::new().can_allocate(),
             );
-            VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), Self::top::<LateEscapeAnalysisReducerValueNumberingReducer, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this, type_), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_sub(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::bitcast_heap_object_to_word_ptr::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), allocated)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))).base);
+            VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), Self::top::<LateEscapeAnalysisReducerValueNumberingReducer, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this, type_), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_sub(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::bitcast_heap_object_to_word_ptr_heap_object::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), allocated)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))).base);
             AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_3::<
                 LateEscapeAnalysisReducerValueNumberingReducer,
                 BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
-                (),
-                (),
-                (),
-                (),
+                _,
+                _,
+                _,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -1213,14 +1124,15 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 >(this, type_),
             ),
         );
-        if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+        if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
             Self::set_last_young_allocation::<
                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                 List1GraphVisitor,
-                (),
-                (),
-                (),
-                (),
+                _,
+                _,
+                _,
+                _,
+                _,
             >(this, type_, obj_addr);
         }
         VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::set_variable::<
@@ -1269,31 +1181,9 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
             MemoryRepresentation::uint_ptr(),
             0,
         );
-        AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<
-            MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>,
-            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-            >(this)),
-            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                >(this)),
-                ConstOrV::<Word64, usize>::from_v(obj_addr),
-                ConstOrV::<Word64, usize>::from_v(
-                    AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                        >(this)),
-                        HEAP_OBJECT_TAG as isize,
-                    ),
-                ),
-            ),
-        )
+        AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>, GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(obj_addr), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::int_ptr_constant_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_load_external_pointer(
         this: *mut Self,
@@ -1303,7 +1193,13 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
         // Decode loaded external pointer.
         let table_address: V<Word64> = if is_shared_external_pointer_type(tag_range) {
             let table_address_address = V::<Word64>::from_op_index(
-                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::isolate_field::<(), (), (), ()>(
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::isolate_field::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                     >(this)),
@@ -1321,7 +1217,13 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
             )
         } else {
             V::<Word64>::from_op_index(
-                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::isolate_field::<(), (), (), ()>(
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::isolate_field::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                     >(this)),
@@ -1344,7 +1246,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
             >(this)),
             ConstOrV::<Word32, u32>::from_v(handle),
-            ConstOrV::<Word32, u32>::new(EXTERNAL_POINTER_INDEX_SHIFT),
+            ConstOrV::new(EXTERNAL_POINTER_INDEX_SHIFT),
         );
         let pointer = V::<Word64>::from_op_index(
             AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::load_off_heap_optional_op_index(
@@ -1368,6 +1270,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
         // We don't expect to see empty fields here. If this is ever needed,
         // consider using an dedicated empty value entry for those tags instead
         // (i.e. an entry with the right tag and nullptr payload).
+        // DCHECK(!external_pointer_can_be_empty(tag_range));
         let done = AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::new_block(Self::asm::<
             AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
         >(this));
@@ -1379,7 +1282,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                     >(this)),
                     ConstOrV::<Word64, usize>::from_v(pointer),
-                    ConstOrV::<Word64, usize>::new(EXTERNAL_POINTER_TAG_MASK),
+                    ConstOrV::new(EXTERNAL_POINTER_TAG_MASK),
                 );
             tag_bits =
                 AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word64_shift_right_logical(
@@ -1387,7 +1290,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                     >(this)),
                     ConstOrV::<Word64, usize>::from_v(tag_bits),
-                    ConstOrV::<Word32, u32>::new(EXTERNAL_POINTER_TAG_SHIFT as u32),
+                    ConstOrV::new(EXTERNAL_POINTER_TAG_SHIFT as u32),
                 );
             let tag = AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::truncate_word64_to_word32(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -1404,7 +1307,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                     >(this)),
                     ConstOrV::<Word32, u32>::from_v(tag),
-                    ConstOrV::<Word32, u32>::new(tag_range.first as u32),
+                    ConstOrV::new(tag_range.first as u32),
                 ),
                 done,
                 BranchHint::True,
@@ -1418,6 +1321,8 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                     ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
                 >,
                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                UnreachableOp,
+                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                 GraphEmitter<
                     StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
                 >,
@@ -1429,6 +1334,7 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
             >(this)));
         } else {
             // Not currently supported. Implement once needed.
+            // DCHECK_NE(tag_range, ANY_EXTERNAL_POINTER_TAG_RANGE);
             unreachable!();
         }
         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::bind_reachable(
@@ -1440,13 +1346,34 @@ impl MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReduc
                 AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
             >(this)),
             ConstOrV::<Word64, usize>::from_v(pointer),
-            ConstOrV::<Word64, usize>::new(EXTERNAL_POINTER_PAYLOAD_MASK),
+            ConstOrV::new(EXTERNAL_POINTER_PAYLOAD_MASK),
         )
     }
 
     #[inline]
     pub unsafe fn reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> {
-        AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::call_runtime_major_gc_for_compiler_testing(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::no_context_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this))), &NoArguments { _empty: 0 });
+        AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::call_runtime_no_arguments::<
+            RuntimeMajorGCForCompilerTesting,
+            Object,
+            { RuntimeMajorGCForCompilerTesting::FUNCTION as i32 },
+            { RuntimeMajorGCForCompilerTesting::CAN_TRIGGER_LAZY_DEOPT },
+            RuntimeMajorGCForCompilerTesting,
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            >(this)),
+            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::no_context_constant(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                >(this)),
+            ),
+            &NoArguments { _empty: 0 },
+        );
         V::invalid()
     }
 }
@@ -1458,16 +1385,13 @@ impl
         >,
     >
 {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: V<None_>, store: *const StoreOp) -> V<None_> {
         if !matches!((*store).write_barrier, WriteBarrierKind::AssertNoWriteBarrier) {
             // We cannot skip this optimization if we have to eliminate a
             // {AssertNoWriteBarrier}.
             if should_skip_optimization_step() {
-                return V::from_op_index(UniformReducerAdapter::<
-                    ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-                >::reduce_input_graph_store(
+                return V::from_op_index(UniformReducerAdapter::reduce_input_graph_store(
                     this as *mut UniformReducerAdapter<
                         ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                     >,
@@ -1476,14 +1400,15 @@ impl
                 ));
             }
         }
-        if RawHashSetNone::count::<V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(
+        if RawHashSetNone::count::<_, V<None_>, FlatHashSetPolicy<V<None_>>, FlatHashSetPolicy<V<None_>>>(
             &raw const (*OptionalMemoryAnalyzer::arrow_mut(&raw mut (*this).analyzer)).skipped_write_barriers.base.base,
             &raw const ig_index,
         ) != 0
         {
-            AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::store_optional_op_index_atomic_memory_order::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::base(store), -1), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_optional_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::index(store), -1), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::store_optional_op_index_atomic_memory_order::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::base(store), -1), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_optional_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::index(store), -1), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
             return V::invalid();
         }
+        // DCHECK_NE(store.write_barrier, WriteBarrierKind::AssertNoWriteBarrier);
         // Checking if we can realx a FullWriteBarrier into a PointerWriteBarrier.
         // Note that it's important to do this here in REDUCE_INPUT_GRAPH rather
         // than in a REDUCE method, since this allows decide_object_is_smi to see
@@ -1497,18 +1422,16 @@ impl
                     >(
                         this
                     )),
-                    V::<Object>::from_op_index(StoreOp::value(store)),
+                    V::from_op_index(StoreOp::value(store)),
                     0
                 ),
                 IsSmiDecision::False
             )
         {
-            AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::store_optional_op_index_atomic_memory_order::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::base(store), -1), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_optional_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::index(store), -1), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, WriteBarrierKind::PointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::store_optional_op_index_atomic_memory_order::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::base(store), -1), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_optional_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::index(store), -1), GraphVisitorMemoryOptimizationReducer::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, WriteBarrierKind::PointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-        >::reduce_input_graph_store(
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_store(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
             >,
@@ -1517,7 +1440,6 @@ impl
         ))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_allocate(
         this: *mut Self,
@@ -1525,15 +1447,19 @@ impl
         mut type_: AllocationType,
         alignment: AllocationAlignment,
     ) -> V<HeapObject> {
+        // DCHECK_EQ(type, any_of(AllocationType::Young, AllocationType::Old, AllocationType::SharedOld));
         if matches!(type_, AllocationType::SharedOld) {
+            // DCHECK_EQ(isolate, nullptr);  // Only possible in wasm.
+            // DCHECK(analyzer->is_wasm);
             let allocate_builtin =
                 AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::number_constant_f64::<
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                     EmitProjectionReducer<
                         ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                     >,
-                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                    ConstantOp,
+                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1545,7 +1471,7 @@ impl
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                 >(this)),
-                V::<CallTarget>::from_op_index(allocate_builtin),
+                V::from_op_index(allocate_builtin),
                 initializer_list::of(&[
                     size.base,
                     AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::smi_constant_2(
@@ -1564,7 +1490,8 @@ impl
             .base;
             return V::from_op_index(allocated);
         }
-        if FlagValues::SINGLE_GENERATION.to_bool() && matches!(type_, AllocationType::Young) {
+        // DCHECK_EQ(alignment, TaggedAligned);
+        if FlagValues::SINGLE_GENERATION.to_value() && matches!(type_, AllocationType::Young) {
             type_ = AllocationType::Old;
         }
         let top_address = V::<Word64>::from_op_index(
@@ -1573,8 +1500,9 @@ impl
                 EmitProjectionReducer<
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                 >,
-                GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                ConstantOp,
+                GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1592,6 +1520,7 @@ impl
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
             >(this)),
         ) {
+            // DCHECK_NE(__ get_variable(top(type)), V<word_ptr>::invalid());
             let obj_addr = V::<Word64>::from_op_index(VariableReducerMemoryOptimizationReducer::get_variable(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1677,7 +1606,7 @@ impl
                 MemoryRepresentation::uint_ptr(),
                 0,
             );
-            return AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(obj_addr), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))));
+            return AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(obj_addr), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_memory_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))));
         }
         VariableReducerMemoryOptimizationReducer::set_variable::<
             AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1708,7 +1637,7 @@ impl
         let allocate_builtin: V<CallTarget> =
             if !(*OptionalMemoryAnalyzer::arrow_mut(&raw mut (*this).analyzer)).is_wasm {
                 if matches!(type_, AllocationType::Young) {
-                    V::<CallTarget>::from_v::<Code>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::builtin_code(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1718,7 +1647,7 @@ impl
                         ),
                     )
                 } else {
-                    V::<CallTarget>::from_v::<Code>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::builtin_code(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1738,7 +1667,7 @@ impl
                     } else {
                         builtin::WasmAllocateInOldGeneration
                     };
-                    V::<CallTarget>::from_v::<Smi>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::smi_constant_2(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1747,7 +1676,7 @@ impl
                         ),
                     )
                 } else if matches!(type_, AllocationType::Young) {
-                    V::<CallTarget>::from_v::<Code>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::builtin_code(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1757,7 +1686,7 @@ impl
                         ),
                     )
                 } else {
-                    V::<CallTarget>::from_v::<Code>(
+                    V::<CallTarget>::from_v(
                         AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::builtin_code(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1781,8 +1710,9 @@ impl
             EmitProjectionReducer<
                 ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
             >,
-            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
             AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+            ConstantOp,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
         >(this, type_);
         // If the allocation size is not statically known or is known to be larger
         // than MAX_REGULAR_HEAP_OBJECT_SIZE, do not update {top(type)} in case of a
@@ -1795,10 +1725,10 @@ impl
                 as *const AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer,
         ))
         .match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word64>(size),
+            V::from_v(size),
             WordRepresentation::word_ptr(),
             &raw mut constant_size,
-            std::ptr::null_mut::<isize>(),
+            ptr::null_mut(),
         ) || constant_size > MAX_REGULAR_HEAP_OBJECT_SIZE as usize
         {
             let result = VariableReducerMemoryOptimizationReducer::new_loop_invariant_variable(
@@ -1826,7 +1756,7 @@ impl
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                     >(this, type_),
                 ));
-                VariableReducerMemoryOptimizationReducer::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), result, AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(top_value), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize)))).base);
+                VariableReducerMemoryOptimizationReducer::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), result, AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(top_value), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_memory_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize)))).base);
                 let new_top = AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1843,24 +1773,9 @@ impl
                         MemoryRepresentation::uint_ptr(),
                     ),
                 );
-                AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::goto_if_not(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                        AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-                    >(this)),
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::uint_ptr_less_than(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-                            >(this)),
-                            ConstOrV::<Word64, usize>::from_v(new_top),
-                            ConstOrV::<Word64, usize>::from_v(limit),
-                        ),
-                        BranchHint::True,
-                    ),
-                    call_runtime,
-                );
-                AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::goto_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::uint_ptr_less_than(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(size), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), BranchHint::True), call_runtime);
-                if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+                AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::goto_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::uint_ptr_less_than_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(new_top), ConstOrV::<Word64, usize>::from_v(limit)), BranchHint::True), call_runtime);
+                AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::goto_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::uint_ptr_less_than_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(size), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_memory_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), BranchHint::True), call_runtime);
+                if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
                     Self::set_last_young_allocation::<
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                         List1,
@@ -1870,8 +1785,9 @@ impl
                                 AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer,
                             >,
                         >,
-                        GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                        ConstantOp,
+                        GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                     >(this, type_, top_value);
                 }
                 VariableReducerMemoryOptimizationReducer::set_variable::<
@@ -1914,11 +1830,8 @@ impl
                         >,
                     >,
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-                    >,
-                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1944,11 +1857,8 @@ impl
                         >,
                     >,
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-                    >,
-                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -1979,39 +1889,20 @@ impl
                 EmitProjectionReducer<
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                 >,
-                GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                ConstantOp,
+                GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                 >(this)),
-                *optional::<u32>::deref_mut(&raw mut c) as usize,
+                *optional::deref_mut(&raw mut c) as usize,
             )
         } else {
             size
         };
         // Check if we can do bump pointer allocation here.
-        let reachable = AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::goto_if_not_word32(
-            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-            >(this)),
-            AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::uint_ptr_less_than(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                    AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-                >(this)),
-                ConstOrV::<Word64, usize>::from_v(size),
-                ConstOrV::<Word64, usize>::from_v(
-                    AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_2(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-                        >(this)),
-                        MAX_REGULAR_HEAP_OBJECT_SIZE as isize,
-                    ),
-                ),
-            ),
-            call_runtime,
-            BranchHint::True,
-        ) != GOTO_DESTINATION;
+        let reachable = AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::goto_if_not_word32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::uint_ptr_less_than_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(size), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_memory_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), call_runtime, BranchHint::True) != GOTO_DESTINATION;
         if reachable {
             let limit = V::<Word64>::from_op_index(
                 AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::load_off_heap(
@@ -2022,7 +1913,7 @@ impl
                     MemoryRepresentation::uint_ptr(),
                 ),
             );
-            AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::branch_word32_2::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::uint_ptr_less_than(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_op_index(VariableReducerMemoryOptimizationReducer::get_variable(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), Self::top::<MachineOptimizationReducer<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this, type_))), ConstOrV::<Word64, usize>::from_v(reservation_size))), ConstOrV::<Word64, usize>::from_v(limit)), done, call_runtime, BranchHint::True);
+            AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::branch_word32_2::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, _>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::uint_ptr_less_than_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_op_index(VariableReducerMemoryOptimizationReducer::get_variable(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), Self::top::<MachineOptimizationReducer<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this, type_))), ConstOrV::<Word64, usize>::from_v(reservation_size))), ConstOrV::<Word64, usize>::from_v(limit)), done, call_runtime, BranchHint::True);
         }
         // Call the runtime if bump pointer area exhausted.
         if AssemblerMachineOptimizationReducerMemoryOptimizationReducer::bind(
@@ -2038,7 +1929,7 @@ impl
                 Self::allocate_builtin_descriptor::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this),
                 OpEffects::new().can_allocate(),
             );
-            VariableReducerMemoryOptimizationReducer::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), Self::top::<MachineOptimizationReducer<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this, type_), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_sub(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::bitcast_heap_object_to_word_ptr::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), allocated)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))).base);
+            VariableReducerMemoryOptimizationReducer::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), Self::top::<MachineOptimizationReducer<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this, type_), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_sub(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::bitcast_heap_object_to_word_ptr_heap_object::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), allocated)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_memory_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))).base);
             AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::goto::<
                 MachineOptimizationReducer<
                     MemoryOptimizationReducer<
@@ -2050,11 +1941,8 @@ impl
                     >,
                 >,
                 ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-                EmitProjectionReducer<
-                    ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-                >,
-                GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -2084,7 +1972,7 @@ impl
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
             >(this, type_),
         ));
-        if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+        if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
             Self::set_last_young_allocation::<
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                 List1,
@@ -2092,8 +1980,9 @@ impl
                 EmitProjectionReducer<
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                 >,
-                GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                ConstantOp,
+                GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
             >(this, type_, obj_addr);
         }
         VariableReducerMemoryOptimizationReducer::set_variable::<
@@ -2164,35 +2053,9 @@ impl
             MemoryRepresentation::uint_ptr(),
             0,
         );
-        AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<
-            MemoryOptimizationReducer<
-                EmitProjectionReducer<
-                    ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
-                >,
-            >,
-            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-            >(this)),
-            AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                    AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-                >(this)),
-                ConstOrV::<Word64, usize>::from_v(obj_addr),
-                ConstOrV::<Word64, usize>::from_v(
-                    AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_2(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-                        >(this)),
-                        HEAP_OBJECT_TAG as isize,
-                    ),
-                ),
-            ),
-        )
+        AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::bitcast_word_ptr_to_heap_object::<MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(obj_addr), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::int_ptr_constant_memory_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), HEAP_OBJECT_TAG as isize))))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_load_external_pointer(
         this: *mut Self,
@@ -2207,8 +2070,9 @@ impl
                     EmitProjectionReducer<
                         ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                     >,
-                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                    ConstantOp,
+                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -2232,8 +2096,9 @@ impl
                     EmitProjectionReducer<
                         ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                     >,
-                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                    ConstantOp,
+                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
@@ -2257,7 +2122,7 @@ impl
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
             >(this)),
             ConstOrV::<Word32, u32>::from_v(handle),
-            ConstOrV::<Word32, u32>::new(EXTERNAL_POINTER_INDEX_SHIFT),
+            ConstOrV::new(EXTERNAL_POINTER_INDEX_SHIFT),
         );
         let pointer = V::<Word64>::from_op_index(
             AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::load_off_heap_optional_op_index(
@@ -2281,6 +2146,7 @@ impl
         // We don't expect to see empty fields here. If this is ever needed,
         // consider using an dedicated empty value entry for those tags instead
         // (i.e. an entry with the right tag and nullptr payload).
+        // DCHECK(!external_pointer_can_be_empty(tag_range));
         let done = AssemblerMachineOptimizationReducerMemoryOptimizationReducer::new_block(Self::asm::<
             AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
         >(this));
@@ -2292,7 +2158,7 @@ impl
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                     >(this)),
                     ConstOrV::<Word64, usize>::from_v(pointer),
-                    ConstOrV::<Word64, usize>::new(EXTERNAL_POINTER_TAG_MASK),
+                    ConstOrV::new(EXTERNAL_POINTER_TAG_MASK),
                 );
             tag_bits =
                 AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::word64_shift_right_logical(
@@ -2300,7 +2166,7 @@ impl
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                     >(this)),
                     ConstOrV::<Word64, usize>::from_v(tag_bits),
-                    ConstOrV::<Word32, u32>::new(EXTERNAL_POINTER_TAG_SHIFT as u32),
+                    ConstOrV::new(EXTERNAL_POINTER_TAG_SHIFT as u32),
                 );
             let tag =
                 AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::truncate_word64_to_word32(
@@ -2318,7 +2184,7 @@ impl
                         AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                     >(this)),
                     ConstOrV::<Word32, u32>::from_v(tag),
-                    ConstOrV::<Word32, u32>::new(tag_range.first as u32),
+                    ConstOrV::new(tag_range.first as u32),
                 ),
                 done,
                 BranchHint::True,
@@ -2332,6 +2198,8 @@ impl
                     ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>,
                 >,
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                UnreachableOp,
+                AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
                 GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
                 GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>,
             >(rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -2339,6 +2207,7 @@ impl
             >(this)));
         } else {
             // Not currently supported. Implement once needed.
+            // DCHECK_NE(tag_range, ANY_EXTERNAL_POINTER_TAG_RANGE);
             unreachable!();
         }
         AssemblerMachineOptimizationReducerMemoryOptimizationReducer::bind_reachable(
@@ -2350,13 +2219,13 @@ impl
                 AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
             >(this)),
             ConstOrV::<Word64, usize>::from_v(pointer),
-            ConstOrV::<Word64, usize>::new(EXTERNAL_POINTER_PAYLOAD_MASK),
+            ConstOrV::new(EXTERNAL_POINTER_PAYLOAD_MASK),
         )
     }
 
     #[inline]
     pub unsafe fn reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> {
-        AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::call_runtime_major_gc_for_compiler_testing(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::no_context_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this))), &NoArguments { _empty: 0 });
+        AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::call_runtime_no_arguments::<RuntimeMajorGCForCompilerTesting, Object, { RuntimeMajorGCForCompilerTesting::FUNCTION as i32 }, { RuntimeMajorGCForCompilerTesting::CAN_TRIGGER_LAZY_DEOPT }, RuntimeMajorGCForCompilerTesting, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, ConstantOp, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer::no_context_constant_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this))), &NoArguments { _empty: 0 });
         V::invalid()
     }
 }
@@ -2368,16 +2237,13 @@ impl
         >,
     >
 {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: V<None_>, store: *const StoreOp) -> V<None_> {
         if !matches!((*store).write_barrier, WriteBarrierKind::AssertNoWriteBarrier) {
             // We cannot skip this optimization if we have to eliminate a
             // {AssertNoWriteBarrier}.
             if should_skip_optimization_step() {
-                return V::from_op_index(UniformReducerAdapter::<
-                    ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
-                >::reduce_input_graph_store(
+                return V::from_op_index(UniformReducerAdapter::reduce_input_graph_store(
                     this as *mut UniformReducerAdapter<
                         ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
                     >,
@@ -2386,7 +2252,7 @@ impl
                 ));
             }
         }
-        if RawHashSetNone::count::<V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(
+        if RawHashSetNone::count::<_, V<None_>, FlatHashSetPolicy<V<None_>>, FlatHashSetPolicy<V<None_>>>(
             &raw const (*OptionalMemoryAnalyzer::arrow_mut(&raw mut (*this).analyzer)).skipped_write_barriers.base.base,
             &raw const ig_index,
         ) != 0
@@ -2396,8 +2262,8 @@ impl
                 ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
                 AssemblerIfElseCascadeToSwitchReducer,
                 GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>,
                 GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
+                ReducerBase<GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 GraphVisitor::<IfElseCascadeToSwitchReducer>::map_to_new_graph_op_index_op_index::<
@@ -2432,6 +2298,7 @@ impl
             );
             return V::invalid();
         }
+        // DCHECK_NE(store.write_barrier, WriteBarrierKind::AssertNoWriteBarrier);
         // Checking if we can realx a FullWriteBarrier into a PointerWriteBarrier.
         // Note that it's important to do this here in REDUCE_INPUT_GRAPH rather
         // than in a REDUCE method, since this allows decide_object_is_smi to see
@@ -2443,7 +2310,7 @@ impl
                     AssemblerIfElseCascadeToSwitchReducer::input_graph(Self::asm::<
                         AssemblerIfElseCascadeToSwitchReducer,
                     >(this)),
-                    V::<Object>::from_op_index(StoreOp::value(store)),
+                    V::from_op_index(StoreOp::value(store)),
                     0
                 ),
                 IsSmiDecision::False
@@ -2454,8 +2321,8 @@ impl
                 ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
                 AssemblerIfElseCascadeToSwitchReducer,
                 GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>,
                 GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
+                ReducerBase<GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 GraphVisitor::<IfElseCascadeToSwitchReducer>::map_to_new_graph_op_index_op_index::<
@@ -2490,10 +2357,13 @@ impl
             );
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>::reduce_input_graph_store(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>, ig_index.base, store))
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_store(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
+            ig_index.base,
+            store,
+        ))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_allocate(
         this: *mut Self,
@@ -2501,12 +2371,16 @@ impl
         mut type_: AllocationType,
         alignment: AllocationAlignment,
     ) -> V<HeapObject> {
+        // DCHECK_EQ(type, any_of(AllocationType::Young, AllocationType::Old, AllocationType::SharedOld));
         if matches!(type_, AllocationType::SharedOld) {
+            // DCHECK_EQ(isolate, nullptr);  // Only possible in wasm.
+            // DCHECK(analyzer->is_wasm);
             let allocate_builtin = AssemblerOpInterfaceIfElseCascadeToSwitchReducer::number_constant_f64::<
                 ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
                 EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
-                GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
                 AssemblerIfElseCascadeToSwitchReducer,
+                ConstantOp,
+                GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 builtin::WasmAllocateInSharedHeap as f64,
@@ -2514,7 +2388,7 @@ impl
             .base;
             let allocated = AssemblerOpInterfaceIfElseCascadeToSwitchReducer::call::<AnyOrNone>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                V::<CallTarget>::from_op_index(allocate_builtin),
+                V::from_op_index(allocate_builtin),
                 initializer_list::of(&[
                     size.base,
                     AssemblerOpInterfaceIfElseCascadeToSwitchReducer::smi_constant_2(
@@ -2529,25 +2403,32 @@ impl
             .base;
             return V::from_op_index(allocated);
         }
-        if FlagValues::SINGLE_GENERATION.to_bool() && matches!(type_, AllocationType::Young) {
+        // DCHECK_EQ(alignment, TaggedAligned);
+        if FlagValues::SINGLE_GENERATION.to_value() && matches!(type_, AllocationType::Young) {
             type_ = AllocationType::Old;
         }
-        let top_address = V::<Word64>::from_op_index(
-            AssemblerOpInterfaceIfElseCascadeToSwitchReducer::isolate_field::<(), (), (), ()>(
+        let top_address =
+            V::<Word64>::from_op_index(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::isolate_field::<
+                (),
+                (),
+                (),
+                (),
+                (),
+            >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 if matches!(type_, AllocationType::Young) {
                     IsolateFieldId::NewAllocationInfoTop
                 } else {
                     IsolateFieldId::OldAllocationInfoTop
                 },
-            ),
-        );
+            ));
         if MemoryAnalyzer::is_folded_allocation(
             OptionalMemoryAnalyzer::arrow_mut(&raw mut (*this).analyzer),
             AssemblerIfElseCascadeToSwitchReducer::current_operation_origin(Self::asm::<
                 AssemblerIfElseCascadeToSwitchReducer,
             >(this)),
         ) {
+            // DCHECK_NE(__ get_variable(top(type)), V<word_ptr>::invalid());
             let obj_addr = V::<Word64>::from_op_index(VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 Self::top::<IfElseCascadeToSwitchReducer, AssemblerIfElseCascadeToSwitchReducer>(this, type_),
@@ -2590,7 +2471,7 @@ impl
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                     ConstOrV::<Word64, usize>::from_v(obj_addr),
                     ConstOrV::<Word64, usize>::from_v(
-                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant(
+                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant_late_escape_analysis_reducer(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(
                                 this,
                             )),
@@ -2612,13 +2493,13 @@ impl
         let allocate_builtin: V<CallTarget> =
             if !(*OptionalMemoryAnalyzer::arrow_mut(&raw mut (*this).analyzer)).is_wasm {
                 if matches!(type_, AllocationType::Young) {
-                    V::<CallTarget>::from_v::<Code>(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::builtin_code(
+                    V::<CallTarget>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::builtin_code(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                         builtin::AllocateInYoungGeneration,
                         (*this).isolate,
                     ))
                 } else {
-                    V::<CallTarget>::from_v::<Code>(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::builtin_code(
+                    V::<CallTarget>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::builtin_code(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                         builtin::AllocateInOldGeneration,
                         (*this).isolate,
@@ -2634,18 +2515,18 @@ impl
                     } else {
                         builtin::WasmAllocateInOldGeneration
                     };
-                    V::<CallTarget>::from_v::<Smi>(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::smi_constant_2(
+                    V::<CallTarget>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::smi_constant_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                         Smi::from_enum_builtin(builtin),
                     ))
                 } else if matches!(type_, AllocationType::Young) {
-                    V::<CallTarget>::from_v::<Code>(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::builtin_code(
+                    V::<CallTarget>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::builtin_code(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                         builtin::WasmAllocateInYoungGeneration,
                         (*this).isolate,
                     ))
                 } else {
-                    V::<CallTarget>::from_v::<Code>(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::builtin_code(
+                    V::<CallTarget>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::builtin_code(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                         builtin::WasmAllocateInOldGeneration,
                         (*this).isolate,
@@ -2657,7 +2538,7 @@ impl
         let done =
             AssemblerIfElseCascadeToSwitchReducer::new_block(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this));
         let limit_address =
-            Self::get_limit_address::<AssemblerIfElseCascadeToSwitchReducer, List1_2, (), (), (), ()>(this, type_);
+            Self::get_limit_address::<AssemblerIfElseCascadeToSwitchReducer, List1_2, _, _, _, _, _>(this, type_);
         // If the allocation size is not statically known or is known to be larger
         // than MAX_REGULAR_HEAP_OBJECT_SIZE, do not update {top(type)} in case of a
         // runtime call. This is needed because we cannot allocation-fold large and
@@ -2668,10 +2549,10 @@ impl
                 as *const AssemblerOpInterfaceIfElseCascadeToSwitchReducer,
         ))
         .match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word64>(size),
+            V::from_v(size),
             WordRepresentation::word_ptr(),
             &raw mut constant_size,
-            std::ptr::null_mut::<isize>(),
+            ptr::null_mut(),
         ) || constant_size > MAX_REGULAR_HEAP_OBJECT_SIZE as usize
         {
             let result = VariableReducer::<IfElseCascadeToSwitchReducer>::new_loop_invariant_variable(
@@ -2685,31 +2566,7 @@ impl
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                         Self::top::<IfElseCascadeToSwitchReducer, AssemblerIfElseCascadeToSwitchReducer>(this, type_),
                     ));
-                VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                    result,
-                    AssemblerOpInterfaceIfElseCascadeToSwitchReducer::bitcast_word_ptr_to_heap_object::<
-                        EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
-                        GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word_ptr_add(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(
-                                this,
-                            )),
-                            ConstOrV::<Word64, usize>::from_v(top_value),
-                            ConstOrV::<Word64, usize>::from_v(
-                                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                        AssemblerIfElseCascadeToSwitchReducer,
-                                    >(this)),
-                                    HEAP_OBJECT_TAG as isize,
-                                ),
-                            ),
-                        ),
-                    )
-                    .base,
-                );
+                VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), result, AssemblerOpInterfaceIfElseCascadeToSwitchReducer::bitcast_word_ptr_to_heap_object::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>, GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), ConstOrV::<Word64, usize>::from_v(top_value), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant_late_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), HEAP_OBJECT_TAG as isize)))).base);
                 let new_top = AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word_ptr_add(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                     ConstOrV::<Word64, usize>::from_v(top_value),
@@ -2721,43 +2578,10 @@ impl
                         limit_address.base,
                         MemoryRepresentation::uint_ptr(),
                     ));
-                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::goto_if_not(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_less_than(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(
-                                this,
-                            )),
-                            ConstOrV::<Word64, usize>::from_v(new_top),
-                            ConstOrV::<Word64, usize>::from_v(limit),
-                        ),
-                        BranchHint::True,
-                    ),
-                    call_runtime,
-                );
-                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::goto_if_not(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_less_than(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(
-                                this,
-                            )),
-                            ConstOrV::<Word64, usize>::from_v(size),
-                            ConstOrV::<Word64, usize>::from_v(
-                                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                        AssemblerIfElseCascadeToSwitchReducer,
-                                    >(this)),
-                                    MAX_REGULAR_HEAP_OBJECT_SIZE as isize,
-                                ),
-                            ),
-                        ),
-                        BranchHint::True,
-                    ),
-                    call_runtime,
-                );
-                if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
-                    Self::set_last_young_allocation::<AssemblerIfElseCascadeToSwitchReducer, List1_2, (), (), (), ()>(
+                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::goto_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_less_than_if_else_cascade_to_switch_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), ConstOrV::<Word64, usize>::from_v(new_top), ConstOrV::<Word64, usize>::from_v(limit)), BranchHint::True), call_runtime);
+                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::goto_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_less_than_if_else_cascade_to_switch_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), ConstOrV::<Word64, usize>::from_v(size), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant_late_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), BranchHint::True), call_runtime);
+                if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
+                    Self::set_last_young_allocation::<AssemblerIfElseCascadeToSwitchReducer, List1_2, _, _, _, _, _>(
                         this, type_, top_value,
                     );
                 }
@@ -2776,9 +2600,8 @@ impl
                 AssemblerOpInterfaceIfElseCascadeToSwitchReducer::goto::<
                     IfElseCascadeToSwitchReducer,
                     ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
-                    GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
                     AssemblerIfElseCascadeToSwitchReducer,
+                    GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                     done,
@@ -2805,9 +2628,8 @@ impl
                 AssemblerOpInterfaceIfElseCascadeToSwitchReducer::goto::<
                     IfElseCascadeToSwitchReducer,
                     ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
-                    GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
                     AssemblerIfElseCascadeToSwitchReducer,
+                    GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                     done,
@@ -2829,9 +2651,9 @@ impl
             >(this)),
         );
         let reservation_size: V<Word64> = if c.to_bool() {
-            AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_constant::<(), (), (), ()>(
+            AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_constant::<(), (), (), (), ()>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                *optional::<u32>::deref_mut(&raw mut c) as usize,
+                *optional::deref_mut(&raw mut c) as usize,
             )
         } else {
             size
@@ -2839,13 +2661,15 @@ impl
         // Check if we can do bump pointer allocation here.
         let reachable = AssemblerOpInterfaceIfElseCascadeToSwitchReducer::goto_if_not_word32(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-            AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_less_than(
+            AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_less_than_if_else_cascade_to_switch_reducer(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 ConstOrV::<Word64, usize>::from_v(size),
-                ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                    MAX_REGULAR_HEAP_OBJECT_SIZE as isize,
-                )),
+                ConstOrV::<Word64, usize>::from_v(
+                    AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant_late_escape_analysis_reducer(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
+                        MAX_REGULAR_HEAP_OBJECT_SIZE as isize,
+                    ),
+                ),
             ),
             call_runtime,
             BranchHint::True,
@@ -2858,10 +2682,10 @@ impl
             ));
             AssemblerOpInterfaceIfElseCascadeToSwitchReducer::branch_word32_2::<
                 EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
-                (),
+                _,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_less_than(
+                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::uint_ptr_less_than_if_else_cascade_to_switch_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                     ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word_ptr_add(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
@@ -2902,7 +2726,7 @@ impl
                 AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word_ptr_sub(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                     ConstOrV::<Word64, usize>::from_v(
-                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::bitcast_heap_object_to_word_ptr::<
+                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::bitcast_heap_object_to_word_ptr_heap_object::<
                             EmitProjectionReducer<
                                 ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
                             >,
@@ -2915,7 +2739,7 @@ impl
                         ),
                     ),
                     ConstOrV::<Word64, usize>::from_v(
-                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant(
+                        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant_late_escape_analysis_reducer(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(
                                 this,
                             )),
@@ -2928,9 +2752,8 @@ impl
             AssemblerOpInterfaceIfElseCascadeToSwitchReducer::goto::<
                 IfElseCascadeToSwitchReducer,
                 ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
-                EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
-                GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
                 AssemblerIfElseCascadeToSwitchReducer,
+                GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)), done
             );
@@ -2944,8 +2767,8 @@ impl
             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
             Self::top::<IfElseCascadeToSwitchReducer, AssemblerIfElseCascadeToSwitchReducer>(this, type_),
         ));
-        if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
-            Self::set_last_young_allocation::<AssemblerIfElseCascadeToSwitchReducer, List1_2, (), (), (), ()>(
+        if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
+            Self::set_last_young_allocation::<AssemblerIfElseCascadeToSwitchReducer, List1_2, _, _, _, _, _>(
                 this, type_, obj_addr,
             );
         }
@@ -2982,15 +2805,16 @@ impl
             AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word_ptr_add(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 ConstOrV::<Word64, usize>::from_v(obj_addr),
-                ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                    HEAP_OBJECT_TAG as isize,
-                )),
+                ConstOrV::<Word64, usize>::from_v(
+                    AssemblerOpInterfaceIfElseCascadeToSwitchReducer::int_ptr_constant_late_escape_analysis_reducer(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
+                        HEAP_OBJECT_TAG as isize,
+                    ),
+                ),
             ),
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_load_external_pointer(
         this: *mut Self,
@@ -3005,6 +2829,7 @@ impl
                     (),
                     (),
                     (),
+                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                     IsolateFieldId::SharedExternalPointerTable,
@@ -3015,12 +2840,16 @@ impl
                 MemoryRepresentation::uint_ptr(),
             ))
         } else {
-            V::<Word64>::from_op_index(
-                AssemblerOpInterfaceIfElseCascadeToSwitchReducer::isolate_field::<(), (), (), ()>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
-                    IsolateFieldId::ExternalPointerTable,
-                ),
-            )
+            V::<Word64>::from_op_index(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::isolate_field::<
+                (),
+                (),
+                (),
+                (),
+                (),
+            >(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
+                IsolateFieldId::ExternalPointerTable,
+            ))
         };
         let table = V::<Word64>::from_op_index(AssemblerOpInterfaceIfElseCascadeToSwitchReducer::load_off_heap_i32(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
@@ -3031,7 +2860,7 @@ impl
         let index = AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word32_shift_right_logical(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
             ConstOrV::<Word32, u32>::from_v(handle),
-            ConstOrV::<Word32, u32>::new(EXTERNAL_POINTER_INDEX_SHIFT),
+            ConstOrV::new(EXTERNAL_POINTER_INDEX_SHIFT),
         );
         let pointer = V::<Word64>::from_op_index(
             AssemblerOpInterfaceIfElseCascadeToSwitchReducer::load_off_heap_optional_op_index(
@@ -3051,6 +2880,7 @@ impl
         // We don't expect to see empty fields here. If this is ever needed,
         // consider using an dedicated empty value entry for those tags instead
         // (i.e. an entry with the right tag and nullptr payload).
+        // DCHECK(!external_pointer_can_be_empty(tag_range));
         let done =
             AssemblerIfElseCascadeToSwitchReducer::new_block(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this));
         if tag_range.size() == 1 {
@@ -3058,12 +2888,12 @@ impl
             let mut tag_bits = AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word64_bitwise_and(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 ConstOrV::<Word64, usize>::from_v(pointer),
-                ConstOrV::<Word64, usize>::new(EXTERNAL_POINTER_TAG_MASK),
+                ConstOrV::new(EXTERNAL_POINTER_TAG_MASK),
             );
             tag_bits = AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word64_shift_right_logical(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                 ConstOrV::<Word64, usize>::from_v(tag_bits),
-                ConstOrV::<Word32, u32>::new(EXTERNAL_POINTER_TAG_SHIFT as u32),
+                ConstOrV::new(EXTERNAL_POINTER_TAG_SHIFT as u32),
             );
             let tag = AssemblerOpInterfaceIfElseCascadeToSwitchReducer::truncate_word64_to_word32(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
@@ -3074,7 +2904,7 @@ impl
                 AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word32_equal(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
                     ConstOrV::<Word32, u32>::from_v(tag),
-                    ConstOrV::<Word32, u32>::new(tag_range.first as u32),
+                    ConstOrV::new(tag_range.first as u32),
                 ),
                 done,
                 BranchHint::True,
@@ -3086,6 +2916,8 @@ impl
                 ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>,
                 EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
                 AssemblerIfElseCascadeToSwitchReducer,
+                UnreachableOp,
+                AssemblerIfElseCascadeToSwitchReducer,
                 GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
                 GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
             >(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(
@@ -3093,6 +2925,7 @@ impl
             )));
         } else {
             // Not currently supported. Implement once needed.
+            // DCHECK_NE(tag_range, ANY_EXTERNAL_POINTER_TAG_RANGE);
             unreachable!();
         }
         AssemblerIfElseCascadeToSwitchReducer::bind_reachable(
@@ -3102,13 +2935,24 @@ impl
         AssemblerOpInterfaceIfElseCascadeToSwitchReducer::word64_bitwise_and(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
             ConstOrV::<Word64, usize>::from_v(pointer),
-            ConstOrV::<Word64, usize>::new(EXTERNAL_POINTER_PAYLOAD_MASK),
+            ConstOrV::new(EXTERNAL_POINTER_PAYLOAD_MASK),
         )
     }
 
     #[inline]
     pub unsafe fn reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> {
-        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::call_runtime_major_gc_for_compiler_testing(
+        AssemblerOpInterfaceIfElseCascadeToSwitchReducer::call_runtime_no_arguments::<
+            RuntimeMajorGCForCompilerTesting,
+            Object,
+            { RuntimeMajorGCForCompilerTesting::FUNCTION as i32 },
+            { RuntimeMajorGCForCompilerTesting::CAN_TRIGGER_LAZY_DEOPT },
+            RuntimeMajorGCForCompilerTesting,
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
             AssemblerOpInterfaceIfElseCascadeToSwitchReducer::no_context_constant(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerIfElseCascadeToSwitchReducer>(this)),
@@ -3119,21 +2963,18 @@ impl
     }
 }
 
-rt::forward!(MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as Analyze<()>: analyze(this: *mut Self) = MemoryOptimizationReducer::<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::analyze_reducer_base);
+rt::forward!(MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as Analyze<()>: analyze(this: *mut Self) = Self::analyze_reducer_base);
 rt::forward!(MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>> as Analyze<()>: analyze(this: *mut Self) = Self::analyze::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>);
 rt::forward!(MemoryOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>> as Analyze<()>: analyze(this: *mut Self) = Self::analyze::<AssemblerIfElseCascadeToSwitchReducer>);
-rt::forward!(MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as ReduceAllocate: reduce_allocate(this: *mut Self, size: V<Word64>, type_: AllocationType, alignment: AllocationAlignment) -> V<HeapObject> = MemoryOptimizationReducer::<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::reduce_allocate);
-rt::forward!(MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>> as ReduceAllocate: reduce_allocate(this: *mut Self, size: V<Word64>, type_: AllocationType, alignment: AllocationAlignment) -> V<HeapObject> = MemoryOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>::reduce_allocate);
-rt::forward!(MemoryOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>> as ReduceAllocate: reduce_allocate(this: *mut Self, size: V<Word64>, type_: AllocationType, alignment: AllocationAlignment) -> V<HeapObject> = MemoryOptimizationReducer::<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>>::reduce_allocate);
-rt::forward!(MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as ReduceLoadExternalPointer: reduce_load_external_pointer(this: *mut Self, handle: V<Word32>, tag_range: CppHeapPointerTagRange) -> V<Word64> = MemoryOptimizationReducer::<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::reduce_load_external_pointer);
-rt::forward!(MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>> as ReduceLoadExternalPointer: reduce_load_external_pointer(this: *mut Self, handle: V<Word32>, tag_range: CppHeapPointerTagRange) -> V<Word64> = MemoryOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>::reduce_load_external_pointer);
-rt::forward!(MemoryOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>> as ReduceLoadExternalPointer: reduce_load_external_pointer(this: *mut Self, handle: V<Word32>, tag_range: CppHeapPointerTagRange) -> V<Word64> = MemoryOptimizationReducer::<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>>::reduce_load_external_pointer);
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as ReduceMajorGcForCompilerTesting<V<None_>, (), (), (), (), (), (), (), ()>: reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> = MemoryOptimizationReducer::<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::reduce_major_gc_for_compiler_testing);
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>> as ReduceMajorGcForCompilerTesting<V<None_>, (), (), (), (), (), (), (), ()>: reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> = MemoryOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>>::reduce_major_gc_for_compiler_testing);
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(MemoryOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>> as ReduceMajorGcForCompilerTesting<V<None_>, (), (), (), (), (), (), (), ()>: reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> = MemoryOptimizationReducer::<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>>::reduce_major_gc_for_compiler_testing);
+rt::forward!(MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as ReduceAllocate: reduce_allocate(this: *mut Self, size: V<Word64>, type_: AllocationType, alignment: AllocationAlignment) -> V<HeapObject> = Self::reduce_allocate);
+rt::forward!(MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>> as ReduceAllocate: reduce_allocate(this: *mut Self, size: V<Word64>, type_: AllocationType, alignment: AllocationAlignment) -> V<HeapObject> = Self::reduce_allocate);
+rt::forward!(MemoryOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>> as ReduceAllocate: reduce_allocate(this: *mut Self, size: V<Word64>, type_: AllocationType, alignment: AllocationAlignment) -> V<HeapObject> = Self::reduce_allocate);
+rt::forward!(MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as ReduceLoadExternalPointer: reduce_load_external_pointer(this: *mut Self, handle: V<Word32>, tag_range: CppHeapPointerTagRange) -> V<Word64> = Self::reduce_load_external_pointer);
+rt::forward!(MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>> as ReduceLoadExternalPointer: reduce_load_external_pointer(this: *mut Self, handle: V<Word32>, tag_range: CppHeapPointerTagRange) -> V<Word64> = Self::reduce_load_external_pointer);
+rt::forward!(MemoryOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>> as ReduceLoadExternalPointer: reduce_load_external_pointer(this: *mut Self, handle: V<Word32>, tag_range: CppHeapPointerTagRange) -> V<Word64> = Self::reduce_load_external_pointer);
+rt::forward!(MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as ReduceMajorGcForCompilerTesting<V<None_>, (), (), (), (), (), (), (), ()>: reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> = Self::reduce_major_gc_for_compiler_testing);
+rt::forward!(MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>> as ReduceMajorGcForCompilerTesting<V<None_>, (), (), (), (), (), (), (), ()>: reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> = Self::reduce_major_gc_for_compiler_testing);
+rt::forward!(MemoryOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>> as ReduceMajorGcForCompilerTesting<V<None_>, (), (), (), (), (), (), (), ()>: reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> = Self::reduce_major_gc_for_compiler_testing);
 
 pub unsafe fn create_allocate_builtin_descriptor(zone: *mut Zone, isolate: *mut Isolate) -> *const TSCallDescriptor {
     TSCallDescriptor::create(
@@ -3143,16 +2984,16 @@ pub unsafe fn create_allocate_builtin_descriptor(zone: *mut Zone, isolate: *mut 
             StaticCallInterfaceDescriptor::<AllocateDescriptor>::get_stack_parameter_count::<
                 1,
                 FirstInvalidRegisterHelper_2<1>,
-                (),
-                0,
-                (),
-                0,
-                (),
-                0,
-                (),
-                0,
-                (),
-                0,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
                 AllocateDescriptor,
                 { MAX_REGISTER_PARAMS },
             >(),
@@ -3163,7 +3004,7 @@ pub unsafe fn create_allocate_builtin_descriptor(zone: *mut Zone, isolate: *mut 
         CanThrow::new(false),
         LazyDeoptOnThrow::new(false),
         zone,
-        std::ptr::null::<JSWasmCallParameters>(),
+        ptr::null(),
     )
 }
 
@@ -3178,16 +3019,16 @@ pub unsafe fn create_allocate_wasm_shared_builtin_descriptor(
             StaticCallInterfaceDescriptor::<AllocateDescriptor>::get_stack_parameter_count::<
                 1,
                 FirstInvalidRegisterHelper_2<1>,
-                (),
-                0,
-                (),
-                0,
-                (),
-                0,
-                (),
-                0,
-                (),
-                0,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
                 AllocateDescriptor,
                 { MAX_REGISTER_PARAMS },
             >(),
@@ -3198,28 +3039,22 @@ pub unsafe fn create_allocate_wasm_shared_builtin_descriptor(
         CanThrow::new(false),
         LazyDeoptOnThrow::new(false),
         zone,
-        std::ptr::null::<JSWasmCallParameters>(),
+        ptr::null(),
     )
 }
 
 impl MemoryAnalyzer {
     pub unsafe fn run(this: *mut Self) {
-        optional::<MemoryAnalyzerBlockState>::assign_v_2(
-            FixedSidetable::<optional<MemoryAnalyzerBlockState>, BlockIndex>::index_mut(
-                &raw mut (*this).block_states.base,
-                (*this).current_block,
-            ),
+        optional::assign_value_2(
+            FixedSidetable::index_mut(&raw mut (*this).block_states.base, (*this).current_block),
             MemoryAnalyzerBlockState {
-                last_allocation: std::ptr::null::<AllocateOp>(),
+                last_allocation: ptr::null(),
                 reserved_size: optional::<u32>::from_nullopt_t_u32(NULLOPT),
             },
         );
         let end = BlockIndex::with_id(Graph::block_count((*this).input_graph));
         while (*this).current_block.lt(end) {
-            (*this).state = *optional::<MemoryAnalyzerBlockState>::deref_mut_2(FixedSidetable::<
-                optional<MemoryAnalyzerBlockState>,
-                BlockIndex,
-            >::index_mut(
+            (*this).state = *optional::deref_mut_2(FixedSidetable::index_mut(
                 &raw mut (*this).block_states.base,
                 (*this).current_block,
             ));
@@ -3230,8 +3065,8 @@ impl MemoryAnalyzer {
             // Set the next block index here already, to allow it to be changed if
             // needed.
             (*this).current_block = BlockIndex::with_id((*this).current_block.id().wrapping_add(1));
-            let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const operations_range);
-            let end_2 = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const operations_range);
+            let mut begin = iterator_range::begin_2(&raw const operations_range);
+            let end_2 = iterator_range::end_2(&raw const operations_range);
             while begin.ne(end_2) {
                 let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
                 Self::process(this, op);
@@ -3270,24 +3105,16 @@ impl MemoryAnalyzer {
         let goto_op = Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(terminator);
         if !goto_op.is_null() {
             if Graph::is_loop_backedge((*this).input_graph, goto_op) {
-                let target_state = FixedSidetable::<optional<MemoryAnalyzerBlockState>, BlockIndex>::index_mut(
-                    &raw mut (*this).block_states.base,
-                    Block::index((*goto_op).destination),
-                );
-                let mut old_state = *optional::<MemoryAnalyzerBlockState>::deref_mut_2(target_state);
+                let target_state =
+                    FixedSidetable::index_mut(&raw mut (*this).block_states.base, Block::index((*goto_op).destination));
+                let mut old_state = *optional::deref_mut_2(target_state);
                 Self::merge_current_state_into_successor(this, (*goto_op).destination);
-                if MemoryAnalyzerBlockState::ne(
-                    &raw mut old_state,
-                    optional::<MemoryAnalyzerBlockState>::deref_mut_2(target_state),
-                ) {
+                if MemoryAnalyzerBlockState::ne(&raw mut old_state, optional::deref_mut_2(target_state)) {
                     // We can never fold allocations inside of the loop into an
                     // allocation before the loop, since this leads to unbounded
                     // allocation size. An unknown `reserved_size` will prevent adding
                     // allocations inside of the loop.
-                    optional::<u32>::assign(
-                        &raw mut (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).reserved_size,
-                        NULLOPT,
-                    );
+                    optional::assign(&raw mut (*optional::arrow_mut(target_state)).reserved_size, NULLOPT);
                     // Redo the analysis from the beginning of the loop.
                     (*this).current_block = Block::index((*goto_op).destination);
                 }
@@ -3296,8 +3123,8 @@ impl MemoryAnalyzer {
                 // Look ahead to detect allocating loops earlier, avoiding a wrong
                 // speculation resulting in processing the loop twice.
                 let mut range = Graph::operations((*this).input_graph, (*goto_op).destination);
-                let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-                let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+                let mut begin = iterator_range::begin_2(&raw const range);
+                let end = iterator_range::end_2(&raw const range);
                 while begin.ne(end) {
                     let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
                     let t = Operation::effects(op);
@@ -3313,10 +3140,7 @@ impl MemoryAnalyzer {
             let mut range = rt::room!(SmallVector<*mut Block, 4>);
             successor_blocks(&raw mut range, terminator);
             let _range = rt::guard(&raw mut range);
-            for successor in rt::values(
-                <SmallVector<*mut Block, 4>>::begin_mut(&raw mut range),
-                <SmallVector<*mut Block, 4>>::end_mut(&raw mut range),
-            ) {
+            for successor in rt::values(SmallVector::begin_mut(&raw mut range), SmallVector::end_mut(&raw mut range)) {
                 Self::merge_current_state_into_successor(this, successor);
             }
         }
@@ -3335,7 +3159,7 @@ impl MemoryAnalyzer {
             AllocateOp::size(alloc_).base,
         ));
         if !size.is_null() {
-            new_size = optional::<usize>::from_v(ConstantOp::integral(size));
+            new_size = optional::from_value(ConstantOp::integral(size));
         }
         // If the new allocation has a static size and is of the same type, then we
         // can fold it into the previous allocation unless the folded allocation would
@@ -3346,52 +3170,54 @@ impl MemoryAnalyzer {
             && (*this).state.reserved_size.base.base.base.base.base.has_value()
             && (*alloc_).type_ == (*(*this).state.last_allocation).type_
             && !matches!((*alloc_).type_, AllocationType::SharedOld)
-            && *optional::<usize>::deref_mut(&raw mut new_size)
+            && *optional::deref_mut(&raw mut new_size)
                 <= (MAX_REGULAR_HEAP_OBJECT_SIZE as u32)
-                    .wrapping_sub(*optional::<u32>::deref_mut(&raw mut (*this).state.reserved_size))
+                    .wrapping_sub(*optional::deref_mut(&raw mut (*this).state.reserved_size))
                     as usize
         {
-            (*this).state.reserved_size = optional::<u32>::from_v(
-                (*optional::<u32>::deref_mut(&raw mut (*this).state.reserved_size))
-                    .wrapping_add(*optional::<usize>::deref_mut(&raw mut new_size) as u32),
+            (*this).state.reserved_size = optional::from_value(
+                (*optional::deref_mut(&raw mut (*this).state.reserved_size))
+                    .wrapping_add(*optional::deref_mut(&raw mut new_size) as u32),
             );
-            *raw_hash_map::<RawHashSetAllocateOp>::index::<
+            *raw_hash_map::index_flat_hash_map_policy::<
                 *const AllocateOp,
                 *const AllocateOp,
                 *const AllocateOp,
                 RawHashSetIteratorAllocateOpAllocateOp,
-                *const AllocateOp,
+                (),
             >(&raw mut (*this).folded_into.base.base, &mut { alloc_ }) = (*this).state.last_allocation;
             let max_reserved_size =
-                raw_hash_map::<RawHashSetU32AllocateOp>::index::<
-                    *const AllocateOp,
+                raw_hash_map::index::<
+                    _,
                     u32,
                     *const AllocateOp,
                     RawHashSetIteratorAllocateOpU32,
                     *mut *const AllocateOp,
+                    (),
                 >(&raw mut (*this).reserved_size.base.base, &raw mut (*this).state.last_allocation);
-            *max_reserved_size =
-                (*max_reserved_size).max(*optional::<u32>::deref_mut(&raw mut (*this).state.reserved_size));
+            *max_reserved_size = (*max_reserved_size).max(*optional::deref_mut(&raw mut (*this).state.reserved_size));
             return;
         }
         (*this).state.last_allocation = alloc_;
-        optional::<u32>::assign(&raw mut (*this).state.reserved_size, NULLOPT);
+        optional::assign(&raw mut (*this).state.reserved_size, NULLOPT);
         if new_size.base.base.base.base.base.has_value()
-            && *optional::<usize>::deref_mut(&raw mut new_size) <= MAX_REGULAR_HEAP_OBJECT_SIZE as usize
+            && *optional::deref_mut(&raw mut new_size) <= MAX_REGULAR_HEAP_OBJECT_SIZE as usize
         {
-            (*this).state.reserved_size =
-                optional::<u32>::from_v(*optional::<usize>::deref_mut(&raw mut new_size) as u32);
+            (*this).state.reserved_size = optional::from_value(*optional::deref_mut(&raw mut new_size) as u32);
         }
         // We might be re-visiting the current block. In this case, we need to remove
         // an allocation that can no longer be folded.
-        RawHashSetU32AllocateOp::erase::<*const AllocateOp, map_slot_type<*const AllocateOp, u32>, FlatHashMapPolicyBase>(
-            &raw mut (*this).reserved_size.base.base.base,
-            &{ alloc_ },
-        );
+        RawHashSetU32AllocateOp::erase::<
+            *const AllocateOp,
+            map_slot_type<*const AllocateOp, u32>,
+            FlatHashMapPolicyBase,
+            (),
+        >(&raw mut (*this).reserved_size.base.base.base, &{ alloc_ });
         RawHashSetAllocateOp::erase::<
             *const AllocateOp,
             map_slot_type<*const AllocateOp, *const AllocateOp>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw mut (*this).folded_into.base.base.base, &{ alloc_ });
     }
 
@@ -3403,7 +3229,8 @@ impl MemoryAnalyzer {
         } else {
             // We might be re-visiting the current block. In this case, we need to
             // still update the information.
-            RawHashSetNone::erase::<V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(
+            rt::dcheck!(!matches!((*store).write_barrier, WriteBarrierKind::AssertNoWriteBarrier));
+            RawHashSetNone::erase::<_, V<None_>, FlatHashSetPolicy<V<None_>>, FlatHashSetPolicy<V<None_>>>(
                 &raw mut (*this).skipped_write_barriers.base.base,
                 &raw const store_op_index,
             );
@@ -3411,52 +3238,29 @@ impl MemoryAnalyzer {
     }
 
     pub unsafe fn merge_current_state_into_successor(this: *mut Self, successor: *const Block) {
-        let target_state = FixedSidetable::<optional<MemoryAnalyzerBlockState>, BlockIndex>::index_mut(
-            &raw mut (*this).block_states.base,
-            Block::index(successor),
-        );
-        if !__optional_storage_base::<MemoryAnalyzerBlockState, OptionalDestructBaseTrue<MemoryAnalyzerBlockState>>::has_value_2(&raw const (*target_state).base.base.base.base.base) {
-            optional::<MemoryAnalyzerBlockState>::assign_v_2(target_state, (*this).state);
+        let target_state = FixedSidetable::index_mut(&raw mut (*this).block_states.base, Block::index(successor));
+        if !__optional_storage_base::has_value_2(&raw const (*target_state).base.base.base.base.base) {
+            optional::assign_value_2(target_state, (*this).state);
             return;
         }
         // All predecessors need to have the same last allocation for us to continue
         // folding into it.
-        if (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).last_allocation
-            != (*this).state.last_allocation
-        {
-            optional::<MemoryAnalyzerBlockState>::assign_v_2(target_state, MemoryAnalyzerBlockState::new());
+        if (*optional::arrow_mut(target_state)).last_allocation != (*this).state.last_allocation {
+            optional::assign_value_2(target_state, MemoryAnalyzerBlockState::new());
             return;
         }
         // We take the maximum allocation size of all predecessors. If the size is
         // unknown because it is dynamic, we remember the allocation to eliminate
         // write barriers.
-        if (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state))
-            .reserved_size
-            .base
-            .base
-            .base
-            .base
-            .base
-            .has_value()
+        if (*optional::arrow_mut(target_state)).reserved_size.base.base.base.base.base.has_value()
             && (*this).state.reserved_size.base.base.base.base.base.has_value()
         {
-            (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).reserved_size = optional::<u32>::from_v_2(
-                (*optional::<u32>::deref_mut(
-                    &raw mut (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).reserved_size,
-                ))
-                .max(*optional::<u32>::deref_mut(&raw mut (*this).state.reserved_size)),
+            (*optional::arrow_mut(target_state)).reserved_size = optional::from_value_2(
+                (*optional::deref_mut(&raw mut (*optional::arrow_mut(target_state)).reserved_size))
+                    .max(*optional::deref_mut(&raw mut (*this).state.reserved_size)),
             );
         } else {
-            optional::<u32>::assign(
-                &raw mut (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).reserved_size,
-                NULLOPT,
-            );
+            optional::assign(&raw mut (*optional::arrow_mut(target_state)).reserved_size, NULLOPT);
         }
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/memory_optimization_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

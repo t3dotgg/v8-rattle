@@ -5,6 +5,7 @@
 //
 // From src/base/platform/platform-linux.cc, src/base/platform/platform-linux.h
 
+use std::ptr;
 use crate::imports::{
     __errno_location, close, fclose, fileno, fopen, mmap, mprotect, mremap, open64, strerror, syscall_2, sysconf, uname,
 };
@@ -27,6 +28,8 @@ use crate::src::base::platform::platform::{MemoryPermission, OS, OSMemoryRange, 
 use crate::src::base::platform::platform_posix::get_protection_from_memory_permission;
 use crate::src::base::platform::platform_posix_time::PosixDefaultTimezoneCache;
 use crate::src::base::timezone_cache::TimezoneCache;
+#[cfg(feature = "dchecks")]
+use crate::{src::base::macros::is_aligned};
 
 /// Represents a memory region, as parsed from /proc/PID/maps.
 /// Visible for testing.
@@ -114,6 +117,7 @@ impl OS {
             );
         }
         let addr = mmap(Self::get_random_mmap_addr(), size as usize, 1 | 4, 2, fileno(f), 0);
+        rt::dcheck!(usize::MAX as *mut rt::c_void != addr);
         Self::free(addr, size as usize);
         fclose(f);
     }
@@ -127,8 +131,9 @@ impl OS {
     ) -> *mut rt::c_void {
         let result = mremap(old_address, 0, size, 2 | 1, new_address);
         if result == usize::MAX as *mut rt::c_void {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
+        rt::dcheck!(result == new_address);
         result
     }
 
@@ -154,7 +159,7 @@ impl OS {
         // at the higher address to the end of boundary.
         loop {
             let mut entry = SignalSafeMapsParser::next(parser);
-            if !optional::<MemoryRegion>::to_bool_3(&raw const entry) {
+            if !optional::to_bool_3(&raw const entry) {
                 break;
             }
             // Visit the gap at the lower address to this vm.
@@ -166,10 +171,7 @@ impl OS {
                 let overlap_start = round_up_usize(gap_start.max(boundary_start), alignment as isize);
                 let overlap_end = round_down_usize(gap_end.min(boundary_end), alignment as isize);
                 if overlap_start < overlap_end && overlap_end.wrapping_sub(overlap_start) >= minimum_size {
-                    optional::<OSMemoryRange>::assign_v_2(
-                        &raw mut result,
-                        OSMemoryRange { start: overlap_start, end: overlap_end },
-                    );
+                    optional::assign_value_2(&raw mut result, OSMemoryRange { start: overlap_start, end: overlap_end });
                     break;
                 }
             }
@@ -191,21 +193,18 @@ pub unsafe fn parse_proc_self_maps(
 ) -> UniquePtrMemoryRegion {
     rt::scoped!(
         UniquePtrMemoryRegion,
-        result = make_unique::<vector<MemoryRegion, allocator<MemoryRegion>>, UniquePtrMemoryRegion>(vector::<
-            MemoryRegion,
-            allocator<MemoryRegion>,
-        >::new())
+        result = make_unique::<_, UniquePtrMemoryRegion>(vector::<MemoryRegion, allocator<MemoryRegion>>::new())
     );
     // Create parser. If fp is provided, use its fd.
     // Note: we must not close the fd if it belongs to fp.
     let fd: i32 = if !fp.is_null() { fileno(fp) } else { -1 };
     rt::object!(parser = SignalSafeMapsParser::construct(fd, /* should_close_fd= */ fp.is_null()));
     if !SignalSafeMapsParser::is_valid(parser) {
-        return UniquePtrMemoryRegion::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return UniquePtrMemoryRegion::from_mutrtcvoid(ptr::null_mut());
     }
     loop {
         let mut region = SignalSafeMapsParser::next(parser);
-        if !optional::<MemoryRegion>::to_bool_3(&raw const region) {
+        if !optional::to_bool_3(&raw const region) {
             break;
         }
         if <function_3<*const MemoryRegion>>::call(
@@ -221,10 +220,10 @@ pub unsafe fn parse_proc_self_maps(
             }
         }
     }
-    if !vector::<MemoryRegion, allocator<MemoryRegion>>::empty(result.arrow()) {
+    if !vector::empty(result.arrow()) {
         return UniquePtrMemoryRegion::new_move(&raw mut result);
     }
-    UniquePtrMemoryRegion::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    UniquePtrMemoryRegion::from_mutrtcvoid(ptr::null_mut())
 }
 
 pub unsafe fn find_enclosing_mapping(target_start: usize, size: usize) -> MemoryRegion {
@@ -232,15 +231,12 @@ pub unsafe fn find_enclosing_mapping(target_start: usize, size: usize) -> Memory
         UniquePtrMemoryRegion,
         result = {
             rt::temp!(t, function_3<*const MemoryRegion>);
-            <function_3<*const MemoryRegion>>::construct_2::<FindEnclosingMappingClosure>(
-                t.p(),
-                FindEnclosingMappingClosure { target_start, size },
-            );
-            parse_proc_self_maps(std::ptr::null_mut::<IOFILE>(), t.live(), true)
+            <function_3<*const MemoryRegion>>::construct_2(t.p(), FindEnclosingMappingClosure { target_start, size });
+            parse_proc_self_maps(ptr::null_mut(), t.live(), true)
         }
     );
     if result.to_bool() {
-        *vector::<MemoryRegion, allocator<MemoryRegion>>::index_mut(result.deref(), 0)
+        *vector::index_mut(result.deref(), 0)
     } else {
         MemoryRegion {
             start: 0,
@@ -310,31 +306,21 @@ pub unsafe fn get_shared_library_addresses(
         UniquePtrMemoryRegion,
         regions = {
             rt::temp!(t, function_3<*const MemoryRegion>);
-            <function_3<*const MemoryRegion>>::construct_2::<GetSharedLibraryAddressesClosure>(
-                t.p(),
-                GetSharedLibraryAddressesClosure { _empty: 0 },
-            );
+            <function_3<*const MemoryRegion>>::construct_2(t.p(), GetSharedLibraryAddressesClosure { _empty: 0 });
             parse_proc_self_maps(fp, t.live(), false)
         }
     );
     if !regions.to_bool() {
-        *ret = vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::new();
+        *ret = vector::new();
         return;
     }
-    *ret = vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     let range = regions.deref();
-    for region in rt::each(
-        vector::<MemoryRegion, allocator<MemoryRegion>>::begin_mut(range).__i,
-        vector::<MemoryRegion, allocator<MemoryRegion>>::end_mut(range).__i,
-    ) {
+    for region in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
         let mut start = (*region).start;
         start = start.wrapping_sub((*region).offset);
-        vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::emplace_back_ref_2::<
-            *const [i8; 128],
-            usize,
-            *const usize,
-        >(ret, &raw const (*region).pathname, &raw mut start, &raw const (*region).end);
+        vector::emplace_back_8(ret, &raw const (*region).pathname, &raw mut start, &raw const (*region).end);
     }
     core::mem::forget(_result);
 }
@@ -358,7 +344,7 @@ impl OS {
     pub unsafe fn get_shared_library_addresses(
         ret: *mut vector<SharedLibraryAddress, allocator<SharedLibraryAddress>>,
     ) {
-        get_shared_library_addresses(ret, std::ptr::null_mut::<IOFILE>());
+        get_shared_library_addresses(ret, ptr::null_mut());
     }
 
     /// Remaps already-mapped memory at |new_address| with |access| permissions.
@@ -379,6 +365,9 @@ impl OS {
         access: MemoryPermission,
     ) -> bool {
         let address_addr = address as usize;
+        rt::dcheck!(is_aligned(address_addr, Self::allocate_page_size()));
+        rt::dcheck!(is_aligned(new_address as usize, Self::allocate_page_size()));
+        rt::dcheck!(is_aligned(size, Self::allocate_page_size()));
         let protection = get_protection_from_memory_permission(access);
         if kernel_supports_remap_dont_unmap() {
             let result = mremap(address as *mut rt::c_void, size, size, 1 | 2 | 4, new_address);
@@ -394,6 +383,7 @@ impl OS {
                     c"0 == memcmp(address, new_address, sizeof(uint64_t))"
                 );
                 // Long-form sanity check in debug mode.
+                rt::dcheck!(0 == rt::memcmp(address, new_address, size));
                 return true;
             }
         }

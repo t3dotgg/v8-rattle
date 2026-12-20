@@ -52,7 +52,7 @@ unsafe extern "C" fn default_thread_isolated_allocator_vtable_pkey(p0: *const De
 pub static DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<DefaultThreadIsolatedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DefaultThreadIsolatedAllocatorVtable {
             destroy: default_thread_isolated_allocator_vtable_destroy,
             delete: default_thread_isolated_allocator_vtable_delete,

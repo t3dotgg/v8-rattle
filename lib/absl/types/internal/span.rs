@@ -33,5 +33,5 @@ pub unsafe fn get_data<C: Copy, T: Copy>(c: *const C) -> *const T
 where
     C: Data<*const C, *const T>,
 {
-    get_data_impl::<C, T>(c, 0)
+    get_data_impl::<_, T>(c, 0)
 }

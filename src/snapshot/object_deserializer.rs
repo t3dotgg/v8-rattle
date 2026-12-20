@@ -4,6 +4,7 @@
 //
 // From src/snapshot/object-deserializer.cc, src/snapshot/object-deserializer.h
 
+use std::ptr;
 use crate::lib::vector::VectorScriptHandle;
 use crate::src::base::logging::{check, cmp_eq_impl_i32_lhs, v8_fatal};
 use crate::src::execution::isolate::Isolate;
@@ -16,16 +17,13 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::local_heap::LocalHeap;
-use crate::src::logging::local_logger::LocalLogger;
-use crate::src::logging::log::V8FileLogger;
 use crate::src::objects::casting::cast;
 use crate::src::objects::fixed_array::WeakArrayList;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::objects::Object;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::TaggedObject;
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::snapshot::code_serializer::SerializedCodeData;
 use crate::src::snapshot::deserializer::{
@@ -66,7 +64,7 @@ impl rt::Destroy for ObjectDeserializer {
 pub static OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ObjectDeserializerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectDeserializerVtable {
             destroy: ObjectDeserializer::destroy,
             delete: |p0| unsafe {
@@ -74,7 +72,7 @@ pub static OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ObjectDeserializerV
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                Deserializer::<Isolate>::visit_root_pointers::<V8FileLogger>(
+                Deserializer::<Isolate>::visit_root_pointers::<{ deserializer_section_isolate::TRUSTED }>(
                     p0 as *mut Deserializer<Isolate>,
                     Root::from_raw(p1),
                     p2,
@@ -98,7 +96,7 @@ pub static OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ObjectDeserializerV
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
+                Deserializer::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
@@ -139,7 +137,7 @@ impl rt::Destroy for OffThreadObjectDeserializer {
 pub static OFF_THREAD_OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<OffThreadObjectDeserializerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OffThreadObjectDeserializerVtable {
             destroy: OffThreadObjectDeserializer::destroy,
             delete: |p0| unsafe {
@@ -147,7 +145,7 @@ pub static OFF_THREAD_OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<OffThrea
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                Deserializer::<LocalIsolate>::visit_root_pointers::<LocalLogger>(
+                Deserializer::<LocalIsolate>::visit_root_pointers::<{ deserializer_section_local_isolate::TRUSTED }>(
                     p0 as *mut Deserializer<LocalIsolate>,
                     Root::from_raw(p1),
                     p2,
@@ -171,7 +169,7 @@ pub static OFF_THREAD_OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<OffThrea
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::<LocalIsolate>::synchronize(p0 as *mut Deserializer<LocalIsolate>, SyncTag::from_raw(p1))
+                Deserializer::synchronize(p0 as *mut Deserializer<LocalIsolate>, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
@@ -198,17 +196,14 @@ impl ObjectDeserializer {
         source: DirectHandle<String>,
     ) -> MaybeDirectHandle<SharedFunctionInfo> {
         rt::object!(d = Self::construct(isolate, data));
-        Deserializer::<Isolate>::add_attached_object(
-            d as *mut Deserializer<Isolate>,
-            DirectHandle::<HeapObject>::from_direct_handle(source),
-        );
+        Deserializer::add_attached_object(d as *mut Deserializer<Isolate>, DirectHandle::from_direct_handle(source));
         let mut result = DirectHandle::<HeapObject>::new();
         if Self::deserialize(d).to_handle(&raw mut result) {
-            MaybeDirectHandle::<SharedFunctionInfo>::from_direct_handle(cast::<
-                DirectHandle<HeapObject>,
-                DirectHandle<SharedFunctionInfo>,
+            MaybeDirectHandle::from_direct_handle(cast::<
                 SharedFunctionInfo,
                 HeapObject,
+                _,
+                DirectHandle<SharedFunctionInfo>,
             >(result))
         } else {
             MaybeDirectHandle::<SharedFunctionInfo>::new()
@@ -217,48 +212,46 @@ impl ObjectDeserializer {
 
     /// Deserialize an object graph. Fail gracefully.
     pub unsafe fn deserialize(this: *mut Self) -> MaybeDirectHandle<HeapObject> {
-        rt::scoped!(
-            HandleScope,
-            scope = HandleScope::new(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>))
+        // DCHECK(deserializing_user_code());
+        rt::scoped!(HandleScope, scope = HandleScope::new(Deserializer::isolate(this as *const Deserializer<Isolate>)));
+        let result = Deserializer::<Isolate>::deserialize_untrusted_section::<{ deserializer_section_isolate::TRUSTED }>(
+            this as *mut Deserializer<Isolate>,
         );
-        let result =
-            Deserializer::<Isolate>::deserialize_untrusted_section::<V8FileLogger>(this as *mut Deserializer<Isolate>);
-        Deserializer::<Isolate>::deserialize_trusted_section::<V8FileLogger, { deserializer_section_isolate::TRUSTED }>(
+        Deserializer::<Isolate>::deserialize_trusted_section::<{ deserializer_section_isolate::TRUSTED }>(
             this as *mut Deserializer<Isolate>,
         );
         check!(
-            Deserializer::<Isolate>::new_instruction_stream_objects(this as *const Deserializer<Isolate>).empty(),
+            Deserializer::new_instruction_stream_objects(this as *const Deserializer<Isolate>).empty(),
             c"new_instruction_stream_objects().empty()"
         );
-        check!(Deserializer::<Isolate>::new_maps(this as *const Deserializer<Isolate>).empty(), c"new_maps().empty()");
-        Deserializer::<Isolate>::rehash(this as *mut Deserializer<Isolate>);
+        check!(Deserializer::new_maps(this as *const Deserializer<Isolate>).empty(), c"new_maps().empty()");
+        Deserializer::rehash(this as *mut Deserializer<Isolate>);
         Self::commit_post_processed_objects(this);
-        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_heap_object(&raw mut scope, result))
+        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape::<_, TaggedHeapObject>(
+            &raw mut scope,
+            result,
+        ))
     }
 
     pub unsafe fn commit_post_processed_objects(this: *mut Self) {
-        let range = Deserializer::<Isolate>::new_scripts(this as *const Deserializer<Isolate>);
+        let range = Deserializer::new_scripts(this as *const Deserializer<Isolate>);
         for script in rt::values(range.begin(), range.end()) {
             // Assign a new script id to avoid collision.
             Script::set_id(
                 script.arrow().arrow().arrow(),
-                Isolate::get_next_script_id(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+                Isolate::get_next_script_id(Deserializer::isolate(this as *const Deserializer<Isolate>)),
             );
-            Deserializer::<Isolate>::log_script_events::<V8FileLogger>(
-                this as *mut Deserializer<Isolate>,
-                script.deref(),
-            );
+            Deserializer::<Isolate>::log_script_events(this as *mut Deserializer<Isolate>, script.deref());
             // Add script to list.
-            let mut list = Factory::script_list(Isolate::factory(Deserializer::<Isolate>::isolate(
-                this as *const Deserializer<Isolate>,
-            )));
+            let mut list =
+                Factory::script_list(Isolate::factory(Deserializer::isolate(this as *const Deserializer<Isolate>)));
             list = WeakArrayList::add_to_end(
-                Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>),
+                Deserializer::isolate(this as *const Deserializer<Isolate>),
                 list,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_script(script)),
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_script(script)),
             );
             Heap::set_root_script_list(
-                Isolate::heap_mut(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+                Isolate::heap_mut(Deserializer::isolate(this as *const Deserializer<Isolate>)),
                 TaggedObject::from_tagged_impl(list.deref().base.base),
             );
         }
@@ -288,9 +281,9 @@ impl OffThreadObjectDeserializer {
     ) -> MaybeDirectHandle<SharedFunctionInfo> {
         rt::object!(d = Self::construct(isolate, data));
         // Attach the empty string as the source.
-        Deserializer::<LocalIsolate>::add_attached_object(
+        Deserializer::add_attached_object(
             d as *mut Deserializer<LocalIsolate>,
-            DirectHandle::<HeapObject>::from_handle_internalized_string(FactoryBase::<LocalFactory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<LocalFactory>::empty_string(
                 LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             )),
         );
@@ -298,12 +291,9 @@ impl OffThreadObjectDeserializer {
         if !Self::deserialize(d, deserialized_scripts).to_handle(&raw mut result) {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(cast::<
-            DirectHandle<HeapObject>,
-            DirectHandle<SharedFunctionInfo>,
-            SharedFunctionInfo,
-            HeapObject,
-        >(result))
+        MaybeDirectHandle::from_direct_handle(
+            cast::<SharedFunctionInfo, HeapObject, _, DirectHandle<SharedFunctionInfo>>(result),
+        )
     }
 
     /// Deserialize an object graph. Fail gracefully.
@@ -311,58 +301,42 @@ impl OffThreadObjectDeserializer {
         this: *mut Self,
         deserialized_scripts: *mut VectorScriptHandle,
     ) -> MaybeDirectHandle<HeapObject> {
+        // DCHECK(deserializing_user_code());
         rt::object!(
-            scope = LocalHandleScope::construct(Deserializer::<LocalIsolate>::isolate(
-                this as *const Deserializer<LocalIsolate>
-            ))
+            scope = LocalHandleScope::construct(Deserializer::isolate(this as *const Deserializer<LocalIsolate>))
         );
-        let result = Deserializer::<LocalIsolate>::deserialize_untrusted_section::<LocalLogger>(
-            this as *mut Deserializer<LocalIsolate>,
-        );
-        Deserializer::<LocalIsolate>::deserialize_trusted_section::<
-            LocalLogger,
+        let result = Deserializer::<LocalIsolate>::deserialize_untrusted_section::<
             { deserializer_section_local_isolate::TRUSTED },
         >(this as *mut Deserializer<LocalIsolate>);
+        Deserializer::<LocalIsolate>::deserialize_trusted_section::<{ deserializer_section_local_isolate::TRUSTED }>(
+            this as *mut Deserializer<LocalIsolate>,
+        );
         check!(
-            Deserializer::<LocalIsolate>::new_instruction_stream_objects(this as *const Deserializer<LocalIsolate>)
-                .empty(),
+            Deserializer::new_instruction_stream_objects(this as *const Deserializer<LocalIsolate>).empty(),
             c"new_instruction_stream_objects().empty()"
         );
-        check!(
-            Deserializer::<LocalIsolate>::new_maps(this as *const Deserializer<LocalIsolate>).empty(),
-            c"new_maps().empty()"
-        );
-        Deserializer::<LocalIsolate>::rehash(this as *mut Deserializer<LocalIsolate>);
+        check!(Deserializer::new_maps(this as *const Deserializer<LocalIsolate>).empty(), c"new_maps().empty()");
+        Deserializer::rehash(this as *mut Deserializer<LocalIsolate>);
         Self::commit_post_processed_objects(this, deserialized_scripts);
-        MaybeDirectHandle::from_direct_handle(LocalHandleScope::close_and_escape_heap_object(scope, result))
+        MaybeDirectHandle::from_direct_handle(LocalHandleScope::close_and_escape::<_, TaggedHeapObject>(scope, result))
     }
 
     pub unsafe fn commit_post_processed_objects(this: *mut Self, deserialized_scripts: *mut VectorScriptHandle) {
         // TODO(leszeks): Figure out a better way of dealing with scripts.
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
-            Deserializer::<LocalIsolate>::new_scripts(this as *const Deserializer<LocalIsolate>).size(),
-            1,
-        );
+        let _cmp = cmp_eq_impl_i32_lhs(Deserializer::new_scripts(this as *const Deserializer<LocalIsolate>).size(), 1);
         rt::check!(_cmp, v8_fatal, c"new_scripts().size() == 1");
-        let range = Deserializer::<LocalIsolate>::new_scripts(this as *const Deserializer<LocalIsolate>);
+        let range = Deserializer::new_scripts(this as *const Deserializer<LocalIsolate>);
         for script in rt::values(range.begin(), range.end()) {
             // Assign a new script id to avoid collision.
             Script::set_id(
                 script.arrow().arrow().arrow(),
-                LocalIsolate::get_next_script_id(Deserializer::<LocalIsolate>::isolate(
-                    this as *const Deserializer<LocalIsolate>,
-                )),
+                LocalIsolate::get_next_script_id(Deserializer::isolate(this as *const Deserializer<LocalIsolate>)),
             );
-            Deserializer::<LocalIsolate>::log_script_events::<LocalLogger>(
-                this as *mut Deserializer<LocalIsolate>,
-                script.deref(),
-            );
-            VectorScriptHandle::push_back_move(
+            Deserializer::<LocalIsolate>::log_script_events(this as *mut Deserializer<LocalIsolate>, script.deref());
+            VectorScriptHandle::push_back(
                 deserialized_scripts,
-                LocalHeap::new_persistent_handle_object_direct_handle::<Script>(
-                    LocalIsolate::heap_mut(Deserializer::<LocalIsolate>::isolate(
-                        this as *const Deserializer<LocalIsolate>,
-                    )),
+                LocalHeap::new_persistent_handle_object::<Script, _>(
+                    LocalIsolate::heap_mut(Deserializer::isolate(this as *const Deserializer<LocalIsolate>)),
                     script,
                 ),
             );

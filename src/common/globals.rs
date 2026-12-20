@@ -4,6 +4,7 @@
 //
 // From src/common/globals.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal::{
     API_TAGGED_SIZE, GARBAGE_COLLECTION_REASON_MAX_VALUE, GB, HEAP_OBJECT_TAG, Internals, KB, MB,
     PTR_COMPR_CAGE_BASE_ALIGNMENT, SMI_SHIFT_SIZE, SMI_TAG_SIZE, SMI_VALUE_SIZE,
@@ -12,12 +13,12 @@ use crate::include::v8_internal::{
 use crate::include::v8_maybe::New;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::flags;
-use crate::src::base::flags::IsolateMarkingFlags;
+use crate::src::base::flags::{Eq, IsolateMarkingFlags};
 use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numbers::double::uint64_to_double;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValue, MixingHashState};
 #[cfg(feature = "v8")]
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_32, BIT_FIELD_SHIFT_52, BitField};
@@ -197,7 +198,7 @@ pub const TAGGED_SIZE_LOG2: i32 = 2;
 pub static POINTER_TABLE_ADDRESS_SPACE_NAME: rt::Global<*const i8> = rt::Global::new(c"v8-pointer-table".as_ptr());
 
 #[cfg(feature = "v8")]
-pub const NULL_JS_DISPATCH_HANDLE: JSDispatchHandle = JSDispatchHandle { value: 0, _of: std::marker::PhantomData };
+pub const NULL_JS_DISPATCH_HANDLE: JSDispatchHandle = JSDispatchHandle { value: 0, _of: PhantomData };
 
 #[cfg(feature = "v8")]
 pub static NULL_JS_DISPATCH_HANDLE_STATIC: rt::Const<JSDispatchHandle> = rt::Const::new(NULL_JS_DISPATCH_HANDLE);
@@ -264,7 +265,7 @@ pub const JS_DISPATCH_HANDLE_SIZE: i32 = size_of::<JSDispatchHandle>() as i32;
 /// dispatch handle directly. We just need to be sure that no GC can happen
 /// between the load of the dispatch handle and the use.
 #[cfg(feature = "v8")]
-pub const PLACEHOLDER_DISPATCH_HANDLE: JSDispatchHandle = JSDispatchHandle { value: 0, _of: std::marker::PhantomData };
+pub const PLACEHOLDER_DISPATCH_HANDLE: JSDispatchHandle = JSDispatchHandle { value: 0, _of: PhantomData };
 
 #[cfg(feature = "v8")]
 pub static PLACEHOLDER_DISPATCH_HANDLE_STATIC: rt::Const<JSDispatchHandle> =
@@ -275,7 +276,7 @@ pub static PLACEHOLDER_DISPATCH_HANDLE_STATIC: rt::Const<JSDispatchHandle> =
 /// case when performing direct calls to JS builtins.
 #[cfg(feature = "v8")]
 pub const INVALID_DISPATCH_HANDLE: JSDispatchHandle =
-    JSDispatchHandle { value: 0xffffffff << JS_DISPATCH_HANDLE_SHIFT, _of: std::marker::PhantomData };
+    JSDispatchHandle { value: 0xffffffff << JS_DISPATCH_HANDLE_SHIFT, _of: PhantomData };
 
 #[cfg(feature = "v8")]
 pub static INVALID_DISPATCH_HANDLE_STATIC: rt::Const<JSDispatchHandle> = rt::Const::new(INVALID_DISPATCH_HANDLE);
@@ -398,7 +399,7 @@ pub unsafe fn print_language_mode(os: *mut ostream, mode: LanguageMode) -> *mut 
     print_str(os, language_mode2_string(mode))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<LanguageMode>: print_opcode(os: Self, mode: LanguageMode) -> Self = print_language_mode);
+rt::forward!(*mut ostream as OpShl<LanguageMode>: op_shl(os: Self, mode: LanguageMode) -> Self = print_language_mode);
 
 #[inline]
 pub unsafe fn is_sloppy(language_mode: LanguageMode) -> bool { matches!(language_mode, LanguageMode::Sloppy) }
@@ -585,7 +586,7 @@ pub unsafe fn print_extended_map_kind(os: *mut ostream, kind: ExtendedMapKind) -
     print_str(os, extended_map_kind_to_string(kind))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<ExtendedMapKind>: print_opcode(os: Self, kind: ExtendedMapKind) -> Self = print_extended_map_kind);
+rt::forward!(*mut ostream as OpShl<ExtendedMapKind>: op_shl(os: Self, kind: ExtendedMapKind) -> Self = print_extended_map_kind);
 
 /// This constant is used as an undefined value when passing source positions.
 pub const NO_SOURCE_POSITION: i32 = -1;
@@ -891,7 +892,7 @@ pub unsafe fn print_allocation_space(os: *mut ostream, space: AllocationSpace) -
     print_str(os, to_string(space))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<AllocationSpace>: print_opcode(os: Self, space: AllocationSpace) -> Self = print_allocation_space);
+rt::forward!(*mut ostream as OpShl<AllocationSpace>: op_shl(os: Self, space: AllocationSpace) -> Self = print_allocation_space);
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -947,7 +948,7 @@ pub unsafe fn print_allocation_type(os: *mut ostream, type_: AllocationType) -> 
     print_str(os, to_string_allocation_type(type_))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<AllocationType>: print_opcode(os: Self, type_: AllocationType) -> Self = print_allocation_type);
+rt::forward!(*mut ostream as OpShl<AllocationType>: op_shl(os: Self, type_: AllocationType) -> Self = print_allocation_type);
 
 pub type RequestedGCKind = u8;
 pub mod requested_gc_kind {
@@ -1118,7 +1119,7 @@ impl AllocationAlignment {
 }
 
 #[cfg(feature = "v8")]
-pub const INITIAL_GC_EPOCH: GCEpoch = GCEpoch { value: 0, _of: std::marker::PhantomData };
+pub const INITIAL_GC_EPOCH: GCEpoch = GCEpoch { value: 0, _of: PhantomData };
 
 impl AccessMode {
     // The one with this number. There has to be one.
@@ -1164,7 +1165,7 @@ pub unsafe fn print_typed_array_access_mode(os: *mut ostream, mode: TypedArrayAc
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<TypedArrayAccessMode>: print_opcode(os: Self, mode: TypedArrayAccessMode) -> Self = print_typed_array_access_mode);
+rt::forward!(*mut ostream as OpShl<TypedArrayAccessMode>: op_shl(os: Self, mode: TypedArrayAccessMode) -> Self = print_typed_array_access_mode);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1497,7 +1498,7 @@ impl ConvertReceiverMode {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn hash_value_convert_receiver_mode(mode: ConvertReceiverMode) -> usize {
-    bit_cast::<ConvertReceiverMode, u32>(&raw const mode) as usize
+    bit_cast::<u32, _>(&raw const mode) as usize
 }
 
 #[cfg(feature = "v8")]
@@ -1512,7 +1513,7 @@ pub unsafe fn print_convert_receiver_mode(os: *mut ostream, mode: ConvertReceive
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<ConvertReceiverMode>: print_opcode(os: Self, mode: ConvertReceiverMode) -> Self = print_convert_receiver_mode);
+rt::forward!(*mut ostream as OpShl<ConvertReceiverMode>: op_shl(os: Self, mode: ConvertReceiverMode) -> Self = print_convert_receiver_mode);
 
 /// Valid hints for the abstract operation ordinary_to_primitive,
 /// implemented according to ES6, section 7.1.1.
@@ -1523,7 +1524,7 @@ pub enum OrdinaryToPrimitiveHint {
     String,
 }
 
-/// Valid hints for the abstract operation to_primitive,
+/// Valid hints for the abstract operation ToPrimitive,
 /// implemented according to ES6, section 7.1.1.
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1556,7 +1557,7 @@ impl CreateArgumentsType {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn hash_value_create_arguments_type(type_: CreateArgumentsType) -> usize {
-    bit_cast::<CreateArgumentsType, u8>(&raw const type_) as usize
+    bit_cast::<u8, _>(&raw const type_) as usize
 }
 
 #[cfg(feature = "v8")]
@@ -1571,7 +1572,7 @@ pub unsafe fn print_create_arguments_type(os: *mut ostream, type_: CreateArgumen
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<CreateArgumentsType>: print_opcode(os: Self, type_: CreateArgumentsType) -> Self = print_create_arguments_type);
+rt::forward!(*mut ostream as OpShl<CreateArgumentsType>: op_shl(os: Self, type_: CreateArgumentsType) -> Self = print_create_arguments_type);
 
 /// Threshold calculated using a microbenckmark.
 /// https://chromium-review.googlesource.com/c/v8/v8/+/3429210
@@ -2537,7 +2538,7 @@ pub enum IsolateMarkingFlag {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn bitor(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> IsolateMarkingFlags {
-    flags::bitor::<IsolateMarkingFlag, u8>(IsolateMarkingFlags::from_flag_isolate_marking_flag(lhs), rhs)
+    flags::bitor(IsolateMarkingFlags::from_flag_isolate_marking_flag(lhs), rhs)
 }
 
 /// Flags for the runtime function DefineKeyedOwnPropertyInLiteral.
@@ -2693,11 +2694,11 @@ pub unsafe fn to_string_concurrency_mode(mode: ConcurrencyMode) -> *const i8 {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn print_shared_flag(os: *mut ostream, shared: SharedFlag) -> *mut ostream {
-    print_str(os, if *SharedFlag::to_bool(&raw const shared) { c"shared".as_ptr() } else { c"non-shared".as_ptr() })
+    print_str(os, if *SharedFlag::to_ref(&raw const shared) { c"shared".as_ptr() } else { c"non-shared".as_ptr() })
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut ostream as PrintOpcode<SharedFlag>: print_opcode(os: Self, shared: SharedFlag) -> Self = print_shared_flag);
+rt::forward!(*mut ostream as OpShl<SharedFlag>: op_shl(os: Self, shared: SharedFlag) -> Self = print_shared_flag);
 
 /// An architecture independent representation of the sets of registers available
 /// for instruction creation.
@@ -2862,10 +2863,10 @@ pub const SMALL_ORDERED_HASH_SET_MIN_CAPACITY: i32 = 4;
 pub const SMALL_ORDERED_HASH_MAP_MIN_CAPACITY: i32 = 4;
 
 #[cfg(feature = "v8")]
-pub const ADAPT: AdaptArguments = AdaptArguments { value: true, _of: std::marker::PhantomData };
+pub const ADAPT: AdaptArguments = AdaptArguments { value: true, _of: PhantomData };
 
 #[cfg(feature = "v8")]
-pub const DONT_ADAPT: AdaptArguments = AdaptArguments { value: false, _of: std::marker::PhantomData };
+pub const DONT_ADAPT: AdaptArguments = AdaptArguments { value: false, _of: PhantomData };
 
 pub const kJSArgcReceiverSlots: i32 = 1;
 
@@ -2951,6 +2952,8 @@ impl PtrComprCageBase {
     pub unsafe fn eq(self, other: Self) -> bool { self.address == other.address }
 }
 
+rt::forward!(PtrComprCageBase as Eq<PtrComprCageBase>: eq(this: Self, other: Self) -> bool = Self::eq);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct int31_t {
@@ -2961,6 +2964,7 @@ impl int31_t {
     #[inline]
     pub unsafe fn new(value: i32) -> Self {
         // NOLINT(runtime/explicit)
+        rt::dcheck!(((value & i32::MIN) != 0) == ((value & 0x40000000) != 0));
         Self { value }
     }
 
@@ -3014,6 +3018,7 @@ impl WasmCodePointer {
         // This DCHECK does not protect against anything but catches such cases
         // earlier.
         // Calls via WasmCodePointer to already mask the value to avoid OOB reads.
+        rt::dcheck!(value == u32::MAX || value < Self::INDEX_SPACE_SIZE);
         Self { value }
     }
 
@@ -3028,6 +3033,7 @@ impl WasmCodePointer {
 }
 
 rt::forward!(WasmCodePointer as New: new() -> Self = Self::new);
+rt::forward!(WasmCodePointer as Eq<WasmCodePointer>: eq(this: Self, other: Self) -> bool = Self::eq);
 #[cfg(feature = "v8")]
 rt::forward!(MixingHashState as AbslHashValue<WasmCodePointer>: absl_hash_value(h: Self, code_pointer: WasmCodePointer) -> Self = absl_hash_value);
 
@@ -3077,7 +3083,7 @@ pub unsafe fn print_silence_nan_mode(os: *mut ostream, mode: SilenceNanMode) -> 
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<SilenceNanMode>: print_opcode(os: Self, mode: SilenceNanMode) -> Self = print_silence_nan_mode);
+rt::forward!(*mut ostream as OpShl<SilenceNanMode>: op_shl(os: Self, mode: SilenceNanMode) -> Self = print_silence_nan_mode);
 
 /// Tag dispatching support for atomic loads and stores.
 #[repr(C)]

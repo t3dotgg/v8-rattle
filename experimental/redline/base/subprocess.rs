@@ -4,6 +4,7 @@
 //
 // From experimental/redline/base/subprocess.cc, experimental/redline/base/subprocess.h
 
+use std::ptr;
 use crate::experimental::redline::base::log::string_printf;
 use crate::experimental::redline::base::time_util::Stopwatch;
 use crate::imports::{
@@ -111,7 +112,7 @@ pub unsafe fn run_subprocess(
 ) {
     *ret = SubprocessResult::new();
     let _result = rt::guard(ret);
-    if vector::<string, allocator<string>>::empty(argv) {
+    if vector::<string, allocator<string>>::empty_string(argv) {
         string::assign_str_2(&raw mut (*ret).error, c"empty argv".as_ptr());
         core::mem::forget(_result);
         return;
@@ -140,30 +141,21 @@ pub unsafe fn run_subprocess(
         return;
     }
     rt::scoped!(vector<*mut i8, allocator<*mut i8>>, c_argv = vector::<*mut i8, allocator<*mut i8>>::new());
-    vector::<*mut i8, allocator<*mut i8>>::reserve(
-        &raw mut c_argv,
-        vector::<string, allocator<string>>::size(argv).wrapping_add(1),
-    );
-    for arg in rt::each(
-        vector::<string, allocator<string>>::begin(argv).__i,
-        vector::<string, allocator<string>>::end(argv).__i,
-    ) {
-        vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut c_argv, string::c_str(arg) as *mut i8);
+    vector::reserve(&raw mut c_argv, vector::<string, allocator<string>>::size_string(argv).wrapping_add(1));
+    for arg in rt::each(vector::begin(argv).__i, vector::end(argv).__i) {
+        vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut c_argv, string::c_str_i8(arg) as *mut i8);
     }
-    vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut c_argv, std::ptr::null_mut::<i8>());
+    vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut c_argv, ptr::null_mut());
     rt::scoped!(vector<*mut i8, allocator<*mut i8>>, c_env = vector::<*mut i8, allocator<*mut i8>>::new());
     let mut e = *environ.p();
     while !e.is_null() && !(*e).is_null() {
-        vector::<*mut i8, allocator<*mut i8>>::push_back_copy(&raw mut c_env, *e);
+        vector::push_back_copy(&raw mut c_env, *e);
         e = e.add(1);
     }
-    for kv in rt::each(
-        vector::<string, allocator<string>>::begin(extra_env).__i,
-        vector::<string, allocator<string>>::end(extra_env).__i,
-    ) {
-        vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut c_env, string::c_str(kv) as *mut i8);
+    for kv in rt::each(vector::begin(extra_env).__i, vector::end(extra_env).__i) {
+        vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut c_env, string::c_str_i8(kv) as *mut i8);
     }
-    vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut c_env, std::ptr::null_mut::<i8>());
+    vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut c_env, ptr::null_mut());
     rt::local!(posix_spawn_file_actions_t, actions = posix_spawn_file_actions_init());
     posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
     posix_spawn_file_actions_adddup2(actions, out_pipe[1], 1);
@@ -180,11 +172,11 @@ pub unsafe fn run_subprocess(
     let stopwatch = Stopwatch::new();
     let rc = posix_spawn(
         &raw mut pid,
-        *vector::<*mut i8, allocator<*mut i8>>::index_mut(&raw mut c_argv, 0),
+        *vector::index_mut(&raw mut c_argv, 0),
         actions,
         attr,
-        vector::<*mut i8, allocator<*mut i8>>::data_mut(&raw mut c_argv),
-        vector::<*mut i8, allocator<*mut i8>>::data_mut(&raw mut c_env),
+        vector::data_mut(&raw mut c_argv),
+        vector::data_mut(&raw mut c_env),
     );
     posix_spawn_file_actions_destroy(actions);
     posix_spawnattr_destroy(attr);
@@ -198,7 +190,7 @@ pub unsafe fn run_subprocess(
             string_printf(
                 t.p(),
                 c"posix_spawn(%s) failed: %s".as_ptr(),
-                rt::va!(string::c_str(vector::<string, allocator<string>>::index(argv, 0)), strerror(rc)),
+                rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_string(argv, 0)), strerror(rc)),
             );
             string::assign_move(&raw mut (*ret).error, t.live());
         }
@@ -209,7 +201,7 @@ pub unsafe fn run_subprocess(
     // the child pid avoids racing with other threads or suppressing core dumps
     // for redline itself.
     let no_core = rlimit { rlim_cur: 0, rlim_max: 0 };
-    prlimit(pid, RLIMIT_CORE, &raw const no_core, std::ptr::null_mut::<rlimit>());
+    prlimit(pid, RLIMIT_CORE, &raw const no_core, ptr::null_mut());
     (*ret).started = true;
     set_non_blocking(out_pipe[0]);
     set_non_blocking(err_pipe[0]);

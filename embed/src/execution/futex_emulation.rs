@@ -34,7 +34,7 @@ pub static RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ResolveAsyncWaiterPromisesTaskVtable {
             destroy: ResolveAsyncWaiterPromisesTask::destroy,
             delete: |p0| unsafe {
@@ -47,7 +47,7 @@ pub static RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: resolve_async_waiter_promises_task_vtable_destroy,
             delete: resolve_async_waiter_promises_task_vtable_delete,
@@ -79,7 +79,7 @@ pub static ASYNC_WAITER_TIMEOUT_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AsyncWaiterTimeoutTaskVtable {
             destroy: AsyncWaiterTimeoutTask::destroy,
             delete: |p0| unsafe {
@@ -92,7 +92,7 @@ pub static ASYNC_WAITER_TIMEOUT_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(AsyncWaiterTimeoutTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: async_waiter_timeout_task_vtable_destroy,
             delete: async_waiter_timeout_task_vtable_delete,

@@ -4,7 +4,8 @@
 //
 // From src/baseline/bytecode-offset-iterator.cc, src/baseline/bytecode-offset-iterator.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::optional::optional;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vlq::vlq_decode_unsigned_str;
@@ -38,6 +39,7 @@ pub struct BytecodeOffsetIterator {
 impl BytecodeOffsetIterator {
     #[inline]
     pub unsafe fn advance(this: *mut Self) {
+        rt::dcheck!(!Self::done(this));
         (*this).current_pc_start_offset = (*this).current_pc_end_offset;
         let v = Self::read_position(this) as usize;
         (*this).current_pc_end_offset = (*this).current_pc_end_offset.wrapping_add(v);
@@ -50,6 +52,7 @@ impl BytecodeOffsetIterator {
         while Self::current_bytecode_offset(this) < bytecode_offset {
             Self::advance(this);
         }
+        rt::dcheck!(bytecode_offset == Self::current_bytecode_offset(this));
     }
 
     #[inline]
@@ -62,6 +65,8 @@ impl BytecodeOffsetIterator {
         while !Self::done(this) && Self::current_pc_end_offset(this) < pc_offset {
             Self::advance(this);
         }
+        rt::dcheck!(pc_offset > Self::current_pc_start_offset(this));
+        rt::dcheck!(pc_offset <= Self::current_pc_end_offset(this));
     }
 
     /// For this iterator, done() means that it is not safe to Advance().
@@ -108,10 +113,10 @@ impl BytecodeOffsetIterator {
             (*this).mapping_table.arrow().arrow() as *const TrustedFixedArrayBase,
         ));
         (*this).current_index = 0;
-        (*this).bytecode_handle_storage = <Tagged<BytecodeArray>>::new();
+        (*this).bytecode_handle_storage = Tagged::new();
         BytecodeArrayIterator::construct(&raw mut (*this).bytecode_iterator, bytecodes, 0);
         (*this).local_heap = LocalHeap::current();
-        (*this).no_gc = optional::<DisallowGarbageCollection>::new();
+        (*this).no_gc = optional::new();
         LocalHeap::add_gc_epilogue_callback(
             (*this).local_heap,
             Some(Self::update_pointers_callback),
@@ -127,7 +132,7 @@ impl BytecodeOffsetIterator {
         mapping_table: Tagged<TrustedByteArray>,
         bytecodes: Tagged<BytecodeArray>,
     ) {
-        (*this).mapping_table = Handle::<TrustedByteArray>::new();
+        (*this).mapping_table = Handle::new();
         (*this).data_start_address = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
             mapping_table.arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
         );
@@ -138,12 +143,12 @@ impl BytecodeOffsetIterator {
         (*this).bytecode_handle_storage = bytecodes;
         BytecodeArrayIterator::construct(
             &raw mut (*this).bytecode_iterator,
-            Handle::<BytecodeArray>::with_location(&raw mut (*this).bytecode_handle_storage as *mut usize),
+            Handle::with_location(&raw mut (*this).bytecode_handle_storage as *mut usize),
             0,
         );
-        (*this).local_heap = std::ptr::null_mut::<LocalHeap>();
-        (*this).no_gc = optional::<DisallowGarbageCollection>::new();
-        optional::<DisallowGarbageCollection>::emplace_0_3(&raw mut (*this).no_gc);
+        (*this).local_heap = ptr::null_mut();
+        (*this).no_gc = optional::new();
+        optional::emplace_0_3(&raw mut (*this).no_gc);
         Self::initialize(this);
     }
 
@@ -160,7 +165,7 @@ impl BytecodeOffsetIterator {
     }
 }
 
-rt::forward!(BytecodeOffsetIterator as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BytecodeOffsetIterator as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BytecodeOffsetIterator {
     pub unsafe fn initialize(this: *mut Self) {
@@ -172,6 +177,7 @@ impl BytecodeOffsetIterator {
     }
 
     pub unsafe fn update_pointers(this: *mut Self) {
+        rt::dcheck!(!(*this).mapping_table.base.is_null());
         (*this).data_start_address = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
             (*this).mapping_table.arrow().arrow()
                 as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,

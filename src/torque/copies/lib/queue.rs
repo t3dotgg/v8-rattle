@@ -15,7 +15,7 @@ use crate::src::torque::cfg::Block;
 
 impl queue<*mut Block, deque<*mut Block>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { deque::<*mut Block>::destroy_3::<64>(&raw mut (*this).c); }
+    pub unsafe fn destroy(this: *mut Self) { deque::destroy_3::<64>(&raw mut (*this).c); }
 
     #[inline]
     pub unsafe fn push_copy(this: *mut Self, __v: *const *mut Block) {

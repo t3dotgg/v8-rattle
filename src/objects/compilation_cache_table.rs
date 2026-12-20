@@ -5,11 +5,12 @@
 //
 // From src/objects/compilation-cache-table-inl.h, src/objects/compilation-cache-table.cc, src/objects/compilation-cache-table.h
 
+use std::ptr;
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::lib::optional::optional;
 use crate::lib::utility::{make_pair, pair};
 use crate::src::base::flags::Flags;
-use crate::src::base::hashing::{hash_combine_2, hash_combine_3};
+use crate::src::base::hashing::{hash_combine_with_5_args, hash_combine_with_arg};
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::globals::{
@@ -34,7 +35,6 @@ use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::js_regexp::{JSRegExpFlag, RegExpData, RegExpDataWrapper};
-use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_number;
 use crate::src::objects::objects::{HashForObject, Object, WriteBarrierMode};
@@ -43,7 +43,7 @@ use crate::src::objects::oddball_predicates::{is_the_hole_object, is_undefined_o
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String;
+use crate::src::objects::string::{ConsString, String};
 use crate::src::objects::tagged::{
     Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, make_weak, make_weak_heap_object,
 };
@@ -51,6 +51,10 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{MaybeObject, Union};
 use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
 use crate::src::sandbox::isolate::IsolateForSandbox;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::objects::heap_object::is_native_context_heap_object, src::objects::oddball_predicates::is_the_hole_tagged,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -94,17 +98,15 @@ pub struct InfoCellPair {
 impl InfoCellPair {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            is_compiled_scope: IsCompiledScope::new(),
-            shared: <Tagged<SharedFunctionInfo>>::new(),
-            js_function: <Tagged<JSFunction>>::new(),
-        }
+        Self { is_compiled_scope: IsCompiledScope::new(), shared: Tagged::new(), js_function: Tagged::new() }
     }
 
     #[inline]
+    // DCHECK(is_compiled_scope.is_compiled());
     pub unsafe fn js_function(this: *const Self) -> Tagged<JSFunction> { (*this).js_function }
 
     #[inline]
+    // DCHECK(is_compiled_scope.is_compiled());
     pub unsafe fn shared(this: *const Self) -> Tagged<SharedFunctionInfo> { (*this).shared }
 
     #[inline]
@@ -141,11 +143,7 @@ pub struct CompilationCacheScriptLookupResult {
 impl CompilationCacheScriptLookupResult {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            script: MaybeHandle::<Script>::new(),
-            toplevel_sfi: MaybeHandle::<SharedFunctionInfo>::new(),
-            is_compiled_scope: IsCompiledScope::new(),
-        }
+        Self { script: MaybeHandle::new(), toplevel_sfi: MaybeHandle::new(), is_compiled_scope: IsCompiledScope::new() }
     }
 
     #[inline]
@@ -206,16 +204,14 @@ impl CompilationCacheTable {
         entry: InternalIndex,
     ) -> TaggedUnion<Union<TheHole, WeakFixedArray>> {
         const { assert!(CompilationCacheShape::ENTRY_SIZE == 3) };
-        cast::<TaggedObject, TaggedUnion<Union<TheHole, WeakFixedArray>>, Union<TheHole, WeakFixedArray>, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                &raw const (*this).base.base.base.base,
-                HashTable::<Self, CompilationCacheShape>::entry_to_index::<
-                    { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
-                    { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
-                >(entry)
-                .wrapping_add(2) as u32,
-            ),
-        )
+        cast::<Union<TheHole, WeakFixedArray>, Object, _, _>(<TaggedArrayBase<FixedArray, Object>>::get(
+            &raw const (*this).base.base.base.base,
+            HashTable::<Self, CompilationCacheShape>::entry_to_index::<
+                { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+                { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+            >(entry)
+            .wrapping_add(2) as u32,
+        ))
     }
 
     #[inline]
@@ -283,7 +279,7 @@ pub struct ScriptCacheKeyVtable {
 
 pub static SCRIPT_CACHE_KEY_VTABLE: rt::Const<(rt::VTable<ScriptCacheKeyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ScriptCacheKeyVtable {
         is_match: |p0, p1| unsafe { ScriptCacheKey::is_match(p0, rt::same_bytes(p1)) },
         destroy: ScriptCacheKey::destroy,
@@ -314,14 +310,10 @@ impl CompilationCacheShape {
             // script source code and the start position of the calling scope.
             // We do this to ensure that the cache entries can survive garbage
             // collection.
-            let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                shared.arrow(),
-            ));
+            let script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared.arrow()));
             hash ^= Name::ensure_hash(
-                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                    Script::source(script.arrow()),
-                )
-                .arrow() as *mut Name,
+                cast::<String, Union<String, Undefined>, _, Tagged<String>>(Script::source(script.arrow())).arrow()
+                    as *mut Name,
             );
         }
         const { assert!(LANGUAGE_MODE_SIZE == 2) };
@@ -341,14 +333,14 @@ impl CompilationCacheShape {
         // Code: The key field contains the SFI key.
         if is_shared_function_info(object) {
             return SharedFunctionInfo::hash(
-                cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(object).arrow(),
+                cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(object).arrow(),
             );
         }
         // Script.
         if is_weak_fixed_array(object) {
             return Smi::to_int(TaggedObject::from_tagged_impl(
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
-                    cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(object).arrow()
+                    cast::<WeakFixedArray, Object, _, Tagged<WeakFixedArray>>(object).arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     ScriptCacheKeyIndex::Hash as u32,
                 )
@@ -360,17 +352,19 @@ impl CompilationCacheShape {
         // RegExpData: The key field (and the value field) contains the RegExpData
         // object.
         if is_regexp_data_wrapper(object) {
-            let re_wrapper = cast::<TaggedObject, Tagged<RegExpDataWrapper>, RegExpDataWrapper, Object>(object);
+            let re_wrapper = cast::<RegExpDataWrapper, Object, _, Tagged<RegExpDataWrapper>>(object);
             let isolate = Isolate::Current();
-            let data = RegExpDataWrapper::data(re_wrapper.arrow(), IsolateForSandbox::new::<Isolate>(isolate));
+            let data = RegExpDataWrapper::data(re_wrapper.arrow(), IsolateForSandbox::new(isolate));
             return Self::regexp_hash(
                 RegExpData::original_source(data.arrow()),
-                Smi::from_int(RegExpData::flags(data.arrow()).to_u32() as i32),
+                Smi::from_int(RegExpData::flags(data.arrow()).to_mask_type() as i32),
             );
         }
         // Eval: See EvalCacheKey::ToHandle for the encoding.
-        let val = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(object);
-        let source = cast::<TaggedObject, Tagged<String>, String, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let val = cast::<FixedArray, Object, _, Tagged<FixedArray>>(object);
+        // DCHECK_EQ(val->map(), roots.fixed_cow_array_map());
+        // DCHECK_EQ(4u, val->ulength().value());
+        let source = cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
             val.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1,
         ));
@@ -378,6 +372,7 @@ impl CompilationCacheShape {
             val.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             2,
         ));
+        // DCHECK(is_valid_language_mode(language_unchecked));
         let language_mode = LanguageMode::from_raw((language_unchecked != 0) as u8);
         let position = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
             val.arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -385,12 +380,7 @@ impl CompilationCacheShape {
         ));
         let shared =
             <TaggedArrayBase<FixedArray, Object>>::get(val.arrow() as *const TaggedArrayBase<FixedArray, Object>, 0);
-        Self::eval_hash(
-            source,
-            cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(shared),
-            language_mode,
-            position,
-        )
+        Self::eval_hash(source, cast::<SharedFunctionInfo, Object, _, _>(shared), language_mode, position)
     }
 }
 
@@ -420,20 +410,18 @@ pub unsafe fn search_literals_map(
     cache_entry: InternalIndex,
     native_context: Tagged<Context>,
 ) -> Tagged<JSFunction> {
+    rt::dcheck!(is_native_context_heap_object(native_context.base));
     let obj = CompilationCacheTable::eval_js_functions_value_at(cache.arrow(), cache_entry);
     // Check that there's no confusion between FixedArray and WeakFixedArray (the
     // object used to be a FixedArray here).
+    rt::dcheck!(is_the_hole_tagged(obj.base) || is_weak_fixed_array_heap_object(obj.base));
     if is_weak_fixed_array_heap_object(obj.base) {
-        let literals_map = cast::<
-            TaggedUnion<Union<TheHole, WeakFixedArray>>,
-            Tagged<WeakFixedArray>,
-            WeakFixedArray,
-            Union<TheHole, WeakFixedArray>,
-        >(obj);
+        let literals_map = cast::<WeakFixedArray, Union<TheHole, WeakFixedArray>, _, Tagged<WeakFixedArray>>(obj);
         let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             literals_map.arrow() as *const FixedArrayBase
         ));
         for i in 0..length {
+            // DCHECK(literals_map->get(i).IsWeakOrCleared());
             let mut js_function = <Tagged<JSFunction>>::new();
             if {
                 let mut t = rt::room!(optional<Tagged<NativeContext>>);
@@ -445,7 +433,7 @@ pub unsafe fn search_literals_map(
                 .get_heap_object_if_weak_weak(&raw mut js_function as *mut TaggedHeapObject)
                     && {
                         t = JSReceiver::get_creation_context(js_function.arrow() as *const JSReceiver);
-                        let object = &raw const (*optional::<Tagged<NativeContext>>::value_move(&raw mut t)).base.base;
+                        let object = &raw const (*optional::value_move(&raw mut t)).base.base;
                         let a = native_context.base.base;
                         (*object).eq(a)
                     }
@@ -454,7 +442,7 @@ pub unsafe fn search_literals_map(
             }
         }
     }
-    <Tagged<JSFunction>>::new()
+    Tagged::new()
 }
 
 pub unsafe fn add_to_js_function_map(
@@ -470,23 +458,23 @@ pub unsafe fn add_to_js_function_map(
     );
     // Check that there's no confusion between FixedArray and WeakFixedArray (the
     // object used to be a FixedArray here).
+    rt::dcheck!(is_the_hole_object(obj) || is_weak_fixed_array(obj));
     if is_the_hole_object(obj)
         || *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-            cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(obj).arrow() as *const FixedArrayBase,
+            cast::<WeakFixedArray, Object, _, Tagged<WeakFixedArray>>(obj).arrow() as *const FixedArrayBase,
         )) == 0
     {
-        new_js_functions = DirectHandle::<WeakFixedArray>::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
+        new_js_functions = DirectHandle::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             1,
             AllocationType::Old,
         ));
-        optional::<u32>::assign_v_u32(&raw mut entry, 0);
+        optional::<u32>::assign_value_u32(&raw mut entry, 0);
     } else {
-        let old_js_functions = DirectHandle::<WeakFixedArray>::with_object(
-            cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(obj),
-            isolate,
-        );
+        let old_js_functions =
+            DirectHandle::with_object(cast::<WeakFixedArray, Object, _, Tagged<WeakFixedArray>>(obj), isolate);
         // Can we reuse an entry?
+        // DCHECK(!entry);
         let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             old_js_functions.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
@@ -500,7 +488,7 @@ pub unsafe fn add_to_js_function_map(
             .is_cleared_weak()
             {
                 new_js_functions = old_js_functions;
-                entry = optional::<u32>::from_v_ref(i);
+                entry = optional::from_value_ref(i);
                 break;
             }
             i = i.wrapping_add(1);
@@ -508,17 +496,15 @@ pub unsafe fn add_to_js_function_map(
         if !entry.to_bool() {
             // Copy old optimized code map and append one new entry.
             new_js_functions = Factory::copy_weak_fixed_array_and_grow(Isolate::factory(isolate), old_js_functions, 1);
-            entry = optional::<u32>::from_v(*SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            entry = optional::from_value(*SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 old_js_functions.arrow().arrow().arrow() as *const FixedArrayBase,
             )));
         }
     }
     <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
         new_js_functions.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-        *optional::<u32>::deref_mut(&raw mut entry),
-        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-            JSFunction,
-        >(make_weak::<JSFunction>(js_function.deref())),
+        *optional::deref_mut(&raw mut entry),
+        TaggedUnion::from_tagged_weak(make_weak(js_function.deref())),
         DEFAULT_MODE,
     );
     let old_js_functions = TaggedObject::from_tagged_impl(
@@ -528,7 +514,7 @@ pub unsafe fn add_to_js_function_map(
         CompilationCacheTable::set_eval_js_functions_value_at(
             cache.arrow().arrow().arrow(),
             cache_entry,
-            <TaggedUnion<Union<TheHole, WeakFixedArray>>>::from_tagged::<WeakFixedArray>(new_js_functions.deref()),
+            TaggedUnion::from_tagged(new_js_functions.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -584,7 +570,8 @@ impl EvalCacheKey {
 
     #[inline]
     pub unsafe fn is_match(this: *mut Self, other: TaggedObject) -> bool {
-        let other_array = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(other);
+        let other_array = cast::<FixedArray, Object, _, Tagged<FixedArray>>(other);
+        // DCHECK(IsSharedFunctionInfo(other_array->get(0)));
         if (*this).shared.deref().base.base.ne(<TaggedArrayBase<FixedArray, Object>>::get(
             other_array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
@@ -597,6 +584,7 @@ impl EvalCacheKey {
             other_array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             2,
         ));
+        // DCHECK(is_valid_language_mode(language_unchecked));
         let language_mode = LanguageMode::from_raw((language_unchecked != 0) as u8);
         if language_mode != (*this).language_mode {
             return false;
@@ -608,7 +596,7 @@ impl EvalCacheKey {
         if position != (*this).position {
             return false;
         }
-        let source = cast::<TaggedObject, Tagged<String>, String, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let source = cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
             other_array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1,
         ));
@@ -617,7 +605,7 @@ impl EvalCacheKey {
 
     #[inline]
     pub unsafe fn as_handle(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<Object> {
-        let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             4,
             AllocationType::Young,
@@ -648,7 +636,7 @@ impl EvalCacheKey {
         HeapObject::set_map(
             array.arrow().arrow().arrow() as *mut HeapObject,
             isolate,
-            <Tagged<Map>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).fixed_cow_array_map()),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).fixed_cow_array_map()),
         );
         DirectHandle::from_direct_handle_fixed_array(array)
     }
@@ -664,7 +652,7 @@ pub struct EvalCacheKeyVtable {
 
 pub static EVAL_CACHE_KEY_VTABLE: rt::Const<(rt::VTable<EvalCacheKeyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EvalCacheKeyVtable {
         is_match: |p0, p1| unsafe { EvalCacheKey::is_match(p0, rt::same_bytes(p1)) },
         destroy: EvalCacheKey::destroy,
@@ -694,7 +682,7 @@ impl RegExpKey {
         let mut this = Self {
             base: HashTableKey::new(CompilationCacheShape::regexp_hash(
                 string.deref(),
-                Smi::from_int(flags.to_u32() as i32),
+                Smi::from_int(flags.to_mask_type() as i32),
             )),
             isolate,
             string,
@@ -713,8 +701,8 @@ impl RegExpKey {
     #[inline]
     pub unsafe fn is_match(this: *mut Self, obj: TaggedObject) -> bool {
         let val = RegExpDataWrapper::data(
-            cast::<TaggedObject, Tagged<RegExpDataWrapper>, RegExpDataWrapper, Object>(obj).arrow(),
-            IsolateForSandbox::new::<Isolate>((*this).isolate),
+            cast::<RegExpDataWrapper, Object, _, Tagged<RegExpDataWrapper>>(obj).arrow(),
+            IsolateForSandbox::new((*this).isolate),
         );
         String::equals((*this).string.arrow().arrow().arrow(), RegExpData::original_source(val.arrow()))
             && (*this).flags.eq(RegExpData::flags(val.arrow()))
@@ -731,7 +719,7 @@ pub struct RegExpKeyVtable {
 
 pub static REGEXP_KEY_VTABLE: rt::Const<(rt::VTable<RegExpKeyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RegExpKeyVtable {
         is_match: |p0, p1| unsafe { RegExpKey::is_match(p0, rt::same_bytes(p1)) },
         destroy: RegExpKey::destroy,
@@ -750,14 +738,12 @@ pub unsafe fn script_hash(
     origin_options: ScriptOriginOptions,
     isolate: *mut Isolate,
 ) -> TaggedSmi {
-    let mut hash = hash_combine_2::<u32, u32>(Name::ensure_hash(source.arrow() as *mut Name));
+    let mut hash = hash_combine_with_arg::<u32>(Name::ensure_hash(source.arrow() as *mut Name));
     let mut name = DirectHandle::<Object>::new();
     if maybe_name.to_handle(&raw mut name) && is_string(name.deref_object()) {
-        hash = hash_combine_3::<usize, u32, i32, i32>(
+        hash = hash_combine_with_5_args(
             hash,
-            &Name::ensure_hash(
-                cast::<TaggedObject, Tagged<String>, String, Object>(name.deref_object()).arrow() as *mut Name
-            ),
+            &Name::ensure_hash(cast::<String, Object, _, Tagged<String>>(name.deref_object()).arrow() as *mut Name),
             &raw const line_offset,
             &raw const column_offset,
             &origin_options.flags(),
@@ -795,8 +781,8 @@ impl ScriptCacheKey {
         }
         // Compare the two name strings for equality.
         if !String::equals(
-            cast::<TaggedObject, Tagged<String>, String, Object>(name.deref_object()).arrow(),
-            cast::<TaggedObject, Tagged<String>, String, Object>(Script::name(script.arrow())),
+            cast::<String, Object, _, Tagged<String>>(name.deref_object()).arrow(),
+            cast::<String, Object, _, _>(Script::name(script.arrow())),
         ) {
             return false;
         }
@@ -826,9 +812,11 @@ impl ScriptCacheKey {
                     other_wrapped_arguments.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
+                rt::dcheck!(is_string(arg));
+                rt::dcheck!(is_string(other_arg));
                 if !String::equals(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(arg).arrow(),
-                    cast::<TaggedObject, Tagged<String>, String, Object>(other_arg),
+                    cast::<String, Object, _, Tagged<String>>(arg).arrow(),
+                    cast::<String, Object, _, _>(other_arg),
                 ) {
                     return false;
                 }
@@ -850,16 +838,14 @@ impl ScriptCacheKey {
         // TODO(cbruni, chromium:1244145): Remove once migrated to the context
         let mut maybe_host_defined_options = Handle::<Object>::new();
         if !(*this).host_defined_options.to_handle(&raw mut maybe_host_defined_options) {
-            maybe_host_defined_options =
-                Handle::<Object>::from_handle::<FixedArray>(FactoryBase::<Factory>::empty_fixed_array(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                ));
+            maybe_host_defined_options = Handle::<Object>::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            ));
         }
         let host_defined_options =
-            cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(maybe_host_defined_options.deref_object());
-        let script_options = cast::<Tagged<FixedArray>, Tagged<FixedArray>, FixedArray, FixedArray>(
-            Script::host_defined_options(script.arrow()),
-        );
+            cast::<FixedArray, Object, _, Tagged<FixedArray>>(maybe_host_defined_options.deref_object());
+        let script_options =
+            cast::<FixedArray, FixedArray, _, Tagged<FixedArray>>(Script::host_defined_options(script.arrow()));
         let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             host_defined_options.arrow() as *const FixedArrayBase
         ));
@@ -872,6 +858,8 @@ impl ScriptCacheKey {
         }
         for i in 0..length {
             // host-defined options is a v8::PrimitiveArray.
+            // DCHECK(is_primitive(host_defined_options->get(i)));
+            // DCHECK(is_primitive(script_options->get(i)));
             if !Object::strict_equals(
                 <TaggedArrayBase<FixedArray, Object>>::get(
                     host_defined_options.arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -921,7 +909,7 @@ impl ScriptCacheKey {
         *(this as *mut HashTableKey) = HashTableKey::new(
             script_hash(
                 source.deref(),
-                MaybeDirectHandle::<Object>::from_maybe_handle(name),
+                MaybeDirectHandle::from_maybe_handle(name),
                 line_offset,
                 column_offset,
                 origin_options,
@@ -938,10 +926,13 @@ impl ScriptCacheKey {
         (*this).host_defined_options = host_defined_options;
         (*this).wrapped_arguments = maybe_wrapped_arguments;
         (*this).isolate = isolate;
+        // DCHECK(Smi::is_valid(static_cast<int>(Hash())));
     }
 
     pub unsafe fn is_match(this: *mut Self, other: TaggedObject) -> bool {
-        let other_array = cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(other);
+        rt::dcheck!(is_weak_fixed_array(other));
+        let other_array = cast::<WeakFixedArray, Object, _, Tagged<WeakFixedArray>>(other);
+        // DCHECK_EQ(other_array->ulength().value(), kEnd);
         // A hash check can quickly reject many non-matches, even though this step
         // isn't strictly necessary.
         let other_hash = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
@@ -964,11 +955,9 @@ impl ScriptCacheKey {
         {
             return false;
         }
-        let other_script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(other_script_object);
+        let other_script = cast::<Script, HeapObject, _, Tagged<Script>>(other_script_object);
         let other_source =
-            cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                Script::source(other_script.arrow()),
-            );
+            cast::<String, Union<String, Undefined>, _, Tagged<String>>(Script::source(other_script.arrow()));
         String::equals(other_source.arrow(), (*this).source.deref()) && Self::matches_script(this, other_script)
     }
 
@@ -977,13 +966,14 @@ impl ScriptCacheKey {
         isolate: *mut Isolate,
         shared: DirectHandle<SharedFunctionInfo>,
     ) -> DirectHandle<Object> {
-        let array = DirectHandle::<WeakFixedArray>::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
+        let array = DirectHandle::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ScriptCacheKeyIndex::End as u32,
             AllocationType::Young,
         ));
         // Any SharedFunctionInfo being stored in the script cache should have a
         // Script.
+        // DCHECK(is_script(shared->script()));
         <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set(
             array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             ScriptCacheKeyIndex::Hash as u32,
@@ -1014,18 +1004,16 @@ impl CompilationCacheScriptLookupResult {
     ) -> Self {
         let mut result = Self::new();
         if !raw.first.base.is_null() {
-            result.script =
-                MaybeHandle::<Script>::from_handle::<Script>(handle::<Tagged<Script>, Script>(raw.first, isolate));
+            result.script = MaybeHandle::<Script>::from_handle(handle::<Script, Tagged<Script>>(raw.first, isolate));
         }
         if !raw.second.base.is_null() {
             result.is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(raw.second.arrow(), isolate);
             if result.is_compiled_scope.is_compiled() {
-                result.toplevel_sfi = MaybeHandle::<SharedFunctionInfo>::from_handle::<SharedFunctionInfo>(handle::<
-                    Tagged<SharedFunctionInfo>,
-                    SharedFunctionInfo,
-                >(
-                    raw.second, isolate,
-                ));
+                result.toplevel_sfi =
+                    MaybeHandle::<SharedFunctionInfo>::from_handle(handle::<
+                        SharedFunctionInfo,
+                        Tagged<SharedFunctionInfo>,
+                    >(raw.second, isolate));
             }
         }
         result
@@ -1042,10 +1030,12 @@ impl CompilationCacheTable {
         script_details: *const ScriptDetails,
         isolate: *mut Isolate,
     ) -> CompilationCacheScriptLookupResult {
-        src = String::flatten_isolate_string_handle(isolate, src, AllocationType::Young);
+        src = String::flatten_isolate::<_, Handle<ConsString>>(isolate, src, AllocationType::Young);
         rt::local!(key = ScriptCacheKey::construct(src, script_details, isolate));
-        let entry = HashTable::<Self, CompilationCacheShape>::find_entry::<
-            *mut HashTableKey,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
             { CompilationCacheShape::MATCH_NEEDS_HOLE_CHECK },
             CompilationCacheShape,
             CompilationCacheShape,
@@ -1057,13 +1047,14 @@ impl CompilationCacheTable {
         if entry.is_not_found() {
             return CompilationCacheScriptLookupResult::new();
         }
-        let key_in_table = HashTable::<Self, CompilationCacheShape>::key_at(
-            table.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
-            entry,
-        );
-        let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(
+        let key_in_table =
+            HashTable::key_at::<
+                { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+                { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+            >(table.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>, entry);
+        let script = cast::<Script, HeapObject, _, Tagged<Script>>(
             <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
-                cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(key_in_table).arrow()
+                cast::<WeakFixedArray, Object, _, Tagged<WeakFixedArray>>(key_in_table).arrow()
                     as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 ScriptCacheKeyIndex::WeakScript as u32,
             )
@@ -1073,12 +1064,10 @@ impl CompilationCacheTable {
         let obj = Self::primary_value_at(table.arrow().arrow().arrow(), entry);
         let mut toplevel_sfi = <Tagged<SharedFunctionInfo>>::new();
         if !is_undefined_object(obj) {
-            toplevel_sfi = cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(obj);
+            toplevel_sfi = cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(obj);
+            // DCHECK_EQ(toplevel_sfi->script(), script);
         }
-        CompilationCacheScriptLookupResult::from_raw_objects(
-            make_pair::<Tagged<Script>, Tagged<SharedFunctionInfo>>(script, toplevel_sfi),
-            isolate,
-        )
+        CompilationCacheScriptLookupResult::from_raw_objects(make_pair(script, toplevel_sfi), isolate)
     }
 
     /// Eval code only gets cached after a second probe for the
@@ -1102,10 +1091,12 @@ impl CompilationCacheTable {
     ) -> InfoCellPair {
         let empty_result = InfoCellPair::new();
         let isolate = Isolate::Current();
-        src = String::flatten_isolate_string_direct_handle(isolate, src, AllocationType::Young);
+        src = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, src, AllocationType::Young);
         let mut key = EvalCacheKey::new(src, outer_info, language_mode, position);
-        let entry = HashTable::<Self, CompilationCacheShape>::find_entry::<
-            *mut HashTableKey,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
             { CompilationCacheShape::MATCH_NEEDS_HOLE_CHECK },
             CompilationCacheShape,
             CompilationCacheShape,
@@ -1117,9 +1108,11 @@ impl CompilationCacheTable {
         if entry.is_not_found() {
             return empty_result;
         }
-        if !is_fixed_array(HashTable::<Self, CompilationCacheShape>::key_at(
-            table.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
-            entry,
+        if !is_fixed_array(HashTable::key_at::<
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+        >(
+            table.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>, entry
         )) {
             return empty_result;
         }
@@ -1128,16 +1121,8 @@ impl CompilationCacheTable {
             return empty_result;
         }
         const { assert!(CompilationCacheShape::ENTRY_SIZE == 3) };
-        let js_function = search_literals_map(
-            table.deref(),
-            entry,
-            <Tagged<Context>>::from_tagged::<NativeContext>(native_context.deref()),
-        );
-        InfoCellPair::with_isolate(
-            isolate,
-            cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(obj),
-            js_function,
-        )
+        let js_function = search_literals_map(table.deref(), entry, Tagged::from_tagged(native_context.deref()));
+        InfoCellPair::with_isolate(isolate, cast::<SharedFunctionInfo, Object, _, _>(obj), js_function)
     }
 
     /// The RegExp cache contains RegExpData objects.
@@ -1148,8 +1133,10 @@ impl CompilationCacheTable {
     ) -> DirectHandle<Object> {
         let isolate = Isolate::Current();
         let mut key = RegExpKey::new(isolate, src, flags);
-        let entry = HashTable::<Self, CompilationCacheShape>::find_entry::<
-            *mut HashTableKey,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
             { CompilationCacheShape::MATCH_NEEDS_HOLE_CHECK },
             CompilationCacheShape,
             CompilationCacheShape,
@@ -1165,7 +1152,7 @@ impl CompilationCacheTable {
     }
 
     pub unsafe fn ensure_script_table_capacity(isolate: *mut Isolate, cache: Handle<Self>) -> Handle<Self> {
-        if HashTable::<Self, CompilationCacheShape>::has_sufficient_capacity_to_add(
+        if HashTable::has_sufficient_capacity_to_add(
             cache.arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
             1,
         ) {
@@ -1180,27 +1167,30 @@ impl CompilationCacheTable {
             'next: {
                 let entry = InternalIndex::deref(&raw mut begin);
                 let mut key = TaggedObject::new();
-                if !HashTable::<Self, CompilationCacheShape>::to_key::<BaseShape<*mut HashTableKey>>(
-                    cache.arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
-                    entry,
-                    &raw mut key,
+                if !HashTable::to_key::<
+                    { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+                    { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+                    BaseShape<*mut HashTableKey>,
+                >(
+                    cache.arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>, entry, &raw mut key
                 ) {
                     break 'next;
                 }
                 if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
-                    cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(key).arrow()
+                    cast::<WeakFixedArray, Object, _, Tagged<WeakFixedArray>>(key).arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     ScriptCacheKeyIndex::WeakScript as u32,
                 )
                 .base
                 .is_cleared_weak()
                 {
+                    // DCHECK(IsUndefined(cache->primary_value_at(entry)));
                     Self::remove_entry(cache.arrow().arrow(), entry);
                 }
             }
             InternalIndex::inc(&raw mut begin);
         }
-        HashTable::<Self, CompilationCacheShape>::ensure_capacity::<Isolate>(isolate, cache, 1, AllocationType::Young)
+        HashTable::<Self, CompilationCacheShape>::ensure_capacity(isolate, cache, 1, AllocationType::Young)
     }
 
     pub unsafe fn put_script(
@@ -1210,22 +1200,20 @@ impl CompilationCacheTable {
         value: DirectHandle<SharedFunctionInfo>,
         isolate: *mut Isolate,
     ) -> DirectHandle<Self> {
-        src = String::flatten_isolate_string_handle(isolate, src, AllocationType::Young);
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                value.arrow().arrow().arrow(),
-            )),
+        src = String::flatten_isolate::<_, Handle<ConsString>>(isolate, src, AllocationType::Young);
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(value.arrow().arrow().arrow())),
             isolate,
         );
         let mut script_name = MaybeHandle::<Object>::new();
         if is_string(Script::name(script.arrow().arrow().arrow())) {
-            script_name = MaybeHandle::<Object>::from_handle::<Object>(handle::<TaggedObject, Object>(
+            script_name = MaybeHandle::<Object>::from_handle(handle::<Object, TaggedObject>(
                 Script::name(script.arrow().arrow().arrow()),
                 isolate,
             ));
         }
         let host_defined_options =
-            Handle::<FixedArray>::with_object(Script::host_defined_options(script.arrow().arrow().arrow()), isolate);
+            Handle::with_object(Script::host_defined_options(script.arrow().arrow().arrow()), isolate);
         rt::local!(
             key = ScriptCacheKey::construct_with_name(
                 src,
@@ -1233,7 +1221,7 @@ impl CompilationCacheTable {
                 Script::line_offset(script.arrow().arrow().arrow()),
                 Script::column_offset(script.arrow().arrow().arrow()),
                 Script::origin_options(script.arrow().arrow().arrow()),
-                MaybeHandle::<Object>::from_handle::<FixedArray>(host_defined_options),
+                MaybeHandle::<Object>::from_handle(host_defined_options),
                 maybe_wrapped_arguments,
                 isolate
             )
@@ -1243,8 +1231,10 @@ impl CompilationCacheTable {
         // it. This allows an entry whose value is undefined to upgrade to contain a
         // SharedFunctionInfo.
         let mut entry =
-            HashTable::<Self, CompilationCacheShape>::find_entry::<
-                *mut HashTableKey,
+            HashTable::find_entry::<
+                _,
+                { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+                { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
                 { CompilationCacheShape::MATCH_NEEDS_HOLE_CHECK },
                 CompilationCacheShape,
                 CompilationCacheShape,
@@ -1254,7 +1244,10 @@ impl CompilationCacheTable {
         let found_existing = entry.is_found();
         if !found_existing {
             cache = Self::ensure_script_table_capacity(isolate, cache);
-            entry = HashTable::<Self, CompilationCacheShape>::find_insertion_entry(
+            entry = HashTable::find_insertion_entry::<
+                { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+                { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+            >(
                 cache.arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
                 isolate,
                 HashTableKey::hash(key as *const HashTableKey),
@@ -1270,7 +1263,10 @@ impl CompilationCacheTable {
         // 4. A new instance of the script, S2, is compiled and placed into the cache.
         // 5. The merge from step 1 finishes on the main thread, still using S1, and
         //    places S1 into the cache, replacing S2.
-        HashTable::<Self, CompilationCacheShape>::set_key_at(
+        HashTable::set_key_at::<
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+        >(
             cache.arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
             entry,
             k.deref_object(),
@@ -1299,10 +1295,12 @@ impl CompilationCacheTable {
         position: i32,
     ) {
         let isolate = Isolate::Current();
-        src = String::flatten_isolate_string_direct_handle(isolate, src, AllocationType::Young);
+        src = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, src, AllocationType::Young);
         let mut key = EvalCacheKey::new(src, outer_info, language_mode, position);
-        let entry = HashTable::<Self, CompilationCacheShape>::find_entry::<
-            *mut HashTableKey,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
             { CompilationCacheShape::MATCH_NEEDS_HOLE_CHECK },
             CompilationCacheShape,
             CompilationCacheShape,
@@ -1314,9 +1312,11 @@ impl CompilationCacheTable {
         if entry.is_not_found() {
             return;
         }
-        if !is_fixed_array(HashTable::<Self, CompilationCacheShape>::key_at(
-            table.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
-            entry,
+        if !is_fixed_array(HashTable::key_at::<
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+        >(
+            table.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>, entry
         )) {
             return;
         }
@@ -1335,7 +1335,7 @@ impl CompilationCacheTable {
         position: i32,
     ) -> DirectHandle<Self> {
         let isolate = Isolate::Current();
-        src = String::flatten_isolate_string_direct_handle(isolate, src, AllocationType::Young);
+        src = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, src, AllocationType::Young);
         let mut key = EvalCacheKey::new(
             src,
             outer_info,
@@ -1343,19 +1343,25 @@ impl CompilationCacheTable {
             position,
         );
         // Create a dummy entry to mark that this key has already been inserted once.
-        cache = HashTable::<Self, CompilationCacheShape>::ensure_capacity_direct_handle::<Isolate>(
+        cache = HashTable::<Self, CompilationCacheShape>::ensure_capacity_direct_handle(
             isolate,
             cache,
             1,
             AllocationType::Young,
         );
-        let entry = HashTable::<Self, CompilationCacheShape>::find_insertion_entry(
+        let entry = HashTable::find_insertion_entry::<
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+        >(
             cache.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
             isolate,
             HashTableKey::hash(&raw const key.base),
         );
         let k = EvalCacheKey::as_handle(&raw mut key, isolate);
-        HashTable::<Self, CompilationCacheShape>::set_key_at(
+        HashTable::set_key_at::<
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+        >(
             cache.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
             entry,
             k.deref_object(),
@@ -1370,13 +1376,11 @@ impl CompilationCacheTable {
         Self::set_eval_js_functions_value_at(
             cache.arrow().arrow().arrow(),
             entry,
-            <TaggedUnion<Union<TheHole, WeakFixedArray>>>::from_tagged_read_only::<TheHole>(
-                ReadOnlyRoots::from_isolate(isolate).the_hole_value(),
-            ),
+            TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).the_hole_value()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // AddToFeedbackCellsMap may allocate a new sub-array to live in the
-        // entry, but it won't change the cache array. Therefore EntryToIndex
+        // entry, but it won't change the cache array. Therefore entry_to_index
         // and entry remains correct.
         add_to_js_function_map(cache, entry, js_function);
         HashTableBase::element_added(cache.arrow().arrow().arrow() as *mut HashTableBase);
@@ -1391,20 +1395,26 @@ impl CompilationCacheTable {
         value: DirectHandle<RegExpData>,
     ) -> DirectHandle<Self> {
         let key = RegExpKey::new(isolate, src, flags);
-        cache = HashTable::<Self, CompilationCacheShape>::ensure_capacity_direct_handle::<Isolate>(
+        cache = HashTable::<Self, CompilationCacheShape>::ensure_capacity_direct_handle(
             isolate,
             cache,
             1,
             AllocationType::Young,
         );
-        let entry = HashTable::<Self, CompilationCacheShape>::find_insertion_entry(
+        let entry = HashTable::find_insertion_entry::<
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+        >(
             cache.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
             isolate,
             HashTableKey::hash(&raw const key.base),
         );
         // We store the value in the key slot, and compare the search key
         // to the stored value with a custom IsMatch function during lookups.
-        HashTable::<Self, CompilationCacheShape>::set_key_at(
+        HashTable::set_key_at::<
+            { HashTable::<Self, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<Self, CompilationCacheShape>::ELEMENTS_START_INDEX },
+        >(
             cache.arrow().arrow().arrow() as *mut HashTable<Self, CompilationCacheShape>,
             entry,
             TaggedObject::from_tagged_impl(RegExpData::wrapper(value.arrow().arrow().arrow()).base.base),

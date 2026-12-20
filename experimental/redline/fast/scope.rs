@@ -4,6 +4,7 @@
 //
 // From experimental/redline/fast/scope.cc, experimental/redline/fast/scope.h
 
+use std::ptr;
 use crate::experimental::redline::base::log::{redline_warn, string_printf};
 use crate::experimental::redline::copies::lib::algorithm::remove_if_binding;
 use crate::experimental::redline::fast::ast::{
@@ -14,18 +15,17 @@ use crate::experimental::redline::fast::ast::{
     FunctionExpression, Identifier, IfStatement, ImportExpression, LabeledStatement, LogicalExpression,
     MemberExpression, MethodDefinition, NativeCallExpression, NewExpression, Node, NodeKind, ObjectExpression,
     ObjectPattern, PrivateIdentifier, Property, PropertyDefinition, RestElement, ReturnStatement, SequenceExpression,
-    SpreadElement, Statement, StaticBlock, SwitchCase, SwitchStatement, TaggedTemplateExpression, TemplateElement,
-    TemplateLiteral, ThrowStatement, TryStatement, UnaryExpression, UpdateExpression, VariableDeclaration,
-    VariableDeclarator, VariableKind, WhileStatement, WithStatement, YieldExpression, for_each_child, node_kind_name,
-    walk,
+    SpreadElement, Statement, StaticBlock, SwitchStatement, TaggedTemplateExpression, TemplateLiteral, ThrowStatement,
+    TryStatement, UnaryExpression, UpdateExpression, VariableDeclaration, VariableDeclarator, VariableKind,
+    WhileStatement, WithStatement, YieldExpression, for_each_child, node_kind_name, walk,
 };
 use crate::experimental::redline::fast::tree::Tree;
-use crate::include::v8_maybe::{Destroy, New};
+use crate::include::v8_maybe::{Dtor, New};
 use crate::lib::deque::deque;
 use crate::lib::functional::{__policy_storage, function_5};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{allocator, default_delete, make_unique_2, unique_ptr};
-use crate::lib::string::{add, string};
+use crate::lib::string::{add_string_string, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
@@ -157,11 +157,11 @@ impl Binding {
         Self {
             name: string_view::new(),
             kind: BindingKind::Var,
-            scope: std::ptr::null_mut::<Scope>(),
-            identifier: std::ptr::null_mut::<Identifier>(),
-            declaration: std::ptr::null_mut::<Node>(),
-            declarations: vector::<*mut Identifier, allocator<*mut Identifier>>::new(),
-            references: vector::<*mut Identifier, allocator<*mut Identifier>>::new(),
+            scope: ptr::null_mut(),
+            identifier: ptr::null_mut(),
+            declaration: ptr::null_mut(),
+            declarations: vector::new(),
+            references: vector::new(),
             assigned: false,
             has_dynamic_reference: false,
             pinned: false,
@@ -171,13 +171,13 @@ impl Binding {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Identifier, allocator<*mut Identifier>>::destroy(&raw mut (*this).references);
-        vector::<*mut Identifier, allocator<*mut Identifier>>::destroy(&raw mut (*this).declarations);
+        vector::destroy(&raw mut (*this).references);
+        vector::destroy(&raw mut (*this).declarations);
     }
 }
 
 rt::forward!(Binding as New: new() -> Self = Self::new);
-rt::forward!(Binding as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Binding as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Binding {
     #[inline]
@@ -233,10 +233,10 @@ impl Scope {
     pub unsafe fn new() -> Self {
         Self {
             kind: ScopeKind::Block,
-            parent: std::ptr::null_mut::<Self>(),
-            node: std::ptr::null_mut::<Node>(),
-            children: vector::<*mut Self, allocator<*mut Self>>::new(),
-            bindings: vector::<*mut Binding, allocator<*mut Binding>>::new(),
+            parent: ptr::null_mut(),
+            node: ptr::null_mut(),
+            children: vector::new(),
+            bindings: vector::new(),
             by_name: FlatHashMapBinding::new(),
             strict: false,
             is_async: false,
@@ -251,13 +251,13 @@ impl Scope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         FlatHashMapBinding::destroy::<24>(&raw mut (*this).by_name);
-        vector::<*mut Binding, allocator<*mut Binding>>::destroy(&raw mut (*this).bindings);
-        vector::<*mut Self, allocator<*mut Self>>::destroy(&raw mut (*this).children);
+        vector::destroy(&raw mut (*this).bindings);
+        vector::destroy(&raw mut (*this).children);
     }
 }
 
 rt::forward!(Scope as New: new() -> Self = Self::new);
-rt::forward!(Scope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Scope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Scope {
     /// True for scopes that can declare `var`s: script, function (or its
@@ -444,34 +444,25 @@ impl Scope {
             }
             s = (*s).parent;
         }
-        std::ptr::null::<Self>()
+        ptr::null()
     }
 
     pub unsafe fn lookup(this: *const Self, name: string_view) -> *mut Binding {
         let mut s = this;
         while !s.is_null() {
-            let it = raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::find::<
-                string_view,
-                map_slot_type<string_view, *mut Binding>,
-                pair<string_view, *mut Binding>,
-                FlatHashMapPolicyBase,
-                StringHash,
-            >(&raw const (*s).by_name.base.base, &raw const name);
-            if ne_const_iterator::<RawHashSetIteratorStringView>(
+            let it = raw_hash_set_2::find::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
+                &raw const (*s).by_name.base.base,
+                &raw const name,
+            );
+            if ne_const_iterator(
                 &raw const it,
-                &raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::end::<
-                    map_slot_type<string_view, *mut Binding>,
-                >(&raw const (*s).by_name.base.base),
+                &raw_hash_set_2::end::<map_slot_type<string_view, *mut Binding>>(&raw const (*s).by_name.base.base),
             ) {
-                return (*raw_hash_set_const_iterator::<RawHashSetIteratorStringView>::arrow::<
-                    string_view,
-                    *mut Binding,
-                >(&raw const it))
-                .second;
+                return (*raw_hash_set_const_iterator::arrow::<string_view, *mut Binding>(&raw const it)).second;
             }
             s = (*s).parent;
         }
-        std::ptr::null_mut::<Binding>()
+        ptr::null_mut()
     }
 
     pub unsafe fn depth(this: *const Self) -> i32 {
@@ -497,17 +488,11 @@ pub unsafe fn collect_bound_identifiers(
     }
     match (*pattern).kind {
         NodeKind::Identifier => {
-            vector::<*mut Identifier, allocator<*mut Identifier>>::push_back_move(
-                out,
-                Node::cast_mut::<Identifier>(pattern),
-            );
+            vector::push_back(out, Node::cast_mut::<Identifier>(pattern));
         }
         NodeKind::ObjectPattern => {
             let range = &raw mut (*Node::cast_mut::<ObjectPattern>(pattern)).properties;
-            for property in rt::values(
-                vector::<*mut Node, allocator<*mut Node>>::begin_mut(range).__i,
-                vector::<*mut Node, allocator<*mut Node>>::end_mut(range).__i,
-            ) {
+            for property in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 let p = Node::as_mut::<Property, { Property::KIND as u8 }>(property);
                 if !p.is_null() {
                     collect_bound_identifiers((*p).value as *mut Node, out);
@@ -518,10 +503,7 @@ pub unsafe fn collect_bound_identifiers(
         }
         NodeKind::ArrayPattern => {
             let range = &raw mut (*Node::cast_mut::<ArrayPattern>(pattern)).elements;
-            for element in rt::values(
-                vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(range).__i,
-                vector::<*mut Expression, allocator<*mut Expression>>::end_mut(range).__i,
-            ) {
+            for element in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 collect_bound_identifiers(element as *mut Node, out);
             }
         }
@@ -553,9 +535,9 @@ impl ScopeBuilder {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         FlatHashMapStringView::destroy_2(&raw mut (*this).body_function_names);
-        vector::<*mut Identifier, allocator<*mut Identifier>>::destroy(&raw mut (*this).names_function_ids);
-        vector::<AnnexBFunction, allocator<AnnexBFunction>>::destroy(&raw mut (*this).annex_b_functions);
-        vector::<PendingReference, allocator<PendingReference>>::destroy(&raw mut (*this).pending);
+        vector::destroy(&raw mut (*this).names_function_ids);
+        vector::destroy(&raw mut (*this).annex_b_functions);
+        vector::destroy(&raw mut (*this).pending);
     }
 }
 
@@ -603,10 +585,10 @@ impl ScopeBuilder {
     pub unsafe fn new(analysis: *mut ScopeAnalysis) -> Self {
         Self {
             analysis,
-            current: std::ptr::null_mut::<Scope>(),
-            pending: vector::<PendingReference, allocator<PendingReference>>::new(),
-            annex_b_functions: vector::<AnnexBFunction, allocator<AnnexBFunction>>::new(),
-            names_function_ids: vector::<*mut Identifier, allocator<*mut Identifier>>::new(),
+            current: ptr::null_mut(),
+            pending: vector::new(),
+            annex_b_functions: vector::new(),
+            names_function_ids: vector::new(),
             body_function_names: FlatHashMapStringView::new(),
         }
     }
@@ -618,17 +600,16 @@ impl ScopeBuilder {
         (*root).strict = (*program).strict;
         (*(*this).analysis).root = root;
         (*this).current = root;
-        for statement in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut (*program).body).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut (*program).body).__i,
-        ) {
+        for statement in
+            rt::values(vector::begin_mut(&raw mut (*program).body).__i, vector::end_mut(&raw mut (*program).body).__i)
+        {
             Self::visit_statement(this, statement);
         }
         Self::resolve(this);
         Self::pin_annex_b_functions(this);
         for identifier in rt::values(
-            vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(&raw mut (*this).names_function_ids).__i,
-            vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(&raw mut (*this).names_function_ids).__i,
+            vector::begin_mut(&raw mut (*this).names_function_ids).__i,
+            vector::end_mut(&raw mut (*this).names_function_ids).__i,
         ) {
             let binding = ScopeAnalysis::binding_of((*this).analysis, identifier);
             if !binding.is_null() {
@@ -653,7 +634,7 @@ impl ScopeBuilder {
             (*scope).strict = (*(*this).current).strict;
             (*scope).is_async = (*(*this).current).is_async;
             (*scope).is_generator = (*(*this).current).is_generator;
-            vector::<*mut Scope, allocator<*mut Scope>>::push_back_copy(&raw mut (*(*this).current).children, scope);
+            vector::push_back_copy(&raw mut (*(*this).current).children, scope);
         }
         if !node.is_null() {
             ScopeAnalysis::set_scope_of((*this).analysis, node, scope);
@@ -686,28 +667,20 @@ impl ScopeBuilder {
         if matches!(kind, BindingKind::Var) {
             let merged = Self::var_merge_target(this, (*identifier).name, scope);
             if !merged.is_null() {
-                vector::<*mut Identifier, allocator<*mut Identifier>>::push_back_copy(
-                    &raw mut (*merged).declarations,
-                    identifier,
-                );
+                vector::push_back_copy(&raw mut (*merged).declarations, identifier);
                 ScopeAnalysis::set_binding_of((*this).analysis, identifier, merged);
                 Self::pin_catch_parameter_redeclaration(this, merged);
                 return merged;
             }
         }
-        let mut result: *mut Binding = std::ptr::null_mut::<Binding>();
-        let it = raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::find_mut::<
-            string_view,
-            map_slot_type<string_view, *mut Binding>,
-            pair<string_view, *mut Binding>,
-            FlatHashMapPolicyBase,
-            StringHash,
-        >(&raw mut (*scope).by_name.base.base, &raw const (*identifier).name);
-        if ne::<FlatHashMapPolicy<string_view, *mut Binding>, map_slot_type<string_view, *mut Binding>>(
+        let mut result: *mut Binding = ptr::null_mut();
+        let it = raw_hash_set_2::find_mut::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
+            &raw mut (*scope).by_name.base.base,
+            &raw const (*identifier).name,
+        );
+        if ne(
             &raw const it,
-            &raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::end_mut::<
-                map_slot_type<string_view, *mut Binding>,
-            >(&raw mut (*scope).by_name.base.base),
+            &raw_hash_set_2::end_mut::<map_slot_type<string_view, *mut Binding>>(&raw mut (*scope).by_name.base.base),
         ) {
             let existing = (*RawHashSetIteratorStringView::arrow(&raw const it)).second;
             let existing_is_inner_name = matches!((*existing).kind, BindingKind::FunctionName | BindingKind::ClassName);
@@ -715,10 +688,7 @@ impl ScopeBuilder {
                 // Redeclaration (`var x; var x;`, or an early error we tolerate):
                 // one binding, several declaration sites. `var x; function x(){}`
                 // is a function binding (its name is observable).
-                vector::<*mut Identifier, allocator<*mut Identifier>>::push_back_copy(
-                    &raw mut (*existing).declarations,
-                    identifier,
-                );
+                vector::push_back_copy(&raw mut (*existing).declarations, identifier);
                 if matches!(kind, BindingKind::Function) && matches!((*existing).kind, BindingKind::Var) {
                     (*existing).kind = BindingKind::Function;
                 }
@@ -735,13 +705,10 @@ impl ScopeBuilder {
             (*binding).scope = scope;
             (*binding).identifier = identifier;
             (*binding).declaration = declaration;
-            vector::<*mut Identifier, allocator<*mut Identifier>>::push_back_copy(
-                &raw mut (*binding).declarations,
-                identifier,
-            );
+            vector::push_back_copy(&raw mut (*binding).declarations, identifier);
             result = binding;
-            vector::<*mut Binding, allocator<*mut Binding>>::push_back_copy(&raw mut (*scope).bindings, result);
-            *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>>>::index_flat_hash_map_policy_2::<string_view>(&raw mut (*scope).by_name.base, &raw const (*result).name) = result;
+            vector::push_back_copy(&raw mut (*scope).bindings, result);
+            *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>>>::index_flat_hash_map_policy_3::<string_view>(&raw mut (*scope).by_name.base, &raw const (*result).name) = result;
             ScopeAnalysis::set_binding_of((*this).analysis, identifier, result);
         }
         if matches!(kind, BindingKind::Var) {
@@ -762,45 +729,35 @@ impl ScopeBuilder {
         let mut function_scope = var_scope;
         if matches!((*var_scope).kind, ScopeKind::FunctionBody) {
             function_scope = (*var_scope).parent;
-            let it = raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::find_mut::<
-                string_view,
-                map_slot_type<string_view, *mut Binding>,
-                pair<string_view, *mut Binding>,
-                FlatHashMapPolicyBase,
-                StringHash,
-            >(&raw mut (*function_scope).by_name.base.base, &raw const name);
-            if ne::<FlatHashMapPolicy<string_view, *mut Binding>, map_slot_type<string_view, *mut Binding>>(
+            let it = raw_hash_set_2::find_mut::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
+                &raw mut (*function_scope).by_name.base.base,
+                &raw const name,
+            );
+            if ne(
                 &raw const it,
-                &raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::end_mut::<
-                    map_slot_type<string_view, *mut Binding>,
-                >(&raw mut (*function_scope).by_name.base.base),
+                &raw_hash_set_2::end_mut::<map_slot_type<string_view, *mut Binding>>(
+                    &raw mut (*function_scope).by_name.base.base,
+                ),
             ) && matches!(
                 (*(*RawHashSetIteratorStringView::arrow(&raw const it)).second).kind,
                 BindingKind::Parameter
             ) {
                 // Unless a function declaration in the body owns the name: then
                 // the body binding starts out as that function, not the parameter.
-                let names = raw_hash_set_2::<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>::find_mut::<
-                    *mut Scope,
+                let names = raw_hash_set_2::find_mut::<
+                    _,
                     map_slot_type<*mut Scope, FlatHashSetStringView>,
-                    (),
-                    (),
+                    *mut Scope,
+                    pair<*mut Scope, FlatHashSetStringView>,
+                    FlatHashMapPolicyBase,
                     HashEqHash<*mut Scope>,
                 >(&raw mut (*this).body_function_names.base.base, &raw const var_scope);
-                if eq_2::<
-                    FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>,
-                    map_slot_type<*mut Scope, FlatHashSetStringView>,
-                >(
+                if eq_2(
                     &raw const names,
-                    &raw_hash_set_2::<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>::end_mut::<
-                        map_slot_type<*mut Scope, FlatHashSetStringView>,
-                    >(&raw mut (*this).body_function_names.base.base),
-                ) || raw_hash_set_2::<FlatHashSetPolicy<string_view>>::count::<
-                    string_view,
-                    string_view,
-                    FlatHashSetPolicy<string_view>,
-                    StringHash,
-                >(
+                    &raw_hash_set_2::end_mut::<map_slot_type<*mut Scope, FlatHashSetStringView>>(
+                        &raw mut (*this).body_function_names.base.base,
+                    ),
+                ) || raw_hash_set_2::count::<_, (), (), StringHash>(
                     &raw mut (*RawHashSetIteratorScope::arrow(&raw const names)).second
                         as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>,
                     &raw const name,
@@ -811,18 +768,15 @@ impl ScopeBuilder {
             }
         }
         if eq(name, string_view::of(c"arguments")) && matches!((*function_scope).kind, ScopeKind::Function) {
-            let it = raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::find_mut::<
-                string_view,
-                map_slot_type<string_view, *mut Binding>,
-                pair<string_view, *mut Binding>,
-                FlatHashMapPolicyBase,
-                StringHash,
-            >(&raw mut (*function_scope).by_name.base.base, &raw const name);
-            if eq_2::<FlatHashMapPolicy<string_view, *mut Binding>, map_slot_type<string_view, *mut Binding>>(
+            let it = raw_hash_set_2::find_mut::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
+                &raw mut (*function_scope).by_name.base.base,
+                &raw const name,
+            );
+            if eq_2(
                 &raw const it,
-                &raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::end_mut::<
-                    map_slot_type<string_view, *mut Binding>,
-                >(&raw mut (*function_scope).by_name.base.base),
+                &raw_hash_set_2::end_mut::<map_slot_type<string_view, *mut Binding>>(
+                    &raw mut (*function_scope).by_name.base.base,
+                ),
             ) {
                 return Self::implicit_arguments(this, function_scope);
             }
@@ -830,7 +784,7 @@ impl ScopeBuilder {
                 return (*RawHashSetIteratorStringView::arrow(&raw const it)).second;
             }
         }
-        std::ptr::null_mut::<Binding>()
+        ptr::null_mut()
     }
 
     /// Annex B.3.4: `var e` inside `catch (e)` is allowed in sloppy and strict
@@ -844,18 +798,15 @@ impl ScopeBuilder {
                 if !matches!((*s).kind, ScopeKind::Catch) {
                     break 'next;
                 }
-                let it = raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::find_mut::<
-                    string_view,
-                    map_slot_type<string_view, *mut Binding>,
-                    pair<string_view, *mut Binding>,
-                    FlatHashMapPolicyBase,
-                    StringHash,
-                >(&raw mut (*s).by_name.base.base, &raw const (*var_binding).name);
-                if ne::<FlatHashMapPolicy<string_view, *mut Binding>, map_slot_type<string_view, *mut Binding>>(
+                let it = raw_hash_set_2::find_mut::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
+                    &raw mut (*s).by_name.base.base,
+                    &raw const (*var_binding).name,
+                );
+                if ne(
                     &raw const it,
-                    &raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::end_mut::<
-                        map_slot_type<string_view, *mut Binding>,
-                    >(&raw mut (*s).by_name.base.base),
+                    &raw_hash_set_2::end_mut::<map_slot_type<string_view, *mut Binding>>(
+                        &raw mut (*s).by_name.base.base,
+                    ),
                 ) && matches!(
                     (*(*RawHashSetIteratorStringView::arrow(&raw const it)).second).kind,
                     BindingKind::CatchParameter
@@ -873,7 +824,7 @@ impl ScopeBuilder {
         Self::note_name(this, (*identifier).name);
         Self::enter(this, &raw mut (*identifier).base.base);
         ScopeAnalysis::add_flag((*this).analysis, identifier, id_flag::IS_REFERENCE);
-        vector::<PendingReference, allocator<PendingReference>>::push_back_move_4(
+        vector::push_back_move_3(
             &raw mut (*this).pending,
             &mut PendingReference { identifier, scope: (*this).current, is_write },
         );
@@ -886,10 +837,7 @@ impl ScopeBuilder {
         this: *mut Self,
         statements: *const vector<*mut Statement, allocator<*mut Statement>>,
     ) {
-        for statement in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin(statements).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end(statements).__i,
-        ) {
+        for statement in rt::values(vector::begin(statements).__i, vector::end(statements).__i) {
             Self::visit_statement(this, statement);
         }
     }
@@ -928,7 +876,7 @@ impl ScopeBuilder {
             NodeKind::WithStatement => {
                 let s = Node::cast_mut::<WithStatement>(statement as *mut Node);
                 Self::visit_expression(this, (*s).object);
-                let scope = Self::new_scope(this, ScopeKind::With, &raw mut (*s).base.base);
+                let scope = Self::new_scope(this, ScopeKind::With, s as *mut Node);
                 let _guard = rt::scoped(ScopeGuard::new(this, scope));
                 Self::visit_statement(this, (*s).body);
             }
@@ -967,12 +915,11 @@ impl ScopeBuilder {
             NodeKind::SwitchStatement => {
                 let s = Node::cast_mut::<SwitchStatement>(statement as *mut Node);
                 Self::visit_expression(this, (*s).discriminant);
-                let scope = Self::new_scope(this, ScopeKind::Block, &raw mut (*s).base.base);
+                let scope = Self::new_scope(this, ScopeKind::Block, s as *mut Node);
                 let _guard = rt::scoped(ScopeGuard::new(this, scope));
-                for switch_case in rt::values(
-                    vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::begin_mut(&raw mut (*s).cases).__i,
-                    vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::end_mut(&raw mut (*s).cases).__i,
-                ) {
+                for switch_case in
+                    rt::values(vector::begin_mut(&raw mut (*s).cases).__i, vector::end_mut(&raw mut (*s).cases).__i)
+                {
                     Self::enter(this, switch_case as *mut Node);
                     Self::visit_expression(this, (*switch_case).test);
                     Self::visit_statements(this, &raw const (*switch_case).consequent);
@@ -1011,7 +958,7 @@ impl ScopeBuilder {
             NodeKind::ForStatement => {
                 let s = Node::cast_mut::<ForStatement>(statement as *mut Node);
                 let scope: *mut Scope = if Self::has_lexical_declaration((*s).init) {
-                    Self::new_scope(this, ScopeKind::Block, &raw mut (*s).base.base)
+                    Self::new_scope(this, ScopeKind::Block, s as *mut Node)
                 } else {
                     (*this).current
                 };
@@ -1057,7 +1004,7 @@ impl ScopeBuilder {
                         && !(*rt::base_after::<Statement, _, FunctionData>(fn_)).is_generator
                     {
                         (*binding).pinned = true;
-                        vector::<AnnexBFunction, allocator<AnnexBFunction>>::push_back_move_4(
+                        vector::push_back_move_3(
                             &raw mut (*this).annex_b_functions,
                             &mut AnnexBFunction {
                                 var_scope: Scope::var_scope_mut((*this).current),
@@ -1068,11 +1015,7 @@ impl ScopeBuilder {
                 }
                 Self::visit_function(
                     this,
-                    if fn_.is_null() {
-                        std::ptr::null_mut::<FunctionData>()
-                    } else {
-                        rt::base_after::<Statement, _, _>(fn_)
-                    },
+                    if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Statement, _, _>(fn_) },
                     fn_ as *mut Node,
                     /* is_arrow= */ false,
                     /* is_expression= */ false,
@@ -1083,20 +1026,20 @@ impl ScopeBuilder {
             }
             NodeKind::ClassDeclaration => {
                 let cls = Node::cast_mut::<ClassDeclaration>(statement as *mut Node);
-                if !(*cls).base_class_data.name.is_null() {
+                if !(*rt::base_after::<Statement, _, ClassData>(cls)).name.is_null() {
                     Self::declare(
                         this,
-                        (*cls).base_class_data.name,
+                        (*rt::base_after::<Statement, _, ClassData>(cls)).name,
                         BindingKind::Class,
-                        &raw mut (*cls).base_statement.base,
+                        cls as *mut Node,
                         (*this).current,
                     );
-                    Self::enter(this, &raw mut (*(*cls).base_class_data.name).base.base);
+                    Self::enter(this, &raw mut (*(*rt::base_after::<Statement, _, ClassData>(cls)).name).base.base);
                 }
                 Self::visit_class(
                     this,
-                    if cls.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*cls).base_class_data },
-                    &raw mut (*cls).base_statement.base,
+                    if cls.is_null() { ptr::null_mut() } else { rt::base_after::<Statement, _, _>(cls) },
+                    cls as *mut Node,
                     /* is_expression= */ false,
                 );
             }
@@ -1113,7 +1056,7 @@ impl ScopeBuilder {
     #[inline]
     pub unsafe fn has_lexical_declaration(node: *mut Node) -> bool {
         let declaration: *mut VariableDeclaration = if node.is_null() {
-            std::ptr::null_mut::<VariableDeclaration>()
+            ptr::null_mut()
         } else {
             Node::as_mut::<VariableDeclaration, { VariableDeclaration::KIND as u8 }>(node)
         };
@@ -1155,14 +1098,8 @@ impl ScopeBuilder {
             VariableKind::AwaitUsing => BindingKind::AwaitUsing,
         };
         for declarator in rt::values(
-            vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::begin_mut(
-                &raw mut (*declaration).declarations,
-            )
-            .__i,
-            vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::end_mut(
-                &raw mut (*declaration).declarations,
-            )
-            .__i,
+            vector::begin_mut(&raw mut (*declaration).declarations).__i,
+            vector::end_mut(&raw mut (*declaration).declarations).__i,
         ) {
             Self::enter(this, declarator as *mut Node);
             Self::visit_binding_pattern(this, (*declarator).target as *mut Node, kind, declarator as *mut Node);
@@ -1202,10 +1139,7 @@ impl ScopeBuilder {
         if !Self::is_anonymous_function_definition(value) {
             return;
         }
-        vector::<*mut Identifier, allocator<*mut Identifier>>::push_back_move(
-            &raw mut (*this).names_function_ids,
-            Node::cast_mut::<Identifier>(target),
-        );
+        vector::push_back(&raw mut (*this).names_function_ids, Node::cast_mut::<Identifier>(target));
     }
 
     /// Declares the identifiers of a binding pattern; default values and
@@ -1232,10 +1166,7 @@ impl ScopeBuilder {
             }
             NodeKind::ObjectPattern => {
                 let range = &raw mut (*Node::cast_mut::<ObjectPattern>(pattern)).properties;
-                for property in rt::values(
-                    vector::<*mut Node, allocator<*mut Node>>::begin_mut(range).__i,
-                    vector::<*mut Node, allocator<*mut Node>>::end_mut(range).__i,
-                ) {
+                for property in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     Self::enter(this, property);
                     let p = Node::as_mut::<Property, { Property::KIND as u8 }>(property);
                     if !p.is_null() {
@@ -1248,10 +1179,7 @@ impl ScopeBuilder {
             }
             NodeKind::ArrayPattern => {
                 let range = &raw mut (*Node::cast_mut::<ArrayPattern>(pattern)).elements;
-                for element in rt::values(
-                    vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(range).__i,
-                    vector::<*mut Expression, allocator<*mut Expression>>::end_mut(range).__i,
-                ) {
+                for element in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     Self::visit_binding_pattern(this, element as *mut Node, kind, declaration);
                 }
             }
@@ -1304,10 +1232,7 @@ impl ScopeBuilder {
         this: *mut Self,
         expressions: *const vector<*mut Expression, allocator<*mut Expression>>,
     ) {
-        for expression in rt::values(
-            vector::<*mut Expression, allocator<*mut Expression>>::begin(expressions).__i,
-            vector::<*mut Expression, allocator<*mut Expression>>::end(expressions).__i,
-        ) {
+        for expression in rt::values(vector::begin(expressions).__i, vector::end(expressions).__i) {
             Self::visit_expression(this, expression);
         }
     }
@@ -1326,10 +1251,7 @@ impl ScopeBuilder {
             }
             NodeKind::ObjectPattern => {
                 let range = &raw mut (*Node::cast_mut::<ObjectPattern>(target as *mut Node)).properties;
-                for property in rt::values(
-                    vector::<*mut Node, allocator<*mut Node>>::begin_mut(range).__i,
-                    vector::<*mut Node, allocator<*mut Node>>::end_mut(range).__i,
-                ) {
+                for property in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     Self::enter(this, property);
                     let p = Node::as_mut::<Property, { Property::KIND as u8 }>(property);
                     if !p.is_null() {
@@ -1342,10 +1264,7 @@ impl ScopeBuilder {
             }
             NodeKind::ArrayPattern => {
                 let range = &raw mut (*Node::cast_mut::<ArrayPattern>(target as *mut Node)).elements;
-                for element in rt::values(
-                    vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(range).__i,
-                    vector::<*mut Expression, allocator<*mut Expression>>::end_mut(range).__i,
-                ) {
+                for element in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     Self::visit_assignment_target(this, element);
                 }
             }
@@ -1391,10 +1310,7 @@ impl ScopeBuilder {
             }
             NodeKind::ObjectExpression => {
                 let range = &raw mut (*Node::cast_mut::<ObjectExpression>(e as *mut Node)).properties;
-                for property in rt::values(
-                    vector::<*mut Node, allocator<*mut Node>>::begin_mut(range).__i,
-                    vector::<*mut Node, allocator<*mut Node>>::end_mut(range).__i,
-                ) {
+                for property in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     Self::enter(this, property);
                     let p = Node::as_mut::<Property, { Property::KIND as u8 }>(property);
                     if !p.is_null() {
@@ -1409,11 +1325,7 @@ impl ScopeBuilder {
                 let p_ = Node::cast_mut::<FunctionExpression>(e as *mut Node);
                 Self::visit_function(
                     this,
-                    if p_.is_null() {
-                        std::ptr::null_mut::<FunctionData>()
-                    } else {
-                        rt::base_after::<Expression, _, _>(p_)
-                    },
+                    if p_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(p_) },
                     e as *mut Node,
                     /* is_arrow= */ false,
                     /* is_expression= */ true,
@@ -1423,11 +1335,7 @@ impl ScopeBuilder {
                 let p_ = Node::cast_mut::<ArrowFunctionExpression>(e as *mut Node);
                 Self::visit_function(
                     this,
-                    if p_.is_null() {
-                        std::ptr::null_mut::<FunctionData>()
-                    } else {
-                        rt::base_after::<Expression, _, _>(p_)
-                    },
+                    if p_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(p_) },
                     e as *mut Node,
                     /* is_arrow= */ true,
                     /* is_expression= */ true,
@@ -1437,11 +1345,7 @@ impl ScopeBuilder {
                 let p_ = Node::cast_mut::<ClassExpression>(e as *mut Node);
                 Self::visit_class(
                     this,
-                    if p_.is_null() {
-                        std::ptr::null_mut::<ClassData>()
-                    } else {
-                        rt::base_after::<Expression, _, _>(p_)
-                    },
+                    if p_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(p_) },
                     e as *mut Node,
                     /* is_expression= */ true,
                 );
@@ -1514,11 +1418,9 @@ impl ScopeBuilder {
             }
             NodeKind::TemplateLiteral => {
                 let t = Node::cast_mut::<TemplateLiteral>(e as *mut Node);
-                for quasi in rt::values(
-                    vector::<*mut TemplateElement, allocator<*mut TemplateElement>>::begin_mut(&raw mut (*t).quasis)
-                        .__i,
-                    vector::<*mut TemplateElement, allocator<*mut TemplateElement>>::end_mut(&raw mut (*t).quasis).__i,
-                ) {
+                for quasi in
+                    rt::values(vector::begin_mut(&raw mut (*t).quasis).__i, vector::end_mut(&raw mut (*t).quasis).__i)
+                {
                     Self::enter(this, quasi as *mut Node);
                 }
                 Self::visit_expressions(this, &raw const (*t).expressions);
@@ -1563,9 +1465,9 @@ impl ScopeBuilder {
 
     #[inline]
     pub unsafe fn has_simple_parameters(fn_: *const FunctionData) -> bool {
-        let mut begin = vector::<*mut Expression, allocator<*mut Expression>>::begin(&raw const (*fn_).params);
-        let end = vector::<*mut Expression, allocator<*mut Expression>>::end(&raw const (*fn_).params);
-        while !eq_wrap_iter_wrap_iter::<*mut Expression>(begin, end) {
+        let mut begin = vector::begin(&raw const (*fn_).params);
+        let end = vector::end(&raw const (*fn_).params);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let param = *begin.deref() as *const Expression;
             if param.is_null() || !matches!((*param).base.kind, NodeKind::Identifier) {
                 return false;
@@ -1592,10 +1494,9 @@ impl ScopeBuilder {
             Self::declare(this, (*fn_).name, BindingKind::FunctionName, node, scope);
             Self::enter(this, &raw mut (*(*fn_).name).base.base);
         }
-        for param in rt::values(
-            vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(&raw mut (*fn_).params).__i,
-            vector::<*mut Expression, allocator<*mut Expression>>::end_mut(&raw mut (*fn_).params).__i,
-        ) {
+        for param in
+            rt::values(vector::begin_mut(&raw mut (*fn_).params).__i, vector::end_mut(&raw mut (*fn_).params).__i)
+        {
             Self::visit_binding_pattern(this, param as *mut Node, BindingKind::Parameter, node);
         }
         if (*fn_).body.is_null() {
@@ -1608,14 +1509,24 @@ impl ScopeBuilder {
             let body_scope = Self::new_scope(this, ScopeKind::FunctionBody, &raw mut (*(*fn_).body).base.base);
             let _body_guard = rt::scoped(ScopeGuard::new(this, body_scope));
             for statement in rt::values(
-                vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut (*(*fn_).body).body).__i,
-                vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut (*(*fn_).body).body).__i,
+                vector::begin_mut(&raw mut (*(*fn_).body).body).__i,
+                vector::end_mut(&raw mut (*(*fn_).body).body).__i,
             ) {
                 let declaration =
                     Node::as_mut::<FunctionDeclaration, { FunctionDeclaration::KIND as u8 }>(statement as *mut Node);
                 if !declaration.is_null() {
                     if !(*rt::base_after::<Statement, _, FunctionData>(declaration)).name.is_null() {
-                        raw_hash_set_2::<FlatHashSetPolicy<string_view>>::insert(raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>>::index_flat_hash_map_policy::<*mut Scope, FlatHashSetStringView, RawHashSetIteratorScope, ()>(&raw mut (*this).body_function_names.base, &raw const body_scope) as *mut raw_hash_set_2<FlatHashSetPolicy<string_view>>, (*(*rt::base_after::<Statement, _, FunctionData>(declaration)).name).name);
+                        raw_hash_set_2::<FlatHashSetPolicy<string_view>>::insert(
+                            raw_hash_map::index_flat_hash_map_policy_2::<
+                                _,
+                                FlatHashSetStringView,
+                                RawHashSetIteratorScope,
+                                (),
+                            >(
+                                &raw mut (*this).body_function_names.base, &raw const body_scope
+                            ) as *mut raw_hash_set_2<FlatHashSetPolicy<string_view>>,
+                            (*(*rt::base_after::<Statement, _, FunctionData>(declaration)).name).name,
+                        );
                     }
                 }
             }
@@ -1640,8 +1551,8 @@ impl ScopeBuilder {
         }
         Self::enter(this, (*cls).body as *mut Node);
         for member in rt::values(
-            vector::<*mut Node, allocator<*mut Node>>::begin_mut(&raw mut (*(*cls).body).members).__i,
-            vector::<*mut Node, allocator<*mut Node>>::end_mut(&raw mut (*(*cls).body).members).__i,
+            vector::begin_mut(&raw mut (*(*cls).body).members).__i,
+            vector::end_mut(&raw mut (*(*cls).body).members).__i,
         ) {
             Self::enter(this, member);
             match (*member).kind {
@@ -1652,7 +1563,7 @@ impl ScopeBuilder {
                         Self::visit_function(
                             this,
                             if (*m).value.is_null() {
-                                std::ptr::null_mut::<FunctionData>()
+                                ptr::null_mut()
                             } else {
                                 rt::base_after::<Expression, _, _>((*m).value)
                             },
@@ -1686,29 +1597,25 @@ impl ScopeBuilder {
 
     #[inline]
     pub unsafe fn resolve(this: *mut Self) {
-        for reference in rt::each(
-            vector::<PendingReference, allocator<PendingReference>>::begin_mut(&raw mut (*this).pending).__i,
-            vector::<PendingReference, allocator<PendingReference>>::end_mut(&raw mut (*this).pending).__i,
-        ) {
-            let mut binding: *mut Binding = std::ptr::null_mut::<Binding>();
+        for reference in
+            rt::each(vector::begin_mut(&raw mut (*this).pending).__i, vector::end_mut(&raw mut (*this).pending).__i)
+        {
+            let mut binding: *mut Binding = ptr::null_mut();
             let mut dynamic = false;
             let mut s = (*reference).scope;
             while !s.is_null() {
                 if matches!((*s).kind, ScopeKind::With) || (*s).has_direct_eval {
                     dynamic = true;
                 }
-                let it = raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::find_mut::<
-                    string_view,
-                    map_slot_type<string_view, *mut Binding>,
-                    pair<string_view, *mut Binding>,
-                    FlatHashMapPolicyBase,
-                    StringHash,
-                >(&raw mut (*s).by_name.base.base, &raw const (*(*reference).identifier).name);
-                if ne::<FlatHashMapPolicy<string_view, *mut Binding>, map_slot_type<string_view, *mut Binding>>(
+                let it = raw_hash_set_2::find_mut::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
+                    &raw mut (*s).by_name.base.base,
+                    &raw const (*(*reference).identifier).name,
+                );
+                if ne(
                     &raw const it,
-                    &raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::end_mut::<
-                        map_slot_type<string_view, *mut Binding>,
-                    >(&raw mut (*s).by_name.base.base),
+                    &raw_hash_set_2::end_mut::<map_slot_type<string_view, *mut Binding>>(
+                        &raw mut (*s).by_name.base.base,
+                    ),
                 ) {
                     binding = (*RawHashSetIteratorStringView::arrow(&raw const it)).second;
                     break;
@@ -1722,17 +1629,11 @@ impl ScopeBuilder {
                 s = (*s).parent;
             }
             if binding.is_null() {
-                vector::<*mut Identifier, allocator<*mut Identifier>>::push_back_copy(
-                    &raw mut (*(*this).analysis).unresolved,
-                    (*reference).identifier,
-                );
+                vector::push_back_copy(&raw mut (*(*this).analysis).unresolved, (*reference).identifier);
                 continue;
             }
             ScopeAnalysis::set_binding_of((*this).analysis, (*reference).identifier, binding);
-            vector::<*mut Identifier, allocator<*mut Identifier>>::push_back_copy(
-                &raw mut (*binding).references,
-                (*reference).identifier,
-            );
+            vector::push_back_copy(&raw mut (*binding).references, (*reference).identifier);
             if (*reference).is_write {
                 (*binding).assigned = true;
             }
@@ -1748,8 +1649,8 @@ impl ScopeBuilder {
         (*binding).name = string_view::of(c"arguments");
         (*binding).kind = BindingKind::Implicit;
         (*binding).scope = scope;
-        vector::<*mut Binding, allocator<*mut Binding>>::push_back_copy(&raw mut (*scope).bindings, binding);
-        *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>>>::index_flat_hash_map_policy_2::<
+        vector::push_back_copy(&raw mut (*scope).bindings, binding);
+        *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>>>::index_flat_hash_map_policy_3::<
             string_view,
         >(&raw mut (*scope).by_name.base, &raw const (*binding).name) = binding;
         binding
@@ -1762,12 +1663,12 @@ impl ScopeBuilder {
     #[inline]
     pub unsafe fn pin_annex_b_functions(this: *mut Self) {
         for fn_ in rt::each(
-            vector::<AnnexBFunction, allocator<AnnexBFunction>>::begin_mut(&raw mut (*this).annex_b_functions).__i,
-            vector::<AnnexBFunction, allocator<AnnexBFunction>>::end_mut(&raw mut (*this).annex_b_functions).__i,
+            vector::begin_mut(&raw mut (*this).annex_b_functions).__i,
+            vector::end_mut(&raw mut (*this).annex_b_functions).__i,
         ) {
             for binding in rt::values(
-                vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(&raw mut (*(*this).analysis).bindings).__i,
-                vector::<*mut Binding, allocator<*mut Binding>>::end_mut(&raw mut (*(*this).analysis).bindings).__i,
+                vector::begin_mut(&raw mut (*(*this).analysis).bindings).__i,
+                vector::end_mut(&raw mut (*(*this).analysis).bindings).__i,
             ) {
                 if !eq((*binding).name, (*fn_).name) {
                     continue;
@@ -1804,8 +1705,8 @@ impl ScopeBuilder {
     pub unsafe fn propagate_dynamic(scope: *mut Scope) -> bool {
         let mut dynamic = matches!((*scope).kind, ScopeKind::With) || (*scope).has_direct_eval;
         for child in rt::values(
-            vector::<*mut Scope, allocator<*mut Scope>>::begin_mut(&raw mut (*scope).children).__i,
-            vector::<*mut Scope, allocator<*mut Scope>>::end_mut(&raw mut (*scope).children).__i,
+            vector::begin_mut(&raw mut (*scope).children).__i,
+            vector::end_mut(&raw mut (*scope).children).__i,
         ) {
             if Self::propagate_dynamic(child) {
                 dynamic = true;
@@ -1825,15 +1726,15 @@ impl ScopeAnalysis {
     // ---------------------------------------------------------------------------
 
     pub unsafe fn construct(this: *mut Self) {
-        (*this).root = std::ptr::null_mut::<Scope>();
-        (*this).scope_storage = deque::<Scope>::new();
-        (*this).binding_storage = deque::<Binding>::new();
-        (*this).scopes = vector::<*mut Scope, allocator<*mut Scope>>::new();
-        (*this).bindings = vector::<*mut Binding, allocator<*mut Binding>>::new();
-        (*this).scope_of = vector::<*mut Scope, allocator<*mut Scope>>::new();
-        (*this).binding_of = vector::<*mut Binding, allocator<*mut Binding>>::new();
-        (*this).id_flags = vector::<u8, allocator<u8>>::new();
-        (*this).unresolved = vector::<*mut Identifier, allocator<*mut Identifier>>::new();
+        (*this).root = ptr::null_mut();
+        (*this).scope_storage = deque::new();
+        (*this).binding_storage = deque::new();
+        (*this).scopes = vector::new();
+        (*this).bindings = vector::new();
+        (*this).scope_of = vector::new();
+        (*this).binding_of = vector::new();
+        (*this).id_flags = vector::new();
+        (*this).unresolved = vector::new();
         (*this).all_names = FlatHashSetStringView::new_2();
     }
 }
@@ -1843,18 +1744,18 @@ rt::forward!(ScopeAnalysis as Construct: construct(this: *mut Self) = Self::cons
 impl ScopeAnalysis {
     pub unsafe fn destroy(this: *mut Self) {
         FlatHashSetStringView::destroy_2::<16>(&raw mut (*this).all_names);
-        vector::<*mut Identifier, allocator<*mut Identifier>>::destroy(&raw mut (*this).unresolved);
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).id_flags);
-        vector::<*mut Binding, allocator<*mut Binding>>::destroy(&raw mut (*this).binding_of);
-        vector::<*mut Scope, allocator<*mut Scope>>::destroy(&raw mut (*this).scope_of);
-        vector::<*mut Binding, allocator<*mut Binding>>::destroy(&raw mut (*this).bindings);
-        vector::<*mut Scope, allocator<*mut Scope>>::destroy(&raw mut (*this).scopes);
-        deque::<Binding>::destroy_2::<4, 4>(&raw mut (*this).binding_storage);
-        deque::<Scope>::destroy_2::<4, 4>(&raw mut (*this).scope_storage);
+        vector::destroy(&raw mut (*this).unresolved);
+        vector::destroy(&raw mut (*this).id_flags);
+        vector::destroy(&raw mut (*this).binding_of);
+        vector::destroy(&raw mut (*this).scope_of);
+        vector::destroy(&raw mut (*this).bindings);
+        vector::destroy(&raw mut (*this).scopes);
+        deque::destroy_2::<4, 4>(&raw mut (*this).binding_storage);
+        deque::destroy_2::<4, 4>(&raw mut (*this).scope_storage);
     }
 }
 
-rt::forward!(ScopeAnalysis as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ScopeAnalysis as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ScopeAnalysis {
     /// Analyzes the whole tree.
@@ -1862,17 +1763,9 @@ impl ScopeAnalysis {
         let mut analysis = make_unique_2::<Self>();
         let _analysis = rt::guard(&raw mut analysis);
         let ids = Tree::id_limit(tree) as usize;
-        vector::<*mut Scope, allocator<*mut Scope>>::assign_usize_usize(
-            &raw mut (*analysis.arrow()).scope_of,
-            ids,
-            &std::ptr::null_mut::<Scope>(),
-        );
-        vector::<*mut Binding, allocator<*mut Binding>>::assign_usize_usize(
-            &raw mut (*analysis.arrow()).binding_of,
-            ids,
-            &std::ptr::null_mut::<Binding>(),
-        );
-        vector::<u8, allocator<u8>>::assign_usize(&raw mut (*analysis.arrow()).id_flags, ids, &0);
+        vector::assign_usize(&raw mut (*analysis.arrow()).scope_of, ids, &ptr::null_mut::<Scope>());
+        vector::assign_usize(&raw mut (*analysis.arrow()).binding_of, ids, &ptr::null_mut::<Binding>());
+        vector::assign_usize(&raw mut (*analysis.arrow()).id_flags, ids, &0);
         rt::scoped!(ScopeBuilder, builder = ScopeBuilder::new(analysis.get()));
         ScopeBuilder::build(&raw mut builder, tree);
         core::mem::forget(_analysis);
@@ -1883,14 +1776,14 @@ impl ScopeAnalysis {
     /// The tables are sized for the tree at Analyze() time; a node with a larger
     /// id was created afterwards (not a legal input, but keep the lookups total).
     pub unsafe fn set_scope_of(this: *mut Self, node: *const Node, scope: *mut Scope) {
-        if (*node).id as usize >= vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const (*this).scope_of) {
-            vector::<*mut Scope, allocator<*mut Scope>>::resize_with_x(
+        if (*node).id as usize >= vector::size(&raw const (*this).scope_of) {
+            vector::resize_with_value(
                 &raw mut (*this).scope_of,
                 (*node).id.wrapping_add(1) as usize,
-                &std::ptr::null_mut::<Scope>(),
+                &ptr::null_mut::<Scope>(),
             );
         }
-        *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut (*this).scope_of, (*node).id as usize) = scope;
+        *vector::index_mut(&raw mut (*this).scope_of, (*node).id as usize) = scope;
     }
 
     pub unsafe fn set_scope_if_unset(this: *mut Self, node: *const Node, scope: *mut Scope) {
@@ -1900,79 +1793,60 @@ impl ScopeAnalysis {
     }
 
     pub unsafe fn set_binding_of(this: *mut Self, identifier: *const Identifier, binding: *mut Binding) {
-        if (*identifier).base.base.id as usize
-            >= vector::<*mut Binding, allocator<*mut Binding>>::size(&raw const (*this).binding_of)
-        {
-            vector::<*mut Binding, allocator<*mut Binding>>::resize_with_x(
+        if (*identifier).base.base.id as usize >= vector::size(&raw const (*this).binding_of) {
+            vector::resize_with_value(
                 &raw mut (*this).binding_of,
                 (*identifier).base.base.id.wrapping_add(1) as usize,
-                &std::ptr::null_mut::<Binding>(),
+                &ptr::null_mut::<Binding>(),
             );
         }
-        *vector::<*mut Binding, allocator<*mut Binding>>::index_mut(
-            &raw mut (*this).binding_of,
-            (*identifier).base.base.id as usize,
-        ) = binding;
+        *vector::index_mut(&raw mut (*this).binding_of, (*identifier).base.base.id as usize) = binding;
     }
 
     pub unsafe fn add_flag(this: *mut Self, identifier: *const Identifier, flag: IdFlag) {
-        if (*identifier).base.base.id as usize >= vector::<u8, allocator<u8>>::size(&raw const (*this).id_flags) {
-            vector::<u8, allocator<u8>>::resize_with_x_u8(
+        if (*identifier).base.base.id as usize >= vector::size(&raw const (*this).id_flags) {
+            vector::resize_with_value(
                 &raw mut (*this).id_flags,
                 (*identifier).base.base.id.wrapping_add(1) as usize,
                 &0,
             );
         }
-        *vector::<u8, allocator<u8>>::index_mut(&raw mut (*this).id_flags, (*identifier).base.base.id as usize) =
-            *vector::<u8, allocator<u8>>::index_mut(&raw mut (*this).id_flags, (*identifier).base.base.id as usize)
-                | flag;
+        *vector::index_mut(&raw mut (*this).id_flags, (*identifier).base.base.id as usize) =
+            *vector::index_mut(&raw mut (*this).id_flags, (*identifier).base.base.id as usize) | flag;
     }
 
     pub unsafe fn has_flag(this: *const Self, identifier: *const Identifier, flag: IdFlag) -> bool {
-        ((*identifier).base.base.id as usize) < vector::<u8, allocator<u8>>::size(&raw const (*this).id_flags)
-            && (*vector::<u8, allocator<u8>>::index(&raw const (*this).id_flags, (*identifier).base.base.id as usize)
-                & flag)
-                != 0
+        ((*identifier).base.base.id as usize) < vector::size(&raw const (*this).id_flags)
+            && (*vector::index(&raw const (*this).id_flags, (*identifier).base.base.id as usize) & flag) != 0
     }
 
     pub unsafe fn new_scope(this: *mut Self) -> *mut Scope {
-        vector::<*mut Scope, allocator<*mut Scope>>::push_back_move(
-            &raw mut (*this).scopes,
-            deque::<Scope>::emplace_back::<4>(&raw mut (*this).scope_storage),
-        );
-        *vector::<*mut Scope, allocator<*mut Scope>>::back_mut(&raw mut (*this).scopes)
+        vector::push_back(&raw mut (*this).scopes, deque::emplace_back::<4>(&raw mut (*this).scope_storage));
+        *vector::back_mut(&raw mut (*this).scopes)
     }
 
     pub unsafe fn new_binding(this: *mut Self) -> *mut Binding {
-        vector::<*mut Binding, allocator<*mut Binding>>::push_back_move(
-            &raw mut (*this).bindings,
-            deque::<Binding>::emplace_back::<4>(&raw mut (*this).binding_storage),
-        );
-        *vector::<*mut Binding, allocator<*mut Binding>>::back_mut(&raw mut (*this).bindings)
+        vector::push_back(&raw mut (*this).bindings, deque::emplace_back::<4>(&raw mut (*this).binding_storage));
+        *vector::back_mut(&raw mut (*this).bindings)
     }
 
     /// The innermost scope that contains `node` (for scope-introducing nodes:
     /// the scope they introduce). nullptr for nodes not in the analyzed tree.
     pub unsafe fn scope_of(this: *const Self, node: *const Node) -> *mut Scope {
-        if ((*node).id as usize) < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const (*this).scope_of) {
-            *vector::<*mut Scope, allocator<*mut Scope>>::index(&raw const (*this).scope_of, (*node).id as usize)
+        if ((*node).id as usize) < vector::size(&raw const (*this).scope_of) {
+            *vector::index(&raw const (*this).scope_of, (*node).id as usize)
         } else {
-            std::ptr::null_mut::<Scope>()
+            ptr::null_mut()
         }
     }
 
     /// The binding a reference resolves to, or nullptr for globals and for
     /// identifiers that are not references (property names, labels, ...).
     pub unsafe fn binding_of(this: *const Self, identifier: *const Identifier) -> *mut Binding {
-        if ((*identifier).base.base.id as usize)
-            < vector::<*mut Binding, allocator<*mut Binding>>::size(&raw const (*this).binding_of)
-        {
-            *vector::<*mut Binding, allocator<*mut Binding>>::index(
-                &raw const (*this).binding_of,
-                (*identifier).base.base.id as usize,
-            )
+        if ((*identifier).base.base.id as usize) < vector::size(&raw const (*this).binding_of) {
+            *vector::index(&raw const (*this).binding_of, (*identifier).base.base.id as usize)
         } else {
-            std::ptr::null_mut::<Binding>()
+            ptr::null_mut()
         }
     }
 
@@ -1994,38 +1868,28 @@ impl ScopeAnalysis {
         position: i32,
         initialized_only: bool,
     ) {
-        *ret = vector::<*mut Binding, allocator<*mut Binding>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
         rt::scoped!(FlatHashSetStringView, seen = FlatHashSetStringView::new_2());
         let mut s = scope;
         while !s.is_null() {
-            for binding in rt::values(
-                vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(&raw mut (*s).bindings).__i,
-                vector::<*mut Binding, allocator<*mut Binding>>::end_mut(&raw mut (*s).bindings).__i,
-            ) {
-                if raw_hash_set_2::<FlatHashSetPolicy<string_view>>::count::<
-                    string_view,
-                    string_view,
-                    FlatHashSetPolicy<string_view>,
-                    StringHash,
-                >(&raw const seen.base, &raw const (*binding).name)
-                    != 0
+            for binding in
+                rt::values(vector::begin_mut(&raw mut (*s).bindings).__i, vector::end_mut(&raw mut (*s).bindings).__i)
+            {
+                if raw_hash_set_2::count::<_, (), (), StringHash>(&raw const seen.base, &raw const (*binding).name) != 0
                 {
                     continue;
                 }
                 // Hidden inner names (shadowed function expression names).
-                let it = raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::find_mut::<
-                    string_view,
-                    map_slot_type<string_view, *mut Binding>,
-                    pair<string_view, *mut Binding>,
-                    FlatHashMapPolicyBase,
-                    StringHash,
-                >(&raw mut (*s).by_name.base.base, &raw const (*binding).name);
-                if eq_2::<FlatHashMapPolicy<string_view, *mut Binding>, map_slot_type<string_view, *mut Binding>>(
+                let it = raw_hash_set_2::find_mut::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
+                    &raw mut (*s).by_name.base.base,
+                    &raw const (*binding).name,
+                );
+                if eq_2(
                     &raw const it,
-                    &raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::end_mut::<
-                        map_slot_type<string_view, *mut Binding>,
-                    >(&raw mut (*s).by_name.base.base),
+                    &raw_hash_set_2::end_mut::<map_slot_type<string_view, *mut Binding>>(
+                        &raw mut (*s).by_name.base.base,
+                    ),
                 ) || (*RawHashSetIteratorStringView::arrow(&raw const it)).second != binding
                 {
                     continue;
@@ -2040,7 +1904,7 @@ impl ScopeAnalysis {
                     continue;
                 }
                 raw_hash_set_2::<FlatHashSetPolicy<string_view>>::insert(&raw mut seen.base, (*binding).name);
-                vector::<*mut Binding, allocator<*mut Binding>>::push_back_copy(ret, binding);
+                vector::push_back_copy(ret, binding);
             }
             s = (*s).parent;
         }
@@ -2089,11 +1953,11 @@ impl ScopeAnalysis {
         }
         // `let x = ...node...`: x is in its TDZ while the initializer runs, unless
         // the node sits in a nested function that runs later.
-        vector::<*mut Binding, allocator<*mut Binding>>::erase_wrap_iter(
+        vector::erase_wrap_iter(
             ret,
-            __wrap_iter::<*const *mut Binding>::from_ptr(remove_if_binding(
-                vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(ret),
-                vector::<*mut Binding, allocator<*mut Binding>>::end_mut(ret),
+            __wrap_iter::from_ptr(remove_if_binding(
+                vector::begin_mut(ret),
+                vector::end_mut(ret),
                 move |binding: *mut Binding| -> bool {
                     if !Binding::is_lexical(binding) || (*binding).declaration.is_null() {
                         return false;
@@ -2111,7 +1975,7 @@ impl ScopeAnalysis {
                     !crosses_function(scope, (*binding).scope)
                 },
             )),
-            __wrap_iter::<*const *mut Binding>::from_ptr(vector::<*mut Binding, allocator<*mut Binding>>::end_mut(ret)),
+            __wrap_iter::from_ptr(vector::end_mut(ret)),
         );
         core::mem::forget(_result);
     }
@@ -2139,21 +2003,16 @@ impl ScopeAnalysis {
     pub unsafe fn is_name_free_at(this: *const Self, node: *const Node, name: string_view) -> bool {
         let scope = Self::scope_of(this, node);
         if scope.is_null() {
-            return raw_hash_set_2::<FlatHashSetPolicy<string_view>>::count::<
-                string_view,
-                string_view,
-                FlatHashSetPolicy<string_view>,
-                StringHash,
-            >(&raw const (*this).all_names.base, &raw const name)
+            return raw_hash_set_2::count::<_, (), (), StringHash>(&raw const (*this).all_names.base, &raw const name)
                 == 0;
         }
         if !Scope::lookup(scope, name).is_null() {
             return false;
         }
         // Any reference to `name` from inside this scope would be captured.
-        let mut begin = vector::<*mut Identifier, allocator<*mut Identifier>>::begin(&raw const (*this).unresolved);
-        let end = vector::<*mut Identifier, allocator<*mut Identifier>>::end(&raw const (*this).unresolved);
-        while !eq_wrap_iter_wrap_iter::<*mut Identifier>(begin, end) {
+        let mut begin = vector::begin(&raw const (*this).unresolved);
+        let end = vector::end(&raw const (*this).unresolved);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             'next: {
                 let reference = *begin.deref() as *const Identifier;
                 if !eq((*reference).name, name) {
@@ -2169,17 +2028,17 @@ impl ScopeAnalysis {
             }
             __wrap_iter::<*const *mut Identifier>::inc(&raw mut begin);
         }
-        let mut begin_2 = vector::<*mut Binding, allocator<*mut Binding>>::begin(&raw const (*this).bindings);
-        let end_2 = vector::<*mut Binding, allocator<*mut Binding>>::end(&raw const (*this).bindings);
-        while !eq_wrap_iter_wrap_iter::<*mut Binding>(begin_2, end_2) {
+        let mut begin_2 = vector::begin(&raw const (*this).bindings);
+        let end_2 = vector::end(&raw const (*this).bindings);
+        while !eq_wrap_iter_wrap_iter(begin_2, end_2) {
             'next: {
                 let binding = *begin_2.deref() as *const Binding;
                 if !eq((*binding).name, name) {
                     break 'next;
                 }
                 for reference in rt::values(
-                    vector::<*mut Identifier, allocator<*mut Identifier>>::begin(&raw const (*binding).references).__i,
-                    vector::<*mut Identifier, allocator<*mut Identifier>>::end(&raw const (*binding).references).__i,
+                    vector::begin(&raw const (*binding).references).__i,
+                    vector::end(&raw const (*binding).references).__i,
                 ) {
                     let mut s = Self::scope_of(this, &raw const (*reference).base.base);
                     while !s.is_null() {
@@ -2203,8 +2062,8 @@ impl ScopeAnalysis {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    *t.p() = string::with_t(prefix, rt::zeroed!(allocator<i8>));
-                    add(ret, t.live(), {
+                    *t.p() = string::with_string_view(prefix, rt::zeroed!(allocator<i8>));
+                    add_string_string(ret, t.live(), {
                         to_string(t_2.p(), i);
                         t_2.live()
                     });
@@ -2229,26 +2088,23 @@ impl ScopeAnalysis {
 /// in place) except for all_names()/FreshName(), which keep the old name.
 pub unsafe fn rename_binding(tree: *mut Tree, binding: *mut Binding, new_name: string_view) {
     let interned = Tree::intern(tree, new_name);
-    raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::erase::<
-        string_view,
-        map_slot_type<string_view, *mut Binding>,
-        pair<string_view, *mut Binding>,
-        FlatHashMapPolicyBase,
-        StringHash,
-    >(&raw mut (*(*binding).scope).by_name.base.base, &raw const (*binding).name);
+    raw_hash_set_2::erase::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
+        &raw mut (*(*binding).scope).by_name.base.base,
+        &raw const (*binding).name,
+    );
     (*binding).name = interned;
-    *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>>>::index_flat_hash_map_policy_2::<
+    *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>>>::index_flat_hash_map_policy_3::<
         string_view,
     >(&raw mut (*(*binding).scope).by_name.base, &raw const interned) = binding;
     for identifier in rt::values(
-        vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(&raw mut (*binding).declarations).__i,
-        vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(&raw mut (*binding).declarations).__i,
+        vector::begin_mut(&raw mut (*binding).declarations).__i,
+        vector::end_mut(&raw mut (*binding).declarations).__i,
     ) {
         (*identifier).name = interned;
     }
     for identifier in rt::values(
-        vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(&raw mut (*binding).references).__i,
-        vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(&raw mut (*binding).references).__i,
+        vector::begin_mut(&raw mut (*binding).references).__i,
+        vector::end_mut(&raw mut (*binding).references).__i,
     ) {
         (*identifier).name = interned;
     }
@@ -2266,10 +2122,7 @@ pub unsafe fn rename_all_bindings(
     let mut renamed: usize = 0;
     let mut counter: i32 = 0;
     let range = ScopeAnalysis::bindings(analysis);
-    for binding in rt::values(
-        vector::<*mut Binding, allocator<*mut Binding>>::begin(range).__i,
-        vector::<*mut Binding, allocator<*mut Binding>>::end(range).__i,
-    ) {
+    for binding in rt::values(vector::begin(range).__i, vector::end(range).__i) {
         if !Binding::safe_to_rename(binding) {
             continue;
         }
@@ -2286,10 +2139,10 @@ pub unsafe fn rename_all_bindings(
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                add(
+                add_string_string(
                     t_3.p(),
                     {
-                        *t.p() = string::with_t(prefix, rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_string_view(prefix, rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     {
@@ -2308,7 +2161,7 @@ pub unsafe fn rename_all_bindings(
                 break;
             }
         }
-        rename_binding(tree, binding, string::to_string_view(&raw const candidate));
+        rename_binding(tree, binding, string::to_basic_string_view(&raw const candidate));
         renamed = renamed.wrapping_add(1);
     }
     renamed
@@ -2329,12 +2182,12 @@ impl ScopeAnalysis {
         if !(*this).root.is_null() {
             function_5::<*const __policy_storage, *const Scope, i32>::call_2(dump, (*this).root, 0);
         }
-        if !vector::<*mut Identifier, allocator<*mut Identifier>>::empty(&raw const (*this).unresolved) {
+        if !vector::empty(&raw const (*this).unresolved) {
             rt::scoped!(FlatHashSetStringView, names = FlatHashSetStringView::new_2());
             string::add_assign_2(ret, c"globals:".as_ptr());
-            let mut begin = vector::<*mut Identifier, allocator<*mut Identifier>>::begin(&raw const (*this).unresolved);
-            let end = vector::<*mut Identifier, allocator<*mut Identifier>>::end(&raw const (*this).unresolved);
-            while !eq_wrap_iter_wrap_iter::<*mut Identifier>(begin, end) {
+            let mut begin = vector::begin(&raw const (*this).unresolved);
+            let end = vector::end(&raw const (*this).unresolved);
+            while !eq_wrap_iter_wrap_iter(begin, end) {
                 let id = *begin.deref() as *const Identifier;
                 if raw_hash_set_2::<FlatHashSetPolicy<string_view>>::insert(&raw mut names.base, (*id).name).second {
                     {
@@ -2381,9 +2234,9 @@ impl DumpClosure {
                 t.live()
             });
         }
-        let mut begin = vector::<*mut Binding, allocator<*mut Binding>>::begin(&raw const (*scope).bindings);
-        let end = vector::<*mut Binding, allocator<*mut Binding>>::end(&raw const (*scope).bindings);
-        while !eq_wrap_iter_wrap_iter::<*mut Binding>(begin, end) {
+        let mut begin = vector::begin(&raw const (*scope).bindings);
+        let end = vector::end(&raw const (*scope).bindings);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let binding = *begin.deref() as *const Binding;
             string::append_usize((*this).out, (indent as usize).wrapping_mul(2).wrapping_add(2), b' ' as i8);
             {
@@ -2417,9 +2270,7 @@ impl DumpClosure {
                         t.p(),
                         c": %zu refs%s%s%s".as_ptr(),
                         rt::va!(
-                            vector::<*mut Identifier, allocator<*mut Identifier>>::size(
-                                &raw const (*binding).references
-                            ),
+                            vector::size(&raw const (*binding).references),
                             if (*binding).assigned { c", assigned".as_ptr() } else { rt::EMPTY.as_ptr() },
                             if (*binding).names_function { c", names-function".as_ptr() } else { rt::EMPTY.as_ptr() },
                             if Binding::safe_to_rename(binding) { rt::EMPTY.as_ptr() } else { c", pinned".as_ptr() }
@@ -2428,12 +2279,10 @@ impl DumpClosure {
                     t.live()
                 });
             }
-            if !vector::<*mut Identifier, allocator<*mut Identifier>>::empty(&raw const (*binding).references) {
+            if !vector::empty(&raw const (*binding).references) {
                 string::add_assign_2((*this).out, c" [".as_ptr());
                 let mut i: usize = 0;
-                while i < vector::<*mut Identifier, allocator<*mut Identifier>>::size(&raw const (*binding).references)
-                    && i < 8
-                {
+                while i < vector::size(&raw const (*binding).references) && i < 8 {
                     if i > 0 {
                         string::add_assign_i8((*this).out, b' ' as i8);
                     }
@@ -2443,22 +2292,14 @@ impl DumpClosure {
                             string_printf(
                                 t.p(),
                                 c"n%u".as_ptr(),
-                                rt::va!(
-                                    (**vector::<*mut Identifier, allocator<*mut Identifier>>::index(
-                                        &raw const (*binding).references,
-                                        i
-                                    ))
-                                    .base
-                                    .base
-                                    .id
-                                ),
+                                rt::va!((**vector::index(&raw const (*binding).references, i)).base.base.id),
                             );
                             t.live()
                         });
                     }
                     i += 1;
                 }
-                if vector::<*mut Identifier, allocator<*mut Identifier>>::size(&raw const (*binding).references) > 8 {
+                if vector::size(&raw const (*binding).references) > 8 {
                     string::add_assign_2((*this).out, c" ...".as_ptr());
                 }
                 string::add_assign_i8((*this).out, b']' as i8);
@@ -2466,15 +2307,11 @@ impl DumpClosure {
             string::add_assign_i8((*this).out, b'\n' as i8);
             __wrap_iter::<*const *mut Binding>::inc(&raw mut begin);
         }
-        let mut begin_2 = vector::<*mut Scope, allocator<*mut Scope>>::begin(&raw const (*scope).children);
-        let end_2 = vector::<*mut Scope, allocator<*mut Scope>>::end(&raw const (*scope).children);
-        while !eq_wrap_iter_wrap_iter::<*mut Scope>(begin_2, end_2) {
+        let mut begin_2 = vector::begin(&raw const (*scope).children);
+        let end_2 = vector::end(&raw const (*scope).children);
+        while !eq_wrap_iter_wrap_iter(begin_2, end_2) {
             let child = *begin_2.deref() as *const Scope;
-            function_5::<*const __policy_storage, *const Scope, i32>::call_2(
-                (*this).dump,
-                child,
-                indent.wrapping_add(1),
-            );
+            function_5::call_2((*this).dump, child, indent.wrapping_add(1));
             __wrap_iter::<*const *mut Scope>::inc(&raw mut begin_2);
         }
     }

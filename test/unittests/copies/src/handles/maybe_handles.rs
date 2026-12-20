@@ -15,20 +15,17 @@ use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
 impl MaybeObjectDirectHandle {
     #[inline]
     pub unsafe fn with_object_tagged_object(object: TaggedObject, isolate: *mut Isolate) -> Self {
-        let mut this =
-            Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeDirectHandle::<Object>::new() };
-        this.handle = MaybeDirectHandle::<Object>::from_direct_handle(direct_handle_tagged::<TaggedObject, Object>(
-            object, isolate,
-        ));
+        let mut this = Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeDirectHandle::new() };
+        this.handle =
+            MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Object, TaggedObject>(object, isolate));
         this.reference_type = HeapObjectReferenceType::STRONG;
         this
     }
 
     #[inline]
     pub unsafe fn with_object_tagged_smi(object: TaggedSmi, isolate: *mut Isolate) -> Self {
-        let mut this =
-            Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeDirectHandle::<Object>::new() };
-        this.handle = MaybeDirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+        let mut this = Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeDirectHandle::new() };
+        this.handle = MaybeDirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
             object, isolate,
         ));
         this.reference_type = HeapObjectReferenceType::STRONG;

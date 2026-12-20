@@ -4,6 +4,7 @@
 //
 // From test/unittests/api/resource-constraints-unittest.cc
 
+use std::ptr;
 use crate::include::v8_internal::{GB, MB};
 use crate::include::v8_isolate::ResourceConstraints;
 use crate::lib::memory::{
@@ -15,7 +16,7 @@ use crate::lib::string::string;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::heap::Heap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -41,7 +42,7 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Heap::MinOldGenerationSize()".as_ptr(),
                 c"constraints.max_old_generation_size_in_bytes()".as_ptr(),
@@ -69,7 +70,7 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Heap::MinYoungGenerationSize()".as_ptr(),
                 c"constraints.max_young_generation_size_in_bytes()".as_ptr(),
@@ -97,7 +98,7 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"constraints.initial_old_generation_size_in_bytes()".as_ptr(),
@@ -125,7 +126,7 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"constraints.initial_young_generation_size_in_bytes()".as_ptr(),
@@ -158,7 +159,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConfigureDefaultsFromHeapSizeSmall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 13)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 13), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 13), UniquePtrResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest>, UniquePtrResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest>(TestFactoryImpl::<ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest>::new_resource_constraints_configure_defaults_from_heap_size_small_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConfigureDefaultsFromHeapSizeSmall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 13)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 13), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 13), UniquePtrResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest>(TestFactoryImpl::<ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest>::new_resource_constraints_configure_defaults_from_heap_size_small_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -189,7 +190,7 @@ pub static RESOURCE_CONSTRAINTS_CONFIGURE_DEFAULTS_FROM_HEAP_SIZE_SMALL_TEST_VTA
     rt::VTable<ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTestVtable {
         destroy: ResourceConstraintsConfigureDefaultsFromHeapSizeSmallTest::destroy,
         delete: |p0| unsafe {
@@ -215,7 +216,7 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest {
         let heap_max_size = Heap::DEFAULT_MAX_HEAP_SIZE;
         let mut constraints = ResourceConstraints::new();
         let expected_young_gen_max_size =
-            Heap::default_max_semi_space_size(physical_memory).wrapping_mul(if V8_FLAGS.minor_ms.to_bool() {
+            Heap::default_max_semi_space_size(physical_memory).wrapping_mul(if V8_FLAGS.minor_ms.to_value() {
                 2i32
             } else {
                 3i32
@@ -230,7 +231,7 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest {
         // MinorMS supports double capacity).
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected_young_gen_max_size".as_ptr(),
                 c"constraints.max_young_generation_size_in_bytes()".as_ptr(),
@@ -258,7 +259,7 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"heap_max_size".as_ptr(),
                 c"constraints.max_old_generation_size_in_bytes()".as_ptr(),
@@ -288,11 +289,11 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest {
         // the minimum supported capacity.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"(internal::v8_flags.minor_ms ? 2 : 3) * 2u * MB".as_ptr(),
                 c"constraints.initial_young_generation_size_in_bytes()".as_ptr(),
-                &(if V8_FLAGS.minor_ms.to_bool() { 2i32 } else { 3i32 } as u32 * 2 * MB as u32),
+                &(if V8_FLAGS.minor_ms.to_value() { 2i32 } else { 3i32 } as u32 * 2 * MB as u32),
                 &ResourceConstraints::initial_young_generation_size_in_bytes(&raw const constraints),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -316,11 +317,11 @@ impl ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"8u * MB - (internal::v8_flags.minor_ms ? 2 : 3) * 2u * MB".as_ptr(),
                 c"constraints.initial_old_generation_size_in_bytes()".as_ptr(),
-                &(8 * MB as u32 - if V8_FLAGS.minor_ms.to_bool() { 2i32 } else { 3i32 } as u32 * 2 * MB as u32),
+                &(8 * MB as u32 - if V8_FLAGS.minor_ms.to_value() { 2i32 } else { 3i32 } as u32 * 2 * MB as u32),
                 &ResourceConstraints::initial_old_generation_size_in_bytes(&raw const constraints),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -350,7 +351,7 @@ pub static RESOURCE_CONSTRAINTS_CONFIGURE_DEFAULTS_FROM_HEAP_SIZE_LARGE_TEST_TES
 
 pub unsafe fn start_resource_constraints_configure_defaults_from_heap_size_large_test_test_info() {
     *RESOURCE_CONSTRAINTS_CONFIGURE_DEFAULTS_FROM_HEAP_SIZE_LARGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConfigureDefaultsFromHeapSizeLarge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 24)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 24), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 24), UniquePtrResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest>, UniquePtrResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest>(TestFactoryImpl::<ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest>::new_resource_constraints_configure_defaults_from_heap_size_large_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConfigureDefaultsFromHeapSizeLarge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 24)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 24), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 24), UniquePtrResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest>(TestFactoryImpl::<ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest>::new_resource_constraints_configure_defaults_from_heap_size_large_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -381,7 +382,7 @@ pub static RESOURCE_CONSTRAINTS_CONFIGURE_DEFAULTS_FROM_HEAP_SIZE_LARGE_TEST_VTA
     rt::VTable<ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTestVtable {
         destroy: ResourceConstraintsConfigureDefaultsFromHeapSizeLargeTest::destroy,
         delete: |p0| unsafe {
@@ -408,7 +409,7 @@ impl ResourceConstraintsConfigureDefaultsTest {
         ResourceConstraints::configure_defaults(&raw mut constraints, (2 * GB as u32) as usize, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u * GB".as_ptr(),
                 c"constraints.max_old_generation_size_in_bytes()".as_ptr(),
@@ -434,43 +435,23 @@ impl ResourceConstraintsConfigureDefaultsTest {
                 return;
             }
         }
+        assert_eq!(
+            &0,
+            &ResourceConstraints::initial_old_generation_size_in_bytes(&raw const constraints),
+            u32,
+            c"0u",
+            c"constraints.initial_old_generation_size_in_bytes()",
+            c"../../test/unittests/api/resource-constraints-unittest.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"constraints.initial_old_generation_size_in_bytes()".as_ptr(),
-                &0,
-                &ResourceConstraints::initial_old_generation_size_in_bytes(&raw const constraints),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Heap::DefaultMaxSemiSpaceSize(physical_memory) / 2 * (internal::v8_flags.minor_ms ? (2 * 2) : 3)"
                     .as_ptr(),
                 c"constraints.max_young_generation_size_in_bytes()".as_ptr(),
                 &(Heap::default_max_semi_space_size(physical_memory) / 2)
-                    .wrapping_mul(if V8_FLAGS.minor_ms.to_bool() { 2i32 * 2 } else { 3i32 } as usize),
+                    .wrapping_mul(if V8_FLAGS.minor_ms.to_value() { 2i32 * 2 } else { 3i32 } as usize),
                 &ResourceConstraints::max_young_generation_size_in_bytes(&raw const constraints),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -494,7 +475,7 @@ impl ResourceConstraintsConfigureDefaultsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"constraints.initial_young_generation_size_in_bytes()".as_ptr(),
@@ -527,7 +508,7 @@ pub static RESOURCE_CONSTRAINTS_CONFIGURE_DEFAULTS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_resource_constraints_configure_defaults_test_test_info() {
     *RESOURCE_CONSTRAINTS_CONFIGURE_DEFAULTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConfigureDefaults".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 47), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 47), UniquePtrResourceConstraintsConfigureDefaultsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ResourceConstraintsConfigureDefaultsTest>, UniquePtrResourceConstraintsConfigureDefaultsTest>(TestFactoryImpl::<ResourceConstraintsConfigureDefaultsTest>::new_resource_constraints_configure_defaults_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConfigureDefaults".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 47), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(), 47), UniquePtrResourceConstraintsConfigureDefaultsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrResourceConstraintsConfigureDefaultsTest>(TestFactoryImpl::<ResourceConstraintsConfigureDefaultsTest>::new_resource_constraints_configure_defaults_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -557,7 +538,7 @@ pub static RESOURCE_CONSTRAINTS_CONFIGURE_DEFAULTS_TEST_VTABLE: rt::Const<(
     rt::VTable<ResourceConstraintsConfigureDefaultsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ResourceConstraintsConfigureDefaultsTestVtable {
         destroy: ResourceConstraintsConfigureDefaultsTest::destroy,
         delete: |p0| unsafe {

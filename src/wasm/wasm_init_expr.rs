@@ -4,6 +4,7 @@
 //
 // From src/wasm/wasm-init-expr.h
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::logging::unreachable;
@@ -86,7 +87,7 @@ impl WasmInitExpr {
         let mut this = Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind: WasmInitExprOperator::I32Const,
-            operands: std::ptr::null::<ZoneVector<Self>>(),
+            operands: ptr::null(),
         };
         *this.immediate.i32_const() = v;
         this
@@ -97,7 +98,7 @@ impl WasmInitExpr {
         let mut this = Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind: WasmInitExprOperator::I64Const,
-            operands: std::ptr::null::<ZoneVector<Self>>(),
+            operands: ptr::null(),
         };
         *this.immediate.i64_const() = v;
         this
@@ -108,7 +109,7 @@ impl WasmInitExpr {
         let mut this = Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind: WasmInitExprOperator::F32Const,
-            operands: std::ptr::null::<ZoneVector<Self>>(),
+            operands: ptr::null(),
         };
         *this.immediate.f32_const() = v;
         this
@@ -119,7 +120,7 @@ impl WasmInitExpr {
         let mut this = Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind: WasmInitExprOperator::F64Const,
-            operands: std::ptr::null::<ZoneVector<Self>>(),
+            operands: ptr::null(),
         };
         *this.immediate.f64_const() = v;
         this
@@ -128,9 +129,9 @@ impl WasmInitExpr {
     #[inline]
     pub unsafe fn construct(this: *mut Self, v: *mut u8) {
         (*this).kind = WasmInitExprOperator::S128Const;
-        (*this).operands = std::ptr::null::<ZoneVector<Self>>();
+        (*this).operands = ptr::null();
         rt::memcpy_inline(
-            array::<u8, 16>::data_mut(&raw mut (*this).immediate.s128_const) as *mut rt::c_void,
+            array::<u8, 16>::data_mut_u8(&raw mut (*this).immediate.s128_const) as *mut rt::c_void,
             v as *const rt::c_void,
             SIMD128_SIZE as usize,
         );
@@ -140,6 +141,7 @@ impl WasmInitExpr {
     pub unsafe fn heap_type(this: *const Self) -> HeapType { HeapType::from_bits(*(*this).immediate.heap_type()) }
 
     #[inline]
+    // DCHECK(op == I32Add || op == I32Sub || op == I32Mul || op == I64Add || op == I64Sub || op == I64Mul);
     pub unsafe fn binop(zone: *mut Zone, op: WasmInitExprOperator, lhs: Self, rhs: Self) -> Self {
         Self::with_zone(zone, op, initializer_list::of(&[lhs, rhs]))
     }
@@ -267,7 +269,7 @@ impl WasmInitExpr {
 
     #[inline]
     pub unsafe fn from_wasm_init_expr_operator(kind: WasmInitExprOperator) -> Self {
-        Self { immediate: rt::room!(WasmInitExprImmediate), kind, operands: std::ptr::null::<ZoneVector<Self>>() }
+        Self { immediate: rt::room!(WasmInitExprImmediate), kind, operands: ptr::null() }
     }
 
     #[inline]
@@ -275,7 +277,7 @@ impl WasmInitExpr {
         Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind,
-            operands: Zone::make::<ZoneVector<Self>>(zone, ZoneVector::<Self>::with_list(operands, zone)),
+            operands: Zone::make(zone, ZoneVector::with_list(operands, zone)),
         }
     }
 }

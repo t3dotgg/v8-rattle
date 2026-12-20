@@ -14,10 +14,7 @@ impl ICStats {
         TracedValue::begin_array_with_name(value.arrow(), c"data".as_ptr());
         let mut i: i32 = 0;
         while i < (*this).pos {
-            ICInfo::append_to_traced_value(
-                vector::<ICInfo, allocator<ICInfo>>::index_mut(&raw mut (*this).ic_infos, i as usize),
-                value.get(),
-            );
+            ICInfo::append_to_traced_value(vector::index_mut(&raw mut (*this).ic_infos, i as usize), value.get());
             i += 1;
         }
         TracedValue::end_array(value.arrow());
@@ -43,7 +40,7 @@ impl ICStats {
                 b'I' as i8,
                 trace_event_unique_category_group_enabled,
                 c"V8.ICStats".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 NO_ID,
                 0 | (2 << 2),

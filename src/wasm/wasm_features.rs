@@ -4,6 +4,7 @@
 //
 // From src/wasm/wasm-features.cc, src/wasm/wasm-features.h
 
+use std::marker::PhantomData;
 use crate::lib::algorithm::{__unwrap_iter_impl, equal};
 use crate::lib::atomic::New_2;
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
@@ -128,9 +129,7 @@ impl WasmEnabledFeatures {
     pub unsafe fn has_wide_arithmetic(self) -> bool { self.base.contains(WasmEnabledFeature::WideArithmetic) }
 
     #[inline]
-    pub unsafe fn all() -> Self {
-        Self { base: EnumSet::<WasmEnabledFeature, i32> { bits: 16383, _of: std::marker::PhantomData } }
-    }
+    pub unsafe fn all() -> Self { Self { base: EnumSet::<WasmEnabledFeature, i32> { bits: 16383, _of: PhantomData } } }
 
     #[inline]
     pub unsafe fn none() -> Self { Self::new() }
@@ -473,8 +472,8 @@ impl CompileTimeImports {
         (*this).bits.contains(CompileTimeImport::StringConstants)
             && string::size(&raw const (*this).constants_module) == name.size()
             && equal::<
-                __wrap_iter<*const u8>,
-                __wrap_iter<*const i8>,
+                _,
+                _,
                 *const u8,
                 *const i8,
                 __unwrap_iter_impl<__wrap_iter<*const u8>>,
@@ -523,58 +522,58 @@ impl WasmEnabledFeatures {
     /// not enabled by a flag and are always on.
     pub unsafe fn from_flags() -> Self {
         let mut features = Self::none();
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_instruction_tracing.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_instruction_tracing.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::InstructionTracing);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_shared.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_shared.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::Shared);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_fp16.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_fp16.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::Fp16);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_memory_control.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_memory_control.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::MemoryControl);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_wasmfx.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_wasmfx.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::Wasmfx);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_compilation_hints.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_compilation_hints.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::CompilationHints);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_growable_stacks.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_growable_stacks.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::GrowableStacks);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_stringref.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_stringref.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::Stringref);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_imported_strings_utf8.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_imported_strings_utf8.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::ImportedStringsUtf8);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_acquire_release.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_acquire_release.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::AcquireRelease);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_compact_imports.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_compact_imports.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::CompactImports);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_custom_descriptors.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_custom_descriptors.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::CustomDescriptors);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_wide_arithmetic.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_wide_arithmetic.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::WideArithmetic);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_legacy_eh.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_value() && V8_FLAGS.wasm_legacy_eh.to_value() {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::LegacyEh);
         }
         features
     }
 
     pub unsafe fn from_isolate(isolate: *mut Isolate) -> Self {
-        Self::from_context(isolate, DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)))
+        Self::from_context(isolate, DirectHandle::from_handle(Isolate::native_context(isolate)))
     }
 
     pub unsafe fn from_context(isolate: *mut Isolate, context: DirectHandle<NativeContext>) -> Self {
         let mut features = Self::from_flags();
-        if !FlagValues::WASM_JITLESS.to_bool() && Isolate::is_wasm_custom_descriptors_enabled(isolate, context) {
+        if !FlagValues::WASM_JITLESS.to_value() && Isolate::is_wasm_custom_descriptors_enabled(isolate, context) {
             <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::CustomDescriptors);
         }
         // This space intentionally left blank for future Wasm origin trials.

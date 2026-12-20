@@ -4,22 +4,27 @@
 //
 // From test/unittests/regexp/regexp-fuzzer.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{GarbageCollectionType, Isolate};
 use crate::include::v8_local_handle::Local;
+use crate::lib::{functional, memory};
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+use crate::lib::functional::{NewCopy, NewMove, __policy_func, __policy_storage};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::memory::{Construct, Delete, allocator};
-use crate::lib::optional::{OptionalU16DictionaryEntry, OptionalU8DictionaryEntry};
+use crate::lib::list::list;
+use crate::lib::memory::{ConstructWithDomain, Delete, allocator, default_delete, unique_ptr};
+use crate::lib::optional::{__optional_destruct_base, __optional_move_base, optional_2};
 use crate::lib::string::string;
 use crate::lib::tuple::{
     TupleFlagVariant, TupleI8Variant, TupleInRangeImpl, TupleOneOfImpl, TupleStringBasicStringFlagsU16,
     TupleStringBasicStringFlagsU8,
 };
 use crate::lib::type_traits::CallWithSeed;
-use crate::lib::variant::{VariantI8TupleU16, VariantI8TupleU8};
-use crate::lib::vector::vector;
+use crate::lib::variant::{UnionAvailable, __copy_constructor, __traits_4, __union_1, variant};
+use crate::lib::vector::{VectorConstructTransaction, vector};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::check;
 use crate::src::base::macros::{Use, use_2};
@@ -31,24 +36,22 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::objects::js_regexp::JSRegExp;
-use crate::src::objects::objects::Object;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::string::String;
 use crate::src::regexp::regexp::RegExp;
 use crate::src::regexp::regexp_flags::{Flag, flag};
 use crate::test_::unittests::copies::lib::tuple::TupleI8;
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::{
-    bit_flag_combination_of, one_of_i8,
-};
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
     OneOfImplFlag, OneOfImplI8,
 };
 use crate::test_::unittests::regexp::regexp_grammar::in_pattern_grammar;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
+use crate::third_party::fuzztest::src::fuzztest::domain_core;
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    arbitrary, container_of, container_of_vector, filter, in_range, just, just_vector, map, one_of_2,
-    one_of_vector_element_of_impl, printable_ascii_char,
+    arbitrary, bit_flag_combination_of, container_of, container_of_vector, filter, in_range, just, just_vector, map,
+    one_of_2, one_of_i8, one_of_vector_sequence_container_of_impl, printable_ascii_char,
 };
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
     GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
@@ -57,32 +60,28 @@ use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    ContainerOfImplBaseArbitraryBytesClosureI8U16, ContainerOfImplBaseArbitraryBytesClosureI8U8,
-    ContainerOfImplBaseArbitraryBytesClosureU16, ContainerOfImplBaseArbitraryBytesClosureU8, ContainerOfImplBaseU16,
-    ContainerOfImplBaseU8, SequenceContainerOfImplArbitraryBytesClosureU16,
-    SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl, SequenceContainerOfImplArbitraryBytesClosureU8,
-    SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl, SequenceContainerOfImplU16, SequenceContainerOfImplU8,
+    ContainerOfImplBase, SequenceContainerOfImpl,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBaseU16OneOfImpl, DomainBaseU8OneOfImpl,
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{Construct, DomainBase, New};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{DomainModel, TypedDomainConcept};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
+    ElementOfImpl, ElementOfImplCorpusType,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{ASTNode, InGrammarImpl};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    Call, CallWithBits, MapImplFlag, MapImplI8, MapImplI8InRangeImpl, MapImplI8InRangeImpl_2, MapImplI8_2,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{OneOfImplU16, OneOfImplU8};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{Call, CallWithBits, MapImpl, MapImplFlag};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::OneOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixtureVtable};
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
     DefaultRegistrationBaseI8U16, DefaultRegistrationBaseI8U8, Registration, RegistrationDefaultRegistrationBase,
     RegistrationWithDomainsBase, get_registration_with_fixture,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::ContainerDictionary;
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
+    ContainerDictionary, DictionaryEntry,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 use rt::offset_of;
 
@@ -95,7 +94,7 @@ pub struct RegExpTest<T> {
     pub i_isolate: *mut isolate::Isolate,
     pub factory: *mut Factory,
     pub base_instantiation_type: PerFuzzTestFixture,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> RegExpTest<T> {
@@ -125,7 +124,7 @@ impl<T: Copy> RegExpTest<T> {
     pub unsafe fn test(this: *mut Self, regexp: DirectHandle<JSRegExp>, subject: DirectHandle<String>) {
         rt::object!(try_catch = TryCatch::construct((*this).isolate));
         // Exceptions will be swallowed by the try/catch above.
-        use_2!(Use::new::<MaybeDirectHandle<Object>>(&mut RegExp::exec_single(
+        use_2!(Use::new(&mut RegExp::exec_single(
             (*this).i_isolate,
             regexp,
             subject,
@@ -147,9 +146,9 @@ impl<T: Copy> RegExpTest<T> {
             return;
         }
         // Convert input string.
-        let maybe_source = MaybeDirectHandle::<String>::from_maybe_handle(Factory::new_string_from_utf8(
+        let maybe_source = MaybeDirectHandle::from_maybe_handle(Factory::new_string_from_utf8(
             (*this).factory,
-            string::to_string_view(regexp_input),
+            string::to_basic_string_view(regexp_input),
             AllocationType::Young,
         ));
         let mut source = DirectHandle::<String>::new();
@@ -176,18 +175,15 @@ impl<T: Copy> RegExpTest<T> {
         // Convert input bytes for the subject string.
         let subject = <U as CreateString<T>>::create_string(
             this as *mut U,
-            ConstVector::<T>::with_data(
-                vector::<T, allocator<T>>::data(test_input),
-                vector::<T, allocator<T>>::size(test_input),
-            ),
+            ConstVector::with_data(vector::data(test_input), vector::size(test_input)),
         );
         // Test the regexp on the subject, itself and an empty string.
-        Self::test(this, regexp, DirectHandle::<String>::from_handle(subject));
+        Self::test(this, regexp, DirectHandle::from_handle(subject));
         Self::test(this, regexp, source);
         Self::test(
             this,
             regexp,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 (*this).factory as *mut FactoryBase<Factory>,
             )),
         );
@@ -253,7 +249,7 @@ pub static REGEXP_TEST_U8_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(RegExpTest<u8>, base_instantiation_type) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegExpTestVtable::<u8> {
             destroy: RegExpTest::<u8>::destroy,
             delete: |p0| unsafe {
@@ -286,7 +282,7 @@ pub static REGEXP_TEST_U8_VTABLE: rt::Const<(
             -(offset_of!(RegExpTest<u8>, base_instantiation_type) as isize),
         ],
         offset_to_top: -(offset_of!(RegExpTest<u8>, base_instantiation_type) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 RegExpTest::<u8>::destroy(
@@ -322,7 +318,7 @@ static REGEXP_TEST_U8_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithContext> {
             destroy: GoogleTestFixtureAdapter::<TestWithContext>::destroy,
             delete: |p0| unsafe {
@@ -338,7 +334,7 @@ static REGEXP_TEST_U8_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-120, -120, -120],
         offset_to_top: -120,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter::<TestWithContext>::destroy(
@@ -378,7 +374,7 @@ pub static REGEXP_TEST_U16_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(RegExpTest<u16>, base_instantiation_type) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegExpTestVtable::<u16> {
             destroy: RegExpTest::<u16>::destroy,
             delete: |p0| unsafe {
@@ -411,7 +407,7 @@ pub static REGEXP_TEST_U16_VTABLE: rt::Const<(
             -(offset_of!(RegExpTest<u16>, base_instantiation_type) as isize),
         ],
         offset_to_top: -(offset_of!(RegExpTest<u16>, base_instantiation_type) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 RegExpTest::<u16>::destroy(
@@ -447,7 +443,7 @@ static REGEXP_TEST_U16_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithContext> {
             destroy: GoogleTestFixtureAdapter::<TestWithContext>::destroy,
             delete: |p0| unsafe {
@@ -463,7 +459,7 @@ static REGEXP_TEST_U16_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-120, -120, -120],
         offset_to_top: -120,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter::<TestWithContext>::destroy(
@@ -525,7 +521,7 @@ pub unsafe fn arbitrary_flags(ret: *mut Domain<Flags<i32, i32, i32>>) {
     );
     rt::object!(
         OneOfImplFlag,
-        bits = one_of_2::<OneOfImplFlag, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>(
+        bits = one_of_2::<BitFlagCombinationOfImpl, BitFlagCombinationOfImpl, OneOfImplFlag>(
             &mut rt::scoped(BitFlagCombinationOfImpl::new_copy(bits_supporting_unicode)).0,
             &mut rt::scoped(BitFlagCombinationOfImpl::new_copy(bits_supporting_unicode_sets)).0
         )
@@ -533,14 +529,7 @@ pub unsafe fn arbitrary_flags(ret: *mut Domain<Flags<i32, i32, i32>>) {
     rt::local!(flags, MapImplFlag);
     {
         rt::temp!(t, OneOfImplFlag);
-        map::<
-            ArbitraryFlagsClosure,
-            OneOfImplFlag,
-            Flags<i32, i32, i32>,
-            TupleFlagVariant,
-            TupleOneOfImpl<OneOfImplFlag>,
-            vector<Flags<i32, i32, i32>, allocator<Flags<i32, i32, i32>>>,
-        >(flags, ArbitraryFlagsClosure { _empty: 0 }, {
+        map(flags, ArbitraryFlagsClosure_2 { _empty: 0 }, {
             OneOfImplFlag::construct_copy(t.p(), bits);
             t.live()
         });
@@ -550,31 +539,16 @@ pub unsafe fn arbitrary_flags(ret: *mut Domain<Flags<i32, i32, i32>>) {
     *ret = {
         rt::temp!(t, MapImplFlag);
         rt::temp!(t_2, FilterImpl<Flags<i32, i32, i32>>);
-        filter::<Flags<i32, i32, i32>, ArbitraryFlagsClosure_2, MapImplFlag, TupleFlagVariant>(
+        filter::<MapImplFlag, ArbitraryFlagsClosure, Flags<i32, i32, i32>, TupleFlagVariant>(
             t_2.p(),
-            ArbitraryFlagsClosure_2 { _empty: 0 },
+            ArbitraryFlagsClosure { _empty: 0 },
             {
                 MapImplFlag::construct_copy(t.p(), flags);
                 t.live()
             },
         );
-        Domain::<Flags<i32, i32, i32>>::new::<FilterImpl<Flags<i32, i32, i32>>, CopyableAny>(
-            t_2.live() as *mut DomainBase<FilterImpl<Flags<i32, i32, i32>>, Flags<i32, i32, i32>, CopyableAny>
-        )
+        Domain::new(t_2.live() as *mut DomainBase<FilterImpl<Flags<i32, i32, i32>>, Flags<i32, i32, i32>, CopyableAny>)
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryFlagsClosure {
-    pub _empty: u8,
-}
-
-impl ArbitraryFlagsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bits: Flag) -> Flags<i32, i32, i32> {
-        Flags::<i32, i32, i32>::from_flag(bits)
-    }
 }
 
 #[repr(C)]
@@ -585,26 +559,592 @@ pub struct ArbitraryFlagsClosure_2 {
 
 impl ArbitraryFlagsClosure_2 {
     #[inline]
+    pub unsafe fn call(this: *const Self, bits: Flag) -> Flags<i32, i32, i32> { Flags::from_flag(bits) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArbitraryFlagsClosure {
+    pub _empty: u8,
+}
+
+impl ArbitraryFlagsClosure {
+    #[inline]
     pub unsafe fn call(this: *const Self, f: Flags<i32, i32, i32>) -> bool { RegExp::verify_flags(f) }
 }
 
-rt::forward!(ArbitraryFlagsClosure as CallWithBits<Flag, Flags<i32, i32, i32>>: call(this: *const Self, bits: Flag) -> Flags<i32, i32, i32> = Self::call);
-rt::forward!(ArbitraryFlagsClosure_2 as CallWithSeed<Flags<i32, i32, i32>, bool, 0, 0>: call(this: *const Self, f: Flags<i32, i32, i32>) -> bool = Self::call);
+rt::forward!(ArbitraryFlagsClosure_2 as CallWithBits<Flag, Flags<i32, i32, i32>>: call(this: *const Self, bits: Flag) -> Flags<i32, i32, i32> = Self::call);
+rt::forward!(ArbitraryFlagsClosure as CallWithSeed<Flags<i32, i32, i32>, bool, 0, 0>: call(this: *const Self, f: Flags<i32, i32, i32>) -> bool = Self::call);
 
 /// Domain over bytes for a test string to test regular expressions on.
 /// The resulting strings will consist of a fixed example, simple strings
 /// of just a, b and space, strings with printable ascii characters and
 /// strings with arbitrary characters.
-pub unsafe fn arbitrary_bytes_u8(
-    ret: *mut Domain<vector<u8, allocator<u8>>>,
-    example: *const vector<u8, allocator<u8>>,
-) {
-    let signed_to_unsigned = ArbitraryBytesClosure::<u8> { _empty: 0, _of: std::marker::PhantomData };
+pub unsafe fn arbitrary_bytes<T: Copy>(
+    ret: *mut Domain<vector<T, allocator<T>>>,
+    example: *const vector<T, allocator<T>>,
+) where
+    DomainModel<ElementOfImpl<vector<T, allocator<T>>>, vector<T, allocator<T>>>:
+        rt::Destroy + New<ElementOfImpl<vector<T, allocator<T>>>>,
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    VectorConstructTransaction<
+        vector<T, allocator<T>>,
+        allocator<vector<T, allocator<T>>>,
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+    >: rt::Destroy,
+    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+    vector<T, allocator<T>>: rt::Destroy,
+    DomainModel<
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
+        T,
+    >: rt::Destroy
+        + Construct<
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+        >,
+    MapImpl<
+        ArbitraryBytesClosure<T>,
+        OneOfImplI8,
+        T,
+        TupleI8Variant,
+        TupleOneOfImpl<OneOfImplI8>,
+        vector<T, allocator<T>>,
+    >: rt::Destroy,
+    DomainModel<
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >,
+        vector<T, allocator<T>>,
+    >: rt::Destroy
+        + Construct<
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+        >,
+    DomainModel<
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >,
+        T,
+    >: rt::Destroy
+        + Construct<
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+        >,
+    MapImpl<
+        ArbitraryBytesClosure<T>,
+        InRangeImpl<i8>,
+        T,
+        TupleI8,
+        TupleInRangeImpl<InRangeImpl<i8>>,
+        vector<T, allocator<T>>,
+    >: rt::Destroy,
+    DomainModel<
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
+        >,
+        vector<T, allocator<T>>,
+    >: rt::Destroy
+        + Construct<
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
+            >,
+        >,
+    ArbitraryImpl<T>: rt::Destroy + domain_core::New,
+    DomainModel<
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            ArbitraryImpl<T>,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >,
+        vector<T, allocator<T>>,
+    >: rt::Destroy
+        + Construct<
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >,
+        >,
+    VectorConstructTransaction<
+        DictionaryEntry<vector<T, allocator<T>>>,
+        allocator<DictionaryEntry<vector<T, allocator<T>>>>,
+        vector<DictionaryEntry<vector<T, allocator<T>>>, allocator<DictionaryEntry<vector<T, allocator<T>>>>>,
+    >: rt::Destroy,
+    DomainModel<
+        OneOfImpl<
+            ElementOfImpl<vector<T, allocator<T>>>,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
+            >,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >,
+            vector<T, allocator<T>>,
+        >,
+        vector<T, allocator<T>>,
+    >: rt::Destroy
+        + Construct<
+            OneOfImpl<
+                ElementOfImpl<vector<T, allocator<T>>>,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        OneOfImplI8,
+                        T,
+                        TupleI8Variant,
+                        TupleOneOfImpl<OneOfImplI8>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8, allocator<TupleI8>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
+                vector<T, allocator<T>>,
+            >,
+        > + ConstructWithDomain<
+            OneOfImpl<
+                ElementOfImpl<vector<T, allocator<T>>>,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        OneOfImplI8,
+                        T,
+                        TupleI8Variant,
+                        TupleOneOfImpl<OneOfImplI8>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8, allocator<TupleI8>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
+                vector<T, allocator<T>>,
+            >,
+        >,
+    ElementOfImpl<vector<T, allocator<T>>>: rt::Destroy,
+    SequenceContainerOfImpl<
+        vector<T, allocator<T>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
+        list<TupleI8Variant, allocator<TupleI8Variant>>,
+    >: rt::Destroy
+        + Ctor<
+            *mut SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+    SequenceContainerOfImpl<
+        vector<T, allocator<T>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >,
+        list<TupleI8, allocator<TupleI8>>,
+    >: rt::Destroy
+        + Ctor<
+            *mut SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
+            >,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+    SequenceContainerOfImpl<
+        vector<T, allocator<T>>,
+        ArbitraryImpl<T>,
+        vector<T, allocator<T>>,
+        ContainerDictionary<vector<T, allocator<T>>>,
+        optional_2<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
+        >,
+    >: rt::Destroy
+        + Ctor<
+            *mut SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+    unique_ptr<
+        DomainModel<
+            OneOfImpl<
+                ElementOfImpl<vector<T, allocator<T>>>,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        OneOfImplI8,
+                        T,
+                        TupleI8Variant,
+                        TupleOneOfImpl<OneOfImplI8>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8, allocator<TupleI8>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
+                vector<T, allocator<T>>,
+            >,
+            vector<T, allocator<T>>,
+        >,
+        default_delete<
+            DomainModel<
+                OneOfImpl<
+                    ElementOfImpl<vector<T, allocator<T>>>,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        MapImpl<
+                            ArbitraryBytesClosure<T>,
+                            OneOfImplI8,
+                            T,
+                            TupleI8Variant,
+                            TupleOneOfImpl<OneOfImplI8>,
+                            vector<T, allocator<T>>,
+                        >,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    >,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        MapImpl<
+                            ArbitraryBytesClosure<T>,
+                            InRangeImpl<i8>,
+                            T,
+                            TupleI8,
+                            TupleInRangeImpl<InRangeImpl<i8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        list<TupleI8, allocator<TupleI8>>,
+                    >,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        ArbitraryImpl<T>,
+                        vector<T, allocator<T>>,
+                        ContainerDictionary<vector<T, allocator<T>>>,
+                        optional_2<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_move_base<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                            >,
+                        >,
+                    >,
+                    vector<T, allocator<T>>,
+                >,
+                vector<T, allocator<T>>,
+            >,
+        >,
+    >: rt::Destroy,
+    OneOfImpl<
+        ElementOfImpl<vector<T, allocator<T>>>,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
+        >,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            ArbitraryImpl<T>,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >,
+        vector<T, allocator<T>>,
+    >: rt::Destroy,
+    __policy_func<
+        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
+    >: functional::New + NewCopy + NewMove,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>:
+        functional::New + NewMove + NewCopy,
+{
+    let signed_to_unsigned = ArbitraryBytesClosure::<T> { _empty: 0, _of: PhantomData };
     rt::object!(
-        ElementOfImpl<vector<u8, allocator<u8>>>,
-        just_example = just_vector::<u8>(&mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(example)).0)
+        ElementOfImpl<vector<T, allocator<T>>>,
+        just_example = just_vector::<T>(&mut rt::scoped(vector::new_copy(example)).0)
     );
-    rt::local!(simple_char, MapImplI8InRangeImpl);
+    rt::local!(
+        simple_char,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >
+    );
     {
         rt::temp!(t, InRangeImpl<i8>);
         rt::temp!(t_2, ElementOfImpl<i8>);
@@ -612,7 +1152,7 @@ pub unsafe fn arbitrary_bytes_u8(
         one_of_i8(
             t_3.p(),
             {
-                in_range::<i8>(t.p(), b'a' as i8, b'b' as i8);
+                in_range(t.p(), b'a' as i8, b'b' as i8);
                 t.live()
             },
             {
@@ -621,245 +1161,652 @@ pub unsafe fn arbitrary_bytes_u8(
             },
         );
         map::<
-            ArbitraryBytesClosure<u8>,
+            ArbitraryBytesClosure<T>,
             OneOfImplI8,
-            u8,
+            T,
             TupleI8Variant,
             TupleOneOfImpl<OneOfImplI8>,
-            vector<u8, allocator<u8>>,
+            vector<T, allocator<T>>,
         >(simple_char, signed_to_unsigned, t_3.live());
     }
     let _simple_char = rt::guard(simple_char);
-    rt::local!(simple_chars, SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl);
-    {
-        rt::temp!(t, MapImplI8InRangeImpl);
-        rt::temp!(t_2, SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl);
-        container_of::<SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl, MapImplI8InRangeImpl>(t_2.p(), {
-            MapImplI8InRangeImpl::construct_copy(t.p(), simple_char);
-            t.live()
-        });
-        SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl::construct_copy(
-            simple_chars,
-            ContainerOfImplBaseArbitraryBytesClosureI8U8::with_max_size(
-                t_2.live() as *mut ContainerOfImplBaseArbitraryBytesClosureI8U8,
-                10,
-            ),
-        );
-    }
-    let _simple_chars = rt::guard(simple_chars);
-    rt::local!(printable_char, MapImplI8);
-    {
-        rt::temp!(t, InRangeImpl<i8>);
-        printable_ascii_char(t.p());
-        map::<
-            ArbitraryBytesClosure<u8>,
-            InRangeImpl<i8>,
-            u8,
-            TupleI8,
-            TupleInRangeImpl<InRangeImpl<i8>>,
-            vector<u8, allocator<u8>>,
-        >(printable_char, signed_to_unsigned, t.live());
-    }
-    let _printable_char = rt::guard(printable_char);
-    rt::local!(printable_chars, SequenceContainerOfImplArbitraryBytesClosureU8);
-    {
-        rt::temp!(t, MapImplI8);
-        rt::temp!(t_2, SequenceContainerOfImplArbitraryBytesClosureU8);
-        container_of::<SequenceContainerOfImplArbitraryBytesClosureU8, MapImplI8>(t_2.p(), {
-            MapImplI8::construct_copy_map_impl(t.p(), printable_char);
-            t.live()
-        });
-        SequenceContainerOfImplArbitraryBytesClosureU8::construct_copy(
-            printable_chars,
-            ContainerOfImplBaseArbitraryBytesClosureU8::with_max_size(
-                t_2.live() as *mut ContainerOfImplBaseArbitraryBytesClosureU8,
-                10,
-            ),
-        );
-    }
-    let _printable_chars = rt::guard(printable_chars);
-    rt::local!(arbitrary_chars, SequenceContainerOfImplU8);
-    {
-        rt::temp!(t, ArbitraryImpl<u8>);
-        rt::temp!(t_2, SequenceContainerOfImplU8);
-        container_of_vector::<
-            u8,
-            ArbitraryImpl<u8>,
-            vector<u8, allocator<u8>>,
-            ContainerDictionary<vector<u8, allocator<u8>>>,
-            OptionalU8DictionaryEntry,
-        >(t_2.p(), {
-            arbitrary::<u8>(t.p());
-            t.live()
-        });
-        SequenceContainerOfImplU8::construct_copy(
-            arbitrary_chars,
-            ContainerOfImplBaseU8::with_max_size(t_2.live() as *mut ContainerOfImplBaseU8, 10),
-        );
-    }
-    let _arbitrary_chars = rt::guard(arbitrary_chars);
-    *ret = {
-        rt::temp!(t, ElementOfImpl<vector<u8, allocator<u8>>>);
-        rt::temp!(t_2, SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl);
-        rt::temp!(t_3, SequenceContainerOfImplArbitraryBytesClosureU8);
-        rt::temp!(t_4, SequenceContainerOfImplU8);
-        rt::temp!(t_5, OneOfImplU8);
-        one_of_vector_element_of_impl::<u8>(
-            t_5.p(),
-            {
-                *t.p() = <ElementOfImpl<vector<u8, allocator<u8>>>>::new_copy_u8(just_example);
-                t.live()
-            },
-            {
-                SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl::construct_copy(t_2.p(), simple_chars);
-                t_2.live()
-            },
-            {
-                SequenceContainerOfImplArbitraryBytesClosureU8::construct_copy(t_3.p(), printable_chars);
-                t_3.live()
-            },
-            {
-                SequenceContainerOfImplU8::construct_copy(t_4.p(), arbitrary_chars);
-                t_4.live()
-            },
-        );
-        Domain::<vector<u8, allocator<u8>>>::new::<OneOfImplU8, VariantI8TupleU8>(
-            t_5.live() as *mut DomainBaseU8OneOfImpl
-        )
-    };
-}
-
-pub unsafe fn arbitrary_bytes_u16(
-    ret: *mut Domain<vector<u16, allocator<u16>>>,
-    example: *const vector<u16, allocator<u16>>,
-) {
-    let signed_to_unsigned = ArbitraryBytesClosure::<u16> { _empty: 0, _of: std::marker::PhantomData };
-    rt::object!(
-        ElementOfImpl<vector<u16, allocator<u16>>>,
-        just_example = just_vector::<u16>(&mut rt::scoped(vector::<u16, allocator<u16>>::new_copy(example)).0)
+    rt::local!(
+        simple_chars,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >
     );
-    rt::local!(simple_char, MapImplI8InRangeImpl_2);
     {
-        rt::temp!(t, InRangeImpl<i8>);
-        rt::temp!(t_2, ElementOfImpl<i8>);
-        rt::temp!(t_3, OneOfImplI8);
-        one_of_i8(
-            t_3.p(),
-            {
-                in_range::<i8>(t.p(), b'a' as i8, b'b' as i8);
-                t.live()
-            },
-            {
-                just::<i8>(t_2.p(), b' ' as i8);
-                t_2.live()
-            },
+        rt::temp!(
+            t,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >
         );
-        map::<
-            ArbitraryBytesClosure<u16>,
-            OneOfImplI8,
-            u16,
-            TupleI8Variant,
-            TupleOneOfImpl<OneOfImplI8>,
-            vector<u16, allocator<u16>>,
-        >(simple_char, signed_to_unsigned, t_3.live());
-    }
-    let _simple_char = rt::guard(simple_char);
-    rt::local!(simple_chars, SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl);
-    {
-        rt::temp!(t, MapImplI8InRangeImpl_2);
-        rt::temp!(t_2, SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl);
-        container_of::<SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl, MapImplI8InRangeImpl_2>(t_2.p(), {
-            MapImplI8InRangeImpl_2::construct_copy(t.p(), simple_char);
+        rt::temp!(
+            t_2,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >
+        );
+        container_of::<
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+        >(t_2.p(), {
+            MapImpl::<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >::construct_copy(t.p(), simple_char);
             t.live()
         });
-        SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl::construct_copy(
+        <SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >>::construct_copy(
             simple_chars,
-            ContainerOfImplBaseArbitraryBytesClosureI8U16::with_max_size(
-                t_2.live() as *mut ContainerOfImplBaseArbitraryBytesClosureI8U16,
+            ContainerOfImplBase::with_max_size(
+                t_2.live()
+                    as *mut ContainerOfImplBase<
+                        SequenceContainerOfImpl<
+                            vector<T, allocator<T>>,
+                            MapImpl<
+                                ArbitraryBytesClosure<T>,
+                                OneOfImplI8,
+                                T,
+                                TupleI8Variant,
+                                TupleOneOfImpl<OneOfImplI8>,
+                                vector<T, allocator<T>>,
+                            >,
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        >,
+                        vector<T, allocator<T>>,
+                        MapImpl<
+                            ArbitraryBytesClosure<T>,
+                            OneOfImplI8,
+                            T,
+                            TupleI8Variant,
+                            TupleOneOfImpl<OneOfImplI8>,
+                            vector<T, allocator<T>>,
+                        >,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    >,
                 10,
             ),
         );
     }
     let _simple_chars = rt::guard(simple_chars);
-    rt::local!(printable_char, MapImplI8_2);
+    rt::local!(
+        printable_char,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >
+    );
     {
         rt::temp!(t, InRangeImpl<i8>);
         printable_ascii_char(t.p());
         map::<
-            ArbitraryBytesClosure<u16>,
+            ArbitraryBytesClosure<T>,
             InRangeImpl<i8>,
-            u16,
+            T,
             TupleI8,
             TupleInRangeImpl<InRangeImpl<i8>>,
-            vector<u16, allocator<u16>>,
+            vector<T, allocator<T>>,
         >(printable_char, signed_to_unsigned, t.live());
     }
     let _printable_char = rt::guard(printable_char);
-    rt::local!(printable_chars, SequenceContainerOfImplArbitraryBytesClosureU16);
+    rt::local!(
+        printable_chars,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
+        >
+    );
     {
-        rt::temp!(t, MapImplI8_2);
-        rt::temp!(t_2, SequenceContainerOfImplArbitraryBytesClosureU16);
-        container_of::<SequenceContainerOfImplArbitraryBytesClosureU16, MapImplI8_2>(t_2.p(), {
-            MapImplI8_2::construct_copy_map_impl(t.p(), printable_char);
+        rt::temp!(
+            t,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >
+        );
+        rt::temp!(
+            t_2,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
+            >
+        );
+        container_of::<
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
+            >,
+        >(t_2.p(), {
+            MapImpl::<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >::construct_copy(t.p(), printable_char);
             t.live()
         });
-        SequenceContainerOfImplArbitraryBytesClosureU16::construct_copy(
+        <SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
+        >>::construct_copy(
             printable_chars,
-            ContainerOfImplBaseArbitraryBytesClosureU16::with_max_size(
-                t_2.live() as *mut ContainerOfImplBaseArbitraryBytesClosureU16,
+            ContainerOfImplBase::with_max_size(
+                t_2.live()
+                    as *mut ContainerOfImplBase<
+                        SequenceContainerOfImpl<
+                            vector<T, allocator<T>>,
+                            MapImpl<
+                                ArbitraryBytesClosure<T>,
+                                InRangeImpl<i8>,
+                                T,
+                                TupleI8,
+                                TupleInRangeImpl<InRangeImpl<i8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            list<TupleI8, allocator<TupleI8>>,
+                        >,
+                        vector<T, allocator<T>>,
+                        MapImpl<
+                            ArbitraryBytesClosure<T>,
+                            InRangeImpl<i8>,
+                            T,
+                            TupleI8,
+                            TupleInRangeImpl<InRangeImpl<i8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        list<TupleI8, allocator<TupleI8>>,
+                    >,
                 10,
             ),
         );
     }
     let _printable_chars = rt::guard(printable_chars);
-    rt::local!(arbitrary_chars, SequenceContainerOfImplU16);
+    rt::local!(
+        arbitrary_chars,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            ArbitraryImpl<T>,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >
+    );
     {
-        rt::temp!(t, ArbitraryImpl<u16>);
-        rt::temp!(t_2, SequenceContainerOfImplU16);
+        rt::temp!(t, ArbitraryImpl<T>);
+        rt::temp!(
+            t_2,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >
+        );
         container_of_vector::<
-            u16,
-            ArbitraryImpl<u16>,
-            vector<u16, allocator<u16>>,
-            ContainerDictionary<vector<u16, allocator<u16>>>,
-            OptionalU16DictionaryEntry,
+            ArbitraryImpl<T>,
+            T,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
         >(t_2.p(), {
-            arbitrary::<u16>(t.p());
+            arbitrary::<T>(t.p());
             t.live()
         });
-        SequenceContainerOfImplU16::construct_copy_u16(
+        SequenceContainerOfImpl::<
+            vector<T, allocator<T>>,
+            ArbitraryImpl<T>,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >::construct_copy(
             arbitrary_chars,
-            ContainerOfImplBaseU16::with_max_size(t_2.live() as *mut ContainerOfImplBaseU16, 10),
+            ContainerOfImplBase::with_max_size(
+                t_2.live()
+                    as *mut ContainerOfImplBase<
+                        SequenceContainerOfImpl<
+                            vector<T, allocator<T>>,
+                            ArbitraryImpl<T>,
+                            vector<T, allocator<T>>,
+                            ContainerDictionary<vector<T, allocator<T>>>,
+                            optional_2<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_move_base<
+                                    DictionaryEntry<vector<T, allocator<T>>>,
+                                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                                >,
+                            >,
+                        >,
+                        vector<T, allocator<T>>,
+                        ArbitraryImpl<T>,
+                        vector<T, allocator<T>>,
+                        ContainerDictionary<vector<T, allocator<T>>>,
+                        optional_2<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_move_base<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                            >,
+                        >,
+                    >,
+                10,
+            ),
         );
     }
     let _arbitrary_chars = rt::guard(arbitrary_chars);
     *ret = {
-        rt::temp!(t, ElementOfImpl<vector<u16, allocator<u16>>>);
-        rt::temp!(t_2, SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl);
-        rt::temp!(t_3, SequenceContainerOfImplArbitraryBytesClosureU16);
-        rt::temp!(t_4, SequenceContainerOfImplU16);
-        rt::temp!(t_5, OneOfImplU16);
-        one_of_vector_element_of_impl::<u16>(
+        rt::temp!(t, ElementOfImpl<vector<T, allocator<T>>>);
+        rt::temp!(
+            t_2,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >
+        );
+        rt::temp!(
+            t_3,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
+            >
+        );
+        rt::temp!(
+            t_4,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >
+        );
+        rt::temp!(
+            t_5,
+            OneOfImpl<
+                ElementOfImpl<vector<T, allocator<T>>>,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        OneOfImplI8,
+                        T,
+                        TupleI8Variant,
+                        TupleOneOfImpl<OneOfImplI8>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8, allocator<TupleI8>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
+                vector<T, allocator<T>>,
+            >
+        );
+        one_of_vector_sequence_container_of_impl::<T>(
             t_5.p(),
             {
-                *t.p() = <ElementOfImpl<vector<u16, allocator<u16>>>>::new_copy_u16(just_example);
+                *t.p() = <ElementOfImpl<vector<T, allocator<T>>>>::new_copy_vector_element_of_impl(just_example);
                 t.live()
             },
             {
-                SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl::construct_copy(t_2.p(), simple_chars);
+                <SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        OneOfImplI8,
+                        T,
+                        TupleI8Variant,
+                        TupleOneOfImpl<OneOfImplI8>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                >>::construct_copy(t_2.p(), simple_chars);
                 t_2.live()
             },
             {
-                SequenceContainerOfImplArbitraryBytesClosureU16::construct_copy(t_3.p(), printable_chars);
+                <SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8, allocator<TupleI8>>,
+                >>::construct_copy(t_3.p(), printable_chars);
                 t_3.live()
             },
             {
-                SequenceContainerOfImplU16::construct_copy_u16(t_4.p(), arbitrary_chars);
+                SequenceContainerOfImpl::<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >::construct_copy(t_4.p(), arbitrary_chars);
                 t_4.live()
             },
         );
-        Domain::<vector<u16, allocator<u16>>>::new::<OneOfImplU16, VariantI8TupleU16>(
-            t_5.live() as *mut DomainBaseU16OneOfImpl
-        )
+        Domain::<vector<T, allocator<T>>>::new::<
+            OneOfImpl<
+                ElementOfImpl<vector<T, allocator<T>>>,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        OneOfImplI8,
+                        T,
+                        TupleI8Variant,
+                        TupleOneOfImpl<OneOfImplI8>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8, allocator<TupleI8>>,
+                >,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
+                vector<T, allocator<T>>,
+            >,
+            variant<
+                __traits_4<
+                    ElementOfImplCorpusType,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                __copy_constructor<
+                    __traits_4<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
+                >,
+            >,
+        >(t_5.live()
+            as *mut DomainBase<
+                OneOfImpl<
+                    ElementOfImpl<vector<T, allocator<T>>>,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        MapImpl<
+                            ArbitraryBytesClosure<T>,
+                            OneOfImplI8,
+                            T,
+                            TupleI8Variant,
+                            TupleOneOfImpl<OneOfImplI8>,
+                            vector<T, allocator<T>>,
+                        >,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    >,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        MapImpl<
+                            ArbitraryBytesClosure<T>,
+                            InRangeImpl<i8>,
+                            T,
+                            TupleI8,
+                            TupleInRangeImpl<InRangeImpl<i8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        list<TupleI8, allocator<TupleI8>>,
+                    >,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        ArbitraryImpl<T>,
+                        vector<T, allocator<T>>,
+                        ContainerDictionary<vector<T, allocator<T>>>,
+                        optional_2<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_move_base<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                            >,
+                        >,
+                    >,
+                    vector<T, allocator<T>>,
+                >,
+                vector<T, allocator<T>>,
+                variant<
+                    __traits_4<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    __copy_constructor<
+                        __traits_4<
+                            ElementOfImplCorpusType,
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        UnionAvailable<
+                            __union_1<
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            0,
+                        >,
+                    >,
+                >,
+            >)
     };
 }
 
@@ -867,7 +1814,7 @@ pub unsafe fn arbitrary_bytes_u16(
 #[derive(Clone, Copy)]
 pub struct ArbitraryBytesClosure<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl ArbitraryBytesClosure<u8> {
@@ -880,23 +1827,20 @@ impl ArbitraryBytesClosure<u16> {
     pub unsafe fn call(this: *const Self, cr: i8) -> u16 { cr as u16 }
 }
 
-rt::forward!(ArbitraryBytesClosure<u8> as Call<i8, u8>: call(this: *const Self, cr: i8) -> u8 = ArbitraryBytesClosure::<u8>::call);
-rt::forward!(ArbitraryBytesClosure<u16> as Call<i8, u16>: call(this: *const Self, cr: i8) -> u16 = ArbitraryBytesClosure::<u16>::call);
+rt::forward!(ArbitraryBytesClosure<u8> as Call<i8, u8>: call(this: *const Self, cr: i8) -> u8 = Self::call);
+rt::forward!(ArbitraryBytesClosure<u16> as Call<i8, u16>: call(this: *const Self, cr: i8) -> u16 = Self::call);
 
 pub unsafe fn arbitrary_one_bytes(ret: *mut Domain<vector<u8, allocator<u8>>>) {
-    arbitrary_bytes_u8(
+    arbitrary_bytes::<u8>(
         ret,
-        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
-            &[b'f', b'o', b'o', b'b', b'a', b'r'],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::<u8>::of(&[b'f', b'o', b'o', b'b', b'a', b'r']))).0,
     );
 }
 
 pub unsafe fn arbitrary_two_bytes(ret: *mut Domain<vector<u16, allocator<u16>>>) {
-    arbitrary_bytes_u16(
+    arbitrary_bytes::<u16>(
         ret,
-        &rt::scoped(vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
             b'f' as u16,
             0xD83D,
             0xDCA9,
@@ -955,7 +1899,7 @@ impl RegExpOneByteTest {
     }
 }
 
-rt::forward!(RegExpOneByteTest as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(RegExpOneByteTest as memory::Construct: construct(this: *mut Self) = Self::construct);
 rt::forward!(RegExpOneByteTest as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl RegExpOneByteTest {
@@ -989,7 +1933,7 @@ pub static REGEXP_ONE_BYTE_TEST_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(RegExpOneByteTest, base_instantiation_type) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegExpOneByteTestVtable {
             destroy: RegExpOneByteTest::destroy,
             delete: |p0| unsafe {
@@ -1022,7 +1966,7 @@ pub static REGEXP_ONE_BYTE_TEST_VTABLE: rt::Const<(
             -(offset_of!(RegExpOneByteTest, base_instantiation_type) as isize),
         ],
         offset_to_top: -(offset_of!(RegExpOneByteTest, base_instantiation_type) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 RegExpOneByteTest::destroy((p0 as *mut u8).sub(offset_of!(RegExpOneByteTest, base_instantiation_type))
@@ -1058,7 +2002,7 @@ static REGEXP_ONE_BYTE_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegExpTestVtable::<u8> {
             destroy: RegExpTest::<u8>::destroy,
             delete: |p0| unsafe {
@@ -1087,7 +2031,7 @@ static REGEXP_ONE_BYTE_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-120, -120, -120],
         offset_to_top: -120,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 RegExpTest::<u8>::destroy(
@@ -1117,7 +2061,7 @@ static REGEXP_ONE_BYTE_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithContext> {
             destroy: GoogleTestFixtureAdapter::<TestWithContext>::destroy,
             delete: |p0| unsafe {
@@ -1133,7 +2077,7 @@ static REGEXP_ONE_BYTE_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-120, -120, -120],
         offset_to_top: -120,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter::<TestWithContext>::destroy(
@@ -1183,8 +2127,8 @@ pub unsafe fn start_fuzztest_reg_regexp_one_byte_test_run_regexp() {
         rt::temp!(t_5, Domain<vector<u8, allocator<u8>>>);
         rt::temp!(t_8, Registration<RegExpOneByteTest, rt::MemberFn, RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>>);
         *RegistrationToken::assign::<
-            RegExpOneByteTest,
             RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>,
+            RegExpOneByteTest,
             TupleStringBasicStringFlagsU8,
             unsafe fn(
                 *mut TupleStringBasicStringFlagsU8,
@@ -1207,13 +2151,13 @@ pub unsafe fn start_fuzztest_reg_regexp_one_byte_test_run_regexp() {
         >(&mut RegistrationToken { _empty: 0 }, {
             RegistrationDefaultRegistrationBase::<RegExpOneByteTest, rt::MemberFn, DefaultRegistrationBaseI8U8>::with_domains_move::<InGrammarImpl, ASTNode, unsafe fn(*mut TupleStringBasicStringFlagsU8, *mut TypedDomainConcept<TupleStringBasicStringFlagsU8>, BitGenRef), unsafe fn(*mut TupleStringBasicStringFlagsU8, *const TypedDomainConcept<TupleStringBasicStringFlagsU8>, *const CopyableAny)>(t_8.p(), {
                 get_registration_with_fixture::<RegExpOneByteTest, DefaultRegistrationBaseI8U8>(t_2.p(), {
-                    *t.p() = string::with_s(c"RegExpOneByteTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"RegExpOneByteTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 }, {
-                    *t_6.p() = string::with_s(c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_6.p() = string::with_value(c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, {
-                    *t_7.p() = string::with_s(c"../../test/unittests/regexp/regexp-fuzzer.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_7.p() = string::with_value(c"../../test/unittests/regexp/regexp-fuzzer.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 }, 162, rt::MemberFn::new(RegExpTest::<u8>::run_regexp_by_pointer as unsafe fn(*mut RegExpTest<u8>, *const string, *const Flags<i32, i32, i32>, *const vector<u8, allocator<u8>>)));
                 t_2.live()
@@ -1275,7 +2219,7 @@ impl RegExpTwoByteTest {
     }
 }
 
-rt::forward!(RegExpTwoByteTest as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(RegExpTwoByteTest as memory::Construct: construct(this: *mut Self) = Self::construct);
 rt::forward!(RegExpTwoByteTest as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl RegExpTwoByteTest {
@@ -1304,7 +2248,7 @@ pub static REGEXP_TWO_BYTE_TEST_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(RegExpTwoByteTest, base_instantiation_type) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegExpTwoByteTestVtable {
             destroy: RegExpTwoByteTest::destroy,
             delete: |p0| unsafe {
@@ -1337,7 +2281,7 @@ pub static REGEXP_TWO_BYTE_TEST_VTABLE: rt::Const<(
             -(offset_of!(RegExpTwoByteTest, base_instantiation_type) as isize),
         ],
         offset_to_top: -(offset_of!(RegExpTwoByteTest, base_instantiation_type) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 RegExpTwoByteTest::destroy((p0 as *mut u8).sub(offset_of!(RegExpTwoByteTest, base_instantiation_type))
@@ -1373,7 +2317,7 @@ static REGEXP_TWO_BYTE_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegExpTestVtable::<u16> {
             destroy: RegExpTest::<u16>::destroy,
             delete: |p0| unsafe {
@@ -1402,7 +2346,7 @@ static REGEXP_TWO_BYTE_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-120, -120, -120],
         offset_to_top: -120,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 RegExpTest::<u16>::destroy(
@@ -1432,7 +2376,7 @@ static REGEXP_TWO_BYTE_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [120],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithContext> {
             destroy: GoogleTestFixtureAdapter::<TestWithContext>::destroy,
             delete: |p0| unsafe {
@@ -1448,7 +2392,7 @@ static REGEXP_TWO_BYTE_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-120, -120, -120],
         offset_to_top: -120,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter::<TestWithContext>::destroy(
@@ -1498,8 +2442,8 @@ pub unsafe fn start_fuzztest_reg_regexp_two_byte_test_run_regexp() {
         rt::temp!(t_5, Domain<vector<u16, allocator<u16>>>);
         rt::temp!(t_8, Registration<RegExpTwoByteTest, rt::MemberFn, RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>>);
         *RegistrationToken::assign::<
-            RegExpTwoByteTest,
             RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>,
+            RegExpTwoByteTest,
             TupleStringBasicStringFlagsU16,
             unsafe fn(
                 *mut TupleStringBasicStringFlagsU16,
@@ -1522,13 +2466,13 @@ pub unsafe fn start_fuzztest_reg_regexp_two_byte_test_run_regexp() {
         >(&mut RegistrationToken { _empty: 0 }, {
             RegistrationDefaultRegistrationBase::<RegExpTwoByteTest, rt::MemberFn, DefaultRegistrationBaseI8U16>::with_domains_move::<InGrammarImpl, ASTNode, unsafe fn(*mut TupleStringBasicStringFlagsU16, *mut TypedDomainConcept<TupleStringBasicStringFlagsU16>, BitGenRef), unsafe fn(*mut TupleStringBasicStringFlagsU16, *const TypedDomainConcept<TupleStringBasicStringFlagsU16>, *const CopyableAny)>(t_8.p(), {
                 get_registration_with_fixture::<RegExpTwoByteTest, DefaultRegistrationBaseI8U16>(t_2.p(), {
-                    *t.p() = string::with_s(c"RegExpTwoByteTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"RegExpTwoByteTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 }, {
-                    *t_6.p() = string::with_s(c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_6.p() = string::with_value(c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, {
-                    *t_7.p() = string::with_s(c"../../test/unittests/regexp/regexp-fuzzer.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_7.p() = string::with_value(c"../../test/unittests/regexp/regexp-fuzzer.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 }, 174, rt::MemberFn::new(RegExpTest::<u16>::run_regexp_by_pointer_u16 as unsafe fn(*mut RegExpTest<u16>, *const string, *const Flags<i32, i32, i32>, *const vector<u16, allocator<u16>>)));
                 t_2.live()

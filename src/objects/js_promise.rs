@@ -40,7 +40,7 @@ impl JSPromiseFlags {
 
     #[inline]
     pub unsafe fn with_status(self, value: PromiseState) -> Self {
-        self.base.with::<PromiseState, 0, 2, { <BitField<PromiseState, 0, 2>>::MASK_PROMISE_STATE }, 0, 0, 0, 0>(value)
+        self.base.with::<_, 0, 2, { <BitField<PromiseState, 0, 2>>::MASK_PROMISE_STATE }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -60,7 +60,7 @@ impl JSPromise {
 
 impl JSPromiseFlags {
     #[inline]
-    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
@@ -90,7 +90,7 @@ impl JSPromise {
         value: TaggedUnion<UnionBigIntPromiseReaction, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<UnionBigIntPromiseReaction>>::store_heap_object_ptr_2(
+        TaggedMember::store_heap_object_ptr_2(
             &raw mut (*this).reactions_or_result,
             &raw mut (*this).base.base.base.base,
             value,
@@ -123,7 +123,7 @@ impl JSPromise {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
+                .with::<_, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
         );
     }
 
@@ -139,7 +139,7 @@ impl JSPromise {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
+                .with::<_, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
         );
     }
 
@@ -156,7 +156,7 @@ impl JSPromise {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value),
+                .with::<_, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value),
         );
     }
 
@@ -189,9 +189,11 @@ impl JSPromise {
 
     /// [result]: Checks that the promise is settled and returns the result.
     #[inline]
+    // DCHECK_NE(Promise::Pending, status());
     pub unsafe fn result(this: *const Self) -> TaggedObject { Self::reactions_or_result(this).base }
 
     /// [reactions]: Checks that the promise is pending and returns the reactions.
     #[inline]
+    // DCHECK_EQ(Promise::Pending, status());
     pub unsafe fn reactions(this: *const Self) -> TaggedObject { Self::reactions_or_result(this).base }
 }

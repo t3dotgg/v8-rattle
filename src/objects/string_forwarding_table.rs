@@ -5,7 +5,7 @@
 // From src/objects/string-forwarding-table-inl.h, src/objects/string-forwarding-table.cc, src/objects/string-forwarding-table.h
 
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, NULL_ADDRESS, NULL_EXTERNAL_POINTER};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_primitive::ExternalStringResourceBase;
 use crate::lib::atomic::{
     AtomicBaseTrue, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
@@ -36,6 +36,8 @@ use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::utils::allocation::{aligned_alloc_with_retry, aligned_free};
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::HEAP_OBJECT_TAG_MASK, src::heap::heap::HeapState, src::heap::heap_layout::HeapLayout};
 
 // Has to be the last include (doesn't have include guards):
 
@@ -115,9 +117,7 @@ pub struct StringForwardingTableRecord {
 impl StringForwardingTableRecord {
     #[inline]
     pub unsafe fn forward_string(this: *const Self, cage_base: PtrComprCageBase) -> Tagged<InternalizedString> {
-        cast::<TaggedObject, Tagged<InternalizedString>, InternalizedString, Object>(
-            Self::forward_string_object_or_hash(this, cage_base),
-        )
+        cast::<InternalizedString, Object, _, _>(Self::forward_string_object_or_hash(this, cage_base))
     }
 
     #[inline]
@@ -132,7 +132,7 @@ impl StringForwardingTableRecord {
 
     #[inline]
     pub unsafe fn external_resource_address(this: *const Self) -> usize {
-        AsAtomicWord::acquire_load_const::<usize>(&raw const (*this).external_resource)
+        AsAtomicWord::acquire_load_const(&raw const (*this).external_resource)
     }
 
     #[inline]
@@ -147,7 +147,7 @@ impl StringForwardingTableRecord {
 
     #[inline]
     pub unsafe fn set_external_resource(this: *mut Self, address: usize) {
-        AsAtomicWord::release_store::<usize, AsAtomicImplCastHelper<isize, usize>>(
+        AsAtomicWord::release_store::<_, AsAtomicImplCastHelper<isize, usize>>(
             &raw mut (*this).external_resource,
             address,
         );
@@ -173,10 +173,11 @@ impl StringForwardingTableRecord {
     pub unsafe fn raw_hash(this: *const Self, cage_base: PtrComprCageBase) -> u32 {
         let hash_or_string = Self::forward_string_object_or_hash(this, cage_base);
         let raw_hash: u32 = if is_heap_object(hash_or_string) {
-            Name::raw_hash(cast::<TaggedObject, Tagged<String>, String, Object>(hash_or_string).arrow() as *mut Name)
+            Name::raw_hash(cast::<String, Object, _, Tagged<String>>(hash_or_string).arrow() as *mut Name)
         } else {
             hash_or_string.base.ptr() as u32
         };
+        rt::dcheck!(Name::is_hash_field_computed(raw_hash));
         raw_hash
     }
 
@@ -193,7 +194,9 @@ impl StringForwardingTableRecord {
     pub unsafe fn set_raw_hash_if_empty(this: *mut Self, raw_hash: u32) {
         // Assert that computed hash values don't overlap with heap object tag.
         const { assert!((HEAP_OBJECT_TAG & Name::HASH_NOT_COMPUTED_MASK) != 0) };
-        AsAtomic32::release_compare_and_swap::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        rt::dcheck!(Name::is_hash_field_computed(raw_hash));
+        rt::dcheck!((raw_hash as isize & HEAP_OBJECT_TAG_MASK) != HEAP_OBJECT_TAG as isize);
+        AsAtomic32::release_compare_and_swap::<_, AsAtomicImplCastHelper<i32, u32>>(
             &raw mut (*this).forward_string_or_hash,
             StringForwardingTable::unused_element().value() as u32,
             raw_hash,
@@ -206,6 +209,7 @@ impl StringForwardingTableRecord {
         resource: *mut ExternalStringResourceBase,
         is_one_byte: bool,
     ) {
+        rt::dcheck!(!resource.is_null());
         let mut address = resource as usize;
         if is_one_byte && address != NULL_ADDRESS {
             address |= Self::EXTERNAL_RESOURCE_IS_ONE_BYTE_TAG as usize;
@@ -239,6 +243,7 @@ impl StringForwardingTableRecord {
         resource: *mut ExternalStringResourceBase,
         is_one_byte: bool,
     ) -> bool {
+        rt::dcheck!(!resource.is_null());
         let mut address = resource as usize;
         if is_one_byte && address != NULL_ADDRESS {
             address |= Self::EXTERNAL_RESOURCE_IS_ONE_BYTE_TAG as usize;
@@ -252,7 +257,7 @@ impl StringForwardingTableRecord {
         // Don't set the external resource if another one is already stored. If we
         // would simply overwrite the resource, the previously stored one would be
         // leaked.
-        AsAtomicWord::acquire_release_compare_and_swap::<usize, AsAtomicImplCastHelper<isize, usize>>(
+        AsAtomicWord::acquire_release_compare_and_swap::<_, AsAtomicImplCastHelper<isize, usize>>(
             &raw mut (*this).external_resource,
             NULL_ADDRESS,
             address,
@@ -264,6 +269,7 @@ impl StringForwardingTableRecord {
     pub unsafe fn dispose_external_resource(this: *mut Self) {
         let mut is_one_byte = false;
         let resource = Self::external_resource(this, &raw mut is_one_byte);
+        rt::dcheck!(!resource.is_null());
         ExternalStringResourceBase::dyn_dispose(resource);
     }
 }
@@ -280,6 +286,7 @@ impl StringForwardingTableBlock {
     pub unsafe fn capacity(this: *const Self) -> i32 { (*this).capacity }
 
     #[inline]
+    // DCHECK_LT(index, capacity());
     pub unsafe fn record(this: *mut Self, index: i32) -> *mut StringForwardingTableRecord {
         (&raw mut (*this).elements as *mut StringForwardingTableRecord).offset(index as isize)
     }
@@ -298,6 +305,7 @@ impl BlockVector {
     pub unsafe fn capacity(this: *const Self) -> usize { (*this).capacity }
 
     #[inline]
+    // DCHECK_LT(index, size());
     pub unsafe fn load_block_with_acquire_load_tag(
         this: *mut Self,
         index: usize,
@@ -310,6 +318,7 @@ impl BlockVector {
     }
 
     #[inline]
+    // DCHECK_LT(index, size());
     pub unsafe fn load_block(this: *mut Self, index: usize) -> *mut StringForwardingTableBlock {
         *(*this).begin.add(index)
     }
@@ -320,16 +329,12 @@ impl BlockVector {
         mut block: unique_ptr<StringForwardingTableBlock, default_delete<StringForwardingTableBlock>>,
     ) {
         let _block = rt::guard(&raw mut block);
-        AsAtomicWord::release_store::<
-            *mut StringForwardingTableBlock,
-            AsAtomicImplCastHelperPtr<*mut StringForwardingTableBlock>,
-        >(
+        rt::dcheck!(Self::size(this) < Self::capacity(this));
+        AsAtomicWord::release_store::<_, AsAtomicImplCastHelperPtr<*mut StringForwardingTableBlock>>(
             (*this).begin.add(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
                 &raw const (*this).size.base.base,
             )),
-            unique_ptr::<StringForwardingTableBlock, default_delete<StringForwardingTableBlock>>::release(
-                &raw mut block,
-            ),
+            unique_ptr::release(&raw mut block),
         );
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*this).size.base, 0);
     }
@@ -343,7 +348,7 @@ impl BlockVector {
 impl StringForwardingTable {
     #[inline]
     pub unsafe fn size(this: *const Self) -> i32 {
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::to_i32(&raw const (*this).next_free_index.base.base)
+        __atomic_base::to_value(&raw const (*this).next_free_index.base.base)
     }
 
     #[inline]
@@ -353,6 +358,8 @@ impl StringForwardingTable {
     /// as out parameter.
     #[inline]
     pub unsafe fn block_for_index(index: i32, index_in_block: *mut u32) -> u32 {
+        rt::dcheck!(index >= 0);
+        rt::dcheck!(!index_in_block.is_null());
         // The block is the leftmost set bit of the index, corrected by the size
         // of the first block.
         let block_index = (BITS_PER_INT as u32)
@@ -365,6 +372,7 @@ impl StringForwardingTable {
 
     #[inline]
     pub unsafe fn index_in_block(index: i32, block_index: u32) -> u32 {
+        rt::dcheck!(index >= 0);
         // Clear out the leftmost set bit (the block index) to get the index within
         // the block.
         index.wrapping_add(Self::INITIAL_BLOCK_SIZE) as u32
@@ -381,10 +389,7 @@ impl StringForwardingTable {
         if Self::empty(this) {
             return;
         }
-        let blocks = __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::load(
-            &raw const (*this).blocks.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let blocks = __atomic_base::load(&raw const (*this).blocks.base, MEMORY_ORDER_RELAXED);
         let last_block_index = BlockVector::size(blocks).wrapping_sub(1) as u32;
         for block_index in 0..last_block_index {
             let block = BlockVector::load_block(blocks, block_index as usize);
@@ -421,6 +426,7 @@ impl StringForwardingTableBlock {
 
     pub unsafe fn operator_new(size: usize, capacity: i32) -> *mut rt::c_void {
         // Make sure the size given is the size of the Block structure.
+        rt::dcheck!(size == size_of::<Self>());
         // Make sure the Record class is trivial and has standard layout.
         // Make sure that the elements array is at the end of Block, with no padding,
         // so that subsequent elements can be accessed as offsets from elements.
@@ -431,6 +437,7 @@ impl StringForwardingTableBlock {
         // Storage for the first element is already supplied by elements, so subtract
         // sizeof(Record).
         let new_size = size.wrapping_add(elements_size).wrapping_sub(size_of::<StringForwardingTableRecord>());
+        rt::dcheck!(align_of::<Self>() <= SYSTEM_POINTER_SIZE as usize);
         aligned_alloc_with_retry(new_size, SYSTEM_POINTER_SIZE as usize)
     }
 
@@ -443,7 +450,7 @@ impl StringForwardingTableBlock {
     pub unsafe fn make(capacity: i32) -> unique_ptr<Self, default_delete<Self>> {
         let p = Self::operator_new(size_of::<Self>(), capacity) as *mut Self;
         Self::construct(p, capacity);
-        unique_ptr::with_p(p)
+        unique_ptr::with_ptr(p)
     }
 
     pub unsafe fn update_after_young_evacuation(this: *mut Self, cage_base: PtrComprCageBase) {
@@ -469,7 +476,7 @@ pub unsafe fn update_forwarded_slot_object(object: TaggedObject, slot: OffHeapOb
     if !is_heap_object(object) {
         return false;
     }
-    update_forwarded_slot(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object), slot)
+    update_forwarded_slot(cast::<HeapObject, Object, _, _>(object), slot)
 }
 
 impl StringForwardingTableBlock {
@@ -484,14 +491,16 @@ impl StringForwardingTableBlock {
             if !is_heap_object(original) {
                 continue;
             }
-            let object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(original);
+            let object = cast::<HeapObject, Object, _, TaggedHeapObject>(original);
             if Heap::in_from_page_heap_object(object) {
+                rt::dcheck!(!HeapLayout::in_writable_shared_space(object));
                 let was_forwarded = update_forwarded_slot(object, slot);
                 if !was_forwarded {
                     // The object died in young space.
                     slot.base
                         .release_store(TaggedObject::from_tagged_impl(StringForwardingTable::deleted_element().base));
                 }
+                // DCHECK(!object->map_word(RELAXED_LOAD).is_forwarding_address());
             }
         }
     }
@@ -507,7 +516,7 @@ impl StringForwardingTableBlock {
             if !is_heap_object(original) {
                 continue;
             }
-            update_forwarded_slot(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(original), original_slot);
+            update_forwarded_slot(cast::<HeapObject, Object, _, _>(original), original_slot);
             // During mark compact the forwarded (internalized) string may have been
             // evacuated.
             let forward_slot = StringForwardingTableRecord::forward_string_or_hash_slot(Self::record(this, index));
@@ -520,15 +529,13 @@ impl StringForwardingTableBlock {
 impl BlockVector {
     pub unsafe fn construct(this: *mut Self, capacity: usize) {
         (*this).capacity = capacity;
-        (*this).size = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).begin = allocator::<*mut StringForwardingTableBlock>::allocate(
-            &raw mut (*this).capacity as *mut allocator<*mut StringForwardingTableBlock>,
-            capacity,
-        );
+        (*this).size = atomic::from_value(0);
+        (*this).begin =
+            allocator::allocate(&raw mut (*this).capacity as *mut allocator<*mut StringForwardingTableBlock>, capacity);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        allocator::<*mut StringForwardingTableBlock>::deallocate(
+        allocator::deallocate(
             &raw mut (*this).capacity as *mut allocator<*mut StringForwardingTableBlock>,
             (*this).begin,
             Self::capacity(this),
@@ -536,7 +543,7 @@ impl BlockVector {
     }
 }
 
-rt::forward!(BlockVector as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BlockVector as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BlockVector {
     pub unsafe fn grow(
@@ -553,19 +560,18 @@ impl BlockVector {
             i += 1;
         }
         let a = Self::size(data);
-        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*new_data.arrow()).size, a);
+        atomic::assign(&raw mut (*new_data.arrow()).size, a);
         core::mem::forget(_new_data);
         new_data
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl StringForwardingTable {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).blocks = AtomicPtr::<*mut BlockVector>::new();
+        (*this).blocks = AtomicPtr::new();
         (*this).block_vector_storage = VectorBlockVector::new();
-        (*this).next_free_index = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
+        (*this).next_free_index = atomic::from_value(0);
         Mutex::construct(&raw mut (*this).grow_mutex);
         Self::initialize_block_vector(this);
     }
@@ -575,10 +581,7 @@ rt::forward!(StringForwardingTable as ConstructWithIsolate<Isolate>: construct(t
 
 impl StringForwardingTable {
     pub unsafe fn destroy(this: *mut Self) {
-        let blocks = __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::load(
-            &raw const (*this).blocks.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let blocks = __atomic_base::load(&raw const (*this).blocks.base, MEMORY_ORDER_RELAXED);
         let mut block_index: u32 = 0;
         while (block_index as usize) < BlockVector::size(blocks) {
             let p = BlockVector::load_block(blocks, block_index as usize);
@@ -592,21 +595,18 @@ impl StringForwardingTable {
     }
 }
 
-rt::forward!(StringForwardingTable as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StringForwardingTable as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl StringForwardingTable {
     pub unsafe fn initialize_block_vector(this: *mut Self) {
-        let blocks = (*VectorBlockVector::emplace_back_10::<*mut unique_ptr<BlockVector, default_delete<BlockVector>>>(
-            &raw mut (*this).block_vector_storage,
-            &mut rt::scoped(make_unique_block_vector(Self::INITIAL_BLOCK_VECTOR_CAPACITY as usize)).0,
-        ))
-        .get();
+        let blocks =
+            (*VectorBlockVector::emplace_back_with_arg::<*mut unique_ptr<BlockVector, default_delete<BlockVector>>>(
+                &raw mut (*this).block_vector_storage,
+                &mut rt::scoped(make_unique_block_vector(Self::INITIAL_BLOCK_VECTOR_CAPACITY as usize)).0,
+            ))
+            .get();
         BlockVector::add_block(blocks, StringForwardingTableBlock::make(Self::INITIAL_BLOCK_SIZE));
-        __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::store(
-            &raw mut (*this).blocks.base,
-            blocks,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).blocks.base, blocks, MEMORY_ORDER_RELAXED);
     }
 
     /// Ensure that |block| exists in the BlockVector already. If not, a new block
@@ -614,39 +614,24 @@ impl StringForwardingTable {
     /// inserted into the BlockVector. The BlockVector itself might grow (to double
     /// the capacity).
     pub unsafe fn ensure_capacity(this: *mut Self, block_index: u32) -> *mut BlockVector {
-        let mut blocks = __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::load(
-            &raw const (*this).blocks.base,
-            MEMORY_ORDER_ACQUIRE,
-        );
+        let mut blocks = __atomic_base::load(&raw const (*this).blocks.base, MEMORY_ORDER_ACQUIRE);
         if block_index as usize >= BlockVector::size(blocks) {
             let _table_grow_guard = rt::scoped(MutexGuard::new(&raw mut (*this).grow_mutex));
             // Reload the vector, as another thread could have grown it.
-            blocks = __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::load(
-                &raw const (*this).blocks.base,
-                MEMORY_ORDER_RELAXED,
-            );
+            blocks = __atomic_base::load(&raw const (*this).blocks.base, MEMORY_ORDER_RELAXED);
             // Check again if we need to grow under lock.
             if block_index as usize >= BlockVector::size(blocks) {
                 // Grow the vector if the block to insert is greater than the vectors
                 // capacity.
                 if block_index as usize >= BlockVector::capacity(blocks) {
                     rt::scoped!(unique_ptr<BlockVector, default_delete<BlockVector>>, new_blocks = BlockVector::grow(blocks, BlockVector::capacity(blocks).wrapping_mul(2), &raw const (*this).grow_mutex));
-                    VectorBlockVector::push_back(&raw mut (*this).block_vector_storage, &raw mut new_blocks);
+                    VectorBlockVector::push_back_move(&raw mut (*this).block_vector_storage, &raw mut new_blocks);
                     blocks = (*VectorBlockVector::back_mut(&raw mut (*this).block_vector_storage)).get();
-                    __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::store(
-                        &raw mut (*this).blocks.base,
-                        blocks,
-                        MEMORY_ORDER_RELEASE,
-                    );
+                    __atomic_base::store(&raw mut (*this).blocks.base, blocks, MEMORY_ORDER_RELEASE);
                 }
                 let capacity = Self::capacity_for_block(block_index);
                 rt::scoped!(unique_ptr<StringForwardingTableBlock, default_delete<StringForwardingTableBlock>>, new_block = StringForwardingTableBlock::make(capacity as i32));
-                BlockVector::add_block(
-                    blocks,
-                    unique_ptr::<StringForwardingTableBlock, default_delete<StringForwardingTableBlock>>::new_move(
-                        &raw mut new_block,
-                    ),
-                );
+                BlockVector::add_block(blocks, unique_ptr::new_move(&raw mut new_block));
             }
         }
         blocks
@@ -658,6 +643,8 @@ impl StringForwardingTable {
         string: Tagged<String>,
         forward_to: Tagged<InternalizedString>,
     ) -> i32 {
+        // DCHECK_IMPLIES(!v8_flags.always_use_string_forwarding_table, HeapLayout::in_any_shared_space(string));
+        // DCHECK_IMPLIES(!v8_flags.always_use_string_forwarding_table, HeapLayout::in_any_shared_space(forward_to));
         let index = AtomicBaseTrue::<i32>::post_inc(&raw mut (*this).next_free_index.base, 0);
         let mut index_in_block: u32 = 0;
         let block_index = Self::block_for_index(index, &raw mut index_in_block);
@@ -696,6 +683,7 @@ impl StringForwardingTable {
         raw_hash: u32,
     ) -> i32 {
         let is_one_byte = N;
+        // DCHECK_IMPLIES(!v8_flags.always_use_string_forwarding_table, HeapLayout::in_any_shared_space(string));
         let index = AtomicBaseTrue::<i32>::post_inc(&raw mut (*this).next_free_index.base, 0);
         let mut index_in_block: u32 = 0;
         let block_index = Self::block_for_index(index, &raw mut index_in_block);
@@ -828,9 +816,10 @@ impl StringForwardingTable {
             .ne(Self::deleted_element().base)
             {
                 let resource = StringForwardingTableRecord::external_resource_address(record);
-                if resource != NULL_ADDRESS && UnorderedSetUsize::count(disposed_resources, &raw const resource) == 0 {
+                if resource != NULL_ADDRESS && UnorderedSetUsize::count_2(disposed_resources, &raw const resource) == 0
+                {
                     StringForwardingTableRecord::dispose_external_resource(record);
-                    UnorderedSetUsize::insert_copy(disposed_resources, &raw const resource);
+                    UnorderedSetUsize::insert_copy_2(disposed_resources, &raw const resource);
                 }
             }
         });
@@ -838,10 +827,8 @@ impl StringForwardingTable {
     }
 
     pub unsafe fn reset(this: *mut Self) {
-        let blocks = __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::load(
-            &raw const (*this).blocks.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        rt::dcheck!(!matches!(Heap::gc_state(Isolate::heap_mut((*this).isolate)), HeapState::NOT_IN_GC));
+        let blocks = __atomic_base::load(&raw const (*this).blocks.base, MEMORY_ORDER_RELAXED);
         let mut block_index: u32 = 0;
         while (block_index as usize) < BlockVector::size(blocks) {
             let p = BlockVector::load_block(blocks, block_index as usize);
@@ -852,18 +839,17 @@ impl StringForwardingTable {
         }
         VectorBlockVector::clear_3(&raw mut (*this).block_vector_storage);
         Self::initialize_block_vector(this);
-        atomic::<i32, AtomicBaseTrue<i32>>::assign(&raw mut (*this).next_free_index, 0);
+        atomic::assign(&raw mut (*this).next_free_index, 0);
     }
 
     pub unsafe fn update_after_young_evacuation(this: *mut Self) {
         // This is only used for the Scavenger.
+        // DCHECK(!v8_flags.minor_ms);
+        // DCHECK(v8_flags.always_use_string_forwarding_table);
         if Self::empty(this) {
             return;
         }
-        let blocks = __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::load(
-            &raw const (*this).blocks.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let blocks = __atomic_base::load(&raw const (*this).blocks.base, MEMORY_ORDER_RELAXED);
         let last_block_index = BlockVector::size(blocks).wrapping_sub(1) as u32;
         for block_index in 0..last_block_index {
             let block = BlockVector::load_block_with_acquire_load_tag(blocks, block_index as usize, ACQUIRE_LOAD);
@@ -885,10 +871,7 @@ impl StringForwardingTable {
         if Self::empty(this) {
             return;
         }
-        let blocks = __atomic_base::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::load(
-            &raw const (*this).blocks.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let blocks = __atomic_base::load(&raw const (*this).blocks.base, MEMORY_ORDER_RELAXED);
         let last_block_index = BlockVector::size(blocks).wrapping_sub(1) as u32;
         for block_index in 0..last_block_index {
             let block = BlockVector::load_block_with_acquire_load_tag(blocks, block_index as usize, ACQUIRE_LOAD);

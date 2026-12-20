@@ -5,6 +5,7 @@
 //
 // From src/base/platform/platform-posix.cc, src/base/platform/platform-posix.h
 
+use std::ptr;
 use crate::builtin::__va_list_tag;
 use crate::imports::{
     __errno_location, __libc_stack_end, _exit_2, abort, close, dlsym, fclose, ferror, fflush, fileno, fopen, fseek,
@@ -40,7 +41,6 @@ use crate::src::base::platform::platform::{
     AddressSpaceReservation, FileMode, MemoryMappedFile, MemoryPermission, OS, PreventNonDefaultParameters, Stack,
     StackSlot, THREAD_VTABLE, Thread, ThreadOptions, ThreadPriority,
 };
-use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::{Time, TimeDelta};
 use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCacheTimeZoneDetection};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -82,7 +82,7 @@ pub struct PosixTimezoneCacheVtable {
 pub static POSIX_TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<PosixTimezoneCacheVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PosixTimezoneCacheVtable {
             local_timezone: |p0, p1| rt::pure_virtual(),
             daylight_savings_offset: PosixTimezoneCache::daylight_savings_offset,
@@ -98,7 +98,7 @@ pub static POSIX_TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<PosixTimezoneCache
 
 pub const NO_THREAD: usize = 0;
 
-pub static G_GC_FAKE_MMAP: rt::Global<*const i8> = rt::Global::new(std::ptr::null::<i8>());
+pub static G_GC_FAKE_MMAP: rt::Global<*const i8> = rt::Global::new(ptr::null());
 
 pub unsafe fn get_platform_random_number_generator() -> *mut RandomNumberGenerator {
     if GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT_GUARD.begin() {
@@ -161,7 +161,7 @@ pub unsafe fn allocate(
     };
     let result = mmap(hint, size, prot, flags, fd, MMAP_FD_OFFSET as isize);
     if result == usize::MAX as *mut rt::c_void {
-        return std::ptr::null_mut::<rt::c_void>();
+        return ptr::null_mut();
     }
     result
 }
@@ -198,7 +198,7 @@ impl OS {
         let mut old_ss = rt::room!(stack_t);
         rt::memset_inline(&raw mut ss as *mut rt::c_void, 0i32, size_of::<stack_t>());
         rt::memset_inline(&raw mut old_ss as *mut rt::c_void, 0i32, size_of::<stack_t>());
-        if sigaltstack(std::ptr::null::<stack_t>(), &raw mut old_ss) == -1 {
+        if sigaltstack(ptr::null(), &raw mut old_ss) == -1 {
             v8_fatal(
                 c"sigaltstack failed with error %d: %s".as_ptr(),
                 rt::va!(*__errno_location(), strerror(*__errno_location())),
@@ -217,13 +217,13 @@ impl OS {
         let page_size = Self::allocate_page_size();
         let allocation_size = stack_size.wrapping_add(2usize.wrapping_mul(page_size));
         let ptr = Self::allocate(
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
             allocation_size,
             page_size,
             MemoryPermission::NoAccess,
             PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
         );
-        let _cmp = cmp_ne_impl_void(ptr, std::ptr::null_mut::<rt::c_void>());
+        let _cmp = cmp_ne_impl_void(ptr, ptr::null_mut());
         rt::check!(_cmp, v8_fatal, c"ptr != nullptr");
         let stack_ptr = (ptr as *mut i8).add(page_size) as *mut rt::c_void;
         check!(
@@ -233,7 +233,7 @@ impl OS {
         ss.ss_sp = stack_ptr;
         ss.ss_size = stack_size;
         ss.ss_flags = 0;
-        if sigaltstack(&raw const ss, std::ptr::null_mut::<stack_t>()) == -1 {
+        if sigaltstack(&raw const ss, ptr::null_mut()) == -1 {
             v8_fatal(
                 c"sigaltstack failed with error %d: %s".as_ptr(),
                 rt::va!(*__errno_location(), strerror(*__errno_location())),
@@ -305,6 +305,8 @@ impl OS {
         handle: PlatformSharedMemoryHandle,
     ) -> *mut rt::c_void {
         let page_size = Self::allocate_page_size();
+        rt::dcheck!(0 == rt::rem(size, page_size));
+        rt::dcheck!(0 == rt::rem(alignment, page_size));
         hint = aligned_address(hint, alignment);
         // Add the maximum misalignment so we are guaranteed an aligned base address.
         let mut request_size = size.wrapping_add(alignment.wrapping_sub(page_size));
@@ -312,37 +314,41 @@ impl OS {
         let page_type = PageType::Private;
         let result = allocate(hint, request_size, access, page_type, handle, false);
         if result.is_null() {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         // Unmap memory allocated before the aligned base address.
         let base = result as *mut u8;
         let aligned_base = round_up_usize(base as usize, alignment as isize) as *mut u8;
         if aligned_base != base {
+            rt::dcheck!(base < aligned_base);
             let prefix_size = rt::ptr_diff(aligned_base, base) as usize;
             Self::free(base as *mut rt::c_void, prefix_size);
             request_size = request_size.wrapping_sub(prefix_size);
         }
         // Unmap memory allocated after the potentially unaligned end.
         if size != request_size {
+            rt::dcheck!(size < request_size);
             let suffix_size = request_size.wrapping_sub(size);
             Self::free(aligned_base.add(size) as *mut rt::c_void, suffix_size);
             request_size = request_size.wrapping_sub(suffix_size);
         }
+        rt::dcheck!(size == request_size);
         if aligned_base != base && handle.base.base.base.base.base.has_value() {
             // We have to remap because the base of mapping must correspond to the base
             // of the underlying file.
             // fixed
             let new_base = allocate(aligned_base as *mut rt::c_void, size, access, page_type, handle, true) as *mut u8;
             if new_base != aligned_base {
-                return std::ptr::null_mut::<rt::c_void>();
+                return ptr::null_mut();
             }
         }
         aligned_base as *mut rt::c_void
     }
 
     pub unsafe fn allocate_shared(size: usize, access: MemoryPermission) -> *mut rt::c_void {
+        rt::dcheck!(0 == rt::rem(size, Self::allocate_page_size()));
         allocate(
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
             size,
             access,
             PageType::Shared,
@@ -352,6 +358,8 @@ impl OS {
     }
 
     pub unsafe fn free(address: *mut rt::c_void, size: usize) {
+        rt::dcheck!(0 == rt::rem(address as usize, Self::allocate_page_size()));
+        rt::dcheck!(0 == rt::rem(size, Self::allocate_page_size()));
         check_eq!(0, munmap(address, size), c"0 == munmap(address, size)");
     }
 
@@ -364,24 +372,30 @@ impl OS {
         handle: SharedMemoryHandle,
         offset: usize,
     ) -> *mut rt::c_void {
+        rt::dcheck!(0 == rt::rem(size, Self::allocate_page_size()));
         let prot = get_protection_from_memory_permission(access);
         let fd = handle.get_platform_handle();
         let result = mmap(hint, size, prot, 1, fd, offset as isize);
         if result == usize::MAX as *mut rt::c_void {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         result
     }
 
     pub unsafe fn free_shared(address: *mut rt::c_void, size: usize) {
+        rt::dcheck!(0 == rt::rem(size, Self::allocate_page_size()));
         check_eq!(0, munmap(address, size), c"0 == munmap(address, size)");
     }
 
     pub unsafe fn release(address: *mut rt::c_void, size: usize) {
+        rt::dcheck!(0 == rt::rem(address as usize, Self::commit_page_size()));
+        rt::dcheck!(0 == rt::rem(size, Self::commit_page_size()));
         check_eq!(0, munmap(address, size), c"0 == munmap(address, size)");
     }
 
     pub unsafe fn set_permissions(address: *mut rt::c_void, size: usize, access: MemoryPermission) -> bool {
+        rt::dcheck!(0 == rt::rem(address as usize, Self::commit_page_size()));
+        rt::dcheck!(0 == rt::rem(size, Self::commit_page_size()));
         let prot = get_protection_from_memory_permission(access);
         let ret_ = mprotect(address, size, prot);
         // Setting permissions can fail if the limit of VMAs is exceeded.
@@ -393,7 +407,7 @@ impl OS {
         }
         if ret_ == 0 && matches!(access, MemoryPermission::NoAccess) {
             // This is advisory; ignore errors and continue execution.
-            use_2!(Use::new::<bool>(&mut Self::discard_system_pages(address, size)));
+            use_2!(Use::new(&mut Self::discard_system_pages(address, size)));
         }
         ret_ == 0
     }
@@ -420,11 +434,15 @@ impl OS {
         prctl(0x53564d41, 0, address, size, name) == 0
     }
 
+    // DCHECK_EQ(0, reinterpret_cast<uintptr_t>(address) % commit_page_size());
+    // DCHECK_EQ(0, size % commit_page_size());
     pub unsafe fn recommit_pages(address: *mut rt::c_void, size: usize, access: MemoryPermission) -> bool { true }
 
     pub unsafe fn discard_system_pages(address: *mut rt::c_void, size: usize) -> bool {
         // Roughly based on PartitionAlloc's DiscardSystemPagesInternal
         // (base/allocator/partition_allocator/page_allocator_internals_posix.h)
+        rt::dcheck!(0 == rt::rem(address as usize, Self::commit_page_size()));
+        rt::dcheck!(0 == rt::rem(size, Self::commit_page_size()));
         let ret_ = madvise(address, size, 4);
         // madvise with MADV_DONTNEED only fails on illegal parameters. That's a bug
         // in the caller.
@@ -434,6 +452,8 @@ impl OS {
 
     /// See AIX version for details.
     pub unsafe fn decommit_pages(address: *mut rt::c_void, size: usize) -> bool {
+        rt::dcheck!(0 == rt::rem(address as usize, Self::commit_page_size()));
+        rt::dcheck!(0 == rt::rem(size, Self::commit_page_size()));
         // From https://pubs.opengroup.org/onlinepubs/9699919799/functions/mmap.html:
         // "If a MAP_FIXED request is successful, then any previous mappings [...] for
         // those whole pages containing any part of the address range [pa,pa+len)
@@ -476,7 +496,7 @@ impl OS {
         if reservation.is_null() {
             return optional::new();
         }
-        optional::from_v(AddressSpaceReservation::new(reservation, size))
+        optional::from_value(AddressSpaceReservation::new(reservation, size))
     }
 
     pub unsafe fn free_address_space_reservation(reservation: AddressSpaceReservation) {
@@ -490,7 +510,7 @@ impl OS {
     pub unsafe fn create_shared_memory_handle_for_testing(size: usize) -> PlatformSharedMemoryHandle {
         // Use memfd_create if available, otherwise mkstemp.
         let memfd_create: Option<unsafe fn(*const i8, u32) -> i32> =
-            rt::fn_from_address(dlsym(std::ptr::null_mut::<rt::c_void>(), c"memfd_create".as_ptr()) as usize);
+            rt::fn_from_address(dlsym(ptr::null_mut(), c"memfd_create".as_ptr()) as usize);
         let mut fd: i32 = -1;
         if memfd_create.is_some() {
             fd = rt::known(memfd_create)(c"V8MemFDForTesting".as_ptr(), 0);
@@ -506,7 +526,7 @@ impl OS {
             return PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT);
         }
         check_eq!(0, ftruncate(fd, size as isize), c"0 == ftruncate(fd, size)");
-        PlatformSharedMemoryHandle::from_v(SharedMemoryHandle::from_platform_handle(fd))
+        PlatformSharedMemoryHandle::from_value(SharedMemoryHandle::from_platform_handle(fd))
     }
 
     pub unsafe fn destroy_shared_memory_handle(handle: SharedMemoryHandle) {
@@ -596,7 +616,7 @@ pub struct PosixMemoryMappedFileVtable {
 pub static POSIX_MEMORY_MAPPED_FILE_VTABLE: rt::Const<(rt::VTable<PosixMemoryMappedFileVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PosixMemoryMappedFileVtable {
             destroy: PosixMemoryMappedFile::destroy,
             delete: |p0| unsafe {
@@ -623,7 +643,7 @@ impl MemoryMappedFile {
                     if size == 0 {
                         return rt::new_at(
                             rt::operator_new(size_of::<PosixMemoryMappedFile>()) as *mut PosixMemoryMappedFile,
-                            PosixMemoryMappedFile::new(file, std::ptr::null_mut::<rt::c_void>(), 0),
+                            PosixMemoryMappedFile::new(file, ptr::null_mut(), 0),
                         ) as *mut Self;
                     }
                     if size > 0 {
@@ -645,7 +665,7 @@ impl MemoryMappedFile {
                 fclose(file);
             }
         }
-        std::ptr::null_mut::<Self>()
+        ptr::null_mut()
     }
 
     pub unsafe fn create(name: *const i8, size: usize, initial: *mut rt::c_void) -> *mut Self {
@@ -654,7 +674,7 @@ impl MemoryMappedFile {
             if size == 0 {
                 return rt::new_at(
                     rt::operator_new(size_of::<PosixMemoryMappedFile>()) as *mut PosixMemoryMappedFile,
-                    PosixMemoryMappedFile::new(file, std::ptr::null_mut::<rt::c_void>(), 0),
+                    PosixMemoryMappedFile::new(file, ptr::null_mut(), 0),
                 ) as *mut Self;
             }
             let result = fwrite(initial, 1, size, file);
@@ -669,7 +689,7 @@ impl MemoryMappedFile {
             }
             fclose(file);
         }
-        std::ptr::null_mut::<Self>()
+        ptr::null_mut()
     }
 }
 
@@ -753,19 +773,19 @@ impl OS {
     pub unsafe fn f_open(path: *const i8, mode: *const i8) -> *mut IOFILE {
         let file = fopen(path, mode);
         if file.is_null() {
-            return std::ptr::null_mut::<IOFILE>();
+            return ptr::null_mut();
         }
         rt::local!(file_stat, stat);
         if fstat(fileno(file), file_stat) != 0 {
             fclose(file);
-            return std::ptr::null_mut::<IOFILE>();
+            return ptr::null_mut();
         }
         let is_regular_file = ((*file_stat).st_mode & 0o100000) != 0;
         if is_regular_file {
             return file;
         }
         fclose(file);
-        std::ptr::null_mut::<IOFILE>()
+        ptr::null_mut()
     }
 
     pub unsafe fn remove(path: *const i8) -> bool { remove(path) == 0 }
@@ -821,14 +841,14 @@ impl OS {
     #[cfg(not(feature = "libv8.so"))]
     /// Safe formatting print. Ensures that str is always null-terminated.
     /// Returns the number of chars written, or -1 if output was truncated.
-    pub unsafe fn sn_print_f(str_: *mut i8, length: usize, format: *const i8, va_: rt::Varargs) -> i32 {
+    pub unsafe fn snprintf(str_: *mut i8, length: usize, format: *const i8, va_: rt::Varargs) -> i32 {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
-        let result = Self::vsn_print_f(str_, length, format, &raw mut args as *mut __va_list_tag);
+        let result = Self::vsnprintf(str_, length, format, &raw mut args as *mut __va_list_tag);
         result
     }
 
-    pub unsafe fn vsn_print_f(str_: *mut i8, length: usize, format: *const i8, args: *mut __va_list_tag) -> i32 {
+    pub unsafe fn vsnprintf(str_: *mut i8, length: usize, format: *const i8, args: *mut __va_list_tag) -> i32 {
         let n = vsnprintf(str_, length, format, args);
         if n < 0 || n as usize >= length {
             // If the length is zero, the assignment fails.
@@ -851,13 +871,16 @@ impl AddressSpaceReservation {
     // ----------------------------------------------------------------------------
     // POSIX Address space reservation support.
 
+    // DCHECK(Contains(address, size));
+    // DCHECK_EQ(0, size % OS::allocate_page_size());
+    // DCHECK_EQ(0, reinterpret_cast<uintptr_t>(address) % OS::allocate_page_size());
     pub unsafe fn create_sub_reservation(
         this: *mut Self,
         address: *mut rt::c_void,
         size: usize,
         max_permission: MemoryPermission,
     ) -> optional<Self> {
-        optional::from_v(Self::new(address, size))
+        optional::from_value(Self::new(address, size))
     }
 
     pub unsafe fn free_sub_reservation(reservation: Self) -> bool {
@@ -868,6 +891,7 @@ impl AddressSpaceReservation {
 
     pub unsafe fn allocate(this: *mut Self, address: *mut rt::c_void, size: usize, access: MemoryPermission) -> bool {
         // The region is already mmap'ed, so it just has to be made accessible now.
+        // DCHECK(Contains(address, size));
         if matches!(access, MemoryPermission::NoAccess) {
             // Nothing to do. We don't want to call set_permissions with NoAccess here
             // as that will for example mark the pages as discardable, which is
@@ -877,6 +901,7 @@ impl AddressSpaceReservation {
         OS::set_permissions(address, size, access)
     }
 
+    // DCHECK(Contains(address, size));
     pub unsafe fn free(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
         OS::decommit_pages(address, size)
     }
@@ -893,15 +918,18 @@ impl AddressSpaceReservation {
         handle: SharedMemoryHandle,
         offset: usize,
     ) -> bool {
+        // DCHECK(Contains(address, size));
         let prot = get_protection_from_memory_permission(access);
         let fd = handle.get_platform_handle();
         mmap(address, size, prot, 1 | 0x10, fd, offset as isize) != usize::MAX as *mut rt::c_void
     }
 
     pub unsafe fn free_shared(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
+        // DCHECK(Contains(address, size));
         mmap(address, size, 0, 0x10 | 0x20 | 2, -1, 0) == address
     }
 
+    // DCHECK(Contains(address, size));
     pub unsafe fn set_permissions(
         this: *mut Self,
         address: *mut rt::c_void,
@@ -911,6 +939,7 @@ impl AddressSpaceReservation {
         OS::set_permissions(address, size, access)
     }
 
+    // DCHECK(Contains(address, size));
     pub unsafe fn recommit_pages(
         this: *mut Self,
         address: *mut rt::c_void,
@@ -920,10 +949,12 @@ impl AddressSpaceReservation {
         OS::recommit_pages(address, size, access)
     }
 
+    // DCHECK(Contains(address, size));
     pub unsafe fn discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
         OS::discard_system_pages(address, size)
     }
 
+    // DCHECK(Contains(address, size));
     pub unsafe fn decommit_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
         OS::decommit_pages(address, size)
     }
@@ -961,7 +992,7 @@ impl Thread {
         (*this).data = p;
         (*this).stack_size = (*options).stack_size();
         (*this).priority = (*options).priority();
-        (*this).start_semaphore = std::ptr::null_mut::<Semaphore>();
+        (*this).start_semaphore = ptr::null_mut();
         let min_stack_size: i32 = 16384;
         if (*this).stack_size > 0 {
             (*this).stack_size = (*this).stack_size.max(min_stack_size);
@@ -1008,8 +1039,9 @@ pub unsafe fn thread_entry(arg: *mut rt::c_void) -> *mut rt::c_void {
         }
         ThreadPriority::Default => {}
     }
+    rt::dcheck!((*Thread::data(thread)).thread != NO_THREAD);
     Thread::notify_started_and_dispatch(thread);
-    std::ptr::null_mut::<rt::c_void>()
+    ptr::null_mut()
 }
 
 impl Thread {
@@ -1052,9 +1084,7 @@ impl Thread {
     }
 
     /// Wait until thread terminates.
-    pub unsafe fn join(this: *mut Self) {
-        pthread_join((*(*this).data).thread, std::ptr::null_mut::<*mut rt::c_void>());
-    }
+    pub unsafe fn join(this: *mut Self) { pthread_join((*(*this).data).thread, ptr::null_mut()); }
 }
 
 pub unsafe fn pthread_key_to_local_key(pthread_key: u32) -> i32 { pthread_key as i32 }
@@ -1066,6 +1096,7 @@ impl Thread {
     pub unsafe fn create_thread_local_key() -> i32 {
         let mut key: u32 = 0;
         pthread_key_create(&raw mut key, None);
+        // DCHECK_EQ(0, result);
         let local_key = pthread_key_to_local_key(key);
         local_key
     }
@@ -1073,6 +1104,7 @@ impl Thread {
     pub unsafe fn delete_thread_local_key(key: i32) {
         let pthread_key = local_key_to_pthread_key(key);
         pthread_key_delete(pthread_key);
+        // DCHECK_EQ(0, result);
     }
 
     pub unsafe fn get_thread_local(key: i32) -> *mut rt::c_void {
@@ -1083,6 +1115,7 @@ impl Thread {
     pub unsafe fn set_thread_local(key: i32, value: *mut rt::c_void) {
         let pthread_key = local_key_to_pthread_key(key);
         pthread_setspecific(pthread_key, value);
+        // DCHECK_EQ(0, result);
     }
 }
 
@@ -1092,12 +1125,13 @@ impl Stack {
         rt::local!(attr, pthread_attr_t);
         let mut error = pthread_getattr_np(pthread_self(), attr);
         if error != 0 {
+            // DCHECK(MainThreadIsCurrentThread());
             // pthread_getattr_np can fail for the main thread.
             // For the main thread we prefer using __libc_stack_end (if it exists) since
             // it generally provides a tighter limit for CSS.
             return StackSlot::new(*__libc_stack_end.p());
         }
-        let mut base = std::ptr::null_mut::<rt::c_void>();
+        let mut base = ptr::null_mut::<rt::c_void>();
         let mut size: usize = 0;
         error = pthread_attr_getstack(attr, &raw mut base, &raw mut size);
         check!(error == 0, c"!error");
@@ -1107,6 +1141,7 @@ impl Stack {
         // the main thread. Check whether this is the main thread by checking
         // __libc_stack_end is within the thread's stack.
         if base <= *__libc_stack_end.p() && *__libc_stack_end.p() <= stack_start {
+            // DCHECK(MainThreadIsCurrentThread());
             return StackSlot::new(*__libc_stack_end.p());
         }
         StackSlot::new(stack_start)
@@ -1117,9 +1152,10 @@ impl Stack {
         rt::local!(attr, pthread_attr_t);
         let mut error = pthread_getattr_np(pthread_self(), attr);
         if error != 0 {
-            return StackSlot::new(std::ptr::null_mut::<rt::c_void>());
+            // DCHECK(MainThreadIsCurrentThread());
+            return StackSlot::new(ptr::null_mut());
         }
-        let mut base = std::ptr::null_mut::<rt::c_void>();
+        let mut base = ptr::null_mut::<rt::c_void>();
         let mut size: usize = 0;
         error = pthread_attr_getstack(attr, &raw mut base, &raw mut size);
         check!(error == 0, c"!error");

@@ -4,6 +4,8 @@
 //
 // From third_party/inspector_protocol/crdtp/json_test.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
@@ -79,7 +81,7 @@ pub unsafe fn write_utf8_as_utf16(writer: *mut ParserHandler, utf8: *const strin
     {
         rt::temp!(t, vector<u16, allocator<u16>>);
         utf8_to_utf16(t.p(), span_from_string(utf8));
-        ParserHandler::handle_string16(writer, span_from_vector::<u16>(t.live()));
+        ParserHandler::handle_string16(writer, span_from_vector(t.live()));
     }
 }
 
@@ -97,11 +99,11 @@ impl JsonEncoderOverlongEncodingsTest {
         // We encode 0x7f, which is the DEL ascii character, as a 4 byte UTF8
         // sequence. This is called an overlong encoding, because only 1 byte
         // is needed to represent 0x7f as UTF8.
-        rt::scoped!(vector<u8, allocator<u8>>, chars = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[/* Starts 4 byte utf8 sequence */ 0xf0, /* continuation byte */ 0x80, /* continuation byte w/ payload bit 7 set to 1. */ 0x81, /* continuation byte w/ payload bits 0-6 set to 11111. */ 0xbf])));
-        ParserHandler::handle_string8(writer.arrow(), span_from_vector::<u8>(&raw const chars));
+        rt::scoped!(vector<u8, allocator<u8>>, chars = vector::from_initializer_list(initializer_list::<u8>::of(&[/* Starts 4 byte utf8 sequence */ 0xf0, /* continuation byte */ 0x80, /* continuation byte w/ payload bit 7 set to 1. */ 0x81, /* continuation byte w/ payload bits 0-6 set to 11111. */ 0xbf])));
+        ParserHandler::handle_string8(writer.arrow(), span_from_vector(&raw const chars));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 3], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\\\"\\\"\"".as_ptr(),
                 c"out".as_ptr(),
@@ -134,12 +136,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OverlongEncodings".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -157,10 +159,7 @@ pub unsafe fn start_test_info() {
                 34,
             ),
             UniquePtrJsonEncoderOverlongEncodingsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonEncoderOverlongEncodingsTest>,
-                    UniquePtrJsonEncoderOverlongEncodingsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonEncoderOverlongEncodingsTest>(
                     TestFactoryImpl::<JsonEncoderOverlongEncodingsTest>::new_json_encoder_overlong_encodings_test(),
                 ))
                 .0,
@@ -195,7 +194,7 @@ pub static JSON_ENCODER_OVERLONG_ENCODINGS_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonEncoderOverlongEncodingsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonEncoderOverlongEncodingsTestVtable {
         destroy: JsonEncoderOverlongEncodingsTest::destroy,
         delete: |p0| unsafe {
@@ -222,10 +221,10 @@ impl JsonEncoderNotAContinuationByteTest {
         rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
         // |world| encodes the globe as a 4 byte UTF8 sequence. So, naturally, it'll
         // have a start byte, followed by three continuation bytes.
-        rt::scoped!(string, world = string::with_s(c"🌎".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, world = string::with_value(c"🌎".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4u".as_ptr(),
                 c"world.size()".as_ptr(),
@@ -253,7 +252,7 @@ impl JsonEncoderNotAContinuationByteTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"world[1] & 0xc0".as_ptr(),
                 c"0x80".as_ptr(),
@@ -281,7 +280,7 @@ impl JsonEncoderNotAContinuationByteTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"world[2] & 0xc0".as_ptr(),
                 c"0x80".as_ptr(),
@@ -309,7 +308,7 @@ impl JsonEncoderNotAContinuationByteTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"world[3] & 0xc0".as_ptr(),
                 c"0x80".as_ptr(),
@@ -341,19 +340,19 @@ impl JsonEncoderNotAContinuationByteTest {
         // this UTF8 sequence and continue with the next character. In this case, the
         // 'H', of "Hello".
         rt::scoped!(vector<u8, allocator<u8>>, chars = vector::<u8, allocator<u8>>::new());
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, *string::index_mut(&raw mut world, 0) as u8);
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, *string::index_mut(&raw mut world, 1) as u8);
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, b'!');
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, b'?');
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, b'H');
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, b'e');
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, b'l');
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, b'l');
-        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut chars, b'o');
-        ParserHandler::handle_string8(writer.arrow(), span_from_vector::<u8>(&raw const chars));
+        vector::push_back(&raw mut chars, *string::index_mut(&raw mut world, 0) as u8);
+        vector::push_back(&raw mut chars, *string::index_mut(&raw mut world, 1) as u8);
+        vector::<u8, allocator<u8>>::push_back(&raw mut chars, b'!');
+        vector::<u8, allocator<u8>>::push_back(&raw mut chars, b'?');
+        vector::<u8, allocator<u8>>::push_back(&raw mut chars, b'H');
+        vector::<u8, allocator<u8>>::push_back(&raw mut chars, b'e');
+        vector::<u8, allocator<u8>>::push_back(&raw mut chars, b'l');
+        vector::<u8, allocator<u8>>::push_back(&raw mut chars, b'l');
+        vector::<u8, allocator<u8>>::push_back(&raw mut chars, b'o');
+        ParserHandler::handle_string8(writer.arrow(), span_from_vector(&raw const chars));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 8], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\\\"Hello\\\"\"".as_ptr(),
                 c"out".as_ptr(),
@@ -385,7 +384,7 @@ pub static JSON_ENCODER_NOT_A_CONTINUATION_BYTE_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_json_encoder_not_a_continuation_byte_test_test_info() {
     *JSON_ENCODER_NOT_A_CONTINUATION_BYTE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NotAContinuationByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 52), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 52), UniquePtrJsonEncoderNotAContinuationByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonEncoderNotAContinuationByteTest>, UniquePtrJsonEncoderNotAContinuationByteTest>(TestFactoryImpl::<JsonEncoderNotAContinuationByteTest>::new_json_encoder_not_a_continuation_byte_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NotAContinuationByte".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 52), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 52), UniquePtrJsonEncoderNotAContinuationByteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonEncoderNotAContinuationByteTest>(TestFactoryImpl::<JsonEncoderNotAContinuationByteTest>::new_json_encoder_not_a_continuation_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -415,7 +414,7 @@ pub static JSON_ENCODER_NOT_A_CONTINUATION_BYTE_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonEncoderNotAContinuationByteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonEncoderNotAContinuationByteTestVtable {
         destroy: JsonEncoderNotAContinuationByteTest::destroy,
         delete: |p0| unsafe {
@@ -441,14 +440,14 @@ impl JsonEncoderEscapesLoneHighSurrogatesTest {
         // invalid code points in the range from 0xD800 to 0xDBFF. In
         // unescaped form, these cannot be represented in well-formed UTF-8 or
         // UTF-16.
-        rt::scoped!(vector<u16, allocator<u16>>, chars = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'a' as u16, 0xd800, b'b' as u16, 0xdada, b'c' as u16, 0xdbff, b'd' as u16])));
+        rt::scoped!(vector<u16, allocator<u16>>, chars = vector::from_initializer_list(initializer_list::of(&[b'a' as u16, 0xd800, b'b' as u16, 0xdada, b'c' as u16, 0xdbff, b'd' as u16])));
         rt::scoped!(string, out = string::new());
         let mut status = Status::new();
         rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
-        ParserHandler::handle_string16(writer.arrow(), span::<u16, *const u16>::from_r_vector(&raw mut chars));
+        ParserHandler::handle_string16(writer.arrow(), span::from_value_vector(&raw mut chars));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 25], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\\\"a\\\\ud800b\\\\udadac\\\\udbffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
@@ -480,7 +479,7 @@ pub static JSON_ENCODER_ESCAPES_LONE_HIGH_SURROGATES_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_json_encoder_escapes_lone_high_surrogates_test_test_info() {
     *JSON_ENCODER_ESCAPES_LONE_HIGH_SURROGATES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EscapesLoneHighSurrogates".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 84), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 84), UniquePtrJsonEncoderEscapesLoneHighSurrogatesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonEncoderEscapesLoneHighSurrogatesTest>, UniquePtrJsonEncoderEscapesLoneHighSurrogatesTest>(TestFactoryImpl::<JsonEncoderEscapesLoneHighSurrogatesTest>::new_json_encoder_escapes_lone_high_surrogates_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EscapesLoneHighSurrogates".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 84), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 84), UniquePtrJsonEncoderEscapesLoneHighSurrogatesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonEncoderEscapesLoneHighSurrogatesTest>(TestFactoryImpl::<JsonEncoderEscapesLoneHighSurrogatesTest>::new_json_encoder_escapes_lone_high_surrogates_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -510,7 +509,7 @@ pub static JSON_ENCODER_ESCAPES_LONE_HIGH_SURROGATES_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonEncoderEscapesLoneHighSurrogatesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonEncoderEscapesLoneHighSurrogatesTestVtable {
         destroy: JsonEncoderEscapesLoneHighSurrogatesTest::destroy,
         delete: |p0| unsafe {
@@ -536,14 +535,14 @@ impl JsonEncoderEscapesLoneLowSurrogatesTest {
         // invalid code points in the range from 0xDC00 to 0xDFFF. In
         // unescaped form, these cannot be represented in well-formed UTF-8 or
         // UTF-16.
-        rt::scoped!(vector<u16, allocator<u16>>, chars = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'a' as u16, 0xdc00, b'b' as u16, 0xdede, b'c' as u16, 0xdfff, b'd' as u16])));
+        rt::scoped!(vector<u16, allocator<u16>>, chars = vector::from_initializer_list(initializer_list::of(&[b'a' as u16, 0xdc00, b'b' as u16, 0xdede, b'c' as u16, 0xdfff, b'd' as u16])));
         rt::scoped!(string, out = string::new());
         let mut status = Status::new();
         rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
-        ParserHandler::handle_string16(writer.arrow(), span::<u16, *const u16>::from_r_vector(&raw mut chars));
+        ParserHandler::handle_string16(writer.arrow(), span::from_value_vector(&raw mut chars));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 25], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\\\"a\\\\udc00b\\\\udedec\\\\udfffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
@@ -575,7 +574,7 @@ pub static JSON_ENCODER_ESCAPES_LONE_LOW_SURROGATES_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_json_encoder_escapes_lone_low_surrogates_test_test_info() {
     *JSON_ENCODER_ESCAPES_LONE_LOW_SURROGATES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EscapesLoneLowSurrogates".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 97), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 97), UniquePtrJsonEncoderEscapesLoneLowSurrogatesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonEncoderEscapesLoneLowSurrogatesTest>, UniquePtrJsonEncoderEscapesLoneLowSurrogatesTest>(TestFactoryImpl::<JsonEncoderEscapesLoneLowSurrogatesTest>::new_json_encoder_escapes_lone_low_surrogates_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EscapesLoneLowSurrogates".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 97), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 97), UniquePtrJsonEncoderEscapesLoneLowSurrogatesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonEncoderEscapesLoneLowSurrogatesTest>(TestFactoryImpl::<JsonEncoderEscapesLoneLowSurrogatesTest>::new_json_encoder_escapes_lone_low_surrogates_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -605,7 +604,7 @@ pub static JSON_ENCODER_ESCAPES_LONE_LOW_SURROGATES_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonEncoderEscapesLoneLowSurrogatesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonEncoderEscapesLoneLowSurrogatesTestVtable {
         destroy: JsonEncoderEscapesLoneLowSurrogatesTest::destroy,
         delete: |p0| unsafe {
@@ -629,14 +628,14 @@ impl JsonEncoderEscapesFFFFTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This tests that the JSON encoder will escape the UTF16 input 0xffff as
         // \uffff; useful to check this since it's an edge case.
-        rt::scoped!(vector<u16, allocator<u16>>, chars = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'a' as u16, b'b' as u16, b'c' as u16, 0xffff, b'd' as u16])));
+        rt::scoped!(vector<u16, allocator<u16>>, chars = vector::from_initializer_list(initializer_list::of(&[b'a' as u16, b'b' as u16, b'c' as u16, 0xffff, b'd' as u16])));
         rt::scoped!(string, out = string::new());
         let mut status = Status::new();
         rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
-        ParserHandler::handle_string16(writer.arrow(), span::<u16, *const u16>::from_r_vector(&raw mut chars));
+        ParserHandler::handle_string16(writer.arrow(), span::from_value_vector(&raw mut chars));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 13], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\\\"abc\\\\uffffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
@@ -669,12 +668,12 @@ pub static JSON_ENCODER_ESCAPES_FFFF_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_json_encoder_escapes_ffff_test_test_info() {
     *JSON_ENCODER_ESCAPES_FFFF_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EscapesFFFF".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -692,11 +691,8 @@ pub unsafe fn start_json_encoder_escapes_ffff_test_test_info() {
                 110,
             ),
             UniquePtrJsonEncoderEscapesFFFFTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonEncoderEscapesFFFFTest>,
-                    UniquePtrJsonEncoderEscapesFFFFTest,
-                >(
-                    TestFactoryImpl::<JsonEncoderEscapesFFFFTest>::new_json_encoder_escapes_ffff_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonEncoderEscapesFFFFTest>(
+                    TestFactoryImpl::<JsonEncoderEscapesFFFFTest>::new_json_encoder_escapes_ffff_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -729,7 +725,7 @@ pub struct JsonEncoderEscapesFFFFTestVtable {
 pub static JSON_ENCODER_ESCAPES_FFFF_TEST_VTABLE: rt::Const<(rt::VTable<JsonEncoderEscapesFFFFTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JsonEncoderEscapesFFFFTestVtable {
             destroy: JsonEncoderEscapesFFFFTest::destroy,
             delete: |p0| unsafe {
@@ -751,14 +747,14 @@ pub struct JsonEncoderPasses0x7FString8Test {
 
 impl JsonEncoderPasses0x7FString8Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u8, allocator<u8>>, chars = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[b'a', 0x7f, b'b'])));
+        rt::scoped!(vector<u8, allocator<u8>>, chars = vector::from_initializer_list(initializer_list::<u8>::of(&[b'a', 0x7f, b'b'])));
         rt::scoped!(string, out = string::new());
         let mut status = Status::new();
         rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
-        ParserHandler::handle_string8(writer.arrow(), span::<u8, *const u8>::from_r_vector(&raw mut chars));
+        ParserHandler::handle_string8(writer.arrow(), span::from_value_vector(&raw mut chars));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 6], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\\\"a\\x7f\" \"b\\\"\"".as_ptr(),
                 c"out".as_ptr(),
@@ -791,12 +787,12 @@ pub static JSON_ENCODER_PASSES0X7_F_STRING8_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_json_encoder_passes0x7_f_string8_test_test_info() {
     *JSON_ENCODER_PASSES0X7_F_STRING8_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Passes0x7FString8".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -814,10 +810,7 @@ pub unsafe fn start_json_encoder_passes0x7_f_string8_test_test_info() {
                 121,
             ),
             UniquePtrJsonEncoderPasses0x7FString8Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonEncoderPasses0x7FString8Test>,
-                    UniquePtrJsonEncoderPasses0x7FString8Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonEncoderPasses0x7FString8Test>(
                     TestFactoryImpl::<JsonEncoderPasses0x7FString8Test>::new_json_encoder_passes0x7_f_string8_test(),
                 ))
                 .0,
@@ -852,7 +845,7 @@ pub static JSON_ENCODER_PASSES0X7_F_STRING8_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonEncoderPasses0x7FString8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonEncoderPasses0x7FString8TestVtable {
         destroy: JsonEncoderPasses0x7FString8Test::destroy,
         delete: |p0| unsafe {
@@ -874,14 +867,14 @@ pub struct JsonEncoderPasses0x7FString16Test {
 
 impl JsonEncoderPasses0x7FString16Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u16, allocator<u16>>, chars16 = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'a' as u16, 0x7f, b'b' as u16])));
+        rt::scoped!(vector<u16, allocator<u16>>, chars16 = vector::from_initializer_list(initializer_list::of(&[b'a' as u16, 0x7f, b'b' as u16])));
         rt::scoped!(string, out = string::new());
         let mut status = Status::new();
         rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
-        ParserHandler::handle_string16(writer.arrow(), span::<u16, *const u16>::from_r_vector(&raw mut chars16));
+        ParserHandler::handle_string16(writer.arrow(), span::from_value_vector(&raw mut chars16));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 6], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\\\"a\\x7f\" \"b\\\"\"".as_ptr(),
                 c"out".as_ptr(),
@@ -914,12 +907,12 @@ pub static JSON_ENCODER_PASSES0X7_F_STRING16_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_json_encoder_passes0x7_f_string16_test_test_info() {
     *JSON_ENCODER_PASSES0X7_F_STRING16_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Passes0x7FString16".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -937,10 +930,7 @@ pub unsafe fn start_json_encoder_passes0x7_f_string16_test_test_info() {
                 133,
             ),
             UniquePtrJsonEncoderPasses0x7FString16Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonEncoderPasses0x7FString16Test>,
-                    UniquePtrJsonEncoderPasses0x7FString16Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonEncoderPasses0x7FString16Test>(
                     TestFactoryImpl::<JsonEncoderPasses0x7FString16Test>::new_json_encoder_passes0x7_f_string16_test(),
                 ))
                 .0,
@@ -975,7 +965,7 @@ pub static JSON_ENCODER_PASSES0X7_F_STRING16_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonEncoderPasses0x7FString16TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonEncoderPasses0x7FString16TestVtable {
         destroy: JsonEncoderPasses0x7FString16Test::destroy,
         delete: |p0| unsafe {
@@ -1005,10 +995,10 @@ impl JsonEncoderIncompleteUtf8SequenceTest {
             // 🌎 takes four bytes to encode in UTF-8. We test with the first three;
             // This means we're trying to emit a string that consists solely of an
             // incomplete UTF-8 sequence. So the string in the JSON output is empty.
-            rt::scoped!(string, world_utf8 = string::with_s(c"🌎".as_ptr(), rt::zeroed!(allocator<i8>)));
+            rt::scoped!(string, world_utf8 = string::with_value(c"🌎".as_ptr(), rt::zeroed!(allocator<i8>)));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"4u".as_ptr(),
                     c"world_utf8.size()".as_ptr(),
@@ -1034,11 +1024,11 @@ impl JsonEncoderIncompleteUtf8SequenceTest {
                     return;
                 }
             }
-            rt::scoped!(vector<u8, allocator<u8>>, chars = vector::<u8, allocator<u8>>::with_first_first_i8(string::begin_mut(&raw mut world_utf8), string::begin_mut(&raw mut world_utf8).add(3)));
-            ParserHandler::handle_string8(writer.arrow(), span_from_vector::<u8>(&raw const chars));
+            rt::scoped!(vector<u8, allocator<u8>>, chars = vector::<u8, allocator<u8>>::with_first_first_2(string::begin_mut(&raw mut world_utf8), string::begin_mut(&raw mut world_utf8).add(3)));
+            ParserHandler::handle_string8(writer.arrow(), span_from_vector(&raw const chars));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<[i8; 4], string>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"\"[\\\"\\\"\"".as_ptr(),
                     c"out".as_ptr(),
@@ -1066,12 +1056,12 @@ impl JsonEncoderIncompleteUtf8SequenceTest {
         }
         {
             // This time, the incomplete sequence is at the end of the string.
-            rt::scoped!(string, msg = string::with_s(c"Hello, \xf0\x9f\x8c".as_ptr(), rt::zeroed!(allocator<i8>)));
-            rt::scoped!(vector<u8, allocator<u8>>, chars = vector::<u8, allocator<u8>>::with_first_first_i8(string::begin_mut(&raw mut msg), string::end_mut(&raw mut msg)));
-            ParserHandler::handle_string8(writer.arrow(), span_from_vector::<u8>(&raw const chars));
+            rt::scoped!(string, msg = string::with_value(c"Hello, \xf0\x9f\x8c".as_ptr(), rt::zeroed!(allocator<i8>)));
+            rt::scoped!(vector<u8, allocator<u8>>, chars = vector::<u8, allocator<u8>>::with_first_first_2(string::begin_mut(&raw mut msg), string::end_mut(&raw mut msg)));
+            ParserHandler::handle_string8(writer.arrow(), span_from_vector(&raw const chars));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<[i8; 14], string>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"\"[\\\"\\\",\\\"Hello, \\\"\"".as_ptr(),
                     c"out".as_ptr(),
@@ -1104,7 +1094,7 @@ pub static JSON_ENCODER_INCOMPLETE_UTF8_SEQUENCE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_json_encoder_incomplete_utf8_sequence_test_test_info() {
     *JSON_ENCODER_INCOMPLETE_UTF8_SEQUENCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncompleteUtf8Sequence".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 145), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 145), UniquePtrJsonEncoderIncompleteUtf8SequenceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonEncoderIncompleteUtf8SequenceTest>, UniquePtrJsonEncoderIncompleteUtf8SequenceTest>(TestFactoryImpl::<JsonEncoderIncompleteUtf8SequenceTest>::new_json_encoder_incomplete_utf8_sequence_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonEncoder".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncompleteUtf8Sequence".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 145), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 145), UniquePtrJsonEncoderIncompleteUtf8SequenceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonEncoderIncompleteUtf8SequenceTest>(TestFactoryImpl::<JsonEncoderIncompleteUtf8SequenceTest>::new_json_encoder_incomplete_utf8_sequence_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1134,7 +1124,7 @@ pub static JSON_ENCODER_INCOMPLETE_UTF8_SEQUENCE_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonEncoderIncompleteUtf8SequenceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonEncoderIncompleteUtf8SequenceTestVtable {
         destroy: JsonEncoderIncompleteUtf8SequenceTest::destroy,
         delete: |p0| unsafe {
@@ -1160,38 +1150,56 @@ impl JsonStdStringWriterTestHelloWorldTest {
         let mut status = Status::new();
         rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
         ParserHandler::handle_map_begin(writer.arrow());
-        write_utf8_as_utf16(writer.get(), &rt::scoped(string::with_s(c"msg1".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         write_utf8_as_utf16(
             writer.get(),
-            &rt::scoped(string::with_s(c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"msg1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
-        rt::scoped!(string, key = string::with_s(c"msg1-as-utf8".as_ptr(), rt::zeroed!(allocator<i8>)));
-        rt::scoped!(string, value = string::with_s(c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator<i8>)));
+        write_utf8_as_utf16(
+            writer.get(),
+            &rt::scoped(string::with_value(c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
+        rt::scoped!(string, key = string::with_value(c"msg1-as-utf8".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, value = string::with_value(c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator<i8>)));
         ParserHandler::handle_string8(writer.arrow(), span_from_string(&raw const key));
         ParserHandler::handle_string8(writer.arrow(), span_from_string(&raw const value));
-        write_utf8_as_utf16(writer.get(), &rt::scoped(string::with_s(c"msg2".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         write_utf8_as_utf16(
             writer.get(),
-            &rt::scoped(string::with_s(c"\\\x08\r\n\t\x0c\"".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"msg2".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         write_utf8_as_utf16(
             writer.get(),
-            &rt::scoped(string::with_s(c"nested".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"\\\x08\r\n\t\x0c\"".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
+        write_utf8_as_utf16(
+            writer.get(),
+            &rt::scoped(string::with_value(c"nested".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         ParserHandler::handle_map_begin(writer.arrow());
         write_utf8_as_utf16(
             writer.get(),
-            &rt::scoped(string::with_s(c"double".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"double".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         ParserHandler::handle_double(writer.arrow(), 3.1415);
-        write_utf8_as_utf16(writer.get(), &rt::scoped(string::with_s(c"int".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        write_utf8_as_utf16(
+            writer.get(),
+            &rt::scoped(string::with_value(c"int".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         ParserHandler::handle_int32(writer.arrow(), -42);
-        write_utf8_as_utf16(writer.get(), &rt::scoped(string::with_s(c"bool".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        write_utf8_as_utf16(
+            writer.get(),
+            &rt::scoped(string::with_value(c"bool".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         ParserHandler::handle_bool(writer.arrow(), false);
-        write_utf8_as_utf16(writer.get(), &rt::scoped(string::with_s(c"null".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        write_utf8_as_utf16(
+            writer.get(),
+            &rt::scoped(string::with_value(c"null".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         ParserHandler::handle_null(writer.arrow());
         ParserHandler::handle_map_end(writer.arrow());
-        write_utf8_as_utf16(writer.get(), &rt::scoped(string::with_s(c"array".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        write_utf8_as_utf16(
+            writer.get(),
+            &rt::scoped(string::with_value(c"array".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         ParserHandler::handle_array_begin(writer.arrow());
         ParserHandler::handle_int32(writer.arrow(), 1);
         ParserHandler::handle_int32(writer.arrow(), 2);
@@ -1202,7 +1210,7 @@ impl JsonStdStringWriterTestHelloWorldTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(status.ok()),
+                    assertion_result: AssertionResult::from_bool_2(status.ok()),
                     expected_result: true
                 }
             );
@@ -1218,7 +1226,7 @@ impl JsonStdStringWriterTestHelloWorldTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         201,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1235,7 +1243,7 @@ impl JsonStdStringWriterTestHelloWorldTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 172], string>(&raw mut gtest_ar, c"\"{\\\"msg1\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg1-as-utf8\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg2\\\":\\\"\\\\\\\\\\\\b\\\\r\\\\n\\\\t\\\\f\\\\\\\"\\\",\" \"\\\"nested\\\":{\\\"double\\\":3.1415,\\\"int\\\":-42,\" \"\\\"bool\\\":false,\\\"null\\\":null},\\\"array\\\":[1,2,3]}\"".as_ptr(), c"out".as_ptr(), rt::literal(b"{\"msg1\":\"Hello, \\ud83c\\udf0e.\",\"msg1-as-utf8\":\"Hello, \\ud83c\\udf0e.\",\"msg2\":\"\\\\\\b\\r\\n\\t\\f\\\"\",\"nested\":{\"double\":3.1415,\"int\":-42,\"bool\":false,\"null\":null},\"array\":[1,2,3]}\0"), &raw const out);
+            EqHelper::compare(&raw mut gtest_ar, c"\"{\\\"msg1\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg1-as-utf8\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg2\\\":\\\"\\\\\\\\\\\\b\\\\r\\\\n\\\\t\\\\f\\\\\\\"\\\",\" \"\\\"nested\\\":{\\\"double\\\":3.1415,\\\"int\\\":-42,\" \"\\\"bool\\\":false,\\\"null\\\":null},\\\"array\\\":[1,2,3]}\"".as_ptr(), c"out".as_ptr(), rt::literal(b"{\"msg1\":\"Hello, \\ud83c\\udf0e.\",\"msg1-as-utf8\":\"Hello, \\ud83c\\udf0e.\",\"msg2\":\"\\\\\\b\\r\\n\\t\\f\\\"\",\"nested\":{\"double\":3.1415,\"int\":-42,\"bool\":false,\"null\":null},\"array\":[1,2,3]}\0"), &raw const out);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1261,7 +1269,7 @@ pub static JSON_STD_STRING_WRITER_TEST_HELLO_WORLD_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_json_std_string_writer_test_hello_world_test_test_info() {
     *JSON_STD_STRING_WRITER_TEST_HELLO_WORLD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HelloWorld".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 170)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 170), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 170), UniquePtrJsonStdStringWriterTestHelloWorldTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonStdStringWriterTestHelloWorldTest>, UniquePtrJsonStdStringWriterTestHelloWorldTest>(TestFactoryImpl::<JsonStdStringWriterTestHelloWorldTest>::new_json_std_string_writer_test_hello_world_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HelloWorld".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 170)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 170), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 170), UniquePtrJsonStdStringWriterTestHelloWorldTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonStdStringWriterTestHelloWorldTest>(TestFactoryImpl::<JsonStdStringWriterTestHelloWorldTest>::new_json_std_string_writer_test_hello_world_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1291,7 +1299,7 @@ pub static JSON_STD_STRING_WRITER_TEST_HELLO_WORLD_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonStdStringWriterTestHelloWorldTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonStdStringWriterTestHelloWorldTestVtable {
         destroy: JsonStdStringWriterTestHelloWorldTest::destroy,
         delete: |p0| unsafe {
@@ -1384,7 +1392,7 @@ impl JsonStdStringWriterTestScalarsAreRenderedAsIntTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(status.ok()),
+                    assertion_result: AssertionResult::from_bool_2(status.ok()),
                     expected_result: true
                 }
             );
@@ -1400,7 +1408,7 @@ impl JsonStdStringWriterTestScalarsAreRenderedAsIntTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         230,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1417,7 +1425,7 @@ impl JsonStdStringWriterTestScalarsAreRenderedAsIntTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 89], string>(&raw mut gtest_ar, c"\"{\\\"Number.MIN_SAFE_INTEGER\\\":-9007199254740991,\" \"\\\"Number.MAX_SAFE_INTEGER\\\":9007199254740991}\"".as_ptr(), c"out".as_ptr(), rt::literal(b"{\"Number.MIN_SAFE_INTEGER\":-9007199254740991,\"Number.MAX_SAFE_INTEGER\":9007199254740991}\0"), &raw const out);
+            EqHelper::compare(&raw mut gtest_ar, c"\"{\\\"Number.MIN_SAFE_INTEGER\\\":-9007199254740991,\" \"\\\"Number.MAX_SAFE_INTEGER\\\":9007199254740991}\"".as_ptr(), c"out".as_ptr(), rt::literal(b"{\"Number.MIN_SAFE_INTEGER\":-9007199254740991,\"Number.MAX_SAFE_INTEGER\":9007199254740991}\0"), &raw const out);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1444,7 +1452,7 @@ pub static JSON_STD_STRING_WRITER_TEST_SCALARS_ARE_RENDERED_AS_INT_TEST_TEST_INF
 
 pub unsafe fn start_json_std_string_writer_test_scalars_are_rendered_as_int_test_test_info() {
     *JSON_STD_STRING_WRITER_TEST_SCALARS_ARE_RENDERED_AS_INT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScalarsAreRenderedAsInt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 211), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 211), UniquePtrJsonStdStringWriterTestScalarsAreRenderedAsIntTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonStdStringWriterTestScalarsAreRenderedAsIntTest>, UniquePtrJsonStdStringWriterTestScalarsAreRenderedAsIntTest>(TestFactoryImpl::<JsonStdStringWriterTestScalarsAreRenderedAsIntTest>::new_json_std_string_writer_test_scalars_are_rendered_as_int_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScalarsAreRenderedAsInt".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 211), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 211), UniquePtrJsonStdStringWriterTestScalarsAreRenderedAsIntTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonStdStringWriterTestScalarsAreRenderedAsIntTest>(TestFactoryImpl::<JsonStdStringWriterTestScalarsAreRenderedAsIntTest>::new_json_std_string_writer_test_scalars_are_rendered_as_int_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1474,7 +1482,7 @@ pub static JSON_STD_STRING_WRITER_TEST_SCALARS_ARE_RENDERED_AS_INT_TEST_VTABLE: 
     rt::VTable<JsonStdStringWriterTestScalarsAreRenderedAsIntTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonStdStringWriterTestScalarsAreRenderedAsIntTestVtable {
         destroy: JsonStdStringWriterTestScalarsAreRenderedAsIntTest::destroy,
         delete: |p0| unsafe {
@@ -1513,7 +1521,7 @@ impl JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(status.ok()),
+                    assertion_result: AssertionResult::from_bool_2(status.ok()),
                     expected_result: true
                 }
             );
@@ -1529,7 +1537,7 @@ impl JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         251,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1546,7 +1554,7 @@ impl JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 46], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"{\\\"Infinity\\\":null,\\\"-Infinity\\\":null,\\\"NaN\\\":null}\"".as_ptr(),
                 c"out".as_ptr(),
@@ -1579,42 +1587,7 @@ pub static JSON_STD_STRING_WRITER_TEST_REPRESENTING_NON_FINITE_VALUES_AS_NULL_TE
 
 pub unsafe fn start_json_std_string_writer_test_representing_non_finite_values_as_null_test_test_info() {
     *JSON_STD_STRING_WRITER_TEST_REPRESENTING_NON_FINITE_VALUES_AS_NULL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RepresentingNonFiniteValuesAsNull".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                237,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                237,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                237,
-            ),
-            UniquePtrJsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest>,
-                        UniquePtrJsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest,
-                    >(TestFactoryImpl::<
-                        JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest,
-                    >::new_json_std_string_writer_test_representing_non_finite_values_as_null_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RepresentingNonFiniteValuesAsNull".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 237), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 237), UniquePtrJsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest>(TestFactoryImpl::<JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest>::new_json_std_string_writer_test_representing_non_finite_values_as_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1646,7 +1619,7 @@ pub static JSON_STD_STRING_WRITER_TEST_REPRESENTING_NON_FINITE_VALUES_AS_NULL_TE
     rt::VTable<JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTestVtable {
         destroy: JsonStdStringWriterTestRepresentingNonFiniteValuesAsNullTest::destroy,
         delete: |p0| unsafe {
@@ -1677,18 +1650,15 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
             rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
             ParserHandler::handle_binary(
                 writer.arrow(),
-                span_from_vector::<u8>(
-                    &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
-                        initializer_list::<u8>::of(&[b'M', b'a', b'n']),
-                    ))
-                    .0,
+                span_from_vector(
+                    &rt::scoped(vector::from_initializer_list(initializer_list::<u8>::of(&[b'M', b'a', b'n']))).0,
                 ),
             );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(status.ok()),
+                        assertion_result: AssertionResult::from_bool_2(status.ok()),
                         expected_result: true
                     }
                 );
@@ -1704,7 +1674,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                             264,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1721,7 +1691,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<[i8; 7], string>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"\"\\\"TWFu\\\"\"".as_ptr(),
                     c"out".as_ptr(),
@@ -1753,18 +1723,15 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
             rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
             ParserHandler::handle_binary(
                 writer.arrow(),
-                span_from_vector::<u8>(
-                    &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
-                        initializer_list::<u8>::of(&[b'M', b'a']),
-                    ))
-                    .0,
+                span_from_vector(
+                    &rt::scoped(vector::from_initializer_list(initializer_list::<u8>::of(&[b'M', b'a']))).0,
                 ),
             );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(status.ok()),
+                        assertion_result: AssertionResult::from_bool_2(status.ok()),
                         expected_result: true
                     }
                 );
@@ -1780,7 +1747,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                             272,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1797,7 +1764,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<[i8; 7], string>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"\"\\\"TWE=\\\"\"".as_ptr(),
                     c"out".as_ptr(),
@@ -1829,18 +1796,13 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
             rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
             ParserHandler::handle_binary(
                 writer.arrow(),
-                span_from_vector::<u8>(
-                    &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
-                        initializer_list::<u8>::of(&[b'M']),
-                    ))
-                    .0,
-                ),
+                span_from_vector(&rt::scoped(vector::from_initializer_list(initializer_list::<u8>::of(&[b'M']))).0),
             );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(status.ok()),
+                        assertion_result: AssertionResult::from_bool_2(status.ok()),
                         expected_result: true
                     }
                 );
@@ -1856,7 +1818,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                             280,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1873,7 +1835,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<[i8; 7], string>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"\"\\\"TQ==\\\"\"".as_ptr(),
                     c"out".as_ptr(),
@@ -1906,12 +1868,10 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
             rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
             ParserHandler::handle_binary(
                 writer.arrow(),
-                span_from_vector::<u8>(
-                    &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
-                        initializer_list::<u8>::of(&[
-                            b'H', b'e', b'l', b'l', b'o', b',', b' ', b'w', b'o', b'r', b'l', b'd', b'.',
-                        ]),
-                    ))
+                span_from_vector(
+                    &rt::scoped(vector::from_initializer_list(initializer_list::<u8>::of(&[
+                        b'H', b'e', b'l', b'l', b'o', b',', b' ', b'w', b'o', b'r', b'l', b'd', b'.',
+                    ])))
                     .0,
                 ),
             );
@@ -1919,7 +1879,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(status.ok()),
+                        assertion_result: AssertionResult::from_bool_2(status.ok()),
                         expected_result: true
                     }
                 );
@@ -1935,7 +1895,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                             289,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1952,7 +1912,7 @@ impl JsonStdStringWriterTestBinaryEncodedAsJsonStringTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<[i8; 23], string>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"\"\\\"SGVsbG8sIHdvcmxkLg==\\\"\"".as_ptr(),
                     c"out".as_ptr(),
@@ -1986,40 +1946,7 @@ pub static JSON_STD_STRING_WRITER_TEST_BINARY_ENCODED_AS_JSON_STRING_TEST_TEST_I
 
 pub unsafe fn start_json_std_string_writer_test_binary_encoded_as_json_string_test_test_info() {
     *JSON_STD_STRING_WRITER_TEST_BINARY_ENCODED_AS_JSON_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BinaryEncodedAsJsonString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                255,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                255,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                255,
-            ),
-            UniquePtrJsonStdStringWriterTestBinaryEncodedAsJsonStringTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonStdStringWriterTestBinaryEncodedAsJsonStringTest>,
-                    UniquePtrJsonStdStringWriterTestBinaryEncodedAsJsonStringTest,
-                >(TestFactoryImpl::<
-                    JsonStdStringWriterTestBinaryEncodedAsJsonStringTest,
-                >::new_json_std_string_writer_test_binary_encoded_as_json_string_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinaryEncodedAsJsonString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 255)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 255), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 255), UniquePtrJsonStdStringWriterTestBinaryEncodedAsJsonStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonStdStringWriterTestBinaryEncodedAsJsonStringTest>(TestFactoryImpl::<JsonStdStringWriterTestBinaryEncodedAsJsonStringTest>::new_json_std_string_writer_test_binary_encoded_as_json_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2050,7 +1977,7 @@ pub static JSON_STD_STRING_WRITER_TEST_BINARY_ENCODED_AS_JSON_STRING_TEST_VTABLE
     rt::VTable<JsonStdStringWriterTestBinaryEncodedAsJsonStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonStdStringWriterTestBinaryEncodedAsJsonStringTestVtable {
         destroy: JsonStdStringWriterTestBinaryEncodedAsJsonStringTest::destroy,
         delete: |p0| unsafe {
@@ -2078,7 +2005,10 @@ impl JsonStdStringWriterTestHandlesErrorsTest {
         let mut status = Status::new();
         rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, writer = new_json_encoder_string(&raw mut out, &raw mut status));
         ParserHandler::handle_map_begin(writer.arrow());
-        write_utf8_as_utf16(writer.get(), &rt::scoped(string::with_s(c"msg1".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        write_utf8_as_utf16(
+            writer.get(),
+            &rt::scoped(string::with_value(c"msg1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         ParserHandler::handle_error(writer.arrow(), Status::with_error(Error::JSON_PARSER_VALUE_EXPECTED, 42));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2089,7 +2019,7 @@ impl JsonStdStringWriterTestHandlesErrorsTest {
                     status_is(t.p(), Error::JSON_PARSER_VALUE_EXPECTED, 42);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"status".as_ptr(),
@@ -2116,7 +2046,7 @@ impl JsonStdStringWriterTestHandlesErrorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
@@ -2148,7 +2078,7 @@ pub static JSON_STD_STRING_WRITER_TEST_HANDLES_ERRORS_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_json_std_string_writer_test_handles_errors_test_test_info() {
     *JSON_STD_STRING_WRITER_TEST_HANDLES_ERRORS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesErrors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 294), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 294), UniquePtrJsonStdStringWriterTestHandlesErrorsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonStdStringWriterTestHandlesErrorsTest>, UniquePtrJsonStdStringWriterTestHandlesErrorsTest>(TestFactoryImpl::<JsonStdStringWriterTestHandlesErrorsTest>::new_json_std_string_writer_test_handles_errors_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesErrors".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 294), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 294), UniquePtrJsonStdStringWriterTestHandlesErrorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonStdStringWriterTestHandlesErrorsTest>(TestFactoryImpl::<JsonStdStringWriterTestHandlesErrorsTest>::new_json_std_string_writer_test_handles_errors_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2178,7 +2108,7 @@ pub static JSON_STD_STRING_WRITER_TEST_HANDLES_ERRORS_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonStdStringWriterTestHandlesErrorsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonStdStringWriterTestHandlesErrorsTestVtable {
         destroy: JsonStdStringWriterTestHandlesErrorsTest::destroy,
         delete: |p0| unsafe {
@@ -2210,7 +2140,7 @@ impl JsonStdStringWriterTestDoubleToStringLeadingZeroTest {
         ParserHandler::handle_array_end(writer.arrow());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 11], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"[0.1,-0.7]\"".as_ptr(),
                 c"out".as_ptr(),
@@ -2243,40 +2173,7 @@ pub static JSON_STD_STRING_WRITER_TEST_DOUBLE_TO_STRING_LEADING_ZERO_TEST_TEST_I
 
 pub unsafe fn start_json_std_string_writer_test_double_to_string_leading_zero_test_test_info() {
     *JSON_STD_STRING_WRITER_TEST_DOUBLE_TO_STRING_LEADING_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DoubleToString_LeadingZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                307,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                307,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                307,
-            ),
-            UniquePtrJsonStdStringWriterTestDoubleToStringLeadingZeroTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonStdStringWriterTestDoubleToStringLeadingZeroTest>,
-                    UniquePtrJsonStdStringWriterTestDoubleToStringLeadingZeroTest,
-                >(TestFactoryImpl::<
-                    JsonStdStringWriterTestDoubleToStringLeadingZeroTest,
-                >::new_json_std_string_writer_test_double_to_string_leading_zero_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonStdStringWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoubleToString_LeadingZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 307)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 307), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 307), UniquePtrJsonStdStringWriterTestDoubleToStringLeadingZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonStdStringWriterTestDoubleToStringLeadingZeroTest>(TestFactoryImpl::<JsonStdStringWriterTestDoubleToStringLeadingZeroTest>::new_json_std_string_writer_test_double_to_string_leading_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2307,7 +2204,7 @@ pub static JSON_STD_STRING_WRITER_TEST_DOUBLE_TO_STRING_LEADING_ZERO_TEST_VTABLE
     rt::VTable<JsonStdStringWriterTestDoubleToStringLeadingZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonStdStringWriterTestDoubleToStringLeadingZeroTestVtable {
         destroy: JsonStdStringWriterTestDoubleToStringLeadingZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2377,12 +2274,7 @@ impl Log {
         print_str(
             print_string(
                 print_str(&raw mut (*this).log as *mut ostream, c"string8: ".as_ptr()),
-                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
-                    chars.begin(),
-                    chars.end(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
+                &rt::scoped(string::with_first::<_, ()>(chars.begin(), chars.end(), rt::zeroed!(allocator<i8>))).0,
             ),
             c"\n".as_ptr(),
         );
@@ -2390,7 +2282,7 @@ impl Log {
 
     #[inline]
     pub unsafe fn handle_string16(this: *mut Self, chars: span<u16, *const u16>) {
-        VectorU16Vector::emplace_back_9::<
+        VectorU16Vector::emplace_back_with_2_args_2::<
             __wrap_iter<*const u16>,
             __wrap_iter<*const u16>,
             __wrap_iter<*const u16>,
@@ -2450,7 +2342,7 @@ impl Log {
         if (*this).status.ok() {
             ostringstream::str(ret, &raw const (*this).log);
         } else {
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         }
     }
 
@@ -2484,7 +2376,7 @@ pub struct LogVtable {
 
 pub static LOG_VTABLE: rt::Const<(rt::VTable<LogVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LogVtable {
         destroy: Log::destroy,
         delete: |p0| unsafe {
@@ -2542,7 +2434,7 @@ pub struct JsonParserTestVtable {
 
 pub static JSON_PARSER_TEST_VTABLE: rt::Const<(rt::VTable<JsonParserTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestVtable {
         destroy: JsonParserTest::destroy,
         delete: |p0| unsafe {
@@ -2564,13 +2456,13 @@ pub struct JsonParserTestSimpleDictionaryTest {
 
 impl JsonParserTestSimpleDictionaryTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, json = string::with_s(c"{\"foo\": 42}".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"{\"foo\": 42}".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -2586,7 +2478,7 @@ impl JsonParserTestSimpleDictionaryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         382,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2605,7 +2497,7 @@ impl JsonParserTestSimpleDictionaryTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 41], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"map begin\\n\" \"string16: foo\\n\" \"int: 42\\n\" \"map end\\n\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -2642,12 +2534,12 @@ pub static JSON_PARSER_TEST_SIMPLE_DICTIONARY_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_json_parser_test_simple_dictionary_test_test_info() {
     *JSON_PARSER_TEST_SIMPLE_DICTIONARY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimpleDictionary".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2665,10 +2557,7 @@ pub unsafe fn start_json_parser_test_simple_dictionary_test_test_info() {
                 379,
             ),
             UniquePtrJsonParserTestSimpleDictionaryTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestSimpleDictionaryTest>,
-                    UniquePtrJsonParserTestSimpleDictionaryTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestSimpleDictionaryTest>(
                     TestFactoryImpl::<JsonParserTestSimpleDictionaryTest>::new_json_parser_test_simple_dictionary_test(
                     ),
                 ))
@@ -2704,7 +2593,7 @@ pub static JSON_PARSER_TEST_SIMPLE_DICTIONARY_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestSimpleDictionaryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestSimpleDictionaryTestVtable {
         destroy: JsonParserTestSimpleDictionaryTest::destroy,
         delete: |p0| unsafe {
@@ -2730,13 +2619,13 @@ impl JsonParserTestUsAsciiDelCornerCaseTest {
         // character according to Unicode, it's not considered a control
         // character in https://tools.ietf.org/html/rfc7159#section-7, so
         // it can be placed directly into the JSON string, without JSON escaping.
-        rt::scoped!(string, json = string::with_s(c"{\"foo\": \"a\x7f\"}".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"{\"foo\": \"a\x7f\"}".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -2752,7 +2641,7 @@ impl JsonParserTestUsAsciiDelCornerCaseTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         398,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2771,7 +2660,7 @@ impl JsonParserTestUsAsciiDelCornerCaseTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 46], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"map begin\\n\" \"string16: foo\\n\" \"string16: a\\x7f\\n\" \"map end\\n\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -2809,13 +2698,13 @@ impl JsonParserTestUsAsciiDelCornerCaseTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+                EqHelper::compare_6::<_, i8, CharTraitsI8, ()>(
                     &raw mut gtest_ar,
                     c"json".as_ptr(),
                     c"UTF16ToUTF8(SpanFrom(utf16))".as_ptr(),
                     &raw const json,
                     {
-                        utf16_to_utf8(t.p(), span_from_vector::<u16>(utf16));
+                        utf16_to_utf8(t.p(), span_from_vector(utf16));
                         t.live()
                     },
                 );
@@ -2845,7 +2734,7 @@ pub static JSON_PARSER_TEST_US_ASCII_DEL_CORNER_CASE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_json_parser_test_us_ascii_del_corner_case_test_test_info() {
     *JSON_PARSER_TEST_US_ASCII_DEL_CORNER_CASE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UsAsciiDelCornerCase".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 391), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 391), UniquePtrJsonParserTestUsAsciiDelCornerCaseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestUsAsciiDelCornerCaseTest>, UniquePtrJsonParserTestUsAsciiDelCornerCaseTest>(TestFactoryImpl::<JsonParserTestUsAsciiDelCornerCaseTest>::new_json_parser_test_us_ascii_del_corner_case_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UsAsciiDelCornerCase".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 391), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 391), UniquePtrJsonParserTestUsAsciiDelCornerCaseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestUsAsciiDelCornerCaseTest>(TestFactoryImpl::<JsonParserTestUsAsciiDelCornerCaseTest>::new_json_parser_test_us_ascii_del_corner_case_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2875,7 +2764,7 @@ pub static JSON_PARSER_TEST_US_ASCII_DEL_CORNER_CASE_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestUsAsciiDelCornerCaseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestUsAsciiDelCornerCaseTestVtable {
         destroy: JsonParserTestUsAsciiDelCornerCaseTest::destroy,
         delete: |p0| unsafe {
@@ -2899,15 +2788,17 @@ impl JsonParserTestWhitespaceTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(
             string,
-            json =
-                string::with_s(c"\n  {\n\"msg\"\n: \x0b\"Hello, world.\"\t\r}\t".as_ptr(), rt::zeroed!(allocator<i8>))
+            json = string::with_value(
+                c"\n  {\n\"msg\"\n: \x0b\"Hello, world.\"\t\r}\t".as_ptr(),
+                rt::zeroed!(allocator<i8>)
+            )
         );
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -2923,7 +2814,7 @@ impl JsonParserTestWhitespaceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         417,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2942,7 +2833,7 @@ impl JsonParserTestWhitespaceTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 57], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"map begin\\n\" \"string16: msg\\n\" \"string16: Hello, world.\\n\" \"map end\\n\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -2979,12 +2870,12 @@ pub static JSON_PARSER_TEST_WHITESPACE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_json_parser_test_whitespace_test_test_info() {
     *JSON_PARSER_TEST_WHITESPACE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Whitespace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3002,10 +2893,7 @@ pub unsafe fn start_json_parser_test_whitespace_test_test_info() {
                 414,
             ),
             UniquePtrJsonParserTestWhitespaceTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestWhitespaceTest>,
-                    UniquePtrJsonParserTestWhitespaceTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestWhitespaceTest>(
                     TestFactoryImpl::<JsonParserTestWhitespaceTest>::new_json_parser_test_whitespace_test(),
                 ))
                 .0,
@@ -3039,7 +2927,7 @@ pub struct JsonParserTestWhitespaceTestVtable {
 pub static JSON_PARSER_TEST_WHITESPACE_TEST_VTABLE: rt::Const<(rt::VTable<JsonParserTestWhitespaceTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JsonParserTestWhitespaceTestVtable {
             destroy: JsonParserTestWhitespaceTest::destroy,
             delete: |p0| unsafe {
@@ -3063,15 +2951,17 @@ impl JsonParserTestNestedDictionaryTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(
             string,
-            json =
-                string::with_s(c"{\"foo\": {\"bar\": {\"baz\": 1}, \"bar2\": 2}}".as_ptr(), rt::zeroed!(allocator<i8>))
+            json = string::with_value(
+                c"{\"foo\": {\"bar\": {\"baz\": 1}, \"bar2\": 2}}".as_ptr(),
+                rt::zeroed!(allocator<i8>)
+            )
         );
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -3087,7 +2977,7 @@ impl JsonParserTestNestedDictionaryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         429,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3106,7 +2996,7 @@ impl JsonParserTestNestedDictionaryTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 126], string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: bar\\n\" \"map begin\\n\" \"string16: baz\\n\" \"int: 1\\n\" \"map end\\n\" \"string16: bar2\\n\" \"int: 2\\n\" \"map end\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\nmap begin\nstring16: bar\nmap begin\nstring16: baz\nint: 1\nmap end\nstring16: bar2\nint: 2\nmap end\nmap end\n\0"), {
+                EqHelper::compare::<_, string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: bar\\n\" \"map begin\\n\" \"string16: baz\\n\" \"int: 1\\n\" \"map end\\n\" \"string16: bar2\\n\" \"int: 2\\n\" \"map end\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\nmap begin\nstring16: bar\nmap begin\nstring16: baz\nint: 1\nmap end\nstring16: bar2\nint: 2\nmap end\nmap end\n\0"), {
                     Log::str(t.p(), &raw const (*this).base.log);
                     t.live()
                 });
@@ -3137,12 +3027,12 @@ pub static JSON_PARSER_TEST_NESTED_DICTIONARY_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_json_parser_test_nested_dictionary_test_test_info() {
     *JSON_PARSER_TEST_NESTED_DICTIONARY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NestedDictionary".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3160,10 +3050,7 @@ pub unsafe fn start_json_parser_test_nested_dictionary_test_test_info() {
                 426,
             ),
             UniquePtrJsonParserTestNestedDictionaryTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestNestedDictionaryTest>,
-                    UniquePtrJsonParserTestNestedDictionaryTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestNestedDictionaryTest>(
                     TestFactoryImpl::<JsonParserTestNestedDictionaryTest>::new_json_parser_test_nested_dictionary_test(
                     ),
                 ))
@@ -3199,7 +3086,7 @@ pub static JSON_PARSER_TEST_NESTED_DICTIONARY_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestNestedDictionaryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestNestedDictionaryTestVtable {
         destroy: JsonParserTestNestedDictionaryTest::destroy,
         delete: |p0| unsafe {
@@ -3223,14 +3110,14 @@ impl JsonParserTestDoublesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(
             string,
-            json = string::with_s(c"{\"foo\": 3.1415, \"bar\": 31415e-4}".as_ptr(), rt::zeroed!(allocator<i8>))
+            json = string::with_value(c"{\"foo\": 3.1415, \"bar\": 31415e-4}".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -3246,7 +3133,7 @@ impl JsonParserTestDoublesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         449,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3265,7 +3152,7 @@ impl JsonParserTestDoublesTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 77], string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"double: 3.1415\\n\" \"string16: bar\\n\" \"double: 3.1415\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\ndouble: 3.1415\nstring16: bar\ndouble: 3.1415\nmap end\n\0"), {
+                EqHelper::compare::<_, string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"double: 3.1415\\n\" \"string16: bar\\n\" \"double: 3.1415\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\ndouble: 3.1415\nstring16: bar\ndouble: 3.1415\nmap end\n\0"), {
                     Log::str(t.p(), &raw const (*this).base.log);
                     t.live()
                 });
@@ -3296,12 +3183,12 @@ pub static JSON_PARSER_TEST_DOUBLES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_json_parser_test_doubles_test_test_info() {
     *JSON_PARSER_TEST_DOUBLES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Doubles".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3319,11 +3206,8 @@ pub unsafe fn start_json_parser_test_doubles_test_test_info() {
                 446,
             ),
             UniquePtrJsonParserTestDoublesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestDoublesTest>,
-                    UniquePtrJsonParserTestDoublesTest,
-                >(
-                    TestFactoryImpl::<JsonParserTestDoublesTest>::new_json_parser_test_doubles_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestDoublesTest>(
+                    TestFactoryImpl::<JsonParserTestDoublesTest>::new_json_parser_test_doubles_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -3356,7 +3240,7 @@ pub struct JsonParserTestDoublesTestVtable {
 pub static JSON_PARSER_TEST_DOUBLES_TEST_VTABLE: rt::Const<(rt::VTable<JsonParserTestDoublesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JsonParserTestDoublesTestVtable {
             destroy: JsonParserTestDoublesTest::destroy,
             delete: |p0| unsafe {
@@ -3381,14 +3265,14 @@ impl JsonParserTestUnicodeTest {
         // Globe character. 0xF0 0x9F 0x8C 0x8E in utf8, 0xD83C 0xDF0E in utf16.
         rt::scoped!(
             string,
-            json = string::with_s(c"{\"msg\": \"Hello, \\uD83C\\uDF0E.\"}".as_ptr(), rt::zeroed!(allocator<i8>))
+            json = string::with_value(c"{\"msg\": \"Hello, \\uD83C\\uDF0E.\"}".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -3404,7 +3288,7 @@ impl JsonParserTestUnicodeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         464,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3423,7 +3307,7 @@ impl JsonParserTestUnicodeTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 56], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"map begin\\n\" \"string16: msg\\n\" \"string16: Hello, 🌎.\\n\" \"map end\\n\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -3460,12 +3344,12 @@ pub static JSON_PARSER_TEST_UNICODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_json_parser_test_unicode_test_test_info() {
     *JSON_PARSER_TEST_UNICODE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unicode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3483,11 +3367,8 @@ pub unsafe fn start_json_parser_test_unicode_test_test_info() {
                 460,
             ),
             UniquePtrJsonParserTestUnicodeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestUnicodeTest>,
-                    UniquePtrJsonParserTestUnicodeTest,
-                >(
-                    TestFactoryImpl::<JsonParserTestUnicodeTest>::new_json_parser_test_unicode_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestUnicodeTest>(
+                    TestFactoryImpl::<JsonParserTestUnicodeTest>::new_json_parser_test_unicode_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -3520,7 +3401,7 @@ pub struct JsonParserTestUnicodeTestVtable {
 pub static JSON_PARSER_TEST_UNICODE_TEST_VTABLE: rt::Const<(rt::VTable<JsonParserTestUnicodeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JsonParserTestUnicodeTestVtable {
             destroy: JsonParserTestUnicodeTest::destroy,
             delete: |p0| unsafe {
@@ -3548,12 +3429,12 @@ impl JsonParserTestUnicodeParseUtf16Test {
         // We provide the moon with json escape, but the earth as utf16 input.
         // Either way they arrive as utf8 (after decoding in log.str()).
         rt::object!(vector<u16, allocator<u16>>, json = utf8_to_utf16(span_from(c"{\"space\": \"🌎 \\uD83C\\uDF19.\"}".as_ptr())));
-        parse_json_u16(span_from_vector::<u16>(json), &raw mut (*this).base.log as *mut ParserHandler);
+        parse_json_u16(span_from_vector(json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -3569,7 +3450,7 @@ impl JsonParserTestUnicodeParseUtf16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         482,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3588,7 +3469,7 @@ impl JsonParserTestUnicodeParseUtf16Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 56], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"map begin\\n\" \"string16: space\\n\" \"string16: 🌎 🌙.\\n\" \"map end\\n\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -3624,7 +3505,7 @@ pub static JSON_PARSER_TEST_UNICODE_PARSE_UTF16_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_json_parser_test_unicode_parse_utf16_test_test_info() {
     *JSON_PARSER_TEST_UNICODE_PARSE_UTF16_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unicode_ParseUtf16".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 473)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 473), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 473), UniquePtrJsonParserTestUnicodeParseUtf16Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestUnicodeParseUtf16Test>, UniquePtrJsonParserTestUnicodeParseUtf16Test>(TestFactoryImpl::<JsonParserTestUnicodeParseUtf16Test>::new_json_parser_test_unicode_parse_utf16_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unicode_ParseUtf16".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 473)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 473), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 473), UniquePtrJsonParserTestUnicodeParseUtf16Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestUnicodeParseUtf16Test>(TestFactoryImpl::<JsonParserTestUnicodeParseUtf16Test>::new_json_parser_test_unicode_parse_utf16_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3654,7 +3535,7 @@ pub static JSON_PARSER_TEST_UNICODE_PARSE_UTF16_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestUnicodeParseUtf16TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestUnicodeParseUtf16TestVtable {
         destroy: JsonParserTestUnicodeParseUtf16Test::destroy,
         delete: |p0| unsafe {
@@ -3683,14 +3564,15 @@ impl JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest {
         // Example with both ways of encoding code point 0xFFFF in a JSON string.
         rt::scoped!(
             string,
-            json = string::with_s(c"{\"escape\": \"\xef\xbf\xbf or \\uffff\"}".as_ptr(), rt::zeroed!(allocator<i8>))
+            json =
+                string::with_value(c"{\"escape\": \"\xef\xbf\xbf or \\uffff\"}".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -3706,7 +3588,7 @@ impl JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         499,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3726,7 +3608,7 @@ impl JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 57], string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: escape\\n\" \"string16: \\xEF\\xBF\\xBF or \\xEF\\xBF\\xBF\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: escape\nstring16: \xef\xbf\xbf or \xef\xbf\xbf\nmap end\n\0"), {
+                EqHelper::compare::<_, string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: escape\\n\" \"string16: \\xEF\\xBF\\xBF or \\xEF\\xBF\\xBF\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: escape\nstring16: \xef\xbf\xbf or \xef\xbf\xbf\nmap end\n\0"), {
                     Log::str(t.p(), &raw const (*this).base.log);
                     t.live()
                 });
@@ -3755,7 +3637,7 @@ impl JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, VectorU16Vector);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"2u".as_ptr(),
                     c"log_.raw_log_string16().size()".as_ptr(),
@@ -3785,12 +3667,12 @@ impl JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest {
                 return;
             }
         }
-        rt::scoped!(vector<u16, allocator<u16>>, expected = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[0xffff, b' ' as u16, b'o' as u16, b'r' as u16, b' ' as u16, 0xffff])));
+        rt::scoped!(vector<u16, allocator<u16>>, expected = vector::from_initializer_list(initializer_list::of(&[0xffff, b' ' as u16, b'o' as u16, b'r' as u16, b' ' as u16, 0xffff])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, VectorU16Vector);
-                EqHelper::compare::<vector<u16, allocator<u16>>, vector<u16, allocator<u16>>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"log_.raw_log_string16()[1]".as_ptr(),
@@ -3830,7 +3712,7 @@ pub static JSON_PARSER_TEST_UNICODE_PARSE_UTF16_SINGLE_ESCAPE_UP_TO_FFFF_TEST_TE
 
 pub unsafe fn start_json_parser_test_unicode_parse_utf16_single_escape_up_to_ffff_test_test_info() {
     *JSON_PARSER_TEST_UNICODE_PARSE_UTF16_SINGLE_ESCAPE_UP_TO_FFFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unicode_ParseUtf16_SingleEscapeUpToFFFF".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 491)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 491), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 491), UniquePtrJsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest>, UniquePtrJsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest>(TestFactoryImpl::<JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest>::new_json_parser_test_unicode_parse_utf16_single_escape_up_to_ffff_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unicode_ParseUtf16_SingleEscapeUpToFFFF".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 491)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 491), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 491), UniquePtrJsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest>(TestFactoryImpl::<JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest>::new_json_parser_test_unicode_parse_utf16_single_escape_up_to_ffff_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3861,7 +3743,7 @@ pub static JSON_PARSER_TEST_UNICODE_PARSE_UTF16_SINGLE_ESCAPE_UP_TO_FFFF_TEST_VT
     rt::VTable<JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTestVtable {
         destroy: JsonParserTestUnicodeParseUtf16SingleEscapeUpToFFFFTest::destroy,
         delete: |p0| unsafe {
@@ -3893,7 +3775,7 @@ impl JsonParserTestUnicodeParseUtf8Test {
         // Either way they arrive as utf8 (after decoding in log.str()).
         rt::scoped!(
             string,
-            json = string::with_s(
+            json = string::with_value(
                 c"{\"escapes\": \"\\uD83C\\uDF19\",\"2 byte\":\"гласность\",\"3 byte\":\"屋\",\"4 byte\":\"🌎\"}"
                     .as_ptr(),
                 rt::zeroed!(allocator<i8>)
@@ -3904,7 +3786,7 @@ impl JsonParserTestUnicodeParseUtf8Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -3920,7 +3802,7 @@ impl JsonParserTestUnicodeParseUtf8Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         533,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3939,7 +3821,7 @@ impl JsonParserTestUnicodeParseUtf8Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 161], string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: escapes\\n\" \"string16: 🌙\\n\" \"string16: 2 byte\\n\" \"string16: гласность\\n\" \"string16: 3 byte\\n\" \"string16: 屋\\n\" \"string16: 4 byte\\n\" \"string16: 🌎\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), c"map begin\nstring16: escapes\nstring16: 🌙\nstring16: 2 byte\nstring16: гласность\nstring16: 3 byte\nstring16: 屋\nstring16: 4 byte\nstring16: 🌎\nmap end\n".as_ptr() as *const [i8; 161], {
+                EqHelper::compare::<_, string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: escapes\\n\" \"string16: 🌙\\n\" \"string16: 2 byte\\n\" \"string16: гласность\\n\" \"string16: 3 byte\\n\" \"string16: 屋\\n\" \"string16: 4 byte\\n\" \"string16: 🌎\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), c"map begin\nstring16: escapes\nstring16: 🌙\nstring16: 2 byte\nstring16: гласность\nstring16: 3 byte\nstring16: 屋\nstring16: 4 byte\nstring16: 🌎\nmap end\n".as_ptr() as *const [i8; 161], {
                     Log::str(t.p(), &raw const (*this).base.log);
                     t.live()
                 });
@@ -3970,12 +3852,12 @@ pub static JSON_PARSER_TEST_UNICODE_PARSE_UTF8_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_json_parser_test_unicode_parse_utf8_test_test_info() {
     *JSON_PARSER_TEST_UNICODE_PARSE_UTF8_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unicode_ParseUtf8".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3993,10 +3875,7 @@ pub unsafe fn start_json_parser_test_unicode_parse_utf8_test_test_info() {
                 516,
             ),
             UniquePtrJsonParserTestUnicodeParseUtf8Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestUnicodeParseUtf8Test>,
-                    UniquePtrJsonParserTestUnicodeParseUtf8Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestUnicodeParseUtf8Test>(
                     TestFactoryImpl::<JsonParserTestUnicodeParseUtf8Test>::new_json_parser_test_unicode_parse_utf8_test(
                     ),
                 ))
@@ -4032,7 +3911,7 @@ pub static JSON_PARSER_TEST_UNICODE_PARSE_UTF8_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestUnicodeParseUtf8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestUnicodeParseUtf8TestVtable {
         destroy: JsonParserTestUnicodeParseUtf8Test::destroy,
         delete: |p0| unsafe {
@@ -4055,7 +3934,7 @@ pub struct JsonParserTestUnprocessedInputRemainsErrorTest {
 impl JsonParserTestUnprocessedInputRemainsErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Trailing junk after the valid JSON.
-        rt::scoped!(string, json = string::with_s(c"{\"foo\": 3.1415} junk".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"{\"foo\": 3.1415} junk".as_ptr(), rt::zeroed!(allocator<i8>)));
         let junk_idx = string::find_str(&raw const json, c"junk".as_ptr(), 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4094,7 +3973,7 @@ impl JsonParserTestUnprocessedInputRemainsErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_UNPROCESSED_INPUT_REMAINS, junk_idx);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -4123,7 +4002,7 @@ impl JsonParserTestUnprocessedInputRemainsErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -4160,7 +4039,7 @@ pub static JSON_PARSER_TEST_UNPROCESSED_INPUT_REMAINS_ERROR_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_json_parser_test_unprocessed_input_remains_error_test_test_info() {
     *JSON_PARSER_TEST_UNPROCESSED_INPUT_REMAINS_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnprocessedInputRemainsError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 548), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 548), UniquePtrJsonParserTestUnprocessedInputRemainsErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestUnprocessedInputRemainsErrorTest>, UniquePtrJsonParserTestUnprocessedInputRemainsErrorTest>(TestFactoryImpl::<JsonParserTestUnprocessedInputRemainsErrorTest>::new_json_parser_test_unprocessed_input_remains_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnprocessedInputRemainsError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 548), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 548), UniquePtrJsonParserTestUnprocessedInputRemainsErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestUnprocessedInputRemainsErrorTest>(TestFactoryImpl::<JsonParserTestUnprocessedInputRemainsErrorTest>::new_json_parser_test_unprocessed_input_remains_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4190,7 +4069,7 @@ pub static JSON_PARSER_TEST_UNPROCESSED_INPUT_REMAINS_ERROR_TEST_VTABLE: rt::Con
     rt::VTable<JsonParserTestUnprocessedInputRemainsErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestUnprocessedInputRemainsErrorTestVtable {
         destroy: JsonParserTestUnprocessedInputRemainsErrorTest::destroy,
         delete: |p0| unsafe {
@@ -4233,7 +4112,7 @@ impl JsonParserTestStackLimitExceededErrorBelowLimitTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Log::status(&raw const (*this).base.log).ok()),
+                    assertion_result: AssertionResult::from_bool_2(Log::status(&raw const (*this).base.log).ok()),
                     expected_result: true
                 }
             );
@@ -4249,7 +4128,7 @@ impl JsonParserTestStackLimitExceededErrorBelowLimitTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../third_party/inspector_protocol/crdtp/json_test.cc"),
                         574,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4268,7 +4147,7 @@ impl JsonParserTestStackLimitExceededErrorBelowLimitTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 105], string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: foo\\n\" \"int: 42\\n\" \"map end\\n\" \"map end\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\nmap begin\nstring16: foo\nmap begin\nstring16: foo\nint: 42\nmap end\nmap end\nmap end\n\0"), {
+                EqHelper::compare::<_, string>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: foo\\n\" \"int: 42\\n\" \"map end\\n\" \"map end\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\nmap begin\nstring16: foo\nmap begin\nstring16: foo\nint: 42\nmap end\nmap end\nmap end\n\0"), {
                     Log::str(t.p(), &raw const (*this).base.log);
                     t.live()
                 });
@@ -4299,40 +4178,7 @@ pub static JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_BELOW_LIMIT_TEST_TEST_INF
 
 pub unsafe fn start_json_parser_test_stack_limit_exceeded_error_below_limit_test_test_info() {
     *JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_BELOW_LIMIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"StackLimitExceededError_BelowLimit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                569,
-            ))
-            .0,
-            get_type_id_json_parser_test(),
-            SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                569,
-            ),
-            SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                569,
-            ),
-            UniquePtrJsonParserTestStackLimitExceededErrorBelowLimitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestStackLimitExceededErrorBelowLimitTest>,
-                    UniquePtrJsonParserTestStackLimitExceededErrorBelowLimitTest,
-                >(TestFactoryImpl::<
-                    JsonParserTestStackLimitExceededErrorBelowLimitTest,
-                >::new_json_parser_test_stack_limit_exceeded_error_below_limit_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLimitExceededError_BelowLimit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 569)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 569), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 569), UniquePtrJsonParserTestStackLimitExceededErrorBelowLimitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestStackLimitExceededErrorBelowLimitTest>(TestFactoryImpl::<JsonParserTestStackLimitExceededErrorBelowLimitTest>::new_json_parser_test_stack_limit_exceeded_error_below_limit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4363,7 +4209,7 @@ pub static JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_BELOW_LIMIT_TEST_VTABLE: 
     rt::VTable<JsonParserTestStackLimitExceededErrorBelowLimitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestStackLimitExceededErrorBelowLimitTestVtable {
         destroy: JsonParserTestStackLimitExceededErrorBelowLimitTest::destroy,
         delete: |p0| unsafe {
@@ -4388,7 +4234,7 @@ impl JsonParserTestStackLimitExceededErrorAtLimitTest {
         // Now with STACK_LIMIT (300).
         rt::object!(string, json_limit = make_nested_json(300));
         parse_json(
-            span::<u8, *const u8>::with_first(string::data_mut(json_limit) as *const u8, string::size(json_limit)),
+            span::<u8, *const u8>::with_first(string::data_mut_i8(json_limit) as *const u8, string::size(json_limit)),
             &raw mut (*this).base.log as *mut ParserHandler,
         );
         {
@@ -4400,7 +4246,7 @@ impl JsonParserTestStackLimitExceededErrorAtLimitTest {
                     status_is_ok(t.p());
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -4433,7 +4279,7 @@ pub static JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_AT_LIMIT_TEST_TEST_INFO: 
 
 pub unsafe fn start_json_parser_test_stack_limit_exceeded_error_at_limit_test_test_info() {
     *JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_AT_LIMIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLimitExceededError_AtLimit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 589)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 589), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 589), UniquePtrJsonParserTestStackLimitExceededErrorAtLimitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestStackLimitExceededErrorAtLimitTest>, UniquePtrJsonParserTestStackLimitExceededErrorAtLimitTest>(TestFactoryImpl::<JsonParserTestStackLimitExceededErrorAtLimitTest>::new_json_parser_test_stack_limit_exceeded_error_at_limit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLimitExceededError_AtLimit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 589)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 589), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 589), UniquePtrJsonParserTestStackLimitExceededErrorAtLimitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestStackLimitExceededErrorAtLimitTest>(TestFactoryImpl::<JsonParserTestStackLimitExceededErrorAtLimitTest>::new_json_parser_test_stack_limit_exceeded_error_at_limit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4463,7 +4309,7 @@ pub static JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_AT_LIMIT_TEST_VTABLE: rt:
     rt::VTable<JsonParserTestStackLimitExceededErrorAtLimitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestStackLimitExceededErrorAtLimitTestVtable {
         destroy: JsonParserTestStackLimitExceededErrorAtLimitTest::destroy,
         delete: |p0| unsafe {
@@ -4497,7 +4343,7 @@ impl JsonParserTestStackLimitExceededErrorAboveLimitTest {
                     status_is(t.p(), Error::JSON_PARSER_STACK_LIMIT_EXCEEDED, 7usize.wrapping_mul(301));
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -4530,40 +4376,7 @@ pub static JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_ABOVE_LIMIT_TEST_TEST_INF
 
 pub unsafe fn start_json_parser_test_stack_limit_exceeded_error_above_limit_test_test_info() {
     *JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_ABOVE_LIMIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"StackLimitExceededError_AboveLimit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                598,
-            ))
-            .0,
-            get_type_id_json_parser_test(),
-            SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrJsonParserTestStackLimitExceededErrorAboveLimitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestStackLimitExceededErrorAboveLimitTest>,
-                    UniquePtrJsonParserTestStackLimitExceededErrorAboveLimitTest,
-                >(TestFactoryImpl::<
-                    JsonParserTestStackLimitExceededErrorAboveLimitTest,
-                >::new_json_parser_test_stack_limit_exceeded_error_above_limit_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLimitExceededError_AboveLimit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 598), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 598), UniquePtrJsonParserTestStackLimitExceededErrorAboveLimitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestStackLimitExceededErrorAboveLimitTest>(TestFactoryImpl::<JsonParserTestStackLimitExceededErrorAboveLimitTest>::new_json_parser_test_stack_limit_exceeded_error_above_limit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4594,7 +4407,7 @@ pub static JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_ABOVE_LIMIT_TEST_VTABLE: 
     rt::VTable<JsonParserTestStackLimitExceededErrorAboveLimitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestStackLimitExceededErrorAboveLimitTestVtable {
         destroy: JsonParserTestStackLimitExceededErrorAboveLimitTest::destroy,
         delete: |p0| unsafe {
@@ -4628,7 +4441,7 @@ impl JsonParserTestStackLimitExceededErrorWayAboveLimitTest {
                     status_is(t.p(), Error::JSON_PARSER_STACK_LIMIT_EXCEEDED, 7usize.wrapping_mul(301));
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -4661,7 +4474,7 @@ pub static JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_WAY_ABOVE_LIMIT_TEST_TEST
 
 pub unsafe fn start_json_parser_test_stack_limit_exceeded_error_way_above_limit_test_test_info() {
     *JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_WAY_ABOVE_LIMIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLimitExceededError_WayAboveLimit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 606)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 606), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 606), UniquePtrJsonParserTestStackLimitExceededErrorWayAboveLimitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestStackLimitExceededErrorWayAboveLimitTest>, UniquePtrJsonParserTestStackLimitExceededErrorWayAboveLimitTest>(TestFactoryImpl::<JsonParserTestStackLimitExceededErrorWayAboveLimitTest>::new_json_parser_test_stack_limit_exceeded_error_way_above_limit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLimitExceededError_WayAboveLimit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 606)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 606), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 606), UniquePtrJsonParserTestStackLimitExceededErrorWayAboveLimitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestStackLimitExceededErrorWayAboveLimitTest>(TestFactoryImpl::<JsonParserTestStackLimitExceededErrorWayAboveLimitTest>::new_json_parser_test_stack_limit_exceeded_error_way_above_limit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4692,7 +4505,7 @@ pub static JSON_PARSER_TEST_STACK_LIMIT_EXCEEDED_ERROR_WAY_ABOVE_LIMIT_TEST_VTAB
     rt::VTable<JsonParserTestStackLimitExceededErrorWayAboveLimitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestStackLimitExceededErrorWayAboveLimitTestVtable {
         destroy: JsonParserTestStackLimitExceededErrorWayAboveLimitTest::destroy,
         delete: |p0| unsafe {
@@ -4714,7 +4527,7 @@ pub struct JsonParserTestNoInputErrorTest {
 
 impl JsonParserTestNoInputErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, json = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4725,7 +4538,7 @@ impl JsonParserTestNoInputErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_NO_INPUT, 0);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -4754,7 +4567,7 @@ impl JsonParserTestNoInputErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -4791,12 +4604,12 @@ pub static JSON_PARSER_TEST_NO_INPUT_ERROR_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_json_parser_test_no_input_error_test_test_info() {
     *JSON_PARSER_TEST_NO_INPUT_ERROR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NoInputError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4814,10 +4627,7 @@ pub unsafe fn start_json_parser_test_no_input_error_test_test_info() {
                 614,
             ),
             UniquePtrJsonParserTestNoInputErrorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JsonParserTestNoInputErrorTest>,
-                    UniquePtrJsonParserTestNoInputErrorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestNoInputErrorTest>(
                     TestFactoryImpl::<JsonParserTestNoInputErrorTest>::new_json_parser_test_no_input_error_test(),
                 ))
                 .0,
@@ -4851,7 +4661,7 @@ pub struct JsonParserTestNoInputErrorTestVtable {
 pub static JSON_PARSER_TEST_NO_INPUT_ERROR_TEST_VTABLE: rt::Const<(rt::VTable<JsonParserTestNoInputErrorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JsonParserTestNoInputErrorTestVtable {
             destroy: JsonParserTestNoInputErrorTest::destroy,
             delete: |p0| unsafe {
@@ -4873,7 +4683,7 @@ pub struct JsonParserTestInvalidTokenErrorTest {
 
 impl JsonParserTestInvalidTokenErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, json = string::with_s(c"|".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"|".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4884,7 +4694,7 @@ impl JsonParserTestInvalidTokenErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_INVALID_TOKEN, 0);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -4913,7 +4723,7 @@ impl JsonParserTestInvalidTokenErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -4949,7 +4759,7 @@ pub static JSON_PARSER_TEST_INVALID_TOKEN_ERROR_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_json_parser_test_invalid_token_error_test_test_info() {
     *JSON_PARSER_TEST_INVALID_TOKEN_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidTokenError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 621)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 621), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 621), UniquePtrJsonParserTestInvalidTokenErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestInvalidTokenErrorTest>, UniquePtrJsonParserTestInvalidTokenErrorTest>(TestFactoryImpl::<JsonParserTestInvalidTokenErrorTest>::new_json_parser_test_invalid_token_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidTokenError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 621)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 621), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 621), UniquePtrJsonParserTestInvalidTokenErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestInvalidTokenErrorTest>(TestFactoryImpl::<JsonParserTestInvalidTokenErrorTest>::new_json_parser_test_invalid_token_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4979,7 +4789,7 @@ pub static JSON_PARSER_TEST_INVALID_TOKEN_ERROR_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestInvalidTokenErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestInvalidTokenErrorTestVtable {
         destroy: JsonParserTestInvalidTokenErrorTest::destroy,
         delete: |p0| unsafe {
@@ -5002,7 +4812,7 @@ pub struct JsonParserTestInvalidNumberErrorTest {
 impl JsonParserTestInvalidNumberErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Mantissa exceeds max (the constant used here is int64_t max).
-        rt::scoped!(string, json = string::with_s(c"1E9223372036854775807".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"1E9223372036854775807".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5013,7 +4823,7 @@ impl JsonParserTestInvalidNumberErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_INVALID_NUMBER, 0);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -5042,7 +4852,7 @@ impl JsonParserTestInvalidNumberErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -5078,7 +4888,7 @@ pub static JSON_PARSER_TEST_INVALID_NUMBER_ERROR_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_json_parser_test_invalid_number_error_test_test_info() {
     *JSON_PARSER_TEST_INVALID_NUMBER_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidNumberError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 628)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 628), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 628), UniquePtrJsonParserTestInvalidNumberErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestInvalidNumberErrorTest>, UniquePtrJsonParserTestInvalidNumberErrorTest>(TestFactoryImpl::<JsonParserTestInvalidNumberErrorTest>::new_json_parser_test_invalid_number_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidNumberError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 628)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 628), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 628), UniquePtrJsonParserTestInvalidNumberErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestInvalidNumberErrorTest>(TestFactoryImpl::<JsonParserTestInvalidNumberErrorTest>::new_json_parser_test_invalid_number_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5108,7 +4918,7 @@ pub static JSON_PARSER_TEST_INVALID_NUMBER_ERROR_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestInvalidNumberErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestInvalidNumberErrorTestVtable {
         destroy: JsonParserTestInvalidNumberErrorTest::destroy,
         delete: |p0| unsafe {
@@ -5131,7 +4941,7 @@ pub struct JsonParserTestInvalidStringErrorTest {
 impl JsonParserTestInvalidStringErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         // \x22 is an unsupported escape sequence
-        rt::scoped!(string, json = string::with_s(c"\"foo\\x22\"".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"\"foo\\x22\"".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5142,7 +4952,7 @@ impl JsonParserTestInvalidStringErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_INVALID_STRING, 0);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -5171,7 +4981,7 @@ impl JsonParserTestInvalidStringErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -5207,7 +5017,7 @@ pub static JSON_PARSER_TEST_INVALID_STRING_ERROR_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_json_parser_test_invalid_string_error_test_test_info() {
     *JSON_PARSER_TEST_INVALID_STRING_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidStringError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 636)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 636), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 636), UniquePtrJsonParserTestInvalidStringErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestInvalidStringErrorTest>, UniquePtrJsonParserTestInvalidStringErrorTest>(TestFactoryImpl::<JsonParserTestInvalidStringErrorTest>::new_json_parser_test_invalid_string_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidStringError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 636)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 636), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 636), UniquePtrJsonParserTestInvalidStringErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestInvalidStringErrorTest>(TestFactoryImpl::<JsonParserTestInvalidStringErrorTest>::new_json_parser_test_invalid_string_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5237,7 +5047,7 @@ pub static JSON_PARSER_TEST_INVALID_STRING_ERROR_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestInvalidStringErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestInvalidStringErrorTestVtable {
         destroy: JsonParserTestInvalidStringErrorTest::destroy,
         delete: |p0| unsafe {
@@ -5259,7 +5069,7 @@ pub struct JsonParserTestUnexpectedArrayEndErrorTest {
 
 impl JsonParserTestUnexpectedArrayEndErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, json = string::with_s(c"[1,2,]".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"[1,2,]".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5270,7 +5080,7 @@ impl JsonParserTestUnexpectedArrayEndErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_UNEXPECTED_ARRAY_END, 5);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -5299,7 +5109,7 @@ impl JsonParserTestUnexpectedArrayEndErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -5335,7 +5145,7 @@ pub static JSON_PARSER_TEST_UNEXPECTED_ARRAY_END_ERROR_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_json_parser_test_unexpected_array_end_error_test_test_info() {
     *JSON_PARSER_TEST_UNEXPECTED_ARRAY_END_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnexpectedArrayEndError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 644)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 644), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 644), UniquePtrJsonParserTestUnexpectedArrayEndErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestUnexpectedArrayEndErrorTest>, UniquePtrJsonParserTestUnexpectedArrayEndErrorTest>(TestFactoryImpl::<JsonParserTestUnexpectedArrayEndErrorTest>::new_json_parser_test_unexpected_array_end_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnexpectedArrayEndError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 644)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 644), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 644), UniquePtrJsonParserTestUnexpectedArrayEndErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestUnexpectedArrayEndErrorTest>(TestFactoryImpl::<JsonParserTestUnexpectedArrayEndErrorTest>::new_json_parser_test_unexpected_array_end_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5365,7 +5175,7 @@ pub static JSON_PARSER_TEST_UNEXPECTED_ARRAY_END_ERROR_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestUnexpectedArrayEndErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestUnexpectedArrayEndErrorTestVtable {
         destroy: JsonParserTestUnexpectedArrayEndErrorTest::destroy,
         delete: |p0| unsafe {
@@ -5387,7 +5197,7 @@ pub struct JsonParserTestCommaOrArrayEndExpectedErrorTest {
 
 impl JsonParserTestCommaOrArrayEndExpectedErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, json = string::with_s(c"[1,2 2".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"[1,2 2".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5398,7 +5208,7 @@ impl JsonParserTestCommaOrArrayEndExpectedErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_COMMA_OR_ARRAY_END_EXPECTED, 5);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -5427,7 +5237,7 @@ impl JsonParserTestCommaOrArrayEndExpectedErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -5464,7 +5274,7 @@ pub static JSON_PARSER_TEST_COMMA_OR_ARRAY_END_EXPECTED_ERROR_TEST_TEST_INFO: rt
 
 pub unsafe fn start_json_parser_test_comma_or_array_end_expected_error_test_test_info() {
     *JSON_PARSER_TEST_COMMA_OR_ARRAY_END_EXPECTED_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CommaOrArrayEndExpectedError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 652), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 652), UniquePtrJsonParserTestCommaOrArrayEndExpectedErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestCommaOrArrayEndExpectedErrorTest>, UniquePtrJsonParserTestCommaOrArrayEndExpectedErrorTest>(TestFactoryImpl::<JsonParserTestCommaOrArrayEndExpectedErrorTest>::new_json_parser_test_comma_or_array_end_expected_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CommaOrArrayEndExpectedError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 652), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 652), UniquePtrJsonParserTestCommaOrArrayEndExpectedErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestCommaOrArrayEndExpectedErrorTest>(TestFactoryImpl::<JsonParserTestCommaOrArrayEndExpectedErrorTest>::new_json_parser_test_comma_or_array_end_expected_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5494,7 +5304,7 @@ pub static JSON_PARSER_TEST_COMMA_OR_ARRAY_END_EXPECTED_ERROR_TEST_VTABLE: rt::C
     rt::VTable<JsonParserTestCommaOrArrayEndExpectedErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestCommaOrArrayEndExpectedErrorTestVtable {
         destroy: JsonParserTestCommaOrArrayEndExpectedErrorTest::destroy,
         delete: |p0| unsafe {
@@ -5519,7 +5329,7 @@ impl JsonParserTestStringLiteralExpectedErrorTest {
         // There's an error because the key bar, a string, is not terminated.
         rt::scoped!(
             string,
-            json = string::with_s(c"{\"foo\": 3.1415, \"bar: 31415e-4}".as_ptr(), rt::zeroed!(allocator<i8>))
+            json = string::with_value(c"{\"foo\": 3.1415, \"bar: 31415e-4}".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
@@ -5531,7 +5341,7 @@ impl JsonParserTestStringLiteralExpectedErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_STRING_LITERAL_EXPECTED, 16);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -5560,7 +5370,7 @@ impl JsonParserTestStringLiteralExpectedErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -5596,7 +5406,7 @@ pub static JSON_PARSER_TEST_STRING_LITERAL_EXPECTED_ERROR_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_json_parser_test_string_literal_expected_error_test_test_info() {
     *JSON_PARSER_TEST_STRING_LITERAL_EXPECTED_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringLiteralExpectedError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 660)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 660), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 660), UniquePtrJsonParserTestStringLiteralExpectedErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestStringLiteralExpectedErrorTest>, UniquePtrJsonParserTestStringLiteralExpectedErrorTest>(TestFactoryImpl::<JsonParserTestStringLiteralExpectedErrorTest>::new_json_parser_test_string_literal_expected_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringLiteralExpectedError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 660)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 660), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 660), UniquePtrJsonParserTestStringLiteralExpectedErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestStringLiteralExpectedErrorTest>(TestFactoryImpl::<JsonParserTestStringLiteralExpectedErrorTest>::new_json_parser_test_string_literal_expected_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5626,7 +5436,7 @@ pub static JSON_PARSER_TEST_STRING_LITERAL_EXPECTED_ERROR_TEST_VTABLE: rt::Const
     rt::VTable<JsonParserTestStringLiteralExpectedErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestStringLiteralExpectedErrorTestVtable {
         destroy: JsonParserTestStringLiteralExpectedErrorTest::destroy,
         delete: |p0| unsafe {
@@ -5648,7 +5458,7 @@ pub struct JsonParserTestColonExpectedErrorTest {
 
 impl JsonParserTestColonExpectedErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, json = string::with_s(c"{\"foo\", 42}".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"{\"foo\", 42}".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5659,7 +5469,7 @@ impl JsonParserTestColonExpectedErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_COLON_EXPECTED, 6);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -5688,7 +5498,7 @@ impl JsonParserTestColonExpectedErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -5724,7 +5534,7 @@ pub static JSON_PARSER_TEST_COLON_EXPECTED_ERROR_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_json_parser_test_colon_expected_error_test_test_info() {
     *JSON_PARSER_TEST_COLON_EXPECTED_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ColonExpectedError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 669)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 669), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 669), UniquePtrJsonParserTestColonExpectedErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestColonExpectedErrorTest>, UniquePtrJsonParserTestColonExpectedErrorTest>(TestFactoryImpl::<JsonParserTestColonExpectedErrorTest>::new_json_parser_test_colon_expected_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ColonExpectedError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 669)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 669), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 669), UniquePtrJsonParserTestColonExpectedErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestColonExpectedErrorTest>(TestFactoryImpl::<JsonParserTestColonExpectedErrorTest>::new_json_parser_test_colon_expected_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5754,7 +5564,7 @@ pub static JSON_PARSER_TEST_COLON_EXPECTED_ERROR_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestColonExpectedErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestColonExpectedErrorTestVtable {
         destroy: JsonParserTestColonExpectedErrorTest::destroy,
         delete: |p0| unsafe {
@@ -5776,7 +5586,7 @@ pub struct JsonParserTestUnexpectedMapEndErrorTest {
 
 impl JsonParserTestUnexpectedMapEndErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, json = string::with_s(c"{\"foo\": 42, }".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"{\"foo\": 42, }".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5787,7 +5597,7 @@ impl JsonParserTestUnexpectedMapEndErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_UNEXPECTED_MAP_END, 12);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -5816,7 +5626,7 @@ impl JsonParserTestUnexpectedMapEndErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -5852,7 +5662,7 @@ pub static JSON_PARSER_TEST_UNEXPECTED_MAP_END_ERROR_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_json_parser_test_unexpected_map_end_error_test_test_info() {
     *JSON_PARSER_TEST_UNEXPECTED_MAP_END_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnexpectedMapEndError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 676)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 676), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 676), UniquePtrJsonParserTestUnexpectedMapEndErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestUnexpectedMapEndErrorTest>, UniquePtrJsonParserTestUnexpectedMapEndErrorTest>(TestFactoryImpl::<JsonParserTestUnexpectedMapEndErrorTest>::new_json_parser_test_unexpected_map_end_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnexpectedMapEndError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 676)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 676), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 676), UniquePtrJsonParserTestUnexpectedMapEndErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestUnexpectedMapEndErrorTest>(TestFactoryImpl::<JsonParserTestUnexpectedMapEndErrorTest>::new_json_parser_test_unexpected_map_end_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5882,7 +5692,7 @@ pub static JSON_PARSER_TEST_UNEXPECTED_MAP_END_ERROR_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestUnexpectedMapEndErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestUnexpectedMapEndErrorTestVtable {
         destroy: JsonParserTestUnexpectedMapEndErrorTest::destroy,
         delete: |p0| unsafe {
@@ -5907,7 +5717,7 @@ impl JsonParserTestCommaOrMapEndExpectedErrorTest {
         // The second separator should be a comma.
         rt::scoped!(
             string,
-            json = string::with_s(c"{\"foo\": 3.1415: \"bar\": 0}".as_ptr(), rt::zeroed!(allocator<i8>))
+            json = string::with_value(c"{\"foo\": 3.1415: \"bar\": 0}".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
@@ -5919,7 +5729,7 @@ impl JsonParserTestCommaOrMapEndExpectedErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_COMMA_OR_MAP_END_EXPECTED, 14);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -5948,7 +5758,7 @@ impl JsonParserTestCommaOrMapEndExpectedErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -5985,7 +5795,7 @@ pub static JSON_PARSER_TEST_COMMA_OR_MAP_END_EXPECTED_ERROR_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_json_parser_test_comma_or_map_end_expected_error_test_test_info() {
     *JSON_PARSER_TEST_COMMA_OR_MAP_END_EXPECTED_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CommaOrMapEndExpectedError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 684)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 684), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 684), UniquePtrJsonParserTestCommaOrMapEndExpectedErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestCommaOrMapEndExpectedErrorTest>, UniquePtrJsonParserTestCommaOrMapEndExpectedErrorTest>(TestFactoryImpl::<JsonParserTestCommaOrMapEndExpectedErrorTest>::new_json_parser_test_comma_or_map_end_expected_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CommaOrMapEndExpectedError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 684)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 684), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 684), UniquePtrJsonParserTestCommaOrMapEndExpectedErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestCommaOrMapEndExpectedErrorTest>(TestFactoryImpl::<JsonParserTestCommaOrMapEndExpectedErrorTest>::new_json_parser_test_comma_or_map_end_expected_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6015,7 +5825,7 @@ pub static JSON_PARSER_TEST_COMMA_OR_MAP_END_EXPECTED_ERROR_TEST_VTABLE: rt::Con
     rt::VTable<JsonParserTestCommaOrMapEndExpectedErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestCommaOrMapEndExpectedErrorTestVtable {
         destroy: JsonParserTestCommaOrMapEndExpectedErrorTest::destroy,
         delete: |p0| unsafe {
@@ -6037,7 +5847,7 @@ pub struct JsonParserTestValueExpectedErrorTest {
 
 impl JsonParserTestValueExpectedErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, json = string::with_s(c"}".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"}".as_ptr(), rt::zeroed!(allocator<i8>)));
         parse_json(span_from_string(&raw const json), &raw mut (*this).base.log as *mut ParserHandler);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6048,7 +5858,7 @@ impl JsonParserTestValueExpectedErrorTest {
                     status_is(t.p(), Error::JSON_PARSER_VALUE_EXPECTED, 0);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"log_.status()".as_ptr(),
@@ -6077,7 +5887,7 @@ impl JsonParserTestValueExpectedErrorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 1], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"\"".as_ptr(),
                     c"log_.str()".as_ptr(),
@@ -6113,7 +5923,7 @@ pub static JSON_PARSER_TEST_VALUE_EXPECTED_ERROR_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_json_parser_test_value_expected_error_test_test_info() {
     *JSON_PARSER_TEST_VALUE_EXPECTED_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValueExpectedError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 693)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 693), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 693), UniquePtrJsonParserTestValueExpectedErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonParserTestValueExpectedErrorTest>, UniquePtrJsonParserTestValueExpectedErrorTest>(TestFactoryImpl::<JsonParserTestValueExpectedErrorTest>::new_json_parser_test_value_expected_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JsonParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValueExpectedError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 693)).0, get_type_id_json_parser_test(), SuiteApiResolver::<JsonParserTest>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 693), SuiteApiResolver::<JsonParserTest>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(), 693), UniquePtrJsonParserTestValueExpectedErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJsonParserTestValueExpectedErrorTest>(TestFactoryImpl::<JsonParserTestValueExpectedErrorTest>::new_json_parser_test_value_expected_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6143,7 +5953,7 @@ pub static JSON_PARSER_TEST_VALUE_EXPECTED_ERROR_TEST_VTABLE: rt::Const<(
     rt::VTable<JsonParserTestValueExpectedErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonParserTestValueExpectedErrorTestVtable {
         destroy: JsonParserTestValueExpectedErrorTest::destroy,
         delete: |p0| unsafe {
@@ -6161,7 +5971,7 @@ pub static JSON_PARSER_TEST_VALUE_EXPECTED_ERROR_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct ConvertJSONToCBORTest<T> {
     pub base: Test,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl ConvertJSONToCBORTest<string> {
@@ -6195,13 +6005,13 @@ pub struct ConvertJSONToCBORTestVtable<T> {
     pub tear_down: unsafe fn(*mut ConvertJSONToCBORTest<T>),
     pub test_body: unsafe fn(*mut ConvertJSONToCBORTest<T>),
     pub setup: unsafe fn(*mut ConvertJSONToCBORTest<T>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static CONVERT_JSON_TO_CBOR_TEST_STRING_VTABLE: rt::Const<(rt::VTable<ConvertJSONToCBORTestVtable<string>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConvertJSONToCBORTestVtable::<string> {
             destroy: ConvertJSONToCBORTest::<string>::destroy,
             delete: |p0| unsafe {
@@ -6212,7 +6022,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_STRING_VTABLE: rt::Const<(rt::VTable<Conver
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
             test_body: |p0| rt::pure_virtual(),
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -6220,7 +6030,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_U8_VTABLE: rt::Const<(
     rt::VTable<ConvertJSONToCBORTestVtable<vector<u8, allocator<u8>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertJSONToCBORTestVtable::<vector<u8, allocator<u8>>> {
         destroy: ConvertJSONToCBORTest::<vector<u8, allocator<u8>>>::destroy,
         delete: |p0| unsafe {
@@ -6231,7 +6041,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_U8_VTABLE: rt::Const<(
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: |p0| rt::pure_virtual(),
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -6239,7 +6049,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_U8_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct ConvertJSONToCBORTestRoundTripValidJsonTest<gtest_TypeParam_> {
     pub base: ConvertJSONToCBORTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 impl ConvertJSONToCBORTestRoundTripValidJsonTest<string> {
@@ -6252,20 +6062,21 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<string> {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(jsons, array<string, 7>);
         *(&raw mut (*jsons).__elems as *mut string) =
-            string::with_s(c"{\"msg\":\"Hello, world.\",\"lst\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"{\"msg\":\"Hello, world.\",\"lst\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(1) =
-            string::with_s(c"3.1415".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"3.1415".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(2) =
-            string::with_s(c"false".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"false".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(3) =
-            string::with_s(c"true".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"true".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(4) =
-            string::with_s(c"\"Hello, world.\"".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"\"Hello, world.\"".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(5) =
-            string::with_s(c"[1,2,3]".as_ptr(), rt::zeroed!(allocator<i8>));
-        *(&raw mut (*jsons).__elems as *mut string).add(6) = string::with_s(c"[]".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"[1,2,3]".as_ptr(), rt::zeroed!(allocator<i8>));
+        *(&raw mut (*jsons).__elems as *mut string).add(6) =
+            string::with_value(c"[]".as_ptr(), rt::zeroed!(allocator<i8>));
         let _jsons = rt::guard(jsons);
-        for json_in in rt::each(array::<string, 7>::begin(jsons).__i, array::<string, 7>::end(jsons).__i) {
+        for json_in in rt::each(array::begin(jsons).__i, array::end(jsons).__i) {
             rt::object!(
                 gtest_trace = ScopedTrace::construct_string(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
@@ -6275,7 +6086,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<string> {
             );
             rt::scoped!(
                 string,
-                json = string::with_first::<__wrap_iter<*const i8>, ()>(
+                json = string::with_first::<_, ()>(
                     string::begin(json_in),
                     string::end(json_in),
                     rt::zeroed!(allocator<i8>)
@@ -6292,7 +6103,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<string> {
                         status_is_ok(t.p());
                         t.live()
                     });
-                    PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                         &raw mut gtest_ar,
                         t_2.live(),
                         c"status".as_ptr(),
@@ -6318,7 +6129,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<string> {
                 }
             }
             rt::scoped!(string, roundtrip_json = string::new());
-            let status = convert_cbor_to_json_string(span_from_vector::<u8>(&raw const cbor), &raw mut roundtrip_json);
+            let status = convert_cbor_to_json_string(span_from_vector(&raw const cbor), &raw mut roundtrip_json);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -6328,7 +6139,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<string> {
                         status_is_ok(t.p());
                         t.live()
                     });
-                    PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                         &raw mut gtest_ar,
                         t_2.live(),
                         c"status".as_ptr(),
@@ -6355,7 +6166,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<string> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+                EqHelper::compare_6::<_, i8, CharTraitsI8, ()>(
                     &raw mut gtest_ar,
                     c"json".as_ptr(),
                     c"roundtrip_json".as_ptr(),
@@ -6401,20 +6212,21 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<vector<u8, allocator<u8>>> {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(jsons, array<string, 7>);
         *(&raw mut (*jsons).__elems as *mut string) =
-            string::with_s(c"{\"msg\":\"Hello, world.\",\"lst\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"{\"msg\":\"Hello, world.\",\"lst\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(1) =
-            string::with_s(c"3.1415".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"3.1415".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(2) =
-            string::with_s(c"false".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"false".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(3) =
-            string::with_s(c"true".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"true".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(4) =
-            string::with_s(c"\"Hello, world.\"".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"\"Hello, world.\"".as_ptr(), rt::zeroed!(allocator<i8>));
         *(&raw mut (*jsons).__elems as *mut string).add(5) =
-            string::with_s(c"[1,2,3]".as_ptr(), rt::zeroed!(allocator<i8>));
-        *(&raw mut (*jsons).__elems as *mut string).add(6) = string::with_s(c"[]".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::with_value(c"[1,2,3]".as_ptr(), rt::zeroed!(allocator<i8>));
+        *(&raw mut (*jsons).__elems as *mut string).add(6) =
+            string::with_value(c"[]".as_ptr(), rt::zeroed!(allocator<i8>));
         let _jsons = rt::guard(jsons);
-        for json_in in rt::each(array::<string, 7>::begin(jsons).__i, array::<string, 7>::end(jsons).__i) {
+        for json_in in rt::each(array::begin(jsons).__i, array::end(jsons).__i) {
             rt::object!(
                 gtest_trace = ScopedTrace::construct_string(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
@@ -6422,9 +6234,9 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<vector<u8, allocator<u8>>> {
                     json_in
                 )
             );
-            rt::scoped!(vector<u8, allocator<u8>>, json = vector::<u8, allocator<u8>>::with_first_first_5::<__wrap_iter<*const i8>>(string::begin(json_in), string::end(json_in)));
+            rt::scoped!(vector<u8, allocator<u8>>, json = vector::<u8, allocator<u8>>::with_first_first_4(string::begin(json_in), string::end(json_in)));
             rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
-            let status = convert_json_to_cbor(span_from_vector::<u8>(&raw const json), &raw mut cbor);
+            let status = convert_json_to_cbor(span_from_vector(&raw const json), &raw mut cbor);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -6434,7 +6246,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<vector<u8, allocator<u8>>> {
                         status_is_ok(t.p());
                         t.live()
                     });
-                    PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                         &raw mut gtest_ar,
                         t_2.live(),
                         c"status".as_ptr(),
@@ -6460,7 +6272,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<vector<u8, allocator<u8>>> {
                 }
             }
             rt::scoped!(vector<u8, allocator<u8>>, roundtrip_json = vector::<u8, allocator<u8>>::new());
-            let status = convert_cbor_to_json(span_from_vector::<u8>(&raw const cbor), &raw mut roundtrip_json);
+            let status = convert_cbor_to_json(span_from_vector(&raw const cbor), &raw mut roundtrip_json);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -6470,7 +6282,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<vector<u8, allocator<u8>>> {
                         status_is_ok(t.p());
                         t.live()
                     });
-                    PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                         &raw mut gtest_ar,
                         t_2.live(),
                         c"status".as_ptr(),
@@ -6497,7 +6309,7 @@ impl ConvertJSONToCBORTestRoundTripValidJsonTest<vector<u8, allocator<u8>>> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u8_vector(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"json".as_ptr(),
                     c"roundtrip_json".as_ptr(),
@@ -6546,7 +6358,7 @@ pub unsafe fn start_gtest_convert_json_to_cbor_test_round_trip_valid_json_regist
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -6575,14 +6387,14 @@ pub struct ConvertJSONToCBORTestRoundTripValidJsonTestVtable<gtest_TypeParam_> {
     pub setup: unsafe fn(
         *mut ConvertJSONToCBORTestRoundTripValidJsonTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON_TEST_STRING_VTABLE: rt::Const<(
     rt::VTable<ConvertJSONToCBORTestRoundTripValidJsonTestVtable<string>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertJSONToCBORTestRoundTripValidJsonTestVtable::<string> {
         destroy: ConvertJSONToCBORTestRoundTripValidJsonTest::<string>::destroy,
         delete: |p0| unsafe {
@@ -6593,7 +6405,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON_TEST_STRING_VTABLE: r
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: ConvertJSONToCBORTestRoundTripValidJsonTest::<string>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -6601,7 +6413,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON_TEST_U8_VTABLE: rt::C
     rt::VTable<ConvertJSONToCBORTestRoundTripValidJsonTestVtable<vector<u8, allocator<u8>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertJSONToCBORTestRoundTripValidJsonTestVtable::<vector<u8, allocator<u8>>> {
         destroy: ConvertJSONToCBORTestRoundTripValidJsonTest::<vector<u8, allocator<u8>>>::destroy,
         delete: |p0| unsafe {
@@ -6612,7 +6424,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON_TEST_U8_VTABLE: rt::C
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: ConvertJSONToCBORTestRoundTripValidJsonTest::<vector<u8, allocator<u8>>>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -6620,7 +6432,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON_TEST_U8_VTABLE: rt::C
 #[derive(Clone, Copy)]
 pub struct ConvertJSONToCBORTestRoundTripValidJson16Test<gtest_TypeParam_> {
     pub base: ConvertJSONToCBORTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 impl ConvertJSONToCBORTestRoundTripValidJson16Test<string> {
@@ -6631,7 +6443,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<string> {
     }
 
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u16, allocator<u16>>, json16 = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[
+        rt::scoped!(vector<u16, allocator<u16>>, json16 = vector::from_initializer_list(initializer_list::of(&[
             b'{' as u16,
             b'"' as u16,
             b'm' as u16,
@@ -6668,7 +6480,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<string> {
             b'}' as u16,
         ])));
         rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
-        let status = convert_json_to_cbor_u16(span::<u16, *const u16>::from_r_vector(&raw mut json16), &raw mut cbor);
+        let status = convert_json_to_cbor_u16(span::from_value_vector(&raw mut json16), &raw mut cbor);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6678,7 +6490,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<string> {
                     status_is_ok(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_3.live(),
                     c"status".as_ptr(),
@@ -6704,7 +6516,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<string> {
             }
         }
         rt::scoped!(string, roundtrip_json = string::new());
-        let status = convert_cbor_to_json_string(span_from_vector::<u8>(&raw const cbor), &raw mut roundtrip_json);
+        let status = convert_cbor_to_json_string(span_from_vector(&raw const cbor), &raw mut roundtrip_json);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6714,7 +6526,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<string> {
                     status_is_ok(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_3.live(),
                     c"status".as_ptr(),
@@ -6741,14 +6553,14 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<string> {
         }
         rt::scoped!(
             string,
-            json = string::with_s(
+            json = string::with_value(
                 c"{\"msg\":\"Hello, \\ud83c\\udf0e.\",\"lst\":[1,2,3]}".as_ptr(),
                 rt::zeroed!(allocator<i8>)
             )
         );
         rt::scoped!(
             string,
-            expected_json = string::with_first_i8::<__wrap_iter<*mut i8>, ()>(
+            expected_json = string::with_first_i8::<_, ()>(
                 string::begin_mut(&raw mut json),
                 string::end_mut(&raw mut json),
                 rt::zeroed!(allocator<i8>)
@@ -6756,7 +6568,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<string> {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+            EqHelper::compare_6::<_, i8, CharTraitsI8, ()>(
                 &raw mut gtest_ar,
                 c"expected_json".as_ptr(),
                 c"roundtrip_json".as_ptr(),
@@ -6799,7 +6611,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<vector<u8, allocator<u8>>> {
     }
 
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u16, allocator<u16>>, json16 = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[
+        rt::scoped!(vector<u16, allocator<u16>>, json16 = vector::from_initializer_list(initializer_list::of(&[
             b'{' as u16,
             b'"' as u16,
             b'm' as u16,
@@ -6836,7 +6648,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<vector<u8, allocator<u8>>> {
             b'}' as u16,
         ])));
         rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
-        let status = convert_json_to_cbor_u16(span::<u16, *const u16>::from_r_vector(&raw mut json16), &raw mut cbor);
+        let status = convert_json_to_cbor_u16(span::from_value_vector(&raw mut json16), &raw mut cbor);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6846,7 +6658,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<vector<u8, allocator<u8>>> {
                     status_is_ok(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_3.live(),
                     c"status".as_ptr(),
@@ -6872,7 +6684,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<vector<u8, allocator<u8>>> {
             }
         }
         rt::scoped!(vector<u8, allocator<u8>>, roundtrip_json = vector::<u8, allocator<u8>>::new());
-        let status = convert_cbor_to_json(span_from_vector::<u8>(&raw const cbor), &raw mut roundtrip_json);
+        let status = convert_cbor_to_json(span_from_vector(&raw const cbor), &raw mut roundtrip_json);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6882,7 +6694,7 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<vector<u8, allocator<u8>>> {
                     status_is_ok(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_3.live(),
                     c"status".as_ptr(),
@@ -6909,15 +6721,15 @@ impl ConvertJSONToCBORTestRoundTripValidJson16Test<vector<u8, allocator<u8>>> {
         }
         rt::scoped!(
             string,
-            json = string::with_s(
+            json = string::with_value(
                 c"{\"msg\":\"Hello, \\ud83c\\udf0e.\",\"lst\":[1,2,3]}".as_ptr(),
                 rt::zeroed!(allocator<i8>)
             )
         );
-        rt::scoped!(vector<u8, allocator<u8>>, expected_json = vector::<u8, allocator<u8>>::with_first_first_i8(string::begin_mut(&raw mut json), string::end_mut(&raw mut json)));
+        rt::scoped!(vector<u8, allocator<u8>>, expected_json = vector::<u8, allocator<u8>>::with_first_first_2(string::begin_mut(&raw mut json), string::end_mut(&raw mut json)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u8_vector(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected_json".as_ptr(),
                 c"roundtrip_json".as_ptr(),
@@ -6965,7 +6777,7 @@ pub unsafe fn start_gtest_convert_json_to_cbor_test_round_trip_valid_json16_regi
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/json_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -6994,14 +6806,14 @@ pub struct ConvertJSONToCBORTestRoundTripValidJson16TestVtable<gtest_TypeParam_>
     pub setup: unsafe fn(
         *mut ConvertJSONToCBORTestRoundTripValidJson16Test<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON16_TEST_STRING_VTABLE: rt::Const<(
     rt::VTable<ConvertJSONToCBORTestRoundTripValidJson16TestVtable<string>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertJSONToCBORTestRoundTripValidJson16TestVtable::<string> {
         destroy: ConvertJSONToCBORTestRoundTripValidJson16Test::<string>::destroy,
         delete: |p0| unsafe {
@@ -7012,7 +6824,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON16_TEST_STRING_VTABLE:
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: ConvertJSONToCBORTestRoundTripValidJson16Test::<string>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -7020,7 +6832,7 @@ pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON16_TEST_U8_VTABLE: rt:
     rt::VTable<ConvertJSONToCBORTestRoundTripValidJson16TestVtable<vector<u8, allocator<u8>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertJSONToCBORTestRoundTripValidJson16TestVtable::<vector<u8, allocator<u8>>> {
         destroy: ConvertJSONToCBORTestRoundTripValidJson16Test::<vector<u8, allocator<u8>>>::destroy,
         delete: |p0| unsafe {
@@ -7031,6 +6843,6 @@ pub static CONVERT_JSON_TO_CBOR_TEST_ROUND_TRIP_VALID_JSON16_TEST_U8_VTABLE: rt:
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: ConvertJSONToCBORTestRoundTripValidJson16Test::<vector<u8, allocator<u8>>>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));

@@ -4,7 +4,6 @@
 //
 // From src/compiler/loop-unrolling.cc, src/compiler/loop-unrolling.h
 
-use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
 use crate::lib::unordered_set::UnorderedSetNodeZoneAllocator;
 use crate::src::base::iterator::make_iterator_range;
 use crate::src::base::logging::unreachable;
@@ -47,6 +46,8 @@ pub unsafe fn unroll_loop(
     source_positions: *mut SourcePositionTable,
     node_origins: *mut NodeOriginTable,
 ) {
+    rt::dcheck!(matches!(Node::opcode(loop_node), IrOpcodeValue::Loop));
+    rt::dcheck!(!loop_.is_null());
     // No back-jump to the loop header means this is not really a loop.
     if Node::input_count(loop_node) < 2 {
         return;
@@ -69,7 +70,7 @@ pub unsafe fn unroll_loop(
         graph,
         tmp_zone,
         TFGraph::new_node_2(graph, CommonOperatorBuilder::dead(common)),
-        make_iterator_range::<__hash_const_iterator<*mut __hash_node<*mut Node, *mut Node>>>(
+        make_iterator_range(
             UnorderedSetNodeZoneAllocator::begin_mut(loop_ as *mut UnorderedSetNodeZoneAllocator),
             UnorderedSetNodeZoneAllocator::end_mut(loop_ as *mut UnorderedSetNodeZoneAllocator),
         ),
@@ -151,7 +152,7 @@ pub unsafe fn unroll_loop(
                     while begin_2.ne(end_2) {
                         let mut use_edge = begin_2.deref();
                         let use_ = use_edge.from();
-                        if UnorderedSetNodeZoneAllocator::count(
+                        if UnorderedSetNodeZoneAllocator::count::<Node>(
                             loop_ as *const UnorderedSetNodeZoneAllocator,
                             &raw const use_,
                         ) == 1

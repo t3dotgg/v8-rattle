@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/backend/instruction-sequence-unittest.cc, test/unittests/compiler/backend/instruction-sequence-unittest.h
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::map::MapInstruction;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
@@ -12,8 +13,8 @@ use crate::lib::utility::{make_pair, pair};
 use crate::lib::vector::vector;
 use crate::src::base::bit_field::{FlagsConditionField, FlagsModeField};
 use crate::src::base::logging::{
-    check, check_2, check_eq, check_gt_3, check_lt_4, check_ne, check_not_null, check_null, cmp_eq_impl_i32,
-    cmp_ne_impl_3, unreachable, v8_fatal,
+    check, check_2, check_eq, check_gt_2, check_lt_4, check_ne_2, check_not_null, check_null, cmp_eq_impl_4,
+    cmp_eq_impl_i32, cmp_ne_impl_3, unreachable, v8_fatal,
 };
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::machine_type::{MachineRepresentation, is_floating_point};
@@ -29,7 +30,7 @@ use crate::src::compiler::backend::instruction::{
 use crate::src::compiler::backend::instruction_codes::{ArchOpcode, FlagsCondition, FlagsMode};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{InstructionBlocks, Instructions, IntVector, ZoneVector};
-use crate::test_::unittests::copies::src::base::logging::{cmp_eq_impl_rpo_number, cmp_ge_impl_i8};
+use crate::test_::unittests::copies::src::base::logging::cmp_ge_impl_i8;
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 
@@ -56,12 +57,10 @@ impl InstructionSequenceTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_SEQUENCE_TEST_VTABLE);
-        vector::<LoopData, allocator<LoopData>>::destroy(&raw mut (*this).loop_blocks);
-        vector::<BlockCompletion, allocator<BlockCompletion>>::destroy(&raw mut (*this).completions);
+        vector::destroy(&raw mut (*this).loop_blocks);
+        vector::destroy(&raw mut (*this).completions);
         MapInstruction::destroy_2::<allocator<TreeNodeInstruction>>(&raw mut (*this).instructions);
-        unique_ptr::<RegisterConfiguration, default_delete<RegisterConfiguration>>::destroy::<(), (), ()>(
-            &raw mut (*this).config,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).config);
         TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone);
     }
 }
@@ -336,7 +335,7 @@ pub struct InstructionSequenceTestVtable {
 pub static INSTRUCTION_SEQUENCE_TEST_VTABLE: rt::Const<(rt::VTable<InstructionSequenceTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InstructionSequenceTestVtable {
             destroy: InstructionSequenceTest::destroy,
             delete: |p0| unsafe {
@@ -358,8 +357,8 @@ impl InstructionSequenceTest {
     pub unsafe fn construct(this: *mut Self) {
         TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_SEQUENCE_TEST_VTABLE);
-        (*this).config = unique_ptr::<RegisterConfiguration, default_delete<RegisterConfiguration>>::new();
-        (*this).sequence = std::ptr::null_mut::<InstructionSequence>();
+        (*this).config = unique_ptr::new();
+        (*this).sequence = ptr::null_mut();
         (*this).num_general_registers = NUM_REGISTERS as i32;
         (*this).num_double_registers = NUM_REGISTERS as i32;
         (*this).num_simd128_registers = NUM_REGISTERS as i32;
@@ -367,9 +366,9 @@ impl InstructionSequenceTest {
         (*this).instruction_blocks =
             InstructionBlocks::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         MapInstruction::construct(&raw mut (*this).instructions);
-        (*this).completions = vector::<BlockCompletion, allocator<BlockCompletion>>::new();
-        (*this).loop_blocks = vector::<LoopData, allocator<LoopData>>::new();
-        (*this).current_block = std::ptr::null_mut::<InstructionBlock>();
+        (*this).completions = vector::new();
+        (*this).loop_blocks = vector::new();
+        (*this).current_block = ptr::null_mut();
         (*this).block_returns = false;
     }
 
@@ -454,30 +453,25 @@ impl InstructionSequenceTest {
 
     pub unsafe fn start_loop(this: *mut Self, loop_blocks: i32) {
         check_null!((*this).current_block, c"(current_block_) == nullptr");
-        if !vector::<LoopData, allocator<LoopData>>::empty(&raw const (*this).loop_blocks) {
+        if !vector::empty(&raw const (*this).loop_blocks) {
             check!(
-                !(*vector::<LoopData, allocator<LoopData>>::back_mut(&raw mut (*this).loop_blocks))
-                    .loop_header
-                    .is_valid(),
+                !(*vector::back_mut(&raw mut (*this).loop_blocks)).loop_header.is_valid(),
                 c"!loop_blocks_.back().loop_header_.IsValid()"
             );
         }
         let loop_data = LoopData { loop_header: RpoNumber::invalid(), expected_blocks: loop_blocks };
-        vector::<LoopData, allocator<LoopData>>::push_back_copy(&raw mut (*this).loop_blocks, loop_data);
+        vector::push_back_copy(&raw mut (*this).loop_blocks, loop_data);
     }
 
     pub unsafe fn end_loop(this: *mut Self) {
         check_null!((*this).current_block, c"(current_block_) == nullptr");
-        check!(
-            !vector::<LoopData, allocator<LoopData>>::empty(&raw const (*this).loop_blocks),
-            c"!loop_blocks_.empty()"
-        );
+        check!(!vector::empty(&raw const (*this).loop_blocks), c"!loop_blocks_.empty()");
         check_eq!(
             0,
-            (*vector::<LoopData, allocator<LoopData>>::back_mut(&raw mut (*this).loop_blocks)).expected_blocks,
+            (*vector::back_mut(&raw mut (*this).loop_blocks)).expected_blocks,
             c"0 == loop_blocks_.back().expected_blocks_"
         );
-        vector::<LoopData, allocator<LoopData>>::pop_back(&raw mut (*this).loop_blocks);
+        vector::pop_back(&raw mut (*this).loop_blocks);
     }
 
     pub unsafe fn start_block(this: *mut Self, deferred: bool) {
@@ -486,7 +480,7 @@ impl InstructionSequenceTest {
     }
 
     pub unsafe fn end_block(this: *mut Self, mut completion: BlockCompletion) -> *mut Instruction {
-        let mut result: *mut Instruction = std::ptr::null_mut::<Instruction>();
+        let mut result: *mut Instruction = ptr::null_mut();
         if (*this).block_returns {
             check!(
                 matches!(completion.type_, BlockCompletionType::BlockEnd | BlockCompletionType::FallThrough),
@@ -508,10 +502,7 @@ impl InstructionSequenceTest {
                 result = Self::emit_branch(this, completion.op);
             }
         }
-        vector::<BlockCompletion, allocator<BlockCompletion>>::push_back_copy_6(
-            &raw mut (*this).completions,
-            &raw const completion,
-        );
+        vector::push_back_copy_5(&raw mut (*this).completions, &raw const completion);
         check_not_null!((*this).current_block, c"(current_block_) != nullptr");
         let end = Instructions::size(InstructionSequence::instructions(Self::sequence(this))) as i32;
         if InstructionBlock::code_start((*this).current_block) == end {
@@ -525,7 +516,7 @@ impl InstructionSequenceTest {
             );
         }
         InstructionSequence::end_block(Self::sequence(this), InstructionBlock::rpo_number((*this).current_block));
-        (*this).current_block = std::ptr::null_mut::<InstructionBlock>();
+        (*this).current_block = ptr::null_mut();
         result
     }
 
@@ -542,9 +533,9 @@ impl InstructionSequenceTest {
             1,
             &raw mut outputs as *mut InstructionOperand,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             false,
         );
         vreg
@@ -557,11 +548,11 @@ impl InstructionSequenceTest {
             this,
             ArchOpcode::ArchRet as u32,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             1,
             &raw mut inputs as *mut InstructionOperand,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             false,
         )
     }
@@ -626,26 +617,16 @@ impl InstructionSequenceTest {
             1,
             &raw mut outputs as *mut InstructionOperand,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             false,
         );
         vreg
     }
 
     pub unsafe fn emit_nop(this: *mut Self) -> *mut Instruction {
-        Self::emit(
-            this,
-            ArchOpcode::ArchNop as u32,
-            0,
-            std::ptr::null_mut::<InstructionOperand>(),
-            0,
-            std::ptr::null_mut::<InstructionOperand>(),
-            0,
-            std::ptr::null_mut::<InstructionOperand>(),
-            false,
-        )
+        Self::emit(this, ArchOpcode::ArchNop as u32, 0, ptr::null_mut(), 0, ptr::null_mut(), 0, ptr::null_mut(), false)
     }
 }
 
@@ -667,11 +648,11 @@ impl InstructionSequenceTest {
             this,
             ArchOpcode::ArchNop as u32,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             input_size,
             mapped_inputs,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             false,
         )
     }
@@ -708,7 +689,7 @@ impl InstructionSequenceTest {
             input_size,
             mapped_inputs,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             false,
         );
         output_vreg
@@ -738,7 +719,7 @@ impl InstructionSequenceTest {
         input_size: usize,
         inputs: *mut TestOperand,
     ) -> pair<VReg, VReg> {
-        let output_vregs = make_pair::<VReg, VReg>(Self::new_reg(this, output_op_0), Self::new_reg(this, output_op_1));
+        let output_vregs = make_pair(Self::new_reg(this, output_op_0), Self::new_reg(this, output_op_1));
         let mut outputs: [InstructionOperand; 2] = [
             Self::convert_output_op(this, output_vregs.first, output_op_0),
             Self::convert_output_op(this, output_vregs.second, output_op_1),
@@ -752,7 +733,7 @@ impl InstructionSequenceTest {
             input_size,
             mapped_inputs,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             false,
         );
         output_vregs
@@ -798,7 +779,7 @@ impl InstructionSequenceTest {
             input_size,
             mapped_inputs,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             true,
         );
         output_vreg
@@ -835,11 +816,11 @@ impl InstructionSequenceTest {
             this,
             opcode,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             4,
             &raw mut inputs as *mut InstructionOperand,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
         );
         Self::add_instruction(this, instruction)
     }
@@ -849,11 +830,11 @@ impl InstructionSequenceTest {
             this,
             ArchOpcode::ArchNop as u32,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
         );
         Self::add_instruction(this, instruction)
     }
@@ -864,11 +845,11 @@ impl InstructionSequenceTest {
             this,
             ArchOpcode::ArchJmp as u32,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             1,
             &raw mut inputs as *mut InstructionOperand,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
         );
         Self::add_instruction(this, instruction)
     }
@@ -1067,8 +1048,8 @@ impl InstructionSequenceTest {
         let rpo = RpoNumber::from_int(InstructionBlocks::size(&raw const (*this).instruction_blocks) as i32);
         let mut loop_header = RpoNumber::invalid();
         let mut loop_end = RpoNumber::invalid();
-        if !vector::<LoopData, allocator<LoopData>>::empty(&raw const (*this).loop_blocks) {
-            let loop_data = vector::<LoopData, allocator<LoopData>>::back_mut(&raw mut (*this).loop_blocks);
+        if !vector::empty(&raw const (*this).loop_blocks) {
+            let loop_data = vector::back_mut(&raw mut (*this).loop_blocks);
             // This is a loop header.
             if !(*loop_data).loop_header.is_valid() {
                 loop_end = RpoNumber::from_int(rpo.to_int().wrapping_add((*loop_data).expected_blocks));
@@ -1076,7 +1057,7 @@ impl InstructionSequenceTest {
                 (*loop_data).loop_header = rpo;
             } else {
                 // This is a loop body.
-                check_ne!(0, (*loop_data).expected_blocks, c"0 != loop_data.expected_blocks_");
+                check_ne_2!(0, (*loop_data).expected_blocks, c"0 != loop_data.expected_blocks_");
                 // TODO(dcarney): handle nested loops.
                 (*loop_data).expected_blocks = (*loop_data).expected_blocks.wrapping_sub(1);
                 loop_header = (*loop_data).loop_header;
@@ -1104,38 +1085,28 @@ impl InstructionSequenceTest {
         check!(Self::current_block(this).is_null(), c"!current_block()");
         check!(
             InstructionBlocks::size(&raw const (*this).instruction_blocks)
-                == vector::<BlockCompletion, allocator<BlockCompletion>>::size(&raw const (*this).completions),
+                == vector::size(&raw const (*this).completions),
             c"instruction_blocks_.size() == completions_.size()"
         );
-        check!(vector::<LoopData, allocator<LoopData>>::empty(&raw const (*this).loop_blocks), c"loop_blocks_.empty()");
+        check!(vector::empty(&raw const (*this).loop_blocks), c"loop_blocks_.empty()");
         // Wire in end block to look like a scheduler produced cfg.
         let end_block = Self::new_block(this, false);
-        Self::emit(
-            this,
-            ArchOpcode::ArchNop as u32,
-            0,
-            std::ptr::null_mut::<InstructionOperand>(),
-            0,
-            std::ptr::null_mut::<InstructionOperand>(),
-            0,
-            std::ptr::null_mut::<InstructionOperand>(),
-            false,
-        );
-        (*this).current_block = std::ptr::null_mut::<InstructionBlock>();
+        Self::emit(this, ArchOpcode::ArchNop as u32, 0, ptr::null_mut(), 0, ptr::null_mut(), 0, ptr::null_mut(), false);
+        (*this).current_block = ptr::null_mut();
         InstructionSequence::end_block(Self::sequence(this), InstructionBlock::rpo_number(end_block));
         let mut offset: usize = 0;
         for completion in rt::each(
-            vector::<BlockCompletion, allocator<BlockCompletion>>::begin_mut(&raw mut (*this).completions).__i,
-            vector::<BlockCompletion, allocator<BlockCompletion>>::end_mut(&raw mut (*this).completions).__i,
+            vector::begin_mut(&raw mut (*this).completions).__i,
+            vector::end_mut(&raw mut (*this).completions).__i,
         ) {
             match (*completion).type_ {
                 BlockCompletionType::BlockEnd => {
                     let block = *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, offset);
-                    ZoneVector::<RpoNumber>::push_back(
+                    ZoneVector::push_back(
                         InstructionBlock::successors_mut(block),
                         &mut InstructionBlock::rpo_number(end_block),
                     );
-                    ZoneVector::<RpoNumber>::push_back(
+                    ZoneVector::push_back(
                         InstructionBlock::predecessors_mut(end_block),
                         &mut InstructionBlock::rpo_number(block),
                     );
@@ -1166,18 +1137,12 @@ impl InstructionSequenceTest {
         );
         let block = *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, block_offset);
         let target = *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, target_block_offset);
-        ZoneVector::<RpoNumber>::push_back(
-            InstructionBlock::successors_mut(block),
-            &mut InstructionBlock::rpo_number(target),
-        );
-        ZoneVector::<RpoNumber>::push_back(
-            InstructionBlock::predecessors_mut(target),
-            &mut InstructionBlock::rpo_number(block),
-        );
+        ZoneVector::push_back(InstructionBlock::successors_mut(block), &mut InstructionBlock::rpo_number(target));
+        ZoneVector::push_back(InstructionBlock::predecessors_mut(target), &mut InstructionBlock::rpo_number(block));
     }
 
     pub unsafe fn calculate_dominators(this: *mut Self) {
-        check_gt_3!(
+        check_gt_2!(
             InstructionBlocks::size(&raw const (*this).instruction_blocks),
             0,
             c"instruction_blocks_.size() > 0"
@@ -1187,7 +1152,7 @@ impl InstructionSequenceTest {
             -1,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
-        let _cmp = cmp_eq_impl_rpo_number(
+        let _cmp = cmp_eq_impl_4(
             InstructionBlock::rpo_number(*InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, 0)),
             RpoNumber::from_int(0),
         );
@@ -1200,8 +1165,9 @@ impl InstructionSequenceTest {
         let mut i: usize = 1;
         while i < InstructionBlocks::size(&raw const (*this).instruction_blocks) {
             let block = *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, i);
-            let mut pred = ZoneVector::<RpoNumber>::begin_mut(InstructionBlock::predecessors_mut(block));
-            let end = ZoneVector::<RpoNumber>::end_mut(InstructionBlock::predecessors_mut(block));
+            let mut pred = ZoneVector::begin_mut(InstructionBlock::predecessors_mut(block));
+            let end = ZoneVector::end_mut(InstructionBlock::predecessors_mut(block));
+            rt::dcheck!(pred != end); // All blocks except start have predecessors.
             let mut dominator = *pred;
             // For multiple predecessors, walk up the dominator tree until a common
             // dominator is found. Visitation order guarantees that all predecessors

@@ -4,13 +4,16 @@
 //
 // From src/wasm/wasm-wrapper-cache-inl.h, src/wasm/wasm-wrapper-cache.cc, src/wasm/wasm-wrapper-cache.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::lib::algorithm::sort_with_comp_wasm_code;
+use crate::lib::algorithm::{__unwrap_iter_impl, sort_with_comp_2};
 use crate::lib::atomic::{AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::functional::equal_to;
-use crate::lib::hash_table::{__hash_iterator, __hash_node, __hash_node_destructor};
+use crate::lib::hash_table::{__hash_node, __hash_node_destructor};
+use crate::lib::iterator::__wrap_iter;
 use crate::lib::map::{MapConstIteratorWasmCodePtr, MapIteratorWasmCodePtr, MapWasmCodePtr, eq_tree_const_iterator, ne};
-use crate::lib::memory::{allocator, make_shared_0_2, shared_ptr, unique_ptr_2, weak_ptr};
+use crate::lib::memory::{allocator, make_shared_with_2_args, shared_ptr, unique_ptr_2, weak_ptr};
 use crate::lib::tree::TreeNodeWasmCode;
 use crate::lib::unordered_map::{
     UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey,
@@ -22,7 +25,7 @@ use crate::opaque::__hash_value_type;
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{ConstVector, Vector, vector_of};
+use crate::src::base::vector::{ConstVector, Vector, vector_of_wasm_code_ref};
 use crate::src::codegen::flush_instruction_cache::flush_instruction_cache_void;
 use crate::src::codegen::reloc_info::{RelocIteratorBase, WritableRelocInfo, WritableRelocIterator};
 use crate::src::codegen::x64::assembler_x64::APPLY_MASK;
@@ -35,7 +38,7 @@ use crate::src::wasm::function_compiler::WasmCompilationResult;
 use crate::src::wasm::module_instantiate::ImportCallKind;
 use crate::src::wasm::std_object_sizes::{content_size_map, content_size_map_2};
 use crate::src::wasm::value_type::CanonicalSig;
-use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeAllocator, WasmCodeKind, WasmCodeRefScope};
+use crate::src::wasm::wasm_code_manager::{WasmCode, WasmCodeAllocator, WasmCodeKind, WasmCodeRefScope};
 use crate::src::wasm::wasm_constants::ANONYMOUS_FUNC_INDEX;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_import_wrapper_cache::{
@@ -59,7 +62,7 @@ pub struct WasmWrapperCache<CacheKey, T = ImportWrapperCacheKeyHash> {
     /// Since the cache is not owned by a single isolate, we store histogram
     /// samples and publish them in the next best isolate.
     pub counter_updates: DelayedCounterUpdates,
-    pub _of: std::marker::PhantomData<(CacheKey, T)>,
+    pub _of: PhantomData<(CacheKey, T)>,
 }
 
 /// Helper class to modify the cache under a lock.
@@ -68,13 +71,13 @@ pub struct WasmWrapperCache<CacheKey, T = ImportWrapperCacheKeyHash> {
 pub struct ModificationScope<CacheKey, T = ImportWrapperCacheKeyHash> {
     pub cache: *mut WasmWrapperCache<CacheKey, T>,
     pub guard: MutexGuard,
-    pub _of: std::marker::PhantomData<(CacheKey, T)>,
+    pub _of: PhantomData<(CacheKey, T)>,
 }
 
 impl<CacheKey: Copy, T: Copy> ModificationScope<CacheKey, T> {
     #[inline]
     pub unsafe fn new(cache: *mut WasmWrapperCache<CacheKey, T>) -> Self {
-        Self { cache, guard: MutexGuard::new(&raw mut (*cache).mutex), _of: std::marker::PhantomData }
+        Self { cache, guard: MutexGuard::new(&raw mut (*cache).mutex), _of: PhantomData }
     }
 
     #[inline]
@@ -88,6 +91,7 @@ impl<CacheKey: Copy, T: Copy> ModificationScope<CacheKey, T> {
         mut wrapper_handle: shared_ptr<WasmWrapperHandle>,
     ) -> *mut WasmCode {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
+        // DCHECK_NOT_NULL(wrapper_handle);
         // Equivalent of NativeModule::add_code().
         let desc = &raw const (*result).code_desc;
         let code_space = WasmCodeAllocator::allocate_for_wrapper(
@@ -95,7 +99,7 @@ impl<CacheKey: Copy, T: Copy> ModificationScope<CacheKey, T> {
             (*desc).instr_size as usize,
         );
         // Equivalent of NativeModule::add_code_with_code_space().
-        let reloc_info = Vector::<u8>::with_data(
+        let reloc_info = Vector::with_data(
             (*desc).buffer.offset((*desc).buffer_size as isize).offset(((*desc).reloc_size as isize).wrapping_neg()),
             (*desc).reloc_size as usize,
         );
@@ -127,19 +131,21 @@ impl<CacheKey: Copy, T: Copy> ModificationScope<CacheKey, T> {
                     it = WritableRelocIterator::construct_with_instructions(
                         jit_allocation,
                         code_space,
-                        reloc_info.to_u8_vector(),
+                        reloc_info.to_vector(),
                         constant_pool_start,
                         *APPLY_MASK.p()
                     )
                 );
-                while !RelocIteratorBase::<WritableRelocInfo>::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
+                while !RelocIteratorBase::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
                     // Wrappers should contain no direct calls to Wasm functions.
+                    // DCHECK(!RelocInfo::is_wasm_call(it.rinfo()->rmode()));
                     // Wrappers should not call builtins via a Wasm jump table.
+                    // DCHECK(!RelocInfo::is_wasm_stub_call(it.rinfo()->rmode()));
                     WritableRelocInfo::apply(
-                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
+                        RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
                         delta,
                     );
-                    RelocIteratorBase::<WritableRelocInfo>::next(it as *mut RelocIteratorBase<WritableRelocInfo>);
+                    RelocIteratorBase::next(it as *mut RelocIteratorBase<WritableRelocInfo>);
                 }
             }
             flush_instruction_cache_void(code_space.begin() as *mut rt::c_void, code_space.size());
@@ -156,7 +162,7 @@ impl<CacheKey: Copy, T: Copy> ModificationScope<CacheKey, T> {
         let p = rt::operator_new(size_of::<WasmCode>()) as *mut WasmCode;
         WasmCode::construct(
             p,
-            std::ptr::null_mut::<NativeModule>(),
+            ptr::null_mut(),
             ANONYMOUS_FUNC_INDEX,
             code_space,
             frame_slot_count,
@@ -168,11 +174,11 @@ impl<CacheKey: Copy, T: Copy> ModificationScope<CacheKey, T> {
             code_comments_offset,
             jump_table_info_offset,
             instr_size,
-            ConstVector::<u8>::from_span_2(<UniqueArray<u8>>::as_span(&raw const (*result).trapping_instructions_data)),
-            reloc_info.to_u8_vector(),
-            ConstVector::<u8>::from_span_2(<UniqueArray<u8>>::as_span(&raw const (*result).source_positions)),
-            ConstVector::<u8>::from_span_2(<UniqueArray<u8>>::as_span(&raw const (*result).inlining_positions)),
-            ConstVector::<u8>::from_span_2(<UniqueArray<u8>>::as_span(&raw const (*result).deopt_data)),
+            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).trapping_instructions_data)),
+            reloc_info.to_vector(),
+            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).source_positions)),
+            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).inlining_positions)),
+            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).deopt_data)),
             kind,
             ExecutionTier::None,
             ForDebugging::NotForDebugging,
@@ -186,7 +192,7 @@ impl<CacheKey: Copy, T: Copy> ModificationScope<CacheKey, T> {
         // As an optimization, we assume that wrappers are allocated in increasing
         // memory locations.
         let codes = &raw mut (*(*this).cache).codes;
-        MapWasmCodePtr::emplace_hint::<*mut usize, usize, *mut *mut WasmCode>(
+        MapWasmCodePtr::emplace_hint_wasm_code(
             codes,
             MapConstIteratorWasmCodePtr::from___value_type_tree_iterator(MapWasmCodePtr::end_mut(codes)),
             &mut WasmCode::instruction_start(code),
@@ -198,7 +204,7 @@ impl<CacheKey: Copy, T: Copy> ModificationScope<CacheKey, T> {
 
 impl<CacheKey: Copy, T: Copy> rt::Destroy for ModificationScope<CacheKey, T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ModificationScope<CacheKey, T>) { ModificationScope::<CacheKey, T>::destroy(this) }
+    unsafe fn destroy(this: *mut ModificationScope<CacheKey, T>) { ModificationScope::destroy(this) }
 }
 
 impl WasmWrapperCache<ImportWrapperCacheKey> {
@@ -229,6 +235,7 @@ impl WasmWrapperCache<ImportWrapperCacheKey> {
     ) -> shared_ptr<WasmWrapperHandle> {
         let _cmp = cmp_ne_impl_import_call_kind(cache_key.kind, ImportCallKind::WasmToJSFastApi);
         rt::check!(_cmp, v8_fatal, c"cache_key.kind != ImportCallKind::kWasmToJSFastApi");
+        // DCHECK(!v8_flags.wasm_jitless);
         rt::scoped!(shared_ptr<WasmWrapperHandle>, wrapper_handle = <shared_ptr<WasmWrapperHandle>>::new());
         {
             let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
@@ -236,13 +243,10 @@ impl WasmWrapperCache<ImportWrapperCacheKey> {
                 &raw mut (*this).entry_map,
                 &raw const cache_key,
             );
-            if !eq::<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>(
-                it,
-                UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::end_mut(&raw mut (*this).entry_map),
-            ) {
-                <shared_ptr<WasmWrapperHandle>>::assign_move(
+            if !eq(it, UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::end_mut(&raw mut (*this).entry_map)) {
+                shared_ptr::assign_move(
                     &raw mut wrapper_handle,
-                    &mut rt::scoped(weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.arrow()).second)).0,
+                    &mut rt::scoped(weak_ptr::lock(&raw const (*it.arrow()).second)).0,
                 );
                 if wrapper_handle.to_bool() && WasmWrapperHandle::has_code(wrapper_handle.arrow()) {
                     return <shared_ptr<WasmWrapperHandle>>::new_move(&raw mut wrapper_handle);
@@ -268,7 +272,7 @@ impl WasmWrapperCache<ImportWrapperCacheKey> {
                 t.live(),
                 *code_kind,
                 cache_key,
-                <shared_ptr<WasmWrapperHandle>>::new_copy(wrapper_handle),
+                shared_ptr::new_copy(wrapper_handle),
             )
         }
     }
@@ -283,22 +287,19 @@ impl WasmWrapperCache<ImportWrapperCacheKey> {
     ) -> shared_ptr<WasmWrapperHandle> {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         let wasm_code: *mut WasmCode = {
-            rt::scoped!(
-                ModificationScope<ImportWrapperCacheKey>,
-                cache_scope = <ModificationScope<ImportWrapperCacheKey>>::new(this)
-            );
+            rt::scoped!(ModificationScope<ImportWrapperCacheKey>, cache_scope = ModificationScope::new(this));
             if !wrapper_handle.to_bool() {
                 let it = UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::find_mut(
                     &raw mut (*this).entry_map,
                     &raw const cache_key,
                 );
-                if !eq::<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>(
+                if !eq(
                     it,
                     UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::end_mut(&raw mut (*this).entry_map),
                 ) {
-                    <shared_ptr<WasmWrapperHandle>>::assign_move(
+                    shared_ptr::assign_move(
                         &raw mut wrapper_handle,
-                        &mut rt::scoped(weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.arrow()).second)).0,
+                        &mut rt::scoped(weak_ptr::lock(&raw const (*it.arrow()).second)).0,
                     );
                 }
             }
@@ -307,16 +308,16 @@ impl WasmWrapperCache<ImportWrapperCacheKey> {
                 return <shared_ptr<WasmWrapperHandle>>::new_move(&raw mut wrapper_handle);
             }
             if !wrapper_handle.to_bool() {
-                <shared_ptr<WasmWrapperHandle>>::assign_move(
+                shared_ptr::assign_move(
                     &raw mut wrapper_handle,
-                    &mut rt::scoped(make_shared_0_2::<usize, usize, WasmWrapperHandle, *const usize, usize>(
+                    &mut rt::scoped(make_shared_with_2_args::<WasmWrapperHandle, *const usize, _, _, _>(
                         NULL_ADDRESS,
                         CanonicalSig::signature_hash(cache_key.sig),
                     ))
                     .0,
                 );
-                weak_ptr::<WasmWrapperHandle>::assign(
-                    UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::index_copy(
+                weak_ptr::assign(
+                    UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::index_copy_5(
                         &raw mut (*this).entry_map,
                         &raw const cache_key,
                     ),
@@ -326,12 +327,12 @@ impl WasmWrapperCache<ImportWrapperCacheKey> {
             {
                 rt::temp!(t, WasmCompilationResult);
                 WasmCompilationResult::construct_move(t.p(), result);
-                <ModificationScope<ImportWrapperCacheKey>>::add_wrapper(
+                ModificationScope::add_wrapper(
                     &raw mut cache_scope,
                     t.live(),
                     code_kind,
                     CanonicalSig::signature_hash(cache_key.sig),
-                    <shared_ptr<WasmWrapperHandle>>::new_copy(wrapper_handle),
+                    shared_ptr::new_copy(wrapper_handle),
                 )
             }
         };
@@ -382,20 +383,22 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash> 
         isolate: *mut Isolate,
         cache_key: StackEntryWrapperCacheKey,
     ) -> shared_ptr<WasmWrapperHandle> {
+        // DCHECK(!v8_flags.wasm_jitless);
         rt::scoped!(shared_ptr<WasmWrapperHandle>, wrapper_handle = <shared_ptr<WasmWrapperHandle>>::new());
         {
             let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            let it = UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::find_mut(
-                &raw mut (*this).entry_map,
-                &raw const cache_key,
-            );
-            if !eq::<StackEntryWrapperCacheKey, weak_ptr<WasmWrapperHandle>>(
+            let it =
+                UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::find_mut_stack_entry_wrapper_cache_key(
+                    &raw mut (*this).entry_map,
+                    &raw const cache_key,
+                );
+            if !eq(
                 it,
                 UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::end_mut(&raw mut (*this).entry_map),
             ) {
-                <shared_ptr<WasmWrapperHandle>>::assign_move(
+                shared_ptr::assign_move(
                     &raw mut wrapper_handle,
-                    &mut rt::scoped(weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.arrow()).second)).0,
+                    &mut rt::scoped(weak_ptr::lock(&raw const (*it.arrow()).second)).0,
                 );
                 if wrapper_handle.to_bool() && WasmWrapperHandle::has_code(wrapper_handle.arrow()) {
                     return <shared_ptr<WasmWrapperHandle>>::new_move(&raw mut wrapper_handle);
@@ -421,7 +424,7 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash> 
                 t.live(),
                 *code_kind,
                 cache_key,
-                <shared_ptr<WasmWrapperHandle>>::new_copy(wrapper_handle),
+                shared_ptr::new_copy(wrapper_handle),
             )
         }
     }
@@ -436,19 +439,16 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash> 
     ) -> shared_ptr<WasmWrapperHandle> {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         let wasm_code: *mut WasmCode = {
-            rt::scoped!(ModificationScope<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>, cache_scope = ModificationScope::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::new(this));
+            rt::scoped!(ModificationScope<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>, cache_scope = ModificationScope::new(this));
             if !wrapper_handle.to_bool() {
-                let it = UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::find_mut(
-                    &raw mut (*this).entry_map,
-                    &raw const cache_key,
-                );
-                if !eq::<StackEntryWrapperCacheKey, weak_ptr<WasmWrapperHandle>>(
+                let it = UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::find_mut_stack_entry_wrapper_cache_key(&raw mut (*this).entry_map, &raw const cache_key);
+                if !eq(
                     it,
                     UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::end_mut(&raw mut (*this).entry_map),
                 ) {
-                    <shared_ptr<WasmWrapperHandle>>::assign_move(
+                    shared_ptr::assign_move(
                         &raw mut wrapper_handle,
-                        &mut rt::scoped(weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.arrow()).second)).0,
+                        &mut rt::scoped(weak_ptr::lock(&raw const (*it.arrow()).second)).0,
                     );
                 }
             }
@@ -457,16 +457,16 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash> 
                 return <shared_ptr<WasmWrapperHandle>>::new_move(&raw mut wrapper_handle);
             }
             if !wrapper_handle.to_bool() {
-                <shared_ptr<WasmWrapperHandle>>::assign_move(
+                shared_ptr::assign_move(
                     &raw mut wrapper_handle,
-                    &mut rt::scoped(make_shared_0_2::<usize, usize, WasmWrapperHandle, *const usize, usize>(
+                    &mut rt::scoped(make_shared_with_2_args::<WasmWrapperHandle, *const usize, _, _, _>(
                         NULL_ADDRESS,
                         CanonicalSig::signature_hash(cache_key.sig),
                     ))
                     .0,
                 );
-                weak_ptr::<WasmWrapperHandle>::assign(
-                    UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::index_copy(
+                weak_ptr::assign(
+                    UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::index_copy_5(
                         &raw mut (*this).entry_map,
                         &raw const cache_key,
                     ),
@@ -476,12 +476,12 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash> 
             {
                 rt::temp!(t, WasmCompilationResult);
                 WasmCompilationResult::construct_move(t.p(), result);
-                ModificationScope::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::add_wrapper(
+                ModificationScope::add_wrapper(
                     &raw mut cache_scope,
                     t.live(),
                     code_kind,
                     CanonicalSig::signature_hash(cache_key.sig),
-                    <shared_ptr<WasmWrapperHandle>>::new_copy(wrapper_handle),
+                    shared_ptr::new_copy(wrapper_handle),
                 )
             }
         };
@@ -518,7 +518,7 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache<CacheKey, T> {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let mut begin = MapWasmCodePtr::begin_mut(&raw mut (*this).codes);
         let end = MapWasmCodePtr::end_mut(&raw mut (*this).codes);
-        while ne::<usize, *mut WasmCode, TreeNodeWasmCode>(begin, end) {
+        while ne(begin, end) {
             let entry = MapIteratorWasmCodePtr::deref(&raw const begin) as *const pair<usize, *mut WasmCode>;
             WasmCode::log_code((*entry).second, isolate, rt::EMPTY.as_ptr(), -1); // No source URL, no script_id.
             MapIteratorWasmCodePtr::inc(&raw mut begin);
@@ -543,67 +543,38 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache<CacheKey, T> {
         >: rt::Destroy,
     {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if MapWasmCodePtr::empty(&raw const (*this).codes)
-            || vector::<*mut WasmCode, allocator<*mut WasmCode>>::empty(wrappers)
-        {
+        if MapWasmCodePtr::empty(&raw const (*this).codes) || vector::empty(wrappers) {
             return;
         }
         // {WasmCodeAllocator::free_code()} wants code objects to be sorted.
-        sort_with_comp_wasm_code(
-            vector::<*mut WasmCode, allocator<*mut WasmCode>>::begin_mut(wrappers),
-            vector::<*mut WasmCode, allocator<*mut WasmCode>>::end_mut(wrappers),
+        sort_with_comp_2::<_, *mut WasmCode, *mut *mut WasmCode, __unwrap_iter_impl<__wrap_iter<*mut *mut WasmCode>>>(
+            vector::begin_mut(wrappers),
+            vector::end_mut(wrappers),
             |a: *mut WasmCode, b: *mut WasmCode| WasmCode::instruction_start(a) < WasmCode::instruction_start(b),
         );
-        for wrapper in rt::values(
-            vector::<*mut WasmCode, allocator<*mut WasmCode>>::begin_mut(wrappers).__i,
-            vector::<*mut WasmCode, allocator<*mut WasmCode>>::end_mut(wrappers).__i,
-        ) {
-            MapWasmCodePtr::erase_k_2::<allocator<TreeNodeWasmCode>>(
+        for wrapper in rt::values(vector::begin_mut(wrappers).__i, vector::end_mut(wrappers).__i) {
+            MapWasmCodePtr::erase_value::<TreeNodeWasmCode, allocator<TreeNodeWasmCode>>(
                 &raw mut (*this).codes,
                 &WasmCode::instruction_start(wrapper),
             );
         }
-        let mut it = unordered_map::<CacheKey, weak_ptr<WasmWrapperHandle>, T, equal_to<CacheKey>>::begin_mut(
-            &raw mut (*this).entry_map,
-        );
-        while !eq::<CacheKey, weak_ptr<WasmWrapperHandle>>(
-            it,
-            unordered_map::<CacheKey, weak_ptr<WasmWrapperHandle>, T, equal_to<CacheKey>>::end_mut(
-                &raw mut (*this).entry_map,
-            ),
-        ) {
+        let mut it = unordered_map::begin_mut(&raw mut (*this).entry_map);
+        while !eq(it, unordered_map::end_mut(&raw mut (*this).entry_map)) {
             if (*it.arrow()).second.expired() {
-                it = unordered_map::<CacheKey, weak_ptr<WasmWrapperHandle>, T, equal_to<CacheKey>>::erase(
-                    &raw mut (*this).entry_map,
-                    it,
-                );
+                it = unordered_map::erase(&raw mut (*this).entry_map, it);
             } else {
-                __hash_map_iterator::<
-                    __hash_iterator<
-                        *mut __hash_node<
-                            __hash_value_type<CacheKey, weak_ptr<WasmWrapperHandle>>,
-                            pair<CacheKey, weak_ptr<WasmWrapperHandle>>,
-                        >,
-                    >,
-                >::post_inc(&raw mut it, 0);
+                __hash_map_iterator::post_inc(&raw mut it, 0);
             }
         }
-        WasmCodeAllocator::free_code(
-            &raw mut (*this).code_allocator,
-            vector_of::<vector<*mut WasmCode, allocator<*mut WasmCode>>, *mut WasmCode>(wrappers)
-                .to_wasm_code_ptr_vector(),
-        );
-        for wrapper in rt::values(
-            vector::<*mut WasmCode, allocator<*mut WasmCode>>::begin_mut(wrappers).__i,
-            vector::<*mut WasmCode, allocator<*mut WasmCode>>::end_mut(wrappers).__i,
-        ) {
+        WasmCodeAllocator::free_code(&raw mut (*this).code_allocator, vector_of_wasm_code_ref(wrappers).to_vector());
+        for wrapper in rt::values(vector::begin_mut(wrappers).__i, vector::end_mut(wrappers).__i) {
             if !wrapper.is_null() {
                 WasmCode::destroy(wrapper);
                 rt::operator_delete(wrapper as *mut rt::c_void);
             }
         }
         // Make sure nobody tries to access stale pointers.
-        vector::<*mut WasmCode, allocator<*mut WasmCode>>::clear(wrappers);
+        vector::clear(wrappers);
     }
 
     pub unsafe fn lookup(this: *const Self, pc: usize) -> *mut WasmCode {
@@ -611,16 +582,14 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache<CacheKey, T> {
         // `add_wrapper()` above, so we need a recursive mutex.
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         let mut iter = MapWasmCodePtr::upper_bound::<TreeNodeWasmCode, ()>(&raw const (*this).codes, &raw const pc);
-        if eq_tree_const_iterator::<usize, *mut WasmCode, TreeNodeWasmCode>(
-            iter,
-            MapWasmCodePtr::begin(&raw const (*this).codes),
-        ) {
-            return std::ptr::null_mut::<WasmCode>();
+        if eq_tree_const_iterator(iter, MapWasmCodePtr::begin(&raw const (*this).codes)) {
+            return ptr::null_mut();
         }
         MapConstIteratorWasmCodePtr::dec(&raw mut iter);
         let candidate = (*MapConstIteratorWasmCodePtr::arrow(&raw const iter)).second;
+        // DCHECK_EQ(candidate->instruction_start(), iter->first);
         if !WasmCode::contains(candidate, pc) {
-            return std::ptr::null_mut::<WasmCode>();
+            return ptr::null_mut();
         }
         WasmCodeRefScope::add_ref(candidate);
         // Note: this function is used for iterating the stack, where dying
@@ -632,8 +601,8 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache<CacheKey, T> {
     pub unsafe fn estimate_current_memory_consumption(this: *const Self) -> usize {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         size_of::<Self>()
-            .wrapping_add(content_size_map_2::<CacheKey, weak_ptr<WasmWrapperHandle>, T>(&raw const (*this).entry_map))
-            .wrapping_add(content_size_map::<usize, *mut WasmCode>(&raw const (*this).codes))
+            .wrapping_add(content_size_map_2(&raw const (*this).entry_map))
+            .wrapping_add(content_size_map(&raw const (*this).codes))
             .wrapping_add(
                 DelayedCounterUpdates::estimate_current_memory_consumption(&raw const (*this).counter_updates)
                     .wrapping_sub(size_of::<DelayedCounterUpdates>()),
@@ -650,17 +619,17 @@ pub struct WasmWrapperCacheVtable<CacheKey, T = ImportWrapperCacheKeyHash> {
         *mut Isolate,
         *const CacheKey,
     ),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static WASM_WRAPPER_CACHE_IMPORT_WRAPPER_CACHE_KEY_VTABLE: rt::Const<(
     rt::VTable<WasmWrapperCacheVtable<ImportWrapperCacheKey>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmWrapperCacheVtable::<ImportWrapperCacheKey, ImportWrapperCacheKeyHash> {
         compile_wrapper: |p0, p1, p2, p3| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -668,10 +637,10 @@ pub static WASM_WRAPPER_CACHE_STACK_ENTRY_WRAPPER_CACHE_KEY_VTABLE: rt::Const<(
     rt::VTable<WasmWrapperCacheVtable<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmWrapperCacheVtable::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash> {
         compile_wrapper: |p0, p1, p2, p3| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -697,21 +666,14 @@ impl WasmWrapperHandle {
 
     #[inline]
     pub unsafe fn has_code(this: *const Self) -> bool {
-        !__atomic_base::<*mut WasmCode, __cxx_atomic_base_impl<*mut WasmCode>>::load(
-            &raw const (*this).code.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
-        .is_null()
+        !__atomic_base::load(&raw const (*this).code.base, MEMORY_ORDER_ACQUIRE).is_null()
     }
 
     pub unsafe fn set_code(this: *mut Self, code: *mut WasmCode) {
         // We're taking ownership of a WasmCode object that has just been allocated
         // and should have a refcount of 1.
-        __atomic_base::<*mut WasmCode, __cxx_atomic_base_impl<*mut WasmCode>>::store(
-            &raw mut (*this).code.base,
-            code,
-            MEMORY_ORDER_RELEASE,
-        );
+        rt::dcheck!(!Self::has_code(this));
+        __atomic_base::store(&raw mut (*this).code.base, code, MEMORY_ORDER_RELEASE);
     }
 }
 

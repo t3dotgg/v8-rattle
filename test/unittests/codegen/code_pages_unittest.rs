@@ -4,6 +4,7 @@
 //
 // From test/unittests/codegen/code-pages-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_context::Context;
 use crate::include::v8_function::Function;
@@ -12,9 +13,9 @@ use crate::include::v8_object::Object;
 use crate::include::v8_primitive::undefined;
 use crate::include::v8_unwinder::{MemoryRange, RegisterState};
 use crate::include::v8_value::Value;
-use crate::lib::algorithm::find_if_memory_range;
+use crate::lib::algorithm::find_if;
 use crate::lib::atomic::{AtomicBool, AtomicPtr, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
+use crate::lib::iterator::eq_wrap_iter;
 use crate::lib::memory::{
     UniquePtrArray_2, UniquePtrCodePagesTestCodePagesCorrectContentsTest,
     UniquePtrCodePagesTestCodeRangeCorrectContentsTest, UniquePtrCodePagesTestLargeCodeObjectTest,
@@ -29,7 +30,6 @@ use crate::src::base::logging::check_not_null;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::codegen::code_desc::CodeDesc;
-use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::AllocationSpace;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
@@ -100,7 +100,7 @@ pub unsafe fn get_foo_code(ret: *mut string, n: i32) {
         }
     }
     rt::snprintf(foo_replaced as *mut i8, max_size, *FOO_SOURCE.p(), rt::va!(n, n, n, n, n, n));
-    *ret = string::with_s(foo_replaced as *const i8, rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(foo_replaced as *const i8, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn pages_has_exact_page(
@@ -108,12 +108,10 @@ pub unsafe fn pages_has_exact_page(
     search_page: usize,
 ) -> bool {
     let addr = search_page as *mut rt::c_void;
-    let it = find_if_memory_range(
-        vector::<MemoryRange, allocator<MemoryRange>>::begin_mut(pages),
-        vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages),
-        move |r: MemoryRange| r.start == addr as *const rt::c_void,
-    );
-    !eq_wrap_iter::<MemoryRange>(it, vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages))
+    let it = find_if::<_, MemoryRange, _>(vector::begin_mut(pages), vector::end_mut(pages), move |r: MemoryRange| {
+        r.start == addr as *const rt::c_void
+    });
+    !eq_wrap_iter(it, vector::end_mut(pages))
 }
 
 pub unsafe fn pages_has_exact_page_with_size(
@@ -122,12 +120,10 @@ pub unsafe fn pages_has_exact_page_with_size(
     size: usize,
 ) -> bool {
     let addr = search_page as *mut rt::c_void;
-    let it = find_if_memory_range(
-        vector::<MemoryRange, allocator<MemoryRange>>::begin_mut(pages),
-        vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages),
-        move |r: MemoryRange| r.start == addr as *const rt::c_void && r.length_in_bytes == size,
-    );
-    !eq_wrap_iter::<MemoryRange>(it, vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages))
+    let it = find_if::<_, MemoryRange, _>(vector::begin_mut(pages), vector::end_mut(pages), move |r: MemoryRange| {
+        r.start == addr as *const rt::c_void && r.length_in_bytes == size
+    });
+    !eq_wrap_iter(it, vector::end_mut(pages))
 }
 
 pub unsafe fn pages_contains_range(
@@ -136,16 +132,13 @@ pub unsafe fn pages_contains_range(
     size: usize,
 ) -> bool {
     let addr = search_address as *mut u8;
-    let it = find_if_memory_range(
-        vector::<MemoryRange, allocator<MemoryRange>>::begin_mut(pages),
-        vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages),
-        move |r: MemoryRange| -> bool {
+    let it =
+        find_if::<_, MemoryRange, _>(vector::begin_mut(pages), vector::end_mut(pages), move |r: MemoryRange| -> bool {
             let page_start = r.start as *const u8;
             let page_end = page_start.add(r.length_in_bytes);
             addr as *const u8 >= page_start && addr.add(size) as *const u8 <= page_end
-        },
-    );
-    !eq_wrap_iter::<MemoryRange>(it, vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages))
+        });
+    !eq_wrap_iter(it, vector::end_mut(pages))
 }
 
 pub unsafe fn pages_contains_address(
@@ -173,7 +166,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!(*code_region).is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(!(*code_region).is_empty()),
                     expected_result: true
                 }
             );
@@ -189,7 +182,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         103,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -207,12 +200,12 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
         // We should only have the code range and the embedded code range.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"pages->size()".as_ptr(),
                 &2,
-                &vector::<MemoryRange, allocator<MemoryRange>>::size(pages),
+                &vector::size(pages),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -236,7 +229,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(pages_has_exact_page_with_size(
+                    assertion_result: AssertionResult::from_bool_2(pages_has_exact_page_with_size(
                         pages,
                         (*code_region).begin(),
                         (*code_region).size()
@@ -256,7 +249,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         107,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -275,7 +268,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(pages_has_exact_page_with_size(
+                    assertion_result: AssertionResult::from_bool_2(pages_has_exact_page_with_size(
                         pages,
                         Isolate::current_embedded_blob_code() as usize,
                         Isolate::current_embedded_blob_code_size() as usize
@@ -295,7 +288,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         110,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"PagesHasExactPage( pages, reinterpret_cast<Address>(i_isolate()->CurrentEmbeddedBlobCode()), i_isolate()->CurrentEmbeddedBlobCodeSize())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -310,7 +303,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(pages_contains_range(
+                        assertion_result: AssertionResult::from_bool_2(pages_contains_range(
                             pages,
                             Isolate::embedded_blob_code(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                                 as usize,
@@ -332,7 +325,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             115,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"PagesContainsRange( pages, reinterpret_cast<Address>(i_isolate()->embedded_blob_code()), i_isolate()->embedded_blob_code_size())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -346,7 +339,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(pages_has_exact_page_with_size(
+                        assertion_result: AssertionResult::from_bool_2(pages_has_exact_page_with_size(
                             pages,
                             Isolate::embedded_blob_code(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                                 as usize,
@@ -368,7 +361,7 @@ impl CodePagesTestCodeRangeCorrectContentsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             119,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"PagesHasExactPage( pages, reinterpret_cast<Address>(i_isolate()->embedded_blob_code()), i_isolate()->embedded_blob_code_size())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -385,7 +378,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeRangeCorrectContents".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 97), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 97), UniquePtrCodePagesTestCodeRangeCorrectContentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodePagesTestCodeRangeCorrectContentsTest>, UniquePtrCodePagesTestCodeRangeCorrectContentsTest>(TestFactoryImpl::<CodePagesTestCodeRangeCorrectContentsTest>::new_code_pages_test_code_range_correct_contents_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeRangeCorrectContents".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 97), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 97), UniquePtrCodePagesTestCodeRangeCorrectContentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodePagesTestCodeRangeCorrectContentsTest>(TestFactoryImpl::<CodePagesTestCodeRangeCorrectContentsTest>::new_code_pages_test_code_range_correct_contents_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -417,7 +410,7 @@ pub static CODE_PAGES_TEST_CODE_RANGE_CORRECT_CONTENTS_TEST_VTABLE: rt::Const<(
     rt::VTable<CodePagesTestCodeRangeCorrectContentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodePagesTestCodeRangeCorrectContentsTestVtable {
         destroy: CodePagesTestCodeRangeCorrectContentsTest::destroy,
         delete: |p0| unsafe {
@@ -450,7 +443,7 @@ impl CodePagesTestCodePagesCorrectContentsTest {
                 &raw mut gtest_ar,
                 c"pages->size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<MemoryRange, allocator<MemoryRange>>::size(pages),
+                &vector::size(pages),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -477,7 +470,7 @@ impl CodePagesTestCodePagesCorrectContentsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*code_region).is_empty()),
+                    assertion_result: AssertionResult::from_bool_2((*code_region).is_empty()),
                     expected_result: true
                 }
             );
@@ -493,7 +486,7 @@ impl CodePagesTestCodePagesCorrectContentsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -514,7 +507,7 @@ impl CodePagesTestCodePagesCorrectContentsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(pages_has_exact_page_with_size(
+                    assertion_result: AssertionResult::from_bool_2(pages_has_exact_page_with_size(
                         pages,
                         Isolate::embedded_blob_code(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                             as usize,
@@ -536,7 +529,7 @@ impl CodePagesTestCodePagesCorrectContentsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"PagesHasExactPage( pages, reinterpret_cast<Address>(i_isolate()->embedded_blob_code()), i_isolate()->embedded_blob_code_size())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -552,7 +545,7 @@ pub static CODE_PAGES_TEST_CODE_PAGES_CORRECT_CONTENTS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_code_pages_test_code_pages_correct_contents_test_test_info() {
     *CODE_PAGES_TEST_CODE_PAGES_CORRECT_CONTENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodePagesCorrectContents".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 123), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 123), UniquePtrCodePagesTestCodePagesCorrectContentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodePagesTestCodePagesCorrectContentsTest>, UniquePtrCodePagesTestCodePagesCorrectContentsTest>(TestFactoryImpl::<CodePagesTestCodePagesCorrectContentsTest>::new_code_pages_test_code_pages_correct_contents_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodePagesCorrectContents".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 123), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 123), UniquePtrCodePagesTestCodePagesCorrectContentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodePagesTestCodePagesCorrectContentsTest>(TestFactoryImpl::<CodePagesTestCodePagesCorrectContentsTest>::new_code_pages_test_code_pages_correct_contents_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -584,7 +577,7 @@ pub static CODE_PAGES_TEST_CODE_PAGES_CORRECT_CONTENTS_TEST_VTABLE: rt::Const<(
     rt::VTable<CodePagesTestCodePagesCorrectContentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodePagesTestCodePagesCorrectContentsTestVtable {
         destroy: CodePagesTestCodePagesCorrectContentsTest::destroy,
         delete: |p0| unsafe {
@@ -612,20 +605,18 @@ impl CodePagesTestOptimizedCodeWithCodeRangeTest {
         }
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         rt::object!(string, foo_str = get_foo_code(1));
-        TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str(foo_str));
-        let local_foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                this as *const TestWithContext,
-            )))),
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str_i8(foo_str));
+        let local_foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo1".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo1".as_ptr())),
         )));
-        let foo = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_direct_handle_function(Local::<Function>::deref(&raw const local_foo)),
-        );
+        let foo = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+            Local::deref(&raw const local_foo),
+        ));
         let code = JSFunction::code(
             foo.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         // We don't produce optimized code when run with --no-turbofan and
         // --no-maglev.
@@ -637,7 +628,7 @@ impl CodePagesTestOptimizedCodeWithCodeRangeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Heap::in_space(
+                    assertion_result: AssertionResult::from_bool_2(Heap::in_space(
                         Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         foo_code.base,
                         AllocationSpace::CODE_SPACE
@@ -657,7 +648,7 @@ impl CodePagesTestOptimizedCodeWithCodeRangeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         159,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -677,7 +668,7 @@ impl CodePagesTestOptimizedCodeWithCodeRangeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(pages_contains_address(
+                    assertion_result: AssertionResult::from_bool_2(pages_contains_address(
                         pages,
                         foo_code.base.address()
                     )),
@@ -696,7 +687,7 @@ impl CodePagesTestOptimizedCodeWithCodeRangeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         162,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -718,7 +709,7 @@ pub static CODE_PAGES_TEST_OPTIMIZED_CODE_WITH_CODE_RANGE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_code_pages_test_optimized_code_with_code_range_test_test_info() {
     *CODE_PAGES_TEST_OPTIMIZED_CODE_WITH_CODE_RANGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizedCodeWithCodeRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 140)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 140), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 140), UniquePtrCodePagesTestOptimizedCodeWithCodeRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodePagesTestOptimizedCodeWithCodeRangeTest>, UniquePtrCodePagesTestOptimizedCodeWithCodeRangeTest>(TestFactoryImpl::<CodePagesTestOptimizedCodeWithCodeRangeTest>::new_code_pages_test_optimized_code_with_code_range_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizedCodeWithCodeRange".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 140)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 140), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 140), UniquePtrCodePagesTestOptimizedCodeWithCodeRangeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodePagesTestOptimizedCodeWithCodeRangeTest>(TestFactoryImpl::<CodePagesTestOptimizedCodeWithCodeRangeTest>::new_code_pages_test_optimized_code_with_code_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -750,7 +741,7 @@ pub static CODE_PAGES_TEST_OPTIMIZED_CODE_WITH_CODE_RANGE_TEST_VTABLE: rt::Const
     rt::VTable<CodePagesTestOptimizedCodeWithCodeRangeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodePagesTestOptimizedCodeWithCodeRangeTestVtable {
         destroy: CodePagesTestOptimizedCodeWithCodeRangeTest::destroy,
         delete: |p0| unsafe {
@@ -781,7 +772,7 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
             manual_gc_scope = ManualGCScope::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
         );
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let mut created_page: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        let mut created_page: *const rt::c_void = ptr::null();
         let mut num_foos_created: i32 = 0;
         {
             let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
@@ -793,19 +784,16 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                 rt::object!(string, foo_str = get_foo_code(n));
                 rt::local!(foo_name, [i8; 10]);
                 rt::snprintf(foo_name as *mut i8, rt::len(foo_name), c"foo%d".as_ptr(), rt::va!(n));
-                TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str(foo_str));
-                let local_foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
+                TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str_i8(foo_str));
+                let local_foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                    Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(
                         this as *const TestWithContext,
                     )))),
                     TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        foo_name as *const i8,
-                    )),
+                    Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, foo_name as *const i8)),
                 )));
-                let foo = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-                    Utils::open_direct_handle_function(Local::<Function>::deref(&raw const local_foo)),
+                let foo = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(
+                    Utils::open_direct_handle_function(Local::deref(&raw const local_foo)),
                 );
                 // If there is baseline code, check that it's only due to
                 // --always-sparkplug (if this check fails, we'll have to re-think this
@@ -815,7 +803,7 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_flag_value(V8_FLAGS.always_sparkplug),
+                                assertion_result: AssertionResult::from_bool(V8_FLAGS.always_sparkplug),
                                 expected_result: true
                             }
                         );
@@ -831,7 +819,7 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                     200,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -850,7 +838,7 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                 }
                 let code = JSFunction::code(
                     foo.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                    IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 );
                 // We don't produce optimized code when run with --no-turbofan and
                 // --no-maglev.
@@ -862,7 +850,7 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Heap::in_space(
+                            assertion_result: AssertionResult::from_bool_2(Heap::in_space(
                                 Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                                 foo_code.base,
                                 AllocationSpace::CODE_SPACE
@@ -882,7 +870,7 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 209,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -905,14 +893,14 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                 // number of pages so that this test isn't brittle to irrelevant
                 // implementation details.
                 if n == 0 {
-                    initial_num_code_pages = vector::<MemoryRange, allocator<MemoryRange>>::size(pages);
+                    initial_num_code_pages = vector::size(pages);
                 }
-                num_code_pages = vector::<MemoryRange, allocator<MemoryRange>>::size(pages);
+                num_code_pages = vector::size(pages);
                 // Check that the code object was allocation on any of the pages returned
                 // by get_code_pages().
-                let it = find_if_memory_range(
-                    vector::<MemoryRange, allocator<MemoryRange>>::begin_mut(pages),
-                    vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages),
+                let it = find_if::<_, MemoryRange, _>(
+                    vector::begin_mut(pages),
+                    vector::end_mut(pages),
                     move |r: MemoryRange| -> bool {
                         let page_start = r.start as *const u8;
                         let page_end = page_start.add(r.length_in_bytes);
@@ -926,7 +914,7 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                         c"it".as_ptr(),
                         c"pages->end()".as_ptr(),
                         &raw const it,
-                        &vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages),
+                        &vector::end_mut(pages),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -964,17 +952,12 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                 rt::local!(foo_name, [i8; 10]);
                 rt::snprintf(foo_name as *mut i8, rt::len(foo_name), c"foo%d".as_ptr(), rt::va!(n));
                 Object::set(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
+                    Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(
                         this as *const TestWithContext,
                     )))),
                     TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        foo_name as *const i8,
-                    )),
-                    Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                        this as *const TestWithIsolate,
-                    ))),
+                    Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, foo_name as *const i8)),
+                    Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
                 )
                 .check();
             }
@@ -986,22 +969,21 @@ impl CodePagesTestOptimizedCodeWithCodePagesTest {
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate)
                 ))
             );
-            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
+            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         }
         let pages = Isolate::get_code_pages(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let it = find_if_memory_range(
-            vector::<MemoryRange, allocator<MemoryRange>>::begin_mut(pages),
-            vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages),
-            move |r: MemoryRange| r.start == created_page,
-        );
+        let it =
+            find_if::<_, MemoryRange, _>(vector::begin_mut(pages), vector::end_mut(pages), move |r: MemoryRange| {
+                r.start == created_page
+            });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<__wrap_iter<*mut MemoryRange>, __wrap_iter<*mut MemoryRange>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"it".as_ptr(),
                 c"pages->end()".as_ptr(),
                 &raw const it,
-                &vector::<MemoryRange, allocator<MemoryRange>>::end_mut(pages),
+                &vector::end_mut(pages),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1028,7 +1010,7 @@ pub static CODE_PAGES_TEST_OPTIMIZED_CODE_WITH_CODE_PAGES_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_code_pages_test_optimized_code_with_code_pages_test_test_info() {
     *CODE_PAGES_TEST_OPTIMIZED_CODE_WITH_CODE_PAGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizedCodeWithCodePages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 165), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 165), UniquePtrCodePagesTestOptimizedCodeWithCodePagesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodePagesTestOptimizedCodeWithCodePagesTest>, UniquePtrCodePagesTestOptimizedCodeWithCodePagesTest>(TestFactoryImpl::<CodePagesTestOptimizedCodeWithCodePagesTest>::new_code_pages_test_optimized_code_with_code_pages_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizedCodeWithCodePages".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 165), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 165), UniquePtrCodePagesTestOptimizedCodeWithCodePagesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodePagesTestOptimizedCodeWithCodePagesTest>(TestFactoryImpl::<CodePagesTestOptimizedCodeWithCodePagesTest>::new_code_pages_test_optimized_code_with_code_pages_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1060,7 +1042,7 @@ pub static CODE_PAGES_TEST_OPTIMIZED_CODE_WITH_CODE_PAGES_TEST_VTABLE: rt::Const
     rt::VTable<CodePagesTestOptimizedCodeWithCodePagesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodePagesTestOptimizedCodeWithCodePagesTestVtable {
         destroy: CodePagesTestOptimizedCodeWithCodePagesTest::destroy,
         delete: |p0| unsafe {
@@ -1127,9 +1109,9 @@ impl CodePagesTestLargeCodeObjectTest {
         desc.instr_size = instruction_size;
         desc.reloc_size = 0;
         desc.constant_pool_size = 0;
-        desc.unwinding_info = std::ptr::null_mut::<u8>();
+        desc.unwinding_info = ptr::null_mut();
         desc.unwinding_info_size = 0;
-        desc.origin = std::ptr::null_mut::<Assembler>();
+        desc.origin = ptr::null_mut();
         let stale_code_address: usize = {
             let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let foo_code: DirectHandle<Code> = {
@@ -1140,9 +1122,9 @@ impl CodePagesTestLargeCodeObjectTest {
                         CodeKind::FOR_TESTING
                     )
                 );
-                DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+                DirectHandle::from_handle(CodeBuilder::build(t))
             };
-            let foo_istream = DirectHandle::<InstructionStream>::with_object(
+            let foo_istream = DirectHandle::with_object(
                 Code::instruction_stream(foo_code.arrow().arrow().arrow()),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
@@ -1150,7 +1132,7 @@ impl CodePagesTestLargeCodeObjectTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Heap::in_space(
+                        assertion_result: AssertionResult::from_bool_2(Heap::in_space(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             foo_istream.deref().base,
                             AllocationSpace::CODE_LO_SPACE
@@ -1170,7 +1152,7 @@ impl CodePagesTestLargeCodeObjectTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             305,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1191,7 +1173,7 @@ impl CodePagesTestLargeCodeObjectTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(pages_contains_address(
+                            assertion_result: AssertionResult::from_bool_2(pages_contains_address(
                                 pages,
                                 HeapObject::address(foo_istream.arrow().arrow().arrow() as *const HeapObject)
                             )),
@@ -1210,7 +1192,7 @@ impl CodePagesTestLargeCodeObjectTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 310,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1230,7 +1212,7 @@ impl CodePagesTestLargeCodeObjectTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(pages_has_exact_page(
+                            assertion_result: AssertionResult::from_bool_2(pages_has_exact_page(
                                 pages,
                                 HeapObject::address(foo_istream.arrow().arrow().arrow() as *const HeapObject)
                             )),
@@ -1249,7 +1231,7 @@ impl CodePagesTestLargeCodeObjectTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 312,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1275,13 +1257,13 @@ impl CodePagesTestLargeCodeObjectTest {
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate)
                 ))
             );
-            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
+            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Heap::in_space_slow(
+                    assertion_result: AssertionResult::from_bool_2(!Heap::in_space_slow(
                         Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         stale_code_address,
                         AllocationSpace::CODE_LO_SPACE
@@ -1301,7 +1283,7 @@ impl CodePagesTestLargeCodeObjectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         326,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1322,7 +1304,7 @@ impl CodePagesTestLargeCodeObjectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!pages_has_exact_page(pages, stale_code_address)),
+                    assertion_result: AssertionResult::from_bool_2(!pages_has_exact_page(pages, stale_code_address)),
                     expected_result: true
                 }
             );
@@ -1338,7 +1320,7 @@ impl CodePagesTestLargeCodeObjectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         330,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1361,12 +1343,12 @@ pub static CODE_PAGES_TEST_LARGE_CODE_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_code_pages_test_large_code_object_test_test_info() {
     *CODE_PAGES_TEST_LARGE_CODE_OBJECT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LargeCodeObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1384,10 +1366,7 @@ pub unsafe fn start_code_pages_test_large_code_object_test_test_info() {
                 274,
             ),
             UniquePtrCodePagesTestLargeCodeObjectTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodePagesTestLargeCodeObjectTest>,
-                    UniquePtrCodePagesTestLargeCodeObjectTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodePagesTestLargeCodeObjectTest>(
                     TestFactoryImpl::<CodePagesTestLargeCodeObjectTest>::new_code_pages_test_large_code_object_test(),
                 ))
                 .0,
@@ -1424,7 +1403,7 @@ pub static CODE_PAGES_TEST_LARGE_CODE_OBJECT_TEST_VTABLE: rt::Const<(
     rt::VTable<CodePagesTestLargeCodeObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodePagesTestLargeCodeObjectTestVtable {
         destroy: CodePagesTestLargeCodeObjectTest::destroy,
         delete: |p0| unsafe {
@@ -1463,16 +1442,13 @@ impl SignalSender {
         Sampler::construct(this as *mut Sampler, isolate);
         (*this).base.vptr = rt::table!(SIGNAL_SENDER_VTABLE);
         Semaphore::construct(&raw mut (*this).sample_semaphore, 0);
-        (*this).code_pages_copy = AtomicPtr::<*mut MemoryRange>::from_d(std::ptr::null_mut::<MemoryRange>());
+        (*this).code_pages_copy = AtomicPtr::<*mut MemoryRange>::from_value(ptr::null_mut());
     }
 
     /// Called during the signal/thread suspension.
     #[inline]
     pub unsafe fn sample_stack(this: *mut Self, regs: *const RegisterState) {
-        let code_pages_copy = __atomic_base::<*mut MemoryRange, __cxx_atomic_base_impl<*mut MemoryRange>>::load(
-            &raw const (*this).code_pages_copy.base,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        let code_pages_copy = __atomic_base::load(&raw const (*this).code_pages_copy.base, MEMORY_ORDER_SEQ_CST);
         check_not_null!(code_pages_copy, c"(code_pages_copy) != nullptr");
         let num_pages = v8_isolate::Isolate::copy_code_pages((*this).base.isolate, BUF_SIZE, code_pages_copy);
         {
@@ -1509,16 +1485,12 @@ impl SignalSender {
     /// is finished.
     #[inline]
     pub unsafe fn sample_into_vector(this: *mut Self, output_buffer: *mut MemoryRange) {
-        __atomic_base::<*mut MemoryRange, __cxx_atomic_base_impl<*mut MemoryRange>>::store(
-            &raw mut (*this).code_pages_copy.base,
-            output_buffer,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        __atomic_base::store(&raw mut (*this).code_pages_copy.base, output_buffer, MEMORY_ORDER_SEQ_CST);
         Sampler::do_sample(this as *mut Sampler);
         Semaphore::wait(&raw mut (*this).sample_semaphore);
         __atomic_base::<*mut MemoryRange, __cxx_atomic_base_impl<*mut MemoryRange>>::store(
             &raw mut (*this).code_pages_copy.base,
-            std::ptr::null_mut::<MemoryRange>(),
+            ptr::null_mut(),
             MEMORY_ORDER_SEQ_CST,
         );
     }
@@ -1539,7 +1511,7 @@ impl rt::Destroy for SignalSender {
 
 pub static SIGNAL_SENDER_VTABLE: rt::Const<(rt::VTable<SignalSenderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SignalSenderVtable {
         destroy: SignalSender::destroy,
         delete: |p0| unsafe {
@@ -1567,7 +1539,7 @@ impl SamplingThread {
     pub unsafe fn construct(this: *mut Self, signal_sender: *mut SignalSender) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"SamplingThread".as_ptr(), 0));
         (*this).base.vptr = rt::table!(SAMPLING_THREAD_VTABLE);
-        (*this).running = AtomicBool::from_d(true);
+        (*this).running = AtomicBool::from_value(true);
         (*this).signal_sender = signal_sender;
         rt::construct_array(
             &raw mut (*this).code_pages_copy as *mut MemoryRange,
@@ -1584,10 +1556,7 @@ impl SamplingThread {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        while __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
-            &raw const (*this).running.base,
-            MEMORY_ORDER_SEQ_CST,
-        ) {
+        while __atomic_base::load(&raw const (*this).running.base, MEMORY_ORDER_SEQ_CST) {
             Self::trigger_sample(this);
         }
     }
@@ -1631,7 +1600,7 @@ impl SamplingThread {
                 }
             }
         }
-        *ret = vector::<MemoryRange, allocator<MemoryRange>>::with_first_first::<*mut MemoryRange, *mut MemoryRange>(
+        *ret = vector::with_first_first(
             code_pages_copy as *mut MemoryRange,
             (code_pages_copy as *mut MemoryRange).add(num_pages),
         );
@@ -1639,11 +1608,7 @@ impl SamplingThread {
 
     #[inline]
     pub unsafe fn stop(this: *mut Self) {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).running.base,
-            false,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        __atomic_base::store(&raw mut (*this).running.base, false, MEMORY_ORDER_SEQ_CST);
     }
 }
 
@@ -1664,7 +1629,7 @@ impl rt::Destroy for SamplingThread {
 
 pub static SAMPLING_THREAD_VTABLE: rt::Const<(rt::VTable<SamplingThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SamplingThreadVtable {
         destroy: SamplingThread::destroy,
         delete: |p0| unsafe {
@@ -1730,9 +1695,9 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
         desc.instr_size = instruction_size;
         desc.reloc_size = 0;
         desc.constant_pool_size = 0;
-        desc.unwinding_info = std::ptr::null_mut::<u8>();
+        desc.unwinding_info = ptr::null_mut();
         desc.unwinding_info_size = 0;
-        desc.origin = std::ptr::null_mut::<Assembler>();
+        desc.origin = ptr::null_mut();
         rt::object!(signal_sender = SignalSender::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         Sampler::start(signal_sender as *mut Sampler);
         // Take an initial sample.
@@ -1754,9 +1719,9 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                         CodeKind::FOR_TESTING
                     )
                 );
-                DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+                DirectHandle::from_handle(CodeBuilder::build(t))
             };
-            let foo_istream = DirectHandle::<InstructionStream>::with_object(
+            let foo_istream = DirectHandle::with_object(
                 Code::instruction_stream(foo_code.arrow().arrow().arrow()),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
@@ -1764,7 +1729,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Heap::in_space(
+                        assertion_result: AssertionResult::from_bool_2(Heap::in_space(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             foo_istream.deref().base,
                             AllocationSpace::CODE_LO_SPACE
@@ -1784,7 +1749,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             444,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1815,7 +1780,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(pages_contains_address(
+                            assertion_result: AssertionResult::from_bool_2(pages_contains_address(
                                 &raw mut pages,
                                 HeapObject::address(foo_istream.arrow().arrow().arrow() as *const HeapObject)
                             )),
@@ -1834,7 +1799,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 455,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1854,7 +1819,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(pages_has_exact_page(
+                            assertion_result: AssertionResult::from_bool_2(pages_has_exact_page(
                                 &raw mut pages,
                                 HeapObject::address(foo_istream.arrow().arrow().arrow() as *const HeapObject)
                             )),
@@ -1873,7 +1838,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 457,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1901,13 +1866,13 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate)
                 ))
             );
-            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
+            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Heap::in_space_slow(
+                    assertion_result: AssertionResult::from_bool_2(!Heap::in_space_slow(
                         Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         stale_code_address,
                         AllocationSpace::CODE_LO_SPACE
@@ -1927,7 +1892,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         474,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1951,7 +1916,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!pages_has_exact_page(
+                    assertion_result: AssertionResult::from_bool_2(!pages_has_exact_page(
                         &raw mut pages,
                         stale_code_address
                     )),
@@ -1970,7 +1935,7 @@ impl CodePagesTestLargeCodeObjectWithSignalHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                         481,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1994,7 +1959,7 @@ pub static CODE_PAGES_TEST_LARGE_CODE_OBJECT_WITH_SIGNAL_HANDLER_TEST_TEST_INFO:
 
 pub unsafe fn start_code_pages_test_large_code_object_with_signal_handler_test_test_info() {
     *CODE_PAGES_TEST_LARGE_CODE_OBJECT_WITH_SIGNAL_HANDLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeCodeObjectWithSignalHandler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 395), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 395), UniquePtrCodePagesTestLargeCodeObjectWithSignalHandlerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodePagesTestLargeCodeObjectWithSignalHandlerTest>, UniquePtrCodePagesTestLargeCodeObjectWithSignalHandlerTest>(TestFactoryImpl::<CodePagesTestLargeCodeObjectWithSignalHandlerTest>::new_code_pages_test_large_code_object_with_signal_handler_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeCodeObjectWithSignalHandler".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 395), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(), 395), UniquePtrCodePagesTestLargeCodeObjectWithSignalHandlerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodePagesTestLargeCodeObjectWithSignalHandlerTest>(TestFactoryImpl::<CodePagesTestLargeCodeObjectWithSignalHandlerTest>::new_code_pages_test_large_code_object_with_signal_handler_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2027,7 +1992,7 @@ pub static CODE_PAGES_TEST_LARGE_CODE_OBJECT_WITH_SIGNAL_HANDLER_TEST_VTABLE: rt
     rt::VTable<CodePagesTestLargeCodeObjectWithSignalHandlerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodePagesTestLargeCodeObjectWithSignalHandlerTestVtable {
         destroy: CodePagesTestLargeCodeObjectWithSignalHandlerTest::destroy,
         delete: |p0| unsafe {
@@ -2094,9 +2059,9 @@ impl CodePagesTestSortedTest {
         desc.instr_size = instruction_size;
         desc.reloc_size = 0;
         desc.constant_pool_size = 0;
-        desc.unwinding_info = std::ptr::null_mut::<u8>();
+        desc.unwinding_info = ptr::null_mut();
         desc.unwinding_info_size = 0;
-        desc.origin = std::ptr::null_mut::<Assembler>();
+        desc.origin = ptr::null_mut();
         // Take an initial sample.
         let mut initial_pages = rt::room!(vector<MemoryRange, allocator<MemoryRange>>);
         SamplingThread::do_synchronous_sample(
@@ -2104,7 +2069,7 @@ impl CodePagesTestSortedTest {
             TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let _initial_pages = rt::guard(&raw mut initial_pages);
-        let initial_num_pages = vector::<MemoryRange, allocator<MemoryRange>>::size(&raw const initial_pages);
+        let initial_num_pages = vector::size(&raw const initial_pages);
         let compare = |a: MemoryRange, b: MemoryRange| a.start < b.start;
         {
             let _outer_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
@@ -2116,7 +2081,7 @@ impl CodePagesTestSortedTest {
                         CodeKind::FOR_TESTING
                     )
                 );
-                handle::<Tagged<InstructionStream>, InstructionStream>(
+                handle::<InstructionStream, Tagged<InstructionStream>>(
                     Code::instruction_stream(CodeBuilder::build(t).arrow().arrow()),
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )
@@ -2125,7 +2090,7 @@ impl CodePagesTestSortedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Heap::in_space(
+                        assertion_result: AssertionResult::from_bool_2(Heap::in_space(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             code1.deref().base,
                             AllocationSpace::CODE_LO_SPACE
@@ -2145,7 +2110,7 @@ impl CodePagesTestSortedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             526,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2177,7 +2142,7 @@ impl CodePagesTestSortedTest {
                             CodeKind::FOR_TESTING
                         )
                     );
-                    DirectHandle::<InstructionStream>::with_object(
+                    DirectHandle::with_object(
                         Code::instruction_stream(CodeBuilder::build(t).arrow().arrow()),
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )
@@ -2186,7 +2151,7 @@ impl CodePagesTestSortedTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Heap::in_space(
+                            assertion_result: AssertionResult::from_bool_2(Heap::in_space(
                                 Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                                 code2.deref().base,
                                 AllocationSpace::CODE_LO_SPACE
@@ -2206,7 +2171,7 @@ impl CodePagesTestSortedTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 538,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2229,7 +2194,7 @@ impl CodePagesTestSortedTest {
                             CodeKind::FOR_TESTING
                         )
                     );
-                    code3 = handle::<Tagged<InstructionStream>, InstructionStream>(
+                    code3 = handle::<InstructionStream, Tagged<InstructionStream>>(
                         Code::instruction_stream(CodeBuilder::build(t).arrow().arrow()),
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     );
@@ -2238,7 +2203,7 @@ impl CodePagesTestSortedTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Heap::in_space(
+                            assertion_result: AssertionResult::from_bool_2(Heap::in_space(
                                 Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                                 code3.deref().base,
                                 AllocationSpace::CODE_LO_SPACE
@@ -2258,7 +2223,7 @@ impl CodePagesTestSortedTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 544,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2288,7 +2253,7 @@ impl CodePagesTestSortedTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Heap::in_space_slow(
+                            assertion_result: AssertionResult::from_bool_2(Heap::in_space_slow(
                                 Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                                 HeapObject::address(code2.arrow().arrow().arrow() as *const HeapObject),
                                 AllocationSpace::CODE_LO_SPACE
@@ -2308,7 +2273,7 @@ impl CodePagesTestSortedTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 550,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2327,7 +2292,7 @@ impl CodePagesTestSortedTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Heap::in_space_slow(
+                            assertion_result: AssertionResult::from_bool_2(Heap::in_space_slow(
                                 Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                                 HeapObject::address(code3.arrow().arrow() as *const HeapObject),
                                 AllocationSpace::CODE_LO_SPACE
@@ -2347,7 +2312,7 @@ impl CodePagesTestSortedTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 552,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2372,11 +2337,11 @@ impl CodePagesTestSortedTest {
                 if Isolate::requires_code_range(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<usize, usize>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"pages.size()".as_ptr(),
                             c"initial_num_pages".as_ptr(),
-                            &vector::<MemoryRange, allocator<MemoryRange>>::size(&raw const pages),
+                            &vector::size(&raw const pages),
                             &raw const initial_num_pages,
                         );
                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2400,11 +2365,11 @@ impl CodePagesTestSortedTest {
                 } else {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<usize, usize>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"pages.size()".as_ptr(),
                             c"initial_num_pages + 3".as_ptr(),
-                            &vector::<MemoryRange, allocator<MemoryRange>>::size(&raw const pages),
+                            &vector::size(&raw const pages),
                             &initial_num_pages.wrapping_add(3),
                         );
                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2430,9 +2395,9 @@ impl CodePagesTestSortedTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_sorted(
-                                vector::<MemoryRange, allocator<MemoryRange>>::begin_mut(&raw mut pages),
-                                vector::<MemoryRange, allocator<MemoryRange>>::end_mut(&raw mut pages),
+                            assertion_result: AssertionResult::from_bool_2(is_sorted(
+                                vector::begin_mut(&raw mut pages),
+                                vector::end_mut(&raw mut pages),
                                 compare
                             )),
                             expected_result: true
@@ -2450,7 +2415,7 @@ impl CodePagesTestSortedTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                                 563,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2465,13 +2430,13 @@ impl CodePagesTestSortedTest {
                         }
                     }
                 }
-                code3 = HandleScope::close_and_escape::<InstructionStream>(&raw mut scope, code3);
+                code3 = HandleScope::close_and_escape::<_, Tagged<InstructionStream>>(&raw mut scope, code3);
             }
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Heap::in_space_slow(
+                        assertion_result: AssertionResult::from_bool_2(Heap::in_space_slow(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             HeapObject::address(code1.arrow().arrow() as *const HeapObject),
                             AllocationSpace::CODE_LO_SPACE
@@ -2491,7 +2456,7 @@ impl CodePagesTestSortedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             568,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2510,7 +2475,7 @@ impl CodePagesTestSortedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Heap::in_space_slow(
+                        assertion_result: AssertionResult::from_bool_2(Heap::in_space_slow(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             code2_address,
                             AllocationSpace::CODE_LO_SPACE
@@ -2530,7 +2495,7 @@ impl CodePagesTestSortedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             569,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2549,7 +2514,7 @@ impl CodePagesTestSortedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Heap::in_space_slow(
+                        assertion_result: AssertionResult::from_bool_2(Heap::in_space_slow(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             HeapObject::address(code3.arrow().arrow() as *const HeapObject),
                             AllocationSpace::CODE_LO_SPACE
@@ -2569,7 +2534,7 @@ impl CodePagesTestSortedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             571,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2593,13 +2558,13 @@ impl CodePagesTestSortedTest {
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate)
                     ))
                 );
-                TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
+                TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
             }
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Heap::in_space_slow(
+                        assertion_result: AssertionResult::from_bool_2(Heap::in_space_slow(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             HeapObject::address(code1.arrow().arrow() as *const HeapObject),
                             AllocationSpace::CODE_LO_SPACE
@@ -2619,7 +2584,7 @@ impl CodePagesTestSortedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             581,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2638,7 +2603,7 @@ impl CodePagesTestSortedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!Heap::in_space_slow(
+                        assertion_result: AssertionResult::from_bool_2(!Heap::in_space_slow(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             code2_address,
                             AllocationSpace::CODE_LO_SPACE
@@ -2658,7 +2623,7 @@ impl CodePagesTestSortedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             583,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2677,7 +2642,7 @@ impl CodePagesTestSortedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Heap::in_space_slow(
+                        assertion_result: AssertionResult::from_bool_2(Heap::in_space_slow(
                             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             HeapObject::address(code3.arrow().arrow() as *const HeapObject),
                             AllocationSpace::CODE_LO_SPACE
@@ -2697,7 +2662,7 @@ impl CodePagesTestSortedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             585,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2721,11 +2686,11 @@ impl CodePagesTestSortedTest {
             if Isolate::requires_code_range(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"pages.size()".as_ptr(),
                         c"initial_num_pages".as_ptr(),
-                        &vector::<MemoryRange, allocator<MemoryRange>>::size(&raw const pages),
+                        &vector::size(&raw const pages),
                         &raw const initial_num_pages,
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2749,11 +2714,11 @@ impl CodePagesTestSortedTest {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"pages.size()".as_ptr(),
                         c"initial_num_pages + 2".as_ptr(),
-                        &vector::<MemoryRange, allocator<MemoryRange>>::size(&raw const pages),
+                        &vector::size(&raw const pages),
                         &initial_num_pages.wrapping_add(2),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2779,9 +2744,9 @@ impl CodePagesTestSortedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(is_sorted(
-                            vector::<MemoryRange, allocator<MemoryRange>>::begin_mut(&raw mut pages),
-                            vector::<MemoryRange, allocator<MemoryRange>>::end_mut(&raw mut pages),
+                        assertion_result: AssertionResult::from_bool_2(is_sorted(
+                            vector::begin_mut(&raw mut pages),
+                            vector::end_mut(&raw mut pages),
                             compare
                         )),
                         expected_result: true
@@ -2799,7 +2764,7 @@ impl CodePagesTestSortedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/codegen/code-pages-unittest.cc"),
                             594,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2823,12 +2788,12 @@ pub static CODE_PAGES_TEST_SORTED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_code_pages_test_sorted_test_test_info() {
     *CODE_PAGES_TEST_SORTED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Sorted".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2846,12 +2811,10 @@ pub unsafe fn start_code_pages_test_sorted_test_test_info() {
                 486,
             ),
             UniquePtrCodePagesTestSortedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodePagesTestSortedTest>,
-                    UniquePtrCodePagesTestSortedTest,
-                >(
-                    TestFactoryImpl::<CodePagesTestSortedTest>::new_code_pages_test_sorted_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrCodePagesTestSortedTest>(TestFactoryImpl::<
+                    CodePagesTestSortedTest,
+                >::new_code_pages_test_sorted_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2885,7 +2848,7 @@ pub struct CodePagesTestSortedTestVtable {
 pub static CODE_PAGES_TEST_SORTED_TEST_VTABLE: rt::Const<(rt::VTable<CodePagesTestSortedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodePagesTestSortedTestVtable {
             destroy: CodePagesTestSortedTest::destroy,
             delete: |p0| unsafe {

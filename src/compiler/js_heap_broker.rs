@@ -5,8 +5,9 @@
 //
 // From src/compiler/js-heap-broker-inl.h, src/compiler/js-heap-broker.cc, src/compiler/js-heap-broker.h
 
+use std::ptr;
 use crate::instance_types;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::unordered_map;
 use crate::lib::map::{MapMapRefZoneVector, __map_iterator, ne};
 use crate::lib::memory::{default_delete, make_unique, unique_ptr};
@@ -14,8 +15,7 @@ use crate::lib::optional::{NULLOPT, OptionalUnparkedScope, optional};
 use crate::lib::ostream::{ostream, print_str, shl, shl_2, shl_3, shl_4};
 use crate::lib::span::span;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::{CharTraitsI8, string};
-use crate::lib::tree::{TreeIteratorMapRefZoneVector, TreeNodeMapRefZoneVector};
+use crate::lib::string::string;
 use crate::lib::unordered_map::{UnorderedMapPairZoneAllocator, eq_hash_const_iterator};
 use crate::lib::utility::{pair, swap_mut};
 use crate::src::base::flags;
@@ -24,6 +24,7 @@ use crate::src::base::flags::Flags;
 use crate::src::base::hashing::Hasher;
 use crate::src::base::logging::{check, cmp_ne_impl_hash_value_type, unreachable, v8_fatal};
 use crate::src::base::platform::mutex::Mutex;
+use crate::src::builtins::builtins_intl::Deref;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, CallFeedbackContent, ConcurrencyMode, HeapObjectReferenceType, IcCheckType, InlineCacheState,
@@ -34,14 +35,13 @@ use crate::src::compiler::access_info::{AccessInfoFactory, PropertyAccessInfo};
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSourceEqual, FeedbackSourceHash};
 use crate::src::compiler::heap_refs::{
-    AccessMode, AllocationSiteRef, ArrayBoilerplateDescriptionRef, ArrowOperatorHelper, CellRef, Construct,
-    ContextCellRef, ContextRef, DataHandlerRef, DescriptorArrayRef, FeedbackCellRef, FixedArrayRef,
+    AccessMode, AllocationSiteRef, ArrowOperatorHelper, Construct, ContextRef, DataHandlerRef, FixedArrayRef,
     FunctionTemplateInfoRef, HeapNumberRef, HeapObjectRef, InternalizedStringRef, JSArrayRef, JSFunctionData,
-    JSObjectRef, JSReceiverRef, MapRef, NameRef, NativeContextRef, ObjectBoilerplateDescriptionRef, ObjectData,
-    ObjectRef, OptionalArrayBoilerplateDescriptionRef, OptionalCellRef, OptionalContextCellRef,
-    OptionalDescriptorArrayRef, OptionalFeedbackCellRef, OptionalFixedArrayRef, OptionalHeapNumberRef,
-    OptionalHeapObjectRef, OptionalInternalizedStringRef, OptionalJSObjectRef, OptionalJSReceiverRef, OptionalMapRef,
-    OptionalNameRef, OptionalNativeContextRef, OptionalObjectBoilerplateDescriptionRef, OptionalObjectRef, OptionalRef,
+    JSObjectRef, JSReceiverRef, MapRef, NameRef, NativeContextRef, ObjectData, ObjectRef,
+    OptionalArrayBoilerplateDescriptionRef, OptionalCellRef, OptionalContextCellRef, OptionalDescriptorArrayRef,
+    OptionalFeedbackCellRef, OptionalFixedArrayRef, OptionalHeapNumberRef, OptionalHeapObjectRef,
+    OptionalInternalizedStringRef, OptionalJSObjectRef, OptionalJSReceiverRef, OptionalMapRef, OptionalNameRef,
+    OptionalNativeContextRef, OptionalObjectBoilerplateDescriptionRef, OptionalObjectRef, OptionalRef,
     OptionalScopeInfoRef, OptionalSymbolRef, PropertyCellRef, RegExpBoilerplateDescriptionRef, ScopeInfoRef,
     ScriptContextTableRef, StringRef, SymbolRef, WeakHomomorphicFixedArrayRef, eq,
 };
@@ -69,54 +69,33 @@ use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::parked_scope::ParkedMutexGuardIf;
 use crate::src::ic::handler_configuration::LoadHandler;
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::api_callbacks::InterceptorInfo;
 use crate::src::objects::casting::{
     CastTraitsHeapObject, cast, try_cast, try_cast_smi, try_cast_tagged, try_cast_tagged_smi, try_cast_tagged_union,
 };
-use crate::src::objects::cell::Cell;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::contexts::{Context, ContextCell, NativeContext, ScriptContextTable};
-use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
-use crate::src::objects::dictionary::{NameDictionary, NumberDictionary};
+use crate::src::objects::contexts::{Context, NativeContext, ScriptContextTable};
 use crate::src::objects::elements_kind::{ElementsKind, get_initial_fast_elements_kind, is_fast_elements_kind};
-use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{
-    ClosureFeedbackCellArray, FeedbackMetadata, FeedbackNexus, FeedbackSlotKind, FeedbackVector, NexusConfig,
-    is_define_keyed_own_ic_kind, is_define_keyed_own_property_in_literal_kind, is_keyed_has_ic_kind,
-    is_keyed_load_ic_kind, is_keyed_store_ic_kind, is_store_in_array_literal_ic_kind,
+    FeedbackNexus, FeedbackSlotKind, FeedbackVector, NexusConfig, is_define_keyed_own_ic_kind,
+    is_define_keyed_own_property_in_literal_kind, is_keyed_has_ic_kind, is_keyed_load_ic_kind, is_keyed_store_ic_kind,
+    is_store_in_array_literal_ic_kind,
 };
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, WeakArrayList, WeakFixedArray, WeakHomomorphicFixedArray};
-use crate::src::objects::fixed_primitive_array::ByteArray;
-use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
-use crate::src::objects::hash_table::RegisteredSymbolTable;
-use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::fixed_array::WeakHomomorphicFixedArray;
 use crate::src::objects::heap_object::{HeapObject, is_js_function_heap_object, is_property_cell};
-use crate::src::objects::hole::{
-    ArgumentsMarker, BasicBlockCountersMarker, ExceptionHole, HashTableHole, OptimizedOut, PromiseHole,
-    PropertyCellHole, SelfReferenceMarker, StaleRegister, TdzHole, TerminationException, TheHole, UninitializedHole,
-};
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::literal_objects::{
-    ArrayBoilerplateDescription, ObjectBoilerplateDescription, RegExpBoilerplateDescription,
-};
+use crate::src::objects::literal_objects::RegExpBoilerplateDescription;
 use crate::src::objects::map::Map;
 use crate::src::objects::map_updater::MapUpdater;
 use crate::src::objects::megadom_handler::MegaDomHandler;
-use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::{is_heap_object, is_smi_object};
 use crate::src::objects::objects::{Brief, Object};
-use crate::src::objects::oddball::{False, Null, True, Undefined};
-use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
-use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_cell::PropertyCell;
-use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::InternalizedString;
-use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::FunctionTemplateInfo;
@@ -126,10 +105,14 @@ use crate::src::roots::roots::RootIndex;
 use crate::src::utils::address_map::RootIndexMap;
 use crate::src::utils::identity_map::CanonicalHandlesMap;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::wasm::wasm_objects::WasmNull;
 use crate::src::zone::zone::{ConstructWithSlotKind, Zone, ZoneAllocationPolicy};
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::{ZoneMapMapRefZoneVector, ZoneUnorderedMap, ZoneVector};
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::base::thread_id::ThreadId, src::objects::elements_kind::is_typed_array_or_rab_gsab_typed_array_elements_kind,
+    src::objects::feedback_vector::is_load_ic_kind,
+};
 
 macro_rules! trace_broker_missing {
     ($broker:expr, $object:expr) => {
@@ -138,10 +121,40 @@ macro_rules! trace_broker_missing {
                 rt::temp!(t, crate::src::utils::ostreams::StdoutStream);
                 rt::temp!(t_2, crate::lib::string::string);
                 crate::src::utils::ostreams::StdoutStream::construct(t.p());
-                crate::lib::ostream::ostream::shl(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 2>(crate::lib::ostream::shl_2::<crate::src::utils::ostreams::StdoutStream, i32>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 2>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 36>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 3>(crate::lib::ostream::shl_3::<crate::src::utils::ostreams::StdoutStream, *const crate::src::objects::objects::Brief>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 16>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 9>(crate::src::copies::lib::ostream::shl_string_2(t.live(), {
-                                                            crate::src::compiler::js_heap_broker::JSHeapBroker::trace(t_2.p(), $broker);
-                                                            t_2.live()
-                }), rt::literal(b"Missing \0")), rt::literal(b"ObjectData for \0")), &crate::src::objects::objects::Brief::new::<{ crate::src::common::globals::HeapObjectReferenceType::STRONG as i32 }>($object.base.base)), rt::literal(b" (\0")), rt::literal(b"../../src/compiler/js-heap-broker.h\0")), rt::literal(b":\0")), 639), rt::literal(b")\0")) as *mut crate::lib::ostream::ostream, Some(crate::src::copies::lib::ostream::endl));
+                crate::lib::ostream::ostream::shl(
+                    crate::lib::ostream::shl(
+                        crate::lib::ostream::shl_2(
+                            crate::lib::ostream::shl(
+                                crate::lib::ostream::shl(
+                                    crate::lib::ostream::shl(
+                                        crate::lib::ostream::shl_3::<_, *const crate::src::objects::objects::Brief>(
+                                            crate::lib::ostream::shl(
+                                                crate::lib::ostream::shl(
+                                                    crate::src::copies::lib::ostream::shl_string_2(t.live(), {
+                                                        crate::src::compiler::js_heap_broker::JSHeapBroker::trace(
+                                                            t_2.p(),
+                                                            $broker,
+                                                        );
+                                                        t_2.live()
+                                                    }),
+                                                    rt::literal(b"Missing \0"),
+                                                ),
+                                                rt::literal(b"ObjectData for \0"),
+                                            ),
+                                            &crate::src::objects::objects::Brief::new($object.base),
+                                        ),
+                                        rt::literal(b" (\0"),
+                                    ),
+                                    rt::literal(b"../../src/compiler/js-heap-broker.h\0"),
+                                ),
+                                rt::literal(b":\0"),
+                            ),
+                            639,
+                        ),
+                        rt::literal(b")\0"),
+                    ) as *mut crate::lib::ostream::ostream,
+                    Some(crate::src::copies::lib::ostream::endl),
+                );
             }
         }
     };
@@ -155,10 +168,40 @@ macro_rules! trace_broker_missing_2 {
                 rt::temp!(t, crate::src::utils::ostreams::StdoutStream);
                 rt::temp!(t_2, crate::lib::string::string);
                 crate::src::utils::ostreams::StdoutStream::construct(t.p());
-                crate::lib::ostream::ostream::shl(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 2>(crate::lib::ostream::shl_2::<crate::src::utils::ostreams::StdoutStream, i32>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 2>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 36>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 3>(crate::lib::ostream::shl_3::<crate::src::utils::ostreams::StdoutStream, *const crate::src::objects::objects::Brief>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 16>(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 9>(crate::src::copies::lib::ostream::shl_string_2(t.live(), {
-                                                            crate::src::compiler::js_heap_broker::JSHeapBroker::trace(t_2.p(), $broker);
-                                                            t_2.live()
-                }), rt::literal(b"Missing \0")), rt::literal(b"ObjectData for \0")), &crate::src::objects::objects::Brief::new::<{ crate::src::common::globals::HeapObjectReferenceType::STRONG as i32 }>($object.base)), rt::literal(b" (\0")), rt::literal(b"../../src/compiler/js-heap-broker.h\0")), rt::literal(b":\0")), 639), rt::literal(b")\0")) as *mut crate::lib::ostream::ostream, Some(crate::src::copies::lib::ostream::endl));
+                crate::lib::ostream::ostream::shl(
+                    crate::lib::ostream::shl(
+                        crate::lib::ostream::shl_2(
+                            crate::lib::ostream::shl(
+                                crate::lib::ostream::shl(
+                                    crate::lib::ostream::shl(
+                                        crate::lib::ostream::shl_3::<_, *const crate::src::objects::objects::Brief>(
+                                            crate::lib::ostream::shl(
+                                                crate::lib::ostream::shl(
+                                                    crate::src::copies::lib::ostream::shl_string_2(t.live(), {
+                                                        crate::src::compiler::js_heap_broker::JSHeapBroker::trace(
+                                                            t_2.p(),
+                                                            $broker,
+                                                        );
+                                                        t_2.live()
+                                                    }),
+                                                    rt::literal(b"Missing \0"),
+                                                ),
+                                                rt::literal(b"ObjectData for \0"),
+                                            ),
+                                            &crate::src::objects::objects::Brief::new($object.base.base),
+                                        ),
+                                        rt::literal(b" (\0"),
+                                    ),
+                                    rt::literal(b"../../src/compiler/js-heap-broker.h\0"),
+                                ),
+                                rt::literal(b":\0"),
+                            ),
+                            639,
+                        ),
+                        rt::literal(b")\0"),
+                    ) as *mut crate::lib::ostream::ostream,
+                    Some(crate::src::copies::lib::ostream::endl),
+                );
             }
         }
     };
@@ -183,14 +226,12 @@ pub struct PropertyAccessTargetHash {
 impl PropertyAccessTargetHash {
     #[inline]
     pub unsafe fn call(self, pair: *const PropertyAccessTarget) -> usize {
-        Hasher::combine_usize::<usize, AccessMode>(
+        Hasher::combine_usize_access_mode(
             MapRef::object(&raw const (*pair).map).base.address(),
             &NameRef::object(&raw const (*pair).name).base.address(),
             &raw const (*pair).mode,
             &if (*pair).handler.has_value() {
-                ObjectRef::object(ArrowOperatorHelper::<ObjectRef>::arrow(&mut (*pair).handler.arrow_object_ref()))
-                    .base
-                    .address()
+                ObjectRef::object(ArrowOperatorHelper::arrow(&mut (*pair).handler.arrow_object_ref())).base.address()
             } else {
                 0
             },
@@ -210,7 +251,7 @@ impl PropertyAccessTargetEqual {
         ObjectRef::equals(&raw const (*lhs).map.base.base, (*rhs).map.base.base)
             && ObjectRef::equals(&raw const (*lhs).name.base.base, (*rhs).name.base.base)
             && (*lhs).mode == (*rhs).mode
-            && eq::<ObjectRef>((*lhs).handler, (*rhs).handler)
+            && eq((*lhs).handler, (*rhs).handler)
     }
 }
 
@@ -225,7 +266,7 @@ pub const ASSUME_MEMORY_FENCE: GetOrCreateDataFlag = 1 << 1;
 
 #[inline]
 pub unsafe fn bitor(lhs: GetOrCreateDataFlag, rhs: GetOrCreateDataFlag) -> Flags<u32, u32, u32> {
-    flags::bitor::<GetOrCreateDataFlag, u32>(Flags::<u32, u32, u32>::from_flag(lhs), rhs)
+    flags::bitor(Flags::from_flag(lhs), rhs)
 }
 
 #[repr(C)]
@@ -1324,7 +1365,9 @@ pub struct RecursiveMutexGuardIfNeeded {
 impl RecursiveMutexGuardIfNeeded {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!(*(*this).mutex_depth_address >= 1);
         *(*this).mutex_depth_address = (*(*this).mutex_depth_address).wrapping_sub(1);
+        rt::dcheck!((*this).initial_mutex_depth == *(*this).mutex_depth_address);
         ParkedMutexGuardIf::destroy(&raw mut (*this).mutex_guard);
     }
 }
@@ -1360,7 +1403,7 @@ impl JSHeapBroker {
             this,
             isolate,
             broker_zone,
-            V8_FLAGS.trace_heap_broker.to_bool(),
+            V8_FLAGS.trace_heap_broker.to_value(),
             CodeKind::TURBOFAN_JS,
         );
     }
@@ -1406,7 +1449,7 @@ impl JSHeapBroker {
     where
         CompilationInfoT: DetachCanonicalHandles,
     {
-        Self::set_canonical_handles(this, std::ptr::null_mut::<CanonicalHandlesMap>());
+        Self::set_canonical_handles(this, ptr::null_mut());
         {
             rt::scoped!(unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>, canonical_handles = <CompilationInfoT as DetachCanonicalHandles>::detach_canonical_handles(info));
             if canonical_handles.to_bool() {
@@ -1416,7 +1459,7 @@ impl JSHeapBroker {
     }
 
     #[inline]
-    pub unsafe fn get_or_create_data<T: Copy, T_2: Copy>(
+    pub unsafe fn get_or_create_data<T_2: Copy, T: Copy>(
         this: *mut Self,
         object: T,
         flags: Flags<u32, u32, u32>,
@@ -1426,15 +1469,13 @@ impl JSHeapBroker {
     {
         Self::get_or_create_data_object_2(
             this,
-            Handle::<Object>::from_handle::<T_2>(
-                <Self as CanonicalPersistentHandle<T, T_2>>::canonical_persistent_handle(this, object),
-            ),
+            Handle::from_handle(<Self as CanonicalPersistentHandle<T, T_2>>::canonical_persistent_handle(this, object)),
             flags,
         )
     }
 
     #[inline]
-    pub unsafe fn try_get_or_create_data<T: Copy, T_2: Copy>(
+    pub unsafe fn try_get_or_create_data<T_2: Copy, T: Copy>(
         this: *mut Self,
         object: T,
         flags: Flags<u32, u32, u32>,
@@ -1444,9 +1485,7 @@ impl JSHeapBroker {
     {
         Self::try_get_or_create_data_object_2(
             this,
-            Handle::<Object>::from_handle::<T_2>(
-                <Self as CanonicalPersistentHandle<T, T_2>>::canonical_persistent_handle(this, object),
-            ),
+            Handle::from_handle(<Self as CanonicalPersistentHandle<T, T_2>>::canonical_persistent_handle(this, object)),
             flags,
         )
     }
@@ -1460,11 +1499,9 @@ impl JSHeapBroker {
     /// just use the regular handle creation.
     #[inline]
     pub unsafe fn canonical_persistent_handle<T: Copy>(this: *mut Self, object: Tagged<T>) -> Handle<T> {
+        // DCHECK_NOT_NULL(canonical_handles);
         let mut heap_object = TaggedHeapObject::new();
-        if try_cast_tagged::<T, TaggedHeapObject, TaggedHeapObject, HeapObject, CastTraitsHeapObject, ()>(
-            object,
-            &raw mut heap_object,
-        ) {
+        if try_cast_tagged::<HeapObject, _, _, _, CastTraitsHeapObject, _>(object, &raw mut heap_object) {
             let mut root_index = RootIndex::UndefinedValue;
             // The root index map only contains immortal, immutable objects; it never
             // contains any instances of type JSObject, since JSObjects must exist
@@ -1484,12 +1521,10 @@ impl JSHeapBroker {
         }
         // Allocate new PersistentHandle if one wasn't created before.
         if !Self::local_isolate(this).is_null() {
-            *find_result.entry = LocalHeap::new_persistent_handle::<Tagged<T>, T>(
-                LocalIsolate::heap_mut(Self::local_isolate(this)),
-                object,
-            )
-            .base
-            .location();
+            *find_result.entry =
+                LocalHeap::new_persistent_handle::<T, _>(LocalIsolate::heap_mut(Self::local_isolate(this)), object)
+                    .base
+                    .location();
         } else {
             *find_result.entry =
                 Self::allocate_persistent_handle(this, TaggedObject::from_tagged_impl(object.base.base));
@@ -1499,11 +1534,9 @@ impl JSHeapBroker {
 
     #[inline]
     pub unsafe fn canonical_persistent_handle_union<T: Copy>(this: *mut Self, object: TaggedUnion<T>) -> Handle<T> {
+        // DCHECK_NOT_NULL(canonical_handles);
         let mut heap_object = TaggedHeapObject::new();
-        if try_cast_tagged_union::<T, TaggedHeapObject, TaggedHeapObject, HeapObject, CastTraitsHeapObject, ()>(
-            object,
-            &raw mut heap_object,
-        ) {
+        if try_cast_tagged_union::<HeapObject, _, _, _, CastTraitsHeapObject, _>(object, &raw mut heap_object) {
             let mut root_index = RootIndex::UndefinedValue;
             // The root index map only contains immortal, immutable objects; it never
             // contains any instances of type JSObject, since JSObjects must exist
@@ -1523,12 +1556,10 @@ impl JSHeapBroker {
         }
         // Allocate new PersistentHandle if one wasn't created before.
         if !Self::local_isolate(this).is_null() {
-            *find_result.entry = LocalHeap::new_persistent_handle::<TaggedUnion<T>, T>(
-                LocalIsolate::heap_mut(Self::local_isolate(this)),
-                object,
-            )
-            .base
-            .location();
+            *find_result.entry =
+                LocalHeap::new_persistent_handle::<T, _>(LocalIsolate::heap_mut(Self::local_isolate(this)), object)
+                    .base
+                    .location();
         } else {
             *find_result.entry =
                 Self::allocate_persistent_handle(this, TaggedObject::from_tagged_impl(object.base.base));
@@ -1541,11 +1572,9 @@ impl JSHeapBroker {
         this: *mut Self,
         object: TaggedUnion<T, TaggedObject>,
     ) -> Handle<T> {
+        // DCHECK_NOT_NULL(canonical_handles);
         let mut heap_object = TaggedHeapObject::new();
-        if try_cast_tagged_union::<T, TaggedObject, TaggedHeapObject, HeapObject, CastTraitsHeapObject, ()>(
-            object,
-            &raw mut heap_object,
-        ) {
+        if try_cast_tagged_union::<HeapObject, _, _, _, CastTraitsHeapObject, _>(object, &raw mut heap_object) {
             let mut root_index = RootIndex::UndefinedValue;
             // The root index map only contains immortal, immutable objects; it never
             // contains any instances of type JSObject, since JSObjects must exist
@@ -1562,12 +1591,10 @@ impl JSHeapBroker {
         }
         // Allocate new PersistentHandle if one wasn't created before.
         if !Self::local_isolate(this).is_null() {
-            *find_result.entry = LocalHeap::new_persistent_handle::<TaggedUnion<T, TaggedObject>, T>(
-                LocalIsolate::heap_mut(Self::local_isolate(this)),
-                object,
-            )
-            .base
-            .location();
+            *find_result.entry =
+                LocalHeap::new_persistent_handle(LocalIsolate::heap_mut(Self::local_isolate(this)), object)
+                    .base
+                    .location();
         } else {
             *find_result.entry = Self::allocate_persistent_handle(this, object.base);
         }
@@ -1575,12 +1602,19 @@ impl JSHeapBroker {
     }
 
     #[inline]
-    pub unsafe fn canonical_persistent_handle_handle<T: Copy>(this: *mut Self, object: Handle<T>) -> Handle<T> {
+    pub unsafe fn canonical_persistent_handle_handle<T: Copy, U: Copy>(this: *mut Self, object: Handle<T>) -> Handle<T>
+    where
+        Self: CanonicalPersistentHandle<U, T>,
+        Handle<T>: Deref<U>,
+    {
         if object.base.is_null() {
             // Can't deref a null handle.
             return object;
         }
-        Self::canonical_persistent_handle::<T>(this, object.deref())
+        <Self as CanonicalPersistentHandle<U, T>>::canonical_persistent_handle(
+            this,
+            <Handle<T> as Deref<U>>::deref(object),
+        )
     }
 
     #[inline]
@@ -1626,11 +1660,9 @@ impl JSHeapBroker {
         this: *mut Self,
         object: Tagged<FieldType, TaggedObject>,
     ) -> Handle<FieldType> {
+        // DCHECK_NOT_NULL(canonical_handles);
         let mut heap_object = TaggedHeapObject::new();
-        if try_cast_tagged::<FieldType, TaggedObject, TaggedHeapObject, HeapObject, CastTraitsHeapObject, ()>(
-            object,
-            &raw mut heap_object,
-        ) {
+        if try_cast_tagged::<HeapObject, _, _, _, CastTraitsHeapObject, _>(object, &raw mut heap_object) {
             let mut root_index = RootIndex::UndefinedValue;
             // The root index map only contains immortal, immutable objects; it never
             // contains any instances of type JSObject, since JSObjects must exist
@@ -1647,12 +1679,10 @@ impl JSHeapBroker {
         }
         // Allocate new PersistentHandle if one wasn't created before.
         if !Self::local_isolate(this).is_null() {
-            *find_result.entry = LocalHeap::new_persistent_handle::<Tagged<FieldType, TaggedObject>, FieldType>(
-                LocalIsolate::heap_mut(Self::local_isolate(this)),
-                object,
-            )
-            .base
-            .location();
+            *find_result.entry =
+                LocalHeap::new_persistent_handle(LocalIsolate::heap_mut(Self::local_isolate(this)), object)
+                    .base
+                    .location();
         } else {
             *find_result.entry = Self::allocate_persistent_handle(this, object.base);
         }
@@ -1664,11 +1694,9 @@ impl JSHeapBroker {
         this: *mut Self,
         object: TaggedHeapObject,
     ) -> Handle<HeapObject> {
+        // DCHECK_NOT_NULL(canonical_handles);
         let mut heap_object = TaggedHeapObject::new();
-        if try_cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject, (), (), (), (), (), (), false>(
-            object,
-            &raw mut heap_object,
-        ) {
+        if try_cast::<HeapObject, HeapObject, _, _, _, _, _, _, _, _, _>(object, &raw mut heap_object) {
             let mut root_index = RootIndex::UndefinedValue;
             // The root index map only contains immortal, immutable objects; it never
             // contains any instances of type JSObject, since JSObjects must exist
@@ -1688,12 +1716,10 @@ impl JSHeapBroker {
         }
         // Allocate new PersistentHandle if one wasn't created before.
         if !Self::local_isolate(this).is_null() {
-            *find_result.entry = LocalHeap::new_persistent_handle::<TaggedHeapObject, HeapObject>(
-                LocalIsolate::heap_mut(Self::local_isolate(this)),
-                object,
-            )
-            .base
-            .location();
+            *find_result.entry =
+                LocalHeap::new_persistent_handle(LocalIsolate::heap_mut(Self::local_isolate(this)), object)
+                    .base
+                    .location();
         } else {
             *find_result.entry = Self::allocate_persistent_handle(this, TaggedObject::from_tagged_impl(object.base));
         }
@@ -1702,11 +1728,9 @@ impl JSHeapBroker {
 
     #[inline]
     pub unsafe fn canonical_persistent_handle_object(this: *mut Self, object: TaggedObject) -> Handle<Object> {
+        // DCHECK_NOT_NULL(canonical_handles);
         let mut heap_object = TaggedHeapObject::new();
-        if try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(
-            object,
-            &raw mut heap_object,
-        ) {
+        if try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(object, &raw mut heap_object) {
             let mut root_index = RootIndex::UndefinedValue;
             // The root index map only contains immortal, immutable objects; it never
             // contains any instances of type JSObject, since JSObjects must exist
@@ -1723,12 +1747,10 @@ impl JSHeapBroker {
         }
         // Allocate new PersistentHandle if one wasn't created before.
         if !Self::local_isolate(this).is_null() {
-            *find_result.entry = LocalHeap::new_persistent_handle::<TaggedObject, Object>(
-                LocalIsolate::heap_mut(Self::local_isolate(this)),
-                object,
-            )
-            .base
-            .location();
+            *find_result.entry =
+                LocalHeap::new_persistent_handle(LocalIsolate::heap_mut(Self::local_isolate(this)), object)
+                    .base
+                    .location();
         } else {
             *find_result.entry = Self::allocate_persistent_handle(this, object);
         }
@@ -1737,8 +1759,9 @@ impl JSHeapBroker {
 
     #[inline]
     pub unsafe fn canonical_persistent_handle_smi(this: *mut Self, object: TaggedSmi) -> Handle<Smi> {
+        // DCHECK_NOT_NULL(canonical_handles);
         let mut heap_object = TaggedHeapObject::new();
-        if try_cast_smi::<TaggedHeapObject, HeapObject, CastTraitsHeapObject, ()>(object, &raw mut heap_object) {
+        if try_cast_smi::<HeapObject, _, CastTraitsHeapObject, _>(object, &raw mut heap_object) {
             let mut root_index = RootIndex::UndefinedValue;
             // The root index map only contains immortal, immutable objects; it never
             // contains any instances of type JSObject, since JSObjects must exist
@@ -1758,37 +1781,14 @@ impl JSHeapBroker {
         }
         // Allocate new PersistentHandle if one wasn't created before.
         if !Self::local_isolate(this).is_null() {
-            *find_result.entry = LocalHeap::new_persistent_handle::<TaggedSmi, Smi>(
-                LocalIsolate::heap_mut(Self::local_isolate(this)),
-                object,
-            )
-            .base
-            .location();
+            *find_result.entry =
+                LocalHeap::new_persistent_handle(LocalIsolate::heap_mut(Self::local_isolate(this)), object)
+                    .base
+                    .location();
         } else {
             *find_result.entry = Self::allocate_persistent_handle(this, TaggedObject::from_tagged_impl(object.base));
         }
         Handle::with_location(*find_result.entry)
-    }
-
-    #[inline]
-    pub unsafe fn canonical_persistent_handle_handle_heap_object(
-        this: *mut Self,
-        object: Handle<HeapObject>,
-    ) -> Handle<HeapObject> {
-        if object.base.is_null() {
-            // Can't deref a null handle.
-            return object;
-        }
-        Self::canonical_persistent_handle_heap_object(this, object.deref_heap_object())
-    }
-
-    #[inline]
-    pub unsafe fn canonical_persistent_handle_handle_object(this: *mut Self, object: Handle<Object>) -> Handle<Object> {
-        if object.base.is_null() {
-            // Can't deref a null handle.
-            return object;
-        }
-        Self::canonical_persistent_handle_object(this, object.deref_object())
     }
 }
 
@@ -1809,10 +1809,13 @@ impl BoilerplateMigrationGuardIfNeeded {
 impl JSHeapBroker {
     #[inline]
     pub unsafe fn set_dependencies(this: *mut Self, dependencies: *mut CompilationDependencies) {
+        rt::dcheck!(!dependencies.is_null());
+        rt::dcheck!((*this).dependencies.is_null());
         (*this).dependencies = dependencies;
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(dependencies);
     pub unsafe fn dependencies(this: *const Self) -> *mut CompilationDependencies { (*this).dependencies }
 
     #[inline]
@@ -1847,6 +1850,7 @@ impl<T: Copy> CanonicalPersistentHandle<Tagged<T>, T> for JSHeapBroker {
 }
 
 rt::forward!(JSHeapBroker as CanonicalPersistentHandle<TaggedHeapObject, HeapObject>: canonical_persistent_handle(this: *mut Self, object: TaggedHeapObject) -> Handle<HeapObject> = Self::canonical_persistent_handle_heap_object);
+rt::forward!(JSHeapBroker as CanonicalPersistentHandle<TaggedObject, Object>: canonical_persistent_handle(this: *mut Self, object: TaggedObject) -> Handle<Object> = Self::canonical_persistent_handle_object);
 rt::forward!(JSHeapBroker as CanonicalPersistentHandle<TaggedSmi, Smi>: canonical_persistent_handle(this: *mut Self, object: TaggedSmi) -> Handle<Smi> = Self::canonical_persistent_handle_smi);
 
 impl<T: Copy> CanonicalPersistentHandle<TaggedUnion<T>, T> for JSHeapBroker {
@@ -1894,16 +1898,16 @@ impl TraceScope {
     #[inline]
     pub unsafe fn with_subject(broker: *mut JSHeapBroker, subject: *mut rt::c_void, label: *const i8) -> Self {
         let this = Self { broker };
-        if JSHeapBroker::tracing_enabled(this.broker) && V8_FLAGS.trace_heap_broker_verbose.to_bool() {
+        if JSHeapBroker::tracing_enabled(this.broker) && V8_FLAGS.trace_heap_broker_verbose.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, i8, CharTraitsI8>(
+                shl_4(
                     shl_void(
-                        shl::<StdoutStream, 5>(
-                            shl_4::<StdoutStream, *const i8, CharTraitsI8>(
-                                shl::<StdoutStream, 9>(
+                        shl(
+                            shl_4(
+                                shl(
                                     shl_string_2(t.live(), {
                                         JSHeapBroker::trace(t_2.p(), this.broker);
                                         t_2.live()
@@ -1956,7 +1960,7 @@ impl UnparkedScopeIfNeeded {
         if !broker.is_null() && extra_condition {
             let local_isolate = JSHeapBroker::local_isolate(broker);
             if !local_isolate.is_null() && LocalHeap::is_parked(LocalIsolate::heap_mut(local_isolate)) {
-                OptionalUnparkedScope::emplace::<LocalHeap>(
+                OptionalUnparkedScope::emplace_with_arg(
                     &raw mut (*this).unparked_scope,
                     &mut LocalIsolate::heap_mut(local_isolate),
                 );
@@ -1972,7 +1976,7 @@ impl UnparkedScopeIfNeeded {
     ) {
         (*this).unparked_scope = OptionalUnparkedScope::new();
         if extra_condition && !local_isolate.is_null() && LocalHeap::is_parked(LocalIsolate::heap_mut(local_isolate)) {
-            OptionalUnparkedScope::emplace::<LocalHeap>(
+            OptionalUnparkedScope::emplace_with_arg(
                 &raw mut (*this).unparked_scope,
                 &mut LocalIsolate::heap_mut(local_isolate),
             );
@@ -1997,9 +2001,7 @@ impl JSHeapBrokerScopeForTesting {
     pub unsafe fn with_isolate(broker: *mut JSHeapBroker, isolate: *mut Isolate, zone: *mut Zone) -> Self {
         Self::new(
             broker,
-            make_unique::<CanonicalHandlesMap, unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>>(
-                CanonicalHandlesMap::new(Isolate::heap_mut(isolate), ZoneAllocationPolicy::with_zone(zone)),
-            ),
+            make_unique(CanonicalHandlesMap::new(Isolate::heap_mut(isolate), ZoneAllocationPolicy::with_zone(zone))),
         )
     }
 
@@ -2009,22 +2011,15 @@ impl JSHeapBrokerScopeForTesting {
         mut canonical_handles: unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>,
     ) -> Self {
         let _canonical_handles = rt::guard(&raw mut canonical_handles);
-        let this = Self {
-            canonical_handles: unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::new_move(
-                &raw mut canonical_handles,
-            ),
-            broker,
-        };
+        let this = Self { canonical_handles: unique_ptr::new_move(&raw mut canonical_handles), broker };
         JSHeapBroker::set_canonical_handles(this.broker, this.canonical_handles.get());
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        JSHeapBroker::set_canonical_handles((*this).broker, std::ptr::null_mut::<CanonicalHandlesMap>());
-        unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::destroy::<(), (), ()>(
-            &raw mut (*this).canonical_handles,
-        );
+        JSHeapBroker::set_canonical_handles((*this).broker, ptr::null_mut());
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).canonical_handles);
     }
 }
 
@@ -2070,11 +2065,48 @@ where
     OptionalRef<U>: New<U>,
     U: Construct,
 {
-    let data = JSHeapBroker::try_get_or_create_data::<Tagged<T>, T>(broker, object, flags);
+    let data = JSHeapBroker::try_get_or_create_data::<T, _>(broker, object, flags);
     if data.is_null() {
-        trace_broker_missing!(broker, object);
+        if JSHeapBroker::tracing_enabled(broker) {
+            {
+                rt::temp!(t, StdoutStream);
+                rt::temp!(t_2, string);
+                StdoutStream::construct(t.p());
+                ostream::shl(
+                    shl(
+                        shl_2::<_, i32>(
+                            shl(
+                                shl(
+                                    shl(
+                                        shl_3::<_, *const Brief>(
+                                            shl(
+                                                shl(
+                                                    shl_string_2(t.live(), {
+                                                        JSHeapBroker::trace(t_2.p(), broker);
+                                                        t_2.live()
+                                                    }),
+                                                    rt::literal(b"Missing \0"),
+                                                ),
+                                                rt::literal(b"ObjectData for \0"),
+                                            ),
+                                            &Brief::new(object.base.base),
+                                        ),
+                                        rt::literal(b" (\0"),
+                                    ),
+                                    rt::literal(b"../../src/compiler/js-heap-broker.h\0"),
+                                ),
+                                rt::literal(b":\0"),
+                            ),
+                            639,
+                        ),
+                        rt::literal(b")\0"),
+                    ) as *mut ostream,
+                    Some(endl),
+                );
+            }
+        }
     }
-    try_make_ref_from_data::<U>(broker, data)
+    try_make_ref_from_data(broker, data)
 }
 
 pub unsafe fn try_make_ref_heap_object(
@@ -2082,11 +2114,11 @@ pub unsafe fn try_make_ref_heap_object(
     object: TaggedHeapObject,
     flags: Flags<u32, u32, u32>,
 ) -> OptionalHeapObjectRef {
-    let data = JSHeapBroker::try_get_or_create_data::<TaggedHeapObject, HeapObject>(broker, object, flags);
+    let data = JSHeapBroker::try_get_or_create_data::<HeapObject, _>(broker, object, flags);
     if data.is_null() {
-        trace_broker_missing_2!(broker, object);
+        trace_broker_missing!(broker, object);
     }
-    try_make_ref_from_data::<HeapObjectRef>(broker, data)
+    try_make_ref_from_data(broker, data)
 }
 
 pub unsafe fn try_make_ref_object(
@@ -2096,7 +2128,7 @@ pub unsafe fn try_make_ref_object(
 ) -> OptionalObjectRef {
     let data = JSHeapBroker::try_get_or_create_data_object(broker, object, flags);
     if data.is_null() {
-        trace_broker_missing_2!(broker, object);
+        trace_broker_missing!(broker, object);
     }
     try_make_ref_from_data_2(broker, data)
 }
@@ -2106,9 +2138,9 @@ pub unsafe fn try_make_ref_smi(
     object: TaggedSmi,
     flags: Flags<u32, u32, u32>,
 ) -> OptionalObjectRef {
-    let data = JSHeapBroker::try_get_or_create_data::<TaggedSmi, Smi>(broker, object, flags);
+    let data = JSHeapBroker::try_get_or_create_data::<Smi, _>(broker, object, flags);
     if data.is_null() {
-        trace_broker_missing_2!(broker, object);
+        trace_broker_missing!(broker, object);
     }
     try_make_ref_from_data_2(broker, data)
 }
@@ -2118,11 +2150,11 @@ pub unsafe fn try_make_ref_js_callable(
     object: TaggedUnion<JSCallable>,
     flags: Flags<u32, u32, u32>,
 ) -> OptionalJSReceiverRef {
-    let data = JSHeapBroker::try_get_or_create_data::<TaggedUnion<JSCallable>, JSCallable>(broker, object, flags);
+    let data = JSHeapBroker::try_get_or_create_data::<JSCallable, _>(broker, object, flags);
     if data.is_null() {
-        trace_broker_missing!(broker, object);
+        trace_broker_missing_2!(broker, object);
     }
-    try_make_ref_from_data::<JSReceiverRef>(broker, data)
+    try_make_ref_from_data(broker, data)
 }
 
 pub unsafe fn try_make_ref_union_2<T: Copy>(
@@ -2130,9 +2162,9 @@ pub unsafe fn try_make_ref_union_2<T: Copy>(
     object: TaggedUnion<T>,
     flags: Flags<u32, u32, u32>,
 ) -> OptionalObjectRef {
-    let data = JSHeapBroker::try_get_or_create_data::<TaggedUnion<T>, T>(broker, object, flags);
+    let data = JSHeapBroker::try_get_or_create_data::<T, _>(broker, object, flags);
     if data.is_null() {
-        trace_broker_missing!(broker, object);
+        trace_broker_missing_2!(broker, object);
     }
     try_make_ref_from_data_2(broker, data)
 }
@@ -2142,9 +2174,9 @@ pub unsafe fn try_make_ref_union<T: Copy>(
     object: TaggedUnion<T, TaggedObject>,
     flags: Flags<u32, u32, u32>,
 ) -> OptionalObjectRef {
-    let data = JSHeapBroker::try_get_or_create_data::<TaggedUnion<T, TaggedObject>, T>(broker, object, flags);
+    let data = JSHeapBroker::try_get_or_create_data::<T, _>(broker, object, flags);
     if data.is_null() {
-        trace_broker_missing!(broker, object);
+        trace_broker_missing_2!(broker, object);
     }
     try_make_ref_from_data_2(broker, data)
 }
@@ -2192,22 +2224,23 @@ where
     OptionalRef<U>: New<U>,
     U: Construct,
 {
-    let data = JSHeapBroker::try_get_or_create_data_object_2(broker, Handle::<Object>::from_handle::<T>(object), flags);
+    let data = JSHeapBroker::try_get_or_create_data_object_2(broker, Handle::from_handle(object), flags);
     if data.is_null() {
+        // DCHECK_EQ(flags & CRASH_ON_ERROR, 0);
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl::<StdoutStream, 2>(
-                        shl_2::<StdoutStream, i32>(
-                            shl::<StdoutStream, 2>(
-                                shl::<StdoutStream, 36>(
-                                    shl::<StdoutStream, 3>(
-                                        shl_3::<StdoutStream, *const Brief>(
-                                            shl::<StdoutStream, 16>(
-                                                shl::<StdoutStream, 9>(
+                    shl(
+                        shl_2::<_, i32>(
+                            shl(
+                                shl(
+                                    shl(
+                                        shl_3::<_, *const Brief>(
+                                            shl(
+                                                shl(
                                                     shl_string_2(t.live(), {
                                                         JSHeapBroker::trace(t_2.p(), broker);
                                                         t_2.live()
@@ -2216,9 +2249,7 @@ where
                                                 ),
                                                 rt::literal(b"ObjectData for \0"),
                                             ),
-                                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                                                object.deref().base.base,
-                                            ),
+                                            &Brief::new(object.deref().base.base),
                                         ),
                                         rt::literal(b" (\0"),
                                     ),
@@ -2235,7 +2266,7 @@ where
             }
         }
     }
-    try_make_ref_from_data::<U>(broker, data)
+    try_make_ref_from_data(broker, data)
 }
 
 pub unsafe fn try_make_ref_handle_heap_object(
@@ -2243,26 +2274,23 @@ pub unsafe fn try_make_ref_handle_heap_object(
     object: Handle<HeapObject>,
     flags: Flags<u32, u32, u32>,
 ) -> OptionalHeapObjectRef {
-    let data = JSHeapBroker::try_get_or_create_data_object_2(
-        broker,
-        Handle::<Object>::from_handle::<HeapObject>(object),
-        flags,
-    );
+    let data = JSHeapBroker::try_get_or_create_data_object_2(broker, Handle::from_handle(object), flags);
     if data.is_null() {
+        // DCHECK_EQ(flags & CRASH_ON_ERROR, 0);
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl::<StdoutStream, 2>(
-                        shl_2::<StdoutStream, i32>(
-                            shl::<StdoutStream, 2>(
-                                shl::<StdoutStream, 36>(
-                                    shl::<StdoutStream, 3>(
-                                        shl_3::<StdoutStream, *const Brief>(
-                                            shl::<StdoutStream, 16>(
-                                                shl::<StdoutStream, 9>(
+                    shl(
+                        shl_2(
+                            shl(
+                                shl(
+                                    shl(
+                                        shl_3::<_, *const Brief>(
+                                            shl(
+                                                shl(
                                                     shl_string_2(t.live(), {
                                                         JSHeapBroker::trace(t_2.p(), broker);
                                                         t_2.live()
@@ -2271,9 +2299,7 @@ pub unsafe fn try_make_ref_handle_heap_object(
                                                 ),
                                                 rt::literal(b"ObjectData for \0"),
                                             ),
-                                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                                                object.deref_heap_object().base,
-                                            ),
+                                            &Brief::new(object.deref_heap_object().base),
                                         ),
                                         rt::literal(b" (\0"),
                                     ),
@@ -2290,7 +2316,7 @@ pub unsafe fn try_make_ref_handle_heap_object(
             }
         }
     }
-    try_make_ref_from_data::<HeapObjectRef>(broker, data)
+    try_make_ref_from_data(broker, data)
 }
 
 pub unsafe fn try_make_ref_handle_object(
@@ -2300,20 +2326,21 @@ pub unsafe fn try_make_ref_handle_object(
 ) -> OptionalObjectRef {
     let data = JSHeapBroker::try_get_or_create_data_object_2(broker, object, flags);
     if data.is_null() {
+        // DCHECK_EQ(flags & CRASH_ON_ERROR, 0);
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl::<StdoutStream, 2>(
-                        shl_2::<StdoutStream, i32>(
-                            shl::<StdoutStream, 2>(
-                                shl::<StdoutStream, 36>(
-                                    shl::<StdoutStream, 3>(
-                                        shl_3::<StdoutStream, *const Brief>(
-                                            shl::<StdoutStream, 16>(
-                                                shl::<StdoutStream, 9>(
+                    shl(
+                        shl_2(
+                            shl(
+                                shl(
+                                    shl(
+                                        shl_3::<_, *const Brief>(
+                                            shl(
+                                                shl(
                                                     shl_string_2(t.live(), {
                                                         JSHeapBroker::trace(t_2.p(), broker);
                                                         t_2.live()
@@ -2322,9 +2349,7 @@ pub unsafe fn try_make_ref_handle_object(
                                                 ),
                                                 rt::literal(b"ObjectData for \0"),
                                             ),
-                                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                                                object.deref_object().base,
-                                            ),
+                                            &Brief::new(object.deref_object().base),
                                         ),
                                         rt::literal(b" (\0"),
                                     ),
@@ -2348,21 +2373,16 @@ pub trait TryMakeRef<T, U, T_2>: Sized {
     unsafe fn try_make_ref(broker: *mut JSHeapBroker, object: T, flags: Flags<u32, u32, u32>) -> OptionalRef<U>;
 }
 
-pub unsafe fn make_ref<T: Copy, U: Copy, T_2: Copy>(broker: *mut JSHeapBroker, object: T) -> U
+pub unsafe fn make_ref<T_2: Copy, T: Copy, U: Copy>(broker: *mut JSHeapBroker, object: T) -> U
 where
     *mut JSHeapBroker: TryMakeRef<T, U, T_2>,
     U: Construct,
 {
-    <*mut JSHeapBroker as TryMakeRef<T, U, T_2>>::try_make_ref(
-        broker,
-        object,
-        Flags::<u32, u32, u32>::from_flag(CRASH_ON_ERROR),
-    )
-    .value()
+    <*mut JSHeapBroker as TryMakeRef<T, U, T_2>>::try_make_ref(broker, object, Flags::from_flag(CRASH_ON_ERROR)).value()
 }
 
 pub unsafe fn make_ref_object(broker: *mut JSHeapBroker, object: TaggedObject) -> ObjectRef {
-    try_make_ref_object(broker, object, Flags::<u32, u32, u32>::from_flag(CRASH_ON_ERROR)).value_object_ref()
+    try_make_ref_object(broker, object, Flags::from_flag(CRASH_ON_ERROR)).value_object_ref()
 }
 
 pub unsafe fn make_ref_handle<T: Copy, U: Copy>(broker: *mut JSHeapBroker, object: Handle<T>) -> U
@@ -2370,22 +2390,22 @@ where
     OptionalRef<U>: New<U>,
     U: Construct,
 {
-    try_make_ref_handle::<T, U>(broker, object, Flags::<u32, u32, u32>::from_flag(CRASH_ON_ERROR)).value()
+    try_make_ref_handle::<_, U>(broker, object, Flags::from_flag(CRASH_ON_ERROR)).value()
 }
 
 pub unsafe fn make_ref_handle_heap_object(broker: *mut JSHeapBroker, object: Handle<HeapObject>) -> HeapObjectRef {
-    try_make_ref_handle_heap_object(broker, object, Flags::<u32, u32, u32>::from_flag(CRASH_ON_ERROR)).value()
+    try_make_ref_handle_heap_object(broker, object, Flags::from_flag(CRASH_ON_ERROR)).value()
 }
 
 pub unsafe fn make_ref_handle_object(broker: *mut JSHeapBroker, object: Handle<Object>) -> ObjectRef {
-    try_make_ref_handle_object(broker, object, Flags::<u32, u32, u32>::from_flag(CRASH_ON_ERROR)).value_object_ref()
+    try_make_ref_handle_object(broker, object, Flags::from_flag(CRASH_ON_ERROR)).value_object_ref()
 }
 
 pub trait TryMakeRefSmi<T, T_2>: Sized {
     unsafe fn try_make_ref(broker: *mut JSHeapBroker, object: T, flags: Flags<u32, u32, u32>) -> OptionalObjectRef;
 }
 
-pub unsafe fn make_ref_assume_memory_fence<T: Copy, U: Copy, T_2: Copy>(broker: *mut JSHeapBroker, object: T) -> U
+pub unsafe fn make_ref_assume_memory_fence<T_2: Copy, T: Copy, U: Copy>(broker: *mut JSHeapBroker, object: T) -> U
 where
     *mut JSHeapBroker: TryMakeRef<T, U, T_2>,
     U: Construct,
@@ -2398,7 +2418,7 @@ where
     .value()
 }
 
-pub unsafe fn make_ref_assume_memory_fence_2<T: Copy, T_2: Copy>(broker: *mut JSHeapBroker, object: T) -> ObjectRef
+pub unsafe fn make_ref_assume_memory_fence_2<T_2: Copy, T: Copy>(broker: *mut JSHeapBroker, object: T) -> ObjectRef
 where
     *mut JSHeapBroker: TryMakeRefSmi<T, T_2>,
 {
@@ -2415,7 +2435,7 @@ where
     OptionalRef<U>: New<U>,
     U: Construct,
 {
-    try_make_ref_handle::<T, U>(broker, object, bitor(ASSUME_MEMORY_FENCE, CRASH_ON_ERROR)).value()
+    try_make_ref_handle::<_, U>(broker, object, bitor(ASSUME_MEMORY_FENCE, CRASH_ON_ERROR)).value()
 }
 
 pub unsafe fn make_ref_assume_memory_fence_handle_heap_object(
@@ -3030,16 +3050,15 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn find_root_index(this: *mut Self, object: HeapObjectRef) -> optional<RootIndex> {
         let mut raw_obj = HeapObjectRef::object(&raw const object).deref_heap_object();
-        let known_in_ro_space = TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::is_in_main_cage_base(
-            &raw mut raw_obj.base,
-        ) && raw_obj.base.ptr() as u32 <= crate::static_roots::LastAllocatedRoot;
+        let known_in_ro_space = TaggedImpl::is_in_main_cage_base(&raw mut raw_obj.base)
+            && raw_obj.base.ptr() as u32 <= crate::static_roots::LastAllocatedRoot;
         // No root constant is a JSReceiver, and no JSReceiver is in RO space.
         if !known_in_ro_space && ObjectRef::is_js_receiver(&raw const object.base) {
             return optional::<RootIndex>::new_root_index();
         }
         let mut root_index = RootIndex::UndefinedValue;
         if RootIndexMap::lookup(&raw const (*this).root_index_map, raw_obj, &raw mut root_index) {
-            return optional::from_v(root_index);
+            return optional::from_value(root_index);
         }
         optional::<RootIndex>::new_root_index()
     }
@@ -3089,6 +3108,31 @@ impl BoilerplateMigrationGuardIfNeeded {
     }
 }
 
+macro_rules! trace {
+    ($broker:expr, $x:expr) => {
+        if crate::src::compiler::js_heap_broker::JSHeapBroker::tracing_enabled($broker)
+            && crate::src::flags::flags::V8_FLAGS.trace_heap_broker_verbose.to_value()
+        {
+            {
+                rt::temp!(t, crate::src::utils::ostreams::StdoutStream);
+                rt::temp!(t_2, crate::lib::string::string);
+                crate::src::utils::ostreams::StdoutStream::construct(t.p());
+                crate::lib::ostream::shl_4(
+                    crate::lib::ostream::shl(
+                        crate::src::copies::lib::ostream::shl_string_2(t.live(), {
+                            crate::src::compiler::js_heap_broker::JSHeapBroker::trace(t_2.p(), $broker);
+                            t_2.live()
+                        }),
+                        $x,
+                    ),
+                    b'\n' as i8,
+                );
+            }
+        }
+    };
+}
+pub(crate) use trace;
+
 impl JSHeapBroker {
     pub unsafe fn increment_tracing_indentation(this: *mut Self) {
         (*this).trace_indentation = (*this).trace_indentation.wrapping_add(1);
@@ -3119,13 +3163,13 @@ impl JSHeapBroker {
         (*this).mode = BrokerMode::Disabled;
         (*this).tracing_enabled = tracing_enabled;
         (*this).code_kind = code_kind;
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new();
-        (*this).local_isolate = std::ptr::null_mut::<LocalIsolate>();
+        (*this).ph = unique_ptr::new();
+        (*this).local_isolate = ptr::null_mut();
         (*this).trace_indentation = 0;
-        (*this).js_function_cache_worklist = std::ptr::null_mut::<JSFunctionData>();
+        (*this).js_function_cache_worklist = ptr::null_mut();
         (*this).is_draining_js_function_cache_worklist = false;
-        ZoneUnorderedMap::<FeedbackSource, *const ProcessedFeedback, FeedbackSourceHash, FeedbackSourceEqual>::construct(&raw mut (*this).feedback, Self::zone(this), 0);
-        ZoneUnorderedMap::<PropertyAccessTarget, PropertyAccessInfo, PropertyAccessTargetHash, PropertyAccessTargetEqual>::construct(&raw mut (*this).property_access_infos, Self::zone(this), 0);
+        ZoneUnorderedMap::construct(&raw mut (*this).feedback, Self::zone(this), 0);
+        ZoneUnorderedMap::construct(&raw mut (*this).property_access_infos, Self::zone(this), 0);
         (*this).undefined_value = OptionalHeapObjectRef::new();
         (*this).the_hole_value = OptionalHeapObjectRef::new();
         (*this).null_value = OptionalHeapObjectRef::new();
@@ -4158,38 +4202,22 @@ impl JSHeapBroker {
         (*this).message_object_map = OptionalMapRef::new();
         (*this).cpp_heap_external_map = OptionalMapRef::new();
         (*this).cpp_gc_managed_base_map = OptionalMapRef::new();
-        (*this).dependencies = std::ptr::null_mut::<CompilationDependencies>();
+        (*this).dependencies = ptr::null_mut();
         (*this).map_updater_mutex_depth = 0;
         (*this).boilerplate_migration_mutex_depth = 0;
-        if Self::tracing_enabled(this) && V8_FLAGS.trace_heap_broker_verbose.to_bool() {
-            {
-                rt::temp!(t, StdoutStream);
-                rt::temp!(t_2, string);
-                StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, i8, CharTraitsI8>(
-                    shl::<StdoutStream, 25>(
-                        shl_string_2(t.live(), {
-                            Self::trace(t_2.p(), this);
-                            t_2.live()
-                        }),
-                        rt::literal(b"Constructing heap broker\0"),
-                    ),
-                    b'\n' as i8,
-                );
-            }
-        }
+        trace!(this, rt::literal(b"Constructing heap broker\0"));
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneUnorderedMap::<PropertyAccessTarget, PropertyAccessInfo, PropertyAccessTargetHash, PropertyAccessTargetEqual>::destroy_2(&raw mut (*this).property_access_infos);
-        ZoneUnorderedMap::<FeedbackSource, *const ProcessedFeedback, FeedbackSourceHash, FeedbackSourceEqual>::destroy(
-            &raw mut (*this).feedback,
-        );
+        rt::dcheck!((*this).local_isolate.is_null());
+        rt::dcheck!((*this).js_function_cache_worklist.is_null());
+        ZoneUnorderedMap::destroy_2(&raw mut (*this).property_access_infos);
+        ZoneUnorderedMap::destroy(&raw mut (*this).feedback);
         unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(&raw mut (*this).ph);
     }
 }
 
-rt::forward!(JSHeapBroker as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(JSHeapBroker as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl JSHeapBroker {
     pub unsafe fn trace(ret: *mut string, this: *const Self) {
@@ -4213,7 +4241,9 @@ impl JSHeapBroker {
         info: *mut OptimizedCompilationInfo,
         local_isolate: *mut LocalIsolate,
     ) {
+        rt::dcheck!((*this).local_isolate.is_null());
         (*this).local_isolate = local_isolate;
+        rt::dcheck!(!(*this).local_isolate.is_null());
         LocalHeap::attach_persistent_handles(
             LocalIsolate::heap_mut((*this).local_isolate),
             OptimizedCompilationInfo::detach_persistent_handles(info),
@@ -4224,70 +4254,38 @@ impl JSHeapBroker {
     /// handles provided back to {info}. {info} is responsible for disposing of
     /// them.
     pub unsafe fn detach_local_isolate(this: *mut Self, info: *mut OptimizedCompilationInfo) {
+        // DCHECK_NULL(ph);
+        rt::dcheck!(!(*this).local_isolate.is_null());
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = LocalHeap::detach_persistent_handles(LocalIsolate::heap_mut((*this).local_isolate)));
-        (*this).local_isolate = std::ptr::null_mut::<LocalIsolate>();
-        OptimizedCompilationInfo::set_persistent_handles(
-            info,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
-        );
+        (*this).local_isolate = ptr::null_mut();
+        OptimizedCompilationInfo::set_persistent_handles(info, unique_ptr::new_move(&raw mut ph));
     }
 
     pub unsafe fn stop_serializing(this: *mut Self) {
         let _cmp = cmp_eq_impl_broker_mode((*this).mode, BrokerMode::Serializing);
         rt::check!(_cmp, v8_fatal, c"mode_ == kSerializing");
-        if Self::tracing_enabled(this) && V8_FLAGS.trace_heap_broker_verbose.to_bool() {
-            {
-                rt::temp!(t, StdoutStream);
-                rt::temp!(t_2, string);
-                StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, i8, CharTraitsI8>(
-                    shl::<StdoutStream, 23>(
-                        shl_string_2(t.live(), {
-                            Self::trace(t_2.p(), this);
-                            t_2.live()
-                        }),
-                        rt::literal(b"Stopping serialization\0"),
-                    ),
-                    b'\n' as i8,
-                );
-            }
-        }
+        trace!(this, rt::literal(b"Stopping serialization\0"));
         (*this).mode = BrokerMode::Serialized;
     }
 
     pub unsafe fn retire(this: *mut Self) {
         let _cmp = cmp_eq_impl_broker_mode((*this).mode, BrokerMode::Serialized);
         rt::check!(_cmp, v8_fatal, c"mode_ == kSerialized");
-        if Self::tracing_enabled(this) && V8_FLAGS.trace_heap_broker_verbose.to_bool() {
-            {
-                rt::temp!(t, StdoutStream);
-                rt::temp!(t_2, string);
-                StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, i8, CharTraitsI8>(
-                    shl::<StdoutStream, 9>(
-                        shl_string_2(t.live(), {
-                            Self::trace(t_2.p(), this);
-                            t_2.live()
-                        }),
-                        rt::literal(b"Retiring\0"),
-                    ),
-                    b'\n' as i8,
-                );
-            }
-        }
+        trace!(this, rt::literal(b"Retiring\0"));
         (*this).mode = BrokerMode::Retired;
     }
 
     pub unsafe fn set_target_native_context_ref(this: *mut Self, native_context: DirectHandle<NativeContext>) {
+        // DCHECK(!target_native_context.has_value());
         (*this).target_native_context =
-            OptionalNativeContextRef::from_ref_native_context_ref(make_ref::<
-                Tagged<NativeContext>,
-                NativeContextRef,
-                NativeContext,
-            >(this, native_context.deref()));
+            OptionalNativeContextRef::from_ref_native_context_ref(make_ref::<NativeContext, _, _>(
+                this,
+                native_context.deref(),
+            ));
     }
 
     pub unsafe fn get_typed_array_string_tag(this: *mut Self, kind: ElementsKind) -> StringRef {
+        rt::dcheck!(is_typed_array_or_rab_gsab_typed_array_elements_kind(kind));
         match kind {
             ElementsKind::UINT8_ELEMENTS => Self::uint8_array_string(this).base,
             ElementsKind::INT8_ELEMENTS => Self::int8_array_string(this).base,
@@ -4323,19 +4321,18 @@ impl JSHeapBroker {
         object: Handle<Object>,
         flags: Flags<u32, u32, u32>,
     ) -> *mut ObjectData {
-        let return_value = Self::try_get_or_create_data_object_2(
-            this,
-            object,
-            flags::bitor::<GetOrCreateDataFlag, u32>(flags, CRASH_ON_ERROR),
-        );
+        let return_value = Self::try_get_or_create_data_object_2(this, object, flags::bitor(flags, CRASH_ON_ERROR));
+        rt::dcheck!(!return_value.is_null());
         return_value
     }
 
+    // DCHECK(PersistentHandlesScope::is_active(isolate()));
     pub unsafe fn allocate_persistent_handle(this: *mut Self, object: TaggedObject) -> *mut usize {
         Handle::<Object>::with_object_object(object, Self::isolate(this)).base.location()
     }
 
     pub unsafe fn stack_has_overflowed(this: *const Self) -> bool {
+        rt::dcheck!(!(*this).local_isolate.is_null() || ThreadId::current().eq(Isolate::thread_id((*this).isolate)));
         if !(*this).local_isolate.is_null() {
             StackLimitCheck::has_overflowed_with_local_isolate((*this).local_isolate)
         } else {
@@ -4354,10 +4351,7 @@ impl JSHeapBroker {
         if !is_heap_object(object) {
             return false;
         }
-        Self::object_may_be_uninitialized_heap_object(
-            this,
-            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object),
-        )
+        Self::object_may_be_uninitialized_heap_object(this, cast::<HeapObject, Object, _, _>(object))
     }
 
     pub unsafe fn object_may_be_uninitialized_heap_object(this: *const Self, object: TaggedHeapObject) -> bool {
@@ -4365,686 +4359,603 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn init_a_string(this: *mut Self) {
-        (*this).a_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).a_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::a_string::<Isolate>(
+            FactoryBase::a_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_access_check_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).access_check_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::access_check_info_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_access_check_info_map(this: *mut Self) {
-        (*this).access_check_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::access_check_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn init_accessor_info_map(this: *mut Self) {
-        (*this).accessor_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::accessor_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).accessor_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::accessor_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_accessor_pair_map(this: *mut Self) {
-        (*this).accessor_pair_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::accessor_pair_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).accessor_pair_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::accessor_pair_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_aggregate_error_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).aggregate_error_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::aggregate_error_string::<Isolate>(
+                FactoryBase::aggregate_error_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_aliased_arguments_entry_map(this: *mut Self) {
-        (*this).aliased_arguments_entry_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::aliased_arguments_entry_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).aliased_arguments_entry_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::aliased_arguments_entry_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_allocation_site_map(this: *mut Self) {
-        (*this).allocation_site_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::allocation_site_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).allocation_site_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::allocation_site_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_arguments_marker(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).arguments_marker =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                ArgumentsMarker,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::arguments_marker::<Isolate>(
+                FactoryBase::arguments_marker::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_arguments_string(this: *mut Self) {
-        (*this).arguments_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).arguments_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::arguments_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::arguments_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_array_boilerplate_description_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).array_boilerplate_description_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::array_boilerplate_description_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::array_boilerplate_description_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_array_buffer_string(this: *mut Self) {
-        (*this).array_buffer_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).array_buffer_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::array_buffer_string::<Isolate>(
+            FactoryBase::array_buffer_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_array_iterator_string(this: *mut Self) {
-        (*this).array_iterator_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::array_iterator_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).array_iterator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::array_iterator_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_array_list_map(this: *mut Self) {
-        (*this).array_list_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).array_list_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::array_list_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::array_list_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_array_string(this: *mut Self) {
-        (*this).array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::array_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::array_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_async_generator_request_map(this: *mut Self) {
-        (*this).async_generator_request_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::async_generator_request_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_async_resume_task_map(this: *mut Self) {
-        (*this).async_resume_task_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::async_resume_task_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_atom_regexp_data_map(this: *mut Self) {
-        (*this).atom_regexp_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::atom_regexp_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_b_string(this: *mut Self) {
-        (*this).b_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).async_generator_request_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::b_string::<Isolate>(
+            FactoryBase::async_generator_request_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_async_resume_task_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).async_resume_task_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::async_resume_task_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_atom_regexp_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).atom_regexp_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::atom_regexp_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_b_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).b_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::b_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_basic_block_counters_marker(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).basic_block_counters_marker =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                BasicBlockCountersMarker,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::basic_block_counters_marker::<Isolate>(
+                FactoryBase::basic_block_counters_marker::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_bigint64_array_string(this: *mut Self) {
-        (*this).bigint64_array_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::bigint64_array_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).bigint64_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::bigint64_array_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_bigint_map(this: *mut Self) {
-        (*this).bigint_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).bigint_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::bigint_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::<Factory>::bigint_map(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_bigint_string(this: *mut Self) {
-        (*this).bigint_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).bigint_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::bigint_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::bigint_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_big_uint64_array_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).big_uint64_array_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::big_uint64_array_string::<Isolate>(
+                FactoryBase::big_uint64_array_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_boolean_map(this: *mut Self) {
-        (*this).boolean_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).boolean_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::boolean_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::boolean_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_boolean_string(this: *mut Self) {
-        (*this).boolean_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).boolean_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::boolean_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::boolean_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_break_point_info_map(this: *mut Self) {
-        (*this).break_point_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::break_point_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).break_point_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::break_point_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_break_point_map(this: *mut Self) {
-        (*this).break_point_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).break_point_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::break_point_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::break_point_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_byte_array_map(this: *mut Self) {
-        (*this).byte_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).byte_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::byte_array_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::byte_array_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_bytecode_array_map(this: *mut Self) {
-        (*this).bytecode_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::bytecode_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).bytecode_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::bytecode_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_bytecode_wrapper_map(this: *mut Self) {
-        (*this).bytecode_wrapper_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::bytecode_wrapper_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).bytecode_wrapper_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::bytecode_wrapper_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_c_string(this: *mut Self) {
-        (*this).c_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).c_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::c_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::c_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_call_site_info_map(this: *mut Self) {
-        (*this).call_site_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::call_site_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_callable_task_map(this: *mut Self) {
-        (*this).callable_task_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::callable_task_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_callback_task_map(this: *mut Self) {
-        (*this).callback_task_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::callback_task_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_cell_map(this: *mut Self) {
-        (*this).cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).call_site_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::cell_map::<Isolate>(
+            FactoryBase::call_site_info_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_callable_task_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).callable_task_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::callable_task_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_callback_task_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).callback_task_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::callback_task_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_cell_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::cell_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_class_boilerplate_map(this: *mut Self) {
-        (*this).class_boilerplate_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::class_boilerplate_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).class_boilerplate_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::class_boilerplate_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_class_positions_map(this: *mut Self) {
-        (*this).class_positions_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::class_positions_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).class_positions_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::class_positions_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_closure_feedback_cell_array_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).closure_feedback_cell_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::closure_feedback_cell_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::closure_feedback_cell_array_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_code_map(this: *mut Self) {
-        (*this).code_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).code_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::code_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::code_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_code_wrapper_map(this: *mut Self) {
-        (*this).code_wrapper_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::code_wrapper_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).code_wrapper_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::code_wrapper_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn init_compile_error_string(this: *mut Self) {
-        (*this).compile_error_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::compile_error_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).compile_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::compile_error_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_cons_one_byte_string_map(this: *mut Self) {
-        (*this).cons_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::cons_one_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).cons_one_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::cons_one_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_cons_two_byte_string_map(this: *mut Self) {
-        (*this).cons_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::cons_two_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).cons_two_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::cons_two_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_context_cell_map(this: *mut Self) {
-        (*this).context_cell_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::context_cell_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).context_cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::<Factory>::context_cell_map(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn init_coverage_info_map(this: *mut Self) {
-        (*this).coverage_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::coverage_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).coverage_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::coverage_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_cpp_gc_managed_base_map(this: *mut Self) {
-        (*this).cpp_gc_managed_base_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::cpp_gc_managed_base_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).cpp_gc_managed_base_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::cpp_gc_managed_base_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_cpp_heap_external_map(this: *mut Self) {
-        (*this).cpp_heap_external_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::cpp_heap_external_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).cpp_heap_external_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::cpp_heap_external_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_d_string(this: *mut Self) {
-        (*this).d_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).d_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::d_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::d_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_date_string(this: *mut Self) {
-        (*this).date_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).date_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::date_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::date_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_debug_info_map(this: *mut Self) {
-        (*this).debug_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).debug_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::debug_info_map::<Isolate>(
+            FactoryBase::debug_info_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_debug_script_scope_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).debug_script_scope_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::debug_script_scope_info_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_debug_script_scope_info_map(this: *mut Self) {
-        (*this).debug_script_scope_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::debug_script_scope_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn init_deferred_module_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).deferred_module_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::deferred_module_string::<Isolate>(
+                FactoryBase::deferred_module_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_descriptor_array_map(this: *mut Self) {
-        (*this).descriptor_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::descriptor_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_dictionary_template_info_map(this: *mut Self) {
-        (*this).dictionary_template_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::dictionary_template_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_double_string_cache_map(this: *mut Self) {
-        (*this).double_string_cache_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::double_string_cache_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_e_string(this: *mut Self) {
-        (*this).e_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).descriptor_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::e_string::<Isolate>(
+            FactoryBase::descriptor_array_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_dictionary_template_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).dictionary_template_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::dictionary_template_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_double_string_cache_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).double_string_cache_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::double_string_cache_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_e_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).e_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::e_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_embedder_data_array_map(this: *mut Self) {
-        (*this).embedder_data_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::embedder_data_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).embedder_data_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::embedder_data_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_empty_array_boilerplate_description(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_array_boilerplate_description =
             OptionalArrayBoilerplateDescriptionRef::from_ref_array_boilerplate_description_ref(
-                make_ref_assume_memory_fence_handle::<ArrayBoilerplateDescription, ArrayBoilerplateDescriptionRef>(
+                make_ref_assume_memory_fence_handle(
                     this,
-                    FactoryBase::<Factory>::empty_array_boilerplate_description::<Isolate>(Isolate::factory(
-                        Self::isolate(this),
-                    )
-                        as *mut FactoryBase<Factory>),
+                    FactoryBase::empty_array_boilerplate_description::<Isolate>(
+                        Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                    ),
                 ),
             );
     }
 
     pub unsafe fn init_empty_array_list(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_array_list =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                ArrayList,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_array_list::<Isolate>(
+                FactoryBase::empty_array_list::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_byte_array(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_byte_array =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                ByteArray,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_byte_array::<Isolate>(
+                FactoryBase::empty_byte_array::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_closure_feedback_cell_array(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_closure_feedback_cell_array =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                ClosureFeedbackCellArray,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_closure_feedback_cell_array::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::empty_closure_feedback_cell_array::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_empty_descriptor_array(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_descriptor_array =
-            OptionalDescriptorArrayRef::from_ref_descriptor_array_ref(make_ref_assume_memory_fence_handle::<
-                DescriptorArray,
-                DescriptorArrayRef,
-            >(
+            OptionalDescriptorArrayRef::from_ref_descriptor_array_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_descriptor_array::<Isolate>(
+                FactoryBase::empty_descriptor_array::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_enum_cache(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_enum_cache =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                EnumCache,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
                 FactoryBase::<Factory>::empty_enum_cache(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -5053,24 +4964,20 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn init_empty_feedback_metadata(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_feedback_metadata =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                FeedbackMetadata,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_feedback_metadata::<Isolate>(
+                FactoryBase::empty_feedback_metadata::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_fixed_array(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_fixed_array =
-            OptionalFixedArrayRef::from_ref_fixed_array_ref(make_ref_assume_memory_fence_handle::<
-                FixedArray,
-                FixedArrayRef,
-            >(
+            OptionalFixedArrayRef::from_ref_fixed_array_ref(make_ref_assume_memory_fence_handle(
                 this,
                 FactoryBase::<Factory>::empty_fixed_array(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -5079,2911 +4986,2555 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn init_empty_function_scope_info(this: *mut Self) {
-        (*this).empty_function_scope_info = OptionalScopeInfoRef::from_ref_scope_info_ref(
-            make_ref_assume_memory_fence_handle::<ScopeInfo, ScopeInfoRef>(
+        // DCHECK(!name##_);
+        (*this).empty_function_scope_info =
+            OptionalScopeInfoRef::from_ref_scope_info_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_function_scope_info::<Isolate>(
+                FactoryBase::empty_function_scope_info::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
-            ),
-        );
+            ));
     }
 
     pub unsafe fn init_empty_object_boilerplate_description(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_object_boilerplate_description =
             OptionalObjectBoilerplateDescriptionRef::from_ref_object_boilerplate_description_ref(
-                make_ref_assume_memory_fence_handle::<ObjectBoilerplateDescription, ObjectBoilerplateDescriptionRef>(
+                make_ref_assume_memory_fence_handle(
                     this,
-                    FactoryBase::<Factory>::empty_object_boilerplate_description::<Isolate>(Isolate::factory(
-                        Self::isolate(this),
-                    )
-                        as *mut FactoryBase<Factory>),
+                    FactoryBase::empty_object_boilerplate_description::<Isolate>(
+                        Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                    ),
                 ),
             );
     }
 
     pub unsafe fn init_empty_ordered_hash_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_ordered_hash_map =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                OrderedHashMap,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_ordered_hash_map::<Isolate>(
+                FactoryBase::empty_ordered_hash_map::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_ordered_hash_set(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_ordered_hash_set =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                OrderedHashSet,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_ordered_hash_set::<Isolate>(
+                FactoryBase::empty_ordered_hash_set::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_ordered_property_dictionary(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_ordered_property_dictionary =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                OrderedNameDictionary,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_ordered_property_dictionary::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::empty_ordered_property_dictionary::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_empty_property_array(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_property_array =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                PropertyArray,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_property_array::<Isolate>(
+                FactoryBase::empty_property_array::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_property_dictionary(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_property_dictionary =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                NameDictionary,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_property_dictionary::<Isolate>(
+                FactoryBase::empty_property_dictionary::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_scope_info(this: *mut Self) {
-        (*this).empty_scope_info = OptionalScopeInfoRef::from_ref_scope_info_ref(
-            make_ref_assume_memory_fence_handle::<ScopeInfo, ScopeInfoRef>(
-                this,
-                FactoryBase::<Factory>::empty_scope_info::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ),
-        );
+        // DCHECK(!name##_);
+        (*this).empty_scope_info = OptionalScopeInfoRef::from_ref_scope_info_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::empty_scope_info::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn init_empty_slow_element_dictionary(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_slow_element_dictionary =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                NumberDictionary,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_slow_element_dictionary::<Isolate>(
+                FactoryBase::empty_slow_element_dictionary::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_swiss_property_dictionary(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_swiss_property_dictionary =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                SwissNameDictionary,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_swiss_property_dictionary::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::empty_swiss_property_dictionary::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_symbol_table(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_symbol_table =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                RegisteredSymbolTable,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_symbol_table::<Isolate>(
+                FactoryBase::empty_symbol_table::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_weak_array_list(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_weak_array_list =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                WeakArrayList,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_weak_array_list::<Isolate>(
+                FactoryBase::empty_weak_array_list::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_empty_weak_fixed_array(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).empty_weak_fixed_array =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                WeakFixedArray,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::empty_weak_fixed_array::<Isolate>(
+                FactoryBase::empty_weak_fixed_array::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_enum_cache_map(this: *mut Self) {
-        (*this).enum_cache_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).enum_cache_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::enum_cache_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::enum_cache_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_ephemeron_hash_table_map(this: *mut Self) {
-        (*this).ephemeron_hash_table_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::ephemeron_hash_table_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_error_stack_data_map(this: *mut Self) {
-        (*this).error_stack_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::error_stack_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_error_string(this: *mut Self) {
-        (*this).error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ephemeron_hash_table_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::error_string::<Isolate>(
+            FactoryBase::ephemeron_hash_table_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_eval_error_string(this: *mut Self) {
-        (*this).eval_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+    pub unsafe fn init_error_stack_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).error_stack_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::eval_error_string::<Isolate>(
+            FactoryBase::error_stack_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_error_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::error_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_eval_error_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).eval_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::eval_error_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_exception(this: *mut Self) {
-        (*this).exception = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-            ExceptionHole,
-            HeapObjectRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).exception = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::exception::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::exception::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_external_internalized_one_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).external_internalized_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::external_internalized_one_byte_string_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::external_internalized_one_byte_string_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                ),
             ));
     }
 
     pub unsafe fn init_external_internalized_two_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).external_internalized_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::external_internalized_two_byte_string_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::external_internalized_two_byte_string_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                ),
             ));
     }
 
     pub unsafe fn init_external_map(this: *mut Self) {
-        (*this).external_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).external_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::external_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::external_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_external_one_byte_string_map(this: *mut Self) {
-        (*this).external_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::external_one_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_external_two_byte_string_map(this: *mut Self) {
-        (*this).external_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::external_two_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_f_string(this: *mut Self) {
-        (*this).f_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).external_one_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::f_string::<Isolate>(
+            FactoryBase::external_one_byte_string_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_external_two_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).external_two_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::external_two_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_f_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).f_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::f_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_false_value(this: *mut Self) {
-        (*this).false_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-            False,
-            HeapObjectRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).false_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::false_value(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_feedback_metadata_array_map(this: *mut Self) {
-        (*this).feedback_metadata_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::feedback_metadata_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).feedback_metadata_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::feedback_metadata_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_feedback_vector_map(this: *mut Self) {
-        (*this).feedback_vector_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::feedback_vector_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).feedback_vector_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::feedback_vector_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_finalization_registry_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).finalization_registry_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::finalization_registry_string::<Isolate>(
+                FactoryBase::finalization_registry_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_fixed_array_map(this: *mut Self) {
-        (*this).fixed_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).fixed_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::fixed_array_map(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_fixed_cow_array_map(this: *mut Self) {
-        (*this).fixed_cow_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::fixed_cow_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).fixed_cow_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::fixed_cow_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_fixed_double_array_map(this: *mut Self) {
-        (*this).fixed_double_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::fixed_double_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).fixed_double_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::fixed_double_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_float16_array_string(this: *mut Self) {
-        (*this).float16_array_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::float16_array_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).float16_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::float16_array_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_float32_array_string(this: *mut Self) {
-        (*this).float32_array_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::float32_array_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).float32_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::float32_array_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_float64_array_string(this: *mut Self) {
-        (*this).float64_array_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::float64_array_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).float64_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::float64_array_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_for_in_enumerator_holder_map(this: *mut Self) {
-        (*this).for_in_enumerator_holder_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::for_in_enumerator_holder_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).for_in_enumerator_holder_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::for_in_enumerator_holder_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_foreign_map(this: *mut Self) {
-        (*this).foreign_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).foreign_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::foreign_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::foreign_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_free_space_map(this: *mut Self) {
-        (*this).free_space_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).free_space_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::free_space_map::<Isolate>(
+            FactoryBase::free_space_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_function_template_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).function_template_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::function_template_info_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_function_template_info_map(this: *mut Self) {
-        (*this).function_template_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::function_template_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn init_function_template_rare_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).function_template_rare_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::function_template_rare_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::function_template_rare_data_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_function_prototype_apply_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).function_prototype_apply_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::function_prototype_apply_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::function_prototype_apply_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_function_prototype_call_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).function_prototype_call_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::function_prototype_call_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::function_prototype_call_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_function_string(this: *mut Self) {
-        (*this).function_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).function_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::function_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::function_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_g_string(this: *mut Self) {
-        (*this).g_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).g_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::g_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::g_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_generator_string(this: *mut Self) {
-        (*this).generator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).generator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::generator_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::generator_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_global_dictionary_map(this: *mut Self) {
-        (*this).global_dictionary_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::global_dictionary_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).global_dictionary_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::global_dictionary_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_global_property_cell_map(this: *mut Self) {
-        (*this).global_property_cell_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).global_property_cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::global_property_cell_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_global_this_binding_scope_info(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).global_this_binding_scope_info =
+            OptionalScopeInfoRef::from_ref_scope_info_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::global_property_cell_map::<Isolate>(
+                FactoryBase::global_this_binding_scope_info::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
-    pub unsafe fn init_global_this_binding_scope_info(this: *mut Self) {
-        (*this).global_this_binding_scope_info = OptionalScopeInfoRef::from_ref_scope_info_ref(
-            make_ref_assume_memory_fence_handle::<ScopeInfo, ScopeInfoRef>(
-                this,
-                FactoryBase::<Factory>::global_this_binding_scope_info::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ),
-        );
-    }
-
     pub unsafe fn init_h_string(this: *mut Self) {
-        (*this).h_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).h_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::h_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::h_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_hash_seed(this: *mut Self) {
-        (*this).hash_seed = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-            HashSeedWrapper,
-            HeapObjectRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).hash_seed = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hash_seed::<Isolate>(
+            FactoryBase::hash_seed::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_hash_seed_wrapper_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).hash_seed_wrapper_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::hash_seed_wrapper_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_hash_seed_wrapper_map(this: *mut Self) {
-        (*this).hash_seed_wrapper_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::hash_seed_wrapper_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn init_hash_table_hole_value(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).hash_table_hole_value =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                HashTableHole,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::hash_table_hole_value::<Isolate>(
+                FactoryBase::<Factory>::hash_table_hole_value(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_hash_table_map(this: *mut Self) {
-        (*this).hash_table_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).hash_table_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hash_table_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::hash_table_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_heap_number_map(this: *mut Self) {
-        (*this).heap_number_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).heap_number_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::heap_number_map(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_hole_map(this: *mut Self) {
-        (*this).hole_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).hole_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hole_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::<Factory>::hole_map(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_hole_nan_value(this: *mut Self) {
-        (*this).hole_nan_value =
-            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-                HeapNumber,
-                HeapNumberRef,
-            >(
-                this,
-                FactoryBase::<Factory>::hole_nan_value::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).hole_nan_value = OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::hole_nan_value::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn init_i_string(this: *mut Self) {
-        (*this).i_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).i_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::i_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::i_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_infinity_value(this: *mut Self) {
-        (*this).infinity_value =
-            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-                HeapNumber,
-                HeapNumberRef,
-            >(
-                this,
-                FactoryBase::<Factory>::infinity_value::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).infinity_value = OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::infinity_value::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn init_infinity_string(this: *mut Self) {
-        (*this).infinity_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).infinity_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::infinity_string::<Isolate>(
+            FactoryBase::infinity_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_instruction_stream_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).instruction_stream_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::instruction_stream_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_instruction_stream_map(this: *mut Self) {
-        (*this).instruction_stream_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::instruction_stream_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn init_int16_array_string(this: *mut Self) {
-        (*this).int16_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).int16_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::int16_array_string::<Isolate>(
+            FactoryBase::int16_array_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_int32_array_string(this: *mut Self) {
-        (*this).int32_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).int32_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::int32_array_string::<Isolate>(
+            FactoryBase::int32_array_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_int8_array_string(this: *mut Self) {
-        (*this).int8_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).int8_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::int8_array_string::<Isolate>(
+            FactoryBase::int8_array_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_interceptor_info_map(this: *mut Self) {
-        (*this).interceptor_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::interceptor_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).interceptor_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::interceptor_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_internalized_one_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).internalized_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::internalized_one_byte_string_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::internalized_one_byte_string_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_internalized_two_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).internalized_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::internalized_two_byte_string_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
-    pub unsafe fn init_interpreter_data_map(this: *mut Self) {
-        (*this).interpreter_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::interpreter_data_map::<Isolate>(
+                FactoryBase::internalized_two_byte_string_map::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
+    pub unsafe fn init_interpreter_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).interpreter_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::interpreter_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
     pub unsafe fn init_invalid_prototype_validity_cell(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).invalid_prototype_validity_cell =
-            OptionalCellRef::from_ref_cell_ref(make_ref_assume_memory_fence_handle::<Cell, CellRef>(
+            OptionalCellRef::from_ref_cell_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::invalid_prototype_validity_cell::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::invalid_prototype_validity_cell::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_invalid_date_string(this: *mut Self) {
-        (*this).invalid_date_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).invalid_date_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::invalid_date_string::<Isolate>(
+            FactoryBase::invalid_date_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_ir_regexp_data_map(this: *mut Self) {
-        (*this).ir_regexp_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::ir_regexp_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).ir_regexp_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::ir_regexp_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_iterator_string(this: *mut Self) {
-        (*this).iterator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iterator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::iterator_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::iterator_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_js_message_object_map(this: *mut Self) {
-        (*this).message_object_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::message_object_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).message_object_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::message_object_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_j_string(this: *mut Self) {
-        (*this).j_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).j_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::j_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::j_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_k_string(this: *mut Self) {
-        (*this).k_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).k_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::k_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::k_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_l_string(this: *mut Self) {
-        (*this).l_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).l_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::l_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::l_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_link_error_string(this: *mut Self) {
-        (*this).link_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).link_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::link_error_string::<Isolate>(
+            FactoryBase::link_error_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_load_handler1_map(this: *mut Self) {
-        (*this).load_handler1_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::load_handler1_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_load_handler2_map(this: *mut Self) {
-        (*this).load_handler2_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::load_handler2_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_load_handler3_map(this: *mut Self) {
-        (*this).load_handler3_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::load_handler3_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_load_handler4_map(this: *mut Self) {
-        (*this).load_handler4_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::load_handler4_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_load_handler5_map(this: *mut Self) {
-        (*this).load_handler5_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::load_handler5_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_m_string(this: *mut Self) {
-        (*this).m_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).load_handler1_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::m_string::<Isolate>(
+            FactoryBase::load_handler1_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_load_handler2_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).load_handler2_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::load_handler2_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_load_handler3_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).load_handler3_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::load_handler3_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_load_handler4_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).load_handler4_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::load_handler4_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_load_handler5_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).load_handler5_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::load_handler5_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_m_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).m_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::m_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_many_closures_cell(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).many_closures_cell =
-            OptionalFeedbackCellRef::from_ref_feedback_cell_ref(make_ref_assume_memory_fence_handle::<
-                FeedbackCell,
-                FeedbackCellRef,
-            >(
+            OptionalFeedbackCellRef::from_ref_feedback_cell_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::many_closures_cell::<Isolate>(
+                FactoryBase::many_closures_cell::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_many_closures_cell_map(this: *mut Self) {
-        (*this).many_closures_cell_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::many_closures_cell_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).many_closures_cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::many_closures_cell_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_map_iterator_string(this: *mut Self) {
-        (*this).map_iterator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).map_iterator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::map_iterator_string::<Isolate>(
+            FactoryBase::map_iterator_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_map_string(this: *mut Self) {
-        (*this).map_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).map_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::map_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::map_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_max_safe_integer(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).max_safe_integer =
-            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-                HeapNumber,
-                HeapNumberRef,
-            >(
+            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::max_safe_integer::<Isolate>(
+                FactoryBase::max_safe_integer::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_max_uint32(this: *mut Self) {
-        (*this).max_uint_32 = OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-            HeapNumber,
-            HeapNumberRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).max_uint_32 = OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::max_uint_32::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::max_uint_32::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_mega_dom_handler_map(this: *mut Self) {
-        (*this).mega_dom_handler_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::mega_dom_handler_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_meta_map(this: *mut Self) {
-        (*this).meta_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).mega_dom_handler_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::meta_map::<Isolate>(
+            FactoryBase::mega_dom_handler_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_meta_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).meta_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::meta_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_minus_infinity_value(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).minus_infinity_value =
-            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-                HeapNumber,
-                HeapNumberRef,
-            >(
+            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::minus_infinity_value::<Isolate>(
+                FactoryBase::minus_infinity_value::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_minus_zero_value(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).minus_zero_value =
-            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-                HeapNumber,
-                HeapNumberRef,
-            >(
+            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::minus_zero_value::<Isolate>(
+                FactoryBase::minus_zero_value::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_module_info_map(this: *mut Self) {
-        (*this).module_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).module_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::module_info_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::module_info_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_module_request_map(this: *mut Self) {
-        (*this).module_request_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::module_request_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).module_request_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::module_request_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_module_string(this: *mut Self) {
-        (*this).module_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).module_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::module_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::module_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_nfc_string(this: *mut Self) {
-        (*this).nfc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nfc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nfc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::nfc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_nfd_string(this: *mut Self) {
-        (*this).nfd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nfd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nfd_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::nfd_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_nfkc_string(this: *mut Self) {
-        (*this).nfkc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nfkc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nfkc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::nfkc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_nfkd_string(this: *mut Self) {
-        (*this).nfkd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nfkd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nfkd_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::nfkd_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_n_string(this: *mut Self) {
-        (*this).n_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).n_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::n_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::n_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_nan_string(this: *mut Self) {
-        (*this).nan_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nan_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nan_string::<Isolate>(
+            FactoryBase::nan_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_name_dictionary_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).name_dictionary_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::name_dictionary_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_name_dictionary_map(this: *mut Self) {
-        (*this).name_dictionary_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::name_dictionary_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn init_name_to_index_hash_table_map(this: *mut Self) {
-        (*this).name_to_index_hash_table_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::name_to_index_hash_table_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).name_to_index_hash_table_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::name_to_index_hash_table_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_nan_value(this: *mut Self) {
-        (*this).nan_value = OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-            HeapNumber,
-            HeapNumberRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nan_value = OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::nan_value(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_native_scope_info(this: *mut Self) {
-        (*this).native_scope_info = OptionalScopeInfoRef::from_ref_scope_info_ref(
-            make_ref_assume_memory_fence_handle::<ScopeInfo, ScopeInfoRef>(
-                this,
-                FactoryBase::<Factory>::native_scope_info::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
+        // DCHECK(!name##_);
+        (*this).native_scope_info = OptionalScopeInfoRef::from_ref_scope_info_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::native_scope_info::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
-        );
+        ));
     }
 
     pub unsafe fn init_no_closures_cell_map(this: *mut Self) {
-        (*this).no_closures_cell_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::no_closures_cell_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).no_closures_cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::no_closures_cell_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_no_op_indexed_interceptor_info(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).noop_indexed_interceptor_info =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                InterceptorInfo,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::noop_indexed_interceptor_info::<Isolate>(
+                FactoryBase::noop_indexed_interceptor_info::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_no_op_named_interceptor_info(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).noop_named_interceptor_info =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                InterceptorInfo,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::noop_named_interceptor_info::<Isolate>(
+                FactoryBase::noop_named_interceptor_info::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_null_map(this: *mut Self) {
-        (*this).null_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).null_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::null_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::null_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_null_value(this: *mut Self) {
-        (*this).null_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-            Null,
-            HeapObjectRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).null_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::null_value(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_number_dictionary_map(this: *mut Self) {
-        (*this).number_dictionary_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::number_dictionary_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).number_dictionary_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::number_dictionary_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_number_string(this: *mut Self) {
-        (*this).number_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).number_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::number_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::number_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_o_string(this: *mut Self) {
-        (*this).o_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).o_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::o_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::o_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_object_boilerplate_description_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).object_boilerplate_description_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::object_boilerplate_description_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
-    pub unsafe fn init_object_template_info_map(this: *mut Self) {
-        (*this).object_template_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::object_template_info_map::<Isolate>(
+                FactoryBase::object_boilerplate_description_map::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
+    pub unsafe fn init_object_template_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).object_template_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::object_template_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
     pub unsafe fn init_object_prototype_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).object_prototype_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::object_prototype_string::<Isolate>(
+                FactoryBase::object_prototype_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_object_string(this: *mut Self) {
-        (*this).object_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).object_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::object_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::object_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_on_heap_basic_block_profiler_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).on_heap_basic_block_profiler_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::on_heap_basic_block_profiler_data_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::on_heap_basic_block_profiler_data_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_one_closure_cell_map(this: *mut Self) {
-        (*this).one_closure_cell_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::one_closure_cell_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).one_closure_cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::one_closure_cell_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_one_pointer_filler_map(this: *mut Self) {
-        (*this).one_pointer_filler_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::one_pointer_filler_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).one_pointer_filler_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::one_pointer_filler_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_optimized_out(this: *mut Self) {
-        (*this).optimized_out = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-            OptimizedOut,
-            HeapObjectRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).optimized_out = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::optimized_out::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::optimized_out::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_ordered_hash_map_map(this: *mut Self) {
-        (*this).ordered_hash_map_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::ordered_hash_map_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_ordered_hash_set_map(this: *mut Self) {
-        (*this).ordered_hash_set_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::ordered_hash_set_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_ordered_name_dictionary_map(this: *mut Self) {
-        (*this).ordered_name_dictionary_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::ordered_name_dictionary_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_p_string(this: *mut Self) {
-        (*this).p_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ordered_hash_map_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::p_string::<Isolate>(
+            FactoryBase::ordered_hash_map_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_ordered_hash_set_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).ordered_hash_set_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::ordered_hash_set_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_ordered_name_dictionary_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).ordered_name_dictionary_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::ordered_name_dictionary_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_p_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).p_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::p_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_preallocated_number_string_table(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).preallocated_number_string_table =
-            OptionalFixedArrayRef::from_ref_fixed_array_ref(make_ref_assume_memory_fence_handle::<
-                FixedArray,
-                FixedArrayRef,
-            >(
+            OptionalFixedArrayRef::from_ref_fixed_array_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::preallocated_number_string_table::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::preallocated_number_string_table::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_preparse_data_map(this: *mut Self) {
-        (*this).preparse_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::preparse_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).preparse_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::preparse_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_promise_capability_map(this: *mut Self) {
-        (*this).promise_capability_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::promise_capability_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).promise_capability_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::promise_capability_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_promise_fulfill_reaction_job_task_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).promise_fulfill_reaction_job_task_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::promise_fulfill_reaction_job_task_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::promise_fulfill_reaction_job_task_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_promise_hole_value(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).promise_hole_value =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                PromiseHole,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::promise_hole_value::<Isolate>(
+                FactoryBase::promise_hole_value::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_promise_reaction_map(this: *mut Self) {
-        (*this).promise_reaction_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::promise_reaction_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_promise_reject_reaction_job_task_map(this: *mut Self) {
-        (*this).promise_reject_reaction_job_task_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::promise_reject_reaction_job_task_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ));
-    }
-
-    pub unsafe fn init_promise_resolve_thenable_job_task_map(this: *mut Self) {
-        (*this).promise_resolve_thenable_job_task_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::promise_resolve_thenable_job_task_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
-    pub unsafe fn init_promise_string(this: *mut Self) {
-        (*this).promise_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).promise_reaction_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::promise_string::<Isolate>(
+            FactoryBase::promise_reaction_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_property_array_map(this: *mut Self) {
-        (*this).property_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+    pub unsafe fn init_promise_reject_reaction_job_task_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).promise_reject_reaction_job_task_map =
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::property_array_map::<Isolate>(
+                FactoryBase::promise_reject_reaction_job_task_map::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
-    pub unsafe fn init_property_cell_hole_value(this: *mut Self) {
-        (*this).property_cell_hole_value =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                PropertyCellHole,
-                HeapObjectRef,
-            >(
+    pub unsafe fn init_promise_resolve_thenable_job_task_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).promise_resolve_thenable_job_task_map =
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::property_cell_hole_value::<Isolate>(
+                FactoryBase::promise_resolve_thenable_job_task_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
+            ));
+    }
+
+    pub unsafe fn init_promise_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).promise_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::promise_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_property_array_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).property_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::property_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_property_cell_hole_value(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).property_cell_hole_value =
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
+                this,
+                FactoryBase::property_cell_hole_value::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_property_descriptor_object_map(this: *mut Self) {
-        (*this).property_descriptor_object_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::property_descriptor_object_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).property_descriptor_object_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::property_descriptor_object_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_protected_fixed_array_map(this: *mut Self) {
-        (*this).protected_fixed_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::protected_fixed_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).protected_fixed_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::protected_fixed_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_protected_weak_fixed_array_map(this: *mut Self) {
-        (*this).protected_weak_fixed_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::protected_weak_fixed_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).protected_weak_fixed_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::protected_weak_fixed_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_prototype_info_map(this: *mut Self) {
-        (*this).prototype_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::prototype_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).prototype_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::prototype_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_prototype_shared_closure_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).prototype_shared_closure_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::prototype_shared_closure_info_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::prototype_shared_closure_info_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_proxy_string(this: *mut Self) {
-        (*this).proxy_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).proxy_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::proxy_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::proxy_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_q_string(this: *mut Self) {
-        (*this).q_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).q_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::q_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::q_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_r_string(this: *mut Self) {
-        (*this).r_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).r_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::r_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::r_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_range_error_string(this: *mut Self) {
-        (*this).range_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).range_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::range_error_string::<Isolate>(
+            FactoryBase::range_error_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_reference_error_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).reference_error_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::reference_error_string::<Isolate>(
+                FactoryBase::reference_error_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_reflect_get_string(this: *mut Self) {
-        (*this).reflect_get_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).reflect_get_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::reflect_get_string::<Isolate>(
+            FactoryBase::reflect_get_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_reflect_has_string(this: *mut Self) {
-        (*this).reflect_has_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).reflect_has_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::reflect_has_string::<Isolate>(
+            FactoryBase::reflect_has_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_regexp_boilerplate_description_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).regexp_boilerplate_description_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::regexp_boilerplate_description_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::regexp_boilerplate_description_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_regexp_data_map(this: *mut Self) {
-        (*this).regexp_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).regexp_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::regexp_data_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::regexp_data_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_regexp_data_wrapper_map(this: *mut Self) {
-        (*this).regexp_data_wrapper_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::regexp_data_wrapper_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_regexp_match_info_map(this: *mut Self) {
-        (*this).regexp_match_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::regexp_match_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_regexp_string(this: *mut Self) {
-        (*this).regexp_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).regexp_data_wrapper_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::regexp_string::<Isolate>(
+            FactoryBase::regexp_data_wrapper_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_regexp_match_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).regexp_match_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::regexp_match_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_regexp_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).regexp_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::regexp_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_registered_symbol_table_map(this: *mut Self) {
-        (*this).registered_symbol_table_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::registered_symbol_table_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).registered_symbol_table_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::registered_symbol_table_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_resizable_array_buffer_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).resizable_array_buffer_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::resizable_array_buffer_string::<Isolate>(
+                FactoryBase::resizable_array_buffer_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_runtime_error_string(this: *mut Self) {
-        (*this).runtime_error_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::runtime_error_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).runtime_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::runtime_error_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_s_string(this: *mut Self) {
-        (*this).s_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).s_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::s_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::s_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_scope_info_map(this: *mut Self) {
-        (*this).scope_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).scope_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::scope_info_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::scope_info_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_script_context_table_map(this: *mut Self) {
-        (*this).script_context_table_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::script_context_table_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).script_context_table_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::script_context_table_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_script_map(this: *mut Self) {
-        (*this).script_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).script_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::script_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::script_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_script_or_module_map(this: *mut Self) {
-        (*this).script_or_module_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::script_or_module_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_script_string(this: *mut Self) {
-        (*this).script_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).script_or_module_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::script_string::<Isolate>(
+            FactoryBase::script_or_module_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_script_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).script_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::script_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_segment_iterator_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).segment_iterator_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::segment_iterator_string::<Isolate>(
+                FactoryBase::segment_iterator_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_segments_string(this: *mut Self) {
-        (*this).segments_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).segments_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::segments_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::segments_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_self_reference_marker(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).self_reference_marker =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                SelfReferenceMarker,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::self_reference_marker::<Isolate>(
+                FactoryBase::self_reference_marker::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_seq_one_byte_string_map(this: *mut Self) {
-        (*this).seq_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::seq_one_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).seq_one_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::seq_one_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_seq_two_byte_string_map(this: *mut Self) {
-        (*this).seq_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::seq_two_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).seq_two_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::seq_two_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_set_iterator_string(this: *mut Self) {
-        (*this).set_iterator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).set_iterator_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::set_iterator_string::<Isolate>(
+            FactoryBase::set_iterator_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_set_string(this: *mut Self) {
-        (*this).set_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).set_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::set_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::set_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_shadow_realm_scope_info(this: *mut Self) {
-        (*this).shadow_realm_scope_info = OptionalScopeInfoRef::from_ref_scope_info_ref(
-            make_ref_assume_memory_fence_handle::<ScopeInfo, ScopeInfoRef>(
+        // DCHECK(!name##_);
+        (*this).shadow_realm_scope_info =
+            OptionalScopeInfoRef::from_ref_scope_info_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::shadow_realm_scope_info::<Isolate>(
+                FactoryBase::shadow_realm_scope_info::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
-            ),
-        );
+            ));
     }
 
     pub unsafe fn init_shadow_realm_string(this: *mut Self) {
-        (*this).shadow_realm_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).shadow_realm_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::shadow_realm_string::<Isolate>(
+            FactoryBase::shadow_realm_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_shared_array_buffer_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).shared_array_buffer_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::shared_array_buffer_string::<Isolate>(
+                FactoryBase::shared_array_buffer_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_shared_external_one_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).shared_external_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::shared_external_one_byte_string_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
-    pub unsafe fn init_shared_external_two_byte_string_map(this: *mut Self) {
-        (*this).shared_external_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::shared_external_two_byte_string_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
-    pub unsafe fn init_shared_function_info_map(this: *mut Self) {
-        (*this).shared_function_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::shared_function_info_map::<Isolate>(
+                FactoryBase::shared_external_one_byte_string_map::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
-    pub unsafe fn init_shared_function_info_wrapper_map(this: *mut Self) {
-        (*this).shared_function_info_wrapper_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+    pub unsafe fn init_shared_external_two_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).shared_external_two_byte_string_map =
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::shared_function_info_wrapper_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::shared_external_two_byte_string_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
+            ));
+    }
+
+    pub unsafe fn init_shared_function_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).shared_function_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::shared_function_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_shared_function_info_wrapper_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).shared_function_info_wrapper_map =
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+                this,
+                FactoryBase::shared_function_info_wrapper_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_shared_seq_one_byte_string_map(this: *mut Self) {
-        (*this).shared_seq_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::shared_seq_one_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).shared_seq_one_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::shared_seq_one_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_shared_seq_two_byte_string_map(this: *mut Self) {
-        (*this).shared_seq_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::shared_seq_two_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).shared_seq_two_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::shared_seq_two_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_shared_uncached_external_one_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).shared_uncached_external_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::shared_uncached_external_one_byte_string_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
+                FactoryBase::shared_uncached_external_one_byte_string_map::<Isolate>(Isolate::factory(Self::isolate(
+                    this,
+                ))
                     as *mut FactoryBase<Factory>),
             ));
     }
 
     pub unsafe fn init_shared_uncached_external_two_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).shared_uncached_external_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::shared_uncached_external_two_byte_string_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
-    pub unsafe fn init_simple_name_dictionary_map(this: *mut Self) {
-        (*this).simple_name_dictionary_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::simple_name_dictionary_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_simple_number_dictionary_map(this: *mut Self) {
-        (*this).simple_number_dictionary_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::simple_number_dictionary_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_sliced_one_byte_string_map(this: *mut Self) {
-        (*this).sliced_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::sliced_one_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_sliced_two_byte_string_map(this: *mut Self) {
-        (*this).sliced_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::sliced_two_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_sloppy_arguments_elements_map(this: *mut Self) {
-        (*this).sloppy_arguments_elements_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::sloppy_arguments_elements_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_small_ordered_hash_map_map(this: *mut Self) {
-        (*this).small_ordered_hash_map_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::small_ordered_hash_map_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_small_ordered_hash_set_map(this: *mut Self) {
-        (*this).small_ordered_hash_set_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::small_ordered_hash_set_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_small_ordered_name_dictionary_map(this: *mut Self) {
-        (*this).small_ordered_name_dictionary_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::small_ordered_name_dictionary_map::<Isolate>(Isolate::factory(Self::isolate(
+                FactoryBase::shared_uncached_external_two_byte_string_map::<Isolate>(Isolate::factory(Self::isolate(
                     this,
                 ))
                     as *mut FactoryBase<Factory>),
             ));
     }
 
-    pub unsafe fn init_smi_max_value_plus_one(this: *mut Self) {
-        (*this).smi_max_value_plus_one =
-            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-                HeapNumber,
-                HeapNumberRef,
-            >(
+    pub unsafe fn init_simple_name_dictionary_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).simple_name_dictionary_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::simple_name_dictionary_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_simple_number_dictionary_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).simple_number_dictionary_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::simple_number_dictionary_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_sliced_one_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).sliced_one_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::sliced_one_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_sliced_two_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).sliced_two_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::sliced_two_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_sloppy_arguments_elements_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).sloppy_arguments_elements_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::sloppy_arguments_elements_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_small_ordered_hash_map_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).small_ordered_hash_map_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::small_ordered_hash_map_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_small_ordered_hash_set_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).small_ordered_hash_set_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::small_ordered_hash_set_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_small_ordered_name_dictionary_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).small_ordered_name_dictionary_map =
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::smi_max_value_plus_one::<Isolate>(
+                FactoryBase::small_ordered_name_dictionary_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
+            ));
+    }
+
+    pub unsafe fn init_smi_max_value_plus_one(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).smi_max_value_plus_one =
+            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
+                this,
+                FactoryBase::smi_max_value_plus_one::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_smi_min_value(this: *mut Self) {
-        (*this).smi_min_value = OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-            HeapNumber,
-            HeapNumberRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).smi_min_value = OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::smi_min_value::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::smi_min_value::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_sort_state_map(this: *mut Self) {
-        (*this).sort_state_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).sort_state_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::sort_state_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::sort_state_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_source_text_module_info_entry_map(this: *mut Self) {
-        (*this).module_info_entry_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::module_info_entry_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_source_text_module_map(this: *mut Self) {
-        (*this).source_text_module_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::source_text_module_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_stack_frame_info_map(this: *mut Self) {
-        (*this).stack_frame_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::stack_frame_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_stack_trace_info_map(this: *mut Self) {
-        (*this).stack_trace_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::stack_trace_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_stale_register(this: *mut Self) {
-        (*this).stale_register =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                StaleRegister,
-                HeapObjectRef,
-            >(
-                this,
-                FactoryBase::<Factory>::stale_register::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_store_handler0_map(this: *mut Self) {
-        (*this).store_handler0_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::store_handler0_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_store_handler1_map(this: *mut Self) {
-        (*this).store_handler1_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::store_handler1_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_store_handler2_map(this: *mut Self) {
-        (*this).store_handler2_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::store_handler2_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_store_handler3_map(this: *mut Self) {
-        (*this).store_handler3_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::store_handler3_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_string_string(this: *mut Self) {
-        (*this).string_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).module_info_entry_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::string_string::<Isolate>(
+            FactoryBase::module_info_entry_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_source_text_module_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).source_text_module_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::source_text_module_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_stack_frame_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).stack_frame_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::stack_frame_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_stack_trace_info_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).stack_trace_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::stack_trace_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_stale_register(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).stale_register = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::stale_register::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_store_handler0_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).store_handler0_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::store_handler0_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_store_handler1_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).store_handler1_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::store_handler1_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_store_handler2_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).store_handler2_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::store_handler2_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_store_handler3_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).store_handler3_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::store_handler3_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_string_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).string_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::string_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_suppressed_error_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).suppressed_error_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::suppressed_error_string::<Isolate>(
+                FactoryBase::suppressed_error_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_suspend_error_string(this: *mut Self) {
-        (*this).suspend_error_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::suspend_error_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_swiss_name_dictionary_map(this: *mut Self) {
-        (*this).swiss_name_dictionary_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::swiss_name_dictionary_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_symbol_map(this: *mut Self) {
-        (*this).symbol_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).suspend_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::symbol_map::<Isolate>(
+            FactoryBase::suspend_error_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_swiss_name_dictionary_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).swiss_name_dictionary_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::swiss_name_dictionary_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_symbol_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).symbol_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::symbol_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_symbol_iterator_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).symbol_iterator_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::symbol_iterator_string::<Isolate>(
+                FactoryBase::symbol_iterator_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_symbol_match_all_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).symbol_match_all_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::symbol_match_all_string::<Isolate>(
+                FactoryBase::symbol_match_all_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_symbol_replace_string(this: *mut Self) {
-        (*this).symbol_replace_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::symbol_replace_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).symbol_replace_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::symbol_replace_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_symbol_species_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).symbol_species_string_ =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::symbol_species_string::<Isolate>(
+                FactoryBase::symbol_species_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_symbol_split_string(this: *mut Self) {
-        (*this).symbol_split_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).symbol_split_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::symbol_split_string::<Isolate>(
+            FactoryBase::symbol_split_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_symbol_string(this: *mut Self) {
-        (*this).symbol_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).symbol_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::symbol_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::symbol_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_syntax_error_string(this: *mut Self) {
-        (*this).syntax_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).syntax_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::syntax_error_string::<Isolate>(
+            FactoryBase::syntax_error_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_synthetic_module_map(this: *mut Self) {
-        (*this).synthetic_module_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::synthetic_module_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_t_string(this: *mut Self) {
-        (*this).t_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).synthetic_module_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::t_string::<Isolate>(
+            FactoryBase::synthetic_module_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_t_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).t_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::t_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_tdz_hole_value(this: *mut Self) {
-        (*this).tdz_hole_value =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                TdzHole,
-                HeapObjectRef,
-            >(
+        // DCHECK(!name##_);
+        (*this).tdz_hole_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::tdz_hole_value::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_template_object_description_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).template_object_description_map =
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::tdz_hole_value::<Isolate>(
+                FactoryBase::template_object_description_map::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
-    pub unsafe fn init_template_object_description_map(this: *mut Self) {
-        (*this).template_object_description_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::template_object_description_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ));
-    }
-
     pub unsafe fn init_termination_exception(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).termination_exception =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                TerminationException,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::termination_exception::<Isolate>(
+                FactoryBase::termination_exception::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_the_hole_value(this: *mut Self) {
-        (*this).the_hole_value =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                TheHole,
-                HeapObjectRef,
-            >(
-                this,
-                FactoryBase::<Factory>::the_hole_value(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).the_hole_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::<Factory>::the_hole_value(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn init_thin_one_byte_string_map(this: *mut Self) {
-        (*this).thin_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::thin_one_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).thin_one_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::thin_one_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_thin_two_byte_string_map(this: *mut Self) {
-        (*this).thin_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::thin_two_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).thin_two_byte_string_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::thin_two_byte_string_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_transition_array_map(this: *mut Self) {
-        (*this).transition_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::transition_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).transition_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::transition_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_true_value(this: *mut Self) {
-        (*this).true_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-            True,
-            HeapObjectRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).true_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::true_value(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_trusted_byte_array_map(this: *mut Self) {
-        (*this).trusted_byte_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::trusted_byte_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_trusted_fixed_array_map(this: *mut Self) {
-        (*this).trusted_fixed_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::trusted_fixed_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_trusted_foreign_map(this: *mut Self) {
-        (*this).trusted_foreign_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::trusted_foreign_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_trusted_weak_fixed_array_map(this: *mut Self) {
-        (*this).trusted_weak_fixed_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::trusted_weak_fixed_array_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn init_tuple2_map(this: *mut Self) {
-        (*this).tuple2_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).trusted_byte_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::tuple2_map::<Isolate>(
+            FactoryBase::trusted_byte_array_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn init_trusted_fixed_array_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).trusted_fixed_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::trusted_fixed_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_trusted_foreign_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).trusted_foreign_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::trusted_foreign_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_trusted_weak_fixed_array_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).trusted_weak_fixed_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::trusted_weak_fixed_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_tuple2_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).tuple2_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::tuple2_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn init_turbofan_bitset_type_map(this: *mut Self) {
-        (*this).turbofan_bitset_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::turbofan_bitset_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).turbofan_bitset_type_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::turbofan_bitset_type_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_turbofan_heap_constant_type_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).turbofan_heap_constant_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::turbofan_heap_constant_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::turbofan_heap_constant_type_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_turbofan_other_number_constant_type_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).turbofan_other_number_constant_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::turbofan_other_number_constant_type_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::turbofan_other_number_constant_type_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_turbofan_range_type_map(this: *mut Self) {
-        (*this).turbofan_range_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::turbofan_range_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).turbofan_range_type_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::turbofan_range_type_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_turbofan_union_type_map(this: *mut Self) {
-        (*this).turbofan_union_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::turbofan_union_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).turbofan_union_type_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::turbofan_union_type_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_turboshaft_float64_range_type_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).turboshaft_float64range_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::turboshaft_float64range_type_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::turboshaft_float64range_type_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_turboshaft_float64_set_type_map(this: *mut Self) {
-        (*this).turboshaft_float64set_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::turboshaft_float64set_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).turboshaft_float64set_type_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::turboshaft_float64set_type_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_turboshaft_word32_range_type_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).turboshaft_word32range_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::turboshaft_word32range_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::turboshaft_word32range_type_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_turboshaft_word32_set_type_map(this: *mut Self) {
-        (*this).turboshaft_word32set_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::turboshaft_word32set_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).turboshaft_word32set_type_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::turboshaft_word32set_type_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_turboshaft_word64_range_type_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).turboshaft_word64range_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::turboshaft_word64range_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::turboshaft_word64range_type_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_turboshaft_word64_set_type_map(this: *mut Self) {
-        (*this).turboshaft_word64set_type_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::turboshaft_word64set_type_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).turboshaft_word64set_type_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::turboshaft_word64set_type_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_two_pointer_filler_map(this: *mut Self) {
-        (*this).two_pointer_filler_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::two_pointer_filler_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).two_pointer_filler_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::two_pointer_filler_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_type_error_string(this: *mut Self) {
-        (*this).type_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).type_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::type_error_string::<Isolate>(
+            FactoryBase::type_error_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_typed_array_length_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).typed_array_length_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::typed_array_length_string::<Isolate>(
+                FactoryBase::typed_array_length_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_uri_error_string(this: *mut Self) {
-        (*this).uri_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).uri_error_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::uri_error_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::uri_error_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_utc_string(this: *mut Self) {
-        (*this).utc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).utc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::utc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::utc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_u_string(this: *mut Self) {
-        (*this).u_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).u_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::u_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::u_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_uint16_array_string(this: *mut Self) {
-        (*this).uint16_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).uint16_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::uint16_array_string::<Isolate>(
+            FactoryBase::uint16_array_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_uint32_array_string(this: *mut Self) {
-        (*this).uint32_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).uint32_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::uint32_array_string::<Isolate>(
+            FactoryBase::uint32_array_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_uint8_array_string(this: *mut Self) {
-        (*this).uint8_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).uint8_array_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::uint8_array_string::<Isolate>(
+            FactoryBase::uint8_array_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn init_uint8_clamped_array_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uint8_clamped_array_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::uint8_clamped_array_string::<Isolate>(
+                FactoryBase::uint8_clamped_array_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_uncached_external_internalized_one_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uncached_external_internalized_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::uncached_external_internalized_one_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
+                FactoryBase::uncached_external_internalized_one_byte_string_map::<Isolate>(Isolate::factory(
+                    Self::isolate(this),
+                )
+                    as *mut FactoryBase<Factory>),
             ));
     }
 
     pub unsafe fn init_uncached_external_internalized_two_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uncached_external_internalized_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::uncached_external_internalized_two_byte_string_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
+                FactoryBase::uncached_external_internalized_two_byte_string_map::<Isolate>(Isolate::factory(
+                    Self::isolate(this),
+                )
+                    as *mut FactoryBase<Factory>),
             ));
     }
 
     pub unsafe fn init_uncached_external_one_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uncached_external_one_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::uncached_external_one_byte_string_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::uncached_external_one_byte_string_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_uncached_external_two_byte_string_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uncached_external_two_byte_string_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::uncached_external_two_byte_string_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::uncached_external_two_byte_string_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_uncompiled_data_with_preparse_data_and_job_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uncompiled_data_with_preparse_data_and_job_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::uncompiled_data_with_preparse_data_and_job_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
+                FactoryBase::uncompiled_data_with_preparse_data_and_job_map::<Isolate>(Isolate::factory(Self::isolate(
+                    this,
+                ))
                     as *mut FactoryBase<Factory>),
             ));
     }
 
     pub unsafe fn init_uncompiled_data_with_preparse_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uncompiled_data_with_preparse_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::uncompiled_data_with_preparse_data_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::uncompiled_data_with_preparse_data_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_uncompiled_data_without_preparse_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uncompiled_data_without_preparse_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::uncompiled_data_without_preparse_data_map::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
-    pub unsafe fn init_uncompiled_data_without_preparse_data_with_job_map(this: *mut Self) {
-        (*this).uncompiled_data_without_preparse_data_with_job_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::uncompiled_data_without_preparse_data_with_job_map::<Isolate>(
+                FactoryBase::uncompiled_data_without_preparse_data_map::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
                 ),
             ));
     }
 
-    pub unsafe fn init_undefined_context_cell(this: *mut Self) {
-        (*this).undefined_context_cell =
-            OptionalContextCellRef::from_ref_context_cell_ref(make_ref_assume_memory_fence_handle::<
-                ContextCell,
-                ContextCellRef,
-            >(
+    pub unsafe fn init_uncompiled_data_without_preparse_data_with_job_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).uncompiled_data_without_preparse_data_with_job_map =
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::undefined_context_cell::<Isolate>(
+                FactoryBase::uncompiled_data_without_preparse_data_with_job_map::<Isolate>(Isolate::factory(
+                    Self::isolate(this),
+                )
+                    as *mut FactoryBase<Factory>),
+            ));
+    }
+
+    pub unsafe fn init_undefined_context_cell(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).undefined_context_cell =
+            OptionalContextCellRef::from_ref_context_cell_ref(make_ref_assume_memory_fence_handle(
+                this,
+                FactoryBase::undefined_context_cell::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_undefined_map(this: *mut Self) {
-        (*this).undefined_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).undefined_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::undefined_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::<Factory>::undefined_map(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_undefined_nan_value(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).undefined_nan_value =
-            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle::<
-                HeapNumber,
-                HeapNumberRef,
-            >(
+            OptionalHeapNumberRef::from_ref_heap_number_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::undefined_nan_value::<Isolate>(
+                FactoryBase::undefined_nan_value::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_undefined_value(this: *mut Self) {
-        (*this).undefined_value =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                Undefined,
-                HeapObjectRef,
-            >(
-                this,
-                FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).undefined_value = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::<Factory>::undefined_value(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn init_uninitialized_heap_number_map(this: *mut Self) {
-        (*this).uninitialized_heap_number_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::uninitialized_heap_number_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).uninitialized_heap_number_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::uninitialized_heap_number_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_uninitialized_value(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).uninitialized_value =
-            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-                UninitializedHole,
-                HeapObjectRef,
-            >(
+            OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
                 this,
                 FactoryBase::<Factory>::uninitialized_value(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -7992,1292 +7543,975 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn init_v_string(this: *mut Self) {
-        (*this).v_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).v_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::v_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::v_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_w_string(this: *mut Self) {
-        (*this).w_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).w_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::w_string::<Isolate>(
+            FactoryBase::w_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn init_wasm_capi_function_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).wasm_capi_function_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_capi_function_data_map::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn init_wasm_capi_function_data_map(this: *mut Self) {
-        (*this).wasm_capi_function_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_capi_function_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn init_wasm_continuation_object_map(this: *mut Self) {
-        (*this).wasm_continuation_object_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_continuation_object_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_continuation_object_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_continuation_object_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_dispatch_table_for_imports_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).wasm_dispatch_table_for_imports_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::wasm_dispatch_table_for_imports_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::wasm_dispatch_table_for_imports_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn init_wasm_dispatch_table_map(this: *mut Self) {
-        (*this).wasm_dispatch_table_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_dispatch_table_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_dispatch_table_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_dispatch_table_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_exception_tag_map(this: *mut Self) {
-        (*this).wasm_exception_tag_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_exception_tag_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_exception_tag_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_exception_tag_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_exported_function_data_map(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).wasm_exported_function_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::wasm_exported_function_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::wasm_exported_function_data_map::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_wasm_fast_api_call_data_map(this: *mut Self) {
-        (*this).wasm_fast_api_call_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_fast_api_call_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_fast_api_call_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_fast_api_call_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_func_ref_map(this: *mut Self) {
-        (*this).wasm_func_ref_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_func_ref_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_func_ref_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_func_ref_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_import_data_map(this: *mut Self) {
-        (*this).wasm_import_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_import_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_import_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_import_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_internal_function_map(this: *mut Self) {
-        (*this).wasm_internal_function_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_internal_function_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_internal_function_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_internal_function_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_null(this: *mut Self) {
-        (*this).wasm_null = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle::<
-            WasmNull,
-            HeapObjectRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).wasm_null = OptionalHeapObjectRef::from_ref_heap_object_ref(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::wasm_null(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_wasm_null_map(this: *mut Self) {
-        (*this).wasm_null_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).wasm_null_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::wasm_null_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::wasm_null_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_wasm_resume_data_map(this: *mut Self) {
-        (*this).wasm_resume_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_resume_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_resume_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_resume_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_stack_object_map(this: *mut Self) {
-        (*this).wasm_stack_object_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_stack_object_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_stack_object_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_stack_object_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_string_view_iter_map(this: *mut Self) {
-        (*this).wasm_string_view_iter_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_string_view_iter_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_string_view_iter_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_string_view_iter_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_suspender_object_map(this: *mut Self) {
-        (*this).wasm_suspender_object_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_suspender_object_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_suspender_object_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_suspender_object_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_trusted_instance_data_map(this: *mut Self) {
-        (*this).wasm_trusted_instance_data_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_trusted_instance_data_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_trusted_instance_data_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_trusted_instance_data_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_wasm_type_info_map(this: *mut Self) {
-        (*this).wasm_type_info_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::wasm_type_info_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).wasm_type_info_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::wasm_type_info_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_weak_array_list_map(this: *mut Self) {
-        (*this).weak_array_list_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::weak_array_list_map::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).weak_array_list_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::weak_array_list_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn init_weak_cell_map(this: *mut Self) {
-        (*this).weak_cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).weak_cell_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::weak_cell_map::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::weak_cell_map::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_weak_fixed_array_map(this: *mut Self) {
-        (*this).weak_fixed_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
+        // DCHECK(!name##_);
+        (*this).weak_fixed_array_map = OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::weak_fixed_array_map::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn init_weak_homomorphic_fixed_array_map(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).weak_homomorphic_fixed_array_map =
+            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::weak_fixed_array_map::<Isolate>(
+                FactoryBase::weak_homomorphic_fixed_array_map::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
-    pub unsafe fn init_weak_homomorphic_fixed_array_map(this: *mut Self) {
-        (*this).weak_homomorphic_fixed_array_map =
-            OptionalMapRef::from_ref_map_ref(make_ref_assume_memory_fence_handle::<Map, MapRef>(
-                this,
-                FactoryBase::<Factory>::weak_homomorphic_fixed_array_map::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
     pub unsafe fn init_weak_map_string(this: *mut Self) {
-        (*this).weak_map_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).weak_map_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::weak_map_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::weak_map_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_weak_ref_string(this: *mut Self) {
-        (*this).weak_ref_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).weak_ref_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::weak_ref_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::weak_ref_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_weak_set_string(this: *mut Self) {
-        (*this).weak_set_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).weak_set_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::weak_set_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::weak_set_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_web_assembly_exception_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).web_assembly_exception_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::web_assembly_exception_string::<Isolate>(
+                FactoryBase::web_assembly_exception_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_web_assembly_module_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).web_assembly_module_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::web_assembly_module_string::<Isolate>(
+                FactoryBase::web_assembly_module_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn init_x_string(this: *mut Self) {
-        (*this).x_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).x_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::x_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::x_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_y_string(this: *mut Self) {
-        (*this).y_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).y_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::y_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::y_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn init_z_string(this: *mut Self) {
-        (*this).z_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).z_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::z_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::z_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inita_string(this: *mut Self) {
-        (*this).a_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).a_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::a_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::a_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initaccounting_string(this: *mut Self) {
-        (*this).accounting_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).accounting_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::accounting_string::<Isolate>(
+            FactoryBase::accounting_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initadd_string(this: *mut Self) {
-        (*this).add_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).add_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::add_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::add_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initadopt_text_string(this: *mut Self) {
-        (*this).adopt_text_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).adopt_text_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::adopt_text_string::<Isolate>(
+            FactoryBase::adopt_text_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initalphabet_string(this: *mut Self) {
-        (*this).alphabet_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).alphabet_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::alphabet_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::alphabet_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initalways_string(this: *mut Self) {
-        (*this).always_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).always_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::always_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::always_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initampersand_string(this: *mut Self) {
-        (*this).ampersand_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ampersand_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ampersand_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ampersand_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initanonymous_string(this: *mut Self) {
-        (*this).anonymous_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).anonymous_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::anonymous_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::anonymous_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initapply_string(this: *mut Self) {
-        (*this).apply_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).apply_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::apply_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::apply_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initapproximately_sign_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).approximately_sign_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::approximately_sign_string::<Isolate>(
+                FactoryBase::approximately_sign_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initarguments_string(this: *mut Self) {
-        (*this).arguments_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).arguments_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::arguments_string_2::<Isolate>(
+            FactoryBase::arguments_string_2::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initarguments_to_string(this: *mut Self) {
-        (*this).arguments_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).arguments_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::arguments_to_string::<Isolate>(
+            FactoryBase::arguments_to_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initarray_buffer_wasm_memory_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).array_buffer_wasm_memory_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::array_buffer_wasm_memory_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::array_buffer_wasm_memory_symbol::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initarray_to_string(this: *mut Self) {
-        (*this).array_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).array_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::array_to_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::array_to_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initas_string(this: *mut Self) {
-        (*this).as_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).as_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::as_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::as_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_ack_string(this: *mut Self) {
-        (*this).ascii_ack_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_ack_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_ack_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_ack_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_bel_string(this: *mut Self) {
-        (*this).ascii_bel_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_bel_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_bel_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_bel_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_bs_string(this: *mut Self) {
-        (*this).ascii_bs_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_bs_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_bs_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_bs_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_can_string(this: *mut Self) {
-        (*this).ascii_can_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_can_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_can_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_can_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_cr_string(this: *mut Self) {
-        (*this).ascii_cr_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_cr_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_cr_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_cr_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_dc1_string(this: *mut Self) {
-        (*this).ascii_dc1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_dc1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_dc1_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_dc1_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_dc2_string(this: *mut Self) {
-        (*this).ascii_dc2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_dc2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_dc2_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_dc2_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_dc3_string(this: *mut Self) {
-        (*this).ascii_dc3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_dc3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_dc3_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_dc3_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_dc4_string(this: *mut Self) {
-        (*this).ascii_dc4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_dc4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_dc4_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_dc4_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_del_string(this: *mut Self) {
-        (*this).ascii_del_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_del_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_del_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_del_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_dle_string(this: *mut Self) {
-        (*this).ascii_dle_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_dle_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_dle_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_dle_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_em_string(this: *mut Self) {
-        (*this).ascii_em_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_em_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_em_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_em_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_enq_string(this: *mut Self) {
-        (*this).ascii_enq_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_enq_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_enq_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_enq_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_eot_string(this: *mut Self) {
-        (*this).ascii_eot_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_eot_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_eot_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_eot_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_esc_string(this: *mut Self) {
-        (*this).ascii_esc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_esc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_esc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_esc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_etb_string(this: *mut Self) {
-        (*this).ascii_etb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_etb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_etb_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_etb_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_etx_string(this: *mut Self) {
-        (*this).ascii_etx_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_etx_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_etx_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_etx_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_ff_string(this: *mut Self) {
-        (*this).ascii_ff_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_ff_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_ff_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_ff_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_fs_string(this: *mut Self) {
-        (*this).ascii_fs_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_fs_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_fs_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_fs_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_gs_string(this: *mut Self) {
-        (*this).ascii_gs_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_gs_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_gs_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_gs_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_ht_string(this: *mut Self) {
-        (*this).ascii_ht_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_ht_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_ht_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_ht_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_lf_string(this: *mut Self) {
-        (*this).ascii_lf_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_lf_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_lf_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_lf_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_nak_string(this: *mut Self) {
-        (*this).ascii_nak_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_nak_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_nak_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_nak_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_nul_string(this: *mut Self) {
-        (*this).ascii_nul_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_nul_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_nul_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_nul_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_rs_string(this: *mut Self) {
-        (*this).ascii_rs_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_rs_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_rs_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_rs_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_si_string(this: *mut Self) {
-        (*this).ascii_si_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_si_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_si_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_si_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_so_string(this: *mut Self) {
-        (*this).ascii_so_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_so_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_so_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_so_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_soh_string(this: *mut Self) {
-        (*this).ascii_soh_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_soh_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_soh_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_soh_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_stx_string(this: *mut Self) {
-        (*this).ascii_stx_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_stx_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_stx_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_stx_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_sub_string(this: *mut Self) {
-        (*this).ascii_sub_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_sub_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_sub_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_sub_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_syn_string(this: *mut Self) {
-        (*this).ascii_syn_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_syn_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_syn_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_syn_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_us_string(this: *mut Self) {
-        (*this).ascii_us_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_us_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_us_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_us_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initascii_vt_string(this: *mut Self) {
-        (*this).ascii_vt_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ascii_vt_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ascii_vt_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ascii_vt_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initassert_string(this: *mut Self) {
-        (*this).assert_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).assert_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::assert_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::assert_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initasterisk_string(this: *mut Self) {
-        (*this).asterisk_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).asterisk_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::asterisk_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::asterisk_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initasync_dispose_symbol(this: *mut Self) {
-        (*this).async_dispose_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::async_dispose_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).async_dispose_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::async_dispose_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initasync_iterator_symbol(this: *mut Self) {
-        (*this).async_iterator_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::async_iterator_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).async_iterator_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::async_iterator_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initasync_string(this: *mut Self) {
-        (*this).async_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).async_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::async_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::async_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initat_sign_string(this: *mut Self) {
-        (*this).at_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).at_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::at_sign_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::at_sign_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initauto_string(this: *mut Self) {
-        (*this).auto_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).auto_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::auto_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::auto_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initb_string(this: *mut Self) {
-        (*this).b_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).b_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::b_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::b_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initbackslash_string(this: *mut Self) {
-        (*this).backslash_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).backslash_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::backslash_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::backslash_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initbacktick_string(this: *mut Self) {
-        (*this).backtick_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).backtick_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::backtick_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::backtick_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initbase_name_string(this: *mut Self) {
-        (*this).base_name_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).base_name_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::base_name_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::base_name_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initbigint_string(this: *mut Self) {
-        (*this).bigint_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).bigint_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::bigint_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::bigint_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initbind_string(this: *mut Self) {
-        (*this).bind_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).bind_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::bind_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::bind_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initblank_string(this: *mut Self) {
-        (*this).blank_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).blank_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::blank_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::blank_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initboolean_string(this: *mut Self) {
-        (*this).boolean_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).boolean_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::boolean_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::boolean_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initboolean_to_string(this: *mut Self) {
-        (*this).boolean_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).boolean_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::boolean_to_string::<Isolate>(
+            FactoryBase::boolean_to_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initbound_string(this: *mut Self) {
-        (*this).bound__string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).bound__string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::bound__string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::bound__string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initbreak_type_string(this: *mut Self) {
-        (*this).break_type_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).break_type_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::break_type_string::<Isolate>(
+            FactoryBase::break_type_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initbuffer_string(this: *mut Self) {
-        (*this).buffer_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).buffer_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::buffer_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::buffer_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initbyte_length_string(this: *mut Self) {
-        (*this).byte_length_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).byte_length_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::byte_length_string::<Isolate>(
+            FactoryBase::byte_length_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initbyte_offset_string(this: *mut Self) {
-        (*this).byte_offset_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).byte_offset_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::byte_offset_string::<Isolate>(
+            FactoryBase::byte_offset_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initc_string(this: *mut Self) {
-        (*this).c_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).c_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::c_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::c_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcalendar_id_string(this: *mut Self) {
-        (*this).calendar_id_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).calendar_id_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::calendar_id_string::<Isolate>(
+            FactoryBase::calendar_id_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initcalendar_name_string(this: *mut Self) {
-        (*this).calendar_name_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::calendar_name_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).calendar_name_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::calendar_name_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initcalendar_string(this: *mut Self) {
-        (*this).calendar_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).calendar_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::calendar_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcalendars_string(this: *mut Self) {
-        (*this).calendars_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).calendars_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::calendars_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::calendars_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcall_site_info_symbol(this: *mut Self) {
-        (*this).call_site_info_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::call_site_info_symbol(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).call_site_info_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::<Factory>::call_site_info_symbol(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initcallee_string(this: *mut Self) {
-        (*this).callee_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).callee_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::callee_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::callee_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcaller_string(this: *mut Self) {
-        (*this).caller_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).caller_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::caller_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::caller_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcardinal_string(this: *mut Self) {
-        (*this).cardinal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).cardinal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::cardinal_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::cardinal_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcaret_string(this: *mut Self) {
-        (*this).caret_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).caret_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::caret_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::caret_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcase_first_string(this: *mut Self) {
-        (*this).case_first_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).case_first_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::case_first_string(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -9286,283 +8520,212 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn initcause_string(this: *mut Self) {
-        (*this).cause_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).cause_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::cause_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::cause_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initceil_string(this: *mut Self) {
-        (*this).ceil_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ceil_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ceil_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ceil_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcharacter_string(this: *mut Self) {
-        (*this).character_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).character_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::character_string::<Isolate>(
+            FactoryBase::character_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initclass_fields_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).class_fields_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::class_fields_symbol::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn initclass_fields_symbol(this: *mut Self) {
-        (*this).class_fields_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::class_fields_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn initclass_positions_symbol(this: *mut Self) {
-        (*this).class_positions_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::class_positions_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).class_positions_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::class_positions_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initclose_brace_string(this: *mut Self) {
-        (*this).close_brace_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).close_brace_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::close_brace_string::<Isolate>(
+            FactoryBase::close_brace_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initclose_bracket_string(this: *mut Self) {
-        (*this).close_bracket_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::close_bracket_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).close_bracket_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::close_bracket_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initclose_parenthesis_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).close_parenthesis_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::close_parenthesis_string::<Isolate>(
+                FactoryBase::close_parenthesis_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initcode_string(this: *mut Self) {
-        (*this).code_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).code_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::code_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::code_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcollation_string(this: *mut Self) {
-        (*this).collation_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).collation_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::collation_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcollations_string(this: *mut Self) {
-        (*this).collations_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).collations_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::collations_string::<Isolate>(
+            FactoryBase::collations_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initcolon_string(this: *mut Self) {
-        (*this).colon_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).colon_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::colon_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::colon_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcolumn_string(this: *mut Self) {
-        (*this).column_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).column_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::column_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::column_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcomma_string(this: *mut Self) {
-        (*this).comma_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).comma_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::comma_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::comma_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcompact_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).compact_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::compact_display_string::<Isolate>(
+                FactoryBase::compact_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initcompact_string(this: *mut Self) {
-        (*this).compact_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).compact_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::compact_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::compact_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcompare_string(this: *mut Self) {
-        (*this).compare_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).compare_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::compare_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::compare_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcomputed_string(this: *mut Self) {
-        (*this).computed_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).computed_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::computed_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::computed_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initconfigurable_string(this: *mut Self) {
-        (*this).configurable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).configurable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::configurable_string::<Isolate>(
+            FactoryBase::configurable_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initconjunction_string(this: *mut Self) {
-        (*this).conjunction_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).conjunction_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::conjunction_string::<Isolate>(
+            FactoryBase::conjunction_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initconsole_string(this: *mut Self) {
-        (*this).console_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).console_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::console_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::console_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initconstrain_string(this: *mut Self) {
-        (*this).constrain_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).constrain_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::constrain_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::constrain_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initconstruct_string(this: *mut Self) {
-        (*this).construct_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).construct_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::construct_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::construct_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initconstructor_string(this: *mut Self) {
-        (*this).constructor_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).constructor_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::constructor_string(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -9571,1035 +8734,790 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn initcurrency_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).currency_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::currency_display_string::<Isolate>(
+                FactoryBase::currency_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initcurrency_sign_string(this: *mut Self) {
-        (*this).currency_sign_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::currency_sign_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).currency_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::currency_sign_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initcurrency_string(this: *mut Self) {
-        (*this).currency_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).currency_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::currency_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::currency_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initcurrent_string(this: *mut Self) {
-        (*this).current_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).current_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::current_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::current_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initd_string(this: *mut Self) {
-        (*this).d_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).d_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::d_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::d_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdate_add_string(this: *mut Self) {
-        (*this).date_add_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).date_add_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::date_add_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::date_add_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdate_from_fields_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).date_from_fields_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::date_from_fields_string::<Isolate>(
+                FactoryBase::date_from_fields_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdate_style_string(this: *mut Self) {
-        (*this).date_style_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).date_style_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::date_style_string::<Isolate>(
+            FactoryBase::date_style_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initdate_time_field_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).date_time_field_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::date_time_field_string::<Isolate>(
+                FactoryBase::date_time_field_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdate_until_string(this: *mut Self) {
-        (*this).date_until_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).date_until_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::date_until_string::<Isolate>(
+            FactoryBase::date_until_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initdate_to_string(this: *mut Self) {
-        (*this).date_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).date_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::date_to_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::date_to_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initday_of_week_string(this: *mut Self) {
-        (*this).day_of_week_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).day_of_week_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::day_of_week_string::<Isolate>(
+            FactoryBase::day_of_week_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initday_of_year_string(this: *mut Self) {
-        (*this).day_of_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).day_of_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::day_of_year_string::<Isolate>(
+            FactoryBase::day_of_year_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initday_period_string(this: *mut Self) {
-        (*this).day_period_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).day_period_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::day_period_string::<Isolate>(
+            FactoryBase::day_period_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initday_string(this: *mut Self) {
-        (*this).day_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).day_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::day_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::day_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdays_display_string(this: *mut Self) {
-        (*this).days_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).days_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::days_display_string::<Isolate>(
+            FactoryBase::days_display_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initdays_in_month_string(this: *mut Self) {
-        (*this).days_in_month_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::days_in_month_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).days_in_month_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::days_in_month_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initdays_in_week_string(this: *mut Self) {
-        (*this).days_in_week_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).days_in_week_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::days_in_week_string::<Isolate>(
+            FactoryBase::days_in_week_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initdays_in_year_string(this: *mut Self) {
-        (*this).days_in_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).days_in_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::days_in_year_string::<Isolate>(
+            FactoryBase::days_in_year_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initdays_string(this: *mut Self) {
-        (*this).days_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).days_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::days_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::days_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdecimal_string(this: *mut Self) {
-        (*this).decimal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).decimal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::decimal_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::decimal_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdefault_string(this: *mut Self) {
-        (*this).default_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).default_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::default_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::default_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdefer_string(this: *mut Self) {
-        (*this).defer_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).defer_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::defer_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::defer_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdefine_property_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).define_property_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::define_property_string::<Isolate>(
+                FactoryBase::define_property_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdelete_property_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).delete_property_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::delete_property_string::<Isolate>(
+                FactoryBase::delete_property_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdetached_string(this: *mut Self) {
-        (*this).detached_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).detached_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::detached_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::detached_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdetached_symbol(this: *mut Self) {
-        (*this).detached_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::detached_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).detached_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::detached_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initdialect_string(this: *mut Self) {
-        (*this).dialect_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dialect_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dialect_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::dialect_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdigital_string(this: *mut Self) {
-        (*this).digital_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).digital_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::digital_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::digital_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdirection_string(this: *mut Self) {
-        (*this).direction_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).direction_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::direction_string::<Isolate>(
+            FactoryBase::direction_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initdisambiguation_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).disambiguation_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::disambiguation_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn initdisambiguation_string(this: *mut Self) {
-        (*this).disambiguation_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::disambiguation_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn initdisjunction_string(this: *mut Self) {
-        (*this).disjunction_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).disjunction_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::disjunction_string::<Isolate>(
+            FactoryBase::disjunction_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initdispose_symbol(this: *mut Self) {
-        (*this).dispose_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::dispose_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).dispose_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::dispose_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initdisposed_string(this: *mut Self) {
-        (*this).disposed_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).disposed_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::disposed_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::disposed_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdollar_string(this: *mut Self) {
-        (*this).dollar_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dollar_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dollar_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::dollar_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdone_string(this: *mut Self) {
-        (*this).done_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).done_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::done_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::done_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdot_all_string(this: *mut Self) {
-        (*this).dot_all_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dot_all_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dot_all_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::dot_all_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdot_brand_string(this: *mut Self) {
-        (*this).dot_brand_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dot_brand_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dot_brand_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::dot_brand_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdot_catch_string(this: *mut Self) {
-        (*this).dot_catch_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dot_catch_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dot_catch_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::dot_catch_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdot_default_string(this: *mut Self) {
-        (*this).dot_default_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dot_default_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dot_default_string::<Isolate>(
+            FactoryBase::dot_default_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initdot_for_string(this: *mut Self) {
-        (*this).dot_for_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dot_for_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dot_for_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::dot_for_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initdot_generator_object_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).dot_generator_object_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::dot_generator_object_string::<Isolate>(
+                FactoryBase::dot_generator_object_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdot_home_object_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).dot_home_object_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::dot_home_object_string::<Isolate>(
+                FactoryBase::dot_home_object_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdot_new_target_string(this: *mut Self) {
-        (*this).dot_new_target_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::dot_new_target_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).dot_new_target_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::dot_new_target_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initdot_repl_result_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).dot_repl_result_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::dot_repl_result_string::<Isolate>(
+                FactoryBase::dot_repl_result_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdot_result_string(this: *mut Self) {
-        (*this).dot_result_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dot_result_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dot_result_string::<Isolate>(
+            FactoryBase::dot_result_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initdot_static_home_object_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).dot_static_home_object_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::dot_static_home_object_string::<Isolate>(
+                FactoryBase::dot_static_home_object_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdot_string(this: *mut Self) {
-        (*this).dot_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).dot_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::dot_string::<Isolate>(
+            FactoryBase::dot_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initdot_switch_tag_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).dot_switch_tag_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::dot_switch_tag_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn initdot_switch_tag_string(this: *mut Self) {
-        (*this).dot_switch_tag_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::dot_switch_tag_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn initdot_this_function_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).dot_this_function_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::dot_this_function_string::<Isolate>(
+                FactoryBase::dot_this_function_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initdouble_quotes_string(this: *mut Self) {
-        (*this).double_quotes_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::double_quotes_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).double_quotes_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::double_quotes_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn inite_string(this: *mut Self) {
-        (*this).e_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).e_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::e_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::e_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initeight_string(this: *mut Self) {
-        (*this).eight_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).eight_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::eight_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::eight_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initelement_string(this: *mut Self) {
-        (*this).element_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).element_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::element_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::element_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initelements_transition_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).elements_transition_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::elements_transition_symbol::<Isolate>(
+                FactoryBase::elements_transition_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initempty_string(this: *mut Self) {
-        (*this).empty_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).empty_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::empty_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initend_range_string(this: *mut Self) {
-        (*this).end_range_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).end_range_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::end_range_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::end_range_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initengineering_string(this: *mut Self) {
-        (*this).engineering_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).engineering_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::engineering_string::<Isolate>(
+            FactoryBase::engineering_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initenumerable_string(this: *mut Self) {
-        (*this).enumerable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).enumerable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::enumerable_string::<Isolate>(
+            FactoryBase::enumerable_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initepoch_milliseconds_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).epoch_milliseconds_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::epoch_milliseconds_string::<Isolate>(
+                FactoryBase::epoch_milliseconds_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initepoch_nanoseconds_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).epoch_nanoseconds_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::epoch_nanoseconds_string::<Isolate>(
+                FactoryBase::epoch_nanoseconds_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initequals_string(this: *mut Self) {
-        (*this).equals_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).equals_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::equals_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::equals_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initera_year_string(this: *mut Self) {
-        (*this).era_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).era_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::era_year_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::era_year_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initera_string(this: *mut Self) {
-        (*this).era_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).era_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::era_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::era_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initerror_end_pos_symbol(this: *mut Self) {
-        (*this).error_end_pos_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::error_end_pos_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).error_end_pos_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::error_end_pos_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initerror_message_symbol(this: *mut Self) {
-        (*this).error_message_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::error_message_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).error_message_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::error_message_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initerror_script_symbol(this: *mut Self) {
-        (*this).error_script_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::error_script_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).error_script_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::error_script_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initerror_stack_symbol(this: *mut Self) {
-        (*this).error_stack_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).error_stack_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::error_stack_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initerror_start_pos_symbol(this: *mut Self) {
-        (*this).error_start_pos_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::error_start_pos_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).error_start_pos_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::error_start_pos_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initerror_string(this: *mut Self) {
-        (*this).error_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).error_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::error_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::error_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initerror_to_string(this: *mut Self) {
-        (*this).error_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).error_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::error_to_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::error_to_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initerrors_string(this: *mut Self) {
-        (*this).errors_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).errors_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::errors_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::errors_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initeval_string(this: *mut Self) {
-        (*this).eval_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).eval_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::eval_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::eval_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initexcept_zero_string(this: *mut Self) {
-        (*this).except_zero_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).except_zero_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::except_zero_string::<Isolate>(
+            FactoryBase::except_zero_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initexception_string(this: *mut Self) {
-        (*this).exception_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).exception_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::exception_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::exception_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initexclamation_mark_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).exclamation_mark_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::exclamation_mark_string::<Isolate>(
+                FactoryBase::exclamation_mark_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initexec_string(this: *mut Self) {
-        (*this).exec_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).exec_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::exec_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::exec_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initexpand_string(this: *mut Self) {
-        (*this).expand_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).expand_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::expand_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::expand_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initexponent_integer_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).exponent_integer_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::exponent_integer_string::<Isolate>(
+                FactoryBase::exponent_integer_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initexponent_minus_sign_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).exponent_minus_sign_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::exponent_minus_sign_string::<Isolate>(
+                FactoryBase::exponent_minus_sign_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initexponent_separator_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).exponent_separator_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::exponent_separator_string::<Isolate>(
+                FactoryBase::exponent_separator_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initf_string(this: *mut Self) {
-        (*this).f_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).f_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::f_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::f_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfallback_string(this: *mut Self) {
-        (*this).fallback_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).fallback_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::fallback_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::fallback_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfalse_string(this: *mut Self) {
-        (*this).false_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).false_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::false_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::false_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfields_string(this: *mut Self) {
-        (*this).fields_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).fields_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::fields_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::fields_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfirst_day_of_week_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).first_day_of_week_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
                 FactoryBase::<Factory>::first_day_of_week_string(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -10608,605 +9526,449 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn initfirst_day_string(this: *mut Self) {
-        (*this).first_day_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).first_day_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::first_day_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::first_day_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfirst_string(this: *mut Self) {
-        (*this).first_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).first_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::first_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::first_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfive_string(this: *mut Self) {
-        (*this).five_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).five_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::five_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::five_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initflags_string(this: *mut Self) {
-        (*this).flags_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).flags_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::flags_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::flags_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfloor_string(this: *mut Self) {
-        (*this).floor_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).floor_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::floor_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::floor_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initformat_matcher_string(this: *mut Self) {
-        (*this).format_matcher_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::format_matcher_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).format_matcher_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::format_matcher_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initformat_string(this: *mut Self) {
-        (*this).format_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).format_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::format_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::format_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfour_string(this: *mut Self) {
-        (*this).four_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).four_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::four_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::four_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfraction_string(this: *mut Self) {
-        (*this).fraction_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).fraction_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::fraction_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::fraction_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfractional_digits_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).fractional_digits_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::fractional_digits_string::<Isolate>(
+                FactoryBase::fractional_digits_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initfractional_second_digits_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).fractional_second_digits_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::fractional_second_digits_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::fractional_second_digits_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initfractional_second_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).fractional_second_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::fractional_second_string::<Isolate>(
+                FactoryBase::fractional_second_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initfrom_string(this: *mut Self) {
-        (*this).from_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).from_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::from_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::from_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfrozen_symbol(this: *mut Self) {
-        (*this).frozen_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::frozen_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).frozen_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::frozen_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initfull_string(this: *mut Self) {
-        (*this).full_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).full_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::full_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::full_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initfunction_native_code_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).function_native_code_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::function_native_code_string::<Isolate>(
+                FactoryBase::function_native_code_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initfunction_string(this: *mut Self) {
-        (*this).function_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).function_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::function_string_2::<Isolate>(
+            FactoryBase::function_string_2::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initfunction_to_string(this: *mut Self) {
-        (*this).function_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).function_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::function_to_string::<Isolate>(
+            FactoryBase::function_to_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initg_string(this: *mut Self) {
-        (*this).g_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).g_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::g_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::g_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initget_offset_nanoseconds_for_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).get_offset_nanoseconds_for_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::get_offset_nanoseconds_for_string::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::get_offset_nanoseconds_for_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn initget_own_property_descriptor_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).get_own_property_descriptor_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::get_own_property_descriptor_string::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::get_own_property_descriptor_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn initget_possible_instants_for_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).get_possible_instants_for_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::get_possible_instants_for_string::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::get_possible_instants_for_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn initget_prototype_of_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).get_prototype_of_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::get_prototype_of_string::<Isolate>(
+                FactoryBase::get_prototype_of_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initget_time_zone_transition_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).get_time_zone_transition_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::get_time_zone_transition_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::get_time_zone_transition_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initget_space_string(this: *mut Self) {
-        (*this).get_space_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).get_space_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::get_space_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::get_space_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initget_string(this: *mut Self) {
-        (*this).get_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).get_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::get_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initglobal_this_string(this: *mut Self) {
-        (*this).global_this_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).global_this_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::global_this_string::<Isolate>(
+            FactoryBase::global_this_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initglobal_string(this: *mut Self) {
-        (*this).global_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).global_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::global_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::global_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initgranularity_string(this: *mut Self) {
-        (*this).granularity_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).granularity_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::granularity_string::<Isolate>(
+            FactoryBase::granularity_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initgrapheme_string(this: *mut Self) {
-        (*this).grapheme_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).grapheme_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::grapheme_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::grapheme_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initgreater_than_string(this: *mut Self) {
-        (*this).greater_than_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).greater_than_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::greater_than_string::<Isolate>(
+            FactoryBase::greater_than_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initgroup_string(this: *mut Self) {
-        (*this).group_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).group_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::group_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::group_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initgroups_string(this: *mut Self) {
-        (*this).groups_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).groups_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::groups_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::groups_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initgrowable_string(this: *mut Self) {
-        (*this).growable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).growable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::growable_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::growable_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inith11_string(this: *mut Self) {
-        (*this).h11_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).h11_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::h11_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::h11_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inith12_string(this: *mut Self) {
-        (*this).h12_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).h12_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::h12_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::h12_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inith23_string(this: *mut Self) {
-        (*this).h23_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).h23_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::h23_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::h23_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inith24_string(this: *mut Self) {
-        (*this).h24_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).h24_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::h24_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::h24_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inith_string(this: *mut Self) {
-        (*this).h_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).h_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::h_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::h_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inithalf_ceil_string(this: *mut Self) {
-        (*this).half_ceil_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).half_ceil_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::half_ceil_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::half_ceil_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inithalf_even_string(this: *mut Self) {
-        (*this).half_even_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).half_even_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::half_even_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::half_even_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inithalf_expand_string(this: *mut Self) {
-        (*this).half_expand_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).half_expand_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::half_expand_string::<Isolate>(
+            FactoryBase::half_expand_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inithalf_floor_string(this: *mut Self) {
-        (*this).half_floor_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).half_floor_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::half_floor_string::<Isolate>(
+            FactoryBase::half_floor_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inithalf_trunc_string(this: *mut Self) {
-        (*this).half_trunc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).half_trunc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::half_trunc_string::<Isolate>(
+            FactoryBase::half_trunc_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inithas_indices_string(this: *mut Self) {
-        (*this).has_indices_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).has_indices_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::has_indices_string::<Isolate>(
+            FactoryBase::has_indices_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inithas_instance_symbol(this: *mut Self) {
-        (*this).has_instance_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::has_instance_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).has_instance_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::has_instance_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn inithas_string(this: *mut Self) {
-        (*this).has_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).has_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::has_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::has_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inithash_string(this: *mut Self) {
-        (*this).hash_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).hash_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hash_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::hash_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inithour12_string(this: *mut Self) {
-        (*this).hour12_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).hour12_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hour12_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::hour12_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inithour_cycle_string(this: *mut Self) {
-        (*this).hour_cycle_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).hour_cycle_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::hour_cycle_string(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -11215,3055 +9977,2172 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn inithour_cycles_string(this: *mut Self) {
-        (*this).hour_cycles_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).hour_cycles_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hour_cycles_string::<Isolate>(
+            FactoryBase::hour_cycles_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inithour_string(this: *mut Self) {
-        (*this).hour_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).hour_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hour_string::<Isolate>(
+            FactoryBase::hour_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn inithours_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).hours_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::hours_display_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn inithours_display_string(this: *mut Self) {
-        (*this).hours_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::hours_display_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn inithours_in_day_string(this: *mut Self) {
-        (*this).hours_in_day_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).hours_in_day_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hours_in_day_string::<Isolate>(
+            FactoryBase::hours_in_day_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inithours_string(this: *mut Self) {
-        (*this).hours_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).hours_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::hours_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::hours_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initi_string(this: *mut Self) {
-        (*this).i_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).i_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::i_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::i_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initid_string(this: *mut Self) {
-        (*this).id_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).id_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::id_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::id_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initideo_string(this: *mut Self) {
-        (*this).ideo_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ideo_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ideo_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ideo_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initignore_case_string(this: *mut Self) {
-        (*this).ignore_case_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ignore_case_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ignore_case_string::<Isolate>(
+            FactoryBase::ignore_case_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initignore_punctuation_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).ignore_punctuation_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::ignore_punctuation_string::<Isolate>(
+                FactoryBase::ignore_punctuation_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initillegal_access_string(this: *mut Self) {
-        (*this).illegal_access_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::illegal_access_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).illegal_access_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::illegal_access_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initillegal_argument_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).illegal_argument_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::illegal_argument_string::<Isolate>(
+                FactoryBase::illegal_argument_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initimmutable_string(this: *mut Self) {
-        (*this).immutable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).immutable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::immutable_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::immutable_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initin_leap_year_string(this: *mut Self) {
-        (*this).in_leap_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).in_leap_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::in_leap_year_string::<Isolate>(
+            FactoryBase::in_leap_year_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initindex_string(this: *mut Self) {
-        (*this).index_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).index_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::index_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::index_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initindices_string(this: *mut Self) {
-        (*this).indices_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).indices_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::indices_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::indices_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initinfinity_string(this: *mut Self) {
-        (*this).infinity_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).infinity_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::infinity_string_2::<Isolate>(
+            FactoryBase::infinity_string_2::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initinput_string(this: *mut Self) {
-        (*this).input_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).input_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::input_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::input_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initinstance_members_initializer_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).instance_members_initializer_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::instance_members_initializer_string::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::instance_members_initializer_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn initinteger_string(this: *mut Self) {
-        (*this).integer_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).integer_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::integer_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::integer_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initinterpreter_trampoline_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).interpreter_trampoline_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::interpreter_trampoline_symbol::<Isolate>(
+                FactoryBase::interpreter_trampoline_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initintl_fallback_symbol(this: *mut Self) {
-        (*this).intl_fallback_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::intl_fallback_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).intl_fallback_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::intl_fallback_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initis_extensible_string(this: *mut Self) {
-        (*this).is_extensible_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::is_extensible_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).is_extensible_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::is_extensible_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initis_word_like_string(this: *mut Self) {
-        (*this).is_word_like_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).is_word_like_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::is_word_like_string::<Isolate>(
+            FactoryBase::is_word_like_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initis_concat_spreadable_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).is_concat_spreadable_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::is_concat_spreadable_symbol::<Isolate>(
+                FactoryBase::is_concat_spreadable_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initiso8601_string(this: *mut Self) {
-        (*this).iso8601_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iso8601_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::iso8601_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::iso8601_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initiso_day_string(this: *mut Self) {
-        (*this).iso_day_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iso_day_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::iso_day_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::iso_day_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initiso_hour_string(this: *mut Self) {
-        (*this).iso_hour_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iso_hour_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::iso_hour_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::iso_hour_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initiso_microsecond_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).iso_microsecond_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::iso_microsecond_string::<Isolate>(
+                FactoryBase::iso_microsecond_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initiso_millisecond_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).iso_millisecond_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::iso_millisecond_string::<Isolate>(
+                FactoryBase::iso_millisecond_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initiso_minute_string(this: *mut Self) {
-        (*this).iso_minute_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iso_minute_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::iso_minute_string::<Isolate>(
+            FactoryBase::iso_minute_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initiso_month_string(this: *mut Self) {
-        (*this).iso_month_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iso_month_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::iso_month_string::<Isolate>(
+            FactoryBase::iso_month_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initiso_nanosecond_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).iso_nanosecond_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::iso_nanosecond_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn initiso_nanosecond_string(this: *mut Self) {
-        (*this).iso_nanosecond_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::iso_nanosecond_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn initiso_second_string(this: *mut Self) {
-        (*this).iso_second_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iso_second_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::iso_second_string::<Isolate>(
+            FactoryBase::iso_second_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initiso_year_string(this: *mut Self) {
-        (*this).iso_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iso_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::iso_year_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::iso_year_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inititerator_symbol(this: *mut Self) {
-        (*this).iterator_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<
-            Symbol,
-            SymbolRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).iterator_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::iterator_symbol(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initj_string(this: *mut Self) {
-        (*this).j_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).j_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::j_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::j_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initjs_memory_estimate_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).js_memory_estimate_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::js_memory_estimate_string::<Isolate>(
+                FactoryBase::js_memory_estimate_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initjs_memory_range_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).js_memory_range_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::js_memory_range_string::<Isolate>(
+                FactoryBase::js_memory_range_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initk_string(this: *mut Self) {
-        (*this).k_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).k_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::k_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::k_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initkana_string(this: *mut Self) {
-        (*this).kana_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).kana_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::kana_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::kana_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initkeys_string(this: *mut Self) {
-        (*this).keys_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).keys_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::keys_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::keys_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initl_string(this: *mut Self) {
-        (*this).l_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).l_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::l_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::l_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlanguage_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).language_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::language_display_string::<Isolate>(
+                FactoryBase::language_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initlanguage_string(this: *mut Self) {
-        (*this).language_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).language_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::language_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::language_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlargest_unit_string(this: *mut Self) {
-        (*this).largest_unit_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).largest_unit_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::largest_unit_string::<Isolate>(
+            FactoryBase::largest_unit_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initlast_index_string(this: *mut Self) {
-        (*this).last_index_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).last_index_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::last_index_string::<Isolate>(
+            FactoryBase::last_index_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initlast_chunk_handling_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).last_chunk_handling_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::last_chunk_handling_string::<Isolate>(
+                FactoryBase::last_chunk_handling_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initlatin1_80_string(this: *mut Self) {
-        (*this).latin1_80_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_80_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_80_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_80_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_81_string(this: *mut Self) {
-        (*this).latin1_81_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_81_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_81_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_81_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_82_string(this: *mut Self) {
-        (*this).latin1_82_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_82_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_82_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_82_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_83_string(this: *mut Self) {
-        (*this).latin1_83_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_83_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_83_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_83_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_84_string(this: *mut Self) {
-        (*this).latin1_84_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_84_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_84_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_84_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_85_string(this: *mut Self) {
-        (*this).latin1_85_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_85_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_85_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_85_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_86_string(this: *mut Self) {
-        (*this).latin1_86_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_86_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_86_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_86_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_87_string(this: *mut Self) {
-        (*this).latin1_87_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_87_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_87_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_87_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_88_string(this: *mut Self) {
-        (*this).latin1_88_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_88_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_88_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_88_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_89_string(this: *mut Self) {
-        (*this).latin1_89_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_89_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_89_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_89_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_8a_string(this: *mut Self) {
-        (*this).latin1_8a_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_8a_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_8a_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_8a_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_8b_string(this: *mut Self) {
-        (*this).latin1_8b_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_8b_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_8b_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_8b_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_8c_string(this: *mut Self) {
-        (*this).latin1_8c_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_8c_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_8c_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_8c_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_8d_string(this: *mut Self) {
-        (*this).latin1_8d_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_8d_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_8d_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_8d_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_8e_string(this: *mut Self) {
-        (*this).latin1_8e_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_8e_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_8e_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_8e_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_8f_string(this: *mut Self) {
-        (*this).latin1_8f_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_8f_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_8f_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_8f_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_90_string(this: *mut Self) {
-        (*this).latin1_90_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_90_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_90_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_90_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_91_string(this: *mut Self) {
-        (*this).latin1_91_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_91_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_91_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_91_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_92_string(this: *mut Self) {
-        (*this).latin1_92_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_92_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_92_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_92_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_93_string(this: *mut Self) {
-        (*this).latin1_93_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_93_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_93_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_93_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_94_string(this: *mut Self) {
-        (*this).latin1_94_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_94_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_94_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_94_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_95_string(this: *mut Self) {
-        (*this).latin1_95_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_95_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_95_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_95_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_96_string(this: *mut Self) {
-        (*this).latin1_96_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_96_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_96_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_96_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_97_string(this: *mut Self) {
-        (*this).latin1_97_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_97_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_97_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_97_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_98_string(this: *mut Self) {
-        (*this).latin1_98_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_98_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_98_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_98_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_99_string(this: *mut Self) {
-        (*this).latin1_99_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_99_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_99_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_99_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_9a_string(this: *mut Self) {
-        (*this).latin1_9a_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_9a_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_9a_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_9a_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_9b_string(this: *mut Self) {
-        (*this).latin1_9b_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_9b_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_9b_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_9b_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_9c_string(this: *mut Self) {
-        (*this).latin1_9c_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_9c_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_9c_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_9c_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_9d_string(this: *mut Self) {
-        (*this).latin1_9d_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_9d_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_9d_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_9d_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_9e_string(this: *mut Self) {
-        (*this).latin1_9e_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_9e_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_9e_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_9e_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_9f_string(this: *mut Self) {
-        (*this).latin1_9f_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_9f_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_9f_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_9f_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a0_string(this: *mut Self) {
-        (*this).latin1_a0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a0_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a0_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a1_string(this: *mut Self) {
-        (*this).latin1_a1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a1_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a1_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a2_string(this: *mut Self) {
-        (*this).latin1_a2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a2_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a2_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a3_string(this: *mut Self) {
-        (*this).latin1_a3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a3_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a3_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a4_string(this: *mut Self) {
-        (*this).latin1_a4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a4_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a4_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a5_string(this: *mut Self) {
-        (*this).latin1_a5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a5_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a5_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a6_string(this: *mut Self) {
-        (*this).latin1_a6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a6_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a6_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a7_string(this: *mut Self) {
-        (*this).latin1_a7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a7_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a7_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a8_string(this: *mut Self) {
-        (*this).latin1_a8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a8_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a8_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_a9_string(this: *mut Self) {
-        (*this).latin1_a9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_a9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_a9_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_a9_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_aa_string(this: *mut Self) {
-        (*this).latin1_aa_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_aa_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_aa_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_aa_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ab_string(this: *mut Self) {
-        (*this).latin1_ab_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ab_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ab_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ab_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ac_string(this: *mut Self) {
-        (*this).latin1_ac_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ac_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ac_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ac_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ad_string(this: *mut Self) {
-        (*this).latin1_ad_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ad_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ad_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ad_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ae_string(this: *mut Self) {
-        (*this).latin1_ae_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ae_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ae_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ae_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_af_string(this: *mut Self) {
-        (*this).latin1_af_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_af_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_af_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_af_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b0_string(this: *mut Self) {
-        (*this).latin1_b0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b0_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b0_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b1_string(this: *mut Self) {
-        (*this).latin1_b1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b1_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b1_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b2_string(this: *mut Self) {
-        (*this).latin1_b2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b2_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b2_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b3_string(this: *mut Self) {
-        (*this).latin1_b3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b3_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b3_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b4_string(this: *mut Self) {
-        (*this).latin1_b4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b4_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b4_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b5_string(this: *mut Self) {
-        (*this).latin1_b5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b5_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b5_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b6_string(this: *mut Self) {
-        (*this).latin1_b6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b6_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b6_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b7_string(this: *mut Self) {
-        (*this).latin1_b7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b7_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b7_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b8_string(this: *mut Self) {
-        (*this).latin1_b8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b8_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b8_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_b9_string(this: *mut Self) {
-        (*this).latin1_b9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_b9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_b9_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_b9_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ba_string(this: *mut Self) {
-        (*this).latin1_ba_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ba_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ba_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ba_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_bb_string(this: *mut Self) {
-        (*this).latin1_bb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_bb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_bb_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_bb_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_bc_string(this: *mut Self) {
-        (*this).latin1_bc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_bc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_bc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_bc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_bd_string(this: *mut Self) {
-        (*this).latin1_bd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_bd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_bd_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_bd_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_be_string(this: *mut Self) {
-        (*this).latin1_be_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_be_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_be_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_be_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_bf_string(this: *mut Self) {
-        (*this).latin1_bf_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_bf_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_bf_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_bf_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c0_string(this: *mut Self) {
-        (*this).latin1_c0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c0_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c0_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c1_string(this: *mut Self) {
-        (*this).latin1_c1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c1_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c1_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c2_string(this: *mut Self) {
-        (*this).latin1_c2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c2_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c2_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c3_string(this: *mut Self) {
-        (*this).latin1_c3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c3_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c3_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c4_string(this: *mut Self) {
-        (*this).latin1_c4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c4_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c4_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c5_string(this: *mut Self) {
-        (*this).latin1_c5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c5_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c5_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c6_string(this: *mut Self) {
-        (*this).latin1_c6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c6_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c6_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c7_string(this: *mut Self) {
-        (*this).latin1_c7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c7_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c7_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c8_string(this: *mut Self) {
-        (*this).latin1_c8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c8_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c8_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_c9_string(this: *mut Self) {
-        (*this).latin1_c9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_c9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_c9_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_c9_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ca_string(this: *mut Self) {
-        (*this).latin1_ca_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ca_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ca_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ca_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_cb_string(this: *mut Self) {
-        (*this).latin1_cb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_cb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_cb_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_cb_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_cc_string(this: *mut Self) {
-        (*this).latin1_cc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_cc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_cc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_cc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_cd_string(this: *mut Self) {
-        (*this).latin1_cd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_cd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_cd_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_cd_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ce_string(this: *mut Self) {
-        (*this).latin1_ce_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ce_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ce_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ce_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_cf_string(this: *mut Self) {
-        (*this).latin1_cf_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_cf_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_cf_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_cf_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d0_string(this: *mut Self) {
-        (*this).latin1_d0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d0_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d0_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d1_string(this: *mut Self) {
-        (*this).latin1_d1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d1_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d1_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d2_string(this: *mut Self) {
-        (*this).latin1_d2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d2_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d2_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d3_string(this: *mut Self) {
-        (*this).latin1_d3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d3_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d3_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d4_string(this: *mut Self) {
-        (*this).latin1_d4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d4_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d4_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d5_string(this: *mut Self) {
-        (*this).latin1_d5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d5_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d5_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d6_string(this: *mut Self) {
-        (*this).latin1_d6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d6_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d6_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d7_string(this: *mut Self) {
-        (*this).latin1_d7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d7_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d7_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d8_string(this: *mut Self) {
-        (*this).latin1_d8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d8_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d8_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_d9_string(this: *mut Self) {
-        (*this).latin1_d9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_d9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_d9_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_d9_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_da_string(this: *mut Self) {
-        (*this).latin1_da_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_da_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_da_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_da_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_db_string(this: *mut Self) {
-        (*this).latin1_db_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_db_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_db_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_db_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_dc_string(this: *mut Self) {
-        (*this).latin1_dc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_dc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_dc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_dc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_dd_string(this: *mut Self) {
-        (*this).latin1_dd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_dd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_dd_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_dd_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_de_string(this: *mut Self) {
-        (*this).latin1_de_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_de_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_de_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_de_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_df_string(this: *mut Self) {
-        (*this).latin1_df_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_df_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_df_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_df_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e0_string(this: *mut Self) {
-        (*this).latin1_e0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e0_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e0_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e1_string(this: *mut Self) {
-        (*this).latin1_e1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e1_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e1_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e2_string(this: *mut Self) {
-        (*this).latin1_e2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e2_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e2_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e3_string(this: *mut Self) {
-        (*this).latin1_e3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e3_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e3_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e4_string(this: *mut Self) {
-        (*this).latin1_e4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e4_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e4_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e5_string(this: *mut Self) {
-        (*this).latin1_e5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e5_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e5_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e6_string(this: *mut Self) {
-        (*this).latin1_e6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e6_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e6_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e7_string(this: *mut Self) {
-        (*this).latin1_e7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e7_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e7_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e8_string(this: *mut Self) {
-        (*this).latin1_e8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e8_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e8_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_e9_string(this: *mut Self) {
-        (*this).latin1_e9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_e9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_e9_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_e9_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ea_string(this: *mut Self) {
-        (*this).latin1_ea_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ea_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ea_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ea_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_eb_string(this: *mut Self) {
-        (*this).latin1_eb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_eb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_eb_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_eb_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ec_string(this: *mut Self) {
-        (*this).latin1_ec_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ec_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ec_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ec_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ed_string(this: *mut Self) {
-        (*this).latin1_ed_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ed_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ed_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ed_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ee_string(this: *mut Self) {
-        (*this).latin1_ee_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ee_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ee_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ee_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ef_string(this: *mut Self) {
-        (*this).latin1_ef_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ef_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ef_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ef_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f0_string(this: *mut Self) {
-        (*this).latin1_f0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f0_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f0_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f0_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f1_string(this: *mut Self) {
-        (*this).latin1_f1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f1_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f1_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f1_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f2_string(this: *mut Self) {
-        (*this).latin1_f2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f2_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f2_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f3_string(this: *mut Self) {
-        (*this).latin1_f3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f3_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f3_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f3_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f4_string(this: *mut Self) {
-        (*this).latin1_f4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f4_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f4_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f4_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f5_string(this: *mut Self) {
-        (*this).latin1_f5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f5_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f5_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f5_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f6_string(this: *mut Self) {
-        (*this).latin1_f6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f6_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f6_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f6_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f7_string(this: *mut Self) {
-        (*this).latin1_f7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f7_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f7_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f7_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f8_string(this: *mut Self) {
-        (*this).latin1_f8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f8_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f8_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f8_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_f9_string(this: *mut Self) {
-        (*this).latin1_f9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_f9_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_f9_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_f9_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_fa_string(this: *mut Self) {
-        (*this).latin1_fa_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_fa_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_fa_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_fa_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_fb_string(this: *mut Self) {
-        (*this).latin1_fb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_fb_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_fb_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_fb_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_fc_string(this: *mut Self) {
-        (*this).latin1_fc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_fc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_fc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_fc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_fd_string(this: *mut Self) {
-        (*this).latin1_fd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_fd_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_fd_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_fd_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_fe_string(this: *mut Self) {
-        (*this).latin1_fe_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_fe_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_fe_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_fe_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlatin1_ff_string(this: *mut Self) {
-        (*this).latin1_ff_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).latin1_ff_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::latin1_ff_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::latin1_ff_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlength_string(this: *mut Self) {
-        (*this).length_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).length_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::length_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initless_precision_string(this: *mut Self) {
-        (*this).less_precision_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::less_precision_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).less_precision_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::less_precision_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initless_than_string(this: *mut Self) {
-        (*this).less_than_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).less_than_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::less_than_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::less_than_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlet_string(this: *mut Self) {
-        (*this).let_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).let_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::let_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::let_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initletter_string(this: *mut Self) {
-        (*this).letter_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).letter_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::letter_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::letter_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initline_string(this: *mut Self) {
-        (*this).line_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).line_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::line_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::line_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlinear_string(this: *mut Self) {
-        (*this).linear_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).linear_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::linear_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::linear_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlist_string(this: *mut Self) {
-        (*this).list_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).list_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::list_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::list_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initliteral_string(this: *mut Self) {
-        (*this).literal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).literal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::literal_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::literal_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlocale_matcher_string(this: *mut Self) {
-        (*this).locale_matcher_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::locale_matcher_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).locale_matcher_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::locale_matcher_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initlocale_string(this: *mut Self) {
-        (*this).locale_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).locale_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::locale_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::locale_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlong_string(this: *mut Self) {
-        (*this).long_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).long_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::long_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::long_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initloose_string(this: *mut Self) {
-        (*this).loose_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).loose_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::loose_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::loose_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initlower_string(this: *mut Self) {
-        (*this).lower_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).lower_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::lower_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::lower_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initltr_string(this: *mut Self) {
-        (*this).ltr_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ltr_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ltr_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ltr_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initm_string(this: *mut Self) {
-        (*this).m_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).m_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::m_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::m_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initmatch_all_symbol(this: *mut Self) {
-        (*this).match_all_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::match_all_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).match_all_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::match_all_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initmatch_symbol(this: *mut Self) {
-        (*this).match_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::match_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).match_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::match_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initmax_byte_length_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).max_byte_length_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::max_byte_length_string::<Isolate>(
+                FactoryBase::max_byte_length_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initmaximum_fraction_digits_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).maximum_fraction_digits_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::maximum_fraction_digits_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::maximum_fraction_digits_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initmaximum_significant_digits_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).maximum_significant_digits_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::maximum_significant_digits_string::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::maximum_significant_digits_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn initmedium_string(this: *mut Self) {
-        (*this).medium_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).medium_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::medium_string::<Isolate>(
+            FactoryBase::medium_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initmega_dom_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).mega_dom_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::mega_dom_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initmegamorphic_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).megamorphic_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::megamorphic_symbol::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn initmega_dom_symbol(this: *mut Self) {
-        (*this).mega_dom_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::mega_dom_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn initmegamorphic_symbol(this: *mut Self) {
-        (*this).megamorphic_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::megamorphic_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn initmerge_fields_string(this: *mut Self) {
-        (*this).merge_fields_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).merge_fields_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::merge_fields_string::<Isolate>(
+            FactoryBase::merge_fields_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initmessage_string(this: *mut Self) {
-        (*this).message_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).message_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::message_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::message_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initmeta_string(this: *mut Self) {
-        (*this).meta_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).meta_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::meta_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::meta_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initmicrosecond_string(this: *mut Self) {
-        (*this).microsecond_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).microsecond_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::microsecond_string::<Isolate>(
+            FactoryBase::microsecond_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initmicroseconds_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).microseconds_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::microseconds_display_string::<Isolate>(
+                FactoryBase::microseconds_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initmicroseconds_string(this: *mut Self) {
-        (*this).microseconds_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).microseconds_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::microseconds_string::<Isolate>(
+            FactoryBase::microseconds_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initmillisecond_string(this: *mut Self) {
-        (*this).millisecond_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).millisecond_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::millisecond_string::<Isolate>(
+            FactoryBase::millisecond_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initmilliseconds_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).milliseconds_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::milliseconds_display_string::<Isolate>(
+                FactoryBase::milliseconds_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initmilliseconds_string(this: *mut Self) {
-        (*this).milliseconds_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).milliseconds_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::milliseconds_string::<Isolate>(
+            FactoryBase::milliseconds_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initmin2_string(this: *mut Self) {
-        (*this).min2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).min2_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::min2_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::min2_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initminimal_days_string(this: *mut Self) {
-        (*this).minimal_days_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).minimal_days_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::minimal_days_string::<Isolate>(
+            FactoryBase::minimal_days_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initminimum_fraction_digits_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).minimum_fraction_digits_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::minimum_fraction_digits_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::minimum_fraction_digits_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initminimum_integer_digits_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).minimum_integer_digits_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::minimum_integer_digits_string::<Isolate>(
+                FactoryBase::minimum_integer_digits_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initminimum_significant_digits_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).minimum_significant_digits_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::minimum_significant_digits_string::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::minimum_significant_digits_string::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn initminus_sign_string(this: *mut Self) {
-        (*this).minus_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).minus_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::minus_sign_string::<Isolate>(
+            FactoryBase::minus_sign_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initminus_0(this: *mut Self) {
-        (*this).minus_0 = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).minus_0 = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::minus_0::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::minus_0::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initminus_infinity_string(this: *mut Self) {
-        (*this).minus_infinity_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::minus_infinity_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).minus_infinity_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::minus_infinity_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initminus_string(this: *mut Self) {
-        (*this).minus_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).minus_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::minus_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::minus_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initminute_string(this: *mut Self) {
-        (*this).minute_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).minute_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::minute_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::minute_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initminutes_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).minutes_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::minutes_display_string::<Isolate>(
+                FactoryBase::minutes_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initminutes_string(this: *mut Self) {
-        (*this).minutes_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).minutes_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::minutes_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::minutes_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initmonth_code_string(this: *mut Self) {
-        (*this).month_code_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).month_code_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::month_code_string::<Isolate>(
+            FactoryBase::month_code_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initmonth_day_from_fields_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).month_day_from_fields_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::month_day_from_fields_string::<Isolate>(
+                FactoryBase::month_day_from_fields_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initmonth_string(this: *mut Self) {
-        (*this).month_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).month_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::month_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::month_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initmonths_display_string(this: *mut Self) {
-        (*this).months_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::months_display_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).months_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::months_display_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initmonths_in_year_string(this: *mut Self) {
-        (*this).months_in_year_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::months_in_year_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).months_in_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::months_in_year_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initmonths_string(this: *mut Self) {
-        (*this).months_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).months_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::months_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::months_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initmore_precision_string(this: *mut Self) {
-        (*this).more_precision_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::more_precision_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).more_precision_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::more_precision_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initmultiline_string(this: *mut Self) {
-        (*this).multiline_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).multiline_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::multiline_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::multiline_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initn_string(this: *mut Self) {
-        (*this).n_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).n_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::n_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::n_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initname_string(this: *mut Self) {
-        (*this).name_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).name_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::name_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnan_string(this: *mut Self) {
-        (*this).nan_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nan_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nan_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::nan_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnanosecond_string(this: *mut Self) {
-        (*this).nanosecond_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nanosecond_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nanosecond_string::<Isolate>(
+            FactoryBase::nanosecond_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initnanoseconds_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).nanoseconds_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::nanoseconds_display_string::<Isolate>(
+                FactoryBase::nanoseconds_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initnanoseconds_string(this: *mut Self) {
-        (*this).nanoseconds_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nanoseconds_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nanoseconds_string::<Isolate>(
+            FactoryBase::nanoseconds_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initnarrow_symbol_string(this: *mut Self) {
-        (*this).narrow_symbol_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::narrow_symbol_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn initnarrow_string(this: *mut Self) {
-        (*this).narrow_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).narrow_symbol_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::narrow_string::<Isolate>(
+            FactoryBase::narrow_symbol_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn initnarrow_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).narrow_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::narrow_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn initnative_context_index_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).native_context_index_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::native_context_index_symbol::<Isolate>(
+                FactoryBase::native_context_index_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initnative_string(this: *mut Self) {
-        (*this).native_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).native_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::native_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::native_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnegative_string(this: *mut Self) {
-        (*this).negative_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).negative_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::negative_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::negative_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnever_string(this: *mut Self) {
-        (*this).never_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).never_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::never_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::never_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnext_string(this: *mut Self) {
-        (*this).next_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).next_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::next_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::next_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnine_string(this: *mut Self) {
-        (*this).nine_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).nine_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::nine_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::nine_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnone_string(this: *mut Self) {
-        (*this).none_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).none_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::none_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::none_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnonextensible_symbol(this: *mut Self) {
-        (*this).nonextensible_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::nonextensible_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).nonextensible_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::nonextensible_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initnormal_string(this: *mut Self) {
-        (*this).normal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).normal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::normal_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::normal_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnot_equal_string(this: *mut Self) {
-        (*this).not_equal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).not_equal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::not_equal_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::not_equal_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnot_mapped_symbol(this: *mut Self) {
-        (*this).not_mapped_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::not_mapped_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).not_mapped_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::not_mapped_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initnotation_string(this: *mut Self) {
-        (*this).notation_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).notation_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::notation_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::notation_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnull_string(this: *mut Self) {
-        (*this).null_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).null_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::null_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::null_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnull_to_string(this: *mut Self) {
-        (*this).null_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).null_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::null_to_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::null_to_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnumber_string(this: *mut Self) {
-        (*this).number_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).number_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::number_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::number_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnumber_to_string(this: *mut Self) {
-        (*this).number_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).number_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::number_to_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::number_to_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initnumbering_system_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).numbering_system_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
                 FactoryBase::<Factory>::numbering_system_string(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -14272,2118 +12151,1592 @@ impl JSHeapBroker {
     }
 
     pub unsafe fn initnumbering_systems_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).numbering_systems_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::numbering_systems_string::<Isolate>(
+                FactoryBase::numbering_systems_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initnumeric_string(this: *mut Self) {
-        (*this).numeric_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).numeric_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::numeric_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inito_string(this: *mut Self) {
-        (*this).o_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).o_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::o_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::o_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initobject_string(this: *mut Self) {
-        (*this).object_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).object_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::object_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::object_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initobject_to_string(this: *mut Self) {
-        (*this).object_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).object_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::object_to_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::object_to_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initoffset_nanoseconds_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).offset_nanoseconds_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::offset_nanoseconds_string::<Isolate>(
+                FactoryBase::offset_nanoseconds_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initoffset_string(this: *mut Self) {
-        (*this).offset_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).offset_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::offset_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::offset_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initok_string(this: *mut Self) {
-        (*this).ok_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ok_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ok_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ok_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initone_string(this: *mut Self) {
-        (*this).one_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).one_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::one_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::one_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initopen_brace_string(this: *mut Self) {
-        (*this).open_brace_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).open_brace_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::open_brace_string::<Isolate>(
+            FactoryBase::open_brace_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initopen_bracket_string(this: *mut Self) {
-        (*this).open_bracket_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).open_bracket_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::open_bracket_string::<Isolate>(
+            FactoryBase::open_bracket_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initopen_parenthesis_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).open_parenthesis_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::open_parenthesis_string::<Isolate>(
+                FactoryBase::open_parenthesis_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initordinal_string(this: *mut Self) {
-        (*this).ordinal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).ordinal_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::ordinal_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::ordinal_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initother_string(this: *mut Self) {
-        (*this).other_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).other_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::other_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::other_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initoverflow_string(this: *mut Self) {
-        (*this).overflow_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).overflow_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::overflow_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::overflow_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initown_keys_string(this: *mut Self) {
-        (*this).own_keys_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).own_keys_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::own_keys_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::own_keys_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initp_string(this: *mut Self) {
-        (*this).p_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).p_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::p_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::p_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initpercent_sign_string(this: *mut Self) {
-        (*this).percent_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).percent_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::percent_sign_string::<Isolate>(
+            FactoryBase::percent_sign_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initpercent_sign_string_2(this: *mut Self) {
-        (*this).percent_sign_string_ =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::percent_sign_string_2::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).percent_sign_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::percent_sign_string_2::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initpercent_string(this: *mut Self) {
-        (*this).percent_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).percent_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::percent_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::percent_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initpipe_string(this: *mut Self) {
-        (*this).pipe_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).pipe_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::pipe_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::pipe_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initplain_date_string(this: *mut Self) {
-        (*this).plain_date_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).plain_date_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::plain_date_string::<Isolate>(
+            FactoryBase::plain_date_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initplain_time_string(this: *mut Self) {
-        (*this).plain_time_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).plain_time_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::plain_time_string::<Isolate>(
+            FactoryBase::plain_time_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initplus_sign_string(this: *mut Self) {
-        (*this).plus_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).plus_sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::plus_sign_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::plus_sign_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initplus_string(this: *mut Self) {
-        (*this).plus_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).plus_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::plus_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::plus_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initposition_string(this: *mut Self) {
-        (*this).position_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).position_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::position_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::position_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initprevent_extensions_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).prevent_extensions_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::prevent_extensions_string::<Isolate>(
+                FactoryBase::prevent_extensions_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initprivate_constructor_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).private_constructor_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::private_constructor_string::<Isolate>(
+                FactoryBase::private_constructor_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initpromise_awaited_by_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).promise_awaited_by_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::promise_awaited_by_symbol::<Isolate>(
+                FactoryBase::promise_awaited_by_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initpromise_debug_message_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).promise_debug_message_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::promise_debug_message_symbol::<Isolate>(
+                FactoryBase::promise_debug_message_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initpromise_forwarding_handler_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).promise_forwarding_handler_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::promise_forwarding_handler_symbol::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::promise_forwarding_handler_symbol::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn initpromise_handled_by_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).promise_handled_by_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::promise_handled_by_symbol::<Isolate>(
+                FactoryBase::promise_handled_by_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initpromise_string(this: *mut Self) {
-        (*this).promise_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).promise_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::promise_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::promise_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initproto_string(this: *mut Self) {
-        (*this).proto_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).proto_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::proto_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::proto_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initprototype_string(this: *mut Self) {
-        (*this).prototype_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).prototype_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::prototype_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initproxy_string(this: *mut Self) {
-        (*this).proxy_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).proxy_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::proxy_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::proxy_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initq_string(this: *mut Self) {
-        (*this).q_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).q_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::q_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::q_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initquarter_string(this: *mut Self) {
-        (*this).quarter_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).quarter_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::quarter_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::quarter_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initquery_colon_string(this: *mut Self) {
-        (*this).query_colon_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).query_colon_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::query_colon_string::<Isolate>(
+            FactoryBase::query_colon_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initquestion_mark_string(this: *mut Self) {
-        (*this).question_mark_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+        // DCHECK(!name##_);
+        (*this).question_mark_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::question_mark_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn initr_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).r_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::r_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initraw_json_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).raw_json_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::raw_json_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initraw_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).raw_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::raw_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initread_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).read_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::read_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initregexp_result_regexp_input_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).regexp_result_regexp_input_symbol =
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::question_mark_string::<Isolate>(
+                FactoryBase::regexp_result_regexp_input_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
-    pub unsafe fn initr_string(this: *mut Self) {
-        (*this).r_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
-            this,
-            FactoryBase::<Factory>::r_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
-        ));
-    }
-
-    pub unsafe fn initraw_json_string(this: *mut Self) {
-        (*this).raw_json_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
-            this,
-            FactoryBase::<Factory>::raw_json_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
-        ));
-    }
-
-    pub unsafe fn initraw_string(this: *mut Self) {
-        (*this).raw_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
-            this,
-            FactoryBase::<Factory>::raw_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
-        ));
-    }
-
-    pub unsafe fn initread_string(this: *mut Self) {
-        (*this).read_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
-            this,
-            FactoryBase::<Factory>::read_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
-        ));
-    }
-
-    pub unsafe fn initregexp_result_regexp_input_symbol(this: *mut Self) {
-        (*this).regexp_result_regexp_input_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::regexp_result_regexp_input_symbol::<Isolate>(Isolate::factory(Self::isolate(
-                    this,
-                ))
-                    as *mut FactoryBase<Factory>),
-            ));
-    }
-
     pub unsafe fn initregexp_result_regexp_last_index_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).regexp_result_regexp_last_index_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::regexp_result_regexp_last_index_symbol::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
-                    as *mut FactoryBase<Factory>),
+                FactoryBase::regexp_result_regexp_last_index_symbol::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
             ));
     }
 
     pub unsafe fn initregexp_to_string(this: *mut Self) {
-        (*this).regexp_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).regexp_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::regexp_to_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::regexp_to_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initregion_string(this: *mut Self) {
-        (*this).region_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).region_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::region_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::region_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initreject_string(this: *mut Self) {
-        (*this).reject_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).reject_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::reject_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::reject_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initrelated_year_string(this: *mut Self) {
-        (*this).related_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).related_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::related_year_string::<Isolate>(
+            FactoryBase::related_year_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initrelative_to_string(this: *mut Self) {
-        (*this).relative_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).relative_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::relative_to_string::<Isolate>(
+            FactoryBase::relative_to_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initreplace_symbol(this: *mut Self) {
-        (*this).replace_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::replace_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).replace_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::replace_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initresizable_string(this: *mut Self) {
-        (*this).resizable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).resizable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::resizable_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::resizable_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initresolve_string(this: *mut Self) {
-        (*this).resolve_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).resolve_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::resolve_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::resolve_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initreturn_string(this: *mut Self) {
-        (*this).return_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).return_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::return_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::return_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initrevoke_string(this: *mut Self) {
-        (*this).revoke_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).revoke_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::revoke_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::revoke_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initrounding_increment_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).rounding_increment_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::rounding_increment_string::<Isolate>(
+                FactoryBase::rounding_increment_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initrounding_mode_string(this: *mut Self) {
-        (*this).rounding_mode_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::rounding_mode_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).rounding_mode_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::rounding_mode_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initrounding_priority_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).rounding_priority_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::rounding_priority_string::<Isolate>(
+                FactoryBase::rounding_priority_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initrtl_string(this: *mut Self) {
-        (*this).rtl_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).rtl_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::rtl_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::rtl_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inits_string(this: *mut Self) {
-        (*this).s_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).s_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::s_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::s_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initscientific_string(this: *mut Self) {
-        (*this).scientific_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).scientific_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::scientific_string::<Isolate>(
+            FactoryBase::scientific_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initscript_string(this: *mut Self) {
-        (*this).script_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).script_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::script_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::script_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsealed_symbol(this: *mut Self) {
-        (*this).sealed_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::sealed_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).sealed_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::sealed_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initsearch_symbol(this: *mut Self) {
-        (*this).search_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::search_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).search_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::search_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initsecond_string(this: *mut Self) {
-        (*this).second_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).second_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::second_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::second_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initseconds_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).seconds_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::seconds_display_string::<Isolate>(
+                FactoryBase::seconds_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initseconds_string(this: *mut Self) {
-        (*this).seconds_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).seconds_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::seconds_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::seconds_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsegment_string(this: *mut Self) {
-        (*this).segment_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).segment_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::segment_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::segment_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsemicolon_string(this: *mut Self) {
-        (*this).semicolon_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).semicolon_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::semicolon_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::semicolon_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsensitivity_string(this: *mut Self) {
-        (*this).sensitivity_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).sensitivity_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::sensitivity_string::<Isolate>(
+            FactoryBase::sensitivity_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initsentence_string(this: *mut Self) {
-        (*this).sentence_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).sentence_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::sentence_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::sentence_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsep_string(this: *mut Self) {
-        (*this).sep_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).sep_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::sep_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::sep_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initset_prototype_of_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).set_prototype_of_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::set_prototype_of_string::<Isolate>(
+                FactoryBase::set_prototype_of_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initset_space_string(this: *mut Self) {
-        (*this).set_space_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).set_space_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::set_space_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::set_space_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initset_string(this: *mut Self) {
-        (*this).set_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).set_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::set_string_2(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initseven_string(this: *mut Self) {
-        (*this).seven_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).seven_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::seven_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::seven_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initshared_string(this: *mut Self) {
-        (*this).shared_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).shared_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::shared_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::shared_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initshort_string(this: *mut Self) {
-        (*this).short_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).short_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::short_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::short_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsign_display_string(this: *mut Self) {
-        (*this).sign_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).sign_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::sign_display_string::<Isolate>(
+            FactoryBase::sign_display_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initsign_string(this: *mut Self) {
-        (*this).sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).sign_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::sign_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::sign_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsingle_quote_string(this: *mut Self) {
-        (*this).single_quote_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).single_quote_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::single_quote_string::<Isolate>(
+            FactoryBase::single_quote_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initsix_string(this: *mut Self) {
-        (*this).six_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).six_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::six_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::six_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsize_string(this: *mut Self) {
-        (*this).size_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).size_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::size_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::size_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initslash_string(this: *mut Self) {
-        (*this).slash_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).slash_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::slash_string::<Isolate>(
+            FactoryBase::slash_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initsmallest_unit_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).smallest_unit_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::<Factory>::smallest_unit_string(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn initsmallest_unit_string(this: *mut Self) {
-        (*this).smallest_unit_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::smallest_unit_string(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn initsource_text_string(this: *mut Self) {
-        (*this).source_text_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).source_text_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::source_text_string::<Isolate>(
+            FactoryBase::source_text_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initsource_string(this: *mut Self) {
-        (*this).source_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).source_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::source_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::source_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initspace_string(this: *mut Self) {
-        (*this).space_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).space_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::space_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::space_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initspecies_symbol(this: *mut Self) {
-        (*this).species_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::species_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).species_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::species_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initsplit_symbol(this: *mut Self) {
-        (*this).split_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::split_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).split_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::split_symbol::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
     }
 
     pub unsafe fn initstack_trace_limit_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).stack_trace_limit_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::stack_trace_limit_string::<Isolate>(
+                FactoryBase::stack_trace_limit_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initstack_string(this: *mut Self) {
-        (*this).stack_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).stack_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::stack_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::stack_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initstandard_string(this: *mut Self) {
-        (*this).standard_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).standard_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::standard_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::standard_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initstart_range_string(this: *mut Self) {
-        (*this).start_range_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).start_range_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::start_range_string::<Isolate>(
+            FactoryBase::start_range_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initstatic_initializer_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).static_initializer_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::static_initializer_string::<Isolate>(
+                FactoryBase::static_initializer_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initsticky_string(this: *mut Self) {
-        (*this).sticky_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).sticky_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::sticky_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::sticky_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initstrict_string(this: *mut Self) {
-        (*this).strict_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).strict_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::strict_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::strict_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initstring_string(this: *mut Self) {
-        (*this).string_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).string_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::string_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::string_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initstring_to_string(this: *mut Self) {
-        (*this).string_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).string_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::string_to_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::string_to_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initstrip_if_integer_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).strip_if_integer_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::strip_if_integer_string::<Isolate>(
+                FactoryBase::strip_if_integer_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initstyle_string(this: *mut Self) {
-        (*this).style_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).style_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::style_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::style_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initsuppressed_string(this: *mut Self) {
-        (*this).suppressed_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).suppressed_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::suppressed_string::<Isolate>(
+            FactoryBase::suppressed_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initsymbol_species_string(this: *mut Self) {
-        (*this).symbol_species_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::symbol_species_string_2::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).symbol_species_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::symbol_species_string_2::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initsymbol_string(this: *mut Self) {
-        (*this).symbol_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).symbol_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::symbol_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::symbol_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initt_string(this: *mut Self) {
-        (*this).t_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).t_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::t_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::t_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittarget_string(this: *mut Self) {
-        (*this).target_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).target_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::target_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::target_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittemplate_literal_function_literal_id_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).template_literal_function_literal_id_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::template_literal_function_literal_id_symbol::<Isolate>(Isolate::factory(
-                    Self::isolate(this),
-                )
+                FactoryBase::template_literal_function_literal_id_symbol::<Isolate>(Isolate::factory(Self::isolate(
+                    this,
+                ))
                     as *mut FactoryBase<Factory>),
             ));
     }
 
     pub unsafe fn inittemplate_literal_slot_id_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).template_literal_slot_id_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::template_literal_slot_id_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::template_literal_slot_id_symbol::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initterm_string(this: *mut Self) {
-        (*this).term_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).term_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::term_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::term_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittext_info_string(this: *mut Self) {
-        (*this).text_info_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).text_info_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::text_info_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::text_info_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initthen_string(this: *mut Self) {
-        (*this).then_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).then_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::then_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::then_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initthis_string(this: *mut Self) {
-        (*this).this_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).this_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::this_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::this_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initthree_string(this: *mut Self) {
-        (*this).three_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).three_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::three_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::three_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initthrow_string(this: *mut Self) {
-        (*this).throw_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).throw_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::throw_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::throw_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittilde_string(this: *mut Self) {
-        (*this).tilde_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).tilde_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::tilde_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::tilde_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittime_style_string(this: *mut Self) {
-        (*this).time_style_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).time_style_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::time_style_string::<Isolate>(
+            FactoryBase::time_style_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inittime_zone_id_string(this: *mut Self) {
-        (*this).time_zone_id_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).time_zone_id_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::time_zone_id_string::<Isolate>(
+            FactoryBase::time_zone_id_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inittime_zone_name_string(this: *mut Self) {
-        (*this).time_zone_name_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::time_zone_name_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn inittime_zone_string(this: *mut Self) {
-        (*this).time_zone_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).time_zone_name_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::time_zone_string::<Isolate>(
+            FactoryBase::time_zone_name_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn inittime_zones_string(this: *mut Self) {
-        (*this).time_zones_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+    pub unsafe fn inittime_zone_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).time_zone_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::time_zones_string::<Isolate>(
+            FactoryBase::time_zone_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn inittime_zones_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).time_zones_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::time_zones_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inittimed_out_string(this: *mut Self) {
-        (*this).timed_out_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).timed_out_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::timed_out_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::timed_out_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initto_json_string(this: *mut Self) {
-        (*this).to_json_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).to_json_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::to_json_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::to_json_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initto_string_string(this: *mut Self) {
-        (*this).to_string_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).to_string_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::to_string_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::to_string_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initto_primitive_symbol(this: *mut Self) {
-        (*this).to_primitive_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::to_primitive_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn initto_string_tag_symbol(this: *mut Self) {
-        (*this).to_string_tag_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::to_string_tag_symbol(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn inittotal_string(this: *mut Self) {
-        (*this).total_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).to_primitive_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::total_string::<Isolate>(
+            FactoryBase::to_primitive_symbol::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
+    pub unsafe fn initto_string_tag_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).to_string_tag_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::<Factory>::to_string_tag_symbol(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
+    }
+
+    pub unsafe fn inittotal_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).total_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::total_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
     pub unsafe fn inittrailing_zero_display_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).trailing_zero_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::trailing_zero_display_string::<Isolate>(
+                FactoryBase::trailing_zero_display_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn inittrue_string(this: *mut Self) {
-        (*this).true_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).true_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::true_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::true_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittrunc_string(this: *mut Self) {
-        (*this).trunc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).trunc_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::trunc_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::trunc_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittwo_digit_string(this: *mut Self) {
-        (*this).two_digit_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).two_digit_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::two_digit_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::two_digit_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittwo_string(this: *mut Self) {
-        (*this).two_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).two_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::two_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::two_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inittype_string(this: *mut Self) {
-        (*this).type_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).type_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::type_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::type_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initu_string(this: *mut Self) {
-        (*this).u_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).u_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::u_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::u_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initundefined_string(this: *mut Self) {
-        (*this).undefined_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).undefined_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::undefined_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initundefined_to_string(this: *mut Self) {
-        (*this).undefined_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).undefined_to_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::undefined_to_string::<Isolate>(
+            FactoryBase::undefined_to_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initunderscore_string(this: *mut Self) {
-        (*this).underscore_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).underscore_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::underscore_string::<Isolate>(
+            FactoryBase::underscore_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initunicode_sets_string(this: *mut Self) {
-        (*this).unicode_sets_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).unicode_sets_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::unicode_sets_string::<Isolate>(
+            FactoryBase::unicode_sets_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initunicode_string(this: *mut Self) {
-        (*this).unicode_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).unicode_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::unicode_string::<Isolate>(
+            FactoryBase::unicode_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn inituninitialized_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).uninitialized_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::uninitialized_symbol::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn inituninitialized_symbol(this: *mut Self) {
-        (*this).uninitialized_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::uninitialized_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
     pub unsafe fn initunit_display_string(this: *mut Self) {
-        (*this).unit_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).unit_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::unit_display_string::<Isolate>(
+            FactoryBase::unit_display_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initunit_string(this: *mut Self) {
-        (*this).unit_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).unit_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::unit_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initunknown_string(this: *mut Self) {
-        (*this).unknown_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).unknown_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::unknown_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::unknown_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initunscopables_symbol(this: *mut Self) {
-        (*this).unscopables_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::unscopables_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).unscopables_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::unscopables_symbol::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initupper_string(this: *mut Self) {
-        (*this).upper_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).upper_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::upper_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::upper_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initusage_string(this: *mut Self) {
-        (*this).usage_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).usage_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::usage_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::usage_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inituse_grouping_string(this: *mut Self) {
-        (*this).use_grouping_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).use_grouping_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::use_grouping_string::<Isolate>(
+            FactoryBase::use_grouping_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initv_string(this: *mut Self) {
-        (*this).v_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).v_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::v_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::v_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initvalue_of_string(this: *mut Self) {
-        (*this).value_of_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).value_of_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::value_of_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::value_of_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initvalue_string(this: *mut Self) {
-        (*this).value_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).value_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
             FactoryBase::<Factory>::value_string(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initvariants_string(this: *mut Self) {
-        (*this).variants_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).variants_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::variants_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::variants_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initw_string(this: *mut Self) {
-        (*this).w_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).w_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::w_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::w_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initwasm_cross_instance_call_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).wasm_cross_instance_call_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::wasm_cross_instance_call_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                FactoryBase::wasm_cross_instance_call_symbol::<Isolate>(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initwasm_debug_proxy_cache_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).wasm_debug_proxy_cache_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::wasm_debug_proxy_cache_symbol::<Isolate>(
+                FactoryBase::wasm_debug_proxy_cache_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initwasm_debug_proxy_names_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).wasm_debug_proxy_names_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::wasm_debug_proxy_names_symbol::<Isolate>(
+                FactoryBase::wasm_debug_proxy_names_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initwasm_exception_tag_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).wasm_exception_tag_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::wasm_exception_tag_symbol::<Isolate>(
+                FactoryBase::wasm_exception_tag_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initwasm_exception_values_symbol(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).wasm_exception_values_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
+            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::wasm_exception_values_symbol::<Isolate>(
+                FactoryBase::wasm_exception_values_symbol::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn initwasm_uncatchable_symbol(this: *mut Self) {
-        (*this).wasm_uncatchable_symbol =
-            OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle::<Symbol, SymbolRef>(
-                this,
-                FactoryBase::<Factory>::wasm_uncatchable_symbol::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
-    }
-
-    pub unsafe fn initweek_info_string(this: *mut Self) {
-        (*this).week_info_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).wasm_uncatchable_symbol = OptionalSymbolRef::from_ref_symbol_ref(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::week_info_string::<Isolate>(
+            FactoryBase::wasm_uncatchable_symbol::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
-    pub unsafe fn initweek_of_year_string(this: *mut Self) {
-        (*this).week_of_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+    pub unsafe fn initweek_info_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).week_info_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::week_of_year_string::<Isolate>(
+            FactoryBase::week_info_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
+        ));
+    }
+
+    pub unsafe fn initweek_of_year_string(this: *mut Self) {
+        // DCHECK(!name##_);
+        (*this).week_of_year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::week_of_year_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn initweek_string(this: *mut Self) {
-        (*this).week_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).week_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::week_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::week_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initweekday_string(this: *mut Self) {
-        (*this).weekday_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).weekday_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::weekday_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::weekday_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initweekend_string(this: *mut Self) {
-        (*this).weekend_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).weekend_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::weekend_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::weekend_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initweeks_display_string(this: *mut Self) {
-        (*this).weeks_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::weeks_display_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).weeks_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::weeks_display_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn initweeks_string(this: *mut Self) {
-        (*this).weeks_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).weeks_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::weeks_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::weeks_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initwith_string(this: *mut Self) {
-        (*this).with_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).with_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::with_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::with_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initword_string(this: *mut Self) {
-        (*this).word_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).word_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::word_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::word_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initwritable_string(this: *mut Self) {
-        (*this).writable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).writable_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::writable_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::writable_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initwritten_string(this: *mut Self) {
-        (*this).written_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).written_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::written_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::written_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initx_string(this: *mut Self) {
-        (*this).x_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).x_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::x_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::x_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inity_string(this: *mut Self) {
-        (*this).y_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).y_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::y_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::y_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inityear_month_from_fields_string(this: *mut Self) {
+        // DCHECK(!name##_);
         (*this).year_month_from_fields_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
+            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
                 this,
-                FactoryBase::<Factory>::year_month_from_fields_string::<Isolate>(
+                FactoryBase::year_month_from_fields_string::<Isolate>(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
                 ),
             ));
     }
 
     pub unsafe fn inityear_name_string(this: *mut Self) {
-        (*this).year_name_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).year_name_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::year_name_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::year_name_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inityear_of_week_string(this: *mut Self) {
-        (*this).year_of_week_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).year_of_week_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::year_of_week_string::<Isolate>(
+            FactoryBase::year_of_week_string::<Isolate>(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
             ),
         ));
     }
 
     pub unsafe fn inityear_string(this: *mut Self) {
-        (*this).year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).year_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::year_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::year_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn inityears_display_string(this: *mut Self) {
-        (*this).years_display_string =
-            OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-                InternalizedString,
-                InternalizedStringRef,
-            >(
-                this,
-                FactoryBase::<Factory>::years_display_string::<Isolate>(
-                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-                ),
-            ));
+        // DCHECK(!name##_);
+        (*this).years_display_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
+            this,
+            FactoryBase::years_display_string::<Isolate>(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            ),
+        ));
     }
 
     pub unsafe fn inityears_string(this: *mut Self) {
-        (*this).years_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).years_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::years_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::years_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initz_string(this: *mut Self) {
-        (*this).z_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).z_string_ = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::z_string_2::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::z_string_2::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 
     pub unsafe fn initzero_string(this: *mut Self) {
-        (*this).zero_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle::<
-            InternalizedString,
-            InternalizedStringRef,
-        >(
+        // DCHECK(!name##_);
+        (*this).zero_string = OptionalInternalizedStringRef::from_ref_2(make_ref_assume_memory_fence_handle(
             this,
-            FactoryBase::<Factory>::zero_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::zero_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>),
         ));
     }
 }
@@ -16420,7 +13773,7 @@ impl ElementAccessFeedback {
         broker: *mut JSHeapBroker,
         inferred_maps: *const ZoneVector<MapRef>,
     ) -> *const Self {
-        if ZoneVector::<MapRef>::empty(inferred_maps) {
+        if ZoneVector::empty(inferred_maps) {
             return Zone::make_element_access_feedback(
                 JSHeapBroker::zone(broker),
                 JSHeapBroker::zone(broker),
@@ -16429,8 +13782,8 @@ impl ElementAccessFeedback {
             );
         }
         let inferred = ZoneCompactSet::<MapRef>::with_first_map_ref(
-            ZoneVector::<MapRef>::begin(inferred_maps),
-            ZoneVector::<MapRef>::end(inferred_maps),
+            ZoneVector::begin(inferred_maps),
+            ZoneVector::end(inferred_maps),
             JSHeapBroker::zone(broker),
         );
         Self::refine_zone_compact_set(this, broker, &raw const inferred, false)
@@ -16443,10 +13796,7 @@ impl ElementAccessFeedback {
     ) -> *const NamedAccessFeedback {
         // Allow swapping megamorphic elements accesses for named accesses when the
         // key is know to be a known name.
-        check!(
-            ZoneVector::<ZoneVector<MapRef>>::empty(&raw const (*this).transition_groups),
-            c"transition_groups_.empty()"
-        );
+        check!(ZoneVector::empty(&raw const (*this).transition_groups), c"transition_groups_.empty()");
         let maps = ZoneVector::<MapRef>::new(JSHeapBroker::zone(broker));
         Zone::make_named_access_feedback_feedback_slot_kind(
             JSHeapBroker::zone(broker),
@@ -16474,38 +13824,32 @@ impl ElementAccessFeedback {
             return refined_feedback;
         }
         let range = Self::transition_groups(this);
-        for group in
-            rt::each(ZoneVector::<ZoneVector<MapRef>>::begin(range), ZoneVector::<ZoneVector<MapRef>>::end(range))
-        {
+        for group in rt::each(ZoneVector::begin(range), ZoneVector::end(range)) {
+            // DCHECK(!group.empty());
             let mut new_group = ZoneVector::<MapRef>::new(JSHeapBroker::zone(broker));
             let mut i: usize = 1;
-            while i < ZoneVector::<MapRef>::size(group) {
-                let source = *ZoneVector::<MapRef>::index(group, i);
+            while i < ZoneVector::size(group) {
+                let source = *ZoneVector::index(group, i);
                 if ZoneCompactSet::<MapRef>::contains_handle(inferred_maps, source) {
-                    ZoneVector::<MapRef>::push_back_copy(&raw mut new_group, &raw const source);
+                    ZoneVector::push_back_copy(&raw mut new_group, &raw const source);
                 }
                 i += 1;
             }
-            let target = *ZoneVector::<MapRef>::front(group);
+            let target = *ZoneVector::front(group);
             let keep_target = always_keep_group_target
                 || ZoneCompactSet::<MapRef>::contains_handle(inferred_maps, target)
-                || ZoneVector::<MapRef>::size(&raw const new_group) > 1;
+                || ZoneVector::size(&raw const new_group) > 1;
             if keep_target {
-                ZoneVector::<MapRef>::push_back_copy(&raw mut new_group, &raw const target);
+                ZoneVector::push_back_copy(&raw mut new_group, &raw const target);
                 // The target must be at the front, the order of sources doesn't matter.
-                swap_mut::<MapRef>(
-                    ZoneVector::<MapRef>::index_mut(&raw mut new_group, 0),
-                    ZoneVector::<MapRef>::index_mut(
-                        &raw mut new_group,
-                        ZoneVector::<MapRef>::size(&raw const new_group).wrapping_sub(1),
-                    ),
+                swap_mut(
+                    ZoneVector::index_mut(&raw mut new_group, 0),
+                    ZoneVector::index_mut(&raw mut new_group, ZoneVector::size(&raw const new_group).wrapping_sub(1)),
                 );
             }
-            if !ZoneVector::<MapRef>::empty(&raw const new_group) {
-                ZoneVector::<ZoneVector<MapRef>>::push_back_4(
-                    &raw mut (*refined_feedback).transition_groups,
-                    &raw mut new_group,
-                );
+            if !ZoneVector::empty(&raw const new_group) {
+                // DCHECK(new_group.size() == 1 || new_group.front().equals(target));
+                ZoneVector::push_back_3(&raw mut (*refined_feedback).transition_groups, &raw mut new_group);
             }
         }
         refined_feedback
@@ -16525,6 +13869,7 @@ impl GlobalAccessFeedback {
         ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::GlobalAccess, slot_kind);
         (*this).cell_or_context = OptionalObjectRef::from_ref_property_cell_ref(cell);
         (*this).index_and_immutable = 0;
+        // DCHECK(IsGlobalICKind(slot_kind));
     }
 
     /// Megamorphic
@@ -16532,6 +13877,7 @@ impl GlobalAccessFeedback {
         ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::GlobalAccess, slot_kind);
         (*this).cell_or_context = OptionalObjectRef::new();
         (*this).index_and_immutable = 0;
+        // DCHECK(IsGlobalICKind(slot_kind));
     }
 }
 
@@ -16551,42 +13897,41 @@ impl GlobalAccessFeedback {
             (BitField::<u32, 12, 18, u32>::encode::<{ BitField::<u32, 12, 18, u32>::MAX }, { BIT_FIELD_SHIFT_12 }>(
                 slot_index as u32,
             ) | <BitField<bool, 30, 1>>::encode::<{ BIT_FIELD_SHIFT_30 }>(immutable)) as i32;
+        rt::dcheck!(Self::slot_index(this) == slot_index);
+        rt::dcheck!(Self::immutable(this) == immutable);
+        // DCHECK(IsGlobalICKind(slot_kind));
     }
 
     pub unsafe fn is_megamorphic(this: *const Self) -> bool { !(*this).cell_or_context.has_value() }
 
     pub unsafe fn is_property_cell(this: *const Self) -> bool {
         (*this).cell_or_context.has_value()
-            && ObjectRef::is_property_cell(ArrowOperatorHelper::<ObjectRef>::arrow(
-                &mut (*this).cell_or_context.arrow_object_ref(),
-            ))
+            && ObjectRef::is_property_cell(ArrowOperatorHelper::arrow(&mut (*this).cell_or_context.arrow_object_ref()))
     }
 
     pub unsafe fn is_script_context_slot(this: *const Self) -> bool {
         (*this).cell_or_context.has_value()
-            && ObjectRef::is_context(ArrowOperatorHelper::<ObjectRef>::arrow(
-                &mut (*this).cell_or_context.arrow_object_ref(),
-            ))
+            && ObjectRef::is_context(ArrowOperatorHelper::arrow(&mut (*this).cell_or_context.arrow_object_ref()))
     }
 
     pub unsafe fn property_cell(this: *const Self) -> PropertyCellRef {
         check!(Self::is_property_cell(this), c"IsPropertyCell()");
-        ObjectRef::as_property_cell(ArrowOperatorHelper::<ObjectRef>::arrow(
-            &mut (*this).cell_or_context.arrow_object_ref(),
-        ))
+        ObjectRef::as_property_cell(ArrowOperatorHelper::arrow(&mut (*this).cell_or_context.arrow_object_ref()))
     }
 
     pub unsafe fn script_context(this: *const Self) -> ContextRef {
         check!(Self::is_script_context_slot(this), c"IsScriptContextSlot()");
-        ObjectRef::as_context(ArrowOperatorHelper::<ObjectRef>::arrow(&mut (*this).cell_or_context.arrow_object_ref()))
+        ObjectRef::as_context(ArrowOperatorHelper::arrow(&mut (*this).cell_or_context.arrow_object_ref()))
     }
 
+    // DCHECK(is_script_context_slot());
     pub unsafe fn slot_index(this: *const Self) -> i32 {
         BitField::<u32, 12, 18, u32>::decode::<{ BitField::<u32, 12, 18, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_12 }>(
             (*this).index_and_immutable as u32,
         ) as i32
     }
 
+    // DCHECK(is_script_context_slot());
     pub unsafe fn immutable(this: *const Self) -> bool {
         <BitField<bool, 30, 1>>::decode::<{ <BitField<bool, 30, 1>>::MASK_BOOL }>((*this).index_and_immutable as u32)
     }
@@ -16730,15 +14075,21 @@ impl ElementAccessFeedback {
     ) {
         ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::ElementAccess, slot_kind);
         (*this).keyed_mode = *keyed_mode;
-        (*this).transition_groups = ZoneVector::<ZoneVector<MapRef>>::new(zone);
+        (*this).transition_groups = ZoneVector::new(zone);
+        rt::dcheck!(
+            is_keyed_load_ic_kind(slot_kind)
+                || is_keyed_has_ic_kind(slot_kind)
+                || is_define_keyed_own_property_in_literal_kind(slot_kind)
+                || is_keyed_store_ic_kind(slot_kind)
+                || is_store_in_array_literal_ic_kind(slot_kind)
+                || is_define_keyed_own_ic_kind(slot_kind)
+        );
     }
 
     pub unsafe fn has_only_string_maps(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         let range = Self::transition_groups(this);
-        for group in
-            rt::each(ZoneVector::<ZoneVector<MapRef>>::begin(range), ZoneVector::<ZoneVector<MapRef>>::end(range))
-        {
-            for map in rt::values(ZoneVector::<MapRef>::begin(group), ZoneVector::<MapRef>::end(group)) {
+        for group in rt::each(ZoneVector::begin(range), ZoneVector::end(range)) {
+            for map in rt::values(ZoneVector::begin(group), ZoneVector::end(group)) {
                 if !MapRef::is_string_map(&raw const map) {
                     return false;
                 }
@@ -16764,6 +14115,7 @@ impl HomomorphicPropertyAccessFeedback {
         (*this).name = name;
         (*this).homomorphic_array = homomorphic_array;
         (*this).handler = handler;
+        rt::dcheck!(is_load_ic_kind(slot_kind));
     }
 }
 
@@ -16775,6 +14127,7 @@ impl MegaDOMPropertyAccessFeedback {
             slot_kind,
         );
         (*this).info = info_ref;
+        rt::dcheck!(is_load_ic_kind(slot_kind));
     }
 }
 
@@ -16809,60 +14162,53 @@ impl NamedAccessFeedback {
     ) {
         ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::NamedAccess, slot_kind);
         (*this).name = NameRef::unpack_if_thin(&raw mut name, broker);
-        ZoneVector::<MapRef>::construct_copy(&raw mut (*this).maps, maps);
-        ZoneVector::<OptionalObjectRef>::construct_copy(&raw mut (*this).handlers, handlers);
+        ZoneVector::construct_copy(&raw mut (*this).maps, maps);
+        ZoneVector::construct_copy(&raw mut (*this).handlers, handlers);
         (*this).has_deprecated_map_without_migration_target = has_deprecated_map_without_migration_target;
+        // DCHECK_EQ(maps.size(), handlers.size());
+        // DCHECK(is_load_ic_kind(slot_kind) || IsSetNamedICKind(slot_kind) || is_define_named_own_ic_kind(slot_kind) ||
+        //     is_keyed_load_ic_kind(slot_kind) || is_keyed_has_ic_kind(slot_kind) || is_keyed_store_ic_kind(slot_kind) ||
+        //     is_store_in_array_literal_ic_kind(slot_kind) || is_define_keyed_own_property_in_literal_kind(slot_kind) ||
+        //     is_define_keyed_own_ic_kind(slot_kind));
     }
 }
 
 impl JSHeapBroker {
     pub unsafe fn set_feedback(this: *mut Self, source: *const FeedbackSource, feedback: *const ProcessedFeedback) {
         check!((*source).is_valid(), c"source.IsValid()");
-        let insertion = UnorderedMapPairZoneAllocator::<
-            FeedbackSource,
-            *const ProcessedFeedback,
-            FeedbackSourceHash,
-            FeedbackSourceEqual,
-        >::insert(
-            &raw mut (*this).feedback.base,
-            &mut pair::<FeedbackSource, *const ProcessedFeedback>::with_u1(*source, feedback),
-        );
+        let insertion =
+            UnorderedMapPairZoneAllocator::<
+                FeedbackSource,
+                *const ProcessedFeedback,
+                FeedbackSourceHash,
+                FeedbackSourceEqual,
+            >::insert_pair_move_2(&raw mut (*this).feedback.base, &mut pair::with_u1(*source, feedback));
         check!(insertion.second, c"insertion.second");
     }
 
+    // DCHECK(source.is_valid());
     pub unsafe fn has_feedback(this: *const Self, source: *const FeedbackSource) -> bool {
-        !eq_hash_const_iterator::<FeedbackSource, *const ProcessedFeedback>(
+        !eq_hash_const_iterator(
             UnorderedMapPairZoneAllocator::<
                 FeedbackSource,
                 *const ProcessedFeedback,
                 FeedbackSourceHash,
                 FeedbackSourceEqual,
             >::find(&raw const (*this).feedback.base, source),
-            UnorderedMapPairZoneAllocator::<
-                FeedbackSource,
-                *const ProcessedFeedback,
-                FeedbackSourceHash,
-                FeedbackSourceEqual,
-            >::end(&raw const (*this).feedback.base),
+            UnorderedMapPairZoneAllocator::end(&raw const (*this).feedback.base),
         )
     }
 
     pub unsafe fn get_feedback(this: *const Self, source: *const FeedbackSource) -> *const ProcessedFeedback {
+        rt::dcheck!((*source).is_valid());
         let it = UnorderedMapPairZoneAllocator::<
             FeedbackSource,
             *const ProcessedFeedback,
             FeedbackSourceHash,
             FeedbackSourceEqual,
         >::find(&raw const (*this).feedback.base, source);
-        let _cmp = cmp_ne_impl_hash_value_type::<FeedbackSource, *const ProcessedFeedback>(
-            it,
-            UnorderedMapPairZoneAllocator::<
-                FeedbackSource,
-                *const ProcessedFeedback,
-                FeedbackSourceHash,
-                FeedbackSourceEqual,
-            >::end(&raw const (*this).feedback.base),
-        );
+        let _cmp =
+            cmp_ne_impl_hash_value_type(it, UnorderedMapPairZoneAllocator::end(&raw const (*this).feedback.base));
         rt::check!(_cmp, v8_fatal, c"it != feedback_.end()");
         (*it.arrow()).second
     }
@@ -16926,8 +14272,7 @@ impl JSHeapBroker {
             let handlers = &raw mut handlers;
             let has_deprecated_map_without_migration_target = &raw mut has_deprecated_map_without_migration_target;
             move |map_handle: DirectHandle<Map>, handler_obj: MaybeObjectDirectHandle| {
-                let maybe_map_ref =
-                    try_make_ref::<Map, MapRef>(this, map_handle.deref(), Flags::<u32, u32, u32>::new());
+                let maybe_map_ref = try_make_ref::<_, MapRef>(this, map_handle.deref(), Flags::<u32, u32, u32>::new());
                 if !maybe_map_ref.has_value() {
                     return;
                 }
@@ -16936,16 +14281,16 @@ impl JSHeapBroker {
                 // dependency if non-deprecation is important.
                 if MapRef::is_deprecated(&raw const map) {
                     // TODO(ishell): support fast map updating if we enable it.
-                    check!(!FlagValues::FAST_MAP_UPDATE.to_bool(), c"!v8_flags.fast_map_update");
+                    check!(!FlagValues::FAST_MAP_UPDATE.to_value(), c"!v8_flags.fast_map_update");
                     let mut maybe_map = MapUpdater::try_update_no_lock(
                         Self::isolate(this),
                         MapRef::object(&raw const map).deref(),
                         ConcurrencyMode::Concurrent,
                     );
                     if maybe_map.base.base.base.base.base.has_value() {
-                        let maybe_updated_ref = try_make_ref::<Map, MapRef>(
+                        let maybe_updated_ref = try_make_ref::<_, MapRef>(
                             this,
-                            *optional::<Tagged<Map>>::value_mut(&raw mut maybe_map),
+                            *optional::value_mut(&raw mut maybe_map),
                             Flags::<u32, u32, u32>::new(),
                         );
                         if !maybe_updated_ref.has_value() {
@@ -16966,38 +14311,32 @@ impl JSHeapBroker {
                 if MapRef::is_abandoned_prototype_map(&raw const map) {
                     return;
                 }
-                ZoneVector::<MapRef>::push_back_copy(maps, &raw const map);
+                ZoneVector::push_back_copy(maps, &raw const map);
                 let mut handler = OptionalObjectRef::new();
                 if !handler_obj.is_null() {
                     handler =
                         try_make_ref_object(this, handler_obj.object().deref_object(), Flags::<u32, u32, u32>::new());
                 }
-                ZoneVector::<OptionalObjectRef>::push_back_copy(handlers, &raw const handler);
+                ZoneVector::push_back_copy(handlers, &raw const handler);
             }
         });
         let name: OptionalNameRef =
             if static_name.has_value() { static_name } else { Self::get_name_feedback(this, nexus) };
         if matches!(FeedbackNexus::ic_state(nexus), InlineCacheState::MEGADOM) {
+            // DCHECK(maps.empty());
             let maybe_handler = FeedbackNexus::extract_mega_dom_handler(nexus);
             if maybe_handler.is_null() {
                 return Self::new_insufficient_feedback(this, kind);
             }
-            let mut handler = DirectHandle::<MegaDomHandler>::from_handle(cast::<
-                Handle<Object>,
-                Handle<MegaDomHandler>,
-                MegaDomHandler,
-                Object,
-            >(maybe_handler.object()));
+            let mut handler = DirectHandle::from_handle(cast::<MegaDomHandler, Object, _, Handle<MegaDomHandler>>(
+                maybe_handler.object(),
+            ));
             if MegaDomHandler::accessor(handler.arrow().arrow().arrow(), ACQUIRE_LOAD).base.is_cleared_weak() {
                 return Self::new_insufficient_feedback(this, kind);
             }
-            let info = make_ref_assume_memory_fence::<
-                Tagged<FunctionTemplateInfo>,
-                FunctionTemplateInfoRef,
-                FunctionTemplateInfo,
-            >(
+            let info = make_ref_assume_memory_fence::<FunctionTemplateInfo, _, FunctionTemplateInfoRef>(
                 this,
-                cast::<TaggedHeapObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, HeapObject>(
+                cast::<FunctionTemplateInfo, HeapObject, _, Tagged<FunctionTemplateInfo>>(
                     MegaDomHandler::accessor(handler.arrow().arrow().arrow(), ACQUIRE_LOAD).base.get_heap_object_weak(),
                 ),
             );
@@ -17005,6 +14344,7 @@ impl JSHeapBroker {
                 as *const ProcessedFeedback;
         }
         if allow_homomorphic && matches!(FeedbackNexus::ic_state(nexus), InlineCacheState::HOMOMORPHIC) {
+            // DCHECK(maps.empty());
             let mut handler = TaggedSmi::new();
             if !try_cast_tagged_smi::<MaybeObject>(FeedbackNexus::get_feedback_extra(nexus), &raw mut handler) {
                 return Self::new_insufficient_feedback(this, kind);
@@ -17016,16 +14356,13 @@ impl JSHeapBroker {
             {
                 return Self::new_insufficient_feedback(this, kind);
             }
-            let homomorphic_array = make_ref_assume_memory_fence::<
-                Tagged<WeakHomomorphicFixedArray>,
-                WeakHomomorphicFixedArrayRef,
-                WeakHomomorphicFixedArray,
-            >(
-                this,
-                cast::<TaggedHeapObject, Tagged<WeakHomomorphicFixedArray>, WeakHomomorphicFixedArray, HeapObject>(
-                    feedback_object,
-                ),
-            );
+            let homomorphic_array =
+                make_ref_assume_memory_fence::<WeakHomomorphicFixedArray, _, WeakHomomorphicFixedArrayRef>(
+                    this,
+                    cast::<WeakHomomorphicFixedArray, HeapObject, _, Tagged<WeakHomomorphicFixedArray>>(
+                        feedback_object,
+                    ),
+                );
             return Zone::make_homomorphic_property_access_feedback(
                 Self::zone(this),
                 static_name.deref(),
@@ -17036,7 +14373,7 @@ impl JSHeapBroker {
         }
         // If no maps were found for a non-megamorphic access, then our maps died
         // and we should soft-deopt.
-        if ZoneVector::<MapRef>::empty(&raw const maps)
+        if ZoneVector::empty(&raw const maps)
             && !matches!(FeedbackNexus::ic_state(nexus), InlineCacheState::MEGAMORPHIC)
             && !matches!(FeedbackNexus::ic_state(nexus), InlineCacheState::HOMOMORPHIC)
         {
@@ -17044,18 +14381,17 @@ impl JSHeapBroker {
         }
         if name.has_value() {
             // We rely on this invariant in JSGenericLowering.
+            // DCHECK_IMPLIES(maps.empty(), nexus.ic_state() == InlineCacheState::MEGAMORPHIC || nexus.ic_state() ==
+            //     InlineCacheState::HOMOMORPHIC);
+            // DCHECK_EQ(maps.size(), handlers.size());
             if matches!(mode, AccessMode::Load)
-                && ZoneVector::<MapRef>::size(&raw const maps) == 1
-                && MapRef::instance_type(ZoneVector::<MapRef>::index_mut(&raw mut maps, 0))
-                    == instance_types::JS_PROXY_TYPE
-                && (*ZoneVector::<OptionalObjectRef>::index_mut(&raw mut handlers, 0)).has_value()
-                && ObjectRef::is_data_handler(
-                    &(*ZoneVector::<OptionalObjectRef>::index_mut(&raw mut handlers, 0)).value_object_ref(),
-                )
+                && ZoneVector::size(&raw const maps) == 1
+                && MapRef::instance_type(ZoneVector::index_mut(&raw mut maps, 0)) == instance_types::JS_PROXY_TYPE
+                && (*ZoneVector::index_mut(&raw mut handlers, 0)).has_value()
+                && ObjectRef::is_data_handler(&(*ZoneVector::index_mut(&raw mut handlers, 0)).value_object_ref())
             {
-                let data_handler = ObjectRef::as_data_handler(
-                    &(*ZoneVector::<OptionalObjectRef>::index_mut(&raw mut handlers, 0)).value_object_ref(),
-                );
+                let data_handler =
+                    ObjectRef::as_data_handler(&(*ZoneVector::index_mut(&raw mut handlers, 0)).value_object_ref());
                 if DataHandlerRef::is_fast_proxy_handler(&raw const data_handler) {
                     let target_map_obj =
                         DataHandlerRef::data(&raw const data_handler, this, LoadHandler::PROXY_TARGET_MAP_DATA_INDEX);
@@ -17087,6 +14423,7 @@ impl JSHeapBroker {
                                 this,
                                 LoadHandler::PROXY_COUNTER_DATA_INDEX,
                             );
+                            // DCHECK(count_obj.has_value() && count_obj.value().is_smi());
                             let count = ObjectRef::as_smi(&count_obj.value_object_ref());
                             let invocation_count = FeedbackVector::invocation_count_with_relaxed_load_tag(
                                 FeedbackNexus::vector(nexus).arrow(),
@@ -17095,8 +14432,8 @@ impl JSHeapBroker {
                             let frequency = count as f32 / invocation_count.max(1) as f32;
                             let object = Self::zone(this);
                             let mut t = name.arrow();
-                            let a = NameRef::unpack_if_thin(ArrowOperatorHelper::<NameRef>::arrow(&raw mut t), this);
-                            let p = ZoneVector::<MapRef>::index_mut(&raw mut maps, 0);
+                            let a = NameRef::unpack_if_thin(ArrowOperatorHelper::arrow(&raw mut t), this);
+                            let p = ZoneVector::index_mut(&raw mut maps, 0);
                             let a_2 = trap_method.deref_object_ref();
                             let a_3 = ObjectRef::as_smi(&smi_handler.value_object_ref());
                             return Zone::make_proxy_feedback(
@@ -17124,7 +14461,7 @@ impl JSHeapBroker {
                 has_deprecated_map_without_migration_target,
             ) as *const ProcessedFeedback
         } else if matches!(FeedbackNexus::get_key_type(nexus), IcCheckType::Element)
-            && !ZoneVector::<MapRef>::empty(&raw const maps)
+            && !ZoneVector::empty(&raw const maps)
         {
             Self::process_feedback_maps_for_element_access(
                 this,
@@ -17132,7 +14469,7 @@ impl JSHeapBroker {
                 &KeyedAccessMode::from_nexus(nexus),
                 kind,
             ) as *const ProcessedFeedback
-        } else if FeedbackNexus::is_one_map_many_names(nexus) && ZoneVector::<MapRef>::size(&raw const maps) == 1 {
+        } else if FeedbackNexus::is_one_map_many_names(nexus) && ZoneVector::size(&raw const maps) == 1 {
             Self::process_feedback_maps_for_keyed_property_access(
                 this,
                 &raw mut maps,
@@ -17141,6 +14478,8 @@ impl JSHeapBroker {
             ) as *const ProcessedFeedback
         } else {
             // No actionable feedback.
+            // DCHECK(maps.empty());
+            rt::dcheck!(matches!(FeedbackNexus::ic_state(nexus), InlineCacheState::MEGAMORPHIC));
             // TODO(neis): Using ElementAccessFeedback here is kind of an abuse.
             Zone::make_element_access_feedback(
                 Self::zone(this),
@@ -17163,6 +14502,12 @@ impl JSHeapBroker {
                 &Self::feedback_nexus_config(this)
             )
         );
+        rt::dcheck!(
+            matches!(FeedbackNexus::kind(nexus), FeedbackSlotKind::LoadGlobalInsideTypeof)
+                || matches!(FeedbackNexus::kind(nexus), FeedbackSlotKind::LoadGlobalNotInsideTypeof)
+                || matches!(FeedbackNexus::kind(nexus), FeedbackSlotKind::StoreGlobalSloppy)
+                || matches!(FeedbackNexus::kind(nexus), FeedbackSlotKind::StoreGlobalStrict)
+        );
         if FeedbackNexus::is_uninitialized(nexus) {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
@@ -17174,7 +14519,7 @@ impl JSHeapBroker {
         }
         let feedback_value = Self::canonical_persistent_handle_object(
             this,
-            FeedbackNexus::get_feedback(nexus).base.get_heap_object_or_smi_weak(),
+            FeedbackNexus::get_feedback(nexus).base.get_heap_object_or_smi(),
         );
         if is_smi_object(feedback_value.deref_object()) {
             // The wanted name belongs to a script-scope variable and the feedback
@@ -17188,7 +14533,7 @@ impl JSHeapBroker {
                 { BitField::<u32, 12, 18, u32>::MASK_U32 },
                 { BIT_FIELD_SHIFT_12 },
             >(number as u32) as i32;
-            let context = make_ref_assume_memory_fence::<Tagged<Context>, ContextRef, Context>(
+            let context = make_ref_assume_memory_fence::<Context, _, ContextRef>(
                 this,
                 ScriptContextTable::get_with_tag(
                     ScriptContextTableRef::object(&NativeContextRef::script_context_table(
@@ -17204,7 +14549,7 @@ impl JSHeapBroker {
             let contents = ContextRef::get(&raw const context, broker, context_slot_index);
             if contents.has_value() {
                 check!(
-                    !ObjectRef::is_tdz_hole(ArrowOperatorHelper::<ObjectRef>::arrow(&mut contents.arrow_object_ref())),
+                    !ObjectRef::is_tdz_hole(ArrowOperatorHelper::arrow(&mut contents.arrow_object_ref())),
                     c"!contents->IsTdzHole()"
                 );
             }
@@ -17224,9 +14569,9 @@ impl JSHeapBroker {
         // object and the feedback is the cell holding its value.
         Zone::make_global_access_feedback_property_cell_ref(
             Self::zone(this),
-            make_ref_assume_memory_fence_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_assume_memory_fence_handle(
                 this,
-                cast::<Handle<Object>, Handle<PropertyCell>, PropertyCell, Object>(feedback_value),
+                cast::<PropertyCell, Object, _, Handle<PropertyCell>>(feedback_value),
             ),
             FeedbackNexus::kind(nexus),
         ) as *const ProcessedFeedback
@@ -17247,7 +14592,8 @@ impl JSHeapBroker {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
         let hint = FeedbackNexus::get_binary_operation_feedback(nexus);
-        Zone::make_feedback_slot_kind_2::<BinaryOperationHint, BinaryOperationFeedback>(
+        rt::dcheck!(!matches!(hint, BinaryOperationHint::None)); // Not uninitialized.
+        Zone::make_feedback_slot_kind_2::<BinaryOperationFeedback, _>(
             Self::zone(this),
             hint,
             FeedbackNexus::kind(nexus),
@@ -17268,7 +14614,7 @@ impl JSHeapBroker {
         if FeedbackNexus::is_uninitialized(nexus) {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
-        Zone::make_feedback_slot_kind_2::<TypeOfFeedbackResult, TypeOfOpFeedback>(
+        Zone::make_feedback_slot_kind_2::<TypeOfOpFeedback, _>(
             Self::zone(this),
             FeedbackNexus::get_type_of_feedback(nexus),
             FeedbackNexus::kind(nexus),
@@ -17290,7 +14636,8 @@ impl JSHeapBroker {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
         let hint = FeedbackNexus::get_compare_operation_feedback(nexus);
-        Zone::make_feedback_slot_kind_2::<CompareOperationHint, CompareOperationFeedback>(
+        rt::dcheck!(!matches!(hint, CompareOperationHint::None)); // Not uninitialized.
+        Zone::make_feedback_slot_kind_2::<CompareOperationFeedback, _>(
             Self::zone(this),
             hint,
             FeedbackNexus::kind(nexus),
@@ -17312,7 +14659,8 @@ impl JSHeapBroker {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
         let hint = FeedbackNexus::get_for_in_feedback(nexus);
-        Zone::make_feedback_slot_kind_2::<ForInHint, ForInFeedback>(Self::zone(this), hint, FeedbackNexus::kind(nexus))
+        rt::dcheck!(!matches!(hint, ForInHint::None)); // Not uninitialized.
+        Zone::make_feedback_slot_kind_2::<ForInFeedback, _>(Self::zone(this), hint, FeedbackNexus::kind(nexus))
             as *const ProcessedFeedback
     }
 
@@ -17336,9 +14684,9 @@ impl JSHeapBroker {
         if maybe_constructor.to_handle(&raw mut constructor) {
             // Written by generated code so this needs TryMakeRef.
             optional_constructor =
-                try_make_ref::<JSObject, JSObjectRef>(this, constructor.deref(), Flags::<u32, u32, u32>::new());
+                try_make_ref::<_, JSObjectRef>(this, constructor.deref(), Flags::<u32, u32, u32>::new());
         }
-        Zone::make_feedback_slot_kind_2::<OptionalJSObjectRef, InstanceOfFeedback>(
+        Zone::make_feedback_slot_kind_2::<InstanceOfFeedback, _>(
             Self::zone(this),
             optional_constructor,
             FeedbackNexus::kind(nexus),
@@ -17360,11 +14708,8 @@ impl JSHeapBroker {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
         let mode = FeedbackNexus::get_speculation_mode(nexus);
-        Zone::make_feedback_slot_kind_2::<SpeculationMode, JumpLoopFeedback>(
-            Self::zone(this),
-            mode,
-            FeedbackNexus::kind(nexus),
-        ) as *const ProcessedFeedback
+        Zone::make_feedback_slot_kind_2::<JumpLoopFeedback, _>(Self::zone(this), mode, FeedbackNexus::kind(nexus))
+            as *const ProcessedFeedback
     }
 
     /// Bottleneck FeedbackNexus access here, for storage in the broker
@@ -17388,15 +14733,15 @@ impl JSHeapBroker {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
         // Written by generated code so this needs TryMakeRef.
-        let site = try_make_ref::<AllocationSite, AllocationSiteRef>(
+        let site = try_make_ref::<_, AllocationSiteRef>(
             this,
-            cast::<TaggedHeapObject, Tagged<AllocationSite>, AllocationSite, HeapObject>(object),
+            cast::<AllocationSite, HeapObject, _, Tagged<AllocationSite>>(object),
             Flags::<u32, u32, u32>::new(),
         );
         if !site.has_value() {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
-        Zone::make_feedback_slot_kind_2::<AllocationSiteRef, LiteralFeedback>(
+        Zone::make_feedback_slot_kind_2::<LiteralFeedback, _>(
             Self::zone(this),
             site.deref(),
             FeedbackNexus::kind(nexus),
@@ -17421,17 +14766,12 @@ impl JSHeapBroker {
         if !FeedbackNexus::get_feedback(nexus).base.get_heap_object_with_result_weak(&raw mut object) {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
-        let boilerplate = make_ref_assume_memory_fence::<
-            Tagged<RegExpBoilerplateDescription>,
-            RegExpBoilerplateDescriptionRef,
-            RegExpBoilerplateDescription,
-        >(
-            this,
-            cast::<TaggedHeapObject, Tagged<RegExpBoilerplateDescription>, RegExpBoilerplateDescription, HeapObject>(
-                object,
-            ),
-        );
-        Zone::make_feedback_slot_kind_2::<RegExpBoilerplateDescriptionRef, RegExpLiteralFeedback>(
+        let boilerplate =
+            make_ref_assume_memory_fence::<RegExpBoilerplateDescription, _, RegExpBoilerplateDescriptionRef>(
+                this,
+                cast::<RegExpBoilerplateDescription, HeapObject, _, Tagged<RegExpBoilerplateDescription>>(object),
+            );
+        Zone::make_feedback_slot_kind_2::<RegExpLiteralFeedback, _>(
             Self::zone(this),
             boilerplate,
             FeedbackNexus::kind(nexus),
@@ -17457,15 +14797,15 @@ impl JSHeapBroker {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
         // Written by generated code so this needs TryMakeRef.
-        let array = try_make_ref::<JSArray, JSArrayRef>(
+        let array = try_make_ref::<_, JSArrayRef>(
             this,
-            cast::<TaggedHeapObject, Tagged<JSArray>, JSArray, HeapObject>(object),
+            cast::<JSArray, HeapObject, _, Tagged<JSArray>>(object),
             Flags::<u32, u32, u32>::new(),
         );
         if !array.has_value() {
             return Self::new_insufficient_feedback(this, FeedbackNexus::kind(nexus));
         }
-        Zone::make_feedback_slot_kind_2::<JSArrayRef, TemplateObjectFeedback>(
+        Zone::make_feedback_slot_kind_2::<TemplateObjectFeedback, _>(
             Self::zone(this),
             array.deref(),
             FeedbackNexus::kind(nexus),
@@ -17492,10 +14832,8 @@ impl JSHeapBroker {
         if maybe_target.base.get_heap_object_with_result_weak(&raw mut target_object)
             && (!is_js_function_heap_object(target_object)
                 || SharedFunctionInfo::function_literal_id(
-                    JSFunction::shared(
-                        cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(target_object).arrow(),
-                    )
-                    .arrow(),
+                    JSFunction::shared(cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(target_object).arrow())
+                        .arrow(),
                     RELAXED_LOAD,
                 ) != 0)
         {
@@ -17505,11 +14843,9 @@ impl JSHeapBroker {
         let mode = FeedbackNexus::get_speculation_mode(nexus);
         let mut content = CallFeedbackContent::Target;
         if target_ref.has_value()
-            && MapRef::is_callable(&HeapObjectRef::map(
-                ArrowOperatorHelper::<HeapObjectRef>::arrow(&mut target_ref.arrow()),
-                this,
-            ))
+            && MapRef::is_callable(&HeapObjectRef::map(ArrowOperatorHelper::arrow(&mut target_ref.arrow()), this))
         {
+            // DCHECK(target_ref->is_js_function() || target_ref->is_js_bound_function());
             content = FeedbackNexus::get_call_feedback_content(nexus);
         }
         Zone::make_call_feedback(Self::zone(this), target_ref, frequency, mode, content, FeedbackNexus::kind(nexus))
@@ -17733,14 +15069,12 @@ impl JSHeapBroker {
         keyed_mode: *const KeyedAccessMode,
         slot_kind: FeedbackSlotKind,
     ) -> *const ElementAccessFeedback {
+        // DCHECK_EQ(maps.size(), 1);
+        // DCHECK(keyed_mode.string_keys());
         let result = Zone::make_element_access_feedback(Self::zone(this), Self::zone(this), keyed_mode, slot_kind);
         ElementAccessFeedback::add_group(
             result,
-            &mut ZoneVector::<MapRef>::with_size_and_def(
-                1,
-                *ZoneVector::<MapRef>::index_mut(maps, 0),
-                Self::zone(this),
-            ),
+            &mut ZoneVector::with_size_and_def(1, *ZoneVector::index_mut(maps, 0), Self::zone(this)),
         );
         result
     }
@@ -17751,26 +15085,25 @@ impl JSHeapBroker {
         keyed_mode: *const KeyedAccessMode,
         slot_kind: FeedbackSlotKind,
     ) -> *const ElementAccessFeedback {
+        // DCHECK(!maps.empty());
+        // DCHECK(!keyed_mode.string_keys());
         // Collect possible transition targets.
         rt::object!(
             MapHandles,
             possible_transition_targets = MapHandles::construct::<Isolate, { INLINE_SIZE_4 }>(Self::isolate(this))
         );
-        MapHandles::reserve(possible_transition_targets, ZoneVector::<MapRef>::size(maps));
-        for map in rt::each(ZoneVector::<MapRef>::begin_mut(maps), ZoneVector::<MapRef>::end_mut(maps)) {
+        MapHandles::reserve(possible_transition_targets, ZoneVector::size(maps));
+        for map in rt::each(ZoneVector::begin_mut(maps), ZoneVector::end_mut(maps)) {
             if MapRef::can_inline_element_access(map)
                 && is_fast_elements_kind(MapRef::elements_kind(map))
                 && get_initial_fast_elements_kind() != MapRef::elements_kind(map)
             {
-                MapHandles::push_back(
-                    possible_transition_targets,
-                    DirectHandle::<Map>::from_handle(MapRef::object(map)),
-                );
+                MapHandles::push_back(possible_transition_targets, DirectHandle::from_handle(MapRef::object(map)));
             }
         }
         rt::object!(transition_groups = ZoneMapMapRefZoneVector::construct(Self::zone(this)));
         // Separate the actual receiver maps and the possible transition sources.
-        for map in rt::values(ZoneVector::<MapRef>::begin_mut(maps), ZoneVector::<MapRef>::end_mut(maps)) {
+        for map in rt::values(ZoneVector::begin_mut(maps), ZoneVector::end_mut(maps)) {
             let mut transition_target = <Tagged<Map>>::new();
             // Don't generate elements kind transitions from stable maps.
             if !MapRef::is_stable(&raw const map) {
@@ -17780,39 +15113,40 @@ impl JSHeapBroker {
                 transition_target = Map::find_elements_kind_transitioned_map(
                     MapRef::object(&raw const map).arrow().arrow(),
                     Self::isolate(this),
-                    <span<DirectHandle<Map>>>::from_r_ref::<MapHandles>(possible_transition_targets),
+                    span::from_value_ref(possible_transition_targets),
                     ConcurrencyMode::Concurrent,
                 );
             }
             if transition_target.base.is_null() {
-                let mut group = ZoneVector::<MapRef>::with_size_and_def(1, map, Self::zone(this));
+                let mut group = ZoneVector::with_size_and_def(1, map, Self::zone(this));
                 {
                     rt::local!(pair<MapRef, ZoneVector<MapRef>>, t = pair::<MapRef, ZoneVector<MapRef>>::construct_with_u1_ref::<0>(map, &raw mut group));
-                    MapMapRefZoneVector::insert_pair(transition_groups as *mut MapMapRefZoneVector, t);
+                    MapMapRefZoneVector::insert_pair_2::<(), ()>(transition_groups as *mut MapMapRefZoneVector, t);
                 }
             } else {
-                let target = make_ref_assume_memory_fence::<Tagged<Map>, MapRef, Map>(this, transition_target);
-                let mut new_group = ZoneVector::<MapRef>::with_size_and_def(1, target, Self::zone(this));
+                let target = make_ref_assume_memory_fence::<Map, _, MapRef>(this, transition_target);
+                let mut new_group = ZoneVector::with_size_and_def(1, target, Self::zone(this));
                 let actual_group: *mut ZoneVector<MapRef> = {
                     rt::local!(pair<MapRef, ZoneVector<MapRef>>, t = pair::<MapRef, ZoneVector<MapRef>>::construct_with_u1_ref::<0>(target, &raw mut new_group));
-                    &raw mut (*__map_iterator::<TreeIteratorMapRefZoneVector>::arrow(
-                        &MapMapRefZoneVector::insert_pair(transition_groups as *mut MapMapRefZoneVector, t).first,
+                    &raw mut (*__map_iterator::arrow(
+                        &MapMapRefZoneVector::insert_pair_2::<(), ()>(transition_groups as *mut MapMapRefZoneVector, t)
+                            .first,
                     ))
                     .second
                 };
-                ZoneVector::<MapRef>::push_back_copy(actual_group, &raw const map);
+                ZoneVector::push_back_copy(actual_group, &raw const map);
             }
         }
         let result = Zone::make_element_access_feedback(Self::zone(this), Self::zone(this), keyed_mode, slot_kind);
         let mut begin = MapMapRefZoneVector::begin_mut(transition_groups as *mut MapMapRefZoneVector);
         let end = MapMapRefZoneVector::end_mut(transition_groups as *mut MapMapRefZoneVector);
-        while ne::<MapRef, ZoneVector<MapRef>, TreeNodeMapRefZoneVector>(begin, end) {
-            let entry = __map_iterator::<TreeIteratorMapRefZoneVector>::deref(&raw const begin);
+        while ne(begin, end) {
+            let entry = __map_iterator::deref(&raw const begin);
             ElementAccessFeedback::add_group(result, &raw mut (*entry).second);
-            __map_iterator::<TreeIteratorMapRefZoneVector>::inc(&raw mut begin);
+            __map_iterator::inc(&raw mut begin);
         }
         check!(
-            !ZoneVector::<ZoneVector<MapRef>>::empty(ElementAccessFeedback::transition_groups(result)),
+            !ZoneVector::empty(ElementAccessFeedback::transition_groups(result)),
             c"!result->transition_groups().empty()"
         );
         result
@@ -17821,8 +15155,8 @@ impl JSHeapBroker {
 
 impl ElementAccessFeedback {
     pub unsafe fn add_group(this: *mut Self, group: *mut ZoneVector<MapRef>) {
-        check!(!ZoneVector::<MapRef>::empty(group), c"!group.empty()");
-        ZoneVector::<ZoneVector<MapRef>>::push_back_4(&raw mut (*this).transition_groups, group);
+        check!(!ZoneVector::empty(group), c"!group.empty()");
+        ZoneVector::push_back_3(&raw mut (*this).transition_groups, group);
     }
 }
 
@@ -17832,7 +15166,7 @@ impl JSHeapBroker {
         if raw_name.base.is_null() {
             return OptionalNameRef::from_nullopt_t(NULLOPT);
         }
-        OptionalNameRef::from_ref_name_ref(make_ref_assume_memory_fence::<Tagged<Name>, NameRef, Name>(this, raw_name))
+        OptionalNameRef::from_ref_name_ref(make_ref_assume_memory_fence::<Name, _, _>(this, raw_name))
     }
 
     pub unsafe fn get_property_access_info(
@@ -17843,6 +15177,7 @@ impl JSHeapBroker {
         access_mode: AccessMode,
         handler: OptionalObjectRef,
     ) {
+        rt::dcheck!(!(*this).dependencies.is_null());
         // Only include handler in the cache key for dictionary map loads.
         // For everything else, the handler doesn't affect the resulting
         // PropertyAccessInfo, and including it would cause a cache explosion.
@@ -17858,33 +15193,25 @@ impl JSHeapBroker {
             PropertyAccessInfo,
             PropertyAccessTargetHash,
             PropertyAccessTargetEqual,
-        >::find_mut(&raw mut (*this).property_access_infos.base, &raw const target);
-        if !unordered_map::eq::<PropertyAccessTarget, PropertyAccessInfo>(
-            it,
-            UnorderedMapPairZoneAllocator::<
-                PropertyAccessTarget,
-                PropertyAccessInfo,
-                PropertyAccessTargetHash,
-                PropertyAccessTargetEqual,
-            >::end_mut(&raw mut (*this).property_access_infos.base),
-        ) {
+        >::find_mut_3(&raw mut (*this).property_access_infos.base, &raw const target);
+        if !unordered_map::eq(it, UnorderedMapPairZoneAllocator::end_mut(&raw mut (*this).property_access_infos.base)) {
             PropertyAccessInfo::construct_copy(ret, &raw const (*it.arrow()).second);
             return;
         }
         rt::local!(factory = AccessInfoFactory::construct(this, Self::zone(this)));
         AccessInfoFactory::compute_property_access_info(ret, factory, map, name, access_mode, handler);
-        if Self::tracing_enabled(this) && V8_FLAGS.trace_heap_broker_verbose.to_bool() {
+        if Self::tracing_enabled(this) && V8_FLAGS.trace_heap_broker_verbose.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, i8, CharTraitsI8>(
+                shl_4(
                     shl_map_ref(
-                        shl::<StdoutStream, 9>(
+                        shl(
                             shl_name_ref(
-                                shl::<StdoutStream, 14>(
-                                    shl_3::<StdoutStream, AccessMode>(
-                                        shl::<StdoutStream, 32>(
+                                shl(
+                                    shl_3(
+                                        shl(
                                             shl_string_2(t.live(), {
                                                 Self::trace(t_2.p(), this);
                                                 t_2.live()

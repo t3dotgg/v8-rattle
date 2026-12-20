@@ -4,6 +4,7 @@
 //
 // From src/base/sanitizer/lsan-page-allocator.cc, src/base/sanitizer/lsan-page-allocator.h
 
+use std::ptr;
 use crate::include::v8_platform::{
     PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorSharedMemory,
 };
@@ -114,7 +115,7 @@ pub struct LsanPageAllocatorVtable {
 pub static LSAN_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<LsanPageAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LsanPageAllocatorVtable {
             destroy: LsanPageAllocator::destroy,
             delete: |p0| unsafe {
@@ -173,6 +174,7 @@ impl LsanPageAllocator {
         (*this).page_allocator = page_allocator;
         (*this).allocate_page_size = PageAllocator::allocate_page_size((*this).page_allocator);
         (*this).commit_page_size = PageAllocator::commit_page_size((*this).page_allocator);
+        rt::dcheck!(!page_allocator.is_null());
     }
 
     pub unsafe fn allocate_pages(

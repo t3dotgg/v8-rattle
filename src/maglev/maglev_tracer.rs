@@ -9,9 +9,9 @@ use crate::lib::ios::left;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{CharTraitsI8, string};
+use crate::src::base::string_format;
 use crate::src::base::logging::Shl;
-use crate::src::base::string_format::PrintArrayType;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator;
 #[cfg(feature = "v8")]
 use crate::src::compiler::heap_refs::SharedFunctionInfoRef;
 #[cfg(feature = "v8")]
@@ -68,14 +68,14 @@ impl TraceColor {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn print_trace_color(os: *mut ostream, color: TraceColor) -> *mut ostream {
-    if V8_FLAGS.log_colour.to_bool() {
+    if V8_FLAGS.log_colour.to_value() {
         print_str(ostream::shl_i32(print_str(os, c"\x1b[".as_ptr()), color as i32), c"m".as_ptr());
     }
     os
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut ostream as PrintOpcode<TraceColor>: print_opcode(os: Self, color: TraceColor) -> Self = print_trace_color);
+rt::forward!(*mut ostream as operator::OpShl<TraceColor>: op_shl(os: Self, color: TraceColor) -> Self = print_trace_color);
 
 #[cfg(feature = "v8")]
 #[repr(C)]
@@ -177,7 +177,7 @@ impl Tracer {
     pub unsafe fn new(info: *const MaglevCompilationInfo) -> Self {
         let mut this = Self { info, cached_prefix: string::new() };
         rt::object!(ss = stringstream::construct());
-        if V8_FLAGS.trace_with_compilation_id.to_bool() {
+        if V8_FLAGS.trace_with_compilation_id.to_value() {
             print_trace_color(
                 print_str(
                     ostream::shl_u16(
@@ -251,9 +251,9 @@ impl TraceLogger {
     #[inline]
     pub unsafe fn shl_3<T: Copy, U: Copy>(this: *mut Self, value: T) -> *mut Self
     where
-        *mut ostream: PrintArrayType<T, U>,
+        *mut ostream: string_format::OpShl<T, U>,
     {
-        <*mut ostream as PrintArrayType<T, U>>::print_array_type(&raw mut (*this).os as *mut ostream, value);
+        <*mut ostream as string_format::OpShl<T, U>>::op_shl(&raw mut (*this).os as *mut ostream, value);
         this
     }
 
@@ -269,18 +269,18 @@ impl TraceLogger {
     #[inline]
     pub unsafe fn shl_4<T: Copy>(this: *mut Self, value: T) -> *mut Self
     where
-        *mut ostream: PrintIomT5<T, i8, CharTraitsI8>,
+        *mut ostream: OpShl<T, i8, CharTraitsI8>,
     {
-        <*mut ostream as PrintIomT5<T, i8, CharTraitsI8>>::print___iom_t5(&raw mut (*this).os as *mut ostream, value);
+        <*mut ostream as OpShl<T, i8, CharTraitsI8>>::op_shl(&raw mut (*this).os as *mut ostream, value);
         this
     }
 
     #[inline]
     pub unsafe fn shl_2<T: Copy>(this: *mut Self, value: T) -> *mut Self
     where
-        *mut ostream: PrintOpcode<T>,
+        *mut ostream: operator::OpShl<T>,
     {
-        <*mut ostream as PrintOpcode<T>>::print_opcode(&raw mut (*this).os as *mut ostream, value);
+        <*mut ostream as operator::OpShl<T>>::op_shl(&raw mut (*this).os as *mut ostream, value);
         this
     }
 
@@ -557,6 +557,6 @@ impl rt::Destroy for TraceLogger {
     unsafe fn destroy(this: *mut TraceLogger) { TraceLogger::destroy(this) }
 }
 
-pub trait PrintIomT5<T, _CharT, _Traits>: Sized {
-    unsafe fn print___iom_t5(__os: *mut ostream, __x: T) -> *mut ostream;
+pub trait OpShl<T, _CharT, _Traits>: Sized {
+    unsafe fn op_shl(__os: *mut ostream, __x: T) -> *mut ostream;
 }

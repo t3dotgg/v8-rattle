@@ -4,14 +4,19 @@
 //
 // From src/compiler/escape-analysis-reducer.cc, src/compiler/escape-analysis-reducer.h
 
+use std::ptr;
+use crate::lib::functional::LessVoid;
 use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
 use crate::lib::set::SetNodeZoneAllocator;
 use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
 use crate::lib::unordered_set::UnorderedSetNodeEquals;
+use crate::lib::utility::__lazy_synth_three_way_comparator_2;
 use crate::lib::vector::vector;
+use crate::src::base::hashing;
 use crate::src::base::logging::{check_not_null, unreachable, v8_fatal};
+use crate::src::base::small_map::Call;
 use crate::src::common::globals::{CreateArgumentsType, TAGGED_SIZE};
 use crate::src::compiler::all_nodes::AllNodes;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, FrameState};
@@ -52,9 +57,7 @@ pub struct NodeHashCache {
 
 impl NodeHashCache {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneUnorderedSet::<*mut Node, NodeHashCode, NodeEquals>::destroy(&raw mut (*this).cache);
-    }
+    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedSet::destroy(&raw mut (*this).cache); }
 }
 
 /// Handle to a conceptually new mutable node. Tries to reuse existing nodes
@@ -73,7 +76,7 @@ impl NodeHashCacheConstructor {
     /// Construct a new node as a clone of [from].
     #[inline]
     pub unsafe fn new(cache: *mut NodeHashCache, from: *mut Node) -> Self {
-        Self { node_cache: cache, from, tmp: std::ptr::null_mut::<Node>() }
+        Self { node_cache: cache, from, tmp: ptr::null_mut() }
     }
 
     /// Modify the new node.
@@ -122,15 +125,18 @@ impl NodeHashCache {
     #[inline]
     pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph, zone: *mut Zone) {
         (*this).graph = graph;
-        ZoneUnorderedSet::<*mut Node, NodeHashCode, NodeEquals>::construct(&raw mut (*this).cache, zone, 0);
+        ZoneUnorderedSet::construct(&raw mut (*this).cache, zone, 0);
         (*this).temp_nodes = NodeVector::new(zone);
     }
 
     #[inline]
     pub unsafe fn insert(this: *mut Self, node: *mut Node) {
-        UnorderedSetNodeEquals::insert_copy(&raw mut (*this).cache.base, &raw const node);
+        UnorderedSetNodeEquals::insert_copy_2(&raw mut (*this).cache.base, &raw const node);
     }
 }
+
+rt::forward!(NodeEquals as Call<*mut Node, *mut Node>: call(this: Self, a: *mut Node, b: *mut Node) -> bool = Self::call);
+rt::forward!(NodeHashCode as hashing::Call<*mut Node, ()>: call(this: Self, n: *mut Node) -> usize = Self::call);
 
 /// Modify the graph according to the information computed in the previous phase.
 #[repr(C)]
@@ -185,7 +191,7 @@ impl rt::Destroy for EscapeAnalysisReducer {
 pub static ESCAPE_ANALYSIS_REDUCER_VTABLE: rt::Const<(rt::VTable<EscapeAnalysisReducerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EscapeAnalysisReducerVtable {
             destroy: EscapeAnalysisReducer::destroy,
             delete: |p0| unsafe {
@@ -237,6 +243,9 @@ impl EscapeAnalysisReducer {
             return AdvancedReducer::replace(replacement);
         }
         // We need to guard the replacement if we would widen the type otherwise.
+        rt::dcheck!(1 == Operator::effect_output_count(Node::op(original)));
+        rt::dcheck!(1 == Operator::effect_input_count(Node::op(original)));
+        rt::dcheck!(1 == Operator::control_input_count(Node::op(original)));
         let effect = NodeProperties::get_effect_input(original, 0);
         let control = NodeProperties::get_control_input(original, 0);
         Node::trim_input_count(original, 0);
@@ -265,7 +274,7 @@ impl EscapeAnalysisReducer {
     pub unsafe fn object_id_node(this: *mut Self, vobject: *const VirtualObject) -> *mut Node {
         let id = VirtualObject::id(vobject);
         if id as usize >= NodeVector::size(&raw const (*this).object_id_cache) {
-            NodeVector::resize(&raw mut (*this).object_id_cache, id.wrapping_add(1) as usize);
+            NodeVector::resize_usize(&raw mut (*this).object_id_cache, id.wrapping_add(1) as usize);
         }
         if (*NodeVector::index_mut(&raw mut (*this).object_id_cache, id as usize)).is_null() {
             let node = TFGraph::new_node_2(
@@ -281,6 +290,11 @@ impl EscapeAnalysisReducer {
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
         let replacement = EscapeAnalysisResult::get_replacement_of(&mut Self::analysis_result(this), node);
         if !replacement.is_null() {
+            rt::dcheck!(
+                !matches!(Node::opcode(node), IrOpcodeValue::Allocate)
+                    && !matches!(Node::opcode(node), IrOpcodeValue::FinishRegion)
+            );
+            rt::dcheck!(replacement != node);
             return Self::replace_node(this, node, replacement);
         }
         match Node::opcode(node) {
@@ -300,7 +314,12 @@ impl EscapeAnalysisReducer {
                 Reducer::no_change()
             }
             IrOpcodeValue::NewArgumentsElements => {
-                SetNodeZoneAllocator::insert_copy(&raw mut (*this).arguments_elements.base, &raw const node);
+                SetNodeZoneAllocator::insert_copy::<
+                    __tree_node<*mut Node, *mut Node>,
+                    LessVoid,
+                    __lazy_synth_three_way_comparator_2<LessVoid, *mut Node>,
+                    LessVoid,
+                >(&raw mut (*this).arguments_elements.base, &raw const node);
                 Reducer::no_change()
             }
             _ => {
@@ -334,6 +353,7 @@ impl Deduplicator {
 
     #[inline]
     pub unsafe fn seen_before(this: *mut Self, vobject: *const VirtualObject) -> bool {
+        rt::dcheck!(VirtualObject::id(vobject) <= i32::MAX as u32);
         let id = VirtualObject::id(vobject) as i32;
         if id >= BitVector::length(&raw const (*this).is_duplicate) {
             BitVector::resize(&raw mut (*this).is_duplicate, id.wrapping_add(1), (*this).zone);
@@ -346,6 +366,7 @@ impl Deduplicator {
 
 impl EscapeAnalysisReducer {
     pub unsafe fn reduce_frame_state_inputs(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(Operator::effect_input_count(Node::op(node)) >= 1);
         let mut i: i32 = 0;
         while i < Node::input_count(node) {
             let input = Node::input_at(node, i);
@@ -427,14 +448,14 @@ impl EscapeAnalysisReducer {
                         );
                         check_not_null!(field, c"(field) != nullptr");
                         if field != MachineGraph::dead(Self::jsgraph(this) as *mut MachineGraph) {
-                            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                            vector::push_back(
                                 &raw mut inputs,
                                 Self::reduce_deopt_state(this, field, effect, deduplicator),
                             );
                         }
                         offset = offset.wrapping_add(TAGGED_SIZE);
                     }
-                    let num_inputs = vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32;
+                    let num_inputs = vector::size(&raw const inputs) as i32;
                     rt::local!(
                         new_node = NodeHashCacheConstructor::construct(
                             &raw mut (*this).node_cache,
@@ -444,7 +465,7 @@ impl EscapeAnalysisReducer {
                                 num_inputs
                             ),
                             num_inputs,
-                            vector::<*mut Node, allocator<*mut Node>>::front_mut(&raw mut inputs),
+                            vector::front_mut(&raw mut inputs),
                             NodeProperties::get_type(node)
                         )
                     );
@@ -492,11 +513,9 @@ impl EscapeAnalysisReducer {
         );
         let mut begin = SetNodeZoneAllocator::begin_mut(&raw mut (*this).arguments_elements.base);
         let end = SetNodeZoneAllocator::end_mut(&raw mut (*this).arguments_elements.base);
-        while ne_tree_const_iterator::<*mut Node, __tree_node<*mut Node, *mut Node>>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             'next: {
-                let node = *__tree_const_iterator::<*mut Node, *mut __tree_node<*mut Node, *mut Node>>::deref::<
-                    *mut Node,
-                >(&raw const begin);
+                let node = *__tree_const_iterator::deref::<*mut Node>(&raw const begin);
                 let params = new_arguments_elements_parameters_of(Node::op(node));
                 let type_ = (*params).arguments_type();
                 let mapped_count: i32 = if matches!(type_, CreateArgumentsType::MappedArguments) {
@@ -508,7 +527,7 @@ impl EscapeAnalysisReducer {
                 if !matches!(Node::opcode(arguments_length), IrOpcodeValue::ArgumentsLength) {
                     break 'next;
                 }
-                let mut arguments_length_state: *mut Node = std::ptr::null_mut::<Node>();
+                let mut arguments_length_state: *mut Node = ptr::null_mut();
                 {
                     let range = Node::use_edges(arguments_length);
                     let mut begin_2 = range.begin();
@@ -599,8 +618,8 @@ impl EscapeAnalysisReducer {
                         this as *mut AdvancedReducer,
                         node,
                         arguments_elements_state,
-                        std::ptr::null_mut::<Node>(),
-                        std::ptr::null_mut::<Node>(),
+                        ptr::null_mut(),
+                        ptr::null_mut(),
                     );
                     for load in rt::values(NodeVector::begin_mut(&raw mut loads), NodeVector::end_mut(&raw mut loads)) {
                         match Node::opcode(load) {
@@ -616,7 +635,7 @@ impl EscapeAnalysisReducer {
                                             Self::jsgraph(this) as *const MachineGraph
                                         )),
                                     );
-                                    let dead_value = TFGraph::new_node_operator_node(
+                                    let dead_value = TFGraph::new_node_with_node(
                                         MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                                         CommonOperatorBuilder::dead_value(
                                             MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -631,8 +650,8 @@ impl EscapeAnalysisReducer {
                                         load,
                                         dead_value,
                                         load,
-                                        std::ptr::null_mut::<Node>(),
-                                        std::ptr::null_mut::<Node>(),
+                                        ptr::null_mut(),
+                                        ptr::null_mut(),
                                     );
                                     NodeProperties::replace_value_input(dead_value, load, 0);
                                     continue;
@@ -664,7 +683,7 @@ impl EscapeAnalysisReducer {
                                         ),
                                     );
                                 }
-                                let mut offset = TFGraph::new_node_node_operator_node(
+                                let mut offset = TFGraph::new_node_with_2_nodes(
                                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                                     SimplifiedOperatorBuilder::number_add(JSGraph::simplified(Self::jsgraph(this))),
                                     index,
@@ -679,7 +698,7 @@ impl EscapeAnalysisReducer {
                                 if matches!(type_, CreateArgumentsType::RestParameter) {
                                     // In the case of rest parameters we should skip the formal
                                     // parameters.
-                                    offset = TFGraph::new_node_node_operator_node(
+                                    offset = TFGraph::new_node_with_2_nodes(
                                         MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                                         SimplifiedOperatorBuilder::number_add(JSGraph::simplified(Self::jsgraph(this))),
                                         offset,
@@ -711,13 +730,14 @@ impl EscapeAnalysisReducer {
                                 );
                             }
                             IrOpcodeValue::LoadField => {
+                                // DCHECK_EQ(field_access_of(load->op()).offset, offsetof(FixedArray, length));
                                 let length = NodeProperties::get_value_input(node, 0);
                                 AdvancedReducer::replace_with_value(
                                     this as *mut AdvancedReducer,
                                     load,
                                     length,
-                                    std::ptr::null_mut::<Node>(),
-                                    std::ptr::null_mut::<Node>(),
+                                    ptr::null_mut(),
+                                    ptr::null_mut(),
                                 );
                             }
                             _ => {
@@ -727,7 +747,7 @@ impl EscapeAnalysisReducer {
                     }
                 }
             }
-            __tree_const_iterator::<*mut Node, *mut __tree_node<*mut Node, *mut Node>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
     }
 }
@@ -735,13 +755,10 @@ impl EscapeAnalysisReducer {
 impl NodeHashCache {
     pub unsafe fn query(this: *mut Self, node: *mut Node) -> *mut Node {
         let it = UnorderedSetNodeEquals::find_mut(&raw mut (*this).cache.base, &raw const node);
-        if ne_hash_const_iterator::<*mut Node, *mut Node>(
-            it,
-            UnorderedSetNodeEquals::end_mut(&raw mut (*this).cache.base),
-        ) {
+        if ne_hash_const_iterator(it, UnorderedSetNodeEquals::end_mut(&raw mut (*this).cache.base)) {
             *it.deref()
         } else {
-            std::ptr::null_mut::<Node>()
+            ptr::null_mut()
         }
     }
 }
@@ -757,7 +774,7 @@ impl NodeHashCacheConstructor {
         type_: Type,
     ) {
         (*this).node_cache = cache;
-        (*this).from = std::ptr::null_mut::<Node>();
+        (*this).from = ptr::null_mut();
         if !NodeVector::empty(&raw const (*(*this).node_cache).temp_nodes) {
             (*this).tmp = *NodeVector::back_mut(&raw mut (*(*this).node_cache).temp_nodes);
             NodeVector::pop_back(&raw mut (*(*this).node_cache).temp_nodes);
@@ -786,6 +803,7 @@ impl NodeHashCacheConstructor {
 
     /// Obtain the mutated node or a cached copy. Invalidates the [Constructor].
     pub unsafe fn get(this: *mut Self) -> *mut Node {
+        rt::dcheck!(!(*this).tmp.is_null() || !(*this).from.is_null());
         let mut node: *mut Node;
         if (*this).tmp.is_null() {
             node = NodeHashCache::query((*this).node_cache, (*this).from);
@@ -801,12 +819,13 @@ impl NodeHashCacheConstructor {
                 NodeHashCache::insert((*this).node_cache, node);
             }
         }
-        (*this).from = std::ptr::null_mut::<Node>();
-        (*this).tmp = std::ptr::null_mut::<Node>();
+        (*this).from = ptr::null_mut();
+        (*this).tmp = ptr::null_mut();
         node
     }
 
     pub unsafe fn mutable_node(this: *mut Self) -> *mut Node {
+        rt::dcheck!(!(*this).tmp.is_null() || !(*this).from.is_null());
         if (*this).tmp.is_null() {
             if NodeVector::empty(&raw const (*(*this).node_cache).temp_nodes) {
                 (*this).tmp = TFGraph::clone_node((*(*this).node_cache).graph, (*this).from);

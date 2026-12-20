@@ -4,9 +4,9 @@
 //
 // From src/compiler/backend/instruction-selector-impl.h
 
+use std::ptr;
 use crate::lib::algorithm::{CallWithContext, stable_sort};
 use crate::lib::array::array;
-use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::utility::swap_mut;
 use crate::lib::vector::vector;
@@ -26,7 +26,7 @@ use crate::src::compiler::backend::instruction_codes::{ArchOpcode, FlagsConditio
 use crate::src::compiler::backend::instruction_selector::{ConditionalCompare, InstructionSelector};
 use crate::src::compiler::common_operator::RelocatablePtrConstantInfo;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
-use crate::src::compiler::turboshaft::index::{AnyOrNone, OpIndex, V};
+use crate::src::compiler::turboshaft::index::{OpIndex, V};
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{ConstantOp, ConstantOpKind, OPERATION_T_OPCODE};
 use crate::src::objects::tagged_index::TaggedIndex;
@@ -66,12 +66,13 @@ impl SwitchInfo {
         default_branch: *mut Block,
     ) -> Self {
         let mut this = Self { cases, min_value, max_value, value_range: 0, default_branch };
-        if ZoneVector::<CaseInfo>::size(cases) != 0 {
+        if ZoneVector::size(cases) != 0 {
+            rt::dcheck!(min_value <= max_value);
             // Note that {value_range} can be 0 if {min_value} is -2^31 and
             // {max_value} is 2^31-1, so don't assume that it's non-zero below.
             this.value_range =
-                1u32.wrapping_add(bit_cast::<i32, u32>(&raw const max_value))
-                    .wrapping_sub(bit_cast::<i32, u32>(&raw const min_value)) as usize;
+                1u32.wrapping_add(bit_cast::<u32, _>(&raw const max_value))
+                    .wrapping_sub(bit_cast::<u32, _>(&raw const min_value)) as usize;
         } else {
             this.value_range = 0;
         }
@@ -80,16 +81,9 @@ impl SwitchInfo {
 
     #[inline]
     pub unsafe fn cases_sorted_by_value(ret: *mut vector<CaseInfo, allocator<CaseInfo>>, this: *const Self) {
-        *ret = vector::<CaseInfo, allocator<CaseInfo>>::with_first_first::<*const CaseInfo, *const CaseInfo>(
-            ZoneVector::<CaseInfo>::begin((*this).cases),
-            ZoneVector::<CaseInfo>::end((*this).cases),
-        );
+        *ret = vector::with_first_first(ZoneVector::begin((*this).cases), ZoneVector::end((*this).cases));
         let _result = rt::guard(ret);
-        stable_sort::<__wrap_iter<*mut CaseInfo>, CasesSortedByValueClosure, 128>(
-            vector::<CaseInfo, allocator<CaseInfo>>::begin_mut(ret),
-            vector::<CaseInfo, allocator<CaseInfo>>::end_mut(ret),
-            CasesSortedByValueClosure { _empty: 0 },
-        );
+        stable_sort::<_, _, 128>(vector::begin_mut(ret), vector::end_mut(ret), CasesSortedByValueClosure { _empty: 0 });
         core::mem::forget(_result);
     }
 }
@@ -116,7 +110,7 @@ impl SwitchInfo {
     pub unsafe fn value_range(this: *const Self) -> usize { (*this).value_range }
 
     #[inline]
-    pub unsafe fn case_count(this: *const Self) -> usize { ZoneVector::<CaseInfo>::size((*this).cases) }
+    pub unsafe fn case_count(this: *const Self) -> usize { ZoneVector::size((*this).cases) }
 
     #[inline]
     pub unsafe fn default_branch(this: *const Self) -> *mut Block { (*this).default_branch }
@@ -404,7 +398,7 @@ impl OperandGenerator {
             ArchOpcode::ArchNop as u32,
             casted_from_operand.base,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
         );
         Self::to_unallocated_operand(this, to_location, casted_from_operand.virtual_register()).base
     }
@@ -525,9 +519,8 @@ impl OperandGenerator {
 
     #[inline]
     pub unsafe fn to_constant(this: *mut Self, node: OpIndex) -> Constant {
-        let constant = (*(*this).selector)
-            .base
-            .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(node));
+        let constant =
+            (*(*this).selector).base.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_op_index(node));
         if !constant.is_null() {
             match (*constant).kind {
                 ConstantOpKind::Word32 => {
@@ -555,6 +548,7 @@ impl OperandGenerator {
                 ConstantOpKind::TaggedIndex => {
                     // Unencoded index value.
                     let value = ConstantOp::tagged_index(constant) as isize;
+                    // DCHECK(TaggedIndex::is_valid(value));
                     // Generate it as 32/64-bit constant in a tagged form.
                     let tagged_index = TaggedIndex::from_intptr(value).base.ptr();
                     if SYSTEM_POINTER_SIZE == INT32_SIZE {
@@ -629,12 +623,16 @@ impl OperandGenerator {
 
     #[inline]
     pub unsafe fn define(this: *mut Self, node: OpIndex, operand: UnallocatedOperand) -> UnallocatedOperand {
+        rt::dcheck!(node.valid());
+        rt::dcheck!(operand.virtual_register() == (*this).get_v_reg(node));
         InstructionSelector::mark_as_defined((*this).selector(), node);
         operand
     }
 
     #[inline]
     pub unsafe fn use_with_operand(this: *mut Self, node: OpIndex, operand: UnallocatedOperand) -> UnallocatedOperand {
+        rt::dcheck!(node.valid());
+        rt::dcheck!(operand.virtual_register() == (*this).get_v_reg(node));
         InstructionSelector::mark_as_used((*this).selector(), node);
         operand
     }
@@ -648,6 +646,7 @@ impl OperandGenerator {
     ) -> UnallocatedOperand {
         // We only support the primary location being a register and the secondary
         // one a slot.
+        rt::dcheck!(primary_location.is_register() && secondary_location.is_callee_frame_slot());
         let reg_id = primary_location.as_register();
         let slot_id = secondary_location.as_callee_frame_slot();
         UnallocatedOperand::with_slot_id(reg_id, slot_id, virtual_register)
@@ -726,8 +725,8 @@ impl CompareChainNode {
             requires_negation: false,
             is_test,
             node: n,
-            lhs: std::ptr::null_mut::<Self>(),
-            rhs: std::ptr::null_mut::<Self>(),
+            lhs: ptr::null_mut(),
+            rhs: ptr::null_mut(),
         }
     }
 
@@ -741,12 +740,13 @@ impl CompareChainNode {
         (*this).rhs = r;
         // Canonicalise the chain with cmps on the right.
         if Self::is_flag_setting((*this).lhs) && !Self::is_flag_setting((*this).rhs) {
-            swap_mut::<*mut Self>(&raw mut (*this).lhs, &raw mut (*this).rhs);
+            swap_mut(&raw mut (*this).lhs, &raw mut (*this).rhs);
         }
     }
 
     #[inline]
     pub unsafe fn set_condition(this: *mut Self, condition: FlagsCondition) {
+        // DCHECK(IsLogicalCombine());
         (*this).user_condition = condition;
         if (*this).requires_negation {
             Self::negate_flags(this);
@@ -770,6 +770,7 @@ impl CompareChainNode {
 
     #[inline]
     pub unsafe fn is_legal_first_combine(this: *const Self) -> bool {
+        // DCHECK(IsLogicalCombine());
         // We need two cmps feeding the first logic op.
         Self::is_flag_setting((*this).lhs) && Self::is_flag_setting((*this).rhs)
     }
@@ -789,9 +790,11 @@ impl CompareChainNode {
     pub unsafe fn user_condition(this: *const Self) -> FlagsCondition { (*this).user_condition }
 
     #[inline]
+    // DCHECK(IsLogicalCombine());
     pub unsafe fn lhs(this: *const Self) -> *mut Self { (*this).lhs }
 
     #[inline]
+    // DCHECK(IsLogicalCombine());
     pub unsafe fn rhs(this: *const Self) -> *mut Self { (*this).rhs }
 }
 
@@ -809,6 +812,7 @@ pub struct CompareSequence {
 impl CompareSequence {
     #[inline]
     pub unsafe fn initial_compare(this: *mut Self, op: OpIndex, l: OpIndex, r: OpIndex, opcode: u32) {
+        rt::dcheck!(!Self::has_compare(this));
         (*this).cmp = op;
         (*this).left = l;
         (*this).right = r;
@@ -827,7 +831,7 @@ impl CompareSequence {
         ccmp_lhs: OpIndex,
         ccmp_rhs: OpIndex,
     ) {
-        *array::<ConditionalCompare, 4>::at_mut(&raw mut (*this).ccmps, (*this).num_ccmps as usize) =
+        *array::at_mut(&raw mut (*this).ccmps, (*this).num_ccmps as usize) =
             ConditionalCompare { code, compare_condition: ccmp_condition, default_flags, lhs: ccmp_lhs, rhs: ccmp_rhs };
         (*this).num_ccmps = (*this).num_ccmps.wrapping_add(1);
     }

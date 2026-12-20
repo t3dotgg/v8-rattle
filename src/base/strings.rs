@@ -27,21 +27,22 @@ pub unsafe fn hex_value(mut c: u32) -> i32 {
 
 #[inline]
 pub unsafe fn hex_char_of_value(value: i32) -> i8 {
+    rt::dcheck!(0 <= value && value <= 16);
     if value < 10 {
         return (value + b'0' as i32) as i8;
     }
     (value - 10).wrapping_add(b'A' as i32) as i8
 }
 
-pub unsafe fn vsn_print_f(str_: span<i8>, format: *const i8, args: *mut __va_list_tag) -> i32 {
-    OS::vsn_print_f(str_.data(), str_.size(), format, args)
+pub unsafe fn vsnprintf(str_: span<i8>, format: *const i8, args: *mut __va_list_tag) -> i32 {
+    OS::vsnprintf(str_.data(), str_.size(), format, args)
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn sn_print_f(str_: span<i8>, format: *const i8, va_: rt::Varargs) -> i32 {
+pub unsafe fn snprintf(str_: span<i8>, format: *const i8, va_: rt::Varargs) -> i32 {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
-    let result = vsn_print_f(str_, format, &raw mut args as *mut __va_list_tag);
+    let result = vsnprintf(str_, format, &raw mut args as *mut __va_list_tag);
     result
 }
 

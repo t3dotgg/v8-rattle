@@ -12,6 +12,7 @@ use crate::lib::unordered_map::{UnorderedMapUsizeUsize, eq};
 use crate::lib::utility::pair;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::PageAllocatorSharedMemory;
 #[cfg(not(feature = "libv8.so"))]
@@ -114,7 +115,7 @@ pub static VIRTUAL_ADDRESS_SPACE_PAGE_ALLOCATOR_VTABLE: rt::Const<(
     rt::VTable<VirtualAddressSpacePageAllocatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VirtualAddressSpacePageAllocatorVtable {
         destroy: VirtualAddressSpacePageAllocator::destroy,
         delete: |p0| unsafe {
@@ -212,8 +213,8 @@ impl VirtualAddressSpacePageAllocator {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let address = ptr as usize;
         // Was this allocation resized previously? If so, use the original size.
-        let result = UnorderedMapUsizeUsize::find_mut(&raw mut (*this).resized_allocations, &raw const address);
-        if !eq::<usize, usize>(result, UnorderedMapUsizeUsize::end_mut(&raw mut (*this).resized_allocations)) {
+        let result = UnorderedMapUsizeUsize::find_mut_2(&raw mut (*this).resized_allocations, &raw const address);
+        if !eq(result, UnorderedMapUsizeUsize::end_mut(&raw mut (*this).resized_allocations)) {
             size = (*result.arrow()).second;
             UnorderedMapUsizeUsize::erase(&raw mut (*this).resized_allocations, result);
         }
@@ -230,13 +231,11 @@ impl VirtualAddressSpacePageAllocator {
         // exactly what release_pages would normally do as well. However, we still need
         // to pass the original size to free_pages eventually, so we'll need to keep
         // track of that.
+        rt::dcheck!(new_size <= size);
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // Will fail if the allocation was resized previously, which is desired.
         let address = ptr as usize;
-        UnorderedMapUsizeUsize::insert_move::<pair<usize, usize>>(
-            &raw mut (*this).resized_allocations,
-            &mut pair::<usize, usize>::with_u1(address, size),
-        );
+        UnorderedMapUsizeUsize::insert_move(&raw mut (*this).resized_allocations, &mut pair::with_u1(address, size));
         check!(
             VirtualAddressSpace::decommit_pages(
                 (*this).vas,

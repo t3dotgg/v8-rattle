@@ -42,13 +42,16 @@ use crate::src::objects::objects_body_descriptors::{
     EphemeronHashTableBodyDescriptor, VisitCppHeapPointer_2, VisitExternalPointer_2, VisitPointer,
     VisitPointerCompressedMaybeObjectSlot, VisitPointersCompressedMaybeObjectSlot,
 };
-use crate::src::objects::slots::{CppHeapPointerSlot, ExternalPointerSlot, SlotBase, TrustedPointerSlot};
+use crate::src::objects::slots::{
+    CppHeapPointerSlot, ExternalPointerSlot, SLOT_DATA_SIZE_U32, SlotBase, TrustedPointerSlot,
+};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::MaybeObject;
 use crate::src::objects::visitors::ObjectVisitor;
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::concurrent_marking::Construct;
 
@@ -95,7 +98,7 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
 
     #[inline(always)]
     pub unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) {
-        Self::visit_pointers_impl_compressed_object_slot(this, host, p, p.base.add(1));
+        Self::visit_pointers_impl_compressed_object_slot(this, host, p, p.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
     }
 
     #[inline(always)]
@@ -104,7 +107,7 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         host: TaggedHeapObject,
         p: CompressedMaybeObjectSlot,
     ) {
-        Self::visit_pointers_impl(this, host, p, p.base.add(1));
+        Self::visit_pointers_impl(this, host, p, p.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
     }
 
     #[inline]
@@ -115,7 +118,7 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
     #[inline]
     pub unsafe fn publish_worklists(this: *mut Self) {
         MarkingWorklistsLocal::publish(&raw mut (*this).marking_worklists_local);
-        WorklistLocal::<Tagged<EphemeronHashTable>, 128>::publish(&raw mut (*this).ephemeron_table_list_local);
+        WorklistLocal::publish(&raw mut (*this).ephemeron_table_list_local);
     }
 
     #[inline]
@@ -132,14 +135,14 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         // bytes counter of the page, so there is no need to defer flushing to the
         // main thread.
         for pair in rt::each(
-            array::<pair<*mut MutablePage, usize>, 128>::begin_mut(&raw mut (*this).live_bytes_data).__i,
-            array::<pair<*mut MutablePage, usize>, 128>::end_mut(&raw mut (*this).live_bytes_data).__i,
+            array::begin_mut(&raw mut (*this).live_bytes_data).__i,
+            array::end_mut(&raw mut (*this).live_bytes_data).__i,
         ) {
             if !(*pair).first.is_null() {
                 MutablePage::increment_live_bytes_atomically((*pair).first, (*pair).second as isize);
             }
         }
-        WorklistLocal::<Tagged<EphemeronHashTable>, 128>::destroy(&raw mut (*this).ephemeron_table_list_local);
+        WorklistLocal::destroy(&raw mut (*this).ephemeron_table_list_local);
         MarkingWorklistsLocal::destroy(&raw mut (*this).marking_worklists_local);
         <NewSpaceVisitor<Self> as Destroy>::destroy(this as *mut NewSpaceVisitor<Self>);
     }
@@ -176,17 +179,16 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         // Register table with Minor MC, so it can take care of the weak keys later.
         // This allows to only iterate the tables' values, which are treated as strong
         // independently of whether the key is live.
-        WorklistLocal::<Tagged<EphemeronHashTable>, 128>::push(&raw mut (*this).ephemeron_table_list_local, table);
+        WorklistLocal::push(&raw mut (*this).ephemeron_table_list_local, table);
         let mut range = HashTableBase::iterate_entries(table.arrow() as *const HashTableBase);
         let mut begin = InternalIndexRange::begin(&raw mut range);
         let end = InternalIndexRange::end(&raw mut range);
         while begin.ne(end) {
             let i = InternalIndex::deref(&raw mut begin);
-            let value_slot =
-                <TaggedArrayBase<FixedArray, Object>>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
-                    table.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::entry_to_value_index(i) as u32,
-                );
+            let value_slot = TaggedArrayBase::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
+                table.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::entry_to_value_index(i) as u32,
+            );
             Self::visit_pointer(this, table.base, value_slot);
             InternalIndex::inc(&raw mut begin);
         }
@@ -196,6 +198,9 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
     #[inline(always)]
     pub unsafe fn visit_external_pointer(this: *mut Self, host: TaggedHeapObject, slot: ExternalPointerSlot) {
         // With sticky mark-bits the host object was already marked (old).
+        // DCHECK_IMPLIES(!v8_flags.sticky_mark_bits, HeapLayout::in_young_generation(host));
+        // DCHECK(!slot.tag_range().IsEmpty());
+        // DCHECK(!is_shared_external_pointer_type(slot.tag_range()));
         let mut maybe_extension = NULL_ADDRESS;
         let handle = slot.relaxed_load_handle();
         if handle != NULL_EXTERNAL_POINTER_HANDLE {
@@ -232,10 +237,8 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
     ) {
         let mut slot = start;
         while slot.base.lt(end.base) {
-            Self::visit_object_via_slot_push_to_worklist::<CompressedMaybeObjectSlot>(this, slot);
-            SlotBase::<CompressedMaybeObjectSlot, u32, 4>::inc(
-                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32, 4>,
-            );
+            Self::visit_object_via_slot_push_to_worklist(this, slot);
+            SlotBase::inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32, 4>);
         }
     }
 
@@ -248,8 +251,8 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
     ) {
         let mut slot = start;
         while slot.base.lt(end.base) {
-            Self::visit_object_via_slot::<CompressedObjectSlot>(this, slot);
-            SlotBase::<CompressedObjectSlot, u32, 4>::inc(&raw mut slot as *mut SlotBase<CompressedObjectSlot, u32, 4>);
+            Self::visit_object_via_slot(this, slot);
+            SlotBase::inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut slot as *mut SlotBase<CompressedObjectSlot, u32, 4>);
         }
     }
 
@@ -268,7 +271,7 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         }
         let target =
             TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
-                *optional::<TaggedObject>::deref(&raw const optional_object),
+                *optional::deref(&raw const optional_object),
             );
         let mut heap_object = TaggedHeapObject::new();
         // Treat weak references as strong.
@@ -291,13 +294,17 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
     #[inline(always)]
     pub unsafe fn visit_object_via_slot<TSlot: Copy>(this: *mut Self, slot: TSlot) -> bool
     where
-        HeapVisitor<Self>: GetObjectFilterReadOnlyAndSmiFastCompressedObjectSlot<TSlot>,
+        HeapVisitor<Self>: GetObjectFilterReadOnlyAndSmiFast<TSlot>,
     {
-        let optional_object = <HeapVisitor<Self> as GetObjectFilterReadOnlyAndSmiFastCompressedObjectSlot<TSlot>>::get_object_filter_read_only_and_smi_fast(this as *const HeapVisitor<Self>, slot);
+        let optional_object =
+            <HeapVisitor<Self> as GetObjectFilterReadOnlyAndSmiFast<TSlot>>::get_object_filter_read_only_and_smi_fast(
+                this as *const HeapVisitor<Self>,
+                slot,
+            );
         if !optional_object.to_bool() {
             return false;
         }
-        let target = *optional::<TaggedObject>::deref(&raw const optional_object);
+        let target = *optional::deref(&raw const optional_object);
         let mut heap_object = TaggedHeapObject::new();
         // Treat weak references as strong.
         if !target.base.get_heap_object_with_result_strong(&raw mut heap_object) {
@@ -318,8 +325,9 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
 
     #[inline(always)]
     pub unsafe fn increment_live_bytes_cached<const N: usize>(this: *mut Self, chunk: *mut MutablePage, by: isize) {
+        // DCHECK_IMPLIES(V8_COMPRESS_POINTERS_8GB_BOOL, is_aligned(by, OBJECT_ALIGNMENT8_GB_HEAP));
         let hash = HashBasePage { _empty: 0 }.call(chunk as *mut BasePage) & N;
-        let entry = array::<pair<*mut MutablePage, usize>, 128>::index_mut(&raw mut (*this).live_bytes_data, hash);
+        let entry = array::index_mut(&raw mut (*this).live_bytes_data, hash);
         if !(*entry).first.is_null() && (*entry).first != chunk {
             MutablePage::increment_live_bytes_atomically((*entry).first, (*entry).second as isize);
             (*entry).first = chunk;
@@ -345,16 +353,15 @@ impl YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Concu
             YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>,
         >::from_young_generation_marking_visitor_concurrent(Heap::isolate(heap));
         *(this as *mut *const rt::Table) = rt::table!(YOUNG_GENERATION_MARKING_VISITOR_CONCURRENT_VTABLE);
-        array::<pair<*mut MutablePage, usize>, 128>::construct(&raw mut (*this).live_bytes_data);
+        array::construct(&raw mut (*this).live_bytes_data);
         (*this).isolate = Heap::isolate(heap);
         MarkingWorklistsLocal::construct(
             &raw mut (*this).marking_worklists_local,
             MinorMarkSweepCollector::marking_worklists(Heap::minor_mark_sweep_collector(heap)),
             CppHeap::create_cpp_marking_state(CppHeap::from(Heap::cpp_heap(heap))),
         );
-        (*this).ephemeron_table_list_local = WorklistLocal::<Tagged<EphemeronHashTable>, 128>::new(
-            MinorMarkSweepCollector::ephemeron_table_list(Heap::minor_mark_sweep_collector(heap)),
-        );
+        (*this).ephemeron_table_list_local =
+            WorklistLocal::new(MinorMarkSweepCollector::ephemeron_table_list(Heap::minor_mark_sweep_collector(heap)));
         (*this).shortcut_strings = Heap::can_shortcut_strings_during_gc(heap, GarbageCollector::MINOR_MARK_SWEEPER);
     }
 
@@ -367,16 +374,15 @@ impl YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Paral
     pub unsafe fn construct_from_parallel(this: *mut Self, heap: *mut Heap) {
         *(this as *mut NewSpaceVisitor<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>) = NewSpaceVisitor::<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>::from_young_generation_marking_visitor_parallel(Heap::isolate(heap));
         *(this as *mut *const rt::Table) = rt::table!(YOUNG_GENERATION_MARKING_VISITOR_PARALLEL_VTABLE);
-        array::<pair<*mut MutablePage, usize>, 128>::construct(&raw mut (*this).live_bytes_data);
+        array::construct(&raw mut (*this).live_bytes_data);
         (*this).isolate = Heap::isolate(heap);
         MarkingWorklistsLocal::construct(
             &raw mut (*this).marking_worklists_local,
             MinorMarkSweepCollector::marking_worklists(Heap::minor_mark_sweep_collector(heap)),
             CppHeap::create_cpp_marking_state(CppHeap::from(Heap::cpp_heap(heap))),
         );
-        (*this).ephemeron_table_list_local = WorklistLocal::<Tagged<EphemeronHashTable>, 128>::new(
-            MinorMarkSweepCollector::ephemeron_table_list(Heap::minor_mark_sweep_collector(heap)),
-        );
+        (*this).ephemeron_table_list_local =
+            WorklistLocal::new(MinorMarkSweepCollector::ephemeron_table_list(Heap::minor_mark_sweep_collector(heap)));
         (*this).shortcut_strings = Heap::can_shortcut_strings_during_gc(heap, GarbageCollector::MINOR_MARK_SWEEPER);
     }
 
@@ -439,28 +445,34 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_CONCURRENT_VTABLE: rt::Const<(
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }> {
                         destroy: YoungGenerationMarkingVisitor::<
                             { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
                         >::destroy_by_pointer,
                         delete: |p0| unsafe {
-                            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::destroy(p0);
+                            YoungGenerationMarkingVisitor::destroy(p0);
                             rt::operator_delete(p0 as *mut rt::c_void);
                         },
                         visit_pointers: |p0, p1, p2, p3| unsafe {
-                            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::visit_pointers(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+                            YoungGenerationMarkingVisitor::visit_pointers(
+                                p0,
+                                rt::same_bytes(p1),
+                                rt::same_bytes(p2),
+                                rt::same_bytes(p3),
+                            )
                         },
                         visit_pointers_2: |p0, p1, p2, p3| unsafe {
-                            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::visit_pointers_compressed_maybe_object_slot(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+                            YoungGenerationMarkingVisitor::visit_pointers_compressed_maybe_object_slot(
+                                p0,
+                                rt::same_bytes(p1),
+                                rt::same_bytes(p2),
+                                rt::same_bytes(p3),
+                            )
                         },
                         visit_instruction_stream_pointer: |p0, p1, p2| unsafe {
-                            NewSpaceVisitor::<
-                                YoungGenerationMarkingVisitor<
-                                    { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
-                                >,
-                            >::visit_instruction_stream_pointer(
+                            NewSpaceVisitor::visit_instruction_stream_pointer(
                                 p0 as *mut NewSpaceVisitor<
                                     YoungGenerationMarkingVisitor<
                                         { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
@@ -479,10 +491,14 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_CONCURRENT_VTABLE: rt::Const<(
                             )
                         },
                         visit_pointer: |p0, p1, p2| unsafe {
-                            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::visit_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+                            YoungGenerationMarkingVisitor::visit_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
                         },
                         visit_pointer_2: |p0, p1, p2| unsafe {
-                            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::visit_pointer_compressed_maybe_object_slot(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+                            YoungGenerationMarkingVisitor::visit_pointer_compressed_maybe_object_slot(
+                                p0,
+                                rt::same_bytes(p1),
+                                rt::same_bytes(p2),
+                            )
                         },
                         visit_custom_weak_pointer: |p0, p1, p2| unsafe {
                             ObjectVisitor::visit_custom_weak_pointer(
@@ -501,11 +517,7 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_CONCURRENT_VTABLE: rt::Const<(
                             )
                         },
                         visit_code_target: |p0, p1, p2| unsafe {
-                            NewSpaceVisitor::<
-                                YoungGenerationMarkingVisitor<
-                                    { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
-                                >,
-                            >::visit_code_target(
+                            NewSpaceVisitor::visit_code_target(
                                 p0 as *mut NewSpaceVisitor<
                                     YoungGenerationMarkingVisitor<
                                         { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
@@ -516,11 +528,7 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_CONCURRENT_VTABLE: rt::Const<(
                             )
                         },
                         visit_embedded_pointer: |p0, p1, p2| unsafe {
-                            NewSpaceVisitor::<
-                                YoungGenerationMarkingVisitor<
-                                    { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
-                                >,
-                            >::visit_embedded_pointer(
+                            NewSpaceVisitor::visit_embedded_pointer(
                                 p0 as *mut NewSpaceVisitor<
                                     YoungGenerationMarkingVisitor<
                                         { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
@@ -540,10 +548,14 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_CONCURRENT_VTABLE: rt::Const<(
                             ObjectVisitor::visit_off_heap_target(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
                         },
                         visit_external_pointer: |p0, p1, p2| unsafe {
-                            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::visit_external_pointer(p0, rt::same_bytes(p1), p2)
+                            YoungGenerationMarkingVisitor::visit_external_pointer(p0, rt::same_bytes(p1), p2)
                         },
                         visit_cpp_heap_pointer: |p0, p1, p2| unsafe {
-                            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::visit_cpp_heap_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+                            YoungGenerationMarkingVisitor::visit_cpp_heap_pointer(
+                                p0,
+                                rt::same_bytes(p1),
+                                rt::same_bytes(p2),
+                            )
                         },
                         visit_trusted_pointer: |p0, p1, p2, p3| unsafe {
                             ObjectVisitor::visit_trusted_pointer(
@@ -589,11 +601,7 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_CONCURRENT_VTABLE: rt::Const<(
                             )
                         },
                         visit_map_pointer: |p0, p1| unsafe {
-                            NewSpaceVisitor::<
-                                YoungGenerationMarkingVisitor<
-                                    { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
-                                >,
-                            >::visit_map_pointer(
+                            NewSpaceVisitor::visit_map_pointer(
                                 p0 as *mut NewSpaceVisitor<
                                     YoungGenerationMarkingVisitor<
                                         { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
@@ -611,15 +619,15 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_PARALLEL_VTABLE: rt::Const<(
     rt::VTable<YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> {
         destroy: YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::dispose,
         delete: |p0| unsafe {
-            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::destroy(p0);
+            YoungGenerationMarkingVisitor::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         visit_pointers: |p0, p1, p2, p3| unsafe {
-            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_pointers(
+            YoungGenerationMarkingVisitor::visit_pointers(
                 p0,
                 rt::same_bytes(p1),
                 rt::same_bytes(p2),
@@ -627,10 +635,21 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_PARALLEL_VTABLE: rt::Const<(
             )
         },
         visit_pointers_2: |p0, p1, p2, p3| unsafe {
-            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_pointers_compressed_maybe_object_slot(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+            YoungGenerationMarkingVisitor::visit_pointers_compressed_maybe_object_slot(
+                p0,
+                rt::same_bytes(p1),
+                rt::same_bytes(p2),
+                rt::same_bytes(p3),
+            )
         },
         visit_instruction_stream_pointer: |p0, p1, p2| unsafe {
-            NewSpaceVisitor::<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>::visit_instruction_stream_pointer(p0 as *mut NewSpaceVisitor<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>, rt::same_bytes(p1), rt::same_bytes(p2))
+            NewSpaceVisitor::visit_instruction_stream_pointer(
+                p0 as *mut NewSpaceVisitor<
+                    YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
+                >,
+                rt::same_bytes(p1),
+                rt::same_bytes(p2),
+            )
         },
         visit_custom_weak_pointers: |p0, p1, p2, p3| unsafe {
             ObjectVisitor::visit_custom_weak_pointers(
@@ -641,14 +660,14 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_PARALLEL_VTABLE: rt::Const<(
             )
         },
         visit_pointer: |p0, p1, p2| unsafe {
-            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_pointer(
+            YoungGenerationMarkingVisitor::visit_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+        },
+        visit_pointer_2: |p0, p1, p2| unsafe {
+            YoungGenerationMarkingVisitor::visit_pointer_compressed_maybe_object_slot(
                 p0,
                 rt::same_bytes(p1),
                 rt::same_bytes(p2),
             )
-        },
-        visit_pointer_2: |p0, p1, p2| unsafe {
-            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_pointer_compressed_maybe_object_slot(p0, rt::same_bytes(p1), rt::same_bytes(p2))
         },
         visit_custom_weak_pointer: |p0, p1, p2| unsafe {
             ObjectVisitor::visit_custom_weak_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
@@ -663,10 +682,22 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_PARALLEL_VTABLE: rt::Const<(
             )
         },
         visit_code_target: |p0, p1, p2| unsafe {
-            NewSpaceVisitor::<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>::visit_code_target(p0 as *mut NewSpaceVisitor<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>, rt::same_bytes(p1), p2)
+            NewSpaceVisitor::visit_code_target(
+                p0 as *mut NewSpaceVisitor<
+                    YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
+                >,
+                rt::same_bytes(p1),
+                p2,
+            )
         },
         visit_embedded_pointer: |p0, p1, p2| unsafe {
-            NewSpaceVisitor::<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>::visit_embedded_pointer(p0 as *mut NewSpaceVisitor<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>, rt::same_bytes(p1), p2)
+            NewSpaceVisitor::visit_embedded_pointer(
+                p0 as *mut NewSpaceVisitor<
+                    YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
+                >,
+                rt::same_bytes(p1),
+                p2,
+            )
         },
         visit_external_reference: |p0, p1, p2| unsafe {
             ObjectVisitor::visit_external_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
@@ -678,10 +709,10 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_PARALLEL_VTABLE: rt::Const<(
             ObjectVisitor::visit_off_heap_target(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
         },
         visit_external_pointer: |p0, p1, p2| unsafe {
-            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_external_pointer(p0, rt::same_bytes(p1), p2)
+            YoungGenerationMarkingVisitor::visit_external_pointer(p0, rt::same_bytes(p1), p2)
         },
         visit_cpp_heap_pointer: |p0, p1, p2| unsafe {
-            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_cpp_heap_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            YoungGenerationMarkingVisitor::visit_cpp_heap_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
         },
         visit_trusted_pointer: |p0, p1, p2, p3| unsafe {
             ObjectVisitor::visit_trusted_pointer(
@@ -719,7 +750,12 @@ pub static YOUNG_GENERATION_MARKING_VISITOR_PARALLEL_VTABLE: rt::Const<(
             )
         },
         visit_map_pointer: |p0, p1| unsafe {
-            NewSpaceVisitor::<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>::visit_map_pointer(p0 as *mut NewSpaceVisitor<YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>>, rt::same_bytes(p1))
+            NewSpaceVisitor::visit_map_pointer(
+                p0 as *mut NewSpaceVisitor<
+                    YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
+                >,
+                rt::same_bytes(p1),
+            )
         },
     },
 },));
@@ -753,15 +789,15 @@ impl<const MARKING_MODE: i32> VisitPointerCompressedMaybeObjectSlot for YoungGen
 }
 
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }> as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::construct_from_concurrent);
+rt::forward!(YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }> as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct_from_concurrent);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::construct_from_parallel);
+rt::forward!(YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct_from_parallel);
 
 pub trait Destroy: Sized {
     unsafe fn destroy(this: *mut Self);
 }
 
-rt::forward!(YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> as Delete<(), (), ()>: delete(this: *mut Self) = YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::delete);
+rt::forward!(YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl<const MARKING_MODE: i32> VisitCppHeapPointer_2 for YoungGenerationMarkingVisitor<MARKING_MODE> {
     #[inline(always)]
@@ -793,7 +829,7 @@ impl YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Paral
     where
         HeapVisitor<Self>: GetObjectFilterReadOnlyAndSmiFast<TSlot>,
     {
-        Self::visit_object_via_slot_visit_directly::<TSlot>(this, slot)
+        Self::visit_object_via_slot_visit_directly(this, slot)
     }
 
     #[inline(always)]
@@ -811,7 +847,7 @@ impl YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Paral
         }
         let target =
             TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
-                *optional::<TaggedObject>::deref(&raw const optional_object),
+                *optional::deref(&raw const optional_object),
             );
         let mut heap_object = TaggedHeapObject::new();
         // Treat weak references as strong.
@@ -841,7 +877,7 @@ impl YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Paral
                 },
             >(
                 this,
-                sbx_cast_ptr::<BasePage, MutablePage, CastTraitsMutablePage>(BasePage::from_heap_object_isolate(
+                sbx_cast_ptr::<MutablePage, BasePage, CastTraitsMutablePage>(BasePage::from_heap_object_isolate(
                     (*this).isolate,
                     heap_object,
                 )),
@@ -875,10 +911,6 @@ where
 }
 
 pub trait GetObjectFilterReadOnlyAndSmiFast<TSlot>: Sized {
-    unsafe fn get_object_filter_read_only_and_smi_fast(this: *const Self, slot: TSlot) -> optional<TaggedObject>;
-}
-
-pub trait GetObjectFilterReadOnlyAndSmiFastCompressedObjectSlot<TSlot>: Sized {
     unsafe fn get_object_filter_read_only_and_smi_fast(this: *const Self, slot: TSlot) -> optional<TaggedObject>;
 }
 

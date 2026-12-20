@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/object-unittest.cc
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::{v8_context, v8_local_handle, v8_object};
 use crate::include::v8_data::Data;
@@ -36,8 +37,8 @@ use crate::lib::string_view::string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::bit_field::BitField;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_4, cmp_eq_impl_7, cmp_eq_impl_bool, cmp_eq_impl_i32, cmp_eq_impl_i32_2,
-    cmp_eq_impl_i32_usize, cmp_eq_impl_tagged_tagged, cmp_eq_impl_tagged_tagged_2, cmp_ne_impl_tagged, v8_fatal,
+    check, check_eq, check_eq_2, check_eq_4, check_ne, cmp_eq_impl_11, cmp_eq_impl_bool, cmp_eq_impl_i32,
+    cmp_eq_impl_i32_2, cmp_eq_impl_i32_usize, cmp_eq_impl_tagged_tagged, cmp_eq_impl_tagged_tagged_2, v8_fatal,
 };
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{AllocationType, MinimumCapacity, NewJSObjectType, ShouldThrow, StoreOrigin};
@@ -47,12 +48,13 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::flags::save_flags::SaveFlags;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, indirect_handle_with_isolate};
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::instance_type;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::cast;
-use crate::src::objects::contexts::{Context, ContextField, NativeContext};
+use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
 use crate::src::objects::dictionary::{
     BaseDictionaryShape, Dictionary, HAS_DETAILS, NumberDictionary, NumberDictionaryBaseShape, NumberDictionaryShape,
@@ -67,10 +69,8 @@ use crate::src::objects::function_kind::{
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
 use crate::src::objects::heap_object::{HeapObject, is_js_function};
 use crate::src::objects::instance_type::{IS_NOT_STRING_MASK, InstanceType, STRING_TAG};
-use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::js_proxy::JSProxy;
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
@@ -78,11 +78,11 @@ use crate::src::objects::object_predicates::{is_number, is_smi_object, is_zero};
 use crate::src::objects::objects::{EnforceDefineSemantics, Object, is_minus_zero};
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::property_details::{INVALID_ENUM_CACHE_SENTINEL, NONE, PropertyCellType, PropertyDetails};
-use crate::src::objects::scope_info::{ScopeInfo, ScopeInfoFlags};
+use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::string::{ConsString, String};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::union::{JSAny, JSPrototype, Number};
 use crate::test_::shared::copies::src::base::logging::cmp_ne_impl_fixed_array;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -182,7 +182,7 @@ pub unsafe fn check_one_instance_type(instance_type: InstanceType) {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (instance_type as u32 & IS_NOT_STRING_MASK) == STRING_TAG
                     ),
                     expected_result: true
@@ -194,8 +194,8 @@ pub unsafe fn check_one_instance_type(instance_type: InstanceType) {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<33>(t.live(), rt::literal(b"Failing IsString mask check for \0")),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(t.live(), rt::literal(b"Failing IsString mask check for \0")),
                         instance_type,
                     ) as *const Message;
                     AssertHelper::construct_string_view(
@@ -203,7 +203,7 @@ pub unsafe fn check_one_instance_type(instance_type: InstanceType) {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/object-unittest.cc"),
                         42,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -223,7 +223,7 @@ pub unsafe fn check_one_instance_type(instance_type: InstanceType) {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (instance_type as u32 & IS_NOT_STRING_MASK) == STRING_TAG
                     ),
                     expected_result: false
@@ -235,8 +235,8 @@ pub unsafe fn check_one_instance_type(instance_type: InstanceType) {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<34>(t.live(), rt::literal(b"Failing !IsString mask check for \0")),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(t.live(), rt::literal(b"Failing !IsString mask check for \0")),
                         instance_type,
                     ) as *const Message;
                     AssertHelper::construct_string_view(
@@ -244,7 +244,7 @@ pub unsafe fn check_one_instance_type(instance_type: InstanceType) {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/object-unittest.cc"),
                         45,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -589,12 +589,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InstanceTypeList".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -612,11 +612,8 @@ pub unsafe fn start_test_info() {
                 52,
             ),
             UniquePtrObjectInstanceTypeListTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectInstanceTypeListTest>,
-                    UniquePtrObjectInstanceTypeListTest,
-                >(
-                    TestFactoryImpl::<ObjectInstanceTypeListTest>::new_object_instance_type_list_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectInstanceTypeListTest>(
+                    TestFactoryImpl::<ObjectInstanceTypeListTest>::new_object_instance_type_list_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -649,7 +646,7 @@ pub struct ObjectInstanceTypeListTestVtable {
 pub static OBJECT_INSTANCE_TYPE_LIST_TEST_VTABLE: rt::Const<(rt::VTable<ObjectInstanceTypeListTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectInstanceTypeListTestVtable {
             destroy: ObjectInstanceTypeListTest::destroy,
             delete: |p0| unsafe {
@@ -774,11 +771,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -848,11 +845,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -922,11 +919,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -996,11 +993,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1070,11 +1067,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1144,11 +1141,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1218,11 +1215,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1292,11 +1289,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1366,11 +1363,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1440,11 +1437,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1514,11 +1511,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1588,11 +1585,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1662,11 +1659,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1736,11 +1733,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1810,11 +1807,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1884,11 +1881,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -1958,11 +1955,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -2032,11 +2029,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -2106,11 +2103,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -2180,11 +2177,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -2254,11 +2251,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -2328,11 +2325,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -2402,11 +2399,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -2476,11 +2473,11 @@ impl ObjectInstanceTypeListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<8>(
-                                    Message::shl_i8_array::<37>(
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         t.live(),
                                         rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
@@ -2512,12 +2509,12 @@ pub static OBJECT_INSTANCE_TYPE_LIST_ORDER_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_object_instance_type_list_order_test_test_info() {
     *OBJECT_INSTANCE_TYPE_LIST_ORDER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InstanceTypeListOrder".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2535,10 +2532,7 @@ pub unsafe fn start_object_instance_type_list_order_test_test_info() {
                 59,
             ),
             UniquePtrObjectInstanceTypeListOrderTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectInstanceTypeListOrderTest>,
-                    UniquePtrObjectInstanceTypeListOrderTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectInstanceTypeListOrderTest>(
                     TestFactoryImpl::<ObjectInstanceTypeListOrderTest>::new_object_instance_type_list_order_test(),
                 ))
                 .0,
@@ -2573,7 +2567,7 @@ pub static OBJECT_INSTANCE_TYPE_LIST_ORDER_TEST_VTABLE: rt::Const<
     (rt::VTable<ObjectInstanceTypeListOrderTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectInstanceTypeListOrderTestVtable {
         destroy: ObjectInstanceTypeListOrderTest::destroy,
         delete: |p0| unsafe {
@@ -2636,14 +2630,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -2681,14 +2672,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -2726,14 +2714,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -2771,14 +2756,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -2816,14 +2798,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -2861,14 +2840,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -2906,14 +2882,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -2951,14 +2924,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -2996,14 +2966,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3041,14 +3008,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3086,14 +3050,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3131,14 +3092,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3176,14 +3134,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3221,14 +3176,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3266,14 +3218,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3311,14 +3260,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3356,14 +3302,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3401,14 +3344,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3446,14 +3386,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3491,14 +3428,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3536,14 +3470,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3581,14 +3512,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3626,14 +3554,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3671,14 +3596,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3716,14 +3638,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3761,14 +3680,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3806,14 +3722,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3851,14 +3764,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3896,14 +3806,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3941,14 +3848,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -3986,14 +3890,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4031,14 +3932,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4076,14 +3974,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4121,14 +4016,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4166,14 +4058,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4211,14 +4100,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4256,14 +4142,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4301,14 +4184,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4346,14 +4226,11 @@ impl ObjectStructListOrderTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<InstanceType>(
-                        Message::shl_i8_array::<16>(
-                            Message::shl_2::<InstanceType>(
-                                Message::shl_i8_array::<9>(
-                                    Message::shl_i8_array::<30>(
-                                        t.live(),
-                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
-                                    ),
+                    let a = Message::shl_2(
+                        Message::shl_i8_array(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(t.live(), rt::literal(b" STRUCT_LIST is not ordered: \0")),
                                     rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
@@ -4382,12 +4259,12 @@ pub static OBJECT_STRUCT_LIST_ORDER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_object_struct_list_order_test_test_info() {
     *OBJECT_STRUCT_LIST_ORDER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StructListOrder".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4405,11 +4282,8 @@ pub unsafe fn start_object_struct_list_order_test_test_info() {
                 85,
             ),
             UniquePtrObjectStructListOrderTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectStructListOrderTest>,
-                    UniquePtrObjectStructListOrderTest,
-                >(
-                    TestFactoryImpl::<ObjectStructListOrderTest>::new_object_struct_list_order_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectStructListOrderTest>(
+                    TestFactoryImpl::<ObjectStructListOrderTest>::new_object_struct_list_order_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -4442,7 +4316,7 @@ pub struct ObjectStructListOrderTestVtable {
 pub static OBJECT_STRUCT_LIST_ORDER_TEST_VTABLE: rt::Const<(rt::VTable<ObjectStructListOrderTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectStructListOrderTestVtable {
             destroy: ObjectStructListOrderTest::destroy,
             delete: |p0| unsafe {
@@ -4484,6 +4358,8 @@ impl ObjectWithIsolateDictionaryGrowthTest {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::add::<
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -4497,17 +4373,20 @@ impl ObjectWithIsolateDictionaryGrowthTest {
                 i,
                 value,
                 details,
-                std::ptr::null_mut::<InternalIndex>(),
+                ptr::null_mut(),
             );
             let _cmp = cmp_eq_impl_i32_2(4, HashTableBase::capacity(dict.arrow().arrow() as *const HashTableBase));
             rt::check!(_cmp, v8_fatal, c"4 == dict->Capacity()");
             i += 1;
         }
         // 4th element triggers growth.
+        rt::dcheck!(4 == i);
         while i <= 5 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::add::<
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -4521,17 +4400,20 @@ impl ObjectWithIsolateDictionaryGrowthTest {
                 i,
                 value,
                 details,
-                std::ptr::null_mut::<InternalIndex>(),
+                ptr::null_mut(),
             );
             let _cmp = cmp_eq_impl_i32_2(8, HashTableBase::capacity(dict.arrow().arrow() as *const HashTableBase));
             rt::check!(_cmp, v8_fatal, c"8 == dict->Capacity()");
             i += 1;
         }
         // 6th element triggers growth.
+        rt::dcheck!(6 == i);
         while i <= 11 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::add::<
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -4545,17 +4427,20 @@ impl ObjectWithIsolateDictionaryGrowthTest {
                 i,
                 value,
                 details,
-                std::ptr::null_mut::<InternalIndex>(),
+                ptr::null_mut(),
             );
             let _cmp = cmp_eq_impl_i32_2(16, HashTableBase::capacity(dict.arrow().arrow() as *const HashTableBase));
             rt::check!(_cmp, v8_fatal, c"16 == dict->Capacity()");
             i += 1;
         }
         // 12th element triggers growth.
+        rt::dcheck!(12 == i);
         while i <= 21 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::add::<
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -4569,17 +4454,20 @@ impl ObjectWithIsolateDictionaryGrowthTest {
                 i,
                 value,
                 details,
-                std::ptr::null_mut::<InternalIndex>(),
+                ptr::null_mut(),
             );
             let _cmp = cmp_eq_impl_i32_2(32, HashTableBase::capacity(dict.arrow().arrow() as *const HashTableBase));
             rt::check!(_cmp, v8_fatal, c"32 == dict->Capacity()");
             i += 1;
         }
         // 22nd element triggers growth.
+        rt::dcheck!(22 == i);
         while i <= 43 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::add::<
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -4593,17 +4481,20 @@ impl ObjectWithIsolateDictionaryGrowthTest {
                 i,
                 value,
                 details,
-                std::ptr::null_mut::<InternalIndex>(),
+                ptr::null_mut(),
             );
             let _cmp = cmp_eq_impl_i32_2(64, HashTableBase::capacity(dict.arrow().arrow() as *const HashTableBase));
             rt::check!(_cmp, v8_fatal, c"64 == dict->Capacity()");
             i += 1;
         }
         // 44th element triggers growth.
+        rt::dcheck!(44 == i);
         while i <= 50 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::add::<
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -4617,7 +4508,7 @@ impl ObjectWithIsolateDictionaryGrowthTest {
                 i,
                 value,
                 details,
-                std::ptr::null_mut::<InternalIndex>(),
+                ptr::null_mut(),
             );
             let _cmp = cmp_eq_impl_i32_2(128, HashTableBase::capacity(dict.arrow().arrow() as *const HashTableBase));
             rt::check!(_cmp, v8_fatal, c"128 == dict->Capacity()");
@@ -4631,7 +4522,7 @@ impl ObjectWithIsolateDictionaryGrowthTest {
             AllocationType::Young,
             MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
         );
-        dict = HashTable::<NumberDictionary, NumberDictionaryShape>::ensure_capacity::<Isolate>(
+        dict = HashTable::<NumberDictionary, NumberDictionaryShape>::ensure_capacity(
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             dict,
             65,
@@ -4645,7 +4536,7 @@ impl ObjectWithIsolateDictionaryGrowthTest {
             AllocationType::Young,
             MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
         );
-        dict = HashTable::<NumberDictionary, NumberDictionaryShape>::ensure_capacity::<Isolate>(
+        dict = HashTable::<NumberDictionary, NumberDictionaryShape>::ensure_capacity(
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             dict,
             30,
@@ -4660,7 +4551,7 @@ pub static OBJECT_WITH_ISOLATE_DICTIONARY_GROWTH_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_object_with_isolate_dictionary_growth_test_test_info() {
     *OBJECT_WITH_ISOLATE_DICTIONARY_GROWTH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DictionaryGrowth".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 105), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 105), UniquePtrObjectWithIsolateDictionaryGrowthTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectWithIsolateDictionaryGrowthTest>, UniquePtrObjectWithIsolateDictionaryGrowthTest>(TestFactoryImpl::<ObjectWithIsolateDictionaryGrowthTest>::new_object_with_isolate_dictionary_growth_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DictionaryGrowth".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 105), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 105), UniquePtrObjectWithIsolateDictionaryGrowthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectWithIsolateDictionaryGrowthTest>(TestFactoryImpl::<ObjectWithIsolateDictionaryGrowthTest>::new_object_with_isolate_dictionary_growth_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4696,7 +4587,7 @@ pub static OBJECT_WITH_ISOLATE_DICTIONARY_GROWTH_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectWithIsolateDictionaryGrowthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectWithIsolateDictionaryGrowthTestVtable {
         destroy: ObjectWithIsolateDictionaryGrowthTest::destroy,
         delete: |p0| unsafe {
@@ -4722,27 +4613,27 @@ impl TestWithNativeContextContextMapsTest {
             let context = DirectHandle::<Context>::from_direct_handle_native_context(
                 TestWithNativeContext::native_context(this as *const TestWithNativeContext),
             );
-            let this_map = DirectHandle::<Map>::with_object(
-                cast::<TaggedObject, Tagged<Map>, Map, Object>(Context::get_no_cell(
+            let this_map = DirectHandle::with_object(
+                cast::<Map, Object, _, Tagged<Map>>(Context::get_no_cell(
                     context.arrow().arrow().arrow(),
                     stored_map_context_index,
                 )),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
-            let fun = DirectHandle::<JSFunction>::with_object(
-                cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(Context::get_no_cell(
+            let fun = DirectHandle::with_object(
+                cast::<JSFunction, Object, _, Tagged<JSFunction>>(Context::get_no_cell(
                     context.arrow().arrow().arrow(),
                     stored_ctor_context_index,
                 )),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
-            let proto = DirectHandle::<JSObject>::with_object(
-                cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(Map::prototype(
+            let proto = DirectHandle::with_object(
+                cast::<JSObject, JSPrototype, _, Tagged<JSObject>>(Map::prototype(
                     JSFunction::initial_map(fun.arrow().arrow().arrow()).arrow(),
                 )),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
-            let that_map = DirectHandle::<Map>::with_object(
+            let that_map = DirectHandle::with_object(
                 HeapObject::map(proto.arrow().arrow().arrow() as *const HeapObject),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
@@ -4750,7 +4641,7 @@ impl TestWithNativeContextContextMapsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(JSReceiver::has_fast_properties(
+                        assertion_result: AssertionResult::from_bool_2(JSReceiver::has_fast_properties(
                             proto.arrow().arrow().arrow() as *const JSReceiver
                         )),
                         expected_result: true
@@ -4768,7 +4659,7 @@ impl TestWithNativeContextContextMapsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/objects/object-unittest.cc"),
                             176,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4785,7 +4676,7 @@ impl TestWithNativeContextContextMapsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<Tagged<Map>, Tagged<Map>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"*this_map".as_ptr(),
                     c"*that_map".as_ptr(),
@@ -4830,7 +4721,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_CONTEXT_MAPS_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_test_with_native_context_context_maps_test_test_info() {
     *TEST_WITH_NATIVE_CONTEXT_CONTEXT_MAPS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContextMaps".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 161), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 161), UniquePtrTestWithNativeContextContextMapsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithNativeContextContextMapsTest>, UniquePtrTestWithNativeContextContextMapsTest>(TestFactoryImpl::<TestWithNativeContextContextMapsTest>::new_test_with_native_context_context_maps_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContextMaps".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 161), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 161), UniquePtrTestWithNativeContextContextMapsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithNativeContextContextMapsTest>(TestFactoryImpl::<TestWithNativeContextContextMapsTest>::new_test_with_native_context_context_maps_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4862,7 +4753,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_CONTEXT_MAPS_TEST_VTABLE: rt::Const<(
     rt::VTable<TestWithNativeContextContextMapsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithNativeContextContextMapsTestVtable {
         destroy: TestWithNativeContextContextMapsTest::destroy,
         delete: |p0| unsafe {
@@ -4887,7 +4778,7 @@ impl TestWithNativeContextInitialObjectsTest {
         // Initial ArrayIterator prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<JSObject>, Tagged<JSObject>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"native_context()->initial_array_iterator_prototype()".as_ptr(),
                 c"*RunJS<JSObject>(\"[][Symbol.iterator]().__proto__\")".as_ptr(),
@@ -4922,7 +4813,7 @@ impl TestWithNativeContextInitialObjectsTest {
         // Initial Array prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<JSObject>, Tagged<JSObject>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"native_context()->initial_array_prototype()".as_ptr(),
                 c"*RunJS<JSObject>(\"Array.prototype\")".as_ptr(),
@@ -4957,7 +4848,7 @@ impl TestWithNativeContextInitialObjectsTest {
         // Initial Generator prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<JSObject>, Tagged<JSObject>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"native_context()->initial_generator_prototype()".as_ptr(),
                 c"*RunJS<JSObject>(\"(function*(){}).__proto__.prototype\")".as_ptr(),
@@ -4992,7 +4883,7 @@ impl TestWithNativeContextInitialObjectsTest {
         // Initial Iterator prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<JSObject>, Tagged<JSObject>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"native_context()->initial_iterator_prototype()".as_ptr(),
                 c"*RunJS<JSObject>(\"[][Symbol.iterator]().__proto__.__proto__\")".as_ptr(),
@@ -5027,7 +4918,7 @@ impl TestWithNativeContextInitialObjectsTest {
         // Initial Object prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<JSObject>, Tagged<JSObject>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"native_context()->initial_object_prototype()".as_ptr(),
                 c"*RunJS<JSObject>(\"Object.prototype\")".as_ptr(),
@@ -5066,7 +4957,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_INITIAL_OBJECTS_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_test_with_native_context_initial_objects_test_test_info() {
     *TEST_WITH_NATIVE_CONTEXT_INITIAL_OBJECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InitialObjects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 188), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 188), UniquePtrTestWithNativeContextInitialObjectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithNativeContextInitialObjectsTest>, UniquePtrTestWithNativeContextInitialObjectsTest>(TestFactoryImpl::<TestWithNativeContextInitialObjectsTest>::new_test_with_native_context_initial_objects_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InitialObjects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 188), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 188), UniquePtrTestWithNativeContextInitialObjectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithNativeContextInitialObjectsTest>(TestFactoryImpl::<TestWithNativeContextInitialObjectsTest>::new_test_with_native_context_initial_objects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5098,7 +4989,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_INITIAL_OBJECTS_TEST_VTABLE: rt::Const<(
     rt::VTable<TestWithNativeContextInitialObjectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithNativeContextInitialObjectsTestVtable {
         destroy: TestWithNativeContextInitialObjectsTest::destroy,
         delete: |p0| unsafe {
@@ -5121,15 +5012,15 @@ pub struct TestWithNativeContextEmptyFunctionScopeInfoTest {
 impl TestWithNativeContextEmptyFunctionScopeInfoTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Check that the empty_function has a properly set up ScopeInfo.
-        let function = DirectHandle::<JSFunction>::from_handle(TestWithNativeContext::run_js_js_function(
+        let function = DirectHandle::from_handle(TestWithNativeContext::run_js_js_function(
             this as *mut TestWithNativeContext,
             c"(function(){})".as_ptr(),
         ));
-        let scope_info = DirectHandle::<ScopeInfo>::with_object(
+        let scope_info = DirectHandle::with_object(
             SharedFunctionInfo::scope_info(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
-        let empty_function_scope_info = DirectHandle::<ScopeInfo>::with_object(
+        let empty_function_scope_info = DirectHandle::with_object(
             SharedFunctionInfo::scope_info(
                 JSFunction::shared(
                     Isolate::empty_function(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
@@ -5142,7 +5033,7 @@ impl TestWithNativeContextEmptyFunctionScopeInfoTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeInfoFlags, ScopeInfoFlags>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"scope_info->flags()".as_ptr(),
                 c"empty_function_scope_info->flags()".as_ptr(),
@@ -5169,7 +5060,7 @@ impl TestWithNativeContextEmptyFunctionScopeInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"scope_info->ParameterCount()".as_ptr(),
                 c"empty_function_scope_info->ParameterCount()".as_ptr(),
@@ -5196,7 +5087,7 @@ impl TestWithNativeContextEmptyFunctionScopeInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"scope_info->ContextLocalCount()".as_ptr(),
                 c"empty_function_scope_info->ContextLocalCount()".as_ptr(),
@@ -5229,7 +5120,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_EMPTY_FUNCTION_SCOPE_INFO_TEST_TEST_INFO: rt
 
 pub unsafe fn start_test_with_native_context_empty_function_scope_info_test_test_info() {
     *TEST_WITH_NATIVE_CONTEXT_EMPTY_FUNCTION_SCOPE_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyFunctionScopeInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 206)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 206), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 206), UniquePtrTestWithNativeContextEmptyFunctionScopeInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithNativeContextEmptyFunctionScopeInfoTest>, UniquePtrTestWithNativeContextEmptyFunctionScopeInfoTest>(TestFactoryImpl::<TestWithNativeContextEmptyFunctionScopeInfoTest>::new_test_with_native_context_empty_function_scope_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyFunctionScopeInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 206)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 206), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 206), UniquePtrTestWithNativeContextEmptyFunctionScopeInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithNativeContextEmptyFunctionScopeInfoTest>(TestFactoryImpl::<TestWithNativeContextEmptyFunctionScopeInfoTest>::new_test_with_native_context_empty_function_scope_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5261,7 +5152,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_EMPTY_FUNCTION_SCOPE_INFO_TEST_VTABLE: rt::C
     rt::VTable<TestWithNativeContextEmptyFunctionScopeInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithNativeContextEmptyFunctionScopeInfoTestVtable {
         destroy: TestWithNativeContextEmptyFunctionScopeInfoTest::destroy,
         delete: |p0| unsafe {
@@ -5284,23 +5175,23 @@ pub struct TestWithNativeContextCanOnlyAccessFixedFormalParametersTest {
 impl TestWithNativeContextCanOnlyAccessFixedFormalParametersTest {
     pub unsafe fn test_body(this: *mut Self) {
         let run = move |f: *const i8, allocates: bool, only_fixed: bool| {
-            let function = DirectHandle::<JSFunction>::from_handle(TestWithNativeContext::run_js_js_function(
+            let function = DirectHandle::from_handle(TestWithNativeContext::run_js_js_function(
                 this as *mut TestWithNativeContext,
                 f,
             ));
-            let scope_info = DirectHandle::<ScopeInfo>::with_object(
+            let scope_info = DirectHandle::with_object(
                 SharedFunctionInfo::scope_info(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let flags = ScopeInfo::flags(scope_info.arrow().arrow().arrow());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"allocates".as_ptr(),
                     c"ScopeInfo::Flags::AllocatesArgumentsBit::decode(flags)".as_ptr(),
                     &raw const allocates,
-                    &<BitField<bool, 11, 1>>::decode::<{ <BitField<bool, 11, 1>>::MASK_BOOL }>(flags.base.to_u32()),
+                    &<BitField<bool, 11, 1>>::decode::<{ <BitField<bool, 11, 1>>::MASK_BOOL }>(flags.base.to_value()),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5322,7 +5213,7 @@ impl TestWithNativeContextCanOnlyAccessFixedFormalParametersTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"only_fixed".as_ptr(),
                     c"scope_info->CanOnlyAccessFixedFormalParameters()".as_ptr(),
@@ -5365,7 +5256,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_CAN_ONLY_ACCESS_FIXED_FORMAL_PARAMETERS_TEST
 
 pub unsafe fn start_test_with_native_context_can_only_access_fixed_formal_parameters_test_test_info() {
     *TEST_WITH_NATIVE_CONTEXT_CAN_ONLY_ACCESS_FIXED_FORMAL_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CanOnlyAccessFixedFormalParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 222), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 222), UniquePtrTestWithNativeContextCanOnlyAccessFixedFormalParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithNativeContextCanOnlyAccessFixedFormalParametersTest>, UniquePtrTestWithNativeContextCanOnlyAccessFixedFormalParametersTest>(TestFactoryImpl::<TestWithNativeContextCanOnlyAccessFixedFormalParametersTest>::new_test_with_native_context_can_only_access_fixed_formal_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CanOnlyAccessFixedFormalParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 222), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 222), UniquePtrTestWithNativeContextCanOnlyAccessFixedFormalParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithNativeContextCanOnlyAccessFixedFormalParametersTest>(TestFactoryImpl::<TestWithNativeContextCanOnlyAccessFixedFormalParametersTest>::new_test_with_native_context_can_only_access_fixed_formal_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5400,7 +5291,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_CAN_ONLY_ACCESS_FIXED_FORMAL_PARAMETERS_TEST
     rt::VTable<TestWithNativeContextCanOnlyAccessFixedFormalParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithNativeContextCanOnlyAccessFixedFormalParametersTestVtable {
         destroy: TestWithNativeContextCanOnlyAccessFixedFormalParametersTest::destroy,
         delete: |p0| unsafe {
@@ -5423,11 +5314,11 @@ pub struct TestWithNativeContextUnusedParametersTest {
 impl TestWithNativeContextUnusedParametersTest {
     pub unsafe fn test_body(this: *mut Self) {
         let run = move |f: *const i8, used_bits: initializer_list<bool>| {
-            let function = DirectHandle::<JSFunction>::from_handle(TestWithNativeContext::run_js_js_function(
+            let function = DirectHandle::from_handle(TestWithNativeContext::run_js_js_function(
                 this as *mut TestWithNativeContext,
                 f,
             ));
-            let scope_info = DirectHandle::<ScopeInfo>::with_object(
+            let scope_info = DirectHandle::with_object(
                 SharedFunctionInfo::scope_info(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
@@ -5473,7 +5364,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_UNUSED_PARAMETERS_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_test_with_native_context_unused_parameters_test_test_info() {
     *TEST_WITH_NATIVE_CONTEXT_UNUSED_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnusedParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 243), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 243), UniquePtrTestWithNativeContextUnusedParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithNativeContextUnusedParametersTest>, UniquePtrTestWithNativeContextUnusedParametersTest>(TestFactoryImpl::<TestWithNativeContextUnusedParametersTest>::new_test_with_native_context_unused_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnusedParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 243), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 243), UniquePtrTestWithNativeContextUnusedParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithNativeContextUnusedParametersTest>(TestFactoryImpl::<TestWithNativeContextUnusedParametersTest>::new_test_with_native_context_unused_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5505,7 +5396,7 @@ pub static TEST_WITH_NATIVE_CONTEXT_UNUSED_PARAMETERS_TEST_VTABLE: rt::Const<(
     rt::VTable<TestWithNativeContextUnusedParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithNativeContextUnusedParametersTestVtable {
         destroy: TestWithNativeContextUnusedParametersTest::destroy,
         delete: |p0| unsafe {
@@ -5520,13 +5411,13 @@ pub static TEST_WITH_NATIVE_CONTEXT_UNUSED_PARAMETERS_TEST_VTABLE: rt::Const<(
 },));
 
 pub unsafe fn check_object(isolate: *mut Isolate, obj: DirectHandle<Object>, string: *const i8) {
-    let print_string = DirectHandle::<String>::from_handle(String::flatten_isolate_string_handle(
+    let print_string = DirectHandle::from_handle(String::flatten_isolate::<_, Handle<ConsString>>(
         isolate,
-        indirect_handle_with_isolate::<String>(Object::no_side_effects_to_string(isolate, obj), isolate),
+        indirect_handle_with_isolate(Object::no_side_effects_to_string(isolate, obj), isolate),
         AllocationType::Young,
     ));
     check!(
-        String::is_one_byte_equal_to(print_string.arrow().arrow().arrow(), string_view::from_s(string)),
+        String::is_one_byte_equal_to(print_string.arrow().arrow().arrow(), string_view::from_value(string)),
         c"print_string->IsOneByteEqualTo(string)"
     );
 }
@@ -5538,12 +5429,12 @@ pub unsafe fn check_smi(isolate: *mut Isolate, value: i32, string: *const i8) {
 }
 
 pub unsafe fn check_string(isolate: *mut Isolate, value: *const i8, string: *const i8) {
-    let handle = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    let handle = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
         AllocationType::Young,
     ));
-    check_object(isolate, DirectHandle::<Object>::from_direct_handle(handle), string);
+    check_object(isolate, DirectHandle::from_direct_handle(handle), string);
 }
 
 pub unsafe fn check_number(isolate: *mut Isolate, value: f64, string: *const i8) {
@@ -5558,7 +5449,7 @@ pub unsafe fn check_number(isolate: *mut Isolate, value: f64, string: *const i8)
 pub unsafe fn check_boolean(isolate: *mut Isolate, value: bool, string: *const i8) {
     check_object(
         isolate,
-        DirectHandle::<Object>::from_handle_boolean(FactoryBase::<Factory>::to_boolean(
+        DirectHandle::<Object>::from_handle_boolean(FactoryBase::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             value,
         )),
@@ -5592,7 +5483,7 @@ impl ObjectTestNoSideEffectsToStringTest {
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_bigint(
+            DirectHandle::from_handle_bigint(
                 BigInt::from_number(TestWithIsolate::i_isolate(this as *const TestWithIsolate), smi_42)
                     .to_handle_checked(),
             ),
@@ -5600,67 +5491,65 @@ impl ObjectTestNoSideEffectsToStringTest {
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                 factory as *mut FactoryBase<Factory>,
             )),
             c"undefined".as_ptr(),
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(factory as *mut FactoryBase<Factory>)),
             c"null".as_ptr(),
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_internalized_string(
-                FactoryBase::<Factory>::error_to_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::error_to_string::<Isolate>(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[object Error]".as_ptr(),
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_symbol(FactoryBase::<Factory>::unscopables_symbol::<Isolate>(
+            DirectHandle::from_handle_symbol(FactoryBase::unscopables_symbol::<Isolate>(
                 factory as *mut FactoryBase<Factory>,
             )),
             c"Symbol(Symbol.unscopables)".as_ptr(),
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_js_object(Factory::new_error_js_function_string_2(
+            DirectHandle::from_handle_js_object(Factory::new_error_js_function_string(
                 factory,
-                DirectHandle::<JSFunction>::from_handle(Isolate::error_function(TestWithIsolate::i_isolate(
+                DirectHandle::from_handle(Isolate::error_function(TestWithIsolate::i_isolate(
                     this as *const TestWithIsolate,
                 ))),
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                     factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::new(),
+                DirectHandle::new(),
             )),
             c"Error".as_ptr(),
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_js_object(Factory::new_error_js_function_string_2(
+            DirectHandle::from_handle_js_object(Factory::new_error_js_function_string(
                 factory,
-                DirectHandle::<JSFunction>::from_handle(Isolate::error_function(TestWithIsolate::i_isolate(
+                DirectHandle::from_handle(Isolate::error_function(TestWithIsolate::i_isolate(
                     this as *const TestWithIsolate,
                 ))),
-                DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                     factory as *mut FactoryBase<Factory>,
                     c"fisk hest".as_ptr(),
                     AllocationType::Young,
                 )),
-                DirectHandle::<Object>::new(),
+                DirectHandle::new(),
             )),
             c"Error: fisk hest".as_ptr(),
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_js_object(Factory::new_js_object(
+            DirectHandle::from_handle_js_object(Factory::new_js_object(
                 factory,
-                DirectHandle::<JSFunction>::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
+                DirectHandle::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
                     this as *const TestWithIsolate,
                 ))),
                 AllocationType::Young,
@@ -5670,19 +5559,19 @@ impl ObjectTestNoSideEffectsToStringTest {
         );
         check_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Object>::from_handle_js_proxy(Factory::new_js_proxy(
+            DirectHandle::from_handle_js_proxy(Factory::new_js_proxy(
                 factory,
-                DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object(
+                DirectHandle::from_handle_js_object(Factory::new_js_object(
                     factory,
-                    DirectHandle::<JSFunction>::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
+                    DirectHandle::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
                         this as *const TestWithIsolate,
                     ))),
                     AllocationType::Young,
                     NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                 )),
-                DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object(
+                DirectHandle::from_handle_js_object(Factory::new_js_object(
                     factory,
-                    DirectHandle::<JSFunction>::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
+                    DirectHandle::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
                         this as *const TestWithIsolate,
                     ))),
                     AllocationType::Young,
@@ -5699,7 +5588,7 @@ pub static OBJECT_TEST_NO_SIDE_EFFECTS_TO_STRING_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_object_test_no_side_effects_to_string_test_test_info() {
     *OBJECT_TEST_NO_SIDE_EFFECTS_TO_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoSideEffectsToString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 315)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 315), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 315), UniquePtrObjectTestNoSideEffectsToStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestNoSideEffectsToStringTest>, UniquePtrObjectTestNoSideEffectsToStringTest>(TestFactoryImpl::<ObjectTestNoSideEffectsToStringTest>::new_object_test_no_side_effects_to_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoSideEffectsToString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 315)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 315), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 315), UniquePtrObjectTestNoSideEffectsToStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestNoSideEffectsToStringTest>(TestFactoryImpl::<ObjectTestNoSideEffectsToStringTest>::new_object_test_no_side_effects_to_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5731,7 +5620,7 @@ pub static OBJECT_TEST_NO_SIDE_EFFECTS_TO_STRING_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestNoSideEffectsToStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestNoSideEffectsToStringTestVtable {
         destroy: ObjectTestNoSideEffectsToStringTest::destroy,
         delete: |p0| unsafe {
@@ -5755,9 +5644,9 @@ impl ObjectTestNoSideEffectsToMaybeStringWithProxyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let target = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let target = DirectHandle::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
+            DirectHandle::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
                 this as *const TestWithIsolate,
             ))),
             AllocationType::Young,
@@ -5766,20 +5655,18 @@ impl ObjectTestNoSideEffectsToMaybeStringWithProxyTest {
         JSObject::add_property(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             target,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::constructor_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::constructor_string(
                 factory as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(factory as *mut FactoryBase<Factory>)),
             NONE,
         );
-        let proxy = DirectHandle::<JSProxy>::from_handle(Factory::new_js_proxy(
+        let proxy = DirectHandle::from_handle(Factory::new_js_proxy(
             factory,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(target),
-            DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object(
+            DirectHandle::from_direct_handle_js_object(target),
+            DirectHandle::from_handle_js_object(Factory::new_js_object(
                 factory,
-                DirectHandle::<JSFunction>::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
+                DirectHandle::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
                     this as *const TestWithIsolate,
                 ))),
                 AllocationType::Young,
@@ -5791,10 +5678,10 @@ impl ObjectTestNoSideEffectsToMaybeStringWithProxyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Object::no_side_effects_to_maybe_string(
                             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                            DirectHandle::<Object>::from_direct_handle_js_proxy(proxy)
+                            DirectHandle::from_direct_handle_js_proxy(proxy)
                         )
                         .is_null()
                     ),
@@ -5813,7 +5700,7 @@ impl ObjectTestNoSideEffectsToMaybeStringWithProxyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/object-unittest.cc"),
                         365,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5836,7 +5723,7 @@ pub static OBJECT_TEST_NO_SIDE_EFFECTS_TO_MAYBE_STRING_WITH_PROXY_TEST_TEST_INFO
 
 pub unsafe fn start_object_test_no_side_effects_to_maybe_string_with_proxy_test_test_info() {
     *OBJECT_TEST_NO_SIDE_EFFECTS_TO_MAYBE_STRING_WITH_PROXY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoSideEffectsToMaybeStringWithProxy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 353)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 353), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 353), UniquePtrObjectTestNoSideEffectsToMaybeStringWithProxyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestNoSideEffectsToMaybeStringWithProxyTest>, UniquePtrObjectTestNoSideEffectsToMaybeStringWithProxyTest>(TestFactoryImpl::<ObjectTestNoSideEffectsToMaybeStringWithProxyTest>::new_object_test_no_side_effects_to_maybe_string_with_proxy_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoSideEffectsToMaybeStringWithProxy".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 353)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 353), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 353), UniquePtrObjectTestNoSideEffectsToMaybeStringWithProxyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestNoSideEffectsToMaybeStringWithProxyTest>(TestFactoryImpl::<ObjectTestNoSideEffectsToMaybeStringWithProxyTest>::new_object_test_no_side_effects_to_maybe_string_with_proxy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5869,7 +5756,7 @@ pub static OBJECT_TEST_NO_SIDE_EFFECTS_TO_MAYBE_STRING_WITH_PROXY_TEST_VTABLE: r
     rt::VTable<ObjectTestNoSideEffectsToMaybeStringWithProxyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestNoSideEffectsToMaybeStringWithProxyTestVtable {
         destroy: ObjectTestNoSideEffectsToMaybeStringWithProxyTest::destroy,
         delete: |p0| unsafe {
@@ -5899,67 +5786,67 @@ impl ObjectTestEnumCacheTest {
         //          |
         //          +---> (cc)   shared DescriptorArray 2
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function O(a) { this.a = 1 };a = new O();b = new O();b.b = 2;c = new O();c.b = 2;c.c = 3;cc = new O();cc.b = 2;cc.cc = 4;".as_ptr());
-        let a = cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(Utils::open_direct_handle_data(
-            Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+        let a = cast::<JSObject, Object, _, DirectHandle<JSObject>>(Utils::open_direct_handle_data(Local::deref(
+            &MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
-            ))) as *const Data,
-        ));
-        let b = cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(Utils::open_direct_handle_data(
-            Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            )),
+        )
+            as *const Data));
+        let b = cast::<JSObject, Object, _, DirectHandle<JSObject>>(Utils::open_direct_handle_data(Local::deref(
+            &MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"b".as_ptr())),
-            ))) as *const Data,
-        ));
-        let c = cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(Utils::open_direct_handle_data(
-            Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"b".as_ptr())),
+            )),
+        )
+            as *const Data));
+        let c = cast::<JSObject, Object, _, DirectHandle<JSObject>>(Utils::open_direct_handle_data(Local::deref(
+            &MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"c".as_ptr())),
-            ))) as *const Data,
-        ));
-        let cc =
-            cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(Utils::open_direct_handle_data(
-                Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                    Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                        Local::<v8_context::Context>::arrow(&TestWithContext::context(this as *const TestWithContext)),
-                    )),
-                    TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        c"cc".as_ptr(),
-                    )),
-                ))) as *const Data,
-            ));
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"c".as_ptr())),
+            )),
+        )
+            as *const Data));
+        let cc = cast::<JSObject, Object, _, DirectHandle<JSObject>>(Utils::open_direct_handle_data(Local::deref(
+            &MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
+                TestWithContext::context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"cc".as_ptr())),
+            )),
+        )
+            as *const Data));
         // Check the transition tree.
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<DescriptorArray, DescriptorArray>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow()),
             Map::instance_descriptors(HeapObject::map(b.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"a->map()->instance_descriptors() == b->map()->instance_descriptors()");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<DescriptorArray, DescriptorArray>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             Map::instance_descriptors(HeapObject::map(b.arrow().arrow().arrow() as *const HeapObject).arrow()),
             Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"b->map()->instance_descriptors() == c->map()->instance_descriptors()");
-        let _cmp = cmp_ne_impl_tagged::<DescriptorArray>(
+        check_ne!(
             Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow()),
             Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"c->map()->instance_descriptors() != cc->map()->instance_descriptors()"
         );
-        rt::check!(_cmp, v8_fatal, c"c->map()->instance_descriptors() != cc->map()->instance_descriptors()");
-        let _cmp = cmp_ne_impl_tagged::<DescriptorArray>(
+        check_ne!(
             Map::instance_descriptors(HeapObject::map(b.arrow().arrow().arrow() as *const HeapObject).arrow()),
             Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow()),
+            c"b->map()->instance_descriptors() != cc->map()->instance_descriptors()"
         );
-        rt::check!(_cmp, v8_fatal, c"b->map()->instance_descriptors() != cc->map()->instance_descriptors()");
         // Check that the enum_length is unset.
         let _cmp = cmp_eq_impl_i32(
             Map::enum_length(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow()),
@@ -5982,7 +5869,7 @@ impl ObjectTestEnumCacheTest {
         );
         rt::check!(_cmp, v8_fatal, c"cc->map()->EnumLength() == kInvalidEnumCacheSentinel");
         // Check that the EnumCache is empty.
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -5990,7 +5877,7 @@ impl ObjectTestEnumCacheTest {
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
         );
         rt::check!(_cmp, v8_fatal, c"a->map()->instance_descriptors()->enum_cache() == *factory->empty_enum_cache()");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(b.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -5998,7 +5885,7 @@ impl ObjectTestEnumCacheTest {
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
         );
         rt::check!(_cmp, v8_fatal, c"b->map()->instance_descriptors()->enum_cache() == *factory->empty_enum_cache()");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6006,7 +5893,7 @@ impl ObjectTestEnumCacheTest {
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
         );
         rt::check!(_cmp, v8_fatal, c"c->map()->instance_descriptors()->enum_cache() == *factory->empty_enum_cache()");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6040,7 +5927,7 @@ impl ObjectTestEnumCacheTest {
             3,
             c"cc->map()->EnumLength() == 3"
         );
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6048,7 +5935,7 @@ impl ObjectTestEnumCacheTest {
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
         );
         rt::check!(_cmp, v8_fatal, c"a->map()->instance_descriptors()->enum_cache() == *factory->empty_enum_cache()");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(b.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6056,7 +5943,7 @@ impl ObjectTestEnumCacheTest {
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
         );
         rt::check!(_cmp, v8_fatal, c"b->map()->instance_descriptors()->enum_cache() == *factory->empty_enum_cache()");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6067,11 +5954,11 @@ impl ObjectTestEnumCacheTest {
         let enum_cache = DescriptorArray::enum_cache(
             Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow()).arrow(),
         );
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             enum_cache,
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
+            c"enum_cache != *factory->empty_enum_cache()"
         );
-        rt::check!(_cmp, v8_fatal, c"enum_cache != *factory->empty_enum_cache()");
         check_eq_2!(
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 EnumCache::keys(enum_cache.arrow()).arrow() as *const FixedArrayBase
@@ -6117,28 +6004,28 @@ impl ObjectTestEnumCacheTest {
         let enum_cache = DescriptorArray::enum_cache(
             Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow()).arrow(),
         );
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             enum_cache,
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
+            c"enum_cache != *factory->empty_enum_cache()"
         );
-        rt::check!(_cmp, v8_fatal, c"enum_cache != *factory->empty_enum_cache()");
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
-                    .arrow(),
+                    .arrow()
             ),
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
+            c"cc->map()->instance_descriptors()->enum_cache() != *factory->empty_enum_cache()"
         );
-        rt::check!(_cmp, v8_fatal, c"cc->map()->instance_descriptors()->enum_cache() != *factory->empty_enum_cache()");
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
-                    .arrow(),
+                    .arrow()
             ),
             enum_cache,
+            c"cc->map()->instance_descriptors()->enum_cache() != enum_cache"
         );
-        rt::check!(_cmp, v8_fatal, c"cc->map()->instance_descriptors()->enum_cache() != enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6146,7 +6033,7 @@ impl ObjectTestEnumCacheTest {
             enum_cache,
         );
         rt::check!(_cmp, v8_fatal, c"a->map()->instance_descriptors()->enum_cache() == enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(b.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6154,7 +6041,7 @@ impl ObjectTestEnumCacheTest {
             enum_cache,
         );
         rt::check!(_cmp, v8_fatal, c"b->map()->instance_descriptors()->enum_cache() == enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6178,18 +6065,18 @@ impl ObjectTestEnumCacheTest {
         );
         // Creating the EnumCache for {c} will create a new EnumCache on the shared
         // DescriptorArray.
-        let mut previous_enum_cache = DirectHandle::<EnumCache>::with_object(
+        let mut previous_enum_cache = DirectHandle::with_object(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
             ),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
-        let mut previous_keys = DirectHandle::<FixedArray>::with_object(
+        let mut previous_keys = DirectHandle::with_object(
             EnumCache::keys(previous_enum_cache.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
-        let mut previous_indices = DirectHandle::<FixedArray>::with_object(
+        let mut previous_indices = DirectHandle::with_object(
             EnumCache::indices(previous_enum_cache.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
@@ -6220,13 +6107,13 @@ impl ObjectTestEnumCacheTest {
         let enum_cache = DescriptorArray::enum_cache(
             Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow()).arrow(),
         );
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             enum_cache,
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
+            c"enum_cache != *factory->empty_enum_cache()"
         );
-        rt::check!(_cmp, v8_fatal, c"enum_cache != *factory->empty_enum_cache()");
         // The keys and indices caches are updated.
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(enum_cache, previous_enum_cache.deref());
+        let _cmp = cmp_eq_impl_tagged_tagged_2(enum_cache, previous_enum_cache.deref());
         rt::check!(_cmp, v8_fatal, c"enum_cache == *previous_enum_cache");
         let _cmp = cmp_ne_impl_fixed_array(EnumCache::keys(enum_cache.arrow()), previous_keys.deref());
         rt::check!(_cmp, v8_fatal, c"enum_cache->keys() != *previous_keys");
@@ -6262,31 +6149,31 @@ impl ObjectTestEnumCacheTest {
         );
         // The enum cache is shared on the descriptor array of maps {a}, {b} and
         // {c} only.
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
-                    .arrow(),
+                    .arrow()
             ),
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
+            c"cc->map()->instance_descriptors()->enum_cache() != *factory->empty_enum_cache()"
         );
-        rt::check!(_cmp, v8_fatal, c"cc->map()->instance_descriptors()->enum_cache() != *factory->empty_enum_cache()");
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
-                    .arrow(),
+                    .arrow()
             ),
             enum_cache,
+            c"cc->map()->instance_descriptors()->enum_cache() != enum_cache"
         );
-        rt::check!(_cmp, v8_fatal, c"cc->map()->instance_descriptors()->enum_cache() != enum_cache");
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
-                    .arrow(),
+                    .arrow()
             ),
             previous_enum_cache.deref(),
+            c"cc->map()->instance_descriptors()->enum_cache() != *previous_enum_cache"
         );
-        rt::check!(_cmp, v8_fatal, c"cc->map()->instance_descriptors()->enum_cache() != *previous_enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6294,7 +6181,7 @@ impl ObjectTestEnumCacheTest {
             enum_cache,
         );
         rt::check!(_cmp, v8_fatal, c"a->map()->instance_descriptors()->enum_cache() == enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(b.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6302,7 +6189,7 @@ impl ObjectTestEnumCacheTest {
             enum_cache,
         );
         rt::check!(_cmp, v8_fatal, c"b->map()->instance_descriptors()->enum_cache() == enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6312,18 +6199,18 @@ impl ObjectTestEnumCacheTest {
         rt::check!(_cmp, v8_fatal, c"c->map()->instance_descriptors()->enum_cache() == enum_cache");
         // {b} can reuse the existing EnumCache, hence we only need to set the correct
         // enum_length on the map without modifying the cache itself.
-        previous_enum_cache = direct_handle_tagged::<Tagged<EnumCache>, EnumCache>(
+        previous_enum_cache = direct_handle_tagged::<EnumCache, Tagged<EnumCache>>(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
             ),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
-        previous_keys = direct_handle_tagged::<Tagged<FixedArray>, FixedArray>(
+        previous_keys = direct_handle_tagged::<FixedArray, Tagged<FixedArray>>(
             EnumCache::keys(previous_enum_cache.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
-        previous_indices = direct_handle_tagged::<Tagged<FixedArray>, FixedArray>(
+        previous_indices = direct_handle_tagged::<FixedArray, Tagged<FixedArray>>(
             EnumCache::indices(previous_enum_cache.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
@@ -6354,23 +6241,17 @@ impl ObjectTestEnumCacheTest {
         let enum_cache = DescriptorArray::enum_cache(
             Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow()).arrow(),
         );
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             enum_cache,
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
+            c"enum_cache != *factory->empty_enum_cache()"
         );
-        rt::check!(_cmp, v8_fatal, c"enum_cache != *factory->empty_enum_cache()");
         // The keys and indices caches are not updated.
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(enum_cache, previous_enum_cache.deref());
+        let _cmp = cmp_eq_impl_tagged_tagged_2(enum_cache, previous_enum_cache.deref());
         rt::check!(_cmp, v8_fatal, c"enum_cache == *previous_enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged::<FixedArray, FixedArray>(
-            EnumCache::keys(enum_cache.arrow()),
-            previous_keys.deref(),
-        );
+        let _cmp = cmp_eq_impl_tagged_tagged(EnumCache::keys(enum_cache.arrow()), previous_keys.deref());
         rt::check!(_cmp, v8_fatal, c"enum_cache->keys() == *previous_keys");
-        let _cmp = cmp_eq_impl_tagged_tagged::<FixedArray, FixedArray>(
-            EnumCache::indices(enum_cache.arrow()),
-            previous_indices.deref(),
-        );
+        let _cmp = cmp_eq_impl_tagged_tagged(EnumCache::indices(enum_cache.arrow()), previous_indices.deref());
         rt::check!(_cmp, v8_fatal, c"enum_cache->indices() == *previous_indices");
         check_eq_2!(
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
@@ -6388,31 +6269,31 @@ impl ObjectTestEnumCacheTest {
         );
         // The enum cache is shared on the descriptor array of maps {a}, {b} and
         // {c} only.
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
-                    .arrow(),
+                    .arrow()
             ),
             FactoryBase::<Factory>::empty_enum_cache(factory as *mut FactoryBase<Factory>).deref(),
+            c"cc->map()->instance_descriptors()->enum_cache() != *factory->empty_enum_cache()"
         );
-        rt::check!(_cmp, v8_fatal, c"cc->map()->instance_descriptors()->enum_cache() != *factory->empty_enum_cache()");
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
-                    .arrow(),
+                    .arrow()
             ),
             enum_cache,
+            c"cc->map()->instance_descriptors()->enum_cache() != enum_cache"
         );
-        rt::check!(_cmp, v8_fatal, c"cc->map()->instance_descriptors()->enum_cache() != enum_cache");
-        let _cmp = cmp_ne_impl_tagged::<EnumCache>(
+        check_ne!(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(cc.arrow().arrow().arrow() as *const HeapObject).arrow())
-                    .arrow(),
+                    .arrow()
             ),
             previous_enum_cache.deref(),
+            c"cc->map()->instance_descriptors()->enum_cache() != *previous_enum_cache"
         );
-        rt::check!(_cmp, v8_fatal, c"cc->map()->instance_descriptors()->enum_cache() != *previous_enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6420,7 +6301,7 @@ impl ObjectTestEnumCacheTest {
             enum_cache,
         );
         rt::check!(_cmp, v8_fatal, c"a->map()->instance_descriptors()->enum_cache() == enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(b.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6428,7 +6309,7 @@ impl ObjectTestEnumCacheTest {
             enum_cache,
         );
         rt::check!(_cmp, v8_fatal, c"b->map()->instance_descriptors()->enum_cache() == enum_cache");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<EnumCache, EnumCache>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(HeapObject::map(c.arrow().arrow().arrow() as *const HeapObject).arrow())
                     .arrow(),
@@ -6444,12 +6325,12 @@ pub static OBJECT_TEST_ENUM_CACHE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_object_test_enum_cache_test_test_info() {
     *OBJECT_TEST_ENUM_CACHE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EnumCache".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6467,12 +6348,10 @@ pub unsafe fn start_object_test_enum_cache_test_test_info() {
                 368,
             ),
             UniquePtrObjectTestEnumCacheTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestEnumCacheTest>,
-                    UniquePtrObjectTestEnumCacheTest,
-                >(
-                    TestFactoryImpl::<ObjectTestEnumCacheTest>::new_object_test_enum_cache_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestEnumCacheTest>(TestFactoryImpl::<
+                    ObjectTestEnumCacheTest,
+                >::new_object_test_enum_cache_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -6506,7 +6385,7 @@ pub struct ObjectTestEnumCacheTestVtable {
 pub static OBJECT_TEST_ENUM_CACHE_TEST_VTABLE: rt::Const<(rt::VTable<ObjectTestEnumCacheTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectTestEnumCacheTestVtable {
             destroy: ObjectTestEnumCacheTest::destroy,
             delete: |p0| unsafe {
@@ -6529,7 +6408,7 @@ pub struct ObjectTestObjectMethodsThatTruncateMinusZeroTest {
 impl ObjectTestObjectMethodsThatTruncateMinusZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let minus_zero = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        let minus_zero = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -1.0 * 0.0,
         ));
@@ -6539,17 +6418,17 @@ impl ObjectTestObjectMethodsThatTruncateMinusZeroTest {
                 .to_handle_checked(),
         );
         check!(is_zero(result.deref_object()), c"IsZero(*result)");
-        result = DirectHandle::<Object>::from_handle(
+        result = DirectHandle::from_handle(
             Object::to_length(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Object>::from_handle(minus_zero),
+                DirectHandle::from_handle(minus_zero),
             )
             .to_handle_checked(),
         );
         check!(is_zero(result.deref_object()), c"IsZero(*result)");
         // Choose an error message template, doesn't matter which.
-        result = DirectHandle::<Object>::from_handle(
-            Object::to_index_handle(
+        result = DirectHandle::from_handle(
+            Object::to_index::<_, MaybeHandle<Object>, MaybeHandle<Number>>(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 minus_zero,
                 MessageTemplate::InvalidAtomicAccessIndex,
@@ -6565,7 +6444,7 @@ pub static OBJECT_TEST_OBJECT_METHODS_THAT_TRUNCATE_MINUS_ZERO_TEST_TEST_INFO: r
 
 pub unsafe fn start_object_test_object_methods_that_truncate_minus_zero_test_test_info() {
     *OBJECT_TEST_OBJECT_METHODS_THAT_TRUNCATE_MINUS_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectMethodsThatTruncateMinusZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 546)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 546), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 546), UniquePtrObjectTestObjectMethodsThatTruncateMinusZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestObjectMethodsThatTruncateMinusZeroTest>, UniquePtrObjectTestObjectMethodsThatTruncateMinusZeroTest>(TestFactoryImpl::<ObjectTestObjectMethodsThatTruncateMinusZeroTest>::new_object_test_object_methods_that_truncate_minus_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectMethodsThatTruncateMinusZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 546)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 546), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 546), UniquePtrObjectTestObjectMethodsThatTruncateMinusZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestObjectMethodsThatTruncateMinusZeroTest>(TestFactoryImpl::<ObjectTestObjectMethodsThatTruncateMinusZeroTest>::new_object_test_object_methods_that_truncate_minus_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6597,7 +6476,7 @@ pub static OBJECT_TEST_OBJECT_METHODS_THAT_TRUNCATE_MINUS_ZERO_TEST_VTABLE: rt::
     rt::VTable<ObjectTestObjectMethodsThatTruncateMinusZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestObjectMethodsThatTruncateMinusZeroTestVtable {
         destroy: ObjectTestObjectMethodsThatTruncateMinusZeroTest::destroy,
         delete: |p0| unsafe {
@@ -6630,7 +6509,7 @@ impl ObjectTestToUint32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_smi_object(pos_res.deref_2().base)),
+                    assertion_result: AssertionResult::from_bool_2(is_smi_object(pos_res.deref_2().base)),
                     expected_result: true
                 }
             );
@@ -6646,7 +6525,7 @@ impl ObjectTestToUint32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/object-unittest.cc"),
                         572,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6663,7 +6542,7 @@ impl ObjectTestToUint32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"42.0".as_ptr(),
                 c"Object::NumberValue(*pos_res)".as_ptr(),
@@ -6696,7 +6575,7 @@ impl ObjectTestToUint32Test {
             .to_handle_checked();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"4294967259.0".as_ptr(),
                 c"Object::NumberValue(*neg_res)".as_ptr(),
@@ -6721,17 +6600,16 @@ impl ObjectTestToUint32Test {
                 }
             }
         }
-        let neg_str =
-            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                factory as *mut FactoryBase<Factory>,
-                c"-37".as_ptr(),
-                AllocationType::Young,
-            ));
+        let neg_str = DirectHandle::<Object>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
+            factory as *mut FactoryBase<Factory>,
+            c"-37".as_ptr(),
+            AllocationType::Young,
+        ));
         let str_res = Object::to_uint32_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), neg_str)
             .to_handle_checked();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"4294967259.0".as_ptr(),
                 c"Object::NumberValue(*str_res)".as_ptr(),
@@ -6764,12 +6642,12 @@ pub static OBJECT_TEST_TO_UINT32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 pub unsafe fn start_object_test_to_uint32_test_test_info() {
     *OBJECT_TEST_TO_UINT32_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ToUint32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6787,11 +6665,10 @@ pub unsafe fn start_object_test_to_uint32_test_test_info() {
                 566,
             ),
             UniquePtrObjectTestToUint32Test::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<ObjectTestToUint32Test>, UniquePtrObjectTestToUint32Test>(
-                        TestFactoryImpl::<ObjectTestToUint32Test>::new_object_test_to_uint32_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestToUint32Test>(TestFactoryImpl::<
+                    ObjectTestToUint32Test,
+                >::new_object_test_to_uint32_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -6825,7 +6702,7 @@ pub struct ObjectTestToUint32TestVtable {
 pub static OBJECT_TEST_TO_UINT32_TEST_VTABLE: rt::Const<(rt::VTable<ObjectTestToUint32TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectTestToUint32TestVtable {
             destroy: ObjectTestToUint32Test::destroy,
             delete: |p0| unsafe {
@@ -6867,12 +6744,12 @@ pub static OBJECT_TEST_IS_ARROW_FUNCTION_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_object_test_is_arrow_function_test_test_info() {
     *OBJECT_TEST_IS_ARROW_FUNCTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsArrowFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6890,10 +6767,7 @@ pub unsafe fn start_object_test_is_arrow_function_test_test_info() {
                 604,
             ),
             UniquePtrObjectTestIsArrowFunctionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsArrowFunctionTest>,
-                    UniquePtrObjectTestIsArrowFunctionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsArrowFunctionTest>(
                     TestFactoryImpl::<ObjectTestIsArrowFunctionTest>::new_object_test_is_arrow_function_test(),
                 ))
                 .0,
@@ -6929,7 +6803,7 @@ pub struct ObjectTestIsArrowFunctionTestVtable {
 pub static OBJECT_TEST_IS_ARROW_FUNCTION_TEST_VTABLE: rt::Const<(rt::VTable<ObjectTestIsArrowFunctionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectTestIsArrowFunctionTestVtable {
             destroy: ObjectTestIsArrowFunctionTest::destroy,
             delete: |p0| unsafe {
@@ -6973,7 +6847,7 @@ pub static OBJECT_TEST_IS_ASYNC_GENERATOR_FUNCTION_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_object_test_is_async_generator_function_test_test_info() {
     *OBJECT_TEST_IS_ASYNC_GENERATOR_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsAsyncGeneratorFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 616)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 616), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 616), UniquePtrObjectTestIsAsyncGeneratorFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestIsAsyncGeneratorFunctionTest>, UniquePtrObjectTestIsAsyncGeneratorFunctionTest>(TestFactoryImpl::<ObjectTestIsAsyncGeneratorFunctionTest>::new_object_test_is_async_generator_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsAsyncGeneratorFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 616)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 616), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 616), UniquePtrObjectTestIsAsyncGeneratorFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsAsyncGeneratorFunctionTest>(TestFactoryImpl::<ObjectTestIsAsyncGeneratorFunctionTest>::new_object_test_is_async_generator_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7005,7 +6879,7 @@ pub static OBJECT_TEST_IS_ASYNC_GENERATOR_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestIsAsyncGeneratorFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestIsAsyncGeneratorFunctionTestVtable {
         destroy: ObjectTestIsAsyncGeneratorFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -7052,12 +6926,12 @@ pub static OBJECT_TEST_IS_GENERATOR_FUNCTION_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_object_test_is_generator_function_test_test_info() {
     *OBJECT_TEST_IS_GENERATOR_FUNCTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsGeneratorFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7075,10 +6949,7 @@ pub unsafe fn start_object_test_is_generator_function_test_test_info() {
                 631,
             ),
             UniquePtrObjectTestIsGeneratorFunctionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsGeneratorFunctionTest>,
-                    UniquePtrObjectTestIsGeneratorFunctionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsGeneratorFunctionTest>(
                     TestFactoryImpl::<ObjectTestIsGeneratorFunctionTest>::new_object_test_is_generator_function_test(),
                 ))
                 .0,
@@ -7115,7 +6986,7 @@ pub static OBJECT_TEST_IS_GENERATOR_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestIsGeneratorFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestIsGeneratorFunctionTestVtable {
         destroy: ObjectTestIsGeneratorFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -7163,12 +7034,12 @@ pub static OBJECT_TEST_IS_ASYNC_FUNCTION_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_object_test_is_async_function_test_test_info() {
     *OBJECT_TEST_IS_ASYNC_FUNCTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsAsyncFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7186,10 +7057,7 @@ pub unsafe fn start_object_test_is_async_function_test_test_info() {
                 647,
             ),
             UniquePtrObjectTestIsAsyncFunctionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsAsyncFunctionTest>,
-                    UniquePtrObjectTestIsAsyncFunctionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsAsyncFunctionTest>(
                     TestFactoryImpl::<ObjectTestIsAsyncFunctionTest>::new_object_test_is_async_function_test(),
                 ))
                 .0,
@@ -7225,7 +7093,7 @@ pub struct ObjectTestIsAsyncFunctionTestVtable {
 pub static OBJECT_TEST_IS_ASYNC_FUNCTION_TEST_VTABLE: rt::Const<(rt::VTable<ObjectTestIsAsyncFunctionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectTestIsAsyncFunctionTestVtable {
             destroy: ObjectTestIsAsyncFunctionTest::destroy,
             delete: |p0| unsafe {
@@ -7278,12 +7146,12 @@ pub static OBJECT_TEST_IS_CONCISE_METHOD_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_object_test_is_concise_method_test_test_info() {
     *OBJECT_TEST_IS_CONCISE_METHOD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsConciseMethod".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7301,10 +7169,7 @@ pub unsafe fn start_object_test_is_concise_method_test_test_info() {
                 668,
             ),
             UniquePtrObjectTestIsConciseMethodTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsConciseMethodTest>,
-                    UniquePtrObjectTestIsConciseMethodTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsConciseMethodTest>(
                     TestFactoryImpl::<ObjectTestIsConciseMethodTest>::new_object_test_is_concise_method_test(),
                 ))
                 .0,
@@ -7340,7 +7205,7 @@ pub struct ObjectTestIsConciseMethodTestVtable {
 pub static OBJECT_TEST_IS_CONCISE_METHOD_TEST_VTABLE: rt::Const<(rt::VTable<ObjectTestIsConciseMethodTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectTestIsConciseMethodTestVtable {
             destroy: ObjectTestIsConciseMethodTest::destroy,
             delete: |p0| unsafe {
@@ -7385,12 +7250,12 @@ pub static OBJECT_TEST_IS_ACCESSOR_FUNCTION_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_object_test_is_accessor_function_test_test_info() {
     *OBJECT_TEST_IS_ACCESSOR_FUNCTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsAccessorFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7408,10 +7273,7 @@ pub unsafe fn start_object_test_is_accessor_function_test_test_info() {
                 681,
             ),
             UniquePtrObjectTestIsAccessorFunctionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsAccessorFunctionTest>,
-                    UniquePtrObjectTestIsAccessorFunctionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsAccessorFunctionTest>(
                     TestFactoryImpl::<ObjectTestIsAccessorFunctionTest>::new_object_test_is_accessor_function_test(),
                 ))
                 .0,
@@ -7448,7 +7310,7 @@ pub static OBJECT_TEST_IS_ACCESSOR_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestIsAccessorFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestIsAccessorFunctionTestVtable {
         destroy: ObjectTestIsAccessorFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -7490,12 +7352,12 @@ pub static OBJECT_TEST_IS_DEFAULT_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_object_test_is_default_constructor_test_test_info() {
     *OBJECT_TEST_IS_DEFAULT_CONSTRUCTOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsDefaultConstructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7513,10 +7375,7 @@ pub unsafe fn start_object_test_is_default_constructor_test_test_info() {
                 692,
             ),
             UniquePtrObjectTestIsDefaultConstructorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsDefaultConstructorTest>,
-                    UniquePtrObjectTestIsDefaultConstructorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsDefaultConstructorTest>(
                     TestFactoryImpl::<ObjectTestIsDefaultConstructorTest>::new_object_test_is_default_constructor_test(
                     ),
                 ))
@@ -7554,7 +7413,7 @@ pub static OBJECT_TEST_IS_DEFAULT_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestIsDefaultConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestIsDefaultConstructorTestVtable {
         destroy: ObjectTestIsDefaultConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -7596,12 +7455,12 @@ pub static OBJECT_TEST_IS_BASE_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_object_test_is_base_constructor_test_test_info() {
     *OBJECT_TEST_IS_BASE_CONSTRUCTOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsBaseConstructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7619,10 +7478,7 @@ pub unsafe fn start_object_test_is_base_constructor_test_test_info() {
                 703,
             ),
             UniquePtrObjectTestIsBaseConstructorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsBaseConstructorTest>,
-                    UniquePtrObjectTestIsBaseConstructorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsBaseConstructorTest>(
                     TestFactoryImpl::<ObjectTestIsBaseConstructorTest>::new_object_test_is_base_constructor_test(),
                 ))
                 .0,
@@ -7659,7 +7515,7 @@ pub static OBJECT_TEST_IS_BASE_CONSTRUCTOR_TEST_VTABLE: rt::Const<
     (rt::VTable<ObjectTestIsBaseConstructorTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestIsBaseConstructorTestVtable {
         destroy: ObjectTestIsBaseConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -7701,12 +7557,12 @@ pub static OBJECT_TEST_IS_DERIVED_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_object_test_is_derived_constructor_test_test_info() {
     *OBJECT_TEST_IS_DERIVED_CONSTRUCTOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsDerivedConstructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7724,10 +7580,7 @@ pub unsafe fn start_object_test_is_derived_constructor_test_test_info() {
                 714,
             ),
             UniquePtrObjectTestIsDerivedConstructorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsDerivedConstructorTest>,
-                    UniquePtrObjectTestIsDerivedConstructorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsDerivedConstructorTest>(
                     TestFactoryImpl::<ObjectTestIsDerivedConstructorTest>::new_object_test_is_derived_constructor_test(
                     ),
                 ))
@@ -7765,7 +7618,7 @@ pub static OBJECT_TEST_IS_DERIVED_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestIsDerivedConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestIsDerivedConstructorTestVtable {
         destroy: ObjectTestIsDerivedConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -7810,12 +7663,12 @@ pub static OBJECT_TEST_IS_CLASS_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_object_test_is_class_constructor_test_test_info() {
     *OBJECT_TEST_IS_CLASS_CONSTRUCTOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsClassConstructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7833,10 +7686,7 @@ pub unsafe fn start_object_test_is_class_constructor_test_test_info() {
                 727,
             ),
             UniquePtrObjectTestIsClassConstructorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsClassConstructorTest>,
-                    UniquePtrObjectTestIsClassConstructorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsClassConstructorTest>(
                     TestFactoryImpl::<ObjectTestIsClassConstructorTest>::new_object_test_is_class_constructor_test(),
                 ))
                 .0,
@@ -7873,7 +7723,7 @@ pub static OBJECT_TEST_IS_CLASS_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestIsClassConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestIsClassConstructorTestVtable {
         destroy: ObjectTestIsClassConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -7935,12 +7785,12 @@ pub static OBJECT_TEST_IS_CONSTRUCTABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_object_test_is_constructable_test_test_info() {
     *OBJECT_TEST_IS_CONSTRUCTABLE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsConstructable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7958,10 +7808,7 @@ pub unsafe fn start_object_test_is_constructable_test_test_info() {
                 757,
             ),
             UniquePtrObjectTestIsConstructableTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestIsConstructableTest>,
-                    UniquePtrObjectTestIsConstructableTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsConstructableTest>(
                     TestFactoryImpl::<ObjectTestIsConstructableTest>::new_object_test_is_constructable_test(),
                 ))
                 .0,
@@ -7997,7 +7844,7 @@ pub struct ObjectTestIsConstructableTestVtable {
 pub static OBJECT_TEST_IS_CONSTRUCTABLE_TEST_VTABLE: rt::Const<(rt::VTable<ObjectTestIsConstructableTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectTestIsConstructableTestVtable {
             destroy: ObjectTestIsConstructableTest::destroy,
             delete: |p0| unsafe {
@@ -8042,7 +7889,7 @@ pub static OBJECT_TEST_IS_FUNCTION_WITHOUT_PROTOTYPE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_object_test_is_function_without_prototype_test_test_info() {
     *OBJECT_TEST_IS_FUNCTION_WITHOUT_PROTOTYPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsFunctionWithoutPrototype".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 763)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 763), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 763), UniquePtrObjectTestIsFunctionWithoutPrototypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestIsFunctionWithoutPrototypeTest>, UniquePtrObjectTestIsFunctionWithoutPrototypeTest>(TestFactoryImpl::<ObjectTestIsFunctionWithoutPrototypeTest>::new_object_test_is_function_without_prototype_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsFunctionWithoutPrototype".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 763)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 763), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 763), UniquePtrObjectTestIsFunctionWithoutPrototypeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestIsFunctionWithoutPrototypeTest>(TestFactoryImpl::<ObjectTestIsFunctionWithoutPrototypeTest>::new_object_test_is_function_without_prototype_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8074,7 +7921,7 @@ pub static OBJECT_TEST_IS_FUNCTION_WITHOUT_PROTOTYPE_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestIsFunctionWithoutPrototypeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestIsFunctionWithoutPrototypeTestVtable {
         destroy: ObjectTestIsFunctionWithoutPrototypeTest::destroy,
         delete: |p0| unsafe {
@@ -8098,7 +7945,7 @@ impl ObjectTestConstructorInstanceTypesTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope =
             rt::scoped(v8_local_handle::HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(TestWithIsolate::i_isolate(
+        let context = DirectHandle::from_handle(Isolate::native_context(TestWithIsolate::i_isolate(
             this as *const TestWithIsolate,
         )));
         for i in 0..ContextField::NATIVE_CONTEXT_SLOTS as i32 {
@@ -8107,70 +7954,69 @@ impl ObjectTestConstructorInstanceTypesTest {
                 continue;
             }
             let instance_type = Map::instance_type(
-                HeapObject::map(
-                    cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(value).arrow() as *const HeapObject
-                )
-                .arrow(),
+                HeapObject::map(cast::<JSFunction, Object, _, Tagged<JSFunction>>(value).arrow() as *const HeapObject)
+                    .arrow(),
             );
             match ContextField::try_from_raw(i as u32) {
                 Some(ContextField::ARRAY_FUNCTION_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::JS_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::JS_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == JS_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::REGEXP_FUNCTION_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == JS_REG_EXP_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::PROMISE_FUNCTION_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::JS_PROMISE_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::JS_PROMISE_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == JS_PROMISE_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::UINT8_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::INT8_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::UINT16_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::INT16_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::UINT32_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::INT32_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::BIGUINT64_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::BIGINT64_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::UINT8_CLAMPED_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp =
+                        cmp_eq_impl_11(instance_type, instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::FLOAT32_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::FLOAT64_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 Some(ContextField::FLOAT16_ARRAY_FUN_INDEX) => {
-                    let _cmp = cmp_eq_impl_7(instance_type, instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                    let _cmp = cmp_eq_impl_11(instance_type, instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, v8_fatal, c"instance_type == FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 _ => {
@@ -8189,7 +8035,7 @@ pub static OBJECT_TEST_CONSTRUCTOR_INSTANCE_TYPES_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_object_test_constructor_instance_types_test_test_info() {
     *OBJECT_TEST_CONSTRUCTOR_INSTANCE_TYPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructorInstanceTypes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 767)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 767), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 767), UniquePtrObjectTestConstructorInstanceTypesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestConstructorInstanceTypesTest>, UniquePtrObjectTestConstructorInstanceTypesTest>(TestFactoryImpl::<ObjectTestConstructorInstanceTypesTest>::new_object_test_constructor_instance_types_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructorInstanceTypes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 767)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 767), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 767), UniquePtrObjectTestConstructorInstanceTypesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestConstructorInstanceTypesTest>(TestFactoryImpl::<ObjectTestConstructorInstanceTypesTest>::new_object_test_constructor_instance_types_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8221,7 +8067,7 @@ pub static OBJECT_TEST_CONSTRUCTOR_INSTANCE_TYPES_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestConstructorInstanceTypesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestConstructorInstanceTypesTestVtable {
         destroy: ObjectTestConstructorInstanceTypesTest::destroy,
         delete: |p0| unsafe {
@@ -8247,15 +8093,15 @@ impl ObjectTestAddDataPropertyNameCollisionTest {
         let _scope =
             rt::scoped(v8_local_handle::HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let object = DirectHandle::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
+            DirectHandle::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
                 this as *const TestWithIsolate,
             ))),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let key = DirectHandle::<String>::from_handle(Factory::new_string_from_static_chars::<11>(
+        let key = DirectHandle::from_handle(Factory::new_string_from_static_chars(
             factory,
             rt::literal(b"key_string\0"),
             AllocationType::Young,
@@ -8264,7 +8110,7 @@ impl ObjectTestAddDataPropertyNameCollisionTest {
             TaggedObject::from_tagged_impl(Smi::from_int(0).base),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
-        let value2 = DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let value2 = DirectHandle::<Object>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"corrupt".as_ptr(),
             AllocationType::Young,
@@ -8288,11 +8134,11 @@ impl ObjectTestAddDataPropertyNameCollisionTest {
                     LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
                 )
             );
-            check!(Object::add_data_property(inner_it, value1, NONE, just::<ShouldThrow>(ShouldThrow::ThrowOnError), StoreOrigin::Named, EnforceDefineSemantics::Set).is_just(), c"Object::AddDataProperty(&inner_it, value1, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
+            check!(Object::add_data_property(inner_it, value1, NONE, just(ShouldThrow::ThrowOnError), StoreOrigin::Named, EnforceDefineSemantics::Set).is_just(), c"Object::AddDataProperty(&inner_it, value1, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(c"Object::AddDataProperty(&outer_it, value2, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()".as_ptr(), {
@@ -8305,7 +8151,7 @@ impl ObjectTestAddDataPropertyNameCollisionTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -8323,7 +8169,7 @@ impl ObjectTestAddDataPropertyNameCollisionTest {
                                     outer_it,
                                     value2,
                                     NONE,
-                                    just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                                    just(ShouldThrow::ThrowOnError),
                                     StoreOrigin::Named,
                                     EnforceDefineSemantics::Set,
                                 )
@@ -8362,7 +8208,7 @@ pub static OBJECT_TEST_ADD_DATA_PROPERTY_NAME_COLLISION_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_object_test_add_data_property_name_collision_test_test_info() {
     *OBJECT_TEST_ADD_DATA_PROPERTY_NAME_COLLISION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddDataPropertyNameCollision".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 805), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 805), UniquePtrObjectTestAddDataPropertyNameCollisionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestAddDataPropertyNameCollisionTest>, UniquePtrObjectTestAddDataPropertyNameCollisionTest>(TestFactoryImpl::<ObjectTestAddDataPropertyNameCollisionTest>::new_object_test_add_data_property_name_collision_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddDataPropertyNameCollision".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 805), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 805), UniquePtrObjectTestAddDataPropertyNameCollisionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestAddDataPropertyNameCollisionTest>(TestFactoryImpl::<ObjectTestAddDataPropertyNameCollisionTest>::new_object_test_add_data_property_name_collision_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8394,7 +8240,7 @@ pub static OBJECT_TEST_ADD_DATA_PROPERTY_NAME_COLLISION_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectTestAddDataPropertyNameCollisionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestAddDataPropertyNameCollisionTestVtable {
         destroy: ObjectTestAddDataPropertyNameCollisionTest::destroy,
         delete: |p0| unsafe {
@@ -8425,34 +8271,24 @@ impl ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest {
             this as *mut TestWithIsolate,
             c"a = {'regular_prop':5};b = {'regular_prop':5};".as_ptr(),
         );
-        let a = DirectHandle::<JSObject>::from_handle(cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
-            Utils::open_handle_data(Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(
-                &mut v8_object::Object::get(
-                    Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                        Local::<v8_context::Context>::arrow(&TestWithContext::context(this as *const TestWithContext)),
-                    )),
-                    TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        c"a".as_ptr(),
-                    )),
-                ),
-            )) as *const Data),
-        ));
-        let b = DirectHandle::<JSObject>::from_handle(cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
-            Utils::open_handle_data(Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(
-                &mut v8_object::Object::get(
-                    Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                        Local::<v8_context::Context>::arrow(&TestWithContext::context(this as *const TestWithContext)),
-                    )),
-                    TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        c"b".as_ptr(),
-                    )),
-                ),
-            )) as *const Data),
-        ));
+        let a = DirectHandle::from_handle(cast::<JSObject, Object, _, Handle<JSObject>>(Utils::open_handle_data(
+            Local::deref(&MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
+                TestWithContext::context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            ))) as *const Data,
+        )));
+        let b = DirectHandle::from_handle(cast::<JSObject, Object, _, Handle<JSObject>>(Utils::open_handle_data(
+            Local::deref(&MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
+                TestWithContext::context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"b".as_ptr())),
+            ))) as *const Data,
+        )));
         check!(
             HeapObject::map(a.arrow().arrow().arrow() as *const HeapObject).base.base.eq(HeapObject::map(
                 b.arrow().arrow().arrow() as *const HeapObject
@@ -8461,12 +8297,12 @@ impl ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest {
             .base),
             c"a->map() == b->map()"
         );
-        let key = DirectHandle::<String>::from_handle(Factory::new_string_from_static_chars::<15>(
+        let key = DirectHandle::from_handle(Factory::new_string_from_static_chars(
             factory,
             rt::literal(b"corrupted_prop\0"),
             AllocationType::Young,
         ));
-        let value = DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let value = DirectHandle::<Object>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"corrupt".as_ptr(),
             AllocationType::Young,
@@ -8488,7 +8324,7 @@ impl ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest {
         );
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(c"Object::AddDataProperty(&it, value, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()".as_ptr(), {
@@ -8501,7 +8337,7 @@ impl ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -8519,7 +8355,7 @@ impl ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest {
                                     it,
                                     value,
                                     NONE,
-                                    just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                                    just(ShouldThrow::ThrowOnError),
                                     StoreOrigin::Named,
                                     EnforceDefineSemantics::Set,
                                 )
@@ -8559,7 +8395,7 @@ pub static OBJECT_TEST_ADD_DATA_PROPERTY_NAME_COLLISION_DEPRECATED_MAP_TEST_TEST
 
 pub unsafe fn start_object_test_add_data_property_name_collision_deprecated_map_test_test_info() {
     *OBJECT_TEST_ADD_DATA_PROPERTY_NAME_COLLISION_DEPRECATED_MAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddDataPropertyNameCollisionDeprecatedMap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 835)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 835), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 835), UniquePtrObjectTestAddDataPropertyNameCollisionDeprecatedMapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest>, UniquePtrObjectTestAddDataPropertyNameCollisionDeprecatedMapTest>(TestFactoryImpl::<ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest>::new_object_test_add_data_property_name_collision_deprecated_map_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddDataPropertyNameCollisionDeprecatedMap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 835)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 835), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 835), UniquePtrObjectTestAddDataPropertyNameCollisionDeprecatedMapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestAddDataPropertyNameCollisionDeprecatedMapTest>(TestFactoryImpl::<ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest>::new_object_test_add_data_property_name_collision_deprecated_map_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8593,7 +8429,7 @@ pub static OBJECT_TEST_ADD_DATA_PROPERTY_NAME_COLLISION_DEPRECATED_MAP_TEST_VTAB
     rt::VTable<ObjectTestAddDataPropertyNameCollisionDeprecatedMapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestAddDataPropertyNameCollisionDeprecatedMapTestVtable {
         destroy: ObjectTestAddDataPropertyNameCollisionDeprecatedMapTest::destroy,
         delete: |p0| unsafe {
@@ -8608,7 +8444,7 @@ pub static OBJECT_TEST_ADD_DATA_PROPERTY_NAME_COLLISION_DEPRECATED_MAP_TEST_VTAB
 },));
 
 pub unsafe fn v8_str(isolate: *mut Isolate, str_: *const i8) -> DirectHandle<String> {
-    DirectHandle::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         str_,
         AllocationType::Young,
@@ -8636,8 +8472,8 @@ impl ObjectTestLookupIteratorWithStringLookupStartObjectTest {
                 LookupIterator::construct(
                     t,
                     ii,
-                    DirectHandle::<JSAny>::from_direct_handle(str_),
-                    DirectHandle::<Name>::from_direct_handle(v8_str(ii, c"abc".as_ptr())),
+                    DirectHandle::from_direct_handle(str_),
+                    DirectHandle::from_direct_handle(v8_str(ii, c"abc".as_ptr())),
                     LookupIteratorConfiguration::DEFAULT,
                 );
                 !!LookupIterator::is_found(t)
@@ -8651,8 +8487,8 @@ impl ObjectTestLookupIteratorWithStringLookupStartObjectTest {
                 LookupIterator::construct(
                     t,
                     ii,
-                    DirectHandle::<JSAny>::from_direct_handle(str_),
-                    DirectHandle::<Name>::from_direct_handle(v8_str(ii, c"-10".as_ptr())),
+                    DirectHandle::from_direct_handle(str_),
+                    DirectHandle::from_direct_handle(v8_str(ii, c"-10".as_ptr())),
                     LookupIteratorConfiguration::DEFAULT,
                 );
                 !!LookupIterator::is_found(t)
@@ -8677,8 +8513,8 @@ impl ObjectTestLookupIteratorWithStringLookupStartObjectTest {
                 c"9 == Smi::ToInt(*Object::GetProperty(&it).ToHandleChecked())"
             );
             // Try to set property using both throwing and non-throwing modes.
-            check_eq_4!(false, Maybe::<bool>::from_just_move(&mut Object::set_property(it, DirectHandle::<Object>::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::DontThrow))), c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
-            check!(Object::set_property(it, DirectHandle::<Object>::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::ThrowOnError)).is_nothing(), c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
+            check_eq_4!(false, Maybe::from_just_move(&mut Object::set_property(it, DirectHandle::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just(ShouldThrow::DontThrow))), c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
+            check!(Object::set_property(it, DirectHandle::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just(ShouldThrow::ThrowOnError)).is_nothing(), c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
             Isolate::clear_exception(ii);
         }
         {
@@ -8697,8 +8533,8 @@ impl ObjectTestLookupIteratorWithStringLookupStartObjectTest {
                 c"IsUndefined(*Object::GetProperty(&it).ToHandleChecked())"
             );
             // Try to set property using both throwing and non-throwing modes.
-            check_eq_4!(false, Maybe::<bool>::from_just_move(&mut Object::set_property(it, DirectHandle::<Object>::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::DontThrow))), c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
-            check!(Object::set_property(it, DirectHandle::<Object>::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::ThrowOnError)).is_nothing(), c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
+            check_eq_4!(false, Maybe::from_just_move(&mut Object::set_property(it, DirectHandle::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just(ShouldThrow::DontThrow))), c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
+            check!(Object::set_property(it, DirectHandle::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just(ShouldThrow::ThrowOnError)).is_nothing(), c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
             Isolate::clear_exception(ii);
         }
         {
@@ -8715,15 +8551,13 @@ impl ObjectTestLookupIteratorWithStringLookupStartObjectTest {
             check!(
                 String::equals(
                     v8_str(ii, c"o".as_ptr()).arrow().arrow().arrow(),
-                    cast::<TaggedObject, Tagged<String>, String, Object>(
-                        Object::get_property(it, false).to_handle_checked().deref_object()
-                    )
+                    cast::<String, Object, _, _>(Object::get_property(it, false).to_handle_checked().deref_object())
                 ),
                 c"v8_str(ii, \"o\")->Equals( Cast<String>(*Object::GetProperty(&it).ToHandleChecked()))"
             );
             // Try to set property using both throwing and non-throwing modes.
-            check_eq_4!(false, Maybe::<bool>::from_just_move(&mut Object::set_property(it, DirectHandle::<Object>::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::DontThrow))), c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
-            check!(Object::set_property(it, DirectHandle::<Object>::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::ThrowOnError)).is_nothing(), c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
+            check_eq_4!(false, Maybe::from_just_move(&mut Object::set_property(it, DirectHandle::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just(ShouldThrow::DontThrow))), c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
+            check!(Object::set_property(it, DirectHandle::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just(ShouldThrow::ThrowOnError)).is_nothing(), c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
             Isolate::clear_exception(ii);
         }
         let mut i: usize = 0;
@@ -8744,8 +8578,8 @@ impl ObjectTestLookupIteratorWithStringLookupStartObjectTest {
                     c"IsUndefined(*Object::GetProperty(&it).ToHandleChecked())"
                 );
                 // Try to set property using both throwing and non-throwing modes.
-                check_eq_4!(false, Maybe::<bool>::from_just_move(&mut Object::set_property(it, DirectHandle::<Object>::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::DontThrow))), c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
-                check!(Object::set_property(it, DirectHandle::<Object>::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::ThrowOnError)).is_nothing(), c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
+                check_eq_4!(false, Maybe::from_just_move(&mut Object::set_property(it, DirectHandle::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just(ShouldThrow::DontThrow))), c"false == Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kDontThrow)) .FromJust()");
+                check!(Object::set_property(it, DirectHandle::from_direct_handle(v8_str(ii, c"15".as_ptr())), StoreOrigin::MaybeKeyed, just(ShouldThrow::ThrowOnError)).is_nothing(), c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
                 Isolate::clear_exception(ii);
             }
             i += 1;
@@ -8758,7 +8592,7 @@ pub static OBJECT_TEST_LOOKUP_ITERATOR_WITH_STRING_LOOKUP_START_OBJECT_TEST_TEST
 
 pub unsafe fn start_object_test_lookup_iterator_with_string_lookup_start_object_test_test_info() {
     *OBJECT_TEST_LOOKUP_ITERATOR_WITH_STRING_LOOKUP_START_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LookupIteratorWithStringLookupStartObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 880)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 880), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 880), UniquePtrObjectTestLookupIteratorWithStringLookupStartObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestLookupIteratorWithStringLookupStartObjectTest>, UniquePtrObjectTestLookupIteratorWithStringLookupStartObjectTest>(TestFactoryImpl::<ObjectTestLookupIteratorWithStringLookupStartObjectTest>::new_object_test_lookup_iterator_with_string_lookup_start_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LookupIteratorWithStringLookupStartObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 880)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 880), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 880), UniquePtrObjectTestLookupIteratorWithStringLookupStartObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestLookupIteratorWithStringLookupStartObjectTest>(TestFactoryImpl::<ObjectTestLookupIteratorWithStringLookupStartObjectTest>::new_object_test_lookup_iterator_with_string_lookup_start_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8794,7 +8628,7 @@ pub static OBJECT_TEST_LOOKUP_ITERATOR_WITH_STRING_LOOKUP_START_OBJECT_TEST_VTAB
     rt::VTable<ObjectTestLookupIteratorWithStringLookupStartObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestLookupIteratorWithStringLookupStartObjectTestVtable {
         destroy: ObjectTestLookupIteratorWithStringLookupStartObjectTest::destroy,
         delete: |p0| unsafe {
@@ -8819,19 +8653,17 @@ impl ObjectTestJSObjectCopyTest {
         let _scope =
             rt::scoped(v8_local_handle::HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let constructor = DirectHandle::<JSFunction>::from_handle(Isolate::object_function(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        ));
+        let constructor = DirectHandle::from_handle(Isolate::object_function(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
+        )));
         let obj = Factory::new_js_object(
             factory,
             constructor,
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
-        let first =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"first")));
-        let second =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"second")));
+        let first = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"first")));
+        let second = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"second")));
         let one = DirectHandle::<Smi>::with_object_smi(
             Smi::from_int(1),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -8842,48 +8674,45 @@ impl ObjectTestJSObjectCopyTest {
         );
         Object::set_property_isolate(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::from_handle_js_object(obj),
-            DirectHandle::<Name>::from_direct_handle(first),
-            DirectHandle::<Object>::from_direct_handle_smi(one),
+            DirectHandle::from_handle_js_object(obj),
+            DirectHandle::from_direct_handle(first),
+            DirectHandle::from_direct_handle_smi(one),
             StoreOrigin::MaybeKeyed,
             nothing_should_throw(),
         )
         .check();
         Object::set_property_isolate(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::from_handle_js_object(obj),
-            DirectHandle::<Name>::from_direct_handle(second),
-            DirectHandle::<Object>::from_direct_handle_smi(two),
+            DirectHandle::from_handle_js_object(obj),
+            DirectHandle::from_direct_handle(second),
+            DirectHandle::from_direct_handle_smi(two),
             StoreOrigin::MaybeKeyed,
             nothing_should_throw(),
         )
         .check();
         Object::set_element(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::from_handle_js_object(obj),
+            DirectHandle::from_handle_js_object(obj),
             0,
-            DirectHandle::<Object>::from_direct_handle(first),
+            DirectHandle::from_direct_handle(first),
             ShouldThrow::DontThrow,
         )
         .check();
         Object::set_element(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::from_handle_js_object(obj),
+            DirectHandle::from_handle_js_object(obj),
             1,
-            DirectHandle::<Object>::from_direct_handle(second),
+            DirectHandle::from_direct_handle(second),
             ShouldThrow::DontThrow,
         )
         .check();
         // Make the clone.
-        let clone = DirectHandle::<JSObject>::from_handle(Factory::copy_js_object(
-            factory,
-            DirectHandle::<JSObject>::from_handle(obj),
-        ));
+        let clone = DirectHandle::from_handle(Factory::copy_js_object(factory, DirectHandle::from_handle(obj)));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(clone.is_identical_to::<JSObject>(obj)),
+                    assertion_result: AssertionResult::from_bool_2(clone.is_identical_to(obj)),
                     expected_result: false
                 }
             );
@@ -8899,7 +8728,7 @@ impl ObjectTestJSObjectCopyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/object-unittest.cc"),
                         992,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8914,25 +8743,25 @@ impl ObjectTestJSObjectCopyTest {
                 }
             }
         }
-        let mut value1 = DirectHandle::<Object>::from_handle(
+        let mut value1 = DirectHandle::from_handle(
             Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_handle_js_object(obj),
+                DirectHandle::from_handle_js_object(obj),
                 0,
             )
             .to_handle_checked(),
         );
-        let mut value2 = DirectHandle::<Object>::from_handle(
+        let mut value2 = DirectHandle::from_handle(
             Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
+                DirectHandle::from_direct_handle_js_object(clone),
                 0,
             )
             .to_handle_checked(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedObject, TaggedObject>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*value1".as_ptr(),
                 c"*value2".as_ptr(),
@@ -8957,25 +8786,25 @@ impl ObjectTestJSObjectCopyTest {
                 }
             }
         }
-        value1 = DirectHandle::<Object>::from_handle(
+        value1 = DirectHandle::from_handle(
             Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_handle_js_object(obj),
+                DirectHandle::from_handle_js_object(obj),
                 1,
             )
             .to_handle_checked(),
         );
-        value2 = DirectHandle::<Object>::from_handle(
+        value2 = DirectHandle::from_handle(
             Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
+                DirectHandle::from_direct_handle_js_object(clone),
                 1,
             )
             .to_handle_checked(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedObject, TaggedObject>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*value1".as_ptr(),
                 c"*value2".as_ptr(),
@@ -9000,25 +8829,25 @@ impl ObjectTestJSObjectCopyTest {
                 }
             }
         }
-        value1 = DirectHandle::<Object>::from_handle(
+        value1 = DirectHandle::from_handle(
             Object::get_property_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_handle_js_object(obj),
-                DirectHandle::<Name>::from_direct_handle(first),
+                DirectHandle::from_handle_js_object(obj),
+                DirectHandle::from_direct_handle(first),
             )
             .to_handle_checked(),
         );
-        value2 = DirectHandle::<Object>::from_handle(
+        value2 = DirectHandle::from_handle(
             Object::get_property_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
-                DirectHandle::<Name>::from_direct_handle(first),
+                DirectHandle::from_direct_handle_js_object(clone),
+                DirectHandle::from_direct_handle(first),
             )
             .to_handle_checked(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedObject, TaggedObject>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*value1".as_ptr(),
                 c"*value2".as_ptr(),
@@ -9043,25 +8872,25 @@ impl ObjectTestJSObjectCopyTest {
                 }
             }
         }
-        value1 = DirectHandle::<Object>::from_handle(
+        value1 = DirectHandle::from_handle(
             Object::get_property_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_handle_js_object(obj),
-                DirectHandle::<Name>::from_direct_handle(second),
+                DirectHandle::from_handle_js_object(obj),
+                DirectHandle::from_direct_handle(second),
             )
             .to_handle_checked(),
         );
-        value2 = DirectHandle::<Object>::from_handle(
+        value2 = DirectHandle::from_handle(
             Object::get_property_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
-                DirectHandle::<Name>::from_direct_handle(second),
+                DirectHandle::from_direct_handle_js_object(clone),
+                DirectHandle::from_direct_handle(second),
             )
             .to_handle_checked(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedObject, TaggedObject>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*value1".as_ptr(),
                 c"*value2".as_ptr(),
@@ -9089,57 +8918,57 @@ impl ObjectTestJSObjectCopyTest {
         // Flip the values on the clone.
         Object::set_property_isolate(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
-            DirectHandle::<Name>::from_direct_handle(first),
-            DirectHandle::<Object>::from_direct_handle_smi(two),
+            DirectHandle::from_direct_handle_js_object(clone),
+            DirectHandle::from_direct_handle(first),
+            DirectHandle::from_direct_handle_smi(two),
             StoreOrigin::MaybeKeyed,
             nothing_should_throw(),
         )
         .check();
         Object::set_property_isolate(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
-            DirectHandle::<Name>::from_direct_handle(second),
-            DirectHandle::<Object>::from_direct_handle_smi(one),
+            DirectHandle::from_direct_handle_js_object(clone),
+            DirectHandle::from_direct_handle(second),
+            DirectHandle::from_direct_handle_smi(one),
             StoreOrigin::MaybeKeyed,
             nothing_should_throw(),
         )
         .check();
         Object::set_element(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
+            DirectHandle::from_direct_handle_js_object(clone),
             0,
-            DirectHandle::<Object>::from_direct_handle(second),
+            DirectHandle::from_direct_handle(second),
             ShouldThrow::DontThrow,
         )
         .check();
         Object::set_element(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
+            DirectHandle::from_direct_handle_js_object(clone),
             1,
-            DirectHandle::<Object>::from_direct_handle(first),
+            DirectHandle::from_direct_handle(first),
             ShouldThrow::DontThrow,
         )
         .check();
-        value1 = DirectHandle::<Object>::from_handle(
+        value1 = DirectHandle::from_handle(
             Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_handle_js_object(obj),
+                DirectHandle::from_handle_js_object(obj),
                 1,
             )
             .to_handle_checked(),
         );
-        value2 = DirectHandle::<Object>::from_handle(
+        value2 = DirectHandle::from_handle(
             Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
+                DirectHandle::from_direct_handle_js_object(clone),
                 0,
             )
             .to_handle_checked(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedObject, TaggedObject>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*value1".as_ptr(),
                 c"*value2".as_ptr(),
@@ -9164,25 +8993,25 @@ impl ObjectTestJSObjectCopyTest {
                 }
             }
         }
-        value1 = DirectHandle::<Object>::from_handle(
+        value1 = DirectHandle::from_handle(
             Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_handle_js_object(obj),
+                DirectHandle::from_handle_js_object(obj),
                 0,
             )
             .to_handle_checked(),
         );
-        value2 = DirectHandle::<Object>::from_handle(
+        value2 = DirectHandle::from_handle(
             Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
+                DirectHandle::from_direct_handle_js_object(clone),
                 1,
             )
             .to_handle_checked(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedObject, TaggedObject>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*value1".as_ptr(),
                 c"*value2".as_ptr(),
@@ -9207,25 +9036,25 @@ impl ObjectTestJSObjectCopyTest {
                 }
             }
         }
-        value1 = DirectHandle::<Object>::from_handle(
+        value1 = DirectHandle::from_handle(
             Object::get_property_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_handle_js_object(obj),
-                DirectHandle::<Name>::from_direct_handle(second),
+                DirectHandle::from_handle_js_object(obj),
+                DirectHandle::from_direct_handle(second),
             )
             .to_handle_checked(),
         );
-        value2 = DirectHandle::<Object>::from_handle(
+        value2 = DirectHandle::from_handle(
             Object::get_property_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
-                DirectHandle::<Name>::from_direct_handle(first),
+                DirectHandle::from_direct_handle_js_object(clone),
+                DirectHandle::from_direct_handle(first),
             )
             .to_handle_checked(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedObject, TaggedObject>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*value1".as_ptr(),
                 c"*value2".as_ptr(),
@@ -9250,25 +9079,25 @@ impl ObjectTestJSObjectCopyTest {
                 }
             }
         }
-        value1 = DirectHandle::<Object>::from_handle(
+        value1 = DirectHandle::from_handle(
             Object::get_property_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_handle_js_object(obj),
-                DirectHandle::<Name>::from_direct_handle(first),
+                DirectHandle::from_handle_js_object(obj),
+                DirectHandle::from_direct_handle(first),
             )
             .to_handle_checked(),
         );
-        value2 = DirectHandle::<Object>::from_handle(
+        value2 = DirectHandle::from_handle(
             Object::get_property_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_object(clone),
-                DirectHandle::<Name>::from_direct_handle(second),
+                DirectHandle::from_direct_handle_js_object(clone),
+                DirectHandle::from_direct_handle(second),
             )
             .to_handle_checked(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedObject, TaggedObject>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*value1".as_ptr(),
                 c"*value2".as_ptr(),
@@ -9301,12 +9130,12 @@ pub static OBJECT_TEST_JS_OBJECT_COPY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_object_test_js_object_copy_test_test_info() {
     *OBJECT_TEST_JS_OBJECT_COPY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JSObjectCopy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/object-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -9324,11 +9153,8 @@ pub unsafe fn start_object_test_js_object_copy_test_test_info() {
                 971,
             ),
             UniquePtrObjectTestJSObjectCopyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ObjectTestJSObjectCopyTest>,
-                    UniquePtrObjectTestJSObjectCopyTest,
-                >(
-                    TestFactoryImpl::<ObjectTestJSObjectCopyTest>::new_object_test_js_object_copy_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrObjectTestJSObjectCopyTest>(
+                    TestFactoryImpl::<ObjectTestJSObjectCopyTest>::new_object_test_js_object_copy_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -9363,7 +9189,7 @@ pub struct ObjectTestJSObjectCopyTestVtable {
 pub static OBJECT_TEST_JS_OBJECT_COPY_TEST_VTABLE: rt::Const<(rt::VTable<ObjectTestJSObjectCopyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectTestJSObjectCopyTestVtable {
             destroy: ObjectTestJSObjectCopyTest::destroy,
             delete: |p0| unsafe {
@@ -9392,7 +9218,7 @@ impl ObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).correctness_fuzzer_suppressions, true);
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -9414,7 +9240,7 @@ impl ObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -9465,7 +9291,7 @@ pub static OBJECT_TEST_CORRECTNESS_FUZZER_SUPPRESSIONS_FATAL_NO_SECURITY_IMPACT_
 
 pub unsafe fn start_object_test_correctness_fuzzer_suppressions_fatal_no_security_impact_test_test_info() {
     *OBJECT_TEST_CORRECTNESS_FUZZER_SUPPRESSIONS_FATAL_NO_SECURITY_IMPACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CorrectnessFuzzerSuppressionsFatalNoSecurityImpact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1034)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 1034), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 1034), UniquePtrObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest>, UniquePtrObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest>(TestFactoryImpl::<ObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest>::new_object_test_correctness_fuzzer_suppressions_fatal_no_security_impact_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CorrectnessFuzzerSuppressionsFatalNoSecurityImpact".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1034)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 1034), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/object-unittest.cc".as_ptr(), 1034), UniquePtrObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest>(TestFactoryImpl::<ObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest>::new_object_test_correctness_fuzzer_suppressions_fatal_no_security_impact_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9500,7 +9326,7 @@ pub static OBJECT_TEST_CORRECTNESS_FUZZER_SUPPRESSIONS_FATAL_NO_SECURITY_IMPACT_
     rt::VTable<ObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTestVtable {
         destroy: ObjectTestCorrectnessFuzzerSuppressionsFatalNoSecurityImpactTest::destroy,
         delete: |p0| unsafe {

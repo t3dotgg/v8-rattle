@@ -41,6 +41,6 @@ pub mod serialization;
 pub mod status;
 #[cfg(feature = "unittests")]
 pub mod subprocess;
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 pub mod table_of_recent_compares;
 pub mod type_support;

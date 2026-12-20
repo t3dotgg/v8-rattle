@@ -4,6 +4,7 @@
 //
 // From src/codegen/code-desc.cc, src/codegen/code-desc.h
 
+use std::ptr;
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 
@@ -56,7 +57,7 @@ impl CodeDesc {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            buffer: std::ptr::null_mut::<u8>(),
+            buffer: ptr::null_mut(),
             buffer_size: 0,
             instr_size: 0,
             safepoint_table_offset: 0,
@@ -71,9 +72,9 @@ impl CodeDesc {
             jump_table_info_size: 0,
             reloc_offset: 0,
             reloc_size: 0,
-            unwinding_info: std::ptr::null_mut::<u8>(),
+            unwinding_info: ptr::null_mut(),
             unwinding_info_size: 0,
-            origin: std::ptr::null_mut::<Assembler>(),
+            origin: ptr::null_mut(),
         }
     }
 
@@ -143,7 +144,7 @@ impl CodeDesc {
         (*desc).reloc_offset = reloc_info_offset;
         (*desc).reloc_size = (*desc).buffer_size.wrapping_sub(reloc_info_offset);
         (*desc).unwinding_info_size = 0;
-        (*desc).unwinding_info = std::ptr::null_mut::<u8>();
+        (*desc).unwinding_info = ptr::null_mut();
         (*desc).origin = assembler;
     }
 }

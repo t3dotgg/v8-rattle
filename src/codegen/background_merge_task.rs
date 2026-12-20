@@ -41,13 +41,12 @@ pub struct BackgroundMergeTask {
 impl BackgroundMergeTask {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).persistent_handles = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new();
-        (*this).cached_script = MaybeHandle::<Script>::new();
-        (*this).toplevel_sfi_from_cached_script = MaybeHandle::<SharedFunctionInfo>::new();
+        (*this).persistent_handles = unique_ptr::new();
+        (*this).cached_script = MaybeHandle::new();
+        (*this).toplevel_sfi_from_cached_script = MaybeHandle::new();
         (*this).used_new_sfis = VectorSharedFunctionInfoHandle::new();
         (*this).used_new_scope_infos = VectorScopeInfo::new();
-        (*this).new_compiled_data_for_cached_sfis =
-            vector::<NewCompiledDataForCachedSfi, allocator<NewCompiledDataForCachedSfi>>::new();
+        (*this).new_compiled_data_for_cached_sfis = vector::new();
         (*this).sfis_without_scope_info = UnorderedSetI32EqualTo::new();
         (*this).state = BackgroundMergeTaskState::NotStarted;
     }
@@ -55,9 +54,7 @@ impl BackgroundMergeTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UnorderedSetI32EqualTo::destroy(&raw mut (*this).sfis_without_scope_info);
-        vector::<NewCompiledDataForCachedSfi, allocator<NewCompiledDataForCachedSfi>>::destroy(
-            &raw mut (*this).new_compiled_data_for_cached_sfis,
-        );
+        vector::destroy(&raw mut (*this).new_compiled_data_for_cached_sfis);
         VectorScopeInfo::destroy(&raw mut (*this).used_new_scope_infos);
         VectorSharedFunctionInfoHandle::destroy(&raw mut (*this).used_new_sfis);
         unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(

@@ -4,6 +4,7 @@
 //
 // From experimental/redline/main.cc
 
+use std::ptr;
 use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{LogLevel, log, set_log_level};
 use crate::experimental::redline::commands::amplify_command::AMPLIFY_COMMAND;
@@ -70,7 +71,7 @@ pub unsafe fn find_command(name: *const string) -> *const Command {
             return command;
         }
     }
-    std::ptr::null::<Command>()
+    ptr::null()
 }
 
 pub unsafe fn print_command_list() {
@@ -87,16 +88,16 @@ pub unsafe fn run_version(p1: *const Flags) -> i32 {
 }
 
 pub unsafe fn run_help(flags: *const Flags) -> i32 {
-    if vector::<string, allocator<string>>::empty(Flags::positional(flags)) {
+    if vector::<string, allocator<string>>::empty_string(Flags::positional(flags)) {
         print_command_list();
         return EXIT_OK;
     }
-    let command = find_command(vector::<string, allocator<string>>::index(Flags::positional(flags), 0));
+    let command = find_command(vector::<string, allocator<string>>::index_string(Flags::positional(flags), 0));
     if command.is_null() {
         rt::fprintf(
             *stderr.p(),
             c"Unknown command '%s'\n".as_ptr(),
-            rt::va!(string::c_str(vector::<string, allocator<string>>::index(Flags::positional(flags), 0))),
+            rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_string(Flags::positional(flags), 0))),
         );
         print_command_list();
         return EXIT_USAGE;
@@ -111,7 +112,7 @@ pub unsafe fn apply_global_flags(flags: *const Flags) -> bool {
         level_ = Flags::get_string(
             flags,
             string_view::of(c"log-level"),
-            &mut rt::scoped(string::with_s(c"info".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(c"info".as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     if Flags::get_bool(flags, string_view::of(c"verbose"), false) {
@@ -126,7 +127,7 @@ pub unsafe fn apply_global_flags(flags: *const Flags) -> bool {
     } else if eq_str(level_, c"error".as_ptr()) {
         set_log_level(LogLevel::Error);
     } else {
-        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::c_str(level_)));
+        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::c_str_i8(level_)));
         return false;
     }
     true
@@ -137,7 +138,7 @@ pub unsafe fn main_(argc: i32, argv: *const *const i8) -> i32 {
         print_command_list();
         return if argc < 2 { EXIT_USAGE } else { EXIT_OK };
     }
-    let command = find_command(&rt::scoped(string::with_s(*argv.add(1), rt::zeroed!(allocator<i8>))).0);
+    let command = find_command(&rt::scoped(string::with_value(*argv.add(1), rt::zeroed!(allocator<i8>))).0);
     if command.is_null() {
         rt::fprintf(*stderr.p(), c"Unknown command '%s'\n\n".as_ptr(), rt::va!(*argv.add(1)));
         print_command_list();
@@ -157,15 +158,12 @@ pub unsafe fn main_(argc: i32, argv: *const *const i8) -> i32 {
     if result == EXIT_OK {
         {
             rt::object!(vector<string, allocator<string>>, range = Flags::unused_flags(flags));
-            for unused in rt::each(
-                vector::<string, allocator<string>>::begin_mut(range).__i,
-                vector::<string, allocator<string>>::end_mut(range).__i,
-            ) {
+            for unused in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 log(
                     LogLevel::Warning,
                     *LOG.p(),
                     c"Flag --%s is not used by '%s' (typo?)".as_ptr(),
-                    rt::va!(string::c_str(unused), (*command).name),
+                    rt::va!(string::c_str_i8(unused), (*command).name),
                 );
             }
         }

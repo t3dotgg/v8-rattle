@@ -4,6 +4,7 @@
 //
 // From src/sandbox/tagged-payload.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal;
 use crate::include::v8_internal::{CppHeapPointerTagRange, ExternalPointerTag, NULL_ADDRESS};
 use crate::include::v8_sandbox::{CppHeapPointerTag, external_pointer_can_be_empty};
@@ -24,7 +25,7 @@ use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 #[derive(Clone, Copy)]
 pub struct TaggedPayload<PayloadTaggingScheme> {
     pub encoded_word: usize,
-    pub _of: std::marker::PhantomData<PayloadTaggingScheme>,
+    pub _of: PhantomData<PayloadTaggingScheme>,
 }
 
 impl TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> {
@@ -54,14 +55,6 @@ impl TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> {
             self.untag_disallow_null_handle::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::PAYLOAD_MASK }, { Self::PAYLOAD_SHIFT }>(tag_range)
         }
     }
-
-    #[inline]
-    pub unsafe fn untag_2(self, tag: CppHeapPointerTag) -> usize {
-        self.untag(CppHeapPointerTagRange::with_last(tag, tag))
-    }
-
-    #[inline]
-    pub unsafe fn extract_evacuation_entry_handle_location(self) -> usize { self.untag_2(Self::EVACUATION_ENTRY_TAG) }
 }
 
 impl TaggedPayload<ExternalPointerTablePayloadTaggingScheme> {
@@ -91,14 +84,6 @@ impl TaggedPayload<ExternalPointerTablePayloadTaggingScheme> {
             self.untag_disallow_null_handle::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::PAYLOAD_MASK }, { Self::PAYLOAD_SHIFT }>(tag_range)
         }
     }
-
-    #[inline]
-    pub unsafe fn untag_2(self, tag: ExternalPointerTag) -> usize {
-        self.untag(CppHeapPointerTagRange::with_last(tag, tag))
-    }
-
-    #[inline]
-    pub unsafe fn extract_evacuation_entry_handle_location(self) -> usize { self.untag_2(Self::EVACUATION_ENTRY_TAG) }
 }
 
 impl TaggedPayload<TrustedPointerTaggingScheme> {
@@ -130,13 +115,9 @@ impl TaggedPayload<TrustedPointerTaggingScheme> {
     }
 
     #[inline]
-    pub unsafe fn untag_2(self, tag: TrustedPointerTag) -> usize {
-        self.untag(CppHeapPointerTagRange::with_last(tag, tag))
-    }
-
-    #[inline]
     pub unsafe fn set_tag(this: *mut Self, tag: TrustedPointerTag) {
-        (*this).encoded_word = ((*this).encoded_word & !Self::TAG_MASK) | ((tag as usize) << Self::TAG_SHIFT);
+        (*this).encoded_word =
+            ((*this).encoded_word & !Self::TAG_MASK) | (tag as usize).wrapping_shl(Self::TAG_SHIFT as u32);
     }
 
     #[inline]
@@ -155,19 +136,19 @@ impl TaggedPayload<TrustedPointerTaggingScheme> {
 impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     #[inline]
     pub unsafe fn new<const N: usize, const M: usize>(pointer: usize, tag: u16) -> Self {
-        Self { encoded_word: Self::tag::<N, M>(pointer, tag), _of: std::marker::PhantomData }
+        Self { encoded_word: Self::tag::<N, M>(pointer, tag), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn tag<const N: usize, const M: usize>(pointer: usize, tag: u16) -> usize {
-        (pointer << N) | ((tag as usize) << M)
+        pointer.wrapping_shl(N as u32) | (tag as usize).wrapping_shl(M as u32)
     }
 
     #[inline]
     pub unsafe fn check_tag<const N: usize, const M: usize>(content: usize, tag_range: CppHeapPointerTagRange) -> bool {
         // TODO(saelo): we should probably also check that the bits that are neither
         // part of the tag nor the payload are zero.
-        let tag = ((content & N) >> M) as u16;
+        let tag = (content & N).wrapping_shr(M as u32) as u16;
         tag_range.contains(tag)
     }
 
@@ -177,7 +158,7 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
         tag_range: CppHeapPointerTagRange,
     ) -> usize {
         let content = self.encoded_word;
-        if Self::check_tag::<N, M>(content, tag_range) { (content & K) >> L } else { NULL_ADDRESS }
+        if Self::check_tag::<N, M>(content, tag_range) { (content & K).wrapping_shr(L as u32) } else { NULL_ADDRESS }
     }
 
     #[inline]
@@ -187,7 +168,15 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     ) -> usize {
         let content = self.encoded_word;
         sbxcheck!(Self::check_tag::<N, M>(content, tag_range), c"CheckTag(content, tag_range)");
-        (content & K) >> L
+        (content & K).wrapping_shr(L as u32)
+    }
+
+    #[inline]
+    pub unsafe fn untag_2(self, tag: u16) -> usize
+    where
+        Self: Untag,
+    {
+        <Self as Untag>::untag(self, CppHeapPointerTagRange::with_last(tag, tag))
     }
 
     #[inline]
@@ -224,17 +213,35 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
         self,
     ) -> optional<u32> {
         if self.is_tagged_with::<N, M>(K) {
-            optional::<u32>::from_v(((self.encoded_word & L) >> N2) as u32)
+            optional::from_value((self.encoded_word & L).wrapping_shr(N2 as u32) as u32)
         } else {
             optional::<u32>::from_nullopt_t_u32(NULLOPT)
         }
     }
 
     #[inline]
-    pub unsafe fn extract_tag<const N: usize, const M: usize>(self) -> u16 { ((self.encoded_word & N) >> M) as u16 }
+    pub unsafe fn extract_tag<const N: usize, const M: usize>(self) -> u16 {
+        (self.encoded_word & N).wrapping_shr(M as u32) as u16
+    }
 
     #[inline]
     pub unsafe fn contains_evacuation_entry<const N: usize, const M: usize, const K: u16>(self) -> bool {
         self.is_tagged_with::<N, M>(K)
     }
+
+    #[inline]
+    pub unsafe fn extract_evacuation_entry_handle_location<const N: u16>(self) -> usize
+    where
+        Self: Untag,
+    {
+        self.untag_2(N)
+    }
+}
+
+rt::forward!(TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> as Untag: untag(this: Self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
+rt::forward!(TaggedPayload<ExternalPointerTablePayloadTaggingScheme> as Untag: untag(this: Self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
+rt::forward!(TaggedPayload<TrustedPointerTaggingScheme> as Untag: untag(this: Self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
+
+pub trait Untag: Sized {
+    unsafe fn untag(this: Self, tag_range: CppHeapPointerTagRange) -> usize;
 }

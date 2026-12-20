@@ -35,7 +35,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
         return 0;
     }
     let mut source = Local::<String>::new();
-    if !MaybeLocal::<String>::to_local(
+    if !MaybeLocal::to_local(
         &String::new_from_one_byte(isolate, data, NewStringType::Normal, size as i32),
         &raw mut source,
     ) {

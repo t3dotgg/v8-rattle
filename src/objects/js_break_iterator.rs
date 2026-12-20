@@ -4,6 +4,7 @@
 //
 // From src/objects/js-break-iterator-inl.h, src/objects/js-break-iterator.cc, src/objects/js-break-iterator.h
 
+use std::ptr;
 use crate::imports::{
     construct_copy, construct_from_str_2, create_character_instance, create_line_instance, create_sentence_instance,
     create_word_instance,
@@ -11,7 +12,7 @@ use crate::imports::{
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE};
 use crate::lib::array::{array, to_array_4};
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, make_shared, shared_ptr, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, make_shared_with_arg, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
 use crate::lib::span::span;
@@ -27,28 +28,27 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::utypes::{U_ZERO_ERROR, u_failure};
 use crate::lib::vector::vector;
 use crate::src::base::logging::unreachable;
+use crate::src::builtins::builtins_intl::Make_2;
 use crate::src::common::globals::{AllocationType, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::isolate::{Isolate, maybe_return};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{Isolate, maybe_return, maybe_return_2, throw_new_error};
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
-use crate::src::objects::intl_objects::{IcuBreakIteratorWithText, Intl, MatcherOption, ResolvedLocale};
+use crate::src::objects::intl_objects::{IcuBreakIteratorWithText, Intl, ResolvedLocale};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::option_utils::get_string_option_string_view_make_type;
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -78,17 +78,14 @@ impl JSV8BreakIterator {
 
     #[inline]
     pub unsafe fn set_locale(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).locale, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).locale, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn icu_iterator_with_text(this: *const Self) -> Tagged<CppGCManaged<IcuBreakIteratorWithText>> {
-        cast::<
-            Tagged<CppGCManaged<IcuBreakIteratorWithText>>,
-            Tagged<CppGCManaged<IcuBreakIteratorWithText>>,
-            CppGCManaged<IcuBreakIteratorWithText>,
-            CppGCManaged<IcuBreakIteratorWithText>,
-        >((*this).icu_iterator_with_text.load())
+        cast::<CppGCManaged<IcuBreakIteratorWithText>, CppGCManaged<IcuBreakIteratorWithText>, _, _>(
+            (*this).icu_iterator_with_text.load(),
+        )
     }
 
     #[inline]
@@ -97,12 +94,7 @@ impl JSV8BreakIterator {
         value: Tagged<CppGCManaged<IcuBreakIteratorWithText>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>>::store(
-            &raw mut (*this).icu_iterator_with_text,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).icu_iterator_with_text, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -116,7 +108,7 @@ impl JSV8BreakIterator {
         value: TaggedUnion<Union<Undefined, JSFunction>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).bound_adopt_text,
             &raw mut (*this).base.base.base,
             value,
@@ -135,12 +127,7 @@ impl JSV8BreakIterator {
         value: TaggedUnion<Union<Undefined, JSFunction>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
-            &raw mut (*this).bound_first,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).bound_first, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -154,12 +141,7 @@ impl JSV8BreakIterator {
         value: TaggedUnion<Union<Undefined, JSFunction>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
-            &raw mut (*this).bound_next,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).bound_next, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -173,7 +155,7 @@ impl JSV8BreakIterator {
         value: TaggedUnion<Union<Undefined, JSFunction>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).bound_current,
             &raw mut (*this).base.base.base,
             value,
@@ -192,7 +174,7 @@ impl JSV8BreakIterator {
         value: TaggedUnion<Union<Undefined, JSFunction>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).bound_break_type,
             &raw mut (*this).base.base.base,
             value,
@@ -213,23 +195,25 @@ impl JSV8BreakIterator {
             Maybe<vector<string, allocator<string>>>,
             maybe_requested_locales = Intl::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_requested_locales) {
-            return MaybeDirectHandle::<Self>::new();
-        }
+        maybe_return_2!(MaybeDirectHandle::<Self>::new(), maybe_requested_locales);
         let mut requested_locales = rt::room!(vector<string, allocator<string>>);
-        Maybe::<vector<string, allocator<string>>>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
+        Maybe::<vector<string, allocator<string>>>::from_just_string_vector(
+            &raw mut requested_locales,
+            maybe_requested_locales,
+        );
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle::<JSReceiver>::new();
         if is_undefined_object(options_obj.deref_object()) {
             options =
                 DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object_with_null_proto(factory));
         } else if !Object::to_object_object_direct_handle(isolate, options_obj, service).to(&raw mut options) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // Extract locale string
         let maybe_locale_matcher = Intl::get_locale_matcher(isolate, options, service);
         maybe_return!(maybe_locale_matcher, MaybeDirectHandle::<Self>::new());
-        let matcher = Maybe::<MatcherOption>::from_just(&raw const maybe_locale_matcher);
+        let matcher = Maybe::from_just(&raw const maybe_locale_matcher);
         rt::object!(r = ResolvedLocale::construct());
         if {
             rt::temp!(t, SetStringString);
@@ -245,45 +229,36 @@ impl JSV8BreakIterator {
                     t.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr_2(t_2.live(), r)
+            !Maybe::to_ptr_2(t_2.live(), r)
         } {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         // Extract type from options
         let maybe_type = get_string_option_string_view_make_type(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::type_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::type_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<4>(
-                &to_array_4::<*const [string_view; 4], string_view>(&[
-                    string_view::of(c"word"),
-                    string_view::of(c"character"),
-                    string_view::of(c"sentence"),
-                    string_view::of(c"line"),
-                ]),
-            ),
-            span::<MakeType, *const MakeType>::from_array::<4>(&array::<MakeType, 4> {
+            span::from_array::<4>(&to_array_4::<_, *const [string_view; 4]>(&[
+                string_view::of(c"word"),
+                string_view::of(c"character"),
+                string_view::of(c"sentence"),
+                string_view::of(c"line"),
+            ])),
+            span::from_array(&array::<MakeType, 4> {
                 __elems: [MakeType::WORD, MakeType::CHARACTER, MakeType::SENTENCE, MakeType::LINE],
             }),
-            optional::<MakeType>::from_v(MakeType::WORD),
+            optional::from_value(MakeType::WORD),
         );
         maybe_return!(maybe_type, MaybeDirectHandle::<Self>::new());
-        let type_enum = Maybe::<MakeType>::from_just(&raw const maybe_type);
+        let type_enum = Maybe::from_just(&raw const maybe_type);
         rt::object!(Locale, icu_locale = construct_copy(&raw const (*r).icu_locale));
+        rt::dcheck!(Locale::is_bogus(icu_locale) == 0);
         // Construct break_iterator using icu_locale and type
         let mut status = U_ZERO_ERROR;
-        rt::scoped!(unique_ptr<BreakIterator, default_delete<BreakIterator>>, break_iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
+        rt::scoped!(unique_ptr<BreakIterator, default_delete<BreakIterator>>, break_iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::from_mutrtcvoid(ptr::null_mut()));
         match type_enum {
             MakeType::CHARACTER => {
                 unique_ptr::<BreakIterator, default_delete<BreakIterator>>::reset_break_iterator(
@@ -313,50 +288,30 @@ impl JSV8BreakIterator {
             }
         }
         // Error handling for break_iterator
-        if u_failure(status) != 0
-            || eq_unique_ptr::<BreakIterator, default_delete<BreakIterator>>(
-                break_iterator,
-                std::ptr::null_mut::<rt::c_void>(),
-            )
-        {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        if u_failure(status) != 0 || eq_unique_ptr(break_iterator, ptr::null_mut()) {
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         Isolate::count_usage(isolate, UseCounterFeature::BreakIterator);
         // Construct the managed holder; initially the string is null
         rt::scoped!(
             shared_ptr<IcuBreakIteratorWithText>,
-            iterator_with_text = make_shared::<
-                *mut unique_ptr<BreakIterator, default_delete<BreakIterator>>,
-                IcuBreakIteratorWithText,
-                unique_ptr<BreakIterator, default_delete<BreakIterator>>,
-            >(&raw mut break_iterator)
+            iterator_with_text = make_shared_with_arg::<IcuBreakIteratorWithText, _, _>(&raw mut break_iterator)
         );
-        let managed = DirectHandle::<CppGCManaged<IcuBreakIteratorWithText>>::from_handle(CppGCManaged::<
-            IcuBreakIteratorWithText,
-        >::create(
+        let managed = DirectHandle::from_handle(CppGCManaged::<IcuBreakIteratorWithText>::create(
             isolate,
             0,
             <shared_ptr<IcuBreakIteratorWithText>>::new_move(&raw mut iterator_with_text),
             AllocationType::Young,
         ));
-        let locale_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let locale_str = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            string::c_str(&raw const (*r).locale),
+            string::c_str_i8(&raw const (*r).locale),
             AllocationType::Young,
         ));
         // Now all properties are ready, so we can allocate the result object.
-        let break_iterator_holder =
-            DirectHandle::<Self>::from_handle(cast::<Handle<JSObject>, Handle<Self>, Self, JSObject>(
-                Factory::new_fast_or_slow_js_object_from_map(Isolate::factory(isolate), map),
-            ));
+        let break_iterator_holder = DirectHandle::from_handle(cast::<Self, JSObject, _, Handle<Self>>(
+            Factory::new_fast_or_slow_js_object_from_map(Isolate::factory(isolate), map),
+        ));
         Self::set_locale(
             break_iterator_holder.arrow().arrow().arrow(),
             locale_str.deref(),
@@ -370,6 +325,8 @@ impl JSV8BreakIterator {
         MaybeDirectHandle::from_direct_handle(break_iterator_holder)
     }
 }
+
+rt::forward!(JSV8BreakIterator as Make_2<MaybeDirectHandle<JSV8BreakIterator>>: make(isolate: *mut Isolate, map: DirectHandle<Map>, locales: DirectHandle<Object>, options_obj: DirectHandle<Object>, service: *const i8) -> MaybeDirectHandle<JSV8BreakIterator> = Self::make);
 
 /// Extract type from options
 #[repr(i32)]
@@ -396,7 +353,7 @@ impl JSV8BreakIterator {
 
             // We need to clone a copy of break iterator because we need to setText to
             // it.
-            rt::scoped!(unique_ptr<BreakIterator, default_delete<BreakIterator>>, cloned_break_iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::with_p(((**(break_iterator as *const *const BreakIteratorVtable)).clone)(break_iterator)));
+            rt::scoped!(unique_ptr<BreakIterator, default_delete<BreakIterator>>, cloned_break_iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::with_ptr(((**(break_iterator as *const *const BreakIteratorVtable)).clone)(break_iterator)));
             // Use a magic string "He is." to call next().
             //  character type: will return 1 for "H"
             //  word type: will return 2 for "He"
@@ -408,46 +365,36 @@ impl JSV8BreakIterator {
             let object_2 = cloned_break_iterator.arrow();
             match ((**(object_2 as *const *const BreakIteratorVtable)).next)(object_2) {
                 // After "H"
-                1 => FactoryBase::<Factory>::character_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+                1 => FactoryBase::character_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                 // After "He"
-                2 => FactoryBase::<Factory>::word_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+                2 => FactoryBase::word_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                 // After "He "
-                3 => FactoryBase::<Factory>::line_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+                3 => FactoryBase::line_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                 // After "He is."
-                6 => FactoryBase::<Factory>::sentence_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+                6 => FactoryBase::sentence_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                 _ => unreachable!(),
             }
         };
-        let result = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let result = DirectHandle::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+            DirectHandle::from_handle(Isolate::object_function(isolate)),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let locale = DirectHandle::<String>::with_object(Self::locale(break_iterator.arrow().arrow().arrow()), isolate);
+        let locale = DirectHandle::with_object(Self::locale(break_iterator.arrow().arrow().arrow()), isolate);
         JSObject::add_property(
             isolate,
             result,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::locale_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::locale_string::<Isolate>(
                 factory as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<Object>::from_direct_handle(locale),
+            DirectHandle::from_direct_handle(locale),
             NONE,
         );
         let string = DirectHandle::<String>::from_handle_internalized_string(as_string(
-            IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(
-                &mut rt::scoped(CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
-                    { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
-                >(
-                    Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow()
+            IcuBreakIteratorWithText::iterator(CppGCManagedPtr::arrow_mut(
+                &mut rt::scoped(CppGCManaged::ptr::<{ TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 }>(
+                    Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow(),
                 ))
                 .0,
             )),
@@ -455,10 +402,10 @@ impl JSV8BreakIterator {
         JSObject::add_property(
             isolate,
             result,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::type_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::type_string::<Isolate>(
                 factory as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<Object>::from_direct_handle(string),
+            DirectHandle::from_direct_handle(string),
             NONE,
         );
         result
@@ -466,11 +413,9 @@ impl JSV8BreakIterator {
 
     pub unsafe fn adopt_text(isolate: *mut Isolate, break_iterator: DirectHandle<Self>, text: DirectHandle<String>) {
         IcuBreakIteratorWithText::set_text(
-            CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(
-                &mut rt::scoped(CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
-                    { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
-                >(
-                    Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow()
+            CppGCManagedPtr::arrow_mut(
+                &mut rt::scoped(CppGCManaged::ptr::<{ TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 }>(
+                    Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow(),
                 ))
                 .0,
             ),
@@ -484,9 +429,9 @@ impl JSV8BreakIterator {
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             {
-                *t.p() = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
-                    { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
-                >(Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow());
+                *t.p() = CppGCManaged::ptr::<{ TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 }>(
+                    Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow(),
+                );
                 let object = IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(
                     t.live(),
                 )) as *const BreakIterator;
@@ -500,9 +445,9 @@ impl JSV8BreakIterator {
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             {
-                *t.p() = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
-                    { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
-                >(Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow());
+                *t.p() = CppGCManaged::ptr::<{ TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 }>(
+                    Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow(),
+                );
                 let object = IcuBreakIteratorWithText::iterator(
                     CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(t.live()),
                 );
@@ -516,9 +461,9 @@ impl JSV8BreakIterator {
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             {
-                *t.p() = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
-                    { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
-                >(Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow());
+                *t.p() = CppGCManaged::ptr::<{ TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 }>(
+                    Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow(),
+                );
                 let object = IcuBreakIteratorWithText::iterator(
                     CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(t.live()),
                 );
@@ -530,9 +475,9 @@ impl JSV8BreakIterator {
     pub unsafe fn break_type(isolate: *mut Isolate, break_iterator: DirectHandle<Self>) -> Tagged<String> {
         let status: i32 = {
             rt::temp!(t, CppGCManagedPtr<IcuBreakIteratorWithText>);
-            *t.p() = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
-                { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
-            >(Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow());
+            *t.p() = CppGCManaged::ptr::<{ TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 }>(
+                Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow(),
+            );
             let object =
                 IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(t.live()))
                     as *const BreakIterator;
@@ -540,31 +485,21 @@ impl JSV8BreakIterator {
         };
         // Keep return values in sync with JavaScript break_type enum.
         if status >= UBRK_WORD_NONE as i32 && status < UBRK_WORD_NONE_LIMIT as i32 {
-            return <Tagged<String>>::from_tagged_internalized_string(
-                ReadOnlyRoots::from_isolate(isolate).none_string(),
-            );
+            return Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).none_string());
         }
         if status >= UBRK_WORD_NUMBER as i32 && status < UBRK_WORD_NUMBER_LIMIT as i32 {
-            return <Tagged<String>>::from_tagged_internalized_string(
-                ReadOnlyRoots::from_isolate(isolate).number_string_2(),
-            );
+            return Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).number_string_2());
         }
         if status >= UBRK_WORD_LETTER as i32 && status < UBRK_WORD_LETTER_LIMIT as i32 {
-            return <Tagged<String>>::from_tagged_internalized_string(
-                ReadOnlyRoots::from_isolate(isolate).letter_string(),
-            );
+            return Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).letter_string());
         }
         if status >= UBRK_WORD_KANA as i32 && status < UBRK_WORD_KANA_LIMIT as i32 {
-            return <Tagged<String>>::from_tagged_internalized_string(
-                ReadOnlyRoots::from_isolate(isolate).kana_string(),
-            );
+            return Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).kana_string());
         }
         if status >= UBRK_WORD_IDEO as i32 && status < UBRK_WORD_IDEO_LIMIT as i32 {
-            return <Tagged<String>>::from_tagged_internalized_string(
-                ReadOnlyRoots::from_isolate(isolate).ideo_string(),
-            );
+            return Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).ideo_string());
         }
-        <Tagged<String>>::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).unknown_string())
+        Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).unknown_string())
     }
 
     pub unsafe fn get_available_locales() -> *const SetStringString { Intl::get_available_locales() }

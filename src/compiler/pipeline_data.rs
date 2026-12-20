@@ -4,9 +4,11 @@
 //
 // From src/compiler/pipeline-data-inl.h
 
+use std::ptr;
 use crate::include::v8_maybe::{Maybe, just, nothing};
 use crate::lib::memory::{
-    UniquePtrArray_2, default_delete, make_shared, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
+    UniquePtrArray_2, default_delete, make_shared_with_arg, shared_ptr, shared_ptr_shared_ptr_default_delete,
+    unique_ptr,
 };
 use crate::lib::string::string;
 use crate::src::base::flags::Flags;
@@ -65,22 +67,23 @@ pub unsafe fn get_module_or_script_context(
     info: *mut OptimizedCompilationInfo,
     isolate: *mut Isolate,
 ) -> Maybe<OuterContext> {
+    // DCHECK(v8_flags.always_specialize_for_script_context);
     if OptimizedCompilationInfo::closure(info).base.is_null() {
-        return nothing::<OuterContext>();
+        return nothing();
     }
     let mut current = JSFunction::context(OptimizedCompilationInfo::closure(info).arrow().arrow());
     let mut distance: usize = 0;
     while !is_native_context_heap_object(current.base) {
         if Context::is_module_context(current.arrow()) || Context::is_script_context(current.arrow()) {
-            return just::<OuterContext>(OuterContext::with_context(
-                OptimizedCompilationInfo::canonical_handle::<Context>(info, current, isolate),
+            return just(OuterContext::with_context(
+                OptimizedCompilationInfo::canonical_handle(info, current, isolate),
                 distance,
             ));
         }
         current = Context::previous(current.arrow());
         distance = distance.wrapping_add(1);
     }
-    nothing::<OuterContext>()
+    nothing()
 }
 
 #[repr(C)]
@@ -168,40 +171,40 @@ impl TFPipelineData {
         pipeline_statistics: *mut TurbofanPipelineStatistics,
     ) {
         (*this).isolate = isolate;
-        (*this).wasm_native_module_for_inlining = std::ptr::null::<NativeModule>();
+        (*this).wasm_native_module_for_inlining = ptr::null();
         (*this).allocator = Isolate::allocator(isolate);
         (*this).info = info;
         (*this).debug_name = OptimizedCompilationInfo::get_debug_name((*this).info);
-        (*this).may_have_unverifiable_graph = V8_FLAGS.turboshaft.to_bool();
+        (*this).may_have_unverifiable_graph = V8_FLAGS.turboshaft.to_value();
         (*this).zone_stats = zone_stats;
         (*this).pipeline_statistics = pipeline_statistics;
         (*this).verify_graph = false;
         (*this).start_source_position = NO_SOURCE_POSITION;
         (*this).osr_helper = <shared_ptr<OsrHelper>>::new();
-        (*this).code = MaybeHandle::<Code>::new();
-        (*this).code_generator = std::ptr::null_mut::<CodeGenerator>();
-        (*this).typer = std::ptr::null_mut::<Typer>();
+        (*this).code = MaybeHandle::new();
+        (*this).code_generator = ptr::null_mut();
+        (*this).typer = ptr::null_mut();
         (*this).typer_flags = <Flags<TyperFlag, u8>>::from_flag_typer_flag(TyperFlag::NoFlags);
         (*this).graph_zone = ZoneWithName::new((*this).zone_stats, GRAPH_ZONE_NAME.p() as *const i8, false);
-        (*this).graph = std::ptr::null_mut::<TFGraph>();
-        (*this).source_positions = std::ptr::null_mut::<SourcePositionTable>();
-        (*this).node_origins = std::ptr::null_mut::<NodeOriginTable>();
-        (*this).simplified = std::ptr::null_mut::<SimplifiedOperatorBuilder>();
-        (*this).machine = std::ptr::null_mut::<MachineOperatorBuilder>();
-        (*this).common = std::ptr::null_mut::<CommonOperatorBuilder>();
-        (*this).javascript = std::ptr::null_mut::<JSOperatorBuilder>();
-        (*this).jsgraph = std::ptr::null_mut::<JSGraph>();
-        (*this).mcgraph = std::ptr::null_mut::<MachineGraph>();
-        (*this).schedule = std::ptr::null_mut::<Schedule>();
-        (*this).observe_node_manager = std::ptr::null_mut::<ObserveNodeManager>();
-        (*this).ts_data = unique_ptr::<PipelineData, default_delete<PipelineData>>::new();
+        (*this).graph = ptr::null_mut();
+        (*this).source_positions = ptr::null_mut();
+        (*this).node_origins = ptr::null_mut();
+        (*this).simplified = ptr::null_mut();
+        (*this).machine = ptr::null_mut();
+        (*this).common = ptr::null_mut();
+        (*this).javascript = ptr::null_mut();
+        (*this).jsgraph = ptr::null_mut();
+        (*this).mcgraph = ptr::null_mut();
+        (*this).schedule = ptr::null_mut();
+        (*this).observe_node_manager = ptr::null_mut();
+        (*this).ts_data = unique_ptr::new();
         (*this).instruction_zone_scope =
             ZoneStatsScope::new((*this).zone_stats, INSTRUCTION_ZONE_NAME.p() as *const i8, false);
         (*this).instruction_zone = ZoneStatsScope::zone(&raw mut (*this).instruction_zone_scope);
-        (*this).sequence = std::ptr::null_mut::<InstructionSequence>();
+        (*this).sequence = ptr::null_mut();
         (*this).codegen_zone_scope = ZoneStatsScope::new((*this).zone_stats, CODEGEN_ZONE_NAME.p() as *const i8, false);
         (*this).codegen_zone = ZoneStatsScope::zone(&raw mut (*this).codegen_zone_scope);
-        (*this).dependencies = std::ptr::null_mut::<CompilationDependencies>();
+        (*this).dependencies = ptr::null_mut();
         let p = rt::operator_new(size_of::<JSHeapBroker>()) as *mut JSHeapBroker;
         JSHeapBroker::construct_with_tracing_enabled(
             p,
@@ -210,24 +213,24 @@ impl TFPipelineData {
             OptimizedCompilationInfo::trace_heap_broker((*this).info),
             OptimizedCompilationInfo::code_kind(info),
         );
-        (*this).broker = <shared_ptr<JSHeapBroker>>::with_p::<
-            unique_ptr<JSHeapBroker, default_delete<JSHeapBroker>>,
+        (*this).broker = shared_ptr::with_ptr::<
             JSHeapBroker,
+            unique_ptr<JSHeapBroker, default_delete<JSHeapBroker>>,
             shared_ptr_shared_ptr_default_delete<JSHeapBroker, JSHeapBroker>,
         >(p);
-        (*this).frame = std::ptr::null_mut::<Frame>();
+        (*this).frame = ptr::null_mut();
         (*this).register_allocation_zone_scope =
             ZoneStatsScope::new((*this).zone_stats, REGISTER_ALLOCATION_ZONE_NAME.p() as *const i8, false);
         (*this).register_allocation_zone = ZoneStatsScope::zone(&raw mut (*this).register_allocation_zone_scope);
-        (*this).register_allocation_data = std::ptr::null_mut::<RegisterAllocationData>();
+        (*this).register_allocation_data = ptr::null_mut();
         (*this).source_position_output = string::new();
-        (*this).jump_optimization_info = std::ptr::null_mut::<JumpOptimizationInfo>();
+        (*this).jump_optimization_info = ptr::null_mut();
         (*this).assembler_options = AssemblerOptions::default(isolate);
-        (*this).specialization_context = nothing::<OuterContext>();
+        (*this).specialization_context = nothing();
         (*this).max_unoptimized_frame_height = 0;
         (*this).max_pushed_argument_count = 0;
-        (*this).runtime_call_stats = std::ptr::null_mut::<RuntimeCallStats>();
-        (*this).profile_data = std::ptr::null::<ProfileDataFromFile>();
+        (*this).runtime_call_stats = ptr::null_mut();
+        (*this).profile_data = ptr::null();
         let _scope = rt::scoped(PhaseScope::new(pipeline_statistics, c"V8.TFInitPipelineData".as_ptr()));
         (*this).graph = Zone::make_zone::<TFGraph>(
             ZoneWithName::arrow(&raw mut (*this).graph_zone),
@@ -238,7 +241,7 @@ impl TFPipelineData {
         (*this).node_origins = if OptimizedCompilationInfo::trace_turbo_json(info) {
             Zone::make_tf_graph::<NodeOriginTable>(ZoneWithName::arrow(&raw mut (*this).graph_zone), (*this).graph)
         } else {
-            std::ptr::null_mut::<NodeOriginTable>()
+            ptr::null_mut()
         };
         (*this).simplified = Zone::make_zone::<SimplifiedOperatorBuilder>(
             ZoneWithName::arrow(&raw mut (*this).graph_zone),
@@ -277,7 +280,7 @@ impl TFPipelineData {
                 ZoneWithName::to_zone_ptr(&raw mut (*this).graph_zone),
             )
         } else {
-            std::ptr::null_mut::<ObserveNodeManager>()
+            ptr::null_mut()
         };
         (*this).dependencies = Zone::make_compilation_dependencies(
             OptimizedCompilationInfo::zone((*this).info),
@@ -299,8 +302,8 @@ impl TFPipelineData {
         node_origins: *mut NodeOriginTable,
         assembler_options: *const AssemblerOptions,
     ) {
-        (*this).isolate = std::ptr::null_mut::<Isolate>();
-        (*this).wasm_native_module_for_inlining = std::ptr::null::<NativeModule>();
+        (*this).isolate = ptr::null_mut();
+        (*this).wasm_native_module_for_inlining = ptr::null();
         (*this).allocator = WasmEngine::allocator(wasm_engine);
         (*this).info = info;
         (*this).debug_name = OptimizedCompilationInfo::get_debug_name((*this).info);
@@ -310,44 +313,44 @@ impl TFPipelineData {
         (*this).verify_graph = false;
         (*this).start_source_position = NO_SOURCE_POSITION;
         (*this).osr_helper = <shared_ptr<OsrHelper>>::new();
-        (*this).code = MaybeHandle::<Code>::new();
-        (*this).code_generator = std::ptr::null_mut::<CodeGenerator>();
-        (*this).typer = std::ptr::null_mut::<Typer>();
+        (*this).code = MaybeHandle::new();
+        (*this).code_generator = ptr::null_mut();
+        (*this).typer = ptr::null_mut();
         (*this).typer_flags = <Flags<TyperFlag, u8>>::from_flag_typer_flag(TyperFlag::NoFlags);
         (*this).graph_zone = ZoneWithName::new((*this).zone_stats, GRAPH_ZONE_NAME.p() as *const i8, false);
         (*this).graph = MachineGraph::graph(mcgraph);
         (*this).source_positions = source_positions;
         (*this).node_origins = node_origins;
-        (*this).simplified = std::ptr::null_mut::<SimplifiedOperatorBuilder>();
+        (*this).simplified = ptr::null_mut();
         (*this).machine = MachineGraph::machine(mcgraph);
         (*this).common = MachineGraph::common(mcgraph);
-        (*this).javascript = std::ptr::null_mut::<JSOperatorBuilder>();
-        (*this).jsgraph = std::ptr::null_mut::<JSGraph>();
+        (*this).javascript = ptr::null_mut();
+        (*this).jsgraph = ptr::null_mut();
         (*this).mcgraph = mcgraph;
-        (*this).schedule = std::ptr::null_mut::<Schedule>();
-        (*this).observe_node_manager = std::ptr::null_mut::<ObserveNodeManager>();
-        (*this).ts_data = unique_ptr::<PipelineData, default_delete<PipelineData>>::new();
+        (*this).schedule = ptr::null_mut();
+        (*this).observe_node_manager = ptr::null_mut();
+        (*this).ts_data = unique_ptr::new();
         (*this).instruction_zone_scope =
             ZoneStatsScope::new((*this).zone_stats, INSTRUCTION_ZONE_NAME.p() as *const i8, false);
         (*this).instruction_zone = ZoneStatsScope::zone(&raw mut (*this).instruction_zone_scope);
-        (*this).sequence = std::ptr::null_mut::<InstructionSequence>();
+        (*this).sequence = ptr::null_mut();
         (*this).codegen_zone_scope = ZoneStatsScope::new((*this).zone_stats, CODEGEN_ZONE_NAME.p() as *const i8, false);
         (*this).codegen_zone = ZoneStatsScope::zone(&raw mut (*this).codegen_zone_scope);
-        (*this).dependencies = std::ptr::null_mut::<CompilationDependencies>();
+        (*this).dependencies = ptr::null_mut();
         (*this).broker = <shared_ptr<JSHeapBroker>>::new();
-        (*this).frame = std::ptr::null_mut::<Frame>();
+        (*this).frame = ptr::null_mut();
         (*this).register_allocation_zone_scope =
             ZoneStatsScope::new((*this).zone_stats, REGISTER_ALLOCATION_ZONE_NAME.p() as *const i8, false);
         (*this).register_allocation_zone = ZoneStatsScope::zone(&raw mut (*this).register_allocation_zone_scope);
-        (*this).register_allocation_data = std::ptr::null_mut::<RegisterAllocationData>();
+        (*this).register_allocation_data = ptr::null_mut();
         (*this).source_position_output = string::new();
-        (*this).jump_optimization_info = std::ptr::null_mut::<JumpOptimizationInfo>();
+        (*this).jump_optimization_info = ptr::null_mut();
         (*this).assembler_options = *assembler_options;
-        (*this).specialization_context = nothing::<OuterContext>();
+        (*this).specialization_context = nothing();
         (*this).max_unoptimized_frame_height = 0;
         (*this).max_pushed_argument_count = 0;
-        (*this).runtime_call_stats = std::ptr::null_mut::<RuntimeCallStats>();
-        (*this).profile_data = std::ptr::null::<ProfileDataFromFile>();
+        (*this).runtime_call_stats = ptr::null_mut();
+        (*this).profile_data = ptr::null();
         (*this).simplified = Zone::make_zone::<SimplifiedOperatorBuilder>(
             ZoneWithName::arrow(&raw mut (*this).graph_zone),
             ZoneWithName::to_zone_ptr(&raw mut (*this).graph_zone),
@@ -385,53 +388,53 @@ impl TFPipelineData {
         profile_data: *const ProfileDataFromFile,
     ) {
         (*this).isolate = isolate;
-        (*this).wasm_native_module_for_inlining = std::ptr::null::<NativeModule>();
+        (*this).wasm_native_module_for_inlining = ptr::null();
         (*this).allocator = allocator;
         (*this).info = info;
         (*this).debug_name = OptimizedCompilationInfo::get_debug_name((*this).info);
         (*this).may_have_unverifiable_graph = true;
         (*this).zone_stats = zone_stats;
-        (*this).pipeline_statistics = std::ptr::null_mut::<TurbofanPipelineStatistics>();
+        (*this).pipeline_statistics = ptr::null_mut();
         (*this).verify_graph = false;
         (*this).start_source_position = NO_SOURCE_POSITION;
         (*this).osr_helper = <shared_ptr<OsrHelper>>::new();
-        (*this).code = MaybeHandle::<Code>::new();
-        (*this).code_generator = std::ptr::null_mut::<CodeGenerator>();
-        (*this).typer = std::ptr::null_mut::<Typer>();
+        (*this).code = MaybeHandle::new();
+        (*this).code_generator = ptr::null_mut();
+        (*this).typer = ptr::null_mut();
         (*this).typer_flags = <Flags<TyperFlag, u8>>::from_flag_typer_flag(TyperFlag::NoFlags);
         (*this).graph_zone = ZoneWithName::new((*this).zone_stats, GRAPH_ZONE_NAME.p() as *const i8, false);
         (*this).graph = graph;
         (*this).source_positions = source_positions;
         (*this).node_origins = node_origins;
-        (*this).simplified = std::ptr::null_mut::<SimplifiedOperatorBuilder>();
-        (*this).machine = std::ptr::null_mut::<MachineOperatorBuilder>();
-        (*this).common = std::ptr::null_mut::<CommonOperatorBuilder>();
-        (*this).javascript = std::ptr::null_mut::<JSOperatorBuilder>();
-        (*this).jsgraph = std::ptr::null_mut::<JSGraph>();
-        (*this).mcgraph = std::ptr::null_mut::<MachineGraph>();
+        (*this).simplified = ptr::null_mut();
+        (*this).machine = ptr::null_mut();
+        (*this).common = ptr::null_mut();
+        (*this).javascript = ptr::null_mut();
+        (*this).jsgraph = ptr::null_mut();
+        (*this).mcgraph = ptr::null_mut();
         (*this).schedule = schedule;
-        (*this).observe_node_manager = std::ptr::null_mut::<ObserveNodeManager>();
-        (*this).ts_data = unique_ptr::<PipelineData, default_delete<PipelineData>>::new();
+        (*this).observe_node_manager = ptr::null_mut();
+        (*this).ts_data = unique_ptr::new();
         (*this).instruction_zone_scope =
             ZoneStatsScope::new((*this).zone_stats, INSTRUCTION_ZONE_NAME.p() as *const i8, false);
         (*this).instruction_zone = ZoneStatsScope::zone(&raw mut (*this).instruction_zone_scope);
-        (*this).sequence = std::ptr::null_mut::<InstructionSequence>();
+        (*this).sequence = ptr::null_mut();
         (*this).codegen_zone_scope = ZoneStatsScope::new((*this).zone_stats, CODEGEN_ZONE_NAME.p() as *const i8, false);
         (*this).codegen_zone = ZoneStatsScope::zone(&raw mut (*this).codegen_zone_scope);
-        (*this).dependencies = std::ptr::null_mut::<CompilationDependencies>();
+        (*this).dependencies = ptr::null_mut();
         (*this).broker = <shared_ptr<JSHeapBroker>>::new();
-        (*this).frame = std::ptr::null_mut::<Frame>();
+        (*this).frame = ptr::null_mut();
         (*this).register_allocation_zone_scope =
             ZoneStatsScope::new((*this).zone_stats, REGISTER_ALLOCATION_ZONE_NAME.p() as *const i8, false);
         (*this).register_allocation_zone = ZoneStatsScope::zone(&raw mut (*this).register_allocation_zone_scope);
-        (*this).register_allocation_data = std::ptr::null_mut::<RegisterAllocationData>();
+        (*this).register_allocation_data = ptr::null_mut();
         (*this).source_position_output = string::new();
         (*this).jump_optimization_info = jump_opt;
         (*this).assembler_options = *assembler_options;
-        (*this).specialization_context = nothing::<OuterContext>();
+        (*this).specialization_context = nothing();
         (*this).max_unoptimized_frame_height = 0;
         (*this).max_pushed_argument_count = 0;
-        (*this).runtime_call_stats = std::ptr::null_mut::<RuntimeCallStats>();
+        (*this).runtime_call_stats = ptr::null_mut();
         (*this).profile_data = profile_data;
         if !jsgraph.is_null() {
             (*this).jsgraph = jsgraph;
@@ -480,7 +483,7 @@ impl TFPipelineData {
         if !(*this).code_generator.is_null() {
             CodeGenerator::delete((*this).code_generator);
         }
-        (*this).code_generator = std::ptr::null_mut::<CodeGenerator>();
+        (*this).code_generator = ptr::null_mut();
         Self::delete_typer(this);
         Self::delete_register_allocation_zone(this);
         Self::delete_instruction_zone(this);
@@ -488,13 +491,13 @@ impl TFPipelineData {
         Self::delete_graph_zone(this);
         string::destroy(&raw mut (*this).source_position_output);
         ZoneStatsScope::destroy(&raw mut (*this).register_allocation_zone_scope);
-        <shared_ptr<JSHeapBroker>>::destroy(&raw mut (*this).broker);
+        shared_ptr::destroy(&raw mut (*this).broker);
         ZoneStatsScope::destroy(&raw mut (*this).codegen_zone_scope);
         ZoneStatsScope::destroy(&raw mut (*this).instruction_zone_scope);
         unique_ptr::<PipelineData, default_delete<PipelineData>>::destroy_2::<()>(&raw mut (*this).ts_data);
         ZoneWithName::destroy(&raw mut (*this).graph_zone);
-        <shared_ptr<OsrHelper>>::destroy(&raw mut (*this).osr_helper);
-        UniquePtrArray_2::<[i8; 0], *mut i8>::destroy(&raw mut (*this).debug_name);
+        shared_ptr::destroy(&raw mut (*this).osr_helper);
+        UniquePtrArray_2::destroy(&raw mut (*this).debug_name);
     }
 
     #[inline]
@@ -519,7 +522,7 @@ impl TFPipelineData {
 
     #[inline]
     pub unsafe fn osr_helper_ptr(this: *const Self) -> shared_ptr<OsrHelper> {
-        <shared_ptr<OsrHelper>>::new_copy((*this).osr_helper)
+        shared_ptr::new_copy((*this).osr_helper)
     }
 
     #[inline]
@@ -564,7 +567,7 @@ impl TFPipelineData {
 
     #[inline]
     pub unsafe fn native_context(this: *const Self) -> DirectHandle<NativeContext> {
-        direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
+        direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(
             OptimizedCompilationInfo::native_context(Self::info(this)),
             Self::isolate(this),
         )
@@ -574,18 +577,19 @@ impl TFPipelineData {
     pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker.get() }
 
     #[inline]
-    pub unsafe fn broker_ptr(this: *mut Self) -> shared_ptr<JSHeapBroker> {
-        <shared_ptr<JSHeapBroker>>::new_copy((*this).broker)
-    }
+    pub unsafe fn broker_ptr(this: *mut Self) -> shared_ptr<JSHeapBroker> { shared_ptr::new_copy((*this).broker) }
 
     #[inline]
     pub unsafe fn schedule(this: *const Self) -> *mut Schedule { (*this).schedule }
 
     #[inline]
-    pub unsafe fn set_schedule(this: *mut Self, schedule: *mut Schedule) { (*this).schedule = schedule; }
+    pub unsafe fn set_schedule(this: *mut Self, schedule: *mut Schedule) {
+        rt::dcheck!((*this).schedule.is_null());
+        (*this).schedule = schedule;
+    }
 
     #[inline]
-    pub unsafe fn reset_schedule(this: *mut Self) { (*this).schedule = std::ptr::null_mut::<Schedule>(); }
+    pub unsafe fn reset_schedule(this: *mut Self) { (*this).schedule = ptr::null_mut(); }
 
     #[inline]
     pub unsafe fn observe_node_manager(this: *const Self) -> *mut ObserveNodeManager { (*this).observe_node_manager }
@@ -602,15 +606,16 @@ impl TFPipelineData {
     #[inline]
     pub unsafe fn choose_specialization_context(this: *mut Self) {
         if OptimizedCompilationInfo::function_context_specializing(Self::info(this)) {
-            (*this).specialization_context = just::<OuterContext>(OuterContext::with_context(
-                OptimizedCompilationInfo::canonical_handle::<Context>(
+            rt::dcheck!(OptimizedCompilationInfo::has_context(Self::info(this)));
+            (*this).specialization_context = just(OuterContext::with_context(
+                OptimizedCompilationInfo::canonical_handle(
                     Self::info(this),
                     OptimizedCompilationInfo::context(Self::info(this)),
                     Self::isolate(this),
                 ),
                 0,
             ));
-        } else if V8_FLAGS.always_specialize_for_script_context.to_bool() {
+        } else if V8_FLAGS.always_specialize_for_script_context.to_value() {
             (*this).specialization_context = get_module_or_script_context(Self::info(this), Self::isolate(this));
         }
     }
@@ -628,6 +633,7 @@ impl TFPipelineData {
 
     #[inline]
     pub unsafe fn create_typer(this: *mut Self) -> *mut Typer {
+        rt::dcheck!((*this).typer.is_null());
         let p = rt::operator_new(size_of::<Typer>()) as *mut Typer;
         Typer::construct(
             p,
@@ -642,7 +648,8 @@ impl TFPipelineData {
 
     #[inline]
     pub unsafe fn add_typer_flag(this: *mut Self, flag: TyperFlag) {
-        <Flags<TyperFlag, u8>>::bitor_assign(&raw mut (*this).typer_flags, flag);
+        rt::dcheck!((*this).typer.is_null());
+        Flags::bitor_assign(&raw mut (*this).typer_flags, flag);
     }
 
     #[inline]
@@ -651,21 +658,21 @@ impl TFPipelineData {
             Typer::destroy((*this).typer);
             rt::operator_delete((*this).typer as *mut rt::c_void);
         }
-        (*this).typer = std::ptr::null_mut::<Typer>();
+        (*this).typer = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn delete_graph_zone(this: *mut Self) {
-        (*this).graph = std::ptr::null_mut::<TFGraph>();
-        (*this).source_positions = std::ptr::null_mut::<SourcePositionTable>();
-        (*this).node_origins = std::ptr::null_mut::<NodeOriginTable>();
-        (*this).simplified = std::ptr::null_mut::<SimplifiedOperatorBuilder>();
-        (*this).machine = std::ptr::null_mut::<MachineOperatorBuilder>();
-        (*this).common = std::ptr::null_mut::<CommonOperatorBuilder>();
-        (*this).javascript = std::ptr::null_mut::<JSOperatorBuilder>();
-        (*this).jsgraph = std::ptr::null_mut::<JSGraph>();
-        (*this).mcgraph = std::ptr::null_mut::<MachineGraph>();
-        (*this).schedule = std::ptr::null_mut::<Schedule>();
+        (*this).graph = ptr::null_mut();
+        (*this).source_positions = ptr::null_mut();
+        (*this).node_origins = ptr::null_mut();
+        (*this).simplified = ptr::null_mut();
+        (*this).machine = ptr::null_mut();
+        (*this).common = ptr::null_mut();
+        (*this).javascript = ptr::null_mut();
+        (*this).jsgraph = ptr::null_mut();
+        (*this).mcgraph = ptr::null_mut();
+        (*this).schedule = ptr::null_mut();
         ZoneWithName::dispose(&raw mut (*this).graph_zone);
     }
 
@@ -675,8 +682,8 @@ impl TFPipelineData {
             return;
         }
         ZoneStatsScope::dispose(&raw mut (*this).instruction_zone_scope);
-        (*this).instruction_zone = std::ptr::null_mut::<Zone>();
-        (*this).sequence = std::ptr::null_mut::<InstructionSequence>();
+        (*this).instruction_zone = ptr::null_mut();
+        (*this).sequence = ptr::null_mut();
     }
 
     #[inline]
@@ -685,14 +692,14 @@ impl TFPipelineData {
             return;
         }
         ZoneStatsScope::dispose(&raw mut (*this).codegen_zone_scope);
-        (*this).codegen_zone = std::ptr::null_mut::<Zone>();
-        (*this).dependencies = std::ptr::null_mut::<CompilationDependencies>();
-        <shared_ptr<JSHeapBroker>>::reset(&raw mut (*this).broker);
-        <shared_ptr<JSHeapBroker>>::assign_move(
+        (*this).codegen_zone = ptr::null_mut();
+        (*this).dependencies = ptr::null_mut();
+        shared_ptr::reset(&raw mut (*this).broker);
+        shared_ptr::assign_move(
             &raw mut (*this).broker,
-            &mut rt::scoped(<shared_ptr<JSHeapBroker>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+            &mut rt::scoped(<shared_ptr<JSHeapBroker>>::from_mutrtcvoid(ptr::null_mut())).0,
         );
-        (*this).frame = std::ptr::null_mut::<Frame>();
+        (*this).frame = ptr::null_mut();
     }
 
     #[inline]
@@ -701,12 +708,13 @@ impl TFPipelineData {
             return;
         }
         ZoneStatsScope::dispose(&raw mut (*this).register_allocation_zone_scope);
-        (*this).register_allocation_zone = std::ptr::null_mut::<Zone>();
-        (*this).register_allocation_data = std::ptr::null_mut::<RegisterAllocationData>();
+        (*this).register_allocation_zone = ptr::null_mut();
+        (*this).register_allocation_data = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn initialize_frame_data(this: *mut Self, call_descriptor: *mut CallDescriptor) {
+        rt::dcheck!((*this).frame.is_null());
         let mut fixed_frame_size: i32 = 0;
         if !call_descriptor.is_null() {
             fixed_frame_size = CallDescriptor::calculate_fixed_frame_size(
@@ -722,17 +730,16 @@ impl TFPipelineData {
 
     #[inline]
     pub unsafe fn initialize_osr_helper(this: *mut Self) {
-        <shared_ptr<OsrHelper>>::assign_move(
+        // DCHECK_NULL(osr_helper);
+        shared_ptr::assign_move(
             &raw mut (*this).osr_helper,
-            &mut rt::scoped(make_shared::<*mut OptimizedCompilationInfo, OsrHelper, *mut OptimizedCompilationInfo>(
-                Self::info(this),
-            ))
-            .0,
+            &mut rt::scoped(make_shared_with_arg::<OsrHelper, _, _>(Self::info(this))).0,
         );
     }
 
     #[inline]
     pub unsafe fn set_start_source_position(this: *mut Self, position: i32) {
+        rt::dcheck!((*this).start_source_position == NO_SOURCE_POSITION);
         (*this).start_source_position = position;
     }
 
@@ -777,6 +784,7 @@ impl TFPipelineData {
     #[inline]
     pub unsafe fn set_wasm_native_module_for_inlining(this: *mut Self, native_module: *const NativeModule) {
         // We may only inline Wasm functions from at most one module, see below.
+        rt::dcheck!((*this).wasm_native_module_for_inlining.is_null());
         (*this).wasm_native_module_for_inlining = native_module;
     }
 }

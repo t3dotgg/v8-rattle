@@ -191,7 +191,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_set_name(
 pub static EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<EmulatedVirtualAddressSubspaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmulatedVirtualAddressSubspaceVtable {
             destroy: emulated_virtual_address_subspace_vtable_destroy,
             delete: emulated_virtual_address_subspace_vtable_delete,
@@ -252,11 +252,7 @@ impl EmulatedVirtualAddressSubspace {
                 // space.
                 check_eq_3!(
                     size,
-                    RegionAllocator::free_region(
-                        &raw mut (*this).region_allocator,
-                        address,
-                        std::ptr::null_mut::<AddressRegion>()
-                    ),
+                    RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
                     c"size == region_allocator_.FreeRegion(address)"
                 );
             }
@@ -305,11 +301,7 @@ impl EmulatedVirtualAddressSubspace {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             check_eq_3!(
                 size,
-                RegionAllocator::free_region(
-                    &raw mut (*this).region_allocator,
-                    address,
-                    std::ptr::null_mut::<AddressRegion>()
-                ),
+                RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
                 c"size == region_allocator_.FreeRegion(address)"
             );
             check!(
@@ -418,11 +410,7 @@ impl EmulatedVirtualAddressSubspace {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             check_eq_3!(
                 size,
-                RegionAllocator::free_region(
-                    &raw mut (*this).region_allocator,
-                    address,
-                    std::ptr::null_mut::<AddressRegion>()
-                ),
+                RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
                 c"size == region_allocator_.FreeRegion(address)"
             );
         } else {

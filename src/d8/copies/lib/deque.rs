@@ -26,7 +26,6 @@ impl deque<AsyncContext> {
             )
         );
         let p = Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
-        (*__split_buffer_pointer_layout::<*mut AsyncContext>::begin(&raw const (*this).__map.base).add(p / 32))
-            .add(p % 32)
+        (*__split_buffer_pointer_layout::begin(&raw const (*this).__map.base).add(p / 32)).add(p % 32)
     }
 }

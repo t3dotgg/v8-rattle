@@ -23,13 +23,15 @@ use crate::src::base::bit_field::{AddressingModeField, ArchOpcodeField, FlagsCon
 use crate::src::base::logging::unreachable;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::string_format::{JSONEscaped, print_json_escaped};
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::machine_type::{is_floating_point, machine_repr_to_string};
 use crate::src::codegen::optimized_compilation_info::{InlinedFunctionHolder, OptimizedCompilationInfo};
-use crate::src::codegen::register_base::{NUM_REGISTERS, RegisterBase, print_register};
+use crate::src::codegen::register_base::{
+    NUM_REGISTERS, RegisterBase, print_register, print_xmm_register, print_ymm_register,
+};
 use crate::src::codegen::source_position::{SourcePosition, WasmInliningPosition};
-use crate::src::codegen::x64::register_x64::{Register, XMMRegister, YMMRegister};
+use crate::src::codegen::x64::register_x64::{Register, YMMRegister};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::MAX_INT;
 use crate::src::compiler::all_nodes::AllNodes;
@@ -49,7 +51,7 @@ use crate::src::compiler::node::{InputsConstIterator, Node};
 use crate::src::compiler::node_origin_table::{NodeOrigin, NodeOriginTable};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
-use crate::src::compiler::operator::{Operator, PrintOpcode, PrintVerbosity, print_operator};
+use crate::src::compiler::operator::{OpShl, Operator, PrintVerbosity, print_operator};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::schedule::{BasicBlock, BasicBlockControl, Schedule};
 use crate::src::compiler::turbofan_graph::TFGraph;
@@ -71,7 +73,7 @@ use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{String, SubStringRange, SubStringRangeIterator};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_impl::print_with_os;
 use crate::src::objects::union::Union;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -79,12 +81,13 @@ use crate::src::utils::ostreams::{AsEscapedUC16ForJSON, print_as_escaped_uc16_fo
 use crate::src::wasm::compilation_environment::WireBytesStorage;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_disassembler::{disassemble_function, disassemble_function_u8};
-use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmFunction, WasmModule};
+use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmTrustedInstanceData};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{BasicBlockVector, IntVector, NodeDeque, NodeVector, ZoneStack, ZoneVector};
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::Platform;
 
@@ -125,7 +128,7 @@ pub static TURBO_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboJsonFileVtable, 
         rt::VTableOf {
             offsets: [offset_of!(TurboJsonFile, base) as isize],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TurboJsonFileVtable {
                 destroy: turbo_json_file_vtable_destroy,
                 delete: turbo_json_file_vtable_delete,
@@ -134,7 +137,7 @@ pub static TURBO_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboJsonFileVtable, 
         rt::VTableOf {
             offsets: [-(offset_of!(TurboJsonFile, base) as isize)],
             offset_to_top: -(offset_of!(TurboJsonFile, base) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: turbo_json_file_vtable_destroy_2, delete: turbo_json_file_vtable_delete_2 },
         },
     ));
@@ -172,25 +175,25 @@ static TURBO_JSON_FILE_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OfstreamVtable { destroy: turbo_json_file_vtt_destroy, delete: turbo_json_file_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: turbo_json_file_vtt_destroy_2, delete: turbo_json_file_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamVtable { destroy: turbo_json_file_vtt_destroy_3, delete: turbo_json_file_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: turbo_json_file_vtt_destroy_4, delete: turbo_json_file_vtt_delete_4 },
     },
 ));
@@ -256,25 +259,25 @@ static TURBO_CFG_FILE_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OfstreamVtable { destroy: turbo_cfg_file_vtt_destroy, delete: turbo_cfg_file_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: turbo_cfg_file_vtt_destroy_2, delete: turbo_cfg_file_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamVtable { destroy: turbo_cfg_file_vtt_destroy_3, delete: turbo_cfg_file_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: turbo_cfg_file_vtt_destroy_4, delete: turbo_cfg_file_vtt_delete_4 },
     },
 ));
@@ -304,13 +307,13 @@ pub static TURBO_CFG_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboCfgFileVtable, 1>
         rt::VTableOf {
             offsets: [offset_of!(TurboCfgFile, base) as isize],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TurboCfgFileVtable { destroy: turbo_cfg_file_vtable_destroy, delete: turbo_cfg_file_vtable_delete },
         },
         rt::VTableOf {
             offsets: [-(offset_of!(TurboCfgFile, base) as isize)],
             offset_to_top: -(offset_of!(TurboCfgFile, base) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: turbo_cfg_file_vtable_destroy_2, delete: turbo_cfg_file_vtable_delete_2 },
         },
     ));
@@ -354,23 +357,20 @@ pub struct SourceIdAssigner {
 impl SourceIdAssigner {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).source_ids);
+        vector::destroy(&raw mut (*this).source_ids);
         VectorSharedFunctionInfoHandle::destroy(&raw mut (*this).printed);
     }
 
     #[inline]
     pub unsafe fn new(size: usize) -> Self {
-        let mut this =
-            Self { printed: VectorSharedFunctionInfoHandle::new(), source_ids: vector::<i32, allocator<i32>>::new() };
+        let mut this = Self { printed: VectorSharedFunctionInfoHandle::new(), source_ids: vector::new() };
         VectorSharedFunctionInfoHandle::reserve(&raw mut this.printed, size);
-        vector::<i32, allocator<i32>>::reserve(&raw mut this.source_ids, size);
+        vector::reserve(&raw mut this.source_ids, size);
         this
     }
 
     #[inline]
-    pub unsafe fn get_id_at(this: *const Self, pos: usize) -> i32 {
-        *vector::<i32, allocator<i32>>::index(&raw const (*this).source_ids, pos)
-    }
+    pub unsafe fn get_id_at(this: *const Self, pos: usize) -> i32 { *vector::index(&raw const (*this).source_ids, pos) }
 }
 
 impl rt::Destroy for SourceIdAssigner {
@@ -406,7 +406,7 @@ pub struct JSONGraphWriterVtable {
 
 pub static JSON_GRAPH_WRITER_VTABLE: rt::Const<(rt::VTable<JSONGraphWriterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSONGraphWriterVtable { get_type: JSONGraphWriter::get_type },
 },));
 
@@ -537,12 +537,7 @@ pub unsafe fn get_cached_trace_turbo_filename(info: *mut OptimizedCompilationInf
     if OptimizedCompilationInfo::trace_turbo_filename(info).is_null() {
         OptimizedCompilationInfo::set_trace_turbo_filename(
             info,
-            get_visualizer_log_file_name(
-                info,
-                V8_FLAGS.trace_turbo_path.to_str(),
-                std::ptr::null::<i8>(),
-                c"json".as_ptr(),
-            ),
+            get_visualizer_log_file_name(info, V8_FLAGS.trace_turbo_path.to_value(), ptr::null(), c"json".as_ptr()),
         );
     }
     OptimizedCompilationInfo::trace_turbo_filename(info)
@@ -560,7 +555,12 @@ impl TurboJsonFile {
         info: *mut OptimizedCompilationInfo,
         mode: u32,
     ) {
-        ofstream::construct_base_with_s(this as *mut ofstream, vtt.add(1), get_cached_trace_turbo_filename(info), mode);
+        ofstream::construct_base_with_c_str(
+            this as *mut ofstream,
+            vtt.add(1),
+            get_cached_trace_turbo_filename(info),
+            mode,
+        );
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
     }
@@ -587,10 +587,10 @@ impl TurboCfgFile {
     pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, isolate: *mut Isolate) {
         {
             rt::temp!(t, string);
-            ofstream::construct_base_with_s(
+            ofstream::construct_base_with_c_str(
                 this as *mut ofstream,
                 vtt.add(1),
-                string::c_str({
+                string::c_str_i8({
                     Isolate::get_turbo_cfg_file_name(t.p(), isolate);
                     t.live()
                 }),
@@ -644,7 +644,7 @@ pub unsafe fn json_print_bytecode_source(
             feedback_vector.base.base,
             (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
-        rt::object!(newlines_re = regex::construct_with_p(c"\n+".as_ptr(), ECMA_SCRIPT));
+        rt::object!(newlines_re = regex::construct_with_c_str(c"\n+".as_ptr(), ECMA_SCRIPT));
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
@@ -690,8 +690,8 @@ pub unsafe fn json_print_function_source(
             print_str(
                 escaped_name as *mut ostream,
                 rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(source_name).arrow(),
-                    std::ptr::null_mut::<usize>(),
+                    cast::<String, Object, _, Tagged<String>>(source_name).arrow(),
+                    ptr::null_mut(),
                 ))
                 .0
                 .get(),
@@ -706,9 +706,7 @@ pub unsafe fn json_print_function_source(
             let no_gc = DisallowGarbageCollection::new();
             let len = SharedFunctionInfo::end_position(shared.arrow().arrow().arrow()).wrapping_sub(start);
             let mut source = SubStringRange::new(
-                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                    Script::source(script.arrow().arrow().arrow()),
-                ),
+                cast::<String, Union<String, Undefined>, _, _>(Script::source(script.arrow().arrow().arrow())),
                 &raw const no_gc,
                 start,
                 len,
@@ -726,7 +724,7 @@ pub unsafe fn json_print_function_source(
             }
         } else if SharedFunctionInfo::has_wasm_exported_function_data(
             shared.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
         ) {
             let function_data = SharedFunctionInfo::wasm_exported_function_data(shared.arrow().arrow().arrow());
             let native_module = WasmTrustedInstanceData::native_module(
@@ -761,14 +759,14 @@ impl SourceIdAssigner {
                 .base
                 .is_identical_to_handle_base(shared.base)
             {
-                vector::<i32, allocator<i32>>::push_back_move(&raw mut (*this).source_ids, i as i32);
+                vector::push_back(&raw mut (*this).source_ids, i as i32);
                 return i as i32;
             }
             i = i.wrapping_add(1);
         }
         let source_id = VectorSharedFunctionInfoHandle::size(&raw const (*this).printed) as i32;
         VectorSharedFunctionInfoHandle::push_back_copy(&raw mut (*this).printed, shared);
-        vector::<i32, allocator<i32>>::push_back_copy(&raw mut (*this).source_ids, source_id);
+        vector::push_back_copy(&raw mut (*this).source_ids, source_id);
         source_id
     }
 }
@@ -802,27 +800,21 @@ pub unsafe fn json_print_all_bytecode_sources(
         os,
         -1,
         SharedFunctionInfo::debug_name_c_str(OptimizedCompilationInfo::shared_info(info).arrow().arrow()),
-        DirectHandle::<BytecodeArray>::from_handle(OptimizedCompilationInfo::bytecode_array(info)),
+        DirectHandle::from_handle(OptimizedCompilationInfo::bytecode_array(info)),
         JSFunction::feedback_vector(OptimizedCompilationInfo::closure(info).arrow().arrow()),
     );
     let inlined = OptimizedCompilationInfo::inlined_functions(info)
         as *const vector<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>;
     rt::scoped!(
         SourceIdAssigner,
-        id_assigner = SourceIdAssigner::new(vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(
-            OptimizedCompilationInfo::inlined_functions(info)
-        ))
+        id_assigner = SourceIdAssigner::new(vector::size(OptimizedCompilationInfo::inlined_functions(info)))
     );
     let mut id: u32 = 0;
-    while (id as usize) < vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(inlined) {
+    while (id as usize) < vector::size(inlined) {
         'next: {
-            let shared_info =
-                (*vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index(inlined, id as usize))
-                    .shared_info;
-            if SharedFunctionInfo::has_wasm_function_data(
-                shared_info.arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            ) {
+            let shared_info = (*vector::index(inlined, id as usize)).shared_info;
+            if SharedFunctionInfo::has_wasm_function_data(shared_info.arrow().arrow(), IsolateForSandbox::new(isolate))
+            {
                 break 'next;
             }
             print_str(os, c", ".as_ptr());
@@ -833,11 +825,8 @@ pub unsafe fn json_print_all_bytecode_sources(
                 os,
                 source_id,
                 SharedFunctionInfo::debug_name_c_str(shared_info.arrow().arrow()),
-                DirectHandle::<BytecodeArray>::from_handle(
-                    (*vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index(inlined, id as usize))
-                        .bytecode_array,
-                ),
-                <Tagged<FeedbackVector>>::new(),
+                DirectHandle::from_handle((*vector::index(inlined, id as usize)).bytecode_array),
+                Tagged::new(),
             );
         }
         id = id.wrapping_add(1);
@@ -858,8 +847,8 @@ pub unsafe fn json_print_all_source_with_positions(
     {
         DirectHandle::<Script>::new()
     } else {
-        direct_handle_tagged::<Tagged<Script>, Script>(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        direct_handle_tagged::<Script, Tagged<Script>>(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 OptimizedCompilationInfo::shared_info(info).arrow().arrow(),
             )),
             isolate,
@@ -877,35 +866,30 @@ pub unsafe fn json_print_all_source_with_positions(
         },
         script,
         isolate,
-        DirectHandle::<SharedFunctionInfo>::from_handle(OptimizedCompilationInfo::shared_info(info)),
+        DirectHandle::from_handle(OptimizedCompilationInfo::shared_info(info)),
         true,
     );
     let inlined = OptimizedCompilationInfo::inlined_functions(info)
         as *const vector<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>;
     rt::scoped!(
         SourceIdAssigner,
-        id_assigner = SourceIdAssigner::new(vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(
-            OptimizedCompilationInfo::inlined_functions(info)
-        ))
+        id_assigner = SourceIdAssigner::new(vector::size(OptimizedCompilationInfo::inlined_functions(info)))
     );
     let mut id: u32 = 0;
-    while (id as usize) < vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(inlined) {
+    while (id as usize) < vector::size(inlined) {
         print_str(os, c", ".as_ptr());
-        let shared = (*vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index(inlined, id as usize))
-            .shared_info;
+        let shared = (*vector::index(inlined, id as usize)).shared_info;
         let source_id = SourceIdAssigner::get_id_for(&raw mut id_assigner, shared);
         json_print_function_source(
             os,
             source_id,
             SharedFunctionInfo::debug_name_c_str(shared.arrow().arrow()),
-            direct_handle_tagged::<Tagged<Script>, Script>(
-                cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                    shared.arrow().arrow(),
-                )),
+            direct_handle_tagged::<Script, Tagged<Script>>(
+                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared.arrow().arrow())),
                 isolate,
             ),
             isolate,
-            DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+            DirectHandle::from_handle(shared),
             true,
         );
         id = id.wrapping_add(1);
@@ -914,17 +898,12 @@ pub unsafe fn json_print_all_source_with_positions(
     print_str(os, c"\"inlinings\" : {".as_ptr());
     let mut need_comma = false;
     let mut id: u32 = 0;
-    while (id as usize) < vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(inlined) {
+    while (id as usize) < vector::size(inlined) {
         if need_comma {
             print_str(os, c", ".as_ptr());
         }
         let source_id = SourceIdAssigner::get_id_at(&raw const id_assigner, id as usize);
-        json_print_inlined_function_info(
-            os,
-            source_id,
-            id as i32,
-            vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index(inlined, id as usize),
-        );
+        json_print_inlined_function_info(os, source_id, id as i32, vector::index(inlined, id as usize));
         need_comma = true;
         id = id.wrapping_add(1);
     }
@@ -945,32 +924,29 @@ pub unsafe fn json_print_all_source_with_positions_wasm(
     // source index
     rt::scoped!(UnorderedMapUsizeI32, source_map = UnorderedMapUsizeI32::new());
     for mut pos in rt::values(positions.begin(), positions.end()) {
-        let inserted = UnorderedMapUsizeI32::emplace_usize(
+        let inserted = UnorderedMapUsizeI32::emplace::<*mut i32, usize, usize>(
             &raw mut source_map,
             &raw mut pos.inlinee_func_index,
-            &mut vector::<i32, allocator<i32>>::size(&raw const sources),
+            &mut vector::size(&raw const sources),
         )
         .second;
         if inserted {
             // The function wasn't inlined yet. Add a new entry to the sources.
             // The hashmap stores the index to the entry in the source map.
-            vector::<i32, allocator<i32>>::push_back_copy(&raw mut sources, pos.inlinee_func_index);
+            vector::push_back_copy(&raw mut sources, pos.inlinee_func_index);
         }
         // Don't do anything if it was already inserted.
     }
     // Print inlining sources.
     print_str(os, c"\"sources\": {".as_ptr());
     let mut i: usize = 0;
-    while i < vector::<i32, allocator<i32>>::size(&raw const sources) {
+    while i < vector::size(&raw const sources) {
         {
             if i != 0 {
                 print_str(os, c", ".as_ptr());
             }
-            let function_id = *vector::<i32, allocator<i32>>::index_mut(&raw mut sources, i);
-            let fct = vector::<WasmFunction, allocator<WasmFunction>>::index(
-                &raw const (*module).functions,
-                function_id as usize,
-            );
+            let function_id = *vector::index_mut(&raw mut sources, i);
+            let fct = vector::index(&raw const (*module).functions, function_id as usize);
             print_str(
                 ostream::shl_u32(
                     print_str(
@@ -984,10 +960,10 @@ pub unsafe fn json_print_all_source_with_positions_wasm(
                 ),
                 c"\", \"sourceName\": \"\", \"sourceText\": \"".as_ptr(),
             );
-            let mut module_bytes = ConstVector::<u8>::with_data(std::ptr::null::<u8>(), 0);
+            let mut module_bytes = ConstVector::<u8>::with_data(ptr::null(), 0);
             let mut maybe_wire_bytes = WireBytesStorage::get_module_bytes(wire_bytes);
-            if optional::<ModuleWireBytes>::to_bool_2(&raw const maybe_wire_bytes) {
-                module_bytes = (*optional::<ModuleWireBytes>::arrow_mut(&raw mut maybe_wire_bytes)).module_bytes();
+            if optional::to_bool_2(&raw const maybe_wire_bytes) {
+                module_bytes = (*optional::arrow_mut(&raw mut maybe_wire_bytes)).module_bytes();
             }
             rt::object!(wasm_str = ostringstream::construct());
             disassemble_function_u8(
@@ -997,7 +973,7 @@ pub unsafe fn json_print_all_source_with_positions_wasm(
                 module_bytes,
                 (*fct).code.offset(),
                 wasm_str as *mut ostream,
-                std::ptr::null_mut::<vector<u32, allocator<u32>>>(),
+                ptr::null_mut(),
             );
             print_str(
                 print_json_escaped(os, &rt::scoped(JSONEscaped::from_ostringstream(wasm_str)).0),
@@ -1016,7 +992,8 @@ pub unsafe fn json_print_all_source_with_positions_wasm(
         if i != 0 {
             print_str(os, c", ".as_ptr());
         }
-        let source_id = (*UnorderedMapUsizeI32::find_mut_i32(
+        // DCHECK(source_map.contains(positions[i].inlinee_func_index));
+        let source_id = (*UnorderedMapUsizeI32::find_mut_2(
             &raw mut source_map,
             &raw const (*positions.index(i)).inlinee_func_index,
         )
@@ -1066,14 +1043,14 @@ pub unsafe fn get_visualizer_log_file_name(
             *FAST_CALL_WRAPPERS_COUNT.p() = (*FAST_CALL_WRAPPERS_COUNT.p()).wrapping_add(1);
             optimization_id = *FAST_CALL_WRAPPERS_COUNT.p();
         }
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(&raw mut filename),
             c"%s-%s-%i".as_ptr(),
             rt::va!(file_prefix, debug_name.get(), optimization_id),
         );
     } else if OptimizedCompilationInfo::has_shared_info(info) {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(&raw mut filename),
             c"%s-%p-%i".as_ptr(),
             rt::va!(
                 file_prefix,
@@ -1083,38 +1060,38 @@ pub unsafe fn get_visualizer_log_file_name(
             ),
         );
     } else {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(&raw mut filename),
             c"%s-none-%i".as_ptr(),
             rt::va!(file_prefix, optimization_id),
         );
     }
     let mut source_file = array::<i8, 256> { __elems: [0; 256] };
     let mut source_available = false;
-    if V8_FLAGS.trace_file_names.to_bool()
+    if V8_FLAGS.trace_file_names.to_value()
         && OptimizedCompilationInfo::has_shared_info(info)
         && is_script_heap_object(SharedFunctionInfo::script(
             OptimizedCompilationInfo::shared_info(info).arrow().arrow(),
         ))
     {
         let source_name = Script::name(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 OptimizedCompilationInfo::shared_info(info).arrow().arrow(),
             ))
             .arrow(),
         );
         if is_string(source_name) {
-            let str_ = cast::<TaggedObject, Tagged<String>, String, Object>(source_name);
+            let str_ = cast::<String, Object, _, Tagged<String>>(source_name);
             if String::length(str_.arrow()) > 0 {
-                sn_print_f(
-                    <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut source_file),
+                snprintf(
+                    <span<i8>>::from_array_mut_i8(&raw mut source_file),
                     c"%s".as_ptr(),
-                    rt::va!(rt::scoped(String::to_c_string(str_.arrow(), std::ptr::null_mut::<usize>())).0.get()),
+                    rt::va!(rt::scoped(String::to_c_string(str_.arrow(), ptr::null_mut())).0.get()),
                 );
                 replace(
-                    array::<i8, 256>::begin_mut(&raw mut source_file),
-                    array::<i8, 256>::begin_mut(&raw mut source_file)
-                        .add(array::<i8, 256>::size_2(&raw const source_file) as isize),
+                    array::<i8, 256>::begin_mut_i8(&raw mut source_file),
+                    array::<i8, 256>::begin_mut_i8(&raw mut source_file)
+                        .add(array::size_2(&raw const source_file) as isize),
                     &(b'/' as i8),
                     &(b'_' as i8),
                 );
@@ -1123,78 +1100,82 @@ pub unsafe fn get_visualizer_log_file_name(
         }
     }
     replace(
-        array::<i8, 256>::begin_mut(&raw mut filename),
-        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
         &(b'/' as i8),
         &(b'_' as i8),
     );
     replace(
-        array::<i8, 256>::begin_mut(&raw mut filename),
-        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
         &(b' ' as i8),
         &(b'_' as i8),
     );
     replace(
-        array::<i8, 256>::begin_mut(&raw mut filename),
-        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
         &(b':' as i8),
         &(b'-' as i8),
     );
     rt::local!(base_dir, array<i8, 256>);
     if !optional_base_dir.is_null() {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(base_dir),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(base_dir),
             c"%s%c".as_ptr(),
             rt::va!(optional_base_dir, OS::directory_separator() as i32),
         );
     } else {
-        *array::<i8, 256>::index_mut(base_dir, 0) = 0;
+        *array::index_mut(base_dir, 0) = 0;
     }
     rt::local!(full_filename, array<i8, 256>);
     if phase.is_null() && !source_available {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(full_filename),
             c"%s%s.%s".as_ptr(),
-            rt::va!(array::<i8, 256>::data_mut(base_dir), array::<i8, 256>::data_mut(&raw mut filename), suffix),
+            rt::va!(array::<i8, 256>::data_mut_i8(base_dir), array::<i8, 256>::data_mut_i8(&raw mut filename), suffix),
         );
     } else if !phase.is_null() && !source_available {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(full_filename),
             c"%s%s-%s.%s".as_ptr(),
-            rt::va!(array::<i8, 256>::data_mut(base_dir), array::<i8, 256>::data_mut(&raw mut filename), phase, suffix),
+            rt::va!(
+                array::<i8, 256>::data_mut_i8(base_dir),
+                array::<i8, 256>::data_mut_i8(&raw mut filename),
+                phase,
+                suffix
+            ),
         );
     } else if phase.is_null() && source_available {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(full_filename),
             c"%s%s_%s.%s".as_ptr(),
             rt::va!(
-                array::<i8, 256>::data_mut(base_dir),
-                array::<i8, 256>::data_mut(&raw mut filename),
-                array::<i8, 256>::data_mut(&raw mut source_file),
+                array::<i8, 256>::data_mut_i8(base_dir),
+                array::<i8, 256>::data_mut_i8(&raw mut filename),
+                array::<i8, 256>::data_mut_i8(&raw mut source_file),
                 suffix
             ),
         );
     } else {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(full_filename),
             c"%s%s_%s-%s.%s".as_ptr(),
             rt::va!(
-                array::<i8, 256>::data_mut(base_dir),
-                array::<i8, 256>::data_mut(&raw mut filename),
-                array::<i8, 256>::data_mut(&raw mut source_file),
+                array::<i8, 256>::data_mut_i8(base_dir),
+                array::<i8, 256>::data_mut_i8(&raw mut filename),
+                array::<i8, 256>::data_mut_i8(&raw mut source_file),
                 phase,
                 suffix
             ),
         );
     }
-    let buffer =
-        rt::operator_new_array(array::<i8, 256>::size_2(full_filename).wrapping_add(1) * size_of::<i8>()) as *mut i8;
+    let buffer = rt::operator_new_array(array::size_2(full_filename).wrapping_add(1) * size_of::<i8>()) as *mut i8;
     rt::memcpy_inline(
         buffer as *mut rt::c_void,
-        array::<i8, 256>::data_mut(full_filename) as *const rt::c_void,
-        array::<i8, 256>::size_2(full_filename),
+        array::<i8, 256>::data_mut_i8(full_filename) as *const rt::c_void,
+        array::size_2(full_filename),
     );
-    *buffer.add(array::<i8, 256>::size_2(full_filename)) = 0;
+    *buffer.add(array::size_2(full_filename)) = 0;
     UniquePtrArray_2::with_ptr(buffer)
 }
 
@@ -1217,7 +1198,7 @@ impl JSONGraphWriter {
     ) {
         (*this).vptr = rt::table!(JSON_GRAPH_WRITER_VTABLE);
         (*this).os = os;
-        (*this).zone = std::ptr::null_mut::<Zone>();
+        (*this).zone = ptr::null_mut();
         (*this).graph = graph;
         (*this).positions = positions;
         (*this).origins = origins;
@@ -1255,7 +1236,7 @@ impl JSONGraphWriter {
         }
         print_str((*this).os, c"\n".as_ptr());
         print_str((*this).os, c"]}".as_ptr());
-        (*this).zone = std::ptr::null_mut::<Zone>();
+        (*this).zone = ptr::null_mut();
     }
 
     pub unsafe fn print_node(this: *mut Self, node: *mut Node, is_live: bool) {
@@ -1401,7 +1382,7 @@ impl JSONGraphWriter {
         let mut type_opt = Self::dyn_get_type(this, node);
         if type_opt.to_bool() {
             rt::object!(type_out = ostringstream::construct());
-            Type::print_to(optional::<Type>::arrow_mut_2(&raw mut type_opt), type_out as *mut ostream);
+            Type::print_to(optional::arrow_mut_2(&raw mut type_opt), type_out as *mut ostream);
             print_str(
                 print_json_escaped(
                     print_str((*this).os, c",\"type\":\"".as_ptr()),
@@ -1474,7 +1455,7 @@ impl JSONGraphWriter {
         if !NodeProperties::is_typed(node) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        optional::from_v(NodeProperties::get_type(node))
+        optional::from_value(NodeProperties::get_type(node))
     }
 }
 
@@ -1484,7 +1465,7 @@ pub unsafe fn print_graph_as_json(os: *mut ostream, ad: *const GraphAsJSON) -> *
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const GraphAsJSON>: print_opcode(os: Self, ad: *const GraphAsJSON) -> Self = print_graph_as_json);
+rt::forward!(*mut ostream as OpShl<*const GraphAsJSON>: op_shl(os: Self, ad: *const GraphAsJSON) -> Self = print_graph_as_json);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1516,6 +1497,7 @@ impl GraphC1VisualizerTag {
         (*(*this).visualizer).indent = (*(*this).visualizer).indent.wrapping_sub(1);
         GraphC1Visualizer::print_indent((*this).visualizer);
         print_str(print_str(print_str((*(*this).visualizer).os, c"end_".as_ptr()), (*this).name), c"\n".as_ptr());
+        rt::dcheck!(0 <= (*(*this).visualizer).indent);
     }
 }
 
@@ -1765,7 +1747,7 @@ impl GraphC1Visualizer {
                             Self::print_indent(this);
                             print_str(ostream::shl_i32(print_str((*this).os, c"0 ".as_ptr()), uses), c" ".as_ptr());
                             Self::print_node(this, node);
-                            if V8_FLAGS.trace_turbo_types.to_bool() {
+                            if V8_FLAGS.trace_turbo_types.to_value() {
                                 print_str((*this).os, c" ".as_ptr());
                                 Self::print_type(this, node);
                             }
@@ -1808,7 +1790,7 @@ impl GraphC1Visualizer {
                         {
                             ostream::shl_i32(print_str((*this).os, c" B".as_ptr()), BasicBlock::rpo_number(successor));
                         }
-                        if V8_FLAGS.trace_turbo_types.to_bool() && !BasicBlock::control_input(current).is_null() {
+                        if V8_FLAGS.trace_turbo_types.to_value() && !BasicBlock::control_input(current).is_null() {
                             print_str((*this).os, c" ".as_ptr());
                             Self::print_type(this, BasicBlock::control_input(current));
                         }
@@ -1839,26 +1821,17 @@ impl GraphC1Visualizer {
         let _tag = rt::scoped(GraphC1VisualizerTag::new(this, c"intervals".as_ptr()));
         Self::print_string_property(this, c"name".as_ptr(), phase);
         let range_2 = RegisterAllocationData::fixed_double_live_ranges(data);
-        for at_1 in rt::each(
-            ZoneVector::<*mut TopLevelLiveRange>::begin(range_2),
-            ZoneVector::<*mut TopLevelLiveRange>::end(range_2),
-        ) {
+        for at_1 in rt::each(ZoneVector::begin(range_2), ZoneVector::end(range_2)) {
             let range = *at_1 as *const TopLevelLiveRange;
             Self::print_live_range_chain(this, range, c"fixed".as_ptr());
         }
         let range_3 = RegisterAllocationData::fixed_live_ranges(data);
-        for at_2 in rt::each(
-            ZoneVector::<*mut TopLevelLiveRange>::begin(range_3),
-            ZoneVector::<*mut TopLevelLiveRange>::end(range_3),
-        ) {
+        for at_2 in rt::each(ZoneVector::begin(range_3), ZoneVector::end(range_3)) {
             let range = *at_2 as *const TopLevelLiveRange;
             Self::print_live_range_chain(this, range, c"fixed".as_ptr());
         }
         let range_4 = RegisterAllocationData::live_ranges(data);
-        for at_3 in rt::each(
-            ZoneVector::<*mut TopLevelLiveRange>::begin(range_4),
-            ZoneVector::<*mut TopLevelLiveRange>::end(range_4),
-        ) {
+        for at_3 in rt::each(ZoneVector::begin(range_4), ZoneVector::end(range_4)) {
             let range = *at_3 as *const TopLevelLiveRange;
             Self::print_live_range_chain(this, range, c"object".as_ptr());
         }
@@ -1893,41 +1866,42 @@ impl GraphC1Visualizer {
                 let op = AllocatedOperand::cast_instruction_operand(&LiveRange::get_assigned_operand(range));
                 if InstructionOperand::is_register(&raw const op.base.base) {
                     print_str(
-                        print_register::<Register>(
+                        print_register(
                             print_str((*this).os, c" \"".as_ptr()),
-                            RegisterBase::<Register>::from_code(op.base.register_code() as i8),
+                            RegisterBase::from_code(op.base.register_code() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
                 } else if InstructionOperand::is_double_register(&raw const op.base.base) {
                     print_str(
-                        print_register::<XMMRegister>(
+                        print_xmm_register(
                             print_str((*this).os, c" \"".as_ptr()),
-                            RegisterBase::<XMMRegister>::from_code(op.base.register_code() as i8),
+                            RegisterBase::from_code(op.base.register_code() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
                 } else if InstructionOperand::is_float_register(&raw const op.base.base) {
                     print_str(
-                        print_register::<XMMRegister>(
+                        print_xmm_register(
                             print_str((*this).os, c" \"".as_ptr()),
-                            RegisterBase::<XMMRegister>::from_code(op.base.register_code() as i8),
+                            RegisterBase::from_code(op.base.register_code() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
                 } else if InstructionOperand::is_simd256_register(&raw const op.base.base) {
                     print_str(
-                        print_register::<YMMRegister>(
+                        print_ymm_register(
                             print_str((*this).os, c" \"".as_ptr()),
                             YMMRegister::from_code(op.base.register_code()),
                         ),
                         c"\"".as_ptr(),
                     );
                 } else {
+                    rt::dcheck!(InstructionOperand::is_simd128_register(&raw const op.base.base));
                     print_str(
-                        print_register::<XMMRegister>(
+                        print_xmm_register(
                             print_str((*this).os, c" \"".as_ptr()),
-                            RegisterBase::<XMMRegister>::from_code(op.base.register_code() as i8),
+                            RegisterBase::from_code(op.base.register_code() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
@@ -1993,7 +1967,7 @@ impl GraphC1Visualizer {
             let range_3 = LiveRange::positions(range);
             for at_2 in rt::each(range_3.begin(), range_3.end()) {
                 let pos = *at_2 as *const UsePosition;
-                if UsePosition::register_is_beneficial(pos) || FlagValues::TRACE_ALL_USES.to_bool() {
+                if UsePosition::register_is_beneficial(pos) || FlagValues::TRACE_ALL_USES.to_value() {
                     print_str(
                         ostream::shl_i32(print_str((*this).os, c" ".as_ptr()), UsePosition::pos(pos).value()),
                         c" M".as_ptr(),
@@ -2060,21 +2034,20 @@ pub unsafe fn print_as_rpo(os: *mut ostream, ar: *const AsRPO) -> *mut ostream {
     // the node itself, if there are no cycles. Any cycles are broken
     // arbitrarily.
 
-    let mut state =
-        ZoneVector::<u8>::with_size_and_def_2(TFGraph::node_count((*ar).graph), UNVISITED as u8, local_zone);
+    let mut state = ZoneVector::with_size_and_def(TFGraph::node_count((*ar).graph), UNVISITED as u8, local_zone);
     rt::scoped!(ZoneStack<*mut Node>, stack = ZoneStack::<*mut Node>::new(local_zone));
     stack::<*mut Node, NodeDeque>::push::<64>(&raw mut stack.base, &mut TFGraph::end((*ar).graph));
-    *ZoneVector::<u8>::index_mut(&raw mut state, Node::id(TFGraph::end((*ar).graph)) as usize) = ON_STACK as u8;
+    *ZoneVector::index_mut(&raw mut state, Node::id(TFGraph::end((*ar).graph)) as usize) = ON_STACK as u8;
     while !stack::<*mut Node, NodeDeque>::empty(&raw const stack.base) {
-        let n = *stack::<*mut Node, NodeDeque>::top_mut_2::<64>(&raw mut stack.base);
+        let n = *stack::top_mut_2::<64>(&raw mut stack.base);
         let mut pop = true;
         let range = Node::inputs(n);
         let mut begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let i = begin.deref();
-            if *ZoneVector::<u8>::index_mut(&raw mut state, Node::id(i) as usize) as i32 == UNVISITED {
-                *ZoneVector::<u8>::index_mut(&raw mut state, Node::id(i) as usize) = ON_STACK as u8;
+            if *ZoneVector::index_mut(&raw mut state, Node::id(i) as usize) as i32 == UNVISITED {
+                *ZoneVector::index_mut(&raw mut state, Node::id(i) as usize) = ON_STACK as u8;
                 stack::<*mut Node, NodeDeque>::push_copy::<64>(&raw mut stack.base, &raw const i);
                 pop = false;
                 break;
@@ -2082,7 +2055,7 @@ pub unsafe fn print_as_rpo(os: *mut ostream, ar: *const AsRPO) -> *mut ostream {
             InputsConstIterator::inc(&raw mut begin);
         }
         if pop {
-            *ZoneVector::<u8>::index_mut(&raw mut state, Node::id(n) as usize) = VISITED as u8;
+            *ZoneVector::index_mut(&raw mut state, Node::id(n) as usize) = VISITED as u8;
             stack::<*mut Node, NodeDeque>::pop::<64>(&raw mut stack.base);
             print_str(
                 print_operator(
@@ -2120,7 +2093,7 @@ pub unsafe fn print_as_rpo(os: *mut ostream, ar: *const AsRPO) -> *mut ostream {
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const AsRPO>: print_opcode(os: Self, ar: *const AsRPO) -> Self = print_as_rpo);
+rt::forward!(*mut ostream as OpShl<*const AsRPO>: op_shl(os: Self, ar: *const AsRPO) -> Self = print_as_rpo);
 
 pub unsafe fn print_indent(os: *mut ostream, indent: i32) {
     print_str(os, c"     ".as_ptr());
@@ -2215,6 +2188,7 @@ pub unsafe fn print_scheduled_graph(os: *mut ostream, schedule: *const Schedule)
                 ostream::shl_i32(print_str(os, c" B".as_ptr()), BasicBlock::rpo_number(successor));
             }
             ostream::shl(os, Some(endl));
+            // DCHECK_NULL(current->control_input());
         }
         i += 1;
     }
@@ -2352,9 +2326,7 @@ pub unsafe fn print_top_level_live_ranges(
 ) {
     let mut first = true;
     print_str(os, c"{".as_ptr());
-    for at_1 in
-        rt::each(ZoneVector::<*mut TopLevelLiveRange>::begin(ranges), ZoneVector::<*mut TopLevelLiveRange>::end(ranges))
-    {
+    for at_1 in rt::each(ZoneVector::begin(ranges), ZoneVector::end(ranges)) {
         let range = *at_1 as *const TopLevelLiveRange;
         if !range.is_null() && !LiveRange::is_empty(range as *const LiveRange) {
             if first {
@@ -2431,18 +2403,18 @@ pub unsafe fn print_instruction_operand_as_json(os: *mut ostream, o: *const Inst
                 ExtendedPolicy::NONE => {}
                 ExtendedPolicy::FIXED_REGISTER => {
                     print_str(
-                        print_register::<Register>(
+                        print_register(
                             print_str(os, c",\"tooltip\": \"FIXED_REGISTER: ".as_ptr()),
-                            RegisterBase::<Register>::from_code((*unalloc).fixed_register_index() as i8),
+                            RegisterBase::from_code((*unalloc).fixed_register_index() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
                 }
                 ExtendedPolicy::FIXED_FP_REGISTER => {
                     print_str(
-                        print_register::<XMMRegister>(
+                        print_xmm_register(
                             print_str(os, c",\"tooltip\": \"FIXED_FP_REGISTER: ".as_ptr()),
-                            RegisterBase::<XMMRegister>::from_code((*unalloc).fixed_register_index() as i8),
+                            RegisterBase::from_code((*unalloc).fixed_register_index() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
@@ -2537,30 +2509,19 @@ pub unsafe fn print_instruction_operand_as_json(os: *mut ostream, o: *const Inst
                 ostream::shl_i32(print_str(os, c"fp_stack:".as_ptr()), (*allocated).index());
             } else if InstructionOperand::is_register(op) {
                 if (*allocated).register_code() < NUM_REGISTERS as i32 {
-                    print_register::<Register>(
-                        os,
-                        RegisterBase::<Register>::from_code((*allocated).register_code() as i8),
-                    );
+                    print_register(os, RegisterBase::from_code((*allocated).register_code() as i8));
                 } else {
                     print_str(os, RegisterBase::<Register>::get_special_register_name((*allocated).register_code()));
                 }
             } else if InstructionOperand::is_double_register(op) {
-                print_register::<XMMRegister>(
-                    os,
-                    RegisterBase::<XMMRegister>::from_code((*allocated).register_code() as i8),
-                );
+                print_xmm_register(os, RegisterBase::from_code((*allocated).register_code() as i8));
             } else if InstructionOperand::is_float_register(op) {
-                print_register::<XMMRegister>(
-                    os,
-                    RegisterBase::<XMMRegister>::from_code((*allocated).register_code() as i8),
-                );
+                print_xmm_register(os, RegisterBase::from_code((*allocated).register_code() as i8));
             } else if InstructionOperand::is_simd256_register(op) {
-                print_register::<YMMRegister>(os, YMMRegister::from_code((*allocated).register_code()));
+                print_ymm_register(os, YMMRegister::from_code((*allocated).register_code()));
             } else {
-                print_register::<XMMRegister>(
-                    os,
-                    RegisterBase::<XMMRegister>::from_code((*allocated).register_code() as i8),
-                );
+                rt::dcheck!(InstructionOperand::is_simd128_register(op));
+                print_xmm_register(os, RegisterBase::from_code((*allocated).register_code() as i8));
             }
             print_str(os, c"\",".as_ptr());
             print_str(
@@ -2618,8 +2579,8 @@ pub unsafe fn print_instruction_as_json(os: *mut ostream, i_json: *const Instruc
             }
             let mut first = true;
             for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin(pm as *const ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end(pm as *const ZoneVector<*mut MoveOperands>),
+                ZoneVector::begin(pm as *const ZoneVector<*mut MoveOperands>),
+                ZoneVector::end(pm as *const ZoneVector<*mut MoveOperands>),
             ) {
                 if MoveOperands::is_eliminated(move_) {
                     continue;
@@ -2726,7 +2687,7 @@ pub unsafe fn print_instruction_block_as_json(os: *mut ostream, b: *const Instru
     print_str(os, c"\"predecessors\": [".as_ptr());
     let mut need_comma = false;
     let range = InstructionBlock::predecessors(block);
-    for pred in rt::values(ZoneVector::<RpoNumber>::begin(range), ZoneVector::<RpoNumber>::end(range)) {
+    for pred in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
         if need_comma {
             print_str(os, c",".as_ptr());
         }
@@ -2737,7 +2698,7 @@ pub unsafe fn print_instruction_block_as_json(os: *mut ostream, b: *const Instru
     print_str(os, c"\"successors\": [".as_ptr());
     need_comma = false;
     let range_2 = InstructionBlock::successors(block);
-    for succ in rt::values(ZoneVector::<RpoNumber>::begin(range_2), ZoneVector::<RpoNumber>::end(range_2)) {
+    for succ in rt::values(ZoneVector::begin(range_2), ZoneVector::end(range_2)) {
         if need_comma {
             print_str(os, c",".as_ptr());
         }
@@ -2747,11 +2708,9 @@ pub unsafe fn print_instruction_block_as_json(os: *mut ostream, b: *const Instru
     print_str(os, c"],".as_ptr());
     print_str(os, c"\"phis\": [".as_ptr());
     let mut needs_comma = false;
-    let mut json_op = InstructionOperandAsJSON { op: std::ptr::null::<InstructionOperand>(), code };
+    let mut json_op = InstructionOperandAsJSON { op: ptr::null(), code };
     let range_3 = InstructionBlock::phis(block);
-    for at_3 in
-        rt::each(ZoneVector::<*mut PhiInstruction>::begin(range_3), ZoneVector::<*mut PhiInstruction>::end(range_3))
-    {
+    for at_3 in rt::each(ZoneVector::begin(range_3), ZoneVector::end(range_3)) {
         let phi = *at_3 as *const PhiInstruction;
         if needs_comma {
             print_str(os, c",".as_ptr());
@@ -2776,7 +2735,7 @@ pub unsafe fn print_instruction_block_as_json(os: *mut ostream, b: *const Instru
     }
     print_str(os, c"],".as_ptr());
     print_str(os, c"\"instructions\": [".as_ptr());
-    let mut json_instr = InstructionAsJSON { index: -1, instr: std::ptr::null::<Instruction>(), code };
+    let mut json_instr = InstructionAsJSON { index: -1, instr: ptr::null(), code };
     need_comma = false;
     let mut j = InstructionBlock::first_instruction_index(block);
     while j <= InstructionBlock::last_instruction_index(block) {

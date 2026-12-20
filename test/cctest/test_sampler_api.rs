@@ -6,16 +6,15 @@
 //
 // From test/cctest/test-sampler-api.cc
 
+use std::ptr;
 use crate::include::v8_callbacks::{JitCodeEvent, JitCodeEventEventType, JitCodeEventOptions};
-use crate::include::v8_context::ExtensionConfiguration;
 use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local};
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::include::v8_object::{NONE, SideEffectType};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_unwinder::{RegisterState, SampleInfo};
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
@@ -25,7 +24,7 @@ use crate::lib::map::{
     eq_tree_const_iterator, ne,
 };
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_str_string, string};
+use crate::lib::string::{add_string, string};
 use crate::lib::tree::TreeNodeCodeEventEntry;
 use crate::lib::utility::pair;
 use crate::src::api::api::validate_callback_info_value;
@@ -51,7 +50,7 @@ impl Sample {
 
     #[inline]
     pub unsafe fn index(this: *const Self, index: usize) -> *const rt::c_void {
-        *array::<*mut rt::c_void, 255>::index(&raw const (*this).data, index)
+        *array::index(&raw const (*this).data, index)
     }
 
     #[inline]
@@ -88,9 +87,7 @@ impl rt::Destroy for CodeEventEntry {
 
 impl CodeEventEntry {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { name: string::new(), code_start: std::ptr::null::<rt::c_void>(), code_len: 0 }
-    }
+    pub unsafe fn new() -> Self { Self { name: string::new(), code_start: ptr::null(), code_len: 0 } }
 
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
@@ -124,20 +121,20 @@ impl SamplingTestHelper {
         check!((*SAMPLING_TEST_HELPER_INSTANCE.p()).is_null(), c"!instance_");
         *SAMPLING_TEST_HELPER_INSTANCE.p() = this;
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        let global = ObjectTemplate::make((*this).isolate, Local::<FunctionTemplate>::new());
+        let global = ObjectTemplate::make((*this).isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+            Local::arrow(&raw const global) as *mut Template,
             (*this).isolate,
             c"CollectSample".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 (*this).isolate,
                 Some(Self::collect_sample),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -145,25 +142,20 @@ impl SamplingTestHelper {
             NONE,
         );
         rt::object!(
-            env = LocalContext::construct_with_isolate(
-                (*this).isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                global,
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct_with_isolate((*this).isolate, ptr::null_mut(), global, Local::<Value>::new())
         );
         Isolate::set_jit_code_event_handler(
             (*this).isolate,
             JitCodeEventOptions::JitCodeEventEnumExisting,
             Some(Self::jit_code_event_handler),
         );
-        compile_run(v8_str(string::c_str(test_function)));
+        compile_run(v8_str(string::c_str_i8(test_function)));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Isolate::set_jit_code_event_handler((*this).isolate, JitCodeEventOptions::JitCodeEventDefault, None);
-        *SAMPLING_TEST_HELPER_INSTANCE.p() = std::ptr::null_mut::<Self>();
+        *SAMPLING_TEST_HELPER_INSTANCE.p() = ptr::null_mut();
         MapCodeEventEntry::destroy::<TreeNodeCodeEventEntry, ()>(&raw mut (*this).code_entries);
     }
 
@@ -181,19 +173,19 @@ impl SamplingTestHelper {
                 &raw mut (*this).code_entries,
                 &raw const address,
             ));
-        if eq_tree_const_iterator::<*const rt::c_void, CodeEventEntry, TreeNodeCodeEventEntry>(
+        if eq_tree_const_iterator(
             it,
             MapConstIteratorCodeEventEntry::from___value_type_tree_iterator(MapCodeEventEntry::begin_mut(
                 &raw mut (*this).code_entries,
             )),
         ) {
-            return std::ptr::null::<CodeEventEntry>();
+            return ptr::null();
         }
         let entry =
             &raw const (*MapConstIteratorCodeEventEntry::arrow(MapConstIteratorCodeEventEntry::dec(&raw mut it)))
                 .second;
         let code_end = ((*entry).code_start as *const u8).add((*entry).code_len) as *const rt::c_void;
-        if address < code_end { entry } else { std::ptr::null::<CodeEventEntry>() }
+        if address < code_end { entry } else { ptr::null() }
     }
 
     #[inline]
@@ -211,14 +203,14 @@ impl SamplingTestHelper {
     #[inline]
     pub unsafe fn do_collect_sample(this: *mut Self) {
         rt::object!(state = RegisterState::construct());
-        (*state).pc = std::ptr::null_mut::<rt::c_void>();
+        (*state).pc = ptr::null_mut();
         (*state).fp = state as *mut rt::c_void;
         (*state).sp = state as *mut rt::c_void;
         let mut info = rt::room!(SampleInfo);
         Isolate::get_stack_sample(
             (*this).isolate,
             state,
-            array::<*mut rt::c_void, 255>::data_mut(Sample::data(&raw mut (*this).sample)),
+            array::data_mut(Sample::data(&raw mut (*this).sample)),
             Sample::size(&raw const (*this).sample),
             &raw mut info,
         );
@@ -238,7 +230,7 @@ impl SamplingTestHelper {
                 rt::scoped!(CodeEventEntry, entry = CodeEventEntry::new());
                 string::assign_move(
                     &raw mut entry.name,
-                    &mut rt::scoped(string::with_s_and_n(
+                    &mut rt::scoped(string::with_value_and_n(
                         (*(*event).name()).str_,
                         (*(*event).name()).len,
                         rt::zeroed!(allocator<i8>),
@@ -250,21 +242,15 @@ impl SamplingTestHelper {
                 {
                     rt::temp!(t, pair<*const rt::c_void, CodeEventEntry>);
                     make_pair(t.p(), entry.code_start, &raw mut entry);
-                    MapCodeEventEntry::insert_pair(&raw mut (*this).code_entries, t.live());
+                    MapCodeEventEntry::insert_pair::<(), (), ()>(&raw mut (*this).code_entries, t.live());
                 }
             }
             JitCodeEventEventType::CODE_MOVED => {
-                let it = MapCodeEventEntry::find_mut_2(
+                let it = MapCodeEventEntry::find_mut(
                     &raw mut (*this).code_entries,
                     &raw const (*event).code_start as *const *const rt::c_void,
                 );
-                check!(
-                    ne::<*const rt::c_void, CodeEventEntry, TreeNodeCodeEventEntry>(
-                        it,
-                        MapCodeEventEntry::end_mut(&raw mut (*this).code_entries)
-                    ),
-                    c"it != code_entries_.end()"
-                );
+                check!(ne(it, MapCodeEventEntry::end_mut(&raw mut (*this).code_entries)), c"it != code_entries_.end()");
                 MapCodeEventEntry::erase_tree_iterator_value_type___tree_iterator___map_iterator(
                     &raw mut (*this).code_entries,
                     it,
@@ -272,7 +258,7 @@ impl SamplingTestHelper {
                 rt::scoped!(CodeEventEntry, entry = CodeEventEntry::new());
                 string::assign_move(
                     &raw mut entry.name,
-                    &mut rt::scoped(string::with_s_and_n(
+                    &mut rt::scoped(string::with_value_and_n(
                         (*(*event).name()).str_,
                         (*(*event).name()).len,
                         rt::zeroed!(allocator<i8>),
@@ -284,11 +270,11 @@ impl SamplingTestHelper {
                 {
                     rt::temp!(t, pair<*const rt::c_void, CodeEventEntry>);
                     make_pair(t.p(), entry.code_start, &raw mut entry);
-                    MapCodeEventEntry::insert_pair(&raw mut (*this).code_entries, t.live());
+                    MapCodeEventEntry::insert_pair::<(), (), ()>(&raw mut (*this).code_entries, t.live());
                 }
             }
             JitCodeEventEventType::CODE_REMOVED => {
-                MapCodeEventEntry::erase_k_void(
+                MapCodeEventEntry::erase_value_3(
                     &raw mut (*this).code_entries,
                     &raw const (*event).code_start as *const *const rt::c_void,
                 );
@@ -305,7 +291,7 @@ impl rt::Destroy for SamplingTestHelper {
 
 rt::forward!(CodeEventEntry as NewWithZone<*const CodeEventEntry, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(CodeEventEntry as NewWithZone<*mut CodeEventEntry, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CodeEventEntry as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CodeEventEntry as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub static SAMPLING_TEST_HELPER_INSTANCE: rt::Global<*mut SamplingTestHelper> = rt::Global::zeroed();
 
@@ -323,10 +309,10 @@ pub unsafe fn test_stack_depth_is_consistent() {
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(*TEST_FUNCTION.p(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(*TEST_FUNCTION.p(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             c"func(8);".as_ptr(),
@@ -348,7 +334,7 @@ pub unsafe fn start_register_test_stack_depth_is_consistent() {
         c"StackDepthIsConsistent".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_STACK_DEPTH_IS_CONSISTENT.p());
@@ -359,10 +345,10 @@ pub unsafe fn test_stack_depth_does_not_exceed_max_value() {
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(*TEST_FUNCTION.p(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(*TEST_FUNCTION.p(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             c"func(300);".as_ptr(),
@@ -384,7 +370,7 @@ pub unsafe fn start_register_test_stack_depth_does_not_exceed_max_value() {
         c"StackDepthDoesNotExceedMaxValue".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_STACK_DEPTH_DOES_NOT_EXCEED_MAX_VALUE.p());
@@ -397,10 +383,10 @@ pub unsafe fn test_builtins_in_samples() {
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(*TEST_FUNCTION_CALL_BUILTIN.p(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(*TEST_FUNCTION_CALL_BUILTIN.p(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             c"func(10);".as_ptr(),
@@ -447,7 +433,7 @@ pub unsafe fn start_register_test_builtins_in_samples() {
         c"BuiltinsInSamples".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILTINS_IN_SAMPLES.p());
@@ -463,7 +449,8 @@ pub unsafe fn test_stack_frames_consistent() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let test_script: *const i8 = c"function test_sampler_api_inner() {  CollectSample();  return 0;}function test_sampler_api_outer() {  return test_sampler_api_inner();}%NeverOptimizeFunction(test_sampler_api_inner);%NeverOptimizeFunction(test_sampler_api_outer);test_sampler_api_outer();".as_ptr();
     rt::object!(
-        helper = SamplingTestHelper::construct(&rt::scoped(string::with_s(test_script, rt::zeroed!(allocator<i8>))).0)
+        helper =
+            SamplingTestHelper::construct(&rt::scoped(string::with_value(test_script, rt::zeroed!(allocator<i8>))).0)
     );
     let sample = SamplingTestHelper::sample(helper);
     let _cmp = cmp_eq_impl_i32_usize(3, Sample::size(sample));
@@ -492,7 +479,7 @@ pub unsafe fn start_register_test_stack_frames_consistent() {
         c"StackFramesConsistent".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_STACK_FRAMES_CONSISTENT.p());

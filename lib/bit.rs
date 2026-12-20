@@ -28,7 +28,7 @@ use crate::src::copies::lib::bit::{
 };
 
 #[inline]
-pub unsafe fn bit_cast<_FromType: Copy, _ToType: Copy>(__from: *const _FromType) -> _ToType { rt::bit_cast(*__from) }
+pub unsafe fn bit_cast<_ToType: Copy, _FromType: Copy>(__from: *const _FromType) -> _ToType { rt::bit_cast(*__from) }
 
 #[inline]
 pub unsafe fn bit_cast_2<_ToType: Copy>(__from: *const _ToType) -> _ToType { *__from }
@@ -146,9 +146,9 @@ pub unsafe fn rotr_u32(__t: u32, __cnt: i32) -> u32 {
         return __t;
     }
     if r > 0 {
-        return (__t >> r) | (__t << (n - r));
+        return __t.wrapping_shr(r as u32) | __t.wrapping_shl(n.wrapping_sub(r) as u32);
     }
-    (__t << -r) | __t.wrapping_shr((n + r) as u32)
+    __t.wrapping_shl(r.wrapping_neg() as u32) | __t.wrapping_shr(n.wrapping_add(r) as u32)
 }
 
 #[inline]
@@ -159,7 +159,7 @@ pub unsafe fn rotr_usize(__t: usize, __cnt: i32) -> usize {
         return __t;
     }
     if r > 0 {
-        return (__t >> r) | (__t << (n - r));
+        return __t.wrapping_shr(r as u32) | __t.wrapping_shl(n.wrapping_sub(r) as u32);
     }
-    (__t << -r) | __t.wrapping_shr((n + r) as u32)
+    __t.wrapping_shl(r.wrapping_neg() as u32) | __t.wrapping_shr(n.wrapping_add(r) as u32)
 }

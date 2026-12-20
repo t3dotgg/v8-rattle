@@ -4,13 +4,14 @@
 //
 // From test/unittests/runtime/runtime-debug-unittest.cc
 
+use std::ptr;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{String, WriteFlags};
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate};
+use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrRuntimeTestDoesNotReturnPrototypeWhenInacessibleTest, UniquePtrRuntimeTestReturnsPrototypeTest,
@@ -30,18 +31,16 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::map::Map;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::JSAny;
+use crate::src::objects::tagged::Tagged;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::wasm::value_type::WASM_ANY_REF;
 use crate::src::wasm::wasm_module::AddressType;
-use crate::src::wasm::wasm_objects::{WasmDispatchTable, WasmTableObject, WasmTrustedInstanceData};
+use crate::src::wasm::wasm_objects::WasmTableObject;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ge_u32_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -65,12 +64,12 @@ impl RuntimeTestReturnsPrototypeTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let object = Object::make(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let i_result = DirectHandle::<JSArray>::from_handle(
+        let i_result = DirectHandle::from_handle(
             Runtime::get_internal_properties(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<objects::Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(
-                    Local::<Object>::deref(&raw const object),
-                )),
+                DirectHandle::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::deref(
+                    &raw const object,
+                ))),
             )
             .to_handle_checked(),
         );
@@ -81,7 +80,7 @@ impl RuntimeTestReturnsPrototypeTest {
                 &raw mut gtest_ar,
                 c"result->Length()".as_ptr(),
                 c"1u".as_ptr(),
-                &Array::length(Local::<Array>::arrow(&raw const result)),
+                &Array::length(Local::arrow(&raw const result)),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -104,9 +103,9 @@ impl RuntimeTestReturnsPrototypeTest {
         }
         rt::local!(name_buffer, [i8; 100]);
         String::write_utf8(
-            Local::<String>::arrow(
-                &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-                    Local::<Array>::arrow(&raw const result) as *mut Object,
+            Local::arrow(
+                &MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+                    Local::arrow(&raw const result) as *mut Object,
                     TestWithContext::context(this as *const TestWithContext),
                     0,
                 ))
@@ -116,35 +115,15 @@ impl RuntimeTestReturnsPrototypeTest {
             name_buffer as *mut i8,
             rt::len(name_buffer),
             WriteFlags::NULL_TERMINATE as i32,
-            std::ptr::null_mut::<usize>(),
+            ptr::null_mut(),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 14], string>(
-                &raw mut gtest_ar,
-                c"\"[[Prototype]]\"".as_ptr(),
-                c"std::string(name_buffer)".as_ptr(),
-                rt::literal(b"[[Prototype]]\0"),
-                &rt::scoped(string::with_s(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
-                        37,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_4!(
+            rt::literal(b"[[Prototype]]\0"),
+            &rt::scoped(string::with_value(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
+            c"\"[[Prototype]]\"",
+            c"std::string(name_buffer)",
+            c"../../test/unittests/runtime/runtime-debug-unittest.cc"
+        );
     }
 }
 
@@ -153,12 +132,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReturnsPrototype".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -176,10 +155,7 @@ pub unsafe fn start_test_info() {
                 20,
             ),
             UniquePtrRuntimeTestReturnsPrototypeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RuntimeTestReturnsPrototypeTest>,
-                    UniquePtrRuntimeTestReturnsPrototypeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRuntimeTestReturnsPrototypeTest>(
                     TestFactoryImpl::<RuntimeTestReturnsPrototypeTest>::new_runtime_test_returns_prototype_test(),
                 ))
                 .0,
@@ -215,7 +191,7 @@ pub struct RuntimeTestReturnsPrototypeTestVtable {
 pub static RUNTIME_TEST_RETURNS_PROTOTYPE_TEST_VTABLE: rt::Const<(rt::VTable<RuntimeTestReturnsPrototypeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RuntimeTestReturnsPrototypeTestVtable {
             destroy: RuntimeTestReturnsPrototypeTest::destroy,
             delete: |p0| unsafe {
@@ -250,25 +226,23 @@ pub struct RuntimeTestDoesNotReturnPrototypeWhenInacessibleTest {
 impl RuntimeTestDoesNotReturnPrototypeWhenInacessibleTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let object_template = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let object_template =
+            ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         ObjectTemplate::set_access_check_callback(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+            Local::arrow(&raw const object_template),
             Some(access_check_plain),
-            Local::<Value>::new(),
+            Local::new(),
         );
-        let object = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let i_result = DirectHandle::<JSArray>::from_handle(
+        let i_result = DirectHandle::from_handle(
             Runtime::get_internal_properties(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<objects::Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(
-                    Local::<Object>::deref(&raw const object),
-                )),
+                DirectHandle::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::deref(
+                    &raw const object,
+                ))),
             )
             .to_handle_checked(),
         );
@@ -280,7 +254,7 @@ impl RuntimeTestDoesNotReturnPrototypeWhenInacessibleTest {
                 c"0u".as_ptr(),
                 c"result->Length()".as_ptr(),
                 &0,
-                &Array::length(Local::<Array>::arrow(&raw const result)),
+                &Array::length(Local::arrow(&raw const result)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -308,40 +282,7 @@ pub static RUNTIME_TEST_DOES_NOT_RETURN_PROTOTYPE_WHEN_INACESSIBLE_TEST_TEST_INF
 
 pub unsafe fn start_runtime_test_does_not_return_prototype_when_inacessible_test_test_info() {
     *RUNTIME_TEST_DOES_NOT_RETURN_PROTOTYPE_WHEN_INACESSIBLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DoesNotReturnPrototypeWhenInacessible".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                45,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
-                45,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
-                45,
-            ),
-            UniquePtrRuntimeTestDoesNotReturnPrototypeWhenInacessibleTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RuntimeTestDoesNotReturnPrototypeWhenInacessibleTest>,
-                    UniquePtrRuntimeTestDoesNotReturnPrototypeWhenInacessibleTest,
-                >(TestFactoryImpl::<
-                    RuntimeTestDoesNotReturnPrototypeWhenInacessibleTest,
-                >::new_runtime_test_does_not_return_prototype_when_inacessible_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoesNotReturnPrototypeWhenInacessible".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), 45), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), 45), UniquePtrRuntimeTestDoesNotReturnPrototypeWhenInacessibleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRuntimeTestDoesNotReturnPrototypeWhenInacessibleTest>(TestFactoryImpl::<RuntimeTestDoesNotReturnPrototypeWhenInacessibleTest>::new_runtime_test_does_not_return_prototype_when_inacessible_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -375,7 +316,7 @@ pub static RUNTIME_TEST_DOES_NOT_RETURN_PROTOTYPE_WHEN_INACESSIBLE_TEST_VTABLE: 
     rt::VTable<RuntimeTestDoesNotReturnPrototypeWhenInacessibleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RuntimeTestDoesNotReturnPrototypeWhenInacessibleTestVtable {
         destroy: RuntimeTestDoesNotReturnPrototypeWhenInacessibleTest::destroy,
         delete: |p0| unsafe {
@@ -402,21 +343,21 @@ impl RuntimeTestWasmTableWithoutInstanceTest {
         let maximum: u32 = u32::MAX;
         let table = WasmTableObject::make(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<WasmTrustedInstanceData>::new(),
+            DirectHandle::new(),
             WASM_ANY_REF.base.to_value_type(),
             WASM_ANY_REF.base.to_canonical_value_type(),
             initial,
             has_maximum,
             maximum as usize,
-            DirectHandle::<objects::Object>::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
+            DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             )
                 as *mut FactoryBase<Factory>)),
             AddressType::I32,
-            std::ptr::null_mut::<DirectHandle<WasmDispatchTable>>(),
-            MaybeDirectHandle::<Map>::new(),
+            ptr::null_mut(),
+            MaybeDirectHandle::new(),
         );
-        let result = MaybeDirectHandle::<JSArray>::from_maybe_handle(Runtime::get_internal_properties(
+        let result = MaybeDirectHandle::from_maybe_handle(Runtime::get_internal_properties(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<objects::Object>::from_direct_handle_wasm_table_object(table),
         ));
@@ -424,7 +365,7 @@ impl RuntimeTestWasmTableWithoutInstanceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(result.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(result.is_null()),
                     expected_result: false
                 }
             );
@@ -440,7 +381,7 @@ impl RuntimeTestWasmTableWithoutInstanceTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/runtime/runtime-debug-unittest.cc"),
                         72,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -487,10 +428,10 @@ impl RuntimeTestWasmTableWithoutInstanceTest {
                 return;
             }
         }
-        let entries = DirectHandle::<objects::Object>::from_handle(
+        let entries = DirectHandle::from_handle(
             objects::Object::get_element(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::from_direct_handle_js_array(result.to_handle_checked()),
+                DirectHandle::from_direct_handle_js_array(result.to_handle_checked()),
                 3,
             )
             .to_handle_checked(),
@@ -504,7 +445,7 @@ impl RuntimeTestWasmTableWithoutInstanceTest {
                 &1,
                 SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                     JSObject::elements(
-                        cast::<TaggedObject, Tagged<JSArray>, JSArray, objects::Object>(entries.deref_object()).arrow()
+                        cast::<JSArray, objects::Object, _, Tagged<JSArray>>(entries.deref_object()).arrow()
                             as *const JSObject,
                     )
                     .arrow(),
@@ -535,7 +476,7 @@ pub static RUNTIME_TEST_WASM_TABLE_WITHOUT_INSTANCE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_runtime_test_wasm_table_without_instance_test_test_info() {
     *RUNTIME_TEST_WASM_TABLE_WITHOUT_INSTANCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmTableWithoutInstance".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), 62), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), 62), UniquePtrRuntimeTestWasmTableWithoutInstanceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RuntimeTestWasmTableWithoutInstanceTest>, UniquePtrRuntimeTestWasmTableWithoutInstanceTest>(TestFactoryImpl::<RuntimeTestWasmTableWithoutInstanceTest>::new_runtime_test_wasm_table_without_instance_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmTableWithoutInstance".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), 62), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(), 62), UniquePtrRuntimeTestWasmTableWithoutInstanceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRuntimeTestWasmTableWithoutInstanceTest>(TestFactoryImpl::<RuntimeTestWasmTableWithoutInstanceTest>::new_runtime_test_wasm_table_without_instance_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -567,7 +508,7 @@ pub static RUNTIME_TEST_WASM_TABLE_WITHOUT_INSTANCE_TEST_VTABLE: rt::Const<(
     rt::VTable<RuntimeTestWasmTableWithoutInstanceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RuntimeTestWasmTableWithoutInstanceTestVtable {
         destroy: RuntimeTestWasmTableWithoutInstanceTest::destroy,
         delete: |p0| unsafe {

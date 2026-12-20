@@ -10,6 +10,8 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
+#[cfg(feature = "dchecks")]
+use crate::{src::copies::base::macros::is_aligned_isize_isize};
 
 /// Heap objects typically have a map pointer in their first word.  However,
 /// during GC other data (e.g. mark bits, forwarding addresses) is sometimes
@@ -50,11 +52,12 @@ impl MapWord {
 
     /// Create a map word from a map pointer.
     #[inline]
+    // DCHECK(map.is_null() || !MapWord::IsPacked(map.ptr()));
     pub unsafe fn from_map(map: Tagged<Map>) -> Self { Self::new(map.base.base.ptr()) }
 
     /// View this map word as a map pointer.
     #[inline]
-    pub unsafe fn to_map(self) -> Tagged<Map> { unchecked_cast::<Tagged<Map>>(TaggedObject::with_o(self.value)) }
+    pub unsafe fn to_map(self) -> Tagged<Map> { unchecked_cast(TaggedObject::with_usize(self.value)) }
 
     // Scavenge collection: the map word of live objects in the from space
     // contains a forwarding address (a heap object pointer in the to space).
@@ -77,13 +80,16 @@ impl MapWord {
         // Smi representing a diff from the source object address in OBJECT_ALIGNMENT
         // chunks.
         let diff = object.base.ptr().wrapping_sub(map_word_host.base.ptr()) as isize;
+        rt::dcheck!(is_aligned_isize_isize(diff, OBJECT_ALIGNMENT));
         let map_word = Self::new(Smi::from_intptr(diff >> OBJECT_ALIGNMENT_BITS).base.ptr());
+        rt::dcheck!(map_word.is_forwarding_address());
         map_word
     }
 
     /// View this map word as a forwarding address.
     #[inline]
     pub unsafe fn to_forwarding_address(self, map_word_host: TaggedHeapObject) -> TaggedHeapObject {
+        rt::dcheck!(self.is_forwarding_address());
         // When the sandbox or the external code space is enabled, forwarding
         // pointers are encoded as Smi representing a diff from the source object
         // address in OBJECT_ALIGNMENT chunks. This is required as we are using

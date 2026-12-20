@@ -4,14 +4,17 @@
 //
 // From src/objects/js-list-format-inl.h, src/objects/js-list-format.cc, src/objects/js-list-format.h
 
+use std::ptr;
 use crate::imports::{
     constrain_category, construct_6, construct_copy, create_instance_u_list_formatter_type, format_strings_to_value,
 };
 use crate::include::v8_internal::ICU_LIST_FORMATTER_TAG;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE};
+use crate::include::v8_maybe::Maybe;
 use crate::lib::array::{array, to_array_3};
 use crate::lib::functional::function_4;
-use crate::lib::memory::{allocator, default_delete, eq_x, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr};
+use crate::lib::memory::{
+    allocator, default_delete, eq_value, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
+};
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
 use crate::lib::span::span;
@@ -38,9 +41,8 @@ use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::builtins::builtins_intl::Make;
 use crate::src::common::globals::{AllocationType, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::copies::include::v8_maybe::just;
-use crate::src::execution::isolate::{Isolate, maybe_return, throw_new_error_2};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::copies::include::v8_maybe::just_unicode_string;
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception, maybe_return, maybe_return_2, throw_new_error};
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
@@ -51,22 +53,22 @@ use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
-use crate::src::objects::intl_objects::{AvailableLocales, Intl, Key, MatcherOption, Path, ResolvedLocale};
+use crate::src::objects::intl_objects::{AvailableLocales, Intl, Key, Path, ResolvedLocale};
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::{Managed, ManagedPtr};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::option_utils::{
     get_options_object, get_string_option_string_view_js_list_format_style,
     get_string_option_string_view_js_list_format_type,
 };
 use crate::src::objects::property_details::NONE;
-use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::string::{ConsString, String};
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_string};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -117,7 +119,7 @@ impl JSListFormatFlags {
 
     #[inline]
     pub unsafe fn with_style(self, value: JSListFormatStyle) -> Self {
-        self.base.with::<JSListFormatStyle, 0, 2, { <BitField<JSListFormatStyle, 0, 2>>::MASK_JS_LIST_FORMAT_STYLE }, 0, 0, 0, 0>(value)
+        self.base.with::<_, 0, 2, { <BitField<JSListFormatStyle, 0, 2>>::MASK_JS_LIST_FORMAT_STYLE }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -125,7 +127,7 @@ impl JSListFormatFlags {
 
     #[inline]
     pub unsafe fn with_type(self, value: JSListFormatType) -> Self {
-        self.base.with::<JSListFormatType, 2, 2, { <BitField<JSListFormatType, 2, 2>>::MASK_JS_LIST_FORMAT_TYPE }, 0, 0, 0, 0>(value)
+        self.base.with::<_, 2, 2, { <BitField<JSListFormatType, 2, 2>>::MASK_JS_LIST_FORMAT_TYPE }, 0, 0, 0, 0>(value)
     }
 }
 
@@ -153,7 +155,7 @@ impl JSListFormatType {
 
 impl JSListFormatFlags {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 rt::forward!(JSListFormatFlags as New<u32>: new(p1: u32) -> Self = Self::new);
@@ -171,22 +173,20 @@ impl JSListFormat {
 
     #[inline]
     pub unsafe fn set_locale(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).locale, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).locale, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn icu_formatter(this: *const Self) -> Tagged<Managed<ListFormatter>> {
-        cast::<Tagged<Foreign>, Tagged<Managed<ListFormatter>>, Managed<ListFormatter>, Foreign>(
-            (*this).icu_formatter.load(),
-        )
+        cast::<Managed<ListFormatter>, Foreign, _, _>((*this).icu_formatter.load())
     }
 
     #[inline]
     pub unsafe fn set_icu_formatter(this: *mut Self, value: Tagged<Managed<ListFormatter>>, mode: WriteBarrierMode) {
-        <TaggedMember<Foreign>>::store(
+        TaggedMember::store(
             &raw mut (*this).icu_formatter,
             &raw mut (*this).base.base.base,
-            <Tagged<Foreign>>::from_tagged::<Managed<ListFormatter>>(value),
+            <Tagged<Foreign>>::from_tagged(value),
             mode,
         );
     }
@@ -201,6 +201,7 @@ impl JSListFormat {
 
     #[inline]
     pub unsafe fn set_style(this: *mut Self, style: JSListFormatStyle) {
+        // DCHECK(Flags::StyleBits::is_valid(style));
         Self::set_flags(this, Self::flags(this).with_style(style));
     }
 
@@ -209,6 +210,7 @@ impl JSListFormat {
 
     #[inline]
     pub unsafe fn set_type(this: *mut Self, type_: JSListFormatType) {
+        // DCHECK(Flags::TypeBits::is_valid(type));
         Self::set_flags(this, Self::flags(this).with_type(type_));
     }
 
@@ -247,17 +249,16 @@ impl JSListFormat {
             Maybe<vector<string, allocator<string>>>,
             maybe_requested_locales = Intl::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_requested_locales) {
-            return MaybeDirectHandle::<Self>::from_direct_handle(DirectHandle::<Self>::new());
-        }
+        maybe_return_2!(MaybeDirectHandle::from_direct_handle(DirectHandle::<Self>::new()), maybe_requested_locales);
         let mut requested_locales = rt::room!(vector<string, allocator<string>>);
-        Maybe::<vector<string, allocator<string>>>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
+        Maybe::<vector<string, allocator<string>>>::from_just_string_vector(
+            &raw mut requested_locales,
+            maybe_requested_locales,
+        );
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle::<JSReceiver>::new();
         // 4. Let options be GetOptionsObject(_options_).
-        if !get_options_object(isolate, input_options, service).to(&raw mut options) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(&raw mut options, get_options_object(isolate, input_options, service));
         // Note: No need to create a record. It's not observable.
         // 6. Let opt be a new Record.
 
@@ -266,7 +267,7 @@ impl JSListFormat {
         let maybe_locale_matcher = Intl::get_locale_matcher(isolate, options, service);
         maybe_return!(maybe_locale_matcher, MaybeDirectHandle::<Self>::new());
         // 8. Set opt.[[localeMatcher]] to matcher.
-        let matcher = Maybe::<MatcherOption>::from_just(&raw const maybe_locale_matcher);
+        let matcher = Maybe::from_just(&raw const maybe_locale_matcher);
         // 10. Let r be ResolveLocale(%ListFormat%.[[AvailableLocales]],
         // requestedLocales, opt, undefined, localeData).
         rt::object!(r = ResolvedLocale::construct());
@@ -284,21 +285,13 @@ impl JSListFormat {
                     t.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr_2(t_2.live(), r)
+            !Maybe::to_ptr_2(t_2.live(), r)
         } {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
-        let locale_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let locale_str = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            string::c_str(&raw const (*r).locale),
+            string::c_str_i8(&raw const (*r).locale),
             AllocationType::Young,
         ));
         // 12. Let t be GetOption(options, "type", "string", «"conjunction",
@@ -306,54 +299,50 @@ impl JSListFormat {
         let maybe_type = get_string_option_string_view_js_list_format_type(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::type_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::type_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<3>(
-                &to_array_3::<*const [string_view; 3], string_view>(&[
-                    string_view::of(c"conjunction"),
-                    string_view::of(c"disjunction"),
-                    string_view::of(c"unit"),
-                ]),
-            ),
-            span::<JSListFormatType, *const JSListFormatType>::from_array::<3>(&array::<JSListFormatType, 3> {
+            span::from_array::<3>(&to_array_3::<_, *const [string_view; 3]>(&[
+                string_view::of(c"conjunction"),
+                string_view::of(c"disjunction"),
+                string_view::of(c"unit"),
+            ])),
+            span::from_array(&array::<JSListFormatType, 3> {
                 __elems: [JSListFormatType::CONJUNCTION, JSListFormatType::DISJUNCTION, JSListFormatType::UNIT],
             }),
-            optional::<JSListFormatType>::from_v(JSListFormatType::CONJUNCTION),
+            optional::from_value(JSListFormatType::CONJUNCTION),
         );
         maybe_return!(maybe_type, MaybeDirectHandle::<Self>::new());
-        let type_enum = Maybe::<JSListFormatType>::from_just(&raw const maybe_type);
+        let type_enum = Maybe::from_just(&raw const maybe_type);
         // 14. Let s be ? GetOption(options, "style", "string",
         //                          «"long", "short", "narrow"», "long").
         let maybe_style = get_string_option_string_view_js_list_format_style(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::style_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::style_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<3>(
-                &to_array_3::<*const [string_view; 3], string_view>(&[
-                    string_view::of(c"long"),
-                    string_view::of(c"short"),
-                    string_view::of(c"narrow"),
-                ]),
-            ),
-            span::<JSListFormatStyle, *const JSListFormatStyle>::from_array::<3>(&array::<JSListFormatStyle, 3> {
+            span::from_array::<3>(&to_array_3::<_, *const [string_view; 3]>(&[
+                string_view::of(c"long"),
+                string_view::of(c"short"),
+                string_view::of(c"narrow"),
+            ])),
+            span::from_array(&array::<JSListFormatStyle, 3> {
                 __elems: [JSListFormatStyle::LONG, JSListFormatStyle::SHORT, JSListFormatStyle::NARROW],
             }),
-            optional::<JSListFormatStyle>::from_v(JSListFormatStyle::LONG),
+            optional::from_value(JSListFormatStyle::LONG),
         );
         maybe_return!(maybe_style, MaybeDirectHandle::<Self>::new());
-        let style_enum = Maybe::<JSListFormatStyle>::from_just(&raw const maybe_style);
+        let style_enum = Maybe::from_just(&raw const maybe_style);
         rt::object!(Locale, icu_locale = construct_copy(&raw const (*r).icu_locale));
         let mut status = U_ZERO_ERROR;
         rt::scoped!(
             shared_ptr<ListFormatter>,
-            formatter = <shared_ptr<ListFormatter>>::with_p::<
-                unique_ptr<ListFormatter, default_delete<ListFormatter>>,
+            formatter = <shared_ptr<ListFormatter>>::with_ptr::<
                 ListFormatter,
+                unique_ptr<ListFormatter, default_delete<ListFormatter>>,
                 shared_ptr_shared_ptr_default_delete<ListFormatter, ListFormatter>,
             >(create_instance_u_list_formatter_type(
                 icu_locale,
@@ -362,16 +351,8 @@ impl JSListFormat {
                 &raw mut status
             ))
         );
-        if u_failure(status) != 0 || eq_x::<ListFormatter>(formatter, std::ptr::null_mut::<rt::c_void>()) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        if u_failure(status) != 0 || eq_value(formatter, ptr::null_mut()) {
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         let managed_formatter = Managed::<ListFormatter>::from(
             isolate,
@@ -380,7 +361,7 @@ impl JSListFormat {
             AllocationType::Young,
         );
         // Now all properties are ready, so we can allocate the result object.
-        let list_format = DirectHandle::<Self>::from_handle(cast::<Handle<JSObject>, Handle<Self>, Self, JSObject>(
+        let list_format = DirectHandle::from_handle(cast::<Self, JSObject, _, Handle<Self>>(
             Factory::new_fast_or_slow_js_object_from_map(Isolate::factory(isolate), map),
         ));
         Self::set_flags(list_format.arrow().arrow().arrow(), JSListFormatFlags::new(0));
@@ -410,9 +391,9 @@ impl JSListFormat {
     pub unsafe fn resolved_options(isolate: *mut Isolate, format: DirectHandle<Self>) -> DirectHandle<JSObject> {
         let factory = Isolate::factory(isolate);
         // 4. Let options be ! ObjectCreate(%ObjectPrototype%).
-        let result = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let result = DirectHandle::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+            DirectHandle::from_handle(Isolate::object_function(isolate)),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -422,32 +403,32 @@ impl JSListFormat {
         //  [[Locale]]       "locale"
         //  [[Type]]         "type"
         //  [[Style]]        "style"
-        let locale = DirectHandle::<String>::with_object(Self::locale(format.arrow().arrow().arrow()), isolate);
+        let locale = DirectHandle::with_object(Self::locale(format.arrow().arrow().arrow()), isolate);
         JSObject::add_property(
             isolate,
             result,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::locale_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::locale_string::<Isolate>(
                 factory as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<Object>::from_direct_handle(locale),
+            DirectHandle::from_direct_handle(locale),
             NONE,
         );
         JSObject::add_property(
             isolate,
             result,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::type_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::type_string::<Isolate>(
                 factory as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<Object>::from_handle_string(Self::type_as_string(format.arrow().arrow().arrow(), isolate)),
+            DirectHandle::from_handle_string(Self::type_as_string(format.arrow().arrow().arrow(), isolate)),
             NONE,
         );
         JSObject::add_property(
             isolate,
             result,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::style_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::style_string::<Isolate>(
                 factory as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<Object>::from_handle_string(Self::style_as_string(format.arrow().arrow().arrow(), isolate)),
+            DirectHandle::from_handle_string(Self::style_as_string(format.arrow().arrow().arrow(), isolate)),
             NONE,
         );
         // 6. Return options.
@@ -456,33 +437,29 @@ impl JSListFormat {
 
     pub unsafe fn style_as_string(this: *const Self, isolate: *mut Isolate) -> Handle<String> {
         match Self::style(this) {
-            JSListFormatStyle::LONG => Handle::<String>::from_handle::<InternalizedString>(
-                FactoryBase::<Factory>::long_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-            ),
-            JSListFormatStyle::SHORT => Handle::<String>::from_handle::<InternalizedString>(
-                FactoryBase::<Factory>::short_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-            ),
-            JSListFormatStyle::NARROW => Handle::<String>::from_handle::<InternalizedString>(
-                FactoryBase::<Factory>::narrow_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-            ),
+            JSListFormatStyle::LONG => Handle::<String>::from_handle(FactoryBase::long_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            JSListFormatStyle::SHORT => Handle::<String>::from_handle(FactoryBase::short_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            JSListFormatStyle::NARROW => Handle::<String>::from_handle(FactoryBase::narrow_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
         }
     }
 
     pub unsafe fn type_as_string(this: *const Self, isolate: *mut Isolate) -> Handle<String> {
         match Self::type_(this) {
-            JSListFormatType::CONJUNCTION => Handle::<String>::from_handle::<InternalizedString>(
-                FactoryBase::<Factory>::conjunction_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            JSListFormatType::DISJUNCTION => Handle::<String>::from_handle::<InternalizedString>(
-                FactoryBase::<Factory>::disjunction_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            JSListFormatType::UNIT => Handle::<String>::from_handle::<InternalizedString>(
-                FactoryBase::<Factory>::unit_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-            ),
+            JSListFormatType::CONJUNCTION => Handle::<String>::from_handle(FactoryBase::conjunction_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            JSListFormatType::DISJUNCTION => Handle::<String>::from_handle(FactoryBase::disjunction_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            JSListFormatType::UNIT => Handle::<String>::from_handle(FactoryBase::<Factory>::unit_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
         }
     }
 }
@@ -505,31 +482,34 @@ pub unsafe fn to_unicode_string_array(
             ),
             isolate,
         );
-        let mut item_str = cast::<Handle<Object>, Handle<String>, String, Object>(item);
+        rt::dcheck!(is_string(item.deref_object()));
+        let mut item_str = cast::<String, Object, _, Handle<String>>(item);
         if !String::is_flat(item_str.arrow().arrow()) {
-            item_str = String::flatten_isolate_string_handle(isolate, item_str, AllocationType::Young);
+            item_str = String::flatten_isolate::<_, Handle<ConsString>>(isolate, item_str, AllocationType::Young);
         }
         {
             rt::temp!(t, UnicodeString);
-            Intl::to_icu_unicode_string(t.p(), isolate, DirectHandle::<String>::from_handle(item_str), 0);
+            Intl::to_icu_unicode_string(t.p(), isolate, DirectHandle::from_handle(item_str), 0);
             vector::<UnicodeString, allocator<UnicodeString>>::push_back_unicode_string(&raw mut result, t.live());
         }
     }
-    just(ret, &raw const result);
+    just_unicode_string(ret, &raw const result);
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn format_list_common<T: Copy>(
     isolate: *mut Isolate,
     format: DirectHandle<JSListFormat>,
     list: DirectHandle<FixedArray>,
     format_to_result: *const function_4<*mut Isolate, *const FormattedValue, MaybeDirectHandle<T>>,
 ) -> MaybeDirectHandle<T> {
+    // DCHECK(!IsUndefined(*list));
     rt::object!(
         Maybe<vector<UnicodeString, allocator<UnicodeString>>>,
         maybe_array = to_unicode_string_array(isolate, list)
     );
-    if Maybe::<vector<UnicodeString, allocator<UnicodeString>>>::is_empty_2(maybe_array) {
-        return MaybeDirectHandle::<T>::from_direct_handle(DirectHandle::<T>::new());
+    if Maybe::is_empty_2(maybe_array) {
+        return MaybeDirectHandle::from_direct_handle(DirectHandle::<T>::new());
     }
     let mut array = rt::room!(vector<UnicodeString, allocator<UnicodeString>>);
     Maybe::<vector<UnicodeString, allocator<UnicodeString>>>::from_just_unicode_string_vector(
@@ -539,45 +519,34 @@ pub unsafe fn format_list_common<T: Copy>(
     let _array = rt::guard(&raw mut array);
     rt::scoped!(
         ManagedPtr<ListFormatter>,
-        formatter = Managed::<ListFormatter>::ptr::<{ ICU_LIST_FORMATTER_TAG }>(
+        formatter = Managed::ptr::<{ ICU_LIST_FORMATTER_TAG }>(
             JSListFormat::icu_formatter(format.arrow().arrow().arrow()).arrow()
         )
     );
+    // DCHECK_NOT_NULL(formatter);
     let mut status = U_ZERO_ERROR;
     rt::object!(
         FormattedList,
         formatted = format_strings_to_value(
-            ManagedPtr::<ListFormatter>::arrow(&raw mut formatter),
-            vector::<UnicodeString, allocator<UnicodeString>>::data_mut(&raw mut array),
-            vector::<UnicodeString, allocator<UnicodeString>>::size(&raw const array) as i32,
+            ManagedPtr::arrow(&raw mut formatter),
+            vector::data_mut(&raw mut array),
+            vector::size(&raw const array) as i32,
             &raw mut status
         )
     );
     if u_failure(status) != 0 {
-        Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        throw_new_error!(isolate, new_type_error(MessageTemplate::IcuError));
     }
-    function_4::<*mut Isolate, *const FormattedValue, MaybeDirectHandle<T>>::call_2(
-        format_to_result,
-        isolate,
-        formatted as *const FormattedValue,
-    )
+    function_4::call_2(format_to_result, isolate, formatted as *const FormattedValue)
 }
 
 pub unsafe fn icu_field_id_to_type(isolate: *mut Isolate, field_id: i32) -> DirectHandle<String> {
     match field_id as UListFormatterField {
         ULISTFMT_LITERAL_FIELD => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::literal_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::literal_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
         ULISTFMT_ELEMENT_FIELD => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::element_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::element_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
         _ => unreachable!(),
     }
@@ -589,7 +558,7 @@ pub unsafe fn formatted_list_to_js_array(
     isolate: *mut Isolate,
     formatted: *const FormattedValue,
 ) -> MaybeDirectHandle<JSArray> {
-    let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+    let array = DirectHandle::from_handle(Factory::new_js_array(
         Isolate::factory(isolate),
         0,
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
@@ -606,16 +575,15 @@ pub unsafe fn formatted_list_to_js_array(
     while ((**(formatted as *const *const FormattedValueVtable)).next_position)(formatted, cfpos, &raw mut status) != 0
         && u_success(status) != 0
     {
-        if !Intl::to_string_with_begin(
-            isolate,
-            string,
-            ConstrainedFieldPosition::get_start(cfpos),
-            ConstrainedFieldPosition::get_limit(cfpos),
-        )
-        .to(&raw mut substring)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(
+            &raw mut substring,
+            Intl::to_string_with_begin(
+                isolate,
+                string,
+                ConstrainedFieldPosition::get_start(cfpos),
+                ConstrainedFieldPosition::get_limit(cfpos)
+            )
+        );
         Intl::add_element(
             isolate,
             array,
@@ -626,12 +594,13 @@ pub unsafe fn formatted_list_to_js_array(
         index = index.wrapping_add(1);
     }
     if u_failure(status) != 0 {
-        throw_new_error_2!(isolate);
+        throw_new_error!(isolate, new_type_error(MessageTemplate::IcuError));
     }
-    JSObject::validate_elements(isolate, <Tagged<JSObject>>::from_tagged::<JSArray>(array.deref()));
+    JSObject::validate_elements(isolate, Tagged::from_tagged(array.deref()));
     MaybeDirectHandle::from_direct_handle(array)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl JSListFormat {
     /// https://tc39.es/ecma402/#sec-formatlist
     pub unsafe fn format_list(
@@ -643,7 +612,7 @@ impl JSListFormat {
         function_4::<*mut Isolate, *const FormattedValue, MaybeDirectHandle<String>>::construct_2::<
             Option<unsafe fn(*mut Isolate, *const FormattedValue) -> MaybeDirectHandle<String>>,
         >(t.p(), Some(Intl::formatted_to_string));
-        format_list_common::<String>(isolate, format, list, t.live())
+        format_list_common(isolate, format, list, t.live())
     }
 
     /// ecma42 https://tc39.es/ecma262/#sec-formatlisttoparts
@@ -656,7 +625,7 @@ impl JSListFormat {
         function_4::<*mut Isolate, *const FormattedValue, MaybeDirectHandle<JSArray>>::construct_2::<
             Option<unsafe fn(*mut Isolate, *const FormattedValue) -> MaybeDirectHandle<JSArray>>,
         >(t.p(), Some(formatted_list_to_js_array));
-        format_list_common::<JSArray>(isolate, format, list, t.live())
+        format_list_common(isolate, format, list, t.live())
     }
 }
 
@@ -671,7 +640,7 @@ impl CheckListPattern {
     pub unsafe fn key() -> *const i8 { c"listPattern".as_ptr() }
 
     #[inline]
-    pub unsafe fn path() -> *const i8 { std::ptr::null::<i8>() }
+    pub unsafe fn path() -> *const i8 { ptr::null() }
 }
 
 rt::forward!(CheckListPattern as Key: key() -> *const i8 = Self::key);
@@ -679,10 +648,14 @@ rt::forward!(CheckListPattern as Path: path() -> *const i8 = Self::path);
 
 impl JSListFormat {
     pub unsafe fn get_available_locales() -> *const SetStringString {
-        AvailableLocales::<CheckListPattern>::get(LazyInstanceImplCheckListPattern::pointer::<24>(
-            AVAILABLE_LOCALES.p(),
-        ))
+        AvailableLocales::get(LazyInstanceImplCheckListPattern::pointer::<24>(AVAILABLE_LOCALES.p()))
     }
 }
 
 pub static AVAILABLE_LOCALES: rt::Global<LazyInstanceImplCheckListPattern> = rt::Global::zeroed();
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/js_list_format.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

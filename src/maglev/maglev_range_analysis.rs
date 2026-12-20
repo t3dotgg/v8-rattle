@@ -4,6 +4,7 @@
 //
 // From src/maglev/maglev-range-analysis.h
 
+use std::ptr;
 use crate::imports::cout;
 use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str, shl, shl_2, shl_3};
@@ -44,16 +45,13 @@ use crate::src::zone::zone_containers::ZoneVector;
 
 macro_rules! trace_range {
     ($a:expr, $text:literal) => {
-        if crate::src::flags::flags::V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.trace_maglev_range_analysis.to_value() {
             {
                 rt::temp!(t, crate::src::utils::ostreams::StdoutStream);
                 crate::src::utils::ostreams::StdoutStream::construct(t.p());
                 crate::lib::ostream::ostream::shl(
-                    crate::lib::ostream::shl_3::<
-                        crate::src::utils::ostreams::StdoutStream,
-                        *const crate::src::maglev::maglev_range::Range,
-                    >(
-                        crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, 23>(
+                    crate::lib::ostream::shl_3(
+                        crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, _>(
                             t.live(),
                             rt::literal($text),
                         ),
@@ -77,9 +75,7 @@ pub struct LessEqualConstraint {
 
 impl LessEqualConstraint {
     #[inline]
-    pub unsafe fn new(lhs: *mut ValueNode, rhs: *mut ValueNode) -> Self {
-        Self { lhs, rhs, next: std::ptr::null_mut::<Self>() }
-    }
+    pub unsafe fn new(lhs: *mut ValueNode, rhs: *mut ValueNode) -> Self { Self { lhs, rhs, next: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn is(this: *mut Self, lhs: *mut ValueNode, rhs: *mut ValueNode) -> bool {
@@ -139,6 +135,7 @@ impl NodeRanges {
         if !Self::is_block_tracked(this, block) {
             return ValueNode::get_static_range(node);
         }
+        rt::dcheck!(Self::is_initialized(this, block));
         let map = (*this).ranges.index(BasicBlock::id(block) as usize);
         let range = HAMT::<*mut ValueNode, Range>::find(map, &raw const node);
         if range.is_null() {
@@ -154,20 +151,21 @@ impl NodeRanges {
         node: *mut ValueNode,
         range: Range,
     ) {
+        rt::dcheck!(Self::is_initialized(this, block));
         let map = (*this).ranges.index(BasicBlock::id(block) as usize);
         if HAMT::<*mut ValueNode, Range>::find(map, &raw const node).is_null() {
             *map = HAMT::<*mut ValueNode, Range>::insert(map, Self::zone(this), node, range);
-            if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+            if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl_3::<StdoutStream, *const Range>(
-                            shl::<StdoutStream, 3>(
-                                shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                    shl::<StdoutStream, 3>(
-                                        shl_2::<StdoutStream, u32>(
-                                            shl::<StdoutStream, 33>(
+                        shl_3(
+                            shl(
+                                shl_3::<_, *const PrintNodeBrief>(
+                                    shl(
+                                        shl_2(
+                                            shl::<StdoutStream, _>(
                                                 t.live(),
                                                 rt::literal(b"[ranges] Initializing in Block b\0"),
                                             ),
@@ -190,21 +188,22 @@ impl NodeRanges {
 
     #[inline]
     pub unsafe fn union_update(this: *mut Self, block: *mut BasicBlock, node: *mut ValueNode, range: Range) {
+        rt::dcheck!(Self::is_initialized(this, block));
         let map = (*this).ranges.index(BasicBlock::id(block) as usize);
         let current_range = HAMT::<*mut ValueNode, Range>::find(map, &raw const node);
         if current_range.is_null() {
             *map = HAMT::<*mut ValueNode, Range>::insert(map, Self::zone(this), node, range);
-            if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+            if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl_3::<StdoutStream, *const Range>(
-                            shl::<StdoutStream, 3>(
-                                shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                    shl::<StdoutStream, 3>(
-                                        shl_2::<StdoutStream, u32>(
-                                            shl::<StdoutStream, 27>(
+                        shl_3(
+                            shl(
+                                shl_3::<_, *const PrintNodeBrief>(
+                                    shl(
+                                        shl_2(
+                                            shl::<StdoutStream, _>(
                                                 t.live(),
                                                 rt::literal(b"[ranges] Adding to Block b\0"),
                                             ),
@@ -225,19 +224,19 @@ impl NodeRanges {
         } else {
             let new_range = Range::union_(*current_range, range);
             *map = HAMT::<*mut ValueNode, Range>::insert(map, Self::zone(this), node, new_range);
-            if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+            if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl_3::<StdoutStream, *const Range>(
-                            shl::<StdoutStream, 6>(
-                                shl_3::<StdoutStream, *const Range>(
-                                    shl::<StdoutStream, 9>(
-                                        shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                            shl::<StdoutStream, 3>(
-                                                shl_2::<StdoutStream, u32>(
-                                                    shl::<StdoutStream, 33>(
+                        shl_3(
+                            shl(
+                                shl_3(
+                                    shl(
+                                        shl_3::<_, *const PrintNodeBrief>(
+                                            shl(
+                                                shl_2(
+                                                    shl::<StdoutStream, _>(
                                                         t.live(),
                                                         rt::literal(b"[ranges] Union update in Block b\0"),
                                                     ),
@@ -272,14 +271,13 @@ impl NodeRanges {
         let map = *(*this).ranges.index(id as usize);
         {
             let mut begin = rt::room!(HAMTIterator<*mut ValueNode, Range>);
-            HAMT::<*mut ValueNode, Range>::begin(&raw mut begin, map);
+            HAMT::begin(&raw mut begin, map);
             let _begin = rt::guard(&raw mut begin);
             let mut end = rt::room!(HAMTIterator<*mut ValueNode, Range>);
-            HAMT::<*mut ValueNode, Range>::end(&raw mut end, map);
+            HAMT::end(&raw mut end, map);
             let _end = rt::guard(&raw mut end);
-            while HAMTIterator::<*mut ValueNode, Range>::ne(&raw const begin, &raw const end) {
-                let pair { first: node, second: range } =
-                    HAMTIterator::<*mut ValueNode, Range>::deref(&raw const begin);
+            while HAMTIterator::ne(&raw const begin, &raw const end) {
+                let pair { first: node, second: range } = HAMTIterator::deref(&raw const begin);
                 ostream::shl(
                     print_range(
                         print_str(
@@ -293,7 +291,7 @@ impl NodeRanges {
                     ),
                     Some(endl),
                 );
-                HAMTIterator::<*mut ValueNode, Range>::inc(&raw mut begin);
+                HAMTIterator::inc(&raw mut begin);
             }
         }
     }
@@ -302,9 +300,7 @@ impl NodeRanges {
     pub unsafe fn print(this: *mut Self) {
         print_str(cout.p(), c"Node ranges:\n".as_ptr());
         let range = Graph::blocks((*this).graph);
-        for block in
-            rt::values(ZoneVector::<*mut BasicBlock>::begin_mut(range), ZoneVector::<*mut BasicBlock>::end_mut(range))
-        {
+        for block in rt::values(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
             Self::print_ranges_for_block(this, BasicBlock::id(block) as i32);
         }
     }
@@ -328,16 +324,16 @@ impl NodeRanges {
             NodeRangesBlockState::Uninitialized => {
                 *map = pred_map;
                 *(*this).block_states.index(BasicBlock::id(block) as usize) = NodeRangesBlockState::Initialized;
-                if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
-                    if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+                if V8_FLAGS.trace_maglev_range_analysis.to_value() {
+                    if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                         {
                             rt::temp!(t, StdoutStream);
                             StdoutStream::construct(t.p());
                             ostream::shl(
-                                shl_2::<StdoutStream, u32>(
-                                    shl::<StdoutStream, 14>(
-                                        shl_2::<StdoutStream, u32>(
-                                            shl::<StdoutStream, 30>(
+                                shl_2(
+                                    shl(
+                                        shl_2(
+                                            shl::<StdoutStream, _>(
                                                 t.live(),
                                                 rt::literal(b"[ranges] Initializing Block b\0"),
                                             ),
@@ -357,24 +353,29 @@ impl NodeRanges {
             }
             NodeRangesBlockState::Initialized => {
                 // Absent keys mean get_static_range(), so drop non-shared keys.
-                *map = HAMT::<*mut ValueNode, Range>::intersect(map, Self::zone(this), pred_map, union_ranges);
+                *map = HAMT::intersect(map, Self::zone(this), pred_map, union_ranges);
             }
             NodeRangesBlockState::Processed => {
                 // Inherited keys are already shared by all preds (which never lose
                 // keys), so merge_into is equivalent and keeps `block`'s definitions.
-                *map = HAMT::<*mut ValueNode, Range>::merge_into(map, Self::zone(this), pred_map, union_ranges);
+                *map = HAMT::merge_into::<{ HAMT::<*mut ValueNode, Range>::MASK }>(
+                    map,
+                    Self::zone(this),
+                    pred_map,
+                    union_ranges,
+                );
             }
         }
-        if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
-            if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+        if V8_FLAGS.trace_maglev_range_analysis.to_value() {
+            if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl_2::<StdoutStream, u32>(
-                            shl::<StdoutStream, 14>(
-                                shl_2::<StdoutStream, u32>(
-                                    shl::<StdoutStream, 25>(t.live(), rt::literal(b"[ranges] Merging Block b\0")),
+                        shl_2(
+                            shl(
+                                shl_2(
+                                    shl::<StdoutStream, _>(t.live(), rt::literal(b"[ranges] Merging Block b\0")),
                                     BasicBlock::id(pred),
                                 ),
                                 rt::literal(b" into Block b\0"),
@@ -396,19 +397,20 @@ impl NodeRanges {
             return;
         }
         let map = (*this).ranges.index(BasicBlock::id(block) as usize);
+        rt::dcheck!(Self::is_initialized(this, block));
         let current_range = HAMT::<*mut ValueNode, Range>::find(map, &raw const node);
         if current_range.is_null() {
-            if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+            if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl_3::<StdoutStream, *const Range>(
-                            shl::<StdoutStream, 3>(
-                                shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                    shl::<StdoutStream, 3>(
-                                        shl_2::<StdoutStream, u32>(
-                                            shl::<StdoutStream, 34>(
+                        shl_3(
+                            shl(
+                                shl_3::<_, *const PrintNodeBrief>(
+                                    shl(
+                                        shl_2(
+                                            shl::<StdoutStream, _>(
                                                 t.live(),
                                                 rt::literal(b"[ranges] Narrow update in Block b\0"),
                                             ),
@@ -428,19 +430,19 @@ impl NodeRanges {
             }
             *map = HAMT::<*mut ValueNode, Range>::insert(map, Self::zone(this), node, narrowed_range);
         } else if !narrowed_range.is_empty() {
-            if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+            if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl_3::<StdoutStream, *const Range>(
-                            shl::<StdoutStream, 7>(
-                                shl_3::<StdoutStream, *const Range>(
-                                    shl::<StdoutStream, 9>(
-                                        shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                            shl::<StdoutStream, 3>(
-                                                shl_2::<StdoutStream, u32>(
-                                                    shl::<StdoutStream, 34>(
+                        shl_3(
+                            shl(
+                                shl_3(
+                                    shl(
+                                        shl_3::<_, *const PrintNodeBrief>(
+                                            shl(
+                                                shl_2(
+                                                    shl::<StdoutStream, _>(
                                                         t.live(),
                                                         rt::literal(b"[ranges] Narrow update in Block b\0"),
                                                     ),
@@ -463,18 +465,18 @@ impl NodeRanges {
                 }
             }
             *map = HAMT::<*mut ValueNode, Range>::insert(map, Self::zone(this), node, narrowed_range);
-        } else if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+        } else if V8_FLAGS.trace_maglev_range_analysis.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl_3::<StdoutStream, *const Range>(
-                        shl::<StdoutStream, 7>(
-                            shl_3::<StdoutStream, *const Range>(
-                                shl::<StdoutStream, 9>(
-                                    shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                        shl_2::<StdoutStream, u32>(
-                                            shl::<StdoutStream, 44>(
+                    shl_3(
+                        shl(
+                            shl_3(
+                                shl(
+                                    shl_3::<_, *const PrintNodeBrief>(
+                                        shl_2(
+                                            shl::<StdoutStream, _>(
                                                 t.live(),
                                                 rt::literal(b"[ranges] Failed narrowing update in Block b\0"),
                                             ),
@@ -503,9 +505,9 @@ impl NodeRanges {
         lhs: *mut ValueNode,
         rhs: *mut ValueNode,
     ) {
-        ThreadedListBase::<LessEqualConstraint, ThreadedListTraits<LessEqualConstraint>>::add(
+        ThreadedListBase::add(
             (*this).less_equals.index(BasicBlock::id(block) as usize),
-            Zone::make::<LessEqualConstraint>(Self::zone(this), LessEqualConstraint::new(lhs, rhs)),
+            Zone::make(Self::zone(this), LessEqualConstraint::new(lhs, rhs)),
         );
     }
 
@@ -520,15 +522,14 @@ impl NodeRanges {
             return false;
         }
         let range = (*this).less_equals.index(BasicBlock::id(block) as usize);
-        let mut begin =
-            ThreadedListBase::<LessEqualConstraint, ThreadedListTraits<LessEqualConstraint>>::begin_mut(range);
-        let end = ThreadedListBase::<LessEqualConstraint, ThreadedListTraits<LessEqualConstraint>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let constraint = *<ThreadedListBaseIterator<LessEqualConstraint>>::deref(&raw mut begin);
+            let constraint = *ThreadedListBaseIterator::deref(&raw mut begin);
             if LessEqualConstraint::is(constraint, lhs, rhs) {
                 return true;
             }
-            <ThreadedListBaseIterator<LessEqualConstraint>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
         false
     }
@@ -559,7 +560,7 @@ pub struct RangeProcessor {
 impl RangeProcessor {
     #[inline]
     pub unsafe fn new(node_ranges: *mut NodeRanges) -> Self {
-        Self { ranges: node_ranges, current_block: std::ptr::null_mut::<BasicBlock>(), is_done: false }
+        Self { ranges: node_ranges, current_block: ptr::null_mut(), is_done: false }
     }
 
     #[inline]
@@ -611,8 +612,13 @@ impl RangeProcessor {
                 }
             } else {
                 BasicBlock::for_each_successor(block, move |succ: *mut BasicBlock| {
+                    rt::dcheck!(
+                        !(BasicBlock::is_loop(succ)
+                            && MergePointInterpreterFrameState::is_resumable_loop(BasicBlock::state(succ)))
+                    );
                     NodeRanges::join((*this).ranges, succ, block);
                     // Because of split-edge, {succ} cannot have phis.
+                    rt::dcheck!(!BasicBlock::has_state(succ) || !BasicBlock::has_phi(succ));
                     Self::process_node_base(this, BasicBlock::control_node(block), succ);
                 });
             }
@@ -1130,6 +1136,7 @@ impl RangeProcessor {
         if ExceptionHandlerInfo::has_exception_handler(info) && !ExceptionHandlerInfo::should_lazy_deopt(info) {
             let exception_handler =
                 ExceptionHandlerInfo::catch_block(NodeBase::exception_handler_info_mut(node as *mut NodeBase));
+            // DCHECK(exception_handler->is_exception_handler_block());
             NodeRanges::join((*this).ranges, exception_handler, (*this).current_block);
         }
         ProcessResult::Continue
@@ -1137,6 +1144,7 @@ impl RangeProcessor {
 
     #[inline]
     pub unsafe fn process_control_node_for(this: *mut Self, node: *mut BranchIfInt32Compare, succ: *mut BasicBlock) {
+        rt::dcheck!(BasicBlock::predecessor_count(succ) == 1);
         let lhs = NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base.base, 0);
         let rhs = NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base.base, 1);
         let lhs_range = Self::get(this, lhs);
@@ -1157,6 +1165,7 @@ impl RangeProcessor {
                         Range::constrain_greater_than(rhs_range, lhs_range),
                     );
                 } else {
+                    rt::dcheck!(BranchControlNode::if_false(&raw const (*node).base.base.base.base) == succ);
                     NodeRanges::narrow_update(
                         (*this).ranges,
                         succ,
@@ -1186,6 +1195,7 @@ impl RangeProcessor {
                         Range::constrain_greater_than_or_equal(rhs_range, lhs_range),
                     );
                 } else {
+                    rt::dcheck!(BranchControlNode::if_false(&raw const (*node).base.base.base.base) == succ);
                     NodeRanges::narrow_update(
                         (*this).ranges,
                         succ,
@@ -1215,6 +1225,7 @@ impl RangeProcessor {
                         Range::constrain_less_than(rhs_range, lhs_range),
                     );
                 } else {
+                    rt::dcheck!(BranchControlNode::if_false(&raw const (*node).base.base.base.base) == succ);
                     NodeRanges::narrow_update(
                         (*this).ranges,
                         succ,
@@ -1244,6 +1255,7 @@ impl RangeProcessor {
                         Range::constrain_less_than_or_equal(rhs_range, lhs_range),
                     );
                 } else {
+                    rt::dcheck!(BranchControlNode::if_false(&raw const (*node).base.base.base.base) == succ);
                     NodeRanges::narrow_update(
                         (*this).ranges,
                         succ,
@@ -1321,12 +1333,14 @@ impl RangeProcessor {
     pub unsafe fn is_done(this: *const Self) -> bool { (*this).is_done }
 
     #[inline]
+    // DCHECK_NOT_NULL(current_block);
     pub unsafe fn get(this: *mut Self, node: *mut ValueNode) -> Range {
         NodeRanges::get((*this).ranges, (*this).current_block, node)
     }
 
     #[inline]
     pub unsafe fn union_update(this: *mut Self, node: *mut ValueNode, range: Range) {
+        rt::dcheck!(!(*this).current_block.is_null());
         NodeRanges::union_update((*this).ranges, (*this).current_block, node, range);
     }
 
@@ -1334,6 +1348,7 @@ impl RangeProcessor {
     pub unsafe fn union_update_int32(this: *mut Self, node: *mut ValueNode, range: Range) {
         // WARNING: This entails that the current range analysis cannot be used to
         // identify truncation, since we always intersect Int32 operations range.
+        rt::dcheck!(!(*this).current_block.is_null());
         NodeRanges::union_update((*this).ranges, (*this).current_block, node, Range::intersect(Range::int32(), range));
     }
 
@@ -1342,6 +1357,7 @@ impl RangeProcessor {
         // Nodes with Int32 value representation without overflow check will
         // truncate their values back to Int32. If they overflow, their ranges are
         // approximated to Range::Int32().
+        rt::dcheck!(!(*this).current_block.is_null());
         NodeRanges::union_update(
             (*this).ranges,
             (*this).current_block,
@@ -1365,6 +1381,7 @@ impl RangeProcessor {
     pub unsafe fn union_update_uint32(this: *mut Self, node: *mut ValueNode, range: Range) {
         // WARNING: This entails that the current range analysis cannot be used to
         // identify truncation, since we always intersect Int32 operations range.
+        rt::dcheck!(!(*this).current_block.is_null());
         NodeRanges::union_update((*this).ranges, (*this).current_block, node, Range::intersect(Range::uint32(), range));
     }
 
@@ -1376,16 +1393,17 @@ impl RangeProcessor {
             BasicBlock::predecessor_count(block)
         };
         let range = BasicBlock::phis(block);
-        let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-        let end = <ThreadedListBase<Phi>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+            let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
             // Union all inputs first, so the phi is inserted only once.
             let mut phi_range = optional::<Range>::new();
             for i in 0..pred_count {
                 let pred = BasicBlock::predecessor_at(block, i);
                 if !NodeRanges::is_initialized((*this).ranges, pred) {
                     // Live forward preds are processed before `block`.
+                    rt::dcheck!(BasicBlock::is_dead(pred));
                     continue;
                 }
                 let mut input_range =
@@ -1395,24 +1413,24 @@ impl RangeProcessor {
                     // take its range into consideration.
                     input_range = Range::intersect(Range::int32(), input_range);
                 }
-                optional::<Range>::assign_v_2(
+                optional::<Range>::assign_value_2(
                     &raw mut phi_range,
-                    if optional::<Range>::to_bool_2(&raw const phi_range) {
-                        Range::union_(*optional::<Range>::deref_mut_2(&raw mut phi_range), input_range)
+                    if optional::to_bool_2(&raw const phi_range) {
+                        Range::union_(*optional::deref_mut_2(&raw mut phi_range), input_range)
                     } else {
                         input_range
                     },
                 );
             }
-            if optional::<Range>::to_bool_2(&raw const phi_range) {
+            if optional::to_bool_2(&raw const phi_range) {
                 NodeRanges::union_update(
                     (*this).ranges,
                     block,
                     phi as *mut ValueNode,
-                    *optional::<Range>::deref_mut_2(&raw mut phi_range),
+                    *optional::deref_mut_2(&raw mut phi_range),
                 );
             }
-            <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -1422,17 +1440,17 @@ impl RangeProcessor {
             return;
         }
         let range = BasicBlock::phis(block);
-        let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-        let end = <ThreadedListBase<Phi>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+            let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
             NodeRanges::initialize_range_if_missing(
                 (*this).ranges,
                 block,
                 phi as *mut ValueNode,
                 if ValueNode::is_int32(phi as *const ValueNode) { Range::int32() } else { Range::all() },
             );
-            <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -1446,13 +1464,15 @@ impl RangeProcessor {
         if !BasicBlock::has_phi(block) {
             return true;
         }
-        if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+        rt::dcheck!(backedge_pred == BasicBlock::backedge_predecessor(block));
+        // DCHECK(ranges.IsProcessed(block));
+        if V8_FLAGS.trace_maglev_range_analysis.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl_2::<StdoutStream, u32>(
-                        shl::<StdoutStream, 47>(
+                    shl_2(
+                        shl::<StdoutStream, _>(
                             t.live(),
                             rt::literal(b"[ranges] >>>> Processing backedges for Block b\0"),
                         ),
@@ -1464,10 +1484,10 @@ impl RangeProcessor {
         }
         let mut is_done = true;
         let range_2 = BasicBlock::phis(block);
-        let mut begin = <ThreadedListBase<Phi>>::begin_mut(range_2);
-        let end = <ThreadedListBase<Phi>>::end_mut(range_2);
+        let mut begin = ThreadedListBase::begin_mut(range_2);
+        let end = ThreadedListBase::end_mut(range_2);
         while !begin.eq(end) {
-            let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+            let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
             let range = NodeRanges::get((*this).ranges, block, phi as *mut ValueNode);
             let backedge = NodeRanges::get((*this).ranges, backedge_pred, Phi::backedge(phi));
             let mut widened = Range::widen(range, backedge);
@@ -1476,14 +1496,14 @@ impl RangeProcessor {
                 // take its range into consideration when widening.
                 widened = Range::intersect(Range::int32(), widened);
             }
-            if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+            if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl::<StdoutStream, 2>(
-                            shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                shl::<StdoutStream, 21>(t.live(), rt::literal(b"[ranges] Processing \0")),
+                        shl(
+                            shl_3::<_, *const PrintNodeBrief>(
+                                shl::<StdoutStream, _>(t.live(), rt::literal(b"[ranges] Processing \0")),
                                 &PrintNodeBrief::new(&raw const (*phi).base.base),
                             ),
                             rt::literal(b":\0"),
@@ -1496,12 +1516,12 @@ impl RangeProcessor {
             trace_range!(&raw const backedge, b"[ranges]     new    = \0");
             trace_range!(&raw const widened, b"[ranges]     widen  = \0");
             if !range.eq(widened) {
-                if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+                if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                     {
                         rt::temp!(t, StdoutStream);
                         StdoutStream::construct(t.p());
                         ostream::shl(
-                            shl::<StdoutStream, 30>(t.live(), rt::literal(b"[ranges] FIXPOINT NOT REACHED\0"))
+                            shl::<StdoutStream, _>(t.live(), rt::literal(b"[ranges] FIXPOINT NOT REACHED\0"))
                                 as *mut ostream,
                             Some(endl),
                         );
@@ -1510,13 +1530,13 @@ impl RangeProcessor {
                 is_done = false;
                 NodeRanges::union_update((*this).ranges, block, phi as *mut ValueNode, widened);
             }
-            if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+            if V8_FLAGS.trace_maglev_range_analysis.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl_2::<StdoutStream, u32>(
-                            shl::<StdoutStream, 54>(
+                        shl_2(
+                            shl::<StdoutStream, _>(
                                 t.live(),
                                 rt::literal(b"[ranges] <<<< End of processing backedges for Block b\0"),
                             ),
@@ -1526,7 +1546,7 @@ impl RangeProcessor {
                     );
                 }
             }
-            <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
         is_done
     }
@@ -1546,7 +1566,7 @@ impl NodeRanges {
     pub unsafe fn process_graph(this: *mut Self) {
         // TODO(victorgomes): The first pass could be shared with another
         // optimization.
-        let mut processor = GraphProcessor::<RangeProcessor>::new::<Self>(this);
+        let mut processor = GraphProcessor::<RangeProcessor>::new(this);
         while !RangeProcessor::is_done(GraphProcessor::<RangeProcessor>::node_processor(&raw mut processor)) {
             GraphProcessor::<RangeProcessor>::process_graph_range_processor(&raw mut processor, (*this).graph);
         }

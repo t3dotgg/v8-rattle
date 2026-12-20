@@ -139,14 +139,14 @@ impl PlacementImpl<string> {
     pub unsafe fn construct_from_i8(this: *mut Self, args: *const [i8; 28]) {
         rt::new_at(
             &raw mut (*this).space as *mut string,
-            string::with_s(args as *const i8, rt::zeroed!(allocator<i8>)),
+            string::with_value(args as *const i8, rt::zeroed!(allocator<i8>)),
         );
     }
 }
 
 impl<T: Copy> PlacementImpl<T> {
     #[inline]
-    pub unsafe fn get(this: *const Self) -> *const T { launder::<*const T>(&raw const (*this).space as *const T) }
+    pub unsafe fn get(this: *const Self) -> *const T { launder(&raw const (*this).space as *const T) }
 }
 
 impl<T: Copy> NoDestructor<T> {
@@ -160,7 +160,7 @@ impl<T: Copy> NoDestructor<T> {
     }
 
     #[inline]
-    pub unsafe fn get(this: *const Self) -> *const T { PlacementImpl::<T>::get(&raw const (*this).impl_) }
+    pub unsafe fn get(this: *const Self) -> *const T { PlacementImpl::get(&raw const (*this).impl_) }
 }
 
 impl NoDestructor<string> {
@@ -186,5 +186,5 @@ pub trait Construct: Sized {
     unsafe fn construct(this: *mut Self);
 }
 
-rt::forward!(PlacementImpl<HashtablezSampler> as Construct: construct(this: *mut Self) = PlacementImpl::<HashtablezSampler>::construct_hashtablez_sampler);
-rt::forward!(PlacementImpl<string> as Construct: construct(this: *mut Self) = PlacementImpl::<string>::construct_string);
+rt::forward!(PlacementImpl<HashtablezSampler> as Construct: construct(this: *mut Self) = Self::construct_hashtablez_sampler);
+rt::forward!(PlacementImpl<string> as Construct: construct(this: *mut Self) = Self::construct_string);

@@ -36,6 +36,7 @@ impl OperatorProperties {
     }
 
     pub unsafe fn needs_exact_context(op: *const Operator) -> bool {
+        rt::dcheck!(Self::has_context_input(op));
         let opcode = IrOpcodeValue::from_raw(Operator::opcode(op) as u32);
         match opcode {
             IrOpcodeValue::JSEqual

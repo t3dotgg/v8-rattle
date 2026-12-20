@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/concurrent-prototype-unittest.cc
 
+use std::ptr;
 use crate::include::v8_maybe::Maybe;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::{
@@ -29,14 +30,11 @@ use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::parked_scope::UnparkedScope;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::is_js_object_map;
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::is_null;
 use crate::src::objects::property_details::NONE;
-use crate::src::objects::string::String;
 use crate::src::objects::tagged::Tagged;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
@@ -88,7 +86,7 @@ impl ConcurrentSearchThread {
         (*this).base.vptr = rt::table!(CONCURRENT_SEARCH_THREAD_VTABLE);
         (*this).heap = heap;
         (*this).handles = VectorJSObjectHandle::new_move(handles);
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph);
+        (*this).ph = unique_ptr::new_move(&raw mut ph);
         (*this).sema_started = sema_started;
     }
 
@@ -98,16 +96,16 @@ impl ConcurrentSearchThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph),
+                unique_ptr::new_move(&raw mut (*this).ph),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         let _unparked_scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
         rt::object!(scope = LocalHandleScope::construct_from_local_heap(local_heap));
         for _ in 0..NUM_HANDLES {
-            VectorJSObjectHandle::push_back_move(
+            VectorJSObjectHandle::push_back(
                 &raw mut (*this).handles,
-                LocalHeap::new_persistent_handle_object::<JSObject>(
+                LocalHeap::new_persistent_handle_object::<JSObject, _>(
                     local_heap,
                     *VectorJSObjectHandle::index_mut(&raw mut (*this).handles, 0),
                 ),
@@ -116,8 +114,8 @@ impl ConcurrentSearchThread {
         Semaphore::signal((*this).sema_started);
         let mut begin = VectorJSObjectHandle::begin_mut(&raw mut (*this).handles);
         let end = VectorJSObjectHandle::end_mut(&raw mut (*this).handles);
-        while !eq_wrap_iter::<Handle<JSObject>>(begin, end) {
-            let js_obj = DirectHandle::<JSObject>::from_handle(*begin.deref());
+        while !eq_wrap_iter(begin, end) {
+            let js_obj = DirectHandle::from_handle(*begin.deref());
             // Walk up the prototype chain all the way to the top.
             let mut map = DirectHandle::<Map>::with_object_and_local_heap::<Tagged<Map>>(
                 HeapObject::map_with_tag(js_obj.arrow().arrow().arrow() as *const HeapObject, ACQUIRE_LOAD),
@@ -156,7 +154,7 @@ pub struct ConcurrentSearchThreadVtable {
 pub static CONCURRENT_SEARCH_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentSearchThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentSearchThreadVtable {
             destroy: ConcurrentSearchThread::destroy,
             delete: |p0| unsafe {
@@ -182,9 +180,9 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundTest {
         rt::scoped!(VectorJSObjectHandle, handles = VectorJSObjectHandle::new());
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+        let function = DirectHandle::from_handle(Factory::new_function_for_testing(
             factory,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 factory as *mut FactoryBase<Factory>,
             )),
         ));
@@ -194,10 +192,8 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundTest {
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
-        let name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"property".as_ptr(),
-        ));
+        let name =
+            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"property".as_ptr()));
         let value = DirectHandle::<Object>::from_handle_string(TestWithIsolate::make_string(
             this as *mut TestWithIsolate,
             c"dummy_value".as_ptr(),
@@ -205,16 +201,16 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundTest {
         // For the default constructor function no in-object properties are reserved
         // hence adding a single property will initialize the property-array.
         JSObject::define_property_or_element_ignore_attributes(
-            DirectHandle::<JSObject>::from_handle(js_object),
-            DirectHandle::<Name>::from_direct_handle(name),
+            DirectHandle::from_handle(js_object),
+            DirectHandle::from_direct_handle(name),
             value,
             NONE,
         )
         .check();
         for _ in 0..NUM_HANDLES {
-            VectorJSObjectHandle::push_back_move(
+            VectorJSObjectHandle::push_back(
                 &raw mut handles,
-                PersistentHandles::new_handle_handle::<JSObject>(ph.arrow(), js_object),
+                PersistentHandles::new_handle_handle(ph.arrow(), js_object),
             );
         }
         rt::object!(sema_started = Semaphore::construct(0));
@@ -225,8 +221,8 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundTest {
             ConcurrentSearchThread::construct(p, Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), {
                 *t.p() = VectorJSObjectHandle::new_move(&raw mut handles);
                 t.live()
-            }, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), sema_started);
-            unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p)
+            }, unique_ptr::new_move(&raw mut ph), sema_started);
+            unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p)
         });
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(sema_started);
@@ -238,7 +234,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProtoWalkBackground".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 73), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 73), UniquePtrConcurrentPrototypeTestProtoWalkBackgroundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentPrototypeTestProtoWalkBackgroundTest>, UniquePtrConcurrentPrototypeTestProtoWalkBackgroundTest>(TestFactoryImpl::<ConcurrentPrototypeTestProtoWalkBackgroundTest>::new_concurrent_prototype_test_proto_walk_background_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProtoWalkBackground".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 73), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 73), UniquePtrConcurrentPrototypeTestProtoWalkBackgroundTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentPrototypeTestProtoWalkBackgroundTest>(TestFactoryImpl::<ConcurrentPrototypeTestProtoWalkBackgroundTest>::new_concurrent_prototype_test_proto_walk_background_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -271,7 +267,7 @@ pub static CONCURRENT_PROTOTYPE_TEST_PROTO_WALK_BACKGROUND_TEST_VTABLE: rt::Cons
     rt::VTable<ConcurrentPrototypeTestProtoWalkBackgroundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentPrototypeTestProtoWalkBackgroundTestVtable {
         destroy: ConcurrentPrototypeTestProtoWalkBackgroundTest::destroy,
         delete: |p0| unsafe {
@@ -299,9 +295,9 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest {
         rt::scoped!(VectorJSObjectHandle, handles = VectorJSObjectHandle::new());
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+        let function = DirectHandle::from_handle(Factory::new_function_for_testing(
             factory,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 factory as *mut FactoryBase<Factory>,
             )),
         ));
@@ -311,10 +307,8 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest {
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
-        let name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"property".as_ptr(),
-        ));
+        let name =
+            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"property".as_ptr()));
         let value = DirectHandle::<Object>::from_handle_string(TestWithIsolate::make_string(
             this as *mut TestWithIsolate,
             c"dummy_value".as_ptr(),
@@ -322,16 +316,16 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest {
         // For the default constructor function no in-object properties are reserved
         // hence adding a single property will initialize the property-array.
         JSObject::define_property_or_element_ignore_attributes(
-            DirectHandle::<JSObject>::from_handle(js_object),
-            DirectHandle::<Name>::from_direct_handle(name),
+            DirectHandle::from_handle(js_object),
+            DirectHandle::from_direct_handle(name),
             value,
             NONE,
         )
         .check();
         for _ in 0..NUM_HANDLES {
-            VectorJSObjectHandle::push_back_move(
+            VectorJSObjectHandle::push_back(
                 &raw mut handles,
-                PersistentHandles::new_handle_handle::<JSObject>(ph.arrow(), js_object),
+                PersistentHandles::new_handle_handle(ph.arrow(), js_object),
             );
         }
         rt::object!(sema_started = Semaphore::construct(0));
@@ -342,8 +336,8 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest {
             ConcurrentSearchThread::construct(p, Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), {
                 *t.p() = VectorJSObjectHandle::new_move(&raw mut handles);
                 t.live()
-            }, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), sema_started);
-            unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p)
+            }, unique_ptr::new_move(&raw mut ph), sema_started);
+            unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p)
         });
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(sema_started);
@@ -355,8 +349,8 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest {
                 c"dummy_value".as_ptr(),
             ));
             JSObject::define_property_or_element_ignore_attributes(
-                DirectHandle::<JSObject>::from_handle(js_object),
-                DirectHandle::<Name>::from_direct_handle(filler_name),
+                DirectHandle::from_handle(js_object),
+                DirectHandle::from_direct_handle(filler_name),
                 filler_value,
                 NONE,
             )
@@ -372,7 +366,7 @@ pub static CONCURRENT_PROTOTYPE_TEST_PROTO_WALK_BACKGROUND_DESCRIPTOR_ARRAY_WRIT
 
 pub unsafe fn start_concurrent_prototype_test_proto_walk_background_descriptor_array_write_test_test_info() {
     *CONCURRENT_PROTOTYPE_TEST_PROTO_WALK_BACKGROUND_DESCRIPTOR_ARRAY_WRITE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProtoWalkBackground_DescriptorArrayWrite".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 109), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 109), UniquePtrConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest>, UniquePtrConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest>(TestFactoryImpl::<ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest>::new_concurrent_prototype_test_proto_walk_background_descriptor_array_write_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProtoWalkBackground_DescriptorArrayWrite".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 109), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 109), UniquePtrConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest>(TestFactoryImpl::<ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest>::new_concurrent_prototype_test_proto_walk_background_descriptor_array_write_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -409,7 +403,7 @@ pub static CONCURRENT_PROTOTYPE_TEST_PROTO_WALK_BACKGROUND_DESCRIPTOR_ARRAY_WRIT
     rt::VTable<ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTestVtable {
         destroy: ConcurrentPrototypeTestProtoWalkBackgroundDescriptorArrayWriteTest::destroy,
         delete: |p0| unsafe {
@@ -435,9 +429,9 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest {
         rt::scoped!(VectorJSObjectHandle, handles = VectorJSObjectHandle::new());
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+        let function = DirectHandle::from_handle(Factory::new_function_for_testing(
             factory,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 factory as *mut FactoryBase<Factory>,
             )),
         ));
@@ -448,9 +442,9 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest {
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
         for _ in 0..NUM_HANDLES {
-            VectorJSObjectHandle::push_back_move(
+            VectorJSObjectHandle::push_back(
                 &raw mut handles,
-                PersistentHandles::new_handle_handle::<JSObject>(ph.arrow(), js_object),
+                PersistentHandles::new_handle_handle(ph.arrow(), js_object),
             );
         }
         rt::object!(sema_started = Semaphore::construct(0));
@@ -461,14 +455,14 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest {
             ConcurrentSearchThread::construct(p, Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), {
                 *t.p() = VectorJSObjectHandle::new_move(&raw mut handles);
                 t.live()
-            }, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), sema_started);
-            unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p)
+            }, unique_ptr::new_move(&raw mut ph), sema_started);
+            unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p)
         });
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         // The prototype chain looks like this JSObject -> Object -> null. Change the
         // prototype of the js_object to be JSObject -> null, and then back a bunch of
         // times.
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             HeapObject::map(js_object.arrow().arrow() as *const HeapObject),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
@@ -476,13 +470,14 @@ impl ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest {
             Map::prototype(map.arrow().arrow().arrow()).base,
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
+        rt::dcheck!(!is_null(old_proto.deref_heap_object()));
         let mut new_proto = Handle::<HeapObject>::with_object_heap_object(
             Map::prototype(HeapObject::map(old_proto.arrow_heap_object().arrow()).arrow()).base,
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         Semaphore::wait(sema_started);
         for i in 0..20i32 {
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::set_prototype(TestWithIsolate::i_isolate(this as *const TestWithIsolate), DirectHandle::<JSReceiver>::from_handle_js_object(js_object), DirectHandle::<Object>::from_handle_heap_object(*if i % 2 == 0 { &raw mut new_proto } else { &raw mut old_proto }), false, ShouldThrow::DontThrow)), c"JSReceiver::SetPrototype(i_isolate(), js_object, i % 2 == 0 ? new_proto : old_proto, false, kDontThrow) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::set_prototype(TestWithIsolate::i_isolate(this as *const TestWithIsolate), DirectHandle::from_handle_js_object(js_object), DirectHandle::<Object>::from_handle_heap_object(*if i % 2 == 0 { &raw mut new_proto } else { &raw mut old_proto }), false, ShouldThrow::DontThrow)), c"JSReceiver::SetPrototype(i_isolate(), js_object, i % 2 == 0 ? new_proto : old_proto, false, kDontThrow) .FromJust()");
         }
         Thread::join(thread.arrow() as *mut Thread);
     }
@@ -494,7 +489,7 @@ pub static CONCURRENT_PROTOTYPE_TEST_PROTO_WALK_BACKGROUND_PROTOTYPE_CHAIN_WRITE
 
 pub unsafe fn start_concurrent_prototype_test_proto_walk_background_prototype_chain_write_test_test_info() {
     *CONCURRENT_PROTOTYPE_TEST_PROTO_WALK_BACKGROUND_PROTOTYPE_CHAIN_WRITE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProtoWalkBackground_PrototypeChainWrite".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 152), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 152), UniquePtrConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest>, UniquePtrConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest>(TestFactoryImpl::<ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest>::new_concurrent_prototype_test_proto_walk_background_prototype_chain_write_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProtoWalkBackground_PrototypeChainWrite".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 152), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-prototype-unittest.cc".as_ptr(), 152), UniquePtrConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest>(TestFactoryImpl::<ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest>::new_concurrent_prototype_test_proto_walk_background_prototype_chain_write_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -529,7 +524,7 @@ pub static CONCURRENT_PROTOTYPE_TEST_PROTO_WALK_BACKGROUND_PROTOTYPE_CHAIN_WRITE
     rt::VTable<ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTestVtable {
         destroy: ConcurrentPrototypeTestProtoWalkBackgroundPrototypeChainWriteTest::destroy,
         delete: |p0| unsafe {

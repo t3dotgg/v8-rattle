@@ -52,7 +52,7 @@ impl Regex {
     pub unsafe fn init(this: *mut Self, spec_: *const string, error: *mut string) -> bool {
         {
             rt::temp!(t, regex);
-            regex::construct_with_p_string(t.p(), spec_, EXTENDED);
+            regex::construct_with_string(t.p(), spec_, EXTENDED);
             regex::assign_move(&raw mut (*this).re, t.live());
         }
         (*this).init = true;

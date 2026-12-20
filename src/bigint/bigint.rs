@@ -5,8 +5,9 @@
 //
 // From src/bigint/bigint-inl.h, src/bigint/bigint.h
 
-use crate::include::v8_maybe::AssignMove;
-use crate::lib::memory::{CallWithPtr, Delete, UniquePtrArray, default_delete, unique_ptr};
+use std::ptr;
+use crate::include::v8_maybe::OpAssign;
+use crate::lib::memory::{CallWithPtr, CallWithPtrStr, Delete, UniquePtrArray, default_delete, unique_ptr};
 use crate::lib::utility::{pair, swap_mut_3};
 use crate::src::numbers::conversions::Parse;
 
@@ -36,7 +37,7 @@ impl Digits {
     }
 }
 
-rt::forward!(Digits as AssignMove<*mut Digits, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(Digits as OpAssign<*mut Digits, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
 
 impl Digits {
     /// This is the constructor intended for public consumption.
@@ -63,7 +64,7 @@ impl Digits {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self::with_mem_mut(std::ptr::null_mut::<usize>(), 0) }
+    pub unsafe fn new() -> Self { Self::with_mem_mut(ptr::null_mut(), 0) }
 
     /// Alternative way to get a "slice" view into another Digits object.
     #[inline]
@@ -250,7 +251,7 @@ pub struct PlatformVtable {
 
 pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PlatformVtable {
         destroy: Platform::destroy,
         delete: |p0| unsafe {
@@ -264,6 +265,7 @@ pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const
 },));
 
 rt::forward!(Platform as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+rt::forward!(PlatformDeleter as CallWithPtrStr<usize>: call(this: Self, ptr: *mut usize) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -310,7 +312,7 @@ pub struct DefaultPlatformVtable {
 
 pub static DEFAULT_PLATFORM_VTABLE: rt::Const<(rt::VTable<DefaultPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultPlatformVtable {
         destroy: DefaultPlatform::destroy,
         delete: |p0| unsafe {
@@ -414,19 +416,19 @@ impl Processor {
     #[inline]
     pub unsafe fn new(platform: *mut Platform) -> Self {
         Self {
-            platform: unique_ptr::<Platform, default_delete<Platform>>::with_p(platform),
+            platform: unique_ptr::with_ptr(platform),
             status: Status::Ok,
             work_estimate: 0,
             small_scratch: UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 PlatformDeleter::new(platform),
             ),
             cached_inverse_storage: UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 PlatformDeleter::new(platform),
             ),
-            cached_divisor: RWDigits::new(std::ptr::null_mut::<usize>(), 0),
-            cached_inverse: RWDigits::new(std::ptr::null_mut::<usize>(), 0),
+            cached_divisor: RWDigits::new(ptr::null_mut(), 0),
+            cached_inverse: RWDigits::new(ptr::null_mut(), 0),
             cached_inverse_allocated_length: 0,
             divisor_count: 0,
             cached_mod_fold_factor: 0,
@@ -436,9 +438,9 @@ impl Processor {
     /// Use {Destroy} or {Destroyer} instead of the destructor directly.
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).cached_inverse_storage);
-        UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).small_scratch);
-        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
+        UniquePtrArray::destroy_3(&raw mut (*this).cached_inverse_storage);
+        UniquePtrArray::destroy_3(&raw mut (*this).small_scratch);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).platform);
     }
 
     /// Number of digits to keep around, to reduce the number of allocations.
@@ -450,7 +452,7 @@ impl Processor {
     #[inline]
     pub unsafe fn get_small_scratch(this: *mut Self) -> RWDigits {
         if !(*this).small_scratch.to_bool() {
-            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr(
+            UniquePtrArray::reset_with_ptr_ptr(
                 &raw mut (*this).small_scratch,
                 Platform::allocate((*this).platform.arrow(), Self::SMALL_SCRATCH_SIZE as usize),
             );
@@ -557,12 +559,7 @@ pub struct GrowableDigitsVector {
 impl GrowableDigitsVector {
     #[inline]
     pub unsafe fn new(platform: *mut Platform) -> Self {
-        Self {
-            data: std::ptr::null_mut::<usize>(),
-            end: std::ptr::null_mut::<usize>(),
-            capacity: std::ptr::null_mut::<usize>(),
-            platform,
-        }
+        Self { data: ptr::null_mut(), end: ptr::null_mut(), capacity: ptr::null_mut(), platform }
     }
 
     #[inline]
@@ -574,6 +571,7 @@ impl GrowableDigitsVector {
 
     #[inline]
     pub unsafe fn init(this: *mut Self, capacity: usize) {
+        rt::dcheck!((*this).capacity.is_null()); // Only call Init() once.
         (*this).end = Platform::allocate((*this).platform, capacity);
         (*this).data = (*this).end;
         (*this).capacity = (*this).data.add(capacity);
@@ -815,9 +813,11 @@ impl FromStringAccumulator {
     /// position when an invalid character is encountered.
     #[inline(always)]
     pub unsafe fn parse_str_2(this: *mut Self, start: *const u8, end: *const u8, radix: usize) -> *const u8 {
+        // DCHECK(2 <= radix && radix <= 36);
         let mut current = start;
         // The max supported radix is 36, and Math.log2(36) == 5.169..., so we
         // need at most 5.17 bits per char.
+        // DCHECK(end >= start);
         (*this).inline_everything = rt::ptr_diff(end, start) as u32 <= INLINE_THRESHOLD;
         if !(*this).inline_everything && (radix & radix.wrapping_sub(1)) == 0 {
             return Self::parse_power_two_str_2(this, start, end, radix);
@@ -861,9 +861,11 @@ impl FromStringAccumulator {
 
     #[inline(always)]
     pub unsafe fn parse_u16(this: *mut Self, start: *const u16, end: *const u16, radix: usize) -> *const u16 {
+        // DCHECK(2 <= radix && radix <= 36);
         let mut current = start;
         // The max supported radix is 36, and Math.log2(36) == 5.169..., so we
         // need at most 5.17 bits per char.
+        // DCHECK(end >= start);
         (*this).inline_everything = rt::ptr_diff(end, start) as u32 <= INLINE_THRESHOLD;
         if !(*this).inline_everything && (radix & radix.wrapping_sub(1)) == 0 {
             return Self::parse_power_two_u16(this, start, end, radix);
@@ -938,11 +940,13 @@ impl FromStringAccumulator {
                 (*this).stack_parts_used = v.wrapping_add(1);
                 *(&raw mut (*this).stack_parts as *mut usize).offset(v as isize) = high;
             }
+            rt::dcheck!((*this).stack_parts_used <= Self::STACK_PARTS);
             return true;
         }
         if is_last {
             (*this).last_multiplier = multiplier;
         } else {
+            rt::dcheck!((*this).max_multiplier == 0 || (*this).max_multiplier == multiplier);
             (*this).max_multiplier = multiplier;
         }
         Self::add_part(this, part)
@@ -1053,6 +1057,7 @@ pub unsafe fn greater_than_or_equal(a: Digits, b: Digits) -> bool { compare(a, b
 
 #[inline]
 pub unsafe fn compare_no_normalize(mut a: Digits, mut b: Digits) -> i32 {
+    rt::dcheck!(Digits::len(&raw mut a) < 2147483647 && Digits::len(&raw mut b) < 2147483647);
     let diff = Digits::len(&raw mut a).wrapping_sub(Digits::len(&raw mut b)) as i32;
     if diff != 0 {
         return diff;
@@ -1326,12 +1331,14 @@ pub unsafe fn multiply_special_low(Z: RWDigits, X: Digits, Y: Digits) {
 /// Z := X * Y
 #[inline]
 pub unsafe fn multiply_small(z: *mut RWDigits, x: *mut Digits, y: *mut Digits) -> pair<bool, usize> {
+    // DCHECK(IsDigitNormalized(X));
+    // DCHECK(IsDigitNormalized(Y));
     if Digits::len(x) == 0 || Digits::len(y) == 0 {
         RWDigits::clear(z);
         return pair::with_u1_i32(true, 0);
     }
     if Digits::len(x) < Digits::len(y) {
-        swap_mut_3::<Digits>(x, y);
+        swap_mut_3(x, y);
     }
     if Digits::len(y) == 1 {
         let top = multiply_single(*z, *x, Digits::index(y, 0));
@@ -1350,10 +1357,14 @@ pub unsafe fn multiply_small(z: *mut RWDigits, x: *mut Digits, y: *mut Digits) -
 /// Q may be the same as A for an in-place division.
 #[inline]
 pub unsafe fn divide_single(mut q: RWDigits, remainder: *mut usize, mut a: Digits, b: usize) -> usize {
+    rt::dcheck!(b != 0);
+    rt::dcheck!(Digits::len(&raw mut a) > 0);
+    rt::dcheck!(Digits::len(&raw mut q.base) >= Digits::len(&raw mut a));
     let mut rem: usize = 0;
     let length = Digits::len(&raw mut a);
     let mut top: usize;
     if Digits::index(&raw mut a, length.wrapping_sub(1)) >= b {
+        rt::dcheck!(Digits::len(&raw mut q.base) >= Digits::len(&raw mut a));
         let mut i = length.wrapping_sub(1);
         top = digit_div(rem, Digits::index(&raw mut a, i), b, &raw mut rem);
         let a_2 = top;
@@ -1376,6 +1387,7 @@ pub unsafe fn divide_single(mut q: RWDigits, remainder: *mut usize, mut a: Digit
             j += 1;
         }
     } else {
+        rt::dcheck!(Digits::len(&raw mut q.base) >= Digits::len(&raw mut a).wrapping_sub(1));
         rem = Digits::index(&raw mut a, length.wrapping_sub(1));
         top = 0;
         let mut i = length.wrapping_sub(2);
@@ -1408,6 +1420,8 @@ pub unsafe fn divide_single(mut q: RWDigits, remainder: *mut usize, mut a: Digit
 
 #[inline]
 pub unsafe fn mod_single(mut a: Digits, b: usize) -> usize {
+    rt::dcheck!(b != 0);
+    rt::dcheck!(Digits::len(&raw mut a) > 0);
     let mut rem: usize = 0;
     let length = Digits::len(&raw mut a);
     if Digits::index(&raw mut a, length.wrapping_sub(1)) >= b {
@@ -1438,6 +1452,9 @@ pub unsafe fn mod_single(mut a: Digits, b: usize) -> usize {
 /// Q := A / B
 #[inline]
 pub unsafe fn divide_small(q: *mut RWDigits, a: Digits, b: *mut Digits) -> pair<bool, usize> {
+    // DCHECK(IsDigitNormalized(A));
+    // DCHECK(IsDigitNormalized(B));
+    rt::dcheck!(Digits::len(b) > 0);
     let cmp = compare_no_normalize(a, *b);
     if cmp < 0 {
         RWDigits::clear(q);
@@ -1465,6 +1482,9 @@ pub unsafe fn divide_small(q: *mut RWDigits, a: Digits, b: *mut Digits) -> pair<
 /// R := A % B
 #[inline]
 pub unsafe fn modulo_small(r: *mut RWDigits, a: *mut Digits, b: *mut Digits) -> pair<bool, usize> {
+    // DCHECK(IsDigitNormalized(A));
+    // DCHECK(IsDigitNormalized(B));
+    rt::dcheck!(Digits::len(b) > 0);
     let cmp = compare_no_normalize(*a, *b);
     if cmp < 0 {
         let mut top: usize = 0;
@@ -1533,6 +1553,10 @@ impl Processor {
         let b = Self::get_cached_divisor(this);
         let inv = Self::get_cached_inverse(this);
         let n = Digits::len(b);
+        rt::dcheck!(n >= 2);
+        rt::dcheck!(n <= Digits::len(a) && Digits::len(a) <= 2u32.wrapping_mul(n));
+        rt::dcheck!(Digits::len(inv) == n.wrapping_add(1));
+        rt::dcheck!(Digits::len(r as *mut Digits) == n);
         let scratch_space = Digits::len(a).wrapping_add(Digits::len(inv));
         // We rely on {cached_mod_make_inverse} having allocated the scratch space,
         // and on that scratch space being big enough for our needs:
@@ -1582,6 +1606,7 @@ impl Processor {
 
 #[inline]
 pub unsafe fn divide_result_length(mut a: Digits, mut b: Digits) -> u32 {
+    // DCHECK(kAdvancedAlgorithmsEnabledInLibrary);
     // The Barrett division algorithm needs one extra digit for temporary use.
     let barrett_extra_scratch = if Digits::len(&raw mut b) >= BARRETT_THRESHOLD { 1i32 } else { 0i32 } as u32;
     Digits::len(&raw mut a).wrapping_sub(Digits::len(&raw mut b)).wrapping_add(1).wrapping_add(barrett_extra_scratch)
@@ -1594,6 +1619,7 @@ pub unsafe fn divide_result_length(mut a: Digits, mut b: Digits) -> u32 {
 #[inline]
 pub unsafe fn bitwise_and_pos_pos(mut z: RWDigits, mut x: Digits, mut y: Digits) {
     let pairs = Digits::len(&raw mut x).min(Digits::len(&raw mut y));
+    rt::dcheck!(Digits::len(&raw mut z.base) >= pairs);
     let mut i: u32 = 0;
     while i < pairs {
         WritableDigitReference::assign(
@@ -1635,6 +1661,8 @@ pub unsafe fn bitwise_and_neg_neg(mut z: RWDigits, mut x: Digits, mut y: Digits)
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), a);
         i += 1;
     }
+    rt::dcheck!(x_borrow == 0);
+    rt::dcheck!(y_borrow == 0);
     while i < Digits::len(&raw mut z.base) {
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
         i += 1;
@@ -1729,6 +1757,7 @@ pub unsafe fn bitwise_or_pos_neg(mut z: RWDigits, mut x: Digits, mut y: Digits) 
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), a);
         i += 1;
     }
+    rt::dcheck!(borrow == 0);
     while i < Digits::len(&raw mut z.base) {
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
         i += 1;
@@ -1740,9 +1769,10 @@ pub unsafe fn bitwise_or_pos_neg(mut z: RWDigits, mut x: Digits, mut y: Digits) 
 pub unsafe fn bitwise_xor_pos_pos(mut z: RWDigits, mut x: Digits, mut y: Digits) {
     let mut pairs = Digits::len(&raw mut x);
     if Digits::len(&raw mut y) < Digits::len(&raw mut x) {
-        swap_mut_3::<Digits>(&raw mut x, &raw mut y);
+        swap_mut_3(&raw mut x, &raw mut y);
         pairs = Digits::len(&raw mut x);
     }
+    rt::dcheck!(Digits::len(&raw mut x) <= Digits::len(&raw mut y));
     let mut i: u32 = 0;
     while i < pairs {
         WritableDigitReference::assign(
@@ -1785,6 +1815,8 @@ pub unsafe fn bitwise_xor_neg_neg(mut z: RWDigits, mut x: Digits, mut y: Digits)
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), a);
         i += 1;
     }
+    rt::dcheck!(x_borrow == 0);
+    rt::dcheck!(y_borrow == 0);
     while i < Digits::len(&raw mut z.base) {
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
         i += 1;
@@ -1812,6 +1844,7 @@ pub unsafe fn bitwise_xor_pos_neg(mut z: RWDigits, mut x: Digits, mut y: Digits)
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), a);
         i += 1;
     }
+    rt::dcheck!(borrow == 0);
     while i < Digits::len(&raw mut z.base) {
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
         i += 1;
@@ -1931,6 +1964,7 @@ pub unsafe fn right_shift_result_length(mut x: Digits, x_sign: bool, shift: usiz
         }
     }
     if !state.is_null() {
+        rt::dcheck!(!must_round_down || x_sign);
         (*state).must_round_down = must_round_down;
     }
     result_length
@@ -1986,6 +2020,7 @@ pub unsafe fn truncate_and_sub_from_power_of_two(mut z: RWDigits, mut x: Digits,
         msd = (msd << drop_) >> drop_;
         let minuend_msd: usize = 1 << bits;
         let result_msd = digit_sub2(minuend_msd, msd, borrow, &raw mut borrow);
+        rt::dcheck!(borrow == 0); // result < 2^n.
         // If all subtracted bits were zero, we have to get rid of the
         // materialized minuend_msd again.
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, last), result_msd & (minuend_msd - 1));
@@ -1996,6 +2031,9 @@ pub unsafe fn truncate_and_sub_from_power_of_two(mut z: RWDigits, mut x: Digits,
 /// Returns true if the result is negative; Z will hold the absolute value.
 #[inline]
 pub unsafe fn as_int_n(z: RWDigits, mut x: Digits, x_negative: bool, n: u32) -> bool {
+    rt::dcheck!(Digits::len(&raw mut x) > 0);
+    rt::dcheck!(n > 0);
+    rt::dcheck!(as_int_n_result_length(x, x_negative, n) > 0);
     let needed_digits = div_ceil!(n);
     let top_digit = Digits::index(&raw mut x, needed_digits - 1);
     let compare_digit: usize = 1 << (n.wrapping_sub(1) % DIGIT_BITS as u32);
@@ -2093,7 +2131,10 @@ pub unsafe fn as_uint_n_pos_result_length(mut x: Digits, n: u32) -> i32 {
 
 /// Z := (least significant n bits of X).
 #[inline]
-pub unsafe fn as_uint_n_pos(z: RWDigits, x: Digits, n: u32) { truncate_to_n_bits(z, x, n); }
+pub unsafe fn as_uint_n_pos(z: RWDigits, x: Digits, n: u32) {
+    rt::dcheck!(as_uint_n_pos_result_length(x, n) > 0);
+    truncate_to_n_bits(z, x, n);
+}
 
 /// Same, but X is the absolute value of a negative BigInt.
 #[inline]

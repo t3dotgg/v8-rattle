@@ -4,13 +4,14 @@
 //
 // From src/regexp/regexp-macro-assembler.cc, src/regexp/regexp-macro-assembler.h
 
+use std::ptr;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::lib::memory::Delete;
 use crate::lib::string_view::string_view;
 use crate::lib::unordered_map::{UnorderedMapFixedUInt16Array, eq};
 use crate::src::base::bounds::is_in_range;
 use crate::src::base::flags::Flags;
-use crate::src::base::hashing::hash_combine_5;
+use crate::src::base::hashing::hash_combine_with_3_args;
 use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::{ConstVector, array_vector_const};
@@ -49,6 +50,11 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneUnorderedMapFixedUInt16Array;
 use crate::src::zone::zone_list::ZoneList;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::globals::MAX_INT, src::common::globals::MAX_UINT32,
+    src::objects::heap_object::is_external_string_heap_object, src::objects::heap_object::is_seq_string_heap_object,
+};
 
 pub const LEAD_SURROGATE_START: u32 = 0xd800;
 
@@ -665,10 +671,10 @@ impl SkipUntilOneOfMasked3Args {
         Self {
             bc0_cp_offset: 0,
             bc0_advance_by: 0,
-            bc0_table: Handle::<ByteArray>::new(),
-            bc0_nibble_table: Handle::<ByteArray>::new(),
+            bc0_table: Handle::new(),
+            bc0_nibble_table: Handle::new(),
             bc1_bounds_check_offset: 0,
-            bc1_on_failure: std::ptr::null_mut::<Label>(),
+            bc1_on_failure: ptr::null_mut(),
             bc1_cp_offset: 0,
             bc2_characters: 0,
             bc2_mask: 0,
@@ -677,13 +683,13 @@ impl SkipUntilOneOfMasked3Args {
             bc4_cp_offset: 0,
             bc5_characters: 0,
             bc5_mask: 0,
-            bc5_on_equal: std::ptr::null_mut::<Label>(),
+            bc5_on_equal: ptr::null_mut(),
             bc6_characters: 0,
             bc6_mask: 0,
-            bc6_on_equal: std::ptr::null_mut::<Label>(),
+            bc6_on_equal: ptr::null_mut(),
             bc7_characters: 0,
             bc7_mask: 0,
-            fallthrough_jump_target: std::ptr::null_mut::<Label>(),
+            fallthrough_jump_target: ptr::null_mut(),
         }
     }
 }
@@ -993,7 +999,7 @@ impl RegExpMacroAssembler {
     pub unsafe fn word_character_map_address() -> usize { &raw const (*WORD_CHARACTER_MAP.p())[0] as usize }
 
     #[inline]
-    pub unsafe fn word_character_map() -> ConstVector<u8> { array_vector_const::<u8, 256>(WORD_CHARACTER_MAP.p()) }
+    pub unsafe fn word_character_map() -> ConstVector<u8> { array_vector_const::<_, 256>(WORD_CHARACTER_MAP.p()) }
 
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
@@ -1130,7 +1136,7 @@ pub struct RegExpMacroAssemblerVtable {
 pub static REGEXP_MACRO_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<RegExpMacroAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegExpMacroAssemblerVtable {
             destroy: RegExpMacroAssembler::destroy,
             delete: |p0| unsafe {
@@ -1381,7 +1387,7 @@ pub struct NativeRegExpMacroAssemblerVtable {
 pub static NATIVE_REGEXP_MACRO_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<NativeRegExpMacroAssemblerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NativeRegExpMacroAssemblerVtable {
             destroy: NativeRegExpMacroAssembler::destroy,
             delete: |p0| unsafe {
@@ -1570,7 +1576,7 @@ impl RegExpMacroAssembler {
         (*this).backtrack_limit = JSRegExp::NO_BACKTRACK_LIMIT;
         (*this).can_fallback = false;
         (*this).backtrack_stack_used = false;
-        (*this).fail_label = std::ptr::null_mut::<Label>();
+        (*this).fail_label = ptr::null_mut();
         (*this).global_mode = RegExpMacroAssemblerGlobalMode::NOT_GLOBAL;
         (*this).isolate = isolate;
         (*this).zone = zone;
@@ -1586,8 +1592,8 @@ impl RegExpMacroAssembler {
     ) {
         Logger::regexp_code_create_event(
             Isolate::logger(isolate),
-            cast::<DirectHandle<Code>, DirectHandle<AbstractCode>, AbstractCode, Code>(code),
-            direct_handle_tagged::<Tagged<String>, String>(
+            cast::<AbstractCode, Code, _, DirectHandle<AbstractCode>>(code),
+            direct_handle_tagged::<String, Tagged<String>>(
                 RegExpData::escaped_source(re_data.arrow().arrow().arrow()),
                 isolate,
             ),
@@ -1605,7 +1611,7 @@ impl RegExpMacroAssembler {
     pub unsafe fn stack_limit_slack_slot_count(this: *const Self) -> i32 { Stack::STACK_LIMIT_SLACK_SLOT_COUNT }
 
     pub unsafe fn can_read_unaligned(this: *const Self) -> bool {
-        UNALIGNED_READ_SUPPORTED && V8_FLAGS.enable_regexp_unaligned_accesses.to_bool()
+        UNALIGNED_READ_SUPPORTED && V8_FLAGS.enable_regexp_unaligned_accesses.to_value()
     }
 
     /// Compare two-byte strings case insensitively.
@@ -1620,6 +1626,7 @@ impl RegExpMacroAssembler {
         // This function is not allowed to cause a garbage collection.
         // A GC might move the calling generated code and invalidate the
         // return address on the stack.
+        rt::dcheck!(0 == byte_length % 2);
         let length = byte_length / 2;
         let substring1 = byte_offset1 as *mut u16;
         let substring2 = byte_offset2 as *mut u16;
@@ -1647,6 +1654,7 @@ impl RegExpMacroAssembler {
         // This function is not allowed to cause a garbage collection.
         // A GC might move the calling generated code and invalidate the
         // return address on the stack.
+        rt::dcheck!(0 == byte_length % 2);
         // Canonicalize (ECMA-262 22.2.2.9.2) applies the simple case folding of
         // each code point separately.
         let length = (byte_length >> 1) as i32;
@@ -1708,9 +1716,9 @@ impl RegExpMacroAssembler {
 pub unsafe fn hash(ranges: *const ZoneList<CharacterRange>) -> u32 {
     let mut seed: usize = 0;
     let mut i: i32 = 0;
-    while i < ZoneList::<CharacterRange>::length(ranges) {
-        let r = ZoneList::<CharacterRange>::at(ranges, i) as *const CharacterRange;
-        seed = hash_combine_5::<usize, u32, u32>(seed, &(*r).from(), &(*r).to());
+    while i < ZoneList::length(ranges) {
+        let r = ZoneList::at(ranges, i) as *const CharacterRange;
+        seed = hash_combine_with_3_args::<usize, u32, u32>(seed, &(*r).from(), &(*r).to());
         i += 1;
     }
     seed as u32
@@ -1720,14 +1728,15 @@ pub unsafe fn hash(ranges: *const ZoneList<CharacterRange>) -> u32 {
 pub unsafe fn mask_end_of_range_marker(c: u32) -> u32 {
     // CharacterRanges may use 0x10ffff as the end-of-range marker irrespective
     // of whether the regexp is_unicode or not; translate the marker value here.
+    rt::dcheck!(!(c > MAX_UINT16 as u32) || c == String::MAX_CODE_POINT);
     c & 0xffff
 }
 
 pub unsafe fn range_array_length_for(ranges: *const ZoneList<CharacterRange>) -> u32 {
-    let int_ranges_length = ZoneList::<CharacterRange>::length(ranges);
+    let int_ranges_length = ZoneList::length(ranges);
+    rt::dcheck!(int_ranges_length > 0);
     let ranges_length = int_ranges_length as u32;
-    if mask_end_of_range_marker((*ZoneList::<CharacterRange>::at(ranges, ranges_length.wrapping_sub(1) as i32)).to())
-        == MAX_UINT16 as u32
+    if mask_end_of_range_marker((*ZoneList::at(ranges, ranges_length.wrapping_sub(1) as i32)).to()) == MAX_UINT16 as u32
     {
         ranges_length.wrapping_mul(2).wrapping_sub(1)
     } else {
@@ -1741,15 +1750,18 @@ pub unsafe fn equals(lhs: *const ZoneList<CharacterRange>, rhs: DirectHandle<Fix
     if rhs_length != range_array_length_for(lhs) {
         return false;
     }
-    let lhs_length = ZoneList::<CharacterRange>::length(lhs);
+    let lhs_length = ZoneList::length(lhs);
+    rt::dcheck!(lhs_length >= 0);
     for i in 0..lhs_length as u32 {
-        let r = ZoneList::<CharacterRange>::at(lhs, i as i32) as *const CharacterRange;
+        let r = ZoneList::at(lhs, i as i32) as *const CharacterRange;
+        rt::dcheck!(i <= MAX_UINT32 / 2);
         if FixedUInt16Array::get(rhs.arrow().arrow().arrow(), i.wrapping_mul(2)) as u32 != (*r).from() {
             return false;
         }
         if i.wrapping_mul(2).wrapping_add(1) == rhs_length {
             break;
         }
+        rt::dcheck!(i <= (MAX_UINT32 - 1) / 2);
         if FixedUInt16Array::get(rhs.arrow().arrow().arrow(), i.wrapping_mul(2).wrapping_add(1)) as u32
             != (*r).to().wrapping_add(1)
         {
@@ -1763,17 +1775,23 @@ pub unsafe fn make_range_array(
     isolate: *mut Isolate,
     ranges: *const ZoneList<CharacterRange>,
 ) -> Handle<FixedUInt16Array> {
-    let ranges_length = ZoneList::<CharacterRange>::length(ranges) as u32;
+    let ranges_length = ZoneList::length(ranges) as u32;
+    rt::dcheck!(ranges_length <= MAX_INT as u32);
     let range_array_length = range_array_length_for(ranges);
     let range_array = FixedUInt16Array::make_u16(isolate, range_array_length);
     for i in 0..ranges_length {
-        let r = ZoneList::<CharacterRange>::at(ranges, i as i32) as *const CharacterRange;
+        let r = ZoneList::at(ranges, i as i32) as *const CharacterRange;
+        rt::dcheck!((*r).from() <= MAX_UINT16 as u32);
+        rt::dcheck!(i <= MAX_UINT32 / 2);
         FixedUInt16Array::set(range_array.arrow().arrow(), i.wrapping_mul(2), (*r).from() as u16);
         let to = mask_end_of_range_marker((*r).to());
         if i == ranges_length - 1 && to == MAX_UINT16 as u32 {
+            rt::dcheck!(range_array_length == ranges_length.wrapping_mul(2).wrapping_sub(1));
             // Avoid overflow by leaving the last range open-ended.
             break;
         }
+        rt::dcheck!(to < MAX_UINT16 as u32);
+        rt::dcheck!(i <= (MAX_UINT32 - 1) / 2);
         FixedUInt16Array::set(
             range_array.arrow().arrow(),
             i.wrapping_mul(2).wrapping_add(1),
@@ -1789,14 +1807,11 @@ impl NativeRegExpMacroAssembler {
         ranges: *const ZoneList<CharacterRange>,
     ) -> Handle<ByteArray> {
         let hash = self::hash(ranges);
-        let it = UnorderedMapFixedUInt16Array::find_mut(&raw mut (*this).range_array_cache.base, &raw const hash);
-        if !eq::<u32, Handle<FixedUInt16Array>>(
-            it,
-            UnorderedMapFixedUInt16Array::end_mut(&raw mut (*this).range_array_cache.base),
-        ) {
+        let it = UnorderedMapFixedUInt16Array::find_mut_2(&raw mut (*this).range_array_cache.base, &raw const hash);
+        if !eq(it, UnorderedMapFixedUInt16Array::end_mut(&raw mut (*this).range_array_cache.base)) {
             let mut range_array = (*it.arrow()).second;
-            if equals(ranges, DirectHandle::<FixedUInt16Array>::from_handle(range_array)) {
-                return Handle::from_handle::<FixedUInt16Array>(range_array);
+            if equals(ranges, DirectHandle::from_handle(range_array)) {
+                return Handle::from_handle(range_array);
             }
         }
         let mut range_array =
@@ -1806,7 +1821,7 @@ impl NativeRegExpMacroAssembler {
             &raw const hash,
             &raw mut range_array,
         );
-        Handle::from_handle::<FixedUInt16Array>(range_array)
+        Handle::from_handle(range_array)
     }
 }
 
@@ -1824,11 +1839,11 @@ impl RegExpMacroAssembler {
     pub unsafe fn is_character_in_range_array(current_char: u32, raw_byte_array: usize) -> u32 {
         // Use uint32_t to avoid complexity around bool return types (which may be
         // optimized to use only the least significant byte).
-        let ranges = cast::<TaggedObject, Tagged<FixedUInt16Array>, FixedUInt16Array, Object>(TaggedObject::with_o(
-            raw_byte_array,
-        ));
+        let ranges =
+            cast::<FixedUInt16Array, Object, _, Tagged<FixedUInt16Array>>(TaggedObject::with_usize(raw_byte_array));
         let ranges_len =
             *SafeHeapObjectSize::value_move(&mut FixedUInt16Array::length::<FixedArrayBase>(ranges.arrow()));
+        rt::dcheck!(ranges_len >= 1);
         // Shortcut for fully out of range chars.
         if current_char < FixedUInt16Array::get(ranges.arrow(), 0) as u32 {
             return IS_CHARACTER_IN_RANGE_ARRAY_FALSE;
@@ -1844,6 +1859,7 @@ impl RegExpMacroAssembler {
         // Binary search for the matching range. `ranges` is encoded as
         // [from0, to0, from1, to1, ..., fromN, toN], or
         // [from0, to0, from1, to1, ..., fromN] (open-ended last interval).
+        rt::dcheck!(ranges_len <= MAX_INT as u32);
         let mut mid: i32 = 0;
         let mut lower: i32 = 0;
         let mut upper = ranges_len as i32;
@@ -1855,6 +1871,7 @@ impl RegExpMacroAssembler {
             } else if current_char > elem as u32 {
                 lower = mid.wrapping_add(1);
             } else {
+                rt::dcheck!(current_char == elem as u32);
                 break;
             }
             if lower >= upper {
@@ -1952,6 +1969,10 @@ impl RegExpMacroAssembler {
         characters: i32,
         mut bounds_check_offset: i32,
     ) {
+        rt::dcheck!(
+            !(bounds_check_offset < 0)
+                || (bounds_check_offset == Self::DEFAULT_BOUNDS_CHECK_OFFSET || bounds_check_offset == cp_offset)
+        );
         if bounds_check_offset == Self::DEFAULT_BOUNDS_CHECK_OFFSET {
             bounds_check_offset = Self::calculate_bounds_check_offset(this, cp_offset, characters);
         }
@@ -1980,6 +2001,7 @@ impl NativeRegExpMacroAssembler {
             c"base::IsInRange(cp_offset, kMinCPOffset, kMaxCPOffset)"
         );
         if check_bounds {
+            rt::dcheck!(cp_offset <= bounds_check_offset);
             RegExpMacroAssemblerX64::check_position(
                 this as *mut RegExpMacroAssemblerX64,
                 bounds_check_offset,
@@ -2113,6 +2135,8 @@ impl RegExpMacroAssembler {
         on_match: *mut Label,
         on_no_match: *mut Label,
     ) {
+        // DCHECK(base::IsInRange(character, std::numeric_limits<base::uc16>::min(),
+        //     std::numeric_limits<base::uc16>::max()));
         let mut loop_ = Label::new();
         let mut advance_and_continue = Label::new();
         Self::bind(this, &raw mut loop_);
@@ -2256,6 +2280,8 @@ impl NativeRegExpMacroAssembler {
     ) -> i32 {
         let no_gc = DisallowGarbageCollection::new();
         let old_pc = PointerAuthentication::authenticate_pc(return_address, 0);
+        // DCHECK_LE(re_code->instruction_start(), old_pc);
+        // DCHECK_LE(old_pc, re_code->code(ACQUIRE_LOAD)->instruction_end());
         let mut check = StackLimitCheck::new(isolate);
         let js_has_overflowed = StackLimitCheck::js_has_overflowed(&raw const check, gap);
         if matches!(call_origin, RegExpCallOrigin::FromJs) {
@@ -2276,11 +2302,12 @@ impl NativeRegExpMacroAssembler {
                 return 0;
             }
         }
+        rt::dcheck!(matches!(call_origin, RegExpCallOrigin::FromRuntime));
         // Prepare for possible GC.
         let _handles = rt::scoped(HandleScope::new(isolate));
-        let code_handle = DirectHandle::<InstructionStream>::with_object(re_code, isolate);
-        let subject_handle = DirectHandle::<String>::with_object(
-            cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(*subject)),
+        let code_handle = DirectHandle::with_object(re_code, isolate);
+        let subject_handle = DirectHandle::with_object(
+            cast::<String, Object, _, Tagged<String>>(TaggedObject::with_usize(*subject)),
             isolate,
         );
         let is_one_byte = String::is_one_byte_representation_underneath(subject_handle.deref());
@@ -2338,6 +2365,9 @@ impl NativeRegExpMacroAssembler {
         previous_index: i32,
         isolate: *mut Isolate,
     ) -> i32 {
+        // DCHECK(subject->is_flat());
+        rt::dcheck!(0 <= previous_index);
+        // DCHECK_LE(previous_index, subject->length());
         // No allocations before calling the regexp, but we can't use
         // DisallowGarbageCollection, since regexps might be preempted, and another
         // thread might do allocation anyway.
@@ -2350,19 +2380,20 @@ impl NativeRegExpMacroAssembler {
         // The string has been flattened, so if it is a cons string it contains the
         // full string in the first part.
         if StringShape::new(subject_ptr).is_cons() {
-            subject_ptr =
-                ConsString::first(cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(subject_ptr).arrow());
+            // DCHECK_EQ(0, Cast<ConsString>(subject_ptr)->second()->length());
+            subject_ptr = ConsString::first(cast::<ConsString, String, _, Tagged<ConsString>>(subject_ptr).arrow());
         } else if StringShape::new(subject_ptr).is_sliced() {
-            let slice = cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(subject_ptr);
+            let slice = cast::<SlicedString, String, _, Tagged<SlicedString>>(subject_ptr);
             subject_ptr = SlicedString::parent(slice.arrow());
             slice_offset = SlicedString::offset(slice.arrow());
         }
         if StringShape::new(subject_ptr).is_thin() {
-            <Tagged<String>>::assign::<Tagged<InternalizedString>, InternalizedString>(
+            Tagged::assign::<InternalizedString, _>(
                 &raw mut subject_ptr,
-                ThinString::actual(cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(subject_ptr).arrow()),
+                ThinString::actual(cast::<ThinString, String, _, Tagged<ThinString>>(subject_ptr).arrow()),
             );
         }
+        rt::dcheck!(is_external_string_heap_object(subject_ptr.base) || is_seq_string_heap_object(subject_ptr.base));
         // String is now either Sequential or External
         let char_size_shift: i32 = if is_one_byte { 0 } else { 1 };
         let no_gc = DisallowGarbageCollection::new();
@@ -2397,7 +2428,7 @@ impl NativeRegExpMacroAssembler {
         isolate: *mut Isolate,
         regexp: Tagged<JSRegExp>,
     ) -> i32 {
-        let data = JSRegExp::data(regexp.arrow(), IsolateForSandbox::new::<Isolate>(isolate));
+        let data = JSRegExp::data(regexp.arrow(), IsolateForSandbox::new(isolate));
         let is_one_byte = String::is_one_byte_representation_underneath(input);
         Self::execute(
             input,
@@ -2408,7 +2439,7 @@ impl NativeRegExpMacroAssembler {
             output,
             output_size,
             isolate,
-            sbx_cast::<RegExpData, IrRegExpData, CastTraitsIrRegExpData>(data),
+            sbx_cast::<_, _, CastTraitsIrRegExpData>(data),
         )
     }
 
@@ -2424,14 +2455,14 @@ impl NativeRegExpMacroAssembler {
         isolate: *mut Isolate,
         regexp_data: Tagged<IrRegExpData>,
     ) -> i32 {
-        let code = IrRegExpData::code(regexp_data.arrow(), IsolateForSandbox::new::<Isolate>(isolate), is_one_byte);
+        let code = IrRegExpData::code(regexp_data.arrow(), IsolateForSandbox::new(isolate), is_one_byte);
         // Ensure code is in sync with subject strings 1-byte/2-byte.
         // Code should always be RegExp JIT code (no trampoline).
         let _cmp = cmp_eq_impl_code_kind(Code::kind(code.arrow()), CodeKind::REGEXP);
         rt::check!(_cmp, v8_fatal, c"code->kind() == CodeKind::REGEXP");
         let call_origin = RegExpCallOrigin::FromRuntime;
         let mut fn_ = GeneratedCodeI32::from_code(isolate, code);
-        let result = GeneratedCodeI32::call_sandboxed_i32_usize(
+        let result = GeneratedCodeI32::call_sandboxed_i32(
             &raw mut fn_,
             input.base.base.ptr(),
             start_offset,
@@ -2443,6 +2474,7 @@ impl NativeRegExpMacroAssembler {
             isolate,
             regexp_data.base.base.ptr(),
         );
+        rt::dcheck!(result >= NativeRegExpMacroAssemblerResult::SMALLEST_REGEXP_RESULT as i32);
         if result == NativeRegExpMacroAssemblerResult::EXCEPTION as i32 && !Isolate::has_exception(isolate) {
             // We detected a stack overflow (on the backtrack stack) in RegExp code,
             // but haven't created the exception yet. Additionally, we allow heap

@@ -1,5 +1,6 @@
 // From third_party/fast_float/src/include/fast_float/float_common.h
 
+use std::ptr;
 use crate::lib::bit::bit_cast;
 use crate::lib::system_error::errc;
 use crate::third_party::fast_float::src::include::fast_float::parse_number::IsSpace;
@@ -115,7 +116,7 @@ impl<T: Copy> span<T> {
     pub unsafe fn with_ptr(_ptr: *const T, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { ptr: std::ptr::null::<T>(), length: 0 } }
+    pub unsafe fn new() -> Self { Self { ptr: ptr::null(), length: 0 } }
 
     #[inline]
     pub unsafe fn len(self) -> usize { self.length }
@@ -351,7 +352,7 @@ pub unsafe fn to_float(negative: bool, am: adjusted_mantissa, value: *mut f64) {
     let mut word = am.mantissa;
     word = word | (am.power2 as usize).wrapping_shl(binary_format::mantissa_explicit_bits() as u32);
     word = word | (negative as usize).wrapping_shl(binary_format::sign_index() as u32);
-    *value = bit_cast::<usize, f64>(&raw const word);
+    *value = bit_cast(&raw const word);
 }
 
 pub static SPACE_LUT_VALUE: rt::Const<[bool; 256]> = rt::Const::new([

@@ -17,10 +17,9 @@
 use crate::lib::absl::random::internal::fast_uniform_bits::{FastUniformBits, SimplifiedLoopTag};
 use crate::lib::absl::random::internal::nonsecure_base::NonsecureURBGBase;
 use crate::lib::absl::random::random::BitGen;
+use crate::lib::random::Mt19937;
 
 pub const GENERATE_ITERS: usize = 1;
-
-pub const GENERATE_ITERS_MT19937: usize = 2;
 
 pub const GENERATE_SHIFT: usize = 0;
 
@@ -31,15 +30,6 @@ pub const GENERATE_MIN_MT19937: usize = 0;
 pub const GENERATE_MIN: usize = usize::MIN;
 
 impl FastUniformBits<u32> {
-    /// NOLINT(runtime/references)
-    pub unsafe fn call_bit_gen(this: *mut Self, g: *mut BitGen) -> u32 {
-        // NOLINT(runtime/references)
-        // kRangeMask is the mask used when sampling variates from the URBG when the
-        // width of the URBG range is not a power of 2.
-        // Y = (2 ^ Range) - 1
-        Self::generate_bit_gen(this, g, SimplifiedLoopTag { _empty: 0 })
-    }
-
     /// Generate() generates a random value, dispatched on whether
     /// the underlying URBG must use rejection sampling to generate a value,
     /// or whether a simplified loop will suffice.
@@ -47,11 +37,25 @@ impl FastUniformBits<u32> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = (NonsecureURBGBase::call(g as *mut NonsecureURBGBase) - GENERATE_MIN) as u32;
+        let mut r = NonsecureURBGBase::call(g as *mut NonsecureURBGBase).wrapping_sub(GENERATE_MIN) as u32;
         for _ in 1..GENERATE_ITERS {
-            r = (r << GENERATE_SHIFT)
-                .wrapping_add((NonsecureURBGBase::call(g as *mut NonsecureURBGBase) - GENERATE_MIN) as u32);
+            r = r
+                .wrapping_shl(GENERATE_SHIFT as u32)
+                .wrapping_add(NonsecureURBGBase::call(g as *mut NonsecureURBGBase).wrapping_sub(GENERATE_MIN) as u32);
         }
+        r
+    }
+}
+
+impl FastUniformBits<usize> {
+    pub unsafe fn generate_mt19937(this: *mut Self, g: *mut Mt19937, p2: SimplifiedLoopTag) -> usize {
+        // The simplified version of FastUniformBits works only on URBGs that have
+        // a range that is a power of 2. In this case we simply loop and shift without
+        // attempting to balance the bits across calls.
+        let mut r = Mt19937::call(g).wrapping_sub(GENERATE_MIN_MT19937);
+        r = r
+            .wrapping_shl(GENERATE_SHIFT_MT19937 as u32)
+            .wrapping_add(Mt19937::call(g).wrapping_sub(GENERATE_MIN_MT19937));
         r
     }
 }

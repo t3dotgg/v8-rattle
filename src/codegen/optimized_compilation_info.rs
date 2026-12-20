@@ -4,9 +4,10 @@
 //
 // From src/codegen/optimized-compilation-info.cc, src/codegen/optimized-compilation-info.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
-use crate::include::v8_maybe::Destroy;
-use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
+use crate::include::v8_maybe::Dtor;
+use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base};
 use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, make_unique, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -311,7 +312,7 @@ impl OptimizedCompilationInfo {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone }
 
     #[inline]
-    pub unsafe fn reset_zone(this: *mut Self) { (*this).zone = std::ptr::null_mut::<Zone>(); }
+    pub unsafe fn reset_zone(this: *mut Self) { (*this).zone = ptr::null_mut(); }
 
     #[inline]
     pub unsafe fn is_osr(this: *const Self) -> bool { !(*this).osr_offset.is_none() }
@@ -347,7 +348,10 @@ impl OptimizedCompilationInfo {
     pub unsafe fn osr_offset(this: *const Self) -> BytecodeOffset { (*this).osr_offset }
 
     #[inline]
-    pub unsafe fn set_node_observer(this: *mut Self, observer: *mut NodeObserver) { (*this).node_observer = observer; }
+    pub unsafe fn set_node_observer(this: *mut Self, observer: *mut NodeObserver) {
+        rt::dcheck!((*this).node_observer.is_null());
+        (*this).node_observer = observer;
+    }
 
     #[inline]
     pub unsafe fn node_observer(this: *const Self) -> *mut NodeObserver { (*this).node_observer }
@@ -378,20 +382,21 @@ impl OptimizedCompilationInfo {
         mut persistent_handles: unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
     ) {
         let _persistent_handles = rt::guard(&raw mut persistent_handles);
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
-            &raw mut (*this).ph,
-            &raw mut persistent_handles,
-        );
+        // DCHECK_NULL(ph);
+        unique_ptr::assign_move_unique_ptr(&raw mut (*this).ph, &raw mut persistent_handles);
+        // DCHECK_NOT_NULL(ph);
     }
 
     #[inline]
     pub unsafe fn canonical_handle<T: Copy>(this: *mut Self, object: Tagged<T>, isolate: *mut Isolate) -> Handle<T> {
+        // DCHECK_NOT_NULL(canonical_handles);
+        // DCHECK(PersistentHandlesScope::is_active(isolate));
         let find_result = CanonicalHandlesMap::find_or_insert_tagged(
             (*this).canonical_handles.arrow(),
             TaggedObject::from_tagged_impl(object.base.base),
         );
         if !find_result.already_exists {
-            *find_result.entry = Handle::<T>::with_object(object, isolate).base.location();
+            *find_result.entry = Handle::with_object(object, isolate).base.location();
         }
         Handle::with_location(*find_result.entry)
     }
@@ -400,6 +405,7 @@ impl OptimizedCompilationInfo {
     pub unsafe fn bailout_reason(this: *const Self) -> BailoutReason { (*this).bailout_reason }
 
     #[inline]
+    // DCHECK(is_optimizing());
     pub unsafe fn optimization_id(this: *const Self) -> i32 { (*this).optimization_id }
 
     #[inline]
@@ -421,7 +427,7 @@ impl OptimizedCompilationInfo {
     #[inline]
     pub unsafe fn set_trace_turbo_filename(this: *mut Self, mut filename: UniquePtrArray_2<[i8; 0], *mut i8>) {
         let _filename = rt::guard(&raw mut filename);
-        UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(&raw mut (*this).trace_turbo_filename, &raw mut filename);
+        UniquePtrArray_2::assign_move(&raw mut (*this).trace_turbo_filename, &raw mut filename);
     }
 
     #[inline]
@@ -437,10 +443,7 @@ impl OptimizedCompilationInfo {
 
     #[inline]
     pub unsafe fn was_cancelled(this: *const Self) -> bool {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
-            &raw const (*this).was_cancelled.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).was_cancelled.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
@@ -452,19 +455,18 @@ impl OptimizedCompilationInfo {
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(ph);
     pub unsafe fn detach_persistent_handles(
         this: *mut Self,
     ) -> unique_ptr<PersistentHandles, default_delete<PersistentHandles>> {
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph)
+        unique_ptr::new_move(&raw mut (*this).ph)
     }
 
     #[inline]
     pub unsafe fn detach_canonical_handles(
         this: *mut Self,
     ) -> unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>> {
-        unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::new_move(
-            &raw mut (*this).canonical_handles,
-        )
+        unique_ptr::new_move(&raw mut (*this).canonical_handles)
     }
 
     #[inline]
@@ -509,41 +511,40 @@ impl OptimizedCompilationInfo {
         (*this).isolate_unsafe = isolate;
         (*this).code_kind = code_kind;
         (*this).builtin = builtin::NoBuiltinId;
-        (*this).bytecode_array = Handle::<BytecodeArray>::new();
-        (*this).shared_info = Handle::<SharedFunctionInfo>::new();
-        (*this).closure = Handle::<JSFunction>::new();
-        (*this).code = Handle::<Code>::new();
-        (*this).profiler_data = std::ptr::null_mut::<BasicBlockProfilerData>();
+        (*this).bytecode_array = Handle::new();
+        (*this).shared_info = Handle::new();
+        (*this).closure = Handle::new();
+        (*this).code = Handle::new();
+        (*this).profiler_data = ptr::null_mut();
         (*this).osr_offset = osr_offset;
         (*this).zone = zone;
-        (*this).node_observer = std::ptr::null_mut::<NodeObserver>();
+        (*this).node_observer = ptr::null_mut();
         (*this).bailout_reason = BailoutReason::NoReason;
-        (*this).inlined_functions = vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::new();
+        (*this).inlined_functions = vector::new();
         (*this).optimization_id = Isolate::next_optimization_id(isolate);
         (*this).inlined_bytecode_size = 0;
         (*this).debug_name = string::new();
         (*this).trace_turbo_filename = UniquePtrArray_2::<[i8; 0], *mut i8>::new();
         (*this).tick_counter = TickCounter::new();
-        (*this).was_cancelled = AtomicBool::from_d(false);
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new();
-        (*this).canonical_handles = unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::new();
+        (*this).was_cancelled = AtomicBool::from_value(false);
+        (*this).ph = unique_ptr::new();
+        (*this).canonical_handles = unique_ptr::new();
+        // DCHECK_EQ(*shared, closure->shared());
+        // DCHECK(shared->is_compiled());
+        rt::dcheck!(!Self::is_osr(this) || Self::is_optimizing(this));
         // TODO(dmercadier): get the BytecodeArray from a trusted place rather than
         // from the SharedFunctionInfo.
-        (*this).bytecode_array = handle::<Tagged<BytecodeArray>, BytecodeArray>(
+        (*this).bytecode_array = handle::<BytecodeArray, Tagged<BytecodeArray>>(
             SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow(), isolate),
             isolate,
         );
         (*this).shared_info = shared;
         (*this).closure = closure;
-        unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).canonical_handles,
-            &mut rt::scoped(make_unique::<
-                CanonicalHandlesMap,
-                unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>,
-            >(CanonicalHandlesMap::new(
-                Isolate::heap_mut(isolate),
-                ZoneAllocationPolicy::with_zone(zone),
-            )))
+            &mut rt::scoped(make_unique::<_, unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>>(
+                CanonicalHandlesMap::new(Isolate::heap_mut(isolate), ZoneAllocationPolicy::with_zone(zone)),
+            ))
             .0,
         );
         // Collect source positions for optimized code when profiling or if debugger
@@ -558,7 +559,7 @@ impl OptimizedCompilationInfo {
         }
         Self::set_tracing_flags(
             this,
-            SharedFunctionInfo::passes_filter(shared.arrow().arrow(), V8_FLAGS.trace_turbo_filter.to_str()),
+            SharedFunctionInfo::passes_filter(shared.arrow().arrow(), V8_FLAGS.trace_turbo_filter.to_value()),
         );
         Self::configure_flags(this);
         if !Isolate::node_observer(isolate).is_null() {
@@ -575,59 +576,64 @@ impl OptimizedCompilationInfo {
         builtin: Builtin,
     ) {
         (*this).flags = 0;
-        (*this).isolate_unsafe = std::ptr::null_mut::<Isolate>();
+        (*this).isolate_unsafe = ptr::null_mut();
         (*this).code_kind = code_kind;
         (*this).builtin = builtin;
-        (*this).bytecode_array = Handle::<BytecodeArray>::new();
-        (*this).shared_info = Handle::<SharedFunctionInfo>::new();
-        (*this).closure = Handle::<JSFunction>::new();
-        (*this).code = Handle::<Code>::new();
-        (*this).profiler_data = std::ptr::null_mut::<BasicBlockProfilerData>();
+        (*this).bytecode_array = Handle::new();
+        (*this).shared_info = Handle::new();
+        (*this).closure = Handle::new();
+        (*this).code = Handle::new();
+        (*this).profiler_data = ptr::null_mut();
         (*this).osr_offset = BytecodeOffset::none();
         (*this).zone = zone;
-        (*this).node_observer = std::ptr::null_mut::<NodeObserver>();
+        (*this).node_observer = ptr::null_mut();
         (*this).bailout_reason = BailoutReason::NoReason;
-        (*this).inlined_functions = vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::new();
+        (*this).inlined_functions = vector::new();
         (*this).optimization_id = Self::NO_OPTIMIZATION_ID;
         (*this).inlined_bytecode_size = 0;
-        (*this).debug_name = string::with_t(debug_name, rt::zeroed!(allocator<i8>));
+        (*this).debug_name = string::with_string_view(debug_name, rt::zeroed!(allocator<i8>));
         (*this).trace_turbo_filename = UniquePtrArray_2::<[i8; 0], *mut i8>::new();
         (*this).tick_counter = TickCounter::new();
-        (*this).was_cancelled = AtomicBool::from_d(false);
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new();
-        (*this).canonical_handles = unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::new();
+        (*this).was_cancelled = AtomicBool::from_value(false);
+        (*this).ph = unique_ptr::new();
+        (*this).canonical_handles = unique_ptr::new();
+        rt::dcheck!(
+            !((*this).builtin != builtin::NoBuiltinId)
+                || matches!((*this).code_kind, CodeKind::BUILTIN | CodeKind::BYTECODE_HANDLER)
+        );
         Self::set_tracing_flags(
             this,
-            passes_filter(debug_name, string_view::from_s(V8_FLAGS.trace_turbo_filter.value())),
+            passes_filter(debug_name, string_view::from_value(V8_FLAGS.trace_turbo_filter.value())),
         );
         Self::configure_flags(this);
+        rt::dcheck!(!Self::has_shared_info(this));
     }
 
     pub unsafe fn configure_flags(this: *mut Self) {
-        if V8_FLAGS.turbo_inline_js_wasm_calls.to_bool() {
+        if V8_FLAGS.turbo_inline_js_wasm_calls.to_value() {
             Self::set_inline_js_wasm_calls(this);
         }
-        if FlagValues::CET_COMPATIBLE.to_bool() {
+        if FlagValues::CET_COMPATIBLE.to_value() {
             Self::set_shadow_stack_compliant_lazy_deopt(this);
         }
         match (*this).code_kind {
             CodeKind::TURBOFAN_JS => {
                 Self::set_called_with_code_start_register(this);
                 Self::set_switch_jump_table(this);
-                if V8_FLAGS.analyze_environment_liveness.to_bool() {
+                if V8_FLAGS.analyze_environment_liveness.to_value() {
                     Self::set_analyze_environment_liveness(this);
                 }
-                if FlagValues::TURBO_SPLITTING.to_bool() {
+                if FlagValues::TURBO_SPLITTING.to_value() {
                     Self::set_splitting(this);
                 }
             }
             CodeKind::BYTECODE_HANDLER => {
                 Self::set_called_with_code_start_register(this);
                 Self::set_switch_jump_table(this);
-                if FlagValues::TURBO_SPLITTING.to_bool() {
+                if FlagValues::TURBO_SPLITTING.to_value() {
                     Self::set_splitting(this);
                 }
-                if FlagValues::ENABLE_ALLOCATION_FOLDING.to_bool() {
+                if FlagValues::ENABLE_ALLOCATION_FOLDING.to_value() {
                     Self::set_allocation_folding(this);
                 }
             }
@@ -635,10 +641,10 @@ impl OptimizedCompilationInfo {
                 if (*this).code_kind == CodeKind::BUILTIN {
                     Self::set_switch_jump_table(this);
                 }
-                if FlagValues::TURBO_SPLITTING.to_bool() {
+                if FlagValues::TURBO_SPLITTING.to_value() {
                     Self::set_splitting(this);
                 }
-                if FlagValues::ENABLE_ALLOCATION_FOLDING.to_bool() {
+                if FlagValues::ENABLE_ALLOCATION_FOLDING.to_value() {
                     Self::set_allocation_folding(this);
                 }
             }
@@ -657,40 +663,39 @@ impl OptimizedCompilationInfo {
 
     pub unsafe fn destroy(this: *mut Self) {
         if Self::disable_future_optimization(this) && Self::has_shared_info(this) {
+            rt::dcheck!(!(*this).isolate_unsafe.is_null());
             SharedFunctionInfo::disable_optimization(
                 Self::shared_info(this).arrow().arrow(),
                 (*this).isolate_unsafe,
                 Self::bailout_reason(this),
             );
         }
-        unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::destroy::<(), (), ()>(
-            &raw mut (*this).canonical_handles,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).canonical_handles);
         unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(&raw mut (*this).ph);
-        UniquePtrArray_2::<[i8; 0], *mut i8>::destroy(&raw mut (*this).trace_turbo_filename);
+        UniquePtrArray_2::destroy(&raw mut (*this).trace_turbo_filename);
         string::destroy(&raw mut (*this).debug_name);
-        vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::destroy(&raw mut (*this).inlined_functions);
+        vector::destroy(&raw mut (*this).inlined_functions);
     }
 }
 
-rt::forward!(OptimizedCompilationInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OptimizedCompilationInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl OptimizedCompilationInfo {
     pub unsafe fn reopen_and_canonicalize_handles_in_new_scope(this: *mut Self, isolate: *mut Isolate) {
         if !(*this).shared_info.base.is_null() {
-            (*this).shared_info =
-                Self::canonical_handle::<SharedFunctionInfo>(this, (*this).shared_info.deref(), isolate);
+            (*this).shared_info = Self::canonical_handle(this, (*this).shared_info.deref(), isolate);
         }
         if !(*this).bytecode_array.base.is_null() {
-            (*this).bytecode_array =
-                Self::canonical_handle::<BytecodeArray>(this, (*this).bytecode_array.deref(), isolate);
+            (*this).bytecode_array = Self::canonical_handle(this, (*this).bytecode_array.deref(), isolate);
         }
         if !(*this).closure.base.is_null() {
-            (*this).closure = Self::canonical_handle::<JSFunction>(this, (*this).closure.deref(), isolate);
+            (*this).closure = Self::canonical_handle(this, (*this).closure.deref(), isolate);
         }
+        rt::dcheck!((*this).code.base.is_null());
     }
 
     pub unsafe fn abort_optimization(this: *mut Self, reason: BailoutReason) {
+        rt::dcheck!(!matches!(reason, BailoutReason::NoReason));
         if matches!((*this).bailout_reason, BailoutReason::NoReason) {
             (*this).bailout_reason = reason;
         }
@@ -700,6 +705,7 @@ impl OptimizedCompilationInfo {
     }
 
     pub unsafe fn retry_optimization(this: *mut Self, reason: BailoutReason) {
+        rt::dcheck!(!matches!(reason, BailoutReason::NoReason));
         if Self::disable_future_optimization(this) {
             return;
         }
@@ -713,7 +719,7 @@ impl OptimizedCompilationInfo {
         rt::scoped!(
             string,
             name_str = if string::empty(&raw const (*this).debug_name) {
-                string::with_s(c"unknown".as_ptr(), rt::zeroed!(allocator<i8>))
+                string::with_value(c"unknown".as_ptr(), rt::zeroed!(allocator<i8>))
             } else {
                 string::new_copy(&raw const (*this).debug_name)
             }
@@ -725,7 +731,7 @@ impl OptimizedCompilationInfo {
         let _name = rt::guard(&raw mut name);
         rt::memcpy(
             name.get() as *mut rt::c_void,
-            string::c_str(&raw const name_str) as *const rt::c_void,
+            string::c_str_i8(&raw const name_str) as *const rt::c_void,
             string::length(&raw const name_str).wrapping_add(1),
         );
         core::mem::forget(_name);
@@ -753,10 +759,14 @@ impl OptimizedCompilationInfo {
 
     // Code getters and setters.
 
-    pub unsafe fn set_code(this: *mut Self, code: Handle<Code>) { (*this).code = code; }
+    pub unsafe fn set_code(this: *mut Self, code: Handle<Code>) {
+        // DCHECK_EQ(code->kind(), code_kind());
+        (*this).code = code;
+    }
 
     pub unsafe fn has_context(this: *const Self) -> bool { !Self::closure(this).base.is_null() }
 
+    // DCHECK(has_context());
     pub unsafe fn context(this: *const Self) -> Tagged<Context> {
         JSFunction::context(Self::closure(this).arrow().arrow())
     }
@@ -766,12 +776,14 @@ impl OptimizedCompilationInfo {
             && !JSFunction::native_context(Self::closure(this).arrow().arrow()).base.is_null()
     }
 
+    // DCHECK(has_native_context());
     pub unsafe fn native_context(this: *const Self) -> Tagged<NativeContext> {
         JSFunction::native_context(Self::closure(this).arrow().arrow())
     }
 
     pub unsafe fn has_global_object(this: *const Self) -> bool { Self::has_native_context(this) }
 
+    // DCHECK(has_global_object());
     pub unsafe fn global_object(this: *const Self) -> Tagged<JSGlobalObject> {
         NativeContext::global_object(Self::native_context(this).arrow())
     }
@@ -783,15 +795,10 @@ impl OptimizedCompilationInfo {
         inlined_bytecode: Handle<BytecodeArray>,
         pos: SourcePosition,
     ) -> i32 {
-        let id = vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(
-            &raw const (*this).inlined_functions,
-        ) as i32;
+        let id = vector::size(&raw const (*this).inlined_functions) as i32;
         {
             rt::local!(t = InlinedFunctionHolder::construct(inlined_function, inlined_bytecode, pos));
-            vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::push_back_move_4(
-                &raw mut (*this).inlined_functions,
-                t,
-            );
+            vector::push_back_move_3(&raw mut (*this).inlined_functions, t);
         }
         id
     }
@@ -800,32 +807,28 @@ impl OptimizedCompilationInfo {
         if !passes_filter {
             return;
         }
-        if V8_FLAGS.trace_turbo.to_bool() {
+        if V8_FLAGS.trace_turbo.to_value() {
             Self::set_trace_turbo_json(this);
         }
-        if V8_FLAGS.trace_turbo_graph.to_bool() {
+        if V8_FLAGS.trace_turbo_graph.to_value() {
             Self::set_trace_turbo_graph(this);
         }
-        if V8_FLAGS.trace_turbo_scheduled.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduled.to_value() {
             Self::set_trace_turbo_scheduled(this);
         }
-        if FlagValues::TRACE_TURBO_ALLOC.to_bool() {
+        if FlagValues::TRACE_TURBO_ALLOC.to_value() {
             Self::set_trace_turbo_allocation(this);
         }
-        if V8_FLAGS.trace_heap_broker.to_bool() {
+        if V8_FLAGS.trace_heap_broker.to_value() {
             Self::set_trace_heap_broker(this);
         }
-        if FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool() {
+        if FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value() {
             Self::set_turboshaft_trace_reduction(this);
         }
     }
 
     pub unsafe fn mark_cancelled(this: *mut Self) {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).was_cancelled.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).was_cancelled.base, true, MEMORY_ORDER_RELAXED);
     }
 }
 

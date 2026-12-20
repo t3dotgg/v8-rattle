@@ -7,6 +7,7 @@
 //
 // From src/base/numerics/safe_math_clang_gcc_impl.h
 
+use std::marker::PhantomData;
 use crate::src::base::numerics::checked_math_impl::{Do, Do_2};
 use crate::src::base::numerics::safe_conversions_impl::CheckOnFailure;
 
@@ -22,7 +23,7 @@ use crate::src::base::numerics::safe_conversions_impl::CheckOnFailure;
 #[derive(Clone, Copy)]
 pub struct CheckedMulFastAsmOp<T, U> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, U)>,
+    pub _of: PhantomData<(T, U)>,
 }
 
 pub const IS_SUPPORTED: bool = false;
@@ -55,7 +56,7 @@ impl ClampedMulFastAsmOp {
 #[derive(Clone, Copy)]
 pub struct CheckedAddFastOp<U> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<U>,
+    pub _of: PhantomData<U>,
 }
 
 impl CheckedAddFastOp<i32> {
@@ -72,24 +73,20 @@ impl CheckedAddFastOp<u32> {
     }
 }
 
-rt::forward!(CheckedAddFastOp<i32> as Do<i32>: do_(x: i32, y: i32, result: *mut i32) -> bool = CheckedAddFastOp::<i32>::do_);
-rt::forward!(CheckedAddFastOp<u32> as Do<u32>: do_(x: i32, y: u32, result: *mut i32) -> bool = CheckedAddFastOp::<u32>::do_);
+rt::forward!(CheckedAddFastOp<i32> as Do<i32>: do_(x: i32, y: i32, result: *mut i32) -> bool = Self::do_);
+rt::forward!(CheckedAddFastOp<u32> as Do<u32>: do_(x: i32, y: u32, result: *mut i32) -> bool = Self::do_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckedMulFastOp<T, U> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, U)>,
+    pub _of: PhantomData<(T, U)>,
 }
 
 impl CheckedMulFastOp<i32, i32> {
     #[inline(always)]
     pub unsafe fn do_(x: i32, y: i32, result: *mut i32) -> bool {
-        if IS_SUPPORTED {
-            CheckedMulFastAsmOp::<i32, i32>::do_::<i32>(x, y, result)
-        } else {
-            !rt::mul_overflow(x, y, result)
-        }
+        if IS_SUPPORTED { CheckedMulFastAsmOp::do_(x, y, result) } else { !rt::mul_overflow(x, y, result) }
     }
 }
 
@@ -97,7 +94,7 @@ impl CheckedMulFastOp<i32, u32> {
     #[inline(always)]
     pub unsafe fn do_(x: i32, y: u32, result: *mut u32) -> bool {
         if IS_SUPPORTED {
-            CheckedMulFastAsmOp::<i32, u32>::do_::<u32>(x, y, result)
+            CheckedMulFastAsmOp::do_(x, y, result)
         } else {
             let wide = (x as i128).wrapping_mul(y as i128);
             *result = wide as u32;
@@ -110,7 +107,7 @@ impl CheckedMulFastOp<u32, usize> {
     #[inline(always)]
     pub unsafe fn do_(x: u32, y: usize, result: *mut u32) -> bool {
         if IS_SUPPORTED {
-            CheckedMulFastAsmOp::<u32, usize>::do_::<u32>(x, y, result)
+            CheckedMulFastAsmOp::do_(x, y, result)
         } else {
             let wide = (x as i128).wrapping_mul(y as i128);
             *result = wide as u32;
@@ -122,18 +119,14 @@ impl CheckedMulFastOp<u32, usize> {
 impl CheckedMulFastOp<usize, usize> {
     #[inline(always)]
     pub unsafe fn do_(x: usize, y: usize, result: *mut usize) -> bool {
-        if IS_SUPPORTED {
-            CheckedMulFastAsmOp::<usize, usize>::do_::<usize>(x, y, result)
-        } else {
-            !rt::mul_overflow(x, y, result)
-        }
+        if IS_SUPPORTED { CheckedMulFastAsmOp::do_(x, y, result) } else { !rt::mul_overflow(x, y, result) }
     }
 }
 
-rt::forward!(CheckedMulFastOp<i32, i32> as Do_2<i32, i32, i32>: do_(x: i32, y: i32, result: *mut i32) -> bool = CheckedMulFastOp::<i32, i32>::do_);
-rt::forward!(CheckedMulFastOp<i32, u32> as Do_2<i32, u32, u32>: do_(x: i32, y: u32, result: *mut u32) -> bool = CheckedMulFastOp::<i32, u32>::do_);
-rt::forward!(CheckedMulFastOp<u32, usize> as Do_2<u32, usize, u32>: do_(x: u32, y: usize, result: *mut u32) -> bool = CheckedMulFastOp::<u32, usize>::do_);
-rt::forward!(CheckedMulFastOp<usize, usize> as Do_2<usize, usize, usize>: do_(x: usize, y: usize, result: *mut usize) -> bool = CheckedMulFastOp::<usize, usize>::do_);
+rt::forward!(CheckedMulFastOp<i32, i32> as Do_2<i32, i32, i32>: do_(x: i32, y: i32, result: *mut i32) -> bool = Self::do_);
+rt::forward!(CheckedMulFastOp<i32, u32> as Do_2<i32, u32, u32>: do_(x: i32, y: u32, result: *mut u32) -> bool = Self::do_);
+rt::forward!(CheckedMulFastOp<u32, usize> as Do_2<u32, usize, u32>: do_(x: u32, y: usize, result: *mut u32) -> bool = Self::do_);
+rt::forward!(CheckedMulFastOp<usize, usize> as Do_2<usize, usize, usize>: do_(x: usize, y: usize, result: *mut usize) -> bool = Self::do_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

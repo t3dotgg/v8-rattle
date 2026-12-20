@@ -76,7 +76,7 @@ unsafe extern "C" fn measure_memory_delegate_vtable_measurement_complete(
 pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MeasureMemoryDelegateVtable {
             destroy: measure_memory_delegate_vtable_destroy,
             delete: measure_memory_delegate_vtable_delete,

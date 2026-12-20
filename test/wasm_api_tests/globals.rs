@@ -4,6 +4,7 @@
 //
 // From test/wasm-api-tests/globals.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrWasmCapiTestGlobalsTest, allocator, make_unique, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -212,28 +213,28 @@ impl WasmCapiTestGlobalsTest {
         rt::scoped!(unique_ptr<Global, destroyer>, const_f32_import = {
             rt::temp!(t, Val);
             Global::make(WasmCapiTest::store(this as *mut WasmCapiTest), const_f32_type.get(), {
-                Val::f32_with_x(t.p(), 1.0);
+                Val::f32_with_f32(t.p(), 1.0);
                 t.live()
             })
         });
         rt::scoped!(unique_ptr<Global, destroyer>, const_i64_import = {
             rt::temp!(t, Val);
             Global::make(WasmCapiTest::store(this as *mut WasmCapiTest), const_i64_type.get(), {
-                Val::i64_with_x(t.p(), 2);
+                Val::i64_with_isize(t.p(), 2);
                 t.live()
             })
         });
         rt::scoped!(unique_ptr<Global, destroyer>, var_f32_import = {
             rt::temp!(t, Val);
             Global::make(WasmCapiTest::store(this as *mut WasmCapiTest), var_f32_type.get(), {
-                Val::f32_with_x(t.p(), 3.0);
+                Val::f32_with_f32(t.p(), 3.0);
                 t.live()
             })
         });
         rt::scoped!(unique_ptr<Global, destroyer>, var_i64_import = {
             rt::temp!(t, Val);
             Global::make(WasmCapiTest::store(this as *mut WasmCapiTest), var_i64_type.get(), {
-                Val::i64_with_x(t.p(), 4);
+                Val::i64_with_isize(t.p(), 4);
                 t.live()
             })
         });
@@ -297,7 +298,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<f32, f32>(
+                EqHelper::compare::<f32, _>(
                     &raw mut gtest_ar,
                     c"1.f".as_ptr(),
                     c"const_f32_import->get().f32()".as_ptr(),
@@ -330,7 +331,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<i32, isize>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"2".as_ptr(),
                     c"const_i64_import->get().i64()".as_ptr(),
@@ -363,7 +364,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<f32, f32>(
+                EqHelper::compare::<f32, _>(
                     &raw mut gtest_ar,
                     c"3.f".as_ptr(),
                     c"var_f32_import->get().f32()".as_ptr(),
@@ -396,7 +397,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<i32, isize>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"4".as_ptr(),
                     c"var_i64_import->get().i64()".as_ptr(),
@@ -429,7 +430,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<f32, f32>(
+                EqHelper::compare::<f32, _>(
                     &raw mut gtest_ar,
                     c"5.f".as_ptr(),
                     c"const_f32_export->get().f32()".as_ptr(),
@@ -462,7 +463,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<i32, isize>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"6".as_ptr(),
                     c"const_i64_export->get().i64()".as_ptr(),
@@ -495,7 +496,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<f32, f32>(
+                EqHelper::compare::<f32, _>(
                     &raw mut gtest_ar,
                     c"7.f".as_ptr(),
                     c"var_f32_export->get().f32()".as_ptr(),
@@ -528,7 +529,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<i32, isize>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"8".as_ptr(),
                     c"var_i64_export->get().i64()".as_ptr(),
@@ -558,21 +559,21 @@ impl WasmCapiTestGlobalsTest {
             }
         }
         let mut result = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut result, 1);
+        vec::make_uninitialized(&raw mut result, 1);
         let _result = rt::guard(&raw mut result);
         let mut empty_args = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut empty_args, 0);
+        vec::make_uninitialized(&raw mut empty_args, 0);
         let _empty_args = rt::guard(&raw mut empty_args);
         &mut rt::scoped(Func::call(get_const_f32_import, &raw const empty_args, &raw mut result)).0
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f32, f32>(
+            EqHelper::compare::<f32, _>(
                 &raw mut gtest_ar,
                 c"1.f".as_ptr(),
                 c"result[0].f32()".as_ptr(),
                 &1.0,
-                &Val::f32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::f32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -596,12 +597,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"result[0].i64()".as_ptr(),
                 &2,
-                &Val::i64(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i64(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -625,12 +626,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f32, f32>(
+            EqHelper::compare::<f32, _>(
                 &raw mut gtest_ar,
                 c"3.f".as_ptr(),
                 c"result[0].f32()".as_ptr(),
                 &3.0,
-                &Val::f32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::f32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -654,12 +655,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"4".as_ptr(),
                 c"result[0].i64()".as_ptr(),
                 &4,
-                &Val::i64(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i64(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -683,12 +684,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f32, f32>(
+            EqHelper::compare::<f32, _>(
                 &raw mut gtest_ar,
                 c"5.f".as_ptr(),
                 c"result[0].f32()".as_ptr(),
                 &5.0,
-                &Val::f32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::f32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -712,12 +713,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"6".as_ptr(),
                 c"result[0].i64()".as_ptr(),
                 &6,
-                &Val::i64(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i64(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -741,12 +742,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f32, f32>(
+            EqHelper::compare::<f32, _>(
                 &raw mut gtest_ar,
                 c"7.f".as_ptr(),
                 c"result[0].f32()".as_ptr(),
                 &7.0,
-                &Val::f32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::f32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -770,12 +771,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"8".as_ptr(),
                 c"result[0].i64()".as_ptr(),
                 &8,
-                &Val::i64(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i64(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -799,32 +800,32 @@ impl WasmCapiTestGlobalsTest {
         {
             rt::temp!(t, Val);
             Global::set(var_f32_import.arrow(), {
-                Val::f32_with_x(t.p(), 33.0);
+                Val::f32_with_f32(t.p(), 33.0);
                 t.live()
             });
         }
         {
             rt::temp!(t, Val);
             Global::set(var_i64_import.arrow(), {
-                Val::i64_with_x(t.p(), 34);
+                Val::i64_with_isize(t.p(), 34);
                 t.live()
             });
         }
         {
             rt::temp!(t, Val);
-            Val::f32_with_x(t.p(), 35.0);
+            Val::f32_with_f32(t.p(), 35.0);
             Global::set(var_f32_export, t.live());
         }
         {
             rt::temp!(t, Val);
-            Val::i64_with_x(t.p(), 36);
+            Val::i64_with_isize(t.p(), 36);
             Global::set(var_i64_export, t.live());
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<f32, f32>(
+                EqHelper::compare::<f32, _>(
                     &raw mut gtest_ar,
                     c"33.f".as_ptr(),
                     c"var_f32_import->get().f32()".as_ptr(),
@@ -857,7 +858,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<i32, isize>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"34".as_ptr(),
                     c"var_i64_import->get().i64()".as_ptr(),
@@ -890,7 +891,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<f32, f32>(
+                EqHelper::compare::<f32, _>(
                     &raw mut gtest_ar,
                     c"35.f".as_ptr(),
                     c"var_f32_export->get().f32()".as_ptr(),
@@ -923,7 +924,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<i32, isize>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"36".as_ptr(),
                     c"var_i64_export->get().i64()".as_ptr(),
@@ -956,12 +957,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f32, f32>(
+            EqHelper::compare::<f32, _>(
                 &raw mut gtest_ar,
                 c"33.f".as_ptr(),
                 c"result[0].f32()".as_ptr(),
                 &33.0,
-                &Val::f32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::f32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -985,12 +986,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"34".as_ptr(),
                 c"result[0].i64()".as_ptr(),
                 &34,
-                &Val::i64(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i64(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1014,12 +1015,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f32, f32>(
+            EqHelper::compare::<f32, _>(
                 &raw mut gtest_ar,
                 c"35.f".as_ptr(),
                 c"result[0].f32()".as_ptr(),
                 &35.0,
-                &Val::f32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::f32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1043,12 +1044,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"36".as_ptr(),
                 c"result[0].i64()".as_ptr(),
                 &36,
-                &Val::i64(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i64(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1070,40 +1071,40 @@ impl WasmCapiTestGlobalsTest {
         }
         // Modify variables through calls and check again.
         let mut empty_rets = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut empty_rets, 0);
+        vec::make_uninitialized(&raw mut empty_rets, 0);
         let _empty_rets = rt::guard(&raw mut empty_rets);
         let mut args = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut args, 1);
+        vec::make_uninitialized(&raw mut args, 1);
         let _args = rt::guard(&raw mut args);
         {
             rt::temp!(t, Val);
-            Val::f32_with_x(t.p(), 73.0);
+            Val::f32_with_f32(t.p(), 73.0);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(set_var_f32_import, &raw const args, &raw mut empty_rets)).0
             as *mut unique_ptr<Trap, destroyer>;
         {
             rt::temp!(t, Val);
-            Val::i64_with_x(t.p(), 74);
+            Val::i64_with_isize(t.p(), 74);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(set_var_i64_import, &raw const args, &raw mut empty_rets)).0
             as *mut unique_ptr<Trap, destroyer>;
         {
             rt::temp!(t, Val);
-            Val::f32_with_x(t.p(), 75.0);
+            Val::f32_with_f32(t.p(), 75.0);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(set_var_f32_export, &raw const args, &raw mut empty_rets)).0
             as *mut unique_ptr<Trap, destroyer>;
         {
             rt::temp!(t, Val);
-            Val::i64_with_x(t.p(), 76);
+            Val::i64_with_isize(t.p(), 76);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(set_var_i64_export, &raw const args, &raw mut empty_rets)).0
             as *mut unique_ptr<Trap, destroyer>;
@@ -1111,7 +1112,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<f32, f32>(
+                EqHelper::compare::<f32, _>(
                     &raw mut gtest_ar,
                     c"73.f".as_ptr(),
                     c"var_f32_import->get().f32()".as_ptr(),
@@ -1144,7 +1145,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<i32, isize>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"74".as_ptr(),
                     c"var_i64_import->get().i64()".as_ptr(),
@@ -1177,7 +1178,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<f32, f32>(
+                EqHelper::compare::<f32, _>(
                     &raw mut gtest_ar,
                     c"75.f".as_ptr(),
                     c"var_f32_export->get().f32()".as_ptr(),
@@ -1210,7 +1211,7 @@ impl WasmCapiTestGlobalsTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                EqHelper::compare::<i32, isize>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"76".as_ptr(),
                     c"var_i64_export->get().i64()".as_ptr(),
@@ -1243,12 +1244,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f32, f32>(
+            EqHelper::compare::<f32, _>(
                 &raw mut gtest_ar,
                 c"73.f".as_ptr(),
                 c"result[0].f32()".as_ptr(),
                 &73.0,
-                &Val::f32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::f32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1272,12 +1273,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"74".as_ptr(),
                 c"result[0].i64()".as_ptr(),
                 &74,
-                &Val::i64(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i64(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1301,12 +1302,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f32, f32>(
+            EqHelper::compare::<f32, _>(
                 &raw mut gtest_ar,
                 c"75.f".as_ptr(),
                 c"result[0].f32()".as_ptr(),
                 &75.0,
-                &Val::f32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::f32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1330,12 +1331,12 @@ impl WasmCapiTestGlobalsTest {
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"76".as_ptr(),
                 c"result[0].i64()".as_ptr(),
                 &76,
-                &Val::i64(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i64(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1363,12 +1364,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Globals".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/wasm-api-tests/globals.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1386,12 +1387,10 @@ pub unsafe fn start_test_info() {
                 13,
             ),
             UniquePtrWasmCapiTestGlobalsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmCapiTestGlobalsTest>,
-                    UniquePtrWasmCapiTestGlobalsTest,
-                >(
-                    TestFactoryImpl::<WasmCapiTestGlobalsTest>::new_wasm_capi_test_globals_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmCapiTestGlobalsTest>(TestFactoryImpl::<
+                    WasmCapiTestGlobalsTest,
+                >::new_wasm_capi_test_globals_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1423,7 +1422,7 @@ pub struct WasmCapiTestGlobalsTestVtable {
 pub static WASM_CAPI_TEST_GLOBALS_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiTestGlobalsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCapiTestGlobalsTestVtable {
             destroy: WasmCapiTestGlobalsTest::destroy,
             delete: |p0| unsafe {

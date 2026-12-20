@@ -13,8 +13,8 @@ use crate::src::heap::cppgc_internal::object_view::ObjectView;
 impl BaseObjectSizeTrait {
     pub unsafe fn get_object_size_for_garbage_collected(object: *const rt::c_void) -> usize {
         let mut t = rt::room!(ObjectView<{ AccessMode::Atomic as u8 }>);
-        ObjectView::<{ AccessMode::Atomic as u8 }>::construct(&raw mut t, HeapObjectHeader::from_object(object));
-        ObjectView::<{ AccessMode::Atomic as u8 }>::size(&raw mut t)
+        ObjectView::construct(&raw mut t, HeapObjectHeader::from_object(object));
+        ObjectView::size(&raw mut t)
     }
 
     pub unsafe fn get_object_size_for_garbage_collected_mixin(address: *const rt::c_void) -> usize {
@@ -24,6 +24,7 @@ impl BaseObjectSizeTrait {
             BasePage::from_payload(address),
             address,
         );
+        // DCHECK(!header.is_large_object<AccessMode::Atomic>());
         HeapObjectHeader::object_size::<{ AccessMode::Atomic as u8 }>(header)
     }
 }

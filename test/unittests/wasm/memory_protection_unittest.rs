@@ -4,17 +4,19 @@
 //
 // From test/unittests/wasm/memory-protection-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{pthread_kill, pthread_self, sigemptyset, stderr};
 use crate::include::v8_metrics::RecorderContextId;
 use crate::lib::memory::{
     UniquePtrMemoryProtectionTestCodeNotWritableAfterCompilationTest,
     UniquePtrMemoryProtectionTestCodeNotWritableAfterScopeTest,
-    UniquePtrMemoryProtectionTestCodeWritableWithinScopeTest, allocator, default_delete, eq_x, make_unique, shared_ptr,
-    unique_ptr,
+    UniquePtrMemoryProtectionTestCodeWritableWithinScopeTest, allocator, default_delete, eq_value, make_unique,
+    shared_ptr, unique_ptr,
 };
 use crate::lib::optional::OptionalCodeSpaceWriteScope;
-use crate::lib::string::{add_str_string, string};
-use crate::lib::tuple::{TupleParamGeneratorParamGenerator, TupleStringEndsWithMatcher, make_tuple_3};
+use crate::lib::string::{add_string, string};
+use crate::lib::tuple::{TupleParamGeneratorParamGenerator, TupleStringEndsWithMatcher, make_tuple_with_2_args_2};
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::logging::{
@@ -47,7 +49,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_memory_protection_test;
 use crate::test_::unittests::test_utils::TestWithNativeContext;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    VariadicMatcher, ends_with, has_substr,
+    AnyOfMatcherImpl, VariadicMatcher, ends_with, has_substr,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
@@ -97,7 +99,7 @@ impl MemoryProtectionTest {
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(MEMORY_PROTECTION_TEST_VTABLE);
         WasmCodeRefScope::destroy(&raw mut (*this).code_refs);
-        <shared_ptr<NativeModule>>::destroy(&raw mut (*this).native_module);
+        shared_ptr::destroy(&raw mut (*this).native_module);
         TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 
@@ -114,15 +116,8 @@ impl MemoryProtectionTest {
 
     #[inline]
     pub unsafe fn compile_module(this: *mut Self) {
-        rt::check!(
-            eq_x::<NativeModule>((*this).native_module, std::ptr::null_mut::<rt::c_void>()),
-            v8_fatal,
-            c"(native_module_) == nullptr"
-        );
-        <shared_ptr<NativeModule>>::assign_move(
-            &raw mut (*this).native_module,
-            &mut rt::scoped(Self::compile_native_module(this)).0,
-        );
+        rt::check!(eq_value((*this).native_module, ptr::null_mut()), v8_fatal, c"(native_module_) == nullptr");
+        shared_ptr::assign_move(&raw mut (*this).native_module, &mut rt::scoped(Self::compile_native_module(this)).0);
         (*this).code = NativeModule::get_code((*this).native_module.arrow(), 0);
     }
 
@@ -145,7 +140,7 @@ impl MemoryProtectionTest {
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -164,7 +159,7 @@ impl MemoryProtectionTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -223,7 +218,7 @@ impl MemoryProtectionTest {
         {
             rt::temp!(t, UniqueArray<u8>);
             unique_copy_of_array::<u8, 24>(t.p(), MODULE_BYTES.p());
-            UniqueArray::<u8, *const u8>::construct_2(bytes, t.live());
+            UniqueArray::construct_2(bytes, t.live());
         }
         let _bytes = rt::guard(bytes);
         let mut detected_features = WasmDetectedFeatures::new();
@@ -231,12 +226,12 @@ impl MemoryProtectionTest {
             Result<shared_ptr<WasmModule>>,
             result = decode_wasm_module(
                 WasmEnabledFeatures::all(),
-                ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::as_span(bytes)),
+                ConstVector::from_span(UniqueArray::as_span(bytes)),
                 false,
                 &raw mut detected_features
             )
         );
-        check!(Result::<shared_ptr<WasmModule>>::ok(result), c"result.ok()");
+        check!(Result::ok(result), c"result.ok()");
         rt::scoped!(
             ErrorThrower,
             thrower = ErrorThrower::new(
@@ -245,7 +240,7 @@ impl MemoryProtectionTest {
             )
         );
         let no_compilation_id: i32 = 0;
-        let no_profile_information: *mut ProfileInformation = std::ptr::null_mut::<ProfileInformation>();
+        let no_profile_information: *mut ProfileInformation = ptr::null_mut();
         let mut native_module: shared_ptr<NativeModule> = {
             rt::temp!(t, CompileTimeImports);
             rt::temp!(t_2, UniqueArray<u8, *const u8>);
@@ -258,11 +253,9 @@ impl MemoryProtectionTest {
                     t.live()
                 },
                 &raw mut thrower,
-                shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(
-                    Result::<shared_ptr<WasmModule>>::value_move(result),
-                ),
+                shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(Result::value_move(result)),
                 {
-                    UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
+                    UniqueArray::construct(t_2.p(), bytes);
                     t_2.live()
                 },
                 no_compilation_id,
@@ -272,11 +265,7 @@ impl MemoryProtectionTest {
         };
         let _native_module = rt::guard(&raw mut native_module);
         check!(!ErrorThrower::error(&raw const thrower), c"!thrower.error()");
-        rt::check!(
-            !eq_x::<NativeModule>(native_module, std::ptr::null_mut::<rt::c_void>()),
-            v8_fatal,
-            c"(native_module) != nullptr"
-        );
+        rt::check!(!eq_value(native_module, ptr::null_mut()), v8_fatal, c"(native_module) != nullptr");
         core::mem::forget(_native_module);
         native_module
     }
@@ -324,7 +313,7 @@ pub struct MemoryProtectionTestVtable {
 pub static MEMORY_PROTECTION_TEST_VTABLE: rt::Const<(rt::VTable<MemoryProtectionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemoryProtectionTestVtable {
             destroy: MemoryProtectionTest::destroy,
             delete: |p0| unsafe {
@@ -355,40 +344,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CodeNotWritableAfterCompilation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                111,
-            ))
-            .0,
-            get_type_id_memory_protection_test(),
-            SuiteApiResolver::<MemoryProtectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(),
-                111,
-            ),
-            SuiteApiResolver::<MemoryProtectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(),
-                111,
-            ),
-            UniquePtrMemoryProtectionTestCodeNotWritableAfterCompilationTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryProtectionTestCodeNotWritableAfterCompilationTest>,
-                    UniquePtrMemoryProtectionTestCodeNotWritableAfterCompilationTest,
-                >(TestFactoryImpl::<
-                    MemoryProtectionTestCodeNotWritableAfterCompilationTest,
-                >::new_memory_protection_test_code_not_writable_after_compilation_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeNotWritableAfterCompilation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 111)).0, get_type_id_memory_protection_test(), SuiteApiResolver::<MemoryProtectionTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 111), SuiteApiResolver::<MemoryProtectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 111), UniquePtrMemoryProtectionTestCodeNotWritableAfterCompilationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryProtectionTestCodeNotWritableAfterCompilationTest>(TestFactoryImpl::<MemoryProtectionTestCodeNotWritableAfterCompilationTest>::new_memory_protection_test_code_not_writable_after_compilation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -420,7 +376,7 @@ pub static MEMORY_PROTECTION_TEST_CODE_NOT_WRITABLE_AFTER_COMPILATION_TEST_VTABL
     rt::VTable<MemoryProtectionTestCodeNotWritableAfterCompilationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryProtectionTestCodeNotWritableAfterCompilationTestVtable {
         destroy: MemoryProtectionTestCodeNotWritableAfterCompilationTest::destroy,
         delete: |p0| unsafe {
@@ -453,7 +409,7 @@ pub static MEMORY_PROTECTION_TEST_CODE_WRITABLE_WITHIN_SCOPE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_memory_protection_test_code_writable_within_scope_test_test_info() {
     *MEMORY_PROTECTION_TEST_CODE_WRITABLE_WITHIN_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeWritableWithinScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 116)).0, get_type_id_memory_protection_test(), SuiteApiResolver::<MemoryProtectionTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 116), SuiteApiResolver::<MemoryProtectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 116), UniquePtrMemoryProtectionTestCodeWritableWithinScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryProtectionTestCodeWritableWithinScopeTest>, UniquePtrMemoryProtectionTestCodeWritableWithinScopeTest>(TestFactoryImpl::<MemoryProtectionTestCodeWritableWithinScopeTest>::new_memory_protection_test_code_writable_within_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeWritableWithinScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 116)).0, get_type_id_memory_protection_test(), SuiteApiResolver::<MemoryProtectionTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 116), SuiteApiResolver::<MemoryProtectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 116), UniquePtrMemoryProtectionTestCodeWritableWithinScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryProtectionTestCodeWritableWithinScopeTest>(TestFactoryImpl::<MemoryProtectionTestCodeWritableWithinScopeTest>::new_memory_protection_test_code_writable_within_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -483,7 +439,7 @@ pub static MEMORY_PROTECTION_TEST_CODE_WRITABLE_WITHIN_SCOPE_TEST_VTABLE: rt::Co
     rt::VTable<MemoryProtectionTestCodeWritableWithinScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryProtectionTestCodeWritableWithinScopeTestVtable {
         destroy: MemoryProtectionTestCodeWritableWithinScopeTest::destroy,
         delete: |p0| unsafe {
@@ -519,7 +475,7 @@ pub static MEMORY_PROTECTION_TEST_CODE_NOT_WRITABLE_AFTER_SCOPE_TEST_TEST_INFO: 
 
 pub unsafe fn start_memory_protection_test_code_not_writable_after_scope_test_test_info() {
     *MEMORY_PROTECTION_TEST_CODE_NOT_WRITABLE_AFTER_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeNotWritableAfterScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_memory_protection_test(), SuiteApiResolver::<MemoryProtectionTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 122), SuiteApiResolver::<MemoryProtectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 122), UniquePtrMemoryProtectionTestCodeNotWritableAfterScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryProtectionTestCodeNotWritableAfterScopeTest>, UniquePtrMemoryProtectionTestCodeNotWritableAfterScopeTest>(TestFactoryImpl::<MemoryProtectionTestCodeNotWritableAfterScopeTest>::new_memory_protection_test_code_not_writable_after_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeNotWritableAfterScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_memory_protection_test(), SuiteApiResolver::<MemoryProtectionTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 122), SuiteApiResolver::<MemoryProtectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 122), UniquePtrMemoryProtectionTestCodeNotWritableAfterScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryProtectionTestCodeNotWritableAfterScopeTest>(TestFactoryImpl::<MemoryProtectionTestCodeNotWritableAfterScopeTest>::new_memory_protection_test_code_not_writable_after_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -549,7 +505,7 @@ pub static MEMORY_PROTECTION_TEST_CODE_NOT_WRITABLE_AFTER_SCOPE_TEST_VTABLE: rt:
     rt::VTable<MemoryProtectionTestCodeNotWritableAfterScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryProtectionTestCodeNotWritableAfterScopeTestVtable {
         destroy: MemoryProtectionTestCodeNotWritableAfterScopeTest::destroy,
         delete: |p0| unsafe {
@@ -600,7 +556,7 @@ impl SignalHandlerScope {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).handled_signals = 0;
-        (*this).code_address = std::ptr::null_mut::<u8>();
+        (*this).code_address = ptr::null_mut();
         check_null!(*CURRENT_HANDLER_SCOPE.p(), c"(current_handler_scope_) == nullptr");
         *CURRENT_HANDLER_SCOPE.p() = this;
         rt::local!(sa, sigaction);
@@ -617,14 +573,10 @@ impl SignalHandlerScope {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        let _cmp = cmp_eq_impl_ptr::<Self>(*CURRENT_HANDLER_SCOPE.p(), this);
+        let _cmp = cmp_eq_impl_ptr(*CURRENT_HANDLER_SCOPE.p(), this);
         rt::check!(_cmp, v8_fatal, c"current_handler_scope_ == this");
-        *CURRENT_HANDLER_SCOPE.p() = std::ptr::null_mut::<Self>();
-        rt::sigaction(
-            27i32,
-            &raw const (*this).old_signal_handler as *const rt::c_void,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        *CURRENT_HANDLER_SCOPE.p() = ptr::null_mut();
+        rt::sigaction(27i32, &raw const (*this).old_signal_handler as *const rt::c_void, ptr::null_mut::<rt::c_void>());
     }
 
     #[inline]
@@ -683,7 +635,7 @@ pub static PARAMETERIZED_MEMORY_PROTECTION_TEST_WITH_SIGNAL_HANDLING_VTABLE: rt:
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ParameterizedMemoryProtectionTestWithSignalHandlingVtable {
             destroy: ParameterizedMemoryProtectionTestWithSignalHandling::destroy,
             delete: |p0| unsafe {
@@ -699,7 +651,7 @@ pub static PARAMETERIZED_MEMORY_PROTECTION_TEST_WITH_SIGNAL_HANDLING_VTABLE: rt:
     rt::VTable {
         offset_to_top: -(offset_of!(ParameterizedMemoryProtectionTestWithSignalHandling, base_with_param_interface)
             as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleBoolBool> {
             destroy: |p0| unsafe {
                 ParameterizedMemoryProtectionTestWithSignalHandling::destroy(
@@ -720,13 +672,12 @@ pub static PARAMETERIZED_MEMORY_PROTECTION_TEST_WITH_SIGNAL_HANDLING_VTABLE: rt:
                         as *mut rt::c_void,
                 );
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
 
-pub static CURRENT_HANDLER_SCOPE: rt::Global<*mut SignalHandlerScope> =
-    rt::Global::new(std::ptr::null_mut::<SignalHandlerScope>());
+pub static CURRENT_HANDLER_SCOPE: rt::Global<*mut SignalHandlerScope> = rt::Global::new(ptr::null_mut());
 
 pub unsafe fn print_memory_protection_and_signal_handling_test_param(
     ret: *mut string,
@@ -737,10 +688,10 @@ pub unsafe fn print_memory_protection_and_signal_handling_test_param(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     if write_in_signal_handler { c"Write".as_ptr() } else { c"NoWrite".as_ptr() },
                     rt::zeroed!(allocator<i8>),
                 );
@@ -748,7 +699,7 @@ pub unsafe fn print_memory_protection_and_signal_handling_test_param(
             },
             c"_".as_ptr(),
         );
-        add_str_string(ret, t_2.live(), if open_write_scope { c"WithScope".as_ptr() } else { c"NoScope".as_ptr() });
+        add_string(ret, t_2.live(), if open_write_scope { c"WithScope".as_ptr() } else { c"NoScope".as_ptr() });
     }
 }
 
@@ -763,9 +714,9 @@ pub unsafe fn gtest_memory_protection_parameterized_memory_protection_test_with_
             rt::temp!(t_3, ParamGenerator<bool>);
             rt::temp!(t_4, CartesianProductHolderBool);
             combine::<
+                ParamGenerator<bool>,
                 TupleParamGeneratorParamGenerator<ParamGenerator<bool>, ParamGenerator<bool>>,
                 *const ParamGenerator<bool>,
-                ParamGenerator<bool>,
             >(
                 t_4.p(),
                 {
@@ -777,11 +728,11 @@ pub unsafe fn gtest_memory_protection_parameterized_memory_protection_test_with_
                     t_3.live()
                 },
             );
-            make_tuple_3::<
-                TupleBoolParamGenerator,
-                *mut CartesianProductHolderBool,
-                Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>,
+            make_tuple_with_2_args_2::<
                 CartesianProductHolderBool,
+                Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>,
+                _,
+                *mut CartesianProductHolderBool,
                 Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>,
             >(&raw mut t, t_4.live(), Some(print_memory_protection_and_signal_handling_test_param));
         }
@@ -798,9 +749,9 @@ pub unsafe fn gtest_memory_protection_parameterized_memory_protection_test_with_
         rt::temp!(t_2, ParamGenerator<bool>);
         rt::temp!(t_3, CartesianProductHolderBool);
         combine::<
+            ParamGenerator<bool>,
             TupleParamGeneratorParamGenerator<ParamGenerator<bool>, ParamGenerator<bool>>,
             *const ParamGenerator<bool>,
-            ParamGenerator<bool>,
         >(
             t_3.p(),
             {
@@ -812,7 +763,7 @@ pub unsafe fn gtest_memory_protection_parameterized_memory_protection_test_with_
                 t_2.live()
             },
         );
-        CartesianProductHolderBool::to_bool_tuple_param_generator(ret, t_3.live());
+        CartesianProductHolderBool::to_param_generator_2(ret, t_3.live());
     }
 }
 
@@ -821,7 +772,7 @@ pub static GTEST_MEMORY_PROTECTION_PARAMETERIZED_MEMORY_PROTECTION_TEST_WITH_SIG
 
 pub unsafe fn start_gtest_memory_protection_parameterized_memory_protection_test_with_signal_handling_dummy() {
     *GTEST_MEMORY_PROTECTION_PARAMETERIZED_MEMORY_PROTECTION_TEST_WITH_SIGNAL_HANDLING_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<ParameterizedMemoryProtectionTestWithSignalHandling, TupleBoolBool>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_parameterized_memory_protection_test_with_signal_handling(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0), &mut rt::scoped(string::with_s(c"MemoryProtection".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_memory_protection_parameterized_memory_protection_test_with_signal_handling_eval_generator_), Some(gtest_memory_protection_parameterized_memory_protection_test_with_signal_handling_eval_generate_name_), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 208)
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_parameterized_memory_protection_test_with_signal_handling(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0), &mut rt::scoped(string::with_value(c"MemoryProtection".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_memory_protection_parameterized_memory_protection_test_with_signal_handling_eval_generator_), Some(gtest_memory_protection_parameterized_memory_protection_test_with_signal_handling_eval_generate_name_), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 208)
     };
 }
 
@@ -859,7 +810,7 @@ impl ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest {
         let code_start_ptr =
             WasmCode::instructions(MemoryProtectionTest::code(this as *const MemoryProtectionTest)).index(0);
         let code_start = *code_start_ptr;
-        let _cmp = cmp_ne_impl_i32::<u8>(0, code_start);
+        let _cmp = cmp_ne_impl_i32(0, code_start);
         rt::check!(_cmp, v8_fatal, c"0 != code_start");
         if write_in_signal_handler {
             SignalHandlerScope::set_address_to_write_to_on_signal(signal_handler_scope, code_start_ptr);
@@ -881,7 +832,7 @@ impl ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest {
                     // ASan:
                     // MSan:
                     // UBSan:
-                    let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                    let mut gtest_dt = ptr::null_mut::<DeathTest>();
                     if {
                         rt::temp!(t, PolymorphicMatcher<EndsWithMatcher>);
                         rt::temp!(t_4, PolymorphicMatcher<HasSubstrMatcher>);
@@ -892,18 +843,18 @@ impl ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest {
                         rt::temp!(t_7, MatcherString);
                         !DeathTest::create(c"{ std::optional<CodeSpaceWriteScope> write_scope; if (open_write_scope) write_scope.emplace(); pthread_kill(pthread_self(), 27); base::OS::Sleep(base::TimeDelta::FromMilliseconds(10)); }".as_ptr(), {
                             make_death_test_matcher_string_matcher(t_7.p(), {
-                                VariadicMatcher::<TupleStringEndsWithMatcher>::to_string_matcher(t_2.p(), {
+                                VariadicMatcher::<TupleStringEndsWithMatcher>::to_matcher::<MatcherString, *const string, string, AnyOfMatcherImpl<*const string, MatcherString>>(t_2.p(), {
                                     any_of_ends_with_matcher(t_3.p(), {
-                                        ends_with::<18>(t.p(), rt::literal(b"Writing to code.\n\0"));
+                                        ends_with(t.p(), rt::literal(b"Writing to code.\n\0"));
                                         t.live()
                                     }, {
-                                        has_substr::<47>(t_4.p(), rt::literal(b"Writing to code.\nAddressSanitizer:DEADLYSIGNAL\0"));
+                                        has_substr(t_4.p(), rt::literal(b"Writing to code.\nAddressSanitizer:DEADLYSIGNAL\0"));
                                         t_4.live()
                                     }, {
-                                        has_substr::<46>(t_5.p(), rt::literal(b"Writing to code.\nMemorySanitizer:DEADLYSIGNAL\0"));
+                                        has_substr(t_5.p(), rt::literal(b"Writing to code.\nMemorySanitizer:DEADLYSIGNAL\0"));
                                         t_5.live()
                                     }, {
-                                        has_substr::<57>(t_6.p(), rt::literal(b"Writing to code.\nUndefinedBehaviorSanitizer:DEADLYSIGNAL\0"));
+                                        has_substr(t_6.p(), rt::literal(b"Writing to code.\nUndefinedBehaviorSanitizer:DEADLYSIGNAL\0"));
                                         t_6.live()
                                     });
                                     t_3.live()
@@ -918,7 +869,7 @@ impl ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest {
                     }
                     if !gtest_dt.is_null() {
                         let _gtest_dt_ptr =
-                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                         match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
@@ -938,7 +889,7 @@ impl ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest {
                                             write_scope = OptionalCodeSpaceWriteScope::new()
                                         );
                                         if open_write_scope {
-                                            OptionalCodeSpaceWriteScope::emplace_0_3(&raw mut write_scope);
+                                            OptionalCodeSpaceWriteScope::emplace_0_2(&raw mut write_scope);
                                         }
                                         pthread_kill(pthread_self(), 27);
                                         OS::sleep(TimeDelta::from_milliseconds(10));
@@ -974,7 +925,7 @@ impl ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest {
         } else {
             rt::scoped!(OptionalCodeSpaceWriteScope, write_scope = OptionalCodeSpaceWriteScope::new());
             if open_write_scope {
-                OptionalCodeSpaceWriteScope::emplace_0_3(&raw mut write_scope);
+                OptionalCodeSpaceWriteScope::emplace_0_2(&raw mut write_scope);
             }
             // The signal handler does not write or code is not protected, hence this
             // should succeed.
@@ -1007,7 +958,7 @@ impl ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<ParameterizedMemoryProtectionTestWithSignalHandling, TupleBoolBool>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_parameterized_memory_protection_test_with_signal_handling(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0), c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), c"TestSignalHandler".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, TupleBoolBool>>()) as *mut TestMetaFactory<Self, TupleBoolBool>, TestMetaFactory::<Self, TupleBoolBool>::new()) as *mut TestMetaFactoryBase<TupleBoolBool>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0);
+        ParameterizedTestSuiteInfo::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_parameterized_memory_protection_test_with_signal_handling(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_value(c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0), c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), c"TestSignalHandler".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, TupleBoolBool>>()) as *mut TestMetaFactory<Self, TupleBoolBool>, TestMetaFactory::<Self, TupleBoolBool>::new()) as *mut TestMetaFactoryBase<TupleBoolBool>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0);
         0
     }
 
@@ -1042,7 +993,7 @@ pub static PARAMETERIZED_MEMORY_PROTECTION_TEST_WITH_SIGNAL_HANDLING_TEST_SIGNAL
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTestVtable {
             destroy: ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest::destroy,
             delete: |p0| unsafe {
@@ -1060,7 +1011,7 @@ pub static PARAMETERIZED_MEMORY_PROTECTION_TEST_WITH_SIGNAL_HANDLING_TEST_SIGNAL
             ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleBoolBool> {
             destroy: |p0| unsafe {
                 ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest::destroy((p0 as *mut u8).sub(
@@ -1084,7 +1035,7 @@ pub static PARAMETERIZED_MEMORY_PROTECTION_TEST_WITH_SIGNAL_HANDLING_TEST_SIGNAL
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));

@@ -8,7 +8,10 @@
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/FPBits.h
 
+use std::marker::PhantomData;
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::GetExplicitMantissa;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 // -----------------------------------------------------------------------------
@@ -78,18 +81,13 @@ impl<const FP_TYPE: i32, T: Copy> TypedInt<FP_TYPE, T> {
     pub unsafe fn new(value: T) -> Self { Self { value } }
 
     #[inline]
+    pub unsafe fn to_value(self) -> T { self.value }
+
+    #[inline]
     pub unsafe fn to_storage_type(self) -> T { self.value }
 }
 
-impl<const FP_TYPE: i32> TypedInt<FP_TYPE, i32> {
-    #[inline]
-    pub unsafe fn to_i32(self) -> i32 { self.value }
-}
-
 impl TypedInt<{ FPType::IEEE754_Binary64 as i32 }, u32> {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value }
-
     #[inline]
     pub unsafe fn to_storage_type_u32(self) -> usize { self.value as usize }
 }
@@ -119,7 +117,7 @@ impl<const FP_TYPE: i32> FPStorageExponent<FP_TYPE> {
     pub unsafe fn zero() -> Self { Self::new(0) }
 
     #[inline]
-    pub unsafe fn new(p1: i32) -> Self { Self { base: TypedInt::<FP_TYPE, i32>::new(p1) } }
+    pub unsafe fn new(p1: i32) -> Self { Self { base: TypedInt::new(p1) } }
 }
 
 impl FPStorageExponent<{ FPType::IEEE754_Binary64 as i32 }> {
@@ -146,8 +144,8 @@ impl BiasedExponent<{ FPType::IEEE754_Binary32 as i32 }> {
         exp: FPStorageExponent<{ FPType::IEEE754_Binary32 as i32 }>,
     ) -> Self {
         Self {
-            base: TypedInt::<{ FPType::IEEE754_Binary32 as i32 }, u32>::new(
-                exp.base.to_i32().wrapping_add(<FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS) as u32,
+            base: TypedInt::new(
+                exp.base.to_value().wrapping_add(<FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS) as u32,
             ),
         }
     }
@@ -159,8 +157,8 @@ impl BiasedExponent<{ FPType::IEEE754_Binary64 as i32 }> {
         exp: FPStorageExponent<{ FPType::IEEE754_Binary64 as i32 }>,
     ) -> Self {
         Self {
-            base: TypedInt::<{ FPType::IEEE754_Binary64 as i32 }, u32>::new(
-                exp.base.to_i32().wrapping_add(FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS)
+            base: TypedInt::new(
+                exp.base.to_value().wrapping_add(FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS)
                     as u32,
             ),
         }
@@ -170,12 +168,12 @@ impl BiasedExponent<{ FPType::IEEE754_Binary64 as i32 }> {
 impl<const FP_TYPE: i32> BiasedExponent<FP_TYPE> {
     /// Cast operator to get convert from BiasedExponent to Exponent.
     #[inline]
-    pub unsafe fn to_fp_storage_exponent<const N: i32>(self) -> FPStorageExponent<FP_TYPE> {
-        FPStorageExponent::<FP_TYPE>::new((self.base.value as i32).wrapping_sub(N))
+    pub unsafe fn to_exponent<const N: i32>(self) -> FPStorageExponent<FP_TYPE> {
+        FPStorageExponent::new((self.base.value as i32).wrapping_sub(N))
     }
 
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: TypedInt::<FP_TYPE, u32>::new(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: TypedInt::new(p1) } }
 }
 
 /// An opaque type to store a floating point significand.
@@ -207,9 +205,7 @@ impl FPStorageSignificand {
     }
 
     #[inline]
-    pub unsafe fn new(p1: usize) -> Self {
-        Self { base: TypedInt::<{ FPType::IEEE754_Binary64 as i32 }, usize>::new(p1) }
-    }
+    pub unsafe fn new(p1: usize) -> Self { Self { base: TypedInt::new(p1) } }
 }
 
 impl FPStorage<{ FPType::IEEE754_Binary32 as i32 }> {
@@ -230,7 +226,7 @@ impl FPStorage<{ FPType::IEEE754_Binary32 as i32 }> {
 
     #[inline]
     pub unsafe fn encode(exp: BiasedExponent<{ FPType::IEEE754_Binary32 as i32 }>) -> u32 {
-        (exp.base.to_storage_type() << FPLayoutIEEE754Binary32::SIG_LEN) & Self::EXP_MASK
+        exp.base.to_storage_type().wrapping_shl(FPLayoutIEEE754Binary32::SIG_LEN as u32) & Self::EXP_MASK
     }
 
     #[inline]
@@ -249,7 +245,7 @@ impl FPStorage<{ FPType::IEEE754_Binary32 as i32 }> {
     /// Parts
     #[inline]
     pub unsafe fn biased_exponent(self) -> BiasedExponent<{ FPType::IEEE754_Binary32 as i32 }> {
-        BiasedExponent::<{ FPType::IEEE754_Binary32 as i32 }>::new(self.exp_bits() >> FPLayoutIEEE754Binary32::SIG_LEN)
+        BiasedExponent::new(self.exp_bits().wrapping_shr(FPLayoutIEEE754Binary32::SIG_LEN as u32))
     }
 
     #[inline]
@@ -285,7 +281,7 @@ impl FPStorage<{ FPType::IEEE754_Binary64 as i32 }, usize> {
 
     #[inline]
     pub unsafe fn encode(exp: BiasedExponent<{ FPType::IEEE754_Binary64 as i32 }>) -> usize {
-        (exp.base.to_storage_type_u32() << FPLayoutIEEE754Binary64::SIG_LEN) & Self::EXP_MASK
+        exp.base.to_storage_type_u32().wrapping_shl(FPLayoutIEEE754Binary64::SIG_LEN as u32) & Self::EXP_MASK
     }
 
     #[inline]
@@ -330,9 +326,7 @@ impl FPStorage<{ FPType::IEEE754_Binary64 as i32 }, usize> {
 
     #[inline]
     pub unsafe fn biased_exponent(self) -> BiasedExponent<{ FPType::IEEE754_Binary64 as i32 }> {
-        BiasedExponent::<{ FPType::IEEE754_Binary64 as i32 }>::new(
-            (self.exp_bits() >> FPLayoutIEEE754Binary64::SIG_LEN) as u32,
-        )
+        BiasedExponent::new(self.exp_bits().wrapping_shr(FPLayoutIEEE754Binary64::SIG_LEN as u32) as u32)
     }
 
     #[inline]
@@ -344,8 +338,12 @@ impl FPStorage<{ FPType::IEEE754_Binary64 as i32 }, usize> {
     pub unsafe fn sign(self) -> Sign { if (self.bits & Self::SIGN_MASK) != 0 { Sign::NEG } else { Sign::POS } }
 }
 
-rt::forward!(FPStorage<{ FPType::IEEE754_Binary32 as i32 }> as New: new() -> Self = <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::new);
-rt::forward!(FPStorage<{ FPType::IEEE754_Binary64 as i32 }, usize> as New: new() -> Self = FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::new);
+rt::forward!(FPStorage<{ FPType::IEEE754_Binary32 as i32 }> as New: new() -> Self = Self::new);
+rt::forward!(FPStorage<{ FPType::IEEE754_Binary64 as i32 }, usize> as New: new() -> Self = Self::new);
+rt::forward!(FPStorage<{ FPType::IEEE754_Binary32 as i32 }> as BiasedExponent_2<{ FPType::IEEE754_Binary32 as i32 }>: biased_exponent(this: Self) -> BiasedExponent<{ FPType::IEEE754_Binary32 as i32 }> = Self::biased_exponent);
+rt::forward!(FPStorage<{ FPType::IEEE754_Binary64 as i32 }, usize> as BiasedExponent_2<{ FPType::IEEE754_Binary64 as i32 }>: biased_exponent(this: Self) -> BiasedExponent<{ FPType::IEEE754_Binary64 as i32 }> = Self::biased_exponent);
+rt::forward!(FPStorage<{ FPType::IEEE754_Binary32 as i32 }> as dyadic_float::Sign: sign(this: Self) -> Sign = Self::sign);
+rt::forward!(FPStorage<{ FPType::IEEE754_Binary64 as i32 }, usize> as dyadic_float::Sign: sign(this: Self) -> Sign = Self::sign);
 
 pub trait New: Sized {
     unsafe fn new() -> Self;
@@ -358,7 +356,7 @@ pub trait New: Sized {
 #[derive(Clone, Copy)]
 pub struct FPRepSem<const FP_TYPE: i32, RetT, T = u32> {
     pub base: FPStorage<FP_TYPE, T>,
-    pub _of: std::marker::PhantomData<RetT>,
+    pub _of: PhantomData<RetT>,
 }
 
 impl<const FP_TYPE: i32, T: Copy, U: Copy> FPRepSem<FP_TYPE, FPBits<T, FP_TYPE, U>, U> {
@@ -367,7 +365,7 @@ impl<const FP_TYPE: i32, T: Copy, U: Copy> FPRepSem<FP_TYPE, FPBits<T, FP_TYPE, 
     where
         FPStorage<FP_TYPE, U>: New,
     {
-        Self { base: <FPStorage<FP_TYPE, U> as New>::new(), _of: std::marker::PhantomData }
+        Self { base: <FPStorage<FP_TYPE, U> as New>::new(), _of: PhantomData }
     }
 }
 
@@ -377,10 +375,7 @@ pub type FPRepSemIEEE754Binary64 =
 impl FPRepSemIEEE754Binary64 {
     #[inline]
     pub unsafe fn from_usize(p1: usize) -> Self {
-        Self {
-            base: FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(p1),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(p1), _of: PhantomData }
     }
 
     /// Builders
@@ -392,9 +387,7 @@ impl FPRepSemIEEE754Binary64 {
         >::encode_sign(
             sign,
             BiasedExponent::<{ FPType::IEEE754_Binary64 as i32 }>::from_fp_storage_exponent_ieee754_binary64(
-                FPStorageExponent::<{ FPType::IEEE754_Binary64 as i32 }>::subnormal::<
-                    { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
-                >(),
+                FPStorageExponent::subnormal::<{ FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }>(),
             ),
             FPStorageSignificand::zero(),
         ))
@@ -408,7 +401,7 @@ impl FPRepSemIEEE754Binary64 {
         >::encode_sign(
             sign,
             BiasedExponent::<{ FPType::IEEE754_Binary64 as i32 }>::from_fp_storage_exponent_ieee754_binary64(
-                FPStorageExponent::<{ FPType::IEEE754_Binary64 as i32 }>::zero(),
+                FPStorageExponent::zero(),
             ),
             FPStorageSignificand::zero(),
         ))
@@ -422,9 +415,7 @@ impl FPRepSemIEEE754Binary64 {
         >::encode_sign(
             sign,
             BiasedExponent::<{ FPType::IEEE754_Binary64 as i32 }>::from_fp_storage_exponent_ieee754_binary64(
-                FPStorageExponent::<{ FPType::IEEE754_Binary64 as i32 }>::min::<
-                    { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
-                >(),
+                FPStorageExponent::min::<{ FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }>(),
             ),
             FPStorageSignificand::zero(),
         ))
@@ -527,9 +518,8 @@ impl FPRepSemIEEE754Binary64 {
         self.base.exp_bits()
             == FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::encode(
                 BiasedExponent::<{ FPType::IEEE754_Binary64 as i32 }>::from_fp_storage_exponent_ieee754_binary64(
-                    FPStorageExponent::<{ FPType::IEEE754_Binary64 as i32 }>::subnormal::<
-                        { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
-                    >(),
+                    FPStorageExponent::subnormal::<{ FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }>(
+                    ),
                 ),
             )
     }
@@ -558,9 +548,7 @@ impl FPRepSem<{ FPType::IEEE754_Binary32 as i32 }, FPBits<f32, { FPType::IEEE754
             == <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::encode(BiasedExponent::<
                 { FPType::IEEE754_Binary32 as i32 },
             >::from_fp_storage_exponent_ieee754_binary32(
-                FPStorageExponent::<{ FPType::IEEE754_Binary32 as i32 }>::subnormal::<
-                    { <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS },
-                >(),
+                FPStorageExponent::subnormal::<{ <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS }>(),
             ))
     }
 
@@ -572,6 +560,11 @@ impl FPRepSem<{ FPType::IEEE754_Binary32 as i32 }, FPBits<f32, { FPType::IEEE754
         (1 << FPLayoutIEEE754Binary32::SIG_LEN) | self.base.sig_bits()
     }
 }
+
+rt::forward!(FPRepSem<{ FPType::IEEE754_Binary32 as i32 }, FPBits<f32, { FPType::IEEE754_Binary32 as i32 }>> as IsZero: is_zero(this: Self) -> bool = Self::is_zero);
+rt::forward!(FPRepSemIEEE754Binary64 as IsZero: is_zero(this: Self) -> bool = Self::is_zero);
+rt::forward!(FPRepSem<{ FPType::IEEE754_Binary32 as i32 }, FPBits<f32, { FPType::IEEE754_Binary32 as i32 }>> as GetExplicitMantissa<u32>: get_explicit_mantissa(this: Self) -> u32 = Self::get_explicit_mantissa);
+rt::forward!(FPRepSemIEEE754Binary64 as GetExplicitMantissa<usize>: get_explicit_mantissa(this: Self) -> usize = Self::get_explicit_mantissa);
 
 /// 'FPRepImpl' is the bottom of the class hierarchy that only deals with
 /// 'FPType'. The operations dealing with specific float semantics are
@@ -590,7 +583,7 @@ impl FPRepSem<{ FPType::IEEE754_Binary32 as i32 }, FPBits<f32, { FPType::IEEE754
 #[derive(Clone, Copy)]
 pub struct FPRepImpl<const FP_TYPE: i32, RetT, T = u32> {
     pub base: FPRepSem<FP_TYPE, RetT, T>,
-    pub _of: std::marker::PhantomData<RetT>,
+    pub _of: PhantomData<RetT>,
 }
 
 pub type FPRepImplIEEE754Binary64 =
@@ -603,14 +596,37 @@ impl<const FP_TYPE: i32, T: Copy, U: Copy> FPRepImpl<FP_TYPE, FPBits<T, FP_TYPE,
     where
         FPStorage<FP_TYPE, U>: New,
     {
-        Self { base: FPRepSem::<FP_TYPE, FPBits<T, FP_TYPE, U>, U>::new(), _of: std::marker::PhantomData }
+        Self { base: FPRepSem::<FP_TYPE, FPBits<T, FP_TYPE, U>, U>::new(), _of: PhantomData }
+    }
+
+    /// If the number is subnormal, the exponent is treated as if it were the
+    /// minimum exponent for a normal number. This is to keep continuity between
+    /// the normal and subnormal ranges, but it causes problems for functions where
+    /// values are calculated from the exponent, since just subtracting the bias
+    /// will give a slightly incorrect result. Additionally, zero has an exponent
+    /// of zero, and that should actually be treated as zero.
+    #[inline]
+    pub unsafe fn get_explicit_exponent<const N: i32>(self) -> i32
+    where
+        FPStorage<FP_TYPE, U>: BiasedExponent_2<FP_TYPE>,
+        FPRepSem<FP_TYPE, FPBits<T, FP_TYPE, U>, U>: IsZero,
+    {
+        let mut exponent =
+            <FPStorage<FP_TYPE, U> as BiasedExponent_2<FP_TYPE>>::biased_exponent(self.base.base).to_exponent::<N>();
+        if <FPRepSem<FP_TYPE, FPBits<T, FP_TYPE, U>, U> as IsZero>::is_zero(self.base) {
+            exponent = FPStorageExponent::<FP_TYPE>::zero();
+        }
+        if eq(exponent.base, FPStorageExponent::<FP_TYPE>::subnormal::<N>().base) {
+            exponent = FPStorageExponent::<FP_TYPE>::min::<N>();
+        }
+        exponent.base.to_value()
     }
 }
 
 impl FPRepImplIEEE754Binary64 {
     #[inline]
-    pub unsafe fn with_x(x: usize) -> Self {
-        Self { base: FPRepSemIEEE754Binary64::from_usize(x), _of: std::marker::PhantomData }
+    pub unsafe fn with_usize(x: usize) -> Self {
+        Self { base: FPRepSemIEEE754Binary64::from_usize(x), _of: PhantomData }
     }
 
     /// Representation
@@ -637,13 +653,13 @@ impl FPRepImplIEEE754Binary64 {
     pub unsafe fn is_pos(self) -> bool { self.base.base.sign().is_pos() }
 
     #[inline]
-    pub unsafe fn get_biased_exponent(self) -> u16 { self.base.base.biased_exponent().base.to_u32() as u16 }
+    pub unsafe fn get_biased_exponent(self) -> u16 { self.base.base.biased_exponent().base.to_value() as u16 }
 
     #[inline]
     pub unsafe fn set_biased_exponent(this: *mut Self, biased: usize) {
         FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::set_biased_exponent(
             this as *mut FPStorage<{ FPType::IEEE754_Binary64 as i32 }, usize>,
-            BiasedExponent::<{ FPType::IEEE754_Binary64 as i32 }>::new(biased as u32),
+            BiasedExponent::new(biased as u32),
         );
     }
 
@@ -652,39 +668,9 @@ impl FPRepImplIEEE754Binary64 {
         self.base
             .base
             .biased_exponent()
-            .to_fp_storage_exponent::<{ FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }>()
+            .to_exponent::<{ FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }>()
             .base
-            .to_i32()
-    }
-
-    /// If the number is subnormal, the exponent is treated as if it were the
-    /// minimum exponent for a normal number. This is to keep continuity between
-    /// the normal and subnormal ranges, but it causes problems for functions where
-    /// values are calculated from the exponent, since just subtracting the bias
-    /// will give a slightly incorrect result. Additionally, zero has an exponent
-    /// of zero, and that should actually be treated as zero.
-    #[inline]
-    pub unsafe fn get_explicit_exponent(self) -> i32 {
-        let mut exponent = self
-            .base
-            .base
-            .biased_exponent()
-            .to_fp_storage_exponent::<{ FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }>();
-        if self.base.is_zero() {
-            exponent = FPStorageExponent::<{ FPType::IEEE754_Binary64 as i32 }>::zero();
-        }
-        if eq::<{ FPType::IEEE754_Binary64 as i32 }>(
-            exponent.base,
-            FPStorageExponent::<{ FPType::IEEE754_Binary64 as i32 }>::subnormal::<
-                { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
-            >()
-            .base,
-        ) {
-            exponent = FPStorageExponent::<{ FPType::IEEE754_Binary64 as i32 }>::min::<
-                { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
-            >();
-        }
-        exponent.base.to_i32()
+            .to_value()
     }
 
     #[inline]
@@ -712,7 +698,7 @@ impl FPRepImplIEEE754Binary64 {
             usize,
         >::encode_sign(
             sign,
-            BiasedExponent::<{ FPType::IEEE754_Binary64 as i32 }>::new(biased_exp as u32),
+            BiasedExponent::new(biased_exp as u32),
             FPStorageSignificand::new(mantissa),
         ))
     }
@@ -724,30 +710,12 @@ pub unsafe fn eq_fp_rep_impl(a: FPRepImplIEEE754Binary64, b: FPRepImplIEEE754Bin
     a.uintval() == b.uintval()
 }
 
-impl FPRepImpl<{ FPType::IEEE754_Binary32 as i32 }, FPBits<f32, { FPType::IEEE754_Binary32 as i32 }>> {
-    #[inline]
-    pub unsafe fn get_explicit_exponent(self) -> i32 {
-        let mut exponent = self
-            .base
-            .base
-            .biased_exponent()
-            .to_fp_storage_exponent::<{ <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS }>();
-        if self.base.is_zero() {
-            exponent = FPStorageExponent::<{ FPType::IEEE754_Binary32 as i32 }>::zero();
-        }
-        if eq::<{ FPType::IEEE754_Binary32 as i32 }>(
-            exponent.base,
-            FPStorageExponent::<{ FPType::IEEE754_Binary32 as i32 }>::subnormal::<
-                { <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS },
-            >()
-            .base,
-        ) {
-            exponent = FPStorageExponent::<{ FPType::IEEE754_Binary32 as i32 }>::min::<
-                { <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS },
-            >();
-        }
-        exponent.base.to_i32()
-    }
+pub trait BiasedExponent_2<const FP_TYPE: i32>: Sized {
+    unsafe fn biased_exponent(this: Self) -> BiasedExponent<FP_TYPE>;
+}
+
+pub trait IsZero: Sized {
+    unsafe fn is_zero(this: Self) -> bool;
 }
 
 /// -----------------------------------------------------------------------------
@@ -762,7 +730,7 @@ impl FPRepImpl<{ FPType::IEEE754_Binary32 as i32 }, FPBits<f32, { FPType::IEEE75
 #[derive(Clone, Copy)]
 pub struct FPBits<T, const N: i32, U = u32> {
     pub base: FPRepImpl<N, FPBits<T, N, U>, U>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy, const N: i32, U: Copy> FPBits<T, N, U> {
@@ -771,8 +739,8 @@ impl<T: Copy, const N: i32, U: Copy> FPBits<T, N, U> {
     where
         FPStorage<N, U>: New,
     {
-        let mut this = Self { base: FPRepImpl::<N, FPBits<T, N, U>, U>::new(), _of: std::marker::PhantomData };
-        this.base.base.base.bits = bit_cast::<T, U>(&raw const x);
+        let mut this = Self { base: FPRepImpl::<N, FPBits<T, N, U>, U>::new(), _of: PhantomData };
+        this.base.base.base.bits = bit_cast::<U, _>(&raw const x);
         this
     }
 }
@@ -780,10 +748,10 @@ impl<T: Copy, const N: i32, U: Copy> FPBits<T, N, U> {
 impl FPBits<f64, { FPType::IEEE754_Binary64 as i32 }, usize> {
     #[inline]
     pub unsafe fn from_usize(x: usize) -> Self {
-        Self { base: FPRepImplIEEE754Binary64::with_x(x), _of: std::marker::PhantomData }
+        Self { base: FPRepImplIEEE754Binary64::with_usize(x), _of: PhantomData }
     }
 
     /// Floating-point conversions.
     #[inline]
-    pub unsafe fn get_val(this: *const Self) -> f64 { bit_cast::<usize, f64>(&raw const (*this).base.base.base.bits) }
+    pub unsafe fn get_val(this: *const Self) -> f64 { bit_cast(&raw const (*this).base.base.base.bits) }
 }

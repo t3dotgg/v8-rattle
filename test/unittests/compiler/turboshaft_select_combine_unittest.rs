@@ -4,6 +4,8 @@
 //
 // From test/unittests/compiler/turboshaft-select-combine-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest,
     UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest,
@@ -102,7 +104,7 @@ pub struct ConditionalSelectGen<CondType, ResultType> {
     pub select_op: SelectOperator,
     pub blocka: *mut Block,
     pub blockb: *mut Block,
-    pub _of: std::marker::PhantomData<(CondType, ResultType)>,
+    pub _of: PhantomData<(CondType, ResultType)>,
 }
 
 impl ConditionalSelectGen<u32, f64> {
@@ -118,13 +120,13 @@ impl ConditionalSelectGen<u32, f64> {
             m,
             config: c,
             cmpw: CompareWrapper::new(icmp_op),
-            binw: IntBinopWrapper::<u32>::new(bin_op),
+            binw: IntBinopWrapper::new(bin_op),
             bin_node: OpIndex::new(),
             select: OpIndex::new(),
             select_op: SelectOperator::Word32,
             blocka: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
             blockb: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -161,13 +163,13 @@ impl ConditionalSelectGen<u32, f32> {
             m,
             config: c,
             cmpw: CompareWrapper::new(icmp_op),
-            binw: IntBinopWrapper::<u32>::new(bin_op),
+            binw: IntBinopWrapper::new(bin_op),
             bin_node: OpIndex::new(),
             select: OpIndex::new(),
             select_op: SelectOperator::Word32,
             blocka: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
             blockb: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -204,13 +206,13 @@ impl ConditionalSelectGen<u32, u32> {
             m,
             config: c,
             cmpw: CompareWrapper::new(icmp_op),
-            binw: IntBinopWrapper::<u32>::new(bin_op),
+            binw: IntBinopWrapper::new(bin_op),
             bin_node: OpIndex::new(),
             select: OpIndex::new(),
             select_op: SelectOperator::Word32,
             blocka: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
             blockb: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -247,13 +249,13 @@ impl ConditionalSelectGen<u32, usize> {
             m,
             config: c,
             cmpw: CompareWrapper::new(icmp_op),
-            binw: IntBinopWrapper::<u32>::new(bin_op),
+            binw: IntBinopWrapper::new(bin_op),
             bin_node: OpIndex::new(),
             select: OpIndex::new(),
             select_op: SelectOperator::Word32,
             blocka: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
             blockb: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -291,13 +293,13 @@ impl ConditionalSelectGen<usize, f64> {
             m,
             config: c,
             cmpw: CompareWrapper::new(icmp_op),
-            binw: IntBinopWrapper::<usize>::new(bin_op),
+            binw: IntBinopWrapper::new(bin_op),
             bin_node: OpIndex::new(),
             select: OpIndex::new(),
             select_op: SelectOperator::Word32,
             blocka: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
             blockb: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -334,13 +336,13 @@ impl ConditionalSelectGen<usize, f32> {
             m,
             config: c,
             cmpw: CompareWrapper::new(icmp_op),
-            binw: IntBinopWrapper::<usize>::new(bin_op),
+            binw: IntBinopWrapper::new(bin_op),
             bin_node: OpIndex::new(),
             select: OpIndex::new(),
             select_op: SelectOperator::Word32,
             blocka: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
             blockb: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -377,13 +379,13 @@ impl ConditionalSelectGen<usize, u32> {
             m,
             config: c,
             cmpw: CompareWrapper::new(icmp_op),
-            binw: IntBinopWrapper::<usize>::new(bin_op),
+            binw: IntBinopWrapper::new(bin_op),
             bin_node: OpIndex::new(),
             select: OpIndex::new(),
             select_op: SelectOperator::Word32,
             blocka: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
             blockb: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -420,13 +422,13 @@ impl ConditionalSelectGen<usize, usize> {
             m,
             config: c,
             cmpw: CompareWrapper::new(icmp_op),
-            binw: IntBinopWrapper::<usize>::new(bin_op),
+            binw: IntBinopWrapper::new(bin_op),
             bin_node: OpIndex::new(),
             select: OpIndex::new(),
             select_op: SelectOperator::Word32,
             blocka: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
             blockb: AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base.base_assembler),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -532,7 +534,13 @@ impl<CondType: Copy, ResultType: Copy> ConditionalSelectGen<CondType, ResultType
             .base;
         let cond: V<Word32> = match Self::select_op(this) {
             SelectOperator::Float32 => {
-                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than(
+                AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_less_than::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
                     &raw mut (*Self::m(this)).base.base_assembler.base_reducer_stack
                         as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                     ConstOrV::<Float32, f32>::from_op_index(Self::select(this)),
@@ -678,83 +686,83 @@ impl<CondType: Copy, ResultType: Copy> ConditionalSelectGen<CondType, ResultType
 pub struct ConditionalSelectGenVtable<CondType, ResultType> {
     pub add_binop_use: unsafe fn(*mut ConditionalSelectGen<CondType, ResultType>) -> OpIndex,
     pub is32: unsafe fn(*const ConditionalSelectGen<CondType, ResultType>) -> bool,
-    pub _of: std::marker::PhantomData<(CondType, ResultType)>,
+    pub _of: PhantomData<(CondType, ResultType)>,
 }
 
 pub static CONDITIONAL_SELECT_GEN_F64_U32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGenVtable<u32, f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalSelectGenVtable::<u32, f64> {
             add_binop_use: |p0| rt::pure_virtual(),
             is32: |p0| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static CONDITIONAL_SELECT_GEN_F32_U32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGenVtable<u32, f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalSelectGenVtable::<u32, f32> {
             add_binop_use: |p0| rt::pure_virtual(),
             is32: |p0| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static CONDITIONAL_SELECT_GEN_U32_U32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGenVtable<u32, u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalSelectGenVtable::<u32, u32> {
             add_binop_use: |p0| rt::pure_virtual(),
             is32: |p0| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static CONDITIONAL_SELECT_GEN_USIZE_U32_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGenVtable<u32, usize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalSelectGenVtable::<u32, usize> {
             add_binop_use: |p0| rt::pure_virtual(),
             is32: |p0| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static CONDITIONAL_SELECT_GEN_F64_USIZE_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGenVtable<usize, f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalSelectGenVtable::<usize, f64> {
             add_binop_use: |p0| rt::pure_virtual(),
             is32: |p0| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static CONDITIONAL_SELECT_GEN_F32_USIZE_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGenVtable<usize, f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalSelectGenVtable::<usize, f32> {
             add_binop_use: |p0| rt::pure_virtual(),
             is32: |p0| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static CONDITIONAL_SELECT_GEN_U32_USIZE_VTABLE: rt::Const<(rt::VTable<ConditionalSelectGenVtable<usize, u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalSelectGenVtable::<usize, u32> {
             add_binop_use: |p0| rt::pure_virtual(),
             is32: |p0| rt::pure_virtual(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -762,11 +770,11 @@ pub static CONDITIONAL_SELECT_GEN_USIZE_USIZE_VTABLE: rt::Const<(
     rt::VTable<ConditionalSelectGenVtable<usize, usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConditionalSelectGenVtable::<usize, usize> {
         add_binop_use: |p0| rt::pure_virtual(),
         is32: |p0| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -786,7 +794,7 @@ pub trait Is32: Sized {
 #[derive(Clone, Copy)]
 pub struct UInt32ConditionalSelectGen<ResultType> {
     pub base: ConditionalSelectGen<u32, ResultType>,
-    pub _of: std::marker::PhantomData<ResultType>,
+    pub _of: PhantomData<ResultType>,
 }
 
 impl UInt32ConditionalSelectGen<f64> {
@@ -797,8 +805,7 @@ impl UInt32ConditionalSelectGen<f64> {
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this =
-            Self { base: ConditionalSelectGen::<u32, f64>::new(p1, p2, p3, p4), _of: std::marker::PhantomData };
+        let mut this = Self { base: ConditionalSelectGen::<u32, f64>::new(p1, p2, p3, p4), _of: PhantomData };
         this.base.vptr = rt::table!(UINT32_CONDITIONAL_SELECT_GEN_F64_VTABLE);
         this
     }
@@ -817,8 +824,7 @@ impl UInt32ConditionalSelectGen<f32> {
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this =
-            Self { base: ConditionalSelectGen::<u32, f32>::new(p1, p2, p3, p4), _of: std::marker::PhantomData };
+        let mut this = Self { base: ConditionalSelectGen::<u32, f32>::new(p1, p2, p3, p4), _of: PhantomData };
         this.base.vptr = rt::table!(UINT32_CONDITIONAL_SELECT_GEN_F32_VTABLE);
         this
     }
@@ -837,8 +843,7 @@ impl UInt32ConditionalSelectGen<u32> {
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this =
-            Self { base: ConditionalSelectGen::<u32, u32>::new(p1, p2, p3, p4), _of: std::marker::PhantomData };
+        let mut this = Self { base: ConditionalSelectGen::<u32, u32>::new(p1, p2, p3, p4), _of: PhantomData };
         this.base.vptr = rt::table!(UINT32_CONDITIONAL_SELECT_GEN_U32_VTABLE);
         this
     }
@@ -857,8 +862,7 @@ impl UInt32ConditionalSelectGen<usize> {
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this =
-            Self { base: ConditionalSelectGen::<u32, usize>::new(p1, p2, p3, p4), _of: std::marker::PhantomData };
+        let mut this = Self { base: ConditionalSelectGen::<u32, usize>::new(p1, p2, p3, p4), _of: PhantomData };
         this.base.vptr = rt::table!(UINT32_CONDITIONAL_SELECT_GEN_USIZE_VTABLE);
         this
     }
@@ -872,12 +876,12 @@ impl UInt32ConditionalSelectGen<usize> {
 impl<ResultType: Copy> UInt32ConditionalSelectGen<ResultType> {
     #[inline]
     pub unsafe fn add_binop_use(this: *mut Self) -> OpIndex {
-        let m = ConditionalSelectGen::<u32, ResultType>::m(this as *mut ConditionalSelectGen<u32, ResultType>);
-        match ConditionalSelectGen::<u32, ResultType>::select_op(this as *const ConditionalSelectGen<u32, ResultType>) {
-            SelectOperator::Float32 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_add::<(), (), (), ()>(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Float32, f32>::from_op_index(ConditionalSelectGen::<u32, ResultType>::select(this as *const ConditionalSelectGen<u32, ResultType>)), ConstOrV::<Float32, f32>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint32_to_float32(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::<u32, ResultType>::bin_node(this as *const ConditionalSelectGen<u32, ResultType>))))).base,
-            SelectOperator::Float64 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_add::<(), (), (), ()>(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Float64, f64>::from_op_index(ConditionalSelectGen::<u32, ResultType>::select(this as *const ConditionalSelectGen<u32, ResultType>)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint32_to_float64(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::<u32, ResultType>::bin_node(this as *const ConditionalSelectGen<u32, ResultType>))))).base,
-            SelectOperator::Word32 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::<u32, ResultType>::select(this as *const ConditionalSelectGen<u32, ResultType>)), ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::<u32, ResultType>::bin_node(this as *const ConditionalSelectGen<u32, ResultType>))).base,
-            SelectOperator::Word64 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_add(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::<u32, ResultType>::select(this as *const ConditionalSelectGen<u32, ResultType>)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint32_to_uint64(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::<u32, ResultType>::bin_node(this as *const ConditionalSelectGen<u32, ResultType>))))).base,
+        let m = ConditionalSelectGen::m(this as *mut ConditionalSelectGen<u32, ResultType>);
+        match ConditionalSelectGen::select_op(this as *const ConditionalSelectGen<u32, ResultType>) {
+            SelectOperator::Float32 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_add::<(), (), (), (), (), ()>(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Float32, f32>::from_op_index(ConditionalSelectGen::select(this as *const ConditionalSelectGen<u32, ResultType>)), ConstOrV::<Float32, f32>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint32_to_float32(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::bin_node(this as *const ConditionalSelectGen<u32, ResultType>))))).base,
+            SelectOperator::Float64 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_add::<(), (), (), (), ()>(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Float64, f64>::from_op_index(ConditionalSelectGen::select(this as *const ConditionalSelectGen<u32, ResultType>)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint32_to_float64(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::bin_node(this as *const ConditionalSelectGen<u32, ResultType>))))).base,
+            SelectOperator::Word32 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::select(this as *const ConditionalSelectGen<u32, ResultType>)), ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::bin_node(this as *const ConditionalSelectGen<u32, ResultType>))).base,
+            SelectOperator::Word64 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_add(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::select(this as *const ConditionalSelectGen<u32, ResultType>)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint32_to_uint64(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::bin_node(this as *const ConditionalSelectGen<u32, ResultType>))))).base,
         }
     }
 }
@@ -887,39 +891,39 @@ impl<ResultType: Copy> UInt32ConditionalSelectGen<ResultType> {
 pub struct UInt32ConditionalSelectGenVtable<ResultType> {
     pub add_binop_use: unsafe fn(*mut UInt32ConditionalSelectGen<ResultType>) -> OpIndex,
     pub is32: unsafe fn(*const UInt32ConditionalSelectGen<ResultType>) -> bool,
-    pub _of: std::marker::PhantomData<ResultType>,
+    pub _of: PhantomData<ResultType>,
 }
 
 pub static UINT32_CONDITIONAL_SELECT_GEN_F64_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGenVtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UInt32ConditionalSelectGenVtable::<f64> {
             add_binop_use: UInt32ConditionalSelectGen::<f64>::add_binop_use_by_pointer,
             is32: UInt32ConditionalSelectGen::<f64>::is32,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static UINT32_CONDITIONAL_SELECT_GEN_F32_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGenVtable<f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UInt32ConditionalSelectGenVtable::<f32> {
             add_binop_use: UInt32ConditionalSelectGen::<f32>::add_binop_use_by_pointer,
             is32: UInt32ConditionalSelectGen::<f32>::is32,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static UINT32_CONDITIONAL_SELECT_GEN_U32_VTABLE: rt::Const<(rt::VTable<UInt32ConditionalSelectGenVtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UInt32ConditionalSelectGenVtable::<u32> {
             add_binop_use: UInt32ConditionalSelectGen::<u32>::add_binop_use_by_pointer,
             is32: UInt32ConditionalSelectGen::<u32>::is32,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -927,11 +931,11 @@ pub static UINT32_CONDITIONAL_SELECT_GEN_USIZE_VTABLE: rt::Const<(
     rt::VTable<UInt32ConditionalSelectGenVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: UInt32ConditionalSelectGenVtable::<usize> {
         add_binop_use: UInt32ConditionalSelectGen::<usize>::add_binop_use_by_pointer,
         is32: UInt32ConditionalSelectGen::<usize>::is32,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -942,16 +946,16 @@ impl<ResultType: Copy> AddBinopUse for UInt32ConditionalSelectGen<ResultType> {
     }
 }
 
-rt::forward!(UInt32ConditionalSelectGen<f64> as Is32: is32(this: *const Self) -> bool = UInt32ConditionalSelectGen::<f64>::is32);
-rt::forward!(UInt32ConditionalSelectGen<f32> as Is32: is32(this: *const Self) -> bool = UInt32ConditionalSelectGen::<f32>::is32);
-rt::forward!(UInt32ConditionalSelectGen<u32> as Is32: is32(this: *const Self) -> bool = UInt32ConditionalSelectGen::<u32>::is32);
-rt::forward!(UInt32ConditionalSelectGen<usize> as Is32: is32(this: *const Self) -> bool = UInt32ConditionalSelectGen::<usize>::is32);
+rt::forward!(UInt32ConditionalSelectGen<f64> as Is32: is32(this: *const Self) -> bool = Self::is32);
+rt::forward!(UInt32ConditionalSelectGen<f32> as Is32: is32(this: *const Self) -> bool = Self::is32);
+rt::forward!(UInt32ConditionalSelectGen<u32> as Is32: is32(this: *const Self) -> bool = Self::is32);
+rt::forward!(UInt32ConditionalSelectGen<usize> as Is32: is32(this: *const Self) -> bool = Self::is32);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UInt64ConditionalSelectGen<ResultType> {
     pub base: ConditionalSelectGen<usize, ResultType>,
-    pub _of: std::marker::PhantomData<ResultType>,
+    pub _of: PhantomData<ResultType>,
 }
 
 impl UInt64ConditionalSelectGen<f64> {
@@ -962,8 +966,7 @@ impl UInt64ConditionalSelectGen<f64> {
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this =
-            Self { base: ConditionalSelectGen::<usize, f64>::new(p1, p2, p3, p4), _of: std::marker::PhantomData };
+        let mut this = Self { base: ConditionalSelectGen::<usize, f64>::new(p1, p2, p3, p4), _of: PhantomData };
         this.base.vptr = rt::table!(UINT64_CONDITIONAL_SELECT_GEN_F64_VTABLE);
         this
     }
@@ -982,8 +985,7 @@ impl UInt64ConditionalSelectGen<f32> {
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this =
-            Self { base: ConditionalSelectGen::<usize, f32>::new(p1, p2, p3, p4), _of: std::marker::PhantomData };
+        let mut this = Self { base: ConditionalSelectGen::<usize, f32>::new(p1, p2, p3, p4), _of: PhantomData };
         this.base.vptr = rt::table!(UINT64_CONDITIONAL_SELECT_GEN_F32_VTABLE);
         this
     }
@@ -1002,8 +1004,7 @@ impl UInt64ConditionalSelectGen<u32> {
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this =
-            Self { base: ConditionalSelectGen::<usize, u32>::new(p1, p2, p3, p4), _of: std::marker::PhantomData };
+        let mut this = Self { base: ConditionalSelectGen::<usize, u32>::new(p1, p2, p3, p4), _of: PhantomData };
         this.base.vptr = rt::table!(UINT64_CONDITIONAL_SELECT_GEN_U32_VTABLE);
         this
     }
@@ -1022,8 +1023,7 @@ impl UInt64ConditionalSelectGen<usize> {
         p3: TurboshaftComparison,
         p4: TurboshaftBinop,
     ) -> Self {
-        let mut this =
-            Self { base: ConditionalSelectGen::<usize, usize>::new(p1, p2, p3, p4), _of: std::marker::PhantomData };
+        let mut this = Self { base: ConditionalSelectGen::<usize, usize>::new(p1, p2, p3, p4), _of: PhantomData };
         this.base.vptr = rt::table!(UINT64_CONDITIONAL_SELECT_GEN_USIZE_VTABLE);
         this
     }
@@ -1037,12 +1037,12 @@ impl UInt64ConditionalSelectGen<usize> {
 impl<ResultType: Copy> UInt64ConditionalSelectGen<ResultType> {
     #[inline]
     pub unsafe fn add_binop_use(this: *mut Self) -> OpIndex {
-        let m = ConditionalSelectGen::<usize, ResultType>::m(this as *mut ConditionalSelectGen<usize, ResultType>);
-        match ConditionalSelectGen::<usize, ResultType>::select_op(this as *const ConditionalSelectGen<usize, ResultType>) {
-            SelectOperator::Float32 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_add::<(), (), (), ()>(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Float32, f32>::from_op_index(ConditionalSelectGen::<usize, ResultType>::select(this as *const ConditionalSelectGen<usize, ResultType>)), ConstOrV::<Float32, f32>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint64_to_float32(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::<usize, ResultType>::bin_node(this as *const ConditionalSelectGen<usize, ResultType>))))).base,
-            SelectOperator::Float64 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_add::<(), (), (), ()>(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Float64, f64>::from_op_index(ConditionalSelectGen::<usize, ResultType>::select(this as *const ConditionalSelectGen<usize, ResultType>)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint64_to_float64(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::<usize, ResultType>::bin_node(this as *const ConditionalSelectGen<usize, ResultType>))))).base,
-            SelectOperator::Word32 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::<usize, ResultType>::select(this as *const ConditionalSelectGen<usize, ResultType>)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::truncate_word64_to_word32(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::<usize, ResultType>::bin_node(this as *const ConditionalSelectGen<usize, ResultType>))))).base,
-            SelectOperator::Word64 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_add(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::<usize, ResultType>::select(this as *const ConditionalSelectGen<usize, ResultType>)), ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::<usize, ResultType>::bin_node(this as *const ConditionalSelectGen<usize, ResultType>))).base,
+        let m = ConditionalSelectGen::m(this as *mut ConditionalSelectGen<usize, ResultType>);
+        match ConditionalSelectGen::select_op(this as *const ConditionalSelectGen<usize, ResultType>) {
+            SelectOperator::Float32 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_add::<(), (), (), (), (), ()>(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Float32, f32>::from_op_index(ConditionalSelectGen::select(this as *const ConditionalSelectGen<usize, ResultType>)), ConstOrV::<Float32, f32>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint64_to_float32(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::bin_node(this as *const ConditionalSelectGen<usize, ResultType>))))).base,
+            SelectOperator::Float64 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_add::<(), (), (), (), ()>(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Float64, f64>::from_op_index(ConditionalSelectGen::select(this as *const ConditionalSelectGen<usize, ResultType>)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::change_uint64_to_float64(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::bin_node(this as *const ConditionalSelectGen<usize, ResultType>))))).base,
+            SelectOperator::Word32 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word32, u32>::from_op_index(ConditionalSelectGen::select(this as *const ConditionalSelectGen<usize, ResultType>)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::truncate_word64_to_word32(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::bin_node(this as *const ConditionalSelectGen<usize, ResultType>))))).base,
+            SelectOperator::Word64 => AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_add(&raw mut (*m).base.base_assembler.base_reducer_stack as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer, ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::select(this as *const ConditionalSelectGen<usize, ResultType>)), ConstOrV::<Word64, usize>::from_op_index(ConditionalSelectGen::bin_node(this as *const ConditionalSelectGen<usize, ResultType>))).base,
         }
     }
 }
@@ -1052,39 +1052,39 @@ impl<ResultType: Copy> UInt64ConditionalSelectGen<ResultType> {
 pub struct UInt64ConditionalSelectGenVtable<ResultType> {
     pub add_binop_use: unsafe fn(*mut UInt64ConditionalSelectGen<ResultType>) -> OpIndex,
     pub is32: unsafe fn(*const UInt64ConditionalSelectGen<ResultType>) -> bool,
-    pub _of: std::marker::PhantomData<ResultType>,
+    pub _of: PhantomData<ResultType>,
 }
 
 pub static UINT64_CONDITIONAL_SELECT_GEN_F64_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGenVtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UInt64ConditionalSelectGenVtable::<f64> {
             add_binop_use: UInt64ConditionalSelectGen::<f64>::add_binop_use_by_pointer,
             is32: UInt64ConditionalSelectGen::<f64>::is32,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static UINT64_CONDITIONAL_SELECT_GEN_F32_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGenVtable<f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UInt64ConditionalSelectGenVtable::<f32> {
             add_binop_use: UInt64ConditionalSelectGen::<f32>::add_binop_use_by_pointer,
             is32: UInt64ConditionalSelectGen::<f32>::is32,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static UINT64_CONDITIONAL_SELECT_GEN_U32_VTABLE: rt::Const<(rt::VTable<UInt64ConditionalSelectGenVtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UInt64ConditionalSelectGenVtable::<u32> {
             add_binop_use: UInt64ConditionalSelectGen::<u32>::add_binop_use_by_pointer,
             is32: UInt64ConditionalSelectGen::<u32>::is32,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1092,11 +1092,11 @@ pub static UINT64_CONDITIONAL_SELECT_GEN_USIZE_VTABLE: rt::Const<(
     rt::VTable<UInt64ConditionalSelectGenVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: UInt64ConditionalSelectGenVtable::<usize> {
         add_binop_use: UInt64ConditionalSelectGen::<usize>::add_binop_use_by_pointer,
         is32: UInt64ConditionalSelectGen::<usize>::is32,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1107,10 +1107,10 @@ impl<ResultType: Copy> AddBinopUse for UInt64ConditionalSelectGen<ResultType> {
     }
 }
 
-rt::forward!(UInt64ConditionalSelectGen<f64> as Is32: is32(this: *const Self) -> bool = UInt64ConditionalSelectGen::<f64>::is32);
-rt::forward!(UInt64ConditionalSelectGen<f32> as Is32: is32(this: *const Self) -> bool = UInt64ConditionalSelectGen::<f32>::is32);
-rt::forward!(UInt64ConditionalSelectGen<u32> as Is32: is32(this: *const Self) -> bool = UInt64ConditionalSelectGen::<u32>::is32);
-rt::forward!(UInt64ConditionalSelectGen<usize> as Is32: is32(this: *const Self) -> bool = UInt64ConditionalSelectGen::<usize>::is32);
+rt::forward!(UInt64ConditionalSelectGen<f64> as Is32: is32(this: *const Self) -> bool = Self::is32);
+rt::forward!(UInt64ConditionalSelectGen<f32> as Is32: is32(this: *const Self) -> bool = Self::is32);
+rt::forward!(UInt64ConditionalSelectGen<u32> as Is32: is32(this: *const Self) -> bool = Self::is32);
+rt::forward!(UInt64ConditionalSelectGen<usize> as Is32: is32(this: *const Self) -> bool = Self::is32);
 
 pub static INT32_CMP_OPCODES: rt::Const<[TurboshaftComparison; 5]> = rt::Const::new([
     TurboshaftComparison::Word32Equal,
@@ -1154,11 +1154,11 @@ impl TurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest {
                         )
                     );
                     let mut gen_ = UInt32ConditionalSelectGen::<u32>::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester::<u32>::parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester::<u32>::parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester::<u32>::parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester::<u32>::parameter(m, 3);
-                    ConditionalSelectGen::<u32, u32>::build_graph::<UInt32ConditionalSelectGen<u32>>(
+                    let lhs = BufferedRawMachineAssemblerTester::parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::parameter(m, 3);
+                    ConditionalSelectGen::build_graph::<UInt32ConditionalSelectGen<u32>>(
                         &raw mut gen_.base,
                         SelectOperator::Word32,
                         lhs,
@@ -1171,7 +1171,7 @@ impl TurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest {
                         let range_2 = ValueHelper::uint32_vector();
                         for b in rt::values(range_2.begin(), range_2.end()) {
                             let expected = ConditionalSelectGen::<u32, u32>::expected(&raw mut gen_.base, a, b, 2, 1);
-                            let actual = BufferedRawMachineAssemblerTester::<u32>::call::<u32>(m, a, b, 2, 1);
+                            let actual = BufferedRawMachineAssemblerTester::<u32>::call(m, a, b, 2, 1);
                             check_eq_2!(expected, actual, c"expected == actual");
                         }
                     }
@@ -1185,7 +1185,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32SelectCombineInt32CompareZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 270)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 270), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 270), UniquePtrTurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest>, UniquePtrTurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest>::new_turboshaft_select_combine_test_word32_select_combine_int32_compare_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32SelectCombineInt32CompareZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 270)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 270), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 270), UniquePtrTurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest>::new_turboshaft_select_combine_test_word32_select_combine_int32_compare_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1218,7 +1218,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_WORD32_SELECT_COMBINE_INT32_COMPARE_ZE
     rt::VTable<TurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTestVtable {
         destroy: TurboshaftSelectCombineTestWord32SelectCombineInt32CompareZeroTest::destroy,
         delete: |p0| unsafe {
@@ -1257,11 +1257,11 @@ impl TurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest {
                         )
                     );
                     let mut gen_ = UInt32ConditionalSelectGen::<usize>::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester::<usize>::parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester::<usize>::parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester::<usize>::parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester::<usize>::parameter(m, 3);
-                    ConditionalSelectGen::<u32, usize>::build_graph::<UInt32ConditionalSelectGen<usize>>(
+                    let lhs = BufferedRawMachineAssemblerTester::parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::parameter(m, 3);
+                    ConditionalSelectGen::build_graph::<UInt32ConditionalSelectGen<usize>>(
                         &raw mut gen_.base,
                         SelectOperator::Word64,
                         lhs,
@@ -1276,7 +1276,7 @@ impl TurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest {
                             let c: usize = 2;
                             let d: usize = 1;
                             let expected = ConditionalSelectGen::<u32, usize>::expected(&raw mut gen_.base, a, b, c, d);
-                            let actual = BufferedRawMachineAssemblerTester::<usize>::call::<u32>(m, a, b, c, d);
+                            let actual = BufferedRawMachineAssemblerTester::<usize>::call(m, a, b, c, d);
                             check_eq_3!(expected, actual, c"expected == actual");
                         }
                     }
@@ -1292,7 +1292,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_WORD64_SELECT_COMBINE_INT32_COMPARE_ZE
 
 pub unsafe fn start_turboshaft_select_combine_test_word64_select_combine_int32_compare_zero_test_test_info() {
     *TURBOSHAFT_SELECT_COMBINE_TEST_WORD64_SELECT_COMBINE_INT32_COMPARE_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64SelectCombineInt32CompareZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 300)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 300), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 300), UniquePtrTurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest>, UniquePtrTurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest>::new_turboshaft_select_combine_test_word64_select_combine_int32_compare_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64SelectCombineInt32CompareZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 300)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 300), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 300), UniquePtrTurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest>::new_turboshaft_select_combine_test_word64_select_combine_int32_compare_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1325,7 +1325,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_WORD64_SELECT_COMBINE_INT32_COMPARE_ZE
     rt::VTable<TurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTestVtable {
         destroy: TurboshaftSelectCombineTestWord64SelectCombineInt32CompareZeroTest::destroy,
         delete: |p0| unsafe {
@@ -1364,11 +1364,11 @@ impl TurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest {
                         )
                     );
                     let mut gen_ = UInt32ConditionalSelectGen::<f32>::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester::<f32>::parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester::<f32>::parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester::<f32>::parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester::<f32>::parameter(m, 3);
-                    ConditionalSelectGen::<u32, f32>::build_graph::<UInt32ConditionalSelectGen<f32>>(
+                    let lhs = BufferedRawMachineAssemblerTester::parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::parameter(m, 3);
+                    ConditionalSelectGen::build_graph::<UInt32ConditionalSelectGen<f32>>(
                         &raw mut gen_.base,
                         SelectOperator::Float32,
                         lhs,
@@ -1382,7 +1382,7 @@ impl TurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest {
                         for b in rt::values(range_2.begin(), range_2.end()) {
                             let expected =
                                 ConditionalSelectGen::<u32, f32>::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
-                            let actual = BufferedRawMachineAssemblerTester::<f32>::call::<u32>(m, a, b, 2.0, 1.0);
+                            let actual = BufferedRawMachineAssemblerTester::<f32>::call(m, a, b, 2.0, 1.0);
                             check_float_eq!(expected, actual, c"FloatWrapper(expected) == FloatWrapper(actual)");
                         }
                     }
@@ -1398,7 +1398,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT32_SELECT_COMBINE_INT32_COMPARE_Z
 
 pub unsafe fn start_turboshaft_select_combine_test_float32_select_combine_int32_compare_zero_test_test_info() {
     *TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT32_SELECT_COMBINE_INT32_COMPARE_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32SelectCombineInt32CompareZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 332)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 332), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 332), UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest>, UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest>::new_turboshaft_select_combine_test_float32_select_combine_int32_compare_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32SelectCombineInt32CompareZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 332)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 332), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 332), UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest>::new_turboshaft_select_combine_test_float32_select_combine_int32_compare_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1431,7 +1431,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT32_SELECT_COMBINE_INT32_COMPARE_Z
     rt::VTable<TurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTestVtable {
         destroy: TurboshaftSelectCombineTestFloat32SelectCombineInt32CompareZeroTest::destroy,
         delete: |p0| unsafe {
@@ -1470,11 +1470,11 @@ impl TurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest {
                         )
                     );
                     let mut gen_ = UInt32ConditionalSelectGen::<f64>::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester::<f64>::parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester::<f64>::parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester::<f64>::parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester::<f64>::parameter(m, 3);
-                    ConditionalSelectGen::<u32, f64>::build_graph::<UInt32ConditionalSelectGen<f64>>(
+                    let lhs = BufferedRawMachineAssemblerTester::parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::parameter(m, 3);
+                    ConditionalSelectGen::build_graph::<UInt32ConditionalSelectGen<f64>>(
                         &raw mut gen_.base,
                         SelectOperator::Float64,
                         lhs,
@@ -1488,7 +1488,7 @@ impl TurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest {
                         for b in rt::values(range_2.begin(), range_2.end()) {
                             let expected =
                                 ConditionalSelectGen::<u32, f64>::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
-                            let actual = BufferedRawMachineAssemblerTester::<f64>::call::<u32>(m, a, b, 2.0, 1.0);
+                            let actual = BufferedRawMachineAssemblerTester::<f64>::call(m, a, b, 2.0, 1.0);
                             check_double_eq!(expected, actual, c"DoubleWrapper(expected) == DoubleWrapper(actual)");
                         }
                     }
@@ -1504,7 +1504,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT64_SELECT_COMBINE_INT32_COMPARE_Z
 
 pub unsafe fn start_turboshaft_select_combine_test_float64_select_combine_int32_compare_zero_test_test_info() {
     *TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT64_SELECT_COMBINE_INT32_COMPARE_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64SelectCombineInt32CompareZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 362)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 362), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 362), UniquePtrTurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest>, UniquePtrTurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest>::new_turboshaft_select_combine_test_float64_select_combine_int32_compare_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64SelectCombineInt32CompareZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 362)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 362), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 362), UniquePtrTurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest>::new_turboshaft_select_combine_test_float64_select_combine_int32_compare_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1537,7 +1537,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT64_SELECT_COMBINE_INT32_COMPARE_Z
     rt::VTable<TurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTestVtable {
         destroy: TurboshaftSelectCombineTestFloat64SelectCombineInt32CompareZeroTest::destroy,
         delete: |p0| unsafe {
@@ -1593,11 +1593,11 @@ impl TurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest {
                         )
                     );
                     let mut gen_ = UInt64ConditionalSelectGen::<u32>::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester::<u32>::parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester::<u32>::parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester::<u32>::parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester::<u32>::parameter(m, 3);
-                    ConditionalSelectGen::<usize, u32>::build_graph::<UInt64ConditionalSelectGen<u32>>(
+                    let lhs = BufferedRawMachineAssemblerTester::parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::parameter(m, 3);
+                    ConditionalSelectGen::build_graph::<UInt64ConditionalSelectGen<u32>>(
                         &raw mut gen_.base,
                         SelectOperator::Word32,
                         lhs,
@@ -1610,7 +1610,7 @@ impl TurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest {
                         let range_2 = ValueHelper::uint64_vector();
                         for b in rt::values(range_2.begin(), range_2.end()) {
                             let expected = ConditionalSelectGen::<usize, u32>::expected(&raw mut gen_.base, a, b, 2, 1);
-                            let actual = BufferedRawMachineAssemblerTester::<u32>::call::<usize>(m, a, b, 2, 1);
+                            let actual = BufferedRawMachineAssemblerTester::<u32>::call(m, a, b, 2, 1);
                             check_eq_2!(expected, actual, c"expected == actual");
                         }
                     }
@@ -1626,7 +1626,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_WORD32_SELECT_COMBINE_INT64_COMPARE_ZE
 
 pub unsafe fn start_turboshaft_select_combine_test_word32_select_combine_int64_compare_zero_test_test_info() {
     *TURBOSHAFT_SELECT_COMBINE_TEST_WORD32_SELECT_COMBINE_INT64_COMPARE_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32SelectCombineInt64CompareZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 403)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 403), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 403), UniquePtrTurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest>, UniquePtrTurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest>::new_turboshaft_select_combine_test_word32_select_combine_int64_compare_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32SelectCombineInt64CompareZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 403)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 403), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 403), UniquePtrTurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest>::new_turboshaft_select_combine_test_word32_select_combine_int64_compare_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1659,7 +1659,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_WORD32_SELECT_COMBINE_INT64_COMPARE_ZE
     rt::VTable<TurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTestVtable {
         destroy: TurboshaftSelectCombineTestWord32SelectCombineInt64CompareZeroTest::destroy,
         delete: |p0| unsafe {
@@ -1698,11 +1698,11 @@ impl TurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest {
                         )
                     );
                     let mut gen_ = UInt64ConditionalSelectGen::<usize>::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester::<usize>::parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester::<usize>::parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester::<usize>::parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester::<usize>::parameter(m, 3);
-                    ConditionalSelectGen::<usize, usize>::build_graph::<UInt64ConditionalSelectGen<usize>>(
+                    let lhs = BufferedRawMachineAssemblerTester::parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::parameter(m, 3);
+                    ConditionalSelectGen::build_graph::<UInt64ConditionalSelectGen<usize>>(
                         &raw mut gen_.base,
                         SelectOperator::Word64,
                         lhs,
@@ -1718,7 +1718,7 @@ impl TurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest {
                             let d: usize = 1;
                             let expected =
                                 ConditionalSelectGen::<usize, usize>::expected(&raw mut gen_.base, a, b, c, d);
-                            let actual = BufferedRawMachineAssemblerTester::<usize>::call::<usize>(m, a, b, c, d);
+                            let actual = BufferedRawMachineAssemblerTester::<usize>::call(m, a, b, c, d);
                             check_eq_3!(expected, actual, c"expected == actual");
                         }
                     }
@@ -1734,7 +1734,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_WORD64_SELECT_COMBINE_INT64_COMPARE_ZE
 
 pub unsafe fn start_turboshaft_select_combine_test_word64_select_combine_int64_compare_zero_test_test_info() {
     *TURBOSHAFT_SELECT_COMBINE_TEST_WORD64_SELECT_COMBINE_INT64_COMPARE_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64SelectCombineInt64CompareZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 433), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 433), UniquePtrTurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest>, UniquePtrTurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest>::new_turboshaft_select_combine_test_word64_select_combine_int64_compare_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64SelectCombineInt64CompareZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 433), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 433), UniquePtrTurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest>::new_turboshaft_select_combine_test_word64_select_combine_int64_compare_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1767,7 +1767,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_WORD64_SELECT_COMBINE_INT64_COMPARE_ZE
     rt::VTable<TurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTestVtable {
         destroy: TurboshaftSelectCombineTestWord64SelectCombineInt64CompareZeroTest::destroy,
         delete: |p0| unsafe {
@@ -1806,11 +1806,11 @@ impl TurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest {
                         )
                     );
                     let mut gen_ = UInt64ConditionalSelectGen::<f32>::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester::<f32>::parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester::<f32>::parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester::<f32>::parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester::<f32>::parameter(m, 3);
-                    ConditionalSelectGen::<usize, f32>::build_graph::<UInt64ConditionalSelectGen<f32>>(
+                    let lhs = BufferedRawMachineAssemblerTester::parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::parameter(m, 3);
+                    ConditionalSelectGen::build_graph::<UInt64ConditionalSelectGen<f32>>(
                         &raw mut gen_.base,
                         SelectOperator::Float32,
                         lhs,
@@ -1824,7 +1824,7 @@ impl TurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest {
                         for b in rt::values(range_2.begin(), range_2.end()) {
                             let expected =
                                 ConditionalSelectGen::<usize, f32>::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
-                            let actual = BufferedRawMachineAssemblerTester::<f32>::call::<usize>(m, a, b, 2.0, 1.0);
+                            let actual = BufferedRawMachineAssemblerTester::<f32>::call(m, a, b, 2.0, 1.0);
                             check_float_eq!(expected, actual, c"FloatWrapper(expected) == FloatWrapper(actual)");
                         }
                     }
@@ -1840,7 +1840,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT32_SELECT_COMBINE_INT64_COMPARE_Z
 
 pub unsafe fn start_turboshaft_select_combine_test_float32_select_combine_int64_compare_zero_test_test_info() {
     *TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT32_SELECT_COMBINE_INT64_COMPARE_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32SelectCombineInt64CompareZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 465)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 465), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 465), UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest>, UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest>::new_turboshaft_select_combine_test_float32_select_combine_int64_compare_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32SelectCombineInt64CompareZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 465)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 465), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 465), UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest>::new_turboshaft_select_combine_test_float32_select_combine_int64_compare_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1873,7 +1873,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT32_SELECT_COMBINE_INT64_COMPARE_Z
     rt::VTable<TurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTestVtable {
         destroy: TurboshaftSelectCombineTestFloat32SelectCombineInt64CompareZeroTest::destroy,
         delete: |p0| unsafe {
@@ -1912,11 +1912,11 @@ impl TurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest {
                         )
                     );
                     let mut gen_ = UInt64ConditionalSelectGen::<f64>::new(m, config, cmp, bin);
-                    let lhs = BufferedRawMachineAssemblerTester::<f64>::parameter(m, 0);
-                    let rhs = BufferedRawMachineAssemblerTester::<f64>::parameter(m, 1);
-                    let tval = BufferedRawMachineAssemblerTester::<f64>::parameter(m, 2);
-                    let fval = BufferedRawMachineAssemblerTester::<f64>::parameter(m, 3);
-                    ConditionalSelectGen::<usize, f64>::build_graph::<UInt64ConditionalSelectGen<f64>>(
+                    let lhs = BufferedRawMachineAssemblerTester::parameter(m, 0);
+                    let rhs = BufferedRawMachineAssemblerTester::parameter(m, 1);
+                    let tval = BufferedRawMachineAssemblerTester::parameter(m, 2);
+                    let fval = BufferedRawMachineAssemblerTester::parameter(m, 3);
+                    ConditionalSelectGen::build_graph::<UInt64ConditionalSelectGen<f64>>(
                         &raw mut gen_.base,
                         SelectOperator::Float64,
                         lhs,
@@ -1930,7 +1930,7 @@ impl TurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest {
                         for b in rt::values(range_2.begin(), range_2.end()) {
                             let expected =
                                 ConditionalSelectGen::<usize, f64>::expected(&raw mut gen_.base, a, b, 2.0, 1.0);
-                            let actual = BufferedRawMachineAssemblerTester::<f64>::call::<usize>(m, a, b, 2.0, 1.0);
+                            let actual = BufferedRawMachineAssemblerTester::<f64>::call(m, a, b, 2.0, 1.0);
                             check_double_eq!(expected, actual, c"DoubleWrapper(expected) == DoubleWrapper(actual)");
                         }
                     }
@@ -1946,7 +1946,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT64_SELECT_COMBINE_INT64_COMPARE_Z
 
 pub unsafe fn start_turboshaft_select_combine_test_float64_select_combine_int64_compare_zero_test_test_info() {
     *TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT64_SELECT_COMBINE_INT64_COMPARE_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64SelectCombineInt64CompareZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 495)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 495), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 495), UniquePtrTurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest>, UniquePtrTurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest>::new_turboshaft_select_combine_test_float64_select_combine_int64_compare_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64SelectCombineInt64CompareZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 495)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 495), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-select-combine-unittest.cc".as_ptr(), 495), UniquePtrTurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest>(TestFactoryImpl::<TurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest>::new_turboshaft_select_combine_test_float64_select_combine_int64_compare_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1979,7 +1979,7 @@ pub static TURBOSHAFT_SELECT_COMBINE_TEST_FLOAT64_SELECT_COMBINE_INT64_COMPARE_Z
     rt::VTable<TurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTestVtable {
         destroy: TurboshaftSelectCombineTestFloat64SelectCombineInt64CompareZeroTest::destroy,
         delete: |p0| unsafe {

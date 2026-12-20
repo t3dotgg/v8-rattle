@@ -23,6 +23,6 @@ impl Runtime {
         if !entry.is_null() {
             return (*entry).value as *const RuntimeFunction;
         }
-        std::ptr::null::<RuntimeFunction>()
+        ptr::null()
     }
 }

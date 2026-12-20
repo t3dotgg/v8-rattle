@@ -54,10 +54,8 @@ impl GCCallbacks {
         data: *mut rt::c_void,
     ) {
         let it = Self::find_callback(this, callback, data);
-        *it.deref() = *vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::back_mut(
-            &raw mut (*this).callbacks,
-        );
-        vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::pop_back(&raw mut (*this).callbacks);
+        *it.deref() = *vector::back_mut(&raw mut (*this).callbacks);
+        vector::pop_back(&raw mut (*this).callbacks);
     }
 
     #[inline]
@@ -66,11 +64,9 @@ impl GCCallbacks {
         callback: Option<unsafe extern "C" fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
         data: *mut rt::c_void,
     ) -> __wrap_iter<*mut GCCallbacksCallbackData> {
-        find_if_callback_data(
-            vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::begin_mut(
-                &raw mut (*this).callbacks,
-            ),
-            vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::end_mut(&raw mut (*this).callbacks),
+        find_if_wrap_iter(
+            vector::begin_mut(&raw mut (*this).callbacks),
+            vector::end_mut(&raw mut (*this).callbacks),
             move |callback_data: *mut GCCallbacksCallbackData| {
                 rt::fn_address((*callback_data).callback) == rt::fn_address(callback)
                     && (*callback_data).user_data == data
@@ -121,15 +117,8 @@ impl GCCallbacksInSafepoint {
         data: *mut rt::c_void,
     ) {
         let it = Self::find_callback(this, callback, data);
-        GCCallbacksInSafepointCallbackData::assign(
-            it.deref(),
-            vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::back_mut(
-                &raw mut (*this).callbacks,
-            ),
-        );
-        vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::pop_back(
-            &raw mut (*this).callbacks,
-        );
+        GCCallbacksInSafepointCallbackData::assign(it.deref(), vector::back_mut(&raw mut (*this).callbacks));
+        vector::pop_back(&raw mut (*this).callbacks);
     }
 }
 
@@ -140,13 +129,9 @@ impl GCCallbacksInSafepoint {
         callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
         data: *mut rt::c_void,
     ) -> __wrap_iter<*mut GCCallbacksInSafepointCallbackData> {
-        find_if_callback_data_2(
-            vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::begin_mut(
-                &raw mut (*this).callbacks,
-            ),
-            vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::end_mut(
-                &raw mut (*this).callbacks,
-            ),
+        find_if_wrap_iter(
+            vector::begin_mut(&raw mut (*this).callbacks),
+            vector::end_mut(&raw mut (*this).callbacks),
             move |callback_data: *mut GCCallbacksInSafepointCallbackData| {
                 rt::fn_address((*callback_data).callback) == rt::fn_address(callback)
                     && (*callback_data).user_data == data

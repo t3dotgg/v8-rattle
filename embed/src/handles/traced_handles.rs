@@ -17,7 +17,7 @@ impl ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
             let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<ClearWeaknessProcessor>::heap(
+                Heap::tracer(ParallelWeakHandlesProcessor::heap(
                     (*this).derived as *const ParallelWeakHandlesProcessor<ClearWeaknessProcessor>,
                 )),
                 ClearWeaknessProcessor::MAIN_THREAD_SCOPE,
@@ -27,7 +27,7 @@ impl ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
             Self::run_impl_is_main_thread(this, delegate);
         } else {
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<ClearWeaknessProcessor>::heap(
+                Heap::tracer(ParallelWeakHandlesProcessor::heap(
                     (*this).derived as *const ParallelWeakHandlesProcessor<ClearWeaknessProcessor>,
                 )),
                 ClearWeaknessProcessor::BACKGROUND_THREAD_SCOPE,
@@ -43,19 +43,17 @@ impl ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
         // Set the isolate to the heap isolate which is being processed. The
         // handle processor may call the isolate sandbox-checks.
         let _set_current_isolate =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::<
-                ClearWeaknessProcessor,
-            >::heap(
+            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::heap(
                 (*this).derived as *const ParallelWeakHandlesProcessor<ClearWeaknessProcessor>,
             ))));
         // The following logic parallelizes the handling of the doubly-linked
         // list. We basically race through the list from begin() with acquiring
         // exclusive access by incrementing a single counter.
-        let mut it = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(
+        let mut it = DoublyThreadedList::begin(
             (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>)).young_blocks,
         );
         let mut current: usize = 0;
-        let mut index = AtomicBaseTrue::<usize>::fetch_add(
+        let mut index = AtomicBaseTrue::fetch_add(
             &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>))
                 .processed_young_blocks
                 .base,
@@ -65,16 +63,16 @@ impl ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
         while index < (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>)).num_young_blocks
         {
             while current < index {
-                DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::post_inc(&raw mut it, 0);
+                DoublyThreadedListIterator::post_inc(&raw mut it, 0);
                 current += 1;
             }
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut it);
+            let block = DoublyThreadedListIterator::deref(&raw mut it);
             ClearWeaknessProcessor::process_block_no_is_main_thread((*this).derived, block);
             // TracedNodeBlock is the minimum granularity of processing.
             if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
                 return;
             }
-            index = AtomicBaseTrue::<usize>::fetch_add(
+            index = AtomicBaseTrue::fetch_add(
                 &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>))
                     .processed_young_blocks
                     .base,
@@ -89,19 +87,17 @@ impl ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
         // Set the isolate to the heap isolate which is being processed. The
         // handle processor may call the isolate sandbox-checks.
         let _set_current_isolate =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::<
-                ClearWeaknessProcessor,
-            >::heap(
+            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::heap(
                 (*this).derived as *const ParallelWeakHandlesProcessor<ClearWeaknessProcessor>,
             ))));
         // The following logic parallelizes the handling of the doubly-linked
         // list. We basically race through the list from begin() with acquiring
         // exclusive access by incrementing a single counter.
-        let mut it = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(
+        let mut it = DoublyThreadedList::begin(
             (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>)).young_blocks,
         );
         let mut current: usize = 0;
-        let mut index = AtomicBaseTrue::<usize>::fetch_add(
+        let mut index = AtomicBaseTrue::fetch_add(
             &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>))
                 .processed_young_blocks
                 .base,
@@ -111,16 +107,16 @@ impl ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
         while index < (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>)).num_young_blocks
         {
             while current < index {
-                DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::post_inc(&raw mut it, 0);
+                DoublyThreadedListIterator::post_inc(&raw mut it, 0);
                 current += 1;
             }
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut it);
+            let block = DoublyThreadedListIterator::deref(&raw mut it);
             ClearWeaknessProcessor::process_block_is_main_thread((*this).derived, block);
             // TracedNodeBlock is the minimum granularity of processing.
             if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
                 return;
             }
-            index = AtomicBaseTrue::<usize>::fetch_add(
+            index = AtomicBaseTrue::fetch_add(
                 &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>))
                     .processed_young_blocks
                     .base,
@@ -136,7 +132,7 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
             let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<ComputeWeaknessProcessor>::heap(
+                Heap::tracer(ParallelWeakHandlesProcessor::heap(
                     (*this).derived as *const ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>,
                 )),
                 ComputeWeaknessProcessor::MAIN_THREAD_SCOPE,
@@ -146,7 +142,7 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
             Self::run_impl_is_main_thread(this, delegate);
         } else {
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<ComputeWeaknessProcessor>::heap(
+                Heap::tracer(ParallelWeakHandlesProcessor::heap(
                     (*this).derived as *const ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>,
                 )),
                 ComputeWeaknessProcessor::BACKGROUND_THREAD_SCOPE,
@@ -162,19 +158,17 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
         // Set the isolate to the heap isolate which is being processed. The
         // handle processor may call the isolate sandbox-checks.
         let _set_current_isolate =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::<
-                ComputeWeaknessProcessor,
-            >::heap(
+            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::heap(
                 (*this).derived as *const ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>,
             ))));
         // The following logic parallelizes the handling of the doubly-linked
         // list. We basically race through the list from begin() with acquiring
         // exclusive access by incrementing a single counter.
-        let mut it = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(
+        let mut it = DoublyThreadedList::begin(
             (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>)).young_blocks,
         );
         let mut current: usize = 0;
-        let mut index = AtomicBaseTrue::<usize>::fetch_add(
+        let mut index = AtomicBaseTrue::fetch_add(
             &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>))
                 .processed_young_blocks
                 .base,
@@ -185,16 +179,16 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
             < (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>)).num_young_blocks
         {
             while current < index {
-                DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::post_inc(&raw mut it, 0);
+                DoublyThreadedListIterator::post_inc(&raw mut it, 0);
                 current += 1;
             }
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut it);
+            let block = DoublyThreadedListIterator::deref(&raw mut it);
             ComputeWeaknessProcessor::process_block((*this).derived, block);
             // TracedNodeBlock is the minimum granularity of processing.
             if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
                 return;
             }
-            index = AtomicBaseTrue::<usize>::fetch_add(
+            index = AtomicBaseTrue::fetch_add(
                 &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>))
                     .processed_young_blocks
                     .base,
@@ -209,19 +203,17 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
         // Set the isolate to the heap isolate which is being processed. The
         // handle processor may call the isolate sandbox-checks.
         let _set_current_isolate =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::<
-                ComputeWeaknessProcessor,
-            >::heap(
+            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(ParallelWeakHandlesProcessor::heap(
                 (*this).derived as *const ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>,
             ))));
         // The following logic parallelizes the handling of the doubly-linked
         // list. We basically race through the list from begin() with acquiring
         // exclusive access by incrementing a single counter.
-        let mut it = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::begin(
+        let mut it = DoublyThreadedList::begin(
             (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>)).young_blocks,
         );
         let mut current: usize = 0;
-        let mut index = AtomicBaseTrue::<usize>::fetch_add(
+        let mut index = AtomicBaseTrue::fetch_add(
             &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>))
                 .processed_young_blocks
                 .base,
@@ -232,16 +224,16 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
             < (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>)).num_young_blocks
         {
             while current < index {
-                DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::post_inc(&raw mut it, 0);
+                DoublyThreadedListIterator::post_inc(&raw mut it, 0);
                 current += 1;
             }
-            let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut it);
+            let block = DoublyThreadedListIterator::deref(&raw mut it);
             ComputeWeaknessProcessor::process_block((*this).derived, block);
             // TracedNodeBlock is the minimum granularity of processing.
             if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
                 return;
             }
-            index = AtomicBaseTrue::<usize>::fetch_add(
+            index = AtomicBaseTrue::fetch_add(
                 &raw mut (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>))
                     .processed_young_blocks
                     .base,
@@ -250,11 +242,6 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
             );
         }
     }
-}
-
-impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
 }
 
 #[repr(C)]
@@ -290,14 +277,14 @@ unsafe extern "C" fn parallel_weak_handles_processor_job_clear_weakness_processo
     p0: *const ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor>,
     p1: usize,
 ) -> usize {
-    ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::get_max_concurrency(p0, p1)
+    ParallelWeakHandlesProcessorJob::get_max_concurrency(p0, p1)
 }
 
 pub static PARALLEL_WEAK_HANDLES_PROCESSOR_JOB_CLEAR_WEAKNESS_PROCESSOR_VTABLE: rt::Const<(
     rt::VTable<ParallelWeakHandlesProcessorJobVtable<ClearWeaknessProcessor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ParallelWeakHandlesProcessorJobVtable::<ClearWeaknessProcessor> {
         destroy: parallel_weak_handles_processor_job_clear_weakness_processor_vtable_destroy,
         delete: parallel_weak_handles_processor_job_clear_weakness_processor_vtable_delete,
@@ -330,14 +317,14 @@ unsafe extern "C" fn parallel_weak_handles_processor_job_compute_weakness_proces
     p0: *const ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor>,
     p1: usize,
 ) -> usize {
-    ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::get_max_concurrency(p0, p1)
+    ParallelWeakHandlesProcessorJob::get_max_concurrency(p0, p1)
 }
 
 pub static PARALLEL_WEAK_HANDLES_PROCESSOR_JOB_COMPUTE_WEAKNESS_PROCESSOR_VTABLE: rt::Const<(
     rt::VTable<ParallelWeakHandlesProcessorJobVtable<ComputeWeaknessProcessor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ParallelWeakHandlesProcessorJobVtable::<ComputeWeaknessProcessor> {
         destroy: parallel_weak_handles_processor_job_compute_weakness_processor_vtable_destroy,
         delete: parallel_weak_handles_processor_job_compute_weakness_processor_vtable_delete,
@@ -356,13 +343,10 @@ impl ParallelWeakHandlesProcessor<ClearWeaknessProcessor> {
                 V8::get_current_platform(),
                 TaskPriority::UserBlocking,
                 unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                    UniquePtrParallelWeakHandlesProcessorJob,
                     ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor>,
+                    UniquePtrParallelWeakHandlesProcessorJob,
                 >({
-                    *t.p() = make_unique::<
-                        ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor>,
-                        UniquePtrParallelWeakHandlesProcessorJob,
-                    >(ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::new(
+                    *t.p() = make_unique(ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::new(
                         this as *mut ClearWeaknessProcessor,
                     ));
                     t.live()
@@ -385,13 +369,10 @@ impl ParallelWeakHandlesProcessor<ComputeWeaknessProcessor> {
                 V8::get_current_platform(),
                 TaskPriority::UserBlocking,
                 unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                    UniquePtrParallelWeakHandlesProcessorJob_2,
                     ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor>,
+                    UniquePtrParallelWeakHandlesProcessorJob_2,
                 >({
-                    *t.p() = make_unique::<
-                        ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor>,
-                        UniquePtrParallelWeakHandlesProcessorJob_2,
-                    >(ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::new(
+                    *t.p() = make_unique(ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::new(
                         this as *mut ComputeWeaknessProcessor,
                     ));
                     t.live()
@@ -401,6 +382,29 @@ impl ParallelWeakHandlesProcessor<ComputeWeaknessProcessor> {
             let object = (*t_2.live()).arrow();
             ((**(object as *const *const JobHandleVtable)).join)(object);
         }
+    }
+}
+
+impl TracedHandles {
+    /// Computes whether young weak objects should be considered roots for young
+    /// generation garbage collections  or just be treated weakly. Per default
+    /// objects are considered as roots. Objects are treated not as root when both
+    /// - `JSObject::is_unmodified_api_object` returns true;
+    /// - the `EmbedderRootsHandler` also does not consider them as roots;
+    pub unsafe fn compute_weakness_for_young_objects(this: *mut Self) {
+        if !Self::supports_clearing_weak_non_live_wrappers(this) {
+            return;
+        }
+        rt::local!(
+            job = ComputeWeaknessProcessor::construct(
+                Isolate::heap_mut((*this).isolate),
+                &raw mut (*this).young_blocks,
+                (*this).num_young_blocks
+            )
+        );
+        ParallelWeakHandlesProcessor::<ComputeWeaknessProcessor>::run(
+            job as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>,
+        );
     }
 }
 
@@ -420,7 +424,7 @@ impl ClearWeaknessProcessor {
                         break 'next;
                     }
                     let should_reset: bool = rt::known((*this).should_reset_handle)(
-                        ParallelWeakHandlesProcessor::<Self>::heap(this as *const ParallelWeakHandlesProcessor<Self>),
+                        ParallelWeakHandlesProcessor::heap(this as *const ParallelWeakHandlesProcessor<Self>),
                         rt::same_bytes(TracedNode::location(node)),
                     );
                     if should_reset {
@@ -441,7 +445,7 @@ impl ClearWeaknessProcessor {
                             RootVisitor::dyn_visit_root_pointer(
                                 (*this).visitor,
                                 Root::TracedHandles,
-                                std::ptr::null::<i8>(),
+                                ptr::null(),
                                 TracedNode::location(node),
                             );
                         }
@@ -471,7 +475,7 @@ impl ClearWeaknessProcessor {
                         break 'next;
                     }
                     let should_reset: bool = rt::known((*this).should_reset_handle)(
-                        ParallelWeakHandlesProcessor::<Self>::heap(this as *const ParallelWeakHandlesProcessor<Self>),
+                        ParallelWeakHandlesProcessor::heap(this as *const ParallelWeakHandlesProcessor<Self>),
                         rt::same_bytes(TracedNode::location(node)),
                     );
                     if should_reset {
@@ -493,7 +497,7 @@ impl ClearWeaknessProcessor {
                             RootVisitor::dyn_visit_root_pointer(
                                 (*this).visitor,
                                 Root::TracedHandles,
-                                std::ptr::null::<i8>(),
+                                ptr::null(),
                                 TracedNode::location(node),
                             );
                         }
@@ -506,5 +510,104 @@ impl ClearWeaknessProcessor {
             block,
             saved_used_nodes_in_block.wrapping_sub(TracedNodeBlock::used(block)) as u16,
         );
+    }
+}
+
+impl TracedHandles {
+    /// Processes the weak objects that have been computed in
+    /// `compute_weakness_for_young_objects()`.
+    pub unsafe fn process_weak_young_objects(
+        this: *mut Self,
+        visitor: *mut RootVisitor,
+        should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>,
+    ) {
+        if !Self::supports_clearing_weak_non_live_wrappers(this) {
+            return;
+        }
+        let heap = Isolate::heap_mut((*this).isolate);
+        // reset_root() below should not trigger allocations in CppGC.
+        let cpp_heap = CppHeap::from(Heap::cpp_heap(heap));
+        HeapBase::enter_disallow_gc_scope(cpp_heap as *mut HeapBase);
+        HeapBase::enter_no_gc_scope(cpp_heap as *mut HeapBase);
+        (*this).disable_block_handling_on_free = true;
+        rt::local!(
+            job = ClearWeaknessProcessor::construct(
+                &raw mut (*this).young_blocks,
+                (*this).num_young_blocks,
+                heap,
+                visitor,
+                should_reset_handle
+            )
+        );
+        ParallelWeakHandlesProcessor::<ClearWeaknessProcessor>::run(
+            job as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>,
+        );
+        (*this).disable_block_handling_on_free = false;
+        // Post processing on block level.
+        let mut it = DoublyThreadedList::begin(&raw const (*this).young_blocks);
+        while !DoublyThreadedListIterator::eq_2(&raw mut it, DoublyThreadedList::end(&raw const (*this).young_blocks)) {
+            let block = DoublyThreadedListIterator::deref(&raw mut it);
+            // Avoid iterator invalidation by incrementing iterator here before a block
+            // is possible removed below.
+            DoublyThreadedListIterator::post_inc(&raw mut it, 0);
+            // Freeing a node will not make the block fuller, so is_full() should mean
+            // that the block was already not usable before freeing.
+            check_implies!(
+                TracedNodeBlock::is_full(block),
+                !DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::contains(
+                    &raw const (*this).usable_blocks,
+                    block
+                ),
+                c"block->IsFull() implies !usable_blocks_.Contains(block)"
+            );
+            if !TracedNodeBlock::is_full(block) && !TracedNodeBlock::is_empty(block) {
+                // A block is usable but may have been full before. Check if we need to
+                // add it to the usable blocks.
+                if !DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::contains(
+                    &raw const (*this).usable_blocks,
+                    block,
+                ) {
+                    DoublyThreadedList::push_front::<TracedNodeBlockBaseListTraits<UsableListTraits>>(
+                        &raw mut (*this).usable_blocks,
+                        block,
+                    );
+                }
+            } else if TracedNodeBlock::is_empty(block) {
+                // A non-empty block got empty during freeing. The block must not require
+                // reprocessing which would mean that at least one node was not yet freed.
+                if DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::contains(
+                    &raw const (*this).usable_blocks,
+                    block,
+                ) {
+                    DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::remove::<
+                        TracedNodeBlockBaseListTraits<UsableListTraits>,
+                    >(block);
+                }
+                DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::remove::<
+                    TracedNodeBlockBaseListTraits<OverallListTraits>,
+                >(block);
+                DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::remove::<
+                    TracedNodeBlockBaseListTraits<YoungListTraits>,
+                >(block);
+                (*this).num_young_blocks = (*this).num_young_blocks.wrapping_sub(1);
+                vector::push_back_copy(&raw mut (*this).empty_blocks, block);
+                (*this).num_blocks = (*this).num_blocks.wrapping_sub(1);
+            }
+            let v = TracedNodeBlock::consume_locally_freed(block) as usize;
+            (*this).used_nodes = (*this).used_nodes.wrapping_sub(v);
+            // Handle reprocessing of blocks because `TryReset()` was not able to reset
+            // a node concurrently.
+            if !TracedNodeBlock::needs_reprocessing(block) {
+                continue;
+            }
+            TracedNodeBlock::set_reprocessing(block, false);
+            // is_main_thread=
+            ClearWeaknessProcessor::process_block_is_main_thread(job, block);
+            // The nodes are fully freed and accounted but still reported as locally
+            // freed as we reuse the processor.
+            TracedNodeBlock::consume_locally_freed(block);
+        }
+        HeapBase::leave_no_gc_scope(cpp_heap as *mut HeapBase);
+        HeapBase::leave_disallow_gc_scope(cpp_heap as *mut HeapBase);
     }
 }

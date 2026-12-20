@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/external-string-tracker-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_primitive::{
@@ -79,7 +80,7 @@ impl TestOneByteResource {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(TEST_ONE_BYTE_RESOURCE_VTABLE);
-        delete_array_const::<i8>((*this).orig_data);
+        delete_array_const((*this).orig_data);
         if !(*this).counter.is_null() {
             *(*this).counter = (*(*this).counter).wrapping_add(1);
         }
@@ -112,7 +113,7 @@ pub struct TestOneByteResourceVtable {
 pub static TEST_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<TestOneByteResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestOneByteResourceVtable {
             destroy: TestOneByteResource::destroy,
             delete: |p0| unsafe {
@@ -147,29 +148,28 @@ pub struct ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncrea
 
 impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         let heap = TestWithHeapInternals::heap(this as *const TestWithHeapInternals);
         let backing_store_before = Heap::get_external_strin_bytes_for_testing(heap);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let es = MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
+            let es = MaybeLocal::to_local_checked(&mut String::new_external_one_byte(
                 isolate,
                 rt::new_at(
                     rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
-                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), std::ptr::null_mut::<i32>(), 0),
+                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), ptr::null_mut(), 0),
                 ) as *mut ExternalOneByteStringResource,
             ));
             let backing_store_after = Heap::get_external_strin_bytes_for_testing(heap);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"static_cast<size_t>(es->Length())".as_ptr(),
                     c"backing_store_after - backing_store_before".as_ptr(),
-                    &(String::length(Local::<String>::arrow(&raw const es)) as usize),
+                    &(String::length(Local::arrow(&raw const es)) as usize),
                     &backing_store_after.wrapping_sub(backing_store_before),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -198,7 +198,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_ExternalBackingStoreSizeIncreases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 55), UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest>, UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest>::new_external_string_tracker_test_external_string_external_backing_store_size_increases_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_ExternalBackingStoreSizeIncreases".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 55), UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest>::new_external_string_tracker_test_external_string_external_backing_store_size_increases_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -235,7 +235,7 @@ pub static EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_S
     (rt::VTable<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTestVtable {
         destroy: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesTest::destroy,
         delete: |p0| unsafe {
@@ -258,27 +258,24 @@ pub struct ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecrea
 impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         let heap = TestWithHeapInternals::heap(this as *const TestWithHeapInternals);
         let backing_store_before = Heap::get_external_strin_bytes_for_testing(heap);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
+            MaybeLocal::to_local_checked(&mut String::new_external_one_byte(
                 isolate,
                 rt::new_at(
                     rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
-                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), std::ptr::null_mut::<i32>(), 0),
+                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), ptr::null_mut(), 0),
                 ) as *mut ExternalOneByteStringResource,
             ));
         }
@@ -291,7 +288,7 @@ impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTes
         let backing_store_after = Heap::get_external_strin_bytes_for_testing(heap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"backing_store_after".as_ptr(),
                 c"backing_store_before".as_ptr(),
@@ -326,7 +323,7 @@ pub static EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_S
 pub unsafe fn start_external_string_tracker_test_external_string_external_backing_store_size_decreases_test_test_info()
 {
     *EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_SIZE_DECREASES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_ExternalBackingStoreSizeDecreases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 77), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 77), UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest>, UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest>::new_external_string_tracker_test_external_string_external_backing_store_size_decreases_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_ExternalBackingStoreSizeDecreases".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 77), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 77), UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest>::new_external_string_tracker_test_external_string_external_backing_store_size_decreases_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -363,7 +360,7 @@ pub static EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_S
     (rt::VTable<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTestVtable {
         destroy: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeDecreasesTest::destroy,
         delete: |p0| unsafe {
@@ -385,13 +382,11 @@ pub struct ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncrea
 
 impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.compact.to_bool() {
+        if !V8_FLAGS.compact.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -399,34 +394,33 @@ impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMar
         );
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         let heap = TestWithHeapInternals::heap(this as *const TestWithHeapInternals);
         abandon_currently_free_memory(Heap::old_space(heap) as *mut PagedSpace);
         let backing_store_before = Heap::get_external_strin_bytes_for_testing(heap);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let es = MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
+            let es = MaybeLocal::to_local_checked(&mut String::new_external_one_byte(
                 isolate,
                 rt::new_at(
                     rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
-                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), std::ptr::null_mut::<i32>(), 0),
+                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), ptr::null_mut(), 0),
                 ) as *mut ExternalOneByteStringResource,
             ));
-            let esh = Utils::open_direct_handle_string(Local::<String>::deref(&raw const es));
+            let esh = Utils::open_direct_handle_string(Local::deref(&raw const es));
             let page_before_gc = NormalPage::from_heap_object(esh.deref().base);
             TestWithHeapInternals::force_evacuation_candidate(this as *mut TestWithHeapInternals, page_before_gc);
             TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
             let backing_store_after = Heap::get_external_strin_bytes_for_testing(heap);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"static_cast<size_t>(es->Length())".as_ptr(),
                     c"backing_store_after - backing_store_before".as_ptr(),
-                    &(String::length(Local::<String>::arrow(&raw const es)) as usize),
+                    &(String::length(Local::arrow(&raw const es)) as usize),
                     &backing_store_after.wrapping_sub(backing_store_before),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -457,7 +451,7 @@ impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMar
         let backing_store_after = Heap::get_external_strin_bytes_for_testing(heap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"backing_store_after - backing_store_before".as_ptr(),
@@ -491,7 +485,7 @@ pub unsafe fn start_external_string_tracker_test_external_string_external_backin
  {
     *EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_SIZE_INCREASES_MARK_COMPACT_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_ExternalBackingStoreSizeIncreasesMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 105), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 105), UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest>, UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest>::new_external_string_tracker_test_external_string_external_backing_store_size_increases_mark_compact_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_ExternalBackingStoreSizeIncreasesMarkCompact".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 105), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 105), UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest>::new_external_string_tracker_test_external_string_external_backing_store_size_increases_mark_compact_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -529,7 +523,7 @@ pub struct ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncrea
 }
 
 pub static EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_SIZE_INCREASES_MARK_COMPACT_TEST_VTABLE: rt::Const<(rt::VTable<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTestVtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTestVtable { destroy: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTestVtable { destroy: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest::destroy, delete: |p0| unsafe {
         ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesMarkCompactTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
@@ -543,35 +537,32 @@ pub struct ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncrea
 
 impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         let heap = TestWithHeapInternals::heap(this as *const TestWithHeapInternals);
         let backing_store_before = Heap::get_external_strin_bytes_for_testing(heap);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             // Allocate normal string in the new gen.
-            let str_ = String::new_from_utf8_literal_with_type::<17, 17>(
+            let str_ = String::new_from_utf8_literal_with_type::<17, _>(
                 isolate,
                 rt::literal(b"tests are great!\0"),
                 NewStringType::Normal,
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"heap->GetExternalStrinBytesForTesting()".as_ptr(),
                     c"backing_store_before".as_ptr(),
@@ -599,18 +590,18 @@ impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAft
             // Trigger full GC so that the newly allocated string moves to old gen.
             TestWithHeapInternals::invoke_atomic_major_gc(this as *mut TestWithHeapInternals);
             let success = String::make_external_isolate_external_one_byte_string_resource(
-                Local::<String>::arrow(&raw const str_),
+                Local::arrow(&raw const str_),
                 isolate,
                 rt::new_at(
                     rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
-                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), std::ptr::null_mut::<i32>(), 0),
+                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), ptr::null_mut(), 0),
                 ) as *mut ExternalOneByteStringResource,
             );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(success),
+                        assertion_result: AssertionResult::from_bool_2(success),
                         expected_result: true
                     }
                 );
@@ -626,7 +617,7 @@ impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAft
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/external-string-tracker-unittest.cc"),
                             167,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -643,11 +634,11 @@ impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAft
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"static_cast<size_t>(str->Length())".as_ptr(),
                     c"heap->GetExternalStrinBytesForTesting() - backing_store_before".as_ptr(),
-                    &(String::length(Local::<String>::arrow(&raw const str_)) as usize),
+                    &(String::length(Local::arrow(&raw const str_)) as usize),
                     &Heap::get_external_strin_bytes_for_testing(heap).wrapping_sub(backing_store_before),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -678,7 +669,7 @@ impl ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAft
         let backing_store_after = Heap::get_external_strin_bytes_for_testing(heap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"backing_store_after".as_ptr(),
                 c"backing_store_before".as_ptr(),
@@ -711,7 +702,7 @@ pub static EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_S
 pub unsafe fn start_external_string_tracker_test_external_string_external_backing_store_size_increases_after_externalization_test_test_info()
  {
     *EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_SIZE_INCREASES_AFTER_EXTERNALIZATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_ExternalBackingStoreSizeIncreasesAfterExternalization".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 146), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 146), UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest>, UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest>::new_external_string_tracker_test_external_string_external_backing_store_size_increases_after_externalization_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_ExternalBackingStoreSizeIncreasesAfterExternalization".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 146), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 146), UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest>::new_external_string_tracker_test_external_string_external_backing_store_size_increases_after_externalization_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -754,7 +745,7 @@ pub struct ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncrea
 }
 
 pub static EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_EXTERNAL_BACKING_STORE_SIZE_INCREASES_AFTER_EXTERNALIZATION_TEST_VTABLE: rt::Const<(rt::VTable<ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTestVtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTestVtable { destroy: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTestVtable { destroy: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest::destroy, delete: |p0| unsafe {
         ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: ExternalStringTrackerTestExternalStringExternalBackingStoreSizeIncreasesAfterExternalizationTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
@@ -768,25 +759,20 @@ pub struct ExternalStringTrackerTestExternalStringPromotedThinStringTest {
 
 impl ExternalStringTrackerTestExternalStringPromotedThinStringTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -798,7 +784,7 @@ impl ExternalStringTrackerTestExternalStringPromotedThinStringTest {
                 factory,
                 rt::new_at(
                     rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
-                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), std::ptr::null_mut::<i32>(), 0),
+                    TestOneByteResource::new(str_dup(c"tests are great!".as_ptr()), ptr::null_mut(), 0),
                 ) as *mut ExternalOneByteStringResource,
             )
             .to_handle_checked();
@@ -808,7 +794,7 @@ impl ExternalStringTrackerTestExternalStringPromotedThinStringTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(is_internalized_string_heap_object(
+                        assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
                             isymbol1.deref().base
                         )),
                         expected_result: true
@@ -826,7 +812,7 @@ impl ExternalStringTrackerTestExternalStringPromotedThinStringTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/external-string-tracker-unittest.cc"),
                             202,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -845,7 +831,7 @@ impl ExternalStringTrackerTestExternalStringPromotedThinStringTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(is_external_string_heap_object(
+                        assertion_result: AssertionResult::from_bool_2(is_external_string_heap_object(
                             string1.deref().base
                         )),
                         expected_result: true
@@ -863,7 +849,7 @@ impl ExternalStringTrackerTestExternalStringPromotedThinStringTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/external-string-tracker-unittest.cc"),
                             203,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -882,7 +868,7 @@ impl ExternalStringTrackerTestExternalStringPromotedThinStringTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(HeapLayout::in_young_generation_heap_object(
+                        assertion_result: AssertionResult::from_bool_2(HeapLayout::in_young_generation_heap_object(
                             isymbol1.deref().base
                         )),
                         expected_result: false
@@ -900,7 +886,7 @@ impl ExternalStringTrackerTestExternalStringPromotedThinStringTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/external-string-tracker-unittest.cc"),
                             204,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -927,42 +913,7 @@ pub static EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_PROMOTED_THIN_STRING_TES
 
 pub unsafe fn start_external_string_tracker_test_external_string_promoted_thin_string_test_test_info() {
     *EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_PROMOTED_THIN_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ExternalString_PromotedThinString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                184,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals_and_context(),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(),
-                184,
-            ),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(),
-                184,
-            ),
-            UniquePtrExternalStringTrackerTestExternalStringPromotedThinStringTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ExternalStringTrackerTestExternalStringPromotedThinStringTest>,
-                        UniquePtrExternalStringTrackerTestExternalStringPromotedThinStringTest,
-                    >(TestFactoryImpl::<
-                        ExternalStringTrackerTestExternalStringPromotedThinStringTest,
-                    >::new_external_string_tracker_test_external_string_promoted_thin_string_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalString_PromotedThinString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 184)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 184), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), 184), UniquePtrExternalStringTrackerTestExternalStringPromotedThinStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExternalStringTrackerTestExternalStringPromotedThinStringTest>(TestFactoryImpl::<ExternalStringTrackerTestExternalStringPromotedThinStringTest>::new_external_string_tracker_test_external_string_promoted_thin_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -999,7 +950,7 @@ pub static EXTERNAL_STRING_TRACKER_TEST_EXTERNAL_STRING_PROMOTED_THIN_STRING_TES
     rt::VTable<ExternalStringTrackerTestExternalStringPromotedThinStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExternalStringTrackerTestExternalStringPromotedThinStringTestVtable {
         destroy: ExternalStringTrackerTestExternalStringPromotedThinStringTest::destroy,
         delete: |p0| unsafe {

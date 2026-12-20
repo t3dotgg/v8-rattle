@@ -4,6 +4,7 @@
 //
 // From test/unittests/date/date-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_local_handle::HandleScope;
@@ -67,7 +68,7 @@ pub struct DateTestVtable {
 
 pub static DATE_TEST_VTABLE: rt::Const<(rt::VTable<DateTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DateTestVtable {
         destroy: DateTest::destroy,
         delete: |p0| unsafe {
@@ -141,7 +142,7 @@ impl DateCacheMock {
         day: i32,
         time_in_day_sec: i32,
     ) -> *mut DateCacheMockRule {
-        let mut result: *mut DateCacheMockRule = std::ptr::null_mut::<DateCacheMockRule>();
+        let mut result: *mut DateCacheMockRule = ptr::null_mut();
         let mut i: i32 = 0;
         while i < (*this).rules_count {
             if Self::match_(this, (*this).rules.offset(i as isize), year, month, day, time_in_day_sec) {
@@ -212,7 +213,7 @@ pub struct DateCacheMockVtable {
 
 pub static DATE_CACHE_MOCK_VTABLE: rt::Const<(rt::VTable<DateCacheMockVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DateCacheMockVtable {
         destroy: DateCacheMock::destroy,
         delete: |p0| unsafe {
@@ -316,12 +317,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DaylightSavingsTime".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/date/date-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -339,10 +340,7 @@ pub unsafe fn start_test_info() {
                 99,
             ),
             UniquePtrDateTestDaylightSavingsTimeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DateTestDaylightSavingsTimeTest>,
-                    UniquePtrDateTestDaylightSavingsTimeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDateTestDaylightSavingsTimeTest>(
                     TestFactoryImpl::<DateTestDaylightSavingsTimeTest>::new_date_test_daylight_savings_time_test(),
                 ))
                 .0,
@@ -377,7 +375,7 @@ pub static DATE_TEST_DAYLIGHT_SAVINGS_TIME_TEST_VTABLE: rt::Const<
     (rt::VTable<DateTestDaylightSavingsTimeTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DateTestDaylightSavingsTimeTestVtable {
         destroy: DateTestDaylightSavingsTimeTest::destroy,
         delete: |p0| unsafe {
@@ -434,7 +432,7 @@ pub static DATE_TEST_DATE_PARSE_LEGACY_USE_COUNTER_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_date_test_date_parse_legacy_use_counter_test_test_info() {
     *DATE_TEST_DATE_PARSE_LEGACY_USE_COUNTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DateParseLegacyUseCounter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/date/date-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_date_test(), SuiteApiResolver::<DateTest>::get_set_up_case_or_suite(c"../../test/unittests/date/date-unittest.cc".as_ptr(), 155), SuiteApiResolver::<DateTest>::get_tear_down_case_or_suite(c"../../test/unittests/date/date-unittest.cc".as_ptr(), 155), UniquePtrDateTestDateParseLegacyUseCounterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DateTestDateParseLegacyUseCounterTest>, UniquePtrDateTestDateParseLegacyUseCounterTest>(TestFactoryImpl::<DateTestDateParseLegacyUseCounterTest>::new_date_test_date_parse_legacy_use_counter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DateParseLegacyUseCounter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/date/date-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_date_test(), SuiteApiResolver::<DateTest>::get_set_up_case_or_suite(c"../../test/unittests/date/date-unittest.cc".as_ptr(), 155), SuiteApiResolver::<DateTest>::get_tear_down_case_or_suite(c"../../test/unittests/date/date-unittest.cc".as_ptr(), 155), UniquePtrDateTestDateParseLegacyUseCounterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDateTestDateParseLegacyUseCounterTest>(TestFactoryImpl::<DateTestDateParseLegacyUseCounterTest>::new_date_test_date_parse_legacy_use_counter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -464,7 +462,7 @@ pub static DATE_TEST_DATE_PARSE_LEGACY_USE_COUNTER_TEST_VTABLE: rt::Const<(
     rt::VTable<DateTestDateParseLegacyUseCounterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DateTestDateParseLegacyUseCounterTestVtable {
         destroy: DateTestDateParseLegacyUseCounterTest::destroy,
         delete: |p0| unsafe {

@@ -32,6 +32,7 @@
 
 use super::*;
 use crate::include::v8_inspector::V8InspectorClientVtable;
+use crate::lib::functional::__policy_func;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImplVtable;
 
 pub unsafe fn ensure_context(
@@ -48,7 +49,7 @@ pub unsafe fn ensure_context(
         ) {
             DispatchResponse::invalid_params(
                 ret,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"contextId and uniqueContextId are mutually exclusive".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -56,7 +57,7 @@ pub unsafe fn ensure_context(
             );
             return;
         }
-        *context_id = *optional::<i32>::value_mut(&raw mut execution_context_id);
+        *context_id = *optional::value_mut(&raw mut execution_context_id);
     } else if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
         &raw const (*unique_context_id).base.base.base.base.base,
     ) {
@@ -64,7 +65,7 @@ pub unsafe fn ensure_context(
         if !V8DebuggerId::is_valid(unique_id) {
             DispatchResponse::invalid_params(
                 ret,
-                &mut rt::scoped(string::with_s(c"invalid uniqueContextId".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"invalid uniqueContextId".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
@@ -72,7 +73,8 @@ pub unsafe fn ensure_context(
         if id == 0 {
             DispatchResponse::invalid_params(
                 ret,
-                &mut rt::scoped(string::with_s(c"uniqueContextId not found".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"uniqueContextId not found".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
             );
             return;
         }
@@ -87,7 +89,7 @@ pub unsafe fn ensure_context(
         if default_context.base.base.is_empty() {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"Cannot find default execution context".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -100,196 +102,10 @@ pub unsafe fn ensure_context(
     DispatchResponse::success(ret);
 }
 
-pub unsafe fn get_wrap_options_serialization_options(
-    ret: *mut DispatchResponse,
-    return_by_value: optional<bool>,
-    generate_preview: optional<bool>,
-    mut maybe_serialization_options: unique_ptr<SerializationOptions, default_delete<SerializationOptions>>,
-    isolate: *mut Isolate,
-    result: *mut unique_ptr<WrapOptions, default_delete<WrapOptions>>,
-) {
-    let _maybe_serialization_options = rt::guard(&raw mut maybe_serialization_options);
-    if maybe_serialization_options.to_bool() {
-        let mut serialization_mode_str = rt::room!(String16);
-        SerializationOptions::get_serialization(&raw mut serialization_mode_str, maybe_serialization_options.arrow());
-        let _serialization_mode_str = rt::guard(&raw mut serialization_mode_str);
-        if {
-            rt::temp!(t, String16);
-            String16::construct_from_str(t.p(), *SERIALIZATION_ENUM_DEEP.p());
-            String16::eq(&raw const serialization_mode_str, t.live())
-        } {
-            let mut additional_parameters = Local::<Object>::new();
-            rt::object!(
-                DispatchResponse,
-                response = parse_additional_serialization_parameters(
-                    SerializationOptions::get_additional_parameters(
-                        maybe_serialization_options.arrow(),
-                        std::ptr::null_mut::<DictionaryValue>()
-                    ),
-                    isolate,
-                    &raw mut additional_parameters
-                )
-            );
-            if !DispatchResponse::is_success(response) {
-                *ret = DispatchResponse::new_move(response);
-                return;
-            }
-            unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
-                result,
-                &mut rt::scoped(make_unique_4::<
-                    *mut WrapOptions,
-                    unique_ptr<WrapOptions, default_delete<WrapOptions>>,
-                    WrapOptions,
-                >(
-                    &mut rt::scoped(WrapOptions {
-                        mode: WrapMode::Deep,
-                        serialization_options: WrapSerializationOptions {
-                            max_depth: SerializationOptions::get_max_depth(
-                                maybe_serialization_options.arrow(),
-                                MAX_INT,
-                            ),
-                            additional_parameters: Global::<Object>::with_isolate(isolate, additional_parameters),
-                        },
-                    })
-                    .0,
-                ))
-                .0,
-            );
-            DispatchResponse::success(ret);
-            return;
-        }
-        if {
-            rt::temp!(t, String16);
-            String16::construct_from_str(t.p(), *SERIALIZATION_ENUM_JSON.p());
-            String16::eq(&raw const serialization_mode_str, t.live())
-        } {
-            unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
-                result,
-                &mut rt::scoped(make_unique_4::<
-                    *mut WrapOptions,
-                    unique_ptr<WrapOptions, default_delete<WrapOptions>>,
-                    WrapOptions,
-                >(
-                    &mut rt::scoped(WrapOptions {
-                        mode: WrapMode::Json,
-                        serialization_options: WrapSerializationOptions {
-                            max_depth: MAX_INT,
-                            additional_parameters: Global::<Object>::new(),
-                        },
-                    })
-                    .0,
-                ))
-                .0,
-            );
-            DispatchResponse::success(ret);
-            return;
-        }
-        if {
-            rt::temp!(t, String16);
-            String16::construct_from_str(t.p(), *ID_ONLY.p());
-            String16::eq(&raw const serialization_mode_str, t.live())
-        } {
-            unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
-                result,
-                &mut rt::scoped(make_unique_4::<
-                    *mut WrapOptions,
-                    unique_ptr<WrapOptions, default_delete<WrapOptions>>,
-                    WrapOptions,
-                >(
-                    &mut rt::scoped(WrapOptions {
-                        mode: WrapMode::IdOnly,
-                        serialization_options: WrapSerializationOptions {
-                            max_depth: MAX_INT,
-                            additional_parameters: Global::<Object>::new(),
-                        },
-                    })
-                    .0,
-                ))
-                .0,
-            );
-            DispatchResponse::success(ret);
-            return;
-        }
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_str(t_2.p(), c"Unknown serializationOptions.serialization value ".as_ptr(), {
-                String16::utf8(t.p(), &raw const serialization_mode_str);
-                t.live()
-            });
-            DispatchResponse::invalid_params(ret, t_2.live());
-        }
-        return;
-    }
-    if optional::<bool>::value_or(&raw const return_by_value, &mut false) {
-        unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
-            result,
-            &mut rt::scoped(make_unique_4::<
-                *mut WrapOptions,
-                unique_ptr<WrapOptions, default_delete<WrapOptions>>,
-                WrapOptions,
-            >(
-                &mut rt::scoped(WrapOptions {
-                    mode: WrapMode::Json,
-                    serialization_options: WrapSerializationOptions {
-                        max_depth: MAX_INT,
-                        additional_parameters: Global::<Object>::new(),
-                    },
-                })
-                .0,
-            ))
-            .0,
-        );
-        DispatchResponse::success(ret);
-        return;
-    }
-    if optional::<bool>::value_or(&raw const generate_preview, &mut false) {
-        unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
-            result,
-            &mut rt::scoped(make_unique_4::<
-                *mut WrapOptions,
-                unique_ptr<WrapOptions, default_delete<WrapOptions>>,
-                WrapOptions,
-            >(
-                &mut rt::scoped(WrapOptions {
-                    mode: WrapMode::Preview,
-                    serialization_options: WrapSerializationOptions {
-                        max_depth: MAX_INT,
-                        additional_parameters: Global::<Object>::new(),
-                    },
-                })
-                .0,
-            ))
-            .0,
-        );
-        DispatchResponse::success(ret);
-        return;
-    }
-    unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
-        result,
-        &mut rt::scoped(make_unique_4::<
-            *mut WrapOptions,
-            unique_ptr<WrapOptions, default_delete<WrapOptions>>,
-            WrapOptions,
-        >(
-            &mut rt::scoped(WrapOptions {
-                mode: WrapMode::IdOnly,
-                serialization_options: WrapSerializationOptions {
-                    max_depth: MAX_INT,
-                    additional_parameters: Global::<Object>::new(),
-                },
-            })
-            .0,
-        ))
-        .0,
-    );
-    DispatchResponse::success(ret);
-}
-
 impl V8RuntimeAgentImpl {
     pub unsafe fn run_if_waiting_for_debugger(ret: *mut DispatchResponse, this: *mut Self) {
         if (*this).m_debugger_barrier.to_bool() {
-            <shared_ptr<V8DebuggerBarrier>>::reset(&raw mut (*this).m_debugger_barrier);
+            shared_ptr::reset(&raw mut (*this).m_debugger_barrier);
             DispatchResponse::success(ret);
             return;
         }
@@ -308,7 +124,7 @@ impl V8RuntimeAgentImpl {
         if !matches!(V8InspectorSessionImpl::client_trust_level((*this).m_session), ClientTrustLevel::FullyTrusted) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"Runtime.getIsolateId is not allowed for untrusted clients".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -344,7 +160,7 @@ impl V8RuntimeAgentImpl {
                     callback.arrow() as *mut TerminateExecutionCallbackImpl,
                     {
                         DispatchResponse::server_error(t_2.p(), {
-                            *t.p() = string::with_s(
+                            *t.p() = string::with_value(
                                 c"Runtime.terminateExecution is not allowed for untrusted clients".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -366,51 +182,171 @@ impl V8RuntimeAgentImpl {
         V8Debugger::terminate_execution(
             V8InspectorImpl::debugger((*this).m_inspector),
             default_context,
-            unique_ptr::<TerminateExecutionCallback, default_delete<TerminateExecutionCallback>>::new_move(
-                &raw mut callback,
-            ),
+            unique_ptr::new_move(&raw mut callback),
         );
     }
 }
 
 impl V8RuntimeAgentImpl {
+    pub unsafe fn add_binding_string16(
+        ret: *mut DispatchResponse,
+        this: *mut Self,
+        name: *const String16,
+        mut execution_context_id: optional<i32>,
+        execution_context_name: *mut OptionalString16,
+    ) {
+        if execution_context_id.base.base.base.base.base.has_value()
+            && __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+                &raw const (*execution_context_name).base.base.base.base.base,
+            )
+        {
+            DispatchResponse::invalid_params(
+                ret,
+                &mut rt::scoped(string::with_value(
+                    c"executionContextName is mutually exclusive with executionContextId".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+            return;
+        }
+        if execution_context_id.base.base.base.base.base.has_value() {
+            let context_id = *optional::value_mut(&raw mut execution_context_id);
+            rt::scoped!(
+                shared_ptr<InspectedContext>,
+                context = V8InspectorImpl::get_context_with_context_id(
+                    (*this).m_inspector,
+                    V8InspectorSessionImpl::context_group_id((*this).m_session),
+                    context_id
+                )
+            );
+            if !context.to_bool() {
+                DispatchResponse::invalid_params(
+                    ret,
+                    &mut rt::scoped(string::with_value(
+                        c"Cannot find execution context with given executionContextId".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                );
+                return;
+            }
+            Self::add_binding(this, context.get(), name);
+            DispatchResponse::success(ret);
+            return;
+        }
+        // * The persisting of bindings with by context name is required, as a new
+        // context with the same name can be created later on, and we need to expose
+        // the bindings in that new context.
+        // * The persisting of global bindings is required, as global bindings need to
+        // be applied for each new context.
+        // * There is no need in persisting bindings by context id, as it is
+        // guaranteed that a context with the same id will not be created later on, so
+        // the bindings will never be applied in that context.
+        if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+            &raw const (*execution_context_name).base.base.base.base.base,
+        ) {
+            let context_bindings: *mut DictionaryValue = {
+                rt::temp!(t, String16);
+                get_or_create_dictionary((*this).m_state, {
+                    String16::construct_from_str(t.p(), CONTEXT_BINDINGS.p() as *const i8);
+                    t.live()
+                })
+            };
+            let bindings =
+                get_or_create_dictionary(context_bindings, OptionalString16::value_mut(execution_context_name));
+            DictionaryValue::set_boolean(bindings, name, true);
+        } else {
+            let global_bindings: *mut DictionaryValue = {
+                rt::temp!(t, String16);
+                get_or_create_dictionary((*this).m_state, {
+                    String16::construct_from_str(t.p(), GLOBAL_BINDINGS.p() as *const i8);
+                    t.live()
+                })
+            };
+            DictionaryValue::set_boolean(global_bindings, name, true);
+        }
+        {
+            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
+            V8InspectorImpl::for_each_context(
+                (*this).m_inspector,
+                V8InspectorSessionImpl::context_group_id((*this).m_session),
+                {
+                    function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
+                        t.p(),
+                        AddBindingClosure { name, execution_context_name, this_: this },
+                    );
+                    t.live()
+                },
+            );
+        }
+        DispatchResponse::success(ret);
+    }
+}
+
+impl V8RuntimeAgentImpl {
     pub unsafe extern "C" fn binding_callback_c(p0: *const FunctionCallbackInfo<Value>) { Self::binding_callback(p0) }
+
+    pub unsafe fn binding_callback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+        if FunctionCallbackInfo::<Value>::length(info) != 1
+            || !Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+        {
+            Isolate::throw_error::<49, _>(
+                FunctionCallbackInfo::<Value>::get_isolate(info),
+                rt::literal(b"Invalid arguments: should be exactly one string.\0"),
+            );
+            return;
+        }
+        let inspector = get_inspector(isolate) as *mut V8InspectorImpl;
+        let mut context_id = InspectedContext::context_id_with_context(Isolate::get_current_context(isolate));
+        let context_group_id = V8InspectorImpl::context_group_id_i32(inspector, context_id);
+        rt::object!(
+            String16,
+            name = to_protocol_string(isolate, FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_string())
+        );
+        rt::object!(
+            String16,
+            payload = to_protocol_string(isolate, FunctionCallbackInfo::<Value>::index(info, 0).as_string())
+        );
+        {
+            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>);
+            function::<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>::construct(
+                t.p(),
+                BindingCallbackClosure { name, payload, context_id: &raw mut context_id },
+            );
+            V8InspectorImpl::for_each_session(inspector, context_group_id, t.live());
+        }
+    }
 }
 
 impl V8RuntimeAgentImpl {
     pub unsafe fn add_binding(this: *mut Self, context: *mut InspectedContext, name: *const String16) {
         let context_id = InspectedContext::context_id(context);
         let it = UnorderedMapI32UnorderedSet::find_mut(&raw mut (*this).m_active_bindings, name);
-        if !eq::<String16, UnorderedSetI32EqualTo>(
-            it,
-            UnorderedMapI32UnorderedSet::end_mut(&raw mut (*this).m_active_bindings),
-        ) && UnorderedSetI32EqualTo::count(&raw const (*it.arrow()).second, &raw const context_id) != 0
+        if !eq(it, UnorderedMapI32UnorderedSet::end_mut(&raw mut (*this).m_active_bindings))
+            && UnorderedSetI32EqualTo::count_2(&raw const (*it.arrow()).second, &raw const context_id) != 0
         {
             return;
         }
         let _handles = rt::scoped(HandleScope::new(V8InspectorImpl::isolate((*this).m_inspector)));
         let local_context = InspectedContext::context(context);
-        let global = Context::global(Local::<Context>::arrow(&raw const local_context));
+        let global = Context::global(Local::arrow(&raw const local_context));
         let v8_name = to_v8_string(V8InspectorImpl::isolate((*this).m_inspector), name);
         let mut function_value = Local::<Value>::new();
         rt::object!(microtasks = MicrotasksScope::construct(local_context, MicrotasksScopeType::DoNotRunMicrotasks));
-        if MaybeLocal::<Function>::to_local_2::<Value>(
+        if MaybeLocal::to_local_2(
             &Function::make(
                 local_context,
                 Some(Self::binding_callback_c),
-                Local::<Data>::from_local(v8_name),
+                Local::from_local(v8_name),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
             ),
             &raw mut function_value,
         ) {
-            Object::set(
-                Local::<Object>::arrow(&raw const global),
-                local_context,
-                Local::<Value>::from_local(v8_name),
-                function_value,
-            );
+            Object::set(Local::arrow(&raw const global), local_context, Local::from_local(v8_name), function_value);
             // The context might have been destroyed during the Set() call due to
             // re-entrant JS.
             if !rt::scoped(V8InspectorImpl::get_context_with_context_id(
@@ -423,9 +359,72 @@ impl V8RuntimeAgentImpl {
             {
                 return;
             }
-            UnorderedSetI32EqualTo::insert_copy(
-                UnorderedMapI32UnorderedSet::index_copy(&raw mut (*this).m_active_bindings, name),
+            UnorderedSetI32EqualTo::insert_copy_2(
+                UnorderedMapI32UnorderedSet::index_copy_4(&raw mut (*this).m_active_bindings, name),
                 &raw const context_id,
+            );
+        }
+    }
+
+    pub unsafe fn restore(this: *mut Self) {
+        if {
+            rt::temp!(t, String16);
+            !DictionaryValue::boolean_property(
+                (*this).m_state,
+                {
+                    String16::construct_from_str(t.p(), RUNTIME_ENABLED.p() as *const i8);
+                    t.live()
+                },
+                false,
+            )
+        } {
+            return;
+        }
+        Frontend::execution_contexts_cleared(&raw mut (*this).m_frontend);
+        {
+            rt::temp!(t, DispatchResponse);
+            Self::enable(t.p(), this);
+            t.live();
+        }
+        if {
+            rt::temp!(t, String16);
+            DictionaryValue::boolean_property(
+                (*this).m_state,
+                {
+                    String16::construct_from_str(t.p(), CUSTOM_OBJECT_FORMATTER_ENABLED.p() as *const i8);
+                    t.live()
+                },
+                false,
+            )
+        } {
+            V8InspectorSessionImpl::set_custom_object_formatter_enabled((*this).m_session, true);
+        }
+        let mut size: i32 = 0;
+        if {
+            rt::temp!(t, String16);
+            DictionaryValue::get_integer(
+                (*this).m_state,
+                {
+                    String16::construct_from_str(t.p(), MAX_CALL_STACK_SIZE_TO_CAPTURE.p() as *const i8);
+                    t.live()
+                },
+                &raw mut size,
+            )
+        } {
+            V8Debugger::set_max_call_stack_size_to_capture(V8InspectorImpl::debugger((*this).m_inspector), this, size);
+        }
+        {
+            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
+            V8InspectorImpl::for_each_context(
+                (*this).m_inspector,
+                V8InspectorSessionImpl::context_group_id((*this).m_session),
+                {
+                    function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
+                        t.p(),
+                        RestoreClosure { this_: this },
+                    );
+                    t.live()
+                },
             );
         }
     }
@@ -469,9 +468,7 @@ impl V8RuntimeAgentImpl {
         // Make a copy of the message to avoid a UAF.
         // Also, the storage itself can be destroyed and recreated, so re-fetch the
         // storage on each iteration.
-        let size = deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
-            V8ConsoleMessageStorage::messages(storage),
-        );
+        let size = deque::size(V8ConsoleMessageStorage::messages(storage));
         let storage_id = V8ConsoleMessageStorage::id(storage);
         for i in 0..size {
             let inspector_storage = V8InspectorImpl::console_message_storage(
@@ -481,18 +478,12 @@ impl V8RuntimeAgentImpl {
             if inspector_storage.is_null() || V8ConsoleMessageStorage::id(inspector_storage) != storage_id {
                 break;
             }
-            if i >= deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
-                V8ConsoleMessageStorage::messages(storage),
-            ) {
+            if i >= deque::size(V8ConsoleMessageStorage::messages(storage)) {
                 break;
             }
             rt::object!(
                 message = V8ConsoleMessage::construct_copy(
-                    (*deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::index::<64>(
-                        V8ConsoleMessageStorage::messages(storage),
-                        i
-                    ))
-                    .deref()
+                    (*deque::index::<64>(V8ConsoleMessageStorage::messages(storage), i)).deref()
                 )
             );
             if !Self::report_message(this, message, false) {
@@ -555,5 +546,27 @@ impl V8RuntimeAgentImpl {
             }
         }
         DispatchResponse::success(ret);
+    }
+
+    pub unsafe fn reset(this: *mut Self) {
+        UnorderedMapScript::clear(&raw mut (*this).m_compiled_scripts);
+        if (*this).m_enabled {
+            let mut session_id = V8InspectorSessionImpl::session_id((*this).m_session);
+            {
+                rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
+                V8InspectorImpl::for_each_context(
+                    (*this).m_inspector,
+                    V8InspectorSessionImpl::context_group_id((*this).m_session),
+                    {
+                        function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
+                            t.p(),
+                            ResetClosure { session_id: &raw mut session_id },
+                        );
+                        t.live()
+                    },
+                );
+            }
+            Frontend::execution_contexts_cleared(&raw mut (*this).m_frontend);
+        }
     }
 }

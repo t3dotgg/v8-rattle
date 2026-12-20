@@ -10,7 +10,7 @@
 // From third_party/libc++/src/include/deque
 
 use crate::lib::deque::{__deque_iterator, deque};
-use crate::lib::memory::{allocator, allocator_traits};
+use crate::lib::memory::allocator_traits;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 
@@ -21,11 +21,7 @@ impl deque<string> {
             Self::__add_back_capacity::<21>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<string>>::construct::<string, *const string, (), false, (), (), false>(
-            *a,
-            Self::end_mut::<21>(this).deref(),
-            __v,
-        );
+        allocator_traits::construct_with_arg(*a, Self::end_mut::<21>(this).deref(), __v);
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
     }
@@ -36,13 +32,9 @@ impl deque<string> {
             Self::__add_back_capacity::<21>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<string>>::construct_string_allocator_ref(
-            *a,
-            Self::end_mut::<21>(this).deref(),
-            *__args,
-        );
+        allocator_traits::construct_with_arg_string_allocator_ref(*a, Self::end_mut::<21>(this).deref(), *__args);
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
-        (*__deque_iterator::<string, *mut string, *mut *mut string>::dec::<21>(&mut Self::end_mut::<21>(this))).deref()
+        (*__deque_iterator::dec::<21>(&mut Self::end_mut::<21>(this))).deref()
     }
 }

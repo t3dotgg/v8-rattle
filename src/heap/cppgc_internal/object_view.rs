@@ -28,6 +28,7 @@ impl<const A0: u8> ObjectView<A0> {
         (*this).header = header;
         (*this).base_page = BasePage::from_payload_mut((*this).header as *mut rt::c_void);
         (*this).is_large_object = HeapObjectHeader::is_large_object::<A0>((*this).header);
+        // DCHECK_EQ(start() + Size(), End());
     }
 
     #[inline(always)]

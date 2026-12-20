@@ -8,10 +8,9 @@
 //
 // From third_party/libc++/src/include/__vector/vector.h
 
-use crate::lib::memory::{AllocatorTraitsObjectProperty, default_delete, unique_ptr};
+use crate::lib::memory::AllocatorTraitsObjectProperty;
 use crate::lib::type_traits::false_type;
 use crate::lib::vector::{VectorLayoutObjectProperty, VectorObjectProperty, VectorStructProperty};
-use crate::tools::debug_helper::debug_helper_internal::ObjectProperty;
 
 impl VectorObjectProperty {
     #[inline]
@@ -24,7 +23,7 @@ impl VectorObjectProperty {
     pub unsafe fn __vdeallocate_object_property(this: *mut Self) {
         if !VectorLayoutObjectProperty::__begin_ptr_mut(&raw mut (*this).__layout).is_null() {
             Self::clear_3(this);
-            AllocatorTraitsObjectProperty::deallocate::<unique_ptr<ObjectProperty, default_delete<ObjectProperty>>>(
+            AllocatorTraitsObjectProperty::deallocate(
                 VectorLayoutObjectProperty::__alloc_mut(&raw mut (*this).__layout),
                 VectorLayoutObjectProperty::__begin_ptr_mut(&raw mut (*this).__layout),
                 Self::capacity(this),

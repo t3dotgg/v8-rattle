@@ -5,7 +5,8 @@
 //
 // From src/base/platform/platform.cc, src/base/platform/platform.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::memory::Delete;
 use crate::lib::string::string;
 use crate::src::base::logging::{check, check_not_null, cmp_le_impl_void, v8_fatal};
@@ -113,7 +114,7 @@ impl MemoryMappedFile {
 
 pub static MEMORY_MAPPED_FILE_VTABLE: rt::Const<(rt::VTable<MemoryMappedFileVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMappedFileVtable {
         destroy: MemoryMappedFile::destroy,
         delete: |p0| unsafe {
@@ -142,7 +143,7 @@ impl SharedLibraryAddress {
 
 rt::forward!(MemoryMappedFile as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 rt::forward!(SharedLibraryAddress as NewWithZone<*mut SharedLibraryAddress, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(SharedLibraryAddress as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SharedLibraryAddress as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// ----------------------------------------------------------------------------
 /// AddressSpaceReservation
@@ -256,7 +257,7 @@ impl Thread {
             Semaphore::destroy((*this).start_semaphore);
             rt::operator_delete((*this).start_semaphore as *mut rt::c_void);
         }
-        (*this).start_semaphore = std::ptr::null_mut::<Semaphore>();
+        (*this).start_semaphore = ptr::null_mut();
         true
     }
 
@@ -312,7 +313,7 @@ pub struct ThreadVtable {
 
 pub static THREAD_VTABLE: rt::Const<(rt::VTable<ThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadVtable {
         destroy: Thread::destroy,
         delete: |p0| unsafe {
@@ -362,7 +363,7 @@ impl StackSlot {
 
 #[inline]
 pub unsafe fn eq(slot: StackSlot, other: *mut rt::c_void) -> bool {
-    slot.value == StackSlot::new(std::ptr::null_mut::<rt::c_void>()).value
+    slot.value == StackSlot::new(ptr::null_mut()).value
 }
 
 impl Stack {
@@ -422,7 +423,9 @@ impl Stack {
     /// Sets the start of the stack of the current thread and returns the previous
     /// value.
     pub unsafe fn set_current_thread_stack_start(stack_start: StackSlot) -> StackSlot {
-        if !eq(stack_start, std::ptr::null_mut::<rt::c_void>()) {}
+        // DCHECK_LE(get_current_stack_position(), stack_start);
+        // DCHECK_LE(stack_start, get_stack_start());
+        if !eq(stack_start, ptr::null_mut()) {}
         let previous = StackSlot::new(*CUSTOM_THREAD_STACK_START.p());
         *CUSTOM_THREAD_STACK_START.p() = stack_start.to_void_ptr();
         previous

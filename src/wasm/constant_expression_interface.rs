@@ -4,8 +4,9 @@
 //
 // From src/wasm/constant-expression-interface.cc, src/wasm/constant-expression-interface.h
 
+use std::ptr;
 use crate::include::v8_internal::{SMI_SHIFT_SIZE, SMI_TAG_SIZE, SMI_VALUE_SIZE};
-use crate::lib::memory::{allocator, make_shared_2, shared_ptr};
+use crate::lib::memory::{make_shared, shared_ptr};
 use crate::lib::vector::vector;
 use crate::src::base::bounds::{is_in_bounds_u32, is_in_bounds_usize};
 use crate::src::base::logging::{unimplemented, unreachable, v8_fatal};
@@ -36,7 +37,6 @@ use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::is_wasm_null;
 use crate::src::objects::pod_array::PodArrayBase;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedField;
 use crate::src::strings::unicode::Utf8Variant;
@@ -55,10 +55,7 @@ use crate::src::wasm::value_type::{
 };
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_limits::V8_MAX_WASM_STRING_LITERALS;
-use crate::src::wasm::wasm_module::{
-    TypeDefinition, WasmElemSegment, WasmElemSegmentStatus, WasmFunction, WasmGlobal, WasmModule, WasmStringRefLiteral,
-    WireBytesRef,
-};
+use crate::src::wasm::wasm_module::{TypeDefinition, WasmElemSegmentStatus, WasmModule, WireBytesRef};
 use crate::src::wasm::wasm_objects::{
     UnshareStringsMode, WasmArray, WasmCustomMap, WasmNull, WasmStruct, WasmTrustedInstanceData, WasmTypeInfo,
     js_to_wasm_object, wasm_to_js_object,
@@ -69,6 +66,11 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone::Zone;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::objects::heap_object::is_wasm_custom_map, src::objects::heap_object::is_wasm_struct,
+    src::wasm::value_type::WASM_VOID,
+};
 
 /// An interface for WasmFullDecoder used to decode constant expressions.
 /// This interface has two modes: only validation (when {isolate == nullptr}),
@@ -132,7 +134,7 @@ impl ConstantExpressionInterfaceValue {
             runtime_value: rt::room!(WasmValue),
         };
         *(&raw mut this as *mut ValueBaseFullValidationTag) =
-            ValueBaseFullValidationTag::new(std::ptr::null::<u8>(), args_2.base.to_value_type());
+            ValueBaseFullValidationTag::new(ptr::null(), args_2.base.to_value_type());
         this.runtime_value = WasmValue::new();
         this
     }
@@ -151,9 +153,10 @@ impl ConstantExpressionInterface {
         (*this).computed_value = WasmValue::new();
         (*this).error = MessageTemplate::None;
         (*this).module = module;
-        (*this).outer_module = std::ptr::null_mut::<WasmModule>();
+        (*this).outer_module = ptr::null_mut();
         (*this).isolate = isolate;
         (*this).trusted_instance_data = trusted_instance_data;
+        rt::dcheck!(!isolate.is_null());
     }
 
     #[inline]
@@ -163,10 +166,10 @@ impl ConstantExpressionInterface {
             ends_with_struct_new: false,
             computed_value: WasmValue::new(),
             error: MessageTemplate::None,
-            module: std::ptr::null::<WasmModule>(),
+            module: ptr::null(),
             outer_module,
-            isolate: std::ptr::null_mut::<Isolate>(),
-            trusted_instance_data: DirectHandle::<WasmTrustedInstanceData>::new(),
+            isolate: ptr::null_mut(),
+            trusted_instance_data: DirectHandle::new(),
         }
     }
 
@@ -247,7 +250,9 @@ impl ConstantExpressionInterface {
 
     #[inline]
     pub unsafe fn computed_value(this: *const Self) -> WasmValue {
+        rt::dcheck!(Self::generate_value(this));
         // The value has to be initialized.
+        rt::dcheck!(!WASM_VOID.base.eq_canonical_value_type(WasmValue::type_(&raw const (*this).computed_value)));
         (*this).computed_value
     }
 
@@ -261,6 +266,8 @@ impl ConstantExpressionInterface {
     pub unsafe fn has_error(this: *const Self) -> bool { !matches!((*this).error, MessageTemplate::None) }
 
     #[inline]
+    // DCHECK(has_error());
+    // DCHECK_EQ(computed_value.type(), WASM_VOID);
     pub unsafe fn error(this: *const Self) -> MessageTemplate { (*this).error }
 
     #[inline]
@@ -416,7 +423,7 @@ impl ConstantExpressionInterface {
                 }
             }
             EXPR_ANY_CONVERT_EXTERN => {
-                let mut error_message: *const i8 = std::ptr::null::<i8>();
+                let mut error_message: *const i8 = ptr::null();
                 {
                     rt::local!(
                         t = WasmValue::construct_with_ref(
@@ -541,13 +548,14 @@ impl ConstantExpressionInterface {
             rt::local!(
                 t = WasmValue::construct_with_ref(
                     DirectHandle::<Object>::from_handle(if type_.base.use_wasm_null() {
-                        cast::<Handle<WasmNull>, Handle<Object>, Object, WasmNull>(FactoryBase::<Factory>::wasm_null(
+                        cast::<Object, WasmNull, _, Handle<Object>>(FactoryBase::<Factory>::wasm_null(
                             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                         ))
                     } else {
-                        cast::<Handle<Null>, Handle<Object>, Object, Null>(FactoryBase::<Factory>::null_value(
-                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                        ))
+                        cast::<Object, Null, _, Handle<Object>>(FactoryBase::<Factory>::null_value(Isolate::factory(
+                            (*this).isolate,
+                        )
+                            as *mut FactoryBase<Factory>))
                     }),
                     WasmModule::canonical_type((*decoder).base.module, type_)
                 )
@@ -568,21 +576,13 @@ impl ConstantExpressionInterface {
         result: *mut ConstantExpressionInterfaceValue,
     ) {
         if (*this).isolate.is_null() {
-            (*vector::<WasmFunction, allocator<WasmFunction>>::index_mut(
-                &raw mut (*(*this).outer_module).functions,
-                function_index as usize,
-            ))
-            .declared = true;
+            (*vector::index_mut(&raw mut (*(*this).outer_module).functions, function_index as usize)).declared = true;
             return;
         }
         if !Self::generate_value(this) {
             return;
         }
-        let sig_index = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-            &raw const (*(*this).module).functions,
-            function_index as usize,
-        ))
-        .sig_index;
+        let sig_index = (*vector::index(&raw const (*(*this).module).functions, function_index as usize)).sig_index;
         let mut type_ = CanonicalValueType::ref_(
             WasmModule::canonical_type_id((*this).module, sig_index),
             SharedFlag::new(false),
@@ -592,11 +592,7 @@ impl ConstantExpressionInterface {
         // non-imported or exactly imported functions we can return an exact type.
         if (*decoder).base.enabled.has_custom_descriptors()
             && (function_index >= (*(*this).module).num_imported_functions
-                || (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-                    &raw const (*(*this).module).functions,
-                    function_index as usize,
-                ))
-                .exact)
+                || (*vector::index(&raw const (*(*this).module).functions, function_index as usize)).exact)
         {
             type_ = type_.as_exact(Exactness::Exact);
         }
@@ -631,10 +627,8 @@ impl ConstantExpressionInterface {
         if !Self::generate_value(this) {
             return;
         }
-        let global = vector::<WasmGlobal, allocator<WasmGlobal>>::index(
-            &raw const (*(*this).module).globals,
-            (*imm).base.index as usize,
-        );
+        let global = vector::index(&raw const (*(*this).module).globals, (*imm).base.index as usize);
+        rt::dcheck!(!(*global).mutability);
         (*result).runtime_value = WasmTrustedInstanceData::get_global_value(
             (*this).trusted_instance_data.arrow().arrow().arrow(),
             (*this).isolate,
@@ -649,8 +643,8 @@ impl ConstantExpressionInterface {
         descriptor: *const ConstantExpressionInterfaceValue,
     ) -> DirectHandle<Map> {
         if !TypeDefinition::has_descriptor(type_) {
-            return direct_handle_tagged::<Tagged<Map>, Map>(
-                cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            return direct_handle_tagged::<Map, Tagged<Map>>(
+                cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     WasmTrustedInstanceData::managed_object_maps((*this).trusted_instance_data.arrow().arrow().arrow())
                         .arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     index.base.index,
@@ -658,23 +652,26 @@ impl ConstantExpressionInterface {
                 (*this).isolate,
             );
         }
+        rt::dcheck!(TypeDefinition::has_descriptor(type_));
         let desc = (*descriptor).runtime_value;
         let maybe_obj = WasmValue::to_ref(&raw const desc);
         if is_wasm_null(maybe_obj.deref_object()) {
             (*this).error = MessageTemplate::WasmTrapNullDereference;
             return DirectHandle::new();
         }
-        if V8_FLAGS.wasm_merged_descriptors.to_bool() {
-            return DirectHandle::from_direct_handle_wasm_custom_map(cast::<
-                DirectHandle<Object>,
-                DirectHandle<WasmCustomMap>,
-                WasmCustomMap,
-                Object,
-            >(maybe_obj));
+        rt::dcheck!(
+            WasmValue::type_(&raw const desc)
+                .ref_index()
+                .eq(WasmModule::canonical_type_id((*this).module, (*type_).descriptor))
+        );
+        if V8_FLAGS.wasm_merged_descriptors.to_value() {
+            rt::dcheck!(is_wasm_custom_map(maybe_obj.deref_object()));
+            return DirectHandle::from_direct_handle_wasm_custom_map(cast::<WasmCustomMap, Object, _, _>(maybe_obj));
         }
-        direct_handle_tagged::<Tagged<Map>, Map>(
+        rt::dcheck!(is_wasm_struct(maybe_obj.deref_object()));
+        direct_handle_tagged::<Map, Tagged<Map>>(
             WasmStruct::described_rtt(
-                cast::<TaggedObject, Tagged<WasmStruct>, WasmStruct, Object>(maybe_obj.deref_object()).arrow(),
+                cast::<WasmStruct, Object, _, Tagged<WasmStruct>>(maybe_obj.deref_object()).arrow(),
             ),
             (*this).isolate,
         )
@@ -705,6 +702,7 @@ impl ConstantExpressionInterface {
         }
         let type_ = WasmModule::type_((*this).module, (*imm).base.index);
         let struct_type = *(*type_).struct_type();
+        rt::dcheck!(struct_type == (*imm).struct_type);
         let rtt = Self::get_rtt(this, (*imm).base.index, type_, descriptor);
         if rtt.is_null() {
             // Trap (descriptor was null).
@@ -714,19 +712,19 @@ impl ConstantExpressionInterface {
         let header_size: i32;
         if TypeDefinition::is_descriptor(type_) {
             // TODO(14616): Support shared custom descriptors.
-            if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
+            if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
                 unimplemented!();
             }
             let first_field: DirectHandle<Object> =
                 if StructTypeBase::first_field_can_be_prototype(struct_type as *const StructTypeBase) {
                     WasmValue::to_ref(&raw const (*args.add(0)).runtime_value)
                 } else {
-                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                         Smi::zero(),
                         (*this).isolate,
                     ))
                 };
-            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
+            if V8_FLAGS.wasm_merged_descriptors.to_value() {
                 obj = DirectHandle::<HeapObject>::from_direct_handle_wasm_custom_map(
                     WasmCustomMap::allocate_uninitialized(
                         (*this).isolate,
@@ -756,7 +754,7 @@ impl ConstantExpressionInterface {
                 Isolate::factory((*this).isolate),
                 struct_type,
                 rtt,
-                if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
+                if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
                     AllocationType::SharedOld
                 } else {
                     AllocationType::Old
@@ -781,7 +779,7 @@ impl ConstantExpressionInterface {
                 );
             } else {
                 let value = WasmValue::to_ref(&raw const (*args.offset(i as isize)).runtime_value).deref_object();
-                <TaggedField<Object>>::store_i32::<TaggedObject>(obj.deref_heap_object(), offset, value);
+                <TaggedField<Object>>::store_i32(obj.deref_heap_object(), offset, value);
                 WriteBarrier::for_value_object(
                     obj.deref_heap_object(),
                     HeapObject::raw_maybe_weak_field(obj.arrow().arrow_heap_object().arrow(), offset),
@@ -821,16 +819,14 @@ impl ConstantExpressionInterface {
             return;
         }
         const { assert!(V8_MAX_WASM_STRING_LITERALS - 0 <= Smi::MAX_VALUE as usize - 0) };
-        let literal = vector::<WasmStringRefLiteral, allocator<WasmStringRefLiteral>>::index(
-            &raw const (*(*this).module).stringref_literals,
-            (*imm).index as usize,
-        );
+        // DCHECK_LT(imm.index, module->stringref_literals.size());
+        let literal = vector::index(&raw const (*(*this).module).stringref_literals, (*imm).index as usize);
         let module_bytes = NativeModule::wire_bytes(WasmTrustedInstanceData::native_module(
             (*this).trusted_instance_data.arrow().arrow().arrow(),
         ));
         let string_bytes =
             module_bytes.sub_vector((*literal).source.offset() as usize, (*literal).source.end_offset() as usize);
-        let string = DirectHandle::<String>::from_handle(
+        let string = DirectHandle::from_handle(
             Factory::new_string_from_utf8_u8(
                 Isolate::factory((*this).isolate),
                 string_bytes,
@@ -877,13 +873,14 @@ pub unsafe fn default_value_for_type(type_: ValueType, isolate: *mut Isolate, mo
             rt::local!(
                 v = WasmValue::construct_with_ref(
                     DirectHandle::<Object>::from_handle(if type_.base.use_wasm_null() {
-                        cast::<Handle<WasmNull>, Handle<Object>, Object, WasmNull>(FactoryBase::<Factory>::wasm_null(
+                        cast::<Object, WasmNull, _, Handle<Object>>(FactoryBase::<Factory>::wasm_null(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         ))
                     } else {
-                        cast::<Handle<Null>, Handle<Object>, Object, Null>(FactoryBase::<Factory>::null_value(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        ))
+                        cast::<Object, Null, _, Handle<Object>>(FactoryBase::<Factory>::null_value(Isolate::factory(
+                            isolate,
+                        )
+                            as *mut FactoryBase<Factory>))
                     }),
                     WasmModule::canonical_type(module, type_)
                 )
@@ -919,6 +916,7 @@ impl ConstantExpressionInterface {
         }
         let type_ = WasmModule::type_((*this).module, (*imm).base.index);
         let struct_type = *(*type_).struct_type();
+        rt::dcheck!(struct_type == (*imm).struct_type);
         let rtt = Self::get_rtt(this, (*imm).base.index, type_, descriptor);
         if rtt.is_null() {
             // Trap (descriptor was null).
@@ -928,14 +926,14 @@ impl ConstantExpressionInterface {
         let header_size: i32;
         if TypeDefinition::is_descriptor(type_) {
             // TODO(14616): Implement shared custom descriptors.
-            if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
+            if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
                 unimplemented!();
             }
             let first_field = DirectHandle::<Object>::with_object_object(
                 TaggedObject::from_tagged_impl(Smi::zero().base),
                 (*this).isolate,
             );
-            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
+            if V8_FLAGS.wasm_merged_descriptors.to_value() {
                 obj = DirectHandle::<HeapObject>::from_direct_handle_wasm_custom_map(
                     WasmCustomMap::allocate_uninitialized(
                         (*this).isolate,
@@ -965,7 +963,7 @@ impl ConstantExpressionInterface {
                 Isolate::factory((*this).isolate),
                 struct_type,
                 rtt,
-                if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
+                if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
                     AllocationType::SharedOld
                 } else {
                     AllocationType::Old
@@ -988,7 +986,7 @@ impl ConstantExpressionInterface {
                 );
             } else {
                 // No write barrier needed, as read-only-space objects never move.
-                <TaggedField<Object>>::store_i32::<TaggedObject>(
+                <TaggedField<Object>>::store_i32(
                     obj.deref_heap_object(),
                     offset,
                     WasmValue::to_ref(&default_value_for_type(ftype, (*this).isolate, (*this).module)).deref_object(),
@@ -1077,8 +1075,8 @@ impl ConstantExpressionInterface {
         result: *mut ConstantExpressionInterfaceValue,
         write_barrier: WriteBarrierMode,
     ) {
-        let rtt = DirectHandle::<Map>::with_object(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let rtt = DirectHandle::with_object(
+            cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::managed_object_maps((*this).trusted_instance_data.arrow().arrow().arrow())
                     .arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 (*imm).base.index.base.index,
@@ -1089,11 +1087,8 @@ impl ConstantExpressionInterface {
             (*this).error = MessageTemplate::WasmTrapArrayTooLarge;
             return;
         }
-        let allocation: AllocationType = if *SharedFlag::to_bool(&raw const (*imm).shared) {
-            AllocationType::SharedOld
-        } else {
-            AllocationType::Old
-        };
+        let allocation: AllocationType =
+            if *SharedFlag::to_ref(&raw const (*imm).shared) { AllocationType::SharedOld } else { AllocationType::Old };
         let obj = Factory::new_wasm_array(
             Isolate::factory((*this).isolate),
             (*(*imm).array_type).element_type(),
@@ -1134,8 +1129,8 @@ impl ConstantExpressionInterface {
         if !Self::generate_value(this) {
             return;
         }
-        let rtt = DirectHandle::<Map>::with_object(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let rtt = DirectHandle::with_object(
+            cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::managed_object_maps((*this).trusted_instance_data.arrow().arrow().arrow())
                     .arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 (*array_imm).base.index.base.index,
@@ -1148,7 +1143,7 @@ impl ConstantExpressionInterface {
             *element_values.index(i) = (*elements.add(i)).runtime_value;
             i += 1;
         }
-        let allocation: AllocationType = if *SharedFlag::to_bool(&raw const (*array_imm).shared) {
+        let allocation: AllocationType = if *SharedFlag::to_ref(&raw const (*array_imm).shared) {
             AllocationType::SharedOld
         } else {
             AllocationType::Old
@@ -1197,14 +1192,15 @@ impl ConstantExpressionInterface {
         if !Self::generate_value(this) {
             return;
         }
-        let rtt = DirectHandle::<Map>::with_object(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let rtt = DirectHandle::with_object(
+            cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::managed_object_maps((*this).trusted_instance_data.arrow().arrow().arrow())
                     .arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 (*array_imm).base.index.base.index,
             )),
             (*this).isolate,
         );
+        // DCHECK_EQ(rtt->wasm_type_info()->type_index(), decoder->module->canonical_type_id(array_imm.index));
         let length = WasmValue::to_u32(&raw const (*length_value).runtime_value);
         let offset = WasmValue::to_u32(&raw const (*offset_value).runtime_value);
         if length > WasmArray::max_length((*array_imm).array_type) as u32 {
@@ -1214,7 +1210,7 @@ impl ConstantExpressionInterface {
         let element_type = WasmTypeInfo::element_type(Map::wasm_type_info(rtt.arrow().arrow().arrow()).arrow());
         let result_type = WasmTypeInfo::type_(Map::wasm_type_info(rtt.arrow().arrow().arrow()).arrow())
             .as_exact_if_enabled((*decoder).base.enabled, Exactness::Exact);
-        let allocation: AllocationType = if *SharedFlag::to_bool(&raw const (*array_imm).shared) {
+        let allocation: AllocationType = if *SharedFlag::to_ref(&raw const (*array_imm).shared) {
             AllocationType::SharedOld
         } else {
             AllocationType::Old
@@ -1222,7 +1218,7 @@ impl ConstantExpressionInterface {
         if element_type.base.is_numeric() {
             let length_in_bytes =
                 length.wrapping_mul((*(*array_imm).array_type).element_type().base.value_kind_size() as u32);
-            let segment_source = PodArrayBase::<WireBytesRef, TrustedByteArray>::get(
+            let segment_source = PodArrayBase::get(
                 WasmTrustedInstanceData::data_segments((*this).trusted_instance_data.arrow().arrow().arrow()).arrow()
                     as *mut PodArrayBase<WireBytesRef, TrustedByteArray>,
                 (*segment_imm).index,
@@ -1255,10 +1251,8 @@ impl ConstantExpressionInterface {
                 (*result).runtime_value = *t;
             }
         } else {
-            let elem_segment = vector::<WasmElemSegment, allocator<WasmElemSegment>>::index(
-                &raw const (*(*decoder).base.module).elem_segments,
-                (*segment_imm).index as usize,
-            );
+            let elem_segment =
+                vector::index(&raw const (*(*decoder).base.module).elem_segments, (*segment_imm).index as usize);
             // A constant expression should not observe if a passive segment_source is
             // dropped. However, it should consider active and declarative segments as
             // empty.
@@ -1286,12 +1280,11 @@ impl ConstantExpressionInterface {
             );
             if is_smi_object(array_object.deref_object()) {
                 // A smi result stands for an error code.
-                (*this).error = MessageTemplate::from_raw(
-                    cast::<TaggedObject, TaggedSmi, Smi, Object>(array_object.deref_object()).value(),
-                );
+                (*this).error =
+                    MessageTemplate::from_raw(cast::<Smi, Object, _, TaggedSmi>(array_object.deref_object()).value());
             } else {
                 let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new(
-                    cast::<TaggedObject, Tagged<WasmArray>, WasmArray, Object>(array_object.deref_object()).base,
+                    cast::<WasmArray, Object, _, Tagged<WasmArray>>(array_object.deref_object()).base,
                     (*array_imm).shared,
                 ));
                 {
@@ -1326,7 +1319,7 @@ impl ConstantExpressionInterface {
         {
             rt::local!(
                 t = WasmValue::construct_with_ref(
-                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                         TaggedSmi::with_ptr(shifted as usize),
                         (*this).isolate
                     )),
@@ -1351,11 +1344,11 @@ impl ConstantExpressionInterface {
             return;
         }
         // Memory fence is implemented in Managed<>::from.
-        rt::scoped!(shared_ptr<FutexManagedObjectWaitList>, ptr = make_shared_2::<FutexManagedObjectWaitList>());
+        rt::scoped!(shared_ptr<FutexManagedObjectWaitList>, ptr = make_shared::<FutexManagedObjectWaitList>());
         let managed = Managed::<FutexManagedObjectWaitList>::from(
             (*this).isolate,
             size_of::<FutexManagedObjectWaitList>(),
-            <shared_ptr<FutexManagedObjectWaitList>>::new_copy(ptr),
+            shared_ptr::new_copy(ptr),
             AllocationType::SharedOld,
         );
         {
@@ -1384,13 +1377,7 @@ impl ConstantExpressionInterface {
         // of a constant expression while decoding it.
         Decoder::set_end(decoder as *mut Decoder, Decoder::pc(decoder as *const Decoder).add(1));
         if Self::generate_value(this) {
-            (*this).computed_value = (*<WasmFullDecoder<
-                FullValidationTag,
-                Self,
-                { DecodingMode::ConstantExpression as u32 },
-                ConstantExpressionInterfaceValue,
-            >>::stack_value(decoder, 1))
-            .runtime_value;
+            (*this).computed_value = (*WasmFullDecoder::stack_value(decoder, 1)).runtime_value;
         }
     }
 }

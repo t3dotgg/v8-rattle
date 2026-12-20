@@ -4,6 +4,7 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-mac.cc, src/snapshot/embedded/platform-embedded-file-writer-mac.h
 
+use std::ptr;
 use crate::lib::memory::{ConstructWithTargetArch, Delete};
 use crate::src::common::globals::CODE_ALIGNMENT;
 use crate::src::objects::instruction_stream::InstructionStream;
@@ -41,6 +42,7 @@ impl PlatformEmbeddedFileWriterMac {
         (*this).base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_MAC_VTABLE);
         (*this).target_arch = target_arch;
         (*this).target_os = target_os;
+        rt::dcheck!(matches!((*this).target_os, EmbeddedTargetOs::Mac));
     }
 }
 
@@ -78,7 +80,7 @@ pub struct PlatformEmbeddedFileWriterMacVtable {
 pub static PLATFORM_EMBEDDED_FILE_WRITER_MAC_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterMacVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PlatformEmbeddedFileWriterMacVtable {
             destroy: PlatformEmbeddedFileWriterMac::destroy,
             delete: |p0| unsafe {

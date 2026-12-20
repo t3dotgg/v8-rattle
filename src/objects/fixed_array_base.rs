@@ -67,7 +67,7 @@ rt::forward!(FixedArrayBase as Ulength: ulength(this: *const Self) -> SafeHeapOb
 impl FixedArrayBase {
     #[inline]
     pub unsafe fn length_with_tag(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize {
-        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const::<u32>(&raw const (*this).length))
+        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const(&raw const (*this).length))
     }
 }
 
@@ -83,7 +83,7 @@ rt::forward!(FixedArrayBase as SetLength: set_length(this: *mut Self, value: u32
 impl FixedArrayBase {
     #[inline]
     pub unsafe fn set_length_with_tag(this: *mut Self, value: u32, tag: ReleaseStoreTag) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
     }
 }
 
@@ -104,7 +104,7 @@ rt::forward!(TrustedFixedArrayBase as Ulength: ulength(this: *const Self) -> Saf
 impl TrustedFixedArrayBase {
     #[inline]
     pub unsafe fn length_with_tag(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize {
-        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const::<u32>(&raw const (*this).length))
+        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const(&raw const (*this).length))
     }
 }
 

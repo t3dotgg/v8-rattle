@@ -102,9 +102,7 @@ pub struct SparseArray<Value> {
 }
 
 impl SparseArray<*mut NFAThread> {
-    pub unsafe fn new() -> Self {
-        Self { size: 0, sparse: PODArray::<i32>::new(), dense: PODArray::<IndexValue<*mut NFAThread>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { size: 0, sparse: PODArray::new(), dense: PODArray::new() } }
 
     /// Change the maximum size of the array.
     /// Invalidates all iterators.
@@ -117,14 +115,10 @@ impl SparseArray<*mut NFAThread> {
                 PODArray<IndexValue<*mut NFAThread>>,
                 b = PODArray::<IndexValue<*mut NFAThread>>::with_len(new_max_size)
             );
-            copy_n::<*mut i32, *mut i32>((*this).sparse.data(), old_max_size, a.data());
-            copy_n::<*mut IndexValue<*mut NFAThread>, *mut IndexValue<*mut NFAThread>>(
-                (*this).dense.data(),
-                old_max_size,
-                b.data(),
-            );
-            PODArray::<i32>::assign_move(&raw mut (*this).sparse, &raw mut a);
-            PODArray::<IndexValue<*mut NFAThread>>::assign_move(&raw mut (*this).dense, &raw mut b);
+            copy_n((*this).sparse.data(), old_max_size, a.data());
+            copy_n((*this).dense.data(), old_max_size, b.data());
+            PODArray::assign_move(&raw mut (*this).sparse, &raw mut a);
+            PODArray::assign_move(&raw mut (*this).dense, &raw mut b);
         }
         if (*this).size > new_max_size {
             (*this).size = new_max_size;
@@ -148,7 +142,7 @@ impl<Value: Copy> SparseArray<Value> {
     /// Indices can be in the range [0, max_size).
     #[inline]
     pub unsafe fn max_size(this: *const Self) -> i32 {
-        if !(*this).dense.data().is_null() { PODArray::<IndexValue<Value>>::size(&raw const (*this).dense) } else { 0 }
+        if !(*this).dense.data().is_null() { PODArray::size(&raw const (*this).dense) } else { 0 }
     }
 
     /// Clear the array.
@@ -218,8 +212,8 @@ impl<Value: Copy> SparseArray<Value> {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        PODArray::<IndexValue<Value>>::destroy(&raw mut (*this).dense);
-        PODArray::<i32>::destroy(&raw mut (*this).sparse);
+        PODArray::destroy(&raw mut (*this).dense);
+        PODArray::destroy(&raw mut (*this).sparse);
     }
 }
 
@@ -240,24 +234,16 @@ impl SparseArray<i32> {
     pub unsafe fn new_copy(src: *const Self) -> Self {
         let this = Self {
             size: (*src).size,
-            sparse: PODArray::<i32>::with_len(Self::max_size(src)),
-            dense: PODArray::<IndexValue<i32>>::with_len(Self::max_size(src)),
+            sparse: PODArray::with_len(Self::max_size(src)),
+            dense: PODArray::with_len(Self::max_size(src)),
         };
-        copy_n::<*mut i32, *mut i32>((*src).sparse.data(), Self::max_size(src), this.sparse.data());
-        copy_n::<*mut IndexValue<i32>, *mut IndexValue<i32>>(
-            (*src).dense.data(),
-            Self::max_size(src),
-            this.dense.data(),
-        );
+        copy_n((*src).sparse.data(), Self::max_size(src), this.sparse.data());
+        copy_n((*src).dense.data(), Self::max_size(src), this.dense.data());
         this
     }
 
     pub unsafe fn with_max_size(max_size: i32) -> Self {
-        Self {
-            size: 0,
-            sparse: PODArray::<i32>::with_len(max_size),
-            dense: PODArray::<IndexValue<i32>>::with_len(max_size),
-        }
+        Self { size: 0, sparse: PODArray::with_len(max_size), dense: PODArray::with_len(max_size) }
     }
 
     /// Comparison function for sorting.
@@ -271,7 +257,7 @@ impl SparseArray<i32> {
 
 impl rt::Destroy for SparseArray<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SparseArray<i32>) { SparseArray::<i32>::destroy(this) }
+    unsafe fn destroy(this: *mut SparseArray<i32>) { SparseArray::destroy(this) }
 }
 
 /// IndexValue pairs: exposed in SparseArray::iterator.

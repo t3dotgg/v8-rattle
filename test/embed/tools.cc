@@ -13,6 +13,7 @@
 #include "inspector/Runtime.h"
 #include "inspector/Schema.h"
 #include "libplatform/v8-tracing.h"
+#include "v8-embedder-state-scope.h"
 #include "v8-inspector.h"
 #include "v8-metrics.h"
 #include "v8-profiler.h"
@@ -113,6 +114,22 @@ void cpuProfiles() {
   printf("json %d, chunks %d, ends %ld\n", w.run(("typeof (" + json.text + ").nodes").c_str())->IsString(), json.chunks > 5, json.ends);
   profile->Delete(), small->Delete();
   profiler->Dispose();
+
+  // States that only the embedder knows: v8-embedder-state-scope.h says "embedder can define any state after" OTHER, which is 1.
+  CpuProfiler* another = CpuProfiler::New(w.isolate);
+  another->StartProfiling(w.string("states"), true);
+  for (const int state : {1, 2, 200}) {
+    EmbedderStateScope scope(w.isolate, w.context, static_cast<EmbedderStateTag>(state));
+    w.run("native()");
+  }
+  CpuProfile* states = another->StopProfiling(w.string("states"));
+  std::set<int> seen;
+  for (int i = 0; i < states->GetSamplesCount(); i++) seen.insert(static_cast<int>(states->GetSampleEmbedderState(i)));
+  printf("states of the embedder:");
+  for (const int state : seen) printf(" %d", state);
+  printf("\n");
+  states->Delete();
+  another->Dispose();
 }
 
 // --------------------------------------------------------------------------------------------------------- HeapProfiler

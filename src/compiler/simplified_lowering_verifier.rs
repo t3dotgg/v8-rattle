@@ -15,7 +15,7 @@ use crate::lib::string::string;
 use crate::lib::unordered_map::{UnorderedMapNodeVector, eq};
 use crate::lib::vector::vector;
 use crate::src::base::container_utils::vector_append_node_vector;
-use crate::src::base::logging::{check, unreachable, v8_fatal};
+use crate::src::base::logging::{check, cmp_eq_impl_16, unreachable, v8_fatal};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::compiler::common_operator::{
     BranchSemantics, SLVerifierHintParameters, branch_parameters_of, machine_types_of, sl_verifier_hint_parameters_of,
@@ -32,7 +32,7 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::compiler::use_info::{IdentifyZeros, Truncation, TruncationKind};
-use crate::src::copies::base::logging::{cmp_eq_impl_branch_semantics, cmp_eq_impl_truncation, cmp_ne_impl_ir_opcode_value};
+use crate::src::copies::base::logging::{cmp_eq_impl_branch_semantics, cmp_ne_impl_ir_opcode_value};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{NodeVector, ZoneUnorderedMapNodeVector, ZoneVector};
 
@@ -57,7 +57,7 @@ impl PerNodeData {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            type_: optional::<Type>::from_nullopt_t(NULLOPT),
+            type_: optional::from_nullopt_t(NULLOPT),
             truncation: Truncation::any(IdentifyZeros::DistinguishZeros, false),
         }
     }
@@ -68,13 +68,14 @@ impl SimplifiedLoweringVerifier {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph) {
         (*this).hints = NodeVector::new(zone);
         ZoneUnorderedMapNodeVector::construct(&raw mut (*this).machine_uses_of_constants, zone, 0);
-        (*this).data = ZoneVector::<PerNodeData>::new(zone);
+        (*this).data = ZoneVector::new(zone);
         (*this).graph = graph;
         (*this).zone = zone;
     }
 
     #[inline]
     pub unsafe fn record_hint(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::SLVerifierHint));
         NodeVector::push_back_copy(&raw mut (*this).hints, &raw const node);
     }
 
@@ -83,12 +84,10 @@ impl SimplifiedLoweringVerifier {
 
     #[inline]
     pub unsafe fn record_machine_uses_of_constant(this: *mut Self, mut constant: *mut Node, uses: NodeUses) {
+        rt::dcheck!(IrOpcode::is_machine_constant_opcode(Node::opcode(constant)));
         let mut it =
-            UnorderedMapNodeVector::find_mut_node(&raw mut (*this).machine_uses_of_constants.base, &raw const constant);
-        if eq::<*mut Node, NodeVector>(
-            it,
-            UnorderedMapNodeVector::end_mut(&raw mut (*this).machine_uses_of_constants.base),
-        ) {
+            UnorderedMapNodeVector::find_mut(&raw mut (*this).machine_uses_of_constants.base, &raw const constant);
+        if eq(it, UnorderedMapNodeVector::end_mut(&raw mut (*this).machine_uses_of_constants.base)) {
             it = UnorderedMapNodeVector::emplace::<*mut *mut Node, NodeVector>(
                 &raw mut (*this).machine_uses_of_constants.base,
                 &raw mut constant,
@@ -112,30 +111,32 @@ impl SimplifiedLoweringVerifier {
             // because those are cached in the graph and shared between machine
             // and non-machine subgraphs. The former might have assigned
             // Type::machine() to them.
+            // DCHECK(type.Is(Type::machine()));
             if !IrOpcode::is_machine_constant_opcode(Node::opcode(node)) {
-                return optional::from_v(type_);
+                return optional::from_value(type_);
             }
         }
         // For nodes that have not been typed before SL, we use the type that has
         // been inferred by the verifier.
-        if (Node::id(node) as usize) < ZoneVector::<PerNodeData>::size(&raw const (*this).data) {
-            return (*ZoneVector::<PerNodeData>::index(&raw const (*this).data, Node::id(node) as usize)).type_;
+        if (Node::id(node) as usize) < ZoneVector::size(&raw const (*this).data) {
+            return (*ZoneVector::index(&raw const (*this).data, Node::id(node) as usize)).type_;
         }
         optional::from_nullopt_t(NULLOPT)
     }
 
     #[inline]
     pub unsafe fn resize_data_if_necessary(this: *mut Self, node: *mut Node) {
-        if ZoneVector::<PerNodeData>::size(&raw const (*this).data) <= Node::id(node) as usize {
-            ZoneVector::<PerNodeData>::resize_2(&raw mut (*this).data, Node::id(node).wrapping_add(1) as usize);
+        if ZoneVector::size(&raw const (*this).data) <= Node::id(node) as usize {
+            ZoneVector::resize(&raw mut (*this).data, Node::id(node).wrapping_add(1) as usize);
         }
+        // DCHECK_EQ(data[node->id()].truncation, Truncation::Any(IdentifyZeros::DistinguishZeros));
     }
 
     #[inline]
     pub unsafe fn set_type(this: *mut Self, node: *mut Node, type_: *const Type) {
         Self::resize_data_if_necessary(this, node);
-        optional::<Type>::assign_v(
-            &raw mut (*ZoneVector::<PerNodeData>::index_mut(&raw mut (*this).data, Node::id(node) as usize)).type_,
+        optional::assign_value(
+            &raw mut (*ZoneVector::index_mut(&raw mut (*this).data, Node::id(node) as usize)).type_,
             *type_,
         );
     }
@@ -146,7 +147,7 @@ impl SimplifiedLoweringVerifier {
         // supported.
         let mut type_opt = Self::get_type(this, Node::input_at(node, input_index));
         if type_opt.base.base.base.base.base.has_value() {
-            *optional::<Type>::deref_mut(&raw mut type_opt)
+            *optional::deref_mut(&raw mut type_opt)
         } else {
             Type::none()
         }
@@ -155,8 +156,7 @@ impl SimplifiedLoweringVerifier {
     #[inline]
     pub unsafe fn set_truncation(this: *mut Self, node: *mut Node, truncation: *const Truncation) {
         Self::resize_data_if_necessary(this, node);
-        (*ZoneVector::<PerNodeData>::index_mut(&raw mut (*this).data, Node::id(node) as usize)).truncation =
-            *truncation;
+        (*ZoneVector::index_mut(&raw mut (*this).data, Node::id(node) as usize)).truncation = *truncation;
     }
 
     #[inline]
@@ -166,8 +166,8 @@ impl SimplifiedLoweringVerifier {
             ANY_TRUNCATION_GUARD.end();
         }
         let input = Node::input_at(node, input_index);
-        if (Node::id(input) as usize) < ZoneVector::<PerNodeData>::size(&raw const (*this).data) {
-            return (*ZoneVector::<PerNodeData>::index(&raw const (*this).data, Node::id(input) as usize)).truncation;
+        if (Node::id(input) as usize) < ZoneVector::size(&raw const (*this).data) {
+            return (*ZoneVector::index(&raw const (*this).data, Node::id(input) as usize)).truncation;
         }
         *ANY_TRUNCATION.p()
     }
@@ -234,10 +234,10 @@ impl SimplifiedLoweringVerifier {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                v8_fatal(c"SimplifiedLoweringVerifierError: verified type %s of node #%d:%s does not match with type %s assigned during lowering".as_ptr(), rt::va!(string::c_str({
+                v8_fatal(c"SimplifiedLoweringVerifierError: verified type %s of node #%d:%s does not match with type %s assigned during lowering".as_ptr(), rt::va!(string::c_str_i8({
                     ostringstream::str(t.p(), type_str);
                     t.live()
-                }), Node::id(node), Operator::mnemonic(Node::op(node)), string::c_str({
+                }), Node::id(node), Operator::mnemonic(Node::op(node)), string::c_str_i8({
                     ostringstream::str(t_2.p(), node_type_str);
                     t_2.live()
                 })))
@@ -246,6 +246,7 @@ impl SimplifiedLoweringVerifier {
     }
 
     pub unsafe fn check_and_set(this: *mut Self, node: *mut Node, type_: *const Type, trunc: *const Truncation) {
+        rt::dcheck!(!(*type_).is_invalid());
         if NodeProperties::is_typed(node) {
             Self::check_type(this, node, type_);
         } else {
@@ -264,11 +265,11 @@ impl SimplifiedLoweringVerifier {
     ) {
         rt::object!(types_str = ostringstream::construct());
         let mut i: usize = 0;
-        while i < vector::<Type, allocator<Type>>::size(types) {
+        while i < vector::size(types) {
             if i != 0 {
                 print_str(types_str as *mut ostream, c", ".as_ptr());
             }
-            Type::print_to(vector::<Type, allocator<Type>>::index(types, i), types_str as *mut ostream);
+            Type::print_to(vector::index(types, i), types_str as *mut ostream);
             i += 1;
         }
         rt::object!(graph_str = ostringstream::construct());
@@ -276,10 +277,10 @@ impl SimplifiedLoweringVerifier {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            v8_fatal(c"SimplifiedLoweringVerifierError: invalid combination of input types %s  for node #%d:%s.\n\nGraph is: %s".as_ptr(), rt::va!(string::c_str({
+            v8_fatal(c"SimplifiedLoweringVerifierError: invalid combination of input types %s  for node #%d:%s.\n\nGraph is: %s".as_ptr(), rt::va!(string::c_str_i8({
                 ostringstream::str(t.p(), types_str);
                 t.live()
-            }), Node::id(node), Operator::mnemonic(Node::op(node)), string::c_str({
+            }), Node::id(node), Operator::mnemonic(Node::op(node)), string::c_str_i8({
                 ostringstream::str(t_2.p(), graph_str);
                 t_2.live()
             })))
@@ -326,6 +327,7 @@ impl SimplifiedLoweringVerifier {
             }
             TruncationKind::Word64 => {
                 if Type::is(type_, Type::bigint()) {
+                    rt::dcheck!(matches!(identify_zeros, IdentifyZeros::DistinguishZeros));
                     if Type::is(type_, Type::signed_bigint64()) || Type::is(type_, Type::unsigned_bigint64()) {
                         return Truncation::any(IdentifyZeros::DistinguishZeros, false);
                     }
@@ -398,6 +400,7 @@ impl SimplifiedLoweringVerifier {
             IrOpcodeValue::HeapConstant => {}
             IrOpcodeValue::CheckedFloat64ToInt32 => {
                 let mut input_type = Self::input_type(this, node, 0);
+                rt::dcheck!(Type::is(&raw const input_type, Type::number()));
                 let p = check_minus_zero_parameters_of(Node::op(node));
                 if matches!(CheckMinusZeroParameters::mode(p), CheckForMinusZeroMode::CheckForMinusZero) {
                     // Remove -0 from input_type.
@@ -454,10 +457,7 @@ impl SimplifiedLoweringVerifier {
                     Self::report_invalid_type_combination(
                         this,
                         node,
-                        &rt::scoped(vector::<Type, allocator<Type>>::from_initializer_list(initializer_list::of(&[
-                            left_type, right_type,
-                        ])))
-                        .0,
+                        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[left_type, right_type]))).0,
                     );
                 }
                 let output_trunc = Self::join_truncation_with_t3(
@@ -489,10 +489,7 @@ impl SimplifiedLoweringVerifier {
                     Self::report_invalid_type_combination(
                         this,
                         node,
-                        &rt::scoped(vector::<Type, allocator<Type>>::from_initializer_list(initializer_list::of(&[
-                            left_type, right_type,
-                        ])))
-                        .0,
+                        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[left_type, right_type]))).0,
                     );
                 }
                 let output_trunc = Self::join_truncation_with_t3(
@@ -553,10 +550,7 @@ impl SimplifiedLoweringVerifier {
                     Self::report_invalid_type_combination(
                         this,
                         node,
-                        &rt::scoped(vector::<Type, allocator<Type>>::from_initializer_list(initializer_list::of(&[
-                            left_type, right_type,
-                        ])))
-                        .0,
+                        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[left_type, right_type]))).0,
                     );
                 }
                 let output_trunc = Self::join_truncation_with_t3(
@@ -597,10 +591,7 @@ impl SimplifiedLoweringVerifier {
                     Self::report_invalid_type_combination(
                         this,
                         node,
-                        &rt::scoped(vector::<Type, allocator<Type>>::from_initializer_list(initializer_list::of(&[
-                            left_type, right_type,
-                        ])))
-                        .0,
+                        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[left_type, right_type]))).0,
                     );
                 }
                 let output_trunc = Self::join_truncation_with_t3(
@@ -675,8 +666,7 @@ impl SimplifiedLoweringVerifier {
                     let mut input_trunc = Self::input_truncation(this, node, 1 + i);
                     input_trunc = Self::generalize_truncation(this, &raw const input_trunc, &raw const input_type);
                     // No values must be lost due to truncation.
-                    let _cmp =
-                        cmp_eq_impl_truncation(input_trunc, Truncation::any(IdentifyZeros::DistinguishZeros, false));
+                    let _cmp = cmp_eq_impl_16(input_trunc, Truncation::any(IdentifyZeros::DistinguishZeros, false));
                     rt::check!(_cmp, v8_fatal, c"input_trunc == Truncation::Any()");
                 }
             }
@@ -696,7 +686,7 @@ impl SimplifiedLoweringVerifier {
                     }
                 }
                 if (*SLVerifierHintParameters::override_output_type(p)).to_bool() {
-                    output_type = *optional::<Type>::deref(SLVerifierHintParameters::override_output_type(p));
+                    output_type = *optional::deref(SLVerifierHintParameters::override_output_type(p));
                 }
                 Self::set_type(this, node, &raw const output_type);
                 Self::set_truncation(
@@ -721,16 +711,16 @@ impl SimplifiedLoweringVerifier {
             IrOpcodeValue::TypedStateValues => {
                 let machine_types = machine_types_of(Node::op(node));
                 let mut i: i32 = 0;
-                while i < ZoneVector::<MachineType>::size(machine_types) as i32 {
+                while i < ZoneVector::size(machine_types) as i32 {
                     // Inputs must not be truncated.
-                    let _cmp = cmp_eq_impl_truncation(
+                    let _cmp = cmp_eq_impl_16(
                         Self::input_truncation(this, node, i),
                         Truncation::any(IdentifyZeros::DistinguishZeros, false),
                     );
                     rt::check!(_cmp, v8_fatal, c"InputTruncation(node, i) == Truncation::Any()");
                     check!(
                         is_non_truncating_machine_type_for(
-                            ZoneVector::<MachineType>::at(machine_types, i as usize),
+                            ZoneVector::at(machine_types, i as usize),
                             &Self::input_type(this, node, i),
                             Self::graph_zone(this)
                         ),

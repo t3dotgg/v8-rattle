@@ -6,10 +6,9 @@
 // From src/objects/descriptor-array-inl.h, src/objects/descriptor-array.h
 
 use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
-    __cxx_atomic_base_impl, atomic,
+    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
 };
-use crate::src::base::logging::v8_fatal;
+use crate::src::base::logging::{cmp_eq_impl_12, v8_fatal};
 use crate::src::common::globals::{
     HeapObjectReferenceType, RELAXED_LOAD, RELAXED_STORE, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag, TAGGED_SIZE,
 };
@@ -23,7 +22,7 @@ use crate::src::base::bit_field::BitField;
 #[cfg(feature = "v8")]
 use crate::src::codegen::code_stub_assembler::OffsetOfDataStart_2;
 #[cfg(feature = "v8")]
-use crate::src::copies::base::logging::{cmp_eq_impl_internal_index, cmp_lt_impl_lhs_i16};
+use crate::src::copies::base::logging::cmp_lt_impl_lhs_i16;
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
 #[cfg(feature = "v8")]
@@ -63,7 +62,7 @@ use crate::src::objects::smi::Smi;
 #[cfg(feature = "v8")]
 use crate::src::objects::struct_::Struct;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged_field::TaggedMember;
 #[cfg(feature = "v8")]
@@ -73,6 +72,9 @@ use crate::src::objects::union::{MaybeObject, Union, UnionStringMap};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::code_stub_assembler::ToKeyIndex;
+#[cfg(feature = "v8")]
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::name::is_unique_name_name, src::objects::property_details::PropertyLocation};
 
 #[cfg(feature = "v8")]
 #[repr(C)]
@@ -131,7 +133,7 @@ impl DescriptorArrayFlags {
 
     #[inline]
     pub unsafe fn with_fast_iterable(self, value: FastIterableState) -> Self {
-        self.base.with::<FastIterableState, 0, 2, { <BitField<FastIterableState, 0, 2>>::MASK_FAST_ITERABLE_STATE }, 0, 0, 0, 0>(value)
+        self.base.with::<_, 0, 2, { <BitField<FastIterableState, 0, 2>>::MASK_FAST_ITERABLE_STATE }, 0, 0, 0, 0>(value)
     }
 }
 
@@ -171,7 +173,7 @@ impl FastIterableState {
 #[cfg(feature = "v8")]
 impl DescriptorArrayFlags {
     #[inline]
-    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
@@ -290,12 +292,8 @@ impl EnumCache {
         indices: Tagged<FixedArray>,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).enum_cache_map());
-        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(&raw mut (*this).keys, witness, keys);
-        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
-            &raw mut (*this).indices,
-            witness,
-            indices,
-        );
+        TaggedMember::construct_with_witness(&raw mut (*this).keys, witness, keys);
+        TaggedMember::construct_with_witness(&raw mut (*this).indices, witness, indices);
     }
 }
 
@@ -309,7 +307,7 @@ impl EnumCache {
 
     #[inline]
     pub unsafe fn set_keys(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).keys, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).keys, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -317,7 +315,7 @@ impl EnumCache {
 
     #[inline]
     pub unsafe fn set_indices(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).indices, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).indices, &raw mut (*this).base.base, value, mode);
     }
 }
 
@@ -325,53 +323,32 @@ impl EnumCache {
 impl DescriptorArray {
     #[inline]
     pub unsafe fn number_of_all_descriptors(this: *const Self) -> i16 {
-        __atomic_base::<u16, __cxx_atomic_base_impl<u16>>::load(
-            &raw const (*this).number_of_all_descriptors.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        ) as i16
+        __atomic_base::load(&raw const (*this).number_of_all_descriptors.base.base, MEMORY_ORDER_ACQUIRE) as i16
     }
 
     #[inline]
     pub unsafe fn set_number_of_all_descriptors(this: *mut Self, value: i16, p2: ReleaseStoreTag) {
-        __atomic_base::<u16, __cxx_atomic_base_impl<u16>>::store(
-            &raw mut (*this).number_of_all_descriptors.base.base,
-            value as u16,
-            MEMORY_ORDER_RELEASE,
-        );
+        __atomic_base::store(&raw mut (*this).number_of_all_descriptors.base.base, value as u16, MEMORY_ORDER_RELEASE);
     }
 
     #[inline]
     pub unsafe fn number_of_descriptors(this: *const Self) -> i16 {
-        __atomic_base::<u16, __cxx_atomic_base_impl<u16>>::load(
-            &raw const (*this).number_of_descriptors.base.base,
-            MEMORY_ORDER_RELAXED,
-        ) as i16
+        __atomic_base::load(&raw const (*this).number_of_descriptors.base.base, MEMORY_ORDER_RELAXED) as i16
     }
 
     #[inline]
     pub unsafe fn set_number_of_descriptors(this: *mut Self, value: i16) {
-        __atomic_base::<u16, __cxx_atomic_base_impl<u16>>::store(
-            &raw mut (*this).number_of_descriptors.base.base,
-            value as u16,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).number_of_descriptors.base.base, value as u16, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn flags(this: *const Self, p1: RelaxedLoadTag) -> DescriptorArrayFlags {
-        __atomic_base::<DescriptorArrayFlags, __cxx_atomic_base_impl<DescriptorArrayFlags>>::load(
-            &raw const (*this).flags.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).flags.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, value: DescriptorArrayFlags, p2: RelaxedStoreTag) {
-        __atomic_base::<DescriptorArrayFlags, __cxx_atomic_base_impl<DescriptorArrayFlags>>::store(
-            &raw mut (*this).flags.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).flags.base, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
@@ -384,7 +361,7 @@ impl DescriptorArray {
 
     #[inline]
     pub unsafe fn set_enum_cache(this: *mut Self, value: Tagged<EnumCache>, mode: WriteBarrierMode) {
-        <TaggedMember<EnumCache>>::store(&raw mut (*this).enum_cache, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).enum_cache, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -420,6 +397,7 @@ impl DescriptorArray {
         valid_descriptors: i32,
         concurrent_search: bool,
     ) -> InternalIndex {
+        rt::dcheck!(is_unique_name_name(name));
         if valid_descriptors == 0 {
             return InternalIndex::not_found();
         }
@@ -436,6 +414,7 @@ impl DescriptorArray {
         let end = Self::number_of_descriptors(this) as i32;
         // Binary search must not be used for small number of descriptors since
         // the descriptor array is not sorted yet.
+        rt::dcheck!(Self::MAX_ELEMENTS_FOR_LINEAR_SEARCH < end);
         let hash = Name::hash(name.arrow());
         // Find the first descriptor whose key's hash is greater-than-or-equal-to the
         // search hash.
@@ -495,6 +474,7 @@ impl DescriptorArray {
         map: Tagged<Map>,
         concurrent_search: bool,
     ) -> InternalIndex {
+        rt::dcheck!(is_unique_name_name(name));
         let number_of_own_descriptors = Map::number_of_own_descriptors(map.arrow());
         if number_of_own_descriptors == 0 {
             return InternalIndex::not_found();
@@ -511,6 +491,7 @@ impl DescriptorArray {
         name: Tagged<Name>,
         map: Tagged<Map>,
     ) -> InternalIndex {
+        rt::dcheck!(is_unique_name_name(name));
         let number_of_own_descriptors = Map::number_of_own_descriptors(map.arrow());
         if number_of_own_descriptors == 0 {
             return InternalIndex::not_found();
@@ -537,6 +518,7 @@ impl DescriptorArray {
     pub unsafe fn get_descriptor_slot(this: *mut Self, descriptor: i32) -> CompressedObjectSlot {
         // Allow descriptor == number_of_all_descriptors() for computing the slot
         // address that comes after the last descriptor (for iterating).
+        rt::dcheck!(descriptor <= Self::number_of_all_descriptors(this) as i32);
         CompressedObjectSlot::new(
             (Self::entries_mut(this) as *mut DescriptorArrayEntry).offset(descriptor as isize) as usize
         )
@@ -546,24 +528,20 @@ impl DescriptorArray {
     /// when a heap stats collector might see a half-initialized descriptor.
     #[inline]
     pub unsafe fn is_initialized_descriptor(this: *const Self, descriptor_number: InternalIndex) -> bool {
+        rt::dcheck!(descriptor_number.as_int() < Self::number_of_descriptors(this) as i32);
         let entry = (Self::entries(this) as *const DescriptorArrayEntry).offset(descriptor_number.as_int() as isize);
         let is_initialized = !is_undefined(
-            <TaggedMember<Union<Name, Undefined>>>::relaxed_load::<TaggedUnion<Union<Name, Undefined>>>(
-                &raw const (*entry).key,
-            )
-            .base,
+            TaggedMember::relaxed_load::<TaggedUnion<Union<Name, Undefined>>>(&raw const (*entry).key).base,
         );
+        // DCHECK_IMPLIES(is_initialized, is_smi(entry.details.relaxed_load()));
         is_initialized
     }
 
     /// Accessors for fetching instance descriptor at descriptor number.
     #[inline]
+    // DCHECK_LT(descriptor_number.as_int(), number_of_descriptors());
     pub unsafe fn get_key(this: *const Self, descriptor_number: InternalIndex) -> Tagged<Name> {
-        cast::<TaggedUnion<Union<Name, Undefined>>, Tagged<Name>, Name, Union<Name, Undefined>>(<TaggedMember<
-            Union<Name, Undefined>,
-        >>::relaxed_load::<
-            TaggedUnion<Union<Name, Undefined>>,
-        >(
+        cast::<Name, Union<Name, Undefined>, _, _>(TaggedMember::relaxed_load::<TaggedUnion<Union<Name, Undefined>>>(
             &raw const (*(Self::entries(this) as *const DescriptorArrayEntry)
                 .offset(descriptor_number.as_int() as isize))
             .key,
@@ -572,12 +550,13 @@ impl DescriptorArray {
 
     #[inline]
     pub unsafe fn set_key(this: *mut Self, descriptor_number: InternalIndex, key: Tagged<Name>) {
-        <TaggedMember<Union<Name, Undefined>>>::relaxed_store::<TaggedUnion<Union<Name, Undefined>>>(
+        rt::dcheck!(descriptor_number.as_int() < Self::number_of_descriptors(this) as i32);
+        TaggedMember::relaxed_store(
             &raw mut (*(Self::entries_mut(this) as *mut DescriptorArrayEntry)
                 .offset(descriptor_number.as_int() as isize))
             .key,
             this as *mut HeapObject,
-            <TaggedUnion<Union<Name, Undefined>>>::from_tagged::<Name>(key),
+            <TaggedUnion<Union<Name, Undefined>>>::from_tagged(key),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // Conservatively assume that the new key might break fast iteration.
@@ -603,12 +582,7 @@ impl DescriptorArray {
 
     #[inline]
     pub unsafe fn get_strong_value(this: *mut Self, descriptor_number: InternalIndex) -> TaggedObject {
-        cast::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            TaggedObject,
-            Object,
-            MaybeObject,
-        >(Self::get_value(this, descriptor_number))
+        cast::<Object, MaybeObject, _, _>(Self::get_value(this, descriptor_number))
     }
 
     #[inline]
@@ -617,9 +591,8 @@ impl DescriptorArray {
         descriptor_number: InternalIndex,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) {
-        <TaggedMember<UnionStringMap>>::relaxed_store::<
-            TaggedUnion<UnionStringMap, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(
+        rt::dcheck!(descriptor_number.as_int() < Self::number_of_descriptors(this) as i32);
+        TaggedMember::relaxed_store(
             &raw mut (*(Self::entries_mut(this) as *mut DescriptorArrayEntry)
                 .offset(descriptor_number.as_int() as isize))
             .value,
@@ -633,15 +606,12 @@ impl DescriptorArray {
     }
 
     #[inline]
+    // DCHECK_LT(descriptor_number.as_int(), number_of_descriptors());
     pub unsafe fn get_value(
         this: *mut Self,
         descriptor_number: InternalIndex,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_union_3::<
-            UnionStringMap,
-        >(<TaggedMember<UnionStringMap>>::relaxed_load::<
-            TaggedUnion<UnionStringMap, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(
+        TaggedUnion::from_tagged_union_3::<UnionStringMap>(TaggedMember::relaxed_load(
             &raw const (*(Self::entries_mut(this) as *mut DescriptorArrayEntry)
                 .offset(descriptor_number.as_int() as isize))
             .value,
@@ -649,13 +619,9 @@ impl DescriptorArray {
     }
 
     #[inline]
+    // DCHECK_LT(descriptor_number.as_int(), number_of_descriptors());
     pub unsafe fn get_details(this: *mut Self, descriptor_number: InternalIndex) -> PropertyDetails {
-        PropertyDetails::from_smi(cast::<
-            TaggedUnion<Union<Smi, Undefined>, TaggedObject>,
-            TaggedSmi,
-            Smi,
-            Union<Smi, Undefined>,
-        >(<TaggedMember<Union<Smi, Undefined>>>::relaxed_load::<
+        PropertyDetails::from_smi(cast::<Smi, Union<Smi, Undefined>, _, _>(TaggedMember::relaxed_load::<
             TaggedUnion<Union<Smi, Undefined>, TaggedObject>,
         >(
             &raw const (*(Self::entries_mut(this) as *mut DescriptorArrayEntry)
@@ -666,7 +632,8 @@ impl DescriptorArray {
 
     #[inline]
     pub unsafe fn set_details(this: *mut Self, descriptor_number: InternalIndex, details: PropertyDetails) {
-        <TaggedMember<Union<Smi, Undefined>>>::relaxed_store::<TaggedUnion<Union<Smi, Undefined>, TaggedObject>>(
+        rt::dcheck!(descriptor_number.as_int() < Self::number_of_descriptors(this) as i32);
+        TaggedMember::relaxed_store(
             &raw mut (*(Self::entries_mut(this) as *mut DescriptorArrayEntry)
                 .offset(descriptor_number.as_int() as isize))
             .details,
@@ -681,12 +648,14 @@ impl DescriptorArray {
     }
 
     #[inline]
+    // DCHECK_EQ(get_details(descriptor_number).location(), PropertyLocation::kField);
     pub unsafe fn get_offset_in_words(this: *mut Self, descriptor_number: InternalIndex) -> i32 {
         Self::get_details(this, descriptor_number).field_offset() as i32
     }
 
     #[inline]
     pub unsafe fn get_field_type(this: *mut Self, descriptor_number: InternalIndex) -> Tagged<FieldType, TaggedObject> {
+        rt::dcheck!(matches!(Self::get_details(this, descriptor_number).location(), PropertyLocation::Field));
         let wrapped_type = Self::get_value(this, descriptor_number);
         Map::unwrap_field_type(wrapped_type)
     }
@@ -705,6 +674,7 @@ impl DescriptorArray {
         Self::set_details(this, descriptor_number, details);
         Self::set_value(this, descriptor_number, value);
         // Resetting the fast iterable state is bottlenecked in set_key().
+        rt::dcheck!(!matches!(Self::fast_iterable(this), FastIterableState::JsonFast));
     }
 
     /// Accessor for complete descriptor.
@@ -714,6 +684,7 @@ impl DescriptorArray {
         let value = Descriptor::get_value(desc).deref();
         Self::set_name(this, descriptor_number, key, value, Descriptor::get_details(desc));
         // Resetting the fast iterable state is bottlenecked in set_key().
+        rt::dcheck!(!matches!(Self::fast_iterable(this), FastIterableState::JsonFast));
     }
 
     /// Transfer a complete descriptor from the src descriptor array to this
@@ -731,12 +702,14 @@ impl DescriptorArray {
     pub unsafe fn append(this: *mut Self, desc: *mut Descriptor) {
         let descriptor_number = Self::number_of_descriptors(this) as i32;
         let new_number_of_descriptors = descriptor_number + 1;
+        rt::dcheck!(new_number_of_descriptors <= Self::number_of_all_descriptors(this) as i32);
         Self::set_number_of_descriptors(this, new_number_of_descriptors as i16);
         Self::set(this, InternalIndex::new(descriptor_number as usize), desc);
         // Resetting the fast iterable state is bottlenecked in set_key().
+        rt::dcheck!(!matches!(Self::fast_iterable(this), FastIterableState::JsonFast));
         if new_number_of_descriptors <= Self::MAX_ELEMENTS_FOR_LINEAR_SEARCH {
             // Ensure there are no name collisions.
-            let _cmp = cmp_eq_impl_internal_index(
+            let _cmp = cmp_eq_impl_12(
                 Self::linear_search(this, Descriptor::get_key(desc).deref(), descriptor_number),
                 InternalIndex::not_found(),
             );

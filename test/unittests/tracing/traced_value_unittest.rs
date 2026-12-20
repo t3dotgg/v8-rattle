@@ -4,13 +4,14 @@
 //
 // From test/unittests/tracing/traced-value-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrTracedValueTestEscapingTest, UniquePtrTracedValueTestFlatDictionaryTest,
     UniquePtrTracedValueTestHierarchyTest, UniquePtrTracedValueTestLongStringsTest,
     UniquePtrTracedValueTestNestingTest, UniquePtrTracedValueTestNoDotPathExpansionTest,
     UniquePtrTracedValueTestUtf8Test, allocator, default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::{add_copy, add_str_copy, add_str_string, string};
+use crate::lib::string::{add_str_copy, add_string, add_string_string_copy, string};
 use crate::src::base::logging::v8_fatal;
 use crate::src::tracing::traced_value::TracedValue;
 use crate::test_::shared::copies::src::base::logging::{cmp_eq_impl_str, cmp_eq_impl_string_2};
@@ -37,7 +38,7 @@ impl TracedValueTestFlatDictionaryTest {
         TracedValue::set_double(value.arrow(), c"double".as_ptr(), 0.0);
         TracedValue::set_boolean(value.arrow(), c"bool".as_ptr(), true);
         TracedValue::set_string_str(value.arrow(), c"string".as_ptr(), c"string".as_ptr());
-        rt::scoped!(string, json = string::with_s(c"PREFIX".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, json = string::with_value(c"PREFIX".as_ptr(), rt::zeroed!(allocator<i8>)));
         TracedValue::append_as_trace_format(value.arrow(), &raw mut json);
         let _cmp = cmp_eq_impl_str(
             c"PREFIX{\"int\":2014,\"double\":0,\"bool\":true,\"string\":\"string\"}".as_ptr(),
@@ -52,12 +53,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FlatDictionary".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -75,10 +76,7 @@ pub unsafe fn start_test_info() {
                 13,
             ),
             UniquePtrTracedValueTestFlatDictionaryTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedValueTestFlatDictionaryTest>,
-                    UniquePtrTracedValueTestFlatDictionaryTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestFlatDictionaryTest>(
                     TestFactoryImpl::<TracedValueTestFlatDictionaryTest>::new_traced_value_test_flat_dictionary_test(),
                 ))
                 .0,
@@ -115,7 +113,7 @@ pub static TRACED_VALUE_TEST_FLAT_DICTIONARY_TEST_VTABLE: rt::Const<(
     rt::VTable<TracedValueTestFlatDictionaryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedValueTestFlatDictionaryTestVtable {
         destroy: TracedValueTestFlatDictionaryTest::destroy,
         delete: |p0| unsafe {
@@ -156,7 +154,7 @@ pub static TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_traced_value_test_no_dot_path_expansion_test_test_info() {
     *TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoDotPathExpansion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 27), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 27), UniquePtrTracedValueTestNoDotPathExpansionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedValueTestNoDotPathExpansionTest>, UniquePtrTracedValueTestNoDotPathExpansionTest>(TestFactoryImpl::<TracedValueTestNoDotPathExpansionTest>::new_traced_value_test_no_dot_path_expansion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoDotPathExpansion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 27), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 27), UniquePtrTracedValueTestNoDotPathExpansionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestNoDotPathExpansionTest>(TestFactoryImpl::<TracedValueTestNoDotPathExpansionTest>::new_traced_value_test_no_dot_path_expansion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -188,7 +186,7 @@ pub static TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_VTABLE: rt::Const<(
     rt::VTable<TracedValueTestNoDotPathExpansionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedValueTestNoDotPathExpansionTestVtable {
         destroy: TracedValueTestNoDotPathExpansionTest::destroy,
         delete: |p0| unsafe {
@@ -250,12 +248,12 @@ pub static TRACED_VALUE_TEST_HIERARCHY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_traced_value_test_hierarchy_test_test_info() {
     *TRACED_VALUE_TEST_HIERARCHY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Hierarchy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -273,10 +271,7 @@ pub unsafe fn start_traced_value_test_hierarchy_test_test_info() {
                 41,
             ),
             UniquePtrTracedValueTestHierarchyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedValueTestHierarchyTest>,
-                    UniquePtrTracedValueTestHierarchyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestHierarchyTest>(
                     TestFactoryImpl::<TracedValueTestHierarchyTest>::new_traced_value_test_hierarchy_test(),
                 ))
                 .0,
@@ -312,7 +307,7 @@ pub struct TracedValueTestHierarchyTestVtable {
 pub static TRACED_VALUE_TEST_HIERARCHY_TEST_VTABLE: rt::Const<(rt::VTable<TracedValueTestHierarchyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedValueTestHierarchyTestVtable {
             destroy: TracedValueTestHierarchyTest::destroy,
             delete: |p0| unsafe {
@@ -340,7 +335,7 @@ impl TracedValueTestNestingTest {
         TracedValue::set_string(
             v0.arrow(),
             c"s1".as_ptr(),
-            &rt::scoped(string::with_s(c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         TracedValue::set_value(v2.arrow(), c"v0".as_ptr(), v0.get());
         TracedValue::set_value(value.arrow(), c"v2".as_ptr(), v2.get());
@@ -356,12 +351,12 @@ pub static TRACED_VALUE_TEST_NESTING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_traced_value_test_nesting_test_test_info() {
     *TRACED_VALUE_TEST_NESTING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Nesting".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -379,11 +374,8 @@ pub unsafe fn start_traced_value_test_nesting_test_test_info() {
                 81,
             ),
             UniquePtrTracedValueTestNestingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedValueTestNestingTest>,
-                    UniquePtrTracedValueTestNestingTest,
-                >(
-                    TestFactoryImpl::<TracedValueTestNestingTest>::new_traced_value_test_nesting_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestNestingTest>(
+                    TestFactoryImpl::<TracedValueTestNestingTest>::new_traced_value_test_nesting_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -418,7 +410,7 @@ pub struct TracedValueTestNestingTestVtable {
 pub static TRACED_VALUE_TEST_NESTING_TEST_VTABLE: rt::Const<(rt::VTable<TracedValueTestNestingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedValueTestNestingTestVtable {
             destroy: TracedValueTestNestingTest::destroy,
             delete: |p0| unsafe {
@@ -442,12 +434,13 @@ impl TracedValueTestLongStringsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(
             string,
-            long_string = string::with_s(c"supercalifragilisticexpialidocious".as_ptr(), rt::zeroed!(allocator<i8>))
+            long_string =
+                string::with_value(c"supercalifragilisticexpialidocious".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         rt::scoped!(
             string,
             long_string2 =
-                string::with_s(c"0123456789012345678901234567890123456789".as_ptr(), rt::zeroed!(allocator<i8>))
+                string::with_value(c"0123456789012345678901234567890123456789".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         rt::local!(long_string3, [i8; 4096]);
         for i in 0..rt::len(long_string3) {
@@ -473,19 +466,19 @@ impl TracedValueTestLongStringsTest {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
             rt::temp!(t_6, string);
-            add_str_string(
+            add_string(
                 t_6.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_4.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_5.p(),
                                                 {
                                                     add_str_copy(
@@ -524,12 +517,12 @@ pub static TRACED_VALUE_TEST_LONG_STRINGS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_traced_value_test_long_strings_test_test_info() {
     *TRACED_VALUE_TEST_LONG_STRINGS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LongStrings".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -547,10 +540,7 @@ pub unsafe fn start_traced_value_test_long_strings_test_test_info() {
                 94,
             ),
             UniquePtrTracedValueTestLongStringsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedValueTestLongStringsTest>,
-                    UniquePtrTracedValueTestLongStringsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestLongStringsTest>(
                     TestFactoryImpl::<TracedValueTestLongStringsTest>::new_traced_value_test_long_strings_test(),
                 ))
                 .0,
@@ -586,7 +576,7 @@ pub struct TracedValueTestLongStringsTestVtable {
 pub static TRACED_VALUE_TEST_LONG_STRINGS_TEST_VTABLE: rt::Const<(rt::VTable<TracedValueTestLongStringsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedValueTestLongStringsTestVtable {
             destroy: TracedValueTestLongStringsTest::destroy,
             delete: |p0| unsafe {
@@ -633,12 +623,12 @@ pub static TRACED_VALUE_TEST_ESCAPING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_traced_value_test_escaping_test_test_info() {
     *TRACED_VALUE_TEST_ESCAPING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Escaping".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -656,10 +646,7 @@ pub unsafe fn start_traced_value_test_escaping_test_test_info() {
                 121,
             ),
             UniquePtrTracedValueTestEscapingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedValueTestEscapingTest>,
-                    UniquePtrTracedValueTestEscapingTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestEscapingTest>(
                     TestFactoryImpl::<TracedValueTestEscapingTest>::new_traced_value_test_escaping_test(),
                 ))
                 .0,
@@ -695,7 +682,7 @@ pub struct TracedValueTestEscapingTestVtable {
 pub static TRACED_VALUE_TEST_ESCAPING_TEST_VTABLE: rt::Const<(rt::VTable<TracedValueTestEscapingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedValueTestEscapingTestVtable {
             destroy: TracedValueTestEscapingTest::destroy,
             delete: |p0| unsafe {
@@ -737,12 +724,12 @@ pub static TRACED_VALUE_TEST_UTF8_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_traced_value_test_utf8_test_test_info() {
     *TRACED_VALUE_TEST_UTF8_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Utf8".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -760,12 +747,10 @@ pub unsafe fn start_traced_value_test_utf8_test_test_info() {
                 144,
             ),
             UniquePtrTracedValueTestUtf8Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedValueTestUtf8Test>,
-                    UniquePtrTracedValueTestUtf8Test,
-                >(
-                    TestFactoryImpl::<TracedValueTestUtf8Test>::new_traced_value_test_utf8_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestUtf8Test>(TestFactoryImpl::<
+                    TracedValueTestUtf8Test,
+                >::new_traced_value_test_utf8_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -799,7 +784,7 @@ pub struct TracedValueTestUtf8TestVtable {
 pub static TRACED_VALUE_TEST_UTF8_TEST_VTABLE: rt::Const<(rt::VTable<TracedValueTestUtf8TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedValueTestUtf8TestVtable {
             destroy: TracedValueTestUtf8Test::destroy,
             delete: |p0| unsafe {

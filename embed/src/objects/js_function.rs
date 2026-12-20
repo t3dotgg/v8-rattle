@@ -9,40 +9,40 @@ use super::*;
 
 impl JSFunction {
     pub unsafe fn trace_optimization_status(this: *mut Self, format: *const i8, va_: rt::Varargs) {
-        if !V8_FLAGS.trace_opt_status.to_bool() {
+        if !V8_FLAGS.trace_opt_status.to_value() {
             return;
         }
         let isolate = Isolate::Current();
-        print_f(c"[optimization status (".as_ptr(), rt::va!());
+        printf(c"[optimization status (".as_ptr(), rt::va!());
         {
             let mut arguments = rt::room!([__va_list_tag; 1]);
             rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
             OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
         }
-        print_f(c")".as_ptr(), rt::va!());
+        printf(c")".as_ptr(), rt::va!());
         if rt::strlen(rt::scoped(Self::debug_name_c_str(this)).0.get()) == 0 {
-            print_f(
+            printf(
                 c" (anonymous %p)".as_ptr(),
                 rt::va!(HeapObject::ptr(&raw const (*this).base.base.base.base) as *mut rt::c_void),
             );
         } else {
-            print_f(c" %s".as_ptr(), rt::va!(rt::scoped(Self::debug_name_c_str(this)).0.get()));
+            printf(c" %s".as_ptr(), rt::va!(rt::scoped(Self::debug_name_c_str(this)).0.get()));
         }
         if !Self::has_feedback_vector(this) {
-            print_f(c" !feedback]\n".as_ptr(), rt::va!());
+            printf(c" !feedback]\n".as_ptr(), rt::va!());
             return;
         }
-        print_f(
+        printf(
             c" %s".as_ptr(),
-            rt::va!(code_kind_to_string(*optional::<CodeKind>::value_move(&mut Self::get_active_tier(
+            rt::va!(code_kind_to_string(*optional::value_move(&mut Self::get_active_tier(
                 this,
-                IsolateForSandbox::new::<Isolate>(isolate)
+                IsolateForSandbox::new(isolate)
             )))),
         );
         if Self::is_maglev_requested(this, isolate) {
-            print_f(c" ^M".as_ptr(), rt::va!());
+            printf(c" ^M".as_ptr(), rt::va!());
         } else if Self::is_turbofan_requested(this, isolate) {
-            print_f(c" ^TF".as_ptr(), rt::va!());
+            printf(c" ^TF".as_ptr(), rt::va!());
         }
         let feedback = Self::feedback_vector(this);
         let metadata = FeedbackVector::metadata(feedback.arrow());
@@ -52,25 +52,25 @@ impl JSFunction {
             if matches!(FeedbackMetadata::get_kind(metadata.arrow(), slot), FeedbackSlotKind::JumpLoop) {
                 let value = FeedbackVector::get(feedback.arrow(), slot);
                 if value.base.is_cleared_weak() {
-                    print_f(c" .".as_ptr(), rt::va!());
+                    printf(c" .".as_ptr(), rt::va!());
                 } else {
                     let code = CodeWrapper::code(
-                        cast::<TaggedHeapObject, Tagged<CodeWrapper>, CodeWrapper, HeapObject>(
+                        cast::<CodeWrapper, HeapObject, _, Tagged<CodeWrapper>>(
                             value.base.get_heap_object_assume_weak_weak(),
                         )
                         .arrow(),
-                        IsolateForSandbox::new::<Isolate>(isolate),
+                        IsolateForSandbox::new(isolate),
                     );
-                    print_f(c" %i:".as_ptr(), rt::va!(Code::osr_offset(code.arrow()).to_int()));
+                    printf(c" %i:".as_ptr(), rt::va!(Code::osr_offset(code.arrow()).to_int()));
                     if matches!(Code::kind(code.arrow()), CodeKind::MAGLEV) {
-                        print_f(c"m".as_ptr(), rt::va!());
+                        printf(c"m".as_ptr(), rt::va!());
                     } else {
-                        print_f(c"t".as_ptr(), rt::va!());
+                        printf(c"t".as_ptr(), rt::va!());
                     }
                 }
             }
             i += 1;
         }
-        print_f(c"]\n".as_ptr(), rt::va!());
+        printf(c"]\n".as_ptr(), rt::va!());
     }
 }

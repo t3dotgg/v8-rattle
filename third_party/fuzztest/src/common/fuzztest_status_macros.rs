@@ -20,13 +20,28 @@ macro_rules! fuzztest_return_if_not_ok {
     ($ctx:expr, $ret:expr) => {
         {
             let mut status_value = rt::room!(crate::third_party::abseil_cpp::absl::status::status::Status);
-            crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::TraversalContext::<Derived>::status(&raw mut status_value, $ctx as *const crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::TraversalContext<Derived>);
+            crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::TraversalContext::status(&raw mut status_value, $ctx as *const crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::TraversalContext<Self>);
             let _status_value = rt::guard(&raw mut status_value);
             if !crate::third_party::abseil_cpp::absl::status::status::Status::ok(&raw const status_value) {
-                <crate::third_party::abseil_cpp::absl::status::statusor::StatusOr<CorpusType>>::construct_from_status_status($ret, &raw const status_value);
+                crate::third_party::abseil_cpp::absl::status::statusor::StatusOr::construct_from_status_status($ret, &raw const status_value);
                 return;
             }
         }
     };
 }
 pub(crate) use fuzztest_return_if_not_ok;
+
+macro_rules! fuzztest_return_if_not_ok_2 {
+    ($ctx:expr, $ret:expr) => {
+        {
+            let mut status_value = rt::room!(crate::third_party::abseil_cpp::absl::status::status::Status);
+            crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::TraversalContext::status(&raw mut status_value, $ctx as *const crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::TraversalContext<Derived>);
+            let _status_value = rt::guard(&raw mut status_value);
+            if !crate::third_party::abseil_cpp::absl::status::status::Status::ok(&raw const status_value) {
+                crate::third_party::abseil_cpp::absl::status::statusor::StatusOr::construct_from_status_status($ret, &raw const status_value);
+                return;
+            }
+        }
+    };
+}
+pub(crate) use fuzztest_return_if_not_ok_2;

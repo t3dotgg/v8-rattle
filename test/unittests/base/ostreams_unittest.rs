@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/ostreams-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrOstreamAsHexBytesTest, UniquePtrOstreamAsHexTest, allocator, make_unique};
 use crate::lib::ostream::ostream;
 use crate::lib::sstream::ostringstream;
@@ -41,7 +42,7 @@ impl OstreamAsHexTest {
             let _result = rt::guard(&raw mut result);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*const i8, string>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"result".as_ptr(),
@@ -70,7 +71,7 @@ impl OstreamAsHexTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(eq_str(&raw const result, expected)),
+                        assertion_result: AssertionResult::from_bool_2(eq_str(&raw const result, expected)),
                         expected_result: true
                     }
                 );
@@ -80,11 +81,11 @@ impl OstreamAsHexTest {
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
-                        let a = Message::shl_i8_array::<2>(
+                        let a = Message::shl_i8_array(
                             Message::shl_string(
-                                Message::shl_i8_array::<7>(
+                                Message::shl_i8_array(
                                     Message::shl_i8_const(
-                                        Message::shl_i8_array::<12>(t.live(), rt::literal(b"\nexpected: \0")),
+                                        Message::shl_i8_array(t.live(), rt::literal(b"\nexpected: \0")),
                                         expected,
                                     ),
                                     rt::literal(b"\ngot: \0"),
@@ -98,7 +99,7 @@ impl OstreamAsHexTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/base/ostreams-unittest.cc"),
                             18,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -133,12 +134,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AsHex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -156,7 +157,7 @@ pub unsafe fn start_test_info() {
                 12,
             ),
             UniquePtrOstreamAsHexTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<OstreamAsHexTest>, UniquePtrOstreamAsHexTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrOstreamAsHexTest>(
                     TestFactoryImpl::<OstreamAsHexTest>::new_ostream_as_hex_test(),
                 ))
                 .0,
@@ -190,7 +191,7 @@ pub struct OstreamAsHexTestVtable {
 pub static OSTREAM_AS_HEX_TEST_VTABLE: rt::Const<(rt::VTable<OstreamAsHexTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamAsHexTestVtable {
             destroy: OstreamAsHexTest::destroy,
             delete: |p0| unsafe {
@@ -220,7 +221,7 @@ impl OstreamAsHexBytesTest {
             let _result = rt::guard(&raw mut result);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*const i8, string>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"result".as_ptr(),
@@ -277,12 +278,12 @@ pub static OSTREAM_AS_HEX_BYTES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 pub unsafe fn start_ostream_as_hex_bytes_test_test_info() {
     *OSTREAM_AS_HEX_BYTES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AsHexBytes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -300,9 +301,10 @@ pub unsafe fn start_ostream_as_hex_bytes_test_test_info() {
                 35,
             ),
             UniquePtrOstreamAsHexBytesTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<OstreamAsHexBytesTest>, UniquePtrOstreamAsHexBytesTest>(
-                    TestFactoryImpl::<OstreamAsHexBytesTest>::new_ostream_as_hex_bytes_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrOstreamAsHexBytesTest>(TestFactoryImpl::<
+                    OstreamAsHexBytesTest,
+                >::new_ostream_as_hex_bytes_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -334,7 +336,7 @@ pub struct OstreamAsHexBytesTestVtable {
 pub static OSTREAM_AS_HEX_BYTES_TEST_VTABLE: rt::Const<(rt::VTable<OstreamAsHexBytesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamAsHexBytesTestVtable {
             destroy: OstreamAsHexBytesTest::destroy,
             delete: |p0| unsafe {

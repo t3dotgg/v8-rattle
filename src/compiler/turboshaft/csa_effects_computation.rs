@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/csa-effects-computation.cc, src/compiler/turboshaft/csa-effects-computation.h
 
+use std::ptr;
 use crate::lib::optional::optional;
 use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
@@ -23,11 +24,11 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{Handle, is_heap_object};
+use crate::src::handles::handles::{Handle, is};
 use crate::src::objects::casting::trusted_cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::objects::CastTraitsCode;
+use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::runtime::runtime::{CAN_TRIGGER_GC, FunctionId};
 use crate::src::zone::zone::Zone;
 
@@ -85,11 +86,7 @@ pub struct CallView {
 impl CallView {
     #[inline]
     pub unsafe fn new(op: *const Operation) -> Self {
-        let mut this = Self {
-            target: V::<CallTarget>::new(),
-            arguments: ConstVector::<OpIndex>::new(),
-            descriptor: std::ptr::null::<TSCallDescriptor>(),
-        };
+        let mut this = Self { target: V::new(), arguments: ConstVector::new(), descriptor: ptr::null() };
         match (*op).opcode {
             Opcode::Call => {
                 let call = Operation::cast::<CallOp>(op);
@@ -117,10 +114,10 @@ pub unsafe fn try_get_builtin(node: V<Any>, graph: *mut Graph) -> optional<i32> 
     >(Graph::get_mut(graph, node.base)) as *const ConstantOp;
     if !target_obj_cst.is_null() {
         let target_obj = ConstantOp::handle(target_obj_cst);
-        if is_heap_object::<Code, CastTraitsCode>(target_obj) {
-            let target_code = trusted_cast::<Handle<HeapObject>, Handle<Code>, Code, HeapObject>(target_obj);
+        if is::<Code, _, TaggedHeapObject>(target_obj) {
+            let target_code = trusted_cast::<Code, HeapObject, _, Handle<Code>>(target_obj);
             if Code::is_builtin(target_code.arrow().arrow()) {
-                return optional::from_v(Code::builtin_id(target_code.arrow().arrow()));
+                return optional::from_value(Code::builtin_id(target_code.arrow().arrow()));
             }
         }
     }
@@ -140,9 +137,9 @@ pub unsafe fn analyze_call(
         return;
     }
     let target = call.target;
-    let mut builtin = try_get_builtin(V::<Any>::from_v::<CallTarget>(target), graph);
+    let mut builtin = try_get_builtin(V::from_v(target), graph);
     if builtin.to_bool() {
-        if *optional::<i32>::deref_mut(&raw mut builtin) == current_builtin {
+        if *optional::deref_mut(&raw mut builtin) == current_builtin {
             // Recursive call, no need to record anything.
             return;
         } else {
@@ -155,17 +152,14 @@ pub unsafe fn analyze_call(
                 // having over-conservative effects because we try to terminate execution
                 // cleanly through Abort rather than just segfaulting abruptly.
                 if *(CAN_TRIGGER_GC.p() as *const bool)
-                    .offset(*optional::<FunctionId>::value_mut(&raw mut runtime_function_id) as isize)
-                    && !matches!(*optional::<FunctionId>::value_mut(&raw mut runtime_function_id), FunctionId::Abort)
+                    .offset(*optional::value_mut(&raw mut runtime_function_id) as isize)
+                    && !matches!(*optional::value_mut(&raw mut runtime_function_id), FunctionId::Abort)
                 {
                     *can_allocate = BuiltinAllocateEffect::Yes;
                 }
                 return;
             } else {
-                UnorderedSetI32EqualTo::insert_copy_builtin(
-                    called_builtins,
-                    optional::<i32>::deref_mut(&raw mut builtin),
-                );
+                UnorderedSetI32EqualTo::insert_copy_4(called_builtins, optional::deref_mut(&raw mut builtin));
                 *can_allocate = BuiltinAllocateEffect::MaybeWithBuiltinCall;
                 return;
             }
@@ -190,8 +184,8 @@ impl CsaEffectsComputationPhase {
         let mut can_allocate = BuiltinAllocateEffect::No;
         rt::scoped!(UnorderedSetI32EqualTo, called_builtins = UnorderedSetI32EqualTo::new());
         let range = Graph::all_operations_mut(PipelineData::graph(data));
-        let mut begin = iterator_range::<OperationIterator<*mut Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*mut Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*mut Graph>::deref(&raw mut begin) as *const Operation;
             match (*op).opcode {

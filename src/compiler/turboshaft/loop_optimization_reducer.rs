@@ -31,18 +31,15 @@ pub struct LoopOptimizationReducer {
 impl LoopOptimizationReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        EmitProjectionReducer::<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>::construct::<
-            AssemblerLoopOptimizationReducer,
-            (),
-        >(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>
+        EmitProjectionReducer::construct::<AssemblerLoopOptimizationReducer, ()>(
+            this as *mut EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>,
         );
         (*this).data = AssemblerLoopOptimizationReducer::data(Self::asm(this));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        EmitProjectionReducer::<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>::destroy(
+        EmitProjectionReducer::destroy(
             this as *mut EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>,
         );
     }

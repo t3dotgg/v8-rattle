@@ -13,6 +13,18 @@ use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_regex::V8Regex;
 
 pub unsafe fn find_magic_comment(ret: *mut String16, content: *const String16, name: *const String16, multiline: bool) {
+    rt::dcheck!({
+        rt::temp!(t_1, String16);
+        String16::NOT_FOUND
+            == String16::find(
+                name,
+                {
+                    String16::construct_from_str(t_1.p(), c"=".as_ptr());
+                    t_1.live()
+                },
+                0,
+            )
+    });
     let length = String16::length(content);
     let name_length = String16::length(name);
     let mut pos = length;
@@ -68,6 +80,9 @@ pub unsafe fn find_magic_comment(ret: *mut String16, content: *const String16, n
         }
         break;
     }
+    rt::dcheck!(equal_sign_pos != 0);
+    rt::dcheck!(equal_sign_pos < length);
+    rt::dcheck!(!multiline || closing_comment_pos != 0);
     let url_pos = equal_sign_pos.wrapping_add(1);
     let mut match_ = rt::room!(String16);
     if multiline {
@@ -136,7 +151,7 @@ pub unsafe fn create_search_regex_source(ret: *mut String16, text: *const String
 }
 
 pub unsafe fn line_endings(text: *const String16) -> UniquePtrUsizeVector {
-    let mut result = UniquePtrUsizeVector::with_p(rt::new_at(
+    let mut result = UniquePtrUsizeVector::with_ptr(rt::new_at(
         rt::operator_new(size_of::<vector<usize, allocator<usize>>>()) as *mut vector<usize, allocator<usize>>,
         vector::<usize, allocator<usize>>::new(),
     ));
@@ -168,12 +183,12 @@ pub unsafe fn script_regexp_matches_by_lines(
         return;
     }
     rt::scoped!(UniquePtrUsizeVector, endings = line_endings(text));
-    let size = vector::<usize, allocator<usize>>::size(endings.arrow());
+    let size = vector::size(endings.arrow());
     let mut start: usize = 0;
     let mut line_number: usize = 0;
     while line_number < size {
         {
-            let line_end = *vector::<usize, allocator<usize>>::at_mut(endings.arrow(), line_number);
+            let line_end = *vector::at_mut(endings.arrow(), line_number);
             let mut line = rt::room!(String16);
             String16::substring(&raw mut line, text, start, line_end.wrapping_sub(start));
             let _line = rt::guard(&raw mut line);
@@ -188,7 +203,7 @@ pub unsafe fn script_regexp_matches_by_lines(
             }
             let mut match_length: i32 = 0;
             if V8Regex::match_(regex, &raw const line, 0, &raw mut match_length) != -1 {
-                VectorI32PairString16::push_back_move_6(
+                VectorI32PairString16::push_back_move_5(
                     ret,
                     &mut rt::scoped(pair::<i32, String16>::with_u1_usize_ref(line_number, &raw mut line)).0,
                 );
@@ -225,7 +240,7 @@ pub unsafe fn create_search_regex(
     let _regex_source = rt::guard(&raw mut regex_source);
     let p = rt::operator_new(size_of::<V8Regex>()) as *mut V8Regex;
     V8Regex::construct(p, inspector, &raw const regex_source, case_sensitive, false);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 pub unsafe fn search_in_text_by_lines_impl(
@@ -242,7 +257,7 @@ pub unsafe fn search_in_text_by_lines_impl(
     let _result = rt::guard(ret);
     VectorSearchMatch_2::reserve(ret, VectorI32PairString16::size(matches));
     for match_ in rt::each(VectorI32PairString16::begin_mut(matches).__i, VectorI32PairString16::end_mut(matches).__i) {
-        VectorSearchMatch_2::push_back(
+        VectorSearchMatch_2::push_back_move(
             ret,
             &mut rt::scoped(build_object_for_search_match((*match_).first, &raw const (*match_).second)).0,
         );

@@ -4,6 +4,7 @@
 //
 // From test/cctest/heap/heap-utils.cc, test/cctest/heap/heap-utils.h
 
+use std::ptr;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_isolate::Isolate;
@@ -12,7 +13,7 @@ use crate::include::v8_platform::{
     ScopedBoostablePriority, Task, TaskPriority, TaskRunner, ThreadIsolatedAllocator, TracingController,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::iterator::{ReverseIteratorI32, ne_wrap_iter};
+use crate::lib::iterator::{ReverseIteratorI32, __wrap_iter, ne_wrap_iter};
 use crate::lib::memory::{
     Delete, allocator, default_delete, eq_unique_ptr, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
@@ -72,12 +73,14 @@ impl ManualEvacuationCandidatesSelectionScope {
     #[inline]
     pub unsafe fn new(p1: *mut ManualGCScope) -> Self {
         let this = Self { _empty: 0 };
+        // DCHECK(!v8_flags.manual_evacuation_candidates_selection);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).manual_evacuation_candidates_selection, true);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK(v8_flags.manual_evacuation_candidates_selection);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).manual_evacuation_candidates_selection, false);
     }
 }
@@ -108,13 +111,13 @@ impl MockPlatform {
             Platform::post_task_on_worker_thread(
                 CcTest::default_platform(),
                 TaskPriority::UserVisible,
-                unique_ptr::<Task, default_delete<Task>>::new_move(task),
+                unique_ptr::new_move(task),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_10_VALUE.p() }),
             );
         }
         VectorTask::clear_2(&raw mut (*this).worker_tasks);
         VectorTask::destroy_2(&raw mut (*this).worker_tasks);
-        <shared_ptr<MockTaskRunner>>::destroy(&raw mut (*this).taskrunner);
+        shared_ptr::destroy(&raw mut (*this).taskrunner);
         TestPlatform::destroy(this as *mut TestPlatform);
     }
 
@@ -126,7 +129,7 @@ impl MockPlatform {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        VectorTask::push_back(&raw mut (*this).worker_tasks, &raw mut task);
+        VectorTask::push_back_move(&raw mut (*this).worker_tasks, &raw mut task);
     }
 
     #[inline]
@@ -169,7 +172,7 @@ pub struct MockPlatformVtable {
 
 pub static MOCK_PLATFORM_VTABLE: rt::Const<(rt::VTable<MockPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockPlatformVtable {
         destroy: MockPlatform::destroy,
         delete: |p0| unsafe {
@@ -252,7 +255,7 @@ pub unsafe fn seal_current_objects(heap: *mut Heap) {
     // If you see this check failing, disable the flag at the start of your test:
     // v8_flags.stress_concurrent_allocation.Set(false);
     // Background thread allocating concurrently interferes with this function.
-    check!(!V8_FLAGS.stress_concurrent_allocation.to_bool(), c"!v8_flags.stress_concurrent_allocation");
+    check!(!V8_FLAGS.stress_concurrent_allocation.to_value(), c"!v8_flags.stress_concurrent_allocation");
     invoke_major_gc(heap);
     invoke_major_gc(heap);
     Heap::ensure_sweeping_completed(heap, SweepingForcedFinalizationMode::V8Only, CompleteSweepingReason::Testing);
@@ -337,9 +340,9 @@ pub unsafe fn create_padding(
             AllocationHint::new(),
         );
         if !out_handles.is_null() {
-            DirectHandleVector::<FixedArray>::push_back(out_handles, DirectHandle::<FixedArray>::from_handle(array));
+            DirectHandleVector::push_back(out_handles, DirectHandle::from_handle(array));
         }
-        check!((matches!(allocation, AllocationType::Young) && NewSpace::contains(Heap::new_space(heap), array.deref().base)) || (matches!(allocation, AllocationType::Old) && Heap::in_old_space(heap, TaggedObject::from_tagged_impl(array.deref().base.base))) || FlagValues::SINGLE_GENERATION.to_bool(), c"(allocation == AllocationType::kYoung && heap->new_space()->Contains(*array)) || (allocation == AllocationType::kOld && heap->InOldSpace(*array)) || v8_flags.single_generation");
+        check!((matches!(allocation, AllocationType::Young) && NewSpace::contains(Heap::new_space(heap), array.deref().base)) || (matches!(allocation, AllocationType::Old) && Heap::in_old_space(heap, TaggedObject::from_tagged_impl(array.deref().base.base))) || FlagValues::SINGLE_GENERATION.to_value(), c"(allocation == AllocationType::kYoung && heap->new_space()->Contains(*array)) || (allocation == AllocationType::kOld && heap->InOldSpace(*array)) || v8_flags.single_generation");
         free_memory = free_memory.wrapping_sub(HeapObject::size(array.arrow().arrow() as *const HeapObject));
     }
     Heap::free_main_thread_linear_allocation_areas(heap);
@@ -348,6 +351,7 @@ pub unsafe fn create_padding(
 pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut DirectHandleVector<FixedArray>) {
     let heap = BasePage::heap(page as *const BasePage);
     let isolate = Heap::isolate(heap);
+    rt::dcheck!(MutablePage::sweeping_done(page as *const MutablePage));
     rt::object!(
         safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
             isolate,
@@ -370,6 +374,7 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
     // If min_block_size is larger than OFFSET_OF_DATA_START(FixedArray), all
     // blocks in the free list can be used to allocate a fixed array. This
     // guarantees that we can fill the whole page.
+    // DCHECK_LT(OFFSET_OF_DATA_START(FixedArray), paged_space->free_list()->min_block_size());
     rt::scoped!(vector<i32, allocator<i32>>, available_sizes = vector::<i32, allocator<i32>>::new());
     // Collect all free list block sizes
     NormalPage::for_all_free_list_categories(page, {
@@ -378,7 +383,7 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
             FreeListCategory::iterate_nodes_for_testing(category, move |node: Tagged<FreeSpace>| {
                 let node_size = FreeSpace::size(node.arrow());
                 if node_size >= MAX_REGULAR_HEAP_OBJECT_SIZE {
-                    vector::<i32, allocator<i32>>::push_back_copy(available_sizes, node_size);
+                    vector::push_back_copy(available_sizes, node_size);
                 }
             });
         }
@@ -387,17 +392,17 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
     // leave behind a block too small to fit a FixedArray.
     let max_array_length = fixed_array_len_from_size(MAX_REGULAR_HEAP_OBJECT_SIZE);
     let mut i: usize = 0;
-    while i < vector::<i32, allocator<i32>>::size(&raw const available_sizes) {
-        let mut available_size = *vector::<i32, allocator<i32>>::index_mut(&raw mut available_sizes, i);
+    while i < vector::size(&raw const available_sizes) {
+        let mut available_size = *vector::index_mut(&raw mut available_sizes, i);
         while available_size > MAX_REGULAR_HEAP_OBJECT_SIZE {
-            let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 max_array_length as u32,
                 AllocationType::Young,
                 AllocationHint::new(),
             ));
             if !out_handles.is_null() {
-                DirectHandleVector::<FixedArray>::push_back(out_handles, fixed_array);
+                DirectHandleVector::push_back(out_handles, fixed_array);
             }
             available_size -= MAX_REGULAR_HEAP_OBJECT_SIZE;
         }
@@ -410,37 +415,40 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
     NormalPage::for_all_free_list_categories(page, {
         let remaining_sizes = &raw mut remaining_sizes;
         move |category: *mut FreeListCategory| {
-            VectorI32Vector::push_back(remaining_sizes, &mut rt::scoped(vector::<i32, allocator<i32>>::new()).0);
+            VectorI32Vector::push_back_move(remaining_sizes, &mut rt::scoped(vector::<i32, allocator<i32>>::new()).0);
             let sizes_in_category =
                 VectorI32Vector::index_mut(remaining_sizes, VectorI32Vector::size(remaining_sizes).wrapping_sub(1));
             FreeListCategory::iterate_nodes_for_testing(category, move |node: Tagged<FreeSpace>| {
                 let node_size = FreeSpace::size(node.arrow());
-                vector::<i32, allocator<i32>>::push_back_copy(sizes_in_category, node_size);
+                rt::dcheck!(0 < fixed_array_len_from_size(node_size));
+                vector::push_back_copy(sizes_in_category, node_size);
             });
         }
     });
-    let range = reversed::<*mut VectorI32Vector, ReverseIteratorI32, VectorI32Vector>(&raw mut remaining_sizes);
+    let range = reversed::<_, __wrap_iter<*mut vector<i32, allocator<i32>>>, _>(&raw mut remaining_sizes);
     let mut begin_2 = range.begin();
     let end_2 = range.end();
-    while ne_wrap_iter::<*mut vector<i32, allocator<i32>>>(begin_2, end_2) {
-        let sizes_in_category = begin_2.deref() as *const vector<i32, allocator<i32>>;
-        for size in rt::values(
-            vector::<i32, allocator<i32>>::begin(sizes_in_category).__i,
-            vector::<i32, allocator<i32>>::end(sizes_in_category).__i,
-        ) {
+    while ne_wrap_iter(begin_2, end_2) {
+        let sizes_in_category =
+            begin_2.deref_2::<*mut vector<i32, allocator<i32>>, 0>() as *const vector<i32, allocator<i32>>;
+        for size in rt::values(vector::begin(sizes_in_category).__i, vector::end(sizes_in_category).__i) {
+            rt::dcheck!(size <= MAX_REGULAR_HEAP_OBJECT_SIZE);
             let array_length = fixed_array_len_from_size(size);
-            let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            rt::dcheck!(0 < array_length);
+            let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 array_length as u32,
                 AllocationType::Young,
                 AllocationHint::new(),
             ));
             if !out_handles.is_null() {
-                DirectHandleVector::<FixedArray>::push_back(out_handles, fixed_array);
+                DirectHandleVector::push_back(out_handles, fixed_array);
             }
         }
-        ReverseIteratorI32::inc_2(&raw mut begin_2);
+        ReverseIteratorI32::inc(&raw mut begin_2);
     }
+    rt::dcheck!(0 == NormalPage::available_in_free_list(page));
+    // DCHECK_EQ(0, page->AvailableInFreeListFromAllocatedBytes());
     let mut begin_3 = PagedSpaceBase::begin_mut(paged_space);
     let end_3 = PagedSpaceBase::end_mut(paged_space);
     while begin_3.ne(end_3) {
@@ -465,6 +473,11 @@ pub unsafe fn fill_current_page_but_n_bytes(
     // We cannot rely on `space->limit()` to point to the end of the current page
     // in the case where inline allocations are disabled, it actually points to
     // the current allocation pointer.
+    rt::dcheck!(
+        !!Heap::is_inline_allocation_enabled(BaseSpace::heap(space as *const BaseSpace))
+            || Heap::new_space_top(BaseSpace::heap(space as *const BaseSpace))
+                == Heap::new_space_limit(BaseSpace::heap(space as *const BaseSpace))
+    );
     let space_remaining = SemiSpaceNewSpace::get_space_remaining_on_current_page_for_testing(space);
     check!(space_remaining >= extra_bytes, c"space_remaining >= extra_bytes");
     let new_linear_size = space_remaining.wrapping_sub(extra_bytes);
@@ -482,7 +495,7 @@ pub unsafe fn fill_current_page_but_n_bytes(
 }
 
 pub unsafe fn fill_current_page(space: *mut NewSpace, out_handles: *mut DirectHandleVector<FixedArray>) {
-    if V8_FLAGS.minor_ms.to_bool() {
+    if V8_FLAGS.minor_ms.to_value() {
         let top = Heap::new_space_top(BaseSpace::heap(space as *const BaseSpace));
         Heap::free_main_thread_linear_allocation_areas(BaseSpace::heap(space as *const BaseSpace));
         rt::object!(
@@ -568,7 +581,7 @@ pub unsafe fn simulate_full_space(space: *mut PagedSpace) {
     // If you see this check failing, disable the flag at the start of your test:
     // v8_flags.stress_concurrent_allocation.Set(false);
     // Background thread allocating concurrently interferes with this function.
-    check!(!V8_FLAGS.stress_concurrent_allocation.to_bool(), c"!v8_flags.stress_concurrent_allocation");
+    check!(!V8_FLAGS.stress_concurrent_allocation.to_value(), c"!v8_flags.stress_concurrent_allocation");
     if Heap::sweeping_in_progress(BaseSpace::heap(space as *const BaseSpace)) {
         Heap::ensure_sweeping_completed(
             BaseSpace::heap(space as *const BaseSpace),
@@ -682,7 +695,7 @@ pub unsafe fn force_evacuation_candidate(page: *mut NormalPage) {
 }
 
 pub unsafe fn in_correct_generation(object: TaggedHeapObject) -> bool {
-    if FlagValues::SINGLE_GENERATION.to_bool() {
+    if FlagValues::SINGLE_GENERATION.to_value() {
         !HeapLayout::in_young_generation_heap_object(object)
     } else {
         HeapLayout::in_young_generation_heap_object(object)
@@ -705,8 +718,7 @@ pub struct MockTaskRunner {
 impl MockTaskRunner {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: TaskRunner::new(), delay: -1.0, task: unique_ptr::<Task, default_delete<Task>>::new() };
+        let mut this = Self { base: TaskRunner::new(), delay: -1.0, task: unique_ptr::new() };
         this.base.vptr = rt::table!(MOCK_TASK_RUNNER_VTABLE);
         this
     }
@@ -717,7 +729,7 @@ impl MockTaskRunner {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(MOCK_TASK_RUNNER_VTABLE);
-        unique_ptr::<Task, default_delete<Task>>::destroy::<(), (), ()>(&raw mut (*this).task);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).task);
         TaskRunner::destroy(this as *mut TaskRunner);
     }
 }
@@ -732,7 +744,7 @@ impl MockTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        unique_ptr::<Task, default_delete<Task>>::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut task);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut task);
     }
 
     #[inline]
@@ -744,7 +756,7 @@ impl MockTaskRunner {
         let _task = rt::guard(&raw mut task);
         TaskRunner::post_task(
             this as *mut TaskRunner,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_95_VALUE.p() }),
         );
     }
@@ -760,7 +772,7 @@ impl MockTaskRunner {
         (*this).delay = delay_in_seconds;
         TaskRunner::post_task(
             this as *mut TaskRunner,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_133_VALUE.p() }),
         );
     }
@@ -773,12 +785,7 @@ impl MockTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        Self::post_delayed_task_impl(
-            this,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-            delay_in_seconds,
-            location,
-        );
+        Self::post_delayed_task_impl(this, unique_ptr::new_move(&raw mut task), delay_in_seconds, location);
     }
 
     #[inline]
@@ -801,16 +808,14 @@ impl MockTaskRunner {
     pub unsafe fn non_nestable_delayed_tasks_enabled(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn pending_task(this: *mut Self) -> bool {
-        !eq_unique_ptr::<Task, default_delete<Task>>((*this).task, std::ptr::null_mut::<rt::c_void>())
-    }
+    pub unsafe fn pending_task(this: *mut Self) -> bool { !eq_unique_ptr((*this).task, ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn delay(this: *mut Self) -> f64 { (*this).delay }
 
     #[inline]
     pub unsafe fn perform_task(this: *mut Self) {
-        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut (*this).task));
+        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::new_move(&raw mut (*this).task));
         Task::run(task.arrow());
     }
 }
@@ -832,7 +837,7 @@ pub struct MockTaskRunnerVtable {
 
 pub static MOCK_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<MockTaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockTaskRunnerVtable {
         idle_tasks_enabled: MockTaskRunner::idle_tasks_enabled,
         non_nestable_tasks_enabled: MockTaskRunner::non_nestable_tasks_enabled,
@@ -860,9 +865,9 @@ impl MockPlatform {
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut TestPlatform) = TestPlatform::new();
         (*this).base.base.vptr = rt::table!(MOCK_PLATFORM_VTABLE);
-        (*this).taskrunner = <shared_ptr<MockTaskRunner>>::with_p::<
-            unique_ptr<MockTaskRunner, default_delete<MockTaskRunner>>,
+        (*this).taskrunner = shared_ptr::with_ptr::<
             MockTaskRunner,
+            unique_ptr<MockTaskRunner, default_delete<MockTaskRunner>>,
             shared_ptr_shared_ptr_default_delete<MockTaskRunner, MockTaskRunner>,
         >(rt::new_at(
             rt::operator_new(size_of::<MockTaskRunner>()) as *mut MockTaskRunner,
@@ -876,7 +881,7 @@ impl MockPlatform {
         isolate: *mut Isolate,
         p2: TaskPriority,
     ) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::from_shared_ptr_copy::<MockTaskRunner>((*this).taskrunner)
+        <shared_ptr<TaskRunner>>::from_shared_ptr_copy((*this).taskrunner)
     }
 
     pub unsafe fn pending_task(this: *mut Self) -> bool { MockTaskRunner::pending_task((*this).taskrunner.arrow()) }
@@ -889,14 +894,15 @@ impl MockPlatform {
 impl ManualGCScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate) {
         (*this).isolate = isolate;
-        (*this).flag_concurrent_marking = V8_FLAGS.concurrent_marking.to_bool();
-        (*this).flag_concurrent_sweeping = V8_FLAGS.concurrent_sweeping.to_bool();
-        (*this).flag_concurrent_minor_ms_marking = V8_FLAGS.concurrent_minor_ms_marking.to_bool();
-        (*this).flag_stress_concurrent_allocation = V8_FLAGS.stress_concurrent_allocation.to_bool();
-        (*this).flag_stress_incremental_marking = V8_FLAGS.stress_incremental_marking.to_bool();
-        (*this).flag_parallel_marking = V8_FLAGS.parallel_marking.to_bool();
-        (*this).flag_detect_ineffective_gcs_near_heap_limit = V8_FLAGS.detect_ineffective_gcs_near_heap_limit.to_bool();
-        (*this).flag_cppheap_concurrent_marking = V8_FLAGS.cppheap_concurrent_marking.to_bool();
+        (*this).flag_concurrent_marking = V8_FLAGS.concurrent_marking.to_value();
+        (*this).flag_concurrent_sweeping = V8_FLAGS.concurrent_sweeping.to_value();
+        (*this).flag_concurrent_minor_ms_marking = V8_FLAGS.concurrent_minor_ms_marking.to_value();
+        (*this).flag_stress_concurrent_allocation = V8_FLAGS.stress_concurrent_allocation.to_value();
+        (*this).flag_stress_incremental_marking = V8_FLAGS.stress_incremental_marking.to_value();
+        (*this).flag_parallel_marking = V8_FLAGS.parallel_marking.to_value();
+        (*this).flag_detect_ineffective_gcs_near_heap_limit =
+            V8_FLAGS.detect_ineffective_gcs_near_heap_limit.to_value();
+        (*this).flag_cppheap_concurrent_marking = V8_FLAGS.cppheap_concurrent_marking.to_value();
         // Some tests run threaded (back-to-back) and thus the GC may already be
         // running by the time a ManualGCScope is created. Finalizing existing marking
         // prevents any undefined/unexpected behavior.

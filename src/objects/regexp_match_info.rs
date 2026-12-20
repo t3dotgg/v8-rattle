@@ -10,7 +10,7 @@ use crate::lib::optional::optional;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::code_stub_assembler::OffsetOfDataStart;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
-use crate::src::common::globals::{AllocationHint, AllocationType, HeapObjectReferenceType};
+use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
@@ -22,11 +22,9 @@ use crate::src::objects::js_regexp::JSRegExp;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use rt::offset_of;
 
@@ -99,7 +97,7 @@ impl RegExpMatchInfo {
 
     #[inline]
     pub unsafe fn set_last_subject(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).last_subject, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).last_subject, &raw mut (*this).base.base.base, value, mode);
     }
 
     /// Like |last_subject|, but modifiable by the user.
@@ -129,31 +127,30 @@ impl RegExpMatchInfo {
     pub unsafe fn make(isolate: *mut Isolate, capture_count: i32, allocation: AllocationType) -> DirectHandle<Self> {
         // TODO(375937549): Convert capacity and capture_count to uint32_t.
         let capacity = JSRegExp::registers_for_capture_count(capture_count);
+        rt::dcheck!(capacity >= 0);
+        rt::dcheck!(capacity as u32 >= Self::MIN_CAPACITY);
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result = DirectHandle::<Self>::from_handle(<TaggedArrayBase<Self, Smi>>::allocate::<
-            { Self::MAP_ROOT_INDEX as u16 },
-        >(
-            isolate,
-            capacity as u32,
-            &raw mut no_gc,
-            allocation,
-            AllocationHint::new(),
-        ));
+        let result =
+            DirectHandle::from_handle(<TaggedArrayBase<Self, Smi>>::allocate::<{ Self::MAP_ROOT_INDEX as u16 }>(
+                isolate,
+                capacity as u32,
+                &raw mut no_gc,
+                allocation,
+                AllocationHint::new(),
+            ));
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            <TaggedArrayBase<Self, Smi>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
                 result.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Smi>,
             )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Smi::zero(),
-            ),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
             capacity as usize,
         );
         Self::set_number_of_capture_registers(result.arrow().arrow().arrow(), capacity);
         Self::set_last_subject(
             result.arrow().arrow().arrow(),
-            <Tagged<String>>::from_tagged::<InternalizedString>(
+            Tagged::from_tagged(
                 FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
             ),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -172,8 +169,9 @@ impl RegExpMatchInfo {
         capture_count: i32,
     ) -> DirectHandle<Self> {
         let required_capacity = JSRegExp::registers_for_capture_count(capture_count);
-        let cap = *SafeHeapObjectSize::value_move(&mut <TaggedArrayBase<Self, Smi>>::capacity(
-            match_info.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Smi>,
+        rt::dcheck!(required_capacity >= 0);
+        let cap = *SafeHeapObjectSize::value_move(&mut TaggedArrayBase::capacity(
+            match_info.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Smi>
         ));
         if required_capacity as u32 > cap {
             let new_info = Self::make(isolate, capture_count, AllocationType::Young);

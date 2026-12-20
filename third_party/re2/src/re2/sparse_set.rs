@@ -4,7 +4,7 @@
 //
 // From third_party/re2/src/re2/sparse_set.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 
 // DESCRIPTION
@@ -75,7 +75,7 @@ impl SparseSet {
     /// Indices can be in the range [0, max_size).
     #[inline]
     pub unsafe fn max_size(this: *const Self) -> i32 {
-        if !(*this).dense.data().is_null() { PODArray::<i32>::size(&raw const (*this).dense) } else { 0 }
+        if !(*this).dense.data().is_null() { PODArray::size(&raw const (*this).dense) } else { 0 }
     }
 
     /// Clear the set.
@@ -127,12 +127,12 @@ impl SparseSet {
     }
 
     pub unsafe fn new(max_size: i32) -> Self {
-        Self { size: 0, sparse: PODArray::<i32>::with_len(max_size), dense: PODArray::<i32>::with_len(max_size) }
+        Self { size: 0, sparse: PODArray::with_len(max_size), dense: PODArray::with_len(max_size) }
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        PODArray::<i32>::destroy(&raw mut (*this).dense);
-        PODArray::<i32>::destroy(&raw mut (*this).sparse);
+        PODArray::destroy(&raw mut (*this).dense);
+        PODArray::destroy(&raw mut (*this).sparse);
     }
 }
 
@@ -141,4 +141,4 @@ impl rt::Destroy for SparseSet {
     unsafe fn destroy(this: *mut SparseSet) { SparseSet::destroy(this) }
 }
 
-rt::forward!(SparseSet as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SparseSet as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);

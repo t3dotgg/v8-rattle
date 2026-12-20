@@ -4,11 +4,12 @@
 //
 // From src/ic/ic-inl.h, src/ic/ic.cc, src/ic/ic.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE};
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base};
 use crate::lib::functional::function_3;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{OptionalFeedbackNexus, optional};
@@ -29,9 +30,9 @@ use crate::src::codegen::reloc_info::ICacheFlushMode;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::code_memory_access::WritableJitAllocation;
 use crate::src::common::globals::{
-    AllocationType, ConcurrencyMode, HeapObjectReferenceType, IcCheckType, InlineCacheState, KeyedAccessLoadMode,
-    KeyedAccessStoreMode, MAX_SAFE_INTEGER, NewJSObjectType, PropertiesEnumerationMode, ShouldThrow, StoreOrigin,
-    TAGGED_SIZE_LOG2, TypeofMode, WhereToStart, create_keyed_access_load_mode, generalize_keyed_access_load_mode,
+    AllocationType, ConcurrencyMode, IcCheckType, InlineCacheState, KeyedAccessLoadMode, KeyedAccessStoreMode,
+    MAX_SAFE_INTEGER, NewJSObjectType, PropertiesEnumerationMode, ShouldThrow, StoreOrigin, TAGGED_SIZE_LOG2,
+    TypeofMode, WhereToStart, create_keyed_access_load_mode, generalize_keyed_access_load_mode,
     is_immutable_lexical_variable_mode, load_mode_handles_holes, load_mode_handles_oob, store_mode_can_grow,
     store_mode_is_in_bounds,
 };
@@ -44,16 +45,17 @@ use crate::src::execution::frame_constants::CommonFrameConstants;
 use crate::src::execution::frames::{JavaScriptFrame, JavaScriptStackFrameIterator, StackFrame};
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2, assign_return_on_exception,
-    maybe_return, maybe_return_null, return_failure, return_failure_if_exception, return_failure_if_exception_detector,
-    return_result_or_failure, return_result_or_failure_3,
+    assign_return_on_exception_3, maybe_return, maybe_return_null, return_failure, return_failure_if_exception,
+    return_failure_if_exception_detector, return_on_exception, return_result_or_failure, throw_new_error_4,
+    throw_new_error_return_failure,
 };
-use crate::src::execution::messages::{ErrorUtils, MessageLocation};
+use crate::src::execution::messages::ErrorUtils;
 use crate::src::execution::protectors::Protectors;
 use crate::src::execution::tiering_manager::TieringManager;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{
     DirectHandle, DirectHandleVector, Handle, HandleScope, MapHandles, direct_handle_tagged, handle,
-    indirect_handle_with_isolate, is_direct_handle_object,
+    indirect_handle_with_isolate, is_direct_handle,
 };
 use crate::src::handles::maybe_handles::{
     MaybeDirectHandle, MaybeHandle, MaybeObjectDirectHandle, MaybeObjectHandle, NULL_MAYBE_HANDLE,
@@ -69,7 +71,7 @@ use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::tracing_flags::{IC_STATS, TracingFlags};
 use crate::src::objects::heap_object;
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
-use crate::src::objects::casting::{cast, try_cast_object_direct_handle, try_cast_tagged_smi};
+use crate::src::objects::casting::{cast, try_cast_direct_handle, try_cast_tagged_smi};
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, NativeContext, ScriptContextTable};
@@ -90,7 +92,8 @@ use crate::src::objects::field_type::{FieldType, is_any};
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase, WeakHomomorphicFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{
-    HashTable, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, ObjectHashTableShapeBase,
+    ELEMENTS_START_INDEX, ENTRY_SIZE, HashTable, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape,
+    ObjectHashTableShapeBase,
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
@@ -122,21 +125,19 @@ use crate::src::objects::objects::{
     EnforceDefineSemantics, Object, WriteBarrierMode, get_should_throw, is_access_check_needed,
     is_access_check_needed_heap_object, is_special_receiver_map, is_string_wrapper,
 };
-use crate::src::objects::oddball::{Boolean, Undefined};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_null, is_null_or_undefined, is_undefined};
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::{
     ABSENT, NONE, ONLY_ENUMERABLE, PropertyConstness, PropertyKind, PropertyLocation, READ_ONLY, Representation,
 };
 use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
-use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::scope_info::VariableLookupResult;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String, ThinString};
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, make_weak};
-use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::transitions::{SideStepTransition, SideStepTransitionKind, TransitionsAccessor};
 use crate::src::objects::union::{JSAny, JSPrototype, MaybeObject, Union};
@@ -147,6 +148,13 @@ use crate::src::snapshot::embedded::embedded_data::OffHeapInstructionStream;
 use crate::src::tracing::tracing_category_observer::TracingCategoryObserver;
 use crate::src::utils::utils::FeedbackSlot;
 use crate::third_party::libc__::src::src::string::to_string;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::copies::base::bits::is_power_of_two_u32, src::objects::elements_kind::is_fast_elements_kind,
+    src::objects::elements_kind::is_typed_array_or_rab_gsab_typed_array_elements_kind,
+    src::objects::field_type::is_none, src::objects::heap_object::is_context_heap_object,
+    src::objects::object_predicates::is_number,
+};
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -195,6 +203,7 @@ impl IC {
 
     #[inline]
     pub unsafe fn mark_recompute_handler(this: *mut Self, name: DirectHandle<Object>) {
+        rt::dcheck!(Self::recompute_handler_for_name(this, name));
         (*this).old_state = (*this).state;
         (*this).state = InlineCacheState::RECOMPUTE_HANDLER;
     }
@@ -217,7 +226,7 @@ impl IC {
 
     #[inline]
     pub unsafe fn set_accessor(this: *mut Self, accessor: Handle<Object>) {
-        (*this).accessor = MaybeHandle::<Object>::from_handle::<Object>(accessor);
+        (*this).accessor = MaybeHandle::from_handle(accessor);
     }
 
     #[inline]
@@ -316,7 +325,7 @@ pub struct ICVtable {
 
 pub static IC_VTABLE: rt::Const<(rt::VTable<ICVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ICVtable {
         destroy: IC::destroy,
         delete: |p0| unsafe {
@@ -347,6 +356,7 @@ impl LoadIC {
     ) {
         IC::construct(this as *mut IC, isolate, vector, slot, kind, caller_frame_type);
         (*this).base.vptr = rt::table!(LOAD_IC_VTABLE);
+        rt::dcheck!(IC::is_any_load(this as *const IC) || IC::is_any_has(this as *const IC));
     }
 
     #[inline]
@@ -374,7 +384,7 @@ impl rt::Destroy for LoadIC {
 
 pub static LOAD_IC_VTABLE: rt::Const<(rt::VTable<LoadICVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoadICVtable {
         destroy: LoadIC::destroy,
         delete: |p0| unsafe {
@@ -421,7 +431,7 @@ impl rt::Destroy for LoadGlobalIC {
 
 pub static LOAD_GLOBAL_IC_VTABLE: rt::Const<(rt::VTable<LoadGlobalICVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoadGlobalICVtable {
         destroy: LoadGlobalIC::destroy,
         delete: |p0| unsafe {
@@ -468,7 +478,7 @@ impl rt::Destroy for KeyedLoadIC {
 
 pub static KEYED_LOAD_IC_VTABLE: rt::Const<(rt::VTable<KeyedLoadICVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: KeyedLoadICVtable {
         destroy: KeyedLoadIC::destroy,
         delete: |p0| unsafe {
@@ -498,6 +508,7 @@ impl StoreIC {
     ) {
         IC::construct(this as *mut IC, isolate, vector, slot, kind, CallerFrameType::Any);
         (*this).base.vptr = rt::table!(STORE_IC_VTABLE);
+        // DCHECK(is_any_store());
     }
 }
 
@@ -515,7 +526,7 @@ impl rt::Destroy for StoreIC {
 
 pub static STORE_IC_VTABLE: rt::Const<(rt::VTable<StoreICVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StoreICVtable {
         destroy: StoreIC::destroy,
         delete: |p0| unsafe {
@@ -562,7 +573,7 @@ impl rt::Destroy for StoreGlobalIC {
 
 pub static STORE_GLOBAL_IC_VTABLE: rt::Const<(rt::VTable<StoreGlobalICVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StoreGlobalICVtable {
         destroy: StoreGlobalIC::destroy,
         delete: |p0| unsafe {
@@ -614,7 +625,7 @@ impl rt::Destroy for KeyedStoreIC {
 
 pub static KEYED_STORE_IC_VTABLE: rt::Const<(rt::VTable<KeyedStoreICVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: KeyedStoreICVtable {
         destroy: KeyedStoreIC::destroy,
         delete: |p0| unsafe {
@@ -649,6 +660,7 @@ impl StoreInArrayLiteralIC {
             FeedbackSlotKind::StoreInArrayLiteral,
         );
         *(this as *mut *const rt::Table) = rt::table!(STORE_IN_ARRAY_LITERAL_IC_VTABLE);
+        rt::dcheck!(is_store_in_array_literal_ic_kind(IC::kind(this as *const IC)));
     }
 }
 
@@ -667,7 +679,7 @@ impl rt::Destroy for StoreInArrayLiteralIC {
 pub static STORE_IN_ARRAY_LITERAL_IC_VTABLE: rt::Const<(rt::VTable<StoreInArrayLiteralICVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StoreInArrayLiteralICVtable {
             destroy: StoreInArrayLiteralIC::destroy,
             delete: |p0| unsafe {
@@ -686,10 +698,8 @@ impl IC {
             (*this).lookup_start_object_map =
                 FactoryBase::<Factory>::heap_number_map(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>);
         } else {
-            (*this).lookup_start_object_map = handle::<Tagged<Map>, Map>(
-                HeapObject::map(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object.deref_object()).arrow(),
-                ),
+            (*this).lookup_start_object_map = handle::<Map, Tagged<Map>>(
+                HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(object.deref_object()).arrow()),
                 (*this).isolate,
             );
         }
@@ -725,7 +735,7 @@ pub unsafe fn may_have_typed_array_in_prototype_chain(isolate: *mut Isolate, obj
         rt::local!(
             iter = PrototypeIterator::construct_tagged(
                 isolate,
-                <Tagged<JSReceiver>>::from_tagged::<JSObject>(object.deref()),
+                <Tagged<JSReceiver>>::from_tagged(object.deref()),
                 WhereToStart::StartAtPrototype,
                 WhereToEnd::END_AT_NULL
             )
@@ -733,12 +743,12 @@ pub unsafe fn may_have_typed_array_in_prototype_chain(isolate: *mut Isolate, obj
         while !PrototypeIterator::is_at_end(iter) {
             // Be conservative, don't walk into proxies.
             if is_js_proxy_heap_object(
-                PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(iter).base,
+                PrototypeIterator::get_current::<JSPrototype, TaggedUnion<JSPrototype>>(iter).base,
             ) {
                 return true;
             }
             if is_js_typed_array_heap_object(
-                PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(iter).base,
+                PrototypeIterator::get_current::<JSPrototype, TaggedUnion<JSPrototype>>(iter).base,
             ) {
                 return true;
             }
@@ -789,7 +799,7 @@ impl IC {
         if !TracingFlags::is_ic_stats_enabled() {
             return;
         }
-        let map = DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this)); // Might be empty.
+        let map = DirectHandle::from_handle(Self::lookup_start_object_map(this)); // Might be empty.
         let mut modifier: *const i8 = rt::EMPTY.as_ptr();
         if matches!(Self::state(this), InlineCacheState::NO_FEEDBACK) {
             modifier = rt::EMPTY.as_ptr();
@@ -804,13 +814,11 @@ impl IC {
             modifier = get_modifier_keyed_access_store_mode(mode);
         }
         let keyed_prefix = Self::is_keyed(this) && !Self::is_store_in_array_literal_ic(this);
-        if (__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*IC_STATS.p()).base.base,
-            MEMORY_ORDER_RELAXED,
-        ) & TracingCategoryObserver::ENABLED_BY_TRACING)
+        if (__atomic_base::load(&raw const (*IC_STATS.p()).base.base, MEMORY_ORDER_RELAXED)
+            & TracingCategoryObserver::ENABLED_BY_TRACING)
             == 0
         {
-            if V8_FLAGS.log.to_bool() {
+            if V8_FLAGS.log.to_value() {
                 V8FileLogger::ic_event(
                     Isolate::v8_file_logger(Self::isolate(this)),
                     type_,
@@ -858,7 +866,7 @@ impl IC {
                 string::assign_move(&raw mut (*ic_info).instance_type, t_2.live());
             }
         } else {
-            (*ic_info).map = std::ptr::null_mut::<rt::c_void>();
+            (*ic_info).map = ptr::null_mut();
         }
         // TODO(lpy) Add name as key field in ICStats.
         ICStats::end(ic_stats);
@@ -878,12 +886,13 @@ impl IC {
         (*this).isolate = isolate;
         (*this).vector_set = false;
         (*this).kind = kind;
-        (*this).lookup_start_object_map = Handle::<Map>::new();
-        (*this).accessor = MaybeHandle::<Object>::new();
-        MapHandles::construct::<Isolate, { INLINE_SIZE_4 }>(&raw mut (*this).target_maps, isolate);
+        (*this).lookup_start_object_map = Handle::new();
+        (*this).accessor = MaybeHandle::new();
+        MapHandles::construct::<_, { INLINE_SIZE_4 }>(&raw mut (*this).target_maps, isolate);
         (*this).target_maps_set = false;
-        (*this).slow_stub_reason = std::ptr::null::<i8>();
+        (*this).slow_stub_reason = ptr::null();
         FeedbackNexus::construct(&raw mut (*this).nexus, isolate, vector, slot);
+        rt::dcheck!(!!vector.base.is_null() || (*this).kind == FeedbackNexus::kind(&raw const (*this).nexus));
         (*this).state = if vector.base.is_null() {
             InlineCacheState::NO_FEEDBACK
         } else {
@@ -920,7 +929,7 @@ pub unsafe fn lookup_for_read(it: *mut LookupIterator, is_has_property: bool) {
                     // ICs only support access checks on the lookup start object (when it
                     // is a global proxy), not on objects in the prototype chain.
                     if LookupIterator::get_holder::<JSObject>(it)
-                        .is_identical_to_direct_handle::<JSAny>(LookupIterator::lookup_start_object(it))
+                        .is_identical_to_direct_handle(LookupIterator::lookup_start_object(it))
                         && !is_access_check_needed_heap_object(LookupIterator::get_holder::<JSObject>(it).deref().base)
                     {
                         break 'next;
@@ -949,7 +958,7 @@ pub unsafe fn lookup_for_read(it: *mut LookupIterator, is_has_property: bool) {
 
 impl IC {
     pub unsafe fn should_recompute_handler(this: *mut Self, name: DirectHandle<Name>) -> bool {
-        if !Self::recompute_handler_for_name(this, DirectHandle::<Object>::from_direct_handle_name(name)) {
+        if !Self::recompute_handler_for_name(this, DirectHandle::from_direct_handle_name(name)) {
             return false;
         }
         // This is a contextual access, always just update the handler and stay
@@ -959,7 +968,7 @@ impl IC {
         }
         let maybe_handler = FeedbackNexus::find_handler_for_map(
             Self::nexus_mut(this),
-            DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this)),
+            DirectHandle::from_handle(Self::lookup_start_object_map(this)),
         );
         // The current map wasn't handled yet. There's no reason to stay monomorphic,
         // *unless* we're moving from a deprecated map to its replacement, or
@@ -974,7 +983,7 @@ impl IC {
             if first_map.base.is_null() {
                 return false;
             }
-            let old_map = DirectHandle::<Map>::with_object(first_map, Self::isolate(this));
+            let old_map = DirectHandle::with_object(first_map, Self::isolate(this));
             if Map::is_deprecated(old_map.arrow().arrow().arrow()) {
                 return true;
             }
@@ -1021,7 +1030,7 @@ impl IC {
         // Remove the target from the code cache if it became invalid
         // because of changes in the prototype chain to avoid hitting it
         // again.
-        if Self::should_recompute_handler(this, cast::<DirectHandle<Object>, DirectHandle<Name>, Name, Object>(name)) {
+        if Self::should_recompute_handler(this, cast::<Name, Object, _, _>(name)) {
             Self::mark_recompute_handler(this, name);
         }
     }
@@ -1044,17 +1053,12 @@ impl IC {
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args::<Handle<Object>, Handle<Object>, Object, Object>(
-                    Isolate::factory(isolate),
-                    index,
-                    key,
-                    object,
-                )
-                .deref()
-                .base
-                .base,
+                Factory::new_type_error_with_2_args_object_handle_object(Isolate::factory(isolate), index, key, object)
+                    .deref()
+                    .base
+                    .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
@@ -1066,7 +1070,7 @@ impl IC {
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_reference_error_with_args_name(
+                Factory::new_reference_error_with_args_name_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::NotDefined,
                     name,
@@ -1075,7 +1079,7 @@ impl IC {
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
@@ -1103,7 +1107,7 @@ pub unsafe fn migrate_deprecated(isolate: *mut Isolate, object: DirectHandle<Obj
     if !is_js_object(object.deref_object()) {
         return false;
     }
-    let receiver = cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(object);
+    let receiver = cast::<JSObject, Object, _, DirectHandle<JSObject>>(object);
     if !Map::is_deprecated(HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject).arrow()) {
         return false;
     }
@@ -1118,6 +1122,8 @@ impl IC {
         new_state: InlineCacheState,
         key: DirectHandle<Object>,
     ) -> bool {
+        rt::dcheck!(matches!(new_state, InlineCacheState::MEGAMORPHIC));
+        rt::dcheck!(!!Self::is_keyed(this) || is_name(key.deref_object()));
         let check_type: IcCheckType = if is_name(key.deref_object())
             && (!Self::is_keyed(this)
                 || matches!(Self::state(this), InlineCacheState::UNINITIALIZED)
@@ -1160,7 +1166,7 @@ impl IC {
         } else {
             // Non-keyed ICs don't track the name explicitly.
             if !Self::is_keyed(this) {
-                name = DirectHandle::<Name>::from_handle(Handle::<Name>::null());
+                name = DirectHandle::from_handle(Handle::<Name>::null());
             }
             FeedbackNexus::configure_monomorphic(Self::nexus_mut(this), name, map, handler);
         }
@@ -1177,16 +1183,15 @@ impl IC {
         maps: span<DirectHandle<Map>>,
         handlers: *mut vector<MaybeObjectHandle, allocator<MaybeObjectHandle>>,
     ) {
+        rt::dcheck!(!Self::is_global_ic(this));
         rt::object!(maps_and_handlers = MapsAndHandlers::construct(Self::isolate(this)));
         MapsAndHandlers::reserve(maps_and_handlers, maps.size());
+        // DCHECK_EQ(maps.size(), handlers->size());
         for i in 0..maps.size() {
             MapsAndHandlers::emplace_back(
                 maps_and_handlers,
                 *maps.index(i),
-                MaybeObjectDirectHandle::from_maybe_object_handle(*vector::<
-                    MaybeObjectHandle,
-                    allocator<MaybeObjectHandle>,
-                >::at_mut(handlers, i)),
+                MaybeObjectDirectHandle::from_maybe_object_handle(*vector::at_mut(handlers, i)),
             );
         }
         Self::configure_vector_state_name(this, name, maps_and_handlers);
@@ -1197,9 +1202,10 @@ impl IC {
         mut name: DirectHandle<Name>,
         maps_and_handlers: *const MapsAndHandlers,
     ) {
+        rt::dcheck!(!Self::is_global_ic(this));
         // Non-keyed ICs don't track the name explicitly.
         if !Self::is_keyed(this) {
-            name = DirectHandle::<Name>::from_handle(Handle::<Name>::null());
+            name = DirectHandle::from_handle(Handle::<Name>::null());
         }
         FeedbackNexus::configure_polymorphic(Self::nexus_mut(this), name, maps_and_handlers);
         Self::on_feedback_changed(this, c"Polymorphic".as_ptr());
@@ -1216,10 +1222,10 @@ impl LoadIC {
         mut receiver: DirectHandle<JSAny>,
     ) -> MaybeDirectHandle<Object> {
         let use_ic = !matches!(IC::state(this as *const IC), InlineCacheState::NO_FEEDBACK)
-            && V8_FLAGS.use_ic.to_bool()
+            && V8_FLAGS.use_ic.to_value()
             && update_feedback;
         if receiver.is_null() {
-            receiver = DirectHandle::<JSAny>::from_handle(object);
+            receiver = DirectHandle::from_handle(object);
         }
         // If the object is undefined or null it's illegal to try to get any
         // of its properties; throw a type_error in that case.
@@ -1229,11 +1235,11 @@ impl LoadIC {
             is_null_or_undefined(object.deref_2().base)
         } {
             if use_ic {
-                IC::update_lookup_start_object_map(this as *mut IC, DirectHandle::<Object>::from_handle_js_any(object));
+                IC::update_lookup_start_object_map(this as *mut IC, DirectHandle::from_handle_js_any(object));
                 IC::set_cache(
                     this as *mut IC,
-                    DirectHandle::<Name>::from_handle(name),
-                    Handle::<Object>::from_handle::<Smi>(LoadHandler::load_slow(IC::isolate(this as *const IC))),
+                    DirectHandle::from_handle(name),
+                    Handle::from_handle(LoadHandler::load_slow(IC::isolate(this as *const IC))),
                 );
                 IC::trace_ic(this as *mut IC, c"LoadIC".as_ptr(), DirectHandle::<Object>::from_handle_name(name));
             }
@@ -1241,14 +1247,15 @@ impl LoadIC {
                 return IC::type_error(
                     this as *mut IC,
                     MessageTemplate::InvalidInOperatorUse,
-                    Handle::<Object>::from_handle::<JSAny>(object),
-                    Handle::<Object>::from_handle::<Name>(name),
+                    Handle::from_handle(object),
+                    Handle::from_handle(name),
                 );
             } else {
+                // DCHECK(IsNullOrUndefined(*object));
                 ErrorUtils::throw_load_from_null_or_undefined(
                     IC::isolate(this as *const IC),
-                    DirectHandle::<Object>::from_handle_js_any(object),
-                    MaybeDirectHandle::<Object>::from_handle::<Name>(name),
+                    DirectHandle::from_handle_js_any(object),
+                    MaybeDirectHandle::from_handle(name),
                 );
                 return MaybeDirectHandle::new();
             }
@@ -1257,26 +1264,26 @@ impl LoadIC {
         // feedback vector with the migrated map.
         // Mark ourselves as RECOMPUTE_HANDLER so that we don't turn megamorphic due
         // to seeing the same map and handler.
-        if migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::<Object>::from_handle_js_any(object)) {
+        if migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::from_handle_js_any(object)) {
             IC::update_state(
                 this as *mut IC,
-                DirectHandle::<Object>::from_handle_js_any(object),
+                DirectHandle::from_handle_js_any(object),
                 DirectHandle::<Object>::from_handle_name(name),
             );
         }
         JSObject::make_prototypes_fast(
-            DirectHandle::<Object>::from_handle_js_any(object),
+            DirectHandle::from_handle_js_any(object),
             WhereToStart::StartAtReceiver,
             IC::isolate(this as *const IC),
         );
-        IC::update_lookup_start_object_map(this as *mut IC, DirectHandle::<Object>::from_handle_js_any(object));
+        IC::update_lookup_start_object_map(this as *mut IC, DirectHandle::from_handle_js_any(object));
         rt::local!(key = PropertyKey::construct_handle(IC::isolate(this as *const IC), name));
         rt::local!(
             it = LookupIterator::construct_with_key_and_lookup_start_object(
                 IC::isolate(this as *const IC),
                 receiver,
                 *key,
-                DirectHandle::<JSAny>::from_handle(object),
+                DirectHandle::from_handle(object),
                 LookupIteratorConfiguration::DEFAULT
             )
         );
@@ -1304,14 +1311,15 @@ impl LoadIC {
                 if maybe.is_nothing() {
                     return MaybeDirectHandle::new();
                 }
-                return MaybeDirectHandle::from_handle::<Boolean>(FactoryBase::<Factory>::to_boolean(
+                return MaybeDirectHandle::from_handle(FactoryBase::to_boolean(
                     Isolate::factory(IC::isolate(this as *const IC)) as *mut FactoryBase<Factory>,
-                    Maybe::<bool>::from_just(&raw const maybe),
+                    Maybe::from_just(&raw const maybe),
                 ));
             }
             // Get the property.
             let mut result = DirectHandle::<Object>::new();
-            assign_return_on_exception!(
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception_3!(
                 &raw mut result,
                 Object::get_property(it, IC::is_load_global_ic(this as *const IC))
             );
@@ -1330,9 +1338,8 @@ impl LoadGlobalIC {
         let global = Isolate::global_object(IC::isolate(this as *const IC));
         if is_string_heap_object(name.deref().base) {
             // Look up in script context table.
-            let str_name =
-                DirectHandle::<String>::from_handle(cast::<Handle<Name>, Handle<String>, String, Name>(name));
-            let script_contexts = DirectHandle::<ScriptContextTable>::with_object(
+            let str_name = DirectHandle::from_handle(cast::<String, Name, _, Handle<String>>(name));
+            let script_contexts = DirectHandle::with_object(
                 Context::script_context_table(
                     JSGlobalObject::native_context(global.arrow().arrow()).arrow() as *const Context
                 ),
@@ -1340,7 +1347,7 @@ impl LoadGlobalIC {
             );
             let mut lookup_result = rt::room!(VariableLookupResult);
             if ScriptContextTable::lookup(script_contexts.arrow().arrow().arrow(), str_name, &raw mut lookup_result) {
-                let script_context = DirectHandle::<Context>::with_object(
+                let script_context = DirectHandle::with_object(
                     ScriptContextTable::get(script_contexts.arrow().arrow().arrow(), lookup_result.context_index),
                     IC::isolate(this as *const IC),
                 );
@@ -1351,7 +1358,7 @@ impl LoadGlobalIC {
                     Isolate::throw(
                         isolate,
                         TaggedObject::from_tagged_impl(
-                            Factory::new_reference_error_with_args_name(
+                            Factory::new_reference_error_with_args_name_handle(
                                 Isolate::factory(isolate),
                                 MessageTemplate::AccessedUninitializedVariable,
                                 name,
@@ -1360,13 +1367,13 @@ impl LoadGlobalIC {
                             .base
                             .base,
                         ),
-                        std::ptr::null_mut::<MessageLocation>(),
+                        ptr::null_mut(),
                         false,
                     );
                     return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                 }
                 let use_ic = !matches!(IC::state(this as *const IC), InlineCacheState::NO_FEEDBACK)
-                    && V8_FLAGS.use_ic.to_bool()
+                    && V8_FLAGS.use_ic.to_value()
                     && update_feedback;
                 if use_ic {
                     // 'const' Variables are mutable if REPL mode is enabled. This disables
@@ -1379,10 +1386,8 @@ impl LoadGlobalIC {
                     ) {
                         IC::set_cache(
                             this as *mut IC,
-                            DirectHandle::<Name>::from_handle(name),
-                            Handle::<Object>::from_handle::<Smi>(LoadHandler::load_slow(IC::isolate(
-                                this as *const IC,
-                            ))),
+                            DirectHandle::from_handle(name),
+                            Handle::from_handle(LoadHandler::load_slow(IC::isolate(this as *const IC))),
                         );
                     }
                     IC::trace_ic(
@@ -1404,13 +1409,7 @@ impl LoadGlobalIC {
                 ));
             }
         }
-        LoadIC::load(
-            this as *mut LoadIC,
-            Handle::<JSAny>::from_handle::<JSGlobalObject>(global),
-            name,
-            update_feedback,
-            DirectHandle::<JSAny>::new(),
-        )
+        LoadIC::load(this as *mut LoadIC, Handle::from_handle(global), name, update_feedback, DirectHandle::new())
     }
 }
 
@@ -1418,18 +1417,19 @@ pub unsafe fn add_one_receiver_map_if_missing(
     receiver_maps_and_handlers: *mut MapsAndHandlers,
     new_receiver_map: Handle<Map>,
 ) -> bool {
+    rt::dcheck!(!new_receiver_map.base.is_null());
     if Map::is_deprecated(new_receiver_map.arrow().arrow()) {
         return false;
     }
     let range = MapsAndHandlers::maps(receiver_maps_and_handlers);
     for map in rt::values(range.begin(), range.end()) {
-        if !map.is_null() && map.is_identical_to::<Map>(new_receiver_map) {
+        if !map.is_null() && map.is_identical_to(new_receiver_map) {
             return false;
         }
     }
     MapsAndHandlers::emplace_back(
         receiver_maps_and_handlers,
-        DirectHandle::<Map>::from_handle(new_receiver_map),
+        DirectHandle::from_handle(new_receiver_map),
         MaybeObjectDirectHandle::new(),
     );
     true
@@ -1443,10 +1443,7 @@ pub unsafe fn get_accessor_context(
     let mut maybe_context = CallOptimization::get_accessor_context(call_optimization, holder_map);
     // Holders which are remote objects are not expected in the IC system.
     check!(maybe_context.base.base.base.base.base.has_value(), c"maybe_context.has_value()");
-    direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
-        *optional::<Tagged<NativeContext>>::value_mut(&raw mut maybe_context),
-        isolate,
-    )
+    direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(*optional::value_mut(&raw mut maybe_context), isolate)
 }
 
 impl IC {
@@ -1455,7 +1452,7 @@ impl IC {
         new_handler: *const MaybeObjectDirectHandle,
         name: DirectHandle<Name>,
     ) -> bool {
-        if !V8_FLAGS.homomorphic_ic.to_bool() {
+        if !V8_FLAGS.homomorphic_ic.to_value() {
             return false;
         }
         // TODO(leszeks): Support KeyedLoadIC, StoreIC and KeyedStoreIC.
@@ -1499,7 +1496,8 @@ impl IC {
             // code, we should harden this path, e.g. with:
             //
             // DCHECK_NE(nexus()->get_feedback_extra(), new_smi_handler);
-            if V8_FLAGS.sparkplug_plus.to_bool() && matches!(Self::caller_frame_type(this), CallerFrameType::Baseline) {
+            if V8_FLAGS.sparkplug_plus.to_value() && matches!(Self::caller_frame_type(this), CallerFrameType::Baseline)
+            {
                 return true;
             }
             return false;
@@ -1507,12 +1505,13 @@ impl IC {
             let _cmp = cmp_eq_impl_inline_cache_state(Self::state(this), InlineCacheState::RECOMPUTE_HANDLER);
             rt::check!(_cmp, v8_fatal, c"state() == RECOMPUTE_HANDLER");
         }
-        let capacity = V8_FLAGS.homomorphic_ic_count.to_u32();
-        let array = DirectHandle::<WeakHomomorphicFixedArray>::from_handle(WeakHomomorphicFixedArray::make(
+        let capacity = V8_FLAGS.homomorphic_ic_count.to_value();
+        rt::dcheck!(is_power_of_two_u32(capacity));
+        let array = DirectHandle::from_handle(WeakHomomorphicFixedArray::make(
             Self::isolate(this),
             capacity,
             AllocationType::Old,
-            MaybeDirectHandle::<Object>::new(),
+            MaybeDirectHandle::new(),
         ));
         let get_hash = move |map: Tagged<Map>| {
             ((map.base.base.ptr() >> TAGGED_SIZE_LOG2) & capacity.wrapping_sub(1) as usize) as i32
@@ -1521,15 +1520,18 @@ impl IC {
         let end = MapsAndHandlers::end(maps_and_handlers);
         while MapsAndHandlersIterator::ne(&raw mut begin, end) {
             let map = begin.deref().first;
-            <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::set_value(array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>, get_hash(map.deref()) as u32, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<Map>(make_weak::<Map>(map.deref())), DEFAULT_MODE);
+            <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::set_value(
+                array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>,
+                get_hash(map.deref()) as u32,
+                TaggedUnion::from_tagged_weak(make_weak(map.deref())),
+                DEFAULT_MODE,
+            );
             MapsAndHandlersIterator::inc(&raw mut begin);
         }
         <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::set_value(
             array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>,
             get_hash(Self::lookup_start_object_map(this).deref()) as u32,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                Map,
-            >(make_weak::<Map>(Self::lookup_start_object_map(this).deref())),
+            TaggedUnion::from_tagged_weak(make_weak(Self::lookup_start_object_map(this).deref())),
             DEFAULT_MODE,
         );
         FeedbackNexus::configure_homomorphic(Self::nexus_mut(this), array, new_handler);
@@ -1542,11 +1544,11 @@ impl IC {
         handler: *const MaybeObjectDirectHandle,
         name: DirectHandle<Name>,
     ) -> bool {
-        if !V8_FLAGS.mega_dom_ic.to_bool() {
+        if !V8_FLAGS.mega_dom_ic.to_value() {
             return false;
         }
         // TODO(gsathya): Enable fuzzing once this feature is more stable.
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return false;
         }
         // TODO(gsathya): Support KeyedLoadIC, StoreIC and KeyedStoreIC.
@@ -1558,7 +1560,7 @@ impl IC {
             return false;
         }
         // Check if current lookup object is an API object
-        let map = DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this));
+        let map = DirectHandle::from_handle(Self::lookup_start_object_map(this));
         if !is_js_api_object(Map::instance_type(map.arrow().arrow().arrow())) {
             return false;
         }
@@ -1599,28 +1601,24 @@ impl IC {
         }
         let accessor_context = get_accessor_context(call_optimization, map.deref(), Self::isolate(this));
         let fti: DirectHandle<FunctionTemplateInfo> = if is_js_function(accessor_obj.deref_object()) {
-            direct_handle_tagged::<Tagged<FunctionTemplateInfo>, FunctionTemplateInfo>(
+            direct_handle_tagged::<FunctionTemplateInfo, Tagged<FunctionTemplateInfo>>(
                 SharedFunctionInfo::api_func_data(
                     JSFunction::shared(
-                        cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(accessor_obj.deref_object())
-                            .arrow(),
+                        cast::<JSFunction, Object, _, Tagged<JSFunction>>(accessor_obj.deref_object()).arrow(),
                     )
                     .arrow(),
                 ),
                 Self::isolate(this),
             )
         } else {
-            DirectHandle::<FunctionTemplateInfo>::from_handle(cast::<
-                Handle<Object>,
-                Handle<FunctionTemplateInfo>,
-                FunctionTemplateInfo,
-                Object,
-            >(accessor_obj))
+            DirectHandle::from_handle(cast::<FunctionTemplateInfo, Object, _, Handle<FunctionTemplateInfo>>(
+                accessor_obj,
+            ))
         };
         let new_handler = Factory::new_mega_dom_handler(
             Isolate::factory(Self::isolate(this)),
-            MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_function_template_info(fti)),
-            MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_native_context(accessor_context)),
+            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_function_template_info(fti)),
+            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_native_context(accessor_context)),
         );
         FeedbackNexus::configure_mega_dom(
             Self::nexus_mut(this),
@@ -1663,9 +1661,9 @@ impl IC {
         });
         Self::configure_vector_state_name_map(
             this,
-            DirectHandle::<Name>::new(),
-            DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this)),
-            DirectHandle::<Object>::from_direct_handle_smi(generic),
+            DirectHandle::new(),
+            DirectHandle::from_handle(Self::lookup_start_object_map(this)),
+            DirectHandle::from_direct_handle_smi(generic),
         );
         true
     }
@@ -1675,14 +1673,15 @@ impl IC {
         name: DirectHandle<Name>,
         handler: *const MaybeObjectDirectHandle,
     ) -> bool {
+        // DCHECK(is_handler(*handler));
         if Self::is_keyed(this) && !matches!(Self::state(this), InlineCacheState::RECOMPUTE_HANDLER) {
             if FeedbackNexus::get_name(Self::nexus_mut(this)).base.base.ne(name.deref().base.base) {
                 return false;
             }
         }
-        let map = DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this));
+        let map = DirectHandle::from_handle(Self::lookup_start_object_map(this));
         rt::object!(maps_and_handlers = MapsAndHandlers::construct(Self::isolate(this)));
-        MapsAndHandlers::reserve(maps_and_handlers, V8_FLAGS.max_valid_polymorphic_map_count.to_i32() as usize);
+        MapsAndHandlers::reserve(maps_and_handlers, V8_FLAGS.max_valid_polymorphic_map_count.to_value() as usize);
         let mut deprecated_maps: i32 = 0;
         let mut handler_to_overwrite: i32 = -1;
         let mut override_handler = *handler;
@@ -1698,12 +1697,12 @@ impl IC {
                         FeedbackIterator::handler(it),
                         Self::isolate(this),
                     );
-                    let existing_map = DirectHandle::<Map>::with_object(FeedbackIterator::map(it), Self::isolate(this));
+                    let existing_map = DirectHandle::with_object(FeedbackIterator::map(it), Self::isolate(this));
                     MapsAndHandlers::emplace_back(maps_and_handlers, existing_map, existing_handler);
                     if Map::is_deprecated(existing_map.arrow().arrow().arrow()) {
                         // Filter out deprecated maps to ensure their instances get migrated.
                         deprecated_maps = deprecated_maps.wrapping_add(1);
-                    } else if map.is_identical_to_direct_handle::<Map>(existing_map) {
+                    } else if map.is_identical_to_direct_handle(existing_map) {
                         if LoadHandler::is_fast_proxy_handler((*handler).deref())
                             && !DataHandler::are_equivalent(handler, &raw const existing_handler)
                         {
@@ -1711,9 +1710,9 @@ impl IC {
                             // this means the inner loadIC or the inner callIC missed. We
                             // downgrade to a normal slow proxy handler and not directly to
                             // MEGAMORPHIC.
-                            override_handler = MaybeObjectDirectHandle::with_object(
-                                DirectHandle::<Object>::from_handle_smi(LoadHandler::load_proxy(Self::isolate(this))),
-                            );
+                            override_handler = MaybeObjectDirectHandle::with_object(DirectHandle::from_handle_smi(
+                                LoadHandler::load_proxy(Self::isolate(this)),
+                            ));
                         }
                         // If both map and handler stayed the same (and the name is also the
                         // same as checked above, for keyed accesses), we're not progressing
@@ -1723,7 +1722,7 @@ impl IC {
                         if DataHandler::are_equivalent(&raw const override_handler, &raw const existing_handler)
                             && !matches!(Self::state(this), InlineCacheState::RECOMPUTE_HANDLER)
                         {
-                            if V8_FLAGS.sparkplug_plus.to_bool()
+                            if V8_FLAGS.sparkplug_plus.to_value()
                                 && matches!(Self::caller_frame_type(this), CallerFrameType::Baseline)
                             {
                                 return true;
@@ -1750,13 +1749,14 @@ impl IC {
                 FeedbackIterator::advance(it);
             }
         }
+        rt::dcheck!(i as i128 <= MapsAndHandlers::size(maps_and_handlers) as i128);
         let number_of_maps = MapsAndHandlers::size(maps_and_handlers) as i32;
         let mut number_of_valid_maps =
             number_of_maps.wrapping_sub(deprecated_maps).wrapping_sub((handler_to_overwrite != -1) as i32);
-        if number_of_valid_maps >= V8_FLAGS.max_valid_polymorphic_map_count.to_i32() {
+        if number_of_valid_maps >= V8_FLAGS.max_valid_polymorphic_map_count.to_value() {
             return false;
         }
-        if deprecated_maps >= V8_FLAGS.max_valid_polymorphic_map_count.to_i32() {
+        if deprecated_maps >= V8_FLAGS.max_valid_polymorphic_map_count.to_value() {
             return false;
         }
         if number_of_maps == 0
@@ -1770,7 +1770,7 @@ impl IC {
             Self::configure_vector_state_name_map_maybe_object_direct_handle(
                 this,
                 name,
-                DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this)),
+                DirectHandle::from_handle(Self::lookup_start_object_map(this)),
                 &raw const override_handler,
             );
         } else {
@@ -1781,7 +1781,7 @@ impl IC {
             }
             if handler_to_overwrite >= 0 {
                 MapsAndHandlers::set_handler(maps_and_handlers, handler_to_overwrite as usize, override_handler);
-                if !map.is_identical_to_direct_handle::<Map>(
+                if !map.is_identical_to_direct_handle(
                     *MapsAndHandlers::maps(maps_and_handlers).index(handler_to_overwrite as usize),
                 ) {
                     MapsAndHandlers::set_map(maps_and_handlers, handler_to_overwrite as usize, map);
@@ -1836,6 +1836,7 @@ impl IC {
         }
         let current = Assembler::target_address_at(pc, NULL_ADDRESS);
         let current_builtin = OffHeapInstructionStream::try_lookup_code((*this).isolate, current);
+        rt::dcheck!(current == Builtins::EntryOf(current_builtin, (*this).isolate));
         current_builtin
     }
 
@@ -1878,10 +1879,11 @@ impl IC {
         handler: *const MaybeObjectDirectHandle,
         name: DirectHandle<Name>,
     ) {
+        // DCHECK(is_handler(*handler));
         Self::configure_vector_state_name_map_maybe_object_direct_handle(
             this,
             name,
-            DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this)),
+            DirectHandle::from_handle(Self::lookup_start_object_map(this)),
             handler,
         );
     }
@@ -1922,11 +1924,11 @@ impl IC {
         let mut transitioned_map = <Tagged<Map>>::new();
         if more_general_transition {
             let mut single_map: [DirectHandle<Map>; 1] =
-                [direct_handle_tagged::<Tagged<Map>, Map>(target_map, (*this).isolate)];
+                [direct_handle_tagged::<Map, Tagged<Map>>(target_map, (*this).isolate)];
             transitioned_map = Map::find_elements_kind_transitioned_map(
                 source_map.arrow(),
                 Self::isolate(this),
-                <span<DirectHandle<Map>>>::from_arr::<1>(&raw mut single_map),
+                <span<DirectHandle<Map>>>::from_arr(&raw mut single_map),
                 ConcurrencyMode::Synchronous,
             );
         }
@@ -1955,7 +1957,7 @@ impl IC {
     }
 
     pub unsafe fn try_heal_monomorphic_ic(this: *mut Self, handler: *const MaybeObjectHandle) -> bool {
-        if !V8_FLAGS.sparkplug_plus.to_bool() {
+        if !V8_FLAGS.sparkplug_plus.to_value() {
             return false;
         }
         if !matches!(Self::caller_frame_type(this), CallerFrameType::Baseline) {
@@ -1970,7 +1972,7 @@ impl IC {
         }
         let feedback_handler = FeedbackNexus::find_handler_for_map(
             Self::nexus_mut(this),
-            DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this)),
+            DirectHandle::from_handle(Self::lookup_start_object_map(this)),
         );
         if feedback_handler.is_null() {
             return false;
@@ -1981,7 +1983,9 @@ impl IC {
         ) {
             return false;
         }
-        let current_builtin = Self::get_current_baseline_builtin(this, std::ptr::null_mut::<usize>());
+        let current_builtin = Self::get_current_baseline_builtin(this, ptr::null_mut());
+        // DCHECK(current_builtin == Builtin::kLoadICUninitializedBaseline ||
+        //     IsMonomorphicLoadICHandler(current_builtin));
         if current_builtin != builtin::LoadICUninitializedBaseline {
             return false;
         }
@@ -2004,7 +2008,9 @@ impl IC {
         name: DirectHandle<Name>,
         handler: *const MaybeObjectHandle,
     ) {
+        // DCHECK(is_handler(*handler));
         // Currently only load and store ICs support non-code handlers.
+        // DCHECK(is_any_load() || is_any_store() || is_any_has());
         let on = Self::state(this);
         match on {
             InlineCacheState::NO_FEEDBACK => {
@@ -2012,7 +2018,7 @@ impl IC {
             }
             InlineCacheState::UNINITIALIZED => {
                 Self::update_monomorphic_ic(this, &MaybeObjectDirectHandle::from_maybe_object_handle(*handler), name);
-                if V8_FLAGS.sparkplug_plus.to_bool() {
+                if V8_FLAGS.sparkplug_plus.to_value() {
                     let ic_handler =
                         FeedbackNexus::ic_handler_with_feedback_extra((*handler).deref(), Self::kind(this));
                     Self::maybe_patch_code(this, ic_handler);
@@ -2055,7 +2061,7 @@ impl IC {
                                 name,
                                 &MaybeObjectDirectHandle::from_maybe_object_handle(*handler),
                             ) {
-                                if V8_FLAGS.sparkplug_plus.to_bool() {
+                                if V8_FLAGS.sparkplug_plus.to_value() {
                                     Self::maybe_patch_code(this, Self::get_handler_polymorphic(this));
                                 }
                                 break 'switch;
@@ -2073,7 +2079,7 @@ impl IC {
                             &MaybeObjectDirectHandle::from_maybe_object_handle(*handler),
                             name,
                         ) {
-                            if V8_FLAGS.sparkplug_plus.to_bool() {
+                            if V8_FLAGS.sparkplug_plus.to_value() {
                                 Self::maybe_patch_code(this, Self::get_handler_homomorphic(this));
                             }
                             break 'switch;
@@ -2085,16 +2091,16 @@ impl IC {
                     Self::configure_vector_state(
                         this,
                         InlineCacheState::MEGAMORPHIC,
-                        DirectHandle::<Object>::from_direct_handle_name(name),
+                        DirectHandle::from_direct_handle_name(name),
                     );
                 }
                 Self::update_megamorphic_cache(
                     this,
-                    DirectHandle::<Map>::from_handle(Self::lookup_start_object_map(this)),
+                    DirectHandle::from_handle(Self::lookup_start_object_map(this)),
                     name,
                     &MaybeObjectDirectHandle::from_maybe_object_handle(*handler),
                 );
-                if V8_FLAGS.sparkplug_plus.to_bool() {
+                if V8_FLAGS.sparkplug_plus.to_value() {
                     Self::maybe_patch_code(this, Self::get_handler_megamorphic(this));
                 }
                 // Indicate that we've handled this case.
@@ -2114,18 +2120,18 @@ impl LoadIC {
     pub unsafe fn update_caches(this: *mut Self, lookup: *mut LookupIterator) {
         let handler: MaybeObjectHandle;
         if matches!(LookupIterator::state(lookup), LookupIteratorState::ACCESS_CHECK) {
-            handler = MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(LoadHandler::load_slow(
-                IC::isolate(this as *const IC),
-            )));
+            handler = MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(IC::isolate(
+                this as *const IC,
+            ))));
         } else if !LookupIterator::is_found(lookup) {
             if LookupIterator::is_any_private_name(lookup) {
-                handler = MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(LoadHandler::load_slow(
-                    IC::isolate(this as *const IC),
-                )));
+                handler = MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(IC::isolate(
+                    this as *const IC,
+                ))));
             } else {
                 handler = MaybeObjectHandle::with_object(LoadHandler::load_non_existent_with_lookup_start_object_map(
                     IC::isolate(this as *const IC),
-                    DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                    DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
                 ));
             }
         } else if IC::is_load_global_ic(this as *const IC)
@@ -2134,18 +2140,20 @@ impl LoadIC {
             // If there is proxy just install the slow stub since we need to call the
             // has_property trap for global loads. The ProxyGetProperty builtin doesn't
             // handle this case.
-            handler = MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(LoadHandler::load_slow(
-                IC::isolate(this as *const IC),
-            )));
+            handler = MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(IC::isolate(
+                this as *const IC,
+            ))));
         } else if matches!(LookupIterator::state(lookup), LookupIteratorState::MODULE_NAMESPACE) {
             return;
         } else {
             if IC::is_load_global_ic(this as *const IC) {
+                // DCHECK_EQ(LookupIterator::DATA, lookup->state());
                 LookupIterator::try_lookup_cached_property(lookup);
                 if matches!(LookupIterator::state(lookup), LookupIteratorState::DATA)
                     && LookupIterator::get_receiver(lookup)
-                        .is_identical_to_direct_handle::<Object>(LookupIterator::get_holder::<Object>(lookup))
+                        .is_identical_to_direct_handle(LookupIterator::get_holder::<Object>(lookup))
                 {
+                    // DCHECK(is_js_global_object(*lookup->get_receiver()));
                     // Now update the cell in the feedback vector.
                     FeedbackNexus::configure_property_cell_mode(
                         IC::nexus_mut(this as *mut IC),
@@ -2154,7 +2162,7 @@ impl LoadIC {
                     IC::trace_ic(
                         this as *mut IC,
                         c"LoadGlobalIC".as_ptr(),
-                        DirectHandle::<Object>::from_direct_handle_name(LookupIterator::name(lookup)),
+                        DirectHandle::from_direct_handle_name(LookupIterator::name(lookup)),
                     );
                     return;
                 }
@@ -2166,7 +2174,7 @@ impl LoadIC {
                 // belongs to the current (detached) native context while its global_proxy
                 // may have been rebound to a new cross-origin context.
                 if JSGlobalObject::is_detached(
-                    cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSAny>(
+                    cast::<JSGlobalObject, JSAny, _, Tagged<JSGlobalObject>>(
                         LookupIterator::get_receiver(lookup).deref_2(),
                     )
                     .arrow(),
@@ -2174,12 +2182,12 @@ impl LoadIC {
                     IC::set_cache(
                         this as *mut IC,
                         LookupIterator::get_name(lookup),
-                        Handle::<Object>::from_handle::<Smi>(LoadHandler::load_slow(IC::isolate(this as *const IC))),
+                        Handle::from_handle(LoadHandler::load_slow(IC::isolate(this as *const IC))),
                     );
                     IC::trace_ic(
                         this as *mut IC,
                         c"LoadGlobalIC".as_ptr(),
-                        DirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(lookup)),
+                        DirectHandle::from_direct_handle_name(LookupIterator::get_name(lookup)),
                     );
                     return;
                 }
@@ -2194,7 +2202,7 @@ impl LoadIC {
         IC::trace_ic(
             this as *mut IC,
             c"LoadIC".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(lookup)),
+            DirectHandle::from_direct_handle_name(LookupIterator::get_name(lookup)),
         );
     }
 }
@@ -2228,7 +2236,7 @@ impl IC {
                 Self::stub_cache(this),
                 name.deref(),
                 map.deref(),
-                MaybeObjectDirectHandle::with_object(DirectHandle::<Object>::from_handle_smi(LoadHandler::load_proxy(
+                MaybeObjectDirectHandle::with_object(DirectHandle::from_handle_smi(LoadHandler::load_proxy(
                     Self::isolate(this),
                 )))
                 .deref(),
@@ -2252,7 +2260,7 @@ impl LoadIC {
             if is_string(lookup_start_object.deref_object())
                 && LookupIterator::name(lookup).deref().base.base.eq(roots.length_string().base.base.base)
             {
-                return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Code>(Builtins::code_handle(
+                return MaybeObjectHandle::with_object(Handle::<Object>::from_handle(Builtins::code_handle(
                     Isolate::builtins(IC::isolate(this as *const IC)),
                     builtin::LoadIC_StringLength,
                 )));
@@ -2260,7 +2268,7 @@ impl LoadIC {
             if is_string_wrapper(lookup_start_object.deref_object())
                 && LookupIterator::name(lookup).deref().base.base.eq(roots.length_string().base.base.base)
             {
-                return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Code>(Builtins::code_handle(
+                return MaybeObjectHandle::with_object(Handle::<Object>::from_handle(Builtins::code_handle(
                     Isolate::builtins(IC::isolate(this as *const IC)),
                     builtin::LoadIC_StringWrapperLength,
                 )));
@@ -2269,23 +2277,22 @@ impl LoadIC {
             if is_js_function(lookup_start_object.deref_object())
                 && LookupIterator::name(lookup).deref().base.base.eq(roots.prototype_string().base.base.base)
                 && !JSFunction::prototype_requires_runtime_lookup(
-                    cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(lookup_start_object.deref_object())
-                        .arrow(),
+                    cast::<JSFunction, Object, _, Tagged<JSFunction>>(lookup_start_object.deref_object()).arrow(),
                 )
             {
-                return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Code>(Builtins::code_handle(
+                return MaybeObjectHandle::with_object(Handle::<Object>::from_handle(Builtins::code_handle(
                     Isolate::builtins(IC::isolate(this as *const IC)),
                     builtin::LoadIC_FunctionPrototype,
                 )));
             }
         }
-        let map = DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC));
-        let holder_is_lookup_start_object = lookup_start_object
-            .is_identical_to_direct_handle::<JSReceiver>(LookupIterator::get_holder::<JSReceiver>(lookup));
+        let map = DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC));
+        let holder_is_lookup_start_object =
+            lookup_start_object.is_identical_to_direct_handle(LookupIterator::get_holder::<JSReceiver>(lookup));
         match LookupIterator::state(lookup) {
             LookupIteratorState::INTERCEPTOR => {
                 let holder = LookupIterator::get_holder::<JSObject>(lookup);
-                let interceptor_info = DirectHandle::<InterceptorInfo>::with_object(
+                let interceptor_info = DirectHandle::with_object(
                     JSObject::get_named_interceptor(holder.arrow().arrow().arrow()),
                     IC::isolate(this as *const IC),
                 );
@@ -2296,9 +2303,9 @@ impl LoadIC {
                         map,
                         interceptor_info,
                     );
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(handler));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(handler));
                 }
-                let holder_for_api = DirectHandle::<JSObject>::with_object(
+                let holder_for_api = DirectHandle::with_object(
                     LookupIterator::get_holder_for_api(lookup),
                     IC::isolate(this as *const IC),
                 );
@@ -2308,17 +2315,17 @@ impl LoadIC {
                 let handler = LoadHandler::load_from_prototype(
                     IC::isolate(this as *const IC),
                     map,
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(holder_for_api),
+                    DirectHandle::from_direct_handle_js_object(holder_for_api),
                     smi_handler,
                     /* no data1 (make it use holder instead). */ MaybeObjectDirectHandle::new(),
-                    MaybeObjectDirectHandle::with_object(DirectHandle::<Object>::from_direct_handle_interceptor_info(
+                    MaybeObjectDirectHandle::with_object(DirectHandle::from_direct_handle_interceptor_info(
                         interceptor_info,
                     )),
                 );
-                MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(handler))
+                MaybeObjectHandle::with_object(Handle::from_handle(handler))
             }
             LookupIteratorState::ACCESSOR => {
-                let holder = indirect_handle_with_isolate::<JSObject>(
+                let holder = indirect_handle_with_isolate(
                     LookupIterator::get_holder::<JSObject>(lookup),
                     IC::isolate(this as *const IC),
                 );
@@ -2335,26 +2342,28 @@ impl LoadIC {
                     &raw mut fake_descriptor_index,
                 ) {
                     // TODO(leszeks): Add magic value to handle accessor fields.
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        LoadHandler::load_field(IC::isolate(this as *const IC), field_index, fake_descriptor_index),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_field(
+                        IC::isolate(this as *const IC),
+                        field_index,
+                        fake_descriptor_index,
+                    )));
                 }
                 if is_js_module_namespace_heap_object(holder.deref().base) {
-                    let exports = DirectHandle::<ObjectHashTable>::with_object(
+                    let exports = DirectHandle::with_object(
                         Module::exports(
                             JSModuleNamespace::module(
-                                cast::<Handle<JSObject>, Handle<JSModuleNamespace>, JSModuleNamespace, JSObject>(
-                                    holder,
-                                )
-                                .arrow()
-                                .arrow(),
+                                cast::<JSModuleNamespace, JSObject, _, Handle<JSModuleNamespace>>(holder)
+                                    .arrow()
+                                    .arrow(),
                             )
                             .arrow(),
                         ),
                         IC::isolate(this as *const IC),
                     );
-                    let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::find_entry_read_only_roots::<
-                        DirectHandle<Object>,
+                    let entry = HashTable::find_entry_read_only_roots::<
+                        _,
+                        { ENTRY_SIZE },
+                        { ELEMENTS_START_INDEX },
                         { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
                         ObjectHashTableShapeBase,
                     >(
@@ -2371,24 +2380,22 @@ impl LoadIC {
                         ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::entry_to_value_index(entry);
                     let mut smi_handler = LoadHandler::load_module_export(IC::isolate(this as *const IC), value_index);
                     if holder_is_lookup_start_object {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(smi_handler));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(smi_handler));
                     }
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                        LoadHandler::load_from_prototype(
-                            IC::isolate(this as *const IC),
-                            map,
-                            DirectHandle::<JSReceiver>::from_handle_js_object(holder),
-                            smi_handler.deref_smi(),
-                            MaybeObjectDirectHandle::new(),
-                            MaybeObjectDirectHandle::new(),
-                        ),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                        IC::isolate(this as *const IC),
+                        map,
+                        DirectHandle::from_handle_js_object(holder),
+                        smi_handler.deref_smi(),
+                        MaybeObjectDirectHandle::new(),
+                        MaybeObjectDirectHandle::new(),
+                    )));
                 }
                 let accessors = LookupIterator::get_accessors(lookup);
                 if is_accessor_pair(accessors.deref_object()) {
-                    let accessor_pair =
-                        cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(accessors);
+                    let accessor_pair = cast::<AccessorPair, Object, _, DirectHandle<AccessorPair>>(accessors);
                     if LookupIterator::try_lookup_cached_property_with_accessor(lookup, accessor_pair) {
+                        rt::dcheck!(matches!(LookupIterator::state(lookup), LookupIteratorState::DATA));
                         return Self::compute_handler(this, lookup);
                     }
                     let getter = Handle::<Object>::with_object_object(
@@ -2398,14 +2405,14 @@ impl LoadIC {
                     if !is_callable_js_function(getter.deref_object())
                         && !is_function_template_info(getter.deref_object())
                     {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            LoadHandler::load_slow(IC::isolate(this as *const IC)),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(
+                            IC::isolate(this as *const IC),
+                        )));
                     }
                     IC::set_accessor(this as *mut IC, getter);
                     if (is_function_template_info(getter.deref_object())
                         && FunctionTemplateInfo::break_at_entry(
-                            cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(
+                            cast::<FunctionTemplateInfo, Object, _, Tagged<FunctionTemplateInfo>>(
                                 getter.deref_object(),
                             )
                             .arrow(),
@@ -2414,16 +2421,15 @@ impl LoadIC {
                         || (is_js_function(getter.deref_object())
                             && SharedFunctionInfo::break_at_entry(
                                 JSFunction::shared(
-                                    cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(getter.deref_object())
-                                        .arrow(),
+                                    cast::<JSFunction, Object, _, Tagged<JSFunction>>(getter.deref_object()).arrow(),
                                 )
                                 .arrow(),
                                 IC::isolate(this as *const IC),
                             ))
                     {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            LoadHandler::load_slow(IC::isolate(this as *const IC)),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(
+                            IC::isolate(this as *const IC),
+                        )));
                     }
                     let mut smi_handler = Handle::<Smi>::new();
                     rt::local!(
@@ -2434,9 +2440,7 @@ impl LoadIC {
                     if CallOptimization::is_simple_api_call(call_optimization) {
                         let mut holder_lookup = HolderLookup::HolderNotFound;
                         let api_holder =
-                            DirectHandle::<JSObject>::from_handle(CallOptimization::lookup_holder_of_expected_type::<
-                                Isolate,
-                            >(
+                            DirectHandle::from_handle(CallOptimization::lookup_holder_of_expected_type::<Isolate>(
                                 call_optimization,
                                 IC::isolate(this as *const IC),
                                 map,
@@ -2449,9 +2453,9 @@ impl LoadIC {
                             holder_lookup,
                         ) || !JSReceiver::has_fast_properties(holder.arrow().arrow() as *const JSReceiver)
                         {
-                            return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                                LoadHandler::load_slow(IC::isolate(this as *const IC)),
-                            ));
+                            return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(
+                                IC::isolate(this as *const IC),
+                            )));
                         }
                         smi_handler = LoadHandler::load_api_getter(IC::isolate(this as *const IC));
                         let accessor_context = get_accessor_context(
@@ -2459,59 +2463,48 @@ impl LoadIC {
                             HeapObject::map(holder.arrow().arrow() as *const HeapObject),
                             IC::isolate(this as *const IC),
                         );
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                            LoadHandler::load_from_prototype(
-                                IC::isolate(this as *const IC),
-                                map,
-                                DirectHandle::<JSReceiver>::from_handle_js_object(holder),
-                                smi_handler.deref_smi(),
-                                MaybeObjectDirectHandle::weak(
-                                    DirectHandle::<Object>::from_direct_handle_function_template_info(
-                                        CallOptimization::api_call_info(call_optimization),
-                                    ),
-                                ),
-                                MaybeObjectDirectHandle::weak(
-                                    DirectHandle::<Object>::from_direct_handle_native_context(accessor_context),
-                                ),
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                            IC::isolate(this as *const IC),
+                            map,
+                            DirectHandle::from_handle_js_object(holder),
+                            smi_handler.deref_smi(),
+                            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_function_template_info(
+                                CallOptimization::api_call_info(call_optimization),
+                            )),
+                            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_native_context(
+                                accessor_context,
+                            )),
+                        )));
                     }
                     if JSReceiver::has_fast_properties(holder.arrow().arrow() as *const JSReceiver) {
+                        rt::dcheck!(is_callable_js_function(getter.deref_object()));
                         if holder_is_lookup_start_object {
-                            return MaybeObjectHandle::weak(Handle::<Object>::from_handle::<AccessorPair>(
-                                indirect_handle_with_isolate::<AccessorPair>(
-                                    accessor_pair,
-                                    IC::isolate(this as *const IC),
-                                ),
-                            ));
-                        }
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                            LoadHandler::load_from_prototype(
+                            return MaybeObjectHandle::weak(Handle::from_handle(indirect_handle_with_isolate(
+                                accessor_pair,
                                 IC::isolate(this as *const IC),
-                                map,
-                                DirectHandle::<JSReceiver>::from_handle_js_object(holder),
-                                LoadHandler::load_accessor_from_prototype(IC::isolate(this as *const IC)).deref_smi(),
-                                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_handle(getter)),
-                                MaybeObjectDirectHandle::new(),
-                            ),
-                        ));
+                            )));
+                        }
+                        return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                            IC::isolate(this as *const IC),
+                            map,
+                            DirectHandle::from_handle_js_object(holder),
+                            LoadHandler::load_accessor_from_prototype(IC::isolate(this as *const IC)).deref_smi(),
+                            MaybeObjectDirectHandle::weak(DirectHandle::from_handle(getter)),
+                            MaybeObjectDirectHandle::new(),
+                        )));
                     }
                     if is_js_global_object_heap_object(holder.deref().base) {
                         smi_handler = LoadHandler::load_global(IC::isolate(this as *const IC));
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                            LoadHandler::load_from_prototype(
-                                IC::isolate(this as *const IC),
-                                map,
-                                DirectHandle::<JSReceiver>::from_handle_js_object(holder),
-                                smi_handler.deref_smi(),
-                                MaybeObjectDirectHandle::weak(
-                                    DirectHandle::<Object>::from_direct_handle_property_cell(
-                                        LookupIterator::get_property_cell(lookup),
-                                    ),
-                                ),
-                                MaybeObjectDirectHandle::new(),
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                            IC::isolate(this as *const IC),
+                            map,
+                            DirectHandle::from_handle_js_object(holder),
+                            smi_handler.deref_smi(),
+                            MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_property_cell(
+                                LookupIterator::get_property_cell(lookup),
+                            )),
+                            MaybeObjectDirectHandle::new(),
+                        )));
                     }
                     smi_handler = LoadHandler::load_normal(
                         IC::isolate(this as *const IC),
@@ -2519,81 +2512,74 @@ impl LoadIC {
                         matches!(LookupIterator::state(lookup), LookupIteratorState::DATA),
                     );
                     if holder_is_lookup_start_object {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(smi_handler));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(smi_handler));
                     }
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                        LoadHandler::load_from_prototype(
-                            IC::isolate(this as *const IC),
-                            map,
-                            DirectHandle::<JSReceiver>::from_handle_js_object(holder),
-                            smi_handler.deref_smi(),
-                            MaybeObjectDirectHandle::new(),
-                            MaybeObjectDirectHandle::new(),
-                        ),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                        IC::isolate(this as *const IC),
+                        map,
+                        DirectHandle::from_handle_js_object(holder),
+                        smi_handler.deref_smi(),
+                        MaybeObjectDirectHandle::new(),
+                        MaybeObjectDirectHandle::new(),
+                    )));
                 }
-                let info = cast::<DirectHandle<Object>, DirectHandle<AccessorInfo>, AccessorInfo, Object>(accessors);
+                let info = cast::<AccessorInfo, Object, _, DirectHandle<AccessorInfo>>(accessors);
                 if AccessorInfo::replace_on_access(info.arrow().arrow().arrow()) {
                     IC::set_slow_stub_reason(
                         this as *mut IC,
                         c"getter needs to be reconfigured to data property".as_ptr(),
                     );
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        LoadHandler::load_slow(IC::isolate(this as *const IC)),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(IC::isolate(
+                        this as *const IC,
+                    ))));
                 }
                 if !AccessorInfo::has_getter(info.arrow().arrow().arrow(), IC::isolate(this as *const IC))
                     || !JSReceiver::has_fast_properties(holder.arrow().arrow() as *const JSReceiver)
                     || (AccessorInfo::is_sloppy(info.arrow().arrow().arrow())
                         && !is_js_receiver(receiver.deref_object()))
                 {
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        LoadHandler::load_slow(IC::isolate(this as *const IC)),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(IC::isolate(
+                        this as *const IC,
+                    ))));
                 }
                 let mut smi_handler = LoadHandler::load_native_data_property(
                     IC::isolate(this as *const IC),
                     LookupIterator::get_accessor_index(lookup),
                 );
                 if holder_is_lookup_start_object {
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(smi_handler));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(smi_handler));
                 }
-                MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                    LoadHandler::load_from_prototype(
-                        IC::isolate(this as *const IC),
-                        map,
-                        DirectHandle::<JSReceiver>::from_handle_js_object(holder),
-                        smi_handler.deref_smi(),
-                        MaybeObjectDirectHandle::new(),
-                        MaybeObjectDirectHandle::new(),
-                    ),
-                ))
+                MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                    IC::isolate(this as *const IC),
+                    map,
+                    DirectHandle::from_handle_js_object(holder),
+                    smi_handler.deref_smi(),
+                    MaybeObjectDirectHandle::new(),
+                    MaybeObjectDirectHandle::new(),
+                )))
             }
             LookupIteratorState::DATA => {
                 let holder = LookupIterator::get_holder::<JSReceiver>(lookup);
+                rt::dcheck!(matches!(LookupIterator::property_details(lookup).kind(), PropertyKind::Data));
                 let mut smi_handler = Handle::<Smi>::new();
                 if LookupIterator::is_element_with_object(lookup, holder.deref()) {
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        LoadHandler::load_slow(IC::isolate(this as *const IC)),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(IC::isolate(
+                        this as *const IC,
+                    ))));
                 }
                 if LookupIterator::is_dictionary_holder(lookup) {
                     if is_js_global_object_heap_object(holder.deref().base) {
                         smi_handler = LoadHandler::load_global(IC::isolate(this as *const IC));
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                            LoadHandler::load_from_prototype(
-                                IC::isolate(this as *const IC),
-                                map,
-                                holder,
-                                smi_handler.deref_smi(),
-                                MaybeObjectDirectHandle::weak(
-                                    DirectHandle::<Object>::from_direct_handle_property_cell(
-                                        LookupIterator::get_property_cell(lookup),
-                                    ),
-                                ),
-                                MaybeObjectDirectHandle::new(),
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                            IC::isolate(this as *const IC),
+                            map,
+                            holder,
+                            smi_handler.deref_smi(),
+                            MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_property_cell(
+                                LookupIterator::get_property_cell(lookup),
+                            )),
+                            MaybeObjectDirectHandle::new(),
+                        )));
                     }
                     smi_handler = LoadHandler::load_normal(
                         IC::isolate(this as *const IC),
@@ -2601,31 +2587,31 @@ impl LoadIC {
                         matches!(LookupIterator::state(lookup), LookupIteratorState::DATA),
                     );
                     if holder_is_lookup_start_object {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(smi_handler));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(smi_handler));
                     }
                 } else {
+                    rt::dcheck!(matches!(LookupIterator::property_details(lookup).location(), PropertyLocation::Field));
+                    // DCHECK(is_js_object(*holder));
                     let field = LookupIterator::get_field_index(lookup);
                     let descriptor = LookupIterator::get_field_descriptor_index(lookup);
                     smi_handler = LoadHandler::load_field(IC::isolate(this as *const IC), field, descriptor);
                     if holder_is_lookup_start_object {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(smi_handler));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(smi_handler));
                     }
                 }
                 if matches!(LookupIterator::constness(lookup), PropertyConstness::Const)
                     && !holder_is_lookup_start_object
                 {
-                    let mut value = DirectHandle::<Object>::from_handle(LookupIterator::get_data_value(
-                        lookup,
-                        AllowAllocation::new(true),
-                    ));
+                    rt::dcheck!(!!false || !LookupIterator::is_dictionary_holder(lookup));
+                    let mut value =
+                        DirectHandle::from_handle(LookupIterator::get_data_value(lookup, AllowAllocation::new(true)));
                     if is_thin_string(value.deref_object()) {
                         value = DirectHandle::<Object>::from_direct_handle_internalized_string(direct_handle_tagged::<
-                            Tagged<InternalizedString>,
                             InternalizedString,
+                            Tagged<InternalizedString>,
                         >(
                             ThinString::actual(
-                                cast::<TaggedObject, Tagged<ThinString>, ThinString, Object>(value.deref_object())
-                                    .arrow(),
+                                cast::<ThinString, Object, _, Tagged<ThinString>>(value.deref_object()).arrow(),
                             ),
                             IC::isolate(this as *const IC),
                         ));
@@ -2648,44 +2634,40 @@ impl LoadIC {
                                 MaybeObjectHandle::weak_tagged(value.deref_object(), IC::isolate(this as *const IC))
                             });
                         smi_handler = LoadHandler::load_constant_from_prototype(IC::isolate(this as *const IC));
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                            LoadHandler::load_from_prototype(
-                                IC::isolate(this as *const IC),
-                                map,
-                                holder,
-                                smi_handler.deref_smi(),
-                                weak_value,
-                                MaybeObjectDirectHandle::new(),
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                            IC::isolate(this as *const IC),
+                            map,
+                            holder,
+                            smi_handler.deref_smi(),
+                            weak_value,
+                            MaybeObjectDirectHandle::new(),
+                        )));
                     }
                 }
-                MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                    LoadHandler::load_from_prototype(
-                        IC::isolate(this as *const IC),
-                        map,
-                        holder,
-                        smi_handler.deref_smi(),
-                        MaybeObjectDirectHandle::new(),
-                        MaybeObjectDirectHandle::new(),
-                    ),
-                ))
+                MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                    IC::isolate(this as *const IC),
+                    map,
+                    holder,
+                    smi_handler.deref_smi(),
+                    MaybeObjectDirectHandle::new(),
+                    MaybeObjectDirectHandle::new(),
+                )))
             }
-            LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND => MaybeObjectHandle::with_object(
-                Handle::<Object>::from_handle::<Smi>(LoadHandler::load_non_existent(IC::isolate(this as *const IC))),
-            ),
+            LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND => MaybeObjectHandle::with_object(Handle::from_handle(
+                LoadHandler::load_non_existent(IC::isolate(this as *const IC)),
+            )),
             LookupIteratorState::JSPROXY => {
                 // Private names on JSProxy is currently not supported.
                 if Name::is_any_private(LookupIterator::name(lookup).arrow().arrow().arrow()) {
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        LoadHandler::load_slow(IC::isolate(this as *const IC)),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_slow(IC::isolate(
+                        this as *const IC,
+                    ))));
                 }
-                let slow_proxy_handler = MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                    LoadHandler::load_proxy(IC::isolate(this as *const IC)),
-                ));
+                let slow_proxy_handler = MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_proxy(
+                    IC::isolate(this as *const IC),
+                )));
                 if holder_is_lookup_start_object {
-                    if !V8_FLAGS.fast_proxy_ic.to_bool()
+                    if !V8_FLAGS.fast_proxy_ic.to_value()
                         || IC::is_any_has(this as *const IC)
                         || LookupIterator::is_element(lookup)
                     {
@@ -2702,15 +2684,13 @@ impl LoadIC {
                         IC::isolate(this as *const IC),
                     );
                     if is_js_receiver(proxy_handler.deref_object()) && is_js_receiver(proxy_target.deref_object()) {
-                        let js_proxy_handler =
-                            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(proxy_handler);
-                        let handler_map = DirectHandle::<Map>::with_object(
+                        let js_proxy_handler = cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(proxy_handler);
+                        let handler_map = DirectHandle::with_object(
                             HeapObject::map(js_proxy_handler.arrow().arrow().arrow() as *const HeapObject),
                             IC::isolate(this as *const IC),
                         );
-                        let target =
-                            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(proxy_target);
-                        let target_map = DirectHandle::<Map>::with_object(
+                        let target = cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(proxy_target);
+                        let target_map = DirectHandle::with_object(
                             HeapObject::map(target.arrow().arrow().arrow() as *const HeapObject),
                             IC::isolate(this as *const IC),
                         );
@@ -2731,7 +2711,7 @@ impl LoadIC {
                         // object value). The fast case only supports cases where the check is
                         // not needed.
                         let mut has_non_configurable = false;
-                        let descriptors = DirectHandle::<DescriptorArray>::with_object(
+                        let descriptors = DirectHandle::with_object(
                             Map::instance_descriptors(target_map.arrow().arrow().arrow()),
                             IC::isolate(this as *const IC),
                         );
@@ -2774,29 +2754,29 @@ impl LoadIC {
                             && JSReceiver::has_fast_properties(js_proxy_handler.arrow().arrow().arrow())
                             && matches!(LookupIterator::property_details(it).location(), PropertyLocation::Field)
                         {
-                            let trap_method = DirectHandle::<Object>::from_handle(LookupIterator::get_data_value(
+                            let trap_method = DirectHandle::from_handle(LookupIterator::get_data_value(
                                 it,
                                 AllowAllocation::new(true),
                             ));
-                            let get_smi_handler = DirectHandle::<Smi>::from_handle(LoadHandler::load_field(
+                            let get_smi_handler = DirectHandle::from_handle(LoadHandler::load_field(
                                 IC::isolate(this as *const IC),
                                 LookupIterator::get_field_index(it),
                                 LookupIterator::get_field_descriptor_index(it),
                             ));
                             let mut trap = DirectHandle::<JSFunction>::new();
-                            if try_cast_object_direct_handle::<JSFunction, (), (), (), ()>(trap_method, &raw mut trap) {
+                            if try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(trap_method, &raw mut trap) {
                                 if !SharedFunctionInfo::is_class_constructor(
                                     JSFunction::shared(trap.arrow().arrow().arrow()).arrow(),
                                 ) {
-                                    return MaybeObjectHandle::with_object(
-                                        Handle::<Object>::from_handle::<LoadHandler>(LoadHandler::load_proxy_fast(
+                                    return MaybeObjectHandle::with_object(Handle::from_handle(
+                                        LoadHandler::load_proxy_fast(
                                             IC::isolate(this as *const IC),
                                             target_map,
                                             handler_map,
                                             get_smi_handler,
-                                            DirectHandle::<Object>::from_direct_handle_js_function(trap),
-                                        )),
-                                    );
+                                            DirectHandle::from_direct_handle_js_function(trap),
+                                        ),
+                                    ));
                                 }
                             }
                         }
@@ -2804,16 +2784,14 @@ impl LoadIC {
                     return slow_proxy_handler;
                 }
                 let holder_proxy = LookupIterator::get_holder::<JSProxy>(lookup);
-                MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<LoadHandler>(
-                    LoadHandler::load_from_prototype(
-                        IC::isolate(this as *const IC),
-                        map,
-                        DirectHandle::<JSReceiver>::from_direct_handle_js_proxy(holder_proxy),
-                        LoadHandler::load_proxy(IC::isolate(this as *const IC)).deref_smi(),
-                        MaybeObjectDirectHandle::new(),
-                        MaybeObjectDirectHandle::new(),
-                    ),
-                ))
+                MaybeObjectHandle::with_object(Handle::from_handle(LoadHandler::load_from_prototype(
+                    IC::isolate(this as *const IC),
+                    map,
+                    DirectHandle::from_direct_handle_js_proxy(holder_proxy),
+                    LoadHandler::load_proxy(IC::isolate(this as *const IC)).deref_smi(),
+                    MaybeObjectDirectHandle::new(),
+                    MaybeObjectDirectHandle::new(),
+                )))
             }
             LookupIteratorState::MODULE_NAMESPACE
             | LookupIteratorState::WASM_OBJECT
@@ -2855,10 +2833,11 @@ impl KeyedLoadIC {
         if !IC::can_update_element_ic(this as *const IC) {
             return;
         }
-        let receiver_map = Handle::<Map>::with_object(
+        let receiver_map = Handle::with_object(
             HeapObject::map(receiver.arrow().arrow_heap_object().arrow()),
             IC::isolate(this as *const IC),
         );
+        // DCHECK(receiver_map->instance_type() != JS_PRIMITIVE_WRAPPER_TYPE);  // Checked by caller.
         rt::object!(target_maps_and_handlers = MapsAndHandlers::construct(IC::isolate(this as *const IC)));
         FeedbackNexus::extract_maps_and_handlers(
             IC::nexus_mut(this as *mut IC),
@@ -2866,16 +2845,16 @@ impl KeyedLoadIC {
             &mut rt::scoped(function_3::<*mut Handle<Map>, MaybeHandle<Map>>::new()).0,
         );
         if MapsAndHandlers::empty(target_maps_and_handlers) {
-            let handler = DirectHandle::<Object>::from_handle(Self::load_element_handler(
+            let handler = DirectHandle::from_handle(Self::load_element_handler(
                 this,
-                DirectHandle::<Map>::from_handle(receiver_map),
+                DirectHandle::from_handle(receiver_map),
                 new_load_mode,
-                MaybeDirectHandle::<Map>::new(),
+                MaybeDirectHandle::new(),
             ));
             IC::configure_vector_state_name_map(
                 this as *mut IC,
-                DirectHandle::<Name>::new(),
-                DirectHandle::<Map>::from_handle(receiver_map),
+                DirectHandle::new(),
+                DirectHandle::from_handle(receiver_map),
                 handler,
             );
             return;
@@ -2908,34 +2887,32 @@ impl KeyedLoadIC {
                         MapsAndHandlers::index(target_maps_and_handlers, 0).first.arrow().arrow().arrow(),
                     ),
                     JSObject::get_elements_kind(
-                        cast::<DirectHandle<HeapObject>, DirectHandle<JSObject>, JSObject, HeapObject>(receiver)
-                            .arrow()
-                            .arrow()
-                            .arrow(),
+                        cast::<JSObject, HeapObject, _, DirectHandle<JSObject>>(receiver).arrow().arrow().arrow(),
                     ),
                 ))
                 || is_wasm_object_heap_object(receiver.deref_heap_object())
             {
-                let handler = DirectHandle::<Object>::from_handle(Self::load_element_handler(
+                let handler = DirectHandle::from_handle(Self::load_element_handler(
                     this,
-                    DirectHandle::<Map>::from_handle(receiver_map),
+                    DirectHandle::from_handle(receiver_map),
                     new_load_mode,
-                    MaybeDirectHandle::<Map>::new(),
+                    MaybeDirectHandle::new(),
                 ));
                 IC::configure_vector_state_name_map(
                     this as *mut IC,
-                    DirectHandle::<Name>::new(),
-                    DirectHandle::<Map>::from_handle(receiver_map),
+                    DirectHandle::new(),
+                    DirectHandle::from_handle(receiver_map),
                     handler,
                 );
                 return;
             }
         }
+        rt::dcheck!(!matches!(IC::state(this as *const IC), InlineCacheState::GENERIC));
         // Determine the list of receiver maps that this call site has seen,
         // adding the map that was just encountered.
         let mut old_load_mode = KeyedAccessLoadMode::InBounds;
         if !add_one_receiver_map_if_missing(target_maps_and_handlers, receiver_map) {
-            old_load_mode = Self::get_keyed_access_load_mode_for(this, DirectHandle::<Map>::from_handle(receiver_map));
+            old_load_mode = Self::get_keyed_access_load_mode_for(this, DirectHandle::from_handle(receiver_map));
             if !allowed_handler_change(old_load_mode, new_load_mode) {
                 IC::set_slow_stub_reason(this as *mut IC, c"same map added twice".as_ptr());
                 return;
@@ -2943,7 +2920,8 @@ impl KeyedLoadIC {
         }
         // If the maximum number of receiver maps has been exceeded, use the generic
         // version of the IC.
-        if MapsAndHandlers::size(target_maps_and_handlers) as i32 > V8_FLAGS.max_valid_polymorphic_map_count.to_i32() {
+        if MapsAndHandlers::size(target_maps_and_handlers) as i32 > V8_FLAGS.max_valid_polymorphic_map_count.to_value()
+        {
             IC::set_slow_stub_reason(this as *mut IC, c"max polymorph exceeded".as_ptr());
             return;
         }
@@ -2953,27 +2931,27 @@ impl KeyedLoadIC {
         // Update the polymorphic handlers with load_mode.
         Self::load_element_polymorphic_handlers(this, target_maps_and_handlers, new_maps_and_handlers, load_mode);
         if MapsAndHandlers::empty(new_maps_and_handlers) {
-            let handler = DirectHandle::<Object>::from_handle(Self::load_element_handler(
+            let handler = DirectHandle::from_handle(Self::load_element_handler(
                 this,
-                DirectHandle::<Map>::from_handle(receiver_map),
+                DirectHandle::from_handle(receiver_map),
                 new_load_mode,
-                MaybeDirectHandle::<Map>::new(),
+                MaybeDirectHandle::new(),
             ));
             IC::configure_vector_state_name_map(
                 this as *mut IC,
-                DirectHandle::<Name>::new(),
-                DirectHandle::<Map>::from_handle(receiver_map),
+                DirectHandle::new(),
+                DirectHandle::from_handle(receiver_map),
                 handler,
             );
         } else if MapsAndHandlers::size(new_maps_and_handlers) == 1 {
             IC::configure_vector_state_name_map_maybe_object_direct_handle(
                 this as *mut IC,
-                DirectHandle::<Name>::new(),
+                DirectHandle::new(),
                 MapsAndHandlers::index(new_maps_and_handlers, 0).first,
                 &MapsAndHandlers::index(new_maps_and_handlers, 0).second,
             );
         } else {
-            IC::configure_vector_state_name(this as *mut IC, DirectHandle::<Name>::new(), new_maps_and_handlers);
+            IC::configure_vector_state_name(this as *mut IC, DirectHandle::new(), new_maps_and_handlers);
         }
     }
 }
@@ -3005,21 +2983,16 @@ pub unsafe fn allow_convert_hole_element_to_undefined(isolate: *mut Isolate, rec
 pub unsafe fn is_out_of_bounds_access(receiver: DirectHandle<Object>, index: usize) -> bool {
     let length: usize = if is_js_array(receiver.deref_object()) {
         rt::f64_to_usize(Object::number_value(JSArray::length(
-            cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(receiver.deref_object()).arrow(),
+            cast::<JSArray, Object, _, Tagged<JSArray>>(receiver.deref_object()).arrow(),
         )))
     } else if is_js_typed_array(receiver.deref_object()) {
-        JSTypedArray::get_length(
-            cast::<TaggedObject, Tagged<JSTypedArray>, JSTypedArray, Object>(receiver.deref_object()).arrow(),
-        )
+        JSTypedArray::get_length(cast::<JSTypedArray, Object, _, Tagged<JSTypedArray>>(receiver.deref_object()).arrow())
     } else if is_js_object(receiver.deref_object()) {
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-            JSObject::elements(
-                cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(receiver.deref_object()).arrow(),
-            )
-            .arrow(),
+            JSObject::elements(cast::<JSObject, Object, _, Tagged<JSObject>>(receiver.deref_object()).arrow()).arrow(),
         )) as usize
     } else if is_string(receiver.deref_object()) {
-        String::length(cast::<TaggedObject, Tagged<String>, String, Object>(receiver.deref_object()).arrow()) as usize
+        String::length(cast::<String, Object, _, Tagged<String>>(receiver.deref_object()).arrow()) as usize
     } else {
         return false;
     };
@@ -3033,12 +3006,9 @@ pub unsafe fn get_new_keyed_load_mode(
     is_found: bool,
     result: MaybeDirectHandle<Object>,
 ) -> KeyedAccessLoadMode {
-    let receiver_map = DirectHandle::<Map>::with_object(
+    let receiver_map = DirectHandle::with_object(
         HeapObject::map(
-            cast::<DirectHandle<HeapObject>, DirectHandle<HeapObject>, HeapObject, HeapObject>(receiver)
-                .arrow()
-                .arrow_heap_object()
-                .arrow(),
+            cast::<HeapObject, HeapObject, _, DirectHandle<HeapObject>>(receiver).arrow().arrow_heap_object().arrow(),
         ),
         isolate,
     );
@@ -3058,7 +3028,7 @@ pub unsafe fn get_new_keyed_load_mode(
         if matches!(elements_kind, ElementsKind::HOLEY_DOUBLE_ELEMENTS) {
             let mut result_handle = DirectHandle::<Object>::new();
             if result.to_handle(&raw mut result_handle) {
-                if is_direct_handle_object::<Undefined, (), (), (), ()>(result_handle) {
+                if is_direct_handle::<Undefined, _, TaggedObject, _, _, _, _>(result_handle) {
                     always_handle_holes = true;
                 }
             }
@@ -3076,7 +3046,9 @@ pub unsafe fn get_new_keyed_load_mode(
         };
     }
     // Read a hole.
+    rt::dcheck!(!is_found && !is_oob_access);
     let handle_hole = is_holey_elements_kind(elements_kind);
+    rt::dcheck!(!always_handle_holes || handle_hole);
     if handle_hole { KeyedAccessLoadMode::HandleHoles } else { KeyedAccessLoadMode::InBounds }
 }
 
@@ -3112,21 +3084,21 @@ impl KeyedLoadIC {
         let instance_type = Map::instance_type(receiver_map.arrow().arrow().arrow());
         if instance_type < instance_types::FIRST_NONSTRING_TYPE {
             if IC::is_any_has(this as *const IC) {
-                return Handle::from_handle::<Smi>(LoadHandler::load_slow(IC::isolate(this as *const IC)));
+                return Handle::from_handle(LoadHandler::load_slow(IC::isolate(this as *const IC)));
             }
-            return Handle::from_handle::<Smi>(LoadHandler::load_indexed_string(
+            return Handle::from_handle(LoadHandler::load_indexed_string(
                 IC::isolate(this as *const IC),
                 new_load_mode,
             ));
         }
         if instance_type < instance_types::FIRST_JS_RECEIVER_TYPE {
-            return Handle::from_handle::<Smi>(LoadHandler::load_slow(IC::isolate(this as *const IC)));
+            return Handle::from_handle(LoadHandler::load_slow(IC::isolate(this as *const IC)));
         }
         if instance_type == instance_types::JS_PROXY_TYPE {
-            return Handle::from_handle::<Smi>(LoadHandler::load_proxy(IC::isolate(this as *const IC)));
+            return Handle::from_handle(LoadHandler::load_proxy(IC::isolate(this as *const IC)));
         }
         if Map::is_access_check_needed(receiver_map.arrow().arrow().arrow()) {
-            return Handle::from_handle::<Smi>(LoadHandler::load_slow(IC::isolate(this as *const IC)));
+            return Handle::from_handle(LoadHandler::load_slow(IC::isolate(this as *const IC)));
         }
         // Has a getter interceptor, or is any has and has a query interceptor.
         if Map::has_indexed_interceptor(receiver_map.arrow().arrow().arrow())
@@ -3137,6 +3109,7 @@ impl KeyedLoadIC {
                     )))
             && !InterceptorInfo::non_masking(Map::get_indexed_interceptor(receiver_map.arrow().arrow().arrow()).arrow())
         {
+            // DCHECK(!receiver_map->is_access_check_needed());
             return Handle::from_handle::<Code>(if IC::is_any_has(this as *const IC) {
                 Builtins::code_handle(
                     Isolate::builtins(IC::isolate(this as *const IC)),
@@ -3150,7 +3123,7 @@ impl KeyedLoadIC {
             });
         }
         if is_wasm_object(instance_type) {
-            return Handle::from_handle::<Smi>(LoadHandler::load_slow(IC::isolate(this as *const IC)));
+            return Handle::from_handle(LoadHandler::load_slow(IC::isolate(this as *const IC)));
         }
         let elements_kind = Map::elements_kind(receiver_map.arrow().arrow().arrow());
         if is_sloppy_arguments_elements_kind(elements_kind) {
@@ -3168,22 +3141,33 @@ impl KeyedLoadIC {
         }
         let is_js_array = instance_type == instance_types::JS_ARRAY_TYPE;
         if matches!(elements_kind, ElementsKind::DICTIONARY_ELEMENTS) {
-            return Handle::from_handle::<Smi>(LoadHandler::load_element(
+            return Handle::from_handle(LoadHandler::load_element(
                 IC::isolate(this as *const IC),
                 elements_kind,
                 is_js_array,
                 new_load_mode,
             ));
         }
+        rt::dcheck!(
+            is_fast_elements_kind(elements_kind)
+                || is_any_nonextensible_elements_kind(elements_kind)
+                || is_typed_array_or_rab_gsab_typed_array_elements_kind(elements_kind)
+        );
+        rt::dcheck!(
+            !load_mode_handles_holes(new_load_mode)
+                || (is_holey_elements_kind(elements_kind)
+                    && allow_convert_hole_element_to_undefined(IC::isolate(this as *const IC), receiver_map))
+        );
         let mut transition_target = DirectHandle::<Map>::new();
         if is_js_array && maybe_transition_target.to_handle(&raw mut transition_target) {
-            return Handle::from_handle::<Smi>(LoadHandler::transition_and_load_element(
+            rt::dcheck!(is_fast_elements_kind(elements_kind));
+            return Handle::from_handle(LoadHandler::transition_and_load_element(
                 IC::isolate(this as *const IC),
                 Map::elements_kind(transition_target.arrow().arrow().arrow()),
                 new_load_mode,
             ));
         }
-        Handle::from_handle::<Smi>(LoadHandler::load_element(
+        Handle::from_handle(LoadHandler::load_element(
             IC::isolate(this as *const IC),
             elements_kind,
             is_js_array,
@@ -3213,7 +3197,7 @@ impl KeyedLoadIC {
                 let tmap = Map::find_elements_kind_transitioned_map(
                     old_map.arrow().arrow().arrow(),
                     IC::isolate(this as *const IC),
-                    <span<DirectHandle<Map>>>::from_r(MapsAndHandlers::maps(old_maps_and_handlers)),
+                    <span<DirectHandle<Map>>>::from_value(MapsAndHandlers::maps(old_maps_and_handlers)),
                     ConcurrencyMode::Synchronous,
                 );
                 // Do not transition on load for simple map-change transitions (such as
@@ -3249,7 +3233,7 @@ impl KeyedLoadIC {
                                     old_load_mode,
                                     new_load_mode,
                                 ),
-                                MaybeDirectHandle::<Map>::from_handle::<Map>(handle::<Tagged<Map>, Map>(
+                                MaybeDirectHandle::from_handle(handle::<Map, Tagged<Map>>(
                                     tmap,
                                     IC::isolate(this as *const IC),
                                 )),
@@ -3270,7 +3254,7 @@ impl KeyedLoadIC {
                                     old_load_mode,
                                     new_load_mode,
                                 ),
-                                MaybeDirectHandle::<Map>::new(),
+                                MaybeDirectHandle::new(),
                             ),
                         )),
                     );
@@ -3299,26 +3283,26 @@ pub unsafe fn try_convert_key(
 ) -> KeyType {
     let roots = ReadOnlyRoots::from_isolate(isolate);
     if key.deref_object().base.eq(roots.undefined_value().base.base.base) {
-        *name_out = Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::undefined_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        *name_out = Handle::from_handle(FactoryBase::<Factory>::undefined_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
         return KeyType::Name;
     }
     if key.deref_object().base.eq(roots.null_value().base.base.base) {
-        *name_out = Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::null_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        *name_out = Handle::from_handle(FactoryBase::null_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
         return KeyType::Name;
     }
     if key.deref_object().base.eq(roots.true_value().base.base.base) {
-        *name_out = Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::true_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        *name_out = Handle::from_handle(FactoryBase::true_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
         return KeyType::Name;
     }
     if key.deref_object().base.eq(roots.false_value().base.base.base) {
-        *name_out = Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::false_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        *name_out = Handle::from_handle(FactoryBase::false_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
         return KeyType::Name;
     }
@@ -3327,8 +3311,7 @@ pub unsafe fn try_convert_key(
         return KeyType::IntPtr;
     }
     if is_heap_number(key.deref_object()) {
-        let num =
-            HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(key.deref_object()).arrow());
+        let num = HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(key.deref_object()).arrow());
         if !(num >= -MAX_SAFE_INTEGER) {
             return KeyType::Bailout;
         }
@@ -3342,13 +3325,13 @@ pub unsafe fn try_convert_key(
         return KeyType::IntPtr;
     }
     if is_string(key.deref_object()) {
-        key = Handle::<Object>::from_handle::<String>(Factory::internalize_string_string(
+        key = Handle::<Object>::from_handle(Factory::internalize_string_string(
             Isolate::factory(isolate),
-            cast::<Handle<Object>, Handle<String>, String, Object>(key),
+            cast::<String, Object, _, _>(key),
         ));
         let mut maybe_array_index: u32 = 0;
         if String::as_array_index(
-            cast::<TaggedObject, Tagged<String>, String, Object>(key.deref_object()).arrow(),
+            cast::<String, Object, _, Tagged<String>>(key.deref_object()).arrow(),
             &raw mut maybe_array_index,
         ) {
             if maybe_array_index <= 2147483647 {
@@ -3359,11 +3342,11 @@ pub unsafe fn try_convert_key(
             // that the IC could handle. Don't try to take the named-property path.
             return KeyType::Bailout;
         }
-        *name_out = Handle::<Name>::from_handle::<String>(cast::<Handle<Object>, Handle<String>, String, Object>(key));
+        *name_out = Handle::from_handle(cast::<String, Object, _, Handle<String>>(key));
         return KeyType::Name;
     }
     if is_symbol(key.deref_object()) {
-        *name_out = Handle::<Name>::from_handle::<Symbol>(cast::<Handle<Object>, Handle<Symbol>, Symbol, Object>(key));
+        *name_out = Handle::from_handle(cast::<Symbol, Object, _, Handle<Symbol>>(key));
         return KeyType::Name;
     }
     KeyType::Bailout
@@ -3389,7 +3372,7 @@ pub unsafe fn int_ptr_key_to_size(index: isize, receiver: DirectHandle<HeapObjec
 }
 
 pub unsafe fn can_cache(receiver: DirectHandle<Object>, state: InlineCacheState) -> bool {
-    if !V8_FLAGS.use_ic.to_bool() || matches!(state, InlineCacheState::NO_FEEDBACK) {
+    if !V8_FLAGS.use_ic.to_value() || matches!(state, InlineCacheState::NO_FEEDBACK) {
         return false;
     }
     if !is_js_receiver(receiver.deref_object()) && !is_string(receiver.deref_object()) {
@@ -3407,24 +3390,24 @@ impl KeyedLoadIC {
     ) -> MaybeDirectHandle<Object> {
         let mut result = DirectHandle::<Object>::new();
         if IC::is_keyed_load_ic(this as *const IC) {
-            if !Runtime::get_object_property(
-                IC::isolate(this as *const IC),
-                object,
-                key,
-                DirectHandle::<JSAny>::new(),
-                is_found,
-            )
-            .to(&raw mut result)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception!(
+                &raw mut result,
+                Runtime::get_object_property(
+                    IC::isolate(this as *const IC),
+                    object,
+                    key,
+                    DirectHandle::new(),
+                    is_found
+                )
+            );
         } else if !Runtime::has_property(
             IC::isolate(this as *const IC),
-            DirectHandle::<Object>::from_direct_handle_js_any(object),
+            DirectHandle::from_direct_handle_js_any(object),
             key,
         )
         .to(&raw mut result)
         {
+            rt::dcheck!(Isolate::has_exception(IC::isolate(this as *const IC)));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         MaybeDirectHandle::from_direct_handle(result)
@@ -3437,67 +3420,60 @@ impl KeyedLoadIC {
         name: Handle<Name>,
     ) -> MaybeDirectHandle<Object> {
         let mut load_handle = DirectHandle::<Object>::new();
-        if !LoadIC::load(this as *mut LoadIC, object, name, true, DirectHandle::<JSAny>::new()).to(&raw mut load_handle)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception!(
+            &raw mut load_handle,
+            LoadIC::load(this as *mut LoadIC, object, name, true, DirectHandle::new())
+        );
         if IC::vector_needs_update(this as *mut IC) {
             IC::configure_vector_state(this as *mut IC, InlineCacheState::MEGAMORPHIC, key);
             IC::trace_ic(this as *mut IC, c"LoadIC".as_ptr(), key);
         }
+        // DCHECK(!load_handle.is_null());
         MaybeDirectHandle::from_direct_handle(load_handle)
     }
 
     pub unsafe fn load(this: *mut Self, object: Handle<JSAny>, key: Handle<Object>) -> MaybeDirectHandle<Object> {
-        if migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::<Object>::from_handle_js_any(object)) {
+        if migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::from_handle_js_any(object)) {
             return Self::runtime_load(
                 this,
-                DirectHandle::<JSAny>::from_handle(object),
-                DirectHandle::<Object>::from_handle(key),
-                std::ptr::null_mut::<bool>(),
+                DirectHandle::from_handle(object),
+                DirectHandle::from_handle(key),
+                ptr::null_mut(),
             );
         }
         let mut maybe_index: isize = 0;
         let mut maybe_name = Handle::<Name>::new();
         let key_type = try_convert_key(key, IC::isolate(this as *const IC), &raw mut maybe_index, &raw mut maybe_name);
         if matches!(key_type, KeyType::Name) {
-            return Self::load_name(this, object, DirectHandle::<Object>::from_handle(key), maybe_name);
+            return Self::load_name(this, object, DirectHandle::from_handle(key), maybe_name);
         }
         let mut is_found = false;
         let result = Self::runtime_load(
             this,
-            DirectHandle::<JSAny>::from_handle(object),
-            DirectHandle::<Object>::from_handle(key),
+            DirectHandle::from_handle(object),
+            DirectHandle::from_handle(key),
             &raw mut is_found,
         );
         let mut index: usize = 0;
         if matches!(key_type, KeyType::IntPtr)
-            && can_cache(DirectHandle::<Object>::from_handle_js_any(object), IC::state(this as *const IC))
+            && can_cache(DirectHandle::from_handle_js_any(object), IC::state(this as *const IC))
             && int_ptr_key_to_size(
                 maybe_index,
-                DirectHandle::<HeapObject>::from_handle(cast::<Handle<JSAny>, Handle<HeapObject>, HeapObject, JSAny>(
-                    object,
-                )),
+                DirectHandle::from_handle(cast::<HeapObject, JSAny, _, Handle<HeapObject>>(object)),
                 &raw mut index,
             )
         {
-            let receiver =
-                DirectHandle::<HeapObject>::from_handle(cast::<Handle<JSAny>, Handle<HeapObject>, HeapObject, JSAny>(
-                    object,
-                ));
+            let receiver = DirectHandle::from_handle(cast::<HeapObject, JSAny, _, Handle<HeapObject>>(object));
             let load_mode = get_new_keyed_load_mode(IC::isolate(this as *const IC), receiver, index, is_found, result);
             Self::update_load_element(this, receiver, load_mode);
             if IC::is_vector_set(this as *mut IC) {
-                IC::trace_ic(this as *mut IC, c"LoadIC".as_ptr(), DirectHandle::<Object>::from_handle(key));
+                IC::trace_ic(this as *mut IC, c"LoadIC".as_ptr(), DirectHandle::from_handle(key));
             }
         }
         if IC::vector_needs_update(this as *mut IC) {
-            IC::configure_vector_state(
-                this as *mut IC,
-                InlineCacheState::MEGAMORPHIC,
-                DirectHandle::<Object>::from_handle(key),
-            );
-            IC::trace_ic(this as *mut IC, c"LoadIC".as_ptr(), DirectHandle::<Object>::from_handle(key));
+            IC::configure_vector_state(this as *mut IC, InlineCacheState::MEGAMORPHIC, DirectHandle::from_handle(key));
+            IC::trace_ic(this as *mut IC, c"LoadIC".as_ptr(), DirectHandle::from_handle(key));
         }
         result
     }
@@ -3518,7 +3494,8 @@ impl StoreIC {
         if !is_js_object(object.deref_object()) && !heap_object::is_wasm_object(object.deref_object()) {
             return false;
         }
-        let mut receiver = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(object);
+        let mut receiver = cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(object);
+        // DCHECK(!receiver->map()->is_deprecated());
         loop {
             'next: {
                 match LookupIterator::state(it) {
@@ -3544,7 +3521,7 @@ impl StoreIC {
                         // ICs only support access checks on the lookup start object (when it
                         // is a global proxy), not on objects in the prototype chain.
                         if LookupIterator::get_holder::<JSObject>(it)
-                            .is_identical_to_direct_handle::<JSAny>(LookupIterator::lookup_start_object(it))
+                            .is_identical_to_direct_handle(LookupIterator::lookup_start_object(it))
                             && !is_access_check_needed_heap_object(
                                 LookupIterator::get_holder::<JSObject>(it).deref().base,
                             )
@@ -3565,13 +3542,13 @@ impl StoreIC {
                             return false;
                         }
                         let holder = LookupIterator::get_holder::<JSObject>(it);
-                        if receiver.is_identical_to_direct_handle::<JSObject>(holder) {
+                        if receiver.is_identical_to_direct_handle(holder) {
                             LookupIterator::prepare_for_data_property(it, value);
                             // The previous receiver map might just have been deprecated,
                             // so reload it.
                             IC::update_lookup_start_object_map(
                                 this as *mut IC,
-                                DirectHandle::<Object>::from_direct_handle_js_receiver(receiver),
+                                DirectHandle::from_direct_handle_js_receiver(receiver),
                             );
                             return true;
                         }
@@ -3585,10 +3562,9 @@ impl StoreIC {
                                     WhereToEnd::END_AT_NULL
                                 )
                             );
-                            return LookupIterator::get_holder::<Object>(it)
-                                .is_identical_to_direct_handle::<JSPrototype>(
-                                    PrototypeIterator::get_current_with_iterator::<JSPrototype>(iter),
-                                );
+                            return LookupIterator::get_holder::<Object>(it).is_identical_to_direct_handle(
+                                PrototypeIterator::get_current_with_iterator::<JSPrototype>(iter),
+                            );
                         }
                         if LookupIterator::holder_is_receiver_or_hidden_prototype(it) {
                             return false;
@@ -3596,12 +3572,9 @@ impl StoreIC {
                         if LookupIterator::extending_non_extensible(it, receiver) {
                             return false;
                         }
-                        let rec = cast::<
-                            DirectHandle<JSReceiver>,
-                            DirectHandle<Union<JSObject, JSProxy>>,
-                            Union<JSObject, JSProxy>,
-                            JSReceiver,
-                        >(receiver);
+                        let rec = cast::<Union<JSObject, JSProxy>, JSReceiver, _, DirectHandle<Union<JSObject, JSProxy>>>(
+                            receiver,
+                        );
                         LookupIterator::prepare_transition_to_data_property(it, rec, value, NONE, store_origin);
                         return LookupIterator::is_cacheable_transition(it);
                     }
@@ -3641,12 +3614,9 @@ impl StoreIC {
                         if LookupIterator::extending_non_extensible(it, receiver) {
                             return false;
                         }
-                        let rec = cast::<
-                            DirectHandle<JSReceiver>,
-                            DirectHandle<Union<JSObject, JSProxy>>,
-                            Union<JSObject, JSProxy>,
-                            JSReceiver,
-                        >(receiver);
+                        let rec = cast::<Union<JSObject, JSProxy>, JSReceiver, _, DirectHandle<Union<JSObject, JSProxy>>>(
+                            receiver,
+                        );
                         LookupIterator::prepare_transition_to_data_property(it, rec, value, NONE, store_origin);
                         return LookupIterator::is_cacheable_transition(it);
                     }
@@ -3659,10 +3629,11 @@ impl StoreIC {
 
 impl StoreGlobalIC {
     pub unsafe fn store(this: *mut Self, name: Handle<Name>, value: DirectHandle<Object>) -> MaybeDirectHandle<Object> {
+        // DCHECK(IsString(*name));
         // Look up in script context table.
-        let str_name = DirectHandle::<String>::from_handle(cast::<Handle<Name>, Handle<String>, String, Name>(name));
+        let str_name = DirectHandle::from_handle(cast::<String, Name, _, Handle<String>>(name));
         let global = Isolate::global_object(IC::isolate(this as *const IC));
-        let script_contexts = DirectHandle::<ScriptContextTable>::with_object(
+        let script_contexts = DirectHandle::with_object(
             Context::script_context_table(
                 JSGlobalObject::native_context(global.arrow().arrow()).arrow() as *const Context
             ),
@@ -3673,19 +3644,7 @@ impl StoreGlobalIC {
             let script_context =
                 ScriptContextTable::get(script_contexts.arrow().arrow().arrow(), lookup_result.context_index);
             if is_immutable_lexical_variable_mode(lookup_result.mode) {
-                let isolate = IC::isolate(this as *const IC);
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::ConstAssign)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error_4!(IC::isolate(this as *const IC), new_type_error(MessageTemplate::ConstAssign));
             }
             if Context::is_element_tdz_hole(script_context.arrow(), lookup_result.slot_index) {
                 // Do not install stubs and stay pre-monomorphic for uninitialized
@@ -3694,7 +3653,7 @@ impl StoreGlobalIC {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_reference_error_with_args_name(
+                        Factory::new_reference_error_with_args_name_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::AccessedUninitializedVariable,
                             name,
@@ -3703,13 +3662,13 @@ impl StoreGlobalIC {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             let use_ic =
-                !matches!(IC::state(this as *const IC), InlineCacheState::NO_FEEDBACK) && V8_FLAGS.use_ic.to_bool();
+                !matches!(IC::state(this as *const IC), InlineCacheState::NO_FEEDBACK) && V8_FLAGS.use_ic.to_value();
             if use_ic {
                 if !FeedbackNexus::configure_lexical_var_mode(
                     IC::nexus_mut(this as *mut IC),
@@ -3719,8 +3678,8 @@ impl StoreGlobalIC {
                 ) {
                     IC::set_cache(
                         this as *mut IC,
-                        DirectHandle::<Name>::from_handle(name),
-                        Handle::<Object>::from_handle::<Smi>(StoreHandler::store_slow_isolate(
+                        DirectHandle::from_handle(name),
+                        Handle::from_handle(StoreHandler::store_slow_isolate(
                             IC::isolate(this as *const IC),
                             KeyedAccessStoreMode::InBounds,
                         )),
@@ -3739,7 +3698,7 @@ impl StoreGlobalIC {
                 );
             }
             Context::set_context(
-                DirectHandle::<Context>::from_handle(handle::<Tagged<Context>, Context>(
+                DirectHandle::from_handle(handle::<Context, Tagged<Context>>(
                     script_context,
                     IC::isolate(this as *const IC),
                 )),
@@ -3749,13 +3708,7 @@ impl StoreGlobalIC {
             );
             return MaybeDirectHandle::from_direct_handle(value);
         }
-        StoreIC::store(
-            this as *mut StoreIC,
-            Handle::<JSAny>::from_handle::<JSGlobalObject>(global),
-            name,
-            value,
-            StoreOrigin::Named,
-        )
+        StoreIC::store(this as *mut StoreIC, Handle::from_handle(global), name, value, StoreOrigin::Named)
     }
 }
 
@@ -3768,6 +3721,7 @@ pub unsafe fn define_own_data_property(
 ) -> Maybe<bool> {
     // It should not be possible to call define_own_data_property in a
     // contextual store (indicated by is_js_global_object()).
+    // DCHECK(!is_js_global_object(*it->get_receiver()));
     // Handle special cases that can't be handled by
     // define_own_property_ignore_attributes first.
     match LookupIterator::state(it) {
@@ -3777,44 +3731,52 @@ pub unsafe fn define_own_data_property(
             PropertyDescriptor::set_writable(&raw mut new_desc, true);
             PropertyDescriptor::set_enumerable(&raw mut new_desc, true);
             PropertyDescriptor::set_configurable(&raw mut new_desc, true);
+            rt::dcheck!(matches!(original_state, LookupIteratorState::JSPROXY));
             // TODO(joyee): this will start the lookup again. Ideally we should
             // implement something that reuses the existing LookupIterator.
             return JSProxy::define_own_property(
                 LookupIterator::isolate(it),
                 LookupIterator::get_holder::<JSProxy>(it),
-                DirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(it)),
+                DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
                 &raw mut new_desc,
                 should_throw,
             );
         }
         LookupIteratorState::WASM_OBJECT => {
-            return_failure!(LookupIterator::isolate(it), ShouldThrow::ThrowOnError);
+            return_failure!(
+                LookupIterator::isolate(it),
+                ShouldThrow::ThrowOnError,
+                new_type_error(MessageTemplate::WasmObjectsAreOpaque)
+            );
         }
         // When lazy feedback is disabled, the original state could be different
         // while the object is already prepared for TRANSITION.
-        LookupIteratorState::TRANSITION => match original_state {
-            LookupIteratorState::MODULE_NAMESPACE
-            | LookupIteratorState::JSPROXY
-            | LookupIteratorState::WASM_OBJECT
-            | LookupIteratorState::TRANSITION
-            | LookupIteratorState::DATA
-            | LookupIteratorState::INTERCEPTOR
-            | LookupIteratorState::ACCESSOR
-            | LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND
-            | LookupIteratorState::STRING_LOOKUP_START_OBJECT => {
-                unreachable!();
+        LookupIteratorState::TRANSITION => {
+            match original_state {
+                LookupIteratorState::MODULE_NAMESPACE
+                | LookupIteratorState::JSPROXY
+                | LookupIteratorState::WASM_OBJECT
+                | LookupIteratorState::TRANSITION
+                | LookupIteratorState::DATA
+                | LookupIteratorState::INTERCEPTOR
+                | LookupIteratorState::ACCESSOR
+                | LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND
+                | LookupIteratorState::STRING_LOOKUP_START_OBJECT => {
+                    unreachable!();
+                }
+                // DCHECK(!is_access_check_needed(*it->GetHolder<JSObject>()));
+                LookupIteratorState::ACCESS_CHECK | LookupIteratorState::NOT_FOUND => {
+                    return Object::add_data_property(
+                        it,
+                        DirectHandle::from_direct_handle_js_any(value),
+                        NONE,
+                        nothing_should_throw(),
+                        store_origin,
+                        EnforceDefineSemantics::Define,
+                    );
+                }
             }
-            LookupIteratorState::ACCESS_CHECK | LookupIteratorState::NOT_FOUND => {
-                return Object::add_data_property(
-                    it,
-                    DirectHandle::<Object>::from_direct_handle_js_any(value),
-                    NONE,
-                    nothing_should_throw(),
-                    store_origin,
-                    EnforceDefineSemantics::Define,
-                );
-            }
-        },
+        }
         LookupIteratorState::MODULE_NAMESPACE
         | LookupIteratorState::ACCESS_CHECK
         | LookupIteratorState::NOT_FOUND
@@ -3830,13 +3792,13 @@ pub unsafe fn define_own_data_property(
     LookupIterator::restart(it);
     JSObject::define_own_property_ignore_attributes_object(
         it,
-        DirectHandle::<Object>::from_direct_handle_js_any(value),
+        DirectHandle::from_direct_handle_js_any(value),
         NONE,
         should_throw,
         AccessorInfoHandling::DONT_FORCE_FIELD,
         EnforceDefineSemantics::Define,
         store_origin,
-        MaybeDirectHandle::<Object>::new(),
+        MaybeDirectHandle::new(),
     )
 }
 
@@ -3850,14 +3812,16 @@ impl StoreIC {
     ) -> MaybeDirectHandle<Object> {
         // TODO(verwaest): Let set_property do the migration, since storing a property
         // might deprecate the current map again, if value does not fit.
-        if migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::<Object>::from_handle_js_any(object)) {
+        if migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::from_handle_js_any(object)) {
             // KeyedStoreIC should handle define_keyed_own_ic with deprecated maps directly
             // instead of reusing this method.
+            rt::dcheck!(!IC::is_define_keyed_own_ic(this as *const IC));
+            // DCHECK(!name->is_any_private_name());
             rt::local!(key = PropertyKey::construct_handle(IC::isolate(this as *const IC), name));
             if IC::is_define_named_own_ic(this as *const IC) {
                 maybe_return_null!(JSReceiver::create_data_property_js_any(
                     IC::isolate(this as *const IC),
-                    DirectHandle::<JSAny>::from_handle(object),
+                    DirectHandle::from_handle(object),
                     *key,
                     value,
                     nothing_should_throw()
@@ -3866,7 +3830,7 @@ impl StoreIC {
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         IC::isolate(this as *const IC),
-                        DirectHandle::<JSAny>::from_handle(object),
+                        DirectHandle::from_handle(object),
                         *key,
                         LookupIteratorConfiguration::DEFAULT
                     )
@@ -3876,16 +3840,16 @@ impl StoreIC {
             return MaybeDirectHandle::from_direct_handle(value);
         }
         let mut use_ic =
-            !matches!(IC::state(this as *const IC), InlineCacheState::NO_FEEDBACK) && V8_FLAGS.use_ic.to_bool();
+            !matches!(IC::state(this as *const IC), InlineCacheState::NO_FEEDBACK) && V8_FLAGS.use_ic.to_value();
         // If the object is undefined or null it's illegal to try to set any
         // properties on it; throw a type_error in that case.
         if is_null_or_undefined(object.deref_2().base) {
             if use_ic {
-                IC::update_lookup_start_object_map(this as *mut IC, DirectHandle::<Object>::from_handle_js_any(object));
+                IC::update_lookup_start_object_map(this as *mut IC, DirectHandle::from_handle_js_any(object));
                 IC::set_cache(
                     this as *mut IC,
-                    DirectHandle::<Name>::from_handle(name),
-                    Handle::<Object>::from_handle::<Smi>(StoreHandler::store_slow_isolate(
+                    DirectHandle::from_handle(name),
+                    Handle::from_handle(StoreHandler::store_slow_isolate(
                         IC::isolate(this as *const IC),
                         KeyedAccessStoreMode::InBounds,
                     )),
@@ -3895,12 +3859,12 @@ impl StoreIC {
             return IC::type_error(
                 this as *mut IC,
                 MessageTemplate::NonObjectPropertyStoreWithProperty,
-                Handle::<Object>::from_handle::<Name>(name),
-                Handle::<Object>::from_handle::<JSAny>(object),
+                Handle::from_handle(name),
+                Handle::from_handle(object),
             );
         }
         JSObject::make_prototypes_fast(
-            DirectHandle::<Object>::from_handle_js_any(object),
+            DirectHandle::from_handle_js_any(object),
             WhereToStart::StartAtPrototype,
             IC::isolate(this as *const IC),
         );
@@ -3908,7 +3872,7 @@ impl StoreIC {
         rt::local!(
             it = LookupIterator::construct_with_key(
                 IC::isolate(this as *const IC),
-                DirectHandle::<JSAny>::from_handle(object),
+                DirectHandle::from_handle(object),
                 *key,
                 if IC::is_any_define_own(this as *const IC) {
                     LookupIteratorConfiguration::OWN
@@ -3919,12 +3883,14 @@ impl StoreIC {
         );
         if Name::is_any_private(name.arrow().arrow()) {
             if Name::is_any_private_name(name.arrow().arrow()) {
+                rt::dcheck!(!IC::is_define_named_own_ic(this as *const IC));
                 let can_store = JSReceiver::check_private_name_store(it, IC::is_define_keyed_own_ic(this as *const IC));
                 maybe_return_null!(can_store);
-                if !Maybe::<bool>::from_just(&raw const can_store) {
-                    return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                        Isolate::factory(IC::isolate(this as *const IC)) as *mut FactoryBase<Factory>,
-                    ));
+                if !Maybe::from_just(&raw const can_store) {
+                    return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                        IC::isolate(this as *const IC),
+                    )
+                        as *mut FactoryBase<Factory>));
                 }
                 // Restart the lookup iterator updated by check_private_name_store() for
                 // update_caches() to handle access checks.
@@ -3950,9 +3916,7 @@ impl StoreIC {
         if IC::is_any_define_own(this as *const IC)
             && !Name::is_any_private_name(name.arrow().arrow())
             && is_js_object(object.deref_2().base)
-            && !JSObject::has_named_interceptor(
-                cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(object).arrow().arrow(),
-            )
+            && !JSObject::has_named_interceptor(cast::<JSObject, JSAny, _, Handle<JSObject>>(object).arrow().arrow())
         {
             let can_define = JSObject::check_if_can_define_as_configurable(
                 IC::isolate(this as *const IC),
@@ -3961,10 +3925,11 @@ impl StoreIC {
                 nothing_should_throw(),
             );
             maybe_return_null!(can_define);
-            if !Maybe::<bool>::from_just(&raw const can_define) {
-                return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(IC::isolate(this as *const IC)) as *mut FactoryBase<Factory>,
-                ));
+            if !Maybe::from_just(&raw const can_define) {
+                return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                    IC::isolate(this as *const IC),
+                )
+                    as *mut FactoryBase<Factory>));
             }
             // Restart the lookup iterator updated by check_if_can_define_as_configurable()
             // for update_caches() to handle access checks.
@@ -3999,7 +3964,7 @@ impl StoreIC {
             } else if define_own_data_property(
                 it,
                 original_state,
-                cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(value),
+                cast::<JSAny, Object, _, _>(value),
                 nothing_should_throw(),
                 store_origin,
             )
@@ -4030,16 +3995,14 @@ impl StoreIC {
             && is_js_object(LookupIterator::get_receiver(lookup).deref_2().base)
             && may_have_typed_array_in_prototype_chain(
                 IC::isolate(this as *const IC),
-                cast::<DirectHandle<JSAny>, DirectHandle<JSObject>, JSObject, JSAny>(LookupIterator::get_receiver(
-                    lookup,
-                )),
+                cast::<JSObject, JSAny, _, _>(LookupIterator::get_receiver(lookup)),
             ) {
             // Make sure we don't handle this in IC if there's any JSTypedArray in
             // the {receiver}'s prototype chain, since that prototype is going to
             // swallow all stores that are out-of-bounds for said prototype, and we
             // just let the runtime deal with the complexity of this.
             IC::set_slow_stub_reason(this as *mut IC, c"typed array in the prototype chain".as_ptr());
-            MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(StoreHandler::store_slow_isolate(
+            MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
                 IC::isolate(this as *const IC),
                 KeyedAccessStoreMode::InBounds,
             )))
@@ -4047,8 +4010,9 @@ impl StoreIC {
             if IC::is_store_global_ic(this as *const IC) {
                 if matches!(LookupIterator::state(lookup), LookupIteratorState::DATA)
                     && LookupIterator::get_receiver(lookup)
-                        .is_identical_to_direct_handle::<Object>(LookupIterator::get_holder::<Object>(lookup))
+                        .is_identical_to_direct_handle(LookupIterator::get_holder::<Object>(lookup))
                 {
+                    // DCHECK(is_js_global_object(*lookup->get_receiver()));
                     // Now update the cell in the feedback vector.
                     FeedbackNexus::configure_property_cell_mode(
                         IC::nexus_mut(this as *mut IC),
@@ -4057,7 +4021,7 @@ impl StoreIC {
                     IC::trace_ic(
                         this as *mut IC,
                         c"StoreGlobalIC".as_ptr(),
-                        DirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(lookup)),
+                        DirectHandle::from_direct_handle_name(LookupIterator::get_name(lookup)),
                     );
                     return;
                 }
@@ -4066,7 +4030,7 @@ impl StoreIC {
                 // (e.g. prototype accessors) substitute global_proxy as the receiver,
                 // which may have been rebound to a cross-origin context upon detachment.
                 if JSGlobalObject::is_detached(
-                    cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSAny>(
+                    cast::<JSGlobalObject, JSAny, _, Tagged<JSGlobalObject>>(
                         LookupIterator::get_receiver(lookup).deref_2(),
                     )
                     .arrow(),
@@ -4075,7 +4039,7 @@ impl StoreIC {
                     IC::set_cache(
                         this as *mut IC,
                         LookupIterator::get_name(lookup),
-                        Handle::<Object>::from_handle::<Smi>(StoreHandler::store_slow_isolate(
+                        Handle::from_handle(StoreHandler::store_slow_isolate(
                             IC::isolate(this as *const IC),
                             KeyedAccessStoreMode::InBounds,
                         )),
@@ -4083,7 +4047,7 @@ impl StoreIC {
                     IC::trace_ic(
                         this as *mut IC,
                         c"StoreGlobalIC".as_ptr(),
-                        DirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(lookup)),
+                        DirectHandle::from_direct_handle_name(LookupIterator::get_name(lookup)),
                     );
                     return;
                 }
@@ -4091,7 +4055,7 @@ impl StoreIC {
             Self::compute_handler(this, lookup)
         } else {
             IC::set_slow_stub_reason(this as *mut IC, c"LookupForWrite said 'false'".as_ptr());
-            MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(StoreHandler::store_slow_isolate(
+            MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
                 IC::isolate(this as *const IC),
                 KeyedAccessStoreMode::InBounds,
             )))
@@ -4103,7 +4067,7 @@ impl StoreIC {
         IC::trace_ic(
             this as *mut IC,
             c"StoreIC".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(lookup)),
+            DirectHandle::from_direct_handle_name(LookupIterator::get_name(lookup)),
         );
     }
 
@@ -4113,18 +4077,16 @@ impl StoreIC {
                 let store_target = LookupIterator::get_store_target::<JSObject>(lookup);
                 if is_js_global_object_heap_object(store_target.deref().base) {
                     if IC::is_define_keyed_own_ic(this as *const IC) {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            StoreHandler::store_slow_isolate(
-                                IC::isolate(this as *const IC),
-                                KeyedAccessStoreMode::InBounds,
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                            IC::isolate(this as *const IC),
+                            KeyedAccessStoreMode::InBounds,
+                        )));
                     }
                     let smi_handler = StoreHandler::store_global_proxy(IC::isolate(this as *const IC));
                     let handler = StoreHandler::store_through_prototype(
                         IC::isolate(this as *const IC),
-                        DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
-                        DirectHandle::<JSReceiver>::from_direct_handle_js_object(store_target),
+                        DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                        DirectHandle::from_direct_handle_js_object(store_target),
                         smi_handler.deref_smi(),
                         MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_property_cell(
                             LookupIterator::transition_cell(lookup),
@@ -4134,10 +4096,13 @@ impl StoreIC {
                     return MaybeObjectHandle::with_object(handler);
                 }
                 // Dictionary-to-fast transitions are not expected and not supported.
+                // DCHECK_IMPLIES(!lookup->transition_map()->is_dictionary_map(),
+                //     !lookup_start_object_map()->is_dictionary_map());
+                rt::dcheck!(LookupIterator::is_cacheable_transition(lookup));
                 if IC::is_any_define_own(this as *const IC) {
                     return StoreHandler::store_own_transition(
                         IC::isolate(this as *const IC),
-                        indirect_handle_with_isolate::<Map>(
+                        indirect_handle_with_isolate(
                             LookupIterator::transition_map(lookup),
                             IC::isolate(this as *const IC),
                         ),
@@ -4145,7 +4110,7 @@ impl StoreIC {
                 }
                 StoreHandler::store_transition(
                     IC::isolate(this as *const IC),
-                    indirect_handle_with_isolate::<Map>(
+                    indirect_handle_with_isolate(
                         LookupIterator::transition_map(lookup),
                         IC::isolate(this as *const IC),
                     ),
@@ -4153,7 +4118,7 @@ impl StoreIC {
             }
             LookupIteratorState::INTERCEPTOR => {
                 let holder = LookupIterator::get_holder::<JSObject>(lookup);
-                let info = DirectHandle::<InterceptorInfo>::with_object(
+                let info = DirectHandle::with_object(
                     JSObject::get_named_interceptor(holder.arrow().arrow().arrow()),
                     IC::isolate(this as *const IC),
                 );
@@ -4166,6 +4131,7 @@ impl StoreIC {
                             ShouldThrow::ThrowOnError
                         )
                     {
+                        // DCHECK(is_js_global_object(*lookup->GetHolder<Object>()));
                         // This is a contextual store to an interceptor object. Use slow
                         // handler because before calling the setter callback we need to
                         // check whether the property exists. See
@@ -4174,7 +4140,7 @@ impl StoreIC {
                             IC::isolate(this as *const IC),
                             KeyedAccessStoreMode::InBounds,
                         );
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(smi_handler));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(smi_handler));
                     }
                     if InterceptorInfo::has_setter(info.arrow().arrow().arrow())
                         && !IC::is_any_define_own(this as *const IC)
@@ -4186,16 +4152,16 @@ impl StoreIC {
                         // non-masking interceptors.
                         let handler = StoreHandler::store_interceptor_holder_is_receiver(
                             IC::isolate(this as *const IC),
-                            DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                            DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
                             info,
                         );
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<StoreHandler>(handler));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(handler));
                     }
                     let smi_handler = StoreHandler::store_slow_isolate(
                         IC::isolate(this as *const IC),
                         KeyedAccessStoreMode::InBounds,
                     );
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(smi_handler));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(smi_handler));
                 }
                 // If the interceptor is a getter/query interceptor on the prototype
                 // chain, return an invalidatable slow handler so it can turn fast
@@ -4205,15 +4171,16 @@ impl StoreIC {
                 // property does not exist or it's writable.
                 // TODO(ishell): consider creating an appropriate simple store handler
                 // instead of Slow when possible.
-                let holder_for_api = DirectHandle::<JSObject>::with_object(
+                // DCHECK(info->has_getter() || info->has_query());
+                let holder_for_api = DirectHandle::with_object(
                     LookupIterator::get_holder_for_api(lookup),
                     IC::isolate(this as *const IC),
                 );
                 let smi_handler = StoreHandler::store_slow(KeyedAccessStoreMode::InBounds);
                 let handler = StoreHandler::store_through_prototype(
                     IC::isolate(this as *const IC),
-                    DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(holder_for_api),
+                    DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                    DirectHandle::from_direct_handle_js_object(holder_for_api),
                     smi_handler,
                     MaybeObjectDirectHandle::new(),
                     MaybeObjectDirectHandle::new(),
@@ -4222,71 +4189,61 @@ impl StoreIC {
             }
             LookupIteratorState::ACCESSOR => {
                 // This is currently guaranteed by checks in StoreIC::Store.
-                let receiver = cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(
-                    LookupIterator::get_receiver(lookup),
-                );
-                let holder = indirect_handle_with_isolate::<JSObject>(
+                let receiver =
+                    cast::<JSReceiver, JSAny, _, DirectHandle<JSReceiver>>(LookupIterator::get_receiver(lookup));
+                let holder = indirect_handle_with_isolate(
                     LookupIterator::get_holder::<JSObject>(lookup),
                     IC::isolate(this as *const IC),
                 );
+                // DCHECK(!is_access_check_needed(*receiver) || lookup->name()->is_any_private());
                 if IC::is_any_define_own(this as *const IC) {
                     IC::set_slow_stub_reason(this as *mut IC, c"define own with existing accessor".as_ptr());
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        StoreHandler::store_slow_isolate(
-                            IC::isolate(this as *const IC),
-                            KeyedAccessStoreMode::InBounds,
-                        ),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                        IC::isolate(this as *const IC),
+                        KeyedAccessStoreMode::InBounds,
+                    )));
                 }
                 if !JSReceiver::has_fast_properties(holder.arrow().arrow() as *const JSReceiver) {
                     IC::set_slow_stub_reason(this as *mut IC, c"accessor on slow map".as_ptr());
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        StoreHandler::store_slow_isolate(
-                            IC::isolate(this as *const IC),
-                            KeyedAccessStoreMode::InBounds,
-                        ),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                        IC::isolate(this as *const IC),
+                        KeyedAccessStoreMode::InBounds,
+                    )));
                 }
                 let accessors = LookupIterator::get_accessors(lookup);
                 if is_accessor_info(accessors.deref_object()) {
-                    let info =
-                        cast::<DirectHandle<Object>, DirectHandle<AccessorInfo>, AccessorInfo, Object>(accessors);
+                    let info = cast::<AccessorInfo, Object, _, DirectHandle<AccessorInfo>>(accessors);
                     if !AccessorInfo::has_setter(info.arrow().arrow().arrow(), IC::isolate(this as *const IC)) {
                         IC::set_slow_stub_reason(this as *mut IC, c"setter == kNullAddress".as_ptr());
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            StoreHandler::store_slow_isolate(
-                                IC::isolate(this as *const IC),
-                                KeyedAccessStoreMode::InBounds,
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                            IC::isolate(this as *const IC),
+                            KeyedAccessStoreMode::InBounds,
+                        )));
                     }
                     if !LookupIterator::holder_is_receiver_or_hidden_prototype(lookup) {
                         IC::set_slow_stub_reason(this as *mut IC, c"native data property in prototype chain".as_ptr());
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            StoreHandler::store_slow_isolate(
-                                IC::isolate(this as *const IC),
-                                KeyedAccessStoreMode::InBounds,
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                            IC::isolate(this as *const IC),
+                            KeyedAccessStoreMode::InBounds,
+                        )));
                     }
                     let smi_handler = StoreHandler::store_native_data_property(
                         IC::isolate(this as *const IC),
                         LookupIterator::get_accessor_index(lookup),
                     );
-                    if receiver.is_identical_to::<JSObject>(holder) {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(smi_handler));
+                    if receiver.is_identical_to(holder) {
+                        return MaybeObjectHandle::with_object(Handle::from_handle(smi_handler));
                     }
                     return MaybeObjectHandle::with_object(StoreHandler::store_through_prototype(
                         IC::isolate(this as *const IC),
-                        DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
-                        DirectHandle::<JSReceiver>::from_handle_js_object(holder),
+                        DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                        DirectHandle::from_handle_js_object(holder),
                         smi_handler.deref_smi(),
                         MaybeObjectDirectHandle::new(),
                         MaybeObjectDirectHandle::new(),
                     ));
                 } else if is_accessor_pair(accessors.deref_object()) {
-                    let accessor_pair =
-                        cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(accessors);
+                    let accessor_pair = cast::<AccessorPair, Object, _, DirectHandle<AccessorPair>>(accessors);
                     let setter = Handle::<Object>::with_object_object(
                         AccessorPair::setter(accessor_pair.arrow().arrow().arrow()),
                         IC::isolate(this as *const IC),
@@ -4295,16 +4252,14 @@ impl StoreIC {
                         && !is_function_template_info(setter.deref_object())
                     {
                         IC::set_slow_stub_reason(this as *mut IC, c"setter not a function".as_ptr());
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            StoreHandler::store_slow_isolate(
-                                IC::isolate(this as *const IC),
-                                KeyedAccessStoreMode::InBounds,
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                            IC::isolate(this as *const IC),
+                            KeyedAccessStoreMode::InBounds,
+                        )));
                     }
                     if (is_function_template_info(setter.deref_object())
                         && FunctionTemplateInfo::break_at_entry(
-                            cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(
+                            cast::<FunctionTemplateInfo, Object, _, Tagged<FunctionTemplateInfo>>(
                                 setter.deref_object(),
                             )
                             .arrow(),
@@ -4313,19 +4268,16 @@ impl StoreIC {
                         || (is_js_function(setter.deref_object())
                             && SharedFunctionInfo::break_at_entry(
                                 JSFunction::shared(
-                                    cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(setter.deref_object())
-                                        .arrow(),
+                                    cast::<JSFunction, Object, _, Tagged<JSFunction>>(setter.deref_object()).arrow(),
                                 )
                                 .arrow(),
                                 IC::isolate(this as *const IC),
                             ))
                     {
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            StoreHandler::store_slow_isolate(
-                                IC::isolate(this as *const IC),
-                                KeyedAccessStoreMode::InBounds,
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                            IC::isolate(this as *const IC),
+                            KeyedAccessStoreMode::InBounds,
+                        )));
                     }
                     rt::local!(
                         CallOptimization,
@@ -4335,12 +4287,10 @@ impl StoreIC {
                     if CallOptimization::is_simple_api_call(call_optimization) {
                         let mut holder_lookup = HolderLookup::HolderNotFound;
                         let api_holder =
-                            DirectHandle::<JSObject>::from_handle(CallOptimization::lookup_holder_of_expected_type::<
-                                Isolate,
-                            >(
+                            DirectHandle::from_handle(CallOptimization::lookup_holder_of_expected_type::<Isolate>(
                                 call_optimization,
                                 IC::isolate(this as *const IC),
-                                DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                                DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
                                 &raw mut holder_lookup,
                             ));
                         if CallOptimization::is_compatible_receiver_map(
@@ -4357,50 +4307,46 @@ impl StoreIC {
                             );
                             return MaybeObjectHandle::with_object(StoreHandler::store_through_prototype(
                                 IC::isolate(this as *const IC),
-                                DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
-                                DirectHandle::<JSReceiver>::from_handle_js_object(holder),
+                                DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                                DirectHandle::from_handle_js_object(holder),
                                 smi_handler.deref_smi(),
-                                MaybeObjectDirectHandle::weak(
-                                    DirectHandle::<Object>::from_direct_handle_function_template_info(
-                                        CallOptimization::api_call_info(call_optimization),
-                                    ),
-                                ),
-                                MaybeObjectDirectHandle::weak(
-                                    DirectHandle::<Object>::from_direct_handle_native_context(accessor_context),
-                                ),
+                                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_function_template_info(
+                                    CallOptimization::api_call_info(call_optimization),
+                                )),
+                                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_native_context(
+                                    accessor_context,
+                                )),
                             ));
                         }
                         IC::set_slow_stub_reason(this as *mut IC, c"incompatible receiver".as_ptr());
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            StoreHandler::store_slow_isolate(
-                                IC::isolate(this as *const IC),
-                                KeyedAccessStoreMode::InBounds,
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                            IC::isolate(this as *const IC),
+                            KeyedAccessStoreMode::InBounds,
+                        )));
                     } else if is_function_template_info(setter.deref_object()) {
                         IC::set_slow_stub_reason(this as *mut IC, c"setter non-simple template".as_ptr());
-                        return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                            StoreHandler::store_slow_isolate(
-                                IC::isolate(this as *const IC),
-                                KeyedAccessStoreMode::InBounds,
-                            ),
-                        ));
+                        return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                            IC::isolate(this as *const IC),
+                            KeyedAccessStoreMode::InBounds,
+                        )));
                     }
-                    if receiver.is_identical_to::<JSObject>(holder) {
-                        return MaybeObjectHandle::weak(Handle::<Object>::from_handle::<AccessorPair>(
-                            indirect_handle_with_isolate::<AccessorPair>(accessor_pair, IC::isolate(this as *const IC)),
-                        ));
+                    rt::dcheck!(is_callable_js_function(setter.deref_object()));
+                    if receiver.is_identical_to(holder) {
+                        return MaybeObjectHandle::weak(Handle::from_handle(indirect_handle_with_isolate(
+                            accessor_pair,
+                            IC::isolate(this as *const IC),
+                        )));
                     }
                     return MaybeObjectHandle::with_object(StoreHandler::store_through_prototype(
                         IC::isolate(this as *const IC),
-                        DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
-                        DirectHandle::<JSReceiver>::from_handle_js_object(holder),
+                        DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                        DirectHandle::from_handle_js_object(holder),
                         StoreHandler::store_accessor_from_prototype(IC::isolate(this as *const IC)).deref_smi(),
-                        MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_handle(setter)),
+                        MaybeObjectDirectHandle::weak(DirectHandle::from_handle(setter)),
                         MaybeObjectDirectHandle::new(),
                     ));
                 }
-                MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(StoreHandler::store_slow_isolate(
+                MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
                     IC::isolate(this as *const IC),
                     KeyedAccessStoreMode::InBounds,
                 )))
@@ -4408,22 +4354,21 @@ impl StoreIC {
             LookupIteratorState::DATA => {
                 // This is currently guaranteed by checks in StoreIC::Store.
                 let holder = LookupIterator::get_holder::<JSObject>(lookup);
+                // DCHECK(!is_access_check_needed(*receiver) || lookup->name()->is_any_private());
+                rt::dcheck!(matches!(LookupIterator::property_details(lookup).kind(), PropertyKind::Data));
                 // -------------- Elements (for TypedArrays) -------------
-                if LookupIterator::is_element_with_object(
-                    lookup,
-                    <Tagged<JSReceiver>>::from_tagged::<JSObject>(holder.deref()),
-                ) {
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        StoreHandler::store_slow_isolate(
-                            IC::isolate(this as *const IC),
-                            KeyedAccessStoreMode::InBounds,
-                        ),
-                    ));
+                if LookupIterator::is_element_with_object(lookup, Tagged::from_tagged(holder.deref())) {
+                    return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                        IC::isolate(this as *const IC),
+                        KeyedAccessStoreMode::InBounds,
+                    )));
                 }
                 if LookupIterator::is_dictionary_holder(lookup) {
                     if is_js_global_object_heap_object(holder.deref().base) {
+                        rt::dcheck!(!IC::is_store_global_ic(this as *const IC));
+                        // DCHECK(is_js_global_proxy(*receiver));
                         if IC::is_any_define_own(this as *const IC) {
-                            return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
+                            return MaybeObjectHandle::with_object(Handle::from_handle(
                                 StoreHandler::store_slow_isolate(
                                     IC::isolate(this as *const IC),
                                     KeyedAccessStoreMode::InBounds,
@@ -4433,8 +4378,8 @@ impl StoreIC {
                         let smi_handler = StoreHandler::store_global_proxy(IC::isolate(this as *const IC));
                         let handler = StoreHandler::store_through_prototype(
                             IC::isolate(this as *const IC),
-                            DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
-                            DirectHandle::<JSReceiver>::from_direct_handle_js_object(holder),
+                            DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                            DirectHandle::from_direct_handle_js_object(holder),
                             smi_handler.deref_smi(),
                             MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_property_cell(
                                 LookupIterator::get_property_cell(lookup),
@@ -4443,14 +4388,16 @@ impl StoreIC {
                         );
                         return MaybeObjectHandle::with_object(handler);
                     }
+                    // DCHECK(holder.is_identical_to(receiver));
+                    rt::dcheck!(!!false || matches!(LookupIterator::constness(lookup), PropertyConstness::Mutable));
                     let handler = StoreHandler::store_normal(IC::isolate(this as *const IC));
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(handler));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(handler));
                 }
                 // -------------- Fields --------------
                 if matches!(LookupIterator::property_details(lookup).location(), PropertyLocation::Field) {
                     let descriptor = LookupIterator::get_field_descriptor_index(lookup);
                     let index = LookupIterator::get_field_index(lookup);
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
+                    return MaybeObjectHandle::with_object(Handle::from_handle(
                         StoreHandler::store_field_internal_index(
                             IC::isolate(this as *const IC),
                             descriptor,
@@ -4461,17 +4408,20 @@ impl StoreIC {
                     ));
                 }
                 // -------------- Constant properties --------------
+                rt::dcheck!(matches!(
+                    LookupIterator::property_details(lookup).location(),
+                    PropertyLocation::Descriptor
+                ));
                 IC::set_slow_stub_reason(this as *mut IC, c"constant property".as_ptr());
-                MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(StoreHandler::store_slow_isolate(
+                MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
                     IC::isolate(this as *const IC),
                     KeyedAccessStoreMode::InBounds,
                 )))
             }
             LookupIteratorState::JSPROXY => {
-                let receiver = cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(
-                    LookupIterator::get_receiver(lookup),
-                );
-                let holder = indirect_handle_with_isolate::<JSProxy>(
+                let receiver =
+                    cast::<JSReceiver, JSAny, _, DirectHandle<JSReceiver>>(LookupIterator::get_receiver(lookup));
+                let holder = indirect_handle_with_isolate(
                     LookupIterator::get_holder::<JSProxy>(lookup),
                     IC::isolate(this as *const IC),
                 );
@@ -4480,16 +4430,14 @@ impl StoreIC {
                 // fields in a Proxy. In these cases use the slow stub to invoke the
                 // define trap.
                 if IC::is_define_named_own_ic(this as *const IC) || IC::is_define_keyed_own_ic(this as *const IC) {
-                    return MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Smi>(
-                        StoreHandler::store_slow_isolate(
-                            IC::isolate(this as *const IC),
-                            KeyedAccessStoreMode::InBounds,
-                        ),
-                    ));
+                    return MaybeObjectHandle::with_object(Handle::from_handle(StoreHandler::store_slow_isolate(
+                        IC::isolate(this as *const IC),
+                        KeyedAccessStoreMode::InBounds,
+                    )));
                 }
                 MaybeObjectHandle::with_object(StoreHandler::store_proxy_with_isolate_and_receiver_map(
                     IC::isolate(this as *const IC),
-                    DirectHandle::<Map>::from_handle(IC::lookup_start_object_map(this as *mut IC)),
+                    DirectHandle::from_handle(IC::lookup_start_object_map(this as *mut IC)),
                     holder,
                     receiver,
                 ))
@@ -4518,7 +4466,7 @@ impl KeyedStoreIC {
         {
             rt::temp!(t, function_3<*mut Handle<Map>, MaybeHandle<Map>>);
             FeedbackNexus::extract_maps_and_handlers(IC::nexus_mut(this as *mut IC), target_maps_and_handlers, {
-                function_3::<*mut Handle<Map>, MaybeHandle<Map>>::construct_2::<UpdateStoreElementClosure>(
+                function_3::<*mut Handle<Map>, MaybeHandle<Map>>::construct_2(
                     t.p(),
                     UpdateStoreElementClosure { this_: this },
                 );
@@ -4526,20 +4474,20 @@ impl KeyedStoreIC {
             });
         }
         if MapsAndHandlers::empty(target_maps_and_handlers) {
-            let mut monomorphic_map = DirectHandle::<Map>::from_handle(receiver_map);
+            let mut monomorphic_map = DirectHandle::from_handle(receiver_map);
             // If we transitioned to a map that is a more general map than incoming
             // then use the new map.
             if IC::is_transition_of_monomorphic_target(this as *mut IC, receiver_map.deref(), new_receiver_map.deref())
             {
-                monomorphic_map = DirectHandle::<Map>::from_handle(new_receiver_map);
+                monomorphic_map = DirectHandle::from_handle(new_receiver_map);
             }
-            let handler = DirectHandle::<Object>::from_handle(Self::store_element_handler(
+            let handler = DirectHandle::from_handle(Self::store_element_handler(
                 this,
                 monomorphic_map,
                 store_mode,
-                MaybeDirectHandle::<Union<Smi, Cell>>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             ));
-            IC::configure_vector_state_name_map(this as *mut IC, DirectHandle::<Name>::new(), monomorphic_map, handler);
+            IC::configure_vector_state_name_map(this as *mut IC, DirectHandle::new(), monomorphic_map, handler);
             return;
         }
         let range = MapsAndHandlers::maps(target_maps_and_handlers);
@@ -4547,6 +4495,7 @@ impl KeyedStoreIC {
             if !map.is_null()
                 && Map::instance_type(map.arrow().arrow().arrow()) == instance_types::JS_PRIMITIVE_WRAPPER_TYPE
             {
+                rt::dcheck!(!IC::is_store_in_array_literal_ic(this as *const IC));
                 IC::set_slow_stub_reason(this as *mut IC, c"JSPrimitiveWrapper".as_ptr());
                 return;
             }
@@ -4558,7 +4507,7 @@ impl KeyedStoreIC {
         let old_store_mode = Self::get_keyed_access_store_mode(this);
         let previous_receiver_map = *MapsAndHandlers::maps(target_maps_and_handlers).index(0);
         if matches!(IC::state(this as *const IC), InlineCacheState::MONOMORPHIC) {
-            let transitioned_receiver_map = DirectHandle::<Map>::from_handle(new_receiver_map);
+            let transitioned_receiver_map = DirectHandle::from_handle(new_receiver_map);
             if IC::is_transition_of_monomorphic_target(
                 this as *mut IC,
                 previous_receiver_map.deref(),
@@ -4567,15 +4516,15 @@ impl KeyedStoreIC {
                 // If the "old" and "new" maps are in the same elements map family, or
                 // if they at least come from the same origin for a transitioning store,
                 // stay MONOMORPHIC and use the map for the most generic ElementsKind.
-                let handler = DirectHandle::<Object>::from_handle(Self::store_element_handler(
+                let handler = DirectHandle::from_handle(Self::store_element_handler(
                     this,
                     transitioned_receiver_map,
                     store_mode,
-                    MaybeDirectHandle::<Union<Smi, Cell>>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                    MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 ));
                 IC::configure_vector_state_name_map(
                     this as *mut IC,
-                    DirectHandle::<Name>::new(),
+                    DirectHandle::new(),
                     transitioned_receiver_map,
                     handler,
                 );
@@ -4583,7 +4532,7 @@ impl KeyedStoreIC {
             }
             // If there is no transition and if we have seen the same map earlier and
             // there is only a change in the store_mode we can still stay monomorphic.
-            if receiver_map.base.is_identical_to::<Map>(previous_receiver_map)
+            if receiver_map.base.is_identical_to(previous_receiver_map)
                 && new_receiver_map.base.is_identical_to_handle_base(receiver_map.base)
                 && store_mode_is_in_bounds(old_store_mode)
                 && !store_mode_is_in_bounds(store_mode)
@@ -4598,21 +4547,22 @@ impl KeyedStoreIC {
                 // A "normal" IC that handles stores can switch to a version that can
                 // grow at the end of the array, handle OOB accesses or copy COW arrays
                 // and still stay MONOMORPHIC.
-                let handler = DirectHandle::<Object>::from_handle(Self::store_element_handler(
+                let handler = DirectHandle::from_handle(Self::store_element_handler(
                     this,
-                    DirectHandle::<Map>::from_handle(receiver_map),
+                    DirectHandle::from_handle(receiver_map),
                     store_mode,
-                    MaybeDirectHandle::<Union<Smi, Cell>>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                    MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 ));
                 IC::configure_vector_state_name_map(
                     this as *mut IC,
-                    DirectHandle::<Name>::new(),
-                    DirectHandle::<Map>::from_handle(receiver_map),
+                    DirectHandle::new(),
+                    DirectHandle::from_handle(receiver_map),
                     handler,
                 );
                 return;
             }
         }
+        rt::dcheck!(!matches!(IC::state(this as *const IC), InlineCacheState::GENERIC));
         let mut map_added = add_one_receiver_map_if_missing(target_maps_and_handlers, receiver_map);
         if IC::is_transition_of_monomorphic_target(this as *mut IC, receiver_map.deref(), new_receiver_map.deref()) {
             map_added |= add_one_receiver_map_if_missing(target_maps_and_handlers, new_receiver_map);
@@ -4625,7 +4575,8 @@ impl KeyedStoreIC {
         }
         // If the maximum number of receiver maps has been exceeded, use the
         // megamorphic version of the IC.
-        if MapsAndHandlers::size(target_maps_and_handlers) as i32 > V8_FLAGS.max_valid_polymorphic_map_count.to_i32() {
+        if MapsAndHandlers::size(target_maps_and_handlers) as i32 > V8_FLAGS.max_valid_polymorphic_map_count.to_value()
+        {
             return;
         }
         // Make sure all polymorphic handlers have the same store mode, otherwise the
@@ -4652,10 +4603,12 @@ impl KeyedStoreIC {
                     );
                     return;
                 } else if Map::has_typed_array_or_rab_gsab_typed_array_elements(map.arrow().arrow().arrow()) {
+                    rt::dcheck!(!IC::is_store_in_array_literal_ic(this as *const IC));
                     external_arrays = external_arrays.wrapping_add(1);
                 }
             }
             if external_arrays != 0 && external_arrays != MapsAndHandlers::size(target_maps_and_handlers) {
+                rt::dcheck!(!IC::is_store_in_array_literal_ic(this as *const IC));
                 IC::set_slow_stub_reason(
                     this as *mut IC,
                     c"unsupported combination of external and normal arrays".as_ptr(),
@@ -4665,28 +4618,28 @@ impl KeyedStoreIC {
         }
         Self::store_element_polymorphic_handlers(this, target_maps_and_handlers, store_mode);
         if MapsAndHandlers::empty(target_maps_and_handlers) {
-            let handler = DirectHandle::<Object>::from_handle(Self::store_element_handler(
+            let handler = DirectHandle::from_handle(Self::store_element_handler(
                 this,
-                DirectHandle::<Map>::from_handle(receiver_map),
+                DirectHandle::from_handle(receiver_map),
                 store_mode,
-                MaybeDirectHandle::<Union<Smi, Cell>>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             ));
             IC::configure_vector_state_name_map(
                 this as *mut IC,
-                DirectHandle::<Name>::new(),
-                DirectHandle::<Map>::from_handle(receiver_map),
+                DirectHandle::new(),
+                DirectHandle::from_handle(receiver_map),
                 handler,
             );
         } else if MapsAndHandlers::size(target_maps_and_handlers) == 1 {
             let pair { first: map, second: handler } = MapsAndHandlers::index(target_maps_and_handlers, 0);
             IC::configure_vector_state_name_map_maybe_object_direct_handle(
                 this as *mut IC,
-                DirectHandle::<Name>::new(),
+                DirectHandle::new(),
                 map,
                 &raw const handler,
             );
         } else {
-            IC::configure_vector_state_name(this as *mut IC, DirectHandle::<Name>::new(), target_maps_and_handlers);
+            IC::configure_vector_state_name(this as *mut IC, DirectHandle::new(), target_maps_and_handlers);
         }
     }
 }
@@ -4724,21 +4677,18 @@ impl KeyedStoreIC {
             // define_keyed_own_ic, which is used to define computed fields in instances,
             // should handled by the slow stub below instead of the proxy stub.
             if is_js_proxy_map(receiver_map.deref()) && !IC::is_define_keyed_own_ic(this as *const IC) {
-                return Handle::from_handle::<Smi>(StoreHandler::store_proxy_with_isolate(IC::isolate(
-                    this as *const IC,
-                )));
+                return Handle::from_handle(StoreHandler::store_proxy_with_isolate(IC::isolate(this as *const IC)));
             }
             if is_any_wasm_object_map(receiver_map.deref()) {
                 IC::set_slow_stub_reason(this as *mut IC, c"wasm object".as_ptr());
             }
-            return Handle::from_handle::<Smi>(StoreHandler::store_slow_isolate(
-                IC::isolate(this as *const IC),
-                store_mode,
-            ));
+            return Handle::from_handle(StoreHandler::store_slow_isolate(IC::isolate(this as *const IC), store_mode));
         }
         // The only case when could keep using non-slow element store handler for
         // a fast array with potentially read-only elements is when it's an
         // initializing store to array literal.
+        // DCHECK_IMPLIES(!receiver_map->has_dictionary_elements() &&
+        //     receiver_map->should_check_for_read_only_elements_in_prototype_chain(isolate()), is_store_in_array_literal_ic());
         // TODO(ishell): move to StoreHandler::StoreElement().
         let code: Handle<Code>;
         if Map::has_sloppy_arguments_elements(receiver_map.arrow().arrow().arrow()) {
@@ -4760,35 +4710,29 @@ impl KeyedStoreIC {
             } else {
                 code = StoreHandler::store_fast_element_builtin(IC::isolate(this as *const IC), store_mode);
                 if Map::has_typed_array_or_rab_gsab_typed_array_elements(receiver_map.arrow().arrow().arrow()) {
-                    return Handle::from_handle::<Code>(code);
+                    return Handle::from_handle(code);
                 }
             }
         } else if IC::is_store_in_array_literal_ic(this as *const IC) {
-            return Handle::from_handle::<Smi>(StoreHandler::store_slow_isolate(
-                IC::isolate(this as *const IC),
-                store_mode,
-            ));
+            return Handle::from_handle(StoreHandler::store_slow_isolate(IC::isolate(this as *const IC), store_mode));
         } else {
-            return Handle::from_handle::<Smi>(StoreHandler::store_slow_isolate(
-                IC::isolate(this as *const IC),
-                store_mode,
-            ));
+            // DCHECK(DICTIONARY_ELEMENTS == receiver_map->elements_kind() || receiver_map->has_frozen_elements());
+            return Handle::from_handle(StoreHandler::store_slow_isolate(IC::isolate(this as *const IC), store_mode));
         }
         if IC::is_any_define_own(this as *const IC) || IC::is_store_in_array_literal_ic(this as *const IC) {
-            return Handle::from_handle::<Code>(code);
+            return Handle::from_handle(code);
         }
         let mut validity_cell = DirectHandle::<Union<Smi, Cell>>::new();
         if !prev_validity_cell.to_handle(&raw mut validity_cell) {
-            validity_cell =
-                DirectHandle::<Union<Smi, Cell>>::from_handle(Map::get_or_create_prototype_chain_validity_cell(
-                    receiver_map,
-                    IC::isolate(this as *const IC),
-                    std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-                ));
+            validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+                receiver_map,
+                IC::isolate(this as *const IC),
+                ptr::null_mut(),
+            ));
         }
         if validity_cell.deref_2().base.base.eq(Map::NO_VALIDITY_CELL_SENTINEL.base) {
             // There's no prototype validity cell to check, so we can just use the stub.
-            return Handle::from_handle::<Code>(code);
+            return Handle::from_handle(code);
         }
         let handler = Factory::new_store_handler(Isolate::factory(IC::isolate(this as *const IC)), 0);
         DataHandler::set_validity_cell(
@@ -4797,7 +4741,7 @@ impl KeyedStoreIC {
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         DataHandler::set_smi_handler_code(handler.arrow().arrow() as *mut DataHandler, code.deref());
-        Handle::from_handle::<StoreHandler>(handler)
+        Handle::from_handle(handler)
     }
 
     pub unsafe fn store_element_polymorphic_handlers(
@@ -4809,15 +4753,16 @@ impl KeyedStoreIC {
             DirectHandleVector<Map>,
             receiver_maps = DirectHandleVector::<Map>::new(IC::isolate(this as *const IC))
         );
-        DirectHandleVector::<Map>::reserve(&raw mut receiver_maps, MapsAndHandlers::size(receiver_maps_and_handlers));
+        DirectHandleVector::reserve(&raw mut receiver_maps, MapsAndHandlers::size(receiver_maps_and_handlers));
         let range = MapsAndHandlers::maps(receiver_maps_and_handlers);
         for map in rt::values(range.begin(), range.end()) {
-            DirectHandleVector::<Map>::push_back(&raw mut receiver_maps, map);
+            DirectHandleVector::push_back(&raw mut receiver_maps, map);
         }
         let mut i: usize = 0;
         while i < MapsAndHandlers::size(receiver_maps_and_handlers) {
             let pair { first: receiver_map, second: old_handler } =
                 MapsAndHandlers::index(receiver_maps_and_handlers, i);
+            // DCHECK(!receiver_map->is_deprecated());
             let mut transition = DirectHandle::<Map>::new();
             let handler: DirectHandle<Object> = if Map::instance_type(receiver_map.arrow().arrow().arrow())
                 < instance_types::FIRST_JS_RECEIVER_TYPE
@@ -4833,7 +4778,7 @@ impl KeyedStoreIC {
                 let tmap = Map::find_elements_kind_transitioned_map(
                     receiver_map.arrow().arrow().arrow(),
                     IC::isolate(this as *const IC),
-                    <span<DirectHandle<Map>>>::from_r_ref::<DirectHandleVector<Map>>(&raw mut receiver_maps),
+                    span::from_value_ref(&raw mut receiver_maps),
                     ConcurrencyMode::Synchronous,
                 );
                 if !tmap.base.is_null() {
@@ -4843,7 +4788,7 @@ impl KeyedStoreIC {
                             IC::isolate(this as *const IC),
                         );
                     }
-                    transition = direct_handle_tagged::<Tagged<Map>, Map>(tmap, IC::isolate(this as *const IC));
+                    transition = direct_handle_tagged::<Map, Tagged<Map>>(tmap, IC::isolate(this as *const IC));
                 }
                 let mut validity_cell = MaybeDirectHandle::<Union<Smi, Cell>>::new();
                 let mut old_handler_obj = TaggedHeapObject::new();
@@ -4851,13 +4796,12 @@ impl KeyedStoreIC {
                     && old_handler.deref().base.get_heap_object_with_result_weak(&raw mut old_handler_obj)
                     && is_data_handler_heap_object(old_handler_obj)
                 {
-                    validity_cell = MaybeDirectHandle::<Union<Smi, Cell>>::from_direct_handle(direct_handle_tagged::<
-                        TaggedUnion<Union<Smi, Cell>, TaggedObject>,
+                    validity_cell = MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<
                         Union<Smi, Cell>,
+                        TaggedUnion<Union<Smi, Cell>, TaggedObject>,
                     >(
                         DataHandler::validity_cell(
-                            cast::<TaggedHeapObject, Tagged<DataHandler>, DataHandler, HeapObject>(old_handler_obj)
-                                .arrow(),
+                            cast::<DataHandler, HeapObject, _, Tagged<DataHandler>>(old_handler_obj).arrow(),
                         ),
                         IC::isolate(this as *const IC),
                     ));
@@ -4870,7 +4814,7 @@ impl KeyedStoreIC {
                 // they need to be. Not all the elements are in place yet, pessimistic
                 // elements transitions are still important for performance.
                 if !transition.is_null() {
-                    DirectHandle::<Object>::from_handle(StoreHandler::store_element_transition(
+                    DirectHandle::from_handle(StoreHandler::store_element_transition(
                         IC::isolate(this as *const IC),
                         receiver_map,
                         transition,
@@ -4878,7 +4822,7 @@ impl KeyedStoreIC {
                         validity_cell,
                     ))
                 } else {
-                    DirectHandle::<Object>::from_handle(Self::store_element_handler(
+                    DirectHandle::from_handle(Self::store_element_handler(
                         this,
                         receiver_map,
                         store_mode,
@@ -4886,6 +4830,7 @@ impl KeyedStoreIC {
                     ))
                 }
             };
+            // DCHECK(!handler.is_null());
             MapsAndHandlers::set_map(receiver_maps_and_handlers, i, receiver_map);
             MapsAndHandlers::set_handler(receiver_maps_and_handlers, i, MaybeObjectDirectHandle::with_object(handler));
             i += 1;
@@ -4894,7 +4839,7 @@ impl KeyedStoreIC {
 }
 
 pub unsafe fn get_store_mode(receiver: DirectHandle<JSObject>, index: usize) -> KeyedAccessStoreMode {
-    let oob_access = is_out_of_bounds_access(DirectHandle::<Object>::from_direct_handle_js_object(receiver), index);
+    let oob_access = is_out_of_bounds_access(DirectHandle::from_direct_handle_js_object(receiver), index);
     // Don't consider this a growing store if the store would send the receiver to
     // dictionary mode.
     let allow_growth = is_js_array_heap_object(receiver.deref().base)
@@ -4926,32 +4871,32 @@ impl KeyedStoreIC {
     ) -> MaybeDirectHandle<Object> {
         // TODO(verwaest): Let set_property do the migration, since storing a property
         // might deprecate the current map again, if value does not fit.
-        if migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::<Object>::from_handle_js_any(object)) {
+        if migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::from_handle_js_any(object)) {
             let mut result = DirectHandle::<Object>::new();
             // TODO(v8:12548): refactor define_keyed_own_ic as a subclass of StoreIC
             // so the logic doesn't get mixed here.
-            if !(if IC::is_define_keyed_own_ic(this as *const IC) {
-                Runtime::define_object_own_property(
-                    IC::isolate(this as *const IC),
-                    DirectHandle::<JSAny>::from_handle(object),
-                    DirectHandle::<Object>::from_handle(key),
-                    value,
-                    StoreOrigin::Named,
-                )
-            } else {
-                Runtime::set_object_property(
-                    IC::isolate(this as *const IC),
-                    DirectHandle::<JSAny>::from_handle(object),
-                    DirectHandle::<Object>::from_handle(key),
-                    value,
-                    StoreOrigin::MaybeKeyed,
-                    nothing_should_throw(),
-                )
-            })
-            .to(&raw mut result)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception!(
+                &raw mut result,
+                (if IC::is_define_keyed_own_ic(this as *const IC) {
+                    Runtime::define_object_own_property(
+                        IC::isolate(this as *const IC),
+                        DirectHandle::from_handle(object),
+                        DirectHandle::from_handle(key),
+                        value,
+                        StoreOrigin::Named,
+                    )
+                } else {
+                    Runtime::set_object_property(
+                        IC::isolate(this as *const IC),
+                        DirectHandle::from_handle(object),
+                        DirectHandle::from_handle(key),
+                        value,
+                        StoreOrigin::MaybeKeyed,
+                        nothing_should_throw(),
+                    )
+                    // DCHECK((isolate)->has_exception());
+                })
+            );
             return MaybeDirectHandle::from_direct_handle(result);
         }
         let mut store_handle = DirectHandle::<Object>::new();
@@ -4959,31 +4904,31 @@ impl KeyedStoreIC {
         let mut maybe_name = Handle::<Name>::new();
         let key_type = try_convert_key(key, IC::isolate(this as *const IC), &raw mut maybe_index, &raw mut maybe_name);
         if matches!(key_type, KeyType::Name) {
-            if !StoreIC::store(this as *mut StoreIC, object, maybe_name, value, StoreOrigin::MaybeKeyed)
-                .to(&raw mut store_handle)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception!(
+                &raw mut store_handle,
+                StoreIC::store(this as *mut StoreIC, object, maybe_name, value, StoreOrigin::MaybeKeyed)
+            );
             if IC::vector_needs_update(this as *mut IC) {
                 if IC::configure_vector_state(
                     this as *mut IC,
                     InlineCacheState::MEGAMORPHIC,
-                    DirectHandle::<Object>::from_handle(key),
+                    DirectHandle::from_handle(key),
                 ) {
                     IC::set_slow_stub_reason(this as *mut IC, c"unhandled internalized string key".as_ptr());
-                    IC::trace_ic(this as *mut IC, c"StoreIC".as_ptr(), DirectHandle::<Object>::from_handle(key));
+                    IC::trace_ic(this as *mut IC, c"StoreIC".as_ptr(), DirectHandle::from_handle(key));
                 }
             }
             return MaybeDirectHandle::from_direct_handle(store_handle);
         }
         JSObject::make_prototypes_fast(
-            DirectHandle::<Object>::from_handle_js_any(object),
+            DirectHandle::from_handle_js_any(object),
             WhereToStart::StartAtPrototype,
             IC::isolate(this as *const IC),
         );
         // TODO(jkummerow): Refactor the condition logic here and below.
         let mut use_ic = !matches!(IC::state(this as *const IC), InlineCacheState::NO_FEEDBACK)
-            && V8_FLAGS.use_ic.to_bool()
+            && V8_FLAGS.use_ic.to_value()
             && !is_string_wrapper(object.deref_2().base)
             && !is_access_check_needed(object.deref_2().base)
             && !is_js_global_proxy(object.deref_2().base);
@@ -4991,10 +4936,7 @@ impl KeyedStoreIC {
             // Don't use ICs for maps of the objects in Array's prototype chain. We
             // expect to be able to trap element sets to objects with those maps in
             // the runtime to enable optimization of element hole access.
-            let heap_object =
-                DirectHandle::<HeapObject>::from_handle(cast::<Handle<JSAny>, Handle<HeapObject>, HeapObject, JSAny>(
-                    object,
-                ));
+            let heap_object = DirectHandle::from_handle(cast::<HeapObject, JSAny, _, Handle<HeapObject>>(object));
             if Map::is_map_in_array_prototype_chain(
                 HeapObject::map(heap_object.arrow().arrow_heap_object().arrow()).arrow(),
                 IC::isolate(this as *const IC),
@@ -5008,11 +4950,8 @@ impl KeyedStoreIC {
         let mut key_is_valid_index = matches!(key_type, KeyType::IntPtr);
         let mut store_mode = KeyedAccessStoreMode::InBounds;
         if use_ic && is_js_receiver(object.deref_2().base) && key_is_valid_index {
-            let receiver =
-                DirectHandle::<JSReceiver>::from_handle(cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(
-                    object,
-                ));
-            old_receiver_map = handle::<Tagged<Map>, Map>(
+            let receiver = DirectHandle::from_handle(cast::<JSReceiver, JSAny, _, Handle<JSReceiver>>(object));
+            old_receiver_map = handle::<Map, Tagged<Map>>(
                 HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject),
                 IC::isolate(this as *const IC),
             );
@@ -5021,38 +4960,37 @@ impl KeyedStoreIC {
             let mut index: usize = 0;
             key_is_valid_index = int_ptr_key_to_size(
                 maybe_index,
-                DirectHandle::<HeapObject>::from_direct_handle_js_receiver(receiver),
+                DirectHandle::from_direct_handle_js_receiver(receiver),
                 &raw mut index,
             );
             if is_jsobject && !is_arguments && key_is_valid_index {
-                let receiver_object =
-                    DirectHandle::<JSObject>::from_handle(cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(
-                        object,
-                    ));
+                let receiver_object = DirectHandle::from_handle(cast::<JSObject, JSAny, _, Handle<JSObject>>(object));
                 store_mode = get_store_mode(receiver_object, index);
             }
         }
+        // DCHECK(store_handle.is_null());
         // TODO(v8:12548): refactor define_keyed_own_ic as a subclass of StoreIC
         // so the logic doesn't get mixed here.
         let mut result: MaybeDirectHandle<Object> = if IC::is_define_keyed_own_ic(this as *const IC) {
             Runtime::define_object_own_property(
                 IC::isolate(this as *const IC),
-                DirectHandle::<JSAny>::from_handle(object),
-                DirectHandle::<Object>::from_handle(key),
+                DirectHandle::from_handle(object),
+                DirectHandle::from_handle(key),
                 value,
                 StoreOrigin::Named,
             )
         } else {
             Runtime::set_object_property(
                 IC::isolate(this as *const IC),
-                DirectHandle::<JSAny>::from_handle(object),
-                DirectHandle::<Object>::from_handle(key),
+                DirectHandle::from_handle(object),
+                DirectHandle::from_handle(key),
                 value,
                 StoreOrigin::MaybeKeyed,
                 nothing_should_throw(),
             )
         };
         if result.is_null() {
+            rt::dcheck!(Isolate::has_exception(IC::isolate(this as *const IC)));
             IC::set_slow_stub_reason(this as *mut IC, c"failed to set property".as_ptr());
             use_ic = false;
         }
@@ -5062,20 +5000,18 @@ impl KeyedStoreIC {
                     IC::set_slow_stub_reason(this as *mut IC, c"arguments receiver".as_ptr());
                 } else if is_js_array(object.deref_2().base)
                     && store_mode_can_grow(store_mode)
-                    && JSArray::has_read_only_length(DirectHandle::<JSArray>::from_handle(cast::<
-                        Handle<JSAny>,
-                        Handle<JSArray>,
+                    && JSArray::has_read_only_length(DirectHandle::from_handle(cast::<
                         JSArray,
                         JSAny,
+                        _,
+                        Handle<JSArray>,
                     >(object)))
                 {
                     IC::set_slow_stub_reason(this as *mut IC, c"array has read only length".as_ptr());
                 } else if is_js_object(object.deref_2().base)
                     && may_have_typed_array_in_prototype_chain(
                         IC::isolate(this as *const IC),
-                        DirectHandle::<JSObject>::from_handle(
-                            cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(object),
-                        ),
+                        DirectHandle::from_handle(cast::<JSObject, JSAny, _, Handle<JSObject>>(object)),
                     )
                 {
                     // Make sure we don't handle this in IC if there's any JSTypedArray in
@@ -5090,17 +5026,13 @@ impl KeyedStoreIC {
                         // Handle object types for which we don't need to check for
                         // read-only prototype elements because we'll use the slow handler
                         // anyway.
-                        let receiver = DirectHandle::<HeapObject>::from_handle(cast::<
-                            Handle<JSAny>,
-                            Handle<HeapObject>,
-                            HeapObject,
-                            JSAny,
-                        >(object));
+                        let receiver =
+                            DirectHandle::from_handle(cast::<HeapObject, JSAny, _, Handle<HeapObject>>(object));
                         Self::update_store_element(
                             this,
                             old_receiver_map,
                             store_mode,
-                            handle::<Tagged<Map>, Map>(
+                            handle::<Map, Tagged<Map>>(
                                 HeapObject::map(receiver.arrow().arrow_heap_object().arrow()),
                                 IC::isolate(this as *const IC),
                             ),
@@ -5115,17 +5047,13 @@ impl KeyedStoreIC {
                         // prototype chain does have dictionary elements. This ensures that
                         // other non-dictionary receivers in the polymorphic case benefit
                         // from fast path keyed stores.
-                        let receiver = DirectHandle::<HeapObject>::from_handle(cast::<
-                            Handle<JSAny>,
-                            Handle<HeapObject>,
-                            HeapObject,
-                            JSAny,
-                        >(object));
+                        let receiver =
+                            DirectHandle::from_handle(cast::<HeapObject, JSAny, _, Handle<HeapObject>>(object));
                         Self::update_store_element(
                             this,
                             old_receiver_map,
                             store_mode,
-                            handle::<Tagged<Map>, Map>(
+                            handle::<Map, Tagged<Map>>(
                                 HeapObject::map(receiver.arrow().arrow_heap_object().arrow()),
                                 IC::isolate(this as *const IC),
                             ),
@@ -5144,13 +5072,9 @@ impl KeyedStoreIC {
             }
         }
         if IC::vector_needs_update(this as *mut IC) {
-            IC::configure_vector_state(
-                this as *mut IC,
-                InlineCacheState::MEGAMORPHIC,
-                DirectHandle::<Object>::from_handle(key),
-            );
+            IC::configure_vector_state(this as *mut IC, InlineCacheState::MEGAMORPHIC, DirectHandle::from_handle(key));
         }
-        IC::trace_ic(this as *mut IC, c"StoreIC".as_ptr(), DirectHandle::<Object>::from_handle(key));
+        IC::trace_ic(this as *mut IC, c"StoreIC".as_ptr(), DirectHandle::from_handle(key));
         result
     }
 }
@@ -5161,7 +5085,8 @@ pub unsafe fn store_own_element(
     index: Handle<Object>,
     value: DirectHandle<Object>,
 ) -> MaybeDirectHandle<Object> {
-    rt::local!(PropertyKey, key = PropertyKey::construct_handle_2::<Object>(isolate, index));
+    rt::dcheck!(is_number(index.deref_object()));
+    rt::local!(PropertyKey, key = PropertyKey::construct::<Object>(isolate, index));
     rt::local!(
         it = LookupIterator::construct_with_key(
             isolate,
@@ -5186,43 +5111,38 @@ impl StoreInArrayLiteralIC {
         index: Handle<Object>,
         value: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Object> {
-        if !V8_FLAGS.use_ic.to_bool()
+        // DCHECK(!array->map()->is_map_in_array_prototype_chain(isolate()));
+        rt::dcheck!(is_number(index.deref_object()));
+        if !V8_FLAGS.use_ic.to_value()
             || matches!(IC::state(this as *const IC), InlineCacheState::NO_FEEDBACK)
-            || migrate_deprecated(
-                IC::isolate(this as *const IC),
-                DirectHandle::<Object>::from_direct_handle_js_array(array),
-            )
+            || migrate_deprecated(IC::isolate(this as *const IC), DirectHandle::from_direct_handle_js_array(array))
         {
-            if store_own_element(IC::isolate(this as *const IC), array, index, value).is_empty() {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
-            IC::trace_ic(
-                this as *mut IC,
-                c"StoreInArrayLiteralIC".as_ptr(),
-                DirectHandle::<Object>::from_handle(index),
-            );
+            // DCHECK((isolate)->has_exception());
+            return_on_exception!(store_own_element(IC::isolate(this as *const IC), array, index, value));
+            IC::trace_ic(this as *mut IC, c"StoreInArrayLiteralIC".as_ptr(), DirectHandle::from_handle(index));
             return MaybeDirectHandle::from_direct_handle(value);
         }
         // TODO(neis): Convert HeapNumber to Smi if possible?
 
         let mut store_mode = KeyedAccessStoreMode::InBounds;
         if is_smi_object(index.deref_object()) {
+            rt::dcheck!(Smi::to_int(index.deref_object()) >= 0);
             let index32 = Smi::to_int(index.deref_object()) as u32;
-            store_mode = get_store_mode(DirectHandle::<JSObject>::from_direct_handle_js_array(array), index32 as usize);
+            store_mode = get_store_mode(DirectHandle::from_direct_handle_js_array(array), index32 as usize);
         }
-        let old_array_map = Handle::<Map>::with_object(
+        let old_array_map = Handle::with_object(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             IC::isolate(this as *const IC),
         );
-        if store_own_element(IC::isolate(this as *const IC), array, index, value).is_empty() {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        return_on_exception!(store_own_element(IC::isolate(this as *const IC), array, index, value));
         if is_smi_object(index.deref_object()) {
+            // DCHECK(!old_array_map->is_abandoned_prototype_map());
             KeyedStoreIC::update_store_element(
                 this as *mut KeyedStoreIC,
                 old_array_map,
                 store_mode,
-                handle::<Tagged<Map>, Map>(
+                handle::<Map, Tagged<Map>>(
                     HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
                     IC::isolate(this as *const IC),
                 ),
@@ -5234,10 +5154,10 @@ impl StoreInArrayLiteralIC {
             IC::configure_vector_state(
                 this as *mut IC,
                 InlineCacheState::MEGAMORPHIC,
-                DirectHandle::<Object>::from_handle(index),
+                DirectHandle::from_handle(index),
             );
         }
-        IC::trace_ic(this as *mut IC, c"StoreInArrayLiteralIC".as_ptr(), DirectHandle::<Object>::from_handle(index));
+        IC::trace_ic(this as *mut IC, c"StoreInArrayLiteralIC".as_ptr(), DirectHandle::from_handle(index));
         MaybeDirectHandle::from_direct_handle(value)
     }
 }
@@ -5249,6 +5169,8 @@ pub unsafe fn runtime_load_ic_miss(args_length: i32, args_object: *mut usize, is
     // Static IC stub generators.
     //
     //
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5256,6 +5178,7 @@ pub unsafe fn runtime_load_ic_miss(args_length: i32, args_object: *mut usize, is
 #[inline(always)]
 pub unsafe fn runtime_load_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     // Runtime functions don't follow the IC's calling convention.
     let mut receiver = args.at::<JSAny>(0);
     let key = args.at::<Name>(1);
@@ -5270,27 +5193,29 @@ pub unsafe fn runtime_load_ic_miss_impl(args: RuntimeArguments, isolate: *mut Is
         rt::object!(ic = LoadIC::construct(isolate, vector, vector_slot, kind, CallerFrameType::Any));
         IC::update_state(
             ic as *mut IC,
-            DirectHandle::<Object>::from_handle_js_any(receiver),
+            DirectHandle::from_handle_js_any(receiver),
             DirectHandle::<Object>::from_handle_name(key),
         );
-        return_result_or_failure!(LoadIC::load(ic, receiver, key, true, DirectHandle::<JSAny>::new()), isolate);
+        return_result_or_failure!(isolate, LoadIC::load(ic, receiver, key, true, DirectHandle::new()));
     } else if is_load_global_ic_kind(kind) {
-        receiver = Handle::<JSAny>::from_handle::<JSGlobalObject>(Isolate::global_object(isolate));
+        // DCHECK_EQ(isolate->native_context()->global_proxy(), *receiver);
+        receiver = Handle::<JSAny>::from_handle(Isolate::global_object(isolate));
         rt::object!(ic = LoadGlobalIC::construct(isolate, vector, vector_slot, kind));
         IC::update_state(
             ic as *mut IC,
-            DirectHandle::<Object>::from_handle_js_any(receiver),
+            DirectHandle::from_handle_js_any(receiver),
             DirectHandle::<Object>::from_handle_name(key),
         );
-        return_result_or_failure!(LoadGlobalIC::load(ic, key, true), isolate);
+        return_result_or_failure!(isolate, LoadGlobalIC::load(ic, key, true));
     } else {
+        rt::dcheck!(is_keyed_load_ic_kind(kind));
         rt::object!(ic = KeyedLoadIC::construct(isolate, vector, vector_slot, kind));
         IC::update_state(
             ic as *mut IC,
-            DirectHandle::<Object>::from_handle_js_any(receiver),
+            DirectHandle::from_handle_js_any(receiver),
             DirectHandle::<Object>::from_handle_name(key),
         );
-        return_result_or_failure!(KeyedLoadIC::load(ic, receiver, Handle::<Object>::from_handle::<Name>(key)), isolate);
+        return_result_or_failure!(isolate, KeyedLoadIC::load(ic, receiver, Handle::from_handle(key)));
     }
 }
 
@@ -5299,6 +5224,8 @@ pub unsafe fn runtime_load_ic_miss_from_baseline(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_ic_miss_from_baseline_impl(args, isolate).base.ptr()
 }
@@ -5306,6 +5233,7 @@ pub unsafe fn runtime_load_ic_miss_from_baseline(
 #[inline(always)]
 pub unsafe fn runtime_load_ic_miss_from_baseline_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     // Runtime functions don't follow the IC's calling convention.
     let receiver = args.at::<JSAny>(0);
     let key = args.at::<Name>(1);
@@ -5313,13 +5241,14 @@ pub unsafe fn runtime_load_ic_miss_from_baseline_impl(args: RuntimeArguments, is
     let vector = args.at::<FeedbackVector>(3);
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     let kind = FeedbackVector::get_kind(vector.arrow().arrow(), vector_slot);
+    rt::dcheck!(is_load_ic_kind(kind));
     rt::object!(ic = LoadIC::construct(isolate, vector, vector_slot, kind, CallerFrameType::Baseline));
     IC::update_state(
         ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(receiver),
+        DirectHandle::from_handle_js_any(receiver),
         DirectHandle::<Object>::from_handle_name(key),
     );
-    return_result_or_failure!(LoadIC::load(ic, receiver, key, true, DirectHandle::<JSAny>::new()), isolate);
+    return_result_or_failure!(isolate, LoadIC::load(ic, receiver, key, true, DirectHandle::new()));
 }
 
 pub unsafe fn runtime_patch_load_ic_uninitialized_baseline(
@@ -5327,6 +5256,8 @@ pub unsafe fn runtime_patch_load_ic_uninitialized_baseline(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_patch_load_ic_uninitialized_baseline_impl(args, isolate).base.ptr()
 }
@@ -5336,8 +5267,10 @@ pub unsafe fn runtime_patch_load_ic_uninitialized_baseline_impl(
     args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
+    // DCHECK(v8_flags.sparkplug_plus);
     check!(Isolate::is_short_builtin_calls_enabled(isolate), c"isolate->is_short_builtin_calls_enabled()");
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     // Runtime functions don't follow the IC's calling convention.
     let receiver = args.at::<JSAny>(0);
     let key = args.at::<Name>(1);
@@ -5358,6 +5291,10 @@ pub unsafe fn runtime_patch_load_ic_uninitialized_baseline_impl(
         let entry = Isolate::c_entry_fp(Isolate::thread_local_top_mut(isolate));
         let pc_address = entry.wrapping_add(CommonFrameConstants::CALLER_PC_OFFSET as usize) as *mut usize;
         let pc = StackFrame::read_pc(pc_address).wrapping_sub(Assembler::CALL_TARGET_ADDRESS_OFFSET as usize);
+        rt::dcheck!(
+            Assembler::target_address_at(pc, NULL_ADDRESS)
+                == Builtins::EntryOf(builtin::LoadICUninitializedBaseline, isolate)
+        );
         // Patch caller to the target address.
         let mut jit_allocation = rt::room!(WritableJitAllocation);
         WritableJitAllocation::for_patchable_baseline_jit(
@@ -5381,7 +5318,7 @@ pub unsafe fn runtime_patch_load_ic_uninitialized_baseline_impl(
     rt::object!(
         ic = LoadIC::construct(isolate, Handle::<FeedbackVector>::new(), vector_slot, kind, CallerFrameType::Any)
     );
-    return_result_or_failure!(LoadIC::load(ic, receiver, key, true, DirectHandle::<JSAny>::new()), isolate);
+    return_result_or_failure!(isolate, LoadIC::load(ic, receiver, key, true, DirectHandle::new()));
 }
 
 pub unsafe fn runtime_get_string_length_and_update_feedback(
@@ -5389,6 +5326,8 @@ pub unsafe fn runtime_get_string_length_and_update_feedback(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_string_length_and_update_feedback_impl(args, isolate).base.ptr()
 }
@@ -5404,16 +5343,16 @@ pub unsafe fn runtime_get_string_length_and_update_feedback_impl(
     let vector = args.at::<FeedbackVector>(2);
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     rt::local!(nexus = FeedbackNexus::construct(isolate, vector, vector_slot));
-    let handler = MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Code>(Builtins::code_handle(
+    let handler = MaybeObjectHandle::with_object(Handle::<Object>::from_handle(Builtins::code_handle(
         Isolate::builtins(isolate),
         builtin::LoadIC_StringLength,
     )));
     let receiver_map =
-        DirectHandle::<Map>::with_object(HeapObject::map(receiver.arrow().arrow() as *const HeapObject), isolate);
+        DirectHandle::with_object(HeapObject::map(receiver.arrow().arrow() as *const HeapObject), isolate);
     // Update feedback.
     FeedbackNexus::configure_monomorphic(
         nexus,
-        DirectHandle::<Name>::from_handle(Handle::<Name>::null()),
+        DirectHandle::from_handle(Handle::<Name>::null()),
         receiver_map,
         &MaybeObjectDirectHandle::from_maybe_object_handle(handler),
     );
@@ -5426,6 +5365,8 @@ pub unsafe fn runtime_load_no_feedback_ic_miss(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_no_feedback_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5433,6 +5374,7 @@ pub unsafe fn runtime_load_no_feedback_ic_miss(
 #[inline(always)]
 pub unsafe fn runtime_load_no_feedback_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(3, args.length());
     // Runtime functions don't follow the IC's calling convention.
     let receiver = args.at::<JSAny>(0);
     let key = args.at::<Name>(1);
@@ -5445,10 +5387,10 @@ pub unsafe fn runtime_load_no_feedback_ic_miss_impl(args: RuntimeArguments, isol
     rt::object!(ic = LoadIC::construct(isolate, vector, vector_slot, kind, CallerFrameType::Any));
     IC::update_state(
         ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(receiver),
+        DirectHandle::from_handle_js_any(receiver),
         DirectHandle::<Object>::from_handle_name(key),
     );
-    return_result_or_failure!(LoadIC::load(ic, receiver, key, true, DirectHandle::<JSAny>::new()), isolate);
+    return_result_or_failure!(isolate, LoadIC::load(ic, receiver, key, true, DirectHandle::new()));
 }
 
 pub unsafe fn runtime_load_with_receiver_no_feedback_ic_miss(
@@ -5456,6 +5398,8 @@ pub unsafe fn runtime_load_with_receiver_no_feedback_ic_miss(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_with_receiver_no_feedback_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5466,8 +5410,9 @@ pub unsafe fn runtime_load_with_receiver_no_feedback_ic_miss_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(3, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let receiver = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
+    let receiver = DirectHandle::from_handle(args.at::<JSAny>(0));
     let object = args.at::<JSAny>(1);
     let key = args.at::<Name>(2);
     let vector = Handle::<FeedbackVector>::new();
@@ -5477,13 +5422,15 @@ pub unsafe fn runtime_load_with_receiver_no_feedback_ic_miss_impl(
     );
     IC::update_state(
         ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(object),
+        DirectHandle::from_handle_js_any(object),
         DirectHandle::<Object>::from_handle_name(key),
     );
-    return_result_or_failure!(LoadIC::load(ic, object, key, true, receiver), isolate);
+    return_result_or_failure!(isolate, LoadIC::load(ic, object, key, true, receiver));
 }
 
 pub unsafe fn runtime_load_global_ic_miss(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_global_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5491,8 +5438,9 @@ pub unsafe fn runtime_load_global_ic_miss(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_load_global_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let global = DirectHandle::<JSGlobalObject>::from_handle(Isolate::global_object(isolate));
+    let global = DirectHandle::from_handle(Isolate::global_object(isolate));
     let name = args.at::<String>(0);
     let slot = args.tagged_index_value_at(1);
     let maybe_vector = args.at::<HeapObject>(2);
@@ -5501,7 +5449,8 @@ pub unsafe fn runtime_load_global_ic_miss_impl(args: RuntimeArguments, isolate: 
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     let mut vector = Handle::<FeedbackVector>::new();
     if !is_undefined(maybe_vector.deref_heap_object()) {
-        vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
+        rt::dcheck!(is_feedback_vector_heap_object(maybe_vector.deref_heap_object()));
+        vector = cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector);
     }
     let kind: FeedbackSlotKind = if matches!(typeof_mode, TypeofMode::Inside) {
         FeedbackSlotKind::LoadGlobalInsideTypeof
@@ -5511,19 +5460,21 @@ pub unsafe fn runtime_load_global_ic_miss_impl(args: RuntimeArguments, isolate: 
     rt::object!(ic = LoadGlobalIC::construct(isolate, vector, vector_slot, kind));
     IC::update_state(
         ic as *mut IC,
-        DirectHandle::<Object>::from_direct_handle_js_global_object(global),
-        DirectHandle::<Object>::from_handle_string(name),
+        DirectHandle::from_direct_handle_js_global_object(global),
+        DirectHandle::from_handle_string(name),
     );
     let mut result = DirectHandle::<Object>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut result,
-        LoadGlobalIC::load(ic, Handle::<Name>::from_handle::<String>(name), true),
-        isolate
+        LoadGlobalIC::load(ic, Handle::from_handle(name), true)
     );
     result.deref_object()
 }
 
 pub unsafe fn runtime_load_global_ic_slow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_global_ic_slow_impl(args, isolate).base.ptr()
 }
@@ -5531,6 +5482,7 @@ pub unsafe fn runtime_load_global_ic_slow(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_load_global_ic_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(3, args.length());
     let name = args.at::<String>(0);
     let slot = args.tagged_index_value_at(1);
     let vector = args.at::<FeedbackVector>(2);
@@ -5539,9 +5491,9 @@ pub unsafe fn runtime_load_global_ic_slow_impl(args: RuntimeArguments, isolate: 
     rt::object!(ic = LoadGlobalIC::construct(isolate, vector, vector_slot, kind));
     let mut result = DirectHandle::<Object>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut result,
-        LoadGlobalIC::load(ic, Handle::<Name>::from_handle::<String>(name), false),
-        isolate
+        LoadGlobalIC::load(ic, Handle::from_handle(name), false)
     );
     result.deref_object()
 }
@@ -5551,6 +5503,8 @@ pub unsafe fn runtime_load_with_receiver_ic_miss(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_with_receiver_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5558,25 +5512,29 @@ pub unsafe fn runtime_load_with_receiver_ic_miss(
 #[inline(always)]
 pub unsafe fn runtime_load_with_receiver_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(5, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let receiver = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
+    let receiver = DirectHandle::from_handle(args.at::<JSAny>(0));
     let object = args.at::<JSAny>(1);
     let key = args.at::<Name>(2);
     let slot = args.tagged_index_value_at(3);
     let vector = args.at::<FeedbackVector>(4);
     let vector_slot = FeedbackVector::to_slot(slot as isize);
+    // DCHECK(is_load_ic_kind(vector->get_kind(vector_slot)));
     rt::object!(
         ic = LoadIC::construct(isolate, vector, vector_slot, FeedbackSlotKind::LoadProperty, CallerFrameType::Any)
     );
     IC::update_state(
         ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(object),
+        DirectHandle::from_handle_js_any(object),
         DirectHandle::<Object>::from_handle_name(key),
     );
-    return_result_or_failure!(LoadIC::load(ic, object, key, true, receiver), isolate);
+    return_result_or_failure!(isolate, LoadIC::load(ic, object, key, true, receiver));
 }
 
 pub unsafe fn runtime_keyed_load_ic_miss(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_keyed_load_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5584,6 +5542,7 @@ pub unsafe fn runtime_keyed_load_ic_miss(args_length: i32, args_object: *mut usi
 #[inline(always)]
 pub unsafe fn runtime_keyed_load_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     // Runtime functions don't follow the IC's calling convention.
     let receiver = args.at::<JSAny>(0);
     let key = args.at::<Object>(1);
@@ -5591,19 +5550,18 @@ pub unsafe fn runtime_keyed_load_ic_miss_impl(args: RuntimeArguments, isolate: *
     let maybe_vector = args.at::<HeapObject>(3);
     let mut vector = Handle::<FeedbackVector>::new();
     if !is_undefined(maybe_vector.deref_heap_object()) {
-        vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
+        rt::dcheck!(is_feedback_vector_heap_object(maybe_vector.deref_heap_object()));
+        vector = cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector);
     }
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     rt::object!(ic = KeyedLoadIC::construct(isolate, vector, vector_slot, FeedbackSlotKind::LoadKeyed));
-    IC::update_state(
-        ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(receiver),
-        DirectHandle::<Object>::from_handle(key),
-    );
-    return_result_or_failure!(KeyedLoadIC::load(ic, receiver, key), isolate);
+    IC::update_state(ic as *mut IC, DirectHandle::from_handle_js_any(receiver), DirectHandle::from_handle(key));
+    return_result_or_failure!(isolate, KeyedLoadIC::load(ic, receiver, key));
 }
 
 pub unsafe fn runtime_store_ic_miss(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5611,8 +5569,9 @@ pub unsafe fn runtime_store_ic_miss(args_length: i32, args_object: *mut usize, i
 #[inline(always)]
 pub unsafe fn runtime_store_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(5, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
     let slot = args.tagged_index_value_at(1);
     let maybe_vector = args.at::<HeapObject>(2);
     let receiver = args.at::<JSAny>(3);
@@ -5624,16 +5583,19 @@ pub unsafe fn runtime_store_ic_miss_impl(args: RuntimeArguments, isolate: *mut I
     let mut kind = FeedbackSlotKind::SetNamedStrict;
     let mut vector = Handle::<FeedbackVector>::new();
     if !is_undefined(maybe_vector.deref_heap_object()) {
-        vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
+        rt::dcheck!(is_feedback_vector_heap_object(maybe_vector.deref_heap_object()));
+        rt::dcheck!(!vector_slot.is_invalid());
+        vector = cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector);
         kind = FeedbackVector::get_kind(vector.arrow().arrow(), vector_slot);
     }
+    // DCHECK(IsSetNamedICKind(kind) || is_define_named_own_ic_kind(kind));
     rt::object!(ic = StoreIC::construct(isolate, vector, vector_slot, kind));
     IC::update_state(
         ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(receiver),
+        DirectHandle::from_handle_js_any(receiver),
         DirectHandle::<Object>::from_handle_name(key),
     );
-    return_result_or_failure!(StoreIC::store(ic, receiver, key, value, StoreOrigin::Named), isolate);
+    return_result_or_failure!(isolate, StoreIC::store(ic, receiver, key, value, StoreOrigin::Named));
 }
 
 /// Shared between DefineNamedOwn and DefineNamedOwnInLiteral. This
@@ -5647,6 +5609,8 @@ pub unsafe fn runtime_define_named_own_ic_miss(
     // Shared between DefineNamedOwn and DefineNamedOwnInLiteral. This
     // is fine, since the IC handlers we create are identical - only when using the
     // handler we check whether we're in the "in literal" case or not.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_named_own_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5654,8 +5618,9 @@ pub unsafe fn runtime_define_named_own_ic_miss(
 #[inline(always)]
 pub unsafe fn runtime_define_named_own_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(5, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
     let slot = args.tagged_index_value_at(1);
     let maybe_vector = args.at::<HeapObject>(2);
     let receiver = args.at::<JSAny>(3);
@@ -5666,18 +5631,21 @@ pub unsafe fn runtime_define_named_own_ic_miss_impl(args: RuntimeArguments, isol
     let mut kind = FeedbackSlotKind::DefineNamedOwn;
     let mut vector = Handle::<FeedbackVector>::new();
     if !is_undefined(maybe_vector.deref_heap_object()) {
-        vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
+        rt::dcheck!(is_feedback_vector_heap_object(maybe_vector.deref_heap_object()));
+        rt::dcheck!(!vector_slot.is_invalid());
+        vector = cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector);
         kind = FeedbackVector::get_kind(vector.arrow().arrow(), vector_slot);
     }
+    rt::dcheck!(is_define_named_own_ic_kind(kind));
     // TODO(v8:12548): refactor define_named_own_ic as a subclass of StoreIC, which
     // can be called here.
     rt::object!(ic = StoreIC::construct(isolate, vector, vector_slot, kind));
     IC::update_state(
         ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(receiver),
+        DirectHandle::from_handle_js_any(receiver),
         DirectHandle::<Object>::from_handle_name(key),
     );
-    return_result_or_failure!(StoreIC::store(ic, receiver, key, value, StoreOrigin::Named), isolate);
+    return_result_or_failure!(isolate, StoreIC::store(ic, receiver, key, value, StoreOrigin::Named));
 }
 
 /// Also usable for both DefineNamedOwn and DefineNamedOwnInLiteral.
@@ -5687,6 +5655,8 @@ pub unsafe fn runtime_define_named_own_ic_slow(
     isolate: *mut Isolate,
 ) -> usize {
     // Also usable for both DefineNamedOwn and DefineNamedOwnInLiteral.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_named_own_ic_slow_impl(args, isolate).base.ptr()
 }
@@ -5694,13 +5664,15 @@ pub unsafe fn runtime_define_named_own_ic_slow(
 #[inline(always)]
 pub unsafe fn runtime_define_named_own_ic_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
-    let object = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
+    // DCHECK_EQ(3, args.length());
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
+    let object = DirectHandle::from_handle(args.at::<JSAny>(1));
     let key = args.at::<Object>(2);
     // Unlike define_keyed_own_ic, define_named_own_ic doesn't handle private
     // fields and is used for defining data properties in object literals
     // and defining named public class fields.
-    rt::local!(PropertyKey, lookup_key = PropertyKey::construct_handle_2::<Object>(isolate, key));
+    // DCHECK(!IsSymbol(*key) || !Cast<Symbol>(*key)->is_any_private_name());
+    rt::local!(PropertyKey, lookup_key = PropertyKey::construct::<Object>(isolate, key));
     maybe_return!(
         JSReceiver::create_data_property_js_any(isolate, object, *lookup_key, value, nothing_should_throw()),
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
@@ -5709,6 +5681,8 @@ pub unsafe fn runtime_define_named_own_ic_slow_impl(args: RuntimeArguments, isol
 }
 
 pub unsafe fn runtime_store_global_ic_miss(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_global_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5716,21 +5690,22 @@ pub unsafe fn runtime_store_global_ic_miss(args_length: i32, args_object: *mut u
 #[inline(always)]
 pub unsafe fn runtime_store_global_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
     let slot = args.tagged_index_value_at(1);
     let vector = args.at::<FeedbackVector>(2);
     let key = args.at::<Name>(3);
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     let kind = FeedbackVector::get_kind(vector.arrow().arrow(), vector_slot);
     rt::object!(ic = StoreGlobalIC::construct(isolate, vector, vector_slot, kind));
-    let global = DirectHandle::<JSGlobalObject>::from_handle(Isolate::global_object(isolate));
+    let global = DirectHandle::from_handle(Isolate::global_object(isolate));
     IC::update_state(
         ic as *mut IC,
-        DirectHandle::<Object>::from_direct_handle_js_global_object(global),
+        DirectHandle::from_direct_handle_js_global_object(global),
         DirectHandle::<Object>::from_handle_name(key),
     );
-    return_result_or_failure!(StoreGlobalIC::store(ic, key, value), isolate);
+    return_result_or_failure!(isolate, StoreGlobalIC::store(ic, key, value));
 }
 
 pub unsafe fn runtime_store_global_ic_no_feedback_miss(
@@ -5738,6 +5713,8 @@ pub unsafe fn runtime_store_global_ic_no_feedback_miss(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_global_ic_no_feedback_miss_impl(args, isolate).base.ptr()
 }
@@ -5748,8 +5725,9 @@ pub unsafe fn runtime_store_global_ic_no_feedback_miss_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(2, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
     let key = args.at::<Name>(1);
     // TODO(mythria): Replace StoreGlobalStrict/Sloppy with set_named_property.
     rt::object!(
@@ -5760,7 +5738,7 @@ pub unsafe fn runtime_store_global_ic_no_feedback_miss_impl(
             FeedbackSlotKind::StoreGlobalStrict
         )
     );
-    return_result_or_failure!(StoreGlobalIC::store(ic, key, value), isolate);
+    return_result_or_failure!(isolate, StoreGlobalIC::store(ic, key, value));
 }
 
 /// TODO(mythria): Remove Feedback vector and slot. Since they are not used apart
@@ -5768,6 +5746,8 @@ pub unsafe fn runtime_store_global_ic_no_feedback_miss_impl(
 pub unsafe fn runtime_store_global_ic_slow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(mythria): Remove Feedback vector and slot. Since they are not used apart
     // from the DCHECK.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_global_ic_slow_impl(args, isolate).base.ptr()
 }
@@ -5775,69 +5755,52 @@ pub unsafe fn runtime_store_global_ic_slow(args_length: i32, args_object: *mut u
 #[inline(always)]
 pub unsafe fn runtime_store_global_ic_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(5, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
     let name = args.at::<String>(4);
     let global = Isolate::global_object(isolate);
     let native_context = DirectHandle::<Context>::from_handle_native_context(Isolate::native_context(isolate));
-    let script_contexts = DirectHandle::<ScriptContextTable>::with_object(
-        Context::script_context_table(native_context.arrow().arrow().arrow()),
-        isolate,
-    );
+    let script_contexts =
+        DirectHandle::with_object(Context::script_context_table(native_context.arrow().arrow().arrow()), isolate);
     let mut lookup_result = rt::room!(VariableLookupResult);
     if ScriptContextTable::lookup(
         script_contexts.arrow().arrow().arrow(),
-        DirectHandle::<String>::from_handle(name),
+        DirectHandle::from_handle(name),
         &raw mut lookup_result,
     ) {
-        let script_context = DirectHandle::<Context>::with_object(
+        let script_context = DirectHandle::with_object(
             ScriptContextTable::get(script_contexts.arrow().arrow().arrow(), lookup_result.context_index),
             isolate,
         );
         if is_immutable_lexical_variable_mode(lookup_result.mode) {
-            return Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::ConstAssign).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
+            throw_new_error_return_failure!(isolate, new_type_error(MessageTemplate::ConstAssign));
         }
         if Context::is_element_tdz_hole(script_context.arrow().arrow().arrow(), lookup_result.slot_index) {
-            return Isolate::throw(
+            throw_new_error_return_failure!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_reference_error_with_args_string(
-                        Isolate::factory(isolate),
-                        MessageTemplate::AccessedUninitializedVariable,
-                        name,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_reference_error_with_args_string_handle(MessageTemplate::AccessedUninitializedVariable, name)
             );
         }
         Context::set_context(script_context, lookup_result.slot_index, value, isolate);
         return value.deref_object();
     }
     return_result_or_failure!(
+        isolate,
         Runtime::set_object_property(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_global_object(global),
-            DirectHandle::<Object>::from_handle_string(name),
+            DirectHandle::from_handle_js_global_object(global),
+            DirectHandle::from_handle_string(name),
             value,
             StoreOrigin::MaybeKeyed,
             nothing_should_throw()
-        ),
-        isolate
+        )
     );
 }
 
 pub unsafe fn runtime_keyed_store_ic_miss(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_keyed_store_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5845,8 +5808,9 @@ pub unsafe fn runtime_keyed_store_ic_miss(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_keyed_store_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(5, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
     let maybe_vector = args.at::<HeapObject>(2);
     let receiver = args.at::<JSAny>(3);
     let key = args.at::<Object>(4);
@@ -5860,7 +5824,8 @@ pub unsafe fn runtime_keyed_store_ic_miss_impl(args: RuntimeArguments, isolate: 
     let mut kind = FeedbackSlotKind::SetKeyedStrict;
     let mut vector = Handle::<FeedbackVector>::new();
     if !is_undefined(maybe_vector.deref_heap_object()) {
-        vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
+        rt::dcheck!(is_feedback_vector_heap_object(maybe_vector.deref_heap_object()));
+        vector = cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector);
         let slot = args.tagged_index_value_at(1);
         vector_slot = FeedbackVector::to_slot(slot as isize);
         kind = FeedbackVector::get_kind(vector.arrow().arrow(), vector_slot);
@@ -5871,27 +5836,22 @@ pub unsafe fn runtime_keyed_store_ic_miss_impl(args: RuntimeArguments, isolate: 
     // which can be called here.
     if is_keyed_store_ic_kind(kind) || is_define_keyed_own_ic_kind(kind) {
         rt::object!(ic = KeyedStoreIC::construct(isolate, vector, vector_slot, kind));
-        IC::update_state(
-            ic as *mut IC,
-            DirectHandle::<Object>::from_handle_js_any(receiver),
-            DirectHandle::<Object>::from_handle(key),
-        );
-        return_result_or_failure!(KeyedStoreIC::store(ic, receiver, key, value), isolate);
+        IC::update_state(ic as *mut IC, DirectHandle::from_handle_js_any(receiver), DirectHandle::from_handle(key));
+        return_result_or_failure!(isolate, KeyedStoreIC::store(ic, receiver, key, value));
     } else {
+        rt::dcheck!(is_store_in_array_literal_ic_kind(kind));
+        // DCHECK(is_js_array(*receiver));
+        rt::dcheck!(is_number(key.deref_object()));
         rt::object!(ic = StoreInArrayLiteralIC::construct(isolate, vector, vector_slot));
-        IC::update_state(
-            ic as *mut IC,
-            DirectHandle::<Object>::from_handle_js_any(receiver),
-            DirectHandle::<Object>::from_handle(key),
-        );
+        IC::update_state(ic as *mut IC, DirectHandle::from_handle_js_any(receiver), DirectHandle::from_handle(key));
         return_result_or_failure!(
+            isolate,
             StoreInArrayLiteralIC::store(
                 ic,
-                DirectHandle::<JSArray>::from_handle(cast::<Handle<JSAny>, Handle<JSArray>, JSArray, JSAny>(receiver)),
+                DirectHandle::from_handle(cast::<JSArray, JSAny, _, Handle<JSArray>>(receiver)),
                 key,
                 value
-            ),
-            isolate
+            )
         );
     }
 }
@@ -5901,6 +5861,8 @@ pub unsafe fn runtime_define_keyed_own_ic_miss(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_keyed_own_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5908,8 +5870,9 @@ pub unsafe fn runtime_define_keyed_own_ic_miss(
 #[inline(always)]
 pub unsafe fn runtime_define_keyed_own_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(5, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
     let slot = args.tagged_index_value_at(1);
     let maybe_vector = args.at::<HeapObject>(2);
     let receiver = args.at::<JSAny>(3);
@@ -5918,18 +5881,16 @@ pub unsafe fn runtime_define_keyed_own_ic_miss_impl(args: RuntimeArguments, isol
     let mut kind = FeedbackSlotKind::DefineKeyedOwn;
     let mut vector = Handle::<FeedbackVector>::new();
     if !is_undefined(maybe_vector.deref_heap_object()) {
-        vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
+        rt::dcheck!(is_feedback_vector_heap_object(maybe_vector.deref_heap_object()));
+        vector = cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector);
         kind = FeedbackVector::get_kind(vector.arrow().arrow(), vector_slot);
+        rt::dcheck!(is_define_keyed_own_ic_kind(kind));
     }
     // TODO(v8:12548): refactor define_keyed_own_ic as a subclass of KeyedStoreIC,
     // which can be called here.
     rt::object!(ic = KeyedStoreIC::construct(isolate, vector, vector_slot, kind));
-    IC::update_state(
-        ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(receiver),
-        DirectHandle::<Object>::from_handle(key),
-    );
-    return_result_or_failure!(KeyedStoreIC::store(ic, receiver, key, value), isolate);
+    IC::update_state(ic as *mut IC, DirectHandle::from_handle_js_any(receiver), DirectHandle::from_handle(key));
+    return_result_or_failure!(isolate, KeyedStoreIC::store(ic, receiver, key, value));
 }
 
 pub unsafe fn runtime_store_in_array_literal_ic_miss(
@@ -5937,6 +5898,8 @@ pub unsafe fn runtime_store_in_array_literal_ic_miss(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_in_array_literal_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -5947,30 +5910,31 @@ pub unsafe fn runtime_store_in_array_literal_ic_miss_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(5, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
     let slot = args.tagged_index_value_at(1);
     let maybe_vector = args.at::<HeapObject>(2);
-    let receiver = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(3));
+    let receiver = DirectHandle::from_handle(args.at::<JSAny>(3));
     let key = args.at::<Object>(4);
     let mut vector = Handle::<FeedbackVector>::new();
     if !is_undefined(maybe_vector.deref_heap_object()) {
-        vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
+        rt::dcheck!(is_feedback_vector_heap_object(maybe_vector.deref_heap_object()));
+        vector = cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector);
     }
+    // DCHECK(is_js_array(*receiver));
+    rt::dcheck!(is_number(key.deref_object()));
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     rt::object!(ic = StoreInArrayLiteralIC::construct(isolate, vector, vector_slot));
     return_result_or_failure!(
-        StoreInArrayLiteralIC::store(
-            ic,
-            cast::<DirectHandle<JSAny>, DirectHandle<JSArray>, JSArray, JSAny>(receiver),
-            key,
-            value
-        ),
-        isolate
+        isolate,
+        StoreInArrayLiteralIC::store(ic, cast::<JSArray, JSAny, _, _>(receiver), key, value)
     );
 }
 
 pub unsafe fn runtime_keyed_store_ic_slow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_keyed_store_ic_slow_impl(args, isolate).base.ptr()
 }
@@ -5978,13 +5942,14 @@ pub unsafe fn runtime_keyed_store_ic_slow(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_keyed_store_ic_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(3, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
-    let object = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
-    let key = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
+    let object = DirectHandle::from_handle(args.at::<JSAny>(1));
+    let key = DirectHandle::from_handle(args.at::<Object>(2));
     return_result_or_failure!(
-        Runtime::set_object_property(isolate, object, key, value, StoreOrigin::MaybeKeyed, nothing_should_throw()),
-        isolate
+        isolate,
+        Runtime::set_object_property(isolate, object, key, value, StoreOrigin::MaybeKeyed, nothing_should_throw())
     );
 }
 
@@ -5993,6 +5958,8 @@ pub unsafe fn runtime_define_keyed_own_ic_slow(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_keyed_own_ic_slow_impl(args, isolate).base.ptr()
 }
@@ -6000,13 +5967,14 @@ pub unsafe fn runtime_define_keyed_own_ic_slow(
 #[inline(always)]
 pub unsafe fn runtime_define_keyed_own_ic_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(3, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
-    let object = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
-    let key = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
+    let object = DirectHandle::from_handle(args.at::<JSAny>(1));
+    let key = DirectHandle::from_handle(args.at::<Object>(2));
     return_result_or_failure!(
-        Runtime::define_object_own_property(isolate, object, key, value, StoreOrigin::Named),
-        isolate
+        isolate,
+        Runtime::define_object_own_property(isolate, object, key, value, StoreOrigin::Named)
     );
 }
 
@@ -6015,6 +5983,8 @@ pub unsafe fn runtime_store_in_array_literal_ic_slow(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_in_array_literal_ic_slow_impl(args, isolate).base.ptr()
 }
@@ -6025,19 +5995,12 @@ pub unsafe fn runtime_store_in_array_literal_ic_slow_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(3, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
-    let array = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
+    let array = DirectHandle::from_handle(args.at::<Object>(1));
     let index = args.at::<Object>(2);
-    return_result_or_failure!(
-        store_own_element(
-            isolate,
-            cast::<DirectHandle<Object>, DirectHandle<JSArray>, JSArray, Object>(array),
-            index,
-            value
-        ),
-        isolate
-    );
+    return_result_or_failure!(isolate, store_own_element(isolate, cast::<JSArray, Object, _, _>(array), index, value));
 }
 
 pub unsafe fn runtime_elements_transition_and_store_ic_miss(
@@ -6045,6 +6008,8 @@ pub unsafe fn runtime_elements_transition_and_store_ic_miss(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_elements_transition_and_store_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -6055,39 +6020,37 @@ pub unsafe fn runtime_elements_transition_and_store_ic_miss_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(6, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let object = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
+    let object = DirectHandle::from_handle(args.at::<JSAny>(0));
     let key = args.at::<Object>(1);
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
-    let map = DirectHandle::<Map>::from_handle(args.at::<Map>(3));
+    let value = DirectHandle::from_handle(args.at::<Object>(2));
+    let map = DirectHandle::from_handle(args.at::<Map>(3));
     let slot = args.tagged_index_value_at(4);
-    let vector = DirectHandle::<FeedbackVector>::from_handle(args.at::<FeedbackVector>(5));
+    let vector = DirectHandle::from_handle(args.at::<FeedbackVector>(5));
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     let kind = FeedbackVector::get_kind(vector.arrow().arrow().arrow(), vector_slot);
     if is_js_object(object.deref_2().base) {
         JSObject::transition_elements_kind(
             isolate,
-            cast::<DirectHandle<JSAny>, DirectHandle<JSObject>, JSObject, JSAny>(object),
+            cast::<JSObject, JSAny, _, _>(object),
             Map::elements_kind(map.arrow().arrow().arrow()),
         );
     }
     if is_store_in_array_literal_ic_kind(kind) {
         return_result_or_failure!(
-            store_own_element(
-                isolate,
-                cast::<DirectHandle<JSAny>, DirectHandle<JSArray>, JSArray, JSAny>(object),
-                key,
-                value
-            ),
-            isolate
+            isolate,
+            store_own_element(isolate, cast::<JSArray, JSAny, _, _>(object), key, value)
         );
     } else {
+        // DCHECK(is_keyed_store_ic_kind(kind) || IsSetNamedICKind(kind) || is_define_keyed_own_ic_kind(kind));
         return_result_or_failure!(
+            isolate,
             (if is_define_keyed_own_ic_kind(kind) {
                 Runtime::define_object_own_property(
                     isolate,
                     object,
-                    DirectHandle::<Object>::from_handle(key),
+                    DirectHandle::from_handle(key),
                     value,
                     StoreOrigin::Named,
                 )
@@ -6095,13 +6058,12 @@ pub unsafe fn runtime_elements_transition_and_store_ic_miss_impl(
                 Runtime::set_object_property(
                     isolate,
                     object,
-                    DirectHandle::<Object>::from_handle(key),
+                    DirectHandle::from_handle(key),
                     value,
                     StoreOrigin::MaybeKeyed,
                     nothing_should_throw(),
                 )
-            }),
-            isolate
+            })
         );
     }
 }
@@ -6206,6 +6168,7 @@ pub unsafe fn get_clone_mode_for_map(
         }
         InternalIndex::inc(&raw mut begin);
     }
+    // DCHECK_IMPLIES(mode == FastCloneObjectMode::IdenticalMap, !map->is_prototype_map());
     mode
 }
 
@@ -6215,7 +6178,7 @@ pub unsafe fn can_cache_clone_target_map_transition(
     null_proto_literal: bool,
     isolate: *mut Isolate,
 ) -> bool {
-    if !V8_FLAGS.clone_object_sidestep_transitions.to_bool() || null_proto_literal {
+    if !V8_FLAGS.clone_object_sidestep_transitions.to_value() || null_proto_literal {
         return false;
     }
     // As of now any R/O source object should end up in the EmptyObject case, but
@@ -6223,6 +6186,7 @@ pub unsafe fn can_cache_clone_target_map_transition(
     // This is a performance dcheck. If it fails, the clone IC does not handle a
     // case it probably could.
     // TODO(olivf): Either remove that dcheck or move it to get_clone_mode_for_map.
+    // DCHECK(!HeapLayout::in_read_only_space(*source_map));
     if HeapLayout::in_read_only_space(source_map.deref().base)
         || Map::is_deprecated(source_map.arrow().arrow().arrow())
         || Map::is_prototype_map(source_map.arrow().arrow().arrow())
@@ -6233,10 +6197,10 @@ pub unsafe fn can_cache_clone_target_map_transition(
         return true;
     }
     check!(
-        !HeapLayout::in_read_only_space((*optional::<DirectHandle<Map>>::deref_mut(&raw mut target_map)).deref().base),
+        !HeapLayout::in_read_only_space((*optional::deref_mut(&raw mut target_map)).deref().base),
         c"!HeapLayout::InReadOnlySpace(**target_map)"
     );
-    !Map::is_deprecated((*optional::<DirectHandle<Map>>::deref_mut(&raw mut target_map)).arrow().arrow().arrow())
+    !Map::is_deprecated((*optional::deref_mut(&raw mut target_map)).arrow().arrow().arrow())
 }
 
 /// Check if an object with `source_map` can be cloned by `fast_clone_js_object`
@@ -6251,6 +6215,13 @@ pub unsafe fn can_fast_clone_object_to_object_literal(
     null_proto_literal: bool,
     isolate: *mut Isolate,
 ) -> bool {
+    // DCHECK(!target_map->is_deprecated());
+    // DCHECK(source_map->only_has_simple_properties());
+    // DCHECK(!source_map->is_inobject_slack_tracking_in_progress());
+    // DCHECK(!target_map->is_inobject_slack_tracking_in_progress());
+    // DCHECK_EQ(target_map->map(), source_map->map());
+    // DCHECK_EQ(target_map->get_constructor(), *isolate->object_function());
+    // DCHECK_IMPLIES(!null_proto_literal, target_map->prototype() == *isolate->object_function_prototype());
     // Ensure source and target have identical binary representation of properties
     // and elements as the IC relies on copying the raw bytes. This also excludes
     // cases with non-enumerable properties or accessors on the source object.
@@ -6276,6 +6247,10 @@ pub unsafe fn can_fast_clone_object_to_object_literal(
         // shrink or grow the already given object. We also exclude a different
         // start offset, since this doesn't allow us to change the object in-place
         // in a GC safe way.
+        // DCHECK_EQ(*override_map, isolate->object_function()->initial_map());
+        // DCHECK(override_map->instance_type() == JS_OBJECT_TYPE);
+        // DCHECK_EQ(override_map->number_of_own_descriptors(), 0);
+        // DCHECK(!override_map->is_inobject_slack_tracking_in_progress());
         if Map::instance_size(override_map.arrow().arrow().arrow())
             != Map::instance_size(target_map.arrow().arrow().arrow())
             || Map::get_in_object_properties_start_in_words(override_map.arrow().arrow().arrow())
@@ -6332,6 +6307,8 @@ pub unsafe fn can_fast_clone_object_to_object_literal(
         }
         let details = DescriptorArray::get_details(descriptors.arrow(), i);
         let target_details = DescriptorArray::get_details(target_descriptors.arrow(), i);
+        rt::dcheck!(matches!(details.kind(), PropertyKind::Data));
+        rt::dcheck!(matches!(target_details.kind(), PropertyKind::Data));
         let type_ = DescriptorArray::get_field_type(descriptors.arrow(), i);
         let target_type = DescriptorArray::get_field_type(target_descriptors.arrow(), i);
         // This DCHECK rests on the fact that we only clear field types when there
@@ -6340,6 +6317,8 @@ pub unsafe fn can_fast_clone_object_to_object_literal(
         // will re-initialize the source maps field type. This is guaranteed to also
         // update the target map through the sidestep transition, unless the target
         // map is deprecated.
+        rt::dcheck!(!is_none(type_));
+        rt::dcheck!(!is_none(target_type));
         // Field updates don't generalize across prototype transitions, because the
         // transitions happen on root maps (i.e., before any field is added). In
         // other words we cannot rely on changes in the source map propagating to
@@ -6351,7 +6330,7 @@ pub unsafe fn can_fast_clone_object_to_object_literal(
         if !prototype_transition_is_shortcutted
             && can_cache_clone_target_map_transition(
                 source_map,
-                optional::<DirectHandle<Map>>::from_v_ref(target_map),
+                optional::from_value_ref(target_map),
                 null_proto_literal,
                 isolate,
             )
@@ -6386,37 +6365,35 @@ pub unsafe fn clone_object_slow_path(
     flags: i32,
 ) -> MaybeDirectHandle<JSObject> {
     let new_object: DirectHandle<JSObject> = if (flags & ObjectLiteral::HAS_NULL_PROTOTYPE as i32) != 0 {
-        DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(Isolate::factory(isolate)))
+        DirectHandle::from_handle(Factory::new_js_object_with_null_proto(Isolate::factory(isolate)))
     } else if is_js_object(source.deref_object())
         && Map::only_has_simple_properties(
-            HeapObject::map(cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(source.deref_object()).arrow()
-                as *const HeapObject)
+            HeapObject::map(
+                cast::<JSObject, Object, _, Tagged<JSObject>>(source.deref_object()).arrow() as *const HeapObject
+            )
             .arrow(),
         )
     {
-        let source_map =
-            HeapObject::map(cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(source.deref_object()).arrow()
-                as *const HeapObject);
+        let source_map = HeapObject::map(
+            cast::<JSObject, Object, _, Tagged<JSObject>>(source.deref_object()).arrow() as *const HeapObject
+        );
         // TODO(olivf, chrome:1204540) It might be interesting to pick a map with
         // more properties, depending how many properties are added by the
         // surrounding literal.
         let properties = Map::get_in_object_properties(source_map.arrow())
             .wrapping_sub(Map::unused_in_object_properties(source_map.arrow()));
-        let map = DirectHandle::<Map>::from_handle(Factory::object_literal_map_from_cache(
+        let map = DirectHandle::from_handle(Factory::object_literal_map_from_cache(
             Isolate::factory(isolate),
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+            DirectHandle::from_handle(Isolate::native_context(isolate)),
             properties,
         ));
-        DirectHandle::<JSObject>::from_handle(Factory::new_fast_or_slow_js_object_from_map(
-            Isolate::factory(isolate),
-            map,
-        ))
+        DirectHandle::from_handle(Factory::new_fast_or_slow_js_object_from_map(Isolate::factory(isolate), map))
     } else {
-        let constructor = DirectHandle::<JSFunction>::with_object(
+        let constructor = DirectHandle::with_object(
             Context::object_function(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
-        DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        DirectHandle::from_handle(Factory::new_js_object(
             Isolate::factory(isolate),
             constructor,
             AllocationType::Young,
@@ -6429,10 +6406,10 @@ pub unsafe fn clone_object_slow_path(
     maybe_return!(
         JSReceiver::set_or_copy_data_properties(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(new_object),
+            DirectHandle::from_direct_handle_js_object(new_object),
             source,
             PropertiesEnumerationMode::PropertyAdditionOrder,
-            Vector::<DirectHandle<Object>>::new(),
+            Vector::new(),
             false
         ),
         MaybeDirectHandle::<JSObject>::new()
@@ -6441,6 +6418,8 @@ pub unsafe fn clone_object_slow_path(
 }
 
 pub unsafe fn runtime_clone_object_ic_slow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_clone_object_ic_slow_impl(args, isolate).base.ptr()
 }
@@ -6448,9 +6427,10 @@ pub unsafe fn runtime_clone_object_ic_slow(args_length: i32, args_object: *mut u
 #[inline(always)]
 pub unsafe fn runtime_clone_object_ic_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let source = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    // DCHECK_EQ(2, args.length());
+    let source = DirectHandle::from_handle(args.at::<Object>(0));
     let flags = args.smi_value_at(1);
-    return_result_or_failure_3!(clone_object_slow_path(isolate, source, flags), isolate);
+    return_result_or_failure!(isolate, clone_object_slow_path(isolate, source, flags), JSObject);
 }
 
 pub unsafe fn get_clone_target_map_clone_object(
@@ -6458,7 +6438,7 @@ pub unsafe fn get_clone_target_map_clone_object(
     source_map: DirectHandle<Map>,
     override_map: DirectHandle<Map>,
 ) -> TaggedObject {
-    if !V8_FLAGS.clone_object_sidestep_transitions.to_bool() {
+    if !V8_FLAGS.clone_object_sidestep_transitions.to_value() {
         return TaggedObject::from_tagged_impl(SideStepTransition::EMPTY.base);
     }
     // Ensure we can follow the sidestep transition NativeContext-wise.
@@ -6472,7 +6452,7 @@ pub unsafe fn get_clone_target_map_clone_object(
             TransitionsAccessor::get_side_step_transition(&raw mut transitions, SideStepTransitionKind::CloneObject);
         if result.base.is_heap_object_strong() {
             // Exclude deprecated maps.
-            let map = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(result.base.get_heap_object_strong());
+            let map = cast::<Map, HeapObject, _, Tagged<Map>>(result.base.get_heap_object_strong());
             let is_valid = !Map::is_deprecated(map.arrow());
             // In the case of object assign we need to check the prototype validity
             // cell on the override map. If the override map changed we cannot assume
@@ -6499,7 +6479,7 @@ pub unsafe fn get_clone_target_map_object_assign(
     source_map: DirectHandle<Map>,
     override_map: DirectHandle<Map>,
 ) -> TaggedObject {
-    if !V8_FLAGS.clone_object_sidestep_transitions.to_bool() {
+    if !V8_FLAGS.clone_object_sidestep_transitions.to_value() {
         return TaggedObject::from_tagged_impl(SideStepTransition::EMPTY.base);
     }
     // Ensure we can follow the sidestep transition NativeContext-wise.
@@ -6513,19 +6493,20 @@ pub unsafe fn get_clone_target_map_object_assign(
             TransitionsAccessor::get_side_step_transition(&raw mut transitions, SideStepTransitionKind::ObjectAssign);
         if result.base.is_heap_object_strong() {
             // Exclude deprecated maps.
-            let map = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(result.base.get_heap_object_strong());
+            let map = cast::<Map, HeapObject, _, Tagged<Map>>(result.base.get_heap_object_strong());
             let mut is_valid = !Map::is_deprecated(map.arrow());
             // In the case of object assign we need to check the prototype validity
             // cell on the override map. If the override map changed we cannot assume
             // that it is correct to set all properties without any getter/setter in
             // the prototype chain interfering.
             if is_valid {
+                // DCHECK_EQ(*override_map, isolate->object_function()->initial_map());
                 let validity_cell = TransitionsAccessor::get_side_step_transition(
                     &raw mut transitions,
                     SideStepTransitionKind::ObjectAssignValidityCell,
                 );
                 is_valid = validity_cell.base.is_heap_object_strong()
-                    && Cell::maybe_value(cast::<TaggedObject, Tagged<Cell>, Cell, Object>(validity_cell).arrow())
+                    && Cell::maybe_value(cast::<Cell, Object, _, Tagged<Cell>>(validity_cell).arrow())
                         .base
                         .ne(Map::PROTOTYPE_CHAIN_INVALID.base);
             }
@@ -6551,11 +6532,15 @@ pub unsafe fn set_clone_target_map_clone_object(
     new_target_map: DirectHandle<Map>,
     override_map: DirectHandle<Map>,
 ) {
-    if !V8_FLAGS.clone_object_sidestep_transitions.to_bool() {
+    if !V8_FLAGS.clone_object_sidestep_transitions.to_value() {
         return;
     }
+    // DCHECK(can_cache_clone_target_map_transition(source_map, new_target_map, false, isolate));
+    // DCHECK_EQ(get_clone_target_map<kind>(isolate, source_map, override_map), SideStepTransition::Empty);
+    // DCHECK(!new_target_map->is_deprecated());
     // Adding this transition also ensures that when the source map field
     // generalizes, we also generalize the target map.
+    // DCHECK(is_smi_or_object_elements_kind(new_target_map->elements_kind()));
     TransitionsAccessor::ensure_has_side_step_transitions(isolate, source_map);
     let mut transitions = TransitionsAccessor::new(isolate, source_map.deref(), false);
     TransitionsAccessor::set_side_step_transition(
@@ -6563,6 +6548,7 @@ pub unsafe fn set_clone_target_map_clone_object(
         SideStepTransitionKind::CloneObject,
         TaggedObject::from_tagged_impl(new_target_map.deref().base.base),
     );
+    // DCHECK_EQ(get_clone_target_map<kind>(isolate, source_map, override_map), *new_target_map);
 }
 
 pub unsafe fn set_clone_target_map_object_assign(
@@ -6571,21 +6557,21 @@ pub unsafe fn set_clone_target_map_object_assign(
     new_target_map: DirectHandle<Map>,
     override_map: DirectHandle<Map>,
 ) {
-    if !V8_FLAGS.clone_object_sidestep_transitions.to_bool() {
+    if !V8_FLAGS.clone_object_sidestep_transitions.to_value() {
         return;
     }
+    // DCHECK(can_cache_clone_target_map_transition(source_map, new_target_map, false, isolate));
+    // DCHECK_EQ(get_clone_target_map<kind>(isolate, source_map, override_map), SideStepTransition::Empty);
+    // DCHECK(!new_target_map->is_deprecated());
     // Adding this transition also ensures that when the source map field
     // generalizes, we also generalize the target map.
+    // DCHECK(is_smi_or_object_elements_kind(new_target_map->elements_kind()));
     // Since we only clone into empty object literals we only need one validity
     // cell on that prototype chain.
-    let validity_cell =
-        DirectHandle::<Cell>::from_handle(cast::<Handle<Union<Smi, Cell>>, Handle<Cell>, Cell, Union<Smi, Cell>>(
-            Map::get_or_create_prototype_chain_validity_cell(
-                override_map,
-                isolate,
-                std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-            ),
-        ));
+    // DCHECK_EQ(*override_map, isolate->object_function()->initial_map());
+    let validity_cell = DirectHandle::from_handle(cast::<Cell, Union<Smi, Cell>, _, Handle<Cell>>(
+        Map::get_or_create_prototype_chain_validity_cell(override_map, isolate, ptr::null_mut()),
+    ));
     TransitionsAccessor::ensure_has_side_step_transitions(isolate, source_map);
     let mut transitions = TransitionsAccessor::new(isolate, source_map.deref(), false);
     TransitionsAccessor::set_side_step_transition(
@@ -6598,6 +6584,7 @@ pub unsafe fn set_clone_target_map_object_assign(
         SideStepTransitionKind::ObjectAssignValidityCell,
         TaggedObject::from_tagged_impl(validity_cell.deref().base.base),
     );
+    // DCHECK_EQ(get_clone_target_map<kind>(isolate, source_map, override_map), *new_target_map);
 }
 
 pub unsafe fn set_clone_target_map_unsupported<const KIND: u32>(
@@ -6605,9 +6592,11 @@ pub unsafe fn set_clone_target_map_unsupported<const KIND: u32>(
     source_map: DirectHandle<Map>,
     override_map: DirectHandle<Map>,
 ) {
-    if !V8_FLAGS.clone_object_sidestep_transitions.to_bool() {
+    if !V8_FLAGS.clone_object_sidestep_transitions.to_value() {
         return;
     }
+    // DCHECK_EQ(get_clone_target_map<kind>(isolate, source_map, override_map), SideStepTransition::Empty);
+    // DCHECK(can_cache_clone_target_map_transition(source_map, {}, false, isolate));
     // Adding this transition also ensures that when the source map field
     // generalizes, we also generalize the target map.
     TransitionsAccessor::ensure_has_side_step_transitions(isolate, source_map);
@@ -6616,9 +6605,12 @@ pub unsafe fn set_clone_target_map_unsupported<const KIND: u32>(
         SideStepTransitionKind::from_raw(KIND),
         TaggedObject::from_tagged_impl(SideStepTransition::UNREACHABLE.base),
     );
+    // DCHECK_EQ(get_clone_target_map<kind>(isolate, source_map, override_map), SideStepTransition::UNREACHABLE);
 }
 
 pub unsafe fn runtime_clone_object_ic_miss(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_clone_object_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -6626,7 +6618,8 @@ pub unsafe fn runtime_clone_object_ic_miss(args_length: i32, args_object: *mut u
 #[inline(always)]
 pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let source = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    // DCHECK_EQ(4, args.length());
+    let source = DirectHandle::from_handle(args.at::<Object>(0));
     let flags = args.smi_value_at(1);
     if !migrate_deprecated(isolate, source) {
         let maybe_vector = args.at::<HeapObject>(3);
@@ -6637,7 +6630,7 @@ pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isol
             OptionalFeedbackNexus::emplace_isolate_ptr_ref(
                 &raw mut nexus,
                 &raw mut isolate,
-                &mut cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector),
+                &mut cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector),
                 &raw mut slot,
             );
         }
@@ -6646,12 +6639,9 @@ pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isol
                 || !FeedbackNexus::is_megamorphic(OptionalFeedbackNexus::arrow_mut_feedback_nexus(&raw mut nexus)))
         {
             let null_proto_literal = (flags & ObjectLiteral::HAS_NULL_PROTOTYPE as i32) != 0;
-            let source_map = Handle::<Map>::with_object(
+            let source_map = Handle::with_object(
                 HeapObject::map(
-                    cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>(source)
-                        .arrow()
-                        .arrow_heap_object()
-                        .arrow(),
+                    cast::<HeapObject, Object, _, DirectHandle<HeapObject>>(source).arrow().arrow_heap_object().arrow(),
                 ),
                 isolate,
             );
@@ -6666,7 +6656,7 @@ pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isol
                         }
                         FeedbackNexus::configure_clone_object(
                             OptionalFeedbackNexus::arrow_mut_feedback_nexus(nexus),
-                            DirectHandle::<Map>::from_handle(source_map),
+                            DirectHandle::from_handle(source_map),
                             &MaybeObjectHandle::with_object(target_map),
                         );
                     }
@@ -6675,42 +6665,40 @@ pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isol
                 if !null_proto_literal {
                     let maybe_target = get_clone_target_map_clone_object(
                         isolate,
-                        DirectHandle::<Map>::from_handle(source_map),
-                        DirectHandle::<Map>::new(),
+                        DirectHandle::from_handle(source_map),
+                        DirectHandle::new(),
                     );
                     if maybe_target.base.eq(SideStepTransition::UNREACHABLE.base) {
                         unsupported = true;
                     } else if maybe_target.base.ne(SideStepTransition::EMPTY.base) {
-                        let target = handle::<Tagged<Map>, Map>(
-                            cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
-                                maybe_target.base.get_heap_object_strong(),
-                            ),
+                        let target = handle::<Map, Tagged<Map>>(
+                            cast::<Map, HeapObject, _, Tagged<Map>>(maybe_target.base.get_heap_object_strong()),
                             isolate,
                         );
-                        update_nexus(Handle::<Object>::from_handle::<Map>(target));
+                        update_nexus(Handle::<Object>::from_handle(target));
                         return TaggedObject::from_tagged_impl(target.deref().base.base);
                     }
                 }
                 let clone_mode: FastCloneObjectMode = if unsupported {
                     FastCloneObjectMode::NotSupported
                 } else {
-                    get_clone_mode_for_map(DirectHandle::<Map>::from_handle(source_map), null_proto_literal, isolate)
+                    get_clone_mode_for_map(DirectHandle::from_handle(source_map), null_proto_literal, isolate)
                 };
                 let update_state = {
                     let isolate = &raw const isolate;
                     move |target_map: Handle<Map>| {
-                        update_nexus(Handle::<Object>::from_handle::<Map>(target_map));
+                        update_nexus(Handle::<Object>::from_handle(target_map));
                         if can_cache_clone_target_map_transition(
-                            DirectHandle::<Map>::from_handle(source_map),
-                            optional::<DirectHandle<Map>>::from_v_3::<Handle<Map>, Map>(target_map),
+                            DirectHandle::from_handle(source_map),
+                            optional::from_value_3::<_, Map>(target_map),
                             null_proto_literal,
                             *isolate,
                         ) {
                             set_clone_target_map_clone_object(
                                 *isolate,
-                                DirectHandle::<Map>::from_handle(source_map),
-                                DirectHandle::<Map>::from_handle(target_map),
-                                DirectHandle::<Map>::new(),
+                                DirectHandle::from_handle(source_map),
+                                DirectHandle::from_handle(target_map),
+                                DirectHandle::new(),
                             );
                         }
                     }
@@ -6722,30 +6710,30 @@ pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isol
                         return TaggedObject::from_tagged_impl(source_map.deref().base.base);
                     }
                     FastCloneObjectMode::EmptyObject => {
-                        update_nexus(Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
-                            Smi::zero(),
-                            isolate,
-                        )));
+                        update_nexus(Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::zero(), isolate)));
                         let mut result = DirectHandle::<JSObject>::new();
                         let isolate_2 = isolate;
                         if !clone_object_slow_path(isolate, source, flags).to(&raw mut result) {
+                            rt::dcheck!(Isolate::has_exception(isolate_2));
                             return TaggedObject::from_tagged_impl(
                                 ReadOnlyRoots::from_isolate(isolate_2).exception().base.base.base,
                             );
                         }
+                        rt::dcheck!(!Isolate::has_exception(isolate_2));
                         return TaggedObject::from_tagged_impl(result.deref().base.base);
                     }
                     FastCloneObjectMode::DifferentMap => {
                         let mut res = DirectHandle::<Object>::new();
                         let isolate_2 = isolate;
                         if !clone_object_slow_path(isolate, source, flags).to_object(&raw mut res) {
+                            // DCHECK((isolate)->has_exception());
                             return TaggedObject::from_tagged_impl(
                                 ReadOnlyRoots::from_isolate(isolate_2).exception().base.base.base,
                             );
                         }
-                        let result_map = Handle::<Map>::with_object(
+                        let result_map = Handle::with_object(
                             HeapObject::map(
-                                cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>(res)
+                                cast::<HeapObject, Object, _, DirectHandle<HeapObject>>(res)
                                     .arrow()
                                     .arrow_heap_object()
                                     .arrow(),
@@ -6756,24 +6744,27 @@ pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isol
                             return res.deref_object();
                         }
                         if can_fast_clone_object_to_object_literal(
-                            DirectHandle::<Map>::from_handle(source_map),
-                            DirectHandle::<Map>::from_handle(result_map),
-                            DirectHandle::<Map>::new(),
+                            DirectHandle::from_handle(source_map),
+                            DirectHandle::from_handle(result_map),
+                            DirectHandle::new(),
                             null_proto_literal,
                             isolate,
                         ) {
+                            // DCHECK(result_map->only_has_simple_properties());
+                            // DCHECK_EQ(source_map->get_in_object_properties() - source_map->unused_in_object_properties(),
+                            //     result_map->get_in_object_properties() - result_map->unused_in_object_properties());
                             update_state(result_map);
                         } else {
                             if can_cache_clone_target_map_transition(
-                                DirectHandle::<Map>::from_handle(source_map),
-                                optional::<DirectHandle<Map>>::new(),
+                                DirectHandle::from_handle(source_map),
+                                optional::new(),
                                 null_proto_literal,
                                 isolate,
                             ) {
                                 set_clone_target_map_unsupported::<{ SideStepTransitionKind::CloneObject as u32 }>(
                                     isolate,
-                                    DirectHandle::<Map>::from_handle(source_map),
-                                    DirectHandle::<Map>::new(),
+                                    DirectHandle::from_handle(source_map),
+                                    DirectHandle::new(),
                                 );
                             }
                             if OptionalFeedbackNexus::to_bool_3(&raw const nexus) {
@@ -6789,6 +6780,7 @@ pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isol
                         unreachable!();
                     }
                 }
+                rt::dcheck!(matches!(clone_mode, FastCloneObjectMode::NotSupported));
                 if OptionalFeedbackNexus::to_bool_3(&raw const nexus) {
                     FeedbackNexus::configure_megamorphic(OptionalFeedbackNexus::arrow_mut_feedback_nexus(
                         &raw mut nexus,
@@ -6800,8 +6792,10 @@ pub unsafe fn runtime_clone_object_ic_miss_impl(args: RuntimeArguments, mut isol
     let mut result = DirectHandle::<JSObject>::new();
     let isolate_2 = isolate;
     if !clone_object_slow_path(isolate, source, flags).to(&raw mut result) {
+        // DCHECK(__isolate__->has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_2).exception().base.base.base);
     }
+    // DCHECK(!__isolate__->has_exception());
     return TaggedObject::from_tagged_impl(result.deref().base.base);
 }
 
@@ -6810,17 +6804,19 @@ pub unsafe fn runtime_store_callback_property(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_callback_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_store_callback_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    let receiver = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
-    let holder = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
-    let info = DirectHandle::<AccessorInfo>::from_handle(args.at::<AccessorInfo>(2));
-    let name = DirectHandle::<Name>::from_handle(args.at::<Name>(3));
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(4));
+    let receiver = DirectHandle::from_handle(args.at::<JSObject>(0));
+    let holder = DirectHandle::from_handle(args.at::<JSObject>(1));
+    let info = DirectHandle::from_handle(args.at::<AccessorInfo>(2));
+    let name = DirectHandle::from_handle(args.at::<Name>(3));
+    let value = DirectHandle::from_handle(args.at::<Object>(4));
     let _scope = rt::scoped(HandleScope::new(isolate));
     let should_throw = nothing_should_throw();
     rt::object!(
@@ -6831,21 +6827,13 @@ pub unsafe fn runtime_store_callback_property_impl(args: RuntimeArguments, isola
     if !result && matches!(get_should_throw(isolate, should_throw), ShouldThrow::ThrowOnError) {
         // Throw type_error if necessary in case the callback failed
         // to set the property.
-        return Isolate::throw(
+        throw_new_error_return_failure!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args::<DirectHandle<Name>, DirectHandle<JSObject>, Name, JSObject>(
-                    Isolate::factory(isolate),
-                    MessageTemplate::StrictCannotSetProperty,
-                    name,
-                    receiver,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_type_error_with_2_args_js_object_direct_handle(
+                MessageTemplate::StrictCannotSetProperty,
+                name,
+                receiver
+            )
         );
     }
     value.deref_object()
@@ -6890,7 +6878,7 @@ pub unsafe fn maybe_can_clone_object_for_object_assign(
             ),
             isolate,
         );
-        rt::local!(PropertyKey, key = PropertyKey::construct_handle_2::<Object>(isolate, next_key));
+        rt::local!(PropertyKey, key = PropertyKey::construct::<Object>(isolate, next_key));
         rt::local!(
             it = LookupIterator::construct_with_key(
                 isolate,
@@ -6935,6 +6923,8 @@ pub unsafe fn runtime_object_assign_try_fastcase(
     // * A map to be used with fast_clone_js_object
     // * Undefined if fast cloning is not possible
     // * True if assignment must be skipped (i.e., the runtime already did it)
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_assign_try_fastcase_impl(args, isolate).base.ptr()
 }
@@ -6942,51 +6932,56 @@ pub unsafe fn runtime_object_assign_try_fastcase(
 #[inline(always)]
 pub unsafe fn runtime_object_assign_try_fastcase_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let source = cast::<Handle<Object>, Handle<JSReceiver>, JSReceiver, Object>(args.at::<Object>(0));
-    let target = cast::<Handle<Object>, Handle<JSReceiver>, JSReceiver, Object>(args.at::<Object>(1));
-    let source_map = handle::<Tagged<Map>, Map>(HeapObject::map(source.arrow().arrow() as *const HeapObject), isolate);
-    let target_map = handle::<Tagged<Map>, Map>(HeapObject::map(target.arrow().arrow() as *const HeapObject), isolate);
+    // DCHECK_EQ(2, args.length());
+    let source = cast::<JSReceiver, Object, _, Handle<JSReceiver>>(args.at::<Object>(0));
+    let target = cast::<JSReceiver, Object, _, Handle<JSReceiver>>(args.at::<Object>(1));
+    // DCHECK(is_js_object(*source));
+    // DCHECK(is_js_object(*target));
+    let source_map = handle::<Map, Tagged<Map>>(HeapObject::map(source.arrow().arrow() as *const HeapObject), isolate);
+    let target_map = handle::<Map, Tagged<Map>>(HeapObject::map(target.arrow().arrow() as *const HeapObject), isolate);
+    // DCHECK_EQ(target_map->number_of_own_descriptors(), 0);
+    // DCHECK(!source_map->is_dictionary_map());
+    // DCHECK(!target_map->is_dictionary_map());
+    // DCHECK(!source_map->is_deprecated());
+    // DCHECK(!target_map->is_deprecated());
+    // DCHECK(target_map->is_extensible());
+    // DCHECK(!IsUndefined(*source) && !IsNull(*source));
+    // DCHECK(source_map->belongs_to_same_native_context_as(isolate->context()));
     let roots = ReadOnlyRoots::from_isolate(isolate);
     let maybe_clone_target = get_clone_target_map_object_assign(
         isolate,
-        DirectHandle::<Map>::from_handle(source_map),
-        DirectHandle::<Map>::from_handle(target_map),
+        DirectHandle::from_handle(source_map),
+        DirectHandle::from_handle(target_map),
     );
     if maybe_clone_target.base.eq(SideStepTransition::UNREACHABLE.base) {
         return TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base);
     } else if maybe_clone_target.base.ne(SideStepTransition::EMPTY.base) {
         return TaggedObject::from_tagged_impl(
-            cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(maybe_clone_target.base.get_heap_object_strong())
-                .base
-                .base,
+            cast::<Map, HeapObject, _, Tagged<Map>>(maybe_clone_target.base.get_heap_object_strong()).base.base,
         );
     }
     let update_cache = move |clone_target_map: Handle<Map>| {
         if can_cache_clone_target_map_transition(
-            DirectHandle::<Map>::from_handle(source_map),
-            optional::<DirectHandle<Map>>::from_v_3::<Handle<Map>, Map>(clone_target_map),
+            DirectHandle::from_handle(source_map),
+            optional::from_value_3::<_, Map>(clone_target_map),
             false,
             isolate,
         ) {
             set_clone_target_map_object_assign(
                 isolate,
-                DirectHandle::<Map>::from_handle(source_map),
-                DirectHandle::<Map>::from_handle(clone_target_map),
-                DirectHandle::<Map>::from_handle(target_map),
+                DirectHandle::from_handle(source_map),
+                DirectHandle::from_handle(clone_target_map),
+                DirectHandle::from_handle(target_map),
             );
         }
     };
     let update_cache_not_clonable = move || {
-        if can_cache_clone_target_map_transition(
-            DirectHandle::<Map>::from_handle(source_map),
-            optional::<DirectHandle<Map>>::new(),
-            false,
-            isolate,
-        ) {
+        if can_cache_clone_target_map_transition(DirectHandle::from_handle(source_map), optional::new(), false, isolate)
+        {
             set_clone_target_map_unsupported::<{ SideStepTransitionKind::ObjectAssign as u32 }>(
                 isolate,
-                DirectHandle::<Map>::from_handle(source_map),
-                DirectHandle::<Map>::from_handle(target_map),
+                DirectHandle::from_handle(source_map),
+                DirectHandle::from_handle(target_map),
             );
         }
     };
@@ -6998,9 +6993,9 @@ pub unsafe fn runtime_object_assign_try_fastcase_impl(args: RuntimeArguments, is
         return TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base);
     }
     if maybe_can_clone_object_for_object_assign(
-        DirectHandle::<JSReceiver>::from_handle(source),
-        DirectHandle::<Map>::from_handle(source_map),
-        DirectHandle::<JSReceiver>::from_handle(target),
+        DirectHandle::from_handle(source),
+        DirectHandle::from_handle(source_map),
+        DirectHandle::from_handle(target),
         isolate,
     ) {
         check!(
@@ -7009,21 +7004,22 @@ pub unsafe fn runtime_object_assign_try_fastcase_impl(args: RuntimeArguments, is
         );
         JSReceiver::set_or_copy_data_properties(
             isolate,
-            DirectHandle::<JSReceiver>::from_handle(target),
-            DirectHandle::<Object>::from_handle_js_receiver(source),
+            DirectHandle::from_handle(target),
+            DirectHandle::from_handle_js_receiver(source),
             PropertiesEnumerationMode::EnumerationOrder,
-            Vector::<DirectHandle<Object>>::new(),
+            Vector::new(),
             true,
         );
+        // DCHECK(res.from_just());
         let clone_target_map =
-            handle::<Tagged<Map>, Map>(HeapObject::map(target.arrow().arrow() as *const HeapObject), isolate);
+            handle::<Map, Tagged<Map>>(HeapObject::map(target.arrow().arrow() as *const HeapObject), isolate);
         if Map::is_inobject_slack_tracking_in_progress(clone_target_map.arrow().arrow()) {
             return TaggedObject::from_tagged_impl(roots.true_value().base.base.base);
         }
         if can_fast_clone_object_to_object_literal(
-            DirectHandle::<Map>::from_handle(source_map),
-            DirectHandle::<Map>::from_handle(clone_target_map),
-            DirectHandle::<Map>::from_handle(target_map),
+            DirectHandle::from_handle(source_map),
+            DirectHandle::from_handle(clone_target_map),
+            DirectHandle::from_handle(target_map),
             false,
             isolate,
         ) {
@@ -7052,6 +7048,8 @@ pub unsafe fn runtime_load_property_past_interceptor(
 ) -> usize {
     // Loads a property with an interceptor performing post interceptor
     // lookup if interceptor failed.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_property_past_interceptor_impl(args, isolate).base.ptr()
 }
@@ -7062,10 +7060,11 @@ pub unsafe fn runtime_load_property_past_interceptor_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let name = DirectHandle::<Name>::from_handle(args.at::<Name>(0));
-    let receiver = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
-    let holder = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(2));
-    let interceptor = DirectHandle::<InterceptorInfo>::from_handle(args.at::<InterceptorInfo>(3));
+    // DCHECK_EQ(6, args.length());
+    let name = DirectHandle::from_handle(args.at::<Name>(0));
+    let receiver = DirectHandle::from_handle(args.at::<JSAny>(1));
+    let holder = DirectHandle::from_handle(args.at::<JSObject>(2));
+    let interceptor = DirectHandle::from_handle(args.at::<InterceptorInfo>(3));
     // If the interceptor hasn't handled the store request then
     //  - for non-masking interceptor the lookup is over,
     //  - for masking interceptor the store lookup needs to be proceed past the
@@ -7082,19 +7081,23 @@ pub unsafe fn runtime_load_property_past_interceptor_impl(
         );
         // Skip any lookup work until we hit the interceptor.
         while !matches!(LookupIterator::state(it), LookupIteratorState::INTERCEPTOR) {
+            rt::dcheck!(
+                !matches!(LookupIterator::state(it), LookupIteratorState::ACCESS_CHECK)
+                    || LookupIterator::has_access(it)
+            );
             check!(LookupIterator::is_found(it), c"it.IsFound()");
             LookupIterator::next(it);
         }
         // Skip past the interceptor.
         LookupIterator::next(it);
         let mut result = DirectHandle::<Object>::new();
-        assign_return_failure_on_exception_2!(&raw mut result, Object::get_property(it, false), isolate);
+        assign_return_failure_on_exception_2!(isolate, &raw mut result, Object::get_property(it, false));
         if LookupIterator::is_found(it) {
             return result.deref_object();
         }
     }
     let slot = args.tagged_index_value_at(4);
-    let vector = DirectHandle::<FeedbackVector>::from_handle(args.at::<FeedbackVector>(5));
+    let vector = DirectHandle::from_handle(args.at::<FeedbackVector>(5));
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     let slot_kind = FeedbackVector::get_kind(vector.arrow().arrow().arrow(), vector_slot);
     // It could actually be any kind of load IC slot here but the predicate
@@ -7103,20 +7106,9 @@ pub unsafe fn runtime_load_property_past_interceptor_impl(
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     // Throw a reference error.
-    return Isolate::throw(
+    throw_new_error_return_failure!(
         isolate,
-        TaggedObject::from_tagged_impl(
-            Factory::new_reference_error_with_args::<DirectHandle<Name>, Name>(
-                Isolate::factory(isolate),
-                MessageTemplate::NotDefined,
-                name,
-            )
-            .deref()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
+        new_reference_error_with_args_name_direct_handle(MessageTemplate::NotDefined, name)
     );
 }
 
@@ -7125,6 +7117,8 @@ pub unsafe fn runtime_store_property_past_interceptor(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_property_past_interceptor_impl(args, isolate).base.ptr()
 }
@@ -7135,11 +7129,12 @@ pub unsafe fn runtime_store_property_past_interceptor_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     // Runtime functions don't follow the IC's calling convention.
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
-    let receiver = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
-    let name = DirectHandle::<Name>::from_handle(args.at::<Name>(2));
-    let interceptor = DirectHandle::<InterceptorInfo>::from_handle(args.at::<InterceptorInfo>(3));
+    let value = DirectHandle::from_handle(args.at::<Object>(0));
+    let receiver = DirectHandle::from_handle(args.at::<JSObject>(1));
+    let name = DirectHandle::from_handle(args.at::<Name>(2));
+    let interceptor = DirectHandle::from_handle(args.at::<InterceptorInfo>(3));
     let holder = receiver;
     let non_masking = InterceptorInfo::non_masking(interceptor.arrow().arrow().arrow());
     // If the interceptor hasn't handled the store request then
@@ -7164,10 +7159,12 @@ pub unsafe fn runtime_store_property_past_interceptor_impl(
     // Skip past any access check on the receiver - they were already done
     // by the IC dispatcher.
     while matches!(LookupIterator::state(it), LookupIteratorState::ACCESS_CHECK) {
+        rt::dcheck!(LookupIterator::has_access(it));
         LookupIterator::next(it);
     }
     if !non_masking {
         // Skip past the interceptor on the interceptor_holder.
+        rt::dcheck!(matches!(LookupIterator::state(it), LookupIteratorState::INTERCEPTOR));
         LookupIterator::next(it);
     }
     maybe_return!(
@@ -7182,6 +7179,8 @@ pub unsafe fn runtime_load_element_with_interceptor(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_element_with_interceptor_impl(args, isolate).base.ptr()
 }
@@ -7193,14 +7192,13 @@ pub unsafe fn runtime_load_element_with_interceptor_impl(
 ) -> TaggedObject {
     // TODO(verwaest): This should probably get the holder and receiver as input.
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
+    let holder = DirectHandle::from_handle(args.at::<JSObject>(0));
     // This function is called only for receiver-is-holder case.
     let receiver = holder;
+    rt::dcheck!(args.smi_value_at(1) >= 0);
     let index = args.smi_value_at(1) as u32;
-    let interceptor = DirectHandle::<InterceptorInfo>::with_object(
-        JSObject::get_indexed_interceptor(holder.arrow().arrow().arrow()),
-        isolate,
-    );
+    let interceptor =
+        DirectHandle::with_object(JSObject::get_indexed_interceptor(holder.arrow().arrow().arrow()), isolate);
     rt::object!(arguments = PropertyCallbackArguments::construct(isolate, holder.deref()));
     let mut result = DirectHandle::<Object>::from_direct_handle_js_any(PropertyCallbackArguments::call_indexed_getter(
         arguments,
@@ -7220,13 +7218,16 @@ pub unsafe fn runtime_load_element_with_interceptor_impl(
                 LookupIteratorConfiguration::DEFAULT
             )
         );
+        rt::dcheck!(matches!(LookupIterator::state(it), LookupIteratorState::INTERCEPTOR));
         LookupIterator::next(it);
-        assign_return_failure_on_exception_2!(&raw mut result, Object::get_property(it, false), isolate);
+        assign_return_failure_on_exception_2!(isolate, &raw mut result, Object::get_property(it, false));
     }
     result.deref_object()
 }
 
 pub unsafe fn runtime_keyed_has_ic_miss(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_keyed_has_ic_miss_impl(args, isolate).base.ptr()
 }
@@ -7234,6 +7235,7 @@ pub unsafe fn runtime_keyed_has_ic_miss(args_length: i32, args_object: *mut usiz
 #[inline(always)]
 pub unsafe fn runtime_keyed_has_ic_miss_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     // Runtime functions don't follow the IC's calling convention.
     let receiver = args.at::<JSAny>(0);
     let key = args.at::<Object>(1);
@@ -7241,16 +7243,13 @@ pub unsafe fn runtime_keyed_has_ic_miss_impl(args: RuntimeArguments, isolate: *m
     let maybe_vector = args.at::<HeapObject>(3);
     let mut vector = Handle::<FeedbackVector>::new();
     if !is_undefined(maybe_vector.deref_heap_object()) {
-        vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
+        rt::dcheck!(is_feedback_vector_heap_object(maybe_vector.deref_heap_object()));
+        vector = cast::<FeedbackVector, HeapObject, _, Handle<FeedbackVector>>(maybe_vector);
     }
     let vector_slot = FeedbackVector::to_slot(slot as isize);
     rt::object!(ic = KeyedLoadIC::construct(isolate, vector, vector_slot, FeedbackSlotKind::HasKeyed));
-    IC::update_state(
-        ic as *mut IC,
-        DirectHandle::<Object>::from_handle_js_any(receiver),
-        DirectHandle::<Object>::from_handle(key),
-    );
-    return_result_or_failure!(KeyedLoadIC::load(ic, receiver, key), isolate);
+    IC::update_state(ic as *mut IC, DirectHandle::from_handle_js_any(receiver), DirectHandle::from_handle(key));
+    return_result_or_failure!(isolate, KeyedLoadIC::load(ic, receiver, key));
 }
 
 pub unsafe fn runtime_has_element_with_interceptor(
@@ -7258,6 +7257,8 @@ pub unsafe fn runtime_has_element_with_interceptor(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_element_with_interceptor_impl(args, isolate).base.ptr()
 }
@@ -7265,13 +7266,12 @@ pub unsafe fn runtime_has_element_with_interceptor(
 #[inline(always)]
 pub unsafe fn runtime_has_element_with_interceptor_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
+    let holder = DirectHandle::from_handle(args.at::<JSObject>(0));
+    rt::dcheck!(args.smi_value_at(1) >= 0);
     let index = args.smi_value_at(1) as u32;
     {
-        let interceptor = DirectHandle::<InterceptorInfo>::with_object(
-            JSObject::get_indexed_interceptor(holder.arrow().arrow().arrow()),
-            isolate,
-        );
+        let interceptor =
+            DirectHandle::with_object(JSObject::get_indexed_interceptor(holder.arrow().arrow().arrow()), isolate);
         rt::object!(arguments = PropertyCallbackArguments::construct(isolate, holder.deref()));
         if InterceptorInfo::has_query(interceptor.arrow().arrow().arrow()) {
             let result = PropertyCallbackArguments::call_indexed_query(arguments, isolate, interceptor, index);
@@ -7318,13 +7318,14 @@ pub unsafe fn runtime_has_element_with_interceptor_impl(args: RuntimeArguments, 
             LookupIteratorConfiguration::DEFAULT
         )
     );
+    rt::dcheck!(matches!(LookupIterator::state(it), LookupIteratorState::INTERCEPTOR));
     LookupIterator::next(it);
     let maybe = JSReceiver::has_property(it);
     if maybe.is_nothing() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate).boolean_value(Maybe::<bool>::from_just(&raw const maybe)).base.base.base,
+        ReadOnlyRoots::from_isolate(isolate).boolean_value(Maybe::from_just(&raw const maybe)).base.base.base,
     )
 }
 

@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/deque
 
+use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::deque::{__deque_iterator, deque, eq};
 use crate::lib::memory::{allocator, allocator_traits};
@@ -21,12 +22,12 @@ impl deque<string> {
 
     #[inline]
     pub unsafe fn begin_mut_string(this: *mut Self) -> __deque_iterator<string, *mut string, *mut *mut string> {
-        let mp: *mut *mut string = __split_buffer_pointer_layout::<*mut string>::begin_mut(&raw mut (*this).__map.base)
-            .add((*this).__start / 21);
-        __deque_iterator::with_m(
+        let mp: *mut *mut string =
+            __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add((*this).__start / 21);
+        __deque_iterator::with_value(
             mp,
-            if __split_buffer_pointer_layout::<*mut string>::empty(&raw const (*this).__map.base) {
-                std::ptr::null_mut::<string>()
+            if __split_buffer_pointer_layout::empty(&raw const (*this).__map.base) {
+                ptr::null_mut()
             } else {
                 (*mp).add((*this).__start % 21)
             },
@@ -36,12 +37,12 @@ impl deque<string> {
     #[inline]
     pub unsafe fn __maybe_remove_back_spare_string(this: *mut Self, __keep_one: bool) -> bool {
         if Self::__back_spare_blocks::<21>(this) >= 2 || (!__keep_one && Self::__back_spare_blocks::<21>(this) != 0) {
-            allocator_traits::<allocator<string>>::deallocate_allocator(
+            allocator_traits::deallocate_allocator(
                 Self::__alloc(this),
-                *__split_buffer_pointer_layout::<*mut string>::back(&raw mut (*this).__map.base),
+                *__split_buffer_pointer_layout::back(&raw mut (*this).__map.base),
                 21,
             );
-            SplitBufferAllocator::<*mut string>::pop_back(&raw mut (*this).__map);
+            SplitBufferAllocator::pop_back(&raw mut (*this).__map);
             return true;
         }
         false
@@ -58,7 +59,7 @@ impl deque<string> {
             )
         );
         let p: usize = Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
-        (*__split_buffer_pointer_layout::<*mut string>::begin_mut(&raw mut (*this).__map.base).add(p / 21)).add(p % 21)
+        (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add(p / 21)).add(p % 21)
     }
 
     pub unsafe fn push_back_string(this: *mut Self, __v: *mut string) {
@@ -67,11 +68,7 @@ impl deque<string> {
             Self::__add_back_capacity_2::<21>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<string>>::construct_allocator_7::<string, *mut string>(
-            *a,
-            Self::end_mut_2::<21>(this).deref(),
-            __v,
-        );
+        allocator_traits::construct_with_arg_allocator_2::<string, _>(*a, Self::end_mut_2::<21>(this).deref(), __v);
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
     }
@@ -87,10 +84,9 @@ impl deque<string> {
         );
         let a: *mut allocator<string> = Self::__alloc(this);
         let p: usize = Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
-        allocator_traits::<allocator<string>>::destroy::<string, (), (), 0>(
+        allocator_traits::<allocator<string>>::destroy::<_, (), (), 0>(
             *a,
-            (*__split_buffer_pointer_layout::<*mut string>::begin_mut(&raw mut (*this).__map.base).add(p / 21))
-                .add(p % 21),
+            (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add(p / 21)).add(p % 21),
         );
         let p_2 = Self::__size_mut(this);
         *p_2 = (*p_2).wrapping_sub(1);
@@ -102,20 +98,16 @@ impl deque<string> {
         let a: *mut allocator<string> = Self::__alloc(this);
         let mut i: __deque_iterator<string, *mut string, *mut *mut string> = Self::begin_mut_string(this);
         let e: __deque_iterator<string, *mut string, *mut *mut string> = Self::end_mut_2::<21>(this);
-        while !eq::<string>(i, e) {
+        while !eq(i, e) {
             allocator_traits::<allocator<string>>::destroy::<string, (), (), 0>(*a, i.deref());
             __deque_iterator::<string, *mut string, *mut *mut string>::inc::<21>(&raw mut i);
         }
         *Self::__size_mut(this) = 0;
-        while __split_buffer_pointer_layout::<*mut string>::size(&raw const (*this).__map.base) > 2 {
-            allocator_traits::<allocator<string>>::deallocate_allocator(
-                a,
-                *SplitBufferAllocator::<*mut string>::front(&raw mut (*this).__map),
-                21,
-            );
-            SplitBufferAllocator::<*mut string>::pop_front(&raw mut (*this).__map);
+        while __split_buffer_pointer_layout::size(&raw const (*this).__map.base) > 2 {
+            allocator_traits::deallocate_allocator(a, *SplitBufferAllocator::front(&raw mut (*this).__map), 21);
+            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
         }
-        match __split_buffer_pointer_layout::<*mut string>::size(&raw const (*this).__map.base) {
+        match __split_buffer_pointer_layout::size(&raw const (*this).__map.base) {
             1 => {
                 (*this).__start = (21isize / 2) as usize;
             }
@@ -131,12 +123,12 @@ impl deque<*mut Block> {
     #[inline]
     pub unsafe fn __maybe_remove_front_spare_block(this: *mut Self, __keep_one: bool) -> bool {
         if Self::__front_spare_blocks::<64>(this) >= 2 || (!__keep_one && Self::__front_spare_blocks::<64>(this) != 0) {
-            allocator_traits::<allocator<*mut Block>>::deallocate_allocator(
+            allocator_traits::deallocate_allocator(
                 Self::__alloc(this),
-                *SplitBufferAllocator::<*mut *mut Block>::front(&raw mut (*this).__map),
+                *SplitBufferAllocator::front(&raw mut (*this).__map),
                 64,
             );
-            SplitBufferAllocator::<*mut *mut Block>::pop_front(&raw mut (*this).__map);
+            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
             (*this).__start = (*this).__start.wrapping_sub(64);
             return true;
         }
@@ -149,11 +141,7 @@ impl deque<*mut Block> {
             Self::__add_back_capacity_2::<64>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<*mut Block>>::construct_allocator_6::<*mut Block>(
-            *a,
-            Self::end_mut_2::<64>(this).deref(),
-            *__v,
-        );
+        allocator_traits::construct_with_arg_allocator(*a, Self::end_mut_2::<64>(this).deref(), *__v);
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
     }
@@ -177,15 +165,11 @@ impl deque<*mut Block> {
     pub unsafe fn clear_block(this: *mut Self) {
         let a: *mut allocator<*mut Block> = Self::__alloc(this);
         *Self::__size_mut(this) = 0;
-        while __split_buffer_pointer_layout::<*mut *mut Block>::size(&raw const (*this).__map.base) > 2 {
-            allocator_traits::<allocator<*mut Block>>::deallocate_allocator(
-                a,
-                *SplitBufferAllocator::<*mut *mut Block>::front(&raw mut (*this).__map),
-                64,
-            );
-            SplitBufferAllocator::<*mut *mut Block>::pop_front(&raw mut (*this).__map);
+        while __split_buffer_pointer_layout::size(&raw const (*this).__map.base) > 2 {
+            allocator_traits::deallocate_allocator(a, *SplitBufferAllocator::front(&raw mut (*this).__map), 64);
+            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
         }
-        match __split_buffer_pointer_layout::<*mut *mut Block>::size(&raw const (*this).__map.base) {
+        match __split_buffer_pointer_layout::size(&raw const (*this).__map.base) {
             1 => {
                 (*this).__start = (64isize / 2) as usize;
             }
@@ -199,10 +183,10 @@ impl deque<*mut Block> {
 
 impl rt::Destroy for deque<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut deque<string>) { deque::<string>::destroy_3::<21>(this) }
+    unsafe fn destroy(this: *mut deque<string>) { deque::destroy_3::<21>(this) }
 }
 
 impl rt::Destroy for deque<*mut Block> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut deque<*mut Block>) { deque::<*mut Block>::destroy_3::<64>(this) }
+    unsafe fn destroy(this: *mut deque<*mut Block>) { deque::destroy_3::<64>(this) }
 }

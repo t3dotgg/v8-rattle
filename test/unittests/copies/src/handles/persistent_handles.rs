@@ -15,6 +15,6 @@ impl PersistentHandles {
         this: *mut Self,
         obj: TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
     ) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(Self::get_handle(this, obj.base.base.base.ptr()))
+        Handle::with_location(Self::get_handle(this, obj.base.base.base.ptr()))
     }
 }

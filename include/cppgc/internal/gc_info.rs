@@ -15,6 +15,7 @@ use crate::src::objects::embedder_data_slot::EmbedderDataSlotWrapper;
 use crate::src::objects::managed::CppGCManagedWrapper;
 use crate::src::objects::string::ExternalStringResourceWrapper;
 use crate::src::wasm::wasm_memory_map_descriptor::WasmMemoryMapDescriptor;
+use std::marker::PhantomData;
 #[cfg(feature = "benchmarks")]
 use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableValue};
 #[cfg(feature = "benchmarks")]
@@ -276,7 +277,7 @@ impl GCInfoTableSection {
 #[derive(Clone, Copy)]
 pub struct GCInfoTrait<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(not(feature = "libv8.so"))]

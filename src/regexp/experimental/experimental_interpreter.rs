@@ -4,11 +4,13 @@
 //
 // From src/regexp/experimental/experimental-interpreter.cc, src/regexp/experimental/experimental-interpreter.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::MB;
 use crate::lib::algorithm::{copy, fill};
 use crate::lib::optional::{
-    NULLOPT, OptionalDestructBaseTrue, OptionalMoveBaseBoolZoneList, OptionalMoveBaseBoolZoneVector,
-    OptionalStorageBaseBoolZoneList, OptionalStorageBaseUsizeVector_2, __optional_storage_base, optional, optional_2,
+    NULLOPT, OptionalMoveBaseBoolZoneList, OptionalMoveBaseBoolZoneVector, OptionalStorageBaseBoolZoneList,
+    OptionalStorageBaseUsizeVector_2, __optional_storage_base, optional, optional_2,
 };
 use crate::lib::stack::stack;
 use crate::src::base::logging::{unreachable, v8_fatal};
@@ -49,6 +51,8 @@ pub const UNDEFINED_MATCH_INDEX_VALUE: i32 = -1;
 pub const UNDEFINED_CLOCK_VALUE: usize = usize::MAX;
 
 pub unsafe fn satisfies_assertion_u8(type_: AssertionType, context: ConstVector<u8>, position: i32) -> bool {
+    // DCHECK_LE(position, context.length());
+    // DCHECK_GE(position, 0);
     match type_ {
         AssertionType::START_OF_INPUT => position == 0,
         AssertionType::END_OF_INPUT => position == context.length(),
@@ -86,6 +90,8 @@ pub unsafe fn satisfies_assertion_u8(type_: AssertionType, context: ConstVector<
 }
 
 pub unsafe fn satisfies_assertion_u16(type_: AssertionType, context: ConstVector<u16>, position: i32) -> bool {
+    // DCHECK_LE(position, context.length());
+    // DCHECK_GE(position, 0);
     match type_ {
         AssertionType::START_OF_INPUT => position == 0,
         AssertionType::END_OF_INPUT => position == context.length(),
@@ -136,12 +142,15 @@ pub unsafe fn to_instruction_vector(
         raw_bytes.arrow() as *const TrustedFixedArrayBase
     ));
     let inst_num = (raw_bytes_len as usize / size_of::<Instruction>()) as u32;
+    rt::dcheck!(size_of::<Instruction>() * inst_num as usize == raw_bytes_len as usize);
     Vector::with_data(inst_begin, inst_num as usize)
 }
 
 pub unsafe fn to_character_vector(str_: Tagged<String>, no_gc: *const DisallowGarbageCollection) -> ConstVector<u8> {
+    // DCHECK(str->is_flat());
     let mut content = rt::room!(FlatContent);
     String::get_flat_content(&raw mut content, str_.arrow(), no_gc);
+    rt::dcheck!(FlatContent::is_one_byte(&raw const content));
     FlatContent::to_one_byte_vector(&raw const content)
 }
 
@@ -151,8 +160,10 @@ pub unsafe fn to_character_vector_u16(
     str_: Tagged<String>,
     no_gc: *const DisallowGarbageCollection,
 ) -> ConstVector<u16> {
+    // DCHECK(str->is_flat());
     let mut content = rt::room!(FlatContent);
     String::get_flat_content(&raw mut content, str_.arrow(), no_gc);
+    rt::dcheck!(FlatContent::is_two_byte(&raw const content));
     FlatContent::to_uc16_vector(&raw const content)
 }
 
@@ -174,8 +185,8 @@ pub struct FilterGroups {
 impl FilterGroups {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneStack::<usize>::destroy::<64, 64>(&raw mut (*this).max_clock_stack);
-        ZoneStack::<i32>::destroy::<128, 128>(&raw mut (*this).pc_stack);
+        ZoneStack::destroy::<64, 64>(&raw mut (*this).max_clock_stack);
+        ZoneStack::destroy::<128, 128>(&raw mut (*this).pc_stack);
     }
 
     #[inline]
@@ -210,8 +221,8 @@ impl FilterGroups {
     pub unsafe fn construct(this: *mut Self, pc: i32, bytecode: ConstVector<Instruction>, zone: *mut Zone) {
         (*this).pc = pc;
         (*this).max_clock = 0;
-        (*this).pc_stack = ZoneStack::<i32>::new(zone);
-        (*this).max_clock_stack = ZoneStack::<usize>::new(zone);
+        (*this).pc_stack = ZoneStack::new(zone);
+        (*this).max_clock_stack = ZoneStack::new(zone);
         (*this).bytecode = bytecode;
     }
 
@@ -219,10 +230,9 @@ impl FilterGroups {
     /// the root of the tree, completes the filtering process.
     #[inline]
     pub unsafe fn up(this: *mut Self) {
-        if stack::<i32, ZoneDeque<i32>>::size(&raw const (*this).pc_stack.base) > 0 {
-            (*this).pc = *stack::<i32, ZoneDeque<i32>>::top_mut_2::<128>(&raw mut (*this).pc_stack.base);
-            (*this).max_clock =
-                *stack::<usize, ZoneDeque<usize>>::top_mut_2::<64>(&raw mut (*this).max_clock_stack.base);
+        if stack::size_2(&raw const (*this).pc_stack.base) > 0 {
+            (*this).pc = *stack::top_mut_2::<128>(&raw mut (*this).pc_stack.base);
+            (*this).max_clock = *stack::top_mut_2::<64>(&raw mut (*this).max_clock_stack.base);
             stack::<i32, ZoneDeque<i32>>::pop::<128>(&raw mut (*this).pc_stack.base);
             stack::<usize, ZoneDeque<usize>>::pop::<64>(&raw mut (*this).max_clock_stack.base);
         }
@@ -315,7 +325,7 @@ impl FilterGroups {
                     // Checks whether the lookaround should be saved or discarded.
                     if !OptionalStorageBaseUsizeVector_2::has_value_2(
                         &raw const lookaround_clocks.base.base.base.base.base,
-                    ) || *(*optional::<Vector<usize>>::arrow_mut(&raw mut lookaround_clocks))
+                    ) || *(*optional::arrow_mut(&raw mut lookaround_clocks))
                         .at(*instr.payload.lookaround_id() as usize)
                         >= (*this).max_clock
                     {
@@ -416,11 +426,7 @@ pub struct NfaInterpreter<Character> {
 
 impl<Character: Copy> NfaInterpreter<Character> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::destroy_2(
-            &raw mut (*this).lookaround_table,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { optional_2::destroy_2(&raw mut (*this).lookaround_table); }
 
     // Executes a bytecode program in breadth-first mode, without backtracking.
     // `Character` can be instantiated with `uint8_t` or `base::uc16` for one byte
@@ -533,7 +539,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
         (*this).call_origin = call_origin;
         _ = DisallowGarbageCollection::new();
         (*this).bytecode_object = bytecode;
-        (*this).bytecode = to_instruction_vector(bytecode, (*this).no_gc).to_instruction_vector();
+        (*this).bytecode = to_instruction_vector(bytecode, (*this).no_gc).to_vector();
         (*this).register_count_per_match = register_count_per_match;
         (*this).quantifier_count = 0;
         (*this).input_object = input;
@@ -541,7 +547,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
             <Tagged<String> as ToCharacterVector<Character>>::to_character_vector(input, &raw const (*this).no_gc);
         (*this).input_index = input_index;
         (*this).clock = 0;
-        (*this).pc_last_input_index = Vector::<LastInputIndex<Character>>::with_data(
+        (*this).pc_last_input_index = Vector::with_data(
             Zone::allocate_array::<LastInputIndex<Character>>(
                 zone,
                 *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
@@ -552,24 +558,25 @@ impl<Character: Copy> NfaInterpreter<Character> {
                 bytecode.arrow() as *const TrustedFixedArrayBase
             )) as usize,
         );
-        (*this).active_threads = ZoneList::<InterpreterThread<Character>>::new(0, zone);
-        (*this).blocked_threads = ZoneList::<InterpreterThread<Character>>::new(0, zone);
-        (*this).register_array_allocator = RecyclingZoneAllocator::<i32>::new(zone);
-        (*this).lookaround_match_index_array_allocator =
-            optional::<RecyclingZoneAllocator<i32>>::from_nullopt_t(NULLOPT);
-        (*this).lookaround_clock_array_allocator = optional::<RecyclingZoneAllocator<usize>>::from_nullopt_t(NULLOPT);
-        (*this).quantifier_array_allocator = optional::<RecyclingZoneAllocator<usize>>::from_nullopt_t(NULLOPT);
-        (*this).capture_clock_array_allocator = optional::<RecyclingZoneAllocator<usize>>::from_nullopt_t(NULLOPT);
-        (*this).best_match_thread = optional::<InterpreterThread<Character>>::from_nullopt_t(NULLOPT);
-        (*this).lookarounds = ZoneList::<LookaroundInfo<Character>>::new(0, zone);
-        (*this).lookaround_table =
-            optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::from_nullopt_t(NULLOPT);
-        (*this).lookbehind_table = optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::from_nullopt_t(NULLOPT);
+        (*this).active_threads = ZoneList::new(0, zone);
+        (*this).blocked_threads = ZoneList::new(0, zone);
+        (*this).register_array_allocator = RecyclingZoneAllocator::new(zone);
+        (*this).lookaround_match_index_array_allocator = optional::from_nullopt_t(NULLOPT);
+        (*this).lookaround_clock_array_allocator = optional::from_nullopt_t(NULLOPT);
+        (*this).quantifier_array_allocator = optional::from_nullopt_t(NULLOPT);
+        (*this).capture_clock_array_allocator = optional::from_nullopt_t(NULLOPT);
+        (*this).best_match_thread = optional::from_nullopt_t(NULLOPT);
+        (*this).lookarounds = ZoneList::new(0, zone);
+        (*this).lookaround_table = optional_2::from_nullopt_t(NULLOPT);
+        (*this).lookbehind_table = optional_2::from_nullopt_t(NULLOPT);
         (*this).only_captureless_lookbehinds = true;
         (*this).reverse = false;
         (*this).current_lookaround = -1;
         (*this).filter_groups_pc = optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         (*this).zone = zone;
+        // DCHECK(!bytecode.empty());
+        // DCHECK_GE(input_index, 0);
+        // DCHECK_LE(input_index, input.length());
         // Iterate over the bytecode to find the PC of the filtering
         // instructions and lookarounds, and the number of quantifiers.
         let mut lookaround = optional::<LookaroundInfo<Character>>::new();
@@ -579,17 +586,18 @@ impl<Character: Copy> NfaInterpreter<Character> {
         while i < (*this).bytecode.length().wrapping_sub(1) {
             let inst = (*this).bytecode.index(i as usize);
             if matches!((*inst).opcode, InstructionOpcode::START_LOOKAROUND) {
+                // DCHECK(!lookaround.has_value());
                 in_lookaround = true;
                 // Stores the partial information for a lookaround. The rest will be
                 // determined upon reaching a `WRITE_LOOKAROUND_TABLE` instruction.
                 lookaround_index = (*(*inst).payload.lookaround()).index() as i32;
-                optional::<LookaroundInfo<Character>>::assign_v(
+                optional::assign_value(
                     &raw mut lookaround,
                     LookaroundInfo::<Character> {
                         match_pc: i,
                         capture_pc: -1,
                         type_: (*(*inst).payload.lookaround()).type_(),
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 );
                 if matches!((*(*inst).payload.lookaround()).type_(), LookaroundType::LOOKAHEAD) {
@@ -600,28 +608,27 @@ impl<Character: Copy> NfaInterpreter<Character> {
                 (*this).only_captureless_lookbehinds = false;
             }
             if matches!((*inst).opcode, InstructionOpcode::WRITE_LOOKAROUND_TABLE) {
+                // DCHECK(lookaround.has_value());
                 // Fills the current lookaround data.
-                (*optional::<LookaroundInfo<Character>>::arrow_mut_2(&raw mut lookaround)).capture_pc =
-                    i.wrapping_add(1);
+                (*optional::arrow_mut_2(&raw mut lookaround)).capture_pc = i.wrapping_add(1);
                 // Since the lookarounds are not in order in the `lookarounds` array,
                 // we first fill it until it has the correct size.
-                while ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds) <= lookaround_index
-                {
-                    ZoneList::<LookaroundInfo<Character>>::add(
+                while ZoneList::length(&raw const (*this).lookarounds) <= lookaround_index {
+                    ZoneList::add(
                         &raw mut (*this).lookarounds,
                         &LookaroundInfo::<Character> {
                             match_pc: -1,
                             capture_pc: -1,
                             type_: LookaroundType::LOOKBEHIND,
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                         (*this).zone,
                     );
                 }
-                ZoneList::<LookaroundInfo<Character>>::set(
+                ZoneList::set(
                     &raw mut (*this).lookarounds,
                     lookaround_index,
-                    *optional::<LookaroundInfo<Character>>::deref_mut(&raw mut lookaround),
+                    *optional::deref_mut(&raw mut lookaround),
                 );
                 lookaround = optional::<LookaroundInfo<Character>>::new();
             }
@@ -631,9 +638,11 @@ impl<Character: Copy> NfaInterpreter<Character> {
             // The first `FILTER_*` instruction encountered is the start of the
             // `FILTER_*` section.
             if !(*this).filter_groups_pc.base.base.base.base.base.has_value() && Instruction::is_filter(*inst) {
-                (*this).filter_groups_pc = optional::<i32>::from_v_ref(i);
+                // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+                (*this).filter_groups_pc = optional::from_value_ref(i);
             }
             if matches!((*inst).opcode, InstructionOpcode::SET_QUANTIFIER_TO_CLOCK) {
+                // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
                 (*this).quantifier_count =
                     (*this).quantifier_count.max((*(*inst).payload.quantifier_id()).wrapping_add(1));
             }
@@ -641,9 +650,14 @@ impl<Character: Copy> NfaInterpreter<Character> {
         }
         // Iniitializes the lookaround truth table and required allocators.
         if (*this).only_captureless_lookbehinds {
-            optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::emplace_0::<i32, *mut Zone, i32, *mut *mut Zone>(
+            optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::emplace_with_2_args::<
+                i32,
+                *mut *mut Zone,
+                i32,
+                *mut Zone,
+            >(
                 &raw mut (*this).lookbehind_table,
-                &mut ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds),
+                &mut ZoneList::length(&raw const (*this).lookarounds),
                 &raw mut (*this).zone,
             );
             ZoneList::<bool>::add_block(
@@ -651,23 +665,15 @@ impl<Character: Copy> NfaInterpreter<Character> {
                     &raw mut (*this).lookbehind_table,
                 ),
                 false,
-                ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds),
+                ZoneList::length(&raw const (*this).lookarounds),
                 (*this).zone,
             );
         } else {
-            optional::<RecyclingZoneAllocator<usize>>::emplace_0::<*mut Zone>(
-                &raw mut (*this).lookaround_clock_array_allocator,
-                &raw mut (*this).zone,
-            );
-            optional::<RecyclingZoneAllocator<i32>>::emplace_0::<*mut Zone>(
-                &raw mut (*this).lookaround_match_index_array_allocator,
-                &raw mut (*this).zone,
-            );
-            optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::emplace_ref_0::<Zone>(
-                &raw mut (*this).lookaround_table,
-                &raw mut (*this).zone,
-            );
-            let mut i = ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds).wrapping_sub(1);
+            // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+            optional::emplace_0(&raw mut (*this).lookaround_clock_array_allocator, &raw mut (*this).zone);
+            optional::emplace_0(&raw mut (*this).lookaround_match_index_array_allocator, &raw mut (*this).zone);
+            optional_2::emplace_ref_0(&raw mut (*this).lookaround_table, &raw mut (*this).zone);
+            let mut i = ZoneList::length(&raw const (*this).lookarounds).wrapping_sub(1);
             while i >= 0 {
                 ZoneVector::<ZoneVector<bool>>::emplace_back_bool(
                     optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
@@ -681,15 +687,9 @@ impl<Character: Copy> NfaInterpreter<Character> {
         }
         // Precomputes the memory consumption of a single thread, to be used by
         // `check_memory_consumption()`.
-        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool() {
-            optional::<RecyclingZoneAllocator<usize>>::emplace_0::<*mut Zone>(
-                &raw mut (*this).quantifier_array_allocator,
-                &raw mut (*this).zone,
-            );
-            optional::<RecyclingZoneAllocator<usize>>::emplace_0::<*mut Zone>(
-                &raw mut (*this).capture_clock_array_allocator,
-                &raw mut (*this).zone,
-            );
+        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_value() {
+            optional::emplace_0(&raw mut (*this).quantifier_array_allocator, &raw mut (*this).zone);
+            optional::emplace_0(&raw mut (*this).capture_clock_array_allocator, &raw mut (*this).zone);
             // register_array
             // QuantifierClockArray
             // CaptureClockArray
@@ -700,16 +700,14 @@ impl<Character: Copy> NfaInterpreter<Character> {
                 .wrapping_add(((*this).quantifier_count as usize).wrapping_mul(size_of::<usize>()))
                 .wrapping_add(((*this).register_count_per_match as usize).wrapping_mul(size_of::<usize>()))
                 .wrapping_add(
-                    (ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds) as usize)
-                        .wrapping_mul(size_of::<usize>()),
+                    (ZoneList::length(&raw const (*this).lookarounds) as usize).wrapping_mul(size_of::<usize>()),
                 )
                 .wrapping_add(
-                    (ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds) as usize)
-                        .wrapping_mul(size_of::<i32>()),
+                    (ZoneList::length(&raw const (*this).lookarounds) as usize).wrapping_mul(size_of::<i32>()),
                 )
                 .wrapping_add(size_of::<InterpreterThread<Character>>());
         }
-        fill::<*mut LastInputIndex<Character>, LastInputIndex<Character>>(
+        fill(
             (*this).pc_last_input_index.begin(),
             (*this).pc_last_input_index.end(),
             &LastInputIndex::<Character>::new(),
@@ -745,17 +743,17 @@ impl<Character: Copy> NfaInterpreter<Character> {
             let mut registers = Vector::<i32>::new();
             err_code = Self::get_filtered_registers(
                 this,
-                *optional::<InterpreterThread<Character>>::deref_mut_2(&raw mut (*this).best_match_thread),
+                *optional::deref_mut_2(&raw mut (*this).best_match_thread),
                 &raw mut registers,
             );
             if err_code != RegExp::INTERNAL_REGEXP_SUCCESS {
                 return err_code;
             }
-            output_registers =
-                copy::<*mut i32, *mut i32, *mut i32>(registers.begin(), registers.end(), output_registers);
+            output_registers = copy::<_, _, *mut i32>(registers.begin(), registers.end(), output_registers);
             match_num = match_num.wrapping_add(1);
             let match_begin = *registers.index(0);
             let match_end = *registers.index(1);
+            // DCHECK_LE(match_begin, match_end);
             let match_length = match_end.wrapping_sub(match_begin);
             if match_length != 0 {
                 Self::set_input_index(this, match_end);
@@ -780,44 +778,41 @@ impl<Character: Copy> NfaInterpreter<Character> {
     where
         Self: RunActiveThreadsToEnd,
     {
-        if ZoneList::<LookaroundInfo<Character>>::is_empty(&raw const (*this).lookarounds) {
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+        // DCHECK(!only_captureless_lookbehinds);
+        if ZoneList::is_empty(&raw const (*this).lookarounds) {
             return RegExp::INTERNAL_REGEXP_SUCCESS;
         }
-        fill::<*mut LastInputIndex<Character>, LastInputIndex<Character>>(
+        fill(
             (*this).pc_last_input_index.begin(),
             (*this).pc_last_input_index.end(),
             &LastInputIndex::<Character>::new(),
         );
         let old_input_index = (*this).input_index;
-        let mut i = ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds).wrapping_sub(1);
+        let mut i = ZoneList::length(&raw const (*this).lookarounds).wrapping_sub(1);
         while i >= 0 {
             // Clean up left-over data from last iteration.
             for t in rt::values(
-                ZoneList::<InterpreterThread<Character>>::begin_mut(&raw mut (*this).blocked_threads),
-                ZoneList::<InterpreterThread<Character>>::end_mut(&raw mut (*this).blocked_threads),
+                ZoneList::begin_mut(&raw mut (*this).blocked_threads),
+                ZoneList::end_mut(&raw mut (*this).blocked_threads),
             ) {
                 Self::destroy_thread(this, t);
             }
-            ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).blocked_threads, 0);
+            ZoneList::rewind(&raw mut (*this).blocked_threads, 0);
             for t in rt::values(
-                ZoneList::<InterpreterThread<Character>>::begin_mut(&raw mut (*this).active_threads),
-                ZoneList::<InterpreterThread<Character>>::end_mut(&raw mut (*this).active_threads),
+                ZoneList::begin_mut(&raw mut (*this).active_threads),
+                ZoneList::end_mut(&raw mut (*this).active_threads),
             ) {
                 Self::destroy_thread(this, t);
             }
-            ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).active_threads, 0);
+            ZoneList::rewind(&raw mut (*this).active_threads, 0);
             (*this).current_lookaround = i;
-            (*this).reverse = matches!(
-                (*ZoneList::<LookaroundInfo<Character>>::at(&raw const (*this).lookarounds, i)).type_,
-                LookaroundType::LOOKAHEAD
-            );
+            (*this).reverse =
+                matches!((*ZoneList::at(&raw const (*this).lookarounds, i)).type_, LookaroundType::LOOKAHEAD);
             (*this).input_index = if (*this).reverse { (*this).input.length() } else { 0 };
-            ZoneList::<InterpreterThread<Character>>::add_interpreter_thread(
+            ZoneList::add_interpreter_thread(
                 &raw mut (*this).active_threads,
-                &Self::new_empty_thread(
-                    this,
-                    (*ZoneList::<LookaroundInfo<Character>>::at(&raw const (*this).lookarounds, i)).match_pc,
-                ),
+                &Self::new_empty_thread(this, (*ZoneList::at(&raw const (*this).lookarounds, i)).match_pc),
                 (*this).zone,
             );
             let err_code = <Self as RunActiveThreadsToEnd>::run_active_threads_to_end(this);
@@ -838,63 +833,60 @@ impl<Character: Copy> NfaInterpreter<Character> {
     where
         Self: RunActiveThreadsToEnd,
     {
-        if ZoneList::<LookaroundInfo<Character>>::is_empty(&raw const (*this).lookarounds) {
+        // DCHECK(best_match_thread.has_value());
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+        // DCHECK(!only_captureless_lookbehinds);
+        if ZoneList::is_empty(&raw const (*this).lookarounds) {
             return RegExp::INTERNAL_REGEXP_SUCCESS;
         }
         // We need to capture the lookarounds from parents to childrens, since we
         // need the index on which the lookaround was matched, and those indexes are
         // computed when the parent expression is captured.
         let mut i: i32 = 0;
-        while i < ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds) {
+        while i < ZoneList::length(&raw const (*this).lookarounds) {
             'next: {
                 if *Self::get_lookaround_match_index_array(this, *main_thread).index(i as usize)
                     == UNDEFINED_MATCH_INDEX_VALUE
                 {
                     break 'next;
                 }
-                let lookaround = ZoneList::<LookaroundInfo<Character>>::index(&raw const (*this).lookarounds, i);
-                fill::<*mut LastInputIndex<Character>, LastInputIndex<Character>>(
+                let lookaround = ZoneList::index(&raw const (*this).lookarounds, i);
+                fill(
                     (*this).pc_last_input_index.begin(),
                     (*this).pc_last_input_index.end(),
                     &LastInputIndex::<Character>::new(),
                 );
                 // Clean up left-over data from last iteration.
                 for t in rt::values(
-                    ZoneList::<InterpreterThread<Character>>::begin_mut(&raw mut (*this).blocked_threads),
-                    ZoneList::<InterpreterThread<Character>>::end_mut(&raw mut (*this).blocked_threads),
+                    ZoneList::begin_mut(&raw mut (*this).blocked_threads),
+                    ZoneList::end_mut(&raw mut (*this).blocked_threads),
                 ) {
                     Self::destroy_thread(this, t);
                 }
-                ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).blocked_threads, 0);
+                ZoneList::rewind(&raw mut (*this).blocked_threads, 0);
                 for t in rt::values(
-                    ZoneList::<InterpreterThread<Character>>::begin_mut(&raw mut (*this).active_threads),
-                    ZoneList::<InterpreterThread<Character>>::end_mut(&raw mut (*this).active_threads),
+                    ZoneList::begin_mut(&raw mut (*this).active_threads),
+                    ZoneList::end_mut(&raw mut (*this).active_threads),
                 ) {
                     Self::destroy_thread(this, t);
                 }
-                ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).active_threads, 0);
-                optional::<InterpreterThread<Character>>::assign(&raw mut (*this).best_match_thread, NULLOPT);
+                ZoneList::rewind(&raw mut (*this).active_threads, 0);
+                optional::assign(&raw mut (*this).best_match_thread, NULLOPT);
                 (*this).reverse = matches!((*lookaround).type_, LookaroundType::LOOKBEHIND);
                 (*this).input_index = *Self::get_lookaround_match_index_array(this, *main_thread).index(i as usize);
                 // We reuse the same thread as initial thread, to avoid having to merge
                 // the new `best_match_thread` with the previous results.
                 (*main_thread).pc = (*lookaround).capture_pc;
                 (*main_thread).consumed_since_last_quantifier = ConsumedCharacter::DidConsume;
-                ZoneList::<InterpreterThread<Character>>::add_interpreter_thread(
-                    &raw mut (*this).active_threads,
-                    main_thread,
-                    (*this).zone,
-                );
+                ZoneList::add_interpreter_thread(&raw mut (*this).active_threads, main_thread, (*this).zone);
                 let err_code = <Self as RunActiveThreadsToEnd>::run_active_threads_to_end(this);
                 if err_code != RegExp::INTERNAL_REGEXP_SUCCESS {
                     return err_code;
                 }
                 // The lookaround has already been matched once on this position during
                 // the match research.
-                InterpreterThread::<Character>::assign(
-                    main_thread,
-                    optional::<InterpreterThread<Character>>::deref_mut_2(&raw mut (*this).best_match_thread),
-                );
+                // DCHECK(best_match_thread.has_value());
+                InterpreterThread::assign(main_thread, optional::deref_mut_2(&raw mut (*this).best_match_thread));
             }
             i += 1;
         }
@@ -922,10 +914,10 @@ impl<Character: Copy> NfaInterpreter<Character> {
                 return RegExp::INTERNAL_REGEXP_RETRY;
             }
         } else {
+            // DCHECK(call_origin == RegExp::CallOrigin::FromRuntime);
             let _handles = rt::scoped(HandleScope::new((*this).isolate));
-            let bytecode_handle =
-                DirectHandle::<TrustedByteArray>::with_object((*this).bytecode_object, (*this).isolate);
-            let input_handle = DirectHandle::<String>::with_object((*this).input_object, (*this).isolate);
+            let bytecode_handle = DirectHandle::with_object((*this).bytecode_object, (*this).isolate);
+            let input_handle = DirectHandle::with_object((*this).input_object, (*this).isolate);
             if StackLimitCheck::js_has_overflowed(&raw const check, 0) {
                 // We abort the interpreter now anyway, so gc can't invalidate any
                 // pointers.
@@ -950,8 +942,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
                 }
                 // Update objects and pointers in case they have changed during gc.
                 (*this).bytecode_object = bytecode_handle.deref();
-                (*this).bytecode =
-                    to_instruction_vector((*this).bytecode_object, (*this).no_gc).to_instruction_vector();
+                (*this).bytecode = to_instruction_vector((*this).bytecode_object, (*this).no_gc).to_vector();
                 (*this).input_object = input_handle.deref();
                 (*this).input = <Tagged<String> as ToCharacterVector<Character>>::to_character_vector(
                     (*this).input_object,
@@ -964,7 +955,11 @@ impl<Character: Copy> NfaInterpreter<Character> {
 
     /// Change the current input index for future calls to `find_next_match`.
     #[inline]
-    pub unsafe fn set_input_index(this: *mut Self, new_input_index: i32) { (*this).input_index = new_input_index; }
+    pub unsafe fn set_input_index(this: *mut Self, new_input_index: i32) {
+        // DCHECK_GE(new_input_index, 0);
+        // DCHECK_LE(new_input_index, input.length());
+        (*this).input_index = new_input_index;
+    }
 
     /// Find the next match and return the corresponding capture registers and
     /// write its capture registers to `best_match_thread`.  The search starts
@@ -976,6 +971,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
     where
         Self: RunActiveThreadsToEnd,
     {
+        // DCHECK(active_threads.is_empty());
         // TODO(mbid,v8:10765): Can we get around resetting `pc_last_input_index`
         // here? As long as
         //
@@ -988,44 +984,41 @@ impl<Character: Copy> NfaInterpreter<Character> {
         //
         // for all k > 0 hold I think everything should be fine.  Maybe we can do
         // something about this in `set_input_index`.
-        fill::<*mut LastInputIndex<Character>, LastInputIndex<Character>>(
+        fill(
             (*this).pc_last_input_index.begin(),
             (*this).pc_last_input_index.end(),
             &LastInputIndex::<Character>::new(),
         );
         // Clean up left-over data from a previous call to find_next_match.
         for t in rt::values(
-            ZoneList::<InterpreterThread<Character>>::begin_mut(&raw mut (*this).blocked_threads),
-            ZoneList::<InterpreterThread<Character>>::end_mut(&raw mut (*this).blocked_threads),
+            ZoneList::begin_mut(&raw mut (*this).blocked_threads),
+            ZoneList::end_mut(&raw mut (*this).blocked_threads),
         ) {
             Self::destroy_thread(this, t);
         }
-        ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).blocked_threads, 0);
+        ZoneList::rewind(&raw mut (*this).blocked_threads, 0);
         for t in rt::values(
-            ZoneList::<InterpreterThread<Character>>::begin_mut(&raw mut (*this).active_threads),
-            ZoneList::<InterpreterThread<Character>>::end_mut(&raw mut (*this).active_threads),
+            ZoneList::begin_mut(&raw mut (*this).active_threads),
+            ZoneList::end_mut(&raw mut (*this).active_threads),
         ) {
             Self::destroy_thread(this, t);
         }
-        ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).active_threads, 0);
-        if __optional_storage_base::<InterpreterThread<Character>, OptionalDestructBaseTrue<InterpreterThread<Character>>>::has_value_2(&raw const (*this).best_match_thread.base.base.base.base.base) {
-            Self::destroy_thread(this, *optional::<InterpreterThread<Character>>::deref_mut_2(&raw mut (*this).best_match_thread));
-            optional::<InterpreterThread<Character>>::assign(&raw mut (*this).best_match_thread, NULLOPT);
+        ZoneList::rewind(&raw mut (*this).active_threads, 0);
+        if __optional_storage_base::has_value_2(&raw const (*this).best_match_thread.base.base.base.base.base) {
+            Self::destroy_thread(this, *optional::deref_mut_2(&raw mut (*this).best_match_thread));
+            optional::assign(&raw mut (*this).best_match_thread, NULLOPT);
         }
-        ZoneList::<InterpreterThread<Character>>::add_interpreter_thread(
+        ZoneList::add_interpreter_thread(
             &raw mut (*this).active_threads,
             &Self::new_empty_thread(this, 0),
             (*this).zone,
         );
         if (*this).only_captureless_lookbehinds {
             let mut i: i32 = 0;
-            while i < ZoneList::<LookaroundInfo<Character>>::length(&raw const (*this).lookarounds) {
-                ZoneList::<InterpreterThread<Character>>::add_interpreter_thread(
+            while i < ZoneList::length(&raw const (*this).lookarounds) {
+                ZoneList::add_interpreter_thread(
                     &raw mut (*this).active_threads,
-                    &Self::new_empty_thread(
-                        this,
-                        (*ZoneList::<LookaroundInfo<Character>>::at(&raw const (*this).lookarounds, i)).match_pc,
-                    ),
+                    &Self::new_empty_thread(this, (*ZoneList::at(&raw const (*this).lookarounds, i)).match_pc),
                     (*this).zone,
                 );
                 i += 1;
@@ -1058,6 +1051,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
             // not to overflow. An `uint64_t` being at least 64 bits, it
             // would take at least a hundred years to overflow if the clock was
             // incremented at each cycle of a 3 GHz processor.
+            // DCHECK_GT(clock, 0);
             if Self::is_pc_processed(this, t.pc, t.consumed_since_last_quantifier) {
                 Self::destroy_thread(this, t);
                 return RegExp::INTERNAL_REGEXP_SUCCESS;
@@ -1066,11 +1060,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
             let mut inst = *(*this).bytecode.index(t.pc as usize);
             match inst.opcode {
                 InstructionOpcode::CONSUME_RANGE | InstructionOpcode::RANGE_COUNT => {
-                    ZoneList::<InterpreterThread<Character>>::add_interpreter_thread(
-                        &raw mut (*this).blocked_threads,
-                        &raw const t,
-                        (*this).zone,
-                    );
+                    ZoneList::add_interpreter_thread(&raw mut (*this).blocked_threads, &raw const t, (*this).zone);
                     return RegExp::INTERNAL_REGEXP_SUCCESS;
                 }
                 InstructionOpcode::ASSERTION => {
@@ -1089,22 +1079,21 @@ impl<Character: Copy> NfaInterpreter<Character> {
                     fork.consumed_since_last_quantifier = t.consumed_since_last_quantifier;
                     let fork_registers = Self::get_register_array(this, fork);
                     let t_registers = Self::get_register_array(this, t);
-                    copy::<*mut i32, *mut i32, *mut i32>(
-                        t_registers.begin(),
-                        t_registers.end(),
-                        fork_registers.begin(),
-                    );
-                    if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool() {
+                    // DCHECK_EQ(fork_registers.length(), t_registers.length());
+                    copy::<_, _, *mut i32>(t_registers.begin(), t_registers.end(), fork_registers.begin());
+                    if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_value() {
                         let fork_quantifier_clocks = Self::get_quantifier_clock_array(this, fork);
                         let t_fork_quantifier_clocks = Self::get_quantifier_clock_array(this, t);
-                        copy::<*mut usize, *mut usize, *mut usize>(
+                        // DCHECK_EQ(fork_quantifier_clocks.length(), t_fork_quantifier_clocks.length());
+                        copy::<_, _, *mut usize>(
                             t_fork_quantifier_clocks.begin(),
                             t_fork_quantifier_clocks.end(),
                             fork_quantifier_clocks.begin(),
                         );
                         let fork_capture_clocks = Self::get_capture_clock_array(this, fork);
                         let t_fork_capture_clocks = Self::get_capture_clock_array(this, t);
-                        copy::<*mut usize, *mut usize, *mut usize>(
+                        // DCHECK_EQ(fork_capture_clocks.length(), t_fork_capture_clocks.length());
+                        copy::<_, _, *mut usize>(
                             t_fork_capture_clocks.begin(),
                             t_fork_capture_clocks.end(),
                             fork_capture_clocks.begin(),
@@ -1112,26 +1101,24 @@ impl<Character: Copy> NfaInterpreter<Character> {
                         if !(*this).only_captureless_lookbehinds {
                             let fork_lookaround_match_index = Self::get_lookaround_match_index_array(this, fork);
                             let t_fork_lookaround_match_index = Self::get_lookaround_match_index_array(this, t);
-                            copy::<*mut i32, *mut i32, *mut i32>(
+                            // DCHECK_EQ(fork_lookaround_match_index.length(), t_fork_lookaround_match_index.length());
+                            copy::<_, _, *mut i32>(
                                 t_fork_lookaround_match_index.begin(),
                                 t_fork_lookaround_match_index.end(),
                                 fork_lookaround_match_index.begin(),
                             );
                             let fork_lookaround_clocks = Self::get_lookaround_clock_array(this, fork);
                             let t_fork_lookaround_clocks = Self::get_lookaround_clock_array(this, t);
-                            copy::<*mut usize, *mut usize, *mut usize>(
+                            // DCHECK_EQ(fork_lookaround_clocks.length(), t_fork_lookaround_clocks.length());
+                            copy::<_, _, *mut usize>(
                                 t_fork_lookaround_clocks.begin(),
                                 t_fork_lookaround_clocks.end(),
                                 fork_lookaround_clocks.begin(),
                             );
                         }
                     }
-                    ZoneList::<InterpreterThread<Character>>::add_interpreter_thread(
-                        &raw mut (*this).active_threads,
-                        &raw const fork,
-                        (*this).zone,
-                    );
-                    if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool() {
+                    ZoneList::add_interpreter_thread(&raw mut (*this).active_threads, &raw const fork, (*this).zone);
+                    if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_value() {
                         let err_code = Self::check_memory_consumption(this);
                         if err_code != RegExp::INTERNAL_REGEXP_SUCCESS {
                             return err_code;
@@ -1143,27 +1130,19 @@ impl<Character: Copy> NfaInterpreter<Character> {
                     t.pc = *inst.payload.pc();
                 }
                 InstructionOpcode::ACCEPT => {
-                    if __optional_storage_base::<
-                        InterpreterThread<Character>,
-                        OptionalDestructBaseTrue<InterpreterThread<Character>>,
-                    >::has_value_2(&raw const (*this).best_match_thread.base.base.base.base.base)
-                    {
-                        Self::destroy_thread(
-                            this,
-                            *optional::<InterpreterThread<Character>>::deref_mut_2(&raw mut (*this).best_match_thread),
-                        );
+                    if __optional_storage_base::has_value_2(
+                        &raw const (*this).best_match_thread.base.base.base.base.base,
+                    ) {
+                        Self::destroy_thread(this, *optional::deref_mut_2(&raw mut (*this).best_match_thread));
                     }
-                    optional::<InterpreterThread<Character>>::assign_v_interpreter_thread(
-                        &raw mut (*this).best_match_thread,
-                        &raw mut t,
-                    );
+                    optional::assign_value_interpreter_thread(&raw mut (*this).best_match_thread, &raw mut t);
                     for s in rt::values(
-                        ZoneList::<InterpreterThread<Character>>::begin_mut(&raw mut (*this).active_threads),
-                        ZoneList::<InterpreterThread<Character>>::end_mut(&raw mut (*this).active_threads),
+                        ZoneList::begin_mut(&raw mut (*this).active_threads),
+                        ZoneList::end_mut(&raw mut (*this).active_threads),
                     ) {
                         Self::destroy_thread(this, s);
                     }
-                    ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).active_threads, 0);
+                    ZoneList::rewind(&raw mut (*this).active_threads, 0);
                     return RegExp::INTERNAL_REGEXP_SUCCESS;
                 }
                 InstructionOpcode::SET_QUANTIFIER_TO_CLOCK => {
@@ -1181,7 +1160,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
                     sbxcheck_bounds!(*inst.payload.register_index() as u32, (*this).register_count_per_match as u32, c"static_cast<std::make_unsigned_t<decltype(inst.payload.register_index)>>(inst.payload.register_index) < static_cast<std::make_unsigned_t<decltype(register_count_per_match_)>>(register_count_per_match_)");
                     *Self::get_register_array(this, t).index(*inst.payload.register_index() as usize) =
                         (*this).input_index;
-                    if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool() {
+                    if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_value() {
                         *Self::get_capture_clock_array(this, t).index(*inst.payload.register_index() as usize) =
                             (*this).clock;
                     }
@@ -1211,27 +1190,19 @@ impl<Character: Copy> NfaInterpreter<Character> {
                     t.pc = t.pc.wrapping_add(1);
                 }
                 InstructionOpcode::END_LOOKAROUND => {
-                    if __optional_storage_base::<
-                        InterpreterThread<Character>,
-                        OptionalDestructBaseTrue<InterpreterThread<Character>>,
-                    >::has_value_2(&raw const (*this).best_match_thread.base.base.base.base.base)
-                    {
-                        Self::destroy_thread(
-                            this,
-                            *optional::<InterpreterThread<Character>>::deref_mut_2(&raw mut (*this).best_match_thread),
-                        );
+                    if __optional_storage_base::has_value_2(
+                        &raw const (*this).best_match_thread.base.base.base.base.base,
+                    ) {
+                        Self::destroy_thread(this, *optional::deref_mut_2(&raw mut (*this).best_match_thread));
                     }
-                    optional::<InterpreterThread<Character>>::assign_v_interpreter_thread(
-                        &raw mut (*this).best_match_thread,
-                        &raw mut t,
-                    );
+                    optional::assign_value_interpreter_thread(&raw mut (*this).best_match_thread, &raw mut t);
                     for s in rt::values(
-                        ZoneList::<InterpreterThread<Character>>::begin_mut(&raw mut (*this).active_threads),
-                        ZoneList::<InterpreterThread<Character>>::end_mut(&raw mut (*this).active_threads),
+                        ZoneList::begin_mut(&raw mut (*this).active_threads),
+                        ZoneList::end_mut(&raw mut (*this).active_threads),
                     ) {
                         Self::destroy_thread(this, s);
                     }
-                    ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).active_threads, 0);
+                    ZoneList::rewind(&raw mut (*this).active_threads, 0);
                     return RegExp::INTERNAL_REGEXP_SUCCESS;
                 }
                 InstructionOpcode::WRITE_LOOKAROUND_TABLE => {
@@ -1242,16 +1213,15 @@ impl<Character: Copy> NfaInterpreter<Character> {
                     if !(*this).only_captureless_lookbehinds {
                         let _cmp = cmp_lt_impl_lhs_usize(
                             (*this).current_lookaround as u32,
-                            ZoneVector::<ZoneVector<bool>>::size(optional_2::<
-                                ZoneVector<ZoneVector<bool>>,
-                                OptionalMoveBaseBoolZoneVector,
-                            >::arrow_mut_2(
-                                &raw mut (*this).lookaround_table
-                            )),
+                            ZoneVector::size(
+                                optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
+                                    &raw mut (*this).lookaround_table,
+                                ),
+                            ),
                         );
                         rt::check!(_cmp, v8_fatal, c"static_cast<std::make_unsigned_t<decltype(current_lookaround_)>>(current_lookaround_) < static_cast<std::make_unsigned_t<decltype(lookaround_table_->size())>>(lookaround_table_->size())");
-                        *ZoneVector::<bool>::index_mut(
-                            ZoneVector::<ZoneVector<bool>>::index_mut(
+                        *ZoneVector::index_mut(
+                            ZoneVector::index_mut(
                                 optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::deref_mut(
                                     &raw mut (*this).lookaround_table,
                                 ),
@@ -1260,8 +1230,8 @@ impl<Character: Copy> NfaInterpreter<Character> {
                             (*this).input_index as usize,
                         ) = true;
                     } else {
-                        sbxcheck_bounds!(*inst.payload.lookaround_id() as u32, ZoneList::<bool>::length(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(&raw mut (*this).lookbehind_table)) as u32, c"static_cast<std::make_unsigned_t<decltype(inst.payload.lookaround_id)>>(inst.payload.lookaround_id) < static_cast<std::make_unsigned_t<decltype(lookbehind_table_->length())>>(lookbehind_table_->length())");
-                        ZoneList::<bool>::set(
+                        sbxcheck_bounds!(*inst.payload.lookaround_id() as u32, ZoneList::length(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(&raw mut (*this).lookbehind_table)) as u32, c"static_cast<std::make_unsigned_t<decltype(inst.payload.lookaround_id)>>(inst.payload.lookaround_id) < static_cast<std::make_unsigned_t<decltype(lookbehind_table_->length())>>(lookbehind_table_->length())");
+                        ZoneList::set(
                             optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
                                 &raw mut (*this).lookbehind_table,
                             ),
@@ -1281,16 +1251,15 @@ impl<Character: Copy> NfaInterpreter<Character> {
                     if !(*this).only_captureless_lookbehinds {
                         let _cmp = cmp_lt_impl_lhs_usize(
                             (*inst.payload.lookaround()).index(),
-                            ZoneVector::<ZoneVector<bool>>::size(optional_2::<
-                                ZoneVector<ZoneVector<bool>>,
-                                OptionalMoveBaseBoolZoneVector,
-                            >::arrow_mut_2(
-                                &raw mut (*this).lookaround_table
-                            )),
+                            ZoneVector::size(
+                                optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
+                                    &raw mut (*this).lookaround_table,
+                                ),
+                            ),
                         );
                         rt::check!(_cmp, v8_fatal, c"static_cast<std::make_unsigned_t<decltype(inst.payload.lookaround.index())>>(inst.payload.lookaround.index()) < static_cast<std::make_unsigned_t<decltype(lookaround_table_->size())>>(lookaround_table_->size())");
-                        if *ZoneVector::<bool>::index_mut(
-                            ZoneVector::<ZoneVector<bool>>::index_mut(
+                        if *ZoneVector::index_mut(
+                            ZoneVector::index_mut(
                                 optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::deref_mut(
                                     &raw mut (*this).lookaround_table,
                                 ),
@@ -1312,8 +1281,8 @@ impl<Character: Copy> NfaInterpreter<Character> {
                         t.pc = t.pc.wrapping_add(1);
                     } else {
                         let lookbehind_index = (*inst.payload.lookaround()).index() as i32;
-                        sbxcheck_bounds!(lookbehind_index as u32, ZoneList::<bool>::length(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(&raw mut (*this).lookbehind_table)) as u32, c"static_cast<std::make_unsigned_t<decltype(lookbehind_index)>>(lookbehind_index) < static_cast<std::make_unsigned_t<decltype(lookbehind_table_->length())>>(lookbehind_table_->length())");
-                        if *ZoneList::<bool>::at(
+                        sbxcheck_bounds!(lookbehind_index as u32, ZoneList::length(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(&raw mut (*this).lookbehind_table)) as u32, c"static_cast<std::make_unsigned_t<decltype(lookbehind_index)>>(lookbehind_index) < static_cast<std::make_unsigned_t<decltype(lookbehind_table_->length())>>(lookbehind_table_->length())");
+                        if *ZoneList::at(
                             optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
                                 &raw mut (*this).lookbehind_table,
                             ),
@@ -1338,11 +1307,8 @@ impl<Character: Copy> NfaInterpreter<Character> {
     where
         AssertionType: SatisfiesAssertion<Character>,
     {
-        while !ZoneList::<InterpreterThread<Character>>::is_empty(&raw const (*this).active_threads) {
-            let err_code = Self::run_active_thread(
-                this,
-                ZoneList::<InterpreterThread<Character>>::remove_last(&raw mut (*this).active_threads),
-            );
+        while !ZoneList::is_empty(&raw const (*this).active_threads) {
+            let err_code = Self::run_active_thread(this, ZoneList::remove_last(&raw mut (*this).active_threads));
             if err_code != RegExp::INTERNAL_REGEXP_SUCCESS {
                 return err_code;
             }
@@ -1358,10 +1324,9 @@ impl<Character: Copy> NfaInterpreter<Character> {
         // The threads in blocked_threads are sorted from high to low priority,
         // but active_threads needs to be sorted from low to high priority, so we
         // need to activate blocked threads in reverse order.
-        let mut i =
-            ZoneList::<InterpreterThread<Character>>::length(&raw const (*this).blocked_threads).wrapping_sub(1);
+        let mut i = ZoneList::length(&raw const (*this).blocked_threads).wrapping_sub(1);
         while i >= 0 {
-            let mut t = *ZoneList::<InterpreterThread<Character>>::index(&raw const (*this).blocked_threads, i);
+            let mut t = *ZoneList::index(&raw const (*this).blocked_threads, i);
             // Number of ranges to check.
             let mut ranges: i32 = 1;
             // Consume success.
@@ -1375,6 +1340,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
             // Checking all ranges.
             for pc in t.pc..next_pc {
                 let mut inst = *(*this).bytecode.index(pc as usize);
+                // DCHECK_EQ(inst.opcode, Instruction::CONSUME_RANGE);
                 let range = *inst.payload.consume_range();
                 if input_char >= range.min && input_char <= range.max {
                     // The current char matches the current range.
@@ -1385,39 +1351,35 @@ impl<Character: Copy> NfaInterpreter<Character> {
                 }
             }
             if has_matched {
-                ZoneList::<InterpreterThread<Character>>::add_interpreter_thread(
-                    &raw mut (*this).active_threads,
-                    &raw const t,
-                    (*this).zone,
-                );
+                ZoneList::add_interpreter_thread(&raw mut (*this).active_threads, &raw const t, (*this).zone);
             } else {
                 Self::destroy_thread(this, t);
             }
             i -= 1;
         }
-        ZoneList::<InterpreterThread<Character>>::rewind(&raw mut (*this).blocked_threads, 0);
+        ZoneList::rewind(&raw mut (*this).blocked_threads, 0);
     }
 
     #[inline]
     pub unsafe fn found_match(this: *const Self) -> bool {
-        __optional_storage_base::<InterpreterThread<Character>, OptionalDestructBaseTrue<InterpreterThread<Character>>>::has_value_2(&raw const (*this).best_match_thread.base.base.base.base.base)
+        __optional_storage_base::has_value_2(&raw const (*this).best_match_thread.base.base.base.base.base)
     }
 
     /// Checks that the approximative memory usage does not go past a fixed
     /// threshold. Returns the appropriate error code.
     #[inline]
     pub unsafe fn check_memory_consumption(this: *mut Self) -> i32 {
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
         // Computes an approximation of the total current memory usage of the
         // interpreter. It is based only on the threads' consumption, since the rest
         // is negligible in comparison.
-        let approx = (ZoneList::<InterpreterThread<Character>>::length(&raw const (*this).blocked_threads)
-            .wrapping_add(ZoneList::<InterpreterThread<Character>>::length(&raw const (*this).active_threads))
-            as usize)
+        let approx = (ZoneList::length(&raw const (*this).blocked_threads)
+            .wrapping_add(ZoneList::length(&raw const (*this).active_threads)) as usize)
             .wrapping_mul((*this).memory_consumption_per_thread);
         let enough_memory = approx
             < V8_FLAGS
                 .experimental_regexp_engine_capture_group_opt_max_memory_usage
-                .to_usize()
+                .to_value()
                 .wrapping_mul(MB as usize);
         if enough_memory {
             return RegExp::INTERNAL_REGEXP_SUCCESS;
@@ -1433,44 +1395,50 @@ impl<Character: Copy> NfaInterpreter<Character> {
 
     #[inline]
     pub unsafe fn get_register_array(this: *mut Self, t: InterpreterThread<Character>) -> Vector<i32> {
-        Vector::<i32>::with_data(t.register_array_begin, (*this).register_count_per_match as usize)
+        Vector::with_data(t.register_array_begin, (*this).register_count_per_match as usize)
     }
 
     #[inline]
+    // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+    // DCHECK_NOT_NULL(t.lookaround_match_index_array_begin);
     pub unsafe fn get_lookaround_match_index_array(this: *mut Self, t: InterpreterThread<Character>) -> Vector<i32> {
-        Vector::<i32>::with_data(
+        Vector::with_data(
             t.lookaround_match_index_array_begin,
-            ZoneVector::<ZoneVector<bool>>::size(optional_2::<
-                ZoneVector<ZoneVector<bool>>,
-                OptionalMoveBaseBoolZoneVector,
-            >::arrow_mut_2(&raw mut (*this).lookaround_table)),
+            ZoneVector::size(optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
+                &raw mut (*this).lookaround_table,
+            )),
         )
     }
 
     #[inline]
+    // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+    // DCHECK_NOT_NULL(t.captures_clock_array_begin);
     pub unsafe fn get_quantifier_clock_array(this: *mut Self, t: InterpreterThread<Character>) -> Vector<usize> {
-        Vector::<usize>::with_data(t.quantifier_clock_array_begin, (*this).quantifier_count as usize)
+        Vector::with_data(t.quantifier_clock_array_begin, (*this).quantifier_count as usize)
     }
 
     #[inline]
+    // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+    // DCHECK_NOT_NULL(t.captures_clock_array_begin);
     pub unsafe fn get_capture_clock_array(this: *mut Self, t: InterpreterThread<Character>) -> Vector<usize> {
-        Vector::<usize>::with_data(t.captures_clock_array_begin, (*this).register_count_per_match as usize)
+        Vector::with_data(t.captures_clock_array_begin, (*this).register_count_per_match as usize)
     }
 
     #[inline]
+    // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+    // DCHECK_NOT_NULL(t.lookaround_clock_array_begin);
     pub unsafe fn get_lookaround_clock_array(this: *mut Self, t: InterpreterThread<Character>) -> Vector<usize> {
-        Vector::<usize>::with_data(
+        Vector::with_data(
             t.lookaround_clock_array_begin,
-            ZoneVector::<ZoneVector<bool>>::size(optional_2::<
-                ZoneVector<ZoneVector<bool>>,
-                OptionalMoveBaseBoolZoneVector,
-            >::arrow_mut_2(&raw mut (*this).lookaround_table)),
+            ZoneVector::size(optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
+                &raw mut (*this).lookaround_table,
+            )),
         )
     }
 
     #[inline]
     pub unsafe fn new_register_array_uninitialized(this: *mut Self) -> *mut i32 {
-        RecyclingZoneAllocator::<i32>::allocate(
+        RecyclingZoneAllocator::allocate(
             &raw mut (*this).register_array_allocator,
             (*this).register_count_per_match as usize,
         )
@@ -1480,13 +1448,13 @@ impl<Character: Copy> NfaInterpreter<Character> {
     pub unsafe fn new_register_array(this: *mut Self, fill_value: i32) -> *mut i32 {
         let array_begin = Self::new_register_array_uninitialized(this);
         let array_end = array_begin.offset((*this).register_count_per_match as isize);
-        fill::<*mut i32, i32>(array_begin, array_end, &raw const fill_value);
+        fill(array_begin, array_end, &raw const fill_value);
         array_begin
     }
 
     #[inline]
     pub unsafe fn free_register_array(this: *mut Self, register_array_begin: *mut i32) {
-        RecyclingZoneAllocator::<i32>::deallocate(
+        RecyclingZoneAllocator::deallocate(
             &raw mut (*this).register_array_allocator,
             register_array_begin,
             (*this).register_count_per_match as usize,
@@ -1494,124 +1462,127 @@ impl<Character: Copy> NfaInterpreter<Character> {
     }
 
     #[inline]
+    // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
     pub unsafe fn new_lookaround_match_index_array_uninitialized(this: *mut Self) -> *mut i32 {
-        RecyclingZoneAllocator::<i32>::allocate(
-            optional::<RecyclingZoneAllocator<i32>>::arrow_mut(&raw mut (*this).lookaround_match_index_array_allocator),
-            ZoneVector::<ZoneVector<bool>>::size(optional_2::<
-                ZoneVector<ZoneVector<bool>>,
-                OptionalMoveBaseBoolZoneVector,
-            >::arrow_mut_2(&raw mut (*this).lookaround_table)),
+        RecyclingZoneAllocator::allocate(
+            optional::arrow_mut(&raw mut (*this).lookaround_match_index_array_allocator),
+            ZoneVector::size(optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
+                &raw mut (*this).lookaround_table,
+            )),
         )
     }
 
     #[inline]
     pub unsafe fn new_lookaround_match_index_array(this: *mut Self, fill_value: i32) -> *mut i32 {
         let array_begin = Self::new_lookaround_match_index_array_uninitialized(this);
-        let array_end = array_begin.add(ZoneVector::<ZoneVector<bool>>::size(optional_2::<
+        let array_end = array_begin.add(ZoneVector::size(optional_2::<
             ZoneVector<ZoneVector<bool>>,
             OptionalMoveBaseBoolZoneVector,
-        >::arrow_mut_2(
-            &raw mut (*this).lookaround_table
-        )));
-        fill::<*mut i32, i32>(array_begin, array_end, &raw const fill_value);
+        >::arrow_mut_2(&raw mut (*this).lookaround_table)));
+        fill(array_begin, array_end, &raw const fill_value);
         array_begin
     }
 
     #[inline]
     pub unsafe fn free_lookaround_match_index_array(this: *mut Self, lookaround_match_index_array_begin: *mut i32) {
-        RecyclingZoneAllocator::<i32>::deallocate(
-            optional::<RecyclingZoneAllocator<i32>>::arrow_mut(&raw mut (*this).lookaround_match_index_array_allocator),
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+        RecyclingZoneAllocator::deallocate(
+            optional::arrow_mut(&raw mut (*this).lookaround_match_index_array_allocator),
             lookaround_match_index_array_begin,
-            ZoneVector::<ZoneVector<bool>>::size(optional_2::<
-                ZoneVector<ZoneVector<bool>>,
-                OptionalMoveBaseBoolZoneVector,
-            >::arrow_mut_2(&raw mut (*this).lookaround_table)),
+            ZoneVector::size(optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
+                &raw mut (*this).lookaround_table,
+            )),
         );
     }
 
     #[inline]
+    // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
     pub unsafe fn new_quantifier_clock_array_uninitialized(this: *mut Self) -> *mut usize {
-        RecyclingZoneAllocator::<usize>::allocate(
-            optional::<RecyclingZoneAllocator<usize>>::arrow_mut(&raw mut (*this).quantifier_array_allocator),
+        RecyclingZoneAllocator::allocate(
+            optional::arrow_mut(&raw mut (*this).quantifier_array_allocator),
             (*this).quantifier_count as usize,
         )
     }
 
     #[inline]
     pub unsafe fn new_quantifier_clock_array(this: *mut Self, fill_value: usize) -> *mut usize {
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
         let array_begin = Self::new_quantifier_clock_array_uninitialized(this);
         let array_end = array_begin.offset((*this).quantifier_count as isize);
-        fill::<*mut usize, usize>(array_begin, array_end, &raw const fill_value);
+        fill(array_begin, array_end, &raw const fill_value);
         array_begin
     }
 
     #[inline]
     pub unsafe fn free_quantifier_clock_array(this: *mut Self, quantifier_clock_array_begin: *mut usize) {
-        RecyclingZoneAllocator::<usize>::deallocate(
-            optional::<RecyclingZoneAllocator<usize>>::arrow_mut(&raw mut (*this).quantifier_array_allocator),
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+        RecyclingZoneAllocator::deallocate(
+            optional::arrow_mut(&raw mut (*this).quantifier_array_allocator),
             quantifier_clock_array_begin,
             (*this).quantifier_count as usize,
         );
     }
 
     #[inline]
+    // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
     pub unsafe fn new_capture_clock_array_uninitialized(this: *mut Self) -> *mut usize {
-        RecyclingZoneAllocator::<usize>::allocate(
-            optional::<RecyclingZoneAllocator<usize>>::arrow_mut(&raw mut (*this).capture_clock_array_allocator),
+        RecyclingZoneAllocator::allocate(
+            optional::arrow_mut(&raw mut (*this).capture_clock_array_allocator),
             (*this).register_count_per_match as usize,
         )
     }
 
     #[inline]
     pub unsafe fn new_capture_clock_array(this: *mut Self, fill_value: usize) -> *mut usize {
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
         let array_begin = Self::new_capture_clock_array_uninitialized(this);
         let array_end = array_begin.offset((*this).register_count_per_match as isize);
-        fill::<*mut usize, usize>(array_begin, array_end, &raw const fill_value);
+        fill(array_begin, array_end, &raw const fill_value);
         array_begin
     }
 
     #[inline]
     pub unsafe fn free_capture_clock_array(this: *mut Self, capture_clock_array_begin: *mut usize) {
-        RecyclingZoneAllocator::<usize>::deallocate(
-            optional::<RecyclingZoneAllocator<usize>>::arrow_mut(&raw mut (*this).capture_clock_array_allocator),
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+        RecyclingZoneAllocator::deallocate(
+            optional::arrow_mut(&raw mut (*this).capture_clock_array_allocator),
             capture_clock_array_begin,
             (*this).register_count_per_match as usize,
         );
     }
 
     #[inline]
+    // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
     pub unsafe fn new_lookaround_clock_array_uninitialized(this: *mut Self) -> *mut usize {
-        RecyclingZoneAllocator::<usize>::allocate(
-            optional::<RecyclingZoneAllocator<usize>>::arrow_mut(&raw mut (*this).lookaround_clock_array_allocator),
-            ZoneVector::<ZoneVector<bool>>::size(optional_2::<
-                ZoneVector<ZoneVector<bool>>,
-                OptionalMoveBaseBoolZoneVector,
-            >::arrow_mut_2(&raw mut (*this).lookaround_table)),
+        RecyclingZoneAllocator::allocate(
+            optional::arrow_mut(&raw mut (*this).lookaround_clock_array_allocator),
+            ZoneVector::size(optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
+                &raw mut (*this).lookaround_table,
+            )),
         )
     }
 
     #[inline]
     pub unsafe fn new_lookaround_clock_array(this: *mut Self, fill_value: usize) -> *mut usize {
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
         let array_begin = Self::new_lookaround_clock_array_uninitialized(this);
-        let array_end = array_begin.add(ZoneVector::<ZoneVector<bool>>::size(optional_2::<
+        let array_end = array_begin.add(ZoneVector::size(optional_2::<
             ZoneVector<ZoneVector<bool>>,
             OptionalMoveBaseBoolZoneVector,
-        >::arrow_mut_2(
-            &raw mut (*this).lookaround_table
-        )));
-        fill::<*mut usize, usize>(array_begin, array_end, &raw const fill_value);
+        >::arrow_mut_2(&raw mut (*this).lookaround_table)));
+        fill(array_begin, array_end, &raw const fill_value);
         array_begin
     }
 
     #[inline]
     pub unsafe fn free_lookaround_clock_array(this: *mut Self, lookaround_clock_array_begin: *mut usize) {
-        RecyclingZoneAllocator::<usize>::deallocate(
-            optional::<RecyclingZoneAllocator<usize>>::arrow_mut(&raw mut (*this).lookaround_clock_array_allocator),
+        // DCHECK(v8_flags.experimental_regexp_engine_capture_group_opt);
+        RecyclingZoneAllocator::deallocate(
+            optional::arrow_mut(&raw mut (*this).lookaround_clock_array_allocator),
             lookaround_clock_array_begin,
-            ZoneVector::<ZoneVector<bool>>::size(optional_2::<
-                ZoneVector<ZoneVector<bool>>,
-                OptionalMoveBaseBoolZoneVector,
-            >::arrow_mut_2(&raw mut (*this).lookaround_table)),
+            ZoneVector::size(optional_2::<ZoneVector<ZoneVector<bool>>, OptionalMoveBaseBoolZoneVector>::arrow_mut_2(
+                &raw mut (*this).lookaround_table,
+            )),
         );
     }
 
@@ -1620,19 +1591,19 @@ impl<Character: Copy> NfaInterpreter<Character> {
     /// arrays are set to `nullptr` if irrelevant, or initialized to 0.
     #[inline]
     pub unsafe fn new_empty_thread(this: *mut Self, pc: i32) -> InterpreterThread<Character> {
-        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool() {
+        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_value() {
             InterpreterThread::<Character>::new(
                 pc,
                 Self::new_register_array(this, UNDEFINED_REGISTER_VALUE),
                 if (*this).only_captureless_lookbehinds {
-                    std::ptr::null_mut::<i32>()
+                    ptr::null_mut()
                 } else {
                     Self::new_lookaround_match_index_array(this, UNDEFINED_MATCH_INDEX_VALUE)
                 },
                 Self::new_quantifier_clock_array(this, 0),
                 Self::new_capture_clock_array(this, 0),
                 if (*this).only_captureless_lookbehinds {
-                    std::ptr::null_mut::<usize>()
+                    ptr::null_mut()
                 } else {
                     Self::new_lookaround_clock_array(this, 0)
                 },
@@ -1642,10 +1613,10 @@ impl<Character: Copy> NfaInterpreter<Character> {
             InterpreterThread::<Character>::new(
                 pc,
                 Self::new_register_array(this, UNDEFINED_REGISTER_VALUE),
-                std::ptr::null_mut::<i32>(),
-                std::ptr::null_mut::<usize>(),
-                std::ptr::null_mut::<usize>(),
-                std::ptr::null_mut::<usize>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
                 ConsumedCharacter::DidConsume,
             )
         }
@@ -1656,19 +1627,19 @@ impl<Character: Copy> NfaInterpreter<Character> {
     /// uninitialized.
     #[inline]
     pub unsafe fn new_uninitialized_thread(this: *mut Self, pc: i32) -> InterpreterThread<Character> {
-        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool() {
+        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_value() {
             InterpreterThread::<Character>::new(
                 pc,
                 Self::new_register_array_uninitialized(this),
                 if (*this).only_captureless_lookbehinds {
-                    std::ptr::null_mut::<i32>()
+                    ptr::null_mut()
                 } else {
                     Self::new_lookaround_match_index_array_uninitialized(this)
                 },
                 Self::new_quantifier_clock_array_uninitialized(this),
                 Self::new_capture_clock_array_uninitialized(this),
                 if (*this).only_captureless_lookbehinds {
-                    std::ptr::null_mut::<usize>()
+                    ptr::null_mut()
                 } else {
                     Self::new_lookaround_clock_array_uninitialized(this)
                 },
@@ -1678,10 +1649,10 @@ impl<Character: Copy> NfaInterpreter<Character> {
             InterpreterThread::<Character>::new(
                 pc,
                 Self::new_register_array_uninitialized(this),
-                std::ptr::null_mut::<i32>(),
-                std::ptr::null_mut::<usize>(),
-                std::ptr::null_mut::<usize>(),
-                std::ptr::null_mut::<usize>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
                 ConsumedCharacter::DidConsume,
             )
         }
@@ -1704,21 +1675,21 @@ impl<Character: Copy> NfaInterpreter<Character> {
         }
         let registers = Self::get_register_array(this, main_thread);
         if (*this).filter_groups_pc.base.base.base.base.base.has_value() {
-            *filtered_registers = Vector::<i32>::with_data(
+            *filtered_registers = Vector::with_data(
                 Self::new_register_array(this, UNDEFINED_REGISTER_VALUE),
                 (*this).register_count_per_match as usize,
             );
             *(*filtered_registers).index(0) = *registers.index(0);
             *(*filtered_registers).index(1) = *registers.index(1);
             *filtered_registers = FilterGroups::filter(
-                *optional::<i32>::deref_mut(&raw mut (*this).filter_groups_pc),
+                *optional::deref_mut(&raw mut (*this).filter_groups_pc),
                 Self::get_register_array(this, main_thread),
                 Self::get_quantifier_clock_array(this, main_thread),
                 Self::get_capture_clock_array(this, main_thread),
                 if (*this).only_captureless_lookbehinds {
                     optional::<Vector<usize>>::from_nullopt_t(NULLOPT)
                 } else {
-                    optional::<Vector<usize>>::from_v(Self::get_lookaround_clock_array(this, main_thread))
+                    optional::from_value(Self::get_lookaround_clock_array(this, main_thread))
                 },
                 *filtered_registers,
                 (*this).bytecode,
@@ -1733,7 +1704,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
     #[inline]
     pub unsafe fn destroy_thread(this: *mut Self, t: InterpreterThread<Character>) {
         Self::free_register_array(this, t.register_array_begin);
-        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool() {
+        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_value() {
             Self::free_quantifier_clock_array(this, t.quantifier_clock_array_begin);
             Self::free_capture_clock_array(this, t.captures_clock_array_begin);
             if !(*this).only_captureless_lookbehinds {
@@ -1811,7 +1782,7 @@ pub struct InterpreterThread<Character> {
     /// not allowed, we need to distinguish threads that are allowed to exit a
     /// quantifier iteration from those that are not.
     pub consumed_since_last_quantifier: ConsumedCharacter,
-    pub _of: std::marker::PhantomData<Character>,
+    pub _of: PhantomData<Character>,
 }
 
 #[repr(i32)]
@@ -1840,7 +1811,7 @@ impl<Character: Copy> InterpreterThread<Character> {
             captures_clock_array_begin: capture_clock_array_begin,
             lookaround_clock_array_begin,
             consumed_since_last_quantifier,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -1865,7 +1836,7 @@ impl<Character: Copy> InterpreterThread<Character> {
 pub struct LastInputIndex<Character> {
     pub having_consumed_character: i32,
     pub not_having_consumed_character: i32,
-    pub _of: std::marker::PhantomData<Character>,
+    pub _of: PhantomData<Character>,
 }
 
 impl<Character: Copy> LastInputIndex<Character> {
@@ -1877,7 +1848,7 @@ impl<Character: Copy> LastInputIndex<Character> {
         having_consumed_character: i32,
         not_having_consumed_character: i32,
     ) -> Self {
-        Self { having_consumed_character, not_having_consumed_character, _of: std::marker::PhantomData }
+        Self { having_consumed_character, not_having_consumed_character, _of: PhantomData }
     }
 }
 
@@ -1887,7 +1858,7 @@ pub struct LookaroundInfo<Character> {
     pub match_pc: i32,
     pub capture_pc: i32,
     pub type_: LookaroundType,
-    pub _of: std::marker::PhantomData<Character>,
+    pub _of: PhantomData<Character>,
 }
 
 impl NfaInterpreter<u8> {
@@ -1910,19 +1881,17 @@ impl NfaInterpreter<u8> {
             0 < (*this).input_index && (*this).input_index <= (*this).input.length()
         } else {
             0 <= (*this).input_index && (*this).input_index < (*this).input.length()
-        } && !(Self::found_match(this)
-            && ZoneList::<InterpreterThread<u8>>::is_empty(&raw const (*this).blocked_threads))
+        } && !(Self::found_match(this) && ZoneList::is_empty(&raw const (*this).blocked_threads))
         {
+            // DCHECK(active_threads.is_empty());
             if OptionalStorageBaseBoolZoneList::has_value_2(
                 &raw const (*this).lookbehind_table.base.base.base.base.base,
             ) {
-                fill::<*mut bool, bool>(
-                    ZoneList::<bool>::begin_mut(
-                        optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
-                            &raw mut (*this).lookbehind_table,
-                        ),
-                    ),
-                    ZoneList::<bool>::end_mut(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
+                fill(
+                    ZoneList::begin_mut(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
+                        &raw mut (*this).lookbehind_table,
+                    )),
+                    ZoneList::end_mut(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
                         &raw mut (*this).lookbehind_table,
                     )),
                     &false,
@@ -1973,19 +1942,17 @@ impl NfaInterpreter<u16> {
             0 < (*this).input_index && (*this).input_index <= (*this).input.length()
         } else {
             0 <= (*this).input_index && (*this).input_index < (*this).input.length()
-        } && !(Self::found_match(this)
-            && ZoneList::<InterpreterThread<u16>>::is_empty(&raw const (*this).blocked_threads))
+        } && !(Self::found_match(this) && ZoneList::is_empty(&raw const (*this).blocked_threads))
         {
+            // DCHECK(active_threads.is_empty());
             if OptionalStorageBaseBoolZoneList::has_value_2(
                 &raw const (*this).lookbehind_table.base.base.base.base.base,
             ) {
-                fill::<*mut bool, bool>(
-                    ZoneList::<bool>::begin_mut(
-                        optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
-                            &raw mut (*this).lookbehind_table,
-                        ),
-                    ),
-                    ZoneList::<bool>::end_mut(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
+                fill(
+                    ZoneList::begin_mut(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
+                        &raw mut (*this).lookbehind_table,
+                    )),
+                    ZoneList::end_mut(optional_2::<ZoneList<bool>, OptionalMoveBaseBoolZoneList>::arrow_mut_2(
                         &raw mut (*this).lookbehind_table,
                     )),
                     &false,
@@ -2020,7 +1987,7 @@ pub const TICKS_BETWEEN_INTERRUPT_HANDLING: i32 = 64;
 
 impl<Character: Copy> rt::Destroy for NfaInterpreter<Character> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NfaInterpreter<Character>) { NfaInterpreter::<Character>::destroy(this) }
+    unsafe fn destroy(this: *mut NfaInterpreter<Character>) { NfaInterpreter::destroy(this) }
 }
 
 pub trait ToCharacterVector<Character>: Sized {
@@ -2034,8 +2001,8 @@ pub trait RunActiveThreadsToEnd: Sized {
     unsafe fn run_active_threads_to_end(this: *mut Self) -> i32;
 }
 
-rt::forward!(NfaInterpreter<u8> as RunActiveThreadsToEnd: run_active_threads_to_end(this: *mut Self) -> i32 = NfaInterpreter::<u8>::run_active_threads_to_end);
-rt::forward!(NfaInterpreter<u16> as RunActiveThreadsToEnd: run_active_threads_to_end(this: *mut Self) -> i32 = NfaInterpreter::<u16>::run_active_threads_to_end);
+rt::forward!(NfaInterpreter<u8> as RunActiveThreadsToEnd: run_active_threads_to_end(this: *mut Self) -> i32 = Self::run_active_threads_to_end);
+rt::forward!(NfaInterpreter<u16> as RunActiveThreadsToEnd: run_active_threads_to_end(this: *mut Self) -> i32 = Self::run_active_threads_to_end);
 
 pub trait SatisfiesAssertion<Character>: Sized {
     unsafe fn satisfies_assertion(type_: AssertionType, context: ConstVector<Character>, position: i32) -> bool;
@@ -2059,6 +2026,7 @@ impl ExperimentalRegExpInterpreter {
         output_register_count: i32,
         zone: *mut Zone,
     ) -> i32 {
+        // DCHECK(input->is_flat());
         let no_gc = DisallowGarbageCollection::new();
         if {
             let mut t = rt::room!(FlatContent);
@@ -2076,8 +2044,9 @@ impl ExperimentalRegExpInterpreter {
                     zone
                 )
             );
-            NfaInterpreter::<u8>::find_matches(interpreter, output_registers, output_register_count)
+            NfaInterpreter::find_matches(interpreter, output_registers, output_register_count)
         } else {
+            // DCHECK(input->get_flat_content(no_gc).is_two_byte());
             rt::object!(
                 interpreter = NfaInterpreter::<u16>::construct(
                     isolate,
@@ -2089,7 +2058,7 @@ impl ExperimentalRegExpInterpreter {
                     zone
                 )
             );
-            NfaInterpreter::<u16>::find_matches(interpreter, output_registers, output_register_count)
+            NfaInterpreter::find_matches(interpreter, output_registers, output_register_count)
         }
     }
 }

@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/subtyping-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, begin_const, end_const};
 use crate::lib::memory::{UniquePtrWasmSubtypingTestSubtypingTest, allocator, make_unique};
@@ -82,7 +83,7 @@ pub struct WasmSubtypingTestVtable {
 pub static WASM_SUBTYPING_TEST_VTABLE: rt::Const<(rt::VTable<WasmSubtypingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmSubtypingTestVtable {
             destroy: WasmSubtypingTest::destroy,
             delete: |p0| unsafe {
@@ -155,12 +156,7 @@ pub unsafe fn define_struct(
         is_shared,
     );
     for field in rt::values(fields.begin(), fields.end()) {
-        BuilderImpl::<StructType, ValueType, WasmModuleSignatureStorage>::add_field(
-            &raw mut builder,
-            field.first,
-            field.second,
-            0,
-        );
+        BuilderImpl::add_field(&raw mut builder, field.first, field.second, 0);
     }
     WasmModule::add_struct_type_for_testing(
         module,
@@ -213,7 +209,7 @@ pub unsafe fn define_signature(
 ) {
     WasmModule::add_signature_for_testing(
         module,
-        FunctionSig::build::<WasmModuleSignatureStorage>(&raw mut (*module).signature_storage, returns, params),
+        FunctionSig::build(&raw mut (*module).signature_storage, returns, params),
         supertype,
         is_final,
         is_shared,
@@ -373,8 +369,8 @@ impl WasmSubtypingTestSubtypingTest {
                 // 10
                 define_signature(
                     module,
-                    initializer_list::<ValueType>::new(),
-                    initializer_list::<ValueType>::new(),
+                    initializer_list::new(),
+                    initializer_list::new(),
                     NO_SUPER_TYPE,
                     false,
                     SharedFlag::new(false),
@@ -763,7 +759,7 @@ impl WasmSubtypingTestSubtypingTest {
             for supertype in rt::values_in(NUMERIC_TYPES.p()) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"IsSubtypeOf(subtype, supertype, module1)".as_ptr(),
                         c"subtype == supertype".as_ptr(),
@@ -790,7 +786,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"IsSubtypeOf(subtype, supertype, module1, module2)".as_ptr(),
                         c"subtype == supertype".as_ptr(),
@@ -824,7 +820,7 @@ impl WasmSubtypingTestSubtypingTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                            assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                 value_type, ref_type, module1
                             )),
                             expected_result: false
@@ -842,7 +838,7 @@ impl WasmSubtypingTestSubtypingTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 305,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -861,7 +857,7 @@ impl WasmSubtypingTestSubtypingTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                            assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                                 value_type, ref_type, module1, module2
                             )),
                             expected_result: false
@@ -879,7 +875,7 @@ impl WasmSubtypingTestSubtypingTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 305,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -898,7 +894,7 @@ impl WasmSubtypingTestSubtypingTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                            assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                 ref_type, value_type, module1
                             )),
                             expected_result: false
@@ -916,7 +912,7 @@ impl WasmSubtypingTestSubtypingTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 306,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -935,7 +931,7 @@ impl WasmSubtypingTestSubtypingTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                            assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                                 ref_type, value_type, module1, module2
                             )),
                             expected_result: false
@@ -953,7 +949,7 @@ impl WasmSubtypingTestSubtypingTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 306,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1014,7 +1010,7 @@ impl WasmSubtypingTestSubtypingTest {
             // of eqref, externref/funcref/anyref/exnref/functions are not.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(&raw mut gtest_ar, c"IsSubtypeOf(ref_type, kWasmEqRef, module1)".as_ptr(), c"ref_type != kWasmAnyRef && !is_any_func && !is_extern && !is_string_view && ref_type != kWasmStringRef && !is_exn && !is_any_cont && !is_waitqueue".as_ptr(), &is_subtype_of_value_type(ref_type, WASM_EQ_REF.base.to_value_type(), module1), &(!WASM_ANY_REF.base.eq(ref_type) && !is_any_func && !is_extern && !is_string_view && !WASM_STRING_REF.base.eq(ref_type) && !is_exn && !is_any_cont && !is_waitqueue));
+                EqHelper::compare(&raw mut gtest_ar, c"IsSubtypeOf(ref_type, kWasmEqRef, module1)".as_ptr(), c"ref_type != kWasmAnyRef && !is_any_func && !is_extern && !is_string_view && ref_type != kWasmStringRef && !is_exn && !is_any_cont && !is_waitqueue".as_ptr(), &is_subtype_of_value_type(ref_type, WASM_EQ_REF.base.to_value_type(), module1), &(!WASM_ANY_REF.base.eq(ref_type) && !is_any_func && !is_extern && !is_string_view && !WASM_STRING_REF.base.eq(ref_type) && !is_exn && !is_any_cont && !is_waitqueue));
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1035,7 +1031,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(&raw mut gtest_ar, c"IsSubtypeOf(ref_type, kWasmEqRef, module1, module2)".as_ptr(), c"ref_type != kWasmAnyRef && !is_any_func && !is_extern && !is_string_view && ref_type != kWasmStringRef && !is_exn && !is_any_cont && !is_waitqueue".as_ptr(), &is_subtype_of_value_type_with_super_module(ref_type, WASM_EQ_REF.base.to_value_type(), module1, module2), &(!WASM_ANY_REF.base.eq(ref_type) && !is_any_func && !is_extern && !is_string_view && !WASM_STRING_REF.base.eq(ref_type) && !is_exn && !is_any_cont && !is_waitqueue));
+                EqHelper::compare(&raw mut gtest_ar, c"IsSubtypeOf(ref_type, kWasmEqRef, module1, module2)".as_ptr(), c"ref_type != kWasmAnyRef && !is_any_func && !is_extern && !is_string_view && ref_type != kWasmStringRef && !is_exn && !is_any_cont && !is_waitqueue".as_ptr(), &is_subtype_of_value_type_with_super_module(ref_type, WASM_EQ_REF.base.to_value_type(), module1, module2), &(!WASM_ANY_REF.base.eq(ref_type) && !is_any_func && !is_extern && !is_string_view && !WASM_STRING_REF.base.eq(ref_type) && !is_exn && !is_any_cont && !is_waitqueue));
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1057,7 +1053,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Struct types are subtypes of structref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmStructRef, module1)".as_ptr(),
                     c"ref_type == kWasmStructRef || ref_type == kWasmNullRef || is_defined_struct".as_ptr(),
@@ -1084,7 +1080,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmStructRef, module1, module2)".as_ptr(),
                     c"ref_type == kWasmStructRef || ref_type == kWasmNullRef || is_defined_struct".as_ptr(),
@@ -1117,7 +1113,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Array types are subtypes of arrayref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmArrayRef, module1)".as_ptr(),
                     c"ref_type == kWasmArrayRef || ref_type == kWasmNullRef || is_defined_array".as_ptr(),
@@ -1144,7 +1140,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmArrayRef, module1, module2)".as_ptr(),
                     c"ref_type == kWasmArrayRef || ref_type == kWasmNullRef || is_defined_array".as_ptr(),
@@ -1177,7 +1173,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Functions are subtypes of funcref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmFuncRef, module1)".as_ptr(),
                     c"is_any_func".as_ptr(),
@@ -1204,7 +1200,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmFuncRef, module1, module2)".as_ptr(),
                     c"is_any_func".as_ptr(),
@@ -1239,7 +1235,7 @@ impl WasmSubtypingTestSubtypingTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                        assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                             ref_type, ref_type, module1
                         )),
                         expected_result: true
@@ -1257,7 +1253,7 @@ impl WasmSubtypingTestSubtypingTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                             353,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1276,7 +1272,7 @@ impl WasmSubtypingTestSubtypingTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                        assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                             ref_type, ref_type, module1, module2
                         )),
                         expected_result: true
@@ -1294,7 +1290,7 @@ impl WasmSubtypingTestSubtypingTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                             353,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1313,7 +1309,7 @@ impl WasmSubtypingTestSubtypingTest {
             // non-cont reference type is a subtype of anyref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmAnyRef, module1)".as_ptr(),
                     c"!is_any_func && !is_extern && !is_exn && !is_waitqueue && !is_string_view && !is_any_cont"
@@ -1341,7 +1337,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmAnyRef, module1, module2)".as_ptr(),
                     c"!is_any_func && !is_extern && !is_exn && !is_waitqueue && !is_string_view && !is_any_cont"
@@ -1375,7 +1371,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Only anyref is a supertype of anyref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(kWasmAnyRef, ref_type, module1)".as_ptr(),
                     c"ref_type == kWasmAnyRef".as_ptr(),
@@ -1402,7 +1398,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(kWasmAnyRef, ref_type, module1, module2)".as_ptr(),
                     c"ref_type == kWasmAnyRef".as_ptr(),
@@ -1435,7 +1431,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Only externref and nullexternref are subtypes of externref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmExternRef, module1)".as_ptr(),
                     c"is_extern".as_ptr(),
@@ -1462,7 +1458,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmExternRef, module1, module2)".as_ptr(),
                     c"is_extern".as_ptr(),
@@ -1495,7 +1491,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Only nullexternref is a subtype of nullexternref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmNullExternRef, module1)".as_ptr(),
                     c"ref_type == kWasmNullExternRef".as_ptr(),
@@ -1522,7 +1518,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmNullExternRef, module1, module2)".as_ptr(),
                     c"ref_type == kWasmNullExternRef".as_ptr(),
@@ -1556,7 +1552,7 @@ impl WasmSubtypingTestSubtypingTest {
             // nullref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(kWasmNullRef, ref_type, module1)".as_ptr(),
                     c"ref_type.is_nullable() && !is_any_func && !is_extern && !is_exn && !is_any_cont && !is_waitqueue"
@@ -1589,7 +1585,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(kWasmNullRef, ref_type, module1, module2)".as_ptr(),
                     c"ref_type.is_nullable() && !is_any_func && !is_extern && !is_exn && !is_any_cont && !is_waitqueue"
@@ -1628,7 +1624,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Only nullref is a subtype of nullref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmNullRef, module1)".as_ptr(),
                     c"ref_type == kWasmNullRef".as_ptr(),
@@ -1655,7 +1651,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmNullRef, module1, module2)".as_ptr(),
                     c"ref_type == kWasmNullRef".as_ptr(),
@@ -1688,7 +1684,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Only nullable funcs are supertypes of nofunc.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(kWasmNullFuncRef, ref_type, module1)".as_ptr(),
                     c"ref_type.is_nullable() && is_any_func".as_ptr(),
@@ -1715,7 +1711,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(kWasmNullFuncRef, ref_type, module1, module2)".as_ptr(),
                     c"ref_type.is_nullable() && is_any_func".as_ptr(),
@@ -1748,7 +1744,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Only nullfuncref is a subtype of nullfuncref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmNullFuncRef, module1)".as_ptr(),
                     c"ref_type == kWasmNullFuncRef".as_ptr(),
@@ -1775,7 +1771,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmNullFuncRef, module1, module2)".as_ptr(),
                     c"ref_type == kWasmNullFuncRef".as_ptr(),
@@ -1808,7 +1804,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Only waitqueue and nullwaitqueue are subtypes of waitqueue.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmWaitqueueRef, module1)".as_ptr(),
                     c"is_waitqueue".as_ptr(),
@@ -1835,7 +1831,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmWaitqueueRef, module1, module2)".as_ptr(),
                     c"is_waitqueue".as_ptr(),
@@ -1868,7 +1864,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Only nullwaitqueue is a subtype of nullwaitqueue.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmNullWaitqueueRef, module1)".as_ptr(),
                     c"ref_type == kWasmNullWaitqueueRef".as_ptr(),
@@ -1895,7 +1891,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"IsSubtypeOf(ref_type, kWasmNullWaitqueueRef, module1, module2)".as_ptr(),
                     c"ref_type == kWasmNullWaitqueueRef".as_ptr(),
@@ -1932,7 +1928,7 @@ impl WasmSubtypingTestSubtypingTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                                assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                                     ref_type, ref_type2, module2, module1
                                 )),
                                 expected_result: true
@@ -1950,7 +1946,7 @@ impl WasmSubtypingTestSubtypingTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     386,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -1969,7 +1965,7 @@ impl WasmSubtypingTestSubtypingTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                                assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                                     ref_type2, ref_type, module1, module2
                                 )),
                                 expected_result: true
@@ -1987,7 +1983,7 @@ impl WasmSubtypingTestSubtypingTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     387,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2007,7 +2003,7 @@ impl WasmSubtypingTestSubtypingTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                                assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                                     ref_type, ref_type2, module2, module1
                                 )),
                                 expected_result: false
@@ -2025,7 +2021,7 @@ impl WasmSubtypingTestSubtypingTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     389,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2044,7 +2040,7 @@ impl WasmSubtypingTestSubtypingTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                                assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                                     ref_type2, ref_type, module1, module2
                                 )),
                                 expected_result: false
@@ -2062,7 +2058,7 @@ impl WasmSubtypingTestSubtypingTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     390,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2101,7 +2097,7 @@ impl WasmSubtypingTestSubtypingTest {
                         let type_2 = (*at_9).base.to_value_type();
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<bool, bool>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IsSubtypeOf(type_1, type_2, module1)".as_ptr(),
                                 c"type_1 == type_2".as_ptr(),
@@ -2128,7 +2124,7 @@ impl WasmSubtypingTestSubtypingTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<bool, bool>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IsSubtypeOf(type_1, type_2, module1, module2)".as_ptr(),
                                 c"type_1 == type_2".as_ptr(),
@@ -2162,7 +2158,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(0, SharedFlag::new(false)).ref_index(),
                         ref_a(2, SharedFlag::new(false)).ref_index(),
                         module1
@@ -2182,7 +2178,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         405,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2201,7 +2197,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_null_a(3, SharedFlag::new(false)).ref_index(),
                         ref_null_s(1, SharedFlag::new(false)).ref_index(),
                         module1
@@ -2221,7 +2217,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         406,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2242,7 +2238,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(0, SharedFlag::new(false)).ref_index(),
                         ref_null_s(0, SharedFlag::new(false)).ref_index(),
                         module1
@@ -2262,7 +2258,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         408,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2282,7 +2278,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(0, SharedFlag::new(false)),
                         ref_null_s(0, SharedFlag::new(false)),
                         module1
@@ -2302,7 +2298,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         408,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2321,7 +2317,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(0, SharedFlag::new(false)),
                         ref_null_s(0, SharedFlag::new(false)),
                         module1,
@@ -2342,7 +2338,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         408,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2361,7 +2357,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_a(2, SharedFlag::new(false)).ref_index(),
                         ref_null_a(2, SharedFlag::new(false)).ref_index(),
                         module1
@@ -2381,7 +2377,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         409,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2401,7 +2397,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_a(2, SharedFlag::new(false)),
                         ref_null_a(2, SharedFlag::new(false)),
                         module1
@@ -2421,7 +2417,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         409,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2440,7 +2436,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_a(2, SharedFlag::new(false)),
                         ref_null_a(2, SharedFlag::new(false)),
                         module1,
@@ -2461,7 +2457,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         409,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2481,7 +2477,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_s(0, SharedFlag::new(false)),
                         ref_s(0, SharedFlag::new(false)),
                         module1
@@ -2501,7 +2497,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         411,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2520,7 +2516,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_s(0, SharedFlag::new(false)),
                         ref_s(0, SharedFlag::new(false)),
                         module1,
@@ -2541,7 +2537,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         411,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2560,7 +2556,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_a(2, SharedFlag::new(false)),
                         ref_a(2, SharedFlag::new(false)),
                         module1
@@ -2580,7 +2576,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         412,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2599,7 +2595,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_a(2, SharedFlag::new(false)),
                         ref_a(2, SharedFlag::new(false)),
                         module1,
@@ -2620,7 +2616,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         412,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2641,7 +2637,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_a(3, SharedFlag::new(false)).ref_index(),
                         ref_null_a(2, SharedFlag::new(false)).ref_index(),
                         module1
@@ -2661,7 +2657,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         415,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2681,7 +2677,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_a(3, SharedFlag::new(false)),
                         ref_null_a(2, SharedFlag::new(false)),
                         module1
@@ -2701,7 +2697,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         415,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2720,7 +2716,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_a(3, SharedFlag::new(false)),
                         ref_null_a(2, SharedFlag::new(false)),
                         module1,
@@ -2741,7 +2737,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         415,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2761,7 +2757,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_null_s(4, SharedFlag::new(false)).ref_index(),
                         ref_null_s(0, SharedFlag::new(false)).ref_index(),
                         module1
@@ -2781,7 +2777,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         417,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2801,7 +2797,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_s(4, SharedFlag::new(false)),
                         ref_null_s(0, SharedFlag::new(false)),
                         module1
@@ -2821,7 +2817,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         417,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2840,7 +2836,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_s(4, SharedFlag::new(false)),
                         ref_null_s(0, SharedFlag::new(false)),
                         module1,
@@ -2861,7 +2857,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         417,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2881,7 +2877,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(0, SharedFlag::new(false)).ref_index(),
                         ref_s(5, SharedFlag::new(false)).ref_index(),
                         module1
@@ -2901,7 +2897,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         419,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2921,7 +2917,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(1, SharedFlag::new(false)).ref_index(),
                         ref_s(0, SharedFlag::new(false)).ref_index(),
                         module1
@@ -2941,7 +2937,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         421,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2960,7 +2956,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(1, SharedFlag::new(false)),
                         ref_s(0, SharedFlag::new(false)),
                         module1
@@ -2980,7 +2976,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         421,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2999,7 +2995,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(1, SharedFlag::new(false)),
                         ref_s(0, SharedFlag::new(false)),
                         module1,
@@ -3020,7 +3016,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         421,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3040,7 +3036,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_null_s(4, SharedFlag::new(false)).ref_index(),
                         ref_null_s(1, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3060,7 +3056,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         423,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3080,7 +3076,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_s(4, SharedFlag::new(false)),
                         ref_null_s(1, SharedFlag::new(false)),
                         module1
@@ -3100,7 +3096,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         423,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3119,7 +3115,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_s(4, SharedFlag::new(false)),
                         ref_null_s(1, SharedFlag::new(false)),
                         module1,
@@ -3140,7 +3136,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         423,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3160,7 +3156,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_a(7, SharedFlag::new(false)).ref_index(),
                         ref_a(6, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3180,7 +3176,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         425,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3199,7 +3195,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_a(6, SharedFlag::new(false)).ref_index(),
                         ref_a(7, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3219,7 +3215,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         426,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3239,7 +3235,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(9, SharedFlag::new(false)).ref_index(),
                         ref_s(8, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3259,7 +3255,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         428,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3278,7 +3274,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(9, SharedFlag::new(false)),
                         ref_s(8, SharedFlag::new(false)),
                         module1
@@ -3298,7 +3294,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         428,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3317,7 +3313,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(9, SharedFlag::new(false)),
                         ref_s(8, SharedFlag::new(false)),
                         module1,
@@ -3338,7 +3334,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         428,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3359,7 +3355,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_f(10, SharedFlag::new(false)).ref_index(),
                         ref_f(11, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3379,7 +3375,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         432,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3399,7 +3395,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_f(12, SharedFlag::new(false)).ref_index(),
                         ref_f(11, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3419,7 +3415,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         434,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3439,7 +3435,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_f(14, SharedFlag::new(false)).ref_index(),
                         ref_f(13, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3459,7 +3455,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         436,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3478,7 +3474,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_f(14, SharedFlag::new(false)),
                         ref_f(13, SharedFlag::new(false)),
                         module1
@@ -3498,7 +3494,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         436,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3517,7 +3513,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_f(14, SharedFlag::new(false)),
                         ref_f(13, SharedFlag::new(false)),
                         module1,
@@ -3538,7 +3534,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         436,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3558,7 +3554,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_f(16, SharedFlag::new(false)).ref_index(),
                         ref_f(15, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3578,7 +3574,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         438,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3597,7 +3593,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_f(16, SharedFlag::new(false)),
                         ref_f(15, SharedFlag::new(false)),
                         module1
@@ -3617,7 +3613,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         438,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3636,7 +3632,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_f(16, SharedFlag::new(false)),
                         ref_f(15, SharedFlag::new(false)),
                         module1,
@@ -3657,7 +3653,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         438,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3677,7 +3673,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_f(10, SharedFlag::new(false)).ref_index(),
                         ref_f(10, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3697,7 +3693,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         440,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3716,7 +3712,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_f(10, SharedFlag::new(false)),
                         ref_f(10, SharedFlag::new(false)),
                         module1
@@ -3736,7 +3732,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         440,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3755,7 +3751,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_f(10, SharedFlag::new(false)),
                         ref_f(10, SharedFlag::new(false)),
                         module1,
@@ -3776,7 +3772,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         440,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3795,7 +3791,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_f(11, SharedFlag::new(false)).ref_index(),
                         ref_f(11, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3815,7 +3811,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         441,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3834,7 +3830,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_f(11, SharedFlag::new(false)),
                         ref_f(11, SharedFlag::new(false)),
                         module1
@@ -3854,7 +3850,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         441,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3873,7 +3869,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_f(11, SharedFlag::new(false)),
                         ref_f(11, SharedFlag::new(false)),
                         module1,
@@ -3894,7 +3890,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         441,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3914,7 +3910,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_c(44, SharedFlag::new(false)).ref_index(),
                         ref_c(44, SharedFlag::new(false)).ref_index(),
                         module1
@@ -3934,7 +3930,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         444,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3953,7 +3949,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_c(44, SharedFlag::new(false)),
                         ref_c(44, SharedFlag::new(false)),
                         module1
@@ -3973,7 +3969,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         444,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3992,7 +3988,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_c(44, SharedFlag::new(false)),
                         ref_c(44, SharedFlag::new(false)),
                         module1,
@@ -4013,7 +4009,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         444,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4032,7 +4028,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_c(44, SharedFlag::new(false)).ref_index(),
                         ref_c(45, SharedFlag::new(false)).ref_index(),
                         module1
@@ -4052,7 +4048,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         445,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4071,7 +4067,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_c(45, SharedFlag::new(false)).ref_index(),
                         ref_c(45, SharedFlag::new(false)).ref_index(),
                         module1
@@ -4091,7 +4087,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         446,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4110,7 +4106,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_c(45, SharedFlag::new(false)),
                         ref_c(45, SharedFlag::new(false)),
                         module1
@@ -4130,7 +4126,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         446,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4149,7 +4145,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_c(45, SharedFlag::new(false)),
                         ref_c(45, SharedFlag::new(false)),
                         module1,
@@ -4170,7 +4166,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         446,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4189,7 +4185,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_c(45, SharedFlag::new(false)).ref_index(),
                         ref_c(44, SharedFlag::new(false)).ref_index(),
                         module1
@@ -4209,7 +4205,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         447,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4226,7 +4222,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refF(11), refC(44), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -4253,7 +4249,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refNullC(44), refNullC(45), module1).type".as_ptr(),
                 c"kWasmNullContRef".as_ptr(),
@@ -4281,7 +4277,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refNullC(44), kWasmContRef, module1).type".as_ptr(),
                 c"refNullC(44)".as_ptr(),
@@ -4309,7 +4305,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refC(44), kWasmContRef, module1).type".as_ptr(),
                 c"refC(44)".as_ptr(),
@@ -4336,7 +4332,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refC(44), refC(45), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -4363,7 +4359,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refNullC(44), kWasmNullContRef, module1).type".as_ptr(),
                 c"kWasmNullContRef".as_ptr(),
@@ -4391,7 +4387,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmContRef, kWasmNullContRef, module1).type".as_ptr(),
                 c"kWasmNullContRef".as_ptr(),
@@ -4419,7 +4415,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullContRef, kWasmContRef, module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
@@ -4446,7 +4442,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(refNullC(44), kWasmContRef, module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
@@ -4473,7 +4469,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(refC(44), kWasmContRef, module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
@@ -4500,7 +4496,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(refNullC(44), refNullC(45), module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
@@ -4527,7 +4523,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(refC(44), refC(45), module1).type".as_ptr(),
                 c"kWasmContRef.AsNonNull()".as_ptr(),
@@ -4554,7 +4550,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refNullC(44), kWasmNullContRef, module1).type".as_ptr(),
                 c"refNullC(44)".as_ptr(),
@@ -4581,7 +4577,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmContRef, kWasmNullContRef, module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
@@ -4613,7 +4609,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_s(18, SharedFlag::new(false)),
                         ref_null_s(22, SharedFlag::new(false)),
                         module1
@@ -4633,7 +4629,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         469,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4652,7 +4648,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_s(18, SharedFlag::new(false)),
                         ref_null_s(22, SharedFlag::new(false)),
                         module1,
@@ -4673,7 +4669,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         469,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4692,7 +4688,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_a(19, SharedFlag::new(false)),
                         ref_null_a(23, SharedFlag::new(false)),
                         module1
@@ -4712,7 +4708,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         470,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4731,7 +4727,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_a(19, SharedFlag::new(false)),
                         ref_null_a(23, SharedFlag::new(false)),
                         module1,
@@ -4752,7 +4748,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         470,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4771,7 +4767,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_f(20, SharedFlag::new(false)),
                         ref_null_f(24, SharedFlag::new(false)),
                         module1
@@ -4791,7 +4787,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         471,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4810,7 +4806,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_f(20, SharedFlag::new(false)),
                         ref_null_f(24, SharedFlag::new(false)),
                         module1,
@@ -4831,7 +4827,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         471,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4850,7 +4846,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_f(21, SharedFlag::new(false)),
                         ref_null_f(25, SharedFlag::new(false)),
                         module1
@@ -4870,7 +4866,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         472,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4889,7 +4885,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_f(21, SharedFlag::new(false)),
                         ref_null_f(25, SharedFlag::new(false)),
                         module1,
@@ -4910,7 +4906,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         472,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4929,7 +4925,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_s(18, SharedFlag::new(false)),
                         ref_null_s(26, SharedFlag::new(false)),
                         module1
@@ -4949,7 +4945,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         474,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4968,7 +4964,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_s(18, SharedFlag::new(false)),
                         ref_null_s(26, SharedFlag::new(false)),
                         module1,
@@ -4989,7 +4985,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         474,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5008,7 +5004,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_a(19, SharedFlag::new(false)),
                         ref_null_a(27, SharedFlag::new(false)),
                         module1
@@ -5028,7 +5024,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         475,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5047,7 +5043,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_a(19, SharedFlag::new(false)),
                         ref_null_a(27, SharedFlag::new(false)),
                         module1,
@@ -5068,7 +5064,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         475,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5087,7 +5083,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_f(20, SharedFlag::new(false)),
                         ref_null_f(28, SharedFlag::new(false)),
                         module1
@@ -5107,7 +5103,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         476,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5126,7 +5122,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_f(20, SharedFlag::new(false)),
                         ref_null_f(28, SharedFlag::new(false)),
                         module1,
@@ -5147,7 +5143,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         476,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5166,7 +5162,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_f(21, SharedFlag::new(false)),
                         ref_null_f(29, SharedFlag::new(false)),
                         module1
@@ -5186,7 +5182,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         477,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5205,7 +5201,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_f(21, SharedFlag::new(false)),
                         ref_null_f(29, SharedFlag::new(false)),
                         module1,
@@ -5226,7 +5222,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         477,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5247,7 +5243,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_s(18, SharedFlag::new(false)),
                         ref_null_s(17, SharedFlag::new(false)),
                         module1
@@ -5267,7 +5263,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         481,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5286,7 +5282,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_s(18, SharedFlag::new(false)),
                         ref_null_s(17, SharedFlag::new(false)),
                         module1,
@@ -5307,7 +5303,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         481,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5327,7 +5323,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(30, SharedFlag::new(false)).ref_index(),
                         ref_s(18, SharedFlag::new(false)).ref_index(),
                         module1
@@ -5347,7 +5343,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         484,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5366,7 +5362,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(30, SharedFlag::new(false)),
                         ref_s(18, SharedFlag::new(false)),
                         module1
@@ -5386,7 +5382,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         484,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5405,7 +5401,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(30, SharedFlag::new(false)),
                         ref_s(18, SharedFlag::new(false)),
                         module1,
@@ -5426,7 +5422,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         484,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5445,7 +5441,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(30, SharedFlag::new(false)).ref_index(),
                         ref_s(22, SharedFlag::new(false)).ref_index(),
                         module1
@@ -5465,7 +5461,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         485,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5484,7 +5480,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(30, SharedFlag::new(false)),
                         ref_s(22, SharedFlag::new(false)),
                         module1
@@ -5504,7 +5500,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         485,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5523,7 +5519,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(30, SharedFlag::new(false)),
                         ref_s(22, SharedFlag::new(false)),
                         module1,
@@ -5544,7 +5540,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         485,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5563,7 +5559,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(30, SharedFlag::new(false)),
                         ref_s(26, SharedFlag::new(false)),
                         module1
@@ -5583,7 +5579,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         486,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5602,7 +5598,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(30, SharedFlag::new(false)),
                         ref_s(26, SharedFlag::new(false)),
                         module1,
@@ -5623,7 +5619,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         486,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5645,7 +5641,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(33, SharedFlag::new(false)).ref_index(),
                         ref_s(32, SharedFlag::new(false)).ref_index(),
                         module1
@@ -5665,7 +5661,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         491,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5684,7 +5680,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_s(32, SharedFlag::new(false)),
                         ref_null_s(34, SharedFlag::new(false)),
                         module1
@@ -5704,7 +5700,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         492,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5723,7 +5719,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_s(32, SharedFlag::new(false)),
                         ref_null_s(34, SharedFlag::new(false)),
                         module1,
@@ -5744,7 +5740,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         492,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5764,7 +5760,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_s(32, SharedFlag::new(false)),
                         ref_null_s(35, SharedFlag::new(false)),
                         module1
@@ -5784,7 +5780,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         494,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5803,7 +5799,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_s(32, SharedFlag::new(false)),
                         ref_null_s(35, SharedFlag::new(false)),
                         module1,
@@ -5824,7 +5820,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         494,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5845,7 +5841,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(39, SharedFlag::new(true)).ref_index(),
                         ref_s(38, SharedFlag::new(true)).ref_index(),
                         module1
@@ -5865,7 +5861,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         498,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(39, SharedFlag{true}).ref_index(), refS(38, SharedFlag{true}).ref_index(), module1)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -5878,7 +5874,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(39, SharedFlag::new(true)),
                         ref_s(38, SharedFlag::new(true)),
                         module1
@@ -5898,7 +5894,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         498,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5918,7 +5914,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(39, SharedFlag::new(true)),
                         ref_s(38, SharedFlag::new(true)),
                         module1,
@@ -5939,7 +5935,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         498,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsSubtypeOf(refS(39, SharedFlag{true}), refS(38, SharedFlag{true}), module1, module2)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -5953,7 +5949,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(39, SharedFlag::new(true)).ref_index(),
                         ref_s(36, SharedFlag::new(false)).ref_index(),
                         module1
@@ -5973,7 +5969,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         500,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(39, SharedFlag{true}).ref_index(), refS(36).ref_index(), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -5986,7 +5982,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(valid_subtype_definition(
+                    assertion_result: AssertionResult::from_bool_2(valid_subtype_definition(
                         ref_s(37, SharedFlag::new(false)).ref_index(),
                         ref_s(38, SharedFlag::new(true)).ref_index(),
                         module1
@@ -6006,7 +6002,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         501,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(37).ref_index(), refS(38, SharedFlag{true}).ref_index(), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -6021,7 +6017,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_s(38, SharedFlag::new(false)),
                         ref_null_s(40, SharedFlag::new(false)),
                         module1
@@ -6041,7 +6037,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         504,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6060,7 +6056,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_s(38, SharedFlag::new(false)),
                         ref_null_s(40, SharedFlag::new(false)),
                         module1,
@@ -6081,7 +6077,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         504,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6100,7 +6096,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types(
                         ref_null_s(36, SharedFlag::new(false)),
                         ref_null_s(38, SharedFlag::new(true)),
                         module1
@@ -6120,7 +6116,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         505,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"EquivalentTypes(refNullS(36, SharedFlag{false}), refNullS(38, SharedFlag{true}), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -6133,7 +6129,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
+                    assertion_result: AssertionResult::from_bool_2(equivalent_types_with_module2(
                         ref_null_s(36, SharedFlag::new(false)),
                         ref_null_s(38, SharedFlag::new(true)),
                         module1,
@@ -6154,7 +6150,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         505,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"EquivalentTypes(refNullS(36, SharedFlag{false}), refNullS(38, SharedFlag{true}), module1, module2)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -6211,7 +6207,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_eq_shared,
                         ref_any_shared,
                         module1
@@ -6231,7 +6227,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         530,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6250,7 +6246,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_eq_shared,
                         ref_any_shared,
                         module1,
@@ -6271,7 +6267,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         530,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6290,7 +6286,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_eq_shared,
                         ref_any,
                         module1
@@ -6310,7 +6306,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         531,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6329,7 +6325,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_eq_shared,
                         ref_any,
                         module1,
@@ -6350,7 +6346,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         531,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6369,7 +6365,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_eq,
                         ref_any_shared,
                         module1
@@ -6389,7 +6385,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         532,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6408,7 +6404,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_eq,
                         ref_any_shared,
                         module1,
@@ -6429,7 +6425,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         532,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6448,7 +6444,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_func_shared,
                         ref_any_shared,
                         module1
@@ -6468,7 +6464,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         533,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6487,7 +6483,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_func_shared,
                         ref_any_shared,
                         module1,
@@ -6508,7 +6504,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         533,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6527,7 +6523,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_none_shared,
                         ref_null_i31_shared,
                         module1
@@ -6547,7 +6543,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         534,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6566,7 +6562,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_none_shared,
                         ref_null_i31_shared,
                         module1,
@@ -6587,7 +6583,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         534,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6606,7 +6602,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_no_func_shared,
                         ref_null_func_shared,
                         module1
@@ -6626,7 +6622,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         535,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6645,7 +6641,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_no_func_shared,
                         ref_null_func_shared,
                         module1,
@@ -6666,7 +6662,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         535,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6685,7 +6681,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(40, SharedFlag::new(true)),
                         ref_null_eq_shared,
                         module1
@@ -6705,7 +6701,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         536,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6724,7 +6720,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(40, SharedFlag::new(true)),
                         ref_null_eq_shared,
                         module1,
@@ -6745,7 +6741,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         536,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6764,7 +6760,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_none_shared,
                         ref_null_s(40, SharedFlag::new(true)),
                         module1
@@ -6784,7 +6780,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         537,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6803,7 +6799,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_none_shared,
                         ref_null_s(40, SharedFlag::new(true)),
                         module1,
@@ -6824,7 +6820,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         537,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6844,7 +6840,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(40, SharedFlag::new(true)),
                         WASM_EQ_REF.base.to_value_type(),
                         module1
@@ -6864,7 +6860,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         538,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6883,7 +6879,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(40, SharedFlag::new(true)),
                         WASM_EQ_REF.base.to_value_type(),
                         module1,
@@ -6904,7 +6900,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         538,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6923,7 +6919,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(40, SharedFlag::new(true)),
                         ref_null_extern_shared,
                         module1
@@ -6943,7 +6939,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         539,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6962,7 +6958,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(40, SharedFlag::new(true)),
                         ref_null_extern_shared,
                         module1,
@@ -6983,7 +6979,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         539,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7003,7 +6999,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_f(41, SharedFlag::new(true)),
                         ref_null_func_shared,
                         module1
@@ -7023,7 +7019,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         540,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7042,7 +7038,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_f(41, SharedFlag::new(true)),
                         ref_null_func_shared,
                         module1,
@@ -7063,7 +7059,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         540,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7083,7 +7079,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_no_func_shared,
                         ref_null_f(41, SharedFlag::new(true)),
                         module1
@@ -7103,7 +7099,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         541,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7122,7 +7118,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_no_func_shared,
                         ref_null_f(41, SharedFlag::new(true)),
                         module1,
@@ -7143,7 +7139,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         541,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7163,7 +7159,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_null_no_func_shared,
                         ref_f(41, SharedFlag::new(true)),
                         module1
@@ -7183,7 +7179,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         542,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7202,7 +7198,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_null_no_func_shared,
                         ref_f(41, SharedFlag::new(true)),
                         module1,
@@ -7223,7 +7219,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         542,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7243,7 +7239,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_f(41, SharedFlag::new(true)),
                         WASM_SHARED_ANY_REF.base.to_value_type(),
                         module1
@@ -7263,7 +7259,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         543,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7282,7 +7278,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_f(41, SharedFlag::new(true)),
                         WASM_SHARED_ANY_REF.base.to_value_type(),
                         module1,
@@ -7303,7 +7299,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         543,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7323,7 +7319,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_f(41, SharedFlag::new(true)),
                         WASM_FUNC_REF.base.to_value_type(),
                         module1
@@ -7343,7 +7339,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         544,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7362,7 +7358,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_f(41, SharedFlag::new(true)),
                         WASM_FUNC_REF.base.to_value_type(),
                         module1,
@@ -7383,7 +7379,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         544,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7402,7 +7398,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_s(0, SharedFlag::new(false)),
                         ref_struct_shared,
                         module1
@@ -7422,7 +7418,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         545,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7441,7 +7437,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_s(0, SharedFlag::new(false)),
                         ref_struct_shared,
                         module1,
@@ -7462,7 +7458,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         545,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7481,7 +7477,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_a(2, SharedFlag::new(false)),
                         ref_array_shared,
                         module1
@@ -7501,7 +7497,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         546,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7520,7 +7516,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_a(2, SharedFlag::new(false)),
                         ref_array_shared,
                         module1,
@@ -7541,7 +7537,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         546,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7560,7 +7556,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         ref_f(10, SharedFlag::new(false)),
                         ref_func_shared,
                         module1
@@ -7580,7 +7576,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         547,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7599,7 +7595,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         ref_f(10, SharedFlag::new(false)),
                         ref_func_shared,
                         module1,
@@ -7620,7 +7616,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         547,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7642,7 +7638,7 @@ impl WasmSubtypingTestSubtypingTest {
             for type2 in rt::values_in(NUMERIC_TYPES.p()) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, ValueType>(
+                    EqHelper::compare_2(
                         &raw mut gtest_ar,
                         c"Union(type1, type2, module1).type".as_ptr(),
                         c"(type1 == type2 ? type1 : kWasmTop)".as_ptr(),
@@ -7669,7 +7665,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, ValueType>(
+                    EqHelper::compare_2(
                         &raw mut gtest_ar,
                         c"Intersection(type1, type2, module1).type".as_ptr(),
                         c"(type1 == type2 ? type1 : kWasmBottom)".as_ptr(),
@@ -7701,7 +7697,7 @@ impl WasmSubtypingTestSubtypingTest {
             for type2 in rt::values_in(REF_TYPES.p()) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, IndependentHeapType>(
+                    EqHelper::compare::<_, IndependentHeapType>(
                         &raw mut gtest_ar,
                         c"Union(type1, type2, module1).type".as_ptr(),
                         c"kWasmTop".as_ptr(),
@@ -7728,7 +7724,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, IndependentHeapType>(
+                    EqHelper::compare::<_, IndependentHeapType>(
                         &raw mut gtest_ar,
                         c"Intersection(type1, type2, module1).type".as_ptr(),
                         c"kWasmBottom".as_ptr(),
@@ -7779,7 +7775,7 @@ impl WasmSubtypingTestSubtypingTest {
                 // String views aren't subtypes of any nor supertypes of null.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, IndependentHeapType>(
+                    EqHelper::compare::<_, IndependentHeapType>(
                         &raw mut gtest_ar,
                         c"Intersection(type, kWasmAnyRef, module1).type".as_ptr(),
                         c"kWasmBottom".as_ptr(),
@@ -7806,7 +7802,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, IndependentHeapType>(
+                    EqHelper::compare::<_, IndependentHeapType>(
                         &raw mut gtest_ar,
                         c"Intersection(type, kWasmNullRef, module1).type".as_ptr(),
                         c"kWasmBottom".as_ptr(),
@@ -7851,7 +7847,7 @@ impl WasmSubtypingTestSubtypingTest {
                 // anyref.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, IndependentHeapType>(
+                    EqHelper::compare::<_, IndependentHeapType>(
                         &raw mut gtest_ar,
                         c"Union(type, kWasmAnyRef, module1).type".as_ptr(),
                         c"kWasmTop".as_ptr(),
@@ -7878,7 +7874,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, IndependentHeapType>(
+                    EqHelper::compare::<_, IndependentHeapType>(
                         &raw mut gtest_ar,
                         c"Intersection(type, kWasmAnyRef, module1).type".as_ptr(),
                         c"kWasmBottom".as_ptr(),
@@ -7906,7 +7902,7 @@ impl WasmSubtypingTestSubtypingTest {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, IndependentHeapType>(
+                    EqHelper::compare::<_, IndependentHeapType>(
                         &raw mut gtest_ar,
                         c"Union(kWasmAnyRef, type, module1).type".as_ptr(),
                         c"kWasmAnyRef".as_ptr(),
@@ -7933,7 +7929,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, ValueType>(
+                    EqHelper::compare_2(
                         &raw mut gtest_ar,
                         c"Intersection(kWasmAnyRef, type, module1).type".as_ptr(),
                         c"type".as_ptr(),
@@ -7960,7 +7956,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, IndependentHeapType>(
+                    EqHelper::compare::<_, IndependentHeapType>(
                         &raw mut gtest_ar,
                         c"Union(kWasmAnyRef.AsNonNull(), type, module1).type".as_ptr(),
                         c"type.is_nullable() ? kWasmAnyRef : kWasmAnyRef.AsNonNull()".as_ptr(),
@@ -7987,7 +7983,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, ValueType>(
+                    EqHelper::compare_2(
                         &raw mut gtest_ar,
                         c"Intersection(kWasmAnyRef.AsNonNull(), type, module1).type".as_ptr(),
                         c"type != kWasmNullRef ? type.AsNonNull() : kWasmBottom".as_ptr(),
@@ -8021,7 +8017,7 @@ impl WasmSubtypingTestSubtypingTest {
         // Exact and inexact versions of the same type
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refF(11), refF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11)".as_ptr(),
@@ -8053,7 +8049,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refF(11), refF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11).AsExact()".as_ptr(),
@@ -8085,7 +8081,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refNullS(0), refNullS(0).AsExact(), module1).type".as_ptr(),
                 c"refNullS(0)".as_ptr(),
@@ -8117,7 +8113,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refNullS(0), refNullS(0).AsExact(), module1).type".as_ptr(),
                 c"refNullS(0).AsExact()".as_ptr(),
@@ -8149,7 +8145,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullFuncRef, refF(11).AsExact(), module1).type".as_ptr(),
                 c"refNullF(11).AsExact()".as_ptr(),
@@ -8181,7 +8177,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, refF(11).AsExact(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -8213,7 +8209,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refF(11).AsExact(), refNullF(11).AsExact(), module1).type".as_ptr(),
                 c"refNullF(11).AsExact()".as_ptr(),
@@ -8245,7 +8241,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refF(11).AsExact(), refNullF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11).AsExact()".as_ptr(),
@@ -8278,7 +8274,7 @@ impl WasmSubtypingTestSubtypingTest {
         // Abstract types vs abstract types.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmEqRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmEqRef".as_ptr(),
@@ -8305,7 +8301,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmEqRef, kWasmI31Ref, module1).type".as_ptr(),
                 c"kWasmEqRef".as_ptr(),
@@ -8332,7 +8328,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmEqRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmEqRef".as_ptr(),
@@ -8359,7 +8355,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmEqRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmEqRef".as_ptr(),
@@ -8386,7 +8382,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmStructRef, kWasmI31Ref, module1).type".as_ptr(),
                 c"kWasmStructRef.AsCanBeI31()".as_ptr(),
@@ -8413,7 +8409,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmStructRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmEqRef.AsNonI31()".as_ptr(),
@@ -8440,7 +8436,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStructRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmStructRef".as_ptr(),
@@ -8467,7 +8463,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmI31Ref.AsNonNull(), kWasmArrayRef.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmArrayRef.AsNonNull().AsCanBeI31()".as_ptr(),
@@ -8499,7 +8495,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmI31Ref, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmI31Ref".as_ptr(),
@@ -8526,7 +8522,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmArrayRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmArrayRef".as_ptr(),
@@ -8553,7 +8549,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmStructRef.AsNonNull(), kWasmI31Ref.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmStructRef.AsNonNull().AsCanBeI31()".as_ptr(),
@@ -8585,7 +8581,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmI31Ref.AsNonNull(), kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmArrayRef.AsCanBeI31()".as_ptr(),
@@ -8613,7 +8609,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmAnyRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmAnyRef".as_ptr(),
@@ -8640,7 +8636,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmExternRef, kWasmNullExternRef, module1).type".as_ptr(),
                 c"kWasmExternRef".as_ptr(),
@@ -8667,7 +8663,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmRefNullExternString, kWasmNullExternRef, module1).type".as_ptr(),
                 c"kWasmRefNullExternString".as_ptr(),
@@ -8699,7 +8695,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmRefNullExternString.AsNonNull(), kWasmNullExternRef, module1).type".as_ptr(),
                 c"kWasmRefNullExternString".as_ptr(),
@@ -8731,7 +8727,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmRefNullExternString, kWasmExternRef, module1).type".as_ptr(),
                 c"kWasmExternRef".as_ptr(),
@@ -8763,7 +8759,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmRefNullExternString, kWasmAnyRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -8791,7 +8787,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmRefNullExternString, kWasmFuncRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -8824,7 +8820,7 @@ impl WasmSubtypingTestSubtypingTest {
         // they are competing proposals.)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmRefNullExternString, kWasmStringRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -8856,7 +8852,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmRefNullExternString.AsNonNull(), kWasmStringRef.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -8888,7 +8884,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmFuncRef, kWasmNullFuncRef, module1).type".as_ptr(),
                 c"kWasmFuncRef".as_ptr(),
@@ -8915,7 +8911,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmFuncRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -8942,7 +8938,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmFuncRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -8969,7 +8965,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmFuncRef, kWasmAnyRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -8996,7 +8992,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmFuncRef, kWasmEqRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9023,7 +9019,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringRef, kWasmAnyRef, module1).type".as_ptr(),
                 c"kWasmAnyRef".as_ptr(),
@@ -9050,7 +9046,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmAnyRef.AsNonI31()".as_ptr(),
@@ -9077,7 +9073,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmAnyRef.AsNonI31()".as_ptr(),
@@ -9104,7 +9100,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringRef, kWasmFuncRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9131,7 +9127,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringViewIter, kWasmStringRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9159,7 +9155,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringViewWtf8, kWasmStringRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9187,7 +9183,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringViewWtf16, kWasmStringRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9215,7 +9211,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringViewIter, kWasmAnyRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9242,7 +9238,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringViewWtf8, kWasmAnyRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9269,7 +9265,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStringViewWtf16, kWasmAnyRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9296,7 +9292,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullFuncRef, kWasmEqRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9323,7 +9319,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmWaitqueueRef, kWasmNullWaitqueueRef, module1).type".as_ptr(),
                 c"kWasmWaitqueueRef".as_ptr(),
@@ -9351,7 +9347,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmWaitqueueRef, kRefAnyShared, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -9378,7 +9374,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExternRef, kWasmEqRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9405,7 +9401,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExternRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9433,7 +9429,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExternRef, kWasmI31Ref.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9465,7 +9461,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExternRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9492,7 +9488,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExternRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9519,7 +9515,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExternRef, kWasmFuncRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9546,7 +9542,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullExternRef, kWasmEqRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9574,7 +9570,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullExternRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9602,7 +9598,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullExternRef, kWasmI31Ref, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9630,7 +9626,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullExternRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9658,7 +9654,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullExternRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9686,7 +9682,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullExternRef, kWasmExternRef, module1).type".as_ptr(),
                 c"kWasmNullExternRef".as_ptr(),
@@ -9714,7 +9710,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullExternRef, kWasmExternRef.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9746,7 +9742,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmRefNullExternString, kWasmEqRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9778,7 +9774,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmRefNullExternString, kWasmAnyRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9810,7 +9806,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmRefNullExternString, kWasmFuncRef.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9842,7 +9838,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmRefNullExternString, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9874,7 +9870,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmRefNullExternString, kWasmNullExternRef, module1).type".as_ptr(),
                 c"kWasmNullExternRef".as_ptr(),
@@ -9906,7 +9902,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmRefNullExternString.AsNonNull(), kWasmNullExternRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -9938,7 +9934,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmRefNullExternString, kWasmExternRef, module1).type".as_ptr(),
                 c"kWasmRefNullExternString".as_ptr(),
@@ -9970,7 +9966,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmRefNullExternString, kWasmExternRef.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmRefNullExternString.AsNonNull()".as_ptr(),
@@ -10002,7 +9998,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmWaitqueueRef, kWasmNullWaitqueueRef, module1).type".as_ptr(),
                 c"kWasmNullWaitqueueRef".as_ptr(),
@@ -10034,7 +10030,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmWaitqueueRef, kRefAnyShared, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10061,7 +10057,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, kWasmEqRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10088,7 +10084,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10115,7 +10111,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, kWasmI31Ref.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10147,7 +10143,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10174,7 +10170,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10201,7 +10197,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, kWasmNullExternRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10229,7 +10225,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, kWasmEqRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10256,7 +10252,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10284,7 +10280,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, kWasmI31Ref, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10312,7 +10308,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10340,7 +10336,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10368,7 +10364,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, kWasmFuncRef, module1).type".as_ptr(),
                 c"kWasmNullFuncRef".as_ptr(),
@@ -10396,7 +10392,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, kWasmFuncRef.AsNonNull(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10428,7 +10424,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, kWasmNullExternRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10460,7 +10456,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmEqRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmStructRef".as_ptr(),
@@ -10487,7 +10483,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmEqRef, kWasmI31Ref, module1).type".as_ptr(),
                 c"kWasmI31Ref".as_ptr(),
@@ -10514,7 +10510,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmEqRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmArrayRef".as_ptr(),
@@ -10541,7 +10537,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmEqRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmNullRef".as_ptr(),
@@ -10568,7 +10564,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmEqRef, kWasmFuncRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10595,7 +10591,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmStructRef, kWasmI31Ref, module1).type".as_ptr(),
                 c"kWasmNullRef".as_ptr(),
@@ -10622,7 +10618,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmStructRef, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmNullRef".as_ptr(),
@@ -10649,7 +10645,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmStructRef, kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmNullRef".as_ptr(),
@@ -10676,7 +10672,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmI31Ref, kWasmArrayRef, module1).type".as_ptr(),
                 c"kWasmNullRef".as_ptr(),
@@ -10703,7 +10699,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmI31Ref.AsNonNull(), kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10735,7 +10731,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmArrayRef.AsNonNull(), kWasmNullRef, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10771,7 +10767,7 @@ impl WasmSubtypingTestSubtypingTest {
         // Abstract vs indexed types.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmFuncRef, function_type, module1).type".as_ptr(),
                 c"kWasmFuncRef".as_ptr(),
@@ -10798,7 +10794,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmFuncRef, struct_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -10825,7 +10821,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmFuncRef, array_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -10852,7 +10848,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, struct_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10879,7 +10875,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, array_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -10906,7 +10902,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmFuncRef, function_type, module1).type".as_ptr(),
                 c"function_type".as_ptr(),
@@ -10933,7 +10929,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmExnRef, struct_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -10960,7 +10956,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmExnRef, array_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -10987,7 +10983,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmExnRef, function_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -11014,7 +11010,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExnRef, struct_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11041,7 +11037,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExnRef, array_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11068,7 +11064,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmExnRef, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11095,7 +11091,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullFuncRef, function_type, module1).type".as_ptr(),
                 c"function_type.AsNullable()".as_ptr(),
@@ -11122,7 +11118,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullFuncRef, struct_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -11149,7 +11145,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullFuncRef, array_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -11176,7 +11172,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, struct_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11203,7 +11199,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, struct_type.AsNullable(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11235,7 +11231,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, array_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11262,7 +11258,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, array_type.AsNullable(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11294,7 +11290,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11321,7 +11317,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullFuncRef, function_type.AsNullable(), module1).type".as_ptr(),
                 c"kWasmNullFuncRef".as_ptr(),
@@ -11353,7 +11349,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmEqRef, struct_type, module1).type".as_ptr(),
                 c"kWasmEqRef".as_ptr(),
@@ -11380,7 +11376,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmEqRef, array_type, module1).type".as_ptr(),
                 c"kWasmEqRef".as_ptr(),
@@ -11407,7 +11403,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmEqRef, struct_type, module1).type".as_ptr(),
                 c"struct_type".as_ptr(),
@@ -11434,7 +11430,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmEqRef, array_type, module1).type".as_ptr(),
                 c"array_type".as_ptr(),
@@ -11461,7 +11457,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmEqRef, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11488,7 +11484,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStructRef, struct_type, module1).type".as_ptr(),
                 c"kWasmStructRef".as_ptr(),
@@ -11515,7 +11511,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmStructRef, array_type, module1).type".as_ptr(),
                 c"kWasmEqRef.AsNonI31()".as_ptr(),
@@ -11542,7 +11538,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStructRef, function_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -11569,7 +11565,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmStructRef, struct_type, module1).type".as_ptr(),
                 c"struct_type".as_ptr(),
@@ -11596,7 +11592,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmStructRef, array_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11623,7 +11619,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmStructRef, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11650,7 +11646,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(kWasmI31Ref, struct_type, module1).type".as_ptr(),
                 c"struct_type.AsNullable().AsCanBeI31()".as_ptr(),
@@ -11677,7 +11673,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(kWasmI31Ref, array_type, module1).type".as_ptr(),
                 c"array_type.AsNullable().AsCanBeI31()".as_ptr(),
@@ -11704,7 +11700,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmI31Ref, struct_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11731,7 +11727,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmI31Ref, array_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11758,7 +11754,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmI31Ref, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11785,7 +11781,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(kWasmArrayRef, struct_type, module1).type".as_ptr(),
                 c"kWasmEqRef.AsNonI31()".as_ptr(),
@@ -11812,7 +11808,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmArrayRef, array_type, module1).type".as_ptr(),
                 c"kWasmArrayRef".as_ptr(),
@@ -11839,7 +11835,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmArrayRef, function_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -11866,7 +11862,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmArrayRef, struct_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11893,7 +11889,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmArrayRef, array_type, module1).type".as_ptr(),
                 c"array_type".as_ptr(),
@@ -11920,7 +11916,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmArrayRef, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -11947,7 +11943,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullRef, struct_type, module1).type".as_ptr(),
                 c"struct_type.AsNullable()".as_ptr(),
@@ -11974,7 +11970,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullRef, array_type, module1).type".as_ptr(),
                 c"array_type.AsNullable()".as_ptr(),
@@ -12001,7 +11997,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmNullRef, function_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -12028,7 +12024,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullRef, struct_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12055,7 +12051,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullRef, array_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12082,7 +12078,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullRef, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12109,7 +12105,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullRef, struct_type.AsNullable(), module1).type".as_ptr(),
                 c"kWasmNullRef".as_ptr(),
@@ -12141,7 +12137,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullRef, array_type.AsNullable(), module1).type".as_ptr(),
                 c"kWasmNullRef".as_ptr(),
@@ -12173,7 +12169,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmNullRef, function_type.AsNullable(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12205,7 +12201,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(struct_type, kWasmStringRef, module1).type".as_ptr(),
                 c"kWasmAnyRef.AsNonI31()".as_ptr(),
@@ -12232,7 +12228,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(array_type, kWasmStringRef, module1).type".as_ptr(),
                 c"kWasmAnyRef.AsNonI31()".as_ptr(),
@@ -12259,7 +12255,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(function_type, kWasmStringRef, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -12286,7 +12282,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(struct_type, kWasmRefNullExternString, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -12313,7 +12309,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(array_type, kWasmRefNullExternString, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -12340,7 +12336,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(function_type, kWasmRefNullExternString, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -12368,7 +12364,7 @@ impl WasmSubtypingTestSubtypingTest {
         // Indexed types of different kinds.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(struct_type, array_type, module1).type".as_ptr(),
                 c"kRefEq.AsNonI31()".as_ptr(),
@@ -12395,7 +12391,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(struct_type, array_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12422,7 +12418,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(struct_type, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12449,7 +12445,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(array_type, function_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12477,7 +12473,7 @@ impl WasmSubtypingTestSubtypingTest {
         // Nullable vs. non-nullable.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(struct_type, struct_type.AsNullable(), module1).type".as_ptr(),
                 c"struct_type.AsNullable()".as_ptr(),
@@ -12504,7 +12500,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(struct_type, struct_type.AsNullable(), module1).type".as_ptr(),
                 c"struct_type".as_ptr(),
@@ -12531,7 +12527,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(kWasmStructRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmStructRef".as_ptr(),
@@ -12558,7 +12554,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(kWasmStructRef, kWasmStructRef, module1).type".as_ptr(),
                 c"kWasmStructRef".as_ptr(),
@@ -12588,7 +12584,7 @@ impl WasmSubtypingTestSubtypingTest {
         // Subtyping relation.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refNullS(4), refS(1), module1).type".as_ptr(),
                 c"refNullS(1)".as_ptr(),
@@ -12615,7 +12611,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refNullS(4), refS(1), module1).type".as_ptr(),
                 c"refS(4)".as_ptr(),
@@ -12642,7 +12638,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refNullS(1), refNullS(4), module1).type".as_ptr(),
                 c"refNullS(4)".as_ptr(),
@@ -12670,7 +12666,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refS(0), refS(1), module1).type".as_ptr(),
                 c"refS(1)".as_ptr(),
@@ -12697,7 +12693,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refS(0).AsExact(), refS(1), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12729,7 +12725,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(refS(0), refS(1).AsExact(), module1).type".as_ptr(),
                 c"refS(1).AsExact()".as_ptr(),
@@ -12761,7 +12757,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refS(0).AsExact(), refS(1).AsExact(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12794,7 +12790,7 @@ impl WasmSubtypingTestSubtypingTest {
         // Common ancestor.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refS(4), refS(31), module1).type".as_ptr(),
                 c"refS(1)".as_ptr(),
@@ -12821,7 +12817,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refS(4), refS(31), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12849,7 +12845,7 @@ impl WasmSubtypingTestSubtypingTest {
         // No common ancestor.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(refA(6), refNullA(2), module1).type".as_ptr(),
                 c"kWasmArrayRef".as_ptr(),
@@ -12876,7 +12872,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refA(6), refNullA(2), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12903,7 +12899,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(refS(0), refS(17), module1).type".as_ptr(),
                 c"kWasmStructRef.AsNonNull()".as_ptr(),
@@ -12930,7 +12926,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refS(0), refS(17), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -12957,7 +12953,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(refF(10), refNullF(11), module1).type".as_ptr(),
                 c"kWasmFuncRef".as_ptr(),
@@ -12984,7 +12980,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(refF(10), refNullF(11), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -13014,7 +13010,7 @@ impl WasmSubtypingTestSubtypingTest {
         let function_shared = ref_f(41, SharedFlag::new(true));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(struct_shared, struct_shared.AsNullable(), module1).type".as_ptr(),
                 c"struct_shared.AsNullable()".as_ptr(),
@@ -13041,7 +13037,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(struct_shared, struct_type, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -13068,7 +13064,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(struct_shared, function_shared, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -13095,7 +13091,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(struct_shared, kRefI31Shared, module1).type".as_ptr(),
                 c"struct_shared.AsCanBeI31()".as_ptr(),
@@ -13122,7 +13118,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(struct_shared, kRefAnyShared, module1).type".as_ptr(),
                 c"kRefAnyShared".as_ptr(),
@@ -13149,7 +13145,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(struct_shared, kRefNoneShared, module1).type".as_ptr(),
                 c"struct_shared".as_ptr(),
@@ -13176,7 +13172,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(struct_shared, kRefAny, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -13203,7 +13199,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(struct_shared, struct_shared.AsNullable(), module1).type".as_ptr(),
                 c"struct_shared".as_ptr(),
@@ -13230,7 +13226,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(struct_shared, struct_type, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -13257,7 +13253,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(struct_shared, function_shared, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -13284,7 +13280,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(struct_shared.AsNullable(), kRefNullI31Shared, module1).type".as_ptr(),
                 c"kRefNullNoneShared".as_ptr(),
@@ -13311,7 +13307,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(struct_shared, kRefAnyShared, module1).type".as_ptr(),
                 c"struct_shared".as_ptr(),
@@ -13338,7 +13334,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(struct_shared.AsNullable(), kRefNullNoneShared, module1).type".as_ptr(),
                 c"kRefNullNoneShared".as_ptr(),
@@ -13365,7 +13361,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(struct_shared, kRefAny, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -13392,7 +13388,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(function_shared, kRefFuncShared, module1).type".as_ptr(),
                 c"kRefFuncShared".as_ptr(),
@@ -13419,7 +13415,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(function_shared, kRefFunc, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -13446,7 +13442,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(function_shared, kRefEqShared, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -13473,7 +13469,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(function_shared, kRefNoFuncShared, module1).type".as_ptr(),
                 c"function_shared".as_ptr(),
@@ -13500,7 +13496,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Union(function_shared, kRefNoExternShared, module1).type".as_ptr(),
                 c"kWasmTop".as_ptr(),
@@ -13527,7 +13523,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(function_shared, kRefFuncShared, module1).type".as_ptr(),
                 c"function_shared".as_ptr(),
@@ -13554,7 +13550,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(function_shared, kRefFunc, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -13581,7 +13577,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(function_shared, kRefEqShared, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -13608,7 +13604,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(function_shared.AsNullable(), kRefNullNoFuncShared, module1).type".as_ptr(),
                 c"kRefNullNoFuncShared".as_ptr(),
@@ -13636,7 +13632,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(function_shared, kRefNoExternShared, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -13666,7 +13662,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_I31_REF.base.base.can_be_i31()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_I31_REF.base.base.can_be_i31()),
                     expected_result: true
                 }
             );
@@ -13682,7 +13678,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         851,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13701,7 +13697,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_I31_REF.base.base.is_nullable()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_I31_REF.base.base.is_nullable()),
                     expected_result: true
                 }
             );
@@ -13717,7 +13713,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         852,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13763,7 +13759,7 @@ impl WasmSubtypingTestSubtypingTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 7]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"kWasmI31Ref.name()".as_ptr(),
                     c"\"i31ref\"".as_ptr(),
@@ -13796,7 +13792,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_I31_REF.base.base.is_uninhabited()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_I31_REF.base.base.is_uninhabited()),
                     expected_result: false
                 }
             );
@@ -13812,7 +13808,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         855,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13831,7 +13827,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_REF_I31.base.base.can_be_i31()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_REF_I31.base.base.can_be_i31()),
                     expected_result: true
                 }
             );
@@ -13847,7 +13843,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         857,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13866,7 +13862,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_REF_I31.base.base.is_nullable()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_REF_I31.base.base.is_nullable()),
                     expected_result: false
                 }
             );
@@ -13882,7 +13878,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         858,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13928,7 +13924,7 @@ impl WasmSubtypingTestSubtypingTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 10]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"kWasmRefI31.name()".as_ptr(),
                     c"\"(ref i31)\"".as_ptr(),
@@ -13961,7 +13957,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_REF_I31.base.base.is_uninhabited()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_REF_I31.base.base.is_uninhabited()),
                     expected_result: false
                 }
             );
@@ -13977,7 +13973,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         861,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13996,7 +13992,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_EQ_REF.base.base.can_be_i31()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_EQ_REF.base.base.can_be_i31()),
                     expected_result: true
                 }
             );
@@ -14012,7 +14008,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         863,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14031,7 +14027,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_EQ_REF.base.base.is_nullable()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_EQ_REF.base.base.is_nullable()),
                     expected_result: true
                 }
             );
@@ -14047,7 +14043,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         864,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14093,7 +14089,7 @@ impl WasmSubtypingTestSubtypingTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 6]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"kWasmEqRef.name()".as_ptr(),
                     c"\"eqref\"".as_ptr(),
@@ -14126,7 +14122,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_ANY_REF.base.base.can_be_i31()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_ANY_REF.base.base.can_be_i31()),
                     expected_result: true
                 }
             );
@@ -14142,7 +14138,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         868,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14161,7 +14157,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_ANY_REF.base.base.is_nullable()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_ANY_REF.base.base.is_nullable()),
                     expected_result: true
                 }
             );
@@ -14177,7 +14173,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         869,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14223,7 +14219,7 @@ impl WasmSubtypingTestSubtypingTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 7]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"kWasmAnyRef.name()".as_ptr(),
                     c"\"anyref\"".as_ptr(),
@@ -14256,7 +14252,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_NULL_REF.base.base.can_be_i31()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_NULL_REF.base.base.can_be_i31()),
                     expected_result: false
                 }
             );
@@ -14272,7 +14268,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         873,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14291,7 +14287,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_NULL_REF.base.base.is_nullable()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_NULL_REF.base.base.is_nullable()),
                     expected_result: true
                 }
             );
@@ -14307,7 +14303,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         874,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14353,7 +14349,7 @@ impl WasmSubtypingTestSubtypingTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 8]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"kWasmNullRef.name()".as_ptr(),
                     c"\"nullref\"".as_ptr(),
@@ -14384,7 +14380,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"ValueType{kWasmI31Ref.AsNonI31()}".as_ptr(),
                 c"kWasmNullRef".as_ptr(),
@@ -14411,7 +14407,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"ValueType{kWasmNullRef.AsCanBeI31()}".as_ptr(),
                 c"kWasmI31Ref".as_ptr(),
@@ -14440,7 +14436,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_REF_NONE.base.base.can_be_i31()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_REF_NONE.base.base.can_be_i31()),
                     expected_result: false
                 }
             );
@@ -14456,7 +14452,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         880,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14475,7 +14471,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_REF_NONE.base.base.is_nullable()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_REF_NONE.base.base.is_nullable()),
                     expected_result: false
                 }
             );
@@ -14491,7 +14487,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         881,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14510,7 +14506,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WASM_REF_NONE.base.base.is_uninhabited()),
+                    assertion_result: AssertionResult::from_bool_2(WASM_REF_NONE.base.base.is_uninhabited()),
                     expected_result: true
                 }
             );
@@ -14526,7 +14522,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         882,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14543,7 +14539,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"ValueType{kWasmRefI31.AsNonI31()}".as_ptr(),
                 c"kWasmRefNone".as_ptr(),
@@ -14570,7 +14566,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"ValueType{kWasmRefNone.AsCanBeI31()}".as_ptr(),
                 c"kWasmRefI31".as_ptr(),
@@ -14602,7 +14598,7 @@ impl WasmSubtypingTestSubtypingTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 12]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"struct_or_i31.name()".as_ptr(),
                     c"\"(ref 0)|i31\"".as_ptr(),
@@ -14633,7 +14629,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refS(0), kWasmRefI31, module1).type".as_ptr(),
                 c"struct_or_i31".as_ptr(),
@@ -14660,7 +14656,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refS(0).AsExact(), kWasmRefI31, module1).type".as_ptr(),
                 c"refS(0).AsExact().AsCanBeI31()".as_ptr(),
@@ -14696,7 +14692,7 @@ impl WasmSubtypingTestSubtypingTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 15]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"eq_no_i31.name()".as_ptr(),
                     c"\"(ref eq)∖i31\"".as_ptr(),
@@ -14727,7 +14723,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(refS(0), refA(2), module1).type".as_ptr(),
                 c"eq_no_i31".as_ptr(),
@@ -14756,7 +14752,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(eq_no_i31.base.can_be_i31()),
+                    assertion_result: AssertionResult::from_bool_2(eq_no_i31.base.can_be_i31()),
                     expected_result: false
                 }
             );
@@ -14772,7 +14768,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         897,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14791,7 +14787,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(heap_types_unrelated(
+                    assertion_result: AssertionResult::from_bool_2(heap_types_unrelated(
                         eq_no_i31.heap_type(),
                         WASM_REF_I31.heap_type(),
                         module1
@@ -14811,7 +14807,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         899,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14828,7 +14824,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(eq_no_i31, kWasmRefI31, module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
@@ -14855,7 +14851,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Union(eq_no_i31, kWasmRefI31, module1).type".as_ptr(),
                 c"kWasmEqRef.AsNonNull()".as_ptr(),
@@ -14883,7 +14879,7 @@ impl WasmSubtypingTestSubtypingTest {
         // Intersection of ($s0 | i31) and ($a2 | i31) is i31:
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, IndependentHeapType>(
+            EqHelper::compare::<_, IndependentHeapType>(
                 &raw mut gtest_ar,
                 c"Intersection(struct_or_i31, array_or_i31, module1).type".as_ptr(),
                 c"kWasmRefI31".as_ptr(),
@@ -14912,7 +14908,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(heap_types_unrelated(
+                    assertion_result: AssertionResult::from_bool_2(heap_types_unrelated(
                         struct_or_i31.heap_type(),
                         array_or_i31.heap_type(),
                         module1
@@ -14932,7 +14928,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         906,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14952,7 +14948,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(heap_types_unrelated(
+                    assertion_result: AssertionResult::from_bool_2(heap_types_unrelated(
                         struct_or_i31.as_non_i31().heap_type(),
                         array_or_i31.as_non_i31().heap_type(),
                         module1
@@ -14972,7 +14968,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         909,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"HeapTypesUnrelated(struct_or_i31.AsNonI31().heap_type(), array_or_i31.AsNonI31().heap_type(), module1)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -14990,7 +14986,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(s0, s0_i31, module1)),
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(s0, s0_i31, module1)),
                     expected_result: true
                 }
             );
@@ -15006,7 +15002,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         916,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15025,7 +15021,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         s0, s0_i31, module1, module2
                     )),
                     expected_result: true
@@ -15043,7 +15039,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         916,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15062,7 +15058,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                         WASM_REF_I31.base.to_value_type(),
                         s0_i31,
                         module1
@@ -15082,7 +15078,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         917,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15101,7 +15097,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         WASM_REF_I31.base.to_value_type(),
                         s0_i31,
                         module1,
@@ -15122,7 +15118,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         917,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15141,7 +15137,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(s1_i31, s0_i31, module1)),
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(s1_i31, s0_i31, module1)),
                     expected_result: true
                 }
             );
@@ -15157,7 +15153,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         918,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15176,7 +15172,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         s1_i31, s0_i31, module1, module2
                     )),
                     expected_result: true
@@ -15194,7 +15190,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         918,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15213,7 +15209,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(s1_i31, s0, module1)),
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(s1_i31, s0, module1)),
                     expected_result: false
                 }
             );
@@ -15229,7 +15225,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         919,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15248,7 +15244,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         s1_i31, s0, module1, module2
                     )),
                     expected_result: false
@@ -15266,7 +15262,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         919,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15285,7 +15281,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(s0, s1_i31, module1)),
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(s0, s1_i31, module1)),
                     expected_result: false
                 }
             );
@@ -15301,7 +15297,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         920,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15320,7 +15316,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
+                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type_with_super_module(
                         s0, s1_i31, module1, module2
                     )),
                     expected_result: false
@@ -15338,7 +15334,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         920,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15357,7 +15353,7 @@ impl WasmSubtypingTestSubtypingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(heap_types_unrelated(
+                    assertion_result: AssertionResult::from_bool_2(heap_types_unrelated(
                         s1_i31.heap_type(),
                         s0.heap_type(),
                         module1
@@ -15377,7 +15373,7 @@ impl WasmSubtypingTestSubtypingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         922,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15394,7 +15390,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Intersection(s1_i31, s0, module1).type".as_ptr(),
                 c"s1".as_ptr(),
@@ -15421,7 +15417,7 @@ impl WasmSubtypingTestSubtypingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ValueType, ValueType>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"Union(s1_i31, s0, module1).type".as_ptr(),
                 c"s0_i31".as_ptr(),
@@ -15449,31 +15445,21 @@ impl WasmSubtypingTestSubtypingTest {
         // Generic test covering all kinds of always applicable rules (like
         // commutativity).
         rt::scoped!(vector<ValueType, allocator<ValueType>>, test_types = vector::<ValueType, allocator<ValueType>>::new());
-        vector::<ValueType, allocator<ValueType>>::reserve(
+        vector::reserve(&raw mut test_types, rt::len(NUMERIC_TYPES.p()) + rt::len(REF_TYPES.p()) + 20);
+        vector::insert_copy_with_last_wrap_iter(
             &raw mut test_types,
-            rt::len(NUMERIC_TYPES.p()) + rt::len(REF_TYPES.p()) + 20,
-        );
-        vector::<ValueType, allocator<ValueType>>::insert_copy_with_last_ptr(
-            &raw mut test_types,
-            __wrap_iter::<*const ValueType>::from_ptr(vector::<ValueType, allocator<ValueType>>::end_mut(
-                &raw mut test_types,
-            )),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut test_types)),
             begin_const::<ValueType, 7>(NUMERIC_TYPES.p()),
             end_const::<ValueType, 7>(NUMERIC_TYPES.p()),
         );
-        vector::<ValueType, allocator<ValueType>>::insert_copy_with_last_ptr(
+        vector::insert_copy_with_last_wrap_iter(
             &raw mut test_types,
-            __wrap_iter::<*const ValueType>::from_ptr(vector::<ValueType, allocator<ValueType>>::end_mut(
-                &raw mut test_types,
-            )),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut test_types)),
             begin_const::<ValueType, 35>(REF_TYPES.p()),
             end_const::<ValueType, 35>(REF_TYPES.p()),
         );
-        vector::<ValueType, allocator<ValueType>>::push_back_move(
-            &raw mut test_types,
-            WASM_BOTTOM.base.to_value_type(),
-        );
-        vector::<ValueType, allocator<ValueType>>::push_back_move(&raw mut test_types, WASM_TOP.base.to_value_type());
+        vector::push_back(&raw mut test_types, WASM_BOTTOM.base.to_value_type());
+        vector::push_back(&raw mut test_types, WASM_TOP.base.to_value_type());
         {
             rt::local!(t, [ValueType; 14]);
             *(t as *mut ValueType) = ref_null_s(0, SharedFlag::new(false));
@@ -15492,10 +15478,7 @@ impl WasmSubtypingTestSubtypingTest {
             *(t as *mut ValueType).add(13) = WASM_REF_STRING.base.to_value_type();
             let range = initializer_list::<ValueType>::of(t);
             for base in rt::values(range.begin(), range.end()) {
-                vector::<ValueType, allocator<ValueType>>::push_back_move(
-                    &raw mut test_types,
-                    base.as_can_be_i31(true),
-                );
+                vector::push_back(&raw mut test_types, base.as_can_be_i31(true));
             }
         }
         {
@@ -15506,13 +15489,10 @@ impl WasmSubtypingTestSubtypingTest {
             *(&raw mut t as *mut ValueType).add(3) = WASM_ANY_REF.as_non_null().base.to_value_type();
             let range = initializer_list::<ValueType>::of(&raw mut t);
             for base in rt::values(range.begin(), range.end()) {
-                vector::<ValueType, allocator<ValueType>>::push_back_move(&raw mut test_types, base.as_non_i31());
+                vector::push_back(&raw mut test_types, base.as_non_i31());
             }
         }
-        for type_a in rt::values(
-            vector::<ValueType, allocator<ValueType>>::begin_mut(&raw mut test_types).__i,
-            vector::<ValueType, allocator<ValueType>>::end_mut(&raw mut test_types).__i,
-        ) {
+        for type_a in rt::values(vector::begin_mut(&raw mut test_types).__i, vector::end_mut(&raw mut test_types).__i) {
             rt::local!(gtest_trace, ScopedTrace);
             {
                 rt::temp!(t, string);
@@ -15534,7 +15514,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Neutral elements: kWasmTop wrt. intersection, kWasmBottom wrt. union.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ValueType, ValueType>(
+                EqHelper::compare_2(
                     &raw mut gtest_ar,
                     c"Intersection(type_a, kWasmTop, module1).type".as_ptr(),
                     c"type_a".as_ptr(),
@@ -15561,7 +15541,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ValueType, ValueType>(
+                EqHelper::compare_2(
                     &raw mut gtest_ar,
                     c"Union(type_a, kWasmBottom, module1).type".as_ptr(),
                     c"type_a".as_ptr(),
@@ -15589,7 +15569,7 @@ impl WasmSubtypingTestSubtypingTest {
             // Absorbing element: kWasmTop wrt. union, kWasmBottom wrt. intersection.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ValueType, IndependentHeapType>(
+                EqHelper::compare::<_, IndependentHeapType>(
                     &raw mut gtest_ar,
                     c"Union(type_a, kWasmTop, module1).type".as_ptr(),
                     c"kWasmTop".as_ptr(),
@@ -15616,7 +15596,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ValueType, IndependentHeapType>(
+                EqHelper::compare::<_, IndependentHeapType>(
                     &raw mut gtest_ar,
                     c"Intersection(type_a, kWasmBottom, module1).type".as_ptr(),
                     c"kWasmBottom".as_ptr(),
@@ -15643,7 +15623,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ValueType, ValueType>(
+                EqHelper::compare_2(
                     &raw mut gtest_ar,
                     c"Union(type_a, type_a, module1).type".as_ptr(),
                     c"type_a".as_ptr(),
@@ -15670,7 +15650,7 @@ impl WasmSubtypingTestSubtypingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ValueType, ValueType>(
+                EqHelper::compare_2(
                     &raw mut gtest_ar,
                     c"Intersection(type_a, type_a, module1).type".as_ptr(),
                     c"type_a".as_ptr(),
@@ -15695,10 +15675,9 @@ impl WasmSubtypingTestSubtypingTest {
                     }
                 }
             }
-            for type_b in rt::values(
-                vector::<ValueType, allocator<ValueType>>::begin_mut(&raw mut test_types).__i,
-                vector::<ValueType, allocator<ValueType>>::end_mut(&raw mut test_types).__i,
-            ) {
+            for type_b in
+                rt::values(vector::begin_mut(&raw mut test_types).__i, vector::end_mut(&raw mut test_types).__i)
+            {
                 rt::local!(gtest_trace_2, ScopedTrace);
                 {
                     rt::temp!(t, string);
@@ -15723,7 +15702,7 @@ impl WasmSubtypingTestSubtypingTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                                assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                     type_b, type_a, module1
                                 )),
                                 expected_result: false
@@ -15741,7 +15720,7 @@ impl WasmSubtypingTestSubtypingTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     967,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -15763,7 +15742,7 @@ impl WasmSubtypingTestSubtypingTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                            assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                 type_a, union_ab, module1
                             )),
                             expected_result: true
@@ -15781,7 +15760,7 @@ impl WasmSubtypingTestSubtypingTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 972,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15800,7 +15779,7 @@ impl WasmSubtypingTestSubtypingTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                            assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                 type_b, union_ab, module1
                             )),
                             expected_result: true
@@ -15818,7 +15797,7 @@ impl WasmSubtypingTestSubtypingTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 973,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15839,7 +15818,7 @@ impl WasmSubtypingTestSubtypingTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                            assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                 intersection_ab,
                                 type_a,
                                 module1
@@ -15859,7 +15838,7 @@ impl WasmSubtypingTestSubtypingTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 977,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15878,7 +15857,7 @@ impl WasmSubtypingTestSubtypingTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                            assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                 intersection_ab,
                                 type_b,
                                 module1
@@ -15898,7 +15877,7 @@ impl WasmSubtypingTestSubtypingTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 978,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15916,7 +15895,7 @@ impl WasmSubtypingTestSubtypingTest {
                 if type_a.base.is_ref() && type_b.base.is_ref() {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<bool, bool>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"HeapTypesUnrelated(type_a.heap_type(), type_b.heap_type(), module1)".as_ptr(),
                             c"Intersection(type_a.AsNonNull(), type_b.AsNonNull(), module1) .type.is_uninhabited()"
@@ -15949,7 +15928,7 @@ impl WasmSubtypingTestSubtypingTest {
                 // Test commutativity.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, ValueType>(
+                    EqHelper::compare_2(
                         &raw mut gtest_ar,
                         c"union_ab".as_ptr(),
                         c"Union(type_b, type_a, module1).type".as_ptr(),
@@ -15976,7 +15955,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ValueType, ValueType>(
+                    EqHelper::compare_2(
                         &raw mut gtest_ar,
                         c"intersection_ab".as_ptr(),
                         c"Intersection(type_b, type_a, module1).type".as_ptr(),
@@ -16005,7 +15984,7 @@ impl WasmSubtypingTestSubtypingTest {
                 // intersection has to be a.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"union_ab == type_b".as_ptr(),
                         c"intersection_ab == type_a".as_ptr(),
@@ -16032,7 +16011,7 @@ impl WasmSubtypingTestSubtypingTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"union_ab == type_b".as_ptr(),
                         c"IsSubtypeOf(type_a, type_b, module1)".as_ptr(),
@@ -16057,10 +16036,9 @@ impl WasmSubtypingTestSubtypingTest {
                         }
                     }
                 }
-                for type_c in rt::values(
-                    vector::<ValueType, allocator<ValueType>>::begin_mut(&raw mut test_types).__i,
-                    vector::<ValueType, allocator<ValueType>>::end_mut(&raw mut test_types).__i,
-                ) {
+                for type_c in
+                    rt::values(vector::begin_mut(&raw mut test_types).__i, vector::end_mut(&raw mut test_types).__i)
+                {
                     rt::local!(gtest_trace_3, ScopedTrace);
                     {
                         rt::temp!(t, string);
@@ -16082,7 +16060,7 @@ impl WasmSubtypingTestSubtypingTest {
                     // Test associativity.
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<ValueType, ValueType>(
+                        EqHelper::compare_2(
                             &raw mut gtest_ar,
                             c"Union(type_a, Union(type_b, type_c, module1).type, module1).type".as_ptr(),
                             c"Union(union_ab, type_c, module1).type".as_ptr(),
@@ -16109,7 +16087,7 @@ impl WasmSubtypingTestSubtypingTest {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<ValueType, ValueType>(
+                        EqHelper::compare_2(
                             &raw mut gtest_ar,
                             c"Intersection(type_a, Intersection(type_b, type_c, module1).type, module1) .type".as_ptr(),
                             c"Intersection(intersection_ab, type_c, module1).type".as_ptr(),
@@ -16142,7 +16120,7 @@ impl WasmSubtypingTestSubtypingTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                         type_a, type_c, module1
                                     )),
                                     expected_result: true
@@ -16160,7 +16138,7 @@ impl WasmSubtypingTestSubtypingTest {
                                         TestPartResultType::NonFatalFailure,
                                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                         1011,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -16186,7 +16164,7 @@ impl WasmSubtypingTestSubtypingTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
+                                    assertion_result: AssertionResult::from_bool_2(is_subtype_of_value_type(
                                         union_ab, type_c, module1
                                     )),
                                     expected_result: true
@@ -16204,7 +16182,7 @@ impl WasmSubtypingTestSubtypingTest {
                                         TestPartResultType::NonFatalFailure,
                                         string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                         1019,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -16231,12 +16209,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmSubtypingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmSubtypingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Subtyping".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -16254,10 +16232,7 @@ pub unsafe fn start_test_info() {
                 107,
             ),
             UniquePtrWasmSubtypingTestSubtypingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmSubtypingTestSubtypingTest>,
-                    UniquePtrWasmSubtypingTestSubtypingTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmSubtypingTestSubtypingTest>(
                     TestFactoryImpl::<WasmSubtypingTestSubtypingTest>::new_wasm_subtyping_test_subtyping_test(),
                 ))
                 .0,
@@ -16339,7 +16314,7 @@ pub struct WasmSubtypingTestSubtypingTestVtable {
 pub static WASM_SUBTYPING_TEST_SUBTYPING_TEST_VTABLE: rt::Const<(rt::VTable<WasmSubtypingTestSubtypingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmSubtypingTestSubtypingTestVtable {
             destroy: WasmSubtypingTestSubtypingTest::destroy,
             delete: |p0| unsafe {

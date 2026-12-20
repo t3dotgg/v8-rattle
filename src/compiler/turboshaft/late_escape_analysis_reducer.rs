@@ -4,7 +4,6 @@
 //
 // From src/compiler/turboshaft/late-escape-analysis-reducer.cc, src/compiler/turboshaft/late-escape-analysis-reducer.h
 
-use crate::lib::functional::equal_to;
 use crate::lib::utility::pair;
 use crate::src::base::iterator::iterator_range;
 use crate::src::compiler::turboshaft::assembler::{
@@ -26,13 +25,12 @@ use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingRed
 use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneAbslFlatHashMapOpIndexZoneVector, ZoneVector};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetIteratorOpIndexFlatHashMapPolicyOpIndex, RawHashSetOpIndexZoneVector, eq,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
 // LateEscapeAnalysis removes allocation that have no uses besides the stores
 // initializing the object.
@@ -61,7 +59,7 @@ impl LateEscapeAnalysisAnalyzer {
         (*this).graph = graph;
         (*this).phase_zone = zone;
         ZoneAbslFlatHashMapOpIndexZoneVector::construct(&raw mut (*this).alloc_uses, zone, 0);
-        (*this).allocs = ZoneVector::<OpIndex>::new(zone);
+        (*this).allocs = ZoneVector::new(zone);
     }
 }
 
@@ -156,7 +154,7 @@ impl
     pub unsafe fn analyze_stack_bottom(this: *mut Self) { LateEscapeAnalysisAnalyzer::run(&raw mut (*this).analyzer); }
 }
 
-rt::forward!(LateEscapeAnalysisReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer>>>> as Analyze<()>: analyze(this: *mut Self) = LateEscapeAnalysisReducer::<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer>>>>::analyze_stack_bottom);
+rt::forward!(LateEscapeAnalysisReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer>>>> as Analyze<()>: analyze(this: *mut Self) = Self::analyze_stack_bottom);
 rt::forward!(LateEscapeAnalysisReducerValueNumberingReducer as Analyze<()>: analyze(this: *mut Self) = Self::analyze::<BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>);
 rt::forward!(LateEscapeAnalysisReducerGraphEmitter as Analyze<()>: analyze(this: *mut Self) = Self::analyze::<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>>>);
 
@@ -174,19 +172,19 @@ impl LateEscapeAnalysisAnalyzer {
         );
         let uses = &raw mut (*RawHashSetIteratorOpIndexFlatHashMapPolicyOpIndex::arrow(&raw const it)).second;
         if new_entry {
-            ZoneVector::<OpIndex>::reserve(
+            ZoneVector::reserve(
                 uses,
                 (*Graph::get_mut((*this).graph, alloc_)).saturated_use_count.get_maybe_saturated() as usize,
             );
         }
-        ZoneVector::<OpIndex>::push_back_copy(uses, &raw const use_);
+        ZoneVector::push_back_copy(uses, &raw const use_);
     }
 
     /// Collects the Allocate Operations and their uses.
     pub unsafe fn collect_uses_and_allocations(this: *mut Self) {
         let range = Graph::all_operations_mut((*this).graph);
-        let mut begin = iterator_range::<OperationIterator<*mut Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*mut Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             'next: {
                 let op = OperationIterator::<*mut Graph>::deref(&raw mut begin);
@@ -202,7 +200,7 @@ impl LateEscapeAnalysisAnalyzer {
                     }
                 }
                 if Operation::is::<{ OperationT::<AllocateOp>::OPCODE as u8 }>(op) {
-                    ZoneVector::<OpIndex>::push_back_copy(&raw mut (*this).allocs, &raw const op_index);
+                    ZoneVector::push_back_copy(&raw mut (*this).allocs, &raw const op_index);
                 }
             }
             OperationIterator::<*mut Graph>::inc(&raw mut begin);
@@ -210,9 +208,9 @@ impl LateEscapeAnalysisAnalyzer {
     }
 
     pub unsafe fn find_removable_allocations(this: *mut Self) {
-        while !ZoneVector::<OpIndex>::empty(&raw const (*this).allocs) {
-            let current_alloc = *ZoneVector::<OpIndex>::back_mut(&raw mut (*this).allocs);
-            ZoneVector::<OpIndex>::pop_back(&raw mut (*this).allocs);
+        while !ZoneVector::empty(&raw const (*this).allocs) {
+            let current_alloc = *ZoneVector::back_mut(&raw mut (*this).allocs);
+            ZoneVector::pop_back(&raw mut (*this).allocs);
             if should_skip_operation(Graph::get_mut((*this).graph, current_alloc)) {
                 // We are re-visiting an allocation that we've actually already removed.
                 continue;
@@ -224,17 +222,12 @@ impl LateEscapeAnalysisAnalyzer {
     }
 
     pub unsafe fn allocation_is_escaping(this: *mut Self, alloc_: OpIndex) -> bool {
-        if eq::<
-            FlatHashMapPolicy<OpIndex, ZoneVector<OpIndex>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, ZoneVector<OpIndex>>,
-            map_slot_type<OpIndex, ZoneVector<OpIndex>>,
-        >(
+        if eq(
             &RawHashSetOpIndexZoneVector::find_mut::<
-                OpIndex,
+                _,
                 map_slot_type<OpIndex, ZoneVector<OpIndex>>,
                 FlatHashMapPolicyBase,
+                (),
             >(&raw mut (*this).alloc_uses.base.base.base, &raw const alloc_),
             &RawHashSetOpIndexZoneVector::end_mut::<map_slot_type<OpIndex, ZoneVector<OpIndex>>>(
                 &raw mut (*this).alloc_uses.base.base.base,
@@ -242,8 +235,8 @@ impl LateEscapeAnalysisAnalyzer {
         ) {
             return false;
         }
-        let range = raw_hash_map::<RawHashSetOpIndexZoneVector>::at_mut::<
-            OpIndex,
+        let range = raw_hash_map::at_mut::<
+            _,
             ZoneVector<OpIndex>,
             RawHashSetIteratorOpIndexFlatHashMapPolicyOpIndex,
             FlatHashMapPolicyBase,
@@ -251,7 +244,7 @@ impl LateEscapeAnalysisAnalyzer {
             (),
             OpIndex,
         >(&raw mut (*this).alloc_uses.base.base, &raw const alloc_);
-        for use_ in rt::values(ZoneVector::<OpIndex>::begin_mut(range), ZoneVector::<OpIndex>::end_mut(range)) {
+        for use_ in rt::values(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
             if Self::escapes_through_use(this, alloc_, use_) {
                 return true;
             }
@@ -283,17 +276,12 @@ impl LateEscapeAnalysisAnalyzer {
             return;
         }
         Graph::kill_operation((*this).graph, alloc_);
-        if eq::<
-            FlatHashMapPolicy<OpIndex, ZoneVector<OpIndex>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, ZoneVector<OpIndex>>,
-            map_slot_type<OpIndex, ZoneVector<OpIndex>>,
-        >(
+        if eq(
             &RawHashSetOpIndexZoneVector::find_mut::<
-                OpIndex,
+                _,
                 map_slot_type<OpIndex, ZoneVector<OpIndex>>,
                 FlatHashMapPolicyBase,
+                (),
             >(&raw mut (*this).alloc_uses.base.base.base, &raw const alloc_),
             &RawHashSetOpIndexZoneVector::end_mut::<map_slot_type<OpIndex, ZoneVector<OpIndex>>>(
                 &raw mut (*this).alloc_uses.base.base.base,
@@ -302,8 +290,8 @@ impl LateEscapeAnalysisAnalyzer {
             return;
         }
         // The uses of {alloc} should also be skipped.
-        let range = raw_hash_map::<RawHashSetOpIndexZoneVector>::at_mut::<
-            OpIndex,
+        let range = raw_hash_map::at_mut::<
+            _,
             ZoneVector<OpIndex>,
             RawHashSetIteratorOpIndexFlatHashMapPolicyOpIndex,
             FlatHashMapPolicyBase,
@@ -311,7 +299,7 @@ impl LateEscapeAnalysisAnalyzer {
             (),
             OpIndex,
         >(&raw mut (*this).alloc_uses.base.base, &raw const alloc_);
-        for use_ in rt::values(ZoneVector::<OpIndex>::begin_mut(range), ZoneVector::<OpIndex>::end_mut(range)) {
+        for use_ in rt::values(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
             let store = Operation::cast_mut::<StoreOp>(Graph::get_mut((*this).graph, use_)) as *const StoreOp;
             if Operation::is::<{ OperationT::<AllocateOp>::OPCODE as u8 }>(Graph::get_mut(
                 (*this).graph,
@@ -320,7 +308,7 @@ impl LateEscapeAnalysisAnalyzer {
                 // This store was storing the result of an allocation. Because we now
                 // removed this store, we might be able to remove the other allocation
                 // as well.
-                ZoneVector::<OpIndex>::push_back(&raw mut (*this).allocs, &mut StoreOp::value(store));
+                ZoneVector::push_back(&raw mut (*this).allocs, &mut StoreOp::value(store));
             }
             Graph::kill_operation((*this).graph, use_);
         }

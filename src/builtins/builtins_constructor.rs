@@ -27,7 +27,7 @@ const _: () = assert!(
 impl ConstructorBuiltins {
     #[inline]
     pub unsafe fn maximum_function_context_slots() -> i32 {
-        if V8_FLAGS.test_small_max_function_context_stub_size.to_bool() {
+        if V8_FLAGS.test_small_max_function_context_stub_size.to_value() {
             Self::SMALL_MAXIMUM_SLOTS
         } else {
             Self::MAXIMUM_SLOTS

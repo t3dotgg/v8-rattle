@@ -4,6 +4,8 @@
 //
 // From src/heap/base/cached-unordered-map.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::utility::{PairMutablePage, pair};
 use crate::src::base::hashing::hash;
@@ -33,25 +35,13 @@ pub struct CachedUnorderedMap<_Key, _Value, _Hash = hash<_Key>> {
         allocator<pair<_Key, _Value>>,
         RawHashSetHash<FlatHashMapPolicy<_Key, _Value>, _Hash>,
     >,
-    pub _of: std::marker::PhantomData<_Hash>,
+    pub _of: PhantomData<_Hash>,
 }
 
 impl<T: Copy, _Value: Copy, _Hash: Copy> CachedUnorderedMap<*mut T, _Value, _Hash> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            last_key: std::ptr::null_mut::<T>(),
-            last_mapped: std::ptr::null_mut::<_Value>(),
-            map: flat_hash_map::<
-                *mut T,
-                _Value,
-                _Hash,
-                HashEqEq<*mut T>,
-                allocator<pair<*mut T, _Value>>,
-                RawHashSetHash<FlatHashMapPolicy<*mut T, _Value>, _Hash>,
-            >::new(),
-            _of: std::marker::PhantomData,
-        }
+        Self { last_key: ptr::null_mut(), last_mapped: ptr::null_mut(), map: flat_hash_map::new(), _of: PhantomData }
     }
 
     #[inline]
@@ -59,14 +49,7 @@ impl<T: Copy, _Value: Copy, _Hash: Copy> CachedUnorderedMap<*mut T, _Value, _Has
     where
         RawHashSetHash<FlatHashMapPolicy<*mut T, _Value>, _Hash>: GetDtorPolicy,
     {
-        flat_hash_map::<
-            *mut T,
-            _Value,
-            _Hash,
-            HashEqEq<*mut T>,
-            allocator<pair<*mut T, _Value>>,
-            RawHashSetHash<FlatHashMapPolicy<*mut T, _Value>, _Hash>,
-        >::destroy::<0>(&raw mut (*this).map);
+        flat_hash_map::destroy::<0>(&raw mut (*this).map);
     }
 }
 
@@ -77,27 +60,36 @@ impl CachedUnorderedMap<*mut BasePage, isize> {
     #[inline]
     pub unsafe fn index(this: *mut Self, key: *const *mut BasePage) -> *mut isize {
         // nullptr value is used to indicate absence of a last key.
+        // DCHECK_NOT_NULL(key);
         if *key == (*this).last_key {
             return (*this).last_mapped;
         }
         let mut it = RawHashSetBasePage::find(&raw mut (*this).map.base.base, key);
-        if eq_3::<FlatHashMapPolicy<*mut BasePage, isize>, hash<*mut BasePage>, map_slot_type<*mut BasePage, isize>>(
+        if eq_3(
             &raw const it,
             &RawHashSetBasePage::end::<map_slot_type<*mut BasePage, isize>>(&raw mut (*this).map.base.base),
         ) {
             let result = RawHashSetBasePage::emplace(&raw mut (*this).map.base.base, key, &mut 0);
+            // DCHECK(result.second);
             it = result.first;
         }
         (*this).last_key = *key;
-        (*this).last_mapped =
-            &raw mut (*RawHashSetIteratorBasePage::arrow::<*mut pair<*mut BasePage, isize>>(&raw const it)).second;
-        &raw mut (*RawHashSetIteratorBasePage::arrow::<*mut pair<*mut BasePage, isize>>(&raw const it)).second
+        (*this).last_mapped = &raw mut (*RawHashSetIteratorBasePage::arrow::<
+            *mut pair<*mut BasePage, isize>,
+            FlatHashMapPolicy<*mut BasePage, isize>,
+        >(&raw const it))
+        .second;
+        &raw mut (*RawHashSetIteratorBasePage::arrow::<
+            *mut pair<*mut BasePage, isize>,
+            FlatHashMapPolicy<*mut BasePage, isize>,
+        >(&raw const it))
+        .second
     }
 
     #[inline]
     pub unsafe fn take(ret: *mut FlatHashMapIsizeBasePage, this: *mut Self) {
-        (*this).last_key = std::ptr::null_mut::<BasePage>();
-        (*this).last_mapped = std::ptr::null_mut::<isize>();
+        (*this).last_key = ptr::null_mut();
+        (*this).last_mapped = ptr::null_mut();
         *ret = FlatHashMapIsizeBasePage::new_move::<false, (), (), ()>(&raw mut (*this).map);
         let _tmp = rt::guard(ret);
         RawHashSetBasePage::clear(&raw mut (*this).map.base.base);
@@ -112,54 +104,49 @@ impl CachedUnorderedMapMutablePage {
         key: *const *mut MutablePage,
     ) -> *mut unique_ptr<TypedSlots, default_delete<TypedSlots>> {
         // nullptr value is used to indicate absence of a last key.
+        // DCHECK_NOT_NULL(key);
         if *key == (*this).last_key {
             return (*this).last_mapped;
         }
         let mut it =
             RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::find(&raw mut (*this).map.base.base, key);
-        if eq_3::<FlatHashMapPolicyTypedSlots, HashMutablePage, MapSlotTypeTypedSlots>(
-            &raw const it,
-            &RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::end::<MapSlotTypeTypedSlots>(
-                &raw mut (*this).map.base.base,
-            ),
-        ) {
+        if eq_3(&raw const it, &RawHashSetHash::end::<MapSlotTypeTypedSlots>(&raw mut (*this).map.base.base)) {
             let result = RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::emplace(
                 &raw mut (*this).map.base.base,
                 key,
                 &mut rt::scoped(unique_ptr::<TypedSlots, default_delete<TypedSlots>>::new()).0,
             );
+            // DCHECK(result.second);
             it = result.first;
         }
         (*this).last_key = *key;
-        (*this).last_mapped = &raw mut (*RawHashSetIteratorHash::<
+        (*this).last_mapped = &raw mut (*RawHashSetIteratorHash::arrow::<
+            *mut PairMutablePage,
             FlatHashMapPolicyTypedSlots,
-            HashMutablePage,
-            MapSlotTypeTypedSlots,
-        >::arrow::<*mut PairMutablePage>(&raw const it))
+        >(&raw const it))
         .second;
-        &raw mut (*RawHashSetIteratorHash::<FlatHashMapPolicyTypedSlots, HashMutablePage, MapSlotTypeTypedSlots>::arrow::<*mut PairMutablePage>(&raw const it)).second
+        &raw mut (*RawHashSetIteratorHash::arrow::<*mut PairMutablePage, FlatHashMapPolicyTypedSlots>(&raw const it))
+            .second
     }
 
     #[inline]
     pub unsafe fn begin(
         this: *mut Self,
     ) -> RawHashSetIteratorHash<FlatHashMapPolicyTypedSlots, HashMutablePage, MapSlotTypeTypedSlots> {
-        RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::begin(&raw mut (*this).map.base.base)
+        RawHashSetHash::begin(&raw mut (*this).map.base.base)
     }
 
     #[inline]
     pub unsafe fn end(
         this: *mut Self,
     ) -> RawHashSetIteratorHash<FlatHashMapPolicyTypedSlots, HashMutablePage, MapSlotTypeTypedSlots> {
-        RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::end::<MapSlotTypeTypedSlots>(
-            &raw mut (*this).map.base.base,
-        )
+        RawHashSetHash::end(&raw mut (*this).map.base.base)
     }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        (*this).last_key = std::ptr::null_mut::<MutablePage>();
-        (*this).last_mapped = std::ptr::null_mut::<unique_ptr<TypedSlots, default_delete<TypedSlots>>>();
-        RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::clear(&raw mut (*this).map.base.base);
+        (*this).last_key = ptr::null_mut();
+        (*this).last_mapped = ptr::null_mut();
+        RawHashSetHash::clear(&raw mut (*this).map.base.base);
     }
 }

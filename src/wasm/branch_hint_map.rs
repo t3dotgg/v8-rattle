@@ -4,10 +4,10 @@
 //
 // From src/wasm/branch-hint-map.h
 
-use crate::include::v8_maybe::{Destroy, New};
+use crate::include::v8_maybe::{Dtor, New};
 use crate::lib::unordered_map::{UnorderedMapBranchHint, eq_hash_const_iterator};
 use crate::src::common::globals::BranchHint;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -29,13 +29,13 @@ impl BranchHintMap {
 }
 
 rt::forward!(BranchHintMap as New: new() -> Self = Self::new);
-rt::forward!(BranchHintMap as ConstructMove<*mut BranchHintMap, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(BranchHintMap as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BranchHintMap as Ctor<*mut BranchHintMap, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(BranchHintMap as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BranchHintMap {
     #[inline]
     pub unsafe fn insert(this: *mut Self, mut offset: u32, mut hint: BranchHint) {
-        UnorderedMapBranchHint::emplace::<*mut u32, *mut BranchHint, *mut u32, *mut BranchHint, u32, BranchHint>(
+        UnorderedMapBranchHint::emplace::<*mut u32, *mut BranchHint, BranchHint>(
             &raw mut (*this).map,
             &raw mut offset,
             &raw mut hint,
@@ -45,7 +45,7 @@ impl BranchHintMap {
     #[inline]
     pub unsafe fn get_hint_for(this: *const Self, offset: u32) -> BranchHint {
         let it = UnorderedMapBranchHint::find(&raw const (*this).map, &raw const offset);
-        if eq_hash_const_iterator::<u32, BranchHint>(it, UnorderedMapBranchHint::end(&raw const (*this).map)) {
+        if eq_hash_const_iterator(it, UnorderedMapBranchHint::end(&raw const (*this).map)) {
             return BranchHint::None;
         }
         (*it.arrow()).second

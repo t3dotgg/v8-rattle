@@ -5,7 +5,7 @@
 // From src/heap/pending-allocations.cc, src/heap/pending-allocations.h
 
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::atomic::{
     AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base,
     __cxx_atomic_base_impl, atomic,
@@ -45,7 +45,7 @@ impl YoungPendingAllocations {
     pub unsafe fn destroy(this: *mut Self) { Mutex::destroy(&raw mut (*this).mutex); }
 }
 
-rt::forward!(YoungPendingAllocations as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(YoungPendingAllocations as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -82,12 +82,12 @@ impl YoungPendingAllocations {
         (*this).top = NULL_ADDRESS;
         (*this).limit = NULL_ADDRESS;
         (*this).large_object = NULL_ADDRESS;
-        (*this).version = atomic::<usize, AtomicBaseTrue<usize>>::from_d(1);
+        (*this).version = atomic::from_value(1);
     }
 
     #[inline]
     pub unsafe fn update_snapshot_if_outdated(this: *const Self, snapshot: *mut YoungPendingAllocationsSnapshot) {
-        if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).version.base.base,
             MEMORY_ORDER_ACQUIRE,
         ) != (*snapshot).version
@@ -151,18 +151,18 @@ impl YoungPendingAllocations {
         (*snapshot).top = (*this).top;
         (*snapshot).limit = (*this).limit;
         (*snapshot).large_object = (*this).large_object;
-        (*snapshot).version = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        (*snapshot).version = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).version.base.base,
             MEMORY_ORDER_ACQUIRE,
         );
     }
 
     pub unsafe fn reset_version(this: *mut Self) {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::exchange(
-            &raw mut (*this).version.base.base,
-            1,
-            MEMORY_ORDER_ACQ_REL,
-        );
+        // DCHECK_IMPLIES(v8_flags.concurrent_marking, heap->concurrent_marking()->is_stopped());
+        rt::dcheck!((*this).top == NULL_ADDRESS);
+        rt::dcheck!((*this).limit == NULL_ADDRESS);
+        rt::dcheck!((*this).large_object == NULL_ADDRESS);
+        __atomic_base::exchange(&raw mut (*this).version.base.base, 1, MEMORY_ORDER_ACQ_REL);
     }
 
     pub unsafe fn bump_version(this: *mut Self) {
@@ -170,7 +170,7 @@ impl YoungPendingAllocations {
         // updated during incremental marking.
         if Self::is_marking(this) {
             let _cmp = cmp_ne_impl_usize(
-                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                     &raw const (*this).version.base.base,
                     MEMORY_ORDER_RELAXED,
                 ),
@@ -181,7 +181,7 @@ impl YoungPendingAllocations {
                 v8_fatal,
                 c"version_.load(std::memory_order_relaxed) != std::numeric_limits<uintptr_t>::max()"
             );
-            AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).version.base, 1, MEMORY_ORDER_ACQ_REL);
+            AtomicBaseTrue::fetch_add(&raw mut (*this).version.base, 1, MEMORY_ORDER_ACQ_REL);
         }
     }
 

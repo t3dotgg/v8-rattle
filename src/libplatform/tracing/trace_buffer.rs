@@ -4,6 +4,7 @@
 //
 // From src/libplatform/tracing/trace-buffer.cc, src/libplatform/tracing/trace-buffer.h
 
+use std::ptr;
 use crate::include::libplatform::v8_tracing::{TraceBuffer, TraceBufferChunk, TraceObject, TraceWriter};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::vector::VectorTraceBufferChunk;
@@ -23,12 +24,11 @@ pub struct TraceBufferRingBuffer {
 }
 
 impl TraceBufferRingBuffer {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TRACE_BUFFER_RING_BUFFER_VTABLE);
         VectorTraceBufferChunk::destroy_5(&raw mut (*this).chunks);
-        unique_ptr::<TraceWriter, default_delete<TraceWriter>>::destroy::<(), (), ()>(&raw mut (*this).trace_writer);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).trace_writer);
         Mutex::destroy(&raw mut (*this).mutex);
         TraceBuffer::destroy(this as *mut TraceBuffer);
     }
@@ -52,7 +52,7 @@ pub struct TraceBufferRingBufferVtable {
 pub static TRACE_BUFFER_RING_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferRingBufferVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TraceBufferRingBufferVtable {
             destroy: TraceBufferRingBuffer::destroy,
             delete: |p0| unsafe {
@@ -66,14 +66,13 @@ pub static TRACE_BUFFER_RING_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferRin
     },));
 
 impl TraceBufferRingBuffer {
-    #[cfg(not(feature = "libv8.so"))]
     /// Takes ownership of |trace_writer|.
     pub unsafe fn construct(this: *mut Self, max_chunks: usize, trace_writer: *mut TraceWriter) {
         *(this as *mut TraceBuffer) = TraceBuffer::new();
         (*this).base.vptr = rt::table!(TRACE_BUFFER_RING_BUFFER_VTABLE);
         Mutex::construct(&raw mut (*this).mutex);
         (*this).max_chunks = max_chunks;
-        (*this).trace_writer = unique_ptr::<TraceWriter, default_delete<TraceWriter>>::new();
+        (*this).trace_writer = unique_ptr::new();
         (*this).chunks = VectorTraceBufferChunk::new();
         (*this).is_empty = true;
         (*this).current_chunk_seq = 1;
@@ -122,11 +121,11 @@ impl TraceBufferRingBuffer {
         let mut chunk_seq: u32 = 0;
         Self::extract_handle(this, handle, &raw mut chunk_index, &raw mut chunk_seq, &raw mut event_index);
         if chunk_index >= VectorTraceBufferChunk::size(&raw const (*this).chunks) {
-            return std::ptr::null_mut::<TraceObject>();
+            return ptr::null_mut();
         }
         let chunk = VectorTraceBufferChunk::index_mut(&raw mut (*this).chunks, chunk_index);
         if !(*chunk).to_bool() || TraceBufferChunk::seq((*chunk).arrow()) != chunk_seq {
-            return std::ptr::null_mut::<TraceObject>();
+            return ptr::null_mut();
         }
         TraceBufferChunk::get_event_at((*chunk).arrow(), event_index)
     }

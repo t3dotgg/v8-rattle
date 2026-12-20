@@ -4,6 +4,7 @@
 //
 // From src/codegen/source-position.cc, src/codegen/source-position.h
 
+use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
@@ -23,7 +24,7 @@ use crate::src::objects::pod_array::PodArrayBase;
 use crate::src::objects::script::{OffsetFlag, Script, ScriptPositionInfo};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 
 /// SourcePosition stores
 /// - is_external (1 bit true/false)
@@ -92,6 +93,7 @@ impl SourcePosition {
     pub unsafe fn is_java_script(self) -> bool { !self.is_external() }
 
     #[inline]
+    // DCHECK(is_external());
     pub unsafe fn external_line(self) -> i32 {
         BitField::<i32, 1, 20, usize>::decode::<{ BitField::<i32, 1, 20, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_1 }>(
             self.value,
@@ -99,6 +101,7 @@ impl SourcePosition {
     }
 
     #[inline]
+    // DCHECK(is_external());
     pub unsafe fn external_file_id(self) -> i32 {
         BitField::<i32, 21, 10, usize>::decode::<{ BitField::<i32, 21, 10, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_21 }>(
             self.value,
@@ -106,6 +109,7 @@ impl SourcePosition {
     }
 
     #[inline]
+    // DCHECK(is_java_script());
     pub unsafe fn script_offset(self) -> i32 {
         BitField::<i32, 1, 30, usize>::decode::<{ BitField::<i32, 1, 30, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_1 }>(
             self.value,
@@ -132,6 +136,7 @@ impl SourcePosition {
 
     #[inline]
     pub unsafe fn set_external_line(this: *mut Self, line: i32) {
+        rt::dcheck!((*this).is_external());
         (*this).value = BitField::<i32, 1, 20, usize>::update::<
             { BitField::<i32, 1, 20, usize>::MASK_I32 },
             { BitField::<i32, 1, 20, usize>::MAX },
@@ -141,6 +146,7 @@ impl SourcePosition {
 
     #[inline]
     pub unsafe fn set_external_file_id(this: *mut Self, file_id: i32) {
+        rt::dcheck!((*this).is_external());
         (*this).value = BitField::<i32, 21, 10, usize>::update::<
             { BitField::<i32, 21, 10, usize>::MASK_I32 },
             { BitField::<i32, 21, 10, usize>::MAX },
@@ -150,6 +156,8 @@ impl SourcePosition {
 
     #[inline]
     pub unsafe fn set_script_offset(this: *mut Self, script_offset: i32) {
+        rt::dcheck!((*this).is_java_script());
+        rt::dcheck!(script_offset >= NO_SOURCE_POSITION);
         (*this).value = BitField::<i32, 1, 30, usize>::update::<
             { BitField::<i32, 1, 30, usize>::MASK_I32 },
             { BitField::<i32, 1, 30, usize>::MAX },
@@ -159,6 +167,7 @@ impl SourcePosition {
 
     #[inline]
     pub unsafe fn set_inlining_id(this: *mut Self, inlining_id: i32) {
+        rt::dcheck!(inlining_id >= Self::NOT_INLINED);
         (*this).value = BitField::<i32, 31, 16, usize>::update::<
             { BitField::<i32, 31, 16, usize>::MASK_I32 },
             { BitField::<i32, 31, 16, usize>::MAX },
@@ -181,6 +190,7 @@ impl SourcePosition {
     #[inline]
     pub unsafe fn from_raw(raw: isize) -> Self {
         let mut position = Self::unknown();
+        rt::dcheck!(raw >= 0);
         position.value = raw as usize;
         position
     }
@@ -246,9 +256,8 @@ pub unsafe fn print_source_position_info(out: *mut ostream, pos: *const SourcePo
         print_str(
             out,
             rt::scoped(String::to_c_string(
-                cast::<TaggedObject, Tagged<String>, String, Object>(Script::name((*pos).script.arrow().arrow()))
-                    .arrow(),
-                std::ptr::null_mut::<usize>(),
+                cast::<String, Object, _, Tagged<String>>(Script::name((*pos).script.arrow().arrow())).arrow(),
+                ptr::null_mut(),
             ))
             .0
             .get(),
@@ -271,10 +280,7 @@ pub unsafe fn print_source_position_info_vector(
     stack: *const vector<SourcePositionInfo, allocator<SourcePositionInfo>>,
 ) -> *mut ostream {
     let mut first = true;
-    for pos in rt::each(
-        vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::begin(stack).__i,
-        vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::end(stack).__i,
-    ) {
+    for pos in rt::each(vector::begin(stack).__i, vector::end(stack).__i) {
         if !first {
             print_str(out, c" inlined at ".as_ptr());
         }
@@ -312,22 +318,16 @@ impl SourcePosition {
         cinfo: *mut OptimizedCompilationInfo,
     ) {
         let mut pos = *this;
-        *ret = vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::new();
+        *ret = vector::new();
         let _stack = rt::guard(ret);
         while pos.is_inlined() {
-            let inl = vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index_mut(
-                OptimizedCompilationInfo::inlined_functions(cinfo),
-                pos.inlining_id() as usize,
-            ) as *const InlinedFunctionHolder;
+            let inl = vector::index_mut(OptimizedCompilationInfo::inlined_functions(cinfo), pos.inlining_id() as usize)
+                as *const InlinedFunctionHolder;
             {
                 rt::local!(
-                    t = SourcePositionInfo::construct(
-                        isolate,
-                        pos,
-                        DirectHandle::<SharedFunctionInfo>::from_handle((*inl).shared_info)
-                    )
+                    t = SourcePositionInfo::construct(isolate, pos, DirectHandle::from_handle((*inl).shared_info))
                 );
-                vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::push_back_move_4(ret, t);
+                vector::push_back_move_3(ret, t);
             }
             pos = (*inl).position.position;
         }
@@ -336,10 +336,10 @@ impl SourcePosition {
                 t = SourcePositionInfo::construct(
                     isolate,
                     pos,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(OptimizedCompilationInfo::shared_info(cinfo))
+                    DirectHandle::from_handle(OptimizedCompilationInfo::shared_info(cinfo))
                 )
             );
-            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::push_back_move_4(ret, t);
+            vector::push_back_move_3(ret, t);
         }
         core::mem::forget(_stack);
     }
@@ -351,33 +351,33 @@ impl SourcePosition {
         isolate: *mut Isolate,
         code: Tagged<Code>,
     ) {
-        let deopt_data = Handle::<DeoptimizationData>::with_object(Code::deoptimization_data(code.arrow()), isolate);
+        let deopt_data = Handle::with_object(Code::deoptimization_data(code.arrow()), isolate);
         let mut pos = *this;
-        *ret = vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::new();
+        *ret = vector::new();
         let _stack = rt::guard(ret);
         while pos.is_inlined() {
-            let inl = PodArrayBase::<InliningPosition, TrustedByteArray>::get(
+            let inl = PodArrayBase::get(
                 DeoptimizationData::inlining_positions(deopt_data.arrow().arrow()).arrow()
                     as *mut PodArrayBase<InliningPosition, TrustedByteArray>,
                 pos.inlining_id() as u32,
             );
-            let function = DirectHandle::<SharedFunctionInfo>::with_object(
+            let function = DirectHandle::with_object(
                 DeoptimizationData::get_inlined_function(deopt_data.arrow().arrow(), inl.inlined_function_id),
                 isolate,
             );
             {
                 rt::local!(t = SourcePositionInfo::construct(isolate, pos, function));
-                vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::push_back_move_4(ret, t);
+                vector::push_back_move_3(ret, t);
             }
             pos = inl.position;
         }
-        let function = DirectHandle::<SharedFunctionInfo>::with_object(
+        let function = DirectHandle::with_object(
             DeoptimizationData::get_shared_function_info(deopt_data.arrow().arrow()),
             isolate,
         );
         {
             rt::local!(t = SourcePositionInfo::construct(isolate, pos, function));
-            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::push_back_move_4(ret, t);
+            vector::push_back_move_3(ret, t);
         }
         core::mem::forget(_stack);
     }
@@ -386,12 +386,12 @@ impl SourcePosition {
         let deopt_data = Code::deoptimization_data(code.arrow());
         let pos = *this;
         if pos.is_inlined() {
-            let inl = PodArrayBase::<InliningPosition, TrustedByteArray>::get(
+            let inl = PodArrayBase::get(
                 DeoptimizationData::inlining_positions(deopt_data.arrow()).arrow()
                     as *mut PodArrayBase<InliningPosition, TrustedByteArray>,
                 pos.inlining_id() as u32,
             );
-            let function = DirectHandle::<SharedFunctionInfo>::with_object(
+            let function = DirectHandle::with_object(
                 DeoptimizationData::get_inlined_function(deopt_data.arrow(), inl.inlined_function_id),
                 isolate,
             );
@@ -400,10 +400,8 @@ impl SourcePosition {
                 *v
             };
         }
-        let function = DirectHandle::<SharedFunctionInfo>::with_object(
-            DeoptimizationData::get_shared_function_info(deopt_data.arrow()),
-            isolate,
-        );
+        let function =
+            DirectHandle::with_object(DeoptimizationData::get_shared_function_info(deopt_data.arrow()), isolate);
         {
             rt::local!(v = SourcePositionInfo::construct(isolate, pos, function));
             *v
@@ -414,9 +412,7 @@ impl SourcePosition {
         let mut pos = ScriptPositionInfo::new();
         let mut source_name = TaggedObject::new();
         if is_script_heap_object(SharedFunctionInfo::script(function.arrow())) {
-            let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                function.arrow(),
-            ));
+            let script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(function.arrow()));
             source_name = Script::name(script.arrow());
             Script::get_position_info(script.arrow(), (*this).script_offset(), &raw mut pos, OffsetFlag::WithOffset);
         }
@@ -425,8 +421,8 @@ impl SourcePosition {
             print_str(
                 out,
                 rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(source_name).arrow(),
-                    std::ptr::null_mut::<usize>(),
+                    cast::<String, Object, _, Tagged<String>>(source_name).arrow(),
+                    ptr::null_mut(),
                 ))
                 .0
                 .get(),
@@ -496,7 +492,7 @@ impl SourcePosition {
             let function = DeoptimizationData::get_shared_function_info(deopt_data.arrow());
             Self::print(this, out, function);
         } else {
-            let inl = PodArrayBase::<InliningPosition, TrustedByteArray>::get(
+            let inl = PodArrayBase::get(
                 DeoptimizationData::inlining_positions(deopt_data.arrow()).arrow()
                     as *mut PodArrayBase<InliningPosition, TrustedByteArray>,
                 (*this).inlining_id() as u32,
@@ -521,8 +517,8 @@ impl SourcePositionInfo {
         sfi: DirectHandle<SharedFunctionInfo>,
     ) {
         (*this).position = pos;
-        (*this).shared = indirect_handle_with_isolate::<SharedFunctionInfo>(sfi, isolate);
-        (*this).script = Handle::<Script>::new();
+        (*this).shared = indirect_handle_with_isolate(sfi, isolate);
+        (*this).script = Handle::new();
         (*this).line = -1;
         (*this).column = -1;
         if sfi.is_null() {
@@ -532,13 +528,11 @@ impl SourcePositionInfo {
         if !is_script(maybe_script) {
             return;
         }
-        (*this).script = handle::<Tagged<Script>, Script>(
-            cast::<TaggedObject, Tagged<Script>, Script, Object>(maybe_script),
-            isolate,
-        );
+        (*this).script =
+            handle::<Script, Tagged<Script>>(cast::<Script, Object, _, Tagged<Script>>(maybe_script), isolate);
         let mut info = ScriptPositionInfo::new();
         if Script::get_position_info_script(
-            DirectHandle::<Script>::from_handle((*this).script),
+            DirectHandle::from_handle((*this).script),
             pos.script_offset(),
             &raw mut info,
             OffsetFlag::WithOffset,

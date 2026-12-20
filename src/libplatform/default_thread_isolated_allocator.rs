@@ -4,6 +4,7 @@
 //
 // From src/libplatform/default-thread-isolated-allocator.cc, src/libplatform/default-thread-isolated-allocator.h
 
+use std::ptr;
 use crate::imports;
 use crate::imports::{address_of_pkey_alloc, uname};
 use crate::include::v8_platform::{ThreadIsolatedAllocator, ThreadIsolatedAllocatorType};
@@ -34,7 +35,7 @@ pub struct DefaultThreadIsolatedAllocatorVtable {
 pub static DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<DefaultThreadIsolatedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DefaultThreadIsolatedAllocatorVtable {
             destroy: DefaultThreadIsolatedAllocator::destroy,
             delete: |p0| unsafe {
@@ -96,6 +97,7 @@ pub static KERNEL_HAS_PKRU_FIX: rt::Global<bool> = rt::Global::zeroed();
 
 pub static KERNEL_HAS_PKRU_FIX_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
+// DCHECK(pkey_free);
 pub unsafe fn pkey_free(pkey: i32) -> i32 { imports::pkey_free(pkey) }
 
 impl DefaultThreadIsolatedAllocator {

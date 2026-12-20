@@ -4,6 +4,7 @@
 //
 // From test/unittests/codegen/code-layout-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrCodeLayoutTestCodeLayoutWithUnwindingInfoTest, UniquePtrCodeLayoutTestCodeLayoutWithoutUnwindingInfoTest,
     allocator, make_unique,
@@ -11,7 +12,6 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq};
 use crate::src::codegen::code_desc::CodeDesc;
-use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::CodeBuilder;
 use crate::src::objects::code::Code;
@@ -56,9 +56,9 @@ impl CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest {
         code_desc.code_comments_size = 0;
         code_desc.reloc_offset = buffer_size;
         code_desc.reloc_size = 0;
-        code_desc.unwinding_info = std::ptr::null_mut::<u8>();
+        code_desc.unwinding_info = ptr::null_mut();
         code_desc.unwinding_info_size = 0;
-        code_desc.origin = std::ptr::null_mut::<Assembler>();
+        code_desc.origin = ptr::null_mut();
         let code: DirectHandle<Code> = {
             rt::local!(
                 t = CodeBuilder::construct(
@@ -67,7 +67,7 @@ impl CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest {
                     CodeKind::FOR_TESTING
                 )
             );
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         check!(!Code::has_unwinding_info(code.arrow().arrow().arrow()), c"!code->has_unwinding_info()");
         check_eq!(
@@ -97,7 +97,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeLayoutTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeLayoutWithoutUnwindingInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), 17), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), 17), UniquePtrCodeLayoutTestCodeLayoutWithoutUnwindingInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest>, UniquePtrCodeLayoutTestCodeLayoutWithoutUnwindingInfoTest>(TestFactoryImpl::<CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest>::new_code_layout_test_code_layout_without_unwinding_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeLayoutTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeLayoutWithoutUnwindingInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), 17), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), 17), UniquePtrCodeLayoutTestCodeLayoutWithoutUnwindingInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeLayoutTestCodeLayoutWithoutUnwindingInfoTest>(TestFactoryImpl::<CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest>::new_code_layout_test_code_layout_without_unwinding_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -129,7 +129,7 @@ pub static CODE_LAYOUT_TEST_CODE_LAYOUT_WITHOUT_UNWINDING_INFO_TEST_VTABLE: rt::
     rt::VTable<CodeLayoutTestCodeLayoutWithoutUnwindingInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeLayoutTestCodeLayoutWithoutUnwindingInfoTestVtable {
         destroy: CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest::destroy,
         delete: |p0| unsafe {
@@ -179,7 +179,7 @@ impl CodeLayoutTestCodeLayoutWithUnwindingInfoTest {
         code_desc.reloc_size = 0;
         code_desc.unwinding_info = unwinding_info;
         code_desc.unwinding_info_size = unwinding_info_size;
-        code_desc.origin = std::ptr::null_mut::<Assembler>();
+        code_desc.origin = ptr::null_mut();
         let code: DirectHandle<Code> = {
             rt::local!(
                 t = CodeBuilder::construct(
@@ -188,7 +188,7 @@ impl CodeLayoutTestCodeLayoutWithUnwindingInfoTest {
                     CodeKind::FOR_TESTING
                 )
             );
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         check!(Code::has_unwinding_info(code.arrow().arrow().arrow()), c"code->has_unwinding_info()");
         check_eq!(
@@ -228,7 +228,7 @@ pub static CODE_LAYOUT_TEST_CODE_LAYOUT_WITH_UNWINDING_INFO_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_code_layout_test_code_layout_with_unwinding_info_test_test_info() {
     *CODE_LAYOUT_TEST_CODE_LAYOUT_WITH_UNWINDING_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeLayoutTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeLayoutWithUnwindingInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 65)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), 65), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), 65), UniquePtrCodeLayoutTestCodeLayoutWithUnwindingInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeLayoutTestCodeLayoutWithUnwindingInfoTest>, UniquePtrCodeLayoutTestCodeLayoutWithUnwindingInfoTest>(TestFactoryImpl::<CodeLayoutTestCodeLayoutWithUnwindingInfoTest>::new_code_layout_test_code_layout_with_unwinding_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeLayoutTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeLayoutWithUnwindingInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 65)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), 65), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(), 65), UniquePtrCodeLayoutTestCodeLayoutWithUnwindingInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeLayoutTestCodeLayoutWithUnwindingInfoTest>(TestFactoryImpl::<CodeLayoutTestCodeLayoutWithUnwindingInfoTest>::new_code_layout_test_code_layout_with_unwinding_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -260,7 +260,7 @@ pub static CODE_LAYOUT_TEST_CODE_LAYOUT_WITH_UNWINDING_INFO_TEST_VTABLE: rt::Con
     rt::VTable<CodeLayoutTestCodeLayoutWithUnwindingInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeLayoutTestCodeLayoutWithUnwindingInfoTestVtable {
         destroy: CodeLayoutTestCodeLayoutWithUnwindingInfoTest::destroy,
         delete: |p0| unsafe {

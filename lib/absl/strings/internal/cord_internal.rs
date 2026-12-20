@@ -38,11 +38,8 @@ impl RefcountAndFlags {
     /// Increments the reference count. Imposes no memory ordering.
     #[inline]
     pub unsafe fn increment(this: *mut Self) {
-        let prev_count = AtomicBaseTrue::<i32>::fetch_add(
-            &raw mut (*this).count.base,
-            Self::REF_INCREMENT as i32,
-            MEMORY_ORDER_RELAXED,
-        );
+        let prev_count =
+            AtomicBaseTrue::fetch_add(&raw mut (*this).count.base, Self::REF_INCREMENT as i32, MEMORY_ORDER_RELAXED);
         if prev_count >= i32::MAX / 3 * 2 {
             increment_overflow();
         }

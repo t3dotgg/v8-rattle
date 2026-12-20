@@ -9,6 +9,8 @@ use crate::include::v8_maybe::New;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::vector::vector;
+use crate::src::base::flags::Eq;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_internal::Internals;
 #[cfg(not(feature = "libv8.so"))]
@@ -187,18 +189,16 @@ pub type GarbageCollectionFullMainThreadBatchedIncrementalMark =
 
 impl<EventType: Copy> GarbageCollectionBatchedEvents<EventType> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { events: vector::<EventType, allocator<EventType>>::new() } }
+    pub unsafe fn new() -> Self { Self { events: vector::new() } }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<EventType, allocator<EventType>>::assign_move(&raw mut (*this).events, &raw mut (*other).events);
+        vector::assign_move(&raw mut (*this).events, &raw mut (*other).events);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<EventType, allocator<EventType>>::destroy(&raw mut (*this).events);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).events); }
 }
 
 pub type GarbageCollectionFullMainThreadBatchedIncrementalSweep =
@@ -207,7 +207,7 @@ pub type GarbageCollectionFullMainThreadBatchedIncrementalSweep =
 impl<EventType: Copy> rt::Destroy for GarbageCollectionBatchedEvents<EventType> {
     #[inline(always)]
     unsafe fn destroy(this: *mut GarbageCollectionBatchedEvents<EventType>) {
-        GarbageCollectionBatchedEvents::<EventType>::destroy(this)
+        GarbageCollectionBatchedEvents::destroy(this)
     }
 }
 
@@ -533,7 +533,7 @@ pub struct RecorderVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static RECORDER_VTABLE: rt::Const<(rt::VTable<RecorderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RecorderVtable {
         destroy: Recorder::destroy,
         delete: |p0| unsafe {
@@ -586,6 +586,7 @@ pub static RECORDER_VTABLE: rt::Const<(rt::VTable<RecorderVtable>,)> = rt::Const
     },
 },));
 
+rt::forward!(RecorderContextId as Eq<RecorderContextId>: eq(this: Self, other: Self) -> bool = Self::eq);
 #[cfg(not(feature = "libv8.so"))]
 rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionFullCycle>: dyn_add_main_thread_event(this: *mut Self, p1: *const GarbageCollectionFullCycle, p2: RecorderContextId) = Self::dyn_add_main_thread_event);
 #[cfg(not(feature = "libv8.so"))]

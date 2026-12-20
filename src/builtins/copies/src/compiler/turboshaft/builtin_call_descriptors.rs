@@ -4,57 +4,11 @@
 //
 // From src/compiler/turboshaft/builtin-call-descriptors.h
 
-use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
-use crate::src::builtins::builtins::Builtins;
-use crate::src::common::globals::StubCallMode;
-use crate::src::compiler::js_operator::JSWasmCallParameters;
-use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
-use crate::src::compiler::operator::OperatorProperty;
-use crate::src::compiler::turboshaft::builtin_call_descriptors::{
-    BuiltinDescriptor, NonNumberToNumeric, NonNumberToNumericArguments,
-};
+use crate::src::compiler::turboshaft::builtin_call_descriptors::NonNumberToNumericArguments;
 use crate::src::compiler::turboshaft::call_descriptors_util::IndexTag0;
 use crate::src::compiler::turboshaft::index::{OpIndex, V};
-use crate::src::compiler::turboshaft::operations::TSCallDescriptor;
 use crate::src::objects::union::JSAnyNotNumber;
-use crate::src::zone::zone::Zone;
-
-impl BuiltinDescriptor<NonNumberToNumeric> {
-    #[inline]
-    pub unsafe fn create(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(NonNumberToNumeric::FUNCTION);
-        let descriptor = Linkage::get_stub_call_descriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.get_stack_parameter_count(),
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if NonNumberToNumeric::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            NonNumberToNumeric::PROPERTIES,
-            call_mode,
-        );
-        let can_throw =
-            bitand_4::<OperatorProperty, u8>(NonNumberToNumeric::PROPERTIES, OperatorProperty::NoThrow).not();
-        TSCallDescriptor::create(
-            descriptor,
-            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
 
 impl NonNumberToNumericArguments {
     #[inline]
@@ -65,6 +19,6 @@ impl NonNumberToNumericArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }

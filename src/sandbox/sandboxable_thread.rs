@@ -4,6 +4,7 @@
 //
 // From src/sandbox/sandboxable-thread.cc, src/sandbox/sandboxable-thread.h
 
+use std::ptr;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 
 ///
@@ -42,7 +43,7 @@ pub struct SandboxableThreadVtable {
 pub static SANDBOXABLE_THREAD_VTABLE: rt::Const<(rt::VTable<SandboxableThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SandboxableThreadVtable {
             destroy: SandboxableThread::destroy,
             delete: |p0| unsafe {

@@ -4,6 +4,7 @@
 //
 // From test/unittests/tasks/background-compile-task-unittest.cc
 
+use std::ptr;
 use crate::include::v8_platform::{Platform, Task, TaskPriority};
 use crate::include::v8_primitive::ExternalOneByteStringResource;
 use crate::include::v8_source_location::SourceLocation;
@@ -32,7 +33,7 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
+use crate::src::objects::tagged::{Tagged, TaggedSmi};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::test_::unittests::copies::lib::source_location::SOURCE_LOCATION_IMPL_125_VALUE;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_background_compile_task_test;
@@ -91,7 +92,7 @@ impl BackgroundCompileTaskTest {
             SaveFlags::destroy(p);
             rt::operator_delete(p as *mut rt::c_void);
         }
-        *SAVE_FLAGS.p() = std::ptr::null_mut::<SaveFlags>();
+        *SAVE_FLAGS.p() = ptr::null_mut();
     }
 
     #[inline]
@@ -105,10 +106,10 @@ impl BackgroundCompileTaskTest {
             p,
             isolate,
             shared,
-            source_character_stream_for_shared(isolate, DirectHandle::<SharedFunctionInfo>::from_handle(shared)),
+            source_character_stream_for_shared(isolate, DirectHandle::from_handle(shared)),
             Counters::worker_thread_runtime_call_stats(Isolate::counters(isolate)),
             Counters::compile_function_on_background(Isolate::counters(isolate)),
-            V8_FLAGS.stack_size.to_i32(),
+            V8_FLAGS.stack_size.to_value(),
         );
         p
     }
@@ -128,7 +129,7 @@ pub struct BackgroundCompileTaskTestVtable {
 pub static BACKGROUND_COMPILE_TASK_TEST_VTABLE: rt::Const<(rt::VTable<BackgroundCompileTaskTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BackgroundCompileTaskTestVtable {
             destroy: BackgroundCompileTaskTest::destroy,
             delete: |p0| unsafe {
@@ -142,7 +143,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_VTABLE: rt::Const<(rt::VTable<Background
         },
     },));
 
-pub static SAVE_FLAGS: rt::Global<*mut SaveFlags> = rt::Global::new(std::ptr::null_mut::<SaveFlags>());
+pub static SAVE_FLAGS: rt::Global<*mut SaveFlags> = rt::Global::new(ptr::null_mut());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -154,13 +155,13 @@ impl BackgroundCompileTaskTestConstructTest {
     pub unsafe fn test_body(this: *mut Self) {
         let shared = create_shared_function_info(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            std::ptr::null_mut::<ScriptResource>(),
+            ptr::null_mut(),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -178,7 +179,7 @@ impl BackgroundCompileTaskTestConstructTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         71,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -194,7 +195,7 @@ impl BackgroundCompileTaskTestConstructTest {
                 return;
             }
         }
-        let _task = rt::scoped(unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_p(
+        let _task = rt::scoped(unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_ptr(
             BackgroundCompileTaskTest::new_background_compile_task(
                 this as *mut BackgroundCompileTaskTest,
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -208,7 +209,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Construct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 68)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 68), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 68), UniquePtrBackgroundCompileTaskTestConstructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BackgroundCompileTaskTestConstructTest>, UniquePtrBackgroundCompileTaskTestConstructTest>(TestFactoryImpl::<BackgroundCompileTaskTestConstructTest>::new_background_compile_task_test_construct_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Construct".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 68)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 68), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 68), UniquePtrBackgroundCompileTaskTestConstructTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundCompileTaskTestConstructTest>(TestFactoryImpl::<BackgroundCompileTaskTestConstructTest>::new_background_compile_task_test_construct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -240,7 +241,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_CONSTRUCT_TEST_VTABLE: rt::Const<(
     rt::VTable<BackgroundCompileTaskTestConstructTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundCompileTaskTestConstructTestVtable {
         destroy: BackgroundCompileTaskTestConstructTest::destroy,
         delete: |p0| unsafe {
@@ -268,7 +269,7 @@ impl BackgroundCompileTaskTestSyntaxErrorTest {
         );
         let shared =
             create_shared_function_info(TestWithNativeContext::isolate(this as *const TestWithNativeContext), script);
-        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_p(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
+        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_ptr(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
         BackgroundCompileTask::run_on_main_thread(
             task.arrow(),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -277,7 +278,7 @@ impl BackgroundCompileTaskTestSyntaxErrorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Compiler::finalize_background_compile_task(
+                    assertion_result: AssertionResult::from_bool_2(Compiler::finalize_background_compile_task(
                         task.get(),
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                         ClearExceptionFlag::KEEP_EXCEPTION
@@ -297,7 +298,7 @@ impl BackgroundCompileTaskTestSyntaxErrorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         86,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -311,7 +312,7 @@ impl BackgroundCompileTaskTestSyntaxErrorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Isolate::has_exception(
+                    assertion_result: AssertionResult::from_bool_2(Isolate::has_exception(
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext)
                     )),
                     expected_result: true
@@ -329,7 +330,7 @@ impl BackgroundCompileTaskTestSyntaxErrorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         87,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -353,7 +354,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_SYNTAX_ERROR_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_background_compile_task_test_syntax_error_test_test_info() {
     *BACKGROUND_COMPILE_TASK_TEST_SYNTAX_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SyntaxError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 76)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 76), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 76), UniquePtrBackgroundCompileTaskTestSyntaxErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BackgroundCompileTaskTestSyntaxErrorTest>, UniquePtrBackgroundCompileTaskTestSyntaxErrorTest>(TestFactoryImpl::<BackgroundCompileTaskTestSyntaxErrorTest>::new_background_compile_task_test_syntax_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SyntaxError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 76)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 76), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 76), UniquePtrBackgroundCompileTaskTestSyntaxErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundCompileTaskTestSyntaxErrorTest>(TestFactoryImpl::<BackgroundCompileTaskTestSyntaxErrorTest>::new_background_compile_task_test_syntax_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -385,7 +386,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_SYNTAX_ERROR_TEST_VTABLE: rt::Const<(
     rt::VTable<BackgroundCompileTaskTestSyntaxErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundCompileTaskTestSyntaxErrorTestVtable {
         destroy: BackgroundCompileTaskTestSyntaxErrorTest::destroy,
         delete: |p0| unsafe {
@@ -415,7 +416,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
             this as *mut TestWithNativeContext,
             script as *mut ExternalOneByteStringResource,
         );
-        let shared = handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+        let shared = handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
             JSFunction::shared(f.arrow().arrow().arrow()),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
@@ -423,7 +424,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -441,7 +442,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         106,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -457,7 +458,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
                 return;
             }
         }
-        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_p(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
+        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_ptr(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
         BackgroundCompileTask::run_on_main_thread(
             task.arrow(),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -466,7 +467,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Compiler::finalize_background_compile_task(
+                    assertion_result: AssertionResult::from_bool_2(Compiler::finalize_background_compile_task(
                         task.get(),
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                         ClearExceptionFlag::KEEP_EXCEPTION
@@ -486,7 +487,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         112,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -500,7 +501,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -518,7 +519,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         113,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -534,7 +535,7 @@ impl BackgroundCompileTaskTestCompileAndRunTest {
                 return;
             }
         }
-        let value = cast::<TaggedObject, TaggedSmi, Smi, Object>(
+        let value = cast::<Smi, Object, _, TaggedSmi>(
             TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"f(100);".as_ptr()).deref_object(),
         );
         assert_true_3!(
@@ -549,7 +550,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_COMPILE_AND_RUN_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_background_compile_task_test_compile_and_run_test_test_info() {
     *BACKGROUND_COMPILE_TASK_TEST_COMPILE_AND_RUN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileAndRun".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 92), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 92), UniquePtrBackgroundCompileTaskTestCompileAndRunTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BackgroundCompileTaskTestCompileAndRunTest>, UniquePtrBackgroundCompileTaskTestCompileAndRunTest>(TestFactoryImpl::<BackgroundCompileTaskTestCompileAndRunTest>::new_background_compile_task_test_compile_and_run_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileAndRun".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 92), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 92), UniquePtrBackgroundCompileTaskTestCompileAndRunTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundCompileTaskTestCompileAndRunTest>(TestFactoryImpl::<BackgroundCompileTaskTestCompileAndRunTest>::new_background_compile_task_test_compile_and_run_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -583,7 +584,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_COMPILE_AND_RUN_TEST_VTABLE: rt::Const<(
     rt::VTable<BackgroundCompileTaskTestCompileAndRunTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundCompileTaskTestCompileAndRunTestVtable {
         destroy: BackgroundCompileTaskTestCompileAndRunTest::destroy,
         delete: |p0| unsafe {
@@ -605,7 +606,7 @@ pub struct BackgroundCompileTaskTestCompileFailureTest {
 
 impl BackgroundCompileTaskTestCompileFailureTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(string, raw_script = string::with_s(c"() { var a = ".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, raw_script = string::with_value(c"() { var a = ".as_ptr(), rt::zeroed!(allocator<i8>)));
         for _ in 0..10000i32 {
             // TODO(leszeks): Figure out a more "unit-test-y" way of forcing an analysis
             // failure than a binop stack overflow.
@@ -617,14 +618,14 @@ impl BackgroundCompileTaskTestCompileFailureTest {
         let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
-                string::c_str(&raw const raw_script),
-                rt::strlen(string::c_str(&raw const raw_script)),
+                string::c_str_i8(&raw const raw_script),
+                rt::strlen(string::c_str_i8(&raw const raw_script)),
                 js_parameter_count(0) as u16,
             ),
         );
         let shared =
             create_shared_function_info(TestWithNativeContext::isolate(this as *const TestWithNativeContext), script);
-        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_p(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
+        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_ptr(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
         BackgroundCompileTask::run_on_main_thread(
             task.arrow(),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -633,7 +634,7 @@ impl BackgroundCompileTaskTestCompileFailureTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Compiler::finalize_background_compile_task(
+                    assertion_result: AssertionResult::from_bool_2(Compiler::finalize_background_compile_task(
                         task.get(),
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                         ClearExceptionFlag::KEEP_EXCEPTION
@@ -653,7 +654,7 @@ impl BackgroundCompileTaskTestCompileFailureTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -667,7 +668,7 @@ impl BackgroundCompileTaskTestCompileFailureTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Isolate::has_exception(
+                    assertion_result: AssertionResult::from_bool_2(Isolate::has_exception(
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext)
                     )),
                     expected_result: true
@@ -685,7 +686,7 @@ impl BackgroundCompileTaskTestCompileFailureTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         139,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -709,7 +710,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_COMPILE_FAILURE_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_background_compile_task_test_compile_failure_test_test_info() {
     *BACKGROUND_COMPILE_TASK_TEST_COMPILE_FAILURE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFailure".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 119), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 119), UniquePtrBackgroundCompileTaskTestCompileFailureTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BackgroundCompileTaskTestCompileFailureTest>, UniquePtrBackgroundCompileTaskTestCompileFailureTest>(TestFactoryImpl::<BackgroundCompileTaskTestCompileFailureTest>::new_background_compile_task_test_compile_failure_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFailure".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 119), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 119), UniquePtrBackgroundCompileTaskTestCompileFailureTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundCompileTaskTestCompileFailureTest>(TestFactoryImpl::<BackgroundCompileTaskTestCompileFailureTest>::new_background_compile_task_test_compile_failure_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -741,7 +742,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_COMPILE_FAILURE_TEST_VTABLE: rt::Const<(
     rt::VTable<BackgroundCompileTaskTestCompileFailureTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundCompileTaskTestCompileFailureTestVtable {
         destroy: BackgroundCompileTaskTestCompileFailureTest::destroy,
         delete: |p0| unsafe {
@@ -794,7 +795,7 @@ pub struct CompileTaskVtable {
 
 pub static COMPILE_TASK_VTABLE: rt::Const<(rt::VTable<CompileTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompileTaskVtable {
         destroy: CompileTask::destroy,
         delete: |p0| unsafe {
@@ -822,16 +823,13 @@ impl BackgroundCompileTaskTestCompileOnBackgroundThreadTest {
         );
         let shared =
             create_shared_function_info(TestWithNativeContext::isolate(this as *const TestWithNativeContext), script);
-        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_p(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
+        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_ptr(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
         rt::object!(semaphore = Semaphore::construct(0));
-        rt::scoped!(unique_ptr<CompileTask, default_delete<CompileTask>>, background_task = make_unique::<CompileTask, unique_ptr<CompileTask, default_delete<CompileTask>>>(CompileTask::new(task.get(), semaphore)));
+        rt::scoped!(unique_ptr<CompileTask, default_delete<CompileTask>>, background_task = make_unique::<_, unique_ptr<CompileTask, default_delete<CompileTask>>>(CompileTask::new(task.get(), semaphore)));
         Platform::post_task_on_worker_thread(
             V8::get_current_platform(),
             TaskPriority::UserVisible,
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                unique_ptr<CompileTask, default_delete<CompileTask>>,
-                CompileTask,
-            >(&raw mut background_task),
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(&raw mut background_task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_125_VALUE.p() }),
         );
         Semaphore::wait(semaphore);
@@ -839,7 +837,7 @@ impl BackgroundCompileTaskTestCompileOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Compiler::finalize_background_compile_task(
+                    assertion_result: AssertionResult::from_bool_2(Compiler::finalize_background_compile_task(
                         task.get(),
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                         ClearExceptionFlag::KEEP_EXCEPTION
@@ -859,7 +857,7 @@ impl BackgroundCompileTaskTestCompileOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         184,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -873,7 +871,7 @@ impl BackgroundCompileTaskTestCompileOnBackgroundThreadTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -891,7 +889,7 @@ impl BackgroundCompileTaskTestCompileOnBackgroundThreadTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         185,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -915,40 +913,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_COMPILE_ON_BACKGROUND_THREAD_TEST_TEST_I
 
 pub unsafe fn start_background_compile_task_test_compile_on_background_thread_test_test_info() {
     *BACKGROUND_COMPILE_TASK_TEST_COMPILE_ON_BACKGROUND_THREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CompileOnBackgroundThread".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                162,
-            ))
-            .0,
-            get_type_id_background_compile_task_test(),
-            SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(
-                c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                162,
-            ),
-            SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(
-                c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                162,
-            ),
-            UniquePtrBackgroundCompileTaskTestCompileOnBackgroundThreadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BackgroundCompileTaskTestCompileOnBackgroundThreadTest>,
-                    UniquePtrBackgroundCompileTaskTestCompileOnBackgroundThreadTest,
-                >(TestFactoryImpl::<
-                    BackgroundCompileTaskTestCompileOnBackgroundThreadTest,
-                >::new_background_compile_task_test_compile_on_background_thread_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileOnBackgroundThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 162)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 162), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 162), UniquePtrBackgroundCompileTaskTestCompileOnBackgroundThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundCompileTaskTestCompileOnBackgroundThreadTest>(TestFactoryImpl::<BackgroundCompileTaskTestCompileOnBackgroundThreadTest>::new_background_compile_task_test_compile_on_background_thread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -982,7 +947,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_COMPILE_ON_BACKGROUND_THREAD_TEST_VTABLE
     rt::VTable<BackgroundCompileTaskTestCompileOnBackgroundThreadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundCompileTaskTestCompileOnBackgroundThreadTestVtable {
         destroy: BackgroundCompileTaskTestCompileOnBackgroundThreadTest::destroy,
         delete: |p0| unsafe {
@@ -1012,7 +977,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
             this as *mut TestWithNativeContext,
             script as *mut ExternalOneByteStringResource,
         );
-        let shared = handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+        let shared = handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
             JSFunction::shared(f.arrow().arrow().arrow()),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
@@ -1020,7 +985,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -1038,7 +1003,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         203,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1054,7 +1019,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
                 return;
             }
         }
-        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_p(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
+        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_ptr(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
         BackgroundCompileTask::run_on_main_thread(
             task.arrow(),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -1063,7 +1028,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Compiler::finalize_background_compile_task(
+                    assertion_result: AssertionResult::from_bool_2(Compiler::finalize_background_compile_task(
                         task.get(),
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                         ClearExceptionFlag::KEEP_EXCEPTION
@@ -1083,7 +1048,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         209,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -1097,7 +1062,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -1115,7 +1080,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         210,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1131,7 +1096,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
                 return;
             }
         }
-        let e = DirectHandle::<JSFunction>::from_handle(TestWithNativeContext::run_js_js_function(
+        let e = DirectHandle::from_handle(TestWithNativeContext::run_js_js_function(
             this as *mut TestWithNativeContext,
             c"f();".as_ptr(),
         ));
@@ -1139,7 +1104,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         JSFunction::shared(e.arrow().arrow().arrow()).arrow()
                     )),
                     expected_result: true
@@ -1157,7 +1122,7 @@ impl BackgroundCompileTaskTestEagerInnerFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         214,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1181,7 +1146,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_EAGER_INNER_FUNCTIONS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_background_compile_task_test_eager_inner_functions_test_test_info() {
     *BACKGROUND_COMPILE_TASK_TEST_EAGER_INNER_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EagerInnerFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 188), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 188), UniquePtrBackgroundCompileTaskTestEagerInnerFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BackgroundCompileTaskTestEagerInnerFunctionsTest>, UniquePtrBackgroundCompileTaskTestEagerInnerFunctionsTest>(TestFactoryImpl::<BackgroundCompileTaskTestEagerInnerFunctionsTest>::new_background_compile_task_test_eager_inner_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EagerInnerFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 188), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 188), UniquePtrBackgroundCompileTaskTestEagerInnerFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundCompileTaskTestEagerInnerFunctionsTest>(TestFactoryImpl::<BackgroundCompileTaskTestEagerInnerFunctionsTest>::new_background_compile_task_test_eager_inner_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1215,7 +1180,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_EAGER_INNER_FUNCTIONS_TEST_VTABLE: rt::C
     rt::VTable<BackgroundCompileTaskTestEagerInnerFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundCompileTaskTestEagerInnerFunctionsTestVtable {
         destroy: BackgroundCompileTaskTestEagerInnerFunctionsTest::destroy,
         delete: |p0| unsafe {
@@ -1249,7 +1214,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
             this as *mut TestWithNativeContext,
             script as *mut ExternalOneByteStringResource,
         );
-        let shared = handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+        let shared = handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
             JSFunction::shared(f.arrow().arrow().arrow()),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
@@ -1257,7 +1222,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: false
@@ -1275,7 +1240,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         231,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1291,7 +1256,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
                 return;
             }
         }
-        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_p(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
+        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::with_ptr(BackgroundCompileTaskTest::new_background_compile_task(this as *mut BackgroundCompileTaskTest, TestWithNativeContext::isolate(this as *const TestWithNativeContext), shared)));
         // There's already a task for this SFI.
 
         BackgroundCompileTask::run_on_main_thread(
@@ -1302,7 +1267,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Compiler::finalize_background_compile_task(
+                    assertion_result: AssertionResult::from_bool_2(Compiler::finalize_background_compile_task(
                         task.get(),
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                         ClearExceptionFlag::KEEP_EXCEPTION
@@ -1322,7 +1287,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         239,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -1336,7 +1301,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         shared.arrow().arrow()
                     )),
                     expected_result: true
@@ -1354,7 +1319,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         240,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1370,7 +1335,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
                 return;
             }
         }
-        let e = DirectHandle::<JSFunction>::from_handle(TestWithNativeContext::run_js_js_function(
+        let e = DirectHandle::from_handle(TestWithNativeContext::run_js_js_function(
             this as *mut TestWithNativeContext,
             c"f();".as_ptr(),
         ));
@@ -1378,7 +1343,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         JSFunction::shared(e.arrow().arrow().arrow()).arrow()
                     )),
                     expected_result: false
@@ -1396,7 +1361,7 @@ impl BackgroundCompileTaskTestLazyInnerFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/tasks/background-compile-task-unittest.cc"),
                         244,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1420,7 +1385,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_LAZY_INNER_FUNCTIONS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_background_compile_task_test_lazy_inner_functions_test_test_info() {
     *BACKGROUND_COMPILE_TASK_TEST_LAZY_INNER_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazyInnerFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 217), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 217), UniquePtrBackgroundCompileTaskTestLazyInnerFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BackgroundCompileTaskTestLazyInnerFunctionsTest>, UniquePtrBackgroundCompileTaskTestLazyInnerFunctionsTest>(TestFactoryImpl::<BackgroundCompileTaskTestLazyInnerFunctionsTest>::new_background_compile_task_test_lazy_inner_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazyInnerFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_background_compile_task_test(), SuiteApiResolver::<BackgroundCompileTaskTest>::get_set_up_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 217), SuiteApiResolver::<BackgroundCompileTaskTest>::get_tear_down_case_or_suite_background_compile_task_test(c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(), 217), UniquePtrBackgroundCompileTaskTestLazyInnerFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundCompileTaskTestLazyInnerFunctionsTest>(TestFactoryImpl::<BackgroundCompileTaskTestLazyInnerFunctionsTest>::new_background_compile_task_test_lazy_inner_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1454,7 +1419,7 @@ pub static BACKGROUND_COMPILE_TASK_TEST_LAZY_INNER_FUNCTIONS_TEST_VTABLE: rt::Co
     rt::VTable<BackgroundCompileTaskTestLazyInnerFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundCompileTaskTestLazyInnerFunctionsTestVtable {
         destroy: BackgroundCompileTaskTestLazyInnerFunctionsTest::destroy,
         delete: |p0| unsafe {

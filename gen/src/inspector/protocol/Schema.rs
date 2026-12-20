@@ -4,6 +4,8 @@
 //
 // From gen/src/inspector/protocol/Schema.cpp, gen/src/inspector/protocol/Schema.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::gen_::include::inspector::Schema;
 use crate::lib::initializer_list::InitializerListU8;
 use crate::lib::memory::{
@@ -19,7 +21,7 @@ use crate::third_party::inspector_protocol::crdtp::cbor::encode_indefinite_lengt
 use crate::third_party::inspector_protocol::crdtp::dispatch::{
     DispatchResponse, Dispatchable, DomainDispatcher, UberDispatcher, WeakPtr,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value_member_6;
+use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value_member_5;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
 use crate::third_party::inspector_protocol::crdtp::protocol_core::{
     AppendSerialized, ContainerSerializer, DeserializableProtocolObject, DeserializerDescriptor,
@@ -52,7 +54,7 @@ pub struct DomainBuilder<const STATE: i32> {
 impl DomainBuilder<6> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<Domain, default_delete<Domain>> {
-        unique_ptr::<Domain, default_delete<Domain>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -60,7 +62,7 @@ impl DomainBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: unique_ptr::<Domain, default_delete<Domain>>::with_p(rt::new_at(
+            m_result: unique_ptr::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<Domain>()) as *mut Domain,
                 Domain::new(),
             )),
@@ -68,9 +70,7 @@ impl DomainBuilder<0> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<Domain, default_delete<Domain>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -107,7 +107,7 @@ pub struct DomainVtable {
 pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>, rt::VTable<Schema::DomainVtable>)> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainVtable {
             append_serialized: Domain::append_serialized,
             destroy: Domain::destroy,
@@ -119,7 +119,7 @@ pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>, rt::VTable<Schema
     },
     rt::VTable {
         offset_to_top: -(offset_of!(Domain, base_domain) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Schema::DomainVtable {
             append_serialized: |p0, p1| unsafe {
                 Domain::append_serialized((p0 as *const u8).sub(offset_of!(Domain, base_domain)) as *const Domain, p1)
@@ -230,7 +230,7 @@ pub struct BackendVtable {
 
 pub static BACKEND_VTABLE: rt::Const<(rt::VTable<BackendVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackendVtable {
         destroy: Backend::destroy,
         delete: |p0| unsafe {
@@ -289,12 +289,12 @@ rt::forward!(Domain as DeserializerDescriptor_2: deserializer_descriptor() -> *c
 
 pub static DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 2]> = rt::Const::new([
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: PhantomData },
         is_optional: false,
         deserializer: Some(DomainDeserializerDescriptorClosure::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"version".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"version".as_ptr(), __size: 7, _of: PhantomData },
         is_optional: false,
         deserializer: Some(DomainDeserializerDescriptorClosure_2::__invoke),
     },
@@ -309,7 +309,7 @@ pub struct DomainDeserializerDescriptorClosure {
 impl DomainDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -327,7 +327,7 @@ pub struct DomainDeserializerDescriptorClosure_2 {
 impl DomainDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -344,11 +344,7 @@ impl Domain {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         v8_crdtp_serialize_field!(rt::literal(b"name\0"), &raw const (*this).m_name, serializer);
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<8>(rt::literal(b"version\0")),
-            &raw const (*this).m_version,
-        );
+        v8_crdtp_serialize_field!(rt::literal(b"version\0"), &raw const (*this).m_version, serializer);
         ContainerSerializer::encode_stop(serializer);
     }
 }
@@ -357,7 +353,7 @@ rt::forward!(Domain as AppendSerialized: append_serialized(this: *const Self, by
 
 impl Schema::Domain {
     pub unsafe fn from_binary(data: *const u8, length: usize) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::from_unique_ptr_2::<Domain, ProtocolObject<Domain>>(
+        unique_ptr::from_unique_ptr_2::<_, ProtocolObject<Domain>>(
             &mut rt::scoped(DeserializableProtocolObject::<Domain>::from_binary(data, length)).0,
         )
     }
@@ -377,7 +373,7 @@ impl Frontend {
         let _notification = rt::guard(&raw mut notification);
         FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut notification),
+            unique_ptr::new_move(&raw mut notification),
         );
     }
 }
@@ -417,7 +413,7 @@ pub struct DomainDispatcherImplVtable {
 pub static DOMAIN_DISPATCHER_IMPL_VTABLE: rt::Const<(rt::VTable<DomainDispatcherImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainDispatcherImplVtable {
             destroy: DomainDispatcherImpl::destroy,
             delete: |p0| unsafe {
@@ -438,7 +434,7 @@ pub unsafe fn command_by_name(command_name: span<u8, *const u8>) -> rt::MemberFn
     if COMMAND_BY_NAME_COMMANDS_GUARD.begin() {
         let commands = rt::new_at(
             rt::operator_new(size_of::<VectorU8Pair>()) as *mut VectorU8Pair,
-            VectorU8Pair::from_initializer_list_initializer_list_5(InitializerListU8::of(&[pair::<
+            VectorU8Pair::from_initializer_list_initializer_list_4(InitializerListU8::of(&[pair::<
                 span<u8, *const u8>,
                 rt::MemberFn,
             >::with_u1_2(
@@ -451,7 +447,7 @@ pub unsafe fn command_by_name(command_name: span<u8, *const u8>) -> rt::MemberFn
         *COMMAND_BY_NAME_COMMANDS.p() = commands;
         COMMAND_BY_NAME_COMMANDS_GUARD.end();
     }
-    find_by_first_with_default_value_member_6(*COMMAND_BY_NAME_COMMANDS.p(), command_name, rt::zeroed!(rt::MemberFn))
+    find_by_first_with_default_value_member_5(*COMMAND_BY_NAME_COMMANDS.p(), command_name, rt::zeroed!(rt::MemberFn))
 }
 
 pub static COMMAND_BY_NAME_COMMANDS: rt::Global<*mut VectorU8Pair> = rt::Global::zeroed();
@@ -488,17 +484,17 @@ impl DomainDispatcherImpl {
             rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field::<
-                    unique_ptr<VectorDomain_2, default_delete<VectorDomain_2>>,
-                    VectorDomain_2,
-                    ProtocolTypeTraitsVector<VectorDomain_2>,
-                >(serializer, make_span::<8>(rt::literal(b"domains\0")), out_domains);
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsVector<VectorDomain_2>>(
+                    serializer,
+                    make_span(rt::literal(b"domains\0")),
+                    out_domains,
+                );
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
@@ -507,7 +503,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
+                unique_ptr::new_move(&raw mut result),
             );
         }
     }
@@ -535,15 +531,12 @@ pub static SORTED_REDIRECTS_REDIRECTS_GUARD: rt::StaticGuard = rt::StaticGuard::
 
 impl Dispatcher {
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
-        rt::scoped!(unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>, dispatcher = make_unique_frontend_channel::<Backend, DomainDispatcherImpl>(UberDispatcher::channel(uber), backend));
+        rt::scoped!(unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>, dispatcher = make_unique_frontend_channel::<DomainDispatcherImpl, _>(UberDispatcher::channel(uber), backend));
         UberDispatcher::wire_backend(
             uber,
             span_from(c"Schema".as_ptr()),
             sorted_redirects(),
-            unique_ptr::<DomainDispatcher, default_delete<DomainDispatcher>>::from_unique_ptr::<
-                unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>,
-                DomainDispatcherImpl,
-            >(&raw mut dispatcher),
+            unique_ptr::<DomainDispatcher, default_delete<DomainDispatcher>>::from_unique_ptr(&raw mut dispatcher),
         );
     }
 }

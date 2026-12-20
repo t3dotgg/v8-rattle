@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/type-inference-analysis.h
 
+use std::ptr;
 use crate::lib::algorithm::reverse;
 use crate::lib::functional::{__policy_storage, function_3, function_5};
 use crate::lib::optional::{NULLOPT, optional};
@@ -62,7 +63,7 @@ pub struct TypeInferenceAnalysis {
 
 impl TypeInferenceAnalysis {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <SnapshotTable<Type>>::destroy::<16, 16>(&raw mut (*this).table); }
+    pub unsafe fn destroy(this: *mut Self) { SnapshotTable::destroy::<16, 16>(&raw mut (*this).table); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, graph: *const Graph, phase_zone: *mut Zone) {
@@ -79,16 +80,15 @@ impl TypeInferenceAnalysis {
                 graph,
             )
         };
-        <SnapshotTable<Type>>::construct(&raw mut (*this).table, phase_zone);
-        (*this).current_block = std::ptr::null::<Block>();
-        (*this).op_to_key_mapping =
-            GrowingOpIndexSidetable::<optional<SnapshotTableKey<Type, NoKeyData>>>::new(phase_zone, graph);
-        (*this).block_to_snapshot_mapping = GrowingBlockSidetable::<optional<SnapshotTableSnapshot<Type>>>::with_size(
+        SnapshotTable::construct(&raw mut (*this).table, phase_zone);
+        (*this).current_block = ptr::null();
+        (*this).op_to_key_mapping = GrowingOpIndexSidetable::new(phase_zone, graph);
+        (*this).block_to_snapshot_mapping = GrowingBlockSidetable::with_size(
             Graph::block_count(graph) as usize,
             optional::<SnapshotTableSnapshot<Type>>::from_nullopt_t(NULLOPT),
             phase_zone,
         );
-        (*this).predecessors = ZoneVector::<SnapshotTableSnapshot<Type>>::new(phase_zone);
+        (*this).predecessors = ZoneVector::new(phase_zone);
         (*this).graph_zone = Graph::graph_zone(graph);
     }
 
@@ -110,50 +110,51 @@ impl TypeInferenceAnalysis {
         block: *const Block,
         unprocessed_index: *mut u32,
     ) {
+        // DCHECK_IMPLIES(revisit_loop_header, block.is_loop());
         // Seal the current block first.
-        if !<SnapshotTable<Type>>::is_sealed(&raw mut (*this).table) {
+        // DCHECK_NULL(current_block);
+        if !SnapshotTable::is_sealed(&raw mut (*this).table) {
             // If we process a new block while the previous one is still unsealed, we
             // finalize it.
+            // DCHECK_NOT_NULL(current_block);
+            // DCHECK(current_block->index().valid());
             let a = <SnapshotTable<Type>>::seal(&raw mut (*this).table);
-            optional::<SnapshotTableSnapshot<Type>>::assign_v(
-                GrowingSidetable::<optional<SnapshotTableSnapshot<Type>>, BlockIndex>::index(
+            optional::assign_value(
+                GrowingSidetable::index(
                     &raw mut (*this).block_to_snapshot_mapping.base,
                     Block::index((*this).current_block),
                 ),
                 a,
             );
-            (*this).current_block = std::ptr::null::<Block>();
+            (*this).current_block = ptr::null();
         }
         // Collect the snapshots of all predecessors.
-        ZoneVector::<SnapshotTableSnapshot<Type>>::clear(&raw mut (*this).predecessors);
+        ZoneVector::clear(&raw mut (*this).predecessors);
         let range = Block::predecessors_iterable(block);
         let mut begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let pred = begin.deref();
-            let mut pred_snapshot = *GrowingSidetable::<optional<SnapshotTableSnapshot<Type>>, BlockIndex>::index(
-                &raw mut (*this).block_to_snapshot_mapping.base,
-                Block::index(pred),
-            );
+            let mut pred_snapshot =
+                *GrowingSidetable::index(&raw mut (*this).block_to_snapshot_mapping.base, Block::index(pred));
             if pred_snapshot.base.base.base.base.base.has_value() {
-                ZoneVector::<SnapshotTableSnapshot<Type>>::push_back_copy(
-                    &raw mut (*this).predecessors,
-                    optional::<SnapshotTableSnapshot<Type>>::value_mut(&raw mut pred_snapshot),
-                );
+                ZoneVector::push_back_copy(&raw mut (*this).predecessors, optional::value_mut(&raw mut pred_snapshot));
             } else {
                 // The only case where we might not have a snapshot for the
                 // predecessor is when we visit a loop header for the first time.
+                // DCHECK(block.is_loop() && pred == block.last_predecessor() && !revisit_loop_header);
             }
             PredecessorIterator::inc(&raw mut begin);
         }
-        reverse::<*mut SnapshotTableSnapshot<Type>, 0>(
-            ZoneVector::<SnapshotTableSnapshot<Type>>::begin_mut(&raw mut (*this).predecessors),
-            ZoneVector::<SnapshotTableSnapshot<Type>>::end_mut(&raw mut (*this).predecessors),
+        reverse(
+            ZoneVector::begin_mut(&raw mut (*this).predecessors),
+            ZoneVector::end_mut(&raw mut (*this).predecessors),
         );
         // Start a new snapshot for this block by merging information from
         // predecessors.
         {
             let merge_types = move |_: SnapshotTableKey<Type, NoKeyData>, predecessors: ConstVector<Type>| -> Type {
+                // DCHECK_GT(predecessors.size(), 0);
                 let mut result_type = *predecessors.index(0);
                 for i in 1..predecessors.size() {
                     result_type =
@@ -161,30 +162,29 @@ impl TypeInferenceAnalysis {
                 }
                 result_type
             };
-            <SnapshotTable<Type>>::start_new_snapshot_closure(
+            SnapshotTable::start_new_snapshot_closure_no_change_callback(
                 &raw mut (*this).table,
-                vector_of::<ZoneVector<SnapshotTableSnapshot<Type>>, SnapshotTableSnapshot<Type>>(
-                    &raw mut (*this).predecessors,
-                )
-                .to_snapshot_table_snapshot_vector(),
+                vector_of(&raw mut (*this).predecessors).to_vector(),
                 merge_types,
                 &NoChangeCallback { _empty: 0 },
             );
         }
         // Check if the predecessor is a branch that allows us to refine a few
         // types.
+        // DCHECK_IMPLIES(revisit_loop_header, block.predecessor_count() == 2);
         if Block::predecessor_count(block) == 1 {
             let predecessor = Block::last_predecessor(block);
             let terminator = Block::last_operation(predecessor, (*this).graph);
             let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(terminator);
             if !branch.is_null() {
+                // DCHECK(branch->if_true == &block || branch->if_false == &block);
                 Self::refine_types_after_branch(this, branch, block, (*branch).if_true as *const Block == block);
             }
         }
         (*this).current_block = block;
         let op_range = Graph::operation_indices((*this).graph, block);
-        let mut it = iterator_range::<OpIndexIterator>::begin_2(&raw const op_range);
-        while it.ne(iterator_range::<OpIndexIterator>::end_2(&raw const op_range)) {
+        let mut it = iterator_range::begin_2(&raw const op_range);
+        while it.ne(iterator_range::end_2(&raw const op_range)) {
             let index = it.deref();
             let op = Graph::get((*this).graph, index);
             match (*op).opcode {
@@ -208,6 +208,7 @@ impl TypeInferenceAnalysis {
                 | Opcode::WasmTrap
                 | Opcode::CheckException => {
                     // These operations do not produce any output that needs to be typed.
+                    // DCHECK_EQ(0, op.outputs_rep().size());
                 }
                 Opcode::CheckTurboshaftTypeOf => {
                     Self::process_check_turboshaft_type_of(this, index, Operation::cast::<CheckTurboshaftTypeOfOp>(op));
@@ -228,7 +229,7 @@ impl TypeInferenceAnalysis {
                     Self::process_projection(this, index, Operation::cast::<ProjectionOp>(op));
                 }
                 Opcode::WordBinop => {
-                    Self::process_word_binop(this, V::<Word>::cast_op_index(index), Operation::cast::<WordBinopOp>(op));
+                    Self::process_word_binop(this, V::cast_op_index(index), Operation::cast::<WordBinopOp>(op));
                 }
                 Opcode::Word32PairBinop | Opcode::AtomicWord32Pair | Opcode::PendingLoopPhi => {
                     // Input graph must not contain these op codes.
@@ -282,50 +283,51 @@ impl TypeInferenceAnalysis {
 
     #[inline]
     pub unsafe fn process_block_revisit_loop_header(this: *mut Self, block: *const Block, unprocessed_index: *mut u32) {
+        // DCHECK_IMPLIES(revisit_loop_header, block.is_loop());
         // Seal the current block first.
-        if !<SnapshotTable<Type>>::is_sealed(&raw mut (*this).table) {
+        // DCHECK_NULL(current_block);
+        if !SnapshotTable::is_sealed(&raw mut (*this).table) {
             // If we process a new block while the previous one is still unsealed, we
             // finalize it.
+            // DCHECK_NOT_NULL(current_block);
+            // DCHECK(current_block->index().valid());
             let a = <SnapshotTable<Type>>::seal(&raw mut (*this).table);
-            optional::<SnapshotTableSnapshot<Type>>::assign_v(
-                GrowingSidetable::<optional<SnapshotTableSnapshot<Type>>, BlockIndex>::index(
+            optional::assign_value(
+                GrowingSidetable::index(
                     &raw mut (*this).block_to_snapshot_mapping.base,
                     Block::index((*this).current_block),
                 ),
                 a,
             );
-            (*this).current_block = std::ptr::null::<Block>();
+            (*this).current_block = ptr::null();
         }
         // Collect the snapshots of all predecessors.
-        ZoneVector::<SnapshotTableSnapshot<Type>>::clear(&raw mut (*this).predecessors);
+        ZoneVector::clear(&raw mut (*this).predecessors);
         let range = Block::predecessors_iterable(block);
         let mut begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let pred = begin.deref();
-            let mut pred_snapshot = *GrowingSidetable::<optional<SnapshotTableSnapshot<Type>>, BlockIndex>::index(
-                &raw mut (*this).block_to_snapshot_mapping.base,
-                Block::index(pred),
-            );
+            let mut pred_snapshot =
+                *GrowingSidetable::index(&raw mut (*this).block_to_snapshot_mapping.base, Block::index(pred));
             if pred_snapshot.base.base.base.base.base.has_value() {
-                ZoneVector::<SnapshotTableSnapshot<Type>>::push_back_copy(
-                    &raw mut (*this).predecessors,
-                    optional::<SnapshotTableSnapshot<Type>>::value_mut(&raw mut pred_snapshot),
-                );
+                ZoneVector::push_back_copy(&raw mut (*this).predecessors, optional::value_mut(&raw mut pred_snapshot));
             } else {
                 // The only case where we might not have a snapshot for the
                 // predecessor is when we visit a loop header for the first time.
+                // DCHECK(block.is_loop() && pred == block.last_predecessor() && !revisit_loop_header);
             }
             PredecessorIterator::inc(&raw mut begin);
         }
-        reverse::<*mut SnapshotTableSnapshot<Type>, 0>(
-            ZoneVector::<SnapshotTableSnapshot<Type>>::begin_mut(&raw mut (*this).predecessors),
-            ZoneVector::<SnapshotTableSnapshot<Type>>::end_mut(&raw mut (*this).predecessors),
+        reverse(
+            ZoneVector::begin_mut(&raw mut (*this).predecessors),
+            ZoneVector::end_mut(&raw mut (*this).predecessors),
         );
         // Start a new snapshot for this block by merging information from
         // predecessors.
         {
             let merge_types = move |_: SnapshotTableKey<Type, NoKeyData>, predecessors: ConstVector<Type>| -> Type {
+                // DCHECK_GT(predecessors.size(), 0);
                 let mut result_type = *predecessors.index(0);
                 for i in 1..predecessors.size() {
                     result_type =
@@ -333,31 +335,30 @@ impl TypeInferenceAnalysis {
                 }
                 result_type
             };
-            <SnapshotTable<Type>>::start_new_snapshot_closure(
+            SnapshotTable::start_new_snapshot_closure_no_change_callback(
                 &raw mut (*this).table,
-                vector_of::<ZoneVector<SnapshotTableSnapshot<Type>>, SnapshotTableSnapshot<Type>>(
-                    &raw mut (*this).predecessors,
-                )
-                .to_snapshot_table_snapshot_vector(),
+                vector_of(&raw mut (*this).predecessors).to_vector(),
                 merge_types,
                 &NoChangeCallback { _empty: 0 },
             );
         }
         // Check if the predecessor is a branch that allows us to refine a few
         // types.
+        // DCHECK_IMPLIES(revisit_loop_header, block.predecessor_count() == 2);
         if Block::predecessor_count(block) == 1 {
             let predecessor = Block::last_predecessor(block);
             let terminator = Block::last_operation(predecessor, (*this).graph);
             let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(terminator);
             if !branch.is_null() {
+                // DCHECK(branch->if_true == &block || branch->if_false == &block);
                 Self::refine_types_after_branch(this, branch, block, (*branch).if_true as *const Block == block);
             }
         }
         (*this).current_block = block;
         let mut loop_needs_revisit = false;
         let op_range = Graph::operation_indices((*this).graph, block);
-        let mut it = iterator_range::<OpIndexIterator>::begin_2(&raw const op_range);
-        while it.ne(iterator_range::<OpIndexIterator>::end_2(&raw const op_range)) {
+        let mut it = iterator_range::begin_2(&raw const op_range);
+        while it.ne(iterator_range::end_2(&raw const op_range)) {
             let index = it.deref();
             let op = Graph::get((*this).graph, index);
             match (*op).opcode {
@@ -381,6 +382,7 @@ impl TypeInferenceAnalysis {
                 | Opcode::WasmTrap
                 | Opcode::CheckException => {
                     // These operations do not produce any output that needs to be typed.
+                    // DCHECK_EQ(0, op.outputs_rep().size());
                 }
                 Opcode::CheckTurboshaftTypeOf => {
                     Self::process_check_turboshaft_type_of(this, index, Operation::cast::<CheckTurboshaftTypeOfOp>(op));
@@ -401,7 +403,7 @@ impl TypeInferenceAnalysis {
                     Self::process_projection(this, index, Operation::cast::<ProjectionOp>(op));
                 }
                 Opcode::WordBinop => {
-                    Self::process_word_binop(this, V::<Word>::cast_op_index(index), Operation::cast::<WordBinopOp>(op));
+                    Self::process_word_binop(this, V::cast_op_index(index), Operation::cast::<WordBinopOp>(op));
                 }
                 Opcode::Word32PairBinop | Opcode::AtomicWord32Pair | Opcode::PendingLoopPhi => {
                     // Input graph must not contain these op codes.
@@ -476,12 +478,12 @@ impl TypeInferenceAnalysis {
                     v8_fatal(
                         c"Checking type %s of operation %d:%s failed after it passed in a previous phase".as_ptr(),
                         rt::va!(
-                            string::c_str({
+                            string::c_str_i8({
                                 Type::to_string(t.p(), &raw const (*check).type_);
                                 t.live()
                             }),
                             CheckTurboshaftTypeOfOp::input(check).id(),
-                            string::c_str({
+                            string::c_str_i8({
                                 Operation::to_string(
                                     t_2.p(),
                                     Graph::get((*this).graph, CheckTurboshaftTypeOfOp::input(check)),
@@ -581,7 +583,9 @@ impl TypeInferenceAnalysis {
             *result_type = Type::none();
         } else if Type::is_tuple(&raw const input_type) {
             let tuple = Type::as_tuple(&raw const input_type);
+            rt::dcheck!(((*projection).index as i32) < TupleType::size(tuple));
             *result_type = *TupleType::element(tuple, (*projection).index as i32);
+            rt::dcheck!(Type::is_subtype_of(result_type, &Typer::type_for_representation((*projection).rep)));
         } else {
             *result_type = Typer::type_for_representation((*projection).rep);
         }
@@ -612,14 +616,14 @@ impl TypeInferenceAnalysis {
         };
         let mut result_type: Type = maybe_truncate(Self::get_type_or_default(
             this,
-            *OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>).index(0),
+            *OperationT::inputs(phi as *const OperationT<PhiOp>).index(0),
             &Type::none(),
         ));
         let mut i: usize = 1;
-        while i < OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>).size() {
+        while i < OperationT::inputs(phi as *const OperationT<PhiOp>).size() {
             let input_type: Type = maybe_truncate(Self::get_type_or_default(
                 this,
-                *OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>).index(i),
+                *OperationT::inputs(phi as *const OperationT<PhiOp>).index(i),
                 &Type::none(),
             ));
             result_type = Type::least_upper_bound(&raw const result_type, &raw const input_type, (*this).graph_zone);
@@ -628,6 +632,7 @@ impl TypeInferenceAnalysis {
         result_type
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn refine_types_after_branch(
         this: *mut Self,
@@ -639,14 +644,12 @@ impl TypeInferenceAnalysis {
         {
             rt::temp!(t, function_3<*mut OpIndex, Type>);
             rt::temp!(t_2, function_5<*const __policy_storage, *mut OpIndex, *const Type>);
-            function_3::<*mut OpIndex, Type>::construct_2::<TypeInferenceAnalysisRefineTypesAfterBranchClosure_2>(
+            function_3::<*mut OpIndex, Type>::construct_2(
                 t.p(),
                 TypeInferenceAnalysisRefineTypesAfterBranchClosure_2 { this_: this },
             );
             BranchRefinements::construct(refinements, t.live(), {
-                function_5::<*const __policy_storage, *mut OpIndex, *const Type>::construct::<
-                    TypeInferenceAnalysisRefineTypesAfterBranchClosure,
-                >(
+                function_5::<*const __policy_storage, *mut OpIndex, *const Type>::construct(
                     t_2.p(),
                     TypeInferenceAnalysisRefineTypesAfterBranchClosure {
                         this_: this,
@@ -707,15 +710,11 @@ impl TypeInferenceAnalysis {
         type_: *const Type,
         case_for_tracing: i8,
     ) {
-        let mut key_opt = *GrowingOpIndexSidetable::<optional<SnapshotTableKey<Type, NoKeyData>>>::index_mut(
-            &raw mut (*this).op_to_key_mapping,
-            op,
-        );
-        <SnapshotTable<Type>>::set(
-            &raw mut (*this).table,
-            *optional::<SnapshotTableKey<Type, NoKeyData>>::deref_mut(&raw mut key_opt),
-            *type_,
-        );
+        rt::dcheck!(op.valid());
+        rt::dcheck!(!Type::is_invalid(type_));
+        let mut key_opt = *GrowingOpIndexSidetable::index_mut(&raw mut (*this).op_to_key_mapping, op);
+        // DCHECK(key_opt.has_value());
+        <SnapshotTable<Type>>::set_type(&raw mut (*this).table, *optional::deref_mut(&raw mut key_opt), *type_);
         // TODO(nicohartmann@): One could push the refined type deeper into the
         // operations.
     }
@@ -728,28 +727,20 @@ impl TypeInferenceAnalysis {
         allow_narrowing: bool,
         is_fallback_for_unsupported_operation: bool,
     ) {
-        let mut key_opt = *GrowingOpIndexSidetable::<optional<SnapshotTableKey<Type, NoKeyData>>>::index_mut(
-            &raw mut (*this).op_to_key_mapping,
-            index,
-        );
+        rt::dcheck!(!Type::is_invalid(&raw const result_type));
+        let mut key_opt = *GrowingOpIndexSidetable::index_mut(&raw mut (*this).op_to_key_mapping, index);
         if key_opt.to_bool() {
-            <SnapshotTable<Type>>::set(
+            <SnapshotTable<Type>>::set_type(
                 &raw mut (*this).table,
-                *optional::<SnapshotTableKey<Type, NoKeyData>>::deref_mut(&raw mut key_opt),
+                *optional::deref_mut(&raw mut key_opt),
                 result_type,
             );
-            *GrowingOpIndexSidetable::<Type>::index_mut(&raw mut (*this).types, index) = result_type;
+            *GrowingOpIndexSidetable::index_mut(&raw mut (*this).types, index) = result_type;
         } else {
-            let key = <SnapshotTable<Type>>::new_key_2::<16>(&raw mut (*this).table, Type::none());
-            optional::<SnapshotTableKey<Type, NoKeyData>>::assign_v(
-                GrowingOpIndexSidetable::<optional<SnapshotTableKey<Type, NoKeyData>>>::index_mut(
-                    &raw mut (*this).op_to_key_mapping,
-                    index,
-                ),
-                key,
-            );
-            <SnapshotTable<Type>>::set(&raw mut (*this).table, key, result_type);
-            *GrowingOpIndexSidetable::<Type>::index_mut(&raw mut (*this).types, index) = result_type;
+            let key = SnapshotTable::new_key_2::<16>(&raw mut (*this).table, Type::none());
+            optional::assign_value(GrowingOpIndexSidetable::index_mut(&raw mut (*this).op_to_key_mapping, index), key);
+            <SnapshotTable<Type>>::set_type(&raw mut (*this).table, key, result_type);
+            *GrowingOpIndexSidetable::index_mut(&raw mut (*this).types, index) = result_type;
         }
         if is_fallback_for_unsupported_operation {
             // TODO(nicohartmann@): Remove the fallback case once all operations are
@@ -759,15 +750,9 @@ impl TypeInferenceAnalysis {
 
     #[inline]
     pub unsafe fn get_type_or_invalid(this: *mut Self, index: OpIndex) -> Type {
-        let mut key = *GrowingOpIndexSidetable::<optional<SnapshotTableKey<Type, NoKeyData>>>::index_mut(
-            &raw mut (*this).op_to_key_mapping,
-            index,
-        );
+        let mut key = *GrowingOpIndexSidetable::index_mut(&raw mut (*this).op_to_key_mapping, index);
         if key.to_bool() {
-            return *<SnapshotTable<Type>>::get(
-                &raw const (*this).table,
-                *optional::<SnapshotTableKey<Type, NoKeyData>>::deref_mut(&raw mut key),
-            );
+            return *<SnapshotTable<Type>>::get(&raw const (*this).table, *optional::deref_mut(&raw mut key));
         }
         Type::invalid()
     }
@@ -795,7 +780,7 @@ impl TypeInferenceAnalysis {
 
     #[inline]
     pub unsafe fn get_type_at_definition(this: *const Self, index: OpIndex) -> Type {
-        *GrowingOpIndexSidetable::<Type>::index(&raw const (*this).types, index)
+        *GrowingOpIndexSidetable::index(&raw const (*this).types, index)
     }
 
     #[inline]
@@ -804,6 +789,7 @@ impl TypeInferenceAnalysis {
             return *new_type;
         }
         // We might have to relax this eventually and widen different types.
+        rt::dcheck!(Type::kind(old_type) == Type::kind(new_type));
         match Type::kind(old_type) {
             TypeKind::Word32 => {
                 // TODO(nicohartmann@): Reevaluate whether exponential widening is

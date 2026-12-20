@@ -97,7 +97,7 @@ impl ExternalLogEventListener {
     ) {
         let name_string = name::Name::to_function_name(
             (*this).isolate,
-            DirectHandle::<name::Name>::from_direct_handle(direct_handle_tagged::<Tagged<String>, String>(
+            DirectHandle::from_direct_handle(direct_handle_tagged::<String, Tagged<String>>(
                 SharedFunctionInfo::name(shared.arrow().arrow().arrow()),
                 (*this).isolate,
             )),
@@ -263,13 +263,13 @@ impl V8FileLogger {
             );
             unique_ptr::<JitLogger, default_delete<JitLogger>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).jit_logger,
-                std::ptr::null_mut::<JitLogger>(),
+                ptr::null_mut(),
             );
             Isolate::update_log_object_relocation((*this).isolate);
         }
         if event_handler.is_some() {
             WasmEngine::enable_code_logging(get_wasm_engine(), (*this).isolate);
-            unique_ptr::<JitLogger, default_delete<JitLogger>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).jit_logger,
                 &mut rt::scoped(make_unique_jit_logger((*this).isolate, event_handler)).0,
             );

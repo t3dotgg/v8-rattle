@@ -44,12 +44,12 @@ impl array_0<MachineType, 2> {
     /// iterators:
     #[inline]
     pub unsafe fn begin_mut(this: *mut Self) -> __wrap_iter<*mut MachineType> {
-        __wrap_iter::<*mut MachineType>::with_x(Self::data_mut(this))
+        __wrap_iter::with_value(Self::data_mut(this))
     }
 
     #[inline]
     pub unsafe fn end_mut(this: *mut Self) -> __wrap_iter<*mut MachineType> {
-        __wrap_iter::<*mut MachineType>::with_x(Self::data_mut(this))
+        __wrap_iter::with_value(Self::data_mut(this))
     }
 
     /// element access:
@@ -61,14 +61,10 @@ impl array_0<MachineType, 2> {
 
 impl array_0_3<WasmValue, 20> {
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut WasmValue> {
-        __wrap_iter::<*mut WasmValue>::with_x(Self::data(this))
-    }
+    pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut WasmValue> { __wrap_iter::with_value(Self::data(this)) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut WasmValue> {
-        __wrap_iter::<*mut WasmValue>::with_x(Self::data(this))
-    }
+    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut WasmValue> { __wrap_iter::with_value(Self::data(this)) }
 }
 
 impl array_0_3<NonTrivial, 8> {

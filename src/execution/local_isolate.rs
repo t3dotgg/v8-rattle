@@ -4,8 +4,9 @@
 //
 // From src/execution/local-isolate-inl.h, src/execution/local-isolate.cc, src/execution/local-isolate.h
 
+use std::ptr;
 use crate::include::v8_internal::KB;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::Allocator;
 use crate::include::v8_snapshot::StartupData;
 use crate::lib::absl::functional::function_ref::{FunctionRef, New};
@@ -26,7 +27,6 @@ use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::Handle;
-use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::factory_base;
 use crate::src::heap::factory_base::{GetAndIncNextUniqueSfiId, Heap};
 use crate::src::heap::local_factory::LocalFactory;
@@ -47,7 +47,6 @@ use crate::src::sandbox::check::sbxcheck;
 use crate::src::sandbox::external_entity_table::ExternalEntityTableSpace;
 use crate::src::sandbox::isolate::ForSandbox;
 use crate::src::sandbox::js_dispatch_table::{JSDispatchEntry, JSDispatchTable};
-use crate::src::snapshot::deserializer;
 use crate::src::snapshot::deserializer::Root;
 use crate::src::utils::utils::get_current_stack_position;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -170,9 +169,7 @@ impl LocalIsolate {
     pub unsafe fn stack_limit(this: *const Self) -> usize { (*this).stack_limit }
 
     #[inline]
-    pub unsafe fn runtime_call_stats(this: *const Self) -> *mut RuntimeCallStats {
-        std::ptr::null_mut::<RuntimeCallStats>()
-    }
+    pub unsafe fn runtime_call_stats(this: *const Self) -> *mut RuntimeCallStats { ptr::null_mut() }
 
     #[inline]
     pub unsafe fn bigint_processor(this: *mut Self) -> *mut Processor {
@@ -223,7 +220,6 @@ rt::forward!(LocalIsolate as Heap<LocalHeap>: heap(this: *mut Self) -> *mut Loca
 rt::forward!(LocalIsolate as factory_base::StringTable: string_table(this: *const Self) -> *mut StringTable = Self::string_table);
 rt::forward!(LocalIsolate as Factory<LocalFactory>: factory(this: *mut Self) -> *mut LocalFactory = Self::factory);
 rt::forward!(LocalIsolate as GetAndIncNextUniqueSfiId: get_and_inc_next_unique_sfi_id(this: *mut Self) -> u32 = Self::get_and_inc_next_unique_sfi_id);
-rt::forward!(LocalIsolate as deserializer::V8FileLogger<LocalLogger>: v8_file_logger(this: *const Self) -> *mut LocalLogger = Self::v8_file_logger);
 rt::forward!(LocalIsolate as BigintProcessor: bigint_processor(this: *mut Self) -> *mut Processor = Self::bigint_processor);
 rt::forward!(LocalIsolate as AsLocalIsolate: as_local_isolate(this: *mut Self) -> *mut Self = Self::as_local_isolate);
 rt::forward!(LocalIsolate as ForSandbox: for_sandbox(this: *mut Self) -> *mut Isolate = Self::for_sandbox);
@@ -241,8 +237,10 @@ impl MutexGuardIfOffThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, mut mutex: *mut Mutex, isolate: *mut LocalIsolate) {
         (*this).mutex_guard = OptionalMutexGuard::new();
+        rt::dcheck!(!mutex.is_null());
+        rt::dcheck!(!isolate.is_null());
         if !LocalIsolate::is_main_thread(isolate) {
-            OptionalMutexGuard::emplace::<Mutex>(&raw mut (*this).mutex_guard, &raw mut mutex);
+            OptionalMutexGuard::emplace_with_arg(&raw mut (*this).mutex_guard, &raw mut mutex);
         }
     }
 }
@@ -274,6 +272,7 @@ rt::forward!(LocalIsolate as factory_base::RootsTable: roots_table(this: *mut Se
 
 impl LocalIsolate {
     #[inline]
+    // DCHECK(RootsTable::is_immortal_immovable(index));
     pub unsafe fn root(this: *const Self, index: RootIndex) -> TaggedObject { Isolate::root((*this).isolate, index) }
 }
 
@@ -281,6 +280,7 @@ rt::forward!(LocalIsolate as Root: root(this: *const Self, index: RootIndex) -> 
 
 impl LocalIsolate {
     #[inline]
+    // DCHECK(RootsTable::is_immortal_immovable(index));
     pub unsafe fn root_handle(this: *const Self, index: RootIndex) -> Handle<Object> {
         Isolate::root_handle((*this).isolate, index)
     }
@@ -291,7 +291,7 @@ impl LocalIsolate {
         FunctionRef<unsafe fn(usize)>:
             New<*mut ExecuteMainThreadWhileParkedClosure<Callback>, ExecuteMainThreadWhileParkedClosure<Callback>>,
     {
-        LocalHeap::execute_main_thread_while_parked::<Callback>(&raw mut (*this).heap, callback);
+        LocalHeap::execute_main_thread_while_parked(&raw mut (*this).heap, callback);
     }
 
     #[inline(always)]
@@ -306,7 +306,7 @@ impl LocalIsolate {
         if Self::is_main_thread(this) {
             <Callback as Call>::call(&raw const callback);
         } else {
-            LocalHeap::execute_background_thread_while_parked::<Callback>(&raw mut (*this).heap, callback);
+            LocalHeap::execute_background_thread_while_parked(&raw mut (*this).heap, callback);
         }
     }
 }
@@ -324,22 +324,20 @@ impl LocalIsolate {
             &raw mut (*this).heap,
             Isolate::heap_mut(isolate),
             kind,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >()),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             stack_start,
         );
         (*this).isolate = isolate;
         let p = rt::operator_new(size_of::<LocalLogger>()) as *mut LocalLogger;
         LocalLogger::construct(p, isolate);
-        (*this).logger = unique_ptr::<LocalLogger, default_delete<LocalLogger>>::with_p(p);
+        (*this).logger = unique_ptr::with_ptr(p);
         (*this).thread_id = ThreadId::current();
         (*this).stack_limit = if matches!(kind, ThreadKind::Main) {
             StackGuard::real_climit(Isolate::stack_guard(isolate))
         } else {
-            get_current_stack_position().wrapping_sub(V8_FLAGS.stack_size.to_i32().wrapping_mul(KB) as usize)
+            get_current_stack_position().wrapping_sub(V8_FLAGS.stack_size.to_value().wrapping_mul(KB) as usize)
         };
-        (*this).bigint_processor = std::ptr::null_mut::<Processor>();
+        (*this).bigint_processor = ptr::null_mut();
         (*this).default_locale = string::new_copy(Isolate::default_locale(isolate));
     }
 
@@ -348,12 +346,12 @@ impl LocalIsolate {
             Processor::dispose((*this).bigint_processor);
         }
         string::destroy(&raw mut (*this).default_locale);
-        unique_ptr::<LocalLogger, default_delete<LocalLogger>>::destroy_3(&raw mut (*this).logger);
+        unique_ptr::destroy_3(&raw mut (*this).logger);
         LocalHeap::destroy(&raw mut (*this).heap);
     }
 }
 
-rt::forward!(LocalIsolate as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(LocalIsolate as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl LocalIsolate {
     pub unsafe fn register_deserializer_started(this: *mut Self) {
@@ -375,6 +373,7 @@ impl LocalIsolate {
     #[inline(never)]
     pub unsafe fn as_isolate(this: *mut Self) -> *mut Isolate {
         sbxcheck!(Self::is_main_thread(this), c"is_main_thread()");
+        rt::dcheck!(ThreadId::current().eq(Isolate::thread_id((*this).isolate)));
         (*this).isolate
     }
 }
@@ -428,7 +427,7 @@ pub struct LocalBigIntPlatformVtable {
 pub static LOCAL_BIGINT_PLATFORM_VTABLE: rt::Const<(rt::VTable<LocalBigIntPlatformVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LocalBigIntPlatformVtable {
             destroy: LocalBigIntPlatform::destroy,
             delete: |p0| unsafe {
@@ -466,6 +465,7 @@ impl LocalIsolate {
         } else {
             &raw const (*this).default_locale
         };
+        // DCHECK(!res.empty());
         res
     }
 }

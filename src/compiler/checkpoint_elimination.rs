@@ -4,6 +4,7 @@
 //
 // From src/compiler/checkpoint-elimination.cc, src/compiler/checkpoint-elimination.h
 
+use std::ptr;
 use crate::src::compiler::common_operator::frame_state_info_of;
 use crate::src::compiler::frame_states::{FrameStateFunctionInfo, FrameStateInfo};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
@@ -40,7 +41,7 @@ pub struct CheckpointEliminationVtable {
 pub static CHECKPOINT_ELIMINATION_VTABLE: rt::Const<(rt::VTable<CheckpointEliminationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckpointEliminationVtable {
             destroy: CheckpointElimination::destroy,
             delete: |p0| unsafe {
@@ -61,11 +62,12 @@ impl CheckpointElimination {
 }
 
 pub unsafe fn get_function_info(checkpoint: *mut Node) -> *const FrameStateFunctionInfo {
+    rt::dcheck!(matches!(Node::opcode(checkpoint), IrOpcodeValue::Checkpoint));
     let frame_state = NodeProperties::get_frame_state_input(checkpoint);
     if matches!(Node::opcode(frame_state), IrOpcodeValue::FrameState) {
         FrameStateInfo::function_info(frame_state_info_of(Node::op(frame_state)))
     } else {
-        std::ptr::null::<FrameStateFunctionInfo>()
+        ptr::null()
     }
 }
 
@@ -99,6 +101,7 @@ pub unsafe fn is_redundant_checkpoint(node: *mut Node) -> bool {
 
 impl CheckpointElimination {
     pub unsafe fn reduce_checkpoint(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Checkpoint));
         if is_redundant_checkpoint(node) {
             return AdvancedReducer::replace(NodeProperties::get_effect_input(node, 0));
         }

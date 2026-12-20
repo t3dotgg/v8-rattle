@@ -4,17 +4,16 @@
 //
 // From test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc
 
+use std::ptr;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_primitive::{NewStringType, Number, String};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::CallWithContext;
 use crate::lib::functional::{__policy_storage, function, function_4};
@@ -85,15 +84,12 @@ impl CallsWithArrayLikeOrSpreadTest {
         {
             rt::temp!(t, function<*const __policy_storage, *const Node>);
             rt::temp!(t_2, function_4<*const Node, *const ObservableNodeState, i32>);
-            function::<*const __policy_storage, *const Node>::construct::<
-                CallsWithArrayLikeOrSpreadTestCompileRunWithNodeObserverClosure,
-            >(
-                t.p(), CallsWithArrayLikeOrSpreadTestCompileRunWithNodeObserverClosure { initial_call_opcode }
+            function::<*const __policy_storage, *const Node>::construct(
+                t.p(),
+                CallsWithArrayLikeOrSpreadTestCompileRunWithNodeObserverClosure { initial_call_opcode },
             );
             ModificationObserver::construct(apply_call_observer, t.live(), {
-                function_4::<*const Node, *const ObservableNodeState, i32>::construct::<
-                    CallsWithArrayLikeOrSpreadTestCompileRunWithNodeObserverClosure_2,
-                >(
+                function_4::<*const Node, *const ObservableNodeState, i32>::construct(
                     t_2.p(),
                     CallsWithArrayLikeOrSpreadTestCompileRunWithNodeObserverClosure_2 {
                         updated_call_opcode1,
@@ -109,10 +105,10 @@ impl CallsWithArrayLikeOrSpreadTest {
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 apply_call_observer as *mut NodeObserver,
             ));
-            let result_value = TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str(js_code));
-            check!(Value::is_number(Local::<Value>::arrow(&raw const result_value)), c"result_value->IsNumber()");
-            let result = Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&raw const result_value),
+            let result_value = TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str_i8(js_code));
+            check!(Value::is_number(Local::arrow(&raw const result_value)), c"result_value->IsNumber()");
+            let result = Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&raw const result_value),
                 TestWithContext::context(this as *const TestWithContext),
             ));
             check_eq!(result, expected_result, c"result == expected_result");
@@ -171,7 +167,7 @@ pub struct CallsWithArrayLikeOrSpreadTestVtable {
 pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_VTABLE: rt::Const<(rt::VTable<CallsWithArrayLikeOrSpreadTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CallsWithArrayLikeOrSpreadTestVtable {
             destroy: CallsWithArrayLikeOrSpreadTest::destroy,
             delete: |p0| unsafe {
@@ -196,7 +192,7 @@ pub struct CallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest {
 
 impl CallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        CallsWithArrayLikeOrSpreadTest::compile_run_with_node_observer(this as *mut CallsWithArrayLikeOrSpreadTest, &rt::scoped(string::with_s(c"function sum_js3(a, b, c) { return a + b + c; }function foo(x, y, z) {  return %ObserveNode(sum_js3.apply(null, [x, y, z]));}%PrepareFunctionForOptimization(sum_js3);%PrepareFunctionForOptimization(foo);foo(41, 42, 43);%OptimizeFunctionOnNextCall(foo);foo(41, 42, 43);".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126, IrOpcodeValue::JSCall, /* not JSCallWithArrayLike */ IrOpcodeValue::JSCall, IrOpcodeValue::Phi); // js_call => Phi when the call is inlined.
+        CallsWithArrayLikeOrSpreadTest::compile_run_with_node_observer(this as *mut CallsWithArrayLikeOrSpreadTest, &rt::scoped(string::with_value(c"function sum_js3(a, b, c) { return a + b + c; }function foo(x, y, z) {  return %ObserveNode(sum_js3.apply(null, [x, y, z]));}%PrepareFunctionForOptimization(sum_js3);%PrepareFunctionForOptimization(foo);foo(41, 42, 43);%OptimizeFunctionOnNextCall(foo);foo(41, 42, 43);".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126, IrOpcodeValue::JSCall, /* not JSCallWithArrayLike */ IrOpcodeValue::JSCall, IrOpcodeValue::Phi); // js_call => Phi when the call is inlined.
     }
 }
 
@@ -204,7 +200,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSCallWithArrayLike".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 58)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 58), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 58), UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest>, UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest>::new_calls_with_array_like_or_spread_test_reduce_js_call_with_array_like_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSCallWithArrayLike".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 58)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 58), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 58), UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest>::new_calls_with_array_like_or_spread_test_reduce_js_call_with_array_like_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -239,7 +235,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CALL_WITH_ARRAY_LIKE_T
     rt::VTable<CallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTestVtable {
         destroy: CallsWithArrayLikeOrSpreadTestReduceJSCallWithArrayLikeTest::destroy,
         delete: |p0| unsafe {
@@ -261,7 +257,7 @@ pub struct CallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest {
 
 impl CallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest {
     pub unsafe fn test_body(this: *mut Self) {
-        CallsWithArrayLikeOrSpreadTest::compile_run_with_node_observer(this as *mut CallsWithArrayLikeOrSpreadTest, &rt::scoped(string::with_s(c"function sum_js3(a, b, c) { return a + b + c; }function foo(x, y, z) {  const numbers = [x, y, z];  return %ObserveNode(sum_js3(...numbers));}%PrepareFunctionForOptimization(sum_js3);%PrepareFunctionForOptimization(foo);foo(41, 42, 43);%OptimizeFunctionOnNextCall(foo);foo(41, 42, 43)".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126, IrOpcodeValue::JSCallWithSpread, /* not JSCallWithSpread */ IrOpcodeValue::JSCall, IrOpcodeValue::Phi);
+        CallsWithArrayLikeOrSpreadTest::compile_run_with_node_observer(this as *mut CallsWithArrayLikeOrSpreadTest, &rt::scoped(string::with_value(c"function sum_js3(a, b, c) { return a + b + c; }function foo(x, y, z) {  const numbers = [x, y, z];  return %ObserveNode(sum_js3(...numbers));}%PrepareFunctionForOptimization(sum_js3);%PrepareFunctionForOptimization(foo);foo(41, 42, 43);%OptimizeFunctionOnNextCall(foo);foo(41, 42, 43)".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126, IrOpcodeValue::JSCallWithSpread, /* not JSCallWithSpread */ IrOpcodeValue::JSCall, IrOpcodeValue::Phi);
     }
 }
 
@@ -270,7 +266,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CALL_WITH_SPREAD_TEST_
 
 pub unsafe fn start_calls_with_array_like_or_spread_test_reduce_js_call_with_spread_test_test_info() {
     *CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CALL_WITH_SPREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSCallWithSpread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 74)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 74), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 74), UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest>, UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest>::new_calls_with_array_like_or_spread_test_reduce_js_call_with_spread_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSCallWithSpread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 74)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 74), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 74), UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest>::new_calls_with_array_like_or_spread_test_reduce_js_call_with_spread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -304,7 +300,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CALL_WITH_SPREAD_TEST_
     rt::VTable<CallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTestVtable {
         destroy: CallsWithArrayLikeOrSpreadTestReduceJSCallWithSpreadTest::destroy,
         delete: |p0| unsafe {
@@ -326,7 +322,7 @@ pub struct CallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest {
 
 impl CallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest {
     pub unsafe fn test_body(this: *mut Self) {
-        CallsWithArrayLikeOrSpreadTest::compile_run_with_node_observer(this as *mut CallsWithArrayLikeOrSpreadTest, &rt::scoped(string::with_s(c"function foo_closure() {  return function(a, b, c) {    return a + b + c;  }}const _foo_closure = foo_closure();%PrepareFunctionForOptimization(_foo_closure);function foo(x, y, z) {  return %ObserveNode(foo_closure().apply(null, [x, y, z]));}%PrepareFunctionForOptimization(foo_closure);%PrepareFunctionForOptimization(foo);foo(41, 42, 43);%OptimizeFunctionOnNextCall(foo_closure);%OptimizeFunctionOnNextCall(foo);foo(41, 42, 43)".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126, IrOpcodeValue::JSCall, /* not JSCallWithArrayLike */ IrOpcodeValue::JSCall, IrOpcodeValue::Phi);
+        CallsWithArrayLikeOrSpreadTest::compile_run_with_node_observer(this as *mut CallsWithArrayLikeOrSpreadTest, &rt::scoped(string::with_value(c"function foo_closure() {  return function(a, b, c) {    return a + b + c;  }}const _foo_closure = foo_closure();%PrepareFunctionForOptimization(_foo_closure);function foo(x, y, z) {  return %ObserveNode(foo_closure().apply(null, [x, y, z]));}%PrepareFunctionForOptimization(foo_closure);%PrepareFunctionForOptimization(foo);foo(41, 42, 43);%OptimizeFunctionOnNextCall(foo_closure);%OptimizeFunctionOnNextCall(foo);foo(41, 42, 43)".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126, IrOpcodeValue::JSCall, /* not JSCallWithArrayLike */ IrOpcodeValue::JSCall, IrOpcodeValue::Phi);
     }
 }
 
@@ -335,7 +331,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CREATE_CLOSURE_TEST_TE
 
 pub unsafe fn start_calls_with_array_like_or_spread_test_reduce_js_create_closure_test_test_info() {
     *CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CREATE_CLOSURE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSCreateClosure".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 91)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 91), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 91), UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest>, UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest>::new_calls_with_array_like_or_spread_test_reduce_js_create_closure_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSCreateClosure".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 91)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 91), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 91), UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest>::new_calls_with_array_like_or_spread_test_reduce_js_create_closure_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -369,7 +365,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CREATE_CLOSURE_TEST_VT
     rt::VTable<CallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTestVtable {
         destroy: CallsWithArrayLikeOrSpreadTestReduceJSCreateClosureTest::destroy,
         delete: |p0| unsafe {
@@ -391,7 +387,7 @@ pub struct CallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest {
 
 impl CallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        CallsWithArrayLikeOrSpreadTest::compile_run_with_node_observer(this as *mut CallsWithArrayLikeOrSpreadTest, &rt::scoped(string::with_s(c"function sum_js3(a, b, c) {  return this.x + a + b + c;}function foo(x, y ,z) {  return %ObserveNode(sum_js3.bind({x : 42}).apply(null, [ x, y, z ]));}%PrepareFunctionForOptimization(sum_js3);%PrepareFunctionForOptimization(foo);foo(41, 42, 43);%OptimizeFunctionOnNextCall(foo);foo(41, 42, 43)".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168, IrOpcodeValue::JSCall, /* not JSCallWithArrayLike */ IrOpcodeValue::JSCall, IrOpcodeValue::Phi);
+        CallsWithArrayLikeOrSpreadTest::compile_run_with_node_observer(this as *mut CallsWithArrayLikeOrSpreadTest, &rt::scoped(string::with_value(c"function sum_js3(a, b, c) {  return this.x + a + b + c;}function foo(x, y ,z) {  return %ObserveNode(sum_js3.bind({x : 42}).apply(null, [ x, y, z ]));}%PrepareFunctionForOptimization(sum_js3);%PrepareFunctionForOptimization(foo);foo(41, 42, 43);%OptimizeFunctionOnNextCall(foo);foo(41, 42, 43)".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168, IrOpcodeValue::JSCall, /* not JSCallWithArrayLike */ IrOpcodeValue::JSCall, IrOpcodeValue::Phi);
     }
 }
 
@@ -401,7 +397,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CREATE_BOUND_FUNCTION_
 
 pub unsafe fn start_calls_with_array_like_or_spread_test_reduce_js_create_bound_function_test_test_info() {
     *CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CREATE_BOUND_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSCreateBoundFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 114)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 114), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 114), UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest>, UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest>::new_calls_with_array_like_or_spread_test_reduce_js_create_bound_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSCreateBoundFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 114)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 114), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 114), UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest>::new_calls_with_array_like_or_spread_test_reduce_js_create_bound_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -436,7 +432,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_JS_CREATE_BOUND_FUNCTION_
     rt::VTable<CallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTestVtable {
         destroy: CallsWithArrayLikeOrSpreadTestReduceJSCreateBoundFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -454,11 +450,11 @@ pub unsafe fn sum_f(info: *const FunctionCallbackInfo<Value>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
     let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
     let context = Isolate::get_current_context(isolate);
-    let this_x = Maybe::<i32>::from_just_move(&mut Value::int32_value(
-        Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
+    let this_x = Maybe::from_just_move(&mut Value::int32_value(
+        Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
             context,
-            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<2, 2>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<2, _>(
                 isolate,
                 rt::literal(b"x\0"),
                 NewStringType::Normal,
@@ -466,16 +462,16 @@ pub unsafe fn sum_f(info: *const FunctionCallbackInfo<Value>) {
         ))),
         context,
     ));
-    ReturnValue::<Value>::set_local::<Number>(
+    ReturnValue::set_local(
         &mut FunctionCallbackInfo::<Value>::get_return_value(info),
         Number::make_i32(
             isolate,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 context,
             ))
-            .wrapping_add(Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            .wrapping_add(Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 context,
             )))
             .wrapping_add(this_x),
@@ -500,67 +496,65 @@ impl CallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest {
         let sum = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(sum_f),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        check!(Maybe::<bool>::from_just_move(&mut Object::set(Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(this as *const TestWithContext)))), TestWithContext::context(this as *const TestWithContext), Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"sum".as_ptr())), Local::<Value>::from_local_function(MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const sum), TestWithContext::context(this as *const TestWithContext)))))), c"context() ->Global() ->Set(context(), NewString(\"sum\"), sum->GetFunction(context()).ToLocalChecked()) .FromJust()");
+        check!(Maybe::from_just_move(&mut Object::set(Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))), TestWithContext::context(this as *const TestWithContext), Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"sum".as_ptr())), Local::from_local_function(MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(Local::arrow(&raw const sum), TestWithContext::context(this as *const TestWithContext)))))), c"context() ->Global() ->Set(context(), NewString(\"sum\"), sum->GetFunction(context()).ToLocalChecked()) .FromJust()");
         let fun = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         let class_name = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"the_class_name".as_ptr());
-        FunctionTemplate::set_class_name(Local::<FunctionTemplate>::arrow(&raw const fun), class_name);
+        FunctionTemplate::set_class_name(Local::arrow(&raw const fun), class_name);
         let templ1 = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), fun);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const templ1) as *mut Template,
+            Local::arrow(&raw const templ1) as *mut Template,
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"x".as_ptr(),
-            Local::<Data>::from_local_number(TestWithIsolate::new_number(this as *mut TestWithIsolate, 42.0)),
+            Local::from_local_number(TestWithIsolate::new_number(this as *mut TestWithIsolate, 42.0)),
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const templ1) as *mut Template,
+            Local::arrow(&raw const templ1) as *mut Template,
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"foo".as_ptr(),
             Local::<Data>::from_local_function_template(sum),
             NONE,
         );
-        let instance1 = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ1),
+        let instance1 = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ1),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"p".as_ptr())),
-                Local::<Value>::from_local_object(instance1)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"p".as_ptr())),
+                Local::from_local_object(instance1)
             )),
             c"context() ->Global() ->Set(context(), NewString(\"p\"), instance1) .FromJust()"
         );
-        rt::scoped!(string, js_code = string::with_s(c"function bar(a, b) { return sum.apply(p, [a, b]); }%PrepareFunctionForOptimization(bar);bar(20, 22);%OptimizeFunctionOnNextCall(bar);bar(20, 22);".as_ptr(), rt::zeroed!(allocator<i8>)));
-        let result_value = TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str(&raw const js_code));
-        check!(Value::is_number(Local::<Value>::arrow(&raw const result_value)), c"result_value->IsNumber()");
-        let result = Maybe::<i32>::from_just_move(&mut Value::int32_value(
-            Local::<Value>::arrow(&raw const result_value),
+        rt::scoped!(string, js_code = string::with_value(c"function bar(a, b) { return sum.apply(p, [a, b]); }%PrepareFunctionForOptimization(bar);bar(20, 22);%OptimizeFunctionOnNextCall(bar);bar(20, 22);".as_ptr(), rt::zeroed!(allocator<i8>)));
+        let result_value = TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str_i8(&raw const js_code));
+        check!(Value::is_number(Local::arrow(&raw const result_value)), c"result_value->IsNumber()");
+        let result = Maybe::from_just_move(&mut Value::int32_value(
+            Local::arrow(&raw const result_value),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check_eq!(result, 84, c"result == 84");
@@ -573,7 +567,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_CAPI_CALL_WITH_ARRAY_LIKE
 
 pub unsafe fn start_calls_with_array_like_or_spread_test_reduce_capi_call_with_array_like_test_test_info() {
     *CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_CAPI_CALL_WITH_ARRAY_LIKE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceCAPICallWithArrayLike".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 146), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 146), UniquePtrCallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest>, UniquePtrCallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest>::new_calls_with_array_like_or_spread_test_reduce_capi_call_with_array_like_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CallsWithArrayLikeOrSpreadTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceCAPICallWithArrayLike".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_calls_with_array_like_or_spread_test(), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 146), SuiteApiResolver::<CallsWithArrayLikeOrSpreadTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/calls-with-arraylike-or-spread-unittest.cc".as_ptr(), 146), UniquePtrCallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest>(TestFactoryImpl::<CallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest>::new_calls_with_array_like_or_spread_test_reduce_capi_call_with_array_like_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -608,7 +602,7 @@ pub static CALLS_WITH_ARRAY_LIKE_OR_SPREAD_TEST_REDUCE_CAPI_CALL_WITH_ARRAY_LIKE
     rt::VTable<CallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTestVtable {
         destroy: CallsWithArrayLikeOrSpreadTestReduceCAPICallWithArrayLikeTest::destroy,
         delete: |p0| unsafe {

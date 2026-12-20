@@ -7,17 +7,16 @@
 use crate::lib::functional::less;
 use crate::lib::map::{MapIteratorU32F64, MapIteratorU32Smi, MapU32F64, MapU32Smi, eq};
 use crate::lib::math::isnan_f64;
-use crate::lib::tree::{TreeNodeU32F64, TreeNodeU32Smi};
 use crate::lib::utility::pair;
 use crate::src::ast::modules;
 use crate::src::ast::ast::{NewNumber, TheHoleValue};
 use crate::src::ast::ast_value_factory::{AstBigInt, AstConsString, AstRawString, EmptyString, Factory};
 use crate::src::ast::scopes::Scope;
-use crate::src::base::hashing::hash_value_v_const;
+use crate::src::base::hashing::hash_value_value_const;
 use crate::src::base::hashmap::{KeyEqualityMatcher, TemplateHashMapImplIsizeIsize};
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::arraysize;
-use crate::src::common::globals::{AllocationType, BITS_PER_BYTE, HeapObjectReferenceType, MAX_UINT32};
+use crate::src::common::globals::{AllocationType, BITS_PER_BYTE, MAX_UINT32};
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeHandle;
@@ -27,22 +26,17 @@ use crate::src::heap::factory_base::{
 };
 use crate::src::interpreter::bytecode_operands::OperandSize;
 use crate::src::numbers::conversions::{BigintProcessor, Construct, StringToBigIntHelper, bigint_literal};
-use crate::src::objects::bigint::{BigInt, FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
+use crate::src::objects::bigint::{FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase, TrustedFixedArray};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBase, TrustedFixedArray};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::hole::TheHole;
-use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
 use crate::src::objects::name::Symbol;
 use crate::src::objects::objects::Object;
-use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString};
 use crate::src::objects::tagged::{Tagged, TaggedSmi, TaggedUnion};
-use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{MaybeObject, Number};
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 use crate::src::zone::zone_containers::{ZoneMap, ZoneVector};
 
@@ -71,8 +65,8 @@ pub struct ConstantArrayBuilder {
 impl ConstantArrayBuilder {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneMap::<f64, u32, less<f64>>::destroy(&raw mut (*this).heap_number_map);
-        ZoneMap::<TaggedSmi, u32, less<TaggedSmi>>::destroy(&raw mut (*this).smi_map);
+        ZoneMap::destroy(&raw mut (*this).heap_number_map);
+        ZoneMap::destroy(&raw mut (*this).smi_map);
     }
 }
 
@@ -212,12 +206,14 @@ impl ConstantArrayBuilderEntry {
 
     #[inline]
     pub unsafe fn set_deferred(this: *mut Self, handle: Handle<Object>) {
+        rt::dcheck!(matches!((*this).tag, EntryTag::Deferred));
         (*this).tag = EntryTag::Handle;
         (*this).handle = handle;
     }
 
     #[inline]
     pub unsafe fn set_jump_table_smi(this: *mut Self, smi: TaggedSmi) {
+        rt::dcheck!(matches!((*this).tag, EntryTag::UninitializedJumpTableSmi));
         (*this).tag = EntryTag::JumpTableSmi;
         *(*this).smi() = smi;
     }
@@ -249,9 +245,7 @@ impl ConstantArraySlice {
     pub unsafe fn capacity(this: *const Self) -> usize { (*this).capacity }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        ZoneVector::<ConstantArrayBuilderEntry>::size(&raw const (*this).constants)
-    }
+    pub unsafe fn size(this: *const Self) -> usize { ZoneVector::size(&raw const (*this).constants) }
 
     #[inline]
     pub unsafe fn start_index(this: *const Self) -> usize { (*this).start_index }
@@ -293,33 +287,40 @@ impl ConstantArraySlice {
         (*this).capacity = capacity;
         (*this).reserved = 0;
         (*this).operand_size = operand_size;
-        (*this).constants = ZoneVector::<ConstantArrayBuilderEntry>::new(zone);
+        (*this).constants = ZoneVector::new(zone);
     }
 
-    pub unsafe fn reserve(this: *mut Self) { (*this).reserved = (*this).reserved.wrapping_add(1); }
+    pub unsafe fn reserve(this: *mut Self) {
+        rt::dcheck!(Self::available(this) > 0);
+        (*this).reserved = (*this).reserved.wrapping_add(1);
+        // DCHECK_LE(reserved, capacity() - constants.size());
+    }
 
-    pub unsafe fn unreserve(this: *mut Self) { (*this).reserved = (*this).reserved.wrapping_sub(1); }
+    pub unsafe fn unreserve(this: *mut Self) {
+        rt::dcheck!((*this).reserved > 0);
+        (*this).reserved = (*this).reserved.wrapping_sub(1);
+    }
 
     pub unsafe fn allocate(this: *mut Self, entry: ConstantArrayBuilderEntry, count: usize) -> usize {
-        let index = ZoneVector::<ConstantArrayBuilderEntry>::size(&raw const (*this).constants);
+        rt::dcheck!(Self::available(this) >= count);
+        let index = ZoneVector::size(&raw const (*this).constants);
+        rt::dcheck!(index < Self::capacity(this));
         for _ in 0..count {
-            ZoneVector::<ConstantArrayBuilderEntry>::push_back_copy(&raw mut (*this).constants, &raw const entry);
+            ZoneVector::push_back_copy(&raw mut (*this).constants, &raw const entry);
         }
         index.wrapping_add(Self::start_index(this))
     }
 
+    // DCHECK_GE(index, start_index());
+    // DCHECK_LT(index, start_index() + size());
     pub unsafe fn at_mut(this: *mut Self, index: usize) -> *mut ConstantArrayBuilderEntry {
-        ZoneVector::<ConstantArrayBuilderEntry>::index_mut(
-            &raw mut (*this).constants,
-            index.wrapping_sub(Self::start_index(this)),
-        )
+        ZoneVector::index_mut(&raw mut (*this).constants, index.wrapping_sub(Self::start_index(this)))
     }
 
+    // DCHECK_GE(index, start_index());
+    // DCHECK_LT(index, start_index() + size());
     pub unsafe fn at(this: *const Self, index: usize) -> *const ConstantArrayBuilderEntry {
-        ZoneVector::<ConstantArrayBuilderEntry>::index(
-            &raw const (*this).constants,
-            index.wrapping_sub(Self::start_index(this)),
-        )
+        ZoneVector::index(&raw const (*this).constants, index.wrapping_sub(Self::start_index(this)))
     }
 }
 
@@ -331,9 +332,9 @@ impl ConstantArrayBuilder {
             rt::zeroed!(KeyEqualityMatcher<isize>),
             ZoneAllocationPolicy::with_zone(zone),
         );
-        ZoneMap::<TaggedSmi, u32, less<TaggedSmi>>::construct(&raw mut (*this).smi_map, zone);
-        (*this).smi_pairs = ZoneVector::<pair<TaggedSmi, u32>>::new(zone);
-        ZoneMap::<f64, u32, less<f64>>::construct(&raw mut (*this).heap_number_map, zone);
+        ZoneMap::construct(&raw mut (*this).smi_map, zone);
+        (*this).smi_pairs = ZoneVector::new(zone);
+        ZoneMap::construct(&raw mut (*this).heap_number_map, zone);
         (*this).async_iterator_symbol = -1;
         (*this).class_fields_symbol = -1;
         (*this).empty_object_boilerplate_description = -1;
@@ -408,12 +409,11 @@ impl ConstantArrayBuilder {
         Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
     {
         let slice = Self::index_to_slice(this, index) as *const ConstantArraySlice;
+        // DCHECK_LT(index, slice->capacity());
         if index < ConstantArraySlice::start_index(slice).wrapping_add(ConstantArraySlice::size(slice)) {
             let entry = ConstantArraySlice::at(slice, index);
             if !(*entry).is_deferred() {
-                return MaybeHandle::from_handle::<Object>(ConstantArrayBuilderEntry::to_handle::<IsolateT, T>(
-                    entry, isolate,
-                ));
+                return MaybeHandle::from_handle(ConstantArrayBuilderEntry::to_handle::<IsolateT, T>(entry, isolate));
             }
         }
         MaybeHandle::new()
@@ -450,17 +450,12 @@ impl ConstantArrayBuilder {
             array_len,
             AllocationType::Trusted,
         );
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::raw_field_of_first_element::<
-                CompressedObjectSlot,
-                MainCage,
-            >(
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
                 fixed_array.arrow().arrow() as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>
             )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<
-                TheHole,
-            >(
+            TaggedUnion::from_tagged(
                 <FactoryBase<T> as TheHoleValue>::the_hole_value(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>
                 )
@@ -471,10 +466,12 @@ impl ConstantArrayBuilder {
         let mut array_index: u32 = 0;
         for at_1 in rt::each_in(&raw mut (*this).idx_slice) {
             let slice = *at_1 as *const ConstantArraySlice;
+            // DCHECK_EQ(slice->reserved(), 0);
+            // DCHECK(array_index == 0 || base::bits::is_power_of_two(array_index));
             // Copy objects from slice into array.
             let mut i: usize = 0;
             while i < ConstantArraySlice::size(slice) {
-                let value = DirectHandle::<Object>::from_handle(ConstantArrayBuilderEntry::to_handle::<IsolateT, T>(
+                let value = DirectHandle::from_handle(ConstantArrayBuilderEntry::to_handle::<IsolateT, T>(
                     ConstantArraySlice::at(slice, ConstantArraySlice::start_index(slice).wrapping_add(i)),
                     isolate,
                 ));
@@ -495,6 +492,7 @@ impl ConstantArrayBuilder {
             }
             array_index = array_index.wrapping_add(padding as u32);
         }
+        // DCHECK_GE(array_index, array_len);
         fixed_array
     }
 }
@@ -512,7 +510,7 @@ impl ConstantArrayBuilder {
     /// Returns the array index associated with the object.
     pub unsafe fn insert(this: *mut Self, smi: TaggedSmi) -> usize {
         let entry = MapU32Smi::find_mut(&raw mut (*this).smi_map.base, &raw const smi);
-        if eq::<TaggedSmi, u32, TreeNodeU32Smi>(entry, MapU32Smi::end_mut(&raw mut (*this).smi_map.base)) {
+        if eq(entry, MapU32Smi::end_mut(&raw mut (*this).smi_map.base)) {
             return Self::allocate_reserved_entry(this, smi) as usize;
         }
         (*MapIteratorU32Smi::arrow(&raw const entry)).second as usize
@@ -522,8 +520,8 @@ impl ConstantArrayBuilder {
         if isnan_f64(number) {
             return Self::insert_nan(this);
         }
-        let entry = MapU32F64::find_mut_3(&raw mut (*this).heap_number_map.base, &raw const number);
-        if eq::<f64, u32, TreeNodeU32F64>(entry, MapU32F64::end_mut(&raw mut (*this).heap_number_map.base)) {
+        let entry = MapU32F64::find_mut(&raw mut (*this).heap_number_map.base, &raw const number);
+        if eq(entry, MapU32F64::end_mut(&raw mut (*this).heap_number_map.base)) {
             let index = Self::allocate_index(this, ConstantArrayBuilderEntry::from_f64(number));
             *MapU32F64::index_copy(&raw mut (*this).heap_number_map.base, &raw const number) = index;
             return index as usize;
@@ -532,7 +530,7 @@ impl ConstantArrayBuilder {
     }
 
     pub unsafe fn insert_ast_raw_string(this: *mut Self, raw_string: *const AstRawString) -> usize {
-        (*TemplateHashMapImplIsizeIsize::lookup_or_insert_with_value_func(
+        (*TemplateHashMapImplIsizeIsize::lookup_or_insert_with_value_func::<u32, 0>(
             &raw mut (*this).constants_map,
             &(raw_string as usize as isize),
             AstRawString::hash(raw_string),
@@ -544,7 +542,7 @@ impl ConstantArrayBuilder {
     pub unsafe fn insert_ast_cons_string(this: *mut Self, cons_string: *const AstConsString) -> usize {
         let last = AstConsString::last(cons_string);
         let hash: u32 = if last.is_null() { 0 } else { AstRawString::hash(last) };
-        (*TemplateHashMapImplIsizeIsize::lookup_or_insert_with_value_func(
+        (*TemplateHashMapImplIsizeIsize::lookup_or_insert_with_value_func::<u32, 0>(
             &raw mut (*this).constants_map,
             &(cons_string as usize as isize),
             hash,
@@ -554,20 +552,20 @@ impl ConstantArrayBuilder {
     }
 
     pub unsafe fn insert_ast_bigint(this: *mut Self, bigint: AstBigInt) -> usize {
-        (*TemplateHashMapImplIsizeIsize::lookup_or_insert_with_value_func(
+        (*TemplateHashMapImplIsizeIsize::lookup_or_insert_with_value_func::<u32, 0>(
             &raw mut (*this).constants_map,
             &(bigint.c_str() as usize as isize),
-            hash_value_v_const::<i8>(bigint.c_str()) as u32,
+            hash_value_value_const(bigint.c_str()) as u32,
             move || Self::allocate_index(this, ConstantArrayBuilderEntry::from_ast_bigint(bigint)),
         ))
         .value as usize
     }
 
     pub unsafe fn insert_scope(this: *mut Self, scope: *const Scope) -> usize {
-        (*TemplateHashMapImplIsizeIsize::lookup_or_insert_with_value_func(
+        (*TemplateHashMapImplIsizeIsize::lookup_or_insert_with_value_func::<u32, 0>(
             &raw mut (*this).constants_map,
             &(scope as usize as isize),
-            hash_value_v_const::<Scope>(scope) as u32,
+            hash_value_value_const(scope) as u32,
             move || Self::allocate_index(this, ConstantArrayBuilderEntry::from_scope(scope)),
         ))
         .value as usize
@@ -663,6 +661,7 @@ impl ConstantArrayBuilder {
             OperandSize::Short => (*this).idx_slice[1],
             OperandSize::Quad => (*this).idx_slice[2],
         };
+        rt::dcheck!(ConstantArraySlice::operand_size(slice) == operand_size);
         slice
     }
 
@@ -693,7 +692,7 @@ impl ConstantArrayBuilder {
         // Allow others to reuse these Smis, but insert using emplace to avoid
         // overwriting existing values in the Smi map (which may have a smaller
         // operand size).
-        MapU32Smi::emplace::<*mut TaggedSmi, *mut u32, *mut TaggedSmi, u32>(
+        MapU32Smi::emplace::<*mut TaggedSmi, u32, *mut TaggedSmi, *mut u32, (), ()>(
             &raw mut (*this).smi_map.base,
             &raw mut smi,
             &mut (index as u32),
@@ -735,7 +734,7 @@ impl ConstantArrayBuilder {
         Self::discard_reserved_entry(this, operand_size);
         let entry = MapU32Smi::find_mut(&raw mut (*this).smi_map.base, &raw const value);
         let mut index: usize;
-        if eq::<TaggedSmi, u32, TreeNodeU32Smi>(entry, MapU32Smi::end_mut(&raw mut (*this).smi_map.base)) {
+        if eq(entry, MapU32Smi::end_mut(&raw mut (*this).smi_map.base)) {
             index = Self::allocate_reserved_entry(this, value) as usize;
         } else {
             let slice = Self::operand_size_to_slice(this, operand_size);
@@ -746,6 +745,7 @@ impl ConstantArrayBuilder {
                 // entry with the smaller operand size.
                 index = Self::allocate_reserved_entry(this, value) as usize;
             }
+            rt::dcheck!(index <= ConstantArraySlice::max_index(slice));
         }
         index
     }
@@ -790,67 +790,68 @@ impl ConstantArrayBuilderEntry {
                 unreachable!()
             }
             EntryTag::Handle => (*this).handle,
-            EntryTag::Smi | EntryTag::JumpTableSmi => Handle::<Object>::from_handle::<Smi>(
-                <TaggedSmi as modules::Handle<IsolateT, Smi>>::handle(*(*this).smi(), isolate),
-            ),
-            EntryTag::UninitializedJumpTableSmi => unreachable!(),
-            EntryTag::RawString => {
-                Handle::<Object>::from_handle::<InternalizedString>(AstRawString::string(*(*this).raw_string()))
+            EntryTag::Smi | EntryTag::JumpTableSmi => {
+                Handle::<Object>::from_handle(<TaggedSmi as modules::Handle<IsolateT, Smi>>::handle(
+                    *(*this).smi(),
+                    isolate,
+                ))
             }
-            EntryTag::ConsString => Handle::<Object>::from_handle::<String>(
-                AstConsString::allocate_flat::<IsolateT, T>(*(*this).cons_string(), isolate),
-            ),
-            EntryTag::HeapNumber => Handle::<Object>::from_handle::<Number>(<FactoryBase<T> as NewNumber>::new_number(
+            EntryTag::UninitializedJumpTableSmi => unreachable!(),
+            EntryTag::RawString => Handle::<Object>::from_handle(AstRawString::string(*(*this).raw_string())),
+            EntryTag::ConsString => {
+                Handle::<Object>::from_handle(AstConsString::allocate_flat::<_, T>(*(*this).cons_string(), isolate))
+            }
+            EntryTag::HeapNumber => Handle::<Object>::from_handle(<FactoryBase<T> as NewNumber>::new_number(
                 <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 *(*this).heap_number(),
             )),
             EntryTag::BigInt => {
                 // This should never fail: the parser will never create a BigInt
                 // literal that cannot be allocated.
-                Handle::<Object>::from_handle::<BigInt>(
+                Handle::<Object>::from_handle(
                     bigint_literal::<IsolateT, T>(isolate, (*(*this).bigint()).c_str()).to_handle_checked(),
                 )
             }
-            EntryTag::Scope => Handle::<Object>::from_handle::<ScopeInfo>(Scope::scope_info(*(*this).scope())),
+            EntryTag::Scope => Handle::<Object>::from_handle(Scope::scope_info(*(*this).scope())),
             EntryTag::AsyncIteratorSymbol => {
-                Handle::<Object>::from_handle::<Symbol>(FactoryBase::<T>::async_iterator_symbol::<IsolateT>(
+                Handle::<Object>::from_handle(FactoryBase::<T>::async_iterator_symbol::<IsolateT>(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 ))
             }
             EntryTag::ClassFieldsSymbol => {
-                Handle::<Object>::from_handle::<Symbol>(FactoryBase::<T>::class_fields_symbol::<IsolateT>(
+                Handle::<Object>::from_handle(FactoryBase::<T>::class_fields_symbol::<IsolateT>(<IsolateT as Factory<
+                    T,
+                >>::factory(
+                    isolate
+                )
+                    as *mut FactoryBase<T>))
+            }
+            EntryTag::EmptyObjectBoilerplateDescription => {
+                Handle::<Object>::from_handle(FactoryBase::<T>::empty_object_boilerplate_description::<IsolateT>(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 ))
             }
-            EntryTag::EmptyObjectBoilerplateDescription => {
-                Handle::<Object>::from_handle::<ObjectBoilerplateDescription>(
-                    FactoryBase::<T>::empty_object_boilerplate_description::<IsolateT>(
-                        <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                    ),
-                )
+            EntryTag::EmptyArrayBoilerplateDescription => {
+                Handle::<Object>::from_handle(FactoryBase::<T>::empty_array_boilerplate_description::<IsolateT>(
+                    <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                ))
             }
-            EntryTag::EmptyArrayBoilerplateDescription => Handle::<Object>::from_handle::<ArrayBoilerplateDescription>(
-                FactoryBase::<T>::empty_array_boilerplate_description::<IsolateT>(<IsolateT as Factory<T>>::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase<T>),
-            ),
             EntryTag::EmptyFixedArray => {
-                Handle::<Object>::from_handle::<FixedArray>(<FactoryBase<T> as EmptyFixedArray>::empty_fixed_array(
+                Handle::<Object>::from_handle(<FactoryBase<T> as EmptyFixedArray>::empty_fixed_array(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 ))
             }
             EntryTag::IteratorSymbol => {
-                Handle::<Object>::from_handle::<Symbol>(<FactoryBase<T> as IteratorSymbol>::iterator_symbol(
+                Handle::<Object>::from_handle(<FactoryBase<T> as IteratorSymbol>::iterator_symbol(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 ))
             }
             EntryTag::InterpreterTrampolineSymbol => {
-                Handle::<Object>::from_handle::<Symbol>(FactoryBase::<T>::interpreter_trampoline_symbol::<IsolateT>(
+                Handle::<Object>::from_handle(FactoryBase::<T>::interpreter_trampoline_symbol::<IsolateT>(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 ))
             }
-            EntryTag::NaN => Handle::<Object>::from_handle::<HeapNumber>(<FactoryBase<T> as NanValue>::nan_value(
+            EntryTag::NaN => Handle::<Object>::from_handle(<FactoryBase<T> as NanValue>::nan_value(
                 <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
             )),
         }

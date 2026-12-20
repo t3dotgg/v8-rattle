@@ -4,6 +4,7 @@
 //
 // From test/common/wasm/wasm-module-runner.cc
 
+use std::ptr;
 use crate::lib::memory::UniquePtrArray_2;
 use crate::lib::string_view::string_view;
 use crate::src::base::logging::unreachable;
@@ -22,7 +23,6 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{is_bigint, is_heap_number, is_js_array, is_js_function};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
@@ -59,15 +59,16 @@ pub unsafe fn compile_for_testing(
             thrower,
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                    unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_2.p(), bytes);
+                    unique_copy_of(t_2.p(), bytes);
                     t_2.live()
                 });
                 t_3.live()
             },
             string_view::new(),
-            MaybeDirectHandle::<Map>::new(),
+            MaybeDirectHandle::new(),
         )
     };
+    // DCHECK_EQ(thrower->error(), module.is_null());
     module
 }
 
@@ -86,8 +87,8 @@ pub unsafe fn compile_and_instantiate_for_testing(
         isolate,
         thrower,
         module.to_handle_checked(),
-        MaybeDirectHandle::<JSReceiver>::new(),
-        MaybeDirectHandle::<Map>::new(),
+        MaybeDirectHandle::new(),
+        MaybeDirectHandle::new(),
     )
 }
 
@@ -98,30 +99,35 @@ pub unsafe fn make_default_arguments(
     isolate: *mut Isolate,
     sig: *const FunctionSig,
 ) {
-    let param_count = FunctionSig::parameter_count(sig);
-    *ret = DirectHandleVector::<Object>::new_isolate(isolate, param_count);
+    let param_count = FunctionSig::parameter_count_value_type(sig);
+    *ret = DirectHandleVector::new_isolate(isolate, param_count);
     let _arguments = rt::guard(ret);
     for i in 0..param_count {
         match FunctionSig::get_param(sig, i).base.kind() {
             ValueKind::I32 | ValueKind::F32 | ValueKind::F64 | ValueKind::S128 => {
                 // Argument here for S128 does not matter as we should error out before
                 // hitting this case.
-                *DirectHandleVector::<Object>::index_mut(ret, i) = DirectHandle::<Object>::from_direct_handle_smi(
-                    direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(i as i32), isolate),
-                );
+                *DirectHandleVector::index_mut(ret, i) =
+                    DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
+                        Smi::from_int(i as i32),
+                        isolate,
+                    ));
             }
             ValueKind::I64 => {
-                *DirectHandleVector::<Object>::index_mut(ret, i) = DirectHandle::<Object>::from_handle_bigint(
-                    BigInt::from_int64::<Isolate, Factory>(isolate, i as isize, AllocationType::Young),
-                );
+                *DirectHandleVector::index_mut(ret, i) =
+                    DirectHandle::from_handle_bigint(BigInt::from_int64::<Isolate, Factory>(
+                        isolate,
+                        i as isize,
+                        AllocationType::Young,
+                    ));
             }
             ValueKind::RefNull => {
-                *DirectHandleVector::<Object>::index_mut(ret, i) = DirectHandle::<Object>::from_handle_null(
+                *DirectHandleVector::index_mut(ret, i) = DirectHandle::from_handle_null(
                     FactoryBase::<Factory>::null_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                 );
             }
             ValueKind::Ref => {
-                *DirectHandleVector::<Object>::index_mut(ret, i) = DirectHandle::<Object>::from_handle_undefined(
+                *DirectHandleVector::index_mut(ret, i) = DirectHandle::from_handle_undefined(
                     FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                 );
             }
@@ -145,10 +151,7 @@ pub unsafe fn compile_and_run_wasm_module(
     let instance = compile_and_instantiate_for_testing(
         isolate,
         &raw mut thrower,
-        vector_of_with_size::<*const u8, ConstVector<u8>>(
-            module_start,
-            rt::ptr_diff(module_end, module_start) as usize,
-        ),
+        vector_of_with_size(module_start, rt::ptr_diff(module_end, module_start) as usize),
     );
     if instance.is_null() {
         return -1;
@@ -157,8 +160,8 @@ pub unsafe fn compile_and_run_wasm_module(
         isolate,
         instance.to_handle_checked(),
         c"main".as_ptr(),
-        ConstVector::<DirectHandle<Object>>::new(),
-        std::ptr::null_mut::<UniquePtrArray_2<[i8; 0], *const i8>>(),
+        ConstVector::new(),
+        ptr::null_mut(),
     )
 }
 
@@ -173,16 +176,11 @@ pub unsafe fn get_exported_function(
         Isolate::factory(isolate),
         string_view::of(c"exports"),
     ));
-    let exports_object =
-        DirectHandle::<JSObject>::from_handle(cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
-            JSReceiver::get_property(
-                isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_wasm_instance_object(instance),
-                exports,
-            )
+    let exports_object = DirectHandle::from_handle(cast::<JSObject, Object, _, Handle<JSObject>>(
+        JSReceiver::get_property(isolate, DirectHandle::from_direct_handle_wasm_instance_object(instance), exports)
             .to_handle_checked(),
-        ));
-    let main_name = DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    ));
+    let main_name = DirectHandle::<Name>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         name,
         AllocationType::Young,
@@ -190,8 +188,8 @@ pub unsafe fn get_exported_function(
     let mut desc = PropertyDescriptor::new();
     let property_found = JSReceiver::get_own_property_descriptor_isolate(
         isolate,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_object(exports_object),
-        DirectHandle::<Object>::from_direct_handle_name(main_name),
+        DirectHandle::from_direct_handle_js_object(exports_object),
+        DirectHandle::from_direct_handle_name(main_name),
         &raw mut desc,
     );
     if !property_found.from_maybe(&false) {
@@ -200,12 +198,9 @@ pub unsafe fn get_exported_function(
     if !is_js_function(PropertyDescriptor::value(&raw const desc).deref_2().base) {
         return MaybeDirectHandle::new();
     }
-    MaybeDirectHandle::from_handle::<WasmExportedFunction>(cast::<
-        Handle<JSAny>,
-        Handle<WasmExportedFunction>,
-        WasmExportedFunction,
-        JSAny,
-    >(PropertyDescriptor::value(&raw const desc)))
+    MaybeDirectHandle::from_handle(cast::<WasmExportedFunction, JSAny, _, Handle<WasmExportedFunction>>(
+        PropertyDescriptor::value(&raw const desc),
+    ))
 }
 
 /// Call an exported wasm function by name. Returns -1 if the export does not
@@ -219,6 +214,7 @@ pub unsafe fn call_wasm_function_for_testing(
     args: ConstVector<DirectHandle<Object>>,
     exception: *mut UniquePtrArray_2<[i8; 0], *const i8>,
 ) -> i32 {
+    // DCHECK_IMPLIES(exception != nullptr, *exception == nullptr);
     let maybe_export = get_exported_function(isolate, instance, name);
     let mut exported_function = DirectHandle::<WasmExportedFunction>::new();
     if !maybe_export.to_handle(&raw mut exported_function) {
@@ -228,26 +224,23 @@ pub unsafe fn call_wasm_function_for_testing(
     let undefined = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
-    let retval = MaybeDirectHandle::<Object>::from_maybe_handle(Execution::call(
+    let retval = MaybeDirectHandle::from_maybe_handle(Execution::call(
         isolate,
-        DirectHandle::<Object>::from_direct_handle_wasm_exported_function(exported_function),
+        DirectHandle::from_direct_handle_wasm_exported_function(exported_function),
         undefined,
         args,
     ));
     // The result should be a number.
     if retval.is_null() {
+        rt::dcheck!(Isolate::has_exception(isolate));
         if !exception.is_null() && !Isolate::is_execution_terminating(isolate) {
             let exception_string = Object::no_side_effects_to_string(
                 isolate,
-                direct_handle_tagged::<TaggedObject, Object>(Isolate::exception(isolate), isolate),
+                direct_handle_tagged::<Object, TaggedObject>(Isolate::exception(isolate), isolate),
             );
-            UniquePtrArray_2::<[i8; 0], *const i8>::assign(
+            UniquePtrArray_2::assign(
                 exception,
-                &mut rt::scoped(String::to_c_string(
-                    exception_string.arrow().arrow().arrow(),
-                    std::ptr::null_mut::<usize>(),
-                ))
-                .0,
+                &mut rt::scoped(String::to_c_string(exception_string.arrow().arrow().arrow(), ptr::null_mut())).0,
             );
         }
         Isolate::clear_internal_exception(isolate);
@@ -256,21 +249,21 @@ pub unsafe fn call_wasm_function_for_testing(
     let mut result = retval.to_handle_checked();
     // Multi-value returns, get the first return value (see InterpretWasmModule).
     if is_js_array(result.deref_object()) {
-        let receiver = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(result);
-        result = DirectHandle::<Object>::from_handle(JSReceiver::get_element(isolate, receiver, 0).to_handle_checked());
+        let receiver = cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(result);
+        result = DirectHandle::from_handle(JSReceiver::get_element(isolate, receiver, 0).to_handle_checked());
     }
     if is_smi_object(result.deref_object()) {
         return Smi::to_int(result.deref_object());
     }
     if is_heap_number(result.deref_object()) {
         return rt::f64_to_i32(HeapNumber::value(
-            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(result.deref_object()).arrow(),
+            cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(result.deref_object()).arrow(),
         ));
     }
     if is_bigint(result.deref_object()) {
         return BigInt::as_int64(
-            cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(result.deref_object()).arrow(),
-            std::ptr::null_mut::<bool>(),
+            cast::<BigInt, Object, _, Tagged<BigInt>>(result.deref_object()).arrow(),
+            ptr::null_mut(),
         ) as i32;
     }
     -1

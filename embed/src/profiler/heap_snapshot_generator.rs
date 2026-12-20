@@ -10,6 +10,7 @@ use crate::include::v8_primitive::ExternalStringResourceBaseVtable;
 use crate::include::v8_profiler::{
     ActivityControlVtable, EmbedderGraphNodeVtable, HeapProfilerContextNameResolverVtable, OutputStreamVtable,
 };
+use crate::lib::functional::__policy_func;
 
 pub unsafe fn external_string_size_for_snapshot(object: Tagged<ExternalString>) -> i32 {
     let resource = get_external_string_resource(object);
@@ -22,8 +23,8 @@ pub unsafe fn external_string_size_for_snapshot(object: Tagged<ExternalString>) 
         return ExternalString::external_payload_size(object.arrow());
     }
     saturated_cast::<
-        usize,
-        i32,
+        _,
+        _,
         { SATURATE_FAST_OP_IS_SUPPORTED_2 },
         SaturateFastOp<i32, usize>,
         DstRangeRelationToSrcRangeImplSigned<i32, usize>,
@@ -33,22 +34,14 @@ pub unsafe fn external_string_size_for_snapshot(object: Tagged<ExternalString>) 
 impl HeapObjectsMap {
     pub unsafe fn push_heap_objects_stats(this: *mut Self, stream: *mut OutputStream, timestamp_us: *mut isize) -> u32 {
         Self::update_heap_objects_map(this);
-        vector::<TimeInterval, allocator<TimeInterval>>::emplace_back_10::<u32>(
-            &raw mut (*this).time_intervals,
-            (*this).next_id,
-        );
+        vector::emplace_back_with_arg(&raw mut (*this).time_intervals, (*this).next_id);
         let prefered_chunk_size: i32 = ((**(stream as *const *const OutputStreamVtable)).get_chunk_size)(stream);
         rt::scoped!(vector<HeapStatsUpdate, allocator<HeapStatsUpdate>>, stats_buffer = vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::new());
-        let mut entry_info = vector::<EntryInfo, allocator<EntryInfo>>::front_mut(&raw mut (*this).entries);
-        let end_entry_info = vector::<EntryInfo, allocator<EntryInfo>>::back_mut(&raw mut (*this).entries).add(1);
+        let mut entry_info = vector::front_mut(&raw mut (*this).entries);
+        let end_entry_info = vector::back_mut(&raw mut (*this).entries).add(1);
         let mut time_interval_index: usize = 0;
-        while time_interval_index
-            < vector::<TimeInterval, allocator<TimeInterval>>::size(&raw const (*this).time_intervals)
-        {
-            let time_interval = vector::<TimeInterval, allocator<TimeInterval>>::index_mut(
-                &raw mut (*this).time_intervals,
-                time_interval_index,
-            );
+        while time_interval_index < vector::size(&raw const (*this).time_intervals) {
+            let time_interval = vector::index_mut(&raw mut (*this).time_intervals, time_interval_index);
             let time_interval_id = (*time_interval).id;
             let mut entries_size: u32 = 0;
             let start_entry_info = entry_info;
@@ -63,35 +56,28 @@ impl HeapObjectsMap {
                 let p = &raw mut (*time_interval).count;
                 (*time_interval).size = entries_size;
                 let p_2 = &raw mut (*time_interval).size;
-                vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::emplace_back_5::<u32, u32, u32>(
-                    &raw mut stats_buffer,
-                    a,
-                    *p,
-                    *p_2,
-                );
-                if vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::size(&raw const stats_buffer) as i32
-                    >= prefered_chunk_size
-                {
+                vector::emplace_back_with_3_args(&raw mut stats_buffer, a, *p, *p_2);
+                if vector::size(&raw const stats_buffer) as i32 >= prefered_chunk_size {
                     let result = WriteResult::from_raw(((**(stream as *const *const OutputStreamVtable))
                         .write_heap_stats_chunk)(
                         stream,
-                        vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::front_mut(&raw mut stats_buffer),
-                        vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::size(&raw const stats_buffer) as i32,
+                        vector::front_mut(&raw mut stats_buffer),
+                        vector::size(&raw const stats_buffer) as i32,
                     ));
                     if matches!(result, WriteResult::Abort) {
                         return Self::last_assigned_id(this);
                     }
-                    vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::clear(&raw mut stats_buffer);
+                    vector::clear(&raw mut stats_buffer);
                 }
             }
             time_interval_index += 1;
         }
-        if !vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::empty(&raw const stats_buffer) {
+        if !vector::empty(&raw const stats_buffer) {
             let result = WriteResult::from_raw(((**(stream as *const *const OutputStreamVtable))
                 .write_heap_stats_chunk)(
                 stream,
-                vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::front_mut(&raw mut stats_buffer),
-                vector::<HeapStatsUpdate, allocator<HeapStatsUpdate>>::size(&raw const stats_buffer) as i32,
+                vector::front_mut(&raw mut stats_buffer),
+                vector::size(&raw const stats_buffer) as i32,
             ));
             if matches!(result, WriteResult::Abort) {
                 return Self::last_assigned_id(this);
@@ -100,13 +86,10 @@ impl HeapObjectsMap {
         ((**(stream as *const *const OutputStreamVtable)).end_of_stream)(stream);
         if !timestamp_us.is_null() {
             *timestamp_us = TimeDelta::in_microseconds(
-                &(*vector::<TimeInterval, allocator<TimeInterval>>::back_mut(&raw mut (*this).time_intervals))
+                &(*vector::back_mut(&raw mut (*this).time_intervals))
                     .timestamp
                     .base
-                    .sub(
-                        (*vector::<TimeInterval, allocator<TimeInterval>>::front_mut(&raw mut (*this).time_intervals))
-                            .timestamp,
-                    ),
+                    .sub((*vector::front_mut(&raw mut (*this).time_intervals)).timestamp),
             );
         }
         Self::last_assigned_id(this)
@@ -130,7 +113,7 @@ unsafe extern "C" fn external_string_recorder_vtable_record_shared_memory_usage(
 pub static EXTERNAL_STRING_RECORDER_VTABLE: rt::Const<(rt::VTable<ExternalStringRecorderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalStringRecorderVtable {
             record_shared_memory_usage: external_string_recorder_vtable_record_shared_memory_usage,
         },
@@ -161,7 +144,7 @@ impl V8HeapExplorer {
             Self::add_bool_edge(this, entry, HeapGraphEdgeType::Internal, c"two_byte_representation".as_ptr(), true);
         }
         if is_cons_string(string.base) {
-            let cs = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(string);
+            let cs = cast::<ConsString, String, _, Tagged<ConsString>>(string);
             Self::set_internal_reference(
                 this,
                 entry,
@@ -177,7 +160,7 @@ impl V8HeapExplorer {
                 offset_of!(ConsString, second) as i32,
             );
         } else if is_sliced_string_heap_object(string.base) {
-            let ss = cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(string);
+            let ss = cast::<SlicedString, String, _, Tagged<SlicedString>>(string);
             Self::set_internal_reference(
                 this,
                 entry,
@@ -193,7 +176,7 @@ impl V8HeapExplorer {
                 SlicedString::offset(ss.arrow()),
             );
         } else if is_thin_string_heap_object(string.base) {
-            let ts = cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(string);
+            let ts = cast::<ThinString, String, _, Tagged<ThinString>>(string);
             Self::set_internal_reference(
                 this,
                 entry,
@@ -202,8 +185,8 @@ impl V8HeapExplorer {
                 offset_of!(ThinString, actual) as i32,
             );
         } else if is_external_string_heap_object(string.base) {
-            let es = cast::<Tagged<String>, Tagged<ExternalString>, ExternalString, String>(string);
-            RawHashSetJSObject::insert::<ExternalString>(
+            let es = cast::<ExternalString, String, _, Tagged<ExternalString>>(string);
+            RawHashSetJSObject::insert(
                 HeapSnapshotGenerator::get_cpp_heap_wrappers((*this).generator) as *mut RawHashSetJSObject,
                 &raw const es,
             );
@@ -219,6 +202,110 @@ impl V8HeapExplorer {
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NativeContextEnumerator {
+    pub base: RootVisitor,
+    pub isolate: *mut Isolate,
+    pub handler: function<__policy_func<unsafe fn(*const __policy_storage, *mut Handle<NativeContext>)>>,
+}
+
+impl NativeContextEnumerator {
+    #[inline]
+    pub unsafe fn new(
+        isolate: *mut Isolate,
+        handler: *mut function<__policy_func<unsafe fn(*const __policy_storage, *mut Handle<NativeContext>)>>,
+    ) -> Self {
+        let mut this = Self { base: RootVisitor::new(), isolate, handler: function::new_copy(handler) };
+        this.base.vptr = rt::table!(NATIVE_CONTEXT_ENUMERATOR_VTABLE);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn visit_root_pointers_impl_full_object_slot(
+        this: *mut Self,
+        root: Root,
+        description: *const i8,
+        start: FullObjectSlot,
+        end: FullObjectSlot,
+    ) {
+        let mut p = start;
+        while p.base.lt(end.base) {
+            'next: {
+                let o = p.load_with_cage_base(PtrComprCageBase::from_isolate((*this).isolate));
+                if !heap_object::is_native_context(o) {
+                    break 'next;
+                }
+                function::call_3(
+                    &raw const (*this).handler,
+                    handle::<NativeContext, Tagged<NativeContext>>(
+                        cast::<NativeContext, Object, _, Tagged<NativeContext>>(o),
+                        (*this).isolate,
+                    ),
+                );
+            }
+            SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut p as *mut SlotBase<FullObjectSlot, usize, 8>);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn visit_root_pointers_impl_off_heap_object_slot(
+        this: *mut Self,
+        root: Root,
+        description: *const i8,
+        start: OffHeapObjectSlot,
+        end: OffHeapObjectSlot,
+    ) {
+        let mut p = start;
+        while p.base.base.lt(end.base.base) {
+            'next: {
+                let o = p.base.load_with_cage_base(PtrComprCageBase::from_isolate((*this).isolate));
+                if !heap_object::is_native_context(o) {
+                    break 'next;
+                }
+                function::call_3(
+                    &raw const (*this).handler,
+                    handle::<NativeContext, Tagged<NativeContext>>(
+                        cast::<NativeContext, Object, _, Tagged<NativeContext>>(o),
+                        (*this).isolate,
+                    ),
+                );
+            }
+            SlotBase::inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut p as *mut SlotBase<OffHeapObjectSlot, u32, 4>);
+        }
+    }
+}
+
+impl V8HeapExplorer {
+    /// Modifies heap. Must not be run during heap traversal. Collects a temporary
+    /// list of NativeContext objects and their tags. The list may be invalidated
+    /// after running GC.
+    pub unsafe fn collect_temporary_native_context_tags(ret: *mut VectorContextPair, this: *mut Self) {
+        if (*this).native_context_name_resolver.is_null() {
+            *ret = VectorContextPair::new();
+            return;
+        }
+        let isolate = Heap::isolate((*this).heap);
+        *ret = VectorContextPair::new();
+        let _native_context_tags = rt::guard(ret);
+        let _scope = rt::scoped(HandleScope::new(isolate));
+        rt::scoped!(
+            NativeContextEnumerator,
+            enumerator = {
+                rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut Handle<NativeContext>)>>);
+                function::<__policy_func<unsafe fn(*const __policy_storage, *mut Handle<NativeContext>)>>::construct(
+                    t.p(),
+                    CollectTemporaryNativeContextTagsClosure { this_: this, isolate, native_context_tags: ret },
+                );
+                NativeContextEnumerator::new(isolate, t.live())
+            }
+        );
+        GlobalHandles::iterate_all_roots(Isolate::global_handles(isolate), &raw mut enumerator as *mut RootVisitor);
+        TracedHandles::iterate(Isolate::traced_handles(isolate), &raw mut enumerator as *mut RootVisitor);
+        core::mem::forget(_native_context_tags);
+    }
+}
+
 impl CollectTemporaryNativeContextTagsClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, native_context: DirectHandle<NativeContext>) {
@@ -229,27 +316,13 @@ impl CollectTemporaryNativeContextTagsClosure {
                 .get_name)((*(*this).this_).native_context_name_resolver, rt::same_bytes(context));
         VectorContextPair::emplace_back_context(
             (*this).native_context_tags,
-            &mut rt::scoped(Global::<v8_context::Context>::with_isolate(
-                (*this).isolate as *mut v8_isolate::Isolate,
-                context,
-            ))
-            .0,
+            &mut rt::scoped(Global::with_isolate((*this).isolate as *mut v8_isolate::Isolate, context)).0,
             &raw mut tag,
         );
-        PersistentBase::<v8_context::Context>::set_weak(
+        PersistentBase::set_weak(
             &raw mut (*VectorContextPair::back_mut((*this).native_context_tags)).first
                 as *mut PersistentBase<v8_context::Context>,
         );
-    }
-}
-
-impl EmbedderGraphImpl {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(EMBEDDER_GRAPH_IMPL_VTABLE);
-        vector::<EmbedderGraphImplEdge, allocator<EmbedderGraphImplEdge>>::destroy(&raw mut (*this).edges);
-        VectorEmbedderGraphNode::destroy_embedder_graph_node(&raw mut (*this).nodes);
-        EmbedderGraph::destroy(this as *mut EmbedderGraph);
     }
 }
 
@@ -310,7 +383,7 @@ unsafe extern "C" fn v8_node_impl_vtable_get_address(p0: *mut V8NodeImpl) -> *co
 
 pub static V8_NODE_IMPL_VTABLE: rt::Const<(rt::VTable<V8NodeImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: V8NodeImplVtable {
         destroy: v8_node_impl_vtable_destroy,
         delete: v8_node_impl_vtable_delete,
@@ -394,7 +467,7 @@ unsafe extern "C" fn embedder_graph_impl_vtable_delete(p0: *mut EmbedderGraphImp
 pub static EMBEDDER_GRAPH_IMPL_VTABLE: rt::Const<(rt::VTable<EmbedderGraphImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmbedderGraphImplVtable {
             v8_node: embedder_graph_impl_vtable_v8_node,
             v8_node_2: embedder_graph_impl_vtable_v8_node_2,
@@ -494,7 +567,7 @@ impl NativeObjectsExplorer {
             if !((**(original_node as *const *const EmbedderGraphNodeVtable)).get_native_object)(original_node)
                 .is_null()
             {
-                let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object);
+                let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(object);
                 HeapObjectsMap::add_merged_native_entry(
                     (*this).heap_object_map,
                     ((**(original_node as *const *const EmbedderGraphNodeVtable)).get_native_object)(original_node),
@@ -541,11 +614,11 @@ impl NativeObjectsExplorer {
         // Node is V8NodeImpl.
         let object = V8NodeImpl::get_object(node as *mut V8NodeImpl);
         if is_smi_object(object) {
-            return std::ptr::null_mut::<HeapEntry>();
+            return ptr::null_mut();
         }
         let entry = HeapSnapshotGenerator::find_entry(
             (*this).generator,
-            cast::<TaggedObject, TaggedObject, Object, Object>(object).base.ptr() as *mut rt::c_void,
+            cast::<Object, Object, _, TaggedObject>(object).base.ptr() as *mut rt::c_void,
         );
         entry
     }
@@ -568,7 +641,7 @@ impl NativeObjectsExplorer {
                 },
             );
         }
-        if V8_FLAGS.heap_profiler_use_embedder_graph.to_bool()
+        if V8_FLAGS.heap_profiler_use_embedder_graph.to_value()
             && HeapProfiler::has_build_embedder_graph_callback(HeapSnapshot::profiler((*this).snapshot))
         {
             rt::scoped!(EmbedderGraphImpl, graph = EmbedderGraphImpl::new());
@@ -608,10 +681,7 @@ impl NativeObjectsExplorer {
             }
             // Fill edges of the graph.
             let range_2 = EmbedderGraphImpl::edges(&raw mut graph);
-            for edge in rt::each(
-                vector::<EmbedderGraphImplEdge, allocator<EmbedderGraphImplEdge>>::begin(range_2).__i,
-                vector::<EmbedderGraphImplEdge, allocator<EmbedderGraphImplEdge>>::end(range_2).__i,
-            ) {
+            for edge in rt::each(vector::begin(range_2).__i, vector::end(range_2).__i) {
                 // |from| and |to| can be nullptr if the corresponding node is a V8 node
                 // pointing to a Smi.
                 let from = Self::entry_for_embedder_graph_node(this, (*edge).from);
@@ -629,7 +699,7 @@ impl NativeObjectsExplorer {
                         HeapEntry::set_named_auto_index_reference(
                             from,
                             HeapGraphEdgeType::Weak,
-                            std::ptr::null::<i8>(),
+                            ptr::null(),
                             to,
                             (*this).names,
                             (*this).generator,
@@ -666,7 +736,7 @@ impl NativeObjectsExplorer {
             }
             HeapSnapshot::set_extra_native_bytes((*this).snapshot, EmbedderGraphImpl::native_size(&raw const graph));
         }
-        (*this).generator = std::ptr::null_mut::<HeapSnapshotGenerator>();
+        (*this).generator = ptr::null_mut();
         true
     }
 }

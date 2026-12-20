@@ -73,28 +73,28 @@ impl rt::Destroy for vector<DefineNamedOwnICInterceptorConfig, allocator<DefineN
     unsafe fn destroy(
         this: *mut vector<DefineNamedOwnICInterceptorConfig, allocator<DefineNamedOwnICInterceptorConfig>>,
     ) {
-        vector::<DefineNamedOwnICInterceptorConfig, allocator<DefineNamedOwnICInterceptorConfig>>::destroy_2(this)
+        vector::destroy_2(this)
     }
 }
 
 impl rt::Destroy for vector<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut vector<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>) {
-        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::destroy_2(this)
+        vector::destroy_2(this)
     }
 }
 
 impl rt::Destroy for vector<PersistentScriptData, allocator<PersistentScriptData>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut vector<PersistentScriptData, allocator<PersistentScriptData>>) {
-        vector::<PersistentScriptData, allocator<PersistentScriptData>>::destroy_2(this)
+        vector::destroy_2(this)
     }
 }
 
 impl rt::Destroy for vector<*const RegisterThreadedTest, allocator<*const RegisterThreadedTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut vector<*const RegisterThreadedTest, allocator<*const RegisterThreadedTest>>) {
-        vector::<*const RegisterThreadedTest, allocator<*const RegisterThreadedTest>>::destroy(this)
+        vector::destroy(this)
     }
 }
 
@@ -111,7 +111,7 @@ impl rt::Destroy for VectorApiTestFuzzer {
 impl rt::Destroy for vector<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut vector<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>) {
-        vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::destroy(this)
+        vector::destroy(this)
     }
 }
 
@@ -123,36 +123,28 @@ impl rt::Destroy for VectorArrayBuffer {
 impl rt::Destroy for vector<StackTraceScriptData, allocator<StackTraceScriptData>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut vector<StackTraceScriptData, allocator<StackTraceScriptData>>) {
-        vector::<StackTraceScriptData, allocator<StackTraceScriptData>>::destroy(this)
+        vector::destroy(this)
     }
 }
 
 impl rt::Destroy for vector<ScriptIdAndContext, allocator<ScriptIdAndContext>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<ScriptIdAndContext, allocator<ScriptIdAndContext>>) {
-        vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut vector<ScriptIdAndContext, allocator<ScriptIdAndContext>>) { vector::destroy(this) }
 }
 
 impl rt::Destroy for vector<SymbolVectorElem, allocator<SymbolVectorElem>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<SymbolVectorElem, allocator<SymbolVectorElem>>) {
-        vector::<SymbolVectorElem, allocator<SymbolVectorElem>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut vector<SymbolVectorElem, allocator<SymbolVectorElem>>) { vector::destroy_2(this) }
 }
 
 impl rt::Destroy for vector<*mut JoinableThread, allocator<*mut JoinableThread>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<*mut JoinableThread, allocator<*mut JoinableThread>>) {
-        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut vector<*mut JoinableThread, allocator<*mut JoinableThread>>) { vector::destroy(this) }
 }
 
 impl rt::Destroy for vector<RecorderContextId, allocator<RecorderContextId>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<RecorderContextId, allocator<RecorderContextId>>) {
-        vector::<RecorderContextId, allocator<RecorderContextId>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut vector<RecorderContextId, allocator<RecorderContextId>>) { vector::destroy(this) }
 }
 
 impl vector<SymbolVectorElem, allocator<SymbolVectorElem>> {
@@ -164,39 +156,25 @@ impl vector<SymbolVectorElem, allocator<SymbolVectorElem>> {
     ) -> *mut SymbolVectorElem {
         rt::scoped!(
             __split_buffer<SymbolVectorElem>,
-            v = __split_buffer::<SymbolVectorElem>::new(
+            v = __split_buffer::new(
                 Self::__recommend(this, Self::size(this).wrapping_add(1)),
                 Self::size(this),
-                *__vector_layout::<SymbolVectorElem, allocator<SymbolVectorElem>>::__alloc_mut(
-                    &raw mut (*this).__layout
-                )
+                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end =
-            __split_buffer_size_layout::<__split_buffer<SymbolVectorElem>, SymbolVectorElem>::end(&raw mut v.base);
-        allocator_traits::<allocator<SymbolVectorElem>>::construct_ptr_ref::<
-            allocator<SymbolVectorElem>,
+        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
+        allocator_traits::<allocator<SymbolVectorElem>>::construct_with_2_args::<
             SymbolVectorElem,
             bool,
             *const string,
+            allocator<SymbolVectorElem>,
             bool,
             *const string,
-        >(
-            *__vector_layout::<SymbolVectorElem, allocator<SymbolVectorElem>>::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            *__args,
-            __args_2,
-        );
+        >(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, *__args, __args_2);
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<SymbolVectorElem>, SymbolVectorElem>::__set_sentinel(
-            &raw mut v.base,
-            end,
-        );
-        __vector_layout::<SymbolVectorElem, allocator<SymbolVectorElem>>::__relocate_split_buffer(
-            &raw mut (*this).__layout,
-            &raw mut v,
-        );
+        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
+        __vector_layout::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
         end
     }
 }

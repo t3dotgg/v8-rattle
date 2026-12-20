@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/array-list-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrArrayListTestArrayListTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
@@ -40,9 +41,10 @@ pub struct ArrayListTestArrayListTest {
 impl ArrayListTestArrayListTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let mut array = DirectHandle::<ArrayList>::from_handle(FactoryBase::<Factory>::empty_array_list::<Isolate>(
-            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
-        ));
+        let mut array = DirectHandle::from_handle(FactoryBase::empty_array_list::<Isolate>(Isolate::factory(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        )
+            as *mut FactoryBase<Factory>));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -73,7 +75,7 @@ impl ArrayListTestArrayListTest {
         array = ArrayList::add_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             array,
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_int(100),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             )),
@@ -108,7 +110,7 @@ impl ArrayListTestArrayListTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
@@ -139,11 +141,11 @@ impl ArrayListTestArrayListTest {
         array = ArrayList::add_object_object(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             array,
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_int(200),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             )),
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_int(300),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             )),
@@ -178,7 +180,7 @@ impl ArrayListTestArrayListTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
@@ -208,7 +210,7 @@ impl ArrayListTestArrayListTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"200".as_ptr(),
                 c"Smi::ToInt(array->get(1))".as_ptr(),
@@ -238,7 +240,7 @@ impl ArrayListTestArrayListTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"300".as_ptr(),
                 c"Smi::ToInt(array->get(2))".as_ptr(),
@@ -273,7 +275,7 @@ impl ArrayListTestArrayListTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"400".as_ptr(),
                 c"Smi::ToInt(array->get(2))".as_ptr(),
@@ -343,7 +345,7 @@ impl ArrayListTestArrayListTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
@@ -373,7 +375,7 @@ impl ArrayListTestArrayListTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"200".as_ptr(),
                 c"Smi::ToInt(array->get(1))".as_ptr(),
@@ -409,12 +411,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ArrayList".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/array-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -432,11 +434,8 @@ pub unsafe fn start_test_info() {
                 17,
             ),
             UniquePtrArrayListTestArrayListTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ArrayListTestArrayListTest>,
-                    UniquePtrArrayListTestArrayListTest,
-                >(
-                    TestFactoryImpl::<ArrayListTestArrayListTest>::new_array_list_test_array_list_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrArrayListTestArrayListTest>(
+                    TestFactoryImpl::<ArrayListTestArrayListTest>::new_array_list_test_array_list_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -471,7 +470,7 @@ pub struct ArrayListTestArrayListTestVtable {
 pub static ARRAY_LIST_TEST_ARRAY_LIST_TEST_VTABLE: rt::Const<(rt::VTable<ArrayListTestArrayListTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArrayListTestArrayListTestVtable {
             destroy: ArrayListTestArrayListTest::destroy,
             delete: |p0| unsafe {

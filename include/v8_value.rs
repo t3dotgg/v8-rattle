@@ -46,7 +46,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn quick_is_undefined(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         Internals::is_identical(obj, crate::static_roots::UndefinedValue)
     }
 
@@ -59,7 +59,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn quick_is_null(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         Internals::is_identical(obj, crate::static_roots::NullValue)
     }
 
@@ -86,7 +86,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn quick_is_true(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         Internals::is_identical(obj, crate::static_roots::TrueValue)
     }
 
@@ -100,7 +100,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn quick_is_false(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         Internals::is_identical(obj, crate::static_roots::FalseValue)
     }
 
@@ -113,7 +113,7 @@ impl Value {
 
     #[inline(always)]
     pub unsafe fn quick_is_string(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         if !Internals::has_heap_object_tag(obj) {
             return false;
         }
@@ -133,9 +133,9 @@ impl TypecheckWitness {
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn matches(this: *const Self, candidate: Local<Value>) -> bool {
-        let obj = ValueHelper::value_as_address::<Value>(Local::<Value>::deref(&raw const candidate));
+        let obj = ValueHelper::value_as_address(Local::deref(&raw const candidate));
         let obj_map = Internals::load_map(obj);
-        let cached = ValueHelper::value_as_address::<Data>(Local::<Data>::deref(&raw const (*this).cached_map));
+        let cached = ValueHelper::value_as_address(Local::deref(&raw const (*this).cached_map));
         obj_map == cached
     }
 }

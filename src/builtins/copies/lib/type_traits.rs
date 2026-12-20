@@ -9,16 +9,11 @@
 //
 // From third_party/libc++/src/include/__type_traits/invoke.h
 
-use crate::lib::type_traits::{InvokeVoidReturnWrapperVoid, __invoke_2, __invoke_ptr, __invoke_void_return_wrapper};
+use crate::lib::type_traits::{InvokeVoidReturnWrapperVoid, __invoke_ptr, __invoke_void_return_wrapper};
 use crate::src::builtins::builtins_array_gen::ArrayBuiltinsAssembler;
-use crate::src::builtins::builtins_regexp_gen::RegExpBuiltinsAssemblerAllocateRegExpResultClosure;
 use crate::src::codegen::tnode::{TNode, UintPtrT};
-use crate::src::compiler::code_assembler::CodeAssemblerCheckedNode;
-use crate::src::interpreter::interpreter_generator::GetNamedPropertyAssemblerGenerateImplClosure;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
-use crate::src::objects::smi::Smi;
-use crate::src::objects::union::{JSAny, Number};
+use crate::src::objects::union::JSAny;
 
 #[inline]
 pub unsafe fn __invoke(
@@ -34,35 +29,9 @@ pub unsafe fn __invoke(
     )
 }
 
-impl __invoke_void_return_wrapper<TNode<Name>> {
-    #[inline]
-    pub unsafe fn __call_name(__args: *mut GetNamedPropertyAssemblerGenerateImplClosure) -> TNode<Name> {
-        <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut __invoke_2::<
-            GetNamedPropertyAssemblerGenerateImplClosure,
-            CodeAssemblerCheckedNode<Object, true>,
-            0,
-            (),
-            (),
-        >(__args))
-    }
-}
-
-impl __invoke_void_return_wrapper<TNode<Smi>> {
-    #[inline]
-    pub unsafe fn __call_smi(__args: *mut RegExpBuiltinsAssemblerAllocateRegExpResultClosure) -> TNode<Smi> {
-        <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut __invoke_2::<
-            RegExpBuiltinsAssemblerAllocateRegExpResultClosure,
-            CodeAssemblerCheckedNode<Number, true>,
-            0,
-            (),
-            (),
-        >(__args))
-    }
-}
-
 impl __invoke_void_return_wrapper<TNode<JSAny>> {
     #[inline]
-    pub unsafe fn __call_array_builtins_assembler(
+    pub unsafe fn __call_uint_ptr_t(
         __args: *mut rt::MemberFn,
         __args_2: *mut ArrayBuiltinsAssembler,
         __args_3: TNode<Object>,
@@ -75,18 +44,8 @@ impl __invoke_void_return_wrapper<TNode<JSAny>> {
 impl InvokeVoidReturnWrapperVoid {
     #[inline]
     pub unsafe fn __call_array_builtins_assembler(__args: *mut rt::MemberFn, __args_2: *mut ArrayBuiltinsAssembler) {
-        __invoke_ptr::<ArrayBuiltinsAssembler>(__args, __args_2);
+        __invoke_ptr(__args, __args_2);
     }
-}
-
-#[inline]
-pub unsafe fn __invoke_r_name(__args: *mut GetNamedPropertyAssemblerGenerateImplClosure) -> TNode<Name> {
-    __invoke_void_return_wrapper::<TNode<Name>>::__call_name(__args)
-}
-
-#[inline]
-pub unsafe fn __invoke_r_smi(__args: *mut RegExpBuiltinsAssemblerAllocateRegExpResultClosure) -> TNode<Smi> {
-    __invoke_void_return_wrapper::<TNode<Smi>>::__call_smi(__args)
 }
 
 #[inline]
@@ -96,7 +55,7 @@ pub unsafe fn __invoke_r_js_any(
     __args_3: TNode<Object>,
     __args_4: TNode<UintPtrT>,
 ) -> TNode<JSAny> {
-    __invoke_void_return_wrapper::<TNode<JSAny>>::__call_array_builtins_assembler(__args, __args_2, __args_3, __args_4)
+    __invoke_void_return_wrapper::<TNode<JSAny>>::__call_uint_ptr_t(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]

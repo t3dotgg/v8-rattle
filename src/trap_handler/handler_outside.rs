@@ -4,6 +4,8 @@
 //
 // From src/trap-handler/handler-outside.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::abort;
 use crate::lib::atomic::{
     AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl,
@@ -59,7 +61,7 @@ pub unsafe fn create_handler_data(
     let alloc_size = handler_data_size(num_trapping_instructions);
     let data = rt::malloc(alloc_size) as *mut CodeProtectionInfo;
     if data.is_null() {
-        return std::ptr::null_mut::<CodeProtectionInfo>();
+        return ptr::null_mut();
     }
     (*data).base = base;
     (*data).size = size;
@@ -155,7 +157,7 @@ pub unsafe fn release_handler_data(index: i32) {
         let _active_guard = rt::scoped(TrapHandlerGuard::new());
         rt::object!(lock = MetadataLock::construct());
         data = (*(*G_CODE_OBJECTS.p()).offset(index as isize)).code_info;
-        (*(*G_CODE_OBJECTS.p()).offset(index as isize)).code_info = std::ptr::null_mut::<CodeProtectionInfo>();
+        (*(*G_CODE_OBJECTS.p()).offset(index as isize)).code_info = ptr::null_mut();
         (*(*G_CODE_OBJECTS.p()).offset(index as isize)).next_free = *G_NEXT_CODE_OBJECT.p();
         *G_NEXT_CODE_OBJECT.p() = index as usize;
     }
@@ -189,7 +191,7 @@ pub unsafe fn unregister_v8_sandbox(base: usize, size: usize) {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     rt::object!(lock = SandboxRecordsLock::construct());
     let mut current = *G_SANDBOX_RECORDS_HEAD.p();
-    let mut previous: *mut SandboxRecord = std::ptr::null_mut::<SandboxRecord>();
+    let mut previous: *mut SandboxRecord = ptr::null_mut();
     while !current.is_null() {
         if (*current).base == base {
             break;
@@ -339,7 +341,7 @@ pub unsafe fn unregister_covered_memory(base: usize, reserved_size: usize) {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     rt::object!(lock = CoveredMemoryRecordsLock::construct());
     let mut current = *G_COVERED_MEMORY_RECORDS_HEAD.p();
-    let mut previous: *mut CoveredMemoryRecord = std::ptr::null_mut::<CoveredMemoryRecord>();
+    let mut previous: *mut CoveredMemoryRecord = ptr::null_mut();
     while !current.is_null() && (*current).base != base {
         previous = current;
         current = (*current).next;
@@ -392,7 +394,7 @@ impl UnregisterCoveredMemoryClosure_2 {
 }
 
 pub unsafe fn get_recovered_trap_count() -> usize {
-    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
         &raw const (*G_RECOVERED_TRAP_COUNT.p()).base.base,
         MEMORY_ORDER_RELAXED,
     )
@@ -404,11 +406,11 @@ pub static G_CAN_ENABLE_TRAP_HANDLER: rt::Global<AtomicBool> = rt::Global::new(A
     base: __atomic_base::<bool, __cxx_atomic_base_impl<bool>> {
         __a: __cxx_atomic_impl::<bool, __cxx_atomic_base_impl<bool>> {
             base: __cxx_atomic_base_impl::<bool> { __a_value: true },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
 pub unsafe fn enable_trap_handler(use_v8_handler: bool) -> bool {
@@ -416,7 +418,7 @@ pub unsafe fn enable_trap_handler(use_v8_handler: bool) -> bool {
     // {is_trap_handler_enabled}. Enabling the trap handler late can lead to problems
     // because code or objects might have been generated under the assumption that
     // trap handlers are disabled.
-    let can_enable = __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+    let can_enable = __atomic_base::exchange(
         G_CAN_ENABLE_TRAP_HANDLER.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
         false,
         MEMORY_ORDER_RELAXED,
@@ -459,9 +461,5 @@ impl EnableTrapHandlerClosure {
 }
 
 pub unsafe fn set_landing_pad(landing_pad: usize) {
-    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-        &raw mut (*G_LANDING_PAD.p()).base.base,
-        landing_pad,
-        MEMORY_ORDER_SEQ_CST,
-    );
+    __atomic_base::store(&raw mut (*G_LANDING_PAD.p()).base.base, landing_pad, MEMORY_ORDER_SEQ_CST);
 }

@@ -10,7 +10,6 @@
 
 use crate::lib::compare::{Closure, partial_ordering, strong_ordering, weak_ordering};
 use crate::lib::tuple::TupleLoadOpKindRegisterRepresentation;
-use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::LoadOpKind;
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, cmp, cmp_memory_representation,
@@ -120,17 +119,6 @@ impl Closure {
         __u: MemoryRepresentation,
     ) -> strong_ordering {
         cmp_memory_representation(__t, __u)
-    }
-
-    #[inline]
-    pub unsafe fn call_op_index(this: *const Self, __t: OpIndex, __u: OpIndex) -> weak_ordering {
-        if __t.lt(__u) {
-            return weak_ordering::LESS;
-        }
-        if __u.lt(__t) {
-            return weak_ordering::GREATER;
-        }
-        weak_ordering::EQUIVALENT
     }
 
     #[inline]

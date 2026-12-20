@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/gc-invoker-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::StackSupport;
 use crate::include::cppgc::platform::Platform;
@@ -37,7 +38,7 @@ use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
     Action, OnceAction, ReturnAction, return_,
 };
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{__STATIC, a};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{N__STATIC, a};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
     FunctionMocker, MockSpec, TypedExpectation, TypedExpectation_12, UntypedFunctionMockerBase,
 };
@@ -125,7 +126,7 @@ impl MockGarbageCollector {
             this as *const rt::c_void,
             c"CollectGarbage".as_ptr(),
         );
-        FunctionMocker::invoke::<GCConfig, TupleGCConfig>(&raw mut (*this).gmock01_collect_garbage_22, gmock_a0);
+        FunctionMocker::invoke::<_, TupleGCConfig>(&raw mut (*this).gmock01_collect_garbage_22, gmock_a0);
     }
 
     #[inline]
@@ -166,7 +167,7 @@ impl MockGarbageCollector {
             this as *const rt::c_void,
             c"StartIncrementalGarbageCollection".as_ptr(),
         );
-        FunctionMocker::invoke::<GCConfig, TupleGCConfig>(
+        FunctionMocker::invoke::<_, TupleGCConfig>(
             &raw mut (*this).gmock01_start_incremental_garbage_collection_23,
             gmock_a0,
         );
@@ -196,10 +197,7 @@ impl MockGarbageCollector {
             this as *const rt::c_void,
             c"RetryAllocate".as_ptr(),
         );
-        FunctionMocker::invoke_3::<FunctionRef<unsafe fn(usize) -> bool>, bool, TupleFnFunctionRef>(
-            &raw mut (*this).gmock01_retry_allocate_24,
-            gmock_a0,
-        )
+        FunctionMocker::invoke_3::<_, bool, TupleFnFunctionRef>(&raw mut (*this).gmock01_retry_allocate_24, gmock_a0)
     }
 
     #[inline]
@@ -249,7 +247,7 @@ impl MockGarbageCollector {
             this as *const rt::c_void,
             c"set_override_stack_state".as_ptr(),
         );
-        FunctionMocker::invoke::<EmbedderStackState, TupleEmbedderStackState>(
+        FunctionMocker::invoke::<_, TupleEmbedderStackState>(
             &raw mut (*this).gmock01_set_override_stack_state_28,
             gmock_a0,
         );
@@ -297,7 +295,7 @@ impl rt::Destroy for MockGarbageCollector {
 pub static MOCK_GARBAGE_COLLECTOR_VTABLE: rt::Const<(rt::VTable<MockGarbageCollectorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockGarbageCollectorVtable {
             collect_garbage: MockGarbageCollector::collect_garbage,
             start_incremental_garbage_collection: MockGarbageCollector::start_incremental_garbage_collection,
@@ -381,9 +379,9 @@ impl MockTaskRunner {
             this as *const rt::c_void,
             c"PostTaskImpl".as_ptr(),
         );
-        FunctionMocker::invoke_unique_ptr::<Task>(
+        FunctionMocker::invoke_unique_ptr(
             &raw mut (*this).gmock02_post_task_impl_39,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut gmock_a0),
+            unique_ptr::new_move(&raw mut gmock_a0),
             gmock_a1,
         );
     }
@@ -400,9 +398,9 @@ impl MockTaskRunner {
             this as *const rt::c_void,
             c"PostNonNestableTaskImpl".as_ptr(),
         );
-        FunctionMocker::invoke_unique_ptr::<Task>(
+        FunctionMocker::invoke_unique_ptr(
             &raw mut (*this).gmock02_post_non_nestable_task_impl_42,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut gmock_a0),
+            unique_ptr::new_move(&raw mut gmock_a0),
             gmock_a1,
         );
     }
@@ -441,7 +439,7 @@ impl MockTaskRunner {
         );
         FunctionMocker::invoke_fn_source_location(
             &raw mut (*this).gmock03_post_delayed_task_impl_45,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut gmock_a0),
+            unique_ptr::new_move(&raw mut gmock_a0),
             gmock_a1,
             gmock_a2,
         );
@@ -462,7 +460,7 @@ impl MockTaskRunner {
         );
         FunctionMocker::invoke_fn_source_location(
             &raw mut (*this).gmock03_post_non_nestable_delayed_task_impl_48,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut gmock_a0),
+            unique_ptr::new_move(&raw mut gmock_a0),
             gmock_a1,
             gmock_a2,
         );
@@ -480,9 +478,9 @@ impl MockTaskRunner {
             this as *const rt::c_void,
             c"PostIdleTaskImpl".as_ptr(),
         );
-        FunctionMocker::invoke_unique_ptr::<IdleTask>(
+        FunctionMocker::invoke_unique_ptr(
             &raw mut (*this).gmock02_post_idle_task_impl_51,
-            unique_ptr::<IdleTask, default_delete<IdleTask>>::new_move(&raw mut gmock_a0),
+            unique_ptr::new_move(&raw mut gmock_a0),
             gmock_a1,
         );
     }
@@ -514,7 +512,7 @@ pub struct MockTaskRunnerVtable {
 
 pub static MOCK_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<MockTaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockTaskRunnerVtable {
         idle_tasks_enabled: MockTaskRunner::idle_tasks_enabled,
         non_nestable_tasks_enabled: MockTaskRunner::non_nestable_tasks_enabled,
@@ -550,10 +548,8 @@ impl MockPlatform {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(MOCK_PLATFORM_VTABLE);
-        unique_ptr::<TracingController, default_delete<TracingController>>::destroy::<(), (), ()>(
-            &raw mut (*this).tracing_controller,
-        );
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).runner);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).tracing_controller);
+        shared_ptr::destroy(&raw mut (*this).runner);
         Platform::destroy(this as *mut Platform);
     }
 
@@ -563,24 +559,21 @@ impl MockPlatform {
         let mut this = Self {
             base: Platform::new(),
             runner: <shared_ptr<TaskRunner>>::new_move(&raw mut runner),
-            tracing_controller: make_unique::<
-                TracingController,
-                unique_ptr<TracingController, default_delete<TracingController>>,
-            >(TracingController::new()),
+            tracing_controller: make_unique(TracingController::new()),
         };
         this.base.vptr = rt::table!(MOCK_PLATFORM_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
+    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { ptr::null_mut() }
 
     #[inline]
     pub unsafe fn monotonically_increasing_time(this: *mut Self) -> f64 { 0.0 }
 
     #[inline]
     pub unsafe fn get_foreground_task_runner(this: *mut Self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::new_copy((*this).runner)
+        shared_ptr::new_copy((*this).runner)
     }
 
     #[inline]
@@ -607,7 +600,7 @@ impl rt::Destroy for MockPlatform {
 
 pub static MOCK_PLATFORM_VTABLE: rt::Const<(rt::VTable<MockPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockPlatformVtable {
         destroy: MockPlatform::destroy,
         delete: |p0| unsafe {
@@ -637,7 +630,7 @@ impl GCInvokerTestPrecideGCIsInvokedSynchronouslyTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(
             MockPlatform,
-            platform = MockPlatform::new(<shared_ptr<TaskRunner>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()))
+            platform = MockPlatform::new(<shared_ptr<TaskRunner>>::from_mutrtcvoid(ptr::null_mut()))
         );
         rt::object!(gc = MockGarbageCollector::construct());
         rt::object!(
@@ -651,14 +644,11 @@ impl GCInvokerTestPrecideGCIsInvokedSynchronouslyTest {
             rt::temp!(t, PolymorphicMatcher<FieldMatcher>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
-            MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                TupleGCConfig,
-                function<*const __policy_storage, *mut GCConfig>,
-            >(
+            MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
                 MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
                     {
                         MockGarbageCollector::gmock_collect_garbage(t_3.p(), gc, {
-                            PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
+                            PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(t_2.p(), {
                                 field(
                                     t.p(),
                                     offset_of!(GCConfig, stack_state) as isize,
@@ -671,7 +661,7 @@ impl GCInvokerTestPrecideGCIsInvokedSynchronouslyTest {
                         t_3.live()
                     },
                     WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                 ),
                 c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(),
                 89,
@@ -687,7 +677,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrecideGCIsInvokedSynchronously".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 83)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 83), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 83), UniquePtrGCInvokerTestPrecideGCIsInvokedSynchronouslyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCInvokerTestPrecideGCIsInvokedSynchronouslyTest>, UniquePtrGCInvokerTestPrecideGCIsInvokedSynchronouslyTest>(TestFactoryImpl::<GCInvokerTestPrecideGCIsInvokedSynchronouslyTest>::new_gc_invoker_test_precide_gcis_invoked_synchronously_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrecideGCIsInvokedSynchronously".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 83)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 83), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 83), UniquePtrGCInvokerTestPrecideGCIsInvokedSynchronouslyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCInvokerTestPrecideGCIsInvokedSynchronouslyTest>(TestFactoryImpl::<GCInvokerTestPrecideGCIsInvokedSynchronouslyTest>::new_gc_invoker_test_precide_gcis_invoked_synchronously_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -717,7 +707,7 @@ pub static GC_INVOKER_TEST_PRECIDE_GCIS_INVOKED_SYNCHRONOUSLY_TEST_VTABLE: rt::C
     rt::VTable<GCInvokerTestPrecideGCIsInvokedSynchronouslyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInvokerTestPrecideGCIsInvokedSynchronouslyTestVtable {
         destroy: GCInvokerTestPrecideGCIsInvokedSynchronouslyTest::destroy,
         delete: |p0| unsafe {
@@ -741,7 +731,7 @@ impl GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(
             MockPlatform,
-            platform = MockPlatform::new(<shared_ptr<TaskRunner>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()))
+            platform = MockPlatform::new(<shared_ptr<TaskRunner>>::from_mutrtcvoid(ptr::null_mut()))
         );
         rt::object!(gc = MockGarbageCollector::construct());
         rt::object!(
@@ -755,14 +745,11 @@ impl GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest {
             rt::temp!(t, PolymorphicMatcher<FieldMatcher>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
-            MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                TupleGCConfig,
-                function<*const __policy_storage, *mut GCConfig>,
-            >(
+            MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
                 MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
                     {
                         MockGarbageCollector::gmock_collect_garbage(t_3.p(), gc, {
-                            PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
+                            PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(t_2.p(), {
                                 field(
                                     t.p(),
                                     offset_of!(GCConfig, stack_state) as isize,
@@ -775,7 +762,7 @@ impl GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest {
                         t_3.live()
                     },
                     WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                 ),
                 c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(),
                 100,
@@ -794,7 +781,7 @@ pub static GC_INVOKER_TEST_CONSERVATIVE_GCIS_INVOKED_SYNCHRONOUSLY_WHEN_SUPPORTE
 
 pub unsafe fn start_gc_invoker_test_conservative_gcis_invoked_synchronously_when_supported_test_test_info() {
     *GC_INVOKER_TEST_CONSERVATIVE_GCIS_INVOKED_SYNCHRONOUSLY_WHEN_SUPPORTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCIsInvokedSynchronouslyWhenSupported".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 93), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 93), UniquePtrGCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest>, UniquePtrGCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest>(TestFactoryImpl::<GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest>::new_gc_invoker_test_conservative_gcis_invoked_synchronously_when_supported_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCIsInvokedSynchronouslyWhenSupported".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 93), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 93), UniquePtrGCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest>(TestFactoryImpl::<GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest>::new_gc_invoker_test_conservative_gcis_invoked_synchronously_when_supported_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -827,7 +814,7 @@ pub static GC_INVOKER_TEST_CONSERVATIVE_GCIS_INVOKED_SYNCHRONOUSLY_WHEN_SUPPORTE
     rt::VTable<GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTestVtable {
         destroy: GCInvokerTestConservativeGCIsInvokedSynchronouslyWhenSupportedTest::destroy,
         delete: |p0| unsafe {
@@ -852,8 +839,8 @@ impl GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest {
         let p = rt::operator_new(size_of::<MockTaskRunner>()) as *mut MockTaskRunner;
         *p = rt::zeroed!(MockTaskRunner);
         MockTaskRunner::construct(p);
-        rt::scoped!(shared_ptr<TaskRunner>, runner = <shared_ptr<TaskRunner>>::with_p_2::<MockTaskRunner>(p));
-        rt::scoped!(MockPlatform, platform = MockPlatform::new(<shared_ptr<TaskRunner>>::new_copy(runner)));
+        rt::scoped!(shared_ptr<TaskRunner>, runner = <shared_ptr<TaskRunner>>::with_ptr_2(p));
+        rt::scoped!(MockPlatform, platform = MockPlatform::new(shared_ptr::new_copy(runner)));
         rt::object!(gc = MockGarbageCollector::construct());
         rt::object!(
             invoker = GCInvoker::construct(
@@ -866,11 +853,11 @@ impl GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest {
             let mut t = rt::room!(ReturnAction<i32>);
             rt::temp!(t_2, OnceAction<function_2<usize>>);
             TypedExpectation::<tuple_0, tuple_0, function_2<usize>>::will_once(
-                MockSpec::<tuple_0>::internal_expected_at::<tuple_0, function_2<usize>>(
+                MockSpec::internal_expected_at::<tuple_0, function_2<usize>>(
                     &mut MockGarbageCollector::gmock_epoch_with_without_matchers(
                         gc,
                         WithoutMatchers::get(),
-                        std::ptr::null::<Function>(),
+                        ptr::null(),
                     ),
                     c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(),
                     111,
@@ -878,7 +865,7 @@ impl GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest {
                     c"epoch".as_ptr(),
                 ),
                 {
-                    ReturnAction::<i32>::to_fn_once_action_usize(t_2.p(), {
+                    ReturnAction::<i32>::to_once_action_usize(t_2.p(), {
                         t = return_::<i32>(0);
                         &raw mut t
                     });
@@ -894,23 +881,16 @@ impl GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest {
                 t_3.p(),
                 runner.get() as *mut MockTaskRunner,
                 {
-                    <Matcher<unique_ptr<Task, default_delete<Task>>>>::construct_from_m(t.p(), __STATIC.p());
+                    <Matcher<unique_ptr<Task, default_delete<Task>>>>::construct_from_value_void(t.p(), N__STATIC.p());
                     t.live()
                 },
                 {
-                    Matcher::<*const SourceLocation, SourceLocation>::construct_from_m(t_2.p(), __STATIC.p());
+                    Matcher::<*const SourceLocation, SourceLocation>::construct_from_value_void(t_2.p(), N__STATIC.p());
                     t_2.live()
                 },
             );
-            MockSpec::<TupleTaskMatcherSourceLocation>::internal_expected_at::<
-                TupleUniquePtr<unique_ptr<Task, default_delete<Task>>>,
-                function_30,
-            >(
-                MockSpec::<TupleTaskMatcherSourceLocation>::call(
-                    t_3.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<TupleUniquePtr<unique_ptr<Task, default_delete<Task>>>, function_30>(
+                MockSpec::<TupleTaskMatcherSourceLocation>::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(),
                 113,
                 c"*static_cast<MockTaskRunner*>(runner.get())".as_ptr(),
@@ -927,7 +907,7 @@ pub static GC_INVOKER_TEST_CONSERVATIVE_GCIS_SCHEDULED_AS_PRECISE_GC_VIA_PLATFOR
 
 pub unsafe fn start_gc_invoker_test_conservative_gcis_scheduled_as_precise_gc_via_platform_test_test_info() {
     *GC_INVOKER_TEST_CONSERVATIVE_GCIS_SCHEDULED_AS_PRECISE_GC_VIA_PLATFORM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCIsScheduledAsPreciseGCViaPlatform".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 104), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 104), UniquePtrGCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest>, UniquePtrGCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest>(TestFactoryImpl::<GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest>::new_gc_invoker_test_conservative_gcis_scheduled_as_precise_gc_via_platform_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCIsScheduledAsPreciseGCViaPlatform".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 104), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 104), UniquePtrGCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest>(TestFactoryImpl::<GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest>::new_gc_invoker_test_conservative_gcis_scheduled_as_precise_gc_via_platform_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -960,7 +940,7 @@ pub static GC_INVOKER_TEST_CONSERVATIVE_GCIS_SCHEDULED_AS_PRECISE_GC_VIA_PLATFOR
     rt::VTable<GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTestVtable {
         destroy: GCInvokerTestConservativeGCIsScheduledAsPreciseGCViaPlatformTest::destroy,
         delete: |p0| unsafe {
@@ -984,9 +964,7 @@ impl GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
             platform = TestPlatform::construct(
-                unique_ptr::<TracingController, default_delete<TracingController>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                )
+                unique_ptr::<TracingController, default_delete<TracingController>>::from_mutrtcvoid(ptr::null_mut())
             )
         );
         rt::object!(gc = MockGarbageCollector::construct());
@@ -1000,12 +978,12 @@ impl GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest {
         {
             let mut t = rt::room!(ReturnAction<i32>);
             rt::temp!(t_2, Action<function_2<usize>>);
-            TypedExpectation::<tuple_0, tuple_0, function_2<usize>>::will_repeatedly(
-                MockSpec::<tuple_0>::internal_expected_at::<tuple_0, function_2<usize>>(
+            TypedExpectation::will_repeatedly(
+                MockSpec::internal_expected_at::<tuple_0, function_2<usize>>(
                     &mut MockGarbageCollector::gmock_epoch_with_without_matchers(
                         gc,
                         WithoutMatchers::get(),
-                        std::ptr::null::<Function>(),
+                        ptr::null(),
                     ),
                     c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(),
                     122,
@@ -1013,7 +991,7 @@ impl GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest {
                     c"epoch".as_ptr(),
                 ),
                 {
-                    ReturnAction::<i32>::to_fn_action_usize(t_2.p(), {
+                    ReturnAction::<i32>::to_action_usize(t_2.p(), {
                         t = return_::<i32>(0);
                         &raw const t
                     });
@@ -1027,7 +1005,7 @@ impl GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest {
                 t.p(),
                 gc,
                 WithoutMatchers::get(),
-                std::ptr::null_mut::<Function>(),
+                ptr::null_mut(),
             );
             MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
                 TupleGCConfig,
@@ -1051,7 +1029,7 @@ pub static GC_INVOKER_TEST_CONSERVATIVE_GCIS_INVOKED_AS_PRECISE_GC_VIA_PLATFORM_
 
 pub unsafe fn start_gc_invoker_test_conservative_gcis_invoked_as_precise_gc_via_platform_test_test_info() {
     *GC_INVOKER_TEST_CONSERVATIVE_GCIS_INVOKED_AS_PRECISE_GC_VIA_PLATFORM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCIsInvokedAsPreciseGCViaPlatform".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 117), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 117), UniquePtrGCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest>, UniquePtrGCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest>(TestFactoryImpl::<GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest>::new_gc_invoker_test_conservative_gcis_invoked_as_precise_gc_via_platform_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCIsInvokedAsPreciseGCViaPlatform".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 117), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 117), UniquePtrGCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest>(TestFactoryImpl::<GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest>::new_gc_invoker_test_conservative_gcis_invoked_as_precise_gc_via_platform_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1084,7 +1062,7 @@ pub static GC_INVOKER_TEST_CONSERVATIVE_GCIS_INVOKED_AS_PRECISE_GC_VIA_PLATFORM_
     rt::VTable<GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTestVtable {
         destroy: GCInvokerTestConservativeGCIsInvokedAsPreciseGCViaPlatformTest::destroy,
         delete: |p0| unsafe {
@@ -1110,7 +1088,7 @@ impl GCInvokerTestIncrementalGCIsStartedTest {
         // conservative stack scanning should not matter.
         rt::scoped!(
             MockPlatform,
-            platform = MockPlatform::new(<shared_ptr<TaskRunner>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()))
+            platform = MockPlatform::new(<shared_ptr<TaskRunner>>::from_mutrtcvoid(ptr::null_mut()))
         );
         rt::object!(gc = MockGarbageCollector::construct());
         // Conservative stack scanning supported.
@@ -1125,16 +1103,16 @@ impl GCInvokerTestIncrementalGCIsStartedTest {
             rt::temp!(t, PolymorphicMatcher<FieldMatcher>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
-            MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call({
+            MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call({
                 MockGarbageCollector::gmock_start_incremental_garbage_collection(t_3.p(), gc, {
-                    PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
+                    PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(t_2.p(), {
                         field(t.p(), offset_of!(GCConfig, stack_state) as isize, EmbedderStackState::MayContainHeapPointers);
                         t.live()
                     });
                     t_2.live()
                 });
                 t_3.live()
-            }, WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 139, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr());
+            }, WithoutMatchers::get(), ptr::null_mut()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 139, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr());
         }
         GCInvoker::start_incremental_garbage_collection(
             invoker_with_support,
@@ -1152,16 +1130,16 @@ impl GCInvokerTestIncrementalGCIsStartedTest {
             rt::temp!(t, PolymorphicMatcher<FieldMatcher>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
-            TypedExpectation_12::times_i32(MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call({
+            TypedExpectation_12::times_i32(MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call({
                 MockGarbageCollector::gmock_start_incremental_garbage_collection(t_3.p(), gc, {
-                    PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
+                    PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(t_2.p(), {
                         field(t.p(), offset_of!(GCConfig, stack_state) as isize, EmbedderStackState::MayContainHeapPointers);
                         t.live()
                     });
                     t_2.live()
                 });
                 t_3.live()
-            }, WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 147, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr()), 0);
+            }, WithoutMatchers::get(), ptr::null_mut()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 147, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr()), 0);
         }
         GCInvoker::start_incremental_garbage_collection(
             invoker_without_support,
@@ -1174,7 +1152,7 @@ pub static GC_INVOKER_TEST_INCREMENTAL_GCIS_STARTED_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_gc_invoker_test_incremental_gcis_started_test_test_info() {
     *GC_INVOKER_TEST_INCREMENTAL_GCIS_STARTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalGCIsStarted".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 128)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 128), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 128), UniquePtrGCInvokerTestIncrementalGCIsStartedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCInvokerTestIncrementalGCIsStartedTest>, UniquePtrGCInvokerTestIncrementalGCIsStartedTest>(TestFactoryImpl::<GCInvokerTestIncrementalGCIsStartedTest>::new_gc_invoker_test_incremental_gcis_started_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCInvokerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalGCIsStarted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 128)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 128), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 128), UniquePtrGCInvokerTestIncrementalGCIsStartedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCInvokerTestIncrementalGCIsStartedTest>(TestFactoryImpl::<GCInvokerTestIncrementalGCIsStartedTest>::new_gc_invoker_test_incremental_gcis_started_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1204,7 +1182,7 @@ pub static GC_INVOKER_TEST_INCREMENTAL_GCIS_STARTED_TEST_VTABLE: rt::Const<(
     rt::VTable<GCInvokerTestIncrementalGCIsStartedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInvokerTestIncrementalGCIsStartedTestVtable {
         destroy: GCInvokerTestIncrementalGCIsStartedTest::destroy,
         delete: |p0| unsafe {

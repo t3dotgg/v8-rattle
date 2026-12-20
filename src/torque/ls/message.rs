@@ -4,16 +4,20 @@
 //
 // From src/torque/ls/message.h
 
-use crate::include::v8_maybe::Destroy;
+use std::marker::PhantomData;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::map::{JsonObject, ne_tree_const_iterator};
-use crate::lib::memory::allocator;
+use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::string::string;
-use crate::lib::tree::TreeNodeJsonValue;
+use crate::lib::tree::{TreeNodeJsonValue, __tree_node_destructor};
 use crate::lib::vector::JsonArray;
 use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
+#[cfg(feature = "unittests")]
+use crate::lib::map::LazySynthThreeWayComparatorJsonValueString;
 
 /// Base class for Messages and Objects that are backed by either a
 /// JsonValue or a reference to a JsonObject.
@@ -109,7 +113,7 @@ impl BaseJsonAccessor {
         {
             rt::temp!(t, JsonObject);
             rt::temp!(t_2, JsonValue);
-            JsonArray::push_back_move_8(array, {
+            JsonArray::push_back_move_7(array, {
                 JsonValue::from_json_object(t_2.p(), {
                     JsonObject::construct(t.p());
                     t.live()
@@ -117,7 +121,7 @@ impl BaseJsonAccessor {
                 t_2.live()
             });
         }
-        JsonValue::to_object_mut(JsonArray::back_mut(array))
+        JsonValue::to_object_mut(JsonArray::back_mut_json_value(array))
     }
 }
 
@@ -181,7 +185,7 @@ impl Message {
                 t_2.live()
             });
         }
-        Self::set_jsonrpc(this, &rt::scoped(string::with_s(c"2.0".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        Self::set_jsonrpc(this, &rt::scoped(string::with_value(c"2.0".as_ptr(), rt::zeroed!(allocator<i8>))).0);
     }
 
     #[inline]
@@ -204,7 +208,7 @@ impl Message {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(Self::object_mut(this), {
-                    *t_2.p() = string::with_s(c"jsonrpc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"jsonrpc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -312,7 +316,7 @@ pub struct InitializeParamsVtable {
 
 pub static INITIALIZE_PARAMS_VTABLE: rt::Const<(rt::VTable<InitializeParamsVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InitializeParamsVtable {
         object: |p0| unsafe { NestedJsonAccessor::object(p0 as *const NestedJsonAccessor) },
         object_2: |p0| unsafe { NestedJsonAccessor::object_mut(p0 as *mut NestedJsonAccessor) },
@@ -389,7 +393,7 @@ impl FileSystemWatcher {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"globPattern".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"globPattern".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -406,7 +410,7 @@ impl FileSystemWatcher {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -460,7 +464,7 @@ impl DidChangeWatchedFilesRegistrationOptions {
     pub unsafe fn add_watchers(ret: *mut FileSystemWatcher, this: *mut Self) {
         let new_element: *mut JsonObject = BaseJsonAccessor::add_object_element_to_array_property(
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"watchers".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"watchers".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         *ret = FileSystemWatcher::new(new_element);
     }
@@ -470,7 +474,7 @@ impl DidChangeWatchedFilesRegistrationOptions {
     pub unsafe fn watchers_size(this: *mut Self) -> usize {
         JsonArray::size(BaseJsonAccessor::get_array_property(
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"watchers".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"watchers".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         ))
     }
 }
@@ -565,17 +569,17 @@ rt::forward!(ServerCapabilities as New: new(p1: *mut JsonObject) -> Self = Self:
 impl ServerCapabilities {
     #[inline]
     pub unsafe fn text_document_sync(ret: *mut TextDocumentSyncOptions, this: *mut Self) {
-        BaseJsonAccessor::get_object::<TextDocumentSyncOptions>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"textDocumentSync".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"textDocumentSync".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn definition_provider(this: *const Self) -> bool {
-        JsonValue::to_bool(JsonObject::at_i8::<19>(
+        JsonValue::to_bool(JsonObject::at_i8(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"definitionProvider\0"),
         ))
@@ -590,7 +594,7 @@ impl ServerCapabilities {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"definitionProvider".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"definitionProvider".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -601,7 +605,7 @@ impl ServerCapabilities {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn document_symbol_provider(this: *const Self) -> bool {
-        JsonValue::to_bool(JsonObject::at_i8::<23>(
+        JsonValue::to_bool(JsonObject::at_i8(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"documentSymbolProvider\0"),
         ))
@@ -616,7 +620,7 @@ impl ServerCapabilities {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"documentSymbolProvider".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"documentSymbolProvider".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -668,10 +672,10 @@ rt::forward!(InitializeResult as New: new(p1: *mut JsonObject) -> Self = Self::n
 impl InitializeResult {
     #[inline]
     pub unsafe fn capabilities(ret: *mut ServerCapabilities, this: *mut Self) {
-        BaseJsonAccessor::get_object::<ServerCapabilities>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"capabilities".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"capabilities".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -721,7 +725,7 @@ impl Registration {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -732,7 +736,7 @@ impl Registration {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn method(this: *const Self) -> *const string {
-        JsonValue::to_string(JsonObject::at_i8::<7>(
+        JsonValue::to_string(JsonObject::at_i8(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"method\0"),
         ))
@@ -747,7 +751,7 @@ impl Registration {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"method".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"method".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -757,10 +761,10 @@ impl Registration {
 
     #[inline]
     pub unsafe fn register_options(ret: *mut DidChangeWatchedFilesRegistrationOptions, this: *mut Self) {
-        BaseJsonAccessor::get_object::<DidChangeWatchedFilesRegistrationOptions>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"registerOptions".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"registerOptions".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -809,7 +813,7 @@ impl RegistrationParams {
     pub unsafe fn add_registrations(ret: *mut Registration, this: *mut Self) {
         let new_element: *mut JsonObject = BaseJsonAccessor::add_object_element_to_array_property(
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"registrations".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"registrations".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         *ret = Registration::new(new_element);
     }
@@ -822,7 +826,7 @@ impl RegistrationParams {
             Registration::new(JsonValue::to_object_mut(JsonArray::index_mut(
                 BaseJsonAccessor::get_array_property(
                     &raw mut (*this).base.base,
-                    &rt::scoped(string::with_s(c"registrations".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"registrations".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 ),
                 idx,
             )))
@@ -834,7 +838,7 @@ impl RegistrationParams {
     pub unsafe fn registrations_size(this: *mut Self) -> usize {
         JsonArray::size(BaseJsonAccessor::get_array_property(
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"registrations".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"registrations".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         ))
     }
 }
@@ -882,7 +886,7 @@ rt::forward!(JsonPosition as New: new(p1: *mut JsonObject) -> Self = Self::new);
 impl JsonPosition {
     #[inline]
     pub unsafe fn line(this: *const Self) -> i32 {
-        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8_2::<5>(
+        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8_2(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"line\0"),
         )))
@@ -897,7 +901,7 @@ impl JsonPosition {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"line".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"line".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -907,7 +911,7 @@ impl JsonPosition {
 
     #[inline]
     pub unsafe fn character(this: *const Self) -> i32 {
-        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8_2::<10>(
+        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8_2(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"character\0"),
         )))
@@ -922,7 +926,7 @@ impl JsonPosition {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"character".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"character".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -973,19 +977,19 @@ rt::forward!(Range as New: new(p1: *mut JsonObject) -> Self = Self::new);
 impl Range {
     #[inline]
     pub unsafe fn start(ret: *mut JsonPosition, this: *mut Self) {
-        BaseJsonAccessor::get_object::<JsonPosition>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"start".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"start".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
     #[inline]
     pub unsafe fn end(ret: *mut JsonPosition, this: *mut Self) {
-        BaseJsonAccessor::get_object::<JsonPosition>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"end".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"end".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -1038,7 +1042,7 @@ impl Location {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1049,7 +1053,7 @@ impl Location {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn uri(this: *const Self) -> *const string {
-        JsonValue::to_string(JsonObject::at_i8::<4>(
+        JsonValue::to_string(JsonObject::at_i8(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"uri\0"),
         ))
@@ -1057,10 +1061,10 @@ impl Location {
 
     #[inline]
     pub unsafe fn range(ret: *mut Range, this: *mut Self) {
-        BaseJsonAccessor::get_object::<Range>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"range".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"range".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
@@ -1180,8 +1184,12 @@ impl TextDocumentIdentifier {
             JsonValue::from_string(t.p(), str_);
             let a = t.live();
             JsonValue::assign_move(
-                JsonObject::index_json_value_2(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
+                JsonObject::index::<
+                    unique_ptr_2<TreeNodeJsonValue, __tree_node_destructor<allocator<TreeNodeJsonValue>>>,
+                    (),
+                    LazySynthThreeWayComparatorJsonValueString,
+                >(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
+                    *t_2.p() = string::with_value(c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1191,7 +1199,7 @@ impl TextDocumentIdentifier {
 
     #[inline]
     pub unsafe fn uri(this: *const Self) -> *const string {
-        JsonValue::to_string(JsonObject::at_i8_2::<4>(
+        JsonValue::to_string(JsonObject::at_i8_2(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"uri\0"),
         ))
@@ -1241,19 +1249,19 @@ rt::forward!(TextDocumentPositionParams as New: new(p1: *mut JsonObject) -> Self
 impl TextDocumentPositionParams {
     #[inline]
     pub unsafe fn text_document(ret: *mut TextDocumentIdentifier, this: *mut Self) {
-        BaseJsonAccessor::get_object::<TextDocumentIdentifier>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"textDocument".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"textDocument".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
     #[inline]
     pub unsafe fn position(ret: *mut JsonPosition, this: *mut Self) {
-        BaseJsonAccessor::get_object::<JsonPosition>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"position".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"position".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -1305,10 +1313,10 @@ impl Diagnostic {
 
     #[inline]
     pub unsafe fn range(ret: *mut Range, this: *mut Self) {
-        BaseJsonAccessor::get_object::<Range>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"range".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"range".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
@@ -1321,7 +1329,7 @@ impl Diagnostic {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"severity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"severity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1332,7 +1340,7 @@ impl Diagnostic {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn severity(this: *const Self) -> i32 {
-        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8::<9>(
+        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"severity\0"),
         )))
@@ -1347,7 +1355,7 @@ impl Diagnostic {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"source".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"source".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1358,7 +1366,7 @@ impl Diagnostic {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn message(this: *const Self) -> *const string {
-        JsonValue::to_string(JsonObject::at_i8::<8>(
+        JsonValue::to_string(JsonObject::at_i8(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"message\0"),
         ))
@@ -1373,7 +1381,7 @@ impl Diagnostic {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"message".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"message".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1431,7 +1439,7 @@ impl PublishDiagnosticsParams {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1442,7 +1450,7 @@ impl PublishDiagnosticsParams {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn uri(this: *const Self) -> *const string {
-        JsonValue::to_string(JsonObject::at_i8::<4>(
+        JsonValue::to_string(JsonObject::at_i8(
             NestedJsonAccessor::object(this as *const NestedJsonAccessor),
             rt::literal(b"uri\0"),
         ))
@@ -1452,7 +1460,7 @@ impl PublishDiagnosticsParams {
     pub unsafe fn add_diagnostics(ret: *mut Diagnostic, this: *mut Self) {
         let new_element: *mut JsonObject = BaseJsonAccessor::add_object_element_to_array_property(
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         *ret = Diagnostic::new(new_element);
     }
@@ -1465,7 +1473,7 @@ impl PublishDiagnosticsParams {
             Diagnostic::new(JsonValue::to_object_mut(JsonArray::index_mut(
                 BaseJsonAccessor::get_array_property(
                     &raw mut (*this).base.base,
-                    &rt::scoped(string::with_s(c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 ),
                 idx,
             )))
@@ -1476,7 +1484,7 @@ impl PublishDiagnosticsParams {
     pub unsafe fn diagnostics_size(this: *mut Self) -> usize {
         JsonArray::size(BaseJsonAccessor::get_array_property(
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         ))
     }
 }
@@ -1537,10 +1545,10 @@ rt::forward!(DocumentSymbolParams as New: new(p1: *mut JsonObject) -> Self = Sel
 impl DocumentSymbolParams {
     #[inline]
     pub unsafe fn text_document(ret: *mut TextDocumentIdentifier, this: *mut Self) {
-        BaseJsonAccessor::get_object::<TextDocumentIdentifier>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"textDocument".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"textDocument".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -1591,7 +1599,7 @@ impl SymbolInformation {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1608,7 +1616,7 @@ impl SymbolInformation {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(NestedJsonAccessor::object_mut(this as *mut NestedJsonAccessor), {
-                    *t_2.p() = string::with_s(c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1618,10 +1626,10 @@ impl SymbolInformation {
 
     #[inline]
     pub unsafe fn location(ret: *mut Location, this: *mut Self) {
-        BaseJsonAccessor::get_object::<Location>(
+        BaseJsonAccessor::get_object(
             ret,
             &raw mut (*this).base.base,
-            &rt::scoped(string::with_s(c"location".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"location".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -1653,7 +1661,7 @@ pub static SYMBOL_INFORMATION_VTABLE: rt::Const<(rt::VTable<SymbolInformationVta
 #[derive(Clone, Copy)]
 pub struct Request<T> {
     pub base: Message,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> Request<T> {
@@ -1662,7 +1670,7 @@ impl<T: Copy> Request<T> {
 
     #[inline]
     pub unsafe fn id(this: *const Self) -> i32 {
-        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8_2::<3>(
+        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8_2(
             Message::object(this as *const Message),
             rt::literal(b"id\0"),
         )))
@@ -1677,8 +1685,12 @@ impl<T: Copy> Request<T> {
             JsonValue::from(t.p(), n as f64);
             let a = t.live();
             JsonValue::assign_move(
-                JsonObject::index_json_value_2(Message::object_mut(this as *mut Message), {
-                    *t_2.p() = string::with_s(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                JsonObject::index::<
+                    unique_ptr_2<TreeNodeJsonValue, __tree_node_destructor<allocator<TreeNodeJsonValue>>>,
+                    (),
+                    LazySynthThreeWayComparatorJsonValueString,
+                >(Message::object_mut(this as *mut Message), {
+                    *t_2.p() = string::with_value(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1695,8 +1707,12 @@ impl<T: Copy> Request<T> {
             JsonValue::from_string(t.p(), str_);
             let a = t.live();
             JsonValue::assign_move(
-                JsonObject::index_json_value_2(Message::object_mut(this as *mut Message), {
-                    *t_2.p() = string::with_s(c"method".as_ptr(), rt::zeroed!(allocator<i8>));
+                JsonObject::index::<
+                    unique_ptr_2<TreeNodeJsonValue, __tree_node_destructor<allocator<TreeNodeJsonValue>>>,
+                    (),
+                    LazySynthThreeWayComparatorJsonValueString,
+                >(Message::object_mut(this as *mut Message), {
+                    *t_2.p() = string::with_value(c"method".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1706,7 +1722,7 @@ impl<T: Copy> Request<T> {
 
     #[inline]
     pub unsafe fn method(this: *const Self) -> *const string {
-        JsonValue::to_string(JsonObject::at_i8::<7>(Message::object(this as *const Message), rt::literal(b"method\0")))
+        JsonValue::to_string(JsonObject::at_i8(Message::object(this as *const Message), rt::literal(b"method\0")))
     }
 
     #[inline]
@@ -1718,7 +1734,7 @@ impl<T: Copy> Request<T> {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(Message::object_mut(this as *mut Message), {
-                    *t_2.p() = string::with_s(c"method".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"method".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1731,10 +1747,10 @@ impl<T: Copy> Request<T> {
     where
         T: New,
     {
-        BaseJsonAccessor::get_object::<T>(
+        BaseJsonAccessor::get_object(
             ret,
             this as *mut BaseJsonAccessor,
-            &rt::scoped(string::with_s(c"params".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"params".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -1753,15 +1769,15 @@ pub type RegistrationRequest = Request<RegistrationParams>;
 
 pub type GotoDefinitionRequest = Request<TextDocumentPositionParams>;
 
-impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for Request<T> {
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for Request<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Request::<T>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { Request::<T>::destroy(this) }
 }
 
 impl Request<bool> {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(REQUEST_BOOL_VTABLE);
         this
@@ -1777,17 +1793,14 @@ impl Request<bool> {
 
     #[inline]
     pub unsafe fn method_bool(this: *const Self) -> *const string {
-        JsonValue::to_string(JsonObject::at_i8_2::<7>(
-            Message::object(this as *const Message),
-            rt::literal(b"method\0"),
-        ))
+        JsonValue::to_string(JsonObject::at_i8_2(Message::object(this as *const Message), rt::literal(b"method\0")))
     }
 }
 
 impl DidChangeWatchedFilesNotification {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(REQUEST_DID_CHANGE_WATCHED_FILES_PARAMS_VTABLE);
         this
@@ -1797,7 +1810,7 @@ impl DidChangeWatchedFilesNotification {
 impl DocumentSymbolRequest {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(REQUEST_DOCUMENT_SYMBOL_PARAMS_VTABLE);
         this
@@ -1807,7 +1820,7 @@ impl DocumentSymbolRequest {
 impl TorqueFileListNotification {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(REQUEST_FILE_LIST_PARAMS_VTABLE);
         this
@@ -1817,7 +1830,7 @@ impl TorqueFileListNotification {
 impl InitializeRequest {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(REQUEST_INITIALIZE_PARAMS_VTABLE);
         this
@@ -1827,7 +1840,7 @@ impl InitializeRequest {
 impl GotoDefinitionRequest {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(REQUEST_TEXT_DOCUMENT_POSITION_PARAMS_VTABLE);
         this
@@ -1839,6 +1852,15 @@ impl PublishDiagnosticsNotification {
     pub unsafe fn construct(this: *mut Self) {
         Message::construct(this as *mut Message);
         (*this).base.base.vptr = rt::table!(REQUEST_PUBLISH_DIAGNOSTICS_PARAMS_VTABLE);
+    }
+
+    #[inline]
+    pub unsafe fn params_publish_diagnostics_params(ret: *mut PublishDiagnosticsParams, this: *mut Self) {
+        BaseJsonAccessor::get_object(
+            ret,
+            this as *mut BaseJsonAccessor,
+            &rt::scoped(string::with_value(c"params".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
     }
 }
 
@@ -1858,7 +1880,7 @@ impl RegistrationRequest {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(Message::object_mut(this as *mut Message), {
-                    *t_2.p() = string::with_s(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -1912,12 +1934,12 @@ pub static REQUEST_8_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = r
 pub struct RequestVtable<T> {
     pub object: unsafe fn(*const Request<T>) -> *const JsonObject,
     pub object_2: unsafe fn(*mut Request<T>) -> *mut JsonObject,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> rt::Destroy for Request<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Request<T>) { Request::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut Request<T>) { Request::destroy(this) }
 }
 
 pub static REQUEST_BOOL_VTABLE: rt::Const<(rt::VTable<RequestVtable<bool>>,)> = rt::Const::new((rt::VTable {
@@ -1926,7 +1948,7 @@ pub static REQUEST_BOOL_VTABLE: rt::Const<(rt::VTable<RequestVtable<bool>>,)> = 
     slots: RequestVtable::<bool> {
         object: |p0| unsafe { Message::object(p0 as *const Message) },
         object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1940,7 +1962,7 @@ pub static REQUEST_DID_CHANGE_WATCHED_FILES_PARAMS_VTABLE: rt::Const<(
     slots: DidChangeWatchedFilesNotificationVtable {
         object: |p0| unsafe { Message::object(p0 as *const Message) },
         object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1953,7 +1975,7 @@ pub static REQUEST_DOCUMENT_SYMBOL_PARAMS_VTABLE: rt::Const<(rt::VTable<Document
         slots: DocumentSymbolRequestVtable {
             object: |p0| unsafe { Message::object(p0 as *const Message) },
             object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1966,7 +1988,7 @@ pub static REQUEST_FILE_LIST_PARAMS_VTABLE: rt::Const<(rt::VTable<TorqueFileList
         slots: TorqueFileListNotificationVtable {
             object: |p0| unsafe { Message::object(p0 as *const Message) },
             object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1979,7 +2001,7 @@ pub static REQUEST_INITIALIZE_PARAMS_VTABLE: rt::Const<(rt::VTable<InitializeReq
         slots: InitializeRequestVtable {
             object: |p0| unsafe { Message::object(p0 as *const Message) },
             object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1992,7 +2014,7 @@ pub static REQUEST_PUBLISH_DIAGNOSTICS_PARAMS_VTABLE: rt::Const<(rt::VTable<Publ
         slots: PublishDiagnosticsNotificationVtable {
             object: |p0| unsafe { Message::object(p0 as *const Message) },
             object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2005,7 +2027,7 @@ pub static REQUEST_REGISTRATION_PARAMS_VTABLE: rt::Const<(rt::VTable<Registratio
         slots: RegistrationRequestVtable {
             object: |p0| unsafe { Message::object(p0 as *const Message) },
             object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2018,7 +2040,7 @@ pub static REQUEST_TEXT_DOCUMENT_POSITION_PARAMS_VTABLE: rt::Const<(rt::VTable<G
         slots: GotoDefinitionRequestVtable {
             object: |p0| unsafe { Message::object(p0 as *const Message) },
             object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2028,7 +2050,7 @@ rt::forward!(PublishDiagnosticsNotification as Construct: construct(this: *mut S
 #[derive(Clone, Copy)]
 pub struct Response<T> {
     pub base: Message,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type InitializeResponse = Response<InitializeResult>;
@@ -2039,7 +2061,7 @@ impl<T: Copy> Response<T> {
 
     #[inline]
     pub unsafe fn id(this: *const Self) -> i32 {
-        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8::<3>(
+        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8(
             Message::object(this as *const Message),
             rt::literal(b"id\0"),
         )))
@@ -2054,7 +2076,7 @@ impl<T: Copy> Response<T> {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(Message::object_mut(this as *mut Message), {
-                    *t_2.p() = string::with_s(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -2067,10 +2089,10 @@ impl<T: Copy> Response<T> {
     where
         T: New,
     {
-        BaseJsonAccessor::get_object::<T>(
+        BaseJsonAccessor::get_object(
             ret,
             this as *mut BaseJsonAccessor,
-            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -2109,14 +2131,14 @@ pub static RESPONSE_2_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
 pub struct ResponseVtable<T> {
     pub object: unsafe fn(*const Response<T>) -> *const JsonObject,
     pub object_2: unsafe fn(*mut Response<T>) -> *mut JsonObject,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type InitializeResponseVtable = ResponseVtable<InitializeResult>;
 
 impl<T: Copy> rt::Destroy for Response<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Response<T>) { Response::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut Response<T>) { Response::destroy(this) }
 }
 
 pub static RESPONSE_INITIALIZE_RESULT_VTABLE: rt::Const<(rt::VTable<InitializeResponseVtable>,)> =
@@ -2126,7 +2148,7 @@ pub static RESPONSE_INITIALIZE_RESULT_VTABLE: rt::Const<(rt::VTable<InitializeRe
         slots: InitializeResponseVtable {
             object: |p0| unsafe { Message::object(p0 as *const Message) },
             object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2139,7 +2161,7 @@ pub static RESPONSE_LOCATION_VTABLE: rt::Const<(rt::VTable<GotoDefinitionRespons
         slots: GotoDefinitionResponseVtable {
             object: |p0| unsafe { Message::object(p0 as *const Message) },
             object_2: |p0| unsafe { Message::object_mut(p0 as *mut Message) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2169,7 +2191,7 @@ impl DocumentSymbolResponse {
             let a = t.live();
             JsonValue::assign_move(
                 JsonObject::index_json_value(Message::object_mut(this as *mut Message), {
-                    *t_2.p() = string::with_s(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -2181,7 +2203,7 @@ impl DocumentSymbolResponse {
     pub unsafe fn add_result(ret: *mut SymbolInformation, this: *mut Self) {
         let new_element: *mut JsonObject = BaseJsonAccessor::add_object_element_to_array_property(
             this as *mut BaseJsonAccessor,
-            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         *ret = SymbolInformation::new(new_element);
     }
@@ -2190,7 +2212,7 @@ impl DocumentSymbolResponse {
     pub unsafe fn result_size(this: *mut Self) -> usize {
         JsonArray::size(BaseJsonAccessor::get_array_property(
             this as *mut BaseJsonAccessor,
-            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         ))
     }
 }

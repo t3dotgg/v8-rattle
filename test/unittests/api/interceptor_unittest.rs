@@ -4,11 +4,11 @@
 //
 // From test/unittests/api/interceptor-unittest.cc
 
+use std::ptr;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
@@ -17,7 +17,7 @@ use crate::include::v8_object::{IntegrityLevel, NONE, Object, PropertyDescriptor
 use crate::include::v8_primitive::{Boolean, Integer, Name, NewStringType, Number, String, Symbol};
 use crate::include::v8_template::{
     ConstructorBehavior, FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted, Intrinsic,
-    NamedPropertyHandlerConfiguration, ObjectTemplate, Signature, Template, property_handler_flags,
+    NamedPropertyHandlerConfiguration, ObjectTemplate, Template, property_handler_flags,
 };
 use crate::include::v8_value::Value;
 use crate::lib::functional::function_2;
@@ -38,11 +38,11 @@ use crate::lib::memory::{
 };
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{add_str_string, string};
+use crate::lib::string::{add_string, string};
 use crate::lib::string_view::string_view;
 use crate::lib::type_traits::Call;
 use crate::lib::vector::vector;
-use crate::src::api::api::{Holder, Utils};
+use crate::src::api::api::Utils;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::casting::cast;
@@ -95,45 +95,43 @@ impl InterceptorTestFreezeApiObjectWithInterceptorTest {
         let tmpl = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const tmpl,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const tmpl))),
             &NamedPropertyHandlerConfiguration::new(
                 Some(named_getter_plain),
                 None,
                 None,
                 None,
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::NONE,
             ),
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Object::set_integrity_level(
-                            Local::<Object>::arrow(&raw const obj),
+                            Local::arrow(&raw const obj),
                             TestWithContext::context(this as *const TestWithContext),
                             IntegrityLevel::Frozen
                         )
@@ -154,7 +152,7 @@ impl InterceptorTestFreezeApiObjectWithInterceptorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         39,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -174,7 +172,7 @@ impl InterceptorTestFreezeApiObjectWithInterceptorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -190,7 +188,7 @@ impl InterceptorTestFreezeApiObjectWithInterceptorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         40,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -213,7 +211,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreezeApiObjectWithInterceptor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 29)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 29), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 29), UniquePtrInterceptorTestFreezeApiObjectWithInterceptorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestFreezeApiObjectWithInterceptorTest>, UniquePtrInterceptorTestFreezeApiObjectWithInterceptorTest>(TestFactoryImpl::<InterceptorTestFreezeApiObjectWithInterceptorTest>::new_interceptor_test_freeze_api_object_with_interceptor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreezeApiObjectWithInterceptor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 29)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 29), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 29), UniquePtrInterceptorTestFreezeApiObjectWithInterceptorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestFreezeApiObjectWithInterceptorTest>(TestFactoryImpl::<InterceptorTestFreezeApiObjectWithInterceptorTest>::new_interceptor_test_freeze_api_object_with_interceptor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -245,7 +243,7 @@ pub static INTERCEPTOR_TEST_FREEZE_API_OBJECT_WITH_INTERCEPTOR_TEST_VTABLE: rt::
     rt::VTable<InterceptorTestFreezeApiObjectWithInterceptorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestFreezeApiObjectWithInterceptorTestVtable {
         destroy: InterceptorTestFreezeApiObjectWithInterceptorTest::destroy,
         delete: |p0| unsafe {
@@ -266,25 +264,25 @@ pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<
 pub unsafe fn named_descriptor(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
     let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
     let mut names: [Local<Name>; 4] = [
-        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Local::<Name>::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"enumerable".as_ptr(),
             NewStringType::Normal,
             -1,
         ))),
-        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Local::<Name>::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"configurable".as_ptr(),
             NewStringType::Normal,
             -1,
         ))),
-        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Local::<Name>::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"writable".as_ptr(),
             NewStringType::Normal,
             -1,
         ))),
-        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Local::<Name>::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"value".as_ptr(),
             NewStringType::Normal,
@@ -301,12 +299,12 @@ pub unsafe fn named_descriptor(property: Local<Name>, info: *const PropertyCallb
     // looked up.
     let descriptor = Object::make_with_prototype_or_null(
         isolate,
-        Local::<Value>::from_local_object(Object::make(isolate)),
+        Local::from_local_object(Object::make(isolate)),
         &raw mut names as *mut Local<Name>,
         &raw mut values as *mut Local<Value>,
         4,
     );
-    ReturnValue::<Value>::set_local::<Object>(&mut PropertyCallbackInfo::<Value>::get_return_value(info), descriptor);
+    ReturnValue::set_local(&mut PropertyCallbackInfo::<Value>::get_return_value(info), descriptor);
     Intercepted::Yes
 }
 
@@ -322,20 +320,18 @@ impl InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest {
         let tmpl = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const tmpl,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const tmpl))),
             &NamedPropertyHandlerConfiguration::with_definer(
                 None,
                 None,
@@ -343,29 +339,29 @@ impl InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest {
                 None,
                 None,
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::NONE,
             ),
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
         TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"Object.prototype.get = 3;obj.x = 4;".as_ptr());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -381,7 +377,7 @@ impl InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         84,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -406,7 +402,7 @@ pub static INTERCEPTOR_TEST_GET_PROPERTY_DESCRIPTOR_WITH_OBJECT_PROTOTYPE_PROPS_
 
 pub unsafe fn start_interceptor_test_get_property_descriptor_with_object_prototype_props_test_test_info() {
     *INTERCEPTOR_TEST_GET_PROPERTY_DESCRIPTOR_WITH_OBJECT_PROTOTYPE_PROPS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPropertyDescriptorWithObjectPrototypeProps".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 70), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 70), UniquePtrInterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest>, UniquePtrInterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest>(TestFactoryImpl::<InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest>::new_interceptor_test_get_property_descriptor_with_object_prototype_props_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPropertyDescriptorWithObjectPrototypeProps".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 70), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 70), UniquePtrInterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest>(TestFactoryImpl::<InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest>::new_interceptor_test_get_property_descriptor_with_object_prototype_props_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -441,7 +437,7 @@ pub static INTERCEPTOR_TEST_GET_PROPERTY_DESCRIPTOR_WITH_OBJECT_PROTOTYPE_PROPS_
     rt::VTable<InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTestVtable {
         destroy: InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest::destroy,
         delete: |p0| unsafe {
@@ -465,14 +461,11 @@ pub struct InterceptorData {
 impl InterceptorData {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            call_count: 0,
-            items: vector::<i32, allocator<i32>>::from_initializer_list(initializer_list::<i32>::of(&[11, 22, 33])),
-        }
+        Self { call_count: 0, items: vector::from_initializer_list(initializer_list::<i32>::of(&[11, 22, 33])) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<i32, allocator<i32>>::destroy(&raw mut (*this).items); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).items); }
 }
 
 impl rt::Destroy for InterceptorData {
@@ -481,29 +474,29 @@ impl rt::Destroy for InterceptorData {
 }
 
 pub unsafe fn length_getter(info: *const FunctionCallbackInfo<Value>) {
-    let data = get_data::<FunctionCallbackInfo<Value>, 0>(info);
+    let data = get_data(info);
     ReturnValue::<Value>::set_u32(
         &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-        vector::<i32, allocator<i32>>::size(&raw const (*data).items) as u32,
+        vector::size(&raw const (*data).items) as u32,
     );
 }
 
 pub unsafe fn indexed_iterable_to_list_callback(info: *const PropertyCallbackInfo<Value>) {
-    let data = get_data::<PropertyCallbackInfo<Value>, { PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info);
+    let data = get_data::<_, { PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info);
     (*data).call_count = (*data).call_count.wrapping_add(1);
     let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
     let context = Isolate::get_current_context(isolate);
-    let length = vector::<i32, allocator<i32>>::size(&raw const (*data).items);
+    let length = vector::size(&raw const (*data).items);
     let mut index: usize = 0;
     let array: Local<Array> = {
         rt::temp!(t, function_2<MaybeLocal<Value>>);
-        function_2::<MaybeLocal<Value>>::construct::<IndexedIterableToListCallbackClosure>(
+        function_2::<MaybeLocal<Value>>::construct(
             t.p(),
             IndexedIterableToListCallbackClosure { isolate, data, index: &raw mut index },
         );
-        MaybeLocal::<Array>::to_local_checked(&mut Array::make_context(context, length, t.live()))
+        MaybeLocal::to_local_checked(&mut Array::make_context(context, length, t.live()))
     };
-    ReturnValue::<Value>::set_local::<Array>(&mut PropertyCallbackInfo::<Value>::get_return_value(info), array);
+    ReturnValue::set_local(&mut PropertyCallbackInfo::<Value>::get_return_value(info), array);
 }
 
 #[repr(C)]
@@ -517,10 +510,10 @@ pub struct IndexedIterableToListCallbackClosure {
 impl IndexedIterableToListCallbackClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> MaybeLocal<Value> {
-        if *(*this).index < vector::<i32, allocator<i32>>::size(&raw const (*(*this).data).items) {
-            return MaybeLocal::<Value>::from_local_2::<Integer>(Integer::make(
+        if *(*this).index < vector::size(&raw const (*(*this).data).items) {
+            return MaybeLocal::from_local_2(Integer::make(
                 (*this).isolate,
-                *vector::<i32, allocator<i32>>::index_mut(&raw mut (*(*this).data).items, {
+                *vector::index_mut(&raw mut (*(*this).data).items, {
                     let v = *(*this).index;
                     *(*this).index = v.wrapping_add(1);
                     v
@@ -531,14 +524,14 @@ impl IndexedIterableToListCallbackClosure {
     }
 }
 
-rt::forward!(IndexedIterableToListCallbackClosure as Call<MaybeLocal<Value>, 0, (), ()>: call(this: *const Self) -> MaybeLocal<Value> = Self::call);
+rt::forward!(IndexedIterableToListCallbackClosure as Call<MaybeLocal<Value>, 0>: call(this: *const Self) -> MaybeLocal<Value> = Self::call);
 
 pub unsafe fn indexed_getter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let data = get_data::<PropertyCallbackInfo<Value>, { PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info);
-    if (index as usize) < vector::<i32, allocator<i32>>::size(&raw const (*data).items) {
-        ReturnValue::<Value>::set_i32(
+    let data = get_data::<_, { PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info);
+    if (index as usize) < vector::size(&raw const (*data).items) {
+        ReturnValue::set_i32(
             &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-            *vector::<i32, allocator<i32>>::index_mut(&raw mut (*data).items, index as usize),
+            *vector::index_mut(&raw mut (*data).items, index as usize),
         );
         return Intercepted::Yes;
     }
@@ -550,10 +543,9 @@ pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Valu
 }
 
 pub unsafe fn indexed_query(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-    let data =
-        get_data::<PropertyCallbackInfo<Integer>, { PropertyCallbackInfo::<Integer>::CALLBACK_INFO_INDEX }>(info);
-    if (index as usize) < vector::<i32, allocator<i32>>::size(&raw const (*data).items) {
-        ReturnValue::<Integer>::set_i32(&mut PropertyCallbackInfo::<Integer>::get_return_value(info), NONE as i32);
+    let data = get_data::<_, { PropertyCallbackInfo::<Integer>::CALLBACK_INFO_INDEX }>(info);
+    if (index as usize) < vector::size(&raw const (*data).items) {
+        ReturnValue::set_i32(&mut PropertyCallbackInfo::<Integer>::get_return_value(info), NONE as i32);
         return Intercepted::Yes;
     }
     Intercepted::No
@@ -571,21 +563,19 @@ pub unsafe fn create_iterable_to_list_interceptor_template(
     let tmpl = FunctionTemplate::make(
         isolate,
         None,
-        Local::<Data>::new(),
-        Local::<Signature>::new(),
+        Local::new(),
+        Local::new(),
         0,
         ConstructorBehavior::Allow,
         SideEffectType::HasSideEffect,
-        std::ptr::null::<CFunction>(),
+        ptr::null(),
         0,
         0,
         0,
     );
     let data_val = Local::<Value>::from_local_external(make_data(isolate, data as *mut rt::c_void));
     ObjectTemplate::set_handler_indexed_property_handler_configuration(
-        Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-            &raw const tmpl,
-        ))),
+        Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const tmpl))),
         &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor_and_index_of(
             Some(indexed_getter_plain),
             None,
@@ -604,59 +594,51 @@ pub unsafe fn create_iterable_to_list_interceptor_template(
         isolate,
         Some(self::length_getter),
         Local::<Data>::from_local_value(data_val),
-        Local::<Signature>::new(),
+        Local::new(),
         0,
         ConstructorBehavior::Allow,
         SideEffectType::HasSideEffect,
-        std::ptr::null::<CFunction>(),
+        ptr::null(),
         0,
         0,
         0,
     );
     Template::set(
-        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-            &raw const tmpl,
-        ))) as *mut Template,
-        Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<4, 4>(
+        Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const tmpl))) as *mut Template,
+        Local::from_local(String::new_from_utf8_literal_with_type::<4, _>(
             isolate,
             rt::literal(b"foo\0"),
             NewStringType::Normal,
         )),
-        Local::<Data>::from_local_integer(Integer::make(isolate, 42)),
+        Local::from_local_integer(Integer::make(isolate, 42)),
         NONE,
     );
     Template::set_accessor_property(
-        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-            &raw const tmpl,
-        ))) as *mut Template,
-        Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<4, 4>(
+        Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const tmpl))) as *mut Template,
+        Local::from_local(String::new_from_utf8_literal_with_type::<4, _>(
             isolate,
             rt::literal(b"bar\0"),
             NewStringType::Normal,
         )),
         length_getter,
-        Local::<FunctionTemplate>::new(),
+        Local::new(),
         NONE,
     );
     Template::set_intrinsic_data_property(
-        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-            &raw const tmpl,
-        ))) as *mut Template,
-        Local::<Name>::from_local_symbol(Symbol::get_iterator(isolate)),
+        Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const tmpl))) as *mut Template,
+        Local::from_local_symbol(Symbol::get_iterator(isolate)),
         Intrinsic::ArrayProto_values,
         NONE,
     );
     Template::set_accessor_property(
-        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-            &raw const tmpl,
-        ))) as *mut Template,
-        Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<7, 7>(
+        Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const tmpl))) as *mut Template,
+        Local::from_local(String::new_from_utf8_literal_with_type::<7, _>(
             isolate,
             rt::literal(b"length\0"),
             NewStringType::Normal,
         )),
         length_getter,
-        Local::<FunctionTemplate>::new(),
+        Local::new(),
         NONE,
     );
     tmpl
@@ -671,30 +653,28 @@ pub unsafe fn check_fast_iteration_results(
     expected_fast: bool,
 ) {
     let initial_count = (*data).call_count;
-    let expected_length = vector::<i32, allocator<i32>>::size(&raw const (*data).items) as u32;
+    let expected_length = vector::size(&raw const (*data).items) as u32;
     let mut code_from = rt::room!(string);
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(c"Array.from(".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(c"Array.from(".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             var_name,
         );
-        add_str_string(&raw mut code_from, t_2.live(), c")".as_ptr());
+        add_string(&raw mut code_from, t_2.live(), c")".as_ptr());
     }
     let _code_from = rt::guard(&raw mut code_from);
-    let res_from = TestWithIsolate::run_js(test as *mut TestWithIsolate, string::c_str(&raw const code_from));
+    let res_from = TestWithIsolate::run_js(test as *mut TestWithIsolate, string::c_str_i8(&raw const code_from));
     {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
-                    &raw const res_from
-                ))),
+                assertion_result: AssertionResult::from_bool_2(Value::is_array(Local::arrow(&raw const res_from))),
                 expected_result: true
             }
         );
@@ -710,7 +690,7 @@ pub unsafe fn check_fast_iteration_results(
                     TestPartResultType::FatalFailure,
                     string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                     173,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -731,25 +711,23 @@ pub unsafe fn check_fast_iteration_results(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(c"((...args) => args)(...".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(c"((...args) => args)(...".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             var_name,
         );
-        add_str_string(&raw mut code_spread, t_2.live(), c")".as_ptr());
+        add_string(&raw mut code_spread, t_2.live(), c")".as_ptr());
     }
     let _code_spread = rt::guard(&raw mut code_spread);
-    let res_spread = TestWithIsolate::run_js(test as *mut TestWithIsolate, string::c_str(&raw const code_spread));
+    let res_spread = TestWithIsolate::run_js(test as *mut TestWithIsolate, string::c_str_i8(&raw const code_spread));
     {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
-                    &raw const res_spread
-                ))),
+                assertion_result: AssertionResult::from_bool_2(Value::is_array(Local::arrow(&raw const res_spread))),
                 expected_result: true
             }
         );
@@ -765,7 +743,7 @@ pub unsafe fn check_fast_iteration_results(
                     TestPartResultType::FatalFailure,
                     string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                     179,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -785,7 +763,7 @@ pub unsafe fn check_fast_iteration_results(
     if expected_fast {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"initial_count + 2".as_ptr(),
                 c"data->call_count".as_ptr(),
@@ -814,7 +792,7 @@ pub unsafe fn check_fast_iteration_results(
     } else {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"initial_count".as_ptr(),
                 c"data->call_count".as_ptr(),
@@ -848,7 +826,7 @@ pub unsafe fn check_fast_iteration_results(
             c"expected_length".as_ptr(),
             c"arr_from->Length()".as_ptr(),
             &raw const expected_length,
-            &Array::length(Local::<Array>::arrow(&raw const arr_from)),
+            &Array::length(Local::arrow(&raw const arr_from)),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -872,14 +850,14 @@ pub unsafe fn check_fast_iteration_results(
     for i in 0..expected_length {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"data->items[i]".as_ptr(),
                 c"arr_from->Get(context, i).ToLocalChecked().As<Integer>()->Value()".as_ptr(),
-                vector::<i32, allocator<i32>>::index_mut(&raw mut (*data).items, i as usize),
-                &Integer::value(Local::<Integer>::arrow(
-                    &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-                        Local::<Array>::arrow(&raw const arr_from) as *mut Object,
+                vector::index_mut(&raw mut (*data).items, i as usize),
+                &Integer::value(Local::arrow(
+                    &MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+                        Local::arrow(&raw const arr_from) as *mut Object,
                         context,
                         i,
                     ))
@@ -913,7 +891,7 @@ pub unsafe fn check_fast_iteration_results(
             c"expected_length".as_ptr(),
             c"arr_spread->Length()".as_ptr(),
             &raw const expected_length,
-            &Array::length(Local::<Array>::arrow(&raw const arr_spread)),
+            &Array::length(Local::arrow(&raw const arr_spread)),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -937,14 +915,14 @@ pub unsafe fn check_fast_iteration_results(
     for i in 0..expected_length {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"data->items[i]".as_ptr(),
                 c"arr_spread->Get(context, i).ToLocalChecked().As<Integer>()->Value()".as_ptr(),
-                vector::<i32, allocator<i32>>::index_mut(&raw mut (*data).items, i as usize),
-                &Integer::value(Local::<Integer>::arrow(
-                    &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-                        Local::<Array>::arrow(&raw const arr_spread) as *mut Object,
+                vector::index_mut(&raw mut (*data).items, i as usize),
+                &Integer::value(Local::arrow(
+                    &MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+                        Local::arrow(&raw const arr_spread) as *mut Object,
                         context,
                         i,
                     ))
@@ -991,18 +969,18 @@ impl InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest {
             &raw mut data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
         // Enabled flag state: callback called for Array.from and spread.
         check_fast_iteration_results(
@@ -1021,42 +999,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ENABLED_FLAG_TE
 
 pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_enabled_flag_test_test_info() {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ENABLED_FLAG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IndexedInterceptorIterableToList_EnabledFlag".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                205,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                205,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                205,
-            ),
-            UniquePtrInterceptorTestIndexedInterceptorIterableToListEnabledFlagTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest>,
-                        UniquePtrInterceptorTestIndexedInterceptorIterableToListEnabledFlagTest,
-                    >(TestFactoryImpl::<
-                        InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest,
-                    >::new_interceptor_test_indexed_interceptor_iterable_to_list_enabled_flag_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_EnabledFlag".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 205), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 205), UniquePtrInterceptorTestIndexedInterceptorIterableToListEnabledFlagTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListEnabledFlagTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_enabled_flag_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1091,7 +1034,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ENABLED_FLAG_TE
     rt::VTable<InterceptorTestIndexedInterceptorIterableToListEnabledFlagTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestIndexedInterceptorIterableToListEnabledFlagTestVtable {
         destroy: InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest::destroy,
         delete: |p0| unsafe {
@@ -1123,18 +1066,18 @@ impl InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest {
             &raw mut data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
         // Disabled flag state: callback not called.
         check_fast_iteration_results(
@@ -1153,42 +1096,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_DISABLED_FLAG_T
 
 pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_disabled_flag_test_test_info() {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_DISABLED_FLAG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IndexedInterceptorIterableToList_DisabledFlag".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                220,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                220,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                220,
-            ),
-            UniquePtrInterceptorTestIndexedInterceptorIterableToListDisabledFlagTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest>,
-                        UniquePtrInterceptorTestIndexedInterceptorIterableToListDisabledFlagTest,
-                    >(TestFactoryImpl::<
-                        InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest,
-                    >::new_interceptor_test_indexed_interceptor_iterable_to_list_disabled_flag_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_DisabledFlag".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 220)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 220), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 220), UniquePtrInterceptorTestIndexedInterceptorIterableToListDisabledFlagTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListDisabledFlagTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_disabled_flag_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1223,7 +1131,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_DISABLED_FLAG_T
     rt::VTable<InterceptorTestIndexedInterceptorIterableToListDisabledFlagTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestIndexedInterceptorIterableToListDisabledFlagTestVtable {
         destroy: InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest::destroy,
         delete: |p0| unsafe {
@@ -1255,18 +1163,18 @@ impl InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest {
             &raw mut data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
         // Fresh state: callback called for Array.from and spread.
         check_fast_iteration_results(
@@ -1288,15 +1196,15 @@ impl InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest {
             &raw mut data,
             false,
         );
-        let i_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
-            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)),
-        );
+        let i_obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(Utils::open_direct_handle_object(
+            Local::deref(&raw const obj),
+        ));
         let map = HeapObject::map(i_obj.arrow().arrow().arrow() as *const HeapObject);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_js_interceptor_map(map)),
+                    assertion_result: AssertionResult::from_bool_2(is_js_interceptor_map(map)),
                     expected_result: true
                 }
             );
@@ -1312,7 +1220,7 @@ impl InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         260,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1332,8 +1240,8 @@ impl InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(JSInterceptorMap::supports_fast_iterable_to_list(
-                        cast::<Tagged<Map>, Tagged<JSInterceptorMap>, JSInterceptorMap, Map>(map).arrow()
+                    assertion_result: AssertionResult::from_bool_2(JSInterceptorMap::supports_fast_iterable_to_list(
+                        cast::<JSInterceptorMap, Map, _, Tagged<JSInterceptorMap>>(map).arrow()
                     )),
                     expected_result: false
                 }
@@ -1350,7 +1258,7 @@ impl InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         262,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1375,7 +1283,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_RECEIVER_MODIFI
 
 pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_receiver_modification_test_test_info() {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_RECEIVER_MODIFICATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_ReceiverModification".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 236), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 236), UniquePtrInterceptorTestIndexedInterceptorIterableToListReceiverModificationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest>, UniquePtrInterceptorTestIndexedInterceptorIterableToListReceiverModificationTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_receiver_modification_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_ReceiverModification".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 236), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 236), UniquePtrInterceptorTestIndexedInterceptorIterableToListReceiverModificationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListReceiverModificationTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_receiver_modification_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1410,7 +1318,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_RECEIVER_MODIFI
     rt::VTable<InterceptorTestIndexedInterceptorIterableToListReceiverModificationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestIndexedInterceptorIterableToListReceiverModificationTestVtable {
         destroy: InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest::destroy,
         delete: |p0| unsafe {
@@ -1442,18 +1350,18 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
             &raw mut data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
         // Prototype property modifications that don't shadow length or
         // Symbol.iterator can be healed lazily.
@@ -1466,15 +1374,15 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
             &raw mut data,
             true,
         );
-        let i_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
-            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)),
-        );
+        let i_obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(Utils::open_direct_handle_object(
+            Local::deref(&raw const obj),
+        ));
         let map = HeapObject::map(i_obj.arrow().arrow().arrow() as *const HeapObject);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_js_interceptor_map(map)),
+                    assertion_result: AssertionResult::from_bool_2(is_js_interceptor_map(map)),
                     expected_result: true
                 }
             );
@@ -1490,7 +1398,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         288,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1510,8 +1418,8 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(JSInterceptorMap::supports_fast_iterable_to_list(
-                        cast::<Tagged<Map>, Tagged<JSInterceptorMap>, JSInterceptorMap, Map>(map).arrow()
+                    assertion_result: AssertionResult::from_bool_2(JSInterceptorMap::supports_fast_iterable_to_list(
+                        cast::<JSInterceptorMap, Map, _, Tagged<JSInterceptorMap>>(map).arrow()
                     )),
                     expected_result: true
                 }
@@ -1528,7 +1436,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         290,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1558,7 +1466,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
                 c"0u".as_ptr(),
                 c"res_from.As<Array>()->Length()".as_ptr(),
                 &0,
-                &Array::length(Local::<Array>::arrow(&res_from.as_array())),
+                &Array::length(Local::arrow(&res_from.as_array())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1587,7 +1495,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
                 c"0u".as_ptr(),
                 c"res_spread.As<Array>()->Length()".as_ptr(),
                 &0,
-                &Array::length(Local::<Array>::arrow(&res_spread.as_array())),
+                &Array::length(Local::arrow(&res_spread.as_array())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1611,7 +1519,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
         // Interceptor callback should not be called because length is 0.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"initial_count".as_ptr(),
                 c"data.call_count".as_ptr(),
@@ -1637,15 +1545,15 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
                 return;
             }
         }
-        let i_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
-            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)),
-        );
+        let i_obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(Utils::open_direct_handle_object(
+            Local::deref(&raw const obj),
+        ));
         let map = HeapObject::map(i_obj.arrow().arrow().arrow() as *const HeapObject);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_js_interceptor_map(map)),
+                    assertion_result: AssertionResult::from_bool_2(is_js_interceptor_map(map)),
                     expected_result: true
                 }
             );
@@ -1661,7 +1569,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         311,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1681,8 +1589,8 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(JSInterceptorMap::supports_fast_iterable_to_list(
-                        cast::<Tagged<Map>, Tagged<JSInterceptorMap>, JSInterceptorMap, Map>(map).arrow()
+                    assertion_result: AssertionResult::from_bool_2(JSInterceptorMap::supports_fast_iterable_to_list(
+                        cast::<JSInterceptorMap, Map, _, Tagged<JSInterceptorMap>>(map).arrow()
                     )),
                     expected_result: false
                 }
@@ -1699,7 +1607,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         313,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1724,7 +1632,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_MODIF
 
 pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_prototype_modification_test_test_info() {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_MODIFICATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_PrototypeModification".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 267), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 267), UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest>, UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_prototype_modification_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_PrototypeModification".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 267), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 267), UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_prototype_modification_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1759,7 +1667,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_MODIF
     rt::VTable<InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTestVtable {
         destroy: InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest::destroy,
         delete: |p0| unsafe {
@@ -1791,18 +1699,18 @@ impl InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest {
             &raw mut data,
             /* has_callback= */ false,
         );
-        let ctor_no_cb = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl_no_cb),
+        let ctor_no_cb = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl_no_cb),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj_no_cb = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor_no_cb),
+        let obj_no_cb = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor_no_cb),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj_no_cb".as_ptr(),
-            Local::<Value>::from_local_object(obj_no_cb),
+            Local::from_local_object(obj_no_cb),
         );
         // Interceptor without callback uses slow path.
         check_fast_iteration_results(
@@ -1822,7 +1730,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_MISSING_CALLBAC
 
 pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_missing_callback_test_test_info() {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_MISSING_CALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_MissingCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 317), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 317), UniquePtrInterceptorTestIndexedInterceptorIterableToListMissingCallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest>, UniquePtrInterceptorTestIndexedInterceptorIterableToListMissingCallbackTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_missing_callback_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_MissingCallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 317), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 317), UniquePtrInterceptorTestIndexedInterceptorIterableToListMissingCallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListMissingCallbackTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_missing_callback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1857,7 +1765,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_MISSING_CALLBAC
     rt::VTable<InterceptorTestIndexedInterceptorIterableToListMissingCallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestIndexedInterceptorIterableToListMissingCallbackTestVtable {
         destroy: InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest::destroy,
         delete: |p0| unsafe {
@@ -1889,22 +1797,22 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
             &raw mut data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
@@ -1931,15 +1839,15 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
             }
         }
         // 1. Make sure the interceptor's prototype is still in setup mode.
-        let prototype = Object::get_prototype(Local::<Object>::arrow(&raw const obj)).as_();
-        let i_prototype = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
-            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const prototype)),
-        );
+        let prototype = Object::get_prototype(Local::arrow(&raw const obj)).as_();
+        let i_prototype = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(Utils::open_direct_handle_object(
+            Local::deref(&raw const prototype),
+        ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Map::is_dictionary_map(
+                    assertion_result: AssertionResult::from_bool_2(Map::is_dictionary_map(
                         HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
                     )),
                     expected_result: true
@@ -1957,7 +1865,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         350,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1977,7 +1885,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Map::should_be_fast_prototype_map(
+                    assertion_result: AssertionResult::from_bool_2(Map::should_be_fast_prototype_map(
                         HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
                     )),
                     expected_result: false
@@ -1995,7 +1903,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         351,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2019,7 +1927,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Array.from(obj);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"1".as_ptr(),
@@ -2049,7 +1957,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Map::should_be_fast_prototype_map(
+                    assertion_result: AssertionResult::from_bool_2(Map::should_be_fast_prototype_map(
                         HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
                     )),
                     expected_result: true
@@ -2067,7 +1975,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         365,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2085,7 +1993,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"!false".as_ptr(),
                 c"i_prototype->HasFastProperties()".as_ptr(),
@@ -2121,7 +2029,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
         let res = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
@@ -2151,9 +2059,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
-                        &raw const res
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_array(Local::arrow(&raw const res))),
                     expected_result: true
                 }
             );
@@ -2169,7 +2075,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         376,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2196,7 +2102,7 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
                 c"1u".as_ptr(),
                 c"arr->Length()".as_ptr(),
                 &1,
-                &Array::length(Local::<Array>::arrow(&raw const arr)),
+                &Array::length(Local::arrow(&raw const arr)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2219,14 +2125,14 @@ impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"42".as_ptr(),
                 c"arr->Get(context(), 0).ToLocalChecked().As<Integer>()->Value()".as_ptr(),
                 &42,
-                &Integer::value(Local::<Integer>::arrow(
-                    &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-                        Local::<Array>::arrow(&raw const arr) as *mut Object,
+                &Integer::value(Local::arrow(
+                    &MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+                        Local::arrow(&raw const arr) as *mut Object,
                         TestWithContext::context(this as *const TestWithContext),
                         0,
                     ))
@@ -2261,7 +2167,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_VALIDITY_CELL_B
 
 pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_validity_cell_bypass_test_test_info() {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_VALIDITY_CELL_BYPASS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_ValidityCellBypass".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 334)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 334), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 334), UniquePtrInterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest>, UniquePtrInterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_validity_cell_bypass_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_ValidityCellBypass".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 334)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 334), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 334), UniquePtrInterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_validity_cell_bypass_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2296,7 +2202,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_VALIDITY_CELL_B
     rt::VTable<InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTestVtable {
         destroy: InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest::destroy,
         delete: |p0| unsafe {
@@ -2328,28 +2234,28 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
             &raw mut data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
-        let prototype = Object::get_prototype(Local::<Object>::arrow(&raw const obj)).as_();
-        let i_prototype = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
-            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const prototype)),
-        );
+        let prototype = Object::get_prototype(Local::arrow(&raw const obj)).as_();
+        let i_prototype = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(Utils::open_direct_handle_object(
+            Local::deref(&raw const prototype),
+        ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Map::is_dictionary_map(
+                    assertion_result: AssertionResult::from_bool_2(Map::is_dictionary_map(
                         HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
                     )),
                     expected_result: true
@@ -2367,7 +2273,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         401,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2387,7 +2293,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Map::should_be_fast_prototype_map(
+                    assertion_result: AssertionResult::from_bool_2(Map::should_be_fast_prototype_map(
                         HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
                     )),
                     expected_result: false
@@ -2405,7 +2311,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         402,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2426,12 +2332,12 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
         let res = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"obj.length".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"res.As<Integer>()->Value()".as_ptr(),
                 &3,
-                &Integer::value(Local::<Integer>::arrow(&res.as_integer())),
+                &Integer::value(Local::arrow(&res.as_integer())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2454,7 +2360,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"data.call_count".as_ptr(),
@@ -2484,7 +2390,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Map::should_be_fast_prototype_map(
+                    assertion_result: AssertionResult::from_bool_2(Map::should_be_fast_prototype_map(
                         HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
                     )),
                     expected_result: true
@@ -2502,7 +2408,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         409,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2520,7 +2426,7 @@ impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnProper
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"!false".as_ptr(),
                 c"i_prototype->HasFastProperties()".as_ptr(),
@@ -2555,7 +2461,7 @@ pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_protot
  {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_BECOMES_FAST_ON_PROPERTY_ACCESS_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 387), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 387), UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest>, UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_prototype_becomes_fast_on_property_access_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 387), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 387), UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_prototype_becomes_fast_on_property_access_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2591,7 +2497,7 @@ pub struct InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOn
 }
 
 pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_BECOMES_FAST_ON_PROPERTY_ACCESS_TEST_VTABLE: rt::Const<(rt::VTable<InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTestVtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTestVtable { destroy: InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTestVtable { destroy: InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::destroy, delete: |p0| unsafe {
         InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
@@ -2615,24 +2521,24 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
             &raw mut data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
         // 1. Trigger fast path and create validity cell.
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Array.from(obj);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"1".as_ptr(),
@@ -2666,7 +2572,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
         let res = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
@@ -2696,9 +2602,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
-                        &raw const res
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_array(Local::arrow(&raw const res))),
                     expected_result: true
                 }
             );
@@ -2714,7 +2618,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         442,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2738,7 +2642,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
                 c"1u".as_ptr(),
                 c"arr->Length()".as_ptr(),
                 &1,
-                &Array::length(Local::<Array>::arrow(&raw const arr)),
+                &Array::length(Local::arrow(&raw const arr)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2761,14 +2665,14 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"99".as_ptr(),
                 c"arr->Get(context(), 0).ToLocalChecked().As<Integer>()->Value()".as_ptr(),
                 &99,
-                &Integer::value(Local::<Integer>::arrow(
-                    &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-                        Local::<Array>::arrow(&raw const arr) as *mut Object,
+                &Integer::value(Local::arrow(
+                    &MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+                        Local::arrow(&raw const arr) as *mut Object,
                         TestWithContext::context(this as *const TestWithContext),
                         0,
                     ))
@@ -2800,7 +2704,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
         let res_null = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
@@ -2830,9 +2734,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
-                        &raw const res_null
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_array(Local::arrow(&raw const res_null))),
                     expected_result: true
                 }
             );
@@ -2848,7 +2750,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         452,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2871,7 +2773,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
                 c"0u".as_ptr(),
                 c"res_null.As<Array>()->Length()".as_ptr(),
                 &0,
-                &Array::length(Local::<Array>::arrow(&res_null.as_array())),
+                &Array::length(Local::arrow(&res_null.as_array())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2897,9 +2799,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_true(Local::<Value>::arrow(
-                        &raw const is_error
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_true(Local::arrow(&raw const is_error))),
                     expected_result: true
                 }
             );
@@ -2915,7 +2815,7 @@ impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         463,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2940,7 +2840,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_SET_PROTOTYPE_B
 
 pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_set_prototype_bypass_test_test_info() {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_SET_PROTOTYPE_BYPASS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_SetPrototypeBypass".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 414)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 414), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 414), UniquePtrInterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest>, UniquePtrInterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_set_prototype_bypass_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_SetPrototypeBypass".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 414)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 414), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 414), UniquePtrInterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_set_prototype_bypass_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2975,7 +2875,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_SET_PROTOTYPE_B
     rt::VTable<InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTestVtable {
         destroy: InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest::destroy,
         delete: |p0| unsafe {
@@ -3007,18 +2907,18 @@ impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
             &raw mut data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+        let ctor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const tmpl),
             TestWithContext::context(this as *const TestWithContext),
         ));
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const ctor),
+        let obj = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const ctor),
             TestWithContext::context(this as *const TestWithContext),
         ));
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local_object(obj),
         );
         // Invalidate the ArrayIterator protector.
         TestWithIsolate::run_js(
@@ -3031,9 +2931,7 @@ impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
-                        &raw const res_from
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_array(Local::arrow(&raw const res_from))),
                     expected_result: true
                 }
             );
@@ -3049,7 +2947,7 @@ impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         486,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3073,7 +2971,7 @@ impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
                 c"0u".as_ptr(),
                 c"arr_from->Length()".as_ptr(),
                 &0,
-                &Array::length(Local::<Array>::arrow(&raw const arr_from)),
+                &Array::length(Local::arrow(&raw const arr_from)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3099,7 +2997,7 @@ impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
+                    assertion_result: AssertionResult::from_bool_2(Value::is_array(Local::arrow(
                         &raw const res_spread
                     ))),
                     expected_result: true
@@ -3117,7 +3015,7 @@ impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/api/interceptor-unittest.cc"),
                         491,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3141,7 +3039,7 @@ impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
                 c"0u".as_ptr(),
                 c"arr_spread->Length()".as_ptr(),
                 &0,
-                &Array::length(Local::<Array>::arrow(&raw const arr_spread)),
+                &Array::length(Local::arrow(&raw const arr_spread)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3164,7 +3062,7 @@ impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"initial_count".as_ptr(),
                 c"data.call_count".as_ptr(),
@@ -3199,7 +3097,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ARRAY_ITERATOR_
 
 pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_array_iterator_protector_test_test_info() {
     *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ARRAY_ITERATOR_PROTECTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_ArrayIteratorProtector".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 467), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 467), UniquePtrInterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest>, UniquePtrInterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_array_iterator_protector_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedInterceptorIterableToList_ArrayIteratorProtector".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 467), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 467), UniquePtrInterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest>(TestFactoryImpl::<InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_array_iterator_protector_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3234,7 +3132,7 @@ pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ARRAY_ITERATOR_
     rt::VTable<InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTestVtable {
         destroy: InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest::destroy,
         delete: |p0| unsafe {
@@ -3280,7 +3178,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn named_property_getter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::log_callback::<Value>(info, c"named getter".as_ptr());
+        Self::log_callback_value(info, c"named getter".as_ptr());
         Intercepted::No
     }
 
@@ -3294,7 +3192,7 @@ impl InterceptorLoggingTest {
         value: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        Self::log_callback::<Boolean>(info, c"named setter".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Boolean>::HOLDER_INDEX }>(info, c"named setter".as_ptr());
         Intercepted::No
     }
 
@@ -3304,7 +3202,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn named_property_query(name: Local<Name>, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-        Self::log_callback::<Integer>(info, c"named query".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Integer>::HOLDER_INDEX }>(info, c"named query".as_ptr());
         Intercepted::No
     }
 
@@ -3314,7 +3212,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn named_property_deleter(name: Local<Name>, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-        Self::log_callback::<Boolean>(info, c"named deleter".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Boolean>::HOLDER_INDEX }>(info, c"named deleter".as_ptr());
         Intercepted::No
     }
 
@@ -3324,7 +3222,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn named_property_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        Self::log_callback::<Array>(info, c"named enumerator".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Array>::HOLDER_INDEX }>(info, c"named enumerator".as_ptr());
     }
 
     #[inline]
@@ -3333,7 +3231,7 @@ impl InterceptorLoggingTest {
         desc: *const PropertyDescriptor,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        Self::log_callback::<Boolean>(info, c"named definer".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Boolean>::HOLDER_INDEX }>(info, c"named definer".as_ptr());
         Intercepted::No
     }
 
@@ -3350,7 +3248,7 @@ impl InterceptorLoggingTest {
         name: Local<Name>,
         info: *const PropertyCallbackInfo<Value>,
     ) -> Intercepted {
-        Self::log_callback::<Value>(info, c"named descriptor".as_ptr());
+        Self::log_callback_value(info, c"named descriptor".as_ptr());
         Intercepted::No
     }
 
@@ -3360,7 +3258,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn indexed_property_getter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::log_callback::<Value>(info, c"indexed getter".as_ptr());
+        Self::log_callback_value(info, c"indexed getter".as_ptr());
         Intercepted::No
     }
 
@@ -3374,7 +3272,7 @@ impl InterceptorLoggingTest {
         value: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        Self::log_callback::<Boolean>(info, c"indexed setter".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Boolean>::HOLDER_INDEX }>(info, c"indexed setter".as_ptr());
         Intercepted::No
     }
 
@@ -3384,7 +3282,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn indexed_property_query(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-        Self::log_callback::<Integer>(info, c"indexed query".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Integer>::HOLDER_INDEX }>(info, c"indexed query".as_ptr());
         Intercepted::No
     }
 
@@ -3394,7 +3292,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn indexed_property_deleter(index: u32, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-        Self::log_callback::<Boolean>(info, c"indexed deleter".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Boolean>::HOLDER_INDEX }>(info, c"indexed deleter".as_ptr());
         Intercepted::No
     }
 
@@ -3404,7 +3302,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn indexed_property_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        Self::log_callback::<Array>(info, c"indexed enumerator".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Array>::HOLDER_INDEX }>(info, c"indexed enumerator".as_ptr());
     }
 
     #[inline]
@@ -3413,7 +3311,7 @@ impl InterceptorLoggingTest {
         desc: *const PropertyDescriptor,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        Self::log_callback::<Boolean>(info, c"indexed definer".as_ptr());
+        Self::log_callback::<_, { PropertyCallbackInfo::<Boolean>::HOLDER_INDEX }>(info, c"indexed definer".as_ptr());
         Intercepted::No
     }
 
@@ -3427,7 +3325,7 @@ impl InterceptorLoggingTest {
 
     #[inline]
     pub unsafe fn indexed_property_descriptor(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::log_callback::<Value>(info, c"indexed descriptor".as_ptr());
+        Self::log_callback_value(info, c"indexed descriptor".as_ptr());
         Intercepted::No
     }
 
@@ -3436,12 +3334,19 @@ impl InterceptorLoggingTest {
     }
 
     #[inline]
-    pub unsafe fn log_callback<T: Copy>(info: *const PropertyCallbackInfo<T>, callback_name: *const i8)
-    where
-        PropertyCallbackInfo<T>: Holder,
-    {
+    pub unsafe fn log_callback<T: Copy, const N: u32>(info: *const PropertyCallbackInfo<T>, callback_name: *const i8) {
         let test = Object::get_aligned_pointer_from_internal_field(
-            Local::<Object>::arrow(&<PropertyCallbackInfo<T> as Holder>::holder(info)),
+            Local::arrow(&PropertyCallbackInfo::holder::<N>(info)),
+            Self::TEST_INDEX,
+            TEST_INTERCEPTOR_TAG,
+        ) as *mut Self;
+        Self::log(test, callback_name);
+    }
+
+    #[inline]
+    pub unsafe fn log_callback_value(info: *const PropertyCallbackInfo<Value>, callback_name: *const i8) {
+        let test = Object::get_aligned_pointer_from_internal_field(
+            Local::arrow(&PropertyCallbackInfo::<Value>::holder_value(info)),
             Self::TEST_INDEX,
             TEST_INTERCEPTOR_TAG,
         ) as *mut Self;
@@ -3468,14 +3373,14 @@ impl InterceptorLoggingTest {
     pub unsafe fn set_up(this: *mut Self) {
         // Set up the object that supports full interceptors.
         let templ = ObjectTemplate::make(
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
         );
-        ObjectTemplate::set_internal_field_count(Local::<ObjectTemplate>::arrow(&raw const templ), 1);
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const templ), 1);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+            Local::arrow(&raw const templ),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_property_getter_plain),
                 Some(Self::named_property_setter_plain),
@@ -3484,12 +3389,12 @@ impl InterceptorLoggingTest {
                 Some(Self::named_property_enumerator),
                 Some(Self::named_property_definer_plain),
                 Some(Self::named_property_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::NONE,
             ),
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+            Local::arrow(&raw const templ),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_property_getter_plain),
                 Some(Self::indexed_property_setter_plain),
@@ -3498,16 +3403,16 @@ impl InterceptorLoggingTest {
                 Some(Self::indexed_property_enumerator),
                 Some(Self::indexed_property_definer_plain),
                 Some(Self::indexed_property_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::NONE,
             ),
         );
-        let instance = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let instance = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         Object::set_aligned_pointer_in_internal_field(
-            Local::<Object>::arrow(&raw const instance),
+            Local::arrow(&raw const instance),
             Self::TEST_INDEX,
             this as *mut rt::c_void,
             TEST_INTERCEPTOR_TAG,
@@ -3515,14 +3420,14 @@ impl InterceptorLoggingTest {
         TestWithContext::set_global_property(
             this as *mut TestWithContext,
             c"obj".as_ptr(),
-            Local::<Value>::from_local_object(instance),
+            Local::from_local_object(instance),
         );
     }
 
     #[inline]
     pub unsafe fn run(ret: *mut string, this: *mut Self, script: *const i8) {
         (*this).log_is_empty = true;
-        stringstream::str_with_s(&raw mut (*this).log, &mut rt::scoped(string::new()).0);
+        stringstream::str_with_string(&raw mut (*this).log, &mut rt::scoped(string::new()).0);
         ios::clear(rt::virtual_base::<stringstream, ios>(&raw mut (*this).log, -3), ios_base::GOODBIT);
         TestWithNativeContext::run_js(this as *mut TestWithNativeContext, script);
         stringstream::str(ret, &raw const (*this).log);
@@ -3543,7 +3448,7 @@ pub struct InterceptorLoggingTestVtable {
 pub static INTERCEPTOR_LOGGING_TEST_VTABLE: rt::Const<(rt::VTable<InterceptorLoggingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InterceptorLoggingTestVtable {
             destroy: InterceptorLoggingTest::destroy,
             delete: |p0| unsafe {
@@ -3569,7 +3474,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 37]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"for (var p in obj) {}\")".as_ptr(),
                     c"\"indexed enumerator, named enumerator\"".as_ptr(),
@@ -3606,7 +3511,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 37]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.keys(obj)\")".as_ptr(),
                     c"\"indexed enumerator, named enumerator\"".as_ptr(),
@@ -3643,7 +3548,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 13]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"obj.foo\")".as_ptr(),
                     c"\"named getter\"".as_ptr(),
@@ -3676,7 +3581,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 15]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"obj[42]\")".as_ptr(),
                     c"\"indexed getter\"".as_ptr(),
@@ -3709,7 +3614,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 44]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"obj.foo = null\")".as_ptr(),
                     c"\"named setter, named descriptor, named query\"".as_ptr(),
@@ -3746,7 +3651,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 50]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"obj[42] = null\")".as_ptr(),
                     c"\"indexed setter, indexed descriptor, indexed query\"".as_ptr(),
@@ -3783,7 +3688,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 17]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.getOwnPropertyDescriptor(obj, 'foo')\")".as_ptr(),
                     c"\"named descriptor\"".as_ptr(),
@@ -3820,7 +3725,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 19]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.getOwnPropertyDescriptor(obj, 42)\")".as_ptr(),
                     c"\"indexed descriptor\"".as_ptr(),
@@ -3857,7 +3762,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 46]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {value: 42})\")".as_ptr(),
                     c"\"named descriptor, named definer, named setter\"".as_ptr(),
@@ -3894,7 +3799,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 32]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {get(){} })\")".as_ptr(),
                     c"\"named descriptor, named definer\"".as_ptr(),
@@ -3931,7 +3836,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 32]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {set(value){}})\")".as_ptr(),
                     c"\"named descriptor, named definer\"".as_ptr(),
@@ -3968,7 +3873,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 32]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {get(){}, set(value){}})\")".as_ptr(),
                     c"\"named descriptor, named definer\"".as_ptr(),
@@ -4005,7 +3910,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 52]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 42, {value: 'foo'})\")".as_ptr(),
                     c"\"indexed descriptor, \" \"indexed definer, indexed setter\"".as_ptr(),
@@ -4043,7 +3948,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 12]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.propertyIsEnumerable.call(obj, 'a')\")".as_ptr(),
                     c"\"named query\"".as_ptr(),
@@ -4080,7 +3985,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 14]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.propertyIsEnumerable.call(obj, 42)\")".as_ptr(),
                     c"\"indexed query\"".as_ptr(),
@@ -4117,7 +4022,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 12]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.hasOwnProperty.call(obj, 'a')\")".as_ptr(),
                     c"\"named query\"".as_ptr(),
@@ -4154,7 +4059,7 @@ impl InterceptorLoggingTestDispatchTestTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<string, [i8; 14]>(
+                EqHelper::compare::<string, _>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.hasOwnProperty.call(obj, '42')\")".as_ptr(),
                     c"\"indexed query\"".as_ptr(),
@@ -4194,7 +4099,7 @@ pub static INTERCEPTOR_LOGGING_TEST_DISPATCH_TEST_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_interceptor_logging_test_dispatch_test_test_test_info() {
     *INTERCEPTOR_LOGGING_TEST_DISPATCH_TEST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterceptorLoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchTest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 649)).0, get_type_id_interceptor_logging_test(), SuiteApiResolver::<InterceptorLoggingTest>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 649), SuiteApiResolver::<InterceptorLoggingTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 649), UniquePtrInterceptorLoggingTestDispatchTestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterceptorLoggingTestDispatchTestTest>, UniquePtrInterceptorLoggingTestDispatchTestTest>(TestFactoryImpl::<InterceptorLoggingTestDispatchTestTest>::new_interceptor_logging_test_dispatch_test_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InterceptorLoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchTest".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 649)).0, get_type_id_interceptor_logging_test(), SuiteApiResolver::<InterceptorLoggingTest>::get_set_up_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 649), SuiteApiResolver::<InterceptorLoggingTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(), 649), UniquePtrInterceptorLoggingTestDispatchTestTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInterceptorLoggingTestDispatchTestTest>(TestFactoryImpl::<InterceptorLoggingTestDispatchTestTest>::new_interceptor_logging_test_dispatch_test_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4224,7 +4129,7 @@ pub static INTERCEPTOR_LOGGING_TEST_DISPATCH_TEST_TEST_VTABLE: rt::Const<(
     rt::VTable<InterceptorLoggingTestDispatchTestTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterceptorLoggingTestDispatchTestTestVtable {
         destroy: InterceptorLoggingTestDispatchTestTest::destroy,
         delete: |p0| unsafe {

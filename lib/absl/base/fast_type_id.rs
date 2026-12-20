@@ -269,7 +269,7 @@ pub struct FastTypeIdType {
 
 #[inline]
 pub unsafe fn absl_hash_value(h: MixingHashState, x: FastTypeIdType) -> MixingHashState {
-    HashStateBase::combine_with_value_2::<*const rt::c_void, MixingHashState, *const rt::c_void>(h, x.ptr)
+    HashStateBase::combine_with_value_2(h, x.ptr)
 }
 
 #[inline]

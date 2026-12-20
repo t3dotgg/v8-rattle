@@ -5,7 +5,10 @@
 // From include/v8-internal.h
 
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked};
+use crate::src::base::flags::Eq;
+use crate::src::base::hashing::HashValue_2;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "v8")]
 use crate::include::v8_object;
 #[cfg(feature = "v8")]
@@ -16,6 +19,8 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, LocalUnchecked};
 #[cfg(feature = "v8")]
 use crate::include::v8_persistent_handle::PersistentBase;
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked};
 #[cfg(feature = "v8")]
 use crate::src::heap::heap::Heap;
 #[cfg(feature = "v8")]
@@ -419,6 +424,16 @@ impl CppHeapPointerTagRange {
     pub unsafe fn hash_value(self) -> usize { ((self.first as usize) << 16) | self.last as usize }
 }
 
+impl Eq<CppHeapPointerTagRange> for CppHeapPointerTagRange {
+    #[inline(always)]
+    unsafe fn eq(this: Self, other: Self) -> bool { CppHeapPointerTagRange::eq(this, other) }
+}
+
+impl HashValue_2 for CppHeapPointerTagRange {
+    #[inline(always)]
+    unsafe fn hash_value(this: Self) -> usize { CppHeapPointerTagRange::hash_value(this) }
+}
+
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ManagedTypeId {
@@ -754,8 +769,8 @@ impl HandleScopeData {
 
     #[inline]
     pub unsafe fn initialize(this: *mut Self) {
-        (*this).limit = std::ptr::null_mut::<usize>();
-        (*this).next = std::ptr::null_mut::<usize>();
+        (*this).limit = ptr::null_mut();
+        (*this).next = ptr::null_mut();
         (*this).level_ = 0;
         (*this).sealed_level = 0;
     }
@@ -1002,7 +1017,7 @@ impl Internals {
 
     #[inline(always)]
     pub unsafe fn address_to_smi(value: usize) -> usize {
-        (value << (SMI_TAG_SIZE + PlatformSmiTagging::SMI_SHIFT_SIZE as i32)) | SMI_TAG as usize
+        value.wrapping_shl((SMI_TAG_SIZE + PlatformSmiTagging::SMI_SHIFT_SIZE as i32) as u32) | SMI_TAG as usize
     }
 
     #[inline(always)]
@@ -1204,20 +1219,18 @@ impl StrongRootAllocatorBase {
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocator<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> StrongRootAllocator<T> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new(p1: *mut Heap) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new(p1: *mut Heap) -> Self { Self { _empty: 0, _of: PhantomData } }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn from_usize(other: *const StrongRootAllocatorUsize) -> Self {
-        Self { _empty: 0, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_usize(other: *const StrongRootAllocatorUsize) -> Self { Self { _empty: 0, _of: PhantomData } }
 }
 
 /// A class of iterators that wrap some different iterator type.
@@ -1228,7 +1241,7 @@ impl<T: Copy> StrongRootAllocator<T> {
 #[derive(Clone, Copy)]
 pub struct WrappedIterator<Iterator_, ElementType> {
     pub it: Iterator_,
-    pub _of: std::marker::PhantomData<ElementType>,
+    pub _of: PhantomData<ElementType>,
 }
 
 #[cfg(feature = "v8")]
@@ -1282,7 +1295,7 @@ pub type WrappedIteratorObjectLocalUnchecked =
 
 impl<Iterator_: Copy, ElementType: Copy> WrappedIterator<Iterator_, ElementType> {
     #[inline]
-    pub unsafe fn new(it: Iterator_) -> Self { Self { it, _of: std::marker::PhantomData } }
+    pub unsafe fn new(it: Iterator_) -> Self { Self { it, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn base(this: *const Self) -> *const Iterator_ { &raw const (*this).it }
@@ -1293,9 +1306,7 @@ impl<T: Copy, ElementType: Copy> WrappedIterator<__wrap_iter<*mut T>, ElementTyp
     pub unsafe fn deref(self) -> *mut ElementType { self.it.deref() as *mut ElementType }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        eq_wrap_iter::<T>((*this).it, *Self::base(other))
-    }
+    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool { eq_wrap_iter((*this).it, *Self::base(other)) }
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
@@ -1304,6 +1315,7 @@ impl<T: Copy, ElementType: Copy> WrappedIterator<__wrap_iter<*mut T>, ElementTyp
     }
 }
 
+#[cfg(feature = "v8")]
 impl<T: Copy> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
     #[inline]
     pub unsafe fn deref(self) -> *mut DirectHandle<T> { self.it as *mut DirectHandle<T> }
@@ -1327,13 +1339,11 @@ pub struct ValueHelper {
     pub _empty: u8,
 }
 
-pub static VALUE_HELPER_EMPTY: rt::Const<*mut usize> = rt::Const::new(std::ptr::null_mut::<usize>());
+pub static VALUE_HELPER_EMPTY: rt::Const<*mut usize> = rt::Const::new(ptr::null_mut());
 
 impl ValueHelper {
     #[inline(always)]
-    pub unsafe fn is_empty<T: Copy>(value: *mut T) -> bool {
-        Self::value_as_repr::<T>(value) == *VALUE_HELPER_EMPTY.p()
-    }
+    pub unsafe fn is_empty<T: Copy>(value: *mut T) -> bool { Self::value_as_repr(value) == *VALUE_HELPER_EMPTY.p() }
 
     #[inline(always)]
     pub unsafe fn value_as_address<T: Copy>(value: *const T) -> usize { *(value as *const usize) }

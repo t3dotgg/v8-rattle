@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/stack-start-marker-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::common::StackStartScope;
 use crate::include::cppgc::heap::{Heap, HeapOptions, StackStartMarker};
 use crate::include::cppgc::platform::Platform;
@@ -17,7 +18,6 @@ use crate::lib::optional::optional;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::base::platform::platform;
-use crate::src::base::platform::platform::StackSlot;
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::cppgc_internal::heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -28,7 +28,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::test_::unittests::heap::cppgc::tests::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -73,7 +73,7 @@ pub struct StackStartMarkerTestVtable {
 pub static STACK_START_MARKER_TEST_VTABLE: rt::Const<(rt::VTable<StackStartMarkerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StackStartMarkerTestVtable {
             destroy: StackStartMarkerTest::destroy,
             delete: |p0| unsafe {
@@ -97,36 +97,16 @@ impl StackStartMarkerTestStackStartMarkerIsUsedTest {
     pub unsafe fn test_body(this: *mut Self) {
         let marker = StackStartMarker::new();
         rt::scoped!(HeapOptions, options = HeapOptions::new());
-        optional::<StackStartMarker>::assign_v(&raw mut options.stack_start_marker, marker);
-        rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap = Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(&mut rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base)).0), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
+        optional::assign_value(&raw mut options.stack_start_marker, marker);
+        rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap = Heap::create(<shared_ptr<Platform>>::from_shared_ptr(&mut rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base)).0), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
         let internal_heap = heap::Heap::from_mut(heap.get());
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *const rt::c_void>(
-                &raw mut gtest_ar,
-                c"marker.stack_start()".as_ptr(),
-                c"internal_heap->stack()->stack_start()".as_ptr(),
-                &marker.stack_start(),
-                &Stack::stack_start(HeapBase::stack(internal_heap as *mut HeapBase)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(),
-                        30,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            &marker.stack_start(),
+            &Stack::stack_start(HeapBase::stack(internal_heap as *mut HeapBase)),
+            c"marker.stack_start()",
+            c"internal_heap->stack()->stack_start()",
+            c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_lt_stack_slot(
@@ -161,7 +141,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStartMarkerIsUsed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 22)).0, get_type_id_stack_start_marker_test(), SuiteApiResolver::<StackStartMarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 22), SuiteApiResolver::<StackStartMarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 22), UniquePtrStackStartMarkerTestStackStartMarkerIsUsedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StackStartMarkerTestStackStartMarkerIsUsedTest>, UniquePtrStackStartMarkerTestStackStartMarkerIsUsedTest>(TestFactoryImpl::<StackStartMarkerTestStackStartMarkerIsUsedTest>::new_stack_start_marker_test_stack_start_marker_is_used_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStartMarkerIsUsed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 22)).0, get_type_id_stack_start_marker_test(), SuiteApiResolver::<StackStartMarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 22), SuiteApiResolver::<StackStartMarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 22), UniquePtrStackStartMarkerTestStackStartMarkerIsUsedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStackStartMarkerTestStackStartMarkerIsUsedTest>(TestFactoryImpl::<StackStartMarkerTestStackStartMarkerIsUsedTest>::new_stack_start_marker_test_stack_start_marker_is_used_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -191,7 +171,7 @@ pub static STACK_START_MARKER_TEST_STACK_START_MARKER_IS_USED_TEST_VTABLE: rt::C
     rt::VTable<StackStartMarkerTestStackStartMarkerIsUsedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackStartMarkerTestStackStartMarkerIsUsedTestVtable {
         destroy: StackStartMarkerTestStackStartMarkerIsUsedTest::destroy,
         delete: |p0| unsafe {
@@ -218,7 +198,7 @@ impl StackStartMarkerTestDefaultWithoutStackStartMarkerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         options.stack_start_marker.base.base.base.base.base.has_value()
                     ),
                     expected_result: false
@@ -236,7 +216,7 @@ impl StackStartMarkerTestDefaultWithoutStackStartMarkerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc"),
                         37,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -251,12 +231,12 @@ impl StackStartMarkerTestDefaultWithoutStackStartMarkerTest {
                 }
             }
         }
-        rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap = Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(&mut rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base)).0), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
+        rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap = Heap::create(<shared_ptr<Platform>>::from_shared_ptr(&mut rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base)).0), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
         let internal_heap = heap::Heap::from_mut(heap.get());
         // Without a marker, it should use the default stack start.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<StackSlot, *const rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"v8::base::Stack::GetStackStart()".as_ptr(),
                 c"internal_heap->stack()->stack_start()".as_ptr(),
@@ -289,40 +269,7 @@ pub static STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_TEST_
 
 pub unsafe fn start_stack_start_marker_test_default_without_stack_start_marker_test_test_info() {
     *STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DefaultWithoutStackStartMarker".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                35,
-            ))
-            .0,
-            get_type_id_stack_start_marker_test(),
-            SuiteApiResolver::<StackStartMarkerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(),
-                35,
-            ),
-            SuiteApiResolver::<StackStartMarkerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(),
-                35,
-            ),
-            UniquePtrStackStartMarkerTestDefaultWithoutStackStartMarkerTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StackStartMarkerTestDefaultWithoutStackStartMarkerTest>,
-                    UniquePtrStackStartMarkerTestDefaultWithoutStackStartMarkerTest,
-                >(TestFactoryImpl::<
-                    StackStartMarkerTestDefaultWithoutStackStartMarkerTest,
-                >::new_stack_start_marker_test_default_without_stack_start_marker_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultWithoutStackStartMarker".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 35)).0, get_type_id_stack_start_marker_test(), SuiteApiResolver::<StackStartMarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 35), SuiteApiResolver::<StackStartMarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 35), UniquePtrStackStartMarkerTestDefaultWithoutStackStartMarkerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStackStartMarkerTestDefaultWithoutStackStartMarkerTest>(TestFactoryImpl::<StackStartMarkerTestDefaultWithoutStackStartMarkerTest>::new_stack_start_marker_test_default_without_stack_start_marker_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -354,7 +301,7 @@ pub static STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_VTABL
     rt::VTable<StackStartMarkerTestDefaultWithoutStackStartMarkerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackStartMarkerTestDefaultWithoutStackStartMarkerTestVtable {
         destroy: StackStartMarkerTestDefaultWithoutStackStartMarkerTest::destroy,
         delete: |p0| unsafe {
@@ -379,7 +326,7 @@ impl StackStartMarkerTestStackStartScopeIsUsedTest {
         let original_stack_start = platform::Stack::get_stack_start().to_void_ptr() as *const rt::c_void;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, StackSlot>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"original_stack_start".as_ptr(),
                 c"v8::base::Stack::GetEffectiveStackStart()".as_ptr(),
@@ -435,7 +382,7 @@ impl StackStartMarkerTestStackStartScopeIsUsedTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*const rt::c_void, StackSlot>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"original_stack_start".as_ptr(),
                     c"v8::base::Stack::GetStackStart()".as_ptr(),
@@ -464,7 +411,7 @@ impl StackStartMarkerTestStackStartScopeIsUsedTest {
                 rt::temp!(t, shared_ptr<TestPlatform>);
                 rt::temp!(t_2, HeapOptions);
                 *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base);
-                Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(t.live()), {
+                Heap::create(<shared_ptr<Platform>>::from_shared_ptr::<TestPlatform>(t.live()), {
                     HeapOptions::default(t_2.p());
                     t_2.live()
                 })
@@ -472,7 +419,7 @@ impl StackStartMarkerTestStackStartScopeIsUsedTest {
             let internal_heap = heap::Heap::from_mut(heap.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<StackSlot, *const rt::c_void>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"v8::base::Stack::GetEffectiveStackStart()".as_ptr(),
                     c"internal_heap->stack()->stack_start()".as_ptr(),
@@ -501,7 +448,7 @@ impl StackStartMarkerTestStackStartScopeIsUsedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(HeapBase::should_check_for_tls_on_stack(
+                        assertion_result: AssertionResult::from_bool_2(HeapBase::should_check_for_tls_on_stack(
                             internal_heap as *const HeapBase
                         )),
                         expected_result: true
@@ -519,7 +466,7 @@ impl StackStartMarkerTestStackStartScopeIsUsedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc"),
                             60,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -537,7 +484,7 @@ impl StackStartMarkerTestStackStartScopeIsUsedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, StackSlot>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"original_stack_start".as_ptr(),
                 c"v8::base::Stack::GetEffectiveStackStart()".as_ptr(),
@@ -570,7 +517,7 @@ pub static STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_stack_start_marker_test_stack_start_scope_is_used_test_test_info() {
     *STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStartScopeIsUsed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_type_id_stack_start_marker_test(), SuiteApiResolver::<StackStartMarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 47), SuiteApiResolver::<StackStartMarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 47), UniquePtrStackStartMarkerTestStackStartScopeIsUsedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StackStartMarkerTestStackStartScopeIsUsedTest>, UniquePtrStackStartMarkerTestStackStartScopeIsUsedTest>(TestFactoryImpl::<StackStartMarkerTestStackStartScopeIsUsedTest>::new_stack_start_marker_test_stack_start_scope_is_used_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStartScopeIsUsed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_type_id_stack_start_marker_test(), SuiteApiResolver::<StackStartMarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 47), SuiteApiResolver::<StackStartMarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 47), UniquePtrStackStartMarkerTestStackStartScopeIsUsedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStackStartMarkerTestStackStartScopeIsUsedTest>(TestFactoryImpl::<StackStartMarkerTestStackStartScopeIsUsedTest>::new_stack_start_marker_test_stack_start_scope_is_used_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -600,7 +547,7 @@ pub static STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_TEST_VTABLE: rt::Co
     rt::VTable<StackStartMarkerTestStackStartScopeIsUsedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackStartMarkerTestStackStartScopeIsUsedTestVtable {
         destroy: StackStartMarkerTestStackStartScopeIsUsedTest::destroy,
         delete: |p0| unsafe {
@@ -688,7 +635,7 @@ impl StackStartMarkerTestNestedStackStartScopesTest {
             test_nested_stack_start_scope(outer_stack_start);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*const rt::c_void, StackSlot>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"outer_stack_start".as_ptr(),
                     c"v8::base::Stack::GetEffectiveStackStart()".as_ptr(),
@@ -716,7 +663,7 @@ impl StackStartMarkerTestNestedStackStartScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, StackSlot>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"original_stack_start".as_ptr(),
                 c"v8::base::Stack::GetEffectiveStackStart()".as_ptr(),
@@ -749,7 +696,7 @@ pub static STACK_START_MARKER_TEST_NESTED_STACK_START_SCOPES_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_stack_start_marker_test_nested_stack_start_scopes_test_test_info() {
     *STACK_START_MARKER_TEST_NESTED_STACK_START_SCOPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedStackStartScopes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_stack_start_marker_test(), SuiteApiResolver::<StackStartMarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 70), SuiteApiResolver::<StackStartMarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 70), UniquePtrStackStartMarkerTestNestedStackStartScopesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StackStartMarkerTestNestedStackStartScopesTest>, UniquePtrStackStartMarkerTestNestedStackStartScopesTest>(TestFactoryImpl::<StackStartMarkerTestNestedStackStartScopesTest>::new_stack_start_marker_test_nested_stack_start_scopes_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedStackStartScopes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_stack_start_marker_test(), SuiteApiResolver::<StackStartMarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 70), SuiteApiResolver::<StackStartMarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(), 70), UniquePtrStackStartMarkerTestNestedStackStartScopesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStackStartMarkerTestNestedStackStartScopesTest>(TestFactoryImpl::<StackStartMarkerTestNestedStackStartScopesTest>::new_stack_start_marker_test_nested_stack_start_scopes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -779,7 +726,7 @@ pub static STACK_START_MARKER_TEST_NESTED_STACK_START_SCOPES_TEST_VTABLE: rt::Co
     rt::VTable<StackStartMarkerTestNestedStackStartScopesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackStartMarkerTestNestedStackStartScopesTestVtable {
         destroy: StackStartMarkerTestNestedStackStartScopesTest::destroy,
         delete: |p0| unsafe {

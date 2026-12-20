@@ -12,19 +12,19 @@
 use crate::lib::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::absl::functional::internal::any_invocable::Impl_3;
 use crate::lib::deque::{__deque_iterator, deque};
-use crate::lib::memory::{allocator, allocator_traits};
+use crate::lib::memory::allocator_traits;
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::BasicTestInfo;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FuzzTest;
 use crate::third_party::re2::src::re2::dfa::DFAState;
 
 impl rt::Destroy for deque<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut deque<i32>) { deque::<i32>::destroy::<128, 128>(this) }
+    unsafe fn destroy(this: *mut deque<i32>) { deque::destroy::<128, 128>(this) }
 }
 
 impl rt::Destroy for deque<*mut DFAState> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut deque<*mut DFAState>) { deque::<*mut DFAState>::destroy::<64, 64>(this) }
+    unsafe fn destroy(this: *mut deque<*mut DFAState>) { deque::destroy::<64, 64>(this) }
 }
 
 impl deque<FuzzTest> {
@@ -38,15 +38,14 @@ impl deque<FuzzTest> {
             Self::__add_back_capacity::<4>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<FuzzTest>>::construct_ptr_allocator::<
-            *mut BasicTestInfo,
-            AnyInvocable<Impl_3>,
-            BasicTestInfo,
-            AnyInvocable<Impl_3>,
-        >(*a, Self::end_mut::<4>(this).deref(), __args, __args_2);
+        allocator_traits::construct_with_2_args_allocator_ref::<BasicTestInfo, AnyInvocable<Impl_3>, _, _>(
+            *a,
+            Self::end_mut::<4>(this).deref(),
+            __args,
+            __args_2,
+        );
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
-        (*__deque_iterator::<FuzzTest, *mut FuzzTest, *mut *mut FuzzTest>::dec::<4>(&mut Self::end_mut::<4>(this)))
-            .deref()
+        (*__deque_iterator::dec::<4>(&mut Self::end_mut::<4>(this))).deref()
     }
 }

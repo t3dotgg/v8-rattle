@@ -5,7 +5,7 @@
 // From src/objects/function-syntax-kind.h
 
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -48,4 +48,4 @@ pub unsafe fn print_function_syntax_kind(os: *mut ostream, kind: FunctionSyntaxK
     print_str(os, function_syntax_kind2_string(kind))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<FunctionSyntaxKind>: print_opcode(os: Self, kind: FunctionSyntaxKind) -> Self = print_function_syntax_kind);
+rt::forward!(*mut ostream as OpShl<FunctionSyntaxKind>: op_shl(os: Self, kind: FunctionSyntaxKind) -> Self = print_function_syntax_kind);

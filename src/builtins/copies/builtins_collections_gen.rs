@@ -4,11 +4,10 @@
 //
 // From src/builtins/builtins-collections-gen.cc
 
-use crate::builtin_definitions::builtin;
+use std::marker::PhantomData;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::functional::{function_38, function_39};
-use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::source_location;
 use crate::lib::utility::pair;
 use crate::src::base::flags::Flags;
@@ -30,23 +29,20 @@ use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET,
 };
 use crate::src::codegen::code_stub_assembler::{AllocationFlag, CodeStubAssembler};
-use crate::src::codegen::define_code_stub_assembler_macros::bind_2;
-use crate::src::codegen::tnode::{
-    Int32T, IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf, TNode, Word32T, WordT,
-};
-use crate::src::common::globals::{BranchHint, GotoHint};
+use crate::src::codegen::tnode::{Int32T, IntPtrT, MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf, TNode};
+use crate::src::common::globals::GotoHint;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerVariable,
-    TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, TypedCodeAssemblerVariable, cast,
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_collection::{JSCollection, JSMapIterator, JSSetIterator};
 use crate::src::objects::js_collection_iterator::JSCollectionIterator;
-use crate::src::objects::objects::Object;
+use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedHashTable};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::union::{JSAny, MaybeObject};
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::RootIndex;
 use rt::offset_of;
 
@@ -63,16 +59,15 @@ impl CollectionsBuiltinsAssembler {
             offset_of!(JSCollection, table) as i32,
         );
         let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
-        let iterator_map =
-            <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    map_index,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let iterator_map = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                map_index
+            ),
+            Map
+        );
         let iterator = CodeStubAssembler::allocate_in_new_space_i32(
             &raw mut (*this).base.base,
             JSCollectionIterator::HEADER_SIZE,
@@ -91,16 +86,13 @@ impl CollectionsBuiltinsAssembler {
             offset_of!(JSMapIterator, base.base.base.elements) as i32,
             RootIndex::EmptyFixedArray,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<Object, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
             &raw mut (*this).base.base,
             iterator,
             offset_of!(JSMapIterator, base.base.table) as i32,
             table,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base,
             iterator,
             offset_of!(JSMapIterator, base.base.index) as i32,
@@ -121,16 +113,15 @@ impl CollectionsBuiltinsAssembler {
             offset_of!(JSCollection, table) as i32,
         );
         let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
-        let iterator_map =
-            <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    map_index,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let iterator_map = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                map_index
+            ),
+            Map
+        );
         let iterator = CodeStubAssembler::allocate_in_new_space_i32(
             &raw mut (*this).base.base,
             JSCollectionIterator::HEADER_SIZE,
@@ -149,16 +140,13 @@ impl CollectionsBuiltinsAssembler {
             offset_of!(JSSetIterator, base.base.base.elements) as i32,
             RootIndex::EmptyFixedArray,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<Object, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
             &raw mut (*this).base.base,
             iterator,
             offset_of!(JSSetIterator, base.base.table) as i32,
             table,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base,
             iterator,
             offset_of!(JSSetIterator, base.base.index) as i32,
@@ -189,292 +177,39 @@ impl SetConstructorAssembler {
 }
 
 impl CollectionsBuiltinsAssembler {
-    pub unsafe fn transition_ordered_hash_map(
-        this: *mut Self,
-        table: TNode<OrderedHashMap>,
-        index: TNode<IntPtrT>,
-        update_in_transition: *const function_38,
-    ) -> pair<TNode<OrderedHashMap>, TNode<IntPtrT>> {
-        rt::object!(
-            TypedCodeAssemblerVariable<IntPtrT>,
-            var_index = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
-                { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(index, &raw mut (*this).base.base.base_code_assembler)
-        );
-        rt::object!(
-            TypedCodeAssemblerVariable<OrderedHashMap>,
-            var_table = TypedCodeAssemblerVariable::<OrderedHashMap>::construct_with_initial_value::<
-                { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP as u8 },
-            >(table, &raw mut (*this).base.base.base_code_assembler)
-        );
-        rt::object!(
-            if_done = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            if_transition = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
-        );
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_object(CodeStubAssembler::load_object_field(
-                    &raw mut (*this).base.base,
-                    TNode::<HeapObject>::from_t_node_ordered_hash_map(
-                        TypedCodeAssemblerVariable::<OrderedHashMap>::value(var_table),
-                    ),
-                    OrderedHashTable::<OrderedHashMap, 2>::next_table_offset::<{ OrderedHashMap::PREFIX_SIZE }>(),
-                )),
-            )),
-            if_done,
-            if_transition,
-            BranchHint::None,
-        );
-        bind_2!(this, if_transition);
-        {
-            rt::object!(
-                loop_ = CodeAssemblerLabel::construct_with_vars(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    initializer_list::of(&[
-                        var_table as *mut CodeAssemblerVariable,
-                        var_index as *mut CodeAssemblerVariable
-                    ]),
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            rt::object!(
-                done_loop = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-            bind_2!(this, loop_);
-            let current_table = TypedCodeAssemblerVariable::<OrderedHashMap>::value(var_table);
-            let current_index = TypedCodeAssemblerVariable::<IntPtrT>::value(var_index);
-            let next_table = CodeStubAssembler::load_object_field(
-                &raw mut (*this).base.base,
-                TNode::<HeapObject>::from_t_node_ordered_hash_map(current_table),
-                OrderedHashTable::<OrderedHashMap, 2>::next_table_offset::<{ OrderedHashMap::PREFIX_SIZE }>(),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    &raw mut (*this).base.base,
-                    TNode::<MaybeObject>::from_t_node_object(next_table),
-                )),
-                done_loop,
-                GotoHint::None,
-            );
-            TypedCodeAssemblerVariable::<OrderedHashMap>::assign(
-                var_table,
-                <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_map_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        next_table,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
-            );
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
-                var_index,
-                CodeStubAssembler::smi_untag(
-                    &raw mut (*this).base.base,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        CodeAssembler::call_builtin::<OrderedHashMap, Smi, Object>(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            builtin::OrderedHashTableHealIndex,
-                            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(
-                                &raw mut (*this).base.base,
-                            )),
-                            current_table,
-                            CodeStubAssembler::smi_tag(&raw mut (*this).base.base, current_index),
-                        ),
-                        rt::EMPTY.as_ptr(),
-                    )),
-                ),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-            bind_2!(this, done_loop);
-            // Update with the new {table} and {index}.
-            function_38::call(
-                update_in_transition,
-                TypedCodeAssemblerVariable::<OrderedHashMap>::value(var_table),
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_done);
-        }
-        bind_2!(this, if_done);
-        pair::with_u1(
-            TypedCodeAssemblerVariable::<OrderedHashMap>::value(var_table),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
-        )
-    }
-
-    pub unsafe fn transition_ordered_hash_set(
-        this: *mut Self,
-        table: TNode<OrderedHashSet>,
-        index: TNode<IntPtrT>,
-        update_in_transition: *const function_39,
-    ) -> pair<TNode<OrderedHashSet>, TNode<IntPtrT>> {
-        rt::object!(
-            TypedCodeAssemblerVariable<IntPtrT>,
-            var_index = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
-                { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(index, &raw mut (*this).base.base.base_code_assembler)
-        );
-        rt::object!(
-            TypedCodeAssemblerVariable<OrderedHashSet>,
-            var_table = TypedCodeAssemblerVariable::<OrderedHashSet>::construct_with_initial_value::<
-                { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET as u8 },
-            >(table, &raw mut (*this).base.base.base_code_assembler)
-        );
-        rt::object!(
-            if_done = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            if_transition = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
-        );
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_object(CodeStubAssembler::load_object_field(
-                    &raw mut (*this).base.base,
-                    TNode::<HeapObject>::from_t_node_ordered_hash_set(
-                        TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table),
-                    ),
-                    OrderedHashTable::<OrderedHashSet, 1>::next_table_offset::<{ OrderedHashSet::PREFIX_SIZE }>(),
-                )),
-            )),
-            if_done,
-            if_transition,
-            BranchHint::None,
-        );
-        bind_2!(this, if_transition);
-        {
-            rt::object!(
-                loop_ = CodeAssemblerLabel::construct_with_vars(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    initializer_list::of(&[
-                        var_table as *mut CodeAssemblerVariable,
-                        var_index as *mut CodeAssemblerVariable
-                    ]),
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            rt::object!(
-                done_loop = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-            bind_2!(this, loop_);
-            let current_table = TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table);
-            let current_index = TypedCodeAssemblerVariable::<IntPtrT>::value(var_index);
-            let next_table = CodeStubAssembler::load_object_field(
-                &raw mut (*this).base.base,
-                TNode::<HeapObject>::from_t_node_ordered_hash_set(current_table),
-                OrderedHashTable::<OrderedHashSet, 1>::next_table_offset::<{ OrderedHashSet::PREFIX_SIZE }>(),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    &raw mut (*this).base.base,
-                    TNode::<MaybeObject>::from_t_node_object(next_table),
-                )),
-                done_loop,
-                GotoHint::None,
-            );
-            TypedCodeAssemblerVariable::<OrderedHashSet>::assign(
-                var_table,
-                <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_set_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        next_table,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
-            );
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
-                var_index,
-                CodeStubAssembler::smi_untag(
-                    &raw mut (*this).base.base,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        CodeAssembler::call_builtin::<OrderedHashSet, Smi, Object>(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            builtin::OrderedHashTableHealIndex,
-                            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(
-                                &raw mut (*this).base.base,
-                            )),
-                            current_table,
-                            CodeStubAssembler::smi_tag(&raw mut (*this).base.base, current_index),
-                        ),
-                        rt::EMPTY.as_ptr(),
-                    )),
-                ),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-            bind_2!(this, done_loop);
-            // Update with the new {table} and {index}.
-            function_39::call(
-                update_in_transition,
-                TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table),
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_done);
-        }
-        bind_2!(this, if_done);
-        pair::with_u1(
-            TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table),
-            TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
-        )
-    }
-
     pub unsafe fn transition_and_update_js_map_iterator(
         this: *mut Self,
         iterator: TNode<JSMapIterator>,
     ) -> pair<TNode<OrderedHashMap>, TNode<IntPtrT>> {
         rt::temp!(t, function_38);
-        Self::transition_ordered_hash_map(
+        Self::transition::<
+            _,
+            { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP as u8 },
+            2,
+            { OrderedHashMap::PREFIX_SIZE },
+        >(
             this,
-            <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_map_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
                     TNode::<HeapObject>::from_t_node_js_map_iterator(iterator),
-                    offset_of!(JSMapIterator, base.base.table) as i32,
+                    offset_of!(JSMapIterator, base.base.table) as i32
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                OrderedHashMap
+            ),
             CodeStubAssembler::load_and_untag_positive_smi_object_field(
                 &raw mut (*this).base.base,
                 TNode::<HeapObject>::from_t_node_js_map_iterator(iterator),
                 offset_of!(JSMapIterator, base.base.index) as i32,
             ),
             {
-                function_38::construct::<TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap>>(
+                function_38::construct(
                     t.p(),
                     TransitionAndUpdateClosure::<JSMapIterator, OrderedHashMap> {
                         this_: this,
                         iterator,
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 );
                 t.live()
@@ -487,31 +222,34 @@ impl CollectionsBuiltinsAssembler {
         iterator: TNode<JSSetIterator>,
     ) -> pair<TNode<OrderedHashSet>, TNode<IntPtrT>> {
         rt::temp!(t, function_39);
-        Self::transition_ordered_hash_set(
+        Self::transition::<
+            _,
+            { PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET as u8 },
+            1,
+            { OrderedHashSet::PREFIX_SIZE },
+        >(
             this,
-            <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_set_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
+            cast!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
                     TNode::<HeapObject>::from_t_node_js_set_iterator(iterator),
-                    offset_of!(JSSetIterator, base.base.table) as i32,
+                    offset_of!(JSSetIterator, base.base.table) as i32
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                OrderedHashSet
+            ),
             CodeStubAssembler::load_and_untag_positive_smi_object_field(
                 &raw mut (*this).base.base,
                 TNode::<HeapObject>::from_t_node_js_set_iterator(iterator),
                 offset_of!(JSSetIterator, base.base.index) as i32,
             ),
             {
-                function_39::construct::<TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet>>(
+                function_39::construct(
                     t.p(),
                     TransitionAndUpdateClosure::<JSSetIterator, OrderedHashSet> {
                         this_: this,
                         iterator,
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 );
                 t.live()
@@ -528,12 +266,9 @@ impl TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap> {
             &raw mut (*(*this).this_).base.base,
             TNode::<HeapObject>::from_t_node_js_map_iterator((*this).iterator),
             offset_of!(JSMapIterator, base.base.table) as i32,
-            TNode::<Object>::from_t_node_ordered_hash_map(table),
+            TNode::from_t_node_ordered_hash_map(table),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*(*this).this_).base.base,
             TNode::<HeapObject>::from_t_node_js_map_iterator((*this).iterator),
             offset_of!(JSMapIterator, base.base.index) as i32,
@@ -550,12 +285,9 @@ impl TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet> {
             &raw mut (*(*this).this_).base.base,
             TNode::<HeapObject>::from_t_node_js_set_iterator((*this).iterator),
             offset_of!(JSSetIterator, base.base.table) as i32,
-            TNode::<Object>::from_t_node_ordered_hash_set(table),
+            TNode::from_t_node_ordered_hash_set(table),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*(*this).this_).base.base,
             TNode::<HeapObject>::from_t_node_js_set_iterator((*this).iterator),
             offset_of!(JSSetIterator, base.base.index) as i32,
@@ -623,36 +355,32 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<MaybeObject>::from_t_node_js_any(normalised_key),
+                TNode::from_t_node_js_any(normalised_key),
             )),
             if_key_smi,
             GotoHint::None,
         );
         let key_map = CodeStubAssembler::load_map(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base.base_code_assembler,
-                normalised_key,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, normalised_key, HeapObject),
         );
         let key_instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, key_map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_string_instance_type(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(key_instance_type),
+                TNode::from_t_node_uint16_t(key_instance_type),
             )),
             if_key_string,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_heap_number_map(
+            TNode::from_t_node(CodeStubAssembler::is_heap_number_map(
                 &raw mut (*this).base.base,
-                TNode::<Object>::from_t_node_map(key_map),
+                TNode::from_t_node_map(key_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_836_VALUE.p() }),
             )),
             if_key_heap_number,
@@ -660,37 +388,31 @@ impl CollectionsBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_bigint_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_bigint_instance_type(
                 &raw mut (*this).base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(key_instance_type),
+                TNode::from_t_node_uint16_t(key_instance_type),
             )),
             if_key_bigint,
             GotoHint::None,
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_key_other);
-        bind_2!(this, if_key_other);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_other);
+        TypedCodeAssemblerVariable::assign(
             hash,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(Self::get_hash(
+                    TNode::from_t_node_uint32_t(Self::get_hash(
                         this,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAny>(
-                                &raw mut (*this).base.base.base_code_assembler,
-                                normalised_key,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base.base_code_assembler, normalised_key, HeapObject),
                     )),
                 )),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, call_store);
-        bind_2!(this, if_key_smi);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_smi);
+        TypedCodeAssemblerVariable::assign(
             hash,
             CodeAssembler::change_int32_to_int_ptr(
                 &raw mut (*this).base.base.base_code_assembler,
@@ -698,91 +420,67 @@ impl CollectionsBuiltinsAssembler {
                     this,
                     CodeStubAssembler::smi_untag(
                         &raw mut (*this).base.base,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_smi_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAny>(
-                                &raw mut (*this).base.base.base_code_assembler,
-                                normalised_key,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base.base_code_assembler, normalised_key, Smi),
                     ),
                 ),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, call_store);
-        bind_2!(this, if_key_string);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_string);
+        TypedCodeAssemblerVariable::assign(
             hash,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_name_hash_assume_computed(
+                    TNode::from_t_node_uint32_t(CodeStubAssembler::load_name_hash_assume_computed(
                         &raw mut (*this).base.base,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_name_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAny>(
-                                &raw mut (*this).base.base.base_code_assembler,
-                                normalised_key,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base.base_code_assembler, normalised_key, Name),
                     )),
                 )),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, call_store);
-        bind_2!(this, if_key_heap_number);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_heap_number);
+        TypedCodeAssemblerVariable::assign(
             hash,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(Self::get_hash(
+                    TNode::from_t_node_uint32_t(Self::get_hash(
                         this,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAny>(
-                                &raw mut (*this).base.base.base_code_assembler,
-                                normalised_key,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base.base_code_assembler, normalised_key, HeapObject),
                     )),
                 )),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, call_store);
-        bind_2!(this, if_key_bigint);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_key_bigint);
+        TypedCodeAssemblerVariable::assign(
             hash,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(Self::get_hash(
+                    TNode::from_t_node_uint32_t(Self::get_hash(
                         this,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAny>(
-                                &raw mut (*this).base.base.base_code_assembler,
-                                normalised_key,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base.base_code_assembler, normalised_key, HeapObject),
                     )),
                 )),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, call_store);
-        bind_2!(this, call_store);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, call_store);
         Self::store_ordered_hash_table_new_entry::<
-            OrderedHashSet,
+            _,
             1,
             { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
             { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
         >(
             this,
             table,
-            TypedCodeAssemblerVariable::<IntPtrT>::value(hash),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(hash),
             number_of_buckets,
             occupancy,
             store_at_new_entry,
@@ -799,7 +497,7 @@ impl MapPrototypeForEachAssembler {
         loc: SourceLocation,
     ) -> TNode<Context> {
         // https://tc39.es/ecma262/#sec-map.prototype.forEach
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -821,7 +519,7 @@ impl SetPrototypeForEachAssembler {
         loc: SourceLocation,
     ) -> TNode<Context> {
         // https://tc39.es/ecma262/#sec-set.prototype.foreach
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]

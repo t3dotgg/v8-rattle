@@ -28,6 +28,7 @@ impl
         inputs: ConstVector<OpIndex>,
         rep: RegisterRepresentation,
     ) -> OpIndex {
+        // DCHECK_GT(inputs.size(), 0);
         let first = *inputs.front();
         let mut same_inputs = true;
         let range = inputs.sub_vector_from(1);

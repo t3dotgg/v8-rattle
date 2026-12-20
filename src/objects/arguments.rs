@@ -138,7 +138,7 @@ impl SloppyArgumentsElements {
 
     #[inline]
     pub unsafe fn set_context(this: *mut Self, value: Tagged<Context>, mode: WriteBarrierMode) {
-        <TaggedMember<Context>>::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -152,29 +152,26 @@ impl SloppyArgumentsElements {
         value: TaggedUnion<Union<FixedArray, NumberDictionary>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<FixedArray, NumberDictionary>>>::store_heap_object_ptr(
-            &raw mut (*this).arguments,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).arguments, &raw mut (*this).base.base.base, value, mode);
     }
 
     /// Returns: Smi|TheHole.
     #[inline]
+    // DCHECK_LT(index, ulength().value());
     pub unsafe fn mapped_entries(
         this: *const Self,
         index: u32,
         tag: RelaxedLoadTag,
     ) -> TaggedUnion<Union<Smi, Hole>, TaggedObject> {
-        <TaggedMember<Union<Smi, Hole>>>::relaxed_load::<TaggedUnion<Union<Smi, Hole>, TaggedObject>>(
+        TaggedMember::relaxed_load(
             (Self::objects(this) as *const TaggedMember<Union<Smi, Hole>>).offset(index as isize),
         )
     }
 
     #[inline]
     pub unsafe fn set_mapped_entries(this: *mut Self, index: u32, value: TaggedUnion<Union<Smi, Hole>, TaggedObject>) {
-        <TaggedMember<Union<Smi, Hole>>>::store_heap_object_ptr_2(
+        // DCHECK_LT(index, ulength().value());
+        TaggedMember::store_heap_object_ptr_2(
             (Self::objects_mut(this) as *mut TaggedMember<Union<Smi, Hole>>).offset(index as isize),
             &raw mut (*this).base.base.base,
             value,

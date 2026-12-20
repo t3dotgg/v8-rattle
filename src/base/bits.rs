@@ -41,6 +41,7 @@ pub unsafe fn is_power_of_two_usize(value: usize) -> bool { value > 0 && (value 
 /// Identical to {count_trailing_zeros}, but only works for powers of 2.
 #[inline]
 pub unsafe fn which_power_of_two(value: usize) -> i32 {
+    // DCHECK(is_power_of_two(value));
     if size_of::<usize>() == 8 { rt::ctzll(value as u64) } else { rt::ctz(value as u32) }
 }
 
@@ -132,7 +133,7 @@ pub unsafe fn unsigned_mod64(lhs: usize, rhs: usize) -> usize { if rhs != 0 { lh
 
 pub unsafe fn signed_mul_high32(lhs: i32, rhs: i32) -> i32 {
     let value = lhs as isize * rhs as isize;
-    bit_cast::<u32, i32>(&((bit_cast::<isize, usize>(&raw const value) >> 32) as u32))
+    bit_cast(&((bit_cast::<usize, _>(&raw const value) >> 32) as u32))
 }
 
 /// The algorithm used is described in section 8.2 of
@@ -172,9 +173,7 @@ pub unsafe fn unsigned_mul_high32(lhs: u32, rhs: u32) -> u32 {
 }
 
 pub unsafe fn signed_mul_high_and_add32(lhs: i32, rhs: i32, acc: i32) -> i32 {
-    bit_cast::<u32, i32>(
-        &bit_cast::<i32, u32>(&raw const acc).wrapping_add(bit_cast::<i32, u32>(&signed_mul_high32(lhs, rhs))),
-    )
+    bit_cast(&bit_cast::<u32, _>(&raw const acc).wrapping_add(bit_cast::<u32, _>(&signed_mul_high32(lhs, rhs))))
 }
 
 pub unsafe fn signed_div32(lhs: i32, rhs: i32) -> i32 {

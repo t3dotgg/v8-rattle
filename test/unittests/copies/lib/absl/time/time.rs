@@ -117,7 +117,7 @@ pub unsafe fn absl_stringify(sink: *mut StringifySink, d: Duration) {
     {
         rt::temp!(t, string);
         format_duration(t.p(), d);
-        StringifySink::append(sink, string::to_string_view(t.live()));
+        StringifySink::append(sink, string::to_basic_string_view(t.live()));
     }
 }
 
@@ -125,12 +125,15 @@ pub unsafe fn absl_stringify_2(sink: *mut stringify_sink::StringifySink, d: Dura
     {
         rt::temp!(t, string);
         format_duration(t.p(), d);
-        append(sink, string::to_string_view(t.live()));
+        append(sink, string::to_basic_string_view(t.live()));
     }
 }
 
 #[inline]
 pub unsafe fn from_int64(v: isize, p2: ratio<1>) -> Duration {
     // Subsecond ratios cannot overflow.
-    make_normalized_duration(v, v % 1 * TICKS_PER_NANOSECOND * 1000 * 1000 * 1000)
+    make_normalized_duration(
+        v,
+        (v % 1).wrapping_mul(TICKS_PER_NANOSECOND).wrapping_mul(1000).wrapping_mul(1000).wrapping_mul(1000),
+    )
 }

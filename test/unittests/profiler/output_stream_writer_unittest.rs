@@ -4,6 +4,7 @@
 //
 // From test/unittests/profiler/output-stream-writer-unittest.cc
 
+use std::ptr;
 use crate::include::v8_profiler::{HeapStatsUpdate, OutputStream, WriteResult};
 use crate::lib::memory::{
     UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest, allocator, make_unique,
@@ -71,7 +72,7 @@ pub struct AbortingOutputStreamVtable {
 pub static ABORTING_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<AbortingOutputStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AbortingOutputStreamVtable {
             destroy: AbortingOutputStream::destroy,
             delete: |p0| unsafe {
@@ -102,7 +103,7 @@ impl OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(OutputStreamWriter::aborted(&raw mut writer)),
+                    assertion_result: AssertionResult::from_bool_2(OutputStreamWriter::aborted(&raw mut writer)),
                     expected_result: false
                 }
             );
@@ -118,7 +119,7 @@ impl OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/profiler/output-stream-writer-unittest.cc"),
                         34,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -138,7 +139,7 @@ impl OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(OutputStreamWriter::aborted(&raw mut writer)),
+                    assertion_result: AssertionResult::from_bool_2(OutputStreamWriter::aborted(&raw mut writer)),
                     expected_result: true
                 }
             );
@@ -154,7 +155,7 @@ impl OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/profiler/output-stream-writer-unittest.cc"),
                         38,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -171,7 +172,7 @@ impl OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stream.eos_count()".as_ptr(),
@@ -203,7 +204,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OutputStreamWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AbortOnFinalPartialChunkSuppressesEndOfStream".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), 30), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), 30), UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>, UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>(TestFactoryImpl::<OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>::new_output_stream_writer_test_abort_on_final_partial_chunk_suppresses_end_of_stream_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OutputStreamWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AbortOnFinalPartialChunkSuppressesEndOfStream".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), 30), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), 30), UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>(TestFactoryImpl::<OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>::new_output_stream_writer_test_abort_on_final_partial_chunk_suppresses_end_of_stream_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -236,7 +237,7 @@ pub static OUTPUT_STREAM_WRITER_TEST_ABORT_ON_FINAL_PARTIAL_CHUNK_SUPPRESSES_END
     rt::VTable<OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTestVtable {
         destroy: OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest::destroy,
         delete: |p0| unsafe {

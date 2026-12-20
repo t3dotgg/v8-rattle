@@ -26,9 +26,6 @@
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::absl::random::internal::fast_uniform_bits::{Call, FastUniformBits};
 use crate::lib::random::Mt19937;
-use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::{
-    GENERATE_ITERS_MT19937, GENERATE_MIN_MT19937, GENERATE_SHIFT_MT19937,
-};
 
 /// -----------------------------------------------------------------------------
 /// absl::BitGenRef
@@ -80,12 +77,7 @@ impl BitGenRef {
         // Ensure that the return values from operator() fill the entire
         // range promised by result_type, min() and max().
         let mut fast_uniform_bits = rt::room!(FastUniformBits<usize>);
-        FastUniformBits::<usize>::call::<
-            Mt19937,
-            { GENERATE_MIN_MT19937 },
-            { GENERATE_ITERS_MT19937 },
-            { GENERATE_SHIFT_MT19937 },
-        >(&raw mut fast_uniform_bits, ptr as *mut Mt19937)
+        FastUniformBits::call(&raw mut fast_uniform_bits, ptr as *mut Mt19937)
     }
 
     #[inline]

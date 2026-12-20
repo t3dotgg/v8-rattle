@@ -97,6 +97,11 @@ macro_rules! local {
     };
     (@call $name:ident [$($type:tt)*] [$($f:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@call $name [$($type)*] [$($f)* $next] $($rest)*); };
     ($type:ty, $name:ident = $($call:tt)*) => { $crate::local!(@call $name [$type] [] $($call)*); };
+    // One that says the place itself, since it isn't the first argument: `rt::local!(List, all => Mapper::map_all(self, all, ids));`
+    ($type:ty, $name:ident => $($call:tt)*) => {
+        $crate::local!($name, $type);
+        $($call)*;
+    };
 }
 
 /// The place that `local!` gives to a call. With the feature `pointers` a constructor takes a `&self`, all others a `Ptr`.
@@ -131,6 +136,10 @@ macro_rules! object {
     };
     ($type:ty, $name:ident = $($call:tt)*) => {
         $crate::local!($type, $name = $($call)*);
+        let _guard = $crate::guard($name);
+    };
+    ($type:ty, $name:ident => $($call:tt)*) => {
+        $crate::local!($type, $name => $($call)*);
         let _guard = $crate::guard($name);
     };
 }

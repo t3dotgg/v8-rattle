@@ -1,5 +1,6 @@
 // From third_party/fast_float/src/include/fast_float/parse_number.h
 
+use std::ptr;
 use crate::lib::system_error::errc_;
 use crate::third_party::fast_float::src::include::fast_float::ascii_number;
 use crate::third_party::fast_float::src::include::fast_float::ascii_number::{
@@ -25,7 +26,7 @@ pub unsafe fn parse_infnan_u16(
     value: *mut f64,
     fmt: chars_format,
 ) -> from_chars_result_t<u16> {
-    let mut answer = from_chars_result_t::<u16> { ptr: std::ptr::null::<u16>(), ec: 0 };
+    let mut answer = from_chars_result_t::<u16> { ptr: ptr::null(), ec: 0 };
     answer.ptr = first;
     answer.ec = 0; // be optimistic
     // assume first < last, so dereference without checks;
@@ -82,7 +83,7 @@ pub unsafe fn parse_infnan_i8(
     value: *mut f64,
     fmt: chars_format,
 ) -> from_chars_result {
-    let mut answer = from_chars_result { ptr: std::ptr::null::<i8>(), ec: 0 };
+    let mut answer = from_chars_result { ptr: ptr::null(), ec: 0 };
     answer.ptr = first;
     answer.ec = 0; // be optimistic
     // assume first < last, so dereference without checks;
@@ -288,7 +289,7 @@ where
     // and we have an invalid power (am.power2 < 0), then we need to go the long
     // way around again. This is very uncommon.
     if am.power2 < 0 {
-        am = digit_comp::<UC>(pns, am);
+        am = digit_comp(pns, am);
     }
     to_float((*pns).negative, am, value);
     // Test for over/underflow.
@@ -340,7 +341,7 @@ where
     } else {
         <*const UC as ParseNumberStringImpl<UC>>::parse_number_string_impl(first, last, options, true)
     };
-    from_chars_advanced::<UC>(&raw mut pns, value)
+    from_chars_advanced(&raw mut pns, value)
 }
 
 pub trait IsSpace: Sized {
@@ -379,14 +380,14 @@ where
     if first == last {
         return answer;
     }
-    let mut pns = parse_number_string_javascript::<UC>(first, last, options, true);
+    let mut pns = parse_number_string_javascript(first, last, options, true);
     if !pns.valid {
         if bitand(fmt, chars_format_::NO_INFNAN) != 0 {
             return answer;
         }
         return <*const UC as ParseInfnan<UC>>::parse_infnan(first, last, value, fmt);
     }
-    from_chars_advanced::<UC>(&raw mut pns, value)
+    from_chars_advanced(&raw mut pns, value)
 }
 
 #[inline(always)]
@@ -413,7 +414,7 @@ where
     // See the comment on -Wc++20-extensions further down in this function.
 
     if bitand(fmt, BASIC_JAVASCRIPT_FMT) != 0 {
-        return from_chars_float_javascript::<UC>(first, last, value, options);
+        return from_chars_float_javascript(first, last, value, options);
     }
     let mut answer = rt::room::<from_chars_result_t<UC>>();
     if bitand(fmt, chars_format_::SKIP_WHITE_SPACE) != 0 {
@@ -455,7 +456,7 @@ where
     // This is unfortunate.
 
     if pns.too_many_digits {
-        return parse_number_slow_path::<UC>(first, last, value, options, bjf);
+        return parse_number_slow_path(first, last, value, options, bjf);
     }
     answer.ec = 0; // be optimistic
     answer.ptr = pns.lastmatch;
@@ -468,7 +469,7 @@ where
     // dead-effect since it already failed here; the cold re-parse + digit_comp
     // via from_chars_advanced reproduces this branch).
     if am.power2 < 0 {
-        return parse_number_slow_path::<UC>(first, last, value, options, bjf);
+        return parse_number_slow_path(first, last, value, options, bjf);
     }
     to_float(pns.negative, am, value);
     // Test for over/underflow. Marked unlikely so that clang keeps it as a
@@ -504,7 +505,7 @@ impl from_chars_advanced_caller {
             + ParseNumberStringImpl<UC>,
         *mut *const UC: SkipZeros<UC> + ParseOneDigit,
     {
-        from_chars_float_advanced::<UC>(first, last, value, options)
+        from_chars_float_advanced(first, last, value, options)
     }
 }
 
@@ -527,5 +528,5 @@ where
         + ParseNumberStringImpl<UC>,
     *mut *const UC: SkipZeros<UC> + ParseOneDigit,
 {
-    from_chars_advanced_caller::call::<UC>(first, last, value, options)
+    from_chars_advanced_caller::call(first, last, value, options)
 }

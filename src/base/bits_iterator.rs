@@ -32,5 +32,5 @@ impl BitsIterator {
 
 /// Returns an iterable over the bits in {bits}, from LSB to MSB.
 pub unsafe fn iterate_bits(bits: usize) -> iterator_range<BitsIterator> {
-    make_iterator_range::<BitsIterator>(BitsIterator::new(bits), BitsIterator::new(0))
+    make_iterator_range(BitsIterator::new(bits), BitsIterator::new(0))
 }

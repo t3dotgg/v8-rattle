@@ -20,18 +20,18 @@ impl V8DebuggerAgentImpl {
         if matches!((*this).m_enable_state, EnableState::Stopping) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Debugger is stopping".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Debugger is stopping".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
         (*this).m_max_script_cache_size =
             saturated_cast::<
-                f64,
-                usize,
+                _,
+                _,
                 { SATURATE_FAST_OP_IS_SUPPORTED },
                 SaturateFastOpF64<usize>,
                 DstRangeRelationToSrcRangeImplUnsigned<usize, f64>,
-            >(optional::<f64>::value_or(&raw const max_scripts_cache_size, &mut f64::MAX));
+            >(optional::value_or(&raw const max_scripts_cache_size, &mut f64::MAX));
         {
             rt::temp!(t, String16);
             DictionaryValue::set_double(
@@ -66,8 +66,11 @@ impl V8DebuggerAgentImpl {
         ) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Script execution is prohibited".as_ptr(), rt::zeroed!(allocator<i8>)))
-                    .0,
+                &mut rt::scoped(string::with_value(
+                    c"Script execution is prohibited".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
             );
             return;
         }
@@ -110,8 +113,8 @@ impl V8DebuggerAgentImpl {
             );
         }
         (*this).m_max_script_cache_size = saturated_cast::<
-            f64,
-            usize,
+            _,
+            _,
             { SATURATE_FAST_OP_IS_SUPPORTED },
             SaturateFastOpF64<usize>,
             DstRangeRelationToSrcRangeImplUnsigned<usize, f64>,
@@ -230,11 +233,11 @@ impl V8DebuggerAgentImpl {
                 ),
                 &raw mut cbor,
             );
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut execution_context_aux_data,
                 &mut rt::scoped(DictionaryValue::cast_unique_ptr(Protocol::Value::parse_binary(
-                    vector::<u8, allocator<u8>>::data_mut(&raw mut cbor),
-                    vector::<u8, allocator<u8>>::size(&raw const cbor),
+                    vector::data_mut(&raw mut cbor),
+                    vector::size(&raw const cbor),
                 )))
                 .0,
             );
@@ -248,14 +251,12 @@ impl V8DebuggerAgentImpl {
         let mut code_offset = optional::<i32>::new_2();
         rt::scoped!(unique_ptr<VectorDebugSymbols, default_delete<VectorDebugSymbols>>, debug_symbols = unique_ptr::<VectorDebugSymbols, default_delete<VectorDebugSymbols>>::new());
         if matches!(V8DebuggerScript::get_language(script.arrow()), V8DebuggerScriptLanguage::WebAssembly) {
-            code_offset = optional::<i32>::from_v(V8DebuggerScript::code_offset(script.arrow()));
+            code_offset = optional::from_value(V8DebuggerScript::code_offset(script.arrow()));
             get_debug_symbols(script.deref(), &raw mut debug_symbols);
         }
-        <shared_ptr<V8DebuggerScript>>::assign_unique_ptr::<
-            unique_ptr<V8DebuggerScript, default_delete<V8DebuggerScript>>,
-            default_delete<V8DebuggerScript>,
-        >(
-            UnorderedMapV8DebuggerScript::index_copy(&raw mut (*this).m_scripts, &raw const script_id), &raw mut script
+        shared_ptr::assign_unique_ptr::<default_delete<V8DebuggerScript>, _>(
+            UnorderedMapV8DebuggerScript::index_copy_4(&raw mut (*this).m_scripts, &raw const script_id),
+            &raw mut script,
         );
         let script_iterator = UnorderedMapV8DebuggerScript::find_mut(&raw mut (*this).m_scripts, &raw const script_id);
         let script_ref = (*script_iterator.arrow()).second.get();
@@ -270,17 +271,17 @@ impl V8DebuggerAgentImpl {
         V8DebuggerScript::reset_blackboxed_state_cache(script_ref);
         rt::scoped!(
             OptionalString16,
-            source_map_url_param = OptionalString16::from_v_3(V8DebuggerScript::source_mapping_url(script_ref))
+            source_map_url_param = OptionalString16::from_value_2(V8DebuggerScript::source_mapping_url(script_ref))
         );
         let has_source_url_param =
-            if has_source_url_comment { &raw mut has_source_url_comment } else { std::ptr::null_mut::<bool>() }
+            if has_source_url_comment { &raw mut has_source_url_comment } else { ptr::null_mut::<bool>() }
                 as *const bool;
-        let is_module_param = if is_module { &raw mut is_module } else { std::ptr::null_mut::<bool>() } as *const bool;
+        let is_module_param = if is_module { &raw mut is_module } else { ptr::null_mut::<bool>() } as *const bool;
         rt::scoped!(unique_ptr<V8StackTraceImpl, default_delete<V8StackTraceImpl>>, stack = V8StackTraceImpl::capture(V8InspectorImpl::debugger((*this).m_inspector), 1));
         rt::scoped!(unique_ptr<StackTrace, default_delete<StackTrace>>, stack_trace = if stack.to_bool() && !{
             let object = stack.arrow() as *const V8StackTraceImpl;
             ((**(object as *const *const V8StackTraceImplVtable)).is_empty)(object)
-        } { V8StackTraceImpl::build_inspector_object_impl_with_max_async_depth(stack.arrow(), (*this).m_debugger, 0) } else { unique_ptr::<StackTrace, default_delete<StackTrace>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()) });
+        } { V8StackTraceImpl::build_inspector_object_impl_with_max_async_depth(stack.arrow(), (*this).m_debugger, 0) } else { unique_ptr::<StackTrace, default_delete<StackTrace>>::from_mutrtcvoid(ptr::null_mut()) });
         if V8DebuggerScript::had_compile_error(script_ref) {
             {
                 rt::temp!(t, String16);
@@ -301,24 +302,22 @@ impl V8DebuggerAgentImpl {
                         V8DebuggerScript::build_id(t.p(), script_ref);
                         t.live()
                     },
-                    unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::new_move(
-                        &raw mut execution_context_aux_data,
-                    ),
+                    unique_ptr::new_move(&raw mut execution_context_aux_data),
                     {
                         OptionalString16::construct_move(t_2.p(), &raw mut source_map_url_param);
                         t_2.live()
                     },
-                    optional::<bool>::from_v_bool_ptr(has_source_url_param),
-                    optional::<bool>::from_v_bool_ptr(is_module_param),
-                    optional::<i32>::from_v(V8DebuggerScript::length(script_ref)),
-                    unique_ptr::<StackTrace, default_delete<StackTrace>>::new_move(&raw mut stack_trace),
+                    optional::<bool>::from_value_bool_ptr(has_source_url_param),
+                    optional::<bool>::from_value_bool_ptr(is_module_param),
+                    optional::from_value(V8DebuggerScript::length(script_ref)),
+                    unique_ptr::new_move(&raw mut stack_trace),
                     code_offset,
                     {
-                        *t_3.p() = OptionalString16::from_v(script_language);
+                        *t_3.p() = OptionalString16::from_value(script_language);
                         t_3.live()
                     },
                     {
-                        *t_4.p() = OptionalString16::from_v_ref(&raw mut embedder_name);
+                        *t_4.p() = OptionalString16::from_value_ref(&raw mut embedder_name);
                         t_4.live()
                     },
                 );
@@ -335,7 +334,7 @@ impl V8DebuggerAgentImpl {
         rt::object!(resolved_breakpoints = MapLocation::construct());
         let mut begin = MapBreakpointInfo::begin_mut(&raw mut (*this).m_url_breakpoints);
         let end = MapBreakpointInfo::end_mut(&raw mut (*this).m_url_breakpoints);
-        while ne::<String16, BreakpointInfo, TreeNodeBreakpointInfo>(begin, end) {
+        while ne(begin, end) {
             'next: {
                 let pair = MapIteratorBreakpointInfo::deref(&raw const begin) as *const pair<String16, BreakpointInfo>;
                 let breakpoint_id = &raw const (*pair).first;
@@ -348,11 +347,11 @@ impl V8DebuggerAgentImpl {
                     break 'next;
                 }
                 let mut line_number = (*info).line_number;
-                let mut column_number = optional::<i32>::value_or(&raw const (*info).column_number, &mut 0);
+                let mut column_number = optional::value_or(&raw const (*info).column_number, &mut 0);
                 let hint: *mut DictionaryValue = if !breakpoint_hints.is_null() {
                     DictionaryValue::get_object(breakpoint_hints, breakpoint_id)
                 } else {
-                    std::ptr::null_mut::<DictionaryValue>()
+                    ptr::null_mut()
                 };
                 if !hint.is_null() {
                     adjust_breakpoint_location(script_ref, hint, &raw mut line_number, &raw mut column_number);
@@ -361,27 +360,25 @@ impl V8DebuggerAgentImpl {
                 if location.to_bool() {
                     MapLocation::emplace::<
                         *const String16,
-                        *mut unique_ptr<Location, default_delete<Location>>,
-                        __tree_node<ValueTypeLocation, PairString16ConstLocation>,
-                        *const String16,
                         unique_ptr<Location, default_delete<Location>>,
+                        _,
+                        _,
+                        __tree_node<ValueTypeLocation, PairString16ConstLocation>,
+                        __map_value_compare<String16, PairString16ConstLocation, LessVoid>,
+                        LazySynthThreeWayComparatorLocation,
+                        UniquePtrString16ValueTypeLocation,
                         (),
                     >(resolved_breakpoints, breakpoint_id, &raw mut location);
                 }
             }
             MapIteratorBreakpointInfo::inc(&raw mut begin);
         }
-        rt::scoped!(unique_ptr<VectorResolvedBreakpoint, default_delete<VectorResolvedBreakpoint>>, resolved_breakpoint_objects = if !MapLocation::empty(resolved_breakpoints) { make_unique::<VectorResolvedBreakpoint, unique_ptr<VectorResolvedBreakpoint, default_delete<VectorResolvedBreakpoint>>>(VectorResolvedBreakpoint::new()) } else { unique_ptr::<VectorResolvedBreakpoint, default_delete<VectorResolvedBreakpoint>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()) });
+        rt::scoped!(unique_ptr<VectorResolvedBreakpoint, default_delete<VectorResolvedBreakpoint>>, resolved_breakpoint_objects = if !MapLocation::empty(resolved_breakpoints) { make_unique::<_, unique_ptr<VectorResolvedBreakpoint, default_delete<VectorResolvedBreakpoint>>>(VectorResolvedBreakpoint::new()) } else { unique_ptr::<VectorResolvedBreakpoint, default_delete<VectorResolvedBreakpoint>>::from_mutrtcvoid(ptr::null_mut()) });
         let mut begin_2 = MapLocation::begin_mut(resolved_breakpoints);
         let end_2 = MapLocation::end_mut(resolved_breakpoints);
-        while ne::<
-            String16,
-            unique_ptr<Location, default_delete<Location>>,
-            __tree_node<ValueTypeLocation, PairString16ConstLocation>,
-        >(begin_2, end_2)
-        {
+        while ne(begin_2, end_2) {
             let pair = MapIteratorLocation::deref(&raw const begin_2) as *const PairString16ConstLocation;
-            VectorResolvedBreakpoint::emplace_back_10::<
+            VectorResolvedBreakpoint::emplace_back_with_arg::<
                 *mut unique_ptr<ResolvedBreakpoint, default_delete<ResolvedBreakpoint>>,
             >(
                 resolved_breakpoint_objects.arrow(),
@@ -390,7 +387,7 @@ impl V8DebuggerAgentImpl {
                         &mut rt::scoped(ResolvedBreakpoint::create()).0,
                         &raw const (*pair).first,
                     ),
-                    ProtocolObject::<Location>::clone((*pair).second.arrow() as *const ProtocolObject<Location>),
+                    ProtocolObject::clone((*pair).second.arrow() as *const ProtocolObject<Location>),
                 )))
                 .0,
             );
@@ -415,46 +412,37 @@ impl V8DebuggerAgentImpl {
                     V8DebuggerScript::build_id(t.p(), script_ref);
                     t.live()
                 },
-                unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::new_move(
-                    &raw mut execution_context_aux_data,
-                ),
-                optional::<bool>::from_v(/* isLiveEdit */ false),
+                unique_ptr::new_move(&raw mut execution_context_aux_data),
+                optional::from_value(/* isLiveEdit */ false),
                 {
                     OptionalString16::construct_move(t_2.p(), &raw mut source_map_url_param);
                     t_2.live()
                 },
-                optional::<bool>::from_v_bool_ptr(has_source_url_param),
-                optional::<bool>::from_v_bool_ptr(is_module_param),
-                optional::<i32>::from_v(V8DebuggerScript::length(script_ref)),
-                unique_ptr::<StackTrace, default_delete<StackTrace>>::new_move(&raw mut stack_trace),
+                optional::<bool>::from_value_bool_ptr(has_source_url_param),
+                optional::<bool>::from_value_bool_ptr(is_module_param),
+                optional::from_value(V8DebuggerScript::length(script_ref)),
+                unique_ptr::new_move(&raw mut stack_trace),
                 code_offset,
                 {
-                    *t_3.p() = OptionalString16::from_v(script_language);
+                    *t_3.p() = OptionalString16::from_value(script_language);
                     t_3.live()
                 },
-                unique_ptr::<VectorDebugSymbols, default_delete<VectorDebugSymbols>>::new_move(&raw mut debug_symbols),
+                unique_ptr::new_move(&raw mut debug_symbols),
                 {
-                    *t_4.p() = OptionalString16::from_v_ref(&raw mut embedder_name);
+                    *t_4.p() = OptionalString16::from_value_ref(&raw mut embedder_name);
                     t_4.live()
                 },
-                unique_ptr::<VectorResolvedBreakpoint, default_delete<VectorResolvedBreakpoint>>::new_move(
-                    &raw mut resolved_breakpoint_objects,
-                ),
+                unique_ptr::new_move(&raw mut resolved_breakpoint_objects),
             );
         }
         let mut begin_3 = MapLocation::begin_mut(resolved_breakpoints);
         let end_3 = MapLocation::end_mut(resolved_breakpoints);
-        while ne::<
-            String16,
-            unique_ptr<Location, default_delete<Location>>,
-            __tree_node<ValueTypeLocation, PairString16ConstLocation>,
-        >(begin_3, end_3)
-        {
+        while ne(begin_3, end_3) {
             let pair = MapIteratorLocation::deref(&raw const begin_3);
             Frontend::breakpoint_resolved(
                 &raw mut (*this).m_frontend,
                 &raw const (*pair).first,
-                unique_ptr::<Location, default_delete<Location>>::new_move(&raw mut (*pair).second),
+                unique_ptr::new_move(&raw mut (*pair).second),
             );
             MapIteratorLocation::inc(&raw mut begin_3);
         }

@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/object-start-bitmap.h
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::atomic::{MEMORY_ORDER_RELAXED, atomic_ref};
 use crate::src::copies::base::bits::{count_leading_zeros_u8, count_trailing_zeros_u8};
@@ -75,18 +76,22 @@ impl ObjectStartBitmap {
         this: *const Self,
         address_maybe_pointing_to_the_middle_of_object: *const u8,
     ) -> *mut HeapObjectHeader {
+        // DCHECK(fully_populated);
         let page_base = address_maybe_pointing_to_the_middle_of_object as usize & PAGE_BASE_MASK;
+        // DCHECK_EQ(page_base, reinterpret_cast<uintptr_t>(this) & PAGE_BASE_MASK);
         let mut object_offset = address_maybe_pointing_to_the_middle_of_object as usize & PAGE_OFFSET_MASK;
         let mut object_start_number = object_offset / ALLOCATION_GRANULARITY;
         let mut cell_index = object_start_number / Self::BITS_PER_CELL;
+        // DCHECK_GT(object_start_bit_map.size(), cell_index);
         let bit = object_start_number & Self::CELL_MASK;
         let mut byte = Self::load::<MODE>(this, cell_index) & ((1i32 << (bit + 1)) as u8).wrapping_sub(1);
         while byte == 0 && cell_index != 0 {
+            // DCHECK_LT(0u, cell_index);
             cell_index -= 1;
             byte = Self::load::<MODE>(this, cell_index);
         }
         if byte == 0 {
-            return std::ptr::null_mut::<HeapObjectHeader>();
+            return ptr::null_mut();
         }
         let leading_zeroes = count_leading_zeros_u8(byte) as i32;
         object_start_number = cell_index
@@ -127,11 +132,11 @@ impl ObjectStartBitmap {
     #[inline]
     pub unsafe fn store<const A0: u8>(this: *mut Self, cell_index: usize, value: u8) {
         if A0 == AccessMode::NonAtomic as u8 {
-            *array::<u8, 2048>::index_mut(&raw mut (*this).object_start_bit_map, cell_index) = value;
+            *array::index_mut(&raw mut (*this).object_start_bit_map, cell_index) = value;
             return;
         }
         let memory_order = MEMORY_ORDER_RELAXED;
-        atomic_ref::<u8>::new::<1>(array::<u8, 2048>::index_mut(&raw mut (*this).object_start_bit_map, cell_index))
+        atomic_ref::new::<1>(array::index_mut(&raw mut (*this).object_start_bit_map, cell_index))
             .base
             .store(value, memory_order);
     }
@@ -139,14 +144,12 @@ impl ObjectStartBitmap {
     #[inline]
     pub unsafe fn load<const A0: u8>(this: *const Self, cell_index: usize) -> u8 {
         if A0 == AccessMode::NonAtomic as u8 {
-            return *array::<u8, 2048>::index(&raw const (*this).object_start_bit_map, cell_index);
+            return *array::index(&raw const (*this).object_start_bit_map, cell_index);
         }
         let memory_order = MEMORY_ORDER_RELAXED;
-        atomic_ref::<u8>::new::<1>(
-            array::<u8, 2048>::index(&raw const (*this).object_start_bit_map, cell_index) as *mut u8
-        )
-        .base
-        .load(memory_order)
+        atomic_ref::new::<1>(array::index(&raw const (*this).object_start_bit_map, cell_index) as *mut u8)
+            .base
+            .load(memory_order)
     }
 
     /// Iterates all object starts recorded in the bitmap.
@@ -158,10 +161,10 @@ impl ObjectStartBitmap {
     pub unsafe fn iterate(this: *const Self, callback: impl Fn(*mut u8) + Copy) {
         let page_base = (this as usize & PAGE_BASE_MASK) as *mut u8;
         for cell_index in 0..Self::RESERVED_FOR_BITMAP {
-            if *array::<u8, 2048>::index(&raw const (*this).object_start_bit_map, cell_index) == 0 {
+            if *array::index(&raw const (*this).object_start_bit_map, cell_index) == 0 {
                 continue;
             }
-            let mut value = *array::<u8, 2048>::index(&raw const (*this).object_start_bit_map, cell_index);
+            let mut value = *array::index(&raw const (*this).object_start_bit_map, cell_index);
             while value != 0 {
                 let trailing_zeroes = count_trailing_zeros_u8(value) as i32;
                 let object_start_number = (cell_index * Self::BITS_PER_CELL).wrapping_add(trailing_zeroes as usize);
@@ -181,8 +184,10 @@ impl ObjectStartBitmap {
         bit: *mut usize,
     ) {
         let object_offset = header_address as usize & PAGE_OFFSET_MASK;
+        rt::dcheck!((object_offset & ALLOCATION_MASK) == 0);
         let object_start_number = object_offset / ALLOCATION_GRANULARITY;
         *cell_index = object_start_number / Self::BITS_PER_CELL;
+        rt::dcheck!(Self::BITMAP_SIZE > *cell_index);
         *bit = object_start_number & Self::CELL_MASK;
     }
 
@@ -190,15 +195,18 @@ impl ObjectStartBitmap {
     /// inconsistent state and must be populated before they can be used to find
     /// object headers.
     #[inline]
-    pub unsafe fn mark_as_fully_populated(this: *mut Self) { (*this).fully_populated = true; }
+    pub unsafe fn mark_as_fully_populated(this: *mut Self) {
+        rt::dcheck!(!(*this).fully_populated);
+        (*this).fully_populated = true;
+    }
 
     /// Clear the object start bitmap.
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
         (*this).fully_populated = false;
         fill_u8_wrap_iter(
-            array::<u8, 2048>::begin_mut(&raw mut (*this).object_start_bit_map),
-            array::<u8, 2048>::end_mut(&raw mut (*this).object_start_bit_map),
+            array::begin_mut(&raw mut (*this).object_start_bit_map),
+            array::end_mut(&raw mut (*this).object_start_bit_map),
             &0,
         );
     }

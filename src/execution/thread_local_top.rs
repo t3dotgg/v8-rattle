@@ -4,6 +4,7 @@
 //
 // From src/execution/thread-local-top.cc, src/execution/thread-local-top.h
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_context::BackupIncumbentScope;
 use crate::include::v8_exception::TryCatch;
@@ -125,12 +126,12 @@ impl ThreadLocalTop {
     /// isolate being present.
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).context = <Tagged<Context>>::new();
-        (*this).topmost_script_having_context = <Tagged<Context>>::new();
-        (*this).last_entered_context = <Tagged<NativeContext>>::new();
+        (*this).context = Tagged::new();
+        (*this).topmost_script_having_context = Tagged::new();
+        (*this).last_entered_context = Tagged::new();
         (*this).exception = TaggedObject::from_tagged_impl(Smi::zero().base);
-        (*this).pending_handler_context = <Tagged<Context>>::new();
-        (*this).thread_id = AtomicThreadId::from_d(ThreadId::invalid());
+        (*this).pending_handler_context = Tagged::new();
+        (*this).thread_id = AtomicThreadId::from_value(ThreadId::invalid());
         (*this).pending_message = TaggedObject::from_tagged_impl(Smi::zero().base);
         Self::clear(this);
     }
@@ -173,7 +174,7 @@ impl ThreadLocalTop {
     ) {
         (*stack_allocated_scope).previous_stack_height = (*this).last_api_entry;
         (*this).last_api_entry = stack_allocated_scope as usize;
-        (*this).exception = TaggedObject::with_o(Internals::get_root(
+        (*this).exception = TaggedObject::with_usize(Internals::get_root(
             (*this).isolate as *mut v8_isolate::Isolate,
             Internals::THE_HOLE_VALUE_ROOT_INDEX,
         ));
@@ -186,7 +187,7 @@ impl ThreadLocalTop {
     ) {
         (*stack_allocated_scope).previous_stack_height = (*this).last_api_entry;
         (*this).last_api_entry = stack_allocated_scope as usize;
-        (*this).exception = TaggedObject::with_o(Internals::get_root(
+        (*this).exception = TaggedObject::with_usize(Internals::get_root(
             (*this).isolate as *mut v8_isolate::Isolate,
             Internals::THE_HOLE_VALUE_ROOT_INDEX,
         ));
@@ -196,7 +197,7 @@ impl ThreadLocalTop {
     pub unsafe fn increment_call_depth_try_call_scope(this: *mut Self, stack_allocated_scope: *mut TryCallScope) {
         (*stack_allocated_scope).previous_stack_height = (*this).last_api_entry;
         (*this).last_api_entry = stack_allocated_scope as usize;
-        (*this).exception = TaggedObject::with_o(Internals::get_root(
+        (*this).exception = TaggedObject::with_usize(Internals::get_root(
             (*this).isolate as *mut v8_isolate::Isolate,
             Internals::THE_HOLE_VALUE_ROOT_INDEX,
         ));
@@ -228,13 +229,13 @@ const _: () = assert!(ThreadLocalTop::SIZE_IN_BYTES as usize == size_of::<Thread
 
 impl ThreadLocalTop {
     pub unsafe fn clear(this: *mut Self) {
-        (*this).try_catch_handler = std::ptr::null_mut::<TryCatch>();
-        (*this).isolate = std::ptr::null_mut::<Isolate>();
+        (*this).try_catch_handler = ptr::null_mut();
+        (*this).isolate = ptr::null_mut();
         (*this).c_entry_fp = NULL_ADDRESS;
         (*this).c_function = NULL_ADDRESS;
-        (*this).context = <Tagged<Context>>::new();
-        (*this).last_entered_context = <Tagged<NativeContext>>::new();
-        (*this).topmost_script_having_context = <Tagged<Context>>::new();
+        (*this).context = Tagged::new();
+        (*this).last_entered_context = Tagged::new();
+        (*this).topmost_script_having_context = Tagged::new();
         AtomicThreadId::assign(&raw mut (*this).thread_id, ThreadId::invalid());
         (*this).pending_handler_entrypoint = NULL_ADDRESS;
         (*this).pending_handler_constant_pool = NULL_ADDRESS;
@@ -245,12 +246,12 @@ impl ThreadLocalTop {
         (*this).pending_message = TaggedObject::new();
         (*this).rethrowing_message = false as u8;
         (*this).handler = NULL_ADDRESS;
-        (*this).simulator = std::ptr::null_mut::<Simulator>();
+        (*this).simulator = ptr::null_mut();
         (*this).js_entry_sp = NULL_ADDRESS;
-        (*this).external_callback_scope = std::ptr::null_mut::<ExternalCallbackScope>();
+        (*this).external_callback_scope = ptr::null_mut();
         (*this).current_vm_state = StateTag::IDLE;
-        (*this).current_embedder_state = std::ptr::null_mut::<EmbedderState>();
-        (*this).top_backup_incumbent_scope = std::ptr::null::<BackupIncumbentScope>();
+        (*this).current_embedder_state = ptr::null_mut();
+        (*this).top_backup_incumbent_scope = ptr::null();
         (*this).failed_access_check_callback = None;
         (*this).central_stack_limit = NULL_ADDRESS;
         (*this).central_stack_sp = NULL_ADDRESS;

@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/loop-peeling-reducer.h
 
+use std::ptr;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::template_meta_programming::list::List1;
 use crate::src::common::scoped_modification::ScopedModification;
@@ -16,11 +17,11 @@ use crate::src::compiler::turboshaft::assembler::{
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::Block;
-use crate::src::compiler::turboshaft::index::{Any, None_, OpIndex, V};
+use crate::src::compiler::turboshaft::index::{None_, OpIndex, V};
 use crate::src::compiler::turboshaft::loop_finder::{ConfigFlags, LoopFinder};
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
-use crate::src::compiler::turboshaft::operations::{GotoOp, JSStackCheckOp, PhiOp, WasmStackCheckOp};
+use crate::src::compiler::turboshaft::operations::{GotoOp, JSStackCheckOp, PendingLoopPhiOp, PhiOp, WasmStackCheckOp};
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
@@ -52,11 +53,7 @@ pub struct LoopPeelingReducerStackBottom {
 impl LoopPeelingReducerStackBottom {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        MachineOptimizationReducer::<
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
-            >,
-        >::construct::<
+        MachineOptimizationReducer::construct::<
             AssemblerLoopPeelingReducerMachineOptimizationReducer,
             List1,
             (),
@@ -72,7 +69,7 @@ impl LoopPeelingReducerStackBottom {
             >,
         );
         (*this).peeling = PeelingStatus::NotPeeling;
-        (*this).current_loop_header = std::ptr::null::<Block>();
+        (*this).current_loop_header = ptr::null();
         LoopFinder::construct(
             &raw mut (*this).loop_finder,
             AssemblerLoopPeelingReducerMachineOptimizationReducer::phase_zone(Self::asm(this)),
@@ -86,11 +83,7 @@ impl LoopPeelingReducerStackBottom {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         LoopFinder::destroy(&raw mut (*this).loop_finder);
-        MachineOptimizationReducer::<
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
-            >,
-        >::destroy(
+        MachineOptimizationReducer::destroy(
             this as *mut MachineOptimizationReducer<
                 EmitProjectionReducer<
                     ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
@@ -121,9 +114,7 @@ impl LoopPeelingReducerStackBottom {
                 return V::new();
             }
         }
-        V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
-        >::reduce_input_graph_goto(
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_goto(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
             >,
@@ -139,9 +130,7 @@ impl LoopPeelingReducerStackBottom {
         stack_check: *const JSStackCheckOp,
     ) -> V<None_> {
         if should_skip_optimization_step() || !Self::is_emitting_peeled_iteration(this) {
-            return V::from_op_index(UniformReducerAdapter::<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
-            >::reduce_input_graph_js_stack_check(
+            return V::from_op_index(UniformReducerAdapter::reduce_input_graph_js_stack_check(
                 this as *mut UniformReducerAdapter<
                     ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
                 >,
@@ -160,9 +149,7 @@ impl LoopPeelingReducerStackBottom {
         stack_check: *const WasmStackCheckOp,
     ) -> V<None_> {
         if should_skip_optimization_step() || !Self::is_emitting_peeled_iteration(this) {
-            return V::from_op_index(UniformReducerAdapter::<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
-            >::reduce_input_graph_wasm_stack_check(
+            return V::from_op_index(UniformReducerAdapter::reduce_input_graph_wasm_stack_check(
                 this as *mut UniformReducerAdapter<
                     ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
                 >,
@@ -180,9 +167,7 @@ impl LoopPeelingReducerStackBottom {
             || GraphVisitor::<Self>::current_input_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)))
                 != (*this).current_loop_header
         {
-            return UniformReducerAdapter::<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
-            >::reduce_input_graph_phi(
+            return UniformReducerAdapter::reduce_input_graph_phi(
                 this as *mut UniformReducerAdapter<
                     ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>,
                 >,
@@ -193,15 +178,13 @@ impl LoopPeelingReducerStackBottom {
         // The 1st input of the loop phis of the unpeeled loop header should be the
         // 2nd input of the original loop phis, since with the peeling, they
         // actually come from the backedge of the peeled iteration.
-        AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer::pending_loop_phi_op_index::<ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>>, AssemblerLoopPeelingReducerMachineOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<Self>::map_to_new_graph_v::<Any, false, AssemblerLoopPeelingReducerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), PhiOp::back_edge(phi), -1).base, (*phi).rep)
+        AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer::pending_loop_phi_op_index::<ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>>, AssemblerLoopPeelingReducerMachineOptimizationReducer, PendingLoopPhiOp, AssemblerLoopPeelingReducerMachineOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<Self>::map_to_new_graph_v::<false, _, AssemblerLoopPeelingReducerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), PhiOp::back_edge(phi), -1).base, (*phi).rep)
     }
 
     #[inline]
     pub unsafe fn peel_first_iteration(this: *mut Self, header: *const Block) -> bool {
-        let _scope = rt::scoped(ScopedModification::<PeelingStatus>::new(
-            &raw mut (*this).peeling,
-            PeelingStatus::EmittingPeeledLoop,
-        ));
+        // DCHECK_EQ(peeling, PeelingStatus::NotPeeling);
+        let _scope = rt::scoped(ScopedModification::new(&raw mut (*this).peeling, PeelingStatus::EmittingPeeledLoop));
         (*this).current_loop_header = header;
         let number_of_loop_copies: i32 = 2; // peeled + unpeeled
         let op_count_upper_bound = LoopFinder::get_loop_info(&raw const (*this).loop_finder, header)

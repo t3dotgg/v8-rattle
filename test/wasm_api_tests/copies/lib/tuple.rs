@@ -34,14 +34,12 @@ impl TupleImplFnThreadStruct {
         __args_6: *mut i32,
     ) -> Self {
         Self {
-            base___tuple_leaf: TupleLeafThreadStruct::with_t_2::<
-                *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-            >(__args),
-            base___tuple_leaf_: TupleLeafFn1::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, *mut Engine>::with_t(*__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, *mut Shared>::with_t(*__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, *mut mutex>::with_t(*__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, i32>::with_t(*__args_6),
+            base___tuple_leaf: TupleLeafThreadStruct::with_value_2(__args),
+            base___tuple_leaf_: TupleLeafFn1::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(*__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(*__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(*__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(*__args_6),
         }
     }
 }

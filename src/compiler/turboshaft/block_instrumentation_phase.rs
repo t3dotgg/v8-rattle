@@ -34,9 +34,7 @@ impl BlockInstrumentationPhase {
         // BlockInstrumentationReducer introduces loads & stores that are not
         // normalized. We thus always add LoadStoreSimplificationReducer to the stack
         // to make sure that those loads & stores get normalized.
-        CopyingPhase::run_2::<AssemblerBlockInstrumentationReducer, BlockInstrumentationReducer, (), ()>(
-            data, temp_zone,
-        );
+        CopyingPhase::run_2::<AssemblerBlockInstrumentationReducer, BlockInstrumentationReducer, _, _>(data, temp_zone);
     }
 }
 

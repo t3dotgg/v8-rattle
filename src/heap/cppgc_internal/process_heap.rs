@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/process-heap.cc, src/heap/cppgc-internal/process-heap.h
 
+use std::ptr;
 use crate::lib::algorithm::find_wrap_iter;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
@@ -67,38 +68,31 @@ impl HeapRegistry {
     pub unsafe fn register_heap(heap: *mut HeapBase) {
         let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(G_HEAP_REGISTRY_MUTEX.p())));
         let storage = get_heap_registry_storage();
-        vector::<*mut HeapBase, allocator<*mut HeapBase>>::push_back_move(storage, heap);
+        // DCHECK_EQ(storage.end(), std::find(storage.begin(), storage.end(), &heap));
+        vector::push_back(storage, heap);
     }
 
     pub unsafe fn unregister_heap(heap: *mut HeapBase) {
         let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(G_HEAP_REGISTRY_MUTEX.p())));
         // HeapRegistry requires access to PageBackend which means it must still
         // be present by the time a heap is removed from the registry.
+        rt::dcheck!(!HeapBase::page_backend_mut(heap).is_null());
         let storage = get_heap_registry_storage();
-        let pos = find_wrap_iter::<*mut *mut HeapBase, *mut HeapBase>(
-            vector::<*mut HeapBase, allocator<*mut HeapBase>>::begin_mut(storage),
-            vector::<*mut HeapBase, allocator<*mut HeapBase>>::end_mut(storage),
-            &{ heap },
-        );
-        vector::<*mut HeapBase, allocator<*mut HeapBase>>::erase_ptr(
-            storage,
-            __wrap_iter::<*const *mut HeapBase>::from_ptr(pos),
-        );
+        let pos = find_wrap_iter::<*mut HeapBase, _>(vector::begin_mut(storage), vector::end_mut(storage), &{ heap });
+        // DCHECK_NE(storage.end(), pos);
+        vector::erase_ptr(storage, __wrap_iter::from_ptr(pos));
     }
 
     pub unsafe fn try_from_managed_pointer(needle: *const rt::c_void) -> *mut HeapBase {
         let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(G_HEAP_REGISTRY_MUTEX.p())));
         let range = get_heap_registry_storage();
-        for heap in rt::values(
-            vector::<*mut HeapBase, allocator<*mut HeapBase>>::begin_mut(range).__i,
-            vector::<*mut HeapBase, allocator<*mut HeapBase>>::end_mut(range).__i,
-        ) {
+        for heap in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
             let address = PageBackend::lookup(HeapBase::page_backend_mut(heap), needle as *const u8);
             if !address.is_null() {
                 return heap;
             }
         }
-        std::ptr::null_mut::<HeapBase>()
+        ptr::null_mut()
     }
 
     /// Does not take the registry mutex and is thus only useful for testing.

@@ -4,13 +4,14 @@
 //
 // From src/base/flags.h
 
+use std::marker::PhantomData;
 use crate::src::base::flags::ApiCheckerResultFlags;
 use crate::test_::cctest::cctest::ApiCheckerResult;
 
 impl ApiCheckerResultFlags {
     #[inline]
     pub unsafe fn from_flag_api_checker_result(flag: ApiCheckerResult) -> Self {
-        Self { mask: flag as u8, _of: std::marker::PhantomData }
+        Self { mask: flag as u8, _of: PhantomData }
     }
 
     #[inline]

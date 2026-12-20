@@ -4,6 +4,8 @@
 //
 // From src/objects/js-locale-inl.h, src/objects/js-locale.cc, src/objects/js-locale.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{
     add_likely_subtags, assign, assign_move, build_mut, canonicalize, clone, construct_2, construct_copy,
     construct_from_str, construct_with_language, create_from_name, create_instance, create_instance_3,
@@ -19,7 +21,9 @@ use crate::lib::algorithm::{transform_i8, transform_i8_2};
 use crate::lib::array::array;
 use crate::lib::ctype::{tolower, toupper};
 use crate::lib::functional::{__policy_storage, function_3, function_5};
-use crate::lib::memory::{allocator, default_delete, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr};
+use crate::lib::memory::{
+    UniquePtrStringTreeNode, allocator, default_delete, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
+};
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
 use crate::lib::span::span;
@@ -41,6 +45,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::ucal::{
 use crate::lib::third_party::icu::source::i18n::unicode::udat::{
     UDAT_HOUR_CYCLE_11, UDAT_HOUR_CYCLE_12, UDAT_HOUR_CYCLE_23, UDAT_HOUR_CYCLE_24,
 };
+use crate::lib::tree::__tree_node;
 use crate::lib::type_traits::CallWithValue;
 use crate::lib::vector::vector;
 use crate::src::base::bounds::{is_in_range_i8, is_in_range_usize};
@@ -48,8 +53,7 @@ use crate::src::base::logging::{check, check_le_2};
 use crate::src::common::globals::{AllocationHint, AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::include::v8_maybe::nothing_bool;
-use crate::src::execution::isolate::{Isolate, maybe_return, throw_new_error};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception_3, maybe_return, throw_new_error};
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
@@ -58,7 +62,6 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::intl_objects::Intl;
 use crate::src::objects::js_array::JSArray;
@@ -66,10 +69,8 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::{Managed, ManagedPtr};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::Undefined;
-use crate::src::objects::option_utils::{get_bool_option, get_string_option, get_string_option_string_view_string_view};
+use crate::src::objects::option_utils::{get_bool_option, get_string_option, get_string_option_2_string_views};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
@@ -91,15 +92,15 @@ impl JSLocale {
 
     #[inline]
     pub unsafe fn icu_locale(this: *const Self) -> Tagged<Managed<Locale>> {
-        cast::<Tagged<Foreign>, Tagged<Managed<Locale>>, Managed<Locale>, Foreign>((*this).icu_locale.load())
+        cast::<Managed<Locale>, Foreign, _, _>((*this).icu_locale.load())
     }
 
     #[inline]
     pub unsafe fn set_icu_locale(this: *mut Self, value: Tagged<Managed<Locale>>, mode: WriteBarrierMode) {
-        <TaggedMember<Foreign>>::store(
+        TaggedMember::store(
             &raw mut (*this).icu_locale,
             &raw mut (*this).base.base.base,
-            <Tagged<Foreign>>::from_tagged::<Managed<Locale>>(value),
+            <Tagged<Foreign>>::from_tagged(value),
             mode,
         );
     }
@@ -127,6 +128,7 @@ pub unsafe fn insert_options_into_locale(
     options: DirectHandle<JSReceiver>,
     builder: *mut LocaleBuilder,
 ) -> Maybe<bool> {
+    rt::dcheck!(!isolate.is_null());
     let empty_values = <span<string_view>>::new();
     let option_to_unicode_tag_map = array::<OptionData, 7> {
         __elems: [
@@ -136,7 +138,7 @@ pub unsafe fn insert_options_into_locale(
                         as unsafe fn(*mut FactoryBase<Factory>) -> Handle<InternalizedString>,
                 ),
                 key: c"ca".as_ptr(),
-                possible_values: span::<string_view, *const string_view>::from_span(empty_values),
+                possible_values: span::from_span(empty_values),
                 is_bool_value: false,
             },
             OptionData {
@@ -145,7 +147,7 @@ pub unsafe fn insert_options_into_locale(
                         as unsafe fn(*mut FactoryBase<Factory>) -> Handle<InternalizedString>,
                 ),
                 key: c"co".as_ptr(),
-                possible_values: span::<string_view, *const string_view>::from_span(empty_values),
+                possible_values: span::from_span(empty_values),
                 is_bool_value: false,
             },
             OptionData {
@@ -154,7 +156,7 @@ pub unsafe fn insert_options_into_locale(
                         as unsafe fn(*mut FactoryBase<Factory>) -> Handle<InternalizedString>,
                 ),
                 key: c"fw".as_ptr(),
-                possible_values: span::<string_view, *const string_view>::from_span(empty_values),
+                possible_values: span::from_span(empty_values),
                 is_bool_value: false,
             },
             OptionData {
@@ -163,7 +165,7 @@ pub unsafe fn insert_options_into_locale(
                         as unsafe fn(*mut FactoryBase<Factory>) -> Handle<InternalizedString>,
                 ),
                 key: c"hc".as_ptr(),
-                possible_values: span::<string_view, *const string_view>::from_array::<4>(HOUR_CYCLE_VALUES.p()),
+                possible_values: span::from_array::<4>(HOUR_CYCLE_VALUES.p()),
                 is_bool_value: false,
             },
             OptionData {
@@ -172,7 +174,7 @@ pub unsafe fn insert_options_into_locale(
                         as unsafe fn(*mut FactoryBase<Factory>) -> Handle<InternalizedString>,
                 ),
                 key: c"kf".as_ptr(),
-                possible_values: span::<string_view, *const string_view>::from_array::<3>(CASE_FIRST_VALUES.p()),
+                possible_values: span::from_array::<3>(CASE_FIRST_VALUES.p()),
                 is_bool_value: false,
             },
             OptionData {
@@ -181,7 +183,7 @@ pub unsafe fn insert_options_into_locale(
                         as unsafe fn(*mut FactoryBase<Factory>) -> Handle<InternalizedString>,
                 ),
                 key: c"kn".as_ptr(),
-                possible_values: span::<string_view, *const string_view>::from_span(empty_values),
+                possible_values: span::from_span(empty_values),
                 is_bool_value: true,
             },
             OptionData {
@@ -190,7 +192,7 @@ pub unsafe fn insert_options_into_locale(
                         as unsafe fn(*mut FactoryBase<Factory>) -> Handle<InternalizedString>,
                 ),
                 key: c"nu".as_ptr(),
-                possible_values: span::<string_view, *const string_view>::from_span(empty_values),
+                possible_values: span::from_span(empty_values),
                 is_bool_value: false,
             },
         ],
@@ -199,8 +201,8 @@ pub unsafe fn insert_options_into_locale(
     // spec compliant.
 
     for option_to_bcp47 in rt::each(
-        array::<OptionData, 7>::begin(&raw const option_to_unicode_tag_map).__i,
-        array::<OptionData, 7>::end(&raw const option_to_unicode_tag_map).__i,
+        array::begin(&raw const option_to_unicode_tag_map).__i,
+        array::end(&raw const option_to_unicode_tag_map).__i,
     ) {
         let mut value_bool = false;
         let object = Isolate::factory(isolate);
@@ -218,19 +220,21 @@ pub unsafe fn insert_options_into_locale(
         let mut value_str = string_view::new();
         rt::scoped!(string, owned = string::new());
         if (*option_to_bcp47).is_bool_value {
-            if !Maybe::<bool>::to(
+            if !Maybe::to(
                 &get_bool_option(isolate, options, name, c"locale".as_ptr(), &raw mut value_bool),
                 &raw mut found,
             ) {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return Maybe::<bool>::new();
             }
         } else if (*option_to_bcp47).possible_values.empty() {
             // We just wish to fetch the string
             let mut output = DirectHandle::<String>::new();
-            if !Maybe::<bool>::to(
+            if !Maybe::to(
                 &get_string_option(isolate, options, name, c"locale".as_ptr(), &raw mut output),
                 &raw mut found,
             ) {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return Maybe::<bool>::new();
             }
             if found {
@@ -239,22 +243,23 @@ pub unsafe fn insert_options_into_locale(
                     String::to_std_string(t.p(), output.arrow().arrow().arrow());
                     string::assign_move(&raw mut owned, t.live());
                 }
-                value_str = string::to_string_view(&raw const owned);
+                value_str = string::to_basic_string_view(&raw const owned);
             }
         } else {
             // The string is expected to be in a particular set.
-            if !Maybe::<string_view>::to_ptr(
-                &get_string_option_string_view_string_view(
+            if !Maybe::to_ptr(
+                &get_string_option_2_string_views(
                     isolate,
                     options,
                     name,
                     c"locale".as_ptr(),
                     (*option_to_bcp47).possible_values,
                     (*option_to_bcp47).possible_values,
-                    optional::<string_view>::from_v(string_view::new()),
+                    optional::from_value(string_view::new()),
                 ),
                 &raw mut value_str,
             ) {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return Maybe::<bool>::new();
             }
             if !value_str.empty() {
@@ -280,9 +285,10 @@ pub unsafe fn insert_options_into_locale(
         } else if (*option_to_bcp47).is_bool_value {
             type_ = if value_bool { c"true".as_ptr() } else { c"false".as_ptr() };
         }
+        rt::dcheck!(!type_.is_null());
         // Overwrite existing, or insert new key-value to the locale string.
         if uloc_to_legacy_type_78(uloc_to_legacy_key_78((*option_to_bcp47).key), type_).is_null() {
-            return just::<bool>(false);
+            return just(false);
         }
         set_unicode_locale_keyword(
             builder,
@@ -296,7 +302,7 @@ pub unsafe fn insert_options_into_locale(
             },
         );
     }
-    just::<bool>(true)
+    just(true)
 }
 
 pub static HOUR_CYCLE_VALUES: rt::Const<array<string_view, 4>> = rt::Const::new(array::<string_view, 4> {
@@ -327,14 +333,13 @@ pub unsafe fn unicode_keyword_value(
 ) -> DirectHandle<Object> {
     rt::scoped!(
         ManagedPtr<Locale>,
-        icu_locale =
-            Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(JSLocale::icu_locale(locale.arrow().arrow().arrow()).arrow())
+        icu_locale = Managed::ptr::<{ ICU_LOCALE_TAG }>(JSLocale::icu_locale(locale.arrow().arrow().arrow()).arrow())
     );
     let mut status = U_ZERO_ERROR;
     let mut value = rt::room!(string);
     Locale::get_unicode_keyword_value(
         &raw mut value,
-        ManagedPtr::<Locale>::arrow(&raw mut icu_locale),
+        ManagedPtr::arrow(&raw mut icu_locale),
         {
             rt::local!(StringPiece, v = construct_from_str(key));
             *v
@@ -351,15 +356,15 @@ pub unsafe fn unicode_keyword_value(
         string::assign_str_2(&raw mut value, c"true".as_ptr());
     }
     if eq_str(&raw const value, c"true".as_ptr()) && strcmp(key, c"kf".as_ptr()) == 0 {
-        return DirectHandle::from_handle_string(Factory::new_string_from_static_chars::<1>(
+        return DirectHandle::from_handle_string(Factory::new_string_from_static_chars(
             Isolate::factory(isolate),
             rt::EMPTY.as_ptr() as *const [i8; 1],
             AllocationType::Young,
         ));
     }
-    DirectHandle::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        string::c_str(&raw const value),
+        string::c_str_i8(&raw const value),
         AllocationType::Young,
     ))
 }
@@ -454,7 +459,7 @@ impl JSLocale {
             if !is_alphanum(value.substr_i8(0, found_dash), 3, 8) {
                 return false;
             }
-            value = value.substr_i8(found_dash + 1, usize::MAX);
+            value = value.substr_i8(found_dash.wrapping_add(1), usize::MAX);
         }
     }
 
@@ -476,52 +481,50 @@ impl JSLocale {
         let mut token_end: usize = 0;
         while token_end < value.size() {
             if *value.index(token_end) as u8 == b'-' {
-                vector::<string_view, allocator<string_view>>::emplace_back::<*const i8, usize, *const i8, usize>(
-                    &raw mut tokens,
-                    value.index(token_start),
-                    token_end.wrapping_sub(token_start),
-                );
+                vector::<string_view, allocator<string_view>>::emplace_back_with_2_args::<
+                    *const i8,
+                    usize,
+                    *const i8,
+                    usize,
+                >(&raw mut tokens, value.index(token_start), token_end.wrapping_sub(token_start));
                 token_start = token_end + 1;
             }
             token_end += 1;
         }
         if token_start != token_end {
-            vector::<string_view, allocator<string_view>>::emplace_back::<*const i8, usize, *const i8, usize>(
+            vector::<string_view, allocator<string_view>>::emplace_back_with_2_args::<*const i8, usize, *const i8, usize>(
                 &raw mut tokens,
                 value.index(token_start),
                 token_end.wrapping_sub(token_start),
             );
         }
+        // DCHECK(!tokens.empty());
         // length >= 1
-        if !is_unicode_language_subtag(*vector::<string_view, allocator<string_view>>::index_mut(&raw mut tokens, 0)) {
+        if !is_unicode_language_subtag(*vector::index_mut(&raw mut tokens, 0)) {
             return false;
         }
-        if vector::<string_view, allocator<string_view>>::size(&raw const tokens) == 1 {
+        if vector::size(&raw const tokens) == 1 {
             return true;
         }
         // length >= 2
-        if is_extension_singleton(*vector::<string_view, allocator<string_view>>::index_mut(&raw mut tokens, 1)) {
+        if is_extension_singleton(*vector::index_mut(&raw mut tokens, 1)) {
             return true;
         }
         let mut index: usize = 1;
-        if is_unicode_script_subtag(*vector::<string_view, allocator<string_view>>::index_mut(&raw mut tokens, index)) {
+        if is_unicode_script_subtag(*vector::index_mut(&raw mut tokens, index)) {
             index = index.wrapping_add(1);
-            if index == vector::<string_view, allocator<string_view>>::size(&raw const tokens) {
+            if index == vector::size(&raw const tokens) {
                 return true;
             }
         }
-        if is_unicode_region_subtag(*vector::<string_view, allocator<string_view>>::index_mut(&raw mut tokens, index)) {
+        if is_unicode_region_subtag(*vector::index_mut(&raw mut tokens, index)) {
             index = index.wrapping_add(1);
         }
-        while index < vector::<string_view, allocator<string_view>>::size(&raw const tokens) {
-            if is_extension_singleton(*vector::<string_view, allocator<string_view>>::index_mut(&raw mut tokens, index))
-            {
+        while index < vector::size(&raw const tokens) {
+            if is_extension_singleton(*vector::index_mut(&raw mut tokens, index)) {
                 return true;
             }
-            if !is_unicode_variant_subtag(*vector::<string_view, allocator<string_view>>::index_mut(
-                &raw mut tokens,
-                index,
-            )) {
+            if !is_unicode_variant_subtag(*vector::index_mut(&raw mut tokens, index)) {
                 return false;
             }
             index += 1;
@@ -549,8 +552,10 @@ pub unsafe fn is_valid_variants(variants: string_view) -> bool {
             if i == variants.length() || *variants.index(i) as u8 == b'-' {
                 rt::scoped!(
                     string,
-                    subtag =
-                        string::with_t(variants.substr_i8(start, i.wrapping_sub(start)), rt::zeroed!(allocator<i8>))
+                    subtag = string::with_string_view(
+                        variants.substr_i8(start, i.wrapping_sub(start)),
+                        rt::zeroed!(allocator<i8>)
+                    )
                 );
                 transform_i8_2(
                     string::begin_mut(&raw mut subtag),
@@ -558,7 +563,12 @@ pub unsafe fn is_valid_variants(variants: string_view) -> bool {
                     string::begin_mut(&raw mut subtag),
                     |c: u8| tolower(c as i32) as i8,
                 );
-                if !SetStringString::insert_copy_string(set, &raw const subtag).second {
+                if !SetStringString::insert_copy::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
+                    set,
+                    &raw const subtag,
+                )
+                .second
+                {
                     return false;
                 }
                 start = i.wrapping_add(1);
@@ -583,23 +593,24 @@ pub unsafe fn apply_options_to_tag(
             TaggedObject::from_tagged_impl(
                 Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::LocaleNotEmpty).deref().base.base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
     }
     rt::object!(string, bcp47_tag = String::to_std_string(tag.arrow().arrow().arrow()));
     set_language_tag(builder, StringPiece::from_string(bcp47_tag));
+    // DCHECK(!bcp47_tag.empty());
     // 2. If IsStructurallyValidLanguageTag(tag) is false, throw a RangeError
     // exception.
-    if !JSLocale::starts_with_unicode_language_id(string_view::from_s(string::c_str(bcp47_tag))) {
-        return just::<bool>(false);
+    if !JSLocale::starts_with_unicode_language_id(string_view::from_value(string::c_str_i8(bcp47_tag))) {
+        return just(false);
     }
     let mut status = U_ZERO_ERROR;
     rt::object!(Locale, canonicalized = build_mut(builder, &raw mut status));
     canonicalize(canonicalized, &raw mut status);
     if u_failure(status) != 0 {
-        return just::<bool>(false);
+        return just(false);
     }
     set_locale(builder, canonicalized);
     // 3. Let language be ? GetOption(options, "language", "string", undefined,
@@ -608,7 +619,7 @@ pub unsafe fn apply_options_to_tag(
     let maybe_language = get_string_option(
         isolate,
         options,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::language_string::<Isolate>(
+        DirectHandle::from_handle_internalized_string(FactoryBase::language_string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         c"ApplyOptionsToTag".as_ptr(),
@@ -616,7 +627,7 @@ pub unsafe fn apply_options_to_tag(
     );
     maybe_return!(maybe_language, nothing_bool());
     // 4. If language is not undefined, then
-    if Maybe::<bool>::from_just(&raw const maybe_language) {
+    if Maybe::from_just(&raw const maybe_language) {
         rt::object!(string, language_stdstr = String::to_std_string(language_str.arrow().arrow().arrow()));
         set_language(builder, StringPiece::from_string(language_stdstr));
         {
@@ -628,9 +639,9 @@ pub unsafe fn apply_options_to_tag(
         //    throw a range_error exception.
         if u_failure(status) != 0
             || string::empty(language_stdstr)
-            || is_alpha(string::to_string_view(language_stdstr), 4, 4)
+            || is_alpha(string::to_basic_string_view(language_stdstr), 4, 4)
         {
-            return just::<bool>(false);
+            return just(false);
         }
     }
     // 5. Let script be ? GetOption(options, "script", "string", undefined,
@@ -639,7 +650,7 @@ pub unsafe fn apply_options_to_tag(
     let maybe_script = get_string_option(
         isolate,
         options,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::script_string_2::<Isolate>(
+        DirectHandle::from_handle_internalized_string(FactoryBase::script_string_2::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         c"ApplyOptionsToTag".as_ptr(),
@@ -647,7 +658,7 @@ pub unsafe fn apply_options_to_tag(
     );
     maybe_return!(maybe_script, nothing_bool());
     // 6. If script is not undefined, then
-    if Maybe::<bool>::from_just(&raw const maybe_script) {
+    if Maybe::from_just(&raw const maybe_script) {
         rt::object!(string, script_stdstr = String::to_std_string(script_str.arrow().arrow().arrow()));
         set_script(builder, StringPiece::from_string(script_stdstr));
         {
@@ -658,7 +669,7 @@ pub unsafe fn apply_options_to_tag(
         // a. If script does not match the unicode_script_subtag production, throw
         //    a range_error exception.
         if u_failure(status) != 0 || string::empty(script_stdstr) {
-            return just::<bool>(false);
+            return just(false);
         }
     }
     // 7. Let region be ? GetOption(options, "region", "string", undefined,
@@ -667,15 +678,15 @@ pub unsafe fn apply_options_to_tag(
     let maybe_region = get_string_option(
         isolate,
         options,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::region_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::from_handle_internalized_string(FactoryBase::region_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         c"ApplyOptionsToTag".as_ptr(),
         &raw mut region_str,
     );
     maybe_return!(maybe_region, nothing_bool());
     // 8. If region is not undefined, then
-    if Maybe::<bool>::from_just(&raw const maybe_region) {
+    if Maybe::from_just(&raw const maybe_region) {
         rt::object!(string, region_stdstr = String::to_std_string(region_str.arrow().arrow().arrow()));
         // a. If region does not match the region production, throw a RangeError
         // exception.
@@ -686,7 +697,7 @@ pub unsafe fn apply_options_to_tag(
             t.live();
         }
         if u_failure(status) != 0 || string::empty(region_stdstr) {
-            return just::<bool>(false);
+            return just(false);
         }
     }
     // 8. Let variants be ? GetOption(options, "variants", string, empty,
@@ -695,7 +706,7 @@ pub unsafe fn apply_options_to_tag(
     let maybe_variants = get_string_option(
         isolate,
         options,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::variants_string::<Isolate>(
+        DirectHandle::from_handle_internalized_string(FactoryBase::variants_string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         c"ApplyOptionsToTag".as_ptr(),
@@ -703,7 +714,7 @@ pub unsafe fn apply_options_to_tag(
     );
     maybe_return!(maybe_variants, nothing_bool());
     // 9. If variants is not undefined, then
-    if Maybe::<bool>::from_just(&raw const maybe_variants) {
+    if Maybe::from_just(&raw const maybe_variants) {
         // a. If variants is the empty String, throw a RangeError exception.
         // b. Let lowerVariants be the ASCII-lowercase of variants.
         rt::object!(string, variants_stdstr = String::to_std_string(variants_str.arrow().arrow().arrow()));
@@ -711,8 +722,8 @@ pub unsafe fn apply_options_to_tag(
         // range_error exception.
         // Check is_valid_variants before builder->setVariant() so overlong variants
         // do not produce a bogus icu::Locale inside LocaleBuilder::build().
-        if !is_valid_variants(string::to_string_view(variants_stdstr)) {
-            return just::<bool>(false);
+        if !is_valid_variants(string::to_basic_string_view(variants_stdstr)) {
+            return just(false);
         }
         // c. Let variantSubtags be StringSplitToList(lowerVariants, "-").
         // d. For each element variant of variantSubtags, do
@@ -721,7 +732,7 @@ pub unsafe fn apply_options_to_tag(
         set_variant(builder, StringPiece::from_string(variants_stdstr));
         rt::object!(Locale, built = build_mut(builder, &raw mut status));
         if u_failure(status) != 0 || Locale::is_bogus(built) != 0 {
-            return just::<bool>(false);
+            return just(false);
         }
     }
     // 9. Set tag to CanonicalizeLanguageTag(tag).
@@ -746,7 +757,7 @@ pub unsafe fn apply_options_to_tag(
     // i. Set tag to tag with the substring corresponding to the
     //    unicode_region_subtag production replaced by the string region.
     // 13.  Return CanonicalizeLanguageTag(tag).
-    just::<bool>(true)
+    just(true)
 }
 
 impl JSLocale {
@@ -761,55 +772,30 @@ impl JSLocale {
         rt::object!(LocaleBuilder, builder = construct_2());
         let maybe_apply = apply_options_to_tag(isolate, locale_str, options, builder);
         maybe_return!(maybe_apply, MaybeDirectHandle::<Self>::new());
-        if !Maybe::<bool>::from_just(&raw const maybe_apply) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::LocaleBadParameters)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        if !Maybe::from_just(&raw const maybe_apply) {
+            throw_new_error!(isolate, new_range_error(MessageTemplate::LocaleBadParameters));
         }
         let maybe_insert = insert_options_into_locale(isolate, options, builder);
         maybe_return!(maybe_insert, MaybeDirectHandle::<Self>::new());
         let mut status = U_ZERO_ERROR;
         rt::object!(Locale, icu_locale = build_mut(builder, &raw mut status));
         canonicalize(icu_locale, &raw mut status);
-        if !Maybe::<bool>::from_just(&raw const maybe_insert)
-            || u_failure(status) != 0
-            || Locale::is_bogus(icu_locale) != 0
-        {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::LocaleBadParameters)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        if !Maybe::from_just(&raw const maybe_insert) || u_failure(status) != 0 || Locale::is_bogus(icu_locale) != 0 {
+            throw_new_error!(isolate, new_range_error(MessageTemplate::LocaleBadParameters));
         }
         // 31. Set locale.[[Locale]] to r.[[locale]].
         let managed_locale = Managed::<Locale>::from(
             isolate,
             0,
-            <shared_ptr<Locale>>::with_p::<
-                unique_ptr<Locale, default_delete<Locale>>,
+            shared_ptr::with_ptr::<
                 Locale,
+                unique_ptr<Locale, default_delete<Locale>>,
                 shared_ptr_shared_ptr_default_delete<Locale, Locale>,
             >(clone(icu_locale)),
             AllocationType::Young,
         );
         // Now all properties are ready, so we can allocate the result object.
-        let locale = DirectHandle::<Self>::from_handle(cast::<Handle<JSObject>, Handle<Self>, Self, JSObject>(
+        let locale = DirectHandle::from_handle(cast::<Self, JSObject, _, Handle<Self>>(
             Factory::new_fast_or_slow_js_object_from_map(Isolate::factory(isolate), map),
         ));
         Self::set_icu_locale(
@@ -825,28 +811,23 @@ pub unsafe fn construct(isolate: *mut Isolate, icu_locale: *const Locale) -> May
     let managed_locale = Managed::<Locale>::from(
         isolate,
         0,
-        <shared_ptr<Locale>>::with_p::<
-            unique_ptr<Locale, default_delete<Locale>>,
+        shared_ptr::with_ptr::<
             Locale,
+            unique_ptr<Locale, default_delete<Locale>>,
             shared_ptr_shared_ptr_default_delete<Locale, Locale>,
         >(clone(icu_locale)),
         AllocationType::Young,
     );
-    let constructor = DirectHandle::<JSFunction>::with_object(
+    let constructor = DirectHandle::with_object(
         Context::intl_locale_function(Isolate::native_context(isolate).arrow().arrow() as *const Context),
         isolate,
     );
     let mut map = DirectHandle::<Map>::new();
-    if !JSFunction::get_derived_map(
-        isolate,
-        constructor,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_function(constructor),
-    )
-    .to_direct_handle(&raw mut map)
-    {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
-    let locale = DirectHandle::<JSLocale>::from_handle(cast::<Handle<JSObject>, Handle<JSLocale>, JSLocale, JSObject>(
+    assign_return_on_exception_3!(
+        &raw mut map,
+        JSFunction::get_derived_map(isolate, constructor, DirectHandle::from_direct_handle_js_function(constructor))
+    );
+    let locale = DirectHandle::from_handle(cast::<JSLocale, JSObject, _, Handle<JSLocale>>(
         Factory::new_fast_or_slow_js_object_from_map(Isolate::factory(isolate), map),
     ));
     JSLocale::set_icu_locale(
@@ -864,8 +845,8 @@ impl JSLocale {
         // on the base locale and merge the extension if needed.
         rt::object!(
             Locale,
-            source = construct_copy(ManagedPtr::<Locale>::deref(
-                &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            source = construct_copy(ManagedPtr::deref(
+                &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                     Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                 ))
                 .0
@@ -926,18 +907,7 @@ impl JSLocale {
         if u_failure(status) != 0 || Locale::is_bogus(result) != 0 {
             // Due to https://unicode-org.atlassian.net/browse/ICU-21639
             // Valid but super long locale will fail. Just throw here for now.
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::LocaleBadParameters)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::LocaleBadParameters));
         }
         construct(isolate, result)
     }
@@ -948,8 +918,8 @@ impl JSLocale {
         // on the base locale and merge the extension if needed.
         rt::object!(
             Locale,
-            source = construct_copy(ManagedPtr::<Locale>::deref(
-                &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            source = construct_copy(ManagedPtr::deref(
+                &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                     Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                 ))
                 .0
@@ -1010,23 +980,13 @@ impl JSLocale {
         if u_failure(status) != 0 || Locale::is_bogus(result) != 0 {
             // Due to https://unicode-org.atlassian.net/browse/ICU-21639
             // Valid but super long locale will fail. Just throw here for now.
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::LocaleBadParameters)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::LocaleBadParameters));
         }
         construct(isolate, result)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn get_keyword_values_from_locale_calendar(
     isolate: *mut Isolate,
     key: *const i8,
@@ -1050,15 +1010,15 @@ pub unsafe fn get_keyword_values_from_locale_calendar(
     );
     let _ext = rt::guard(&raw mut ext);
     if !string::empty(&raw const ext) {
-        let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            string::c_str(&raw const ext),
+            string::c_str_i8(&raw const ext),
             AllocationType::Young,
         ));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -1067,24 +1027,25 @@ pub unsafe fn get_keyword_values_from_locale_calendar(
             TaggedObject::from_tagged_impl(str_.deref().base.base),
             DEFAULT_MODE,
         );
-        return MaybeDirectHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
+        return MaybeDirectHandle::from_handle(Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(fixed_array),
+            DirectHandle::from_direct_handle_fixed_array(fixed_array),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ));
     }
     status = U_ZERO_ERROR;
-    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(get_keyword_values_for_locale(key, locale, commonly_used as i8, &raw mut status)));
+    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(get_keyword_values_for_locale(key, locale, commonly_used as i8, &raw mut status)));
     if u_failure(status) != 0 {
-        throw_new_error!(isolate);
+        throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
     }
     {
         rt::temp!(t, function_5<*mut string, *const __policy_storage, *const i8>);
         rt::temp!(t_2, function_3<*const i8>);
-        function_5::<*mut string, *const __policy_storage, *const i8>::construct::<
-            GetKeywordValuesFromLocaleClosure<Calendar>,
-        >(t.p(), GetKeywordValuesFromLocaleClosure::<Calendar> { unicode_key, _of: std::marker::PhantomData });
+        function_5::<*mut string, *const __policy_storage, *const i8>::construct(
+            t.p(),
+            GetKeywordValuesFromLocaleClosure::<Calendar> { unicode_key, _of: PhantomData },
+        );
         Intl::to_js_array(
             isolate,
             t.live(),
@@ -1098,6 +1059,7 @@ pub unsafe fn get_keyword_values_from_locale_calendar(
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn get_keyword_values_from_locale_collator(
     isolate: *mut Isolate,
     key: *const i8,
@@ -1121,15 +1083,15 @@ pub unsafe fn get_keyword_values_from_locale_collator(
     );
     let _ext = rt::guard(&raw mut ext);
     if !string::empty(&raw const ext) {
-        let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            string::c_str(&raw const ext),
+            string::c_str_i8(&raw const ext),
             AllocationType::Young,
         ));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -1138,24 +1100,25 @@ pub unsafe fn get_keyword_values_from_locale_collator(
             TaggedObject::from_tagged_impl(str_.deref().base.base),
             DEFAULT_MODE,
         );
-        return MaybeDirectHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
+        return MaybeDirectHandle::from_handle(Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(fixed_array),
+            DirectHandle::from_direct_handle_fixed_array(fixed_array),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ));
     }
     status = U_ZERO_ERROR;
-    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(get_keyword_values_for_locale_2(key, locale, commonly_used as i8, &raw mut status)));
+    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(get_keyword_values_for_locale_2(key, locale, commonly_used as i8, &raw mut status)));
     if u_failure(status) != 0 {
-        throw_new_error!(isolate);
+        throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
     }
     {
         rt::temp!(t, function_5<*mut string, *const __policy_storage, *const i8>);
         rt::temp!(t_2, function_3<*const i8>);
-        function_5::<*mut string, *const __policy_storage, *const i8>::construct::<
-            GetKeywordValuesFromLocaleClosure<Collator>,
-        >(t.p(), GetKeywordValuesFromLocaleClosure::<Collator> { unicode_key, _of: std::marker::PhantomData });
+        function_5::<*mut string, *const __policy_storage, *const i8>::construct(
+            t.p(),
+            GetKeywordValuesFromLocaleClosure::<Collator> { unicode_key, _of: PhantomData },
+        );
         Intl::to_js_array(
             isolate,
             t.live(),
@@ -1173,13 +1136,14 @@ pub unsafe fn get_keyword_values_from_locale_collator(
 #[derive(Clone, Copy)]
 pub struct GetKeywordValuesFromLocaleClosure<T> {
     pub unicode_key: *const i8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> GetKeywordValuesFromLocaleClosure<T> {
     #[inline]
     pub unsafe fn call(ret: *mut string, this: *const Self, value: *const i8) {
-        *ret = string::with_s(uloc_to_unicode_locale_type_78((*this).unicode_key, value), rt::zeroed!(allocator<i8>));
+        *ret =
+            string::with_value(uloc_to_unicode_locale_type_78((*this).unicode_key, value), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -1207,7 +1171,7 @@ pub unsafe fn canonical_unicode_subdivision(ret: *mut string, icu_locale: *const
     let _subdivision = rt::guard(&raw mut subdivision);
     // 2. If subdivision is ~empty~, return undefined.
     if u_failure(status) != 0 || string::empty(&raw const subdivision) {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     // 3. If subdivision cannot be matched by the unicode_subdivision_id Unicode
@@ -1220,10 +1184,10 @@ pub unsafe fn canonical_unicode_subdivision(ret: *mut string, icu_locale: *const
     // unicode_region_subtag Unicode locale nonterminal.
     // Real examples: "gbeng" -> region "GB", "usca" -> region "US", "001abc" ->
     // region "001".
-    let sub_view = string::to_string_view(&raw const subdivision);
+    let sub_view = string::to_basic_string_view(&raw const subdivision);
     let region: string_view = if sub_view.length() >= 4 && is_digit(sub_view.substr_i8(0, 3), 3, 3) {
         if !is_alphanum(sub_view.substr_i8(3, usize::MAX), 1, 4) {
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         sub_view.substr_i8(0, 3)
@@ -1232,7 +1196,7 @@ pub unsafe fn canonical_unicode_subdivision(ret: *mut string, icu_locale: *const
             || !is_alpha(sub_view.substr_i8(0, 2), 2, 2)
             || !is_alphanum(sub_view.substr_i8(2, usize::MAX), 1, 4)
         {
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         sub_view.substr_i8(0, 2)
@@ -1240,7 +1204,7 @@ pub unsafe fn canonical_unicode_subdivision(ret: *mut string, icu_locale: *const
     // 5. Let regionLocale be the string-concatenation of "und-" and region.
     // 6. Set regionLocale to CanonicalizeUnicodeLocaleId(regionLocale).
     // 7. Return GetLocaleRegion(regionLocale).
-    *ret = string::with_t(region, rt::zeroed!(allocator<i8>));
+    *ret = string::with_string_view(region, rt::zeroed!(allocator<i8>));
     let _result = rt::guard(ret);
     transform_i8(string::begin_mut(ret), string::end_mut(ret), string::begin_mut(ret), |c: u8| toupper(c as i32));
     core::mem::forget(_result);
@@ -1272,8 +1236,10 @@ pub unsafe fn region_preference(ret: *mut RegionPreferenceRecord, icu_locale: *c
     let country = get_country(icu_locale);
     rt::scoped!(
         string,
-        region =
-            string::with_s(if !country.is_null() { country } else { rt::EMPTY.as_ptr() }, rt::zeroed!(allocator<i8>))
+        region = string::with_value(
+            if !country.is_null() { country } else { rt::EMPTY.as_ptr() },
+            rt::zeroed!(allocator<i8>)
+        )
     );
     // 2. If region is undefined, then
     if string::empty(&raw const region) {
@@ -1374,8 +1340,8 @@ impl JSLocale {
     pub unsafe fn get_calendars(isolate: *mut Isolate, locale: DirectHandle<Self>) -> MaybeDirectHandle<JSArray> {
         rt::object!(
             Locale,
-            icu_locale = construct_copy(ManagedPtr::<Locale>::deref(
-                &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            icu_locale = construct_copy(ManagedPtr::deref(
+                &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                     Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                 ))
                 .0
@@ -1393,12 +1359,7 @@ impl Intl {
     pub unsafe fn available_calendars(isolate: *mut Isolate) -> MaybeDirectHandle<JSArray> {
         rt::object!(
             Locale,
-            icu_locale = construct_with_language(
-                c"und".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>()
-            )
+            icu_locale = construct_with_language(c"und".as_ptr(), ptr::null(), ptr::null(), ptr::null())
         );
         calendars_for_locale(isolate, icu_locale, false, true)
     }
@@ -1408,8 +1369,8 @@ impl JSLocale {
     pub unsafe fn get_collations(isolate: *mut Isolate, locale: DirectHandle<Self>) -> MaybeDirectHandle<JSArray> {
         rt::object!(
             Locale,
-            icu_locale = construct_copy(ManagedPtr::<Locale>::deref(
-                &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            icu_locale = construct_copy(ManagedPtr::deref(
+                &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                     Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                 ))
                 .0
@@ -1431,8 +1392,8 @@ impl JSLocale {
         // Let locale be loc.[[Locale]].
         rt::object!(
             Locale,
-            icu_locale = construct_copy(ManagedPtr::<Locale>::deref(
-                &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            icu_locale = construct_copy(ManagedPtr::deref(
+                &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                     Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                 ))
                 .0
@@ -1447,7 +1408,7 @@ impl JSLocale {
         // common use in the locale for date and time formatting.
 
         // Return CreateArrayFromListAndPreferred( list, preferred ).
-        let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Young,
@@ -1466,9 +1427,9 @@ impl JSLocale {
         );
         let _ext = rt::guard(&raw mut ext);
         if !string::empty(&raw const ext) {
-            let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
-                string::c_str(&raw const ext),
+                string::c_str_i8(&raw const ext),
                 AllocationType::Young,
             ));
             <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -1477,9 +1438,9 @@ impl JSLocale {
                 TaggedObject::from_tagged_impl(str_.deref().base.base),
                 DEFAULT_MODE,
             );
-            return MaybeDirectHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
+            return MaybeDirectHandle::from_handle(Factory::new_js_array_with_elements(
                 factory,
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(fixed_array),
+                DirectHandle::from_direct_handle_fixed_array(fixed_array),
                 ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                 AllocationType::Young,
             ));
@@ -1488,48 +1449,36 @@ impl JSLocale {
         rt::scoped!(unique_ptr<DateTimePatternGenerator, default_delete<DateTimePatternGenerator>>, generator = {
             rt::temp!(t, Locale);
             apply_region_preference(t.p(), icu_locale);
-            unique_ptr::<DateTimePatternGenerator, default_delete<DateTimePatternGenerator>>::with_p(create_instance_3(t.live(), &raw mut status))
+            unique_ptr::<DateTimePatternGenerator, default_delete<DateTimePatternGenerator>>::with_ptr(create_instance_3(t.live(), &raw mut status))
         });
         if u_failure(status) != 0 {
-            throw_new_error!(isolate);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         let hc = get_default_hour_cycle(generator.arrow(), &raw mut status);
         if u_failure(status) != 0 {
-            throw_new_error!(isolate);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         let mut hour_cycle = DirectHandle::<String>::new();
         match hc {
             UDAT_HOUR_CYCLE_11 => {
-                hour_cycle =
-                    DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::h11_string::<
-                        Isolate,
-                    >(
-                        factory as *mut FactoryBase<Factory>
-                    ));
+                hour_cycle = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::h11_string::<Isolate>(factory as *mut FactoryBase<Factory>),
+                );
             }
             UDAT_HOUR_CYCLE_12 => {
-                hour_cycle =
-                    DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::h12_string::<
-                        Isolate,
-                    >(
-                        factory as *mut FactoryBase<Factory>
-                    ));
+                hour_cycle = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::h12_string::<Isolate>(factory as *mut FactoryBase<Factory>),
+                );
             }
             UDAT_HOUR_CYCLE_23 => {
-                hour_cycle =
-                    DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::h23_string::<
-                        Isolate,
-                    >(
-                        factory as *mut FactoryBase<Factory>
-                    ));
+                hour_cycle = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::h23_string::<Isolate>(factory as *mut FactoryBase<Factory>),
+                );
             }
             UDAT_HOUR_CYCLE_24 => {
-                hour_cycle =
-                    DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::h24_string::<
-                        Isolate,
-                    >(
-                        factory as *mut FactoryBase<Factory>
-                    ));
+                hour_cycle = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::h24_string::<Isolate>(factory as *mut FactoryBase<Factory>),
+                );
             }
             _ => {}
         }
@@ -1539,9 +1488,9 @@ impl JSLocale {
             TaggedObject::from_tagged_impl(hour_cycle.deref().base.base),
             DEFAULT_MODE,
         );
-        MaybeDirectHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
+        MaybeDirectHandle::from_handle(Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(fixed_array),
+            DirectHandle::from_direct_handle_fixed_array(fixed_array),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ))
@@ -1556,8 +1505,8 @@ impl JSLocale {
         // Let locale be loc.[[Locale]].
         rt::object!(
             Locale,
-            icu_locale = construct_copy(ManagedPtr::<Locale>::deref(
-                &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            icu_locale = construct_copy(ManagedPtr::deref(
+                &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                     Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                 ))
                 .0
@@ -1573,7 +1522,7 @@ impl JSLocale {
 
         // Return CreateArrayFromListAndPreferred( list, preferred ).
         let mut status = U_ZERO_ERROR;
-        let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Young,
@@ -1597,9 +1546,9 @@ impl JSLocale {
                 string::assign_move(&raw mut numbering_system, t.live());
             }
         }
-        let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            string::c_str(&raw const numbering_system),
+            string::c_str_i8(&raw const numbering_system),
             AllocationType::Young,
         ));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -1608,14 +1557,15 @@ impl JSLocale {
             TaggedObject::from_tagged_impl(str_.deref().base.base),
             DEFAULT_MODE,
         );
-        MaybeDirectHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
+        MaybeDirectHandle::from_handle(Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(fixed_array),
+            DirectHandle::from_direct_handle_fixed_array(fixed_array),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_time_zones(isolate: *mut Isolate, locale: DirectHandle<Self>) -> MaybeDirectHandle<Object> {
         // Let loc be the this value.
 
@@ -1624,8 +1574,8 @@ impl JSLocale {
         // Let locale be loc.[[Locale]].
         rt::object!(
             Locale,
-            icu_locale = construct_copy(ManagedPtr::<Locale>::deref(
-                &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            icu_locale = construct_copy(ManagedPtr::deref(
+                &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                     Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                 ))
                 .0
@@ -1636,7 +1586,7 @@ impl JSLocale {
         // ["-" unicode_region_subtag] sequence, return undefined.
         let region = get_country(icu_locale);
         if region.is_null() || rt::strlen(region) == 0 {
-            return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
                 factory as *mut FactoryBase<Factory>,
             ));
         }
@@ -1653,26 +1603,18 @@ impl JSLocale {
         // values indicating a Zone or Link name of the IANA Time Zone Database,
         // sorted in descending preference of those in common use in region.
         let mut status = U_ZERO_ERROR;
-        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(create_time_zone_id_enumeration(UCAL_ZONE_TYPE_CANONICAL, region, std::ptr::null::<i32>(), &raw mut status)));
+        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(create_time_zone_id_enumeration(UCAL_ZONE_TYPE_CANONICAL, region, ptr::null(), &raw mut status)));
         if u_failure(status) != 0 {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
-        MaybeDirectHandle::from_maybe_direct_handle::<JSArray>(Intl::to_js_array(
+        MaybeDirectHandle::from_maybe_direct_handle(Intl::to_js_array(
             isolate,
             &mut rt::scoped(function_5::<*mut string, *const __policy_storage, *const i8>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             ))
             .0,
             enumeration.get(),
-            &mut rt::scoped(<function_3<*const i8>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+            &mut rt::scoped(<function_3<*const i8>>::from_mutrtcvoid(ptr::null_mut())).0,
             true,
         ))
     }
@@ -1688,27 +1630,26 @@ impl JSLocale {
 
         let factory = Isolate::factory(isolate);
         // Let info be ! ObjectCreate(%Object.prototype%).
-        let info = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let info = DirectHandle::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+            DirectHandle::from_handle(Isolate::object_function(isolate)),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         // Let dir be "ltr".
         let dir: DirectHandle<String> = {
             rt::temp!(t, ManagedPtr<Locale>);
-            *t.p() =
-                Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow());
+            *t.p() = Managed::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow());
             DirectHandle::<String>::from_handle_internalized_string(
                 if is_right_to_left(ManagedPtr::<Locale>::arrow(t.live())) != 0 {
-                    FactoryBase::<Factory>::rtl_string::<Isolate>(factory as *mut FactoryBase<Factory>)
+                    FactoryBase::rtl_string::<Isolate>(factory as *mut FactoryBase<Factory>)
                 } else {
-                    FactoryBase::<Factory>::ltr_string::<Isolate>(factory as *mut FactoryBase<Factory>)
+                    FactoryBase::ltr_string::<Isolate>(factory as *mut FactoryBase<Factory>)
                 },
             )
         };
         // Perform ! CreateDataPropertyOrThrow(info, "direction", dir).
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(info), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::direction_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(dir), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, info, factory->direction_string(), dir, Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(info), DirectHandle::from_handle_internalized_string(FactoryBase::direction_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(dir), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, info, factory->direction_string(), dir, Just(kDontThrow)) .FromJust()");
         // Return info.
         MaybeDirectHandle::from_direct_handle(info)
     }
@@ -1723,9 +1664,9 @@ impl JSLocale {
         // Assert: locale matches the unicode_locale_id production.
         let factory = Isolate::factory(isolate);
         // Let info be ! ObjectCreate(%Object.prototype%).
-        let info = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let info = DirectHandle::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+            DirectHandle::from_handle(Isolate::object_function(isolate)),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -1734,35 +1675,25 @@ impl JSLocale {
             rt::temp!(t, ManagedPtr<Locale>);
             rt::temp!(t_2, Locale);
             apply_region_preference(t_2.p(), ManagedPtr::<Locale>::deref({
-                *t.p() = Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow());
+                *t.p() = Managed::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow());
                 t.live()
             }));
-            unique_ptr::<Calendar, default_delete<Calendar>>::with_p(create_instance(t_2.live(), &raw mut status))
+            unique_ptr::<Calendar, default_delete<Calendar>>::with_ptr(create_instance(t_2.live(), &raw mut status))
         });
         if u_failure(status) != 0 {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         // Let fd be the weekday value indicating which day of the week is considered
         // the 'first' day, for calendar purposes, in the locale.
         let fd = weekday_from_e_days_of_week(get_first_day_of_week(calendar.arrow()));
         // Let wi be ! WeekInfoOfLocale(loc).
         // Let we be ! CreateArrayFromList( wi.[[Weekend]] ).
-        let mut wi = cast::<Handle<FixedArray>, Handle<FixedArray>, FixedArray, FixedArray>(
-            FactoryBase::<Factory>::new_fixed_array(
-                factory as *mut FactoryBase<Factory>,
-                2,
-                AllocationType::Young,
-                AllocationHint::new(),
-            ),
-        );
+        let mut wi = cast::<FixedArray, FixedArray, _, Handle<FixedArray>>(FactoryBase::<Factory>::new_fixed_array(
+            factory as *mut FactoryBase<Factory>,
+            2,
+            AllocationType::Young,
+            AllocationHint::new(),
+        ));
         let mut length: i32 = 0;
         let mut i: i32 = 1;
         while i <= 7 {
@@ -1784,27 +1715,19 @@ impl JSLocale {
         if length != 2 {
             wi = FixedArray::right_trim_or_empty_handle(isolate, wi, length as u32);
         }
-        let we = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_with_elements(
+        let we = DirectHandle::from_handle(Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::from_handle_fixed_array(wi),
+            DirectHandle::from_handle_fixed_array(wi),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ));
         if u_failure(status) != 0 {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         // Perform ! CreateDataPropertyOrThrow(info, "firstDay", fd).
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(info), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::first_day_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, fd)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, info, factory->firstDay_string(), factory->NewNumberFromInt(fd), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(info), DirectHandle::from_handle_internalized_string(FactoryBase::first_day_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, fd)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, info, factory->firstDay_string(), factory->NewNumberFromInt(fd), Just(kDontThrow)) .FromJust()");
         // Perform ! CreateDataPropertyOrThrow(info, "weekend", we).
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(info), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::weekend_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle_js_array(we), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, info, factory->weekend_string(), we, Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(info), DirectHandle::from_handle_internalized_string(FactoryBase::weekend_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle_js_array(we), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, info, factory->weekend_string(), we, Just(kDontThrow)) .FromJust()");
         // Return info.
         MaybeDirectHandle::from_direct_handle(info)
     }
@@ -1813,14 +1736,13 @@ impl JSLocale {
         let factory = Isolate::factory(isolate);
         rt::scoped!(
             ManagedPtr<Locale>,
-            icu_locale =
-                Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
+            icu_locale = Managed::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
         );
-        let mut language = get_language(ManagedPtr::<Locale>::arrow(&raw mut icu_locale));
+        let mut language = get_language(ManagedPtr::arrow(&raw mut icu_locale));
         if rt::strlen(language) == 0 {
             language = LANGUAGE_UND.p() as *const i8;
         }
-        DirectHandle::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             language,
             AllocationType::Young,
@@ -1835,16 +1757,15 @@ impl JSLocale {
         let factory = Isolate::factory(isolate);
         rt::scoped!(
             ManagedPtr<Locale>,
-            icu_locale =
-                Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
+            icu_locale = Managed::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
         );
-        let script = get_script(ManagedPtr::<Locale>::arrow(&raw mut icu_locale));
+        let script = get_script(ManagedPtr::arrow(&raw mut icu_locale));
         if rt::strlen(script) == 0 {
             return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                 factory as *mut FactoryBase<Factory>,
             ));
         }
-        DirectHandle::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             script,
             AllocationType::Young,
@@ -1855,9 +1776,9 @@ impl JSLocale {
         let factory = Isolate::factory(isolate);
         rt::scoped!(
             string,
-            variants = string::with_s(
-                get_variant(ManagedPtr::<Locale>::arrow(
-                    &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            variants = string::with_value(
+                get_variant(ManagedPtr::arrow(
+                    &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                         Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                     ))
                     .0
@@ -1883,9 +1804,9 @@ impl JSLocale {
                 tolower(c as i32) as i8
             },
         );
-        DirectHandle::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            string::c_str(&raw const variants),
+            string::c_str_i8(&raw const variants),
             AllocationType::Young,
         ))
     }
@@ -1894,16 +1815,15 @@ impl JSLocale {
         let factory = Isolate::factory(isolate);
         rt::scoped!(
             ManagedPtr<Locale>,
-            icu_locale =
-                Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
+            icu_locale = Managed::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
         );
-        let region = get_country(ManagedPtr::<Locale>::arrow(&raw mut icu_locale));
+        let region = get_country(ManagedPtr::arrow(&raw mut icu_locale));
         if rt::strlen(region) == 0 {
             return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                 factory as *mut FactoryBase<Factory>,
             ));
         }
-        DirectHandle::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             region,
             AllocationType::Young,
@@ -1913,8 +1833,8 @@ impl JSLocale {
     pub unsafe fn base_name(isolate: *mut Isolate, locale: DirectHandle<Self>) -> DirectHandle<String> {
         rt::object!(
             Locale,
-            icu_locale = create_from_name(get_base_name(ManagedPtr::<Locale>::arrow(
-                &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+            icu_locale = create_from_name(get_base_name(ManagedPtr::arrow(
+                &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                     Self::icu_locale(locale.arrow().arrow().arrow()).arrow()
                 ))
                 .0
@@ -1927,9 +1847,9 @@ impl JSLocale {
             Maybe::<string>::from_just_move_string(&raw mut base_name, t.live());
         }
         let _base_name = rt::guard(&raw mut base_name);
-        DirectHandle::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            string::c_str(&raw const base_name),
+            string::c_str_i8(&raw const base_name),
             AllocationType::Young,
         ))
     }
@@ -1958,14 +1878,13 @@ impl JSLocale {
         let factory = Isolate::factory(isolate);
         rt::scoped!(
             ManagedPtr<Locale>,
-            icu_locale =
-                Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
+            icu_locale = Managed::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
         );
         let mut status = U_ZERO_ERROR;
         let mut numeric = rt::room!(string);
         Locale::get_unicode_keyword_value(
             &raw mut numeric,
-            ManagedPtr::<Locale>::arrow(&raw mut icu_locale),
+            ManagedPtr::arrow(&raw mut icu_locale),
             {
                 rt::local!(StringPiece, v = construct_from_str(c"kn".as_ptr()));
                 *v
@@ -1973,7 +1892,7 @@ impl JSLocale {
             &raw mut status,
         );
         let _numeric = rt::guard(&raw mut numeric);
-        DirectHandle::<Object>::from_handle_boolean(FactoryBase::<Factory>::to_boolean(
+        DirectHandle::<Object>::from_handle_boolean(FactoryBase::to_boolean(
             factory as *mut FactoryBase<Factory>,
             eq_str(&raw const numeric, c"true".as_ptr()),
         ))
@@ -1986,22 +1905,27 @@ impl JSLocale {
     pub unsafe fn to_string(ret: *mut string, locale: DirectHandle<Self>) {
         rt::scoped!(
             ManagedPtr<Locale>,
-            icu_locale =
-                Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
+            icu_locale = Managed::ptr::<{ ICU_LOCALE_TAG }>(Self::icu_locale(locale.arrow().arrow().arrow()).arrow())
         );
         {
             rt::temp!(t, Maybe<string>);
-            Intl::to_language_tag(t.p(), ManagedPtr::<Locale>::deref(&raw mut icu_locale));
+            Intl::to_language_tag(t.p(), ManagedPtr::deref(&raw mut icu_locale));
             Maybe::<string>::from_just_move_string(ret, t.live());
         }
     }
 
     pub unsafe fn to_string_isolate(isolate: *mut Isolate, locale: DirectHandle<Self>) -> DirectHandle<String> {
         rt::object!(string, locale_str = Self::to_string(locale));
-        DirectHandle::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            string::c_str(locale_str),
+            string::c_str_i8(locale_str),
             AllocationType::Young,
         ))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/js_locale.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

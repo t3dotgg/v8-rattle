@@ -5,6 +5,8 @@
 //
 // From src/utils/detachable-vector.cc, src/utils/detachable-vector.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::algorithm::copy;
 use crate::src::objects::tagged::Tagged;
 use rt::offset_of;
@@ -19,12 +21,12 @@ pub struct DetachableVectorBase {
 
 impl DetachableVectorBase {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data: std::ptr::null_mut::<rt::c_void>(), capacity: 0, size: 0 } }
+    pub unsafe fn new() -> Self { Self { data: ptr::null_mut(), capacity: 0, size: 0 } }
 
     /// Clear our reference to the backing store. Does not delete it!
     #[inline]
     pub unsafe fn detach(this: *mut Self) {
-        (*this).data = std::ptr::null_mut::<rt::c_void>();
+        (*this).data = ptr::null_mut();
         (*this).capacity = 0;
         (*this).size = 0;
     }
@@ -51,12 +53,12 @@ impl DetachableVectorBase {
 #[derive(Clone, Copy)]
 pub struct DetachableVector<T> {
     pub base: DetachableVectorBase,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> DetachableVector<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: DetachableVectorBase::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { base: DetachableVectorBase::new(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -86,12 +88,13 @@ impl<T: Copy> DetachableVector<T> {
         if !p.is_null() {
             rt::operator_delete_array(p as *mut rt::c_void);
         }
-        (*this).base.data = std::ptr::null_mut::<rt::c_void>();
+        (*this).base.data = ptr::null_mut();
         (*this).base.capacity = 0;
         (*this).base.size = 0;
     }
 
     #[inline]
+    // DCHECK_LT(i, size);
     pub unsafe fn at(this: *const Self, i: usize) -> *mut T { Self::data(this).add(i) }
 
     #[inline]
@@ -116,8 +119,9 @@ impl<T: Copy> DetachableVector<T> {
 
     #[inline]
     pub unsafe fn resize(this: *mut Self, new_capacity: usize) {
+        // DCHECK_LE(size, new_capacity);
         let new_data_ = rt::operator_new_array(rt::array_size::<T>(new_capacity, 0)) as *mut T;
-        copy::<*mut T, *mut T, *mut T>(Self::data(this), Self::data(this).add((*this).base.size), new_data_);
+        copy::<_, _, *mut T>(Self::data(this), Self::data(this).add((*this).base.size), new_data_);
         let p = Self::data(this);
         if !p.is_null() {
             rt::operator_delete_array(p as *mut rt::c_void);
@@ -130,13 +134,10 @@ impl<T: Copy> DetachableVector<T> {
 impl<T: Copy> DetachableVector<Tagged<T>> {
     #[inline]
     pub unsafe fn resize_2(this: *mut Self, new_capacity: usize) {
+        // DCHECK_LE(size, new_capacity);
         let new_data_ = rt::operator_new_array(rt::array_size::<Tagged<T>>(new_capacity, 0)) as *mut Tagged<T>;
         rt::construct_array(new_data_, new_capacity, |e_2| *e_2 = <Tagged<T>>::new());
-        copy::<*mut Tagged<T>, *mut Tagged<T>, *mut Tagged<T>>(
-            Self::data(this),
-            Self::data(this).add((*this).base.size),
-            new_data_,
-        );
+        copy::<_, _, *mut Tagged<T>>(Self::data(this), Self::data(this).add((*this).base.size), new_data_);
         let p = Self::data(this);
         if !p.is_null() {
             rt::operator_delete_array(p as *mut rt::c_void);
@@ -148,7 +149,7 @@ impl<T: Copy> DetachableVector<Tagged<T>> {
 
 impl<T: Copy> rt::Destroy for DetachableVector<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DetachableVector<T>) { DetachableVector::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut DetachableVector<T>) { DetachableVector::destroy(this) }
 }
 
 pub trait Resize: Sized {

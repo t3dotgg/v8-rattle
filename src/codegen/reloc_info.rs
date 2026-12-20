@@ -5,8 +5,8 @@
 //
 // From src/codegen/reloc-info-inl.h, src/codegen/reloc-info.cc, src/codegen/reloc-info.h
 
+use std::ptr;
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::bounds::is_in_range_reloc_info_mode;
 use crate::src::base::strong_alias::{JSDispatchHandle, eq_2};
 use crate::src::base::vector::{ConstVector, Vector};
@@ -219,6 +219,7 @@ impl RelocInfoMode {
 
 impl RelocInfo {
     #[inline]
+    // DCHECK_IMPLIES(!COMPRESS_POINTERS_BOOL, rmode != COMPRESSED_EMBEDDED_OBJECT);
     pub unsafe fn with_data(pc: usize, rmode: RelocInfoMode, data: isize, constant_pool: usize) -> Self {
         Self { pc, rmode, data, constant_pool }
     }
@@ -335,6 +336,8 @@ impl RelocInfo {
     pub unsafe fn is_no_info(mode: RelocInfoMode) -> bool { matches!(mode, RelocInfoMode::NO_INFO) }
 
     #[inline]
+    // DCHECK_EQ((APPLY_MASK & mode_mask(OFF_HEAP_TARGET)), 0);
+    // DCHECK_EQ((APPLY_MASK & mode_mask(EXTERNAL_REFERENCE)), 0);
     pub unsafe fn is_only_for_serializer(mode: RelocInfoMode) -> bool {
         matches!(mode, RelocInfoMode::EXTERNAL_REFERENCE | RelocInfoMode::OFF_HEAP_TARGET)
     }
@@ -413,7 +416,7 @@ pub struct RelocInfoWriter {
 
 impl RelocInfoWriter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pos: std::ptr::null_mut::<u8>(), last_pc: std::ptr::null_mut::<u8>() } }
+    pub unsafe fn new() -> Self { Self { pos: ptr::null_mut(), last_pc: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn pos(this: *const Self) -> *mut u8 { (*this).pos }
@@ -456,6 +459,7 @@ impl<RelocInfoT: Copy> RelocIteratorBase<RelocInfoT> {
 
     /// The returned pointer is valid until the next call to next().
     #[inline]
+    // DCHECK(!done());
     pub unsafe fn rinfo(this: *mut Self) -> *mut RelocInfoT { &raw mut (*this).rinfo }
 
     #[inline]
@@ -484,7 +488,10 @@ impl<RelocInfoT: Copy> RelocIteratorBase<RelocInfoT> {
         (*this).rinfo = reloc_info;
         (*this).done = false;
         (*this).mode_mask = mode_mask;
+        // DCHECK_EQ(reloc_info.rmode(), RelocInfo::NO_INFO);
+        // DCHECK_EQ(reloc_info.data(), 0);
         // Relocation info is read backwards.
+        // DCHECK_GE(pos, end);
         if (*this).mode_mask == 0 {
             (*this).pos = (*this).end;
         }
@@ -495,6 +502,7 @@ impl<RelocInfoT: Copy> RelocIteratorBase<RelocInfoT> {
     where
         Self: ReadShortTaggedPc + SetMode + AdvanceReadLongPcJump + AdvanceReadPc + ReadShortData + AdvanceReadInt,
     {
+        // DCHECK(!done());
         // Basically, do the opposite of RelocInfoWriter::Write.
         // Reading of data is as far as possible avoided for unwanted modes,
         // but we must always update the pc.
@@ -518,6 +526,7 @@ impl<RelocInfoT: Copy> RelocIteratorBase<RelocInfoT> {
                     return;
                 }
             } else {
+                // DCHECK_EQ(tag, DEFAULT_TAG);
                 let rmode = Self::get_mode(this);
                 if matches!(rmode, RelocInfoMode::PC_JUMP) {
                     <Self as AdvanceReadLongPcJump>::advance_read_long_pc_jump(this);
@@ -651,12 +660,12 @@ impl RelocIteratorBase<WritableRelocInfo> {
     }
 }
 
-rt::forward!(RelocIteratorBase<RelocInfo> as SetMode: set_mode(this: *mut Self, mode: RelocInfoMode) -> bool = RelocIteratorBase::<RelocInfo>::set_mode);
-rt::forward!(RelocIteratorBase<WritableRelocInfo> as SetMode: set_mode(this: *mut Self, mode: RelocInfoMode) -> bool = RelocIteratorBase::<WritableRelocInfo>::set_mode);
-rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadPc: advance_read_pc(this: *mut Self) = RelocIteratorBase::<RelocInfo>::advance_read_pc);
-rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadPc: advance_read_pc(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::advance_read_pc);
-rt::forward!(RelocIteratorBase<RelocInfo> as ReadShortTaggedPc: read_short_tagged_pc(this: *mut Self) = RelocIteratorBase::<RelocInfo>::read_short_tagged_pc);
-rt::forward!(RelocIteratorBase<WritableRelocInfo> as ReadShortTaggedPc: read_short_tagged_pc(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::read_short_tagged_pc);
+rt::forward!(RelocIteratorBase<RelocInfo> as SetMode: set_mode(this: *mut Self, mode: RelocInfoMode) -> bool = Self::set_mode);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as SetMode: set_mode(this: *mut Self, mode: RelocInfoMode) -> bool = Self::set_mode);
+rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadPc: advance_read_pc(this: *mut Self) = Self::advance_read_pc);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadPc: advance_read_pc(this: *mut Self) = Self::advance_read_pc);
+rt::forward!(RelocIteratorBase<RelocInfo> as ReadShortTaggedPc: read_short_tagged_pc(this: *mut Self) = Self::read_short_tagged_pc);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as ReadShortTaggedPc: read_short_tagged_pc(this: *mut Self) = Self::read_short_tagged_pc);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -707,7 +716,7 @@ impl WritableRelocInfo {
         icache_flush_mode: ICacheFlushMode,
     ) {
         Self::set_target_object(this, target, icache_flush_mode);
-        if !FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
+        if !FlagValues::DISABLE_WRITE_BARRIERS.to_value() {
             WriteBarrier::for_reloc_info(host, this as *mut RelocInfo, target, write_barrier_mode);
         }
     }
@@ -718,6 +727,7 @@ impl RelocInfo {
     /// usable if `is_gc_reloc_mode()` is true.
     #[inline(always)]
     pub unsafe fn target_address_address_for_gc(this: *mut Self) -> usize {
+        rt::dcheck!(Self::is_gc_reloc_mode((*this).rmode));
         if matches!((*this).rmode, RelocInfoMode::JS_DISPATCH_HANDLE) {
             return (*this).pc;
         }
@@ -726,6 +736,7 @@ impl RelocInfo {
 
     #[inline(always)]
     pub unsafe fn target_address_size_for_gc(this: *mut Self) -> u32 {
+        rt::dcheck!(Self::is_gc_reloc_mode((*this).rmode));
         if matches!((*this).rmode, RelocInfoMode::JS_DISPATCH_HANDLE) {
             return JS_DISPATCH_HANDLE_SIZE as u32;
         }
@@ -744,6 +755,7 @@ impl RelocInfoWriter {
         }
         Self::write_mode(this, RelocInfoMode::PC_JUMP);
         let pc_jump = pc_delta >> SMALL_PC_DELTA_BITS;
+        rt::dcheck!(pc_jump > 0);
         vlq_encode_unsigned(
             move |byte: u8| {
                 (*this).pos = (*this).pos.sub(1);
@@ -797,6 +809,8 @@ impl RelocInfoWriter {
 
     pub unsafe fn write(this: *mut Self, rinfo: *const RelocInfo) {
         let rmode = RelocInfo::rmode(rinfo);
+        rt::dcheck!((RelocInfo::rmode(rinfo) as i32) < RelocInfoMode::NUMBER_OF_MODES as i32);
+        rt::dcheck!(RelocInfo::pc(rinfo).wrapping_sub((*this).last_pc as usize) >= 0);
         // Use unsigned delta-encoding for pc.
         let pc_delta = RelocInfo::pc(rinfo).wrapping_sub((*this).last_pc as usize) as u32;
         // The two most common modes are given small tags, and usually fit in a byte.
@@ -804,11 +818,13 @@ impl RelocInfoWriter {
             Self::write_short_tagged_pc(this, pc_delta, EMBEDDED_OBJECT_TAG);
         } else if matches!(rmode, RelocInfoMode::CODE_TARGET) {
             Self::write_short_tagged_pc(this, pc_delta, CODE_TARGET_TAG);
+        // DCHECK_LE(begin_pos - pos, RelocInfo::kMaxCallSize);
         } else if matches!(rmode, RelocInfoMode::WASM_STUB_CALL) {
             Self::write_short_tagged_pc(this, pc_delta, WASM_STUB_CALL_TAG);
         } else {
             Self::write_mode_and_pc(this, pc_delta, rmode);
             if RelocInfo::is_deopt_reason(rmode) {
+                rt::dcheck!(RelocInfo::data(rinfo) < (1i32 << BITS_PER_BYTE) as isize);
                 Self::write_short_data(this, RelocInfo::data(rinfo) as u8);
             } else if RelocInfo::is_const_pool(rmode)
                 || RelocInfo::is_veneer_pool(rmode)
@@ -823,12 +839,12 @@ impl RelocInfoWriter {
     }
 }
 
-rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadInt: advance_read_int(this: *mut Self) = RelocIteratorBase::<RelocInfo>::advance_read_int);
-rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadInt: advance_read_int(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::advance_read_int);
-rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadLongPcJump: advance_read_long_pc_jump(this: *mut Self) = RelocIteratorBase::<RelocInfo>::advance_read_long_pc_jump);
-rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadLongPcJump: advance_read_long_pc_jump(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::advance_read_long_pc_jump);
-rt::forward!(RelocIteratorBase<RelocInfo> as ReadShortData: read_short_data(this: *mut Self) = RelocIteratorBase::<RelocInfo>::read_short_data);
-rt::forward!(RelocIteratorBase<WritableRelocInfo> as ReadShortData: read_short_data(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::read_short_data);
+rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadInt: advance_read_int(this: *mut Self) = Self::advance_read_int);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadInt: advance_read_int(this: *mut Self) = Self::advance_read_int);
+rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadLongPcJump: advance_read_long_pc_jump(this: *mut Self) = Self::advance_read_long_pc_jump);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadLongPcJump: advance_read_long_pc_jump(this: *mut Self) = Self::advance_read_long_pc_jump);
+rt::forward!(RelocIteratorBase<RelocInfo> as ReadShortData: read_short_data(this: *mut Self) = Self::read_short_data);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as ReadShortData: read_short_data(this: *mut Self) = Self::read_short_data);
 
 pub trait AdvanceReadInt: Sized {
     unsafe fn advance_read_int(this: *mut Self);
@@ -866,10 +882,8 @@ impl RelocIterator {
             this,
             InstructionStream::instruction_start(istream.arrow()),
             InstructionStream::constant_pool(istream.arrow()),
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(
-                InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
-                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
-            ),
+            PrimitiveArrayBase::end(InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
+                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>),
             PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
                 InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
                     as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
@@ -933,7 +947,7 @@ impl RelocIterator {
         end: *const u8,
         mode_mask: i32,
     ) {
-        RelocIteratorBase::<RelocInfo>::construct(
+        RelocIteratorBase::construct(
             this as *mut RelocIteratorBase<RelocInfo>,
             RelocInfo::with_data(pc, RelocInfoMode::NO_INFO, 0, constant_pool),
             pos,
@@ -952,7 +966,7 @@ impl WritableRelocIterator {
         constant_pool: usize,
         mode_mask: i32,
     ) {
-        RelocIteratorBase::<WritableRelocInfo>::construct(
+        RelocIteratorBase::construct(
             this as *mut RelocIteratorBase<WritableRelocInfo>,
             WritableRelocInfo::with_data(
                 jit_allocation,
@@ -961,10 +975,8 @@ impl WritableRelocIterator {
                 0,
                 constant_pool,
             ),
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(
-                InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
-                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
-            ),
+            PrimitiveArrayBase::end(InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
+                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>),
             PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
                 InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
                     as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
@@ -982,7 +994,7 @@ impl WritableRelocIterator {
         constant_pool: usize,
         mode_mask: i32,
     ) {
-        RelocIteratorBase::<WritableRelocInfo>::construct(
+        RelocIteratorBase::construct(
             this as *mut RelocIteratorBase<WritableRelocInfo>,
             WritableRelocInfo::with_data(
                 jit_allocation,
@@ -1006,6 +1018,7 @@ impl RelocInfo {
     /// during deserialization, when we don't actually have a RelocInfo handy.
     pub unsafe fn off_heap_target_is_coded_specially() -> bool { false }
 
+    // DCHECK_EQ(rmode, WASM_CALL);
     pub unsafe fn wasm_call_address(this: *const Self) -> usize {
         Assembler::target_address_at((*this).pc, (*this).constant_pool)
     }
@@ -1013,6 +1026,7 @@ impl RelocInfo {
 
 impl WritableRelocInfo {
     pub unsafe fn set_wasm_call_address(this: *mut Self, address: usize) {
+        rt::dcheck!(matches!((*this).base.rmode, RelocInfoMode::WASM_CALL));
         Assembler::set_target_address_at(
             (*this).base.pc,
             (*this).base.constant_pool,
@@ -1024,6 +1038,7 @@ impl WritableRelocInfo {
 }
 
 impl RelocInfo {
+    // DCHECK_EQ(rmode, WASM_STUB_CALL);
     pub unsafe fn wasm_stub_call_address(this: *const Self) -> usize {
         Assembler::target_address_at((*this).pc, (*this).constant_pool)
     }
@@ -1031,6 +1046,7 @@ impl RelocInfo {
 
 impl WritableRelocInfo {
     pub unsafe fn set_wasm_stub_call_address(this: *mut Self, address: usize) {
+        rt::dcheck!(matches!((*this).base.rmode, RelocInfoMode::WASM_STUB_CALL));
         Assembler::set_target_address_at(
             (*this).base.pc,
             (*this).base.constant_pool,
@@ -1042,6 +1058,7 @@ impl WritableRelocInfo {
 }
 
 impl RelocInfo {
+    // DCHECK_EQ(rmode, WASM_CANONICAL_SIG_ID);
     pub unsafe fn wasm_canonical_sig_id(this: *const Self) -> u32 {
         Assembler::uint32_constant_at((*this).pc, (*this).constant_pool)
     }
@@ -1049,6 +1066,7 @@ impl RelocInfo {
 
 impl WritableRelocInfo {
     pub unsafe fn set_wasm_canonical_sig_id(this: *mut Self, canonical_sig_id: u32) {
+        rt::dcheck!(matches!((*this).base.rmode, RelocInfoMode::WASM_CANONICAL_SIG_ID));
         Assembler::set_uint32_constant_at(
             (*this).base.pc,
             (*this).base.constant_pool,
@@ -1060,6 +1078,11 @@ impl WritableRelocInfo {
 
     /// Use this overload only when an InstructionStream host is not available.
     pub unsafe fn set_target_address(this: *mut Self, target: usize, icache_flush_mode: ICacheFlushMode) {
+        rt::dcheck!(
+            RelocInfo::is_code_target_mode((*this).base.rmode)
+                || RelocInfo::is_near_builtin_entry((*this).base.rmode)
+                || RelocInfo::is_wasm_call((*this).base.rmode)
+        );
         Assembler::set_target_address_at(
             (*this).base.pc,
             (*this).base.constant_pool,
@@ -1077,7 +1100,7 @@ impl WritableRelocInfo {
         icache_flush_mode: ICacheFlushMode,
     ) {
         Self::set_target_address(this, target, icache_flush_mode);
-        if RelocInfo::is_code_target_mode((*this).base.rmode) && !FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
+        if RelocInfo::is_code_target_mode((*this).base.rmode) && !FlagValues::DISABLE_WRITE_BARRIERS.to_value() {
             let target_code = InstructionStream::from_target_address(target);
             WriteBarrier::for_reloc_info(host, this as *mut RelocInfo, target_code.base, write_barrier_mode);
         }
@@ -1090,6 +1113,7 @@ impl WritableRelocInfo {
         write_barrier_mode: WriteBarrierMode,
         icache_flush_mode: ICacheFlushMode,
     ) {
+        rt::dcheck!(RelocInfo::is_js_dispatch_handle((*this).base.rmode));
         Assembler::set_uint32_constant_at(
             (*this).base.pc,
             (*this).base.constant_pool,
@@ -1097,9 +1121,7 @@ impl WritableRelocInfo {
             (*this).jit_allocation,
             icache_flush_mode,
         );
-        if !FlagValues::DISABLE_WRITE_BARRIERS.to_bool()
-            && !eq_2::<JSDispatchHandleAliasTag>(handle, NULL_JS_DISPATCH_HANDLE)
-        {
+        if !FlagValues::DISABLE_WRITE_BARRIERS.to_value() && !eq_2(handle, NULL_JS_DISPATCH_HANDLE) {
             WriteBarrier::for_js_dispatch_handle(host.base, handle, write_barrier_mode);
         }
     }
@@ -1107,13 +1129,8 @@ impl WritableRelocInfo {
 
 impl RelocInfo {
     pub unsafe fn set_off_heap_target_address(this: *mut Self, target: usize, icache_flush_mode: ICacheFlushMode) {
-        Assembler::set_target_address_at(
-            (*this).pc,
-            (*this).constant_pool,
-            target,
-            std::ptr::null_mut::<WritableJitAllocation>(),
-            icache_flush_mode,
-        );
+        rt::dcheck!(Self::is_code_target_mode((*this).rmode));
+        Assembler::set_target_address_at((*this).pc, (*this).constant_pool, target, ptr::null_mut(), icache_flush_mode);
     }
 
     pub unsafe fn has_target_address_address(this: *const Self) -> bool {

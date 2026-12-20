@@ -27,6 +27,7 @@
 //
 // From test/unittests/numbers/diy-fp-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrDiyFpTestMultiplyTest, UniquePtrDiyFpTestSubtractTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::base::logging::{check_eq, check_eq_3, cmp_eq_impl_i32_usize, v8_fatal};
@@ -47,8 +48,8 @@ pub struct DiyFpTestSubtractTest {
 
 impl DiyFpTestSubtractTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut diy_fp1 = DiyFp::with_f(3, 0);
-        let diy_fp2 = DiyFp::with_f(1, 0);
+        let mut diy_fp1 = DiyFp::with_usize(3, 0);
+        let diy_fp2 = DiyFp::with_usize(1, 0);
         let diff = DiyFp::minus(diy_fp1, diy_fp2);
         let _cmp = cmp_eq_impl_i32_usize(2, diff.f());
         rt::check!(_cmp, v8_fatal, c"2 == diff.f()");
@@ -65,12 +66,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Subtract".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -88,9 +89,10 @@ pub unsafe fn start_test_info() {
                 42,
             ),
             UniquePtrDiyFpTestSubtractTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<DiyFpTestSubtractTest>, UniquePtrDiyFpTestSubtractTest>(
-                    TestFactoryImpl::<DiyFpTestSubtractTest>::new_diy_fp_test_subtract_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDiyFpTestSubtractTest>(TestFactoryImpl::<
+                    DiyFpTestSubtractTest,
+                >::new_diy_fp_test_subtract_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -122,7 +124,7 @@ pub struct DiyFpTestSubtractTestVtable {
 pub static DIY_FP_TEST_SUBTRACT_TEST_VTABLE: rt::Const<(rt::VTable<DiyFpTestSubtractTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DiyFpTestSubtractTestVtable {
             destroy: DiyFpTestSubtractTest::destroy,
             delete: |p0| unsafe {
@@ -144,8 +146,8 @@ pub struct DiyFpTestMultiplyTest {
 
 impl DiyFpTestMultiplyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut diy_fp1 = DiyFp::with_f(3, 0);
-        let mut diy_fp2 = DiyFp::with_f(2, 0);
+        let mut diy_fp1 = DiyFp::with_usize(3, 0);
+        let mut diy_fp2 = DiyFp::with_usize(2, 0);
         let mut product = DiyFp::times(diy_fp1, diy_fp2);
         let _cmp = cmp_eq_impl_i32_usize(0, product.f());
         rt::check!(_cmp, v8_fatal, c"0 == product.f()");
@@ -154,21 +156,21 @@ impl DiyFpTestMultiplyTest {
         let _cmp = cmp_eq_impl_i32_usize(0, diy_fp1.f());
         rt::check!(_cmp, v8_fatal, c"0 == diy_fp1.f()");
         check_eq!(64, diy_fp1.e(), c"64 == diy_fp1.e()");
-        diy_fp1 = DiyFp::with_f(0x8000_0000_0000_0000, 11);
-        diy_fp2 = DiyFp::with_f(2, 13);
+        diy_fp1 = DiyFp::with_usize(0x8000_0000_0000_0000, 11);
+        diy_fp2 = DiyFp::with_usize(2, 13);
         product = DiyFp::times(diy_fp1, diy_fp2);
         let _cmp = cmp_eq_impl_i32_usize(1, product.f());
         rt::check!(_cmp, v8_fatal, c"1 == product.f()");
         check_eq!(11 + 13 + 64, product.e(), c"11 + 13 + 64 == product.e()");
         // Test rounding.
-        diy_fp1 = DiyFp::with_f(0x8000_0000_0000_0001, 11);
-        diy_fp2 = DiyFp::with_f(1, 13);
+        diy_fp1 = DiyFp::with_usize(0x8000_0000_0000_0001, 11);
+        diy_fp2 = DiyFp::with_usize(1, 13);
         product = DiyFp::times(diy_fp1, diy_fp2);
         let _cmp = cmp_eq_impl_i32_usize(1, product.f());
         rt::check!(_cmp, v8_fatal, c"1 == product.f()");
         check_eq!(11 + 13 + 64, product.e(), c"11 + 13 + 64 == product.e()");
-        diy_fp1 = DiyFp::with_f(0x7FFF_FFFF_FFFF_FFFF, 11);
-        diy_fp2 = DiyFp::with_f(1, 13);
+        diy_fp1 = DiyFp::with_usize(0x7FFF_FFFF_FFFF_FFFF, 11);
+        diy_fp2 = DiyFp::with_usize(1, 13);
         product = DiyFp::times(diy_fp1, diy_fp2);
         let _cmp = cmp_eq_impl_i32_usize(0, product.f());
         rt::check!(_cmp, v8_fatal, c"0 == product.f()");
@@ -176,8 +178,8 @@ impl DiyFpTestMultiplyTest {
         // Halfway cases are allowed to round either way. So don't check for it.
 
         // Big numbers.
-        diy_fp1 = DiyFp::with_f(0xFFFF_FFFF_FFFF_FFFF, 11);
-        diy_fp2 = DiyFp::with_f(0xFFFF_FFFF_FFFF_FFFF, 13);
+        diy_fp1 = DiyFp::with_usize(0xFFFF_FFFF_FFFF_FFFF, 11);
+        diy_fp2 = DiyFp::with_usize(0xFFFF_FFFF_FFFF_FFFF, 13);
         // 128bit result: 0xFFFFFFFFFFFFFFFE0000000000000001
         product = DiyFp::times(diy_fp1, diy_fp2);
         check_eq_3!(0xFFFF_FFFF_FFFF_FFFE, product.f(), c"0xFFFF'FFFF'FFFF'FFFE == product.f()");
@@ -190,12 +192,12 @@ pub static DIY_FP_TEST_MULTIPLY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 pub unsafe fn start_diy_fp_test_multiply_test_test_info() {
     *DIY_FP_TEST_MULTIPLY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Multiply".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -213,9 +215,10 @@ pub unsafe fn start_diy_fp_test_multiply_test_test_info() {
                 54,
             ),
             UniquePtrDiyFpTestMultiplyTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<DiyFpTestMultiplyTest>, UniquePtrDiyFpTestMultiplyTest>(
-                    TestFactoryImpl::<DiyFpTestMultiplyTest>::new_diy_fp_test_multiply_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDiyFpTestMultiplyTest>(TestFactoryImpl::<
+                    DiyFpTestMultiplyTest,
+                >::new_diy_fp_test_multiply_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -247,7 +250,7 @@ pub struct DiyFpTestMultiplyTestVtable {
 pub static DIY_FP_TEST_MULTIPLY_TEST_VTABLE: rt::Const<(rt::VTable<DiyFpTestMultiplyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DiyFpTestMultiplyTestVtable {
             destroy: DiyFpTestMultiplyTest::destroy,
             delete: |p0| unsafe {

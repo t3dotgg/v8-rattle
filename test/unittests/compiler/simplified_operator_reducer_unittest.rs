@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/simplified-operator-reducer-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrSimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest,
     UniquePtrSimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest,
@@ -55,7 +56,6 @@ use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
 use crate::src::compiler::machine_operator::{AlignmentRequirements, MachineOperatorBuilder};
 use crate::src::compiler::node::{Node, NodeUses};
-use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::simplified_operator_reducer::SimplifiedOperatorReducer;
@@ -66,9 +66,6 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::{double_to_int32, fast_i2_d, is_smi_double};
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::name::Symbol;
-use crate::src::objects::oddball::{Null, Undefined};
-use crate::src::objects::string::InternalizedString;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{
     is_change_float64_to_int32, is_change_float64_to_uint32, is_change_int32_to_float64, is_change_uint32_to_float64,
@@ -149,8 +146,8 @@ impl SimplifiedOperatorReducerTest {
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::tick_counter(this as *mut GraphTest),
                 GraphTest::broker(this as *mut GraphTest),
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<ObserveNodeManager>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
         rt::object!(
@@ -182,7 +179,7 @@ pub struct SimplifiedOperatorReducerTestVtable {
 pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<SimplifiedOperatorReducerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestVtable {
             destroy: SimplifiedOperatorReducerTest::destroy,
             delete: |p0| unsafe {
@@ -426,12 +423,12 @@ impl SimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::boolean_not(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::boolean_not(SimplifiedOperatorReducerTest::simplified(
                         this as *mut SimplifiedOperatorReducerTest,
@@ -447,7 +444,7 @@ impl SimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param0".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -479,7 +476,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BooleanNotWithBooleanNot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 111)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 111), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 111), UniquePtrSimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest>, UniquePtrSimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest>::new_simplified_operator_reducer_test_boolean_not_with_boolean_not_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BooleanNotWithBooleanNot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 111)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 111), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 111), UniquePtrSimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest>::new_simplified_operator_reducer_test_boolean_not_with_boolean_not_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -515,7 +512,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_BOOLEAN_NOT_WITH_BOOLEAN_NOT_TEST_VT
     rt::VTable<SimplifiedOperatorReducerTestBooleanNotWithBooleanNotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestBooleanNotWithBooleanNotTestVtable {
         destroy: SimplifiedOperatorReducerTestBooleanNotWithBooleanNotTest::destroy,
         delete: |p0| unsafe {
@@ -539,7 +536,7 @@ impl SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let reduction0 = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::boolean_not(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
@@ -551,7 +548,7 @@ impl SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction0.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction0.changed()),
                     expected_result: true
                 }
             );
@@ -567,7 +564,7 @@ impl SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -595,8 +592,9 @@ impl SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"reduction0.replacement()".as_ptr(), &reduction0.replacement()
                 );
@@ -627,42 +625,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_BOOLEAN_NOT_WITH_FALSE_CONSTANT_TEST
 
 pub unsafe fn start_simplified_operator_reducer_test_boolean_not_with_false_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_BOOLEAN_NOT_WITH_FALSE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BooleanNotWithFalseConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                121,
-            ))
-            .0,
-            get_type_id_simplified_operator_reducer_test(),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                121,
-            ),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                121,
-            ),
-            UniquePtrSimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest>,
-                        UniquePtrSimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest,
-                    >(TestFactoryImpl::<
-                        SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest,
-                    >::new_simplified_operator_reducer_test_boolean_not_with_false_constant_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BooleanNotWithFalseConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 121), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 121), UniquePtrSimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest>::new_simplified_operator_reducer_test_boolean_not_with_false_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -697,7 +660,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_BOOLEAN_NOT_WITH_FALSE_CONSTANT_TEST
     rt::VTable<SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestBooleanNotWithFalseConstantTest::destroy,
         delete: |p0| unsafe {
@@ -721,7 +684,7 @@ impl SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let reduction1 = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::boolean_not(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
@@ -733,7 +696,7 @@ impl SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction1.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction1.changed()),
                     expected_result: true
                 }
             );
@@ -749,7 +712,7 @@ impl SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         132,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -777,8 +740,9 @@ impl SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"reduction1.replacement()".as_ptr(), &reduction1.replacement()
                 );
@@ -809,7 +773,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_BOOLEAN_NOT_WITH_TRUE_CONSTANT_TEST_
 
 pub unsafe fn start_simplified_operator_reducer_test_boolean_not_with_true_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_BOOLEAN_NOT_WITH_TRUE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BooleanNotWithTrueConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 129), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 129), UniquePtrSimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest>, UniquePtrSimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest>::new_simplified_operator_reducer_test_boolean_not_with_true_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BooleanNotWithTrueConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 129), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 129), UniquePtrSimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest>::new_simplified_operator_reducer_test_boolean_not_with_true_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -844,7 +808,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_BOOLEAN_NOT_WITH_TRUE_CONSTANT_TEST_
     rt::VTable<SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestBooleanNotWithTrueConstantTest::destroy,
         delete: |p0| unsafe {
@@ -872,12 +836,12 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_bit_to_tagged(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::change_tagged_to_bit(SimplifiedOperatorReducerTest::simplified(
                         this as *mut SimplifiedOperatorReducerTest,
@@ -890,7 +854,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -906,7 +870,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         145,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -924,7 +888,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param0".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -958,7 +922,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_CHANGE_TAG
 
 pub unsafe fn start_simplified_operator_reducer_test_change_bit_to_tagged_with_change_tagged_to_bit_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_CHANGE_TAGGED_TO_BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeBitToTaggedWithChangeTaggedToBit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 140)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 140), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 140), UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest>, UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest>::new_simplified_operator_reducer_test_change_bit_to_tagged_with_change_tagged_to_bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeBitToTaggedWithChangeTaggedToBit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 140)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 140), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 140), UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest>::new_simplified_operator_reducer_test_change_bit_to_tagged_with_change_tagged_to_bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -995,7 +959,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_CHANGE_TAG
     rt::VTable<SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeBitToTaggedWithChangeTaggedToBitTest::destroy,
         delete: |p0| unsafe {
@@ -1019,7 +983,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_bit_to_tagged(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
@@ -1031,7 +995,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -1047,7 +1011,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         152,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1075,8 +1039,9 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"reduction.replacement()".as_ptr(), &reduction.replacement()
                 );
@@ -1108,7 +1073,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_ZERO_CONST
 
 pub unsafe fn start_simplified_operator_reducer_test_change_bit_to_tagged_with_zero_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_ZERO_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeBitToTaggedWithZeroConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 149)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 149), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 149), UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest>, UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest>::new_simplified_operator_reducer_test_change_bit_to_tagged_with_zero_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeBitToTaggedWithZeroConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 149)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 149), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 149), UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest>::new_simplified_operator_reducer_test_change_bit_to_tagged_with_zero_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1143,7 +1108,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_ZERO_CONST
     rt::VTable<SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeBitToTaggedWithZeroConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1167,7 +1132,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_bit_to_tagged(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
@@ -1179,7 +1144,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -1195,7 +1160,7 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         159,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1223,8 +1188,9 @@ impl SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"reduction.replacement()".as_ptr(), &reduction.replacement()
                 );
@@ -1256,7 +1222,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_ONE_CONSTA
 
 pub unsafe fn start_simplified_operator_reducer_test_change_bit_to_tagged_with_one_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_ONE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeBitToTaggedWithOneConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 156), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 156), UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest>, UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest>::new_simplified_operator_reducer_test_change_bit_to_tagged_with_one_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeBitToTaggedWithOneConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 156), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 156), UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest>::new_simplified_operator_reducer_test_change_bit_to_tagged_with_one_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1291,7 +1257,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_BIT_TO_TAGGED_WITH_ONE_CONSTA
     rt::VTable<SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeBitToTaggedWithOneConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1318,7 +1284,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_tagged_to_bit(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
@@ -1330,7 +1296,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -1346,7 +1312,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         170,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1378,8 +1344,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_3.live(), c"reduction.replacement()".as_ptr(), &reduction.replacement()
                 );
@@ -1411,7 +1378,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_FALSE_CONS
 
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_bit_with_false_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_FALSE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToBitWithFalseConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 167), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 167), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest>::new_simplified_operator_reducer_test_change_tagged_to_bit_with_false_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToBitWithFalseConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 167), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 167), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest>::new_simplified_operator_reducer_test_change_tagged_to_bit_with_false_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1448,7 +1415,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_FALSE_CONS
     rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeTaggedToBitWithFalseConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1472,7 +1439,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_tagged_to_bit(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
@@ -1484,7 +1451,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -1500,7 +1467,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         177,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1532,8 +1499,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_3.live(), c"reduction.replacement()".as_ptr(), &reduction.replacement()
                 );
@@ -1565,7 +1533,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_TRUE_CONST
 
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_bit_with_true_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_TRUE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToBitWithTrueConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 174), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 174), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest>::new_simplified_operator_reducer_test_change_tagged_to_bit_with_true_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToBitWithTrueConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 174), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 174), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest>::new_simplified_operator_reducer_test_change_tagged_to_bit_with_true_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1600,7 +1568,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_TRUE_CONST
     rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeTaggedToBitWithTrueConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1625,12 +1593,12 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_tagged_to_bit(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::change_bit_to_tagged(SimplifiedOperatorReducerTest::simplified(
                         this as *mut SimplifiedOperatorReducerTest,
@@ -1643,7 +1611,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -1659,7 +1627,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         186,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1677,7 +1645,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param0".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -1711,7 +1679,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_CHANGE_BIT
 
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_bit_with_change_bit_to_tagged_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_CHANGE_BIT_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToBitWithChangeBitToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 181), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 181), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_bit_with_change_bit_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToBitWithChangeBitToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 181), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 181), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_bit_with_change_bit_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1746,7 +1714,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_BIT_WITH_CHANGE_BIT
     rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeTaggedToBitWithChangeBitToTaggedTest::destroy,
         delete: |p0| unsafe {
@@ -1782,9 +1750,9 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             194,
-                            Message::shl_2::<CheckForMinusZeroMode>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -1811,9 +1779,9 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             195,
-                                            Message::shl::<f64>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<2>(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -1830,7 +1798,7 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest {
                                     while !n_done {
                                         let reduction = SimplifiedOperatorReducerTest::reduce(
                                             this as *mut SimplifiedOperatorReducerTest,
-                                            TFGraph::new_node_operator_node(
+                                            TFGraph::new_node_with_node(
                                                 GraphTest::graph(this as *mut GraphTest),
                                                 SimplifiedOperatorBuilder::change_float64_to_tagged(
                                                     SimplifiedOperatorReducerTest::simplified(
@@ -1845,7 +1813,7 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest {
                                             rt::scoped!(
                                                 AssertionResultExpectation,
                                                 gtest_are_ = AssertionResultExpectation {
-                                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                                     expected_result: true
                                                 }
                                             );
@@ -1856,7 +1824,7 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest {
                                                     rt::temp!(t_3, AssertHelper);
                                                     Message::construct(t.p());
                                                     let a = t.live() as *const Message;
-                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 198, string::to_string_view({
+                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 198, string::to_basic_string_view({
                                                         get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"reduction.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_2.live()
                                                     }));
@@ -1874,8 +1842,8 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest {
                                                 rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                                                 make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
                                                     is_number_constant(t_3.p(), {
-                                                        MatcherBaseImpl::<BitEqMatcherP<f64, TupleF64>, TupleF64>::to_f64_matcher_2(t_2.p(), {
-                                                            t = bit_eq::<f64, TupleF64>(n);
+                                                        MatcherBaseImpl::<BitEqMatcherP<f64, TupleF64>, TupleF64>::to_matcher::<f64, f64>(t_2.p(), {
+                                                            t = bit_eq::<_, TupleF64>(n);
                                                             &raw const t.base
                                                         });
                                                         t_2.live()
@@ -1885,8 +1853,9 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest {
                                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                                     *mut Node,
                                                     *mut Node,
-                                                    0,
                                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                                    0,
+                                                    (),
                                                 >(
                                                     &raw mut gtest_ar,
                                                     t_4.live(),
@@ -1925,7 +1894,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_FLOAT64_TO_TAGGED_WITH_CONSTA
 
 pub unsafe fn start_simplified_operator_reducer_test_change_float64_to_tagged_with_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_FLOAT64_TO_TAGGED_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeFloat64ToTaggedWithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 193), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 193), UniquePtrSimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest>, UniquePtrSimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest>::new_simplified_operator_reducer_test_change_float64_to_tagged_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeFloat64ToTaggedWithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 193), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 193), UniquePtrSimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest>::new_simplified_operator_reducer_test_change_float64_to_tagged_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1962,7 +1931,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_FLOAT64_TO_TAGGED_WITH_CONSTA
     rt::VTable<SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1996,9 +1965,9 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             207,
-                            Message::shl_2::<CheckForMinusZeroMode>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2015,7 +1984,7 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::change_float64_to_tagged(
                                     SimplifiedOperatorReducerTest::simplified(
@@ -2023,7 +1992,7 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64
                                     ),
                                     mode,
                                 ),
-                                TFGraph::new_node_operator_node(
+                                TFGraph::new_node_with_node(
                                     GraphTest::graph(this as *mut GraphTest),
                                     SimplifiedOperatorBuilder::change_tagged_to_float64(
                                         SimplifiedOperatorReducerTest::simplified(
@@ -2038,7 +2007,7 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: false
                                 }
                             );
@@ -2056,7 +2025,7 @@ impl SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         211,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -2085,7 +2054,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_FLOAT64_TO_TAGGED_WITH_CHANGE
 pub unsafe fn start_simplified_operator_reducer_test_change_float64_to_tagged_with_change_tagged_to_float64_test_test_info()
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_FLOAT64_TO_TAGGED_WITH_CHANGE_TAGGED_TO_FLOAT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeFloat64ToTaggedWithChangeTaggedToFloat64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 205), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 205), UniquePtrSimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64Test>, UniquePtrSimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64Test>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64Test>::new_simplified_operator_reducer_test_change_float64_to_tagged_with_change_tagged_to_float64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeFloat64ToTaggedWithChangeTaggedToFloat64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 205), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 205), UniquePtrSimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64Test>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64Test>::new_simplified_operator_reducer_test_change_float64_to_tagged_with_change_tagged_to_float64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2121,7 +2090,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_FLOAT64_TO_TAGGED_WITH_CHANGE
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64TestVtable {
             destroy: SimplifiedOperatorReducerTestChangeFloat64ToTaggedWithChangeTaggedToFloat64Test::destroy,
             delete: |p0| unsafe {
@@ -2157,9 +2126,9 @@ impl SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             220,
-                            Message::shl::<i32>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2176,7 +2145,7 @@ impl SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest {
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::change_int32_to_tagged(
                                     SimplifiedOperatorReducerTest::simplified(
@@ -2190,7 +2159,7 @@ impl SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -2208,7 +2177,7 @@ impl SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         223,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -2233,10 +2202,10 @@ impl SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest {
                                 rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                                 make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
                                     is_number_constant(t_3.p(), {
-                                        MatcherBaseImpl::<BitEqMatcherP<f64, TupleF64>, TupleF64>::to_f64_matcher_2(
+                                        MatcherBaseImpl::<BitEqMatcherP<f64, TupleF64>, TupleF64>::to_matcher::<f64, f64>(
                                             t_2.p(),
                                             {
-                                                t = bit_eq::<f64, TupleF64>(fast_i2_d(n));
+                                                t = bit_eq::<_, TupleF64>(fast_i2_d(n));
                                                 &raw const t.base
                                             },
                                         );
@@ -2247,8 +2216,9 @@ impl SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_4.live(),
@@ -2289,7 +2259,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_INT32_TO_TAGGED_WITH_CONSTANT
 
 pub unsafe fn start_simplified_operator_reducer_test_change_int32_to_tagged_with_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_INT32_TO_TAGGED_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeInt32ToTaggedWithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 219)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 219), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 219), UniquePtrSimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest>, UniquePtrSimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest>::new_simplified_operator_reducer_test_change_int32_to_tagged_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeInt32ToTaggedWithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 219)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 219), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 219), UniquePtrSimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest>::new_simplified_operator_reducer_test_change_int32_to_tagged_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2326,7 +2296,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_INT32_TO_TAGGED_WITH_CONSTANT
     rt::VTable<SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeInt32ToTaggedWithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -2363,9 +2333,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTagged
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             236,
-                            Message::shl_2::<CheckForMinusZeroMode>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2382,14 +2352,14 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTagged
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::change_tagged_to_float64(
                                     SimplifiedOperatorReducerTest::simplified(
                                         this as *mut SimplifiedOperatorReducerTest,
                                     ),
                                 ),
-                                TFGraph::new_node_operator_node(
+                                TFGraph::new_node_with_node(
                                     GraphTest::graph(this as *mut GraphTest),
                                     SimplifiedOperatorBuilder::change_float64_to_tagged(
                                         SimplifiedOperatorReducerTest::simplified(
@@ -2405,7 +2375,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTagged
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -2423,7 +2393,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTagged
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         240,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -2441,7 +2411,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTagged
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<*mut Node, *mut Node>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"param0".as_ptr(),
                                 c"reduction.replacement()".as_ptr(),
@@ -2481,7 +2451,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_float64_with_change_float64_to_tagged_test_test_info()
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE_FLOAT64_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithChangeFloat64ToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 234), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 234), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_change_float64_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithChangeFloat64ToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 234), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 234), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_change_float64_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2519,7 +2489,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTestVtable {
             destroy: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeFloat64ToTaggedTest::destroy,
             delete: |p0| unsafe {
@@ -2544,12 +2514,12 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTe
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_tagged_to_float64(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::change_int32_to_tagged(SimplifiedOperatorReducerTest::simplified(
                         this as *mut SimplifiedOperatorReducerTest,
@@ -2562,7 +2532,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -2578,7 +2548,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTe
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         251,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2610,8 +2580,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTe
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_3.live(), c"reduction.replacement()".as_ptr(), &reduction.replacement()
                 );
@@ -2643,7 +2614,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_float64_with_change_int32_to_tagged_test_test_info()
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE_INT32_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithChangeInt32ToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 246)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 246), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 246), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_change_int32_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithChangeInt32ToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 246)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 246), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 246), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_change_int32_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2679,7 +2650,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTestVtable {
             destroy: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeInt32ToTaggedTest::destroy,
             delete: |p0| unsafe {
@@ -2704,12 +2675,12 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedT
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_tagged_to_float64(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::change_uint32_to_tagged(SimplifiedOperatorReducerTest::simplified(
                         this as *mut SimplifiedOperatorReducerTest,
@@ -2722,7 +2693,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedT
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -2738,7 +2709,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedT
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         262,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2770,8 +2741,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedT
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_3.live(), c"reduction.replacement()".as_ptr(), &reduction.replacement()
                 );
@@ -2803,7 +2775,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_float64_with_change_uint32_to_tagged_test_test_info()
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE_UINT32_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithChangeUint32ToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 257)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 257), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 257), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_change_uint32_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithChangeUint32ToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 257)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 257), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 257), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_change_uint32_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2839,7 +2811,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CHANGE
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTestVtable {
             destroy: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithChangeUint32ToTaggedTest::destroy,
             delete: |p0| unsafe {
@@ -2872,9 +2844,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             268,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2891,7 +2863,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest {
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::change_tagged_to_float64(
                                     SimplifiedOperatorReducerTest::simplified(
@@ -2905,7 +2877,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -2923,7 +2895,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         271,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -2948,10 +2920,10 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest {
                                 rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                                 make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
                                     is_float64_constant(t_3.p(), {
-                                        MatcherBaseImpl::<BitEqMatcherP<f64, TupleF64>, TupleF64>::to_f64_matcher_2(
+                                        MatcherBaseImpl::<BitEqMatcherP<f64, TupleF64>, TupleF64>::to_matcher::<f64, f64>(
                                             t_2.p(),
                                             {
-                                                t = bit_eq::<f64, TupleF64>(n);
+                                                t = bit_eq::<_, TupleF64>(n);
                                                 &raw const t.base
                                             },
                                         );
@@ -2962,8 +2934,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_4.live(),
@@ -3004,7 +2977,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CONSTA
 
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_float64_with_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 267), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 267), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 267), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 267), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3039,7 +3012,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_CONSTA
     rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -3072,9 +3045,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             278,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<4>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -3091,7 +3064,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest {
                     while !nan_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::change_tagged_to_float64(
                                     SimplifiedOperatorReducerTest::simplified(
@@ -3105,7 +3078,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -3123,7 +3096,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         281,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -3148,10 +3121,10 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest {
                                 rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                                 make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
                                     is_float64_constant(t_3.p(), {
-                                        MatcherBaseImpl::<BitEqMatcherP<f64, TupleF64>, TupleF64>::to_f64_matcher_2(
+                                        MatcherBaseImpl::<BitEqMatcherP<f64, TupleF64>, TupleF64>::to_matcher::<f64, f64>(
                                             t_2.p(),
                                             {
-                                                t = bit_eq::<f64, TupleF64>(nan);
+                                                t = bit_eq::<_, TupleF64>(nan);
                                                 &raw const t.base
                                             },
                                         );
@@ -3162,8 +3135,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_4.live(),
@@ -3204,7 +3178,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_NAN_CO
 
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_float64_with_nan_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_NAN_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithNaNConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 277)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 277), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 277), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_nan_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToFloat64WithNaNConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 277)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 277), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 277), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest>::new_simplified_operator_reducer_test_change_tagged_to_float64_with_nan_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3239,7 +3213,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_FLOAT64_WITH_NAN_CO
     rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeTaggedToFloat64WithNaNConstantTest::destroy,
         delete: |p0| unsafe {
@@ -3276,9 +3250,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTe
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             293,
-                            Message::shl_2::<CheckForMinusZeroMode>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -3295,14 +3269,14 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTe
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::change_tagged_to_int32(
                                     SimplifiedOperatorReducerTest::simplified(
                                         this as *mut SimplifiedOperatorReducerTest,
                                     ),
                                 ),
-                                TFGraph::new_node_operator_node(
+                                TFGraph::new_node_with_node(
                                     GraphTest::graph(this as *mut GraphTest),
                                     SimplifiedOperatorBuilder::change_float64_to_tagged(
                                         SimplifiedOperatorReducerTest::simplified(
@@ -3318,7 +3292,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTe
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -3336,7 +3310,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTe
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         297,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -3368,8 +3342,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTe
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_3.live(),
@@ -3410,7 +3385,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_INT32_WITH_CHANGE_F
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_int32_with_change_float64_to_tagged_test_test_info()
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_INT32_WITH_CHANGE_FLOAT64_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToInt32WithChangeFloat64ToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 291)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 291), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 291), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_int32_with_change_float64_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToInt32WithChangeFloat64ToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 291)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 291), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 291), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_int32_with_change_float64_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3448,7 +3423,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_INT32_WITH_CHANGE_F
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTestVtable {
             destroy: SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeFloat64ToTaggedTest::destroy,
             delete: |p0| unsafe {
@@ -3473,12 +3448,12 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_tagged_to_int32(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::change_int32_to_tagged(SimplifiedOperatorReducerTest::simplified(
                         this as *mut SimplifiedOperatorReducerTest,
@@ -3491,7 +3466,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -3507,7 +3482,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         308,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3525,7 +3500,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param0".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -3559,7 +3534,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_INT32_WITH_CHANGE_I
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_int32_with_change_int32_to_tagged_test_test_info()
 {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_INT32_WITH_CHANGE_INT32_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToInt32WithChangeInt32ToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 303), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 303), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_int32_with_change_int32_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToInt32WithChangeInt32ToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 303), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 303), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_int32_with_change_int32_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3594,7 +3569,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_INT32_WITH_CHANGE_I
     (rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTestVtable {
         destroy: SimplifiedOperatorReducerTestChangeTaggedToInt32WithChangeInt32ToTaggedTest::destroy,
         delete: |p0| unsafe {
@@ -3631,9 +3606,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedT
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             319,
-                            Message::shl_2::<CheckForMinusZeroMode>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -3650,14 +3625,14 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedT
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::change_tagged_to_uint32(
                                     SimplifiedOperatorReducerTest::simplified(
                                         this as *mut SimplifiedOperatorReducerTest,
                                     ),
                                 ),
-                                TFGraph::new_node_operator_node(
+                                TFGraph::new_node_with_node(
                                     GraphTest::graph(this as *mut GraphTest),
                                     SimplifiedOperatorBuilder::change_float64_to_tagged(
                                         SimplifiedOperatorReducerTest::simplified(
@@ -3673,7 +3648,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedT
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -3691,7 +3666,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedT
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         323,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -3723,8 +3698,9 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedT
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_3.live(),
@@ -3765,7 +3741,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_UINT32_WITH_CHANGE_
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_uint32_with_change_float64_to_tagged_test_test_info()
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_UINT32_WITH_CHANGE_FLOAT64_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToUint32WithChangeFloat64ToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 317), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 317), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_uint32_with_change_float64_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToUint32WithChangeFloat64ToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 317), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 317), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_uint32_with_change_float64_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3803,7 +3779,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_UINT32_WITH_CHANGE_
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTestVtable {
             destroy: SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeFloat64ToTaggedTest::destroy,
             delete: |p0| unsafe {
@@ -3828,12 +3804,12 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTe
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::change_tagged_to_uint32(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::change_uint32_to_tagged(SimplifiedOperatorReducerTest::simplified(
                         this as *mut SimplifiedOperatorReducerTest,
@@ -3846,7 +3822,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -3862,7 +3838,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTe
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         334,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3880,7 +3856,7 @@ impl SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"param0".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -3914,7 +3890,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_UINT32_WITH_CHANGE_
 pub unsafe fn start_simplified_operator_reducer_test_change_tagged_to_uint32_with_change_uint32_to_tagged_test_test_info()
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_UINT32_WITH_CHANGE_UINT32_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToUint32WithChangeUint32ToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 329)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 329), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 329), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_uint32_with_change_uint32_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTaggedToUint32WithChangeUint32ToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 329)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 329), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 329), UniquePtrSimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTest>::new_simplified_operator_reducer_test_change_tagged_to_uint32_with_change_uint32_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3950,7 +3926,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHANGE_TAGGED_TO_UINT32_WITH_CHANGE_
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTestVtable {
             destroy: SimplifiedOperatorReducerTestChangeTaggedToUint32WithChangeUint32ToTaggedTest::destroy,
             delete: |p0| unsafe {
@@ -3987,9 +3963,9 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTagged
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             344,
-                            Message::shl_2::<CheckForMinusZeroMode>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4006,14 +3982,14 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTagged
                     while !mode_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::truncate_number_or_oddball_to_word32(
                                     SimplifiedOperatorReducerTest::simplified(
                                         this as *mut SimplifiedOperatorReducerTest,
                                     ),
                                 ),
-                                TFGraph::new_node_operator_node(
+                                TFGraph::new_node_with_node(
                                     GraphTest::graph(this as *mut GraphTest),
                                     SimplifiedOperatorBuilder::change_float64_to_tagged(
                                         SimplifiedOperatorReducerTest::simplified(
@@ -4029,7 +4005,7 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTagged
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -4047,7 +4023,7 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTagged
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         348,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -4079,8 +4055,9 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTagged
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_3.live(),
@@ -4121,7 +4098,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_TRUNCATE_TAGGED_TO_WORD3_WITH_CHANGE
 pub unsafe fn start_simplified_operator_reducer_test_truncate_tagged_to_word3_with_change_float64_to_tagged_test_test_info()
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_TRUNCATE_TAGGED_TO_WORD3_WITH_CHANGE_FLOAT64_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateTaggedToWord3WithChangeFloat64ToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 342)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 342), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 342), UniquePtrSimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTest>::new_simplified_operator_reducer_test_truncate_tagged_to_word3_with_change_float64_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateTaggedToWord3WithChangeFloat64ToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 342)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 342), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 342), UniquePtrSimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTest>::new_simplified_operator_reducer_test_truncate_tagged_to_word3_with_change_float64_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4159,7 +4136,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_TRUNCATE_TAGGED_TO_WORD3_WITH_CHANGE
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTestVtable {
             destroy: SimplifiedOperatorReducerTestTruncateTaggedToWord3WithChangeFloat64ToTaggedTest::destroy,
             delete: |p0| unsafe {
@@ -4192,9 +4169,9 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             354,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4211,7 +4188,7 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest {
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::truncate_number_or_oddball_to_word32(
                                     SimplifiedOperatorReducerTest::simplified(
@@ -4225,7 +4202,7 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -4243,7 +4220,7 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         357,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -4275,8 +4252,9 @@ impl SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_3.live(),
@@ -4317,7 +4295,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_TRUNCATE_TAGGED_TO_WORD32_WITH_CONST
 
 pub unsafe fn start_simplified_operator_reducer_test_truncate_tagged_to_word32_with_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_TRUNCATE_TAGGED_TO_WORD32_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateTaggedToWord32WithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 353)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 353), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 353), UniquePtrSimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest>, UniquePtrSimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest>::new_simplified_operator_reducer_test_truncate_tagged_to_word32_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateTaggedToWord32WithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 353)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 353), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 353), UniquePtrSimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest>::new_simplified_operator_reducer_test_truncate_tagged_to_word32_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4352,7 +4330,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_TRUNCATE_TAGGED_TO_WORD32_WITH_CONST
     rt::VTable<SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestTruncateTaggedToWord32WithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4390,9 +4368,9 @@ impl SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             368,
-                            Message::shl::<i32>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4409,7 +4387,7 @@ impl SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest {
                     while !n_done {
                         let r = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_node_node_operator_3(
+                            TFGraph::new_node_with_3_nodes(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::checked_float64_to_int32(
                                     SimplifiedOperatorReducerTest::simplified(
@@ -4427,7 +4405,7 @@ impl SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                     expected_result: true
                                 }
                             );
@@ -4445,7 +4423,7 @@ impl SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         373,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -4477,8 +4455,9 @@ impl SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                 );
@@ -4516,7 +4495,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECKED_FLOAT64_TO_INT32_WITH_CONSTA
 
 pub unsafe fn start_simplified_operator_reducer_test_checked_float64_to_int32_with_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECKED_FLOAT64_TO_INT32_WITH_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckedFloat64ToInt32WithConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 365)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 365), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 365), UniquePtrSimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest>, UniquePtrSimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest>::new_simplified_operator_reducer_test_checked_float64_to_int32_with_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckedFloat64ToInt32WithConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 365)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 365), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 365), UniquePtrSimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest>::new_simplified_operator_reducer_test_checked_float64_to_int32_with_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4553,7 +4532,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECKED_FLOAT64_TO_INT32_WITH_CONSTA
     rt::VTable<SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestCheckedFloat64ToInt32WithConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4581,7 +4560,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let value = TFGraph::new_node_operator_node(
+        let value = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::change_bit_to_tagged(SimplifiedOperatorReducerTest::simplified(
                 this as *mut SimplifiedOperatorReducerTest,
@@ -4590,7 +4569,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest {
         );
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::check_heap_object(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
@@ -4604,7 +4583,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -4620,7 +4599,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         388,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4638,7 +4617,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"value".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -4672,7 +4651,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_CHANGE_BIT_TO
 
 pub unsafe fn start_simplified_operator_reducer_test_check_heap_object_with_change_bit_to_tagged_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_CHANGE_BIT_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckHeapObjectWithChangeBitToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 381), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 381), UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest>::new_simplified_operator_reducer_test_check_heap_object_with_change_bit_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckHeapObjectWithChangeBitToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 381), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 381), UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest>::new_simplified_operator_reducer_test_check_heap_object_with_change_bit_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4709,7 +4688,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_CHANGE_BIT_TO
     rt::VTable<SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTestVtable {
         destroy: SimplifiedOperatorReducerTestCheckHeapObjectWithChangeBitToTaggedTest::destroy,
         delete: |p0| unsafe {
@@ -4733,20 +4712,22 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let heap_objects: [Handle<HeapObject>; 4] = [
-            Handle::<HeapObject>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
-            Handle::<HeapObject>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
-            Handle::<HeapObject>::from_handle::<Symbol>(FactoryBase::<Factory>::species_symbol::<Isolate>(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
-            Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
-        ];
+        let heap_objects: [Handle<HeapObject>; 4] =
+            [
+                Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::empty_string(
+                    TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
+                )),
+                Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::null_value(TestWithNativeContext::factory(
+                    this as *const TestWithNativeContext,
+                )
+                    as *mut FactoryBase<Factory>)),
+                Handle::<HeapObject>::from_handle(FactoryBase::species_symbol::<Isolate>(
+                    TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
+                )),
+                Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
+                )),
+            ];
         for object in rt::values_in(&raw const heap_objects) {
             let mut object_done = false;
             while !object_done {
@@ -4758,9 +4739,9 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             398,
-                            Message::shl_3::<Handle<HeapObject>, HeapObject>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<7>(
+                            Message::shl_3(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4778,7 +4759,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest {
                         let value = GraphTest::heap_constant_no_hole(this as *mut GraphTest, &raw const object);
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_node_node_operator_3(
+                            TFGraph::new_node_with_3_nodes(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::check_heap_object(
                                     SimplifiedOperatorReducerTest::simplified(
@@ -4794,7 +4775,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -4812,7 +4793,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         402,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -4830,7 +4811,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<*mut Node, *mut Node>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"value".as_ptr(),
                                 c"reduction.replacement()".as_ptr(),
@@ -4870,7 +4851,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_HEAP_CONSTANT
 
 pub unsafe fn start_simplified_operator_reducer_test_check_heap_object_with_heap_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_HEAP_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckHeapObjectWithHeapConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 392)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 392), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 392), UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest>, UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest>::new_simplified_operator_reducer_test_check_heap_object_with_heap_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckHeapObjectWithHeapConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 392)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 392), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 392), UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest>::new_simplified_operator_reducer_test_check_heap_object_with_heap_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4905,7 +4886,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_HEAP_CONSTANT
     rt::VTable<SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestCheckHeapObjectWithHeapConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4930,7 +4911,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        effect = TFGraph::new_node_node_node_operator_3(
+        effect = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::check_heap_object(SimplifiedOperatorReducerTest::simplified(
                 this as *mut SimplifiedOperatorReducerTest,
@@ -4942,7 +4923,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest {
         let value = effect;
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::check_heap_object(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
@@ -4956,7 +4937,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -4972,7 +4953,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         415,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4990,7 +4971,7 @@ impl SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"value".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -5024,7 +5005,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_CHECK_HEAP_OB
 
 pub unsafe fn start_simplified_operator_reducer_test_check_heap_object_with_check_heap_object_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_CHECK_HEAP_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckHeapObjectWithCheckHeapObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 407)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 407), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 407), UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest>, UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest>::new_simplified_operator_reducer_test_check_heap_object_with_check_heap_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckHeapObjectWithCheckHeapObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 407)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 407), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 407), UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest>::new_simplified_operator_reducer_test_check_heap_object_with_check_heap_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5059,7 +5040,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_HEAP_OBJECT_WITH_CHECK_HEAP_OB
     rt::VTable<SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTestVtable {
         destroy: SimplifiedOperatorReducerTestCheckHeapObjectWithCheckHeapObjectTest::destroy,
         delete: |p0| unsafe {
@@ -5087,7 +5068,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let value = TFGraph::new_node_operator_node(
+        let value = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::change_int31_to_tagged_signed(SimplifiedOperatorReducerTest::simplified(
                 this as *mut SimplifiedOperatorReducerTest,
@@ -5096,7 +5077,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest {
         );
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::check_smi(
                     SimplifiedOperatorReducerTest::simplified(this as *mut SimplifiedOperatorReducerTest),
@@ -5111,7 +5092,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -5127,7 +5108,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         430,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5145,7 +5126,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"value".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -5179,7 +5160,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_CHANGE_INT31_TO_TAGGE
 
 pub unsafe fn start_simplified_operator_reducer_test_check_smi_with_change_int31_to_tagged_signed_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_CHANGE_INT31_TO_TAGGED_SIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckSmiWithChangeInt31ToTaggedSigned".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 422)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 422), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 422), UniquePtrSimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest>, UniquePtrSimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest>::new_simplified_operator_reducer_test_check_smi_with_change_int31_to_tagged_signed_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckSmiWithChangeInt31ToTaggedSigned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 422)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 422), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 422), UniquePtrSimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest>::new_simplified_operator_reducer_test_check_smi_with_change_int31_to_tagged_signed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5216,7 +5197,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_CHANGE_INT31_TO_TAGGE
     rt::VTable<SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTestVtable {
         destroy: SimplifiedOperatorReducerTestCheckSmiWithChangeInt31ToTaggedSignedTest::destroy,
         delete: |p0| unsafe {
@@ -5243,7 +5224,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest {
         let value = GraphTest::number_constant(this as *mut GraphTest, 1.0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::check_smi(
                     SimplifiedOperatorReducerTest::simplified(this as *mut SimplifiedOperatorReducerTest),
@@ -5258,7 +5239,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -5274,7 +5255,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         440,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5292,7 +5273,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"value".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -5325,7 +5306,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_NUMBER_CONSTANT_TEST_
 
 pub unsafe fn start_simplified_operator_reducer_test_check_smi_with_number_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_NUMBER_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckSmiWithNumberConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 434)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 434), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 434), UniquePtrSimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest>, UniquePtrSimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest>::new_simplified_operator_reducer_test_check_smi_with_number_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckSmiWithNumberConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 434)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 434), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 434), UniquePtrSimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest>::new_simplified_operator_reducer_test_check_smi_with_number_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5360,7 +5341,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_NUMBER_CONSTANT_TEST_
     rt::VTable<SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestCheckSmiWithNumberConstantTest::destroy,
         delete: |p0| unsafe {
@@ -5385,7 +5366,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        effect = TFGraph::new_node_node_node_operator_3(
+        effect = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::check_smi(
                 SimplifiedOperatorReducerTest::simplified(this as *mut SimplifiedOperatorReducerTest),
@@ -5398,7 +5379,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest {
         let value = effect;
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::check_smi(
                     SimplifiedOperatorReducerTest::simplified(this as *mut SimplifiedOperatorReducerTest),
@@ -5413,7 +5394,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -5429,7 +5410,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         452,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5447,7 +5428,7 @@ impl SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"value".as_ptr(),
                 c"reduction.replacement()".as_ptr(),
@@ -5480,40 +5461,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_CHECK_SMI_TEST_TEST_I
 
 pub unsafe fn start_simplified_operator_reducer_test_check_smi_with_check_smi_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_CHECK_SMI_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CheckSmiWithCheckSmi".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                444,
-            ))
-            .0,
-            get_type_id_simplified_operator_reducer_test(),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                444,
-            ),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                444,
-            ),
-            UniquePtrSimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest>,
-                    UniquePtrSimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest,
-                >(TestFactoryImpl::<
-                    SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest,
-                >::new_simplified_operator_reducer_test_check_smi_with_check_smi_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckSmiWithCheckSmi".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 444)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 444), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 444), UniquePtrSimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest>::new_simplified_operator_reducer_test_check_smi_with_check_smi_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5547,7 +5495,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECK_SMI_WITH_CHECK_SMI_TEST_VTABLE
     rt::VTable<SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTestVtable {
         destroy: SimplifiedOperatorReducerTestCheckSmiWithCheckSmiTest::destroy,
         delete: |p0| unsafe {
@@ -5583,9 +5531,9 @@ impl SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             460,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -5602,7 +5550,7 @@ impl SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest {
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::number_abs(SimplifiedOperatorReducerTest::simplified(
                                     this as *mut SimplifiedOperatorReducerTest,
@@ -5614,7 +5562,7 @@ impl SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -5632,7 +5580,7 @@ impl SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         463,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -5664,8 +5612,9 @@ impl SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_3.live(),
@@ -5705,42 +5654,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_NUMBER_ABS_WITH_NUMBER_CONSTANT_TEST
 
 pub unsafe fn start_simplified_operator_reducer_test_number_abs_with_number_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_NUMBER_ABS_WITH_NUMBER_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NumberAbsWithNumberConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                459,
-            ))
-            .0,
-            get_type_id_simplified_operator_reducer_test(),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                459,
-            ),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                459,
-            ),
-            UniquePtrSimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest>,
-                        UniquePtrSimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest,
-                    >(TestFactoryImpl::<
-                        SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest,
-                    >::new_simplified_operator_reducer_test_number_abs_with_number_constant_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberAbsWithNumberConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 459)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 459), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 459), UniquePtrSimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest>::new_simplified_operator_reducer_test_number_abs_with_number_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5777,7 +5691,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_NUMBER_ABS_WITH_NUMBER_CONSTANT_TEST
     rt::VTable<SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestNumberAbsWithNumberConstantTest::destroy,
         delete: |p0| unsafe {
@@ -5805,12 +5719,12 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::object_is_smi(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::change_bit_to_tagged(SimplifiedOperatorReducerTest::simplified(
                         this as *mut SimplifiedOperatorReducerTest,
@@ -5836,8 +5750,9 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"reduction.replacement()".as_ptr(), &reduction.replacement()
                 );
@@ -5869,7 +5784,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_CHANGE_BIT_TO_TAG
 
 pub unsafe fn start_simplified_operator_reducer_test_object_is_smi_with_change_bit_to_tagged_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_CHANGE_BIT_TO_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectIsSmiWithChangeBitToTagged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 471)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 471), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 471), UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest>, UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest>::new_simplified_operator_reducer_test_object_is_smi_with_change_bit_to_tagged_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectIsSmiWithChangeBitToTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 471)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 471), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 471), UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest>::new_simplified_operator_reducer_test_object_is_smi_with_change_bit_to_tagged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5906,7 +5821,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_CHANGE_BIT_TO_TAG
     rt::VTable<SimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTestVtable {
         destroy: SimplifiedOperatorReducerTestObjectIsSmiWithChangeBitToTaggedTest::destroy,
         delete: |p0| unsafe {
@@ -5931,12 +5846,12 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest {
         let param0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let reduction = SimplifiedOperatorReducerTest::reduce(
             this as *mut SimplifiedOperatorReducerTest,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 SimplifiedOperatorBuilder::object_is_smi(SimplifiedOperatorReducerTest::simplified(
                     this as *mut SimplifiedOperatorReducerTest,
                 )),
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     GraphTest::graph(this as *mut GraphTest),
                     SimplifiedOperatorBuilder::change_int31_to_tagged_signed(
                         SimplifiedOperatorReducerTest::simplified(this as *mut SimplifiedOperatorReducerTest),
@@ -5949,7 +5864,7 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                     expected_result: true
                 }
             );
@@ -5965,7 +5880,7 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"),
                         486,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5993,8 +5908,9 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"reduction.replacement()".as_ptr(), &reduction.replacement()
                 );
@@ -6026,7 +5942,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_CHANGE_INT31_TO_T
 
 pub unsafe fn start_simplified_operator_reducer_test_object_is_smi_with_change_int31_to_tagged_signed_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_CHANGE_INT31_TO_TAGGED_SIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectIsSmiWithChangeInt31ToTaggedSigned".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 481)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 481), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 481), UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest>, UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest>::new_simplified_operator_reducer_test_object_is_smi_with_change_int31_to_tagged_signed_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectIsSmiWithChangeInt31ToTaggedSigned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 481)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 481), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 481), UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest>::new_simplified_operator_reducer_test_object_is_smi_with_change_int31_to_tagged_signed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6061,7 +5977,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_CHANGE_INT31_TO_T
     rt::VTable<SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTestVtable {
         destroy: SimplifiedOperatorReducerTestObjectIsSmiWithChangeInt31ToTaggedSignedTest::destroy,
         delete: |p0| unsafe {
@@ -6083,20 +5999,22 @@ pub struct SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest {
 
 impl SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let heap_objects: [Handle<HeapObject>; 4] = [
-            Handle::<HeapObject>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
-            Handle::<HeapObject>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
-            Handle::<HeapObject>::from_handle::<Symbol>(FactoryBase::<Factory>::species_symbol::<Isolate>(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
-            Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
-        ];
+        let heap_objects: [Handle<HeapObject>; 4] =
+            [
+                Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::empty_string(
+                    TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
+                )),
+                Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::null_value(TestWithNativeContext::factory(
+                    this as *const TestWithNativeContext,
+                )
+                    as *mut FactoryBase<Factory>)),
+                Handle::<HeapObject>::from_handle(FactoryBase::species_symbol::<Isolate>(
+                    TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
+                )),
+                Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::undefined_value(
+                    TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
+                )),
+            ];
         for o in rt::values_in(&raw const heap_objects) {
             let mut o_done = false;
             while !o_done {
@@ -6108,9 +6026,9 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             494,
-                            Message::shl_3::<Handle<HeapObject>, HeapObject>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl_3(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -6127,7 +6045,7 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest {
                     while !o_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::object_is_smi(SimplifiedOperatorReducerTest::simplified(
                                     this as *mut SimplifiedOperatorReducerTest,
@@ -6139,7 +6057,7 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -6157,7 +6075,7 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         497,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -6185,8 +6103,9 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_2.live(),
@@ -6226,42 +6145,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_HEAP_CONSTANT_TES
 
 pub unsafe fn start_simplified_operator_reducer_test_object_is_smi_with_heap_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_HEAP_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ObjectIsSmiWithHeapConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                490,
-            ))
-            .0,
-            get_type_id_simplified_operator_reducer_test(),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                490,
-            ),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                490,
-            ),
-            UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest>,
-                        UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest,
-                    >(TestFactoryImpl::<
-                        SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest,
-                    >::new_simplified_operator_reducer_test_object_is_smi_with_heap_constant_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectIsSmiWithHeapConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 490), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 490), UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest>::new_simplified_operator_reducer_test_object_is_smi_with_heap_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6296,7 +6180,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_HEAP_CONSTANT_TES
     rt::VTable<SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestObjectIsSmiWithHeapConstantTest::destroy,
         delete: |p0| unsafe {
@@ -6329,9 +6213,9 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             503,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -6348,7 +6232,7 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest {
                     while !n_done {
                         let reduction = SimplifiedOperatorReducerTest::reduce(
                             this as *mut SimplifiedOperatorReducerTest,
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::object_is_smi(SimplifiedOperatorReducerTest::simplified(
                                     this as *mut SimplifiedOperatorReducerTest,
@@ -6360,7 +6244,7 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(reduction.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(reduction.changed()),
                                     expected_result: true
                                 }
                             );
@@ -6378,7 +6262,7 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest {
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc",
                                         ),
                                         506,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -6406,8 +6290,9 @@ impl SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_2.live(),
@@ -6447,42 +6332,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_NUMBER_CONSTANT_T
 
 pub unsafe fn start_simplified_operator_reducer_test_object_is_smi_with_number_constant_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_NUMBER_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ObjectIsSmiWithNumberConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                502,
-            ))
-            .0,
-            get_type_id_simplified_operator_reducer_test(),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest>,
-                        UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest,
-                    >(TestFactoryImpl::<
-                        SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest,
-                    >::new_simplified_operator_reducer_test_object_is_smi_with_number_constant_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectIsSmiWithNumberConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 502), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 502), UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest>::new_simplified_operator_reducer_test_object_is_smi_with_number_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6517,7 +6367,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_OBJECT_IS_SMI_WITH_NUMBER_CONSTANT_T
     rt::VTable<SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTestVtable {
         destroy: SimplifiedOperatorReducerTestObjectIsSmiWithNumberConstantTest::destroy,
         delete: |p0| unsafe {
@@ -6556,9 +6406,9 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             519,
-                            Message::shl::<i32>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -6585,9 +6435,9 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             520,
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<2>(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -6602,7 +6452,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !b_done {
-                                        let add1 = TFGraph::new_node_node_node_node_16(
+                                        let add1 = TFGraph::new_node_with_4_nodes(
                                             GraphTest::graph(this as *mut GraphTest),
                                             SimplifiedOperatorBuilder::checked_int32_add(
                                                 SimplifiedOperatorReducerTest::simplified(
@@ -6614,7 +6464,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                             effect,
                                             control,
                                         );
-                                        let add2 = TFGraph::new_node_node_node_node_16(
+                                        let add2 = TFGraph::new_node_with_4_nodes(
                                             GraphTest::graph(this as *mut GraphTest),
                                             SimplifiedOperatorBuilder::checked_int32_add(
                                                 SimplifiedOperatorReducerTest::simplified(
@@ -6637,7 +6487,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                                 rt::scoped!(
                                                     AssertionResultExpectation,
                                                     gtest_are_ = AssertionResultExpectation {
-                                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                                         expected_result: true
                                                     }
                                                 );
@@ -6648,7 +6498,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                                         rt::temp!(t_3, AssertHelper);
                                                         Message::construct(t.p());
                                                         let a_2 = t.live() as *const Message;
-                                                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 530, string::to_string_view({
+                                                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 530, string::to_basic_string_view({
                                                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                             t_2.live()
                                                         }));
@@ -6660,7 +6510,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                             let new_node = r.replacement();
                                             {
                                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                                EqHelper::compare::<IrOpcodeValue, IrOpcodeValue>(
+                                                EqHelper::compare(
                                                     &raw mut gtest_ar,
                                                     c"new_node->opcode()".as_ptr(),
                                                     c"IrOpcode::kCheckedInt32Add".as_ptr(),
@@ -6682,7 +6532,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                             }
                                             {
                                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                                EqHelper::compare::<*mut Node, *mut Node>(
+                                                EqHelper::compare(
                                                     &raw mut gtest_ar,
                                                     c"new_node->InputAt(0)".as_ptr(),
                                                     c"p0".as_ptr(),
@@ -6721,8 +6571,9 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                                         *mut Node,
                                                         *mut Node,
-                                                        0,
                                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                                        0,
+                                                        (),
                                                     >(
                                                         &raw mut gtest_ar,
                                                         t_3.live(),
@@ -6744,7 +6595,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                             }
                                             {
                                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                                EqHelper::compare::<*mut Node, *mut Node>(
+                                                EqHelper::compare(
                                                     &raw mut gtest_ar,
                                                     c"new_node->InputAt(2)".as_ptr(),
                                                     c"effect".as_ptr(),
@@ -6766,7 +6617,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                             }
                                             {
                                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                                EqHelper::compare::<*mut Node, *mut Node>(
+                                                EqHelper::compare(
                                                     &raw mut gtest_ar,
                                                     c"new_node->InputAt(3)".as_ptr(),
                                                     c"control".as_ptr(),
@@ -6790,9 +6641,9 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                                 rt::scoped!(
                                                     AssertionResultExpectation,
                                                     gtest_are_ = AssertionResultExpectation {
-                                                        assertion_result: AssertionResult::from_bool(NodeUses::empty(
-                                                            &Node::uses(add1)
-                                                        )),
+                                                        assertion_result: AssertionResult::from_bool_2(
+                                                            NodeUses::empty(&Node::uses(add1))
+                                                        ),
                                                         expected_result: true
                                                     }
                                                 );
@@ -6803,7 +6654,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                                         rt::temp!(t_3, AssertHelper);
                                                         Message::construct(t.p());
                                                         let a_2 = t.live() as *const Message;
-                                                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 537, string::to_string_view({
+                                                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 537, string::to_basic_string_view({
                                                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"add1->uses().empty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                             t_2.live()
                                                         }));
@@ -6816,7 +6667,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                                 rt::scoped!(
                                                     AssertionResultExpectation,
                                                     gtest_are_ = AssertionResultExpectation {
-                                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                                         expected_result: false
                                                     }
                                                 );
@@ -6827,7 +6678,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest 
                                                         rt::temp!(t_3, AssertHelper);
                                                         Message::construct(t.p());
                                                         let a_2 = t.live() as *const Message;
-                                                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 539, string::to_string_view({
+                                                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 539, string::to_basic_string_view({
                                                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                             t_2.live()
                                                         }));
@@ -6856,7 +6707,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECKED_INT32_ADD_CONSECUTIVELY_WITH
 
 pub unsafe fn start_simplified_operator_reducer_test_checked_int32_add_consecutively_with_constants_test_test_info() {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECKED_INT32_ADD_CONSECUTIVELY_WITH_CONSTANTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckedInt32AddConsecutivelyWithConstants".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 515)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 515), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 515), UniquePtrSimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest>, UniquePtrSimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest>::new_simplified_operator_reducer_test_checked_int32_add_consecutively_with_constants_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckedInt32AddConsecutivelyWithConstants".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 515)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 515), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 515), UniquePtrSimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest>::new_simplified_operator_reducer_test_checked_int32_add_consecutively_with_constants_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6893,7 +6744,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECKED_INT32_ADD_CONSECUTIVELY_WITH
     rt::VTable<SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTestVtable {
         destroy: SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsTest::destroy,
         delete: |p0| unsafe {
@@ -6929,9 +6780,9 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                             gtest_trace,
                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                             550,
-                            Message::shl::<i32>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<2>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -6958,9 +6809,9 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                                             c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             551,
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<2>(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -6975,7 +6826,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !b_done {
-                                        let add1 = TFGraph::new_node_node_node_node_16(
+                                        let add1 = TFGraph::new_node_with_4_nodes(
                                             GraphTest::graph(this as *mut GraphTest),
                                             SimplifiedOperatorBuilder::checked_int32_add(
                                                 SimplifiedOperatorReducerTest::simplified(
@@ -6987,7 +6838,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                                             effect,
                                             control,
                                         );
-                                        let add2 = TFGraph::new_node_node_node_node_16(
+                                        let add2 = TFGraph::new_node_with_4_nodes(
                                             GraphTest::graph(this as *mut GraphTest),
                                             SimplifiedOperatorBuilder::checked_int32_add(
                                                 SimplifiedOperatorReducerTest::simplified(
@@ -6999,7 +6850,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                                             add1,
                                             control,
                                         );
-                                        let add3 = TFGraph::new_node_node_node_node_16(
+                                        let add3 = TFGraph::new_node_with_4_nodes(
                                             GraphTest::graph(this as *mut GraphTest),
                                             SimplifiedOperatorBuilder::checked_int32_add(
                                                 SimplifiedOperatorReducerTest::simplified(
@@ -7020,7 +6871,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                                             rt::scoped!(
                                                 AssertionResultExpectation,
                                                 gtest_are_ = AssertionResultExpectation {
-                                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                                     expected_result: false
                                                 }
                                             );
@@ -7031,7 +6882,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                                                     rt::temp!(t_3, AssertHelper);
                                                     Message::construct(t.p());
                                                     let a_2 = t.live() as *const Message;
-                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 561, string::to_string_view({
+                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 561, string::to_basic_string_view({
                                                         get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                         t_2.live()
                                                     }));
@@ -7048,7 +6899,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                                             rt::scoped!(
                                                 AssertionResultExpectation,
                                                 gtest_are_ = AssertionResultExpectation {
-                                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                                     expected_result: false
                                                 }
                                             );
@@ -7059,7 +6910,7 @@ impl SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoCha
                                                     rt::temp!(t_3, AssertHelper);
                                                     Message::construct(t.p());
                                                     let a_2 = t.live() as *const Message;
-                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 563, string::to_string_view({
+                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc"), 563, string::to_basic_string_view({
                                                         get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                         t_2.live()
                                                     }));
@@ -7088,7 +6939,7 @@ pub unsafe fn start_simplified_operator_reducer_test_checked_int32_add_consecuti
  {
     *SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECKED_INT32_ADD_CONSECUTIVELY_WITH_CONSTANTS_NO_CHANGED_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckedInt32AddConsecutivelyWithConstantsNoChanged".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 546)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 546), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 546), UniquePtrSimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTest>, UniquePtrSimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTest>::new_simplified_operator_reducer_test_checked_int32_add_consecutively_with_constants_no_changed_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SimplifiedOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckedInt32AddConsecutivelyWithConstantsNoChanged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 546)).0, get_type_id_simplified_operator_reducer_test(), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 546), SuiteApiResolver::<SimplifiedOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(), 546), UniquePtrSimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTest>(TestFactoryImpl::<SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTest>::new_simplified_operator_reducer_test_checked_int32_add_consecutively_with_constants_no_changed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7124,7 +6975,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_TEST_CHECKED_INT32_ADD_CONSECUTIVELY_WITH
     rt::Const<(rt::VTable<SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTestVtable {
             destroy: SimplifiedOperatorReducerTestCheckedInt32AddConsecutivelyWithConstantsNoChangedTest::destroy,
             delete: |p0| unsafe {

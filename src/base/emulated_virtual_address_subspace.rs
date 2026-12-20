@@ -8,15 +8,17 @@ use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAd
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
 use crate::lib::string::string;
-use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{check, check_eq_3, unimplemented};
 use crate::src::base::macros::round_down_usize;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::region_allocator::{RegionAllocator, RegionState};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::virtual_address_space::NULL_ADDRESS;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
+#[cfg(feature = "dchecks")]
+use crate::{src::base::bits::is_power_of_two_usize};
 
 /// Emulates a virtual address subspace.
 ///
@@ -149,7 +151,7 @@ impl rt::Destroy for EmulatedVirtualAddressSubspace {
 pub static EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<EmulatedVirtualAddressSubspaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmulatedVirtualAddressSubspaceVtable {
             destroy: EmulatedVirtualAddressSubspace::destroy,
             delete: |p0| unsafe {
@@ -238,6 +240,8 @@ impl EmulatedVirtualAddressSubspace {
         // addresses can be generated with a simply bitmask, and will then be inside
         // the unmapped space with a probability >= 50% (mapped size == unmapped
         // size) or never (mapped size == total size).
+        rt::dcheck!(is_power_of_two_usize(mapped_size));
+        rt::dcheck!(is_power_of_two_usize(total_size));
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -288,11 +292,7 @@ impl EmulatedVirtualAddressSubspace {
                 // space.
                 check_eq_3!(
                     size,
-                    RegionAllocator::free_region(
-                        &raw mut (*this).region_allocator,
-                        address,
-                        std::ptr::null_mut::<AddressRegion>()
-                    ),
+                    RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
                     c"size == region_allocator_.FreeRegion(address)"
                 );
             }
@@ -308,6 +308,7 @@ impl EmulatedVirtualAddressSubspace {
             // to 50% of the unmapped region (see is_usable_size_for_unmapped_region), a
             // random page address has at least a 25% chance of being a usable base. As
             // such, this loop should usually terminate quickly.
+            rt::dcheck!(Self::unmapped_size(this) >= Self::mapped_size(this));
             while !Self::unmapped_region_contains(this, hint, size) {
                 hint = Self::random_page_address(this);
             }
@@ -334,11 +335,7 @@ impl EmulatedVirtualAddressSubspace {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             check_eq_3!(
                 size,
-                RegionAllocator::free_region(
-                    &raw mut (*this).region_allocator,
-                    address,
-                    std::ptr::null_mut::<AddressRegion>()
-                ),
+                RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
                 c"size == region_allocator_.FreeRegion(address)"
             );
             check!(
@@ -346,6 +343,7 @@ impl EmulatedVirtualAddressSubspace {
                 c"parent_space_->DecommitPages(address, size)"
             );
         } else {
+            rt::dcheck!(Self::unmapped_region_contains(this, address, size));
             VirtualAddressSpace::free_pages((*this).parent_space, address, size);
         }
     }
@@ -364,6 +362,7 @@ impl EmulatedVirtualAddressSubspace {
         }
         for _ in 0..ALLOCATE_SHARED_PAGES_MAX_ATTEMPTS {
             // See allocate_pages() for why this loop usually terminates quickly.
+            rt::dcheck!(Self::unmapped_size(this) >= Self::mapped_size(this));
             while !Self::unmapped_region_contains(this, hint, size) {
                 hint = Self::random_page_address(this);
             }
@@ -391,9 +390,11 @@ pub const ALLOCATE_SHARED_PAGES_MAX_ATTEMPTS: i32 = 10;
 impl EmulatedVirtualAddressSubspace {
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free_shared_pages(this: *mut Self, address: usize, size: usize) {
+        rt::dcheck!(Self::unmapped_region_contains(this, address, size));
         VirtualAddressSpace::free_shared_pages((*this).parent_space, address, size);
     }
 
+    // DCHECK(Contains(address, size));
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_page_permissions(
         this: *mut Self,
@@ -427,14 +428,11 @@ impl EmulatedVirtualAddressSubspace {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             check_eq_3!(
                 size,
-                RegionAllocator::free_region(
-                    &raw mut (*this).region_allocator,
-                    address,
-                    std::ptr::null_mut::<AddressRegion>()
-                ),
+                RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
                 c"size == region_allocator_.FreeRegion(address)"
             );
         } else {
+            rt::dcheck!(Self::unmapped_region_contains(this, address, size));
             VirtualAddressSpace::free_guard_region((*this).parent_space, address, size);
         }
     }
@@ -456,16 +454,19 @@ impl EmulatedVirtualAddressSubspace {
         unimplemented!()
     }
 
+    // DCHECK(Contains(address, size));
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn recommit_pages(this: *mut Self, address: usize, size: usize, permissions: PagePermissions) -> bool {
         VirtualAddressSpace::recommit_pages((*this).parent_space, address, size, permissions)
     }
 
+    // DCHECK(Contains(address, size));
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool {
         VirtualAddressSpace::dyn_discard_system_pages((*this).parent_space, address, size)
     }
 
+    // DCHECK(Contains(address, size));
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn decommit_pages(this: *mut Self, address: usize, size: usize) -> bool {
         VirtualAddressSpace::decommit_pages((*this).parent_space, address, size)

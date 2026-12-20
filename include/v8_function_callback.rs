@@ -4,6 +4,7 @@
 //
 // From include/v8-function-callback.h
 
+use std::marker::PhantomData;
 use crate::include::v8_container::Array;
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::{Internals, ValueHelper};
@@ -15,18 +16,15 @@ use crate::include::v8_primitive::{Boolean, Integer, Number, undefined};
 use crate::include::v8_value::Value;
 use crate::lib::optional::optional;
 use crate::src::api::api::{
-    DataV2, GetReturnValue, Holder, Index, Length, ShouldThrowOnError, This, get_function_template_data_v2,
-    should_throw_on_error,
+    DataV2, GetReturnValue, Index, Length, This, get_function_template_data_v2, should_throw_on_error,
 };
 use crate::src::execution::isolate;
-#[cfg(feature = "libv8.so")]
-use crate::test_::cctest::test_api::Set;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnValue<T> {
     pub value: *mut usize,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 /// See FunctionCallbackInfo.
@@ -45,7 +43,7 @@ pub struct FunctionCallbackInfo<F> {
     /// Define the array size as 1 to make it clear that we are going to access
     /// it out-of-bounds from both sides anyway.
     pub values: [usize; 1],
-    pub _of: std::marker::PhantomData<F>,
+    pub _of: PhantomData<F>,
 }
 
 /// Frame block, matches the layout of ApiCallbackExitFrame.
@@ -150,9 +148,7 @@ impl FunctionCallbackInfo<Value> {
     /// Returns the receiver. This corresponds to the "this" value.
     #[inline(always)]
     pub unsafe fn this_(this: *const Self) -> Local<Object> {
-        Local::<Object>::from_slot(
-            (&raw mut (*(this as *mut Self)).values as *mut usize).offset(Self::RECEIVER_INDEX as isize),
-        )
+        Local::from_slot((&raw mut (*(this as *mut Self)).values as *mut usize).offset(Self::RECEIVER_INDEX as isize))
     }
 
     /// The data argument specified when creating the callback as `v8::Data`.
@@ -173,7 +169,7 @@ impl FunctionCallbackInfo<Value> {
     /// The ReturnValue for the call.
     #[inline(always)]
     pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<Value> {
-        ReturnValue::<Value>::new(
+        ReturnValue::new(
             (&raw mut (*(this as *mut Self)).values as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize),
         )
     }
@@ -201,7 +197,7 @@ pub struct PropertyCallbackInfo<T> {
     /// Define the array size as 1 to make it clear that we are going to access
     /// it out-of-bounds anyway.
     pub args: [usize; 1],
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 /// Frame block, matches the layout of ApiAccessorExitFrame.
@@ -385,7 +381,7 @@ impl<T: Copy> ReturnValue<T> {
     // --- Implementation ---
 
     #[inline(always)]
-    pub unsafe fn new(slot: *mut usize) -> Self { Self { value: slot, _of: std::marker::PhantomData } }
+    pub unsafe fn new(slot: *mut usize) -> Self { Self { value: slot, _of: PhantomData } }
 
     #[inline(always)]
     pub unsafe fn set_internal(this: *mut Self, value: usize) {
@@ -417,10 +413,10 @@ impl<T: Copy> ReturnValue<T> {
     pub unsafe fn set_i32(this: *mut Self, i: i32) {
         let result = Internals::try_integral_to_smi_i32(i);
         if result.to_bool() {
-            Self::set_internal(this, *optional::<usize>::deref(&raw const result));
+            Self::set_internal(this, *optional::deref(&raw const result));
             return;
         }
-        Self::set_non_empty::<Integer>(this, Integer::make((*this).get_isolate(), i));
+        Self::set_non_empty(this, Integer::make((*this).get_isolate(), i));
     }
 
     /// Fast primitive number setters.
@@ -454,7 +450,7 @@ impl<T: Copy> ReturnValue<T> {
     /// value.
     #[inline(always)]
     pub unsafe fn get(self) -> Local<Value> {
-        Local::<Value>::make_ptr(self.get_isolate(), ValueHelper::slot_as_value::<Value>(self.value))
+        Local::make_ptr(self.get_isolate(), ValueHelper::slot_as_value::<Value>(self.value))
     }
 }
 
@@ -471,27 +467,27 @@ impl ReturnValue<Value> {
 
     #[inline(always)]
     pub unsafe fn set_f64(this: *mut Self, i: f64) {
-        Self::set_non_empty::<Number>(this, Number::make_f64((*this).get_isolate(), i));
+        Self::set_non_empty(this, Number::make_f64((*this).get_isolate(), i));
     }
 
     #[inline(always)]
     pub unsafe fn set_isize(this: *mut Self, i: isize) {
         let result = Internals::try_integral_to_smi_isize(i);
         if result.to_bool() {
-            Self::set_internal(this, *optional::<usize>::deref(&raw const result));
+            Self::set_internal(this, *optional::deref(&raw const result));
             return;
         }
-        Self::set_non_empty::<Number>(this, Number::make_f64((*this).get_isolate(), i as f64));
+        Self::set_non_empty(this, Number::make_f64((*this).get_isolate(), i as f64));
     }
 
     #[inline(always)]
     pub unsafe fn set_u32(this: *mut Self, i: u32) {
         let result = Internals::try_integral_to_smi_u32(i);
         if result.to_bool() {
-            Self::set_internal(this, *optional::<usize>::deref(&raw const result));
+            Self::set_internal(this, *optional::deref(&raw const result));
             return;
         }
-        Self::set_non_empty::<Integer>(this, Integer::new_from_unsigned((*this).get_isolate(), i));
+        Self::set_non_empty(this, Integer::new_from_unsigned((*this).get_isolate(), i));
     }
 
     /// Fast JS primitive setters.
@@ -518,8 +514,8 @@ impl ReturnValue<Integer> {
 rt::forward!(ReturnValue<Array> as SetDefaultValue: set_default_value(this: *mut Self) = Self::set_default_value);
 rt::forward!(ReturnValue<Value> as SetDefaultValue: set_default_value(this: *mut Self) = Self::set_default_value);
 #[cfg(feature = "cctest")]
-rt::forward!(ReturnValue<Boolean> as SetDefaultValue: set_default_value(this: *mut Self) = ReturnValue::<Boolean>::set_default_value_boolean);
-rt::forward!(ReturnValue<Integer> as SetDefaultValue: set_default_value(this: *mut Self) = ReturnValue::<Integer>::set_default_value_integer);
+rt::forward!(ReturnValue<Boolean> as SetDefaultValue: set_default_value(this: *mut Self) = Self::set_default_value_boolean);
+rt::forward!(ReturnValue<Integer> as SetDefaultValue: set_default_value(this: *mut Self) = Self::set_default_value_integer);
 
 impl FunctionCallbackInfo<()> {
     #[inline(always)]
@@ -535,9 +531,7 @@ impl FunctionCallbackInfo<()> {
 
     #[inline(always)]
     pub unsafe fn this_(this: *const Self) -> Local<Object> {
-        Local::<Object>::from_slot(
-            (&raw mut (*(this as *mut Self)).values as *mut usize).offset(Self::RECEIVER_INDEX as isize),
-        )
+        Local::from_slot((&raw mut (*(this as *mut Self)).values as *mut usize).offset(Self::RECEIVER_INDEX as isize))
     }
 
     #[inline(always)]
@@ -555,7 +549,7 @@ impl FunctionCallbackInfo<()> {
 
     #[inline(always)]
     pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<()> {
-        ReturnValue::<()>::new(
+        ReturnValue::new(
             (&raw mut (*(this as *mut Self)).values as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize),
         )
     }
@@ -564,18 +558,18 @@ impl FunctionCallbackInfo<()> {
     pub unsafe fn length(this: *const Self) -> i32 { (*(this as *mut Self)).values[Self::ARGC_INDEX as usize] as i32 }
 }
 
-rt::forward!(FunctionCallbackInfo<Value> as Index: index(this: *const Self, i: i32) -> Local<Value> = FunctionCallbackInfo::<Value>::index);
-rt::forward!(FunctionCallbackInfo<()> as Index: index(this: *const Self, i: i32) -> Local<Value> = FunctionCallbackInfo::<()>::index);
-rt::forward!(FunctionCallbackInfo<Value> as This: this__(this: *const Self) -> Local<Object> = FunctionCallbackInfo::<Value>::this_);
-rt::forward!(FunctionCallbackInfo<()> as This: this__(this: *const Self) -> Local<Object> = FunctionCallbackInfo::<()>::this_);
-rt::forward!(FunctionCallbackInfo<Value> as DataV2<0>: data_v2(this: *const Self) -> Local<Data> = FunctionCallbackInfo::<Value>::data_v2);
-rt::forward!(FunctionCallbackInfo<()> as DataV2<0>: data_v2(this: *const Self) -> Local<Data> = FunctionCallbackInfo::<()>::data_v2);
-rt::forward!(FunctionCallbackInfo<Value> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = FunctionCallbackInfo::<Value>::get_isolate);
-rt::forward!(FunctionCallbackInfo<()> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = FunctionCallbackInfo::<()>::get_isolate);
-rt::forward!(FunctionCallbackInfo<Value> as GetReturnValue<Value>: get_return_value(this: *const Self) -> ReturnValue<Value> = FunctionCallbackInfo::<Value>::get_return_value);
-rt::forward!(FunctionCallbackInfo<()> as GetReturnValue<()>: get_return_value(this: *const Self) -> ReturnValue<()> = FunctionCallbackInfo::<()>::get_return_value);
-rt::forward!(FunctionCallbackInfo<Value> as Length: length(this: *const Self) -> i32 = FunctionCallbackInfo::<Value>::length);
-rt::forward!(FunctionCallbackInfo<()> as Length: length(this: *const Self) -> i32 = FunctionCallbackInfo::<()>::length);
+rt::forward!(FunctionCallbackInfo<Value> as Index: index(this: *const Self, i: i32) -> Local<Value> = Self::index);
+rt::forward!(FunctionCallbackInfo<()> as Index: index(this: *const Self, i: i32) -> Local<Value> = Self::index);
+rt::forward!(FunctionCallbackInfo<Value> as This: this__(this: *const Self) -> Local<Object> = Self::this_);
+rt::forward!(FunctionCallbackInfo<()> as This: this__(this: *const Self) -> Local<Object> = Self::this_);
+rt::forward!(FunctionCallbackInfo<Value> as DataV2<0>: data_v2(this: *const Self) -> Local<Data> = Self::data_v2);
+rt::forward!(FunctionCallbackInfo<()> as DataV2<0>: data_v2(this: *const Self) -> Local<Data> = Self::data_v2);
+rt::forward!(FunctionCallbackInfo<Value> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = Self::get_isolate);
+rt::forward!(FunctionCallbackInfo<()> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = Self::get_isolate);
+rt::forward!(FunctionCallbackInfo<Value> as GetReturnValue<Value>: get_return_value(this: *const Self) -> ReturnValue<Value> = Self::get_return_value);
+rt::forward!(FunctionCallbackInfo<()> as GetReturnValue<()>: get_return_value(this: *const Self) -> ReturnValue<()> = Self::get_return_value);
+rt::forward!(FunctionCallbackInfo<Value> as Length: length(this: *const Self) -> i32 = Self::length);
+rt::forward!(FunctionCallbackInfo<()> as Length: length(this: *const Self) -> i32 = Self::length);
 
 impl<T: Copy> PropertyCallbackInfo<T> {
     /// Indicates whether this is a named accessor/interceptor callback call
@@ -597,6 +591,35 @@ impl<T: Copy> PropertyCallbackInfo<T> {
         Local::<Data>::make_usize(<Self as GetIsolate>::get_isolate(this), data)
     }
 
+    /// \return The object in the prototype chain of the receiver that has the
+    /// interceptor. Suppose you have `x` and its prototype is `y`, and `y`
+    /// has an interceptor. Then `info.This()` is `x` and `info.Holder()` is `y`.
+    /// In case the property is installed on the global object the Holder()
+    /// would return the global proxy.
+    #[inline(always)]
+    pub unsafe fn holder<const N: u32>(this: *const Self) -> Local<Object> {
+        Local::from_slot((&raw mut (*(this as *mut Self)).args as *mut usize).offset(N as isize))
+    }
+}
+
+impl PropertyCallbackInfo<Array> {
+    /// \return The isolate of the property access.
+    #[inline(always)]
+    pub unsafe fn get_isolate(this: *const Self) -> *mut Isolate {
+        *((&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::ISOLATE_INDEX as isize)
+            as *mut *mut Isolate)
+    }
+
+    /// \return The return value of the callback.
+    /// Can be changed by calling Set().
+    /// \code
+    /// info.GetReturnValue().Set(...)
+    /// \endcode
+    #[inline(always)]
+    pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<Array> {
+        ReturnValue::new((&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize))
+    }
+
     /// For [[Set]], [[define_own_property]] and [[Delete]] operations (i.e.
     /// for setter/definer/deleter callbacks) indicates whether type_error
     /// should be thrown upon operation failure. The callback should throw
@@ -610,54 +633,7 @@ impl<T: Copy> PropertyCallbackInfo<T> {
     /// `Reflect` call (i.e. `Reflect.set()`, `Reflect.defineProperty()` and
     /// `Reflect.deleteProperty()`).
     #[inline(always)]
-    pub unsafe fn should_throw_on_error_2(this: *const Self) -> bool { false }
-
-    #[inline(always)]
-    pub unsafe fn should_throw_on_error<const N: u32>(this: *const Self) -> bool
-    where
-        Self: GetIsolate,
-    {
-        if *(&raw mut (*(this as *mut Self)).args as *mut usize).offset(N as isize)
-            != Internals::integral_to_smi_i32(Internals::INFER_SHOULD_THROW_MODE)
-        {
-            return *(&raw mut (*(this as *mut Self)).args as *mut usize).offset(N as isize)
-                != Internals::integral_to_smi_i32(Internals::DONT_THROW);
-        }
-        should_throw_on_error(<Self as GetIsolate>::get_isolate(this) as *mut isolate::Isolate)
-    }
-}
-
-impl PropertyCallbackInfo<Array> {
-    /// \return The isolate of the property access.
-    #[inline(always)]
-    pub unsafe fn get_isolate(this: *const Self) -> *mut Isolate {
-        *((&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::ISOLATE_INDEX as isize)
-            as *mut *mut Isolate)
-    }
-
-    /// \return The object in the prototype chain of the receiver that has the
-    /// interceptor. Suppose you have `x` and its prototype is `y`, and `y`
-    /// has an interceptor. Then `info.This()` is `x` and `info.Holder()` is `y`.
-    /// In case the property is installed on the global object the Holder()
-    /// would return the global proxy.
-    #[inline(always)]
-    pub unsafe fn holder(this: *const Self) -> Local<Object> {
-        Local::<Object>::from_slot(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::HOLDER_INDEX as isize),
-        )
-    }
-
-    /// \return The return value of the callback.
-    /// Can be changed by calling Set().
-    /// \code
-    /// info.GetReturnValue().Set(...)
-    /// \endcode
-    #[inline(always)]
-    pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<Array> {
-        ReturnValue::<Array>::new(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize),
-        )
-    }
+    pub unsafe fn should_throw_on_error(this: *const Self) -> bool { false }
 }
 
 impl PropertyCallbackInfo<Boolean> {
@@ -668,17 +644,20 @@ impl PropertyCallbackInfo<Boolean> {
     }
 
     #[inline(always)]
-    pub unsafe fn holder(this: *const Self) -> Local<Object> {
-        Local::<Object>::from_slot(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::HOLDER_INDEX as isize),
-        )
+    pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<Boolean> {
+        ReturnValue::new((&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize))
     }
 
     #[inline(always)]
-    pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<Boolean> {
-        ReturnValue::<Boolean>::new(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize),
-        )
+    pub unsafe fn should_throw_on_error(this: *const Self) -> bool {
+        if *(&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::SHOULD_THROW_ON_ERROR_INDEX as isize)
+            != Internals::integral_to_smi_i32(Internals::INFER_SHOULD_THROW_MODE)
+        {
+            return *(&raw mut (*(this as *mut Self)).args as *mut usize)
+                .offset(Self::SHOULD_THROW_ON_ERROR_INDEX as isize)
+                != Internals::integral_to_smi_i32(Internals::DONT_THROW);
+        }
+        should_throw_on_error(Self::get_isolate(this) as *mut isolate::Isolate)
     }
 }
 
@@ -690,18 +669,12 @@ impl PropertyCallbackInfo<Integer> {
     }
 
     #[inline(always)]
-    pub unsafe fn holder(this: *const Self) -> Local<Object> {
-        Local::<Object>::from_slot(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::HOLDER_INDEX as isize),
-        )
+    pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<Integer> {
+        ReturnValue::new((&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize))
     }
 
     #[inline(always)]
-    pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<Integer> {
-        ReturnValue::<Integer>::new(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize),
-        )
-    }
+    pub unsafe fn should_throw_on_error(this: *const Self) -> bool { false }
 }
 
 impl PropertyCallbackInfo<Value> {
@@ -712,18 +685,17 @@ impl PropertyCallbackInfo<Value> {
     }
 
     #[inline(always)]
-    pub unsafe fn holder(this: *const Self) -> Local<Object> {
-        Local::<Object>::from_slot(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::HOLDER_INDEX as isize),
-        )
+    pub unsafe fn holder_value(this: *const Self) -> Local<Object> {
+        Local::from_slot((&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::HOLDER_INDEX as isize))
     }
 
     #[inline(always)]
     pub unsafe fn get_return_value(this: *const Self) -> ReturnValue<Value> {
-        ReturnValue::<Value>::new(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize),
-        )
+        ReturnValue::new((&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::RETURN_VALUE_INDEX as isize))
     }
+
+    #[inline(always)]
+    pub unsafe fn should_throw_on_error(this: *const Self) -> bool { false }
 }
 
 impl PropertyCallbackInfo<()> {
@@ -734,18 +706,23 @@ impl PropertyCallbackInfo<()> {
     }
 
     #[inline(always)]
-    pub unsafe fn holder(this: *const Self) -> Local<Object> {
-        Local::<Object>::from_slot(
-            (&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::HOLDER_INDEX as isize),
-        )
+    pub unsafe fn should_throw_on_error(this: *const Self) -> bool {
+        if *(&raw mut (*(this as *mut Self)).args as *mut usize).offset(Self::SHOULD_THROW_ON_ERROR_INDEX as isize)
+            != Internals::integral_to_smi_i32(Internals::INFER_SHOULD_THROW_MODE)
+        {
+            return *(&raw mut (*(this as *mut Self)).args as *mut usize)
+                .offset(Self::SHOULD_THROW_ON_ERROR_INDEX as isize)
+                != Internals::integral_to_smi_i32(Internals::DONT_THROW);
+        }
+        should_throw_on_error(Self::get_isolate(this) as *mut isolate::Isolate)
     }
 }
 
-rt::forward!(PropertyCallbackInfo<Array> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = PropertyCallbackInfo::<Array>::get_isolate);
-rt::forward!(PropertyCallbackInfo<Boolean> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = PropertyCallbackInfo::<Boolean>::get_isolate);
-rt::forward!(PropertyCallbackInfo<Integer> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = PropertyCallbackInfo::<Integer>::get_isolate);
-rt::forward!(PropertyCallbackInfo<Value> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = PropertyCallbackInfo::<Value>::get_isolate);
-rt::forward!(PropertyCallbackInfo<()> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = PropertyCallbackInfo::<()>::get_isolate);
+rt::forward!(PropertyCallbackInfo<Array> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = Self::get_isolate);
+rt::forward!(PropertyCallbackInfo<Boolean> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = Self::get_isolate);
+rt::forward!(PropertyCallbackInfo<Integer> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = Self::get_isolate);
+rt::forward!(PropertyCallbackInfo<Value> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = Self::get_isolate);
+rt::forward!(PropertyCallbackInfo<()> as GetIsolate: get_isolate(this: *const Self) -> *mut Isolate = Self::get_isolate);
 
 pub trait GetIsolate: Sized {
     unsafe fn get_isolate(this: *const Self) -> *mut Isolate;
@@ -759,19 +736,10 @@ where
     unsafe fn data_v2(this: *const Self) -> Local<Data> { PropertyCallbackInfo::<T>::data_v2::<N>(this) }
 }
 
-rt::forward!(PropertyCallbackInfo<Array> as Holder: holder(this: *const Self) -> Local<Object> = PropertyCallbackInfo::<Array>::holder);
-rt::forward!(PropertyCallbackInfo<Boolean> as Holder: holder(this: *const Self) -> Local<Object> = PropertyCallbackInfo::<Boolean>::holder);
-rt::forward!(PropertyCallbackInfo<Integer> as Holder: holder(this: *const Self) -> Local<Object> = PropertyCallbackInfo::<Integer>::holder);
-rt::forward!(PropertyCallbackInfo<Value> as Holder: holder(this: *const Self) -> Local<Object> = PropertyCallbackInfo::<Value>::holder);
-rt::forward!(PropertyCallbackInfo<Array> as GetReturnValue<Array>: get_return_value(this: *const Self) -> ReturnValue<Array> = PropertyCallbackInfo::<Array>::get_return_value);
-rt::forward!(PropertyCallbackInfo<Boolean> as GetReturnValue<Boolean>: get_return_value(this: *const Self) -> ReturnValue<Boolean> = PropertyCallbackInfo::<Boolean>::get_return_value);
-rt::forward!(PropertyCallbackInfo<Integer> as GetReturnValue<Integer>: get_return_value(this: *const Self) -> ReturnValue<Integer> = PropertyCallbackInfo::<Integer>::get_return_value);
-rt::forward!(PropertyCallbackInfo<Value> as GetReturnValue<Value>: get_return_value(this: *const Self) -> ReturnValue<Value> = PropertyCallbackInfo::<Value>::get_return_value);
-rt::forward!(PropertyCallbackInfo<Array> as ShouldThrowOnError: should_throw_on_error(this: *const Self) -> bool = Self::should_throw_on_error_2);
-rt::forward!(PropertyCallbackInfo<Integer> as ShouldThrowOnError: should_throw_on_error(this: *const Self) -> bool = Self::should_throw_on_error_2);
-rt::forward!(PropertyCallbackInfo<Value> as ShouldThrowOnError: should_throw_on_error(this: *const Self) -> bool = Self::should_throw_on_error_2);
-rt::forward!(PropertyCallbackInfo<Boolean> as ShouldThrowOnError: should_throw_on_error(this: *const Self) -> bool = Self::should_throw_on_error::<{ PropertyCallbackInfo::<Boolean>::SHOULD_THROW_ON_ERROR_INDEX }>);
-rt::forward!(PropertyCallbackInfo<()> as ShouldThrowOnError: should_throw_on_error(this: *const Self) -> bool = Self::should_throw_on_error::<{ PropertyCallbackInfo::<()>::SHOULD_THROW_ON_ERROR_INDEX }>);
+rt::forward!(PropertyCallbackInfo<Array> as GetReturnValue<Array>: get_return_value(this: *const Self) -> ReturnValue<Array> = Self::get_return_value);
+rt::forward!(PropertyCallbackInfo<Boolean> as GetReturnValue<Boolean>: get_return_value(this: *const Self) -> ReturnValue<Boolean> = Self::get_return_value);
+rt::forward!(PropertyCallbackInfo<Integer> as GetReturnValue<Integer>: get_return_value(this: *const Self) -> ReturnValue<Integer> = Self::get_return_value);
+rt::forward!(PropertyCallbackInfo<Value> as GetReturnValue<Value>: get_return_value(this: *const Self) -> ReturnValue<Value> = Self::get_return_value);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../embed/include/v8_function_callback.rs"]

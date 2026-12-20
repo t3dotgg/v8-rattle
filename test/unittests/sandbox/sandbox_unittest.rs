@@ -4,6 +4,7 @@
 //
 // From test/unittests/sandbox/sandbox-unittest.cc
 
+use std::ptr;
 use crate::include::v8_platform;
 use crate::include::v8_internal::{GB, NULL_ADDRESS_STATIC, SANDBOX_GUARD_REGION_SIZE, SANDBOX_SIZE};
 use crate::include::v8_platform::PagePermissions;
@@ -72,7 +73,7 @@ pub struct SandboxTestVtable {
 
 pub static SANDBOX_TEST_VTABLE: rt::Const<(rt::VTable<SandboxTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SandboxTestVtable {
         destroy: SandboxTest::destroy,
         delete: |p0| unsafe {
@@ -100,7 +101,7 @@ impl SandboxTestInitializationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_initialized(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_initialized(&raw const sandbox)),
                     expected_result: false
                 }
             );
@@ -116,7 +117,7 @@ impl SandboxTestInitializationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         30,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -135,7 +136,7 @@ impl SandboxTestInitializationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_partially_reserved(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_partially_reserved(&raw const sandbox)),
                     expected_result: false
                 }
             );
@@ -151,7 +152,7 @@ impl SandboxTestInitializationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         31,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -168,7 +169,7 @@ impl SandboxTestInitializationTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<_, usize>(
                 &raw mut gtest_ar,
                 c"sandbox.size()".as_ptr(),
                 c"0UL".as_ptr(),
@@ -202,7 +203,7 @@ impl SandboxTestInitializationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_initialized(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_initialized(&raw const sandbox)),
                     expected_result: true
                 }
             );
@@ -218,7 +219,7 @@ impl SandboxTestInitializationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         36,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -292,7 +293,7 @@ impl SandboxTestInitializationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_initialized(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_initialized(&raw const sandbox)),
                     expected_result: false
                 }
             );
@@ -308,7 +309,7 @@ impl SandboxTestInitializationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         42,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -331,12 +332,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Initialization".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -354,10 +355,7 @@ pub unsafe fn start_test_info() {
                 25,
             ),
             UniquePtrSandboxTestInitializationTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SandboxTestInitializationTest>,
-                    UniquePtrSandboxTestInitializationTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSandboxTestInitializationTest>(
                     TestFactoryImpl::<SandboxTestInitializationTest>::new_sandbox_test_initialization_test(),
                 ))
                 .0,
@@ -391,7 +389,7 @@ pub struct SandboxTestInitializationTestVtable {
 pub static SANDBOX_TEST_INITIALIZATION_TEST_VTABLE: rt::Const<(rt::VTable<SandboxTestInitializationTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SandboxTestInitializationTestVtable {
             destroy: SandboxTestInitializationTest::destroy,
             delete: |p0| unsafe {
@@ -432,7 +430,7 @@ impl SandboxTestInitializationWithSizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_initialized(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_initialized(&raw const sandbox)),
                     expected_result: true
                 }
             );
@@ -448,7 +446,7 @@ impl SandboxTestInitializationWithSizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         55,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -467,7 +465,7 @@ impl SandboxTestInitializationWithSizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_partially_reserved(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_partially_reserved(&raw const sandbox)),
                     expected_result: false
                 }
             );
@@ -483,7 +481,7 @@ impl SandboxTestInitializationWithSizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         56,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -500,7 +498,7 @@ impl SandboxTestInitializationWithSizeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sandbox.size()".as_ptr(),
                 c"size".as_ptr(),
@@ -533,7 +531,7 @@ pub static SANDBOX_TEST_INITIALIZATION_WITH_SIZE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_sandbox_test_initialization_with_size_test_test_info() {
     *SANDBOX_TEST_INITIALIZATION_WITH_SIZE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InitializationWithSize".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_sandbox_test(), SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 45), SuiteApiResolver::<SandboxTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 45), UniquePtrSandboxTestInitializationWithSizeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SandboxTestInitializationWithSizeTest>, UniquePtrSandboxTestInitializationWithSizeTest>(TestFactoryImpl::<SandboxTestInitializationWithSizeTest>::new_sandbox_test_initialization_with_size_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InitializationWithSize".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_sandbox_test(), SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 45), SuiteApiResolver::<SandboxTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 45), UniquePtrSandboxTestInitializationWithSizeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSandboxTestInitializationWithSizeTest>(TestFactoryImpl::<SandboxTestInitializationWithSizeTest>::new_sandbox_test_initialization_with_size_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -563,7 +561,7 @@ pub static SANDBOX_TEST_INITIALIZATION_WITH_SIZE_TEST_VTABLE: rt::Const<(
     rt::VTable<SandboxTestInitializationWithSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SandboxTestInitializationWithSizeTestVtable {
         destroy: SandboxTestInitializationWithSizeTest::destroy,
         delete: |p0| unsafe {
@@ -597,7 +595,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::initialize_as_partially_reserved_sandbox(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::initialize_as_partially_reserved_sandbox(
                         &raw mut sandbox,
                         TestWithPlatform::platform(&raw const (*this).base.base),
                         &raw mut (*vas).base.base,
@@ -619,7 +617,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         71,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -639,7 +637,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_initialized(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_initialized(&raw const sandbox)),
                     expected_result: true
                 }
             );
@@ -655,7 +653,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         73,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -674,7 +672,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_partially_reserved(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_partially_reserved(&raw const sandbox)),
                     expected_result: true
                 }
             );
@@ -690,7 +688,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         74,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -734,7 +732,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sandbox.size()".as_ptr(),
                 c"size".as_ptr(),
@@ -761,7 +759,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sandbox.reservation_size()".as_ptr(),
                 c"reserved_size".as_ptr(),
@@ -790,7 +788,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                         &raw const sandbox,
                         Sandbox::base(&raw const sandbox).wrapping_sub(1)
                     )),
@@ -809,7 +807,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         79,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -828,7 +826,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                         &raw const sandbox,
                         Sandbox::base(&raw const sandbox)
                     )),
@@ -847,7 +845,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         80,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -866,7 +864,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                         &raw const sandbox,
                         Sandbox::base(&raw const sandbox).wrapping_add(reserved_size).wrapping_sub(1)
                     )),
@@ -885,7 +883,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         81,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -904,7 +902,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                         &raw const sandbox,
                         Sandbox::base(&raw const sandbox).wrapping_add(reserved_size)
                     )),
@@ -923,7 +921,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         82,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -943,7 +941,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::is_initialized(&raw const sandbox)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::is_initialized(&raw const sandbox)),
                     expected_result: false
                 }
             );
@@ -959,7 +957,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         86,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -981,7 +979,7 @@ pub static SANDBOX_TEST_PARTIALLY_RESERVED_SANDBOX_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_sandbox_test_partially_reserved_sandbox_test_test_info() {
     *SANDBOX_TEST_PARTIALLY_RESERVED_SANDBOX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PartiallyReservedSandbox".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_sandbox_test(), SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 62), SuiteApiResolver::<SandboxTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 62), UniquePtrSandboxTestPartiallyReservedSandboxTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SandboxTestPartiallyReservedSandboxTest>, UniquePtrSandboxTestPartiallyReservedSandboxTest>(TestFactoryImpl::<SandboxTestPartiallyReservedSandboxTest>::new_sandbox_test_partially_reserved_sandbox_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PartiallyReservedSandbox".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_sandbox_test(), SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 62), SuiteApiResolver::<SandboxTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 62), UniquePtrSandboxTestPartiallyReservedSandboxTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSandboxTestPartiallyReservedSandboxTest>(TestFactoryImpl::<SandboxTestPartiallyReservedSandboxTest>::new_sandbox_test_partially_reserved_sandbox_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1011,7 +1009,7 @@ pub static SANDBOX_TEST_PARTIALLY_RESERVED_SANDBOX_TEST_VTABLE: rt::Const<(
     rt::VTable<SandboxTestPartiallyReservedSandboxTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SandboxTestPartiallyReservedSandboxTestVtable {
         destroy: SandboxTestPartiallyReservedSandboxTest::destroy,
         delete: |p0| unsafe {
@@ -1052,7 +1050,7 @@ impl SandboxTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::contains(&raw const sandbox, base)),
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::contains(&raw const sandbox, base)),
                     expected_result: true
                 }
             );
@@ -1068,7 +1066,7 @@ impl SandboxTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1094,7 +1092,7 @@ impl SandboxTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                         &raw const sandbox,
                         base
                     )),
@@ -1113,7 +1111,7 @@ impl SandboxTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         108,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1132,7 +1130,7 @@ impl SandboxTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                         &raw const sandbox,
                         base.wrapping_add(size).wrapping_sub(1)
                     )),
@@ -1151,7 +1149,7 @@ impl SandboxTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         109,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1172,7 +1170,7 @@ impl SandboxTestContainsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Sandbox::contains(
+                        assertion_result: AssertionResult::from_bool_2(Sandbox::contains(
                             &raw const sandbox,
                             base.wrapping_add(offset)
                         )),
@@ -1191,7 +1189,7 @@ impl SandboxTestContainsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                             113,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1210,7 +1208,7 @@ impl SandboxTestContainsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                        assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                             &raw const sandbox,
                             base.wrapping_add(offset)
                         )),
@@ -1229,7 +1227,7 @@ impl SandboxTestContainsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                             114,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1256,7 +1254,7 @@ impl SandboxTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::contains(
                         &raw const sandbox,
                         base.wrapping_add(size)
                     )),
@@ -1275,7 +1273,7 @@ impl SandboxTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         118,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1316,7 +1314,7 @@ impl SandboxTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                         &raw const sandbox,
                         base.wrapping_sub(SANDBOX_GUARD_REGION_SIZE).wrapping_sub(1)
                     )),
@@ -1335,7 +1333,7 @@ impl SandboxTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1354,7 +1352,7 @@ impl SandboxTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                    assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                         &raw const sandbox,
                         base.wrapping_add(size).wrapping_add(SANDBOX_GUARD_REGION_SIZE)
                     )),
@@ -1373,7 +1371,7 @@ impl SandboxTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         126,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1395,7 +1393,7 @@ impl SandboxTestContainsTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Sandbox::contains(&raw const sandbox, addr)),
+                            assertion_result: AssertionResult::from_bool_2(Sandbox::contains(&raw const sandbox, addr)),
                             expected_result: false
                         }
                     );
@@ -1411,7 +1409,7 @@ impl SandboxTestContainsTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                                 131,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1434,7 +1432,7 @@ impl SandboxTestContainsTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
+                            assertion_result: AssertionResult::from_bool_2(Sandbox::reservation_contains(
                                 &raw const sandbox,
                                 addr
                             )),
@@ -1453,7 +1451,7 @@ impl SandboxTestContainsTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                                 135,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1479,12 +1477,12 @@ pub static SANDBOX_TEST_CONTAINS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 pub unsafe fn start_sandbox_test_contains_test_test_info() {
     *SANDBOX_TEST_CONTAINS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Contains".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1502,12 +1500,10 @@ pub unsafe fn start_sandbox_test_contains_test_test_info() {
                 89,
             ),
             UniquePtrSandboxTestContainsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SandboxTestContainsTest>,
-                    UniquePtrSandboxTestContainsTest,
-                >(
-                    TestFactoryImpl::<SandboxTestContainsTest>::new_sandbox_test_contains_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrSandboxTestContainsTest>(TestFactoryImpl::<
+                    SandboxTestContainsTest,
+                >::new_sandbox_test_contains_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1539,7 +1535,7 @@ pub struct SandboxTestContainsTestVtable {
 pub static SANDBOX_TEST_CONTAINS_TEST_VTABLE: rt::Const<(rt::VTable<SandboxTestContainsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SandboxTestContainsTestVtable {
             destroy: SandboxTestContainsTest::destroy,
             delete: |p0| unsafe {
@@ -1614,7 +1610,7 @@ impl SandboxTestPageAllocationTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Sandbox::contains(&raw const sandbox, ptr)),
+                        assertion_result: AssertionResult::from_bool_2(Sandbox::contains(&raw const sandbox, ptr)),
                         expected_result: true
                     }
                 );
@@ -1630,7 +1626,7 @@ impl SandboxTestPageAllocationTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                             159,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1652,7 +1648,7 @@ impl SandboxTestPageAllocationTest {
                 allocation_granularity.wrapping_mul(*(ALLOCATIN_SIZES_IN_PAGES.p() as *const usize).offset(i as isize));
             v8_platform::VirtualAddressSpace::free_pages(
                 vas,
-                *vector::<usize, allocator<usize>>::index_mut(&raw mut allocations, i as usize),
+                *vector::index_mut(&raw mut allocations, i as usize),
                 length,
             );
         }
@@ -1665,12 +1661,12 @@ pub static SANDBOX_TEST_PAGE_ALLOCATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_sandbox_test_page_allocation_test_test_info() {
     *SANDBOX_TEST_PAGE_ALLOCATION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PageAllocation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1688,10 +1684,7 @@ pub unsafe fn start_sandbox_test_page_allocation_test_test_info() {
                 142,
             ),
             UniquePtrSandboxTestPageAllocationTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SandboxTestPageAllocationTest>,
-                    UniquePtrSandboxTestPageAllocationTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSandboxTestPageAllocationTest>(
                     TestFactoryImpl::<SandboxTestPageAllocationTest>::new_sandbox_test_page_allocation_test(),
                 ))
                 .0,
@@ -1727,7 +1720,7 @@ pub struct SandboxTestPageAllocationTestVtable {
 pub static SANDBOX_TEST_PAGE_ALLOCATION_TEST_VTABLE: rt::Const<(rt::VTable<SandboxTestPageAllocationTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SandboxTestPageAllocationTestVtable {
             destroy: SandboxTestPageAllocationTest::destroy,
             delete: |p0| unsafe {
@@ -1779,7 +1772,7 @@ impl SandboxTestSandboxNameTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SignalSafeMapsParser::is_valid(parser)),
+                    assertion_result: AssertionResult::from_bool_2(SignalSafeMapsParser::is_valid(parser)),
                     expected_result: true
                 }
             );
@@ -1795,7 +1788,7 @@ impl SandboxTestSandboxNameTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         181,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1815,7 +1808,7 @@ impl SandboxTestSandboxNameTest {
         rt::scoped!(unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>>, control_subspace = VirtualAddressSpace::allocate_subspace(vas, 0, v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base), v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base), PagePermissions::ReadWrite, optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT), PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)));
         if !v8_platform::VirtualAddressSpace::dyn_set_name(
             control_subspace.arrow(),
-            &rt::scoped(string::with_s(c"test-name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"test-name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         ) {
             {
                 rt::temp!(t, Message);
@@ -1837,7 +1830,7 @@ impl SandboxTestSandboxNameTest {
         let mut found_sandbox_mapping = false;
         loop {
             let mut entry = SignalSafeMapsParser::next(parser);
-            if !optional::<MemoryRegion>::to_bool_3(&raw const entry) {
+            if !optional::to_bool_3(&raw const entry) {
                 break;
             }
             if !strstr(
@@ -1854,7 +1847,7 @@ impl SandboxTestSandboxNameTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_sandbox_mapping),
+                    assertion_result: AssertionResult::from_bool_2(found_sandbox_mapping),
                     expected_result: true
                 }
             );
@@ -1870,7 +1863,7 @@ impl SandboxTestSandboxNameTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         197,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1894,12 +1887,12 @@ pub static SANDBOX_TEST_SANDBOX_NAME_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_sandbox_test_sandbox_name_test_test_info() {
     *SANDBOX_TEST_SANDBOX_NAME_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SandboxName".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1917,11 +1910,8 @@ pub unsafe fn start_sandbox_test_sandbox_name_test_test_info() {
                 172,
             ),
             UniquePtrSandboxTestSandboxNameTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SandboxTestSandboxNameTest>,
-                    UniquePtrSandboxTestSandboxNameTest,
-                >(
-                    TestFactoryImpl::<SandboxTestSandboxNameTest>::new_sandbox_test_sandbox_name_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrSandboxTestSandboxNameTest>(
+                    TestFactoryImpl::<SandboxTestSandboxNameTest>::new_sandbox_test_sandbox_name_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1954,7 +1944,7 @@ pub struct SandboxTestSandboxNameTestVtable {
 pub static SANDBOX_TEST_SANDBOX_NAME_TEST_VTABLE: rt::Const<(rt::VTable<SandboxTestSandboxNameTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SandboxTestSandboxNameTestVtable {
             destroy: SandboxTestSandboxNameTest::destroy,
             delete: |p0| unsafe {

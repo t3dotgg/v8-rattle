@@ -11,24 +11,7 @@ use super::*;
 use crate::include::v8_platform::TracingControllerVtable;
 use crate::include::v8_profiler::DiscardedSamplesDelegateVtable;
 
-impl CpuProfile {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ProfileTree::destroy(&raw mut (*this).top_down);
-        deque::<CpuProfileSampleInfo>::destroy::<9, 9>(&raw mut (*this).samples);
-        unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::destroy_discarded_samples_delegate(&raw mut (*this).delegate);
-        CpuProfilingOptions::destroy(&raw mut (*this).options);
-    }
-}
-
 impl CpuProfileMaxSamplesCallbackTask {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(CPU_PROFILE_MAX_SAMPLES_CALLBACK_TASK_VTABLE);
-        unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::destroy_discarded_samples_delegate(&raw mut (*this).delegate);
-        Task::destroy(this as *mut Task);
-    }
-
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         let object = (*this).delegate.arrow();
@@ -61,7 +44,7 @@ pub static CPU_PROFILE_MAX_SAMPLES_CALLBACK_TASK_VTABLE: rt::Const<(
     rt::VTable<CpuProfileMaxSamplesCallbackTaskVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CpuProfileMaxSamplesCallbackTaskVtable {
         destroy: cpu_profile_max_samples_callback_task_vtable_destroy,
         delete: cpu_profile_max_samples_callback_task_vtable_delete,
@@ -81,13 +64,11 @@ impl CpuProfile {
         let _delegate = rt::guard(&raw mut delegate);
         (*this).title = title;
         CpuProfilingOptions::construct_move(&raw mut (*this).options, options);
-        (*this).delegate = unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::new_move(
-            &raw mut delegate,
-        );
+        (*this).delegate = unique_ptr::new_move(&raw mut delegate);
         (*this).context_filter = ContextFilter::new(NULL_ADDRESS);
         (*this).start_time = TimeTicks::now();
         (*this).end_time = TimeTicks::new();
-        (*this).samples = deque::<CpuProfileSampleInfo>::new();
+        (*this).samples = deque::new();
         ProfileTree::construct(
             &raw mut (*this).top_down,
             CpuProfiler::isolate(profiler),
@@ -160,9 +141,7 @@ impl CpuProfile {
         let mut pending_nodes = rt::room!(vector<*const ProfileNode, allocator<*const ProfileNode>>);
         ProfileTree::take_pending_nodes(&raw mut pending_nodes, &raw mut (*this).top_down);
         let _pending_nodes = rt::guard(&raw mut pending_nodes);
-        if vector::<*const ProfileNode, allocator<*const ProfileNode>>::empty(&raw const pending_nodes)
-            && deque::<CpuProfileSampleInfo>::empty(&raw const (*this).samples)
-        {
+        if vector::empty(&raw const pending_nodes) && deque::empty(&raw const (*this).samples) {
             return;
         }
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
@@ -171,15 +150,15 @@ impl CpuProfile {
             c"source".as_ptr(),
             to_string(CpuProfilingOptions::profile_source(&raw const (*this).options)),
         );
-        if !vector::<*const ProfileNode, allocator<*const ProfileNode>>::empty(&raw const pending_nodes)
-            || (*this).streaming_next_sample != deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples)
+        if !vector::empty(&raw const pending_nodes)
+            || (*this).streaming_next_sample != deque::size(&raw const (*this).samples)
         {
             TracedValue::begin_dictionary_with_name(value.arrow(), c"cpuProfile".as_ptr());
-            if !vector::<*const ProfileNode, allocator<*const ProfileNode>>::empty(&raw const pending_nodes) {
+            if !vector::empty(&raw const pending_nodes) {
                 TracedValue::begin_array_with_name(value.arrow(), c"nodes".as_ptr());
                 for node in rt::values(
-                    vector::<*const ProfileNode, allocator<*const ProfileNode>>::begin_mut(&raw mut pending_nodes).__i,
-                    vector::<*const ProfileNode, allocator<*const ProfileNode>>::end_mut(&raw mut pending_nodes).__i,
+                    vector::begin_mut(&raw mut pending_nodes).__i,
+                    vector::end_mut(&raw mut pending_nodes).__i,
                 ) {
                     TracedValue::begin_dictionary(value.arrow());
                     build_node_value(node, value.get());
@@ -187,24 +166,22 @@ impl CpuProfile {
                 }
                 TracedValue::end_array(value.arrow());
             }
-            if (*this).streaming_next_sample != deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples) {
+            if (*this).streaming_next_sample != deque::size(&raw const (*this).samples) {
                 TracedValue::begin_array_with_name(value.arrow(), c"samples".as_ptr());
                 let mut i = (*this).streaming_next_sample;
-                while i < deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples) {
+                while i < deque::size(&raw const (*this).samples) {
                     TracedValue::append_integer(
                         value.arrow(),
-                        ProfileNode::id(
-                            (*deque::<CpuProfileSampleInfo>::index_mut::<9>(&raw mut (*this).samples, i)).node,
-                        ) as i32,
+                        ProfileNode::id((*deque::index_mut::<9>(&raw mut (*this).samples, i)).node) as i32,
                     );
                     i += 1;
                 }
                 TracedValue::end_array(value.arrow());
                 TracedValue::begin_dictionary_with_name(value.arrow(), c"trace_ids".as_ptr());
                 let mut i = (*this).streaming_next_sample;
-                while i < deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples) {
+                while i < deque::size(&raw const (*this).samples) {
                     'next: {
-                        if !(*deque::<CpuProfileSampleInfo>::index_mut::<9>(&raw mut (*this).samples, i))
+                        if !(*deque::index_mut::<9>(&raw mut (*this).samples, i))
                             .trace_id
                             .base
                             .base
@@ -219,22 +196,16 @@ impl CpuProfile {
                             rt::temp!(t, string);
                             TracedValue::set_unsigned_integer(
                                 value.arrow(),
-                                string::c_str({
+                                string::c_str_i8({
                                     to_string_usize(
                                         t.p(),
-                                        *optional::<usize>::value(
-                                            &raw const (*deque::<CpuProfileSampleInfo>::index_mut::<9>(
-                                                &raw mut (*this).samples,
-                                                i,
-                                            ))
-                                            .trace_id,
+                                        *optional::value(
+                                            &raw const (*deque::index_mut::<9>(&raw mut (*this).samples, i)).trace_id,
                                         ),
                                     );
                                     t.live()
                                 }),
-                                ProfileNode::id(
-                                    (*deque::<CpuProfileSampleInfo>::index_mut::<9>(&raw mut (*this).samples, i)).node,
-                                ) as usize,
+                                ProfileNode::id((*deque::index_mut::<9>(&raw mut (*this).samples, i)).node) as usize,
                             );
                         }
                     }
@@ -244,7 +215,7 @@ impl CpuProfile {
             }
             TracedValue::end_dictionary(value.arrow());
         }
-        if (*this).streaming_next_sample != deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples) {
+        if (*this).streaming_next_sample != deque::size(&raw const (*this).samples) {
             // timeDeltas are computed within CLOCK_MONOTONIC. However, trace event
             // "ts" timestamps are converted to CLOCK_BOOTTIME by Perfetto. To get
             // absolute timestamps in CLOCK_BOOTTIME from timeDeltas, add them to
@@ -257,63 +228,51 @@ impl CpuProfile {
             // CLOCK_BOOTTIME time values in the middle of the suspended period).
             TracedValue::begin_array_with_name(value.arrow(), c"timeDeltas".as_ptr());
             let mut last_timestamp: TimeTicks = if (*this).streaming_next_sample != 0 {
-                (*deque::<CpuProfileSampleInfo>::index_mut::<9>(
-                    &raw mut (*this).samples,
-                    (*this).streaming_next_sample.wrapping_sub(1),
-                ))
-                .timestamp
+                (*deque::index_mut::<9>(&raw mut (*this).samples, (*this).streaming_next_sample.wrapping_sub(1)))
+                    .timestamp
             } else {
                 Self::start_time(this)
             };
             let mut i = (*this).streaming_next_sample;
-            while i < deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples) {
+            while i < deque::size(&raw const (*this).samples) {
                 TracedValue::append_integer(
                     value.arrow(),
                     TimeDelta::in_microseconds(
-                        &(*deque::<CpuProfileSampleInfo>::index_mut::<9>(&raw mut (*this).samples, i))
-                            .timestamp
-                            .base
-                            .sub(last_timestamp),
+                        &(*deque::index_mut::<9>(&raw mut (*this).samples, i)).timestamp.base.sub(last_timestamp),
                     ) as i32,
                 );
-                last_timestamp =
-                    (*deque::<CpuProfileSampleInfo>::index_mut::<9>(&raw mut (*this).samples, i)).timestamp;
+                last_timestamp = (*deque::index_mut::<9>(&raw mut (*this).samples, i)).timestamp;
                 i += 1;
             }
             TracedValue::end_array(value.arrow());
-            let has_non_zero_lines = any_of_sample_info(
-                deque::<CpuProfileSampleInfo>::begin_mut::<9>(&raw mut (*this).samples)
-                    .add::<9>((*this).streaming_next_sample as isize),
-                deque::<CpuProfileSampleInfo>::end_mut::<9>(&raw mut (*this).samples),
+            let has_non_zero_lines = any_of(
+                deque::begin_mut::<9>(&raw mut (*this).samples).add::<9>((*this).streaming_next_sample as isize),
+                deque::end_mut::<9>(&raw mut (*this).samples),
                 |sample: *const CpuProfileSampleInfo| (*sample).line_and_column.line != 0,
             );
             if has_non_zero_lines {
                 TracedValue::begin_array_with_name(value.arrow(), c"lines".as_ptr());
                 let mut i = (*this).streaming_next_sample;
-                while i < deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples) {
+                while i < deque::size(&raw const (*this).samples) {
                     TracedValue::append_integer(
                         value.arrow(),
-                        (*deque::<CpuProfileSampleInfo>::index_mut::<9>(&raw mut (*this).samples, i))
-                            .line_and_column
-                            .line,
+                        (*deque::index_mut::<9>(&raw mut (*this).samples, i)).line_and_column.line,
                     );
                     i += 1;
                 }
                 TracedValue::end_array(value.arrow());
                 TracedValue::begin_array_with_name(value.arrow(), c"columns".as_ptr());
                 let mut i = (*this).streaming_next_sample;
-                while i < deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples) {
+                while i < deque::size(&raw const (*this).samples) {
                     TracedValue::append_integer(
                         value.arrow(),
-                        (*deque::<CpuProfileSampleInfo>::index_mut::<9>(&raw mut (*this).samples, i))
-                            .line_and_column
-                            .column,
+                        (*deque::index_mut::<9>(&raw mut (*this).samples, i)).line_and_column.column,
                     );
                     i += 1;
                 }
                 TracedValue::end_array(value.arrow());
             }
-            (*this).streaming_next_sample = deque::<CpuProfileSampleInfo>::size(&raw const (*this).samples);
+            (*this).streaming_next_sample = deque::size(&raw const (*this).samples);
         }
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC802.p()) as usize as *const u8;

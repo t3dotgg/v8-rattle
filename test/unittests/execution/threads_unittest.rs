@@ -27,6 +27,7 @@
 //
 // From test/unittests/execution/threads-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     Delete, UniquePtrThreadsTestThreadIdValidationTest, allocator, default_delete, make_unique, unique_ptr,
 };
@@ -90,13 +91,10 @@ impl ThreadIdValidationThread {
         let thread_id = ThreadId::current();
         check!(thread_id.is_valid(), c"thread_id.IsValid()");
         for i in 0..(*this).thread_no {
-            let _cmp = cmp_ne_impl_thread_id(
-                *vector::<ThreadId, allocator<ThreadId>>::index_mut((*this).refs, i as usize),
-                thread_id,
-            );
+            let _cmp = cmp_ne_impl_thread_id(*vector::index_mut((*this).refs, i as usize), thread_id);
             rt::check!(_cmp, v8_fatal, c"(*refs_)[i] != thread_id");
         }
-        *vector::<ThreadId, allocator<ThreadId>>::index_mut((*this).refs, (*this).thread_no as usize) = thread_id;
+        *vector::index_mut((*this).refs, (*this).thread_no as usize) = thread_id;
         if !(*this).thread_to_start.is_null() {
             check!(Thread::start((*this).thread_to_start), c"thread_to_start_->Start()");
         }
@@ -117,7 +115,7 @@ pub struct ThreadIdValidationThreadVtable {
 pub static THREAD_ID_VALIDATION_THREAD_VTABLE: rt::Const<(rt::VTable<ThreadIdValidationThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThreadIdValidationThreadVtable {
             destroy: ThreadIdValidationThread::destroy,
             delete: |p0| unsafe {
@@ -146,18 +144,18 @@ impl ThreadsTestThreadIdValidationTest {
             |e_1| *e_1 = unique_ptr::<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>::new(),
         );
         let _threads = rt::guard(threads);
-        rt::scoped!(vector<ThreadId, allocator<ThreadId>>, refs = vector::<ThreadId, allocator<ThreadId>>::with_n_and_x(n_threads as usize, &ThreadId::invalid()));
+        rt::scoped!(vector<ThreadId, allocator<ThreadId>>, refs = vector::with_n_and_value_2(n_threads as usize, &ThreadId::invalid()));
         rt::object!(semaphore = Semaphore::construct(0));
         let mut i: i32 = 100 - 1;
         while i >= 0 {
             let prev: *mut ThreadIdValidationThread = if i == 100 - 1 {
-                std::ptr::null_mut::<ThreadIdValidationThread>()
+                ptr::null_mut()
             } else {
                 (*(threads as *mut unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>)
                     .offset(i.wrapping_add(1) as isize))
                 .get()
             };
-            unique_ptr::<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 (threads as *mut unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>)
                     .offset(i as isize),
                 &mut rt::scoped(make_unique_0_thread_id_validation_thread(
@@ -182,12 +180,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ThreadsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ThreadsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ThreadIdValidation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/execution/threads-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -205,10 +203,7 @@ pub unsafe fn start_test_info() {
                 71,
             ),
             UniquePtrThreadsTestThreadIdValidationTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ThreadsTestThreadIdValidationTest>,
-                    UniquePtrThreadsTestThreadIdValidationTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrThreadsTestThreadIdValidationTest>(
                     TestFactoryImpl::<ThreadsTestThreadIdValidationTest>::new_threads_test_thread_id_validation_test(),
                 ))
                 .0,
@@ -249,7 +244,7 @@ pub static THREADS_TEST_THREAD_ID_VALIDATION_TEST_VTABLE: rt::Const<(
     rt::VTable<ThreadsTestThreadIdValidationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadsTestThreadIdValidationTestVtable {
         destroy: ThreadsTestThreadIdValidationTest::destroy,
         delete: |p0| unsafe {

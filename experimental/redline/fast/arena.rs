@@ -4,7 +4,8 @@
 //
 // From experimental/redline/fast/arena.cc, experimental/redline/fast/arena.h
 
-use crate::lib::iterator::{__wrap_iter, ne_wrap_iter, reverse_iterator};
+use std::ptr;
+use crate::lib::iterator::{ne_wrap_iter, reverse_iterator};
 use crate::lib::memory::allocator;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
@@ -47,10 +48,10 @@ impl Arena {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            segments: vector::<ArenaSegment, allocator<ArenaSegment>>::new(),
-            destructors: vector::<ArenaDestructor, allocator<ArenaDestructor>>::new(),
-            cursor: std::ptr::null_mut::<i8>(),
-            limit: std::ptr::null_mut::<i8>(),
+            segments: vector::new(),
+            destructors: vector::new(),
+            cursor: ptr::null_mut(),
+            limit: ptr::null_mut(),
             bytes_allocated: 0,
         }
     }
@@ -62,7 +63,7 @@ impl Arena {
     {
         let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
         let object = rt::new_at(memory as *mut T, <T as NewCopy>::new_copy(args));
-        vector::<ArenaDestructor, allocator<ArenaDestructor>>::push_back_move(
+        vector::push_back(
             &raw mut (*this).destructors,
             ArenaDestructor {
                 object: object as *mut rt::c_void,
@@ -81,7 +82,7 @@ impl Arena {
     {
         let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
         let object = rt::new_at(memory as *mut T, <T as New_2>::new());
-        vector::<ArenaDestructor, allocator<ArenaDestructor>>::push_back_move(
+        vector::push_back(
             &raw mut (*this).destructors,
             ArenaDestructor {
                 object: object as *mut rt::c_void,
@@ -142,30 +143,30 @@ pub struct SegmentPool {
 
 impl SegmentPool {
     #[inline]
-    pub unsafe fn new() -> Self { Self { free: vector::<*mut i8, allocator<*mut i8>>::new() } }
+    pub unsafe fn new() -> Self { Self { free: vector::new() } }
 
     /// 4 MB per thread
     pub const MAX_SEGMENTS: usize = 64;
 
     #[inline]
     pub unsafe fn take(this: *mut Self) -> *mut i8 {
-        if vector::<*mut i8, allocator<*mut i8>>::empty(&raw const (*this).free) {
+        if vector::empty(&raw const (*this).free) {
             return rt::operator_new_array(Arena::SEGMENT_SIZE * size_of::<i8>()) as *mut i8;
         }
-        let segment = *vector::<*mut i8, allocator<*mut i8>>::back_mut(&raw mut (*this).free);
-        vector::<*mut i8, allocator<*mut i8>>::pop_back(&raw mut (*this).free);
+        let segment = *vector::back_mut(&raw mut (*this).free);
+        vector::pop_back(&raw mut (*this).free);
         segment
     }
 
     #[inline]
     pub unsafe fn give(this: *mut Self, segment: *mut i8) {
-        if vector::<*mut i8, allocator<*mut i8>>::size(&raw const (*this).free) >= Self::MAX_SEGMENTS {
+        if vector::size(&raw const (*this).free) >= Self::MAX_SEGMENTS {
             if !segment.is_null() {
                 rt::operator_delete_array(segment as *mut rt::c_void);
             }
             return;
         }
-        vector::<*mut i8, allocator<*mut i8>>::push_back_copy(&raw mut (*this).free, segment);
+        vector::push_back_copy(&raw mut (*this).free, segment);
     }
 }
 
@@ -190,26 +191,22 @@ rt::thread_local! { pub static THREAD_POOL_POOL_GUARD: bool; }
 
 impl Arena {
     pub unsafe fn destroy(this: *mut Self) {
-        let mut it = vector::<ArenaDestructor, allocator<ArenaDestructor>>::rbegin_mut(&raw mut (*this).destructors);
-        while ne_wrap_iter::<*mut ArenaDestructor>(
-            it,
-            vector::<ArenaDestructor, allocator<ArenaDestructor>>::rend_mut(&raw mut (*this).destructors),
-        ) {
-            rt::known((*it.arrow()).destroy)((*it.arrow()).object);
-            reverse_iterator::<__wrap_iter<*mut ArenaDestructor>>::inc_2(&raw mut it);
+        let mut it = vector::rbegin_mut(&raw mut (*this).destructors);
+        while ne_wrap_iter(it, vector::rend_mut(&raw mut (*this).destructors)) {
+            rt::known((*it.arrow::<*mut ArenaDestructor>()).destroy)((*it.arrow::<*mut ArenaDestructor>()).object);
+            reverse_iterator::inc(&raw mut it);
         }
-        for segment in rt::each(
-            vector::<ArenaSegment, allocator<ArenaSegment>>::begin_mut(&raw mut (*this).segments).__i,
-            vector::<ArenaSegment, allocator<ArenaSegment>>::end_mut(&raw mut (*this).segments).__i,
-        ) {
+        for segment in
+            rt::each(vector::begin_mut(&raw mut (*this).segments).__i, vector::end_mut(&raw mut (*this).segments).__i)
+        {
             if (*segment).size == Self::SEGMENT_SIZE {
                 SegmentPool::give(thread_pool(), (*segment).memory);
             } else if !(*segment).memory.is_null() {
                 rt::operator_delete_array((*segment).memory as *mut rt::c_void);
             }
         }
-        vector::<ArenaDestructor, allocator<ArenaDestructor>>::destroy(&raw mut (*this).destructors);
-        vector::<ArenaSegment, allocator<ArenaSegment>>::destroy(&raw mut (*this).segments);
+        vector::destroy(&raw mut (*this).destructors);
+        vector::destroy(&raw mut (*this).segments);
     }
 
     pub unsafe fn allocate(this: *mut Self, mut size: usize, alignment: usize) -> *mut rt::c_void {
@@ -227,7 +224,7 @@ impl Arena {
                     size: size.wrapping_add(alignment),
                 }
             };
-            vector::<ArenaSegment, allocator<ArenaSegment>>::push_back_copy(&raw mut (*this).segments, segment);
+            vector::push_back_copy(&raw mut (*this).segments, segment);
             (*this).cursor = segment.memory;
             (*this).limit = (*this).cursor.add(segment.size);
             aligned = ((*this).cursor as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
@@ -248,6 +245,6 @@ impl Arena {
         }
         let memory = Self::allocate(this, text.size(), 1) as *mut i8;
         memcpy(memory as *mut rt::c_void, text.data() as *const rt::c_void, text.size());
-        string_view::with_s(memory, text.size())
+        string_view::with_value(memory, text.size())
     }
 }

@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/if-else-cascade-to-switch-reducer.h
 
+use std::ptr;
 use crate::lib::algorithm::{CallWithContext, stable_sort};
 use crate::src::base::iterator::{iterate_without_last, iterate_without_last_mut, iterator_range};
 use crate::src::base::logging::check_eq_3;
@@ -18,7 +19,7 @@ use crate::src::compiler::turboshaft::assembler::{
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OpIndexIterator, OperationIterator};
-use crate::src::compiler::turboshaft::index::{Any, None_, OpIndex, V, Word32};
+use crate::src::compiler::turboshaft::index::{Any, None_, OpIndex, V};
 use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducerGraphEmitter;
 use crate::src::compiler::turboshaft::operations::{
     BranchOp, ComparisonOp, ConstantOp, OP_MASK_T_MASK_1095216660735, OP_MASK_T_MASK_281470681743615,
@@ -62,8 +63,8 @@ impl IfElseCascadeToSwitchReducer {
 
     #[inline]
     pub unsafe fn reduce_input_graph_branch(this: *mut Self, input_index: OpIndex, branch: *const BranchOp) -> OpIndex {
-        let mut current_if_true = std::ptr::null_mut::<Block>();
-        let mut current_if_false = std::ptr::null_mut::<Block>();
+        let mut current_if_true = ptr::null_mut::<Block>();
+        let mut current_if_false = ptr::null_mut::<Block>();
         let mut current_branch_hint = BranchHint::None;
         let mut value: u32 = 0;
         'no_change: {
@@ -155,6 +156,7 @@ impl IfElseCascadeToSwitchReducer {
                     current_if_false = (*current_branch).if_false;
                     current_branch_hint = (*current_branch).hint;
                 }
+                // DCHECK(current_if_true && current_if_false);
                 // We can't just use `current_branch->hint` for every case. Consider:
                 //
                 //     if (a) { }
@@ -176,8 +178,9 @@ impl IfElseCascadeToSwitchReducer {
                 // We never set `next_hint` as kTrue as it would only apply to subsequent
                 // cases and not to already-emitted cases. The only case that could thus
                 // have a kTrue annotation is the 1st one.
+                // DCHECK_NE(next_hint, BranchHint::kTrue);
                 let mut hint = next_hint;
-                if <SmallVector<SwitchOpCase, 16>>::size(cases) == 0 {
+                if SmallVector::size(cases) == 0 {
                     // The 1st case gets its original hint.
                     hint = current_branch_hint;
                 } else if matches!(current_branch_hint, BranchHint::False) {
@@ -191,10 +194,10 @@ impl IfElseCascadeToSwitchReducer {
                     next_hint = BranchHint::False;
                 }
                 // The current_if_true block becomes the corresponding switch case block.
-                <SmallVector<SwitchOpCase, 16>>::emplace_back_2::<u32, *mut Block, BranchHint, *mut u32, *mut BranchHint>(
+                SmallVector::emplace_back_2::<*mut u32, _, *mut BranchHint, _, _>(
                     cases,
                     &raw mut value,
-                    &mut GraphVisitor::<Self>::map_to_new_graph(
+                    &mut GraphVisitor::map_to_new_graph(
                         (Self::asm(this) as *const u8).add(size_of::<AssemblerData>()) as *const GraphVisitor<Self>,
                         current_if_true,
                     ),
@@ -216,12 +219,12 @@ impl IfElseCascadeToSwitchReducer {
                 current_branch = Operation::cast::<BranchOp>(maybe_branch);
             }
             // Probably better to keep short if-else cascades as they are.
-            if <SmallVector<SwitchOpCase, 16>>::size(cases) <= 2 {
+            if SmallVector::size(cases) <= 2 {
                 break 'no_change;
             }
             check_eq_3!(
-                <SmallVector<SwitchOpCase, 16>>::size(cases),
-                <SmallVector<*const Block, 16>>::size(false_blocks),
+                SmallVector::size(cases),
+                SmallVector::size(false_blocks),
                 c"cases.size() == false_blocks.size()"
             );
             // Sorting the cases because it will help figure out if there is a duplicate
@@ -230,29 +233,33 @@ impl IfElseCascadeToSwitchReducer {
             // Note that this isn't wasted work: there is a good chance that the
             // instruction selector will emit a binary search for this switch, which
             // will require the cases to be sorted.
-            stable_sort::<*mut SwitchOpCase, ReduceInputGraphBranchClosure, 128>(
-                <SmallVector<SwitchOpCase, 16>>::begin_mut(cases),
-                <SmallVector<SwitchOpCase, 16>>::end_mut(cases),
+            stable_sort::<_, _, 128>(
+                SmallVector::begin_mut(cases),
+                SmallVector::end_mut(cases),
                 ReduceInputGraphBranchClosure { _empty: 0 },
             );
             let it = adjacent_find(
-                <SmallVector<SwitchOpCase, 16>>::begin_mut(cases),
-                <SmallVector<SwitchOpCase, 16>>::end_mut(cases),
+                SmallVector::begin_mut(cases),
+                SmallVector::end_mut(cases),
                 |a: SwitchOpCase, b: SwitchOpCase| a.value == b.value,
             );
-            if it != <SmallVector<SwitchOpCase, 16>>::end_mut(cases) {
+            if it != SmallVector::end_mut(cases) {
                 break 'no_change;
             }
             return Self::emit_switch(this, switch_var, cases, false_blocks, current_if_false, next_hint).base;
         }
-        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>::reduce_input_graph_branch(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>, input_index, branch)
+        UniformReducerAdapter::reduce_input_graph_branch(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>,
+            input_index,
+            branch,
+        )
     }
 
     #[inline]
     pub unsafe fn contains_only_pure_ops(block: *const Block, graph: *const Graph) -> bool {
-        let range = iterate_without_last::<OperationIterator<*const Graph>>(&Graph::operations(graph, block));
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let range = iterate_without_last(&Graph::operations(graph, block));
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
             // We are moving the block content to before the switch, effectively
@@ -271,9 +278,9 @@ impl IfElseCascadeToSwitchReducer {
     pub unsafe fn inline_all_operations_without_last(this: *mut Self, input_block: *const Block) {
         let mut all_ops =
             Graph::operation_indices(AssemblerIfElseCascadeToSwitchReducer::input_graph(Self::asm(this)), input_block);
-        let range = iterate_without_last_mut::<OpIndexIterator>(&raw mut all_ops);
-        let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-        let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+        let range = iterate_without_last_mut(&raw mut all_ops);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = begin.deref();
             GraphVisitor::<Self>::inline_op::<()>(
@@ -296,8 +303,8 @@ impl IfElseCascadeToSwitchReducer {
     ) -> V<None_> {
         // We're skipping the last false block, as it becomes the default block.
         let mut i: usize = 0;
-        while i < <SmallVector<*const Block, 16>>::size(false_blocks).wrapping_sub(1) {
-            let block = *<SmallVector<*const Block, 16>>::index_mut(false_blocks, i);
+        while i < SmallVector::size(false_blocks).wrapping_sub(1) {
+            let block = *SmallVector::index_mut(false_blocks, i);
             Self::inline_all_operations_without_last(this, block);
             i += 1;
         }
@@ -309,16 +316,14 @@ impl IfElseCascadeToSwitchReducer {
             GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            V::<Word32>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
+            V::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
                 AssemblerIfElseCascadeToSwitchReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)), switch_var, -1
-            )),
-            Zone::clone_vector::<SwitchOpCase>(
+            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), switch_var, -1)),
+            Zone::clone_vector(
                 Graph::graph_zone(AssemblerIfElseCascadeToSwitchReducer::output_graph(Self::asm(this))),
-                vector_of::<SmallVector<SwitchOpCase, 16>, SwitchOpCase>(cases),
+                vector_of::<_, SwitchOpCase>(cases),
             ),
-            GraphVisitor::<Self>::map_to_new_graph(
+            GraphVisitor::map_to_new_graph(
                 (Self::asm(this) as *const u8).add(size_of::<AssemblerData>()) as *const GraphVisitor<Self>,
                 default_block,
             ),

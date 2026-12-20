@@ -4,6 +4,7 @@
 //
 // From src/base/platform/platform-posix-time.cc, src/base/platform/platform-posix-time.h
 
+use std::ptr;
 use crate::imports::{localtime_r, time};
 use crate::lib::math::isnan_f64;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
@@ -42,7 +43,7 @@ pub struct PosixDefaultTimezoneCacheVtable {
 pub static POSIX_DEFAULT_TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<PosixDefaultTimezoneCacheVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PosixDefaultTimezoneCacheVtable {
             local_timezone: PosixDefaultTimezoneCache::local_timezone,
             daylight_savings_offset: |p0, p1| unsafe {
@@ -77,9 +78,10 @@ impl PosixDefaultTimezoneCache {
     pub unsafe fn local_time_offset(this: *mut Self, time_ms: f64, is_utc: bool) -> f64 {
         // Preserve the old behavior for non-ICU implementation by ignoring both
         // time_ms and is_utc.
-        let tv = time(std::ptr::null_mut::<isize>());
+        let tv = time(ptr::null_mut());
         let mut tm = rt::room!(tm);
         let t = localtime_r(&raw const tv, &raw mut tm);
+        rt::dcheck!(!t.is_null());
         // tm_gmtoff includes any daylight savings offset, so subtract it.
         (*t).tm_gmtoff.wrapping_mul(PosixTimezoneCache::MS_PER_SECOND as isize).wrapping_sub(if (*t).tm_isdst > 0 {
             3600 * PosixTimezoneCache::MS_PER_SECOND

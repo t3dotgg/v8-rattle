@@ -61,6 +61,8 @@ use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector;
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::StorageDataSourceLocation;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::absl::types::span::absl_hash_value;
 #[cfg(not(feature = "libv8.so"))]
@@ -149,17 +151,17 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValueWi
 pub struct Span<T, U = *const T> {
     pub ptr: U,
     pub len: usize,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl Span<SourceLocation, *mut SourceLocation> {
     #[inline]
-    pub unsafe fn new() -> Self { Self::with_array(std::ptr::null_mut::<SourceLocation>(), 0) }
+    pub unsafe fn new() -> Self { Self::with_array(ptr::null_mut(), 0) }
 }
 
 impl<T: Copy> Span<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self::with_array(std::ptr::null::<T>(), 0) }
+    pub unsafe fn new() -> Self { Self::with_array(ptr::null(), 0) }
 
     /// Implicit conversion constructors
     #[inline]
@@ -168,7 +170,7 @@ impl<T: Copy> Span<T> {
     /// Implicit reference constructor for a read-only `Span<const T>` type
     #[inline]
     pub unsafe fn from_vector(v: *const vector<T, allocator<T>>) -> Self {
-        Self::with_array(get_data::<vector<T, allocator<T>>, T>(v), vector::<T, allocator<T>>::size(v))
+        Self::with_array(get_data(v), vector::size(v))
     }
 
     /// Implicit constructor from an initializer list, making it possible to pass a
@@ -241,9 +243,7 @@ impl<T: Copy> Span<T> {
 
 impl<T: Copy, U: Copy> Span<T, U> {
     #[inline]
-    pub unsafe fn with_array(array: U, length: usize) -> Self {
-        Self { ptr: array, len: length, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn with_array(array: U, length: usize) -> Self { Self { ptr: array, len: length, _of: PhantomData } }
 
     // Accessors
 
@@ -304,13 +304,10 @@ rt::forward!(MixingHashState as AbslHashValueWithHashState<Span<i32>, i32, Mixin
 /// or pass the container directly instead of using `&v[0]` or `&v[v.size()]`.
 #[inline]
 pub unsafe fn make_span_ptr(ptr: *const SourceLocation, size: usize) -> Span<SourceLocation> {
-    <Span<SourceLocation>>::with_array(ptr, size)
+    Span::with_array(ptr, size)
 }
 
 #[inline]
 pub unsafe fn make_span(c: *const InlinedVector<SourceLocation, 1, StorageDataSourceLocation>) -> Span<SourceLocation> {
-    make_span_ptr(
-        get_data::<InlinedVector<SourceLocation, 1, StorageDataSourceLocation>, SourceLocation>(c),
-        InlinedVector::<SourceLocation, 1, StorageDataSourceLocation>::size(c),
-    )
+    make_span_ptr(get_data(c), InlinedVector::size(c))
 }

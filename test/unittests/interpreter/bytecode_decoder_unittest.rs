@@ -4,12 +4,12 @@
 //
 // From test/unittests/interpreter/bytecode-decoder-unittest.cc
 
+use std::ptr;
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::memory::{UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest, allocator, make_unique};
 use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::lib::sstream::stringstream;
-use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 use crate::src::base::logging::v8_fatal;
 use crate::src::common::globals::{AllocationType, SYSTEM_POINTER_SIZE};
@@ -50,7 +50,7 @@ impl BytecodeDecoderTestDecodeBytecodeAndOperandsTest {
             {
                 // Generate reference string by prepending formatted bytes.
                 rt::object!(expected_ss = stringstream::construct());
-                rt::object!(default_format = ios::construct_with_sb(std::ptr::null_mut::<streambuf>()));
+                rt::object!(default_format = ios::construct_with_sb(ptr::null_mut()));
                 ios::copyfmt(default_format, rt::virtual_base_const::<stringstream, ios>(expected_ss, -3));
                 // Match format of BytecodeDecoder::Decode() for byte representations.
                 ios::fill_with_ch(rt::virtual_base::<stringstream, ios>(expected_ss, -3), b'0' as i8);
@@ -106,7 +106,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DecodeBytecodeAndOperands".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), 27), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), 27), UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeDecoderTestDecodeBytecodeAndOperandsTest>, UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest>(TestFactoryImpl::<BytecodeDecoderTestDecodeBytecodeAndOperandsTest>::new_bytecode_decoder_test_decode_bytecode_and_operands_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DecodeBytecodeAndOperands".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), 27), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), 27), UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest>(TestFactoryImpl::<BytecodeDecoderTestDecodeBytecodeAndOperandsTest>::new_bytecode_decoder_test_decode_bytecode_and_operands_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -363,7 +363,7 @@ pub static BYTECODE_DECODER_TEST_DECODE_BYTECODE_AND_OPERANDS_TEST_VTABLE: rt::C
     rt::VTable<BytecodeDecoderTestDecodeBytecodeAndOperandsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeDecoderTestDecodeBytecodeAndOperandsTestVtable {
         destroy: BytecodeDecoderTestDecodeBytecodeAndOperandsTest::destroy,
         delete: |p0| unsafe {

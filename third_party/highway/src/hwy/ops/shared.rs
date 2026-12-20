@@ -15,6 +15,8 @@
 //
 // From third_party/highway/src/hwy/ops/shared-inl.h
 
+use std::marker::PhantomData;
+
 /// Highway operations are implemented as overloaded functions selected using a
 /// zero-sized tag type D := Simd<T, N, kPow2>. T denotes the lane type.
 ///
@@ -53,7 +55,7 @@
 #[derive(Clone, Copy)]
 pub struct Simd<Lane, const N: usize> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Lane>,
+    pub _of: PhantomData<Lane>,
 }
 
 /// 20 bits are sufficient for any HWY_MAX_BYTES. This is the 'normal' value of

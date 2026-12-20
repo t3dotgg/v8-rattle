@@ -29,7 +29,7 @@
 
 use crate::imports::{__errno_location, fdopen, fwrite, mmap, munmap, open64_2, setvbuf, strerror, sysconf, unlink};
 use crate::include::v8_internal::MB;
-use crate::lib::memory::{ConstructWithIsolate, Delete, UniquePtrArray_2, allocator};
+use crate::lib::memory::{ConstructWithIsolate, Delete, UniquePtrArray_2};
 use crate::lib::ostream::ostream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -37,12 +37,12 @@ use crate::lib::vector::{VectorI8UniquePtr, VectorI8Vector, vector};
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::base::lazy_instance::LazyRecursiveMutex;
-use crate::src::base::logging::{check_eq, check_ne, check_not_null, cmp_ne_impl_ptr_2, unreachable, v8_fatal};
+use crate::src::base::logging::{check_eq, check_ne_2, check_not_null, cmp_ne_impl_ptr_2, unreachable, v8_fatal};
 use crate::src::base::platform::mutex::RecursiveMutexGuard;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks};
 use crate::src::base::platform::wrappers::fclose;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::ConstVector;
 use crate::src::codegen::source_position::{SourcePosition, SourcePositionInfo};
@@ -50,7 +50,7 @@ use crate::src::codegen::source_position_table::{FunctionEntryFilter, IterationF
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::DeoptimizeKind;
 use crate::src::copies::base::logging::cmp_ne_impl_i32;
-use crate::src::copies::base::macros::round_up_x_i32;
+use crate::src::copies::base::macros::round_up_value_i32;
 use crate::src::diagnostics::eh_frame::{EhFrameConstants, EhFrameWriter};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -74,8 +74,8 @@ use crate::src::objects::string::{SeqOneByteString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::utils::ostreams::OFStream;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
-use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::Platform;
 
@@ -152,7 +152,7 @@ pub struct PerfJitLoggerVtable {
 
 pub static PERF_JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfJitLoggerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PerfJitLoggerVtable {
         destroy: PerfJitLogger::destroy,
         delete: |p0| unsafe {
@@ -371,40 +371,40 @@ pub static PROCESS_ID: rt::Global<i32> = rt::Global::new(0);
 
 pub static REFERENCE_COUNT: rt::Global<usize> = rt::Global::new(0);
 
-pub static MARKER_ADDRESS: rt::Global<*mut rt::c_void> = rt::Global::new(std::ptr::null_mut::<rt::c_void>());
+pub static MARKER_ADDRESS: rt::Global<*mut rt::c_void> = rt::Global::new(ptr::null_mut());
 
 pub static CODE_INDEX: rt::Global<usize> = rt::Global::new(0);
 
-pub static PERF_OUTPUT_HANDLE: rt::Global<*mut IOFILE> = rt::Global::new(std::ptr::null_mut::<IOFILE>());
+pub static PERF_OUTPUT_HANDLE: rt::Global<*mut IOFILE> = rt::Global::new(ptr::null_mut());
 
 impl PerfJitLogger {
     pub unsafe fn open_jit_dump_file(this: *mut Self) {
-        let buffer_size: usize = rt::strlen(V8_FLAGS.perf_prof_path.to_str())
+        let buffer_size: usize = rt::strlen(V8_FLAGS.perf_prof_path.to_value())
             .wrapping_add(rt::len(FILENAME_FORMAT_STRING.p()))
             .wrapping_add(*FILENAME_BUFFER_PADDING.p() as usize);
         let mut perf_dump_name = rt::room!(UniqueArray<i8>);
-        <UniqueArray<i8>>::new_for_overwrite(&raw mut perf_dump_name, buffer_size);
+        UniqueArray::new_for_overwrite(&raw mut perf_dump_name, buffer_size);
         let _perf_dump_name = rt::guard(&raw mut perf_dump_name);
-        let size = sn_print_f(
-            <UniqueArray<i8>>::as_span(&raw const perf_dump_name),
+        let size = snprintf(
+            UniqueArray::as_span(&raw const perf_dump_name),
             FILENAME_FORMAT_STRING.p() as *const i8,
             rt::va!(V8_FLAGS.perf_prof_path.value(), *PROCESS_ID.p()),
         );
-        check_ne!(size, -1, c"size != -1");
-        let fd = open64_2(<UniqueArray<i8>>::begin(&raw const perf_dump_name), 2 | 0o1000 | 0o100 | 0o400000, 0o640);
+        check_ne_2!(size, -1, c"size != -1");
+        let fd = open64_2(<UniqueArray<i8>>::begin_i8(&raw const perf_dump_name), 2 | 0o1000 | 0o100 | 0o400000, 0o640);
         if fd == -1 {
             v8_fatal(
                 c"Failure (%s) to open perf-jit file at '%s'".as_ptr(),
-                rt::va!(strerror(*__errno_location()), <UniqueArray<i8>>::begin(&raw const perf_dump_name)),
+                rt::va!(strerror(*__errno_location()), <UniqueArray<i8>>::begin_i8(&raw const perf_dump_name)),
             );
         }
         // If --perf-prof-delete-file is given, unlink the file right after opening
         // it. This keeps the file handle to the file valid. This only works on Linux,
         // which is the only platform supported for --perf-prof anyway.
-        if V8_FLAGS.perf_prof_delete_file.to_bool() {
+        if V8_FLAGS.perf_prof_delete_file.to_value() {
             check_eq!(
                 0,
-                unlink(<UniqueArray<i8>>::begin(&raw const perf_dump_name)),
+                unlink(<UniqueArray<i8>>::begin_i8(&raw const perf_dump_name)),
                 c"0 == unlink(perf_dump_name.begin())"
             );
         }
@@ -420,12 +420,12 @@ impl PerfJitLogger {
         // Mmap the file so that there is a mmap record in the perf_data file.
         //
         // The map must be PROT_EXEC to ensure it is not ignored by perf record.
-        *MARKER_ADDRESS.p() = mmap(std::ptr::null_mut::<rt::c_void>(), page_size as usize, 1 | 4, 2, fd, 0);
-        let _cmp = cmp_ne_impl_ptr_2::<rt::c_void>(*MARKER_ADDRESS.p(), usize::MAX as *mut rt::c_void);
+        *MARKER_ADDRESS.p() = mmap(ptr::null_mut(), page_size as usize, 1 | 4, 2, fd, 0);
+        let _cmp = cmp_ne_impl_ptr_2(*MARKER_ADDRESS.p(), usize::MAX as *mut rt::c_void);
         rt::check!(_cmp, v8_fatal, c"marker_address_ != ((void *) -1)");
         *PERF_OUTPUT_HANDLE.p() = fdopen(fd, c"w+".as_ptr());
         check_not_null!(*PERF_OUTPUT_HANDLE.p(), c"(perf_output_handle_) != nullptr");
-        setvbuf(*PERF_OUTPUT_HANDLE.p(), std::ptr::null_mut::<i8>(), 0, Self::LOG_BUFFER_SIZE as usize);
+        setvbuf(*PERF_OUTPUT_HANDLE.p(), ptr::null_mut(), 0, Self::LOG_BUFFER_SIZE as usize);
     }
 
     pub unsafe fn close_jit_dump_file(this: *mut Self) {
@@ -433,7 +433,7 @@ impl PerfJitLogger {
             return;
         }
         fclose(*PERF_OUTPUT_HANDLE.p());
-        *PERF_OUTPUT_HANDLE.p() = std::ptr::null_mut::<IOFILE>();
+        *PERF_OUTPUT_HANDLE.p() = ptr::null_mut();
         let page_size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
         let _cmp = cmp_ne_impl_i32(-1, page_size);
         rt::check!(_cmp, v8_fatal, c"-1 != page_size");
@@ -481,7 +481,7 @@ impl PerfJitLogger {
         name: *const i8,
         length: usize,
     ) {
-        if V8_FLAGS.perf_basic_prof_only_functions.to_bool() {
+        if V8_FLAGS.perf_basic_prof_only_functions.to_value() {
             let code_kind = AbstractCode::kind(abstract_code.arrow());
             if !code_kind_is_js_function(code_kind) {
                 return;
@@ -498,17 +498,18 @@ impl PerfJitLogger {
         let code = AbstractCode::get_code(abstract_code.arrow());
         // Debug info has to be emitted first.
         let mut sfi = DirectHandle::<SharedFunctionInfo>::new();
-        if V8_FLAGS.perf_prof.to_bool() && maybe_sfi.to_handle(&raw mut sfi) {
+        if V8_FLAGS.perf_prof.to_value() && maybe_sfi.to_handle(&raw mut sfi) {
             // TODO(herhut): This currently breaks for js2wasm/wasm2js functions.
             let kind = Code::kind(code.arrow());
             if !matches!(kind, CodeKind::JS_TO_WASM_FUNCTION | CodeKind::WASM_TO_JS_FUNCTION) {
+                // DCHECK_IMPLIES(is_script(sfi->script()), Cast<Script>(sfi->script())->has_line_ends());
                 Self::log_write_debug_info_code(this, code, sfi);
             }
         }
         let code_name = name;
         let code_pointer = Code::instruction_start(code.arrow()) as *mut u8;
         // Unwinding info comes right after debug info.
-        if V8_FLAGS.perf_prof_unwinding_info.to_bool() {
+        if V8_FLAGS.perf_prof_unwinding_info.to_value() {
             Self::log_write_unwinding_info(this, code);
         }
         Self::write_jit_code_load_entry(
@@ -525,7 +526,7 @@ impl PerfJitLogger {
         if (*PERF_OUTPUT_HANDLE.p()).is_null() {
             return;
         }
-        if V8_FLAGS.perf_prof_annotate_wasm.to_bool() {
+        if V8_FLAGS.perf_prof_annotate_wasm.to_value() {
             Self::log_write_debug_info(this, code);
         }
         Self::write_jit_code_load_entry(
@@ -575,19 +576,19 @@ pub unsafe fn get_script_name(
 ) -> ConstVector<i8> {
     if is_script(maybe_script) {
         let name_or_url =
-            Script::get_name_or_source_url(cast::<TaggedObject, Tagged<Script>, Script, Object>(maybe_script).arrow());
+            Script::get_name_or_source_url(cast::<Script, Object, _, Tagged<Script>>(maybe_script).arrow());
         if is_seq_one_byte_string(name_or_url) {
-            let str_ = cast::<TaggedObject, Tagged<SeqOneByteString>, SeqOneByteString, Object>(name_or_url);
+            let str_ = cast::<SeqOneByteString, Object, _, Tagged<SeqOneByteString>>(name_or_url);
             return ConstVector::with_data(
                 SeqOneByteString::get_chars(str_.arrow(), *no_gc) as *const i8,
                 String::length(str_.arrow() as *const String) as usize,
             );
         } else if is_string(name_or_url) {
             let mut length: usize = 0;
-            UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+            UniquePtrArray_2::assign_move(
                 storage,
                 &mut rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(name_or_url).arrow(),
+                    cast::<String, Object, _, Tagged<String>>(name_or_url).arrow(),
                     &raw mut length,
                 ))
                 .0,
@@ -657,7 +658,7 @@ impl PerfJitLogger {
                     rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name_storage = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
                     let name = get_script_name(current_script, &raw mut name_storage, &raw const no_gc);
                     if name_storage.to_bool() {
-                        VectorI8UniquePtr::push_back(&raw mut name_storages, &raw mut name_storage);
+                        VectorI8UniquePtr::push_back_move(&raw mut name_storages, &raw mut name_storage);
                     }
                     VectorI8Vector::push_back_copy(&raw mut script_names, name);
                     // Add the size of the name after each entry.
@@ -665,6 +666,7 @@ impl PerfJitLogger {
                     size = size.wrapping_add(last_script_name_size as u32);
                     last_script = current_script;
                 } else {
+                    rt::dcheck!(0 < last_script_name_size);
                     size = size.wrapping_add(last_script_name_size as u32);
                 }
                 entry_count = entry_count.wrapping_add(1);
@@ -735,7 +737,7 @@ impl PerfJitLogger {
             return;
         }
         let source_map = NativeModule::get_wasm_source_map(WasmCode::native_module(code));
-        let code_ref = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
+        let code_ref = (*vector::index(
             &raw const (*NativeModule::module(WasmCode::native_module(code))).functions,
             WasmCode::index(code) as usize,
         ))
@@ -822,7 +824,7 @@ impl PerfJitLogger {
                     entry.column = 1;
                     Self::log_write_bytes(this, &raw mut entry as *const i8, size_of::<PerfJitDebugEntry>());
                     rt::object!(string, name_string = WasmModuleSourceMap::get_filename(source_map, offset as usize));
-                    Self::log_write_bytes(this, string::c_str(name_string), string::size(name_string));
+                    Self::log_write_bytes(this, string::c_str_i8(name_string), string::size(name_string));
                     Self::log_write_bytes(this, STRING_TERMINATOR.p() as *const i8, rt::len(STRING_TERMINATOR.p()));
                 }
                 SourcePositionTableIterator::advance(iterator);
@@ -846,7 +848,7 @@ impl PerfJitLogger {
         }
         let content_size =
             size_of::<PerfJitCodeUnwindingInfo>().wrapping_add(unwinding_info_header.unwinding_size) as i32;
-        let padding_size = round_up_x_i32(content_size, 8).wrapping_sub(content_size);
+        let padding_size = round_up_value_i32(content_size, 8).wrapping_sub(content_size);
         unwinding_info_header.base.size = content_size.wrapping_add(padding_size) as u32;
         Self::log_write_bytes(this, &raw mut unwinding_info_header as *const i8, size_of::<PerfJitCodeUnwindingInfo>());
         if Code::has_unwinding_info(code.arrow()) {
@@ -860,15 +862,18 @@ impl PerfJitLogger {
             EhFrameWriter::write_empty_eh_frame(perf_output_stream as *mut ostream);
         }
         let mut padding_bytes: [i8; 9] = [0; 9];
+        rt::dcheck!(padding_size < rt::len(&raw const padding_bytes) as i32);
         Self::log_write_bytes(this, &raw mut padding_bytes as *const i8, padding_size as usize);
     }
 
     pub unsafe fn log_write_bytes(this: *mut Self, bytes: *const i8, size: usize) {
         fwrite(bytes as *const rt::c_void, 1, size, *PERF_OUTPUT_HANDLE.p());
+        // DCHECK_EQ(size, rv);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn log_write_header(this: *mut Self) {
+        rt::dcheck!(!(*PERF_OUTPUT_HANDLE.p()).is_null());
         let mut header = rt::room!(PerfJitHeader);
         header.magic = PerfJitHeader::MAGIC;
         header.version = PerfJitHeader::VERSION;

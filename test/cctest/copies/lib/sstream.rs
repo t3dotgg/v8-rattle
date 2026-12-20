@@ -32,6 +32,6 @@ impl istringstream {
         istream::construct_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        stringbuf::construct_with_s(&raw mut (*this).__sb, __s, __wch | ios_base::IN);
+        stringbuf::construct_with_value(&raw mut (*this).__sb, __s, __wch | ios_base::IN);
     }
 }

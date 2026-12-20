@@ -27,25 +27,19 @@ impl TupleImplMessage {
         __args_2: *mut Global<Message>,
         __args_3: *mut Global<Value>,
     ) {
-        __tuple_leaf::<0, Global<Promise>>::construct_with_t(this as *mut __tuple_leaf<0, Global<Promise>>, __args);
-        __tuple_leaf::<1, Global<Message>>::construct_with_t(&raw mut (*this).base___tuple_leaf_, __args_2);
-        __tuple_leaf::<2, Global<Value>>::construct_with_t(&raw mut (*this).base___tuple_leaf__, __args_3);
+        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, Global<Promise>>, __args);
+        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_, __args_2);
+        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
     }
 
     #[inline]
     pub unsafe fn construct_move_promise(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::<0, Global<Promise>>::construct_move(
+        __tuple_leaf::construct_move(
             this as *mut __tuple_leaf<0, Global<Promise>>,
             other as *mut __tuple_leaf<0, Global<Promise>>,
         );
-        __tuple_leaf::<1, Global<Message>>::construct_move(
-            &raw mut (*this).base___tuple_leaf_,
-            &raw mut (*other).base___tuple_leaf_,
-        );
-        __tuple_leaf::<2, Global<Value>>::construct_move(
-            &raw mut (*this).base___tuple_leaf__,
-            &raw mut (*other).base___tuple_leaf__,
-        );
+        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf_, &raw mut (*other).base___tuple_leaf_);
+        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf__, &raw mut (*other).base___tuple_leaf__);
     }
 }
 
@@ -56,24 +50,15 @@ pub unsafe fn __memberwise_forward_assign(
     p3: TypeListPromise,
     p4: __integer_sequence_3,
 ) {
-    Global::<Promise>::assign(
-        get_mut_0::<Global<Promise>, Global<Message>, Global<Value>>(__dest),
-        get_mut_0::<Global<Promise>, Global<Message>, Global<Value>>(__source),
-    );
+    Global::assign(get_mut_0(__dest), get_mut_0(__source));
     __swallow(
         &mut 0,
         &mut {
-            Global::<Message>::assign(
-                get_mut_1::<Global<Promise>, Global<Message>, Global<Value>>(__dest),
-                get_mut_1::<Global<Promise>, Global<Message>, Global<Value>>(__source),
-            );
+            Global::assign(get_mut_1(__dest), get_mut_1(__source));
             0
         },
         &mut {
-            Global::<Value>::assign(
-                get_mut_2_2::<Global<Promise>, Global<Message>, Global<Value>>(__dest),
-                get_mut_2_2::<Global<Promise>, Global<Message>, Global<Value>>(__source),
-            );
+            Global::assign(get_mut_2_2(__dest), get_mut_2_2(__source));
             0
         },
     );
@@ -81,7 +66,7 @@ pub unsafe fn __memberwise_forward_assign(
 
 impl TuplePromise {
     #[inline]
-    pub unsafe fn construct_with_3_u_promise(
+    pub unsafe fn construct_with_3_values_promise(
         this: *mut Self,
         __u: *mut Global<Promise>,
         __u_2: *mut Global<Message>,

@@ -29,9 +29,11 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::memory::{Delete, allocator};
 use crate::lib::ostream::{ostream, print_str};
-use crate::lib::string::{add_copy, add_str_string, eq_str, strchr_str, string};
+use crate::lib::string::{add_string, add_string_string_copy, eq_str, strchr_str, string};
 use crate::lib::vector::vector;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::turboshaft::types::{Float32Type, Float64Type, Word32Type, Word64Type};
@@ -69,7 +71,7 @@ use crate::test_::unittests::heap::base::worklist_unittest::{
     WorkListTestSegmentPushPopTest, WorkListTestSegmentPushTest, WorkListTestSegmentUpdateFalseTest,
     WorkListTestSegmentUpdateTest, WorkListTestSingleSegmentStealTest,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::Test;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{AlmostEquals, Test};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::streamable_to_string;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
     GTestLog, GTestLogSeverity, is_space, strip_trailing_spaces,
@@ -197,7 +199,7 @@ pub enum EditType {
 pub struct FloatingPoint<RawType, T = u32> {
     /// The bits that represent the number.
     pub bits: T,
-    pub _of: std::marker::PhantomData<RawType>,
+    pub _of: PhantomData<RawType>,
 }
 
 pub type Double = FloatingPoint<f64, usize>;
@@ -370,8 +372,11 @@ impl<RawType: Copy, T: Copy> FloatingPoint<RawType, T> {
     /// to be also a NAN.  Therefore, don't expect this constructor to
     /// preserve the bits in x when x is a NAN.
     #[inline]
-    pub unsafe fn new(x: RawType) -> Self { Self { bits: rt::bit_cast(x), _of: std::marker::PhantomData } }
+    pub unsafe fn new(x: RawType) -> Self { Self { bits: rt::bit_cast(x), _of: PhantomData } }
 }
+
+rt::forward!(Double as AlmostEquals: almost_equals(this: Self, rhs: *const Self) -> bool = Self::almost_equals);
+rt::forward!(Float as AlmostEquals: almost_equals(this: Self, rhs: *const Self) -> bool = Self::almost_equals);
 
 pub static TYPE_ID_HELPER_DUMMY_INCREMENTAL_MARKING_SCHEDULE_TEST: rt::Global<bool> = rt::Global::new(false);
 
@@ -439,7 +444,7 @@ pub struct TestFactoryBaseVtable {
 
 pub static TEST_FACTORY_BASE_VTABLE: rt::Const<(rt::VTable<TestFactoryBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryBaseVtable {
         destroy: TestFactoryBase::destroy,
         delete: |p0| unsafe {
@@ -456,7 +461,7 @@ pub static TEST_FACTORY_BASE_VTABLE: rt::Const<(rt::VTable<TestFactoryBaseVtable
 #[derive(Clone, Copy)]
 pub struct TestFactoryImpl<TestClass> {
     pub base: TestFactoryBase,
-    pub _of: std::marker::PhantomData<TestClass>,
+    pub _of: PhantomData<TestClass>,
 }
 
 impl<TestClass: Copy> TestFactoryImpl<TestClass> {
@@ -469,7 +474,7 @@ impl<TestClass: Copy> TestFactoryImpl<TestClass> {
 impl TestFactoryImpl<ActiveSystemPagesTestAddFullBitsetTest> {
     #[inline]
     pub unsafe fn new_active_system_pages_test_add_full_bitset_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_ADD_FULL_BITSET_TEST_VTABLE);
         this
     }
@@ -491,7 +496,7 @@ impl TestFactoryImpl<ActiveSystemPagesTestAddFullBitsetTest> {
 impl TestFactoryImpl<ActiveSystemPagesTestAddUnalignedRangeTest> {
     #[inline]
     pub unsafe fn new_active_system_pages_test_add_unaligned_range_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_ADD_UNALIGNED_RANGE_TEST_VTABLE);
         this
     }
@@ -513,7 +518,7 @@ impl TestFactoryImpl<ActiveSystemPagesTestAddUnalignedRangeTest> {
 impl TestFactoryImpl<ActiveSystemPagesTestAddTest> {
     #[inline]
     pub unsafe fn new_active_system_pages_test_add_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_ADD_TEST_VTABLE);
         this
     }
@@ -534,7 +539,7 @@ impl TestFactoryImpl<ActiveSystemPagesTestAddTest> {
 impl TestFactoryImpl<ActiveSystemPagesTestClearTest> {
     #[inline]
     pub unsafe fn new_active_system_pages_test_clear_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_CLEAR_TEST_VTABLE);
         this
     }
@@ -555,7 +560,7 @@ impl TestFactoryImpl<ActiveSystemPagesTestClearTest> {
 impl TestFactoryImpl<ActiveSystemPagesTestReduceFullBitsetTest> {
     #[inline]
     pub unsafe fn new_active_system_pages_test_reduce_full_bitset_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_REDUCE_FULL_BITSET_TEST_VTABLE);
         this
     }
@@ -577,7 +582,7 @@ impl TestFactoryImpl<ActiveSystemPagesTestReduceFullBitsetTest> {
 impl TestFactoryImpl<ActiveSystemPagesTestReduceTest> {
     #[inline]
     pub unsafe fn new_active_system_pages_test_reduce_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_REDUCE_TEST_VTABLE);
         this
     }
@@ -598,7 +603,7 @@ impl TestFactoryImpl<ActiveSystemPagesTestReduceTest> {
 impl TestFactoryImpl<BasicSlotSetInsertAndLookup1Test> {
     #[inline]
     pub unsafe fn new_basic_slot_set_insert_and_lookup1_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BASIC_SLOT_SET_INSERT_AND_LOOKUP1_TEST_VTABLE);
         this
     }
@@ -620,7 +625,7 @@ impl TestFactoryImpl<BasicSlotSetInsertAndLookup1Test> {
 impl TestFactoryImpl<BasicSlotSetInsertAndLookup2Test> {
     #[inline]
     pub unsafe fn new_basic_slot_set_insert_and_lookup2_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BASIC_SLOT_SET_INSERT_AND_LOOKUP2_TEST_VTABLE);
         this
     }
@@ -642,7 +647,7 @@ impl TestFactoryImpl<BasicSlotSetInsertAndLookup2Test> {
 impl TestFactoryImpl<BasicSlotSetIterateFromHalfwayTest> {
     #[inline]
     pub unsafe fn new_basic_slot_set_iterate_from_halfway_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BASIC_SLOT_SET_ITERATE_FROM_HALFWAY_TEST_VTABLE);
         this
     }
@@ -664,7 +669,7 @@ impl TestFactoryImpl<BasicSlotSetIterateFromHalfwayTest> {
 impl TestFactoryImpl<BasicSlotSetIterateTest> {
     #[inline]
     pub unsafe fn new_basic_slot_set_iterate_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BASIC_SLOT_SET_ITERATE_TEST_VTABLE);
         this
     }
@@ -685,7 +690,7 @@ impl TestFactoryImpl<BasicSlotSetIterateTest> {
 impl TestFactoryImpl<BasicSlotSetRemoveRangeTest> {
     #[inline]
     pub unsafe fn new_basic_slot_set_remove_range_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BASIC_SLOT_SET_REMOVE_RANGE_TEST_VTABLE);
         this
     }
@@ -706,7 +711,7 @@ impl TestFactoryImpl<BasicSlotSetRemoveRangeTest> {
 impl TestFactoryImpl<BasicSlotSetRemoveTest> {
     #[inline]
     pub unsafe fn new_basic_slot_set_remove_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BASIC_SLOT_SET_REMOVE_TEST_VTABLE);
         this
     }
@@ -727,7 +732,7 @@ impl TestFactoryImpl<BasicSlotSetRemoveTest> {
 impl TestFactoryImpl<BytesAndDurationTestClearTest> {
     #[inline]
     pub unsafe fn new_bytes_and_duration_test_clear_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_CLEAR_TEST_VTABLE);
         this
     }
@@ -748,7 +753,7 @@ impl TestFactoryImpl<BytesAndDurationTestClearTest> {
 impl TestFactoryImpl<BytesAndDurationTestEmptyTest> {
     #[inline]
     pub unsafe fn new_bytes_and_duration_test_empty_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_EMPTY_TEST_VTABLE);
         this
     }
@@ -769,7 +774,7 @@ impl TestFactoryImpl<BytesAndDurationTestEmptyTest> {
 impl TestFactoryImpl<BytesAndDurationTestInitialAsAverageTest> {
     #[inline]
     pub unsafe fn new_bytes_and_duration_test_initial_as_average_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_INITIAL_AS_AVERAGE_TEST_VTABLE);
         this
     }
@@ -791,7 +796,7 @@ impl TestFactoryImpl<BytesAndDurationTestInitialAsAverageTest> {
 impl TestFactoryImpl<BytesAndDurationTestMakeBytesAndDurationTest> {
     #[inline]
     pub unsafe fn new_bytes_and_duration_test_make_bytes_and_duration_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_MAKE_BYTES_AND_DURATION_TEST_VTABLE);
         this
     }
@@ -813,7 +818,7 @@ impl TestFactoryImpl<BytesAndDurationTestMakeBytesAndDurationTest> {
 impl TestFactoryImpl<BytesAndDurationTestMaxSpeedTest> {
     #[inline]
     pub unsafe fn new_bytes_and_duration_test_max_speed_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_MAX_SPEED_TEST_VTABLE);
         this
     }
@@ -835,7 +840,7 @@ impl TestFactoryImpl<BytesAndDurationTestMaxSpeedTest> {
 impl TestFactoryImpl<BytesAndDurationTestMinSpeedTest> {
     #[inline]
     pub unsafe fn new_bytes_and_duration_test_min_speed_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_MIN_SPEED_TEST_VTABLE);
         this
     }
@@ -857,7 +862,7 @@ impl TestFactoryImpl<BytesAndDurationTestMinSpeedTest> {
 impl TestFactoryImpl<BytesAndDurationTestRingBufferAverageTest> {
     #[inline]
     pub unsafe fn new_bytes_and_duration_test_ring_buffer_average_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_RING_BUFFER_AVERAGE_TEST_VTABLE);
         this
     }
@@ -879,7 +884,7 @@ impl TestFactoryImpl<BytesAndDurationTestRingBufferAverageTest> {
 impl TestFactoryImpl<BytesAndDurationTestSelectedDurationTest> {
     #[inline]
     pub unsafe fn new_bytes_and_duration_test_selected_duration_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_SELECTED_DURATION_TEST_VTABLE);
         this
     }
@@ -902,7 +907,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimum
     #[inline]
     pub unsafe fn new_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test()
     -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_DURATION_ZERO_STEP_TEST_VTABLE);
         this
     }
@@ -929,7 +934,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimum
 impl TestFactoryImpl<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest> {
     #[inline]
     pub unsafe fn new_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(
             TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_DURATION_TEST_VTABLE
         );
@@ -957,7 +962,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimum
 impl TestFactoryImpl<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest> {
     #[inline]
     pub unsafe fn new_incremental_marking_schedule_test_behind_schedule_returns_delta_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr =
             rt::table!(TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_BEHIND_SCHEDULE_RETURNS_DELTA_TEST_VTABLE);
         this
@@ -982,7 +987,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTes
 impl TestFactoryImpl<IncrementalMarkingScheduleTestEmptyStepDurationTest> {
     #[inline]
     pub unsafe fn new_incremental_marking_schedule_test_empty_step_duration_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr =
             rt::table!(TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_EMPTY_STEP_DURATION_TEST_VTABLE);
         this
@@ -1005,7 +1010,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestEmptyStepDurationTest> {
 impl TestFactoryImpl<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest> {
     #[inline]
     pub unsafe fn new_incremental_marking_schedule_test_first_step_returns_default_duration_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(
             TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_FIRST_STEP_RETURNS_DEFAULT_DURATION_TEST_VTABLE
         );
@@ -1031,7 +1036,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurati
 impl TestFactoryImpl<IncrementalMarkingScheduleTestGetCurrentStepInfoTest> {
     #[inline]
     pub unsafe fn new_incremental_marking_schedule_test_get_current_step_info_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr =
             rt::table!(TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_GET_CURRENT_STEP_INFO_TEST_VTABLE);
         this
@@ -1056,7 +1061,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestGetCurrentStepInfoTest> {
 impl TestFactoryImpl<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest> {
     #[inline]
     pub unsafe fn new_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(
             TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_NO_TIME_PASSED_RETURNS_MINIMUM_DURATION_TEST_VTABLE
         );
@@ -1084,7 +1089,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDur
 impl TestFactoryImpl<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest> {
     #[inline]
     pub unsafe fn new_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(
             TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_ORACLE_DOESNT_EXCCED_MAXIMUM_STEP_DURATION_TEST_VTABLE
         );
@@ -1112,7 +1117,7 @@ impl TestFactoryImpl<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStep
 impl TestFactoryImpl<SmoothedBytesAndDurationUpdateTest> {
     #[inline]
     pub unsafe fn new_smoothed_bytes_and_duration_update_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_SMOOTHED_BYTES_AND_DURATION_UPDATE_TEST_VTABLE);
         this
     }
@@ -1134,7 +1139,7 @@ impl TestFactoryImpl<SmoothedBytesAndDurationUpdateTest> {
 impl TestFactoryImpl<SmoothedBytesAndDurationZeroDeltaTest> {
     #[inline]
     pub unsafe fn new_smoothed_bytes_and_duration_zero_delta_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_SMOOTHED_BYTES_AND_DURATION_ZERO_DELTA_TEST_VTABLE);
         this
     }
@@ -1156,7 +1161,7 @@ impl TestFactoryImpl<SmoothedBytesAndDurationZeroDeltaTest> {
 impl TestFactoryImpl<WorkListTestClearTest> {
     #[inline]
     pub unsafe fn new_work_list_test_clear_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_CLEAR_TEST_VTABLE);
         this
     }
@@ -1177,7 +1182,7 @@ impl TestFactoryImpl<WorkListTestClearTest> {
 impl TestFactoryImpl<WorkListTestCreateEmptyTest> {
     #[inline]
     pub unsafe fn new_work_list_test_create_empty_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_CREATE_EMPTY_TEST_VTABLE);
         this
     }
@@ -1198,7 +1203,7 @@ impl TestFactoryImpl<WorkListTestCreateEmptyTest> {
 impl TestFactoryImpl<WorkListTestFlushToGlobalPopSegmentTest> {
     #[inline]
     pub unsafe fn new_work_list_test_flush_to_global_pop_segment_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_FLUSH_TO_GLOBAL_POP_SEGMENT_TEST_VTABLE);
         this
     }
@@ -1220,7 +1225,7 @@ impl TestFactoryImpl<WorkListTestFlushToGlobalPopSegmentTest> {
 impl TestFactoryImpl<WorkListTestFlushToGlobalPushSegmentTest> {
     #[inline]
     pub unsafe fn new_work_list_test_flush_to_global_push_segment_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_FLUSH_TO_GLOBAL_PUSH_SEGMENT_TEST_VTABLE);
         this
     }
@@ -1242,7 +1247,7 @@ impl TestFactoryImpl<WorkListTestFlushToGlobalPushSegmentTest> {
 impl TestFactoryImpl<WorkListTestGlobalUpdateNullTest> {
     #[inline]
     pub unsafe fn new_work_list_test_global_update_null_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_GLOBAL_UPDATE_NULL_TEST_VTABLE);
         this
     }
@@ -1264,7 +1269,7 @@ impl TestFactoryImpl<WorkListTestGlobalUpdateNullTest> {
 impl TestFactoryImpl<WorkListTestGlobalUpdateTest> {
     #[inline]
     pub unsafe fn new_work_list_test_global_update_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_GLOBAL_UPDATE_TEST_VTABLE);
         this
     }
@@ -1285,7 +1290,7 @@ impl TestFactoryImpl<WorkListTestGlobalUpdateTest> {
 impl TestFactoryImpl<WorkListTestLocalClearTest> {
     #[inline]
     pub unsafe fn new_work_list_test_local_clear_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_LOCAL_CLEAR_TEST_VTABLE);
         this
     }
@@ -1306,7 +1311,7 @@ impl TestFactoryImpl<WorkListTestLocalClearTest> {
 impl TestFactoryImpl<WorkListTestLocalPushPopTest> {
     #[inline]
     pub unsafe fn new_work_list_test_local_push_pop_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_LOCAL_PUSH_POP_TEST_VTABLE);
         this
     }
@@ -1327,7 +1332,7 @@ impl TestFactoryImpl<WorkListTestLocalPushPopTest> {
 impl TestFactoryImpl<WorkListTestLocalPushStaysPrivateTest> {
     #[inline]
     pub unsafe fn new_work_list_test_local_push_stays_private_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_LOCAL_PUSH_STAYS_PRIVATE_TEST_VTABLE);
         this
     }
@@ -1349,7 +1354,7 @@ impl TestFactoryImpl<WorkListTestLocalPushStaysPrivateTest> {
 impl TestFactoryImpl<WorkListTestMergeGlobalPoolTest> {
     #[inline]
     pub unsafe fn new_work_list_test_merge_global_pool_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_MERGE_GLOBAL_POOL_TEST_VTABLE);
         this
     }
@@ -1370,7 +1375,7 @@ impl TestFactoryImpl<WorkListTestMergeGlobalPoolTest> {
 impl TestFactoryImpl<WorkListTestMultipleSegmentsStolenTest> {
     #[inline]
     pub unsafe fn new_work_list_test_multiple_segments_stolen_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_MULTIPLE_SEGMENTS_STOLEN_TEST_VTABLE);
         this
     }
@@ -1392,7 +1397,7 @@ impl TestFactoryImpl<WorkListTestMultipleSegmentsStolenTest> {
 impl TestFactoryImpl<WorkListTestSegmentClearTest> {
     #[inline]
     pub unsafe fn new_work_list_test_segment_clear_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_CLEAR_TEST_VTABLE);
         this
     }
@@ -1413,7 +1418,7 @@ impl TestFactoryImpl<WorkListTestSegmentClearTest> {
 impl TestFactoryImpl<WorkListTestSegmentCreateTest> {
     #[inline]
     pub unsafe fn new_work_list_test_segment_create_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_CREATE_TEST_VTABLE);
         this
     }
@@ -1434,7 +1439,7 @@ impl TestFactoryImpl<WorkListTestSegmentCreateTest> {
 impl TestFactoryImpl<WorkListTestSegmentIsEmptyTest> {
     #[inline]
     pub unsafe fn new_work_list_test_segment_is_empty_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_IS_EMPTY_TEST_VTABLE);
         this
     }
@@ -1455,7 +1460,7 @@ impl TestFactoryImpl<WorkListTestSegmentIsEmptyTest> {
 impl TestFactoryImpl<WorkListTestSegmentIsFullTest> {
     #[inline]
     pub unsafe fn new_work_list_test_segment_is_full_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_IS_FULL_TEST_VTABLE);
         this
     }
@@ -1476,7 +1481,7 @@ impl TestFactoryImpl<WorkListTestSegmentIsFullTest> {
 impl TestFactoryImpl<WorkListTestSegmentPushPopTest> {
     #[inline]
     pub unsafe fn new_work_list_test_segment_push_pop_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_PUSH_POP_TEST_VTABLE);
         this
     }
@@ -1497,7 +1502,7 @@ impl TestFactoryImpl<WorkListTestSegmentPushPopTest> {
 impl TestFactoryImpl<WorkListTestSegmentPushTest> {
     #[inline]
     pub unsafe fn new_work_list_test_segment_push_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_PUSH_TEST_VTABLE);
         this
     }
@@ -1518,7 +1523,7 @@ impl TestFactoryImpl<WorkListTestSegmentPushTest> {
 impl TestFactoryImpl<WorkListTestSegmentUpdateFalseTest> {
     #[inline]
     pub unsafe fn new_work_list_test_segment_update_false_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_UPDATE_FALSE_TEST_VTABLE);
         this
     }
@@ -1540,7 +1545,7 @@ impl TestFactoryImpl<WorkListTestSegmentUpdateFalseTest> {
 impl TestFactoryImpl<WorkListTestSegmentUpdateTest> {
     #[inline]
     pub unsafe fn new_work_list_test_segment_update_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_UPDATE_TEST_VTABLE);
         this
     }
@@ -1561,7 +1566,7 @@ impl TestFactoryImpl<WorkListTestSegmentUpdateTest> {
 impl TestFactoryImpl<WorkListTestSingleSegmentStealTest> {
     #[inline]
     pub unsafe fn new_work_list_test_single_segment_steal_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WORK_LIST_TEST_SINGLE_SEGMENT_STEAL_TEST_VTABLE);
         this
     }
@@ -1598,325 +1603,325 @@ impl<TestClass: Copy> Delete<(), (), ()> for TestFactoryImpl<TestClass> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Large>>::new_large_minor_gc_test_for_type_generational_barrier_deferred_tracing_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_generational_barrier_deferred_tracing_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Small>>::new_small_minor_gc_test_for_type_generational_barrier_deferred_tracing_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_generational_barrier_deferred_tracing_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest<Large>>::new_large_minor_gc_test_for_type_inter_generational_pointer_for_different_page_types_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_inter_generational_pointer_for_different_page_types_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest<Small>>::new_small_minor_gc_test_for_type_inter_generational_pointer_for_different_page_types_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_inter_generational_pointer_for_different_page_types_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest<Large>>::new_large_minor_gc_test_for_type_inter_generational_pointer_for_same_page_types_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_inter_generational_pointer_for_same_page_types_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest<Small>>::new_small_minor_gc_test_for_type_inter_generational_pointer_for_same_page_types_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_inter_generational_pointer_for_same_page_types_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeMinorCollectionTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeMinorCollectionTest<Large>>::new_large_minor_gc_test_for_type_minor_collection_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeMinorCollectionTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_minor_collection_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeMinorCollectionTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeMinorCollectionTest<Small>>::new_small_minor_gc_test_for_type_minor_collection_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeMinorCollectionTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_minor_collection_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeOldObjectIsNotVisitedTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeOldObjectIsNotVisitedTest<Large>>::new_large_minor_gc_test_for_type_old_object_is_not_visited_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeOldObjectIsNotVisitedTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_old_object_is_not_visited_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeOldObjectIsNotVisitedTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeOldObjectIsNotVisitedTest<Small>>::new_small_minor_gc_test_for_type_old_object_is_not_visited_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeOldObjectIsNotVisitedTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_old_object_is_not_visited_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest<Large>>::new_large_minor_gc_test_for_type_omit_generational_barrier_for_on_stack_object_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_omit_generational_barrier_for_on_stack_object_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest<Small>>::new_small_minor_gc_test_for_type_omit_generational_barrier_for_on_stack_object_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_omit_generational_barrier_for_on_stack_object_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<Large>>::new_large_minor_gc_test_for_type_omit_generational_barrier_for_sentinels_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_omit_generational_barrier_for_sentinels_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<Small>>::new_small_minor_gc_test_for_type_omit_generational_barrier_for_sentinels_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_omit_generational_barrier_for_sentinels_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest<Large>>::new_large_minor_gc_test_for_type_remembered_set_invalidation_on_promptly_free_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_remembered_set_invalidation_on_promptly_free_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest<Small>>::new_small_minor_gc_test_for_type_remembered_set_invalidation_on_promptly_free_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_remembered_set_invalidation_on_promptly_free_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeStickyBitsTest<Large>> as New_13: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeStickyBitsTest<Large>>::new_large_minor_gc_test_for_type_sticky_bits_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeStickyBitsTest<Large>> as New_13: new() -> Self = Self::new_large_minor_gc_test_for_type_sticky_bits_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<MinorGCTestForTypeStickyBitsTest<Small>> as New_16: new() -> Self = TestFactoryImpl::<MinorGCTestForTypeStickyBitsTest<Small>>::new_small_minor_gc_test_for_type_sticky_bits_test);
+rt::forward!(TestFactoryImpl<MinorGCTestForTypeStickyBitsTest<Small>> as New_16: new() -> Self = Self::new_small_minor_gc_test_for_type_sticky_bits_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<f64>> as New_6: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<f64>>::new_f64_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<f64>> as New_6: new() -> Self = Self::new_f64_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<f32>> as New_8: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<f32>>::new_f32_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<f32>> as New_8: new() -> Self = Self::new_f32_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<i32>> as New_4: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<i32>>::new_i32_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<i32>> as New_4: new() -> Self = Self::new_i32_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<i64>> as New_17: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<i64>>::new_i64_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<i64>> as New_17: new() -> Self = Self::new_i64_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<isize>> as New_2: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<isize>>::new_isize_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<isize>> as New_2: new() -> Self = Self::new_isize_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<i16>> as New_7: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<i16>>::new_i16_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<i16>> as New_7: new() -> Self = Self::new_i16_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<i8>> as New_11: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<i8>>::new_i8_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<i8>> as New_11: new() -> Self = Self::new_i8_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<u8>> as New_9: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<u8>>::new_u8_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<u8>> as New_9: new() -> Self = Self::new_u8_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<u32>> as New_3: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<u32>>::new_u32_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<u32>> as New_3: new() -> Self = Self::new_u32_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<u64>> as New_14: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<u64>>::new_u64_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<u64>> as New_14: new() -> Self = Self::new_u64_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<usize>> as New: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<usize>>::new_usize_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<usize>> as New: new() -> Self = Self::new_usize_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<u16>> as New_5: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToImpliesSameBitHashTest<u16>>::new_u16_hashing_test_bit_equal_to_implies_same_bit_hash_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToImpliesSameBitHashTest<u16>> as New_5: new() -> Self = Self::new_u16_hashing_test_bit_equal_to_implies_same_bit_hash_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<f64>> as New_6: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<f64>>::new_f64_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<f64>> as New_6: new() -> Self = Self::new_f64_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<f32>> as New_8: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<f32>>::new_f32_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<f32>> as New_8: new() -> Self = Self::new_f32_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<i32>> as New_4: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<i32>>::new_i32_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<i32>> as New_4: new() -> Self = Self::new_i32_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<i64>> as New_17: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<i64>>::new_i64_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<i64>> as New_17: new() -> Self = Self::new_i64_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<isize>> as New_2: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<isize>>::new_isize_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<isize>> as New_2: new() -> Self = Self::new_isize_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<i16>> as New_7: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<i16>>::new_i16_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<i16>> as New_7: new() -> Self = Self::new_i16_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<i8>> as New_11: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<i8>>::new_i8_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<i8>> as New_11: new() -> Self = Self::new_i8_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<u8>> as New_9: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<u8>>::new_u8_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<u8>> as New_9: new() -> Self = Self::new_u8_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<u32>> as New_3: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<u32>>::new_u32_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<u32>> as New_3: new() -> Self = Self::new_u32_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<u64>> as New_14: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<u64>>::new_u64_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<u64>> as New_14: new() -> Self = Self::new_u64_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<usize>> as New: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<usize>>::new_usize_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<usize>> as New: new() -> Self = Self::new_usize_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<u16>> as New_5: new() -> Self = TestFactoryImpl::<HashingTestBitEqualToTest<u16>>::new_u16_hashing_test_bit_equal_to_test);
+rt::forward!(TestFactoryImpl<HashingTestBitEqualToTest<u16>> as New_5: new() -> Self = Self::new_u16_hashing_test_bit_equal_to_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<f64>> as New_6: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<f64>>::new_f64_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<f64>> as New_6: new() -> Self = Self::new_f64_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<f32>> as New_8: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<f32>>::new_f32_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<f32>> as New_8: new() -> Self = Self::new_f32_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<i32>> as New_4: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<i32>>::new_i32_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<i32>> as New_4: new() -> Self = Self::new_i32_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<i64>> as New_17: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<i64>>::new_i64_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<i64>> as New_17: new() -> Self = Self::new_i64_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<isize>> as New_2: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<isize>>::new_isize_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<isize>> as New_2: new() -> Self = Self::new_isize_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<i16>> as New_7: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<i16>>::new_i16_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<i16>> as New_7: new() -> Self = Self::new_i16_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<i8>> as New_11: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<i8>>::new_i8_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<i8>> as New_11: new() -> Self = Self::new_i8_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<u8>> as New_9: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<u8>>::new_u8_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<u8>> as New_9: new() -> Self = Self::new_u8_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<u32>> as New_3: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<u32>>::new_u32_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<u32>> as New_3: new() -> Self = Self::new_u32_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<u64>> as New_14: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<u64>>::new_u64_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<u64>> as New_14: new() -> Self = Self::new_u64_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<usize>> as New: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<usize>>::new_usize_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<usize>> as New: new() -> Self = Self::new_usize_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<u16>> as New_5: new() -> Self = TestFactoryImpl::<HashingTestEqualToImpliesSameHashCodeTest<u16>>::new_u16_hashing_test_equal_to_implies_same_hash_code_test);
+rt::forward!(TestFactoryImpl<HashingTestEqualToImpliesSameHashCodeTest<u16>> as New_5: new() -> Self = Self::new_u16_hashing_test_equal_to_implies_same_hash_code_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<f64>> as New_6: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<f64>>::new_f64_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<f64>> as New_6: new() -> Self = Self::new_f64_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<f32>> as New_8: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<f32>>::new_f32_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<f32>> as New_8: new() -> Self = Self::new_f32_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<i32>> as New_4: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<i32>>::new_i32_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<i32>> as New_4: new() -> Self = Self::new_i32_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<i64>> as New_17: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<i64>>::new_i64_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<i64>> as New_17: new() -> Self = Self::new_i64_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<isize>> as New_2: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<isize>>::new_isize_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<isize>> as New_2: new() -> Self = Self::new_isize_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<i16>> as New_7: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<i16>>::new_i16_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<i16>> as New_7: new() -> Self = Self::new_i16_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<i8>> as New_11: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<i8>>::new_i8_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<i8>> as New_11: new() -> Self = Self::new_i8_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<u8>> as New_9: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<u8>>::new_u8_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<u8>> as New_9: new() -> Self = Self::new_u8_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<u32>> as New_3: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<u32>>::new_u32_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<u32>> as New_3: new() -> Self = Self::new_u32_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<u64>> as New_14: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<u64>>::new_u64_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<u64>> as New_14: new() -> Self = Self::new_u64_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<usize>> as New: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<usize>>::new_usize_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<usize>> as New: new() -> Self = Self::new_usize_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<u16>> as New_5: new() -> Self = TestFactoryImpl::<HashingTestHashEqualsHashValueTest<u16>>::new_u16_hashing_test_hash_equals_hash_value_test);
+rt::forward!(TestFactoryImpl<HashingTestHashEqualsHashValueTest<u16>> as New_5: new() -> Self = Self::new_u16_hashing_test_hash_equals_hash_value_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<f64>> as New_6: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<f64>>::new_f64_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<f64>> as New_6: new() -> Self = Self::new_f64_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<f32>> as New_8: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<f32>>::new_f32_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<f32>> as New_8: new() -> Self = Self::new_f32_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<i32>> as New_4: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<i32>>::new_i32_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<i32>> as New_4: new() -> Self = Self::new_i32_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<i64>> as New_17: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<i64>>::new_i64_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<i64>> as New_17: new() -> Self = Self::new_i64_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<isize>> as New_2: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<isize>>::new_isize_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<isize>> as New_2: new() -> Self = Self::new_isize_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<i16>> as New_7: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<i16>>::new_i16_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<i16>> as New_7: new() -> Self = Self::new_i16_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<i8>> as New_11: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<i8>>::new_i8_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<i8>> as New_11: new() -> Self = Self::new_i8_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<u8>> as New_9: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<u8>>::new_u8_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<u8>> as New_9: new() -> Self = Self::new_u8_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<u32>> as New_3: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<u32>>::new_u32_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<u32>> as New_3: new() -> Self = Self::new_u32_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<u64>> as New_14: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<u64>>::new_u64_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<u64>> as New_14: new() -> Self = Self::new_u64_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<usize>> as New: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<usize>>::new_usize_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<usize>> as New: new() -> Self = Self::new_usize_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<u16>> as New_5: new() -> Self = TestFactoryImpl::<HashingTestHashIsOkishTest<u16>>::new_u16_hashing_test_hash_is_okish_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsOkishTest<u16>> as New_5: new() -> Self = Self::new_u16_hashing_test_hash_is_okish_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<f64>> as New_6: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<f64>>::new_f64_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<f64>> as New_6: new() -> Self = Self::new_f64_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<f32>> as New_8: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<f32>>::new_f32_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<f32>> as New_8: new() -> Self = Self::new_f32_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<i32>> as New_4: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<i32>>::new_i32_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<i32>> as New_4: new() -> Self = Self::new_i32_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<i64>> as New_17: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<i64>>::new_i64_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<i64>> as New_17: new() -> Self = Self::new_i64_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<isize>> as New_2: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<isize>>::new_isize_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<isize>> as New_2: new() -> Self = Self::new_isize_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<i16>> as New_7: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<i16>>::new_i16_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<i16>> as New_7: new() -> Self = Self::new_i16_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<i8>> as New_11: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<i8>>::new_i8_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<i8>> as New_11: new() -> Self = Self::new_i8_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<u8>> as New_9: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<u8>>::new_u8_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<u8>> as New_9: new() -> Self = Self::new_u8_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<u32>> as New_3: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<u32>>::new_u32_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<u32>> as New_3: new() -> Self = Self::new_u32_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<u64>> as New_14: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<u64>>::new_u64_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<u64>> as New_14: new() -> Self = Self::new_u64_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<usize>> as New: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<usize>>::new_usize_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<usize>> as New: new() -> Self = Self::new_usize_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<u16>> as New_5: new() -> Self = TestFactoryImpl::<HashingTestHashIsStatelessTest<u16>>::new_u16_hashing_test_hash_is_stateless_test);
+rt::forward!(TestFactoryImpl<HashingTestHashIsStatelessTest<u16>> as New_5: new() -> Self = Self::new_u16_hashing_test_hash_is_stateless_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<f64>> as New_6: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<f64>>::new_f64_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<f64>> as New_6: new() -> Self = Self::new_f64_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<f32>> as New_8: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<f32>>::new_f32_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<f32>> as New_8: new() -> Self = Self::new_f32_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<i32>> as New_4: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<i32>>::new_i32_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<i32>> as New_4: new() -> Self = Self::new_i32_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<i64>> as New_17: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<i64>>::new_i64_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<i64>> as New_17: new() -> Self = Self::new_i64_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<isize>> as New_2: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<isize>>::new_isize_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<isize>> as New_2: new() -> Self = Self::new_isize_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<i16>> as New_7: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<i16>>::new_i16_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<i16>> as New_7: new() -> Self = Self::new_i16_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<i8>> as New_11: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<i8>>::new_i8_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<i8>> as New_11: new() -> Self = Self::new_i8_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<u8>> as New_9: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<u8>>::new_u8_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<u8>> as New_9: new() -> Self = Self::new_u8_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<u32>> as New_3: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<u32>>::new_u32_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<u32>> as New_3: new() -> Self = Self::new_u32_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<u64>> as New_14: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<u64>>::new_u64_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<u64>> as New_14: new() -> Self = Self::new_u64_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<usize>> as New: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<usize>>::new_usize_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<usize>> as New: new() -> Self = Self::new_usize_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<u16>> as New_5: new() -> Self = TestFactoryImpl::<HashingTestHashSpanUsesHashRangeTest<u16>>::new_u16_hashing_test_hash_span_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashSpanUsesHashRangeTest<u16>> as New_5: new() -> Self = Self::new_u16_hashing_test_hash_span_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<f64>> as New_6: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<f64>>::new_f64_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<f64>> as New_6: new() -> Self = Self::new_f64_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<f32>> as New_8: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<f32>>::new_f32_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<f32>> as New_8: new() -> Self = Self::new_f32_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<i32>> as New_4: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<i32>>::new_i32_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<i32>> as New_4: new() -> Self = Self::new_i32_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<i64>> as New_17: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<i64>>::new_i64_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<i64>> as New_17: new() -> Self = Self::new_i64_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<isize>> as New_2: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<isize>>::new_isize_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<isize>> as New_2: new() -> Self = Self::new_isize_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<i16>> as New_7: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<i16>>::new_i16_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<i16>> as New_7: new() -> Self = Self::new_i16_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<i8>> as New_11: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<i8>>::new_i8_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<i8>> as New_11: new() -> Self = Self::new_i8_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<u8>> as New_9: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<u8>>::new_u8_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<u8>> as New_9: new() -> Self = Self::new_u8_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<u32>> as New_3: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<u32>>::new_u32_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<u32>> as New_3: new() -> Self = Self::new_u32_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<u64>> as New_14: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<u64>>::new_u64_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<u64>> as New_14: new() -> Self = Self::new_u64_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<usize>> as New: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<usize>>::new_usize_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<usize>> as New: new() -> Self = Self::new_usize_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<u16>> as New_5: new() -> Self = TestFactoryImpl::<HashingTestHashValueArrayUsesHashRangeTest<u16>>::new_u16_hashing_test_hash_value_array_uses_hash_range_test);
+rt::forward!(TestFactoryImpl<HashingTestHashValueArrayUsesHashRangeTest<u16>> as New_5: new() -> Self = Self::new_u16_hashing_test_hash_value_array_uses_hash_range_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<FloatTyperTestDivideTest<Float32Type>> as New_33: new() -> Self = TestFactoryImpl::<FloatTyperTestDivideTest<Float32Type>>::new_float32_type_float_typer_test_divide_test);
+rt::forward!(TestFactoryImpl<FloatTyperTestDivideTest<Float32Type>> as New_33: new() -> Self = Self::new_float32_type_float_typer_test_divide_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<FloatTyperTestDivideTest<Float64Type>> as New_28: new() -> Self = TestFactoryImpl::<FloatTyperTestDivideTest<Float64Type>>::new_float64_type_float_typer_test_divide_test);
+rt::forward!(TestFactoryImpl<FloatTyperTestDivideTest<Float64Type>> as New_28: new() -> Self = Self::new_float64_type_float_typer_test_divide_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<FloatTyperTestSetWithSpecialsAndOverflowTest<Float32Type>> as New_33: new() -> Self = TestFactoryImpl::<FloatTyperTestSetWithSpecialsAndOverflowTest<Float32Type>>::new_float32_type_float_typer_test_set_with_specials_and_overflow_test);
+rt::forward!(TestFactoryImpl<FloatTyperTestSetWithSpecialsAndOverflowTest<Float32Type>> as New_33: new() -> Self = Self::new_float32_type_float_typer_test_set_with_specials_and_overflow_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<FloatTyperTestSetWithSpecialsAndOverflowTest<Float64Type>> as New_28: new() -> Self = TestFactoryImpl::<FloatTyperTestSetWithSpecialsAndOverflowTest<Float64Type>>::new_float64_type_float_typer_test_set_with_specials_and_overflow_test);
+rt::forward!(TestFactoryImpl<FloatTyperTestSetWithSpecialsAndOverflowTest<Float64Type>> as New_28: new() -> Self = Self::new_float64_type_float_typer_test_set_with_specials_and_overflow_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<WordTyperTestAddTest<Word32Type>> as New_34: new() -> Self = TestFactoryImpl::<WordTyperTestAddTest<Word32Type>>::new_word32_type_word_typer_test_add_test);
+rt::forward!(TestFactoryImpl<WordTyperTestAddTest<Word32Type>> as New_34: new() -> Self = Self::new_word32_type_word_typer_test_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<WordTyperTestAddTest<Word64Type>> as New_29: new() -> Self = TestFactoryImpl::<WordTyperTestAddTest<Word64Type>>::new_word64_type_word_typer_test_add_test);
+rt::forward!(TestFactoryImpl<WordTyperTestAddTest<Word64Type>> as New_29: new() -> Self = Self::new_word64_type_word_typer_test_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<WordTyperTestWidenExponentialTest<Word32Type>> as New_34: new() -> Self = TestFactoryImpl::<WordTyperTestWidenExponentialTest<Word32Type>>::new_word32_type_word_typer_test_widen_exponential_test);
+rt::forward!(TestFactoryImpl<WordTyperTestWidenExponentialTest<Word32Type>> as New_34: new() -> Self = Self::new_word32_type_word_typer_test_widen_exponential_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<WordTyperTestWidenExponentialTest<Word64Type>> as New_29: new() -> Self = TestFactoryImpl::<WordTyperTestWidenExponentialTest<Word64Type>>::new_word64_type_word_typer_test_widen_exponential_test);
+rt::forward!(TestFactoryImpl<WordTyperTestWidenExponentialTest<Word64Type>> as New_29: new() -> Self = Self::new_word64_type_word_typer_test_widen_exponential_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestEmptyGroupTest<GroupPortableImpl>> as New_23: new() -> Self = TestFactoryImpl::<SwissTableGroupTestEmptyGroupTest<GroupPortableImpl>>::new_group_portable_impl_swiss_table_group_test_empty_group_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestEmptyGroupTest<GroupPortableImpl>> as New_23: new() -> Self = Self::new_group_portable_impl_swiss_table_group_test_empty_group_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestEmptyGroupTest<GroupSse2Impl>> as New_30: new() -> Self = TestFactoryImpl::<SwissTableGroupTestEmptyGroupTest<GroupSse2Impl>>::new_group_sse2_impl_swiss_table_group_test_empty_group_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestEmptyGroupTest<GroupSse2Impl>> as New_30: new() -> Self = Self::new_group_sse2_impl_swiss_table_group_test_empty_group_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestEmptyGroupTest<GroupSse2Polyfill>> as New_25: new() -> Self = TestFactoryImpl::<SwissTableGroupTestEmptyGroupTest<GroupSse2Polyfill>>::new_group_sse2_polyfill_swiss_table_group_test_empty_group_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestEmptyGroupTest<GroupSse2Polyfill>> as New_25: new() -> Self = Self::new_group_sse2_polyfill_swiss_table_group_test_empty_group_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchEmptyTest<GroupPortableImpl>> as New_23: new() -> Self = TestFactoryImpl::<SwissTableGroupTestMatchEmptyTest<GroupPortableImpl>>::new_group_portable_impl_swiss_table_group_test_match_empty_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchEmptyTest<GroupPortableImpl>> as New_23: new() -> Self = Self::new_group_portable_impl_swiss_table_group_test_match_empty_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchEmptyTest<GroupSse2Impl>> as New_30: new() -> Self = TestFactoryImpl::<SwissTableGroupTestMatchEmptyTest<GroupSse2Impl>>::new_group_sse2_impl_swiss_table_group_test_match_empty_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchEmptyTest<GroupSse2Impl>> as New_30: new() -> Self = Self::new_group_sse2_impl_swiss_table_group_test_match_empty_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchEmptyTest<GroupSse2Polyfill>> as New_25: new() -> Self = TestFactoryImpl::<SwissTableGroupTestMatchEmptyTest<GroupSse2Polyfill>>::new_group_sse2_polyfill_swiss_table_group_test_match_empty_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchEmptyTest<GroupSse2Polyfill>> as New_25: new() -> Self = Self::new_group_sse2_polyfill_swiss_table_group_test_match_empty_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchTest<GroupPortableImpl>> as New_23: new() -> Self = TestFactoryImpl::<SwissTableGroupTestMatchTest<GroupPortableImpl>>::new_group_portable_impl_swiss_table_group_test_match_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchTest<GroupPortableImpl>> as New_23: new() -> Self = Self::new_group_portable_impl_swiss_table_group_test_match_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchTest<GroupSse2Impl>> as New_30: new() -> Self = TestFactoryImpl::<SwissTableGroupTestMatchTest<GroupSse2Impl>>::new_group_sse2_impl_swiss_table_group_test_match_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchTest<GroupSse2Impl>> as New_30: new() -> Self = Self::new_group_sse2_impl_swiss_table_group_test_match_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchTest<GroupSse2Polyfill>> as New_25: new() -> Self = TestFactoryImpl::<SwissTableGroupTestMatchTest<GroupSse2Polyfill>>::new_group_sse2_polyfill_swiss_table_group_test_match_test);
+rt::forward!(TestFactoryImpl<SwissTableGroupTestMatchTest<GroupSse2Polyfill>> as New_25: new() -> Self = Self::new_group_sse2_polyfill_swiss_table_group_test_match_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<i32>> as New_15: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<i32>>::new_i32_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<i32>> as New_15: new() -> Self = Self::new_i32_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<i64>> as New_26: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<i64>>::new_i64_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<i64>> as New_26: new() -> Self = Self::new_i64_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<isize>> as New_10: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<isize>>::new_isize_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<isize>> as New_10: new() -> Self = Self::new_isize_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<i16>> as New_19: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<i16>>::new_i16_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<i16>> as New_19: new() -> Self = Self::new_i16_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<i8>> as New_22: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<i8>>::new_i8_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<i8>> as New_22: new() -> Self = Self::new_i8_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<u8>> as New_21: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<u8>>::new_u8_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<u8>> as New_21: new() -> Self = Self::new_u8_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<u32>> as New_12: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<u32>>::new_u32_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<u32>> as New_12: new() -> Self = Self::new_u32_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<u64>> as New_24: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<u64>>::new_u64_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<u64>> as New_24: new() -> Self = Self::new_u64_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<usize>> as New_20: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<usize>>::new_usize_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<usize>> as New_20: new() -> Self = Self::new_usize_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<u16>> as New_18: new() -> Self = TestFactoryImpl::<UtilsTestSaturateAddTest<u16>>::new_u16_utils_test_saturate_add_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateAddTest<u16>> as New_18: new() -> Self = Self::new_u16_utils_test_saturate_add_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<i32>> as New_15: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<i32>>::new_i32_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<i32>> as New_15: new() -> Self = Self::new_i32_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<i64>> as New_26: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<i64>>::new_i64_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<i64>> as New_26: new() -> Self = Self::new_i64_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<isize>> as New_10: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<isize>>::new_isize_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<isize>> as New_10: new() -> Self = Self::new_isize_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<i16>> as New_19: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<i16>>::new_i16_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<i16>> as New_19: new() -> Self = Self::new_i16_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<i8>> as New_22: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<i8>>::new_i8_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<i8>> as New_22: new() -> Self = Self::new_i8_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<u8>> as New_21: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<u8>>::new_u8_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<u8>> as New_21: new() -> Self = Self::new_u8_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<u32>> as New_12: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<u32>>::new_u32_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<u32>> as New_12: new() -> Self = Self::new_u32_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<u64>> as New_24: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<u64>>::new_u64_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<u64>> as New_24: new() -> Self = Self::new_u64_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<usize>> as New_20: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<usize>>::new_usize_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<usize>> as New_20: new() -> Self = Self::new_usize_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<u16>> as New_18: new() -> Self = TestFactoryImpl::<UtilsTestSaturateSubTest<u16>>::new_u16_utils_test_saturate_sub_test);
+rt::forward!(TestFactoryImpl<UtilsTestSaturateSubTest<u16>> as New_18: new() -> Self = Self::new_u16_utils_test_saturate_sub_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SpanTestEmptyTest<u8>> as New_31: new() -> Self = TestFactoryImpl::<SpanTestEmptyTest<u8>>::new_u8_span_test_empty_test);
+rt::forward!(TestFactoryImpl<SpanTestEmptyTest<u8>> as New_31: new() -> Self = Self::new_u8_span_test_empty_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SpanTestEmptyTest<u16>> as New_27: new() -> Self = TestFactoryImpl::<SpanTestEmptyTest<u16>>::new_u16_span_test_empty_test);
+rt::forward!(TestFactoryImpl<SpanTestEmptyTest<u16>> as New_27: new() -> Self = Self::new_u16_span_test_empty_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SpanTestFiveItemsTest<u8>> as New_31: new() -> Self = TestFactoryImpl::<SpanTestFiveItemsTest<u8>>::new_u8_span_test_five_items_test);
+rt::forward!(TestFactoryImpl<SpanTestFiveItemsTest<u8>> as New_31: new() -> Self = Self::new_u8_span_test_five_items_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SpanTestFiveItemsTest<u16>> as New_27: new() -> Self = TestFactoryImpl::<SpanTestFiveItemsTest<u16>>::new_u16_span_test_five_items_test);
+rt::forward!(TestFactoryImpl<SpanTestFiveItemsTest<u16>> as New_27: new() -> Self = Self::new_u16_span_test_five_items_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SpanTestSingleItemTest<u8>> as New_31: new() -> Self = TestFactoryImpl::<SpanTestSingleItemTest<u8>>::new_u8_span_test_single_item_test);
+rt::forward!(TestFactoryImpl<SpanTestSingleItemTest<u8>> as New_31: new() -> Self = Self::new_u8_span_test_single_item_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<SpanTestSingleItemTest<u16>> as New_27: new() -> Self = TestFactoryImpl::<SpanTestSingleItemTest<u16>>::new_u16_span_test_single_item_test);
+rt::forward!(TestFactoryImpl<SpanTestSingleItemTest<u16>> as New_27: new() -> Self = Self::new_u16_span_test_single_item_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<ConvertJSONToCBORTestRoundTripValidJson16Test<string>> as New_32: new() -> Self = TestFactoryImpl::<ConvertJSONToCBORTestRoundTripValidJson16Test<string>>::new_string_convert_json_to_cbor_test_round_trip_valid_json16_test);
+rt::forward!(TestFactoryImpl<ConvertJSONToCBORTestRoundTripValidJson16Test<string>> as New_32: new() -> Self = Self::new_string_convert_json_to_cbor_test_round_trip_valid_json16_test);
 #[cfg(feature = "unittests")]
 rt::forward!(TestFactoryImplConvertJSONToCBORTestRoundTripValidJson16Test as New_35: new() -> Self = Self::new_u8_convert_json_to_cbor_test_round_trip_valid_json16_test);
 #[cfg(feature = "unittests")]
-rt::forward!(TestFactoryImpl<ConvertJSONToCBORTestRoundTripValidJsonTest<string>> as New_32: new() -> Self = TestFactoryImpl::<ConvertJSONToCBORTestRoundTripValidJsonTest<string>>::new_string_convert_json_to_cbor_test_round_trip_valid_json_test);
+rt::forward!(TestFactoryImpl<ConvertJSONToCBORTestRoundTripValidJsonTest<string>> as New_32: new() -> Self = Self::new_string_convert_json_to_cbor_test_round_trip_valid_json_test);
 #[cfg(feature = "unittests")]
 rt::forward!(TestFactoryImplConvertJSONToCBORTestRoundTripValidJsonTest as New_35: new() -> Self = Self::new_u8_convert_json_to_cbor_test_round_trip_valid_json_test);
 
@@ -1926,28 +1931,28 @@ pub struct TestFactoryImplVtable<TestClass> {
     pub destroy: unsafe fn(*mut TestFactoryImpl<TestClass>),
     pub delete: unsafe fn(*mut TestFactoryImpl<TestClass>),
     pub create_test: unsafe fn(*mut TestFactoryImpl<TestClass>) -> *mut Test,
-    pub _of: std::marker::PhantomData<TestClass>,
+    pub _of: PhantomData<TestClass>,
 }
 
 pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_ADD_FULL_BITSET_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<ActiveSystemPagesTestAddFullBitsetTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<ActiveSystemPagesTestAddFullBitsetTest> { destroy: TestFactoryImpl::<ActiveSystemPagesTestAddFullBitsetTest>::destroy_active_system_pages_test_add_full_bitset_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<ActiveSystemPagesTestAddFullBitsetTest> { destroy: TestFactoryImpl::<ActiveSystemPagesTestAddFullBitsetTest>::destroy_active_system_pages_test_add_full_bitset_test, delete: |p0| unsafe {
         TestFactoryImpl::<ActiveSystemPagesTestAddFullBitsetTest>::destroy_active_system_pages_test_add_full_bitset_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<ActiveSystemPagesTestAddFullBitsetTest>::create_test_active_system_pages_test_add_full_bitset_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<ActiveSystemPagesTestAddFullBitsetTest>::create_test_active_system_pages_test_add_full_bitset_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_ADD_UNALIGNED_RANGE_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<ActiveSystemPagesTestAddUnalignedRangeTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<ActiveSystemPagesTestAddUnalignedRangeTest> { destroy: TestFactoryImpl::<ActiveSystemPagesTestAddUnalignedRangeTest>::destroy_active_system_pages_test_add_unaligned_range_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<ActiveSystemPagesTestAddUnalignedRangeTest> { destroy: TestFactoryImpl::<ActiveSystemPagesTestAddUnalignedRangeTest>::destroy_active_system_pages_test_add_unaligned_range_test, delete: |p0| unsafe {
         TestFactoryImpl::<ActiveSystemPagesTestAddUnalignedRangeTest>::destroy_active_system_pages_test_add_unaligned_range_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<ActiveSystemPagesTestAddUnalignedRangeTest>::create_test_active_system_pages_test_add_unaligned_range_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<ActiveSystemPagesTestAddUnalignedRangeTest>::create_test_active_system_pages_test_add_unaligned_range_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_ADD_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<ActiveSystemPagesTestAddTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<ActiveSystemPagesTestAddTest> {
         destroy: TestFactoryImpl::<ActiveSystemPagesTestAddTest>::destroy_active_system_pages_test_add_test,
         delete: |p0| unsafe {
@@ -1955,7 +1960,7 @@ pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_ADD_TEST_VTABLE: rt::Const
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<ActiveSystemPagesTestAddTest>::create_test_active_system_pages_test_add_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1963,7 +1968,7 @@ pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_CLEAR_TEST_VTABLE: rt::Con
     rt::VTable<TestFactoryImplVtable<ActiveSystemPagesTestClearTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<ActiveSystemPagesTestClearTest> {
         destroy: TestFactoryImpl::<ActiveSystemPagesTestClearTest>::destroy_active_system_pages_test_clear_test,
         delete: |p0| unsafe {
@@ -1971,22 +1976,22 @@ pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_CLEAR_TEST_VTABLE: rt::Con
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<ActiveSystemPagesTestClearTest>::create_test_active_system_pages_test_clear_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_REDUCE_FULL_BITSET_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<ActiveSystemPagesTestReduceFullBitsetTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<ActiveSystemPagesTestReduceFullBitsetTest> { destroy: TestFactoryImpl::<ActiveSystemPagesTestReduceFullBitsetTest>::destroy_active_system_pages_test_reduce_full_bitset_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<ActiveSystemPagesTestReduceFullBitsetTest> { destroy: TestFactoryImpl::<ActiveSystemPagesTestReduceFullBitsetTest>::destroy_active_system_pages_test_reduce_full_bitset_test, delete: |p0| unsafe {
         TestFactoryImpl::<ActiveSystemPagesTestReduceFullBitsetTest>::destroy_active_system_pages_test_reduce_full_bitset_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<ActiveSystemPagesTestReduceFullBitsetTest>::create_test_active_system_pages_test_reduce_full_bitset_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<ActiveSystemPagesTestReduceFullBitsetTest>::create_test_active_system_pages_test_reduce_full_bitset_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_REDUCE_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<ActiveSystemPagesTestReduceTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<ActiveSystemPagesTestReduceTest> {
         destroy: TestFactoryImpl::<ActiveSystemPagesTestReduceTest>::destroy_active_system_pages_test_reduce_test,
         delete: |p0| unsafe {
@@ -1995,7 +2000,7 @@ pub static TEST_FACTORY_IMPL_ACTIVE_SYSTEM_PAGES_TEST_REDUCE_TEST_VTABLE: rt::Co
         },
         create_test:
             TestFactoryImpl::<ActiveSystemPagesTestReduceTest>::create_test_active_system_pages_test_reduce_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2003,7 +2008,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_INSERT_AND_LOOKUP1_TEST_VTABLE: rt::
     rt::VTable<TestFactoryImplVtable<BasicSlotSetInsertAndLookup1Test>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BasicSlotSetInsertAndLookup1Test> {
         destroy: TestFactoryImpl::<BasicSlotSetInsertAndLookup1Test>::destroy_basic_slot_set_insert_and_lookup1_test,
         delete: |p0| unsafe {
@@ -2012,7 +2017,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_INSERT_AND_LOOKUP1_TEST_VTABLE: rt::
         },
         create_test:
             TestFactoryImpl::<BasicSlotSetInsertAndLookup1Test>::create_test_basic_slot_set_insert_and_lookup1_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2020,7 +2025,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_INSERT_AND_LOOKUP2_TEST_VTABLE: rt::
     rt::VTable<TestFactoryImplVtable<BasicSlotSetInsertAndLookup2Test>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BasicSlotSetInsertAndLookup2Test> {
         destroy: TestFactoryImpl::<BasicSlotSetInsertAndLookup2Test>::destroy_basic_slot_set_insert_and_lookup2_test,
         delete: |p0| unsafe {
@@ -2029,7 +2034,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_INSERT_AND_LOOKUP2_TEST_VTABLE: rt::
         },
         create_test:
             TestFactoryImpl::<BasicSlotSetInsertAndLookup2Test>::create_test_basic_slot_set_insert_and_lookup2_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2037,7 +2042,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_ITERATE_FROM_HALFWAY_TEST_VTABLE: rt
     rt::VTable<TestFactoryImplVtable<BasicSlotSetIterateFromHalfwayTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BasicSlotSetIterateFromHalfwayTest> {
         destroy:
             TestFactoryImpl::<BasicSlotSetIterateFromHalfwayTest>::destroy_basic_slot_set_iterate_from_halfway_test,
@@ -2047,7 +2052,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_ITERATE_FROM_HALFWAY_TEST_VTABLE: rt
         },
         create_test:
             TestFactoryImpl::<BasicSlotSetIterateFromHalfwayTest>::create_test_basic_slot_set_iterate_from_halfway_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2055,7 +2060,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_ITERATE_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<BasicSlotSetIterateTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BasicSlotSetIterateTest> {
         destroy: TestFactoryImpl::<BasicSlotSetIterateTest>::destroy_basic_slot_set_iterate_test,
         delete: |p0| unsafe {
@@ -2063,7 +2068,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_ITERATE_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<BasicSlotSetIterateTest>::create_test_basic_slot_set_iterate_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2071,7 +2076,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_REMOVE_RANGE_TEST_VTABLE: rt::Const<
     rt::VTable<TestFactoryImplVtable<BasicSlotSetRemoveRangeTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BasicSlotSetRemoveRangeTest> {
         destroy: TestFactoryImpl::<BasicSlotSetRemoveRangeTest>::destroy_basic_slot_set_remove_range_test,
         delete: |p0| unsafe {
@@ -2079,7 +2084,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_REMOVE_RANGE_TEST_VTABLE: rt::Const<
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<BasicSlotSetRemoveRangeTest>::create_test_basic_slot_set_remove_range_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2087,7 +2092,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_REMOVE_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<BasicSlotSetRemoveTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BasicSlotSetRemoveTest> {
         destroy: TestFactoryImpl::<BasicSlotSetRemoveTest>::destroy_basic_slot_set_remove_test,
         delete: |p0| unsafe {
@@ -2095,7 +2100,7 @@ pub static TEST_FACTORY_IMPL_BASIC_SLOT_SET_REMOVE_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<BasicSlotSetRemoveTest>::create_test_basic_slot_set_remove_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2103,7 +2108,7 @@ pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_CLEAR_TEST_VTABLE: rt::Cons
     rt::VTable<TestFactoryImplVtable<BytesAndDurationTestClearTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BytesAndDurationTestClearTest> {
         destroy: TestFactoryImpl::<BytesAndDurationTestClearTest>::destroy_bytes_and_duration_test_clear_test,
         delete: |p0| unsafe {
@@ -2111,7 +2116,7 @@ pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_CLEAR_TEST_VTABLE: rt::Cons
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<BytesAndDurationTestClearTest>::create_test_bytes_and_duration_test_clear_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2119,7 +2124,7 @@ pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_EMPTY_TEST_VTABLE: rt::Cons
     rt::VTable<TestFactoryImplVtable<BytesAndDurationTestEmptyTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BytesAndDurationTestEmptyTest> {
         destroy: TestFactoryImpl::<BytesAndDurationTestEmptyTest>::destroy_bytes_and_duration_test_empty_test,
         delete: |p0| unsafe {
@@ -2127,29 +2132,29 @@ pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_EMPTY_TEST_VTABLE: rt::Cons
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<BytesAndDurationTestEmptyTest>::create_test_bytes_and_duration_test_empty_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_INITIAL_AS_AVERAGE_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<BytesAndDurationTestInitialAsAverageTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<BytesAndDurationTestInitialAsAverageTest> { destroy: TestFactoryImpl::<BytesAndDurationTestInitialAsAverageTest>::destroy_bytes_and_duration_test_initial_as_average_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<BytesAndDurationTestInitialAsAverageTest> { destroy: TestFactoryImpl::<BytesAndDurationTestInitialAsAverageTest>::destroy_bytes_and_duration_test_initial_as_average_test, delete: |p0| unsafe {
         TestFactoryImpl::<BytesAndDurationTestInitialAsAverageTest>::destroy_bytes_and_duration_test_initial_as_average_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<BytesAndDurationTestInitialAsAverageTest>::create_test_bytes_and_duration_test_initial_as_average_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<BytesAndDurationTestInitialAsAverageTest>::create_test_bytes_and_duration_test_initial_as_average_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_MAKE_BYTES_AND_DURATION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<BytesAndDurationTestMakeBytesAndDurationTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<BytesAndDurationTestMakeBytesAndDurationTest> { destroy: TestFactoryImpl::<BytesAndDurationTestMakeBytesAndDurationTest>::destroy_bytes_and_duration_test_make_bytes_and_duration_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<BytesAndDurationTestMakeBytesAndDurationTest> { destroy: TestFactoryImpl::<BytesAndDurationTestMakeBytesAndDurationTest>::destroy_bytes_and_duration_test_make_bytes_and_duration_test, delete: |p0| unsafe {
         TestFactoryImpl::<BytesAndDurationTestMakeBytesAndDurationTest>::destroy_bytes_and_duration_test_make_bytes_and_duration_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<BytesAndDurationTestMakeBytesAndDurationTest>::create_test_bytes_and_duration_test_make_bytes_and_duration_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<BytesAndDurationTestMakeBytesAndDurationTest>::create_test_bytes_and_duration_test_make_bytes_and_duration_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_MAX_SPEED_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<BytesAndDurationTestMaxSpeedTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BytesAndDurationTestMaxSpeedTest> {
         destroy: TestFactoryImpl::<BytesAndDurationTestMaxSpeedTest>::destroy_bytes_and_duration_test_max_speed_test,
         delete: |p0| unsafe {
@@ -2158,7 +2163,7 @@ pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_MAX_SPEED_TEST_VTABLE: rt::
         },
         create_test:
             TestFactoryImpl::<BytesAndDurationTestMaxSpeedTest>::create_test_bytes_and_duration_test_max_speed_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2166,7 +2171,7 @@ pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_MIN_SPEED_TEST_VTABLE: rt::
     rt::VTable<TestFactoryImplVtable<BytesAndDurationTestMinSpeedTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<BytesAndDurationTestMinSpeedTest> {
         destroy: TestFactoryImpl::<BytesAndDurationTestMinSpeedTest>::destroy_bytes_and_duration_test_min_speed_test,
         delete: |p0| unsafe {
@@ -2175,85 +2180,85 @@ pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_MIN_SPEED_TEST_VTABLE: rt::
         },
         create_test:
             TestFactoryImpl::<BytesAndDurationTestMinSpeedTest>::create_test_bytes_and_duration_test_min_speed_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_RING_BUFFER_AVERAGE_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<BytesAndDurationTestRingBufferAverageTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<BytesAndDurationTestRingBufferAverageTest> { destroy: TestFactoryImpl::<BytesAndDurationTestRingBufferAverageTest>::destroy_bytes_and_duration_test_ring_buffer_average_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<BytesAndDurationTestRingBufferAverageTest> { destroy: TestFactoryImpl::<BytesAndDurationTestRingBufferAverageTest>::destroy_bytes_and_duration_test_ring_buffer_average_test, delete: |p0| unsafe {
         TestFactoryImpl::<BytesAndDurationTestRingBufferAverageTest>::destroy_bytes_and_duration_test_ring_buffer_average_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<BytesAndDurationTestRingBufferAverageTest>::create_test_bytes_and_duration_test_ring_buffer_average_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<BytesAndDurationTestRingBufferAverageTest>::create_test_bytes_and_duration_test_ring_buffer_average_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_BYTES_AND_DURATION_TEST_SELECTED_DURATION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<BytesAndDurationTestSelectedDurationTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<BytesAndDurationTestSelectedDurationTest> { destroy: TestFactoryImpl::<BytesAndDurationTestSelectedDurationTest>::destroy_bytes_and_duration_test_selected_duration_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<BytesAndDurationTestSelectedDurationTest> { destroy: TestFactoryImpl::<BytesAndDurationTestSelectedDurationTest>::destroy_bytes_and_duration_test_selected_duration_test, delete: |p0| unsafe {
         TestFactoryImpl::<BytesAndDurationTestSelectedDurationTest>::destroy_bytes_and_duration_test_selected_duration_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<BytesAndDurationTestSelectedDurationTest>::create_test_bytes_and_duration_test_selected_duration_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<BytesAndDurationTestSelectedDurationTest>::create_test_bytes_and_duration_test_selected_duration_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_DURATION_ZERO_STEP_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>::destroy_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>::destroy_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test, delete: |p0| unsafe {
         TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>::destroy_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>::create_test_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>::create_test_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_DURATION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>::destroy_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>::destroy_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test, delete: |p0| unsafe {
         TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>::destroy_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>::create_test_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>::create_test_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_BEHIND_SCHEDULE_RETURNS_DELTA_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>::destroy_incremental_marking_schedule_test_behind_schedule_returns_delta_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>::destroy_incremental_marking_schedule_test_behind_schedule_returns_delta_test, delete: |p0| unsafe {
         TestFactoryImpl::<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>::destroy_incremental_marking_schedule_test_behind_schedule_returns_delta_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>::create_test_incremental_marking_schedule_test_behind_schedule_returns_delta_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>::create_test_incremental_marking_schedule_test_behind_schedule_returns_delta_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_EMPTY_STEP_DURATION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<IncrementalMarkingScheduleTestEmptyStepDurationTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestEmptyStepDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestEmptyStepDurationTest>::destroy_incremental_marking_schedule_test_empty_step_duration_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestEmptyStepDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestEmptyStepDurationTest>::destroy_incremental_marking_schedule_test_empty_step_duration_test, delete: |p0| unsafe {
         TestFactoryImpl::<IncrementalMarkingScheduleTestEmptyStepDurationTest>::destroy_incremental_marking_schedule_test_empty_step_duration_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestEmptyStepDurationTest>::create_test_incremental_marking_schedule_test_empty_step_duration_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestEmptyStepDurationTest>::create_test_incremental_marking_schedule_test_empty_step_duration_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_FIRST_STEP_RETURNS_DEFAULT_DURATION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>::destroy_incremental_marking_schedule_test_first_step_returns_default_duration_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>::destroy_incremental_marking_schedule_test_first_step_returns_default_duration_test, delete: |p0| unsafe {
         TestFactoryImpl::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>::destroy_incremental_marking_schedule_test_first_step_returns_default_duration_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>::create_test_incremental_marking_schedule_test_first_step_returns_default_duration_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>::create_test_incremental_marking_schedule_test_first_step_returns_default_duration_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_GET_CURRENT_STEP_INFO_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<IncrementalMarkingScheduleTestGetCurrentStepInfoTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestGetCurrentStepInfoTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestGetCurrentStepInfoTest>::destroy_incremental_marking_schedule_test_get_current_step_info_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestGetCurrentStepInfoTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestGetCurrentStepInfoTest>::destroy_incremental_marking_schedule_test_get_current_step_info_test, delete: |p0| unsafe {
         TestFactoryImpl::<IncrementalMarkingScheduleTestGetCurrentStepInfoTest>::destroy_incremental_marking_schedule_test_get_current_step_info_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestGetCurrentStepInfoTest>::create_test_incremental_marking_schedule_test_get_current_step_info_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestGetCurrentStepInfoTest>::create_test_incremental_marking_schedule_test_get_current_step_info_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_NO_TIME_PASSED_RETURNS_MINIMUM_DURATION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>::destroy_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>::destroy_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test, delete: |p0| unsafe {
         TestFactoryImpl::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>::destroy_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>::create_test_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>::create_test_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_INCREMENTAL_MARKING_SCHEDULE_TEST_ORACLE_DOESNT_EXCCED_MAXIMUM_STEP_DURATION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>::destroy_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest> { destroy: TestFactoryImpl::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>::destroy_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test, delete: |p0| unsafe {
         TestFactoryImpl::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>::destroy_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>::create_test_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>::create_test_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_SMOOTHED_BYTES_AND_DURATION_UPDATE_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<SmoothedBytesAndDurationUpdateTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<SmoothedBytesAndDurationUpdateTest> {
         destroy: TestFactoryImpl::<SmoothedBytesAndDurationUpdateTest>::destroy_smoothed_bytes_and_duration_update_test,
         delete: |p0| unsafe {
@@ -2262,22 +2267,22 @@ pub static TEST_FACTORY_IMPL_SMOOTHED_BYTES_AND_DURATION_UPDATE_TEST_VTABLE: rt:
         },
         create_test:
             TestFactoryImpl::<SmoothedBytesAndDurationUpdateTest>::create_test_smoothed_bytes_and_duration_update_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_SMOOTHED_BYTES_AND_DURATION_ZERO_DELTA_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<SmoothedBytesAndDurationZeroDeltaTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<SmoothedBytesAndDurationZeroDeltaTest> { destroy: TestFactoryImpl::<SmoothedBytesAndDurationZeroDeltaTest>::destroy_smoothed_bytes_and_duration_zero_delta_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<SmoothedBytesAndDurationZeroDeltaTest> { destroy: TestFactoryImpl::<SmoothedBytesAndDurationZeroDeltaTest>::destroy_smoothed_bytes_and_duration_zero_delta_test, delete: |p0| unsafe {
         TestFactoryImpl::<SmoothedBytesAndDurationZeroDeltaTest>::destroy_smoothed_bytes_and_duration_zero_delta_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<SmoothedBytesAndDurationZeroDeltaTest>::create_test_smoothed_bytes_and_duration_zero_delta_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<SmoothedBytesAndDurationZeroDeltaTest>::create_test_smoothed_bytes_and_duration_zero_delta_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_CLEAR_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WorkListTestClearTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestClearTest> {
         destroy: TestFactoryImpl::<WorkListTestClearTest>::destroy_work_list_test_clear_test,
         delete: |p0| unsafe {
@@ -2285,7 +2290,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_CLEAR_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestClearTest>::create_test_work_list_test_clear_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2293,7 +2298,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_CREATE_EMPTY_TEST_VTABLE: rt::Const<
     rt::VTable<TestFactoryImplVtable<WorkListTestCreateEmptyTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestCreateEmptyTest> {
         destroy: TestFactoryImpl::<WorkListTestCreateEmptyTest>::destroy_work_list_test_create_empty_test,
         delete: |p0| unsafe {
@@ -2301,29 +2306,29 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_CREATE_EMPTY_TEST_VTABLE: rt::Const<
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestCreateEmptyTest>::create_test_work_list_test_create_empty_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_FLUSH_TO_GLOBAL_POP_SEGMENT_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WorkListTestFlushToGlobalPopSegmentTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WorkListTestFlushToGlobalPopSegmentTest> { destroy: TestFactoryImpl::<WorkListTestFlushToGlobalPopSegmentTest>::destroy_work_list_test_flush_to_global_pop_segment_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WorkListTestFlushToGlobalPopSegmentTest> { destroy: TestFactoryImpl::<WorkListTestFlushToGlobalPopSegmentTest>::destroy_work_list_test_flush_to_global_pop_segment_test, delete: |p0| unsafe {
         TestFactoryImpl::<WorkListTestFlushToGlobalPopSegmentTest>::destroy_work_list_test_flush_to_global_pop_segment_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WorkListTestFlushToGlobalPopSegmentTest>::create_test_work_list_test_flush_to_global_pop_segment_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WorkListTestFlushToGlobalPopSegmentTest>::create_test_work_list_test_flush_to_global_pop_segment_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_FLUSH_TO_GLOBAL_PUSH_SEGMENT_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WorkListTestFlushToGlobalPushSegmentTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WorkListTestFlushToGlobalPushSegmentTest> { destroy: TestFactoryImpl::<WorkListTestFlushToGlobalPushSegmentTest>::destroy_work_list_test_flush_to_global_push_segment_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WorkListTestFlushToGlobalPushSegmentTest> { destroy: TestFactoryImpl::<WorkListTestFlushToGlobalPushSegmentTest>::destroy_work_list_test_flush_to_global_push_segment_test, delete: |p0| unsafe {
         TestFactoryImpl::<WorkListTestFlushToGlobalPushSegmentTest>::destroy_work_list_test_flush_to_global_push_segment_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WorkListTestFlushToGlobalPushSegmentTest>::create_test_work_list_test_flush_to_global_push_segment_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WorkListTestFlushToGlobalPushSegmentTest>::create_test_work_list_test_flush_to_global_push_segment_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_GLOBAL_UPDATE_NULL_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WorkListTestGlobalUpdateNullTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestGlobalUpdateNullTest> {
         destroy: TestFactoryImpl::<WorkListTestGlobalUpdateNullTest>::destroy_work_list_test_global_update_null_test,
         delete: |p0| unsafe {
@@ -2332,7 +2337,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_GLOBAL_UPDATE_NULL_TEST_VTABLE: rt::
         },
         create_test:
             TestFactoryImpl::<WorkListTestGlobalUpdateNullTest>::create_test_work_list_test_global_update_null_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2340,7 +2345,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_GLOBAL_UPDATE_TEST_VTABLE: rt::Const
     rt::VTable<TestFactoryImplVtable<WorkListTestGlobalUpdateTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestGlobalUpdateTest> {
         destroy: TestFactoryImpl::<WorkListTestGlobalUpdateTest>::destroy_work_list_test_global_update_test,
         delete: |p0| unsafe {
@@ -2348,7 +2353,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_GLOBAL_UPDATE_TEST_VTABLE: rt::Const
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestGlobalUpdateTest>::create_test_work_list_test_global_update_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2356,7 +2361,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_LOCAL_CLEAR_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WorkListTestLocalClearTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestLocalClearTest> {
         destroy: TestFactoryImpl::<WorkListTestLocalClearTest>::destroy_work_list_test_local_clear_test,
         delete: |p0| unsafe {
@@ -2364,7 +2369,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_LOCAL_CLEAR_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestLocalClearTest>::create_test_work_list_test_local_clear_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2372,7 +2377,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_LOCAL_PUSH_POP_TEST_VTABLE: rt::Cons
     rt::VTable<TestFactoryImplVtable<WorkListTestLocalPushPopTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestLocalPushPopTest> {
         destroy: TestFactoryImpl::<WorkListTestLocalPushPopTest>::destroy_work_list_test_local_push_pop_test,
         delete: |p0| unsafe {
@@ -2380,22 +2385,22 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_LOCAL_PUSH_POP_TEST_VTABLE: rt::Cons
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestLocalPushPopTest>::create_test_work_list_test_local_push_pop_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_LOCAL_PUSH_STAYS_PRIVATE_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WorkListTestLocalPushStaysPrivateTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WorkListTestLocalPushStaysPrivateTest> { destroy: TestFactoryImpl::<WorkListTestLocalPushStaysPrivateTest>::destroy_work_list_test_local_push_stays_private_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WorkListTestLocalPushStaysPrivateTest> { destroy: TestFactoryImpl::<WorkListTestLocalPushStaysPrivateTest>::destroy_work_list_test_local_push_stays_private_test, delete: |p0| unsafe {
         TestFactoryImpl::<WorkListTestLocalPushStaysPrivateTest>::destroy_work_list_test_local_push_stays_private_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WorkListTestLocalPushStaysPrivateTest>::create_test_work_list_test_local_push_stays_private_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WorkListTestLocalPushStaysPrivateTest>::create_test_work_list_test_local_push_stays_private_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_MERGE_GLOBAL_POOL_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WorkListTestMergeGlobalPoolTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestMergeGlobalPoolTest> {
         destroy: TestFactoryImpl::<WorkListTestMergeGlobalPoolTest>::destroy_work_list_test_merge_global_pool_test,
         delete: |p0| unsafe {
@@ -2404,22 +2409,22 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_MERGE_GLOBAL_POOL_TEST_VTABLE: rt::C
         },
         create_test:
             TestFactoryImpl::<WorkListTestMergeGlobalPoolTest>::create_test_work_list_test_merge_global_pool_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_MULTIPLE_SEGMENTS_STOLEN_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WorkListTestMultipleSegmentsStolenTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WorkListTestMultipleSegmentsStolenTest> { destroy: TestFactoryImpl::<WorkListTestMultipleSegmentsStolenTest>::destroy_work_list_test_multiple_segments_stolen_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WorkListTestMultipleSegmentsStolenTest> { destroy: TestFactoryImpl::<WorkListTestMultipleSegmentsStolenTest>::destroy_work_list_test_multiple_segments_stolen_test, delete: |p0| unsafe {
         TestFactoryImpl::<WorkListTestMultipleSegmentsStolenTest>::destroy_work_list_test_multiple_segments_stolen_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WorkListTestMultipleSegmentsStolenTest>::create_test_work_list_test_multiple_segments_stolen_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WorkListTestMultipleSegmentsStolenTest>::create_test_work_list_test_multiple_segments_stolen_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_CLEAR_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WorkListTestSegmentClearTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSegmentClearTest> {
         destroy: TestFactoryImpl::<WorkListTestSegmentClearTest>::destroy_work_list_test_segment_clear_test,
         delete: |p0| unsafe {
@@ -2427,7 +2432,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_CLEAR_TEST_VTABLE: rt::Const
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestSegmentClearTest>::create_test_work_list_test_segment_clear_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2435,7 +2440,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_CREATE_TEST_VTABLE: rt::Cons
     rt::VTable<TestFactoryImplVtable<WorkListTestSegmentCreateTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSegmentCreateTest> {
         destroy: TestFactoryImpl::<WorkListTestSegmentCreateTest>::destroy_work_list_test_segment_create_test,
         delete: |p0| unsafe {
@@ -2443,7 +2448,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_CREATE_TEST_VTABLE: rt::Cons
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestSegmentCreateTest>::create_test_work_list_test_segment_create_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2451,7 +2456,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_IS_EMPTY_TEST_VTABLE: rt::Co
     rt::VTable<TestFactoryImplVtable<WorkListTestSegmentIsEmptyTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSegmentIsEmptyTest> {
         destroy: TestFactoryImpl::<WorkListTestSegmentIsEmptyTest>::destroy_work_list_test_segment_is_empty_test,
         delete: |p0| unsafe {
@@ -2460,7 +2465,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_IS_EMPTY_TEST_VTABLE: rt::Co
         },
         create_test:
             TestFactoryImpl::<WorkListTestSegmentIsEmptyTest>::create_test_work_list_test_segment_is_empty_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2468,7 +2473,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_IS_FULL_TEST_VTABLE: rt::Con
     rt::VTable<TestFactoryImplVtable<WorkListTestSegmentIsFullTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSegmentIsFullTest> {
         destroy: TestFactoryImpl::<WorkListTestSegmentIsFullTest>::destroy_work_list_test_segment_is_full_test,
         delete: |p0| unsafe {
@@ -2476,7 +2481,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_IS_FULL_TEST_VTABLE: rt::Con
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestSegmentIsFullTest>::create_test_work_list_test_segment_is_full_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2484,7 +2489,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_PUSH_POP_TEST_VTABLE: rt::Co
     rt::VTable<TestFactoryImplVtable<WorkListTestSegmentPushPopTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSegmentPushPopTest> {
         destroy: TestFactoryImpl::<WorkListTestSegmentPushPopTest>::destroy_work_list_test_segment_push_pop_test,
         delete: |p0| unsafe {
@@ -2493,7 +2498,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_PUSH_POP_TEST_VTABLE: rt::Co
         },
         create_test:
             TestFactoryImpl::<WorkListTestSegmentPushPopTest>::create_test_work_list_test_segment_push_pop_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2501,7 +2506,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_PUSH_TEST_VTABLE: rt::Const<
     rt::VTable<TestFactoryImplVtable<WorkListTestSegmentPushTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSegmentPushTest> {
         destroy: TestFactoryImpl::<WorkListTestSegmentPushTest>::destroy_work_list_test_segment_push_test,
         delete: |p0| unsafe {
@@ -2509,7 +2514,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_PUSH_TEST_VTABLE: rt::Const<
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestSegmentPushTest>::create_test_work_list_test_segment_push_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2517,7 +2522,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_UPDATE_FALSE_TEST_VTABLE: rt
     rt::VTable<TestFactoryImplVtable<WorkListTestSegmentUpdateFalseTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSegmentUpdateFalseTest> {
         destroy:
             TestFactoryImpl::<WorkListTestSegmentUpdateFalseTest>::destroy_work_list_test_segment_update_false_test,
@@ -2527,7 +2532,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_UPDATE_FALSE_TEST_VTABLE: rt
         },
         create_test:
             TestFactoryImpl::<WorkListTestSegmentUpdateFalseTest>::create_test_work_list_test_segment_update_false_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2535,7 +2540,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_UPDATE_TEST_VTABLE: rt::Cons
     rt::VTable<TestFactoryImplVtable<WorkListTestSegmentUpdateTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSegmentUpdateTest> {
         destroy: TestFactoryImpl::<WorkListTestSegmentUpdateTest>::destroy_work_list_test_segment_update_test,
         delete: |p0| unsafe {
@@ -2543,7 +2548,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SEGMENT_UPDATE_TEST_VTABLE: rt::Cons
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WorkListTestSegmentUpdateTest>::create_test_work_list_test_segment_update_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2551,7 +2556,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SINGLE_SEGMENT_STEAL_TEST_VTABLE: rt
     rt::VTable<TestFactoryImplVtable<WorkListTestSingleSegmentStealTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WorkListTestSingleSegmentStealTest> {
         destroy:
             TestFactoryImpl::<WorkListTestSingleSegmentStealTest>::destroy_work_list_test_single_segment_steal_test,
@@ -2561,7 +2566,7 @@ pub static TEST_FACTORY_IMPL_WORK_LIST_TEST_SINGLE_SEGMENT_STEAL_TEST_VTABLE: rt
         },
         create_test:
             TestFactoryImpl::<WorkListTestSingleSegmentStealTest>::create_test_work_list_test_single_segment_steal_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2758,7 +2763,7 @@ impl TypedTestSuitePState {
             }
             it = (*it).next;
         }
-        std::ptr::null::<RegisteredTest>()
+        ptr::null()
     }
 }
 
@@ -2768,7 +2773,7 @@ impl TypedTestSuitePState {
 pub unsafe fn skip_comma(str_: *const i8) -> *const i8 {
     let mut comma = strchr_str(str_, b',' as i32);
     if comma.is_null() {
-        return std::ptr::null::<i8>();
+        return ptr::null();
     }
     while is_space(*{
         comma = comma.add(1);
@@ -2783,7 +2788,7 @@ pub unsafe fn skip_comma(str_: *const i8) -> *const i8 {
 pub unsafe fn get_prefix_until_comma(ret: *mut string, str_: *const i8) {
     let comma = strchr_str(str_, b',' as i32);
     *ret = if comma.is_null() {
-        string::with_s(str_, rt::zeroed!(allocator<i8>))
+        string::with_value(str_, rt::zeroed!(allocator<i8>))
     } else {
         string::with_first_str(str_, comma, rt::zeroed!(allocator<i8>))
     };
@@ -2799,7 +2804,7 @@ pub struct DefaultNameGenerator {
 
 impl DefaultNameGenerator {
     #[inline]
-    pub unsafe fn get_name(ret: *mut string, i: i32) { streamable_to_string::<i32>(ret, &raw const i); }
+    pub unsafe fn get_name(ret: *mut string, i: i32) { streamable_to_string(ret, &raw const i); }
 }
 
 #[cfg(feature = "unittests")]
@@ -2811,7 +2816,7 @@ pub unsafe fn generate_names_recursively_types_2<T: Copy>(
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
 }
 
@@ -2824,7 +2829,7 @@ pub unsafe fn generate_names_recursively_2<T: Copy, U: Copy>(
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_2::<U>(rt::zeroed::<Types0<U>>(), result, i.wrapping_add(1));
 }
@@ -2838,7 +2843,7 @@ pub unsafe fn generate_names_recursively_types_3<T: Copy, U: Copy, V: Copy, W: C
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_13::<U, V, W, X, Y>(
         rt::zeroed::<Types4<U, V, W, X, Y>>(),
@@ -2869,7 +2874,7 @@ pub unsafe fn generate_names_recursively_types_4<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_14::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>(
         rt::zeroed::<Types14<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>>(),
@@ -2900,7 +2905,7 @@ pub unsafe fn generate_names_recursively_types_5<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_15::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>(
         rt::zeroed::<Types12<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>>(),
@@ -2918,7 +2923,7 @@ pub unsafe fn generate_names_recursively_types_6<T: Copy, U: Copy, V: Copy, W: C
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types::<U, V, W>(rt::zeroed::<Types2<U, V, W>>(), result, i.wrapping_add(1));
 }
@@ -2945,7 +2950,7 @@ pub unsafe fn generate_names_recursively_types_7<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_16::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5>(
         rt::zeroed::<Types10<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5>>(),
@@ -2974,7 +2979,7 @@ pub unsafe fn generate_names_recursively_types_8<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_10::<U, V, W, X, Y, Z, T2, T2_2, T2_3>(
         rt::zeroed::<Types8<U, V, W, X, Y, Z, T2, T2_2, T2_3>>(),
@@ -3001,7 +3006,7 @@ pub unsafe fn generate_names_recursively_types_9<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_12::<U, V, W, X, Y, Z, T2>(
         rt::zeroed::<Types6<U, V, W, X, Y, Z, T2>>(),
@@ -3020,7 +3025,7 @@ pub unsafe fn generate_names_recursively<Types: Copy, T: Copy>(
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     <T as GenerateNamesRecursively>::generate_names_recursively(rt::zeroed::<T>(), result, i.wrapping_add(1));
 }
@@ -3048,7 +3053,7 @@ pub unsafe fn generate_names_recursively_types_10<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_9::<U, V, W, X, Y, Z, T2, T2_2>(
         rt::zeroed::<Types7<U, V, W, X, Y, Z, T2, T2_2>>(),
@@ -3079,7 +3084,7 @@ pub unsafe fn generate_names_recursively_types_11<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_4::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>(
         rt::zeroed::<Types15<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>>(),
@@ -3097,7 +3102,7 @@ pub unsafe fn generate_names_recursively_types_12<T: Copy, U: Copy, V: Copy, W: 
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_3::<U, V, W, X, Y, Z>(
         rt::zeroed::<Types5<U, V, W, X, Y, Z>>(),
@@ -3115,7 +3120,7 @@ pub unsafe fn generate_names_recursively_types_13<T: Copy, U: Copy, V: Copy, W: 
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_6::<U, V, W, X>(rt::zeroed::<Types3<U, V, W, X>>(), result, i.wrapping_add(1));
 }
@@ -3142,7 +3147,7 @@ pub unsafe fn generate_names_recursively_types_14<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_5::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>(
         rt::zeroed::<Types13<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>>(),
@@ -3173,7 +3178,7 @@ pub unsafe fn generate_names_recursively_types_15<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_7::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>(
         rt::zeroed::<Types11<U, V, W, X, Y, Z, T2, T2_2, T2_3, T, T2_4, T2_5>>(),
@@ -3191,7 +3196,7 @@ pub unsafe fn generate_names_recursively_types<T: Copy, U: Copy, V: Copy>(
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_2::<U, V>(rt::zeroed::<Types<U, V>>(), result, i.wrapping_add(1));
 }
@@ -3217,7 +3222,7 @@ pub unsafe fn generate_names_recursively_types_16<
     {
         rt::temp!(t, string);
         DefaultNameGenerator::get_name(t.p(), i);
-        vector::<string, allocator<string>>::push_back(result, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(result, t.live());
     }
     generate_names_recursively_types_8::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>(
         rt::zeroed::<Types9<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>>(),
@@ -3280,7 +3285,7 @@ impl<
 
 #[cfg(feature = "unittests")]
 pub unsafe fn generate_names<T: Copy, U: Copy>(ret: *mut vector<string, allocator<string>>) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     generate_names_recursively_2::<T, U>(rt::zeroed::<Types<T, U>>(), ret, 0);
     core::mem::forget(_result);
@@ -3290,7 +3295,7 @@ pub unsafe fn generate_names_i8<Types: Copy, T: Copy>(ret: *mut vector<string, a
 where
     T: GenerateNamesRecursively,
 {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     generate_names_recursively::<Types, T>(rt::zeroed::<Types>(), ret, 0);
     core::mem::forget(_result);
@@ -3307,7 +3312,7 @@ where
 #[derive(Clone, Copy)]
 pub struct TypeParameterizedTest<Types> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Types>,
+    pub _of: PhantomData<Types>,
 }
 
 #[cfg(feature = "unittests")]
@@ -3346,19 +3351,19 @@ impl TypeParameterizedTest<Types0<Large>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -3373,33 +3378,33 @@ impl TypeParameterizedTest<Types0<Large>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_large(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite_str(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite_str(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -3446,19 +3451,19 @@ impl TypeParameterizedTest<GtestTypeParamsMinorGCTestForType> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -3473,33 +3478,33 @@ impl TypeParameterizedTest<GtestTypeParamsMinorGCTestForType> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_small(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite_str(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite_str(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -3546,19 +3551,19 @@ impl TypeParameterizedTest<Types0<f64>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -3573,33 +3578,33 @@ impl TypeParameterizedTest<Types0<f64>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_f64(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_f64(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -3646,19 +3651,19 @@ impl TypeParameterizedTest<Types<f32, f64>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -3673,33 +3678,33 @@ impl TypeParameterizedTest<Types<f32, f64>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_f32(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_f32(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -3771,19 +3776,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -3798,33 +3803,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_i32(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_i32_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -3907,19 +3912,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -3934,33 +3939,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_isize(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_isize_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -4037,19 +4042,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -4064,33 +4069,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_i16(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_i16_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -4196,19 +4201,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -4223,33 +4228,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     gtest_support::get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_i8_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -4356,19 +4361,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -4383,33 +4388,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u8(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u8_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -4501,19 +4506,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -4528,33 +4533,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u32(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u32_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -4632,19 +4637,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -4659,33 +4664,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_usize(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_usize_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -4759,19 +4764,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -4786,33 +4791,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u16(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u16_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -4898,19 +4903,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -4925,33 +4930,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_i32(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_i32_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -5010,19 +5015,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -5037,33 +5042,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_isize(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_isize_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -5134,19 +5139,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -5161,33 +5166,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_i16(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_i16_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -5283,19 +5288,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -5310,33 +5315,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     gtest_support::get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_i8_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -5433,19 +5438,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -5460,33 +5465,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u8(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u8_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -5569,19 +5574,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -5596,33 +5601,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u32(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u32_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -5690,19 +5695,19 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -5717,33 +5722,33 @@ impl<Types: Copy> TypeParameterizedTest<Types> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u16(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u16_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -5831,19 +5836,19 @@ impl TypeParameterizedTest<TypesU16F32> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -5858,33 +5863,33 @@ impl TypeParameterizedTest<TypesU16F32> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_i64(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_i64_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -5953,19 +5958,19 @@ impl TypeParameterizedTest<TypesI32F32> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -5980,33 +5985,33 @@ impl TypeParameterizedTest<TypesI32F32> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u64(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u64_hashing_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6035,16 +6040,16 @@ impl TypeParameterizedTest<TypesI32F32> {
             Types<f32, f64>,
             T2_3,
             T2_4,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             prefix,
             &mut rt::scoped(CodeLocation::new_move(code_location)).0,
@@ -6083,19 +6088,19 @@ impl TypeParameterizedTest<Types<Float32Type, Float64Type>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6110,33 +6115,33 @@ impl TypeParameterizedTest<Types<Float32Type, Float64Type>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_float32_type(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6183,19 +6188,19 @@ impl TypeParameterizedTest<Types0<Float64Type>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6210,33 +6215,33 @@ impl TypeParameterizedTest<Types0<Float64Type>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_float64_type(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6283,19 +6288,19 @@ impl TypeParameterizedTest<Types<Word32Type, Word64Type>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6310,33 +6315,33 @@ impl TypeParameterizedTest<Types<Word32Type, Word64Type>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_word32_type(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6383,19 +6388,19 @@ impl TypeParameterizedTest<Types0<Word64Type>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6410,33 +6415,33 @@ impl TypeParameterizedTest<Types0<Word64Type>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_word64_type(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6482,19 +6487,19 @@ impl TypeParameterizedTest<Types0<GroupPortableImpl>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6509,33 +6514,33 @@ impl TypeParameterizedTest<Types0<GroupPortableImpl>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_group_portable_impl(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6583,19 +6588,19 @@ impl TypeParameterizedTest<Types2<GroupSse2Impl, GroupSse2Polyfill, GroupPortabl
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6610,33 +6615,33 @@ impl TypeParameterizedTest<Types2<GroupSse2Impl, GroupSse2Polyfill, GroupPortabl
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_group_sse2_impl(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6684,19 +6689,19 @@ impl TypeParameterizedTest<Types<GroupSse2Polyfill, GroupPortableImpl>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6711,33 +6716,33 @@ impl TypeParameterizedTest<Types<GroupSse2Polyfill, GroupPortableImpl>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_group_sse2_polyfill(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6804,19 +6809,19 @@ impl TypeParameterizedTest<TypesU16> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6831,33 +6836,33 @@ impl TypeParameterizedTest<TypesU16> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_i64(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_i64_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6912,19 +6917,19 @@ impl TypeParameterizedTest<TypesI32> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -6939,33 +6944,33 @@ impl TypeParameterizedTest<TypesI32> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u64(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u64_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -6991,15 +6996,15 @@ impl TypeParameterizedTest<TypesI32> {
             T2,
             Types0<usize>,
             T2_2,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             prefix,
             &mut rt::scoped(CodeLocation::new_move(code_location)).0,
@@ -7057,19 +7062,19 @@ impl TypeParameterizedTest<TypesI16> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -7084,33 +7089,33 @@ impl TypeParameterizedTest<TypesI16> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_usize(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_usize_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -7157,19 +7162,19 @@ impl TypeParameterizedTest<Types0<usize>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -7184,33 +7189,33 @@ impl TypeParameterizedTest<Types0<usize>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_usize(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_usize_utils_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -7257,19 +7262,19 @@ impl TypeParameterizedTest<Types<u8, u16>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -7284,33 +7289,33 @@ impl TypeParameterizedTest<Types<u8, u16>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u8(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u8_span_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -7357,19 +7362,19 @@ impl TypeParameterizedTest<Types0<u16>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -7384,33 +7389,33 @@ impl TypeParameterizedTest<Types0<u16>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name_u16(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u16_span_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -7456,19 +7461,19 @@ impl TypeParameterizedTest<Types0<string>> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -7483,33 +7488,33 @@ impl TypeParameterizedTest<Types0<string>> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_string_convert_json_to_cbor_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -7556,19 +7561,19 @@ impl TypeParameterizedTest<TypesI8CharTraits> {
             rt::temp!(t_5, string);
             rt::temp!(t_7, string);
             rt::temp!(t_9, CodeLocation);
-            add_copy(
+            add_string_string_copy(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(prefix, rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(prefix, rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -7583,33 +7588,33 @@ impl TypeParameterizedTest<TypesI8CharTraits> {
                     );
                     t_2.live()
                 },
-                vector::<string, allocator<string>>::index(type_names, index as usize),
+                vector::<string, allocator<string>>::index_string(type_names, index as usize),
             );
             make_and_register_test_info(
                 t_8.live(),
-                string::c_str({
+                string::c_str_i8({
                     strip_trailing_spaces(t_5.p(), {
                         get_prefix_until_comma(t_6.p(), test_names);
                         t_6.live()
                     });
                     t_5.live()
                 }),
-                string::c_str({
+                string::c_str_i8({
                     get_type_name(t_7.p());
                     t_7.live()
                 }),
-                /* No value parameter. */ std::ptr::null::<i8>(),
+                /* No value parameter. */ ptr::null(),
                 {
                     *t_9.p() = CodeLocation::new_copy(code_location);
                     t_9.live()
                 },
                 get_type_id_u8_convert_json_to_cbor_test(),
                 SuiteApiResolver::<T>::get_set_up_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<T>::get_tear_down_case_or_suite(
-                    string::c_str(&raw const (*code_location).file),
+                    string::c_str_i8(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -7984,7 +7989,7 @@ pub struct FlatTupleConstructTag {
 #[derive(Clone, Copy)]
 pub struct FlatTupleElemBase<Derived, const I: usize, T> {
     pub value: T,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 pub type FlatTupleElemBase0I32 = FlatTupleElemBase<FlatTuple9<i32, i32>, 0, i32>;
@@ -8089,14 +8094,14 @@ pub type FlatTupleElemBase8IndependentValueType =
 
 impl<Derived: Copy, const I: usize, Arg: Copy> FlatTupleElemBase<Derived, I, Arg> {
     #[inline]
-    pub unsafe fn new(p1: FlatTupleConstructTag, t: Arg) -> Self { Self { value: t, _of: std::marker::PhantomData } }
+    pub unsafe fn new(p1: FlatTupleConstructTag, t: Arg) -> Self { Self { value: t, _of: PhantomData } }
 }
 
 #[cfg(feature = "unittests")]
 impl<const I: usize> FlatTupleElemBase<FlatTuple4<FlagAndName>, I, FlagAndName> {
     #[inline]
     pub unsafe fn new_flag_and_name(p1: FlatTupleConstructTag, t: *mut FlagAndName) -> Self {
-        Self { value: *t, _of: std::marker::PhantomData }
+        Self { value: *t, _of: PhantomData }
     }
 }
 
@@ -8158,14 +8163,8 @@ impl<Args0: Copy> FlatTupleBase_2<Args0> {
     #[inline]
     pub unsafe fn new(p1: FlatTupleConstructTag, args: Args0, args_2: Args0) -> Self {
         Self {
-            base_flat_tuple_elem_base: FlatTupleElemBase::<FlatTuple<Args0>, 0, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args,
-            ),
-            base_flat_tuple_elem_base_: FlatTupleElemBase::<FlatTuple<Args0>, 1, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_2,
-            ),
+            base_flat_tuple_elem_base: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args),
+            base_flat_tuple_elem_base_: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_2),
         }
     }
 }
@@ -8185,42 +8184,15 @@ impl<Args0: Copy, Args5: Copy> FlatTupleBaseUsize<Args0, Args5> {
         args_9: Args5,
     ) -> Self {
         Self {
-            base_flat_tuple_elem_base: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 0, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args,
-            ),
-            base_flat_tuple_elem_base_: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 1, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_2,
-            ),
-            base_flat_tuple_elem_base__: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 2, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_3,
-            ),
-            base_flat_tuple_elem_base___: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 3, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_4,
-            ),
-            base_flat_tuple_elem_base____: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 4, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_5,
-            ),
-            base_flat_tuple_elem_base_____: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 5, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_6,
-            ),
-            base_flat_tuple_elem_base______: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 6, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_7,
-            ),
-            base_flat_tuple_elem_base_______: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 7, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_8,
-            ),
-            base_flat_tuple_elem_base________: FlatTupleElemBase::<FlatTuple9<Args0, Args5>, 8, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_9,
-            ),
+            base_flat_tuple_elem_base: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args),
+            base_flat_tuple_elem_base_: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_2),
+            base_flat_tuple_elem_base__: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_3),
+            base_flat_tuple_elem_base___: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_4),
+            base_flat_tuple_elem_base____: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_5),
+            base_flat_tuple_elem_base_____: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_6),
+            base_flat_tuple_elem_base______: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_7),
+            base_flat_tuple_elem_base_______: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_8),
+            base_flat_tuple_elem_base________: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_9),
         }
     }
 }
@@ -8229,18 +8201,9 @@ impl<Args0: Copy> FlatTupleBase3<Args0> {
     #[inline]
     pub unsafe fn new(p1: FlatTupleConstructTag, args: Args0, args_2: Args0, args_3: Args0) -> Self {
         Self {
-            base_flat_tuple_elem_base: FlatTupleElemBase::<FlatTuple3<Args0>, 0, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args,
-            ),
-            base_flat_tuple_elem_base_: FlatTupleElemBase::<FlatTuple3<Args0>, 1, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_2,
-            ),
-            base_flat_tuple_elem_base__: FlatTupleElemBase::<FlatTuple3<Args0>, 2, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_3,
-            ),
+            base_flat_tuple_elem_base: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args),
+            base_flat_tuple_elem_base_: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_2),
+            base_flat_tuple_elem_base__: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_3),
         }
     }
 }
@@ -8262,50 +8225,17 @@ impl<Args0: Copy, Args5: Copy> FlatTupleBase<Args0, Args5> {
         args_11: Args5,
     ) -> Self {
         Self {
-            base_flat_tuple_elem_base: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 0, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args,
-            ),
-            base_flat_tuple_elem_base_: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 1, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_2,
-            ),
-            base_flat_tuple_elem_base__: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 2, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_3,
-            ),
-            base_flat_tuple_elem_base___: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 3, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_4,
-            ),
-            base_flat_tuple_elem_base____: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 4, Args0>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_5,
-            ),
-            base_flat_tuple_elem_base_____: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 5, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_6,
-            ),
-            base_flat_tuple_elem_base______: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 6, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_7,
-            ),
-            base_flat_tuple_elem_base_______: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 7, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_8,
-            ),
-            base_flat_tuple_elem_base________: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 8, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_9,
-            ),
-            base_flat_tuple_elem_base_________: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 9, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_10,
-            ),
-            base_flat_tuple_elem_base__________: FlatTupleElemBase::<FlatTuple11<Args0, Args5>, 10, Args5>::new(
-                FlatTupleConstructTag { _empty: 0 },
-                args_11,
-            ),
+            base_flat_tuple_elem_base: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args),
+            base_flat_tuple_elem_base_: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_2),
+            base_flat_tuple_elem_base__: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_3),
+            base_flat_tuple_elem_base___: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_4),
+            base_flat_tuple_elem_base____: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_5),
+            base_flat_tuple_elem_base_____: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_6),
+            base_flat_tuple_elem_base______: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_7),
+            base_flat_tuple_elem_base_______: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_8),
+            base_flat_tuple_elem_base________: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_9),
+            base_flat_tuple_elem_base_________: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_10),
+            base_flat_tuple_elem_base__________: FlatTupleElemBase::new(FlatTupleConstructTag { _empty: 0 }, args_11),
         }
     }
 }
@@ -8408,9 +8338,9 @@ impl<T: Copy, U: Copy> FlatTupleBase<T, U> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(FlatTupleBaseUsize_2<FlagAndName> as NewWithFlatTupleConstructTag<*mut FlagAndName>: new(p1: FlatTupleConstructTag, args: *mut FlagAndName, args_2: *mut FlagAndName, args_3: *mut FlagAndName, args_4: *mut FlagAndName) -> Self = FlatTupleBaseUsize_2::<FlagAndName>::new);
+rt::forward!(FlatTupleBaseUsize_2<FlagAndName> as NewWithFlatTupleConstructTag<*mut FlagAndName>: new(p1: FlatTupleConstructTag, args: *mut FlagAndName, args_2: *mut FlagAndName, args_3: *mut FlagAndName, args_4: *mut FlagAndName) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(FlatTupleBaseUsize_2<MicrotaskQueueTestConfig> as NewWithFlatTupleConstructTag<MicrotaskQueueTestConfig>: new(p1: FlatTupleConstructTag, args: MicrotaskQueueTestConfig, args_2: MicrotaskQueueTestConfig, args_3: MicrotaskQueueTestConfig, args_4: MicrotaskQueueTestConfig) -> Self = FlatTupleBaseUsize_2::<MicrotaskQueueTestConfig>::new);
+rt::forward!(FlatTupleBaseUsize_2<MicrotaskQueueTestConfig> as NewWithFlatTupleConstructTag<MicrotaskQueueTestConfig>: new(p1: FlatTupleConstructTag, args: MicrotaskQueueTestConfig, args_2: MicrotaskQueueTestConfig, args_3: MicrotaskQueueTestConfig, args_4: MicrotaskQueueTestConfig) -> Self = Self::new);
 
 /// Analog to std::tuple but with different tradeoffs.
 /// This class minimizes the template instantiation depth, thus allowing more
@@ -8454,7 +8384,7 @@ pub struct FlatTuple11<T0, T5> {
 impl<T0: Copy> FlatTuple<T0> {
     #[inline]
     pub unsafe fn new(tag: FlatTupleConstructTag, args: T0, args_2: T0) -> Self {
-        Self { base: FlatTupleBase_2::<T0>::new(tag, args, args_2) }
+        Self { base: FlatTupleBase_2::new(tag, args, args_2) }
     }
 }
 
@@ -8473,9 +8403,7 @@ impl<T0: Copy, T5: Copy> FlatTuple9<T0, T5> {
         args_9: T5,
     ) -> Self {
         Self {
-            base: FlatTupleBaseUsize::<T0, T5>::new(
-                tag, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
-            ),
+            base: FlatTupleBaseUsize::new(tag, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9),
         }
     }
 }
@@ -8483,7 +8411,7 @@ impl<T0: Copy, T5: Copy> FlatTuple9<T0, T5> {
 impl<T0: Copy> FlatTuple3<T0> {
     #[inline]
     pub unsafe fn new(tag: FlatTupleConstructTag, args: T0, args_2: T0, args_3: T0) -> Self {
-        Self { base: FlatTupleBase3::<T0>::new(tag, args, args_2, args_3) }
+        Self { base: FlatTupleBase3::new(tag, args, args_2, args_3) }
     }
 }
 
@@ -8516,7 +8444,7 @@ impl<T0: Copy, T5: Copy> FlatTuple11<T0, T5> {
         args_11: T5,
     ) -> Self {
         Self {
-            base: FlatTupleBase::<T0, T5>::new(
+            base: FlatTupleBase::new(
                 tag, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11,
             ),
         }

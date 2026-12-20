@@ -4,13 +4,15 @@
 //
 // From src/maglev/maglev-deopt-frame-visitor.h
 
+use std::ptr;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_interpreter_frame_state::CompactInterpreterFrameState;
 use crate::src::maglev::maglev_ir::{
     BuiltinContinuationDeoptFrame, ConstructInvokeStubDeoptFrame, DeoptFrame, DeoptInfo, EagerDeoptInfo,
     ForEachSlotIterationMode, FrameType, InlinedAllocation, InlinedArgumentsDeoptFrame, InterpretedDeoptFrame,
-    LazyDeoptInfo, NodeBase, ValueNode, VirtualObject, VirtualObjectAncestors, VirtualObjectList,
+    LazyDeoptInfo, NodeBase, ValueNode, VirtualObject, VirtualObjectList,
 };
+use crate::src::maglev::maglev_loop_peeler::ForEachInput;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -33,15 +35,12 @@ impl DeoptInfoVisitor<EagerDeoptInfo> {
     }
 
     #[inline]
-    pub unsafe fn for_eager_3(deopt_info: *mut EagerDeoptInfo, f: impl Fn(*mut *mut ValueNode) + Copy) {
+    pub unsafe fn for_eager<T: Copy>(deopt_info: *mut EagerDeoptInfo, f: impl Fn(*mut T) + Copy)
+    where
+        Self: VisitSingleFrame<T>,
+    {
         let mut visitor = Self::new(deopt_info);
-        Self::visit_ref_2(&raw mut visitor, DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo), f);
-    }
-
-    #[inline]
-    pub unsafe fn for_eager(deopt_info: *mut EagerDeoptInfo, f: impl Fn(*mut ValueNode) + Copy) {
-        let mut visitor = Self::new(deopt_info);
-        Self::visit(&raw mut visitor, DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo), f);
+        Self::visit::<T>(&raw mut visitor, DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo), f);
     }
 }
 
@@ -56,7 +55,7 @@ impl DeoptInfoVisitor<LazyDeoptInfo> {
                 f,
             );
         }
-        Self::visit_single_frame_2(&raw mut visitor, DeoptInfo::top_frame(deopt_info as *const DeoptInfo), f);
+        Self::visit_single_frame(&raw mut visitor, DeoptInfo::top_frame(deopt_info as *const DeoptInfo), f);
     }
 
     #[inline]
@@ -69,33 +68,31 @@ impl DeoptInfoVisitor<LazyDeoptInfo> {
                 f,
             );
         }
-        Self::visit_single_frame_ref(&raw mut visitor, DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo), f);
+        Self::visit_single_frame_deopt_frame(
+            &raw mut visitor,
+            DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo),
+            f,
+        );
     }
 
     #[inline]
-    pub unsafe fn for_lazy_3(deopt_info: *mut LazyDeoptInfo, f: impl Fn(*mut *mut ValueNode) + Copy) {
+    pub unsafe fn for_lazy<T: Copy>(deopt_info: *mut LazyDeoptInfo, f: impl Fn(*mut T) + Copy)
+    where
+        Self: VisitSingleFrame<T>,
+    {
         let mut visitor = Self::new(deopt_info);
         if !DeoptFrame::parent_mut(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::visit_ref_2(
+            Self::visit::<T>(
                 &raw mut visitor,
                 DeoptFrame::parent_mut(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)),
                 f,
             );
         }
-        Self::visit_single_frame_ref_2(&raw mut visitor, DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo), f);
-    }
-
-    #[inline]
-    pub unsafe fn for_lazy(deopt_info: *mut LazyDeoptInfo, f: impl Fn(*mut ValueNode) + Copy) {
-        let mut visitor = Self::new(deopt_info);
-        if !DeoptFrame::parent_mut(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::visit(
-                &raw mut visitor,
-                DeoptFrame::parent_mut(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)),
-                f,
-            );
-        }
-        Self::visit_single_frame(&raw mut visitor, DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo), f);
+        <Self as VisitSingleFrame<T>>::visit_single_frame(
+            &raw mut visitor,
+            DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo),
+            f,
+        );
     }
 }
 
@@ -121,7 +118,7 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
         if !DeoptFrame::parent(frame).is_null() {
             Self::visit_2(this, DeoptFrame::parent(frame), f);
         }
-        Self::visit_single_frame_2(this, frame, f);
+        Self::visit_single_frame(this, frame, f);
     }
 
     #[inline]
@@ -129,28 +126,24 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
         if !DeoptFrame::parent_mut(frame).is_null() {
             Self::visit_ref(this, DeoptFrame::parent_mut(frame), f);
         }
-        Self::visit_single_frame_ref(this, frame, f);
+        Self::visit_single_frame_deopt_frame(this, frame, f);
     }
 
     #[inline]
-    pub unsafe fn visit_ref_2(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut *mut ValueNode) + Copy) {
+    pub unsafe fn visit<T: Copy>(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut T) + Copy)
+    where
+        Self: VisitSingleFrame<T>,
+    {
         if !DeoptFrame::parent_mut(frame).is_null() {
-            Self::visit_ref_2(this, DeoptFrame::parent_mut(frame), f);
+            Self::visit::<T>(this, DeoptFrame::parent_mut(frame), f);
         }
-        Self::visit_single_frame_ref_2(this, frame, f);
+        <Self as VisitSingleFrame<T>>::visit_single_frame(this, frame, f);
     }
 
     #[inline]
-    pub unsafe fn visit(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
-        if !DeoptFrame::parent_mut(frame).is_null() {
-            Self::visit(this, DeoptFrame::parent_mut(frame), f);
-        }
-        Self::visit_single_frame(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn visit_single_frame_2(this: *mut Self, frame: *const DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
+    pub unsafe fn visit_single_frame(this: *mut Self, frame: *const DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
         let updated_f = move |mut node: *mut ValueNode| {
+            // DCHECK(!node->template Is<VirtualObject>());
             node = ValueNode::unwrap(node);
             let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
                 &raw mut (*node).base.base,
@@ -165,7 +158,7 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
                         (*this).virtual_objects,
                         f,
                         ForEachSlotIterationMode::ForDeopt,
-                        std::ptr::null::<VirtualObjectAncestors>(),
+                        ptr::null(),
                     );
                     return;
                 }
@@ -206,8 +199,13 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
     }
 
     #[inline]
-    pub unsafe fn visit_single_frame_ref(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
+    pub unsafe fn visit_single_frame_deopt_frame(
+        this: *mut Self,
+        frame: *mut DeoptFrame,
+        f: impl Fn(*mut ValueNode) + Copy,
+    ) {
         let updated_f = move |node: *mut *mut ValueNode| {
+            // DCHECK(!node->template Is<VirtualObject>());
             *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*this).virtual_objects);
             let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
                 &raw mut (**node).base.base,
@@ -222,7 +220,7 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
                         (*this).virtual_objects,
                         f,
                         ForEachSlotIterationMode::ForDeopt,
-                        std::ptr::null::<VirtualObjectAncestors>(),
+                        ptr::null(),
                     );
                 }
             }
@@ -261,12 +259,13 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
     }
 
     #[inline]
-    pub unsafe fn visit_single_frame_ref_2(
+    pub unsafe fn visit_single_frame_deopt_frame_3(
         this: *mut Self,
         frame: *mut DeoptFrame,
         f: impl Fn(*mut *mut ValueNode) + Copy,
     ) {
         let updated_f = move |node: *mut *mut ValueNode| {
+            // DCHECK(!node->template Is<VirtualObject>());
             *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*this).virtual_objects);
             let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
                 &raw mut (**node).base.base,
@@ -281,7 +280,7 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
                         (*this).virtual_objects,
                         f,
                         ForEachSlotIterationMode::ForDeopt,
-                        std::ptr::null::<VirtualObjectAncestors>(),
+                        ptr::null(),
                     );
                     return;
                 }
@@ -322,8 +321,13 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
     }
 
     #[inline]
-    pub unsafe fn visit_single_frame(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
+    pub unsafe fn visit_single_frame_deopt_frame_2(
+        this: *mut Self,
+        frame: *mut DeoptFrame,
+        f: impl Fn(*mut ValueNode) + Copy,
+    ) {
         let updated_f = move |node: *mut *mut ValueNode| {
+            // DCHECK(!node->template Is<VirtualObject>());
             *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*this).virtual_objects);
             let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
                 &raw mut (**node).base.base,
@@ -338,7 +342,7 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
                         (*this).virtual_objects,
                         f,
                         ForEachSlotIterationMode::ForDeopt,
-                        std::ptr::null::<VirtualObjectAncestors>(),
+                        ptr::null(),
                     );
                     return;
                 }
@@ -379,20 +383,49 @@ impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
     }
 }
 
+pub trait VisitSingleFrame<T>: Sized {
+    unsafe fn visit_single_frame(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut T) + Copy);
+}
+
+impl<DeoptInfoT: Copy> VisitSingleFrame<*mut ValueNode> for DeoptInfoVisitor<DeoptInfoT> {
+    #[inline(always)]
+    unsafe fn visit_single_frame(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut *mut ValueNode) + Copy) {
+        DeoptInfoVisitor::<DeoptInfoT>::visit_single_frame_deopt_frame_3(this, frame, f)
+    }
+}
+
+impl<DeoptInfoT: Copy> VisitSingleFrame<ValueNode> for DeoptInfoVisitor<DeoptInfoT> {
+    #[inline(always)]
+    unsafe fn visit_single_frame(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
+        DeoptInfoVisitor::<DeoptInfoT>::visit_single_frame_deopt_frame_2(this, frame, f)
+    }
+}
+
 impl EagerDeoptInfo {
     pub unsafe fn for_each_input_closure(this: *mut Self, f: impl Fn(*mut ValueNode) + Copy) {
         DeoptInfoVisitor::<Self>::for_eager_2(this, f);
     }
 
-    pub unsafe fn for_each_input_closure_2(this: *mut Self, f: impl Fn(*mut *mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<Self>::for_eager_3(this, f);
+    pub unsafe fn for_each_input<T: Copy>(this: *mut Self, f: impl Fn(*mut T) + Copy)
+    where
+        DeoptInfoVisitor<Self>: VisitSingleFrame<T>,
+    {
+        DeoptInfoVisitor::<Self>::for_eager::<T>(this, f);
     }
+}
 
-    pub unsafe fn for_each_input(this: *mut Self, f: impl Fn(*mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<Self>::for_eager(this, f);
+impl<T: Copy> ForEachInput<T> for EagerDeoptInfo
+where
+    DeoptInfoVisitor<Self>: VisitSingleFrame<T>,
+{
+    #[inline(always)]
+    unsafe fn for_each_input(this: *mut Self, f: impl Fn(*mut T) + Copy) {
+        EagerDeoptInfo::for_each_input::<T>(this, f)
     }
+}
 
-    pub unsafe fn for_each_input_closure_3(this: *const Self, f: impl Fn(*mut ValueNode) + Copy) {
+impl EagerDeoptInfo {
+    pub unsafe fn for_each_input_closure_2(this: *const Self, f: impl Fn(*mut ValueNode) + Copy) {
         DeoptInfoVisitor::<Self>::for_eager_const(this, f);
     }
 }
@@ -402,15 +435,24 @@ impl LazyDeoptInfo {
         DeoptInfoVisitor::<Self>::for_lazy_2(this, f);
     }
 
-    pub unsafe fn for_each_input_closure_2(this: *mut Self, f: impl Fn(*mut *mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<Self>::for_lazy_3(this, f);
+    pub unsafe fn for_each_input<T: Copy>(this: *mut Self, f: impl Fn(*mut T) + Copy)
+    where
+        DeoptInfoVisitor<Self>: VisitSingleFrame<T>,
+    {
+        DeoptInfoVisitor::<Self>::for_lazy::<T>(this, f);
     }
+}
 
-    pub unsafe fn for_each_input(this: *mut Self, f: impl Fn(*mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<Self>::for_lazy(this, f);
-    }
+impl<T: Copy> ForEachInput<T> for LazyDeoptInfo
+where
+    DeoptInfoVisitor<Self>: VisitSingleFrame<T>,
+{
+    #[inline(always)]
+    unsafe fn for_each_input(this: *mut Self, f: impl Fn(*mut T) + Copy) { LazyDeoptInfo::for_each_input::<T>(this, f) }
+}
 
-    pub unsafe fn for_each_input_closure_3(this: *const Self, f: impl Fn(*mut ValueNode) + Copy) {
+impl LazyDeoptInfo {
+    pub unsafe fn for_each_input_closure_2(this: *const Self, f: impl Fn(*mut ValueNode) + Copy) {
         DeoptInfoVisitor::<Self>::for_lazy_const(this, f);
     }
 }

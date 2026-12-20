@@ -39,40 +39,36 @@ pub unsafe fn is_none(obj: Tagged<FieldType, TaggedObject>) -> bool { obj.base.b
 pub unsafe fn is_any(obj: Tagged<FieldType, TaggedObject>) -> bool { obj.base.base.eq(FieldType::any().base.base) }
 
 impl FieldType {
-    pub unsafe fn none() -> Tagged<Self, TaggedObject> {
-        Tagged::<Self, TaggedObject>::with_ptr(Smi::from_int(2).base.ptr())
-    }
+    pub unsafe fn none() -> Tagged<Self, TaggedObject> { Tagged::with_ptr(Smi::from_int(2).base.ptr()) }
 
-    pub unsafe fn any() -> Tagged<Self, TaggedObject> {
-        Tagged::<Self, TaggedObject>::with_ptr(Smi::from_int(1).base.ptr())
-    }
+    pub unsafe fn any() -> Tagged<Self, TaggedObject> { Tagged::with_ptr(Smi::from_int(1).base.ptr()) }
 
     pub unsafe fn none_with_isolate(isolate: *mut Isolate) -> DirectHandle<Self> {
-        direct_handle_tagged::<Tagged<Self, TaggedObject>, Self>(Self::none(), isolate)
+        direct_handle_tagged::<Self, Tagged<Self, TaggedObject>>(Self::none(), isolate)
     }
 
     pub unsafe fn any_with_isolate(isolate: *mut Isolate) -> DirectHandle<Self> {
-        direct_handle_tagged::<Tagged<Self, TaggedObject>, Self>(Self::any(), isolate)
+        direct_handle_tagged::<Self, Tagged<Self, TaggedObject>>(Self::any(), isolate)
     }
 
     pub unsafe fn class(map: Tagged<Map>) -> Tagged<Self, TaggedObject> {
-        cast::<TaggedObject, Tagged<Self, TaggedObject>, Self, Object>(TaggedObject::from_tagged_impl(map.base.base))
+        cast::<Self, Object, _, _>(TaggedObject::from_tagged_impl(map.base.base))
     }
 
     pub unsafe fn class_direct_handle(map: DirectHandle<Map>, isolate: *mut Isolate) -> DirectHandle<Self> {
-        direct_handle_tagged::<Tagged<Self, TaggedObject>, Self>(Self::class(map.deref()), isolate)
+        direct_handle_tagged::<Self, Tagged<Self, TaggedObject>>(Self::class(map.deref()), isolate)
     }
 }
 
 pub unsafe fn is_class(obj: Tagged<FieldType, TaggedObject>) -> bool { is_map(obj.base) }
 
 impl FieldType {
-    pub unsafe fn as_class(type_: Tagged<Self, TaggedObject>) -> Tagged<Map> {
-        cast::<Tagged<Self, TaggedObject>, Tagged<Map>, Map, Self>(type_)
-    }
+    // DCHECK(is_class(type));
+    pub unsafe fn as_class(type_: Tagged<Self, TaggedObject>) -> Tagged<Map> { cast::<Map, Self, _, _>(type_) }
 
+    // DCHECK(is_class(*type));
     pub unsafe fn as_class_direct_handle(type_: DirectHandle<Self>) -> DirectHandle<Map> {
-        cast::<DirectHandle<Self>, DirectHandle<Map>, Map, Self>(type_)
+        cast::<Map, Self, _, _>(type_)
     }
 
     pub unsafe fn now_stable(type_: Tagged<Self, TaggedObject>) -> bool {
@@ -92,6 +88,8 @@ impl FieldType {
         if is_any(type_) {
             return false;
         }
+        rt::dcheck!(is_class(type_));
+        rt::dcheck!(is_class(other));
         type_.base.base.eq(other.base.base)
     }
 
@@ -118,6 +116,7 @@ impl FieldType {
         } else if is_none(type_) {
             print_str(os, c"None".as_ptr());
         } else {
+            rt::dcheck!(is_class(type_));
             print_str(
                 ostream::shl_void(
                     print_str(os, c"Class(".as_ptr()),
@@ -138,14 +137,12 @@ impl FieldType {
         if !is_heap_object(value) {
             return false;
         }
-        HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(value).arrow()).base.base.eq(cast::<
-            Tagged<Self, TaggedObject>,
-            Tagged<Map>,
+        HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(value).arrow()).base.base.eq(cast::<
             Map,
             Self,
-        >(
-            type_
-        )
+            _,
+            Tagged<Map>,
+        >(type_)
         .base
         .base)
     }

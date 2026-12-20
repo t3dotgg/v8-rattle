@@ -4,6 +4,7 @@
 //
 // From src/diagnostics/x64/disasm-x64.cc
 
+use std::ptr;
 use crate::builtin::__va_list_tag;
 use crate::lib::array::array;
 use crate::lib::span::span;
@@ -11,7 +12,7 @@ use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::base::lazy_instance::{Construct, LeakyObject};
 use crate::src::base::logging::{fatal, unreachable};
 use crate::src::base::memory::read_unaligned_value;
-use crate::src::base::strings::{sn_print_f, vsn_print_f};
+use crate::src::base::strings::{snprintf, vsnprintf};
 use crate::src::base::vector::{Vector, vector_of};
 use crate::src::codegen::x64::assembler_x64::{Assembler, AssemblerTupleType, VexW};
 use crate::src::codegen::x64::register_x64::ROOT_REGISTER;
@@ -243,6 +244,7 @@ impl InstructionTable {
             (*id).mnem = (*bm.offset(i as isize)).mnem;
             let op_order = (*bm.offset(i as isize)).op_order;
             (*id).op_order = op_order & !BYTE_SIZE_OPERAND_FLAG;
+            rt::dcheck!(matches!((*id).type_, InstructionType::NO_INSTR)); // Information not already entered
             (*id).type_ = type_;
             (*id).byte_size_operation = (op_order & BYTE_SIZE_OPERAND_FLAG) != 0;
             i = i.wrapping_add(1);
@@ -260,6 +262,7 @@ impl InstructionTable {
         let mut b = start;
         while b <= end {
             let id = (&raw mut (*this).instructions as *mut InstructionDesc).offset(b as isize);
+            rt::dcheck!(matches!((*id).type_, InstructionType::NO_INSTR)); // Information not already entered
             (*id).mnem = mnem;
             (*id).type_ = type_;
             (*id).byte_size_operation = byte_size;
@@ -271,7 +274,8 @@ impl InstructionTable {
         let mut b: u8 = 0x70;
         while b <= 0x7F {
             let id = (&raw mut (*this).instructions as *mut InstructionDesc).offset(b as isize);
-            (*id).mnem = std::ptr::null::<i8>(); // Computed depending on condition code.
+            rt::dcheck!(matches!((*id).type_, InstructionType::NO_INSTR)); // Information not already entered
+            (*id).mnem = ptr::null(); // Computed depending on condition code.
             (*id).type_ = InstructionType::JUMP_CONDITIONAL_SHORT_INSTR;
             b += 1;
         }
@@ -412,15 +416,15 @@ pub unsafe fn imm8(data: *const u8) -> i8 { *(data as *const i8) }
 
 pub unsafe fn imm8_u(data: *const u8) -> u8 { *data }
 
-pub unsafe fn imm16(data: *const u8) -> i16 { read_unaligned_value::<i16>(data as usize) }
+pub unsafe fn imm16(data: *const u8) -> i16 { read_unaligned_value(data as usize) }
 
-pub unsafe fn imm16_u(data: *const u8) -> u16 { read_unaligned_value::<u16>(data as usize) }
+pub unsafe fn imm16_u(data: *const u8) -> u16 { read_unaligned_value(data as usize) }
 
-pub unsafe fn imm32(data: *const u8) -> i32 { read_unaligned_value::<i32>(data as usize) }
+pub unsafe fn imm32(data: *const u8) -> i32 { read_unaligned_value(data as usize) }
 
-pub unsafe fn imm32_u(data: *const u8) -> u32 { read_unaligned_value::<u32>(data as usize) }
+pub unsafe fn imm32_u(data: *const u8) -> u32 { read_unaligned_value(data as usize) }
 
-pub unsafe fn imm64(data: *const u8) -> isize { read_unaligned_value::<isize>(data as usize) }
+pub unsafe fn imm64(data: *const u8) -> isize { read_unaligned_value(data as usize) }
 
 /// A new DisassemblerX64 object is created to disassemble each instruction.
 /// The object can only disassemble a single instruction.
@@ -497,14 +501,17 @@ impl DisassemblerX64 {
         (*this).byte_size_operand = false;
         (*this).hit_unimplemented_opcode = false;
         (*this).instruction_table = get_instruction_table();
-        *array::<i8, 128>::index_mut(&raw mut (*this).tmp_buffer, 0) = 0;
+        *array::index_mut(&raw mut (*this).tmp_buffer, 0) = 0;
     }
 
     #[inline]
     pub unsafe fn hit_unimplemented_opcode(this: *const Self) -> bool { (*this).hit_unimplemented_opcode }
 
     #[inline]
-    pub unsafe fn set_rex(this: *mut Self, rex: u8) { (*this).rex = rex; }
+    pub unsafe fn set_rex(this: *mut Self, rex: u8) {
+        rt::dcheck!(0x40 == (rex & 0xF0));
+        (*this).rex = rex;
+    }
 
     #[inline]
     pub unsafe fn rex_b(this: *mut Self) -> bool { ((*this).rex & 1) != 0 }
@@ -524,11 +531,13 @@ impl DisassemblerX64 {
 
     #[inline]
     pub unsafe fn vex_w(this: *const Self) -> bool {
+        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
         if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { ((*this).vex_byte2 & 0x80) != 0 } else { false }
     }
 
     #[inline]
     pub unsafe fn vex_256(this: *const Self) -> bool {
+        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
         let checked: u8 =
             if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
         (checked & 4) != 0
@@ -536,6 +545,7 @@ impl DisassemblerX64 {
 
     #[inline]
     pub unsafe fn vex_none(this: *const Self) -> bool {
+        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
         let checked: u8 =
             if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
         (checked & 3) == 0
@@ -543,6 +553,7 @@ impl DisassemblerX64 {
 
     #[inline]
     pub unsafe fn vex_66(this: *const Self) -> bool {
+        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
         let checked: u8 =
             if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
         (checked & 3) == 1
@@ -550,6 +561,7 @@ impl DisassemblerX64 {
 
     #[inline]
     pub unsafe fn vex_f3(this: *const Self) -> bool {
+        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
         let checked: u8 =
             if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
         (checked & 3) == 2
@@ -557,6 +569,7 @@ impl DisassemblerX64 {
 
     #[inline]
     pub unsafe fn vex_f2(this: *const Self) -> bool {
+        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
         let checked: u8 =
             if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
         (checked & 3) == 3
@@ -588,6 +601,7 @@ impl DisassemblerX64 {
 
     #[inline]
     pub unsafe fn vex_vreg(this: *const Self) -> i32 {
+        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
         let checked: u8 =
             if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
         !(checked as i32 >> 3) & 0xF
@@ -643,6 +657,7 @@ impl DisassemblerX64 {
     /// 128-bit for the reserved value.
     #[inline]
     pub unsafe fn evex_vector_length(this: *const Self) -> i32 {
+        rt::dcheck!(Self::is_evex(this));
         match ((*this).evex_byte3 as i32 >> 5) & 3 {
             1 => 32,
             2 => 64,
@@ -666,10 +681,12 @@ impl DisassemblerX64 {
     pub unsafe fn evex_ndd_reg(this: *const Self) -> i32 { Self::evex_vvvv(this) | Self::evex_v4(this) }
 
     #[inline]
+    // DCHECK_EQ(evex_byte0, EVEX_PREFIX);
     pub unsafe fn evex_aaa(this: *const Self) -> i32 { ((*this).evex_byte3 & 7) as i32 }
 
     /// true: zeroing ({z}); false: merging.
     #[inline]
+    // DCHECK_EQ(evex_byte0, EVEX_PREFIX);
     pub unsafe fn evex_z(this: *const Self) -> bool { ((*this).evex_byte3 & 0x80) != 0 }
 
     #[inline]
@@ -824,6 +841,8 @@ impl DisassemblerX64 {
     }
 
     #[inline]
+    // DCHECK_GE(reg, 0);
+    // DCHECK_LT(reg, 8);
     pub unsafe fn name_of_k_register(this: *const Self, reg: i32) -> *const i8 {
         *(K_REGS.p() as *mut *const i8).offset(reg as isize)
     }
@@ -921,10 +940,10 @@ impl DisassemblerX64 {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn append_to_buffer(this: *mut Self, format: *const i8, va_: rt::Varargs) {
-        let buf = vector_of::<array<i8, 128>, i8>(&raw mut (*this).tmp_buffer).add((*this).tmp_buffer_pos as usize);
+        let buf = vector_of(&raw mut (*this).tmp_buffer).add((*this).tmp_buffer_pos as usize);
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
-        let result = vsn_print_f(<span<i8>>::from_r(buf), format, &raw mut args as *mut __va_list_tag);
+        let result = vsnprintf(<span<i8>>::from_value(buf), format, &raw mut args as *mut __va_list_tag);
         (*this).tmp_buffer_pos = (*this).tmp_buffer_pos.wrapping_add(result as u32);
     }
 
@@ -1230,6 +1249,7 @@ impl DisassemblerX64 {
     /// Returns number of bytes used by machine instruction, including *data byte.
     /// Writes immediate instructions to 'tmp_buffer_'.
     pub unsafe fn print_immediate_op(this: *mut Self, data: *mut u8) -> i32 {
+        rt::dcheck!(*data == 0x80 || *data == 0x81 || *data == 0x83);
         let byte_size_immediate = *data != 0x81;
         let modrm = *data.add(1);
         let mut mod_: i32 = 0;
@@ -1281,13 +1301,14 @@ impl DisassemblerX64 {
 
     /// Returns number of bytes used, including *data.
     pub unsafe fn f6_f7_instruction(this: *mut Self, data: *mut u8) -> i32 {
+        rt::dcheck!(*data == 0xF7 || *data == 0xF6);
         let modrm = *data.add(1);
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
         Self::get_modrm(this, modrm, &raw mut mod_, &raw mut regop, &raw mut rm);
         if regop != 0 {
-            let mut mnem: *const i8 = std::ptr::null::<i8>();
+            let mut mnem: *const i8 = ptr::null();
             match regop {
                 2 => {
                     mnem = c"not".as_ptr();
@@ -1366,6 +1387,7 @@ impl DisassemblerX64 {
                 return count.wrapping_add(1);
             }
         };
+        rt::dcheck!(!mnem.is_null());
         Self::append_to_buffer(this, c"%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
         count = count.wrapping_add(Self::print_right_operand(this, data.offset(count as isize)));
         if op == 0xD2 {
@@ -1375,6 +1397,7 @@ impl DisassemblerX64 {
             if op == 0xD0 {
                 imm8 = 1;
             } else {
+                rt::dcheck!(0xC0 == op);
                 imm8 = *data.offset(count as isize) as i32;
                 count = count.wrapping_add(1);
             }
@@ -1385,6 +1408,7 @@ impl DisassemblerX64 {
 
     /// Returns number of bytes used, including *data.
     pub unsafe fn jump_short(this: *mut Self, data: *mut u8) -> i32 {
+        rt::dcheck!(0xEB == *data);
         let b = *data.add(1);
         let dest = data.offset(b as i8 as isize).add(2);
         Self::append_to_buffer(this, c"jmp %s".as_ptr(), rt::va!(Self::name_of_address(this, dest)));
@@ -1393,6 +1417,7 @@ impl DisassemblerX64 {
 
     /// Returns number of bytes used, including *data.
     pub unsafe fn jump_conditional(this: *mut Self, data: *mut u8) -> i32 {
+        rt::dcheck!(0x0F == *data);
         let cond = *data.add(1) & 0x0F;
         let dest = data.offset(imm32(data.add(2)) as isize).add(6);
         let mnem = *(CONDITIONAL_CODE_SUFFIX.p() as *const *const i8).offset(cond as isize);
@@ -1413,6 +1438,7 @@ impl DisassemblerX64 {
 
     /// Returns number of bytes used, including *data.
     pub unsafe fn set_cc(this: *mut Self, data: *mut u8) -> i32 {
+        rt::dcheck!(0x0F == *data);
         let cond = *data.add(1) & 0x0F;
         let mnem = *(CONDITIONAL_CODE_SUFFIX.p() as *const *const i8).offset(cond as isize);
         Self::append_to_buffer(this, c"set%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
@@ -1455,7 +1481,7 @@ impl DisassemblerX64 {
         if Self::is_evex(this) && (Self::evex_map5(this) || Self::evex_map6(this) || is_round) {
             // Decode only the unmasked, non-broadcast XMM/YMM FP16 forms we emit.
             // Require EVEX.z, L', b and aaa to be zero; L and V' may be set.
-            let mut mnemonic: *const i8 = std::ptr::null::<i8>();
+            let mut mnemonic: *const i8 = ptr::null();
             let is_unary = is_round || (Self::evex_map5(this) && opcode == 0x51);
             if is_round {
                 mnemonic = c"vrndscaleph".as_ptr();
@@ -4198,6 +4224,7 @@ impl DisassemblerX64 {
     /// Returns number of bytes used, including *data.
     pub unsafe fn fpu_instruction(this: *mut Self, data: *mut u8) -> i32 {
         let escape_opcode = *data;
+        rt::dcheck!(0xD8 == (escape_opcode & 0xF8));
         let modrm_byte = *data.add(1);
         if modrm_byte >= 0xC0 {
             Self::register_fpu_instruction(this, escape_opcode as i32, modrm_byte)
@@ -4465,6 +4492,8 @@ impl DisassemblerX64 {
         Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
         if (*this).operand_size == 0x66 {
             // These are three-byte opcodes, see three_byte_opcode_instruction.
+            rt::dcheck!(0x38 != opcode);
+            rt::dcheck!(0x3A != opcode);
             // 0x66 0x0F prefix.
             if opcode == 0xC1 {
                 current =
@@ -5213,7 +5242,9 @@ impl DisassemblerX64 {
     /// These instructions may be affected by an 0x66, 0xF2, or 0xF3 prefix, but we
     /// only have instructions prefixed with 0x66 for now.
     pub unsafe fn three_byte_opcode_instruction(this: *mut Self, data: *mut u8) -> i32 {
+        rt::dcheck!(0x0F == *data);
         // Only support 3-byte opcodes prefixed with 0x66 for now.
+        rt::dcheck!(0x66 == (*this).operand_size);
         let second_byte = *data.add(1);
         let third_byte = *data.add(2);
         let mut current = data.add(3);
@@ -5607,7 +5638,7 @@ impl DisassemblerX64 {
             190 => c"movsxb".as_ptr(),
             191 => c"movsxw".as_ptr(),
             194 => c"cmpss".as_ptr(),
-            _ => std::ptr::null::<i8>(),
+            _ => ptr::null(),
         }
     }
 
@@ -5812,7 +5843,7 @@ impl DisassemblerX64 {
         }
         // NDD arithmetic.
         if has_nd {
-            let mut mnem: *const i8 = std::ptr::null::<i8>();
+            let mut mnem: *const i8 = ptr::null();
             match opcode {
                 0 | 1 | 2 | 3 => {
                     mnem = c"add".as_ptr();
@@ -5894,7 +5925,7 @@ impl DisassemblerX64 {
             }
             // NDD immediate arithmetic.
             if opcode == 0x80 || opcode == 0x81 || opcode == 0x83 {
-                let mut imm_mnem: *const i8 = std::ptr::null::<i8>();
+                let mut imm_mnem: *const i8 = ptr::null();
                 let subcode = regop & 7;
                 match subcode {
                     0 => {
@@ -5962,7 +5993,7 @@ impl DisassemblerX64 {
             // NDD NOT/NEG.
             if opcode == 0xF7 || opcode == 0xF6 {
                 let subcode = regop & 7;
-                let mut f7_mnem: *const i8 = std::ptr::null::<i8>();
+                let mut f7_mnem: *const i8 = ptr::null();
                 match subcode {
                     2 => {
                         f7_mnem = c"not".as_ptr();
@@ -5993,7 +6024,7 @@ impl DisassemblerX64 {
             }
             // NDD shift.
             if opcode == 0xC1 || opcode == 0xD1 || opcode == 0xD3 {
-                let mut shift_mnem: *const i8 = std::ptr::null::<i8>();
+                let mut shift_mnem: *const i8 = ptr::null();
                 let subcode = regop & 7;
                 match subcode {
                     0 => {
@@ -6647,15 +6678,16 @@ impl DisassemblerX64 {
             }
         } // !processed
         if ((*this).tmp_buffer_pos as usize) < size_of::<array<i8, 128>>() {
-            *array::<i8, 128>::index_mut(&raw mut (*this).tmp_buffer, (*this).tmp_buffer_pos as usize) = 0;
+            *array::index_mut(&raw mut (*this).tmp_buffer, (*this).tmp_buffer_pos as usize) = 0;
         }
         let instr_len = rt::ptr_diff(data, instr) as i32;
+        rt::dcheck!(instr_len > 0); // Ensure progress.
         let mut outp: i32 = 0;
         // Instruction bytes.
         let mut bp = instr;
         while bp < data {
-            outp = outp.wrapping_add(sn_print_f(
-                <span<i8>>::from_r(out_buffer.add(outp as usize)),
+            outp = outp.wrapping_add(snprintf(
+                <span<i8>>::from_value(out_buffer.add(outp as usize)),
                 c"%02x".as_ptr(),
                 rt::va!(*bp as i32),
             ));
@@ -6664,16 +6696,16 @@ impl DisassemblerX64 {
         // Indent instruction, leaving space for 10 bytes, i.e. 20 characters in hex.
         // 10-byte mov is (probably) the largest we emit.
         while outp < 20 {
-            outp = outp.wrapping_add(sn_print_f(
-                <span<i8>>::from_r(out_buffer.add(outp as usize)),
+            outp = outp.wrapping_add(snprintf(
+                <span<i8>>::from_value(out_buffer.add(outp as usize)),
                 c"  ".as_ptr(),
                 rt::va!(),
             ));
         }
-        outp = outp.wrapping_add(sn_print_f(
-            <span<i8>>::from_r(out_buffer.add(outp as usize)),
+        outp = outp.wrapping_add(snprintf(
+            <span<i8>>::from_value(out_buffer.add(outp as usize)),
             c" %s".as_ptr(),
-            rt::va!(array::<i8, 128>::data_mut(&raw mut (*this).tmp_buffer)),
+            rt::va!(array::data_mut(&raw mut (*this).tmp_buffer)),
         ));
         instr_len
     }
@@ -6836,12 +6868,12 @@ const _: () = assert!(rt::len(ZMM_REGS.p()) == 32);
 
 impl NameConverter {
     pub unsafe fn name_of_address(this: *const Self, addr: *mut u8) -> *const i8 {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 128>, 128>(&raw mut (*(this as *mut Self)).tmp_buffer),
+        snprintf(
+            <span<i8>>::from_array_mut::<128, _>(&raw mut (*(this as *mut Self)).tmp_buffer),
             c"%p".as_ptr(),
             rt::va!(addr as *mut rt::c_void),
         );
-        array::<i8, 128>::data_mut(&raw mut (*(this as *mut Self)).tmp_buffer)
+        array::data_mut(&raw mut (*(this as *mut Self)).tmp_buffer)
     }
 
     pub unsafe fn name_of_constant(this: *const Self, addr: *mut u8) -> *const i8 { Self::name_of_address(this, addr) }
@@ -6923,9 +6955,9 @@ impl Disassembler {
         let mut pc = begin;
         while pc < end {
             rt::local!(buffer, array<i8, 128>);
-            *array::<i8, 128>::index_mut(buffer, 0) = 0;
+            *array::index_mut(buffer, 0) = 0;
             let prev_pc = pc;
-            pc = pc.offset(Self::instruction_decode(&raw mut d, Vector::<i8>::from_array::<128>(buffer), pc) as isize);
+            pc = pc.offset(Self::instruction_decode(&raw mut d, Vector::from_array(buffer), pc) as isize);
             rt::fprintf(f, c"%p".as_ptr(), rt::va!(prev_pc as *mut rt::c_void));
             rt::fprintf(f, c"    ".as_ptr(), rt::va!());
             let mut bp = prev_pc;
@@ -6938,7 +6970,7 @@ impl Disassembler {
                 rt::fprintf(f, c"  ".as_ptr(), rt::va!());
                 i -= 1;
             }
-            rt::fprintf(f, c"  %s\n".as_ptr(), rt::va!(array::<i8, 128>::data_mut(buffer)));
+            rt::fprintf(f, c"  %s\n".as_ptr(), rt::va!(array::data_mut(buffer)));
         }
     }
 }

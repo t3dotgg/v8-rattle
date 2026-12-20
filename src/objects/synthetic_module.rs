@@ -5,6 +5,7 @@
 //
 // From src/objects/synthetic-module-inl.h, src/objects/synthetic-module.cc, src/objects/synthetic-module.h
 
+use std::ptr;
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
@@ -26,22 +27,18 @@ use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MA
 use crate::src::heap::factory::Factory;
 use crate::src::objects::casting::cast;
 use crate::src::objects::cell::Cell;
-use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::hash_table::{ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape};
 use crate::src::objects::heap_object::{is_cell, is_js_promise};
-use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::module::{InState, Module, ModuleStatus};
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_the_hole_object, is_undefined};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::union::Union;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -63,7 +60,7 @@ impl SyntheticModule {
 
     #[inline]
     pub unsafe fn set_name(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).name, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).name, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -71,7 +68,7 @@ impl SyntheticModule {
 
     #[inline]
     pub unsafe fn set_export_names(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).export_names, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).export_names, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -79,7 +76,7 @@ impl SyntheticModule {
 
     #[inline]
     pub unsafe fn set_evaluation_steps(this: *mut Self, value: Tagged<Foreign>, mode: WriteBarrierMode) {
-        <TaggedMember<Foreign>>::store(&raw mut (*this).evaluation_steps, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).evaluation_steps, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -107,14 +104,12 @@ impl SyntheticModule {
         export_name: DirectHandle<String>,
         export_value: DirectHandle<Object>,
     ) -> Maybe<bool> {
-        let exports = DirectHandle::<ObjectHashTable>::with_object(
-            Module::exports(module.arrow().arrow().arrow() as *const Module),
-            isolate,
-        );
+        let exports =
+            DirectHandle::with_object(Module::exports(module.arrow().arrow().arrow() as *const Module), isolate);
         let export_object = DirectHandle::<Object>::with_object_object(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+            ObjectHashTableBase::lookup(
                 exports.arrow().arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle(export_name),
+                DirectHandle::from_direct_handle(export_name),
             ),
             isolate,
         );
@@ -122,7 +117,7 @@ impl SyntheticModule {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_reference_error_with_args::<DirectHandle<String>, String>(
+                    Factory::new_reference_error_with_args_string_direct_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::ModuleExportUndefined,
                         export_name,
@@ -131,18 +126,18 @@ impl SyntheticModule {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
         // Spec step 2: Set the mutable binding of export_name to export_value
         Cell::set_value(
-            cast::<TaggedObject, Tagged<Cell>, Cell, Object>(export_object.deref_object()).arrow(),
+            cast::<Cell, Object, _, Tagged<Cell>>(export_object.deref_object()).arrow(),
             export_value.deref_object(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        just::<bool>(true)
+        just(true)
     }
 
     /// The following redundant method should be deleted when the deprecated
@@ -156,20 +151,18 @@ impl SyntheticModule {
         export_name: DirectHandle<String>,
         export_value: DirectHandle<Object>,
     ) {
-        let exports = DirectHandle::<ObjectHashTable>::with_object(
-            Module::exports(module.arrow().arrow().arrow() as *const Module),
-            isolate,
-        );
+        let exports =
+            DirectHandle::with_object(Module::exports(module.arrow().arrow().arrow() as *const Module), isolate);
         let export_object = DirectHandle::<Object>::with_object_object(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+            ObjectHashTableBase::lookup(
                 exports.arrow().arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle(export_name),
+                DirectHandle::from_direct_handle(export_name),
             ),
             isolate,
         );
         check!(is_cell(export_object.deref_object()), c"IsCell(*export_object)");
         let set_export_result = Self::set_export(isolate, module, export_name, export_value);
-        check!(Maybe::<bool>::from_just(&raw const set_export_result), c"set_export_result.FromJust()");
+        check!(Maybe::from_just(&raw const set_export_result), c"set_export_result.FromJust()");
     }
 
     /// Implements Synthetic Module Record's resolve_export concrete method:
@@ -183,22 +176,22 @@ impl SyntheticModule {
         must_resolve: bool,
     ) -> MaybeHandle<Cell> {
         let object = Handle::<Object>::with_object_object(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+            ObjectHashTableBase::lookup(
                 Module::exports(module.arrow().arrow().arrow() as *const Module).arrow()
                     as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_direct_handle(export_name),
+                DirectHandle::from_direct_handle(export_name),
             ),
             isolate,
         );
         if is_cell(object.deref_object()) {
-            return MaybeHandle::from_handle::<Cell>(cast::<Handle<Object>, Handle<Cell>, Cell, Object>(object));
+            return MaybeHandle::from_handle(cast::<Cell, Object, _, Handle<Cell>>(object));
         }
         if !must_resolve {
             return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
         }
         Isolate::throw_at(
             isolate,
-            DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_2_args_direct_handle_direct_handle(
+            DirectHandle::from_handle(Factory::new_syntax_error_with_2_args_direct_handle_direct_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::UnresolvableExport,
                 module_specifier,
@@ -216,14 +209,10 @@ impl SyntheticModule {
         module: DirectHandle<InState<Self, { ModuleStatus::PreLinking as i32 }>>,
         context: Local<Context>,
     ) -> bool {
-        let mut exports = Handle::<ObjectHashTable>::with_object(
-            Module::exports(module.arrow().arrow().arrow() as *const Module),
-            isolate,
-        );
-        let export_names = DirectHandle::<FixedArray>::with_object(
-            Self::export_names(module.arrow().arrow().arrow() as *const Self),
-            isolate,
-        );
+        let mut exports =
+            Handle::with_object(Module::exports(module.arrow().arrow().arrow() as *const Module), isolate);
+        let export_names =
+            DirectHandle::with_object(Self::export_names(module.arrow().arrow().arrow() as *const Self), isolate);
         // Spec step 7: For each export_name in module->export_names...
         let export_names_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             export_names.arrow().arrow().arrow() as *const FixedArrayBase,
@@ -231,25 +220,25 @@ impl SyntheticModule {
         for i in 0..export_names_len {
             // Spec step 7.1: Create a new mutable binding for export_name.
             // Spec step 7.2: Initialize the new mutable binding to undefined.
-            let cell = DirectHandle::<Cell>::from_handle(Factory::new_cell(Isolate::factory(isolate)));
-            let name = DirectHandle::<String>::with_object(
-                cast::<TaggedObject, Tagged<String>, String, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            let cell = DirectHandle::from_handle(Factory::new_cell(Isolate::factory(isolate)));
+            let name = DirectHandle::with_object(
+                cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     export_names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )),
                 isolate,
             );
             check!(
-                is_the_hole_object(ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+                is_the_hole_object(ObjectHashTableBase::lookup(
                     exports.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                    DirectHandle::<Object>::from_direct_handle(name)
+                    DirectHandle::from_direct_handle(name)
                 )),
                 c"IsTheHole(exports->Lookup(name))"
             );
             exports = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::put(
                 isolate,
                 exports,
-                DirectHandle::<Object>::from_direct_handle(name),
+                DirectHandle::from_direct_handle(name),
                 DirectHandle::<Object>::from_direct_handle_cell(cell),
             );
         }
@@ -268,17 +257,11 @@ impl SyntheticModule {
         isolate: *mut Isolate,
         module: Handle<InState<Self, { ModuleStatus::PreLinking as i32 }>>,
     ) -> bool {
-        let linked =
-            Module::transition_status::<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linked as i32 }>(
-                module,
-            );
+        let linked = Module::transition_status::<{ ModuleStatus::Linked as i32 }, _, _>(module);
         // Ensure that if the namespace binding was created it is not empty.
         if !is_undefined(Module::module_namespace(linked.arrow().arrow() as *const Module).base) {
-            Module::get_module_namespace(
-                isolate,
-                Handle::<Module>::from_handle::<InState<Self, { ModuleStatus::Linked as i32 }>>(linked),
-                ModuleImportPhase::Evaluation,
-            );
+            Module::get_module_namespace(isolate, Handle::from_handle(linked), ModuleImportPhase::Evaluation);
+            // DCHECK(!IsUndefined(Cast<Cell>(linked->module_namespace())->value()));
         }
         true
     }
@@ -300,45 +283,39 @@ impl SyntheticModule {
     ) -> MaybeDirectHandle<JSPromise> {
         // Module::evaluate returns the top-level capability of an already evaluated
         // or errored synthetic module.
-        let evaluating = Module::transition_status_synthetic_module::<
-            { ModuleStatus::Linked as i32 },
-            { ModuleStatus::Evaluating as i32 },
-        >(module);
+        let evaluating = Module::transition_status_synthetic_module::<{ ModuleStatus::Evaluating as i32 }, _>(module);
         let evaluation_steps = function_cast(Foreign::foreign_address::<{ SYNTHETIC_MODULE_TAG }>(
             Self::evaluation_steps(evaluating.arrow().arrow().arrow() as *const Self).arrow(),
         ));
         // Deliberately received as a v8::Local<v8::Value>: the deprecated callback
         // signature only promises a Promise, it doesn't guarantee one.
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::<Promise>::to_local_2::<Value>(
+        if !MaybeLocal::<Promise>::to_local_2(
             &rt::known(evaluation_steps)(
-                rt::same_bytes(Utils::to_local::<NativeContext, Context>(Isolate::native_context(isolate))),
+                rt::same_bytes(Utils::to_local::<_, Context>(Isolate::native_context(isolate))),
                 rt::same_bytes(Utils::to_local_module(DirectHandle::<Module>::from_direct_handle_synthetic_module(
                     evaluating,
                 ))),
             ),
             &raw mut result,
         ) {
-            Module::record_error::<Self, { ModuleStatus::Evaluating as i32 }>(
+            Module::record_error(
                 isolate,
                 evaluating,
-                direct_handle_tagged::<TaggedObject, Object>(Isolate::exception(isolate), isolate),
+                direct_handle_tagged::<Object, TaggedObject>(Isolate::exception(isolate), isolate),
             );
             return MaybeDirectHandle::new();
         }
-        let result_from_callback =
-            Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data);
+        let result_from_callback = Utils::open_direct_handle_data(Local::deref(&raw const result) as *const Data);
         check!(is_js_promise(result_from_callback.deref_object()), c"IsJSPromise(*result_from_callback)");
-        let capability = cast::<DirectHandle<Object>, DirectHandle<JSPromise>, JSPromise, Object>(result_from_callback);
+        let capability = cast::<JSPromise, Object, _, DirectHandle<JSPromise>>(result_from_callback);
         // The API contract is that the evaluation steps return a resolved promise on
         // success; the module's capability must settle with its status.
-        let evaluated = Module::transition_status_synthetic_module::<
-            { ModuleStatus::Evaluating as i32 },
-            { ModuleStatus::Evaluated as i32 },
-        >(evaluating);
+        // DCHECK_EQ(capability->status(), Promise::Fulfilled);
+        let evaluated = Module::transition_status_synthetic_module::<{ ModuleStatus::Evaluated as i32 }, _>(evaluating);
         Module::set_top_level_capability(
             evaluated.arrow().arrow().arrow() as *mut Module,
-            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<JSPromise>(capability.deref()),
+            TaggedUnion::from_tagged(capability.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         MaybeDirectHandle::from_direct_handle(capability)

@@ -10,7 +10,7 @@ use crate::include::v8_function_callback::PropertyCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_object::{PropertyAttribute, PropertyDescriptor};
-use crate::include::v8_primitive::{Boolean, Integer, Name, NewStringType, String};
+use crate::include::v8_primitive::{Boolean, Integer, NewStringType, String};
 use crate::include::v8_value::Value;
 
 #[repr(u32)]
@@ -439,7 +439,7 @@ impl Template {
     ) {
         Self::set(
             this,
-            Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 isolate,
                 name,
                 NewStringType::Internalized,

@@ -31,11 +31,16 @@ use crate::lib::absl::base::internal::scheduling_mode::{
 };
 use crate::lib::absl::base::internal::spinlock_wait::{SpinLockWaitTransition, spin_lock_wake};
 use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
-    __cxx_atomic_base_impl, atomic,
+    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
 };
 use crate::lib::functional::invoke_2;
-use crate::lib::iterator::size_array_3;
+use crate::lib::iterator::size_array;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::absl::base::call_once::{call_once_impl_prog, call_once_impl_re2};
+#[cfg(feature = "unittests")]
+use crate::third_party::re2::src::re2::prog::Prog;
+#[cfg(feature = "unittests")]
+use crate::third_party::re2::src::re2::re2::RE2;
 
 /// once_flag
 ///
@@ -51,7 +56,7 @@ pub struct once_flag {
 
 impl once_flag {
     #[inline]
-    pub unsafe fn new() -> Self { Self { control: atomic::<u32, AtomicBaseTrue<u32>>::from_d(0) } }
+    pub unsafe fn new() -> Self { Self { control: atomic::from_value(0) } }
 }
 
 /// Disables scheduling while on stack when scheduling mode is non-cooperative.
@@ -114,29 +119,30 @@ pub unsafe fn call_once_impl(
     // ONCE_DONE. If it returns ONCE_DONE, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of ONCE_DONE.
     let mut old_control = ONCE_INIT;
-    if __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::compare_exchange_strong(
+    if __atomic_base::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         ONCE_RUNNING,
         MEMORY_ORDER_RELAXED,
     ) || spin_lock_wait(
         control,
-        size_array_3::<SpinLockWaitTransition, 3>(CALL_ONCE_IMPL_TRANS.p()) as i32,
+        size_array::<SpinLockWaitTransition, 3>(CALL_ONCE_IMPL_TRANS.p()) as i32,
         CALL_ONCE_IMPL_TRANS.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == ONCE_INIT
     {
         invoke_2(fn_);
-        old_control = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::exchange(
-            &raw mut (*control).base.base,
-            ONCE_DONE,
-            MEMORY_ORDER_RELEASE,
-        );
+        old_control = __atomic_base::exchange(&raw mut (*control).base.base, ONCE_DONE, MEMORY_ORDER_RELEASE);
         if old_control == ONCE_WAITER {
             spin_lock_wake(control, true);
         }
     } // else *control is already ONCE_DONE
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(*mut atomic<u32, AtomicBaseTrue<u32>> as CallOnceImpl<*mut Prog>: call_once_impl(control: Self, scheduling_mode: SchedulingMode, fn_: impl Fn(*mut Prog) + Copy, args: *mut *mut Prog) = call_once_impl_prog);
+#[cfg(feature = "unittests")]
+rt::forward!(*mut atomic<u32, AtomicBaseTrue<u32>> as CallOnceImpl<*const RE2>: call_once_impl(control: Self, scheduling_mode: SchedulingMode, fn_: impl Fn(*const RE2) + Copy, args: *mut *const RE2) = call_once_impl_re2);
 
 pub static CALL_ONCE_IMPL_TRANS: rt::Const<[SpinLockWaitTransition; 3]> = rt::Const::new([
     SpinLockWaitTransition { from: ONCE_INIT, to: ONCE_RUNNING, done: true },
@@ -146,6 +152,15 @@ pub static CALL_ONCE_IMPL_TRANS: rt::Const<[SpinLockWaitTransition; 3]> = rt::Co
 
 #[inline]
 pub unsafe fn control_word(flag: *mut once_flag) -> *mut atomic<u32, AtomicBaseTrue<u32>> { &raw mut (*flag).control }
+
+pub trait CallOnceImpl<Args0>: Sized {
+    unsafe fn call_once_impl(
+        control: *mut atomic<u32, AtomicBaseTrue<u32>>,
+        scheduling_mode: SchedulingMode,
+        fn_: impl Fn(Args0) + Copy,
+        args: *mut Args0,
+    );
+}
 
 /// call_once()
 ///
@@ -170,10 +185,26 @@ pub unsafe fn control_word(flag: *mut once_flag) -> *mut atomic<u32, AtomicBaseT
 ///    absl::call_once(once, &MyInitClass::Init, this);
 ///    return ptr;
 ///  }
-pub unsafe fn call_once(flag: *mut once_flag, fn_: impl Fn() + Copy) {
+pub unsafe fn call_once_once_flag(flag: *mut once_flag, fn_: impl Fn() + Copy) {
     let once = control_word(flag);
-    let s = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE);
+    let s = __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE);
     if s != ONCE_DONE {
         call_once_impl(once, SCHEDULE_COOPERATIVE_AND_KERNEL, fn_);
+    }
+}
+
+pub unsafe fn call_once<Args0: Copy>(flag: *mut once_flag, fn_: impl Fn(Args0) + Copy, args: *mut Args0)
+where
+    *mut atomic<u32, AtomicBaseTrue<u32>>: CallOnceImpl<Args0>,
+{
+    let once = control_word(flag);
+    let s = __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE);
+    if s != ONCE_DONE {
+        <*mut atomic<u32, AtomicBaseTrue<u32>> as CallOnceImpl<Args0>>::call_once_impl(
+            once,
+            SCHEDULE_COOPERATIVE_AND_KERNEL,
+            fn_,
+            args,
+        );
     }
 }

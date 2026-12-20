@@ -15,7 +15,7 @@
 // From third_party/fuzztest/src/common/bazel.cc, third_party/fuzztest/src/common/bazel.h
 
 use crate::imports;
-use crate::imports::{construct_with_file_and_failure_msg, getenv, now, str_append_with_b_and_c};
+use crate::imports::{construct_with_file_and_failure_msg, getenv, now, str_append_with_alpha_num_and_alpha_num};
 use crate::lib::absl::log::internal::check_op::{check_eq_impl, check_gt_impl};
 use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::absl::log::internal::voidify::Voidify;
@@ -58,16 +58,16 @@ pub unsafe fn get_bazel_test_timeout() -> Duration {
     let mut timeout_s: i32 = 0;
     {
         rt::temp!(t, LogMessageFatal);
-        if !simple_atoi::<i32>(string_view::from_s(test_timeout_env), &raw mut timeout_s) {
+        if !simple_atoi(string_view::from_value(test_timeout_env), &raw mut timeout_s) {
             construct_with_file_and_failure_msg(
                 t.p(),
                 c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                 43,
                 c"absl::SimpleAtoi(test_timeout_env, &timeout_s)".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
-                LogMessage::shl_v_str(
-                    LogMessage::shl_i8::<32>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                LogMessage::shl_value_str(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"Failed to parse TEST_TIMEOUT: \"\0"),
                     ),
@@ -89,16 +89,16 @@ pub unsafe fn get_bazel_test_shard() -> TestShard {
         if !test_total_shards_env.is_null() {
             {
                 rt::temp!(t, LogMessageFatal);
-                if !simple_atoi::<i32>(string_view::from_s(test_total_shards_env), &raw mut test_shard.total_shards) {
+                if !simple_atoi(string_view::from_value(test_total_shards_env), &raw mut test_shard.total_shards) {
                     construct_with_file_and_failure_msg(
                         t.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         56,
                         c"absl::SimpleAtoi(test_total_shards_env, &test_shard.total_shards)".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
-                        LogMessage::shl_v_str(
-                            LogMessage::shl_i8::<51>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                        LogMessage::shl_value_str(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live() as *mut LogMessage),
                                 rt::literal(b"Failed to parse TEST_TOTAL_SHARDS as an integer: \"\0"),
                             ),
@@ -122,7 +122,7 @@ pub unsafe fn get_bazel_test_shard() -> TestShard {
                         59,
                         absl_log_internal_check_op_result,
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"TEST_TOTAL_SHARDS must be greater than 0.\0"),
                     ));
@@ -133,16 +133,16 @@ pub unsafe fn get_bazel_test_shard() -> TestShard {
         if !test_shard_index_env.is_null() {
             {
                 rt::temp!(t, LogMessageFatal);
-                if !simple_atoi::<i32>(string_view::from_s(test_shard_index_env), &raw mut test_shard.index) {
+                if !simple_atoi(string_view::from_value(test_shard_index_env), &raw mut test_shard.index) {
                     construct_with_file_and_failure_msg(
                         t.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         64,
                         c"absl::SimpleAtoi(test_shard_index_env, &test_shard.index)".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
-                        LogMessage::shl_v_str(
-                            LogMessage::shl_i8::<50>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                        LogMessage::shl_value_str(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live() as *mut LogMessage),
                                 rt::literal(b"Failed to parse TEST_SHARD_INDEX as an integer: \"\0"),
                             ),
@@ -161,9 +161,9 @@ pub unsafe fn get_bazel_test_shard() -> TestShard {
                         68,
                         c"0 <= test_shard.index && test_shard.index < test_shard.total_shards".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<3>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         LogMessage::shl_i32(
-                            LogMessage::shl_i8::<43>(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live() as *mut LogMessage),
                                 rt::literal(b"TEST_SHARD_INDEX must be in the range [0, \0"),
                             ),
@@ -210,7 +210,7 @@ pub unsafe fn verify_bazel_has_enough_time_to_run_test(
     }
     rt::scoped!(
         string,
-        error = string::with_s(
+        error = string::with_value(
             c"Cannot fuzz a fuzz test within the given timeout. Please ".as_ptr(),
             rt::zeroed!(allocator<i8>)
         )
@@ -219,10 +219,10 @@ pub unsafe fn verify_bazel_has_enough_time_to_run_test(
         // Increasing number of shards won't help.
         let suggested_timeout =
             mul(required_test_time, rt::div(fuzz_test_count.wrapping_sub(1), shard_count).wrapping_add(1));
-        str_append_with_b_and_c(
+        str_append_with_alpha_num_and_alpha_num(
             &raw mut error,
             &AlphaNum::new(c"set the `timeout` to ".as_ptr()),
-            &AlphaNum::with_v(suggested_timeout, &mut rt::scoped(StringifySink::new()).0),
+            &AlphaNum::with_value(suggested_timeout, &mut rt::scoped(StringifySink::new()).0),
             &AlphaNum::new(c" or reduce the fuzzing time, ".as_ptr()),
         );
     } else {
@@ -300,7 +300,7 @@ pub unsafe fn verify_bazel_has_enough_time_to_run_test(
             }
             {
                 rt::local!(t, AlphaNum);
-                str_append_with_b_and_c(
+                str_append_with_alpha_num_and_alpha_num(
                     &raw mut error,
                     &AlphaNum::new(c"increase the `shard_count` to ".as_ptr()),
                     {
@@ -319,7 +319,7 @@ pub unsafe fn verify_bazel_has_enough_time_to_run_test(
     );
     resource_exhausted_error(
         ret,
-        string::to_string_view(&raw const error),
+        string::to_basic_string_view(&raw const error),
         SourceLocation::current(
             rt::zeroed!(PrivateTag),
             126,

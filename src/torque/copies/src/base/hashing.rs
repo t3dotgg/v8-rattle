@@ -12,24 +12,24 @@ use crate::src::torque::types::Type;
 impl Hasher {
     /// Hash multiple values and combine their hashes.
     #[inline]
-    pub unsafe fn combine_usize_rule(
+    pub unsafe fn combine_usize_usize_rule(
         ts: *const Rule,
         ts_2: *const usize,
         ts_3: *const usize,
         ts_4: *const usize,
     ) -> usize {
         let mut hasher: Self = Self::new();
-        Self::add_2::<*const Rule, Rule>(&raw mut hasher, ts);
-        Self::add::<usize>(&raw mut hasher, *ts_2);
-        Self::add::<usize>(&raw mut hasher, *ts_3);
-        Self::add::<usize>(&raw mut hasher, *ts_4);
+        Self::add_2(&raw mut hasher, ts);
+        Self::add::<usize, usize, ()>(&raw mut hasher, *ts_2);
+        Self::add::<usize, usize, ()>(&raw mut hasher, *ts_3);
+        Self::add::<usize, usize, ()>(&raw mut hasher, *ts_4);
         hasher.hash()
     }
 }
 
 #[inline(always)]
 pub unsafe fn hash_value(v: *const pair<usize, *mut Symbol>) -> usize {
-    Hasher::combine_ptr::<*mut Symbol, Symbol>((*v).first, &raw const (*v).second)
+    Hasher::combine_ptr((*v).first, &raw const (*v).second)
 }
 
 impl hash<pair<usize, *mut Symbol>> {
@@ -42,10 +42,8 @@ impl hash<pair<usize, *mut Symbol>> {
 /// switch callers to {Hasher::Combine}.
 #[inline(always)]
 pub unsafe fn hash_combine_rule(vs: *const Rule, vs_2: *const usize, vs_3: *const usize, vs_4: *const usize) -> usize {
-    Hasher::combine_usize_rule(vs, vs_2, vs_3, vs_4)
+    Hasher::combine_usize_usize_rule(vs, vs_2, vs_3, vs_4)
 }
 
 #[inline(always)]
-pub unsafe fn hash_combine_usize(vs: usize, vs_2: *const *const Type) -> usize {
-    Hasher::combine_ptr::<*const Type, Type>(vs, vs_2)
-}
+pub unsafe fn hash_combine_usize(vs: usize, vs_2: *const *const Type) -> usize { Hasher::combine_ptr(vs, vs_2) }

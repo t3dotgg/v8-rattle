@@ -4,6 +4,7 @@
 //
 // From experimental/redline/commands/shell_command.cc
 
+use std::ptr;
 use crate::experimental::redline::base::file_util::{read_file_to_string, write_string_to_file};
 use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{redline_error, string_printf};
@@ -24,23 +25,22 @@ use crate::experimental::redline::exec::runner::ScriptRunner;
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::experimental::redline::fast::ast::{Identifier, Node, NodeKind, Statement, for_each_child};
 use crate::experimental::redline::fast::printer::{PrintOptions, print};
-use crate::experimental::redline::fast::scope::{Binding, Scope, ScopeAnalysis};
+use crate::experimental::redline::fast::scope::ScopeAnalysis;
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::generator::{GenContext, Generator, GeneratorSet};
 use crate::experimental::redline::generators::generators::{FnGenerator, make_gen_context};
 use crate::experimental::redline::minimizer::minimizer::{Minimizer, MinimizerOptions, Reducer};
-use crate::experimental::redline::mutators::explore::ExploreProbe;
 use crate::experimental::redline::mutators::mutator::{Mutator, MutatorSet};
 use crate::experimental::redline::mutators::mutators::apply_mutation;
 use crate::imports::{fflush, fputc, fputs, fwrite, getenv, isatty, stderr, stdin, stdout, strtol, strtoul, strtoull};
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::algorithm::set_intersection;
 use crate::lib::atomic::AtomicBaseTrue;
 use crate::lib::ctype::isspace;
 use crate::lib::functional::{NewMoveReduceClosure, function_3};
-use crate::lib::iterator::{__wrap_iter, back_inserter};
-use crate::lib::memory::{ProgramPtr, allocator, default_delete, eq_unique_ptr, eq_x_const, shared_ptr, unique_ptr};
-use crate::lib::string::{add_copy, add_copy_copy_str, add_str_copy, add_str_string, eq, eq_str, string};
+use crate::lib::iterator::back_inserter;
+use crate::lib::memory::{ProgramPtr, allocator, default_delete, eq_unique_ptr, eq_value, shared_ptr, unique_ptr};
+use crate::lib::string::{add_str_copy, add_string, add_string_copy, add_string_string_copy, eq, eq_str, string};
 use crate::lib::string_view::string_view;
 use crate::lib::type_traits::CallWithSeed;
 use crate::lib::vector::{VectorGenerator, VectorMutator, VectorReducer, VectorU16Vector, vector};
@@ -62,7 +62,7 @@ pub static USAGE: rt::Const<[i8; 746]> = rt::Const::new(rt::chars(b"usage: redli
 pub static HELP: rt::Const<[i8; 2400]> = rt::Const::new(rt::chars(b"program\n  load FILE            parse FILE as the current program (history reset)\n  source CODE          parse CODE (rest of the line) as the program\n  new                  start from an empty program\n  save FILE            write the current program\n  partner FILE|self    donor program for Splice/Combine (default self)\nviews\n  print | p            the program as JavaScript (canonical printer)\n  ids                  ... with `// nN` node id comments per statement\n  compact              ... on one line\n  tree | t [ID]        the AST (kind #id and a source snippet), or the\n                       subtree of node ID\n  scopes               scope analysis: scopes, bindings, references\n  info                 node count, size, syntax verdict, lineage\n  diff                 what the last step changed (line diff)\n  check | c            ask the in-process V8 parser about validity\ncomponents\n  list [mutators|generators|reducers|strategies]\n  mutate | m NAME [SEED]      apply mutator NAME (seed: next in sequence)\n  generate | g NAME [SEED]    insert code of generator NAME at a random\n                              statement position\n  random | r [N]              N weighted-random mutations, like a worker\n  reduce NAMES|default|all [ORACLE]\n                              run reducer(s): one name, a comma list,\n                              `default` (the fuzzer's order) or `all`;\n                              ORACLE: edges (default,\n                              edges of the current program minus those\n                              of the previous one, if any), all-edges,\n                              output, fail, crash (needs --d8)\n  seed [N]                    show/set the next seed\n  rounds [N]                  sub-mutations per mutate (1)\nexecution (needs --d8)\n  run | x [verbose]    execute in d8: outcome, time, edges, new edges\n                       since the previous run; verbose: stdout/stderr\n  accept [N]           the Accept stage: N runs (10), deterministic and\n                       flaky edges, and whether the step from the\n                       previous program would be accepted\nhistory\n  undo | u             back to the previous program\n  reset                back to the loaded program\n  history | h          the steps so far\nmisc\n  stats                component statistics tables\n  auto on|off          print the program after every change (on)\n  help, quit\n"));
 
 pub unsafe fn split(ret: *mut vector<string, allocator<string>>, line: *const string) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _words = rt::guard(ret);
     let mut i: usize = 0;
     while i < string::size(line) {
@@ -77,7 +77,7 @@ pub unsafe fn split(ret: *mut vector<string, allocator<string>>, line: *const st
             {
                 rt::temp!(t, string);
                 string::substr(t.p(), line, start, i.wrapping_sub(start));
-                vector::<string, allocator<string>>::push_back(ret, t.live());
+                vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
             }
         }
     }
@@ -85,7 +85,7 @@ pub unsafe fn split(ret: *mut vector<string, allocator<string>>, line: *const st
 }
 
 pub unsafe fn split_comma(ret: *mut vector<string, allocator<string>>, text: *const string) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _parts = rt::guard(ret);
     let mut start: usize = 0;
     while start <= string::size(text) {
@@ -97,7 +97,7 @@ pub unsafe fn split_comma(ret: *mut vector<string, allocator<string>>, text: *co
             {
                 rt::temp!(t, string);
                 string::substr(t.p(), text, start, comma.wrapping_sub(start));
-                vector::<string, allocator<string>>::push_back(ret, t.live());
+                vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
             }
         }
         start = comma.wrapping_add(1);
@@ -106,7 +106,7 @@ pub unsafe fn split_comma(ret: *mut vector<string, allocator<string>>, text: *co
 }
 
 pub unsafe fn lines(ret: *mut vector<string, allocator<string>>, text: *const string) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _lines = rt::guard(ret);
     let mut start: usize = 0;
     while start < string::size(text) {
@@ -117,7 +117,7 @@ pub unsafe fn lines(ret: *mut vector<string, allocator<string>>, text: *const st
         {
             rt::temp!(t, string);
             string::substr(t.p(), text, start, nl.wrapping_sub(start));
-            vector::<string, allocator<string>>::push_back(ret, t.live());
+            vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
         }
         start = nl.wrapping_add(1);
     }
@@ -129,20 +129,25 @@ pub unsafe fn print_line_diff(before: *const string, after: *const string) {
     rt::object!(vector<string, allocator<string>>, a = lines(before));
     rt::object!(vector<string, allocator<string>>, b = lines(after));
     let limit: usize = 1500;
-    if vector::<string, allocator<string>>::size(a) > limit || vector::<string, allocator<string>>::size(b) > limit {
+    if vector::<string, allocator<string>>::size_string(a) > limit
+        || vector::<string, allocator<string>>::size_string(b) > limit
+    {
         rt::printf(
             c"(programs too large for the diff view: %zu -> %zu lines)\n".as_ptr(),
-            rt::va!(vector::<string, allocator<string>>::size(a), vector::<string, allocator<string>>::size(b)),
+            rt::va!(
+                vector::<string, allocator<string>>::size_string(a),
+                vector::<string, allocator<string>>::size_string(b)
+            ),
         );
         return;
     }
-    let n = vector::<string, allocator<string>>::size(a);
-    let m = vector::<string, allocator<string>>::size(b);
+    let n = vector::<string, allocator<string>>::size_string(a);
+    let m = vector::<string, allocator<string>>::size_string(b);
     rt::scoped!(
         VectorU16Vector,
-        lcs = VectorU16Vector::with_n_and_x_vector(
+        lcs = VectorU16Vector::with_n_and_value_vector(
             n.wrapping_add(1),
-            &rt::scoped(vector::<u16, allocator<u16>>::with_n_and_x(m.wrapping_add(1), &0)).0
+            &rt::scoped(vector::<u16, allocator<u16>>::with_n_and_value_2(m.wrapping_add(1), &0)).0
         )
     );
     let mut i = n;
@@ -159,24 +164,15 @@ pub unsafe fn print_line_diff(before: *const string, after: *const string) {
             v
         } > 0
         {
-            *vector::<u16, allocator<u16>>::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i), j) = if eq(
-                vector::<string, allocator<string>>::index_mut(a, i),
-                vector::<string, allocator<string>>::index_mut(b, j),
+            *vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i), j) = if eq(
+                vector::<string, allocator<string>>::index_mut_string(a, i),
+                vector::<string, allocator<string>>::index_mut_string(b, j),
             ) {
-                (*vector::<u16, allocator<u16>>::index_mut(
-                    VectorU16Vector::index_mut(&raw mut lcs, i.wrapping_add(1)),
-                    j.wrapping_add(1),
-                ))
-                .wrapping_add(1)
+                (*vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i.wrapping_add(1)), j.wrapping_add(1)))
+                    .wrapping_add(1)
             } else {
-                (*vector::<u16, allocator<u16>>::index_mut(
-                    VectorU16Vector::index_mut(&raw mut lcs, i.wrapping_add(1)),
-                    j,
-                ))
-                .max(*vector::<u16, allocator<u16>>::index_mut(
-                    VectorU16Vector::index_mut(&raw mut lcs, i),
-                    j.wrapping_add(1),
-                ))
+                (*vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i.wrapping_add(1)), j))
+                    .max(*vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i), j.wrapping_add(1)))
             };
         }
     }
@@ -187,30 +183,27 @@ pub unsafe fn print_line_diff(before: *const string, after: *const string) {
         if i < n
             && j < m
             && eq(
-                vector::<string, allocator<string>>::index_mut(a, i),
-                vector::<string, allocator<string>>::index_mut(b, j),
+                vector::<string, allocator<string>>::index_mut_string(a, i),
+                vector::<string, allocator<string>>::index_mut_string(b, j),
             )
         {
             i += 1;
             j += 1;
         } else if i < n
             && (j == m
-                || *vector::<u16, allocator<u16>>::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i + 1), j)
-                    >= *vector::<u16, allocator<u16>>::index_mut(
-                        VectorU16Vector::index_mut(&raw mut lcs, i),
-                        j.wrapping_add(1),
-                    ))
+                || *vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i + 1), j)
+                    >= *vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i), j.wrapping_add(1)))
         {
             rt::printf(
                 c"- %s\n".as_ptr(),
-                rt::va!(string::c_str(vector::<string, allocator<string>>::index_mut(a, i))),
+                rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(a, i))),
             );
             i += 1;
             changes = changes.wrapping_add(1);
         } else {
             rt::printf(
                 c"+ %s\n".as_ptr(),
-                rt::va!(string::c_str(vector::<string, allocator<string>>::index_mut(b, j))),
+                rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(b, j))),
             );
             j = j.wrapping_add(1);
             changes = changes.wrapping_add(1);
@@ -235,7 +228,7 @@ pub unsafe fn snippet(ret: *mut string, node: *const Node, limit: usize) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 t_2.p(),
                 {
                     string::substr(t.p(), ret, 0, limit.wrapping_sub(3));
@@ -259,8 +252,11 @@ pub unsafe fn dump_tree(node: *mut Node, depth: i32, count: *mut i32) {
         NodeKind::Identifier => {
             string::assign_move(
                 &raw mut detail,
-                &mut rt::scoped(string::with_t((*Node::cast_mut::<Identifier>(node)).name, rt::zeroed!(allocator<i8>)))
-                    .0,
+                &mut rt::scoped(string::with_string_view(
+                    (*Node::cast_mut::<Identifier>(node)).name,
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
             );
         }
         NodeKind::NumericLiteral
@@ -291,7 +287,7 @@ pub unsafe fn dump_tree(node: *mut Node, depth: i32, count: *mut i32) {
             (*node).kind_name(),
             (*node).id,
             if string::empty(&raw const detail) { rt::EMPTY.as_ptr() } else { c"  ".as_ptr() },
-            string::c_str(&raw const detail)
+            string::c_str_i8(&raw const detail)
         ),
     );
     for_each_child(node, move |child: *mut Node| {
@@ -323,9 +319,9 @@ pub struct Shell {
 impl Shell {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).last_edges);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).steps);
-        vector::<ProgramPtr, allocator<ProgramPtr>>::destroy_2(&raw mut (*this).history);
+        vector::destroy(&raw mut (*this).last_edges);
+        vector::destroy_2(&raw mut (*this).steps);
+        vector::destroy_2(&raw mut (*this).history);
         ProgramPtr::destroy(&raw mut (*this).partner);
         ProgramPtr::destroy(&raw mut (*this).current);
         string::destroy(&raw mut (*this).prelude);
@@ -349,7 +345,7 @@ impl Shell {
         (*this).env = Environment::default();
         Minimizer::construct(&raw mut (*this).minimizer, MinimizerOptions::new());
         SyntaxChecker::construct(&raw mut (*this).checker);
-        (*this).runner = unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::new_move(&raw mut runner);
+        (*this).runner = unique_ptr::new_move(&raw mut runner);
         (*this).prelude = string::new_move(prelude);
         (*this).seed = Flags::get_int(flags, string_view::of(c"seed"), 1) as usize;
         (*this).rounds = 1;
@@ -358,9 +354,9 @@ impl Shell {
         (*this).interactive = false;
         (*this).current = ProgramPtr::new();
         (*this).partner = ProgramPtr::new();
-        (*this).history = vector::<ProgramPtr, allocator<ProgramPtr>>::new();
-        (*this).steps = vector::<string, allocator<string>>::new();
-        (*this).last_edges = vector::<u32, allocator<u32>>::new();
+        (*this).history = vector::new();
+        (*this).steps = vector::new();
+        (*this).last_edges = vector::new();
         (*this).interactive = isatty(0) != 0;
     }
 
@@ -375,7 +371,7 @@ impl Shell {
         Self::set_source(
             this,
             &raw const source,
-            &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             path,
         )
     }
@@ -395,28 +391,28 @@ impl Shell {
             ProgramPtr,
             program = ProgramPtr::from_shared_ptr(
                 &mut rt::scoped(Program::parse(
-                    string::to_string_view(source),
+                    string::to_basic_string_view(source),
                     &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
                     &raw mut error
                 ))
                 .0
             )
         );
-        if eq_x_const::<Program>(program, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_value(program, ptr::null_mut()) {
             Self::error(this, &raw const error);
             return false;
         }
-        vector::<ProgramPtr, allocator<ProgramPtr>>::clear_2(&raw mut (*this).history);
-        vector::<string, allocator<string>>::clear_2(&raw mut (*this).steps);
+        vector::clear_2(&raw mut (*this).history);
+        vector::clear_2(&raw mut (*this).steps);
         ProgramPtr::assign(&raw mut (*this).current, program);
-        if eq_x_const::<Program>((*this).partner, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_value((*this).partner, ptr::null_mut()) {
             ProgramPtr::assign(&raw mut (*this).partner, program);
         }
-        vector::<u32, allocator<u32>>::clear(&raw mut (*this).last_edges);
+        vector::clear(&raw mut (*this).last_edges);
         rt::printf(
             c"loaded %s: %zu nodes, %zu bytes\n".as_ptr(),
             rt::va!(
-                string::c_str(detail),
+                string::c_str_i8(detail),
                 Program::node_count(program.arrow()),
                 string::size(Program::source(program.arrow()))
             ),
@@ -443,7 +439,7 @@ impl Shell {
                 string::pop_back(&raw mut line);
             }
             if !(*this).interactive {
-                rt::printf(c"redline> %s\n".as_ptr(), rt::va!(string::c_str(&raw const line)));
+                rt::printf(c"redline> %s\n".as_ptr(), rt::va!(string::c_str_i8(&raw const line)));
             }
             if !Self::execute(this, &raw const line) {
                 break;
@@ -455,17 +451,17 @@ impl Shell {
 
     #[inline]
     pub unsafe fn error(this: *mut Self, message: *const string) {
-        rt::printf(c"error: %s\n".as_ptr(), rt::va!(string::c_str(message)));
+        rt::printf(c"error: %s\n".as_ptr(), rt::va!(string::c_str_i8(message)));
     }
 
     #[inline]
     pub unsafe fn require(this: *mut Self) -> bool {
-        if !eq_x_const::<Program>((*this).current, std::ptr::null_mut::<rt::c_void>()) {
+        if !eq_value((*this).current, ptr::null_mut()) {
             return true;
         }
         Self::error(
             this,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 c"no program loaded (load FILE, source CODE or new)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             ))
@@ -476,15 +472,12 @@ impl Shell {
 
     #[inline]
     pub unsafe fn require_target(this: *mut Self) -> bool {
-        if !eq_unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>(
-            (*this).runner,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq_unique_ptr((*this).runner, ptr::null_mut()) {
             return true;
         }
         Self::error(
             this,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 c"no target: start the shell with --d8=PATH (or $REDLINE_D8)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             ))
@@ -496,10 +489,7 @@ impl Shell {
     #[inline]
     pub unsafe fn push(this: *mut Self, mut next: ProgramPtr, step: *const string) {
         let _next = rt::guard(&raw mut next);
-        vector::<ProgramPtr, allocator<ProgramPtr>>::push_back_copy_8(
-            &raw mut (*this).history,
-            &raw const (*this).current,
-        );
+        vector::push_back_copy_7(&raw mut (*this).history, &raw const (*this).current);
         vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut (*this).steps, step);
         ProgramPtr::assign_move(&raw mut (*this).current, &raw mut next);
     }
@@ -511,7 +501,7 @@ impl Shell {
             string,
             text = print(Tree::root(Program::tree((*this).current.arrow())) as *const Node, &raw const options)
         );
-        fwrite(string::data_mut(text) as *const rt::c_void, 1, string::size(text), *stdout.p());
+        fwrite(string::data_mut_i8(text) as *const rt::c_void, 1, string::size(text), *stdout.p());
         if string::empty(text) || *string::back_mut(text) as u8 != b'\n' {
             fputc(b'\n' as i32, *stdout.p());
         }
@@ -522,25 +512,23 @@ impl Shell {
         rt::scoped!(string, message = string::new());
         let accepted = SyntaxChecker::accepts(
             &raw mut (*this).checker,
-            string::to_string_view(Program::source((*this).current.arrow())),
+            string::to_basic_string_view(Program::source((*this).current.arrow())),
             &raw mut message,
         );
         rt::printf(
             c"=> %s: %zu nodes, V8 %s%s%s\n".as_ptr(),
             rt::va!(
-                string::c_str(step),
+                string::c_str_i8(step),
                 Program::node_count((*this).current.arrow()),
                 if accepted { rt::literal(b"accepts\0") } else { rt::literal(b"REJECTS\0") } as *const i8,
                 if accepted { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                if accepted { rt::EMPTY.as_ptr() } else { string::c_str(&raw const message) }
+                if accepted { rt::EMPTY.as_ptr() } else { string::c_str_i8(&raw const message) }
             ),
         );
         if (*this).auto_print {
-            if !vector::<ProgramPtr, allocator<ProgramPtr>>::empty(&raw const (*this).history) {
+            if !vector::empty(&raw const (*this).history) {
                 print_line_diff(
-                    Program::source(
-                        (*vector::<ProgramPtr, allocator<ProgramPtr>>::back_mut(&raw mut (*this).history)).arrow(),
-                    ),
+                    Program::source((*vector::back_mut(&raw mut (*this).history)).arrow()),
                     Program::source((*this).current.arrow()),
                 );
             } else {
@@ -554,10 +542,10 @@ impl Shell {
     #[inline]
     pub unsafe fn execute(this: *mut Self, line: *const string) -> bool {
         rt::object!(vector<string, allocator<string>>, words = split(line));
-        if vector::<string, allocator<string>>::empty(words) {
+        if vector::<string, allocator<string>>::empty_string(words) {
             return true;
         }
-        let cmd = vector::<string, allocator<string>>::index_mut(words, 0) as *const string;
+        let cmd = vector::<string, allocator<string>>::index_mut_string(words, 0) as *const string;
         if *string::index(cmd, 0) as u8 == b'#' {
             return true;
         }
@@ -567,11 +555,11 @@ impl Shell {
         if eq_str(cmd, c"help".as_ptr()) || eq_str(cmd, c"?".as_ptr()) {
             fputs(HELP.p() as *const i8, *stdout.p());
         } else if eq_str(cmd, c"load".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) < 2 {
+            if vector::<string, allocator<string>>::size_string(words) < 2 {
                 return Self::usage(this, c"load FILE".as_ptr());
             }
-            Self::load(this, vector::<string, allocator<string>>::index_mut(words, 1));
-            if !eq_x_const::<Program>((*this).current, std::ptr::null_mut::<rt::c_void>()) && (*this).auto_print {
+            Self::load(this, vector::<string, allocator<string>>::index_mut_string(words, 1));
+            if !eq_value((*this).current, ptr::null_mut()) && (*this).auto_print {
                 Self::show_program(this);
             }
         } else if eq_str(cmd, c"source".as_ptr()) {
@@ -582,21 +570,21 @@ impl Shell {
             Self::set_source(
                 this,
                 &raw const code,
-                &rt::scoped(string::with_s(c"source".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_s(c"<source>".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"source".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"<source>".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
-            if !eq_x_const::<Program>((*this).current, std::ptr::null_mut::<rt::c_void>()) && (*this).auto_print {
+            if !eq_value((*this).current, ptr::null_mut()) && (*this).auto_print {
                 Self::show_program(this);
             }
         } else if eq_str(cmd, c"new".as_ptr()) {
             Self::set_source(
                 this,
-                &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_s(c"new".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_s(c"<empty>".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"new".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"<empty>".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
         } else if eq_str(cmd, c"save".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) < 2 {
+            if vector::<string, allocator<string>>::size_string(words) < 2 {
                 return Self::usage(this, c"save FILE".as_ptr());
             }
             if !Self::require(this) {
@@ -604,8 +592,8 @@ impl Shell {
             }
             rt::scoped!(string, error = string::new());
             if !write_string_to_file(
-                vector::<string, allocator<string>>::index_mut(words, 1),
-                string::to_string_view(Program::source((*this).current.arrow())),
+                vector::<string, allocator<string>>::index_mut_string(words, 1),
+                string::to_basic_string_view(Program::source((*this).current.arrow())),
                 &raw mut error,
             ) {
                 Self::error(this, &raw const error);
@@ -613,23 +601,23 @@ impl Shell {
                 rt::printf(
                     c"saved %s (%zu bytes)\n".as_ptr(),
                     rt::va!(
-                        string::c_str(vector::<string, allocator<string>>::index_mut(words, 1)),
+                        string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
                         string::size(Program::source((*this).current.arrow()))
                     ),
                 );
             }
         } else if eq_str(cmd, c"partner".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) < 2 {
+            if vector::<string, allocator<string>>::size_string(words) < 2 {
                 return Self::usage(this, c"partner FILE|self".as_ptr());
             }
-            if eq_str(vector::<string, allocator<string>>::index_mut(words, 1), c"self".as_ptr()) {
+            if eq_str(vector::<string, allocator<string>>::index_mut_string(words, 1), c"self".as_ptr()) {
                 ProgramPtr::assign(&raw mut (*this).partner, (*this).current);
                 rt::printf(c"partner: the program itself\n".as_ptr(), rt::va!());
             } else {
                 rt::scoped!(string, source = string::new());
                 rt::scoped!(string, error = string::new());
                 if !read_file_to_string(
-                    vector::<string, allocator<string>>::index_mut(words, 1),
+                    vector::<string, allocator<string>>::index_mut_string(words, 1),
                     &raw mut source,
                     &raw mut error,
                 ) {
@@ -639,27 +627,27 @@ impl Shell {
                     string::assign_str_2(&raw mut lineage.origin, c"import".as_ptr());
                     string::assign_str_str_2(
                         &raw mut lineage.detail,
-                        vector::<string, allocator<string>>::index_mut(words, 1),
+                        vector::<string, allocator<string>>::index_mut_string(words, 1),
                     );
                     rt::scoped!(
                         ProgramPtr,
                         p = ProgramPtr::from_shared_ptr(
                             &mut rt::scoped(Program::parse(
-                                string::to_string_view(&raw const source),
+                                string::to_basic_string_view(&raw const source),
                                 &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
                                 &raw mut error
                             ))
                             .0
                         )
                     );
-                    if eq_x_const::<Program>(p, std::ptr::null_mut::<rt::c_void>()) {
+                    if eq_value(p, ptr::null_mut()) {
                         Self::error(this, &raw const error);
                     } else {
                         ProgramPtr::assign(&raw mut (*this).partner, p);
                         rt::printf(
                             c"partner: %s (%zu nodes)\n".as_ptr(),
                             rt::va!(
-                                string::c_str(vector::<string, allocator<string>>::index_mut(words, 1)),
+                                string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
                                 Program::node_count(p.arrow())
                             ),
                         );
@@ -678,7 +666,7 @@ impl Shell {
                     rt::temp!(t, string);
                     rt::printf(
                         c"%s\n".as_ptr(),
-                        rt::va!(string::c_str({
+                        rt::va!(string::c_str_i8({
                             print(
                                 t.p(),
                                 Tree::root(Program::tree((*this).current.arrow())) as *const Node,
@@ -697,7 +685,7 @@ impl Shell {
                     rt::temp!(t, string);
                     rt::printf(
                         c"%s\n".as_ptr(),
-                        rt::va!(string::c_str({
+                        rt::va!(string::c_str_i8({
                             print(
                                 t.p(),
                                 Tree::root(Program::tree((*this).current.arrow())) as *const Node,
@@ -719,7 +707,7 @@ impl Shell {
                 {
                     rt::temp!(t, string);
                     ScopeAnalysis::dump(t.p(), analysis.arrow());
-                    fputs(string::c_str(t.live()), *stdout.p());
+                    fputs(string::c_str_i8(t.live()), *stdout.p());
                 }
             }
         } else if eq_str(cmd, c"info".as_ptr()) {
@@ -728,13 +716,11 @@ impl Shell {
             }
         } else if eq_str(cmd, c"diff".as_ptr()) {
             if Self::require(this) {
-                if vector::<ProgramPtr, allocator<ProgramPtr>>::empty(&raw const (*this).history) {
+                if vector::empty(&raw const (*this).history) {
                     rt::printf(c"(no previous step)\n".as_ptr(), rt::va!());
                 } else {
                     print_line_diff(
-                        Program::source(
-                            (*vector::<ProgramPtr, allocator<ProgramPtr>>::back_mut(&raw mut (*this).history)).arrow(),
-                        ),
+                        Program::source((*vector::back_mut(&raw mut (*this).history)).arrow()),
                         Program::source((*this).current.arrow()),
                     );
                 }
@@ -745,7 +731,7 @@ impl Shell {
                 let sw = Stopwatch::new();
                 let ok = SyntaxChecker::accepts(
                     &raw mut (*this).checker,
-                    string::to_string_view(Program::source((*this).current.arrow())),
+                    string::to_basic_string_view(Program::source((*this).current.arrow())),
                     &raw mut message,
                 );
                 rt::printf(
@@ -755,55 +741,55 @@ impl Shell {
                             as *const i8,
                         Stopwatch::elapsed_us(&raw const sw) as f64 / 1000.0,
                         if ok { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                        string::c_str(&raw const message)
+                        string::c_str_i8(&raw const message)
                     ),
                 );
             }
         } else if eq_str(cmd, c"list".as_ptr()) || eq_str(cmd, c"ls".as_ptr()) {
             Self::list(
                 this,
-                &rt::scoped(if vector::<string, allocator<string>>::size(words) > 1 {
-                    string::new_copy(vector::<string, allocator<string>>::index_mut(words, 1))
+                &rt::scoped(if vector::<string, allocator<string>>::size_string(words) > 1 {
+                    string::new_copy(vector::<string, allocator<string>>::index_mut_string(words, 1))
                 } else {
-                    string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+                    string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
                 })
                 .0,
             );
         } else if eq_str(cmd, c"mutate".as_ptr()) || eq_str(cmd, c"m".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) < 2 {
+            if vector::<string, allocator<string>>::size_string(words) < 2 {
                 return Self::usage(this, c"mutate NAME [SEED]".as_ptr());
             }
             if Self::require(this) {
                 Self::mutate(
                     this,
-                    vector::<string, allocator<string>>::index_mut(words, 1),
-                    if vector::<string, allocator<string>>::size(words) > 2 {
-                        Self::parse_seed(vector::<string, allocator<string>>::index_mut(words, 2))
+                    vector::<string, allocator<string>>::index_mut_string(words, 1),
+                    if vector::<string, allocator<string>>::size_string(words) > 2 {
+                        Self::parse_seed(vector::<string, allocator<string>>::index_mut_string(words, 2))
                     } else {
                         Self::next_seed(this)
                     },
                 );
             }
         } else if eq_str(cmd, c"generate".as_ptr()) || eq_str(cmd, c"g".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) < 2 {
+            if vector::<string, allocator<string>>::size_string(words) < 2 {
                 return Self::usage(this, c"generate NAME [SEED]".as_ptr());
             }
             if Self::require(this) {
                 Self::generate(
                     this,
-                    vector::<string, allocator<string>>::index_mut(words, 1),
-                    if vector::<string, allocator<string>>::size(words) > 2 {
-                        Self::parse_seed(vector::<string, allocator<string>>::index_mut(words, 2))
+                    vector::<string, allocator<string>>::index_mut_string(words, 1),
+                    if vector::<string, allocator<string>>::size_string(words) > 2 {
+                        Self::parse_seed(vector::<string, allocator<string>>::index_mut_string(words, 2))
                     } else {
                         Self::next_seed(this)
                     },
                 );
             }
         } else if eq_str(cmd, c"random".as_ptr()) || eq_str(cmd, c"r".as_ptr()) {
-            let n: i32 = if vector::<string, allocator<string>>::size(words) > 1 {
+            let n: i32 = if vector::<string, allocator<string>>::size_string(words) > 1 {
                 strtol(
-                    string::c_str(vector::<string, allocator<string>>::index_mut(words, 1)),
-                    std::ptr::null_mut::<*mut i8>(),
+                    string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
+                    ptr::null_mut(),
                     10,
                 ) as i32
             } else {
@@ -817,7 +803,7 @@ impl Shell {
                 }
             }
         } else if eq_str(cmd, c"reduce".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) < 2 {
+            if vector::<string, allocator<string>>::size_string(words) < 2 {
                 return Self::usage(
                     this,
                     c"reduce NAME[,NAME..]|default|all [edges|all-edges|output|fail|crash]".as_ptr(),
@@ -826,21 +812,21 @@ impl Shell {
             if Self::require(this) && Self::require_target(this) {
                 Self::reduce(
                     this,
-                    vector::<string, allocator<string>>::index_mut(words, 1),
-                    &rt::scoped(if vector::<string, allocator<string>>::size(words) > 2 {
-                        string::new_copy(vector::<string, allocator<string>>::index_mut(words, 2))
+                    vector::<string, allocator<string>>::index_mut_string(words, 1),
+                    &rt::scoped(if vector::<string, allocator<string>>::size_string(words) > 2 {
+                        string::new_copy(vector::<string, allocator<string>>::index_mut_string(words, 2))
                     } else {
-                        string::with_s(c"edges".as_ptr(), rt::zeroed!(allocator<i8>))
+                        string::with_value(c"edges".as_ptr(), rt::zeroed!(allocator<i8>))
                     })
                     .0,
                 );
             }
         } else if eq_str(cmd, c"accept".as_ptr()) {
             if Self::require(this) && Self::require_target(this) {
-                let runs: i32 = if vector::<string, allocator<string>>::size(words) > 1 {
+                let runs: i32 = if vector::<string, allocator<string>>::size_string(words) > 1 {
                     strtol(
-                        string::c_str(vector::<string, allocator<string>>::index_mut(words, 1)),
-                        std::ptr::null_mut::<*mut i8>(),
+                        string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
+                        ptr::null_mut(),
                         10,
                     ) as i32
                 } else {
@@ -849,15 +835,15 @@ impl Shell {
                 Self::accept(this, runs.max(2));
             }
         } else if eq_str(cmd, c"seed".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) > 1 {
-                (*this).seed = Self::parse_seed(vector::<string, allocator<string>>::index_mut(words, 1));
+            if vector::<string, allocator<string>>::size_string(words) > 1 {
+                (*this).seed = Self::parse_seed(vector::<string, allocator<string>>::index_mut_string(words, 1));
             }
             rt::printf(c"next seed: %llu\n".as_ptr(), rt::va!((*this).seed as u64));
         } else if eq_str(cmd, c"rounds".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) > 1 {
+            if vector::<string, allocator<string>>::size_string(words) > 1 {
                 (*this).rounds = (strtol(
-                    string::c_str(vector::<string, allocator<string>>::index_mut(words, 1)),
-                    std::ptr::null_mut::<*mut i8>(),
+                    string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
+                    ptr::null_mut(),
                     10,
                 ) as i32)
                     .max(1);
@@ -867,41 +853,37 @@ impl Shell {
             if Self::require(this) && Self::require_target(this) {
                 Self::run(
                     this,
-                    vector::<string, allocator<string>>::size(words) > 1
-                        && eq_str(vector::<string, allocator<string>>::index_mut(words, 1), c"verbose".as_ptr()),
+                    vector::<string, allocator<string>>::size_string(words) > 1
+                        && eq_str(vector::<string, allocator<string>>::index_mut_string(words, 1), c"verbose".as_ptr()),
                 );
             }
         } else if eq_str(cmd, c"undo".as_ptr()) || eq_str(cmd, c"u".as_ptr()) {
-            if vector::<ProgramPtr, allocator<ProgramPtr>>::empty(&raw const (*this).history) {
+            if vector::empty(&raw const (*this).history) {
                 rt::printf(c"(nothing to undo)\n".as_ptr(), rt::va!());
             } else {
-                ProgramPtr::assign(
-                    &raw mut (*this).current,
-                    *vector::<ProgramPtr, allocator<ProgramPtr>>::back_mut(&raw mut (*this).history),
-                );
-                vector::<ProgramPtr, allocator<ProgramPtr>>::pop_back_2(&raw mut (*this).history);
+                ProgramPtr::assign(&raw mut (*this).current, *vector::back_mut(&raw mut (*this).history));
+                vector::pop_back_2(&raw mut (*this).history);
                 rt::printf(
                     c"undid %s; %zu nodes\n".as_ptr(),
                     rt::va!(
-                        string::c_str(vector::<string, allocator<string>>::back_mut(&raw mut (*this).steps)),
+                        string::c_str_i8(vector::<string, allocator<string>>::back_mut_string_2(
+                            &raw mut (*this).steps
+                        )),
                         Program::node_count((*this).current.arrow())
                     ),
                 );
-                vector::<string, allocator<string>>::pop_back_2(&raw mut (*this).steps);
+                vector::<string, allocator<string>>::pop_back_string(&raw mut (*this).steps);
                 if (*this).auto_print {
                     Self::show_program(this);
                 }
             }
         } else if eq_str(cmd, c"reset".as_ptr()) {
-            if !vector::<ProgramPtr, allocator<ProgramPtr>>::empty(&raw const (*this).history) {
-                ProgramPtr::assign(
-                    &raw mut (*this).current,
-                    *vector::<ProgramPtr, allocator<ProgramPtr>>::front_mut(&raw mut (*this).history),
-                );
-                vector::<ProgramPtr, allocator<ProgramPtr>>::clear_2(&raw mut (*this).history);
-                vector::<string, allocator<string>>::clear_2(&raw mut (*this).steps);
+            if !vector::empty(&raw const (*this).history) {
+                ProgramPtr::assign(&raw mut (*this).current, *vector::front_mut(&raw mut (*this).history));
+                vector::clear_2(&raw mut (*this).history);
+                vector::clear_2(&raw mut (*this).steps);
             }
-            if !eq_x_const::<Program>((*this).current, std::ptr::null_mut::<rt::c_void>()) {
+            if !eq_value((*this).current, ptr::null_mut()) {
                 rt::printf(
                     c"back to the loaded program (%zu nodes)\n".as_ptr(),
                     rt::va!(Program::node_count((*this).current.arrow())),
@@ -909,20 +891,17 @@ impl Shell {
             }
         } else if eq_str(cmd, c"history".as_ptr()) || eq_str(cmd, c"h".as_ptr()) {
             let mut i: usize = 0;
-            while i < vector::<string, allocator<string>>::size(&raw const (*this).steps) {
+            while i < vector::<string, allocator<string>>::size_string(&raw const (*this).steps) {
                 rt::printf(
                     c"  %zu. %s  (%zu nodes)\n".as_ptr(),
                     rt::va!(
                         i + 1,
-                        string::c_str(vector::<string, allocator<string>>::index_mut(&raw mut (*this).steps, i)),
-                        if i + 1 < vector::<ProgramPtr, allocator<ProgramPtr>>::size(&raw const (*this).history) {
-                            Program::node_count(
-                                (*vector::<ProgramPtr, allocator<ProgramPtr>>::index_mut(
-                                    &raw mut (*this).history,
-                                    i + 1,
-                                ))
-                                .arrow(),
-                            )
+                        string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(
+                            &raw mut (*this).steps,
+                            i
+                        )),
+                        if i + 1 < vector::size(&raw const (*this).history) {
+                            Program::node_count((*vector::index_mut(&raw mut (*this).history, i + 1)).arrow())
                         } else {
                             Program::node_count((*this).current.arrow())
                         }
@@ -930,7 +909,7 @@ impl Shell {
                 );
                 i += 1;
             }
-            if vector::<string, allocator<string>>::empty(&raw const (*this).steps) {
+            if vector::<string, allocator<string>>::empty_string(&raw const (*this).steps) {
                 rt::printf(c"  (no steps yet)\n".as_ptr(), rt::va!());
             }
         } else if eq_str(cmd, c"stats".as_ptr()) {
@@ -941,7 +920,7 @@ impl Shell {
                     MutatorSet::components(t.p(), (*this).mutators.arrow());
                     t.live()
                 });
-                fputs(string::c_str(t_2.live()), *stdout.p());
+                fputs(string::c_str_i8(t_2.live()), *stdout.p());
             }
             {
                 rt::temp!(t, vector<*const Component, allocator<*const Component>>);
@@ -950,7 +929,7 @@ impl Shell {
                     Minimizer::components(t.p(), &raw const (*this).minimizer);
                     t.live()
                 });
-                fputs(string::c_str(t_2.live()), *stdout.p());
+                fputs(string::c_str_i8(t_2.live()), *stdout.p());
             }
             {
                 rt::temp!(t, vector<*const Component, allocator<*const Component>>);
@@ -959,11 +938,12 @@ impl Shell {
                     GeneratorSet::components(t.p(), (*this).generators.arrow());
                     t.live()
                 });
-                fputs(string::c_str(t_2.live()), *stdout.p());
+                fputs(string::c_str_i8(t_2.live()), *stdout.p());
             }
         } else if eq_str(cmd, c"auto".as_ptr()) {
-            if vector::<string, allocator<string>>::size(words) > 1 {
-                (*this).auto_print = !eq_str(vector::<string, allocator<string>>::index_mut(words, 1), c"off".as_ptr());
+            if vector::<string, allocator<string>>::size_string(words) > 1 {
+                (*this).auto_print =
+                    !eq_str(vector::<string, allocator<string>>::index_mut_string(words, 1), c"off".as_ptr());
             }
             rt::printf(
                 c"auto print: %s\n".as_ptr(),
@@ -973,7 +953,7 @@ impl Shell {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"unknown command '".as_ptr(), cmd);
@@ -1002,15 +982,15 @@ impl Shell {
 
     #[inline]
     pub unsafe fn parse_seed(word: *const string) -> usize {
-        strtoull(string::c_str(word), std::ptr::null_mut::<*mut i8>(), 10) as usize
+        strtoull(string::c_str_i8(word), ptr::null_mut(), 10) as usize
     }
 
     #[inline]
     pub unsafe fn tree(this: *mut Self, words: *const vector<string, allocator<string>>) {
-        if vector::<string, allocator<string>>::size(words) > 1 {
+        if vector::<string, allocator<string>>::size_string(words) > 1 {
             let id = strtoul(
-                string::c_str(vector::<string, allocator<string>>::index(words, 1)),
-                std::ptr::null_mut::<*mut i8>(),
+                string::c_str_i8(vector::<string, allocator<string>>::index_string(words, 1)),
+                ptr::null_mut(),
                 10,
             ) as u32;
             let node = Tree::find_node(Program::tree((*this).current.arrow()), id);
@@ -1018,13 +998,13 @@ impl Shell {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(
                                 t.p(),
                                 c"no node #".as_ptr(),
-                                vector::<string, allocator<string>>::index(words, 1),
+                                vector::<string, allocator<string>>::index_string(words, 1),
                             );
                             t.live()
                         },
@@ -1049,7 +1029,7 @@ impl Shell {
         rt::scoped!(string, message = string::new());
         let ok = SyntaxChecker::accepts(
             &raw mut (*this).checker,
-            string::to_string_view(Program::source((*this).current.arrow())),
+            string::to_basic_string_view(Program::source((*this).current.arrow())),
             &raw mut message,
         );
         let l = Program::lineage((*this).current.arrow());
@@ -1060,23 +1040,23 @@ impl Shell {
                 string::size(Program::source((*this).current.arrow())),
                 if ok { rt::literal(b"accepts\0") } else { rt::literal(b"REJECTS\0") } as *const i8,
                 if ok { rt::EMPTY.as_ptr() } else { c" - ".as_ptr() },
-                if ok { rt::EMPTY.as_ptr() } else { string::c_str(&raw const message) }
+                if ok { rt::EMPTY.as_ptr() } else { string::c_str_i8(&raw const message) }
             ),
         );
         rt::printf(
             c"origin: %s%s%s   generation: %d   steps: %zu\n".as_ptr(),
             rt::va!(
-                string::c_str(&raw const (*l).origin),
+                string::c_str_i8(&raw const (*l).origin),
                 if string::empty(&raw const (*l).detail) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
-                string::c_str(&raw const (*l).detail),
+                string::c_str_i8(&raw const (*l).detail),
                 (*l).generation,
-                vector::<string, allocator<string>>::size(&raw const (*this).steps)
+                vector::<string, allocator<string>>::size_string(&raw const (*this).steps)
             ),
         );
-        if !vector::<u32, allocator<u32>>::empty(&raw const (*this).last_edges) {
+        if !vector::empty(&raw const (*this).last_edges) {
             rt::printf(
                 c"last run: %zu edges\n".as_ptr(),
-                rt::va!(vector::<u32, allocator<u32>>::size(&raw const (*this).last_edges)),
+                rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const (*this).last_edges)),
             );
         }
         rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, copy = Program::copy_tree((*this).current.arrow()));
@@ -1084,11 +1064,9 @@ impl Shell {
         rt::printf(
             c"scopes: %zu   bindings: %zu   unresolved: %zu\n".as_ptr(),
             rt::va!(
-                vector::<*mut Scope, allocator<*mut Scope>>::size(ScopeAnalysis::scopes(analysis.arrow())),
-                vector::<*mut Binding, allocator<*mut Binding>>::size(ScopeAnalysis::bindings(analysis.arrow())),
-                vector::<*mut Identifier, allocator<*mut Identifier>>::size(ScopeAnalysis::unresolved(
-                    analysis.arrow()
-                ))
+                vector::size(ScopeAnalysis::scopes(analysis.arrow())),
+                vector::size(ScopeAnalysis::bindings(analysis.arrow())),
+                vector::size(ScopeAnalysis::unresolved(analysis.arrow()))
             ),
         );
     }
@@ -1102,11 +1080,14 @@ impl Shell {
                 rt::printf(
                     c"  %-14s w=%-4g %s%s\n".as_ptr(),
                     rt::va!(
-                        string::c_str(Component::name((*m).arrow() as *const Component)),
+                        string::c_str_i8(Component::name((*m).arrow() as *const Component)),
                         Mutator::weight((*m).arrow()),
-                        string::c_str(
-                            &rt::scoped(string::with_t(Mutator::description((*m).arrow()), rt::zeroed!(allocator<i8>)))
-                                .0
+                        string::c_str_i8(
+                            &rt::scoped(string::with_string_view(
+                                Mutator::description((*m).arrow()),
+                                rt::zeroed!(allocator<i8>)
+                            ))
+                            .0
                         ),
                         if Mutator::needs_partner((*m).arrow()) {
                             c" [uses partner]".as_ptr()
@@ -1124,10 +1105,10 @@ impl Shell {
                 rt::printf(
                     c"  %-18s w=%-4g %s\n".as_ptr(),
                     rt::va!(
-                        string::c_str(Component::name((*g).arrow() as *const Component)),
+                        string::c_str_i8(Component::name((*g).arrow() as *const Component)),
                         Generator::weight((*g).arrow()),
-                        string::c_str(
-                            &rt::scoped(string::with_t(
+                        string::c_str_i8(
+                            &rt::scoped(string::with_string_view(
                                 Generator::description((*g).arrow()),
                                 rt::zeroed!(allocator<i8>)
                             ))
@@ -1144,10 +1125,13 @@ impl Shell {
                 rt::printf(
                     c"  %-14s %s\n".as_ptr(),
                     rt::va!(
-                        string::c_str(Component::name((*r).arrow() as *const Component)),
-                        string::c_str(
-                            &rt::scoped(string::with_t(Reducer::description((*r).arrow()), rt::zeroed!(allocator<i8>)))
-                                .0
+                        string::c_str_i8(Component::name((*r).arrow() as *const Component)),
+                        string::c_str_i8(
+                            &rt::scoped(string::with_string_view(
+                                Reducer::description((*r).arrow()),
+                                rt::zeroed!(allocator<i8>)
+                            ))
+                            .0
                         )
                     ),
                 );
@@ -1161,42 +1145,38 @@ impl Shell {
             );
             {
                 rt::temp!(t, string);
-                SelectorRegistry::<Program>::help(
+                SelectorRegistry::help(
                     t.p(),
                     SelectorRegistry::<Program>::instance(),
                     string_view::of(c"seeds / partners"),
                 );
-                fputs(string::c_str(t.live()), *stdout.p());
+                fputs(string::c_str_i8(t.live()), *stdout.p());
             }
             {
                 rt::temp!(t, string);
-                SelectorRegistry::<Mutator>::help(
-                    t.p(),
-                    SelectorRegistry::<Mutator>::instance(),
-                    string_view::of(c"mutators"),
-                );
-                fputs(string::c_str(t.live()), *stdout.p());
+                SelectorRegistry::help(t.p(), SelectorRegistry::<Mutator>::instance(), string_view::of(c"mutators"));
+                fputs(string::c_str_i8(t.live()), *stdout.p());
             }
             {
                 rt::temp!(t, string);
-                SelectorRegistry::<Generator>::help(
+                SelectorRegistry::help(
                     t.p(),
                     SelectorRegistry::<Generator>::instance(),
                     string_view::of(c"generators"),
                 );
-                fputs(string::c_str(t.live()), *stdout.p());
+                fputs(string::c_str_i8(t.live()), *stdout.p());
             }
         }
     }
 
     #[inline]
     pub unsafe fn mutate(this: *mut Self, name: *const string, seed: usize) {
-        let mutator = MutatorSet::find((*this).mutators.arrow(), string::to_string_view(name));
+        let mutator = MutatorSet::find((*this).mutators.arrow(), string::to_basic_string_view(name));
         if mutator.is_null() {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"unknown mutator '".as_ptr(), name);
@@ -1211,12 +1191,12 @@ impl Shell {
         let mut rng = Random::new(seed);
         rt::scoped!(string, detail = string::new());
         let sw = Stopwatch::new();
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(mutator, (*this).current.deref(), &raw const (*this).partner, &raw mut rng, (*this).env, (*this).generators.deref(), (*this).rounds, &raw mut detail, std::ptr::null_mut::<vector<ExploreProbe, allocator<ExploreProbe>>>()));
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(mutator, (*this).current.deref(), &raw const (*this).partner, &raw mut rng, (*this).env, (*this).generators.deref(), (*this).rounds, &raw mut detail, ptr::null_mut()));
         let us = Stopwatch::elapsed_us(&raw const sw);
-        if eq_unique_ptr::<Tree, default_delete<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_unique_ptr(tree, ptr::null_mut()) {
             rt::printf(
                 c"%s (seed %llu): nothing to do on this program\n".as_ptr(),
-                rt::va!(string::c_str(name), seed as u64),
+                rt::va!(string::c_str_i8(name), seed as u64),
             );
             return;
         }
@@ -1228,7 +1208,7 @@ impl Shell {
             rt::temp!(t, Lineage);
             rt::temp!(t_2, shared_ptr<Program>);
             rt::temp!(t_3, string);
-            *t_2.p() = Program::from_tree(unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut tree), {
+            *t_2.p() = Program::from_tree(unique_ptr::new_move(&raw mut tree), {
                 *t.p() = Lineage::new_copy(&raw const lineage);
                 t.live()
             });
@@ -1236,7 +1216,7 @@ impl Shell {
                 string_printf(
                     t_3.p(),
                     c"%s seed=%llu: %s".as_ptr(),
-                    rt::va!(string::c_str(name), seed as u64, string::c_str(&raw const detail)),
+                    rt::va!(string::c_str_i8(name), seed as u64, string::c_str_i8(&raw const detail)),
                 );
                 t_3.live()
             });
@@ -1246,7 +1226,7 @@ impl Shell {
             string_printf(
                 t.p(),
                 c"%s (seed %llu, %.2f ms): %s".as_ptr(),
-                rt::va!(string::c_str(name), seed as u64, us as f64 / 1000.0, string::c_str(&raw const detail)),
+                rt::va!(string::c_str_i8(name), seed as u64, us as f64 / 1000.0, string::c_str_i8(&raw const detail)),
             );
             Self::after_change(this, t.live());
         }
@@ -1254,12 +1234,12 @@ impl Shell {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self, name: *const string, seed: usize) {
-        let generator = GeneratorSet::find((*this).generators.arrow(), string::to_string_view(name));
+        let generator = GeneratorSet::find((*this).generators.arrow(), string::to_basic_string_view(name));
         if generator.is_null() {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"unknown generator '".as_ptr(), name);
@@ -1300,7 +1280,7 @@ impl Shell {
                     0,
                 );
                 if FnGenerator::generate(generator as *mut FnGenerator, ctx, &raw mut out)
-                    && !vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const out)
+                    && !vector::empty(&raw const out)
                 {
                     AtomicBaseTrue::<usize>::post_inc(
                         &raw mut (*Component::stats_mut(generator as *mut Component)).produced.base,
@@ -1308,13 +1288,13 @@ impl Shell {
                     );
                     generated = true;
                 } else {
-                    vector::<*mut Statement, allocator<*mut Statement>>::clear(&raw mut out);
+                    vector::clear(&raw mut out);
                 }
             }
             attempt += 1;
         }
         if !generated {
-            rt::printf(c"%s (seed %llu): not applicable here\n".as_ptr(), rt::va!(string::c_str(name), seed as u64));
+            rt::printf(c"%s (seed %llu): not applicable here\n".as_ptr(), rt::va!(string::c_str_i8(name), seed as u64));
             return;
         }
         Builder::insert_all(builder, &raw const slot, &raw const out);
@@ -1326,12 +1306,12 @@ impl Shell {
             rt::temp!(t, Lineage);
             rt::temp!(t_2, shared_ptr<Program>);
             rt::temp!(t_3, string);
-            *t_2.p() = Program::from_tree(unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut tree), {
+            *t_2.p() = Program::from_tree(unique_ptr::new_move(&raw mut tree), {
                 *t.p() = Lineage::new_copy(&raw const lineage);
                 t.live()
             });
             Self::push(this, ProgramPtr::from_shared_ptr(t_2.live()), {
-                string_printf(t_3.p(), c"generate %s seed=%llu".as_ptr(), rt::va!(string::c_str(name), seed as u64));
+                string_printf(t_3.p(), c"generate %s seed=%llu".as_ptr(), rt::va!(string::c_str_i8(name), seed as u64));
                 t_3.live()
             });
         }
@@ -1340,11 +1320,7 @@ impl Shell {
             string_printf(
                 t.p(),
                 c"%s (seed %llu): inserted %zu statement(s)".as_ptr(),
-                rt::va!(
-                    string::c_str(name),
-                    seed as u64,
-                    vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const out)
-                ),
+                rt::va!(string::c_str_i8(name), seed as u64, vector::size(&raw const out)),
             );
             Self::after_change(this, t.live());
         }
@@ -1353,11 +1329,8 @@ impl Shell {
     #[inline]
     pub unsafe fn random_mutation(this: *mut Self, seed: usize) {
         let mut rng = Random::new(seed);
-        let mutator = MutatorSet::pick(
-            (*this).mutators.arrow(),
-            &raw mut rng,
-            !eq_x_const::<Program>((*this).partner, std::ptr::null_mut::<rt::c_void>()),
-        );
+        let mutator =
+            MutatorSet::pick((*this).mutators.arrow(), &raw mut rng, !eq_value((*this).partner, ptr::null_mut()));
         if mutator.is_null() {
             return;
         }
@@ -1377,8 +1350,8 @@ impl Shell {
             if string::empty(&raw const (*this).prelude) {
                 script = string::new_copy(source);
             } else {
-                add_copy_copy_str(t.p(), &raw const (*this).prelude, c"\n".as_ptr());
-                add_copy(&raw mut script, t.live(), source);
+                add_string_copy(t.p(), &raw const (*this).prelude, c"\n".as_ptr());
+                add_string_string_copy(&raw mut script, t.live(), source);
             }
         }
         let _script = rt::guard(&raw mut script);
@@ -1388,7 +1361,7 @@ impl Shell {
         }
         if !ScriptRunner::run_without_evaluation(
             (*this).runner.arrow(),
-            string::to_string_view(&raw const script),
+            string::to_basic_string_view(&raw const script),
             timeout_us,
             execution,
             &raw mut error,
@@ -1423,18 +1396,18 @@ impl Shell {
         rt::scoped!(vector<u32, allocator<u32>>, gained = vector::<u32, allocator<u32>>::new());
         rt::scoped!(vector<u32, allocator<u32>>, lost = vector::<u32, allocator<u32>>::new());
         set_difference(
-            vector::<u32, allocator<u32>>::begin_mut(edges),
-            vector::<u32, allocator<u32>>::end_mut(edges),
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut (*this).last_edges),
-            vector::<u32, allocator<u32>>::end_mut(&raw mut (*this).last_edges),
-            back_inserter::<vector<u32, allocator<u32>>>(&raw mut gained),
+            vector::begin_mut(edges),
+            vector::end_mut(edges),
+            vector::begin_mut(&raw mut (*this).last_edges),
+            vector::end_mut(&raw mut (*this).last_edges),
+            back_inserter(&raw mut gained),
         );
         set_difference(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut (*this).last_edges),
-            vector::<u32, allocator<u32>>::end_mut(&raw mut (*this).last_edges),
-            vector::<u32, allocator<u32>>::begin_mut(edges),
-            vector::<u32, allocator<u32>>::end_mut(edges),
-            back_inserter::<vector<u32, allocator<u32>>>(&raw mut lost),
+            vector::begin_mut(&raw mut (*this).last_edges),
+            vector::end_mut(&raw mut (*this).last_edges),
+            vector::begin_mut(edges),
+            vector::end_mut(edges),
+            back_inserter(&raw mut lost),
         );
         {
             rt::temp!(t, string);
@@ -1446,20 +1419,20 @@ impl Shell {
                     execution.exit_code,
                     if execution.signal != 0 {
                         string_printf(t.p(), c", signal %d".as_ptr(), rt::va!(execution.signal));
-                        string::c_str(t.live())
+                        string::c_str_i8(t.live())
                     } else {
                         rt::EMPTY.as_ptr()
                     },
-                    vector::<u32, allocator<u32>>::size(edges)
+                    vector::<u32, allocator<u32>>::size_u32(edges)
                 ),
             );
         }
-        if !vector::<u32, allocator<u32>>::empty(&raw const (*this).last_edges) {
+        if !vector::empty(&raw const (*this).last_edges) {
             rt::printf(
                 c" (+%zu new, -%zu gone since the previous run)".as_ptr(),
                 rt::va!(
-                    vector::<u32, allocator<u32>>::size(&raw const gained),
-                    vector::<u32, allocator<u32>>::size(&raw const lost)
+                    vector::<u32, allocator<u32>>::size_u32(&raw const gained),
+                    vector::<u32, allocator<u32>>::size_u32(&raw const lost)
                 ),
             );
         }
@@ -1468,18 +1441,18 @@ impl Shell {
             rt::object!(vector<string, allocator<string>>, out = lines(&raw const execution.stdout_output));
             rt::object!(vector<string, allocator<string>>, err = lines(&raw const execution.stderr_output));
             let mut i: usize = 0;
-            while i < vector::<string, allocator<string>>::size(out) && i < 20 {
+            while i < vector::<string, allocator<string>>::size_string(out) && i < 20 {
                 rt::printf(
                     c"  stdout: %s\n".as_ptr(),
-                    rt::va!(string::c_str(vector::<string, allocator<string>>::index_mut(out, i))),
+                    rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(out, i))),
                 );
                 i += 1;
             }
             let mut i: usize = 0;
-            while i < vector::<string, allocator<string>>::size(err) && i < 20 {
+            while i < vector::<string, allocator<string>>::size_string(err) && i < 20 {
                 rt::printf(
                     c"  stderr: %s\n".as_ptr(),
-                    rt::va!(string::c_str(vector::<string, allocator<string>>::index_mut(err, i))),
+                    rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(err, i))),
                 );
                 i += 1;
             }
@@ -1488,7 +1461,7 @@ impl Shell {
                     rt::temp!(t, vector<string, allocator<string>>);
                     rt::printf(
                         c"  fuzzout: %s\n".as_ptr(),
-                        rt::va!(string::c_str(vector::<string, allocator<string>>::index_mut(
+                        rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(
                             {
                                 lines(t.p(), &raw const execution.fuzzout);
                                 t.live()
@@ -1499,7 +1472,7 @@ impl Shell {
                 }
             }
         }
-        vector::<u32, allocator<u32>>::assign_move(&raw mut (*this).last_edges, edges);
+        vector::assign_move(&raw mut (*this).last_edges, edges);
     }
 
     /// The Accept stage alone: runs the program `runs` times and splits its
@@ -1527,47 +1500,45 @@ impl Shell {
             rt::scoped!(vector<u32, allocator<u32>>, merged = vector::<u32, allocator<u32>>::new());
             rt::scoped!(vector<u32, allocator<u32>>, common = vector::<u32, allocator<u32>>::new());
             set_union(
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut all),
-                vector::<u32, allocator<u32>>::end_mut(&raw mut all),
-                vector::<u32, allocator<u32>>::begin_mut(edges),
-                vector::<u32, allocator<u32>>::end_mut(edges),
-                back_inserter::<vector<u32, allocator<u32>>>(&raw mut merged),
+                vector::begin_mut(&raw mut all),
+                vector::end_mut(&raw mut all),
+                vector::begin_mut(edges),
+                vector::end_mut(edges),
+                back_inserter(&raw mut merged),
             );
-            vector::<u32, allocator<u32>>::swap(&raw mut all, &raw mut merged);
+            vector::swap(&raw mut all, &raw mut merged);
             if i == 0 {
-                vector::<u32, allocator<u32>>::assign_x(&raw mut every, edges);
+                vector::<u32, allocator<u32>>::assign_value_u32(&raw mut every, edges);
             } else {
-                set_intersection::<__wrap_iter<*mut u32>, u32>(
-                    vector::<u32, allocator<u32>>::begin_mut(&raw mut every),
-                    vector::<u32, allocator<u32>>::end_mut(&raw mut every),
-                    vector::<u32, allocator<u32>>::begin_mut(edges),
-                    vector::<u32, allocator<u32>>::end_mut(edges),
-                    back_inserter::<vector<u32, allocator<u32>>>(&raw mut common),
+                set_intersection(
+                    vector::begin_mut(&raw mut every),
+                    vector::end_mut(&raw mut every),
+                    vector::begin_mut(edges),
+                    vector::end_mut(edges),
+                    back_inserter(&raw mut common),
                 );
-                vector::<u32, allocator<u32>>::swap(&raw mut every, &raw mut common);
+                vector::swap(&raw mut every, &raw mut common);
             }
         }
         rt::printf(
             c"%d runs: %zu deterministic edges, %zu flaky\n".as_ptr(),
             rt::va!(
                 runs,
-                vector::<u32, allocator<u32>>::size(&raw const every),
-                vector::<u32, allocator<u32>>::size(&raw const all)
-                    .wrapping_sub(vector::<u32, allocator<u32>>::size(&raw const every))
+                vector::<u32, allocator<u32>>::size_u32(&raw const every),
+                vector::<u32, allocator<u32>>::size_u32(&raw const all)
+                    .wrapping_sub(vector::<u32, allocator<u32>>::size_u32(&raw const every))
             ),
         );
-        if vector::<ProgramPtr, allocator<ProgramPtr>>::empty(&raw const (*this).history) {
+        if vector::empty(&raw const (*this).history) {
             rt::printf(c"(no previous program: load or mutate one to see what the step gained)\n".as_ptr(), rt::va!());
             return;
         }
-        rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_x_2(CoverageMap::num_edges(ScriptRunner::coverage((*this).runner.arrow())).wrapping_add(1) as usize, &0));
+        rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(CoverageMap::num_edges(ScriptRunner::coverage((*this).runner.arrow())).wrapping_add(1) as usize, &0));
         for _ in 0..runs {
             rt::scoped!(Execution, run = Execution::new());
             if !Self::exec_(
                 this,
-                Program::source(
-                    (*vector::<ProgramPtr, allocator<ProgramPtr>>::back_mut(&raw mut (*this).history)).arrow(),
-                ),
+                Program::source((*vector::back_mut(&raw mut (*this).history)).arrow()),
                 &raw mut run,
                 0,
             ) {
@@ -1575,23 +1546,17 @@ impl Shell {
             }
             {
                 rt::object!(vector<u32, allocator<u32>>, range = CoverageMap::current_edges(ScriptRunner::coverage((*this).runner.arrow())));
-                for e in rt::values(
-                    vector::<u32, allocator<u32>>::begin_mut(range).__i,
-                    vector::<u32, allocator<u32>>::end_mut(range).__i,
-                ) {
-                    if (e as usize) < vector::<u8, allocator<u8>>::size(&raw const seen) {
-                        *vector::<u8, allocator<u8>>::index_mut(&raw mut seen, e as usize) = 1;
+                for e in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                    if (e as usize) < vector::size(&raw const seen) {
+                        *vector::index_mut(&raw mut seen, e as usize) = 1;
                     }
                 }
             }
         }
         let mut gained: usize = 0;
-        for e in rt::values(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut every).__i,
-            vector::<u32, allocator<u32>>::end_mut(&raw mut every).__i,
-        ) {
-            gained = gained.wrapping_add(if e as usize >= vector::<u8, allocator<u8>>::size(&raw const seen)
-                || *vector::<u8, allocator<u8>>::index_mut(&raw mut seen, e as usize) == 0
+        for e in rt::values(vector::begin_mut(&raw mut every).__i, vector::end_mut(&raw mut every).__i) {
+            gained = gained.wrapping_add(if e as usize >= vector::size(&raw const seen)
+                || *vector::index_mut(&raw mut seen, e as usize) == 0
             {
                 1i32
             } else {
@@ -1616,32 +1581,23 @@ impl Shell {
         if eq_str(which, c"all".as_ptr()) {
             let range = Minimizer::reducers(&raw const (*this).minimizer);
             for r in rt::each(VectorReducer::begin(range).__i, VectorReducer::end(range).__i) {
-                vector::<*mut Reducer, allocator<*mut Reducer>>::push_back_move(&raw mut reducers, (*r).get());
+                vector::push_back(&raw mut reducers, (*r).get());
             }
         } else if eq_str(which, c"default".as_ptr()) {
             let range = Minimizer::default_order();
-            for name in rt::values(
-                vector::<string_view, allocator<string_view>>::begin(range).__i,
-                vector::<string_view, allocator<string_view>>::end(range).__i,
-            ) {
-                vector::<*mut Reducer, allocator<*mut Reducer>>::push_back_move(
-                    &raw mut reducers,
-                    Minimizer::find(&raw const (*this).minimizer, name),
-                );
+            for name in rt::values(vector::begin(range).__i, vector::end(range).__i) {
+                vector::push_back(&raw mut reducers, Minimizer::find(&raw const (*this).minimizer, name));
             }
         } else {
             {
                 rt::object!(vector<string, allocator<string>>, range = split_comma(which));
-                for name in rt::each(
-                    vector::<string, allocator<string>>::begin_mut(range).__i,
-                    vector::<string, allocator<string>>::end_mut(range).__i,
-                ) {
-                    let r = Minimizer::find(&raw const (*this).minimizer, string::to_string_view(name));
+                for name in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                    let r = Minimizer::find(&raw const (*this).minimizer, string::to_basic_string_view(name));
                     if r.is_null() {
                         {
                             rt::temp!(t, string);
                             rt::temp!(t_2, string);
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
                                     add_str_copy(t.p(), c"unknown reducer '".as_ptr(), name);
@@ -1653,7 +1609,7 @@ impl Shell {
                         }
                         return;
                     }
-                    vector::<*mut Reducer, allocator<*mut Reducer>>::push_back_copy(&raw mut reducers, r);
+                    vector::push_back_copy(&raw mut reducers, r);
                 }
             }
         }
@@ -1673,7 +1629,7 @@ impl Shell {
             if !Execution::succeeded(&raw const first) {
                 Self::error(
                     this,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"the program does not run successfully; use the output/fail/crash oracle".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1684,7 +1640,7 @@ impl Shell {
             {
                 rt::temp!(t, vector<u32, allocator<u32>>);
                 CoverageMap::current_edges(t.p(), ScriptRunner::coverage((*this).runner.arrow()));
-                vector::<u32, allocator<u32>>::assign_move(&raw mut edges, t.live());
+                vector::assign_move(&raw mut edges, t.live());
             }
             // Settle over two re-runs.
             for _ in 0..2i32 {
@@ -1697,28 +1653,24 @@ impl Shell {
                 rt::object!(vector<u32, allocator<u32>>, missing = CoverageMap::missing_edges(ScriptRunner::coverage((*this).runner.arrow()), &raw const edges));
                 rt::scoped!(vector<u32, allocator<u32>>, kept = vector::<u32, allocator<u32>>::new());
                 set_difference(
-                    vector::<u32, allocator<u32>>::begin_mut(&raw mut edges),
-                    vector::<u32, allocator<u32>>::end_mut(&raw mut edges),
-                    vector::<u32, allocator<u32>>::begin_mut(missing),
-                    vector::<u32, allocator<u32>>::end_mut(missing),
-                    back_inserter::<vector<u32, allocator<u32>>>(&raw mut kept),
+                    vector::begin_mut(&raw mut edges),
+                    vector::end_mut(&raw mut edges),
+                    vector::begin_mut(missing),
+                    vector::end_mut(missing),
+                    back_inserter(&raw mut kept),
                 );
-                vector::<u32, allocator<u32>>::swap(&raw mut edges, &raw mut kept);
+                vector::swap(&raw mut edges, &raw mut kept);
             }
-            let settled = vector::<u32, allocator<u32>>::size(&raw const edges);
-            if eq_str(oracle_name, c"edges".as_ptr())
-                && !vector::<ProgramPtr, allocator<ProgramPtr>>::empty(&raw const (*this).history)
-            {
+            let settled = vector::<u32, allocator<u32>>::size_u32(&raw const edges);
+            if eq_str(oracle_name, c"edges".as_ptr()) && !vector::empty(&raw const (*this).history) {
                 // Relative to the previous program of the history: the edges the
                 // last step(s) gained, exactly what the fuzzer would preserve.
-                rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_x_2(CoverageMap::num_edges(ScriptRunner::coverage((*this).runner.arrow())).wrapping_add(1) as usize, &0));
+                rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(CoverageMap::num_edges(ScriptRunner::coverage((*this).runner.arrow())).wrapping_add(1) as usize, &0));
                 for _ in 0..3i32 {
                     rt::scoped!(Execution, run = Execution::new());
                     if !Self::exec_(
                         this,
-                        Program::source(
-                            (*vector::<ProgramPtr, allocator<ProgramPtr>>::back_mut(&raw mut (*this).history)).arrow(),
-                        ),
+                        Program::source((*vector::back_mut(&raw mut (*this).history)).arrow()),
                         &raw mut run,
                         0,
                     ) {
@@ -1726,37 +1678,30 @@ impl Shell {
                     }
                     {
                         rt::object!(vector<u32, allocator<u32>>, range = CoverageMap::current_edges(ScriptRunner::coverage((*this).runner.arrow())));
-                        for e in rt::values(
-                            vector::<u32, allocator<u32>>::begin_mut(range).__i,
-                            vector::<u32, allocator<u32>>::end_mut(range).__i,
-                        ) {
-                            if (e as usize) < vector::<u8, allocator<u8>>::size(&raw const seen) {
-                                *vector::<u8, allocator<u8>>::index_mut(&raw mut seen, e as usize) = 1;
+                        for e in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                            if (e as usize) < vector::size(&raw const seen) {
+                                *vector::index_mut(&raw mut seen, e as usize) = 1;
                             }
                         }
                     }
                 }
                 rt::scoped!(vector<u32, allocator<u32>>, remaining = vector::<u32, allocator<u32>>::new());
-                for e in rt::values(
-                    vector::<u32, allocator<u32>>::begin_mut(&raw mut edges).__i,
-                    vector::<u32, allocator<u32>>::end_mut(&raw mut edges).__i,
-                ) {
-                    if e as usize >= vector::<u8, allocator<u8>>::size(&raw const seen)
-                        || *vector::<u8, allocator<u8>>::index_mut(&raw mut seen, e as usize) == 0
+                for e in rt::values(vector::begin_mut(&raw mut edges).__i, vector::end_mut(&raw mut edges).__i) {
+                    if e as usize >= vector::size(&raw const seen) || *vector::index_mut(&raw mut seen, e as usize) == 0
                     {
-                        vector::<u32, allocator<u32>>::push_back_copy(&raw mut remaining, e);
+                        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut remaining, e);
                     }
                 }
-                vector::<u32, allocator<u32>>::swap(&raw mut edges, &raw mut remaining);
+                vector::swap(&raw mut edges, &raw mut remaining);
                 rt::printf(
                     c"preserving %zu edges: the %zu settled edges of the program minus those of the previous program\n"
                         .as_ptr(),
-                    rt::va!(vector::<u32, allocator<u32>>::size(&raw const edges), settled),
+                    rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const edges), settled),
                 );
-                if vector::<u32, allocator<u32>>::empty(&raw const edges) {
+                if vector::empty(&raw const edges) {
                     Self::error(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"the last step added no edges; nothing to preserve (try all-edges or output)".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
@@ -1767,10 +1712,10 @@ impl Shell {
             } else {
                 rt::printf(
                     c"preserving all %zu settled edges of the program\n".as_ptr(),
-                    rt::va!(vector::<u32, allocator<u32>>::size(&raw const edges)),
+                    rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const edges)),
                 );
             }
-            <function_3<*const string>>::assign_move_::<ShellReduceClosure_3>(
+            function_3::assign_move_(
                 &raw mut oracle,
                 &mut ShellReduceClosure_3 {
                     this_: this,
@@ -1785,7 +1730,7 @@ impl Shell {
                 c"preserving the outcome (%s) and %zu bytes of stdout\n".as_ptr(),
                 rt::va!(Self::outcome_name(outcome), string::size(&raw const expected)),
             );
-            <function_3<*const string>>::assign_move__2::<ShellReduceClosure>(
+            function_3::assign_move__2(
                 &raw mut oracle,
                 &mut rt::scoped(ShellReduceClosure {
                     expected: string::new_copy(&raw const expected),
@@ -1799,7 +1744,8 @@ impl Shell {
             if !matches!(first.outcome, Outcome::Failed) {
                 Self::error(
                     this,
-                    &rt::scoped(string::with_s(c"the program does not fail".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"the program does not fail".as_ptr(), rt::zeroed!(allocator<i8>)))
+                        .0,
                 );
                 return;
             }
@@ -1809,10 +1755,10 @@ impl Shell {
                 rt::va!(if string::empty(signature) {
                     c"(no exception message captured)".as_ptr()
                 } else {
-                    string::c_str(signature)
+                    string::c_str_i8(signature)
                 }),
             );
-            <function_3<*const string>>::assign_move__2::<ShellReduceClosure_2>(
+            function_3::assign_move__2(
                 &raw mut oracle,
                 &mut rt::scoped(ShellReduceClosure_2 {
                     signature: string::new_copy(signature),
@@ -1825,11 +1771,12 @@ impl Shell {
             if !Execution::crashed(&raw const first) {
                 Self::error(
                     this,
-                    &rt::scoped(string::with_s(c"the program does not crash".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"the program does not crash".as_ptr(), rt::zeroed!(allocator<i8>)))
+                        .0,
                 );
                 return;
             }
-            <function_3<*const string>>::assign_move_::<ShellReduceClosure_4>(
+            function_3::assign_move_(
                 &raw mut oracle,
                 &mut ShellReduceClosure_4 { this_: this, probe_timeout_us: &raw mut probe_timeout_us },
             );
@@ -1837,7 +1784,7 @@ impl Shell {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"unknown oracle '".as_ptr(), oracle_name);
@@ -1860,7 +1807,7 @@ impl Shell {
         if result.accepted == 0 {
             rt::printf(
                 c"%s: nothing could be removed (%d tests, %.1f s)\n".as_ptr(),
-                rt::va!(string::c_str(which), result.tests, result.time_us as f64 / 1e6),
+                rt::va!(string::c_str_i8(which), result.tests, result.time_us as f64 / 1e6),
             );
             return;
         }
@@ -1871,7 +1818,7 @@ impl Shell {
             rt::temp!(t, Lineage);
             rt::temp!(t_2, shared_ptr<Program>);
             rt::temp!(t_3, string);
-            *t_2.p() = Program::from_tree(unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut work), {
+            *t_2.p() = Program::from_tree(unique_ptr::new_move(&raw mut work), {
                 *t.p() = Lineage::new_copy(&raw const lineage);
                 t.live()
             });
@@ -1879,7 +1826,7 @@ impl Shell {
                 string_printf(
                     t_3.p(),
                     c"reduce %s (%s oracle)".as_ptr(),
-                    rt::va!(string::c_str(which), string::c_str(oracle_name)),
+                    rt::va!(string::c_str_i8(which), string::c_str_i8(oracle_name)),
                 );
                 t_3.live()
             });
@@ -1890,7 +1837,7 @@ impl Shell {
                 t.p(),
                 c"%s: %zu -> %zu nodes, %d tests (%d accepted) in %.1f s%s".as_ptr(),
                 rt::va!(
-                    string::c_str(which),
+                    string::c_str_i8(which),
                     result.nodes_before,
                     result.nodes_after,
                     result.tests,
@@ -2047,15 +1994,15 @@ rt::forward!(ShellReduceClosure_3 as CallWithSeed<*const string, bool, 0, 0>: ca
 rt::forward!(ShellReduceClosure as NewWithZone<*const ShellReduceClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(ShellReduceClosure as NewMoveReduceClosure: new_move(other: *mut Self) -> Self = Self::new_move);
 rt::forward!(ShellReduceClosure as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(ShellReduceClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ShellReduceClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(ShellReduceClosure_2 as NewWithZone<*const ShellReduceClosure_2, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(ShellReduceClosure_2 as NewMoveReduceClosure: new_move(other: *mut Self) -> Self = Self::new_move);
 rt::forward!(ShellReduceClosure_2 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(ShellReduceClosure_2 as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ShellReduceClosure_2 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(ShellReduceClosure_4 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
 
 pub unsafe fn run(flags: *const Flags) -> i32 {
-    if vector::<string, allocator<string>>::size(Flags::positional(flags)) > 1 {
+    if vector::<string, allocator<string>>::size_string(Flags::positional(flags)) > 1 {
         fputs(USAGE.p() as *const i8, *stderr.p());
         return EXIT_USAGE;
     }
@@ -2064,7 +2011,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"v8-flags"), {
-            *t.p() = string::with_s(
+            *t.p() = string::with_value(
                 c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
@@ -2072,7 +2019,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         });
         !initialize_v8(t_2.live(), &raw mut error)
     } {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     rt::scoped!(string, prelude = string::new());
@@ -2081,41 +2028,39 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         prelude_flag = Flags::get_string(
             flags,
             string_view::of(c"prelude"),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     if string::empty(prelude_flag) {
         string::assign_move(
             &raw mut prelude,
-            &mut rt::scoped(string::with_t(default_prelude(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_string_view(default_prelude(), rt::zeroed!(allocator<i8>))).0,
         );
     } else if !eq_str(prelude_flag, c"none".as_ptr())
         && !read_file_to_string(prelude_flag, &raw mut prelude, &raw mut error)
     {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::new());
     if Flags::has(flags, string_view::of(c"d8")) || !getenv(c"REDLINE_D8".as_ptr()).is_null() {
         rt::object!(target = TargetOptions::construct());
         if !TargetOptions::from_flags(flags, target, &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return EXIT_USAGE;
         }
-        unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut runner,
             &mut rt::scoped(ScriptRunner::create(target, 0, &raw mut error)).0,
         );
-        if eq_unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>(runner, std::ptr::null_mut::<rt::c_void>())
-            || !ScriptRunner::initialize(runner.arrow(), &raw mut error)
-        {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        if eq_unique_ptr(runner, ptr::null_mut()) || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return EXIT_FAILURE;
         }
         rt::printf(
             c"target: %s (%u edges)\n".as_ptr(),
             rt::va!(
-                string::c_str(&raw const (*target).executable),
+                string::c_str_i8(&raw const (*target).executable),
                 CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow()))
             ),
         );
@@ -2125,12 +2070,12 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
     rt::object!(
         shell = Shell::construct(
             flags,
-            unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::new_move(&raw mut runner),
+            unique_ptr::new_move(&raw mut runner),
             &mut rt::scoped(string::new_move(&raw mut prelude)).0
         )
     );
-    if !vector::<string, allocator<string>>::empty(Flags::positional(flags))
-        && !Shell::load(shell, vector::<string, allocator<string>>::index(Flags::positional(flags), 0))
+    if !vector::<string, allocator<string>>::empty_string(Flags::positional(flags))
+        && !Shell::load(shell, vector::<string, allocator<string>>::index_string(Flags::positional(flags), 0))
     {
         return EXIT_FAILURE;
     }

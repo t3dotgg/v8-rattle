@@ -10,15 +10,6 @@ use crate::include::v8_platform::PlatformVtable;
 
 impl DefaultPlatform {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(DEFAULT_PLATFORM_VTABLE);
-        unique_ptr::<v8_platform::Platform, default_delete<v8_platform::Platform>>::destroy_platform(
-            &raw mut (*this).v8_platform,
-        );
-        Platform::destroy(this as *mut Platform);
-    }
-
-    #[inline]
     pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator {
         let object = (*this).v8_platform.arrow();
         ((**(object as *const *const PlatformVtable)).get_page_allocator)(object)
@@ -103,7 +94,7 @@ unsafe extern "C" fn default_platform_vtable_get_tracing_controller(
 
 pub static DEFAULT_PLATFORM_VTABLE: rt::Const<(rt::VTable<DefaultPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultPlatformVtable {
         destroy: default_platform_vtable_destroy,
         delete: default_platform_vtable_delete,

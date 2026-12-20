@@ -144,6 +144,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/raw_hash_set.h
 
+use std::marker::PhantomData;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::functional::equal_to;
@@ -315,8 +316,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::common_policy_tra
     CommonPolicyTraitsHeapObject, CommonPolicyTraitsRegister, common_policy_traits,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    AlignedType, HashElement, HashKey, HashKeyAbort, HashKeyAllocateElementsArray, HashKeyAllocationBlock,
-    HashKeyArgumentsElements, HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled,
+    AlignedType, EqualElement, HashElement, HashKey, HashKeyAbort, HashKeyAllocateElementsArray,
+    HashKeyAllocationBlock, HashKeyArgumentsElements, HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled,
     HashKeyAssertRangeFloat64, HashKeyAssertRangeInt32, HashKeyAssumeMap, HashKeyAssumeType, HashKeyAstRawString,
     HashKeyBasePage, HashKeyBasicBlock, HashKeyBasicBlock_2, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare,
     HashKeyBigIntNegate, HashKeyBlock, HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
@@ -431,10 +432,10 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     MapSlotTypeElidedStringPart, MapSlotTypePhi, MapSlotTypePooledPage, MapSlotTypePooledVirtualMemory,
     MapSlotTypeTypedSlots, allocate, deallocate, map_slot_type,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
-    HashEqEq, HashEqHash, StringEq, StringHash,
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash, StringHash};
+use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
+    HashPolicyTraitsHeapObject, hash_policy_traits,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     AllocPolicy, AllocPolicyP, CommonFields, CustomAllocPolicy, DtorPolicy, EmplaceDecomposable,
@@ -443,17 +444,17 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetBasicBlockBasicBlockFlatHashSetPolicy, RawHashSetBasicBlockInlinedAllocation,
     RawHashSetBasicBlockValueNode, RawHashSetBlockIndex, RawHashSetBlockPhis, RawHashSetBool,
     RawHashSetCandidateStatus, RawHashSetDeoptFrame, RawHashSetElidedStringPart, RawHashSetHash, RawHashSetHeapObject,
-    RawHashSetI32, RawHashSetIsize, RawHashSetIteratorHeapObject, RawHashSetIteratorMemoryAddress,
-    RawHashSetIteratorOpIndexFlatHashMapPolicyBlockIndex, RawHashSetIteratorPhiFlatHashMapPolicyValueNode,
-    RawHashSetIteratorStringTagged, RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot,
-    RawHashSetIteratorUsizeFlatHashMapPolicyHeapNumber, RawHashSetIteratorValueNodeFlatHashSetPolicy,
-    RawHashSetIteratorWasmCodePointer, RawHashSetJSObject, RawHashSetKey, RawHashSetMapMaskAndOr,
-    RawHashSetMaybeSnapshot, RawHashSetNone, RawHashSetObjectHasher, RawHashSetOpIndexDoublyThreadedList,
-    RawHashSetOpIndexSnapshotTableKey, RawHashSetOpIndexZoneVector, RawHashSetPhiFlatHashMapPolicy,
-    RawHashSetPhiFlatHashSetPolicy, RawHashSetPhiPair, RawHashSetRegister, RawHashSetSnapshotTableSnapshot,
-    RawHashSetSourcePosition, RawHashSetStoreObservability, RawHashSetStringEscapeAnalysisReducerDeduplicator,
-    RawHashSetU32AllocateOp, RawHashSetU32U32FlatHashMapPolicy, RawHashSetU32U32FlatHashSetPolicy,
-    RawHashSetValueNodeLoadTaggedField, RawHashSetValueNodeSnapshotTableKey,
+    RawHashSetI32, RawHashSetIsize, RawHashSetIteratorBlock, RawHashSetIteratorHeapObject,
+    RawHashSetIteratorMemoryAddress, RawHashSetIteratorOpIndexFlatHashMapPolicyBlockIndex,
+    RawHashSetIteratorPhiFlatHashMapPolicyValueNode, RawHashSetIteratorStringTagged,
+    RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot, RawHashSetIteratorUsizeFlatHashMapPolicyHeapNumber,
+    RawHashSetIteratorValueNodeFlatHashSetPolicy, RawHashSetIteratorWasmCodePointer, RawHashSetJSObject, RawHashSetKey,
+    RawHashSetMapMaskAndOr, RawHashSetMaybeSnapshot, RawHashSetNone, RawHashSetObjectHasher,
+    RawHashSetOpIndexDoublyThreadedList, RawHashSetOpIndexSnapshotTableKey, RawHashSetOpIndexZoneVector,
+    RawHashSetPhiFlatHashMapPolicy, RawHashSetPhiFlatHashSetPolicy, RawHashSetPhiPair, RawHashSetRegister,
+    RawHashSetSnapshotTableSnapshot, RawHashSetSourcePosition, RawHashSetStoreObservability,
+    RawHashSetStringEscapeAnalysisReducerDeduplicator, RawHashSetU32AllocateOp, RawHashSetU32U32FlatHashMapPolicy,
+    RawHashSetU32U32FlatHashSetPolicy, RawHashSetValueNodeLoadTaggedField, RawHashSetValueNodeSnapshotTableKey,
     RawHashSetValueNodeValueNodeFlatHashMapPolicy, RawHashSetValueNodeValueNodeFlatHashSetPolicy, RawHashSetValueType,
     RawHashSetVariable, copy, destruct, destruct_with_dealloc_and_alloc_no_soo_enabled, erase_meta_only_large,
     erase_meta_only_small, full_soo_tag_t, grow_soo_table_to_next_capacity_and_prepare_insert, iterate_over_full_slots,
@@ -471,24 +472,24 @@ impl CommonFields {
     pub unsafe fn create_default_no_soo_enabled() -> Self { Self::from_non_soo_tag_t(non_soo_tag_t { _empty: 0 }) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// Allocates `n` bytes for a backing array.
 pub unsafe fn allocate_backing_array_4_allocator(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    allocate::<allocator<i8>, allocator<AlignedType4>, i8, AlignedType4>(alloc_ as *mut allocator<i8>, n)
+    allocate::<_, allocator<AlignedType4>, _, _>(alloc_ as *mut allocator<i8>, n)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn allocate_backing_array_4_zone_allocator(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    allocate::<ZoneAllocator<i8>, ZoneAllocator<AlignedType4>, i8, AlignedType4>(alloc_ as *mut ZoneAllocator<i8>, n)
+    allocate::<_, ZoneAllocator<AlignedType4>, _, _>(alloc_ as *mut ZoneAllocator<i8>, n)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn allocate_backing_array_8(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    allocate::<ZoneAllocator<i8>, ZoneAllocator<AlignedType<8>>, i8, AlignedType<8>>(
-        alloc_ as *mut ZoneAllocator<i8>,
-        n,
-    )
+    allocate::<_, ZoneAllocator<AlignedType<8>>, _, _>(alloc_ as *mut ZoneAllocator<i8>, n)
 }
 
 pub unsafe fn deallocate_backing_array_4_allocator(alloc_: *mut rt::c_void, backing_array: *mut rt::c_void, n: usize) {
-    deallocate::<i8, AlignedType4>(alloc_ as *mut allocator<i8>, backing_array, n);
+    deallocate::<_, AlignedType4>(alloc_ as *mut allocator<i8>, backing_array, n);
 }
 
 pub unsafe fn deallocate_backing_array_4_zone_allocator(
@@ -1368,10 +1369,10 @@ impl DtorPolicy {
     pub unsafe fn r_4() -> *const Self { R_P_4.p() }
 
     #[inline]
-    pub unsafe fn r_8_4() -> *const Self { R_P_8_4.p() }
+    pub unsafe fn r_12_() -> *const Self { R_P_12_.p() }
 
     #[inline]
-    pub unsafe fn r_8_8() -> *const Self { R_P_8_8.p() }
+    pub unsafe fn r_16_() -> *const Self { R_P_16_.p() }
 }
 
 pub static R_P_16: rt::Const<DtorPolicy> =
@@ -1392,10 +1393,10 @@ pub static R_P_40: rt::Const<DtorPolicy> =
 pub static R_P_48: rt::Const<DtorPolicy> =
     rt::Const::new(DtorPolicy { slot_size: 48, slot_align_mask: 8 - 1, destroy_slot: None });
 
-pub static R_P_8_4: rt::Const<DtorPolicy> =
+pub static R_P_12_: rt::Const<DtorPolicy> =
     rt::Const::new(DtorPolicy { slot_size: 8, slot_align_mask: 4 - 1, destroy_slot: None });
 
-pub static R_P_8_8: rt::Const<DtorPolicy> =
+pub static R_P_16_: rt::Const<DtorPolicy> =
     rt::Const::new(DtorPolicy { slot_size: 8, slot_align_mask: 8 - 1, destroy_slot: None });
 
 pub static R_P_NONE: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
@@ -1701,16 +1702,9 @@ pub unsafe fn transfer_n_relocatable_4(p1: *mut rt::c_void, dst: *mut rt::c_void
 impl RawHashSetIteratorHeapObject {
     /// PRECONDITION: not an end() iterator.
     #[inline]
-    pub unsafe fn deref(this: *const Self) -> *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> {
-        Self::assert_is_full(this, c"operator*()".as_ptr());
-        (*this).unchecked_deref()
-    }
-
-    /// PRECONDITION: not an end() iterator.
-    #[inline]
     pub unsafe fn arrow(this: *const Self) -> *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> {
         Self::assert_is_full(this, c"operator->".as_ptr());
-        Self::deref(this)
+        Self::deref::<*mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>(this)
     }
 
     /// Dereferences the iterator without ABSL Hardening iterator invalidation
@@ -1718,7 +1712,7 @@ impl RawHashSetIteratorHeapObject {
     #[inline]
     pub unsafe fn unchecked_deref(self) -> *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> {
         CommonPolicyTraitsHeapObject::element::<
-            map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
+            _,
             pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
             FlatHashMapPolicy<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
         >(self.slot)
@@ -1735,30 +1729,6 @@ impl raw_hash_set_iterator<FlatHashSetPolicy<i32>, i32> {
     }
 }
 
-impl raw_hash_set_const_iterator<RawHashSetIteratorStringTagged> {
-    #[inline]
-    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.inner.unchecked_equals(b.inner) }
-}
-
-impl raw_hash_set_const_iterator<RawHashSetIteratorWasmCodePointer> {
-    #[inline]
-    pub unsafe fn unchecked_deref(self) -> *const pair<WasmCodePointer, u32> { self.inner.unchecked_deref() }
-}
-
-impl raw_hash_set_const_iterator<RawHashSetIteratorPhiFlatHashMapPolicyValueNode> {
-    #[inline]
-    pub unsafe fn unchecked_deref(self) -> *const pair<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>> {
-        self.inner.unchecked_deref()
-    }
-}
-
-impl raw_hash_set_const_iterator<RawHashSetIteratorHeapObject> {
-    #[inline]
-    pub unsafe fn slot(self) -> *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> {
-        self.inner.slot()
-    }
-}
-
 impl EmplaceDecomposable<RawHashSetOpIndexSnapshotTableKey> {
     #[inline]
     pub unsafe fn call_memory_address(
@@ -1770,16 +1740,14 @@ impl EmplaceDecomposable<RawHashSetOpIndexSnapshotTableKey> {
         let res = RawHashSetOpIndexSnapshotTableKey::find_or_prepare_insert_memory_address((*this).s, key);
         if res.second {
             RawHashSetOpIndexSnapshotTableKey::emplace_at::<
-                *mut MemoryAddress,
-                SnapshotTableKeyOpIndex,
                 MemoryAddress,
+                SnapshotTableKeyOpIndex,
+                *mut MemoryAddress,
                 SnapshotTableKeyOpIndex,
             >((*this).s, res.first, args, args_2);
         }
         pair::with_u1(
-            RawHashSetOpIndexSnapshotTableKey::non_iterable_iterator_at_slot::<
-                map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
-            >((*this).s, res.first),
+            RawHashSetOpIndexSnapshotTableKey::non_iterable_iterator_at_slot((*this).s, res.first),
             res.second,
         )
     }
@@ -1793,7 +1761,7 @@ impl EmplaceDecomposable<RawHashSetValueNodeValueNodeFlatHashSetPolicy> {
         args: *const *mut Phi,
     ) -> pair<RawHashSetIteratorValueNodeFlatHashSetPolicy, bool> {
         let res = RawHashSetValueNodeValueNodeFlatHashSetPolicy::find_or_prepare_insert::<
-            *mut Phi,
+            _,
             *mut ValueNode,
             (),
             FlatHashSetPolicy<*mut ValueNode>,
@@ -1802,10 +1770,7 @@ impl EmplaceDecomposable<RawHashSetValueNodeValueNodeFlatHashSetPolicy> {
             RawHashSetValueNodeValueNodeFlatHashSetPolicy::emplace_at_value_node((*this).s, res.first, *args);
         }
         pair::with_u1(
-            RawHashSetValueNodeValueNodeFlatHashSetPolicy::non_iterable_iterator_at_slot::<*mut ValueNode>(
-                (*this).s,
-                res.first,
-            ),
+            RawHashSetValueNodeValueNodeFlatHashSetPolicy::non_iterable_iterator_at_slot((*this).s, res.first),
             res.second,
         )
     }
@@ -1819,24 +1784,26 @@ pub struct InsertSlot {
     pub slot: *mut i32,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl InsertSlot {
     #[inline]
     pub unsafe fn call(this: *mut Self, key: *const i32, p2: *mut i32) -> PairRawHashSetIteratorBool_8 {
-        let res = raw_hash_set_2::<FlatHashSetPolicy<i32>>::find_or_prepare_insert::<
+        let res = raw_hash_set_2::find_or_prepare_insert::<
+            _,
             i32,
             i32,
-            i32,
-            Hash<i32>,
             (),
+            (),
+            (),
+            Hash<i32>,
             FlatHashSetPolicy<i32>,
+            (),
             (),
         >((*this).s, key);
         if res.second {
             raw_hash_set_2::<FlatHashSetPolicy<i32>>::transfer((*this).s, res.first, (*this).slot);
         }
         PairRawHashSetIteratorBool_8::with_u1(
-            raw_hash_set_2::<FlatHashSetPolicy<i32>>::non_iterable_iterator_at_slot::<i32>((*this).s, res.first),
+            raw_hash_set_2::non_iterable_iterator_at_slot((*this).s, res.first),
             res.second,
         )
     }
@@ -1865,7 +1832,7 @@ impl RawHashSetBasePage {
                     (*Self::common_mut(that)).soo_has_tried_sampling(),
                 )
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         _ = *Self::hash_ref_mut(that);
         _ = *Self::eq_ref_mut(that);
@@ -1881,7 +1848,7 @@ impl RawHashSetBasePage {
         args: *const *mut BasePage,
         args_2: *mut isize,
     ) {
-        let mut alloc_ = allocator::<pair<*mut BasePage, isize>>::new::<i8>(*Self::char_alloc_ref(this));
+        let mut alloc_ = allocator::<pair<*mut BasePage, isize>>::new(*Self::char_alloc_ref(this));
         common_policy_traits::<FlatHashMapPolicy<*mut BasePage, isize>>::construct_2::<
             allocator<pair<*mut BasePage, isize>>,
             *const *mut BasePage,
@@ -1897,12 +1864,8 @@ impl RawHashSetBasePage {
         to: *mut map_slot_type<*mut BasePage, isize>,
         from: *mut map_slot_type<*mut BasePage, isize>,
     ) {
-        let mut alloc_ = allocator::<pair<*mut BasePage, isize>>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashMapPolicy<*mut BasePage, isize>>::transfer_allocator_2(
-            &raw mut alloc_,
-            to,
-            from,
-        );
+        let mut alloc_ = allocator::<pair<*mut BasePage, isize>>::new(*Self::char_alloc_ref(this));
+        common_policy_traits::transfer_allocator_2(&raw mut alloc_, to, from);
     }
 
     #[inline(always)]
@@ -1914,12 +1877,12 @@ impl RawHashSetBasePage {
             let a = Self::single_slot::<map_slot_type<*mut BasePage, isize>>(this);
             if Self::equal_to::<
                 *mut BasePage,
-                map_slot_type<*mut BasePage, isize>,
-                *mut BasePage,
+                _,
+                _,
                 HashEqEq<*mut BasePage>,
                 pair<*mut BasePage, isize>,
-                FlatHashMapPolicy<*mut BasePage, isize>,
                 FlatHashMapPolicyBase,
+                FlatHashMapPolicy<*mut BasePage, isize>,
             >(this, *key, a)
             {
                 return pair::with_u1(Self::single_slot::<map_slot_type<*mut BasePage, isize>>(this), false);
@@ -2002,7 +1965,7 @@ impl RawHashSetJSObject {
                         (*Self::common_mut(that)).soo_has_tried_sampling(),
                     )
                 },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         _ = *Self::hash_ref_mut(that);
         _ = *Self::eq_ref_mut(that);
@@ -2023,14 +1986,8 @@ impl RawHashSetJSObject {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<
-            Tagged<CppGCManagedBase>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>,
-        >(this, *key, slot)
-        {
-            return pair::<*mut TaggedUnion<UnionCppGCManagedBase>, bool>::with_u1(slot, false);
+        } else if Self::equal_to(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2064,14 +2021,8 @@ impl RawHashSetJSObject {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<
-            Tagged<CppHeapExternalObject>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>,
-        >(this, *key, slot)
-        {
-            return pair::<*mut TaggedUnion<UnionCppGCManagedBase>, bool>::with_u1(slot, false);
+        } else if Self::equal_to(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2105,14 +2056,8 @@ impl RawHashSetJSObject {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<
-            Tagged<ExternalString>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>,
-        >(this, *key, slot)
-        {
-            return pair::<*mut TaggedUnion<UnionCppGCManagedBase>, bool>::with_u1(slot, false);
+        } else if Self::equal_to(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2146,14 +2091,8 @@ impl RawHashSetJSObject {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<
-            Tagged<JSObject>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>,
-        >(this, *key, slot)
-        {
-            return pair::<*mut TaggedUnion<UnionCppGCManagedBase>, bool>::with_u1(slot, false);
+        } else if Self::equal_to(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2186,11 +2125,14 @@ impl RawHashSetJSObject {
         old_capacity: usize,
         encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<
-            TaggedUnion<UnionCppGCManagedBase>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>,
-        >(common, old_ctrl, probed_storage, old_slots, old_capacity, encode_probed_element)
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<TaggedUnion<UnionCppGCManagedBase>>(
+            common,
+            old_ctrl,
+            probed_storage,
+            old_slots,
+            old_capacity,
+            encode_probed_element,
+        )
     }
 }
 
@@ -2200,15 +2142,13 @@ impl raw_hash_set_2<FlatHashSetPolicy<i32>> {
         Self::construct(
             this,
             that,
-            allocator_traits::<allocator<i32>>::select_on_container_copy_construction(allocator::<i32>::new::<i8>(
-                *Self::char_alloc_ref(that),
-            )),
+            allocator_traits::select_on_container_copy_construction(allocator::<i32>::new(*Self::char_alloc_ref(that))),
         );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, that: *const Self, a: allocator<i32>) {
-        Self::construct_with_reservation_size::<Hash<i32>, equal_to<i32>, true>(
+        Self::construct_with_reservation_size::<_, _, true>(
             this,
             0,
             *Self::hash_ref::<Hash<i32>>(that),
@@ -2225,9 +2165,9 @@ impl raw_hash_set_2<FlatHashSetPolicy<i32>> {
         // NOLINT
         // Returns whether insertion took place.
         let insert_slot = move |src_slot: *mut i32| {
-            hash_policy_traits::<FlatHashSetPolicy<i32>>::apply_i32_insert_slot(
+            hash_policy_traits::<FlatHashSetPolicy<i32>>::apply_i32(
                 &mut InsertSlot { s: this, slot: src_slot },
-                common_policy_traits::<FlatHashSetPolicy<i32>>::element::<i32, i32, FlatHashSetPolicy<i32>>(src_slot),
+                common_policy_traits::<FlatHashSetPolicy<i32>>::element::<_, i32, FlatHashSetPolicy<i32>>(src_slot),
             )
             .second
         };
@@ -2242,13 +2182,10 @@ impl raw_hash_set_2<FlatHashSetPolicy<i32>> {
         }
         let mut it = Self::begin_mut::<i32>(src);
         let e = Self::end_mut::<i32>(src);
-        while ne::<FlatHashSetPolicy<i32>, i32>(&raw const it, &raw const e) {
+        while ne(&raw const it, &raw const e) {
             let next = iterator::next(it, 1);
             if insert_slot(it.slot()) {
-                Self::erase_meta_only_large::<i32>(
-                    src,
-                    raw_hash_set_const_iterator::<raw_hash_set_iterator<FlatHashSetPolicy<i32>, i32>>::new(it),
-                );
+                Self::erase_meta_only_large(src, raw_hash_set_const_iterator::new(it));
             }
             it = next;
         }
@@ -2258,17 +2195,6 @@ impl raw_hash_set_2<FlatHashSetPolicy<i32>> {
     pub unsafe fn merge(this: *mut Self, src: *mut Self) {
         // NOLINT
         Self::merge_mut(this, src);
-    }
-
-    #[inline(always)]
-    pub unsafe fn hash_of_ptr_i32(this: *const Self, slot: *mut i32) -> usize {
-        hash_policy_traits::<FlatHashSetPolicy<i32>>::apply_i32_i32(
-            &mut HashElement::<Hash<i32>, true, 0>::new(
-                *Self::hash_ref::<Hash<i32>>(this),
-                (*Self::common(this)).seed().seed(),
-            ),
-            common_policy_traits::<FlatHashSetPolicy<i32>>::element::<i32, i32, FlatHashSetPolicy<i32>>(slot),
-        )
     }
 
     #[inline]
@@ -2283,9 +2209,7 @@ impl raw_hash_set_2<FlatHashSetPolicy<i32>> {
         Self::construct_ptr::<*mut i32>(
             set as *mut Self,
             Self::to_slot::<i32>(dst),
-            *common_policy_traits::<FlatHashSetPolicy<i32>>::element::<i32, i32, FlatHashSetPolicy<i32>>(
-                src as *mut i32,
-            ),
+            *common_policy_traits::<FlatHashSetPolicy<i32>>::element::<_, i32, FlatHashSetPolicy<i32>>(src as *mut i32),
         );
     }
 
@@ -2344,12 +2268,10 @@ impl RawHashSetBlockIndex {
         this: *mut Self,
         args: *mut pair<OpIndex, BlockIndex>,
     ) -> pair<RawHashSetIteratorOpIndexFlatHashMapPolicyBlockIndex, bool> {
-        hash_policy_traits::<FlatHashMapPolicy<OpIndex, BlockIndex>>::apply_flat_hash_map_policy::<
-            EmplaceDecomposable<Self>,
-            pair<RawHashSetIteratorOpIndexFlatHashMapPolicyBlockIndex, bool>,
-            OpIndex,
-            BlockIndex,
-        >(&mut EmplaceDecomposable::<Self> { s: this }, args)
+        hash_policy_traits::apply_flat_hash_map_policy::<_, _, OpIndex, BlockIndex, BlockIndex>(
+            &mut EmplaceDecomposable::<Self> { s: this },
+            args,
+        )
     }
 
     #[inline]
@@ -2381,8 +2303,8 @@ impl RawHashSetBlockIndex {
         } else {
             CommonFields::move_non_heap_or_soo_fields(lhs, rhs);
             common_policy_traits::<FlatHashMapPolicy<OpIndex, BlockIndex>>::transfer::<
-                ZoneAllocator<i8>,
-                map_slot_type<OpIndex, BlockIndex>,
+                _,
+                _,
                 FlatHashMapPolicy<OpIndex, BlockIndex>,
                 true,
             >(
@@ -2405,7 +2327,7 @@ impl RawHashSetBlockIndex {
             Self::common_mut(that),
         );
         Hash::<OpIndex>::assign(Self::hash_ref_mut(this), *Self::hash_ref_mut(that));
-        equal_to::<OpIndex>::assign(Self::eq_ref_mut(this), *Self::eq_ref_mut(that));
+        equal_to::assign(Self::eq_ref_mut(this), *Self::eq_ref_mut(that));
         *Self::common_mut(that) = CommonFields::create_default_soo_enabled();
         this
     }
@@ -2418,18 +2340,11 @@ impl RawHashSetBlockIndex {
         }
         Self::reserve(this, size);
         let mut it = Self::begin_mut::<map_slot_type<OpIndex, BlockIndex>>(that);
-        while ne_2::<
-            FlatHashMapPolicy<OpIndex, BlockIndex>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, BlockIndex>,
-            map_slot_type<OpIndex, BlockIndex>,
-        >(&raw const it, &Self::end_mut::<map_slot_type<OpIndex, BlockIndex>>(that))
-        {
+        while ne_2(&raw const it, &Self::end_mut::<map_slot_type<OpIndex, BlockIndex>>(that)) {
             Self::insert(
                 this,
                 common_policy_traits::<FlatHashMapPolicy<OpIndex, BlockIndex>>::element::<
-                    map_slot_type<OpIndex, BlockIndex>,
+                    _,
                     pair<OpIndex, BlockIndex>,
                     FlatHashMapPolicy<OpIndex, BlockIndex>,
                 >(it.slot()),
@@ -2463,7 +2378,7 @@ impl RawHashSetBlockIndex {
         // While moving elements, this should have that's hash/eq so copy hash/eq
         // before moving elements.
         Hash::<OpIndex>::assign(Self::hash_ref_mut(this), *Self::hash_ref_mut(that));
-        equal_to::<OpIndex>::assign(Self::eq_ref_mut(this), *Self::eq_ref_mut(that));
+        equal_to::assign(Self::eq_ref_mut(this), *Self::eq_ref_mut(that));
         Self::move_elements_allocs_unequal(this, that)
     }
 
@@ -2479,10 +2394,8 @@ impl RawHashSetBlockIndex {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<OpIndex, map_slot_type<OpIndex, BlockIndex>, OpIndex, FlatHashMapPolicyBase>(
-            this, *key, slot,
-        ) {
-            return pair::<*mut map_slot_type<OpIndex, BlockIndex>, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<_, _, FlatHashMapPolicyBase>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2555,7 +2468,7 @@ impl RawHashSetElidedStringPart {
         key: *const V<String>,
     ) -> pair<*mut MapSlotTypeElidedStringPart, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<V<String>, MapSlotTypeElidedStringPart, V<String>, FlatHashMapPolicyBase>(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<MapSlotTypeElidedStringPart>(this),
@@ -2614,9 +2527,7 @@ impl RawHashSetElidedStringPart {
 impl RawHashSetObjectHasher {
     #[inline]
     pub unsafe fn end(this: *const Self) -> raw_hash_set_const_iterator<RawHashSetIteratorStringTagged> {
-        raw_hash_set_const_iterator::<RawHashSetIteratorStringTagged>::new(Self::end_mut::<Tagged<String>>(
-            this as *mut Self,
-        ))
+        raw_hash_set_const_iterator::new(Self::end_mut::<Tagged<String>>(this as *mut Self))
     }
 
     #[inline]
@@ -2624,12 +2535,7 @@ impl RawHashSetObjectHasher {
         this: *const Self,
         key: *const Tagged<String>,
     ) -> raw_hash_set_const_iterator<RawHashSetIteratorStringTagged> {
-        raw_hash_set_const_iterator::<RawHashSetIteratorStringTagged>::new(Self::find::<
-            Tagged<String>,
-            Tagged<String>,
-            Tagged<String>,
-            FlatHashSetPolicy<Tagged<String>>,
-        >(this as *mut Self, key))
+        raw_hash_set_const_iterator::new(Self::find::<_, Tagged<String>>(this as *mut Self, key))
     }
 
     #[inline]
@@ -2653,10 +2559,8 @@ impl RawHashSetObjectHasher {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<Tagged<String>, Tagged<String>, Tagged<String>, FlatHashSetPolicy<Tagged<String>>>(
-            this, *key, slot,
-        ) {
-            return pair::<*mut Tagged<String>, bool>::with_u1(slot, false);
+        } else if Self::equal_to(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2684,11 +2588,14 @@ impl RawHashSetObjectHasher {
         old_capacity: usize,
         encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<
-            Tagged<String>,
-            Tagged<String>,
-            FlatHashSetPolicy<Tagged<String>>,
-        >(common, old_ctrl, probed_storage, old_slots, old_capacity, encode_probed_element)
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<Tagged<String>>(
+            common,
+            old_ctrl,
+            probed_storage,
+            old_slots,
+            old_capacity,
+            encode_probed_element,
+        )
     }
 }
 
@@ -2716,7 +2623,7 @@ impl RawHashSetValueNodeValueNodeFlatHashSetPolicy {
         this: *mut Self,
         args: *const *mut Phi,
     ) -> pair<RawHashSetIteratorValueNodeFlatHashSetPolicy, bool> {
-        hash_policy_traits::<FlatHashSetPolicy<*mut ValueNode>>::apply_value_node(
+        hash_policy_traits::<FlatHashSetPolicy<*mut ValueNode>>::apply_phi(
             &mut EmplaceDecomposable::<Self> { s: this },
             args,
         )
@@ -2724,7 +2631,7 @@ impl RawHashSetValueNodeValueNodeFlatHashSetPolicy {
 
     #[inline]
     pub unsafe fn construct_ptr_value_node(this: *mut Self, slot: *mut *mut ValueNode, args: *mut Phi) {
-        let mut alloc_ = ZoneAllocator::<*mut ValueNode>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = ZoneAllocator::<*mut ValueNode>::from_other(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashSetPolicy<*mut ValueNode>>::construct_value_node(&raw mut alloc_, slot, args);
     }
 
@@ -2737,10 +2644,8 @@ impl RawHashSetValueNodeValueNodeFlatHashSetPolicy {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<*mut Phi, *mut ValueNode, *mut Phi, FlatHashSetPolicy<*mut ValueNode>>(
-            this, *key, slot,
-        ) {
-            return pair::<*mut *mut ValueNode, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<_, _, FlatHashSetPolicy<*mut ValueNode>>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2772,10 +2677,8 @@ impl RawHashSetValueNodeValueNodeFlatHashSetPolicy {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<*mut ValueNode, *mut ValueNode, *mut ValueNode, FlatHashSetPolicy<*mut ValueNode>>(
-            this, *key, slot,
-        ) {
-            return pair::<*mut *mut ValueNode, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<_, _, FlatHashSetPolicy<*mut ValueNode>>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2852,11 +2755,13 @@ impl raw_hash_set_2<FlatHashMapPolicy<usize, Handle<HeapNumber>>> {
         this: *mut Self,
         mut value: pair<usize, Handle<HeapNumber>>,
     ) -> pair<RawHashSetIteratorUsizeFlatHashMapPolicyHeapNumber, bool> {
-        Self::emplace_2::<
-            *mut pair<usize, Handle<HeapNumber>>,
+        Self::emplace_0::<
+            pair<usize, Handle<HeapNumber>>,
+            _,
             map_slot_type<usize, Handle<HeapNumber>>,
             FlatHashMapPolicyBase,
-            pair<usize, Handle<HeapNumber>>,
+            (),
+            (),
             (),
         >(this, &raw mut value)
     }
@@ -2880,13 +2785,190 @@ impl raw_hash_set_2<FlatHashMapPolicy<usize, Handle<HeapNumber>>> {
     }
 }
 
+impl RawHashSetOpIndexSnapshotTableKey {
+    #[inline]
+    pub unsafe fn insert_move_memory_address(
+        this: *mut Self,
+        value: *mut pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+    ) -> pair<RawHashSetIteratorMemoryAddress, bool> {
+        Self::emplace_memory_address(this, value)
+    }
+
+    #[inline]
+    pub unsafe fn emplace_memory_address(
+        this: *mut Self,
+        args: *mut pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+    ) -> pair<RawHashSetIteratorMemoryAddress, bool> {
+        hash_policy_traits::<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>>::apply_memory_address(
+            &mut EmplaceDecomposable::<Self> { s: this },
+            args,
+        )
+    }
+
+    /// The API of find() has one extension: the type of the key argument doesn't
+    /// have to be key_type. This is so called heterogeneous key support.
+    #[inline]
+    pub unsafe fn find_mut_memory_address(
+        this: *mut Self,
+        key: *const MemoryAddress,
+    ) -> RawHashSetIteratorMemoryAddress {
+        if Self::is_small(this) {
+            return Self::find_small_memory_address(this, key);
+        }
+        Self::find_large::<_, map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, MemoryAddress, ()>(this, key)
+    }
+
+    /// TODO(b/289225379): consider having a helper class that has the impls for
+    /// SOO functionality.
+    #[inline(always)]
+    pub unsafe fn find_small_memory_address(
+        this: *mut Self,
+        key: *const MemoryAddress,
+    ) -> RawHashSetIteratorMemoryAddress {
+        if Self::empty_when_small(this)
+            || !Self::equal_to_memory_address(
+                this,
+                key,
+                Self::single_slot::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this),
+            )
+        {
+            Self::end_mut::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this)
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to_memory_address(
+        this: *const Self,
+        key: *const MemoryAddress,
+        slot: *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>>::apply_memory_address_ref(
+            &mut {
+                let mut v = rt::room!(EqualElement<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress>);
+                v.rhs = key;
+                _ = *Self::eq_ref(this);
+                v
+            },
+            common_policy_traits::<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>>::element::<
+                _,
+                pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+                FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>,
+            >(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn hash_of_ptr_memory_address(
+        this: *const Self,
+        slot: *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
+    ) -> usize {
+        hash_policy_traits::apply_flat_hash_map_policy::<_, _, *const MemoryAddress, *mut SnapshotTableKeyOpIndex, ()>(
+            &mut HashElement::<Hash<MemoryAddress>, true, 0>::new(
+                *Self::hash_ref(this),
+                (*Self::common(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>>::element::<
+                _,
+                pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+                FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>,
+            >(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn to_slot(buf: *mut rt::c_void) -> *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex> {
+        buf as *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>
+    }
+
+    #[inline(always)]
+    pub unsafe fn find_or_prepare_insert_small_memory_address(
+        this: *mut Self,
+        key: *const MemoryAddress,
+    ) -> pair<*mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, bool> {
+        if !Self::empty_when_small(this) {
+            if Self::equal_to_memory_address(
+                this,
+                key,
+                Self::single_slot::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this),
+            ) {
+                return pair::with_u1(
+                    Self::single_slot::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this),
+                    false,
+                );
+            }
+        }
+        let mut hash_key: HashKeyMemoryAddress = {
+            let mut v = rt::room!(HashKeyMemoryAddress);
+            _ = *Self::hash_ref_mut(this);
+            v.key = key;
+            v
+        };
+        pair::with_u1(
+            Self::to_slot(prepare_insert_small_non_soo(
+                Self::common_mut(this),
+                Self::get_policy_functions(),
+                &raw mut hash_key as *mut rt::c_void,
+                Some(HashKeyMemoryAddress::get_hash),
+            )),
+            true,
+        )
+    }
+
+    /// Attempts to find `key` in the table; if it isn't found, returns an iterator
+    /// where the value can be inserted into, with the control byte already set to
+    /// `key`'s H2. Returns a bool indicating whether an insertion can take place.
+    #[inline]
+    pub unsafe fn find_or_prepare_insert_memory_address(
+        this: *mut Self,
+        key: *const MemoryAddress,
+    ) -> pair<*mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, bool> {
+        if Self::is_small(this) {
+            Self::find_or_prepare_insert_small_memory_address(this, key)
+        } else {
+            Self::find_or_prepare_insert_large::<
+                _,
+                map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
+                MemoryAddress,
+                (),
+            >(this, key)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
+
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
+        common: *mut CommonFields,
+        old_ctrl: *const ctrl_t,
+        probed_storage: *mut rt::c_void,
+        old_slots: *mut rt::c_void,
+        old_capacity: usize,
+        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    ) {
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, ()>(
+            common,
+            old_ctrl,
+            probed_storage,
+            old_slots,
+            old_capacity,
+            encode_probed_element,
+        )
+    }
+}
+
 impl raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> {
     #[inline]
     pub unsafe fn insert_heap_object_header(
         this: *mut Self,
         mut value: *const HeapObjectHeader,
     ) -> PairRawHashSetIteratorBool_2 {
-        Self::emplace::<*const HeapObjectHeader, FlatHashSetPolicy<*const HeapObjectHeader>>(this, &raw mut value)
+        Self::emplace::<
+            HashEqHash<*const HeapObjectHeader>,
+            *const HeapObjectHeader,
+            FlatHashSetPolicy<*const HeapObjectHeader>,
+        >(this, &raw mut value)
     }
 
     #[inline(always)]
@@ -2903,14 +2985,14 @@ impl raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> {
             true
         } else if Self::equal_to::<
             *const HeapObjectHeader,
-            *const HeapObjectHeader,
-            *const HeapObjectHeader,
+            _,
+            _,
             HashEqEq<*const HeapObjectHeader>,
             *const HeapObjectHeader,
             FlatHashSetPolicy<*const HeapObjectHeader>,
         >(this, *key, slot)
         {
-            return pair::<*mut *const HeapObjectHeader, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2944,14 +3026,14 @@ impl raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> {
             true
         } else if Self::equal_to::<
             *mut HeapObjectHeader,
-            *const HeapObjectHeader,
-            *mut HeapObjectHeader,
+            _,
+            _,
             HashEqEq<*const HeapObjectHeader>,
             *const HeapObjectHeader,
             FlatHashSetPolicy<*const HeapObjectHeader>,
         >(this, *key, slot)
         {
-            return pair::<*mut *const HeapObjectHeader, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -2990,6 +3072,83 @@ impl raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> {
     }
 }
 
+impl RawHashSetBlockPhis {
+    #[inline]
+    pub unsafe fn emplace_block(
+        this: *mut Self,
+        args: *mut *mut Block,
+        args_2: *mut BlockPhis,
+    ) -> pair<RawHashSetIteratorBlock, bool> {
+        hash_policy_traits::<FlatHashMapPolicy<*mut Block, BlockPhis>>::apply_block(
+            &mut EmplaceDecomposable::<Self> { s: this },
+            args,
+            args_2,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn to_slot(buf: *mut rt::c_void) -> *mut map_slot_type<*mut Block, BlockPhis> {
+        buf as *mut map_slot_type<*mut Block, BlockPhis>
+    }
+
+    #[inline(always)]
+    pub unsafe fn find_or_prepare_insert_small_block(
+        this: *mut Self,
+        key: *const *mut Block,
+    ) -> pair<*mut map_slot_type<*mut Block, BlockPhis>, bool> {
+        if !Self::empty_when_small(this) {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*mut Block, BlockPhis>>(this),
+            ) {
+                return pair::with_u1(Self::single_slot::<map_slot_type<*mut Block, BlockPhis>>(this), false);
+            }
+        }
+        let mut hash_key: HashKeyBlock = {
+            let mut v = rt::room!(HashKeyBlock);
+            _ = *Self::hash_ref_mut(this);
+            v.key = *key;
+            v
+        };
+        pair::with_u1(
+            Self::to_slot(prepare_insert_small_non_soo(
+                Self::common_mut(this),
+                Self::get_policy_functions(),
+                &raw mut hash_key as *mut rt::c_void,
+                Some(HashKeyBlock::get_hash),
+            )),
+            true,
+        )
+    }
+
+    pub unsafe fn transfer_n_slots_fn_by_pointer(
+        set: *mut rt::c_void,
+        dst: *mut rt::c_void,
+        src: *mut rt::c_void,
+        count: usize,
+    ) {
+        Self::transfer_n_slots_fn(set, dst, src, count)
+    }
+
+    #[inline]
+    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
+
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
+        common: *mut CommonFields,
+        old_ctrl: *const ctrl_t,
+        probed_storage: *mut rt::c_void,
+        old_slots: *mut rt::c_void,
+        old_capacity: usize,
+        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    ) {
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            map_slot_type<*mut Block, BlockPhis>,
+            FlatHashMapPolicyBase,
+        >(common, old_ctrl, probed_storage, old_slots, old_capacity, encode_probed_element)
+    }
+}
+
 impl RawHashSetHeapObject {
     /// This overload is necessary because otherwise erase<K>(const K&) would be
     /// a better match if non-const iterator is passed as an argument.
@@ -2997,7 +3156,7 @@ impl RawHashSetHeapObject {
     pub unsafe fn erase(this: *mut Self, it: RawHashSetIteratorHeapObject) {
         RawHashSetIteratorHeapObject::assert_is_full(&raw const it, c"erase()".as_ptr());
         Self::destroy_with_slot(this, it.slot());
-        Self::erase_meta_only(this, raw_hash_set_const_iterator::<RawHashSetIteratorHeapObject>::new(it));
+        Self::erase_meta_only(this, raw_hash_set_const_iterator::new(it));
     }
 
     #[inline]
@@ -3008,7 +3167,7 @@ impl RawHashSetHeapObject {
         args_2: *mut tuple_1<*const TaggedHeapObject>,
         args_3: *mut tuple_0,
     ) {
-        let mut alloc_ = AllocatorHeapObjectTagged::new::<i8>(*Self::char_alloc_ref(this));
+        let mut alloc_ = AllocatorHeapObjectTagged::new(*Self::char_alloc_ref(this));
         CommonPolicyTraitsHeapObject::construct_heap_object(&raw mut alloc_, slot, args, args_2, args_3);
     }
 
@@ -3017,21 +3176,17 @@ impl RawHashSetHeapObject {
         this: *mut Self,
         slot: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
     ) {
-        let mut alloc_ = AllocatorHeapObjectTagged::new::<i8>(*Self::char_alloc_ref(this));
-        CommonPolicyTraitsHeapObject::destroy::<
-            AllocatorHeapObjectTagged,
-            map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
-        >(&raw mut alloc_, slot);
+        let mut alloc_ = AllocatorHeapObjectTagged::new(*Self::char_alloc_ref(this));
+        CommonPolicyTraitsHeapObject::destroy(&raw mut alloc_, slot);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn transfer(
         this: *mut Self,
         to: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
         from: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
     ) {
-        let mut alloc_ = AllocatorHeapObjectTagged::new::<i8>(*Self::char_alloc_ref(this));
+        let mut alloc_ = AllocatorHeapObjectTagged::new(*Self::char_alloc_ref(this));
         CommonPolicyTraitsHeapObject::transfer_allocator::<8>(&raw mut alloc_, to, from);
     }
 
@@ -3078,7 +3233,7 @@ impl RawHashSetHeapObject {
         erase_meta_only_large(
             Self::common_mut(this),
             rt::ptr_diff(
-                it.slot(),
+                it.slot::<map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>(),
                 Self::slot_array::<map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>(
                     this,
                     Self::capacity(this),
@@ -3089,22 +3244,46 @@ impl RawHashSetHeapObject {
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of(this: *const Self, key: TaggedHeapObject) -> usize {
-        HashElement::<ObjectHasher, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed())
-            .call_heap_object(key)
+    pub unsafe fn equal_to(
+        this: *const Self,
+        key: TaggedHeapObject,
+        slot: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
+    ) -> bool {
+        HashPolicyTraitsHeapObject::apply_pair_ref::<EqualElement<TaggedHeapObject, KeyEqualSafe>, bool>(
+            {
+                let mut v = rt::room!(EqualElement<TaggedHeapObject, KeyEqualSafe>);
+                v.rhs = key;
+                _ = *Self::eq_ref(this);
+                v
+            },
+            CommonPolicyTraitsHeapObject::element::<
+                _,
+                pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
+                FlatHashMapPolicy<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
+            >(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn hash_of_ptr(
+        this: *const Self,
+        slot: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
+    ) -> usize {
+        HashPolicyTraitsHeapObject::apply_pair_ref::<_, usize>(
+            HashElement::<ObjectHasher, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
+            CommonPolicyTraitsHeapObject::element::<
+                _,
+                pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
+                FlatHashMapPolicy<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
+            >(slot),
+        )
     }
 
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small(this: *mut Self, key: *const TaggedHeapObject) -> PairHeapObject {
         if !Self::empty_when_small(this) {
             let a = Self::single_slot::<map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>(this);
-            if Self::equal_to::<
-                TaggedHeapObject,
-                map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
-                pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
-                FlatHashMapPolicyBase,
-            >(this, *key, a)
-            {
+            if Self::equal_to(this, *key, a) {
                 return PairHeapObject::with_u1(
                     Self::single_slot::<map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>(this),
                     false,
@@ -3185,8 +3364,6 @@ impl RawHashSetHeapObject {
     ) {
         Self::transfer_unprobed_elements_to_next_capacity_fn::<
             map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
-            pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
-            FlatHashMapPolicyBase,
         >(common, old_ctrl, probed_storage, old_slots, old_capacity, encode_probed_element)
     }
 
@@ -3221,154 +3398,6 @@ impl raw_hash_set_2<FlatHashMapPolicy<u32, *mut HeapEntry>> {
     }
 }
 
-impl RawHashSetOpIndexSnapshotTableKey {
-    /// The API of find() has one extension: the type of the key argument doesn't
-    /// have to be key_type. This is so called heterogeneous key support.
-    #[inline]
-    pub unsafe fn find_mut_memory_address(
-        this: *mut Self,
-        key: *const MemoryAddress,
-    ) -> RawHashSetIteratorMemoryAddress {
-        if Self::is_small(this) {
-            return Self::find_small_memory_address(this, key);
-        }
-        Self::find_large::<
-            *const MemoryAddress,
-            map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
-            MemoryAddress,
-            FlatHashMapPolicyBase,
-        >(this, key)
-    }
-
-    /// TODO(b/289225379): consider having a helper class that has the impls for
-    /// SOO functionality.
-    #[inline(always)]
-    pub unsafe fn find_small_memory_address(
-        this: *mut Self,
-        key: *const MemoryAddress,
-    ) -> RawHashSetIteratorMemoryAddress {
-        if Self::empty_when_small(this)
-            || !Self::equal_to::<
-                *const MemoryAddress,
-                map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
-                MemoryAddress,
-                FlatHashMapPolicyBase,
-            >(
-                this, key, Self::single_slot::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this)
-            )
-        {
-            Self::end_mut::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this)
-        } else {
-            Self::single_iterator::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this)
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn hash_of_ptr_memory_address(
-        this: *const Self,
-        slot: *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
-    ) -> usize {
-        hash_policy_traits::<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>>::apply_flat_hash_map_policy::<
-            HashElement<Hash<MemoryAddress>, true, 0>,
-            usize,
-            *const MemoryAddress,
-            *mut SnapshotTableKeyOpIndex,
-        >(
-            &mut HashElement::<Hash<MemoryAddress>, true, 0>::new(
-                *Self::hash_ref(this),
-                (*Self::common(this)).seed().seed(),
-            ),
-            common_policy_traits::<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>>::element::<
-                map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
-                pair<MemoryAddress, SnapshotTableKeyOpIndex>,
-                FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyOpIndex>,
-            >(slot),
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn to_slot(buf: *mut rt::c_void) -> *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex> {
-        buf as *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>
-    }
-
-    #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_small_memory_address(
-        this: *mut Self,
-        key: *const MemoryAddress,
-    ) -> pair<*mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, bool> {
-        if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *const MemoryAddress,
-                map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
-                MemoryAddress,
-                FlatHashMapPolicyBase,
-            >(this, key, Self::single_slot::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this))
-            {
-                return pair::with_u1(
-                    Self::single_slot::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>>(this),
-                    false,
-                );
-            }
-        }
-        let mut hash_key: HashKeyMemoryAddress = {
-            let mut v = rt::room!(HashKeyMemoryAddress);
-            _ = *Self::hash_ref_mut(this);
-            v.key = key;
-            v
-        };
-        pair::with_u1(
-            Self::to_slot(prepare_insert_small_non_soo(
-                Self::common_mut(this),
-                Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyMemoryAddress::get_hash),
-            )),
-            true,
-        )
-    }
-
-    /// Attempts to find `key` in the table; if it isn't found, returns an iterator
-    /// where the value can be inserted into, with the control byte already set to
-    /// `key`'s H2. Returns a bool indicating whether an insertion can take place.
-    #[inline]
-    pub unsafe fn find_or_prepare_insert_memory_address(
-        this: *mut Self,
-        key: *const MemoryAddress,
-    ) -> pair<*mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, bool> {
-        if Self::is_small(this) {
-            Self::find_or_prepare_insert_small_memory_address(this, key)
-        } else {
-            Self::find_or_prepare_insert_large::<
-                *const MemoryAddress,
-                map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>,
-                MemoryAddress,
-                FlatHashMapPolicyBase,
-            >(this, key)
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, ()>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
-    }
-}
-
 impl RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> {
     #[inline]
     pub unsafe fn construct(
@@ -3377,7 +3406,7 @@ impl RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> {
         args: *const *mut MutablePage,
         args_2: *mut unique_ptr<TypedSlots, default_delete<TypedSlots>>,
     ) {
-        let mut alloc_ = allocator::<PairMutablePage>::new::<i8>(*Self::char_alloc_ref(this));
+        let mut alloc_ = allocator::<PairMutablePage>::new(*Self::char_alloc_ref(this));
         common_policy_traits::<FlatHashMapPolicyTypedSlots>::construct_allocator::<*mut MutablePage>(
             &raw mut alloc_,
             slot,
@@ -3388,22 +3417,18 @@ impl RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> {
 
     #[inline]
     pub unsafe fn destroy_with_slot(this: *mut Self, slot: *mut MapSlotTypeTypedSlots) {
-        let mut alloc_ = allocator::<PairMutablePage>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashMapPolicyTypedSlots>::destroy::<allocator<PairMutablePage>, MapSlotTypeTypedSlots>(
-            &raw mut alloc_,
-            slot,
-        );
+        let mut alloc_ = allocator::<PairMutablePage>::new(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicyTypedSlots>::destroy(&raw mut alloc_, slot);
     }
 
     #[inline]
     pub unsafe fn transfer(this: *mut Self, to: *mut MapSlotTypeTypedSlots, from: *mut MapSlotTypeTypedSlots) {
-        let mut alloc_ = allocator::<PairMutablePage>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashMapPolicyTypedSlots>::transfer::<
-            allocator<PairMutablePage>,
-            MapSlotTypeTypedSlots,
-            FlatHashMapPolicyTypedSlots,
-            false,
-        >(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator::<PairMutablePage>::new(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicyTypedSlots>::transfer::<_, _, FlatHashMapPolicyTypedSlots, false>(
+            &raw mut alloc_,
+            to,
+            from,
+        );
     }
 
     #[inline(always)]
@@ -3414,23 +3439,10 @@ impl RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> {
 
     #[inline(always)]
     pub unsafe fn hash_of_ptr(this: *const Self, slot: *mut MapSlotTypeTypedSlots) -> usize {
-        hash_policy_traits::<FlatHashMapPolicyTypedSlots>::apply::<
-            HashElement<HashMutablePage, false, 8>,
-            *mut PairMutablePage,
-            usize,
-            FlatHashMapPolicyBase,
-            HashElement<HashMutablePage, false, 8>,
-            *mut PairMutablePage,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        hash_policy_traits::apply_pair_ref(
             HashElement::<HashMutablePage, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
             common_policy_traits::<FlatHashMapPolicyTypedSlots>::element::<
-                MapSlotTypeTypedSlots,
+                _,
                 PairMutablePage,
                 FlatHashMapPolicyTypedSlots,
             >(slot),
@@ -3446,12 +3458,12 @@ impl RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> {
             let a = Self::single_slot::<MapSlotTypeTypedSlots>(this);
             if Self::equal_to::<
                 *mut MutablePage,
-                MapSlotTypeTypedSlots,
-                *mut MutablePage,
+                _,
+                _,
                 HashEqEq<*mut MutablePage>,
                 PairMutablePage,
-                FlatHashMapPolicyTypedSlots,
                 FlatHashMapPolicyBase,
+                FlatHashMapPolicyTypedSlots,
             >(this, *key, a)
             {
                 return pair::with_u1(Self::single_slot::<MapSlotTypeTypedSlots>(this), false);
@@ -3536,7 +3548,7 @@ impl RawHashSetValueNodeValueNodeFlatHashMapPolicy {
         args_3: *mut tuple_0,
     ) {
         let mut alloc_ =
-            ZoneAllocator::<pair<*mut ValueNode, *mut ValueNode>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
+            ZoneAllocator::<pair<*mut ValueNode, *mut ValueNode>>::from_other(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>::construct_phi(
             &raw mut alloc_,
             slot,
@@ -3557,7 +3569,7 @@ impl RawHashSetValueNodeValueNodeFlatHashMapPolicy {
         key: *const *mut Phi,
     ) -> pair<*mut map_slot_type<*mut ValueNode, *mut ValueNode>, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<*mut Phi, map_slot_type<*mut ValueNode, *mut ValueNode>, *mut Phi, FlatHashMapPolicyBase>(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut ValueNode, *mut ValueNode>>(this),
@@ -3616,7 +3628,7 @@ impl RawHashSetValueNodeValueNodeFlatHashMapPolicy {
 impl raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>> {
     #[inline]
     pub unsafe fn destroy_with_slot_heap_entry(this: *mut Self, slot: *mut map_slot_type<string, *mut HeapEntry>) {
-        let mut alloc_ = allocator::<pair<string, *mut HeapEntry>>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<pair<string, *mut HeapEntry>>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<string, *mut HeapEntry>>::destroy_string(&raw mut alloc_, slot);
     }
 
@@ -3627,14 +3639,7 @@ impl raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>> {
     ) -> pair<*mut map_slot_type<string, *mut HeapEntry>, bool> {
         if !Self::empty_when_small(this) {
             let a = Self::single_slot::<map_slot_type<string, *mut HeapEntry>>(this);
-            if Self::equal_to_2::<
-                *const i8,
-                map_slot_type<string, *mut HeapEntry>,
-                StringEq,
-                pair<string, *mut HeapEntry>,
-                FlatHashMapPolicyBase,
-            >(this, *key, a)
-            {
+            if Self::equal_to_4::<_, _, pair<string, *mut HeapEntry>, FlatHashMapPolicyBase>(this, *key, a) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<string, *mut HeapEntry>>(this), false);
             }
         }
@@ -3664,13 +3669,16 @@ impl raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>> {
             Self::find_or_prepare_insert_small_string_flat_hash_map_policy(this, key)
         } else {
             Self::find_or_prepare_insert_large::<
-                string_view,
+                _,
                 map_slot_type<string, *mut HeapEntry>,
-                StringHash,
                 string_view,
-                pair<string, *mut HeapEntry>,
-                FlatHashMapPolicyBase,
-            >(this, string_view::from_s(*key))
+                (),
+                (),
+                (),
+                StringHash,
+                (),
+                (),
+            >(this, string_view::from_value(*key))
         }
     }
 
@@ -3712,11 +3720,8 @@ impl RawHashSetVariable {
     #[inline]
     pub unsafe fn destroy_with_slot(this: *mut Self, slot: *mut map_slot_type<BlockIndex, OptionalVariable>) {
         let mut alloc_ =
-            ZoneAllocator::<pair<BlockIndex, OptionalVariable>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<BlockIndex, OptionalVariable>>::destroy::<
-            ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
-            map_slot_type<BlockIndex, OptionalVariable>,
-        >(&raw mut alloc_, slot);
+            ZoneAllocator::<pair<BlockIndex, OptionalVariable>>::from_other(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::<FlatHashMapPolicy<BlockIndex, OptionalVariable>>::destroy(&raw mut alloc_, slot);
     }
 
     #[inline]
@@ -3726,7 +3731,7 @@ impl RawHashSetVariable {
         from: *mut map_slot_type<BlockIndex, OptionalVariable>,
     ) {
         let mut alloc_ =
-            ZoneAllocator::<pair<BlockIndex, OptionalVariable>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
+            ZoneAllocator::<pair<BlockIndex, OptionalVariable>>::from_other(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<BlockIndex, OptionalVariable>>::transfer_block_index(
             &raw mut alloc_,
             to,
@@ -3745,13 +3750,11 @@ impl RawHashSetVariable {
         key: *const BlockIndex,
     ) -> pair<*mut map_slot_type<BlockIndex, OptionalVariable>, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                BlockIndex,
-                map_slot_type<BlockIndex, OptionalVariable>,
-                BlockIndex,
-                FlatHashMapPolicyBase,
-            >(this, *key, Self::single_slot::<map_slot_type<BlockIndex, OptionalVariable>>(this))
-            {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<BlockIndex, OptionalVariable>>(this),
+            ) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<BlockIndex, OptionalVariable>>(this), false);
             }
         }
@@ -3813,7 +3816,7 @@ impl raw_hash_set_2<FlatHashMapPolicy<u32, RegallocLoopInfo>> {
         to: *mut map_slot_type<u32, RegallocLoopInfo>,
         from: *mut map_slot_type<u32, RegallocLoopInfo>,
     ) {
-        let mut alloc_ = allocator::<pair<u32, RegallocLoopInfo>>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<pair<u32, RegallocLoopInfo>>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<u32, RegallocLoopInfo>>::transfer_u32_flat_hash_map_policy(
             &raw mut alloc_,
             to,
@@ -3852,12 +3855,8 @@ impl raw_hash_set_2<FlatHashMapPolicy<u32, RegallocLoopInfo>> {
 impl RawHashSetNone {
     #[inline]
     pub unsafe fn transfer_none(this: *mut Self, to: *mut V<None_>, from: *mut V<None_>) {
-        let mut alloc_ = ZoneAllocator::<V<None_>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<V<None_>>>::transfer_3::<ZoneAllocator<V<None_>>>(
-            &raw mut alloc_,
-            to,
-            from,
-        );
+        let mut alloc_ = ZoneAllocator::<V<None_>>::from_other(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::transfer_3(&raw mut alloc_, to, from);
     }
 
     #[inline(always)]
@@ -3869,8 +3868,8 @@ impl RawHashSetNone {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<V<None_>, V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(this, *key, slot) {
-            return pair::<*mut V<None_>, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<_, _, FlatHashSetPolicy<V<None_>>>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -3912,46 +3911,6 @@ impl RawHashSetNone {
     }
 }
 
-impl RawHashSetU32U32FlatHashSetPolicy {
-    #[inline(always)]
-    pub unsafe fn hash_of_ptr_u32(this: *const Self, slot: *mut u32) -> usize {
-        hash_policy_traits::<FlatHashSetPolicy<u32>>::apply_u32(
-            &mut HashElement::<Hash<u32>, true, 0>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
-            common_policy_traits::<FlatHashSetPolicy<u32>>::element::<u32, u32, FlatHashSetPolicy<u32>>(slot),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
-
-    #[inline]
-    pub unsafe fn get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
-        if common_policy_traits::<FlatHashSetPolicy<u32>>::destroy_is_trivial() {
-            None
-        } else {
-            Some(Self::destroy_slot_fn_impl)
-        }
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<u32, ()>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
-    }
-}
-
 impl RawHashSetI32 {
     #[inline(always)]
     pub unsafe fn to_slot(buf: *mut rt::c_void) -> *mut map_slot_type<*const AstRawString, i32> {
@@ -3964,13 +3923,11 @@ impl RawHashSetI32 {
         key: *const *const AstRawString,
     ) -> pair<*mut map_slot_type<*const AstRawString, i32>, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *const AstRawString,
-                map_slot_type<*const AstRawString, i32>,
-                *const AstRawString,
-                FlatHashMapPolicyBase,
-            >(this, *key, Self::single_slot::<map_slot_type<*const AstRawString, i32>>(this))
-            {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*const AstRawString, i32>>(this),
+            ) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<*const AstRawString, i32>>(this), false);
             }
         }
@@ -4021,13 +3978,11 @@ impl RawHashSetSourcePosition {
         key: *const *const Instruction,
     ) -> pair<*mut map_slot_type<*const Instruction, SourcePosition>, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *const Instruction,
-                map_slot_type<*const Instruction, SourcePosition>,
-                *const Instruction,
-                FlatHashMapPolicyBase,
-            >(this, *key, Self::single_slot::<map_slot_type<*const Instruction, SourcePosition>>(this))
-            {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*const Instruction, SourcePosition>>(this),
+            ) {
                 return pair::with_u1(
                     Self::single_slot::<map_slot_type<*const Instruction, SourcePosition>>(this),
                     false,
@@ -4126,13 +4081,11 @@ impl RawHashSetBasicBlockBasicBlockFlatHashMapPolicy {
         key: *const *const BasicBlock,
     ) -> pair<*mut map_slot_type<*const BasicBlock, *const BasicBlock>, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *const BasicBlock,
-                map_slot_type<*const BasicBlock, *const BasicBlock>,
-                *const BasicBlock,
-                FlatHashMapPolicyBase,
-            >(this, *key, Self::single_slot::<map_slot_type<*const BasicBlock, *const BasicBlock>>(this))
-            {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*const BasicBlock, *const BasicBlock>>(this),
+            ) {
                 return pair::with_u1(
                     Self::single_slot::<map_slot_type<*const BasicBlock, *const BasicBlock>>(this),
                     false,
@@ -4185,12 +4138,7 @@ impl RawHashSetOpIndexDoublyThreadedList {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_i32(this: *mut Self, key: *const i32) -> PairI32MapSlotType {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                i32,
-                map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>>,
-                i32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>>>(
@@ -4263,12 +4211,7 @@ impl RawHashSetStoreObservability {
         key: *const pair<OpIndex, i32>,
     ) -> PairOpIndexPair {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                pair<OpIndex, i32>,
-                map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>,
-                pair<OpIndex, i32>,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>>(this),
@@ -4338,7 +4281,7 @@ impl RawHashSetU32U32FlatHashMapPolicy {
         old_capacity: usize,
         encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<u32, u32>, ()>(
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<u32, u32>, FlatHashMapPolicyBase>(
             common,
             old_ctrl,
             probed_storage,
@@ -4346,70 +4289,6 @@ impl RawHashSetU32U32FlatHashMapPolicy {
             old_capacity,
             encode_probed_element,
         )
-    }
-}
-
-impl RawHashSetBlockPhis {
-    #[inline(always)]
-    pub unsafe fn to_slot(buf: *mut rt::c_void) -> *mut map_slot_type<*mut Block, BlockPhis> {
-        buf as *mut map_slot_type<*mut Block, BlockPhis>
-    }
-
-    #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_small_block(
-        this: *mut Self,
-        key: *const *mut Block,
-    ) -> pair<*mut map_slot_type<*mut Block, BlockPhis>, bool> {
-        if !Self::empty_when_small(this) {
-            if Self::equal_to::<*mut Block, map_slot_type<*mut Block, BlockPhis>, *mut Block, FlatHashMapPolicyBase>(
-                this,
-                *key,
-                Self::single_slot::<map_slot_type<*mut Block, BlockPhis>>(this),
-            ) {
-                return pair::with_u1(Self::single_slot::<map_slot_type<*mut Block, BlockPhis>>(this), false);
-            }
-        }
-        let mut hash_key: HashKeyBlock = {
-            let mut v = rt::room!(HashKeyBlock);
-            _ = *Self::hash_ref_mut(this);
-            v.key = *key;
-            v
-        };
-        pair::with_u1(
-            Self::to_slot(prepare_insert_small_non_soo(
-                Self::common_mut(this),
-                Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyBlock::get_hash),
-            )),
-            true,
-        )
-    }
-
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
-    ) {
-        Self::transfer_n_slots_fn(set, dst, src, count)
-    }
-
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<
-            map_slot_type<*mut Block, BlockPhis>,
-            FlatHashMapPolicyBase,
-        >(common, old_ctrl, probed_storage, old_slots, old_capacity, encode_probed_element)
     }
 }
 
@@ -4677,12 +4556,7 @@ impl RawHashSetRegister {
         key: *const *mut DeoptFrame,
     ) -> PairDeoptFrame {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut DeoptFrame,
-                map_slot_type<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
-                *mut DeoptFrame,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut DeoptFrame, pair<bytecode_register::Register, i32>>>(this),
@@ -4802,13 +4676,11 @@ impl RawHashSetValueNodeLoadTaggedField {
         key: *const *mut LoadTaggedField,
     ) -> pair<*mut map_slot_type<*mut LoadTaggedField, *mut ValueNode>, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadTaggedField,
-                map_slot_type<*mut LoadTaggedField, *mut ValueNode>,
-                *mut LoadTaggedField,
-                FlatHashMapPolicyBase,
-            >(this, *key, Self::single_slot::<map_slot_type<*mut LoadTaggedField, *mut ValueNode>>(this))
-            {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*mut LoadTaggedField, *mut ValueNode>>(this),
+            ) {
                 return pair::with_u1(
                     Self::single_slot::<map_slot_type<*mut LoadTaggedField, *mut ValueNode>>(this),
                     false,
@@ -4861,12 +4733,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_abort(this: *mut Self, key: *const *mut Abort) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Abort,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Abort,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -4904,12 +4771,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut AllocateElementsArray,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut AllocateElementsArray,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut AllocateElementsArray,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -4947,12 +4809,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut AllocationBlock,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut AllocationBlock,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut AllocationBlock,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -4990,12 +4847,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ArgumentsElements,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ArgumentsElements,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ArgumentsElements,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5033,12 +4885,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ArgumentsLength,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ArgumentsLength,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ArgumentsLength,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5076,12 +4923,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut AssertInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut AssertInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut AssertInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5119,12 +4961,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut AssertPeeled,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut AssertPeeled,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut AssertPeeled,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5162,12 +4999,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut AssertRangeFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut AssertRangeFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut AssertRangeFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5205,12 +5037,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut AssertRangeInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut AssertRangeInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut AssertRangeInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5245,12 +5072,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_assume_map(this: *mut Self, key: *const *mut AssumeMap) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut AssumeMap,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut AssumeMap,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5288,12 +5110,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut AssumeType,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut AssumeType,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut AssumeType,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5331,12 +5148,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BigIntBinaryOperation,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BigIntBinaryOperation,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BigIntBinaryOperation,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5374,12 +5186,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BigIntCompare,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BigIntCompare,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BigIntCompare,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5417,12 +5224,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BigIntNegate,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BigIntNegate,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BigIntNegate,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5460,12 +5262,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfFloat64Compare,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfFloat64Compare,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfFloat64Compare,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5503,12 +5300,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfFloat64IsHole,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfFloat64IsHole,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfFloat64IsHole,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5546,12 +5338,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfFloat64IsUndefinedOrHole,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfFloat64IsUndefinedOrHole,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfFloat64IsUndefinedOrHole,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5589,12 +5376,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfFloat64ToBooleanTrue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfFloat64ToBooleanTrue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfFloat64ToBooleanTrue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5632,12 +5414,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfHoleyFloat64ToBooleanTrue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfHoleyFloat64ToBooleanTrue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfHoleyFloat64ToBooleanTrue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5675,12 +5452,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfInt32BitwiseAndNonZero,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfInt32BitwiseAndNonZero,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfInt32BitwiseAndNonZero,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5718,12 +5490,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfInt32Compare,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfInt32Compare,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfInt32Compare,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5761,12 +5528,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfInt32ToBooleanTrue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfInt32ToBooleanTrue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfInt32ToBooleanTrue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5804,12 +5566,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfIntPtrToBooleanTrue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfIntPtrToBooleanTrue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfIntPtrToBooleanTrue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5847,12 +5604,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfJSReceiver,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfJSReceiver,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfJSReceiver,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5890,12 +5642,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfReferenceEqual,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfReferenceEqual,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfReferenceEqual,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5933,12 +5680,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfRootConstant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfRootConstant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfRootConstant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -5976,12 +5718,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfSmi,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfSmi,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfSmi,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6019,12 +5756,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfToBooleanTrue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfToBooleanTrue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfToBooleanTrue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6062,12 +5794,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfTypedArrayBounds,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfTypedArrayBounds,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfTypedArrayBounds,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6105,12 +5832,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfUint32Compare,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfUint32Compare,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfUint32Compare,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6148,12 +5870,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfUndefinedOrNull,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfUndefinedOrNull,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfUndefinedOrNull,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6191,12 +5908,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BranchIfUndetectable,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BranchIfUndetectable,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BranchIfUndetectable,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6234,12 +5946,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BuiltinStringFromCharCode,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BuiltinStringFromCharCode,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BuiltinStringFromCharCode,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6277,12 +5984,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut BuiltinStringPrototypeCharCodeOrCodePointAt,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BuiltinStringPrototypeCharCodeOrCodePointAt,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut BuiltinStringPrototypeCharCodeOrCodePointAt,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6317,12 +6019,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_call(this: *mut Self, key: *const *mut Call) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Call,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Call,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6360,12 +6057,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CallBuiltin,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallBuiltin,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallBuiltin,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6403,12 +6095,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CallForwardVarargs,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallForwardVarargs,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallForwardVarargs,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6446,12 +6133,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CallKnownApiFunction,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallKnownApiFunction,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallKnownApiFunction,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6489,12 +6171,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CallKnownBuiltin,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallKnownBuiltin,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallKnownBuiltin,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6532,12 +6209,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CallKnownJSFunction,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallKnownJSFunction,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallKnownJSFunction,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6575,12 +6247,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CallRuntime,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallRuntime,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallRuntime,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6615,12 +6282,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_call_self(this: *mut Self, key: *const *mut CallSelf) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallSelf,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallSelf,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6658,12 +6320,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CallWithArrayLike,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallWithArrayLike,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallWithArrayLike,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6701,12 +6358,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CallWithSpread,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CallWithSpread,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CallWithSpread,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6744,12 +6396,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ChangeFloat64ToHoleyFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ChangeFloat64ToHoleyFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ChangeFloat64ToHoleyFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6787,12 +6434,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ChangeInt32ToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ChangeInt32ToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ChangeInt32ToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6830,12 +6472,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ChangeInt32ToHoleyFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ChangeInt32ToHoleyFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ChangeInt32ToHoleyFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6873,12 +6510,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ChangeIntPtrToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ChangeIntPtrToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ChangeIntPtrToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6916,12 +6548,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ChangeUint32ToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ChangeUint32ToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ChangeUint32ToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -6959,12 +6586,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ChangeUint32ToHoleyFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ChangeUint32ToHoleyFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ChangeUint32ToHoleyFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7002,12 +6624,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckCacheIndicesNotCleared,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckCacheIndicesNotCleared,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckCacheIndicesNotCleared,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7045,12 +6662,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckConstructResult,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckConstructResult,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckConstructResult,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7088,12 +6700,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckDerivedConstructResult,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckDerivedConstructResult,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckDerivedConstructResult,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7131,12 +6738,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckDetectableCallable,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckDetectableCallable,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckDetectableCallable,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7174,12 +6776,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckDynamicValue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckDynamicValue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckDynamicValue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7217,12 +6814,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckFloat64IsSmi,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckFloat64IsSmi,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckFloat64IsSmi,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7260,12 +6852,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckFloat64SameValue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckFloat64SameValue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckFloat64SameValue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7303,12 +6890,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckHeapObject,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckHeapObject,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckHeapObject,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7346,12 +6928,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckHoleyFloat64IsSmi,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckHoleyFloat64IsSmi,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckHoleyFloat64IsSmi,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7389,12 +6966,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckHoleyFloat64NotHoleOrUndefined,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckHoleyFloat64NotHoleOrUndefined,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckHoleyFloat64NotHoleOrUndefined,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7432,12 +7004,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckHomomorphicMap,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckHomomorphicMap,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckHomomorphicMap,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7475,12 +7042,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckInstanceType,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckInstanceType,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckInstanceType,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7518,12 +7080,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckInt32Condition,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckInt32Condition,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckInt32Condition,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7561,12 +7118,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckInt32IsSmi,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckInt32IsSmi,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckInt32IsSmi,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7604,12 +7156,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckIntPtrIsSmi,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckIntPtrIsSmi,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckIntPtrIsSmi,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7647,12 +7194,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckJSDataViewBounds,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckJSDataViewBounds,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckJSDataViewBounds,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7690,12 +7232,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckJSReceiverOrNullOrUndefined,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckJSReceiverOrNullOrUndefined,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckJSReceiverOrNullOrUndefined,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7733,12 +7270,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckMaglevType,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckMaglevType,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckMaglevType,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7773,12 +7305,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_check_maps(this: *mut Self, key: *const *mut CheckMaps) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckMaps,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckMaps,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7816,12 +7343,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckMapsWithAlreadyLoadedMap,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckMapsWithAlreadyLoadedMap,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckMapsWithAlreadyLoadedMap,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7859,12 +7381,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckMapsWithMigration,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckMapsWithMigration,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckMapsWithMigration,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7902,12 +7419,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckMapsWithMigrationAndDeopt,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckMapsWithMigrationAndDeopt,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckMapsWithMigrationAndDeopt,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7945,12 +7457,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckNotHole,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckNotHole,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckNotHole,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -7988,12 +7495,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckNotUndefined,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckNotUndefined,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckNotUndefined,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8031,12 +7533,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckNumber,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckNumber,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckNumber,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8071,12 +7568,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_check_smi(this: *mut Self, key: *const *mut CheckSmi) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckSmi,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckSmi,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8114,12 +7606,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckString,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8157,12 +7644,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckStringOrOddball,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckStringOrOddball,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckStringOrOddball,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8200,12 +7682,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckStringOrStringWrapper,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckStringOrStringWrapper,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckStringOrStringWrapper,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8243,12 +7720,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckSymbol,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckSymbol,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckSymbol,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8286,12 +7758,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckTypedArrayBounds,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckTypedArrayBounds,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckTypedArrayBounds,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8329,12 +7796,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckTypedArrayValid,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckTypedArrayValid,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckTypedArrayValid,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8372,12 +7834,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckUint32IsSmi,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckUint32IsSmi,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckUint32IsSmi,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8415,12 +7872,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckValue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckValue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckValue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8458,12 +7910,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckValueEqualsInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckValueEqualsInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckValueEqualsInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8501,12 +7948,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckValueEqualsString,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckValueEqualsString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckValueEqualsString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8544,12 +7986,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedFloat64ToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedFloat64ToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedFloat64ToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8587,12 +8024,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedFloat64ToSmiSizedInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedFloat64ToSmiSizedInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedFloat64ToSmiSizedInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8630,12 +8062,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedFloat64ToUint32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedFloat64ToUint32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedFloat64ToUint32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8673,12 +8100,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedHoleyFloat64ToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedHoleyFloat64ToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedHoleyFloat64ToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8716,12 +8138,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedHoleyFloat64ToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedHoleyFloat64ToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedHoleyFloat64ToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8759,12 +8176,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedHoleyFloat64ToSmiSizedInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedHoleyFloat64ToSmiSizedInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedHoleyFloat64ToSmiSizedInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8802,12 +8214,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedHoleyFloat64ToUint32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedHoleyFloat64ToUint32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedHoleyFloat64ToUint32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8845,12 +8252,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedInt32ToUint32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedInt32ToUint32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedInt32ToUint32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8888,12 +8290,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedIntPtrToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedIntPtrToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedIntPtrToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8931,12 +8328,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedIntPtrToUint32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedIntPtrToUint32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedIntPtrToUint32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -8974,12 +8366,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedInternalizedString,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedInternalizedString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedInternalizedString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9017,12 +8404,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedNumberOrOddballToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedNumberOrOddballToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedNumberOrOddballToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9060,12 +8442,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedNumberOrOddballToHoleyFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedNumberOrOddballToHoleyFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedNumberOrOddballToHoleyFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9103,12 +8480,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedNumberOrOddballToUint8Clamped,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedNumberOrOddballToUint8Clamped,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedNumberOrOddballToUint8Clamped,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9146,12 +8518,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedNumberToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedNumberToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedNumberToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9189,12 +8556,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedNumberToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedNumberToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedNumberToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9232,12 +8594,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedObjectToIndex,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedObjectToIndex,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedObjectToIndex,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9275,12 +8632,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiDecrement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiDecrement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiDecrement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9318,12 +8670,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiIncrement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiIncrement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiIncrement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9361,12 +8708,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiSizedInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiSizedInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiSizedInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9404,12 +8746,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiTagFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiTagFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiTagFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9447,12 +8784,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiTagHoleyFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiTagHoleyFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiTagHoleyFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9490,12 +8822,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiTagInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiTagInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiTagInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9533,12 +8860,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiTagIntPtr,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiTagIntPtr,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiTagIntPtr,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9576,12 +8898,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiTagUint32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiTagUint32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiTagUint32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9619,12 +8936,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedSmiUntag,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedSmiUntag,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedSmiUntag,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9662,12 +8974,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckedUint32ToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckedUint32ToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckedUint32ToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9705,12 +9012,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CheckpointedJump,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CheckpointedJump,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CheckpointedJump,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9748,12 +9050,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ConsStringMap,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ConsStringMap,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ConsStringMap,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9791,12 +9088,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ConstantGapMove,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ConstantGapMove,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ConstantGapMove,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9831,12 +9123,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_construct(this: *mut Self, key: *const *mut Construct) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Construct,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Construct,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9874,12 +9161,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ConstructForwardVarargs,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ConstructForwardVarargs,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ConstructForwardVarargs,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9917,12 +9199,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ConstructWithSpread,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ConstructWithSpread,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ConstructWithSpread,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -9960,12 +9237,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ConvertHoleToUndefined,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ConvertHoleToUndefined,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ConvertHoleToUndefined,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10003,12 +9275,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ConvertReceiver,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ConvertReceiver,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ConvertReceiver,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10046,12 +9313,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CreateArrayLiteral,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CreateArrayLiteral,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CreateArrayLiteral,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10089,12 +9351,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CreateClosure,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CreateClosure,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CreateClosure,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10132,12 +9389,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CreateFastArrayElements,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CreateFastArrayElements,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CreateFastArrayElements,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10175,12 +9427,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CreateFunctionContext,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CreateFunctionContext,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CreateFunctionContext,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10218,12 +9465,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CreateObjectLiteral,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CreateObjectLiteral,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CreateObjectLiteral,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10261,12 +9503,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CreateRegExpLiteral,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CreateRegExpLiteral,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CreateRegExpLiteral,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10304,12 +9541,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CreateShallowArrayLiteral,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CreateShallowArrayLiteral,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CreateShallowArrayLiteral,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10347,12 +9579,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut CreateShallowObjectLiteral,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut CreateShallowObjectLiteral,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut CreateShallowObjectLiteral,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10387,12 +9614,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_dead(this: *mut Self, key: *const *mut Dead) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Dead,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Dead,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10427,12 +9649,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_dead_value(this: *mut Self, key: *const *mut DeadValue) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut DeadValue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut DeadValue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10470,12 +9687,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut DebugBreak,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut DebugBreak,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut DebugBreak,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10513,12 +9725,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut DefineKeyedOwnGeneric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut DefineKeyedOwnGeneric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut DefineKeyedOwnGeneric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10556,12 +9763,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut DefineNamedOwnGeneric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut DefineNamedOwnGeneric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut DefineNamedOwnGeneric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10599,12 +9801,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut DeleteProperty,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut DeleteProperty,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut DeleteProperty,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10639,12 +9836,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_deopt(this: *mut Self, key: *const *mut Deopt) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Deopt,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Deopt,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10682,12 +9874,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut EnsureWritableFastElements,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut EnsureWritableFastElements,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut EnsureWritableFastElements,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10725,12 +9912,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ExtendPropertiesBackingStore,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ExtendPropertiesBackingStore,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ExtendPropertiesBackingStore,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10768,12 +9950,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut FastCreateClosure,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut FastCreateClosure,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut FastCreateClosure,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10811,12 +9988,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Abs,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Abs,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Abs,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10854,12 +10026,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Add,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Add,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Add,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10897,12 +10064,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Compare,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Compare,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Compare,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10940,12 +10102,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Constant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Constant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Constant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -10983,12 +10140,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64CountLeadingZeros,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64CountLeadingZeros,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64CountLeadingZeros,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11026,12 +10178,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Divide,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Divide,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Divide,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11069,12 +10216,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Exponentiate,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Exponentiate,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Exponentiate,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11112,12 +10254,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Ieee754Binary,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Ieee754Binary,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Ieee754Binary,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11155,12 +10292,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Ieee754Unary,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Ieee754Unary,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Ieee754Unary,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11198,12 +10330,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Max,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Max,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Max,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11241,12 +10368,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Min,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Min,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Min,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11284,12 +10406,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Modulus,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Modulus,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Modulus,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11327,12 +10444,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Multiply,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Multiply,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Multiply,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11370,12 +10482,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Negate,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Negate,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Negate,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11413,12 +10520,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Round,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Round,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Round,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11456,12 +10558,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64RoundToFloat32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64RoundToFloat32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64RoundToFloat32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11499,12 +10596,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64SameValue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64SameValue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64SameValue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11542,12 +10634,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64SpeculateSafeAdd,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64SpeculateSafeAdd,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64SpeculateSafeAdd,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11585,12 +10672,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Sqrt,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Sqrt,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Sqrt,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11628,12 +10710,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64Subtract,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64Subtract,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64Subtract,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11671,12 +10748,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64ToBoolean,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64ToBoolean,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64ToBoolean,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11714,12 +10786,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64ToSilencedFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64ToSilencedFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64ToSilencedFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11757,12 +10824,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64ToString,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64ToString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64ToString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11800,12 +10862,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64ToTagged,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64ToTagged,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64ToTagged,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11843,12 +10900,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Float64ToUint8Clamped,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Float64ToUint8Clamped,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Float64ToUint8Clamped,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11886,12 +10938,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ForInNext,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ForInNext,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ForInNext,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11929,12 +10976,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ForInPrepare,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ForInPrepare,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ForInPrepare,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -11972,12 +11014,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut FulfillPromise,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut FulfillPromise,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut FulfillPromise,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12015,12 +11052,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut FunctionEntryStackCheck,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut FunctionEntryStackCheck,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut FunctionEntryStackCheck,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12055,12 +11087,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_gap_move(this: *mut Self, key: *const *mut GapMove) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GapMove,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GapMove,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12098,12 +11125,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GeneratorRestoreRegister,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GeneratorRestoreRegister,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GeneratorRestoreRegister,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12141,12 +11163,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GeneratorStore,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GeneratorStore,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GeneratorStore,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12184,12 +11201,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericAdd,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericAdd,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericAdd,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12227,12 +11239,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericBitwiseAnd,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericBitwiseAnd,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericBitwiseAnd,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12270,12 +11277,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericBitwiseNot,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericBitwiseNot,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericBitwiseNot,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12313,12 +11315,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericBitwiseOr,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericBitwiseOr,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericBitwiseOr,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12356,12 +11353,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericBitwiseXor,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericBitwiseXor,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericBitwiseXor,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12399,12 +11391,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericDecrement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericDecrement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericDecrement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12442,12 +11429,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericDivide,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericDivide,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericDivide,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12485,12 +11467,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericEqual,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericEqual,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericEqual,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12528,12 +11505,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericExponentiate,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericExponentiate,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericExponentiate,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12571,12 +11543,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericGreaterThan,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericGreaterThan,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericGreaterThan,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12614,12 +11581,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericGreaterThanOrEqual,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericGreaterThanOrEqual,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericGreaterThanOrEqual,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12657,12 +11619,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericIncrement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericIncrement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericIncrement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12700,12 +11657,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericLessThan,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericLessThan,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericLessThan,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12743,12 +11695,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericLessThanOrEqual,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericLessThanOrEqual,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericLessThanOrEqual,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12786,12 +11733,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericModulus,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericModulus,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericModulus,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12829,12 +11771,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericMultiply,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericMultiply,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericMultiply,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12872,12 +11809,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericNegate,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericNegate,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericNegate,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12915,12 +11847,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericShiftLeft,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericShiftLeft,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericShiftLeft,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -12958,12 +11885,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericShiftRight,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericShiftRight,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericShiftRight,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13001,12 +11923,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericShiftRightLogical,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericShiftRightLogical,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericShiftRightLogical,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13044,12 +11961,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericStrictEqual,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericStrictEqual,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericStrictEqual,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13087,12 +11999,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GenericSubtract,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GenericSubtract,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GenericSubtract,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13130,12 +12037,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GetContinuationPreservedEmbedderData,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GetContinuationPreservedEmbedderData,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GetContinuationPreservedEmbedderData,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13173,12 +12075,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GetIterator,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GetIterator,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GetIterator,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13216,12 +12113,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GetKeyedGeneric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GetKeyedGeneric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GetKeyedGeneric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13259,12 +12151,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GetSecondReturnedValue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GetSecondReturnedValue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GetSecondReturnedValue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13302,12 +12189,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut GetTemplateObject,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut GetTemplateObject,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut GetTemplateObject,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13345,12 +12227,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut HandleNoHeapWritesInterrupt,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut HandleNoHeapWritesInterrupt,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut HandleNoHeapWritesInterrupt,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13388,12 +12265,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut HasInPrototypeChain,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut HasInPrototypeChain,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut HasInPrototypeChain,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13431,12 +12303,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut HeapConstant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut HeapConstant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut HeapConstant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13474,12 +12341,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut HoleyFloat64Constant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut HoleyFloat64Constant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut HoleyFloat64Constant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13517,12 +12379,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut HoleyFloat64IsUndefinedOrHole,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut HoleyFloat64IsUndefinedOrHole,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut HoleyFloat64IsUndefinedOrHole,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13560,12 +12417,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut HoleyFloat64ToTagged,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut HoleyFloat64ToTagged,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut HoleyFloat64ToTagged,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13600,12 +12452,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_identity(this: *mut Self, key: *const *mut Identity) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Identity,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Identity,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13643,12 +12490,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut InitialValue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut InitialValue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut InitialValue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13686,12 +12528,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32AbsWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32AbsWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32AbsWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13726,12 +12563,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_int32_add(this: *mut Self, key: *const *mut Int32Add) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32Add,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32Add,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13769,12 +12601,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32AddWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32AddWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32AddWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13812,12 +12639,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32BitwiseAnd,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32BitwiseAnd,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32BitwiseAnd,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13855,12 +12677,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32BitwiseNot,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32BitwiseNot,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32BitwiseNot,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13898,12 +12715,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32BitwiseOr,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32BitwiseOr,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32BitwiseOr,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13941,12 +12753,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32BitwiseXor,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32BitwiseXor,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32BitwiseXor,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -13984,12 +12791,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32Compare,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32Compare,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32Compare,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14027,12 +12829,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32Constant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32Constant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32Constant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14070,12 +12867,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32CountLeadingZeros,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32CountLeadingZeros,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32CountLeadingZeros,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14113,12 +12905,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32Decrement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32Decrement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32Decrement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14156,12 +12943,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32DecrementWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32DecrementWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32DecrementWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14199,12 +12981,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32Divide,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32Divide,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32Divide,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14242,12 +13019,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32DivideWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32DivideWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32DivideWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14285,12 +13057,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32Increment,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32Increment,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32Increment,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14328,12 +13095,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32IncrementWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32IncrementWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32IncrementWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14371,12 +13133,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32ModulusWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32ModulusWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32ModulusWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14414,12 +13171,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32Multiply,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32Multiply,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32Multiply,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14457,12 +13209,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32MultiplyOverflownBits,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32MultiplyOverflownBits,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32MultiplyOverflownBits,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14500,12 +13247,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32MultiplyWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32MultiplyWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32MultiplyWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14543,12 +13285,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32NegateWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32NegateWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32NegateWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14586,12 +13323,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32ShiftLeft,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32ShiftLeft,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32ShiftLeft,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14629,12 +13361,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32ShiftRight,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32ShiftRight,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32ShiftRight,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14672,12 +13399,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32ShiftRightLogical,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32ShiftRightLogical,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32ShiftRightLogical,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14715,12 +13437,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32Subtract,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32Subtract,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32Subtract,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14758,12 +13475,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32SubtractWithOverflow,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32SubtractWithOverflow,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32SubtractWithOverflow,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14801,12 +13513,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32ToBoolean,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32ToBoolean,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32ToBoolean,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14844,12 +13551,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32ToNumber,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32ToNumber,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32ToNumber,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14887,12 +13589,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32ToString,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32ToString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32ToString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14930,12 +13627,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Int32ToUint8Clamped,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Int32ToUint8Clamped,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Int32ToUint8Clamped,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -14973,12 +13665,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut IntPtrConstant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut IntPtrConstant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut IntPtrConstant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15016,12 +13703,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut IntPtrToBoolean,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut IntPtrToBoolean,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut IntPtrToBoolean,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15059,12 +13741,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut IntPtrToNumber,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut IntPtrToNumber,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut IntPtrToNumber,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15099,12 +13776,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_jump(this: *mut Self, key: *const *mut Jump) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Jump,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Jump,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15139,12 +13811,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_jump_loop(this: *mut Self, key: *const *mut JumpLoop) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut JumpLoop,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut JumpLoop,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15182,12 +13849,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadContextSlot,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadContextSlot,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadContextSlot,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15225,12 +13887,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadContextSlotNoCells,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadContextSlotNoCells,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadContextSlotNoCells,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15268,12 +13925,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadDataViewByteLength,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadDataViewByteLength,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadDataViewByteLength,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15311,12 +13963,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadDataViewDataPointer,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadDataViewDataPointer,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadDataViewDataPointer,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15354,12 +14001,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadDictionaryField,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadDictionaryField,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadDictionaryField,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15397,12 +14039,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadDoubleConstantTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadDoubleConstantTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadDoubleConstantTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15440,12 +14077,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadDoubleDataViewElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadDoubleDataViewElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadDoubleDataViewElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15483,12 +14115,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadDoubleTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadDoubleTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadDoubleTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15526,12 +14153,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadEnumCacheLength,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadEnumCacheLength,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadEnumCacheLength,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15569,12 +14191,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadFixedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadFixedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadFixedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15612,12 +14229,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadFixedDoubleArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadFixedDoubleArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadFixedDoubleArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15655,12 +14267,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15698,12 +14305,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadGlobal,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadGlobal,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadGlobal,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15741,12 +14343,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadHoleyFixedDoubleArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadHoleyFixedDoubleArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadHoleyFixedDoubleArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15781,12 +14378,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_load_int32(this: *mut Self, key: *const *mut LoadInt32) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15824,12 +14416,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadInt32DataViewElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadInt32DataViewElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadInt32DataViewElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15867,12 +14454,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadNamedFromSuperGeneric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadNamedFromSuperGeneric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadNamedFromSuperGeneric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15910,12 +14492,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadNamedGeneric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadNamedGeneric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadNamedGeneric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15953,12 +14530,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadSignedIntConstantTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadSignedIntConstantTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadSignedIntConstantTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -15996,12 +14568,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadSignedIntTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadSignedIntTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadSignedIntTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16039,12 +14606,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadTaggedField,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadTaggedField,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadTaggedField,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16082,12 +14644,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadTaggedFieldByFieldIndex,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadTaggedFieldByFieldIndex,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadTaggedFieldByFieldIndex,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16125,12 +14682,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadTypedArrayLength,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadTypedArrayLength,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadTypedArrayLength,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16168,12 +14720,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadUint32DataViewElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadUint32DataViewElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadUint32DataViewElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16211,12 +14758,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadUnsignedIntConstantTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadUnsignedIntConstantTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadUnsignedIntConstantTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16254,12 +14796,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LoadUnsignedIntTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LoadUnsignedIntTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LoadUnsignedIntTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16297,12 +14834,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut LogicalNot,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut LogicalNot,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut LogicalNot,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16340,12 +14872,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut MajorGCForCompilerTesting,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut MajorGCForCompilerTesting,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut MajorGCForCompilerTesting,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16383,12 +14910,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut MapPrototypeGet,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut MapPrototypeGet,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut MapPrototypeGet,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16426,12 +14948,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut MapPrototypeGetInt32Key,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut MapPrototypeGetInt32Key,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut MapPrototypeGetInt32Key,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16469,12 +14986,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut MaybeGrowFastElements,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut MaybeGrowFastElements,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut MaybeGrowFastElements,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16512,12 +15024,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut MigrateMapIfNeeded,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut MigrateMapIfNeeded,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut MigrateMapIfNeeded,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16555,12 +15062,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut NewConsString,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut NewConsString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut NewConsString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16598,12 +15100,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut NumberToString,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut NumberToString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut NumberToString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16641,12 +15138,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ObjectIsArray,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ObjectIsArray,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ObjectIsArray,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16684,12 +15176,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ProcessWasmArgument,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ProcessWasmArgument,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ProcessWasmArgument,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16727,12 +15214,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ReduceInterruptBudgetForLoop,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ReduceInterruptBudgetForLoop,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ReduceInterruptBudgetForLoop,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16770,12 +15252,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ReduceInterruptBudgetForReturn,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ReduceInterruptBudgetForReturn,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ReduceInterruptBudgetForReturn,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16813,12 +15290,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut RegisterInput,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut RegisterInput,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut RegisterInput,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16856,12 +15328,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut RestLength,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut RestLength,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut RestLength,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16896,12 +15363,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_retain(this: *mut Self, key: *const *mut Retain) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Retain,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Retain,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16936,12 +15398,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_return(this: *mut Self, key: *const *mut Return) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Return,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Return,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -16979,12 +15436,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ReturnedValue,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ReturnedValue,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ReturnedValue,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17022,12 +15474,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut RootConstant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut RootConstant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut RootConstant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17065,12 +15512,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut SetContinuationPreservedEmbedderData,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut SetContinuationPreservedEmbedderData,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut SetContinuationPreservedEmbedderData,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17108,12 +15550,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut SetKeyedGeneric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut SetKeyedGeneric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut SetKeyedGeneric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17151,12 +15588,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut SetNamedGeneric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut SetNamedGeneric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut SetNamedGeneric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17194,12 +15626,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut SetPendingMessage,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut SetPendingMessage,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut SetPendingMessage,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17237,12 +15664,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut SetPrototypeHas,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut SetPrototypeHas,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut SetPrototypeHas,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17280,12 +15702,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut SmiConstant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut SmiConstant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut SmiConstant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17323,12 +15740,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut SmiToString,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut SmiToString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut SmiToString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17366,12 +15778,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreContextSlotWithWriteBarrier,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreContextSlotWithWriteBarrier,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreContextSlotWithWriteBarrier,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17409,12 +15816,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreDoubleConstantTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreDoubleConstantTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreDoubleConstantTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17452,12 +15854,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreDoubleDataViewElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreDoubleDataViewElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreDoubleDataViewElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17495,12 +15892,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreDoubleTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreDoubleTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreDoubleTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17538,12 +15930,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreFixedArrayElementNoWriteBarrier,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreFixedArrayElementNoWriteBarrier,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreFixedArrayElementNoWriteBarrier,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17581,12 +15968,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreFixedArrayElementWithWriteBarrier,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreFixedArrayElementWithWriteBarrier,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreFixedArrayElementWithWriteBarrier,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17624,12 +16006,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreFixedDoubleArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreFixedDoubleArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreFixedDoubleArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17667,12 +16044,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreFixedDoubleArrayHole,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreFixedDoubleArrayHole,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreFixedDoubleArrayHole,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17710,12 +16082,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreFixedHoleyDoubleArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreFixedHoleyDoubleArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreFixedHoleyDoubleArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17753,12 +16120,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17796,12 +16158,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreFloat64ContextCell,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreFloat64ContextCell,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreFloat64ContextCell,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17839,12 +16196,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreGlobal,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreGlobal,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreGlobal,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17882,12 +16234,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreInArrayLiteralGeneric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreInArrayLiteralGeneric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreInArrayLiteralGeneric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17925,12 +16272,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -17968,12 +16310,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreInt32ContextCell,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreInt32ContextCell,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreInt32ContextCell,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18011,12 +16348,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreInt32DataViewElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreInt32DataViewElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreInt32DataViewElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18054,12 +16386,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreIntConstantTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreIntConstantTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreIntConstantTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18097,12 +16424,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreIntTypedArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreIntTypedArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreIntTypedArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18137,12 +16459,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_store_map(this: *mut Self, key: *const *mut StoreMap) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreMap,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreMap,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18180,12 +16497,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreSmiContextCell,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreSmiContextCell,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreSmiContextCell,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18223,12 +16535,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreTaggedFieldNoWriteBarrier,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreTaggedFieldNoWriteBarrier,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreTaggedFieldNoWriteBarrier,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18266,12 +16573,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreTaggedFieldWithWriteBarrier,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreTaggedFieldWithWriteBarrier,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreTaggedFieldWithWriteBarrier,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18309,12 +16611,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StoreTrustedPointerFieldWithWriteBarrier,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StoreTrustedPointerFieldWithWriteBarrier,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StoreTrustedPointerFieldWithWriteBarrier,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18349,12 +16646,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_string_at(this: *mut Self, key: *const *mut StringAt) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StringAt,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StringAt,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18392,12 +16684,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StringConcat,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StringConcat,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StringConcat,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18435,12 +16722,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StringEqual,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StringEqual,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StringEqual,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18478,12 +16760,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StringIndexOf,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StringIndexOf,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StringIndexOf,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18521,12 +16798,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StringLength,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StringLength,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StringLength,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18564,12 +16836,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StringLocaleCompareIntl,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StringLocaleCompareIntl,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StringLocaleCompareIntl,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18607,12 +16874,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StringSlice,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StringSlice,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StringSlice,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18650,12 +16912,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut StringSubstring,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut StringSubstring,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut StringSubstring,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18690,12 +16947,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_switch(this: *mut Self, key: *const *mut Switch) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Switch,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Switch,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18733,12 +16985,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TaggedCountLeadingZeros,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TaggedCountLeadingZeros,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TaggedCountLeadingZeros,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18776,12 +17023,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TaggedEqual,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TaggedEqual,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TaggedEqual,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18819,12 +17061,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TaggedIndexConstant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TaggedIndexConstant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TaggedIndexConstant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18862,12 +17099,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TaggedNotEqual,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TaggedNotEqual,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TaggedNotEqual,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18905,12 +17137,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TestInstanceOf,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TestInstanceOf,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TestInstanceOf,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18948,12 +17175,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TestTypeOf,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TestTypeOf,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TestTypeOf,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -18991,12 +17213,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TestUndetectable,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TestUndetectable,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TestUndetectable,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19031,12 +17248,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_throw(this: *mut Self, key: *const *mut Throw) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Throw,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Throw,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19074,12 +17286,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ThrowIfNotCallable,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ThrowIfNotCallable,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ThrowIfNotCallable,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19117,12 +17324,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ThrowIfNotSuperConstructor,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ThrowIfNotSuperConstructor,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ThrowIfNotSuperConstructor,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19160,12 +17362,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ThrowReferenceErrorIfTdzHole,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ThrowReferenceErrorIfTdzHole,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ThrowReferenceErrorIfTdzHole,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19203,12 +17400,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ThrowSuperAlreadyCalledIfNotTdzHole,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ThrowSuperAlreadyCalledIfNotTdzHole,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ThrowSuperAlreadyCalledIfNotTdzHole,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19246,12 +17438,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ThrowSuperNotCalledIfTdzHole,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ThrowSuperNotCalledIfTdzHole,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ThrowSuperNotCalledIfTdzHole,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19286,12 +17473,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_to_boolean(this: *mut Self, key: *const *mut ToBoolean) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ToBoolean,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ToBoolean,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19329,12 +17511,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ToBooleanLogicalNot,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ToBooleanLogicalNot,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ToBooleanLogicalNot,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19369,12 +17546,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_to_name(this: *mut Self, key: *const *mut ToName) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ToName,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ToName,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19412,12 +17584,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut ToNumberOrNumeric,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ToNumberOrNumeric,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ToNumberOrNumeric,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19452,12 +17619,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_to_object(this: *mut Self, key: *const *mut ToObject) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ToObject,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ToObject,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19492,12 +17654,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_to_string(this: *mut Self, key: *const *mut ToString) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut ToString,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut ToString,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19535,12 +17692,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TransitionAndStoreArrayElement,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TransitionAndStoreArrayElement,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TransitionAndStoreArrayElement,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19578,12 +17730,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TransitionElementsKind,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TransitionElementsKind,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TransitionElementsKind,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19621,12 +17768,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TransitionElementsKindOrCheckMap,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TransitionElementsKindOrCheckMap,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TransitionElementsKindOrCheckMap,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19661,12 +17803,7 @@ impl RawHashSetSnapshotTableSnapshot {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_trap(this: *mut Self, key: *const *mut Trap) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Trap,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Trap,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19704,12 +17841,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateCheckedNumberAsSafeIntToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateCheckedNumberAsSafeIntToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateCheckedNumberAsSafeIntToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19747,12 +17879,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateCheckedNumberOrOddballToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateCheckedNumberOrOddballToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateCheckedNumberOrOddballToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19790,12 +17917,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateFloat64AsSafeIntToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateFloat64AsSafeIntToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateFloat64AsSafeIntToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19833,12 +17955,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateFloat64ToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateFloat64ToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateFloat64ToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19876,12 +17993,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateHoleyFloat64AsSafeIntToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateHoleyFloat64AsSafeIntToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateHoleyFloat64AsSafeIntToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19919,12 +18031,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateHoleyFloat64ToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateHoleyFloat64ToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateHoleyFloat64ToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -19962,12 +18069,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateUint32ToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateUint32ToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateUint32ToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20005,12 +18107,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateUnsafeNumberAsSafeIntToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateUnsafeNumberAsSafeIntToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateUnsafeNumberAsSafeIntToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20048,12 +18145,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TruncateUnsafeNumberOrOddballToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TruncateUnsafeNumberOrOddballToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TruncateUnsafeNumberOrOddballToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20091,12 +18183,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TrustedConstant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TrustedConstant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TrustedConstant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20134,12 +18221,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut TurbofanStaticAssert,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut TurbofanStaticAssert,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut TurbofanStaticAssert,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20177,12 +18259,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Uint32Constant,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Uint32Constant,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Uint32Constant,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20220,12 +18297,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Uint32ToNumber,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Uint32ToNumber,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Uint32ToNumber,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20263,12 +18335,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut Uint32ToUint8Clamped,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut Uint32ToUint8Clamped,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut Uint32ToUint8Clamped,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20306,12 +18373,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeFloat64ToHoleyFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeFloat64ToHoleyFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeFloat64ToHoleyFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20349,12 +18411,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeFloat64ToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeFloat64ToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeFloat64ToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20392,12 +18449,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeHoleyFloat64ToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeHoleyFloat64ToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeHoleyFloat64ToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20435,12 +18487,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeHoleyFloat64ToInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeHoleyFloat64ToInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeHoleyFloat64ToInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20478,12 +18525,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeInt32ToUint32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeInt32ToUint32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeInt32ToUint32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20521,12 +18563,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeNumberOrOddballToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeNumberOrOddballToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeNumberOrOddballToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20564,12 +18601,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeNumberOrOddballToHoleyFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeNumberOrOddballToHoleyFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeNumberOrOddballToHoleyFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20607,12 +18639,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeNumberToFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeNumberToFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeNumberToFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20650,12 +18677,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeSmiTagFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeSmiTagFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeSmiTagFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20693,12 +18715,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeSmiTagHoleyFloat64,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeSmiTagHoleyFloat64,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeSmiTagHoleyFloat64,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20736,12 +18753,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeSmiTagInt32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeSmiTagInt32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeSmiTagInt32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20779,12 +18791,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeSmiTagIntPtr,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeSmiTagIntPtr,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeSmiTagIntPtr,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20822,12 +18829,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeSmiTagUint32,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeSmiTagUint32,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeSmiTagUint32,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20865,12 +18867,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnsafeSmiUntag,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnsafeSmiUntag,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnsafeSmiUntag,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20908,12 +18905,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UnwrapStringWrapper,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UnwrapStringWrapper,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UnwrapStringWrapper,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20951,12 +18943,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut UpdateJSArrayLength,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut UpdateJSArrayLength,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut UpdateJSArrayLength,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -20994,12 +18981,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut VirtualObject,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut VirtualObject,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut VirtualObject,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -21037,12 +19019,7 @@ impl RawHashSetSnapshotTableSnapshot {
         key: *const *mut WeakMapPrototypeGet,
     ) -> PairNodeBase {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut WeakMapPrototypeGet,
-                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
-                *mut WeakMapPrototypeGet,
-                FlatHashMapPolicyBase,
-            >(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>(
@@ -21104,7 +19081,7 @@ impl RawHashSetKey {
         key: *const ObjectField,
     ) -> pair<*mut map_slot_type<ObjectField, Key>, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<ObjectField, map_slot_type<ObjectField, Key>, ObjectField, FlatHashMapPolicyBase>(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<ObjectField, Key>>(this),
@@ -21163,7 +19140,7 @@ impl RawHashSetValueNodeSnapshotTableKey {
     pub unsafe fn unchecked_deref_const_iterator(
         it: raw_hash_set_const_iterator<RawHashSetIteratorPhiFlatHashMapPolicyValueNode>,
     ) -> *const pair<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>> {
-        it.unchecked_deref()
+        it.unchecked_deref::<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>()
     }
 
     #[inline]
@@ -21282,7 +19259,7 @@ impl raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>> {
             *lhs = *rhs;
         } else {
             CommonFields::move_non_heap_or_soo_fields(lhs, rhs);
-            common_policy_traits::<FlatHashSetPolicy<*mut HeapObjectHeader>>::transfer_2::<allocator<i8>>(
+            common_policy_traits::transfer_2(
                 rhs_alloc,
                 Self::to_slot::<*mut HeapObjectHeader>(CommonFields::soo_data_mut(lhs)),
                 Self::to_slot::<*mut HeapObjectHeader>(CommonFields::soo_data_mut(rhs)),
@@ -21320,14 +19297,14 @@ impl raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>> {
             true
         } else if Self::equal_to::<
             *mut HeapObjectHeader,
-            *mut HeapObjectHeader,
-            *mut HeapObjectHeader,
+            _,
+            _,
             HashEqEq<*mut HeapObjectHeader>,
             *mut HeapObjectHeader,
             FlatHashSetPolicy<*mut HeapObjectHeader>,
         >(this, *key, slot)
         {
-            return pair::<*mut *mut HeapObjectHeader, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21393,14 +19370,14 @@ impl raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> {
             true
         } else if Self::equal_to::<
             WasmCodePointer,
-            map_slot_type<WasmCodePointer, u32>,
-            WasmCodePointer,
+            _,
+            _,
             equal_to<WasmCodePointer>,
             pair<WasmCodePointer, u32>,
             FlatHashMapPolicyBase,
         >(this, *key, slot)
         {
-            return pair::<*mut map_slot_type<WasmCodePointer, u32>, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21426,7 +19403,7 @@ impl raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> {
     pub unsafe fn unchecked_deref_const_iterator(
         it: raw_hash_set_const_iterator<RawHashSetIteratorWasmCodePointer>,
     ) -> *const pair<WasmCodePointer, u32> {
-        it.unchecked_deref()
+        it.unchecked_deref::<WasmCodePointer, u32>()
     }
 
     #[inline]
@@ -21471,14 +19448,14 @@ impl raw_hash_set_2<FlatHashSetPolicy<*const AstRawString>> {
             true
         } else if Self::equal_to::<
             *const AstRawString,
-            *const AstRawString,
-            *const AstRawString,
+            _,
+            _,
             HashEqEq<*const AstRawString>,
             *const AstRawString,
             FlatHashSetPolicy<*const AstRawString>,
         >(this, *key, slot)
         {
-            return pair::<*mut *const AstRawString, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21532,14 +19509,14 @@ impl raw_hash_set_2<FlatHashSetPolicy<*const PackNode>> {
             true
         } else if Self::equal_to::<
             *const PackNode,
-            *const PackNode,
-            *const PackNode,
+            _,
+            _,
             HashEqEq<*const PackNode>,
             *const PackNode,
             FlatHashSetPolicy<*const PackNode>,
         >(this, *key, slot)
         {
-            return pair::<*mut *const PackNode, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21593,14 +19570,14 @@ impl raw_hash_set_2<FlatHashSetPolicy<*mut Isolate>> {
             true
         } else if Self::equal_to::<
             *mut Isolate,
-            *mut Isolate,
-            *mut Isolate,
+            _,
+            _,
             HashEqEq<*mut Isolate>,
             *mut Isolate,
             FlatHashSetPolicy<*mut Isolate>,
         >(this, *key, slot)
         {
-            return pair::<*mut *mut Isolate, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21654,14 +19631,14 @@ impl raw_hash_set_2<FlatHashSetPolicy<*mut NormalPage>> {
             true
         } else if Self::equal_to::<
             *mut NormalPage,
-            *mut NormalPage,
-            *mut NormalPage,
+            _,
+            _,
             HashEqEq<*mut NormalPage>,
             *mut NormalPage,
             FlatHashSetPolicy<*mut NormalPage>,
         >(this, *key, slot)
         {
-            return pair::<*mut *mut NormalPage, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21725,10 +19702,8 @@ impl RawHashSetBasicBlockBasicBlockFlatHashSetPolicy {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<*mut BasicBlock, *mut BasicBlock, *mut BasicBlock, FlatHashSetPolicy<*mut BasicBlock>>(
-            this, *key, slot,
-        ) {
-            return pair::<*mut *mut BasicBlock, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<_, _, FlatHashSetPolicy<*mut BasicBlock>>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21783,10 +19758,8 @@ impl RawHashSetDeoptFrame {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<*mut DeoptFrame, *mut DeoptFrame, *mut DeoptFrame, FlatHashSetPolicy<*mut DeoptFrame>>(
-            this, *key, slot,
-        ) {
-            return pair::<*mut *mut DeoptFrame, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<_, _, FlatHashSetPolicy<*mut DeoptFrame>>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21847,8 +19820,8 @@ impl RawHashSetPhiFlatHashSetPolicy {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<*mut Phi, *mut Phi, *mut Phi, FlatHashSetPolicy<*mut Phi>>(this, *key, slot) {
-            return pair::<*mut *mut Phi, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<_, _, FlatHashSetPolicy<*mut Phi>>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21905,14 +19878,14 @@ impl raw_hash_set_2<FlatHashSetPolicy<*mut VirtualObject>> {
             true
         } else if Self::equal_to::<
             *mut VirtualObject,
-            *mut VirtualObject,
-            *mut VirtualObject,
+            _,
+            _,
             HashEqEq<*mut VirtualObject>,
             *mut VirtualObject,
             FlatHashSetPolicy<*mut VirtualObject>,
         >(this, *key, slot)
         {
-            return pair::<*mut *mut VirtualObject, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -21961,8 +19934,8 @@ impl raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeIn
             let a = Self::single_slot::<map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>>(this);
             if Self::equal_to::<
                 *const NodeBase,
-                map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>,
-                *const NodeBase,
+                _,
+                _,
                 HashEqEq<*const NodeBase>,
                 pair<*const NodeBase, MaglevGraphLabellerNodeInfo>,
                 FlatHashMapPolicyBase,
@@ -22000,10 +19973,13 @@ impl raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeIn
             Self::find_or_prepare_insert_small_node_base(this, key)
         } else {
             Self::find_or_prepare_insert_large::<
-                *const NodeBase,
+                _,
                 map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>,
-                HashEqHash<*const NodeBase>,
                 *const NodeBase,
+                HashEqHash<*const NodeBase>,
+                (),
+                (),
+                HashEqHash<*const NodeBase>,
                 (),
                 (),
             >(this, *key)
@@ -22065,7 +20041,7 @@ impl raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargets<Register>>> {
     #[inline]
     pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
         let h = set as *mut Self;
-        Self::destroy_with_slot::<map_slot_type<i32, GapMoveTargets<Register>>, pair<i32, GapMoveTargets<Register>>>(
+        Self::destroy_with_slot::<_, pair<i32, GapMoveTargets<Register>>>(
             h,
             Self::to_slot::<map_slot_type<i32, GapMoveTargets<Register>>>(slot),
         );
@@ -22103,7 +20079,7 @@ impl raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargetsRegister>> {
     #[inline]
     pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
         let h = set as *mut Self;
-        Self::destroy_with_slot::<map_slot_type<i32, GapMoveTargetsRegister>, pair<i32, GapMoveTargetsRegister>>(
+        Self::destroy_with_slot::<_, pair<i32, GapMoveTargetsRegister>>(
             h,
             Self::to_slot::<map_slot_type<i32, GapMoveTargetsRegister>>(slot),
         );
@@ -22141,10 +20117,10 @@ impl raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargets<XMMRegister>>> {
     #[inline]
     pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
         let h = set as *mut Self;
-        Self::destroy_with_slot::<
-            map_slot_type<i32, GapMoveTargets<XMMRegister>>,
-            pair<i32, GapMoveTargets<XMMRegister>>,
-        >(h, Self::to_slot::<map_slot_type<i32, GapMoveTargets<XMMRegister>>>(slot));
+        Self::destroy_with_slot::<_, pair<i32, GapMoveTargets<XMMRegister>>>(
+            h,
+            Self::to_slot::<map_slot_type<i32, GapMoveTargets<XMMRegister>>>(slot),
+        );
     }
 
     pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
@@ -22179,7 +20155,7 @@ impl raw_hash_set_2<FlatHashMapPolicyPooledVirtualMemory> {
     #[inline]
     pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
         let h = set as *mut Self;
-        Self::destroy_with_slot::<MapSlotTypePooledVirtualMemory, PairIsolatePtrPooledVirtualMemory>(
+        Self::destroy_with_slot::<_, PairIsolatePtrPooledVirtualMemory>(
             h,
             Self::to_slot::<MapSlotTypePooledVirtualMemory>(slot),
         );
@@ -22226,10 +20202,7 @@ impl raw_hash_set_2<FlatHashMapPolicyPooledPage> {
     #[inline]
     pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
         let h = set as *mut Self;
-        Self::destroy_with_slot::<MapSlotTypePooledPage, PairIsolatePtrPooledPage>(
-            h,
-            Self::to_slot::<MapSlotTypePooledPage>(slot),
-        );
+        Self::destroy_with_slot::<_, PairIsolatePtrPooledPage>(h, Self::to_slot::<MapSlotTypePooledPage>(slot));
     }
 
     #[inline]
@@ -22250,6 +20223,38 @@ impl raw_hash_set_2<FlatHashMapPolicyPooledPage> {
         encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
         Self::transfer_unprobed_elements_to_next_capacity_fn::<MapSlotTypePooledPage>(
+            common,
+            old_ctrl,
+            probed_storage,
+            old_slots,
+            old_capacity,
+            encode_probed_element,
+        )
+    }
+}
+
+impl RawHashSetU32U32FlatHashSetPolicy {
+    #[inline]
+    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
+
+    #[inline]
+    pub unsafe fn get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
+        if common_policy_traits::<FlatHashSetPolicy<u32>>::destroy_is_trivial() {
+            None
+        } else {
+            Some(Self::destroy_slot_fn_impl)
+        }
+    }
+
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
+        common: *mut CommonFields,
+        old_ctrl: *const ctrl_t,
+        probed_storage: *mut rt::c_void,
+        old_slots: *mut rt::c_void,
+        old_capacity: usize,
+        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    ) {
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<u32, FlatHashSetPolicy<u32>>(
             common,
             old_ctrl,
             probed_storage,
@@ -22916,33 +20921,28 @@ impl HashtableFreeFunctionsAccess {
         pred: *mut FilterSampledObjectsClosure,
         mut c: *mut raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>>,
     ) -> usize {
-        if raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::empty(c) {
+        if raw_hash_set_2::empty(c) {
             return 0;
         }
-        if raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::is_small(c) {
-            let it =
-                raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::single_iterator::<*mut HeapObjectHeader>(c);
+        if raw_hash_set_2::is_small(c) {
+            let it = raw_hash_set_2::single_iterator::<*mut HeapObjectHeader>(c);
             if !FilterSampledObjectsClosure::call(
                 pred,
-                *raw_hash_set_iterator::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>::deref(
-                    &raw const it,
-                ),
+                *raw_hash_set_iterator::deref::<*const *mut HeapObjectHeader>(&raw const it),
             ) {
                 return 0;
             }
-            raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::erase_meta_only_small::<*mut HeapObjectHeader>(
-                c,
-            );
+            raw_hash_set_2::erase_meta_only_small::<*mut HeapObjectHeader>(c);
             return 1;
         }
-        raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::size(c);
+        raw_hash_set_2::size(c);
         let mut num_deleted: usize = 0;
         iterate_over_full_slots(
-            raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::common_mut(c),
+            raw_hash_set_2::common_mut(c),
             size_of::<*mut HeapObjectHeader>(),
-            FunctionRef::<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)>::new::<
-                *mut HashtableFreeFunctionsAccessEraseIfClosure,
+            FunctionRef::new::<
                 HashtableFreeFunctionsAccessEraseIfClosure,
+                *mut HashtableFreeFunctionsAccessEraseIfClosure,
             >(&mut HashtableFreeFunctionsAccessEraseIfClosure {
                 pred,
                 c: &raw mut c,
@@ -22970,15 +20970,14 @@ impl HashtableFreeFunctionsAccessEraseIfClosure {
         if FilterSampledObjectsClosure::call(
             (*this).pred,
             *common_policy_traits::<FlatHashSetPolicy<*mut HeapObjectHeader>>::element::<
-                *mut HeapObjectHeader,
+                _,
                 *mut HeapObjectHeader,
                 FlatHashSetPolicy<*mut HeapObjectHeader>,
             >(slot),
         ) {
             erase_meta_only_large(
-                raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::common_mut(*(*this).c),
-                rt::ptr_diff(ctrl, raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::control(*(*this).c))
-                    as usize,
+                raw_hash_set_2::common_mut(*(*this).c),
+                rt::ptr_diff(ctrl, raw_hash_set_2::control(*(*this).c)) as usize,
                 size_of::<*mut HeapObjectHeader>(),
             );
             *(*this).num_deleted = (*(*this).num_deleted).wrapping_add(1);

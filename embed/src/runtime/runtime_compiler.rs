@@ -36,10 +36,7 @@ pub unsafe fn compile_optimized(
         // No need to start another compile job.
         if JSFunction::tiering_in_progress(function.arrow().arrow().arrow())
             || ge_code_kind(
-                &JSFunction::get_active_tier(
-                    function.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                ),
+                &JSFunction::get_active_tier(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
                 &raw const target_kind,
             )
         {

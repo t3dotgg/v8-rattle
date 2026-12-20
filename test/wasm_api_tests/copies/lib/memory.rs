@@ -178,5 +178,5 @@ pub unsafe fn make_unique(
 ) -> unique_ptr<Zone, default_delete<Zone>> {
     let p = rt::operator_new(size_of::<Zone>()) as *mut Zone;
     Zone::construct(p, allocator, name);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }

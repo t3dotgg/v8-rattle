@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/address-region-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrAddressRegionTestConstexprTest, UniquePtrAddressRegionTestContainsTest,
     UniquePtrAddressRegionTestGetOverlapTest, allocator, make_unique,
@@ -86,12 +87,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Contains".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -109,10 +110,7 @@ pub unsafe fn start_test_info() {
                 13,
             ),
             UniquePtrAddressRegionTestContainsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AddressRegionTestContainsTest>,
-                    UniquePtrAddressRegionTestContainsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAddressRegionTestContainsTest>(
                     TestFactoryImpl::<AddressRegionTestContainsTest>::new_address_region_test_contains_test(),
                 ))
                 .0,
@@ -153,7 +151,7 @@ pub struct AddressRegionTestContainsTestVtable {
 pub static ADDRESS_REGION_TEST_CONTAINS_TEST_VTABLE: rt::Const<(rt::VTable<AddressRegionTestContainsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AddressRegionTestContainsTestVtable {
             destroy: AddressRegionTestContainsTest::destroy,
             delete: |p0| unsafe {
@@ -179,7 +177,7 @@ impl AddressRegionTestGetOverlapTest {
         // No overlap.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"region.GetOverlap(AddressRegion(0, 20)).size()".as_ptr(),
@@ -206,7 +204,7 @@ impl AddressRegionTestGetOverlapTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"region.GetOverlap(AddressRegion(120, 20)).size()".as_ptr(),
@@ -234,7 +232,7 @@ impl AddressRegionTestGetOverlapTest {
         // Adjacent.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"region.GetOverlap(AddressRegion(80, 20)).size()".as_ptr(),
@@ -261,7 +259,7 @@ impl AddressRegionTestGetOverlapTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"region.GetOverlap(AddressRegion(120, 20)).size()".as_ptr(),
@@ -289,7 +287,7 @@ impl AddressRegionTestGetOverlapTest {
         // Simple overlap.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressRegion, AddressRegion>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"AddressRegion(100, 10)".as_ptr(),
                 c"region.GetOverlap(AddressRegion(90, 20))".as_ptr(),
@@ -316,7 +314,7 @@ impl AddressRegionTestGetOverlapTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressRegion, AddressRegion>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"AddressRegion(110, 10)".as_ptr(),
                 c"region.GetOverlap(AddressRegion(110, 20))".as_ptr(),
@@ -344,7 +342,7 @@ impl AddressRegionTestGetOverlapTest {
         // Full overlap.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressRegion, AddressRegion>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"region".as_ptr(),
                 c"region.GetOverlap(AddressRegion(90, 40))".as_ptr(),
@@ -372,7 +370,7 @@ impl AddressRegionTestGetOverlapTest {
         // Identical.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AddressRegion, AddressRegion>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"region".as_ptr(),
                 c"region.GetOverlap(region)".as_ptr(),
@@ -400,7 +398,7 @@ impl AddressRegionTestGetOverlapTest {
         // Zero-sized regions.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"region.GetOverlap(AddressRegion(0, 0)).size()".as_ptr(),
@@ -427,7 +425,7 @@ impl AddressRegionTestGetOverlapTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"region.GetOverlap(AddressRegion(100, 0)).size()".as_ptr(),
@@ -454,7 +452,7 @@ impl AddressRegionTestGetOverlapTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"region.GetOverlap(AddressRegion(110, 0)).size()".as_ptr(),
@@ -481,7 +479,7 @@ impl AddressRegionTestGetOverlapTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"region.GetOverlap(AddressRegion(120, 0)).size()".as_ptr(),
@@ -514,12 +512,12 @@ pub static ADDRESS_REGION_TEST_GET_OVERLAP_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_address_region_test_get_overlap_test_test_info() {
     *ADDRESS_REGION_TEST_GET_OVERLAP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GetOverlap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -537,10 +535,7 @@ pub unsafe fn start_address_region_test_get_overlap_test_test_info() {
                 64,
             ),
             UniquePtrAddressRegionTestGetOverlapTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AddressRegionTestGetOverlapTest>,
-                    UniquePtrAddressRegionTestGetOverlapTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAddressRegionTestGetOverlapTest>(
                     TestFactoryImpl::<AddressRegionTestGetOverlapTest>::new_address_region_test_get_overlap_test(),
                 ))
                 .0,
@@ -575,7 +570,7 @@ pub static ADDRESS_REGION_TEST_GET_OVERLAP_TEST_VTABLE: rt::Const<
     (rt::VTable<AddressRegionTestGetOverlapTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AddressRegionTestGetOverlapTestVtable {
         destroy: AddressRegionTestGetOverlapTest::destroy,
         delete: |p0| unsafe {
@@ -604,12 +599,12 @@ pub static ADDRESS_REGION_TEST_CONSTEXPR_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_address_region_test_constexpr_test_test_info() {
     *ADDRESS_REGION_TEST_CONSTEXPR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constexpr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -627,10 +622,7 @@ pub unsafe fn start_address_region_test_constexpr_test_test_info() {
                 86,
             ),
             UniquePtrAddressRegionTestConstexprTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AddressRegionTestConstexprTest>,
-                    UniquePtrAddressRegionTestConstexprTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAddressRegionTestConstexprTest>(
                     TestFactoryImpl::<AddressRegionTestConstexprTest>::new_address_region_test_constexpr_test(),
                 ))
                 .0,
@@ -664,7 +656,7 @@ pub struct AddressRegionTestConstexprTestVtable {
 pub static ADDRESS_REGION_TEST_CONSTEXPR_TEST_VTABLE: rt::Const<(rt::VTable<AddressRegionTestConstexprTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AddressRegionTestConstexprTestVtable {
             destroy: AddressRegionTestConstexprTest::destroy,
             delete: |p0| unsafe {

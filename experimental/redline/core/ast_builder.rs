@@ -4,6 +4,7 @@
 //
 // From experimental/redline/core/ast_builder.cc
 
+use std::ptr;
 use crate::experimental::redline::fast::ast::{
     ArrayExpression, ArrowFunctionExpression, AssignOp, AssignmentExpression, AssignmentPattern, AwaitExpression,
     BigIntLiteral, BinaryExpression, BinaryOp, BlockStatement, BooleanLiteral, BreakStatement, CallExpression,
@@ -20,7 +21,7 @@ use crate::experimental::redline::fast::ast::{
 use crate::experimental::redline::fast::tree::Tree;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_str_string, string};
+use crate::lib::string::{add_string, string};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 
@@ -38,7 +39,10 @@ pub unsafe fn num(t: *mut Tree, value: f64) -> *mut NumericLiteral {
 
 pub unsafe fn str_(t: *mut Tree, value: string_view) -> *mut StringLiteral {
     let s = Tree::make_2::<StringLiteral>(t, -1, -1);
-    string::assign_move(&raw mut (*s).value, &mut rt::scoped(string::with_t(value, rt::zeroed!(allocator<i8>))).0);
+    string::assign_move(
+        &raw mut (*s).value,
+        &mut rt::scoped(string::with_string_view(value, rt::zeroed!(allocator<i8>))).0,
+    );
     s
 }
 
@@ -58,15 +62,15 @@ pub unsafe fn bigint(t: *mut Tree, digits: string_view) -> *mut BigIntLiteral {
     {
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
-        add_str_string(
+        add_string(
             t_3.p(),
             {
-                *t_2.p() = string::with_t(digits, rt::zeroed!(allocator<i8>));
+                *t_2.p() = string::with_string_view(digits, rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             c"n".as_ptr(),
         );
-        (*b).raw = Tree::intern(t, string::to_string_view(t_3.live()));
+        (*b).raw = Tree::intern(t, string::to_basic_string_view(t_3.live()));
     }
     b
 }
@@ -93,22 +97,18 @@ pub unsafe fn template(
 ) -> *mut TemplateLiteral {
     let tl = Tree::make_2::<TemplateLiteral>(t, -1, -1);
     let mut i: usize = 0;
-    while i < vector::<string_view, allocator<string_view>>::size(strings) {
+    while i < vector::size(strings) {
         let e = Tree::make_2::<TemplateElement>(t, -1, -1);
-        (*e).raw = Tree::intern(t, *vector::<string_view, allocator<string_view>>::index_mut(strings, i));
+        (*e).raw = Tree::intern(t, *vector::index_mut(strings, i));
         string::assign_move(
             &raw mut (*e).cooked,
-            &mut rt::scoped(string::with_t(
-                *vector::<string_view, allocator<string_view>>::index_mut(strings, i),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
+            &mut rt::scoped(string::with_string_view(*vector::index_mut(strings, i), rt::zeroed!(allocator<i8>))).0,
         );
-        (*e).tail = i + 1 == vector::<string_view, allocator<string_view>>::size(strings);
-        vector::<*mut TemplateElement, allocator<*mut TemplateElement>>::push_back_copy(&raw mut (*tl).quasis, e);
+        (*e).tail = i + 1 == vector::size(strings);
+        vector::push_back_copy(&raw mut (*tl).quasis, e);
         i += 1;
     }
-    vector::<*mut Expression, allocator<*mut Expression>>::assign_move(&raw mut (*tl).expressions, expressions);
+    vector::assign_move(&raw mut (*tl).expressions, expressions);
     tl
 }
 
@@ -117,13 +117,13 @@ pub unsafe fn array(
     elements: *mut vector<*mut Expression, allocator<*mut Expression>>,
 ) -> *mut ArrayExpression {
     let a = Tree::make_2::<ArrayExpression>(t, -1, -1);
-    vector::<*mut Expression, allocator<*mut Expression>>::assign_move(&raw mut (*a).elements, elements);
+    vector::assign_move(&raw mut (*a).elements, elements);
     a
 }
 
 pub unsafe fn object(t: *mut Tree, properties: *mut vector<*mut Node, allocator<*mut Node>>) -> *mut ObjectExpression {
     let o = Tree::make_2::<ObjectExpression>(t, -1, -1);
-    vector::<*mut Node, allocator<*mut Node>>::assign_move(&raw mut (*o).properties, properties);
+    vector::assign_move(&raw mut (*o).properties, properties);
     o
 }
 
@@ -252,7 +252,7 @@ pub unsafe fn seq(
     expressions: *mut vector<*mut Expression, allocator<*mut Expression>>,
 ) -> *mut SequenceExpression {
     let s = Tree::make_2::<SequenceExpression>(t, -1, -1);
-    vector::<*mut Expression, allocator<*mut Expression>>::assign_move(&raw mut (*s).expressions, expressions);
+    vector::assign_move(&raw mut (*s).expressions, expressions);
     s
 }
 
@@ -278,7 +278,7 @@ pub unsafe fn call(
 ) -> *mut CallExpression {
     let c = Tree::make_2::<CallExpression>(t, -1, -1);
     (*c).callee = callee;
-    vector::<*mut Expression, allocator<*mut Expression>>::assign_move(&raw mut (*c).arguments, args);
+    vector::assign_move(&raw mut (*c).arguments, args);
     c
 }
 
@@ -288,11 +288,7 @@ pub unsafe fn call_method(
     name: string_view,
     args: *mut vector<*mut Expression, allocator<*mut Expression>>,
 ) -> *mut CallExpression {
-    call(
-        t,
-        member(t, object, name) as *mut Expression,
-        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(args)).0,
-    )
+    call(t, member(t, object, name) as *mut Expression, &mut rt::scoped(vector::new_move(args)).0)
 }
 
 pub unsafe fn make(
@@ -302,7 +298,7 @@ pub unsafe fn make(
 ) -> *mut NewExpression {
     let n = Tree::make_2::<NewExpression>(t, -1, -1);
     (*n).callee = callee;
-    vector::<*mut Expression, allocator<*mut Expression>>::assign_move(&raw mut (*n).arguments, args);
+    vector::assign_move(&raw mut (*n).arguments, args);
     n
 }
 
@@ -313,7 +309,7 @@ pub unsafe fn native(
 ) -> *mut NativeCallExpression {
     let n = Tree::make_2::<NativeCallExpression>(t, -1, -1);
     (*n).name = Tree::intern(t, name);
-    vector::<*mut Expression, allocator<*mut Expression>>::assign_move(&raw mut (*n).arguments, args);
+    vector::assign_move(&raw mut (*n).arguments, args);
     n
 }
 
@@ -348,17 +344,11 @@ pub unsafe fn fill_function(
     if !name.empty() {
         (*fn_).name = id(t, name);
     }
-    for param in rt::values(
-        vector::<string_view, allocator<string_view>>::begin_mut(params).__i,
-        vector::<string_view, allocator<string_view>>::end_mut(params).__i,
-    ) {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-            &raw mut (*fn_).params,
-            id(t, param) as *mut Expression,
-        );
+    for param in rt::values(vector::begin_mut(params).__i, vector::end_mut(params).__i) {
+        vector::push_back(&raw mut (*fn_).params, id(t, param) as *mut Expression);
     }
     if !body.is_null() {
-        (*fn_).body = block(t, &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(body)).0);
+        (*fn_).body = block(t, &mut rt::scoped(vector::new_move(body)).0);
     }
     (*fn_).is_async = is_async;
     (*fn_).is_generator = is_generator;
@@ -376,7 +366,7 @@ pub unsafe fn function(
     let fn_ = Tree::make_2::<FunctionExpression>(t, -1, -1);
     fill_function(
         t,
-        if fn_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Expression, _, _>(fn_) },
+        if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
         name,
         params,
         body,
@@ -395,7 +385,7 @@ pub unsafe fn arrow(
     let fn_ = Tree::make_2::<ArrowFunctionExpression>(t, -1, -1);
     fill_function(
         t,
-        if fn_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Expression, _, _>(fn_) },
+        if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
         string_view::new(),
         params,
         body,
@@ -415,10 +405,10 @@ pub unsafe fn arrow_expr(
     let fn_ = Tree::make_2::<ArrowFunctionExpression>(t, -1, -1);
     fill_function(
         t,
-        if fn_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Expression, _, _>(fn_) },
+        if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
         string_view::new(),
         params,
-        std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
+        ptr::null_mut(),
         is_async,
         false,
     );
@@ -438,7 +428,7 @@ pub unsafe fn function_decl(
     let fn_ = Tree::make_2::<FunctionDeclaration>(t, -1, -1);
     fill_function(
         t,
-        if fn_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Statement, _, _>(fn_) },
+        if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Statement, _, _>(fn_) },
         name,
         params,
         body,
@@ -524,7 +514,7 @@ pub unsafe fn fill_class(
     }
     (*cls).super_class = super_class;
     (*cls).body = Tree::make_2::<ClassBody>(t, -1, -1);
-    vector::<*mut Node, allocator<*mut Node>>::assign_move(&raw mut (*(*cls).body).members, members);
+    vector::assign_move(&raw mut (*(*cls).body).members, members);
 }
 
 pub unsafe fn class_decl(
@@ -536,7 +526,7 @@ pub unsafe fn class_decl(
     let cls = Tree::make::<ClassDeclaration>(t, -1, -1);
     fill_class(
         t,
-        if cls.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*cls).base_class_data },
+        if cls.is_null() { ptr::null_mut() } else { &raw mut (*cls).base_class_data },
         name,
         super_class,
         members,
@@ -553,7 +543,7 @@ pub unsafe fn class(
     let cls = Tree::make::<ClassExpression>(t, -1, -1);
     fill_class(
         t,
-        if cls.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*cls).base_class_data },
+        if cls.is_null() { ptr::null_mut() } else { &raw mut (*cls).base_class_data },
         name,
         super_class,
         members,
@@ -579,10 +569,7 @@ pub unsafe fn declare(
     let declarator = Tree::make::<VariableDeclarator>(t, -1, -1);
     (*declarator).target = id(t, name) as *mut Expression;
     (*declarator).init = init;
-    vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::push_back_copy(
-        &raw mut (*d).declarations,
-        declarator,
-    );
+    vector::push_back_copy(&raw mut (*d).declarations, declarator);
     d
 }
 
@@ -600,7 +587,7 @@ pub unsafe fn var(t: *mut Tree, name: string_view, init: *mut Expression) -> *mu
 
 pub unsafe fn block(t: *mut Tree, body: *mut vector<*mut Statement, allocator<*mut Statement>>) -> *mut BlockStatement {
     let b = Tree::make_2::<BlockStatement>(t, -1, -1);
-    vector::<*mut Statement, allocator<*mut Statement>>::assign_move(&raw mut (*b).body, body);
+    vector::assign_move(&raw mut (*b).body, body);
     b
 }
 
@@ -610,13 +597,7 @@ pub unsafe fn as_block(t: *mut Tree, statement: *mut Statement) -> *mut BlockSta
     if !block.is_null() {
         return block;
     }
-    self::block(
-        t,
-        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-            initializer_list::of(&[statement]),
-        ))
-        .0,
-    )
+    self::block(t, &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[statement]))).0)
 }
 
 pub unsafe fn if_(
@@ -698,7 +679,7 @@ pub unsafe fn for_of(
     is_await: bool,
 ) -> *mut ForOfStatement {
     let s = Tree::make::<ForOfStatement>(t, -1, -1);
-    (*s).left = &raw mut (*declare(t, kind, name, std::ptr::null_mut::<Expression>())).base.base;
+    (*s).left = &raw mut (*declare(t, kind, name, ptr::null_mut())).base.base;
     (*s).right = iterable;
     (*s).body = body;
     (*s).is_await = is_await;
@@ -713,7 +694,7 @@ pub unsafe fn for_in(
     body: *mut Statement,
 ) -> *mut ForInStatement {
     let s = Tree::make::<ForInStatement>(t, -1, -1);
-    (*s).left = &raw mut (*declare(t, kind, name, std::ptr::null_mut::<Expression>())).base.base;
+    (*s).left = &raw mut (*declare(t, kind, name, ptr::null_mut())).base.base;
     (*s).right = object;
     (*s).body = body;
     s
@@ -727,18 +708,15 @@ pub unsafe fn try_(
     finalizer: *mut vector<*mut Statement, allocator<*mut Statement>>,
 ) -> *mut TryStatement {
     let s = Tree::make::<TryStatement>(t, -1, -1);
-    (*s).block =
-        self::block(t, &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(block)).0);
+    (*s).block = self::block(t, &mut rt::scoped(vector::new_move(block)).0);
     let clause = Tree::make::<CatchClause>(t, -1, -1);
     if !catch_param.empty() {
         (*clause).param = id(t, catch_param) as *mut Expression;
     }
-    (*clause).body =
-        self::block(t, &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(handler)).0);
+    (*clause).body = self::block(t, &mut rt::scoped(vector::new_move(handler)).0);
     (*s).handler = clause;
     if !finalizer.is_null() {
-        (*s).finalizer =
-            self::block(t, &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(finalizer)).0);
+        (*s).finalizer = self::block(t, &mut rt::scoped(vector::new_move(finalizer)).0);
     }
     s
 }
@@ -750,7 +728,7 @@ pub unsafe fn switch(
 ) -> *mut SwitchStatement {
     let s = Tree::make_2::<SwitchStatement>(t, -1, -1);
     (*s).discriminant = discriminant;
-    vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::assign_move(&raw mut (*s).cases, cases);
+    vector::assign_move(&raw mut (*s).cases, cases);
     s
 }
 
@@ -761,7 +739,7 @@ pub unsafe fn case(
 ) -> *mut SwitchCase {
     let c = Tree::make_2::<SwitchCase>(t, -1, -1);
     (*c).test = test;
-    vector::<*mut Statement, allocator<*mut Statement>>::assign_move(&raw mut (*c).consequent, body);
+    vector::assign_move(&raw mut (*c).consequent, body);
     c
 }
 

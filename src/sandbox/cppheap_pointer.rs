@@ -81,6 +81,7 @@ pub unsafe fn write_lazily_initialized_cpp_heap_pointer_field(
     tag: CppHeapPointerTag,
 ) {
     let slot = CppHeapPointerSlot::new(field_address);
+    rt::dcheck!(tag != cpp_heap_pointer_tag::NULL_TAG);
     // See comment above for why this uses a relaxed_load and release_store.
     let table = IsolateForPointerCompression::get_cpp_heap_pointer_table(&raw mut isolate);
     let handle = slot.relaxed_load_handle();

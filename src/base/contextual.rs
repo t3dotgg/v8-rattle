@@ -4,9 +4,11 @@
 //
 // From src/base/contextual.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "torque_base")]
 use crate::lib::optional::OptionalVisitResult;
 #[cfg(feature = "torque_base")]
@@ -67,7 +69,7 @@ use crate::src::torque::declarable::CurrentScope;
 #[derive(Clone, Copy)]
 pub struct ContextualVariable<Derived, VarType> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Derived, VarType)>,
+    pub _of: PhantomData<(Derived, VarType)>,
 }
 
 #[cfg(feature = "torque_base")]
@@ -91,7 +93,7 @@ pub type ContextualVariableTorqueMessages =
 pub struct ContextualVariableScope<Derived, VarType> {
     pub value: VarType,
     pub previous: *mut ContextualVariableScope<Derived, VarType>,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -154,6 +156,7 @@ impl<Derived: Copy, VarType: Copy> ContextualVariableScope<Derived, VarType> {
         ContextualVariable<Derived, VarType>: Top<Derived, VarType>,
     {
         // Ensure stack discipline.
+        // DCHECK_EQ(this, Top());
         *<ContextualVariable<Derived, VarType> as Top<Derived, VarType>>::top() = (*this).previous;
     }
 
@@ -161,11 +164,12 @@ impl<Derived: Copy, VarType: Copy> ContextualVariableScope<Derived, VarType> {
     pub unsafe fn destroy(this: *mut Self)
     where
         ContextualVariable<Derived, VarType>: Top<Derived, VarType>,
-        VarType: Destroy<(), (), (), 0, 0, 0>,
+        VarType: Dtor<(), (), (), 0, 0, 0>,
     {
         // Ensure stack discipline.
+        // DCHECK_EQ(this, Top());
         *<ContextualVariable<Derived, VarType> as Top<Derived, VarType>>::top() = (*this).previous;
-        <VarType as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).value);
+        <VarType as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).value);
     }
 
     #[inline]
@@ -178,7 +182,7 @@ impl<Derived: Copy, T: Copy> ContextualVariableScope<Derived, *mut T> {
     where
         ContextualVariable<Derived, *mut T>: Top<Derived, *mut T>,
     {
-        (*this).value = std::ptr::null_mut::<T>();
+        (*this).value = ptr::null_mut();
         (*this).previous = *<ContextualVariable<Derived, *mut T> as Top<Derived, *mut T>>::top();
         *<ContextualVariable<Derived, *mut T> as Top<Derived, *mut T>>::top() = this;
     }
@@ -204,14 +208,16 @@ impl ContextualVariableScope<CurrentSourcePosition, SourcePosition> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<Derived: Copy, T: Copy> ContextualVariableScope<Derived, vector<T, allocator<T>>> {
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self)
     where
         ContextualVariable<Derived, vector<T, allocator<T>>>: Top<Derived, vector<T, allocator<T>>>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         // Ensure stack discipline.
+        // DCHECK_EQ(this, Top());
         *<ContextualVariable<Derived, vector<T, allocator<T>>> as Top<Derived, vector<T, allocator<T>>>>::top() =
             (*this).previous;
         vector::<T, allocator<T>>::destroy_4(&raw mut (*this).value);
@@ -220,11 +226,12 @@ impl<Derived: Copy, T: Copy> ContextualVariableScope<Derived, vector<T, allocato
 
 impl<Derived: Copy, VarType: Copy> ContextualVariable<Derived, VarType> {
     #[inline]
+    // DCHECK(has_scope());
     pub unsafe fn get() -> *mut VarType
     where
         Self: Top<Derived, VarType>,
     {
-        ContextualVariableScope::<Derived, VarType>::value(*<Self as Top<Derived, VarType>>::top())
+        ContextualVariableScope::value(*<Self as Top<Derived, VarType>>::top())
     }
 
     #[inline]
@@ -261,50 +268,56 @@ pub trait Construct_2: Sized {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(ContextualVariable<Tracing, Tracing> as Top<Tracing, Tracing>: top() -> *mut *mut ContextualVariableScope<Tracing, Tracing> = ContextualVariable::<Tracing, Tracing>::top);
+rt::forward!(ContextualVariable<Tracing, Tracing> as Top<Tracing, Tracing>: top() -> *mut *mut ContextualVariableScope<Tracing, Tracing> = Self::top);
 #[cfg(feature = "v8")]
-rt::forward!(ContextualVariable<TypeInferenceReducerArgs, TypeInferenceReducerArgs> as Top<TypeInferenceReducerArgs, TypeInferenceReducerArgs>: top() -> *mut *mut ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs> = ContextualVariable::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::top);
+rt::forward!(ContextualVariable<TypeInferenceReducerArgs, TypeInferenceReducerArgs> as Top<TypeInferenceReducerArgs, TypeInferenceReducerArgs>: top() -> *mut *mut ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<BuildFlags, BuildFlags> as Top<BuildFlags, BuildFlags>: top() -> *mut *mut ContextualVariableScope<BuildFlags, BuildFlags> = ContextualVariable::<BuildFlags, BuildFlags>::top);
+rt::forward!(ContextualVariable<BuildFlags, BuildFlags> as Top<BuildFlags, BuildFlags>: top() -> *mut *mut ContextualVariableScope<BuildFlags, BuildFlags> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<CurrentAst, Ast> as Top<CurrentAst, Ast>: top() -> *mut *mut ContextualVariableScope<CurrentAst, Ast> = ContextualVariable::<CurrentAst, Ast>::top);
+rt::forward!(ContextualVariable<CurrentAst, Ast> as Top<CurrentAst, Ast>: top() -> *mut *mut ContextualVariableScope<CurrentAst, Ast> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<CurrentCompilerOptions, TorqueCompilerOptions> as Top<CurrentCompilerOptions, TorqueCompilerOptions>: top() -> *mut *mut ContextualVariableScope<CurrentCompilerOptions, TorqueCompilerOptions> = ContextualVariable::<CurrentCompilerOptions, TorqueCompilerOptions>::top);
+rt::forward!(ContextualVariable<CurrentCompilerOptions, TorqueCompilerOptions> as Top<CurrentCompilerOptions, TorqueCompilerOptions>: top() -> *mut *mut ContextualVariableScope<CurrentCompilerOptions, TorqueCompilerOptions> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<CurrentScope, *mut Scope> as Top<CurrentScope, *mut Scope>: top() -> *mut *mut ContextualVariableScope<CurrentScope, *mut Scope> = ContextualVariable::<CurrentScope, *mut Scope>::top);
+rt::forward!(ContextualVariable<CurrentScope, *mut Scope> as Top<CurrentScope, *mut Scope>: top() -> *mut *mut ContextualVariableScope<CurrentScope, *mut Scope> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<CurrentSourceFile, SourceId> as Top<CurrentSourceFile, SourceId>: top() -> *mut *mut ContextualVariableScope<CurrentSourceFile, SourceId> = ContextualVariable::<CurrentSourceFile, SourceId>::top);
+rt::forward!(ContextualVariable<CurrentSourceFile, SourceId> as Top<CurrentSourceFile, SourceId>: top() -> *mut *mut ContextualVariableScope<CurrentSourceFile, SourceId> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<CurrentSourcePosition, SourcePosition> as Top<CurrentSourcePosition, SourcePosition>: top() -> *mut *mut ContextualVariableScope<CurrentSourcePosition, SourcePosition> = ContextualVariable::<CurrentSourcePosition, SourcePosition>::top);
+rt::forward!(ContextualVariable<CurrentSourcePosition, SourcePosition> as Top<CurrentSourcePosition, SourcePosition>: top() -> *mut *mut ContextualVariableScope<CurrentSourcePosition, SourcePosition> = Self::top);
 #[cfg(feature = "torque_base")]
 rt::forward!(ContextualVariableDiagnosticsFiles as Top<DiagnosticsFiles, vector<SourceId, allocator<SourceId>>>: top() -> *mut *mut ContextualVariableScopeDiagnosticsFiles = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<GlobalContext, GlobalContext> as Top<GlobalContext, GlobalContext>: top() -> *mut *mut ContextualVariableScope<GlobalContext, GlobalContext> = ContextualVariable::<GlobalContext, GlobalContext>::top);
+rt::forward!(ContextualVariable<GlobalContext, GlobalContext> as Top<GlobalContext, GlobalContext>: top() -> *mut *mut ContextualVariableScope<GlobalContext, GlobalContext> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<CurrentCallable, *mut Callable> as Top<CurrentCallable, *mut Callable>: top() -> *mut *mut ContextualVariableScope<CurrentCallable, *mut Callable> = ContextualVariable::<CurrentCallable, *mut Callable>::top);
+rt::forward!(ContextualVariable<CurrentCallable, *mut Callable> as Top<CurrentCallable, *mut Callable>: top() -> *mut *mut ContextualVariableScope<CurrentCallable, *mut Callable> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<CurrentFileStreams, *mut PerFileStreams> as Top<CurrentFileStreams, *mut PerFileStreams>: top() -> *mut *mut ContextualVariableScope<CurrentFileStreams, *mut PerFileStreams> = ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::top);
+rt::forward!(ContextualVariable<CurrentFileStreams, *mut PerFileStreams> as Top<CurrentFileStreams, *mut PerFileStreams>: top() -> *mut *mut ContextualVariableScope<CurrentFileStreams, *mut PerFileStreams> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<CurrentReturnValue, OptionalVisitResult> as Top<CurrentReturnValue, OptionalVisitResult>: top() -> *mut *mut ContextualVariableScope<CurrentReturnValue, OptionalVisitResult> = ContextualVariable::<CurrentReturnValue, OptionalVisitResult>::top);
+rt::forward!(ContextualVariable<CurrentReturnValue, OptionalVisitResult> as Top<CurrentReturnValue, OptionalVisitResult>: top() -> *mut *mut ContextualVariableScope<CurrentReturnValue, OptionalVisitResult> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<LabelBindingsManager, BindingsManager<LocalLabel>> as Top<LabelBindingsManager, BindingsManager<LocalLabel>>: top() -> *mut *mut ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>> = ContextualVariable::<LabelBindingsManager, BindingsManager<LocalLabel>>::top);
+rt::forward!(ContextualVariable<LabelBindingsManager, BindingsManager<LocalLabel>> as Top<LabelBindingsManager, BindingsManager<LocalLabel>>: top() -> *mut *mut ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<ValueBindingsManager, BindingsManager<LocalValue>> as Top<ValueBindingsManager, BindingsManager<LocalValue>>: top() -> *mut *mut ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>> = ContextualVariable::<ValueBindingsManager, BindingsManager<LocalValue>>::top);
+rt::forward!(ContextualVariable<ValueBindingsManager, BindingsManager<LocalValue>> as Top<ValueBindingsManager, BindingsManager<LocalValue>>: top() -> *mut *mut ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<KytheData, KytheData> as Top<KytheData, KytheData>: top() -> *mut *mut ContextualVariableScope<KytheData, KytheData> = ContextualVariable::<KytheData, KytheData>::top);
+rt::forward!(ContextualVariable<KytheData, KytheData> as Top<KytheData, KytheData>: top() -> *mut *mut ContextualVariableScope<KytheData, KytheData> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<LanguageServerData, LanguageServerData> as Top<LanguageServerData, LanguageServerData>: top() -> *mut *mut ContextualVariableScope<LanguageServerData, LanguageServerData> = ContextualVariable::<LanguageServerData, LanguageServerData>::top);
+rt::forward!(ContextualVariable<LanguageServerData, LanguageServerData> as Top<LanguageServerData, LanguageServerData>: top() -> *mut *mut ContextualVariableScope<LanguageServerData, LanguageServerData> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<Logger, Logger> as Top<Logger, Logger>: top() -> *mut *mut ContextualVariableScope<Logger, Logger> = ContextualVariable::<Logger, Logger>::top);
+rt::forward!(ContextualVariable<Logger, Logger> as Top<Logger, Logger>: top() -> *mut *mut ContextualVariableScope<Logger, Logger> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<RustBorder, RustBorder> as Top<RustBorder, RustBorder>: top() -> *mut *mut ContextualVariableScope<RustBorder, RustBorder> = ContextualVariable::<RustBorder, RustBorder>::top);
+rt::forward!(ContextualVariable<RustBorder, RustBorder> as Top<RustBorder, RustBorder>: top() -> *mut *mut ContextualVariableScope<RustBorder, RustBorder> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<SourceFileMap, SourceFileMap> as Top<SourceFileMap, SourceFileMap>: top() -> *mut *mut ContextualVariableScope<SourceFileMap, SourceFileMap> = ContextualVariable::<SourceFileMap, SourceFileMap>::top);
+rt::forward!(ContextualVariable<SourceFileMap, SourceFileMap> as Top<SourceFileMap, SourceFileMap>: top() -> *mut *mut ContextualVariableScope<SourceFileMap, SourceFileMap> = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<TargetArchitecture, TargetArchitecture> as Top<TargetArchitecture, TargetArchitecture>: top() -> *mut *mut ContextualVariableScope<TargetArchitecture, TargetArchitecture> = ContextualVariable::<TargetArchitecture, TargetArchitecture>::top);
+rt::forward!(ContextualVariable<TargetArchitecture, TargetArchitecture> as Top<TargetArchitecture, TargetArchitecture>: top() -> *mut *mut ContextualVariableScope<TargetArchitecture, TargetArchitecture> = Self::top);
 #[cfg(feature = "torque_base")]
 rt::forward!(ContextualVariableTorqueFileList as Top<TorqueFileList, vector<string, allocator<string>>>: top() -> *mut *mut ContextualVariableScopeTorqueFileList = Self::top);
 #[cfg(feature = "torque_base")]
 rt::forward!(ContextualVariableTorqueMessages as Top<TorqueMessages, vector<TorqueMessage, allocator<TorqueMessage>>>: top() -> *mut *mut ContextualVariableScopeTorqueMessages = Self::top);
 #[cfg(feature = "torque_base")]
-rt::forward!(ContextualVariable<TypeOracle, TypeOracle> as Top<TypeOracle, TypeOracle>: top() -> *mut *mut ContextualVariableScope<TypeOracle, TypeOracle> = ContextualVariable::<TypeOracle, TypeOracle>::top);
+rt::forward!(ContextualVariable<TypeOracle, TypeOracle> as Top<TypeOracle, TypeOracle>: top() -> *mut *mut ContextualVariableScope<TypeOracle, TypeOracle> = Self::top);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/base/contextual.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

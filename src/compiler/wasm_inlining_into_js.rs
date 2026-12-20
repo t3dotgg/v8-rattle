@@ -4,6 +4,7 @@
 //
 // From src/compiler/wasm-inlining-into-js.cc, src/compiler/wasm-inlining-into-js.h
 
+use std::ptr;
 use crate::include::v8_internal::is64;
 use crate::lib::memory::allocator;
 use crate::lib::utility::pair;
@@ -12,7 +13,7 @@ use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::ConstVector;
 use crate::src::codegen::signature::FunctionSig;
 use crate::src::codegen::source_position::SourcePosition;
-use crate::src::codegen::tnode::{SloppyTNode, Uint32T};
+use crate::src::codegen::tnode::SloppyTNode;
 use crate::src::common::globals::MIN_PARAMETER_INDEX;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, trap_id};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
@@ -43,6 +44,8 @@ use crate::src::wasm::wasm_opcodes::{
     EXPR_STRUCT_GET_S, EXPR_STRUCT_GET_U, EXPR_STRUCT_SET, WasmOpcode, WasmOpcodes,
 };
 use crate::src::zone::zone::Zone;
+#[cfg(feature = "dchecks")]
+use crate::{src::wasm::struct_types::StructTypeBase};
 
 /// The WasmIntoJsInliner provides support for inlining very small wasm functions
 /// which only contain very specific supported instructions into JS.
@@ -123,7 +126,7 @@ impl WasmIntoJSInlinerImpl {
         (*this).inlining_id = inlining_id;
         (*this).is_inlineable = true;
         // +1 for instance node.
-        let params = FunctionSig::parameter_count((*body).sig).wrapping_add(1);
+        let params = FunctionSig::parameter_count_value_type((*body).sig).wrapping_add(1);
         let start = TFGraph::new_node_2(
             (*this).graph,
             CommonOperatorBuilder::start(MachineGraph::common(mcgraph), params as i32),
@@ -141,19 +144,21 @@ impl WasmIntoJSInlinerImpl {
         (*this).parameters = Zone::allocate_array::<*mut Node>(zone, params_extended);
         let mut i: u32 = 0;
         while (i as usize) < params_extended {
-            *(*this).parameters.offset(i as isize) = std::ptr::null_mut::<Node>();
+            *(*this).parameters.offset(i as isize) = ptr::null_mut();
             i = i.wrapping_add(1);
         }
         // Instance node at parameter 0.
-        (*this).trusted_data_node = Self::param(this, WASM_INSTANCE_DATA_PARAMETER_INDEX, std::ptr::null::<i8>());
+        (*this).trusted_data_node = Self::param(this, WASM_INSTANCE_DATA_PARAMETER_INDEX, ptr::null());
     }
 
     #[inline]
     pub unsafe fn param(this: *mut Self, index: i32, debug_name: *const i8) -> *mut Node {
+        rt::dcheck!(!TFGraph::start((*this).graph).is_null());
         // Turbofan allows negative parameter indices.
+        rt::dcheck!(index >= MIN_PARAMETER_INDEX);
         let array_index = index.wrapping_sub(MIN_PARAMETER_INDEX);
         if (*(*this).parameters.offset(array_index as isize)).is_null() {
-            let mut param = TFGraph::new_node_operator_node(
+            let mut param = TFGraph::new_node_with_node(
                 (*this).graph,
                 CommonOperatorBuilder::parameter(MachineGraph::common((*this).mcgraph), index, debug_name),
                 TFGraph::start((*this).graph),
@@ -187,89 +192,66 @@ impl WasmIntoJSInlinerImpl {
             let opcode = Self::read_opcode(this);
             match opcode {
                 EXPR_ANY_CONVERT_EXTERN => {
-                    let mut t = Self::parse_any_convert_extern(
-                        this,
-                        *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                    );
-                    WasmIntoJSInlinerImplValue::assign_move(
-                        <SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                        &raw mut t,
-                    );
+                    // DCHECK(!stack.empty());
+                    let mut t = Self::parse_any_convert_extern(this, *SmallVector::back_mut(stack));
+                    WasmIntoJSInlinerImplValue::assign_move(SmallVector::back_mut(stack), &raw mut t);
                 }
                 EXPR_EXTERN_CONVERT_ANY => {
-                    let mut t = Self::parse_extern_convert_any(
-                        this,
-                        *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                    );
-                    WasmIntoJSInlinerImplValue::assign_move(
-                        <SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                        &raw mut t,
-                    );
+                    // DCHECK(!stack.empty());
+                    let mut t = Self::parse_extern_convert_any(this, *SmallVector::back_mut(stack));
+                    WasmIntoJSInlinerImplValue::assign_move(SmallVector::back_mut(stack), &raw mut t);
                 }
                 EXPR_REF_CAST | EXPR_REF_CAST_NULL => {
-                    let mut t = Self::parse_ref_cast(
-                        this,
-                        *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                        opcode == EXPR_REF_CAST_NULL,
-                    );
-                    WasmIntoJSInlinerImplValue::assign_move(
-                        <SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                        &raw mut t,
-                    );
+                    // DCHECK(!stack.empty());
+                    let mut t = Self::parse_ref_cast(this, *SmallVector::back_mut(stack), opcode == EXPR_REF_CAST_NULL);
+                    WasmIntoJSInlinerImplValue::assign_move(SmallVector::back_mut(stack), &raw mut t);
                 }
                 EXPR_ARRAY_LEN => {
-                    let mut t =
-                        Self::parse_array_len(this, *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack));
-                    WasmIntoJSInlinerImplValue::assign_move(
-                        <SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                        &raw mut t,
-                    );
+                    // DCHECK(!stack.empty());
+                    let mut t = Self::parse_array_len(this, *SmallVector::back_mut(stack));
+                    WasmIntoJSInlinerImplValue::assign_move(SmallVector::back_mut(stack), &raw mut t);
                 }
                 EXPR_ARRAY_GET | EXPR_ARRAY_GET_S | EXPR_ARRAY_GET_U => {
-                    let index = *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack);
-                    <SmallVector<WasmIntoJSInlinerImplValue, 4>>::pop_back(stack, 1);
-                    let array = *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack);
+                    // DCHECK_GE(stack.size(), 2);
+                    let index = *SmallVector::back_mut(stack);
+                    SmallVector::pop_back(stack, 1);
+                    let array = *SmallVector::back_mut(stack);
                     let mut t = Self::parse_array_get(this, array, index, opcode);
-                    WasmIntoJSInlinerImplValue::assign_move(
-                        <SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                        &raw mut t,
-                    );
+                    WasmIntoJSInlinerImplValue::assign_move(SmallVector::back_mut(stack), &raw mut t);
                 }
                 EXPR_ARRAY_SET => {
-                    let value = *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack);
-                    <SmallVector<WasmIntoJSInlinerImplValue, 4>>::pop_back(stack, 1);
-                    let index = *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack);
-                    <SmallVector<WasmIntoJSInlinerImplValue, 4>>::pop_back(stack, 1);
-                    let array = *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack);
-                    <SmallVector<WasmIntoJSInlinerImplValue, 4>>::pop_back(stack, 1);
+                    // DCHECK_GE(stack.size(), 3);
+                    let value = *SmallVector::back_mut(stack);
+                    SmallVector::pop_back(stack, 1);
+                    let index = *SmallVector::back_mut(stack);
+                    SmallVector::pop_back(stack, 1);
+                    let array = *SmallVector::back_mut(stack);
+                    SmallVector::pop_back(stack, 1);
                     Self::parse_array_set(this, array, index, value);
                 }
                 EXPR_STRUCT_GET | EXPR_STRUCT_GET_S | EXPR_STRUCT_GET_U => {
-                    let mut t = Self::parse_struct_get(
-                        this,
-                        *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                        opcode,
-                    );
-                    WasmIntoJSInlinerImplValue::assign_move(
-                        <SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack),
-                        &raw mut t,
-                    );
+                    // DCHECK(!stack.empty());
+                    let mut t = Self::parse_struct_get(this, *SmallVector::back_mut(stack), opcode);
+                    WasmIntoJSInlinerImplValue::assign_move(SmallVector::back_mut(stack), &raw mut t);
                 }
                 EXPR_STRUCT_SET => {
-                    let value = *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack);
-                    <SmallVector<WasmIntoJSInlinerImplValue, 4>>::pop_back(stack, 1);
-                    let wasm_struct = *<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack);
-                    <SmallVector<WasmIntoJSInlinerImplValue, 4>>::pop_back(stack, 1);
+                    // DCHECK_GE(stack.size(), 2);
+                    let value = *SmallVector::back_mut(stack);
+                    SmallVector::pop_back(stack, 1);
+                    let wasm_struct = *SmallVector::back_mut(stack);
+                    SmallVector::pop_back(stack, 1);
                     Self::parse_struct_set(this, wasm_struct, value);
                 }
                 EXPR_LOCAL_GET => {
-                    <SmallVector<WasmIntoJSInlinerImplValue, 4>>::push_back(stack, Self::parse_local_get(this));
+                    SmallVector::push_back(stack, Self::parse_local_get(this));
                 }
                 EXPR_DROP => {
-                    <SmallVector<WasmIntoJSInlinerImplValue, 4>>::pop_back(stack, 1);
+                    // DCHECK(!stack.empty());
+                    SmallVector::pop_back(stack, 1);
                 }
                 EXPR_END => {
-                    let return_count = <SmallVector<WasmIntoJSInlinerImplValue, 4>>::size(stack) as i32;
+                    // DCHECK_LT(stack.size(), 2);
+                    let return_count = SmallVector::size(stack) as i32;
                     rt::object!(
                         SmallVector<*mut Node, 8>,
                         buf = <SmallVector<*mut Node, 8>>::construct_with_size::<{ INLINE_SIZE_8 }>(
@@ -277,20 +259,19 @@ impl WasmIntoJSInlinerImpl {
                             rt::zeroed!(allocator<*mut Node>)
                         )
                     );
-                    *<SmallVector<*mut Node, 8>>::index_mut(buf, 0) = MachineGraph::int32_constant((*this).mcgraph, 0);
+                    *SmallVector::index_mut(buf, 0) = MachineGraph::int32_constant((*this).mcgraph, 0);
                     if return_count != 0 {
-                        *<SmallVector<*mut Node, 8>>::index_mut(buf, 1) =
-                            (*<SmallVector<WasmIntoJSInlinerImplValue, 4>>::back_mut(stack)).node;
+                        *SmallVector::index_mut(buf, 1) = (*SmallVector::back_mut(stack)).node;
                     }
-                    *<SmallVector<*mut Node, 8>>::index_mut(buf, return_count.wrapping_add(1) as usize) =
+                    *SmallVector::index_mut(buf, return_count.wrapping_add(1) as usize) =
                         GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr();
-                    *<SmallVector<*mut Node, 8>>::index_mut(buf, return_count.wrapping_add(2) as usize) =
+                    *SmallVector::index_mut(buf, return_count.wrapping_add(2) as usize) =
                         GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr();
                     let ret_ = TFGraph::new_node_with_input_count(
                         (*this).graph,
                         CommonOperatorBuilder::return_(MachineGraph::common((*this).mcgraph), return_count),
                         return_count.wrapping_add(3),
-                        <SmallVector<*mut Node, 8>>::data_mut(buf),
+                        SmallVector::data_mut(buf),
                         false,
                     );
                     WasmGraphAssembler::merge_control_to_end(&raw mut (*this).gasm, ret_);
@@ -311,6 +292,10 @@ impl WasmIntoJSInlinerImpl {
         this: *mut Self,
         input: WasmIntoJSInlinerImplValue,
     ) -> WasmIntoJSInlinerImplValue {
+        rt::dcheck!(
+            input.type_.base.is_reference_to(generic_kind::EXTERN)
+                || input.type_.base.is_reference_to(generic_kind::NO_EXTERN)
+        );
         let result_type = ValueType::generic(generic_kind::ANY, input.type_.base.nullability(), SharedFlag::new(false));
         let internalized = WasmGraphAssembler::wasm_any_convert_extern(&raw mut (*this).gasm, input.node);
         Self::type_node(this, internalized, result_type)
@@ -321,6 +306,7 @@ impl WasmIntoJSInlinerImpl {
         this: *mut Self,
         input: WasmIntoJSInlinerImplValue,
     ) -> WasmIntoJSInlinerImplValue {
+        rt::dcheck!(input.type_.base.is_ref());
         let result_type =
             ValueType::generic(generic_kind::EXTERN, input.type_.base.nullability(), SharedFlag::new(false));
         let internalized = WasmGraphAssembler::wasm_extern_convert_any(&raw mut (*this).gasm, input.node);
@@ -330,9 +316,10 @@ impl WasmIntoJSInlinerImpl {
     #[inline]
     pub unsafe fn parse_local_get(this: *mut Self) -> WasmIntoJSInlinerImplValue {
         let index = Decoder::consume_u32v(this as *mut Decoder, c"var_uint32".as_ptr());
+        rt::dcheck!((index as usize) < FunctionSig::parameter_count_value_type((*(*this).body).sig));
         Self::type_node(
             this,
-            Self::param(this, index.wrapping_add(1) as i32, std::ptr::null::<i8>()),
+            Self::param(this, index.wrapping_add(1) as i32, ptr::null()),
             FunctionSig::get_param((*(*this).body).sig, index as usize),
         )
     }
@@ -346,14 +333,13 @@ impl WasmIntoJSInlinerImpl {
         let struct_index = ModuleTypeIndex {
             base: TypeIndex { index: Decoder::consume_u32v(this as *mut Decoder, c"var_uint32".as_ptr()) },
         };
+        rt::dcheck!(WasmModule::has_struct((*this).module, struct_index));
         let struct_type = WasmModule::struct_type((*this).module, struct_index);
         let field_index = Decoder::consume_u32v(this as *mut Decoder, c"var_uint32".as_ptr());
+        rt::dcheck!(StructTypeBase::field_count(struct_type as *const StructTypeBase) > field_index);
         if !is64() && WASM_I64.eq(StructType::field(struct_type, field_index)) {
             (*this).is_inlineable = false;
-            return WasmIntoJSInlinerImplValue {
-                node: std::ptr::null_mut::<Node>(),
-                type_: WASM_BOTTOM.base.to_value_type(),
-            };
+            return WasmIntoJSInlinerImplValue { node: ptr::null_mut(), type_: WASM_BOTTOM.base.to_value_type() };
         }
         let is_signed = opcode == EXPR_STRUCT_GET_S;
         let member = WasmGraphAssembler::struct_get(
@@ -377,8 +363,10 @@ impl WasmIntoJSInlinerImpl {
         let struct_index = ModuleTypeIndex {
             base: TypeIndex { index: Decoder::consume_u32v(this as *mut Decoder, c"var_uint32".as_ptr()) },
         };
+        rt::dcheck!(WasmModule::has_struct((*this).module, struct_index));
         let struct_type = WasmModule::struct_type((*this).module, struct_index);
         let field_index = Decoder::consume_u32v(this as *mut Decoder, c"var_uint32".as_ptr());
+        rt::dcheck!(StructTypeBase::field_count(struct_type as *const StructTypeBase) > field_index);
         if !is64() && WASM_I64.eq(StructType::field(struct_type, field_index)) {
             (*this).is_inlineable = false;
             return;
@@ -401,7 +389,7 @@ impl WasmIntoJSInlinerImpl {
         input: WasmIntoJSInlinerImplValue,
         null_succeeds: bool,
     ) -> WasmIntoJSInlinerImplValue {
-        let pair { first: heap_index, second: length } = Decoder::read_i33v::<DecoderNoName, NoValidationTag>(
+        let pair { first: heap_index, second: length } = Decoder::read_i33v::<NoValidationTag, _>(
             this as *mut Decoder,
             (*this).base.pc,
             DecoderNoName::new(c"signed LEB33".as_ptr()),
@@ -411,10 +399,7 @@ impl WasmIntoJSInlinerImpl {
             if (heap_index & 0x7f) != ARRAY_REF_CODE as isize {
                 // Abstract casts for non array type are not supported.
                 (*this).is_inlineable = false;
-                return WasmIntoJSInlinerImplValue {
-                    node: std::ptr::null_mut::<Node>(),
-                    type_: WASM_BOTTOM.base.to_value_type(),
-                };
+                return WasmIntoJSInlinerImplValue { node: ptr::null_mut(), type_: WASM_BOTTOM.base.to_value_type() };
             }
             let target_type = ValueType::generic(
                 generic_kind::ARRAY,
@@ -436,16 +421,13 @@ impl WasmIntoJSInlinerImpl {
         let target_type_index = ModuleTypeIndex { base: TypeIndex { index: heap_index as u32 } };
         if WasmModule::has_signature((*this).module, target_type_index) {
             (*this).is_inlineable = false;
-            return WasmIntoJSInlinerImplValue {
-                node: std::ptr::null_mut::<Node>(),
-                type_: WASM_BOTTOM.base.to_value_type(),
-            };
+            return WasmIntoJSInlinerImplValue { node: ptr::null_mut(), type_: WASM_BOTTOM.base.to_value_type() };
         }
         let target_type = ValueType::ref_maybe_null(
             WasmModule::heap_type((*this).module, target_type_index),
             if null_succeeds { Nullability::Nullable } else { Nullability::NonNullable },
         );
-        let rtt = TFGraph::new_node_operator_node(
+        let rtt = TFGraph::new_node_with_node(
             MachineGraph::graph((*this).mcgraph),
             SimplifiedOperatorBuilder::rtt_canon(
                 WasmGraphAssembler::simplified(&raw mut (*this).gasm),
@@ -474,6 +456,9 @@ impl WasmIntoJSInlinerImpl {
 
     #[inline]
     pub unsafe fn parse_array_len(this: *mut Self, input: WasmIntoJSInlinerImplValue) -> WasmIntoJSInlinerImplValue {
+        // DCHECK(wasm::is_heap_subtype_of(input.type.heap_type(), wasm::WASM_ARRAY_REF.heap_type(), module) ||
+        //     wasm::is_heap_subtype_of(input.type.heap_type(), wasm::IndependentHeapType{wasm::GenericKind::kArray,
+        //     wasm::Nullable, SharedFlag{true}}, module));
         let len = WasmGraphAssembler::array_length(&raw mut (*this).gasm, input.node, input.null_check());
         Self::set_source_position(this, len);
         Self::type_node(this, len, WASM_I32.to_value_type())
@@ -489,13 +474,11 @@ impl WasmIntoJSInlinerImpl {
         let array_index = ModuleTypeIndex {
             base: TypeIndex { index: Decoder::consume_u32v(this as *mut Decoder, c"var_uint32".as_ptr()) },
         };
+        rt::dcheck!(WasmModule::has_array((*this).module, array_index));
         let array_type = WasmModule::array_type((*this).module, array_index);
         if !is64() && WASM_I64.eq((*array_type).element_type()) {
             (*this).is_inlineable = false;
-            return WasmIntoJSInlinerImplValue {
-                node: std::ptr::null_mut::<Node>(),
-                type_: WASM_BOTTOM.base.to_value_type(),
-            };
+            return WasmIntoJSInlinerImplValue { node: ptr::null_mut(), type_: WASM_BOTTOM.base.to_value_type() };
         }
         let is_signed = opcode == EXPR_ARRAY_GET_S;
         // Perform bounds check.
@@ -505,8 +488,8 @@ impl WasmIntoJSInlinerImpl {
             &raw mut (*this).gasm,
             GraphAssembler::uint32_less_than(
                 &raw mut (*this).gasm.base,
-                SloppyTNode::<Uint32T>::new(index.node),
-                SloppyTNode::<Uint32T>::new(length),
+                SloppyTNode::new(index.node),
+                SloppyTNode::new(length),
             )
             .to_node_ptr(),
             trap_id::TRAP_ARRAY_OUT_OF_BOUNDS,
@@ -528,6 +511,7 @@ impl WasmIntoJSInlinerImpl {
         let array_index = ModuleTypeIndex {
             base: TypeIndex { index: Decoder::consume_u32v(this as *mut Decoder, c"var_uint32".as_ptr()) },
         };
+        rt::dcheck!(WasmModule::has_array((*this).module, array_index));
         let array_type = WasmModule::array_type((*this).module, array_index);
         if !is64() && WASM_I64.eq((*array_type).element_type()) {
             (*this).is_inlineable = false;
@@ -540,8 +524,8 @@ impl WasmIntoJSInlinerImpl {
             &raw mut (*this).gasm,
             GraphAssembler::uint32_less_than(
                 &raw mut (*this).gasm.base,
-                SloppyTNode::<Uint32T>::new(index.node),
-                SloppyTNode::<Uint32T>::new(length),
+                SloppyTNode::new(index.node),
+                SloppyTNode::new(length),
             )
             .to_node_ptr(),
             trap_id::TRAP_ARRAY_OUT_OF_BOUNDS,
@@ -553,6 +537,7 @@ impl WasmIntoJSInlinerImpl {
 
     #[inline]
     pub unsafe fn read_opcode(this: *mut Self) -> WasmOpcode {
+        rt::dcheck!((*this).base.pc < (*this).base.end);
         (*this).instruction_start = Decoder::pc(this as *const Decoder);
         let opcode = *(*this).base.pc as WasmOpcode;
         if !WasmOpcodes::is_prefix_opcode(opcode) {
@@ -601,7 +586,7 @@ impl rt::Destroy for WasmIntoJSInlinerImpl {
 pub static WASM_INTO_JS_INLINER_IMPL_VTABLE: rt::Const<(rt::VTable<WasmIntoJSInlinerImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmIntoJSInlinerImplVtable {
             destroy: WasmIntoJSInlinerImpl::destroy,
             delete: |p0| unsafe {

@@ -14,7 +14,7 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/corpus_database.cc, third_party/fuzztest/src/fuzztest/internal/corpus_database.h
 
-use crate::imports::str_cat_with_c;
+use crate::imports::str_cat_with_alpha_num;
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
@@ -53,7 +53,7 @@ pub unsafe fn get_inputs(
     subdir: string_view,
 ) {
     if corpus_path_for_test_binary.empty() {
-        *ret = vector::<string, allocator<string>>::new();
+        *ret = vector::new();
         return;
     }
     {
@@ -86,7 +86,7 @@ pub unsafe fn get_inputs(
                 &raw const t_5
             },
         );
-        list_directory(ret, string::to_string_view(t_6.live()));
+        list_directory(ret, string::to_basic_string_view(t_6.live()));
     }
 }
 
@@ -123,10 +123,10 @@ impl CorpusDatabaseClosure {
     #[inline]
     pub unsafe fn call(ret: *mut string, this: *const Self) {
         if (*this).database_path.empty() {
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        str_cat_with_c(
+        str_cat_with_alpha_num(
             ret,
             &AlphaNum::from_string_view((*this).database_path),
             &AlphaNum::new(c"/".as_ptr()),
@@ -140,8 +140,8 @@ impl CorpusDatabase {
     pub unsafe fn construct(this: *mut Self, configuration: *const Configuration) {
         Self::construct_with_database_path(
             this,
-            string::to_string_view(&raw const (*configuration).corpus_database),
-            string::to_string_view(&raw const (*configuration).binary_identifier),
+            string::to_basic_string_view(&raw const (*configuration).corpus_database),
+            string::to_basic_string_view(&raw const (*configuration).binary_identifier),
             (*configuration).reproduce_findings_as_separate_tests,
         );
     }
@@ -155,7 +155,7 @@ impl CorpusDatabase {
     ) {
         get_inputs(
             ret,
-            string::to_string_view(&raw const (*this).corpus_path_for_test_binary),
+            string::to_basic_string_view(&raw const (*this).corpus_path_for_test_binary),
             test_name,
             string_view::of(c"regression"),
         );
@@ -169,12 +169,12 @@ impl CorpusDatabase {
         test_name: string_view,
     ) {
         if !(*this).use_crashing_inputs {
-            *ret = vector::<string, allocator<string>>::new();
+            *ret = vector::new();
             return;
         }
         get_inputs(
             ret,
-            string::to_string_view(&raw const (*this).corpus_path_for_test_binary),
+            string::to_basic_string_view(&raw const (*this).corpus_path_for_test_binary),
             test_name,
             string_view::of(c"crashing"),
         );
@@ -188,7 +188,7 @@ impl CorpusDatabase {
     ) {
         get_inputs(
             ret,
-            string::to_string_view(&raw const (*this).corpus_path_for_test_binary),
+            string::to_basic_string_view(&raw const (*this).corpus_path_for_test_binary),
             test_name,
             string_view::of(c"coverage"),
         );

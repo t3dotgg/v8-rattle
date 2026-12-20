@@ -17,6 +17,8 @@
 //
 // From third_party/libc++/src/include/__memory/allocate_at_least.h, third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/assume_aligned.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/destroy.h, third_party/libc++/src/include/__memory/is_sufficiently_aligned.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/temp_value.h, third_party/libc++/src/include/__memory/uninitialized_algorithms.h, third_party/libc++/src/include/__memory/unique_ptr.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::fuzztests::modules_fuzztest::{
     DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphFuzzTest, ModuleGraphSpec,
     OpKind, SourceModuleSpec, StmtSpec, SyntheticModuleKind, ThenExportSpec, ThenSettleKind, WrapperKind,
@@ -27,7 +29,6 @@ use crate::include::v8_value;
 use crate::include::cppgc::custom_space::CustomSpaceBase;
 use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
-use crate::include::cppgc::platform::Platform;
 use crate::include::v8_array_buffer::{ArrayBufferAllocator, SharedArrayBuffer};
 use crate::include::v8_inspector::DeepSerializedValue;
 use crate::include::v8_internal::StrongRootAllocator;
@@ -46,8 +47,8 @@ use crate::lib::absl::functional::internal::any_invocable::{Impl_3, TrivialDelet
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::strings::internal::str_split_internal::raw_view;
 use crate::lib::algorithm::{
-    UnwrapIterImplFalse, UnwrapIterImplU8DictionaryEntry, __in_out_result, __rewrap_iter, __unwrap_iter,
-    __unwrap_iter_impl, __unwrap_range, __unwrap_range_2,
+    UnwrapIterImplFalse, __in_out_result, __rewrap_iter, __unwrap_iter, __unwrap_iter_impl, __unwrap_range,
+    __unwrap_range_2,
 };
 use crate::lib::array::array;
 use crate::lib::atomic::{AtomicBaseTrue, atomic};
@@ -90,11 +91,11 @@ use crate::lib::memory::{
     AllocatorDestroyRangeReverseCopyableAnyTupleAllocatorCopyableAny,
     AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
     AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyElementOfImplCorpusType,
-    AllocatorDestroyRangeReverseU8DictionaryEntry, AllocatorDestroyRangeReverseVariantVariant,
+    AllocatorDestroyRangeReverseStringVector, AllocatorDestroyRangeReverseVariantVariant,
     AllocatorElementOfImplCorpusTypeTupleCopyableAny, AllocatorFnOnceAction, AllocatorFnTypedExpectation,
     AllocatorImplState, AllocatorImplState_2, AllocatorTraitsCopyableAnyTuple, AllocatorTraitsCustomSpaceBase,
     AllocatorTraitsElementOfImplCorpusTypeTupleCopyableAny, AllocatorTraitsFnOnceAction, AllocatorTraitsReduction,
-    AllocatorTraitsValueTypeTuple, AllocatorTraitsValueVector, AllocatorTuple, AllocatorU8DictionaryEntry,
+    AllocatorTraitsStringVector, AllocatorTraitsValueTypeTuple, AllocatorTraitsValueVector, AllocatorTuple,
     AllocatorValueTypeParamGeneratorInterface, ObjectPropertiesResultPtr, SharedPtrEmplaceFn, SharedPtrEmplaceVtable,
     SharedPtrEmplaceVtable_2, SharedPtrPointerAddOrSub128, SharedPtrPointerAddressType, SharedPtrPointerArchShuffle,
     SharedPtrPointerBinaryOperation, SharedPtrPointerBoolParamGeneratorInterface, SharedPtrPointerBoolTuple,
@@ -7085,7 +7086,7 @@ use crate::lib::utility::{
 use crate::lib::variant::{
     CopyAssignmentArrayType, CopyConstructorStringTuple, TraitsString, UnionAvailable,
     UnionElementOfImplCorpusTypeVariant, UnionGenericKind, UnionRegexpDFAEdge, VariantElementOfImplCorpusType,
-    VariantNumType, __traits_2, monostate, variant, variant_2, variant_3,
+    VariantNumType, __traits, monostate, variant, variant_2, variant_3,
 };
 use crate::lib::vector::vector;
 use crate::src::base::flags::Flags;
@@ -7207,7 +7208,6 @@ use crate::test_::unittests::copies::lib::tuple::{
     TupleThreadStructTestBodyClosure_6, TupleValueTypeSharedFlagSharedFlagTag, TupleWasmOpcode,
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerVariableReducer;
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::{IndirectDomain, OwningDomain};
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImplU8InRangeImplSourceModuleSpec, AggregateOfImplU8InRangeImplU8,
     AggregateOfImplWasmOpcodeElementOfImplSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
@@ -7333,13 +7333,12 @@ use crate::test_::unittests::wasm::wasm_metrics_unittest::{
 use crate::test_::unittests::wasm::wasm_shared_engine_unittest::{MockCompilationResolver, MockInstantiationResolver};
 use crate::test_::unittests::wasm::wasm_usecounters::{CompileType, WasmUseCounterTest};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapMoveOnlyAny;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPolicyU8};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorU8, ne, raw_hash_set_iterator,
-};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set_iterator};
 use crate::third_party::fuzztest::src::common::blob_file::{
     BlobFileReader, DefaultBlobFileReader, SimpleBlobFileReader, SimpleBlobFileWriter,
 };
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{IndirectDomain, OwningDomain};
 use crate::third_party::fuzztest::src::fuzztest::internal::any::{CopyableAny, MoveOnlyAny};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImplConstructorOfClosure, AggregateOfImplDriverActionKind, AggregateOfImplDriverActionSpec,
@@ -7398,7 +7397,6 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::BasicTestInfo;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{FuzzTest, FuzzTestFuzzer, FuzzTestFuzzerImpl};
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
     ImplState, OnceAction, OnceActionIgnoreIncomingArguments, OnceActionIgnoreIncomingArgumentsU32, OnceAction_2,
     OnceImpl,
@@ -7428,8 +7426,8 @@ pub unsafe fn __allocate_at_least(
     __alloc: *mut StrongRootAllocator<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>,
     __n: usize,
 ) -> __allocation_result<*mut StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped> {
-    __allocation_result::<*mut StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>::new(
-        allocator::<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>::allocate(
+    __allocation_result::new(
+        allocator::allocate(
             __alloc as *mut allocator<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>,
             __n,
         ),
@@ -7441,10 +7439,7 @@ impl AllocationGuardUsizeListNode {
     #[inline]
     pub unsafe fn construct_usize(this: *mut Self, __alloc: StrongRootAllocator<__list_node<usize>>, __n: usize) {
         (*this).__n = __n;
-        (*this).__ptr = allocator_traits::<StrongRootAllocator<__list_node<usize>>>::allocate_strong_root_allocator(
-            &raw mut (*this).__alloc,
-            (*this).__n,
-        );
+        (*this).__ptr = allocator_traits::allocate_strong_root_allocator(&raw mut (*this).__alloc, (*this).__n);
     }
 
     #[inline]
@@ -7453,11 +7448,7 @@ impl AllocationGuardUsizeListNode {
     #[inline]
     pub unsafe fn __destroy_usize(this: *mut Self) {
         if !(*this).__ptr.is_null() {
-            allocator_traits::<StrongRootAllocator<__list_node<usize>>>::deallocate_strong_root_allocator(
-                &raw mut (*this).__alloc,
-                (*this).__ptr,
-                (*this).__n,
-            );
+            allocator_traits::deallocate_strong_root_allocator(&raw mut (*this).__alloc, (*this).__ptr, (*this).__n);
         }
     }
 }
@@ -7513,7 +7504,7 @@ impl rt::Destroy for __allocation_guard<allocator<ListNodeElementOfImplCorpusTyp
     unsafe fn destroy(
         this: *mut __allocation_guard<allocator<ListNodeElementOfImplCorpusType>, ListNodeElementOfImplCorpusType>,
     ) {
-        __allocation_guard::<allocator<ListNodeElementOfImplCorpusType>, ListNodeElementOfImplCorpusType>::destroy(this)
+        __allocation_guard::destroy(this)
     }
 }
 
@@ -7731,7 +7722,7 @@ impl rt::Destroy for AllocationGuardU32Maybe {
 impl rt::Destroy for __allocation_guard<allocator<SharedPtrEmplaceFn>, SharedPtrEmplaceFn> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __allocation_guard<allocator<SharedPtrEmplaceFn>, SharedPtrEmplaceFn>) {
-        __allocation_guard::<allocator<SharedPtrEmplaceFn>, SharedPtrEmplaceFn>::destroy(this)
+        __allocation_guard::destroy(this)
     }
 }
 
@@ -7879,17 +7870,6 @@ impl allocator_traits<allocator<TestPlatform>> {
     }
 }
 
-impl allocator_traits<AllocatorU8DictionaryEntry> {
-    #[inline]
-    pub unsafe fn construct_u8_vector(
-        p1: AllocatorU8DictionaryEntry,
-        __p: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
-        __args: *const DictionaryEntry<vector<u8, allocator<u8>>>,
-    ) {
-        __construct_at_u8_vector(__p, __args);
-    }
-}
-
 impl allocator_traits<allocator<HashNodeBoolString>> {
     #[inline]
     pub unsafe fn construct_string_hash_value_type(
@@ -7908,7 +7888,7 @@ impl allocator_traits<allocator<TreeNodeCapturedOperation>> {
         __p: *mut pair<string, CapturedOperation>,
         __args: *mut pair<string, CapturedOperation>,
     ) {
-        __construct_at_string_move(__p, __args);
+        __construct_at_string_pair_move(__p, __args);
     }
 }
 
@@ -8071,6 +8051,17 @@ impl allocator_traits<allocator<VectorBool>> {
     }
 }
 
+impl AllocatorTraitsStringVector {
+    #[inline]
+    pub unsafe fn construct_string_basic_string(
+        p1: allocator<vector<string, allocator<string>>>,
+        __p: *mut vector<string, allocator<string>>,
+        __args: *const vector<string, allocator<string>>,
+    ) {
+        __construct_at_string_vector(__p, __args);
+    }
+}
+
 impl allocator_traits<allocator<PersistentMapI32<i32>>> {
     #[inline]
     pub unsafe fn construct_i32_2(
@@ -8204,10 +8195,7 @@ pub unsafe fn construct_at_delegating_tracing_controller(
 ) -> *mut TestPlatform {
     TestPlatform::construct(
         __location,
-        unique_ptr::<TracingController, default_delete<TracingController>>::from_unique_ptr::<
-            unique_ptr<DelegatingTracingController, default_delete<DelegatingTracingController>>,
-            DelegatingTracingController,
-        >(__args),
+        unique_ptr::<TracingController, default_delete<TracingController>>::from_unique_ptr(__args),
     );
     __location
 }
@@ -8222,7 +8210,7 @@ pub unsafe fn construct_at_fuzz_test(
     rt::temp!(t_2, AnyInvocable<Impl_3>);
     *t.p() = BasicTestInfo::new_move(__args);
     FuzzTest::construct(__location, t.live(), {
-        AnyInvocable::<Impl_3>::construct_move(t_2.p(), __args_2);
+        AnyInvocable::construct_move(t_2.p(), __args_2);
         t_2.live()
     });
     __location
@@ -8357,7 +8345,7 @@ pub unsafe fn construct_at_ptr_string_pair_pair(
 
 #[inline]
 pub unsafe fn construct_at_string(__location: *mut string_view, __args: *const string) -> *mut string_view {
-    rt::new_at(__location, string::to_string_view(__args))
+    rt::new_at(__location, string::to_basic_string_view(__args))
 }
 
 #[inline]
@@ -8387,7 +8375,7 @@ pub unsafe fn construct_at_ptr_object(
     isolate: *mut Isolate,
     that: Local<Object>,
 ) -> *mut TracedReference<Object> {
-    TracedReference::<Object>::construct_with_isolate(__location, isolate, that);
+    TracedReference::construct_with_isolate(__location, isolate, that);
     __location
 }
 
@@ -8413,13 +8401,7 @@ pub unsafe fn construct_at_debug_side_table_entry(
     __args: i32,
     __args_2: *mut vector<EntryValue, allocator<EntryValue>>,
 ) -> *mut DebugSideTableEntry {
-    rt::new_at(
-        __location,
-        DebugSideTableEntry::new(
-            __args,
-            &mut rt::scoped(vector::<EntryValue, allocator<EntryValue>>::new_move(__args_2)).0,
-        ),
-    )
+    rt::new_at(__location, DebugSideTableEntry::new(__args, &mut rt::scoped(vector::new_move(__args_2)).0))
 }
 
 #[inline]
@@ -8458,9 +8440,7 @@ pub unsafe fn __construct_at_value(__location: *mut Value, __args: *const Value)
 }
 
 #[inline]
-pub unsafe fn __construct_at_u8(__location: *mut i8, __args: u8) -> *mut i8 {
-    construct_at::<i8>(__location, __args as i8)
-}
+pub unsafe fn __construct_at_u8(__location: *mut i8, __args: u8) -> *mut i8 { construct_at(__location, __args as i8) }
 
 #[inline]
 pub unsafe fn __construct_at_delegating_tracing_controller(
@@ -8471,19 +8451,8 @@ pub unsafe fn __construct_at_delegating_tracing_controller(
 }
 
 #[inline]
-pub unsafe fn __construct_at_u8_vector(
-    __location: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
-    __args: *const DictionaryEntry<vector<u8, allocator<u8>>>,
-) -> *mut DictionaryEntry<vector<u8, allocator<u8>>> {
-    construct_at::<DictionaryEntry<vector<u8, allocator<u8>>>>(
-        __location,
-        DictionaryEntry::<vector<u8, allocator<u8>>>::new_copy_u8(__args),
-    )
-}
-
-#[inline]
 pub unsafe fn __construct_at_usize_i32(__location: *mut i32, __args: usize) -> *mut i32 {
-    construct_at::<i32>(__location, __args as i32)
+    construct_at(__location, __args as i32)
 }
 
 #[inline]
@@ -8507,7 +8476,7 @@ pub unsafe fn __construct_at_i32_hash_value_type_usize(
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_hash_node_i32_i8(
+pub unsafe fn __construct_at_string_hash_value_type_i32_i8(
     __location: *mut HashNodeBoolString,
     __args: i32,
     __args_2: allocator<HashNodeBoolString>,
@@ -8517,7 +8486,7 @@ pub unsafe fn __construct_at_string_hash_node_i32_i8(
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_hash_node_i32_string(
+pub unsafe fn __construct_at_string_hash_value_type_i32_string(
     __location: *mut HashNodeI32String,
     __args: i32,
     __args_2: allocator<HashNodeI32String>,
@@ -8527,7 +8496,7 @@ pub unsafe fn __construct_at_string_hash_node_i32_string(
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_hash_node_usize(
+pub unsafe fn __construct_at_string_hash_value_type_usize(
     __location: *mut HashNodeI32String,
     __args: usize,
     __args_2: allocator<HashNodeI32String>,
@@ -8542,7 +8511,7 @@ pub unsafe fn __construct_at_i32_list_node(
     __args: *mut __list_node_base<i32>,
     __args_2: *mut __list_node_base<i32>,
 ) -> *mut __list_node<i32> {
-    construct_at::<__list_node<i32>>(__location, __list_node::<i32>::new_i32(__args, __args_2))
+    construct_at(__location, __list_node::<i32>::new_i32(__args, __args_2))
 }
 
 #[inline]
@@ -8555,7 +8524,7 @@ pub unsafe fn __construct_at_i32_value_type(
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_tree_node(
+pub unsafe fn __construct_at_string_value_type(
     __location: *mut TreeNodeI32String,
     __args: allocator<TreeNodeI32String>,
     __args_2: *mut pair<string, i32>,
@@ -8575,7 +8544,7 @@ pub unsafe fn __construct_at_tuple_string(
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_tree_node_2(
+pub unsafe fn __construct_at_string_value_type_2(
     __location: *mut TreeNodeCapturedOperation,
     __args: allocator<TreeNodeCapturedOperation>,
     __args_2: *mut pair<string, CapturedOperation>,
@@ -8611,7 +8580,7 @@ pub unsafe fn __construct_at_union_regexp_dfa_edge(
     __args: in_place_index_t<1>,
     __args_2: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
 ) -> *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate> {
-    construct_at::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>(
+    construct_at(
         __location,
         UnionAvailable::<UnionRegexpDFAEdge, 0, monostate>::new_in_place_index_t_regexp_dfa_edge(__args, __args_2),
     )
@@ -8623,7 +8592,7 @@ pub unsafe fn __construct_at_union_regexp_dfa_edge_ref(
     __args: in_place_index_t<1>,
     __args_2: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
 ) -> *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate> {
-    construct_at::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>(
+    construct_at(
         __location,
         UnionAvailable::<UnionRegexpDFAEdge, 0, monostate>::new_in_place_index_t_regexp_dfa_edge_ref(__args, __args_2),
     )
@@ -8635,9 +8604,9 @@ pub unsafe fn __construct_at_union_ast_node(
     __args: in_place_index_t<2>,
     __args_2: *const vector<ASTNode, allocator<ASTNode>>,
 ) -> *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate> {
-    construct_at::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>(
+    construct_at(
         __location,
-        UnionAvailable::<UnionRegexpDFAEdge, 0, monostate>::new_in_place_index_t_vector(__args, __args_2),
+        UnionAvailable::<UnionRegexpDFAEdge, 0, monostate>::new_in_place_index_t_vector_2(__args, __args_2),
     )
 }
 
@@ -8647,10 +8616,7 @@ pub unsafe fn __construct_at_union_element_of_impl_corpus_type(
     __args: in_place_index_t<0>,
     __args_2: *mut TupleElementOfImplCorpusTypeVariant,
 ) -> *mut UnionElementOfImplCorpusTypeVariant {
-    construct_at::<UnionElementOfImplCorpusTypeVariant>(
-        __location,
-        UnionElementOfImplCorpusTypeVariant::new_2(__args, __args_2),
-    )
+    construct_at(__location, UnionElementOfImplCorpusTypeVariant::new_2(__args, __args_2))
 }
 
 #[inline]
@@ -8663,7 +8629,7 @@ pub unsafe fn __construct_at_i32_map(
 
 #[inline]
 pub unsafe fn __construct_at(__location: *mut optional<i32>) -> *mut optional<i32> {
-    construct_at::<optional<i32>>(__location, optional::<i32>::new_2())
+    construct_at(__location, optional::<i32>::new_2())
 }
 
 #[inline]
@@ -8671,23 +8637,20 @@ pub unsafe fn __construct_at_i8(
     __location: *mut pair<string, bool>,
     __args: *mut pair<*mut i8, bool>,
 ) -> *mut pair<string, bool> {
-    construct_at::<pair<string, bool>>(__location, pair::<string, bool>::from_pair_bool(__args))
+    construct_at(__location, pair::<string, bool>::from_pair_bool(__args))
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_ptr_str(
+pub unsafe fn __construct_at_string_pair_ptr_str(
     __location: *mut PairStringBasicStringCrashKeyStoreEntry,
     __args: *const i8,
     __args_2: *mut *mut rt::c_void,
 ) -> *mut PairStringBasicStringCrashKeyStoreEntry {
-    construct_at::<PairStringBasicStringCrashKeyStoreEntry>(
-        __location,
-        PairStringBasicStringCrashKeyStoreEntry::with_u1_str_ref(__args, __args_2),
-    )
+    construct_at(__location, PairStringBasicStringCrashKeyStoreEntry::with_u1_str_ref(__args, __args_2))
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_ptr_string(
+pub unsafe fn __construct_at_string_pair_ptr_string(
     __location: *mut pair<string, Global<Module>>,
     __args: *mut string,
     __args_2: *mut Global<Module>,
@@ -8696,7 +8659,7 @@ pub unsafe fn __construct_at_string_ptr_string(
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_move(
+pub unsafe fn __construct_at_string_pair_move(
     __location: *mut pair<string, CapturedOperation>,
     __args: *mut pair<string, CapturedOperation>,
 ) -> *mut pair<string, CapturedOperation> {
@@ -8708,7 +8671,7 @@ pub unsafe fn __construct_at_i32_vector(
     __location: *mut PairI32Vector,
     __args: *const PairI32Vector,
 ) -> *mut PairI32Vector {
-    construct_at::<PairI32Vector>(__location, PairI32Vector::new_copy(__args))
+    construct_at(__location, PairI32Vector::new_copy(__args))
 }
 
 #[inline]
@@ -8717,7 +8680,7 @@ pub unsafe fn __construct_at_u32(
     __args: u32,
     __args_2: *mut string,
 ) -> *mut pair<u32, string> {
-    construct_at::<pair<u32, string>>(__location, pair::<u32, string>::with_u1_ref_ref_2(__args, __args_2))
+    construct_at(__location, pair::with_u1_ref_ref_2(__args, __args_2))
 }
 
 #[inline]
@@ -8735,7 +8698,7 @@ pub unsafe fn __construct_at_element_of_impl_corpus_type(
     __location: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
     __args: *const tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
 ) -> *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny> {
-    construct_at::<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>(
+    construct_at(
         __location,
         tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::new_copy_element_of_impl_corpus_type(__args),
     )
@@ -8746,7 +8709,7 @@ pub unsafe fn __construct_at_i32_tuple(
     __location: *mut TupleI32I32U8,
     __args: *const TupleI32I32U8,
 ) -> *mut TupleI32I32U8 {
-    construct_at::<TupleI32I32U8>(__location, TupleI32I32U8::new_copy_i32(__args))
+    construct_at(__location, TupleI32I32U8::new_copy_i32(__args))
 }
 
 #[inline]
@@ -8754,7 +8717,7 @@ pub unsafe fn __construct_at_compactable_custom_space(
     __location: *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>,
     __args: *mut unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(
+    construct_at(
         __location,
         unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_compactable_custom_space_3(
             __args,
@@ -8770,7 +8733,7 @@ pub unsafe fn __construct_at_compactable_custom_space_2(
         default_delete<compactor_unittest::CompactableCustomSpace>,
     >,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(
+    construct_at(
         __location,
         unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_compactable_custom_space_2(
             __args,
@@ -8786,7 +8749,7 @@ pub unsafe fn __construct_at_compactable_custom_space_3(
         default_delete<custom_spaces_unittest::CompactableCustomSpace>,
     >,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(
+    construct_at(
         __location,
         unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_compactable_custom_space(
             __args,
@@ -8799,7 +8762,7 @@ pub unsafe fn __construct_at_compactable_custom_space_for_sampler(
     __location: *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>,
     __args: *mut unique_ptr<CompactableCustomSpaceForSampler, default_delete<CompactableCustomSpaceForSampler>>,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(__location, unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_compactable_custom_space_for_sampler(__args))
+    construct_at(__location, unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_compactable_custom_space_for_sampler(__args))
 }
 
 #[inline]
@@ -8807,7 +8770,7 @@ pub unsafe fn __construct_at_custom_space1(
     __location: *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>,
     __args: *mut unique_ptr<CustomSpace1, default_delete<CustomSpace1>>,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(
+    construct_at(
         __location,
         unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_custom_space1(__args),
     )
@@ -8818,7 +8781,7 @@ pub unsafe fn __construct_at_custom_space2(
     __location: *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>,
     __args: *mut unique_ptr<CustomSpace2, default_delete<CustomSpace2>>,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(
+    construct_at(
         __location,
         unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_custom_space2(__args),
     )
@@ -8829,7 +8792,7 @@ pub unsafe fn __construct_at_custom_space_for_test(
     __location: *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>,
     __args: *mut unique_ptr<CustomSpaceForTest, default_delete<CustomSpaceForTest>>,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(
+    construct_at(
         __location,
         unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_custom_space_for_test(__args),
     )
@@ -8840,7 +8803,7 @@ pub unsafe fn __construct_at_default_compactable_custom_space(
     __location: *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>,
     __args: *mut unique_ptr<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(__location, unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_default_compactable_custom_space(__args))
+    construct_at(__location, unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_default_compactable_custom_space(__args))
 }
 
 #[inline]
@@ -8848,7 +8811,7 @@ pub unsafe fn __construct_at_not_compactable_custom_space(
     __location: *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>,
     __args: *mut unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>,
 ) -> *mut unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
-    construct_at::<unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>>>(
+    construct_at(
         __location,
         unique_ptr::<CustomSpaceBase, default_delete<CustomSpaceBase>>::from_unique_ptr_not_compactable_custom_space(
             __args,
@@ -8862,7 +8825,7 @@ pub unsafe fn __construct_at_copyable_any(
     __args: in_place_index_t<0>,
     __args_2: *mut CopyableAny,
 ) -> *mut variant<TraitsString, CopyConstructorStringTuple> {
-    construct_at::<variant<TraitsString, CopyConstructorStringTuple>>(
+    construct_at(
         __location,
         variant::<TraitsString, CopyConstructorStringTuple>::with_in_place_index_t_0(__args, __args_2),
     )
@@ -8871,6 +8834,14 @@ pub unsafe fn __construct_at_copyable_any(
 #[inline]
 pub unsafe fn __construct_at_bool(__location: *mut VectorBool, __args: *const VectorBool) -> *mut VectorBool {
     construct_at_ptr_bool(__location, __args)
+}
+
+#[inline]
+pub unsafe fn __construct_at_string_vector(
+    __location: *mut vector<string, allocator<string>>,
+    __args: *const vector<string, allocator<string>>,
+) -> *mut vector<string, allocator<string>> {
+    construct_at(__location, vector::<string, allocator<string>>::new_copy_string_basic_string(__args))
 }
 
 #[inline]
@@ -8895,7 +8866,7 @@ pub unsafe fn __construct_at_zone(
     __location: *mut PersistentMapI32<i32>,
     __args: *mut Zone,
 ) -> *mut PersistentMapI32<i32> {
-    construct_at::<PersistentMapI32<i32>>(__location, <PersistentMapI32<i32>>::new(__args, 0))
+    construct_at(__location, <PersistentMapI32<i32>>::new(__args, 0))
 }
 
 #[inline]
@@ -8931,7 +8902,7 @@ pub unsafe fn __construct_at_element_type_independent_heap_type(
     __args_5: i32,
     __args_6: i32,
 ) -> *mut WasmElemSegment {
-    construct_at::<WasmElemSegment>(
+    construct_at(
         __location,
         WasmElemSegment::with_status(
             __args,
@@ -8954,7 +8925,7 @@ pub unsafe fn __construct_at_element_type_value_type(
     __args_5: i32,
     __args_6: i32,
 ) -> *mut WasmElemSegment {
-    construct_at::<WasmElemSegment>(
+    construct_at(
         __location,
         WasmElemSegment::with_status(__args, __args_2, __args_3, __args_4, __args_5 as u32, __args_6 as u32),
     )
@@ -8966,7 +8937,7 @@ pub unsafe fn __construct_at_wasm_tag(
     __args: *mut FunctionSig,
     __args_2: ModuleTypeIndex,
 ) -> *mut WasmTag {
-    construct_at::<WasmTag>(__location, WasmTag::new(__args, __args_2))
+    construct_at(__location, WasmTag::new(__args, __args_2))
 }
 
 // destroy_at
@@ -8982,21 +8953,21 @@ pub unsafe fn __destroy_at_string(__loc: *mut MapValueString) { MapValueString::
 
 #[inline]
 pub unsafe fn __destroy_at_copyable_any(__loc: *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>) {
-    tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::destroy(__loc);
+    tuple_4::destroy(__loc);
 }
 
 #[inline]
 pub unsafe fn __destroy_at_element_of_impl_corpus_type(
     __loc: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
 ) {
-    tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::destroy_3(__loc);
+    tuple::destroy_3(__loc);
 }
 
 #[inline]
 pub unsafe fn __destroy_at_element_of_impl_corpus_type_2(
     __loc: *mut tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
 ) {
-    tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::destroy_2(__loc);
+    tuple_4::destroy_2(__loc);
 }
 
 #[inline]
@@ -9047,13 +9018,11 @@ pub unsafe fn __destroy_at_value_vector(__loc: *mut vector<Value, allocator<Valu
 }
 
 #[inline]
-pub unsafe fn destroy_at_i32(__loc: *mut unique_ptr<i32, default_delete<i32>>) {
-    __destroy_at_unique_ptr::<i32>(__loc);
-}
+pub unsafe fn destroy_at_i32(__loc: *mut unique_ptr<i32, default_delete<i32>>) { __destroy_at_unique_ptr(__loc); }
 
 #[inline]
 pub unsafe fn destroy_at_element_of_impl_corpus_type(__loc: *mut VariantElementOfImplCorpusType) {
-    __destroy_at::<VariantElementOfImplCorpusType, (), (), 0>(__loc);
+    __destroy_at::<_, (), (), 0>(__loc);
 }
 
 #[inline]
@@ -9062,7 +9031,7 @@ pub unsafe fn __destroy(
     __last: *mut unique_ptr<i32, default_delete<i32>>,
 ) -> *mut unique_ptr<i32, default_delete<i32>> {
     while __first != __last {
-        __destroy_at_unique_ptr::<i32>(__first);
+        __destroy_at_unique_ptr(__first);
         __first = __first.add(1);
     }
     __first
@@ -9174,7 +9143,7 @@ pub unsafe fn __allocator_destroy_variant_list(
     __last: *mut TupleElementOfImplCorpusTypeVariantList,
 ) {
     while __first != __last {
-        allocator_traits::<allocator<TupleElementOfImplCorpusTypeVariantList>>::destroy_variant(*__alloc, __first);
+        allocator_traits::destroy_variant(*__alloc, __first);
         __first = __first.add(1);
     }
 }
@@ -9200,7 +9169,7 @@ impl SharedPtrPointerString {
         __d: default_delete<FlatHashMapMoveOnlyAny>,
         __a: allocator<FlatHashMapMoveOnlyAny>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_STRING_VTABLE);
         this
     }
@@ -9213,14 +9182,14 @@ impl SharedPtrPointerRE {
         __d: shared_ptr_shared_ptr_default_delete<RE, RE>,
         __a: allocator<RE>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_RE_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn __on_zero_shared(this: *mut Self) {
-        default_delete::<RE> { _empty: 0, _of: std::marker::PhantomData }.call_ptr_6((*this).__ptr);
+    pub unsafe fn __on_zero_shared_re(this: *mut Self) {
+        default_delete::<RE> { _empty: 0, _of: PhantomData }.call_ptr_6((*this).__ptr);
     }
 }
 
@@ -9231,7 +9200,7 @@ impl SharedPtrPointerMockTaskRunnerTaskRunner {
         __d: shared_ptr_shared_ptr_default_delete<TaskRunner, MockTaskRunner>,
         __a: allocator<MockTaskRunner>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MOCK_TASK_RUNNER_VTABLE);
         this
     }
@@ -9244,7 +9213,7 @@ impl SharedPtrPointerI32Ptr {
         __d: shared_ptr_shared_ptr_default_delete<i32, i32>,
         __a: allocator<i32>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_I32_PTR_VTABLE);
         this
     }
@@ -9257,7 +9226,7 @@ impl SharedPtrPointerBoolParamGeneratorInterface {
         __d: shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<bool>, ParamGeneratorInterface<bool>>,
         __a: allocator<ParamGeneratorInterface<bool>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_BOOL_PARAM_GENERATOR_INTERFACE_VTABLE);
         this
     }
@@ -9270,7 +9239,7 @@ impl SharedPtrPointerI32ParamGeneratorInterface {
         __d: shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<i32>, ParamGeneratorInterface<i32>>,
         __a: allocator<ParamGeneratorInterface<i32>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_I32_PARAM_GENERATOR_INTERFACE_VTABLE);
         this
     }
@@ -9283,7 +9252,7 @@ impl SharedPtrPointerPath {
         __d: shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<path>, ParamGeneratorInterface<path>>,
         __a: allocator<ParamGeneratorInterface<path>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_PATH_VTABLE);
         this
     }
@@ -9299,7 +9268,7 @@ impl SharedPtrPointerBoolTuple {
         >,
         __a: allocator<ParamGeneratorInterface<TupleBoolBool>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_BOOL_TUPLE_VTABLE);
         this
     }
@@ -9315,7 +9284,7 @@ impl SharedPtrPointerI32Tuple {
         >,
         __a: allocator<ParamGeneratorInterface<TupleI32TestCaseData>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_I32_TUPLE_VTABLE);
         this
     }
@@ -9331,7 +9300,7 @@ impl SharedPtrPointerMachineRepresentationTupleMachineRepresentation {
         >,
         __a: allocator<ParamGeneratorInterface<TupleMachineRepresentationMachineRepresentation>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_MACHINE_REPRESENTATION_VTABLE);
         this
     }
@@ -9347,7 +9316,7 @@ impl SharedPtrPointerMachineRepresentationTupleMachineType {
         >,
         __a: allocator<ParamGeneratorInterface<TupleMachineRepresentationMachineType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_MACHINE_TYPE_VTABLE);
         this
     }
@@ -9363,7 +9332,7 @@ impl SharedPtrPointerMachineRepresentationTupleWriteBarrierKind {
         >,
         __a: allocator<ParamGeneratorInterface<TupleMachineRepresentationWriteBarrierKind>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_WRITE_BARRIER_KIND_VTABLE);
         this
     }
@@ -9379,7 +9348,7 @@ impl SharedPtrPointerParameterTypeTuple {
         >,
         __a: allocator<ParamGeneratorInterface<TupleParameterType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_PARAMETER_TYPE_TUPLE_VTABLE);
         this
     }
@@ -9392,7 +9361,7 @@ impl SharedPtrPointerValueTypeTupleBool {
         __d: SharedPtrSharedPtrDefaultDeleteValueType,
         __a: AllocatorValueTypeParamGeneratorInterface,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_VALUE_TYPE_TUPLE_BOOL_VTABLE);
         this
     }
@@ -9408,7 +9377,7 @@ impl SharedPtrPointerValueTypeTupleSharedFlag {
         >,
         __a: allocator<ParamGeneratorInterface<TupleValueTypeSharedFlagSharedFlagTag>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_VALUE_TYPE_TUPLE_SHARED_FLAG_VTABLE);
         this
     }
@@ -9424,7 +9393,7 @@ impl SharedPtrPointerSharedFlag {
         >,
         __a: allocator<ParamGeneratorInterface<SharedFlag>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_SHARED_FLAG_VTABLE);
         this
     }
@@ -9440,7 +9409,7 @@ impl SharedPtrPointerFlagAndName {
         >,
         __a: allocator<ParamGeneratorInterface<FlagAndName>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FLAG_AND_NAME_VTABLE);
         this
     }
@@ -9456,7 +9425,7 @@ impl SharedPtrPointerMachineRepresentationParamGeneratorInterface {
         >,
         __a: allocator<ParamGeneratorInterface<MachineRepresentation>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MACHINE_REPRESENTATION_PARAM_GENERATOR_INTERFACE_VTABLE);
         this
     }
@@ -9472,7 +9441,7 @@ impl SharedPtrPointerMachineType {
         >,
         __a: allocator<ParamGeneratorInterface<MachineType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MACHINE_TYPE_VTABLE);
         this
     }
@@ -9488,7 +9457,7 @@ impl SharedPtrPointerMicrotaskQueueTestConfig {
         >,
         __a: allocator<ParamGeneratorInterface<MicrotaskQueueTestConfig>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MICROTASK_QUEUE_TEST_CONFIG_VTABLE);
         this
     }
@@ -9504,7 +9473,7 @@ impl SharedPtrPointerFunctionId {
         >,
         __a: allocator<ParamGeneratorInterface<FunctionId>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FUNCTION_ID_VTABLE);
         this
     }
@@ -9520,7 +9489,7 @@ impl SharedPtrPointerParameterTypeParamGeneratorInterface {
         >,
         __a: allocator<ParamGeneratorInterface<ParameterType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_PARAMETER_TYPE_PARAM_GENERATOR_INTERFACE_VTABLE);
         this
     }
@@ -9536,7 +9505,7 @@ impl SharedPtrPointerElementAccess {
         >,
         __a: allocator<ParamGeneratorInterface<ElementAccess>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_ELEMENT_ACCESS_VTABLE);
         this
     }
@@ -9552,7 +9521,7 @@ impl SharedPtrPointerWriteBarrierKind {
         >,
         __a: allocator<ParamGeneratorInterface<WriteBarrierKind>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_WRITE_BARRIER_KIND_VTABLE);
         this
     }
@@ -9568,7 +9537,7 @@ impl SharedPtrPointerSharedOperator {
         >,
         __a: allocator<ParamGeneratorInterface<SharedOperator>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_SHARED_OPERATOR_VTABLE);
         this
     }
@@ -9584,7 +9553,7 @@ impl SharedPtrPointerSharedOperator_2 {
         >,
         __a: allocator<ParamGeneratorInterface<js_operator_unittest::SharedOperator>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_SHARED_OPERATOR_2_VTABLE);
         this
     }
@@ -9600,7 +9569,7 @@ impl SharedPtrPointerPureOperator {
         >,
         __a: allocator<ParamGeneratorInterface<PureOperator>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_PURE_OPERATOR_VTABLE);
         this
     }
@@ -9616,7 +9585,7 @@ impl SharedPtrPointerBinaryOperation {
         >,
         __a: allocator<ParamGeneratorInterface<BinaryOperation>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_BINARY_OPERATION_VTABLE);
         this
     }
@@ -9632,7 +9601,7 @@ impl SharedPtrPointerLoadWithToInt64Extension {
         >,
         __a: allocator<ParamGeneratorInterface<LoadWithToInt64Extension>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_LOAD_WITH_TO_INT64_EXTENSION_VTABLE);
         this
     }
@@ -9648,7 +9617,7 @@ impl SharedPtrPointerMachInst2 {
         >,
         __a: allocator<ParamGeneratorInterface<MachInst2>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MACH_INST2_VTABLE);
         this
     }
@@ -9664,7 +9633,7 @@ impl SharedPtrPointerMemoryAccess {
         >,
         __a: allocator<ParamGeneratorInterface<MemoryAccess>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MEMORY_ACCESS_VTABLE);
         this
     }
@@ -9680,7 +9649,7 @@ impl SharedPtrPointerAddOrSub128 {
         >,
         __a: allocator<ParamGeneratorInterface<AddOrSub128>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_ADD_OR_SUB128_VTABLE);
         this
     }
@@ -9696,7 +9665,7 @@ impl SharedPtrPointerArchShuffle {
         >,
         __a: allocator<ParamGeneratorInterface<ArchShuffle>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_ARCH_SHUFFLE_VTABLE);
         this
     }
@@ -9712,7 +9681,7 @@ impl SharedPtrPointerBoundedLoop {
         >,
         __a: allocator<ParamGeneratorInterface<BoundedLoop>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_BOUNDED_LOOP_VTABLE);
         this
     }
@@ -9728,7 +9697,7 @@ impl SharedPtrPointerBoundedPartialLoop {
         >,
         __a: allocator<ParamGeneratorInterface<BoundedPartialLoop>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_BOUNDED_PARTIAL_LOOP_VTABLE);
         this
     }
@@ -9744,7 +9713,7 @@ impl SharedPtrPointerOverflowBinopOp {
         >,
         __a: allocator<ParamGeneratorInterface<OverflowBinopOp>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_OVERFLOW_BINOP_OP_VTABLE);
         this
     }
@@ -9760,7 +9729,7 @@ impl SharedPtrPointerShuffleWithZeroInput {
         >,
         __a: allocator<ParamGeneratorInterface<ShuffleWithZeroInput>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_SHUFFLE_WITH_ZERO_INPUT_VTABLE);
         this
     }
@@ -9776,7 +9745,7 @@ impl SharedPtrPointerSwizzleConstants {
         >,
         __a: allocator<ParamGeneratorInterface<SwizzleConstants>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_SWIZZLE_CONSTANTS_VTABLE);
         this
     }
@@ -9792,7 +9761,7 @@ impl SharedPtrPointerTestCaseData {
         >,
         __a: allocator<ParamGeneratorInterface<TestCaseData>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_CASE_DATA_VTABLE);
         this
     }
@@ -9808,7 +9777,7 @@ impl SharedPtrPointerAddressType {
         >,
         __a: allocator<ParamGeneratorInterface<AddressType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_ADDRESS_TYPE_VTABLE);
         this
     }
@@ -9824,7 +9793,7 @@ impl SharedPtrPointerCompileType {
         >,
         __a: allocator<ParamGeneratorInterface<CompileType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_COMPILE_TYPE_VTABLE);
         this
     }
@@ -9840,7 +9809,7 @@ impl SharedPtrPointerTrapHandlerStyle {
         >,
         __a: allocator<ParamGeneratorInterface<TrapHandlerStyle>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TRAP_HANDLER_STYLE_VTABLE);
         this
     }
@@ -9856,7 +9825,7 @@ impl SharedPtrPointerValueTypeParamGeneratorInterface {
         >,
         __a: allocator<ParamGeneratorInterface<ValueType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_VALUE_TYPE_PARAM_GENERATOR_INTERFACE_VTABLE);
         this
     }
@@ -9869,7 +9838,7 @@ impl SharedPtrPointerTestInfo {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<RandomNumberGeneratorTest, i32>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_VTABLE);
         this
     }
@@ -9882,7 +9851,7 @@ impl SharedPtrPointerTestInfo_2 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_2,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, FunctionId>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_2_VTABLE);
         this
     }
@@ -9895,7 +9864,7 @@ impl SharedPtrPointerTestInfo_3 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_3,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<ExperimentalFlagImplicationTest, FlagAndName>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_3_VTABLE);
         this
     }
@@ -9908,7 +9877,7 @@ impl SharedPtrPointerTestInfo_4 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_4,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_4_VTABLE);
         this
     }
@@ -9921,7 +9890,7 @@ impl SharedPtrPointerTestInfo_5 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_5,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<SlotConstraintTest, TupleParameterType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_5_VTABLE);
         this
     }
@@ -9934,7 +9903,7 @@ impl SharedPtrPointerTestInfo_6 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_6,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<CommonSharedOperatorTest, SharedOperator>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_6_VTABLE);
         this
     }
@@ -9947,7 +9916,7 @@ impl SharedPtrPointerTestInfo_7 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_7,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<JSSharedOperatorTest, js_operator_unittest::SharedOperator>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_7_VTABLE);
         this
     }
@@ -9962,7 +9931,7 @@ impl SharedPtrPointerTestInfo_8 {
             ParameterizedTestSuiteInfoTestInfo<MachineLoadOperatorTest, TupleMachineRepresentationMachineType>,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_8_VTABLE);
         this
     }
@@ -9983,7 +9952,7 @@ impl SharedPtrPointerTestInfo_9 {
             >,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_9_VTABLE);
         this
     }
@@ -9996,7 +9965,7 @@ impl SharedPtrPointerTestInfo_10 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_10,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<SimplifiedElementAccessOperatorTest, ElementAccess>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_10_VTABLE);
         this
     }
@@ -10009,7 +9978,7 @@ impl SharedPtrPointerTestInfo_11 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_11,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<SimplifiedPureOperatorTest, PureOperator>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_11_VTABLE);
         this
     }
@@ -10022,7 +9991,7 @@ impl SharedPtrPointerTestInfo_12 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_12,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_12_VTABLE);
         this
     }
@@ -10035,7 +10004,7 @@ impl SharedPtrPointerTestInfo_13 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_13,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_13_VTABLE);
         this
     }
@@ -10053,7 +10022,7 @@ impl SharedPtrPointerTestInfo_14 {
             ParameterizedTestSuiteInfoTestInfo<TurboshaftInstructionSelectorTestWithParam<MachineType>, MachineType>,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_14_VTABLE);
         this
     }
@@ -10071,7 +10040,7 @@ impl SharedPtrPointerTestInfo_15 {
             ParameterizedTestSuiteInfoTestInfo<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_15_VTABLE);
         this
     }
@@ -10092,7 +10061,7 @@ impl SharedPtrPointerTestInfo_16 {
             >,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_16_VTABLE);
         this
     }
@@ -10110,7 +10079,7 @@ impl SharedPtrPointerTestInfo_17 {
             ParameterizedTestSuiteInfoTestInfo<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_17_VTABLE);
         this
     }
@@ -10123,7 +10092,7 @@ impl SharedPtrPointerTestInfo_18 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_18,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_18_VTABLE);
         this
     }
@@ -10136,7 +10105,7 @@ impl SharedPtrPointerTestInfo_19 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_19,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_19_VTABLE);
         this
     }
@@ -10151,7 +10120,7 @@ impl SharedPtrPointerTestInfo_20 {
             ParameterizedTestSuiteInfoTestInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_20_VTABLE);
         this
     }
@@ -10169,7 +10138,7 @@ impl SharedPtrPointerTestInfo_21 {
             ParameterizedTestSuiteInfoTestInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_21_VTABLE);
         this
     }
@@ -10190,7 +10159,7 @@ impl SharedPtrPointerTestInfo_22 {
             >,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_22_VTABLE);
         this
     }
@@ -10208,7 +10177,7 @@ impl SharedPtrPointerTestInfo_23 {
             ParameterizedTestSuiteInfoTestInfo<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_23_VTABLE);
         this
     }
@@ -10221,7 +10190,7 @@ impl SharedPtrPointerTestInfo_24 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_24,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<BytecodeGeneratorTest, path>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_24_VTABLE);
         this
     }
@@ -10234,7 +10203,7 @@ impl SharedPtrPointerTestInfo_25 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_25,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<SourcePositionTest, TupleI32TestCaseData>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_25_VTABLE);
         this
     }
@@ -10250,7 +10219,7 @@ impl SharedPtrPointerTestInfo_26 {
         >,
         __a: allocator<ParameterizedTestSuiteInfoTestInfoFunctionBodyDecoderTestAtomicInvalid>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_26_VTABLE);
         this
     }
@@ -10271,7 +10240,7 @@ impl SharedPtrPointerTestInfo_27 {
             >,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_27_VTABLE);
         this
     }
@@ -10287,7 +10256,7 @@ impl SharedPtrPointerTestInfo_28 {
         >,
         __a: allocator<ParameterizedTestSuiteInfoTestInfoFunctionBodyDecoderTestAtomicRMWInvalid>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_28_VTABLE);
         this
     }
@@ -10300,7 +10269,7 @@ impl SharedPtrPointerTestInfo_29 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_27,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_29_VTABLE);
         this
     }
@@ -10313,7 +10282,7 @@ impl SharedPtrPointerTestInfo_30 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_28,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<FunctionBodyDecoderTestTable64, AddressType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_30_VTABLE);
         this
     }
@@ -10331,7 +10300,7 @@ impl SharedPtrPointerTestInfo_31 {
             ParameterizedTestSuiteInfoTestInfo<ParameterizedMemoryProtectionTestWithSignalHandling, TupleBoolBool>,
         >,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_31_VTABLE);
         this
     }
@@ -10344,7 +10313,7 @@ impl SharedPtrPointerTestInfo_32 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_30,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<TrapHandlerTest, TrapHandlerStyle>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_32_VTABLE);
         this
     }
@@ -10357,7 +10326,7 @@ impl SharedPtrPointerTestInfo_33 {
         __d: SharedPtrSharedPtrDefaultDeleteTestInfo_31,
         __a: allocator<ParameterizedTestSuiteInfoTestInfo<WasmUseCounterTest, CompileType>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_TEST_INFO_33_VTABLE);
         this
     }
@@ -10370,7 +10339,7 @@ impl SharedPtrPointerImplState {
         __d: SharedPtrSharedPtrDefaultDeleteImplState,
         __a: allocator<ImplState<i32, usize>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_IMPL_STATE_VTABLE);
         this
     }
@@ -10383,7 +10352,7 @@ impl SharedPtrPointerImplState_2 {
         __d: SharedPtrSharedPtrDefaultDeleteImplState_2,
         __a: AllocatorImplState,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_IMPL_STATE_2_VTABLE);
         this
     }
@@ -10396,7 +10365,7 @@ impl SharedPtrPointerImplState_3 {
         __d: SharedPtrSharedPtrDefaultDeleteImplState_3,
         __a: AllocatorImplState_2,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_IMPL_STATE_3_VTABLE);
         this
     }
@@ -10409,7 +10378,7 @@ impl SharedPtrPointerFn {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_2>,
         __a: allocator<TypedExpectation_2>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_VTABLE);
         this
     }
@@ -10422,7 +10391,7 @@ impl SharedPtrPointerFn_2 {
         __d: SharedPtrSharedPtrDefaultDeleteExpectationBase,
         __a: AllocatorFnTypedExpectation,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_2_VTABLE);
         this
     }
@@ -10435,7 +10404,7 @@ impl SharedPtrPointerFn_3 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_6>,
         __a: allocator<TypedExpectation_6>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_3_VTABLE);
         this
     }
@@ -10448,7 +10417,7 @@ impl SharedPtrPointerFn_4 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_7>,
         __a: allocator<TypedExpectation_7>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_4_VTABLE);
         this
     }
@@ -10461,7 +10430,7 @@ impl SharedPtrPointerFn_5 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_8>,
         __a: allocator<TypedExpectation_8>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_5_VTABLE);
         this
     }
@@ -10474,7 +10443,7 @@ impl SharedPtrPointerFn_6 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_9>,
         __a: allocator<TypedExpectation_9>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_6_VTABLE);
         this
     }
@@ -10487,7 +10456,7 @@ impl SharedPtrPointerFn_7 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_10>,
         __a: allocator<TypedExpectation_10>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_7_VTABLE);
         this
     }
@@ -10500,7 +10469,7 @@ impl SharedPtrPointerFn_8 {
         __d: SharedPtrSharedPtrDefaultDeleteExpectationBase_2,
         __a: allocator<TypedExpectation<tuple_0, tuple_0, function_6>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_8_VTABLE);
         this
     }
@@ -10513,7 +10482,7 @@ impl SharedPtrPointerFn_9 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_12>,
         __a: allocator<TypedExpectation_12>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_9_VTABLE);
         this
     }
@@ -10526,7 +10495,7 @@ impl SharedPtrPointerFn_10 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_13>,
         __a: allocator<TypedExpectation_13>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_10_VTABLE);
         this
     }
@@ -10539,7 +10508,7 @@ impl SharedPtrPointerFn_11 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_15>,
         __a: allocator<TypedExpectation_15>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_11_VTABLE);
         this
     }
@@ -10552,7 +10521,7 @@ impl SharedPtrPointerFn_12 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_16>,
         __a: allocator<TypedExpectation_16>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_12_VTABLE);
         this
     }
@@ -10565,7 +10534,7 @@ impl SharedPtrPointerFn_13 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_17>,
         __a: allocator<TypedExpectation_17>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_13_VTABLE);
         this
     }
@@ -10578,7 +10547,7 @@ impl SharedPtrPointerFn_14 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_18>,
         __a: allocator<TypedExpectation_18>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_14_VTABLE);
         this
     }
@@ -10591,7 +10560,7 @@ impl SharedPtrPointerFn_15 {
         __d: shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation_20>,
         __a: allocator<TypedExpectation_20>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_FN_15_VTABLE);
         this
     }
@@ -10604,7 +10573,7 @@ impl SharedPtrPointerU32 {
         __d: shared_ptr_shared_ptr_default_delete<Maybe<u32>, Maybe<u32>>,
         __a: allocator<Maybe<u32>>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_U32_VTABLE);
         this
     }
@@ -10617,7 +10586,7 @@ impl SharedPtrPointerReduction {
         __d: shared_ptr_shared_ptr_default_delete<Reduction, Reduction>,
         __a: allocator<Reduction>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_REDUCTION_VTABLE);
         this
     }
@@ -10630,7 +10599,7 @@ impl SharedPtrPointerWasmModule {
         __d: shared_ptr_shared_ptr_default_delete<WasmModule, WasmModule>,
         __a: allocator<WasmModule>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_WASM_MODULE_VTABLE);
         this
     }
@@ -10643,7 +10612,7 @@ impl SharedPtrPointerMockCompilationResolver {
         __d: default_delete<MockCompilationResolver>,
         __a: allocator<MockCompilationResolver>,
     ) -> Self {
-        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
+        let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: PhantomData };
         this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_MOCK_COMPILATION_RESOLVER_VTABLE);
         this
     }
@@ -10671,14 +10640,14 @@ unsafe extern "C" fn shared_ptr_pointer_string_vtable___on_zero_shared_weak(p0: 
 pub static SHARED_PTR_POINTER_STRING_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableString>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableString {
             destroy: shared_ptr_pointer_string_vtable_destroy,
             delete: shared_ptr_pointer_string_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_string_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_string_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_string_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -10690,7 +10659,7 @@ unsafe extern "C" fn shared_ptr_pointer_re_vtable_delete(p0: *mut SharedPtrPoint
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_pointer_re_vtable___on_zero_shared(p0: *mut SharedPtrPointerRE) {
-    SharedPtrPointerRE::__on_zero_shared(p0)
+    SharedPtrPointerRE::__on_zero_shared_re(p0)
 }
 unsafe extern "C" fn shared_ptr_pointer_re_vtable___get_deleter(
     p0: *const SharedPtrPointerRE,
@@ -10704,14 +10673,14 @@ unsafe extern "C" fn shared_ptr_pointer_re_vtable___on_zero_shared_weak(p0: *mut
 pub static SHARED_PTR_POINTER_RE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableRE>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableRE {
             destroy: shared_ptr_pointer_re_vtable_destroy,
             delete: shared_ptr_pointer_re_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_re_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_re_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_re_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -10746,14 +10715,14 @@ pub static SHARED_PTR_POINTER_MOCK_TASK_RUNNER_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableMockTaskRunnerTaskRunner>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableMockTaskRunnerTaskRunner {
         destroy: shared_ptr_pointer_mock_task_runner_vtable_destroy,
         delete: shared_ptr_pointer_mock_task_runner_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_mock_task_runner_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_mock_task_runner_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_mock_task_runner_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -10779,14 +10748,14 @@ unsafe extern "C" fn shared_ptr_pointer_i32_ptr_vtable___on_zero_shared_weak(p0:
 pub static SHARED_PTR_POINTER_I32_PTR_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableI32Ptr>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableI32Ptr {
             destroy: shared_ptr_pointer_i32_ptr_vtable_destroy,
             delete: shared_ptr_pointer_i32_ptr_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_i32_ptr_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_i32_ptr_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_i32_ptr_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -10821,14 +10790,14 @@ pub static SHARED_PTR_POINTER_BOOL_PARAM_GENERATOR_INTERFACE_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableBoolParamGeneratorInterface>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableBoolParamGeneratorInterface {
         destroy: shared_ptr_pointer_bool_param_generator_interface_vtable_destroy,
         delete: shared_ptr_pointer_bool_param_generator_interface_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_bool_param_generator_interface_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_bool_param_generator_interface_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_bool_param_generator_interface_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -10863,14 +10832,14 @@ pub static SHARED_PTR_POINTER_I32_PARAM_GENERATOR_INTERFACE_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableI32ParamGeneratorInterface>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableI32ParamGeneratorInterface {
         destroy: shared_ptr_pointer_i32_param_generator_interface_vtable_destroy,
         delete: shared_ptr_pointer_i32_param_generator_interface_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_i32_param_generator_interface_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_i32_param_generator_interface_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_i32_param_generator_interface_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -10896,14 +10865,14 @@ unsafe extern "C" fn shared_ptr_pointer_path_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_PATH_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtablePath>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtablePath {
             destroy: shared_ptr_pointer_path_vtable_destroy,
             delete: shared_ptr_pointer_path_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_path_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_path_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_path_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -10929,14 +10898,14 @@ unsafe extern "C" fn shared_ptr_pointer_bool_tuple_vtable___on_zero_shared_weak(
 pub static SHARED_PTR_POINTER_BOOL_TUPLE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableBoolTuple>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableBoolTuple {
             destroy: shared_ptr_pointer_bool_tuple_vtable_destroy,
             delete: shared_ptr_pointer_bool_tuple_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_bool_tuple_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_bool_tuple_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_bool_tuple_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -10962,14 +10931,14 @@ unsafe extern "C" fn shared_ptr_pointer_i32_tuple_vtable___on_zero_shared_weak(p
 pub static SHARED_PTR_POINTER_I32_TUPLE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableI32Tuple>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableI32Tuple {
             destroy: shared_ptr_pointer_i32_tuple_vtable_destroy,
             delete: shared_ptr_pointer_i32_tuple_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_i32_tuple_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_i32_tuple_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_i32_tuple_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11004,7 +10973,7 @@ pub static SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_MACHINE_REPRESENTATIO
     rt::VTable<SharedPtrPointerVtableMachineRepresentationTupleMachineRepresentation>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableMachineRepresentationTupleMachineRepresentation {
         destroy: shared_ptr_pointer_machine_representation_tuple_machine_representation_vtable_destroy,
         delete: shared_ptr_pointer_machine_representation_tuple_machine_representation_vtable_delete,
@@ -11013,7 +10982,7 @@ pub static SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_MACHINE_REPRESENTATIO
         __get_deleter: shared_ptr_pointer_machine_representation_tuple_machine_representation_vtable___get_deleter,
         __on_zero_shared_weak:
             shared_ptr_pointer_machine_representation_tuple_machine_representation_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11048,7 +11017,7 @@ pub static SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_MACHINE_TYPE_VTABLE: 
     rt::VTable<SharedPtrPointerVtableMachineRepresentationTupleMachineType>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableMachineRepresentationTupleMachineType {
         destroy: shared_ptr_pointer_machine_representation_tuple_machine_type_vtable_destroy,
         delete: shared_ptr_pointer_machine_representation_tuple_machine_type_vtable_delete,
@@ -11056,7 +11025,7 @@ pub static SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_MACHINE_TYPE_VTABLE: 
         __get_deleter: shared_ptr_pointer_machine_representation_tuple_machine_type_vtable___get_deleter,
         __on_zero_shared_weak:
             shared_ptr_pointer_machine_representation_tuple_machine_type_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11091,7 +11060,7 @@ pub static SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_WRITE_BARRIER_KIND_VT
     rt::VTable<SharedPtrPointerVtableMachineRepresentationTupleWriteBarrierKind>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableMachineRepresentationTupleWriteBarrierKind {
         destroy: shared_ptr_pointer_machine_representation_tuple_write_barrier_kind_vtable_destroy,
         delete: shared_ptr_pointer_machine_representation_tuple_write_barrier_kind_vtable_delete,
@@ -11099,7 +11068,7 @@ pub static SHARED_PTR_POINTER_MACHINE_REPRESENTATION_TUPLE_WRITE_BARRIER_KIND_VT
         __get_deleter: shared_ptr_pointer_machine_representation_tuple_write_barrier_kind_vtable___get_deleter,
         __on_zero_shared_weak:
             shared_ptr_pointer_machine_representation_tuple_write_barrier_kind_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11134,14 +11103,14 @@ pub static SHARED_PTR_POINTER_PARAMETER_TYPE_TUPLE_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableParameterTypeTuple>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableParameterTypeTuple {
         destroy: shared_ptr_pointer_parameter_type_tuple_vtable_destroy,
         delete: shared_ptr_pointer_parameter_type_tuple_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_parameter_type_tuple_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_parameter_type_tuple_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_parameter_type_tuple_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11176,14 +11145,14 @@ pub static SHARED_PTR_POINTER_VALUE_TYPE_TUPLE_BOOL_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableValueTypeTupleBool>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableValueTypeTupleBool {
         destroy: shared_ptr_pointer_value_type_tuple_bool_vtable_destroy,
         delete: shared_ptr_pointer_value_type_tuple_bool_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_value_type_tuple_bool_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_value_type_tuple_bool_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_value_type_tuple_bool_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11218,14 +11187,14 @@ pub static SHARED_PTR_POINTER_VALUE_TYPE_TUPLE_SHARED_FLAG_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableValueTypeTupleSharedFlag>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableValueTypeTupleSharedFlag {
         destroy: shared_ptr_pointer_value_type_tuple_shared_flag_vtable_destroy,
         delete: shared_ptr_pointer_value_type_tuple_shared_flag_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_value_type_tuple_shared_flag_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_value_type_tuple_shared_flag_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_value_type_tuple_shared_flag_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11251,14 +11220,14 @@ unsafe extern "C" fn shared_ptr_pointer_shared_flag_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_SHARED_FLAG_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableSharedFlag>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableSharedFlag {
             destroy: shared_ptr_pointer_shared_flag_vtable_destroy,
             delete: shared_ptr_pointer_shared_flag_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_shared_flag_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_shared_flag_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_shared_flag_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11286,14 +11255,14 @@ unsafe extern "C" fn shared_ptr_pointer_flag_and_name_vtable___on_zero_shared_we
 pub static SHARED_PTR_POINTER_FLAG_AND_NAME_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFlagAndName>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFlagAndName {
             destroy: shared_ptr_pointer_flag_and_name_vtable_destroy,
             delete: shared_ptr_pointer_flag_and_name_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_flag_and_name_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_flag_and_name_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_flag_and_name_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11328,7 +11297,7 @@ pub static SHARED_PTR_POINTER_MACHINE_REPRESENTATION_PARAM_GENERATOR_INTERFACE_V
     rt::VTable<SharedPtrPointerVtableMachineRepresentationParamGeneratorInterface>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableMachineRepresentationParamGeneratorInterface {
         destroy: shared_ptr_pointer_machine_representation_param_generator_interface_vtable_destroy,
         delete: shared_ptr_pointer_machine_representation_param_generator_interface_vtable_delete,
@@ -11336,7 +11305,7 @@ pub static SHARED_PTR_POINTER_MACHINE_REPRESENTATION_PARAM_GENERATOR_INTERFACE_V
         __get_deleter: shared_ptr_pointer_machine_representation_param_generator_interface_vtable___get_deleter,
         __on_zero_shared_weak:
             shared_ptr_pointer_machine_representation_param_generator_interface_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11364,14 +11333,14 @@ unsafe extern "C" fn shared_ptr_pointer_machine_type_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_MACHINE_TYPE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableMachineType>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableMachineType {
             destroy: shared_ptr_pointer_machine_type_vtable_destroy,
             delete: shared_ptr_pointer_machine_type_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_machine_type_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_machine_type_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_machine_type_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11406,14 +11375,14 @@ pub static SHARED_PTR_POINTER_MICROTASK_QUEUE_TEST_CONFIG_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableMicrotaskQueueTestConfig>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableMicrotaskQueueTestConfig {
         destroy: shared_ptr_pointer_microtask_queue_test_config_vtable_destroy,
         delete: shared_ptr_pointer_microtask_queue_test_config_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_microtask_queue_test_config_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_microtask_queue_test_config_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_microtask_queue_test_config_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11439,14 +11408,14 @@ unsafe extern "C" fn shared_ptr_pointer_function_id_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_FUNCTION_ID_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFunctionId>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFunctionId {
             destroy: shared_ptr_pointer_function_id_vtable_destroy,
             delete: shared_ptr_pointer_function_id_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_function_id_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_function_id_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_function_id_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11481,14 +11450,14 @@ pub static SHARED_PTR_POINTER_PARAMETER_TYPE_PARAM_GENERATOR_INTERFACE_VTABLE: r
     rt::VTable<SharedPtrPointerVtableParameterTypeParamGeneratorInterface>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableParameterTypeParamGeneratorInterface {
         destroy: shared_ptr_pointer_parameter_type_param_generator_interface_vtable_destroy,
         delete: shared_ptr_pointer_parameter_type_param_generator_interface_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_parameter_type_param_generator_interface_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_parameter_type_param_generator_interface_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_parameter_type_param_generator_interface_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11516,14 +11485,14 @@ unsafe extern "C" fn shared_ptr_pointer_element_access_vtable___on_zero_shared_w
 pub static SHARED_PTR_POINTER_ELEMENT_ACCESS_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableElementAccess>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableElementAccess {
             destroy: shared_ptr_pointer_element_access_vtable_destroy,
             delete: shared_ptr_pointer_element_access_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_element_access_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_element_access_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_element_access_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11554,14 +11523,14 @@ pub static SHARED_PTR_POINTER_WRITE_BARRIER_KIND_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableWriteBarrierKind>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableWriteBarrierKind {
         destroy: shared_ptr_pointer_write_barrier_kind_vtable_destroy,
         delete: shared_ptr_pointer_write_barrier_kind_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_write_barrier_kind_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_write_barrier_kind_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_write_barrier_kind_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11591,14 +11560,14 @@ unsafe extern "C" fn shared_ptr_pointer_shared_operator_vtable___on_zero_shared_
 pub static SHARED_PTR_POINTER_SHARED_OPERATOR_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableSharedOperator>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableSharedOperator {
             destroy: shared_ptr_pointer_shared_operator_vtable_destroy,
             delete: shared_ptr_pointer_shared_operator_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_shared_operator_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_shared_operator_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_shared_operator_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11629,14 +11598,14 @@ pub static SHARED_PTR_POINTER_SHARED_OPERATOR_2_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableSharedOperator_2>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableSharedOperator_2 {
         destroy: shared_ptr_pointer_shared_operator_2_vtable_destroy,
         delete: shared_ptr_pointer_shared_operator_2_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_shared_operator_2_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_shared_operator_2_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_shared_operator_2_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11664,14 +11633,14 @@ unsafe extern "C" fn shared_ptr_pointer_pure_operator_vtable___on_zero_shared_we
 pub static SHARED_PTR_POINTER_PURE_OPERATOR_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtablePureOperator>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtablePureOperator {
             destroy: shared_ptr_pointer_pure_operator_vtable_destroy,
             delete: shared_ptr_pointer_pure_operator_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_pure_operator_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_pure_operator_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_pure_operator_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11701,14 +11670,14 @@ unsafe extern "C" fn shared_ptr_pointer_binary_operation_vtable___on_zero_shared
 pub static SHARED_PTR_POINTER_BINARY_OPERATION_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableBinaryOperation>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableBinaryOperation {
             destroy: shared_ptr_pointer_binary_operation_vtable_destroy,
             delete: shared_ptr_pointer_binary_operation_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_binary_operation_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_binary_operation_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_binary_operation_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11743,14 +11712,14 @@ pub static SHARED_PTR_POINTER_LOAD_WITH_TO_INT64_EXTENSION_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableLoadWithToInt64Extension>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableLoadWithToInt64Extension {
         destroy: shared_ptr_pointer_load_with_to_int64_extension_vtable_destroy,
         delete: shared_ptr_pointer_load_with_to_int64_extension_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_load_with_to_int64_extension_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_load_with_to_int64_extension_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_load_with_to_int64_extension_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11776,14 +11745,14 @@ unsafe extern "C" fn shared_ptr_pointer_mach_inst2_vtable___on_zero_shared_weak(
 pub static SHARED_PTR_POINTER_MACH_INST2_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableMachInst2>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableMachInst2 {
             destroy: shared_ptr_pointer_mach_inst2_vtable_destroy,
             delete: shared_ptr_pointer_mach_inst2_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_mach_inst2_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_mach_inst2_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_mach_inst2_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11811,14 +11780,14 @@ unsafe extern "C" fn shared_ptr_pointer_memory_access_vtable___on_zero_shared_we
 pub static SHARED_PTR_POINTER_MEMORY_ACCESS_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableMemoryAccess>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableMemoryAccess {
             destroy: shared_ptr_pointer_memory_access_vtable_destroy,
             delete: shared_ptr_pointer_memory_access_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_memory_access_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_memory_access_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_memory_access_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11846,14 +11815,14 @@ unsafe extern "C" fn shared_ptr_pointer_add_or_sub128_vtable___on_zero_shared_we
 pub static SHARED_PTR_POINTER_ADD_OR_SUB128_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableAddOrSub128>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableAddOrSub128 {
             destroy: shared_ptr_pointer_add_or_sub128_vtable_destroy,
             delete: shared_ptr_pointer_add_or_sub128_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_add_or_sub128_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_add_or_sub128_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_add_or_sub128_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11881,14 +11850,14 @@ unsafe extern "C" fn shared_ptr_pointer_arch_shuffle_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_ARCH_SHUFFLE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableArchShuffle>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableArchShuffle {
             destroy: shared_ptr_pointer_arch_shuffle_vtable_destroy,
             delete: shared_ptr_pointer_arch_shuffle_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_arch_shuffle_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_arch_shuffle_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_arch_shuffle_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11916,14 +11885,14 @@ unsafe extern "C" fn shared_ptr_pointer_bounded_loop_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_BOUNDED_LOOP_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableBoundedLoop>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableBoundedLoop {
             destroy: shared_ptr_pointer_bounded_loop_vtable_destroy,
             delete: shared_ptr_pointer_bounded_loop_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_bounded_loop_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_bounded_loop_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_bounded_loop_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -11958,14 +11927,14 @@ pub static SHARED_PTR_POINTER_BOUNDED_PARTIAL_LOOP_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableBoundedPartialLoop>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableBoundedPartialLoop {
         destroy: shared_ptr_pointer_bounded_partial_loop_vtable_destroy,
         delete: shared_ptr_pointer_bounded_partial_loop_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_bounded_partial_loop_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_bounded_partial_loop_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_bounded_partial_loop_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -11996,14 +11965,14 @@ pub static SHARED_PTR_POINTER_OVERFLOW_BINOP_OP_VTABLE: rt::Const<
     (rt::VTable<SharedPtrPointerVtableOverflowBinopOp>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableOverflowBinopOp {
         destroy: shared_ptr_pointer_overflow_binop_op_vtable_destroy,
         delete: shared_ptr_pointer_overflow_binop_op_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_overflow_binop_op_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_overflow_binop_op_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_overflow_binop_op_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -12038,14 +12007,14 @@ pub static SHARED_PTR_POINTER_SHUFFLE_WITH_ZERO_INPUT_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableShuffleWithZeroInput>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableShuffleWithZeroInput {
         destroy: shared_ptr_pointer_shuffle_with_zero_input_vtable_destroy,
         delete: shared_ptr_pointer_shuffle_with_zero_input_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_shuffle_with_zero_input_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_shuffle_with_zero_input_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_shuffle_with_zero_input_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -12076,14 +12045,14 @@ pub static SHARED_PTR_POINTER_SWIZZLE_CONSTANTS_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableSwizzleConstants>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableSwizzleConstants {
         destroy: shared_ptr_pointer_swizzle_constants_vtable_destroy,
         delete: shared_ptr_pointer_swizzle_constants_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_swizzle_constants_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_swizzle_constants_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_swizzle_constants_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -12111,14 +12080,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_case_data_vtable___on_zero_shared_w
 pub static SHARED_PTR_POINTER_TEST_CASE_DATA_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestCaseData>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestCaseData {
             destroy: shared_ptr_pointer_test_case_data_vtable_destroy,
             delete: shared_ptr_pointer_test_case_data_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_case_data_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_case_data_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_case_data_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12146,14 +12115,14 @@ unsafe extern "C" fn shared_ptr_pointer_address_type_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_ADDRESS_TYPE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableAddressType>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableAddressType {
             destroy: shared_ptr_pointer_address_type_vtable_destroy,
             delete: shared_ptr_pointer_address_type_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_address_type_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_address_type_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_address_type_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12181,14 +12150,14 @@ unsafe extern "C" fn shared_ptr_pointer_compile_type_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_COMPILE_TYPE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableCompileType>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableCompileType {
             destroy: shared_ptr_pointer_compile_type_vtable_destroy,
             delete: shared_ptr_pointer_compile_type_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_compile_type_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_compile_type_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_compile_type_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12219,14 +12188,14 @@ pub static SHARED_PTR_POINTER_TRAP_HANDLER_STYLE_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableTrapHandlerStyle>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableTrapHandlerStyle {
         destroy: shared_ptr_pointer_trap_handler_style_vtable_destroy,
         delete: shared_ptr_pointer_trap_handler_style_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_trap_handler_style_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_trap_handler_style_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_trap_handler_style_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -12261,14 +12230,14 @@ pub static SHARED_PTR_POINTER_VALUE_TYPE_PARAM_GENERATOR_INTERFACE_VTABLE: rt::C
     rt::VTable<SharedPtrPointerVtableValueTypeParamGeneratorInterface>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableValueTypeParamGeneratorInterface {
         destroy: shared_ptr_pointer_value_type_param_generator_interface_vtable_destroy,
         delete: shared_ptr_pointer_value_type_param_generator_interface_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_value_type_param_generator_interface_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_value_type_param_generator_interface_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_value_type_param_generator_interface_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -12294,14 +12263,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_vtable___on_zero_shared_weak(p
 pub static SHARED_PTR_POINTER_TEST_INFO_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo {
             destroy: shared_ptr_pointer_test_info_vtable_destroy,
             delete: shared_ptr_pointer_test_info_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12327,14 +12296,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_2_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_TEST_INFO_2_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_2>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_2 {
             destroy: shared_ptr_pointer_test_info_2_vtable_destroy,
             delete: shared_ptr_pointer_test_info_2_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_2_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_2_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_2_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12360,14 +12329,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_3_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_TEST_INFO_3_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_3>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_3 {
             destroy: shared_ptr_pointer_test_info_3_vtable_destroy,
             delete: shared_ptr_pointer_test_info_3_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_3_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_3_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_3_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12393,14 +12362,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_4_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_TEST_INFO_4_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_4>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_4 {
             destroy: shared_ptr_pointer_test_info_4_vtable_destroy,
             delete: shared_ptr_pointer_test_info_4_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_4_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_4_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_4_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12426,14 +12395,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_5_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_TEST_INFO_5_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_5>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_5 {
             destroy: shared_ptr_pointer_test_info_5_vtable_destroy,
             delete: shared_ptr_pointer_test_info_5_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_5_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_5_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_5_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12459,14 +12428,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_6_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_TEST_INFO_6_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_6>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_6 {
             destroy: shared_ptr_pointer_test_info_6_vtable_destroy,
             delete: shared_ptr_pointer_test_info_6_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_6_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_6_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_6_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12492,14 +12461,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_7_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_TEST_INFO_7_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_7>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_7 {
             destroy: shared_ptr_pointer_test_info_7_vtable_destroy,
             delete: shared_ptr_pointer_test_info_7_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_7_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_7_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_7_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12525,14 +12494,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_8_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_TEST_INFO_8_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_8>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_8 {
             destroy: shared_ptr_pointer_test_info_8_vtable_destroy,
             delete: shared_ptr_pointer_test_info_8_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_8_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_8_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_8_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12558,14 +12527,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_9_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_TEST_INFO_9_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_9>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_9 {
             destroy: shared_ptr_pointer_test_info_9_vtable_destroy,
             delete: shared_ptr_pointer_test_info_9_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_9_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_9_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_9_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12593,14 +12562,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_10_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_10_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_10>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_10 {
             destroy: shared_ptr_pointer_test_info_10_vtable_destroy,
             delete: shared_ptr_pointer_test_info_10_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_10_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_10_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_10_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12628,14 +12597,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_11_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_11_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_11>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_11 {
             destroy: shared_ptr_pointer_test_info_11_vtable_destroy,
             delete: shared_ptr_pointer_test_info_11_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_11_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_11_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_11_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12663,14 +12632,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_12_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_12_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_12>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_12 {
             destroy: shared_ptr_pointer_test_info_12_vtable_destroy,
             delete: shared_ptr_pointer_test_info_12_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_12_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_12_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_12_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12698,14 +12667,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_13_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_13_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_13>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_13 {
             destroy: shared_ptr_pointer_test_info_13_vtable_destroy,
             delete: shared_ptr_pointer_test_info_13_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_13_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_13_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_13_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12733,14 +12702,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_14_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_14_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_14>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_14 {
             destroy: shared_ptr_pointer_test_info_14_vtable_destroy,
             delete: shared_ptr_pointer_test_info_14_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_14_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_14_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_14_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12768,14 +12737,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_15_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_15_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_15>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_15 {
             destroy: shared_ptr_pointer_test_info_15_vtable_destroy,
             delete: shared_ptr_pointer_test_info_15_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_15_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_15_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_15_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12803,14 +12772,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_16_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_16_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_16>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_16 {
             destroy: shared_ptr_pointer_test_info_16_vtable_destroy,
             delete: shared_ptr_pointer_test_info_16_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_16_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_16_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_16_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12838,14 +12807,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_17_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_17_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_17>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_17 {
             destroy: shared_ptr_pointer_test_info_17_vtable_destroy,
             delete: shared_ptr_pointer_test_info_17_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_17_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_17_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_17_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12873,14 +12842,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_18_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_18_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_18>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_18 {
             destroy: shared_ptr_pointer_test_info_18_vtable_destroy,
             delete: shared_ptr_pointer_test_info_18_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_18_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_18_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_18_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12908,14 +12877,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_19_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_19_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_19>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_19 {
             destroy: shared_ptr_pointer_test_info_19_vtable_destroy,
             delete: shared_ptr_pointer_test_info_19_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_19_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_19_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_19_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12943,14 +12912,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_20_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_20_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_20>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_20 {
             destroy: shared_ptr_pointer_test_info_20_vtable_destroy,
             delete: shared_ptr_pointer_test_info_20_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_20_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_20_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_20_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -12978,14 +12947,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_21_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_21_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_21>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_21 {
             destroy: shared_ptr_pointer_test_info_21_vtable_destroy,
             delete: shared_ptr_pointer_test_info_21_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_21_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_21_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_21_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13013,14 +12982,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_22_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_22_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_22>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_22 {
             destroy: shared_ptr_pointer_test_info_22_vtable_destroy,
             delete: shared_ptr_pointer_test_info_22_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_22_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_22_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_22_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13048,14 +13017,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_23_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_23_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_23>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_23 {
             destroy: shared_ptr_pointer_test_info_23_vtable_destroy,
             delete: shared_ptr_pointer_test_info_23_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_23_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_23_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_23_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13083,14 +13052,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_24_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_24_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_24>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_24 {
             destroy: shared_ptr_pointer_test_info_24_vtable_destroy,
             delete: shared_ptr_pointer_test_info_24_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_24_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_24_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_24_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13118,14 +13087,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_25_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_25_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_25>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_25 {
             destroy: shared_ptr_pointer_test_info_25_vtable_destroy,
             delete: shared_ptr_pointer_test_info_25_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_25_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_25_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_25_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13153,14 +13122,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_26_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_26_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_26>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_26 {
             destroy: shared_ptr_pointer_test_info_26_vtable_destroy,
             delete: shared_ptr_pointer_test_info_26_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_26_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_26_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_26_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13188,14 +13157,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_27_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_27_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_27>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_27 {
             destroy: shared_ptr_pointer_test_info_27_vtable_destroy,
             delete: shared_ptr_pointer_test_info_27_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_27_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_27_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_27_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13223,14 +13192,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_28_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_28_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_28>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_28 {
             destroy: shared_ptr_pointer_test_info_28_vtable_destroy,
             delete: shared_ptr_pointer_test_info_28_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_28_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_28_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_28_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13258,14 +13227,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_29_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_29_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_29>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_29 {
             destroy: shared_ptr_pointer_test_info_29_vtable_destroy,
             delete: shared_ptr_pointer_test_info_29_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_29_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_29_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_29_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13293,14 +13262,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_30_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_30_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_30>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_30 {
             destroy: shared_ptr_pointer_test_info_30_vtable_destroy,
             delete: shared_ptr_pointer_test_info_30_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_30_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_30_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_30_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13328,14 +13297,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_31_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_31_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_31>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_31 {
             destroy: shared_ptr_pointer_test_info_31_vtable_destroy,
             delete: shared_ptr_pointer_test_info_31_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_31_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_31_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_31_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13363,14 +13332,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_32_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_32_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_32>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_32 {
             destroy: shared_ptr_pointer_test_info_32_vtable_destroy,
             delete: shared_ptr_pointer_test_info_32_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_32_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_32_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_32_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13398,14 +13367,14 @@ unsafe extern "C" fn shared_ptr_pointer_test_info_33_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_TEST_INFO_33_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableTestInfo_33>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableTestInfo_33 {
             destroy: shared_ptr_pointer_test_info_33_vtable_destroy,
             delete: shared_ptr_pointer_test_info_33_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_test_info_33_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_test_info_33_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_test_info_33_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13431,14 +13400,14 @@ unsafe extern "C" fn shared_ptr_pointer_impl_state_vtable___on_zero_shared_weak(
 pub static SHARED_PTR_POINTER_IMPL_STATE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableImplState>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableImplState {
             destroy: shared_ptr_pointer_impl_state_vtable_destroy,
             delete: shared_ptr_pointer_impl_state_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_impl_state_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_impl_state_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_impl_state_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13466,14 +13435,14 @@ unsafe extern "C" fn shared_ptr_pointer_impl_state_2_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_IMPL_STATE_2_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableImplState_2>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableImplState_2 {
             destroy: shared_ptr_pointer_impl_state_2_vtable_destroy,
             delete: shared_ptr_pointer_impl_state_2_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_impl_state_2_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_impl_state_2_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_impl_state_2_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13501,14 +13470,14 @@ unsafe extern "C" fn shared_ptr_pointer_impl_state_3_vtable___on_zero_shared_wea
 pub static SHARED_PTR_POINTER_IMPL_STATE_3_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableImplState_3>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableImplState_3 {
             destroy: shared_ptr_pointer_impl_state_3_vtable_destroy,
             delete: shared_ptr_pointer_impl_state_3_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_impl_state_3_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_impl_state_3_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_impl_state_3_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13534,14 +13503,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_vtable___on_zero_shared_weak(p0: *mut
 pub static SHARED_PTR_POINTER_FN_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn {
             destroy: shared_ptr_pointer_fn_vtable_destroy,
             delete: shared_ptr_pointer_fn_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13567,14 +13536,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_2_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_FN_2_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_2>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_2 {
             destroy: shared_ptr_pointer_fn_2_vtable_destroy,
             delete: shared_ptr_pointer_fn_2_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_2_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_2_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_2_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13600,14 +13569,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_3_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_FN_3_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_3>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_3 {
             destroy: shared_ptr_pointer_fn_3_vtable_destroy,
             delete: shared_ptr_pointer_fn_3_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_3_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_3_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_3_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13633,14 +13602,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_4_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_FN_4_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_4>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_4 {
             destroy: shared_ptr_pointer_fn_4_vtable_destroy,
             delete: shared_ptr_pointer_fn_4_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_4_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_4_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_4_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13666,14 +13635,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_5_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_FN_5_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_5>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_5 {
             destroy: shared_ptr_pointer_fn_5_vtable_destroy,
             delete: shared_ptr_pointer_fn_5_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_5_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_5_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_5_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13699,14 +13668,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_6_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_FN_6_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_6>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_6 {
             destroy: shared_ptr_pointer_fn_6_vtable_destroy,
             delete: shared_ptr_pointer_fn_6_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_6_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_6_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_6_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13732,14 +13701,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_7_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_FN_7_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_7>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_7 {
             destroy: shared_ptr_pointer_fn_7_vtable_destroy,
             delete: shared_ptr_pointer_fn_7_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_7_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_7_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_7_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13765,14 +13734,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_8_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_FN_8_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_8>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_8 {
             destroy: shared_ptr_pointer_fn_8_vtable_destroy,
             delete: shared_ptr_pointer_fn_8_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_8_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_8_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_8_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13798,14 +13767,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_9_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_POINTER_FN_9_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_9>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_9 {
             destroy: shared_ptr_pointer_fn_9_vtable_destroy,
             delete: shared_ptr_pointer_fn_9_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_9_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_9_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_9_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13831,14 +13800,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_10_vtable___on_zero_shared_weak(p0: *
 pub static SHARED_PTR_POINTER_FN_10_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_10>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_10 {
             destroy: shared_ptr_pointer_fn_10_vtable_destroy,
             delete: shared_ptr_pointer_fn_10_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_10_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_10_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_10_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13864,14 +13833,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_11_vtable___on_zero_shared_weak(p0: *
 pub static SHARED_PTR_POINTER_FN_11_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_11>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_11 {
             destroy: shared_ptr_pointer_fn_11_vtable_destroy,
             delete: shared_ptr_pointer_fn_11_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_11_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_11_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_11_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13897,14 +13866,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_12_vtable___on_zero_shared_weak(p0: *
 pub static SHARED_PTR_POINTER_FN_12_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_12>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_12 {
             destroy: shared_ptr_pointer_fn_12_vtable_destroy,
             delete: shared_ptr_pointer_fn_12_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_12_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_12_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_12_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13930,14 +13899,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_13_vtable___on_zero_shared_weak(p0: *
 pub static SHARED_PTR_POINTER_FN_13_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_13>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_13 {
             destroy: shared_ptr_pointer_fn_13_vtable_destroy,
             delete: shared_ptr_pointer_fn_13_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_13_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_13_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_13_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13963,14 +13932,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_14_vtable___on_zero_shared_weak(p0: *
 pub static SHARED_PTR_POINTER_FN_14_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_14>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_14 {
             destroy: shared_ptr_pointer_fn_14_vtable_destroy,
             delete: shared_ptr_pointer_fn_14_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_14_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_14_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_14_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -13996,14 +13965,14 @@ unsafe extern "C" fn shared_ptr_pointer_fn_15_vtable___on_zero_shared_weak(p0: *
 pub static SHARED_PTR_POINTER_FN_15_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableFn_15>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableFn_15 {
             destroy: shared_ptr_pointer_fn_15_vtable_destroy,
             delete: shared_ptr_pointer_fn_15_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_fn_15_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_fn_15_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_fn_15_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -14029,14 +13998,14 @@ unsafe extern "C" fn shared_ptr_pointer_u32_vtable___on_zero_shared_weak(p0: *mu
 pub static SHARED_PTR_POINTER_U32_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableU32>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableU32 {
             destroy: shared_ptr_pointer_u32_vtable_destroy,
             delete: shared_ptr_pointer_u32_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_u32_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_u32_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_u32_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -14062,14 +14031,14 @@ unsafe extern "C" fn shared_ptr_pointer_reduction_vtable___on_zero_shared_weak(p
 pub static SHARED_PTR_POINTER_REDUCTION_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableReduction>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableReduction {
             destroy: shared_ptr_pointer_reduction_vtable_destroy,
             delete: shared_ptr_pointer_reduction_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_reduction_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_reduction_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_reduction_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -14095,14 +14064,14 @@ unsafe extern "C" fn shared_ptr_pointer_wasm_module_vtable___on_zero_shared_weak
 pub static SHARED_PTR_POINTER_WASM_MODULE_VTABLE: rt::Const<(rt::VTable<SharedPtrPointerVtableWasmModule>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrPointerVtableWasmModule {
             destroy: shared_ptr_pointer_wasm_module_vtable_destroy,
             delete: shared_ptr_pointer_wasm_module_vtable_delete,
             __on_zero_shared: shared_ptr_pointer_wasm_module_vtable___on_zero_shared,
             __get_deleter: shared_ptr_pointer_wasm_module_vtable___get_deleter,
             __on_zero_shared_weak: shared_ptr_pointer_wasm_module_vtable___on_zero_shared_weak,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -14137,14 +14106,14 @@ pub static SHARED_PTR_POINTER_MOCK_COMPILATION_RESOLVER_VTABLE: rt::Const<(
     rt::VTable<SharedPtrPointerVtableMockCompilationResolver>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrPointerVtableMockCompilationResolver {
         destroy: shared_ptr_pointer_mock_compilation_resolver_vtable_destroy,
         delete: shared_ptr_pointer_mock_compilation_resolver_vtable_delete,
         __on_zero_shared: shared_ptr_pointer_mock_compilation_resolver_vtable___on_zero_shared,
         __get_deleter: shared_ptr_pointer_mock_compilation_resolver_vtable___get_deleter,
         __on_zero_shared_weak: shared_ptr_pointer_mock_compilation_resolver_vtable___on_zero_shared_weak,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -14157,17 +14126,7 @@ impl __shared_ptr_emplace<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyCl
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_VTABLE);
-        allocator_traits::<allocator<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>>::construct_ref_4::<
-            allocator<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>,
-            DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure,
-        >(
-            allocator::<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-            Self::__get_elem(this),
-            __args,
-        );
+        allocator_traits::<allocator<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>>::construct_with_arg_ref_2(allocator::<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
@@ -14176,20 +14135,7 @@ impl __shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferCloneSharedArr
     pub unsafe fn construct(this: *mut Self, __a: allocator<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>, __args: *mut ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_2_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>>::construct_ref_4::<allocator<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>, ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>(allocator::<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
-    }
-}
-
-impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2> {
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        __a: allocator<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
-        __args: *mut ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2,
-    ) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_3_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>, ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>(allocator::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<allocator<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
@@ -14201,8 +14147,21 @@ impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTe
         __args: *mut ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
+        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_3_VTABLE);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
+    }
+}
+
+impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2> {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        __a: allocator<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
+        __args: *mut ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2,
+    ) {
+        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_4_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>, ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>(allocator::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
@@ -14223,15 +14182,12 @@ impl
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_5_VTABLE);
         allocator_traits::<
             allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure>,
-        >::construct_ref_4::<
-            allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure>,
-            ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
-        >(
+        >::construct_with_arg_ref_2(
             allocator::<
                 ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
             > {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             Self::__get_elem(this),
             __args,
@@ -14248,20 +14204,7 @@ impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObject
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_6_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>, ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
-    }
-}
-
-impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3> {
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        __a: allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
-        __args: *mut ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3,
-    ) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_7_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>, ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
@@ -14273,8 +14216,21 @@ impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObject
         __args: *mut ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
+        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_7_VTABLE);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
+    }
+}
+
+impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3> {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        __a: allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
+        __args: *mut ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3,
+    ) {
+        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_8_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>, ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
@@ -14287,7 +14243,7 @@ impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripJSErrorObjec
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_9_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>, ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>(allocator::<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
@@ -14300,20 +14256,7 @@ impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorO
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_10_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>, ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
-    }
-}
-
-impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3> {
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        __a: allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
-        __args: *mut ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3,
-    ) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_11_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>, ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
@@ -14325,33 +14268,21 @@ impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorO
         __args: *mut ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_12_VTABLE);
-        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>>::construct_ref_4::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>, ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_11_VTABLE);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
-impl __shared_ptr_emplace<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2> {
+impl __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3> {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
-        __a: allocator<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>,
-        __args: *mut ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+        __a: allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
+        __args: *mut ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_13_VTABLE);
-        allocator_traits::<
-            allocator<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>,
-        >::construct_ref_4::<
-            allocator<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>,
-            ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
-        >(
-            allocator::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-            Self::__get_elem(this),
-            __args,
-        );
+        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_12_VTABLE);
+        allocator_traits::<allocator<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>>::construct_with_arg_ref_2(allocator::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args);
     }
 }
 
@@ -14363,16 +14294,35 @@ impl __shared_ptr_emplace<ValueSerializerTestWithHostArrayBufferViewRoundTripUin
         __args: *mut ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_14_VTABLE);
+        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_13_VTABLE);
         allocator_traits::<
             allocator<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure>,
-        >::construct_ref_4::<
-            allocator<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure>,
-            ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
-        >(
+        >::construct_with_arg_ref_2(
             allocator::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure> {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
+            },
+            Self::__get_elem(this),
+            __args,
+        );
+    }
+}
+
+impl __shared_ptr_emplace<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2> {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        __a: allocator<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>,
+        __args: *mut ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+    ) {
+        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
+        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_14_VTABLE);
+        allocator_traits::<
+            allocator<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>,
+        >::construct_with_arg_ref_2(
+            allocator::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2> {
+                _empty: 0,
+                _of: PhantomData,
             },
             Self::__get_elem(this),
             __args,
@@ -14390,7 +14340,7 @@ impl __shared_ptr_emplace<TestPlatform> {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_VTABLE);
         allocator_traits::<allocator<TestPlatform>>::construct_test_platform_allocator(
-            allocator::<TestPlatform> { _empty: 0, _of: std::marker::PhantomData },
+            allocator::<TestPlatform> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14402,19 +14352,14 @@ impl __shared_ptr_emplace<TupleBoolBool> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<TupleBoolBool>, __args: bool, __args_2: bool) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_BOOL_VTABLE);
-        allocator_traits::<allocator<TupleBoolBool>>::construct_ptr_ref::<
-            allocator<TupleBoolBool>,
+        allocator_traits::<allocator<TupleBoolBool>>::construct_with_2_args::<
             TupleBoolBool,
-            bool,
-            bool,
             *const bool,
             *const bool,
-        >(
-            allocator::<TupleBoolBool> { _empty: 0, _of: std::marker::PhantomData },
-            Self::__get_elem(this),
-            __args,
-            __args_2,
-        );
+            allocator<TupleBoolBool>,
+            bool,
+            bool,
+        >(allocator::<TupleBoolBool> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args, __args_2);
     }
 }
 
@@ -14428,18 +14373,15 @@ impl __shared_ptr_emplace<TupleI32TestCaseData> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_I32_VTABLE);
-        allocator_traits::<allocator<TupleI32TestCaseData>>::construct_ptr_ref::<
-            allocator<TupleI32TestCaseData>,
+        allocator_traits::<allocator<TupleI32TestCaseData>>::construct_with_2_args::<
             TupleI32TestCaseData,
-            i32,
-            *const TestCaseData,
             *const i32,
             *const TestCaseData,
+            allocator<TupleI32TestCaseData>,
+            i32,
+            *const TestCaseData,
         >(
-            allocator::<TupleI32TestCaseData> { _empty: 0, _of: std::marker::PhantomData },
-            Self::__get_elem(this),
-            __args,
-            __args_2,
+            allocator::<TupleI32TestCaseData> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args, __args_2
         );
     }
 }
@@ -14454,15 +14396,15 @@ impl __shared_ptr_emplace<TupleMachineRepresentationMachineRepresentation> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_MACHINE_REPRESENTATION_VTABLE);
-        allocator_traits::<allocator<TupleMachineRepresentationMachineRepresentation>>::construct_ptr_ref::<
-            allocator<TupleMachineRepresentationMachineRepresentation>,
+        allocator_traits::<allocator<TupleMachineRepresentationMachineRepresentation>>::construct_with_2_args::<
             TupleMachineRepresentationMachineRepresentation,
-            MachineRepresentation,
-            TupleMachineRepresentationWriteBarrierKind,
             *const MachineRepresentation,
             *const TupleMachineRepresentationWriteBarrierKind,
+            allocator<TupleMachineRepresentationMachineRepresentation>,
+            MachineRepresentation,
+            TupleMachineRepresentationWriteBarrierKind,
         >(
-            allocator::<TupleMachineRepresentationMachineRepresentation> { _empty: 0, _of: std::marker::PhantomData },
+            allocator::<TupleMachineRepresentationMachineRepresentation> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,
@@ -14480,15 +14422,15 @@ impl __shared_ptr_emplace<TupleMachineRepresentationMachineType> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_MACHINE_TYPE_VTABLE);
-        allocator_traits::<allocator<TupleMachineRepresentationMachineType>>::construct_ptr_ref::<
-            allocator<TupleMachineRepresentationMachineType>,
+        allocator_traits::<allocator<TupleMachineRepresentationMachineType>>::construct_with_2_args::<
             TupleMachineRepresentationMachineType,
-            MachineRepresentation,
-            MachineType,
             *const MachineRepresentation,
             *const MachineType,
+            allocator<TupleMachineRepresentationMachineType>,
+            MachineRepresentation,
+            MachineType,
         >(
-            allocator::<TupleMachineRepresentationMachineType> { _empty: 0, _of: std::marker::PhantomData },
+            allocator::<TupleMachineRepresentationMachineType> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,
@@ -14506,15 +14448,15 @@ impl __shared_ptr_emplace<TupleMachineRepresentationWriteBarrierKind> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_WRITE_BARRIER_KIND_VTABLE);
-        allocator_traits::<allocator<TupleMachineRepresentationWriteBarrierKind>>::construct_ptr_ref::<
-            allocator<TupleMachineRepresentationWriteBarrierKind>,
+        allocator_traits::<allocator<TupleMachineRepresentationWriteBarrierKind>>::construct_with_2_args::<
             TupleMachineRepresentationWriteBarrierKind,
-            MachineRepresentation,
-            WriteBarrierKind,
             *const MachineRepresentation,
             *const WriteBarrierKind,
+            allocator<TupleMachineRepresentationWriteBarrierKind>,
+            MachineRepresentation,
+            WriteBarrierKind,
         >(
-            allocator::<TupleMachineRepresentationWriteBarrierKind> { _empty: 0, _of: std::marker::PhantomData },
+            allocator::<TupleMachineRepresentationWriteBarrierKind> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,
@@ -14527,18 +14469,15 @@ impl __shared_ptr_emplace<TupleParameterType> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<TupleParameterType>, __args: ParameterType, __args_2: i32) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_PARAMETER_TYPE_VTABLE);
-        allocator_traits::<allocator<TupleParameterType>>::construct_ptr_ref::<
-            allocator<TupleParameterType>,
+        allocator_traits::<allocator<TupleParameterType>>::construct_with_2_args::<
             TupleParameterType,
-            ParameterType,
-            i32,
             *const ParameterType,
             *const i32,
+            allocator<TupleParameterType>,
+            ParameterType,
+            i32,
         >(
-            allocator::<TupleParameterType> { _empty: 0, _of: std::marker::PhantomData },
-            Self::__get_elem(this),
-            __args,
-            __args_2,
+            allocator::<TupleParameterType> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args, __args_2
         );
     }
 }
@@ -14554,16 +14493,8 @@ impl __shared_ptr_emplace<tuple<ValueType, bool, SharedFlag>> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_VALUE_TYPE_BOOL_VTABLE);
-        AllocatorTraitsValueTypeTuple::construct_ref_8::<
-            allocator<tuple<ValueType, bool, SharedFlag>>,
-            tuple<ValueType, bool, SharedFlag>,
-            ValueType,
-            bool,
-            SharedFlag,
-            (),
-            (),
-        >(
-            allocator::<tuple<ValueType, bool, SharedFlag>> { _empty: 0, _of: std::marker::PhantomData },
+        AllocatorTraitsValueTypeTuple::construct_with_3_args_ref(
+            allocator::<tuple<ValueType, bool, SharedFlag>> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,
@@ -14582,15 +14513,15 @@ impl __shared_ptr_emplace<TupleValueTypeSharedFlagSharedFlagTag> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_VALUE_TYPE_SHARED_FLAG_VTABLE);
-        allocator_traits::<allocator<TupleValueTypeSharedFlagSharedFlagTag>>::construct_ptr_ref::<
-            allocator<TupleValueTypeSharedFlagSharedFlagTag>,
+        allocator_traits::<allocator<TupleValueTypeSharedFlagSharedFlagTag>>::construct_with_2_args::<
             TupleValueTypeSharedFlagSharedFlagTag,
-            ValueType,
-            SharedFlag,
             *const ValueType,
             *const SharedFlag,
+            allocator<TupleValueTypeSharedFlagSharedFlagTag>,
+            ValueType,
+            SharedFlag,
         >(
-            allocator::<TupleValueTypeSharedFlagSharedFlagTag> { _empty: 0, _of: std::marker::PhantomData },
+            allocator::<TupleValueTypeSharedFlagSharedFlagTag> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,
@@ -14607,16 +14538,8 @@ impl __shared_ptr_emplace<OnceAction<function_3<*mut Isolate>>> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FN_VTABLE);
-        allocator_traits::<allocator<OnceAction<function_3<*mut Isolate>>>>::construct::<
-            OnceAction<function_3<*mut Isolate>>,
-            *mut OnceAction<function_3<*mut Isolate>>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceAction<function_3<*mut Isolate>>> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<OnceAction<function_3<*mut Isolate>>> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14632,16 +14555,8 @@ impl __shared_ptr_emplace<OnceAction<function_2<usize>>> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FN_2_VTABLE);
-        allocator_traits::<allocator<OnceAction<function_2<usize>>>>::construct::<
-            OnceAction<function_2<usize>>,
-            *mut OnceAction<function_2<usize>>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceAction<function_2<usize>>> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<OnceAction<function_2<usize>>> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14657,16 +14572,8 @@ impl __shared_ptr_emplace<OnceAction<function_17>> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FN_3_VTABLE);
-        allocator_traits::<allocator<OnceAction<function_17>>>::construct::<
-            OnceAction<function_17>,
-            *mut OnceAction<function_17>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceAction<function_17>> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<OnceAction<function_17>> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14682,16 +14589,8 @@ impl __shared_ptr_emplace<OnceAction<function_18>> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FN_4_VTABLE);
-        allocator_traits::<allocator<OnceAction<function_18>>>::construct::<
-            OnceAction<function_18>,
-            *mut OnceAction<function_18>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceAction<function_18>> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<OnceAction<function_18>> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14707,16 +14606,8 @@ impl __shared_ptr_emplace<OnceActionIgnoreIncomingArgumentsU32> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_U32_VTABLE);
-        allocator_traits::<allocator<OnceActionIgnoreIncomingArgumentsU32>>::construct::<
-            OnceActionIgnoreIncomingArgumentsU32,
-            OnceActionIgnoreIncomingArgumentsU32,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceActionIgnoreIncomingArgumentsU32> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<OnceActionIgnoreIncomingArgumentsU32> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14732,15 +14623,11 @@ impl SharedPtrEmplaceFn {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FN_5_VTABLE);
-        allocator_traits::<AllocatorFnOnceAction>::construct::<
-            OnceAction<function_3<*mut Isolate, MaybeLocal<Object>>>,
-            *mut OnceAction<function_3<*mut Isolate, MaybeLocal<Object>>>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(AllocatorFnOnceAction { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::construct_with_arg(
+            AllocatorFnOnceAction { _empty: 0, _of: PhantomData },
+            Self::__get_elem(this),
+            __args,
+        );
     }
 }
 
@@ -14749,16 +14636,10 @@ impl __shared_ptr_emplace<OnceAction_2> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<OnceAction_2>, __args: *mut OnceAction_2) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FN_6_VTABLE);
-        allocator_traits::<allocator<OnceAction_2>>::construct::<
-            OnceAction_2,
-            *mut OnceAction_2,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceAction_2> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args
+        allocator_traits::construct_with_arg(
+            allocator::<OnceAction_2> { _empty: 0, _of: PhantomData },
+            Self::__get_elem(this),
+            __args,
         );
     }
 }
@@ -14772,16 +14653,8 @@ impl __shared_ptr_emplace<OnceAction<function_3<*mut Node, Reduction>>> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FN_7_VTABLE);
-        AllocatorTraitsFnOnceAction::construct::<
-            OnceAction<function_3<*mut Node, Reduction>>,
-            *mut OnceAction<function_3<*mut Node, Reduction>>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceAction<function_3<*mut Node, Reduction>>> { _empty: 0, _of: std::marker::PhantomData },
+        AllocatorTraitsFnOnceAction::construct_with_arg(
+            allocator::<OnceAction<function_3<*mut Node, Reduction>>> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14797,18 +14670,10 @@ impl __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, 
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_REDUCTION_VTABLE);
-        AllocatorTraitsReduction::construct::<
-            OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>,
-            OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
+        AllocatorTraitsReduction::construct_with_arg(
             allocator::<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>> {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             Self::__get_elem(this),
             __args,
@@ -14825,16 +14690,8 @@ impl __shared_ptr_emplace<OnceAction<function_6>> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FN_8_VTABLE);
-        allocator_traits::<allocator<OnceAction<function_6>>>::construct::<
-            OnceAction<function_6>,
-            *mut OnceAction<function_6>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceAction<function_6>> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<OnceAction<function_6>> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14846,16 +14703,8 @@ impl __shared_ptr_emplace<OnceImpl<i32, usize>> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<OnceImpl<i32, usize>>, __args: OnceImpl<i32, usize>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_USIZE_VTABLE);
-        allocator_traits::<allocator<OnceImpl<i32, usize>>>::construct::<
-            OnceImpl<i32, usize>,
-            OnceImpl<i32, usize>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<OnceImpl<i32, usize>> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<OnceImpl<i32, usize>> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14867,8 +14716,8 @@ impl __shared_ptr_emplace<DeleteNative> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<DeleteNative>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_DELETE_NATIVE_VTABLE);
-        allocator_traits::<allocator<DeleteNative>>::construct_ref::<DeleteNative>(
-            allocator::<DeleteNative> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_ref(
+            allocator::<DeleteNative> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -14879,16 +14728,8 @@ impl __shared_ptr_emplace<MockForegroundTaskRunner> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<MockForegroundTaskRunner>, __args: *mut MockPlatform) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MOCK_FOREGROUND_TASK_RUNNER_VTABLE);
-        allocator_traits::<allocator<MockForegroundTaskRunner>>::construct::<
-            MockForegroundTaskRunner,
-            *mut MockPlatform,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<MockForegroundTaskRunner> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<MockForegroundTaskRunner> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14900,8 +14741,8 @@ impl __shared_ptr_emplace<memory_measurement_unittest::MockTaskRunner> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<memory_measurement_unittest::MockTaskRunner>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_VTABLE);
-        allocator_traits::<allocator<memory_measurement_unittest::MockTaskRunner>>::construct_allocator(
-            allocator::<memory_measurement_unittest::MockTaskRunner> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::<allocator<memory_measurement_unittest::MockTaskRunner>>::construct(
+            allocator::<memory_measurement_unittest::MockTaskRunner> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -14912,8 +14753,8 @@ impl __shared_ptr_emplace<DeleteCounter> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<DeleteCounter>, __args: *mut i32) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_DELETE_COUNTER_VTABLE);
-        allocator_traits::<allocator<DeleteCounter>>::construct::<DeleteCounter, *mut i32, (), false, (), (), false>(
-            allocator::<DeleteCounter> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<DeleteCounter> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14925,16 +14766,8 @@ impl __shared_ptr_emplace<WithSharedManagedTag> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<WithSharedManagedTag>, __args: i32) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_WITH_SHARED_MANAGED_TAG_VTABLE);
-        allocator_traits::<allocator<WithSharedManagedTag>>::construct::<
-            WithSharedManagedTag,
-            i32,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<WithSharedManagedTag> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg(
+            allocator::<WithSharedManagedTag> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -14946,8 +14779,8 @@ impl __shared_ptr_emplace<memory_reducer_unittest::MockTaskRunner> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<memory_reducer_unittest::MockTaskRunner>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_2_VTABLE);
-        allocator_traits::<allocator<memory_reducer_unittest::MockTaskRunner>>::construct_allocator(
-            allocator::<memory_reducer_unittest::MockTaskRunner> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::<allocator<memory_reducer_unittest::MockTaskRunner>>::construct(
+            allocator::<memory_reducer_unittest::MockTaskRunner> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -14965,15 +14798,8 @@ impl __shared_ptr_emplace<CompileResolver> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_COMPILE_RESOLVER_VTABLE);
-        allocator_traits::<allocator<CompileResolver>>::construct_0_ref::<
-            allocator<CompileResolver>,
-            CompileResolver,
-            *mut CompilationStatus,
-            *mut string,
-            *mut isolate::Isolate,
-            *mut CppGCManagedPtr<NativeModule>,
-        >(
-            allocator::<CompileResolver> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::<allocator<CompileResolver>>::construct_with_4_args(
+            allocator::<CompileResolver> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,
@@ -14988,8 +14814,8 @@ impl __shared_ptr_emplace<MockPlatformMockTaskRunner> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<MockPlatformMockTaskRunner>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_3_VTABLE);
-        allocator_traits::<allocator<MockPlatformMockTaskRunner>>::construct_allocator_2::<0>(
-            allocator::<MockPlatformMockTaskRunner> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_allocator::<0>(
+            allocator::<MockPlatformMockTaskRunner> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -15000,8 +14826,8 @@ impl __shared_ptr_emplace<wasm_metrics_unittest::MockPlatformMockTaskRunner> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<wasm_metrics_unittest::MockPlatformMockTaskRunner>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_4_VTABLE);
-        allocator_traits::<allocator<wasm_metrics_unittest::MockPlatformMockTaskRunner>>::construct_allocator_2::<0>(
-            allocator::<wasm_metrics_unittest::MockPlatformMockTaskRunner> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_allocator::<0>(
+            allocator::<wasm_metrics_unittest::MockPlatformMockTaskRunner> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -15016,16 +14842,10 @@ impl __shared_ptr_emplace<TestResolver> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_RESOLVER_VTABLE);
-        allocator_traits::<allocator<TestResolver>>::construct::<
-            TestResolver,
-            *mut atomic<i32, AtomicBaseTrue<i32>>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<TestResolver> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args
+        allocator_traits::construct_with_arg(
+            allocator::<TestResolver> { _empty: 0, _of: PhantomData },
+            Self::__get_elem(this),
+            __args,
         );
     }
 }
@@ -15042,15 +14862,8 @@ impl __shared_ptr_emplace<streaming_compilation_unittest::TestResolver> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_RESOLVER_2_VTABLE);
-        allocator_traits::<allocator<streaming_compilation_unittest::TestResolver>>::construct_0_ref::<
-            allocator<streaming_compilation_unittest::TestResolver>,
-            streaming_compilation_unittest::TestResolver,
-            *mut isolate::Isolate,
-            *mut CompilationState,
-            *mut string,
-            *mut Handle<WasmModuleObject>,
-        >(
-            allocator::<streaming_compilation_unittest::TestResolver> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::<allocator<streaming_compilation_unittest::TestResolver>>::construct_with_4_args(
+            allocator::<streaming_compilation_unittest::TestResolver> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,
@@ -15065,8 +14878,8 @@ impl __shared_ptr_emplace<EmptyResolver> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<EmptyResolver>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_EMPTY_RESOLVER_VTABLE);
-        allocator_traits::<allocator<EmptyResolver>>::construct_allocator(
-            allocator::<EmptyResolver> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::<allocator<EmptyResolver>>::construct(
+            allocator::<EmptyResolver> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -15077,8 +14890,8 @@ impl __shared_ptr_emplace<MetricsRecorder> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<MetricsRecorder>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_METRICS_RECORDER_VTABLE);
-        allocator_traits::<allocator<MetricsRecorder>>::construct_allocator(
-            allocator::<MetricsRecorder> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::<allocator<MetricsRecorder>>::construct(
+            allocator::<MetricsRecorder> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -15089,8 +14902,8 @@ impl __shared_ptr_emplace<WasmCompileHelperTestResolver> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<WasmCompileHelperTestResolver>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_RESOLVER_3_VTABLE);
-        allocator_traits::<allocator<WasmCompileHelperTestResolver>>::construct_allocator(
-            allocator::<WasmCompileHelperTestResolver> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::<allocator<WasmCompileHelperTestResolver>>::construct(
+            allocator::<WasmCompileHelperTestResolver> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -15099,18 +14912,18 @@ impl __shared_ptr_emplace<WasmCompileHelperTestResolver> {
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_vtable_destroy(
     p0: *mut __shared_ptr_emplace<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_vtable_delete(
     p0: *mut __shared_ptr_emplace<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>,
@@ -15121,13 +14934,13 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure> {
         destroy: shared_ptr_emplace_test_body_closure_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_vtable_delete,
@@ -15140,18 +14953,18 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_2_vtable_destroy(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_2_vtable_delete(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_2_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_2_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>,
@@ -15162,45 +14975,45 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_2_vtable___get_deleter
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_2_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_2_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure> { destroy: shared_ptr_emplace_test_body_closure_2_vtable_destroy, delete: shared_ptr_emplace_test_body_closure_2_vtable_delete, __on_zero_shared: shared_ptr_emplace_test_body_closure_2_vtable___on_zero_shared, __get_deleter: shared_ptr_emplace_test_body_closure_2_vtable___get_deleter, __on_zero_shared_weak: shared_ptr_emplace_test_body_closure_2_vtable___on_zero_shared_weak } },
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure> { destroy: shared_ptr_emplace_test_body_closure_2_vtable_destroy, delete: shared_ptr_emplace_test_body_closure_2_vtable_delete, __on_zero_shared: shared_ptr_emplace_test_body_closure_2_vtable___on_zero_shared, __get_deleter: shared_ptr_emplace_test_body_closure_2_vtable___get_deleter, __on_zero_shared_weak: shared_ptr_emplace_test_body_closure_2_vtable___on_zero_shared_weak } },
 ));
 
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_3_vtable_destroy(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_3_vtable_delete(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_3_vtable___on_zero_shared(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_3_vtable___get_deleter(
-    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
+    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_3_vtable___on_zero_shared_weak(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_3_VTABLE: rt::Const<(
-    rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>>,
+    rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2> {
+    type_info: ptr::null(),
+    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure> {
         destroy: shared_ptr_emplace_test_body_closure_3_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_3_vtable_delete,
         __on_zero_shared: shared_ptr_emplace_test_body_closure_3_vtable___on_zero_shared,
@@ -15210,40 +15023,38 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_3_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_4_vtable_destroy(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_4_vtable_delete(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_4_vtable___on_zero_shared(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>::__on_zero_shared_2(
-        p0,
-    )
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_4_vtable___get_deleter(
-    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
+    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_4_vtable___on_zero_shared_weak(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_4_VTABLE: rt::Const<(
-    rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure>>,
+    rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure> {
+    type_info: ptr::null(),
+    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2> {
         destroy: shared_ptr_emplace_test_body_closure_4_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_4_vtable_delete,
         __on_zero_shared: shared_ptr_emplace_test_body_closure_4_vtable___on_zero_shared,
@@ -15257,18 +15068,14 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_5_vtable_destroy(
         ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
     >,
 ) {
-    __shared_ptr_emplace::<
-        ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
-    >::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_5_vtable_delete(
     p0: *mut __shared_ptr_emplace<
         ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
     >,
 ) {
-    __shared_ptr_emplace::<
-        ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
-    >::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_5_vtable___on_zero_shared(
@@ -15276,9 +15083,7 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_5_vtable___on_zero_sha
         ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
     >,
 ) {
-    __shared_ptr_emplace::<
-        ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
-    >::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_5_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<
@@ -15293,9 +15098,7 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_5_vtable___on_zero_sha
         ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
     >,
 ) {
-    __shared_ptr_emplace::<
-        ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
-    >::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_5_VTABLE: rt::Const<(
     rt::VTable<
@@ -15305,7 +15108,7 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_5_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<
         ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
     > {
@@ -15320,18 +15123,18 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_5_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_6_vtable_destroy(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_6_vtable_delete(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_6_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_6_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>,
@@ -15342,13 +15145,13 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_6_vtable___get_deleter
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_6_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_6_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure> {
         destroy: shared_ptr_emplace_test_body_closure_6_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_6_vtable_delete,
@@ -15359,38 +15162,38 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_6_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_7_vtable_destroy(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_7_vtable_delete(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_7_vtable___on_zero_shared(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_7_vtable___get_deleter(
-    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
+    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_7_vtable___on_zero_shared_weak(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_7_VTABLE: rt::Const<(
-    rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>>,
+    rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3> {
+    type_info: ptr::null(),
+    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2> {
         destroy: shared_ptr_emplace_test_body_closure_7_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_7_vtable_delete,
         __on_zero_shared: shared_ptr_emplace_test_body_closure_7_vtable___on_zero_shared,
@@ -15400,38 +15203,38 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_7_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_8_vtable_destroy(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_8_vtable_delete(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_8_vtable___on_zero_shared(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_8_vtable___get_deleter(
-    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
+    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_8_vtable___on_zero_shared_weak(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_8_VTABLE: rt::Const<(
-    rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2>>,
+    rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2> {
+    type_info: ptr::null(),
+    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3> {
         destroy: shared_ptr_emplace_test_body_closure_8_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_8_vtable_delete,
         __on_zero_shared: shared_ptr_emplace_test_body_closure_8_vtable___on_zero_shared,
@@ -15443,18 +15246,18 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_8_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_9_vtable_destroy(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_9_vtable_delete(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_9_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_9_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>,
@@ -15465,13 +15268,13 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_9_vtable___get_deleter
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_9_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_9_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure> {
         destroy: shared_ptr_emplace_test_body_closure_9_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_9_vtable_delete,
@@ -15484,18 +15287,18 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_9_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_10_vtable_destroy(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_10_vtable_delete(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_10_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_10_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>,
@@ -15506,13 +15309,13 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_10_vtable___get_delete
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_10_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_10_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure> {
         destroy: shared_ptr_emplace_test_body_closure_10_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_10_vtable_delete,
@@ -15523,44 +15326,40 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_10_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_11_vtable_destroy(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>::destroy(
-        p0,
-    )
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_11_vtable_delete(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>::destroy(
-        p0,
-    );
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_11_vtable___on_zero_shared(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_11_vtable___get_deleter(
-    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
+    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_11_vtable___on_zero_shared_weak(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_11_VTABLE: rt::Const<(
     rt::VTable<
-        SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
+        SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3> {
+    type_info: ptr::null(),
+    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2> {
         destroy: shared_ptr_emplace_test_body_closure_11_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_11_vtable_delete,
         __on_zero_shared: shared_ptr_emplace_test_body_closure_11_vtable___on_zero_shared,
@@ -15570,44 +15369,40 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_11_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_12_vtable_destroy(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>::destroy(
-        p0,
-    )
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_12_vtable_delete(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>::destroy(
-        p0,
-    );
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_12_vtable___on_zero_shared(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_12_vtable___get_deleter(
-    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
+    p0: *const __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_12_vtable___on_zero_shared_weak(
-    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
+    p0: *mut __shared_ptr_emplace<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_12_VTABLE: rt::Const<(
     rt::VTable<
-        SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2>,
+        SharedPtrEmplaceVtable<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3>,
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2> {
+    type_info: ptr::null(),
+    slots: SharedPtrEmplaceVtable::<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3> {
         destroy: shared_ptr_emplace_test_body_closure_12_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_12_vtable_delete,
         __on_zero_shared: shared_ptr_emplace_test_body_closure_12_vtable___on_zero_shared,
@@ -15618,29 +15413,29 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_12_VTABLE: rt::Const<(
 
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_13_vtable_destroy(
     p0: *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
     >,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_13_vtable_delete(
     p0: *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
     >,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_13_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
     >,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_13_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
     >,
     p1: *const type_info,
 ) -> *const rt::c_void {
@@ -15648,20 +15443,20 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_13_vtable___get_delete
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_13_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
     >,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_13_VTABLE: rt::Const<(
     rt::VTable<
-        SharedPtrEmplaceVtable<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>,
+        SharedPtrEmplaceVtable<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure>,
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
     > {
         destroy: shared_ptr_emplace_test_body_closure_13_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_13_vtable_delete,
@@ -15673,29 +15468,29 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_13_VTABLE: rt::Const<(
 
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_14_vtable_destroy(
     p0: *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
     >,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_14_vtable_delete(
     p0: *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
     >,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_14_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
     >,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_14_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
     >,
     p1: *const type_info,
 ) -> *const rt::c_void {
@@ -15703,20 +15498,20 @@ unsafe extern "C" fn shared_ptr_emplace_test_body_closure_14_vtable___get_delete
 }
 unsafe extern "C" fn shared_ptr_emplace_test_body_closure_14_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
     >,
 ) {
-    __shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_14_VTABLE: rt::Const<(
     rt::VTable<
-        SharedPtrEmplaceVtable<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure>,
+        SharedPtrEmplaceVtable<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2>,
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<
-        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
+        ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
     > {
         destroy: shared_ptr_emplace_test_body_closure_14_vtable_destroy,
         delete: shared_ptr_emplace_test_body_closure_14_vtable_delete,
@@ -15727,14 +15522,14 @@ pub static SHARED_PTR_EMPLACE_TEST_BODY_CLOSURE_14_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_bool_vtable_destroy(p0: *mut __shared_ptr_emplace<TupleBoolBool>) {
-    __shared_ptr_emplace::<TupleBoolBool>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_bool_vtable_delete(p0: *mut __shared_ptr_emplace<TupleBoolBool>) {
-    __shared_ptr_emplace::<TupleBoolBool>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_bool_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<TupleBoolBool>) {
-    __shared_ptr_emplace::<TupleBoolBool>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_bool_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TupleBoolBool>,
@@ -15745,12 +15540,12 @@ unsafe extern "C" fn shared_ptr_emplace_bool_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_bool_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TupleBoolBool>,
 ) {
-    __shared_ptr_emplace::<TupleBoolBool>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_BOOL_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<TupleBoolBool>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<TupleBoolBool> {
             destroy: shared_ptr_emplace_bool_vtable_destroy,
             delete: shared_ptr_emplace_bool_vtable_delete,
@@ -15761,16 +15556,16 @@ pub static SHARED_PTR_EMPLACE_BOOL_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplac
     },));
 
 unsafe extern "C" fn shared_ptr_emplace_i32_vtable_destroy(p0: *mut __shared_ptr_emplace<TupleI32TestCaseData>) {
-    __shared_ptr_emplace::<TupleI32TestCaseData>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_i32_vtable_delete(p0: *mut __shared_ptr_emplace<TupleI32TestCaseData>) {
-    __shared_ptr_emplace::<TupleI32TestCaseData>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_i32_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<TupleI32TestCaseData>,
 ) {
-    __shared_ptr_emplace::<TupleI32TestCaseData>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_i32_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TupleI32TestCaseData>,
@@ -15781,12 +15576,12 @@ unsafe extern "C" fn shared_ptr_emplace_i32_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_i32_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TupleI32TestCaseData>,
 ) {
-    __shared_ptr_emplace::<TupleI32TestCaseData>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_I32_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<TupleI32TestCaseData>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<TupleI32TestCaseData> {
             destroy: shared_ptr_emplace_i32_vtable_destroy,
             delete: shared_ptr_emplace_i32_vtable_delete,
@@ -15799,18 +15594,18 @@ pub static SHARED_PTR_EMPLACE_I32_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplace
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_representation_vtable_destroy(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationMachineRepresentation>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationMachineRepresentation>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_representation_vtable_delete(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationMachineRepresentation>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationMachineRepresentation>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_representation_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationMachineRepresentation>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationMachineRepresentation>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_representation_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TupleMachineRepresentationMachineRepresentation>,
@@ -15821,13 +15616,13 @@ unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_represent
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_representation_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationMachineRepresentation>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationMachineRepresentation>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_MACHINE_REPRESENTATION_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<TupleMachineRepresentationMachineRepresentation>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<TupleMachineRepresentationMachineRepresentation> {
         destroy: shared_ptr_emplace_machine_representation_machine_representation_vtable_destroy,
         delete: shared_ptr_emplace_machine_representation_machine_representation_vtable_delete,
@@ -15841,18 +15636,18 @@ pub static SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_MACHINE_REPRESENTATION_VTAB
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_type_vtable_destroy(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationMachineType>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationMachineType>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_type_vtable_delete(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationMachineType>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationMachineType>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_type_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationMachineType>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationMachineType>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_type_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TupleMachineRepresentationMachineType>,
@@ -15863,13 +15658,13 @@ unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_type_vtab
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_machine_type_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationMachineType>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationMachineType>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_MACHINE_TYPE_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<TupleMachineRepresentationMachineType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<TupleMachineRepresentationMachineType> {
         destroy: shared_ptr_emplace_machine_representation_machine_type_vtable_destroy,
         delete: shared_ptr_emplace_machine_representation_machine_type_vtable_delete,
@@ -15882,18 +15677,18 @@ pub static SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_MACHINE_TYPE_VTABLE: rt::Co
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_write_barrier_kind_vtable_destroy(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationWriteBarrierKind>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationWriteBarrierKind>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_write_barrier_kind_vtable_delete(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationWriteBarrierKind>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationWriteBarrierKind>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_write_barrier_kind_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationWriteBarrierKind>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationWriteBarrierKind>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_write_barrier_kind_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TupleMachineRepresentationWriteBarrierKind>,
@@ -15904,13 +15699,13 @@ unsafe extern "C" fn shared_ptr_emplace_machine_representation_write_barrier_kin
 unsafe extern "C" fn shared_ptr_emplace_machine_representation_write_barrier_kind_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TupleMachineRepresentationWriteBarrierKind>,
 ) {
-    __shared_ptr_emplace::<TupleMachineRepresentationWriteBarrierKind>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_WRITE_BARRIER_KIND_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<TupleMachineRepresentationWriteBarrierKind>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<TupleMachineRepresentationWriteBarrierKind> {
         destroy: shared_ptr_emplace_machine_representation_write_barrier_kind_vtable_destroy,
         delete: shared_ptr_emplace_machine_representation_write_barrier_kind_vtable_delete,
@@ -15924,18 +15719,18 @@ pub static SHARED_PTR_EMPLACE_MACHINE_REPRESENTATION_WRITE_BARRIER_KIND_VTABLE: 
 unsafe extern "C" fn shared_ptr_emplace_parameter_type_vtable_destroy(
     p0: *mut __shared_ptr_emplace<TupleParameterType>,
 ) {
-    __shared_ptr_emplace::<TupleParameterType>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_parameter_type_vtable_delete(
     p0: *mut __shared_ptr_emplace<TupleParameterType>,
 ) {
-    __shared_ptr_emplace::<TupleParameterType>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_parameter_type_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<TupleParameterType>,
 ) {
-    __shared_ptr_emplace::<TupleParameterType>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_parameter_type_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TupleParameterType>,
@@ -15946,13 +15741,13 @@ unsafe extern "C" fn shared_ptr_emplace_parameter_type_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_parameter_type_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TupleParameterType>,
 ) {
-    __shared_ptr_emplace::<TupleParameterType>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_PARAMETER_TYPE_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<TupleParameterType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<TupleParameterType> {
         destroy: shared_ptr_emplace_parameter_type_vtable_destroy,
         delete: shared_ptr_emplace_parameter_type_vtable_delete,
@@ -15965,18 +15760,18 @@ pub static SHARED_PTR_EMPLACE_PARAMETER_TYPE_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_value_type_bool_vtable_destroy(
     p0: *mut __shared_ptr_emplace<tuple<ValueType, bool, SharedFlag>>,
 ) {
-    __shared_ptr_emplace::<tuple<ValueType, bool, SharedFlag>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_value_type_bool_vtable_delete(
     p0: *mut __shared_ptr_emplace<tuple<ValueType, bool, SharedFlag>>,
 ) {
-    __shared_ptr_emplace::<tuple<ValueType, bool, SharedFlag>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_value_type_bool_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<tuple<ValueType, bool, SharedFlag>>,
 ) {
-    __shared_ptr_emplace::<tuple<ValueType, bool, SharedFlag>>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_value_type_bool_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<tuple<ValueType, bool, SharedFlag>>,
@@ -15987,13 +15782,13 @@ unsafe extern "C" fn shared_ptr_emplace_value_type_bool_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_value_type_bool_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<tuple<ValueType, bool, SharedFlag>>,
 ) {
-    __shared_ptr_emplace::<tuple<ValueType, bool, SharedFlag>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<tuple<ValueType, bool, SharedFlag>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<tuple<ValueType, bool, SharedFlag>> {
         destroy: shared_ptr_emplace_value_type_bool_vtable_destroy,
         delete: shared_ptr_emplace_value_type_bool_vtable_delete,
@@ -16006,18 +15801,18 @@ pub static SHARED_PTR_EMPLACE_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_value_type_shared_flag_vtable_destroy(
     p0: *mut __shared_ptr_emplace<TupleValueTypeSharedFlagSharedFlagTag>,
 ) {
-    __shared_ptr_emplace::<TupleValueTypeSharedFlagSharedFlagTag>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_value_type_shared_flag_vtable_delete(
     p0: *mut __shared_ptr_emplace<TupleValueTypeSharedFlagSharedFlagTag>,
 ) {
-    __shared_ptr_emplace::<TupleValueTypeSharedFlagSharedFlagTag>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_value_type_shared_flag_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<TupleValueTypeSharedFlagSharedFlagTag>,
 ) {
-    __shared_ptr_emplace::<TupleValueTypeSharedFlagSharedFlagTag>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_value_type_shared_flag_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TupleValueTypeSharedFlagSharedFlagTag>,
@@ -16028,13 +15823,13 @@ unsafe extern "C" fn shared_ptr_emplace_value_type_shared_flag_vtable___get_dele
 unsafe extern "C" fn shared_ptr_emplace_value_type_shared_flag_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TupleValueTypeSharedFlagSharedFlagTag>,
 ) {
-    __shared_ptr_emplace::<TupleValueTypeSharedFlagSharedFlagTag>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<TupleValueTypeSharedFlagSharedFlagTag>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<TupleValueTypeSharedFlagSharedFlagTag> {
         destroy: shared_ptr_emplace_value_type_shared_flag_vtable_destroy,
         delete: shared_ptr_emplace_value_type_shared_flag_vtable_delete,
@@ -16047,18 +15842,18 @@ pub static SHARED_PTR_EMPLACE_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_fn_vtable_destroy(
     p0: *mut __shared_ptr_emplace<OnceAction<function_3<*mut Isolate>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_3<*mut Isolate>>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_vtable_delete(
     p0: *mut __shared_ptr_emplace<OnceAction<function_3<*mut Isolate>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_3<*mut Isolate>>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceAction<function_3<*mut Isolate>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_3<*mut Isolate>>>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceAction<function_3<*mut Isolate>>>,
@@ -16069,13 +15864,13 @@ unsafe extern "C" fn shared_ptr_emplace_fn_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_fn_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceAction<function_3<*mut Isolate>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_3<*mut Isolate>>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_FN_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<OnceAction<function_3<*mut Isolate>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<OnceAction<function_3<*mut Isolate>>> {
         destroy: shared_ptr_emplace_fn_vtable_destroy,
         delete: shared_ptr_emplace_fn_vtable_delete,
@@ -16088,18 +15883,18 @@ pub static SHARED_PTR_EMPLACE_FN_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_fn_2_vtable_destroy(
     p0: *mut __shared_ptr_emplace<OnceAction<function_2<usize>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_2<usize>>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_2_vtable_delete(
     p0: *mut __shared_ptr_emplace<OnceAction<function_2<usize>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_2<usize>>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_2_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceAction<function_2<usize>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_2<usize>>>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_2_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceAction<function_2<usize>>>,
@@ -16110,13 +15905,13 @@ unsafe extern "C" fn shared_ptr_emplace_fn_2_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_fn_2_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceAction<function_2<usize>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_2<usize>>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_FN_2_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<OnceAction<function_2<usize>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<OnceAction<function_2<usize>>> {
         destroy: shared_ptr_emplace_fn_2_vtable_destroy,
         delete: shared_ptr_emplace_fn_2_vtable_delete,
@@ -16127,16 +15922,16 @@ pub static SHARED_PTR_EMPLACE_FN_2_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_fn_3_vtable_destroy(p0: *mut __shared_ptr_emplace<OnceAction<function_17>>) {
-    __shared_ptr_emplace::<OnceAction<function_17>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_3_vtable_delete(p0: *mut __shared_ptr_emplace<OnceAction<function_17>>) {
-    __shared_ptr_emplace::<OnceAction<function_17>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_3_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceAction<function_17>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_17>>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_3_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceAction<function_17>>,
@@ -16147,12 +15942,12 @@ unsafe extern "C" fn shared_ptr_emplace_fn_3_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_fn_3_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceAction<function_17>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_17>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_FN_3_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<OnceAction<function_17>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<OnceAction<function_17>> {
             destroy: shared_ptr_emplace_fn_3_vtable_destroy,
             delete: shared_ptr_emplace_fn_3_vtable_delete,
@@ -16163,16 +15958,16 @@ pub static SHARED_PTR_EMPLACE_FN_3_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplac
     },));
 
 unsafe extern "C" fn shared_ptr_emplace_fn_4_vtable_destroy(p0: *mut __shared_ptr_emplace<OnceAction<function_18>>) {
-    __shared_ptr_emplace::<OnceAction<function_18>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_4_vtable_delete(p0: *mut __shared_ptr_emplace<OnceAction<function_18>>) {
-    __shared_ptr_emplace::<OnceAction<function_18>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_4_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceAction<function_18>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_18>>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_4_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceAction<function_18>>,
@@ -16183,12 +15978,12 @@ unsafe extern "C" fn shared_ptr_emplace_fn_4_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_fn_4_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceAction<function_18>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_18>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_FN_4_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<OnceAction<function_18>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<OnceAction<function_18>> {
             destroy: shared_ptr_emplace_fn_4_vtable_destroy,
             delete: shared_ptr_emplace_fn_4_vtable_delete,
@@ -16201,18 +15996,18 @@ pub static SHARED_PTR_EMPLACE_FN_4_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplac
 unsafe extern "C" fn shared_ptr_emplace_u32_vtable_destroy(
     p0: *mut __shared_ptr_emplace<OnceActionIgnoreIncomingArgumentsU32>,
 ) {
-    __shared_ptr_emplace::<OnceActionIgnoreIncomingArgumentsU32>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_u32_vtable_delete(
     p0: *mut __shared_ptr_emplace<OnceActionIgnoreIncomingArgumentsU32>,
 ) {
-    __shared_ptr_emplace::<OnceActionIgnoreIncomingArgumentsU32>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_u32_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceActionIgnoreIncomingArgumentsU32>,
 ) {
-    __shared_ptr_emplace::<OnceActionIgnoreIncomingArgumentsU32>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_u32_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceActionIgnoreIncomingArgumentsU32>,
@@ -16223,13 +16018,13 @@ unsafe extern "C" fn shared_ptr_emplace_u32_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_u32_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceActionIgnoreIncomingArgumentsU32>,
 ) {
-    __shared_ptr_emplace::<OnceActionIgnoreIncomingArgumentsU32>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_U32_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<OnceActionIgnoreIncomingArgumentsU32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<OnceActionIgnoreIncomingArgumentsU32> {
         destroy: shared_ptr_emplace_u32_vtable_destroy,
         delete: shared_ptr_emplace_u32_vtable_delete,
@@ -16261,7 +16056,7 @@ unsafe extern "C" fn shared_ptr_emplace_fn_5_vtable___on_zero_shared_weak(p0: *m
 pub static SHARED_PTR_EMPLACE_FN_5_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable_2>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable_2 {
             destroy: shared_ptr_emplace_fn_5_vtable_destroy,
             delete: shared_ptr_emplace_fn_5_vtable_delete,
@@ -16272,14 +16067,14 @@ pub static SHARED_PTR_EMPLACE_FN_5_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplac
     },));
 
 unsafe extern "C" fn shared_ptr_emplace_fn_6_vtable_destroy(p0: *mut __shared_ptr_emplace<OnceAction_2>) {
-    __shared_ptr_emplace::<OnceAction_2>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_6_vtable_delete(p0: *mut __shared_ptr_emplace<OnceAction_2>) {
-    __shared_ptr_emplace::<OnceAction_2>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_6_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<OnceAction_2>) {
-    __shared_ptr_emplace::<OnceAction_2>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_6_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceAction_2>,
@@ -16288,12 +16083,12 @@ unsafe extern "C" fn shared_ptr_emplace_fn_6_vtable___get_deleter(
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_6_vtable___on_zero_shared_weak(p0: *mut __shared_ptr_emplace<OnceAction_2>) {
-    __shared_ptr_emplace::<OnceAction_2>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_FN_6_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<OnceAction_2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<OnceAction_2> {
             destroy: shared_ptr_emplace_fn_6_vtable_destroy,
             delete: shared_ptr_emplace_fn_6_vtable_delete,
@@ -16306,18 +16101,18 @@ pub static SHARED_PTR_EMPLACE_FN_6_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplac
 unsafe extern "C" fn shared_ptr_emplace_fn_7_vtable_destroy(
     p0: *mut __shared_ptr_emplace<OnceAction<function_3<*mut Node, Reduction>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_3<*mut Node, Reduction>>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_7_vtable_delete(
     p0: *mut __shared_ptr_emplace<OnceAction<function_3<*mut Node, Reduction>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_3<*mut Node, Reduction>>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_7_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceAction<function_3<*mut Node, Reduction>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_3<*mut Node, Reduction>>>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_7_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceAction<function_3<*mut Node, Reduction>>>,
@@ -16328,13 +16123,13 @@ unsafe extern "C" fn shared_ptr_emplace_fn_7_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_fn_7_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceAction<function_3<*mut Node, Reduction>>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_3<*mut Node, Reduction>>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_FN_7_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<OnceAction<function_3<*mut Node, Reduction>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<OnceAction<function_3<*mut Node, Reduction>>> {
         destroy: shared_ptr_emplace_fn_7_vtable_destroy,
         delete: shared_ptr_emplace_fn_7_vtable_delete,
@@ -16347,18 +16142,18 @@ pub static SHARED_PTR_EMPLACE_FN_7_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_reduction_vtable_destroy(
     p0: *mut __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>,
 ) {
-    __shared_ptr_emplace::<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_reduction_vtable_delete(
     p0: *mut __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>,
 ) {
-    __shared_ptr_emplace::<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_reduction_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>,
 ) {
-    __shared_ptr_emplace::<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_reduction_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>,
@@ -16369,13 +16164,13 @@ unsafe extern "C" fn shared_ptr_emplace_reduction_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_reduction_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>,
 ) {
-    __shared_ptr_emplace::<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_REDUCTION_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>> {
         destroy: shared_ptr_emplace_reduction_vtable_destroy,
         delete: shared_ptr_emplace_reduction_vtable_delete,
@@ -16386,16 +16181,16 @@ pub static SHARED_PTR_EMPLACE_REDUCTION_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_fn_8_vtable_destroy(p0: *mut __shared_ptr_emplace<OnceAction<function_6>>) {
-    __shared_ptr_emplace::<OnceAction<function_6>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_8_vtable_delete(p0: *mut __shared_ptr_emplace<OnceAction<function_6>>) {
-    __shared_ptr_emplace::<OnceAction<function_6>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_8_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceAction<function_6>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_6>>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_fn_8_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceAction<function_6>>,
@@ -16406,12 +16201,12 @@ unsafe extern "C" fn shared_ptr_emplace_fn_8_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_fn_8_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceAction<function_6>>,
 ) {
-    __shared_ptr_emplace::<OnceAction<function_6>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_FN_8_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<OnceAction<function_6>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<OnceAction<function_6>> {
             destroy: shared_ptr_emplace_fn_8_vtable_destroy,
             delete: shared_ptr_emplace_fn_8_vtable_delete,
@@ -16422,16 +16217,16 @@ pub static SHARED_PTR_EMPLACE_FN_8_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplac
     },));
 
 unsafe extern "C" fn shared_ptr_emplace_usize_vtable_destroy(p0: *mut __shared_ptr_emplace<OnceImpl<i32, usize>>) {
-    __shared_ptr_emplace::<OnceImpl<i32, usize>>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_usize_vtable_delete(p0: *mut __shared_ptr_emplace<OnceImpl<i32, usize>>) {
-    __shared_ptr_emplace::<OnceImpl<i32, usize>>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_usize_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<OnceImpl<i32, usize>>,
 ) {
-    __shared_ptr_emplace::<OnceImpl<i32, usize>>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_usize_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<OnceImpl<i32, usize>>,
@@ -16442,12 +16237,12 @@ unsafe extern "C" fn shared_ptr_emplace_usize_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_usize_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<OnceImpl<i32, usize>>,
 ) {
-    __shared_ptr_emplace::<OnceImpl<i32, usize>>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_USIZE_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<OnceImpl<i32, usize>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<OnceImpl<i32, usize>> {
             destroy: shared_ptr_emplace_usize_vtable_destroy,
             delete: shared_ptr_emplace_usize_vtable_delete,
@@ -16458,16 +16253,16 @@ pub static SHARED_PTR_EMPLACE_USIZE_VTABLE: rt::Const<(rt::VTable<SharedPtrEmpla
     },));
 
 unsafe extern "C" fn shared_ptr_emplace_delete_native_vtable_destroy(p0: *mut __shared_ptr_emplace<DeleteNative>) {
-    __shared_ptr_emplace::<DeleteNative>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_delete_native_vtable_delete(p0: *mut __shared_ptr_emplace<DeleteNative>) {
-    __shared_ptr_emplace::<DeleteNative>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_delete_native_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<DeleteNative>,
 ) {
-    __shared_ptr_emplace::<DeleteNative>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_delete_native_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<DeleteNative>,
@@ -16478,12 +16273,12 @@ unsafe extern "C" fn shared_ptr_emplace_delete_native_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_delete_native_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<DeleteNative>,
 ) {
-    __shared_ptr_emplace::<DeleteNative>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_DELETE_NATIVE_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<DeleteNative>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<DeleteNative> {
             destroy: shared_ptr_emplace_delete_native_vtable_destroy,
             delete: shared_ptr_emplace_delete_native_vtable_delete,
@@ -16496,18 +16291,18 @@ pub static SHARED_PTR_EMPLACE_DELETE_NATIVE_VTABLE: rt::Const<(rt::VTable<Shared
 unsafe extern "C" fn shared_ptr_emplace_mock_foreground_task_runner_vtable_destroy(
     p0: *mut __shared_ptr_emplace<MockForegroundTaskRunner>,
 ) {
-    __shared_ptr_emplace::<MockForegroundTaskRunner>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_foreground_task_runner_vtable_delete(
     p0: *mut __shared_ptr_emplace<MockForegroundTaskRunner>,
 ) {
-    __shared_ptr_emplace::<MockForegroundTaskRunner>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_foreground_task_runner_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<MockForegroundTaskRunner>,
 ) {
-    __shared_ptr_emplace::<MockForegroundTaskRunner>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_foreground_task_runner_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<MockForegroundTaskRunner>,
@@ -16518,13 +16313,13 @@ unsafe extern "C" fn shared_ptr_emplace_mock_foreground_task_runner_vtable___get
 unsafe extern "C" fn shared_ptr_emplace_mock_foreground_task_runner_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<MockForegroundTaskRunner>,
 ) {
-    __shared_ptr_emplace::<MockForegroundTaskRunner>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MOCK_FOREGROUND_TASK_RUNNER_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<MockForegroundTaskRunner>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<MockForegroundTaskRunner> {
         destroy: shared_ptr_emplace_mock_foreground_task_runner_vtable_destroy,
         delete: shared_ptr_emplace_mock_foreground_task_runner_vtable_delete,
@@ -16537,18 +16332,18 @@ pub static SHARED_PTR_EMPLACE_MOCK_FOREGROUND_TASK_RUNNER_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_vtable_destroy(
     p0: *mut __shared_ptr_emplace<memory_measurement_unittest::MockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<memory_measurement_unittest::MockTaskRunner>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_vtable_delete(
     p0: *mut __shared_ptr_emplace<memory_measurement_unittest::MockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<memory_measurement_unittest::MockTaskRunner>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<memory_measurement_unittest::MockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<memory_measurement_unittest::MockTaskRunner>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<memory_measurement_unittest::MockTaskRunner>,
@@ -16559,13 +16354,13 @@ unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<memory_measurement_unittest::MockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<memory_measurement_unittest::MockTaskRunner>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<memory_measurement_unittest::MockTaskRunner>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<memory_measurement_unittest::MockTaskRunner> {
         destroy: shared_ptr_emplace_mock_task_runner_vtable_destroy,
         delete: shared_ptr_emplace_mock_task_runner_vtable_delete,
@@ -16576,16 +16371,16 @@ pub static SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_delete_counter_vtable_destroy(p0: *mut __shared_ptr_emplace<DeleteCounter>) {
-    __shared_ptr_emplace::<DeleteCounter>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_delete_counter_vtable_delete(p0: *mut __shared_ptr_emplace<DeleteCounter>) {
-    __shared_ptr_emplace::<DeleteCounter>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_delete_counter_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<DeleteCounter>,
 ) {
-    __shared_ptr_emplace::<DeleteCounter>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_delete_counter_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<DeleteCounter>,
@@ -16596,12 +16391,12 @@ unsafe extern "C" fn shared_ptr_emplace_delete_counter_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_delete_counter_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<DeleteCounter>,
 ) {
-    __shared_ptr_emplace::<DeleteCounter>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_DELETE_COUNTER_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<DeleteCounter>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<DeleteCounter> {
             destroy: shared_ptr_emplace_delete_counter_vtable_destroy,
             delete: shared_ptr_emplace_delete_counter_vtable_delete,
@@ -16614,18 +16409,18 @@ pub static SHARED_PTR_EMPLACE_DELETE_COUNTER_VTABLE: rt::Const<(rt::VTable<Share
 unsafe extern "C" fn shared_ptr_emplace_with_shared_managed_tag_vtable_destroy(
     p0: *mut __shared_ptr_emplace<WithSharedManagedTag>,
 ) {
-    __shared_ptr_emplace::<WithSharedManagedTag>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_with_shared_managed_tag_vtable_delete(
     p0: *mut __shared_ptr_emplace<WithSharedManagedTag>,
 ) {
-    __shared_ptr_emplace::<WithSharedManagedTag>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_with_shared_managed_tag_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<WithSharedManagedTag>,
 ) {
-    __shared_ptr_emplace::<WithSharedManagedTag>::__on_zero_shared_2(p0)
+    __shared_ptr_emplace::__on_zero_shared_2(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_with_shared_managed_tag_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<WithSharedManagedTag>,
@@ -16636,13 +16431,13 @@ unsafe extern "C" fn shared_ptr_emplace_with_shared_managed_tag_vtable___get_del
 unsafe extern "C" fn shared_ptr_emplace_with_shared_managed_tag_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<WithSharedManagedTag>,
 ) {
-    __shared_ptr_emplace::<WithSharedManagedTag>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_WITH_SHARED_MANAGED_TAG_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<WithSharedManagedTag>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<WithSharedManagedTag> {
         destroy: shared_ptr_emplace_with_shared_managed_tag_vtable_destroy,
         delete: shared_ptr_emplace_with_shared_managed_tag_vtable_delete,
@@ -16655,18 +16450,18 @@ pub static SHARED_PTR_EMPLACE_WITH_SHARED_MANAGED_TAG_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_2_vtable_destroy(
     p0: *mut __shared_ptr_emplace<memory_reducer_unittest::MockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<memory_reducer_unittest::MockTaskRunner>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_2_vtable_delete(
     p0: *mut __shared_ptr_emplace<memory_reducer_unittest::MockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<memory_reducer_unittest::MockTaskRunner>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_2_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<memory_reducer_unittest::MockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<memory_reducer_unittest::MockTaskRunner>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_2_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<memory_reducer_unittest::MockTaskRunner>,
@@ -16677,13 +16472,13 @@ unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_2_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_2_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<memory_reducer_unittest::MockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<memory_reducer_unittest::MockTaskRunner>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_2_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<memory_reducer_unittest::MockTaskRunner>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<memory_reducer_unittest::MockTaskRunner> {
         destroy: shared_ptr_emplace_mock_task_runner_2_vtable_destroy,
         delete: shared_ptr_emplace_mock_task_runner_2_vtable_delete,
@@ -16696,16 +16491,16 @@ pub static SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_2_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_compile_resolver_vtable_destroy(
     p0: *mut __shared_ptr_emplace<CompileResolver>,
 ) {
-    __shared_ptr_emplace::<CompileResolver>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_compile_resolver_vtable_delete(p0: *mut __shared_ptr_emplace<CompileResolver>) {
-    __shared_ptr_emplace::<CompileResolver>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_compile_resolver_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<CompileResolver>,
 ) {
-    __shared_ptr_emplace::<CompileResolver>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_compile_resolver_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<CompileResolver>,
@@ -16716,13 +16511,13 @@ unsafe extern "C" fn shared_ptr_emplace_compile_resolver_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_compile_resolver_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<CompileResolver>,
 ) {
-    __shared_ptr_emplace::<CompileResolver>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_COMPILE_RESOLVER_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<CompileResolver>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<CompileResolver> {
         destroy: shared_ptr_emplace_compile_resolver_vtable_destroy,
         delete: shared_ptr_emplace_compile_resolver_vtable_delete,
@@ -16735,18 +16530,18 @@ pub static SHARED_PTR_EMPLACE_COMPILE_RESOLVER_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_3_vtable_destroy(
     p0: *mut __shared_ptr_emplace<MockPlatformMockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<MockPlatformMockTaskRunner>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_3_vtable_delete(
     p0: *mut __shared_ptr_emplace<MockPlatformMockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<MockPlatformMockTaskRunner>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_3_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<MockPlatformMockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<MockPlatformMockTaskRunner>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_3_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<MockPlatformMockTaskRunner>,
@@ -16757,13 +16552,13 @@ unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_3_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_3_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<MockPlatformMockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<MockPlatformMockTaskRunner>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_3_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<MockPlatformMockTaskRunner>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<MockPlatformMockTaskRunner> {
         destroy: shared_ptr_emplace_mock_task_runner_3_vtable_destroy,
         delete: shared_ptr_emplace_mock_task_runner_3_vtable_delete,
@@ -16776,18 +16571,18 @@ pub static SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_3_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_4_vtable_destroy(
     p0: *mut __shared_ptr_emplace<wasm_metrics_unittest::MockPlatformMockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<wasm_metrics_unittest::MockPlatformMockTaskRunner>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_4_vtable_delete(
     p0: *mut __shared_ptr_emplace<wasm_metrics_unittest::MockPlatformMockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<wasm_metrics_unittest::MockPlatformMockTaskRunner>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_4_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<wasm_metrics_unittest::MockPlatformMockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<wasm_metrics_unittest::MockPlatformMockTaskRunner>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_4_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<wasm_metrics_unittest::MockPlatformMockTaskRunner>,
@@ -16798,13 +16593,13 @@ unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_4_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_mock_task_runner_4_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<wasm_metrics_unittest::MockPlatformMockTaskRunner>,
 ) {
-    __shared_ptr_emplace::<wasm_metrics_unittest::MockPlatformMockTaskRunner>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_4_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<wasm_metrics_unittest::MockPlatformMockTaskRunner>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<wasm_metrics_unittest::MockPlatformMockTaskRunner> {
         destroy: shared_ptr_emplace_mock_task_runner_4_vtable_destroy,
         delete: shared_ptr_emplace_mock_task_runner_4_vtable_delete,
@@ -16817,18 +16612,18 @@ pub static SHARED_PTR_EMPLACE_MOCK_TASK_RUNNER_4_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_2_vtable_destroy(
     p0: *mut __shared_ptr_emplace<streaming_compilation_unittest::TestResolver>,
 ) {
-    __shared_ptr_emplace::<streaming_compilation_unittest::TestResolver>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_2_vtable_delete(
     p0: *mut __shared_ptr_emplace<streaming_compilation_unittest::TestResolver>,
 ) {
-    __shared_ptr_emplace::<streaming_compilation_unittest::TestResolver>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_2_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<streaming_compilation_unittest::TestResolver>,
 ) {
-    __shared_ptr_emplace::<streaming_compilation_unittest::TestResolver>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_2_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<streaming_compilation_unittest::TestResolver>,
@@ -16839,13 +16634,13 @@ unsafe extern "C" fn shared_ptr_emplace_test_resolver_2_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_2_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<streaming_compilation_unittest::TestResolver>,
 ) {
-    __shared_ptr_emplace::<streaming_compilation_unittest::TestResolver>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_RESOLVER_2_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<streaming_compilation_unittest::TestResolver>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<streaming_compilation_unittest::TestResolver> {
         destroy: shared_ptr_emplace_test_resolver_2_vtable_destroy,
         delete: shared_ptr_emplace_test_resolver_2_vtable_delete,
@@ -16856,16 +16651,16 @@ pub static SHARED_PTR_EMPLACE_TEST_RESOLVER_2_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable_destroy(p0: *mut __shared_ptr_emplace<TestResolver>) {
-    __shared_ptr_emplace::<TestResolver>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable_delete(p0: *mut __shared_ptr_emplace<TestResolver>) {
-    __shared_ptr_emplace::<TestResolver>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<TestResolver>,
 ) {
-    __shared_ptr_emplace::<TestResolver>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TestResolver>,
@@ -16876,12 +16671,12 @@ unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TestResolver>,
 ) {
-    __shared_ptr_emplace::<TestResolver>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_RESOLVER_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<TestResolver>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<TestResolver> {
             destroy: shared_ptr_emplace_test_resolver_vtable_destroy,
             delete: shared_ptr_emplace_test_resolver_vtable_delete,
@@ -16892,16 +16687,16 @@ pub static SHARED_PTR_EMPLACE_TEST_RESOLVER_VTABLE: rt::Const<(rt::VTable<Shared
     },));
 
 unsafe extern "C" fn shared_ptr_emplace_empty_resolver_vtable_destroy(p0: *mut __shared_ptr_emplace<EmptyResolver>) {
-    __shared_ptr_emplace::<EmptyResolver>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_empty_resolver_vtable_delete(p0: *mut __shared_ptr_emplace<EmptyResolver>) {
-    __shared_ptr_emplace::<EmptyResolver>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_empty_resolver_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<EmptyResolver>,
 ) {
-    __shared_ptr_emplace::<EmptyResolver>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_empty_resolver_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<EmptyResolver>,
@@ -16912,12 +16707,12 @@ unsafe extern "C" fn shared_ptr_emplace_empty_resolver_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_empty_resolver_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<EmptyResolver>,
 ) {
-    __shared_ptr_emplace::<EmptyResolver>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_EMPTY_RESOLVER_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<EmptyResolver>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<EmptyResolver> {
             destroy: shared_ptr_emplace_empty_resolver_vtable_destroy,
             delete: shared_ptr_emplace_empty_resolver_vtable_delete,
@@ -16930,16 +16725,16 @@ pub static SHARED_PTR_EMPLACE_EMPTY_RESOLVER_VTABLE: rt::Const<(rt::VTable<Share
 unsafe extern "C" fn shared_ptr_emplace_metrics_recorder_vtable_destroy(
     p0: *mut __shared_ptr_emplace<MetricsRecorder>,
 ) {
-    __shared_ptr_emplace::<MetricsRecorder>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_metrics_recorder_vtable_delete(p0: *mut __shared_ptr_emplace<MetricsRecorder>) {
-    __shared_ptr_emplace::<MetricsRecorder>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_metrics_recorder_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<MetricsRecorder>,
 ) {
-    __shared_ptr_emplace::<MetricsRecorder>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_metrics_recorder_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<MetricsRecorder>,
@@ -16950,13 +16745,13 @@ unsafe extern "C" fn shared_ptr_emplace_metrics_recorder_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_metrics_recorder_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<MetricsRecorder>,
 ) {
-    __shared_ptr_emplace::<MetricsRecorder>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_METRICS_RECORDER_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<MetricsRecorder>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<MetricsRecorder> {
         destroy: shared_ptr_emplace_metrics_recorder_vtable_destroy,
         delete: shared_ptr_emplace_metrics_recorder_vtable_delete,
@@ -16969,18 +16764,18 @@ pub static SHARED_PTR_EMPLACE_METRICS_RECORDER_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_3_vtable_destroy(
     p0: *mut __shared_ptr_emplace<WasmCompileHelperTestResolver>,
 ) {
-    __shared_ptr_emplace::<WasmCompileHelperTestResolver>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_3_vtable_delete(
     p0: *mut __shared_ptr_emplace<WasmCompileHelperTestResolver>,
 ) {
-    __shared_ptr_emplace::<WasmCompileHelperTestResolver>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_3_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<WasmCompileHelperTestResolver>,
 ) {
-    __shared_ptr_emplace::<WasmCompileHelperTestResolver>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_3_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<WasmCompileHelperTestResolver>,
@@ -16991,13 +16786,13 @@ unsafe extern "C" fn shared_ptr_emplace_test_resolver_3_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_3_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<WasmCompileHelperTestResolver>,
 ) {
-    __shared_ptr_emplace::<WasmCompileHelperTestResolver>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_TEST_RESOLVER_3_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<WasmCompileHelperTestResolver>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<WasmCompileHelperTestResolver> {
         destroy: shared_ptr_emplace_test_resolver_3_vtable_destroy,
         delete: shared_ptr_emplace_test_resolver_3_vtable_delete,
@@ -17006,17 +16801,6 @@ pub static SHARED_PTR_EMPLACE_TEST_RESOLVER_3_VTABLE: rt::Const<(
         __on_zero_shared_weak: shared_ptr_emplace_test_resolver_3_vtable___on_zero_shared_weak,
     },
 },));
-
-impl shared_ptr<Platform> {
-    #[inline]
-    pub unsafe fn from_shared_ptr_copy_test_platform(__r: shared_ptr<TestPlatform>) -> Self {
-        let this = Self { __ptr: &raw mut (*__r.__ptr).base.base, __cntrl: __r.__cntrl, _of: std::marker::PhantomData };
-        if !this.__cntrl.is_null() {
-            __shared_weak_count::__add_shared(this.__cntrl);
-        }
-        this
-    }
-}
 
 impl __temp_value<Value> {
     #[inline]
@@ -17046,24 +16830,22 @@ impl rt::Destroy for __temp_value<Value> {
 
 impl rt::Destroy for __temp_value<SourceModuleSpec> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __temp_value<SourceModuleSpec>) { __temp_value::<SourceModuleSpec>::destroy(this) }
+    unsafe fn destroy(this: *mut __temp_value<SourceModuleSpec>) { __temp_value::destroy(this) }
 }
 
 impl rt::Destroy for __temp_value<type_canonicalization_fuzztest::Module> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __temp_value<type_canonicalization_fuzztest::Module>) {
-        __temp_value::<type_canonicalization_fuzztest::Module>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __temp_value<type_canonicalization_fuzztest::Module>) { __temp_value::destroy(this) }
 }
 
 impl rt::Destroy for __temp_value<RecursionGroup> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __temp_value<RecursionGroup>) { __temp_value::<RecursionGroup>::destroy(this) }
+    unsafe fn destroy(this: *mut __temp_value<RecursionGroup>) { __temp_value::destroy(this) }
 }
 
 impl rt::Destroy for __temp_value<SubType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __temp_value<SubType>) { __temp_value::<SubType>::destroy(this) }
+    unsafe fn destroy(this: *mut __temp_value<SubType>) { __temp_value::destroy(this) }
 }
 
 // uninitialized_copy
@@ -17078,25 +16860,20 @@ pub unsafe fn __uninitialized_copy_wrap_iter(
     let mut idx = __ofirst;
     let mut guard =
         rt::room!(__exception_guard_noexceptions<UninitializedCopyClosure<NonTrivial, __wrap_iter<*const NonTrivial>>>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<UninitializedCopyClosure<NonTrivial, __wrap_iter<*const NonTrivial>>>,
-        UninitializedCopyClosure<NonTrivial, __wrap_iter<*const NonTrivial>>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
         UninitializedCopyClosure::<NonTrivial, __wrap_iter<*const NonTrivial>> {
             __ofirst: &raw mut __ofirst,
             __idx: &raw mut idx,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
-    while !eq_wrap_iter_wrap_iter::<NonTrivial>(__ifirst, __ilast) && !__stop_copying.call::<NonTrivial>(&raw mut idx) {
+    while !eq_wrap_iter_wrap_iter(__ifirst, __ilast) && !__stop_copying.call(&raw mut idx) {
         rt::new_at(idx, NonTrivial::new_copy(__ifirst.deref()));
         __wrap_iter::<*const NonTrivial>::inc(&raw mut __ifirst);
         idx = idx.add(1);
     }
-    __exception_guard_noexceptions::<UninitializedCopyClosure<NonTrivial, __wrap_iter<*const NonTrivial>>>::__complete(
-        &raw mut guard,
-    );
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __in_out_result::<__wrap_iter<*const NonTrivial>, *mut NonTrivial> { __in: __ifirst, __out: idx }
 }
 
@@ -17109,23 +16886,20 @@ pub unsafe fn __uninitialized_copy(
 ) -> __in_out_result<*mut NonTrivial, *mut NonTrivial> {
     let mut idx = __ofirst;
     let mut guard = rt::room!(__exception_guard_noexceptions<UninitializedCopyClosure<NonTrivial, *mut NonTrivial>>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<UninitializedCopyClosure<NonTrivial, *mut NonTrivial>>,
-        UninitializedCopyClosure<NonTrivial, *mut NonTrivial>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
         UninitializedCopyClosure::<NonTrivial, *mut NonTrivial> {
             __ofirst: &raw mut __ofirst,
             __idx: &raw mut idx,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
-    while __ifirst != __ilast && !__stop_copying.call::<NonTrivial>(&raw mut idx) {
+    while __ifirst != __ilast && !__stop_copying.call(&raw mut idx) {
         rt::new_at(idx, NonTrivial::new_copy(__ifirst));
         __ifirst = __ifirst.add(1);
         idx = idx.add(1);
     }
-    __exception_guard_noexceptions::<UninitializedCopyClosure<NonTrivial, *mut NonTrivial>>::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __in_out_result::<*mut NonTrivial, *mut NonTrivial> { __in: __ifirst, __out: idx }
 }
 
@@ -17157,15 +16931,15 @@ pub unsafe fn __uninitialized_fill(
 ) -> *mut NonTrivial {
     let mut idx = __first;
     let mut guard = rt::room!(__exception_guard_noexceptions<UninitializedFillClosure<NonTrivial>>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<UninitializedFillClosure<NonTrivial>>,
-        UninitializedFillClosure<NonTrivial>,
-    >(&raw mut guard, UninitializedFillClosure::<NonTrivial> { __first: &raw mut __first, __idx: &raw mut idx });
+    __make_exception_guard(
+        &raw mut guard,
+        UninitializedFillClosure::<NonTrivial> { __first: &raw mut __first, __idx: &raw mut idx },
+    );
     while idx != __last {
         rt::new_at(idx, NonTrivial::new_copy(__x));
         idx = idx.add(1);
     }
-    __exception_guard_noexceptions::<UninitializedFillClosure<NonTrivial>>::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     idx
 }
 
@@ -17186,31 +16960,20 @@ pub unsafe fn __uninitialized_move(
 ) -> __in_out_result<*const NonTrivial, *mut NonTrivial> {
     let mut idx = __ofirst;
     let mut guard = rt::room!(__exception_guard_noexceptions<UninitializedMoveClosure<NonTrivial, *const NonTrivial>>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<UninitializedMoveClosure<NonTrivial, *const NonTrivial>>,
-        UninitializedMoveClosure<NonTrivial, *const NonTrivial>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
         UninitializedMoveClosure::<NonTrivial, *const NonTrivial> {
             __ofirst: &raw mut __ofirst,
             __idx: &raw mut idx,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
-    while __ifirst != __ilast && !__stop_moving.call::<NonTrivial>(&raw mut idx) {
-        rt::new_at(
-            idx,
-            NonTrivial::new_copy(UninitializedMoveClosurePtr::<*const NonTrivial, *mut NonTrivial>::call(
-                &raw const __iter_move,
-                __ifirst,
-            )),
-        );
+    while __ifirst != __ilast && !__stop_moving.call(&raw mut idx) {
+        rt::new_at(idx, NonTrivial::new_copy(UninitializedMoveClosurePtr::call(&raw const __iter_move, __ifirst)));
         idx = idx.add(1);
         __ifirst = __ifirst.add(1);
     }
-    __exception_guard_noexceptions::<UninitializedMoveClosure<NonTrivial, *const NonTrivial>>::__complete(
-        &raw mut guard,
-    );
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __in_out_result::<*const NonTrivial, *mut NonTrivial> { __in: __ifirst, __out: idx }
 }
 
@@ -17220,8 +16983,7 @@ pub unsafe fn uninitialized_move(
     __ilast: *const NonTrivial,
     __ofirst: *mut NonTrivial,
 ) -> *mut NonTrivial {
-    let iter_move =
-        UninitializedMoveClosurePtr::<*const NonTrivial, *mut NonTrivial> { _empty: 0, _of: std::marker::PhantomData };
+    let iter_move = UninitializedMoveClosurePtr::<*const NonTrivial, *mut NonTrivial> { _empty: 0, _of: PhantomData };
     let result = __uninitialized_move(__ifirst, __ilast, __ofirst, rt::zeroed!(__always_false), iter_move);
     result.__out
 }
@@ -17240,25 +17002,16 @@ pub unsafe fn __uninitialized_allocator_copy_impl_value(
     let mut destruct_first = __first2;
     let mut guard =
         rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<Value>, *mut Value>>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<Value>, *mut Value>>,
-        AllocatorDestroyRangeReverse<allocator<Value>, *mut Value>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<Value>, *mut Value>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
         allocator_traits::<allocator<Value>>::construct_value(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<Value>, *mut Value>>::__complete(
-        &raw mut guard,
-    );
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -17271,78 +17024,18 @@ pub unsafe fn __uninitialized_allocator_copy_impl_i8(
 ) -> *mut i8 {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<i8>, *mut i8>>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<i8>, *mut i8>>,
-        AllocatorDestroyRangeReverse<allocator<i8>, *mut i8>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<i8>, *mut i8>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    while ne::<FlatHashSetPolicy<u8>, u8>(&raw const __first1, &raw const __last1) {
+    while ne(&raw const __first1, &raw const __last1) {
         let a = __first2;
-        let p = raw_hash_set_iterator::<FlatHashSetPolicy<u8>, u8>::deref(&raw const __first1);
+        let p = raw_hash_set_iterator::deref::<*const u8>(&raw const __first1);
         allocator_traits::<allocator<i8>>::construct_i8_allocator(*__alloc, a, *p);
-        raw_hash_set_iterator::<FlatHashSetPolicy<u8>, u8>::inc(&raw mut __first1);
+        raw_hash_set_iterator::inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<i8>, *mut i8>>::__complete(&raw mut guard);
-    __first2
-}
-
-#[inline]
-pub unsafe fn __uninitialized_allocator_copy_impl_u8_raw_hash_set_iterator(
-    __alloc: *mut AllocatorU8DictionaryEntry,
-    mut __first1: RawHashSetIteratorU8,
-    __last1: RawHashSetIteratorU8,
-    mut __first2: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
-) -> *mut DictionaryEntry<vector<u8, allocator<u8>>> {
-    let mut destruct_first = __first2;
-    let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverseU8DictionaryEntry>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverseU8DictionaryEntry>,
-        AllocatorDestroyRangeReverseU8DictionaryEntry,
-    >(
-        &raw mut guard,
-        AllocatorDestroyRangeReverseU8DictionaryEntry::new(__alloc, &raw mut destruct_first, &raw mut __first2),
-    );
-    while ne::<FlatHashSetPolicyU8, DictionaryEntry<vector<u8, allocator<u8>>>>(&raw const __first1, &raw const __last1)
-    {
-        let a = __first2;
-        let a_2 = RawHashSetIteratorU8::deref(&raw const __first1);
-        allocator_traits::<AllocatorU8DictionaryEntry>::construct_u8_vector(*__alloc, a, a_2);
-        RawHashSetIteratorU8::inc(&raw mut __first1);
-        __first2 = __first2.add(1);
-    }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverseU8DictionaryEntry>::__complete(&raw mut guard);
-    __first2
-}
-
-#[inline]
-pub unsafe fn __uninitialized_allocator_copy_impl_u8_u8(
-    __alloc: *mut AllocatorU8DictionaryEntry,
-    mut __first1: *const DictionaryEntry<vector<u8, allocator<u8>>>,
-    __last1: *const DictionaryEntry<vector<u8, allocator<u8>>>,
-    mut __first2: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
-) -> *mut DictionaryEntry<vector<u8, allocator<u8>>> {
-    let mut destruct_first = __first2;
-    let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverseU8DictionaryEntry>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverseU8DictionaryEntry>,
-        AllocatorDestroyRangeReverseU8DictionaryEntry,
-    >(
-        &raw mut guard,
-        AllocatorDestroyRangeReverseU8DictionaryEntry::new(__alloc, &raw mut destruct_first, &raw mut __first2),
-    );
-    while __first1 != __last1 {
-        allocator_traits::<AllocatorU8DictionaryEntry>::construct_u8_vector(*__alloc, __first2, __first1);
-        __first1 = __first1.add(1);
-        __first2 = __first2.add(1);
-    }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverseU8DictionaryEntry>::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -17355,27 +17048,18 @@ pub unsafe fn __uninitialized_allocator_copy_impl_i32_allocator_raw_hash_set_ite
 ) -> *mut i32 {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<i32>, *mut i32>>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<i32>, *mut i32>>,
-        AllocatorDestroyRangeReverse<allocator<i32>, *mut i32>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<i32>, *mut i32>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    while ne::<FlatHashSetPolicy<u32>, u32>(&raw const __first1, &raw const __last1) {
+    while ne(&raw const __first1, &raw const __last1) {
         let a = __first2;
-        let p = raw_hash_set_iterator::<FlatHashSetPolicy<u32>, u32>::deref(&raw const __first1);
-        allocator_traits::<allocator<i32>>::construct_i32_2(*__alloc, a, *p);
-        raw_hash_set_iterator::<FlatHashSetPolicy<u32>, u32>::inc(&raw mut __first1);
+        let p = raw_hash_set_iterator::deref::<*const u32>(&raw const __first1);
+        allocator_traits::construct_with_arg_i32(*__alloc, a, *p);
+        raw_hash_set_iterator::inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<i32>, *mut i32>>::__complete(
-        &raw mut guard,
-    );
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -17388,29 +17072,16 @@ pub unsafe fn __uninitialized_allocator_copy_impl_i32_allocator_sparse_bit_vecto
 ) -> *mut i32 {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<i32>, *mut i32>>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<i32>, *mut i32>>,
-        AllocatorDestroyRangeReverse<allocator<i32>, *mut i32>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<i32>, *mut i32>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1.ne(__last1) {
-        allocator_traits::<allocator<i32>>::construct_ref_3::<allocator<i32>, i32>(
-            *__alloc,
-            __first2,
-            __first1.deref(),
-        );
+        allocator_traits::<allocator<i32>>::construct_with_arg_ref(*__alloc, __first2, __first1.deref());
         SparseBitVectorIterator::inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<i32>, *mut i32>>::__complete(
-        &raw mut guard,
-    );
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -17425,23 +17096,16 @@ pub unsafe fn __uninitialized_allocator_copy_impl_i32_vector(
     let mut guard = rt::room!(
         __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<PairI32Vector>, *mut PairI32Vector>>
     );
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<PairI32Vector>, *mut PairI32Vector>>,
-        AllocatorDestroyRangeReverse<allocator<PairI32Vector>, *mut PairI32Vector>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<PairI32Vector>, *mut PairI32Vector>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
         allocator_traits::<allocator<PairI32Vector>>::construct_i32_vector(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<PairI32Vector>, *mut PairI32Vector>>::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -17456,23 +17120,16 @@ pub unsafe fn __uninitialized_allocator_copy_impl_string_view(
     let mut guard = rt::room!(
         __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<string_view>, *mut string_view>>
     );
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<string_view>, *mut string_view>>,
-        AllocatorDestroyRangeReverse<allocator<string_view>, *mut string_view>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<string_view>, *mut string_view>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
         allocator_traits::<allocator<string_view>>::construct_i8(*__alloc, __first2, *__first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<string_view>, *mut string_view>>::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -17489,12 +17146,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_element_of_impl_corpus_type(
             AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
         >
     );
-    __make_exception_guard::<
-        __exception_guard_noexceptions<
-            AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
-        >,
-        AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
-    >(
+    __make_exception_guard(
         &raw mut guard,
         AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny::new(
             __alloc,
@@ -17509,9 +17161,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_element_of_impl_corpus_type(
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<
-        AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
-    >::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -17526,23 +17176,38 @@ pub unsafe fn __uninitialized_allocator_copy_impl_i32_tuple(
     let mut guard = rt::room!(
         __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<TupleI32I32U8>, *mut TupleI32I32U8>>
     );
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<TupleI32I32U8>, *mut TupleI32I32U8>>,
-        AllocatorDestroyRangeReverse<allocator<TupleI32I32U8>, *mut TupleI32I32U8>,
-    >(
+    __make_exception_guard(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<TupleI32I32U8>, *mut TupleI32I32U8>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
         allocator_traits::<allocator<TupleI32I32U8>>::construct_i32_2(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<TupleI32I32U8>, *mut TupleI32I32U8>>::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
+    __first2
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_impl_string(
+    __alloc: *mut allocator<vector<string, allocator<string>>>,
+    mut __first1: *const vector<string, allocator<string>>,
+    __last1: *const vector<string, allocator<string>>,
+    mut __first2: *mut vector<string, allocator<string>>,
+) -> *mut vector<string, allocator<string>> {
+    let mut destruct_first = __first2;
+    let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverseStringVector>);
+    __make_exception_guard(
+        &raw mut guard,
+        AllocatorDestroyRangeReverseStringVector::new(__alloc, &raw mut destruct_first, &raw mut __first2),
+    );
+    while __first1 != __last1 {
+        AllocatorTraitsStringVector::construct_string_basic_string(*__alloc, __first2, __first1);
+        __first1 = __first1.add(1);
+        __first2 = __first2.add(1);
+    }
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -17553,14 +17218,14 @@ pub unsafe fn __uninitialized_allocator_copy_value(
     __last1: *const Value,
     __first2: *mut Value,
 ) -> *mut Value {
-    let unwrapped_range = __unwrap_range::<*const Value>(__first1, __last1);
+    let unwrapped_range = __unwrap_range(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_value(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut Value>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut Value, *mut Value, __unwrap_iter_impl<*mut Value>>(__first2, result)
+    __rewrap_iter::<*mut Value, _, __unwrap_iter_impl<*mut Value>>(__first2, result)
 }
 
 #[inline]
@@ -17571,7 +17236,7 @@ pub unsafe fn __uninitialized_allocator_copy_i8(
     __first2: *mut i8,
 ) -> *mut i8 {
     let unwrapped_range = __unwrap_range_2::<
-        raw_hash_set_iterator<FlatHashSetPolicy<u8>, u8>,
+        _,
         raw_hash_set_iterator<FlatHashSetPolicy<u8>, u8>,
         UnwrapIterImplFalse<raw_hash_set_iterator<FlatHashSetPolicy<u8>, u8>>,
     >(__first1, __last1);
@@ -17579,33 +17244,9 @@ pub unsafe fn __uninitialized_allocator_copy_i8(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut i8>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut i8, *mut i8, __unwrap_iter_impl<*mut i8>>(__first2, result)
-}
-
-#[inline]
-pub unsafe fn __uninitialized_allocator_copy_u8(
-    __alloc: *mut AllocatorU8DictionaryEntry,
-    __first1: RawHashSetIteratorU8,
-    __last1: RawHashSetIteratorU8,
-    __first2: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
-) -> *mut DictionaryEntry<vector<u8, allocator<u8>>> {
-    let unwrapped_range =
-        __unwrap_range_2::<RawHashSetIteratorU8, RawHashSetIteratorU8, UnwrapIterImplFalse<RawHashSetIteratorU8>>(
-            __first1, __last1,
-        );
-    let result = __uninitialized_allocator_copy_impl_u8_raw_hash_set_iterator(
-        __alloc,
-        unwrapped_range.first,
-        unwrapped_range.second,
-        __unwrap_iter::<*mut DictionaryEntry<vector<u8, allocator<u8>>>>(__first2),
-    );
-    __rewrap_iter::<
-        *mut DictionaryEntry<vector<u8, allocator<u8>>>,
-        *mut DictionaryEntry<vector<u8, allocator<u8>>>,
-        UnwrapIterImplU8DictionaryEntry,
-    >(__first2, result)
+    __rewrap_iter::<*mut i8, _, __unwrap_iter_impl<*mut i8>>(__first2, result)
 }
 
 #[inline]
@@ -17616,7 +17257,7 @@ pub unsafe fn __uninitialized_allocator_copy_i32_allocator(
     __first2: *mut i32,
 ) -> *mut i32 {
     let unwrapped_range = __unwrap_range_2::<
-        raw_hash_set_iterator<FlatHashSetPolicy<u32>, u32>,
+        _,
         raw_hash_set_iterator<FlatHashSetPolicy<u32>, u32>,
         UnwrapIterImplFalse<raw_hash_set_iterator<FlatHashSetPolicy<u32>, u32>>,
     >(__first1, __last1);
@@ -17624,9 +17265,9 @@ pub unsafe fn __uninitialized_allocator_copy_i32_allocator(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut i32>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut i32, *mut i32, __unwrap_iter_impl<*mut i32>>(__first2, result)
+    __rewrap_iter::<*mut i32, _, __unwrap_iter_impl<*mut i32>>(__first2, result)
 }
 
 #[inline]
@@ -17636,14 +17277,14 @@ pub unsafe fn __uninitialized_allocator_copy_i32_vector(
     __last1: *const PairI32Vector,
     __first2: *mut PairI32Vector,
 ) -> *mut PairI32Vector {
-    let unwrapped_range = __unwrap_range::<*const PairI32Vector>(__first1, __last1);
+    let unwrapped_range = __unwrap_range(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_i32_vector(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut PairI32Vector>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut PairI32Vector, *mut PairI32Vector, __unwrap_iter_impl<*mut PairI32Vector>>(__first2, result)
+    __rewrap_iter::<*mut PairI32Vector, _, __unwrap_iter_impl<*mut PairI32Vector>>(__first2, result)
 }
 
 #[inline]
@@ -17654,16 +17295,14 @@ pub unsafe fn __uninitialized_allocator_copy_string_view(
     __first2: *mut string_view,
 ) -> *mut string_view {
     let unwrapped_range =
-        __unwrap_range_2::<__wrap_iter<*mut raw_view>, *mut raw_view, __unwrap_iter_impl<__wrap_iter<*mut raw_view>>>(
-            __first1, __last1,
-        );
+        __unwrap_range_2::<_, *mut raw_view, __unwrap_iter_impl<__wrap_iter<*mut raw_view>>>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_string_view(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut string_view>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut string_view, *mut string_view, __unwrap_iter_impl<*mut string_view>>(__first2, result)
+    __rewrap_iter::<*mut string_view, _, __unwrap_iter_impl<*mut string_view>>(__first2, result)
 }
 
 #[inline]
@@ -17673,17 +17312,16 @@ pub unsafe fn __uninitialized_allocator_copy_element_of_impl_corpus_type(
     __last1: *const tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
     __first2: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
 ) -> *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny> {
-    let unwrapped_range =
-        __unwrap_range::<*const tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>(__first1, __last1);
+    let unwrapped_range = __unwrap_range(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_element_of_impl_corpus_type(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>(__first2),
+        __unwrap_iter(__first2),
     );
     __rewrap_iter::<
         *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-        *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+        _,
         __unwrap_iter_impl<*mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>,
     >(__first2, result)
 }
@@ -17695,14 +17333,33 @@ pub unsafe fn __uninitialized_allocator_copy_i32_tuple(
     __last1: *const TupleI32I32U8,
     __first2: *mut TupleI32I32U8,
 ) -> *mut TupleI32I32U8 {
-    let unwrapped_range = __unwrap_range::<*const TupleI32I32U8>(__first1, __last1);
+    let unwrapped_range = __unwrap_range(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_i32_tuple(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut TupleI32I32U8>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut TupleI32I32U8, *mut TupleI32I32U8, __unwrap_iter_impl<*mut TupleI32I32U8>>(__first2, result)
+    __rewrap_iter::<*mut TupleI32I32U8, _, __unwrap_iter_impl<*mut TupleI32I32U8>>(__first2, result)
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_string(
+    __alloc: *mut allocator<vector<string, allocator<string>>>,
+    __first1: *const vector<string, allocator<string>>,
+    __last1: *const vector<string, allocator<string>>,
+    __first2: *mut vector<string, allocator<string>>,
+) -> *mut vector<string, allocator<string>> {
+    let unwrapped_range = __unwrap_range(__first1, __last1);
+    let result = __uninitialized_allocator_copy_impl_string(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __unwrap_iter(__first2),
+    );
+    __rewrap_iter::<*mut vector<string, allocator<string>>, _, __unwrap_iter_impl<*mut vector<string, allocator<string>>>>(
+        __first2, result,
+    )
 }
 
 /// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
@@ -17728,16 +17385,9 @@ pub unsafe fn __uninitialized_allocator_relocate_value(
         let mut destruct_first = __result;
         let mut guard =
             rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<Value>, *mut Value>>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<Value>, *mut Value>>,
-            AllocatorDestroyRangeReverse<allocator<Value>, *mut Value>,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            AllocatorDestroyRangeReverse::<allocator<Value>, *mut Value>::new(
-                __alloc,
-                &raw mut destruct_first,
-                &raw mut __result,
-            ),
+            AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let mut iter = __first;
         while iter != __last {
@@ -17745,9 +17395,7 @@ pub unsafe fn __uninitialized_allocator_relocate_value(
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<Value>, *mut Value>>::__complete(
-            &raw mut guard,
-        );
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_value(__alloc, __first, __last);
     }
 }
@@ -17766,18 +17414,9 @@ pub unsafe fn __uninitialized_allocator_relocate_i32(
                 AllocatorDestroyRangeReverse<allocator<MapI32I32Allocator>, *mut MapI32I32Allocator>,
             >
         );
-        __make_exception_guard::<
-            __exception_guard_noexceptions<
-                AllocatorDestroyRangeReverse<allocator<MapI32I32Allocator>, *mut MapI32I32Allocator>,
-            >,
-            AllocatorDestroyRangeReverse<allocator<MapI32I32Allocator>, *mut MapI32I32Allocator>,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            AllocatorDestroyRangeReverse::<allocator<MapI32I32Allocator>, *mut MapI32I32Allocator>::new(
-                __alloc,
-                &raw mut destruct_first,
-                &raw mut __result,
-            ),
+            AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let mut iter = __first;
         while iter != __last {
@@ -17785,10 +17424,8 @@ pub unsafe fn __uninitialized_allocator_relocate_i32(
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<
-            AllocatorDestroyRangeReverse<allocator<MapI32I32Allocator>, *mut MapI32I32Allocator>,
-        >::__complete(&raw mut guard);
-        __allocator_destroy::<MapI32I32Allocator, TreeNodeI32I32ValueType>(__alloc, __first, __last);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
+        __allocator_destroy::<_, TreeNodeI32I32ValueType>(__alloc, __first, __last);
     }
 }
 
@@ -17803,10 +17440,7 @@ pub unsafe fn __uninitialized_allocator_relocate_copyable_any_allocator(
         let mut destruct_first = __result;
         let mut guard =
             rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverseCopyableAnyTupleAllocatorCopyableAny>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<AllocatorDestroyRangeReverseCopyableAnyTupleAllocatorCopyableAny>,
-            AllocatorDestroyRangeReverseCopyableAnyTupleAllocatorCopyableAny,
-        >(
+        __make_exception_guard(
             &raw mut guard,
             AllocatorDestroyRangeReverseCopyableAnyTupleAllocatorCopyableAny::new(
                 __alloc,
@@ -17816,21 +17450,11 @@ pub unsafe fn __uninitialized_allocator_relocate_copyable_any_allocator(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<AllocatorCopyableAnyTuple>::construct::<
-                tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-                (),
-                false,
-                (),
-                (),
-                false,
-            >(*__alloc, __result, iter);
+            allocator_traits::construct_with_arg(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<AllocatorDestroyRangeReverseCopyableAnyTupleAllocatorCopyableAny>::__complete(
-            &raw mut guard,
-        );
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_copyable_any_allocator(__alloc, __first, __last);
     }
 }
@@ -17846,10 +17470,7 @@ pub unsafe fn __uninitialized_allocator_relocate_copyable_any_allocator_2(
         let mut destruct_first = __result;
         let mut guard =
             rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverseCopyableAnyTupleAllocator>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<AllocatorDestroyRangeReverseCopyableAnyTupleAllocator>,
-            AllocatorDestroyRangeReverseCopyableAnyTupleAllocator,
-        >(
+        __make_exception_guard(
             &raw mut guard,
             AllocatorDestroyRangeReverseCopyableAnyTupleAllocator::new(
                 __alloc,
@@ -17859,22 +17480,12 @@ pub unsafe fn __uninitialized_allocator_relocate_copyable_any_allocator_2(
         );
         let mut iter = __first;
         while iter != __last {
-            AllocatorTraitsCopyableAnyTuple::construct::<
-                tuple<CopyableAny, CopyableAny, CopyableAny>,
-                *mut tuple<CopyableAny, CopyableAny, CopyableAny>,
-                (),
-                false,
-                (),
-                (),
-                false,
-            >(*__alloc, __result, iter);
+            AllocatorTraitsCopyableAnyTuple::construct_with_arg(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<AllocatorDestroyRangeReverseCopyableAnyTupleAllocator>::__complete(
-            &raw mut guard,
-        );
-        __allocator_destroy_tuple::<CopyableAny, CopyableAny, CopyableAny>(__alloc, __first, __last);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
+        __allocator_destroy_tuple(__alloc, __first, __last);
     }
 }
 
@@ -17892,12 +17503,7 @@ pub unsafe fn __uninitialized_allocator_relocate_element_of_impl_corpus_type(
                 AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
             >
         );
-        __make_exception_guard::<
-            __exception_guard_noexceptions<
-                AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
-            >,
-            AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
-        >(
+        __make_exception_guard(
             &raw mut guard,
             AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny::new(
                 __alloc,
@@ -17907,21 +17513,11 @@ pub unsafe fn __uninitialized_allocator_relocate_element_of_impl_corpus_type(
         );
         let mut iter = __first;
         while iter != __last {
-            AllocatorTraitsElementOfImplCorpusTypeTupleCopyableAny::construct::<
-                tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-                *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-                (),
-                false,
-                (),
-                (),
-                false,
-            >(*__alloc, __result, iter);
+            AllocatorTraitsElementOfImplCorpusTypeTupleCopyableAny::construct_with_arg(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<
-            AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyCopyableAny,
-        >::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_element_of_impl_corpus_type(__alloc, __first, __last);
     }
 }
@@ -17940,12 +17536,7 @@ pub unsafe fn __uninitialized_allocator_relocate_element_of_impl_corpus_type_2(
                 AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyElementOfImplCorpusType,
             >
         );
-        __make_exception_guard::<
-            __exception_guard_noexceptions<
-                AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyElementOfImplCorpusType,
-            >,
-            AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyElementOfImplCorpusType,
-        >(
+        __make_exception_guard(
             &raw mut guard,
             AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyElementOfImplCorpusType::new(
                 __alloc,
@@ -17955,21 +17546,11 @@ pub unsafe fn __uninitialized_allocator_relocate_element_of_impl_corpus_type_2(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<AllocatorElementOfImplCorpusTypeTupleCopyableAny>::construct::<
-                tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-                *mut tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-                (),
-                false,
-                (),
-                (),
-                false,
-            >(*__alloc, __result, iter);
+            allocator_traits::construct_with_arg(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<
-            AllocatorDestroyRangeReverseElementOfImplCorpusTypeAllocatorTupleCopyableAnyElementOfImplCorpusType,
-        >::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_element_of_impl_corpus_type_2(__alloc, __first, __last);
     }
 }
@@ -17991,44 +17572,17 @@ pub unsafe fn __uninitialized_allocator_relocate_element_of_impl_corpus_type_3(
                 >,
             >
         );
-        __make_exception_guard::<
-            __exception_guard_noexceptions<
-                AllocatorDestroyRangeReverse<
-                    allocator<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-                    *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-                >,
-            >,
-            AllocatorDestroyRangeReverse<
-                allocator<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-                *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-            >,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            AllocatorDestroyRangeReverse::<
-                allocator<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-                *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-            >::new(__alloc, &raw mut destruct_first, &raw mut __result),
+            AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>>::construct::<
-                TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-                *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-                (),
-                false,
-                (),
-                (),
-                false,
-            >(*__alloc, __result, iter);
+            allocator_traits::construct_with_arg(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<
-            AllocatorDestroyRangeReverse<
-                allocator<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-                *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-            >,
-        >::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_element_of_impl_corpus_type_3(__alloc, __first, __last);
     }
 }
@@ -18047,33 +17601,19 @@ pub unsafe fn __uninitialized_allocator_relocate_u8(
                 AllocatorDestroyRangeReverse<allocator<TupleU8ListTupleU8>, *mut TupleU8ListTupleU8>,
             >
         );
-        __make_exception_guard::<
-            __exception_guard_noexceptions<
-                AllocatorDestroyRangeReverse<allocator<TupleU8ListTupleU8>, *mut TupleU8ListTupleU8>,
-            >,
-            AllocatorDestroyRangeReverse<allocator<TupleU8ListTupleU8>, *mut TupleU8ListTupleU8>,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            AllocatorDestroyRangeReverse::<allocator<TupleU8ListTupleU8>, *mut TupleU8ListTupleU8>::new(
-                __alloc,
-                &raw mut destruct_first,
-                &raw mut __result,
-            ),
+            AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator<TupleU8ListTupleU8>>::construct_ref_5::<
-                allocator<TupleU8ListTupleU8>,
-                TupleU8ListTupleU8,
-                *mut TupleU8ListTupleU8,
-                0,
-            >(*__alloc, __result, iter);
+            allocator_traits::<allocator<TupleU8ListTupleU8>>::construct_with_arg_ref_3::<_, _, _, 0>(
+                *__alloc, __result, iter,
+            );
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<
-            AllocatorDestroyRangeReverse<allocator<TupleU8ListTupleU8>, *mut TupleU8ListTupleU8>,
-        >::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_u8(__alloc, __first, __last);
     }
 }
@@ -18094,35 +17634,17 @@ pub unsafe fn __uninitialized_allocator_relocate_variant_variant(
     {
         let mut destruct_first = __result;
         let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverseVariantVariant>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<AllocatorDestroyRangeReverseVariantVariant>,
-            AllocatorDestroyRangeReverseVariantVariant,
-        >(
+        __make_exception_guard(
             &raw mut guard,
             AllocatorDestroyRangeReverseVariantVariant::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<AllocatorTuple>::construct_ref_5::<
-                AllocatorTuple,
-                TupleList<
-                    list<
-                        TupleElementOfImplCorpusTypeVariantVariant,
-                        allocator<TupleElementOfImplCorpusTypeVariantVariant>,
-                    >,
-                >,
-                *mut TupleList<
-                    list<
-                        TupleElementOfImplCorpusTypeVariantVariant,
-                        allocator<TupleElementOfImplCorpusTypeVariantVariant>,
-                    >,
-                >,
-                0,
-            >(*__alloc, __result, iter);
+            allocator_traits::<AllocatorTuple>::construct_with_arg_ref_3::<_, _, _, 0>(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<AllocatorDestroyRangeReverseVariantVariant>::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_variant_variant(__alloc, __first, __last);
     }
 }
@@ -18144,44 +17666,17 @@ pub unsafe fn __uninitialized_allocator_relocate_copyable_any_tuple(
                 >,
             >
         );
-        __make_exception_guard::<
-            __exception_guard_noexceptions<
-                AllocatorDestroyRangeReverse<
-                    allocator<TupleCopyableAnyTupleCopyableAny>,
-                    *mut TupleCopyableAnyTupleCopyableAny,
-                >,
-            >,
-            AllocatorDestroyRangeReverse<
-                allocator<TupleCopyableAnyTupleCopyableAny>,
-                *mut TupleCopyableAnyTupleCopyableAny,
-            >,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            AllocatorDestroyRangeReverse::<
-                allocator<TupleCopyableAnyTupleCopyableAny>,
-                *mut TupleCopyableAnyTupleCopyableAny,
-            >::new(__alloc, &raw mut destruct_first, &raw mut __result),
+            AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator<TupleCopyableAnyTupleCopyableAny>>::construct::<
-                TupleCopyableAnyTupleCopyableAny,
-                *mut TupleCopyableAnyTupleCopyableAny,
-                (),
-                false,
-                (),
-                (),
-                false,
-            >(*__alloc, __result, iter);
+            allocator_traits::construct_with_arg(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<
-            AllocatorDestroyRangeReverse<
-                allocator<TupleCopyableAnyTupleCopyableAny>,
-                *mut TupleCopyableAnyTupleCopyableAny,
-            >,
-        >::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_copyable_any_tuple(__alloc, __first, __last);
     }
 }
@@ -18203,41 +17698,22 @@ pub unsafe fn __uninitialized_allocator_relocate_variant_list(
                 >,
             >
         );
-        __make_exception_guard::<
-            __exception_guard_noexceptions<
-                AllocatorDestroyRangeReverse<
-                    allocator<TupleElementOfImplCorpusTypeVariantList>,
-                    *mut TupleElementOfImplCorpusTypeVariantList,
-                >,
-            >,
-            AllocatorDestroyRangeReverse<
-                allocator<TupleElementOfImplCorpusTypeVariantList>,
-                *mut TupleElementOfImplCorpusTypeVariantList,
-            >,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            AllocatorDestroyRangeReverse::<
-                allocator<TupleElementOfImplCorpusTypeVariantList>,
-                *mut TupleElementOfImplCorpusTypeVariantList,
-            >::new(__alloc, &raw mut destruct_first, &raw mut __result),
+            AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator<TupleElementOfImplCorpusTypeVariantList>>::construct_ref_5::<
-                allocator<TupleElementOfImplCorpusTypeVariantList>,
-                TupleElementOfImplCorpusTypeVariantList,
-                *mut TupleElementOfImplCorpusTypeVariantList,
+            allocator_traits::<allocator<TupleElementOfImplCorpusTypeVariantList>>::construct_with_arg_ref_3::<
+                _,
+                _,
+                _,
                 0,
             >(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<
-            AllocatorDestroyRangeReverse<
-                allocator<TupleElementOfImplCorpusTypeVariantList>,
-                *mut TupleElementOfImplCorpusTypeVariantList,
-            >,
-        >::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
         __allocator_destroy_variant_list(__alloc, __first, __last);
     }
 }
@@ -18327,9 +17803,7 @@ impl UniquePtrGenericKindElementOfImpl {
     pub unsafe fn new(__p: *mut DomainModelGenericKindElementOfImpl) -> Self { Self { __ptr: __p } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::reset(this, std::ptr::null_mut::<DomainModelGenericKindElementOfImpl>());
-    }
+    pub unsafe fn destroy(this: *mut Self) { Self::reset(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut default_delete<DomainModelGenericKindElementOfImpl> {
@@ -18339,7 +17813,7 @@ impl UniquePtrGenericKindElementOfImpl {
     #[inline]
     pub unsafe fn release(this: *mut Self) -> *mut DomainModelGenericKindElementOfImpl {
         let t = (*this).__ptr;
-        (*this).__ptr = std::ptr::null_mut::<DomainModelGenericKindElementOfImpl>();
+        (*this).__ptr = ptr::null_mut();
         t
     }
 
@@ -18348,7 +17822,7 @@ impl UniquePtrGenericKindElementOfImpl {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<DomainModelGenericKindElementOfImpl> { _empty: 0, _of: std::marker::PhantomData }
+            default_delete::<DomainModelGenericKindElementOfImpl> { _empty: 0, _of: PhantomData }
                 .call::<(), (), ()>(tmp);
         }
     }
@@ -18359,9 +17833,7 @@ impl UniquePtrWasmOpcodeDomainModel {
     pub unsafe fn new(__p: *mut DomainModelWasmOpcodeElementOfImpl) -> Self { Self { __ptr: __p } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::reset(this, std::ptr::null_mut::<DomainModelWasmOpcodeElementOfImpl>());
-    }
+    pub unsafe fn destroy(this: *mut Self) { Self::reset(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut default_delete<DomainModelWasmOpcodeElementOfImpl> {
@@ -18371,7 +17843,7 @@ impl UniquePtrWasmOpcodeDomainModel {
     #[inline]
     pub unsafe fn release(this: *mut Self) -> *mut DomainModelWasmOpcodeElementOfImpl {
         let t = (*this).__ptr;
-        (*this).__ptr = std::ptr::null_mut::<DomainModelWasmOpcodeElementOfImpl>();
+        (*this).__ptr = ptr::null_mut();
         t
     }
 
@@ -18380,7 +17852,7 @@ impl UniquePtrWasmOpcodeDomainModel {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<DomainModelWasmOpcodeElementOfImpl> { _empty: 0, _of: std::marker::PhantomData }
+            default_delete::<DomainModelWasmOpcodeElementOfImpl> { _empty: 0, _of: PhantomData }
                 .call::<(), (), ()>(tmp);
         }
     }
@@ -18391,18 +17863,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
     pub unsafe fn from_unique_ptr_compactable_custom_space_3(
         __u: *mut unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<CompactableCustomSpace, default_delete<CompactableCustomSpace>>::release(
-                __u,
-            ))
-            .base
-            .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<CustomSpaceBase>::new::<CompactableCustomSpace>(*unique_ptr::<
-            CompactableCustomSpace,
-            default_delete<CompactableCustomSpace>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -18413,21 +17875,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
             default_delete<compactor_unittest::CompactableCustomSpace>,
         >,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<
-                compactor_unittest::CompactableCustomSpace,
-                default_delete<compactor_unittest::CompactableCustomSpace>,
-            >::release(__u))
-            .base
-            .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<CustomSpaceBase>::new::<compactor_unittest::CompactableCustomSpace>(*unique_ptr::<
-            compactor_unittest::CompactableCustomSpace,
-            default_delete<compactor_unittest::CompactableCustomSpace>,
-        >::get_deleter(
-            __u
-        ));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -18438,21 +17887,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
             default_delete<custom_spaces_unittest::CompactableCustomSpace>,
         >,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<
-                custom_spaces_unittest::CompactableCustomSpace,
-                default_delete<custom_spaces_unittest::CompactableCustomSpace>,
-            >::release(__u))
-            .base
-            .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<CustomSpaceBase>::new::<custom_spaces_unittest::CompactableCustomSpace>(*unique_ptr::<
-            custom_spaces_unittest::CompactableCustomSpace,
-            default_delete<custom_spaces_unittest::CompactableCustomSpace>,
-        >::get_deleter(
-            __u
-        ));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -18460,19 +17896,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
     pub unsafe fn from_unique_ptr_compactable_custom_space_for_sampler(
         __u: *mut unique_ptr<CompactableCustomSpaceForSampler, default_delete<CompactableCustomSpaceForSampler>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<
-                CompactableCustomSpaceForSampler,
-                default_delete<CompactableCustomSpaceForSampler>,
-            >::release(__u))
-            .base
-            .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<CustomSpaceBase>::new::<CompactableCustomSpaceForSampler>(*unique_ptr::<
-            CompactableCustomSpaceForSampler,
-            default_delete<CompactableCustomSpaceForSampler>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -18480,14 +17905,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
     pub unsafe fn from_unique_ptr_custom_space1(
         __u: *mut unique_ptr<CustomSpace1, default_delete<CustomSpace1>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<CustomSpace1, default_delete<CustomSpace1>>::release(__u)).base.base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<CustomSpaceBase>::new::<CustomSpace1>(*unique_ptr::<
-            CustomSpace1,
-            default_delete<CustomSpace1>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -18495,14 +17914,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
     pub unsafe fn from_unique_ptr_custom_space2(
         __u: *mut unique_ptr<CustomSpace2, default_delete<CustomSpace2>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<CustomSpace2, default_delete<CustomSpace2>>::release(__u)).base.base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<CustomSpaceBase>::new::<CustomSpace2>(*unique_ptr::<
-            CustomSpace2,
-            default_delete<CustomSpace2>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -18510,16 +17923,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
     pub unsafe fn from_unique_ptr_custom_space_for_test(
         __u: *mut unique_ptr<CustomSpaceForTest, default_delete<CustomSpaceForTest>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<CustomSpaceForTest, default_delete<CustomSpaceForTest>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<CustomSpaceBase>::new::<CustomSpaceForTest>(*unique_ptr::<
-            CustomSpaceForTest,
-            default_delete<CustomSpaceForTest>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -18527,20 +17932,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
     pub unsafe fn from_unique_ptr_default_compactable_custom_space(
         __u: *mut unique_ptr<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>,
     ) -> Self {
-        let this =
-            Self {
-                __ptr: &raw mut (*unique_ptr::<
-                    DefaultCompactableCustomSpace,
-                    default_delete<DefaultCompactableCustomSpace>,
-                >::release(__u))
-                .base
-                .base,
-                _of: std::marker::PhantomData,
-            };
-        _ = default_delete::<CustomSpaceBase>::new::<DefaultCompactableCustomSpace>(*unique_ptr::<
-            DefaultCompactableCustomSpace,
-            default_delete<DefaultCompactableCustomSpace>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -18548,19 +17941,8 @@ impl unique_ptr<CustomSpaceBase, default_delete<CustomSpaceBase>> {
     pub unsafe fn from_unique_ptr_not_compactable_custom_space(
         __u: *mut unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>,
     ) -> Self {
-        let this = Self {
-            __ptr:
-                &raw mut (*unique_ptr::<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>::release(
-                    __u,
-                ))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<CustomSpaceBase>::new::<NotCompactableCustomSpace>(*unique_ptr::<
-            NotCompactableCustomSpace,
-            default_delete<NotCompactableCustomSpace>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<CustomSpaceBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 }
@@ -18569,14 +17951,12 @@ impl UniquePtrGenericKindTypedDomainConcept {
     #[inline]
     pub unsafe fn new(__u: *mut UniquePtrGenericKindElementOfImpl) -> Self {
         let this = Self { __ptr: UniquePtrGenericKindElementOfImpl::release(__u) as *mut TypedDomainConcept<u32> };
-        _ = default_delete::<TypedDomainConcept<u32>>::new::<DomainModelGenericKindElementOfImpl>(
-            *UniquePtrGenericKindElementOfImpl::get_deleter(__u),
-        );
+        _ = default_delete::<TypedDomainConcept<u32>>::new(*UniquePtrGenericKindElementOfImpl::get_deleter(__u));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Self::reset(this, std::ptr::null_mut::<TypedDomainConcept<u32>>()); }
+    pub unsafe fn destroy(this: *mut Self) { Self::reset(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut default_delete<TypedDomainConcept<u32>> {
@@ -18586,7 +17966,7 @@ impl UniquePtrGenericKindTypedDomainConcept {
     #[inline]
     pub unsafe fn release(this: *mut Self) -> *mut TypedDomainConcept<u32> {
         let t = (*this).__ptr;
-        (*this).__ptr = std::ptr::null_mut::<TypedDomainConcept<u32>>();
+        (*this).__ptr = ptr::null_mut();
         t
     }
 
@@ -18595,7 +17975,17 @@ impl UniquePtrGenericKindTypedDomainConcept {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<TypedDomainConcept<u32>> { _empty: 0, _of: std::marker::PhantomData }.call::<Self, unsafe fn(*mut TypedDomainConcept<u32>, BitGenRef) -> GenericKind, unsafe fn(*const TypedDomainConcept<u32>, *const CopyableAny) -> GenericKind>(tmp);
+            default_delete::<TypedDomainConcept<u32>> { _empty: 0, _of: PhantomData }.call::<Self, unsafe fn(
+                *mut TypedDomainConcept<u32>,
+                BitGenRef,
+            )
+                -> GenericKind, unsafe fn(
+                *const TypedDomainConcept<u32>,
+                *const CopyableAny,
+            )
+                -> GenericKind>(
+                tmp
+            );
         }
     }
 }
@@ -18604,14 +17994,12 @@ impl UniquePtrWasmOpcodeDefaultDelete {
     #[inline]
     pub unsafe fn new(__u: *mut UniquePtrWasmOpcodeDomainModel) -> Self {
         let this = Self { __ptr: UniquePtrWasmOpcodeDomainModel::release(__u) as *mut TypedDomainConcept<u32> };
-        _ = default_delete::<TypedDomainConcept<u32>>::new::<DomainModelWasmOpcodeElementOfImpl>(
-            *UniquePtrWasmOpcodeDomainModel::get_deleter(__u),
-        );
+        _ = default_delete::<TypedDomainConcept<u32>>::new(*UniquePtrWasmOpcodeDomainModel::get_deleter(__u));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Self::reset(this, std::ptr::null_mut::<TypedDomainConcept<u32>>()); }
+    pub unsafe fn destroy(this: *mut Self) { Self::reset(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut default_delete<TypedDomainConcept<u32>> {
@@ -18621,7 +18009,7 @@ impl UniquePtrWasmOpcodeDefaultDelete {
     #[inline]
     pub unsafe fn release(this: *mut Self) -> *mut TypedDomainConcept<u32> {
         let t = (*this).__ptr;
-        (*this).__ptr = std::ptr::null_mut::<TypedDomainConcept<u32>>();
+        (*this).__ptr = ptr::null_mut();
         t
     }
 
@@ -18630,7 +18018,15 @@ impl UniquePtrWasmOpcodeDefaultDelete {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<TypedDomainConcept<u32>> { _empty: 0, _of: std::marker::PhantomData }.call::<Self, unsafe fn(*mut TypedDomainConcept<u32>, BitGenRef) -> WasmOpcode, unsafe fn(*const TypedDomainConcept<u32>, *const CopyableAny) -> WasmOpcode>(tmp);
+            default_delete::<TypedDomainConcept<u32>> { _empty: 0, _of: PhantomData }.call::<Self, unsafe fn(
+                *mut TypedDomainConcept<u32>,
+                BitGenRef,
+            )
+                -> WasmOpcode, unsafe fn(
+                *const TypedDomainConcept<u32>,
+                *const CopyableAny,
+            )
+                -> WasmOpcode>(tmp);
         }
     }
 }
@@ -18640,16 +18036,8 @@ impl unique_ptr<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBas
     pub unsafe fn from_unique_ptr_dummy_source_stream(
         __u: *mut unique_ptr<DummySourceStream, default_delete<DummySourceStream>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<DummySourceStream, default_delete<DummySourceStream>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<ExternalSourceStreamBase>::new::<DummySourceStream>(*unique_ptr::<
-            DummySourceStream,
-            default_delete<DummySourceStream>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<ExternalSourceStreamBase>::new(*unique_ptr::get_deleter(__u));
         this
     }
 }
@@ -18657,14 +18045,12 @@ impl unique_ptr<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBas
 impl unique_ptr<Task, default_delete<Task>> {
     #[inline]
     pub unsafe fn from_unique_ptr_wakeup_task(__u: *mut unique_ptr<WakeupTask, default_delete<WakeupTask>>) -> Self {
-        let p_ = unique_ptr::<WakeupTask, default_delete<WakeupTask>>::release(__u);
+        let p_ = unique_ptr::release(__u);
         let this = Self {
-            __ptr: if p_.is_null() { std::ptr::null_mut::<Task>() } else { &raw mut (*p_).base.base_task },
-            _of: std::marker::PhantomData,
+            __ptr: if p_.is_null() { ptr::null_mut() } else { &raw mut (*p_).base.base_task },
+            _of: PhantomData,
         };
-        _ = default_delete::<Task>::new::<WakeupTask>(
-            *unique_ptr::<WakeupTask, default_delete<WakeupTask>>::get_deleter(__u),
-        );
+        _ = default_delete::<Task>::new(*unique_ptr::get_deleter(__u));
         this
     }
 }
@@ -18677,14 +18063,14 @@ impl unique_ptr<MapI32String, default_delete<MapI32String>> {
     }
 
     #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) { Self::reset_string(this, std::ptr::null_mut::<MapI32String>()); }
+    pub unsafe fn destroy_string(this: *mut Self) { Self::reset_string(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_string(this: *mut Self, __p: *mut MapI32String) {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<MapI32String> { _empty: 0, _of: std::marker::PhantomData }.call_string(tmp);
+            default_delete::<MapI32String> { _empty: 0, _of: PhantomData }.call_string(tmp);
         }
     }
 }
@@ -18699,28 +18085,21 @@ impl ObjectPropertiesResultPtr {
 
 impl unique_ptr<CharReader, default_delete<CharReader>> {
     #[inline]
-    pub unsafe fn destroy_char_reader(this: *mut Self) {
-        Self::reset_char_reader(this, std::ptr::null_mut::<CharReader>());
-    }
+    pub unsafe fn destroy_char_reader(this: *mut Self) { Self::reset_char_reader(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_char_reader(this: *mut Self, __p: *mut CharReader) {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<CharReader> { _empty: 0, _of: std::marker::PhantomData }.call_char_reader(tmp);
+            default_delete::<CharReader> { _empty: 0, _of: PhantomData }.call_char_reader(tmp);
         }
     }
 }
 
 impl UniquePtrModuleGraphSpecAggregateOfImpl {
     #[inline]
-    pub unsafe fn destroy_module_graph_spec(this: *mut Self) {
-        Self::reset_module_graph_spec(
-            this,
-            std::ptr::null_mut::<DomainModel<AggregateOfImplModuleGraphSpec, TupleModuleGraphSpec>>(),
-        );
-    }
+    pub unsafe fn destroy_module_graph_spec(this: *mut Self) { Self::reset_module_graph_spec(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_module_graph_spec(
@@ -18732,7 +18111,7 @@ impl UniquePtrModuleGraphSpecAggregateOfImpl {
         if !tmp.is_null() {
             default_delete::<DomainModel<AggregateOfImplModuleGraphSpec, TupleModuleGraphSpec>> {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             }
             .call_module_graph_spec(tmp);
         }
@@ -18741,7 +18120,7 @@ impl UniquePtrModuleGraphSpecAggregateOfImpl {
 
 impl UniquePtrFlagDefaultDelete {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Self::reset(this, std::ptr::null_mut::<TypedDomainConcept<i32>>()); }
+    pub unsafe fn destroy(this: *mut Self) { Self::reset(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut default_delete<TypedDomainConcept<i32>> {
@@ -18751,7 +18130,7 @@ impl UniquePtrFlagDefaultDelete {
     #[inline]
     pub unsafe fn release(this: *mut Self) -> *mut TypedDomainConcept<i32> {
         let t = (*this).__ptr;
-        (*this).__ptr = std::ptr::null_mut::<TypedDomainConcept<i32>>();
+        (*this).__ptr = ptr::null_mut();
         t
     }
 
@@ -18760,16 +18139,20 @@ impl UniquePtrFlagDefaultDelete {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<TypedDomainConcept<i32>> { _empty: 0, _of: std::marker::PhantomData }.call::<Self, unsafe fn(*mut TypedDomainConcept<i32>, BitGenRef) -> Flag, unsafe fn(*const TypedDomainConcept<i32>, *const CopyableAny) -> Flag>(tmp);
+            default_delete::<TypedDomainConcept<i32>> { _empty: 0, _of: PhantomData }.call::<Self, unsafe fn(
+                *mut TypedDomainConcept<i32>,
+                BitGenRef,
+            ) -> Flag, unsafe fn(
+                *const TypedDomainConcept<i32>,
+                *const CopyableAny,
+            ) -> Flag>(tmp);
         }
     }
 }
 
 impl unique_ptr_2<TreeNodeValue, __tree_node_destructor<allocator<TreeNodeValue>>> {
     #[inline]
-    pub unsafe fn destroy_value(this: *mut Self) {
-        Self::reset_string_value_type_value_type(this, std::ptr::null_mut::<TreeNodeValue>());
-    }
+    pub unsafe fn destroy_value(this: *mut Self) { Self::reset_string_value_type_value_type(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_string_value_type_value_type(this: *mut Self, __p: *mut TreeNodeValue) {
@@ -18783,9 +18166,7 @@ impl unique_ptr_2<TreeNodeValue, __tree_node_destructor<allocator<TreeNodeValue>
 
 impl UniquePtrUsizeTreeNodeStrongRootAllocator {
     #[inline]
-    pub unsafe fn destroy_usize(this: *mut Self) {
-        Self::reset_usize(this, std::ptr::null_mut::<__tree_node<usize, usize>>());
-    }
+    pub unsafe fn destroy_usize(this: *mut Self) { Self::reset_usize(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_usize(this: *mut Self, __p: *mut __tree_node<usize, usize>) {
@@ -18802,14 +18183,14 @@ impl UniquePtrUsizeTreeNodeStrongRootAllocator {
 
 impl unique_ptr<ofstream, default_delete<ofstream>> {
     #[inline]
-    pub unsafe fn destroy_ofstream(this: *mut Self) { Self::reset_ofstream(this, std::ptr::null_mut::<ofstream>()); }
+    pub unsafe fn destroy_ofstream(this: *mut Self) { Self::reset_ofstream(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_ofstream(this: *mut Self, __p: *mut ofstream) {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<ofstream> { _empty: 0, _of: std::marker::PhantomData }.call_ofstream(tmp);
+            default_delete::<ofstream> { _empty: 0, _of: PhantomData }.call_ofstream(tmp);
         }
     }
 }
@@ -18817,7 +18198,7 @@ impl unique_ptr<ofstream, default_delete<ofstream>> {
 impl unique_ptr<TupleThreadStructMember, default_delete<TupleThreadStructMember>> {
     #[inline]
     pub unsafe fn destroy_thread_struct_unique_ptr(this: *mut Self) {
-        Self::reset_thread_struct_unique_ptr(this, std::ptr::null_mut::<TupleThreadStructMember>());
+        Self::reset_thread_struct_unique_ptr(this, ptr::null_mut());
     }
 
     #[inline]
@@ -18825,7 +18206,7 @@ impl unique_ptr<TupleThreadStructMember, default_delete<TupleThreadStructMember>
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<TupleThreadStructMember> { _empty: 0, _of: std::marker::PhantomData }
+            default_delete::<TupleThreadStructMember> { _empty: 0, _of: PhantomData }
                 .call_thread_struct_unique_ptr(tmp);
         }
     }
@@ -18833,7 +18214,7 @@ impl unique_ptr<TupleThreadStructMember, default_delete<TupleThreadStructMember>
 
 impl unique_ptr_2<(), TrivialDeleter, rt::c_void> {
     #[inline]
-    pub unsafe fn destroy_void(this: *mut Self) { Self::reset_void(this, std::ptr::null_mut::<rt::c_void>()); }
+    pub unsafe fn destroy_void(this: *mut Self) { Self::reset_void(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_void(this: *mut Self, __p: *mut rt::c_void) {
@@ -18865,10 +18246,7 @@ impl rt::Destroy
             default_delete<DefaultJobTestJoinJobContributesTestTestBodyJobTest>,
         >,
     ) {
-        unique_ptr::<
-            DefaultJobTestJoinJobContributesTestTestBodyJobTest,
-            default_delete<DefaultJobTestJoinJobContributesTestTestBodyJobTest>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -18885,10 +18263,7 @@ impl rt::Destroy
             default_delete<DefaultJobTestCancelJobTestTestBodyJobTest>,
         >,
     ) {
-        unique_ptr::<
-            DefaultJobTestCancelJobTestTestBodyJobTest,
-            default_delete<DefaultJobTestCancelJobTestTestBodyJobTest>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -18905,10 +18280,7 @@ impl rt::Destroy
             default_delete<DefaultJobTestLeakHandleTestTestBodyJobTest>,
         >,
     ) {
-        unique_ptr::<
-            DefaultJobTestLeakHandleTestTestBodyJobTest,
-            default_delete<DefaultJobTestLeakHandleTestTestBodyJobTest>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -18925,10 +18297,7 @@ impl rt::Destroy
             default_delete<DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest>,
         >,
     ) {
-        unique_ptr::<
-            DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest,
-            default_delete<DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -18945,10 +18314,7 @@ impl rt::Destroy
             default_delete<DefaultJobTestAcquireTaskIdTestTestBodyJobTest>,
         >,
     ) {
-        unique_ptr::<
-            DefaultJobTestAcquireTaskIdTestTestBodyJobTest,
-            default_delete<DefaultJobTestAcquireTaskIdTestTestBodyJobTest>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -18965,10 +18331,7 @@ impl rt::Destroy
             default_delete<DefaultJobTestWorkerCountTestTestBodyJobTest>,
         >,
     ) {
-        unique_ptr::<
-            DefaultJobTestWorkerCountTestTestBodyJobTest,
-            default_delete<DefaultJobTestWorkerCountTestTestBodyJobTest>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -18985,10 +18348,7 @@ impl rt::Destroy
             default_delete<DefaultJobTestFinishBeforeJoinTestTestBodyJobTest>,
         >,
     ) {
-        unique_ptr::<
-            DefaultJobTestFinishBeforeJoinTestTestBodyJobTest,
-            default_delete<DefaultJobTestFinishBeforeJoinTestTestBodyJobTest>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -19002,7 +18362,7 @@ impl rt::Destroy for unique_ptr<CharReader, default_delete<CharReader>> {
 impl rt::Destroy for unique_ptr<MutexTestThread, default_delete<MutexTestThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MutexTestThread, default_delete<MutexTestThread>>) {
-        unique_ptr::<MutexTestThread, default_delete<MutexTestThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -19015,71 +18375,69 @@ impl rt::Destroy for unique_ptr<FlatHashMapMoveOnlyAny, default_delete<FlatHashM
 
 impl rt::Destroy for unique_ptr<i8, default_delete<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<i8, default_delete<i8>>) {
-        unique_ptr::<i8, default_delete<i8>>::destroy_3(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<i8, default_delete<i8>>) { unique_ptr::destroy_3(this) }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const *mut i8>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const *mut i8>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const *mut i8>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const GCConfig>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const GCConfig>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const GCConfig>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const f64>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const f64>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const f64>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const f32>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const f32>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const f32>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const i32>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const i32>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const i32>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const MapI32UseCounterFeature>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const MapI32UseCounterFeature>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const MapI32UseCounterFeature>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const span<i32, *const i32>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const span<i32, *const i32>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const span<i32, *const i32>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const span<i32>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const span<i32>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const span<i32>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const string>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const string>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const string>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
@@ -19091,7 +18449,7 @@ impl rt::Destroy for UniquePtrTaskMatcherInterface {
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const UnorderedSetString>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const UnorderedSetString>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const UnorderedSetString>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
@@ -19120,126 +18478,126 @@ impl rt::Destroy for UniquePtrU16MatcherInterface {
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const [u32; 4]>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const [u32; 4]>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const [u32; 4]>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const Local<v8_value::Value>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const Local<v8_value::Value>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const Local<v8_value::Value>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const ConstVector<i32>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const ConstVector<i32>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const ConstVector<i32>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const Vector<i32>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const Vector<i32>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const Vector<i32>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const TNode<Context>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const TNode<Context>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const TNode<Context>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const TNode<Int32T>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const TNode<Int32T>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const TNode<Int32T>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const TNode<IntPtrT>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const TNode<IntPtrT>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const TNode<IntPtrT>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const TNode<objects::Object>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const TNode<objects::Object>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const TNode<objects::Object>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const TNode<Smi>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const TNode<Smi>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const TNode<Smi>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const TNode<Uint32T>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const TNode<Uint32T>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const TNode<Uint32T>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const TNode<UintPtrT>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const TNode<UintPtrT>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const TNode<UintPtrT>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const TryAbortResult>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const TryAbortResult>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const TryAbortResult>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const BasicBlockVector>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const BasicBlockVector>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const BasicBlockVector>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const NodeVector>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const NodeVector>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const NodeVector>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const BasicBlock>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const BasicBlock>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const BasicBlock>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const NodeInputs>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const NodeInputs>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const NodeInputs>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const NodeUses>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const NodeUses>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const NodeUses>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const BitMask<u32, 16>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const BitMask<u32, 16>>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const BitMask<u32, 16>>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
@@ -19251,47 +18609,47 @@ impl rt::Destroy for UniquePtrUsizeBitMask {
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const Status>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const Status>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const Status>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<f64>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<f64>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<f64>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*mut Node>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*mut Node>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*mut Node>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<*const *mut Node>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<*const *mut Node>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<*const *mut Node>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<MatcherInterface<Status>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniquePtrDefaultDelete<MatcherInterface<Status>>) {
-        UniquePtrDefaultDelete::<MatcherInterface<Status>>::destroy(this)
+        UniquePtrDefaultDelete::destroy(this)
     }
 }
 
 impl rt::Destroy for UniquePtrDefaultDelete<RE> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrDefaultDelete<RE>) { UniquePtrDefaultDelete::<RE>::destroy_3(this) }
+    unsafe fn destroy(this: *mut UniquePtrDefaultDelete<RE>) { UniquePtrDefaultDelete::destroy_3(this) }
 }
 
 impl rt::Destroy for unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>) {
-        unique_ptr::<CompactableCustomSpace, default_delete<CompactableCustomSpace>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -19308,10 +18666,7 @@ impl rt::Destroy
             default_delete<compactor_unittest::CompactableCustomSpace>,
         >,
     ) {
-        unique_ptr::<
-            compactor_unittest::CompactableCustomSpace,
-            default_delete<compactor_unittest::CompactableCustomSpace>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -19328,10 +18683,7 @@ impl rt::Destroy
             default_delete<custom_spaces_unittest::CompactableCustomSpace>,
         >,
     ) {
-        unique_ptr::<
-            custom_spaces_unittest::CompactableCustomSpace,
-            default_delete<custom_spaces_unittest::CompactableCustomSpace>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -19340,32 +18692,28 @@ impl rt::Destroy for unique_ptr<CompactableCustomSpaceForSampler, default_delete
     unsafe fn destroy(
         this: *mut unique_ptr<CompactableCustomSpaceForSampler, default_delete<CompactableCustomSpaceForSampler>>,
     ) {
-        unique_ptr::<CompactableCustomSpaceForSampler, default_delete<CompactableCustomSpaceForSampler>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CustomSpace1, default_delete<CustomSpace1>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CustomSpace1, default_delete<CustomSpace1>>) {
-        unique_ptr::<CustomSpace1, default_delete<CustomSpace1>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CustomSpace2, default_delete<CustomSpace2>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CustomSpace2, default_delete<CustomSpace2>>) {
-        unique_ptr::<CustomSpace2, default_delete<CustomSpace2>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CustomSpaceForTest, default_delete<CustomSpaceForTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CustomSpaceForTest, default_delete<CustomSpaceForTest>>) {
-        unique_ptr::<CustomSpaceForTest, default_delete<CustomSpaceForTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -19374,83 +18722,77 @@ impl rt::Destroy for unique_ptr<DefaultCompactableCustomSpace, default_delete<De
     unsafe fn destroy(
         this: *mut unique_ptr<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>,
     ) {
-        unique_ptr::<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>) {
-        unique_ptr::<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<MetricRecorderImpl, default_delete<MetricRecorderImpl>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MetricRecorderImpl, default_delete<MetricRecorderImpl>>) {
-        unique_ptr::<MetricRecorderImpl, default_delete<MetricRecorderImpl>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<MockTaskRunner, default_delete<MockTaskRunner>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MockTaskRunner, default_delete<MockTaskRunner>>) {
-        unique_ptr::<MockTaskRunner, default_delete<MockTaskRunner>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<StackScanner, default_delete<StackScanner>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<StackScanner, default_delete<StackScanner>>) {
-        unique_ptr::<StackScanner, default_delete<StackScanner>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CheckStackAlignmentVisitor, default_delete<CheckStackAlignmentVisitor>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CheckStackAlignmentVisitor, default_delete<CheckStackAlignmentVisitor>>) {
-        unique_ptr::<CheckStackAlignmentVisitor, default_delete<CheckStackAlignmentVisitor>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DelegatingTracingController, default_delete<DelegatingTracingController>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DelegatingTracingController, default_delete<DelegatingTracingController>>) {
-        unique_ptr::<DelegatingTracingController, default_delete<DelegatingTracingController>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DefaultBlobFileReader, default_delete<DefaultBlobFileReader>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DefaultBlobFileReader, default_delete<DefaultBlobFileReader>>) {
-        unique_ptr::<DefaultBlobFileReader, default_delete<DefaultBlobFileReader>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<SimpleBlobFileReader, default_delete<SimpleBlobFileReader>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<SimpleBlobFileReader, default_delete<SimpleBlobFileReader>>) {
-        unique_ptr::<SimpleBlobFileReader, default_delete<SimpleBlobFileReader>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<SimpleBlobFileWriter, default_delete<SimpleBlobFileWriter>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<SimpleBlobFileWriter, default_delete<SimpleBlobFileWriter>>) {
-        unique_ptr::<SimpleBlobFileWriter, default_delete<SimpleBlobFileWriter>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<BlobFileReader, default_delete<BlobFileReader>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BlobFileReader, default_delete<BlobFileReader>>) {
-        unique_ptr::<BlobFileReader, default_delete<BlobFileReader>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -19796,7 +19138,7 @@ impl rt::Destroy for UniquePtrWasmOpcodeAggregateOfImplBool {
 impl rt::Destroy for unique_ptr<DomainModelWasmOpcodeTuple, default_delete<DomainModelWasmOpcodeTuple>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelWasmOpcodeTuple, default_delete<DomainModelWasmOpcodeTuple>>) {
-        unique_ptr::<DomainModelWasmOpcodeTuple, default_delete<DomainModelWasmOpcodeTuple>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrWasmOpcodeTypedDomainConceptFloat32,
             unsafe fn(*mut DomainModelWasmOpcodeTuple, BitGenRef) -> tuple<WasmOpcode, Float32, Float32>,
             unsafe fn(*const DomainModelWasmOpcodeTuple, *const CopyableAny) -> tuple<WasmOpcode, Float32, Float32>,
@@ -20156,7 +19498,7 @@ impl rt::Destroy for UniquePtrStringMapAssociativeContainerOfImpl {
 impl rt::Destroy for unique_ptr<DomainModelI32Set, default_delete<DomainModelI32Set>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelI32Set, default_delete<DomainModelI32Set>>) {
-        unique_ptr::<DomainModelI32Set, default_delete<DomainModelI32Set>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrI32SetDefaultDelete,
             unsafe fn(*mut SetI32Allocator, *mut DomainModelI32Set, BitGenRef),
             unsafe fn(*mut SetI32Allocator, *const DomainModelI32Set, *const CopyableAny),
@@ -20222,7 +19564,7 @@ impl rt::Destroy for UniquePtrI32ElementOfImplDomainModel {
 impl rt::Destroy for unique_ptr<DomainModelU8ElementOfImpl, default_delete<DomainModelU8ElementOfImpl>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelU8ElementOfImpl, default_delete<DomainModelU8ElementOfImpl>>) {
-        unique_ptr::<DomainModelU8ElementOfImpl, default_delete<DomainModelU8ElementOfImpl>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrU8VectorTypedDomainConcept,
             unsafe fn(*mut vector<u8, allocator<u8>>, *mut DomainModelU8ElementOfImpl, BitGenRef),
             unsafe fn(*mut vector<u8, allocator<u8>>, *const DomainModelU8ElementOfImpl, *const CopyableAny),
@@ -20233,7 +19575,7 @@ impl rt::Destroy for unique_ptr<DomainModelU8ElementOfImpl, default_delete<Domai
 impl rt::Destroy for unique_ptr<DomainModelU16ElementOfImpl, default_delete<DomainModelU16ElementOfImpl>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelU16ElementOfImpl, default_delete<DomainModelU16ElementOfImpl>>) {
-        unique_ptr::<DomainModelU16ElementOfImpl, default_delete<DomainModelU16ElementOfImpl>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrU16TypedDomainConcept,
             unsafe fn(*mut vector<u16, allocator<u16>>, *mut DomainModelU16ElementOfImpl, BitGenRef),
             unsafe fn(*mut vector<u16, allocator<u16>>, *const DomainModelU16ElementOfImpl, *const CopyableAny),
@@ -20400,7 +19742,7 @@ impl rt::Destroy for unique_ptr<DomainModelFuzzBinopOpFilterImpl, default_delete
     unsafe fn destroy(
         this: *mut unique_ptr<DomainModelFuzzBinopOpFilterImpl, default_delete<DomainModelFuzzBinopOpFilterImpl>>,
     ) {
-        unique_ptr::<DomainModelFuzzBinopOpFilterImpl, default_delete<DomainModelFuzzBinopOpFilterImpl>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrFuzzBinopOpVector,
             unsafe fn(
                 *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
@@ -20706,7 +20048,7 @@ impl rt::Destroy for UniquePtrValueDomain {
 impl rt::Destroy for unique_ptr<DomainModelValueDomain, default_delete<DomainModelValueDomain>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelValueDomain, default_delete<DomainModelValueDomain>>) {
-        unique_ptr::<DomainModelValueDomain, default_delete<DomainModelValueDomain>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrValueTypedDomainConcept,
             unsafe fn(*mut Value, *mut DomainModelValueDomain, BitGenRef),
             unsafe fn(*mut Value, *const DomainModelValueDomain, *const CopyableAny),
@@ -20754,7 +20096,7 @@ impl rt::Destroy for UniquePtrI32ElementOfImplOneOfImpl {
 impl rt::Destroy for unique_ptr<DomainModelU8OneOfImpl, default_delete<DomainModelU8OneOfImpl>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelU8OneOfImpl, default_delete<DomainModelU8OneOfImpl>>) {
-        unique_ptr::<DomainModelU8OneOfImpl, default_delete<DomainModelU8OneOfImpl>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrU8VectorTypedDomainConcept,
             unsafe fn(*mut vector<u8, allocator<u8>>, *mut DomainModelU8OneOfImpl, BitGenRef),
             unsafe fn(*mut vector<u8, allocator<u8>>, *const DomainModelU8OneOfImpl, *const CopyableAny),
@@ -20765,7 +20107,7 @@ impl rt::Destroy for unique_ptr<DomainModelU8OneOfImpl, default_delete<DomainMod
 impl rt::Destroy for unique_ptr<DomainModelU16OneOfImpl, default_delete<DomainModelU16OneOfImpl>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelU16OneOfImpl, default_delete<DomainModelU16OneOfImpl>>) {
-        unique_ptr::<DomainModelU16OneOfImpl, default_delete<DomainModelU16OneOfImpl>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrU16TypedDomainConcept,
             unsafe fn(*mut vector<u16, allocator<u16>>, *mut DomainModelU16OneOfImpl, BitGenRef),
             unsafe fn(*mut vector<u16, allocator<u16>>, *const DomainModelU16OneOfImpl, *const CopyableAny),
@@ -20884,7 +20226,7 @@ impl rt::Destroy for UniquePtrStringSequenceContainerOfImplInRangeImpl {
 impl rt::Destroy for unique_ptr<DomainModelValueVector, default_delete<DomainModelValueVector>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelValueVector, default_delete<DomainModelValueVector>>) {
-        unique_ptr::<DomainModelValueVector, default_delete<DomainModelValueVector>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrValueVector,
             unsafe fn(*mut vector<Value, allocator<Value>>, *mut DomainModelValueVector, BitGenRef),
             unsafe fn(*mut vector<Value, allocator<Value>>, *const DomainModelValueVector, *const CopyableAny),
@@ -20895,7 +20237,7 @@ impl rt::Destroy for unique_ptr<DomainModelValueVector, default_delete<DomainMod
 impl rt::Destroy for unique_ptr<DomainModelI32Vector, default_delete<DomainModelI32Vector>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelI32Vector, default_delete<DomainModelI32Vector>>) {
-        unique_ptr::<DomainModelI32Vector, default_delete<DomainModelI32Vector>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrI32VectorTypedDomainConcept,
             unsafe fn(*mut vector<i32, allocator<i32>>, *mut DomainModelI32Vector, BitGenRef),
             unsafe fn(*mut vector<i32, allocator<i32>>, *const DomainModelI32Vector, *const CopyableAny),
@@ -20913,7 +20255,15 @@ impl rt::Destroy
             default_delete<DomainModelU8SequenceContainerOfImplVoid>,
         >,
     ) {
-        unique_ptr::<DomainModelU8SequenceContainerOfImplVoid, default_delete<DomainModelU8SequenceContainerOfImplVoid>>::destroy::<UniquePtrU8VectorTypedDomainConcept, unsafe fn(*mut vector<u8, allocator<u8>>, *mut DomainModelU8SequenceContainerOfImplVoid, BitGenRef), unsafe fn(*mut vector<u8, allocator<u8>>, *const DomainModelU8SequenceContainerOfImplVoid, *const CopyableAny)>(this)
+        unique_ptr::destroy::<
+            UniquePtrU8VectorTypedDomainConcept,
+            unsafe fn(*mut vector<u8, allocator<u8>>, *mut DomainModelU8SequenceContainerOfImplVoid, BitGenRef),
+            unsafe fn(
+                *mut vector<u8, allocator<u8>>,
+                *const DomainModelU8SequenceContainerOfImplVoid,
+                *const CopyableAny,
+            ),
+        >(this)
     }
 }
 
@@ -20927,7 +20277,15 @@ impl rt::Destroy
             default_delete<DomainModelU8SequenceContainerOfImplI8>,
         >,
     ) {
-        unique_ptr::<DomainModelU8SequenceContainerOfImplI8, default_delete<DomainModelU8SequenceContainerOfImplI8>>::destroy::<UniquePtrU8VectorTypedDomainConcept, unsafe fn(*mut vector<u8, allocator<u8>>, *mut DomainModelU8SequenceContainerOfImplI8, BitGenRef), unsafe fn(*mut vector<u8, allocator<u8>>, *const DomainModelU8SequenceContainerOfImplI8, *const CopyableAny)>(this)
+        unique_ptr::destroy::<
+            UniquePtrU8VectorTypedDomainConcept,
+            unsafe fn(*mut vector<u8, allocator<u8>>, *mut DomainModelU8SequenceContainerOfImplI8, BitGenRef),
+            unsafe fn(
+                *mut vector<u8, allocator<u8>>,
+                *const DomainModelU8SequenceContainerOfImplI8,
+                *const CopyableAny,
+            ),
+        >(this)
     }
 }
 
@@ -20944,10 +20302,7 @@ impl rt::Destroy
             default_delete<DomainModelU8SequenceContainerOfImplI8OneOfImpl>,
         >,
     ) {
-        unique_ptr::<
-            DomainModelU8SequenceContainerOfImplI8OneOfImpl,
-            default_delete<DomainModelU8SequenceContainerOfImplI8OneOfImpl>,
-        >::destroy::<
+        unique_ptr::destroy::<
             UniquePtrU8VectorTypedDomainConcept,
             unsafe fn(*mut vector<u8, allocator<u8>>, *mut DomainModelU8SequenceContainerOfImplI8OneOfImpl, BitGenRef),
             unsafe fn(
@@ -20969,7 +20324,15 @@ impl rt::Destroy
             default_delete<DomainModelU16SequenceContainerOfImplVoid>,
         >,
     ) {
-        unique_ptr::<DomainModelU16SequenceContainerOfImplVoid, default_delete<DomainModelU16SequenceContainerOfImplVoid>>::destroy::<UniquePtrU16TypedDomainConcept, unsafe fn(*mut vector<u16, allocator<u16>>, *mut DomainModelU16SequenceContainerOfImplVoid, BitGenRef), unsafe fn(*mut vector<u16, allocator<u16>>, *const DomainModelU16SequenceContainerOfImplVoid, *const CopyableAny)>(this)
+        unique_ptr::destroy::<
+            UniquePtrU16TypedDomainConcept,
+            unsafe fn(*mut vector<u16, allocator<u16>>, *mut DomainModelU16SequenceContainerOfImplVoid, BitGenRef),
+            unsafe fn(
+                *mut vector<u16, allocator<u16>>,
+                *const DomainModelU16SequenceContainerOfImplVoid,
+                *const CopyableAny,
+            ),
+        >(this)
     }
 }
 
@@ -20983,7 +20346,15 @@ impl rt::Destroy
             default_delete<DomainModelU16SequenceContainerOfImplI8>,
         >,
     ) {
-        unique_ptr::<DomainModelU16SequenceContainerOfImplI8, default_delete<DomainModelU16SequenceContainerOfImplI8>>::destroy::<UniquePtrU16TypedDomainConcept, unsafe fn(*mut vector<u16, allocator<u16>>, *mut DomainModelU16SequenceContainerOfImplI8, BitGenRef), unsafe fn(*mut vector<u16, allocator<u16>>, *const DomainModelU16SequenceContainerOfImplI8, *const CopyableAny)>(this)
+        unique_ptr::destroy::<
+            UniquePtrU16TypedDomainConcept,
+            unsafe fn(*mut vector<u16, allocator<u16>>, *mut DomainModelU16SequenceContainerOfImplI8, BitGenRef),
+            unsafe fn(
+                *mut vector<u16, allocator<u16>>,
+                *const DomainModelU16SequenceContainerOfImplI8,
+                *const CopyableAny,
+            ),
+        >(this)
     }
 }
 
@@ -21000,10 +20371,7 @@ impl rt::Destroy
             default_delete<DomainModelU16SequenceContainerOfImplI8OneOfImpl>,
         >,
     ) {
-        unique_ptr::<
-            DomainModelU16SequenceContainerOfImplI8OneOfImpl,
-            default_delete<DomainModelU16SequenceContainerOfImplI8OneOfImpl>,
-        >::destroy::<
+        unique_ptr::destroy::<
             UniquePtrU16TypedDomainConcept,
             unsafe fn(
                 *mut vector<u16, allocator<u16>>,
@@ -21022,7 +20390,7 @@ impl rt::Destroy
 impl rt::Destroy for unique_ptr<DomainModelDriverActionSpec, default_delete<DomainModelDriverActionSpec>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelDriverActionSpec, default_delete<DomainModelDriverActionSpec>>) {
-        unique_ptr::<DomainModelDriverActionSpec, default_delete<DomainModelDriverActionSpec>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrDriverActionSpecVector,
             unsafe fn(
                 *mut vector<DriverActionSpec, allocator<DriverActionSpec>>,
@@ -21041,7 +20409,7 @@ impl rt::Destroy for unique_ptr<DomainModelDriverActionSpec, default_delete<Doma
 impl rt::Destroy for unique_ptr<DomainModelEdgeSpec, default_delete<DomainModelEdgeSpec>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelEdgeSpec, default_delete<DomainModelEdgeSpec>>) {
-        unique_ptr::<DomainModelEdgeSpec, default_delete<DomainModelEdgeSpec>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrEdgeSpecVector,
             unsafe fn(*mut vector<EdgeSpec, allocator<EdgeSpec>>, *mut DomainModelEdgeSpec, BitGenRef),
             unsafe fn(*mut vector<EdgeSpec, allocator<EdgeSpec>>, *const DomainModelEdgeSpec, *const CopyableAny),
@@ -21052,7 +20420,7 @@ impl rt::Destroy for unique_ptr<DomainModelEdgeSpec, default_delete<DomainModelE
 impl rt::Destroy for unique_ptr<DomainModelSourceModuleSpec, default_delete<DomainModelSourceModuleSpec>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelSourceModuleSpec, default_delete<DomainModelSourceModuleSpec>>) {
-        unique_ptr::<DomainModelSourceModuleSpec, default_delete<DomainModelSourceModuleSpec>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrSourceModuleSpecVector,
             unsafe fn(
                 *mut vector<SourceModuleSpec, allocator<SourceModuleSpec>>,
@@ -21071,7 +20439,7 @@ impl rt::Destroy for unique_ptr<DomainModelSourceModuleSpec, default_delete<Doma
 impl rt::Destroy for unique_ptr<DomainModelStmtSpec, default_delete<DomainModelStmtSpec>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelStmtSpec, default_delete<DomainModelStmtSpec>>) {
-        unique_ptr::<DomainModelStmtSpec, default_delete<DomainModelStmtSpec>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrStmtSpecVector,
             unsafe fn(*mut vector<StmtSpec, allocator<StmtSpec>>, *mut DomainModelStmtSpec, BitGenRef),
             unsafe fn(*mut vector<StmtSpec, allocator<StmtSpec>>, *const DomainModelStmtSpec, *const CopyableAny),
@@ -21084,7 +20452,7 @@ impl rt::Destroy for unique_ptr<DomainModelSyntheticModuleKind, default_delete<D
     unsafe fn destroy(
         this: *mut unique_ptr<DomainModelSyntheticModuleKind, default_delete<DomainModelSyntheticModuleKind>>,
     ) {
-        unique_ptr::<DomainModelSyntheticModuleKind, default_delete<DomainModelSyntheticModuleKind>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrSyntheticModuleKindVector,
             unsafe fn(
                 *mut vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>,
@@ -21113,10 +20481,7 @@ impl rt::Destroy
             default_delete<DomainModelFuzzBinopOpSequenceContainerOfImpl>,
         >,
     ) {
-        unique_ptr::<
-            DomainModelFuzzBinopOpSequenceContainerOfImpl,
-            default_delete<DomainModelFuzzBinopOpSequenceContainerOfImpl>,
-        >::destroy::<
+        unique_ptr::destroy::<
             UniquePtrFuzzBinopOpVector,
             unsafe fn(
                 *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
@@ -21135,7 +20500,7 @@ impl rt::Destroy
 impl rt::Destroy for unique_ptr<DomainModelFieldType, default_delete<DomainModelFieldType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelFieldType, default_delete<DomainModelFieldType>>) {
-        unique_ptr::<DomainModelFieldType, default_delete<DomainModelFieldType>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrFieldTypeVector,
             unsafe fn(*mut vector<FieldType, allocator<FieldType>>, *mut DomainModelFieldType, BitGenRef),
             unsafe fn(*mut vector<FieldType, allocator<FieldType>>, *const DomainModelFieldType, *const CopyableAny),
@@ -21146,7 +20511,7 @@ impl rt::Destroy for unique_ptr<DomainModelFieldType, default_delete<DomainModel
 impl rt::Destroy for unique_ptr<DomainModelModule, default_delete<DomainModelModule>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelModule, default_delete<DomainModelModule>>) {
-        unique_ptr::<DomainModelModule, default_delete<DomainModelModule>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrModuleDefaultDeleteVector,
             unsafe fn(
                 *mut vector<type_canonicalization_fuzztest::Module, allocator<type_canonicalization_fuzztest::Module>>,
@@ -21165,7 +20530,7 @@ impl rt::Destroy for unique_ptr<DomainModelModule, default_delete<DomainModelMod
 impl rt::Destroy for unique_ptr<DomainModelRecursionGroup, default_delete<DomainModelRecursionGroup>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelRecursionGroup, default_delete<DomainModelRecursionGroup>>) {
-        unique_ptr::<DomainModelRecursionGroup, default_delete<DomainModelRecursionGroup>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrRecursionGroupTypedDomainConcept,
             unsafe fn(
                 *mut vector<RecursionGroup, allocator<RecursionGroup>>,
@@ -21184,7 +20549,7 @@ impl rt::Destroy for unique_ptr<DomainModelRecursionGroup, default_delete<Domain
 impl rt::Destroy for unique_ptr<DomainModelSubType, default_delete<DomainModelSubType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelSubType, default_delete<DomainModelSubType>>) {
-        unique_ptr::<DomainModelSubType, default_delete<DomainModelSubType>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrSubTypeVector,
             unsafe fn(*mut vector<SubType, allocator<SubType>>, *mut DomainModelSubType, BitGenRef),
             unsafe fn(*mut vector<SubType, allocator<SubType>>, *const DomainModelSubType, *const CopyableAny),
@@ -21195,7 +20560,7 @@ impl rt::Destroy for unique_ptr<DomainModelSubType, default_delete<DomainModelSu
 impl rt::Destroy for unique_ptr<DomainModelValType, default_delete<DomainModelValType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DomainModelValType, default_delete<DomainModelValType>>) {
-        unique_ptr::<DomainModelValType, default_delete<DomainModelValType>>::destroy::<
+        unique_ptr::destroy::<
             UniquePtrValTypeVector,
             unsafe fn(*mut vector<ValType, allocator<ValType>>, *mut DomainModelValType, BitGenRef),
             unsafe fn(*mut vector<ValType, allocator<ValType>>, *const DomainModelValType, *const CopyableAny),
@@ -21208,16 +20573,16 @@ impl rt::Destroy for unique_ptr<DomainModelGenericKindVariant, default_delete<Do
     unsafe fn destroy(
         this: *mut unique_ptr<DomainModelGenericKindVariant, default_delete<DomainModelGenericKindVariant>>,
     ) {
-        unique_ptr::<DomainModelGenericKindVariant, default_delete<DomainModelGenericKindVariant>>::destroy::<
+        unique_ptr::destroy::<
             unique_ptr<TypedDomainConceptGenericKind, default_delete<TypedDomainConceptGenericKind>>,
             unsafe fn(
                 *mut DomainModelGenericKindVariant,
                 BitGenRef,
-            ) -> variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
+            ) -> variant_2<__traits<GenericKind, u32>, UnionGenericKind>,
             unsafe fn(
                 *const DomainModelGenericKindVariant,
                 *const CopyableAny,
-            ) -> variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
+            ) -> variant_2<__traits<GenericKind, u32>, UnionGenericKind>,
         >(this)
     }
 }
@@ -21328,7 +20693,7 @@ impl rt::Destroy for UniquePtrStringTupleDomainJSONTest {
 impl rt::Destroy for unique_ptr<FixtureDriverImplI32, default_delete<FixtureDriverImplI32>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<FixtureDriverImplI32, default_delete<FixtureDriverImplI32>>) {
-        unique_ptr::<FixtureDriverImplI32, default_delete<FixtureDriverImplI32>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -21356,11 +20721,7 @@ impl rt::Destroy for unique_ptr<FixtureDriverImplMemberWasmOpcode, default_delet
     unsafe fn destroy(
         this: *mut unique_ptr<FixtureDriverImplMemberWasmOpcode, default_delete<FixtureDriverImplMemberWasmOpcode>>,
     ) {
-        unique_ptr::<FixtureDriverImplMemberWasmOpcode, default_delete<FixtureDriverImplMemberWasmOpcode>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -21398,14 +20759,14 @@ impl rt::Destroy for UniquePtrFuzzTest {
 impl rt::Destroy for unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>) {
-        unique_ptr::<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<FuzzTestFuzzerImpl, default_delete<FuzzTestFuzzerImpl>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<FuzzTestFuzzerImpl, default_delete<FuzzTestFuzzerImpl>>) {
-        unique_ptr::<FuzzTestFuzzerImpl, default_delete<FuzzTestFuzzerImpl>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -21844,16 +21205,16 @@ impl rt::Destroy for unique_ptr<TypedDomainConceptGenericKind, default_delete<Ty
     unsafe fn destroy(
         this: *mut unique_ptr<TypedDomainConceptGenericKind, default_delete<TypedDomainConceptGenericKind>>,
     ) {
-        unique_ptr::<TypedDomainConceptGenericKind, default_delete<TypedDomainConceptGenericKind>>::destroy::<
+        unique_ptr::destroy::<
             unique_ptr<TypedDomainConceptGenericKind, default_delete<TypedDomainConceptGenericKind>>,
             unsafe fn(
                 *mut TypedDomainConceptGenericKind,
                 BitGenRef,
-            ) -> variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
+            ) -> variant_2<__traits<GenericKind, u32>, UnionGenericKind>,
             unsafe fn(
                 *const TypedDomainConceptGenericKind,
                 *const CopyableAny,
-            ) -> variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
+            ) -> variant_2<__traits<GenericKind, u32>, UnionGenericKind>,
         >(this)
     }
 }
@@ -22575,15 +21936,13 @@ impl rt::Destroy for UniquePtrValTypeTypedDomainConcept {
 impl rt::Destroy for unique_ptr<UntypedFixtureDriver, default_delete<UntypedFixtureDriver>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<UntypedFixtureDriver, default_delete<UntypedFixtureDriver>>) {
-        unique_ptr::<UntypedFixtureDriver, default_delete<UntypedFixtureDriver>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<i32, default_delete<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<i32, default_delete<i32>>) {
-        unique_ptr::<i32, default_delete<i32>>::destroy_3(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<i32, default_delete<i32>>) { unique_ptr::destroy_3(this) }
 }
 
 impl rt::Destroy for UniquePtrDFAState {
@@ -22638,14 +21997,14 @@ impl rt::Destroy for UniquePtrRegexp {
 impl rt::Destroy for unique_ptr<__async_assoc_state, __release_shared_count> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<__async_assoc_state, __release_shared_count>) {
-        unique_ptr::<__async_assoc_state, __release_shared_count>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<__deferred_assoc_state, __release_shared_count> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<__deferred_assoc_state, __release_shared_count>) {
-        unique_ptr::<__deferred_assoc_state, __release_shared_count>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -22694,9 +22053,7 @@ impl rt::Destroy for unique_ptr_2<HashNodeI32ScriptType, __hash_node_destructor<
     unsafe fn destroy(
         this: *mut unique_ptr_2<HashNodeI32ScriptType, __hash_node_destructor<allocator<HashNodeI32ScriptType>>>,
     ) {
-        <unique_ptr_2<HashNodeI32ScriptType, __hash_node_destructor<allocator<HashNodeI32ScriptType>>>>::destroy::<()>(
-            this,
-        )
+        unique_ptr_2::destroy::<()>(this)
     }
 }
 
@@ -22729,9 +22086,7 @@ impl rt::Destroy for UniquePtrCanonicalTypeIndex {
 
 impl rt::Destroy for unique_ptr<__shared_count, __release_shared_count> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<__shared_count, __release_shared_count>) {
-        unique_ptr::<__shared_count, __release_shared_count>::destroy_7(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<__shared_count, __release_shared_count>) { unique_ptr::destroy_7(this) }
 }
 
 impl rt::Destroy for UniquePtrCopyAssignable {
@@ -22767,7 +22122,7 @@ impl rt::Destroy for UniquePtrF32 {
 impl rt::Destroy for unique_ptr_2<__tree_node_2<i32>, TreeDeleterI32I32Allocator> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr_2<__tree_node_2<i32>, TreeDeleterI32I32Allocator>) {
-        <unique_ptr_2<__tree_node_2<i32>, TreeDeleterI32I32Allocator>>::destroy::<()>(this)
+        unique_ptr_2::destroy::<()>(this)
     }
 }
 
@@ -22806,7 +22161,7 @@ impl rt::Destroy for UniquePtrI8TreeNode {
 impl rt::Destroy for unique_ptr_2<TreeNodeI32I32ValueType, TreeDeleterI32I32Allocator_2> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeI32I32ValueType, TreeDeleterI32I32Allocator_2>) {
-        <unique_ptr_2<TreeNodeI32I32ValueType, TreeDeleterI32I32Allocator_2>>::destroy::<()>(this)
+        unique_ptr_2::destroy::<()>(this)
     }
 }
 
@@ -22827,7 +22182,7 @@ impl rt::Destroy
             __tree_node_destructor<allocator<TreeNodeStringBasicStringI32>>,
         >,
     ) {
-        <unique_ptr_2<TreeNodeStringBasicStringI32, __tree_node_destructor<allocator<TreeNodeStringBasicStringI32>>>>::destroy::<()>(this)
+        unique_ptr_2::destroy::<()>(this)
     }
 }
 
@@ -22841,7 +22196,7 @@ impl rt::Destroy for unique_ptr_2<TreeNodeU32I32, TreeDeleterU32I32ZoneAllocator
 impl rt::Destroy for unique_ptr_2<TreeNodeU32I32, __tree_node_destructor<ZoneAllocator<TreeNodeU32I32>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeU32I32, __tree_node_destructor<ZoneAllocator<TreeNodeU32I32>>>) {
-        <unique_ptr_2<TreeNodeU32I32, __tree_node_destructor<ZoneAllocator<TreeNodeU32I32>>>>::destroy_2(this)
+        unique_ptr_2::destroy_2(this)
     }
 }
 
@@ -22950,9 +22305,7 @@ impl rt::Destroy
 
 impl rt::Destroy for unique_ptr_2<TreeNodeI32U32, TreeDeleterI32U32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeI32U32, TreeDeleterI32U32>) {
-        <unique_ptr_2<TreeNodeI32U32, TreeDeleterI32U32>>::destroy::<()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeI32U32, TreeDeleterI32U32>) { unique_ptr_2::destroy::<()>(this) }
 }
 
 impl rt::Destroy
@@ -22996,10 +22349,7 @@ impl rt::Destroy
             __tree_node_destructor<allocator<TreeNodeStringBasicStringCrashKeyId>>,
         >,
     ) {
-        <unique_ptr_2<
-            TreeNodeStringBasicStringCrashKeyId,
-            __tree_node_destructor<allocator<TreeNodeStringBasicStringCrashKeyId>>,
-        >>::destroy::<()>(this)
+        unique_ptr_2::destroy::<()>(this)
     }
 }
 
@@ -23068,7 +22418,7 @@ impl rt::Destroy
 impl rt::Destroy for unique_ptr_2<TreeNodeInterpreterStateKey, TreeDeleterInterpreterStateKey> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeInterpreterStateKey, TreeDeleterInterpreterStateKey>) {
-        <unique_ptr_2<TreeNodeInterpreterStateKey, TreeDeleterInterpreterStateKey>>::destroy::<()>(this)
+        unique_ptr_2::destroy::<()>(this)
     }
 }
 
@@ -23096,7 +22446,7 @@ impl rt::Destroy for unique_ptr_2<TreeNodeI8Array, __tree_node_destructor<alloca
 impl rt::Destroy for unique_ptr_2<__tree_node<string, string>, TreeDeleterI8CharTraitsString> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr_2<__tree_node<string, string>, TreeDeleterI8CharTraitsString>) {
-        <unique_ptr_2<__tree_node<string, string>, TreeDeleterI8CharTraitsString>>::destroy::<()>(this)
+        unique_ptr_2::destroy::<()>(this)
     }
 }
 
@@ -23167,9 +22517,7 @@ impl rt::Destroy for unique_ptr<MapI32String, default_delete<MapI32String>> {
 
 impl rt::Destroy for unique_ptr_2<pair<usize, i32>, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_2<pair<usize, i32>, *mut __destruct_n>) {
-        <unique_ptr_2<pair<usize, i32>, *mut __destruct_n>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr_2<pair<usize, i32>, *mut __destruct_n>) { unique_ptr_2::destroy_2(this) }
 }
 
 impl rt::Destroy for UniquePtrUsizePairTemporaryBufferDeleter {
@@ -23283,7 +22631,7 @@ impl rt::Destroy for UniquePtrMockTask {
 impl rt::Destroy for unique_ptr<DeathTest, default_delete<DeathTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DeathTest, default_delete<DeathTest>>) {
-        unique_ptr::<DeathTest, default_delete<DeathTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93563,7 +92911,7 @@ impl rt::Destroy for UniquePtrJsonStdStringWriterTestScalarsAreRenderedAsIntTest
 impl rt::Destroy for unique_ptr<TypedExpectation_2, default_delete<TypedExpectation_2>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_2, default_delete<TypedExpectation_2>>) {
-        unique_ptr::<TypedExpectation_2, default_delete<TypedExpectation_2>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93577,35 +92925,35 @@ impl rt::Destroy for UniquePtrFnTypedExpectation {
 impl rt::Destroy for unique_ptr<TypedExpectation_6, default_delete<TypedExpectation_6>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_6, default_delete<TypedExpectation_6>>) {
-        unique_ptr::<TypedExpectation_6, default_delete<TypedExpectation_6>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_7, default_delete<TypedExpectation_7>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_7, default_delete<TypedExpectation_7>>) {
-        unique_ptr::<TypedExpectation_7, default_delete<TypedExpectation_7>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_8, default_delete<TypedExpectation_8>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_8, default_delete<TypedExpectation_8>>) {
-        unique_ptr::<TypedExpectation_8, default_delete<TypedExpectation_8>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_9, default_delete<TypedExpectation_9>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_9, default_delete<TypedExpectation_9>>) {
-        unique_ptr::<TypedExpectation_9, default_delete<TypedExpectation_9>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_10, default_delete<TypedExpectation_10>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_10, default_delete<TypedExpectation_10>>) {
-        unique_ptr::<TypedExpectation_10, default_delete<TypedExpectation_10>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93619,57 +92967,55 @@ impl rt::Destroy for UniquePtrFnTypedExpectation_2 {
 impl rt::Destroy for unique_ptr<TypedExpectation_12, default_delete<TypedExpectation_12>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_12, default_delete<TypedExpectation_12>>) {
-        unique_ptr::<TypedExpectation_12, default_delete<TypedExpectation_12>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_13, default_delete<TypedExpectation_13>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_13, default_delete<TypedExpectation_13>>) {
-        unique_ptr::<TypedExpectation_13, default_delete<TypedExpectation_13>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_15, default_delete<TypedExpectation_15>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_15, default_delete<TypedExpectation_15>>) {
-        unique_ptr::<TypedExpectation_15, default_delete<TypedExpectation_15>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_16, default_delete<TypedExpectation_16>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_16, default_delete<TypedExpectation_16>>) {
-        unique_ptr::<TypedExpectation_16, default_delete<TypedExpectation_16>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_17, default_delete<TypedExpectation_17>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_17, default_delete<TypedExpectation_17>>) {
-        unique_ptr::<TypedExpectation_17, default_delete<TypedExpectation_17>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_18, default_delete<TypedExpectation_18>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_18, default_delete<TypedExpectation_18>>) {
-        unique_ptr::<TypedExpectation_18, default_delete<TypedExpectation_18>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypedExpectation_20, default_delete<TypedExpectation_20>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypedExpectation_20, default_delete<TypedExpectation_20>>) {
-        unique_ptr::<TypedExpectation_20, default_delete<TypedExpectation_20>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<u32, default_delete<u32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<u32, default_delete<u32>>) {
-        unique_ptr::<u32, default_delete<u32>>::destroy_3(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<u32, default_delete<u32>>) { unique_ptr::destroy_3(this) }
 }
 
 impl rt::Destroy for UniquePtrHeapNumberDirectHandleSmallVector {
@@ -93689,42 +93035,42 @@ impl rt::Destroy for UniquePtrHeapNumberDirectHandleVector {
 impl rt::Destroy for unique_ptr<JSONTest, default_delete<JSONTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<JSONTest, default_delete<JSONTest>>) {
-        unique_ptr::<JSONTest, default_delete<JSONTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<MemoryPressureTask, default_delete<MemoryPressureTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MemoryPressureTask, default_delete<MemoryPressureTask>>) {
-        unique_ptr::<MemoryPressureTask, default_delete<MemoryPressureTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ModuleGraphFuzzTest, default_delete<ModuleGraphFuzzTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ModuleGraphFuzzTest, default_delete<ModuleGraphFuzzTest>>) {
-        unique_ptr::<ModuleGraphFuzzTest, default_delete<ModuleGraphFuzzTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<RegExpOneByteTest, default_delete<RegExpOneByteTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<RegExpOneByteTest, default_delete<RegExpOneByteTest>>) {
-        unique_ptr::<RegExpOneByteTest, default_delete<RegExpOneByteTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<RegExpTwoByteTest, default_delete<RegExpTwoByteTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<RegExpTwoByteTest, default_delete<RegExpTwoByteTest>>) {
-        unique_ptr::<RegExpTwoByteTest, default_delete<RegExpTwoByteTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DeserializeThread, default_delete<DeserializeThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DeserializeThread, default_delete<DeserializeThread>>) {
-        unique_ptr::<DeserializeThread, default_delete<DeserializeThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93736,14 +93082,14 @@ impl rt::Destroy for UniquePtrU32Maybe {
 impl rt::Destroy for unique_ptr<MergeThread, default_delete<MergeThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MergeThread, default_delete<MergeThread>>) {
-        unique_ptr::<MergeThread, default_delete<MergeThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<PrintExtension, default_delete<PrintExtension>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<PrintExtension, default_delete<PrintExtension>>) {
-        unique_ptr::<PrintExtension, default_delete<PrintExtension>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93781,18 +93127,14 @@ impl rt::Destroy for unique_ptr<AccessScriptContextTableThread, default_delete<A
     unsafe fn destroy(
         this: *mut unique_ptr<AccessScriptContextTableThread, default_delete<AccessScriptContextTableThread>>,
     ) {
-        unique_ptr::<AccessScriptContextTableThread, default_delete<AccessScriptContextTableThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<BackgroundThread, default_delete<BackgroundThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BackgroundThread, default_delete<BackgroundThread>>) {
-        unique_ptr::<BackgroundThread, default_delete<BackgroundThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93806,7 +93148,7 @@ impl rt::Destroy
             default_delete<local_heap_unittest::BackgroundThread>,
         >,
     ) {
-        unique_ptr::<local_heap_unittest::BackgroundThread, default_delete<local_heap_unittest::BackgroundThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93815,18 +93157,14 @@ impl rt::Destroy for unique_ptr<BackgroundThreadForGCEpilogue, default_delete<Ba
     unsafe fn destroy(
         this: *mut unique_ptr<BackgroundThreadForGCEpilogue, default_delete<BackgroundThreadForGCEpilogue>>,
     ) {
-        unique_ptr::<BackgroundThreadForGCEpilogue, default_delete<BackgroundThreadForGCEpilogue>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>) {
-        unique_ptr::<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93835,11 +93173,7 @@ impl rt::Destroy for unique_ptr<ConcurrentBlackAllocationThread, default_delete<
     unsafe fn destroy(
         this: *mut unique_ptr<ConcurrentBlackAllocationThread, default_delete<ConcurrentBlackAllocationThread>>,
     ) {
-        unique_ptr::<ConcurrentBlackAllocationThread, default_delete<ConcurrentBlackAllocationThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93848,18 +93182,14 @@ impl rt::Destroy for unique_ptr<ConcurrentRecordRelocSlotThread, default_delete<
     unsafe fn destroy(
         this: *mut unique_ptr<ConcurrentRecordRelocSlotThread, default_delete<ConcurrentRecordRelocSlotThread>>,
     ) {
-        unique_ptr::<ConcurrentRecordRelocSlotThread, default_delete<ConcurrentRecordRelocSlotThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>) {
-        unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93876,10 +93206,7 @@ impl rt::Destroy
             default_delete<concurrent_transition_array_unittest::ConcurrentSearchThread>,
         >,
     ) {
-        unique_ptr::<
-            concurrent_transition_array_unittest::ConcurrentSearchThread,
-            default_delete<concurrent_transition_array_unittest::ConcurrentSearchThread>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93896,17 +93223,14 @@ impl rt::Destroy
             default_delete<concurrent_prototype_unittest::ConcurrentSearchThread>,
         >,
     ) {
-        unique_ptr::<
-            concurrent_prototype_unittest::ConcurrentSearchThread,
-            default_delete<concurrent_prototype_unittest::ConcurrentSearchThread>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ConcurrentStringThread, default_delete<ConcurrentStringThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ConcurrentStringThread, default_delete<ConcurrentStringThread>>) {
-        unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93915,23 +93239,21 @@ impl rt::Destroy for unique_ptr<ConcurrentWriteBarrierThread, default_delete<Con
     unsafe fn destroy(
         this: *mut unique_ptr<ConcurrentWriteBarrierThread, default_delete<ConcurrentWriteBarrierThread>>,
     ) {
-        unique_ptr::<ConcurrentWriteBarrierThread, default_delete<ConcurrentWriteBarrierThread>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DeferredJobHandle, default_delete<DeferredJobHandle>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DeferredJobHandle, default_delete<DeferredJobHandle>>) {
-        unique_ptr::<DeferredJobHandle, default_delete<DeferredJobHandle>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DummySourceStream, default_delete<DummySourceStream>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DummySourceStream, default_delete<DummySourceStream>>) {
-        unique_ptr::<DummySourceStream, default_delete<DummySourceStream>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93940,25 +93262,21 @@ impl rt::Destroy for unique_ptr<FeedbackVectorExplorationThread, default_delete<
     unsafe fn destroy(
         this: *mut unique_ptr<FeedbackVectorExplorationThread, default_delete<FeedbackVectorExplorationThread>>,
     ) {
-        unique_ptr::<FeedbackVectorExplorationThread, default_delete<FeedbackVectorExplorationThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<IdentityMapOnClientThread, default_delete<IdentityMapOnClientThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<IdentityMapOnClientThread, default_delete<IdentityMapOnClientThread>>) {
-        unique_ptr::<IdentityMapOnClientThread, default_delete<IdentityMapOnClientThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<InfiniteLooperThread, default_delete<InfiniteLooperThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<InfiniteLooperThread, default_delete<InfiniteLooperThread>>) {
-        unique_ptr::<InfiniteLooperThread, default_delete<InfiniteLooperThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93972,21 +93290,21 @@ impl rt::Destroy
             default_delete<LargeObjectConcurrentAllocationThread>,
         >,
     ) {
-        unique_ptr::<LargeObjectConcurrentAllocationThread, default_delete<LargeObjectConcurrentAllocationThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<LocalHandlesThread, default_delete<LocalHandlesThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<LocalHandlesThread, default_delete<LocalHandlesThread>>) {
-        unique_ptr::<LocalHandlesThread, default_delete<LocalHandlesThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>) {
-        unique_ptr::<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -93995,18 +93313,14 @@ impl rt::Destroy for unique_ptr<PrepareSharedCanonicalTypeThread, default_delete
     unsafe fn destroy(
         this: *mut unique_ptr<PrepareSharedCanonicalTypeThread, default_delete<PrepareSharedCanonicalTypeThread>>,
     ) {
-        unique_ptr::<PrepareSharedCanonicalTypeThread, default_delete<PrepareSharedCanonicalTypeThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>) {
-        unique_ptr::<RecordingVisitor, default_delete<RecordingVisitor>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94017,11 +93331,7 @@ impl rt::Destroy
     unsafe fn destroy(
         this: *mut unique_ptr<ScriptContextTableAccessUsedThread, default_delete<ScriptContextTableAccessUsedThread>>,
     ) {
-        unique_ptr::<ScriptContextTableAccessUsedThread, default_delete<ScriptContextTableAccessUsedThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94030,11 +93340,7 @@ impl rt::Destroy for unique_ptr<SharedFixedArrayAllocationThread, default_delete
     unsafe fn destroy(
         this: *mut unique_ptr<SharedFixedArrayAllocationThread, default_delete<SharedFixedArrayAllocationThread>>,
     ) {
-        unique_ptr::<SharedFixedArrayAllocationThread, default_delete<SharedFixedArrayAllocationThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94045,11 +93351,7 @@ impl rt::Destroy
     unsafe fn destroy(
         this: *mut unique_ptr<SharedLargeOldSpaceAllocationThread, default_delete<SharedLargeOldSpaceAllocationThread>>,
     ) {
-        unique_ptr::<SharedLargeOldSpaceAllocationThread, default_delete<SharedLargeOldSpaceAllocationThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94058,11 +93360,7 @@ impl rt::Destroy for unique_ptr<SharedMapSpaceAllocationThread, default_delete<S
     unsafe fn destroy(
         this: *mut unique_ptr<SharedMapSpaceAllocationThread, default_delete<SharedMapSpaceAllocationThread>>,
     ) {
-        unique_ptr::<SharedMapSpaceAllocationThread, default_delete<SharedMapSpaceAllocationThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94071,11 +93369,7 @@ impl rt::Destroy for unique_ptr<SharedOldSpaceAllocationThread, default_delete<S
     unsafe fn destroy(
         this: *mut unique_ptr<SharedOldSpaceAllocationThread, default_delete<SharedOldSpaceAllocationThread>>,
     ) {
-        unique_ptr::<SharedOldSpaceAllocationThread, default_delete<SharedOldSpaceAllocationThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94092,10 +93386,7 @@ impl rt::Destroy
             default_delete<SharedTrustedLargeObjectSpaceAllocationThread>,
         >,
     ) {
-        unique_ptr::<
-            SharedTrustedLargeObjectSpaceAllocationThread,
-            default_delete<SharedTrustedLargeObjectSpaceAllocationThread>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94106,39 +93397,35 @@ impl rt::Destroy
     unsafe fn destroy(
         this: *mut unique_ptr<SharedTrustedSpaceAllocationThread, default_delete<SharedTrustedSpaceAllocationThread>>,
     ) {
-        unique_ptr::<SharedTrustedSpaceAllocationThread, default_delete<SharedTrustedSpaceAllocationThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<StatisticsReceiver, default_delete<StatisticsReceiver>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<StatisticsReceiver, default_delete<StatisticsReceiver>>) {
-        unique_ptr::<StatisticsReceiver, default_delete<StatisticsReceiver>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TestTask, default_delete<TestTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TestTask, default_delete<TestTask>>) {
-        unique_ptr::<TestTask, default_delete<TestTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ThreadUsingV8Locker, default_delete<ThreadUsingV8Locker>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ThreadUsingV8Locker, default_delete<ThreadUsingV8Locker>>) {
-        unique_ptr::<ThreadUsingV8Locker, default_delete<ThreadUsingV8Locker>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TracedReferenceWrapper, default_delete<TracedReferenceWrapper>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TracedReferenceWrapper, default_delete<TracedReferenceWrapper>>) {
-        unique_ptr::<TracedReferenceWrapper, default_delete<TracedReferenceWrapper>>::destroy_3(this)
+        unique_ptr::destroy_3(this)
     }
 }
 
@@ -94152,7 +93439,7 @@ impl rt::Destroy
             default_delete<TrustedToSharedTrustedPointerOnClient>,
         >,
     ) {
-        unique_ptr::<TrustedToSharedTrustedPointerOnClient, default_delete<TrustedToSharedTrustedPointerOnClient>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94161,25 +93448,21 @@ impl rt::Destroy for unique_ptr<UpdateExternalMemoryWorkerThread, default_delete
     unsafe fn destroy(
         this: *mut unique_ptr<UpdateExternalMemoryWorkerThread, default_delete<UpdateExternalMemoryWorkerThread>>,
     ) {
-        unique_ptr::<UpdateExternalMemoryWorkerThread, default_delete<UpdateExternalMemoryWorkerThread>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CompactionSpace, default_delete<CompactionSpace>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CompactionSpace, default_delete<CompactionSpace>>) {
-        unique_ptr::<CompactionSpace, default_delete<CompactionSpace>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CompileTask, default_delete<CompileTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CompileTask, default_delete<CompileTask>>) {
-        unique_ptr::<CompileTask, default_delete<CompileTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94200,7 +93483,7 @@ impl rt::Destroy for unique_ptr<DeleteCounter, default_delete<DeleteCounter>> {
 impl rt::Destroy for unique_ptr<DirectPointerUser, default_delete<DirectPointerUser>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DirectPointerUser, default_delete<DirectPointerUser>>) {
-        unique_ptr::<DirectPointerUser, default_delete<DirectPointerUser>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94235,7 +93518,7 @@ impl rt::Destroy for unique_ptr<ParseInfo, default_delete<ParseInfo>> {
 impl rt::Destroy for unique_ptr<PersistentHandlesThread, default_delete<PersistentHandlesThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<PersistentHandlesThread, default_delete<PersistentHandlesThread>>) {
-        unique_ptr::<PersistentHandlesThread, default_delete<PersistentHandlesThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94253,7 +93536,7 @@ impl rt::Destroy for unique_ptr<ReusableUnoptimizedCompileState, default_delete<
 impl rt::Destroy for unique_ptr<SafepointTableFuzzTest, default_delete<SafepointTableFuzzTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<SafepointTableFuzzTest, default_delete<SafepointTableFuzzTest>>) {
-        unique_ptr::<SafepointTableFuzzTest, default_delete<SafepointTableFuzzTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94267,21 +93550,21 @@ impl rt::Destroy for unique_ptr<Scanner, default_delete<Scanner>> {
 impl rt::Destroy for unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>) {
-        unique_ptr::<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>) {
-        unique_ptr::<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TraceExtension, default_delete<TraceExtension>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TraceExtension, default_delete<TraceExtension>>) {
-        unique_ptr::<TraceExtension, default_delete<TraceExtension>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94311,9 +93594,7 @@ impl rt::Destroy for UniquePtrInstruction {
 
 impl rt::Destroy for unique_ptr<Reduction, default_delete<Reduction>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Reduction, default_delete<Reduction>>) {
-        unique_ptr::<Reduction, default_delete<Reduction>>::destroy_3(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Reduction, default_delete<Reduction>>) { unique_ptr::destroy_3(this) }
 }
 
 impl rt::Destroy for unique_ptr<TestLoop, default_delete<TestLoop>> {
@@ -94326,9 +93607,7 @@ impl rt::Destroy for unique_ptr<TestLoop, default_delete<TestLoop>> {
 impl rt::Destroy for unique_ptr<SimplifiedLoweringFuzzTest, default_delete<SimplifiedLoweringFuzzTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<SimplifiedLoweringFuzzTest, default_delete<SimplifiedLoweringFuzzTest>>) {
-        unique_ptr::<SimplifiedLoweringFuzzTest, default_delete<SimplifiedLoweringFuzzTest>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94396,28 +93675,28 @@ impl rt::Destroy for unique_ptr<WasmRevecVerifier, default_delete<WasmRevecVerif
 impl rt::Destroy for unique_ptr<IsolateAllocatingThread, default_delete<IsolateAllocatingThread>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<IsolateAllocatingThread, default_delete<IsolateAllocatingThread>>) {
-        unique_ptr::<IsolateAllocatingThread, default_delete<IsolateAllocatingThread>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<WakeupTask, default_delete<WakeupTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<WakeupTask, default_delete<WakeupTask>>) {
-        unique_ptr::<WakeupTask, default_delete<WakeupTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<InstantiateResolver, default_delete<InstantiateResolver>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<InstantiateResolver, default_delete<InstantiateResolver>>) {
-        unique_ptr::<InstantiateResolver, default_delete<InstantiateResolver>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<MockPlatformMockJobHandle, default_delete<MockPlatformMockJobHandle>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MockPlatformMockJobHandle, default_delete<MockPlatformMockJobHandle>>) {
-        unique_ptr::<MockPlatformMockJobHandle, default_delete<MockPlatformMockJobHandle>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94434,10 +93713,7 @@ impl rt::Destroy
             default_delete<streaming_compilation_unittest::MockPlatformMockJobHandle>,
         >,
     ) {
-        unique_ptr::<
-            streaming_compilation_unittest::MockPlatformMockJobHandle,
-            default_delete<streaming_compilation_unittest::MockPlatformMockJobHandle>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94448,18 +93724,14 @@ impl rt::Destroy
     unsafe fn destroy(
         this: *mut unique_ptr<Float32CrossCompilerDeterminismTest, default_delete<Float32CrossCompilerDeterminismTest>>,
     ) {
-        unique_ptr::<Float32CrossCompilerDeterminismTest, default_delete<Float32CrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>) {
-        unique_ptr::<MockStreamingProcessor, default_delete<MockStreamingProcessor>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94468,25 +93740,21 @@ impl rt::Destroy for unique_ptr<SimdCrossCompilerDeterminismTest, default_delete
     unsafe fn destroy(
         this: *mut unique_ptr<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>,
     ) {
-        unique_ptr::<SimdCrossCompilerDeterminismTest, default_delete<SimdCrossCompilerDeterminismTest>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypeCanonicalizerTest, default_delete<TypeCanonicalizerTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypeCanonicalizerTest, default_delete<TypeCanonicalizerTest>>) {
-        unique_ptr::<TypeCanonicalizerTest, default_delete<TypeCanonicalizerTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ModuleGenerationTest, default_delete<ModuleGenerationTest>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ModuleGenerationTest, default_delete<ModuleGenerationTest>>) {
-        unique_ptr::<ModuleGenerationTest, default_delete<ModuleGenerationTest>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94495,11 +93763,7 @@ impl rt::Destroy for unique_ptr<Regress577353387OneByteResource, default_delete<
     unsafe fn destroy(
         this: *mut unique_ptr<Regress577353387OneByteResource, default_delete<Regress577353387OneByteResource>>,
     ) {
-        unique_ptr::<Regress577353387OneByteResource, default_delete<Regress577353387OneByteResource>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94508,25 +93772,21 @@ impl rt::Destroy for unique_ptr<Regress577353387TwoByteResource, default_delete<
     unsafe fn destroy(
         this: *mut unique_ptr<Regress577353387TwoByteResource, default_delete<Regress577353387TwoByteResource>>,
     ) {
-        unique_ptr::<Regress577353387TwoByteResource, default_delete<Regress577353387TwoByteResource>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<MockCompilationResolver, default_delete<MockCompilationResolver>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MockCompilationResolver, default_delete<MockCompilationResolver>>) {
-        unique_ptr::<MockCompilationResolver, default_delete<MockCompilationResolver>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<MockInstantiationResolver, default_delete<MockInstantiationResolver>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<MockInstantiationResolver, default_delete<MockInstantiationResolver>>) {
-        unique_ptr::<MockInstantiationResolver, default_delete<MockInstantiationResolver>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94543,10 +93803,7 @@ impl rt::Destroy
             default_delete<default_worker_threads_task_runner_unittest::TestTask>,
         >,
     ) {
-        unique_ptr::<
-            default_worker_threads_task_runner_unittest::TestTask,
-            default_delete<default_worker_threads_task_runner_unittest::TestTask>,
-        >::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94555,23 +93812,21 @@ impl rt::Destroy for unique_ptr<ConvertableToTraceFormatMock, default_delete<Con
     unsafe fn destroy(
         this: *mut unique_ptr<ConvertableToTraceFormatMock, default_delete<ConvertableToTraceFormatMock>>,
     ) {
-        unique_ptr::<ConvertableToTraceFormatMock, default_delete<ConvertableToTraceFormatMock>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TestSampler, default_delete<TestSampler>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TestSampler, default_delete<TestSampler>>) {
-        unique_ptr::<TestSampler, default_delete<TestSampler>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CountingSampler, default_delete<CountingSampler>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CountingSampler, default_delete<CountingSampler>>) {
-        unique_ptr::<CountingSampler, default_delete<CountingSampler>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94585,7 +93840,7 @@ impl rt::Destroy for unique_ptr<TestObject, default_delete<TestObject>> {
 impl rt::Destroy for unique_ptr<TestDomain, default_delete<TestDomain>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TestDomain, default_delete<TestDomain>>) {
-        unique_ptr::<TestDomain, default_delete<TestDomain>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94599,14 +93854,14 @@ impl rt::Destroy for unique_ptr<DeepSerializedValue, default_delete<DeepSerializ
 impl rt::Destroy for unique_ptr<V8InspectorImpl, default_delete<V8InspectorImpl>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<V8InspectorImpl, default_delete<V8InspectorImpl>>) {
-        unique_ptr::<V8InspectorImpl, default_delete<V8InspectorImpl>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<RemoteObject, default_delete<RemoteObject>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -94642,19 +93897,15 @@ pub unsafe fn make_unique_mutex_test_thread(
         __args_2,
         __args_3,
         {
-            function::<*const __policy_storage, usize>::construct::<
-                SignalAndMutexTestSignalsPlusMutexesTestTestBodyClosure,
-            >(t.p(), *__args_4);
+            function::<*const __policy_storage, usize>::construct(t.p(), *__args_4);
             t.live()
         },
         {
-            function::<*const __policy_storage, usize>::construct::<
-                SignalAndMutexTestSignalsPlusMutexesTestTestBodyClosure_2,
-            >(t_2.p(), *__args_5);
+            function::<*const __policy_storage, usize>::construct(t_2.p(), *__args_5);
             t_2.live()
         },
     );
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94665,14 +93916,14 @@ pub unsafe fn make_unique_0_cached_data(
 ) -> unique_ptr<CachedData, default_delete<CachedData>> {
     let p = rt::operator_new(size_of::<CachedData>()) as *mut CachedData;
     CachedData::construct(p, data, length, buffer_policy);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
 pub unsafe fn make_unique_0_object(isolate: *mut Isolate, that: Local<Object>) -> UniquePtrObjectTracedReference {
     let p = rt::operator_new(size_of::<TracedReference<Object>>()) as *mut TracedReference<Object>;
-    TracedReference::<Object>::construct_with_isolate(p, isolate, that);
-    UniquePtrObjectTracedReference::with_p(p)
+    TracedReference::construct_with_isolate(p, isolate, that);
+    UniquePtrObjectTracedReference::with_ptr(p)
 }
 
 #[inline]
@@ -94683,7 +93934,7 @@ pub unsafe fn make_unique_0_background_thread_for_gc_epilogue(
 ) -> unique_ptr<BackgroundThreadForGCEpilogue, default_delete<BackgroundThreadForGCEpilogue>> {
     let p = rt::operator_new(size_of::<BackgroundThreadForGCEpilogue>()) as *mut BackgroundThreadForGCEpilogue;
     BackgroundThreadForGCEpilogue::construct(p, heap, parked, epilogue);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94695,7 +93946,7 @@ pub unsafe fn make_unique_0_concurrent_black_allocation_thread(
 ) -> unique_ptr<ConcurrentBlackAllocationThread, default_delete<ConcurrentBlackAllocationThread>> {
     let p = rt::operator_new(size_of::<ConcurrentBlackAllocationThread>()) as *mut ConcurrentBlackAllocationThread;
     ConcurrentBlackAllocationThread::construct(p, heap, objects, sema_white, sema_marking_started);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94706,7 +93957,7 @@ pub unsafe fn make_unique_0_concurrent_record_reloc_slot_thread(
 ) -> unique_ptr<ConcurrentRecordRelocSlotThread, default_delete<ConcurrentRecordRelocSlotThread>> {
     let p = rt::operator_new(size_of::<ConcurrentRecordRelocSlotThread>()) as *mut ConcurrentRecordRelocSlotThread;
     ConcurrentRecordRelocSlotThread::construct(p, heap, code, value);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94717,7 +93968,7 @@ pub unsafe fn make_unique_0_concurrent_write_barrier_thread(
 ) -> unique_ptr<ConcurrentWriteBarrierThread, default_delete<ConcurrentWriteBarrierThread>> {
     let p = rt::operator_new(size_of::<ConcurrentWriteBarrierThread>()) as *mut ConcurrentWriteBarrierThread;
     ConcurrentWriteBarrierThread::construct(p, heap, fixed_array, value);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94726,7 +93977,7 @@ pub unsafe fn make_unique_0_deferred_job_handle(
 ) -> unique_ptr<DeferredJobHandle, default_delete<DeferredJobHandle>> {
     let p = rt::operator_new(size_of::<DeferredJobHandle>()) as *mut DeferredJobHandle;
     DeferredJobHandle::construct(p, owner);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94737,7 +93988,7 @@ pub unsafe fn make_unique_0_identity_map_on_client_thread(
 ) -> unique_ptr<IdentityMapOnClientThread, default_delete<IdentityMapOnClientThread>> {
     let p = rt::operator_new(size_of::<IdentityMapOnClientThread>()) as *mut IdentityMapOnClientThread;
     IdentityMapOnClientThread::construct(p, shared_string, sema_ready, sema_gc_done);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94748,7 +93999,7 @@ pub unsafe fn make_unique_0_infinite_looper_thread(
 ) -> unique_ptr<InfiniteLooperThread, default_delete<InfiniteLooperThread>> {
     let p = rt::operator_new(size_of::<InfiniteLooperThread>()) as *mut InfiniteLooperThread;
     InfiniteLooperThread::construct(p, sema_ready, sema_execute_start, sema_execute_complete);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94758,7 +94009,7 @@ pub unsafe fn make_unique_0_prepare_shared_canonical_type_thread(
 ) -> unique_ptr<PrepareSharedCanonicalTypeThread, default_delete<PrepareSharedCanonicalTypeThread>> {
     let p = rt::operator_new(size_of::<PrepareSharedCanonicalTypeThread>()) as *mut PrepareSharedCanonicalTypeThread;
     PrepareSharedCanonicalTypeThread::construct(p, sema_mutex_held, sema_done);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94769,7 +94020,7 @@ pub unsafe fn make_unique_0_test_task(
 ) -> unique_ptr<TestTask, default_delete<TestTask>> {
     let p = rt::operator_new(size_of::<TestTask>()) as *mut TestTask;
     TestTask::construct(p, test, result, mode);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94780,7 +94031,7 @@ pub unsafe fn make_unique_0_thread_using_v8_locker(
 ) -> unique_ptr<ThreadUsingV8Locker, default_delete<ThreadUsingV8Locker>> {
     let p = rt::operator_new(size_of::<ThreadUsingV8Locker>()) as *mut ThreadUsingV8Locker;
     ThreadUsingV8Locker::construct(p, isolate, heap, holder);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94791,7 +94042,7 @@ pub unsafe fn make_unique_0_trusted_to_shared_trusted_pointer_on_client(
     let p = rt::operator_new(size_of::<TrustedToSharedTrustedPointerOnClient>())
         as *mut TrustedToSharedTrustedPointerOnClient;
     TrustedToSharedTrustedPointerOnClient::construct(p, sem_ready, sema_done);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94800,7 +94051,7 @@ pub unsafe fn make_unique_0_update_external_memory_worker_thread(
 ) -> unique_ptr<UpdateExternalMemoryWorkerThread, default_delete<UpdateExternalMemoryWorkerThread>> {
     let p = rt::operator_new(size_of::<UpdateExternalMemoryWorkerThread>()) as *mut UpdateExternalMemoryWorkerThread;
     UpdateExternalMemoryWorkerThread::construct(p, sema_done);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94813,7 +94064,7 @@ pub unsafe fn make_unique_0_compaction_space(
 ) -> unique_ptr<CompactionSpace, default_delete<CompactionSpace>> {
     let p = Malloced::operator_new(size_of::<CompactionSpace>()) as *mut CompactionSpace;
     CompactionSpace::construct(p, heap, id, executable, compaction_space_kind, destination_heap);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94824,7 +94075,7 @@ pub unsafe fn make_unique_0_frame_inspector(
 ) -> unique_ptr<FrameInspector, default_delete<FrameInspector>> {
     let p = rt::operator_new(size_of::<FrameInspector>()) as *mut FrameInspector;
     FrameInspector::construct(p, frame, inlined_frame_index, isolate);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94837,7 +94088,7 @@ pub unsafe fn make_unique_0_memory_allocator(
 ) -> unique_ptr<MemoryAllocator, default_delete<MemoryAllocator>> {
     let p = rt::operator_new(size_of::<MemoryAllocator>()) as *mut MemoryAllocator;
     MemoryAllocator::construct(p, isolate, code_page_allocator, trusted_page_allocator, page_pool, max_capacity);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94849,7 +94100,7 @@ pub unsafe fn make_unique_0_parse_info(
 ) -> unique_ptr<ParseInfo, default_delete<ParseInfo>> {
     let p = rt::operator_new(size_of::<ParseInfo>()) as *mut ParseInfo;
     ParseInfo::construct(p, isolate, flags, state, reusable_state);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94860,7 +94111,7 @@ pub unsafe fn make_unique_0_testing_assembler_buffer(
 ) -> unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>> {
     let p = rt::operator_new(size_of::<TestingAssemblerBuffer>()) as *mut TestingAssemblerBuffer;
     TestingAssemblerBuffer::construct(p, requested, address, jit_permission);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94872,7 +94123,7 @@ pub unsafe fn make_unique_0_thread_id_validation_thread(
 ) -> unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>> {
     let p = rt::operator_new(size_of::<ThreadIdValidationThread>()) as *mut ThreadIdValidationThread;
     ThreadIdValidationThread::construct(p, thread_to_start, refs, thread_no, semaphore);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94883,7 +94134,7 @@ pub unsafe fn make_unique_0_graph_test_data(
 ) -> unique_ptr<GraphTestData, default_delete<GraphTestData>> {
     let p = rt::operator_new(size_of::<GraphTestData>()) as *mut GraphTestData;
     GraphTestData::construct(p, isolate, zone, num_parameters);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94896,7 +94147,7 @@ pub unsafe fn make_unique_0_machine_operator_reducer_test_data(
 ) -> unique_ptr<MachineOperatorReducerTestData, default_delete<MachineOperatorReducerTestData>> {
     let p = rt::operator_new(size_of::<MachineOperatorReducerTestData>()) as *mut MachineOperatorReducerTestData;
     MachineOperatorReducerTestData::construct(p, isolate, zone, graph, tick_counter, broker);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94908,7 +94159,7 @@ pub unsafe fn make_unique_0_assembler(
 ) -> unique_ptr<AssemblerVariableReducer, default_delete<AssemblerVariableReducer>> {
     let p = rt::operator_new(size_of::<AssemblerVariableReducer>()) as *mut AssemblerVariableReducer;
     AssemblerVariableReducer::construct(p, data, input_graph, output_graph, phase_zone);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94922,16 +94173,16 @@ pub unsafe fn make_unique_0_pipeline_data(
 ) -> unique_ptr<PipelineData, default_delete<PipelineData>> {
     let p = rt::operator_new(size_of::<PipelineData>()) as *mut PipelineData;
     PipelineData::construct(p, zone_stats, pipeline_kind, isolate, info, assembler_options, start_source_position);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
 pub unsafe fn make_unique_wasm_revec_verifier(
     __args: *mut function<*const __policy_storage, *const Graph>,
 ) -> unique_ptr<WasmRevecVerifier, default_delete<WasmRevecVerifier>> {
-    unique_ptr::<WasmRevecVerifier, default_delete<WasmRevecVerifier>>::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<WasmRevecVerifier>()) as *mut WasmRevecVerifier,
-        WasmRevecVerifier::new(&mut rt::scoped(function::<*const __policy_storage, *const Graph>::new_copy(__args)).0),
+        WasmRevecVerifier::new(&mut rt::scoped(function::new_copy(__args)).0),
     ))
 }
 
@@ -94941,7 +94192,7 @@ pub unsafe fn make_unique_0_isolate_allocating_thread(
 ) -> unique_ptr<IsolateAllocatingThread, default_delete<IsolateAllocatingThread>> {
     let p = rt::operator_new(size_of::<IsolateAllocatingThread>()) as *mut IsolateAllocatingThread;
     IsolateAllocatingThread::construct(p, array_buffer_allocator);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94951,7 +94202,7 @@ pub unsafe fn make_unique_0_wakeup_task(
 ) -> unique_ptr<WakeupTask, default_delete<WakeupTask>> {
     let p = rt::operator_new(size_of::<WakeupTask>()) as *mut WakeupTask;
     WakeupTask::construct(p, isolate, wakeup_counter);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -94960,9 +94211,9 @@ pub unsafe fn make_unique_regress577353387_one_byte_resource(
     __args_2: i8,
     __args_3: shared_ptr<bool>,
 ) -> unique_ptr<Regress577353387OneByteResource, default_delete<Regress577353387OneByteResource>> {
-    unique_ptr::<Regress577353387OneByteResource, default_delete<Regress577353387OneByteResource>>::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<Regress577353387OneByteResource>()) as *mut Regress577353387OneByteResource,
-        Regress577353387OneByteResource::new(__args as usize, __args_2, <shared_ptr<bool>>::new_copy(__args_3)),
+        Regress577353387OneByteResource::new(__args as usize, __args_2, shared_ptr::new_copy(__args_3)),
     ))
 }
 
@@ -94972,17 +94223,17 @@ pub unsafe fn make_unique_regress577353387_two_byte_resource(
     __args_2: i8,
     __args_3: shared_ptr<bool>,
 ) -> unique_ptr<Regress577353387TwoByteResource, default_delete<Regress577353387TwoByteResource>> {
-    unique_ptr::<Regress577353387TwoByteResource, default_delete<Regress577353387TwoByteResource>>::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<Regress577353387TwoByteResource>()) as *mut Regress577353387TwoByteResource,
-        Regress577353387TwoByteResource::new(__args as usize, __args_2 as u16, <shared_ptr<bool>>::new_copy(__args_3)),
+        Regress577353387TwoByteResource::new(__args as usize, __args_2 as u16, shared_ptr::new_copy(__args_3)),
     ))
 }
 
 #[inline]
 pub unsafe fn make_unique_test_object(__args: *const [i8; 5]) -> unique_ptr<TestObject, default_delete<TestObject>> {
-    unique_ptr::<TestObject, default_delete<TestObject>>::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<TestObject>()) as *mut TestObject,
-        TestObject::new(&rt::scoped(string::with_s(__args as *const i8, rt::zeroed!(allocator<i8>))).0),
+        TestObject::new(&rt::scoped(string::with_value(__args as *const i8, rt::zeroed!(allocator<i8>))).0),
     ))
 }
 
@@ -94992,5 +94243,5 @@ pub unsafe fn make_unique_0_test_domain(
 ) -> unique_ptr<TestDomain, default_delete<TestDomain>> {
     let p = rt::operator_new(size_of::<TestDomain>()) as *mut TestDomain;
     TestDomain::construct(p, channel);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }

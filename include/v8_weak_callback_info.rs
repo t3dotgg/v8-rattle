@@ -5,6 +5,8 @@
 // From include/v8-weak-callback-info.h
 
 use crate::include::v8_isolate::Isolate;
+#[cfg(not(feature = "libv8.so"))]
+use std::marker::PhantomData;
 
 pub const INTERNAL_FIELDS_IN_WEAK_CALLBACK: i32 = 2;
 
@@ -18,7 +20,7 @@ pub struct WeakCallbackInfo<T, U = T> {
     pub parameter: *mut U,
     pub callback: *mut Option<unsafe fn(*const WeakCallbackInfo<T, U>)>,
     pub embedder_fields: [*mut rt::c_void; EMBEDDER_FIELDS_IN_WEAK_CALLBACK as usize],
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -30,13 +32,8 @@ impl WeakCallbackInfo<(), rt::c_void> {
         embedder_fields: *mut *mut rt::c_void,
         callback: *mut Option<unsafe fn(*const Self)>,
     ) -> Self {
-        let mut this = Self {
-            isolate,
-            parameter,
-            callback,
-            embedder_fields: rt::room!([*mut rt::c_void; 2]),
-            _of: std::marker::PhantomData,
-        };
+        let mut this =
+            Self { isolate, parameter, callback, embedder_fields: rt::room!([*mut rt::c_void; 2]), _of: PhantomData };
         rt::memcpy_inline(
             &raw mut this.embedder_fields as *mut rt::c_void,
             embedder_fields as *const rt::c_void,

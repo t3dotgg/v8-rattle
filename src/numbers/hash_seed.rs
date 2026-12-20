@@ -12,6 +12,8 @@ use crate::src::flags::flags::V8_FLAGS;
 use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
 use crate::src::objects::tagged_field::UnalignedValueMember;
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::heap::Heap};
 
 /// A lightweight view over the hash_seed ByteArray in read-only roots.
 #[repr(C)]
@@ -59,6 +61,7 @@ impl HashSeed {
     }
 
     #[inline]
+    // DCHECK_EQ(0, reinterpret_cast<uintptr_t>(data) % alignof(HashSeed::Data));
     pub unsafe fn from_read_only_roots(roots: ReadOnlyRoots) -> Self {
         Self { data: HashSeedWrapper::data(roots.hash_seed().base.arrow()) }
     }
@@ -83,11 +86,12 @@ impl HashSeed {
     /// together with derived secrets into the isolate's hash_seed in
     /// its read-only roots.
     pub unsafe fn initialize_roots(isolate: *mut Isolate) {
-        let seed: usize = if V8_FLAGS.hash_seed.to_usize() == 0 {
+        rt::dcheck!(!Heap::deserialization_complete(Isolate::heap_mut(isolate)));
+        let seed: usize = if V8_FLAGS.hash_seed.to_value() == 0 {
             let rnd = RandomNumberGenerator::next_int64(Isolate::random_number_generator(isolate));
             rnd as usize
         } else {
-            V8_FLAGS.hash_seed.to_usize()
+            V8_FLAGS.hash_seed.to_value()
         };
         // Write the seed and derived secrets into the read-only roots
         // HashSeedWrapper.

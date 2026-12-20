@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-handler-gen.cc
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -36,16 +37,15 @@ use crate::src::builtins::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_934_VALUE, SOURCE_LOCATION_IMPL_945_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_2};
 use crate::src::codegen::interface_descriptors::{
     LoadWithVectorDescriptorParameterIndices, StoreTransitionDescriptorParameterIndices,
     StoreWithVectorDescriptorParameterIndices,
 };
-use crate::src::codegen::tnode::{Int32T, IntegralT, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode};
+use crate::src::codegen::tnode::{Int32T, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode};
 use crate::src::common::globals::{BITS_PER_BYTE, BranchHint, KeyedAccessStoreMode, store_mode_supports_type_array};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    MessageWithSourceLocation, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, MessageWithSourceLocation,
+    TypedCodeAssemblerVariable, cast,
 };
 use crate::src::flags::flags::FlagValues;
 use crate::src::ic::keyed_store_generic::{
@@ -111,7 +111,7 @@ impl LoadICStringLengthAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::load_string_length_as_smi(
+            TNode::from_t_node_smi(CodeStubAssembler::load_string_length_as_smi(
                 this as *mut CodeStubAssembler,
                 string,
             )),
@@ -132,7 +132,7 @@ impl LoadICStringLengthAssembler {
         index: LoadWithVectorDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<String>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -171,15 +171,14 @@ impl LoadICStringWrapperLengthAssembler {
             LoadWithVectorDescriptorParameterIndices::Receiver,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1540_VALUE.p() }),
         );
-        let string =
-            <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::load_js_primitive_wrapper_value(this as *mut CodeStubAssembler, value),
-                rt::EMPTY.as_ptr(),
-            ));
+        let string = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::load_js_primitive_wrapper_value(this as *mut CodeStubAssembler, value),
+            String
+        );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::load_string_length_as_smi(
+            TNode::from_t_node_smi(CodeStubAssembler::load_string_length_as_smi(
                 this as *mut CodeStubAssembler,
                 string,
             )),
@@ -200,7 +199,7 @@ impl LoadICStringWrapperLengthAssembler {
         index: LoadWithVectorDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSPrimitiveWrapper> {
-        CodeAssembler::parameter_js_primitive_wrapper(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<JSPrimitiveWrapper>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -451,43 +450,43 @@ impl HandlerBuiltinsAssembler {
             ElementsKind::HOLEY_ELEMENTS,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-        bind!(this, if_unknown_type);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_unknown_type);
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-        bind!(this, next);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
     }
 
     pub unsafe fn generate_elements_transition_and_store(this: *mut Self, mut store_mode: KeyedAccessStoreMode) {
-        let receiver = CodeAssembler::parameter_js_object(
+        let receiver = CodeAssembler::parameter::<JSObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreTransitionDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_112_VALUE.p() }),
         );
-        let key = CodeAssembler::parameter_object(
+        let key = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreTransitionDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_536_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreTransitionDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1415_VALUE.p() }),
         );
-        let map = CodeAssembler::parameter_map(
+        let map = CodeAssembler::parameter::<Map>(
             &raw mut (*this).base.base_code_assembler,
             StoreTransitionDescriptorParameterIndices::Map as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_121_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter::<Smi>(
+        let slot = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             StoreTransitionDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_807_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_feedback_vector(
+        let vector = CodeAssembler::parameter::<FeedbackVector>(
             &raw mut (*this).base.base_code_assembler,
             StoreTransitionDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1682_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreTransitionDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_627_VALUE.p() }),
@@ -506,7 +505,7 @@ impl HandlerBuiltinsAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        if FlagValues::TRACE_ELEMENTS_TRANSITIONS.to_bool() {
+        if FlagValues::TRACE_ELEMENTS_TRANSITIONS.to_value() {
             // Tracing elements transitions is the job of the runtime.
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, miss);
         } else {
@@ -517,13 +516,11 @@ impl HandlerBuiltinsAssembler {
                     this,
                     CodeStubAssembler::load_elements_kind(
                         this as *mut CodeStubAssembler,
-                        TNode::<HeapObject>::from_t_node_js_object(receiver),
+                        TNode::from_t_node_js_object(receiver),
                     ),
                     CodeStubAssembler::load_map_elements_kind(this as *mut CodeStubAssembler, map),
                     {
-                        function_5::<*const __policy_storage, u8, u8>::construct::<
-                            GenerateElementsTransitionAndStoreClosure,
-                        >(
+                        function_5::<*const __policy_storage, u8, u8>::construct(
                             t.p(),
                             GenerateElementsTransitionAndStoreClosure {
                                 this_: this,
@@ -542,11 +539,11 @@ impl HandlerBuiltinsAssembler {
             }
             CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, value);
         }
-        bind!(this, miss);
-        CodeAssembler::tail_call_runtime_object_t_node_2::<JSObject, Map, Smi, FeedbackVector>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        CodeAssembler::tail_call_runtime_object_t_node(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ElementsTransitionAndStoreIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
             value,
@@ -590,7 +587,7 @@ impl GenerateElementsTransitionAndStoreClosure {
             (*this).store_mode,
             (*this).miss,
             (*this).context,
-            std::ptr::null_mut::<TypedCodeAssemblerVariable<Object>>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -1396,38 +1393,38 @@ impl HandlerBuiltinsAssembler {
             function::<*const __policy_storage, u8>::call(case_function, ElementsKind::RAB_GSAB_BIGINT64_ELEMENTS);
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         }
-        bind!(this, if_unknown_type);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_unknown_type);
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-        bind!(this, next);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
     }
 
     pub unsafe fn generate_store_fast_element_ic(this: *mut Self, mut store_mode: KeyedAccessStoreMode) {
-        let receiver = CodeAssembler::parameter_js_object(
+        let receiver = CodeAssembler::parameter::<JSObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_866_VALUE.p() }),
         );
-        let key = CodeAssembler::parameter_object(
+        let key = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1508_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter::<Smi>(
+        let slot = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_215_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1675_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1702_VALUE.p() }),
@@ -1462,10 +1459,10 @@ impl HandlerBuiltinsAssembler {
                 this,
                 CodeStubAssembler::load_elements_kind(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_js_object(receiver),
+                    TNode::from_t_node_js_object(receiver),
                 ),
                 {
-                    function::<*const __policy_storage, u8>::construct::<GenerateStoreFastElementICClosure>(
+                    function::<*const __policy_storage, u8>::construct(
                         t.p(),
                         GenerateStoreFastElementICClosure {
                             this_: this,
@@ -1484,12 +1481,12 @@ impl HandlerBuiltinsAssembler {
             );
         }
         CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, value);
-        bind!(this, miss);
-        CodeAssembler::tail_call_runtime_t_node_object_2::<Smi, HeapObject, JSObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        CodeAssembler::tail_call_runtime_t_node_function_id(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::KeyedStoreIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(maybe_converted_value),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(maybe_converted_value),
             slot,
             vector,
             receiver,
@@ -1772,19 +1769,19 @@ impl LoadICFunctionPrototypeAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any(CodeStubAssembler::load_js_function_prototype(
+            TNode::from_t_node_js_any(CodeStubAssembler::load_js_function_prototype(
                 this as *mut CodeStubAssembler,
                 receiver,
                 miss,
-                std::ptr::null_mut::<CodeAssemblerLabel>(),
-                std::ptr::null_mut::<TypedCodeAssemblerVariable<JSAny>>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             )),
         );
-        bind!(this, miss);
-        CodeAssembler::tail_call_runtime_t_node_t_node_t_node::<JSFunction, Name, Smi, FeedbackVector>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        CodeAssembler::tail_call_runtime_with_4_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::LoadIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
@@ -1875,7 +1872,7 @@ impl StoreGlobalICSlowAssembler {
         CodeAssembler::tail_call_runtime_feedback_vector(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::StoreGlobalIC_Slow,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             value,
             slot,
             vector,
@@ -1970,7 +1967,7 @@ impl KeyedLoadICSloppyArgumentsAssembler {
             miss,
         ));
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, result);
-        bind_2!(this, miss);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -1978,10 +1975,10 @@ impl KeyedLoadICSloppyArgumentsAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_934_VALUE.p() }),
             ),
         );
-        CodeAssembler::tail_call_runtime_t_node_t_node_object::<JSObject, Smi, HeapObject>(
+        CodeAssembler::tail_call_runtime(
             &raw mut (*this).base.base.base_code_assembler,
             FunctionId::KeyedLoadIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
             slot,
@@ -2019,32 +2016,32 @@ impl rt::Destroy for KeyedLoadICSloppyArgumentsAssembler {
 
 impl HandlerBuiltinsAssembler {
     pub unsafe fn generate_keyed_store_ic_sloppy_arguments(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_object(
+        let receiver = CodeAssembler::parameter::<JSObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1322_VALUE.p() }),
         );
-        let key = CodeAssembler::parameter_object(
+        let key = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_204_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_js_any(
+        let value = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_57_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter::<Smi>(
+        let slot = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1080_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1111_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1575_VALUE.p() }),
@@ -2062,12 +2059,12 @@ impl HandlerBuiltinsAssembler {
             value,
             miss,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_js_any(value));
-        bind!(this, miss);
-        CodeAssembler::tail_call_runtime_heap_object_js_any(
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_js_any(value));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        CodeAssembler::tail_call_runtime_heap_object_js_object(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::KeyedStoreIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             value,
             slot,
             vector,
@@ -2316,27 +2313,24 @@ impl LoadIndexedInterceptorICAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_positive_smi(
-                this as *mut CodeStubAssembler,
-                key,
-            )),
+            TNode::from_t_node(CodeStubAssembler::tagged_is_positive_smi(this as *mut CodeStubAssembler, key)),
             if_keyispositivesmi,
             if_keyisinvalid,
             BranchHint::None,
         );
-        bind!(this, if_keyispositivesmi);
-        CodeAssembler::tail_call_runtime_function_id_t_node::<JSObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_keyispositivesmi);
+        CodeAssembler::tail_call_runtime_function_id(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::LoadElementWithInterceptor,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
         );
-        bind!(this, if_keyisinvalid);
-        CodeAssembler::tail_call_runtime_t_node_t_node_object::<JSObject, Smi, HeapObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_keyisinvalid);
+        CodeAssembler::tail_call_runtime(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::KeyedLoadIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
             slot,
@@ -2430,7 +2424,7 @@ impl KeyedHasICSloppyArgumentsAssembler {
             miss,
         ));
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, result);
-        bind_2!(this, miss);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -2438,10 +2432,10 @@ impl KeyedHasICSloppyArgumentsAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1997_VALUE.p() }),
             ),
         );
-        CodeAssembler::tail_call_runtime_t_node_t_node_object::<JSObject, Smi, HeapObject>(
+        CodeAssembler::tail_call_runtime(
             &raw mut (*this).base.base.base_code_assembler,
             FunctionId::KeyedHasIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
             slot,
@@ -2538,27 +2532,24 @@ impl HasIndexedInterceptorICAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_positive_smi(
-                this as *mut CodeStubAssembler,
-                key,
-            )),
+            TNode::from_t_node(CodeStubAssembler::tagged_is_positive_smi(this as *mut CodeStubAssembler, key)),
             if_keyispositivesmi,
             if_keyisinvalid,
             BranchHint::None,
         );
-        bind!(this, if_keyispositivesmi);
-        CodeAssembler::tail_call_runtime_function_id_t_node::<JSObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_keyispositivesmi);
+        CodeAssembler::tail_call_runtime_function_id(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::HasElementWithInterceptor,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
         );
-        bind!(this, if_keyisinvalid);
-        CodeAssembler::tail_call_runtime_t_node_t_node_object::<JSObject, Smi, HeapObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_keyisinvalid);
+        CodeAssembler::tail_call_runtime(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::KeyedHasIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
             slot,

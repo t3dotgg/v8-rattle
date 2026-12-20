@@ -45,8 +45,9 @@ impl StringSetShape {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
+    // DCHECK(IsString(value));
     pub unsafe fn is_match(key: Tagged<String>, value: TaggedObject) -> bool {
-        String::equals(key.arrow(), cast::<TaggedObject, Tagged<String>, String, Object>(value))
+        String::equals(key.arrow(), cast::<String, Object, _, _>(value))
     }
 }
 
@@ -62,7 +63,7 @@ rt::forward!(StringSetShape as Hash<Tagged<String>>: hash(roots: ReadOnlyRoots, 
 impl StringSetShape {
     #[inline]
     pub unsafe fn hash_for_object(roots: ReadOnlyRoots, object: TaggedObject) -> u32 {
-        Name::ensure_hash(cast::<TaggedObject, Tagged<String>, String, Object>(object).arrow() as *mut Name)
+        Name::ensure_hash(cast::<String, Object, _, Tagged<String>>(object).arrow() as *mut Name)
     }
 }
 

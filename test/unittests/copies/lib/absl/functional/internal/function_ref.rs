@@ -18,8 +18,8 @@ use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::absl::functional::any_invocable::AnyInvocable_2;
 use crate::lib::absl::functional::internal::function_ref;
 use crate::lib::absl::functional::internal::function_ref::{
-    VoidPtr, invoke_object_2, invoke_object_fuzz_test, invoke_object_ref, invoke_object_ref_2,
-    invoke_object_string_view, invoke_object_usize, invoke_object_void_ptr_ref,
+    VoidPtr, invoke_object_hash_key, invoke_object_ref_fuzz_test, invoke_object_ref_void_ptr,
+    invoke_object_ref_void_ptr_2, invoke_object_with_2_args_ref, invoke_object_with_3_args,
 };
 use crate::lib::absl::strings::cord::Cord;
 use crate::lib::absl::strings::str_format::FormatRawSink;
@@ -42,7 +42,7 @@ use crate::test_::unittests::api::isolate_unittest::IsolateTestCrashKeyCallbacks
 use crate::test_::unittests::copies::lib::functional::{
     invoke_execute_main_thread_while_parked_closure, invoke_execute_while_parked_closure, invoke_fn_any_invocable,
     invoke_fn_ref, invoke_for_each_input_closure, invoke_invoke_mock_closure, invoke_list_registered_tests_closure,
-    invoke_member_bind_front_t, invoke_run_command_closure,
+    invoke_member_bind_front_t, invoke_run_command_closure, invoke_u32, invoke_u8,
 };
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplWasmOpcode;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::OneOfImplConstructorOfClosure;
@@ -75,6 +75,7 @@ use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotSc
 use crate::test_::unittests::strings::shared_strings_unittest::{
     IsolateParkOnDisposeWrapperClosure, SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
 };
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{HashKeyI32U32, HashKeyI8};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashI32, HashU16, HashU8};
 use crate::third_party::abseil_cpp::absl::status::status::Status;
@@ -129,7 +130,7 @@ use crate::third_party::re2::src::re2::prefilter_tree::PrefilterHash;
 use crate::third_party::re2::src::re2::regexp::Regexp;
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_2(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure(p0: usize) {
@@ -145,7 +146,7 @@ pub unsafe fn invoke_object_plain_execute_while_parked_closure_7(p0: usize) {
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_5(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_4(p0: usize) {
@@ -159,7 +160,9 @@ pub unsafe fn invoke_object_plain_execute_while_parked_closure_6(p0: usize) {
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_3(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>>(rt::same_bytes(
+        p0,
+    ))
 }
 
 ///
@@ -181,7 +184,7 @@ pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_11(p0
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_2(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>>(
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>>(
         rt::same_bytes(p0),
     )
 }
@@ -193,7 +196,7 @@ pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_8(p0:
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure(p0: usize) {
-    invoke_object_ref::<
+    invoke_object_ref_void_ptr::<
         ExecuteMainThreadWhileParkedClosure<
             ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure,
         >,
@@ -201,23 +204,23 @@ pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure(p0: u
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_10(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_12(p0: usize) {
-    invoke_object_ref::<
+    invoke_object_ref_void_ptr::<
         ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_15(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object_ref_void_ptr::<
+        ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>,
+    >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_16(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_5(p0: usize) {
@@ -227,7 +230,7 @@ pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_5(p0:
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_7(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>>(
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>>(
         rt::same_bytes(p0),
     )
 }
@@ -239,7 +242,7 @@ pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_17(p0
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_13(p0: usize) {
-    invoke_object_ref::<
+    invoke_object_ref_void_ptr::<
         ExecuteMainThreadWhileParkedClosure<
             SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
         >,
@@ -257,7 +260,7 @@ pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_14(p0
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_4(p0: usize) {
-    invoke_object_ref::<
+    invoke_object_ref_void_ptr::<
         ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>,
     >(rt::same_bytes(p0))
 }
@@ -269,7 +272,9 @@ pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_3(p0:
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_6(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn invoke_object_execute_main_thread_while_parked_closure(ptr: VoidPtr) {
@@ -277,7 +282,7 @@ pub unsafe fn invoke_object_execute_main_thread_while_parked_closure(ptr: VoidPt
 }
 
 pub unsafe fn invoke_object_plain_verify_marking_closure(p0: usize) {
-    invoke_object_ref_2::<VerifyMarkingClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<VerifyMarkingClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_invoke_mock_closure_fast_type_id_type(
@@ -293,11 +298,11 @@ pub unsafe fn invoke_object_invoke_mock_closure(
     args: FastTypeIdType,
     args_2: Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
 ) {
-    invoke_invoke_mock_closure(ptr.obj as *mut FuzzingBitGenInvokeMockClosure, args, args_2);
+    invoke_invoke_mock_closure(ptr.obj as *mut FuzzingBitGenInvokeMockClosure_2, args, args_2);
 }
 
 pub unsafe fn invoke_object_plain_invoke_mock_closure_void(p0: usize, p1: *mut rt::c_void, p2: usize) {
-    invoke_object_void_ptr_ref::<*mut rt::c_void, usize, FuzzingBitGenInvokeMockClosure_2>(rt::same_bytes(p0), p1, p2)
+    invoke_object_with_2_args_ref::<_, _, FuzzingBitGenInvokeMockClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_list_registered_tests_closure(p0: usize, p1: *mut FuzzTest) {
@@ -309,11 +314,11 @@ pub unsafe fn invoke_object_list_registered_tests_closure(ptr: VoidPtr, args: *m
 }
 
 pub unsafe fn invoke_object_plain_run_specified_fuzz_test_closure(p0: usize, p1: *mut FuzzTest) {
-    invoke_object_fuzz_test::<RunSpecifiedFuzzTestClosure>(rt::same_bytes(p0), p1)
+    invoke_object_ref_fuzz_test::<RunSpecifiedFuzzTestClosure>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_register_fuzz_tests_as_google_tests_closure(p0: usize, p1: *mut FuzzTest) {
-    invoke_object_fuzz_test::<RegisterFuzzTestsAsGoogleTestsClosure>(rt::same_bytes(p0), p1)
+    invoke_object_ref_fuzz_test::<RegisterFuzzTestsAsGoogleTestsClosure>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_try_read_corpus_from_files_closure(
@@ -322,13 +327,12 @@ pub unsafe fn invoke_object_plain_try_read_corpus_from_files_closure(
     p2: usize,
     p3: *mut FuzzTestFuzzerImplInput,
 ) {
-    invoke_object_2::<
-        string_view,
-        optional<i32>,
-        *mut FuzzTestFuzzerImplInput,
-        TryReadCorpusFromFilesClosure,
-        FuzzTestFuzzerImplInput,
-    >(rt::same_bytes(p0), p1, rt::same_bytes(p2), p3)
+    invoke_object_with_3_args::<_, optional<i32>, FuzzTestFuzzerImplInput, _, TryReadCorpusFromFilesClosure>(
+        rt::same_bytes(p0),
+        p1,
+        rt::same_bytes(p2),
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_populate_from_seeds_closure(
@@ -337,31 +341,20 @@ pub unsafe fn invoke_object_plain_populate_from_seeds_closure(
     p2: usize,
     p3: *mut FuzzTestFuzzerImplInput,
 ) {
-    invoke_object_2::<
-        string_view,
-        optional<i32>,
-        *mut FuzzTestFuzzerImplInput,
-        PopulateFromSeedsClosure,
-        FuzzTestFuzzerImplInput,
-    >(rt::same_bytes(p0), p1, rt::same_bytes(p2), p3)
+    invoke_object_with_3_args::<_, optional<i32>, FuzzTestFuzzerImplInput, _, PopulateFromSeedsClosure>(
+        rt::same_bytes(p0),
+        p1,
+        rt::same_bytes(p2),
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_report_closure(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    invoke_object_2::<FormatRawSink, usize, string_view, RuntimePrintReportClosure, string_view>(
-        rt::same_bytes(p0),
-        p1,
-        p2,
-        p3,
-    )
+    invoke_object_with_3_args::<_, _, string_view, _, RuntimePrintReportClosure>(rt::same_bytes(p0), p1, p2, p3)
 }
 
 pub unsafe fn invoke_object_plain_print_report_closure_2(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    invoke_object_2::<FormatRawSink, usize, string_view, RuntimePrintReportClosure_2, string_view>(
-        rt::same_bytes(p0),
-        p1,
-        p2,
-        p3,
-    )
+    invoke_object_with_3_args::<_, _, string_view, _, RuntimePrintReportClosure_2>(rt::same_bytes(p0), p1, p2, p3)
 }
 
 pub unsafe fn invoke_object_plain_read_reproducer_to_minimize_closure(
@@ -370,13 +363,12 @@ pub unsafe fn invoke_object_plain_read_reproducer_to_minimize_closure(
     p2: usize,
     p3: *mut FuzzTestFuzzerImplInput,
 ) {
-    invoke_object_2::<
-        string_view,
-        optional<i32>,
-        *mut FuzzTestFuzzerImplInput,
-        ReadReproducerToMinimizeClosure,
-        FuzzTestFuzzerImplInput,
-    >(rt::same_bytes(p0), p1, rt::same_bytes(p2), p3)
+    invoke_object_with_3_args::<_, optional<i32>, FuzzTestFuzzerImplInput, _, ReadReproducerToMinimizeClosure>(
+        rt::same_bytes(p0),
+        p1,
+        rt::same_bytes(p2),
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_for_each_input_closure(
@@ -405,25 +397,24 @@ pub unsafe fn invoke_object_plain_minimize_corpus_if_in_minimization_mode_closur
     p2: usize,
     p3: *mut FuzzTestFuzzerImplInput,
 ) {
-    invoke_object_2::<
-        string_view,
-        optional<i32>,
-        *mut FuzzTestFuzzerImplInput,
-        MinimizeCorpusIfInMinimizationModeClosure,
-        FuzzTestFuzzerImplInput,
-    >(rt::same_bytes(p0), p1, rt::same_bytes(p2), p3)
+    invoke_object_with_3_args::<_, optional<i32>, FuzzTestFuzzerImplInput, _, MinimizeCorpusIfInMinimizationModeClosure>(
+        rt::same_bytes(p0),
+        p1,
+        rt::same_bytes(p2),
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_set_message_closure(p0: usize, p1: string_view, p2: *const Cord) {
-    invoke_object_void_ptr_ref::<string_view, *const Cord, SetMessageClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_object_with_2_args_ref::<_, _, SetMessageClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_run_command_closure_void(p0: usize, p1: string_view) {
-    invoke_object_string_view::<RunCommandClosure_2>(rt::same_bytes(p0), p1)
+    function_ref::invoke_object_run_command_closure::<RunCommandClosure_2>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_run_command_closure_void_2(p0: usize, p1: string_view) {
-    invoke_object_string_view::<RunCommandClosure_3>(rt::same_bytes(p0), p1)
+    function_ref::invoke_object_run_command_closure::<RunCommandClosure_3>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_run_command_closure_bool(p0: usize) -> bool {
@@ -440,13 +431,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_30(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_32(
@@ -455,7 +445,7 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_32(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<FormatRawSink, usize, string_view, AggregatePrinterPrintCorpusValueClosureU8, string_view>(
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureU8>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -469,13 +459,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_6(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_27(
@@ -484,13 +473,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_27(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_20(
@@ -499,7 +487,7 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_20(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<FormatRawSink, usize, string_view, AggregatePrinterPrintCorpusValueClosureSimd128, string_view>(
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureSimd128>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -513,12 +501,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_4(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -528,23 +516,22 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_17(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure<AggregateOfImplI32Vector, SequenceContainerOfImplI32, InRangeImpl<i32>>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure(p0: usize, p1: FormatRawSink, p2: usize, p3: string_view) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_10(
@@ -553,12 +540,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_10(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -568,12 +555,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_2(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -583,12 +570,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_15(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -598,12 +585,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_16(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -613,12 +600,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_8(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModuleGraphSpec, AggregateOfImplDriverActionSpec>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -628,12 +615,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_31(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -643,12 +630,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_11(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure<AggregateOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Float32>>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -658,7 +645,7 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_25(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<FormatRawSink, usize, string_view, AggregatePrinterPrintCorpusValueClosureFloat32, string_view>(
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureFloat32>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -672,13 +659,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_12(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureSimd128DomainArray,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureSimd128DomainArray>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_22(
@@ -687,7 +673,7 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_22(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<FormatRawSink, usize, string_view, AggregatePrinterPrintCorpusValueClosureU16, string_view>(
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureU16>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -701,16 +687,16 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_13(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure<
             AggregateOfImplConstructorOfClosure,
             OneOfImplConstructorOfClosure,
             ArbitraryImplBool,
         >,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -720,13 +706,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_24(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_28(
@@ -735,16 +720,16 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_28(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure<
             AggregateOfImplValType,
             SequenceContainerOfImplConstructorOfClosureValType,
             SequenceContainerOfImplConstructorOfClosureValType,
         >,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -754,13 +739,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_14(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_7(
@@ -769,13 +753,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_7(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureConstructorOfClosure,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureConstructorOfClosure>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_19(
@@ -784,12 +767,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_19(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -799,13 +782,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_21(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+        p3,
+    )
 }
 
 pub unsafe fn invoke_object_plain_print_corpus_value_closure_3(
@@ -814,12 +796,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_3(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -829,7 +811,7 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_26(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<FormatRawSink, usize, string_view, AggregatePrinterPrintCorpusValueClosureSimd128Array, string_view>(
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureSimd128Array>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -843,12 +825,12 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_5(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -858,7 +840,7 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_18(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<FormatRawSink, usize, string_view, AggregatePrinterPrintCorpusValueClosureU8Domain, string_view>(
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureU8Domain>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -872,7 +854,7 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_29(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<FormatRawSink, usize, string_view, AggregatePrinterPrintCorpusValueClosureWasmOpcode, string_view>(
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureWasmOpcode>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -886,16 +868,16 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_9(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
+    invoke_object_with_3_args::<
+        _,
+        _,
         string_view,
+        _,
         AggregatePrinterPrintCorpusValueClosure<
             AggregateOfImplStringStringSequenceContainerOfImpl,
             SequenceContainerOfImplI8InRangeImpl,
             SequenceContainerOfImplI8InRangeImpl,
         >,
-        string_view,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -905,36 +887,38 @@ pub unsafe fn invoke_object_plain_print_corpus_value_closure_23(
     p2: usize,
     p3: string_view,
 ) {
-    invoke_object_2::<
-        FormatRawSink,
-        usize,
-        string_view,
-        AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree,
-        string_view,
-    >(rt::same_bytes(p0), p1, p2, p3)
-}
-
-pub unsafe fn invoke_object_plain_hash_eq_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut DFAState>, *mut DFAState, true, 0, *mut DFAState>(rt::same_bytes(p0), p1)
-}
-
-pub unsafe fn invoke_object_plain_hash_eq_hash_2(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut Regexp>, *mut Regexp, true, 0, *mut Regexp>(rt::same_bytes(p0), p1)
-}
-
-pub unsafe fn invoke_object_plain_fast_type_id_type(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<FastTypeIdType>, FastTypeIdType, true, 0, FastTypeIdType>(rt::same_bytes(p0), p1)
-}
-
-pub unsafe fn invoke_object_plain_string(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<DictionaryEntry<string>>, DictionaryEntry<string>, true, 0, *const DictionaryEntry<string>>(
+    invoke_object_with_3_args::<_, _, string_view, _, AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree>(
         rt::same_bytes(p0),
         p1,
+        p2,
+        p3,
     )
 }
 
+pub unsafe fn invoke_object_plain_hash_eq_hash(p0: usize, p1: usize) -> usize {
+    invoke_object_hash_key::<HashEqHash<*mut DFAState>, *mut DFAState, true, 0, *mut DFAState>(rt::same_bytes(p0), p1)
+}
+
+pub unsafe fn invoke_object_plain_hash_eq_hash_2(p0: usize, p1: usize) -> usize {
+    invoke_object_hash_key::<HashEqHash<*mut Regexp>, *mut Regexp, true, 0, *mut Regexp>(rt::same_bytes(p0), p1)
+}
+
+pub unsafe fn invoke_object_plain_fast_type_id_type(p0: usize, p1: usize) -> usize {
+    invoke_object_hash_key::<Hash<FastTypeIdType>, FastTypeIdType, true, 0, FastTypeIdType>(rt::same_bytes(p0), p1)
+}
+
+pub unsafe fn invoke_object_plain_string(p0: usize, p1: usize) -> usize {
+    invoke_object_hash_key::<
+        Hash<DictionaryEntry<string>>,
+        DictionaryEntry<string>,
+        true,
+        0,
+        *const DictionaryEntry<string>,
+    >(rt::same_bytes(p0), p1)
+}
+
 pub unsafe fn invoke_object_plain_i32(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashI32,
         DictionaryEntry<vector<i32, allocator<i32>>>,
         true,
@@ -944,7 +928,7 @@ pub unsafe fn invoke_object_plain_i32(p0: usize, p1: usize) -> usize {
 }
 
 pub unsafe fn invoke_object_plain_u8_vector(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashU8,
         DictionaryEntry<vector<u8, allocator<u8>>>,
         true,
@@ -954,7 +938,7 @@ pub unsafe fn invoke_object_plain_u8_vector(p0: usize, p1: usize) -> usize {
 }
 
 pub unsafe fn invoke_object_plain_u16_vector(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashU16,
         DictionaryEntry<vector<u16, allocator<u16>>>,
         true,
@@ -963,32 +947,32 @@ pub unsafe fn invoke_object_plain_u16_vector(p0: usize, p1: usize) -> usize {
     >(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn invoke_object_plain_u8_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<u8>, i8, true, 0, i8>(rt::same_bytes(p0), p1)
-}
+pub unsafe fn invoke_object_plain_u8_hash(p0: usize, p1: usize) -> usize { invoke_object_u8(rt::same_bytes(p0), p1) }
+
+pub unsafe fn invoke_object_u8(ptr: VoidPtr, args: usize) -> usize { invoke_u8(ptr.obj as *mut HashKeyI8, args) }
 
 pub unsafe fn invoke_object_plain_u8_hash_2(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<u8>, u8, true, 0, u8>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<u8>, u8, true, 0, u8>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn invoke_object_plain_u32(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<u32>, i32, true, 0, i32>(rt::same_bytes(p0), p1)
-}
+pub unsafe fn invoke_object_plain_u32(p0: usize, p1: usize) -> usize { invoke_object_u32(rt::same_bytes(p0), p1) }
+
+pub unsafe fn invoke_object_u32(ptr: VoidPtr, args: usize) -> usize { invoke_u32(ptr.obj as *mut HashKeyI32U32, args) }
 
 pub unsafe fn invoke_object_plain_u16_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<u16>, u16, true, 0, u16>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<u16>, u16, true, 0, u16>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_snapshot_scope_id(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<SnapshotScopeId>, SnapshotScopeId, true, 0, SnapshotScopeId>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<SnapshotScopeId>, SnapshotScopeId, true, 0, SnapshotScopeId>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_state_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<StateHash, *mut DFAState, false, 8, *mut DFAState>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<StateHash, *mut DFAState, false, 8, *mut DFAState>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_prefilter_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<PrefilterHash, *mut Prefilter, false, 8, *mut Prefilter>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<PrefilterHash, *mut Prefilter, false, 8, *mut Prefilter>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_fn(p0: usize, p1: string_view, p2: Span<string>) {

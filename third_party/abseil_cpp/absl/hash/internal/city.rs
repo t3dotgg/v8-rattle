@@ -31,11 +31,11 @@ pub unsafe fn fetch64(p: *const i8) -> usize { unaligned_load64(p as *const rt::
 pub unsafe fn fetch32(p: *const i8) -> u32 { unaligned_load32(p as *const rt::c_void) }
 
 /// Some primes between 2^63 and 2^64 for various uses.
-pub const _0: usize = 0xc3a5c85c97cb3127;
+pub const N_0: usize = 0xc3a5c85c97cb3127;
 
-pub const _1: usize = 0xb492b66fbe98f273;
+pub const N_1: usize = 0xb492b66fbe98f273;
 
-pub const _2: usize = 0x9ae16a3b2f90404f;
+pub const N_2: usize = 0x9ae16a3b2f90404f;
 
 /// Magic numbers for 32-bit hashing.  Copied from Murmur3.
 pub const C1: u32 = 0xcc9e2d51;
@@ -152,8 +152,8 @@ pub unsafe fn city_hash32(mut s: *const i8, len: usize) -> u32 {
         h = h.wrapping_add(b4.wrapping_mul(5));
         h = gbswap_32(h);
         f = f.wrapping_add(b0);
-        swap_mut::<u32>(&raw mut f, &raw mut h);
-        swap_mut::<u32>(&raw mut f, &raw mut g);
+        swap_mut(&raw mut f, &raw mut h);
+        swap_mut(&raw mut f, &raw mut g);
         s = s.add(20);
         iters = iters.wrapping_sub(1);
         if iters == 0 {
@@ -192,15 +192,15 @@ pub unsafe fn hash_len16(u: usize, v: usize) -> usize {
 
 pub unsafe fn hash_len0to16(s: *const i8, len: usize) -> usize {
     if len >= 8 {
-        let mul = _2.wrapping_add(len.wrapping_mul(2));
-        let a = fetch64(s).wrapping_add(_2);
+        let mul = N_2.wrapping_add(len.wrapping_mul(2));
+        let a = fetch64(s).wrapping_add(N_2);
         let b = fetch64(s.add(len).sub(8));
         let c = rotr_usize(b, 37).wrapping_mul(mul).wrapping_add(a);
         let d = rotr_usize(a, 25).wrapping_add(b).wrapping_mul(mul);
         return hash_len16_with_mul(c, d, mul);
     }
     if len >= 4 {
-        let mul = _2 + len * 2;
+        let mul = N_2 + len * 2;
         let a = fetch32(s) as usize;
         return hash_len16_with_mul(len + (a << 3), fetch32(s.add(len).sub(4)) as usize, mul);
     }
@@ -210,22 +210,22 @@ pub unsafe fn hash_len0to16(s: *const i8, len: usize) -> usize {
         let c = *s.add(len - 1) as u8;
         let y = a as u32 + ((b as u32) << 8);
         let z = len as u32 + ((c as u32) << 2);
-        return shift_mix((y as usize).wrapping_mul(_2) ^ (z as usize).wrapping_mul(_0)).wrapping_mul(_2);
+        return shift_mix((y as usize).wrapping_mul(N_2) ^ (z as usize).wrapping_mul(N_0)).wrapping_mul(N_2);
     }
-    _2
+    N_2
 }
 
 /// This probably works well for 16-byte strings as well, but it may be overkill
 /// in that case.
 pub unsafe fn hash_len17to32(s: *const i8, len: usize) -> usize {
-    let mul = _2.wrapping_add(len.wrapping_mul(2));
-    let a = fetch64(s).wrapping_mul(_1);
+    let mul = N_2.wrapping_add(len.wrapping_mul(2));
+    let a = fetch64(s).wrapping_mul(N_1);
     let b = fetch64(s.add(8));
     let c = fetch64(s.add(len).sub(8)).wrapping_mul(mul);
-    let d = fetch64(s.add(len).sub(16)).wrapping_mul(_2);
+    let d = fetch64(s.add(len).sub(16)).wrapping_mul(N_2);
     hash_len16_with_mul(
         rotr_usize(a.wrapping_add(b), 43).wrapping_add(rotr_usize(c, 30)).wrapping_add(d),
-        a.wrapping_add(rotr_usize(b.wrapping_add(_2), 18)).wrapping_add(c),
+        a.wrapping_add(rotr_usize(b.wrapping_add(N_2), 18)).wrapping_add(c),
         mul,
     )
 }
@@ -246,7 +246,7 @@ pub unsafe fn weak_hash_len32_with_seeds_usize(
     a = a.wrapping_add(x);
     a = a.wrapping_add(y);
     b = b.wrapping_add(rotr_usize(a, 44));
-    make_pair::<usize, usize>(a.wrapping_add(z), b.wrapping_add(c))
+    make_pair(a.wrapping_add(z), b.wrapping_add(c))
 }
 
 /// Return a 16-byte hash for s[0] ... s[31], a, and b.  Quick and dirty.
@@ -256,12 +256,12 @@ pub unsafe fn weak_hash_len32_with_seeds(s: *const i8, a: usize, b: usize) -> pa
 
 /// Return an 8-byte hash for 33 to 64 bytes.
 pub unsafe fn hash_len33to64(s: *const i8, len: usize) -> usize {
-    let mul = _2.wrapping_add(len.wrapping_mul(2));
-    let mut a = fetch64(s).wrapping_mul(_2);
+    let mul = N_2.wrapping_add(len.wrapping_mul(2));
+    let mut a = fetch64(s).wrapping_mul(N_2);
     let mut b = fetch64(s.add(8));
     let c = fetch64(s.add(len).sub(24));
     let d = fetch64(s.add(len).sub(32));
-    let e = fetch64(s.add(16)).wrapping_mul(_2);
+    let e = fetch64(s.add(16)).wrapping_mul(N_2);
     let f = fetch64(s.add(24)).wrapping_mul(9);
     let g = fetch64(s.add(len).sub(8));
     let h = fetch64(s.add(len).sub(16)).wrapping_mul(mul);
@@ -293,25 +293,25 @@ pub unsafe fn city_hash64(mut s: *const i8, mut len: usize) -> usize {
     let mut y = fetch64(s.add(len).sub(16)).wrapping_add(fetch64(s.add(len).sub(56)));
     let mut z = hash_len16(fetch64(s.add(len).sub(48)).wrapping_add(len), fetch64(s.add(len).sub(24)));
     let mut v = weak_hash_len32_with_seeds(s.add(len).sub(64), len, z);
-    let mut w = weak_hash_len32_with_seeds(s.add(len).sub(32), y.wrapping_add(_1), x);
-    x = x.wrapping_mul(_1).wrapping_add(fetch64(s));
+    let mut w = weak_hash_len32_with_seeds(s.add(len).sub(32), y.wrapping_add(N_1), x);
+    x = x.wrapping_mul(N_1).wrapping_add(fetch64(s));
     // Decrease len to the nearest multiple of 64, and operate on 64-byte chunks.
     len = len.wrapping_sub(1) & !63;
     loop {
-        x = rotr_usize(x.wrapping_add(y).wrapping_add(v.first).wrapping_add(fetch64(s.add(8))), 37).wrapping_mul(_1);
-        y = rotr_usize(y.wrapping_add(v.second).wrapping_add(fetch64(s.add(48))), 42).wrapping_mul(_1);
+        x = rotr_usize(x.wrapping_add(y).wrapping_add(v.first).wrapping_add(fetch64(s.add(8))), 37).wrapping_mul(N_1);
+        y = rotr_usize(y.wrapping_add(v.second).wrapping_add(fetch64(s.add(48))), 42).wrapping_mul(N_1);
         x ^= w.second;
         y = y.wrapping_add(v.first.wrapping_add(fetch64(s.add(40))));
-        z = rotr_usize(z.wrapping_add(w.first), 33).wrapping_mul(_1);
-        pair::<usize, usize>::assign_move(
+        z = rotr_usize(z.wrapping_add(w.first), 33).wrapping_mul(N_1);
+        pair::assign_move(
             &raw mut v,
-            &mut weak_hash_len32_with_seeds(s, v.second.wrapping_mul(_1), x.wrapping_add(w.first)),
+            &mut weak_hash_len32_with_seeds(s, v.second.wrapping_mul(N_1), x.wrapping_add(w.first)),
         );
-        pair::<usize, usize>::assign_move(
+        pair::assign_move(
             &raw mut w,
             &mut weak_hash_len32_with_seeds(s.add(32), z.wrapping_add(w.second), y.wrapping_add(fetch64(s.add(16)))),
         );
-        swap_mut::<usize>(&raw mut z, &raw mut x);
+        swap_mut(&raw mut z, &raw mut x);
         s = s.add(64);
         len = len.wrapping_sub(64);
         if len == 0 {
@@ -319,7 +319,7 @@ pub unsafe fn city_hash64(mut s: *const i8, mut len: usize) -> usize {
         }
     }
     hash_len16(
-        hash_len16(v.first, w.first).wrapping_add(shift_mix(y).wrapping_mul(_1)).wrapping_add(z),
+        hash_len16(v.first, w.first).wrapping_add(shift_mix(y).wrapping_mul(N_1)).wrapping_add(z),
         hash_len16(v.second, w.second).wrapping_add(x),
     )
 }
@@ -327,7 +327,7 @@ pub unsafe fn city_hash64(mut s: *const i8, mut len: usize) -> usize {
 /// Hash function for a byte array.  For convenience, a 64-bit seed is also
 /// hashed into the result.
 pub unsafe fn city_hash64_with_seed(s: *const i8, len: usize, seed: usize) -> usize {
-    city_hash64_with_seeds(s, len, _2, seed)
+    city_hash64_with_seeds(s, len, N_2, seed)
 }
 
 /// Hash function for a byte array.  For convenience, two seeds are also

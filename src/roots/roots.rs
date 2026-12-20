@@ -4,8 +4,9 @@
 //
 // From src/roots/roots-inl.h, src/roots/roots.cc, src/roots/roots.h
 
+use std::ptr;
 use crate::include::v8_internal::Internals;
-use crate::lib::functional::LtWithA;
+use crate::lib::functional::LtWithValue;
 use crate::src::base::bounds::is_in_range_usize;
 use crate::src::base::logging::{check, cmp_eq_impl_ptr_5, v8_fatal};
 use crate::src::base::macros::bit_cast;
@@ -50,6 +51,8 @@ use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedReadOnly};
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::wasm::wasm_objects::WasmNull;
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::read_only_heap::ReadOnlyHeap};
 
 /// Declare all the root indices.  This defines the root list order.
 /// clang-format off
@@ -1531,18 +1534,21 @@ impl RootsTable {
     #[inline]
     pub unsafe fn index(this: *const Self, root_index: RootIndex) -> *const usize {
         let index = root_index as usize;
+        rt::dcheck!(index < Self::ENTRIES_COUNT);
         (&raw const (*this).roots as *const usize).add(index)
     }
 
     #[inline]
     pub unsafe fn slot(this: *mut Self, root_index: RootIndex) -> FullObjectSlot {
         let index = root_index as usize;
+        rt::dcheck!(index < Self::ENTRIES_COUNT);
         FullObjectSlot::with_ptr_ptr((&raw mut (*this).roots as *mut usize).add(index))
     }
 
     #[inline]
     pub unsafe fn name(root_index: RootIndex) -> *const i8 {
         let index = root_index as usize;
+        rt::dcheck!(index < Self::ENTRIES_COUNT);
         *(ROOT_NAMES.p() as *mut *const i8).add(index)
     }
 
@@ -1581,6 +1587,8 @@ impl RootsTable {
 
     #[inline]
     pub unsafe fn single_character_string_index(c: i32) -> RootIndex {
+        rt::dcheck!(c >= 0);
+        rt::dcheck!((c as i128) < RootIndex::SINGLE_CHARACTER_STRING_ROOTS_COUNT as i128);
         const { assert!(RootIndex::FIRST_READ_ONLY_ROOT as i32 == 0) };
         RootIndex::from_raw((RootIndex::FIRST_SINGLE_CHARACTER_STRING as u32).wrapping_add(c as u32) as u16)
     }
@@ -1622,6 +1630,7 @@ impl RootsTable {
     #[inline]
     pub unsafe fn index_mut(this: *mut Self, root_index: RootIndex) -> *mut usize {
         let index = root_index as usize;
+        rt::dcheck!(index < Self::ENTRIES_COUNT);
         (&raw mut (*this).roots as *mut usize).add(index)
     }
 }
@@ -1657,7 +1666,7 @@ impl EarlyReadOnlyRoots {
 #[inline(always)]
 pub unsafe fn lt(lhs: RootIndex, rhs: RootIndex) -> bool { (lhs as i32) < rhs as i32 }
 
-rt::forward!(RootIndex as LtWithA: lt(lhs: Self, rhs: Self) -> bool = lt);
+rt::forward!(RootIndex as LtWithValue: lt(lhs: Self, rhs: Self) -> bool = lt);
 
 #[inline(always)]
 pub unsafe fn inc(index: *mut RootIndex) -> RootIndex {
@@ -1696,6877 +1705,5177 @@ impl RootsTable {
 
     #[inline(always)]
     pub unsafe fn a_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::A_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::A_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn aggregate_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::AggregateError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::AggregateError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn arguments_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Arguments_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Arguments_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn array_buffer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::ArrayBuffer_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ArrayBuffer_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn array_iterator_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::ArrayIterator_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ArrayIterator_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn b_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::B_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::B_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn bigint64_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::BigInt64Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::BigInt64Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn bigint_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::BigInt_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::BigInt_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn big_uint64_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::BigUint64Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::BigUint64Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn boolean_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Boolean_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Boolean_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn c_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::C_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::C_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn compile_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::CompileError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::CompileError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn d_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::D_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::D_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn date_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Date_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Date_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn deferred_module_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Deferred_Module_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Deferred_Module_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn e_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::E_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::E_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Error_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Error_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn eval_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::EvalError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EvalError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn f_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::F_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::F_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn finalization_registry_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::FinalizationRegistry_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::FinalizationRegistry_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn float16_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Float16Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Float16Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn float32_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Float32Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Float32Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn float64_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Float64Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Float64Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn function_prototype_apply_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Function_prototype_apply_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Function_prototype_apply_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn function_prototype_call_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Function_prototype_call_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Function_prototype_call_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn function_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Function_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Function_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn g_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::G_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::G_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn generator_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Generator_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Generator_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn h_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::H_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::H_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn i_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::I_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::I_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn infinity_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Infinity_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Infinity_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn int16_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Int16Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Int16Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn int32_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Int32Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Int32Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn int8_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Int8Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Int8Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn invalid_date_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Invalid_Date_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Invalid_Date_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iterator_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Iterator_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Iterator_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn j_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::J_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::J_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn k_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::K_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::K_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn l_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::L_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::L_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn link_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::LinkError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::LinkError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn m_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::M_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::M_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn map_iterator_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::MapIterator_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::MapIterator_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn map_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Map_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Map_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn module_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Module_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Module_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nfc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::NFC_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::NFC_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nfd_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::NFD_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::NFD_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nfkc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::NFKC_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::NFKC_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nfkd_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::NFKD_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::NFKD_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn n_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::N_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::N_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nan_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::NaN_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::NaN_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn number_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Number_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Number_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn o_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::O_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::O_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn object_prototype_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Object_prototype_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Object_prototype_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn object_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Object_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Object_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn p_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::P_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::P_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Promise_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Promise_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn proxy_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Proxy_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Proxy_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn q_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Q_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Q_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn r_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::R_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::R_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn range_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::RangeError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::RangeError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn reference_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::ReferenceError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ReferenceError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn reflect_get_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::ReflectGet_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ReflectGet_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn reflect_has_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::ReflectHas_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ReflectHas_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn regexp_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::RegExp_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::RegExp_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn resizable_array_buffer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::ResizableArrayBuffer_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ResizableArrayBuffer_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn runtime_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::RuntimeError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::RuntimeError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn s_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::S_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::S_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn script_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Script_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Script_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn segment_iterator_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::SegmentIterator_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SegmentIterator_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn segments_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Segments_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Segments_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn set_iterator_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::SetIterator_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SetIterator_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn set_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Set_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Set_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shadow_realm_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::ShadowRealm_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ShadowRealm_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_array_buffer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::SharedArrayBuffer_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedArrayBuffer_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn string_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::String_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::String_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn suppressed_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::SuppressedError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SuppressedError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn suspend_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::SuspendError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SuspendError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_iterator_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Symbol_iterator_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Symbol_iterator_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_match_all_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Symbol_match_all_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Symbol_match_all_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_replace_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Symbol_replace_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Symbol_replace_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_species_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Symbol_species_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Symbol_species_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_split_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Symbol_split_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Symbol_split_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Symbol_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Symbol_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn syntax_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::SyntaxError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SyntaxError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn t_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::T_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::T_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn type_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::TypeError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TypeError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn typed_array_length_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::TypedArrayLength_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TypedArrayLength_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uri_error_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::URIError_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::URIError_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn utc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::UTC_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UTC_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn u_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::U_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::U_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uint16_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Uint16Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Uint16Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uint32_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Uint32Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Uint32Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uint8_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Uint8Array_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Uint8Array_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uint8_clamped_array_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Uint8ClampedArray_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Uint8ClampedArray_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn v_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::V_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::V_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn w_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::W_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::W_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weak_map_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::WeakMap_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WeakMap_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weak_ref_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::WeakRef_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WeakRef_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weak_set_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::WeakSet_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WeakSet_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn web_assembly_exception_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::WebAssemblyException_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WebAssemblyException_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn web_assembly_module_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::WebAssemblyModule_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WebAssemblyModule_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn x_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::X_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::X_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn y_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Y_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Y_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn z_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Z_string).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Z_string).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn a_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn access_check_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::AccessCheckInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::AccessCheckInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn accessor_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::AccessorInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::AccessorInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn accessor_pair_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::AccessorPairMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::AccessorPairMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn accounting_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KaccountingString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KaccountingString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn add_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KaddString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KaddString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn adopt_text_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KadoptTextString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KadoptTextString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn aliased_arguments_entry_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::AliasedArgumentsEntryMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::AliasedArgumentsEntryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn allocation_site_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::AllocationSiteMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::AllocationSiteMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn alphabet_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KalphabetString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KalphabetString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn always_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KalwaysString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KalwaysString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ampersand_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KampersandString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KampersandString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn anonymous_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KanonymousString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KanonymousString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn apply_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KapplyString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KapplyString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn approximately_sign_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KapproximatelySignString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KapproximatelySignString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn arguments_marker(this: *mut Self) -> Handle<ReadOnly<ArgumentsMarker>> {
-        Handle::<ReadOnly<ArgumentsMarker>>::with_location(
-            Self::handle_at(this, RootIndex::ArgumentsMarker).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ArgumentsMarker).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn arguments_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KargumentsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KargumentsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn arguments_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KargumentsToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KargumentsToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn array_boilerplate_description_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ArrayBoilerplateDescriptionMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ArrayBoilerplateDescriptionMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn array_buffer_wasm_memory_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KarrayBufferWasmMemorySymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KarrayBufferWasmMemorySymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn array_list_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ArrayListMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ArrayListMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn array_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KarrayToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KarrayToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn as_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_ack_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiAckString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiAckString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_bel_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiBelString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiBelString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_bs_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiBsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiBsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_can_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiCanString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiCanString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_cr_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiCrString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiCrString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_dc1_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiDc1String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiDc1String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_dc2_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiDc2String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiDc2String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_dc3_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiDc3String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiDc3String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_dc4_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiDc4String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiDc4String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_del_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiDelString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiDelString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_dle_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiDleString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiDleString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_em_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiEmString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiEmString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_enq_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiEnqString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiEnqString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_eot_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiEotString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiEotString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_esc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiEscString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiEscString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_etb_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiEtbString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiEtbString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_etx_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiEtxString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiEtxString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_ff_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiFfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiFfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_fs_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiFsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiFsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_gs_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiGsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiGsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_ht_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiHtString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiHtString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_lf_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiLfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiLfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_nak_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiNakString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiNakString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_nul_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiNulString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiNulString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_rs_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiRsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiRsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_si_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiSiString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiSiString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_so_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiSoString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiSoString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_soh_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiSohString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiSohString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_stx_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiStxString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiStxString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_sub_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiSubString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiSubString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_syn_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiSynString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiSynString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_us_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiUsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiUsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ascii_vt_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasciiVtString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasciiVtString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn assert_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KassertString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KassertString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn asterisk_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasteriskString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasteriskString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn async_dispose_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KasyncDisposeSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KasyncDisposeSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn async_generator_request_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::AsyncGeneratorRequestMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::AsyncGeneratorRequestMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn async_iterator_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KasyncIteratorSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasyncIteratorSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn async_resume_task_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::AsyncResumeTaskMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::AsyncResumeTaskMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn async_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KasyncString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KasyncString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn at_sign_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KatSignString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KatSignString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn atom_regexp_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::AtomRegExpDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::AtomRegExpDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn auto_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KautoString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KautoString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn b_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn backslash_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbackslashString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbackslashString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn backtick_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbacktickString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbacktickString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn base_name_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbaseNameString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbaseNameString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn basic_block_counters_marker(this: *mut Self) -> Handle<ReadOnly<BasicBlockCountersMarker>> {
-        Handle::<ReadOnly<BasicBlockCountersMarker>>::with_location(
-            Self::handle_at(this, RootIndex::BasicBlockCountersMarker).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::BasicBlockCountersMarker).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn bigint_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::BigIntMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::BigIntMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn bigint_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbigintString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbigintString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn bind_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbindString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbindString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn blank_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KblankString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KblankString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn boolean_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::BooleanMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::BooleanMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn boolean_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbooleanString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbooleanString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn boolean_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbooleanToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbooleanToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn bound__string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KboundString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KboundString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn break_type_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbreakTypeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbreakTypeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn break_point_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::BreakPointInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::BreakPointInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn break_point_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::BreakPointMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::BreakPointMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn buffer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbufferString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbufferString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn byte_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ByteArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ByteArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn byte_length_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbyteLengthString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbyteLengthString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn byte_offset_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KbyteOffsetString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KbyteOffsetString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn bytecode_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::BytecodeArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::BytecodeArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn bytecode_wrapper_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::BytecodeWrapperMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::BytecodeWrapperMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn c_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn calendar_id_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcalendarIdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcalendarIdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn calendar_name_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcalendarNameString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcalendarNameString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn calendar_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcalendarString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcalendarString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn calendars_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcalendarsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcalendarsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn call_site_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CallSiteInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CallSiteInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn call_site_info_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KcallSiteInfoSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KcallSiteInfoSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn callable_task_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CallableTaskMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CallableTaskMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn callback_task_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CallbackTaskMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CallbackTaskMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn callee_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcalleeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcalleeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn caller_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcallerString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcallerString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn cardinal_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcardinalString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcardinalString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn caret_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcaretString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcaretString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn case_first_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcaseFirstString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcaseFirstString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn cause_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcauseString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcauseString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ceil_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KceilString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KceilString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn cell_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CellMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CellMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn character_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcharacterString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcharacterString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn class_boilerplate_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ClassBoilerplateMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ClassBoilerplateMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn class_fields_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KclassFieldsSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KclassFieldsSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn class_positions_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ClassPositionsMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ClassPositionsMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn class_positions_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KclassPositionsSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KclassPositionsSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn close_brace_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcloseBraceString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcloseBraceString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn close_bracket_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcloseBracketString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcloseBracketString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn close_parenthesis_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcloseParenthesisString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcloseParenthesisString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn closure_feedback_cell_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ClosureFeedbackCellArrayMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ClosureFeedbackCellArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn code_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CodeMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CodeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn code_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcodeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcodeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn code_wrapper_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CodeWrapperMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CodeWrapperMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn collation_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcollationString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcollationString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn collations_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcollationsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcollationsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn colon_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcolonString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcolonString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn column_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcolumnString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcolumnString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn comma_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcommaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcommaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn compact_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcompactDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcompactDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn compact_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcompactString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcompactString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn compare_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcompareString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcompareString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn computed_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcomputedString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcomputedString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn configurable_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KconfigurableString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KconfigurableString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn conjunction_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KconjunctionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KconjunctionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn cons_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ConsOneByteStringMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ConsOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn cons_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ConsTwoByteStringMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ConsTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn console_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KconsoleString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KconsoleString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn constrain_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KconstrainString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KconstrainString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn construct_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KconstructString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KconstructString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn constructor_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KconstructorString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KconstructorString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn context_cell_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ContextCellMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ContextCellMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn coverage_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CoverageInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CoverageInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn cpp_gc_managed_base_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CppGCManagedBaseMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CppGCManagedBaseMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn cpp_heap_external_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::CppHeapExternalMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::CppHeapExternalMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn currency_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcurrencyDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcurrencyDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn currency_sign_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcurrencySignString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcurrencySignString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn currency_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcurrencyString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcurrencyString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn current_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KcurrentString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KcurrentString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn d_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn date_add_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdateAddString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdateAddString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn date_from_fields_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdateFromFieldsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdateFromFieldsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn date_style_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdateStyleString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdateStyleString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn date_time_field_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdateTimeFieldString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdateTimeFieldString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn date_until_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdateUntilString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdateUntilString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn date_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdateToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdateToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn day_of_week_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdayOfWeekString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdayOfWeekString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn day_of_year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdayOfYearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdayOfYearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn day_period_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdayPeriodString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdayPeriodString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn day_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn days_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdaysDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdaysDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn days_in_month_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdaysInMonthString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdaysInMonthString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn days_in_week_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdaysInWeekString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdaysInWeekString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn days_in_year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdaysInYearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdaysInYearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn days_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdaysString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdaysString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn debug_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::DebugInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::DebugInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn debug_script_scope_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::DebugScriptScopeInfoMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::DebugScriptScopeInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn decimal_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdecimalString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdecimalString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn default_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdefaultString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdefaultString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn defer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdeferString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdeferString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn define_property_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdefinePropertyString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdefinePropertyString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn delete_property_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdeletePropertyString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdeletePropertyString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn descriptor_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::DescriptorArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::DescriptorArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn detached_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdetachedString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdetachedString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn detached_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KdetachedSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KdetachedSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dialect_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdialectString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdialectString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dictionary_template_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::DictionaryTemplateInfoMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::DictionaryTemplateInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn digital_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdigitalString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdigitalString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn direction_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdirectionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdirectionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn disambiguation_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdisambiguationString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdisambiguationString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn disjunction_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdisjunctionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdisjunctionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dispose_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KdisposeSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KdisposeSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn disposed_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdisposedString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdisposedString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dollar_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdollarString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdollarString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn done_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdoneString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdoneString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_all_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotAllString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotAllString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_brand_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotBrandString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotBrandString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_catch_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotCatchString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotCatchString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_default_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotDefaultString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotDefaultString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_for_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotForString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotForString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_generator_object_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotGeneratorObjectString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotGeneratorObjectString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_home_object_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotHomeObjectString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotHomeObjectString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_new_target_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotNewTargetString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotNewTargetString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_repl_result_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotReplResultString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotReplResultString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_result_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotResultString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotResultString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_static_home_object_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotStaticHomeObjectString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotStaticHomeObjectString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_switch_tag_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotSwitchTagString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotSwitchTagString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn dot_this_function_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdotThisFunctionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdotThisFunctionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn double_quotes_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KdoubleQuotesString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KdoubleQuotesString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn double_string_cache_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::DoubleStringCacheMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::DoubleStringCacheMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn e_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn eight_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KeightString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KeightString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn element_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KelementString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KelementString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn elements_transition_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KelementsTransitionSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KelementsTransitionSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn embedder_data_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::EmbedderDataArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::EmbedderDataArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_array_boilerplate_description(
         this: *mut Self,
     ) -> Handle<ReadOnly<ArrayBoilerplateDescription>> {
-        Handle::<ReadOnly<ArrayBoilerplateDescription>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyArrayBoilerplateDescription).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyArrayBoilerplateDescription).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_array_list(this: *mut Self) -> Handle<ReadOnly<ArrayList>> {
-        Handle::<ReadOnly<ArrayList>>::with_location(Self::handle_at(this, RootIndex::EmptyArrayList).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyArrayList).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_byte_array(this: *mut Self) -> Handle<ReadOnly<ByteArray>> {
-        Handle::<ReadOnly<ByteArray>>::with_location(Self::handle_at(this, RootIndex::EmptyByteArray).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyByteArray).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_closure_feedback_cell_array(this: *mut Self) -> Handle<ReadOnly<ClosureFeedbackCellArray>> {
-        Handle::<ReadOnly<ClosureFeedbackCellArray>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyClosureFeedbackCellArray).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyClosureFeedbackCellArray).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_descriptor_array(this: *mut Self) -> Handle<ReadOnly<DescriptorArray>> {
-        Handle::<ReadOnly<DescriptorArray>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyDescriptorArray).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyDescriptorArray).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_enum_cache(this: *mut Self) -> Handle<ReadOnly<EnumCache>> {
-        Handle::<ReadOnly<EnumCache>>::with_location(Self::handle_at(this, RootIndex::EmptyEnumCache).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyEnumCache).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_feedback_metadata(this: *mut Self) -> Handle<ReadOnly<FeedbackMetadata>> {
-        Handle::<ReadOnly<FeedbackMetadata>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyFeedbackMetadata).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyFeedbackMetadata).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_fixed_array(this: *mut Self) -> Handle<ReadOnly<FixedArray>> {
-        Handle::<ReadOnly<FixedArray>>::with_location(Self::handle_at(this, RootIndex::EmptyFixedArray).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyFixedArray).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_function_scope_info(this: *mut Self) -> Handle<ReadOnly<ScopeInfo>> {
-        Handle::<ReadOnly<ScopeInfo>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyFunctionScopeInfo).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyFunctionScopeInfo).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_object_boilerplate_description(
         this: *mut Self,
     ) -> Handle<ReadOnly<ObjectBoilerplateDescription>> {
-        Handle::<ReadOnly<ObjectBoilerplateDescription>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyObjectBoilerplateDescription).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyObjectBoilerplateDescription).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_ordered_hash_map(this: *mut Self) -> Handle<ReadOnly<OrderedHashMap>> {
-        Handle::<ReadOnly<OrderedHashMap>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyOrderedHashMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyOrderedHashMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_ordered_hash_set(this: *mut Self) -> Handle<ReadOnly<OrderedHashSet>> {
-        Handle::<ReadOnly<OrderedHashSet>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyOrderedHashSet).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyOrderedHashSet).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_ordered_property_dictionary(this: *mut Self) -> Handle<ReadOnly<OrderedNameDictionary>> {
-        Handle::<ReadOnly<OrderedNameDictionary>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyOrderedPropertyDictionary).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyOrderedPropertyDictionary).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_property_array(this: *mut Self) -> Handle<ReadOnly<PropertyArray>> {
-        Handle::<ReadOnly<PropertyArray>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyPropertyArray).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyPropertyArray).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_property_dictionary(this: *mut Self) -> Handle<ReadOnly<NameDictionary>> {
-        Handle::<ReadOnly<NameDictionary>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyPropertyDictionary).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyPropertyDictionary).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_scope_info(this: *mut Self) -> Handle<ReadOnly<ScopeInfo>> {
-        Handle::<ReadOnly<ScopeInfo>>::with_location(Self::handle_at(this, RootIndex::EmptyScopeInfo).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyScopeInfo).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_slow_element_dictionary(this: *mut Self) -> Handle<ReadOnly<NumberDictionary>> {
-        Handle::<ReadOnly<NumberDictionary>>::with_location(
-            Self::handle_at(this, RootIndex::EmptySlowElementDictionary).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptySlowElementDictionary).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KemptyString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KemptyString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_swiss_property_dictionary(this: *mut Self) -> Handle<ReadOnly<SwissNameDictionary>> {
-        Handle::<ReadOnly<SwissNameDictionary>>::with_location(
-            Self::handle_at(this, RootIndex::EmptySwissPropertyDictionary).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptySwissPropertyDictionary).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_symbol_table(this: *mut Self) -> Handle<ReadOnly<RegisteredSymbolTable>> {
-        Handle::<ReadOnly<RegisteredSymbolTable>>::with_location(
-            Self::handle_at(this, RootIndex::EmptySymbolTable).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptySymbolTable).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_weak_array_list(this: *mut Self) -> Handle<ReadOnly<WeakArrayList>> {
-        Handle::<ReadOnly<WeakArrayList>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyWeakArrayList).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyWeakArrayList).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn empty_weak_fixed_array(this: *mut Self) -> Handle<ReadOnly<WeakFixedArray>> {
-        Handle::<ReadOnly<WeakFixedArray>>::with_location(
-            Self::handle_at(this, RootIndex::EmptyWeakFixedArray).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::EmptyWeakFixedArray).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn end_range_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KendRangeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KendRangeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn engineering_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KengineeringString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KengineeringString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn enum_cache_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::EnumCacheMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::EnumCacheMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn enumerable_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KenumerableString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KenumerableString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ephemeron_hash_table_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::EphemeronHashTableMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::EphemeronHashTableMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn epoch_milliseconds_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KepochMillisecondsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KepochMillisecondsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn epoch_nanoseconds_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KepochNanosecondsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KepochNanosecondsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn equals_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KequalsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KequalsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn era_year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KeraYearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KeraYearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn era_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KeraString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KeraString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_end_pos_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KerrorEndPosSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KerrorEndPosSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_message_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KerrorMessageSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KerrorMessageSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_script_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KerrorScriptSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KerrorScriptSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_stack_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ErrorStackDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ErrorStackDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_stack_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KerrorStackSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KerrorStackSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_start_pos_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KerrorStartPosSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KerrorStartPosSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KerrorString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KerrorString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn error_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KerrorToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KerrorToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn errors_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KerrorsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KerrorsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn eval_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KevalString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KevalString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn except_zero_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KexceptZeroString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KexceptZeroString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn exception(this: *mut Self) -> Handle<ReadOnly<ExceptionHole>> {
-        Handle::<ReadOnly<ExceptionHole>>::with_location(Self::handle_at(this, RootIndex::Exception).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::Exception).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn exception_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KexceptionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KexceptionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn exclamation_mark_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KexclamationMarkString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KexclamationMarkString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn exec_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KexecString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KexecString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn expand_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KexpandString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KexpandString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn exponent_integer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KexponentIntegerString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KexponentIntegerString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn exponent_minus_sign_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KexponentMinusSignString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KexponentMinusSignString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn exponent_separator_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KexponentSeparatorString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KexponentSeparatorString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn external_internalized_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ExternalInternalizedOneByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ExternalInternalizedOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn external_internalized_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ExternalInternalizedTwoByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ExternalInternalizedTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn external_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ExternalMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ExternalMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn external_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ExternalOneByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ExternalOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn external_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ExternalTwoByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ExternalTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn f_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fallback_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfallbackString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfallbackString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn false_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfalseString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfalseString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn false_value(this: *mut Self) -> Handle<ReadOnly<False>> {
-        Handle::<ReadOnly<False>>::with_location(Self::handle_at(this, RootIndex::FalseValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::FalseValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn feedback_metadata_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::FeedbackMetadataArrayMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::FeedbackMetadataArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn feedback_vector_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::FeedbackVectorMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::FeedbackVectorMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fields_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfieldsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfieldsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn first_day_of_week_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfirstDayOfWeekString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfirstDayOfWeekString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn first_day_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfirstDayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfirstDayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn first_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfirstString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfirstString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn five_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfiveString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfiveString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fixed_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::FixedArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::FixedArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fixed_cow_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::FixedCOWArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::FixedCOWArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fixed_double_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::FixedDoubleArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::FixedDoubleArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn flags_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KflagsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KflagsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn floor_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfloorString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfloorString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn for_in_enumerator_holder_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ForInEnumeratorHolderMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ForInEnumeratorHolderMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn foreign_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ForeignMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ForeignMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn format_matcher_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KformatMatcherString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KformatMatcherString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn format_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KformatString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KformatString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn four_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfourString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfourString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fraction_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfractionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfractionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fractional_digits_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfractionalDigitsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfractionalDigitsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fractional_second_digits_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfractionalSecondDigitsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfractionalSecondDigitsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn fractional_second_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfractionalSecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfractionalSecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn free_space_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::FreeSpaceMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::FreeSpaceMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn from_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfromString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfromString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn frozen_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KfrozenSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KfrozenSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn full_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfullString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfullString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn function_native_code_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfunctionNativeCodeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfunctionNativeCodeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn function_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfunctionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfunctionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn function_template_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::FunctionTemplateInfoMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::FunctionTemplateInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn function_template_rare_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::FunctionTemplateRareDataMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::FunctionTemplateRareDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn function_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KfunctionToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KfunctionToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn g_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn get_offset_nanoseconds_for_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgetOffsetNanosecondsForString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgetOffsetNanosecondsForString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn get_own_property_descriptor_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgetOwnPropertyDescriptorString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgetOwnPropertyDescriptorString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn get_possible_instants_for_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgetPossibleInstantsForString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgetPossibleInstantsForString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn get_prototype_of_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgetPrototypeOfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgetPrototypeOfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn get_time_zone_transition_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgetTimeZoneTransitionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgetTimeZoneTransitionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn get_space_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgetSpaceString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgetSpaceString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn get_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgetString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgetString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn global_this_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KglobalThisString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KglobalThisString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn global_dictionary_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::GlobalDictionaryMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::GlobalDictionaryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn global_property_cell_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::GlobalPropertyCellMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::GlobalPropertyCellMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn global_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KglobalString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KglobalString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn global_this_binding_scope_info(this: *mut Self) -> Handle<ReadOnly<ScopeInfo>> {
-        Handle::<ReadOnly<ScopeInfo>>::with_location(
-            Self::handle_at(this, RootIndex::GlobalThisBindingScopeInfo).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::GlobalThisBindingScopeInfo).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn granularity_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgranularityString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgranularityString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn grapheme_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgraphemeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgraphemeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn greater_than_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgreaterThanString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgreaterThanString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn group_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgroupString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgroupString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn groups_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgroupsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgroupsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn growable_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KgrowableString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KgrowableString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn h11_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Kh11String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Kh11String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn h12_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Kh12String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Kh12String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn h23_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Kh23String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Kh23String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn h24_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Kh24String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Kh24String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn h_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn half_ceil_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhalfCeilString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhalfCeilString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn half_even_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhalfEvenString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhalfEvenString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn half_expand_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhalfExpandString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhalfExpandString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn half_floor_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhalfFloorString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhalfFloorString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn half_trunc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhalfTruncString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhalfTruncString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn has_indices_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhasIndicesString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhasIndicesString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn has_instance_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KhasInstanceSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KhasInstanceSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn has_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhasString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhasString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hash_seed(this: *mut Self) -> Handle<ReadOnly<HashSeedWrapper>> {
-        Handle::<ReadOnly<HashSeedWrapper>>::with_location(Self::handle_at(this, RootIndex::HashSeed).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::HashSeed).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hash_seed_wrapper_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::HashSeedWrapperMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::HashSeedWrapperMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hash_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhashString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhashString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hash_table_hole_value(this: *mut Self) -> Handle<ReadOnly<HashTableHole>> {
-        Handle::<ReadOnly<HashTableHole>>::with_location(
-            Self::handle_at(this, RootIndex::HashTableHoleValue).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::HashTableHoleValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hash_table_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::HashTableMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::HashTableMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn heap_number_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::HeapNumberMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::HeapNumberMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hole_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::HoleMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::HoleMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hole_nan_value(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(Self::handle_at(this, RootIndex::HoleNanValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::HoleNanValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hour12_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Khour12String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Khour12String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hour_cycle_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhourCycleString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhourCycleString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hour_cycles_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhourCyclesString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhourCyclesString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hour_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhourString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhourString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hours_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhoursDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhoursDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hours_in_day_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhoursInDayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhoursInDayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn hours_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KhoursString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KhoursString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn i_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KiString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KiString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn id_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KidString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KidString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ideo_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KideoString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KideoString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ignore_case_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KignoreCaseString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KignoreCaseString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ignore_punctuation_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KignorePunctuationString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KignorePunctuationString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn illegal_access_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KillegalAccessString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KillegalAccessString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn illegal_argument_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KillegalArgumentString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KillegalArgumentString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn immutable_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KimmutableString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KimmutableString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn in_leap_year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KinLeapYearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KinLeapYearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn index_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KindexString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KindexString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn indices_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KindicesString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KindicesString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn infinity_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KinfinityString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KinfinityString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn infinity_value(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(Self::handle_at(this, RootIndex::InfinityValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::InfinityValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn input_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KinputString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KinputString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn instance_members_initializer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KinstanceMembersInitializerString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KinstanceMembersInitializerString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn instruction_stream_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::InstructionStreamMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::InstructionStreamMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn integer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KintegerString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KintegerString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn interceptor_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::InterceptorInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::InterceptorInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn internalized_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::InternalizedOneByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::InternalizedOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn internalized_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::InternalizedTwoByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::InternalizedTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn interpreter_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::InterpreterDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::InterpreterDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn interpreter_trampoline_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KinterpreterTrampolineSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KinterpreterTrampolineSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn intl_fallback_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KintlFallbackSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KintlFallbackSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn invalid_prototype_validity_cell(this: *mut Self) -> Handle<ReadOnly<Cell>> {
-        Handle::<ReadOnly<Cell>>::with_location(
-            Self::handle_at(this, RootIndex::InvalidPrototypeValidityCell).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::InvalidPrototypeValidityCell).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ir_regexp_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::IrRegExpDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::IrRegExpDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn is_extensible_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisExtensibleString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisExtensibleString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn is_word_like_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisWordLikeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisWordLikeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn is_concat_spreadable_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KisConcatSpreadableSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisConcatSpreadableSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso8601_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Kiso8601String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Kiso8601String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_day_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoDayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoDayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_hour_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoHourString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoHourString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_microsecond_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoMicrosecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoMicrosecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_millisecond_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoMillisecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoMillisecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_minute_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoMinuteString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoMinuteString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_month_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoMonthString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoMonthString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_nanosecond_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoNanosecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoNanosecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_second_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoSecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoSecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iso_year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KisoYearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KisoYearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn iterator_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KiteratorSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KiteratorSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn j_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KjString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KjString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn js_memory_estimate_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KjsMemoryEstimateString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KjsMemoryEstimateString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn js_memory_range_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KjsMemoryRangeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KjsMemoryRangeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn k_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KkString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KkString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn kana_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KkanaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KkanaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn keys_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KkeysString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KkeysString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn l_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn language_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlanguageDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlanguageDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn language_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlanguageString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlanguageString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn largest_unit_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlargestUnitString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlargestUnitString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn last_index_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlastIndexString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlastIndexString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn last_chunk_handling_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlastChunkHandlingString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlastChunkHandlingString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_80_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_80String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_80String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_81_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_81String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_81String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_82_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_82String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_82String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_83_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_83String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_83String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_84_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_84String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_84String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_85_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_85String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_85String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_86_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_86String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_86String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_87_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_87String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_87String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_88_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_88String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_88String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_89_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_89String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_89String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_8a_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_8aString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_8aString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_8b_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_8bString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_8bString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_8c_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_8cString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_8cString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_8d_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_8dString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_8dString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_8e_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_8eString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_8eString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_8f_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_8fString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_8fString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_90_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_90String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_90String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_91_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_91String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_91String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_92_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_92String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_92String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_93_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_93String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_93String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_94_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_94String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_94String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_95_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_95String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_95String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_96_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_96String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_96String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_97_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_97String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_97String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_98_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_98String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_98String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_99_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_99String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_99String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_9a_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_9aString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_9aString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_9b_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_9bString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_9bString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_9c_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_9cString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_9cString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_9d_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_9dString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_9dString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_9e_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_9eString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_9eString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_9f_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1_9fString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1_9fString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a0_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A0String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A0String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a1_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A1String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A1String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a2_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A2String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A2String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a3_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A3String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A3String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a4_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A4String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A4String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a5_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A5String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A5String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a6_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A6String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A6String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a7_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A7String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A7String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a8_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A8String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A8String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_a9_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1A9String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1A9String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_aa_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1AaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1AaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ab_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1AbString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1AbString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ac_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1AcString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1AcString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ad_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1AdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1AdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ae_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1AeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1AeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_af_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1AfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1AfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b0_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B0String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B0String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b1_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B1String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B1String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b2_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B2String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B2String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b3_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B3String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B3String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b4_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B4String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B4String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b5_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B5String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B5String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b6_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B6String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B6String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b7_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B7String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B7String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b8_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B8String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B8String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_b9_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1B9String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1B9String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ba_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1BaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1BaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_bb_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1BbString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1BbString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_bc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1BcString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1BcString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_bd_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1BdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1BdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_be_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1BeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1BeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_bf_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1BfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1BfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c0_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C0String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C0String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c1_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C1String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C1String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c2_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C2String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C2String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c3_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C3String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C3String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c4_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C4String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C4String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c5_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C5String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C5String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c6_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C6String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C6String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c7_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C7String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C7String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c8_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C8String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C8String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_c9_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1C9String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1C9String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ca_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1CaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1CaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_cb_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1CbString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1CbString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_cc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1CcString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1CcString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_cd_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1CdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1CdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ce_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1CeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1CeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_cf_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1CfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1CfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d0_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D0String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D0String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d1_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D1String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D1String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d2_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D2String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D2String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d3_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D3String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D3String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d4_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D4String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D4String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d5_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D5String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D5String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d6_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D6String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D6String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d7_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D7String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D7String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d8_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D8String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D8String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_d9_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1D9String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1D9String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_da_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1DaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1DaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_db_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1DbString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1DbString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_dc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1DcString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1DcString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_dd_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1DdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1DdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_de_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1DeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1DeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_df_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1DfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1DfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e0_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E0String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E0String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e1_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E1String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E1String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e2_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E2String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E2String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e3_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E3String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E3String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e4_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E4String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E4String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e5_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E5String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E5String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e6_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E6String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E6String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e7_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E7String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E7String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e8_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E8String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E8String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_e9_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1E9String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1E9String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ea_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1EaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1EaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_eb_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1EbString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1EbString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ec_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1EcString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1EcString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ed_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1EdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1EdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ee_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1EeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1EeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ef_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1EfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1EfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f0_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F0String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F0String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f1_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F1String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F1String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f2_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F2String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F2String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f3_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F3String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F3String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f4_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F4String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F4String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f5_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F5String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F5String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f6_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F6String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F6String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f7_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F7String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F7String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f8_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F8String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F8String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_f9_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1F9String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1F9String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_fa_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1FaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1FaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_fb_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1FbString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1FbString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_fc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1FcString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1FcString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_fd_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1FdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1FdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_fe_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1FeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1FeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn latin1_ff_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Klatin1FfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Klatin1FfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn length_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlengthString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlengthString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn less_precision_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlessPrecisionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlessPrecisionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn less_than_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlessThanString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlessThanString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn let_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KletString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KletString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn letter_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KletterString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KletterString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn line_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlineString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlineString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn linear_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlinearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlinearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn list_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlistString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlistString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn literal_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KliteralString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KliteralString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn load_handler1_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::LoadHandler1Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::LoadHandler1Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn load_handler2_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::LoadHandler2Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::LoadHandler2Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn load_handler3_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::LoadHandler3Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::LoadHandler3Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn load_handler4_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::LoadHandler4Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::LoadHandler4Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn load_handler5_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::LoadHandler5Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::LoadHandler5Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn locale_matcher_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlocaleMatcherString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlocaleMatcherString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn locale_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlocaleString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlocaleString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn long_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlongString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlongString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn loose_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlooseString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlooseString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn lower_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KlowerString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KlowerString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ltr_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KltrString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KltrString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn m_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn many_closures_cell(this: *mut Self) -> Handle<ReadOnly<FeedbackCell>> {
-        Handle::<ReadOnly<FeedbackCell>>::with_location(
-            Self::handle_at(this, RootIndex::ManyClosuresCell).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ManyClosuresCell).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn many_closures_cell_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ManyClosuresCellMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ManyClosuresCellMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn match_all_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KmatchAllSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KmatchAllSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn match_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KmatchSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KmatchSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn max_byte_length_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmaxByteLengthString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmaxByteLengthString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn max_safe_integer(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(Self::handle_at(this, RootIndex::MaxSafeInteger).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::MaxSafeInteger).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn max_uint_32(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(Self::handle_at(this, RootIndex::MaxUInt32).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::MaxUInt32).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn maximum_fraction_digits_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmaximumFractionDigitsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmaximumFractionDigitsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn maximum_significant_digits_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmaximumSignificantDigitsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmaximumSignificantDigitsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn medium_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmediumString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmediumString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn mega_dom_handler_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::MegaDomHandlerMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::MegaDomHandlerMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn mega_dom_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KmegaDomSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KmegaDomSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn megamorphic_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KmegamorphicSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KmegamorphicSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn merge_fields_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmergeFieldsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmergeFieldsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn message_object_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::JSMessageObjectMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::JSMessageObjectMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn message_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmessageString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmessageString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn meta_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::MetaMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::MetaMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn meta_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmetaString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmetaString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn microsecond_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmicrosecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmicrosecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn microseconds_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmicrosecondsDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmicrosecondsDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn microseconds_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmicrosecondsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmicrosecondsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn millisecond_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmillisecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmillisecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn milliseconds_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmillisecondsDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmillisecondsDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn milliseconds_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmillisecondsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmillisecondsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn min2_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::Kmin2String).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::Kmin2String).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minimal_days_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminimalDaysString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminimalDaysString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minimum_fraction_digits_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminimumFractionDigitsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminimumFractionDigitsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minimum_integer_digits_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminimumIntegerDigitsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminimumIntegerDigitsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minimum_significant_digits_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminimumSignificantDigitsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminimumSignificantDigitsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minus_sign_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminusSignString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminusSignString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minus_0(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(Self::handle_at(this, RootIndex::Kminus0).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::Kminus0).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minus_infinity_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminusInfinityString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminusInfinityString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minus_infinity_value(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(
-            Self::handle_at(this, RootIndex::MinusInfinityValue).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::MinusInfinityValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minus_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminusString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminusString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minus_zero_value(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(Self::handle_at(this, RootIndex::MinusZeroValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::MinusZeroValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minute_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminuteString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminuteString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minutes_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminutesDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminutesDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn minutes_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KminutesString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KminutesString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn module_info_entry_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SourceTextModuleInfoEntryMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SourceTextModuleInfoEntryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn module_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ModuleInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ModuleInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn module_request_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ModuleRequestMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ModuleRequestMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn month_code_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmonthCodeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmonthCodeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn month_day_from_fields_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmonthDayFromFieldsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmonthDayFromFieldsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn month_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmonthString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmonthString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn months_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmonthsDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmonthsDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn months_in_year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmonthsInYearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmonthsInYearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn months_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmonthsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmonthsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn more_precision_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmorePrecisionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmorePrecisionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn multiline_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KmultilineString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KmultilineString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn n_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn name_dictionary_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::NameDictionaryMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::NameDictionaryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn name_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnameString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnameString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn name_to_index_hash_table_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::NameToIndexHashTableMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::NameToIndexHashTableMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nan_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnanString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnanString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nan_value(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(Self::handle_at(this, RootIndex::NanValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::NanValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nanosecond_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnanosecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnanosecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nanoseconds_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnanosecondsDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnanosecondsDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nanoseconds_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnanosecondsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnanosecondsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn narrow_symbol_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnarrowSymbolString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnarrowSymbolString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn narrow_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnarrowString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnarrowString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn native_context_index_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KnativeContextIndexSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnativeContextIndexSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn native_scope_info(this: *mut Self) -> Handle<ReadOnly<ScopeInfo>> {
-        Handle::<ReadOnly<ScopeInfo>>::with_location(Self::handle_at(this, RootIndex::NativeScopeInfo).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::NativeScopeInfo).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn native_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnativeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnativeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn negative_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnegativeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnegativeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn never_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KneverString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KneverString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn next_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnextString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnextString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nine_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnineString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnineString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn no_closures_cell_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::NoClosuresCellMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::NoClosuresCellMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn none_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnoneString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnoneString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn nonextensible_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KnonextensibleSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnonextensibleSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn noop_indexed_interceptor_info(this: *mut Self) -> Handle<ReadOnly<InterceptorInfo>> {
-        Handle::<ReadOnly<InterceptorInfo>>::with_location(
-            Self::handle_at(this, RootIndex::NoOpIndexedInterceptorInfo).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::NoOpIndexedInterceptorInfo).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn noop_named_interceptor_info(this: *mut Self) -> Handle<ReadOnly<InterceptorInfo>> {
-        Handle::<ReadOnly<InterceptorInfo>>::with_location(
-            Self::handle_at(this, RootIndex::NoOpNamedInterceptorInfo).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::NoOpNamedInterceptorInfo).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn normal_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnormalString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnormalString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn not_equal_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnotEqualString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnotEqualString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn not_mapped_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KnotMappedSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KnotMappedSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn notation_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnotationString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnotationString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn null_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::NullMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::NullMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn null_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnullString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnullString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn null_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnullToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnullToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn null_value(this: *mut Self) -> Handle<ReadOnly<Null>> {
-        Handle::<ReadOnly<Null>>::with_location(Self::handle_at(this, RootIndex::NullValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::NullValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn number_dictionary_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::NumberDictionaryMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::NumberDictionaryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn number_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnumberString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnumberString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn number_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnumberToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnumberToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn numbering_system_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnumberingSystemString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnumberingSystemString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn numbering_systems_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnumberingSystemsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnumberingSystemsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn numeric_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KnumericString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KnumericString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn o_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KoString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KoString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn object_boilerplate_description_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ObjectBoilerplateDescriptionMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ObjectBoilerplateDescriptionMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn object_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KobjectString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KobjectString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn object_template_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ObjectTemplateInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ObjectTemplateInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn object_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KobjectToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KobjectToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn offset_nanoseconds_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KoffsetNanosecondsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KoffsetNanosecondsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn offset_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KoffsetString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KoffsetString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ok_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KokString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KokString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn on_heap_basic_block_profiler_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::OnHeapBasicBlockProfilerDataMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::OnHeapBasicBlockProfilerDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn one_closure_cell_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::OneClosureCellMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::OneClosureCellMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn one_pointer_filler_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::OnePointerFillerMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::OnePointerFillerMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn one_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KoneString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KoneString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn open_brace_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KopenBraceString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KopenBraceString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn open_bracket_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KopenBracketString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KopenBracketString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn open_parenthesis_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KopenParenthesisString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KopenParenthesisString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn optimized_out(this: *mut Self) -> Handle<ReadOnly<OptimizedOut>> {
-        Handle::<ReadOnly<OptimizedOut>>::with_location(Self::handle_at(this, RootIndex::OptimizedOut).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::OptimizedOut).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ordered_hash_map_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::OrderedHashMapMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::OrderedHashMapMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ordered_hash_set_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::OrderedHashSetMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::OrderedHashSetMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ordered_name_dictionary_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::OrderedNameDictionaryMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::OrderedNameDictionaryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn ordinal_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KordinalString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KordinalString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn other_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KotherString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KotherString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn overflow_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KoverflowString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KoverflowString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn own_keys_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KownKeysString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KownKeysString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn p_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KpString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn percent_sign_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KpercentSignString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpercentSignString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn percent_sign_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KpercentSignString_).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpercentSignString_).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn percent_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KpercentString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpercentString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn pipe_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KpipeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpipeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn plain_date_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KplainDateString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KplainDateString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn plain_time_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KplainTimeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KplainTimeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn plus_sign_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KplusSignString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KplusSignString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn plus_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KplusString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KplusString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn position_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KpositionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpositionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn preallocated_number_string_table(this: *mut Self) -> Handle<ReadOnly<FixedArray>> {
-        Handle::<ReadOnly<FixedArray>>::with_location(
-            Self::handle_at(this, RootIndex::PreallocatedNumberStringTable).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::PreallocatedNumberStringTable).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn preparse_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::PreparseDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::PreparseDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn prevent_extensions_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KpreventExtensionsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpreventExtensionsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn private_constructor_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KprivateConstructorString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KprivateConstructorString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_awaited_by_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KpromiseAwaitedBySymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpromiseAwaitedBySymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_capability_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::PromiseCapabilityMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::PromiseCapabilityMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_debug_message_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KpromiseDebugMessageSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpromiseDebugMessageSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_forwarding_handler_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KpromiseForwardingHandlerSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpromiseForwardingHandlerSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_fulfill_reaction_job_task_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::PromiseFulfillReactionJobTaskMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::PromiseFulfillReactionJobTaskMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_handled_by_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KpromiseHandledBySymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpromiseHandledBySymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_hole_value(this: *mut Self) -> Handle<ReadOnly<PromiseHole>> {
-        Handle::<ReadOnly<PromiseHole>>::with_location(
-            Self::handle_at(this, RootIndex::PromiseHoleValue).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::PromiseHoleValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_reaction_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::PromiseReactionMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::PromiseReactionMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_reject_reaction_job_task_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::PromiseRejectReactionJobTaskMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::PromiseRejectReactionJobTaskMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_resolve_thenable_job_task_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::PromiseResolveThenableJobTaskMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::PromiseResolveThenableJobTaskMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn promise_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KpromiseString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KpromiseString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn property_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::PropertyArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::PropertyArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn property_cell_hole_value(this: *mut Self) -> Handle<ReadOnly<PropertyCellHole>> {
-        Handle::<ReadOnly<PropertyCellHole>>::with_location(
-            Self::handle_at(this, RootIndex::PropertyCellHoleValue).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::PropertyCellHoleValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn property_descriptor_object_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::PropertyDescriptorObjectMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::PropertyDescriptorObjectMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn protected_fixed_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ProtectedFixedArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ProtectedFixedArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn protected_weak_fixed_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::ProtectedWeakFixedArrayMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ProtectedWeakFixedArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn proto_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KprotoString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KprotoString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn prototype_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::PrototypeInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::PrototypeInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn prototype_shared_closure_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::PrototypeSharedClosureInfoMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::PrototypeSharedClosureInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn prototype_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KprototypeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KprototypeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn proxy_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KproxyString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KproxyString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn q_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KqString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KqString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn quarter_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KquarterString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KquarterString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn query_colon_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KqueryColonString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KqueryColonString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn question_mark_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KquestionMarkString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KquestionMarkString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn r_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KrString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KrString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn raw_json_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KrawJsonString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KrawJsonString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn raw_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KrawString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KrawString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn read_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KreadString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KreadString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn regexp_boilerplate_description_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::RegExpBoilerplateDescriptionMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::RegExpBoilerplateDescriptionMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn regexp_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::RegExpDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::RegExpDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn regexp_data_wrapper_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::RegExpDataWrapperMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::RegExpDataWrapperMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn regexp_match_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::RegExpMatchInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::RegExpMatchInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn regexp_result_regexp_input_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KregexpResultRegexpInputSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KregexpResultRegexpInputSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn regexp_result_regexp_last_index_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KregexpResultRegexpLastIndexSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KregexpResultRegexpLastIndexSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn regexp_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KregexpToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KregexpToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn region_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KregionString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KregionString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn registered_symbol_table_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::RegisteredSymbolTableMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::RegisteredSymbolTableMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn reject_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KrejectString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KrejectString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn related_year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KrelatedYearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KrelatedYearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn relative_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KrelativeToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KrelativeToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn replace_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KreplaceSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KreplaceSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn resizable_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KresizableString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KresizableString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn resolve_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KresolveString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KresolveString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn return_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KreturnString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KreturnString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn revoke_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KrevokeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KrevokeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn rounding_increment_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KroundingIncrementString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KroundingIncrementString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn rounding_mode_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KroundingModeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KroundingModeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn rounding_priority_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KroundingPriorityString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KroundingPriorityString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn rtl_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KrtlString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KrtlString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn s_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn scientific_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KscientificString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KscientificString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn scope_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ScopeInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ScopeInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn script_context_table_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ScriptContextTableMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ScriptContextTableMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn script_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ScriptMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ScriptMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn script_or_module_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ScriptOrModuleMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ScriptOrModuleMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn script_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KscriptString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KscriptString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sealed_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KsealedSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KsealedSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn search_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KsearchSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KsearchSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn second_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsecondString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsecondString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn seconds_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsecondsDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsecondsDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn seconds_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsecondsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsecondsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn segment_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsegmentString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsegmentString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn self_reference_marker(this: *mut Self) -> Handle<ReadOnly<SelfReferenceMarker>> {
-        Handle::<ReadOnly<SelfReferenceMarker>>::with_location(
-            Self::handle_at(this, RootIndex::SelfReferenceMarker).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SelfReferenceMarker).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn semicolon_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsemicolonString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsemicolonString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sensitivity_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsensitivityString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsensitivityString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sentence_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsentenceString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsentenceString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sep_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsepString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsepString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn seq_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SeqOneByteStringMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SeqOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn seq_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SeqTwoByteStringMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SeqTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn set_prototype_of_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsetPrototypeOfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsetPrototypeOfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn set_space_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsetSpaceString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsetSpaceString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn set_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsetString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsetString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn seven_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsevenString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsevenString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shadow_realm_scope_info(this: *mut Self) -> Handle<ReadOnly<ScopeInfo>> {
-        Handle::<ReadOnly<ScopeInfo>>::with_location(
-            Self::handle_at(this, RootIndex::ShadowRealmScopeInfo).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::ShadowRealmScopeInfo).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_external_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SharedExternalOneByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedExternalOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_external_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SharedExternalTwoByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedExternalTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_function_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SharedFunctionInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedFunctionInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_function_info_wrapper_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SharedFunctionInfoWrapperMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedFunctionInfoWrapperMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_seq_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SharedSeqOneByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedSeqOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_seq_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SharedSeqTwoByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedSeqTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsharedString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsharedString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_uncached_external_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SharedUncachedExternalOneByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedUncachedExternalOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn shared_uncached_external_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SharedUncachedExternalTwoByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SharedUncachedExternalTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn short_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KshortString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KshortString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sign_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsignDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsignDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sign_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsignString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsignString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn simple_name_dictionary_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SimpleNameDictionaryMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SimpleNameDictionaryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn simple_number_dictionary_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SimpleNumberDictionaryMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SimpleNumberDictionaryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn single_quote_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsingleQuoteString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsingleQuoteString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn six_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsixString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsixString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn size_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsizeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsizeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn slash_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KslashString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KslashString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sliced_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SlicedOneByteStringMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SlicedOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sliced_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SlicedTwoByteStringMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SlicedTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sloppy_arguments_elements_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SloppyArgumentsElementsMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SloppyArgumentsElementsMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn small_ordered_hash_map_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SmallOrderedHashMapMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SmallOrderedHashMapMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn small_ordered_hash_set_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SmallOrderedHashSetMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SmallOrderedHashSetMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn small_ordered_name_dictionary_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::SmallOrderedNameDictionaryMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SmallOrderedNameDictionaryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn smallest_unit_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsmallestUnitString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsmallestUnitString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn smi_max_value_plus_one(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(
-            Self::handle_at(this, RootIndex::SmiMaxValuePlusOne).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::SmiMaxValuePlusOne).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn smi_min_value(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(Self::handle_at(this, RootIndex::SmiMinValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SmiMinValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sort_state_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SortStateMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SortStateMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn source_text_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsourceTextString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsourceTextString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn source_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsourceString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsourceString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn source_text_module_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SourceTextModuleMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SourceTextModuleMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn space_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KspaceString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KspaceString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn species_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KspeciesSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KspeciesSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn split_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KsplitSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KsplitSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn stack_trace_limit_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstackTraceLimitString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstackTraceLimitString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn stack_frame_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::StackFrameInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::StackFrameInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn stack_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstackString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstackString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn stack_trace_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::StackTraceInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::StackTraceInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn stale_register(this: *mut Self) -> Handle<ReadOnly<StaleRegister>> {
-        Handle::<ReadOnly<StaleRegister>>::with_location(
-            Self::handle_at(this, RootIndex::StaleRegister).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::StaleRegister).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn standard_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstandardString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstandardString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn start_range_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstartRangeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstartRangeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn static_initializer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstaticInitializerString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstaticInitializerString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn sticky_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstickyString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstickyString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn store_handler0_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::StoreHandler0Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::StoreHandler0Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn store_handler1_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::StoreHandler1Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::StoreHandler1Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn store_handler2_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::StoreHandler2Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::StoreHandler2Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn store_handler3_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::StoreHandler3Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::StoreHandler3Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn strict_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstrictString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstrictString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn string_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstringString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstringString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn string_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstringToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstringToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn strip_if_integer_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstripIfIntegerString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstripIfIntegerString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn style_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KstyleString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KstyleString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn suppressed_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsuppressedString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsuppressedString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn swiss_name_dictionary_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SwissNameDictionaryMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SwissNameDictionaryMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SymbolMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SymbolMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_species_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsymbolSpeciesString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsymbolSpeciesString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn symbol_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KsymbolString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KsymbolString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn synthetic_module_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::SyntheticModuleMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::SyntheticModuleMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn t_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn target_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtargetString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtargetString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn tdz_hole_value(this: *mut Self) -> Handle<ReadOnly<TdzHole>> {
-        Handle::<ReadOnly<TdzHole>>::with_location(Self::handle_at(this, RootIndex::TdzHoleValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TdzHoleValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn template_literal_function_literal_id_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KtemplateLiteralFunctionLiteralIdSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtemplateLiteralFunctionLiteralIdSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn template_literal_slot_id_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KtemplateLiteralSlotIdSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtemplateLiteralSlotIdSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn template_object_description_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TemplateObjectDescriptionMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TemplateObjectDescriptionMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn term_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtermString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtermString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn termination_exception(this: *mut Self) -> Handle<ReadOnly<TerminationException>> {
-        Handle::<ReadOnly<TerminationException>>::with_location(
-            Self::handle_at(this, RootIndex::TerminationException).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TerminationException).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn text_info_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtextInfoString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtextInfoString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn the_hole_value(this: *mut Self) -> Handle<ReadOnly<TheHole>> {
-        Handle::<ReadOnly<TheHole>>::with_location(Self::handle_at(this, RootIndex::TheHoleValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TheHoleValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn then_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KthenString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KthenString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn thin_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ThinOneByteStringMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ThinOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn thin_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::ThinTwoByteStringMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::ThinTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn this_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KthisString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KthisString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn three_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KthreeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KthreeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn throw_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KthrowString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KthrowString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn tilde_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtildeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtildeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn time_style_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtimeStyleString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtimeStyleString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn time_zone_id_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtimeZoneIdString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtimeZoneIdString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn time_zone_name_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtimeZoneNameString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtimeZoneNameString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn time_zone_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtimeZoneString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtimeZoneString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn time_zones_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtimeZonesString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtimeZonesString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn timed_out_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtimedOutString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtimedOutString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn to_json_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtoJSONString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtoJSONString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn to_string_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtoStringString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtoStringString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn to_primitive_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KtoPrimitiveSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KtoPrimitiveSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn to_string_tag_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KtoStringTagSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KtoStringTagSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn total_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtotalString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtotalString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn trailing_zero_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtrailingZeroDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtrailingZeroDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn transition_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::TransitionArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TransitionArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn true_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtrueString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtrueString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn true_value(this: *mut Self) -> Handle<ReadOnly<True>> {
-        Handle::<ReadOnly<True>>::with_location(Self::handle_at(this, RootIndex::TrueValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TrueValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn trunc_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtruncString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtruncString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn trusted_byte_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::TrustedByteArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TrustedByteArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn trusted_fixed_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::TrustedFixedArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TrustedFixedArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn trusted_foreign_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::TrustedForeignMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TrustedForeignMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn trusted_weak_fixed_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TrustedWeakFixedArrayMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TrustedWeakFixedArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn tuple2_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::Tuple2Map).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::Tuple2Map).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turbofan_bitset_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::TurbofanBitsetTypeMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TurbofanBitsetTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turbofan_heap_constant_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TurbofanHeapConstantTypeMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TurbofanHeapConstantTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turbofan_other_number_constant_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TurbofanOtherNumberConstantTypeMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TurbofanOtherNumberConstantTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turbofan_range_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::TurbofanRangeTypeMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TurbofanRangeTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turbofan_union_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::TurbofanUnionTypeMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TurbofanUnionTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turboshaft_float64range_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TurboshaftFloat64RangeTypeMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TurboshaftFloat64RangeTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turboshaft_float64set_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TurboshaftFloat64SetTypeMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TurboshaftFloat64SetTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turboshaft_word32range_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TurboshaftWord32RangeTypeMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TurboshaftWord32RangeTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turboshaft_word32set_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TurboshaftWord32SetTypeMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TurboshaftWord32SetTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turboshaft_word64range_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TurboshaftWord64RangeTypeMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TurboshaftWord64RangeTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn turboshaft_word64set_type_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::TurboshaftWord64SetTypeMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::TurboshaftWord64SetTypeMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn two_digit_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtwoDigitString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtwoDigitString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn two_pointer_filler_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::TwoPointerFillerMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::TwoPointerFillerMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn two_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtwoString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtwoString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn type_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KtypeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KtypeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn u_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KuString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KuString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uncached_external_internalized_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
+        Handle::with_location(
             Self::handle_at(this, RootIndex::UncachedExternalInternalizedOneByteStringMap).base.location(),
         )
     }
 
     #[inline(always)]
     pub unsafe fn uncached_external_internalized_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
+        Handle::with_location(
             Self::handle_at(this, RootIndex::UncachedExternalInternalizedTwoByteStringMap).base.location(),
         )
     }
 
     #[inline(always)]
     pub unsafe fn uncached_external_one_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::UncachedExternalOneByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UncachedExternalOneByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uncached_external_two_byte_string_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::UncachedExternalTwoByteStringMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UncachedExternalTwoByteStringMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uncompiled_data_with_preparse_data_and_job_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::UncompiledDataWithPreparseDataAndJobMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UncompiledDataWithPreparseDataAndJobMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uncompiled_data_with_preparse_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::UncompiledDataWithPreparseDataMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UncompiledDataWithPreparseDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uncompiled_data_without_preparse_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::UncompiledDataWithoutPreparseDataMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UncompiledDataWithoutPreparseDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uncompiled_data_without_preparse_data_with_job_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
+        Handle::with_location(
             Self::handle_at(this, RootIndex::UncompiledDataWithoutPreparseDataWithJobMap).base.location(),
         )
     }
 
     #[inline(always)]
     pub unsafe fn undefined_context_cell(this: *mut Self) -> Handle<ReadOnly<ContextCell>> {
-        Handle::<ReadOnly<ContextCell>>::with_location(
-            Self::handle_at(this, RootIndex::UndefinedContextCell).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UndefinedContextCell).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn undefined_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::UndefinedMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::UndefinedMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn undefined_nan_value(this: *mut Self) -> Handle<ReadOnly<HeapNumber>> {
-        Handle::<ReadOnly<HeapNumber>>::with_location(
-            Self::handle_at(this, RootIndex::UndefinedNanValue).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UndefinedNanValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn undefined_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KundefinedString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KundefinedString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn undefined_to_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KundefinedToString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KundefinedToString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn undefined_value(this: *mut Self) -> Handle<ReadOnly<Undefined>> {
-        Handle::<ReadOnly<Undefined>>::with_location(Self::handle_at(this, RootIndex::UndefinedValue).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::UndefinedValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn underscore_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KunderscoreString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KunderscoreString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn unicode_sets_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KunicodeSetsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KunicodeSetsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn unicode_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KunicodeString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KunicodeString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uninitialized_heap_number_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::UninitializedHeapNumberMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UninitializedHeapNumberMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uninitialized_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KuninitializedSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KuninitializedSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn uninitialized_value(this: *mut Self) -> Handle<ReadOnly<UninitializedHole>> {
-        Handle::<ReadOnly<UninitializedHole>>::with_location(
-            Self::handle_at(this, RootIndex::UninitializedValue).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::UninitializedValue).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn unit_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KunitDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KunitDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn unit_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KunitString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KunitString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn unknown_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KunknownString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KunknownString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn unscopables_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(Self::handle_at(this, RootIndex::KunscopablesSymbol).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::KunscopablesSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn upper_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KupperString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KupperString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn usage_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KusageString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KusageString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn use_grouping_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KuseGroupingString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KuseGroupingString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn v_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KvString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KvString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn value_of_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KvalueOfString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KvalueOfString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn value_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KvalueString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KvalueString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn variants_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KvariantsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KvariantsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn w_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KwString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_capi_function_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::WasmCapiFunctionDataMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmCapiFunctionDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_continuation_object_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::WasmContinuationObjectMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmContinuationObjectMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_cross_instance_call_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KwasmCrossInstanceCallSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwasmCrossInstanceCallSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_debug_proxy_cache_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KwasmDebugProxyCacheSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwasmDebugProxyCacheSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_debug_proxy_names_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KwasmDebugProxyNamesSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwasmDebugProxyNamesSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_dispatch_table_for_imports_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::WasmDispatchTableForImportsMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmDispatchTableForImportsMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_dispatch_table_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmDispatchTableMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmDispatchTableMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_exception_tag_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmExceptionTagMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmExceptionTagMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_exception_tag_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KwasmExceptionTagSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwasmExceptionTagSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_exception_values_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KwasmExceptionValuesSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwasmExceptionValuesSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_exported_function_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::WasmExportedFunctionDataMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmExportedFunctionDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_fast_api_call_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmFastApiCallDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmFastApiCallDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_func_ref_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmFuncRefMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmFuncRefMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_import_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmImportDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmImportDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_internal_function_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::WasmInternalFunctionMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmInternalFunctionMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_null(this: *mut Self) -> Handle<ReadOnly<WasmNull>> {
-        Handle::<ReadOnly<WasmNull>>::with_location(Self::handle_at(this, RootIndex::WasmNull).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmNull).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_null_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmNullMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmNullMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_resume_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmResumeDataMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmResumeDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_stack_object_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmStackObjectMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmStackObjectMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_string_view_iter_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmStringViewIterMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmStringViewIterMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_suspender_object_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmSuspenderObjectMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmSuspenderObjectMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_trusted_instance_data_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::WasmTrustedInstanceDataMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmTrustedInstanceDataMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_type_info_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WasmTypeInfoMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WasmTypeInfoMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn wasm_uncatchable_symbol(this: *mut Self) -> Handle<ReadOnly<Symbol>> {
-        Handle::<ReadOnly<Symbol>>::with_location(
-            Self::handle_at(this, RootIndex::KwasmUncatchableSymbol).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwasmUncatchableSymbol).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weak_array_list_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WeakArrayListMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WeakArrayListMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weak_cell_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WeakCellMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WeakCellMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weak_fixed_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(Self::handle_at(this, RootIndex::WeakFixedArrayMap).base.location())
+        Handle::with_location(Self::handle_at(this, RootIndex::WeakFixedArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weak_homomorphic_fixed_array_map(this: *mut Self) -> Handle<ReadOnly<Map>> {
-        Handle::<ReadOnly<Map>>::with_location(
-            Self::handle_at(this, RootIndex::WeakHomomorphicFixedArrayMap).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::WeakHomomorphicFixedArrayMap).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn week_info_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KweekInfoString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KweekInfoString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn week_of_year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KweekOfYearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KweekOfYearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn week_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KweekString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KweekString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weekday_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KweekdayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KweekdayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weekend_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KweekendString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KweekendString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weeks_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KweeksDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KweeksDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn weeks_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KweeksString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KweeksString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn with_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KwithString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwithString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn word_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KwordString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwordString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn writable_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KwritableString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwritableString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn written_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KwrittenString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KwrittenString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn x_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KxString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KxString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn y_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KyString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KyString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn year_month_from_fields_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KyearMonthFromFieldsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KyearMonthFromFieldsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn year_name_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KyearNameString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KyearNameString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn year_of_week_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KyearOfWeekString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KyearOfWeekString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn year_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KyearString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KyearString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn years_display_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KyearsDisplayString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KyearsDisplayString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn years_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KyearsString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KyearsString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn z_string_2(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KzString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KzString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn zero_string(this: *mut Self) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::with_location(
-            Self::handle_at(this, RootIndex::KzeroString).base.location(),
-        )
+        Handle::with_location(Self::handle_at(this, RootIndex::KzeroString).base.location())
     }
 
     #[inline(always)]
     pub unsafe fn handle_at(this: *mut Self, index: RootIndex) -> Handle<Object> {
-        Handle::<Object>::with_location(Self::index_mut(this, index))
+        Handle::with_location(Self::index_mut(this, index))
     }
 }
 
@@ -8575,6 +6884,7 @@ pub unsafe fn get_read_only_roots() -> ReadOnlyRoots {
     let shared_ro_heap = IsolateGroup::shared_read_only_heap(IsolateGroup::current());
     // If this check fails in code that runs during initialization use
     // early_get_read_only_roots instead.
+    rt::dcheck!(!shared_ro_heap.is_null() && ReadOnlyHeap::roots_init_complete(shared_ro_heap));
     ReadOnlyRoots::new(&raw mut (*shared_ro_heap).read_only_roots as *mut usize)
 }
 
@@ -13661,2522 +11971,1984 @@ impl ReadOnlyRoots {
 
     #[inline(always)]
     pub unsafe fn unchecked_a_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::A_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::A_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_aggregate_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::AggregateError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::AggregateError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_arguments_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Arguments_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Arguments_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_array_buffer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::ArrayBuffer_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::ArrayBuffer_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_array_iterator_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::ArrayIterator_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::ArrayIterator_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_b_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::B_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::B_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_bigint64_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::BigInt64Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::BigInt64Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_bigint_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::BigInt_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::BigInt_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_big_uint64_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::BigUint64Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::BigUint64Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_boolean_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Boolean_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Boolean_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_c_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::C_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::C_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_compile_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::CompileError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::CompileError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_d_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::D_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::D_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_date_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Date_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Date_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_deferred_module_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Deferred_Module_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Deferred_Module_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_e_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::E_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::E_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Error_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Error_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_eval_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::EvalError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::EvalError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_f_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::F_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::F_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_finalization_registry_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::FinalizationRegistry_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::FinalizationRegistry_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_float16_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Float16Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Float16Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_float32_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Float32Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Float32Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_float64_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Float64Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Float64Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_function_prototype_apply_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Function_prototype_apply_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Function_prototype_apply_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_function_prototype_call_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Function_prototype_call_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Function_prototype_call_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_function_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Function_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Function_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_g_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::G_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::G_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_generator_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Generator_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Generator_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_h_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::H_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::H_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_i_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::I_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::I_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_infinity_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Infinity_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Infinity_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_int16_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Int16Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Int16Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_int32_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Int32Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Int32Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_int8_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Int8Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Int8Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_invalid_date_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Invalid_Date_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Invalid_Date_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iterator_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Iterator_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Iterator_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_j_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::J_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::J_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_k_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::K_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::K_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_l_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::L_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::L_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_link_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::LinkError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::LinkError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_m_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::M_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::M_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_map_iterator_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::MapIterator_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::MapIterator_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_map_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Map_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Map_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_module_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Module_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Module_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nfc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::NFC_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::NFC_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nfd_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::NFD_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::NFD_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nfkc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::NFKC_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::NFKC_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nfkd_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::NFKD_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::NFKD_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_n_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::N_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::N_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nan_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::NaN_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::NaN_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_number_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Number_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Number_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_o_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::O_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::O_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_object_prototype_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Object_prototype_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Object_prototype_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_object_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Object_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Object_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_p_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::P_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::P_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Promise_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Promise_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_proxy_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Proxy_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Proxy_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_q_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Q_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Q_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_r_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::R_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::R_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_range_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::RangeError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::RangeError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_reference_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::ReferenceError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::ReferenceError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_reflect_get_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::ReflectGet_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::ReflectGet_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_reflect_has_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::ReflectHas_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::ReflectHas_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_regexp_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::RegExp_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::RegExp_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_resizable_array_buffer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::ResizableArrayBuffer_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::ResizableArrayBuffer_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_runtime_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::RuntimeError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::RuntimeError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_s_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::S_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::S_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_script_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Script_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Script_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_segment_iterator_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::SegmentIterator_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::SegmentIterator_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_segments_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Segments_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Segments_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_set_iterator_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::SetIterator_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::SetIterator_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_set_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Set_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Set_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shadow_realm_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::ShadowRealm_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::ShadowRealm_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_array_buffer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::SharedArrayBuffer_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::SharedArrayBuffer_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_string_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::String_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::String_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_suppressed_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::SuppressedError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::SuppressedError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_suspend_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::SuspendError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::SuspendError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_iterator_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Symbol_iterator_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Symbol_iterator_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_match_all_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Symbol_match_all_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Symbol_match_all_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_replace_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Symbol_replace_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Symbol_replace_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_species_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Symbol_species_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Symbol_species_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_split_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Symbol_split_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Symbol_split_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Symbol_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Symbol_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_syntax_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::SyntaxError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::SyntaxError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_t_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::T_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::T_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_type_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::TypeError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::TypeError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_typed_array_length_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::TypedArrayLength_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::TypedArrayLength_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uri_error_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::URIError_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::URIError_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_utc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::UTC_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::UTC_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_u_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::U_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::U_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uint16_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Uint16Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Uint16Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uint32_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Uint32Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Uint32Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uint8_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Uint8Array_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Uint8Array_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uint8_clamped_array_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Uint8ClampedArray_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Uint8ClampedArray_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_v_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::V_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::V_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_w_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::W_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::W_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weak_map_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::WeakMap_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::WeakMap_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weak_ref_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::WeakRef_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::WeakRef_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weak_set_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::WeakSet_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::WeakSet_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_web_assembly_exception_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::WebAssemblyException_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::WebAssemblyException_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_web_assembly_module_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::WebAssemblyModule_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::WebAssemblyModule_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_x_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::X_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::X_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_y_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Y_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Y_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_z_string(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Z_string),
-        )
+        unchecked_cast(self.object_at(RootIndex::Z_string))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_a_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_access_check_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::AccessCheckInfoMap))
+        unchecked_cast(self.object_at(RootIndex::AccessCheckInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_accessor_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::AccessorInfoMap))
+        unchecked_cast(self.object_at(RootIndex::AccessorInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_accessor_pair_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::AccessorPairMap))
+        unchecked_cast(self.object_at(RootIndex::AccessorPairMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_accounting_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KaccountingString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KaccountingString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_add_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KaddString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KaddString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_adopt_text_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KadoptTextString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KadoptTextString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_aliased_arguments_entry_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::AliasedArgumentsEntryMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::AliasedArgumentsEntryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_allocation_site_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::AllocationSiteMap))
+        unchecked_cast(self.object_at(RootIndex::AllocationSiteMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_alphabet_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KalphabetString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KalphabetString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_always_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KalwaysString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KalwaysString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ampersand_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KampersandString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KampersandString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_anonymous_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KanonymousString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KanonymousString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_apply_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KapplyString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KapplyString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_approximately_sign_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KapproximatelySignString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KapproximatelySignString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_arguments_marker(
         self,
     ) -> TaggedReadOnly<ReadOnly<ArgumentsMarker>, Tagged<ArgumentsMarker>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ArgumentsMarker>, Tagged<ArgumentsMarker>>>(
-            self.object_at(RootIndex::ArgumentsMarker),
-        )
+        unchecked_cast(self.object_at(RootIndex::ArgumentsMarker))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_arguments_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KargumentsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KargumentsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_arguments_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KargumentsToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KargumentsToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_array_boilerplate_description_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ArrayBoilerplateDescriptionMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ArrayBoilerplateDescriptionMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_array_buffer_wasm_memory_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KarrayBufferWasmMemorySymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KarrayBufferWasmMemorySymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_array_list_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ArrayListMap))
+        unchecked_cast(self.object_at(RootIndex::ArrayListMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_array_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KarrayToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KarrayToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_as_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_ack_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiAckString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiAckString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_bel_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiBelString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiBelString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_bs_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiBsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiBsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_can_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiCanString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiCanString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_cr_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiCrString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiCrString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_dc1_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiDc1String),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiDc1String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_dc2_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiDc2String),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiDc2String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_dc3_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiDc3String),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiDc3String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_dc4_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiDc4String),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiDc4String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_del_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiDelString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiDelString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_dle_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiDleString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiDleString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_em_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiEmString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiEmString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_enq_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiEnqString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiEnqString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_eot_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiEotString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiEotString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_esc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiEscString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiEscString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_etb_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiEtbString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiEtbString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_etx_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiEtxString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiEtxString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_ff_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiFfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiFfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_fs_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiFsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiFsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_gs_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiGsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiGsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_ht_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiHtString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiHtString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_lf_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiLfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiLfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_nak_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiNakString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiNakString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_nul_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiNulString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiNulString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_rs_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiRsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiRsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_si_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiSiString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiSiString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_so_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiSoString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiSoString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_soh_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiSohString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiSohString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_stx_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiStxString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiStxString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_sub_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiSubString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiSubString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_syn_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiSynString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiSynString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_us_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiUsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiUsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ascii_vt_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasciiVtString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasciiVtString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_assert_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KassertString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KassertString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_asterisk_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasteriskString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasteriskString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_async_dispose_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KasyncDisposeSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasyncDisposeSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_async_generator_request_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::AsyncGeneratorRequestMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::AsyncGeneratorRequestMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_async_iterator_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KasyncIteratorSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasyncIteratorSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_async_resume_task_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::AsyncResumeTaskMap))
+        unchecked_cast(self.object_at(RootIndex::AsyncResumeTaskMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_async_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KasyncString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KasyncString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_at_sign_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KatSignString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KatSignString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_atom_regexp_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::AtomRegExpDataMap))
+        unchecked_cast(self.object_at(RootIndex::AtomRegExpDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_auto_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KautoString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KautoString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_b_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_backslash_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbackslashString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbackslashString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_backtick_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbacktickString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbacktickString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_base_name_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbaseNameString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbaseNameString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_basic_block_counters_marker(
         self,
     ) -> TaggedReadOnly<ReadOnly<BasicBlockCountersMarker>, Tagged<BasicBlockCountersMarker>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<BasicBlockCountersMarker>, Tagged<BasicBlockCountersMarker>>>(
-            self.object_at(RootIndex::BasicBlockCountersMarker),
-        )
+        unchecked_cast(self.object_at(RootIndex::BasicBlockCountersMarker))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_bigint_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::BigIntMap))
+        unchecked_cast(self.object_at(RootIndex::BigIntMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_bigint_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbigintString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbigintString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_bind_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbindString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbindString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_blank_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KblankString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KblankString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_boolean_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::BooleanMap))
+        unchecked_cast(self.object_at(RootIndex::BooleanMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_boolean_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbooleanString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbooleanString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_boolean_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbooleanToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbooleanToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_bound__string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KboundString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KboundString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_break_type_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbreakTypeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbreakTypeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_break_point_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::BreakPointInfoMap))
+        unchecked_cast(self.object_at(RootIndex::BreakPointInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_break_point_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::BreakPointMap))
+        unchecked_cast(self.object_at(RootIndex::BreakPointMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_buffer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbufferString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbufferString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_byte_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ByteArrayMap))
+        unchecked_cast(self.object_at(RootIndex::ByteArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_byte_length_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbyteLengthString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbyteLengthString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_byte_offset_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KbyteOffsetString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KbyteOffsetString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_bytecode_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::BytecodeArrayMap))
+        unchecked_cast(self.object_at(RootIndex::BytecodeArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_bytecode_wrapper_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::BytecodeWrapperMap))
+        unchecked_cast(self.object_at(RootIndex::BytecodeWrapperMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_c_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_calendar_id_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcalendarIdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcalendarIdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_calendar_name_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcalendarNameString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcalendarNameString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_calendar_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcalendarString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcalendarString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_calendars_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcalendarsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcalendarsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_call_site_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CallSiteInfoMap))
+        unchecked_cast(self.object_at(RootIndex::CallSiteInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_call_site_info_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KcallSiteInfoSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcallSiteInfoSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_callable_task_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CallableTaskMap))
+        unchecked_cast(self.object_at(RootIndex::CallableTaskMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_callback_task_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CallbackTaskMap))
+        unchecked_cast(self.object_at(RootIndex::CallbackTaskMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_callee_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcalleeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcalleeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_caller_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcallerString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcallerString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_cardinal_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcardinalString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcardinalString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_caret_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcaretString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcaretString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_case_first_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcaseFirstString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcaseFirstString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_cause_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcauseString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcauseString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ceil_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KceilString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KceilString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_cell_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CellMap))
+        unchecked_cast(self.object_at(RootIndex::CellMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_character_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcharacterString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcharacterString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_class_boilerplate_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ClassBoilerplateMap))
+        unchecked_cast(self.object_at(RootIndex::ClassBoilerplateMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_class_fields_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KclassFieldsSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KclassFieldsSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_class_positions_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ClassPositionsMap))
+        unchecked_cast(self.object_at(RootIndex::ClassPositionsMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_class_positions_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KclassPositionsSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KclassPositionsSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_close_brace_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcloseBraceString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcloseBraceString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_close_bracket_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcloseBracketString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcloseBracketString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_close_parenthesis_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcloseParenthesisString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcloseParenthesisString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_closure_feedback_cell_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ClosureFeedbackCellArrayMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ClosureFeedbackCellArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_code_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CodeMap))
+        unchecked_cast(self.object_at(RootIndex::CodeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_code_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcodeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcodeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_code_wrapper_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CodeWrapperMap))
+        unchecked_cast(self.object_at(RootIndex::CodeWrapperMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_collation_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcollationString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcollationString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_collations_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcollationsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcollationsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_colon_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcolonString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcolonString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_column_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcolumnString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcolumnString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_comma_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcommaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcommaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_compact_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcompactDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcompactDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_compact_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcompactString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcompactString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_compare_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcompareString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcompareString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_computed_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcomputedString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcomputedString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_configurable_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KconfigurableString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KconfigurableString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_conjunction_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KconjunctionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KconjunctionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_cons_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ConsOneByteStringMap))
+        unchecked_cast(self.object_at(RootIndex::ConsOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_cons_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ConsTwoByteStringMap))
+        unchecked_cast(self.object_at(RootIndex::ConsTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_console_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KconsoleString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KconsoleString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_constrain_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KconstrainString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KconstrainString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_construct_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KconstructString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KconstructString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_constructor_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KconstructorString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KconstructorString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_context_cell_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ContextCellMap))
+        unchecked_cast(self.object_at(RootIndex::ContextCellMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_coverage_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CoverageInfoMap))
+        unchecked_cast(self.object_at(RootIndex::CoverageInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_cpp_gc_managed_base_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CppGCManagedBaseMap))
+        unchecked_cast(self.object_at(RootIndex::CppGCManagedBaseMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_cpp_heap_external_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::CppHeapExternalMap))
+        unchecked_cast(self.object_at(RootIndex::CppHeapExternalMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_currency_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcurrencyDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcurrencyDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_currency_sign_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcurrencySignString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcurrencySignString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_currency_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcurrencyString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcurrencyString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_current_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KcurrentString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KcurrentString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_d_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_date_add_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdateAddString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdateAddString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_date_from_fields_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdateFromFieldsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdateFromFieldsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_date_style_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdateStyleString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdateStyleString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_date_time_field_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdateTimeFieldString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdateTimeFieldString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_date_until_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdateUntilString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdateUntilString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_date_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdateToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdateToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_day_of_week_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdayOfWeekString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdayOfWeekString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_day_of_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdayOfYearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdayOfYearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_day_period_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdayPeriodString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdayPeriodString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_day_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_days_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdaysDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdaysDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_days_in_month_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdaysInMonthString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdaysInMonthString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_days_in_week_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdaysInWeekString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdaysInWeekString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_days_in_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdaysInYearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdaysInYearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_days_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdaysString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdaysString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_debug_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::DebugInfoMap))
+        unchecked_cast(self.object_at(RootIndex::DebugInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_debug_script_scope_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::DebugScriptScopeInfoMap))
+        unchecked_cast(self.object_at(RootIndex::DebugScriptScopeInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_decimal_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdecimalString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdecimalString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_default_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdefaultString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdefaultString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_defer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdeferString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdeferString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_define_property_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdefinePropertyString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdefinePropertyString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_delete_property_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdeletePropertyString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdeletePropertyString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_descriptor_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::DescriptorArrayMap))
+        unchecked_cast(self.object_at(RootIndex::DescriptorArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_detached_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdetachedString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdetachedString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_detached_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KdetachedSymbol))
+        unchecked_cast(self.object_at(RootIndex::KdetachedSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dialect_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdialectString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdialectString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dictionary_template_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::DictionaryTemplateInfoMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::DictionaryTemplateInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_digital_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdigitalString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdigitalString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_direction_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdirectionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdirectionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_disambiguation_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdisambiguationString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdisambiguationString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_disjunction_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdisjunctionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdisjunctionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dispose_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KdisposeSymbol))
+        unchecked_cast(self.object_at(RootIndex::KdisposeSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_disposed_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdisposedString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdisposedString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dollar_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdollarString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdollarString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_done_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdoneString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdoneString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_all_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotAllString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotAllString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_brand_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotBrandString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotBrandString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_catch_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotCatchString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotCatchString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_default_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotDefaultString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotDefaultString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_for_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotForString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotForString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_generator_object_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotGeneratorObjectString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotGeneratorObjectString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_home_object_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotHomeObjectString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotHomeObjectString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_new_target_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotNewTargetString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotNewTargetString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_repl_result_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotReplResultString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotReplResultString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_result_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotResultString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotResultString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_static_home_object_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotStaticHomeObjectString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotStaticHomeObjectString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_switch_tag_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotSwitchTagString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotSwitchTagString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_dot_this_function_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdotThisFunctionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdotThisFunctionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_double_quotes_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KdoubleQuotesString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KdoubleQuotesString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_double_string_cache_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::DoubleStringCacheMap))
+        unchecked_cast(self.object_at(RootIndex::DoubleStringCacheMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_e_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_eight_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KeightString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KeightString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_element_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KelementString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KelementString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_elements_transition_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KelementsTransitionSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KelementsTransitionSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_embedder_data_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::EmbedderDataArrayMap))
+        unchecked_cast(self.object_at(RootIndex::EmbedderDataArrayMap))
     }
 
     #[cfg(feature = "testing")]
@@ -16184,23 +13956,17 @@ impl ReadOnlyRoots {
     pub unsafe fn unchecked_empty_array_boilerplate_description(
         self,
     ) -> TaggedReadOnly<ReadOnly<ArrayBoilerplateDescription>, Tagged<ArrayBoilerplateDescription>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ArrayBoilerplateDescription>, Tagged<ArrayBoilerplateDescription>>>(
-            self.object_at(RootIndex::EmptyArrayBoilerplateDescription),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyArrayBoilerplateDescription))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_array_list(self) -> TaggedReadOnly<ReadOnly<ArrayList>, Tagged<ArrayList>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ArrayList>, Tagged<ArrayList>>>(
-            self.object_at(RootIndex::EmptyArrayList),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyArrayList))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_byte_array(self) -> TaggedReadOnly<ReadOnly<ByteArray>, Tagged<ByteArray>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ByteArray>, Tagged<ByteArray>>>(
-            self.object_at(RootIndex::EmptyByteArray),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyByteArray))
     }
 
     #[cfg(feature = "testing")]
@@ -16208,25 +13974,19 @@ impl ReadOnlyRoots {
     pub unsafe fn unchecked_empty_closure_feedback_cell_array(
         self,
     ) -> TaggedReadOnly<ReadOnly<ClosureFeedbackCellArray>, Tagged<ClosureFeedbackCellArray>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ClosureFeedbackCellArray>, Tagged<ClosureFeedbackCellArray>>>(
-            self.object_at(RootIndex::EmptyClosureFeedbackCellArray),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyClosureFeedbackCellArray))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_descriptor_array(
         self,
     ) -> TaggedReadOnly<ReadOnly<DescriptorArray>, Tagged<DescriptorArray>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<DescriptorArray>, Tagged<DescriptorArray>>>(
-            self.object_at(RootIndex::EmptyDescriptorArray),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyDescriptorArray))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_enum_cache(self) -> TaggedReadOnly<ReadOnly<EnumCache>, Tagged<EnumCache>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<EnumCache>, Tagged<EnumCache>>>(
-            self.object_at(RootIndex::EmptyEnumCache),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyEnumCache))
     }
 
     #[cfg(feature = "testing")]
@@ -16234,23 +13994,17 @@ impl ReadOnlyRoots {
     pub unsafe fn unchecked_empty_feedback_metadata(
         self,
     ) -> TaggedReadOnly<ReadOnly<FeedbackMetadata>, Tagged<FeedbackMetadata>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<FeedbackMetadata>, Tagged<FeedbackMetadata>>>(
-            self.object_at(RootIndex::EmptyFeedbackMetadata),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyFeedbackMetadata))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_fixed_array(self) -> TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>>(
-            self.object_at(RootIndex::EmptyFixedArray),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyFixedArray))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_function_scope_info(self) -> TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>>>(
-            self.object_at(RootIndex::EmptyFunctionScopeInfo),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyFunctionScopeInfo))
     }
 
     #[cfg(feature = "testing")]
@@ -16258,27 +14012,21 @@ impl ReadOnlyRoots {
     pub unsafe fn unchecked_empty_object_boilerplate_description(
         self,
     ) -> TaggedReadOnly<ReadOnly<ObjectBoilerplateDescription>, Tagged<ObjectBoilerplateDescription>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ObjectBoilerplateDescription>, Tagged<ObjectBoilerplateDescription>>>(
-            self.object_at(RootIndex::EmptyObjectBoilerplateDescription),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyObjectBoilerplateDescription))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_ordered_hash_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<OrderedHashMap>, Tagged<OrderedHashMap>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<OrderedHashMap>, Tagged<OrderedHashMap>>>(
-            self.object_at(RootIndex::EmptyOrderedHashMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyOrderedHashMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_ordered_hash_set(
         self,
     ) -> TaggedReadOnly<ReadOnly<OrderedHashSet>, Tagged<OrderedHashSet>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<OrderedHashSet>, Tagged<OrderedHashSet>>>(
-            self.object_at(RootIndex::EmptyOrderedHashSet),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyOrderedHashSet))
     }
 
     #[cfg(feature = "testing")]
@@ -16286,3830 +14034,3024 @@ impl ReadOnlyRoots {
     pub unsafe fn unchecked_empty_ordered_property_dictionary(
         self,
     ) -> TaggedReadOnly<ReadOnly<OrderedNameDictionary>, Tagged<OrderedNameDictionary>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<OrderedNameDictionary>, Tagged<OrderedNameDictionary>>>(
-            self.object_at(RootIndex::EmptyOrderedPropertyDictionary),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyOrderedPropertyDictionary))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_property_array(
         self,
     ) -> TaggedReadOnly<ReadOnly<PropertyArray>, Tagged<PropertyArray>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<PropertyArray>, Tagged<PropertyArray>>>(
-            self.object_at(RootIndex::EmptyPropertyArray),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyPropertyArray))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_property_dictionary(
         self,
     ) -> TaggedReadOnly<ReadOnly<NameDictionary>, Tagged<NameDictionary>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<NameDictionary>, Tagged<NameDictionary>>>(
-            self.object_at(RootIndex::EmptyPropertyDictionary),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyPropertyDictionary))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_scope_info(self) -> TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>>>(
-            self.object_at(RootIndex::EmptyScopeInfo),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyScopeInfo))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_slow_element_dictionary(
         self,
     ) -> TaggedReadOnly<ReadOnly<NumberDictionary>, Tagged<NumberDictionary>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<NumberDictionary>, Tagged<NumberDictionary>>>(
-            self.object_at(RootIndex::EmptySlowElementDictionary),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptySlowElementDictionary))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KemptyString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KemptyString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_swiss_property_dictionary(
         self,
     ) -> TaggedReadOnly<ReadOnly<SwissNameDictionary>, Tagged<SwissNameDictionary>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<SwissNameDictionary>, Tagged<SwissNameDictionary>>>(
-            self.object_at(RootIndex::EmptySwissPropertyDictionary),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptySwissPropertyDictionary))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_symbol_table(
         self,
     ) -> TaggedReadOnly<ReadOnly<RegisteredSymbolTable>, Tagged<RegisteredSymbolTable>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<RegisteredSymbolTable>, Tagged<RegisteredSymbolTable>>>(
-            self.object_at(RootIndex::EmptySymbolTable),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptySymbolTable))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_weak_array_list(
         self,
     ) -> TaggedReadOnly<ReadOnly<WeakArrayList>, Tagged<WeakArrayList>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<WeakArrayList>, Tagged<WeakArrayList>>>(
-            self.object_at(RootIndex::EmptyWeakArrayList),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyWeakArrayList))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_empty_weak_fixed_array(
         self,
     ) -> TaggedReadOnly<ReadOnly<WeakFixedArray>, Tagged<WeakFixedArray>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<WeakFixedArray>, Tagged<WeakFixedArray>>>(
-            self.object_at(RootIndex::EmptyWeakFixedArray),
-        )
+        unchecked_cast(self.object_at(RootIndex::EmptyWeakFixedArray))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_end_range_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KendRangeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KendRangeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_engineering_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KengineeringString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KengineeringString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_enum_cache_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::EnumCacheMap))
+        unchecked_cast(self.object_at(RootIndex::EnumCacheMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_enumerable_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KenumerableString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KenumerableString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ephemeron_hash_table_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::EphemeronHashTableMap))
+        unchecked_cast(self.object_at(RootIndex::EphemeronHashTableMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_epoch_milliseconds_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KepochMillisecondsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KepochMillisecondsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_epoch_nanoseconds_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KepochNanosecondsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KepochNanosecondsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_equals_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KequalsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KequalsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_era_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KeraYearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KeraYearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_era_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KeraString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KeraString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_end_pos_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KerrorEndPosSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KerrorEndPosSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_message_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KerrorMessageSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KerrorMessageSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_script_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KerrorScriptSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KerrorScriptSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_stack_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ErrorStackDataMap))
+        unchecked_cast(self.object_at(RootIndex::ErrorStackDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_stack_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KerrorStackSymbol))
+        unchecked_cast(self.object_at(RootIndex::KerrorStackSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_start_pos_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KerrorStartPosSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KerrorStartPosSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KerrorString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KerrorString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_error_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KerrorToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KerrorToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_errors_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KerrorsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KerrorsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_eval_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KevalString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KevalString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_except_zero_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KexceptZeroString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KexceptZeroString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_exception(self) -> TaggedReadOnly<ReadOnly<ExceptionHole>, Tagged<ExceptionHole>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ExceptionHole>, Tagged<ExceptionHole>>>(
-            self.object_at(RootIndex::Exception),
-        )
+        unchecked_cast(self.object_at(RootIndex::Exception))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_exception_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KexceptionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KexceptionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_exclamation_mark_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KexclamationMarkString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KexclamationMarkString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_exec_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KexecString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KexecString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_expand_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KexpandString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KexpandString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_exponent_integer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KexponentIntegerString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KexponentIntegerString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_exponent_minus_sign_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KexponentMinusSignString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KexponentMinusSignString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_exponent_separator_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KexponentSeparatorString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KexponentSeparatorString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_external_internalized_one_byte_string_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ExternalInternalizedOneByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ExternalInternalizedOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_external_internalized_two_byte_string_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ExternalInternalizedTwoByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ExternalInternalizedTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_external_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ExternalMap))
+        unchecked_cast(self.object_at(RootIndex::ExternalMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_external_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ExternalOneByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ExternalOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_external_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ExternalTwoByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ExternalTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_f_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fallback_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfallbackString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfallbackString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_false_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfalseString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfalseString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_false_value(self) -> TaggedReadOnly<ReadOnly<False>, Tagged<False>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<False>, Tagged<False>>>(self.object_at(RootIndex::FalseValue))
+        unchecked_cast(self.object_at(RootIndex::FalseValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_feedback_metadata_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::FeedbackMetadataArrayMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::FeedbackMetadataArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_feedback_vector_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::FeedbackVectorMap))
+        unchecked_cast(self.object_at(RootIndex::FeedbackVectorMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fields_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfieldsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfieldsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_first_day_of_week_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfirstDayOfWeekString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfirstDayOfWeekString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_first_day_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfirstDayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfirstDayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_first_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfirstString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfirstString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_five_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfiveString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfiveString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fixed_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::FixedArrayMap))
+        unchecked_cast(self.object_at(RootIndex::FixedArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fixed_cow_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::FixedCOWArrayMap))
+        unchecked_cast(self.object_at(RootIndex::FixedCOWArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fixed_double_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::FixedDoubleArrayMap))
+        unchecked_cast(self.object_at(RootIndex::FixedDoubleArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_flags_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KflagsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KflagsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_floor_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfloorString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfloorString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_for_in_enumerator_holder_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ForInEnumeratorHolderMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ForInEnumeratorHolderMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_foreign_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ForeignMap))
+        unchecked_cast(self.object_at(RootIndex::ForeignMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_format_matcher_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KformatMatcherString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KformatMatcherString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_format_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KformatString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KformatString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_four_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfourString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfourString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fraction_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfractionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfractionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fractional_digits_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfractionalDigitsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfractionalDigitsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fractional_second_digits_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfractionalSecondDigitsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfractionalSecondDigitsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_fractional_second_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfractionalSecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfractionalSecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_free_space_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::FreeSpaceMap))
+        unchecked_cast(self.object_at(RootIndex::FreeSpaceMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_from_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfromString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfromString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_frozen_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KfrozenSymbol))
+        unchecked_cast(self.object_at(RootIndex::KfrozenSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_full_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfullString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfullString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_function_native_code_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfunctionNativeCodeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfunctionNativeCodeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_function_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfunctionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfunctionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_function_template_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::FunctionTemplateInfoMap))
+        unchecked_cast(self.object_at(RootIndex::FunctionTemplateInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_function_template_rare_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::FunctionTemplateRareDataMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::FunctionTemplateRareDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_function_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KfunctionToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KfunctionToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_g_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_get_offset_nanoseconds_for_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgetOffsetNanosecondsForString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgetOffsetNanosecondsForString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_get_own_property_descriptor_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgetOwnPropertyDescriptorString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgetOwnPropertyDescriptorString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_get_possible_instants_for_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgetPossibleInstantsForString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgetPossibleInstantsForString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_get_prototype_of_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgetPrototypeOfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgetPrototypeOfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_get_time_zone_transition_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgetTimeZoneTransitionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgetTimeZoneTransitionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_get_space_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgetSpaceString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgetSpaceString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_get_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgetString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgetString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_global_this_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KglobalThisString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KglobalThisString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_global_dictionary_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::GlobalDictionaryMap))
+        unchecked_cast(self.object_at(RootIndex::GlobalDictionaryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_global_property_cell_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::GlobalPropertyCellMap))
+        unchecked_cast(self.object_at(RootIndex::GlobalPropertyCellMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_global_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KglobalString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KglobalString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_global_this_binding_scope_info(
         self,
     ) -> TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>>>(
-            self.object_at(RootIndex::GlobalThisBindingScopeInfo),
-        )
+        unchecked_cast(self.object_at(RootIndex::GlobalThisBindingScopeInfo))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_granularity_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgranularityString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgranularityString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_grapheme_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgraphemeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgraphemeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_greater_than_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgreaterThanString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgreaterThanString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_group_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgroupString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgroupString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_groups_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgroupsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgroupsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_growable_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KgrowableString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KgrowableString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_h11_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Kh11String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Kh11String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_h12_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Kh12String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Kh12String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_h23_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Kh23String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Kh23String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_h24_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Kh24String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Kh24String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_h_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_half_ceil_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhalfCeilString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhalfCeilString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_half_even_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhalfEvenString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhalfEvenString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_half_expand_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhalfExpandString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhalfExpandString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_half_floor_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhalfFloorString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhalfFloorString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_half_trunc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhalfTruncString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhalfTruncString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_has_indices_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhasIndicesString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhasIndicesString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_has_instance_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KhasInstanceSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhasInstanceSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_has_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhasString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhasString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hash_seed(self) -> TaggedReadOnly<ReadOnly<HashSeedWrapper>, Tagged<HashSeedWrapper>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HashSeedWrapper>, Tagged<HashSeedWrapper>>>(
-            self.object_at(RootIndex::HashSeed),
-        )
+        unchecked_cast(self.object_at(RootIndex::HashSeed))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hash_seed_wrapper_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::HashSeedWrapperMap))
+        unchecked_cast(self.object_at(RootIndex::HashSeedWrapperMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hash_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhashString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhashString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hash_table_hole_value(
         self,
     ) -> TaggedReadOnly<ReadOnly<HashTableHole>, Tagged<HashTableHole>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HashTableHole>, Tagged<HashTableHole>>>(
-            self.object_at(RootIndex::HashTableHoleValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::HashTableHoleValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hash_table_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::HashTableMap))
+        unchecked_cast(self.object_at(RootIndex::HashTableMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_heap_number_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::HeapNumberMap))
+        unchecked_cast(self.object_at(RootIndex::HeapNumberMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hole_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::HoleMap))
+        unchecked_cast(self.object_at(RootIndex::HoleMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hole_nan_value(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(
-            self.object_at(RootIndex::HoleNanValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::HoleNanValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hour12_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Khour12String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Khour12String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hour_cycle_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhourCycleString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhourCycleString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hour_cycles_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhourCyclesString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhourCyclesString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hour_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhourString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhourString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hours_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhoursDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhoursDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hours_in_day_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhoursInDayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhoursInDayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_hours_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KhoursString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KhoursString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_i_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KiString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KiString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_id_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KidString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KidString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ideo_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KideoString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KideoString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ignore_case_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KignoreCaseString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KignoreCaseString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ignore_punctuation_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KignorePunctuationString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KignorePunctuationString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_illegal_access_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KillegalAccessString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KillegalAccessString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_illegal_argument_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KillegalArgumentString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KillegalArgumentString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_immutable_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KimmutableString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KimmutableString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_in_leap_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KinLeapYearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KinLeapYearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_index_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KindexString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KindexString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_indices_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KindicesString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KindicesString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_infinity_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KinfinityString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KinfinityString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_infinity_value(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(
-            self.object_at(RootIndex::InfinityValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::InfinityValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_input_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KinputString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KinputString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_instance_members_initializer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KinstanceMembersInitializerString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KinstanceMembersInitializerString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_instruction_stream_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::InstructionStreamMap))
+        unchecked_cast(self.object_at(RootIndex::InstructionStreamMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_integer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KintegerString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KintegerString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_interceptor_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::InterceptorInfoMap))
+        unchecked_cast(self.object_at(RootIndex::InterceptorInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_internalized_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::InternalizedOneByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::InternalizedOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_internalized_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::InternalizedTwoByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::InternalizedTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_interpreter_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::InterpreterDataMap))
+        unchecked_cast(self.object_at(RootIndex::InterpreterDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_interpreter_trampoline_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KinterpreterTrampolineSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KinterpreterTrampolineSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_intl_fallback_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KintlFallbackSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KintlFallbackSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_invalid_prototype_validity_cell(self) -> TaggedReadOnly<ReadOnly<Cell>, Tagged<Cell>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Cell>, Tagged<Cell>>>(
-            self.object_at(RootIndex::InvalidPrototypeValidityCell),
-        )
+        unchecked_cast(self.object_at(RootIndex::InvalidPrototypeValidityCell))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ir_regexp_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::IrRegExpDataMap))
+        unchecked_cast(self.object_at(RootIndex::IrRegExpDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_is_extensible_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisExtensibleString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisExtensibleString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_is_word_like_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisWordLikeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisWordLikeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_is_concat_spreadable_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KisConcatSpreadableSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisConcatSpreadableSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso8601_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Kiso8601String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Kiso8601String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_day_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoDayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoDayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_hour_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoHourString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoHourString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_microsecond_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoMicrosecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoMicrosecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_millisecond_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoMillisecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoMillisecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_minute_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoMinuteString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoMinuteString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_month_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoMonthString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoMonthString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_nanosecond_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoNanosecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoNanosecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_second_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoSecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoSecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iso_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KisoYearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KisoYearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_iterator_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KiteratorSymbol))
+        unchecked_cast(self.object_at(RootIndex::KiteratorSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_j_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KjString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KjString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_js_memory_estimate_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KjsMemoryEstimateString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KjsMemoryEstimateString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_js_memory_range_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KjsMemoryRangeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KjsMemoryRangeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_k_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KkString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KkString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_kana_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KkanaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KkanaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_keys_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KkeysString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KkeysString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_l_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_language_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlanguageDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlanguageDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_language_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlanguageString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlanguageString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_largest_unit_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlargestUnitString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlargestUnitString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_last_index_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlastIndexString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlastIndexString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_last_chunk_handling_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlastChunkHandlingString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlastChunkHandlingString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_80_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_80String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_80String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_81_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_81String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_81String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_82_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_82String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_82String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_83_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_83String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_83String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_84_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_84String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_84String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_85_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_85String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_85String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_86_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_86String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_86String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_87_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_87String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_87String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_88_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_88String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_88String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_89_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_89String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_89String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_8a_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_8aString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_8aString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_8b_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_8bString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_8bString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_8c_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_8cString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_8cString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_8d_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_8dString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_8dString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_8e_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_8eString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_8eString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_8f_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_8fString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_8fString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_90_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_90String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_90String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_91_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_91String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_91String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_92_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_92String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_92String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_93_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_93String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_93String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_94_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_94String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_94String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_95_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_95String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_95String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_96_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_96String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_96String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_97_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_97String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_97String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_98_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_98String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_98String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_99_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_99String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_99String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_9a_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_9aString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_9aString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_9b_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_9bString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_9bString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_9c_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_9cString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_9cString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_9d_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_9dString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_9dString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_9e_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_9eString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_9eString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_9f_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1_9fString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1_9fString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a0_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A0String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A0String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a1_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A1String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A1String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a2_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A2String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A2String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a3_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A3String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A3String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a4_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A4String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A4String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a5_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A5String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A5String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a6_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A6String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A6String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a7_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A7String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A7String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a8_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A8String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A8String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_a9_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1A9String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1A9String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_aa_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1AaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1AaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ab_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1AbString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1AbString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ac_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1AcString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1AcString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ad_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1AdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1AdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ae_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1AeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1AeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_af_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1AfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1AfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b0_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B0String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B0String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b1_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B1String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B1String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b2_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B2String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B2String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b3_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B3String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B3String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b4_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B4String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B4String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b5_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B5String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B5String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b6_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B6String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B6String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b7_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B7String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B7String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b8_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B8String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B8String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_b9_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1B9String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1B9String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ba_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1BaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1BaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_bb_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1BbString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1BbString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_bc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1BcString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1BcString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_bd_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1BdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1BdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_be_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1BeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1BeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_bf_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1BfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1BfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c0_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C0String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C0String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c1_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C1String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C1String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c2_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C2String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C2String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c3_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C3String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C3String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c4_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C4String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C4String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c5_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C5String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C5String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c6_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C6String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C6String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c7_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C7String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C7String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c8_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C8String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C8String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_c9_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1C9String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1C9String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ca_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1CaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1CaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_cb_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1CbString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1CbString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_cc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1CcString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1CcString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_cd_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1CdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1CdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ce_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1CeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1CeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_cf_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1CfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1CfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d0_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D0String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D0String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d1_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D1String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D1String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d2_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D2String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D2String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d3_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D3String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D3String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d4_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D4String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D4String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d5_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D5String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D5String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d6_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D6String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D6String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d7_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D7String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D7String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d8_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D8String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D8String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_d9_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1D9String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1D9String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_da_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1DaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1DaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_db_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1DbString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1DbString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_dc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1DcString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1DcString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_dd_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1DdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1DdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_de_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1DeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1DeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_df_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1DfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1DfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e0_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E0String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E0String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e1_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E1String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E1String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e2_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E2String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E2String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e3_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E3String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E3String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e4_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E4String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E4String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e5_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E5String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E5String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e6_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E6String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E6String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e7_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E7String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E7String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e8_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E8String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E8String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_e9_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1E9String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1E9String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ea_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1EaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1EaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_eb_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1EbString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1EbString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ec_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1EcString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1EcString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ed_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1EdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1EdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ee_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1EeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1EeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ef_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1EfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1EfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f0_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F0String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F0String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f1_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F1String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F1String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f2_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F2String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F2String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f3_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F3String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F3String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f4_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F4String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F4String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f5_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F5String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F5String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f6_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F6String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F6String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f7_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F7String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F7String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f8_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F8String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F8String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_f9_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1F9String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1F9String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_fa_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1FaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1FaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_fb_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1FbString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1FbString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_fc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1FcString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1FcString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_fd_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1FdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1FdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_fe_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1FeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1FeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_latin1_ff_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Klatin1FfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::Klatin1FfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_length_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlengthString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlengthString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_less_precision_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlessPrecisionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlessPrecisionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_less_than_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlessThanString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlessThanString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_let_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KletString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KletString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_letter_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KletterString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KletterString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_line_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlineString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlineString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_linear_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlinearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlinearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_list_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlistString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlistString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_literal_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KliteralString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KliteralString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_load_handler1_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::LoadHandler1Map))
+        unchecked_cast(self.object_at(RootIndex::LoadHandler1Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_load_handler2_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::LoadHandler2Map))
+        unchecked_cast(self.object_at(RootIndex::LoadHandler2Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_load_handler3_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::LoadHandler3Map))
+        unchecked_cast(self.object_at(RootIndex::LoadHandler3Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_load_handler4_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::LoadHandler4Map))
+        unchecked_cast(self.object_at(RootIndex::LoadHandler4Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_load_handler5_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::LoadHandler5Map))
+        unchecked_cast(self.object_at(RootIndex::LoadHandler5Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_locale_matcher_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlocaleMatcherString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlocaleMatcherString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_locale_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlocaleString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlocaleString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_long_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlongString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlongString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_loose_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlooseString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlooseString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_lower_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KlowerString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KlowerString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ltr_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KltrString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KltrString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_m_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmString))
     }
 
     #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_many_closures_cell(self) -> TaggedReadOnly<ReadOnly<FeedbackCell>, Tagged<FeedbackCell>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<FeedbackCell>, Tagged<FeedbackCell>>>(
-            self.object_at(RootIndex::ManyClosuresCell),
-        )
+        unchecked_cast(self.object_at(RootIndex::ManyClosuresCell))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_many_closures_cell_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ManyClosuresCellMap))
+        unchecked_cast(self.object_at(RootIndex::ManyClosuresCellMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_match_all_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KmatchAllSymbol))
+        unchecked_cast(self.object_at(RootIndex::KmatchAllSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_match_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KmatchSymbol))
+        unchecked_cast(self.object_at(RootIndex::KmatchSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_max_byte_length_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmaxByteLengthString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmaxByteLengthString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_max_safe_integer(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(
-            self.object_at(RootIndex::MaxSafeInteger),
-        )
+        unchecked_cast(self.object_at(RootIndex::MaxSafeInteger))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_max_uint_32(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(self.object_at(RootIndex::MaxUInt32))
+        unchecked_cast(self.object_at(RootIndex::MaxUInt32))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_maximum_fraction_digits_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmaximumFractionDigitsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmaximumFractionDigitsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_maximum_significant_digits_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmaximumSignificantDigitsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmaximumSignificantDigitsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_medium_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmediumString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmediumString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_mega_dom_handler_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::MegaDomHandlerMap))
+        unchecked_cast(self.object_at(RootIndex::MegaDomHandlerMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_mega_dom_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KmegaDomSymbol))
+        unchecked_cast(self.object_at(RootIndex::KmegaDomSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_megamorphic_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KmegamorphicSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmegamorphicSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_merge_fields_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmergeFieldsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmergeFieldsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_message_object_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::JSMessageObjectMap))
+        unchecked_cast(self.object_at(RootIndex::JSMessageObjectMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_message_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmessageString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmessageString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_meta_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::MetaMap))
+        unchecked_cast(self.object_at(RootIndex::MetaMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_meta_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmetaString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmetaString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_microsecond_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmicrosecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmicrosecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_microseconds_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmicrosecondsDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmicrosecondsDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_microseconds_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmicrosecondsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmicrosecondsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_millisecond_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmillisecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmillisecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_milliseconds_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmillisecondsDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmillisecondsDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_milliseconds_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmillisecondsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmillisecondsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_min2_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Kmin2String),
-        )
+        unchecked_cast(self.object_at(RootIndex::Kmin2String))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minimal_days_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminimalDaysString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminimalDaysString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minimum_fraction_digits_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminimumFractionDigitsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminimumFractionDigitsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minimum_integer_digits_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminimumIntegerDigitsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminimumIntegerDigitsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minimum_significant_digits_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminimumSignificantDigitsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminimumSignificantDigitsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minus_sign_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminusSignString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminusSignString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minus_0(self) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::Kminus0),
-        )
+        unchecked_cast(self.object_at(RootIndex::Kminus0))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minus_infinity_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminusInfinityString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminusInfinityString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minus_infinity_value(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(
-            self.object_at(RootIndex::MinusInfinityValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::MinusInfinityValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minus_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminusString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminusString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minus_zero_value(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(
-            self.object_at(RootIndex::MinusZeroValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::MinusZeroValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minute_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminuteString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminuteString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minutes_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminutesDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminutesDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_minutes_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KminutesString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KminutesString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_module_info_entry_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SourceTextModuleInfoEntryMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SourceTextModuleInfoEntryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_module_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ModuleInfoMap))
+        unchecked_cast(self.object_at(RootIndex::ModuleInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_module_request_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ModuleRequestMap))
+        unchecked_cast(self.object_at(RootIndex::ModuleRequestMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_month_code_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmonthCodeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmonthCodeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_month_day_from_fields_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmonthDayFromFieldsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmonthDayFromFieldsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_month_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmonthString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmonthString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_months_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmonthsDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmonthsDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_months_in_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmonthsInYearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmonthsInYearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_months_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmonthsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmonthsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_more_precision_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmorePrecisionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmorePrecisionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_multiline_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KmultilineString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KmultilineString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_n_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_name_dictionary_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::NameDictionaryMap))
+        unchecked_cast(self.object_at(RootIndex::NameDictionaryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_name_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnameString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnameString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_name_to_index_hash_table_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::NameToIndexHashTableMap))
+        unchecked_cast(self.object_at(RootIndex::NameToIndexHashTableMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nan_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnanString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnanString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nan_value(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(self.object_at(RootIndex::NanValue))
+        unchecked_cast(self.object_at(RootIndex::NanValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nanosecond_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnanosecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnanosecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nanoseconds_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnanosecondsDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnanosecondsDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nanoseconds_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnanosecondsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnanosecondsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_narrow_symbol_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnarrowSymbolString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnarrowSymbolString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_narrow_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnarrowString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnarrowString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_native_context_index_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KnativeContextIndexSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnativeContextIndexSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_native_scope_info(self) -> TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>>>(
-            self.object_at(RootIndex::NativeScopeInfo),
-        )
+        unchecked_cast(self.object_at(RootIndex::NativeScopeInfo))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_native_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnativeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnativeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_negative_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnegativeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnegativeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_never_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KneverString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KneverString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_next_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnextString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnextString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nine_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnineString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnineString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_no_closures_cell_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::NoClosuresCellMap))
+        unchecked_cast(self.object_at(RootIndex::NoClosuresCellMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_none_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnoneString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnoneString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_nonextensible_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KnonextensibleSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnonextensibleSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_noop_indexed_interceptor_info(
         self,
     ) -> TaggedReadOnly<ReadOnly<InterceptorInfo>, Tagged<InterceptorInfo>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InterceptorInfo>, Tagged<InterceptorInfo>>>(
-            self.object_at(RootIndex::NoOpIndexedInterceptorInfo),
-        )
+        unchecked_cast(self.object_at(RootIndex::NoOpIndexedInterceptorInfo))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_noop_named_interceptor_info(
         self,
     ) -> TaggedReadOnly<ReadOnly<InterceptorInfo>, Tagged<InterceptorInfo>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InterceptorInfo>, Tagged<InterceptorInfo>>>(
-            self.object_at(RootIndex::NoOpNamedInterceptorInfo),
-        )
+        unchecked_cast(self.object_at(RootIndex::NoOpNamedInterceptorInfo))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_normal_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnormalString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnormalString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_not_equal_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnotEqualString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnotEqualString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_not_mapped_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KnotMappedSymbol))
+        unchecked_cast(self.object_at(RootIndex::KnotMappedSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_notation_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnotationString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnotationString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_null_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::NullMap))
+        unchecked_cast(self.object_at(RootIndex::NullMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_null_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnullString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnullString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_null_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnullToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnullToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_null_value(self) -> TaggedReadOnly<ReadOnly<Null>, Tagged<Null>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>>(self.object_at(RootIndex::NullValue))
+        unchecked_cast(self.object_at(RootIndex::NullValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_number_dictionary_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::NumberDictionaryMap))
+        unchecked_cast(self.object_at(RootIndex::NumberDictionaryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_number_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnumberString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnumberString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_number_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnumberToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnumberToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_numbering_system_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnumberingSystemString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnumberingSystemString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_numbering_systems_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnumberingSystemsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnumberingSystemsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_numeric_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KnumericString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KnumericString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_o_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KoString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KoString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_object_boilerplate_description_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ObjectBoilerplateDescriptionMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ObjectBoilerplateDescriptionMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_object_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KobjectString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KobjectString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_object_template_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ObjectTemplateInfoMap))
+        unchecked_cast(self.object_at(RootIndex::ObjectTemplateInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_object_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KobjectToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KobjectToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_offset_nanoseconds_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KoffsetNanosecondsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KoffsetNanosecondsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_offset_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KoffsetString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KoffsetString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ok_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KokString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KokString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_on_heap_basic_block_profiler_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::OnHeapBasicBlockProfilerDataMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::OnHeapBasicBlockProfilerDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_one_closure_cell_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::OneClosureCellMap))
+        unchecked_cast(self.object_at(RootIndex::OneClosureCellMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_one_pointer_filler_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::OnePointerFillerMap))
+        unchecked_cast(self.object_at(RootIndex::OnePointerFillerMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_one_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KoneString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KoneString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_open_brace_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KopenBraceString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KopenBraceString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_open_bracket_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KopenBracketString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KopenBracketString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_open_parenthesis_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KopenParenthesisString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KopenParenthesisString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_optimized_out(self) -> TaggedReadOnly<ReadOnly<OptimizedOut>, Tagged<OptimizedOut>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<OptimizedOut>, Tagged<OptimizedOut>>>(
-            self.object_at(RootIndex::OptimizedOut),
-        )
+        unchecked_cast(self.object_at(RootIndex::OptimizedOut))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ordered_hash_map_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::OrderedHashMapMap))
+        unchecked_cast(self.object_at(RootIndex::OrderedHashMapMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ordered_hash_set_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::OrderedHashSetMap))
+        unchecked_cast(self.object_at(RootIndex::OrderedHashSetMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ordered_name_dictionary_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::OrderedNameDictionaryMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::OrderedNameDictionaryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_ordinal_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KordinalString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KordinalString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_other_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KotherString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KotherString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_overflow_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KoverflowString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KoverflowString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_own_keys_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KownKeysString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KownKeysString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_p_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KpString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_percent_sign_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KpercentSignString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpercentSignString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_percent_sign_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KpercentSignString_),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpercentSignString_))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_percent_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KpercentString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpercentString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_pipe_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KpipeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpipeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_plain_date_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KplainDateString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KplainDateString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_plain_time_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KplainTimeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KplainTimeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_plus_sign_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KplusSignString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KplusSignString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_plus_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KplusString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KplusString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_position_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KpositionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpositionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_preallocated_number_string_table(
         self,
     ) -> TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>>(
-            self.object_at(RootIndex::PreallocatedNumberStringTable),
-        )
+        unchecked_cast(self.object_at(RootIndex::PreallocatedNumberStringTable))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_preparse_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::PreparseDataMap))
+        unchecked_cast(self.object_at(RootIndex::PreparseDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_prevent_extensions_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KpreventExtensionsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpreventExtensionsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_private_constructor_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KprivateConstructorString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KprivateConstructorString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_awaited_by_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KpromiseAwaitedBySymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpromiseAwaitedBySymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_capability_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::PromiseCapabilityMap))
+        unchecked_cast(self.object_at(RootIndex::PromiseCapabilityMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_debug_message_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KpromiseDebugMessageSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpromiseDebugMessageSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_forwarding_handler_symbol(
         self,
     ) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KpromiseForwardingHandlerSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpromiseForwardingHandlerSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_fulfill_reaction_job_task_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::PromiseFulfillReactionJobTaskMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::PromiseFulfillReactionJobTaskMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_handled_by_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KpromiseHandledBySymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpromiseHandledBySymbol))
     }
 
     #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_promise_hole_value(self) -> TaggedReadOnly<ReadOnly<PromiseHole>, Tagged<PromiseHole>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<PromiseHole>, Tagged<PromiseHole>>>(
-            self.object_at(RootIndex::PromiseHoleValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::PromiseHoleValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_reaction_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::PromiseReactionMap))
+        unchecked_cast(self.object_at(RootIndex::PromiseReactionMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_reject_reaction_job_task_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::PromiseRejectReactionJobTaskMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::PromiseRejectReactionJobTaskMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_resolve_thenable_job_task_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::PromiseResolveThenableJobTaskMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::PromiseResolveThenableJobTaskMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_promise_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KpromiseString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KpromiseString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_property_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::PropertyArrayMap))
+        unchecked_cast(self.object_at(RootIndex::PropertyArrayMap))
     }
 
     #[cfg(feature = "testing")]
@@ -20117,1482 +17059,1190 @@ impl ReadOnlyRoots {
     pub unsafe fn unchecked_property_cell_hole_value(
         self,
     ) -> TaggedReadOnly<ReadOnly<PropertyCellHole>, Tagged<PropertyCellHole>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<PropertyCellHole>, Tagged<PropertyCellHole>>>(
-            self.object_at(RootIndex::PropertyCellHoleValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::PropertyCellHoleValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_property_descriptor_object_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::PropertyDescriptorObjectMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::PropertyDescriptorObjectMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_protected_fixed_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ProtectedFixedArrayMap))
+        unchecked_cast(self.object_at(RootIndex::ProtectedFixedArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_protected_weak_fixed_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::ProtectedWeakFixedArrayMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::ProtectedWeakFixedArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_proto_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KprotoString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KprotoString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_prototype_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::PrototypeInfoMap))
+        unchecked_cast(self.object_at(RootIndex::PrototypeInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_prototype_shared_closure_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::PrototypeSharedClosureInfoMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::PrototypeSharedClosureInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_prototype_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KprototypeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KprototypeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_proxy_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KproxyString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KproxyString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_q_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KqString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KqString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_quarter_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KquarterString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KquarterString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_query_colon_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KqueryColonString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KqueryColonString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_question_mark_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KquestionMarkString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KquestionMarkString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_r_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KrString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KrString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_raw_json_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KrawJsonString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KrawJsonString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_raw_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KrawString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KrawString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_read_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KreadString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KreadString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_regexp_boilerplate_description_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::RegExpBoilerplateDescriptionMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::RegExpBoilerplateDescriptionMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_regexp_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::RegExpDataMap))
+        unchecked_cast(self.object_at(RootIndex::RegExpDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_regexp_data_wrapper_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::RegExpDataWrapperMap))
+        unchecked_cast(self.object_at(RootIndex::RegExpDataWrapperMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_regexp_match_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::RegExpMatchInfoMap))
+        unchecked_cast(self.object_at(RootIndex::RegExpMatchInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_regexp_result_regexp_input_symbol(
         self,
     ) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KregexpResultRegexpInputSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KregexpResultRegexpInputSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_regexp_result_regexp_last_index_symbol(
         self,
     ) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KregexpResultRegexpLastIndexSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KregexpResultRegexpLastIndexSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_regexp_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KregexpToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KregexpToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_region_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KregionString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KregionString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_registered_symbol_table_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::RegisteredSymbolTableMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::RegisteredSymbolTableMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_reject_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KrejectString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KrejectString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_related_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KrelatedYearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KrelatedYearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_relative_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KrelativeToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KrelativeToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_replace_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KreplaceSymbol))
+        unchecked_cast(self.object_at(RootIndex::KreplaceSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_resizable_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KresizableString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KresizableString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_resolve_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KresolveString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KresolveString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_return_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KreturnString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KreturnString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_revoke_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KrevokeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KrevokeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_rounding_increment_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KroundingIncrementString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KroundingIncrementString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_rounding_mode_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KroundingModeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KroundingModeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_rounding_priority_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KroundingPriorityString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KroundingPriorityString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_rtl_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KrtlString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KrtlString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_s_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_scientific_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KscientificString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KscientificString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_scope_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ScopeInfoMap))
+        unchecked_cast(self.object_at(RootIndex::ScopeInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_script_context_table_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ScriptContextTableMap))
+        unchecked_cast(self.object_at(RootIndex::ScriptContextTableMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_script_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ScriptMap))
+        unchecked_cast(self.object_at(RootIndex::ScriptMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_script_or_module_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ScriptOrModuleMap))
+        unchecked_cast(self.object_at(RootIndex::ScriptOrModuleMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_script_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KscriptString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KscriptString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sealed_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KsealedSymbol))
+        unchecked_cast(self.object_at(RootIndex::KsealedSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_search_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KsearchSymbol))
+        unchecked_cast(self.object_at(RootIndex::KsearchSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_second_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsecondString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsecondString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_seconds_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsecondsDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsecondsDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_seconds_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsecondsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsecondsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_segment_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsegmentString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsegmentString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_self_reference_marker(
         self,
     ) -> TaggedReadOnly<ReadOnly<SelfReferenceMarker>, Tagged<SelfReferenceMarker>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<SelfReferenceMarker>, Tagged<SelfReferenceMarker>>>(
-            self.object_at(RootIndex::SelfReferenceMarker),
-        )
+        unchecked_cast(self.object_at(RootIndex::SelfReferenceMarker))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_semicolon_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsemicolonString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsemicolonString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sensitivity_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsensitivityString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsensitivityString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sentence_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsentenceString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsentenceString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sep_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsepString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsepString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_seq_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SeqOneByteStringMap))
+        unchecked_cast(self.object_at(RootIndex::SeqOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_seq_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SeqTwoByteStringMap))
+        unchecked_cast(self.object_at(RootIndex::SeqTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_set_prototype_of_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsetPrototypeOfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsetPrototypeOfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_set_space_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsetSpaceString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsetSpaceString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_set_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsetString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsetString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_seven_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsevenString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsevenString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shadow_realm_scope_info(self) -> TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>>>(
-            self.object_at(RootIndex::ShadowRealmScopeInfo),
-        )
+        unchecked_cast(self.object_at(RootIndex::ShadowRealmScopeInfo))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_external_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SharedExternalOneByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SharedExternalOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_external_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SharedExternalTwoByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SharedExternalTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_function_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SharedFunctionInfoMap))
+        unchecked_cast(self.object_at(RootIndex::SharedFunctionInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_function_info_wrapper_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SharedFunctionInfoWrapperMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SharedFunctionInfoWrapperMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_seq_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SharedSeqOneByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SharedSeqOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_seq_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SharedSeqTwoByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SharedSeqTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsharedString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsharedString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_uncached_external_one_byte_string_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SharedUncachedExternalOneByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SharedUncachedExternalOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_shared_uncached_external_two_byte_string_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SharedUncachedExternalTwoByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SharedUncachedExternalTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_short_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KshortString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KshortString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sign_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsignDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsignDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sign_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsignString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsignString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_simple_name_dictionary_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SimpleNameDictionaryMap))
+        unchecked_cast(self.object_at(RootIndex::SimpleNameDictionaryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_simple_number_dictionary_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SimpleNumberDictionaryMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SimpleNumberDictionaryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_single_quote_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsingleQuoteString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsingleQuoteString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_six_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsixString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsixString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_size_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsizeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsizeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_slash_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KslashString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KslashString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sliced_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SlicedOneByteStringMap))
+        unchecked_cast(self.object_at(RootIndex::SlicedOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sliced_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SlicedTwoByteStringMap))
+        unchecked_cast(self.object_at(RootIndex::SlicedTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sloppy_arguments_elements_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SloppyArgumentsElementsMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SloppyArgumentsElementsMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_small_ordered_hash_map_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SmallOrderedHashMapMap))
+        unchecked_cast(self.object_at(RootIndex::SmallOrderedHashMapMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_small_ordered_hash_set_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SmallOrderedHashSetMap))
+        unchecked_cast(self.object_at(RootIndex::SmallOrderedHashSetMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_small_ordered_name_dictionary_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::SmallOrderedNameDictionaryMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::SmallOrderedNameDictionaryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_smallest_unit_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsmallestUnitString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsmallestUnitString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_smi_max_value_plus_one(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(
-            self.object_at(RootIndex::SmiMaxValuePlusOne),
-        )
+        unchecked_cast(self.object_at(RootIndex::SmiMaxValuePlusOne))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_smi_min_value(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(
-            self.object_at(RootIndex::SmiMinValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::SmiMinValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sort_state_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SortStateMap))
+        unchecked_cast(self.object_at(RootIndex::SortStateMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_source_text_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsourceTextString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsourceTextString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_source_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsourceString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsourceString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_source_text_module_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SourceTextModuleMap))
+        unchecked_cast(self.object_at(RootIndex::SourceTextModuleMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_space_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KspaceString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KspaceString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_species_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KspeciesSymbol))
+        unchecked_cast(self.object_at(RootIndex::KspeciesSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_split_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(self.object_at(RootIndex::KsplitSymbol))
+        unchecked_cast(self.object_at(RootIndex::KsplitSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_stack_trace_limit_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstackTraceLimitString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstackTraceLimitString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_stack_frame_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::StackFrameInfoMap))
+        unchecked_cast(self.object_at(RootIndex::StackFrameInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_stack_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstackString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstackString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_stack_trace_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::StackTraceInfoMap))
+        unchecked_cast(self.object_at(RootIndex::StackTraceInfoMap))
     }
 
     #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_stale_register(self) -> TaggedReadOnly<ReadOnly<StaleRegister>, Tagged<StaleRegister>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<StaleRegister>, Tagged<StaleRegister>>>(
-            self.object_at(RootIndex::StaleRegister),
-        )
+        unchecked_cast(self.object_at(RootIndex::StaleRegister))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_standard_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstandardString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstandardString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_start_range_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstartRangeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstartRangeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_static_initializer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstaticInitializerString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstaticInitializerString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_sticky_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstickyString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstickyString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_store_handler0_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::StoreHandler0Map))
+        unchecked_cast(self.object_at(RootIndex::StoreHandler0Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_store_handler1_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::StoreHandler1Map))
+        unchecked_cast(self.object_at(RootIndex::StoreHandler1Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_store_handler2_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::StoreHandler2Map))
+        unchecked_cast(self.object_at(RootIndex::StoreHandler2Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_store_handler3_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::StoreHandler3Map))
+        unchecked_cast(self.object_at(RootIndex::StoreHandler3Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_strict_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstrictString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstrictString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_string_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstringString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstringString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_string_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstringToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstringToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_strip_if_integer_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstripIfIntegerString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstripIfIntegerString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_style_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KstyleString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KstyleString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_suppressed_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsuppressedString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsuppressedString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_swiss_name_dictionary_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SwissNameDictionaryMap))
+        unchecked_cast(self.object_at(RootIndex::SwissNameDictionaryMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SymbolMap))
+        unchecked_cast(self.object_at(RootIndex::SymbolMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_species_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsymbolSpeciesString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsymbolSpeciesString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_symbol_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KsymbolString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KsymbolString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_synthetic_module_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::SyntheticModuleMap))
+        unchecked_cast(self.object_at(RootIndex::SyntheticModuleMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_t_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_target_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtargetString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtargetString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_tdz_hole_value(self) -> TaggedReadOnly<ReadOnly<TdzHole>, Tagged<TdzHole>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<TdzHole>, Tagged<TdzHole>>>(self.object_at(RootIndex::TdzHoleValue))
+        unchecked_cast(self.object_at(RootIndex::TdzHoleValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_template_literal_function_literal_id_symbol(
         self,
     ) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KtemplateLiteralFunctionLiteralIdSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtemplateLiteralFunctionLiteralIdSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_template_literal_slot_id_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KtemplateLiteralSlotIdSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtemplateLiteralSlotIdSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_template_object_description_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TemplateObjectDescriptionMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TemplateObjectDescriptionMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_term_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtermString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtermString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_termination_exception(
         self,
     ) -> TaggedReadOnly<ReadOnly<TerminationException>, Tagged<TerminationException>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<TerminationException>, Tagged<TerminationException>>>(
-            self.object_at(RootIndex::TerminationException),
-        )
+        unchecked_cast(self.object_at(RootIndex::TerminationException))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_text_info_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtextInfoString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtextInfoString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_the_hole_value(self) -> TaggedReadOnly<ReadOnly<TheHole>, Tagged<TheHole>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<TheHole>, Tagged<TheHole>>>(self.object_at(RootIndex::TheHoleValue))
+        unchecked_cast(self.object_at(RootIndex::TheHoleValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_then_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KthenString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KthenString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_thin_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ThinOneByteStringMap))
+        unchecked_cast(self.object_at(RootIndex::ThinOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_thin_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::ThinTwoByteStringMap))
+        unchecked_cast(self.object_at(RootIndex::ThinTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_this_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KthisString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KthisString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_three_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KthreeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KthreeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_throw_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KthrowString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KthrowString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_tilde_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtildeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtildeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_time_style_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtimeStyleString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtimeStyleString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_time_zone_id_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtimeZoneIdString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtimeZoneIdString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_time_zone_name_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtimeZoneNameString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtimeZoneNameString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_time_zone_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtimeZoneString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtimeZoneString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_time_zones_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtimeZonesString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtimeZonesString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_timed_out_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtimedOutString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtimedOutString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_to_json_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtoJSONString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtoJSONString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_to_string_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtoStringString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtoStringString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_to_primitive_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KtoPrimitiveSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtoPrimitiveSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_to_string_tag_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KtoStringTagSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtoStringTagSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_total_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtotalString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtotalString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_trailing_zero_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtrailingZeroDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtrailingZeroDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_transition_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::TransitionArrayMap))
+        unchecked_cast(self.object_at(RootIndex::TransitionArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_true_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtrueString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtrueString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_true_value(self) -> TaggedReadOnly<ReadOnly<True>, Tagged<True>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<True>, Tagged<True>>>(self.object_at(RootIndex::TrueValue))
+        unchecked_cast(self.object_at(RootIndex::TrueValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_trunc_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtruncString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtruncString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_trusted_byte_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::TrustedByteArrayMap))
+        unchecked_cast(self.object_at(RootIndex::TrustedByteArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_trusted_fixed_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::TrustedFixedArrayMap))
+        unchecked_cast(self.object_at(RootIndex::TrustedFixedArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_trusted_foreign_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::TrustedForeignMap))
+        unchecked_cast(self.object_at(RootIndex::TrustedForeignMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_trusted_weak_fixed_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TrustedWeakFixedArrayMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TrustedWeakFixedArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_tuple2_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::Tuple2Map))
+        unchecked_cast(self.object_at(RootIndex::Tuple2Map))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turbofan_bitset_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::TurbofanBitsetTypeMap))
+        unchecked_cast(self.object_at(RootIndex::TurbofanBitsetTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turbofan_heap_constant_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TurbofanHeapConstantTypeMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TurbofanHeapConstantTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turbofan_other_number_constant_type_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TurbofanOtherNumberConstantTypeMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TurbofanOtherNumberConstantTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turbofan_range_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::TurbofanRangeTypeMap))
+        unchecked_cast(self.object_at(RootIndex::TurbofanRangeTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turbofan_union_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::TurbofanUnionTypeMap))
+        unchecked_cast(self.object_at(RootIndex::TurbofanUnionTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turboshaft_float64range_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TurboshaftFloat64RangeTypeMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TurboshaftFloat64RangeTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turboshaft_float64set_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TurboshaftFloat64SetTypeMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TurboshaftFloat64SetTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turboshaft_word32range_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TurboshaftWord32RangeTypeMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TurboshaftWord32RangeTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turboshaft_word32set_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TurboshaftWord32SetTypeMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TurboshaftWord32SetTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turboshaft_word64range_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TurboshaftWord64RangeTypeMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TurboshaftWord64RangeTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_turboshaft_word64set_type_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::TurboshaftWord64SetTypeMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::TurboshaftWord64SetTypeMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_two_digit_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtwoDigitString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtwoDigitString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_two_pointer_filler_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::TwoPointerFillerMap))
+        unchecked_cast(self.object_at(RootIndex::TwoPointerFillerMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_two_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtwoString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtwoString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_type_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KtypeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KtypeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_u_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KuString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KuString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uncached_external_internalized_one_byte_string_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UncachedExternalInternalizedOneByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UncachedExternalInternalizedOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uncached_external_internalized_two_byte_string_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UncachedExternalInternalizedTwoByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UncachedExternalInternalizedTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uncached_external_one_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UncachedExternalOneByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UncachedExternalOneByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uncached_external_two_byte_string_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UncachedExternalTwoByteStringMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UncachedExternalTwoByteStringMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uncompiled_data_with_preparse_data_and_job_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UncompiledDataWithPreparseDataAndJobMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UncompiledDataWithPreparseDataAndJobMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uncompiled_data_with_preparse_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UncompiledDataWithPreparseDataMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UncompiledDataWithPreparseDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uncompiled_data_without_preparse_data_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UncompiledDataWithoutPreparseDataMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UncompiledDataWithoutPreparseDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uncompiled_data_without_preparse_data_with_job_map(
         self,
     ) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UncompiledDataWithoutPreparseDataWithJobMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UncompiledDataWithoutPreparseDataWithJobMap))
     }
 
     #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_undefined_context_cell(self) -> TaggedReadOnly<ReadOnly<ContextCell>, Tagged<ContextCell>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<ContextCell>, Tagged<ContextCell>>>(
-            self.object_at(RootIndex::UndefinedContextCell),
-        )
+        unchecked_cast(self.object_at(RootIndex::UndefinedContextCell))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_undefined_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::UndefinedMap))
+        unchecked_cast(self.object_at(RootIndex::UndefinedMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_undefined_nan_value(self) -> TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>>(
-            self.object_at(RootIndex::UndefinedNanValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::UndefinedNanValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_undefined_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KundefinedString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KundefinedString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_undefined_to_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KundefinedToString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KundefinedToString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_undefined_value(self) -> TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>>(
-            self.object_at(RootIndex::UndefinedValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::UndefinedValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_underscore_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KunderscoreString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KunderscoreString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_unicode_sets_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KunicodeSetsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KunicodeSetsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_unicode_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KunicodeString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KunicodeString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uninitialized_heap_number_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::UninitializedHeapNumberMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::UninitializedHeapNumberMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_uninitialized_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KuninitializedSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KuninitializedSymbol))
     }
 
     #[cfg(feature = "testing")]
@@ -21600,466 +18250,376 @@ impl ReadOnlyRoots {
     pub unsafe fn unchecked_uninitialized_value(
         self,
     ) -> TaggedReadOnly<ReadOnly<UninitializedHole>, Tagged<UninitializedHole>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<UninitializedHole>, Tagged<UninitializedHole>>>(
-            self.object_at(RootIndex::UninitializedValue),
-        )
+        unchecked_cast(self.object_at(RootIndex::UninitializedValue))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_unit_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KunitDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KunitDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_unit_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KunitString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KunitString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_unknown_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KunknownString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KunknownString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_unscopables_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KunscopablesSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KunscopablesSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_upper_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KupperString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KupperString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_usage_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KusageString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KusageString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_use_grouping_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KuseGroupingString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KuseGroupingString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_v_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KvString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KvString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_value_of_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KvalueOfString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KvalueOfString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_value_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KvalueString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KvalueString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_variants_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KvariantsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KvariantsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_w_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KwString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_capi_function_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmCapiFunctionDataMap))
+        unchecked_cast(self.object_at(RootIndex::WasmCapiFunctionDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_continuation_object_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::WasmContinuationObjectMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::WasmContinuationObjectMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_cross_instance_call_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KwasmCrossInstanceCallSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwasmCrossInstanceCallSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_debug_proxy_cache_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KwasmDebugProxyCacheSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwasmDebugProxyCacheSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_debug_proxy_names_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KwasmDebugProxyNamesSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwasmDebugProxyNamesSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_dispatch_table_for_imports_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::WasmDispatchTableForImportsMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::WasmDispatchTableForImportsMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_dispatch_table_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmDispatchTableMap))
+        unchecked_cast(self.object_at(RootIndex::WasmDispatchTableMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_exception_tag_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmExceptionTagMap))
+        unchecked_cast(self.object_at(RootIndex::WasmExceptionTagMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_exception_tag_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KwasmExceptionTagSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwasmExceptionTagSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_exception_values_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KwasmExceptionValuesSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwasmExceptionValuesSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_exported_function_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::WasmExportedFunctionDataMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::WasmExportedFunctionDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_fast_api_call_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmFastApiCallDataMap))
+        unchecked_cast(self.object_at(RootIndex::WasmFastApiCallDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_func_ref_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmFuncRefMap))
+        unchecked_cast(self.object_at(RootIndex::WasmFuncRefMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_import_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmImportDataMap))
+        unchecked_cast(self.object_at(RootIndex::WasmImportDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_internal_function_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmInternalFunctionMap))
+        unchecked_cast(self.object_at(RootIndex::WasmInternalFunctionMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_null(self) -> TaggedReadOnly<ReadOnly<WasmNull>, Tagged<WasmNull>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<WasmNull>, Tagged<WasmNull>>>(self.object_at(RootIndex::WasmNull))
+        unchecked_cast(self.object_at(RootIndex::WasmNull))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_null_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmNullMap))
+        unchecked_cast(self.object_at(RootIndex::WasmNullMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_resume_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmResumeDataMap))
+        unchecked_cast(self.object_at(RootIndex::WasmResumeDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_stack_object_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmStackObjectMap))
+        unchecked_cast(self.object_at(RootIndex::WasmStackObjectMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_string_view_iter_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmStringViewIterMap))
+        unchecked_cast(self.object_at(RootIndex::WasmStringViewIterMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_suspender_object_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmSuspenderObjectMap))
+        unchecked_cast(self.object_at(RootIndex::WasmSuspenderObjectMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_trusted_instance_data_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::WasmTrustedInstanceDataMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::WasmTrustedInstanceDataMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_type_info_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WasmTypeInfoMap))
+        unchecked_cast(self.object_at(RootIndex::WasmTypeInfoMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_wasm_uncatchable_symbol(self) -> TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>>(
-            self.object_at(RootIndex::KwasmUncatchableSymbol),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwasmUncatchableSymbol))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weak_array_list_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WeakArrayListMap))
+        unchecked_cast(self.object_at(RootIndex::WeakArrayListMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weak_cell_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WeakCellMap))
+        unchecked_cast(self.object_at(RootIndex::WeakCellMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weak_fixed_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(self.object_at(RootIndex::WeakFixedArrayMap))
+        unchecked_cast(self.object_at(RootIndex::WeakFixedArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weak_homomorphic_fixed_array_map(self) -> TaggedReadOnly<ReadOnly<Map>, Tagged<Map>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>(
-            self.object_at(RootIndex::WeakHomomorphicFixedArrayMap),
-        )
+        unchecked_cast(self.object_at(RootIndex::WeakHomomorphicFixedArrayMap))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_week_info_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KweekInfoString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KweekInfoString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_week_of_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KweekOfYearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KweekOfYearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_week_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KweekString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KweekString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weekday_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KweekdayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KweekdayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weekend_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KweekendString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KweekendString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weeks_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KweeksDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KweeksDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_weeks_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KweeksString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KweeksString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_with_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KwithString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwithString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_word_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KwordString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwordString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_writable_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KwritableString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwritableString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_written_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KwrittenString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KwrittenString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_x_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KxString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KxString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_y_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KyString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KyString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_year_month_from_fields_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KyearMonthFromFieldsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KyearMonthFromFieldsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_year_name_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KyearNameString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KyearNameString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_year_of_week_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KyearOfWeekString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KyearOfWeekString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_year_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KyearString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KyearString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_years_display_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KyearsDisplayString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KyearsDisplayString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_years_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KyearsString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KyearsString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_z_string_2(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KzString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KzString))
     }
 
     #[inline(always)]
     pub unsafe fn unchecked_zero_string(
         self,
     ) -> TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
-            self.object_at(RootIndex::KzeroString),
-        )
+        unchecked_cast(self.object_at(RootIndex::KzeroString))
     }
 
     #[inline(always)]
@@ -22464,17 +19024,15 @@ impl ReadOnlyRoots {
     #[inline(always)]
     pub unsafe fn boolean_value(self, value: bool) -> TaggedReadOnly<ReadOnly<Boolean>, Tagged<Boolean>> {
         if value {
-            TaggedReadOnly::<ReadOnly<Boolean>, Tagged<Boolean>>::new::<True>(self.true_value())
+            TaggedReadOnly::<ReadOnly<Boolean>, Tagged<Boolean>>::new(self.true_value())
         } else {
-            TaggedReadOnly::<ReadOnly<Boolean>, Tagged<Boolean>>::new::<False>(self.false_value())
+            TaggedReadOnly::<ReadOnly<Boolean>, Tagged<Boolean>>::new(self.false_value())
         }
     }
 
     #[inline(always)]
     pub unsafe fn single_character_string(self, code: i32) -> TaggedReadOnly<ReadOnly<String>, Tagged<String>> {
-        unchecked_cast::<TaggedReadOnly<ReadOnly<String>, Tagged<String>>>(
-            self.object_at(RootsTable::single_character_string_index(code)),
-        )
+        unchecked_cast(self.object_at(RootsTable::single_character_string_index(code)))
     }
 
     #[inline(always)]
@@ -22490,7 +19048,7 @@ impl ReadOnlyRoots {
 
     #[inline(always)]
     pub unsafe fn object_at(self, root_index: RootIndex) -> TaggedObject {
-        TaggedObject::with_o(self.address_at(root_index))
+        TaggedObject::with_usize(self.address_at(root_index))
     }
 
     #[inline(always)]
@@ -23664,13 +20222,13 @@ impl RootsTable {
     /// Returns heap number with identical value if it already exists or the empty
     /// handle otherwise.
     pub unsafe fn find_heap_number(this: *mut Self, value: f64) -> Handle<HeapNumber> {
-        let bits = bit_cast::<f64, usize>(&raw const value);
+        let bits = bit_cast::<usize, _>(&raw const value);
         let mut pos = RootIndex::FIRST_HEAP_NUMBER_ROOT;
         while pos as u16 <= RootIndex::LAST_HEAP_NUMBER_ROOT as u16 {
-            let root = cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(TaggedObject::with_o(
-                *Self::index_mut(this, pos),
-            ));
-            if bit_cast::<f64, usize>(&HeapNumber::value(root.arrow())) == bits {
+            let root = cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(TaggedObject::with_usize(*Self::index_mut(
+                this, pos,
+            )));
+            if bit_cast::<usize, _>(&HeapNumber::value(root.arrow())) == bits {
                 return Handle::with_location(Self::index_mut(this, pos));
             }
             inc(&raw mut pos);
@@ -23683,7 +20241,7 @@ impl ReadOnlyRoots {
     /// For `v8_enable_map_packing=true`, this will return a packed (also untagged)
     /// map-word instead of a tagged heap pointer.
     pub unsafe fn one_pointer_filler_map_word(this: *mut Self) -> MapWord {
-        MapWord::from_map(<Tagged<Map>>::from_tagged_read_only((*this).one_pointer_filler_map()))
+        MapWord::from_map(Tagged::from_tagged_read_only((*this).one_pointer_filler_map()))
     }
 
     /// Iterate over all the read-only roots. This is not necessary for garbage
@@ -23693,7 +20251,7 @@ impl ReadOnlyRoots {
         RootVisitor::visit_root_pointers(
             visitor,
             Root::ReadOnlyRootList,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_ptr_ptr((*this).read_only_roots),
             FullObjectSlot::with_ptr_ptr((*this).read_only_roots.add(Self::ENTRIES_COUNT)),
         );
@@ -23703,7 +20261,7 @@ impl ReadOnlyRoots {
     pub unsafe fn verify_name_for_protectors_pages(this: *const Self) {
         // The symbols and strings that can cause protector invalidation should
         // reside on the same page so we can do a fast range check.
-        let _cmp = cmp_eq_impl_ptr_5::<BasePage>(
+        let _cmp = cmp_eq_impl_ptr_5(
             BasePage::from_address((*this).first_name_for_protector()),
             BasePage::from_address((*this).last_name_for_protector()),
         );
@@ -23721,6 +20279,7 @@ impl ReadOnlyRoots {
         let mut pos = RootIndex::FIRST_READ_ONLY_ROOT;
         while pos as u16 <= RootIndex::LAST_READ_ONLY_ROOT as u16 {
             let ptr = V8HeapCompressionScheme::decompress_tagged(crate::static_roots::AddressOf(pos));
+            // DCHECK(!is_initialized(pos));
             *(*this).read_only_roots.add(pos as usize) = ptr;
             inc(&raw mut pos);
         }

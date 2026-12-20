@@ -6,8 +6,7 @@
 
 use crate::imports::sched_yield;
 use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELEASE, __atomic_base,
-    __cxx_atomic_base_impl, atomic,
+    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
 };
 use crate::lib::functional::{ConstructFuzzOneClosure, __policy_func, __policy_storage, function_6};
 use crate::lib::type_traits::Call_2;
@@ -29,12 +28,10 @@ pub unsafe fn call_once<T: Copy>(
 ) where
     __policy_func<unsafe fn(*const __policy_storage)>: ConstructFuzzOneClosure<CallOnceClosure<*mut T>>,
 {
-    if __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE)
-        != ONCE_STATE_DONE
-    {
+    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
         {
             rt::temp!(t, function_6);
-            function_6::construct::<CallOnceClosure<*mut T>>(t.p(), CallOnceClosure::<*mut T> { init_func, args });
+            function_6::construct(t.p(), CallOnceClosure::<*mut T> { init_func, args });
             call_once_impl(once, t.live());
         }
     }
@@ -64,9 +61,7 @@ impl<T: Copy> Call_2 for CallOnceClosure<*mut T> {
 
 pub unsafe fn call_once_impl(once: *mut atomic<u8, AtomicBaseTrue<u8>>, init_func: *mut function_6) {
     // Fast path. The provided function was already executed.
-    if __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE)
-        == ONCE_STATE_DONE
-    {
+    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) == ONCE_STATE_DONE {
         return;
     }
     // The function execution did not complete yet. The once object can be in one
@@ -77,7 +72,7 @@ pub unsafe fn call_once_impl(once: *mut atomic<u8, AtomicBaseTrue<u8>>, init_fun
     // First, try to change the state from UNINITIALIZED to EXECUTING_FUNCTION
     // atomically.
     let mut expected = ONCE_STATE_UNINITIALIZED;
-    if __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::compare_exchange_strong(
+    if __atomic_base::compare_exchange_strong(
         &raw mut (*once).base.base,
         &raw mut expected,
         ONCE_STATE_EXECUTING_FUNCTION,
@@ -86,17 +81,11 @@ pub unsafe fn call_once_impl(once: *mut atomic<u8, AtomicBaseTrue<u8>>, init_fun
         // We are the first thread to call this function, so we have to call the
         // function.
         function_6::call(init_func);
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::store(
-            &raw mut (*once).base.base,
-            ONCE_STATE_DONE,
-            MEMORY_ORDER_RELEASE,
-        );
+        __atomic_base::store(&raw mut (*once).base.base, ONCE_STATE_DONE, MEMORY_ORDER_RELEASE);
     } else {
         // Another thread has already started executing the function. We need to
         // wait until it completes the initialization.
-        while __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE)
-            == ONCE_STATE_EXECUTING_FUNCTION
-        {
+        while __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) == ONCE_STATE_EXECUTING_FUNCTION {
             sched_yield();
         }
     }

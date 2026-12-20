@@ -14,6 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/str_format/arg.h
 
+use std::marker::PhantomData;
 use crate::imports;
 use crate::experimental::fuzztests::modules_fuzztest::{
     DriverActionSpec, EdgeSpec, ModuleGraphSpec, SourceModuleSpec, StmtSpec, ThenExportSpec,
@@ -114,109 +115,109 @@ impl FormatArgImpl {
 
     #[inline]
     pub unsafe fn init_int128(this: *mut Self, value: *const Int128) {
-        (*this).data = FormatArgImplManagerByPointer::<Int128>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_int128);
     }
 
     #[inline]
     pub unsafe fn init_void_ptr(this: *mut Self, value: *const VoidPtr) {
-        (*this).data = FormatArgImplManager::<VoidPtr>::set_value_2(value);
+        (*this).data = FormatArgImplManager::set_value_2(value);
         (*this).dispatcher = Some(Self::dispatch_c_void_ptr);
     }
 
     #[inline]
     pub unsafe fn init_uint128(this: *mut Self, value: *const Uint128) {
-        (*this).data = FormatArgImplManagerByPointer::<Uint128>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_uint128);
     }
 
     #[inline]
     pub unsafe fn init_bool(this: *mut Self, value: *const bool) {
-        (*this).data = FormatArgImplManager::<bool>::set_value_2(value);
+        (*this).data = FormatArgImplManager::set_value_2(value);
         (*this).dispatcher = Some(Self::dispatch_c_bool);
     }
 
     #[inline]
     pub unsafe fn init_i8(this: *mut Self, value: *const i8) {
-        (*this).data = FormatArgImplManager::<i8>::set_value(value);
+        (*this).data = FormatArgImplManager::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_i8);
     }
 
     #[inline]
     pub unsafe fn init_rtf80(this: *mut Self, value: *const rt::f80) {
-        (*this).data = FormatArgImplManagerByPointer::<rt::f80>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_rtf80);
     }
 
     #[inline]
     pub unsafe fn init_isize(this: *mut Self, value: *const isize) {
-        (*this).data = FormatArgImplManager::<isize>::set_value(value);
+        (*this).data = FormatArgImplManager::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_isize);
     }
 
     #[inline]
     pub unsafe fn init_i16(this: *mut Self, value: *const i16) {
-        (*this).data = FormatArgImplManager::<i16>::set_value(value);
+        (*this).data = FormatArgImplManager::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_i16);
     }
 
     #[inline]
     pub unsafe fn init_i8_2(this: *mut Self, value: *const i8) {
-        (*this).data = FormatArgImplManager::<i8>::set_value(value);
+        (*this).data = FormatArgImplManager::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_i8_2);
     }
 
     #[inline]
     pub unsafe fn init_string_view(this: *mut Self, value: *const string_view) {
-        (*this).data = FormatArgImplManagerByPointer::<string_view>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_string_view);
     }
 
     #[inline]
     pub unsafe fn init_driver_action_spec(this: *mut Self, value: *const DriverActionSpec) {
-        (*this).data = FormatArgImplManagerByPointer::<DriverActionSpec>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_driver_action_spec);
     }
 
     #[inline]
     pub unsafe fn init_edge_spec(this: *mut Self, value: *const EdgeSpec) {
-        (*this).data = FormatArgImplManagerByPointer::<EdgeSpec>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_edge_spec);
     }
 
     #[inline]
     pub unsafe fn init_module_graph_spec(this: *mut Self, value: *const ModuleGraphSpec) {
-        (*this).data = FormatArgImplManagerByPointer::<ModuleGraphSpec>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_module_graph_spec);
     }
 
     #[inline]
     pub unsafe fn init_source_module_spec(this: *mut Self, value: *const SourceModuleSpec) {
-        (*this).data = FormatArgImplManagerByPointer::<SourceModuleSpec>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_source_module_spec);
     }
 
     #[inline]
     pub unsafe fn init_stmt_spec(this: *mut Self, value: *const StmtSpec) {
-        (*this).data = FormatArgImplManagerByPointer::<StmtSpec>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_stmt_spec);
     }
 
     #[inline]
     pub unsafe fn init_then_export_spec(this: *mut Self, value: *const ThenExportSpec) {
-        (*this).data = FormatArgImplManagerByPointer::<ThenExportSpec>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_then_export_spec);
     }
 
     #[inline]
     pub unsafe fn init_float32(this: *mut Self, value: *const Float32) {
-        (*this).data = FormatArgImplManagerByPointer::<Float32>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_float32);
     }
 
     #[inline]
     pub unsafe fn init_simd128(this: *mut Self, value: *const Simd128) {
-        (*this).data = FormatArgImplManagerByPointer::<Simd128>::set_value(value);
+        (*this).data = FormatArgImplManagerByPointer::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_simd128);
     }
 
@@ -265,8 +266,8 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
@@ -295,8 +296,8 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(argument_to_conv_2::<{ format_conversion_char_set::P }>(), spec_.conversion_char()) {
@@ -325,8 +326,8 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
@@ -351,8 +352,8 @@ impl FormatArgImpl {
             return Self::to_int_bool(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
@@ -372,8 +373,8 @@ impl FormatArgImpl {
             return Self::to_int::<i8>(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(argument_to_conv(), spec_.conversion_char()) {
@@ -402,8 +403,8 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(argument_to_conv_3(), spec_.conversion_char()) {
@@ -427,8 +428,8 @@ impl FormatArgImpl {
             return Self::to_int::<isize>(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
@@ -453,8 +454,8 @@ impl FormatArgImpl {
             return Self::to_int::<i16>(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
@@ -479,8 +480,8 @@ impl FormatArgImpl {
             return Self::to_int::<i8>(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
@@ -509,8 +510,8 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<524292>(), spec_.conversion_char()) {

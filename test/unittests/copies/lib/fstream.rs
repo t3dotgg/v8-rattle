@@ -19,7 +19,7 @@ impl ifstream {
 
 impl ofstream {
     #[inline]
-    pub unsafe fn construct_with_p(this: *mut Self, __p: *const path, __mode: u32) {
-        Self::construct_with_s(this, path::c_str(__p), __mode);
+    pub unsafe fn construct_with_path(this: *mut Self, __p: *const path, __mode: u32) {
+        Self::construct_with_c_str(this, path::c_str(__p), __mode);
     }
 }

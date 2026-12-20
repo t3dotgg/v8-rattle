@@ -4,6 +4,7 @@
 //
 // From src/execution/stack-guard.cc, src/execution/stack-guard.h
 
+use std::ptr;
 use crate::include::v8_internal::KB;
 use crate::lib::array::array;
 use crate::lib::optional::OptionalDisallowSideEffectsInInterruptHandler;
@@ -133,15 +134,13 @@ impl StackGuardThreadLocal {
             jslimit: StackGuard::ILLEGAL_LIMIT as isize,
             padding2: 0,
             interrupt_requested: [false as i8, false as i8, false as i8],
-            interrupt_scopes: std::ptr::null_mut::<InterruptsScope>(),
+            interrupt_scopes: ptr::null_mut(),
             interrupt_flags: 0,
         }
     }
 
     #[inline]
-    pub unsafe fn jslimit(this: *mut Self) -> usize {
-        bit_cast::<isize, usize>(&relaxed_load_isize(&raw const (*this).jslimit))
-    }
+    pub unsafe fn jslimit(this: *mut Self) -> usize { bit_cast(&relaxed_load_isize(&raw const (*this).jslimit)) }
 
     #[inline]
     pub unsafe fn set_jslimit(this: *mut Self, limit: usize) {
@@ -325,6 +324,7 @@ impl StackGuard {
     /// You should hold the ExecutionAccess lock when calling this method.
     #[inline]
     pub unsafe fn update_interrupt_requests_and_stack_limits(this: *mut Self, lock: *const ExecutionAccess) {
+        rt::dcheck!(!(*this).isolate.is_null());
         if Self::has_pending_interrupts(this, lock) {
             StackGuardThreadLocal::set_jslimit(&raw mut (*this).thread_local, Self::INTERRUPT_LIMIT);
         } else {
@@ -333,10 +333,7 @@ impl StackGuard {
         let mut range = array::<InterruptLevel, 3> {
             __elems: [InterruptLevel::NoGC, InterruptLevel::NoHeapWrites, InterruptLevel::AnyEffect],
         };
-        for level_ in rt::values(
-            array::<InterruptLevel, 3>::begin_mut(&raw mut range).__i,
-            array::<InterruptLevel, 3>::end_mut(&raw mut range).__i,
-        ) {
+        for level_ in rt::values(array::begin_mut(&raw mut range).__i, array::end_mut(&raw mut range).__i) {
             StackGuardThreadLocal::set_interrupt_requested(
                 &raw mut (*this).thread_local,
                 level_,
@@ -383,18 +380,21 @@ impl StackGuard {
             (*this).thread_local.real_jslimit as isize,
             limit as isize,
         );
+        // DCHECK_IMPLIES(old_jslimit != thread_local.real_jslimit, old_jslimit == INTERRUPT_LIMIT);
         // Either way, set the real limit. This does not require synchronization.
         (*this).thread_local.real_jslimit = limit;
     }
 
     pub unsafe fn push_interrupts_scope(this: *mut Self, scope: *mut InterruptsScope) {
         rt::scoped!(ExecutionAccess, access = ExecutionAccess::new((*this).isolate));
+        rt::dcheck!(!matches!((*scope).mode, InterruptsScopeMode::Noop));
         if matches!((*scope).mode, InterruptsScopeMode::PostponeInterrupts) {
             // Intercept already requested interrupts.
             let intercepted = (*this).thread_local.interrupt_flags & (*scope).intercept_mask;
             (*scope).intercepted_flags = intercepted;
             (*this).thread_local.interrupt_flags &= !intercepted;
         } else {
+            rt::dcheck!(matches!((*scope).mode, InterruptsScopeMode::RunInterrupts));
             // Restore postponed interrupts.
             let mut restored_flags: u32 = 0;
             let mut current = (*this).thread_local.interrupt_scopes;
@@ -414,10 +414,13 @@ impl StackGuard {
     pub unsafe fn pop_interrupts_scope(this: *mut Self) {
         rt::scoped!(ExecutionAccess, access = ExecutionAccess::new((*this).isolate));
         let top = (*this).thread_local.interrupt_scopes;
+        rt::dcheck!(!matches!((*top).mode, InterruptsScopeMode::Noop));
         if matches!((*top).mode, InterruptsScopeMode::PostponeInterrupts) {
             // Make intercepted interrupts active.
+            rt::dcheck!(((*this).thread_local.interrupt_flags & (*top).intercept_mask) == 0);
             (*this).thread_local.interrupt_flags |= (*top).intercepted_flags;
         } else {
+            rt::dcheck!(matches!((*top).mode, InterruptsScopeMode::RunInterrupts));
             // Postpone existing interupts if needed.
             if !(*top).prev.is_null() {
                 let mut interrupt: u32 = 1;
@@ -532,11 +535,12 @@ impl StackGuard {
 
 impl StackGuardThreadLocal {
     pub unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, lock: *const ExecutionAccess) {
-        let limit_size = V8_FLAGS.stack_size.to_i32().wrapping_mul(KB) as usize;
+        let limit_size = V8_FLAGS.stack_size.to_value().wrapping_mul(KB) as usize;
+        // DCHECK_GT(base::Stack::get_stack_start(), kLimitSize);
         let limit = Stack::get_stack_start().to_usize().wrapping_sub(limit_size);
         (*this).real_jslimit = SimulatorStack::js_limit_from_c_limit(isolate, limit);
         Self::set_jslimit(this, SimulatorStack::js_limit_from_c_limit(isolate, limit));
-        (*this).interrupt_scopes = std::ptr::null_mut::<InterruptsScope>();
+        (*this).interrupt_scopes = ptr::null_mut();
         (*this).interrupt_flags = 0;
     }
 }
@@ -568,7 +572,7 @@ impl StackGuard {
     /// Only interrupts that match the given `InterruptLevel` will be handled,
     /// leaving other interrupts pending as if this method had not been called.
     pub unsafe fn handle_interrupts(this: *mut Self, level_: InterruptLevel) -> TaggedObject {
-        if FlagValues::VERIFY_PREDICTABLE.to_bool() {
+        if FlagValues::VERIFY_PREDICTABLE.to_value() {
             // Advance synthetic time by making a time request.
             Heap::monotonically_increasing_time_in_ms(Isolate::heap_mut((*this).isolate));
         }
@@ -584,7 +588,7 @@ impl StackGuard {
             no_side_effects = OptionalDisallowSideEffectsInInterruptHandler::new()
         );
         if !matches!(level_, InterruptLevel::AnyEffect) {
-            OptionalDisallowSideEffectsInInterruptHandler::emplace_3::<Isolate>(
+            OptionalDisallowSideEffectsInInterruptHandler::emplace_with_arg_2(
                 &raw mut no_side_effects,
                 &raw mut (*this).isolate,
             );
@@ -611,6 +615,7 @@ impl StackGuard {
             WasmEngine::report_live_code_from_stack_for_gc(get_wasm_engine(), (*this).isolate);
         }
         if test_and_clear(&raw mut interrupt_flags, Self::INSTALL_CODE as i32) {
+            rt::dcheck!(Isolate::concurrent_recompilation_enabled((*this).isolate));
             OptimizingCompileDispatcher::install_optimized_functions(Isolate::optimizing_compile_dispatcher(
                 (*this).isolate,
             ));

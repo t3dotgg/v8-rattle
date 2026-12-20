@@ -4,7 +4,8 @@
 //
 // From src/debug/debug-frames.cc, src/debug/debug-frames.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::debug::debug::Debug;
@@ -95,7 +96,7 @@ pub struct RedirectActiveFunctionsVtable {
 pub static REDIRECT_ACTIVE_FUNCTIONS_VTABLE: rt::Const<(rt::VTable<RedirectActiveFunctionsVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RedirectActiveFunctionsVtable {
             visit_thread: RedirectActiveFunctions::visit_thread,
             destroy: RedirectActiveFunctions::destroy,
@@ -110,11 +111,11 @@ impl FrameInspector {
     pub unsafe fn construct(this: *mut Self, frame: *mut CommonFrame, inlined_frame_index: i32, isolate: *mut Isolate) {
         (*this).frame = frame;
         (*this).inlined_frame_index = inlined_frame_index;
-        (*this).deoptimized_frame = unique_ptr::<DeoptimizedFrameInfo, default_delete<DeoptimizedFrameInfo>>::new();
+        (*this).deoptimized_frame = unique_ptr::new();
         (*this).isolate = isolate;
-        (*this).script = Handle::<Script>::new();
-        (*this).receiver = Handle::<Object>::new();
-        (*this).function = Handle::<JSFunction>::new();
+        (*this).script = Handle::new();
+        (*this).receiver = Handle::new();
+        (*this).function = Handle::new();
         (*this).source_position = -1;
         (*this).is_optimized = false;
         (*this).is_constructor = false;
@@ -123,7 +124,7 @@ impl FrameInspector {
         FrameSummary::ensure_source_positions_available(summary);
         (*this).is_constructor = FrameSummary::is_constructor(summary);
         (*this).source_position = FrameSummary::source_position(summary);
-        (*this).script = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        (*this).script = cast::<Script, Object, _, _>(FrameSummary::script(summary));
         (*this).receiver = FrameSummary::receiver(summary);
         if FrameSummary::is_java_script(summary) {
             (*this).function = JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary));
@@ -131,12 +132,14 @@ impl FrameInspector {
         let js_frame: *mut JavaScriptFrame = if StackFrame::is_javascript(frame as *const StackFrame) {
             Self::javascript_frame(this)
         } else {
-            std::ptr::null_mut::<JavaScriptFrame>()
+            ptr::null_mut()
         };
+        rt::dcheck!(!js_frame.is_null() || StackFrame::is_wasm(frame as *const StackFrame));
         (*this).is_optimized = !js_frame.is_null() && JavaScriptFrame::is_optimized(js_frame);
         // Calculate the deoptimized frame.
         if (*this).is_optimized {
-            unique_ptr::<DeoptimizedFrameInfo, default_delete<DeoptimizedFrameInfo>>::reset_ptr_3::<Malloced>(
+            rt::dcheck!(!js_frame.is_null());
+            unique_ptr::reset_ptr_3::<Malloced>(
                 &raw mut (*this).deoptimized_frame,
                 Deoptimizer::debugger_inspectable_frame(js_frame, inlined_frame_index, isolate),
             );
@@ -145,14 +148,10 @@ impl FrameInspector {
 
     /// Destructor needs to be defined in the .cc file, because it instantiates
     /// std::unique_ptr destructors but the types are not known in the header.
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<DeoptimizedFrameInfo, default_delete<DeoptimizedFrameInfo>>::destroy_6::<Malloced>(
-            &raw mut (*this).deoptimized_frame,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy_6::<Malloced>(&raw mut (*this).deoptimized_frame); }
 }
 
-rt::forward!(FrameInspector as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(FrameInspector as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl FrameInspector {
     pub unsafe fn javascript_frame(this: *mut Self) -> *mut JavaScriptFrame {
@@ -163,7 +162,8 @@ impl FrameInspector {
         if (*this).is_optimized {
             return DeoptimizedFrameInfo::get_parameter((*this).deoptimized_frame.arrow(), index);
         }
-        handle::<TaggedObject, Object>(
+        rt::dcheck!(Self::is_java_script(this));
+        handle::<Object, TaggedObject>(
             CommonFrameWithJSLinkage::get_parameter(
                 Self::javascript_frame(this) as *const CommonFrameWithJSLinkage,
                 index,
@@ -176,7 +176,7 @@ impl FrameInspector {
         if (*this).is_optimized {
             DeoptimizedFrameInfo::get_expression((*this).deoptimized_frame.arrow(), index)
         } else {
-            handle::<TaggedObject, Object>(CommonFrame::get_expression((*this).frame, index), (*this).isolate)
+            handle::<Object, TaggedObject>(CommonFrame::get_expression((*this).frame, index), (*this).isolate)
         }
     }
 
@@ -184,14 +184,14 @@ impl FrameInspector {
         if (*this).deoptimized_frame.to_bool() {
             DeoptimizedFrameInfo::get_context((*this).deoptimized_frame.arrow())
         } else {
-            handle::<TaggedObject, Object>(CommonFrame::dyn_context((*this).frame), (*this).isolate)
+            handle::<Object, TaggedObject>(CommonFrame::dyn_context((*this).frame), (*this).isolate)
         }
     }
 
     pub unsafe fn get_function_name(this: *mut Self) -> DirectHandle<String> {
         if Self::is_wasm(this) {
             let wasm_frame = WasmFrame::cast((*this).frame as *mut StackFrame);
-            let instance_data = handle::<Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData>(
+            let instance_data = handle::<WasmTrustedInstanceData, Tagged<WasmTrustedInstanceData>>(
                 WasmFrame::dyn_trusted_instance_data(wasm_frame),
                 (*this).isolate,
             );
@@ -202,13 +202,13 @@ impl FrameInspector {
             };
             return get_wasm_function_debug_name(
                 (*this).isolate,
-                DirectHandle::<WasmTrustedInstanceData>::from_handle(instance_data),
+                DirectHandle::from_handle(instance_data),
                 top_func_index as u32,
             );
         }
         JSFunction::get_debug_name(
             (*this).isolate,
-            DirectHandle::<JSFunction>::from_handle((*this).function),
+            DirectHandle::from_handle((*this).function),
             AllowAllocation::new(true),
         )
     }
@@ -239,6 +239,8 @@ impl RedirectActiveFunctions {
         (*this).base.vptr = rt::table!(REDIRECT_ACTIVE_FUNCTIONS_VTABLE);
         (*this).shared = shared;
         (*this).mode = mode;
+        // DCHECK(shared->has_bytecode_array());
+        // DCHECK(shared->has_debug_info(isolate));
     }
 
     pub unsafe fn visit_thread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {

@@ -57,7 +57,7 @@ pub static MINOR_GC_JOB_TASK_VTABLE: rt::Const<(rt::VTable<MinorGCJobTaskVtable>
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: MinorGCJobTaskVtable {
                 destroy: MinorGCJobTask::destroy,
                 delete: |p0| unsafe {
@@ -70,7 +70,7 @@ pub static MINOR_GC_JOB_TASK_VTABLE: rt::Const<(rt::VTable<MinorGCJobTaskVtable>
         },
         rt::VTable {
             offset_to_top: -(offset_of!(MinorGCJobTask, base.base_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: minor_gc_job_task_vtable_destroy,
                 delete: minor_gc_job_task_vtable_delete,
@@ -82,10 +82,10 @@ pub static MINOR_GC_JOB_TASK_VTABLE: rt::Const<(rt::VTable<MinorGCJobTaskVtable>
 impl MinorGCJob {
     /// Tries to schedule a new minor GC task.
     pub unsafe fn try_schedule_task(this: *mut Self) {
-        if !V8_FLAGS.minor_gc_task.to_bool() || Self::is_scheduled(this) || Heap::is_tearing_down((*this).heap) {
+        if !V8_FLAGS.minor_gc_task.to_value() || Self::is_scheduled(this) || Heap::is_tearing_down((*this).heap) {
             return;
         }
-        let priority: TaskPriority = if V8_FLAGS.minor_gc_task_with_lower_priority.to_bool() {
+        let priority: TaskPriority = if V8_FLAGS.minor_gc_task_with_lower_priority.to_value() {
             TaskPriority::UserVisible
         } else {
             TaskPriority::UserBlocking

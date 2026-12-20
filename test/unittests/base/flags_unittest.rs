@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/flags-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrFlagsTestBasicOperationsTest, UniquePtrFlagsTestClassScopeTest, UniquePtrFlagsTestNamespaceScopeTest,
     allocator, make_unique,
@@ -13,9 +14,8 @@ use crate::lib::string_view::string_view;
 use crate::src::base::flags;
 use crate::src::base::flags::{Flags, Flags1, Options, bitand_4};
 use crate::test_::unittests::copies::src::base::flags::bitand;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_flags1;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_3, expect_eq_3,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -39,7 +39,7 @@ pub enum Flag1 {
 }
 
 #[inline]
-pub unsafe fn bitor(lhs: Flag1, rhs: Flag1) -> Flags1 { flags::bitor::<Flag1, u32>(Flags1::from_flag_flag1(lhs), rhs) }
+pub unsafe fn bitor(lhs: Flag1, rhs: Flag1) -> Flags1 { flags::bitor(Flags1::from_flag_flag1(lhs), rhs) }
 
 pub unsafe fn bar(flags1: Flags1) -> Flags1 { flags1 }
 
@@ -54,12 +54,12 @@ impl FlagsTestBasicOperationsTest {
         let mut a = Flags1::new();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flag1, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlag1None".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
                 &Flag1::Flag1None,
-                &(a.to_u32() as i32),
+                &(a.to_mask_type() as i32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -82,12 +82,12 @@ impl FlagsTestBasicOperationsTest {
         Flags1::bitor_assign(&raw mut a, Flag1::Flag1First);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flag1, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlag1First".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
                 &Flag1::Flag1First,
-                &(a.to_u32() as i32),
+                &(a.to_mask_type() as i32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -107,43 +107,23 @@ impl FlagsTestBasicOperationsTest {
                 }
             }
         }
-        a = flags::bitor::<Flag1, u32>(a, Flag1::Flag1Second);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flag1, i32>(
-                &raw mut gtest_ar,
-                c"kFlag1All".as_ptr(),
-                c"static_cast<int>(a)".as_ptr(),
-                &Flag1::Flag1All,
-                &(a.to_u32() as i32),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
-                        36,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
+        a = flags::bitor(a, Flag1::Flag1Second);
+        expect_eq_3!(
+            &Flag1::Flag1All,
+            &(a.to_mask_type() as i32),
+            c"kFlag1All",
+            c"static_cast<int>(a)",
+            c"../../test/unittests/base/flags-unittest.cc"
+        );
         Flags1::bitand_assign(&raw mut a, Flag1::Flag1Second);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flag1, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlag1Second".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
                 &Flag1::Flag1Second,
-                &(a.to_u32() as i32),
+                &(a.to_mask_type() as i32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -166,12 +146,12 @@ impl FlagsTestBasicOperationsTest {
         a = bitand(Flag1::Flag1None, a);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flag1, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlag1None".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
                 &Flag1::Flag1None,
-                &(a.to_u32() as i32),
+                &(a.to_mask_type() as i32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -194,12 +174,12 @@ impl FlagsTestBasicOperationsTest {
         Flags1::bitxor_assign(&raw mut a, bitor(Flag1::Flag1All, Flag1::Flag1None));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flag1, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlag1All".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
                 &Flag1::Flag1All,
-                &(a.to_u32() as i32),
+                &(a.to_mask_type() as i32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -222,12 +202,12 @@ impl FlagsTestBasicOperationsTest {
         let b = a.bitnot();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flag1, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFlag1All".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
                 &Flag1::Flag1All,
-                &(a.to_u32() as i32),
+                &(a.to_mask_type() as i32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -249,12 +229,12 @@ impl FlagsTestBasicOperationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"~static_cast<int>(a)".as_ptr(),
                 c"static_cast<int>(b)".as_ptr(),
-                &!(a.to_u32() as i32),
-                &(b.to_u32() as i32),
+                &!(a.to_mask_type() as i32),
+                &(b.to_mask_type() as i32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -277,13 +257,7 @@ impl FlagsTestBasicOperationsTest {
         let c = a;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flags1, Flags1>(
-                &raw mut gtest_ar,
-                c"a".as_ptr(),
-                c"c".as_ptr(),
-                &raw const a,
-                &raw const c,
-            );
+            EqHelper::compare_2(&raw mut gtest_ar, c"a".as_ptr(), c"c".as_ptr(), &raw const a, &raw const c);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -304,7 +278,7 @@ impl FlagsTestBasicOperationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_flags1(&raw mut gtest_ar, c"a".as_ptr(), c"b".as_ptr(), &raw const a, &raw const b);
+            cmp_helper_ne_3(&raw mut gtest_ar, c"a".as_ptr(), c"b".as_ptr(), &raw const a, &raw const b);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -325,13 +299,7 @@ impl FlagsTestBasicOperationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flags1, Flags1>(
-                &raw mut gtest_ar,
-                c"a".as_ptr(),
-                c"bar(a)".as_ptr(),
-                &raw const a,
-                &bar(a),
-            );
+            EqHelper::compare_2(&raw mut gtest_ar, c"a".as_ptr(), c"bar(a)".as_ptr(), &raw const a, &bar(a));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -352,7 +320,7 @@ impl FlagsTestBasicOperationsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flags1, Flags1>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"a".as_ptr(),
                 c"bar(kFlag1All)".as_ptr(),
@@ -385,12 +353,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BasicOperations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -408,10 +376,7 @@ pub unsafe fn start_test_info() {
                 30,
             ),
             UniquePtrFlagsTestBasicOperationsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FlagsTestBasicOperationsTest>,
-                    UniquePtrFlagsTestBasicOperationsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFlagsTestBasicOperationsTest>(
                     TestFactoryImpl::<FlagsTestBasicOperationsTest>::new_flags_test_basic_operations_test(),
                 ))
                 .0,
@@ -445,7 +410,7 @@ pub struct FlagsTestBasicOperationsTestVtable {
 pub static FLAGS_TEST_BASIC_OPERATIONS_TEST_VTABLE: rt::Const<(rt::VTable<FlagsTestBasicOperationsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FlagsTestBasicOperationsTestVtable {
             destroy: FlagsTestBasicOperationsTest::destroy,
             delete: |p0| unsafe {
@@ -469,9 +434,7 @@ pub enum Option_ {
 }
 
 #[inline]
-pub unsafe fn bitor_option(lhs: Option_, rhs: Option_) -> Options {
-    flags::bitor::<Option_, u32>(Options::from_flag_option(lhs), rhs)
-}
+pub unsafe fn bitor_option(lhs: Option_, rhs: Option_) -> Options { flags::bitor(Options::from_flag_option(lhs), rhs) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -486,12 +449,12 @@ impl FlagsTestNamespaceScopeTest {
         Options::bitor_assign_2(&raw mut options, bitor_option(Option_::Option1, Option_::Option2));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Option_, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"foo::kAllOptions".as_ptr(),
                 c"static_cast<int>(options)".as_ptr(),
                 &Option_::AllOptions,
-                &(options.to_u32() as i32),
+                &(options.to_mask_type() as i32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -519,12 +482,12 @@ pub static FLAGS_TEST_NAMESPACE_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_flags_test_namespace_scope_test_test_info() {
     *FLAGS_TEST_NAMESPACE_SCOPE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NamespaceScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -542,10 +505,7 @@ pub unsafe fn start_flags_test_namespace_scope_test_test_info() {
                 73,
             ),
             UniquePtrFlagsTestNamespaceScopeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FlagsTestNamespaceScopeTest>,
-                    UniquePtrFlagsTestNamespaceScopeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFlagsTestNamespaceScopeTest>(
                     TestFactoryImpl::<FlagsTestNamespaceScopeTest>::new_flags_test_namespace_scope_test(),
                 ))
                 .0,
@@ -579,7 +539,7 @@ pub struct FlagsTestNamespaceScopeTestVtable {
 pub static FLAGS_TEST_NAMESPACE_SCOPE_TEST_VTABLE: rt::Const<(rt::VTable<FlagsTestNamespaceScopeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FlagsTestNamespaceScopeTestVtable {
             destroy: FlagsTestNamespaceScopeTest::destroy,
             delete: |p0| unsafe {
@@ -614,13 +574,13 @@ pub struct FlagsTestClassScopeTest {
 impl FlagsTestClassScopeTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut enums = Flags::<u32, u32, u32>::new();
-        Flags::<u32, u32, u32>::bitor_assign(&raw mut enums, Foo::ENUM1);
-        Flags::<u32, u32, u32>::bitor_assign(&raw mut enums, Foo::ENUM2);
+        Flags::bitor_assign(&raw mut enums, Foo::ENUM1);
+        Flags::bitor_assign(&raw mut enums, Foo::ENUM2);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_foo_enum(bitand_4::<FooEnum, u32>(enums, Foo::ENUM1)),
+                    assertion_result: AssertionResult::from_foo_enum(bitand_4(enums, Foo::ENUM1)),
                     expected_result: true
                 }
             );
@@ -636,7 +596,7 @@ impl FlagsTestClassScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/flags-unittest.cc"),
                         98,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -655,7 +615,7 @@ impl FlagsTestClassScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_foo_enum(bitand_4::<FooEnum, u32>(enums, Foo::ENUM2)),
+                    assertion_result: AssertionResult::from_foo_enum(bitand_4(enums, Foo::ENUM2)),
                     expected_result: true
                 }
             );
@@ -671,7 +631,7 @@ impl FlagsTestClassScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/flags-unittest.cc"),
                         99,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -694,12 +654,12 @@ pub static FLAGS_TEST_CLASS_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_flags_test_class_scope_test_test_info() {
     *FLAGS_TEST_CLASS_SCOPE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClassScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -717,12 +677,10 @@ pub unsafe fn start_flags_test_class_scope_test_test_info() {
                 94,
             ),
             UniquePtrFlagsTestClassScopeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FlagsTestClassScopeTest>,
-                    UniquePtrFlagsTestClassScopeTest,
-                >(
-                    TestFactoryImpl::<FlagsTestClassScopeTest>::new_flags_test_class_scope_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrFlagsTestClassScopeTest>(TestFactoryImpl::<
+                    FlagsTestClassScopeTest,
+                >::new_flags_test_class_scope_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -754,7 +712,7 @@ pub struct FlagsTestClassScopeTestVtable {
 pub static FLAGS_TEST_CLASS_SCOPE_TEST_VTABLE: rt::Const<(rt::VTable<FlagsTestClassScopeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FlagsTestClassScopeTestVtable {
             destroy: FlagsTestClassScopeTest::destroy,
             delete: |p0| unsafe {

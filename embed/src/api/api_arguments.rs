@@ -23,15 +23,15 @@ impl FunctionCallbackArguments {
     ) -> TaggedUnion<JSAny, TaggedObject> {
         let f: Option<unsafe extern "C" fn(*const FunctionCallbackInfo<Value>)> =
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const FunctionCallbackInfo<Value>)>>(
-                FunctionTemplateInfo::callback(function.arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+                FunctionTemplateInfo::callback(function.arrow(), IsolateForSandbox::new(isolate)),
             );
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_callback(
                 Isolate::debug(isolate),
-                handle::<Tagged<FunctionTemplateInfo>, FunctionTemplateInfo>(function, isolate),
+                handle::<FunctionTemplateInfo, Tagged<FunctionTemplateInfo>>(function, isolate),
             )
         {
-            return TaggedUnion::<JSAny, TaggedObject>::new();
+            return TaggedUnion::new();
         }
         // v8::FunctionCallbackInfo structure might start at different positions in
         // values array depending on whether it's a construct call or not.
@@ -46,7 +46,7 @@ impl FunctionCallbackArguments {
         );
         rt::known(f)(info);
         let result = Self::slot_at(this, FunctionCallbackInfo::<Value>::RETURN_VALUE_INDEX as u32).deref();
-        cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(result)
+        cast::<JSAny, Object, _, _>(result)
     }
 }
 
@@ -68,10 +68,7 @@ impl PropertyCallbackArguments {
             .store(TaggedObject::from_tagged_impl(Smi::from_int(NONE as i32).base));
         let f: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Integer>) -> u32> =
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Integer>) -> u32>>(
-                InterceptorInfo::named_query(
-                    interceptor.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                ),
+                InterceptorInfo::named_query(interceptor.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             );
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
@@ -110,10 +107,7 @@ impl PropertyCallbackArguments {
         ));
         let f: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32> =
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>>(
-                InterceptorInfo::named_getter(
-                    interceptor.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                ),
+                InterceptorInfo::named_getter(interceptor.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             );
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
@@ -154,10 +148,7 @@ impl PropertyCallbackArguments {
         ));
         let f: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32> =
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>>(
-                InterceptorInfo::named_descriptor(
-                    interceptor.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                ),
+                InterceptorInfo::named_descriptor(interceptor.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             );
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
@@ -203,7 +194,7 @@ impl PropertyCallbackArguments {
                 Option<unsafe extern "C" fn(usize, usize, *const PropertyCallbackInfo<v8_primitive::Boolean>) -> u32>,
             >(InterceptorInfo::named_setter(
                 interceptor.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
             ));
         let has_side_effects = DirectHandle::<InterceptorInfo>::new();
         if Isolate::should_check_side_effects(isolate)
@@ -257,7 +248,7 @@ impl PropertyCallbackArguments {
             >,
         >(InterceptorInfo::named_definer(
             interceptor.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
         ));
         let has_side_effects = DirectHandle::<InterceptorInfo>::new();
         if Isolate::should_check_side_effects(isolate)
@@ -296,7 +287,7 @@ impl PropertyCallbackArguments {
                 Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<v8_primitive::Boolean>) -> u32>,
             >(InterceptorInfo::named_deleter(
                 interceptor.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
             ));
         let has_side_effects = DirectHandle::<InterceptorInfo>::new();
         if Isolate::should_check_side_effects(isolate)
@@ -335,10 +326,7 @@ impl PropertyCallbackArguments {
             .store(TaggedObject::from_tagged_impl(Smi::from_int(NONE as i32).base));
         let f: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Integer>) -> u32> =
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>>(
-                InterceptorInfo::indexed_query(
-                    interceptor.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                ),
+                InterceptorInfo::indexed_query(interceptor.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             );
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
@@ -376,10 +364,7 @@ impl PropertyCallbackArguments {
         ));
         let f: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32> =
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>>(
-                InterceptorInfo::indexed_getter(
-                    interceptor.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                ),
+                InterceptorInfo::indexed_getter(interceptor.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             );
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
@@ -417,13 +402,11 @@ impl PropertyCallbackArguments {
         Self::slot_at(this, Self::RETURN_VALUE_INDEX).store(TaggedObject::from_tagged_impl(
             ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base,
         ));
-        let f: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32> =
-            rt::c_fn_from_address::<Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>>(
-                InterceptorInfo::indexed_descriptor(
-                    interceptor.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                ),
-            );
+        let f: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32> = rt::c_fn_from_address::<
+            Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
+        >(
+            InterceptorInfo::indexed_descriptor(interceptor.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
+        );
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
         {
@@ -467,7 +450,7 @@ impl PropertyCallbackArguments {
                 Option<unsafe extern "C" fn(u32, usize, *const PropertyCallbackInfo<v8_primitive::Boolean>) -> u32>,
             >(InterceptorInfo::indexed_setter(
                 interceptor.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
             ));
         let has_side_effects = DirectHandle::<InterceptorInfo>::new();
         if Isolate::should_check_side_effects(isolate)
@@ -518,7 +501,7 @@ impl PropertyCallbackArguments {
             >,
         >(InterceptorInfo::indexed_definer(
             interceptor.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
         ));
         let has_side_effects = DirectHandle::<InterceptorInfo>::new();
         if Isolate::should_check_side_effects(isolate)
@@ -556,7 +539,7 @@ impl PropertyCallbackArguments {
                 Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<v8_primitive::Boolean>) -> u32>,
             >(InterceptorInfo::indexed_deleter(
                 interceptor.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
             ));
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
@@ -600,14 +583,14 @@ impl PropertyCallbackArguments {
                 rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>>(
                     InterceptorInfo::named_enumerator(
                         interceptor.arrow().arrow().arrow(),
-                        IsolateForSandbox::new::<Isolate>(isolate),
+                        IsolateForSandbox::new(isolate),
                     ),
                 )
             } else {
                 rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>>(
                     InterceptorInfo::indexed_enumerator(
                         interceptor.arrow().arrow().arrow(),
-                        IsolateForSandbox::new::<Isolate>(isolate),
+                        IsolateForSandbox::new(isolate),
                     ),
                 )
             };
@@ -626,8 +609,8 @@ impl PropertyCallbackArguments {
             )
         );
         rt::known(f)(callback_info);
-        let result = DirectHandle::<JSAny>::from_handle(Self::get_return_value::<JSAny>(this));
-        cast::<DirectHandle<JSAny>, DirectHandle<JSObjectOrUndefined>, JSObjectOrUndefined, JSAny>(result)
+        let result = DirectHandle::from_handle(Self::get_return_value::<JSAny>(this));
+        cast::<JSObjectOrUndefined, JSAny, _, _>(result)
     }
 
     /// Pending exception handling should be done by the caller.
@@ -654,7 +637,7 @@ impl PropertyCallbackArguments {
                 Option<unsafe extern "C" fn(usize, u32, u32, *mut u32, *const PropertyCallbackInfo<()>) -> u32>,
             >(InterceptorInfo::indexed_index_of(
                 interceptor.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
             ));
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
@@ -696,7 +679,7 @@ impl PropertyCallbackArguments {
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Value>)>>(
                 InterceptorInfo::indexed_iterable_to_list(
                     interceptor.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
+                    IsolateForSandbox::new(isolate),
                 ),
             );
         if Isolate::should_check_side_effects(isolate)
@@ -737,7 +720,7 @@ impl PropertyCallbackArguments {
         ));
         let f: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>)> =
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>)>>(
-                AccessorInfo::getter(accessor_info.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+                AccessorInfo::getter(accessor_info.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             );
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_accessor(
@@ -788,10 +771,7 @@ impl PropertyCallbackArguments {
         let f: Option<unsafe extern "C" fn(usize, usize, *const PropertyCallbackInfo<v8_primitive::Boolean>)> =
             rt::c_fn_from_address::<
                 Option<unsafe extern "C" fn(usize, usize, *const PropertyCallbackInfo<v8_primitive::Boolean>)>,
-            >(AccessorInfo::setter(
-                accessor_info.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            ));
+            >(AccessorInfo::setter(accessor_info.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)));
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_accessor(
                 Isolate::debug(isolate),
@@ -828,7 +808,7 @@ impl PropertyCallbackArguments {
         // v8::AccessorNameSetterCallback or AccessorNameBooleanSetterCallback
         // the result is guaranteed to be v8::Boolean value indicating success or
         // failure.
-        let result = DirectHandle::<Boolean>::from_handle(Self::get_return_value::<Boolean>(this));
+        let result = DirectHandle::from_handle(Self::get_return_value::<Boolean>(this));
         is_true(result.deref().base)
     }
 }

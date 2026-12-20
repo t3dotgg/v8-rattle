@@ -38,7 +38,7 @@ pub unsafe fn __invoke_rtf80_substitute_arg_id_closure(
     __args: *mut SubstituteArgIdClosure,
     __args_2: *mut rt::f80,
 ) -> u32 {
-    SubstituteArgIdClosure::call::<rt::f80>(__args, *__args_2)
+    SubstituteArgIdClosure::call(__args, *__args_2)
 }
 
 #[inline]

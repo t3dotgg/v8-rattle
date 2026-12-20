@@ -29,14 +29,15 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-printers.h
 
-use crate::include::cppgc::member::BasicMember;
-use crate::include::v8_isolate::Isolate;
+use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
+use crate::include::cppgc::internal::pointer_policies::DisabledCheckingPolicy;
+use crate::include::cppgc::member::{BasicMember, Load};
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_platform::Task;
 use crate::lib::array::array;
 use crate::lib::atomic::{AtomicBaseTrue, atomic};
 use crate::lib::functional::less;
-use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, nullopt_t, optional};
 use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::lib::set::{SetI32Allocator, SetUsizeAllocator, set};
@@ -48,21 +49,24 @@ use crate::lib::tuple::{get_copy_tuple_7, tuple, tuple_1_2};
 use crate::lib::type_traits::integral_constant;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
+use crate::src::base::{hashing, string_format};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::atomic_utils::AtomicValue;
+use crate::src::base::division_by_constant::MagicNumbersForDivision;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::Shl;
 use crate::src::base::platform::time::Time;
-use crate::src::base::string_format::PrintArrayType;
 use crate::src::base::strong_alias::{SharedFlag, StrongAlias};
 use crate::src::base::template_utils::GetOperation;
 use crate::src::base::vector::ConstVector;
+use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::TNode;
 use crate::src::common::globals::{
     AllocationSpace, BranchHint, ExtendedMapKind, LanguageMode, ScopeType, VariableAllocationInfo,
 };
+use crate::src::compiler::operator;
 use crate::src::compiler::backend::instruction::{Instruction, ParallelMove};
 use crate::src::compiler::backend::instruction_codes::{AddressingMode, ArchOpcode, FlagsCondition, FlagsMode};
 use crate::src::compiler::backend::register_allocator::LiveRange;
@@ -71,9 +75,9 @@ use crate::src::compiler::frame_states::FrameStateInfo;
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::loop_analysis::LoopTreeLoop;
 use crate::src::compiler::machine_operator::StoreRepresentation;
-use crate::src::compiler::node::Node;
+use crate::src::compiler::node::{InputsConstIterator, Node, NodeInputs, NodeUses, UsesConstIterator};
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::compiler::operator::{Operator, OperatorProperty, PrintOpcode};
+use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::src::compiler::schedule::BasicBlock;
 use crate::src::compiler::simplified_operator::{ElementAccess, FieldAccess, NumberOperationHint};
 use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
@@ -96,6 +100,7 @@ use crate::src::heap::large_spaces::OldLargeObjectSpace;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::paged_spaces::OldSpace;
+use crate::src::interpreter::bytecode_operands::OperandScale;
 use crate::src::interpreter::bytecodes::Bytecode;
 use crate::src::maglev::maglev_basic_block;
 use crate::src::maglev::maglev_ir::{AllocationBlock, Float64Add, LoadDataViewByteLength};
@@ -104,6 +109,7 @@ use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::function_syntax_kind::FunctionSyntaxKind;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::objects::print_object;
+use crate::src::objects::swiss_hash_table_helpers::{BitMask, TrailingZeros};
 use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly, TaggedUnion};
 use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapGraphEdge, HeapSnapshot};
 use crate::src::regexp::regexp_nodes;
@@ -113,8 +119,17 @@ use crate::src::wasm::baseline::liftoff_register::LiftoffRegList;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_module::AddressType;
 use crate::src::zone::zone_containers::ZoneVector;
-use crate::third_party::googletest::src::googletest::src::gtest_printers::print_bytes_in_object_to;
+use crate::test_::unittests::compiler::turboshaft::turboshaft_typer_unittest::Slices;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    Deref, Get, Inc, Inc_2, Ne, NeWithValue,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    FormatForComparisonFailureMessage, FormatForComparisonFailureMessageI8,
+};
 use rt::offset_of;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::lib::filesystem::path;
 #[cfg(feature = "testing")]
@@ -126,7 +141,9 @@ use crate::test_::common::copies::third_party::googletest::src::googletest::incl
 #[cfg(feature = "testing")]
 use crate::test_::unittests::heap::base::worklist_unittest::SomeObject;
 #[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::src::gtest_printers::{print_string_to, print_wide_string_to};
+use crate::third_party::googletest::src::googletest::src::gtest_printers::{
+    print_bytes_in_object_to, print_string_to, print_wide_string_to,
+};
 #[cfg(feature = "tests")]
 use crate::src::torque::source_positions::SourcePosition;
 #[cfg(feature = "unittests")]
@@ -175,28 +192,27 @@ use crate::test_::unittests::copies::lib::tuple::{
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    UniversalPrinterArray, UniversalPrinterRef, print_to_canonical_type_index, print_to_compactable_g_ced,
-    print_to_compile_type, print_to_detail_level, print_to_displacement_mode, print_to_flag1, print_to_heap_entry_type,
+    UniversalPrinterArray, UniversalPrinterRef, print_to_canonical_type_index, print_to_compile_type,
+    print_to_detail_level, print_to_displacement_mode, print_to_flag1, print_to_heap_entry_type,
     print_to_heap_graph_edge_type, print_to_heap_object, print_to_i32_map, print_to_i32_pair, print_to_i32_span,
     print_to_i32_span_2, print_to_i32_vector, print_to_i32_vector_2, print_to_i8_array, print_to_i8_vector,
     print_to_independent_heap_type, print_to_independent_value_type, print_to_instruction_operand_kind,
-    print_to_large_sampled_object, print_to_memory_reducer_id, print_to_node_inputs, print_to_node_uses,
-    print_to_number, print_to_object, print_to_operator_property, print_to_operator_property_flags, print_to_option,
-    print_to_parse_restriction, print_to_promise_state, print_to_register_representation, print_to_rounding_mode,
-    print_to_scope_info_flags, print_to_snapshot_scope_id, print_to_source_location, print_to_string_i8_ptr,
-    print_to_string_machine_representation, print_to_string_object, print_to_string_smi, print_to_string_stack_slot,
-    print_to_string_str, print_to_string_string, print_to_string_string_view, print_to_string_u8,
-    print_to_string_u8_ptr, print_to_string_unordered_set, print_to_string_value_type, print_to_string_vector,
-    print_to_string_void, print_to_sub_class, print_to_super_class, print_to_test_flag, print_to_trap_handler_style,
-    print_to_u32, print_to_u32_bit_mask, print_to_u32_flag_value, print_to_use_counter_feature,
-    print_to_use_counter_feature_map, print_to_usize_atomic, print_to_usize_bit_mask, print_to_variable_location,
-    print_to_void, print_to_void_set, print_to_wasm_debug_symbols_type, print_tuple_to_task_3, print_tuple_to_usize,
-    print_with_fallback_foo, print_with_fallback_gc_info, print_with_fallback_stack_slot, universal_print_u8,
-    universal_terse_print_f32, universal_terse_print_f64, universal_terse_print_i32,
+    print_to_memory_reducer_id, print_to_number, print_to_object, print_to_operator_property,
+    print_to_operator_property_flags, print_to_option, print_to_parse_restriction, print_to_promise_state,
+    print_to_register_representation, print_to_rounding_mode, print_to_scope_info_flags, print_to_snapshot_scope_id,
+    print_to_source_location, print_to_string_i8_ptr, print_to_string_machine_representation, print_to_string_object,
+    print_to_string_smi, print_to_string_stack_slot, print_to_string_str, print_to_string_string,
+    print_to_string_string_view, print_to_string_u8, print_to_string_u8_ptr, print_to_string_unordered_set,
+    print_to_string_value_type, print_to_string_vector, print_to_string_void, print_to_test_flag,
+    print_to_trap_handler_style, print_to_u32, print_to_u32_2, print_to_use_counter_feature,
+    print_to_use_counter_feature_map, print_to_usize, print_to_variable_location, print_to_void, print_to_void_set,
+    print_to_wasm_debug_symbols_type, print_tuple_to_task_3, print_tuple_to_usize, print_with_fallback_foo,
+    print_with_fallback_gc_info, print_with_fallback_stack_slot, universal_print_u8, universal_terse_print_f32,
+    universal_terse_print_f64, universal_terse_print_i32,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::{
-    concurrent_marking_unittest, ephemeron_pair_unittest, garbage_collected_unittest, marker_unittest, member_unittest,
+    concurrent_marking_unittest, ephemeron_pair_unittest, garbage_collected_unittest, marker_unittest,
     object_size_trait_unittest, persistent_family_unittest, sweeper_unittest, visitor_unittest,
 };
 #[cfg(feature = "unittests")]
@@ -212,15 +228,13 @@ use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMi
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::heap_unittest::Foo;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::member_unittest::GCed;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed;
+use crate::test_::unittests::heap::cppgc::member_unittest::{DerivedGCed, GCed};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::visitor_unittest::{GCedMixin, GCedMixinApplication};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::weak_container_unittest::TraceableGCed;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::workloads_unittest::{PointsBack, SubClass, SuperClass};
+use crate::test_::unittests::heap::cppgc::workloads_unittest::{PointsBack, SuperClass};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest;
 #[cfg(feature = "unittests")]
@@ -234,15 +248,9 @@ use crate::test_::unittests::wasm::trap_handler_native_unittest::TrapHandlerStyl
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::wasm_usecounters::CompileType;
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
-#[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::heap_statistics::DetailLevel;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::internal::gc_info::GCInfo;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::cppgc::internal::pointer_policies::{DisabledCheckingPolicy, StrongPersistentPolicy};
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::cppgc::persistent::BasicPersistent;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
 #[cfg(not(feature = "libv8.so"))]
@@ -258,7 +266,11 @@ use crate::include::v8_source_location::SourceLocation;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::ios::ios_base;
 #[cfg(not(feature = "libv8.so"))]
+use crate::lib::iterator::__wrap_iter;
+#[cfg(not(feature = "libv8.so"))]
 use crate::lib::map::MapI32I32Allocator;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::eq_unique_ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::optional::OptionalStringBasicString;
 #[cfg(not(feature = "libv8.so"))]
@@ -274,21 +286,15 @@ use crate::lib::unordered_set::UnorderedSetString;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::vector::VectorI32PairI32;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::base::division_by_constant::MagicNumbersForDivision;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::base::platform::platform::StackSlot;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::vector::Vector;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::x64::assembler_x64::RoundingMode;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::globals::{ParseRestriction, VariableLocation};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::backend::instruction::InstructionOperandKind;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::node::{NodeInputs, NodeUses};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::node_matchers::DisplacementMode;
 #[cfg(not(feature = "libv8.so"))]
@@ -298,11 +304,7 @@ use crate::src::flags::flags::FlagValue;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::memory_reducer::MemoryReducerId;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::interpreter::bytecode_operands::OperandScale;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::scope_info::ScopeInfoFlags;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::swiss_hash_table_helpers::BitMask;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedSmi};
 #[cfg(not(feature = "libv8.so"))]
@@ -313,14 +315,6 @@ use crate::src::profiler::heap_snapshot_generator::{HeapEntryType, HeapGraphEdge
 use crate::src::wasm::value_type::{CanonicalTypeIndex, IndependentHeapType, IndependentValueType};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_module::WasmDebugSymbolsType;
-#[cfg(not(feature = "libv8.so"))]
-use crate::test_::unittests::compiler::turboshaft::turboshaft_typer_unittest::Slices;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::Get;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    FormatForComparisonFailureMessage, FormatForComparisonFailureMessageI8,
-};
 #[cfg(feature = "wasm_api")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::wasm_api::wasm::{Instance, Module, Ref, Trap};
@@ -399,7 +393,7 @@ impl ContainerPrinter {
             *const set<T, less<T>, allocator<T>, __tree<T, less<T>, allocator<T>>>,
             __tree_const_iterator<T, *mut U>,
         >>::end(container);
-        while ne_tree_const_iterator::<T, U>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let elem = __tree_const_iterator::<T, *mut U>::deref::<T>(&raw const begin);
             if count > 0 {
                 print_i8(os, b',' as i8);
@@ -412,9 +406,9 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print::<T>(*elem, os);
+            universal_print(*elem, os);
             count = count.wrapping_add(1);
-            __tree_const_iterator::<T, *mut U>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         if count > 0 {
             print_i8(os, b' ' as i8);
@@ -430,9 +424,7 @@ impl ContainerPrinter {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in
-            rt::each(vector::<T, allocator<T>>::begin(container).__i, vector::<T, allocator<T>>::end(container).__i)
-        {
+        for elem in rt::each(vector::begin(container).__i, vector::end(container).__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
@@ -444,7 +436,7 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print::<T>(*elem, os);
+            universal_print(*elem, os);
             count = count.wrapping_add(1);
         }
         if count > 0 {
@@ -453,7 +445,6 @@ impl ContainerPrinter {
         print_i8(os, b'}' as i8);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn print_value_2<T: Copy, U: Copy>(container: *const T, os: *mut ostream)
     where
@@ -477,8 +468,77 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print_ptr::<*mut U, U>(*elem, os);
+            universal_print_ptr(*elem, os);
             count = count.wrapping_add(1);
+        }
+        if count > 0 {
+            print_i8(os, b' ' as i8);
+        }
+        print_i8(os, b'}' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_3<T: Copy, U: Copy>(container: *const T, os: *mut ostream)
+    where
+        T: hashing::Begin<U> + hashing::End<U>,
+        U: Ne + Deref + Inc_2,
+    {
+        let max_count: usize = 32; // The maximum number of elements to print.
+        print_i8(os, b'{' as i8);
+        let mut count: usize = 0;
+        let mut begin = <T as hashing::Begin<U>>::begin(*container);
+        let end = <T as hashing::End<U>>::end(*container);
+        while <U as Ne>::ne(begin, end) {
+            let elem = <U as Deref>::deref(begin);
+            if count > 0 {
+                print_i8(os, b',' as i8);
+                if count == max_count {
+                    // Enough has been printed.
+                    print_str(os, c" ...".as_ptr());
+                    break;
+                }
+            }
+            print_i8(os, b' ' as i8);
+            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
+            // handle `elem` being a native array.
+            universal_print_ptr(elem, os);
+            count = count.wrapping_add(1);
+            <U as Inc_2>::inc(&raw mut begin);
+        }
+        if count > 0 {
+            print_i8(os, b' ' as i8);
+        }
+        print_i8(os, b'}' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_bit_mask<T: Copy, const N: i32, const M: i32>(
+        container: *const BitMask<T, N, M>,
+        os: *mut ostream,
+    ) where
+        BitMask<T, N, M>: gmock_matchers::End + NeWithValue + TrailingZeros + Inc,
+    {
+        let max_count: usize = 32; // The maximum number of elements to print.
+        print_i8(os, b'{' as i8);
+        let mut count: usize = 0;
+        let mut begin = (*container).begin();
+        let end = <BitMask<T, N, M> as gmock_matchers::End>::end(*container);
+        while <BitMask<T, N, M> as NeWithValue>::ne(begin, end) {
+            let elem = begin.deref();
+            if count > 0 {
+                print_i8(os, b',' as i8);
+                if count == max_count {
+                    // Enough has been printed.
+                    print_str(os, c" ...".as_ptr());
+                    break;
+                }
+            }
+            print_i8(os, b' ' as i8);
+            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
+            // handle `elem` being a native array.
+            universal_print(elem, os);
+            count = count.wrapping_add(1);
+            <BitMask<T, N, M> as Inc>::inc(&raw mut begin);
         }
         if count > 0 {
             print_i8(os, b' ' as i8);
@@ -487,7 +547,6 @@ impl ContainerPrinter {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> PrintValueWithValue<*const vector<T, allocator<T>>, vector<T, allocator<T>>> for ContainerPrinter
 where
     ostream: Shl<T>,
@@ -564,25 +623,14 @@ pub struct StreamPrinter {
 }
 
 impl StreamPrinter {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn print_value_5<T: Copy>(value: *const T, os: *mut ostream)
-    where
-        T: ToDerivedGCedPtr,
-    {
-        // Call streaming operator found by ADL, possibly with implicit conversions
-        // of the arguments.
-        ostream::shl_void(os, <T as ToDerivedGCedPtr>::to_derived_g_ced_ptr(value) as *const rt::c_void);
-    }
-
     #[inline]
     pub unsafe fn print_value_2<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
     where
-        T: ToGCedPtr<U>,
+        T: ToPtr<U>,
     {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_void(os, <T as ToGCedPtr<U>>::to_g_ced_ptr(value) as *const rt::c_void);
+        ostream::shl_void(os, <T as ToPtr<U>>::to_ptr(value) as *const rt::c_void);
     }
 
     #[inline]
@@ -596,40 +644,40 @@ impl StreamPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_value_7<T: Copy, U: Copy, V: Copy>(value: *const T, os: *mut ostream)
+    pub unsafe fn print_value_6<T: Copy, U: Copy, V: Copy>(value: *const T, os: *mut ostream)
     where
-        *mut ostream: PrintGcEpoch<T, U, V>,
+        *mut ostream: OpShl<T, U, V>,
     {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        <*mut ostream as PrintGcEpoch<T, U, V>>::print_gc_epoch(os, value);
+        <*mut ostream as OpShl<T, U, V>>::op_shl(os, value);
     }
 
     #[inline]
     pub unsafe fn print_value<T: Copy>(value: T, os: *mut ostream)
     where
-        *mut ostream: PrintOpcode<T>,
+        *mut ostream: operator::OpShl<T>,
     {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        <*mut ostream as PrintOpcode<T>>::print_opcode(os, value);
+        <*mut ostream as operator::OpShl<T>>::op_shl(os, value);
     }
 
     #[inline]
     pub unsafe fn print_value_flags<T: Copy>(value: Flags<T, u32, u32>, os: *mut ostream) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_u32(os, value.to_u32());
+        ostream::shl_u32(os, value.to_mask_type());
     }
 
     #[inline]
     pub unsafe fn print_value_4<T: Copy, U: Copy>(value: T, os: *mut ostream)
     where
-        *mut ostream: PrintArrayType<T, U>,
+        *mut ostream: string_format::OpShl<T, U>,
     {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        <*mut ostream as PrintArrayType<T, U>>::print_array_type(os, value);
+        <*mut ostream as string_format::OpShl<T, U>>::op_shl(os, value);
     }
 
     #[inline]
@@ -654,31 +702,31 @@ impl StreamPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_value_9<T: Copy>(value: *const T, os: *mut ostream)
+    pub unsafe fn print_value_8<T: Copy>(value: *const T, os: *mut ostream)
     where
-        *mut ostream: PrintOpcode<T>,
+        *mut ostream: operator::OpShl<T>,
     {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        <*mut ostream as PrintOpcode<T>>::print_opcode(os, *value);
+        <*mut ostream as operator::OpShl<T>>::op_shl(os, *value);
     }
 
     #[inline]
-    pub unsafe fn print_value_6<T: Copy>(value: *const T, os: *mut ostream) {
+    pub unsafe fn print_value_5<T: Copy>(value: *const T, os: *mut ostream) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_type(os, value as *const Type);
     }
 
     #[inline]
-    pub unsafe fn print_value_8(value: u32, os: *mut ostream) {
+    pub unsafe fn print_value_7(value: u32, os: *mut ostream) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         ostream::shl_i32(os, value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_10<T: Copy>(value: *const T, os: *mut ostream)
+    pub unsafe fn print_value_9<T: Copy>(value: *const T, os: *mut ostream)
     where
         ostream: Shl<T>,
     {
@@ -688,23 +736,17 @@ impl StreamPrinter {
     }
 }
 
-#[cfg(feature = "unittests")]
-pub trait ToDerivedGCedPtr: Sized {
-    unsafe fn to_derived_g_ced_ptr(this: *const Self) -> *mut DerivedGCed;
+pub trait ToPtr<T>: Sized {
+    unsafe fn to_ptr(this: *const Self) -> *mut T;
 }
 
-pub trait ToGCedPtr<T>: Sized {
-    unsafe fn to_g_ced_ptr(this: *const Self) -> *mut T;
+pub trait OpShl<T, TagType, UnderlyingType>: Sized {
+    unsafe fn op_shl(stream: *mut ostream, alias: *const T) -> *mut ostream;
 }
 
-pub trait PrintGcEpoch<T, TagType, UnderlyingType>: Sized {
-    unsafe fn print_gc_epoch(stream: *mut ostream, alias: *const T) -> *mut ostream;
-}
-
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy> PrintValueWithValue<T, U> for StreamPrinter
 where
-    *mut ostream: PrintOpcode<T>,
+    *mut ostream: operator::OpShl<T>,
 {
     #[inline(always)]
     unsafe fn print_value(value: T, os: *mut ostream) { StreamPrinter::print_value::<T>(value, os) }
@@ -734,8 +776,10 @@ pub struct RawBytesPrinter {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl RawBytesPrinter {
     /// SFINAE on `sizeof` to make sure we have a complete type.
+    #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn print_value<T: Copy>(value: *const T, os: *mut ostream) {
         // Load bearing cast to void* to support iOS
@@ -743,7 +787,6 @@ impl RawBytesPrinter {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait PrintValueWithValue<T, T_2>: Sized {
     unsafe fn print_value(value: T, os: *mut ostream);
 }
@@ -772,45 +815,38 @@ where
     <PointerPrinter as PrintValueTestBodyElem<T, U>>::print_value(value, os);
 }
 
+#[cfg(feature = "testing")]
 pub unsafe fn print_with_fallback<T: Copy>(value: *const T, os: *mut ostream) {
-    RawBytesPrinter::print_value::<T>(value, os);
-}
-
-#[cfg(feature = "unittests")]
-pub unsafe fn print_with_fallback_6<T: Copy>(value: *const T, os: *mut ostream)
-where
-    T: ToDerivedGCedPtr,
-{
-    StreamPrinter::print_value_5::<T>(value, os);
+    RawBytesPrinter::print_value(value, os);
 }
 
 pub unsafe fn print_with_fallback_3<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
 where
-    T: ToGCedPtr<U>,
+    T: ToPtr<U>,
 {
-    StreamPrinter::print_value_2::<T, U>(value, os);
+    StreamPrinter::print_value_2::<_, U>(value, os);
 }
 
 pub unsafe fn print_with_fallback_4<T: Copy>(value: T, os: *mut ostream)
 where
     ostream: Shl<T>,
 {
-    StreamPrinter::print_value_3::<T>(value, os);
+    StreamPrinter::print_value_3(value, os);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn print_with_fallback_8<T: Copy>(value: *const T, os: *mut ostream)
+pub unsafe fn print_with_fallback_7<T: Copy>(value: *const T, os: *mut ostream)
 where
     T: Begin<*const T, __wrap_iter<*const u8>> + End<*const T, __wrap_iter<*const u8>>,
 {
-    ContainerPrinter::print_value::<T>(value, os);
+    ContainerPrinter::print_value(value, os);
 }
 
-pub unsafe fn print_with_fallback_9<T: Copy, U: Copy, V: Copy>(value: *const T, os: *mut ostream)
+pub unsafe fn print_with_fallback_8<T: Copy, U: Copy, V: Copy>(value: *const T, os: *mut ostream)
 where
-    *mut ostream: PrintGcEpoch<T, U, V>,
+    *mut ostream: OpShl<T, U, V>,
 {
-    StreamPrinter::print_value_7::<T, U, V>(value, os);
+    StreamPrinter::print_value_6::<_, U, V>(value, os);
 }
 
 pub unsafe fn print_with_fallback_set<T: Copy, U: Copy>(
@@ -822,11 +858,10 @@ pub unsafe fn print_with_fallback_set<T: Copy, U: Copy>(
     U: GetValue<T>,
     ostream: Shl<T>,
 {
-    ContainerPrinter::print_value_set::<T, U>(value, os);
+    ContainerPrinter::print_value_set::<_, U>(value, os);
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_with_fallback_2<T: Copy, U: Copy, T_2: Copy>(value: T, os: *mut ostream)
+pub unsafe fn print_with_fallback_2<T_2: Copy, T: Copy, U: Copy>(value: T, os: *mut ostream)
 where
     U: PrintValueWithValue<T, T_2>,
 {
@@ -834,48 +869,64 @@ where
 }
 
 pub unsafe fn print_with_fallback_flags<T: Copy>(value: Flags<T, u32, u32>, os: *mut ostream) {
-    StreamPrinter::print_value_flags::<T>(value, os);
+    StreamPrinter::print_value_flags(value, os);
 }
 
 pub unsafe fn print_with_fallback_5<T: Copy, U: Copy>(value: T, os: *mut ostream)
 where
-    *mut ostream: PrintArrayType<T, U>,
+    *mut ostream: string_format::OpShl<T, U>,
 {
-    StreamPrinter::print_value_4::<T, U>(value, os);
+    StreamPrinter::print_value_4::<_, U>(value, os);
 }
 
 pub unsafe fn print_with_fallback_t_node<T: Copy>(value: TNode<T>, os: *mut ostream) {
-    StreamPrinter::print_value_t_node::<T>(value, os);
+    StreamPrinter::print_value_t_node(value, os);
 }
 
 pub unsafe fn print_with_fallback_tagged<T: Copy>(value: Tagged<T>, os: *mut ostream) {
-    StreamPrinter::print_value_tagged::<T>(value, os);
+    StreamPrinter::print_value_tagged(value, os);
 }
 
 pub unsafe fn print_with_fallback_read_only<T: Copy>(value: TaggedReadOnly<ReadOnly<T>, Tagged<T>>, os: *mut ostream) {
-    StreamPrinter::print_value_read_only::<T>(value, os);
+    StreamPrinter::print_value_read_only(value, os);
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_with_fallback_10<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
+pub unsafe fn print_with_fallback_9<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
 where
     T: Begin<*const T, *const *mut U> + End<*const T, *const *mut U>,
 {
-    ContainerPrinter::print_value_2::<T, U>(value, os);
+    ContainerPrinter::print_value_2::<_, U>(value, os);
 }
 
-pub unsafe fn print_with_fallback_12<T: Copy>(value: *const T, os: *mut ostream)
+pub unsafe fn print_with_fallback_11<T: Copy>(value: *const T, os: *mut ostream)
 where
-    *mut ostream: PrintOpcode<T>,
+    *mut ostream: operator::OpShl<T>,
 {
-    StreamPrinter::print_value_9::<T>(value, os);
+    StreamPrinter::print_value_8(value, os);
 }
 
-pub unsafe fn print_with_fallback_7<T: Copy>(value: *const T, os: *mut ostream) {
-    StreamPrinter::print_value_6::<T>(value, os);
+pub unsafe fn print_with_fallback_12<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
+where
+    T: hashing::Begin<U> + hashing::End<U>,
+    U: Ne + Deref + Inc_2,
+{
+    ContainerPrinter::print_value_3::<_, U>(value, os);
 }
 
-pub unsafe fn print_with_fallback_11(value: u32, os: *mut ostream) { StreamPrinter::print_value_8(value, os); }
+pub unsafe fn print_with_fallback_6<T: Copy>(value: *const T, os: *mut ostream) {
+    StreamPrinter::print_value_5(value, os);
+}
+
+pub unsafe fn print_with_fallback_bit_mask<T: Copy, const N: i32, const M: i32>(
+    value: *const BitMask<T, N, M>,
+    os: *mut ostream,
+) where
+    BitMask<T, N, M>: gmock_matchers::End + NeWithValue + TrailingZeros + Inc,
+{
+    ContainerPrinter::print_value_bit_mask(value, os);
+}
+
+pub unsafe fn print_with_fallback_10(value: u32, os: *mut ostream) { StreamPrinter::print_value_7(value, os); }
 
 pub unsafe fn print_with_fallback_fn<T: Copy>(value: Option<T>, os: *mut ostream)
 where
@@ -888,7 +939,7 @@ pub unsafe fn print_with_fallback_13<T: Copy>(value: *const T, os: *mut ostream)
 where
     ostream: Shl<T>,
 {
-    StreamPrinter::print_value_10::<T>(value, os);
+    StreamPrinter::print_value_9(value, os);
 }
 
 #[cfg(feature = "unittests")]
@@ -927,13 +978,12 @@ impl FormatForComparison {
     where
         PointerPrinter: PrintValueTestBodyElem<ToPrint, T>,
     {
-        print_to_string_ptr::<ToPrint, T>(ret, value);
+        print_to_string_ptr::<_, T>(ret, value);
     }
 
+    #[cfg(feature = "testing")]
     #[inline]
-    pub unsafe fn format_3<ToPrint: Copy>(ret: *mut string, value: *const ToPrint) {
-        print_to_string_4::<ToPrint>(ret, value);
-    }
+    pub unsafe fn format_3<ToPrint: Copy>(ret: *mut string, value: *const ToPrint) { print_to_string_4(ret, value); }
 
     #[cfg(feature = "testing")]
     #[inline]
@@ -956,7 +1006,7 @@ impl FormatForComparison {
     where
         T: Print<ToPrint>,
     {
-        print_to_string_3::<ToPrint, UniversalTersePrinter, T>(ret, value);
+        print_to_string_2::<_, UniversalTersePrinter, T>(ret, value);
     }
 
     #[inline]
@@ -976,7 +1026,7 @@ impl FormatForComparison {
     where
         ostream: Shl<ToPrint>,
     {
-        print_to_string_2::<ToPrint>(ret, value);
+        print_to_string_3(ret, value);
     }
 
     #[cfg(feature = "unittests")]
@@ -994,7 +1044,7 @@ impl FormatForComparison {
     where
         ostream: Shl<T>,
     {
-        print_to_string_optional::<T>(ret, value);
+        print_to_string_optional(ret, value);
     }
 
     #[inline]
@@ -1002,7 +1052,7 @@ impl FormatForComparison {
     where
         *const ToPrint: PrintToWithPtr<T, U>,
     {
-        print_to_string_5::<ToPrint, T, U>(ret, value);
+        print_to_string_5::<_, T, U>(ret, value);
     }
 
     #[cfg(feature = "unittests")]
@@ -1041,7 +1091,7 @@ impl FormatForComparison {
     where
         FunctionPointerPrinter: PrintValue<T>,
     {
-        print_to_string_fn::<T>(ret, value);
+        print_to_string_fn(ret, value);
     }
 
     #[cfg(feature = "testing")]
@@ -1070,7 +1120,7 @@ where
 #[derive(Clone, Copy)]
 pub struct FormatForComparisonArray<ToPrint, OtherOperand> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(ToPrint, OtherOperand)>,
+    pub _of: PhantomData<(ToPrint, OtherOperand)>,
 }
 
 impl<const N: usize, OtherOperand: Copy> FormatForComparisonArray<[i8; N], OtherOperand> {
@@ -1086,9 +1136,7 @@ impl<const N: usize, OtherOperand: Copy> FormatForComparisonArray<[i8; N], Other
 #[cfg(not(feature = "libv8.so"))]
 impl<OtherOperand: Copy> FormatForComparisonArray<[i32; 3], OtherOperand> {
     #[inline]
-    pub unsafe fn format(ret: *mut string, value: *const i32) {
-        FormatForComparison::format::<*const i32, i32>(ret, &raw const value);
-    }
+    pub unsafe fn format(ret: *mut string, value: *const i32) { FormatForComparison::format(ret, &raw const value); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1106,7 +1154,7 @@ pub trait Format<T, U>: Sized {
 #[derive(Clone, Copy)]
 pub struct FormatForComparisonPtrI8<OtherOperand> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<OtherOperand>,
+    pub _of: PhantomData<OtherOperand>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1126,7 +1174,7 @@ impl<T: Copy> FormatForComparisonPtrI8<*mut T> {
 #[derive(Clone, Copy)]
 pub struct FormatForComparisonPtr<OtherOperand> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<OtherOperand>,
+    pub _of: PhantomData<OtherOperand>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1174,7 +1222,7 @@ impl FormatForComparisonStr {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn format(ret: *mut string, value: *const i8) {
-        print_to_string_3::<*const i8, UniversalTersePrinterStr, ()>(ret, &raw const value);
+        print_to_string_2::<_, UniversalTersePrinterStr, _>(ret, &raw const value);
     }
 }
 
@@ -1196,13 +1244,13 @@ pub unsafe fn format_for_comparison_failure_message<T: Copy, U: Copy, V: Copy, W
     <V as Format<T, W>>::format(ret, value);
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "testing")]
 pub unsafe fn format_for_comparison_failure_message_5<T1: Copy, T2: Copy>(
     ret: *mut string,
     value: *const T1,
     p2: *const T2,
 ) {
-    FormatForComparison::format_3::<T1>(ret, value);
+    FormatForComparison::format_3(ret, value);
 }
 
 #[cfg(feature = "testing")]
@@ -1219,7 +1267,7 @@ pub unsafe fn format_for_comparison_failure_message_i8_2<T2: Copy>(ret: *mut str
     FormatForComparison::format_i8(ret, value);
 }
 
-pub unsafe fn format_for_comparison_failure_message_i8_array<const N: usize, T2: Copy, T: Copy>(
+pub unsafe fn format_for_comparison_failure_message_i8_array<T2: Copy, const N: usize, T: Copy>(
     ret: *mut string,
     value: *const [i8; N],
     p2: *const T2,
@@ -1255,7 +1303,7 @@ pub unsafe fn format_for_comparison_failure_message_2<T1: Copy, T2: Copy, T: Cop
 ) where
     T: Print<T1>,
 {
-    FormatForComparison::format_4::<T1, T>(ret, value);
+    FormatForComparison::format_4::<_, T>(ret, value);
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1279,7 +1327,7 @@ pub unsafe fn format_for_comparison_failure_message_4<T1: Copy, T2: Copy>(
 ) where
     ostream: Shl<T1>,
 {
-    FormatForComparison::format_5::<T1>(ret, value);
+    FormatForComparison::format_5(ret, value);
 }
 
 pub unsafe fn format_for_comparison_failure_message_i32<T2: Copy>(
@@ -1312,7 +1360,7 @@ pub unsafe fn format_for_comparison_failure_message_optional<T: Copy, U: Copy>(
 ) where
     ostream: Shl<T>,
 {
-    FormatForComparison::format_optional::<T>(ret, value);
+    FormatForComparison::format_optional(ret, value);
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1323,7 +1371,7 @@ pub unsafe fn format_for_comparison_failure_message_6<T1: Copy, T2: Copy, T: Cop
 ) where
     *const T1: PrintToWithPtr<T, U>,
 {
-    FormatForComparison::format_6::<T1, T, U>(ret, value);
+    FormatForComparison::format_6::<_, T, U>(ret, value);
 }
 
 #[cfg(feature = "unittests")]
@@ -1350,7 +1398,7 @@ pub unsafe fn format_for_comparison_failure_message_u8<T2: Copy>(ret: *mut strin
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn format_for_comparison_failure_message_u8_array<const N: usize, T2: Copy>(
+pub unsafe fn format_for_comparison_failure_message_u8_array<T2: Copy, const N: usize>(
     ret: *mut string,
     value: *const [u8; N],
     p2: *const T2,
@@ -1398,7 +1446,7 @@ pub unsafe fn format_for_comparison_failure_message_fn<T: Copy, U: Copy>(
 ) where
     FunctionPointerPrinter: PrintValue<T>,
 {
-    FormatForComparison::format_fn::<T>(ret, value);
+    FormatForComparison::format_fn(ret, value);
 }
 
 #[cfg(feature = "testing")]
@@ -1608,9 +1656,9 @@ rt::forward!(*mut string as FormatForComparisonFailureMessage<*const *const Stru
 #[cfg(feature = "unittests")]
 rt::forward!(*mut string as FormatForComparisonFailureMessage<*const *mut CompactableGCed, *const BasicMemberCompactableGCed, ()>: format_for_comparison_failure_message(ret: Self, value: *const *mut CompactableGCed, p2: *const BasicMemberCompactableGCed) = format_for_comparison_failure_message::<*const *mut CompactableGCed, *const BasicMemberCompactableGCed, FormatForComparison, CompactableGCed>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut string as FormatForComparisonFailureMessage<*const *mut member_unittest::DerivedGCed, *const *mut GCed, ()>: format_for_comparison_failure_message(ret: Self, value: *const *mut member_unittest::DerivedGCed, p2: *const *mut GCed) = format_for_comparison_failure_message::<*const *mut member_unittest::DerivedGCed, *const *mut GCed, FormatForComparison, member_unittest::DerivedGCed>);
+rt::forward!(*mut string as FormatForComparisonFailureMessage<*const *mut DerivedGCed, *const *mut GCed, ()>: format_for_comparison_failure_message(ret: Self, value: *const *mut DerivedGCed, p2: *const *mut GCed) = format_for_comparison_failure_message::<*const *mut DerivedGCed, *const *mut GCed, FormatForComparison, DerivedGCed>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut string as FormatForComparisonFailureMessage<*const *mut DerivedGCed, *const *mut persistent_family_unittest::GCed, ()>: format_for_comparison_failure_message(ret: Self, value: *const *mut DerivedGCed, p2: *const *mut persistent_family_unittest::GCed) = format_for_comparison_failure_message::<*const *mut DerivedGCed, *const *mut persistent_family_unittest::GCed, FormatForComparison, DerivedGCed>);
+rt::forward!(*mut string as FormatForComparisonFailureMessage<*const *mut persistent_family_unittest::DerivedGCed, *const *mut persistent_family_unittest::GCed, ()>: format_for_comparison_failure_message(ret: Self, value: *const *mut persistent_family_unittest::DerivedGCed, p2: *const *mut persistent_family_unittest::GCed) = format_for_comparison_failure_message::<*const *mut persistent_family_unittest::DerivedGCed, *const *mut persistent_family_unittest::GCed, FormatForComparison, persistent_family_unittest::DerivedGCed>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> FormatForComparisonFailureMessage<*const *mut persistent_family_unittest::GCed, T, ()> for *mut string {
@@ -1974,14 +2022,13 @@ rt::forward!(*mut string as FormatForComparisonFailureMessage<*const i8, *const 
 #[cfg(feature = "testing")]
 rt::forward!(*mut string as FormatForComparisonFailureMessage<*const i8, *const i32, ()>: format_for_comparison_failure_message(ret: Self, value: *const i8, p2: *const i32) = format_for_comparison_failure_message_i8_2::<i32>);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<const N: usize, T2: Copy, T: Copy> FormatForComparisonFailureMessageI8<i8, N, T2, [i8; N], T> for *mut string
 where
     T: Format<*const i8, ()>,
 {
     #[inline(always)]
     unsafe fn format_for_comparison_failure_message(ret: Self, value: *const [i8; N], p2: *const T2) {
-        format_for_comparison_failure_message_i8_array::<N, T2, T>(ret, value, p2)
+        format_for_comparison_failure_message_i8_array::<T2, N, T>(ret, value, p2)
     }
 }
 
@@ -2175,7 +2222,6 @@ impl<T2: Copy> FormatForComparisonFailureMessage<*const f64, *const T2, ()> for 
 #[cfg(feature = "testing")]
 rt::forward!(*mut string as FormatForComparisonFailureMessage<*const f32, *const f32, ()>: format_for_comparison_failure_message(ret: Self, value: *const f32, p2: *const f32) = format_for_comparison_failure_message_f32);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T2: Copy> FormatForComparisonFailureMessageI8<i32, 3, T2, [i32; 3], ()> for *mut string {
     #[inline(always)]
     unsafe fn format_for_comparison_failure_message(ret: Self, value: *const [i32; 3], p2: *const T2) {
@@ -2203,7 +2249,7 @@ impl<T2: Copy> FormatForComparisonFailureMessage<*const *mut u8, *const T2, ()> 
 impl<const N: usize, T2: Copy> FormatForComparisonFailureMessageI8<u8, N, T2, [u8; N], ()> for *mut string {
     #[inline(always)]
     unsafe fn format_for_comparison_failure_message(ret: Self, value: *const [u8; N], p2: *const T2) {
-        format_for_comparison_failure_message_u8_array::<N, T2>(ret, value, p2)
+        format_for_comparison_failure_message_u8_array::<T2, N>(ret, value, p2)
     }
 }
 
@@ -2258,7 +2304,6 @@ impl<T2: Copy> FormatForComparisonFailureMessage<*const *mut rt::c_void, *const 
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait PrintWithFallback<T>: Sized {
     unsafe fn print_with_fallback(value: Self, os: *mut ostream);
 }
@@ -2278,54 +2323,46 @@ pub unsafe fn print_to_ptr<T: Copy, U: Copy>(value: T, os: *mut ostream)
 where
     PointerPrinter: PrintValueTestBodyElem<T, U>,
 {
-    print_with_fallback_ptr::<T, U>(value, os);
+    print_with_fallback_ptr::<_, U>(value, os);
 }
 
-pub unsafe fn print_to_10<T: Copy>(value: *const T, os: *mut ostream) { print_with_fallback::<T>(value, os); }
+#[cfg(feature = "testing")]
+pub unsafe fn print_to_10<T: Copy>(value: *const T, os: *mut ostream) { print_with_fallback(value, os); }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_to_13<T: Copy, T_2: Copy>(value: T, os: *mut ostream)
+pub unsafe fn print_to_13<T_2: Copy, T: Copy>(value: T, os: *mut ostream)
 where
     T: PrintWithFallback<T_2>,
 {
     <T as PrintWithFallback<T_2>>::print_with_fallback(value, os);
 }
 
-#[cfg(feature = "unittests")]
-pub unsafe fn print_to_3<T: Copy>(value: *const T, os: *mut ostream)
-where
-    T: ToDerivedGCedPtr,
-{
-    print_with_fallback_6::<T>(value, os);
-}
-
 pub unsafe fn print_to_2<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
 where
-    T: ToGCedPtr<U>,
+    T: ToPtr<U>,
 {
-    print_with_fallback_3::<T, U>(value, os);
+    print_with_fallback_3::<_, U>(value, os);
 }
 
 pub unsafe fn print_to_11<T: Copy>(value: T, os: *mut ostream)
 where
     ostream: Shl<T>,
 {
-    print_with_fallback_4::<T>(value, os);
+    print_with_fallback_4(value, os);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn print_to_5<T: Copy>(value: *const T, os: *mut ostream)
+pub unsafe fn print_to_4<T: Copy>(value: *const T, os: *mut ostream)
 where
     T: Begin<*const T, __wrap_iter<*const u8>> + End<*const T, __wrap_iter<*const u8>>,
 {
-    print_with_fallback_8::<T>(value, os);
+    print_with_fallback_7(value, os);
 }
 
-pub unsafe fn print_to_6<T: Copy, U: Copy, V: Copy>(value: *const T, os: *mut ostream)
+pub unsafe fn print_to_5<T: Copy, U: Copy, V: Copy>(value: *const T, os: *mut ostream)
 where
-    *mut ostream: PrintGcEpoch<T, U, V>,
+    *mut ostream: OpShl<T, U, V>,
 {
-    print_with_fallback_9::<T, U, V>(value, os);
+    print_with_fallback_8::<_, U, V>(value, os);
 }
 
 pub unsafe fn print_to_set<T: Copy, U: Copy>(
@@ -2337,58 +2374,67 @@ pub unsafe fn print_to_set<T: Copy, U: Copy>(
     U: GetValue<T>,
     ostream: Shl<T>,
 {
-    print_with_fallback_set::<T, U>(value, os);
+    print_with_fallback_set::<_, U>(value, os);
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_to<T: Copy, U: Copy, T_2: Copy>(value: T, os: *mut ostream)
+pub unsafe fn print_to<T_2: Copy, T: Copy, U: Copy>(value: T, os: *mut ostream)
 where
     U: PrintValueWithValue<T, T_2>,
 {
-    print_with_fallback_2::<T, U, T_2>(value, os);
+    print_with_fallback_2::<T_2, _, U>(value, os);
 }
 
 pub unsafe fn print_to_flags<T: Copy>(value: Flags<T, u32, u32>, os: *mut ostream) {
-    print_with_fallback_flags::<T>(value, os);
+    print_with_fallback_flags(value, os);
 }
 
 pub unsafe fn print_to_12<T: Copy, U: Copy>(value: T, os: *mut ostream)
 where
-    *mut ostream: PrintArrayType<T, U>,
+    *mut ostream: string_format::OpShl<T, U>,
 {
-    print_with_fallback_5::<T, U>(value, os);
+    print_with_fallback_5::<_, U>(value, os);
 }
 
-pub unsafe fn print_to_t_node<T: Copy>(value: TNode<T>, os: *mut ostream) {
-    print_with_fallback_t_node::<T>(value, os);
-}
+pub unsafe fn print_to_t_node<T: Copy>(value: TNode<T>, os: *mut ostream) { print_with_fallback_t_node(value, os); }
 
-pub unsafe fn print_to_tagged<T: Copy>(value: Tagged<T>, os: *mut ostream) {
-    print_with_fallback_tagged::<T>(value, os);
-}
+pub unsafe fn print_to_tagged<T: Copy>(value: Tagged<T>, os: *mut ostream) { print_with_fallback_tagged(value, os); }
 
 pub unsafe fn print_to_read_only<T: Copy>(value: TaggedReadOnly<ReadOnly<T>, Tagged<T>>, os: *mut ostream) {
-    print_with_fallback_read_only::<T>(value, os);
+    print_with_fallback_read_only(value, os);
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_to_7<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
+pub unsafe fn print_to_6<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
 where
     T: Begin<*const T, *const *mut U> + End<*const T, *const *mut U>,
 {
-    print_with_fallback_10::<T, U>(value, os);
+    print_with_fallback_9::<_, U>(value, os);
 }
 
-pub unsafe fn print_to_8<T: Copy>(value: *const T, os: *mut ostream)
+pub unsafe fn print_to_7<T: Copy>(value: *const T, os: *mut ostream)
 where
-    *mut ostream: PrintOpcode<T>,
+    *mut ostream: operator::OpShl<T>,
 {
-    print_with_fallback_12::<T>(value, os);
+    print_with_fallback_11(value, os);
 }
 
-pub unsafe fn print_to_4<T: Copy>(value: *const T, os: *mut ostream) { print_with_fallback_7::<T>(value, os); }
+pub unsafe fn print_to_8<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
+where
+    T: hashing::Begin<U> + hashing::End<U>,
+    U: Ne + Deref + Inc_2,
+{
+    print_with_fallback_12::<_, U>(value, os);
+}
 
-pub unsafe fn print_to_14(value: u32, os: *mut ostream) { print_with_fallback_11(value, os); }
+pub unsafe fn print_to_3<T: Copy>(value: *const T, os: *mut ostream) { print_with_fallback_6(value, os); }
+
+pub unsafe fn print_to_bit_mask<T: Copy, const N: i32, const M: i32>(value: *const BitMask<T, N, M>, os: *mut ostream)
+where
+    BitMask<T, N, M>: gmock_matchers::End + NeWithValue + TrailingZeros + Inc,
+{
+    print_with_fallback_bit_mask(value, os);
+}
+
+pub unsafe fn print_to_14(value: u32, os: *mut ostream) { print_with_fallback_10(value, os); }
 
 pub unsafe fn print_to_fn<T: Copy>(value: Option<T>, os: *mut ostream)
 where
@@ -2401,78 +2447,58 @@ pub unsafe fn print_to_9<T: Copy>(value: *const T, os: *mut ostream)
 where
     ostream: Shl<T>,
 {
-    print_with_fallback_13::<T>(value, os);
+    print_with_fallback_13(value, os);
 }
 
 #[cfg(feature = "unittests")]
 rt::forward!(DetailLevel as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_detail_level);
 
-#[cfg(feature = "unittests")]
-impl<T: Copy> PrintTo for *const BasicCrossThreadPersistent<DerivedGCed, T> {
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, U: Copy> PrintTo for *const BasicCrossThreadPersistent<T, U> {
     #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) {
-        print_to_3::<BasicCrossThreadPersistent<DerivedGCed, T>>(value, os)
-    }
+    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_2::<BasicCrossThreadPersistent<T, U>, T>(value, os) }
 }
 
-#[cfg(feature = "unittests")]
-impl<T: Copy> PrintTo for *const BasicPersistent<DerivedGCed, T> {
-    #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_3::<BasicPersistent<DerivedGCed, T>>(value, os) }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> PrintTo for *const BasicCrossThreadPersistent<persistent_family_unittest::GCed, T> {
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, U: Copy, V: Copy, W: Copy> PrintTo for *const BasicMember<T, U, V, DisabledCheckingPolicy, W>
+where
+    W: Load,
+{
     #[inline(always)]
     unsafe fn print_to(value: Self, os: *mut ostream) {
-        print_to_2::<BasicCrossThreadPersistent<persistent_family_unittest::GCed, T>, persistent_family_unittest::GCed>(
-            value, os,
-        )
+        print_to_2::<BasicMember<T, U, V, DisabledCheckingPolicy, W>, T>(value, os)
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, U: Copy, V: Copy> PrintTo for *const BasicMember<T, U, V> {
+impl<T: Copy, U: Copy> PrintTo for *const BasicPersistent<T, U> {
     #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_2::<BasicMember<T, U, V>, T>(value, os) }
+    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_2::<BasicPersistent<T, U>, T>(value, os) }
 }
 
-#[cfg(feature = "unittests")]
-impl<T: Copy> PrintTo for *const BasicPersistent<persistent_family_unittest::GCed, T> {
-    #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) {
-        print_to_2::<BasicPersistent<persistent_family_unittest::GCed, T>, persistent_family_unittest::GCed>(value, os)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(*const BasicMemberCompactableGCed as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_compactable_g_ced);
-#[cfg(feature = "unittests")]
-rt::forward!(*const BasicPersistent<LargeSampledObject, StrongPersistentPolicy> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_large_sampled_object);
-#[cfg(feature = "unittests")]
-rt::forward!(*const BasicPersistent<SubClass, StrongPersistentPolicy> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_sub_class);
-#[cfg(feature = "unittests")]
-rt::forward!(*const BasicPersistent<SuperClass, StrongPersistentPolicy> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_super_class);
 #[cfg(feature = "unittests")]
 rt::forward!(*const array<i8, 4> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_i8_array);
 
 #[cfg(feature = "unittests")]
 impl<const N: usize> PrintTo for *const array<u8, N> {
     #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_5::<array<u8, N>>(value, os) }
+    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_4::<array<u8, N>>(value, os) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const vector<u8, allocator<u8>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_5::<vector<u8, allocator<u8>>>);
+rt::forward!(*const vector<u8, allocator<u8>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_4::<vector<u8, allocator<u8>>>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const atomic<usize, AtomicBaseTrue<usize>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_usize_atomic);
+rt::forward!(*const atomic<usize, AtomicBaseTrue<usize>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_usize);
 #[cfg(feature = "unittests")]
-rt::forward!(*const path as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_6::<path, i8, CharTraitsI8>);
+rt::forward!(*const path as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_5::<path, i8, CharTraitsI8>);
 
 #[cfg(not(feature = "libv8.so"))]
-impl<T: Copy> PrintTo for *const StrongAlias<T, u32> {
+impl<T: Copy> PrintTo for *const StrongAlias<T, u32>
+where
+    *mut ostream: OpShl<StrongAlias<T, u32>, T, u32>,
+{
     #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_6::<StrongAlias<T, u32>, T, u32>(value, os) }
+    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_5::<StrongAlias<T, u32>, T, u32>(value, os) }
 }
 
 #[cfg(feature = "unittests")]
@@ -2492,111 +2518,111 @@ rt::forward!(*const span<i32> as PrintTo: print_to(value: Self, os: *mut ostream
 #[cfg(feature = "unittests")]
 rt::forward!(*const UnorderedSetString as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_string_unordered_set);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const vector<i32, allocator<i32>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const vector<i32, allocator<i32>>, ContainerPrinter, vector<i32, allocator<i32>>>);
+rt::forward!(*const vector<i32, allocator<i32>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<vector<i32, allocator<i32>>, *const vector<i32, allocator<i32>>, ContainerPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const vector<u32, allocator<u32>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const vector<u32, allocator<u32>>, ContainerPrinter, vector<u32, allocator<u32>>>);
+rt::forward!(*const vector<u32, allocator<u32>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<vector<u32, allocator<u32>>, *const vector<u32, allocator<u32>>, ContainerPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const vector<u16, allocator<u16>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const vector<u16, allocator<u16>>, ContainerPrinter, vector<u16, allocator<u16>>>);
+rt::forward!(*const vector<u16, allocator<u16>> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<vector<u16, allocator<u16>>, *const vector<u16, allocator<u16>>, ContainerPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(AddressRegion as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AddressRegion, StreamPrinter, AddressRegion>);
+rt::forward!(AddressRegion as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AddressRegion, AddressRegion, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(SharedFlag as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<SharedFlag, StreamPrinter, SharedFlag>);
+rt::forward!(SharedFlag as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<SharedFlag, SharedFlag, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const Time as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const Time, StreamPrinter, Time>);
+rt::forward!(*const Time as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<Time, *const Time, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(AllocationSpace as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AllocationSpace, StreamPrinter, AllocationSpace>);
+rt::forward!(AllocationSpace as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AllocationSpace, AllocationSpace, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(AtomicMemoryOrder as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AtomicMemoryOrder, StreamPrinter, AtomicMemoryOrder>);
+rt::forward!(AtomicMemoryOrder as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AtomicMemoryOrder, AtomicMemoryOrder, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(BranchHint as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<BranchHint, StreamPrinter, BranchHint>);
+rt::forward!(BranchHint as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<BranchHint, BranchHint, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(ElementsKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ElementsKind, StreamPrinter, ElementsKind>);
+rt::forward!(ElementsKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ElementsKind, ElementsKind, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(ExtendedMapKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ExtendedMapKind, StreamPrinter, ExtendedMapKind>);
+rt::forward!(ExtendedMapKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ExtendedMapKind, ExtendedMapKind, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(ExternalReference as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ExternalReference, StreamPrinter, ExternalReference>);
+rt::forward!(ExternalReference as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ExternalReference, ExternalReference, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(FunctionSyntaxKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<FunctionSyntaxKind, StreamPrinter, FunctionSyntaxKind>);
+rt::forward!(FunctionSyntaxKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<FunctionSyntaxKind, FunctionSyntaxKind, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(InstanceType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<InstanceType, StreamPrinter, InstanceType>);
+rt::forward!(InstanceType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<InstanceType, InstanceType, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(LanguageMode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<LanguageMode, StreamPrinter, LanguageMode>);
+rt::forward!(LanguageMode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<LanguageMode, LanguageMode, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(MachineRepresentation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<MachineRepresentation, StreamPrinter, MachineRepresentation>);
+rt::forward!(MachineRepresentation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<MachineRepresentation, MachineRepresentation, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(MachineType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<MachineType, StreamPrinter, MachineType>);
+rt::forward!(MachineType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<MachineType, MachineType, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(FunctionId as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<FunctionId, StreamPrinter, FunctionId>);
+rt::forward!(FunctionId as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<FunctionId, FunctionId, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(ScopeType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ScopeType, StreamPrinter, ScopeType>);
+rt::forward!(ScopeType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ScopeType, ScopeType, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(VariableAllocationInfo as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<VariableAllocationInfo, StreamPrinter, VariableAllocationInfo>);
+rt::forward!(VariableAllocationInfo as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<VariableAllocationInfo, VariableAllocationInfo, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const AddressingMode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const AddressingMode, StreamPrinter, AddressingMode>);
+rt::forward!(*const AddressingMode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AddressingMode, *const AddressingMode, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const ArchOpcode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const ArchOpcode, StreamPrinter, ArchOpcode>);
+rt::forward!(*const ArchOpcode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ArchOpcode, *const ArchOpcode, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const ElementAccess as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const ElementAccess, StreamPrinter, ElementAccess>);
+rt::forward!(*const ElementAccess as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ElementAccess, *const ElementAccess, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const FieldAccess as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const FieldAccess, StreamPrinter, FieldAccess>);
+rt::forward!(*const FieldAccess as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<FieldAccess, *const FieldAccess, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const FlagsCondition as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const FlagsCondition, StreamPrinter, FlagsCondition>);
+rt::forward!(*const FlagsCondition as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<FlagsCondition, *const FlagsCondition, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const FlagsMode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const FlagsMode, StreamPrinter, FlagsMode>);
+rt::forward!(*const FlagsMode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<FlagsMode, *const FlagsMode, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const FrameStateInfo as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const FrameStateInfo, StreamPrinter, FrameStateInfo>);
+rt::forward!(*const FrameStateInfo as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<FrameStateInfo, *const FrameStateInfo, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const IfValueParameters as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const IfValueParameters, StreamPrinter, IfValueParameters>);
+rt::forward!(*const IfValueParameters as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<IfValueParameters, *const IfValueParameters, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(IrOpcodeValue as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<IrOpcodeValue, StreamPrinter, IrOpcodeValue>);
+rt::forward!(IrOpcodeValue as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<IrOpcodeValue, IrOpcodeValue, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(NumberOperationHint as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<NumberOperationHint, StreamPrinter, NumberOperationHint>);
+rt::forward!(NumberOperationHint as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<NumberOperationHint, NumberOperationHint, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(StoreRepresentation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<StoreRepresentation, StreamPrinter, StoreRepresentation>);
+rt::forward!(StoreRepresentation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<StoreRepresentation, StoreRepresentation, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const WasmTypeCheckConfig as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const WasmTypeCheckConfig, StreamPrinter, WasmTypeCheckConfig>);
+rt::forward!(*const WasmTypeCheckConfig as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<WasmTypeCheckConfig, *const WasmTypeCheckConfig, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(WriteBarrierKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<WriteBarrierKind, StreamPrinter, WriteBarrierKind>);
+rt::forward!(WriteBarrierKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<WriteBarrierKind, WriteBarrierKind, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const SharedOperator as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const SharedOperator, StreamPrinter, SharedOperator>);
+rt::forward!(*const SharedOperator as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<SharedOperator, *const SharedOperator, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const js_operator_unittest::SharedOperator as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const js_operator_unittest::SharedOperator, StreamPrinter, js_operator_unittest::SharedOperator>);
+rt::forward!(*const js_operator_unittest::SharedOperator as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<js_operator_unittest::SharedOperator, *const js_operator_unittest::SharedOperator, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const PureOperator as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const PureOperator, StreamPrinter, PureOperator>);
+rt::forward!(*const PureOperator as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<PureOperator, *const PureOperator, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(BinaryOperation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<BinaryOperation, StreamPrinter, BinaryOperation>);
+rt::forward!(BinaryOperation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<BinaryOperation, BinaryOperation, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(LoadWithToInt64Extension as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<LoadWithToInt64Extension, StreamPrinter, LoadWithToInt64Extension>);
+rt::forward!(LoadWithToInt64Extension as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<LoadWithToInt64Extension, LoadWithToInt64Extension, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(MemoryAccess as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<MemoryAccess, StreamPrinter, MemoryAccess>);
+rt::forward!(MemoryAccess as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<MemoryAccess, MemoryAccess, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const AddOrSub128 as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const AddOrSub128, StreamPrinter, AddOrSub128>);
+rt::forward!(*const AddOrSub128 as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AddOrSub128, *const AddOrSub128, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(BlockIndex as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<BlockIndex, StreamPrinter, BlockIndex>);
+rt::forward!(BlockIndex as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<BlockIndex, BlockIndex, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const BoundedLoop as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const BoundedLoop, StreamPrinter, BoundedLoop>);
+rt::forward!(*const BoundedLoop as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<BoundedLoop, *const BoundedLoop, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const BoundedPartialLoop as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const BoundedPartialLoop, StreamPrinter, BoundedPartialLoop>);
+rt::forward!(*const BoundedPartialLoop as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<BoundedPartialLoop, *const BoundedPartialLoop, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(ComparisonOpKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ComparisonOpKind, StreamPrinter, ComparisonOpKind>);
+rt::forward!(ComparisonOpKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ComparisonOpKind, ComparisonOpKind, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(MemoryRepresentation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<MemoryRepresentation, StreamPrinter, MemoryRepresentation>);
+rt::forward!(MemoryRepresentation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<MemoryRepresentation, MemoryRepresentation, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(OpIndex as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<OpIndex, StreamPrinter, OpIndex>);
+rt::forward!(OpIndex as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<OpIndex, OpIndex, StreamPrinter>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const OverflowBinopOp as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const OverflowBinopOp, StreamPrinter, OverflowBinopOp>);
+rt::forward!(*const OverflowBinopOp as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<OverflowBinopOp, *const OverflowBinopOp, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const Type as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const Type, StreamPrinter, Type>);
+rt::forward!(*const Type as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<Type, *const Type, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const Bytecode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const Bytecode, StreamPrinter, Bytecode>);
+rt::forward!(*const Bytecode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<Bytecode, *const Bytecode, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const OperandScale as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<*const OperandScale, StreamPrinter, OperandScale>);
+rt::forward!(*const OperandScale as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<OperandScale, *const OperandScale, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(AddressType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AddressType, StreamPrinter, AddressType>);
+rt::forward!(AddressType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<AddressType, AddressType, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(LiftoffRegList as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<LiftoffRegList, StreamPrinter, LiftoffRegList>);
+rt::forward!(LiftoffRegList as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<LiftoffRegList, LiftoffRegList, StreamPrinter>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(ValueType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ValueType, StreamPrinter, ValueType>);
+rt::forward!(ValueType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to::<ValueType, ValueType, StreamPrinter>);
 #[cfg(feature = "unittests")]
 rt::forward!(*const VectorI32PairI32 as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_i32_pair);
 #[cfg(feature = "unittests")]
@@ -2635,7 +2661,7 @@ rt::forward!(*const ConstVector<u8> as PrintTo: print_to(value: Self, os: *mut o
 #[cfg(feature = "unittests")]
 rt::forward!(*const Vector<i32> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_i32_vector_2);
 #[cfg(feature = "unittests")]
-rt::forward!(FlagValue<u32> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_u32_flag_value);
+rt::forward!(FlagValue<u32> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_u32);
 #[cfg(feature = "unittests")]
 rt::forward!(HeapEntryType as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_heap_entry_type);
 #[cfg(feature = "unittests")]
@@ -2678,44 +2704,50 @@ rt::forward!(VariableLocation as PrintTo: print_to(value: Self, os: *mut ostream
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> PrintTo for *const ZoneVector<*mut T> {
     #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_7::<ZoneVector<*mut T>, T>(value, os) }
+    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_6::<ZoneVector<*mut T>, T>(value, os) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const BasicBlock as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_7::<BasicBlock, Node>);
+rt::forward!(*const BasicBlock as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_6::<BasicBlock, Node>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*const DeoptimizeParameters as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_8::<DeoptimizeParameters>);
+rt::forward!(*const DeoptimizeParameters as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_7::<DeoptimizeParameters>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const SourcePosition as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_8::<SourcePosition>);
+rt::forward!(*const SourcePosition as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_7::<SourcePosition>);
 #[cfg(feature = "unittests")]
 rt::forward!(DisplacementMode as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_displacement_mode);
 #[cfg(feature = "unittests")]
 rt::forward!(InstructionOperandKind as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_instruction_operand_kind);
-#[cfg(feature = "unittests")]
-rt::forward!(*const NodeInputs as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_node_inputs);
-#[cfg(feature = "unittests")]
-rt::forward!(*const NodeUses as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_node_uses);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(*const NodeInputs as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_8::<NodeInputs, InputsConstIterator>);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(*const NodeUses as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_8::<NodeUses, UsesConstIterator>);
 #[cfg(feature = "unittests")]
 rt::forward!(OperatorProperty as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_operator_property);
 
 #[cfg(not(feature = "libv8.so"))]
 impl<const N: usize> PrintTo for *const FloatType<N> {
     #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_4::<FloatType<N>>(value, os) }
+    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_3::<FloatType<N>>(value, os) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl<const N: usize> PrintTo for *const WordType<N> {
     #[inline(always)]
-    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_4::<WordType<N>>(value, os) }
+    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_3::<WordType<N>>(value, os) }
 }
 
 #[cfg(feature = "unittests")]
 rt::forward!(RegisterRepresentation as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_register_representation);
-#[cfg(feature = "unittests")]
-rt::forward!(*const BitMask<u32, 16> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_u32_bit_mask);
-#[cfg(feature = "unittests")]
-rt::forward!(*const BitMask<usize, 8, 3> as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_usize_bit_mask);
+
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, const N: i32, const M: i32> PrintTo for *const BitMask<T, N, M>
+where
+    BitMask<T, N, M>: gmock_matchers::End + NeWithValue + TrailingZeros + Inc,
+{
+    #[inline(always)]
+    unsafe fn print_to(value: Self, os: *mut ostream) { print_to_bit_mask::<T, N, M>(value, os) }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(CanonicalTypeIndex as PrintTo: print_to(value: Self, os: *mut ostream) = print_to_canonical_type_index);
 #[cfg(feature = "unittests")]
@@ -2788,7 +2820,9 @@ pub unsafe fn print_to_u8(s: *mut u8, os: *mut ostream) { print_to_void(s as *co
 
 #[cfg(feature = "testing")]
 #[inline]
-pub unsafe fn print_to_string_(s: *const string, os: *mut ostream) { print_string_to(string::to_string_view(s), os); }
+pub unsafe fn print_to_string_(s: *const string, os: *mut ostream) {
+    print_string_to(string::to_basic_string_view(s), os);
+}
 
 #[cfg(feature = "unittests")]
 #[inline]
@@ -2797,41 +2831,43 @@ pub unsafe fn print_to_string_view(s: string_view, os: *mut ostream) { print_str
 #[cfg(feature = "testing")]
 #[inline]
 pub unsafe fn print_to_wstring(s: *const wstring, os: *mut ostream) {
-    print_wide_string_to(wstring::to_wstring_view(s), os);
+    print_wide_string_to(wstring::to_basic_string_view(s), os);
 }
 
 #[inline]
 pub unsafe fn print_to_mutrtcvoid(p1: *mut rt::c_void, os: *mut ostream) { print_str(os, c"(nullptr)".as_ptr()); }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "testing")]
 pub unsafe fn print_smart_pointer<T: Copy, U: Copy>(ptr: *const unique_ptr<T, U>, os: *mut ostream, p3: i32) {
-    if eq_unique_ptr::<T, U>(*ptr, std::ptr::null_mut::<rt::c_void>()) {
+    if eq_unique_ptr(*ptr, ptr::null_mut()) {
         print_str(os, c"(nullptr)".as_ptr());
     } else {
         print_str(
             ostream::shl_void(print_str(os, c"(ptr = ".as_ptr()), (*ptr).get() as *const rt::c_void),
             c", value = ".as_ptr(),
         );
-        UniversalPrinter::print_2::<T>((*ptr).deref(), os);
+        UniversalPrinter::print_2((*ptr).deref(), os);
         print_str(os, c")".as_ptr());
     }
 }
 
+#[cfg(feature = "testing")]
 pub unsafe fn print_to_unique_ptr<T: Copy, D: Copy>(ptr: *const unique_ptr<T, D>, os: *mut ostream) {
-    print_smart_pointer::<T, D>(ptr, os, 0);
+    print_smart_pointer(ptr, os, 0);
 }
 
+#[cfg(feature = "testing")]
 impl<T: Copy, D: Copy> PrintToWithPtr<T, D> for *const unique_ptr<T, D> {
     #[inline(always)]
     unsafe fn print_to(ptr: Self, os: *mut ostream) { print_to_unique_ptr::<T, D>(ptr, os) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "unittests")]
 pub unsafe fn print_tuple_to_tuple_1_2<T: Copy, U: Copy>(t: *const T, p2: integral_constant<usize>, os: *mut ostream)
 where
     *const T: GetOperation<*const U, U>,
 {
-    UniversalPrinter::print_2::<U>(<*const T as GetOperation<*const U, U>>::get(t), os);
+    UniversalPrinter::print_2(<*const T as GetOperation<*const U, U>>::get(t), os);
 }
 
 #[cfg(feature = "unittests")]
@@ -2840,10 +2876,7 @@ pub unsafe fn print_tuple_to_unique_ptr_1<T: Copy>(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    UniversalPrinter::print_4::<unique_ptr<T, default_delete<T>>, T, default_delete<T>>(
-        get_copy_source_location_0::<T>(t),
-        os,
-    );
+    UniversalPrinter::print_4(get_copy_source_location_0(t), os);
 }
 
 #[cfg(feature = "unittests")]
@@ -2852,9 +2885,9 @@ pub unsafe fn print_tuple_to_unique_ptr_2<T: Copy>(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    print_tuple_to_unique_ptr_1::<T>(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to_unique_ptr_1(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinterRef::print(get_copy_source_location_1::<T>(t), os);
+    UniversalPrinterRef::print(get_copy_source_location_1(t), os);
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -2862,7 +2895,7 @@ pub unsafe fn print_tuple_to<T: Copy, U: Copy, V: Copy>(t: *const T, p2: integra
 where
     *const T: Get<*mut U, 0, *mut U, V>,
 {
-    UniversalPrinter::print_ptr::<*mut U, U>(*<*const T as Get<*mut U, 0, *mut U, V>>::get(t), os);
+    UniversalPrinter::print_ptr(*<*const T as Get<*mut U, 0, *mut U, V>>::get(t), os);
 }
 
 #[cfg(feature = "unittests")]
@@ -2871,14 +2904,14 @@ pub unsafe fn print_tuple_to_isolate<T: Copy>(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    print_tuple_to::<TupleIsolateLocal<Local<T>>, Isolate, Local<T>>(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_2::<Local<T>>(get_copy_local_1::<T>(t), os);
+    UniversalPrinter::print_2(get_copy_local_1(t), os);
 }
 
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn print_tuple_to_ptr<T: Copy>(t: *const tuple_1_2<*mut T>, p2: integral_constant<usize>, os: *mut ostream) {
-    UniversalPrinter::print_ptr::<*mut T, T>(*get_copy_tuple_7::<T>(t), os);
+    UniversalPrinter::print_ptr(*get_copy_tuple_7(t), os);
 }
 
 #[cfg(feature = "unittests")]
@@ -2890,7 +2923,7 @@ pub unsafe fn print_tuple_to_tuple_1<T: Copy, U: Copy, V: Copy>(
     U: PrintTo,
     *const T: machine_operator_unittest::Get<U, V>,
 {
-    UniversalPrinter::print_3::<U>(*<*const T as machine_operator_unittest::Get<U, V>>::get(t), os);
+    UniversalPrinter::print_3(*<*const T as machine_operator_unittest::Get<U, V>>::get(t), os);
 }
 
 #[cfg(feature = "unittests")]
@@ -2903,9 +2936,9 @@ pub unsafe fn print_tuple_to_tuple_2<T: Copy, U: Copy, V: Copy>(
     *const T: machine_operator_unittest::Get<U, V> + Get_2<V, U>,
     V: PrintTo,
 {
-    print_tuple_to_tuple_1::<T, U, V>(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to_tuple_1::<_, U, V>(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_3::<V>(*<*const T as Get_2<V, U>>::get(t), os);
+    UniversalPrinter::print_3(*<*const T as Get_2<V, U>>::get(t), os);
 }
 
 #[cfg(feature = "unittests")]
@@ -2913,7 +2946,6 @@ rt::forward!(*const TupleTask as PrintTupleTo<3, (), ()>: print_tuple_to(t: Self
 #[cfg(feature = "unittests")]
 rt::forward!(*const tuple_1_4 as PrintTupleTo<1, (), ()>: print_tuple_to(t: Self, p2: integral_constant<usize>, os: *mut ostream) = print_tuple_to_usize);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> PrintTupleTo<1, (), ()> for *const tuple_1_2<*mut T> {
     #[inline(always)]
     unsafe fn print_tuple_to(t: Self, p2: integral_constant<usize>, os: *mut ostream) {
@@ -2938,12 +2970,13 @@ pub trait PrintTupleTo<const I: usize, T, U>: Sized {
     unsafe fn print_tuple_to(t: Self, p2: integral_constant<usize>, os: *mut ostream);
 }
 
-pub unsafe fn print_to_tuple_2<T: Copy, Types0: Copy>(t: *const T, os: *mut ostream)
+#[cfg(feature = "unittests")]
+pub unsafe fn print_to_tuple_2<Types0: Copy, T: Copy>(t: *const T, os: *mut ostream)
 where
     *const T: GetOperation<*const Types0, Types0>,
 {
     print_str(os, c"(".as_ptr());
-    print_tuple_to_tuple_1_2::<T, Types0>(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to_tuple_1_2::<_, Types0>(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c")".as_ptr());
 }
 
@@ -2953,7 +2986,7 @@ pub unsafe fn print_to_tuple_unique_ptr<T: Copy>(
     os: *mut ostream,
 ) {
     print_str(os, c"(".as_ptr());
-    print_tuple_to_unique_ptr_2::<T>(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to_unique_ptr_2(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c")".as_ptr());
 }
 
@@ -2969,19 +3002,18 @@ where
 #[cfg(feature = "unittests")]
 pub unsafe fn print_to_tuple_isolate<T: Copy>(t: *const TupleIsolateLocal<Local<T>>, os: *mut ostream) {
     print_str(os, c"(".as_ptr());
-    print_tuple_to_isolate::<T>(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to_isolate(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c")".as_ptr());
 }
 
-#[cfg(not(feature = "libv8.so"))]
 /// Overload for std::pair.
 pub unsafe fn print_to_pair_i32(value: *const pair<i32, i32>, os: *mut ostream) {
     print_i8(os, b'(' as i8);
     // We cannot use universal_print(value.first, os) here, as T1 may be
     // a reference type.  The same for printing value.second.
-    UniversalPrinter::print::<i32>((*value).first, os);
+    UniversalPrinter::print((*value).first, os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print::<i32>((*value).second, os);
+    UniversalPrinter::print((*value).second, os);
     print_i8(os, b')' as i8);
 }
 
@@ -2993,9 +3025,9 @@ where
     print_i8(os, b'(' as i8);
     // We cannot use universal_print(value.first, os) here, as T1 may be
     // a reference type.  The same for printing value.second.
-    UniversalPrinter::print_3::<T1>((*value).first, os);
+    UniversalPrinter::print_3((*value).first, os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print::<i32>((*value).second, os);
+    UniversalPrinter::print((*value).second, os);
     print_i8(os, b')' as i8);
 }
 
@@ -3008,7 +3040,7 @@ impl PrintToWithPtr<i32, i32> for *const pair<i32, i32> {
 rt::forward!(*const pair<UseCounterFeature, i32> as PrintToWithPtr<UseCounterFeature, i32>: print_to(value: Self, os: *mut ostream) = print_to_pair::<UseCounterFeature>);
 rt::forward!(*const pair<VariableAllocationInfo, i32> as PrintToWithPtr<VariableAllocationInfo, i32>: print_to(value: Self, os: *mut ostream) = print_to_pair::<VariableAllocationInfo>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const pair<u32, u8> as PrintToWithPtr<u32, u8>: print_to(value: Self, os: *mut ostream) = print_to_u32);
+rt::forward!(*const pair<u32, u8> as PrintToWithPtr<u32, u8>: print_to(value: Self, os: *mut ostream) = print_to_u32_2);
 
 #[cfg(not(feature = "libv8.so"))]
 /// Implements printing a non-reference type T by letting the compiler
@@ -3037,9 +3069,10 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_ptr::<T, U>(value, os);
+        print_to_ptr::<_, U>(value, os);
     }
 
+    #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn print_2<T: Copy>(value: *const T, os: *mut ostream) {
         // By default, ::testing::internal::PrintTo() is used for printing
@@ -3050,7 +3083,7 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_10::<T>(value, os);
+        print_to_10(value, os);
     }
 
     #[inline]
@@ -3070,7 +3103,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_6<T: Copy, T_2: Copy>(value: T, os: *mut ostream)
+    pub unsafe fn print_6<T_2: Copy, T: Copy>(value: T, os: *mut ostream)
     where
         T: PrintWithFallback<T_2>,
     {
@@ -3082,7 +3115,7 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_13::<T, T_2>(value, os);
+        print_to_13::<T_2, _>(value, os);
     }
 
     #[inline]
@@ -3098,7 +3131,7 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_11::<T>(value, os);
+        print_to_11(value, os);
     }
 
     #[inline]
@@ -3117,6 +3150,7 @@ impl UniversalPrinter {
         <*const T as PrintToWithPtr<U, V>>::print_to(value, os);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn print_tuple_2<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
     where
@@ -3130,7 +3164,7 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_tuple_2::<T, U>(value, os);
+        print_to_tuple_2::<U, _>(value, os);
     }
 
     #[cfg(feature = "unittests")]
@@ -3147,7 +3181,7 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_tuple_unique_ptr::<T>(value, os);
+        print_to_tuple_unique_ptr(value, os);
     }
 
     #[inline]
@@ -3163,7 +3197,7 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_tuple::<T, N, U, V>(value, os);
+        print_to_tuple::<_, N, U, V>(value, os);
     }
 
     #[cfg(feature = "unittests")]
@@ -3177,13 +3211,13 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_tuple_isolate::<T>(value, os);
+        print_to_tuple_isolate(value, os);
     }
 
     #[inline]
     pub unsafe fn print_5<T: Copy, U: Copy>(value: T, os: *mut ostream)
     where
-        *mut ostream: PrintArrayType<T, U>,
+        *mut ostream: string_format::OpShl<T, U>,
     {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
@@ -3193,7 +3227,7 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_12::<T, U>(value, os);
+        print_to_12::<_, U>(value, os);
     }
 
     #[inline]
@@ -3249,17 +3283,18 @@ where
 #[derive(Clone, Copy)]
 pub struct UniversalPrinterOptional<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> UniversalPrinterOptional<optional<T>> {
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn print(value: *const optional<T>, os: *mut ostream) {
         if !(*value).to_bool() {
-            universal_print_2::<nullopt_t, UniversalPrinterNulloptT>(NULLOPT, os);
+            universal_print_2::<_, UniversalPrinterNulloptT>(NULLOPT, os);
         } else {
             print_i8(os, b'(' as i8);
-            universal_print_4::<T>(optional::<T>::deref(value), os);
+            universal_print_4(optional::deref(value), os);
             print_i8(os, b')' as i8);
         }
     }
@@ -3270,15 +3305,16 @@ impl<T: Copy> UniversalPrinterOptional<optional<T>> {
         ostream: Shl<T>,
     {
         if !(*value).to_bool() {
-            universal_print_2::<nullopt_t, UniversalPrinterNulloptT>(NULLOPT, os);
+            universal_print_2::<_, UniversalPrinterNulloptT>(NULLOPT, os);
         } else {
             print_i8(os, b'(' as i8);
-            universal_print::<T>(*optional::<T>::deref(value), os);
+            universal_print(*optional::deref(value), os);
             print_i8(os, b')' as i8);
         }
     }
 }
 
+#[cfg(feature = "unittests")]
 impl<T: Copy> Print<*const optional<T>> for UniversalPrinterOptional<optional<T>> {
     #[inline(always)]
     unsafe fn print(value: *const optional<T>, os: *mut ostream) {
@@ -3287,7 +3323,7 @@ impl<T: Copy> Print<*const optional<T>> for UniversalPrinterOptional<optional<T>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(UniversalPrinterOptional<OptionalStringBasicString> as Print<*const OptionalStringBasicString>: print(value: *const OptionalStringBasicString, os: *mut ostream) = UniversalPrinterOptional::<OptionalStringBasicString>::print);
+rt::forward!(UniversalPrinterOptional<OptionalStringBasicString> as Print<*const OptionalStringBasicString>: print(value: *const OptionalStringBasicString, os: *mut ostream) = Self::print);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3322,26 +3358,27 @@ impl UniversalTersePrinter {
     where
         PointerPrinter: PrintValueTestBodyElem<T, U>,
     {
-        universal_print_ptr::<T, U>(value, os);
+        universal_print_ptr::<_, U>(value, os);
     }
 
+    #[cfg(feature = "testing")]
     #[inline]
-    pub unsafe fn print_5<T: Copy>(value: *const T, os: *mut ostream) { universal_print_4::<T>(value, os); }
+    pub unsafe fn print_5<T: Copy>(value: *const T, os: *mut ostream) { universal_print_4(value, os); }
 
     #[inline]
     pub unsafe fn print<T: Copy, U: Copy>(value: T, os: *mut ostream)
     where
         U: Print<T>,
     {
-        universal_print_2::<T, U>(value, os);
+        universal_print_2::<_, U>(value, os);
     }
 
     #[inline]
-    pub unsafe fn print_4<T: Copy, T_2: Copy>(value: T, os: *mut ostream)
+    pub unsafe fn print_4<T_2: Copy, T: Copy>(value: T, os: *mut ostream)
     where
         T: PrintWithFallback<T_2>,
     {
-        universal_print_6::<T, T_2>(value, os);
+        universal_print_6::<T_2, _>(value, os);
     }
 
     #[inline]
@@ -3349,7 +3386,7 @@ impl UniversalTersePrinter {
     where
         ostream: Shl<T>,
     {
-        universal_print::<T>(value, os);
+        universal_print(value, os);
     }
 
     #[inline]
@@ -3357,7 +3394,7 @@ impl UniversalTersePrinter {
     where
         ostream: Shl<T>,
     {
-        universal_print_optional::<T>(value, os);
+        universal_print_optional(value, os);
     }
 
     #[inline]
@@ -3365,7 +3402,7 @@ impl UniversalTersePrinter {
     where
         *const T: PrintToWithPtr<U, V>,
     {
-        universal_print_3::<T, U, V>(value, os);
+        universal_print_3::<_, U, V>(value, os);
     }
 
     #[cfg(feature = "unittests")]
@@ -3376,15 +3413,15 @@ impl UniversalTersePrinter {
         *const T: machine_operator_unittest::Get<U, V> + Get_2<V, U>,
         V: PrintTo,
     {
-        universal_print_tuple::<T, 2, U, V>(value, os);
+        universal_print_tuple::<_, _, U, V>(value, os);
     }
 
     #[inline]
     pub unsafe fn print_3<T: Copy, U: Copy>(value: T, os: *mut ostream)
     where
-        *mut ostream: PrintArrayType<T, U>,
+        *mut ostream: string_format::OpShl<T, U>,
     {
-        universal_print_5::<T, U>(value, os);
+        universal_print_5::<_, U>(value, os);
     }
 
     #[inline]
@@ -3422,7 +3459,7 @@ impl UniversalTersePrinterStr {
         if str_.is_null() {
             print_str(os, c"NULL".as_ptr());
         } else {
-            universal_print_string(&rt::scoped(string::with_s(str_, rt::zeroed!(allocator<i8>))).0, os);
+            universal_print_string(&rt::scoped(string::with_value(str_, rt::zeroed!(allocator<i8>))).0, os);
         }
     }
 }
@@ -3444,7 +3481,7 @@ impl UniversalTersePrinterI32 {
         if str_.is_null() {
             print_str(os, c"NULL".as_ptr());
         } else {
-            universal_print_wstring(&rt::scoped(wstring::with_s(str_, rt::zeroed!(allocator<i32>))).0, os);
+            universal_print_wstring(&rt::scoped(wstring::with_value(str_, rt::zeroed!(allocator<i32>))).0, os);
         }
     }
 }
@@ -3550,17 +3587,16 @@ where
 {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_ptr::<T, U>(value, os);
+    UniversalPrinter::print_ptr::<_, U>(value, os);
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "testing")]
 pub unsafe fn universal_print_4<T: Copy>(value: *const T, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_2::<T>(value, os);
+    UniversalPrinter::print_2(value, os);
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn universal_print_2<T: Copy, U: Copy>(value: T, os: *mut ostream)
 where
     U: Print<T>,
@@ -3571,13 +3607,13 @@ where
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn universal_print_6<T: Copy, T_2: Copy>(value: T, os: *mut ostream)
+pub unsafe fn universal_print_6<T_2: Copy, T: Copy>(value: T, os: *mut ostream)
 where
     T: PrintWithFallback<T_2>,
 {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_6::<T, T_2>(value, os);
+    UniversalPrinter::print_6::<T_2, _>(value, os);
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -3587,7 +3623,7 @@ where
 {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print::<T>(value, os);
+    UniversalPrinter::print(value, os);
 }
 
 pub unsafe fn universal_print_optional<T: Copy>(value: *const optional<T>, os: *mut ostream)
@@ -3606,17 +3642,17 @@ where
 {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_4::<T, U, V>(value, os);
+    UniversalPrinter::print_4::<_, U, V>(value, os);
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "unittests")]
 pub unsafe fn universal_print_tuple_2<T: Copy, U: Copy>(value: *const T, os: *mut ostream)
 where
     *const T: GetOperation<*const U, U>,
 {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_tuple_2::<T, U>(value, os);
+    UniversalPrinter::print_tuple_2::<_, U>(value, os);
 }
 
 #[cfg(feature = "unittests")]
@@ -3626,7 +3662,7 @@ pub unsafe fn universal_print_unique_ptr<T: Copy>(
 ) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_unique_ptr::<T>(value, os);
+    UniversalPrinter::print_unique_ptr(value, os);
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -3636,27 +3672,26 @@ where
 {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_tuple::<T, N, U, V>(value, os);
+    UniversalPrinter::print_tuple::<_, N, U, V>(value, os);
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn universal_print_isolate<T: Copy>(value: *const TupleIsolateLocal<Local<T>>, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_isolate_ostream::<T>(value, os);
+    UniversalPrinter::print_isolate_ostream(value, os);
 }
 
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn universal_print_5<T: Copy, U: Copy>(value: T, os: *mut ostream)
 where
-    *mut ostream: PrintArrayType<T, U>,
+    *mut ostream: string_format::OpShl<T, U>,
 {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_5::<T, U>(value, os);
+    UniversalPrinter::print_5::<_, U>(value, os);
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn universal_print_7(value: u32, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
@@ -3693,7 +3728,7 @@ pub unsafe fn terse_print_prefix_to_strings<Tuple: Copy, T: Copy>(
     {
         rt::temp!(t_2, string);
         stringstream::str(t_2.p(), ss);
-        vector::<string, allocator<string>>::push_back(strings, t_2.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(strings, t_2.live());
     }
 }
 
@@ -3707,9 +3742,9 @@ pub unsafe fn universal_terse_print_tuple_fields_to_strings<Tuple: Copy, T: Copy
     T: UniversalTersePrint,
     *const Tuple: GetOperation<*const T, T>,
 {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
-    terse_print_prefix_to_strings::<Tuple, T>(value, rt::zeroed!(integral_constant<usize>), ret);
+    terse_print_prefix_to_strings::<_, T>(value, rt::zeroed!(integral_constant<usize>), ret);
     core::mem::forget(_result);
 }
 
@@ -3723,22 +3758,21 @@ where
     PointerPrinter: PrintValueTestBodyElem<T, U>,
 {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_ptr::<T, U>(
+    UniversalTersePrinter::print_ptr::<_, U>(
         *value,
         (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
     stringstream::str(ret, ss);
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "testing")]
 pub unsafe fn print_to_string_4<T: Copy>(ret: *mut string, value: *const T) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_5::<T>(value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
+    UniversalTersePrinter::print_5(value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
     stringstream::str(ret, ss);
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_to_string_3<T: Copy, U: Copy, V: Copy>(ret: *mut string, value: *const T)
+pub unsafe fn print_to_string_2<T: Copy, U: Copy, V: Copy>(ret: *mut string, value: *const T)
 where
     U: Print_2<T, V>,
 {
@@ -3753,7 +3787,7 @@ where
     *const T: PrintWithFallback<T>,
 {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_4::<*const T, T>(
+    UniversalTersePrinter::print_4::<T, _>(
         value,
         (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
@@ -3766,20 +3800,17 @@ where
     U: Print<*const T>,
 {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print::<*const T, U>(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
+    UniversalTersePrinter::print::<_, U>(value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
     stringstream::str(ret, ss);
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_to_string_2<T: Copy>(ret: *mut string, value: *const T)
+pub unsafe fn print_to_string_3<T: Copy>(ret: *mut string, value: *const T)
 where
     ostream: Shl<T>,
 {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_2::<T>(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
+    UniversalTersePrinter::print_2(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
     stringstream::str(ret, ss);
 }
 
@@ -3789,7 +3820,7 @@ where
     ostream: Shl<T>,
 {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_optional::<T>(
+    UniversalTersePrinter::print_optional(
         value,
         (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
@@ -3802,7 +3833,7 @@ where
     *const T: PrintToWithPtr<U, V>,
 {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_6::<T, U, V>(
+    UniversalTersePrinter::print_6::<_, U, V>(
         value,
         (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
@@ -3817,7 +3848,7 @@ where
     V: PrintTo,
 {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_tuple::<T, U, V>(
+    UniversalTersePrinter::print_tuple::<_, U, V>(
         value,
         (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
@@ -3827,17 +3858,16 @@ where
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn print_to_string_6<T: Copy, U: Copy>(ret: *mut string, value: *const T)
 where
-    *mut ostream: PrintArrayType<*const T, U>,
+    *mut ostream: string_format::OpShl<*const T, U>,
 {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_3::<*const T, U>(
+    UniversalTersePrinter::print_3::<_, U>(
         value,
         (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
     stringstream::str(ret, ss);
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn print_to_string_8(ret: *mut string, value: *const u32) {
     rt::object!(ss = stringstream::construct());
     UniversalTersePrinter::print_7(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
@@ -3863,10 +3893,7 @@ rt::forward!(*mut string as PrintToString<*const *mut Foo>: print_to_string(ret:
 rt::forward!(*mut string as PrintToString<*const [GCInfo; 0]>: print_to_string(ret: Self, value: *const [GCInfo; 0]) = print_to_string_7::<[GCInfo; 0]>);
 
 #[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, U: Copy> PrintToString<*const BasicCrossThreadPersistent<T, U>> for *mut string
-where
-    *const BasicCrossThreadPersistent<T, U>: PrintTo,
-{
+impl<T: Copy, U: Copy> PrintToString<*const BasicCrossThreadPersistent<T, U>> for *mut string {
     #[inline(always)]
     unsafe fn print_to_string(ret: Self, value: *const BasicCrossThreadPersistent<T, U>) {
         print_to_string::<BasicCrossThreadPersistent<T, U>, UniversalPrinter>(ret, value)
@@ -3877,7 +3904,7 @@ where
 impl<T: Copy, U: Copy, V: Copy, W: Copy> PrintToString<*const BasicMember<T, U, V, DisabledCheckingPolicy, W>>
     for *mut string
 where
-    *const BasicMember<T, U, V, DisabledCheckingPolicy, W>: PrintTo,
+    W: Load,
 {
     #[inline(always)]
     unsafe fn print_to_string(ret: Self, value: *const BasicMember<T, U, V, DisabledCheckingPolicy, W>) {
@@ -3886,10 +3913,7 @@ where
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, U: Copy> PrintToString<*const BasicPersistent<T, U>> for *mut string
-where
-    *const BasicPersistent<T, U>: PrintTo,
-{
+impl<T: Copy, U: Copy> PrintToString<*const BasicPersistent<T, U>> for *mut string {
     #[inline(always)]
     unsafe fn print_to_string(ret: Self, value: *const BasicPersistent<T, U>) {
         print_to_string::<BasicPersistent<T, U>, UniversalPrinter>(ret, value)
@@ -3916,7 +3940,7 @@ rt::forward!(*mut string as PrintToString<*const MapI32I32Allocator>: print_to_s
 #[cfg(feature = "unittests")]
 rt::forward!(*mut string as PrintToString<*const OptionalStringBasicString>: print_to_string(ret: Self, value: *const OptionalStringBasicString) = print_to_string::<OptionalStringBasicString, UniversalPrinterOptional<OptionalStringBasicString>>);
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "unittests")]
 impl<T: Copy> PrintToString<*const optional<T>> for *mut string {
     #[inline(always)]
     unsafe fn print_to_string(ret: Self, value: *const optional<T>) {
@@ -3950,7 +3974,10 @@ where
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl<T: Copy> PrintToString<*const StrongAlias<T, u32>> for *mut string {
+impl<T: Copy> PrintToString<*const StrongAlias<T, u32>> for *mut string
+where
+    *mut ostream: OpShl<StrongAlias<T, u32>, T, u32>,
+{
     #[inline(always)]
     unsafe fn print_to_string(ret: Self, value: *const StrongAlias<T, u32>) {
         print_to_string::<StrongAlias<T, u32>, UniversalPrinter>(ret, value)
@@ -4046,10 +4073,10 @@ rt::forward!(*mut string as PrintToString<*const TupleValueTypeSharedFlagSharedF
 #[cfg(feature = "unittests")]
 rt::forward!(*mut string as PrintToString<*const tuple<ValueType, bool, SharedFlag>>: print_to_string(ret: Self, value: *const tuple<ValueType, bool, SharedFlag>) = print_to_string_value_type);
 
-#[cfg(feature = "unittests")]
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> PrintToString<*const MagicNumbersForDivision<T>> for *mut string
 where
-    ostream: Shl<T>,
+    *mut ostream: string_format::OpShl<*const MagicNumbersForDivision<T>, T>,
 {
     #[inline(always)]
     unsafe fn print_to_string(ret: Self, value: *const MagicNumbersForDivision<T>) {
@@ -4058,7 +4085,10 @@ where
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl<const N: usize> PrintToString<*const Slices<WordType<N>>> for *mut string {
+impl<const N: usize> PrintToString<*const Slices<WordType<N>>> for *mut string
+where
+    *mut ostream: string_format::OpShl<*const Slices<WordType<N>>, WordType<N>>,
+{
     #[inline(always)]
     unsafe fn print_to_string(ret: Self, value: *const Slices<WordType<N>>) {
         print_to_string_6::<Slices<WordType<N>>, WordType<N>>(ret, value)

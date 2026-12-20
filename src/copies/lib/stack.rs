@@ -9,10 +9,19 @@
 //
 // From third_party/libc++/src/include/stack
 
-use crate::lib::deque::deque;
+use crate::lib::deque::{DequeRecyclingZoneAllocator, deque};
 use crate::lib::stack::{StackString, stack};
 use crate::src::builtins::builtins_console::FormatterState;
+use crate::src::compiler::backend::instruction::RpoNumber;
+use crate::src::zone::zone_containers::ZoneDeque;
 use crate::third_party::inspector_protocol::crdtp::json::{Container, State};
+
+impl stack<RpoNumber, ZoneDeque<RpoNumber>> {
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize {
+        DequeRecyclingZoneAllocator::size(&raw const (*this).c as *const DequeRecyclingZoneAllocator<RpoNumber>)
+    }
+}
 
 impl stack<State, deque<State>> {
     #[inline]
@@ -23,19 +32,17 @@ impl stack<State, deque<State>> {
 
 impl rt::Destroy for stack<FormatterState, deque<FormatterState>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut stack<FormatterState, deque<FormatterState>>) {
-        stack::<FormatterState, deque<FormatterState>>::destroy::<32, 32>(this)
-    }
+    unsafe fn destroy(this: *mut stack<FormatterState, deque<FormatterState>>) { stack::destroy::<32, 32>(this) }
 }
 
 impl rt::Destroy for stack<i32, deque<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut stack<i32, deque<i32>>) { stack::<i32, deque<i32>>::destroy::<128, 128>(this) }
+    unsafe fn destroy(this: *mut stack<i32, deque<i32>>) { stack::destroy::<128, 128>(this) }
 }
 
 impl rt::Destroy for stack<isize, deque<isize>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut stack<isize, deque<isize>>) { stack::<isize, deque<isize>>::destroy::<64, 64>(this) }
+    unsafe fn destroy(this: *mut stack<isize, deque<isize>>) { stack::destroy::<64, 64>(this) }
 }
 
 impl rt::Destroy for StackString {

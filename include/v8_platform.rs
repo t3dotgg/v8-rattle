@@ -8,6 +8,7 @@ use crate::imports::abort;
 use crate::include::v8_maybe::New;
 use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 use crate::lib::string::string;
+use std::ptr;
 #[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
@@ -85,7 +86,7 @@ pub struct TaskVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static TASK_VTABLE: rt::Const<(rt::VTable<TaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TaskVtable {
         destroy: Task::destroy,
         delete: |p0| unsafe {
@@ -139,7 +140,7 @@ pub struct IdleTaskVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static IDLE_TASK_VTABLE: rt::Const<(rt::VTable<IdleTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IdleTaskVtable {
         destroy: IdleTask::destroy,
         delete: |p0| unsafe {
@@ -177,11 +178,7 @@ impl TaskRunner {
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        Self::post_task_impl(
-            this,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-            &raw const location,
-        );
+        Self::post_task_impl(this, unique_ptr::new_move(&raw mut task), &raw const location);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -208,11 +205,7 @@ impl TaskRunner {
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        Self::dyn_post_non_nestable_task_impl(
-            this,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-            &raw const location,
-        );
+        Self::dyn_post_non_nestable_task_impl(this, unique_ptr::new_move(&raw mut task), &raw const location);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -230,12 +223,7 @@ impl TaskRunner {
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        Self::post_delayed_task_impl(
-            this,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-            delay_in_seconds,
-            &raw const location,
-        );
+        Self::post_delayed_task_impl(this, unique_ptr::new_move(&raw mut task), delay_in_seconds, &raw const location);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -266,7 +254,7 @@ impl TaskRunner {
         let _task = rt::guard(&raw mut task);
         Self::dyn_post_non_nestable_delayed_task_impl(
             this,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             delay_in_seconds,
             &raw const location,
         );
@@ -289,11 +277,7 @@ impl TaskRunner {
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        Self::dyn_post_idle_task_impl(
-            this,
-            unique_ptr::<IdleTask, default_delete<IdleTask>>::new_move(&raw mut task),
-            &raw const location,
-        );
+        Self::dyn_post_idle_task_impl(this, unique_ptr::new_move(&raw mut task), &raw const location);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -460,7 +444,7 @@ pub struct TaskRunnerVtable {
 #[cfg(feature = "v8")]
 pub static TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<TaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TaskRunnerVtable {
         idle_tasks_enabled: |p0| rt::pure_virtual(),
         non_nestable_tasks_enabled: TaskRunner::non_nestable_tasks_enabled,
@@ -544,7 +528,7 @@ pub struct JobDelegateVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static JOB_DELEGATE_VTABLE: rt::Const<(rt::VTable<JobDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JobDelegateVtable {
         should_yield: |p0| rt::pure_virtual(),
         notify_concurrency_increase: |p0| rt::pure_virtual(),
@@ -657,7 +641,7 @@ pub struct JobHandleVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static JOB_HANDLE_VTABLE: rt::Const<(rt::VTable<JobHandleVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JobHandleVtable {
         destroy: JobHandle::destroy,
         delete: |p0| unsafe {
@@ -731,7 +715,7 @@ pub struct JobTaskVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static JOB_TASK_VTABLE: rt::Const<(rt::VTable<JobTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JobTaskVtable {
         destroy: JobTask::destroy,
         delete: |p0| unsafe {
@@ -888,7 +872,7 @@ pub struct ConvertableToTraceFormatVtable {
 pub static CONVERTABLE_TO_TRACE_FORMAT_VTABLE: rt::Const<(rt::VTable<ConvertableToTraceFormatVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConvertableToTraceFormatVtable {
             destroy: ConvertableToTraceFormat::destroy,
             delete: |p0| unsafe {
@@ -1146,7 +1130,7 @@ impl TraceStateObserver {
 pub static TRACE_STATE_OBSERVER_VTABLE: rt::Const<(rt::VTable<TraceStateObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TraceStateObserverVtable {
             destroy: TraceStateObserver::destroy,
             delete: |p0| unsafe {
@@ -1233,7 +1217,7 @@ pub struct TracingControllerVtable {
 pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracingControllerVtable {
             destroy: TracingController::destroy,
             delete: |p0| unsafe {
@@ -1314,7 +1298,7 @@ pub struct PageAllocatorAllocationHint {
 
 impl PageAllocatorAllocationHint {
     #[inline]
-    pub unsafe fn new() -> Self { Self { address: std::ptr::null_mut::<rt::c_void>(), may_grow: false } }
+    pub unsafe fn new() -> Self { Self { address: ptr::null_mut(), may_grow: false } }
 
     #[inline]
     pub unsafe fn with_address(self, address: *mut rt::c_void) -> Self { Self::with_address_(address, self.may_grow) }
@@ -1633,7 +1617,7 @@ pub static PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(
     rt::VTable<PageAllocatorSharedMemoryMappingVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PageAllocatorSharedMemoryMappingVtable {
         destroy: PageAllocatorSharedMemoryMapping::destroy,
         delete: |p0| unsafe {
@@ -1653,7 +1637,7 @@ impl PageAllocatorSharedMemory {
 pub static PAGE_ALLOCATOR_SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<PageAllocatorSharedMemoryVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PageAllocatorSharedMemoryVtable {
             destroy: PageAllocatorSharedMemory::destroy,
             delete: |p0| unsafe {
@@ -1702,7 +1686,7 @@ impl PageAllocator {
         length: usize,
         original_address: *const rt::c_void,
     ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>> {
-        unique_ptr::<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>::new()
+        unique_ptr::new()
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -1755,7 +1739,7 @@ pub struct PageAllocatorVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PageAllocatorVtable {
         destroy: PageAllocator::destroy,
         delete: |p0| unsafe {
@@ -1868,7 +1852,7 @@ pub struct AllocatorVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static ALLOCATOR_VTABLE: rt::Const<(rt::VTable<AllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AllocatorVtable {
         destroy: Allocator::destroy,
         delete: |p0| unsafe {
@@ -1936,7 +1920,7 @@ pub struct ThreadIsolatedAllocatorVtable {
 pub static THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ThreadIsolatedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThreadIsolatedAllocatorVtable {
             destroy: ThreadIsolatedAllocator::destroy,
             delete: |p0| unsafe {
@@ -2454,7 +2438,7 @@ pub struct VirtualAddressSpaceVtable {
 pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VirtualAddressSpaceVtable {
             destroy: VirtualAddressSpace::destroy,
             delete: |p0| unsafe {
@@ -2512,7 +2496,7 @@ pub static HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE: rt::Const<
     (rt::VTable<HighAllocationThroughputObserverVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HighAllocationThroughputObserverVtable {
         enter_section: HighAllocationThroughputObserver::enter_section,
         leave_section: HighAllocationThroughputObserver::leave_section,
@@ -2552,7 +2536,7 @@ impl Platform {
     /// Allows the embedder to manage memory page allocations.
     /// Returning nullptr will cause V8 to use the default page allocator.
     #[inline]
-    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
+    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { ptr::null_mut() }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
@@ -2566,9 +2550,7 @@ impl Platform {
     /// Returning nullptr will cause V8 to disable protections that rely on this
     /// feature.
     #[inline]
-    pub unsafe fn get_thread_isolated_allocator(this: *mut Self) -> *mut ThreadIsolatedAllocator {
-        std::ptr::null_mut::<ThreadIsolatedAllocator>()
-    }
+    pub unsafe fn get_thread_isolated_allocator(this: *mut Self) -> *mut ThreadIsolatedAllocator { ptr::null_mut() }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
@@ -2651,12 +2633,7 @@ impl Platform {
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        Self::post_task_on_worker_thread_impl(
-            this,
-            priority,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-            &raw const location,
-        );
+        Self::post_task_on_worker_thread_impl(this, priority, unique_ptr::new_move(&raw mut task), &raw const location);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -2677,7 +2654,7 @@ impl Platform {
         Self::post_delayed_task_on_worker_thread_impl(
             this,
             priority,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             delay_in_seconds,
             &raw const location,
         );
@@ -2748,12 +2725,7 @@ impl Platform {
         location: SourceLocation,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        let mut handle = Self::create_job(
-            this,
-            priority,
-            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
-            location,
-        );
+        let mut handle = Self::create_job(this, priority, unique_ptr::new_move(&raw mut job_task), location);
         let _handle = rt::guard(&raw mut handle);
         JobHandle::notify_concurrency_increase(handle.arrow());
         core::mem::forget(_handle);
@@ -2783,12 +2755,7 @@ impl Platform {
         location: SourceLocation,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        Self::create_job_impl(
-            this,
-            priority,
-            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
-            &raw const location,
-        )
+        Self::create_job_impl(this, priority, unique_ptr::new_move(&raw mut job_task), &raw const location)
     }
 
     /// Instantiates a ScopedBoostablePriority to boost a thread's priority.
@@ -2797,9 +2764,7 @@ impl Platform {
     pub unsafe fn create_boostable_priority_scope(
         this: *mut Self,
     ) -> unique_ptr<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>> {
-        unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::from_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-        )
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 
     /// Instantiates a ScopedBlockingCall to annotate a scope that may/will block.
@@ -2809,9 +2774,7 @@ impl Platform {
         this: *mut Self,
         blocking_type: BlockingType,
     ) -> unique_ptr<ScopedBlockingCall, default_delete<ScopedBlockingCall>> {
-        unique_ptr::<ScopedBlockingCall, default_delete<ScopedBlockingCall>>::from_mutrtcvoid(std::ptr::null_mut::<
-            rt::c_void,
-        >())
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -2991,7 +2954,7 @@ pub struct PlatformVtable {
 #[cfg(feature = "v8")]
 pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PlatformVtable {
         destroy: Platform::destroy,
         delete: |p0| unsafe {

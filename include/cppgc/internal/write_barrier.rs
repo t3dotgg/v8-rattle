@@ -10,6 +10,7 @@ use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
 use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
 use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, AgeTableAge, CagedHeapLocalData};
 use crate::include::cppgc::visitor::Visitor;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::cppgc_internal::write_barrier::WRITE_BARRIER_ENABLED;
 #[cfg(feature = "libv8.so")]
@@ -50,7 +51,7 @@ impl WriteBarrierType {
 
 impl WriteBarrierParams {
     #[inline]
-    pub unsafe fn new() -> Self { Self { heap: std::ptr::null_mut::<HeapHandle>(), slot_offset: 0, value_offset: 0 } }
+    pub unsafe fn new() -> Self { Self { heap: ptr::null_mut(), slot_offset: 0, value_offset: 0 } }
 }
 
 impl WriteBarrier {
@@ -87,7 +88,7 @@ impl WriteBarrierTypeForCagedHeapPolicy {
         params: *mut WriteBarrierParams,
         callback: impl Fn() -> *mut HeapHandle + Copy,
     ) -> WriteBarrierType {
-        ValueModeDispatchNoValuePresent::get(slot, std::ptr::null::<rt::c_void>(), params, callback)
+        ValueModeDispatchNoValuePresent::get(slot, ptr::null(), params, callback)
     }
 }
 
@@ -193,7 +194,7 @@ impl WriteBarrier {
         params: *mut WriteBarrierParams,
         callback: impl Fn() -> *mut HeapHandle + Copy,
     ) -> WriteBarrierType {
-        WriteBarrierTypeForCagedHeapPolicy::get_value(slot, std::ptr::null_mut::<rt::c_void>(), params, callback)
+        WriteBarrierTypeForCagedHeapPolicy::get_value(slot, ptr::null_mut(), params, callback)
     }
 
     /// Returns the required write barrier for a given  `value`.

@@ -7,13 +7,6 @@
 
 use super::*;
 
-impl HeapOptions {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        VectorCustomSpaceBase::destroy_custom_space_base(&raw mut (*this).custom_spaces);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapVtable {
@@ -30,6 +23,6 @@ unsafe extern "C" fn heap_vtable_delete(p0: *mut Heap) {
 
 pub static HEAP_VTABLE: rt::Const<(rt::VTable<HeapVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapVtable { destroy: heap_vtable_destroy, delete: heap_vtable_delete },
 },));

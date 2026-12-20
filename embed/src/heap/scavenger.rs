@@ -34,7 +34,7 @@ unsafe extern "C" fn scavenger_job_task_vtable_get_max_concurrency(p0: *const Sc
 
 pub static SCAVENGER_JOB_TASK_VTABLE: rt::Const<(rt::VTable<ScavengerJobTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ScavengerJobTaskVtable {
         destroy: scavenger_job_task_vtable_destroy,
         delete: scavenger_job_task_vtable_delete,
@@ -48,11 +48,7 @@ impl ScavengerJobTask {
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
         let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate((*this).heap)));
-        AtomicBaseTrue::<usize>::fetch_add(
-            (*this).estimate_concurrency as *mut AtomicBaseTrue<usize>,
-            1,
-            MEMORY_ORDER_RELAXED,
-        );
+        AtomicBaseTrue::fetch_add((*this).estimate_concurrency as *mut AtomicBaseTrue<usize>, 1, MEMORY_ORDER_RELAXED);
         let scavenger = (*VectorScavenger::index_mut(
             (*this).scavengers,
             ((**(delegate as *const *const JobDelegateVtable)).get_task_id)(delegate) as usize,
@@ -85,16 +81,6 @@ pub struct QuarantinedPageSweeperJobTaskVtable {
     pub get_max_concurrency: unsafe extern "C" fn(*const QuarantinedPageSweeperJobTask, usize) -> usize,
 }
 
-impl QuarantinedPageSweeper {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if Self::is_sweeping(this) {
-            Self::finish_sweeping(this);
-        }
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy_job_handle(&raw mut (*this).job_handle);
-    }
-}
-
 unsafe extern "C" fn quarantined_page_sweeper_job_task_vtable_destroy(p0: *mut QuarantinedPageSweeperJobTask) {
     QuarantinedPageSweeperJobTask::destroy(p0)
 }
@@ -121,7 +107,7 @@ unsafe extern "C" fn quarantined_page_sweeper_job_task_vtable_get_max_concurrenc
 pub static QUARANTINED_PAGE_SWEEPER_JOB_TASK_VTABLE: rt::Const<(rt::VTable<QuarantinedPageSweeperJobTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: QuarantinedPageSweeperJobTaskVtable {
             destroy: quarantined_page_sweeper_job_task_vtable_destroy,
             delete: quarantined_page_sweeper_job_task_vtable_delete,
@@ -148,8 +134,8 @@ impl QuarantinedPageSweeperJobTask {
             ) {
                 let chunk = MemoryChunk::from_address((*entry).address);
                 let objects_for_page =
-                    UnorderedMapUsizePair::index_copy(&raw mut (*this).pinned_object_per_page, &raw const chunk);
-                VectorUsizePairUsize::emplace_back::<usize, u32, *const usize, *const u32>(
+                    UnorderedMapUsizePair::index_copy_5(&raw mut (*this).pinned_object_per_page, &raw const chunk);
+                VectorUsizePairUsize::emplace_back_with_2_args::<*const usize, *const u32, usize, u32>(
                     objects_for_page,
                     (*entry).address,
                     *SafeHeapObjectSize::value(&raw const (*entry).size),
@@ -159,10 +145,7 @@ impl QuarantinedPageSweeperJobTask {
             (*this).next_page_iterator = UnorderedMapUsizePair::begin_mut(&raw mut (*this).pinned_object_per_page);
         }
         // Sweep all quarantined pages.
-        while !eq::<*mut MemoryChunk, VectorUsizePairUsize>(
-            (*this).next_page_iterator,
-            UnorderedMapUsizePair::end_mut(&raw mut (*this).pinned_object_per_page),
-        ) {
+        while !eq((*this).next_page_iterator, UnorderedMapUsizePair::end_mut(&raw mut (*this).pinned_object_per_page)) {
             if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
                 return;
             }
@@ -197,45 +180,21 @@ impl QuarantinedPageSweeperJobTask {
                 let old_space = MutablePage::owner(page as *const MutablePage) as *mut OldSpace;
                 OldSpace::relink_quarantined_page_free_list(old_space, page, filler_size_on_page);
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeUsizePair>>::post_inc(
-                &raw mut (*this).next_page_iterator,
-                0,
-            );
+            __hash_map_iterator::post_inc(&raw mut (*this).next_page_iterator, 0);
         }
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).is_done.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).is_done.base, true, MEMORY_ORDER_RELAXED);
         UnorderedMapUsizePair::clear(&raw mut (*this).pinned_object_per_page);
         PinnedObjects::clear(&raw mut (*this).pinned_objects);
     }
 }
 
 impl QuarantinedPageSweeper {
-    pub unsafe fn start_sweeping(this: *mut Self, pinned_objects: *const PinnedObjects) {
-        rt::scoped!(unique_ptr<QuarantinedPageSweeperJobTask, default_delete<QuarantinedPageSweeperJobTask>>, job = make_unique_job_task((*this).heap, pinned_objects));
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move_job_handle(
-            &raw mut (*this).job_handle,
-            &mut rt::scoped(Platform::post_job(
-                V8::get_current_platform(),
-                TaskPriority::UserVisible,
-                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                    unique_ptr<QuarantinedPageSweeperJobTask, default_delete<QuarantinedPageSweeperJobTask>>,
-                    QuarantinedPageSweeperJobTask,
-                >(&raw mut job),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_493_VALUE.p() }),
-            ))
-            .0,
-        );
-    }
-
     pub unsafe fn finish_sweeping(this: *mut Self) {
         let object = (*this).job_handle.arrow();
         ((**(object as *const *const JobHandleVtable)).join)(object);
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_job_handle(
+        unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).job_handle,
-            std::ptr::null_mut::<JobHandle>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -243,7 +202,7 @@ impl QuarantinedPageSweeper {
 pub unsafe fn number_of_scavenge_tasks(heap: *mut Heap) -> i32 {
     // The maximum number of scavenger tasks including the main thread. The actual
     // number of tasks is determined at runtime.
-    if !V8_FLAGS.parallel_scavenge.to_bool() {
+    if !V8_FLAGS.parallel_scavenge.to_value() {
         return 1;
     }
     let num_scavenge_tasks =
@@ -285,7 +244,7 @@ impl ScavengerCollector {
         let is_using_conservative_stack_scanning =
             !matches!(stack_scan_mode, StackScanMode::None) && Heap::is_gc_with_stack((*this).heap);
         let is_using_precise_pinning = Heap::should_use_precise_pinning_for_minor_gc((*this).heap);
-        let should_handle_weak_objects_weakly = V8_FLAGS.handle_weak_ref_weakly_in_minor_gc.to_bool()
+        let should_handle_weak_objects_weakly = V8_FLAGS.handle_weak_ref_weakly_in_minor_gc.to_value()
             && !is_using_conservative_stack_scanning
             && !is_using_precise_pinning;
         let num_scavenge_tasks = number_of_scavenge_tasks((*this).heap);
@@ -313,7 +272,7 @@ impl ScavengerCollector {
         rt::scoped!(VectorScavenger, scavengers = VectorScavenger::new());
         VectorScavenger::reserve(&raw mut scavengers, num_scavenge_tasks as usize);
         for _ in 0..num_scavenge_tasks {
-            VectorScavenger::emplace_back_10::<*mut unique_ptr<Scavenger, default_delete<Scavenger>>>(
+            VectorScavenger::emplace_back_with_arg::<*mut unique_ptr<Scavenger, default_delete<Scavenger>>>(
                 &raw mut scavengers,
                 &mut rt::scoped(make_unique_scavenger(
                     (*this).heap,
@@ -357,11 +316,11 @@ impl ScavengerCollector {
                         || !MutablePage::slot_set::<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>(chunk)
                             .is_null()
                     {
-                        VectorParallelWorkItem::emplace_back::<
-                            ParallelWorkItem,
-                            *mut MutablePage,
+                        VectorParallelWorkItem::emplace_back_with_2_args::<
                             ParallelWorkItem,
                             *mut *mut MutablePage,
+                            ParallelWorkItem,
+                            *mut MutablePage,
                         >(old_to_new_chunks, ParallelWorkItem::new(), chunk);
                     }
                 }
@@ -388,9 +347,9 @@ impl ScavengerCollector {
                 ScopeId::SCAVENGER_SCAVENGE_PARALLEL_PHASE,
                 ThreadKind::Main,
             ));
-            let mut estimate_concurrency = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+            let mut estimate_concurrency = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
             rt::scoped!(unique_ptr<ScavengerJobTask, default_delete<ScavengerJobTask>>, job = make_unique_scavenger_job_task((*this).heap, &raw mut scavengers, &raw mut old_to_new_chunks, copied_list, promoted_list, &raw mut estimate_concurrency));
-            rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::post_job(V8::get_current_platform(), TaskPriority::UserBlocking, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<unique_ptr<ScavengerJobTask, default_delete<ScavengerJobTask>>, ScavengerJobTask>(&raw mut job), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_247_VALUE.p() })));
+            rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::post_job(V8::get_current_platform(), TaskPriority::UserBlocking, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(&raw mut job), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_247_VALUE.p() })));
             // Iterate roots on the main thread while background threads scavenge pages.
             {
                 // Copy roots.
@@ -403,11 +362,11 @@ impl ScavengerCollector {
                 // Scavenger treats all weak roots except for global handles as strong.
                 // That is why we don't set skip_weak = true here and instead visit
                 // global handles separately.
-                let mut options = EnumSet::<SkipRoot, i32> { bits: 783, _of: std::marker::PhantomData };
+                let mut options = EnumSet::<SkipRoot, i32> { bits: 783, _of: PhantomData };
                 if is_using_precise_pinning {
                     <EnumSet<SkipRoot>>::add_2(
                         &raw mut options,
-                        EnumSet::<SkipRoot, i32> { bits: 48, _of: std::marker::PhantomData },
+                        EnumSet::<SkipRoot, i32> { bits: 48, _of: PhantomData },
                     );
                 }
                 Heap::iterate_roots(
@@ -438,7 +397,7 @@ impl ScavengerCollector {
             // completion.
             let object_2 = job_handle.arrow();
             ((**(object_2 as *const *const JobHandleVtable)).join)(object_2);
-            let estimated_concurrency = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let estimated_concurrency = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const estimate_concurrency.base.base,
                 MEMORY_ORDER_RELAXED,
             );
@@ -510,7 +469,7 @@ impl ScavengerCollector {
         {
             rt::temp!(t, function_3<*mut TaggedHeapObject>);
             NewLargeObjectSpace::free_dead_objects(Heap::new_lo_space((*this).heap), {
-                <function_3<*mut TaggedHeapObject>>::construct_2::<ScavengerCollectorCollectGarbageClosure>(
+                <function_3<*mut TaggedHeapObject>>::construct_2(
                     t.p(),
                     ScavengerCollectorCollectGarbageClosure { _empty: 0 },
                 );
@@ -533,12 +492,9 @@ impl ScavengerCollector {
                 ScopeId::SCAVENGER_FREE_REMEMBERED_SET,
                 ThreadKind::Main,
             ));
-            rt::scoped!(
-                WorklistLocal<*mut MutablePage, 64>,
-                empty_chunks_local = WorklistLocal::<*mut MutablePage, 64>::new(empty_chunks)
-            );
-            let mut chunk = std::ptr::null_mut::<MutablePage>();
-            while WorklistLocal::<*mut MutablePage, 64>::pop(&raw mut empty_chunks_local, &raw mut chunk) {
+            rt::scoped!(WorklistLocal<*mut MutablePage, 64>, empty_chunks_local = WorklistLocal::new(empty_chunks));
+            let mut chunk = ptr::null_mut::<MutablePage>();
+            while WorklistLocal::pop(&raw mut empty_chunks_local, &raw mut chunk) {
                 RememberedSet::<{ RememberedSetType::OLD_TO_NEW as u32 }>::check_possibly_empty_buckets(chunk);
                 RememberedSet::<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>::check_possibly_empty_buckets(
                     chunk,
@@ -596,9 +552,7 @@ impl Scavenger {
                 } % Self::INTERRUPT_THRESHOLD as usize
                     == 0
                 {
-                    if !WorklistLocal::<ScavengedObjectListEntry, 256>::is_global_empty(
-                        &raw const (*this).local_copied_list,
-                    ) {
+                    if !WorklistLocal::is_global_empty(&raw const (*this).local_copied_list) {
                         ((**(delegate as *const *const JobDelegateVtable)).notify_concurrency_increase)(delegate);
                     }
                 }
@@ -620,9 +574,7 @@ impl Scavenger {
                 } % Self::INTERRUPT_THRESHOLD as usize
                     == 0
                 {
-                    if !WorklistLocal::<ScavengedObjectListEntry, 256>::is_global_empty(
-                        &raw const (*this).local_promoted_list,
-                    ) {
+                    if !WorklistLocal::is_global_empty(&raw const (*this).local_promoted_list) {
                         ((**(delegate as *const *const JobDelegateVtable)).notify_concurrency_increase)(delegate);
                     }
                 }

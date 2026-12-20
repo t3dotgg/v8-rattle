@@ -33,7 +33,7 @@ impl Precision {
         CapiPrecision {
             is_minute: (*this).is_minute,
             precision: if (*this).precision.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::<u8>::value(&raw const (*this).precision), is_ok: true }
+                OptionU8 { ok: *optional::value(&raw const (*this).precision), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },

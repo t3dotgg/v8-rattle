@@ -136,15 +136,15 @@ impl RemoteObjectId {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         *p = rt::zeroed!(Self);
         Self::construct(p);
-        rt::scoped!(unique_ptr<Self, default_delete<Self>>, remote_object_id = unique_ptr::<Self, default_delete<Self>>::with_p(p));
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, remote_object_id = unique_ptr::<Self, default_delete<Self>>::with_ptr(p));
         if !RemoteObjectIdBase::parse_id(remote_object_id.arrow() as *mut RemoteObjectIdBase, object_id) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Invalid remote object id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Invalid remote object id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
-        unique_ptr::<Self, default_delete<Self>>::assign_move_unique_ptr_2(result, &raw mut remote_object_id);
+        unique_ptr::assign_move_unique_ptr_2(result, &raw mut remote_object_id);
         DispatchResponse::success(ret);
     }
 
@@ -162,15 +162,15 @@ impl RemoteCallFrameId {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         *p = rt::zeroed!(Self);
         Self::construct(p);
-        rt::scoped!(unique_ptr<Self, default_delete<Self>>, remote_call_frame_id = unique_ptr::<Self, default_delete<Self>>::with_p(p));
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, remote_call_frame_id = unique_ptr::<Self, default_delete<Self>>::with_ptr(p));
         if !RemoteObjectIdBase::parse_id(remote_call_frame_id.arrow() as *mut RemoteObjectIdBase, object_id) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Invalid call frame id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Invalid call frame id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
-        unique_ptr::<Self, default_delete<Self>>::assign_move_unique_ptr_2(result, &raw mut remote_call_frame_id);
+        unique_ptr::assign_move_unique_ptr_2(result, &raw mut remote_call_frame_id);
         DispatchResponse::success(ret);
     }
 

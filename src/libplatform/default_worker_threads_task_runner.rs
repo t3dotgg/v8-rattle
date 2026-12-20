@@ -15,8 +15,9 @@ use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::{Thread, ThreadOptions, ThreadPriority};
 use crate::src::copies::lib::memory::make_unique_worker_thread;
 use crate::src::libplatform::delayed_task_queue::{DelayedTaskQueue, MaybeNextTask};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -68,7 +69,7 @@ pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_WORKER_THREAD_VTABLE: rt::Const<(
     rt::VTable<DefaultWorkerThreadsTaskRunnerWorkerThreadVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultWorkerThreadsTaskRunnerWorkerThreadVtable {
         destroy: DefaultWorkerThreadsTaskRunnerWorkerThread::destroy,
         delete: |p0| unsafe {
@@ -107,7 +108,7 @@ impl rt::Destroy for DefaultWorkerThreadsTaskRunner {
 pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<DefaultWorkerThreadsTaskRunnerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DefaultWorkerThreadsTaskRunnerVtable {
             idle_tasks_enabled: DefaultWorkerThreadsTaskRunner::idle_tasks_enabled,
             non_nestable_tasks_enabled: |p0| unsafe { TaskRunner::non_nestable_tasks_enabled(p0 as *const TaskRunner) },
@@ -138,7 +139,7 @@ pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<Defa
     },));
 
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(DefaultWorkerThreadsTaskRunner as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(DefaultWorkerThreadsTaskRunner as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl DefaultWorkerThreadsTaskRunner {
     pub unsafe fn construct(
@@ -151,16 +152,13 @@ impl DefaultWorkerThreadsTaskRunner {
         (*this).base.vptr = rt::table!(DEFAULT_WORKER_THREADS_TASK_RUNNER_VTABLE);
         (*this).terminated = false;
         Mutex::construct(&raw mut (*this).lock);
-        (*this).idle_threads = vector::<
-            *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-            allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-        >::new();
+        (*this).idle_threads = vector::new();
         (*this).thread_pool = VectorWorkerThread::new();
         DelayedTaskQueue::construct(&raw mut (*this).queue, time_function);
         (*this).task_queue = QueueTask::new();
         (*this).time_function = time_function;
         for _ in 0..thread_pool_size {
-            VectorWorkerThread::push_back(
+            VectorWorkerThread::push_back_move(
                 &raw mut (*this).thread_pool,
                 &mut rt::scoped(make_unique_worker_thread(this, priority)).0,
             );
@@ -172,10 +170,7 @@ impl DefaultWorkerThreadsTaskRunner {
         QueueTask::destroy(&raw mut (*this).task_queue);
         DelayedTaskQueue::destroy(&raw mut (*this).queue);
         VectorWorkerThread::destroy_2(&raw mut (*this).thread_pool);
-        vector::<
-            *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-            allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-        >::destroy(&raw mut (*this).idle_threads);
+        vector::destroy(&raw mut (*this).idle_threads);
         Mutex::destroy(&raw mut (*this).lock);
         TaskRunner::destroy(this as *mut TaskRunner);
     }
@@ -187,10 +182,7 @@ impl DefaultWorkerThreadsTaskRunner {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
             (*this).terminated = true;
             DelayedTaskQueue::terminate(&raw mut (*this).queue);
-            vector::<
-                *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-                allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-            >::clear(&raw mut (*this).idle_threads);
+            vector::clear(&raw mut (*this).idle_threads);
         }
         // Clearing the thread pool lets all worker threads join.
         VectorWorkerThread::clear_2(&raw mut (*this).thread_pool);
@@ -207,23 +199,10 @@ impl DefaultWorkerThreadsTaskRunner {
         if (*this).terminated {
             return;
         }
-        DelayedTaskQueue::append(
-            &raw mut (*this).queue,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-        );
-        if !vector::<
-            *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-            allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-        >::empty(&raw const (*this).idle_threads)
-        {
-            DefaultWorkerThreadsTaskRunnerWorkerThread::notify(*vector::<
-                *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-                allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-            >::back_mut(&raw mut (*this).idle_threads));
-            vector::<
-                *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-                allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-            >::pop_back(&raw mut (*this).idle_threads);
+        DelayedTaskQueue::append(&raw mut (*this).queue, unique_ptr::new_move(&raw mut task));
+        if !vector::empty(&raw const (*this).idle_threads) {
+            DefaultWorkerThreadsTaskRunnerWorkerThread::notify(*vector::back_mut(&raw mut (*this).idle_threads));
+            vector::pop_back(&raw mut (*this).idle_threads);
         }
     }
 
@@ -238,24 +217,10 @@ impl DefaultWorkerThreadsTaskRunner {
         if (*this).terminated {
             return;
         }
-        DelayedTaskQueue::append_delayed(
-            &raw mut (*this).queue,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-            delay_in_seconds,
-        );
-        if !vector::<
-            *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-            allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-        >::empty(&raw const (*this).idle_threads)
-        {
-            DefaultWorkerThreadsTaskRunnerWorkerThread::notify(*vector::<
-                *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-                allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-            >::back_mut(&raw mut (*this).idle_threads));
-            vector::<
-                *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-                allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-            >::pop_back(&raw mut (*this).idle_threads);
+        DelayedTaskQueue::append_delayed(&raw mut (*this).queue, unique_ptr::new_move(&raw mut task), delay_in_seconds);
+        if !vector::empty(&raw const (*this).idle_threads) {
+            DefaultWorkerThreadsTaskRunnerWorkerThread::notify(*vector::back_mut(&raw mut (*this).idle_threads));
+            vector::pop_back(&raw mut (*this).idle_threads);
         }
     }
 
@@ -323,20 +288,14 @@ impl DefaultWorkerThreadsTaskRunnerWorkerThread {
                 }
                 MaybeNextTask::TERMINATED => return,
                 MaybeNextTask::WAIT_INDEFINITE => {
-                    vector::<*mut Self, allocator<*mut Self>>::push_back_move(
-                        &raw mut (*(*this).runner).idle_threads,
-                        this,
-                    );
+                    vector::push_back(&raw mut (*(*this).runner).idle_threads, this);
                     ConditionVariable::wait(&raw mut (*this).condition_var, &raw mut (*(*this).runner).lock);
                 }
                 MaybeNextTask::WAIT_DELAYED => {
                     // wait_for unfortunately doesn't care about our fake time and will wait
                     // the 'real' amount of time, based on whatever clock the system call
                     // uses.
-                    vector::<*mut Self, allocator<*mut Self>>::push_back_move(
-                        &raw mut (*(*this).runner).idle_threads,
-                        this,
-                    );
+                    vector::push_back(&raw mut (*(*this).runner).idle_threads, this);
                     ConditionVariable::wait_for(
                         &raw mut (*this).condition_var,
                         &raw mut (*(*this).runner).lock,

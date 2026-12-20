@@ -4,6 +4,8 @@
 //
 // From test/unittests/compiler/node-test-utils.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::string::string;
@@ -34,7 +36,7 @@ impl IsConstantMatcher<f64> {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
             value_matcher: <Matcher<f64>>::new_copy(value_matcher),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(IS_CONSTANT_MATCHER_F64_VTABLE);
         this
@@ -44,16 +46,16 @@ impl IsConstantMatcher<f64> {
     pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::describe_to(this as *const TestNodeMatcher, os);
         print_str(os, c" whose value (".as_ptr());
-        <MatcherBase<f64>>::describe_to(&raw const (*this).value_matcher.base, os);
+        MatcherBase::describe_to(&raw const (*this).value_matcher.base, os);
         print_str(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn match_and_explain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         TestNodeMatcher::match_and_explain(this as *const TestNodeMatcher, node, listener)
-            && print_match_and_explain::<f64>(
+            && print_match_and_explain(
                 op_parameter::<f64, OpEqualToF64, OpHashF64>(Node::op(node)),
-                &rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &raw const (*this).value_matcher,
                 listener,
             )
@@ -72,7 +74,7 @@ impl IsConstantMatcher<f32> {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
             value_matcher: <Matcher<f32>>::new_copy(value_matcher),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(IS_CONSTANT_MATCHER_F32_VTABLE);
         this
@@ -82,16 +84,16 @@ impl IsConstantMatcher<f32> {
     pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::describe_to(this as *const TestNodeMatcher, os);
         print_str(os, c" whose value (".as_ptr());
-        <MatcherBase<f32>>::describe_to(&raw const (*this).value_matcher.base, os);
+        MatcherBase::describe_to(&raw const (*this).value_matcher.base, os);
         print_str(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn match_and_explain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         TestNodeMatcher::match_and_explain(this as *const TestNodeMatcher, node, listener)
-            && print_match_and_explain::<f32>(
+            && print_match_and_explain(
                 op_parameter::<f32, OpEqualToF32, OpHashF32>(Node::op(node)),
-                &rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &raw const (*this).value_matcher,
                 listener,
             )
@@ -110,7 +112,7 @@ impl IsConstantMatcher<i32> {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
             value_matcher: <Matcher<i32>>::new_copy(value_matcher),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(IS_CONSTANT_MATCHER_I32_VTABLE);
         this
@@ -120,16 +122,16 @@ impl IsConstantMatcher<i32> {
     pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::describe_to(this as *const TestNodeMatcher, os);
         print_str(os, c" whose value (".as_ptr());
-        <MatcherBase<i32>>::describe_to(&raw const (*this).value_matcher.base, os);
+        MatcherBase::describe_to(&raw const (*this).value_matcher.base, os);
         print_str(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn match_and_explain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         TestNodeMatcher::match_and_explain(this as *const TestNodeMatcher, node, listener)
-            && print_match_and_explain::<i32>(
+            && print_match_and_explain(
                 op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node)),
-                &rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &raw const (*this).value_matcher,
                 listener,
             )
@@ -148,7 +150,7 @@ impl IsConstantMatcher<isize> {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
             value_matcher: <Matcher<isize>>::new_copy(value_matcher),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(IS_CONSTANT_MATCHER_ISIZE_VTABLE);
         this
@@ -158,16 +160,16 @@ impl IsConstantMatcher<isize> {
     pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::describe_to(this as *const TestNodeMatcher, os);
         print_str(os, c" whose value (".as_ptr());
-        <MatcherBase<isize>>::describe_to(&raw const (*this).value_matcher.base, os);
+        MatcherBase::describe_to(&raw const (*this).value_matcher.base, os);
         print_str(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn match_and_explain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         TestNodeMatcher::match_and_explain(this as *const TestNodeMatcher, node, listener)
-            && print_match_and_explain::<isize>(
+            && print_match_and_explain(
                 op_parameter::<isize, OpEqualTo<isize>, OpHash<isize>>(Node::op(node)),
-                &rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &raw const (*this).value_matcher,
                 listener,
             )
@@ -186,7 +188,7 @@ impl IsConstantMatcher<ExternalReference> {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
             value_matcher: <Matcher<ExternalReference>>::new_copy(value_matcher),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(IS_CONSTANT_MATCHER_EXTERNAL_REFERENCE_VTABLE);
         this
@@ -196,18 +198,18 @@ impl IsConstantMatcher<ExternalReference> {
     pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::describe_to(this as *const TestNodeMatcher, os);
         print_str(os, c" whose value (".as_ptr());
-        <MatcherBase<ExternalReference>>::describe_to(&raw const (*this).value_matcher.base, os);
+        MatcherBase::describe_to(&raw const (*this).value_matcher.base, os);
         print_str(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn match_and_explain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         TestNodeMatcher::match_and_explain(this as *const TestNodeMatcher, node, listener)
-            && print_match_and_explain::<ExternalReference>(
+            && print_match_and_explain(
                 op_parameter::<ExternalReference, OpEqualTo<ExternalReference>, OpHash<ExternalReference>>(Node::op(
                     node,
                 )),
-                &rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &raw const (*this).value_matcher,
                 listener,
             )
@@ -226,7 +228,7 @@ impl IsConstantMatcher<Handle<HeapObject>> {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
             value_matcher: <Matcher<Handle<HeapObject>>>::new_copy(value_matcher),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(IS_CONSTANT_MATCHER_HEAP_OBJECT_VTABLE);
         this
@@ -236,18 +238,18 @@ impl IsConstantMatcher<Handle<HeapObject>> {
     pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::describe_to(this as *const TestNodeMatcher, os);
         print_str(os, c" whose value (".as_ptr());
-        <MatcherBase<Handle<HeapObject>>>::describe_to(&raw const (*this).value_matcher.base, os);
+        MatcherBase::describe_to(&raw const (*this).value_matcher.base, os);
         print_str(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn match_and_explain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         TestNodeMatcher::match_and_explain(this as *const TestNodeMatcher, node, listener)
-            && print_match_and_explain::<Handle<HeapObject>>(
+            && print_match_and_explain(
                 op_parameter::<Handle<HeapObject>, OpEqualToHandle<Handle<HeapObject>>, OpHashHandle<Handle<HeapObject>>>(
                     Node::op(node),
                 ),
-                &rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &raw const (*this).value_matcher,
                 listener,
             )
@@ -257,7 +259,7 @@ impl IsConstantMatcher<Handle<HeapObject>> {
 pub static IS_CONSTANT_MATCHER_F64_VTABLE: rt::Const<(rt::VTable<IsConstantMatcherVtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsConstantMatcherVtable::<f64> {
             destroy: IsConstantMatcher::<f64>::destroy,
             delete: |p0| unsafe {
@@ -269,14 +271,14 @@ pub static IS_CONSTANT_MATCHER_F64_VTABLE: rt::Const<(rt::VTable<IsConstantMatch
                 MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
             },
             match_and_explain: IsConstantMatcher::<f64>::match_and_explain,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static IS_CONSTANT_MATCHER_F32_VTABLE: rt::Const<(rt::VTable<IsConstantMatcherVtable<f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsConstantMatcherVtable::<f32> {
             destroy: IsConstantMatcher::<f32>::destroy,
             delete: |p0| unsafe {
@@ -288,14 +290,14 @@ pub static IS_CONSTANT_MATCHER_F32_VTABLE: rt::Const<(rt::VTable<IsConstantMatch
                 MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
             },
             match_and_explain: IsConstantMatcher::<f32>::match_and_explain,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static IS_CONSTANT_MATCHER_I32_VTABLE: rt::Const<(rt::VTable<IsConstantMatcherVtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsConstantMatcherVtable::<i32> {
             destroy: IsConstantMatcher::<i32>::destroy,
             delete: |p0| unsafe {
@@ -307,14 +309,14 @@ pub static IS_CONSTANT_MATCHER_I32_VTABLE: rt::Const<(rt::VTable<IsConstantMatch
                 MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
             },
             match_and_explain: IsConstantMatcher::<i32>::match_and_explain,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static IS_CONSTANT_MATCHER_ISIZE_VTABLE: rt::Const<(rt::VTable<IsConstantMatcherVtable<isize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsConstantMatcherVtable::<isize> {
             destroy: IsConstantMatcher::<isize>::destroy,
             delete: |p0| unsafe {
@@ -326,7 +328,7 @@ pub static IS_CONSTANT_MATCHER_ISIZE_VTABLE: rt::Const<(rt::VTable<IsConstantMat
                 MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
             },
             match_and_explain: IsConstantMatcher::<isize>::match_and_explain,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -334,7 +336,7 @@ pub static IS_CONSTANT_MATCHER_EXTERNAL_REFERENCE_VTABLE: rt::Const<(
     rt::VTable<IsConstantMatcherVtable<ExternalReference>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IsConstantMatcherVtable::<ExternalReference> {
         destroy: IsConstantMatcher::<ExternalReference>::destroy,
         delete: |p0| unsafe {
@@ -346,7 +348,7 @@ pub static IS_CONSTANT_MATCHER_EXTERNAL_REFERENCE_VTABLE: rt::Const<(
             MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
         },
         match_and_explain: IsConstantMatcher::<ExternalReference>::match_and_explain,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -354,7 +356,7 @@ pub static IS_CONSTANT_MATCHER_HEAP_OBJECT_VTABLE: rt::Const<(
     rt::VTable<IsConstantMatcherVtable<Handle<HeapObject>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IsConstantMatcherVtable::<Handle<HeapObject>> {
         destroy: IsConstantMatcher::<Handle<HeapObject>>::destroy,
         delete: |p0| unsafe {
@@ -366,6 +368,6 @@ pub static IS_CONSTANT_MATCHER_HEAP_OBJECT_VTABLE: rt::Const<(
             MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
         },
         match_and_explain: IsConstantMatcher::<Handle<HeapObject>>::match_and_explain,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));

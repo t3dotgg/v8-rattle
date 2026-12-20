@@ -29,7 +29,8 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-death-test-internal.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::Delete;
 use crate::lib::string::string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{MatcherString, PolymorphicMatcher};
@@ -39,19 +40,17 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::Deat
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     contains_regex_str, contains_regex_string,
 };
-#[cfg(feature = "unittests")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatchesRegexMatcher;
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn make_death_test_matcher(ret: *mut MatcherString, regex: *const i8) {
-    PolymorphicMatcher::<MatchesRegexMatcher>::to_string_matcher(ret, &rt::scoped(contains_regex_str(regex)).0);
+    PolymorphicMatcher::to_matcher::<_, string>(ret, &rt::scoped(contains_regex_str(regex)).0);
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn make_death_test_matcher_string(ret: *mut MatcherString, regex: *const string) {
-    PolymorphicMatcher::<MatchesRegexMatcher>::to_string_matcher(ret, &rt::scoped(contains_regex_string(regex)).0);
+    PolymorphicMatcher::to_matcher::<_, string>(ret, &rt::scoped(contains_regex_string(regex)).0);
 }
 
 /// If a Matcher<const ::std::string&> is passed to EXPECT_DEATH (etc.), it's
@@ -176,7 +175,7 @@ pub struct DeathTestVtable {
 
 pub static DEATH_TEST_VTABLE: rt::Const<(rt::VTable<DeathTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeathTestVtable {
         destroy: DeathTest::destroy,
         delete: |p0| unsafe {
@@ -221,7 +220,7 @@ pub struct DeathTestFactoryVtable {
 
 pub static DEATH_TEST_FACTORY_VTABLE: rt::Const<(rt::VTable<DeathTestFactoryVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeathTestFactoryVtable {
         destroy: DeathTestFactory::destroy,
         delete: |p0| unsafe {
@@ -271,7 +270,7 @@ pub struct DefaultDeathTestFactoryVtable {
 pub static DEFAULT_DEATH_TEST_FACTORY_VTABLE: rt::Const<(rt::VTable<DefaultDeathTestFactoryVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DefaultDeathTestFactoryVtable {
             destroy: DefaultDeathTestFactory::destroy,
             delete: |p0| unsafe {
@@ -321,4 +320,4 @@ impl InternalRunDeathTestFlag {
     pub unsafe fn write_fd(this: *const Self) -> i32 { (*this).write_fd }
 }
 
-rt::forward!(InternalRunDeathTestFlag as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(InternalRunDeathTestFlag as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);

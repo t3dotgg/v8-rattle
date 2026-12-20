@@ -25,9 +25,4 @@ impl FunctionRef<unsafe fn(usize, u32, u32) -> Float32> {
     pub unsafe fn from_fn(func: Option<unsafe fn(u32, u32) -> Float32>) -> Self {
         Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize, u32, u32) -> Float32>::from_fn(func) }
     }
-
-    #[inline]
-    pub unsafe fn call_float32(self, args: Float32, args_2: Float32) -> Float32 {
-        self.wrapped_func_ref.call_float32(args, args_2)
-    }
 }

@@ -4,8 +4,9 @@
 //
 // From include/v8-wasm.h
 
+use std::ptr;
 use crate::include::v8_internal::ManagedTypeId;
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::memory::{UniquePtrArray_2, default_delete, shared_ptr, unique_ptr};
 use crate::lib::span::span;
 use crate::lib::string::string;
@@ -27,27 +28,24 @@ impl OwnedBuffer {
     pub unsafe fn new() -> Self { Self { buffer: UniquePtrArray_2::<[u8; 0], *const u8>::new(), size: 0 } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::<[u8; 0], *const u8>::destroy(&raw mut (*this).buffer); }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::destroy(&raw mut (*this).buffer); }
 
     #[inline]
     pub unsafe fn with_buffer(mut buffer: UniquePtrArray_2<[u8; 0], *const u8>, size: usize) -> Self {
         let _buffer = rt::guard(&raw mut buffer);
-        Self { buffer: UniquePtrArray_2::<[u8; 0], *const u8>::new_move(&raw mut buffer), size }
+        Self { buffer: UniquePtrArray_2::new_move(&raw mut buffer), size }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            buffer: UniquePtrArray_2::<[u8; 0], *const u8>::new_move(&raw mut (*other).buffer),
-            size: exchange::<usize, i32, i32>(&raw mut (*other).size, 0),
-        }
+        Self { buffer: UniquePtrArray_2::new_move(&raw mut (*other).buffer), size: exchange(&raw mut (*other).size, 0) }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         if this != other {
-            UniquePtrArray_2::<[u8; 0], *const u8>::assign_move(&raw mut (*this).buffer, &raw mut (*other).buffer);
-            (*this).size = exchange::<usize, i32, i32>(&raw mut (*other).size, 0);
+            UniquePtrArray_2::assign_move(&raw mut (*this).buffer, &raw mut (*other).buffer);
+            (*this).size = exchange(&raw mut (*other).size, 0);
         }
         this
     }
@@ -79,7 +77,7 @@ impl CompiledWasmModule {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            native_module: <shared_ptr<NativeModule>>::new_copy((*other).native_module),
+            native_module: shared_ptr::new_copy((*other).native_module),
             source_url: string::new_copy(&raw const (*other).source_url),
         }
     }
@@ -87,12 +85,12 @@ impl CompiledWasmModule {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         string::destroy(&raw mut (*this).source_url);
-        <shared_ptr<NativeModule>>::destroy(&raw mut (*this).native_module);
+        shared_ptr::destroy(&raw mut (*this).native_module);
     }
 }
 
 rt::forward!(CompiledWasmModule as NewWithZone<*mut CompiledWasmModule, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CompiledWasmModule as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CompiledWasmModule as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl CompiledWasmModule {
     #[inline]
@@ -189,7 +187,7 @@ impl ModuleCachingInterface {
 pub static MODULE_CACHING_INTERFACE_VTABLE: rt::Const<(rt::VTable<ModuleCachingInterfaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ModuleCachingInterfaceVtable {
             get_wire_bytes: |p0| rt::pure_virtual(),
             set_cached_compiled_module_bytes: |p0, p1| rt::pure_virtual(),

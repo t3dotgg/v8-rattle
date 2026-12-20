@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/prefinalizer-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{
     CanContainMixins, Construct, ConstructWithObject, make_garbage_collected_2,
     make_garbage_collected_allocation_handle_3,
@@ -77,7 +78,7 @@ pub struct PrefinalizerTestVtable {
 
 pub static PREFINALIZER_TEST_VTABLE: rt::Const<(rt::VTable<PrefinalizerTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrefinalizerTestVtable {
         destroy: PrefinalizerTest::destroy,
         delete: |p0| unsafe {
@@ -114,7 +115,7 @@ impl GCed {
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive::<Self>(liveness_broker, self_) {
+        if LivenessBroker::is_heap_object_alive(liveness_broker, self_) {
             return false;
         }
         Self::pre_finalizer(self_);
@@ -231,7 +232,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrefinalizerCalledOnDeadObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 35)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 35), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 35), UniquePtrPrefinalizerTestPrefinalizerCalledOnDeadObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PrefinalizerTestPrefinalizerCalledOnDeadObjectTest>, UniquePtrPrefinalizerTestPrefinalizerCalledOnDeadObjectTest>(TestFactoryImpl::<PrefinalizerTestPrefinalizerCalledOnDeadObjectTest>::new_prefinalizer_test_prefinalizer_called_on_dead_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrefinalizerCalledOnDeadObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 35)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 35), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 35), UniquePtrPrefinalizerTestPrefinalizerCalledOnDeadObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPrefinalizerTestPrefinalizerCalledOnDeadObjectTest>(TestFactoryImpl::<PrefinalizerTestPrefinalizerCalledOnDeadObjectTest>::new_prefinalizer_test_prefinalizer_called_on_dead_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -261,7 +262,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_CALLED_ON_DEAD_OBJECT_TEST_VTABLE: rt:
     rt::VTable<PrefinalizerTestPrefinalizerCalledOnDeadObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrefinalizerTestPrefinalizerCalledOnDeadObjectTestVtable {
         destroy: PrefinalizerTestPrefinalizerCalledOnDeadObjectTest::destroy,
         delete: |p0| unsafe {
@@ -385,40 +386,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_NOT_CALLED_ON_LIVE_OBJECT_TEST_TEST_IN
 
 pub unsafe fn start_prefinalizer_test_prefinalizer_not_called_on_live_object_test_test_info() {
     *PREFINALIZER_TEST_PREFINALIZER_NOT_CALLED_ON_LIVE_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"PrefinalizerNotCalledOnLiveObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                46,
-            ))
-            .0,
-            get_type_id_prefinalizer_test(),
-            SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                46,
-            ),
-            SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                46,
-            ),
-            UniquePtrPrefinalizerTestPrefinalizerNotCalledOnLiveObjectTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<PrefinalizerTestPrefinalizerNotCalledOnLiveObjectTest>,
-                    UniquePtrPrefinalizerTestPrefinalizerNotCalledOnLiveObjectTest,
-                >(TestFactoryImpl::<
-                    PrefinalizerTestPrefinalizerNotCalledOnLiveObjectTest,
-                >::new_prefinalizer_test_prefinalizer_not_called_on_live_object_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrefinalizerNotCalledOnLiveObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 46)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 46), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 46), UniquePtrPrefinalizerTestPrefinalizerNotCalledOnLiveObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPrefinalizerTestPrefinalizerNotCalledOnLiveObjectTest>(TestFactoryImpl::<PrefinalizerTestPrefinalizerNotCalledOnLiveObjectTest>::new_prefinalizer_test_prefinalizer_not_called_on_live_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -450,7 +418,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_NOT_CALLED_ON_LIVE_OBJECT_TEST_VTABLE:
     rt::VTable<PrefinalizerTestPrefinalizerNotCalledOnLiveObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrefinalizerTestPrefinalizerNotCalledOnLiveObjectTestVtable {
         destroy: PrefinalizerTestPrefinalizerNotCalledOnLiveObjectTest::destroy,
         delete: |p0| unsafe {
@@ -485,7 +453,7 @@ impl Mixin {
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive_mixin::<Self>(liveness_broker, self_) {
+        if LivenessBroker::is_heap_object_alive_2(liveness_broker, self_) {
             return false;
         }
         Self::pre_finalizer(self_);
@@ -506,7 +474,7 @@ pub struct MixinVtable {
 
 pub static MIXIN_VTABLE: rt::Const<(rt::VTable<MixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MixinVtable {
         trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
     },
@@ -538,7 +506,7 @@ pub struct GCedWithMixinVtable {
 
 pub static G_CED_WITH_MIXIN_VTABLE: rt::Const<(rt::VTable<GCedWithMixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCedWithMixinVtable {
         trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
     },
@@ -647,40 +615,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_CALLED_ON_DEAD_MIXIN_OBJECT_TEST_TEST_
 
 pub unsafe fn start_prefinalizer_test_prefinalizer_called_on_dead_mixin_object_test_test_info() {
     *PREFINALIZER_TEST_PREFINALIZER_CALLED_ON_DEAD_MIXIN_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"PrefinalizerCalledOnDeadMixinObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                74,
-            ))
-            .0,
-            get_type_id_prefinalizer_test(),
-            SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                74,
-            ),
-            SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                74,
-            ),
-            UniquePtrPrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<PrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTest>,
-                    UniquePtrPrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTest,
-                >(TestFactoryImpl::<
-                    PrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTest,
-                >::new_prefinalizer_test_prefinalizer_called_on_dead_mixin_object_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrefinalizerCalledOnDeadMixinObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 74)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 74), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 74), UniquePtrPrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTest>(TestFactoryImpl::<PrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTest>::new_prefinalizer_test_prefinalizer_called_on_dead_mixin_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -712,7 +647,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_CALLED_ON_DEAD_MIXIN_OBJECT_TEST_VTABL
     rt::VTable<PrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTestVtable {
         destroy: PrefinalizerTestPrefinalizerCalledOnDeadMixinObjectTest::destroy,
         delete: |p0| unsafe {
@@ -836,7 +771,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_NOT_CALLED_ON_LIVE_MIXIN_OBJECT_TEST_T
 
 pub unsafe fn start_prefinalizer_test_prefinalizer_not_called_on_live_mixin_object_test_test_info() {
     *PREFINALIZER_TEST_PREFINALIZER_NOT_CALLED_ON_LIVE_MIXIN_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrefinalizerNotCalledOnLiveMixinObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 85)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 85), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 85), UniquePtrPrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTest>, UniquePtrPrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTest>(TestFactoryImpl::<PrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTest>::new_prefinalizer_test_prefinalizer_not_called_on_live_mixin_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrefinalizerNotCalledOnLiveMixinObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 85)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 85), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 85), UniquePtrPrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTest>(TestFactoryImpl::<PrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTest>::new_prefinalizer_test_prefinalizer_not_called_on_live_mixin_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -869,7 +804,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_NOT_CALLED_ON_LIVE_MIXIN_OBJECT_TEST_V
     rt::VTable<PrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTestVtable {
         destroy: PrefinalizerTestPrefinalizerNotCalledOnLiveMixinObjectTest::destroy,
         delete: |p0| unsafe {
@@ -904,7 +839,7 @@ impl BaseMixin {
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive_base_mixin(liveness_broker, self_) {
+        if LivenessBroker::is_heap_object_alive_2(liveness_broker, self_) {
             return false;
         }
         Self::pre_finalizer(self_);
@@ -920,7 +855,7 @@ pub struct BaseMixinVtable {
 
 pub static BASE_MIXIN_VTABLE: rt::Const<(rt::VTable<BaseMixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BaseMixinVtable {
         trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
     },
@@ -950,7 +885,7 @@ impl InheritingMixin {
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive_inheriting_mixin(liveness_broker, self_) {
+        if LivenessBroker::is_heap_object_alive_2(liveness_broker, self_) {
             return false;
         }
         Self::pre_finalizer(self_);
@@ -966,7 +901,7 @@ pub struct InheritingMixinVtable {
 
 pub static INHERITING_MIXIN_VTABLE: rt::Const<(rt::VTable<InheritingMixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InheritingMixinVtable {
         trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
     },
@@ -999,7 +934,7 @@ impl GCedWithMixins {
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive_g_ced_with_mixins(liveness_broker, self_) {
+        if LivenessBroker::is_heap_object_alive(liveness_broker, self_) {
             return false;
         }
         Self::pre_finalizer(self_);
@@ -1015,7 +950,7 @@ pub struct GCedWithMixinsVtable {
 
 pub static G_CED_WITH_MIXINS_VTABLE: rt::Const<(rt::VTable<GCedWithMixinsVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCedWithMixinsVtable {
         trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
     },
@@ -1551,40 +1486,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_INVOCATION_PRESERVES_ORDER_TEST_TEST_I
 
 pub unsafe fn start_prefinalizer_test_prefinalizer_invocation_preserves_order_test_test_info() {
     *PREFINALIZER_TEST_PREFINALIZER_INVOCATION_PRESERVES_ORDER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"PrefinalizerInvocationPreservesOrder".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                153,
-            ))
-            .0,
-            get_type_id_prefinalizer_test(),
-            SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                153,
-            ),
-            SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                153,
-            ),
-            UniquePtrPrefinalizerTestPrefinalizerInvocationPreservesOrderTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<PrefinalizerTestPrefinalizerInvocationPreservesOrderTest>,
-                    UniquePtrPrefinalizerTestPrefinalizerInvocationPreservesOrderTest,
-                >(TestFactoryImpl::<
-                    PrefinalizerTestPrefinalizerInvocationPreservesOrderTest,
-                >::new_prefinalizer_test_prefinalizer_invocation_preserves_order_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrefinalizerInvocationPreservesOrder".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 153), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 153), UniquePtrPrefinalizerTestPrefinalizerInvocationPreservesOrderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPrefinalizerTestPrefinalizerInvocationPreservesOrderTest>(TestFactoryImpl::<PrefinalizerTestPrefinalizerInvocationPreservesOrderTest>::new_prefinalizer_test_prefinalizer_invocation_preserves_order_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1616,7 +1518,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_INVOCATION_PRESERVES_ORDER_TEST_VTABLE
     rt::VTable<PrefinalizerTestPrefinalizerInvocationPreservesOrderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrefinalizerTestPrefinalizerInvocationPreservesOrderTestVtable {
         destroy: PrefinalizerTestPrefinalizerInvocationPreservesOrderTest::destroy,
         delete: |p0| unsafe {
@@ -1638,34 +1540,18 @@ pub struct LinkedNode {
 
 impl LinkedNode {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, next: *mut Self) {
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(&raw mut (*this).next, next);
-    }
+    pub unsafe fn construct(this: *mut Self, next: *mut Self) { BasicMember::construct(&raw mut (*this).next, next); }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace::<Self>(visitor, &raw const (*this).next);
-    }
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) { Visitor::trace(visitor, &raw const (*this).next); }
 
     #[inline]
-    pub unsafe fn next(this: *const Self) -> *mut Self {
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_linked_node_ptr(&raw const (*this).next)
-    }
+    pub unsafe fn next(this: *const Self) -> *mut Self { BasicMember::to_ptr(&raw const (*this).next) }
 
     #[inline]
     pub unsafe fn remove_next(this: *mut Self) {
-        rt::check!(
-            <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_bool(&raw const (*this).next),
-            v8_fatal,
-            c"next_"
-        );
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign(
-            &raw mut (*this).next,
-            &raw const (*<BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(
-                &raw const (*this).next,
-            ))
-            .next,
-        );
+        rt::check!(BasicMember::to_bool(&raw const (*this).next), v8_fatal, c"next_");
+        BasicMember::assign(&raw mut (*this).next, &raw const (*BasicMember::arrow(&raw const (*this).next)).next);
     }
 }
 
@@ -1681,7 +1567,7 @@ impl MutatingPrefinalizer {
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive_mutating_prefinalizer(liveness_broker, self_) {
+        if LivenessBroker::is_heap_object_alive(liveness_broker, self_) {
             return false;
         }
         Self::pre_finalizer(self_);
@@ -1698,9 +1584,7 @@ impl MutatingPrefinalizer {
         // remove_next() must not trigger a write barrier. In the case all LinkedNode
         // objects die at the same time, the graph is mutated with a dead object.
         // This is only safe when the dead object is added to a dead subgraph.
-        LinkedNode::remove_next(<BasicMember<LinkedNode, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(
-            &raw const (*this).parent_node,
-        ));
+        LinkedNode::remove_next(BasicMember::arrow(&raw const (*this).parent_node));
     }
 
     #[inline]
@@ -1710,15 +1594,12 @@ impl MutatingPrefinalizer {
             this as *mut rt::c_void,
             Some(Self::invoke_pre_finalizer),
         );
-        <BasicMember<LinkedNode, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
-            &raw mut (*this).parent_node,
-            parent,
-        );
+        BasicMember::construct(&raw mut (*this).parent_node, parent);
     }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace::<LinkedNode>(visitor, &raw const (*this).parent_node);
+        Visitor::trace(visitor, &raw const (*this).parent_node);
     }
 }
 
@@ -1734,23 +1615,23 @@ impl PrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
             root = BasicPersistent::<LinkedNode, StrongPersistentPolicy>::construct_linked_node(
-                make_garbage_collected_2::<*mut LinkedNode, LinkedNode, { CanContainMixins::No as i32 }>(
+                make_garbage_collected_2::<LinkedNode, _, { CanContainMixins::No as i32 }>(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-                    &mut make_garbage_collected_2::<*mut LinkedNode, LinkedNode, { CanContainMixins::No as i32 }>(
+                    &mut make_garbage_collected_2::<LinkedNode, _, { CanContainMixins::No as i32 }>(
                         TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
                         &mut make_garbage_collected_linked_node(
                             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-                            &mut std::ptr::null_mut::<rt::c_void>()
+                            &mut ptr::null_mut::<rt::c_void>()
                         )
                     )
                 ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_421_VALUE.p() })
             )
         );
-        check_2!(LinkedNode::next(BasicPersistent::<LinkedNode, StrongPersistentPolicy>::arrow(root)), c"root->next()");
-        make_garbage_collected_2::<*mut LinkedNode, MutatingPrefinalizer, { CanContainMixins::No as i32 }>(
+        check_2!(LinkedNode::next(BasicPersistent::arrow(root)), c"root->next()");
+        make_garbage_collected_2::<MutatingPrefinalizer, _, { CanContainMixins::No as i32 }>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &mut BasicPersistent::<LinkedNode, StrongPersistentPolicy>::get(root),
+            &mut BasicPersistent::get(root),
         );
         TestWithHeap::precise_gc(&raw mut (*this).base.base);
     }
@@ -1761,42 +1642,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_CAN_REWIRE_GRAPH_WITH_LIVE_OBJECTS_TES
 
 pub unsafe fn start_prefinalizer_test_prefinalizer_can_rewire_graph_with_live_objects_test_test_info() {
     *PREFINALIZER_TEST_PREFINALIZER_CAN_REWIRE_GRAPH_WITH_LIVE_OBJECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"PrefinalizerCanRewireGraphWithLiveObjects".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                218,
-            ))
-            .0,
-            get_type_id_prefinalizer_test(),
-            SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                218,
-            ),
-            SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
-                218,
-            ),
-            UniquePtrPrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<PrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest>,
-                        UniquePtrPrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest,
-                    >(TestFactoryImpl::<
-                        PrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest,
-                    >::new_prefinalizer_test_prefinalizer_can_rewire_graph_with_live_objects_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrefinalizerCanRewireGraphWithLiveObjects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 218)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 218), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 218), UniquePtrPrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest>(TestFactoryImpl::<PrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest>::new_prefinalizer_test_prefinalizer_can_rewire_graph_with_live_objects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1829,7 +1675,7 @@ pub static PREFINALIZER_TEST_PREFINALIZER_CAN_REWIRE_GRAPH_WITH_LIVE_OBJECTS_TES
     rt::VTable<PrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTestVtable {
         destroy: PrefinalizerTestPrefinalizerCanRewireGraphWithLiveObjectsTest::destroy,
         delete: |p0| unsafe {
@@ -1863,7 +1709,7 @@ impl GCedBase {
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive_g_ced_base(liveness_broker, self_) {
+        if LivenessBroker::is_heap_object_alive(liveness_broker, self_) {
             return false;
         }
         Self::dyn_pre_finalize(self_);
@@ -1885,7 +1731,7 @@ pub struct GCedBaseVtable {
 
 pub static G_CED_BASE_VTABLE: rt::Const<(rt::VTable<GCedBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCedBaseVtable { pre_finalize: GCedBase::pre_finalize },
 },));
 
@@ -1922,7 +1768,7 @@ pub struct GCedInheritedVtable {
 
 pub static G_CED_INHERITED_VTABLE: rt::Const<(rt::VTable<GCedInheritedVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCedInheritedVtable { pre_finalize: GCedInherited::pre_finalize },
 },));
 
@@ -2003,7 +1849,7 @@ pub static PREFINALIZER_TEST_VIRTUAL_PREFINALIZER_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_prefinalizer_test_virtual_prefinalizer_test_test_info() {
     *PREFINALIZER_TEST_VIRTUAL_PREFINALIZER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VirtualPrefinalizer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 367)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 367), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 367), UniquePtrPrefinalizerTestVirtualPrefinalizerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PrefinalizerTestVirtualPrefinalizerTest>, UniquePtrPrefinalizerTestVirtualPrefinalizerTest>(TestFactoryImpl::<PrefinalizerTestVirtualPrefinalizerTest>::new_prefinalizer_test_virtual_prefinalizer_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VirtualPrefinalizer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 367)).0, get_type_id_prefinalizer_test(), SuiteApiResolver::<PrefinalizerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 367), SuiteApiResolver::<PrefinalizerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(), 367), UniquePtrPrefinalizerTestVirtualPrefinalizerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPrefinalizerTestVirtualPrefinalizerTest>(TestFactoryImpl::<PrefinalizerTestVirtualPrefinalizerTest>::new_prefinalizer_test_virtual_prefinalizer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2033,7 +1879,7 @@ pub static PREFINALIZER_TEST_VIRTUAL_PREFINALIZER_TEST_VTABLE: rt::Const<(
     rt::VTable<PrefinalizerTestVirtualPrefinalizerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrefinalizerTestVirtualPrefinalizerTestVtable {
         destroy: PrefinalizerTestVirtualPrefinalizerTest::destroy,
         delete: |p0| unsafe {

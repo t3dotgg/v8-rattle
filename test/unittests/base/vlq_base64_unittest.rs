@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/vlq-base64-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrVLQBASE64CharToDigitTest, UniquePtrVLQBASE64DecodeFourSegmentTest, UniquePtrVLQBASE64DecodeOneSegmentTest,
@@ -12,7 +13,7 @@ use crate::lib::memory::{
 use crate::lib::string::{strchr, string};
 use crate::src::base::vlq_base64::{char_to_digit_decode_for_testing, vlq_base64_decode};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -72,12 +73,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"charToDigit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -95,12 +96,10 @@ pub unsafe fn start_test_info() {
                 15,
             ),
             UniquePtrVLQBASE64CharToDigitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VLQBASE64CharToDigitTest>,
-                    UniquePtrVLQBASE64CharToDigitTest,
-                >(
-                    TestFactoryImpl::<VLQBASE64CharToDigitTest>::new_vlqbase64_char_to_digit_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQBASE64CharToDigitTest>(TestFactoryImpl::<
+                    VLQBASE64CharToDigitTest,
+                >::new_vlqbase64_char_to_digit_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -132,7 +131,7 @@ pub struct VLQBASE64CharToDigitTestVtable {
 pub static VLQBASE64_CHAR_TO_DIGIT_TEST_VTABLE: rt::Const<(rt::VTable<VLQBASE64CharToDigitTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VLQBASE64CharToDigitTestVtable {
             destroy: VLQBASE64CharToDigitTest::destroy,
             delete: |p0| unsafe {
@@ -157,36 +156,16 @@ pub unsafe fn test_vlq_base64_decode(str_: *const i8, expected_results: initiali
     let mut pos: usize = 0;
     for expect in rt::each(expected_results.begin(), expected_results.end()) {
         let result = vlq_base64_decode(str_, rt::strlen(str_), &raw mut pos);
+        expect_eq_4!(
+            &raw const (*expect).result,
+            &raw const result,
+            c"expect.result",
+            c"result",
+            c"../../test/unittests/base/vlq-base64-unittest.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"expect.result".as_ptr(),
-                c"result".as_ptr(),
-                &raw const (*expect).result,
-                &raw const result,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
-                        37,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expect.pos".as_ptr(),
                 c"pos".as_ptr(),
@@ -364,12 +343,12 @@ pub static VLQBASE64_DECODE_ONE_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_vlqbase64_decode_one_segment_test_test_info() {
     *VLQBASE64_DECODE_ONE_SEGMENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DecodeOneSegment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -387,10 +366,7 @@ pub unsafe fn start_vlqbase64_decode_one_segment_test_test_info() {
                 42,
             ),
             UniquePtrVLQBASE64DecodeOneSegmentTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VLQBASE64DecodeOneSegmentTest>,
-                    UniquePtrVLQBASE64DecodeOneSegmentTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQBASE64DecodeOneSegmentTest>(
                     TestFactoryImpl::<VLQBASE64DecodeOneSegmentTest>::new_vlqbase64_decode_one_segment_test(),
                 ))
                 .0,
@@ -424,7 +400,7 @@ pub struct VLQBASE64DecodeOneSegmentTestVtable {
 pub static VLQBASE64_DECODE_ONE_SEGMENT_TEST_VTABLE: rt::Const<(rt::VTable<VLQBASE64DecodeOneSegmentTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VLQBASE64DecodeOneSegmentTestVtable {
             destroy: VLQBASE64DecodeOneSegmentTest::destroy,
             delete: |p0| unsafe {
@@ -629,12 +605,12 @@ pub static VLQBASE64_DECODE_TWO_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_vlqbase64_decode_two_segment_test_test_info() {
     *VLQBASE64_DECODE_TWO_SEGMENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DecodeTwoSegment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -652,10 +628,7 @@ pub unsafe fn start_vlqbase64_decode_two_segment_test_test_info() {
                 98,
             ),
             UniquePtrVLQBASE64DecodeTwoSegmentTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VLQBASE64DecodeTwoSegmentTest>,
-                    UniquePtrVLQBASE64DecodeTwoSegmentTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQBASE64DecodeTwoSegmentTest>(
                     TestFactoryImpl::<VLQBASE64DecodeTwoSegmentTest>::new_vlqbase64_decode_two_segment_test(),
                 ))
                 .0,
@@ -689,7 +662,7 @@ pub struct VLQBASE64DecodeTwoSegmentTestVtable {
 pub static VLQBASE64_DECODE_TWO_SEGMENT_TEST_VTABLE: rt::Const<(rt::VTable<VLQBASE64DecodeTwoSegmentTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VLQBASE64DecodeTwoSegmentTestVtable {
             destroy: VLQBASE64DecodeTwoSegmentTest::destroy,
             delete: |p0| unsafe {
@@ -782,12 +755,12 @@ pub static VLQBASE64_DECODE_FOUR_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_vlqbase64_decode_four_segment_test_test_info() {
     *VLQBASE64_DECODE_FOUR_SEGMENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DecodeFourSegment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -805,10 +778,7 @@ pub unsafe fn start_vlqbase64_decode_four_segment_test_test_info() {
                 126,
             ),
             UniquePtrVLQBASE64DecodeFourSegmentTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VLQBASE64DecodeFourSegmentTest>,
-                    UniquePtrVLQBASE64DecodeFourSegmentTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQBASE64DecodeFourSegmentTest>(
                     TestFactoryImpl::<VLQBASE64DecodeFourSegmentTest>::new_vlqbase64_decode_four_segment_test(),
                 ))
                 .0,
@@ -842,7 +812,7 @@ pub struct VLQBASE64DecodeFourSegmentTestVtable {
 pub static VLQBASE64_DECODE_FOUR_SEGMENT_TEST_VTABLE: rt::Const<(rt::VTable<VLQBASE64DecodeFourSegmentTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VLQBASE64DecodeFourSegmentTestVtable {
             destroy: VLQBASE64DecodeFourSegmentTest::destroy,
             delete: |p0| unsafe {

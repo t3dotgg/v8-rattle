@@ -19,7 +19,7 @@ pub struct SequentialUnmarker {
 impl SequentialUnmarker {
     #[inline]
     pub unsafe fn construct(this: *mut Self, heap: *mut RawHeap) {
-        HeapVisitor::<Self>::traverse(this as *mut HeapVisitor<Self>, heap);
+        HeapVisitor::traverse(this as *mut HeapVisitor<Self>, heap);
     }
 
     #[inline]

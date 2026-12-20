@@ -9,7 +9,8 @@ names.py check PACKED CRATE                    says if this crate, from which th
 The compiler knows a function by a hash of its path. The path of a method has the number of its `impl` block among all of the same type in the file, `impl-Scanner-6::Next`, so one more
 block before it gives another id to each method that follows. A build with other arguments, or a small change of the translator, would lose a third of the profile that way. So the
 packed file has names, and each build looks up the numbers that its own source has. That is the block's place in the text, except where a body calls a macro that
-may write an item, or a constant calls any macro: Rattle expands such a block early, and it comes after all others. The rules of `rt::local!` had the word `type` for some hours, which was enough.
+may write an item, or a constant calls any macro: Rattle expands such a block early, and it comes after all others. The rules of `rt::local!` had the word `type` for some hours, which was enough,
+and so was a macro `table!` of the crate that writes a static: `rt::table!` has the same name.
 
 A packed file begins with a line `n NAME` for each function. The other lines (README.md) have the number of such a line, from 0, in place of an id.
 """
@@ -22,6 +23,12 @@ head = re.compile(r'^(?:unsafe )?impl\b|^    (?:pub(?:\([a-z]+\))? )?(?:const )?
 function = re.compile(r'(?P<module>.*)::(?P<name>\w+)(?P<rest>)')
 # Rattle expands macros outside of functions' bodies early, too, as in `pub const kSize: usize = offset_of!(..)`, so the blocks with such constants come after all others.
 later = re.compile(r'^    (?:pub(?:\([a-z]+\))? )?const (?!fn |unsafe )(?:[^;]|;(?!\n))*?\w![(\[{]', re.M)
+# The compiler's rule for a body that may get an item from a macro (resolve/src/macros/bodies.rt, syntax/expand/src/writers.rt).
+here = os.path.dirname(os.path.realpath(__file__))
+of_items = {'enum', 'impl', 'macro_rules', 'mod', 'static', 'struct', 'trait', 'type', 'use'}
+bracket = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|//[^\n]*|[()\[\]{}]')
+token = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|//[^\n]*|\w+|\S')
+call = re.compile(r'\b(\w+)!\s*[(\[{]')
 method = re.compile(r'(?P<module>.*?)::(?P<block>impl-[\w-]*?)(?:-\d+)?::(?P<name>\w+)(?P<rest>.*)')
 
 
@@ -47,10 +54,50 @@ def block_name(header):
     return 'impl' + ''.join('-' + it for it in re.findall(r'[A-Za-z0-9]\w*', header))
 
 
-def methods(path):
+def tokens_at(text, at):
+    """What is in the brackets that start there."""
+    depth = 0
+    for it in bracket.finditer(text, at):
+        depth += (it[0] in '([{') - (it[0] in ')]}')
+        if not depth:
+            return [it for it in token.findall(text, at + 1, it.start()) if not it.startswith('//')]
+    return []
+
+
+def starts_item(tokens):
+    return any(before == '$' and after == '!' or it in of_items and before != '$' or it == 'const' and before not in ('*', 'raw') and after != '{' or it == 'fn' and after != '('
+               or it == 'include_str' and after == '!' for before, it, after in zip(['', *tokens], tokens, [*tokens[1:], '']))
+
+
+def macros(path):
+    with open(path) as f:
+        text = f.read()
+    is_ours = path.startswith(f'{here}/')
+    # Only rustc has that feature.
+    return [(it[3], tokens_at(text, it.end() - 1)) for it in re.finditer(r'(#\[cfg\(feature = "no_alias_rules"\)\]\s*)?(#\[macro_export\]\s*)?macro_rules!\s*(\w+)\s*[({]', text)
+            if not it[1] and (it[2] or not is_ours)] if 'macro_rules!' in text else []
+
+
+@functools.cache
+def writers(crate):
+    """The macros that may write an item. Rattle knows a macro by its name alone, so one that writes none is among them if another one with its name does."""
+    rt = next(filter(os.path.isdir, (f'{here}/../../{it}' for it in ('crates/rt', 'rt'))), '')
+    paths = [f'{at}/{it}' for root in (crate, rt) for at, _, files in os.walk(root, followlinks=True) for it in files if it.endswith('.rs')]
+    with concurrent.futures.ProcessPoolExecutor(os.cpu_count()) as pool:
+        all = [it for found in pool.map(macros, paths, chunksize=32) for it in found]
+    found = {'thread_local'} | {name for name, own in all if starts_item(own)}
+    while more := {name for name, own in all if name not in found and not found.isdisjoint(own)}:
+        found |= more
+    return found
+
+
+def methods(path, writers):
     """The methods of a source file: {(block without a number, name): number}, and its functions."""
     with open(path) as f:
         text = f.read()
+
+    def may_write(start, end):
+        return any(it[1] in writers or starts_item(tokens_at(text, it.end() - 1)) for it in call.finditer(text, start, end))
     blocks, functions, block = [], [], None  # of each block its name, whether it comes later, and its functions
     for it in head.finditer(text):
         if it[1]:
@@ -62,7 +109,7 @@ def methods(path):
         else:
             line = text.find('\n', it.start())
             end = line if text[line - 1] == '}' else text.find('\n}', it.start())
-            block = block_name(text[it.start():text.index('{', it.start())]), bool(later.search(text, it.start(), end)), []
+            block = block_name(text[it.start():text.index('{', it.start())]), bool(later.search(text, it.start(), end)) or may_write(it.start(), end), []
             blocks.append(block)
     counts, found = {}, {}
     for name, _, own in sorted(blocks, key=lambda it: it[1]):
@@ -119,10 +166,10 @@ def with_number(block, number):
     return block if number == 1 else f'{block}-{number}'
 
 
-def read_all(paths):
-    paths = sorted(paths, key=os.path.getsize, reverse=True)
+def read_all(paths, crate):
+    paths, read_one = sorted(paths, key=os.path.getsize, reverse=True), functools.partial(methods, writers=writers(crate))
     with concurrent.futures.ProcessPoolExecutor(os.cpu_count()) as pool:
-        return dict(zip(paths, pool.map(methods, paths, chunksize=4)))
+        return dict(zip(paths, pool.map(read_one, paths, chunksize=4)))
 
 
 def current(names, crate, for_library=False):
@@ -131,7 +178,7 @@ def current(names, crate, for_library=False):
     all_places = Places(crate, for_library)
     places = {module: all_places.of(module) for module in {it['module'] for it in parts if it} if '::' in module}
     files = {place: file_of(place, crate) for them in places.values() for place in them}
-    known = read_all({it for it in files.values() if it})
+    known = read_all({it for it in files.values() if it}, crate)
     result, moved = [], 0
     for name, it in zip(names, parts):
         for place in places.get(it['module'], ()) if it else ():
@@ -196,7 +243,7 @@ def check(packed, crate):
     first = next((f'{a} is {b} here' for a, b in zip(old, new) if a != b), '')
     if moved > count // 100:
         return f'WARNING: {moved} of {count} functions of this profile get another name in the crate that it is from ({first}), so a build loses their counts. ' \
-               'Is there a macro in crates/rt that looks to Rattle as if it wrote items (names.py)?'
+               'This program numbers blocks in another way than the compiler does.'
     return f'{moved} of {count} functions get another name in the same crate'
 
 
@@ -225,7 +272,7 @@ def unpack(packed, crate, profile, order, for_library=False):
 def all_names(crate):
     paths = {f'{at}/{it}' for at, _, files in os.walk(crate, followlinks=True) for it in files if it.endswith('.rs') and not at.startswith(f'{crate}/embed')}
     of_root = {path: name for name, path in placed(crate).items()}
-    for path, (found, functions) in read_all(paths).items():
+    for path, (found, functions) in read_all(paths, crate).items():
         first, *rest = [of_root[path]] if path in of_root else os.path.relpath(path, crate).removesuffix('.rs').removesuffix('/mod').split('/')
         module = '::'.join([crate_name, f'{first}_' if first in KEPT and rest else first, *rest]).removesuffix('::main')
         for name in functions:

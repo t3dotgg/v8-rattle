@@ -29,7 +29,7 @@ impl Checker {
                 if ok { rt::literal(b"PASS\0") } else { rt::literal(b"FAIL\0") } as *const i8,
                 name,
                 if string::empty(details) { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                string::c_str(details)
+                string::c_str_i8(details)
             ),
         );
         fflush(*stdout.p());
@@ -43,7 +43,7 @@ impl Checker {
 
     #[inline]
     pub unsafe fn info(this: *mut Self, name: *const i8, details: *const string) {
-        rt::printf(c"INFO  %s: %s\n".as_ptr(), rt::va!(name, string::c_str(details)));
+        rt::printf(c"INFO  %s: %s\n".as_ptr(), rt::va!(name, string::c_str_i8(details)));
         fflush(*stdout.p());
     }
 

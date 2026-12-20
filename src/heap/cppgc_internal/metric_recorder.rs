@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/metric-recorder.h
 
+use std::ptr;
 use crate::lib::memory::Delete;
 
 #[cfg(not(feature = "libv8.so"))]
@@ -167,7 +168,7 @@ pub struct MetricRecorderVtable {
 
 pub static METRIC_RECORDER_VTABLE: rt::Const<(rt::VTable<MetricRecorderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MetricRecorderVtable {
         destroy: MetricRecorder::destroy,
         delete: |p0| unsafe {

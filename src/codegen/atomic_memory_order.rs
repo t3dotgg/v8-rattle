@@ -7,7 +7,7 @@
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 
 /// Atomic memory orders supported by the compiler.
 /// The numeric values must match the encoding in Wasm wire bytes.
@@ -32,4 +32,4 @@ pub unsafe fn print_atomic_memory_order(os: *mut ostream, order: AtomicMemoryOrd
     unreachable!()
 }
 
-rt::forward!(*mut ostream as PrintOpcode<AtomicMemoryOrder>: print_opcode(os: Self, order: AtomicMemoryOrder) -> Self = print_atomic_memory_order);
+rt::forward!(*mut ostream as OpShl<AtomicMemoryOrder>: op_shl(os: Self, order: AtomicMemoryOrder) -> Self = print_atomic_memory_order);

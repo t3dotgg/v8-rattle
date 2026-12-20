@@ -4,6 +4,7 @@
 //
 // From experimental/redline/exec/process_run.cc, experimental/redline/exec/process_run.h
 
+use std::ptr;
 use crate::experimental::redline::base::time_util::Stopwatch;
 use crate::imports::{
     __errno_location, close, kill, pipe2, posix_spawn, posix_spawn_file_actions_adddup2,
@@ -14,7 +15,7 @@ use crate::imports::{
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
-use crate::lib::string::{add_str_string, string};
+use crate::lib::string::{add_string, string};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairString, vector};
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
@@ -88,10 +89,10 @@ pub unsafe fn run_process(
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 t_2.p(),
                 {
-                    *t.p() = string::with_s(c"pipe2: ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"pipe2: ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 strerror(*__errno_location()),
@@ -102,34 +103,31 @@ pub unsafe fn run_process(
         return;
     }
     rt::scoped!(vector<string, allocator<string>>, argv_storage = vector::<string, allocator<string>>::new());
-    vector::<string, allocator<string>>::reserve(
+    vector::<string, allocator<string>>::reserve_string(
         &raw mut argv_storage,
-        vector::<string, allocator<string>>::size(args).wrapping_add(1),
+        vector::<string, allocator<string>>::size_string(args).wrapping_add(1),
     );
     vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut argv_storage, executable);
     vector::<string, allocator<string>>::insert_copy_with_last_string(
         &raw mut argv_storage,
-        __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(&raw mut argv_storage)),
-        vector::<string, allocator<string>>::begin(args),
-        vector::<string, allocator<string>>::end(args),
+        __wrap_iter::from_ptr(vector::end_mut(&raw mut argv_storage)),
+        vector::begin(args),
+        vector::end(args),
     );
     rt::scoped!(vector<*mut i8, allocator<*mut i8>>, argv = vector::<*mut i8, allocator<*mut i8>>::new());
-    vector::<*mut i8, allocator<*mut i8>>::reserve(
+    vector::reserve(
         &raw mut argv,
-        vector::<string, allocator<string>>::size(&raw const argv_storage).wrapping_add(1),
+        vector::<string, allocator<string>>::size_string(&raw const argv_storage).wrapping_add(1),
     );
-    for s in rt::each(
-        vector::<string, allocator<string>>::begin_mut(&raw mut argv_storage).__i,
-        vector::<string, allocator<string>>::end_mut(&raw mut argv_storage).__i,
-    ) {
-        vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut argv, string::data_mut(s));
+    for s in rt::each(vector::begin_mut(&raw mut argv_storage).__i, vector::end_mut(&raw mut argv_storage).__i) {
+        vector::push_back(&raw mut argv, string::data_mut_i8(s));
     }
-    vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut argv, std::ptr::null_mut::<i8>());
+    vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut argv, ptr::null_mut());
     rt::scoped!(vector<string, allocator<string>>, env_storage = vector::<string, allocator<string>>::new());
-    vector::<string, allocator<string>>::reserve(&raw mut env_storage, VectorStringPairString::size(env));
+    vector::<string, allocator<string>>::reserve_string(&raw mut env_storage, VectorStringPairString::size(env));
     let mut begin = VectorStringPairString::begin(env);
     let end = VectorStringPairString::end(env);
-    while !eq_wrap_iter_wrap_iter::<pair<string, string>>(begin, end) {
+    while !eq_wrap_iter_wrap_iter(begin, end) {
         {
             let parts = begin.deref();
             let key = &raw const (*parts).first;
@@ -137,22 +135,19 @@ pub unsafe fn run_process(
             rt::scoped!(string, entry = string::new_copy(key));
             string::add_assign_i8(&raw mut entry, b'=' as i8);
             string::add_assign(&raw mut entry, value);
-            vector::<string, allocator<string>>::push_back(&raw mut env_storage, &raw mut entry);
+            vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut env_storage, &raw mut entry);
         }
         __wrap_iter::<*const pair<string, string>>::inc(&raw mut begin);
     }
     rt::scoped!(vector<*mut i8, allocator<*mut i8>>, envp = vector::<*mut i8, allocator<*mut i8>>::new());
-    vector::<*mut i8, allocator<*mut i8>>::reserve(
+    vector::reserve(
         &raw mut envp,
-        vector::<string, allocator<string>>::size(&raw const env_storage).wrapping_add(1),
+        vector::<string, allocator<string>>::size_string(&raw const env_storage).wrapping_add(1),
     );
-    for s in rt::each(
-        vector::<string, allocator<string>>::begin_mut(&raw mut env_storage).__i,
-        vector::<string, allocator<string>>::end_mut(&raw mut env_storage).__i,
-    ) {
-        vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut envp, string::data_mut(s));
+    for s in rt::each(vector::begin_mut(&raw mut env_storage).__i, vector::end_mut(&raw mut env_storage).__i) {
+        vector::push_back(&raw mut envp, string::data_mut_i8(s));
     }
-    vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut envp, std::ptr::null_mut::<i8>());
+    vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut envp, ptr::null_mut());
     rt::local!(posix_spawn_file_actions_t, actions = posix_spawn_file_actions_init());
     posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
     posix_spawn_file_actions_addopen(actions, 1, c"/dev/null".as_ptr(), 1, 0);
@@ -168,11 +163,11 @@ pub unsafe fn run_process(
     let clock = Stopwatch::new();
     let rc = posix_spawn(
         &raw mut pid,
-        string::c_str(executable),
+        string::c_str_i8(executable),
         actions,
         attr,
-        vector::<*mut i8, allocator<*mut i8>>::data_mut(&raw mut argv),
-        vector::<*mut i8, allocator<*mut i8>>::data_mut(&raw mut envp),
+        vector::data_mut(&raw mut argv),
+        vector::data_mut(&raw mut envp),
     );
     posix_spawn_file_actions_destroy(actions);
     posix_spawnattr_destroy(attr);
@@ -182,10 +177,10 @@ pub unsafe fn run_process(
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 t_2.p(),
                 {
-                    *t.p() = string::with_s(c"posix_spawn: ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"posix_spawn: ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 strerror(rc),
@@ -196,7 +191,7 @@ pub unsafe fn run_process(
         return;
     }
     let no_core = rlimit { rlim_cur: 0, rlim_max: 0 };
-    prlimit(pid, RLIMIT_CORE, &raw const no_core, std::ptr::null_mut::<rlimit>());
+    prlimit(pid, RLIMIT_CORE, &raw const no_core, ptr::null_mut());
     (*ret).started = true;
     // Read stderr until EOF or the timeout; keep at most max_stderr bytes.
     rt::local!(buffer, [i8; 8192]);

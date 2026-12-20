@@ -39,7 +39,7 @@ unsafe extern "C" fn cpu_trace_mark_extension_vtable_get_native_function_templat
 pub static CPU_TRACE_MARK_EXTENSION_VTABLE: rt::Const<(rt::VTable<CpuTraceMarkExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CpuTraceMarkExtensionVtable {
             destroy: cpu_trace_mark_extension_vtable_destroy,
             delete: cpu_trace_mark_extension_vtable_delete,
@@ -56,12 +56,12 @@ impl CpuTraceMarkExtension {
         FunctionTemplate::make(
             isolate,
             Some(Self::mark_c),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,

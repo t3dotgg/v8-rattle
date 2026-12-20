@@ -27,7 +27,7 @@ const SAFE: i32 = 128;
 /// One for each unit of 8 bytes.
 pub type Bits = Vec<u64>;
 
-pub fn set(bits: &mut Bits, range: (usize, usize), is_on: bool) {
+fn set(bits: &mut Bits, range: (usize, usize), is_on: bool) {
     for i in range.0..range.1 {
         if is_on { bits[i / 64] |= 1 << (i % 64) } else { bits[i / 64] &= !(1 << (i % 64)) }
     }
@@ -215,9 +215,6 @@ pub struct Circles {
     group: Vec<u32>,
     /// How many words each of them takes on the stack. Those that aren't here may take any number.
     words: HashMap<u64, usize>,
-    /// What is to be done with them: `rsp` goes up at their calls, and last calls become jumps (last.rs).
-    pub are_lifted: bool,
-    pub are_jumps: bool,
 }
 
 /// How many words it takes from its caller below the return address, if it only reads and writes them itself.
@@ -270,11 +267,11 @@ fn functions_in_tables(it: &Definition) -> Vec<(i32, u64)> {
 
 pub struct Call {
     pub at: u32,
-    pub block: usize,
+    block: usize,
     /// The function's id, 0 if it goes through a pointer, or `NATIVE`.
     callee: u64,
     /// How many words it hands over on the stack, if that is known.
-    pub words: Option<usize>,
+    words: Option<usize>,
     /// How likely it comes back to the function that it is in, or 0 if it doesn't.
     share: f64,
     /// What is needed as long as it runs.
@@ -287,7 +284,7 @@ const NATIVE: u64 = u64::MAX;
 const RARE: f64 = 1e-9;
 
 impl Circles {
-    pub fn new(blocks: &[Vec<Definition>], are_lifted: bool, are_jumps: bool) -> Circles {
+    pub fn new(blocks: &[Vec<Definition>]) -> Circles {
         let all: Vec<&Definition> = blocks.iter().flatten().filter(|it| it.symbol.kind == FUNCTION && it.code.as_ref().is_some_and(|it| !it.0.is_empty())).collect();
         let functions: HashMap<u64, u32> = all.iter().enumerate().map(|(i, it)| (it.symbol.id, i as u32)).collect();
         let direct = |it: &Definition| -> Vec<u32> {
@@ -326,7 +323,7 @@ impl Circles {
             to.iter().for_each(|it| from[*it as usize].push(i as u32));
         }
         let words = all.iter().filter_map(|it| Some((it.symbol.id, words_of(it)?))).collect();
-        Circles { graph: Graph { to, from, functions: all.len() }, functions, places, group, words, are_lifted, are_jumps }
+        Circles { graph: Graph { to, from, functions: all.len() }, functions, places, group, words }
     }
 
     /// All calls of the function, if some of them may come back to it, or anyway.

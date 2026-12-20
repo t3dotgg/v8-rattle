@@ -4,6 +4,7 @@
 //
 // From src/utils/locked-queue-inl.h, src/utils/locked-queue.h
 
+use std::ptr;
 use crate::src::base::atomic_utils::{AtomicValue, AtomicValueCastHelperPtr};
 use crate::src::utils::locked_queue::{LockedQueue, LockedQueueNode};
 
@@ -14,7 +15,7 @@ use crate::src::utils::locked_queue::{LockedQueue, LockedQueueNode};
 /// https://www.cs.rochester.edu/research/synchronization/pseudocode/queues.html
 impl rt::Destroy for LockedQueue<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LockedQueue<i32>) { LockedQueue::<i32>::destroy_2(this) }
+    unsafe fn destroy(this: *mut LockedQueue<i32>) { LockedQueue::destroy_2(this) }
 }
 
 impl LockedQueueNode<i32> {
@@ -23,7 +24,7 @@ impl LockedQueueNode<i32> {
         Self {
             value: 0,
             next: AtomicValue::<*mut LockedQueueNode<i32>>::new::<AtomicValueCastHelperPtr<*mut LockedQueueNode<i32>>>(
-                std::ptr::null_mut::<Self>(),
+                ptr::null_mut(),
             ),
         }
     }

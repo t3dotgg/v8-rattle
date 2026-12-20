@@ -4,11 +4,14 @@
 //
 // From test/unittests/compiler/gap-resolver-unittest.cc
 
+use std::ptr;
 use crate::lib::tree;
+use crate::lib::compare::Lt;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{
-    MapConstIteratorInterpreterStateKey, MapInterpreterStateKey, MapIteratorInterpreterStateKey,
-    MapIteratorMachineRepresentation, MapMachineRepresentation, eq_tree_const_iterator, ne,
+    LazySynthThreeWayComparatorMachineRepresentation, MapConstIteratorInterpreterStateKey, MapInterpreterStateKey,
+    MapIteratorInterpreterStateKey, MapIteratorMachineRepresentation, MapMachineRepresentation, eq_tree_const_iterator,
+    ne,
 };
 use crate::lib::memory::{
     UniquePtrGapResolverTestAliasingTest, UniquePtrGapResolverTestComplexParallelMovesTest,
@@ -17,9 +20,9 @@ use crate::lib::memory::{
 use crate::lib::set::SetInstructionOperandAllocator;
 use crate::lib::string::string;
 use crate::lib::tree::{TreeNodeInterpreterStateKey, TreeNodeMachineRepresentation, __tree_node};
-use crate::lib::utility::make_pair;
+use crate::lib::utility::{__lazy_synth_three_way_comparator_2, make_pair, pair};
 use crate::lib::vector::vector;
-use crate::src::base::logging::{Eq, check, check_eq, check_eq_3, check_ge, check_lt, cmp_eq_impl_4, unreachable, v8_fatal};
+use crate::src::base::logging::{Eq, check, check_eq, check_eq_3, check_ge, check_lt, cmp_eq_impl_7, unreachable, v8_fatal};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::codegen::machine_type::{MachineRepresentation, element_size_in_pointers, is_floating_point, is_simd128};
 use crate::src::codegen::register_configuration::RegisterConfiguration;
@@ -27,8 +30,8 @@ use crate::src::codegen::x64::register_x64::FP_ALIASING;
 use crate::src::common::globals::AliasingKind;
 use crate::src::compiler::backend::gap_resolver::{GapResolver, GapResolverAssembler};
 use crate::src::compiler::backend::instruction::{
-    AllocatedOperand, ConstantOperand, InstructionOperand, InstructionSequence, LocationKind, LocationOperand,
-    MoveOperands, ParallelMove,
+    AllocatedOperand, CompareOperandModuloType, ConstantOperand, InstructionOperand, InstructionSequence, LocationKind,
+    LocationOperand, MoveOperands, ParallelMove,
 };
 use crate::src::copies::base::logging::cmp_eq_impl_machine_representation;
 use crate::src::zone::zone::Zone;
@@ -78,7 +81,7 @@ pub unsafe fn get_canonical_operands(
         step = -1;
     }
     for i in 0..aliases {
-        vector::<InstructionOperand, allocator<InstructionOperand>>::push_back_move(
+        vector::push_back(
             fragments,
             AllocatedOperand::new(
                 loc.location_kind(),
@@ -120,7 +123,10 @@ impl InterpreterState {
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        MapInterpreterStateKey::construct_copy_map(&raw mut (*this).values, &raw const (*other).values);
+        MapInterpreterStateKey::construct_copy_map::<*const pair<InterpreterStateKey, InterpreterStateKey>>(
+            &raw mut (*this).values,
+            &raw const (*other).values,
+        );
         (*this).scratch = (*other).scratch;
     }
 
@@ -174,8 +180,8 @@ impl InterpreterState {
     pub unsafe fn execute_in_parallel(this: *mut Self, moves: *const ParallelMove) {
         rt::object!(copy = Self::construct_copy(this));
         for m in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin(moves as *const ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end(moves as *const ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin(moves as *const ZoneVector<*mut MoveOperands>),
+            ZoneVector::end(moves as *const ZoneVector<*mut MoveOperands>),
         ) {
             check!(!MoveOperands::is_redundant(m), c"!m->IsRedundant()");
             let src = MoveOperands::source_mut(m) as *const InstructionOperand;
@@ -189,32 +195,20 @@ impl InterpreterState {
                 // equivalence testing.
                 rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, src_fragments = vector::<InstructionOperand, allocator<InstructionOperand>>::new());
                 get_canonical_operands(src, &raw mut src_fragments);
-                check!(
-                    !vector::<InstructionOperand, allocator<InstructionOperand>>::empty(&raw const src_fragments),
-                    c"!src_fragments.empty()"
-                );
+                check!(!vector::empty(&raw const src_fragments), c"!src_fragments.empty()");
                 rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, dst_fragments = vector::<InstructionOperand, allocator<InstructionOperand>>::new());
                 get_canonical_operands(dst, &raw mut dst_fragments);
                 check_eq_3!(
-                    vector::<InstructionOperand, allocator<InstructionOperand>>::size(&raw const src_fragments),
-                    vector::<InstructionOperand, allocator<InstructionOperand>>::size(&raw const dst_fragments),
+                    vector::size(&raw const src_fragments),
+                    vector::size(&raw const dst_fragments),
                     c"src_fragments.size() == dst_fragments.size()"
                 );
                 let mut i: usize = 0;
-                while i < vector::<InstructionOperand, allocator<InstructionOperand>>::size(&raw const src_fragments) {
+                while i < vector::size(&raw const src_fragments) {
                     Self::write(
                         this,
-                        vector::<InstructionOperand, allocator<InstructionOperand>>::index_mut(
-                            &raw mut dst_fragments,
-                            i,
-                        ),
-                        Self::read(
-                            copy,
-                            vector::<InstructionOperand, allocator<InstructionOperand>>::index_mut(
-                                &raw mut src_fragments,
-                                i,
-                            ),
-                        ),
+                        vector::index_mut(&raw mut dst_fragments, i),
+                        Self::read(copy, vector::index_mut(&raw mut src_fragments, i)),
                     );
                     i += 1;
                 }
@@ -232,7 +226,7 @@ impl InterpreterState {
         source: *mut InstructionOperand,
         dest: *mut InstructionOperand,
     ) {
-        let moves = Zone::make::<ParallelMove>(zone, ParallelMove::new(zone));
+        let moves = Zone::make(zone, ParallelMove::new(zone));
         ParallelMove::add_move(moves, source, dest);
         Self::execute_in_parallel(this, moves);
     }
@@ -254,26 +248,20 @@ impl InterpreterState {
             // equivalence testing.
             rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, src_fragments = vector::<InstructionOperand, allocator<InstructionOperand>>::new());
             get_canonical_operands(&raw const src.base.base, &raw mut src_fragments);
-            check!(
-                !vector::<InstructionOperand, allocator<InstructionOperand>>::empty(&raw const src_fragments),
-                c"!src_fragments.empty()"
-            );
+            check!(!vector::empty(&raw const src_fragments), c"!src_fragments.empty()");
             rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, dst_fragments = vector::<InstructionOperand, allocator<InstructionOperand>>::new());
             get_canonical_operands(dst, &raw mut dst_fragments);
             check_eq_3!(
-                vector::<InstructionOperand, allocator<InstructionOperand>>::size(&raw const src_fragments),
-                vector::<InstructionOperand, allocator<InstructionOperand>>::size(&raw const dst_fragments),
+                vector::size(&raw const src_fragments),
+                vector::size(&raw const dst_fragments),
                 c"src_fragments.size() == dst_fragments.size()"
             );
             let mut i: usize = 0;
-            while i < vector::<InstructionOperand, allocator<InstructionOperand>>::size(&raw const src_fragments) {
+            while i < vector::size(&raw const src_fragments) {
                 Self::write(
                     this,
-                    vector::<InstructionOperand, allocator<InstructionOperand>>::index_mut(&raw mut dst_fragments, i),
-                    Self::key_for(vector::<InstructionOperand, allocator<InstructionOperand>>::index_mut(
-                        &raw mut src_fragments,
-                        i,
-                    )),
+                    vector::index_mut(&raw mut dst_fragments, i),
+                    Self::key_for(vector::index_mut(&raw mut src_fragments, i)),
                 );
                 i += 1;
             }
@@ -292,17 +280,11 @@ impl InterpreterState {
     #[inline]
     pub unsafe fn clear_temps(this: *mut Self) {
         let mut it = MapInterpreterStateKey::begin_mut_2(&raw mut (*this).values);
-        while ne::<InterpreterStateKey, InterpreterStateKey, TreeNodeInterpreterStateKey>(
-            it,
-            MapInterpreterStateKey::end_mut_3(&raw mut (*this).values),
-        ) {
+        while ne(it, MapInterpreterStateKey::end_mut_3(&raw mut (*this).values)) {
             if matches!((*MapIteratorInterpreterStateKey::arrow(&raw const it)).first.kind, LocationKind::STACK_SLOT)
                 && (*MapIteratorInterpreterStateKey::arrow(&raw const it)).first.index >= LAST_FRAME_SLOT_ID
             {
-                it = MapInterpreterStateKey::erase_tree_iterator::<TreeNodeInterpreterStateKey>(
-                    &raw mut (*this).values,
-                    it,
-                );
+                it = MapInterpreterStateKey::erase_tree_iterator(&raw mut (*this).values, it);
             } else {
                 MapIteratorInterpreterStateKey::post_inc(&raw mut it, 0);
             }
@@ -312,10 +294,7 @@ impl InterpreterState {
     #[inline]
     pub unsafe fn read(this: *const Self, op: *const InstructionOperand) -> InterpreterStateKey {
         let it = MapInterpreterStateKey::find_2(&raw const (*this).values, &Self::key_for(op));
-        if eq_tree_const_iterator::<InterpreterStateKey, InterpreterStateKey, TreeNodeInterpreterStateKey>(
-            it,
-            MapInterpreterStateKey::end_3(&raw const (*this).values),
-        ) {
+        if eq_tree_const_iterator(it, MapInterpreterStateKey::end_3(&raw const (*this).values)) {
             Self::value_for(op)
         } else {
             (*MapConstIteratorInterpreterStateKey::arrow(&raw const it)).second
@@ -325,9 +304,12 @@ impl InterpreterState {
     #[inline]
     pub unsafe fn write(this: *mut Self, dst: *const InstructionOperand, v: InterpreterStateKey) {
         if v.eq(Self::value_for(dst)) {
-            MapInterpreterStateKey::erase_k_interpreter_state_key(&raw mut (*this).values, &Self::key_for(dst));
+            MapInterpreterStateKey::erase_value::<TreeNodeInterpreterStateKey, allocator<TreeNodeInterpreterStateKey>>(
+                &raw mut (*this).values,
+                &Self::key_for(dst),
+            );
         } else {
-            *MapInterpreterStateKey::index_2(&raw mut (*this).values, &mut Self::key_for(dst)) = v;
+            *MapInterpreterStateKey::index_3(&raw mut (*this).values, &mut Self::key_for(dst)) = v;
         }
     }
 
@@ -378,6 +360,7 @@ impl rt::Destroy for InterpreterState {
 }
 
 rt::forward!(InterpreterState as Eq<*const InterpreterState>: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
+rt::forward!(InterpreterStateKey as Lt: lt(this: Self, other: Self) -> bool = Self::lt);
 
 /// An abstract interpreter for moves, swaps and parallel moves.
 #[repr(C)]
@@ -417,7 +400,7 @@ impl MoveInterpreter {
             rep,
             LAST_FRAME_SLOT_ID.wrapping_add((*this).sp_delta).wrapping_add(new_slots),
         );
-        let moves = Zone::make::<ParallelMove>((*this).zone, ParallelMove::new((*this).zone));
+        let moves = Zone::make((*this).zone, ParallelMove::new((*this).zone));
         ParallelMove::add_move(moves, source, &raw const stack_slot.base.base);
         InterpreterState::execute_move(&raw mut (*this).state, (*this).zone, source, &raw mut stack_slot.base.base);
         (*this).sp_delta = (*this).sp_delta.wrapping_add(new_slots);
@@ -480,7 +463,7 @@ impl MoveInterpreter {
         source: *mut InstructionOperand,
         destination: *mut InstructionOperand,
     ) {
-        let moves = Zone::make::<ParallelMove>((*this).zone, ParallelMove::new((*this).zone));
+        let moves = Zone::make((*this).zone, ParallelMove::new((*this).zone));
         ParallelMove::add_move(moves, source, destination);
         InterpreterState::execute_in_parallel(&raw mut (*this).state, moves);
     }
@@ -500,7 +483,7 @@ impl MoveInterpreter {
             v8_fatal,
             c"LocationOperand::cast(source)->representation() == LocationOperand::cast(destination)->representation()"
         );
-        let moves = Zone::make::<ParallelMove>((*this).zone, ParallelMove::new((*this).zone));
+        let moves = Zone::make((*this).zone, ParallelMove::new((*this).zone));
         ParallelMove::add_move(moves, source, destination);
         ParallelMove::add_move(moves, destination, source);
         InterpreterState::execute_in_parallel(&raw mut (*this).state, moves);
@@ -539,7 +522,7 @@ impl rt::Destroy for MoveInterpreter {
 
 pub static MOVE_INTERPRETER_VTABLE: rt::Const<(rt::VTable<MoveInterpreterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MoveInterpreterVtable {
         destroy: MoveInterpreter::destroy,
         delete: |p0| unsafe {
@@ -587,7 +570,7 @@ impl ParallelMoveCreator {
     /// moves will be rejected, so the actual number of MoveOperands may be less.
     #[inline]
     pub unsafe fn create(this: *mut Self, size: i32) -> *mut ParallelMove {
-        let parallel_move = Zone::make::<ParallelMove>(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
+        let parallel_move = Zone::make(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
         // Valid ParallelMoves can't have interfering destination ops.
         rt::object!(destinations = SetInstructionOperandAllocator::construct());
         // Valid ParallelMoves can't have interfering source ops of different reps.
@@ -611,31 +594,20 @@ impl ParallelMoveCreator {
             {
                 rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, dst_fragments = vector::<InstructionOperand, allocator<InstructionOperand>>::new());
                 get_canonical_operands(dst, &raw mut dst_fragments);
-                check!(
-                    !vector::<InstructionOperand, allocator<InstructionOperand>>::empty(&raw const dst_fragments),
-                    c"!dst_fragments.empty()"
-                );
+                check!(!vector::empty(&raw const dst_fragments), c"!dst_fragments.empty()");
                 let mut j: usize = 0;
-                while j < vector::<InstructionOperand, allocator<InstructionOperand>>::size(&raw const dst_fragments) {
-                    if tree::eq_tree_const_iterator::<
-                        InstructionOperand,
-                        __tree_node<InstructionOperand, InstructionOperand>,
-                    >(
-                        SetInstructionOperandAllocator::find_mut_3(
-                            destinations,
-                            vector::<InstructionOperand, allocator<InstructionOperand>>::index_mut(
-                                &raw mut dst_fragments,
-                                j,
-                            ),
-                        ),
+                while j < vector::size(&raw const dst_fragments) {
+                    if tree::eq_tree_const_iterator(
+                        SetInstructionOperandAllocator::find_mut::<
+                            __tree_node<InstructionOperand, InstructionOperand>,
+                            __lazy_synth_three_way_comparator_2<CompareOperandModuloType, InstructionOperand>,
+                            (),
+                        >(destinations, vector::index_mut(&raw mut dst_fragments, j)),
                         SetInstructionOperandAllocator::end_mut(destinations),
                     ) {
                         SetInstructionOperandAllocator::insert_copy_instruction_operand(
                             destinations,
-                            vector::<InstructionOperand, allocator<InstructionOperand>>::index_mut(
-                                &raw mut dst_fragments,
-                                j,
-                            ),
+                            vector::index_mut(&raw mut dst_fragments, j),
                         );
                     } else {
                         reject = true;
@@ -650,47 +622,34 @@ impl ParallelMoveCreator {
                     rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, src_fragments = vector::<InstructionOperand, allocator<InstructionOperand>>::new());
                     let src_rep = LocationOperand::cast_instruction_operand(src).representation();
                     get_canonical_operands(src, &raw mut src_fragments);
-                    check!(
-                        !vector::<InstructionOperand, allocator<InstructionOperand>>::empty(&raw const src_fragments),
-                        c"!src_fragments.empty()"
-                    );
+                    check!(!vector::empty(&raw const src_fragments), c"!src_fragments.empty()");
                     let mut j: usize = 0;
-                    while j < vector::<InstructionOperand, allocator<InstructionOperand>>::size(
-                        &raw const src_fragments,
-                    ) {
-                        let find_it = MapMachineRepresentation::find_mut_5(
+                    while j < vector::size(&raw const src_fragments) {
+                        let find_it = MapMachineRepresentation::find_mut_instruction_operand(
                             sources,
-                            vector::<InstructionOperand, allocator<InstructionOperand>>::index_mut(
-                                &raw mut src_fragments,
-                                j,
-                            ),
+                            vector::index_mut(&raw mut src_fragments, j),
                         );
-                        if ne::<InstructionOperand, MachineRepresentation, TreeNodeMachineRepresentation>(
-                            find_it,
-                            MapMachineRepresentation::end_mut(sources),
-                        ) && (*MapIteratorMachineRepresentation::arrow(&raw const find_it)).second != src_rep
+                        if ne(find_it, MapMachineRepresentation::end_mut(sources))
+                            && (*MapIteratorMachineRepresentation::arrow(&raw const find_it)).second != src_rep
                         {
                             reject = true;
                             break;
                         }
-                        MapMachineRepresentation::insert_pair(
-                            sources,
-                            &mut make_pair::<InstructionOperand, MachineRepresentation>(
-                                *vector::<InstructionOperand, allocator<InstructionOperand>>::index_mut(
-                                    &raw mut src_fragments,
-                                    j,
-                                ),
-                                src_rep,
-                            ),
+                        MapMachineRepresentation::insert_pair_pair_move::<
+                            TreeNodeMachineRepresentation,
+                            LazySynthThreeWayComparatorMachineRepresentation,
+                        >(
+                            sources, &mut make_pair(*vector::index_mut(&raw mut src_fragments, j), src_rep)
                         );
                         j += 1;
                     }
                 }
-            } else if tree::eq_tree_const_iterator::<
-                InstructionOperand,
-                __tree_node<InstructionOperand, InstructionOperand>,
-            >(
-                SetInstructionOperandAllocator::find_mut_3(destinations, dst),
+            } else if tree::eq_tree_const_iterator(
+                SetInstructionOperandAllocator::find_mut::<
+                    __tree_node<InstructionOperand, InstructionOperand>,
+                    __lazy_synth_three_way_comparator_2<CompareOperandModuloType, InstructionOperand>,
+                    (),
+                >(destinations, dst),
                 SetInstructionOperandAllocator::end_mut(destinations),
             ) {
                 SetInstructionOperandAllocator::insert_copy_instruction_operand(destinations, dst);
@@ -715,11 +674,11 @@ impl ParallelMoveCreator {
         this: *mut Self,
         operand_pairs: *const vector<InstructionOperand, allocator<InstructionOperand>>,
     ) -> *mut ParallelMove {
-        let parallel_move = Zone::make::<ParallelMove>(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
+        let parallel_move = Zone::make(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
         let mut i: usize = 0;
-        while i < vector::<InstructionOperand, allocator<InstructionOperand>>::size(operand_pairs) {
-            let dst = vector::<InstructionOperand, allocator<InstructionOperand>>::index(operand_pairs, i);
-            let src = vector::<InstructionOperand, allocator<InstructionOperand>>::index(operand_pairs, i + 1);
+        while i < vector::size(operand_pairs) {
+            let dst = vector::index(operand_pairs, i);
+            let src = vector::index(operand_pairs, i + 1);
             ParallelMove::add_move(parallel_move, src, dst);
             i = i.wrapping_add(2);
         }
@@ -745,6 +704,7 @@ impl ParallelMoveCreator {
     /// FP slots with different representations shouldn't overlap.
     #[inline]
     pub unsafe fn get_valid_slot_index(this: *mut Self, rep: MachineRepresentation, index: i32) -> i32 {
+        rt::dcheck!((*this).max_index >= index);
         // The first group of slots are for non-FP values.
         if !is_floating_point(rep) {
             return index;
@@ -816,7 +776,7 @@ pub unsafe fn run_test(pm: *mut ParallelMove, zone: *mut Zone) {
     let _cmp: bool = {
         rt::temp!(t, InterpreterState);
         MoveInterpreter::state(t.p(), mi1);
-        cmp_eq_impl_4::<InterpreterState, *const InterpreterState>(t.live(), &raw const mi2_state)
+        cmp_eq_impl_7::<InterpreterState, _>(t.live(), &raw const mi2_state)
     };
     rt::check!(_cmp, v8_fatal, c"mi1.state() == mi2_state");
 }
@@ -849,28 +809,28 @@ impl GapResolverTestAliasingTest {
         let d_slot = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Float64, 3);
         // Cycles involving s- and d-registers.
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s2.base.base, /* s2 <- s0 */ s0.base.base, d0.base.base, /* d0 <- d1 */ d1.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s2.base.base, /* s2 <- s0 */ s0.base.base, d0.base.base, /* d0 <- d1 */ d1.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d1 */ d1.base.base, s2.base.base, /* s2 <- s0 */ s0.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d1 */ d1.base.base, s2.base.base, /* s2 <- s0 */ s0.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s2.base.base, /* s2 <- s1 */ s1.base.base, d0.base.base, /* d0 <- d1 */ d1.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s2.base.base, /* s2 <- s1 */ s1.base.base, d0.base.base, /* d0 <- d1 */ d1.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d1 */ d1.base.base, s2.base.base, /* s2 <- s1 */ s1.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d1 */ d1.base.base, s2.base.base, /* s2 <- s1 */ s1.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -878,7 +838,7 @@ impl GapResolverTestAliasingTest {
         }
         // Two cycles involving a single d-register.
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d1 */ d1.base.base, s2.base.base, /* s2 <- s1 */ s1.base.base, s3.base.base, /* s3 <- s0 */ s0.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d1 */ d1.base.base, s2.base.base, /* s2 <- s1 */ s1.base.base, s3.base.base, /* s3 <- s0 */ s0.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -886,7 +846,7 @@ impl GapResolverTestAliasingTest {
         }
         // Cycle with a float move that must be deferred until after swaps.
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d1 */ d1.base.base, s2.base.base, /* s2 <- s0 */ s0.base.base, s3.base.base, /* s3 <- s4  must be deferred */ s4.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d1 */ d1.base.base, s2.base.base, /* s2 <- s0 */ s0.base.base, s3.base.base, /* s3 <- s4  must be deferred */ s4.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -894,21 +854,21 @@ impl GapResolverTestAliasingTest {
         }
         // Cycles involving s-registers and a non-aliased d-register.
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[d16.base.base, /* d16 <- d0 */ d0.base.base, s1.base.base, /* s1 <- s2 */ s2.base.base, d1.base.base, /* d1 <- d16 */ d16.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[d16.base.base, /* d16 <- d0 */ d0.base.base, s1.base.base, /* s1 <- s2 */ s2.base.base, d1.base.base, /* d1 <- d16 */ d16.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s2.base.base, /* s1 <- s2 */ s1.base.base, d0.base.base, /* d16 <- d0 */ d16.base.base, d16.base.base, /* d1 <- d16 */ d1.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s2.base.base, /* s1 <- s2 */ s1.base.base, d0.base.base, /* d16 <- d0 */ d16.base.base, d16.base.base, /* d1 <- d16 */ d1.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
         }
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d16 */ d16.base.base, d16.base.base, /* s2 <- s0 */ d1.base.base, s3.base.base, /* d0 <- d1 */ s0.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[d0.base.base, /* d0 <- d16 */ d16.base.base, d16.base.base, /* s2 <- s0 */ d1.base.base, s3.base.base, /* d0 <- d1 */ s0.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -916,7 +876,7 @@ impl GapResolverTestAliasingTest {
         }
         // Cycle involving aliasing registers and a slot.
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[d_slot.base.base, /* dSlot <- d0 */ d0.base.base, d1.base.base, /* d1 <- dSlot */ d_slot.base.base, s0.base.base, /* s0 <- s3 */ s3.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[d_slot.base.base, /* dSlot <- d0 */ d0.base.base, d1.base.base, /* d1 <- dSlot */ d_slot.base.base, s0.base.base, /* s0 <- s3 */ s3.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -930,12 +890,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Aliasing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -953,10 +913,7 @@ pub unsafe fn start_test_info() {
                 517,
             ),
             UniquePtrGapResolverTestAliasingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GapResolverTestAliasingTest>,
-                    UniquePtrGapResolverTestAliasingTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrGapResolverTestAliasingTest>(
                     TestFactoryImpl::<GapResolverTestAliasingTest>::new_gap_resolver_test_aliasing_test(),
                 ))
                 .0,
@@ -990,7 +947,7 @@ pub struct GapResolverTestAliasingTestVtable {
 pub static GAP_RESOLVER_TEST_ALIASING_TEST_VTABLE: rt::Const<(rt::VTable<GapResolverTestAliasingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GapResolverTestAliasingTestVtable {
             destroy: GapResolverTestAliasingTest::destroy,
             delete: |p0| unsafe {
@@ -1032,7 +989,7 @@ impl GapResolverTestComplexParallelMovesTest {
         {
             // A parallel move with multiple cycles that requires > 1 temporary
             // location.
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[w64_2.base.base, /* - */ w64_5.base.base, s128_1.base.base, /* - */ s128_4.base.base, s128_5.base.base, /* - */ s128_2.base.base, w64_3.base.base, /* - */ w64_0.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[w64_2.base.base, /* - */ w64_5.base.base, s128_1.base.base, /* - */ s128_4.base.base, s128_5.base.base, /* - */ s128_2.base.base, w64_3.base.base, /* - */ w64_0.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1040,7 +997,7 @@ impl GapResolverTestComplexParallelMovesTest {
         }
         // Regression test for https://crbug.com/1335537.
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s128_5.base.base, /* - */ s128_6.base.base, s128_1.base.base, /* - */ s128_6.base.base, w64_6.base.base, /* - */ w64_0.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s128_5.base.base, /* - */ s128_6.base.base, s128_1.base.base, /* - */ s128_6.base.base, w64_6.base.base, /* - */ w64_0.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1049,7 +1006,7 @@ impl GapResolverTestComplexParallelMovesTest {
         // A cycle with 2 moves that should not use a swap, because the
         // interfering operands don't have the same base address.
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s128_1.base.base, /* - */ s128_reg.base.base, s128_reg.base.base, /* - */ s128_2.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s128_1.base.base, /* - */ s128_reg.base.base, s128_reg.base.base, /* - */ s128_2.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1058,7 +1015,7 @@ impl GapResolverTestComplexParallelMovesTest {
         // Another cycle with 2 moves that should not use a swap, because the
         // interfering operands don't have the same representation.
         {
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s128_2.base.base, /* - */ s128_5.base.base, w64_2.base.base, /* - */ w64_5.base.base])));
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s128_2.base.base, /* - */ s128_5.base.base, w64_2.base.base, /* - */ w64_5.base.base])));
             run_test(
                 ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1070,7 +1027,7 @@ impl GapResolverTestComplexParallelMovesTest {
             let f32_reg1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 1);
             // Cycle with a stack-to-stack move and a narrower-to-wider FP move.
             {
-                rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s128_reg.base.base, /* - */ s128_1.base.base, s128_1.base.base, /* - */ s128_5.base.base, s128_5.base.base, /* - */ s128_reg1.base.base, s128_reg1.base.base, /* - */ f32_reg0.base.base])));
+                rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s128_reg.base.base, /* - */ s128_1.base.base, s128_1.base.base, /* - */ s128_5.base.base, s128_5.base.base, /* - */ s128_reg1.base.base, s128_reg1.base.base, /* - */ f32_reg0.base.base])));
                 run_test(
                     ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1078,7 +1035,7 @@ impl GapResolverTestComplexParallelMovesTest {
             }
             // Cycle with a stack-to-stack move and a wider-to-narrower FP move.
             {
-                rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s128_reg.base.base, /* - */ s128_1.base.base, s128_1.base.base, /* - */ s128_5.base.base, s128_5.base.base, /* - */ f32_reg1.base.base, f32_reg1.base.base, /* - */ s128_reg.base.base])));
+                rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s128_reg.base.base, /* - */ s128_1.base.base, s128_1.base.base, /* - */ s128_5.base.base, s128_5.base.base, /* - */ f32_reg1.base.base, f32_reg1.base.base, /* - */ s128_reg.base.base])));
                 run_test(
                     ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1087,7 +1044,7 @@ impl GapResolverTestComplexParallelMovesTest {
             // A 2-move cycle between mixed-width FP operands must not use assemble_swap.
             {
                 let f64_slot = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Float64, 1);
-                rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::<InstructionOperand, allocator<InstructionOperand>>::from_initializer_list(initializer_list::of(&[s128_reg.base.base, /* - */ f64_slot.base.base, f64_slot.base.base, /* - */ s128_reg.base.base])));
+                rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s128_reg.base.base, /* - */ f64_slot.base.base, f64_slot.base.base, /* - */ s128_reg.base.base])));
                 run_test(
                     ParallelMoveCreator::create_instruction_operand(&raw mut pmc, &raw const moves),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -1101,7 +1058,7 @@ pub static GAP_RESOLVER_TEST_COMPLEX_PARALLEL_MOVES_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_gap_resolver_test_complex_parallel_moves_test_test_info() {
     *GAP_RESOLVER_TEST_COMPLEX_PARALLEL_MOVES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ComplexParallelMoves".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 630)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(), 630), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(), 630), UniquePtrGapResolverTestComplexParallelMovesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GapResolverTestComplexParallelMovesTest>, UniquePtrGapResolverTestComplexParallelMovesTest>(TestFactoryImpl::<GapResolverTestComplexParallelMovesTest>::new_gap_resolver_test_complex_parallel_moves_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ComplexParallelMoves".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 630)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(), 630), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(), 630), UniquePtrGapResolverTestComplexParallelMovesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGapResolverTestComplexParallelMovesTest>(TestFactoryImpl::<GapResolverTestComplexParallelMovesTest>::new_gap_resolver_test_complex_parallel_moves_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1133,7 +1090,7 @@ pub static GAP_RESOLVER_TEST_COMPLEX_PARALLEL_MOVES_TEST_VTABLE: rt::Const<(
     rt::VTable<GapResolverTestComplexParallelMovesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GapResolverTestComplexParallelMovesTestVtable {
         destroy: GapResolverTestComplexParallelMovesTest::destroy,
         delete: |p0| unsafe {
@@ -1175,12 +1132,12 @@ pub static GAP_RESOLVER_TEST_FUZZ_RESOLVER_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_gap_resolver_test_fuzz_resolver_test_test_info() {
     *GAP_RESOLVER_TEST_FUZZ_RESOLVER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FuzzResolver".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1198,10 +1155,7 @@ pub unsafe fn start_gap_resolver_test_fuzz_resolver_test_test_info() {
                 734,
             ),
             UniquePtrGapResolverTestFuzzResolverTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GapResolverTestFuzzResolverTest>,
-                    UniquePtrGapResolverTestFuzzResolverTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrGapResolverTestFuzzResolverTest>(
                     TestFactoryImpl::<GapResolverTestFuzzResolverTest>::new_gap_resolver_test_fuzz_resolver_test(),
                 ))
                 .0,
@@ -1236,7 +1190,7 @@ pub static GAP_RESOLVER_TEST_FUZZ_RESOLVER_TEST_VTABLE: rt::Const<
     (rt::VTable<GapResolverTestFuzzResolverTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GapResolverTestFuzzResolverTestVtable {
         destroy: GapResolverTestFuzzResolverTest::destroy,
         delete: |p0| unsafe {

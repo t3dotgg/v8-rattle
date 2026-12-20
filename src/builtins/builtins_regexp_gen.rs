@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-regexp-gen.cc, src/builtins/builtins-regexp-gen.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
@@ -15,7 +16,7 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
 use crate::lib::string_view::string_view;
-use crate::lib::tuple::{tie, tuple_2};
+use crate::lib::tuple::{tie_with_2_args, tuple_2};
 use crate::lib::type_traits::{Call, CallWithArgs};
 use crate::lib::utility::{make_pair, pair};
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2};
@@ -53,16 +54,17 @@ use crate::src::codegen::code_stub_assembler::{
     AllocationFlag, CodeStubAssembler, DescriptorIndexNameValue, IndexAdvanceDirection, IndexAdvanceMode, LookupMode,
     PrototypeCheckAssembler, SlackTrackingMode, ToDirectStringAssembler,
 };
-use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_2, bind_4};
+use crate::src::codegen::define_code_stub_assembler_macros::bind;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::ArrayIncludesHoleyDoublesDescriptorParameterIndices_10;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::{
-    BoolT, Int32T, IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3,
-    MachineRepresentationOf, PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_JS_ANY,
-    PHI_MACHINE_REPRESENTATION_OF_NUMBER, PHI_MACHINE_REPRESENTATION_OF_OBJECT,
+    BoolT, Int32T, IntPtrT, MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3,
+    MachineRepresentationOf, MachineTypeOf, MachineTypeOfSmi, MachineTypeOf_2, PHI_MACHINE_REPRESENTATION_OF,
+    PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_NUMBER, PHI_MACHINE_REPRESENTATION_OF_OBJECT,
     PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T, PHI_MACHINE_REPRESENTATION_OF_STRING,
-    PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, RawPtrT, TNode, TrustedPointerHandleT, Uint32T, UintPtrT, Word32T, WordT,
+    PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, RawPtrT, TNode, TrustedPointerHandleT, Uint32T, Uint8T, UintPtrT,
+    Word32T, WordT,
 };
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{
@@ -71,9 +73,8 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeJSReceiver, CodeAssemblerLabel,
-    CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable, ScopedExceptionHandler,
-    TypedCodeAssemblerVariable, cast_2, cast_4,
+    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
+    CodeAssemblerState, CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast, cast_4,
 };
 use crate::src::copies::base::bits::count_trailing_zeros_i32;
 use crate::src::execution::isolate::Isolate;
@@ -84,6 +85,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::logging::counters::Counters;
 use crate::src::objects::js_weak_refs;
 use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 use crate::src::objects::dictionary::{NameDictionary, NameDictionaryShape};
 use crate::src::objects::elements_kind::ElementsKind;
@@ -91,25 +93,22 @@ use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, TrustedFixed
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::js_regexp::{
     AtomRegExpData, IrRegExpData, JSRegExp, JSRegExpFlag, JSRegExpResult, JSRegExpResultIndices,
     JSRegExpResultWithIndices, RegExpData, RegExpDataType,
 };
 use crate::src::objects::js_regexp_string_iterator::JSRegExpStringIterator;
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball::{Null, Oddball};
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqOneByteString, String, StringEncoding};
-use crate::src::objects::struct_::Tuple2;
 use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::{JSAny, MaybeObject, Number, Union, Union4, UnionHeapObject};
+use crate::src::objects::union::{JSAny, Number, Union, UnionHeapObject};
 use crate::src::regexp::regexp::{RegExp, RegExpCallOrigin, ResultsCache};
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
@@ -135,11 +134,7 @@ impl RegExpBuiltinsAssembler {
 
     #[inline]
     pub unsafe fn fast_load_last_index(this: *mut Self, regexp: TNode<JSRegExp>) -> TNode<Smi> {
-        <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-            &raw mut (*this).base.base_code_assembler,
-            Self::fast_load_last_index_before_smi_check(this, regexp),
-            rt::EMPTY.as_ptr(),
-        ))
+        cast!(&raw mut (*this).base.base_code_assembler, Self::fast_load_last_index_before_smi_check(this, regexp), Smi)
     }
 
     #[inline]
@@ -164,11 +159,11 @@ impl RegExpBuiltinsAssembler {
         index: TNode<Smi>,
         is_unicode: TNode<BoolT>,
     ) -> TNode<Smi> {
-        <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Number>(
+        cast!(
             &raw mut (*this).base.base_code_assembler,
-            Self::advance_string_index(this, string, TNode::<Number>::from_t_node_smi(index), is_unicode, true),
-            rt::EMPTY.as_ptr(),
-        ))
+            Self::advance_string_index(this, string, TNode::from_t_node_smi(index), is_unicode, true),
+            Smi
+        )
     }
 
     #[inline]
@@ -283,22 +278,22 @@ impl RegExpBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(has_indices),
+            TNode::from_t_node(has_indices),
             result_has_indices,
             GotoHint::Fallthrough,
         );
-        let map = <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let map = cast!(
             &raw mut (*this).base.base_code_assembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                TNode::<Context>::from_t_node_native_context(CodeStubAssembler::load_native_context(
+                TNode::from_t_node_native_context(CodeStubAssembler::load_native_context(
                     this as *mut CodeStubAssembler,
-                    context,
+                    context
                 )),
-                ContextField::REGEXP_RESULT_MAP_INDEX as i32,
+                ContextField::REGEXP_RESULT_MAP_INDEX as i32
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Map
+        );
         let mut t = CodeStubAssembler::allocate_uninitialized_js_array_with_elements(
             this as *mut CodeStubAssembler,
             elements_kind,
@@ -309,21 +304,21 @@ impl RegExpBuiltinsAssembler {
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
             JSRegExpResult::SIZE,
         );
-        tuple_2::<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>>::assign_pair(&mut tie::<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>, tuple_2<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>>>(var_array, var_elements), &raw mut t);
+        tuple_2::<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>>::assign_pair(&mut tie_with_2_args::<_, _, tuple_2<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>>>(var_array, var_elements), &raw mut t);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, allocated);
-        bind!(this, result_has_indices);
-        let map = <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, result_has_indices);
+        let map = cast!(
             &raw mut (*this).base.base_code_assembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                TNode::<Context>::from_t_node_native_context(CodeStubAssembler::load_native_context(
+                TNode::from_t_node_native_context(CodeStubAssembler::load_native_context(
                     this as *mut CodeStubAssembler,
-                    context,
+                    context
                 )),
-                ContextField::REGEXP_RESULT_WITH_INDICES_MAP_INDEX as i32,
+                ContextField::REGEXP_RESULT_WITH_INDICES_MAP_INDEX as i32
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Map
+        );
         let mut t_2 = CodeStubAssembler::allocate_uninitialized_js_array_with_elements(
             this as *mut CodeStubAssembler,
             elements_kind,
@@ -334,26 +329,23 @@ impl RegExpBuiltinsAssembler {
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
             JSRegExpResultWithIndices::SIZE,
         );
-        tuple_2::<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>>::assign_pair(&mut tie::<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>, tuple_2<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>>>(var_array, var_elements), &raw mut t_2);
+        tuple_2::<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>>::assign_pair(&mut tie_with_2_args::<_, _, tuple_2<*mut TypedCodeAssemblerVariable<JSArray>, *mut TypedCodeAssemblerVariable<FixedArrayBase>>>(var_array, var_elements), &raw mut t_2);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, allocated);
-        bind!(this, allocated);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, allocated);
         // Finish result initialization.
 
-        let result = CodeAssembler::unchecked_cast_t_node::<JSArray, JSRegExpResult>(
+        let result = CodeAssembler::unchecked_cast_t_node::<JSRegExpResult, _>(
             &raw mut (*this).base.base_code_assembler,
-            TypedCodeAssemblerVariable::<JSArray>::value(var_array),
+            TypedCodeAssemblerVariable::value(var_array),
         );
         // Load undefined value once here to avoid multiple LoadRoots.
-        let undefined_value = CodeAssembler::unchecked_cast_t_node::<Object, Oddball>(
+        let undefined_value = CodeAssembler::unchecked_cast_t_node::<Oddball, _>(
             &raw mut (*this).base.base_code_assembler,
             CodeAssembler::load_root(&raw mut (*this).base.base_code_assembler, RootIndex::UndefinedValue),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp_result(result),
+            TNode::from_t_node_js_regexp_result(result),
             JSRegExpResult::INDEX_OFFSET,
             index,
         );
@@ -361,24 +353,21 @@ impl RegExpBuiltinsAssembler {
         // complains.
         CodeStubAssembler::store_object_field_object(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp_result(result),
+            TNode::from_t_node_js_regexp_result(result),
             JSRegExpResult::INPUT_OFFSET,
-            TNode::<Object>::from_t_node_string(input),
+            TNode::from_t_node_string(input),
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Oddball,
-            { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp_result(result),
+            TNode::from_t_node_js_regexp_result(result),
             JSRegExpResult::GROUPS_OFFSET,
             undefined_value,
         );
         CodeStubAssembler::store_object_field_object(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp_result(result),
+            TNode::from_t_node_js_regexp_result(result),
             JSRegExpResult::REGEXP_INPUT_OFFSET,
-            TNode::<Object>::from_t_node_string(input),
+            TNode::from_t_node_string(input),
         );
         // If non-smi last_index then store an smi_zero instead.
         let last_index_smi: TNode<Smi> = {
@@ -386,21 +375,18 @@ impl RegExpBuiltinsAssembler {
             rt::temp!(t_4, function_2<TNode<Smi>>);
             CodeStubAssembler::select::<Smi, { PHI_MACHINE_REPRESENTATION_OF_SMI as u8 }>(
                 this as *mut CodeStubAssembler,
-                CodeStubAssembler::tagged_is_smi(
-                    this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::from_t_node_number(last_index),
-                ),
+                CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, TNode::from_t_node_number(last_index)),
                 {
-                    function_2::<TNode<Smi>>::construct::<RegExpBuiltinsAssemblerAllocateRegExpResultClosure>(
+                    function_2::<TNode<Smi>>::construct(
                         t_3.p(),
-                        RegExpBuiltinsAssemblerAllocateRegExpResultClosure { this_: this, last_index },
+                        RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2 { this_: this, last_index },
                     );
                     t_3.live()
                 },
                 {
-                    function_2::<TNode<Smi>>::construct::<RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2>(
+                    function_2::<TNode<Smi>>::construct(
                         t_4.p(),
-                        RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2 { this_: this },
+                        RegExpBuiltinsAssemblerAllocateRegExpResultClosure { this_: this },
                     );
                     t_4.live()
                 },
@@ -409,7 +395,7 @@ impl RegExpBuiltinsAssembler {
         };
         CodeStubAssembler::store_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp_result(result),
+            TNode::from_t_node_js_regexp_result(result),
             JSRegExpResult::REGEXP_LAST_INDEX_OFFSET,
             last_index_smi,
         );
@@ -421,38 +407,33 @@ impl RegExpBuiltinsAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(has_indices),
+            TNode::from_t_node(has_indices),
             finish_initialization,
             GotoHint::Label,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Oddball,
-            { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp_result(result),
+            TNode::from_t_node_js_regexp_result(result),
             JSRegExpResultWithIndices::INDICES_OFFSET,
             undefined_value,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, finish_initialization);
-        bind!(this, finish_initialization);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, finish_initialization);
         // Finish elements initialization.
 
-        CodeStubAssembler::fill_fixed_array_with_value_fixed_array_base::<IntPtrT>(
+        CodeStubAssembler::fill_fixed_array_with_value_fixed_array_base(
             this as *mut CodeStubAssembler,
             elements_kind,
-            TypedCodeAssemblerVariable::<FixedArrayBase>::value(var_elements),
+            TypedCodeAssemblerVariable::value(var_elements),
             Self::int_ptr_zero(this),
             length_intptr,
             RootIndex::UndefinedValue,
         );
         if !elements_out.is_null() {
-            *elements_out = <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(
-                &mut CodeAssembler::cast_t_node::<FixedArrayBase>(
-                    &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<FixedArrayBase>::value(var_elements),
-                    rt::EMPTY.as_ptr(),
-                ),
+            *elements_out = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                TypedCodeAssemblerVariable::value(var_elements),
+                FixedArray
             );
         }
         result
@@ -461,15 +442,15 @@ impl RegExpBuiltinsAssembler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegExpBuiltinsAssemblerAllocateRegExpResultClosure {
+pub struct RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2 {
     pub this_: *mut RegExpBuiltinsAssembler,
     pub last_index: TNode<Number>,
 }
 
-impl RegExpBuiltinsAssemblerAllocateRegExpResultClosure {
+impl RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> CodeAssemblerCheckedNode<Number, true> {
-        CodeAssembler::cast_t_node::<Number>(
+        CodeAssembler::cast_t_node(
             &raw mut (*(*this).this_).base.base_code_assembler,
             (*this).last_index,
             rt::EMPTY.as_ptr(),
@@ -479,24 +460,24 @@ impl RegExpBuiltinsAssemblerAllocateRegExpResultClosure {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2 {
+pub struct RegExpBuiltinsAssemblerAllocateRegExpResultClosure {
     pub this_: *mut RegExpBuiltinsAssembler,
 }
 
-impl RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2 {
+impl RegExpBuiltinsAssemblerAllocateRegExpResultClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Smi> { RegExpBuiltinsAssembler::smi_zero((*this).this_) }
 }
 
-rt::forward!(RegExpBuiltinsAssemblerAllocateRegExpResultClosure as Call<CodeAssemblerCheckedNode<Number, true>, 0, (), ()>: call(this: *const Self) -> CodeAssemblerCheckedNode<Number, true> = Self::call);
-rt::forward!(RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2 as Call<TNode<Smi>, 0, (), ()>: call(this: *const Self) -> TNode<Smi> = Self::call);
+rt::forward!(RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2 as Call<CodeAssemblerCheckedNode<Number, true>, 0>: call(this: *const Self) -> CodeAssemblerCheckedNode<Number, true> = Self::call);
+rt::forward!(RegExpBuiltinsAssemblerAllocateRegExpResultClosure as Call<TNode<Smi>, 0>: call(this: *const Self) -> TNode<Smi> = Self::call);
 
 impl RegExpBuiltinsAssembler {
     pub unsafe fn fast_load_last_index_before_smi_check(this: *mut Self, regexp: TNode<JSRegExp>) -> TNode<Object> {
         // Load the in-object field.
         CodeStubAssembler::load_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp(regexp),
+            TNode::from_t_node_js_regexp(regexp),
             FIELD_OFFSET,
         )
     }
@@ -511,10 +492,9 @@ impl RegExpBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             regexp,
-            Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::last_index_string::<Isolate>(
-                Isolate::factory(CodeAssembler::isolate(&raw const (*this).base.base_code_assembler))
-                    as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::last_index_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
+                &raw const (*this).base.base_code_assembler,
+            )) as *mut FactoryBase<Factory>)),
         )
     }
 
@@ -524,7 +504,7 @@ impl RegExpBuiltinsAssembler {
         // Store the in-object field.
         CodeStubAssembler::store_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp(regexp),
+            TNode::from_t_node_js_regexp(regexp),
             FAST_STORE_LAST_INDEX_FIELD_OFFSET,
             value,
         );
@@ -541,11 +521,9 @@ impl RegExpBuiltinsAssembler {
         regexp: TNode<JSAny>,
         value: TNode<Object>,
     ) {
-        let name = TNode::<String>::from_t_node_internalized_string(CodeAssembler::heap_constant_no_hole::<
-            InternalizedString,
-        >(
+        let name = TNode::<String>::from_t_node_internalized_string(CodeAssembler::heap_constant_no_hole(
             &raw mut (*this).base.base_code_assembler,
-            FactoryBase::<Factory>::last_index_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
+            FactoryBase::last_index_string::<Isolate>(Isolate::factory(CodeAssembler::isolate(
                 &raw const (*this).base.base_code_assembler,
             )) as *mut FactoryBase<Factory>),
         ));
@@ -553,7 +531,7 @@ impl RegExpBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             regexp,
-            TNode::<Object>::from_t_node_string(name),
+            TNode::from_t_node_string(name),
             value,
         );
     }
@@ -587,22 +565,21 @@ impl RegExpBuiltinsAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let cache =
-            <CodeAssemblerCheckedNode<Object, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::load_root(&raw mut (*this).base.base_code_assembler, RootIndex::RegExpSplitCache),
-                rt::EMPTY.as_ptr(),
-            ));
+        let cache = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::load_root(&raw mut (*this).base.base_code_assembler, RootIndex::RegExpSplitCache),
+            FixedArray
+        );
         // The cache is allocated on the first Enter; until then there is nothing to
         // probe.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_fixed_array(cache),
-                TNode::<UnionHeapObject>::from_t_node_fixed_array_read_only(
-                    CodeStubAssembler::empty_fixed_array_constant(this as *mut CodeStubAssembler),
-                ),
+                TNode::from_t_node_fixed_array(cache),
+                TNode::from_t_node_fixed_array_read_only(CodeStubAssembler::empty_fixed_array_constant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1172_VALUE.p() }),
             )),
             miss,
@@ -610,16 +587,16 @@ impl RegExpBuiltinsAssembler {
         );
         let mut key_pattern = CodeStubAssembler::load_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_regexp_data(data),
+            TNode::from_t_node_regexp_data(data),
             offset_of!(RegExpData, wrapper) as i32,
         );
         let hash = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+            TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_name_hash_assume_computed(
+                TNode::from_t_node_uint32_t(CodeStubAssembler::load_name_hash_assume_computed(
                     this as *mut CodeStubAssembler,
-                    TNode::<Name>::from_t_node_string(string),
+                    TNode::from_t_node_string(string),
                 )),
             )),
         );
@@ -673,10 +650,10 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(key_string),
-                        TNode::<UnionHeapObject>::from_t_node_string(*string),
+                        TNode::from_t_node_object(key_string),
+                        TNode::from_t_node_string(*string),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_735_VALUE.p() }),
                     )),
                     if_no_match,
@@ -690,44 +667,40 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(pattern),
-                        TNode::<UnionHeapObject>::from_t_node_object(*key_pattern),
+                        TNode::from_t_node_object(pattern),
+                        TNode::from_t_node_object(*key_pattern),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1255_VALUE.p() }),
                     )),
                     if_no_match,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<FixedArray>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_elements,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
+                    cast!(
                         &raw mut (*this).base.base_code_assembler,
                         CodeStubAssembler::unsafe_load_fixed_array_element(
                             this as *mut CodeStubAssembler,
                             *cache,
                             index,
-                            ResultsCache::ARRAY_OFFSET * TAGGED_SIZE,
+                            ResultsCache::ARRAY_OFFSET * TAGGED_SIZE
                         ),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        FixedArray
+                    ),
                 );
-                TypedCodeAssemblerVariable::<FixedArray>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_last_match_cache,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
+                    cast!(
                         &raw mut (*this).base.base_code_assembler,
                         CodeStubAssembler::unsafe_load_fixed_array_element(
                             this as *mut CodeStubAssembler,
                             *cache,
                             index,
-                            ResultsCache::LAST_MATCH_OFFSET * TAGGED_SIZE,
+                            ResultsCache::LAST_MATCH_OFFSET * TAGGED_SIZE
                         ),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        FixedArray
+                    ),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, found);
             }
@@ -739,7 +712,7 @@ impl RegExpBuiltinsAssembler {
             )
         );
         probe(first_index, try_second);
-        bind!(this, try_second);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_second);
         probe(
             CodeAssembler::word_and(
                 &raw mut (*this).base.base_code_assembler,
@@ -755,40 +728,35 @@ impl RegExpBuiltinsAssembler {
             ),
             miss,
         );
-        bind!(this, found);
-        Self::replay_last_match_info(
-            this,
-            context,
-            string,
-            TypedCodeAssemblerVariable::<FixedArray>::value(var_last_match_cache),
-        );
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, found);
+        Self::replay_last_match_info(this, context, string, TypedCodeAssemblerVariable::value(var_last_match_cache));
         // Enter made the elements copy-on-write, so the result can share them: a
         // write copies the backing store instead of clobbering the entry.
-        let elements = TypedCodeAssemblerVariable::<FixedArray>::value(var_elements);
+        let elements = TypedCodeAssemblerVariable::value(var_elements);
         let array_map = CodeStubAssembler::load_js_array_elements_map_elements_kind(
             this as *mut CodeStubAssembler,
             ElementsKind::PACKED_ELEMENTS,
             CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context),
         );
-        TypedCodeAssemblerVariable::<JSArray>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_result,
             CodeStubAssembler::allocate_js_array_map(
                 this as *mut CodeStubAssembler,
                 array_map,
-                TNode::<FixedArrayBase>::from_t_node_fixed_array(elements),
+                TNode::from_t_node_fixed_array(elements),
                 CodeStubAssembler::smi_tag(
                     this as *mut CodeStubAssembler,
                     CodeStubAssembler::load_fixed_array_base_length(
                         this as *mut CodeStubAssembler,
-                        TNode::<FixedArrayBase>::from_t_node_fixed_array(elements),
+                        TNode::from_t_node_fixed_array(elements),
                     ),
                 ),
-                optional::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT),
+                optional::from_nullopt_t(NULLOPT),
                 JSArray::HEADER_SIZE,
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_found);
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
     }
 
     /// Restores LastMatchInfo from a snapshot_last_match_info result. An empty
@@ -807,14 +775,14 @@ impl RegExpBuiltinsAssembler {
         );
         let register_count = CodeStubAssembler::load_fixed_array_base_length(
             this as *mut CodeStubAssembler,
-            TNode::<FixedArrayBase>::from_t_node_fixed_array(last_match_cache),
+            TNode::from_t_node_fixed_array(last_match_cache),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(register_count),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(register_count),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -822,18 +790,15 @@ impl RegExpBuiltinsAssembler {
             done,
             GotoHint::None,
         );
-        let mut match_info =
-            <CodeAssemblerCheckedNode<Object, true>>::to_regexp_match_info_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let mut match_info = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                context,
+                ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32
+            ),
+            RegExpMatchInfo
+        );
         match_info = Self::prepare_match_info(
             this,
             context,
@@ -844,15 +809,15 @@ impl RegExpBuiltinsAssembler {
         // Both sides hold the capture offsets as Smis.
         CodeStubAssembler::copy_range_smi(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_regexp_match_info(match_info),
+            TNode::from_t_node_regexp_match_info(match_info),
             <TaggedArrayBase<RegExpMatchInfo, Smi>>::offset_of_element_at(0),
-            TNode::<HeapObject>::from_t_node_fixed_array(last_match_cache),
+            TNode::from_t_node_fixed_array(last_match_cache),
             <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(0),
             register_count,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
     }
 
     /// Records the match LastMatchInfo currently holds, for a later hit to replay.
@@ -867,7 +832,7 @@ impl RegExpBuiltinsAssembler {
             var_result = TypedCodeAssemblerVariable::<FixedArray>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_FIXED_ARRAY as u8 },
             >(
-                TNode::<FixedArray>::from_t_node_read_only(CodeStubAssembler::empty_fixed_array_constant(
+                TNode::from_t_node_read_only(CodeStubAssembler::empty_fixed_array_constant(
                     this as *mut CodeStubAssembler
                 )),
                 &raw mut (*this).base.base_code_assembler
@@ -882,58 +847,52 @@ impl RegExpBuiltinsAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(did_match),
+            TNode::from_t_node(did_match),
             done,
             GotoHint::None,
         );
-        let match_info =
-            <CodeAssemblerCheckedNode<Object, true>>::to_regexp_match_info_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let match_info = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                context,
+                ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32
+            ),
+            RegExpMatchInfo
+        );
         let register_count = CodeStubAssembler::positive_smi_untag(
             this as *mut CodeStubAssembler,
-            CodeStubAssembler::load_object_field_as_smi(
+            CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_regexp_match_info(match_info),
+                TNode::from_t_node_regexp_match_info(match_info),
                 offset_of!(RegExpMatchInfo, number_of_capture_registers) as i32,
             ),
         );
-        let snapshot =
-            <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                FixedArrayBase,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::allocate_fixed_array_int_ptr_t(
-                    this as *mut CodeStubAssembler,
-                    ElementsKind::PACKED_ELEMENTS,
-                    register_count,
-                    <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
-                    optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let snapshot = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::allocate_fixed_array_int_ptr_t(
+                this as *mut CodeStubAssembler,
+                ElementsKind::PACKED_ELEMENTS,
+                register_count,
+                <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
+                optional::from_nullopt_t(NULLOPT)
+            ),
+            FixedArray
+        );
         // Both sides hold the capture offsets as Smis.
         CodeStubAssembler::copy_range_smi(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_fixed_array(snapshot),
+            TNode::from_t_node_fixed_array(snapshot),
             <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(0),
-            TNode::<HeapObject>::from_t_node_regexp_match_info(match_info),
+            TNode::from_t_node_regexp_match_info(match_info),
             <TaggedArrayBase<RegExpMatchInfo, Smi>>::offset_of_element_at(0),
             register_count,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        TypedCodeAssemblerVariable::<FixedArray>::assign(var_result, snapshot);
+        TypedCodeAssemblerVariable::assign(var_result, snapshot);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-        bind!(this, done);
-        TypedCodeAssemblerVariable::<FixedArray>::value(var_result)
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
+        TypedCodeAssemblerVariable::value(var_result)
     }
 
     pub unsafe fn load_capture_count(this: *mut Self, data: TNode<RegExpData>) -> TNode<Smi> {
@@ -943,9 +902,9 @@ impl RegExpBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             CodeStubAssembler::smi_equal(
                 this as *mut CodeStubAssembler,
-                CodeStubAssembler::load_object_field_as_smi(
+                CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_regexp_data(data),
+                    TNode::from_t_node_regexp_data(data),
                     offset_of!(RegExpData, type_tag) as i32,
                 ),
                 CodeAssembler::smi_constant_regexp_data_type(
@@ -954,14 +913,14 @@ impl RegExpBuiltinsAssembler {
                 ),
             ),
             {
-                function_2::<TNode<Smi>>::construct::<RegExpBuiltinsAssemblerLoadCaptureCountClosure>(
+                function_2::<TNode<Smi>>::construct(
                     t.p(),
                     RegExpBuiltinsAssemblerLoadCaptureCountClosure { this_: this },
                 );
                 t.live()
             },
             {
-                function_2::<TNode<Smi>>::construct::<RegExpBuiltinsAssemblerLoadCaptureCountClosure_2>(
+                function_2::<TNode<Smi>>::construct(
                     t_2.p(),
                     RegExpBuiltinsAssemblerLoadCaptureCountClosure_2 { this_: this, data },
                 );
@@ -998,16 +957,16 @@ pub struct RegExpBuiltinsAssemblerLoadCaptureCountClosure_2 {
 impl RegExpBuiltinsAssemblerLoadCaptureCountClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Smi> {
-        CodeStubAssembler::load_object_field_as_smi(
+        CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
             (*this).this_ as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_regexp_data((*this).data),
+            TNode::from_t_node_regexp_data((*this).data),
             offset_of!(IrRegExpData, capture_count) as i32,
         )
     }
 }
 
-rt::forward!(RegExpBuiltinsAssemblerLoadCaptureCountClosure as Call<TNode<Smi>, 0, (), ()>: call(this: *const Self) -> TNode<Smi> = Self::call);
-rt::forward!(RegExpBuiltinsAssemblerLoadCaptureCountClosure_2 as Call<TNode<Smi>, 0, (), ()>: call(this: *const Self) -> TNode<Smi> = Self::call);
+rt::forward!(RegExpBuiltinsAssemblerLoadCaptureCountClosure as Call<TNode<Smi>, 0>: call(this: *const Self) -> TNode<Smi> = Self::call);
+rt::forward!(RegExpBuiltinsAssemblerLoadCaptureCountClosure_2 as Call<TNode<Smi>, 0>: call(this: *const Self) -> TNode<Smi> = Self::call);
 
 impl RegExpBuiltinsAssembler {
     pub unsafe fn registers_for_capture_count(this: *mut Self, capture_count: TNode<Smi>) -> TNode<Smi> {
@@ -1051,27 +1010,27 @@ impl RegExpBuiltinsAssembler {
         );
         let num_indices = CodeStubAssembler::positive_smi_untag(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base_code_assembler,
                 CodeStubAssembler::load_object_field(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_regexp_match_info(match_info),
-                    offset_of!(RegExpMatchInfo, number_of_capture_registers) as i32,
+                    TNode::from_t_node_regexp_match_info(match_info),
+                    offset_of!(RegExpMatchInfo, number_of_capture_registers) as i32
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         let num_results = CodeStubAssembler::smi_tag(
             this as *mut CodeStubAssembler,
             CodeAssembler::word_shr_int_ptr_t(&raw mut (*this).base.base_code_assembler, num_indices, 1),
         );
-        let start = CodeStubAssembler::load_array_element_regexp_match_info(
+        let start = CodeStubAssembler::load_array_element::<_, _, Smi, MachineTypeOfSmi>(
             this as *mut CodeStubAssembler,
             match_info,
             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
             0,
         );
-        let end = CodeStubAssembler::load_array_element_regexp_match_info(
+        let end = CodeStubAssembler::load_array_element::<_, _, Smi, MachineTypeOfSmi>(
             this as *mut CodeStubAssembler,
             match_info,
             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 1),
@@ -1080,29 +1039,28 @@ impl RegExpBuiltinsAssembler {
         // Calculate the substring of the first match before creating the result array
         // to avoid an unnecessary write barrier storing the first result.
 
-        let first =
-            <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let first = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_builtin_t_node_object::<String, Smi, Smi, Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    builtin::SubString,
-                    TNode::<Object>::from_t_node_context(context),
-                    string,
-                    start,
-                    end,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                builtin::SubString,
+                TNode::from_t_node_context(context),
+                string,
+                start,
+                end
+            ),
+            String
+        );
         // Load flags and check if the result object needs to have indices.
-        let flags = <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let flags = cast!(
             &raw mut (*this).base.base_code_assembler,
             CodeStubAssembler::load_object_field(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_regexp(regexp),
-                offset_of!(JSRegExp, flags) as i32,
+                TNode::from_t_node_js_regexp(regexp),
+                offset_of!(JSRegExp, flags) as i32
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         let has_indices =
             CodeStubAssembler::is_set_smi(this as *mut CodeStubAssembler, flags, JSRegExpFlag::HasIndices as i32);
         let mut result_elements = TNode::<FixedArray>::new();
@@ -1121,13 +1079,13 @@ impl RegExpBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             result_elements,
             0,
-            TNode::<Object>::from_t_node_string(first),
+            TNode::from_t_node_string(first),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // If no captures exist we can skip named capture handling as well.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+            TNode::from_t_node(CodeStubAssembler::smi_equal(
                 this as *mut CodeStubAssembler,
                 num_results,
                 CodeAssembler::smi_constant_i32(&raw mut (*this).base.base_code_assembler, 1),
@@ -1166,11 +1124,11 @@ impl RegExpBuiltinsAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
-        bind!(this, loop_);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, loop_);
         {
-            let from_cursor = TypedCodeAssemblerVariable::<IntPtrT>::value(var_from_cursor);
-            let to_cursor = TypedCodeAssemblerVariable::<IntPtrT>::value(var_to_cursor);
-            let start_cursor = CodeStubAssembler::load_array_element_regexp_match_info(
+            let from_cursor = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_from_cursor);
+            let to_cursor = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_to_cursor);
+            let start_cursor = CodeStubAssembler::load_array_element::<_, _, Smi, MachineTypeOfSmi>(
                 this as *mut CodeStubAssembler,
                 match_info,
                 from_cursor,
@@ -1184,7 +1142,7 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_equal(
                     this as *mut CodeStubAssembler,
                     start_cursor,
                     CodeAssembler::smi_constant_i32(&raw mut (*this).base.base_code_assembler, -1),
@@ -1197,36 +1155,35 @@ impl RegExpBuiltinsAssembler {
                 from_cursor,
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 1),
             );
-            let end_cursor = CodeStubAssembler::load_array_element_regexp_match_info(
+            let end_cursor = CodeStubAssembler::load_array_element::<_, _, Smi, MachineTypeOfSmi>(
                 this as *mut CodeStubAssembler,
                 match_info,
                 from_cursor_plus1,
                 0,
             );
-            let capture =
-                <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            let capture = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                     &raw mut (*this).base.base_code_assembler,
-                    CodeAssembler::call_builtin_t_node_object::<String, Smi, Smi, Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        builtin::SubString,
-                        TNode::<Object>::from_t_node_context(context),
-                        string,
-                        start_cursor,
-                        end_cursor,
-                    ),
-                    rt::EMPTY.as_ptr(),
-                ));
+                    builtin::SubString,
+                    TNode::from_t_node_context(context),
+                    string,
+                    start_cursor,
+                    end_cursor
+                ),
+                String
+            );
             CodeStubAssembler::unsafe_store_fixed_array_element_int_ptr_t_object(
                 this as *mut CodeStubAssembler,
                 result_elements,
                 to_cursor,
-                TNode::<Object>::from_t_node_string(capture),
+                TNode::from_t_node_string(capture),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 0,
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next_iter);
-            bind!(this, next_iter);
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, next_iter);
+            TypedCodeAssemblerVariable::assign(
                 var_from_cursor,
                 CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
@@ -1234,7 +1191,7 @@ impl RegExpBuiltinsAssembler {
                     CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 2),
                 ),
             );
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_to_cursor,
                 CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
@@ -1244,26 +1201,26 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than(
+                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                         var_from_cursor,
                     )),
-                    TNode::<WordT>::from_t_node_int_ptr_t(limit),
+                    TNode::from_t_node_int_ptr_t(limit),
                 )),
                 loop_,
                 named_captures,
                 BranchHint::None,
             );
         }
-        bind!(this, named_captures);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, named_captures);
         {
             // Preparations for named capture properties. Exit early if the result does
             // not have any named captures to minimize performance impact.
 
             let data = Self::load_regexp_data_from_object(
                 this,
-                TNode::<HeapObject>::from_t_node_js_regexp(regexp),
+                TNode::from_t_node_js_regexp(regexp),
                 offset_of!(JSRegExp, data) as i32,
             );
             // We reach this point only if captures exist, implying that the assigned
@@ -1272,7 +1229,7 @@ impl RegExpBuiltinsAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::has_instance_type(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_regexp_data(data),
+                    TNode::from_t_node_regexp_data(data),
                     instance_types::IR_REG_EXP_DATA_TYPE,
                 ),
             );
@@ -1280,22 +1237,22 @@ impl RegExpBuiltinsAssembler {
             // index at odd indices.
             let maybe_names = CodeStubAssembler::load_protected_pointer_field::<Union<Smi, TrustedFixedArray>>(
                 this as *mut CodeStubAssembler,
-                TNode::<TrustedObject>::from_t_node_regexp_data(data),
+                TNode::from_t_node_regexp_data(data),
                 offset_of!(IrRegExpData, capture_name_map) as i32,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
                     TNode::<UnionHeapObject>::from_t_node_smi_union_smi(maybe_names),
-                    TNode::<UnionHeapObject>::from_t_node_smi(Self::smi_zero(this)),
+                    TNode::from_t_node_smi(Self::smi_zero(this)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_854_VALUE.p() }),
                 )),
                 maybe_build_indices,
                 GotoHint::Label,
             );
             // One or more named captures exist, add a property for each one.
-            let names = CodeAssembler::trusted_cast_trusted_fixed_array(
+            let names = CodeAssembler::trusted_cast::<TrustedFixedArray, _>(
                 &raw mut (*this).base.base_code_assembler,
                 maybe_names,
                 c"from RegExpData".as_ptr(),
@@ -1324,16 +1281,16 @@ impl RegExpBuiltinsAssembler {
             let group_object = CodeStubAssembler::allocate_js_object_from_map(
                 this as *mut CodeStubAssembler,
                 map,
-                optional::<TNode<HeapObject>>::from_v_ref(properties),
-                optional::<TNode<FixedArray>>::from_nullopt_t(NULLOPT),
+                optional::from_value_ref(properties),
+                optional::from_nullopt_t(NULLOPT),
                 <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
                 SlackTrackingMode::NoSlackTracking,
             );
             CodeStubAssembler::store_object_field_object(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_regexp_result(result),
+                TNode::from_t_node_js_regexp_result(result),
                 JSRegExpResult::GROUPS_OFFSET,
-                TNode::<Object>::from_t_node_js_object(group_object),
+                TNode::from_t_node_js_object(group_object),
             );
             rt::object!(
                 TypedCodeAssemblerVariable<IntPtrT>,
@@ -1349,9 +1306,9 @@ impl RegExpBuiltinsAssembler {
                 )
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, inner_loop);
-            bind!(this, inner_loop);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, inner_loop);
             {
-                let i = TypedCodeAssemblerVariable::<IntPtrT>::value(var_i);
+                let i = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_i);
                 let i_plus_1 = CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
                     i,
@@ -1362,36 +1319,34 @@ impl RegExpBuiltinsAssembler {
                     i_plus_1,
                     CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 1),
                 );
-                let name = <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        TorqueGeneratedExportedMacrosAssembler::LoadTrustedFixedArrayObjects(
-                            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                            names,
-                            i,
-                        ),
-                        rt::EMPTY.as_ptr(),
+                let name = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    TorqueGeneratedExportedMacrosAssembler::LoadTrustedFixedArrayObjects(
+                        &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                        names,
+                        i
                     ),
+                    String
                 );
-                let index =
-                    <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        TorqueGeneratedExportedMacrosAssembler::LoadTrustedFixedArrayObjects(
-                            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                            names,
-                            i_plus_1,
-                        ),
-                        rt::EMPTY.as_ptr(),
-                    ));
-                let capture = cast_2!(
-                    this,
-                    CodeStubAssembler::load_fixed_array_element_t_node::<IntPtrT>(
+                let index = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    TorqueGeneratedExportedMacrosAssembler::LoadTrustedFixedArrayObjects(
+                        &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                        names,
+                        i_plus_1
+                    ),
+                    Smi
+                );
+                let capture = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeStubAssembler::load_fixed_array_element_t_node(
                         this as *mut CodeStubAssembler,
                         result_elements,
                         CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, index),
                         0,
                         CheckBounds::Always
-                    )
+                    ),
+                    HeapObject
                 );
                 // TODO(v8:8213): For maintainability, we should call a CSA/Torque
                 // implementation of create_data_property instead.
@@ -1438,31 +1393,25 @@ impl RegExpBuiltinsAssembler {
                     )
                 );
                 CodeStubAssembler::name_dictionary_lookup::<
-                    NameDictionary,
+                    _,
                     { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                     { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                     { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 >(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            properties,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    TNode::<Name>::from_t_node_string(name),
+                    cast!(&raw mut (*this).base.base_code_assembler, properties, NameDictionary),
+                    TNode::from_t_node_string(name),
                     duplicate_name,
                     var_name_index,
                     add_name_entry,
                     LookupMode::FindExistingOrInsertionIndex,
                 );
-                bind!(this, duplicate_name);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, duplicate_name);
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                    TNode::from_t_node(CodeStubAssembler::is_undefined(
                         this as *mut CodeStubAssembler,
-                        TNode::<Object>::from_t_node_heap_object(capture),
+                        TNode::from_t_node_heap_object(capture),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_458_VALUE.p() }),
                     )),
                     next,
@@ -1470,48 +1419,36 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeStubAssembler::store_value_by_key_index(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            properties,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
-                    TNode::<Object>::from_t_node_heap_object(capture),
+                    cast!(&raw mut (*this).base.base_code_assembler, properties, NameDictionary),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
+                    TNode::from_t_node_heap_object(capture),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-                bind!(this, add_name_entry);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, add_name_entry);
                 CodeStubAssembler::add_to_dictionary(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            properties,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    TNode::<Name>::from_t_node_string(name),
-                    TNode::<Object>::from_t_node_heap_object(capture),
+                    cast!(&raw mut (*this).base.base_code_assembler, properties, NameDictionary),
+                    TNode::from_t_node_string(name),
+                    TNode::from_t_node_heap_object(capture),
                     add_dictionary_property_slow,
-                    optional::<TNode<IntPtrT>>::from_v(TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index)),
+                    optional::from_value(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index)),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-                bind!(this, next);
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(var_i, i_plus_2);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
+                TypedCodeAssemblerVariable::assign(var_i, i_plus_2);
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
+                    TNode::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_i)),
-                        TNode::<WordT>::from_t_node_int_ptr_t(names_length),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_i)),
+                        TNode::from_t_node_int_ptr_t(names_length),
                     )),
                     maybe_build_indices,
                     inner_loop,
                     BranchHint::None,
                 );
-                bind!(this, add_dictionary_property_slow);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, add_dictionary_property_slow);
                 // If the dictionary needs resizing, the above Add call will jump here
                 // before making any changes. This shouldn't happen because we allocated
                 // the dictionary with enough space above.
@@ -1520,31 +1457,31 @@ impl RegExpBuiltinsAssembler {
         }
         // Build indices if needed (i.e. if the /d flag is present) after named
         // capture groups are processed.
-        bind!(this, maybe_build_indices);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, maybe_build_indices);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(has_indices),
+            TNode::from_t_node(has_indices),
             out,
             GotoHint::Label,
         );
-        let indices = CodeAssembler::unchecked_cast_t_node::<Object, JSRegExpResultIndices>(
+        let indices = CodeAssembler::unchecked_cast_t_node::<JSRegExpResultIndices, _>(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_runtime_function_id::<JSRegExp, RegExpMatchInfo, Object>(
+            CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::RegExpBuildIndices,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 regexp,
                 match_info,
             ),
         );
         CodeStubAssembler::store_object_field_object(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp_result(result),
+            TNode::from_t_node_js_regexp_result(result),
             JSRegExpResultWithIndices::INDICES_OFFSET,
             TNode::<Object>::from_t_node_js_regexp_result_indices(indices),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, out);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
         result
     }
 
@@ -1560,43 +1497,51 @@ impl RegExpBuiltinsAssembler {
         var_string_start: *mut TypedCodeAssemblerVariable<RawPtrT>,
         var_string_end: *mut TypedCodeAssemblerVariable<RawPtrT>,
     ) {
+        rt::dcheck!(
+            CodeAssemblerVariable::rep(var_string_start as *const CodeAssemblerVariable)
+                == MachineType::PointerRepresentation()
+        );
+        rt::dcheck!(
+            CodeAssemblerVariable::rep(var_string_end as *const CodeAssemblerVariable)
+                == MachineType::PointerRepresentation()
+        );
         let kind: ElementsKind = if matches!(encoding, StringEncoding::ONE_BYTE_ENCODING) {
             ElementsKind::UINT8_ELEMENTS
         } else {
             ElementsKind::UINT16_ELEMENTS
         };
-        let from_offset = CodeStubAssembler::element_offset_from_index::<IntPtrT>(
+        let from_offset = CodeStubAssembler::element_offset_from_index(
             this as *mut CodeStubAssembler,
             CodeAssembler::int_ptr_add(&raw mut (*this).base.base_code_assembler, offset, last_index),
             kind,
             0,
         );
-        TypedCodeAssemblerVariable::<RawPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_string_start,
             CodeAssembler::reinterpret_cast::<RawPtrT>(
                 &raw mut (*this).base.base_code_assembler,
                 CodeAssembler::int_ptr_add_word_t(
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<WordT>::from_t_node_raw_ptr_t(string_data),
-                    TNode::<WordT>::from_t_node_int_ptr_t(from_offset),
+                    TNode::from_t_node_int_ptr_t(from_offset),
                 )
                 .to_node_ptr(),
             ),
         );
-        let to_offset = CodeStubAssembler::element_offset_from_index::<IntPtrT>(
+        let to_offset = CodeStubAssembler::element_offset_from_index(
             this as *mut CodeStubAssembler,
             CodeAssembler::int_ptr_add(&raw mut (*this).base.base_code_assembler, offset, string_length),
             kind,
             0,
         );
-        TypedCodeAssemblerVariable::<RawPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_string_end,
             CodeAssembler::reinterpret_cast::<RawPtrT>(
                 &raw mut (*this).base.base_code_assembler,
                 CodeAssembler::int_ptr_add_word_t(
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<WordT>::from_t_node_raw_ptr_t(string_data),
-                    TNode::<WordT>::from_t_node_int_ptr_t(to_offset),
+                    TNode::from_t_node_int_ptr_t(to_offset),
                 )
                 .to_node_ptr(),
             ),
@@ -1636,7 +1581,7 @@ impl RegExpBuiltinsAssembler {
             var_vector = TypedCodeAssemblerVariable::<RawPtrT>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T as u8 },
             >(
-                CodeAssembler::unchecked_cast_t_node::<IntPtrT, RawPtrT>(
+                CodeAssembler::unchecked_cast_t_node::<RawPtrT, _>(
                     &raw mut (*this).base.base_code_assembler,
                     CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0)
                 ),
@@ -1646,7 +1591,7 @@ impl RegExpBuiltinsAssembler {
         // Too large?
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_above(
+            TNode::from_t_node(CodeStubAssembler::smi_above(
                 this as *mut CodeStubAssembler,
                 register_count,
                 CodeAssembler::smi_constant_i32(
@@ -1663,7 +1608,7 @@ impl RegExpBuiltinsAssembler {
                 &raw const (*this).base.base_code_assembler,
             )),
         );
-        TypedCodeAssemblerVariable::<RawPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_vector,
             CodeAssembler::unchecked_cast::<RawPtrT>(
                 &raw mut (*this).base.base_code_assembler,
@@ -1677,10 +1622,10 @@ impl RegExpBuiltinsAssembler {
         // Owned by someone else?
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+            TNode::from_t_node(CodeAssembler::word_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_raw_ptr_t(TypedCodeAssemblerVariable::<RawPtrT>::value(var_vector)),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::<WordT>::from_t_node_raw_ptr_t(TypedCodeAssemblerVariable::value(var_vector)),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -1697,8 +1642,8 @@ impl RegExpBuiltinsAssembler {
             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0).to_node_ptr(),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, if_dynamic);
-        TypedCodeAssemblerVariable::<BoolT>::assign(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_dynamic);
+        TypedCodeAssemblerVariable::assign(
             var_is_dynamic,
             CodeAssembler::int32_true_constant(&raw mut (*this).base.base_code_assembler),
         );
@@ -1706,20 +1651,20 @@ impl RegExpBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::isolate_address(),
         );
-        TypedCodeAssemblerVariable::<RawPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_vector,
             CodeAssembler::unchecked_cast::<RawPtrT>(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_c_function_node::<ExternalReference, Int32T>(
+                CodeAssembler::call_c_function_with_2_cargs(
                     &raw mut (*this).base.base_code_assembler,
                     CodeAssembler::external_constant(
                         &raw mut (*this).base.base_code_assembler,
                         ExternalReference::allocate_regexp_result_vector(),
                     )
                     .to_node_ptr(),
-                    optional::<MachineType>::from_v(MachineType::Pointer()),
-                    make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
-                    make_pair::<MachineType, TNode<Int32T>>(
+                    optional::from_value(MachineType::Pointer()),
+                    make_pair(MachineType::Pointer(), isolate_ptr),
+                    make_pair(
                         MachineType::Uint32(),
                         CodeStubAssembler::smi_to_int32(this as *mut CodeStubAssembler, register_count),
                     ),
@@ -1727,11 +1672,8 @@ impl RegExpBuiltinsAssembler {
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, out);
-        pair::with_u1(
-            TypedCodeAssemblerVariable::<RawPtrT>::value(var_vector),
-            TypedCodeAssemblerVariable::<BoolT>::value(var_is_dynamic),
-        )
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
+        pair::with_u1(TypedCodeAssemblerVariable::value(var_vector), TypedCodeAssemblerVariable::value(var_is_dynamic))
     }
 
     pub unsafe fn free_regexp_result_vector(this: *mut Self, result_vector: TNode<RawPtrT>, is_dynamic: TNode<BoolT>) {
@@ -1749,7 +1691,7 @@ impl RegExpBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(is_dynamic),
+            TNode::from_t_node(is_dynamic),
             if_dynamic,
             GotoHint::Fallthrough,
         );
@@ -1768,25 +1710,25 @@ impl RegExpBuiltinsAssembler {
             result_vector.to_node_ptr(),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, if_dynamic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_dynamic);
         let isolate_ptr = CodeAssembler::external_constant(
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::isolate_address(),
         );
         // void
-        CodeAssembler::call_c_function_node::<ExternalReference, RawPtrT>(
+        CodeAssembler::call_c_function_with_2_cargs(
             &raw mut (*this).base.base_code_assembler,
             CodeAssembler::external_constant(
                 &raw mut (*this).base.base_code_assembler,
                 ExternalReference::free_regexp_result_vector(),
             )
             .to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::Pointer()),
-            make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
-            make_pair::<MachineType, TNode<RawPtrT>>(MachineType::Pointer(), result_vector),
+            optional::from_value(MachineType::Pointer()),
+            make_pair(MachineType::Pointer(), isolate_ptr),
+            make_pair(MachineType::Pointer(), result_vector),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, out);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
     }
 }
 
@@ -1820,66 +1762,58 @@ impl RegExpBuiltinsAssembler {
             );
             let available_slots = CodeStubAssembler::load_word_array_length_regexp_match_info(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<RegExpMatchInfo>::value(var_match_info),
+                TypedCodeAssemblerVariable::value(var_match_info),
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than_or_equal(
+                TNode::from_t_node(CodeAssembler::int_ptr_less_than_or_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
+                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
                         this as *mut CodeStubAssembler,
                         register_count,
                     )),
-                    TNode::<WordT>::from_t_node_int_ptr_t(available_slots),
+                    TNode::from_t_node_int_ptr_t(available_slots),
                 )),
                 next,
                 GotoHint::Label,
             );
             // Grow.
-            TypedCodeAssemblerVariable::<RegExpMatchInfo>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_match_info,
-                <CodeAssemblerCheckedNode<Object, true>>::to_regexp_match_info_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_runtime_function_id::<RegExpMatchInfo, Smi, Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            FunctionId::RegExpGrowRegExpMatchInfo,
-                            TNode::<Object>::from_t_node_context(context),
-                            TypedCodeAssemblerVariable::<RegExpMatchInfo>::value(var_match_info),
-                            register_count,
-                        ),
-                        rt::EMPTY.as_ptr(),
+                        FunctionId::RegExpGrowRegExpMatchInfo,
+                        TNode::from_t_node_context(context),
+                        TypedCodeAssemblerVariable::value(var_match_info),
+                        register_count
                     ),
+                    RegExpMatchInfo
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-            bind!(this, next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
         }
         CodeStubAssembler::store_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_regexp_match_info(TypedCodeAssemblerVariable::<RegExpMatchInfo>::value(
-                var_match_info,
-            )),
+            TNode::from_t_node_regexp_match_info(TypedCodeAssemblerVariable::value(var_match_info)),
             offset_of!(RegExpMatchInfo, number_of_capture_registers) as i32,
             register_count,
         );
         CodeStubAssembler::store_object_field_object(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_regexp_match_info(TypedCodeAssemblerVariable::<RegExpMatchInfo>::value(
-                var_match_info,
-            )),
+            TNode::from_t_node_regexp_match_info(TypedCodeAssemblerVariable::value(var_match_info)),
             offset_of!(RegExpMatchInfo, last_subject) as i32,
-            TNode::<Object>::from_t_node_string(subject),
+            TNode::from_t_node_string(subject),
         );
         CodeStubAssembler::store_object_field_object(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_regexp_match_info(TypedCodeAssemblerVariable::<RegExpMatchInfo>::value(
-                var_match_info,
-            )),
+            TNode::from_t_node_regexp_match_info(TypedCodeAssemblerVariable::value(var_match_info)),
             offset_of!(RegExpMatchInfo, last_input) as i32,
-            TNode::<Object>::from_t_node_string(subject),
+            TNode::from_t_node_string(subject),
         );
-        TypedCodeAssemblerVariable::<RegExpMatchInfo>::value(var_match_info)
+        TypedCodeAssemblerVariable::value(var_match_info)
     }
 
     pub unsafe fn initialize_match_info_from_registers(
@@ -1899,7 +1833,7 @@ impl RegExpBuiltinsAssembler {
         //   result_offsets_vector + register_count * INT32_SIZE.
         {
             // The offset within result_offsets_vector.
-            let loop_start = CodeAssembler::unchecked_cast_t_node::<RawPtrT, IntPtrT>(
+            let loop_start = CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
                 &raw mut (*this).base.base_code_assembler,
                 result_offsets_vector,
             );
@@ -1928,9 +1862,7 @@ impl RegExpBuiltinsAssembler {
             );
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
-                function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
-                    InitializeMatchInfoFromRegistersClosure,
-                >(
+                function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(
                     t.p(),
                     InitializeMatchInfoFromRegistersClosure {
                         this_: this,
@@ -1939,7 +1871,7 @@ impl RegExpBuiltinsAssembler {
                     },
                 );
                 CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
-                    IntPtrT,
+                    _,
                     { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
                 >(
                     this as *mut CodeStubAssembler,
@@ -1981,14 +1913,10 @@ impl InitializeMatchInfoFromRegistersClosure {
             &raw mut (*(*this).this_).base.base_code_assembler,
             MachineRepresentation::Tagged,
             (*(*this).prepared_match_info).to_node_ptr(),
-            TypedCodeAssemblerVariable::<IntPtrT>::value((*this).var_to_offset).to_node_ptr(),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t((*this).var_to_offset).to_node_ptr(),
             smi_value.to_node_ptr(),
         );
-        CodeStubAssembler::increment::<IntPtrT>(
-            (*this).this_ as *mut CodeStubAssembler,
-            (*this).var_to_offset,
-            TAGGED_SIZE,
-        );
+        CodeStubAssembler::increment((*this).this_ as *mut CodeStubAssembler, (*this).var_to_offset, TAGGED_SIZE);
     }
 }
 
@@ -2029,7 +1957,7 @@ impl RegExpBuiltinsAssembler {
         );
         let data = Self::load_regexp_data_from_object(
             this,
-            TNode::<HeapObject>::from_t_node_js_regexp(regexp),
+            TNode::from_t_node_js_regexp(regexp),
             offset_of!(JSRegExp, data) as i32,
         );
         let register_count_per_match = Self::registers_for_capture_count(this, Self::load_capture_count(this, data));
@@ -2039,7 +1967,7 @@ impl RegExpBuiltinsAssembler {
         let mut result_offsets_vector_is_dynamic = TNode::<BoolT>::new();
         let mut t = Self::load_or_allocate_regexp_result_vector(this, result_offsets_vector_length);
         tuple_2::<*mut TNode<RawPtrT>, *mut TNode<BoolT>>::assign_pair(
-            &mut tie::<*mut TNode<RawPtrT>, *mut TNode<BoolT>, tuple_2<*mut TNode<RawPtrT>, *mut TNode<BoolT>>>(
+            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<RawPtrT>, *mut TNode<BoolT>>>(
                 &raw mut result_offsets_vector,
                 &raw mut result_offsets_vector_is_dynamic,
             ),
@@ -2078,10 +2006,10 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+                TNode::from_t_node(CodeAssembler::int_ptr_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_uint_ptr_t(num_matches),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_uint_ptr_t(num_matches),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -2089,18 +2017,16 @@ impl RegExpBuiltinsAssembler {
                 not_matched,
                 GotoHint::None,
             );
-            let last_match_info = <CodeAssemblerCheckedNode<Object, true>>::to_regexp_match_info_t_node(
-                &mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                        &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                        context,
-                        ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32,
-                    ),
-                    rt::EMPTY.as_ptr(),
+            let last_match_info = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                    context,
+                    ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32
                 ),
+                RegExpMatchInfo
             );
-            TypedCodeAssemblerVariable::<RegExpMatchInfo>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_result,
                 Self::initialize_match_info_from_registers(
                     this,
@@ -2113,21 +2039,21 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
         }
-        bind!(this, if_exception);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         Self::free_regexp_result_vector(this, result_offsets_vector, result_offsets_vector_is_dynamic);
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-        bind!(this, not_matched);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_matched);
         Self::free_regexp_result_vector(this, result_offsets_vector, result_offsets_vector_is_dynamic);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_not_matched);
-        bind!(this, out);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
         Self::free_regexp_result_vector(this, result_offsets_vector, result_offsets_vector_is_dynamic);
-        TypedCodeAssemblerVariable::<RegExpMatchInfo>::value(var_result)
+        TypedCodeAssemblerVariable::value(var_result)
     }
 
     /// This is the new API which makes it possible to use the global irregexp
@@ -2200,9 +2126,9 @@ impl RegExpBuiltinsAssembler {
 
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_not_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_not_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_number(last_index),
+                TNode::from_t_node_number(last_index),
             )),
             out,
             GotoHint::Fallthrough,
@@ -2210,18 +2136,14 @@ impl RegExpBuiltinsAssembler {
         let int_string_length = CodeStubAssembler::load_string_length_as_word(this as *mut CodeStubAssembler, string);
         let int_last_index = CodeStubAssembler::positive_smi_untag(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Number>(
-                &raw mut (*this).base.base_code_assembler,
-                last_index,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, last_index, Smi),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_greater_than(
+            TNode::from_t_node(CodeAssembler::uint_ptr_greater_than(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(int_last_index),
-                TNode::<WordT>::from_t_node_int_ptr_t(int_string_length),
+                TNode::from_t_node_int_ptr_t(int_last_index),
+                TNode::from_t_node_int_ptr_t(int_string_length),
             )),
             out,
             GotoHint::Fallthrough,
@@ -2254,9 +2176,9 @@ impl RegExpBuiltinsAssembler {
             );
             let tag = CodeStubAssembler::smi_to_int32(
                 this as *mut CodeStubAssembler,
-                CodeStubAssembler::load_object_field_as_smi(
+                CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_regexp_data(data),
+                    TNode::from_t_node_regexp_data(data),
                     offset_of!(RegExpData, type_tag) as i32,
                 ),
             );
@@ -2271,9 +2193,9 @@ impl RegExpBuiltinsAssembler {
                 &raw mut labels as *mut *mut CodeAssemblerLabel,
                 arraysize!(values),
             );
-            bind!(this, unreachable);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, unreachable);
             CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-            bind!(this, next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
         }
         // Throw out attempts that cannot match without entering the engine, using
         // two filters built during compilation: (chars & mask) == value over the
@@ -2294,16 +2216,16 @@ impl RegExpBuiltinsAssembler {
                 )
             );
             // Most regexps have neither filter; see RegExpData::HAS_QUICK_CHECK.
-            let internal_flags = CodeStubAssembler::load_object_field_as_uint32_t(
+            let internal_flags = CodeStubAssembler::load_object_field_as_2::<Uint32T>(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_regexp_data(data),
+                TNode::from_t_node_regexp_data(data),
                 offset_of!(RegExpData, internal_flags) as i32,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
+                    TNode::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
                         &raw mut (*this).base.base_code_assembler,
                         internal_flags,
                         CodeAssembler::uint32_constant(
@@ -2311,7 +2233,7 @@ impl RegExpBuiltinsAssembler {
                             RegExpData::HAS_QUICK_CHECK,
                         ),
                     )),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -2321,7 +2243,7 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(ToDirectStringAssembler::is_one_byte(to_direct)),
+                TNode::from_t_node(ToDirectStringAssembler::is_one_byte(to_direct)),
                 proceed,
                 GotoHint::None,
             );
@@ -2337,17 +2259,17 @@ impl RegExpBuiltinsAssembler {
             );
             let string_data = ToDirectStringAssembler::pointer_to_data(to_direct, proceed);
             // Mask first.
-            let mask = CodeStubAssembler::load_object_field_as_uint32_t(
+            let mask = CodeStubAssembler::load_object_field_as_2::<Uint32T>(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_regexp_data(data),
+                TNode::from_t_node_regexp_data(data),
                 offset_of!(RegExpData, quick_check_mask) as i32,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(mask),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint32_t(mask),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -2359,10 +2281,10 @@ impl RegExpBuiltinsAssembler {
             // one, so a shorter tail skips ahead to it rather than giving up.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+                TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(remaining),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(remaining),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         (UINT32_SIZE / CHAR_SIZE) as isize,
                     )),
@@ -2370,15 +2292,15 @@ impl RegExpBuiltinsAssembler {
                 try_bitset,
                 GotoHint::None,
             );
-            let expected = CodeStubAssembler::load_object_field_as_uint32_t(
+            let expected = CodeStubAssembler::load_object_field_as_2::<Uint32T>(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_regexp_data(data),
+                TNode::from_t_node_regexp_data(data),
                 offset_of!(RegExpData, quick_check_value) as i32,
             );
-            let loaded_word = CodeAssembler::load_with_offset_uint32_t(
+            let loaded_word = CodeAssembler::load_with_offset::<Uint32T, MachineTypeOf<Uint32T>>(
                 &raw mut (*this).base.base_code_assembler,
                 string_data.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(actual_index),
+                TNode::from_t_node_int_ptr_t(actual_index),
             );
             let masked_chars = TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
                 &raw mut (*this).base.base_code_assembler,
@@ -2387,10 +2309,10 @@ impl RegExpBuiltinsAssembler {
             ));
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
                     masked_chars,
-                    TNode::<Word32T>::from_t_node_uint32_t(expected),
+                    TNode::from_t_node_uint32_t(expected),
                 )),
                 try_bitset,
                 out,
@@ -2399,13 +2321,13 @@ impl RegExpBuiltinsAssembler {
             // A set bit means "no match can start with this character", so a regexp
             // without a bitset has all zeroes and falls through on its own.  Reads a
             // single character, so unlike the mask it works on a short tail too.
-            bind!(this, try_bitset);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_bitset);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+                TNode::from_t_node(CodeAssembler::int_ptr_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(remaining),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(remaining),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -2413,10 +2335,13 @@ impl RegExpBuiltinsAssembler {
                 proceed,
                 GotoHint::None,
             );
-            let c = TNode::<Uint32T>::from_t_node_uint8_t(CodeAssembler::load_with_offset_uint8_t(
+            let c = TNode::<Uint32T>::from_t_node_uint8_t(CodeAssembler::load_with_offset::<
+                Uint8T,
+                MachineTypeOf<Uint8T>,
+            >(
                 &raw mut (*this).base.base_code_assembler,
                 string_data.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(actual_index),
+                TNode::from_t_node_int_ptr_t(actual_index),
             ));
             // RegExpData::quick_check_bitset_bit open-coded, since CSA cannot call it:
             // 'a' (97) is word 3, bit 1, so load at byte offset 12 and test 1 << 1.
@@ -2428,13 +2353,13 @@ impl RegExpBuiltinsAssembler {
             let bits_per_word_log2 = INT32_SIZE_LOG2 + BITS_PER_BYTE_LOG2;
             let word_index = CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::word_shr(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::word_shr(
                     &raw mut (*this).base.base_code_assembler,
                     CodeAssembler::change_uint32_to_word(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(c),
+                        TNode::from_t_node_uint32_t(c),
                     ),
-                    TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         bits_per_word_log2 as isize,
                     )),
@@ -2443,14 +2368,14 @@ impl RegExpBuiltinsAssembler {
             let word_offset = CodeAssembler::word_shl(
                 &raw mut (*this).base.base_code_assembler,
                 word_index,
-                TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     INT32_SIZE_LOG2 as isize,
                 )),
             );
-            let word = CodeStubAssembler::load_object_field_int_ptr_t_as_uint32_t(
+            let word = CodeStubAssembler::load_object_field_int_ptr_t_as::<Uint32T>(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_regexp_data(data),
+                TNode::from_t_node_regexp_data(data),
                 CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
                     CodeAssembler::int_ptr_constant(
@@ -2474,14 +2399,14 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
+                    TNode::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
                         &raw mut (*this).base.base_code_assembler,
                         word,
                         bit,
                     )),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -2490,7 +2415,7 @@ impl RegExpBuiltinsAssembler {
                 out,
                 BranchHint::None,
             );
-            bind!(this, proceed);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, proceed);
         }
         // Check (number_of_captures + 1) * 2 <= offsets vector size.
         // Load the irregexp code or bytecode object and offsets into the subject
@@ -2542,12 +2467,12 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(ToDirectStringAssembler::is_one_byte(to_direct)),
+                TNode::from_t_node(ToDirectStringAssembler::is_one_byte(to_direct)),
                 if_isonebyte,
                 if_istwobyte,
                 BranchHint::None,
             );
-            bind!(this, if_isonebyte);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_isonebyte);
             Self::get_string_pointers(
                 this,
                 direct_string_data,
@@ -2558,24 +2483,24 @@ impl RegExpBuiltinsAssembler {
                 var_string_start,
                 var_string_end,
             );
-            TypedCodeAssemblerVariable::<TrustedPointerHandleT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_code,
-                CodeStubAssembler::load_object_field_as_trusted_pointer_handle_t(
+                CodeStubAssembler::load_object_field_as_2::<TrustedPointerHandleT>(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_regexp_data(data),
+                    TNode::from_t_node_regexp_data(data),
                     offset_of!(IrRegExpData, latin1_code) as i32,
                 ),
             );
-            TypedCodeAssemblerVariable::<Object>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_bytecode,
                 CodeStubAssembler::load_object_field(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_regexp_data(data),
+                    TNode::from_t_node_regexp_data(data),
                     offset_of!(IrRegExpData, latin1_bytecode) as i32,
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-            bind!(this, if_istwobyte);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_istwobyte);
             Self::get_string_pointers(
                 this,
                 direct_string_data,
@@ -2586,36 +2511,34 @@ impl RegExpBuiltinsAssembler {
                 var_string_start,
                 var_string_end,
             );
-            TypedCodeAssemblerVariable::<TrustedPointerHandleT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_code,
-                CodeStubAssembler::load_object_field_as_trusted_pointer_handle_t(
+                CodeStubAssembler::load_object_field_as_2::<TrustedPointerHandleT>(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_regexp_data(data),
+                    TNode::from_t_node_regexp_data(data),
                     offset_of!(IrRegExpData, uc16_code) as i32,
                 ),
             );
-            TypedCodeAssemblerVariable::<Object>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_bytecode,
                 CodeStubAssembler::load_object_field(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_regexp_data(data),
+                    TNode::from_t_node_regexp_data(data),
                     offset_of!(IrRegExpData, uc16_bytecode) as i32,
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-            bind!(this, next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
         }
         // Check that the irregexp code has been generated for the actual string
         // encoding.
 
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_trusted_pointer_handle_t(TypedCodeAssemblerVariable::<
-                    TrustedPointerHandleT,
-                >::value(var_code)),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_trusted_pointer_handle_t(TypedCodeAssemblerVariable::value(var_code)),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     NULL_TRUSTED_POINTER_HANDLE as i32,
                 )),
@@ -2652,11 +2575,11 @@ impl RegExpBuiltinsAssembler {
         // Argument 2: Start of string data. This argument is ignored in the
         // interpreter.
         let arg2_type = type_ptr;
-        let arg2 = TypedCodeAssemblerVariable::<RawPtrT>::value(var_string_start);
+        let arg2 = TypedCodeAssemblerVariable::value(var_string_start);
         // Argument 3: End of string data. This argument is ignored in the
         // interpreter.
         let arg3_type = type_ptr;
-        let arg3 = TypedCodeAssemblerVariable::<RawPtrT>::value(var_string_end);
+        let arg3 = TypedCodeAssemblerVariable::value(var_string_end);
         // Argument 4: result offsets vector.
         let arg4_type = type_ptr;
         let arg4 = result_offsets_vector;
@@ -2677,17 +2600,17 @@ impl RegExpBuiltinsAssembler {
         // Argument 8: Regular expression data object. This argument is ignored in
         // native irregexp code.
         let arg8_type = type_tagged;
-        let arg8 = CodeAssembler::trusted_cast_ir_regexp_data(
+        let arg8 = CodeAssembler::trusted_cast::<IrRegExpData, _>(
             &raw mut (*this).base.base_code_assembler,
             data,
             c"type checked above".as_ptr(),
             rt::EMPTY.as_ptr(),
         );
-        let code = CodeAssembler::trusted_cast::<TrustedObject>(
+        let code = CodeAssembler::trusted_cast::<Code, _>(
             &raw mut (*this).base.base_code_assembler,
             CodeStubAssembler::resolve_trusted_pointer_handle(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<TrustedPointerHandleT>::value(var_code),
+                TypedCodeAssemblerVariable::value(var_code),
                 CppHeapPointerTagRange::new(CODE_TRUSTED_POINTER_TAG),
             ),
             c"from trusted table".as_ptr(),
@@ -2705,37 +2628,34 @@ impl RegExpBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 code_entry.to_node_ptr(),
                 retval_type,
-                make_pair::<MachineType, TNode<String>>(arg0_type, arg0),
-                make_pair::<MachineType, TNode<Int32T>>(arg1_type, arg1),
-                make_pair::<MachineType, TNode<RawPtrT>>(arg2_type, arg2),
-                make_pair::<MachineType, TNode<RawPtrT>>(arg3_type, arg3),
-                make_pair::<MachineType, TNode<RawPtrT>>(arg4_type, arg4),
-                make_pair::<MachineType, TNode<Int32T>>(arg5_type, arg5),
-                make_pair::<MachineType, TNode<Int32T>>(arg6_type, arg6),
-                make_pair::<MachineType, TNode<ExternalReference>>(arg7_type, arg7),
-                make_pair::<MachineType, TNode<IrRegExpData>>(arg8_type, arg8),
+                make_pair(arg0_type, arg0),
+                make_pair(arg1_type, arg1),
+                make_pair(arg2_type, arg2),
+                make_pair(arg3_type, arg3),
+                make_pair(arg4_type, arg4),
+                make_pair(arg5_type, arg5),
+                make_pair(arg6_type, arg6),
+                make_pair(arg7_type, arg7),
+                make_pair(arg8_type, arg8),
             ),
         );
         // Check the result.
         let int_result = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(result),
+            TNode::from_t_node_int32_t(result),
         );
-        TypedCodeAssemblerVariable::<UintPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_result,
-            CodeAssembler::unchecked_cast_t_node::<IntPtrT, UintPtrT>(
-                &raw mut (*this).base.base_code_assembler,
-                int_result,
-            ),
+            CodeAssembler::unchecked_cast_t_node::<UintPtrT, _>(&raw mut (*this).base.base_code_assembler, int_result),
         );
         const { assert!(RegExp::INTERNAL_REGEXP_SUCCESS == 1) };
         const { assert!(RegExp::INTERNAL_REGEXP_FAILURE == 0) };
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(int_result),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(int_result),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     RegExp::INTERNAL_REGEXP_FAILURE as isize,
                 )),
@@ -2747,10 +2667,10 @@ impl RegExpBuiltinsAssembler {
         // okay to be a bit slower there.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(int_result),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(int_result),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     RegExp::INTERNAL_REGEXP_RETRY as isize,
                 )),
@@ -2760,10 +2680,10 @@ impl RegExpBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(int_result),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(int_result),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     RegExp::INTERNAL_REGEXP_EXCEPTION as isize,
                 )),
@@ -2775,22 +2695,22 @@ impl RegExpBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             CodeAssembler::int_ptr_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(int_result),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(int_result),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     RegExp::INTERNAL_REGEXP_FALLBACK_TO_EXPERIMENTAL as isize,
                 )),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, retry_experimental);
-        bind!(this, if_exception);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         CodeAssembler::call_runtime::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ThrowStackOverflow,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-        bind!(this, retry_experimental);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, retry_experimental);
         // Set the implicit (untagged) arg.
         let vector_arg = CodeAssembler::external_constant(
             &raw mut (*this).base.base_code_assembler,
@@ -2802,29 +2722,28 @@ impl RegExpBuiltinsAssembler {
             vector_arg.to_node_ptr(),
             result_offsets_vector.to_node_ptr(),
         );
-        let result_as_smi =
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let result_as_smi = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_runtime_t_node::<RegExpData, String, Number, Smi, Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    FunctionId::RegExpExperimentalOneshotExec,
-                    TNode::<Object>::from_t_node_context(context),
-                    data,
-                    string,
-                    last_index,
-                    CodeStubAssembler::smi_from_int32(this as *mut CodeStubAssembler, result_offsets_vector_length),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        TypedCodeAssemblerVariable::<UintPtrT>::assign(
+                FunctionId::RegExpExperimentalOneshotExec,
+                TNode::from_t_node_context(context),
+                data,
+                string,
+                last_index,
+                CodeStubAssembler::smi_from_int32(this as *mut CodeStubAssembler, result_offsets_vector_length)
+            ),
+            Smi
+        );
+        TypedCodeAssemblerVariable::assign(
             var_result,
-            CodeAssembler::unchecked_cast_t_node::<IntPtrT, UintPtrT>(
+            CodeAssembler::unchecked_cast_t_node::<UintPtrT, _>(
                 &raw mut (*this).base.base_code_assembler,
                 CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, result_as_smi),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, runtime);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
         // Set the implicit (untagged) arg.
         let vector_arg = CodeAssembler::external_constant(
             &raw mut (*this).base.base_code_assembler,
@@ -2836,53 +2755,48 @@ impl RegExpBuiltinsAssembler {
             vector_arg.to_node_ptr(),
             result_offsets_vector.to_node_ptr(),
         );
-        let result_as_smi =
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let result_as_smi = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_runtime_t_node::<RegExpData, String, Number, Smi, Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    FunctionId::RegExpExec,
-                    TNode::<Object>::from_t_node_context(context),
-                    data,
-                    string,
-                    last_index,
-                    CodeStubAssembler::smi_from_int32(this as *mut CodeStubAssembler, result_offsets_vector_length),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        TypedCodeAssemblerVariable::<UintPtrT>::assign(
+                FunctionId::RegExpExec,
+                TNode::from_t_node_context(context),
+                data,
+                string,
+                last_index,
+                CodeStubAssembler::smi_from_int32(this as *mut CodeStubAssembler, result_offsets_vector_length)
+            ),
+            Smi
+        );
+        TypedCodeAssemblerVariable::assign(
             var_result,
-            CodeAssembler::unchecked_cast_t_node::<IntPtrT, UintPtrT>(
+            CodeAssembler::unchecked_cast_t_node::<UintPtrT, _>(
                 &raw mut (*this).base.base_code_assembler,
                 CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, result_as_smi),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, atom);
-        TypedCodeAssemblerVariable::<UintPtrT>::assign(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, atom);
+        TypedCodeAssemblerVariable::assign(
             var_result,
             Self::regexp_exec_atom(
                 this,
                 context,
-                CodeAssembler::trusted_cast_atom_regexp_data(
+                CodeAssembler::trusted_cast::<AtomRegExpData, _>(
                     &raw mut (*this).base.base_code_assembler,
                     data,
                     c"type checked above".as_ptr(),
                     rt::EMPTY.as_ptr(),
                 ),
                 string,
-                <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Number>(
-                    &raw mut (*this).base.base_code_assembler,
-                    last_index,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, last_index, Smi),
                 result_offsets_vector,
                 result_offsets_vector_length,
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, out);
-        TypedCodeAssemblerVariable::<UintPtrT>::value(var_result)
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
+        TypedCodeAssemblerVariable::value(var_result)
     }
 
     pub unsafe fn is_fast_regexp_no_prototype_with_map(
@@ -2903,35 +2817,34 @@ impl RegExpBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler
             )
         );
-        TypedCodeAssemblerVariable::<BoolT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_result,
             CodeAssembler::int32_false_constant(&raw mut (*this).base.base_code_assembler),
         );
         CodeStubAssembler::goto_if_force_slow_path(this as *mut CodeStubAssembler, out);
         let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
-        let regexp_fun =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::REGEXP_FUNCTION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let regexp_fun = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::REGEXP_FUNCTION_INDEX as i32
+            ),
+            JSFunction
+        );
         let initial_map = TNode::<Object>::from_t_node_js_receiver_union_t_node(
             CodeStubAssembler::load_js_function_prototype_or_initial_map(this as *mut CodeStubAssembler, regexp_fun),
         );
         let has_initialmap = CodeStubAssembler::tagged_equal(
             this as *mut CodeStubAssembler,
-            TNode::<UnionHeapObject>::from_t_node_map(map),
-            TNode::<UnionHeapObject>::from_t_node_object(initial_map),
+            TNode::from_t_node_map(map),
+            TNode::from_t_node_object(initial_map),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_403_VALUE.p() }),
         );
-        TypedCodeAssemblerVariable::<BoolT>::assign(var_result, has_initialmap);
+        TypedCodeAssemblerVariable::assign(var_result, has_initialmap);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(has_initialmap),
+            TNode::from_t_node(has_initialmap),
             out,
             GotoHint::Fallthrough,
         );
@@ -2939,19 +2852,15 @@ impl RegExpBuiltinsAssembler {
         // user-code execution on the fast path.
         let last_index = Self::fast_load_last_index_before_smi_check(
             this,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_regexp_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                object,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, object, JSRegExp),
         );
-        TypedCodeAssemblerVariable::<BoolT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_result,
             CodeStubAssembler::tagged_is_positive_smi(this as *mut CodeStubAssembler, last_index),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, out);
-        TypedCodeAssemblerVariable::<BoolT>::value(var_result)
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
+        TypedCodeAssemblerVariable::value(var_result)
     }
 
     /// Performs fast path checks on the given object itself, but omits prototype
@@ -2965,7 +2874,10 @@ impl RegExpBuiltinsAssembler {
             this,
             context,
             object,
-            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, object)),
+            CodeStubAssembler::load_map(
+                this as *mut CodeStubAssembler,
+                cast!(&raw mut (*this).base.base_code_assembler, object, HeapObject),
+            ),
         )
     }
 
@@ -2984,39 +2896,36 @@ impl RegExpBuiltinsAssembler {
         // conservative here.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_regexp_species_protector_cell_invalid(
+            TNode::from_t_node(CodeStubAssembler::is_regexp_species_protector_cell_invalid(
                 this as *mut CodeStubAssembler,
             )),
             if_ismodified,
             GotoHint::Fallthrough,
         );
         let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
-        let regexp_fun =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::REGEXP_FUNCTION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        let initial_map = CodeAssemblerCheckedNodeJSReceiver::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-            Union4<JSReceiver, Map, Tuple2, TheHole>,
-        >(
+        let regexp_fun = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::REGEXP_FUNCTION_INDEX as i32
+            ),
+            JSFunction
+        );
+        let initial_map = cast_4!(
             &raw mut (*this).base.base_code_assembler,
             CodeStubAssembler::load_js_function_prototype_or_initial_map(this as *mut CodeStubAssembler, regexp_fun),
-            rt::EMPTY.as_ptr(),
-        ));
+            Map
+        );
         let has_initialmap = CodeStubAssembler::tagged_equal(
             this as *mut CodeStubAssembler,
-            TNode::<UnionHeapObject>::from_t_node_map(map),
-            TNode::<UnionHeapObject>::from_t_node_map(initial_map),
+            TNode::from_t_node_map(map),
+            TNode::from_t_node_map(initial_map),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_777_VALUE.p() }),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(has_initialmap),
+            TNode::from_t_node(has_initialmap),
             if_ismodified,
             GotoHint::Fallthrough,
         );
@@ -3024,35 +2933,25 @@ impl RegExpBuiltinsAssembler {
         // user-code execution on the fast path.
         let last_index = Self::fast_load_last_index_before_smi_check(
             this,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_regexp_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                object,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, object, JSRegExp),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_positive_smi(
-                this as *mut CodeStubAssembler,
-                last_index,
-            )),
+            TNode::from_t_node(CodeStubAssembler::tagged_is_positive_smi(this as *mut CodeStubAssembler, last_index)),
             if_ismodified,
             GotoHint::Fallthrough,
         );
         // Verify the prototype.
 
-        let initial_proto_initial_map =
-            <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::REGEXP_PROTOTYPE_MAP_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let initial_proto_initial_map = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::REGEXP_PROTOTYPE_MAP_INDEX as i32
+            ),
+            Map
+        );
         let mut properties_to_check = rt::room!([DescriptorIndexNameValue; 2]);
         let mut property_count: i32 = 0;
         *(&raw mut properties_to_check as *mut DescriptorIndexNameValue).offset(property_count as isize) =
@@ -3064,7 +2963,7 @@ impl RegExpBuiltinsAssembler {
         property_count = property_count.wrapping_add(1);
         if additional_property_to_check.to_bool() {
             *(&raw mut properties_to_check as *mut DescriptorIndexNameValue).offset(property_count as isize) =
-                *optional::<DescriptorIndexNameValue>::deref_mut(&raw mut additional_property_to_check);
+                *optional::deref_mut(&raw mut additional_property_to_check);
             property_count = property_count.wrapping_add(1);
         }
         rt::object!(
@@ -3073,7 +2972,7 @@ impl RegExpBuiltinsAssembler {
                 prototype_check_flags,
                 native_context,
                 initial_proto_initial_map,
-                Vector::<DescriptorIndexNameValue>::with_data(
+                Vector::with_data(
                     &raw mut properties_to_check as *mut DescriptorIndexNameValue,
                     property_count as usize
                 )
@@ -3098,8 +2997,8 @@ impl RegExpBuiltinsAssembler {
             context,
             object,
             CodeStubAssembler::load_map(this as *mut CodeStubAssembler, object),
-            Flags::<u32, u32, u32>::from_flag(PrototypeCheckAssembler::CHECK_PROTOTYPE_PROPERTY_CONSTNESS),
-            optional::<DescriptorIndexNameValue>::from_v(DescriptorIndexNameValue {
+            Flags::from_flag(PrototypeCheckAssembler::CHECK_PROTOTYPE_PROPERTY_CONSTNESS),
+            optional::from_value(DescriptorIndexNameValue {
                 descriptor_index: JSRegExp::SYMBOL_SEARCH_FUNCTION_DESCRIPTOR_INDEX,
                 name_root_index: RootIndex::KsearchSymbol,
                 expected_value_context_index: ContextField::REGEXP_SEARCH_FUNCTION_INDEX as i32,
@@ -3121,8 +3020,8 @@ impl RegExpBuiltinsAssembler {
             context,
             object,
             CodeStubAssembler::load_map(this as *mut CodeStubAssembler, object),
-            Flags::<u32, u32, u32>::from_flag(PrototypeCheckAssembler::CHECK_PROTOTYPE_PROPERTY_CONSTNESS),
-            optional::<DescriptorIndexNameValue>::from_v(DescriptorIndexNameValue {
+            Flags::from_flag(PrototypeCheckAssembler::CHECK_PROTOTYPE_PROPERTY_CONSTNESS),
+            optional::from_value(DescriptorIndexNameValue {
                 descriptor_index: JSRegExp::SYMBOL_MATCH_FUNCTION_DESCRIPTOR_INDEX,
                 name_root_index: RootIndex::KmatchSymbol,
                 expected_value_context_index: ContextField::REGEXP_MATCH_FUNCTION_INDEX as i32,
@@ -3147,8 +3046,8 @@ impl RegExpBuiltinsAssembler {
             context,
             object,
             CodeStubAssembler::load_map(this as *mut CodeStubAssembler, object),
-            Flags::<u32, u32, u32>::from_flag(PrototypeCheckAssembler::CHECK_PROTOTYPE_PROPERTY_CONSTNESS),
-            optional::<DescriptorIndexNameValue>::from_nullopt_t(NULLOPT),
+            Flags::from_flag(PrototypeCheckAssembler::CHECK_PROTOTYPE_PROPERTY_CONSTNESS),
+            optional::from_nullopt_t(NULLOPT),
             if_isunmodified,
             if_ismodified,
         );
@@ -3166,8 +3065,8 @@ impl RegExpBuiltinsAssembler {
             context,
             object,
             CodeStubAssembler::load_map(this as *mut CodeStubAssembler, object),
-            Flags::<u32, u32, u32>::from_flag(PrototypeCheckAssembler::CHECK_FULL),
-            optional::<DescriptorIndexNameValue>::from_nullopt_t(NULLOPT),
+            Flags::from_flag(PrototypeCheckAssembler::CHECK_FULL),
+            optional::from_nullopt_t(NULLOPT),
             if_isunmodified,
             if_ismodified,
         );
@@ -3183,18 +3082,21 @@ impl RegExpBuiltinsAssembler {
         // Could be a Smi.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(object),
+                TNode::from_t_node_object(object),
             )),
             if_ismodified,
             GotoHint::None,
         );
-        let map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, object));
+        let map = CodeStubAssembler::load_map(
+            this as *mut CodeStubAssembler,
+            cast!(&raw mut (*this).base.base_code_assembler, object, HeapObject),
+        );
         let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
         let initial_regexp_result_map = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             ContextField::REGEXP_RESULT_MAP_INDEX as i32,
         );
         rt::object!(
@@ -3205,28 +3107,28 @@ impl RegExpBuiltinsAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_map(map),
-                TNode::<UnionHeapObject>::from_t_node_object(initial_regexp_result_map),
+                TNode::from_t_node_map(map),
+                TNode::from_t_node_object(initial_regexp_result_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1949_VALUE.p() }),
             )),
             if_isunmodified,
             maybe_result_with_indices,
             BranchHint::True,
         );
-        bind!(this, maybe_result_with_indices);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, maybe_result_with_indices);
         let initial_regexp_result_with_indices_map = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             ContextField::REGEXP_RESULT_WITH_INDICES_MAP_INDEX as i32,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_map(map),
-                TNode::<UnionHeapObject>::from_t_node_object(initial_regexp_result_with_indices_map),
+                TNode::from_t_node_map(map),
+                TNode::from_t_node_object(initial_regexp_result_with_indices_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_459_VALUE.p() }),
             )),
             if_isunmodified,
@@ -3254,31 +3156,22 @@ impl RegExpBuiltinsAssembler {
         );
         let result = CodeAssembler::unchecked_cast::<IntPtrT>(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_machine_type_pair_machine_type_pair_node::<
-                AtomRegExpData,
-                String,
-                Int32T,
-                RawPtrT,
-                Int32T,
-            >(
+            CodeAssembler::call_c_function_with_6_cargs(
                 &raw mut (*this).base.base_code_assembler,
                 f.to_node_ptr(),
-                optional::<MachineType>::from_v(MachineType::IntPtr()),
-                make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
-                make_pair::<MachineType, TNode<AtomRegExpData>>(MachineType::TaggedPointer(), data),
-                make_pair::<MachineType, TNode<String>>(MachineType::TaggedPointer(), subject_string),
-                make_pair::<MachineType, TNode<Int32T>>(
+                optional::from_value(MachineType::IntPtr()),
+                make_pair(MachineType::Pointer(), isolate_ptr),
+                make_pair(MachineType::TaggedPointer(), data),
+                make_pair(MachineType::TaggedPointer(), subject_string),
+                make_pair(
                     MachineType::Int32(),
                     CodeStubAssembler::smi_to_int32(this as *mut CodeStubAssembler, last_index),
                 ),
-                make_pair::<MachineType, TNode<RawPtrT>>(MachineType::Pointer(), result_offsets_vector),
-                make_pair::<MachineType, TNode<Int32T>>(MachineType::Int32(), result_offsets_vector_length),
+                make_pair(MachineType::Pointer(), result_offsets_vector),
+                make_pair(MachineType::Int32(), result_offsets_vector_length),
             ),
         );
-        CodeAssembler::unsigned_word_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_int_ptr_t(result),
-        )
+        CodeAssembler::unsigned_word_t(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_int_ptr_t(result))
     }
 }
 
@@ -3337,21 +3230,21 @@ impl RegExpExecAtomAssembler {
         );
         let data = RegExpBuiltinsAssembler::load_regexp_data_from_object(
             this as *mut RegExpBuiltinsAssembler,
-            TNode::<HeapObject>::from_t_node_js_regexp(regexp),
+            TNode::from_t_node_js_regexp(regexp),
             offset_of!(JSRegExp, data) as i32,
         );
         CodeStubAssembler::fast_check(
             &raw mut (*this).base.base,
             CodeStubAssembler::has_instance_type(
                 &raw mut (*this).base.base,
-                TNode::<HeapObject>::from_t_node_regexp_data(data),
+                TNode::from_t_node_regexp_data(data),
                 instance_types::ATOM_REG_EXP_DATA_TYPE,
             ),
         );
         // Callers ensure that last_index is in-bounds.
-        let needle_string = CodeStubAssembler::load_object_field_as_string(
+        let needle_string = CodeStubAssembler::load_object_field_as::<String, MachineTypeOf_2<String>>(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_regexp_data(data),
+            TNode::from_t_node_regexp_data(data),
             offset_of!(AtomRegExpData, pattern) as i32,
         );
         // ATOM patterns are guaranteed to not be the empty string (these are
@@ -3359,19 +3252,18 @@ impl RegExpExecAtomAssembler {
         //
         // This is especially relevant for crbug.com/1075514: atom patterns are
         // non-empty and thus guaranteed not to match at the end of the string.
-        let match_from =
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let match_from = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                 &raw mut (*this).base.base.base_code_assembler,
-                CodeAssembler::call_builtin_t_node_object::<String, String, Smi, Object>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    builtin::StringIndexOf,
-                    TNode::<Object>::from_t_node_context(context),
-                    subject_string,
-                    needle_string,
-                    last_index,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                builtin::StringIndexOf,
+                TNode::from_t_node_context(context),
+                subject_string,
+                needle_string,
+                last_index
+            ),
+            Smi
+        );
         rt::object!(
             if_failure = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base.base_code_assembler,
@@ -3386,7 +3278,7 @@ impl RegExpExecAtomAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+            TNode::from_t_node(CodeStubAssembler::smi_equal(
                 &raw mut (*this).base.base,
                 match_from,
                 CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, -1),
@@ -3395,7 +3287,7 @@ impl RegExpExecAtomAssembler {
             if_success,
             BranchHint::None,
         );
-        bind_2!(this, if_success);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_success);
         let num_registers: u32 = 2;
         let match_to = CodeStubAssembler::smi_add(
             &raw mut (*this).base.base,
@@ -3404,7 +3296,7 @@ impl RegExpExecAtomAssembler {
         );
         CodeStubAssembler::store_object_field(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_regexp_match_info(match_info),
+            TNode::from_t_node_regexp_match_info(match_info),
             offset_of!(RegExpMatchInfo, number_of_capture_registers) as i32,
             CodeAssembler::smi_constant_smi(
                 &raw mut (*this).base.base.base_code_assembler,
@@ -3413,15 +3305,15 @@ impl RegExpExecAtomAssembler {
         );
         CodeStubAssembler::store_object_field_object(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_regexp_match_info(match_info),
+            TNode::from_t_node_regexp_match_info(match_info),
             offset_of!(RegExpMatchInfo, last_subject) as i32,
-            TNode::<Object>::from_t_node_string(subject_string),
+            TNode::from_t_node_string(subject_string),
         );
         CodeStubAssembler::store_object_field_object(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_regexp_match_info(match_info),
+            TNode::from_t_node_regexp_match_info(match_info),
             offset_of!(RegExpMatchInfo, last_input) as i32,
-            TNode::<Object>::from_t_node_string(subject_string),
+            TNode::from_t_node_string(subject_string),
         );
         CodeStubAssembler::unsafe_store_array_element(
             &raw mut (*this).base.base,
@@ -3439,12 +3331,12 @@ impl RegExpExecAtomAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_regexp_match_info(match_info),
+            TNode::from_t_node_regexp_match_info(match_info),
         );
-        bind_2!(this, if_failure);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_failure);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_null_read_only(CodeStubAssembler::null_constant(&raw mut (*this).base.base)),
+            TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(&raw mut (*this).base.base)),
         );
     }
 
@@ -3531,23 +3423,16 @@ impl RegExpBuiltinsAssembler {
 
         if is_fastpath {
             // Refer to JSRegExp's flag property on the fast-path.
-            let flags_smi =
-                <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_object_field(
-                        this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAny>(
-                                &raw mut (*this).base.base_code_assembler,
-                                regexp,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                        offset_of!(JSRegExp, flags) as i32,
-                    ),
-                    rt::EMPTY.as_ptr(),
-                ));
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            let flags_smi = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_object_field(
+                    this as *mut CodeStubAssembler,
+                    cast!(&raw mut (*this).base.base_code_assembler, regexp, HeapObject),
+                    offset_of!(JSRegExp, flags) as i32
+                ),
+                Smi
+            );
+            TypedCodeAssemblerVariable::assign(
                 var_flags,
                 CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, flags_smi),
             );
@@ -3560,19 +3445,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::HasIndices as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3588,19 +3473,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Global as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3616,19 +3501,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::IgnoreCase as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3644,19 +3529,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Linear as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3672,19 +3557,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Multiline as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3700,19 +3585,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::DotAll as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3728,19 +3613,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Unicode as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3756,19 +3641,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::UnicodeSets as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3784,19 +3669,19 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Sticky as u32,
                     )),
                     next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
@@ -3804,8 +3689,9 @@ impl RegExpBuiltinsAssembler {
                 CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
             }
         } else {
+            rt::dcheck!(!is_fastpath);
             // Fall back to GetProperty stub on the slow-path.
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(var_flags, Self::int_ptr_zero(this));
+            TypedCodeAssemblerVariable::assign(var_flags, Self::int_ptr_zero(this));
             case_for_flag!(
                 next,
                 flag,
@@ -3923,17 +3809,17 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::word32_and_word32_t_word32_t(
+                        CodeAssembler::word32_and_2_word32_ts(
                             &raw mut (*this).base.base_code_assembler,
                             flag_value,
-                            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                                 &raw mut (*this).base.base_code_assembler,
                                 0xFF,
                             )),
                         ),
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             0,
                         )),
@@ -3945,7 +3831,7 @@ impl RegExpBuiltinsAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     regexp,
-                    Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
+                    Handle::from_handle(Factory::internalize_utf8_string(
                         Isolate::factory(isolate),
                         string_view::of(c"linear"),
                     )),
@@ -3963,21 +3849,21 @@ impl RegExpBuiltinsAssembler {
                     next,
                 );
                 CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_isflagset);
-                TypedCodeAssemblerVariable::<Uint32T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_length,
                     CodeAssembler::uint32_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
+                        TypedCodeAssemblerVariable::value(var_length),
                         CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
                     ),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_flags,
                     CodeAssembler::signed_word_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::word_or(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::word_or(
                             &raw mut (*this).base.base_code_assembler,
-                            TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags),
+                            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags),
                             CodeAssembler::int_ptr_constant(
                                 &raw mut (*this).base.base_code_assembler,
                                 JSRegExpFlag::Linear as isize,
@@ -3993,17 +3879,14 @@ impl RegExpBuiltinsAssembler {
         // corresponding char for each set flag.
 
         {
-            let string =
-                <CodeAssemblerCheckedNode<Union<SeqOneByteString, String>, true>>::to_seq_one_byte_string_t_node(
-                    &mut CodeAssembler::cast_t_node::<Union<SeqOneByteString, String>>(
-                        &raw mut (*this).base.base_code_assembler,
-                        TorqueGeneratedExportedMacrosAssembler::AllocateSeqOneByteString(
-                            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                            TypedCodeAssemblerVariable::<Uint32T>::value(var_length),
-                        ),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                );
+            let string = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                TorqueGeneratedExportedMacrosAssembler::AllocateSeqOneByteString(
+                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                    TypedCodeAssemblerVariable::value(var_length)
+                ),
+                SeqOneByteString
+            );
             rt::object!(
                 TypedCodeAssemblerVariable<IntPtrT>,
                 var_offset = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
@@ -4030,9 +3913,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::HasIndices as u32,
                     )),
                     next,
@@ -4043,14 +3926,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4066,9 +3949,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Global as u32,
                     )),
                     next,
@@ -4079,14 +3962,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4102,9 +3985,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::IgnoreCase as u32,
                     )),
                     next,
@@ -4115,14 +3998,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4138,9 +4021,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Linear as u32,
                     )),
                     next,
@@ -4151,14 +4034,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4174,9 +4057,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Multiline as u32,
                     )),
                     next,
@@ -4187,14 +4070,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4210,9 +4093,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::DotAll as u32,
                     )),
                     next,
@@ -4223,14 +4106,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4246,9 +4129,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Unicode as u32,
                     )),
                     next,
@@ -4259,14 +4142,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4282,9 +4165,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::UnicodeSets as u32,
                     )),
                     next,
@@ -4295,14 +4178,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4318,9 +4201,9 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_flags)),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_flags)),
                         JSRegExpFlag::Sticky as u32,
                     )),
                     next,
@@ -4331,14 +4214,14 @@ impl RegExpBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     MachineRepresentation::Word8,
                     string.to_node_ptr(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset).to_node_ptr(),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset).to_node_ptr(),
                     value.to_node_ptr(),
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_offset,
                     CodeAssembler::int_ptr_add(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_offset),
                         int_one,
                     ),
                 );
@@ -4346,30 +4229,25 @@ impl RegExpBuiltinsAssembler {
                 CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
             }
             if is_fastpath {
-                TypedCodeAssemblerVariable::<String>::assign(
-                    result,
-                    TNode::<String>::from_t_node_seq_one_byte_string(string),
-                );
+                TypedCodeAssemblerVariable::assign(result, TNode::<String>::from_t_node_seq_one_byte_string(string));
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-                bind!(this, runtime);
-                TypedCodeAssemblerVariable::<String>::assign(
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
+                TypedCodeAssemblerVariable::assign(
                     result,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
+                    cast!(
+                        &raw mut (*this).base.base_code_assembler,
+                        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
                             &raw mut (*this).base.base_code_assembler,
-                            CodeAssembler::call_runtime_object_function_id::<JSAny, Object>(
-                                &raw mut (*this).base.base_code_assembler,
-                                FunctionId::RegExpStringFromFlags,
-                                TNode::<Object>::from_t_node_context(context),
-                                regexp,
-                            ),
-                            rt::EMPTY.as_ptr(),
+                            FunctionId::RegExpStringFromFlags,
+                            TNode::from_t_node_context(context),
+                            regexp
                         ),
+                        String
                     ),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-                bind!(this, done);
-                TypedCodeAssemblerVariable::<String>::value(result)
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
+                TypedCodeAssemblerVariable::value(result)
             } else {
                 TNode::<String>::from_t_node_seq_one_byte_string(string)
             }
@@ -4378,19 +4256,79 @@ impl RegExpBuiltinsAssembler {
 }
 
 macro_rules! case_for_flag {
-    ($next:ident, $flag:ident, $this:expr, $name:expr, $flag_2:expr, $context:expr, $regexp:expr, $isolate:expr, $var_length:expr, $var_flags:expr) => {
-        {
-            rt::object!(crate::src::compiler::code_assembler::CodeAssemblerLabel, $next = crate::src::compiler::code_assembler::CodeAssemblerLabel::construct(&raw mut (*$this).base.base_code_assembler, crate::src::compiler::code_assembler::CodeAssemblerLabelType::NonDeferred));
-            let $flag = crate::src::codegen::tnode::TNode::<crate::src::objects::objects::Object>::from_t_node_js_any(crate::src::codegen::code_stub_assembler::CodeStubAssembler::get_property($this as *mut crate::src::codegen::code_stub_assembler::CodeStubAssembler, $context, $regexp, crate::src::handles::handles::Handle::<crate::src::objects::name::Name>::from_handle::<crate::src::objects::string::String>(crate::src::heap::factory::Factory::internalize_utf8_string(crate::src::execution::isolate::Isolate::factory($isolate), $name))));
-            rt::object!(crate::src::compiler::code_assembler::CodeAssemblerLabel, if_isflagset = crate::src::compiler::code_assembler::CodeAssemblerLabel::construct(&raw mut (*$this).base.base_code_assembler, crate::src::compiler::code_assembler::CodeAssemblerLabelType::NonDeferred));
-            crate::src::codegen::code_stub_assembler::CodeStubAssembler::branch_if_to_boolean_is_true($this as *mut crate::src::codegen::code_stub_assembler::CodeStubAssembler, $flag, if_isflagset, $next);
-            crate::src::codegen::code_stub_assembler::CodeStubAssembler::bind($this as *mut crate::src::codegen::code_stub_assembler::CodeStubAssembler, if_isflagset);
-            crate::src::compiler::code_assembler::TypedCodeAssemblerVariable::<crate::src::codegen::tnode::Uint32T>::assign($var_length, crate::src::compiler::code_assembler::CodeAssembler::uint32_add(&raw mut (*$this).base.base_code_assembler, crate::src::compiler::code_assembler::TypedCodeAssemblerVariable::<crate::src::codegen::tnode::Uint32T>::value($var_length), crate::src::compiler::code_assembler::CodeAssembler::uint32_constant(&raw mut (*$this).base.base_code_assembler, 1)));
-            crate::src::compiler::code_assembler::TypedCodeAssemblerVariable::<crate::src::codegen::tnode::IntPtrT>::assign($var_flags, crate::src::compiler::code_assembler::CodeAssembler::signed_word_t(&raw mut (*$this).base.base_code_assembler, crate::src::codegen::tnode::TNode::<crate::src::codegen::tnode::WordT>::from_t_node_int_ptr_t(crate::src::compiler::code_assembler::CodeAssembler::word_or(&raw mut (*$this).base.base_code_assembler, crate::src::compiler::code_assembler::TypedCodeAssemblerVariable::<crate::src::codegen::tnode::IntPtrT>::value($var_flags), crate::src::compiler::code_assembler::CodeAssembler::int_ptr_constant(&raw mut (*$this).base.base_code_assembler, $flag_2)))));
-            crate::src::compiler::code_assembler::CodeAssembler::goto(&raw mut (*$this).base.base_code_assembler, $next);
-            crate::src::codegen::code_stub_assembler::CodeStubAssembler::bind($this as *mut crate::src::codegen::code_stub_assembler::CodeStubAssembler, $next);
-        }
-    };
+    ($next:ident, $flag:ident, $this:expr, $name:expr, $flag_2:expr, $context:expr, $regexp:expr, $isolate:expr, $var_length:expr, $var_flags:expr) => {{
+        rt::object!(
+            crate::src::compiler::code_assembler::CodeAssemblerLabel,
+            $next = crate::src::compiler::code_assembler::CodeAssemblerLabel::construct(
+                &raw mut (*$this).base.base_code_assembler,
+                crate::src::compiler::code_assembler::CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        let $flag = crate::src::codegen::tnode::TNode::<crate::src::objects::objects::Object>::from_t_node_js_any(
+            crate::src::codegen::code_stub_assembler::CodeStubAssembler::get_property(
+                $this as *mut crate::src::codegen::code_stub_assembler::CodeStubAssembler,
+                $context,
+                $regexp,
+                crate::src::handles::handles::Handle::from_handle(
+                    crate::src::heap::factory::Factory::internalize_utf8_string(
+                        crate::src::execution::isolate::Isolate::factory($isolate),
+                        $name,
+                    ),
+                ),
+            ),
+        );
+        rt::object!(
+            crate::src::compiler::code_assembler::CodeAssemblerLabel,
+            if_isflagset = crate::src::compiler::code_assembler::CodeAssemblerLabel::construct(
+                &raw mut (*$this).base.base_code_assembler,
+                crate::src::compiler::code_assembler::CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        crate::src::codegen::code_stub_assembler::CodeStubAssembler::branch_if_to_boolean_is_true(
+            $this as *mut crate::src::codegen::code_stub_assembler::CodeStubAssembler,
+            $flag,
+            if_isflagset,
+            $next,
+        );
+        crate::src::codegen::code_stub_assembler::CodeStubAssembler::bind(
+            $this as *mut crate::src::codegen::code_stub_assembler::CodeStubAssembler,
+            if_isflagset,
+        );
+        crate::src::compiler::code_assembler::TypedCodeAssemblerVariable::assign(
+            $var_length,
+            crate::src::compiler::code_assembler::CodeAssembler::uint32_add(
+                &raw mut (*$this).base.base_code_assembler,
+                crate::src::compiler::code_assembler::TypedCodeAssemblerVariable::value($var_length),
+                crate::src::compiler::code_assembler::CodeAssembler::uint32_constant(
+                    &raw mut (*$this).base.base_code_assembler,
+                    1,
+                ),
+            ),
+        );
+        crate::src::compiler::code_assembler::TypedCodeAssemblerVariable::assign(
+            $var_flags,
+            crate::src::compiler::code_assembler::CodeAssembler::signed_word_t(
+                &raw mut (*$this).base.base_code_assembler,
+                crate::src::codegen::tnode::TNode::from_t_node_int_ptr_t(
+                    crate::src::compiler::code_assembler::CodeAssembler::word_or(
+                        &raw mut (*$this).base.base_code_assembler,
+                        crate::src::compiler::code_assembler::TypedCodeAssemblerVariable::<
+                            crate::src::codegen::tnode::IntPtrT,
+                        >::value_int_ptr_t($var_flags),
+                        crate::src::compiler::code_assembler::CodeAssembler::int_ptr_constant(
+                            &raw mut (*$this).base.base_code_assembler,
+                            $flag_2,
+                        ),
+                    ),
+                ),
+            ),
+        );
+        crate::src::compiler::code_assembler::CodeAssembler::goto(&raw mut (*$this).base.base_code_assembler, $next);
+        crate::src::codegen::code_stub_assembler::CodeStubAssembler::bind(
+            $this as *mut crate::src::codegen::code_stub_assembler::CodeStubAssembler,
+            $next,
+        );
+    }};
 }
 pub(crate) use case_for_flag;
 
@@ -4416,14 +4354,14 @@ impl RegExpBuiltinsAssembler {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_134_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<Object>>::construct::<RegExpBuiltinsAssemblerRegExpInitializeClosure_3>(
+                    function_2::<TNode<Object>>::construct(
                         t.p(),
                         RegExpBuiltinsAssemblerRegExpInitializeClosure_3 { this_: this },
                     );
                     t.live()
                 },
                 {
-                    function_2::<TNode<Object>>::construct::<RegExpBuiltinsAssemblerRegExpInitializeClosure>(
+                    function_2::<TNode<Object>>::construct(
                         t_2.p(),
                         RegExpBuiltinsAssemblerRegExpInitializeClosure { this_: this, context, maybe_pattern },
                     );
@@ -4444,14 +4382,14 @@ impl RegExpBuiltinsAssembler {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_149_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<Object>>::construct::<RegExpBuiltinsAssemblerRegExpInitializeClosure_4>(
+                    function_2::<TNode<Object>>::construct(
                         t.p(),
                         RegExpBuiltinsAssemblerRegExpInitializeClosure_4 { this_: this },
                     );
                     t.live()
                 },
                 {
-                    function_2::<TNode<Object>>::construct::<RegExpBuiltinsAssemblerRegExpInitializeClosure_2>(
+                    function_2::<TNode<Object>>::construct(
                         t_2.p(),
                         RegExpBuiltinsAssemblerRegExpInitializeClosure_2 { this_: this, context, maybe_flags },
                     );
@@ -4462,10 +4400,10 @@ impl RegExpBuiltinsAssembler {
         };
         // Initialize.
 
-        CodeAssembler::call_runtime_object_object::<JSRegExp, Object>(
+        CodeAssembler::call_runtime_function_id_object::<Object, _>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::RegExpInitializeAndCompile,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             regexp,
             pattern,
             flags,
@@ -4537,10 +4475,10 @@ impl RegExpBuiltinsAssemblerRegExpInitializeClosure_2 {
     }
 }
 
-rt::forward!(RegExpBuiltinsAssemblerRegExpInitializeClosure_3 as Call<TNode<ReadOnly<InternalizedString>>, 0, (), ()>: call(this: *const Self) -> TNode<ReadOnly<InternalizedString>> = Self::call);
-rt::forward!(RegExpBuiltinsAssemblerRegExpInitializeClosure as Call<TNode<String>, 0, (), ()>: call(this: *const Self) -> TNode<String> = Self::call);
-rt::forward!(RegExpBuiltinsAssemblerRegExpInitializeClosure_4 as Call<TNode<ReadOnly<InternalizedString>>, 0, (), ()>: call(this: *const Self) -> TNode<ReadOnly<InternalizedString>> = Self::call);
-rt::forward!(RegExpBuiltinsAssemblerRegExpInitializeClosure_2 as Call<TNode<String>, 0, (), ()>: call(this: *const Self) -> TNode<String> = Self::call);
+rt::forward!(RegExpBuiltinsAssemblerRegExpInitializeClosure_3 as Call<TNode<ReadOnly<InternalizedString>>, 0>: call(this: *const Self) -> TNode<ReadOnly<InternalizedString>> = Self::call);
+rt::forward!(RegExpBuiltinsAssemblerRegExpInitializeClosure as Call<TNode<String>, 0>: call(this: *const Self) -> TNode<String> = Self::call);
+rt::forward!(RegExpBuiltinsAssemblerRegExpInitializeClosure_4 as Call<TNode<ReadOnly<InternalizedString>>, 0>: call(this: *const Self) -> TNode<ReadOnly<InternalizedString>> = Self::call);
+rt::forward!(RegExpBuiltinsAssemblerRegExpInitializeClosure_2 as Call<TNode<String>, 0>: call(this: *const Self) -> TNode<String> = Self::call);
 
 impl Generate {
     /// https://tc39.es/ecma262/#sec-regexp-pattern-flags
@@ -4608,16 +4546,15 @@ impl RegExpConstructorAssembler {
             >(new_target, &raw mut (*this).base.base.base_code_assembler)
         );
         let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
-        let regexp_function =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::REGEXP_FUNCTION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let regexp_function = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::REGEXP_FUNCTION_INDEX as i32
+            ),
+            JSFunction
+        );
         let pattern_is_regexp = TorqueGeneratedExportedMacrosAssembler::IsRegExp(
             &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
             context,
@@ -4632,29 +4569,29 @@ impl RegExpConstructorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                TNode::from_t_node(CodeStubAssembler::is_undefined(
                     &raw mut (*this).base.base,
-                    TNode::<Object>::from_t_node_js_any(new_target),
+                    TNode::from_t_node_js_any(new_target),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1480_VALUE.p() }),
                 )),
                 next,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::<JSAny>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_new_target,
                 TNode::<JSAny>::from_t_node_js_function(regexp_function),
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(pattern_is_regexp),
+                TNode::from_t_node(pattern_is_regexp),
                 next,
                 GotoHint::None,
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                TNode::from_t_node(CodeStubAssembler::is_undefined(
                     &raw mut (*this).base.base,
-                    TNode::<Object>::from_t_node_js_any(flags),
+                    TNode::from_t_node_js_any(flags),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_847_VALUE.p() }),
                 )),
                 next,
@@ -4664,26 +4601,23 @@ impl RegExpConstructorAssembler {
                 &raw mut (*this).base.base,
                 context,
                 pattern,
-                Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::constructor_string(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::<Factory>::constructor_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
             ));
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     &raw mut (*this).base.base,
-                    TNode::<UnionHeapObject>::from_t_node_object(value),
-                    TNode::<UnionHeapObject>::from_t_node_js_function(regexp_function),
+                    TNode::from_t_node_object(value),
+                    TNode::from_t_node_js_function(regexp_function),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_285_VALUE.p() }),
                 )),
                 next,
                 GotoHint::None,
             );
-            CodeAssembler::return_(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::<Object>::from_t_node_js_any(pattern),
-            );
-            bind_2!(this, next);
+            CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, TNode::from_t_node_js_any(pattern));
+            CodeStubAssembler::bind(&raw mut (*this).base.base, next);
         }
         {
             rt::object!(
@@ -4706,53 +4640,44 @@ impl RegExpConstructorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     &raw mut (*this).base.base,
-                    TNode::<MaybeObject>::from_t_node_js_any(pattern),
+                    TNode::from_t_node_js_any(pattern),
                 )),
                 next,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_regexp(
+                TNode::from_t_node(CodeStubAssembler::is_js_regexp(
                     &raw mut (*this).base.base,
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        pattern,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base.base_code_assembler, pattern, HeapObject),
                 )),
                 if_patternisfastregexp,
                 GotoHint::None,
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(pattern_is_regexp),
+                TNode::from_t_node(pattern_is_regexp),
                 if_patternisslowregexp,
                 next,
                 BranchHint::None,
             );
-            bind_2!(this, if_patternisfastregexp);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, if_patternisfastregexp);
             let data = RegExpBuiltinsAssembler::load_regexp_data_from_object(
                 this as *mut RegExpBuiltinsAssembler,
-                <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<JSAny>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        pattern,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base.base_code_assembler, pattern, HeapObject),
                 offset_of!(JSRegExp, data) as i32,
             );
-            let source = TNode::<JSAny>::from_t_node_string(CodeStubAssembler::load_object_field_as_string(
+            let source = TNode::<JSAny>::from_t_node_string(CodeStubAssembler::load_object_field_as::<
+                String,
+                MachineTypeOf_2<String>,
+            >(
                 &raw mut (*this).base.base,
-                TNode::<HeapObject>::from_t_node_regexp_data(data),
+                TNode::from_t_node_regexp_data(data),
                 offset_of!(RegExpData, original_source) as i32,
             ));
-            TypedCodeAssemblerVariable::<JSAny>::assign(var_pattern, source);
+            TypedCodeAssemblerVariable::assign(var_pattern, source);
             {
                 rt::object!(
                     inner_next = CodeAssemblerLabel::construct(
@@ -4762,15 +4687,15 @@ impl RegExpConstructorAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                    TNode::from_t_node(CodeStubAssembler::is_undefined(
                         &raw mut (*this).base.base,
-                        TNode::<Object>::from_t_node_js_any(flags),
+                        TNode::from_t_node_js_any(flags),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_487_VALUE.p() }),
                     )),
                     inner_next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<JSAny>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_flags,
                     TNode::<JSAny>::from_t_node_string(RegExpBuiltinsAssembler::flags_getter(
                         this as *mut RegExpBuiltinsAssembler,
@@ -4780,21 +4705,19 @@ impl RegExpConstructorAssembler {
                     )),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, inner_next);
-                bind_2!(this, inner_next);
+                CodeStubAssembler::bind(&raw mut (*this).base.base, inner_next);
             }
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, next);
-            bind_2!(this, if_patternisslowregexp);
-            TypedCodeAssemblerVariable::<JSAny>::assign(
+            CodeStubAssembler::bind(&raw mut (*this).base.base, if_patternisslowregexp);
+            TypedCodeAssemblerVariable::assign(
                 var_pattern,
                 CodeStubAssembler::get_property(
                     &raw mut (*this).base.base,
                     context,
                     pattern,
-                    Handle::<Name>::from_handle::<InternalizedString>(
-                        FactoryBase::<Factory>::source_string::<Isolate>(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
-                    ),
+                    Handle::from_handle(FactoryBase::source_string::<Isolate>(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    )),
                 ),
             );
             {
@@ -4806,33 +4729,30 @@ impl RegExpConstructorAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                    TNode::from_t_node(CodeStubAssembler::is_undefined(
                         &raw mut (*this).base.base,
-                        TNode::<Object>::from_t_node_js_any(flags),
+                        TNode::from_t_node_js_any(flags),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_46_VALUE.p() }),
                     )),
                     inner_next,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<JSAny>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_flags,
                     CodeStubAssembler::get_property(
                         &raw mut (*this).base.base,
                         context,
                         pattern,
-                        Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::flags_string::<
-                            Isolate,
-                        >(Isolate::factory(
-                            isolate,
-                        )
-                            as *mut FactoryBase<Factory>)),
+                        Handle::from_handle(FactoryBase::flags_string::<Isolate>(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                        )),
                     ),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, inner_next);
-                bind_2!(this, inner_next);
+                CodeStubAssembler::bind(&raw mut (*this).base.base, inner_next);
             }
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, next);
-            bind_2!(this, next);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, next);
         }
         // Allocate.
 
@@ -4863,92 +4783,82 @@ impl RegExpConstructorAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     &raw mut (*this).base.base,
-                    TNode::<UnionHeapObject>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(
-                        var_new_target,
-                    )),
-                    TNode::<UnionHeapObject>::from_t_node_js_function(regexp_function),
+                    TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(var_new_target)),
+                    TNode::from_t_node_js_function(regexp_function),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_263_VALUE.p() }),
                 )),
                 allocate_jsregexp,
                 allocate_generic,
                 BranchHint::None,
             );
-            bind_2!(this, allocate_jsregexp);
-            let initial_map = CodeAssemblerCheckedNodeJSReceiver::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-                Union4<JSReceiver, Map, Tuple2, TheHole>,
-            >(
+            CodeStubAssembler::bind(&raw mut (*this).base.base, allocate_jsregexp);
+            let initial_map = cast_4!(
                 &raw mut (*this).base.base.base_code_assembler,
                 CodeStubAssembler::load_js_function_prototype_or_initial_map(
                     &raw mut (*this).base.base,
-                    regexp_function,
+                    regexp_function
                 ),
-                rt::EMPTY.as_ptr(),
-            ));
-            TypedCodeAssemblerVariable::<JSRegExp>::assign(
+                Map
+            );
+            TypedCodeAssemblerVariable::assign(
                 var_regexp,
-                <CodeAssemblerCheckedNode<JSObject, true>>::to_js_regexp_t_node(&mut CodeAssembler::cast_t_node::<
-                    JSObject,
-                >(
+                cast!(
                     &raw mut (*this).base.base.base_code_assembler,
                     CodeStubAssembler::allocate_js_object_from_map(
                         &raw mut (*this).base.base,
                         initial_map,
-                        optional::<TNode<HeapObject>>::from_nullopt_t(NULLOPT),
-                        optional::<TNode<FixedArray>>::from_nullopt_t(NULLOPT),
+                        optional::from_nullopt_t(NULLOPT),
+                        optional::from_nullopt_t(NULLOPT),
                         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
-                        SlackTrackingMode::NoSlackTracking,
+                        SlackTrackingMode::NoSlackTracking
                     ),
-                    rt::EMPTY.as_ptr(),
-                )),
+                    JSRegExp
+                ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, next);
-            bind_2!(this, allocate_generic);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, allocate_generic);
             {
                 rt::object!(
                     constructor_assembler = ConstructorBuiltinsAssembler::construct(CodeAssembler::state(
                         &raw mut (*this).base.base.base_code_assembler
                     ))
                 );
-                TypedCodeAssemblerVariable::<JSRegExp>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_regexp,
-                    <CodeAssemblerCheckedNode<JSObject, true>>::to_js_regexp_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSObject,
-                    >(
+                    cast!(
                         &raw mut (*this).base.base.base_code_assembler,
                         ConstructorBuiltinsAssembler::fast_new_object(
                             constructor_assembler,
                             context,
                             regexp_function,
-                            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_receiver_t_node(
-                                &mut CodeAssembler::cast_t_node::<JSAny>(
-                                    &raw mut (*this).base.base.base_code_assembler,
-                                    TypedCodeAssemblerVariable::<JSAny>::value(var_new_target),
-                                    rt::EMPTY.as_ptr(),
-                                ),
-                            ),
+                            cast!(
+                                &raw mut (*this).base.base.base_code_assembler,
+                                TypedCodeAssemblerVariable::value(var_new_target),
+                                JSReceiver
+                            )
                         ),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        JSRegExp
+                    ),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, next);
             }
-            bind_2!(this, next);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, next);
         }
         // Clear data field, as a GC can be triggered before it is initialized with a
         // correct trusted pointer handle.
         CodeStubAssembler::clear_trusted_pointer_field(
             &raw mut (*this).base.base,
-            TNode::<HeapObject>::from_t_node_js_regexp(TypedCodeAssemblerVariable::<JSRegExp>::value(var_regexp)),
+            TNode::from_t_node_js_regexp(TypedCodeAssemblerVariable::value(var_regexp)),
             offset_of!(JSRegExp, data) as i32,
         );
         let result = RegExpBuiltinsAssembler::regexp_initialize(
             this as *mut RegExpBuiltinsAssembler,
             context,
-            TypedCodeAssemblerVariable::<JSRegExp>::value(var_regexp),
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(var_pattern)),
-            TNode::<Object>::from_t_node_js_any(TypedCodeAssemblerVariable::<JSAny>::value(var_flags)),
+            TypedCodeAssemblerVariable::value(var_regexp),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(var_pattern)),
+            TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(var_flags)),
         );
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, result);
     }
@@ -4961,13 +4871,10 @@ impl RegExpConstructorAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_13,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-regexp-pattern-flags
         // RegExp ( pattern, flags )
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5033,10 +4940,10 @@ impl RegExpPrototypeCompileAssembler {
         // relied upon. In case it turns out to be too performance critical we might
         // need to do something more clever here (e.g., a self-patching builtin) to
         // avoid the cost of a runtime call.
-        CodeAssembler::call_runtime_object_function_id::<Smi, Object>(
+        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
             &raw mut (*this).base.base.base_code_assembler,
             FunctionId::IncrementUseCounter,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             CodeAssembler::smi_constant_use_counter_feature(
                 &raw mut (*this).base.base.base_code_assembler,
                 UseCounterFeature::RegExpCompile,
@@ -5049,12 +4956,7 @@ impl RegExpPrototypeCompileAssembler {
             instance_types::JS_REG_EXP_TYPE,
             c"RegExp.prototype.compile".as_ptr(),
         );
-        let receiver =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_regexp_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                maybe_receiver,
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(&raw mut (*this).base.base.base_code_assembler, maybe_receiver, JSRegExp);
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             var_flags = TypedCodeAssemblerVariable::<Object>::construct_with_initial_value::<
@@ -5077,18 +4979,18 @@ impl RegExpPrototypeCompileAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     &raw mut (*this).base.base,
-                    TNode::<MaybeObject>::from_t_node_object(maybe_pattern),
+                    TNode::from_t_node_object(maybe_pattern),
                 )),
                 next,
                 GotoHint::None,
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_regexp(
+                TNode::from_t_node(CodeStubAssembler::is_js_regexp(
                     &raw mut (*this).base.base,
-                    cast_4!(this, maybe_pattern),
+                    cast!(&raw mut (*this).base.base.base_code_assembler, maybe_pattern, HeapObject),
                 )),
                 next,
                 GotoHint::None,
@@ -5103,7 +5005,7 @@ impl RegExpPrototypeCompileAssembler {
                 );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                    TNode::from_t_node(CodeStubAssembler::is_undefined(
                         &raw mut (*this).base.base,
                         maybe_flags,
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_64_VALUE.p() }),
@@ -5115,45 +5017,42 @@ impl RegExpPrototypeCompileAssembler {
                     &raw mut (*this).base.base,
                     context,
                     MessageTemplate::RegExpFlags,
-                    std::ptr::null::<i8>(),
-                    std::ptr::null::<i8>(),
+                    ptr::null(),
+                    ptr::null(),
                 );
-                bind_2!(this, maybe_flags_is_undefined);
+                CodeStubAssembler::bind(&raw mut (*this).base.base, maybe_flags_is_undefined);
             }
-            let pattern = <CodeAssemblerCheckedNode<Object, true>>::to_js_regexp_t_node(
-                &mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    maybe_pattern,
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
+            let pattern = cast!(&raw mut (*this).base.base.base_code_assembler, maybe_pattern, JSRegExp);
             let new_flags = RegExpBuiltinsAssembler::flags_getter(
                 this as *mut RegExpBuiltinsAssembler,
                 context,
-                TNode::<JSAny>::from_t_node_js_regexp(pattern),
+                TNode::from_t_node_js_regexp(pattern),
                 true,
             );
             let data = RegExpBuiltinsAssembler::load_regexp_data_from_object(
                 this as *mut RegExpBuiltinsAssembler,
-                TNode::<HeapObject>::from_t_node_js_regexp(pattern),
+                TNode::from_t_node_js_regexp(pattern),
                 offset_of!(JSRegExp, data) as i32,
             );
-            let new_pattern = TNode::<Object>::from_t_node_string(CodeStubAssembler::load_object_field_as_string(
+            let new_pattern = TNode::<Object>::from_t_node_string(CodeStubAssembler::load_object_field_as::<
+                String,
+                MachineTypeOf_2<String>,
+            >(
                 &raw mut (*this).base.base,
-                TNode::<HeapObject>::from_t_node_regexp_data(data),
+                TNode::from_t_node_regexp_data(data),
                 offset_of!(RegExpData, original_source) as i32,
             ));
-            TypedCodeAssemblerVariable::<Object>::assign(var_flags, TNode::<Object>::from_t_node_string(new_flags));
-            TypedCodeAssemblerVariable::<Object>::assign(var_pattern, new_pattern);
+            TypedCodeAssemblerVariable::assign(var_flags, TNode::<Object>::from_t_node_string(new_flags));
+            TypedCodeAssemblerVariable::assign(var_pattern, new_pattern);
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, next);
-            bind_2!(this, next);
+            CodeStubAssembler::bind(&raw mut (*this).base.base, next);
         }
         let result = RegExpBuiltinsAssembler::regexp_initialize(
             this as *mut RegExpBuiltinsAssembler,
             context,
             receiver,
-            TypedCodeAssemblerVariable::<Object>::value(var_pattern),
-            TypedCodeAssemblerVariable::<Object>::value(var_flags),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_pattern),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_flags),
         );
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, result);
     }
@@ -5166,13 +5065,10 @@ impl RegExpPrototypeCompileAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_14,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-regexp.prototype.compile
         // RegExp.prototype.compile ( pattern, flags )
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5191,15 +5087,15 @@ impl rt::Destroy for RegExpPrototypeCompileAssembler {
 impl RegExpBuiltinsAssembler {
     /// Fast-path implementation for flag checks on an unmodified JSRegExp instance.
     pub unsafe fn fast_flag_getter(this: *mut Self, regexp: TNode<JSRegExp>, flag: JSRegExpFlag) -> TNode<BoolT> {
-        let flags = <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let flags = cast!(
             &raw mut (*this).base.base_code_assembler,
             CodeStubAssembler::load_object_field(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_regexp(regexp),
-                offset_of!(JSRegExp, flags) as i32,
+                TNode::from_t_node_js_regexp(regexp),
+                offset_of!(JSRegExp, flags) as i32
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         let mask = CodeAssembler::smi_constant_js_regexp_flag(&raw mut (*this).base.base_code_assembler, flag);
         CodeAssembler::reinterpret_cast::<BoolT>(
             &raw mut (*this).base.base_code_assembler,
@@ -5253,7 +5149,7 @@ impl RegExpBuiltinsAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::tagged_is_positive_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_number(index_plus_one),
+                    TNode::from_t_node_number(index_plus_one),
                 ),
             );
         }
@@ -5271,46 +5167,42 @@ impl RegExpBuiltinsAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(is_unicode),
+            TNode::from_t_node(is_unicode),
             out,
             GotoHint::None,
         );
         // Keep this unconditional (even on the fast path) just to be safe.
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_positive_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_positive_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_number(index_plus_one),
+                TNode::from_t_node_number(index_plus_one),
             )),
             if_isunicode,
             out,
             BranchHint::True,
         );
-        bind!(this, if_isunicode);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_isunicode);
         let string_length = CodeAssembler::unsigned_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::load_string_length_as_word(
+            TNode::from_t_node_int_ptr_t(CodeStubAssembler::load_string_length_as_word(
                 this as *mut CodeStubAssembler,
                 string,
             )),
         );
         let untagged_plus_one = CodeAssembler::unsigned_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
+            TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Number>(
-                    &raw mut (*this).base.base_code_assembler,
-                    index_plus_one,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, index_plus_one, Smi),
             )),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than(
+            TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(untagged_plus_one),
-                TNode::<WordT>::from_t_node_uint_ptr_t(string_length),
+                TNode::from_t_node_uint_ptr_t(untagged_plus_one),
+                TNode::from_t_node_uint_ptr_t(string_length),
             )),
             out,
             GotoHint::Fallthrough,
@@ -5320,26 +5212,22 @@ impl RegExpBuiltinsAssembler {
             string,
             CodeAssembler::unsigned_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
+                TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Number>(
-                        &raw mut (*this).base.base_code_assembler,
-                        index,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, index, Smi),
                 )),
             ),
         ));
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_and(
+                TNode::from_t_node_int32_t(CodeAssembler::word32_and(
                     &raw mut (*this).base.base_code_assembler,
                     lead,
                     CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0xFC00),
                 )),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0xD800,
                 )),
@@ -5354,14 +5242,14 @@ impl RegExpBuiltinsAssembler {
         ));
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_and(
+                TNode::from_t_node_int32_t(CodeAssembler::word32_and(
                     &raw mut (*this).base.base_code_assembler,
                     trail,
                     CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0xFC00),
                 )),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0xDC00,
                 )),
@@ -5371,10 +5259,10 @@ impl RegExpBuiltinsAssembler {
         );
         // At a surrogate pair, return index + 2.
         let index_plus_two = CodeStubAssembler::number_inc(this as *mut CodeStubAssembler, index_plus_one);
-        TypedCodeAssemblerVariable::<Number>::assign(var_result, index_plus_two);
+        TypedCodeAssemblerVariable::assign(var_result, index_plus_two);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, out);
-        TypedCodeAssemblerVariable::<Number>::value(var_result)
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
+        TypedCodeAssemblerVariable::value(var_result)
     }
 }
 
@@ -5389,15 +5277,15 @@ impl RegExpMatchAllAssembler {
         global: TNode<BoolT>,
         full_unicode: TNode<BoolT>,
     ) -> TNode<JSAny> {
-        let map = <CodeAssemblerCheckedNode<Object, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let map = cast!(
             &raw mut (*this).base.base.base_code_assembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
                 &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                TNode::<Context>::from_t_node_native_context(native_context),
-                ContextField::INITIAL_REGEXP_STRING_ITERATOR_PROTOTYPE_MAP_INDEX as i32,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::INITIAL_REGEXP_STRING_ITERATOR_PROTOTYPE_MAP_INDEX as i32
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Map
+        );
         // 4. Let iterator be ObjectCreate(%RegExpStringIteratorPrototype%, «
         // [[IteratingRegExp]], [[IteratedString]], [[Global]], [[Unicode]],
         // [[Done]] »).
@@ -5420,14 +5308,14 @@ impl RegExpMatchAllAssembler {
             RootIndex::EmptyFixedArray,
         );
         // 5. Set iterator.[[IteratingRegExp]] to R.
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<JSAny, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
             &raw mut (*this).base.base,
             iterator,
             offset_of!(JSRegExpStringIterator, iterating_reg_exp) as i32,
             regexp,
         );
         // 6. Set iterator.[[IteratedString]] to S.
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<String, { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
             &raw mut (*this).base.base,
             iterator,
             offset_of!(JSRegExpStringIterator, iterated_string) as i32,
@@ -5454,20 +5342,13 @@ impl RegExpMatchAllAssembler {
         );
         let iterator_flags =
             CodeAssembler::word32_or(&raw mut (*this).base.base.base_code_assembler, global_flag, unicode_flag);
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             &raw mut (*this).base.base,
             iterator,
             offset_of!(JSRegExpStringIterator, flags) as i32,
             CodeStubAssembler::smi_from_int32(&raw mut (*this).base.base, iterator_flags),
         );
-        <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<HeapObject>(
-            &raw mut (*this).base.base.base_code_assembler,
-            iterator,
-            rt::EMPTY.as_ptr(),
-        ))
+        cast!(&raw mut (*this).base.base.base_code_assembler, iterator, JSAny)
     }
 }
 
@@ -5526,7 +5407,7 @@ impl RegExpBuiltinsAssembler {
         // the specialized advance_string_index logic below.
         let data = Self::load_regexp_data_from_object(
             this,
-            TNode::<HeapObject>::from_t_node_js_regexp(regexp),
+            TNode::from_t_node_js_regexp(regexp),
             offset_of!(JSRegExp, data) as i32,
         );
         // Only an unlimited split is cacheable, since the cached array holds every
@@ -5541,7 +5422,7 @@ impl RegExpBuiltinsAssembler {
             ),
             CodeStubAssembler::is_internalized_string(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_string(string),
+                TNode::from_t_node_string(string),
             ),
         );
         {
@@ -5553,13 +5434,13 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(is_cacheable),
+                TNode::from_t_node(is_cacheable),
                 next,
                 GotoHint::None,
             );
             Self::try_regexp_split_cache_lookup(this, context, regexp, data, string, var_result, done_no_result_vector);
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-            bind!(this, next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
         }
         let capture_count = Self::load_capture_count(this, data);
         let register_count_per_match = Self::registers_for_capture_count(this, capture_count);
@@ -5567,7 +5448,7 @@ impl RegExpBuiltinsAssembler {
         let mut result_offsets_vector_is_dynamic = TNode::<BoolT>::new();
         let mut t = Self::load_or_allocate_regexp_result_vector(this, register_count_per_match);
         tuple_2::<*mut TNode<RawPtrT>, *mut TNode<BoolT>>::assign_pair(
-            &mut tie::<*mut TNode<RawPtrT>, *mut TNode<BoolT>, tuple_2<*mut TNode<RawPtrT>, *mut TNode<BoolT>>>(
+            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<RawPtrT>, *mut TNode<BoolT>>>(
                 &raw mut result_offsets_vector,
                 &raw mut result_offsets_vector_is_dynamic,
             ),
@@ -5586,7 +5467,7 @@ impl RegExpBuiltinsAssembler {
             // If the limit is zero, return an empty array.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_equal(
                     this as *mut CodeStubAssembler,
                     limit,
                     Self::smi_zero(this),
@@ -5612,7 +5493,7 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                    TNode::from_t_node(CodeStubAssembler::smi_equal(
                         this as *mut CodeStubAssembler,
                         string_length,
                         Self::smi_zero(this),
@@ -5621,9 +5502,9 @@ impl RegExpBuiltinsAssembler {
                     next,
                     BranchHint::False,
                 );
-                bind!(this, if_stringisempty);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_stringisempty);
                 {
-                    let num_matches = CodeAssembler::unchecked_cast_t_node::<UintPtrT, IntPtrT>(
+                    let num_matches = CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
                         &raw mut (*this).base.base_code_assembler,
                         Self::regexp_exec_internal(
                             this,
@@ -5631,7 +5512,7 @@ impl RegExpBuiltinsAssembler {
                             regexp,
                             data,
                             string,
-                            TNode::<Number>::from_t_node_smi(Self::smi_zero(this)),
+                            TNode::from_t_node_smi(Self::smi_zero(this)),
                             result_offsets_vector,
                             result_offsets_vector_length,
                         ),
@@ -5650,10 +5531,10 @@ impl RegExpBuiltinsAssembler {
                     );
                     CodeAssembler::branch_integral_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+                        TNode::from_t_node(CodeAssembler::int_ptr_equal(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<WordT>::from_t_node_int_ptr_t(num_matches),
-                            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                            TNode::from_t_node_int_ptr_t(num_matches),
+                            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                                 &raw mut (*this).base.base_code_assembler,
                                 0,
                             )),
@@ -5662,17 +5543,15 @@ impl RegExpBuiltinsAssembler {
                         if_matched,
                         BranchHint::None,
                     );
-                    bind!(this, if_matched);
-                    let last_match_info = <CodeAssemblerCheckedNode<Object, true>>::to_regexp_match_info_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                                context,
-                                ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32,
-                            ),
-                            rt::EMPTY.as_ptr(),
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_matched);
+                    let last_match_info = cast!(
+                        &raw mut (*this).base.base_code_assembler,
+                        TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                            context,
+                            ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32
                         ),
+                        RegExpMatchInfo
                     );
                     Self::initialize_match_info_from_registers(
                         this,
@@ -5683,22 +5562,16 @@ impl RegExpBuiltinsAssembler {
                         result_offsets_vector,
                     );
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, return_empty_array);
-                    bind!(this, if_not_matched);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_matched);
                     let length = CodeAssembler::smi_constant_i32(&raw mut (*this).base.base_code_assembler, 1);
                     let capacity = CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 1);
                     let allocation_site = optional::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT);
                     let array_map = CodeStubAssembler::load_js_array_elements_map_elements_kind(
                         this as *mut CodeStubAssembler,
                         elements_kind,
-                        <CodeAssemblerCheckedNode<Context, true>>::to_native_context_t_node(
-                            &mut CodeAssembler::cast_t_node::<Context>(
-                                &raw mut (*this).base.base_code_assembler,
-                                context,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base_code_assembler, context, NativeContext),
                     );
-                    TypedCodeAssemblerVariable::<JSArray>::assign(
+                    TypedCodeAssemblerVariable::assign(
                         var_result,
                         CodeStubAssembler::allocate_js_array_int_ptr_t_allocation_site(
                             this as *mut CodeStubAssembler,
@@ -5710,28 +5583,24 @@ impl RegExpBuiltinsAssembler {
                             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
                         ),
                     );
-                    let fixed_array = <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(
-                        &mut CodeAssembler::cast_t_node::<FixedArrayBase>(
-                            &raw mut (*this).base.base_code_assembler,
-                            CodeStubAssembler::load_elements(
-                                this as *mut CodeStubAssembler,
-                                TNode::<JSObject>::from_t_node_js_array(TypedCodeAssemblerVariable::<JSArray>::value(
-                                    var_result,
-                                )),
-                            ),
-                            rt::EMPTY.as_ptr(),
+                    let fixed_array = cast!(
+                        &raw mut (*this).base.base_code_assembler,
+                        CodeStubAssembler::load_elements(
+                            this as *mut CodeStubAssembler,
+                            TNode::from_t_node_js_array(TypedCodeAssemblerVariable::value(var_result))
                         ),
+                        FixedArray
                     );
                     CodeStubAssembler::unsafe_store_fixed_array_element_object(
                         this as *mut CodeStubAssembler,
                         fixed_array,
                         0,
-                        TNode::<Object>::from_t_node_string(string),
+                        TNode::from_t_node_string(string),
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
                 }
-                bind!(this, next);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
             }
             // Loop preparations.
 
@@ -5795,13 +5664,13 @@ impl RegExpBuiltinsAssembler {
                 )
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
-            bind!(this, loop_);
-            let next_search_from = TypedCodeAssemblerVariable::<Smi>::value(var_next_search_from);
-            let last_matched_until = TypedCodeAssemblerVariable::<Smi>::value(var_last_matched_until);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, loop_);
+            let next_search_from = TypedCodeAssemblerVariable::<Smi>::value_smi(var_next_search_from);
+            let last_matched_until = TypedCodeAssemblerVariable::<Smi>::value_smi(var_last_matched_until);
             // We're done if we've reached the end of the string.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_equal(
                     this as *mut CodeStubAssembler,
                     next_search_from,
                     string_length,
@@ -5811,7 +5680,7 @@ impl RegExpBuiltinsAssembler {
             );
             // Search for the given {regexp}.
 
-            let num_matches = CodeAssembler::unchecked_cast_t_node::<UintPtrT, IntPtrT>(
+            let num_matches = CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
                 &raw mut (*this).base.base_code_assembler,
                 Self::regexp_exec_internal(
                     this,
@@ -5819,7 +5688,7 @@ impl RegExpBuiltinsAssembler {
                     regexp,
                     data,
                     string,
-                    TNode::<Number>::from_t_node_smi(next_search_from),
+                    TNode::from_t_node_smi(next_search_from),
                     result_offsets_vector,
                     result_offsets_vector_length,
                 ),
@@ -5827,10 +5696,10 @@ impl RegExpBuiltinsAssembler {
             // We're done if no match was found.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+                TNode::from_t_node(CodeAssembler::int_ptr_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(num_matches),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(num_matches),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -5851,7 +5720,7 @@ impl RegExpBuiltinsAssembler {
             // We're also done if the match is at the end of the string.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_equal(
                     this as *mut CodeStubAssembler,
                     match_from,
                     string_length,
@@ -5864,16 +5733,14 @@ impl RegExpBuiltinsAssembler {
             // tricky due to how we omit any match at the end of the string, which
             // makes it hard to tell if we're at the 'last match except for
             // empty-match-at-end-of-string'.
-            let mut match_info = <CodeAssemblerCheckedNode<Object, true>>::to_regexp_match_info_t_node(
-                &mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                        &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                        context,
-                        ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32,
-                    ),
-                    rt::EMPTY.as_ptr(),
+            let mut match_info = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                    context,
+                    ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32
                 ),
+                RegExpMatchInfo
             );
             match_info = Self::initialize_match_info_from_registers(
                 this,
@@ -5883,11 +5750,11 @@ impl RegExpBuiltinsAssembler {
                 string,
                 result_offsets_vector,
             );
-            TypedCodeAssemblerVariable::<BoolT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_did_match,
                 CodeAssembler::int32_true_constant(&raw mut (*this).base.base_code_assembler),
             );
-            let match_to = CodeStubAssembler::load_array_element_regexp_match_info(
+            let match_to = CodeStubAssembler::load_array_element::<_, _, Smi, MachineTypeOfSmi>(
                 this as *mut CodeStubAssembler,
                 match_info,
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 1),
@@ -5903,7 +5770,7 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                    TNode::from_t_node(CodeStubAssembler::smi_equal(
                         this as *mut CodeStubAssembler,
                         match_to,
                         next_search_from,
@@ -5913,7 +5780,7 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                    TNode::from_t_node(CodeStubAssembler::smi_equal(
                         this as *mut CodeStubAssembler,
                         match_to,
                         last_matched_until,
@@ -5929,30 +5796,26 @@ impl RegExpBuiltinsAssembler {
                 let new_next_search_from = Self::advance_string_index(
                     this,
                     string,
-                    TNode::<Number>::from_t_node_smi(next_search_from),
+                    TNode::from_t_node_smi(next_search_from),
                     is_unicode,
                     true,
                 );
-                TypedCodeAssemblerVariable::<Smi>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_next_search_from,
-                    <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Number>(
-                        &raw mut (*this).base.base_code_assembler,
-                        new_next_search_from,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, new_next_search_from, Smi),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
-                bind!(this, next);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
             }
             // A valid match was found, add the new substring to the array.
             let from = last_matched_until;
             let to = match_from;
             GrowableFixedArray::push(
                 array,
-                CodeAssembler::call_builtin_t_node_object::<String, Smi, Smi, Object>(
+                CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                     &raw mut (*this).base.base_code_assembler,
                     builtin::SubString,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     string,
                     from,
                     to,
@@ -5960,10 +5823,10 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+                TNode::from_t_node(CodeAssembler::word_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(GrowableFixedArray::length(array)),
-                    TNode::<WordT>::from_t_node_int_ptr_t(int_limit),
+                    TNode::from_t_node_int_ptr_t(GrowableFixedArray::length(array)),
+                    TNode::from_t_node_int_ptr_t(int_limit),
                 )),
                 out,
                 GotoHint::None,
@@ -6001,25 +5864,25 @@ impl RegExpBuiltinsAssembler {
                 );
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+                    TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_reg)),
-                        TNode::<WordT>::from_t_node_int_ptr_t(int_num_registers),
+                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_reg)),
+                        TNode::from_t_node_int_ptr_t(int_num_registers),
                     )),
                     nested_loop,
                     nested_loop_out,
                     BranchHint::None,
                 );
-                bind!(this, nested_loop);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, nested_loop);
                 {
-                    let reg = TypedCodeAssemblerVariable::<IntPtrT>::value(var_reg);
-                    let from = CodeStubAssembler::load_array_element_regexp_match_info(
+                    let reg = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_reg);
+                    let from = CodeStubAssembler::load_array_element::<_, _, Smi, MachineTypeOfSmi>(
                         this as *mut CodeStubAssembler,
                         match_info,
                         reg,
                         0,
                     );
-                    let to = CodeStubAssembler::load_array_element_regexp_match_info(
+                    let to = CodeStubAssembler::load_array_element::<_, _, Smi, MachineTypeOfSmi>(
                         this as *mut CodeStubAssembler,
                         match_info,
                         reg,
@@ -6051,7 +5914,7 @@ impl RegExpBuiltinsAssembler {
                     );
                     CodeAssembler::branch_integral_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                        TNode::from_t_node(CodeStubAssembler::smi_equal(
                             this as *mut CodeStubAssembler,
                             to,
                             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base_code_assembler, -1),
@@ -6060,35 +5923,35 @@ impl RegExpBuiltinsAssembler {
                         select_capture,
                         BranchHint::None,
                     );
-                    bind!(this, select_capture);
-                    TypedCodeAssemblerVariable::<Object>::assign(
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, select_capture);
+                    TypedCodeAssemblerVariable::assign(
                         var_value,
-                        CodeAssembler::call_builtin_t_node_object::<String, Smi, Smi, Object>(
+                        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                             &raw mut (*this).base.base_code_assembler,
                             builtin::SubString,
-                            TNode::<Object>::from_t_node_context(context),
+                            TNode::from_t_node_context(context),
                             string,
                             from,
                             to,
                         ),
                     );
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, store_value);
-                    bind!(this, select_undefined);
-                    TypedCodeAssemblerVariable::<Object>::assign(
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, select_undefined);
+                    TypedCodeAssemblerVariable::assign(
                         var_value,
                         TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                             this as *mut CodeStubAssembler,
                         )),
                     );
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, store_value);
-                    bind!(this, store_value);
-                    GrowableFixedArray::push(array, TypedCodeAssemblerVariable::<Object>::value(var_value));
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, store_value);
+                    GrowableFixedArray::push(array, TypedCodeAssemblerVariable::<Object>::value_object(var_value));
                     CodeAssembler::goto_if(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+                        TNode::from_t_node(CodeAssembler::word_equal(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<WordT>::from_t_node_int_ptr_t(GrowableFixedArray::length(array)),
-                            TNode::<WordT>::from_t_node_int_ptr_t(int_limit),
+                            TNode::from_t_node_int_ptr_t(GrowableFixedArray::length(array)),
+                            TNode::from_t_node_int_ptr_t(int_limit),
                         )),
                         out,
                         GotoHint::None,
@@ -6098,33 +5961,33 @@ impl RegExpBuiltinsAssembler {
                         reg,
                         CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 2),
                     );
-                    TypedCodeAssemblerVariable::<IntPtrT>::assign(var_reg, new_reg);
+                    TypedCodeAssemblerVariable::assign(var_reg, new_reg);
                     CodeAssembler::branch_integral_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+                        TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<WordT>::from_t_node_int_ptr_t(new_reg),
-                            TNode::<WordT>::from_t_node_int_ptr_t(int_num_registers),
+                            TNode::from_t_node_int_ptr_t(new_reg),
+                            TNode::from_t_node_int_ptr_t(int_num_registers),
                         )),
                         nested_loop,
                         nested_loop_out,
                         BranchHint::None,
                     );
                 }
-                bind!(this, nested_loop_out);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, nested_loop_out);
             }
-            TypedCodeAssemblerVariable::<Smi>::assign(var_last_matched_until, match_to);
-            TypedCodeAssemblerVariable::<Smi>::assign(var_next_search_from, match_to);
+            TypedCodeAssemblerVariable::assign(var_last_matched_until, match_to);
+            TypedCodeAssemblerVariable::assign(var_next_search_from, match_to);
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
-            bind!(this, push_suffix_and_out);
-            let from = TypedCodeAssemblerVariable::<Smi>::value(var_last_matched_until);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, push_suffix_and_out);
+            let from = TypedCodeAssemblerVariable::<Smi>::value_smi(var_last_matched_until);
             let to = string_length;
             GrowableFixedArray::push(
                 array,
-                CodeAssembler::call_builtin_t_node_object::<String, Smi, Smi, Object>(
+                CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                     &raw mut (*this).base.base_code_assembler,
                     builtin::SubString,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     string,
                     from,
                     to,
@@ -6132,23 +5995,20 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(is_cacheable),
+                TNode::from_t_node(is_cacheable),
                 out_cacheable,
                 out,
                 BranchHint::None,
             );
             // Only reached when the split ran to the end of the subject. A split cut
             // short by {limit} exits through {out} and must not be cached.
-            bind!(this, out_cacheable);
-            TypedCodeAssemblerVariable::<JSArray>::assign(var_result, GrowableFixedArray::to_js_array(array, context));
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, out_cacheable);
+            TypedCodeAssemblerVariable::assign(var_result, GrowableFixedArray::to_js_array(array, context));
             // Snapshot rather than reconstruct which match was the last one: the
             // final match may contribute no element, e.g. one at the end of the
             // subject.
-            let last_match_cache = Self::snapshot_last_match_info(
-                this,
-                context,
-                TypedCodeAssemblerVariable::<BoolT>::value(var_did_match),
-            );
+            let last_match_cache =
+                Self::snapshot_last_match_info(this, context, TypedCodeAssemblerVariable::value(var_did_match));
             let function = CodeAssembler::external_constant(
                 &raw mut (*this).base.base_code_assembler,
                 ExternalReference::re_split_cache_enter(),
@@ -6157,45 +6017,30 @@ impl RegExpBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 ExternalReference::isolate_address(),
             );
-            CodeAssembler::call_c_function_machine_type_pair_node::<
-                ExternalReference,
-                String,
-                JSRegExp,
-                JSArray,
-                FixedArray,
-            >(
+            CodeAssembler::call_c_function_with_5_cargs(
                 &raw mut (*this).base.base_code_assembler,
                 function.to_node_ptr(),
-                optional::<MachineType>::from_v(MachineType::AnyTagged()),
-                make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
-                make_pair::<MachineType, TNode<String>>(MachineType::AnyTagged(), string),
-                make_pair::<MachineType, TNode<JSRegExp>>(MachineType::AnyTagged(), regexp),
-                make_pair::<MachineType, TNode<JSArray>>(
-                    MachineType::AnyTagged(),
-                    TypedCodeAssemblerVariable::<JSArray>::value(var_result),
-                ),
-                make_pair::<MachineType, TNode<FixedArray>>(MachineType::AnyTagged(), last_match_cache),
+                optional::from_value(MachineType::AnyTagged()),
+                make_pair(MachineType::Pointer(), isolate_ptr),
+                make_pair(MachineType::AnyTagged(), string),
+                make_pair(MachineType::AnyTagged(), regexp),
+                make_pair(MachineType::AnyTagged(), TypedCodeAssemblerVariable::value(var_result)),
+                make_pair(MachineType::AnyTagged(), last_match_cache),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            bind!(this, out);
-            TypedCodeAssemblerVariable::<JSArray>::assign(var_result, GrowableFixedArray::to_js_array(array, context));
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
+            TypedCodeAssemblerVariable::assign(var_result, GrowableFixedArray::to_js_array(array, context));
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            bind!(this, return_empty_array);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_empty_array);
             let length = Self::smi_zero(this);
             let capacity = Self::int_ptr_zero(this);
             let allocation_site = optional::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT);
             let array_map = CodeStubAssembler::load_js_array_elements_map_elements_kind(
                 this as *mut CodeStubAssembler,
                 elements_kind,
-                <CodeAssemblerCheckedNode<Context, true>>::to_native_context_t_node(&mut CodeAssembler::cast_t_node::<
-                    Context,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    context,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, context, NativeContext),
             );
-            TypedCodeAssemblerVariable::<JSArray>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_result,
                 CodeStubAssembler::allocate_js_array_int_ptr_t_allocation_site(
                     this as *mut CodeStubAssembler,
@@ -6209,20 +6054,20 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
         }
-        bind!(this, if_exception);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         Self::free_regexp_result_vector(this, result_offsets_vector, result_offsets_vector_is_dynamic);
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
         Self::free_regexp_result_vector(this, result_offsets_vector, result_offsets_vector_is_dynamic);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done_no_result_vector);
-        bind!(this, done_no_result_vector);
-        TypedCodeAssemblerVariable::<JSArray>::value(var_result)
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done_no_result_vector);
+        TypedCodeAssemblerVariable::value(var_result)
     }
 
     pub unsafe fn regexp_exec_internal_batched(
@@ -6285,7 +6130,7 @@ impl RegExpBuiltinsAssembler {
         let mut result_offsets_vector_is_dynamic = TNode::<BoolT>::new();
         let mut t = Self::load_or_allocate_regexp_result_vector(this, result_offsets_vector_length);
         tuple_2::<*mut TNode<RawPtrT>, *mut TNode<BoolT>>::assign_pair(
-            &mut tie::<*mut TNode<RawPtrT>, *mut TNode<BoolT>, tuple_2<*mut TNode<RawPtrT>, *mut TNode<BoolT>>>(
+            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<RawPtrT>, *mut TNode<BoolT>>>(
                 &raw mut result_offsets_vector,
                 &raw mut result_offsets_vector_is_dynamic,
             ),
@@ -6360,7 +6205,7 @@ impl RegExpBuiltinsAssembler {
             ]),
             CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
         );
-        CodeAssemblerVariableList::insert_ptr_2(
+        CodeAssemblerVariableList::insert_2(
             &raw mut outer_loop_merge_vars,
             CodeAssemblerVariableList::end_mut(&raw mut outer_loop_merge_vars),
             CodeAssemblerVariableList::begin(merge_vars),
@@ -6380,17 +6225,17 @@ impl RegExpBuiltinsAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, outer_loop);
-        bind!(this, outer_loop);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, outer_loop);
         {
             // Loop condition:
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+                TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                         var_num_matches_in_batch,
                     )),
-                    TNode::<WordT>::from_t_node_int_ptr_t(max_matches_in_batch),
+                    TNode::from_t_node_int_ptr_t(max_matches_in_batch),
                 )),
                 outer_loop_exit,
                 GotoHint::None,
@@ -6402,9 +6247,9 @@ impl RegExpBuiltinsAssembler {
                     var_exception
                 )
             );
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_num_matches_in_batch,
-                CodeAssembler::unchecked_cast_t_node::<UintPtrT, IntPtrT>(
+                CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
                     &raw mut (*this).base.base_code_assembler,
                     Self::regexp_exec_internal(
                         this,
@@ -6412,9 +6257,9 @@ impl RegExpBuiltinsAssembler {
                         regexp,
                         data,
                         subject,
-                        TNode::<Number>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+                        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
                             this as *mut CodeStubAssembler,
-                            TypedCodeAssemblerVariable::<Int32T>::value(var_last_index),
+                            TypedCodeAssemblerVariable::value(var_last_index),
                         )),
                         result_offsets_vector,
                         CodeStubAssembler::smi_to_int32(this as *mut CodeStubAssembler, result_offsets_vector_length),
@@ -6423,12 +6268,12 @@ impl RegExpBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+                TNode::from_t_node(CodeAssembler::int_ptr_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                         var_num_matches_in_batch,
                     )),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -6436,12 +6281,12 @@ impl RegExpBuiltinsAssembler {
                 outer_loop_exit,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_num_matches,
                 CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_num_matches),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_num_matches_in_batch),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_num_matches),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_num_matches_in_batch),
                 ),
             );
             // At least one match was found. Construct the result array.
@@ -6450,7 +6295,7 @@ impl RegExpBuiltinsAssembler {
             {
                 function::<*const __policy_storage, *mut TNode<IntPtrT>>::call(
                     once_per_batch,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_num_matches_in_batch),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_num_matches_in_batch),
                 );
                 let register_count_per_match_intptr =
                     CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, register_count_per_match);
@@ -6462,21 +6307,21 @@ impl RegExpBuiltinsAssembler {
                     ]),
                     CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
                 );
-                CodeAssemblerVariableList::insert_ptr_2(
+                CodeAssemblerVariableList::insert_2(
                     &raw mut inner_loop_merge_vars,
                     CodeAssemblerVariableList::end_mut(&raw mut inner_loop_merge_vars),
                     CodeAssemblerVariableList::begin(merge_vars),
                     CodeAssemblerVariableList::end(merge_vars),
                 );
                 // Has to be IntPtrT for build_fast_loop.
-                let inner_loop_start = CodeAssembler::unchecked_cast_t_node::<RawPtrT, IntPtrT>(
+                let inner_loop_start = CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
                     &raw mut (*this).base.base_code_assembler,
                     result_offsets_vector,
                 );
                 let inner_loop_increment = CodeAssembler::word_shl(
                     &raw mut (*this).base.base_code_assembler,
                     register_count_per_match_intptr,
-                    TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         INT32_SIZE_LOG2 as isize,
                     )),
@@ -6487,7 +6332,7 @@ impl RegExpBuiltinsAssembler {
                     CodeAssembler::int_ptr_mul(
                         &raw mut (*this).base.base_code_assembler,
                         inner_loop_increment,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_num_matches_in_batch),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_num_matches_in_batch),
                     ),
                 );
                 rt::object!(
@@ -6498,9 +6343,7 @@ impl RegExpBuiltinsAssembler {
                 );
                 {
                     rt::temp!(t_2, function<*const __policy_storage, *mut TNode<IntPtrT>>);
-                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
-                        RegExpExecInternalBatchedClosure,
-                    >(
+                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(
                         t_2.p(),
                         RegExpExecInternalBatchedClosure {
                             this_: this,
@@ -6510,52 +6353,50 @@ impl RegExpBuiltinsAssembler {
                             var_last_index,
                         },
                     );
-                    CodeStubAssembler::build_fast_loop_code_assembler_variable_list_typed_code_assembler_variable_t_node::<IntPtrT>(this as *mut CodeStubAssembler, &raw const inner_loop_merge_vars, var_inner_loop_index, inner_loop_start, inner_loop_end, t_2.live(), inner_loop_increment, CodeStubAssembler::LOOP_UNROLLING, IndexAdvanceMode::Post, IndexAdvanceDirection::Up);
+                    CodeStubAssembler::build_fast_loop_code_assembler_variable_list_typed_code_assembler_variable_t_node(this as *mut CodeStubAssembler, &raw const inner_loop_merge_vars, var_inner_loop_index, inner_loop_start, inner_loop_end, t_2.live(), inner_loop_increment, CodeStubAssembler::LOOP_UNROLLING, IndexAdvanceMode::Post, IndexAdvanceDirection::Up);
                 }
             }
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                TNode::from_t_node(CodeAssembler::word32_not_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(TypedCodeAssemblerVariable::<Int32T>::value(
-                        var_start_of_last_match,
-                    )),
-                    TNode::<Word32T>::from_t_node_int32_t(TypedCodeAssemblerVariable::<Int32T>::value(var_last_index)),
+                    TNode::from_t_node_int32_t(TypedCodeAssemblerVariable::value(var_start_of_last_match)),
+                    TNode::from_t_node_int32_t(TypedCodeAssemblerVariable::value(var_last_index)),
                 )),
                 outer_loop,
                 GotoHint::Label,
             );
             // For zero-length matches we need to run advance_string_index.
-            TypedCodeAssemblerVariable::<Int32T>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_last_index,
                 CodeStubAssembler::smi_to_int32(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Number>(
+                    cast!(
                         &raw mut (*this).base.base_code_assembler,
                         Self::advance_string_index(
                             this,
                             subject,
-                            TNode::<Number>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+                            TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
                                 this as *mut CodeStubAssembler,
-                                TypedCodeAssemblerVariable::<Int32T>::value(var_last_index),
+                                TypedCodeAssemblerVariable::value(var_last_index)
                             )),
                             is_unicode,
-                            true,
+                            true
                         ),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        Smi
+                    ),
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, outer_loop);
         }
-        bind!(this, outer_loop_exit);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, outer_loop_exit);
         // If there were no matches, just return.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_num_matches)),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_num_matches)),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -6564,41 +6405,38 @@ impl RegExpBuiltinsAssembler {
             GotoHint::None,
         );
         // Otherwise initialize the last match info and the result JSArray.
-        let last_match_info =
-            <CodeAssemblerCheckedNode<Object, true>>::to_regexp_match_info_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let last_match_info = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                context,
+                ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32
+            ),
+            RegExpMatchInfo
+        );
         Self::initialize_match_info_from_registers(
             this,
             context,
             last_match_info,
             register_count_per_match,
             subject,
-            TNode::<RawPtrT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+            TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                 var_last_match_offsets_vector,
             )),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, if_exception);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         Self::free_regexp_result_vector(this, result_offsets_vector, result_offsets_vector_is_dynamic);
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-        bind!(this, out);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
         Self::free_regexp_result_vector(this, result_offsets_vector, result_offsets_vector_is_dynamic);
-        TypedCodeAssemblerVariable::<IntPtrT>::value(var_num_matches)
+        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_num_matches)
     }
 }
 
@@ -6637,21 +6475,18 @@ impl RegExpExecInternalBatchedClosure {
                 .to_node_ptr(),
             ),
         );
-        <function_7<*mut TNode<RawPtrT>, *mut TNode<Int32T>>>::call_2(
+        function_7::call_2(
             (*this).once_per_match,
-            CodeAssembler::unchecked_cast_t_node::<IntPtrT, RawPtrT>(
+            CodeAssembler::unchecked_cast_t_node::<RawPtrT, _>(
                 &raw mut (*(*this).this_).base.base_code_assembler,
                 current_match_offsets_vector,
             ),
             start,
             end,
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
-            (*this).var_last_match_offsets_vector,
-            current_match_offsets_vector,
-        );
-        TypedCodeAssemblerVariable::<Int32T>::assign((*this).var_start_of_last_match, start);
-        TypedCodeAssemblerVariable::<Int32T>::assign((*this).var_last_index, end);
+        TypedCodeAssemblerVariable::assign((*this).var_last_match_offsets_vector, current_match_offsets_vector);
+        TypedCodeAssemblerVariable::assign((*this).var_start_of_last_match, start);
+        TypedCodeAssemblerVariable::assign((*this).var_last_index, end);
     }
 }
 
@@ -6704,17 +6539,14 @@ impl RegExpBuiltinsAssembler {
                 data,
                 &raw const merge_vars,
                 {
-                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
-                        RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2,
-                    >(
-                        t.p(), RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2 { array, this_: this }
+                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(
+                        t.p(),
+                        RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2 { array, this_: this },
                     );
                     t.live()
                 },
                 {
-                    <function_7<*mut TNode<RawPtrT>, *mut TNode<Int32T>>>::construct::<
-                        RegExpBuiltinsAssemblerRegExpMatchGlobalClosure,
-                    >(
+                    <function_7<*mut TNode<RawPtrT>, *mut TNode<Int32T>>>::construct(
                         t_2.p(),
                         RegExpBuiltinsAssemblerRegExpMatchGlobalClosure {
                             this_: this,
@@ -6730,10 +6562,10 @@ impl RegExpBuiltinsAssembler {
         // No matches, return null.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(num_matches),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(num_matches),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -6742,13 +6574,13 @@ impl RegExpBuiltinsAssembler {
             GotoHint::None,
         );
         // Otherwise create the JSArray.
-        TypedCodeAssemblerVariable::<Union<Null, JSArray>>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_result,
             TNode::<Union<Null, JSArray>>::from_t_node_js_array(GrowableFixedArray::to_js_array(array, context)),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
-        bind!(this, out);
-        TypedCodeAssemblerVariable::<Union<Null, JSArray>>::value(var_result)
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, out);
+        TypedCodeAssemblerVariable::value(var_result)
     }
 }
 
@@ -6764,7 +6596,7 @@ impl RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2 {
     pub unsafe fn call(this: *const Self, num_matches_in_batch: TNode<IntPtrT>) {
         GrowableFixedArray::reserve(
             (*this).array,
-            CodeAssembler::unchecked_cast_t_node::<IntPtrT, IntPtrT>(
+            CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
                 &raw mut (*(*this).this_).base.base_code_assembler,
                 CodeAssembler::int_ptr_add(
                     &raw mut (*(*this).this_).base.base_code_assembler,
@@ -6797,20 +6629,19 @@ impl RegExpBuiltinsAssemblerRegExpMatchGlobalClosure {
         let end = CodeStubAssembler::smi_from_int32((*this).this_ as *mut CodeStubAssembler, match_end);
         // TODO(jgruber): Consider inlining this or at least reducing the number
         // of redundant checks.
-        let matched_string =
-            <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let matched_string = CodeAssemblerCheckedNode::to_t_node::<String>(&mut CodeAssembler::cast_t_node(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                 &raw mut (*(*this).this_).base.base_code_assembler,
-                CodeAssembler::call_builtin_t_node_object::<String, Smi, Smi, Object>(
-                    &raw mut (*(*this).this_).base.base_code_assembler,
-                    builtin::SubString,
-                    TNode::<Object>::from_t_node_context(*(*this).context),
-                    *(*this).subject,
-                    start,
-                    end,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        GrowableFixedArray::push((*this).array, TNode::<Object>::from_t_node_string(matched_string));
+                builtin::SubString,
+                TNode::from_t_node_context(*(*this).context),
+                *(*this).subject,
+                start,
+                end,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
+        GrowableFixedArray::push((*this).array, TNode::from_t_node_string(matched_string));
     }
 }
 
@@ -6827,30 +6658,29 @@ impl RegExpBuiltinsAssembler {
         slice_end: TNode<Smi>,
     ) -> TNode<String> {
         // TODO(jgruber): Consider inlining this.
-        let slice =
-            <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_builtin_t_node_object::<String, Smi, Smi, Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    builtin::SubString,
-                    TNode::<Object>::from_t_node_context(context),
-                    from_string,
-                    slice_start,
-                    slice_end,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let slice = cast!(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_builtin::<String, String, Object>(
+            CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
+                &raw mut (*this).base.base_code_assembler,
+                builtin::SubString,
+                TNode::from_t_node_context(context),
+                from_string,
+                slice_start,
+                slice_end
+            ),
+            String
+        );
+        cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::StringAdd_NoMapCheck,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 to_string,
-                slice,
+                slice
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+            String
+        )
     }
 
     pub unsafe fn regexp_replace_global_simple_string(
@@ -6902,17 +6732,14 @@ impl RegExpBuiltinsAssembler {
                 data,
                 &raw const merge_vars,
                 {
-                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
-                        RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure_2,
-                    >(
-                        t.p(), RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure_2 { _empty: 0 }
+                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(
+                        t.p(),
+                        RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure_2 { _empty: 0 },
                     );
                     t.live()
                 },
                 {
-                    <function_7<*mut TNode<RawPtrT>, *mut TNode<Int32T>>>::construct::<
-                        RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure,
-                    >(
+                    <function_7<*mut TNode<RawPtrT>, *mut TNode<Int32T>>>::construct(
                         t_2.p(),
                         RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure {
                             this_: this,
@@ -6928,18 +6755,18 @@ impl RegExpBuiltinsAssembler {
                 },
             );
         }
-        TypedCodeAssemblerVariable::<String>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_result,
             Self::append_string_slice(
                 this,
                 context,
-                TypedCodeAssemblerVariable::<String>::value(var_result),
+                TypedCodeAssemblerVariable::value(var_result),
                 subject,
-                TypedCodeAssemblerVariable::<Smi>::value(var_last_match_end),
+                TypedCodeAssemblerVariable::<Smi>::value_smi(var_last_match_end),
                 CodeStubAssembler::load_string_length_as_smi(this as *mut CodeStubAssembler, subject),
             ),
         );
-        TypedCodeAssemblerVariable::<String>::value(var_result)
+        TypedCodeAssemblerVariable::value(var_result)
     }
 }
 
@@ -6973,14 +6800,14 @@ impl RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure {
         let start = CodeStubAssembler::smi_from_int32((*this).this_ as *mut CodeStubAssembler, match_start);
         let end = CodeStubAssembler::smi_from_int32((*this).this_ as *mut CodeStubAssembler, match_end);
         // Append the slice between this and the previous match.
-        TypedCodeAssemblerVariable::<String>::assign(
+        TypedCodeAssemblerVariable::assign(
             (*this).var_result,
             RegExpBuiltinsAssembler::append_string_slice(
                 (*this).this_,
                 *(*this).context,
-                TypedCodeAssemblerVariable::<String>::value((*this).var_result),
+                TypedCodeAssemblerVariable::value((*this).var_result),
                 *(*this).subject,
-                TypedCodeAssemblerVariable::<Smi>::value((*this).var_last_match_end),
+                TypedCodeAssemblerVariable::<Smi>::value_smi((*this).var_last_match_end),
                 start,
             ),
         );
@@ -6994,7 +6821,7 @@ impl RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure {
             );
             CodeAssembler::goto_if(
                 &raw mut (*(*this).this_).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_equal(
                     (*this).this_ as *mut CodeStubAssembler,
                     *(*this).replace_string_length,
                     CodeAssembler::smi_constant_i32(&raw mut (*(*this).this_).base.base_code_assembler, 0),
@@ -7002,24 +6829,24 @@ impl RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure {
                 next,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::<String>::assign(
+            TypedCodeAssemblerVariable::assign(
                 (*this).var_result,
-                <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                CodeAssemblerCheckedNode::to_t_node::<String>(&mut CodeAssembler::cast_t_node(
                     &raw mut (*(*this).this_).base.base_code_assembler,
-                    CodeAssembler::call_builtin::<String, String, Object>(
+                    CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                         &raw mut (*(*this).this_).base.base_code_assembler,
                         builtin::StringAdd_NoMapCheck,
-                        TNode::<Object>::from_t_node_context(*(*this).context),
-                        TypedCodeAssemblerVariable::<String>::value((*this).var_result),
+                        TNode::from_t_node_context(*(*this).context),
+                        TypedCodeAssemblerVariable::value((*this).var_result),
                         *(*this).replace_string,
                     ),
                     rt::EMPTY.as_ptr(),
                 )),
             );
             CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, next);
-            bind_4!(this, next);
+            bind!(this, next);
         }
-        TypedCodeAssemblerVariable::<Smi>::assign((*this).var_last_match_end, end);
+        TypedCodeAssemblerVariable::assign((*this).var_last_match_end, end);
     }
 }
 

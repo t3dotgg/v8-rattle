@@ -41,14 +41,3 @@ impl StringForwardingTableRecord {
         ((**(resource as *const *const ExternalStringResourceBaseVtable)).dispose)(resource);
     }
 }
-
-impl StringForwardingTable {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).blocks = AtomicPtr::<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>::new();
-        (*this).block_vector_storage = VectorBlockVector::new();
-        (*this).next_free_index = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
-        Mutex::construct(&raw mut (*this).grow_mutex);
-        Self::initialize_block_vector(this);
-    }
-}

@@ -54,5 +54,5 @@ pub unsafe fn compute_crc32(text: *const String16) -> i32 {
         let index = (checksum ^ *bytes.add(i) as u32) & 0xff;
         checksum = (checksum >> 8) ^ *(CRC_TABLE.p() as *mut u32).offset(index as isize);
     }
-    bit_cast::<u32, i32>(&raw const checksum)
+    bit_cast(&raw const checksum)
 }

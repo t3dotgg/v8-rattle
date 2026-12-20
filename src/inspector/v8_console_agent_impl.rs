@@ -4,10 +4,11 @@
 //
 // From src/inspector/v8-console-agent-impl.cc, src/inspector/v8-console-agent-impl.h
 
+use std::ptr;
 use crate::gen_::src::inspector::protocol::Console::{Backend, Frontend};
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
 use crate::lib::deque::deque;
-use crate::lib::memory::{Delete, default_delete, unique_ptr};
+use crate::lib::memory::Delete;
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::v8_console_message::{V8ConsoleMessage, V8ConsoleMessageStorage, V8MessageOrigin};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
@@ -43,7 +44,7 @@ pub struct V8ConsoleAgentImplVtable {
 pub static V8_CONSOLE_AGENT_IMPL_VTABLE: rt::Const<(rt::VTable<V8ConsoleAgentImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8ConsoleAgentImplVtable {
             destroy: V8ConsoleAgentImpl::destroy,
             delete: |p0| unsafe {
@@ -161,9 +162,7 @@ impl V8ConsoleAgentImpl {
         // Make a copy of the message to avoid a UAF.
         // Also, the storage itself can be destroyed and recreated, so re-fetch the
         // storage on each iteration.
-        let size = deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
-            V8ConsoleMessageStorage::messages(storage),
-        );
+        let size = deque::size(V8ConsoleMessageStorage::messages(storage));
         let storage_id = V8ConsoleMessageStorage::id(storage);
         for i in 0..size {
             let inspector_storage = V8InspectorImpl::console_message_storage(
@@ -173,18 +172,12 @@ impl V8ConsoleAgentImpl {
             if inspector_storage.is_null() || V8ConsoleMessageStorage::id(inspector_storage) != storage_id {
                 break;
             }
-            if i >= deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
-                V8ConsoleMessageStorage::messages(storage),
-            ) {
+            if i >= deque::size(V8ConsoleMessageStorage::messages(storage)) {
                 break;
             }
             rt::object!(
                 message = V8ConsoleMessage::construct_copy(
-                    (*deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::index::<64>(
-                        V8ConsoleMessageStorage::messages(storage),
-                        i
-                    ))
-                    .deref()
+                    (*deque::index::<64>(V8ConsoleMessageStorage::messages(storage), i)).deref()
                 )
             );
             if !matches!(V8ConsoleMessage::origin(message), V8MessageOrigin::Console) {
@@ -197,6 +190,7 @@ impl V8ConsoleAgentImpl {
     }
 
     pub unsafe fn report_message(this: *mut Self, message: *mut V8ConsoleMessage, generate_preview: bool) -> bool {
+        rt::dcheck!(matches!(V8ConsoleMessage::origin(message), V8MessageOrigin::Console));
         V8ConsoleMessage::report_to_frontend(message, &raw mut (*this).m_frontend);
         Frontend::flush(&raw mut (*this).m_frontend);
         V8InspectorImpl::has_console_message_storage(

@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/virtual-address-space-unittest.cc
 
+use std::ptr;
 use crate::include::v8_platform::{PagePermissions, VirtualAddressSpace, is_subset};
 use crate::lib::memory::{
     UniquePtrVirtualAddressSpaceTestTestEmulatedSubspaceTest,
@@ -219,7 +220,7 @@ pub unsafe fn test_basic_page_allocation(space: *mut VirtualAddressSpace) {
             &raw mut gtest_ar,
             c"allocations.size()".as_ptr(),
             c"11UL".as_ptr(),
-            &vector::<usize, allocator<usize>>::size(&raw const allocations),
+            &vector::size(&raw const allocations),
             &11,
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -240,10 +241,8 @@ pub unsafe fn test_basic_page_allocation(space: *mut VirtualAddressSpace) {
             }
         }
     }
-    for allocation in rt::values(
-        vector::<usize, allocator<usize>>::begin_mut(&raw mut allocations).__i,
-        vector::<usize, allocator<usize>>::end_mut(&raw mut allocations).__i,
-    ) {
+    for allocation in rt::values(vector::begin_mut(&raw mut allocations).__i, vector::end_mut(&raw mut allocations).__i)
+    {
         // ... and readable
         let size = *(allocation as *mut usize);
         VirtualAddressSpace::free_pages(space, allocation, size);
@@ -300,7 +299,7 @@ pub unsafe fn test_page_allocation_alignment(space: *mut VirtualAddressSpace) {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_aligned(allocation, alignment)),
+                    assertion_result: AssertionResult::from_bool_2(is_aligned(allocation, alignment)),
                     expected_result: true
                 }
             );
@@ -316,7 +315,7 @@ pub unsafe fn test_page_allocation_alignment(space: *mut VirtualAddressSpace) {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         78,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -438,7 +437,7 @@ pub unsafe fn test_parent_space_cannot_allocate_in_child_space(
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(allocation < start || allocation >= end),
+                    assertion_result: AssertionResult::from_bool_2(allocation < start || allocation >= end),
                     expected_result: true
                 }
             );
@@ -454,7 +453,7 @@ pub unsafe fn test_parent_space_cannot_allocate_in_child_space(
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         100,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -582,7 +581,7 @@ pub unsafe fn test_shared_page_allocation(space: *mut VirtualAddressSpace) {
     let value: i32 = 0x42;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<i32, i32>(
+        EqHelper::compare::<i32, _>(
             &raw mut gtest_ar,
             c"0".as_ptr(),
             c"*reinterpret_cast<int*>(mapping2)".as_ptr(),
@@ -610,7 +609,7 @@ pub unsafe fn test_shared_page_allocation(space: *mut VirtualAddressSpace) {
     *(mapping1 as *mut i32) = value;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<i32, i32>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"value".as_ptr(),
             c"*reinterpret_cast<int*>(mapping2)".as_ptr(),
@@ -657,7 +656,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(no_access, no_access)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(no_access, no_access)),
                     expected_result: true
                 }
             );
@@ -673,7 +672,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         141,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -692,7 +691,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read, no_access)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read, no_access)),
                     expected_result: false
                 }
             );
@@ -708,7 +707,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         142,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -727,7 +726,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write, no_access)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write, no_access)),
                     expected_result: false
                 }
             );
@@ -743,7 +742,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         143,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -762,7 +761,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write_execute, no_access)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write_execute, no_access)),
                     expected_result: false
                 }
             );
@@ -778,7 +777,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         144,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -797,7 +796,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_execute, no_access)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_execute, no_access)),
                     expected_result: false
                 }
             );
@@ -813,7 +812,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         145,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -832,7 +831,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(no_access, read)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(no_access, read)),
                     expected_result: true
                 }
             );
@@ -848,7 +847,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         147,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -867,7 +866,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read, read)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read, read)),
                     expected_result: true
                 }
             );
@@ -883,7 +882,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         148,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -902,7 +901,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write, read)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write, read)),
                     expected_result: false
                 }
             );
@@ -918,7 +917,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         149,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -937,7 +936,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write_execute, read)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write_execute, read)),
                     expected_result: false
                 }
             );
@@ -953,7 +952,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         150,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -972,7 +971,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_execute, read)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_execute, read)),
                     expected_result: false
                 }
             );
@@ -988,7 +987,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         151,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1007,7 +1006,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(no_access, read_write)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(no_access, read_write)),
                     expected_result: true
                 }
             );
@@ -1023,7 +1022,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         153,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1042,7 +1041,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read, read_write)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read, read_write)),
                     expected_result: true
                 }
             );
@@ -1058,7 +1057,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         154,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1077,7 +1076,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write, read_write)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write, read_write)),
                     expected_result: true
                 }
             );
@@ -1093,7 +1092,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         155,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1112,7 +1111,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write_execute, read_write)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write_execute, read_write)),
                     expected_result: false
                 }
             );
@@ -1128,7 +1127,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         156,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1147,7 +1146,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_execute, read_write)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_execute, read_write)),
                     expected_result: false
                 }
             );
@@ -1163,7 +1162,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         157,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1182,7 +1181,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(no_access, read_write_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(no_access, read_write_execute)),
                     expected_result: true
                 }
             );
@@ -1198,7 +1197,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         159,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1217,7 +1216,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read, read_write_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read, read_write_execute)),
                     expected_result: true
                 }
             );
@@ -1233,7 +1232,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         160,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1252,7 +1251,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write, read_write_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write, read_write_execute)),
                     expected_result: true
                 }
             );
@@ -1268,7 +1267,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         161,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1287,7 +1286,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write_execute, read_write_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write_execute, read_write_execute)),
                     expected_result: true
                 }
             );
@@ -1303,7 +1302,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         162,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1322,7 +1321,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_execute, read_write_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_execute, read_write_execute)),
                     expected_result: true
                 }
             );
@@ -1338,7 +1337,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         163,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1357,7 +1356,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(no_access, read_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(no_access, read_execute)),
                     expected_result: true
                 }
             );
@@ -1373,7 +1372,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         165,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1392,7 +1391,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read, read_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read, read_execute)),
                     expected_result: true
                 }
             );
@@ -1408,7 +1407,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         166,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1427,7 +1426,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write, read_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write, read_execute)),
                     expected_result: false
                 }
             );
@@ -1443,7 +1442,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         167,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1462,7 +1461,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_write_execute, read_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_write_execute, read_execute)),
                     expected_result: false
                 }
             );
@@ -1478,7 +1477,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         168,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1497,7 +1496,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_subset(read_execute, read_execute)),
+                    assertion_result: AssertionResult::from_bool_2(is_subset(read_execute, read_execute)),
                     expected_result: true
                 }
             );
@@ -1513,7 +1512,7 @@ impl VirtualAddressSpaceTestTestPagePermissionSubsetsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         169,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1535,40 +1534,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TestPagePermissionSubsets".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                134,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(),
-                134,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(),
-                134,
-            ),
-            UniquePtrVirtualAddressSpaceTestTestPagePermissionSubsetsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VirtualAddressSpaceTestTestPagePermissionSubsetsTest>,
-                    UniquePtrVirtualAddressSpaceTestTestPagePermissionSubsetsTest,
-                >(TestFactoryImpl::<
-                    VirtualAddressSpaceTestTestPagePermissionSubsetsTest,
-                >::new_virtual_address_space_test_test_page_permission_subsets_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestPagePermissionSubsets".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 134)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 134), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 134), UniquePtrVirtualAddressSpaceTestTestPagePermissionSubsetsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVirtualAddressSpaceTestTestPagePermissionSubsetsTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestPagePermissionSubsetsTest>::new_virtual_address_space_test_test_page_permission_subsets_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1599,7 +1565,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_PAGE_PERMISSION_SUBSETS_TEST_VTABLE: 
     rt::VTable<VirtualAddressSpaceTestTestPagePermissionSubsetsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VirtualAddressSpaceTestTestPagePermissionSubsetsTestVtable {
         destroy: VirtualAddressSpaceTestTestPagePermissionSubsetsTest::destroy,
         delete: |p0| unsafe {
@@ -1633,7 +1599,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_ROOT_SPACE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_virtual_address_space_test_test_root_space_test_test_info() {
     *VIRTUAL_ADDRESS_SPACE_TEST_TEST_ROOT_SPACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestRootSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 172), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 172), UniquePtrVirtualAddressSpaceTestTestRootSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VirtualAddressSpaceTestTestRootSpaceTest>, UniquePtrVirtualAddressSpaceTestTestRootSpaceTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestRootSpaceTest>::new_virtual_address_space_test_test_root_space_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestRootSpace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 172), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 172), UniquePtrVirtualAddressSpaceTestTestRootSpaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVirtualAddressSpaceTestTestRootSpaceTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestRootSpaceTest>::new_virtual_address_space_test_test_root_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1663,7 +1629,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_ROOT_SPACE_TEST_VTABLE: rt::Const<(
     rt::VTable<VirtualAddressSpaceTestTestRootSpaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VirtualAddressSpaceTestTestRootSpaceTestVtable {
         destroy: VirtualAddressSpaceTestTestRootSpaceTest::destroy,
         delete: |p0| unsafe {
@@ -1697,7 +1663,7 @@ impl VirtualAddressSpaceTestTestSubspaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_unique_ptr_ref::<VirtualAddressSpace>(subspace),
+                    assertion_result: AssertionResult::new_2(subspace),
                     expected_result: true
                 }
             );
@@ -1713,7 +1679,7 @@ impl VirtualAddressSpaceTestTestSubspaceTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         192,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1758,7 +1724,7 @@ impl VirtualAddressSpaceTestTestSubspaceTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSubspaceSize".as_ptr(),
                 c"subspace->size()".as_ptr(),
@@ -1785,7 +1751,7 @@ impl VirtualAddressSpaceTestTestSubspaceTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<PagePermissions, PagePermissions>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"PagePermissions::kReadWrite".as_ptr(),
                 c"subspace->max_page_permissions()".as_ptr(),
@@ -1825,7 +1791,7 @@ impl VirtualAddressSpaceTestTestSubspaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_unique_ptr_ref::<VirtualAddressSpace>(subsubspace),
+                    assertion_result: AssertionResult::new_2(subsubspace),
                     expected_result: true
                 }
             );
@@ -1841,7 +1807,7 @@ impl VirtualAddressSpaceTestTestSubspaceTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         209,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1886,7 +1852,7 @@ impl VirtualAddressSpaceTestTestSubspaceTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSubSubspaceSize".as_ptr(),
                 c"subsubspace->size()".as_ptr(),
@@ -1913,7 +1879,7 @@ impl VirtualAddressSpaceTestTestSubspaceTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<PagePermissions, PagePermissions>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"PagePermissions::kReadWrite".as_ptr(),
                 c"subsubspace->max_page_permissions()".as_ptr(),
@@ -1950,7 +1916,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_SUBSPACE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_virtual_address_space_test_test_subspace_test_test_info() {
     *VIRTUAL_ADDRESS_SPACE_TEST_TEST_SUBSPACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestSubspace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 181), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 181), UniquePtrVirtualAddressSpaceTestTestSubspaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VirtualAddressSpaceTestTestSubspaceTest>, UniquePtrVirtualAddressSpaceTestTestSubspaceTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestSubspaceTest>::new_virtual_address_space_test_test_subspace_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestSubspace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 181), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 181), UniquePtrVirtualAddressSpaceTestTestSubspaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVirtualAddressSpaceTestTestSubspaceTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestSubspaceTest>::new_virtual_address_space_test_test_subspace_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1980,7 +1946,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_SUBSPACE_TEST_VTABLE: rt::Const<(
     rt::VTable<VirtualAddressSpaceTestTestSubspaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VirtualAddressSpaceTestTestSubspaceTestVtable {
         destroy: VirtualAddressSpaceTestTestSubspaceTest::destroy,
         delete: |p0| unsafe {
@@ -2012,7 +1978,7 @@ impl VirtualAddressSpaceTestTestEmulatedSubspaceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_aligned(
+                    assertion_result: AssertionResult::from_bool_2(is_aligned(
                         subspace_mapped_size,
                         VirtualAddressSpace::allocation_granularity(&raw const (*rootspace).base.base)
                     )),
@@ -2031,7 +1997,7 @@ impl VirtualAddressSpaceTestTestEmulatedSubspaceTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         231,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2141,7 +2107,7 @@ impl VirtualAddressSpaceTestTestEmulatedSubspaceTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"reservation".as_ptr(),
                 c"subspace.base()".as_ptr(),
@@ -2168,7 +2134,7 @@ impl VirtualAddressSpaceTestTestEmulatedSubspaceTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSubspaceSize".as_ptr(),
                 c"subspace.size()".as_ptr(),
@@ -2195,7 +2161,7 @@ impl VirtualAddressSpaceTestTestEmulatedSubspaceTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<PagePermissions, PagePermissions>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"rootspace.max_page_permissions()".as_ptr(),
                 c"subspace.max_page_permissions()".as_ptr(),
@@ -2234,7 +2200,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_EMULATED_SUBSPACE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_virtual_address_space_test_test_emulated_subspace_test_test_info() {
     *VIRTUAL_ADDRESS_SPACE_TEST_TEST_EMULATED_SUBSPACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestEmulatedSubspace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 221)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 221), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 221), UniquePtrVirtualAddressSpaceTestTestEmulatedSubspaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VirtualAddressSpaceTestTestEmulatedSubspaceTest>, UniquePtrVirtualAddressSpaceTestTestEmulatedSubspaceTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestEmulatedSubspaceTest>::new_virtual_address_space_test_test_emulated_subspace_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestEmulatedSubspace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 221)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 221), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 221), UniquePtrVirtualAddressSpaceTestTestEmulatedSubspaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVirtualAddressSpaceTestTestEmulatedSubspaceTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestEmulatedSubspaceTest>::new_virtual_address_space_test_test_emulated_subspace_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2264,7 +2230,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_EMULATED_SUBSPACE_TEST_VTABLE: rt::Co
     rt::VTable<VirtualAddressSpaceTestTestEmulatedSubspaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VirtualAddressSpaceTestTestEmulatedSubspaceTestVtable {
         destroy: VirtualAddressSpaceTestTestEmulatedSubspaceTest::destroy,
         delete: |p0| unsafe {
@@ -2312,7 +2278,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_unique_ptr_ref::<VirtualAddressSpace>(subspace),
+                    assertion_result: AssertionResult::new_2(subspace),
                     expected_result: true
                 }
             );
@@ -2328,7 +2294,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         281,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2344,13 +2310,13 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                 return;
             }
         }
-        rt::scoped!(string, name = string::with_s(c"v8-test-subspace".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, name = string::with_value(c"v8-test-subspace".as_ptr(), rt::zeroed!(allocator<i8>)));
         if !VirtualAddressSpace::dyn_set_name(subspace.arrow(), &raw const name) {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
                 Message::construct(t.p());
-                let a = Message::shl_i8_array::<36>(t.live(), rt::literal(b"Memory region naming not supported.\0"))
+                let a = Message::shl_i8_array(t.live(), rt::literal(b"Memory region naming not supported.\0"))
                     as *const Message;
                 AssertHelper::construct(
                     t_2.p(),
@@ -2370,7 +2336,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(SignalSafeMapsParser::is_valid(parser)),
+                        assertion_result: AssertionResult::from_bool_2(SignalSafeMapsParser::is_valid(parser)),
                         expected_result: true
                     }
                 );
@@ -2386,7 +2352,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                             292,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2403,7 +2369,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
             }
             loop {
                 let mut entry = SignalSafeMapsParser::next(parser);
-                if !optional::<MemoryRegion>::to_bool_3(&raw const entry) {
+                if !optional::to_bool_3(&raw const entry) {
                     break;
                 }
                 if addr >= (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).start
@@ -2412,7 +2378,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                     return !strstr(
                         &raw mut (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).pathname
                             as *mut i8,
-                        string::c_str(expected_name),
+                        string::c_str_i8(expected_name),
                     )
                     .is_null();
                 }
@@ -2423,7 +2389,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(has_name(
+                    assertion_result: AssertionResult::from_bool_2(has_name(
                         VirtualAddressSpace::base(subspace.arrow()),
                         &raw const name
                     )),
@@ -2442,7 +2408,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         301,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2461,7 +2427,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(has_name(
+                    assertion_result: AssertionResult::from_bool_2(has_name(
                         VirtualAddressSpace::base(subspace.arrow())
                             .wrapping_add(VirtualAddressSpace::size(subspace.arrow()))
                             .wrapping_sub(1),
@@ -2482,7 +2448,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         302,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2537,7 +2503,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(has_name(page, &raw const name)),
+                    assertion_result: AssertionResult::from_bool_2(has_name(page, &raw const name)),
                     expected_result: true
                 }
             );
@@ -2553,7 +2519,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         309,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2574,7 +2540,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(has_name(page, &raw const name)),
+                    assertion_result: AssertionResult::from_bool_2(has_name(page, &raw const name)),
                     expected_result: true
                 }
             );
@@ -2590,7 +2556,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         313,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2615,7 +2581,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"reallocated_page".as_ptr(),
                 c"page".as_ptr(),
@@ -2645,7 +2611,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(has_name(reallocated_page, &raw const name)),
+                    assertion_result: AssertionResult::from_bool_2(has_name(reallocated_page, &raw const name)),
                     expected_result: true
                 }
             );
@@ -2661,7 +2627,7 @@ impl VirtualAddressSpaceTestTestSubspaceNamingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/virtual-address-space-unittest.cc"),
                         319,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2683,7 +2649,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_SUBSPACE_NAMING_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_virtual_address_space_test_test_subspace_naming_test_test_info() {
     *VIRTUAL_ADDRESS_SPACE_TEST_TEST_SUBSPACE_NAMING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestSubspaceNaming".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 271), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 271), UniquePtrVirtualAddressSpaceTestTestSubspaceNamingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VirtualAddressSpaceTestTestSubspaceNamingTest>, UniquePtrVirtualAddressSpaceTestTestSubspaceNamingTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestSubspaceNamingTest>::new_virtual_address_space_test_test_subspace_naming_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestSubspaceNaming".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 271), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(), 271), UniquePtrVirtualAddressSpaceTestTestSubspaceNamingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVirtualAddressSpaceTestTestSubspaceNamingTest>(TestFactoryImpl::<VirtualAddressSpaceTestTestSubspaceNamingTest>::new_virtual_address_space_test_test_subspace_naming_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2714,7 +2680,7 @@ pub static VIRTUAL_ADDRESS_SPACE_TEST_TEST_SUBSPACE_NAMING_TEST_VTABLE: rt::Cons
     rt::VTable<VirtualAddressSpaceTestTestSubspaceNamingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VirtualAddressSpaceTestTestSubspaceNamingTestVtable {
         destroy: VirtualAddressSpaceTestTestSubspaceNamingTest::destroy,
         delete: |p0| unsafe {

@@ -29,17 +29,17 @@ impl GCTracer {
     /// Prints a line and also adds it to the heap's ring buffer so that
     /// it can be included in later crash dumps.
     pub unsafe fn output(this: *const Self, format: *const i8, va_: rt::Varargs) {
-        if V8_FLAGS.trace_gc.to_bool() {
+        if V8_FLAGS.trace_gc.to_value() {
             let mut arguments = rt::room!([__va_list_tag; 1]);
             rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
             OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
         }
         let buffer_size: i32 = 256;
         rt::local!(raw_buffer, [i8; 256]);
-        let buffer = Vector::<i8>::with_data(raw_buffer as *mut i8, buffer_size as usize);
+        let buffer = Vector::with_data(raw_buffer as *mut i8, buffer_size as usize);
         let mut arguments2 = rt::room!([__va_list_tag; 1]);
         rt::va_start_of_any(&raw mut arguments2 as *mut rt::VaList, va_);
-        vsn_print_f(<span<i8>>::from_r(buffer), format, &raw mut arguments2 as *mut __va_list_tag);
+        vsnprintf(<span<i8>>::from_value(buffer), format, &raw mut arguments2 as *mut __va_list_tag);
         Heap::add_to_ring_buffer((*this).heap, buffer.begin());
     }
 }
@@ -55,7 +55,7 @@ pub unsafe fn flush_batched_events<EventType: Copy>(
         batched_events,
         get_context_id(isolate),
     );
-    GarbageCollectionBatchedEvents::<EventType>::assign_move(
+    GarbageCollectionBatchedEvents::assign_move(
         batched_events,
         &mut rt::scoped(GarbageCollectionBatchedEvents::<EventType> {
             events: vector::<EventType, allocator<EventType>>::new(),
@@ -75,46 +75,20 @@ impl GCTracer {
         if !Recorder::has_embedder_recorder((*recorder).arrow()) {
             GarbageCollectionFullMainThreadBatchedIncrementalMark::assign_move(
                 &raw mut (*this).incremental_mark_batched_events,
-                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalMark {
-                    events: vector::<
-                        GarbageCollectionFullMainThreadIncrementalMark,
-                        allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-                    >::new(),
-                })
-                .0,
+                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalMark { events: vector::new() }).0,
             );
             GarbageCollectionFullMainThreadBatchedIncrementalSweep::assign_move(
                 &raw mut (*this).incremental_sweep_batched_events,
-                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalSweep {
-                    events: vector::<
-                        GarbageCollectionFullMainThreadIncrementalSweep,
-                        allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-                    >::new(),
-                })
-                .0,
+                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalSweep { events: vector::new() }).0,
             );
             MetricRecorderAdapter::clear_cached_events(CppHeap::get_metric_recorder(cpp_heap));
             return;
         }
-        if !vector::<
-            GarbageCollectionFullMainThreadIncrementalMark,
-            allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-        >::empty(&raw const (*this).incremental_mark_batched_events.events)
-        {
-            flush_batched_events::<GarbageCollectionFullMainThreadIncrementalMark>(
-                &raw mut (*this).incremental_mark_batched_events,
-                Heap::isolate((*this).heap),
-            );
+        if !vector::empty(&raw const (*this).incremental_mark_batched_events.events) {
+            flush_batched_events(&raw mut (*this).incremental_mark_batched_events, Heap::isolate((*this).heap));
         }
-        if !vector::<
-            GarbageCollectionFullMainThreadIncrementalSweep,
-            allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-        >::empty(&raw const (*this).incremental_sweep_batched_events.events)
-        {
-            flush_batched_events::<GarbageCollectionFullMainThreadIncrementalSweep>(
-                &raw mut (*this).incremental_sweep_batched_events,
-                Heap::isolate((*this).heap),
-            );
+        if !vector::empty(&raw const (*this).incremental_sweep_batched_events.events) {
+            flush_batched_events(&raw mut (*this).incremental_sweep_batched_events, Heap::isolate((*this).heap));
         }
         rt::local!(event = GarbageCollectionFullCycle::construct());
         (*event).reason = (*this).current.gc_reason as i32;
@@ -289,36 +263,18 @@ impl GCTracer {
         if !Recorder::has_embedder_recorder((*recorder).arrow()) {
             return;
         }
-        vector::<
-            GarbageCollectionFullMainThreadIncrementalMark,
-            allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-        >::emplace_back_2(&raw mut (*this).incremental_mark_batched_events.events);
+        vector::emplace_back(&raw mut (*this).incremental_mark_batched_events.events);
         let cppgc_event = MetricRecorderAdapter::extract_last_incremental_mark_event(CppHeap::get_metric_recorder(
             CppHeap::from(Heap::cpp_heap((*this).heap)),
         ));
         if cppgc_event.base.base.base.base.base.has_value() {
-            (*vector::<
-                GarbageCollectionFullMainThreadIncrementalMark,
-                allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-            >::back_mut(&raw mut (*this).incremental_mark_batched_events.events))
-            .cpp_wall_clock_duration_in_us =
-                (*optional::<MainThreadIncrementalMark>::value(&raw const cppgc_event)).duration_us;
+            (*vector::back_mut(&raw mut (*this).incremental_mark_batched_events.events))
+                .cpp_wall_clock_duration_in_us = (*optional::value(&raw const cppgc_event)).duration_us;
         }
-        (*vector::<
-            GarbageCollectionFullMainThreadIncrementalMark,
-            allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-        >::back_mut(&raw mut (*this).incremental_mark_batched_events.events))
-        .wall_clock_duration_in_us = rt::f64_to_isize(v8_duration * TimeConstants::MICROSECONDS_PER_MILLISECOND as f64);
-        if vector::<
-            GarbageCollectionFullMainThreadIncrementalMark,
-            allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-        >::size(&raw const (*this).incremental_mark_batched_events.events)
-            == MAX_BATCHED_EVENTS as usize
-        {
-            flush_batched_events::<GarbageCollectionFullMainThreadIncrementalMark>(
-                &raw mut (*this).incremental_mark_batched_events,
-                Heap::isolate((*this).heap),
-            );
+        (*vector::back_mut(&raw mut (*this).incremental_mark_batched_events.events)).wall_clock_duration_in_us =
+            rt::f64_to_isize(v8_duration * TimeConstants::MICROSECONDS_PER_MILLISECOND as f64);
+        if vector::size(&raw const (*this).incremental_mark_batched_events.events) == MAX_BATCHED_EVENTS as usize {
+            flush_batched_events(&raw mut (*this).incremental_mark_batched_events, Heap::isolate((*this).heap));
         }
     }
 }
@@ -329,25 +285,13 @@ impl GCTracer {
         if !Recorder::has_embedder_recorder((*recorder).arrow()) {
             return;
         }
-        vector::<
-            GarbageCollectionFullMainThreadIncrementalSweep,
-            allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-        >::emplace_back_2(&raw mut (*this).incremental_sweep_batched_events.events);
-        (*vector::<
-            GarbageCollectionFullMainThreadIncrementalSweep,
-            allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-        >::back_mut(&raw mut (*this).incremental_sweep_batched_events.events))
-        .wall_clock_duration_in_us = rt::f64_to_isize(v8_duration * TimeConstants::MICROSECONDS_PER_MILLISECOND as f64);
-        if vector::<
-            GarbageCollectionFullMainThreadIncrementalSweep,
-            allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-        >::size(&raw const (*this).incremental_sweep_batched_events.events)
+        vector::emplace_back(&raw mut (*this).incremental_sweep_batched_events.events);
+        (*vector::back_mut(&raw mut (*this).incremental_sweep_batched_events.events)).wall_clock_duration_in_us =
+            rt::f64_to_isize(v8_duration * TimeConstants::MICROSECONDS_PER_MILLISECOND as f64);
+        if vector::size(&raw const (*this).incremental_sweep_batched_events.events)
             == REPORT_INCREMENTAL_SWEEPING_STEP_TO_RECORDER_MAX_BATCHED_EVENTS as usize
         {
-            flush_batched_events::<GarbageCollectionFullMainThreadIncrementalSweep>(
-                &raw mut (*this).incremental_sweep_batched_events,
-                Heap::isolate((*this).heap),
-            );
+            flush_batched_events(&raw mut (*this).incremental_sweep_batched_events, Heap::isolate((*this).heap));
         }
     }
 }
@@ -370,7 +314,7 @@ impl GCTracer {
             let optional_cppgc_event = MetricRecorderAdapter::extract_last_young_gc_event(metric_recorder);
             // We bail out from Oilpan's young GC if the full GC is already in progress.
             // Check here if the young generation event was reported.
-            if optional::<GCCycle>::to_bool_3(&raw const optional_cppgc_event) {
+            if optional::to_bool_3(&raw const optional_cppgc_event) {
                 let cppgc_event = optional::<GCCycle>::value_gc_cycle(&raw const optional_cppgc_event);
                 copy_time_metrics_gc_cycle_phases(&raw mut (*event).total_cpp, &raw const (*cppgc_event).total);
                 copy_size_metrics(&raw mut (*event).objects_cpp, &raw const (*cppgc_event).objects);

@@ -9,13 +9,15 @@
 //
 // From third_party/libc++/src/include/__thread/support/pthread.h, third_party/libc++/src/include/__thread/this_thread.h, third_party/libc++/src/include/__thread/thread.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports;
 use crate::imports::{dispose_46, pthread_setspecific, sched_yield, terminate};
 use crate::include::v8_maybe::{New, NewWithZone};
-use crate::lib::chrono::{cmp, cmp_nano, cmp_ratio, duration, duration_cast, nanoseconds};
+use crate::lib::chrono::{__duration_cast, cmp, cmp_nano, cmp_ratio, duration, duration_cast, nanoseconds};
 use crate::lib::compare::{CmpUnspecifiedParam, gt_strong_ordering_2, lt, lt_strong_ordering_2};
 use crate::lib::ratio::ratio;
-use crate::lib::type_traits::{Call_2, __invoke_3};
+use crate::lib::type_traits::{Call_2, __invoke_with_arg_2};
 use crate::lib::utility::{__exchange, __integer_sequence_0};
 use crate::opaque::__thread_struct_imp;
 
@@ -31,7 +33,7 @@ pub unsafe fn __libcpp_thread_create(
     __func: Option<unsafe fn(*mut rt::c_void) -> *mut rt::c_void>,
     __arg: *mut rt::c_void,
 ) -> i32 {
-    rt::pthread_create(__t, std::ptr::null::<rt::c_void>(), __func, __arg)
+    rt::pthread_create(__t, ptr::null::<rt::c_void>(), __func, __arg)
 }
 
 #[inline]
@@ -41,18 +43,23 @@ pub unsafe fn __libcpp_thread_yield() { sched_yield(); }
 pub unsafe fn __libcpp_tls_set(__key: u32, __p: *mut rt::c_void) -> i32 { pthread_setspecific(__key, __p) }
 
 pub unsafe fn sleep_for<const N: isize, const M: i64, const K: isize, const L: i64>(__d: duration<i64, ratio<1, N>>) {
-    if gt_strong_ordering_2(cmp::<N>(__d, duration::<i64, ratio<1, N>>::zero()), CmpUnspecifiedParam { _empty: 0 }) {
+    if gt_strong_ordering_2(cmp(__d, duration::<i64, ratio<1, N>>::zero()), CmpUnspecifiedParam { _empty: 0 }) {
         // The standard guarantees a 64bit signed integer resolution for nanoseconds,
         // so use INT64_MAX / 1e9 as cut-off point. Use a constant to avoid <climits>
         // and issues with long double folding on PowerPC with GCC.
-        let max = duration::<rt::f80, ratio<1>> {
-            __rep: rt::f80_from_bits(0x89705f4100000000, 0x4020),
-            _of: std::marker::PhantomData,
-        };
+        let max =
+            duration::<rt::f80, ratio<1>> { __rep: rt::f80_from_bits(0x89705f4100000000, 0x4020), _of: PhantomData };
         let mut ns: nanoseconds;
-        if lt(cmp_ratio::<N, M>(__d, max), CmpUnspecifiedParam { _empty: 0 }) {
-            ns = duration_cast::<N, K, L>(__d);
-            if lt_strong_ordering_2(cmp_nano::<N, K, L>(ns, __d), CmpUnspecifiedParam { _empty: 0 }) {
+        if lt(cmp_ratio::<_, M>(__d, max), CmpUnspecifiedParam { _empty: 0 }) {
+            ns = duration_cast::<
+                _,
+                _,
+                i64,
+                1000000000,
+                __duration_cast<duration<i64, ratio<1, N>>, nanoseconds, ratio<K>>,
+                L,
+            >(__d);
+            if lt_strong_ordering_2(cmp_nano::<_, K, L>(ns, __d), CmpUnspecifiedParam { _empty: 0 }) {
                 nanoseconds::inc(&raw mut ns);
             }
         } else {
@@ -84,12 +91,12 @@ impl __thread_specific_ptr {
 }
 
 #[inline]
-pub unsafe fn __thread_execute<T: Copy, _Fp: Copy>(__t: *mut T, p2: __integer_sequence_0)
+pub unsafe fn __thread_execute<_Fp: Copy, T: Copy>(__t: *mut T, p2: __integer_sequence_0)
 where
     _Fp: Call_2,
     *mut T: Get<_Fp>,
 {
-    __invoke_3::<_Fp>(<*mut T as Get<_Fp>>::get(__t));
+    __invoke_with_arg_2(<*mut T as Get<_Fp>>::get(__t));
 }
 
 pub trait Get<_Tp1>: Sized {
@@ -107,14 +114,14 @@ impl thread {
     pub unsafe fn new() -> Self { Self { __t: 0 } }
 
     #[inline]
-    pub unsafe fn new_move(__t: *mut Self) -> Self { Self { __t: __exchange::<usize>(&raw mut (*__t).__t, 0) } }
+    pub unsafe fn new_move(__t: *mut Self) -> Self { Self { __t: __exchange(&raw mut (*__t).__t, 0) } }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, __t: *mut Self) -> *mut Self {
         if !__libcpp_thread_isnull(&raw const (*this).__t) {
             terminate();
         }
-        (*this).__t = __exchange::<usize>(&raw mut (*__t).__t, 0);
+        (*this).__t = __exchange(&raw mut (*__t).__t, 0);
         this
     }
 

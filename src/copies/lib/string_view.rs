@@ -49,23 +49,23 @@ impl string_view {
     /// find
     #[inline]
     pub unsafe fn find(self, __s: Self, __pos: usize) -> usize {
-        __str_find_with_n::<i8, CharTraitsI8>(self.data(), self.size(), __s.data(), __pos, __s.size())
+        __str_find_with_n::<_, CharTraitsI8>(self.data(), self.size(), __s.data(), __pos, __s.size())
     }
 
     #[inline]
     pub unsafe fn find_i8(self, __c: i8, __pos: usize) -> usize {
-        __str_find::<i8, CharTraitsI8>(self.data(), self.size(), __c, __pos)
+        __str_find::<_, CharTraitsI8>(self.data(), self.size(), __c, __pos)
     }
 
     #[inline]
     pub unsafe fn find_str_2(self, __s: *const i8, __pos: usize) -> usize {
         rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:535: libc++ Hardening assertion __s != nullptr failed: string_view::find(): received nullptr\n".as_ptr()));
-        __str_find_with_n::<i8, CharTraitsI8>(self.data(), self.size(), __s, __pos, CharTraitsI8::length_2(__s))
+        __str_find_with_n::<_, CharTraitsI8>(self.data(), self.size(), __s, __pos, CharTraitsI8::length_2(__s))
     }
 
     #[inline]
     pub unsafe fn rfind_i8(self, __c: i8, __pos: usize) -> usize {
-        __str_rfind::<i8, CharTraitsI8>(self.data(), self.size(), __c, __pos)
+        __str_rfind::<_, CharTraitsI8>(self.data(), self.size(), __c, __pos)
     }
 
     #[inline]
@@ -83,5 +83,5 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn starts_with_str_2(self, __s: *const i8) -> bool { self.starts_with_2(Self::from_s(__s)) }
+    pub unsafe fn starts_with_str_2(self, __s: *const i8) -> bool { self.starts_with_2(Self::from_value(__s)) }
 }

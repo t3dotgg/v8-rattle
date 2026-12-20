@@ -6,7 +6,38 @@
 // What libv8.so has in another form than src/wasm/streaming_decoder.rs, or alone.
 
 use super::*;
-use crate::lib::functional::function_8_2;
+use crate::lib::functional::{__policy_func, __policy_func_2_2};
+
+/// The StreamingDecoder takes a sequence of byte arrays, each received by a call
+/// of {OnBytesReceived}, and extracts the bytes which belong to section payloads
+/// and function bodies.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StreamingDecoder {
+    pub vptr: *const rt::Table,
+    pub stream_state: StreamState,
+    pub processor: unique_ptr<StreamingProcessor, default_delete<StreamingProcessor>>,
+    pub failed_processor: unique_ptr<StreamingProcessor, default_delete<StreamingProcessor>>,
+    pub state: unique_ptr<DecodingState, default_delete<DecodingState>>,
+    pub section_buffers: VectorSectionBuffer,
+    pub code_section_processed: bool,
+    pub module_offset: u32,
+    pub full_wire_bytes: VectorU8Vector,
+    pub has_compiled_module_bytes: bool,
+    pub url: shared_ptr<string>,
+    pub more_functions_can_be_serialized_callback:
+        function<__policy_func<unsafe fn(*const __policy_storage, *const shared_ptr<NativeModule>)>>,
+}
+
+impl StreamingDecoder {
+    #[inline]
+    pub unsafe fn set_more_functions_can_be_serialized_callback(
+        this: *mut Self,
+        callback: *mut function<__policy_func<unsafe fn(*const __policy_storage, *const shared_ptr<NativeModule>)>>,
+    ) {
+        function::assign_move(&raw mut (*this).more_functions_can_be_serialized_callback, callback);
+    }
+}
 
 impl StreamingDecoder {
     /// If `can_finish_synchronously` is true, successful cached-module
@@ -15,8 +46,8 @@ impl StreamingDecoder {
     /// otherwise completion is always deferred to a foreground task.
     pub unsafe fn finish(
         this: *mut Self,
-        caching_callback: *const function_8_2<
-            unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface),
+        caching_callback: *const function<
+            __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface)>,
         >,
         can_finish_synchronously: bool,
     ) {
@@ -39,14 +70,8 @@ impl StreamingDecoder {
         let _cmp = cmp_eq_impl_stream_state(StreamState::ReceivingBytes, (*this).stream_state);
         rt::check!(_cmp, v8_fatal, c"StreamState::kReceivingBytes == stream_state_");
         check_eq_4!(
-            eq_unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>(
-                (*this).processor,
-                std::ptr::null_mut::<rt::c_void>()
-            ),
-            !eq_unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>(
-                (*this).failed_processor,
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            eq_unique_ptr((*this).processor, ptr::null_mut()),
+            !eq_unique_ptr((*this).failed_processor, ptr::null_mut()),
             c"processor_ == nullptr == failed_processor_ != nullptr"
         );
         // If we just finished actual decoding and the byte stream ended too early,
@@ -63,51 +88,40 @@ impl StreamingDecoder {
         // transferred and stored in the NativeModule.
         rt::scoped!(UniqueArray<u8, *const u8>, bytes_copy = UniqueArray::<u8, *const u8>::new());
         let mut total_length: usize = 0;
-        if !vector::<u8, allocator<u8>>::empty(VectorU8Vector::back_mut(&raw mut (*this).full_wire_bytes)) {
+        if !vector::empty(VectorU8Vector::back_mut(&raw mut (*this).full_wire_bytes)) {
             for bytes in rt::each(
                 VectorU8Vector::begin_mut(&raw mut (*this).full_wire_bytes).__i,
                 VectorU8Vector::end_mut(&raw mut (*this).full_wire_bytes).__i,
             ) {
-                total_length = total_length.wrapping_add(vector::<u8, allocator<u8>>::size(bytes));
+                total_length = total_length.wrapping_add(vector::size(bytes));
             }
             if Self::ok(this) {
                 // {DecodeSectionLength} enforces this with graceful error reporting.
                 check_le!(total_length, max_module_size(), c"total_length <= max_module_size()");
             }
             let mut all_bytes = rt::room!(UniqueArray<u8>);
-            <UniqueArray<u8>>::new_for_overwrite(&raw mut all_bytes, total_length);
+            UniqueArray::new_for_overwrite(&raw mut all_bytes, total_length);
             let _all_bytes = rt::guard(&raw mut all_bytes);
-            let mut ptr = <UniqueArray<u8>>::begin(&raw const all_bytes);
+            let mut ptr = <UniqueArray<u8>>::begin_u8(&raw const all_bytes);
             for bytes in rt::each(
                 VectorU8Vector::begin_mut(&raw mut (*this).full_wire_bytes).__i,
                 VectorU8Vector::end_mut(&raw mut (*this).full_wire_bytes).__i,
             ) {
-                rt::memcpy(
-                    ptr as *mut rt::c_void,
-                    vector::<u8, allocator<u8>>::data_mut(bytes) as *const rt::c_void,
-                    vector::<u8, allocator<u8>>::size(bytes),
-                );
-                ptr = ptr.add(vector::<u8, allocator<u8>>::size(bytes));
+                rt::memcpy(ptr as *mut rt::c_void, vector::data_mut(bytes) as *const rt::c_void, vector::size(bytes));
+                ptr = ptr.add(vector::size(bytes));
             }
             UniqueArray::<u8, *const u8>::assign_2(&raw mut bytes_copy, &raw mut all_bytes);
         }
         // If we have a caching callback, then get the serialized module now via the
         // callback and try to deserialize it.
-        if Self::ok(this)
-            && function_8_2::<unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface)>::to_bool(
-                caching_callback,
-            )
-        {
+        if Self::ok(this) && function::to_bool(caching_callback) {
             // Check that the embedder did call `set_has_compiled_module_bytes` before.
             if !(*this).has_compiled_module_bytes {
                 fatal!(c"When passing a caching callback, you should have called SetHasCompiledModuleBytes before to avoid compilation during streaming");
             }
             let mut caching_interface = CachingInterface::new(this, &raw mut bytes_copy, can_finish_synchronously);
             // Call the embedder.
-            function_8_2::<unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface)>::call_2(
-                caching_callback,
-                &raw mut caching_interface.base,
-            );
+            function::call_2(caching_callback, &raw mut caching_interface.base);
             if caching_interface.did_deserialize {
                 return;
             }
@@ -120,10 +134,7 @@ impl StreamingDecoder {
                 initializer_list::<vector<u8, allocator<u8>>>::of(&rt::scoped([vector::<u8, allocator<u8>>::new()]).0),
             );
             (*this).has_compiled_module_bytes = false;
-            Self::on_bytes_received(
-                this,
-                vector_of_ref::<UniqueArray<u8, *const u8>, ConstVector<u8>, *const u8>(&raw mut bytes_copy),
-            );
+            Self::on_bytes_received(this, vector_of_ref(&raw mut bytes_copy));
             // The decoder has received all wire bytes; fall through and finish.
         }
         // Update the stream state now to disallow further calls to {Finish} or
@@ -145,7 +156,7 @@ impl StreamingDecoder {
             StreamingProcessor::on_finished_stream(
                 processor.arrow(),
                 {
-                    UniqueArray::<u8, *const u8>::construct(t.p(), &raw mut bytes_copy);
+                    UniqueArray::construct(t.p(), &raw mut bytes_copy);
                     t.live()
                 },
                 failed,
@@ -174,9 +185,46 @@ unsafe extern "C" fn caching_interface_vtable_set_cached_compiled_module_bytes(
 
 pub static CACHING_INTERFACE_VTABLE: rt::Const<(rt::VTable<CachingInterfaceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CachingInterfaceVtable {
         get_wire_bytes: caching_interface_vtable_get_wire_bytes,
         set_cached_compiled_module_bytes: caching_interface_vtable_set_cached_compiled_module_bytes,
     },
 },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CallMoreFunctionsCanBeSerializedCallback {
+    pub base: CompilationEventCallback,
+    pub native_module: weak_ptr<NativeModule>,
+    pub callback: function<__policy_func<unsafe fn(*const __policy_storage, *const shared_ptr<NativeModule>)>>,
+    pub cache_count: i32,
+}
+
+impl CallMoreFunctionsCanBeSerializedCallback {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        mut native_module: weak_ptr<NativeModule>,
+        callback: *mut function<__policy_func<unsafe fn(*const __policy_storage, *const shared_ptr<NativeModule>)>>,
+    ) {
+        let _native_module = rt::guard(&raw mut native_module);
+        *(this as *mut CompilationEventCallback) = CompilationEventCallback::new();
+        (*this).base.vptr = rt::table!(CALL_MORE_FUNCTIONS_CAN_BE_SERIALIZED_CALLBACK_VTABLE);
+        (*this).native_module = weak_ptr::new_move(&raw mut native_module);
+        (*this).callback = function::new_move(callback);
+        (*this).cache_count = 0;
+        // As a baseline we also count the modules that could be cached but
+        // never reach the threshold.
+        {
+            rt::scoped!(shared_ptr<NativeModule>, module = weak_ptr::lock(&raw const (*this).native_module));
+            if module.to_bool() {
+                DelayedCounterUpdates::add_sample(
+                    NativeModule::counter_updates(module.arrow()),
+                    rt::MemberFn::new(Counters::wasm_cache_count as unsafe fn(*mut Counters) -> *mut Histogram),
+                    0,
+                );
+            }
+        }
+    }
+}

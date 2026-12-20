@@ -4,6 +4,7 @@
 //
 // From src/base/template-utils.h
 
+use std::marker::PhantomData;
 use crate::lib::array::array;
 use crate::lib::utility::integer_sequence;
 
@@ -20,5 +21,5 @@ pub unsafe fn make_array_helper(f: impl Fn(i32) -> i32 + Copy, p2: integer_seque
 /// The resulting array will be constexpr if the passed function is constexpr.
 #[inline]
 pub unsafe fn make_array(f: impl Fn(i32) -> i32 + Copy) -> array<i32, 3> {
-    make_array_helper(f, integer_sequence::<usize> { _empty: 0, _of: std::marker::PhantomData })
+    make_array_helper(f, integer_sequence::<usize> { _empty: 0, _of: PhantomData })
 }

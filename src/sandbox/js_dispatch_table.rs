@@ -4,6 +4,7 @@
 //
 // From src/sandbox/js-dispatch-table-inl.h, src/sandbox/js-dispatch-table.cc, src/sandbox/js-dispatch-table.h
 
+use std::ptr;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, Internals, NULL_ADDRESS};
 use crate::lib::atomic::{
     AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
@@ -34,7 +35,9 @@ use crate::src::sandbox::external_entity_table::{
 };
 use crate::src::sandbox::segmented_table::{MakeFreelistEntry_2, SegmentedTable, SegmentedTableBase};
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::MAX_JS_DISPATCH_ENTRIES, src::heap::heap::Heap, src::heap::heap_layout::HeapLayout};
 
 /// The entries of a JSDispatchTable.
 ///
@@ -156,7 +159,7 @@ const _: () = assert!(Internals::EXTERNAL_ENTITY_TABLE_BASE_POINTER_OFFSET == 0)
 
 impl JSDispatchTable {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: ExternalEntityTable::<JSDispatchEntry, 536870912>::new() } }
+    pub unsafe fn new() -> Self { Self { base: ExternalEntityTable::new() } }
 
     // Can be used to statically predict the handles if the pre allocated entries
     // are in the overall first read only segment of the whole table.
@@ -175,12 +178,14 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn handle_to_index(mut handle: JSDispatchHandle) -> u32 {
         let index = *JSDispatchHandle::value_mut(&raw mut handle) >> JS_DISPATCH_HANDLE_SHIFT;
+        // DCHECK_EQ(handle.value(), index << JS_DISPATCH_HANDLE_SHIFT);
         index
     }
 
     #[inline]
     pub unsafe fn index_to_handle(index: u32) -> JSDispatchHandle {
         let handle = JSDispatchHandle::new(index << JS_DISPATCH_HANDLE_SHIFT);
+        // DCHECK_EQ(index, handle.value() >> JS_DISPATCH_HANDLE_SHIFT);
         handle
     }
 }
@@ -196,7 +201,12 @@ impl JSDispatchEntry {
         parameter_count: u16,
         mark_as_alive: bool,
     ) {
+        rt::dcheck!(Self::is_freelist_entry(this));
+        rt::dcheck!(entrypoint != NULL_ADDRESS);
+        rt::dcheck!((object & HEAP_OBJECT_TAG as usize) == 0);
+        rt::dcheck!((parameter_count as u32 & !Self::PARAMETER_COUNT_MASK) == 0);
         let mut payload = parameter_count as usize;
+        rt::dcheck!((payload & Self::MARKING_BIT) == 0);
         if mark_as_alive {
             payload |= Self::MARKING_BIT;
         }
@@ -215,27 +225,21 @@ impl JSDispatchEntry {
         // readers in GetParameterCount() from observing a non-free entry with a stale
         // parameter count.
 
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).encoded_word.base.base,
-            payload,
-            MEMORY_ORDER_RELAXED,
-        );
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        __atomic_base::store(&raw mut (*this).encoded_word.base.base, payload, MEMORY_ORDER_RELAXED);
+        __atomic_base::store(
             &raw mut (*this).code_object.base.base,
             object | HEAP_OBJECT_TAG as usize,
             MEMORY_ORDER_RELEASE,
         );
         synchronization_point_test_only!(string_view::of(c"JSDispatchEntryMake"));
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).entrypoint.base.base,
-            entrypoint,
-            MEMORY_ORDER_RELEASE,
-        );
+        __atomic_base::store(&raw mut (*this).entrypoint.base.base, entrypoint, MEMORY_ORDER_RELEASE);
+        rt::dcheck!(!Self::is_freelist_or_uninitialized_entry(this));
     }
 
     #[inline]
+    // DCHECK(!is_freelist_or_uninitialized_entry());
     pub unsafe fn get_entrypoint(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).entrypoint.base.base,
             MEMORY_ORDER_RELAXED,
         )
@@ -243,11 +247,12 @@ impl JSDispatchEntry {
 
     #[inline]
     pub unsafe fn get_code_pointer(this: *const Self) -> usize {
+        rt::dcheck!(!Self::is_freelist_or_uninitialized_entry(this));
         // Use acquire loads (paired with release stores in make_js_dispatch_entry() and
         // set_code_and_entrypoint_pointer()) to ensure the target Code object's fields on
         // the heap are visible before dereferencing the returned pointer.
 
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).code_object.base.base,
             MEMORY_ORDER_ACQUIRE,
         )
@@ -255,7 +260,7 @@ impl JSDispatchEntry {
 
     #[inline]
     pub unsafe fn get_code(this: *const Self) -> Tagged<Code> {
-        trusted_cast::<TaggedObject, Tagged<Code>, Code, Object>(TaggedObject::with_o(Self::get_code_pointer(this)))
+        trusted_cast::<Code, Object, _, _>(TaggedObject::with_usize(Self::get_code_pointer(this)))
     }
 
     #[inline]
@@ -266,7 +271,7 @@ impl JSDispatchEntry {
         // not getting that from a freed or uninitialized (zero-filled) entry.
         check!(!Self::is_freelist_or_uninitialized_entry(this), c"!IsFreelistOrUninitializedEntry()");
         const { assert!(Self::PARAMETER_COUNT_MASK != 0) };
-        let payload = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let payload = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).encoded_word.base.base,
             MEMORY_ORDER_RELAXED,
         );
@@ -283,10 +288,7 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn get_code(this: *mut Self, handle: JSDispatchHandle) -> Tagged<Code> {
         let index = Self::handle_to_index(handle);
-        JSDispatchEntry::get_code(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-            &raw mut (*this).base.base,
-            index,
-        ))
+        JSDispatchEntry::get_code(SegmentedTable::at_mut(&raw mut (*this).base.base, index))
     }
 
     /// NB: Callee must use WriteBarrier::for_js_dispatch_handle or similar.
@@ -369,15 +371,18 @@ impl JSDispatchTable {
         new_entrypoint: usize,
         isolate: *mut Isolate,
     ) {
+        rt::dcheck!(new_entrypoint != NULL_ADDRESS);
         sbxcheck!(
             Self::is_compatible_code(new_code, Self::get_parameter_count(this, handle)),
             c"IsCompatibleCode(new_code, GetParameterCount(handle))"
         );
         // The object should be in old space to avoid creating old-to-new references.
+        rt::dcheck!(!HeapLayout::in_young_generation_heap_object(new_code.base));
         let index = Self::handle_to_index(handle);
+        rt::dcheck!(index >= ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable update".as_ptr()));
         JSDispatchEntry::set_code_and_entrypoint_pointer(
-            SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(&raw mut (*this).base.base, index),
+            SegmentedTable::at_mut(&raw mut (*this).base.base, index),
             new_code.base.base.ptr(),
             new_entrypoint,
             isolate,
@@ -393,10 +398,12 @@ impl JSDispatchTable {
         builtin: TieringBuiltin,
         isolate: *mut Isolate,
     ) {
+        // DCHECK(IsValidTieringBuiltin(builtin));
         let index = Self::handle_to_index(handle);
+        rt::dcheck!(index >= ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable update".as_ptr()));
         JSDispatchEntry::set_entrypoint_pointer(
-            SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(&raw mut (*this).base.base, index),
+            SegmentedTable::at_mut(&raw mut (*this).base.base, index),
             *Isolate::builtin_entry_table(isolate).offset(builtin as u32 as isize),
         );
     }
@@ -405,16 +412,10 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn is_tiering_requested(this: *mut Self, handle: JSDispatchHandle) -> bool {
         let index = Self::handle_to_index(handle);
-        let entrypoint = JSDispatchEntry::get_entrypoint(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-            &raw mut (*this).base.base,
-            index,
-        ));
+        rt::dcheck!(index >= ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX);
+        let entrypoint = JSDispatchEntry::get_entrypoint(SegmentedTable::at_mut(&raw mut (*this).base.base, index));
         let code_entrypoint = Code::instruction_start(
-            JSDispatchEntry::get_code(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-                &raw mut (*this).base.base,
-                index,
-            ))
-            .arrow(),
+            JSDispatchEntry::get_code(SegmentedTable::at_mut(&raw mut (*this).base.base, index)).arrow(),
         );
         code_entrypoint != entrypoint
     }
@@ -427,16 +428,10 @@ impl JSDispatchTable {
         isolate: *mut Isolate,
     ) -> bool {
         let index = Self::handle_to_index(handle);
-        let entrypoint = JSDispatchEntry::get_entrypoint(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-            &raw mut (*this).base.base,
-            index,
-        ));
+        rt::dcheck!(index >= ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX);
+        let entrypoint = JSDispatchEntry::get_entrypoint(SegmentedTable::at_mut(&raw mut (*this).base.base, index));
         let code_entrypoint = Code::instruction_start(
-            JSDispatchEntry::get_code(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-                &raw mut (*this).base.base,
-                index,
-            ))
-            .arrow(),
+            JSDispatchEntry::get_code(SegmentedTable::at_mut(&raw mut (*this).base.base, index)).arrow(),
         );
         if entrypoint == code_entrypoint {
             return false;
@@ -448,15 +443,12 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn reset_tiering_request(this: *mut Self, handle: JSDispatchHandle) {
         let index = Self::handle_to_index(handle);
+        rt::dcheck!(index >= ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable update".as_ptr()));
         JSDispatchEntry::set_entrypoint_pointer(
-            SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(&raw mut (*this).base.base, index),
+            SegmentedTable::at_mut(&raw mut (*this).base.base, index),
             Code::instruction_start(
-                JSDispatchEntry::get_code(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-                    &raw mut (*this).base.base,
-                    index,
-                ))
-                .arrow(),
+                JSDispatchEntry::get_code(SegmentedTable::at_mut(&raw mut (*this).base.base, index)).arrow(),
             ),
         );
     }
@@ -475,10 +467,10 @@ impl JSDispatchTable {
     ) -> JSDispatchHandle {
         let mut res = Self::try_allocate_and_initialize_entry(this, space, parameter_count, new_code);
         if res.to_bool() {
-            return *optional::<JSDispatchHandle>::deref_mut(&raw mut res);
+            return *optional::deref_mut(&raw mut res);
         }
         V8::fatal_process_out_of_memory(
-            std::ptr::null_mut::<Isolate>(),
+            ptr::null_mut(),
             c"JSDispatchTable::AllocateAndInitializeEntry".as_ptr(),
             NO_OOM_DETAILS.p(),
         )
@@ -491,29 +483,29 @@ impl JSDispatchTable {
         parameter_count: u16,
         new_code: Tagged<Code>,
     ) -> optional<JSDispatchHandle> {
+        // DCHECK(space->BelongsTo(this));
         // Disabled builtins should be replaced with the Illegal by the caller.
         // This DCHECK is just for convenience, next SBXCHECK(is_compatible_code())
         // will catch disabled builtins anyway.
+        // DCHECK(!new_code->is_disabled_builtin());
+        // DCHECK_NE(new_code->instruction_start(), NULL_ADDRESS);
         sbxcheck!(Self::is_compatible_code(new_code, parameter_count), c"IsCompatibleCode(new_code, parameter_count)");
-        let mut maybe_index = ExternalEntityTable::<JSDispatchEntry, 536870912>::try_allocate_entry::<
+        let mut maybe_index = ExternalEntityTable::try_allocate_entry::<
             { SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT },
             { ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX },
         >(this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>, space);
-        let index: u32 = if maybe_index.to_bool() {
-            *optional::<u32>::deref_mut(&raw mut maybe_index)
-        } else {
-            return optional::<JSDispatchHandle>::new();
-        };
-        let entry = SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(&raw mut (*this).base.base, index);
+        let index: u32 =
+            if maybe_index.to_bool() { *optional::deref_mut(&raw mut maybe_index) } else { return optional::new() };
+        let entry = SegmentedTable::at_mut(&raw mut (*this).base.base, index);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable initialize".as_ptr()));
         JSDispatchEntry::make_js_dispatch_entry(
             entry,
             new_code.base.address(),
             Code::instruction_start(new_code.arrow()),
             parameter_count,
-            ExternalEntityTableSpace::<JSDispatchEntry, 536870912>::allocate_black(space),
+            ExternalEntityTableSpace::allocate_black(space),
         );
-        optional::from_v(Self::index_to_handle(index))
+        optional::from_value(Self::index_to_handle(index))
     }
 }
 
@@ -525,29 +517,21 @@ impl JSDispatchEntry {
         new_entrypoint: usize,
         isolate: *mut Isolate,
     ) {
+        rt::dcheck!(new_entrypoint != NULL_ADDRESS);
         // Updates to code_object_/encoded_word_ must use release stores (paired with
         // acquire loads in get_code_pointer()) so that background threads that read the
         // new Code pointer do not observe an uninitialized Code object on the heap.
 
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).entrypoint.base.base,
-            new_entrypoint,
-            MEMORY_ORDER_RELAXED,
-        );
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).code_object.base.base,
-            new_object,
-            MEMORY_ORDER_RELEASE,
-        );
+        rt::dcheck!(Internals::has_heap_object_tag(new_object));
+        __atomic_base::store(&raw mut (*this).entrypoint.base.base, new_entrypoint, MEMORY_ORDER_RELAXED);
+        __atomic_base::store(&raw mut (*this).code_object.base.base, new_object, MEMORY_ORDER_RELEASE);
+        rt::dcheck!(!Self::is_freelist_or_uninitialized_entry(this));
     }
 
     #[inline]
     pub unsafe fn set_entrypoint_pointer(this: *mut Self, new_entrypoint: usize) {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).entrypoint.base.base,
-            new_entrypoint,
-            MEMORY_ORDER_RELAXED,
-        );
+        rt::dcheck!(new_entrypoint != NULL_ADDRESS);
+        __atomic_base::store(&raw mut (*this).entrypoint.base.base, new_entrypoint, MEMORY_ORDER_RELAXED);
     }
 
     /// Make this entry a freelist entry, containing the index of the next entry
@@ -555,21 +539,14 @@ impl JSDispatchEntry {
     #[inline]
     pub unsafe fn make_freelist_entry(this: *mut Self, next_entry_index: u32) {
         let payload = Self::FREE_ENTRY_TAG | next_entry_index as usize;
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).entrypoint.base.base,
-            payload,
-            MEMORY_ORDER_RELEASE,
-        );
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).code_object.base.base,
-            NULL_ADDRESS,
-            MEMORY_ORDER_RELAXED,
-        );
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        __atomic_base::store(&raw mut (*this).entrypoint.base.base, payload, MEMORY_ORDER_RELEASE);
+        __atomic_base::store(&raw mut (*this).code_object.base.base, NULL_ADDRESS, MEMORY_ORDER_RELAXED);
+        __atomic_base::store(
             &raw mut (*this).encoded_word.base.base,
             Self::PARAMETER_COUNT_MASK as usize,
             MEMORY_ORDER_RELAXED,
         );
+        rt::dcheck!(Self::is_freelist_entry(this));
     }
 }
 
@@ -586,7 +563,7 @@ impl JSDispatchEntry {
     /// Returns true if this entry is a freelist entry.
     #[inline]
     pub unsafe fn is_freelist_entry(this: *const Self) -> bool {
-        let entrypoint = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let entrypoint = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).entrypoint.base.base,
             MEMORY_ORDER_ACQUIRE,
         );
@@ -597,7 +574,7 @@ impl JSDispatchEntry {
     /// (zero-filled) entry.
     #[inline]
     pub unsafe fn is_freelist_or_uninitialized_entry(this: *const Self) -> bool {
-        let entrypoint = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let entrypoint = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).entrypoint.base.base,
             MEMORY_ORDER_ACQUIRE,
         );
@@ -610,7 +587,7 @@ impl JSDispatchEntry {
     /// for efficient entry allocation, see try_allocate_entry_from_freelist.
     #[inline]
     pub unsafe fn get_next_freelist_entry_index(this: *const Self) -> optional<u32> {
-        let entrypoint = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let entrypoint = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).entrypoint.base.base,
             MEMORY_ORDER_RELAXED,
         );
@@ -623,7 +600,8 @@ impl JSDispatchEntry {
             return optional::<u32>::from_nullopt_t_u32(NULLOPT);
         }
         let next_freelist_entry = entrypoint as u32;
-        optional::from_v(next_freelist_entry)
+        rt::dcheck!((next_freelist_entry as usize) < MAX_JS_DISPATCH_ENTRIES);
+        optional::from_value(next_freelist_entry)
     }
 }
 
@@ -633,28 +611,25 @@ impl JSDispatchEntry {
     /// Mark this entry as alive during garbage collection.
     #[inline]
     pub unsafe fn mark(this: *mut Self) {
-        AtomicBaseTrue::<usize>::fetch_or(&raw mut (*this).encoded_word.base, Self::MARKING_BIT, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_or(&raw mut (*this).encoded_word.base, Self::MARKING_BIT, MEMORY_ORDER_RELAXED);
     }
 
     /// Unmark this entry during sweeping.
     #[inline]
     pub unsafe fn unmark(this: *mut Self) {
-        let mut value = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        rt::dcheck!(Heap::is_in_gc(Isolate::heap_mut(Isolate::Current())));
+        let mut value = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).encoded_word.base.base,
             MEMORY_ORDER_RELAXED,
         );
         value &= !Self::MARKING_BIT;
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).encoded_word.base.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).encoded_word.base.base, value, MEMORY_ORDER_RELAXED);
     }
 
     /// Test whether this entry is currently marked as alive.
     #[inline]
     pub unsafe fn is_marked(this: *const Self) -> bool {
-        let value = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let value = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).encoded_word.base.base,
             MEMORY_ORDER_RELAXED,
         );
@@ -667,20 +642,15 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn get_entrypoint(this: *mut Self, handle: JSDispatchHandle) -> usize {
         let index = Self::handle_to_index(handle);
-        JSDispatchEntry::get_entrypoint(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-            &raw mut (*this).base.base,
-            index,
-        ))
+        JSDispatchEntry::get_entrypoint(SegmentedTable::at_mut(&raw mut (*this).base.base, index))
     }
 
     /// Returns the address of the Code object stored in the specified entry.
     #[inline]
     pub unsafe fn get_code_address(this: *mut Self, handle: JSDispatchHandle) -> usize {
         let index = Self::handle_to_index(handle);
-        let ptr = JSDispatchEntry::get_code_pointer(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-            &raw mut (*this).base.base,
-            index,
-        ));
+        let ptr = JSDispatchEntry::get_code_pointer(SegmentedTable::at_mut(&raw mut (*this).base.base, index));
+        rt::dcheck!(Internals::has_heap_object_tag(ptr));
         ptr
     }
 
@@ -688,10 +658,7 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn get_parameter_count(this: *mut Self, handle: JSDispatchHandle) -> u16 {
         let index = Self::handle_to_index(handle);
-        JSDispatchEntry::get_parameter_count(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-            &raw mut (*this).base.base,
-            index,
-        ))
+        JSDispatchEntry::get_parameter_count(SegmentedTable::at_mut(&raw mut (*this).base.base, index))
     }
 
     /// Marks the specified entry as alive.
@@ -705,7 +672,7 @@ impl JSDispatchTable {
             return;
         }
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable write".as_ptr()));
-        JSDispatchEntry::mark(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(&raw mut (*this).base.base, index));
+        JSDispatchEntry::mark(SegmentedTable::at_mut(&raw mut (*this).base.base, index));
     }
 
     #[inline]
@@ -715,10 +682,7 @@ impl JSDispatchTable {
         if index < ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX {
             return true;
         }
-        JSDispatchEntry::is_marked(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-            &raw mut (*this).base.base,
-            index,
-        ))
+        JSDispatchEntry::is_marked(SegmentedTable::at_mut(&raw mut (*this).base.base, index))
     }
 
     /// Iterate over all active entries in the given space.
@@ -731,16 +695,15 @@ impl JSDispatchTable {
         space: *mut ExternalEntityTableSpace<JSDispatchEntry, 536870912>,
         callback: impl Fn(JSDispatchHandle) + Copy,
     ) {
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::iterate_entries_in::<
-            { SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT },
-        >(this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>, space, move |index: u32| {
-            if !JSDispatchEntry::is_freelist_entry(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
-                &raw mut (*this).base.base,
-                index,
-            )) {
-                callback(Self::index_to_handle(index));
-            }
-        });
+        ExternalEntityTable::iterate_entries_in::<{ SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT }>(
+            this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
+            space,
+            move |index: u32| {
+                if !JSDispatchEntry::is_freelist_entry(SegmentedTable::at_mut(&raw mut (*this).base.base, index)) {
+                    callback(Self::index_to_handle(index));
+                }
+            },
+        );
     }
 
     /// Frees all unmarked entries in the given space.
@@ -771,7 +734,9 @@ impl JSDispatchTable {
             // Target code doesn't use JS linkage. This cannot be valid.
             return false;
         }
+        // DCHECK_IMPLIES(code->is_builtin(), Builtins::has_js_linkage(code->builtin_id()));
         if Code::parameter_count(code.arrow()) == parameter_count {
+            // DCHECK_IMPLIES(code->is_builtin(), parameter_count == Builtins::get_formal_parameter_count(code->builtin_id()));
             // Dispatch entry and code have the same signature. This is correct.
             return true;
         }
@@ -787,6 +752,8 @@ impl JSDispatchTable {
         if matches!(Code::kind(code.arrow()), CodeKind::FOR_TESTING_JS) {
             return true;
         }
+        // DCHECK(code->is_builtin());
+        // DCHECK_EQ(code->parameter_count(), kDontAdaptArgumentsSentinel);
         Builtins::IsJSTrampoline(Code::builtin_id(code.arrow()))
     }
 }
@@ -807,59 +774,61 @@ impl JSDispatchTable {
         isolate: *mut Isolate,
         space: *mut ExternalEntityTableSpace<JSDispatchEntry, 536870912>,
     ) {
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::iterate_entries_in::<
-            { SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT },
-        >(this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>, space, move |index: u32| {
-            let entry = SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(&raw mut (*this).base.base, index);
-            if JSDispatchEntry::is_freelist_entry(entry) {
-                return;
-            }
-            // 1. The object must be a valid Code object.
-            let obj = TaggedObject::with_o(JSDispatchEntry::get_code_pointer(entry));
-            check!(
-                is::<
-                    TaggedObject,
-                    CastTraitsImpl<Code>,
-                    Object,
-                    CastTraitsCode,
-                    (),
-                    false,
-                    (),
-                    CastTraitsCode,
-                    (),
-                    false,
-                    (),
-                    (),
-                    (),
-                    (),
-                >(obj),
-                c"Is<Code>(obj)"
-            );
-            let code = trusted_cast::<TaggedObject, Tagged<Code>, Code, Object>(obj);
-            // 2. The code must be compatible with the entry's parameter count.
-            let parameter_count = JSDispatchEntry::get_parameter_count(entry);
-            check!(Self::is_compatible_code(code, parameter_count), c"IsCompatibleCode(code, parameter_count)");
-        });
+        ExternalEntityTable::iterate_entries_in::<{ SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT }>(
+            this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
+            space,
+            move |index: u32| {
+                let entry = SegmentedTable::at_mut(&raw mut (*this).base.base, index);
+                if JSDispatchEntry::is_freelist_entry(entry) {
+                    return;
+                }
+                // 1. The object must be a valid Code object.
+                let obj = TaggedObject::with_usize(JSDispatchEntry::get_code_pointer(entry));
+                check!(
+                    is::<
+                        Object,
+                        _,
+                        CastTraitsImpl<Code>,
+                        CastTraitsCode,
+                        (),
+                        false,
+                        (),
+                        CastTraitsCode,
+                        (),
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                    >(obj),
+                    c"Is<Code>(obj)"
+                );
+                let code = trusted_cast::<Code, Object, _, Tagged<Code>>(obj);
+                // 2. The code must be compatible with the entry's parameter count.
+                let parameter_count = JSDispatchEntry::get_parameter_count(entry);
+                check!(Self::is_compatible_code(code, parameter_count), c"IsCompatibleCode(code, parameter_count)");
+            },
+        );
     }
 
     pub unsafe fn print_entry(this: *mut Self, mut handle: JSDispatchHandle) {
         let index = Self::handle_to_index(handle);
-        print_f(
+        printf(
             c"JSDispatchEntry (handle: %u) @ %p\n".as_ptr(),
             rt::va!(
                 *JSDispatchHandle::value_mut(&raw mut handle),
-                SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(&raw mut (*this).base.base, index)
+                SegmentedTable::at_mut(&raw mut (*this).base.base, index)
             ),
         );
-        print_f(c"* code %p\n".as_ptr(), rt::va!(Self::get_code(this, handle).base.address() as *mut rt::c_void));
-        print_f(
+        printf(c"* code %p\n".as_ptr(), rt::va!(Self::get_code(this, handle).base.address() as *mut rt::c_void));
+        printf(
             c"* params %d\n".as_ptr(),
-            rt::va!(JSDispatchEntry::get_parameter_count(SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
+            rt::va!(JSDispatchEntry::get_parameter_count(SegmentedTable::at_mut(
                 &raw mut (*this).base.base,
                 Self::handle_to_index(handle)
             )) as i32),
         );
-        print_f(c"* entrypoint %p\n".as_ptr(), rt::va!(Self::get_entrypoint(this, handle) as *mut rt::c_void));
+        printf(c"* entrypoint %p\n".as_ptr(), rt::va!(Self::get_entrypoint(this, handle) as *mut rt::c_void));
     }
 
     pub unsafe fn print_current_tiering_request(

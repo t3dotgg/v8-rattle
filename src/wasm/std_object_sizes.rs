@@ -8,11 +8,14 @@ use crate::lib::functional::{equal_to, less};
 use crate::lib::hash_table::__hash_table;
 use crate::lib::map::map;
 use crate::lib::memory::allocator;
-use crate::lib::unordered_map::unordered_map;
-use crate::lib::unordered_set::unordered_set;
+use crate::lib::unordered_map::{UnorderedMapWasmGCForegroundTask, unordered_map};
+use crate::lib::unordered_set::{UnorderedSetWasmCode, unordered_set};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::src::base::unique_array::UniqueArray;
+use crate::src::execution::isolate::Isolate;
+use crate::src::wasm::wasm_code_manager::WasmCode;
+use crate::src::wasm::wasm_engine::WasmGCForegroundTask;
 use crate::src::wasm::wasm_module::CallSiteFeedback;
 
 // These helpers are used to estimate the memory consumption of standard
@@ -24,12 +27,12 @@ use crate::src::wasm::wasm_module::CallSiteFeedback;
 pub unsafe fn content_size<T: Copy>(vector: *const vector<T, allocator<T>>) -> usize {
     // We use {capacity()} rather than {size()} because we want to compute
     // actual memory consumption.
-    vector::<T, allocator<T>>::capacity(vector).wrapping_mul(size_of::<T>())
+    vector::capacity(vector).wrapping_mul(size_of::<T>())
 }
 
 #[inline]
 pub unsafe fn content_size_call_site_feedback(vector: *const UniqueArray<CallSiteFeedback>) -> usize {
-    <UniqueArray<CallSiteFeedback>>::size(vector).wrapping_mul(size_of::<CallSiteFeedback>())
+    UniqueArray::size(vector).wrapping_mul(size_of::<CallSiteFeedback>())
 }
 
 #[inline]
@@ -37,8 +40,7 @@ pub unsafe fn content_size_map<Key: Copy, T: Copy>(
     map: *const map<Key, T, less<Key>, allocator<pair<Key, T>>>,
 ) -> usize {
     // Very rough lower bound approximation: two internal pointers per entry.
-    map::<Key, T, less<Key>, allocator<pair<Key, T>>>::size(map)
-        .wrapping_mul(size_of::<Key>() + size_of::<T>() + 2 * size_of::<*mut rt::c_void>())
+    map::size(map).wrapping_mul(size_of::<Key>() + size_of::<T>() + 2 * size_of::<*mut rt::c_void>())
 }
 
 #[inline]
@@ -46,8 +48,19 @@ pub unsafe fn content_size_map_2<Key: Copy, T: Copy, Hash: Copy>(
     map: *const unordered_map<Key, T, Hash, equal_to<Key>>,
 ) -> usize {
     // Very rough lower bound approximation: two internal pointers per entry.
-    let raw = unordered_map::<Key, T, Hash, equal_to<Key>>::size(map)
-        .wrapping_mul(size_of::<Key>() + size_of::<T>() + 2 * size_of::<*mut rt::c_void>());
+    let raw =
+        unordered_map::size(map).wrapping_mul(size_of::<Key>() + size_of::<T>() + 2 * size_of::<*mut rt::c_void>());
+    // In the spirit of computing lower bounds of definitely-used memory,
+    // we assume a 75% fill ratio.
+    raw.wrapping_mul(4) / 3
+}
+
+#[inline]
+pub unsafe fn content_size_map_isolate(map: *const UnorderedMapWasmGCForegroundTask) -> usize {
+    // Very rough lower bound approximation: two internal pointers per entry.
+    let raw = UnorderedMapWasmGCForegroundTask::size_isolate(map).wrapping_mul(
+        size_of::<*mut Isolate>() + size_of::<*mut WasmGCForegroundTask>() + 2 * size_of::<*mut rt::c_void>(),
+    );
     // In the spirit of computing lower bounds of definitely-used memory,
     // we assume a 75% fill ratio.
     raw.wrapping_mul(4) / 3
@@ -58,8 +71,17 @@ pub unsafe fn content_size_unordered_set<T: Copy, Hash: Copy>(
     set: *const unordered_set<T, Hash, equal_to<T>, allocator<T>, __hash_table<T, Hash, equal_to<T>>>,
 ) -> usize {
     // Very rough lower bound approximation: two internal pointers per entry.
-    let raw = unordered_set::<T, Hash, equal_to<T>, allocator<T>, __hash_table<T, Hash, equal_to<T>>>::size(set)
-        .wrapping_mul(size_of::<T>() + 2 * size_of::<*mut rt::c_void>());
+    let raw = unordered_set::size(set).wrapping_mul(size_of::<T>() + 2 * size_of::<*mut rt::c_void>());
+    // In the spirit of computing lower bounds of definitely-used memory,
+    // we assume a 75% fill ratio.
+    raw.wrapping_mul(4) / 3
+}
+
+#[inline]
+pub unsafe fn content_size_unordered_set_wasm_code(set: *const UnorderedSetWasmCode) -> usize {
+    // Very rough lower bound approximation: two internal pointers per entry.
+    let raw = UnorderedSetWasmCode::size_wasm_code(set)
+        .wrapping_mul(size_of::<*mut WasmCode>() + 2 * size_of::<*mut rt::c_void>());
     // In the spirit of computing lower bounds of definitely-used memory,
     // we assume a 75% fill ratio.
     raw.wrapping_mul(4) / 3

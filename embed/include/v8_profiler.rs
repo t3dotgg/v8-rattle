@@ -56,7 +56,7 @@ unsafe extern "C" fn output_stream_vtable_write_heap_stats_chunk(
 
 pub static OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<OutputStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OutputStreamVtable {
         destroy: output_stream_vtable_destroy,
         delete: output_stream_vtable_delete,
@@ -133,7 +133,7 @@ unsafe extern "C" fn discarded_samples_delegate_vtable_notify(p0: *mut Discarded
 pub static DISCARDED_SAMPLES_DELEGATE_VTABLE: rt::Const<(rt::VTable<DiscardedSamplesDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DiscardedSamplesDelegateVtable {
             destroy: discarded_samples_delegate_vtable_destroy,
             delete: discarded_samples_delegate_vtable_delete,
@@ -173,7 +173,7 @@ unsafe extern "C" fn activity_control_vtable_report_progress_value(p0: *mut Acti
 
 pub static ACTIVITY_CONTROL_VTABLE: rt::Const<(rt::VTable<ActivityControlVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ActivityControlVtable {
         destroy: activity_control_vtable_destroy,
         delete: activity_control_vtable_delete,
@@ -213,7 +213,7 @@ unsafe extern "C" fn allocation_profile_vtable_delete(p0: *mut AllocationProfile
 pub static ALLOCATION_PROFILE_VTABLE: rt::Const<(rt::VTable<AllocationProfileVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AllocationProfileVtable {
             get_root_node: allocation_profile_vtable_get_root_node,
             get_samples: allocation_profile_vtable_get_samples,
@@ -282,7 +282,7 @@ unsafe extern "C" fn embedder_graph_node_vtable_get_address(p0: *mut EmbedderGra
 pub static EMBEDDER_GRAPH_NODE_VTABLE: rt::Const<(rt::VTable<EmbedderGraphNodeVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmbedderGraphNodeVtable {
             destroy: embedder_graph_node_vtable_destroy,
             delete: embedder_graph_node_vtable_delete,
@@ -405,7 +405,7 @@ unsafe extern "C" fn embedder_graph_vtable_delete(p0: *mut EmbedderGraph) {
 
 pub static EMBEDDER_GRAPH_VTABLE: rt::Const<(rt::VTable<EmbedderGraphVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EmbedderGraphVtable {
         v8_node: embedder_graph_vtable_v8_node,
         v8_node_2: embedder_graph_vtable_v8_node_2,
@@ -442,7 +442,7 @@ unsafe extern "C" fn query_object_predicate_vtable_filter(p0: *mut QueryObjectPr
 pub static QUERY_OBJECT_PREDICATE_VTABLE: rt::Const<(rt::VTable<QueryObjectPredicateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: QueryObjectPredicateVtable {
             destroy: query_object_predicate_vtable_destroy,
             delete: query_object_predicate_vtable_delete,
@@ -477,7 +477,7 @@ unsafe extern "C" fn heap_profiler_context_name_resolver_vtable_delete(p0: *mut 
 pub static HEAP_PROFILER_CONTEXT_NAME_RESOLVER_VTABLE: rt::Const<(rt::VTable<HeapProfilerContextNameResolverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HeapProfilerContextNameResolverVtable {
             get_name: heap_profiler_context_name_resolver_vtable_get_name,
             destroy: heap_profiler_context_name_resolver_vtable_destroy,
@@ -517,7 +517,7 @@ unsafe extern "C" fn code_event_handler_vtable_handle(p0: *mut CodeEventHandler,
 
 pub static CODE_EVENT_HANDLER_VTABLE: rt::Const<(rt::VTable<CodeEventHandlerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeEventHandlerVtable {
         destroy: code_event_handler_vtable_destroy,
         delete: code_event_handler_vtable_delete,

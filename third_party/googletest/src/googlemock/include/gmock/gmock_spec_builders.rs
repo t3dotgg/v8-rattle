@@ -29,46 +29,47 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h
 
-use crate::include::v8_maybe;
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, NewWithZone};
+use crate::include::v8_maybe::{Dtor, Maybe, NewWithZone};
 use crate::include::v8_object::Object;
 use crate::include::v8_platform::{IdleTask, Task};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::functional;
 use crate::lib::functional::{
     ConstructTestBodyClosureStdFunctionAdaptor, ConstructTestBodyClosureStdFunctionAdaptor_2, Destroy_4, Destroy_5,
-    Destroy_6, NewCopyTestBodyClosure, NewCopy_3, NewCopy_4, NewMoveActionAdaptor, NewMove_2, NewMove_4, New_2, New_5,
-    ToBool, __policy_func, __policy_storage, function, function_2, function_3, function_4, function_5, function_6,
-    function_7, function_9,
+    NewCopyTestBodyClosure, NewCopy_3, NewCopy_4, NewMoveActionAdaptor, NewMove_2, NewMove_4, New_2, New_5, ToBool,
+    __policy_func, __policy_storage, function, function_2, function_3, function_4, function_5, function_6, function_7,
+    function_9,
 };
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_ptr, ne_wrap_iter, reverse_iterator};
 use crate::lib::memory::{
-    ConstructWithAString, Delete, NewWithPMockTaskRunner, __allocation_guard, __shared_ptr_emplace,
-    __shared_ptr_pointer, allocator, default_delete, eq_shared_ptr, make_shared, shared_ptr,
-    shared_ptr_shared_ptr_default_delete, unique_ptr,
+    ConstructWithStringAndValue, Delete, NewWithMockTaskRunner, UniquePtrExpectation, __allocation_guard,
+    __shared_ptr_emplace, __shared_ptr_pointer, allocator, default_delete, eq_shared_ptr, make_shared_with_arg,
+    shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetExpectation;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{add, add_copy_copy_str, add_str_string, string};
-use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
+use crate::lib::string::{add_string, add_string_copy, add_string_string, string};
+use crate::lib::tree::{CallWithValue, __tree_const_iterator, __tree_node, ne_tree_const_iterator};
 use crate::lib::tuple::{
-    TupleMatcher, TupleMatcherMatcher, __tuple_impl, make_tuple_3, make_tuple_move, tuple, tuple_0, tuple_1_2,
+    TupleMatcher, TupleMatcherMatcher, __tuple_impl, make_tuple, make_tuple_with_2_args_2, tuple, tuple_0, tuple_1_2,
     tuple_1_4, tuple_2, tuple_4,
 };
+use crate::lib::type_traits::{CallWith2Args, CallWithArgsAndArgsIsolate, Call_4, Call_6};
 use crate::lib::vector::{VectorExpectationBase, vector};
 use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::template_utils::GetOperation;
 use crate::src::compiler::graph_reducer::Reduction;
 use crate::src::compiler::node::Node;
-use crate::src::copies::lib::tuple::make_tuple;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::NewWithU;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::NewWithScopesClosure;
 use crate::third_party::googletest::src::googlemock::include::gmock::{gmock_actions, gmock_matchers};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
     Action, Apply, Assign, AssignFn, BuiltInDefaultValue, BuiltInDefaultValueBool, DefaultValue, DefaultValueVoid,
@@ -76,8 +77,8 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actio
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::Cardinality;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    AnythingMatcher, ExplainMatchFailuresTo, TuplePrefix, TuplePrefix0, explain_match_failure_tuple_to,
-    print_if_not_empty, tuple_matches,
+    AnythingMatcher, ConstructWithValue, ExplainMatchFailuresTo, TuplePrefix, TuplePrefix0,
+    explain_match_failure_tuple_to, print_if_not_empty, tuple_matches,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
     LogSeverity, WithoutMatchers, assert_, expect,
@@ -87,12 +88,11 @@ use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::
 use crate::third_party::googletest::src::googlemock::src::gmock_spec_builders::{
     G_GMOCK_IMPLICIT_SEQUENCE, G_GMOCK_MUTEX, log_with_location, report_uninteresting_call,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     MatchResultListener, Matcher, MatcherBase,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    PrintTupleTo, UniversalPrinter, universal_print_tuple, universal_print_tuple_2,
+    PrintTupleTo, UniversalPrinter, universal_print_tuple,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
     DefaultValueHolderFactory, GTestMutexLock, Mutex, MutexBase, ThreadLocal,
@@ -120,7 +120,7 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actio
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{StringMatchResultListener, a};
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    universal_print_isolate, universal_print_unique_ptr,
+    universal_print_isolate, universal_print_tuple_2, universal_print_unique_ptr,
 };
 use rt::offset_of;
 
@@ -185,7 +185,7 @@ pub struct UntypedFunctionMockerBaseVtable {
 pub static UNTYPED_FUNCTION_MOCKER_BASE_VTABLE: rt::Const<(rt::VTable<UntypedFunctionMockerBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UntypedFunctionMockerBaseVtable {
             destroy: UntypedFunctionMockerBase::destroy,
             delete: |p0| unsafe {
@@ -280,7 +280,7 @@ impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        V: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        V: Dtor<(), (), (), 0, 0, 0>,
         Matcher<*const U, U>: Destroy_2,
         T: Destroy_3,
     {
@@ -296,12 +296,12 @@ impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
     pub unsafe fn construct(this: *mut Self, a_file: *const i8, a_line: i32, matchers: *const T)
     where
         T: NewWithZone<*const T, (), false, (), (), false>,
-        Matcher<*const U, U>: gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>,
+        Matcher<*const U, U>: ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>,
         V: gmock_actions::New,
     {
         *(this as *mut UntypedOnCallSpecBase) = UntypedOnCallSpecBase::new(a_file, a_line);
         (*this).matchers = <T as NewWithZone<*const T, (), false, (), (), false>>::new(matchers);
-        a::<*const U, U>(&raw mut (*this).extra_matcher);
+        a(&raw mut (*this).extra_matcher);
         (*this).action = Action::<V>::new();
     }
 
@@ -314,7 +314,7 @@ impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
         {
             rt::temp!(t, string);
             let a = ((*this).base.last_clause as i32) < UntypedOnCallSpecBaseClause::WillByDefault as i32;
-            *t.p() = string::with_s(
+            *t.p() = string::with_value(
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
@@ -325,7 +325,8 @@ impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
         {
             rt::temp!(t, string);
             let a = !Action::<V>::is_do_default(action);
-            *t.p() = string::with_s(c"DoDefault() cannot be used in ON_CALL().".as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() =
+                string::with_value(c"DoDefault() cannot be used in ON_CALL().".as_ptr(), rt::zeroed!(allocator<i8>));
             let a_2 = t.live() as *const string;
             (*this).base.expect_spec_property(a, a_2);
         }
@@ -352,10 +353,8 @@ impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
     where
         TuplePrefix<N>: gmock_matchers::Matches<*const T, *const U, T, U, W, X, Y, M, Z, T2, K, L>,
     {
-        tuple_matches::<*const T, *const U, TuplePrefix<N>, T, U, W, X, Y, M, Z, T2, K, L>(
-            &raw const (*this).matchers,
-            args,
-        ) && MatcherBase::<*const U, U>::matches(&raw const (*this).extra_matcher.base, args)
+        tuple_matches::<T, U, _, _, TuplePrefix<N>, W, X, Y, M, Z, T2, K, L>(&raw const (*this).matchers, args)
+            && MatcherBase::matches(&raw const (*this).extra_matcher.base, args)
     }
 
     /// Returns the action specified by the user.
@@ -364,7 +363,7 @@ impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
         {
             rt::temp!(t, string);
             let a = matches!((*this).base.last_clause, UntypedOnCallSpecBaseClause::WillByDefault);
-            *t.p() = string::with_s(
+            *t.p() = string::with_value(
                 c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
@@ -387,7 +386,7 @@ impl<T: Copy> OnCallSpec<tuple_0, tuple_0, T> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Action::<T>::destroy(&raw mut (*this).action);
         Matcher::<*const tuple_0, tuple_0>::destroy_tuple(&raw mut (*this).extra_matcher);
@@ -395,10 +394,8 @@ impl<T: Copy> OnCallSpec<tuple_0, tuple_0, T> {
 
     #[inline]
     pub unsafe fn matches_tuple(this: *const Self, args: *const tuple_0) -> bool {
-        tuple_matches::<tuple_0, tuple_0, TuplePrefix0, tuple_0, tuple_0, (), (), (), 0, (), (), 0, 0>(
-            (*this).matchers,
-            *args,
-        ) && MatcherBase::<*const tuple_0, tuple_0>::matches(&raw const (*this).extra_matcher.base, args)
+        tuple_matches::<tuple_0, tuple_0, _, _, TuplePrefix0, _, _, _, _, _, _, _, _>((*this).matchers, *args)
+            && MatcherBase::matches(&raw const (*this).extra_matcher.base, args)
     }
 }
 
@@ -434,7 +431,7 @@ impl<T: Copy> OnCallSpec<TupleMatcher<Matcher<*mut Node>>, tuple_1_2<*mut Node>,
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Action::<T>::destroy(&raw mut (*this).action);
         Matcher::<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>>::destroy_node_tuple(
@@ -572,28 +569,15 @@ where
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Destroy
-    for OnCallSpec<tuple<Matcher<T>, Matcher<U>, Matcher<V, W>>, tuple<T, U, V>, function_7<*mut X, U, V>>
-where
-    __policy_func<unsafe fn(*const __policy_storage, *mut X, U, V)>: Destroy_6,
-    MatcherBase<*const tuple<T, U, V>, tuple<T, U, V>>: gtest_matchers::Destroy_2,
-    tuple<Matcher<T>, Matcher<U>, Matcher<V, W>>: Destroy_3,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) {
-        OnCallSpec::<tuple<Matcher<T>, Matcher<U>, Matcher<V, W>>, tuple<T, U, V>, function_7<*mut X, U, V>>::destroy(
-            this,
-        )
-    }
-}
-
+#[cfg(feature = "unittests")]
+rt::forward!(OnCallSpec<TupleTaskMatcherF64, TupleTask, function_31> as Destroy: destroy(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
 rt::forward!(OnCallSpec_16 as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> Destroy for OnCallSpec<tuple_0, tuple_0, T>
 where
-    T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    T: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { OnCallSpec::<tuple_0, tuple_0, T>::destroy_2(this) }
@@ -602,7 +586,7 @@ where
 #[cfg(feature = "unittests")]
 impl<T: Copy> Destroy for OnCallSpec<TupleMatcher<Matcher<*mut Node>>, tuple_1_2<*mut Node>, T>
 where
-    T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    T: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) {
@@ -612,6 +596,8 @@ where
 
 #[cfg(feature = "unittests")]
 rt::forward!(OnCallSpec_18 as Destroy: destroy(this: *mut Self) = Self::destroy_fn);
+#[cfg(feature = "unittests")]
+rt::forward!(OnCallSpec_19 as Destroy: destroy(this: *mut Self) = Self::destroy_fn);
 #[cfg(feature = "unittests")]
 rt::forward!(OnCallSpec_20 as Destroy: destroy(this: *mut Self) = Self::destroy_fn);
 
@@ -760,12 +746,12 @@ impl ExpectationLess {
 impl Expectation {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { expectation_base: <shared_ptr<ExpectationBase>>::new_copy((*other).expectation_base) }
+        Self { expectation_base: shared_ptr::new_copy((*other).expectation_base) }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        <shared_ptr<ExpectationBase>>::assign(&raw mut (*this).expectation_base, (*other).expectation_base);
+        shared_ptr::assign(&raw mut (*this).expectation_base, (*other).expectation_base);
         this
     }
 
@@ -776,7 +762,7 @@ impl Expectation {
     /// object does.
     #[inline]
     pub unsafe fn eq(this: *const Self, rhs: *const Self) -> bool {
-        eq_shared_ptr::<ExpectationBase>((*this).expectation_base, (*rhs).expectation_base)
+        eq_shared_ptr((*this).expectation_base, (*rhs).expectation_base)
     }
 
     #[inline]
@@ -795,6 +781,7 @@ impl rt::Destroy for Expectation {
 }
 
 rt::forward!(Expectation as NewWithZone<*const Expectation, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(ExpectationLess as CallWithValue<Expectation, Expectation>: call(this: Self, lhs: *const Expectation, rhs: *const Expectation) -> bool = Self::call);
 
 /// A set of expectation handles.  Useful in the .After() clause of
 /// EXPECT_CALL() for setting the (partial) order of expectations.  The
@@ -827,7 +814,10 @@ impl ExpectationSet {
     ///   expectation_set += EXPECT_CALL(...);
     #[inline]
     pub unsafe fn add_assign(this: *mut Self, e: *const Expectation) -> *mut Self {
-        SetExpectation::insert_copy_expectation(&raw mut (*this).expectations, e);
+        SetExpectation::insert_copy::<__tree_node<Expectation, Expectation>, (), (), UniquePtrExpectation>(
+            &raw mut (*this).expectations,
+            e,
+        );
         this
     }
 
@@ -864,7 +854,7 @@ pub struct Sequence {
 
 impl Sequence {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<Expectation>>::destroy(&raw mut (*this).last_expectation); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).last_expectation); }
 
     /// Constructs an empty sequence.
     #[inline]
@@ -872,9 +862,9 @@ impl Sequence {
         let p = rt::operator_new(size_of::<Expectation>()) as *mut Expectation;
         Expectation::construct(p);
         Self {
-            last_expectation: <shared_ptr<Expectation>>::with_p::<
-                unique_ptr<Expectation, default_delete<Expectation>>,
+            last_expectation: shared_ptr::with_ptr::<
                 Expectation,
+                unique_ptr<Expectation, default_delete<Expectation>>,
                 shared_ptr_shared_ptr_default_delete<Expectation, Expectation>,
             >(p),
         }
@@ -1002,7 +992,7 @@ impl ExpectationBase {
     pub unsafe fn line(this: *const Self) -> i32 { (*this).line }
 
     #[inline]
-    pub unsafe fn source_text(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).source_text) }
+    pub unsafe fn source_text(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).source_text) }
 
     /// Returns the cardinality specified in the expectation spec.
     #[inline]
@@ -1108,7 +1098,7 @@ pub struct ExpectationBaseVtable {
 
 pub static EXPECTATION_BASE_VTABLE: rt::Const<(rt::VTable<ExpectationBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExpectationBaseVtable {
         destroy: ExpectationBase::destroy,
         delete: |p0| unsafe {
@@ -1230,7 +1220,7 @@ pub type TypedExpectation_20 = TypedExpectation<
 #[derive(Clone, Copy)]
 pub struct ActionAdaptor<T> {
     pub once_action: shared_ptr<OnceAction<T>>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy, U: Copy> ActionAdaptor<function_3<*mut T, U>> {
@@ -1252,7 +1242,7 @@ impl<T: Copy, U: Copy> ActionAdaptor<function_4<*mut Isolate, T, U>> {
 
 impl<T: Copy> rt::Destroy for ActionAdaptor<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ActionAdaptor<T>) { ActionAdaptor::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut ActionAdaptor<T>) { ActionAdaptor::destroy(this) }
 }
 
 impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
@@ -1284,14 +1274,14 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
         ExpectationBase::expect_spec_property(
             this as *const ExpectationBase,
             (*this).base.last_clause as i32 <= ExpectationBaseClause::WillOnce as i32,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 c".WillOnce() cannot appear after .WillRepeatedly() or .RetiresOnSaturation().".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
         );
         (*this).base.last_clause = ExpectationBaseClause::WillOnce;
-        vector::<*const rt::c_void, allocator<*const rt::c_void>>::push_back_move(
+        vector::push_back(
             &raw mut (*this).base.untyped_actions,
             rt::new_at(rt::operator_new(size_of::<Action<V>>()) as *mut Action<V>, Action::<V>::new_move(action))
                 as *const rt::c_void,
@@ -1299,10 +1289,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
         if !ExpectationBase::cardinality_specified(this as *const ExpectationBase) {
             ExpectationBase::set_cardinality(
                 this as *mut ExpectationBase,
-                rt::scoped(exactly(vector::<*const rt::c_void, allocator<*const rt::c_void>>::size(
-                    &raw const (*this).base.untyped_actions,
-                ) as i32))
-                .0,
+                rt::scoped(exactly(vector::size(&raw const (*this).base.untyped_actions) as i32)).0,
             );
         }
         this
@@ -1318,7 +1305,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             ExpectationBase::expect_spec_property(
                 this as *const ExpectationBase,
                 false,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c".WillRepeatedly() cannot appear more than once in an EXPECT_CALL().".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1328,7 +1315,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             ExpectationBase::expect_spec_property(
                 this as *const ExpectationBase,
                 ((*this).base.last_clause as i32) < ExpectationBaseClause::WillRepeatedly as i32,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c".WillRepeatedly() cannot appear after .RetiresOnSaturation().".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1341,10 +1328,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
         if !ExpectationBase::cardinality_specified(this as *const ExpectationBase) {
             ExpectationBase::set_cardinality(
                 this as *mut ExpectationBase,
-                rt::scoped(at_least(vector::<*const rt::c_void, allocator<*const rt::c_void>>::size(
-                    &raw const (*this).base.untyped_actions,
-                ) as i32))
-                .0,
+                rt::scoped(at_least(vector::size(&raw const (*this).base.untyped_actions) as i32)).0,
             );
         }
         // Now that no more action clauses can be specified, we check
@@ -1363,7 +1347,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
     pub unsafe fn maybe_describe_extra_matcher_to(this: *mut Self, os: *mut ostream) {
         if (*this).base.extra_matcher_specified {
             print_str(os, c"    Expected args: ".as_ptr());
-            MatcherBase::<*const U, U>::describe_to(&raw const (*this).extra_matcher.base, os);
+            MatcherBase::describe_to(&raw const (*this).extra_matcher.base, os);
             print_str(os, c"\n".as_ptr());
         }
     }
@@ -1392,10 +1376,8 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
         TuplePrefix<N>: gmock_matchers::Matches<*const T, *const U, T, U, W, X, Y, M, Z, T2, K, L>,
     {
         MutexBase::assert_held(G_GMOCK_MUTEX.p());
-        tuple_matches::<*const T, *const U, TuplePrefix<N>, T, U, W, X, Y, M, Z, T2, K, L>(
-            &raw const (*this).matchers,
-            args,
-        ) && MatcherBase::<*const U, U>::matches(&raw const (*this).extra_matcher.base, args)
+        tuple_matches::<T, U, _, _, TuplePrefix<N>, W, X, Y, M, Z, T2, K, L>(&raw const (*this).matchers, args)
+            && MatcherBase::matches(&raw const (*this).extra_matcher.base, args)
     }
 
     /// Returns true if and only if this expectation should handle the given
@@ -1458,20 +1440,18 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 c"           Actual: it is retired\n".as_ptr(),
             );
         } else if !Self::matches::<N, W, X, Y, M, Z, T2, K, L>(this, args) {
-            if !tuple_matches::<*const T, *const U, TuplePrefix<N>, T, U, W, X, Y, M, Z, T2, K, L>(
-                &raw const (*this).matchers,
-                args,
-            ) {
+            if !tuple_matches::<T, U, _, _, TuplePrefix<N>, W, X, Y, M, Z, T2, K, L>(&raw const (*this).matchers, args)
+            {
                 explain_match_failure_tuple_to::<T, U, N>(&raw const (*this).matchers, args, os);
             }
             rt::object!(listener = StringMatchResultListener::construct());
-            if !MatcherBase::<*const U, U>::match_and_explain(
+            if !MatcherBase::match_and_explain(
                 &raw const (*this).extra_matcher.base,
                 args,
                 listener as *mut MatchResultListener,
             ) {
                 print_str(os, c"    Expected args: ".as_ptr());
-                MatcherBase::<*const U, U>::describe_to(&raw const (*this).extra_matcher.base, os);
+                MatcherBase::describe_to(&raw const (*this).extra_matcher.base, os);
                 print_str(os, c"\n           Actual: don't match".as_ptr());
                 {
                     rt::temp!(t, string);
@@ -1492,21 +1472,14 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             ExpectationBase::find_unsatisfied_prerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
             let mut it = ExpectationSet::begin(unsatisfied_prereqs);
-            while ne_tree_const_iterator::<Expectation, __tree_node<Expectation, Expectation>>(
-                it,
-                ExpectationSet::end(unsatisfied_prereqs),
-            ) {
+            while ne_tree_const_iterator(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::describe_location_to(
-                    (*Expectation::expectation_base(__tree_const_iterator::<
-                        Expectation,
-                        *mut __tree_node<Expectation, Expectation>,
-                    >::arrow(&raw const it)))
-                    .arrow(),
+                    (*Expectation::expectation_base(__tree_const_iterator::arrow(&raw const it))).arrow(),
                     os,
                 );
                 print_str(ostream::shl_i32(print_str(os, c"pre-requisite #".as_ptr()), i), c"\n".as_ptr());
                 i = i.wrapping_add(1);
-                __tree_const_iterator::<Expectation, *mut __tree_node<Expectation, Expectation>>::inc(&raw mut it);
+                __tree_const_iterator::inc(&raw mut it);
             }
             print_str(os, c"                   (end of pre-requisites)\n".as_ptr());
         } else {
@@ -1534,15 +1507,13 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             count >= 1,
             c"../../third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h".as_ptr(),
             1186,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 c"call_count() is <= 0 when GetCurrentAction() is called - this should never happen.".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
         );
-        let action_count =
-            vector::<*const rt::c_void, allocator<*const rt::c_void>>::size(&raw const (*this).base.untyped_actions)
-                as i32;
+        let action_count = vector::size(&raw const (*this).base.untyped_actions) as i32;
         if action_count > 0 && !(*this).base.repeated_action_specified && count > action_count {
             // If there is at least one will_once() and no will_repeatedly(),
             // we warn the user when the will_once() clauses ran out.
@@ -1583,7 +1554,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 ),
                 c" specified - ".as_ptr(),
             );
-            FunctionMocker::describe_default_action_to_2::<U, T, V>(
+            FunctionMocker::describe_default_action_to_2::<_, T, V>(
                 mocker,
                 args,
                 (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -1595,10 +1566,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             }
         }
         if count <= action_count {
-            *vector::<*const rt::c_void, allocator<*const rt::c_void>>::index(
-                &raw const (*this).base.untyped_actions,
-                count.wrapping_sub(1) as usize,
-            ) as *const Action<V>
+            *vector::index(&raw const (*this).base.untyped_actions, count.wrapping_sub(1) as usize) as *const Action<V>
         } else {
             Self::repeated_action(this)
         }
@@ -1619,15 +1587,13 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             count >= 1,
             c"../../third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h".as_ptr(),
             1186,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 c"call_count() is <= 0 when GetCurrentAction() is called - this should never happen.".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
         );
-        let action_count =
-            vector::<*const rt::c_void, allocator<*const rt::c_void>>::size(&raw const (*this).base.untyped_actions)
-                as i32;
+        let action_count = vector::size(&raw const (*this).base.untyped_actions) as i32;
         if action_count > 0 && !(*this).base.repeated_action_specified && count > action_count {
             // If there is at least one will_once() and no will_repeatedly(),
             // we warn the user when the will_once() clauses ran out.
@@ -1668,7 +1634,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 ),
                 c" specified - ".as_ptr(),
             );
-            FunctionMocker::describe_default_action_to_2::<U, T, V>(
+            FunctionMocker::describe_default_action_to_2::<_, T, V>(
                 mocker,
                 args,
                 (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -1680,10 +1646,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             }
         }
         if count <= action_count {
-            *vector::<*const rt::c_void, allocator<*const rt::c_void>>::index(
-                &raw const (*this).base.untyped_actions,
-                count.wrapping_sub(1) as usize,
-            ) as *const Action<V>
+            *vector::index(&raw const (*this).base.untyped_actions, count.wrapping_sub(1) as usize) as *const Action<V>
         } else {
             Self::repeated_action(this)
         }
@@ -1704,15 +1667,13 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             count >= 1,
             c"../../third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h".as_ptr(),
             1186,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 c"call_count() is <= 0 when GetCurrentAction() is called - this should never happen.".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
         );
-        let action_count =
-            vector::<*const rt::c_void, allocator<*const rt::c_void>>::size(&raw const (*this).base.untyped_actions)
-                as i32;
+        let action_count = vector::size(&raw const (*this).base.untyped_actions) as i32;
         if action_count > 0 && !(*this).base.repeated_action_specified && count > action_count {
             // If there is at least one will_once() and no will_repeatedly(),
             // we warn the user when the will_once() clauses ran out.
@@ -1753,7 +1714,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 ),
                 c" specified - ".as_ptr(),
             );
-            FunctionMocker::describe_default_action_to::<U, T, V>(
+            FunctionMocker::describe_default_action_to::<_, T, V>(
                 mocker,
                 args,
                 (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -1765,10 +1726,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             }
         }
         if count <= action_count {
-            *vector::<*const rt::c_void, allocator<*const rt::c_void>>::index(
-                &raw const (*this).base.untyped_actions,
-                count.wrapping_sub(1) as usize,
-            ) as *const Action<V>
+            *vector::index(&raw const (*this).base.untyped_actions, count.wrapping_sub(1) as usize) as *const Action<V>
         } else {
             Self::repeated_action(this)
         }
@@ -1789,15 +1747,13 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             count >= 1,
             c"../../third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h".as_ptr(),
             1186,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 c"call_count() is <= 0 when GetCurrentAction() is called - this should never happen.".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
         );
-        let action_count =
-            vector::<*const rt::c_void, allocator<*const rt::c_void>>::size(&raw const (*this).base.untyped_actions)
-                as i32;
+        let action_count = vector::size(&raw const (*this).base.untyped_actions) as i32;
         if action_count > 0 && !(*this).base.repeated_action_specified && count > action_count {
             // If there is at least one will_once() and no will_repeatedly(),
             // we warn the user when the will_once() clauses ran out.
@@ -1838,7 +1794,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 ),
                 c" specified - ".as_ptr(),
             );
-            FunctionMocker::describe_default_action_to::<U, T, V>(
+            FunctionMocker::describe_default_action_to::<_, T, V>(
                 mocker,
                 args,
                 (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -1850,10 +1806,7 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
             }
         }
         if count <= action_count {
-            *vector::<*const rt::c_void, allocator<*const rt::c_void>>::index(
-                &raw const (*this).base.untyped_actions,
-                count.wrapping_sub(1) as usize,
-            ) as *const Action<V>
+            *vector::index(&raw const (*this).base.untyped_actions, count.wrapping_sub(1) as usize) as *const Action<V>
         } else {
             Self::repeated_action(this)
         }
@@ -1887,9 +1840,9 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 print_str(print_string(print_str(what, c"\"".as_ptr()), expectation_description), c"\" ".as_ptr());
             }
             print_str(what, c"called more times than expected - ".as_ptr());
-            FunctionMocker::describe_default_action_to_2::<U, T, V>(mocker, args, what);
+            FunctionMocker::describe_default_action_to_2::<_, T, V>(mocker, args, what);
             ExpectationBase::describe_call_count_to(this as *const ExpectationBase, why);
-            return std::ptr::null::<Action<V>>();
+            return ptr::null();
         }
         ExpectationBase::increment_call_count(this as *mut ExpectationBase);
         ExpectationBase::retire_all_pre_requisites(this as *mut ExpectationBase);
@@ -1932,9 +1885,9 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 print_str(print_string(print_str(what, c"\"".as_ptr()), expectation_description), c"\" ".as_ptr());
             }
             print_str(what, c"called more times than expected - ".as_ptr());
-            FunctionMocker::describe_default_action_to_2::<U, T, V>(mocker, args, what);
+            FunctionMocker::describe_default_action_to_2::<_, T, V>(mocker, args, what);
             ExpectationBase::describe_call_count_to(this as *const ExpectationBase, why);
-            return std::ptr::null::<Action<V>>();
+            return ptr::null();
         }
         ExpectationBase::increment_call_count(this as *mut ExpectationBase);
         ExpectationBase::retire_all_pre_requisites(this as *mut ExpectationBase);
@@ -1977,9 +1930,9 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 print_str(print_string(print_str(what, c"\"".as_ptr()), expectation_description), c"\" ".as_ptr());
             }
             print_str(what, c"called more times than expected - ".as_ptr());
-            FunctionMocker::describe_default_action_to::<U, T, V>(mocker, args, what);
+            FunctionMocker::describe_default_action_to::<_, T, V>(mocker, args, what);
             ExpectationBase::describe_call_count_to(this as *const ExpectationBase, why);
-            return std::ptr::null::<Action<V>>();
+            return ptr::null();
         }
         ExpectationBase::increment_call_count(this as *mut ExpectationBase);
         ExpectationBase::retire_all_pre_requisites(this as *mut ExpectationBase);
@@ -2022,9 +1975,9 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
                 print_str(print_string(print_str(what, c"\"".as_ptr()), expectation_description), c"\" ".as_ptr());
             }
             print_str(what, c"called more times than expected - ".as_ptr());
-            FunctionMocker::describe_default_action_to::<U, T, V>(mocker, args, what);
+            FunctionMocker::describe_default_action_to::<_, T, V>(mocker, args, what);
             ExpectationBase::describe_call_count_to(this as *const ExpectationBase, why);
-            return std::ptr::null::<Action<V>>();
+            return ptr::null();
         }
         ExpectationBase::increment_call_count(this as *mut ExpectationBase);
         ExpectationBase::retire_all_pre_requisites(this as *mut ExpectationBase);
@@ -2062,7 +2015,7 @@ impl<T: Copy, U: Copy> TypedExpectation<TupleMatcher<Matcher<*mut T>>, tuple_1_2
         Action<function_3<*mut T, U>>: rt::Destroy,
         __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>:
             New_2 + ConstructTestBodyClosureStdFunctionAdaptor_2<ActionAdaptor<function_3<*mut T, U>>> + NewMove_2,
-        __shared_ptr_emplace<OnceAction<function_3<*mut T, U>>>: ConstructWithAString<
+        __shared_ptr_emplace<OnceAction<function_3<*mut T, U>>>: ConstructWithStringAndValue<
                 OnceAction<function_3<*mut T, U>>,
                 *mut OnceAction<function_3<*mut T, U>>,
                 OnceAction<function_3<*mut T, U>>,
@@ -2075,12 +2028,12 @@ impl<T: Copy, U: Copy> TypedExpectation<TupleMatcher<Matcher<*mut T>>, tuple_1_2
         rt::temp!(t_2, Action<function_3<*mut T, U>>);
         Action::<function_3<*mut T, U>>::construct_from_action_adaptor(t_2.p(), {
             *t.p() = ActionAdaptor::<function_3<*mut T, U>> {
-                once_action: make_shared::<
-                    *mut OnceAction<function_3<*mut T, U>>,
+                once_action: make_shared_with_arg::<
                     OnceAction<function_3<*mut T, U>>,
                     OnceAction<function_3<*mut T, U>>,
+                    _,
                 >(once_action),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             };
             t.live()
         });
@@ -2099,17 +2052,18 @@ impl<T: Copy> TypedExpectation<tuple_0, tuple_0, T> {
         T: gmock_actions::New
             + Assign<*mut ActionAdaptor<T>, ActionAdaptor<T>>
             + NewWithZone<*mut T, (), false, (), (), false>,
-        __shared_ptr_emplace<OnceAction<T>>: ConstructWithAString<OnceAction<T>, *mut OnceAction<T>, OnceAction<T>>,
+        __shared_ptr_emplace<OnceAction<T>>:
+            ConstructWithStringAndValue<OnceAction<T>, *mut OnceAction<T>, OnceAction<T>>,
     {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a will_once action will not be called more
         // than once.
         rt::temp!(t, ActionAdaptor<T>);
         rt::temp!(t_2, Action<T>);
-        Action::<T>::construct::<*mut ActionAdaptor<T>, ActionAdaptor<T>>(t_2.p(), {
+        Action::<T>::construct::<ActionAdaptor<T>, *mut ActionAdaptor<T>>(t_2.p(), {
             *t.p() = ActionAdaptor::<T> {
-                once_action: make_shared::<*mut OnceAction<T>, OnceAction<T>, OnceAction<T>>(once_action),
-                _of: std::marker::PhantomData,
+                once_action: make_shared_with_arg::<OnceAction<T>, OnceAction<T>, _>(once_action),
+                _of: PhantomData,
             };
             t.live()
         });
@@ -2119,10 +2073,8 @@ impl<T: Copy> TypedExpectation<tuple_0, tuple_0, T> {
     #[inline]
     pub unsafe fn matches_tuple(this: *const Self, args: *const tuple_0) -> bool {
         MutexBase::assert_held(G_GMOCK_MUTEX.p());
-        tuple_matches::<tuple_0, tuple_0, TuplePrefix0, tuple_0, tuple_0, (), (), (), 0, (), (), 0, 0>(
-            (*this).matchers,
-            *args,
-        ) && MatcherBase::<*const tuple_0, tuple_0>::matches(&raw const (*this).extra_matcher.base, args)
+        tuple_matches::<tuple_0, tuple_0, _, _, TuplePrefix0, _, _, _, _, _, _, _, _>((*this).matchers, *args)
+            && MatcherBase::matches(&raw const (*this).extra_matcher.base, args)
     }
 
     #[inline]
@@ -2148,18 +2100,16 @@ impl<T: Copy> TypedExpectation<tuple_0, tuple_0, T> {
                 c"           Actual: it is retired\n".as_ptr(),
             );
         } else if !Self::matches_tuple(this, args) {
-            if !tuple_matches::<tuple_0, tuple_0, TuplePrefix0, tuple_0, tuple_0, (), (), (), 0, (), (), 0, 0>(
-                (*this).matchers,
-                *args,
-            ) {}
+            if !tuple_matches::<tuple_0, tuple_0, _, _, TuplePrefix0, _, _, _, _, _, _, _, _>((*this).matchers, *args) {
+            }
             rt::object!(listener = StringMatchResultListener::construct());
-            if !MatcherBase::<*const tuple_0, tuple_0>::match_and_explain(
+            if !MatcherBase::match_and_explain(
                 &raw const (*this).extra_matcher.base,
                 args,
                 listener as *mut MatchResultListener,
             ) {
                 print_str(os, c"    Expected args: ".as_ptr());
-                MatcherBase::<*const tuple_0, tuple_0>::describe_to(&raw const (*this).extra_matcher.base, os);
+                MatcherBase::describe_to(&raw const (*this).extra_matcher.base, os);
                 print_str(os, c"\n           Actual: don't match".as_ptr());
                 {
                     rt::temp!(t, string);
@@ -2180,21 +2130,14 @@ impl<T: Copy> TypedExpectation<tuple_0, tuple_0, T> {
             ExpectationBase::find_unsatisfied_prerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
             let mut i: i32 = 0;
             let mut it = ExpectationSet::begin(unsatisfied_prereqs);
-            while ne_tree_const_iterator::<Expectation, __tree_node<Expectation, Expectation>>(
-                it,
-                ExpectationSet::end(unsatisfied_prereqs),
-            ) {
+            while ne_tree_const_iterator(it, ExpectationSet::end(unsatisfied_prereqs)) {
                 ExpectationBase::describe_location_to(
-                    (*Expectation::expectation_base(__tree_const_iterator::<
-                        Expectation,
-                        *mut __tree_node<Expectation, Expectation>,
-                    >::arrow(&raw const it)))
-                    .arrow(),
+                    (*Expectation::expectation_base(__tree_const_iterator::arrow(&raw const it))).arrow(),
                     os,
                 );
                 print_str(ostream::shl_i32(print_str(os, c"pre-requisite #".as_ptr()), i), c"\n".as_ptr());
                 i = i.wrapping_add(1);
-                __tree_const_iterator::<Expectation, *mut __tree_node<Expectation, Expectation>>::inc(&raw mut it);
+                __tree_const_iterator::inc(&raw mut it);
             }
             print_str(os, c"                   (end of pre-requisites)\n".as_ptr());
         } else {
@@ -2224,7 +2167,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
             New_5
                 + ConstructTestBodyClosureStdFunctionAdaptor<ActionAdaptor<function_4<*mut Isolate, V, W>>>
                 + NewMove_4,
-        __shared_ptr_emplace<OnceAction<function_4<*mut Isolate, V, W>>>: ConstructWithAString<
+        __shared_ptr_emplace<OnceAction<function_4<*mut Isolate, V, W>>>: ConstructWithStringAndValue<
                 OnceAction<function_4<*mut Isolate, V, W>>,
                 *mut OnceAction<function_4<*mut Isolate, V, W>>,
                 OnceAction<function_4<*mut Isolate, V, W>>,
@@ -2237,12 +2180,12 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
         rt::temp!(t_2, Action<function_4<*mut Isolate, V, W>>);
         Action::<function_4<*mut Isolate, V, W>>::construct_from_action_adaptor(t_2.p(), {
             *t.p() = ActionAdaptor::<function_4<*mut Isolate, V, W>> {
-                once_action: make_shared::<
-                    *mut OnceAction<function_4<*mut Isolate, V, W>>,
+                once_action: make_shared_with_arg::<
                     OnceAction<function_4<*mut Isolate, V, W>>,
                     OnceAction<function_4<*mut Isolate, V, W>>,
+                    _,
                 >(once_action),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             };
             t.live()
         });
@@ -2253,19 +2196,16 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
 impl<T: Copy> ActionAdaptor<T> {
     #[inline]
     pub unsafe fn new_copy(other: Self) -> Self {
-        Self { once_action: <shared_ptr<OnceAction<T>>>::new_copy(other.once_action), _of: std::marker::PhantomData }
+        Self { once_action: shared_ptr::new_copy(other.once_action), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            once_action: <shared_ptr<OnceAction<T>>>::new_move(&raw mut (*other).once_action),
-            _of: std::marker::PhantomData,
-        }
+        Self { once_action: <shared_ptr<OnceAction<T>>>::new_move(&raw mut (*other).once_action), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<OnceAction<T>>>::destroy(&raw mut (*this).once_action); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).once_action); }
 }
 
 #[repr(C)]
@@ -2350,7 +2290,7 @@ pub type TypedExpectationVtable_14 = TypedExpectationVtable<
 #[cfg(feature = "unittests")]
 rt::forward!(TypedExpectation_2 as Construct<TupleMatcher<Matcher<*mut Isolate>>>: construct(this: *mut Self, owner: *mut FunctionMocker, a_file: *const i8, a_line: i32, a_source_text: *const string, m: *const TupleMatcher<Matcher<*mut Isolate>>) = Self::construct_isolate);
 #[cfg(feature = "unittests")]
-rt::forward!(TypedExpectation<tuple_0, tuple_0, function_2<usize>> as Construct<tuple_0>: construct(this: *mut Self, owner: *mut FunctionMocker, a_file: *const i8, a_line: i32, a_source_text: *const string, m: *const tuple_0) = TypedExpectation::<tuple_0, tuple_0, function_2<usize>>::construct_tuple);
+rt::forward!(TypedExpectation<tuple_0, tuple_0, function_2<usize>> as Construct<tuple_0>: construct(this: *mut Self, owner: *mut FunctionMocker, a_file: *const i8, a_line: i32, a_source_text: *const string, m: *const tuple_0) = Self::construct_tuple);
 #[cfg(feature = "unittests")]
 rt::forward!(TypedExpectation_6 as Construct<TupleIsolateMatcherObject>: construct(this: *mut Self, owner: *mut FunctionMocker, a_file: *const i8, a_line: i32, a_source_text: *const string, m: *const TupleIsolateMatcherObject) = Self::construct_isolate);
 #[cfg(feature = "unittests")]
@@ -2362,7 +2302,7 @@ rt::forward!(TypedExpectation_9 as Construct<TupleMatcherMatcher<Matcher<*mut Is
 #[cfg(feature = "unittests")]
 rt::forward!(TypedExpectation_10 as Construct<TupleMatcher<Matcher<*mut Node>>>: construct(this: *mut Self, owner: *mut FunctionMocker, a_file: *const i8, a_line: i32, a_source_text: *const string, m: *const TupleMatcher<Matcher<*mut Node>>) = Self::construct_node);
 #[cfg(feature = "unittests")]
-rt::forward!(TypedExpectation<tuple_0, tuple_0, function_6> as Construct<tuple_0>: construct(this: *mut Self, owner: *mut FunctionMocker, a_file: *const i8, a_line: i32, a_source_text: *const string, m: *const tuple_0) = TypedExpectation::<tuple_0, tuple_0, function_6>::construct_tuple);
+rt::forward!(TypedExpectation<tuple_0, tuple_0, function_6> as Construct<tuple_0>: construct(this: *mut Self, owner: *mut FunctionMocker, a_file: *const i8, a_line: i32, a_source_text: *const string, m: *const tuple_0) = Self::construct_tuple);
 #[cfg(feature = "unittests")]
 rt::forward!(TypedExpectation_12 as Construct<TupleMatcher<Matcher<GCConfig>>>: construct(this: *mut Self, owner: *mut FunctionMocker, a_file: *const i8, a_line: i32, a_source_text: *const string, m: *const TupleMatcher<Matcher<GCConfig>>) = Self::construct_gc_config);
 #[cfg(feature = "unittests")]
@@ -2395,14 +2335,35 @@ impl<T: Copy> NewMoveActionAdaptor<*mut ActionAdaptor<T>> for ActionAdaptor<T> {
     unsafe fn new_move(other: *mut Self) -> Self { ActionAdaptor::<T>::new_move(other) }
 }
 
-impl<T: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for ActionAdaptor<T> {
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for ActionAdaptor<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ActionAdaptor::<T>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { ActionAdaptor::<T>::destroy(this) }
 }
 
 pub trait Call<T, U>: Sized {
     unsafe fn call(this: *mut Self, args: *mut Isolate, args_2: T) -> U;
 }
+
+impl<T: Copy, U: Copy> CallWithArgsAndArgsIsolate<*mut T, U> for ActionAdaptor<function_3<*mut T, U>> {
+    #[inline(always)]
+    unsafe fn call(this: Self, args: *mut T) -> U { ActionAdaptor::<function_3<*mut T, U>>::call(this, args) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ActionAdaptor<function_2<usize>> as Call_4<usize>: call(this: Self) -> usize = Self::call);
+
+impl<V: Copy, U: Copy, T: Copy> CallWith2Args<*mut Isolate, V, U> for ActionAdaptor<function_4<*mut Isolate, T, U>>
+where
+    OnceAction<function_4<*mut Isolate, T, U>>: Call<V, U>,
+{
+    #[inline(always)]
+    unsafe fn call(this: Self, args: *mut Isolate, args_2: V) -> U {
+        ActionAdaptor::<function_4<*mut Isolate, T, U>>::call::<V>(this, args, args_2)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ActionAdaptor<function_6> as Call_6: call(this: Self) = Self::call);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy> ShouldHandleArguments<T> for TypedExpectation<TupleMatcher<Matcher<U>>, T, V>
@@ -2656,7 +2617,7 @@ impl<T: Copy> MockSpec<T> {
     ) -> *mut OnCallSpec<T, U, V>
     where
         T: NewWithZone<*const T, (), false, (), (), false>,
-        Matcher<*const U, U>: gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>,
+        Matcher<*const U, U>: ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>,
         V: gmock_actions::New,
     {
         {
@@ -2665,19 +2626,20 @@ impl<T: Copy> MockSpec<T> {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
             rt::temp!(t_5, string);
-            add_str_string(
+            add_string(
                 t_5.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
-                                            *t.p() = string::with_s(c"ON_CALL(".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            *t.p() =
+                                                string::with_value(c"ON_CALL(".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         obj,
@@ -2696,7 +2658,7 @@ impl<T: Copy> MockSpec<T> {
             );
             log_with_location(LogSeverity::Info, file, line, t_5.live());
         }
-        FunctionMocker::add_new_on_call_spec::<T, U, V>(
+        FunctionMocker::add_new_on_call_spec::<_, U, V>(
             (*this).function_mocker,
             file,
             line,
@@ -2722,7 +2684,7 @@ impl<T: Copy> MockSpec<T> {
             *mut TypedExpectation<T, U, V>,
             shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation<T, U, V>>,
             allocator<TypedExpectation<T, U, V>>,
-        >: NewWithPMockTaskRunner<TypedExpectation<T, U, V>, ExpectationBase>,
+        >: NewWithMockTaskRunner<TypedExpectation<T, U, V>, ExpectationBase>,
     {
         let mut source_text = rt::room!(string);
         {
@@ -2730,16 +2692,16 @@ impl<T: Copy> MockSpec<T> {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
             rt::temp!(t_4, string);
-            add_str_string(
+            add_string(
                 t_4.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    *t.p() = string::with_s(c"EXPECT_CALL(".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(c"EXPECT_CALL(".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t.live()
                                 },
                                 obj,
@@ -2752,15 +2714,15 @@ impl<T: Copy> MockSpec<T> {
                 },
                 call,
             );
-            add_str_string(&raw mut source_text, t_4.live(), c")".as_ptr());
+            add_string(&raw mut source_text, t_4.live(), c")".as_ptr());
         }
         let _source_text = rt::guard(&raw mut source_text);
         {
             rt::temp!(t, string);
-            add_copy_copy_str(t.p(), &raw const source_text, c" invoked".as_ptr());
+            add_string_copy(t.p(), &raw const source_text, c" invoked".as_ptr());
             log_with_location(LogSeverity::Info, file, line, t.live());
         }
-        FunctionMocker::add_new_expectation::<T, U, V>(
+        FunctionMocker::add_new_expectation::<_, U, V>(
             (*this).function_mocker,
             file,
             line,
@@ -2799,7 +2761,7 @@ impl MockSpec<tuple_0> {
 pub unsafe fn print_as_action_result<T: Copy>(result: *const T, os: *mut ostream) {
     print_str(os, c"\n          Returns: ".as_ptr());
     // T may be a reference type, so we don't use universal_print().
-    UniversalPrinter::print_2::<T>(result, os);
+    UniversalPrinter::print_2(result, os);
 }
 
 #[repr(C)]
@@ -2859,7 +2821,7 @@ impl FailureCleanupHandler {
             {
                 rt::temp!(t, string);
                 stringstream::str(t.p(), (*this).ss);
-                expect(false, std::ptr::null::<i8>(), -1, t.live());
+                expect(false, ptr::null(), -1, t.live());
             }
         } else if (*this).is_excessive {
             // We had an upper-bound violation and the failure message is in ss.
@@ -2882,7 +2844,7 @@ impl FailureCleanupHandler {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                add(
+                add_string_string(
                     t_3.p(),
                     {
                         stringstream::str(t.p(), (*this).loc);
@@ -2941,22 +2903,15 @@ impl FunctionMocker {
     where
         OnCallSpec<U, T, V>: Matches<T>,
     {
-        let mut it = vector::<*const rt::c_void, allocator<*const rt::c_void>>::rbegin(
-            &raw const (*this).base.untyped_on_call_specs,
-        );
-        while ne_wrap_iter::<*const *const rt::c_void>(
-            it,
-            vector::<*const rt::c_void, allocator<*const rt::c_void>>::rend(
-                &raw const (*this).base.untyped_on_call_specs,
-            ),
-        ) {
-            let spec_ = *it.deref() as *const OnCallSpec<U, T, V>;
+        let mut it = vector::rbegin(&raw const (*this).base.untyped_on_call_specs);
+        while ne_wrap_iter(it, vector::rend(&raw const (*this).base.untyped_on_call_specs)) {
+            let spec_ = *it.deref_2::<*const *const rt::c_void, 0>() as *const OnCallSpec<U, T, V>;
             if <OnCallSpec<U, T, V> as Matches<T>>::matches(spec_, args) {
                 return spec_;
             }
-            reverse_iterator::<__wrap_iter<*const *const rt::c_void>>::inc_2(&raw mut it);
+            reverse_iterator::inc(&raw mut it);
         }
-        std::ptr::null::<OnCallSpec<U, T, V>>()
+        ptr::null()
     }
 
     /// Performs the default action of this mock function on the given
@@ -2978,12 +2933,12 @@ impl FunctionMocker {
         DefaultValue<U>: IsSet + Get<U>,
         X: Exists,
     {
-        let spec_ = Self::find_on_call_spec::<T, V, W>(this, args);
+        let spec_ = Self::find_on_call_spec::<_, V, W>(this, args);
         if !spec_.is_null() {
-            return <Action<W> as Perform<T, U>>::perform(OnCallSpec::<V, T, W>::get_action(spec_), *args);
+            return <Action<W> as Perform<T, U>>::perform(OnCallSpec::get_action(spec_), *args);
         }
         let mut message = rt::room!(string);
-        add_copy_copy_str(
+        add_string_copy(
             &raw mut message,
             call_description,
             c"\n    The mock function has no default action set, and its return type has no default value set."
@@ -3003,13 +2958,13 @@ impl FunctionMocker {
         OnCallSpec<U, T, V>: Matches<T>,
         Action<V>: PerformF64<T>,
     {
-        let spec_ = Self::find_on_call_spec::<T, U, V>(this, args);
+        let spec_ = Self::find_on_call_spec::<_, U, V>(this, args);
         if !spec_.is_null() {
-            <Action<V> as PerformF64<T>>::perform(OnCallSpec::<U, T, V>::get_action(spec_), *args);
+            <Action<V> as PerformF64<T>>::perform(OnCallSpec::get_action(spec_), *args);
             return;
         }
         let mut message = rt::room!(string);
-        add_copy_copy_str(
+        add_string_copy(
             &raw mut message,
             call_description,
             c"\n    The mock function has no default action set, and its return type has no default value set."
@@ -3031,16 +2986,16 @@ impl FunctionMocker {
         V: ToBool,
         *const V: Apply<T>,
     {
-        let spec_ = Self::find_on_call_spec::<T, U, V>(this, args);
+        let spec_ = Self::find_on_call_spec::<_, U, V>(this, args);
         if !spec_.is_null() {
             Action::<V>::perform_unique_ptr::<T>(
-                OnCallSpec::<U, T, V>::get_action(spec_),
+                OnCallSpec::get_action(spec_),
                 <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
             );
             return;
         }
         let mut message = rt::room!(string);
-        add_copy_copy_str(
+        add_string_copy(
             &raw mut message,
             call_description,
             c"\n    The mock function has no default action set, and its return type has no default value set."
@@ -3070,19 +3025,10 @@ impl FunctionMocker {
             vector<*const rt::c_void, allocator<*const rt::c_void>>,
             specs_to_delete = vector::<*const rt::c_void, allocator<*const rt::c_void>>::new()
         );
-        vector::<*const rt::c_void, allocator<*const rt::c_void>>::swap(
-            &raw mut (*this).base.untyped_on_call_specs,
-            &raw mut specs_to_delete,
-        );
+        vector::swap(&raw mut (*this).base.untyped_on_call_specs, &raw mut specs_to_delete);
         MutexBase::unlock(G_GMOCK_MUTEX.p());
-        let mut it = __wrap_iter::<*const *const rt::c_void>::from_ptr(vector::<
-            *const rt::c_void,
-            allocator<*const rt::c_void>,
-        >::begin_mut(&raw mut specs_to_delete));
-        while !eq_wrap_iter_ptr::<*const rt::c_void>(
-            it,
-            vector::<*const rt::c_void, allocator<*const rt::c_void>>::end_mut(&raw mut specs_to_delete),
-        ) {
+        let mut it = __wrap_iter::from_ptr(vector::begin_mut(&raw mut specs_to_delete));
+        while !eq_wrap_iter_ptr(it, vector::end_mut(&raw mut specs_to_delete)) {
             let p = *it.deref() as *mut OnCallSpec<T, U, V>;
             if !p.is_null() {
                 <OnCallSpec<T, U, V> as Destroy>::destroy(p);
@@ -3102,9 +3048,9 @@ impl FunctionMocker {
     pub unsafe fn invoke_3<T: Copy, U: Copy, V: Copy>(this: *mut Self, args: T) -> U
     where
         Self: InvokeWithIsolate<V, U>,
-        V: NewWithU<T, T>,
+        V: NewWithScopesClosure<T, T>,
     {
-        <Self as InvokeWithIsolate<V, U>>::invoke_with(this, &mut <V as NewWithU<T, T>>::new(args))
+        <Self as InvokeWithIsolate<V, U>>::invoke_with(this, &mut <V as NewWithScopesClosure<T, T>>::new(args))
     }
 
     #[inline]
@@ -3128,9 +3074,9 @@ impl FunctionMocker {
     pub unsafe fn invoke<T: Copy, U: Copy>(this: *mut Self, args: T)
     where
         Self: InvokeWith<U>,
-        U: NewWithU<T, T>,
+        U: NewWithScopesClosure<T, T>,
     {
-        <Self as InvokeWith<U>>::invoke_with(this, &mut <U as NewWithU<T, T>>::new(args));
+        <Self as InvokeWith<U>>::invoke_with(this, &mut <U as NewWithScopesClosure<T, T>>::new(args));
     }
 
     #[cfg(feature = "unittests")]
@@ -3147,7 +3093,7 @@ impl FunctionMocker {
         let _args = rt::guard(&raw mut args);
         <Self as InvokeWithIdleTask<T>>::invoke_with(
             this,
-            &mut rt::scoped(TupleUniquePtr::<unique_ptr<T, default_delete<T>>>::new(&raw mut args, args_2)).0,
+            &mut rt::scoped(TupleUniquePtr::new(&raw mut args, args_2)).0,
         );
     }
 
@@ -3161,13 +3107,15 @@ impl FunctionMocker {
     {
         *ret = {
             rt::temp!(t, TupleMatcher<Matcher<T>>);
-            make_tuple_move::<TupleMatcher<Matcher<T>>, Matcher<T>>(t.p(), m);
+            make_tuple::<_, TupleMatcher<Matcher<T>>>(t.p(), m);
             MockSpec::<TupleMatcher<Matcher<T>>>::new(this, t.live())
         };
     }
 
     #[inline]
-    pub unsafe fn with_2(this: *mut Self) -> MockSpec<tuple_0> { MockSpec::<tuple_0>::new_tuple(this, make_tuple()) }
+    pub unsafe fn with_2(this: *mut Self) -> MockSpec<tuple_0> {
+        MockSpec::new_tuple(this, crate::src::copies::lib::tuple::make_tuple())
+    }
 
     #[cfg(feature = "unittests")]
     #[inline]
@@ -3185,13 +3133,11 @@ impl FunctionMocker {
     {
         *ret = {
             rt::temp!(t, TupleMatcherMatcher<Matcher<T>, Matcher<U, V>>);
-            make_tuple_3::<
-                TupleMatcherMatcher<Matcher<T>, Matcher<U, V>>,
-                *mut Matcher<T>,
-                *mut Matcher<U, V>,
-                Matcher<T>,
-                Matcher<U, V>,
-            >(t.p(), m, m_2);
+            make_tuple_with_2_args_2::<Matcher<T>, Matcher<U, V>, TupleMatcherMatcher<Matcher<T>, Matcher<U, V>>, _, _>(
+                t.p(),
+                m,
+                m_2,
+            );
             MockSpec::<TupleMatcherMatcher<Matcher<T>, Matcher<U, V>>>::new(this, t.live())
         };
     }
@@ -3207,7 +3153,7 @@ impl FunctionMocker {
     ) -> *mut OnCallSpec<T, U, V>
     where
         T: NewWithZone<*const T, (), false, (), (), false>,
-        Matcher<*const U, U>: gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>,
+        Matcher<*const U, U>: ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>,
         V: gmock_actions::New,
     {
         Mock::register_use_by_on_call_or_expect_call(
@@ -3217,10 +3163,7 @@ impl FunctionMocker {
         );
         let on_call_spec = rt::operator_new(size_of::<OnCallSpec<T, U, V>>()) as *mut OnCallSpec<T, U, V>;
         OnCallSpec::<T, U, V>::construct(on_call_spec, file, line, m);
-        vector::<*const rt::c_void, allocator<*const rt::c_void>>::push_back_move(
-            &raw mut (*this).base.untyped_on_call_specs,
-            on_call_spec as *const rt::c_void,
-        );
+        vector::push_back(&raw mut (*this).base.untyped_on_call_specs, on_call_spec as *const rt::c_void);
         on_call_spec
     }
 
@@ -3241,7 +3184,7 @@ impl FunctionMocker {
             *mut TypedExpectation<T, U, V>,
             shared_ptr_shared_ptr_default_delete<ExpectationBase, TypedExpectation<T, U, V>>,
             allocator<TypedExpectation<T, U, V>>,
-        >: NewWithPMockTaskRunner<TypedExpectation<T, U, V>, ExpectationBase>,
+        >: NewWithMockTaskRunner<TypedExpectation<T, U, V>, ExpectationBase>,
     {
         Mock::register_use_by_on_call_or_expect_call(
             UntypedFunctionMockerBase::mock_object(this as *const UntypedFunctionMockerBase),
@@ -3252,11 +3195,11 @@ impl FunctionMocker {
         <TypedExpectation<T, U, V> as Construct<T>>::construct(expectation, this, file, line, source_text, m);
         rt::scoped!(
             shared_ptr<ExpectationBase>,
-            untyped_expectation = <shared_ptr<ExpectationBase>>::with_p_2::<TypedExpectation<T, U, V>>(expectation)
+            untyped_expectation = <shared_ptr<ExpectationBase>>::with_ptr_2::<TypedExpectation<T, U, V>>(expectation)
         );
         // See the definition of untyped_expectations for why access to
         // it is unprotected here.
-        VectorExpectationBase::push_back_copy_8(
+        VectorExpectationBase::push_back_copy_7(
             &raw mut (*this).base.untyped_expectations,
             &raw const untyped_expectation,
         );
@@ -3287,7 +3230,7 @@ impl FunctionMocker {
     ) where
         OnCallSpec<U, T, V>: Matches<T>,
     {
-        let spec_ = Self::find_on_call_spec::<T, U, V>(this, args);
+        let spec_ = Self::find_on_call_spec::<_, U, V>(this, args);
         if spec_.is_null() {
             print_str(os, c"returning default value.\n".as_ptr());
         } else {
@@ -3312,7 +3255,7 @@ impl FunctionMocker {
     ) where
         OnCallSpec<U, T, V>: Matches<T>,
     {
-        let spec_ = Self::find_on_call_spec::<T, U, V>(this, args);
+        let spec_ = Self::find_on_call_spec::<_, U, V>(this, args);
         if spec_.is_null() {
             print_str(os, c"returning directly.\n".as_ptr());
         } else {
@@ -3341,14 +3284,12 @@ impl FunctionMocker {
     ) {
         let args = untyped_args as *const tuple_1_2<*mut T>;
         print_str(os, c"Uninteresting mock function call - ".as_ptr());
-        Self::describe_default_action_to_2::<tuple_1_2<*mut T>, TupleMatcher<Matcher<*mut T>>, function_3<*mut T, U>>(
-            this, args, os,
-        );
+        Self::describe_default_action_to_2::<_, TupleMatcher<Matcher<*mut T>>, function_3<*mut T, U>>(this, args, os);
         print_str(
             print_str(os, c"    Function call: ".as_ptr()),
             UntypedFunctionMockerBase::name(this as *const UntypedFunctionMockerBase),
         );
-        universal_print_tuple::<tuple_1_2<*mut T>, 1, (), ()>(args, os);
+        universal_print_tuple::<_, 1, _, _>(args, os);
     }
 
     #[cfg(feature = "unittests")]
@@ -3360,7 +3301,7 @@ impl FunctionMocker {
     ) {
         let args = untyped_args as *const tuple_0;
         print_str(os, c"Uninteresting mock function call - ".as_ptr());
-        Self::describe_default_action_to_2::<tuple_0, tuple_0, function_2<T>>(this, args, os);
+        Self::describe_default_action_to_2::<_, tuple_0, function_2<T>>(this, args, os);
         print_str(
             print_str(os, c"    Function call: ".as_ptr()),
             UntypedFunctionMockerBase::name(this as *const UntypedFunctionMockerBase),
@@ -3378,7 +3319,7 @@ impl FunctionMocker {
         let args = untyped_args as *const TupleIsolateLocal<Local<T>>;
         print_str(os, c"Uninteresting mock function call - ".as_ptr());
         Self::describe_default_action_to_2::<
-            TupleIsolateLocal<Local<T>>,
+            _,
             TupleMatcherMatcher<Matcher<*mut Isolate>, Matcher<Local<T>>>,
             function_4<*mut Isolate, *mut Local<T>, Maybe<U>>,
         >(this, args, os);
@@ -3386,7 +3327,7 @@ impl FunctionMocker {
             print_str(os, c"    Function call: ".as_ptr()),
             UntypedFunctionMockerBase::name(this as *const UntypedFunctionMockerBase),
         );
-        universal_print_isolate::<T>(args, os);
+        universal_print_isolate(args, os);
     }
 
     #[cfg(feature = "unittests")]
@@ -3400,14 +3341,14 @@ impl FunctionMocker {
     {
         let args = untyped_args as *const T;
         print_str(os, c"Uninteresting mock function call - ".as_ptr());
-        Self::describe_default_action_to::<T, TupleMatcher<Matcher<U>>, function<*const __policy_storage, V>>(
+        Self::describe_default_action_to::<_, TupleMatcher<Matcher<U>>, function<*const __policy_storage, V>>(
             this, args, os,
         );
         print_str(
             print_str(os, c"    Function call: ".as_ptr()),
             UntypedFunctionMockerBase::name(this as *const UntypedFunctionMockerBase),
         );
-        universal_print_tuple_2::<T, U>(args, os);
+        universal_print_tuple_2::<_, U>(args, os);
     }
 
     #[cfg(feature = "unittests")]
@@ -3420,7 +3361,7 @@ impl FunctionMocker {
         let args = untyped_args as *const TupleUniquePtr<unique_ptr<T, default_delete<T>>>;
         print_str(os, c"Uninteresting mock function call - ".as_ptr());
         Self::describe_default_action_to::<
-            TupleUniquePtr<unique_ptr<T, default_delete<T>>>,
+            _,
             TupleMatcherMatcher<
                 Matcher<unique_ptr<T, default_delete<T>>>,
                 Matcher<*const SourceLocation, SourceLocation>,
@@ -3431,7 +3372,7 @@ impl FunctionMocker {
             print_str(os, c"    Function call: ".as_ptr()),
             UntypedFunctionMockerBase::name(this as *const UntypedFunctionMockerBase),
         );
-        universal_print_unique_ptr::<T>(args, os);
+        universal_print_unique_ptr(args, os);
     }
 
     #[inline]
@@ -3445,12 +3386,12 @@ impl FunctionMocker {
     {
         let args = untyped_args as *const T;
         print_str(os, c"Uninteresting mock function call - ".as_ptr());
-        Self::describe_default_action_to::<T, U, V>(this, args, os);
+        Self::describe_default_action_to::<_, U, V>(this, args, os);
         print_str(
             print_str(os, c"    Function call: ".as_ptr()),
             UntypedFunctionMockerBase::name(this as *const UntypedFunctionMockerBase),
         );
-        universal_print_tuple::<T, N, (), ()>(args, os);
+        universal_print_tuple::<_, N, (), ()>(args, os);
     }
 
     /// Returns the expectation that matches the given function arguments
@@ -3485,11 +3426,11 @@ impl FunctionMocker {
     {
         let args = untyped_args as *const T;
         rt::object!(l = GTestMutexLock::construct(G_GMOCK_MUTEX.p()));
-        let exp = Self::find_matching_expectation_locked::<T, U, V>(this, args);
+        let exp = Self::find_matching_expectation_locked::<_, U, V>(this, args);
         if exp.is_null() {
             // A match wasn't found.
             Self::format_unexpected_call_message_locked_2::<T, U, V>(this, args, what, why);
-            return std::ptr::null::<ExpectationBase>();
+            return ptr::null();
         }
         // This line must be done before calling GetActionForArguments(),
         // which will increment the call count for *exp and thus affect
@@ -3499,7 +3440,7 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<V>::is_do_default(action) {
-            action = std::ptr::null::<Action<V>>(); // Normalize "do default" to NULL.
+            action = ptr::null(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -3521,11 +3462,11 @@ impl FunctionMocker {
     {
         let args = untyped_args as *const T;
         rt::object!(l = GTestMutexLock::construct(G_GMOCK_MUTEX.p()));
-        let exp = Self::find_matching_expectation_locked::<T, U, V>(this, args);
+        let exp = Self::find_matching_expectation_locked::<_, U, V>(this, args);
         if exp.is_null() {
             // A match wasn't found.
             Self::format_unexpected_call_message_locked::<T, U, V>(this, args, what, why);
-            return std::ptr::null::<ExpectationBase>();
+            return ptr::null();
         }
         // This line must be done before calling GetActionForArguments(),
         // which will increment the call count for *exp and thus affect
@@ -3533,7 +3474,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::is_saturated(exp as *const ExpectationBase);
         let mut action = TypedExpectation::<U, T, V>::get_action_for_arguments_3(exp, this, args, what, why);
         if !action.is_null() && Action::<V>::is_do_default(action) {
-            action = std::ptr::null::<Action<V>>(); // Normalize "do default" to NULL.
+            action = ptr::null(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -3555,11 +3496,11 @@ impl FunctionMocker {
     {
         let args = untyped_args as *const T;
         rt::object!(l = GTestMutexLock::construct(G_GMOCK_MUTEX.p()));
-        let exp = Self::find_matching_expectation_locked::<T, U, V>(this, args);
+        let exp = Self::find_matching_expectation_locked::<_, U, V>(this, args);
         if exp.is_null() {
             // A match wasn't found.
             Self::format_unexpected_call_message_locked::<T, U, V>(this, args, what, why);
-            return std::ptr::null::<ExpectationBase>();
+            return ptr::null();
         }
         // This line must be done before calling GetActionForArguments(),
         // which will increment the call count for *exp and thus affect
@@ -3567,7 +3508,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::is_saturated(exp as *const ExpectationBase);
         let mut action = TypedExpectation::<U, T, V>::get_action_for_arguments_4(exp, this, args, what, why);
         if !action.is_null() && Action::<V>::is_do_default(action) {
-            action = std::ptr::null::<Action<V>>(); // Normalize "do default" to NULL.
+            action = ptr::null(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -3587,17 +3528,14 @@ impl FunctionMocker {
         // See the definition of untyped_expectations for why access to
         // it is unprotected here.
         let mut it = VectorExpectationBase::rbegin(&raw const (*this).base.untyped_expectations);
-        while ne_wrap_iter::<*const shared_ptr<ExpectationBase>>(
-            it,
-            VectorExpectationBase::rend(&raw const (*this).base.untyped_expectations),
-        ) {
-            let exp = (*it.arrow()).get() as *mut TypedExpectation<U, T, V>;
+        while ne_wrap_iter(it, VectorExpectationBase::rend(&raw const (*this).base.untyped_expectations)) {
+            let exp = (*it.arrow::<*const shared_ptr<ExpectationBase>>()).get() as *mut TypedExpectation<U, T, V>;
             if <TypedExpectation<U, T, V> as ShouldHandleArguments<T>>::should_handle_arguments(exp, args) {
                 return exp;
             }
-            reverse_iterator::<__wrap_iter<*const shared_ptr<ExpectationBase>>>::inc_2(&raw mut it);
+            reverse_iterator::inc(&raw mut it);
         }
-        std::ptr::null_mut::<TypedExpectation<U, T, V>>()
+        ptr::null_mut()
     }
 
     /// Returns a message that the arguments don't match any expectation.
@@ -3613,7 +3551,7 @@ impl FunctionMocker {
     {
         MutexBase::assert_held(G_GMOCK_MUTEX.p());
         print_str(os, c"\nUnexpected mock function call - ".as_ptr());
-        Self::describe_default_action_to_2::<T, U, V>(this, args, os);
+        Self::describe_default_action_to_2::<_, U, V>(this, args, os);
         Self::print_tried_expectations_locked::<T, U, V>(this, args, why);
     }
 
@@ -3629,7 +3567,7 @@ impl FunctionMocker {
     {
         MutexBase::assert_held(G_GMOCK_MUTEX.p());
         print_str(os, c"\nUnexpected mock function call - ".as_ptr());
-        Self::describe_default_action_to::<T, U, V>(this, args, os);
+        Self::describe_default_action_to::<_, U, V>(this, args, os);
         Self::print_tried_expectations_locked::<T, U, V>(this, args, why);
     }
 
@@ -3695,7 +3633,7 @@ impl FunctionMocker {
         W: NewWithZone<*const W, (), false, (), (), false>,
     {
         if untyped_action.is_null() {
-            return Self::perform_default_action::<T, U, V, W, X>(this, args, call_description);
+            return Self::perform_default_action::<_, U, V, W, X>(this, args, call_description);
         }
         // Make a copy of the action before performing it, in case the
         // action deletes the mock object (and thus deletes itself).
@@ -3716,7 +3654,7 @@ impl FunctionMocker {
         V: NewWithZone<*const V, (), false, (), (), false>,
     {
         if untyped_action.is_null() {
-            Self::perform_default_action_tuple::<T, U, V>(this, args, call_description);
+            Self::perform_default_action_tuple::<_, U, V>(this, args, call_description);
             return;
         }
         // Make a copy of the action before performing it, in case the
@@ -3740,7 +3678,7 @@ impl FunctionMocker {
         *const V: Apply<T>,
     {
         if untyped_action.is_null() {
-            Self::perform_default_action_unique_ptr::<T, U, V>(this, args, call_description);
+            Self::perform_default_action_unique_ptr::<_, U, V>(this, args, call_description);
             return;
         }
         // Make a copy of the action before performing it, in case the
@@ -3780,7 +3718,7 @@ impl FunctionMocker {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn perform_action_and_print_result<T: Copy, T_2: Copy, U: Copy, V: Copy>(
+    pub unsafe fn perform_action_and_print_result<T_2: Copy, T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         untyped_action: *const rt::c_void,
         args: *mut T,
@@ -3793,13 +3731,13 @@ impl FunctionMocker {
         DefaultValue<T_2>: IsSet + Get<T_2>,
         V: NewWithZone<*const V, (), false, (), (), false>,
     {
-        let result = Self::perform_action_tuple::<T, T_2, U, V, BuiltInDefaultValue<T_2>>(
+        let result = Self::perform_action_tuple::<_, T_2, U, V, BuiltInDefaultValue<T_2>>(
             this,
             untyped_action,
             args,
             call_description,
         );
-        print_as_action_result::<T_2>(&raw const result, os);
+        print_as_action_result(&raw const result, os);
         result
     }
 
@@ -3971,38 +3909,38 @@ pub trait PerformAction<T>: Sized {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIsolate<tuple_1_2<*mut Isolate>, bool>: invoke_with(this: *mut Self, args: *mut tuple_1_2<*mut Isolate>) -> bool = FunctionMocker::invoke_with_isolate);
+rt::forward!(FunctionMocker as InvokeWithIsolate<tuple_1_2<*mut Isolate>, bool>: invoke_with(this: *mut Self, args: *mut tuple_1_2<*mut Isolate>) -> bool = Self::invoke_with_isolate);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIsolate<TupleFnFunctionRef, bool>: invoke_with(this: *mut Self, args: *mut TupleFnFunctionRef) -> bool = FunctionMocker::invoke_with_fn);
+rt::forward!(FunctionMocker as InvokeWithIsolate<TupleFnFunctionRef, bool>: invoke_with(this: *mut Self, args: *mut TupleFnFunctionRef) -> bool = Self::invoke_with_fn);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithTuple<*const i8>: invoke_with(this: *mut Self, args: *mut tuple_0) -> *const i8 = FunctionMocker::invoke_with_tuple);
+rt::forward!(FunctionMocker as InvokeWithTuple<*const i8>: invoke_with(this: *mut Self, args: *mut tuple_0) -> *const i8 = Self::invoke_with_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithTuple<optional<EmbedderStackState>>: invoke_with(this: *mut Self, args: *mut tuple_0) -> optional<EmbedderStackState> = FunctionMocker::invoke_with_tuple_2);
+rt::forward!(FunctionMocker as InvokeWithTuple<optional<EmbedderStackState>>: invoke_with(this: *mut Self, args: *mut tuple_0) -> optional<EmbedderStackState> = Self::invoke_with_tuple_2);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithTuple<optional<i32>>: invoke_with(this: *mut Self, args: *mut tuple_0) -> optional<i32> = FunctionMocker::invoke_with_tuple_3);
+rt::forward!(FunctionMocker as InvokeWithTuple<optional<i32>>: invoke_with(this: *mut Self, args: *mut tuple_0) -> optional<i32> = Self::invoke_with_tuple_3);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithTuple<usize>: invoke_with(this: *mut Self, args: *mut tuple_0) -> usize = FunctionMocker::invoke_with_tuple_4);
+rt::forward!(FunctionMocker as InvokeWithTuple<usize>: invoke_with(this: *mut Self, args: *mut tuple_0) -> usize = Self::invoke_with_tuple_4);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIsolate_2<TupleIsolateLocal<Local<Object>>, Maybe<bool>>: invoke_with(this: *mut Self, args: *mut TupleIsolateLocal<Local<Object>>) -> Maybe<bool> = FunctionMocker::invoke_with_isolate_2);
+rt::forward!(FunctionMocker as InvokeWithIsolate_2<TupleIsolateLocal<Local<Object>>, Maybe<bool>>: invoke_with(this: *mut Self, args: *mut TupleIsolateLocal<Local<Object>>) -> Maybe<bool> = Self::invoke_with_isolate_2);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIsolate_2<TupleIsolateLocal<Local<SharedArrayBuffer>>, Maybe<u32>>: invoke_with(this: *mut Self, args: *mut TupleIsolateLocal<Local<SharedArrayBuffer>>) -> Maybe<u32> = FunctionMocker::invoke_with_isolate_3);
+rt::forward!(FunctionMocker as InvokeWithIsolate_2<TupleIsolateLocal<Local<SharedArrayBuffer>>, Maybe<u32>>: invoke_with(this: *mut Self, args: *mut TupleIsolateLocal<Local<SharedArrayBuffer>>) -> Maybe<u32> = Self::invoke_with_isolate_3);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIsolate<tuple_1_2<*mut Isolate>, MaybeLocal<Object>>: invoke_with(this: *mut Self, args: *mut tuple_1_2<*mut Isolate>) -> MaybeLocal<Object> = FunctionMocker::invoke_with_isolate_4);
+rt::forward!(FunctionMocker as InvokeWithIsolate<tuple_1_2<*mut Isolate>, MaybeLocal<Object>>: invoke_with(this: *mut Self, args: *mut tuple_1_2<*mut Isolate>) -> MaybeLocal<Object> = Self::invoke_with_isolate_4);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIsolate_2<TupleIsolateU32, MaybeLocal<SharedArrayBuffer>>: invoke_with(this: *mut Self, args: *mut TupleIsolateU32) -> MaybeLocal<SharedArrayBuffer> = FunctionMocker::invoke_with_isolate_5);
+rt::forward!(FunctionMocker as InvokeWithIsolate_2<TupleIsolateU32, MaybeLocal<SharedArrayBuffer>>: invoke_with(this: *mut Self, args: *mut TupleIsolateU32) -> MaybeLocal<SharedArrayBuffer> = Self::invoke_with_isolate_5);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIsolate<tuple_1_2<*mut Node>, Reduction>: invoke_with(this: *mut Self, args: *mut tuple_1_2<*mut Node>) -> Reduction = FunctionMocker::invoke_with_node);
+rt::forward!(FunctionMocker as InvokeWithIsolate<tuple_1_2<*mut Node>, Reduction>: invoke_with(this: *mut Self, args: *mut tuple_1_2<*mut Node>) -> Reduction = Self::invoke_with_node);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWith<TupleEmbedderStackState>: invoke_with(this: *mut Self, args: *mut TupleEmbedderStackState) = FunctionMocker::invoke_with_embedder_stack_state);
+rt::forward!(FunctionMocker as InvokeWith<TupleEmbedderStackState>: invoke_with(this: *mut Self, args: *mut TupleEmbedderStackState) = Self::invoke_with_embedder_stack_state);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWith<TupleGCConfig>: invoke_with(this: *mut Self, args: *mut TupleGCConfig) = FunctionMocker::invoke_with_gc_config);
+rt::forward!(FunctionMocker as InvokeWith<TupleGCConfig>: invoke_with(this: *mut Self, args: *mut TupleGCConfig) = Self::invoke_with_gc_config);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWith<TupleF64>: invoke_with(this: *mut Self, args: *mut TupleF64) = FunctionMocker::invoke_with_f64);
+rt::forward!(FunctionMocker as InvokeWith<TupleF64>: invoke_with(this: *mut Self, args: *mut TupleF64) = Self::invoke_with_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIdleTask<IdleTask>: invoke_with(this: *mut Self, args: *mut TupleUniquePtr<unique_ptr<IdleTask, default_delete<IdleTask>>>) = FunctionMocker::invoke_with_idle_task);
+rt::forward!(FunctionMocker as InvokeWithIdleTask<IdleTask>: invoke_with(this: *mut Self, args: *mut TupleUniquePtr<unique_ptr<IdleTask, default_delete<IdleTask>>>) = Self::invoke_with_idle_task);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWithIdleTask<Task>: invoke_with(this: *mut Self, args: *mut TupleUniquePtr<unique_ptr<Task, default_delete<Task>>>) = FunctionMocker::invoke_with_task);
+rt::forward!(FunctionMocker as InvokeWithIdleTask<Task>: invoke_with(this: *mut Self, args: *mut TupleUniquePtr<unique_ptr<Task, default_delete<Task>>>) = Self::invoke_with_task);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWith<tuple_1_4>: invoke_with(this: *mut Self, args: *mut tuple_1_4) = FunctionMocker::invoke_with_usize);
+rt::forward!(FunctionMocker as InvokeWith<tuple_1_4>: invoke_with(this: *mut Self, args: *mut tuple_1_4) = Self::invoke_with_usize);
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionMocker as InvokeWith<tuple_1_2<*mut Node>>: invoke_with(this: *mut Self, args: *mut tuple_1_2<*mut Node>) = FunctionMocker::invoke_with_node_2);
+rt::forward!(FunctionMocker as InvokeWith<tuple_1_2<*mut Node>>: invoke_with(this: *mut Self, args: *mut tuple_1_2<*mut Node>) = Self::invoke_with_node_2);

@@ -29,15 +29,26 @@ impl ElapsedTimer {
     pub unsafe fn start(this: *mut Self) { Self::start_with_now(this, Self::now()); }
 
     #[inline]
-    pub unsafe fn start_with_now(this: *mut Self, now: TimeTicks) { Self::set_start_ticks(this, now); }
+    pub unsafe fn start_with_now(this: *mut Self, now: TimeTicks) {
+        // DCHECK(!now.IsNull());
+        rt::dcheck!(!(*this).is_started());
+        Self::set_start_ticks(this, now);
+        rt::dcheck!((*this).is_started());
+    }
 
     /// Stops this timer. Must not be called on a timer that was not
     /// started before.
     #[inline]
-    pub unsafe fn stop(this: *mut Self) { Self::set_start_ticks(this, TimeTicks::new()); }
+    pub unsafe fn stop(this: *mut Self) {
+        rt::dcheck!((*this).is_started());
+        Self::set_start_ticks(this, TimeTicks::new());
+        rt::dcheck!(!(*this).is_started());
+    }
 
     /// Returns |true| if this timer was started previously.
     #[inline]
+    // DCHECK(!paused);
+    // DCHECK_NE(started, start_ticks.IsNull());
     pub unsafe fn is_started(self) -> bool { !self.start_ticks.base.is_null() }
 
     /// Restarts the timer and returns the time elapsed since the previous start.
@@ -50,8 +61,12 @@ impl ElapsedTimer {
 
     #[inline]
     pub unsafe fn restart_with_now(this: *mut Self, now: TimeTicks) -> TimeDelta {
+        // DCHECK(!now.IsNull());
+        rt::dcheck!((*this).is_started());
         let elapsed = now.base.sub((*this).start_ticks);
+        rt::dcheck!(TimeDelta::in_microseconds(&raw const elapsed) >= 0);
         Self::set_start_ticks(this, now);
+        rt::dcheck!((*this).is_started());
         elapsed
     }
 
@@ -61,6 +76,7 @@ impl ElapsedTimer {
     #[inline]
     pub unsafe fn pause_with_now(this: *mut Self, now: TimeTicks) {
         let elapsed = (*this).elapsed_with_now(now);
+        rt::dcheck!((*this).is_started());
         Self::set_paused_elapsed(this, elapsed);
     }
 
@@ -69,8 +85,12 @@ impl ElapsedTimer {
 
     #[inline]
     pub unsafe fn resume_with_now(this: *mut Self, now: TimeTicks) {
+        // DCHECK(!now.IsNull());
+        // DCHECK(started);
+        // DCHECK(paused);
         let elapsed = Self::paused_elapsed(this);
         Self::set_start_ticks(this, now.base.sub_time_delta(elapsed));
+        rt::dcheck!((*this).is_started());
     }
 
     /// Returns the time elapsed since the previous start. This method may only
@@ -83,7 +103,10 @@ impl ElapsedTimer {
 
     #[inline]
     pub unsafe fn elapsed_with_now(self, now: TimeTicks) -> TimeDelta {
+        // DCHECK(!now.IsNull());
+        rt::dcheck!(self.is_started());
         let elapsed = now.base.sub(self.start_ticks());
+        rt::dcheck!(TimeDelta::in_microseconds(&raw const elapsed) >= 0);
         elapsed
     }
 
@@ -91,6 +114,7 @@ impl ElapsedTimer {
     /// previous start, or |false| if not. This method may only be called on
     /// a previously started timer.
     #[inline]
+    // DCHECK(is_started());
     pub unsafe fn has_expired(this: *const Self, time_delta: TimeDelta) -> bool {
         ge(Self::elapsed(this).cmp(time_delta), CmpUnspecifiedParam { _empty: 0 })
     }
@@ -98,23 +122,34 @@ impl ElapsedTimer {
     #[inline(always)]
     pub unsafe fn now() -> TimeTicks {
         let now = TimeTicks::now();
+        // DCHECK(!now.IsNull());
         now
     }
 
     #[inline]
     pub unsafe fn paused_elapsed(this: *mut Self) -> TimeDelta {
         // Only used started since paused_elapsed can be 0.
+        // DCHECK(paused);
+        // DCHECK(started);
         *(*this).paused_elapsed_value()
     }
 
     #[inline]
-    pub unsafe fn set_paused_elapsed(this: *mut Self, delta: TimeDelta) { *(*this).paused_elapsed_value() = delta; }
+    pub unsafe fn set_paused_elapsed(this: *mut Self, delta: TimeDelta) {
+        // DCHECK(paused);
+        // DCHECK(started);
+        *(*this).paused_elapsed_value() = delta;
+    }
 
     #[inline]
+    // DCHECK(!paused);
     pub unsafe fn start_ticks(self) -> TimeTicks { self.start_ticks }
 
     #[inline]
-    pub unsafe fn set_start_ticks(this: *mut Self, start_ticks: TimeTicks) { (*this).start_ticks = start_ticks; }
+    pub unsafe fn set_start_ticks(this: *mut Self, start_ticks: TimeTicks) {
+        // DCHECK(!paused);
+        (*this).start_ticks = start_ticks;
+    }
 }
 
 /// Helper that times a scoped region and records the elapsed time.

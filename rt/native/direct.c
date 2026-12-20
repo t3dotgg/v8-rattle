@@ -42,11 +42,20 @@ static void *new_aligned(size_t size, size_t align) {
     void *room;
     return posix_memalign(&room, align < sizeof(void *) ? sizeof(void *) : align, size ? size : 1) ? NULL : room;
 }
+// alloc.rs looks at what `new` and `new_aligned` give. For arrays it doesn't, since a library's operators end the program themselves.
+static void *new_array(size_t size) {
+    void *room = malloc(size);
+    if (!room) __builtin_trap();
+    return room;
+}
+static void *new_array_aligned(size_t size, size_t align) {
+    void *room = new_aligned(size, align);
+    if (!room) __builtin_trap();
+    return room;
+}
 #define new malloc
 #define delete free
 #define delete_aligned free
-#define new_array new
-#define new_array_aligned new_aligned
 #define new_array_nothrow new_nothrow
 #define new_array_aligned_nothrow new_aligned_nothrow
 #define delete_array free

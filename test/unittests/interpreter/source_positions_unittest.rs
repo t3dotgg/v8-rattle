@@ -4,10 +4,10 @@
 //
 // From test/unittests/interpreter/source-positions-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_context::Context;
-use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
@@ -16,7 +16,7 @@ use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::tuple::{TupleCartesianProductHolder, make_tuple_move};
+use crate::lib::tuple::{TupleCartesianProductHolder, make_tuple};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::check;
 use crate::src::base::macros::{Use, use_};
@@ -34,13 +34,15 @@ use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::{combine, values_5, values_in};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::{
+    combine, values_in, values_with_3_args,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, FlatTuple3, always_false,
+    CodeLocation, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
     CartesianProductHolder, ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry,
-    TestMetaFactory, TestMetaFactoryBase, TestParamInfo, ValueArray, default_param_name,
+    TestMetaFactory, TestMetaFactoryBase, TestParamInfo, default_param_name,
 };
 use rt::offset_of;
 
@@ -124,7 +126,7 @@ pub static SOURCE_POSITION_TEST_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SourcePositionTestVtable {
             destroy: SourcePositionTest::destroy,
             delete: |p0| unsafe {
@@ -139,7 +141,7 @@ pub static SOURCE_POSITION_TEST_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(SourcePositionTest, base_with_param_interface) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleI32TestCaseData> {
             destroy: |p0| unsafe {
                 SourcePositionTest::destroy(
@@ -156,7 +158,7 @@ pub static SOURCE_POSITION_TEST_VTABLE: rt::Const<(
                     (p0 as *mut u8).sub(offset_of!(SourcePositionTest, base_with_param_interface)) as *mut rt::c_void
                 );
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -191,26 +193,24 @@ impl SourcePositionTest {
     ) -> Handle<BytecodeArray> {
         rt::object!(string, source = Self::make_script(function_body, function_decl_params, function_args));
         Self::set_optimization_flags(this, optimization_bitmap);
-        let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             TestWithContext::context(this as *const TestWithContext),
-            MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                string::c_str(source),
+                string::c_str_i8(source),
                 NewStringType::Normal,
                 -1,
             )),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ));
-        use_!(Use::new::<MaybeLocal<Value>>(&mut Script::run(
-            Local::<Script>::arrow(&raw const script),
+        use_!(Use::new(&mut Script::run(
+            Local::arrow(&raw const script),
             TestWithContext::context(this as *const TestWithContext)
         )));
-        let api_function = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                this as *const TestWithContext,
-            )))),
+        let api_function = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"test_function".as_ptr(),
                 NewStringType::Normal,
@@ -218,10 +218,10 @@ impl SourcePositionTest {
             ))),
         ))
         .as_function();
-        let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_direct_handle_function(Local::<Function>::deref(&raw const api_function)),
-        );
-        handle::<Tagged<BytecodeArray>, BytecodeArray>(
+        let function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+            Local::deref(&raw const api_function),
+        ));
+        handle::<BytecodeArray, Tagged<BytecodeArray>>(
             SharedFunctionInfo::get_bytecode_array_isolate(
                 JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -285,12 +285,12 @@ impl SourcePositionTestSourcePositionsEquivalentTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<SourcePositionTest, TupleI32TestCaseData>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_source_position_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"SourcePositionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"SourcePositionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -307,7 +307,7 @@ impl SourcePositionTestSourcePositionsEquivalentTest {
                 TestMetaFactory::<Self, TupleI32TestCaseData>::new(),
             ) as *mut TestMetaFactoryBase<TupleI32TestCaseData>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -346,7 +346,7 @@ pub static SOURCE_POSITION_TEST_SOURCE_POSITIONS_EQUIVALENT_TEST_VTABLE: rt::Con
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: SourcePositionTestSourcePositionsEquivalentTestVtable {
                 destroy: SourcePositionTestSourcePositionsEquivalentTest::destroy,
                 delete: |p0| unsafe {
@@ -362,7 +362,7 @@ pub static SOURCE_POSITION_TEST_SOURCE_POSITIONS_EQUIVALENT_TEST_VTABLE: rt::Con
         rt::VTable {
             offset_to_top: -(offset_of!(SourcePositionTestSourcePositionsEquivalentTest, base.base_with_param_interface)
                 as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: WithParamInterfaceVtable::<TupleI32TestCaseData> {
                 destroy: |p0| unsafe {
                     SourcePositionTestSourcePositionsEquivalentTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -382,7 +382,7 @@ pub static SOURCE_POSITION_TEST_SOURCE_POSITIONS_EQUIVALENT_TEST_VTABLE: rt::Con
                         base.base_with_param_interface
                     )) as *mut rt::c_void);
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         },
     ));
@@ -396,22 +396,19 @@ pub unsafe fn gtest_source_positions_equivalent_test_cases_source_position_test_
         {
             rt::temp!(t_2, ParamGenerator<TestCaseData>);
             rt::temp!(t_3, CartesianProductHolder<TupleI32ValueArray>);
-            combine::<TupleI32ValueArray, ValueArray<FlatTuple3<i32>>, ParamGenerator<TestCaseData>>(
+            combine::<ParamGenerator<TestCaseData>, TupleI32ValueArray, _>(
                 t_3.p(),
-                values_5::<i32>(USE_REO, USE_FILTER_EXPRESSION_POSITIONS, USE_REO | USE_FILTER_EXPRESSION_POSITIONS),
+                values_with_3_args(USE_REO, USE_FILTER_EXPRESSION_POSITIONS, USE_REO | USE_FILTER_EXPRESSION_POSITIONS),
                 {
                     values_in::<TestCaseData, 16>(t_2.p(), TEST_CASE_DATA.p());
                     t_2.live()
                 },
             );
-            make_tuple_move::<
-                TupleCartesianProductHolder<CartesianProductHolder<TupleI32ValueArray>>,
-                CartesianProductHolder<TupleI32ValueArray>,
-            >(&raw mut t, t_3.live());
+            make_tuple(&raw mut t, t_3.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<TupleI32TestCaseData>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_source_positions_equivalent_test_cases_source_position_test_eval_generator_(
@@ -420,15 +417,15 @@ pub unsafe fn gtest_source_positions_equivalent_test_cases_source_position_test_
     {
         rt::temp!(t, ParamGenerator<TestCaseData>);
         rt::temp!(t_2, CartesianProductHolder<TupleI32ValueArray>);
-        combine::<TupleI32ValueArray, ValueArray<FlatTuple3<i32>>, ParamGenerator<TestCaseData>>(
+        combine::<ParamGenerator<TestCaseData>, TupleI32ValueArray, _>(
             t_2.p(),
-            values_5::<i32>(USE_REO, USE_FILTER_EXPRESSION_POSITIONS, USE_REO | USE_FILTER_EXPRESSION_POSITIONS),
+            values_with_3_args(USE_REO, USE_FILTER_EXPRESSION_POSITIONS, USE_REO | USE_FILTER_EXPRESSION_POSITIONS),
             {
                 values_in::<TestCaseData, 16>(t.p(), TEST_CASE_DATA.p());
                 t.live()
             },
         );
-        CartesianProductHolder::<TupleI32ValueArray>::to_i32_tuple_param_generator(ret, t_2.live());
+        CartesianProductHolder::<TupleI32ValueArray>::to_param_generator::<i32, TestCaseData, _>(ret, t_2.live());
     }
 }
 
@@ -437,12 +434,12 @@ pub static GTEST_SOURCE_POSITIONS_EQUIVALENT_TEST_CASES_SOURCE_POSITION_TEST_DUM
 
 pub unsafe fn start_gtest_source_positions_equivalent_test_cases_source_position_test_dummy() {
     *GTEST_SOURCE_POSITIONS_EQUIVALENT_TEST_CASES_SOURCE_POSITION_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<SourcePositionTest, TupleI32TestCaseData>::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_source_position_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"SourcePositionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"SourcePositionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -451,8 +448,11 @@ pub unsafe fn start_gtest_source_positions_equivalent_test_cases_source_position
                 ))
                 .0,
             ),
-            &mut rt::scoped(string::with_s(c"SourcePositionsEquivalentTestCases".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
+            &mut rt::scoped(string::with_value(
+                c"SourcePositionsEquivalentTestCases".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            ))
+            .0,
             Some(gtest_source_positions_equivalent_test_cases_source_position_test_eval_generator_),
             Some(gtest_source_positions_equivalent_test_cases_source_position_test_eval_generate_name_),
             c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(),

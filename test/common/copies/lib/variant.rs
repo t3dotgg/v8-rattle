@@ -9,11 +9,13 @@
 //
 // From third_party/libc++/src/include/variant
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::utility::{IN_PLACE, in_place_index_t};
 use crate::lib::variant::{
     AssignmentPrintSymbol, CtorPrintSymbol, ImplPrintSymbol, UnionWasmValuePrintSymbol, __alt, __base,
     __copy_assignment_2, __copy_constructor_2, __dtor_2, __holds_alternative, __move_assignment_2,
-    __move_constructor_2, __traits_2, __variant, variant_2,
+    __move_constructor_2, __traits, __variant, variant_2,
 };
 use crate::src::copies::lib::utility::IN_PLACE_INDEX_0;
 use crate::src::wasm::wasm_value::WasmValue;
@@ -22,7 +24,7 @@ use crate::test_::common::wasm::fuzzer_common::PrintSymbol;
 impl UnionWasmValuePrintSymbol {
     #[inline]
     pub unsafe fn new_0(p1: in_place_index_t<0>, __args: *const WasmValue) -> Self {
-        Self { __head: __alt::<0, WasmValue>::new_3(IN_PLACE, __args), _of: std::marker::PhantomData }
+        Self { __head: __alt::new_3(IN_PLACE, __args), _of: PhantomData }
     }
 }
 
@@ -33,13 +35,10 @@ impl __base<UnionWasmValuePrintSymbol> {
     }
 }
 
-impl __dtor_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
+impl __dtor_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
     #[inline]
     pub unsafe fn new_wasm_value(p1: in_place_index_t<0>, p2: *const WasmValue) -> Self {
-        Self {
-            base: __base::<UnionWasmValuePrintSymbol>::from_in_place_index_t_wasm_value(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __base::<UnionWasmValuePrintSymbol>::from_in_place_index_t_wasm_value(p1, p2), _of: PhantomData }
     }
 }
 
@@ -47,27 +46,27 @@ impl CtorPrintSymbol {
     #[inline]
     pub unsafe fn new_in_place_index_t_wasm_value(p1: in_place_index_t<0>, p2: *const WasmValue) -> Self {
         Self {
-            base: __dtor_2::<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(p1, p2),
-            _of: std::marker::PhantomData,
+            base: __dtor_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(p1, p2),
+            _of: PhantomData,
         }
     }
 }
 
-impl __move_constructor_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
+impl __move_constructor_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
     #[inline]
     pub unsafe fn new_wasm_value(p1: in_place_index_t<0>, p2: *const WasmValue) -> Self {
-        Self { base: CtorPrintSymbol::new_in_place_index_t_wasm_value(p1, p2), _of: std::marker::PhantomData }
+        Self { base: CtorPrintSymbol::new_in_place_index_t_wasm_value(p1, p2), _of: PhantomData }
     }
 }
 
-impl __copy_constructor_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
+impl __copy_constructor_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
     #[inline]
     pub unsafe fn new_wasm_value(p1: in_place_index_t<0>, p2: *const WasmValue) -> Self {
         Self {
-            base: __move_constructor_2::<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(
+            base: __move_constructor_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(
                 p1, p2,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -76,29 +75,29 @@ impl AssignmentPrintSymbol {
     #[inline]
     pub unsafe fn with_wasm_value(p1: in_place_index_t<0>, p2: *const WasmValue) -> Self {
         Self {
-            base: __copy_constructor_2::<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(
+            base: __copy_constructor_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(
                 p1, p2,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
 
-impl __move_assignment_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
+impl __move_assignment_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
     #[inline]
     pub unsafe fn new_wasm_value(p1: in_place_index_t<0>, p2: *const WasmValue) -> Self {
-        Self { base: AssignmentPrintSymbol::with_wasm_value(p1, p2), _of: std::marker::PhantomData }
+        Self { base: AssignmentPrintSymbol::with_wasm_value(p1, p2), _of: PhantomData }
     }
 }
 
-impl __copy_assignment_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
+impl __copy_assignment_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
     #[inline]
     pub unsafe fn new_wasm_value(p1: in_place_index_t<0>, p2: *const WasmValue) -> Self {
         Self {
-            base: __move_assignment_2::<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(
+            base: __move_assignment_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(
                 p1, p2,
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -107,35 +106,41 @@ impl ImplPrintSymbol {
     #[inline]
     pub unsafe fn with_print_symbol(p1: in_place_index_t<0>, p2: *const WasmValue) -> Self {
         Self {
-            base: __copy_assignment_2::<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(
+            base: __copy_assignment_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new_wasm_value(
                 p1, p2,
             ),
         }
     }
 }
 
-impl variant_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
+impl variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol> {
     #[inline]
     pub unsafe fn from_wasm_value(__arg: *const WasmValue) -> Self {
-        Self { __impl: ImplPrintSymbol::with_print_symbol(IN_PLACE_INDEX_0, __arg), _of: std::marker::PhantomData }
+        Self { __impl: ImplPrintSymbol::with_print_symbol(IN_PLACE_INDEX_0, __arg), _of: PhantomData }
     }
 }
 
 #[inline]
 pub unsafe fn __generic_get_if(
-    __v: *mut variant_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
+    __v: *mut variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
 ) -> *mut PrintSymbol {
-    if !__v.is_null()
-        && __holds_alternative::<variant_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>, 1>(__v)
-    {
-        &raw mut (*__variant::__get_alt_variant_ref_1::<
-            __traits_2<WasmValue, PrintSymbol>,
-            UnionWasmValuePrintSymbol,
-            PrintSymbol,
-            (),
-        >(__v))
-        .__value
+    if !__v.is_null() && __holds_alternative::<1, _>(__v) {
+        &raw mut (*__variant::__get_alt_variant_ref_1(__v)).__value
     } else {
-        std::ptr::null_mut::<PrintSymbol>()
+        ptr::null_mut()
     }
+}
+
+#[inline]
+pub unsafe fn get_if(
+    __v: *mut variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
+) -> *mut PrintSymbol {
+    __generic_get_if(__v)
+}
+
+#[inline]
+pub unsafe fn get_if_print_symbol(
+    __v: *mut variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
+) -> *mut PrintSymbol {
+    get_if(__v)
 }

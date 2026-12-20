@@ -84,6 +84,7 @@ impl EmbedderDataArray {
         if index < Self::length(array.arrow().arrow().arrow()) {
             return array;
         }
+        rt::dcheck!(index < EMBEDDER_DATA_ARRAY_MAX_LENGTH);
         let new_array = Factory::new_embedder_data_array(Isolate::factory(isolate), index.wrapping_add(1));
         // Last new space allocation does not require any write barriers.
 

@@ -16,9 +16,9 @@ use crate::lib::utility::pair;
 impl __list_const_iterator<pair<i8, *const i8>> {
     #[inline]
     pub unsafe fn arrow(self) -> *const pair<i8, *const i8> {
-        pointer_traits::<*const pair<i8, *const i8>>::pointer_to(__list_node::<pair<i8, *const i8>>::__get_value(
-            __list_node_base::<pair<i8, *const i8>>::__as_node(self.__ptr),
-        ))
+        pointer_traits::<*const pair<i8, *const i8>>::pointer_to(__list_node::__get_value(__list_node_base::__as_node(
+            self.__ptr,
+        )))
     }
 }
 

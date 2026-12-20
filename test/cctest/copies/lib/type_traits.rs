@@ -11,7 +11,7 @@
 
 use crate::lib::algorithm::__equal_to;
 use crate::lib::string::string;
-use crate::lib::type_traits::{__invoke_2, __invoke_void_return_wrapper};
+use crate::lib::type_traits::{__invoke_void_return_wrapper, __invoke_with_arg};
 use crate::test_::cctest::test_api::{
     TestFastApiCallsStringClosure, TestFastApiCallsStringClosure_2, TestFastApiCallsStringClosure_3,
 };
@@ -23,36 +23,36 @@ pub unsafe fn __invoke(__args: __equal_to, __args_2: *mut string, __args_3: *con
 
 impl __invoke_void_return_wrapper<f64> {
     #[inline]
-    pub unsafe fn __call_f64(__args: *mut TestFastApiCallsStringClosure_3) -> f64 {
-        __invoke_2::<TestFastApiCallsStringClosure_3, i32, 0, (), ()>(__args) as f64
+    pub unsafe fn __call_test_fast_api_calls_string_closure(__args: *mut TestFastApiCallsStringClosure_3) -> f64 {
+        __invoke_with_arg(__args) as f64
     }
 }
 
 impl __invoke_void_return_wrapper<f32> {
     #[inline]
-    pub unsafe fn __call_f32(__args: *mut TestFastApiCallsStringClosure_2) -> f32 {
-        __invoke_2::<TestFastApiCallsStringClosure_2, i32, 0, (), ()>(__args) as f32
+    pub unsafe fn __call_test_fast_api_calls_string_closure(__args: *mut TestFastApiCallsStringClosure_2) -> f32 {
+        __invoke_with_arg(__args) as f32
     }
 }
 
 impl __invoke_void_return_wrapper<u32> {
     #[inline]
-    pub unsafe fn __call_u32(__args: *mut TestFastApiCallsStringClosure) -> u32 {
-        __invoke_2::<TestFastApiCallsStringClosure, i32, 0, (), ()>(__args) as u32
+    pub unsafe fn __call_test_fast_api_calls_string_closure(__args: *mut TestFastApiCallsStringClosure) -> u32 {
+        __invoke_with_arg(__args) as u32
     }
 }
 
 #[inline]
 pub unsafe fn __invoke_r_f64(__args: *mut TestFastApiCallsStringClosure_3) -> f64 {
-    __invoke_void_return_wrapper::<f64>::__call_f64(__args)
+    __invoke_void_return_wrapper::<f64>::__call_test_fast_api_calls_string_closure(__args)
 }
 
 #[inline]
 pub unsafe fn __invoke_r_f32(__args: *mut TestFastApiCallsStringClosure_2) -> f32 {
-    __invoke_void_return_wrapper::<f32>::__call_f32(__args)
+    __invoke_void_return_wrapper::<f32>::__call_test_fast_api_calls_string_closure(__args)
 }
 
 #[inline]
 pub unsafe fn __invoke_r_u32(__args: *mut TestFastApiCallsStringClosure) -> u32 {
-    __invoke_void_return_wrapper::<u32>::__call_u32(__args)
+    __invoke_void_return_wrapper::<u32>::__call_test_fast_api_calls_string_closure(__args)
 }

@@ -27,6 +27,7 @@
 //
 // From test/unittests/utils/version-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::lib::array::array;
 use crate::lib::memory::{
@@ -83,13 +84,13 @@ pub unsafe fn check_version(
 ) {
     // Test version without specific SONAME.
     set_version(major, minor, build, patch, embedder, candidate, rt::EMPTY.as_ptr());
-    Version::get_string(Vector::<i8>::from_array::<128>(VERSION_STR.p()));
+    Version::get_string(Vector::from_array::<128>(VERSION_STR.p()));
     check_eq!(
         0,
         strcmp(expected_version_string, array::<i8, 128>::data_mut(VERSION_STR.p())),
         c"0 == strcmp(expected_version_string, version_str.data())"
     );
-    Version::get_soname(Vector::<i8>::from_array::<128>(SONAME_STR.p()));
+    Version::get_soname(Vector::from_array::<128>(SONAME_STR.p()));
     check_eq!(
         0,
         strcmp(expected_generic_soname, array::<i8, 128>::data_mut(SONAME_STR.p())),
@@ -98,13 +99,13 @@ pub unsafe fn check_version(
     // Test version with specific SONAME.
     let soname: *const i8 = c"libv8.so.1".as_ptr();
     set_version(major, minor, build, patch, embedder, candidate, soname);
-    Version::get_string(Vector::<i8>::from_array::<128>(VERSION_STR.p()));
+    Version::get_string(Vector::from_array::<128>(VERSION_STR.p()));
     check_eq!(
         0,
         strcmp(expected_version_string, array::<i8, 128>::data_mut(VERSION_STR.p())),
         c"0 == strcmp(expected_version_string, version_str.data())"
     );
-    Version::get_soname(Vector::<i8>::from_array::<128>(SONAME_STR.p()));
+    Version::get_soname(Vector::from_array::<128>(SONAME_STR.p()));
     check_eq!(0, strcmp(soname, array::<i8, 128>::data_mut(SONAME_STR.p())), c"0 == strcmp(soname, soname_str.data())");
 }
 
@@ -212,12 +213,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"VersionString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -235,10 +236,7 @@ pub unsafe fn start_test_info() {
                 75,
             ),
             UniquePtrVersionTestVersionStringTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VersionTestVersionStringTest>,
-                    UniquePtrVersionTestVersionStringTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVersionTestVersionStringTest>(
                     TestFactoryImpl::<VersionTestVersionStringTest>::new_version_test_version_string_test(),
                 ))
                 .0,
@@ -272,7 +270,7 @@ pub struct VersionTestVersionStringTestVtable {
 pub static VERSION_TEST_VERSION_STRING_TEST_VTABLE: rt::Const<(rt::VTable<VersionTestVersionStringTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VersionTestVersionStringTestVtable {
             destroy: VersionTestVersionStringTest::destroy,
             delete: |p0| unsafe {
@@ -417,12 +415,12 @@ pub static VERSION_TEST_VERSION_HASH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_version_test_version_hash_test_test_info() {
     *VERSION_TEST_VERSION_HASH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"VersionHash".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -440,11 +438,8 @@ pub unsafe fn start_version_test_version_hash_test_test_info() {
                 98,
             ),
             UniquePtrVersionTestVersionHashTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VersionTestVersionHashTest>,
-                    UniquePtrVersionTestVersionHashTest,
-                >(
-                    TestFactoryImpl::<VersionTestVersionHashTest>::new_version_test_version_hash_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrVersionTestVersionHashTest>(
+                    TestFactoryImpl::<VersionTestVersionHashTest>::new_version_test_version_hash_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -477,7 +472,7 @@ pub struct VersionTestVersionHashTestVtable {
 pub static VERSION_TEST_VERSION_HASH_TEST_VTABLE: rt::Const<(rt::VTable<VersionTestVersionHashTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VersionTestVersionHashTestVtable {
             destroy: VersionTestVersionHashTest::destroy,
             delete: |p0| unsafe {

@@ -5,15 +5,17 @@
 //
 // From src/wasm/baseline/liftoff-assembler-inl.h, src/wasm/baseline/liftoff-assembler.cc, src/wasm/baseline/liftoff-assembler.h
 
+use std::ptr;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, SMI_TAG_SIZE};
 use crate::include::v8_maybe::NewWithZone;
+use crate::lib::algorithm::sort_with_comp_ptr_2;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{dec, hex};
-use crate::lib::iterator::{ne, reverse_iterator};
+use crate::lib::iterator::{ne_2, reverse_iterator};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str};
-use crate::lib::variant::{UnionZone, __traits_2, variant_2};
+use crate::lib::variant::variant_2;
 use crate::src::base::logging::{unreachable, v8_fatal};
 use crate::src::base::platform::memory::{free, malloc};
 use crate::src::base::small_vector::{SmallVector, SmallVectorZoneAllocator};
@@ -30,10 +32,9 @@ use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::{NO_REG, RETURN_REGISTER0, Register, WASM_IMPLICIT_ARG_REGISTER};
 use crate::src::common::globals::{INT32_SIZE, SYSTEM_POINTER_SIZE, TAGGED_SIZE, UINT32_SIZE, WasmCodePointer};
 use crate::src::compiler::linkage::CallDescriptor;
-use crate::src::copies::base::iterator::reversed_liftoff_var_state;
-use crate::src::copies::base::macros::round_up_x_i32;
+use crate::src::copies::base::iterator::reversed;
+use crate::src::copies::base::macros::round_up_value_i32;
 use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_8};
-use crate::src::copies::lib::algorithm::sort_with_comp_liftoff_stack_slots_slot;
 use crate::src::execution::frame_constants::CommonFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
@@ -57,9 +58,10 @@ use crate::src::wasm::wasm_linkage::{
 };
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 use crate::src::wasm::wasm_value::WasmValue;
-use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{IntVector, SmallZoneVector};
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::smi_values_are31_bits, src::common::globals::MAX_INT};
 
 #[inline]
 pub unsafe fn negate(cond: Condition) -> Condition {
@@ -175,7 +177,7 @@ pub enum SpillLocation {
 impl CacheState {
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        SmallZoneVector::<LiftoffVarState, 16>::construct::<{ INLINE_SIZE_16 }>(&raw mut (*this).stack_state, zone);
+        SmallZoneVector::construct::<{ INLINE_SIZE_16 }>(&raw mut (*this).stack_state, zone);
         (*this).used_registers = LiftoffRegList::new();
         (*this).register_use_count = [0; AFTER_MAX_LIFTOFF_REG_CODE as usize];
         (*this).last_spilled_regs = LiftoffRegList::new();
@@ -187,7 +189,7 @@ impl CacheState {
     /// Allow move construction and move assignment.
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        SmallZoneVector::<LiftoffVarState, 16>::construct_move::<{ INLINE_SIZE_16 }>(
+        SmallZoneVector::construct_move::<{ INLINE_SIZE_16 }>(
             &raw mut (*this).stack_state,
             &raw mut (*other).stack_state,
         );
@@ -248,6 +250,7 @@ impl CacheState {
         } else if NEED_S128_REG_PAIR && matches!(rc, RegClass::FP_REG_PAIR) {
             let available_regs = FP_CACHE_REG_LIST.mask_out((*this).used_registers).mask_out(pinned);
             let low = available_regs.get_adjacent_fp_regs_set().get_first_reg_set().fp();
+            rt::dcheck!(Self::is_free(this, LiftoffRegister::for_fp_pair(low)));
             return LiftoffRegister::for_fp_pair(low);
         }
         let candidates = get_cache_reg_list(rc);
@@ -275,16 +278,20 @@ impl CacheState {
 
     #[inline]
     pub unsafe fn take_volatile_register(this: *mut Self, candidates: LiftoffRegList) -> LiftoffRegister {
+        // DCHECK(!frozen);
+        rt::dcheck!(Self::has_volatile_register(this, candidates));
         let reg: Register;
         if (*this).cached_instance_data.base.ne(NO_REG.base) && candidates.has_register((*this).cached_instance_data) {
             reg = (*this).cached_instance_data;
             (*this).cached_instance_data = NO_REG;
         } else {
+            rt::dcheck!(candidates.has_register((*this).cached_mem_start));
             reg = (*this).cached_mem_start;
             (*this).cached_mem_start = NO_REG;
             (*this).cached_mem_index = Self::NO_CACHED_MEM_INDEX;
         }
         let ret_ = LiftoffRegister::new(reg);
+        rt::dcheck!(1 == *(&raw mut (*this).register_use_count as *mut u32).offset(ret_.liftoff_code() as isize));
         *(&raw mut (*this).register_use_count as *mut u32).offset(ret_.liftoff_code() as isize) = 0;
         LiftoffRegList::clear(&raw mut (*this).used_registers, ret_);
         ret_
@@ -292,8 +299,11 @@ impl CacheState {
 
     #[inline]
     pub unsafe fn set_cache_register(this: *mut Self, cache: *mut Register, reg: Register) {
+        // DCHECK(!frozen);
+        // DCHECK_EQ(no_reg, *cache);
         *cache = reg;
         let liftoff_code = LiftoffRegister::new(reg).liftoff_code();
+        rt::dcheck!(0 == *(&raw mut (*this).register_use_count as *mut u32).offset(liftoff_code as isize));
         *(&raw mut (*this).register_use_count as *mut u32).offset(liftoff_code as isize) = 1;
         LiftoffRegList::set(&raw mut (*this).used_registers, reg);
     }
@@ -306,11 +316,13 @@ impl CacheState {
     #[inline]
     pub unsafe fn set_mem_start_cache_register(this: *mut Self, reg: Register, memory_index: i32) {
         Self::set_cache_register(this, &raw mut (*this).cached_mem_start, reg);
+        rt::dcheck!(Self::NO_CACHED_MEM_INDEX == (*this).cached_mem_index);
         (*this).cached_mem_index = memory_index;
     }
 
     #[inline]
     pub unsafe fn try_set_cached_instance_register(this: *mut Self, pinned: LiftoffRegList) -> Register {
+        // DCHECK_EQ(no_reg, cached_instance_data);
         let available_regs = GP_CACHE_REG_LIST.mask_out(pinned).mask_out((*this).used_registers);
         if available_regs.is_empty() {
             return NO_REG;
@@ -323,15 +335,18 @@ impl CacheState {
             available_regs.get_first_reg_set().gp()
         };
         Self::set_instance_cache_register(this, new_cache_reg);
+        // DCHECK_EQ(new_cache_reg, cached_instance_data);
         new_cache_reg
     }
 
     #[inline(always)]
     pub unsafe fn clear_cache_register(this: *mut Self, cache: *mut Register) {
+        // DCHECK(!frozen);
         if (*cache).base.eq(NO_REG.base) {
             return;
         }
         let liftoff_code = LiftoffRegister::new(*cache).liftoff_code();
+        rt::dcheck!(1 == *(&raw mut (*this).register_use_count as *mut u32).offset(liftoff_code as isize));
         *(&raw mut (*this).register_use_count as *mut u32).offset(liftoff_code as isize) = 0;
         LiftoffRegList::clear_register(&raw mut (*this).used_registers, *cache);
         *cache = NO_REG;
@@ -348,6 +363,7 @@ impl CacheState {
             return;
         }
         (*this).cached_mem_index = Self::NO_CACHED_MEM_INDEX;
+        // DCHECK_NE(no_reg, cached_mem_start);
         Self::clear_cache_register(this, &raw mut (*this).cached_mem_start);
     }
 
@@ -359,12 +375,16 @@ impl CacheState {
 
     #[inline]
     pub unsafe fn inc_used(this: *mut Self, reg: LiftoffRegister) {
+        // DCHECK(!frozen);
         if reg.is_pair() {
             Self::inc_used(this, reg.low());
             Self::inc_used(this, reg.high());
             return;
         }
         LiftoffRegList::set_liftoff_register(&raw mut (*this).used_registers, reg);
+        rt::dcheck!(
+            MAX_INT as u32 > *(&raw mut (*this).register_use_count as *mut u32).offset(reg.liftoff_code() as isize)
+        );
         let p = (&raw mut (*this).register_use_count as *mut u32).offset(reg.liftoff_code() as isize);
         *p = (*p).wrapping_add(1);
     }
@@ -377,12 +397,14 @@ impl CacheState {
         // freezes the state to make sure that the safe point table remains valid)
         // and then we drop values (which doesn't invalidate safe point table, so
         // it is actually fine to do it.)
+        rt::dcheck!(Self::is_used(this, reg));
         if reg.is_pair() {
             Self::dec_used(this, reg.low());
             Self::dec_used(this, reg.high());
             return;
         }
         let code = reg.liftoff_code();
+        rt::dcheck!(0 < *(&raw mut (*this).register_use_count as *mut u32).offset(code as isize));
         let p = (&raw mut (*this).register_use_count as *mut u32).offset(code as isize);
         *p = (*p).wrapping_sub(1);
         if *p == 0 {
@@ -396,19 +418,29 @@ impl CacheState {
             return Self::is_used(this, reg.low()) || Self::is_used(this, reg.high());
         }
         let used = (*this).used_registers.has(reg);
+        rt::dcheck!(
+            used == (*(&raw const (*this).register_use_count as *const u32).offset(reg.liftoff_code() as isize) != 0)
+        );
         used
     }
 
     #[inline]
     pub unsafe fn get_use_count(this: *const Self, mut reg: LiftoffRegister) -> u32 {
         if reg.is_pair() {
+            rt::dcheck!(
+                *(&raw const (*this).register_use_count as *const u32).offset(reg.low().liftoff_code() as isize)
+                    == *(&raw const (*this).register_use_count as *const u32)
+                        .offset(reg.high().liftoff_code() as isize)
+            );
             reg = reg.low();
         }
+        rt::dcheck!(rt::len(&raw const (*this).register_use_count) as i128 > reg.liftoff_code() as i128);
         *(&raw const (*this).register_use_count as *const u32).offset(reg.liftoff_code() as isize)
     }
 
     #[inline]
     pub unsafe fn clear_used(this: *mut Self, reg: LiftoffRegister) {
+        // DCHECK(!frozen);
         if reg.is_pair() {
             Self::clear_used(this, reg.low());
             Self::clear_used(this, reg.high());
@@ -423,6 +455,7 @@ impl CacheState {
 
     #[inline]
     pub unsafe fn reset_used_registers(this: *mut Self) {
+        // DCHECK(!frozen);
         (*this).used_registers = LiftoffRegList::new();
         rt::memset_inline(
             &raw mut (*this).register_use_count as *mut rt::c_void,
@@ -433,7 +466,10 @@ impl CacheState {
 
     #[inline]
     pub unsafe fn get_next_spill_reg(this: *mut Self, candidates: LiftoffRegList) -> LiftoffRegister {
+        // DCHECK(!frozen);
+        rt::dcheck!(!candidates.is_empty());
         // This method should only be called if none of the candidates is free.
+        rt::dcheck!(candidates.mask_out((*this).used_registers).is_empty());
         let mut unspilled = candidates.mask_out((*this).last_spilled_regs);
         if unspilled.is_empty() {
             unspilled = candidates;
@@ -445,7 +481,7 @@ impl CacheState {
 
     #[inline]
     pub unsafe fn stack_height(this: *const Self) -> u32 {
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::size(&raw const (*this).stack_state.base) as u32
+        SmallVectorZoneAllocator::size(&raw const (*this).stack_state.base) as u32
     }
 
     /// Make the copy assignment operator private (to be used from {split()}).
@@ -567,9 +603,10 @@ impl LiftoffAssembler {
     /// Pop a VarState from the stack, updating the register use count accordingly.
     #[inline(always)]
     pub unsafe fn pop_var_state(this: *mut Self) -> LiftoffVarState {
-        let slot =
-            *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(&raw mut (*this).cache_state.stack_state.base);
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(&raw mut (*this).cache_state.stack_state.base, 1);
+        // DCHECK(!cache_state.frozen);
+        // DCHECK(!cache_state.stack_state.empty());
+        let slot = *SmallVectorZoneAllocator::back_mut(&raw mut (*this).cache_state.stack_state.base);
+        SmallVectorZoneAllocator::pop_back(&raw mut (*this).cache_state.stack_state.base, 1);
         if slot.is_reg() {
             CacheState::dec_used(&raw mut (*this).cache_state, slot.reg());
         }
@@ -586,9 +623,7 @@ impl LiftoffAssembler {
     /// can be modified.
     #[inline]
     pub unsafe fn pop_to_modifiable_register(this: *mut Self, pinned: LiftoffRegList) -> LiftoffRegister {
-        let kind =
-            (*SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(&raw mut (*this).cache_state.stack_state.base))
-                .kind();
+        let kind = (*SmallVectorZoneAllocator::back_mut(&raw mut (*this).cache_state.stack_state.base)).kind();
         let reg = Self::pop_to_register(this, pinned);
         if CacheState::is_free(Self::cache_state_mut(this), reg) && !pinned.has(reg) {
             return reg;
@@ -611,9 +646,9 @@ impl LiftoffAssembler {
     /// decremented. This can be done by popping the value with {drop_values}.
     #[inline]
     pub unsafe fn peek_to_register(this: *mut Self, index: i32, pinned: LiftoffRegList) -> LiftoffRegister {
-        let slot =
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).cache_state.stack_state.base)
-                .offset((-1 - index) as isize);
+        // DCHECK_LT(index, cache_state.stack_state.size());
+        let slot = SmallVectorZoneAllocator::end_mut(&raw mut (*this).cache_state.stack_state.base)
+            .offset((-1 - index) as isize);
         if (*slot).is_reg() {
             return (*slot).reg();
         }
@@ -625,8 +660,10 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn drop_values(this: *mut Self, count: i32) {
-        let range = vector_of_with_size::<*mut LiftoffVarState, Vector<LiftoffVarState>>(
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).cache_state.stack_state.base)
+        // DCHECK(!cache_state.frozen);
+        // DCHECK_GE(cache_state.stack_state.size(), count);
+        let range = vector_of_with_size::<_, Vector<LiftoffVarState>>(
+            SmallVectorZoneAllocator::end_mut(&raw mut (*this).cache_state.stack_state.base)
                 .offset((count as isize).wrapping_neg()),
             count as usize,
         );
@@ -635,10 +672,7 @@ impl LiftoffAssembler {
                 CacheState::dec_used(&raw mut (*this).cache_state, (*slot).reg());
             }
         }
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(
-            &raw mut (*this).cache_state.stack_state.base,
-            count as usize,
-        );
+        SmallVectorZoneAllocator::pop_back(&raw mut (*this).cache_state.stack_state.base, count as usize);
     }
 
     /// Get an unused register for class {rc}, reusing one of {try_first} if
@@ -650,7 +684,9 @@ impl LiftoffAssembler {
         try_first: initializer_list<LiftoffRegister>,
         pinned: LiftoffRegList,
     ) -> LiftoffRegister {
+        // DCHECK(!cache_state.frozen);
         for reg in rt::values(try_first.begin(), try_first.end()) {
+            rt::dcheck!(reg.reg_class() == rc);
             if CacheState::is_free(&raw const (*this).cache_state, reg) {
                 return reg;
             }
@@ -666,6 +702,7 @@ impl LiftoffAssembler {
         rc: RegClass,
         pinned: LiftoffRegList,
     ) -> LiftoffRegister {
+        // DCHECK(!cache_state.frozen);
         if NEED_I64_REG_PAIR && matches!(rc, RegClass::GP_REG_PAIR) {
             let mut candidates = GP_CACHE_REG_LIST.mask_out(pinned);
             let low = LiftoffRegList::clear(&raw mut candidates, Self::get_unused_register(this, candidates)).gp();
@@ -687,6 +724,8 @@ impl LiftoffAssembler {
     /// Get an unused register of {candidates}, potentially spilling to free one.
     #[inline]
     pub unsafe fn get_unused_register(this: *mut Self, candidates: LiftoffRegList) -> LiftoffRegister {
+        // DCHECK(!cache_state.frozen);
+        rt::dcheck!(!candidates.is_empty());
         if CacheState::has_unused_register(&raw const (*this).cache_state, candidates) {
             return CacheState::unused_register_liftoff_reg_list(
                 &raw const (*this).cache_state,
@@ -710,6 +749,7 @@ impl LiftoffAssembler {
                     continue;
                 }
                 Self::spill_register(this, r);
+                // DCHECK(cache_state.is_free(r));
             }
         }
     }
@@ -2161,6 +2201,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn local_kind(this: *mut Self, index: u32) -> ValueKind {
+        rt::dcheck!((*this).num_locals > index);
         let locals: *mut ValueKind = if (*this).num_locals <= Self::INLINE_LOCAL_KINDS {
             &raw mut (*this).local_kinds as *mut ValueKind
         } else {
@@ -2220,7 +2261,7 @@ impl rt::Destroy for LiftoffAssembler {
 
 pub static LIFTOFF_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<LiftoffAssemblerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LiftoffAssemblerVtable {
         destroy: LiftoffAssembler::destroy,
         delete: |p0| unsafe {
@@ -2285,7 +2326,7 @@ pub struct LiftoffStackSlots {
 
 impl LiftoffStackSlots {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <SmallVector<LiftoffStackSlotsSlot, 8>>::destroy(&raw mut (*this).slots); }
+    pub unsafe fn destroy(this: *mut Self) { SmallVector::destroy(&raw mut (*this).slots); }
 }
 
 /// A logical slot, which may occupy multiple stack slots.
@@ -2308,7 +2349,7 @@ impl LiftoffStackSlotsSlot {
 impl LiftoffStackSlots {
     #[inline]
     pub unsafe fn construct(this: *mut Self, wasm_asm: *mut LiftoffAssembler) {
-        <SmallVector<LiftoffStackSlotsSlot, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).slots);
+        SmallVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).slots);
         (*this).asm = wasm_asm;
     }
 
@@ -2320,6 +2361,7 @@ impl LiftoffStackSlots {
         mut half: RegPairHalf,
         mut dst_slot: i32,
     ) {
+        rt::dcheck!(0 <= dst_slot);
         <SmallVector<LiftoffStackSlotsSlot, 8>>::emplace_back_u32(
             &raw mut (*this).slots,
             src,
@@ -2331,9 +2373,9 @@ impl LiftoffStackSlots {
 
     #[inline]
     pub unsafe fn sort_in_push_order(this: *mut Self) {
-        sort_with_comp_liftoff_stack_slots_slot(
-            <SmallVector<LiftoffStackSlotsSlot, 8>>::begin_mut(&raw mut (*this).slots),
-            <SmallVector<LiftoffStackSlotsSlot, 8>>::end_mut(&raw mut (*this).slots),
+        sort_with_comp_ptr_2(
+            SmallVector::begin_mut(&raw mut (*this).slots),
+            SmallVector::end_mut(&raw mut (*this).slots),
             |a: *const LiftoffStackSlotsSlot, b: *const LiftoffStackSlotsSlot| (*a).dst_slot > (*b).dst_slot,
         );
     }
@@ -2353,7 +2395,7 @@ impl LiftoffAssembler {
     pub unsafe fn next_spill_offset_with_top_spill_offset(kind: ValueKind, top_spill_offset: i32) -> i32 {
         let mut offset = top_spill_offset.wrapping_add(Self::slot_size_for_type(kind));
         if Self::needs_alignment(kind) {
-            offset = round_up_x_i32(offset, Self::slot_size_for_type(kind) as isize);
+            offset = round_up_value_i32(offset, Self::slot_size_for_type(kind) as isize);
         }
         offset
     }
@@ -2365,18 +2407,18 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn top_spill_offset(this: *const Self) -> i32 {
-        if SmallVectorZoneAllocator::<LiftoffVarState, 16>::empty(&raw const (*this).cache_state.stack_state.base) {
+        if SmallVectorZoneAllocator::empty(&raw const (*this).cache_state.stack_state.base) {
             Self::static_stack_frame_size()
         } else {
-            (*SmallVectorZoneAllocator::<LiftoffVarState, 16>::back(&raw const (*this).cache_state.stack_state.base))
-                .offset()
+            (*SmallVectorZoneAllocator::back(&raw const (*this).cache_state.stack_state.base)).offset()
         }
     }
 
     #[inline]
     pub unsafe fn push_register(this: *mut Self, mut kind: ValueKind, mut reg: LiftoffRegister) {
+        rt::dcheck!(reg_class_for(kind) == reg.reg_class());
         CacheState::inc_used(&raw mut (*this).cache_state, reg);
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::emplace_back_ref::<LiftoffRegister>(
+        SmallVectorZoneAllocator::emplace_back_ref(
             &raw mut (*this).cache_state.stack_state.base,
             &raw mut kind,
             &raw mut reg,
@@ -2390,8 +2432,9 @@ impl LiftoffAssembler {
     pub unsafe fn push_exception(this: *mut Self) {
         let mut reg = LiftoffRegister::new(RETURN_REGISTER0);
         // This is used after a call, so {RETURN_REGISTER0} is not used yet.
+        rt::dcheck!(CacheState::is_free(&raw const (*this).cache_state, reg));
         CacheState::inc_used(&raw mut (*this).cache_state, reg);
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::emplace_back_ref::<LiftoffRegister>(
+        SmallVectorZoneAllocator::emplace_back_ref(
             &raw mut (*this).cache_state.stack_state.base,
             &mut ValueKind::Ref,
             &raw mut reg,
@@ -2401,7 +2444,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn push_constant(this: *mut Self, mut kind: ValueKind, mut i32_const: i32) {
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::emplace_back_ref::<i32>(
+        SmallVectorZoneAllocator::emplace_back_ref(
             &raw mut (*this).cache_state.stack_state.base,
             &raw mut kind,
             &raw mut i32_const,
@@ -2411,7 +2454,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn push_stack(this: *mut Self, mut kind: ValueKind) {
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::emplace_back_i32(
+        SmallVectorZoneAllocator::emplace_back_i32(
             &raw mut (*this).cache_state.stack_state.base,
             &raw mut kind,
             &mut Self::next_spill_offset(this, kind),
@@ -2421,6 +2464,7 @@ impl LiftoffAssembler {
     /// Load a non-register cache slot to a given (fixed) register.
     #[inline]
     pub unsafe fn load_to_fixed_register(this: *mut Self, slot: LiftoffVarState, reg: LiftoffRegister) {
+        rt::dcheck!(slot.is_const() || slot.is_stack());
         if slot.is_const() {
             Self::load_constant(this, reg, LiftoffVarState::constant(&raw const slot));
         } else {
@@ -2430,9 +2474,9 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn pop_to_fixed_register(this: *mut Self, reg: LiftoffRegister) {
-        let slot =
-            *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(&raw mut (*this).cache_state.stack_state.base);
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(&raw mut (*this).cache_state.stack_state.base, 1);
+        // DCHECK(!cache_state.stack_state.empty());
+        let slot = *SmallVectorZoneAllocator::back_mut(&raw mut (*this).cache_state.stack_state.base);
+        SmallVectorZoneAllocator::pop_back(&raw mut (*this).cache_state.stack_state.base, 1);
         if slot.is_reg() {
             CacheState::dec_used(&raw mut (*this).cache_state, slot.reg());
             if slot.reg().eq(reg) {
@@ -2452,6 +2496,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn load_smi_as_int32(this: *mut Self, dst: LiftoffRegister, src_addr: Register, offset: i32) {
+        rt::dcheck!(smi_values_are31_bits());
         Self::load(
             this,
             dst,
@@ -2459,7 +2504,7 @@ impl LiftoffAssembler {
             NO_REG,
             offset as usize,
             LoadType::new(LoadTypeValue::I32Load),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
             false,
@@ -2476,7 +2521,7 @@ impl LiftoffAssembler {
             NO_REG,
             field_offset.wrapping_sub(HEAP_OBJECT_TAG) as usize,
             LoadType::new(LoadTypeValue::I32Load),
-            std::ptr::null_mut::<u32>(),
+            ptr::null_mut(),
             false,
             false,
             false,
@@ -2510,6 +2555,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn bailout(this: *mut Self, reason: LiftoffBailoutReason, detail: *const i8) {
+        rt::dcheck!(!matches!(reason, LiftoffBailoutReason::NoReason));
         if !matches!((*this).bailout_reason, LiftoffBailoutReason::NoReason) {
             return;
         }
@@ -2553,13 +2599,16 @@ impl LiftoffAssembler {
         if reload_mem_start && instance_data.base.eq(NO_REG.base) {
             // If there is no instance data available, load it first into the mem_start
             // register.
+            rt::dcheck!(!reload_instance_data);
             instance_data = mem_start;
             reload_instance_data = true;
         }
         if reload_instance_data {
+            // DCHECK_NE(no_reg, instance_data);
             Self::load_instance_data_from_frame(this, instance_data);
         }
         if reload_mem_start {
+            // DCHECK_NE(no_reg, mem_start);
             Self::load_memory_start(this, mem_start, instance_data, mem_index);
         }
     }
@@ -2574,30 +2623,29 @@ pub struct RegisterReuseMap {
 
 impl RegisterReuseMap {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        <SmallVector<LiftoffRegister, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).map);
-    }
+    pub unsafe fn construct(this: *mut Self) { SmallVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).map); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <SmallVector<LiftoffRegister, 8>>::destroy(&raw mut (*this).map); }
+    pub unsafe fn destroy(this: *mut Self) { SmallVector::destroy(&raw mut (*this).map); }
 
     #[inline]
     pub unsafe fn add(this: *mut Self, mut src: LiftoffRegister, mut dst: LiftoffRegister) {
         let previous = Self::lookup(this, src);
         if previous.to_bool() {
+            // DCHECK_EQ(previous, dst);
             return;
         }
-        <SmallVector<LiftoffRegister, 8>>::emplace_back_liftoff_register(&raw mut (*this).map, &raw mut src);
-        <SmallVector<LiftoffRegister, 8>>::emplace_back_liftoff_register(&raw mut (*this).map, &raw mut dst);
+        SmallVector::emplace_back(&raw mut (*this).map, &raw mut src);
+        SmallVector::emplace_back(&raw mut (*this).map, &raw mut dst);
     }
 
     #[inline]
     pub unsafe fn lookup(this: *mut Self, src: LiftoffRegister) -> optional<LiftoffRegister> {
-        let mut it = <SmallVector<LiftoffRegister, 8>>::begin_mut(&raw mut (*this).map);
-        let end = <SmallVector<LiftoffRegister, 8>>::end_mut(&raw mut (*this).map);
+        let mut it = SmallVector::begin_mut(&raw mut (*this).map);
+        let end = SmallVector::end_mut(&raw mut (*this).map);
         while it != end {
             if (*it).is_gp_pair() == src.is_gp_pair() && (*it).is_fp_pair() == src.is_fp_pair() && (*it).eq(src) {
-                return optional::from_v_ref(*it.add(1));
+                return optional::from_value_ref(*it.add(1));
             }
             it = it.add(2);
         }
@@ -2679,6 +2727,7 @@ pub unsafe fn init_merge_region(
             }
             if (*source).is_const() && !matches!(allow_constants, MergeAllowConstants::ConstantsNotAllowed) {
                 *target = *source;
+                rt::dcheck!(new_stack_offset == 0);
                 break 'next;
             }
             let mut reg = optional::<LiftoffRegister>::new();
@@ -2686,7 +2735,7 @@ pub unsafe fn init_merge_region(
             if !matches!(allow_registers, MergeAllowRegisters::RegistersNotAllowed) {
                 // First try: Keep the same register, if it's free.
                 if (*source).is_reg() && CacheState::is_free(target_state, (*source).reg()) {
-                    optional::<LiftoffRegister>::assign_v(&raw mut reg, (*source).reg());
+                    optional::assign_value(&raw mut reg, (*source).reg());
                     needs_reg_transfer = false;
                 }
                 // Second try: Use the same register we used before (if we reuse
@@ -2697,10 +2746,7 @@ pub unsafe fn init_merge_region(
                 // Third try: Use any free register.
                 let rc = reg_class_for((*source).kind());
                 if !reg.to_bool() && CacheState::has_unused_register_reg_class(target_state, rc, used_regs) {
-                    optional::<LiftoffRegister>::assign_v(
-                        &raw mut reg,
-                        CacheState::unused_register(target_state, rc, used_regs),
-                    );
+                    optional::assign_value(&raw mut reg, CacheState::unused_register(target_state, rc, used_regs));
                 }
             }
             // See above: Recompute the stack offset if requested.
@@ -2712,25 +2758,14 @@ pub unsafe fn init_merge_region(
             }
             if reg.to_bool() {
                 if needs_reg_transfer {
-                    ParallelMove::load_into_register(
-                        parallel_move,
-                        *optional::<LiftoffRegister>::deref_mut(&raw mut reg),
-                        *source,
-                    );
+                    ParallelMove::load_into_register(parallel_move, *optional::deref_mut(&raw mut reg), *source);
                 }
                 if !matches!(reuse_registers, ReuseRegisters::NoReuseRegisters) {
-                    RegisterReuseMap::add(
-                        register_reuse_map,
-                        (*source).reg(),
-                        *optional::<LiftoffRegister>::deref_mut(&raw mut reg),
-                    );
+                    RegisterReuseMap::add(register_reuse_map, (*source).reg(), *optional::deref_mut(&raw mut reg));
                 }
-                CacheState::inc_used(target_state, *optional::<LiftoffRegister>::deref_mut(&raw mut reg));
-                *target = LiftoffVarState::with_r(
-                    (*source).kind(),
-                    *optional::<LiftoffRegister>::deref_mut(&raw mut reg),
-                    target_offset,
-                );
+                CacheState::inc_used(target_state, *optional::deref_mut(&raw mut reg));
+                *target =
+                    LiftoffVarState::with_value((*source).kind(), *optional::deref_mut(&raw mut reg), target_offset);
             } else {
                 // No free register; make this a stack slot.
                 *target = LiftoffVarState::new((*source).kind(), target_offset);
@@ -2775,6 +2810,8 @@ impl LiftoffAssembler {
         if (*this).cache_state.cached_instance_data.base.ne(NO_REG.base) {
             CacheState::set_instance_cache_register(ret, (*this).cache_state.cached_instance_data);
         }
+        // DCHECK_EQ(cache_state.cached_mem_start == no_reg, cache_state.cached_mem_index ==
+        //     CacheState::NO_CACHED_MEM_INDEX);
         if (*this).cache_state.cached_mem_start.base.ne(NO_REG.base) {
             CacheState::set_mem_start_cache_register(
                 ret,
@@ -2787,22 +2824,18 @@ impl LiftoffAssembler {
         let target_height = effective_num_locals.wrapping_add(stack_depth).wrapping_add(arity);
         // Can't copy more values than we have. If this fails, you may have passed
         // a {stack_depth} that includes locals.
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::resize_no_init(
-            &raw mut (*ret).stack_state.base,
-            target_height as usize,
-        );
+        rt::dcheck!(target_height <= CacheState::stack_height(&raw const (*this).cache_state));
+        SmallVectorZoneAllocator::resize_no_init(&raw mut (*ret).stack_state.base, target_height as usize);
         let source_begin =
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::data(&raw mut (*this).cache_state.stack_state.base)
-                as *const LiftoffVarState;
-        let target_begin = SmallVectorZoneAllocator::<LiftoffVarState, 16>::data(&raw mut (*ret).stack_state.base);
+            SmallVectorZoneAllocator::data(&raw mut (*this).cache_state.stack_state.base) as *const LiftoffVarState;
+        let target_begin = SmallVectorZoneAllocator::data(&raw mut (*ret).stack_state.base);
         // Compute the starts of the different regions, for source and target (see
         // pictograms above).
         let locals_source = source_begin;
         let stack_prefix_source = source_begin.offset(num_locals as isize);
         let discarded_source = stack_prefix_source.offset(stack_depth as isize);
-        let merge_source =
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).cache_state.stack_state.base)
-                .offset((arity as isize).wrapping_neg()) as *const LiftoffVarState;
+        let merge_source = SmallVectorZoneAllocator::end_mut(&raw mut (*this).cache_state.stack_state.base)
+            .offset((arity as isize).wrapping_neg()) as *const LiftoffVarState;
         let locals_target = target_begin;
         let stack_prefix_target = target_begin.offset(effective_num_locals as isize);
         let merge_target = target_begin.offset(effective_num_locals as isize).offset(stack_depth as isize);
@@ -2810,10 +2843,8 @@ impl LiftoffAssembler {
         // multiple times need to be copied to another free register. Compute the list
         // of used registers.
         let mut used_regs = LiftoffRegList::new();
-        let range = vector_of_with_size::<*const LiftoffVarState, ConstVector<LiftoffVarState>>(
-            locals_source,
-            effective_num_locals as usize,
-        );
+        let range =
+            vector_of_with_size::<_, ConstVector<LiftoffVarState>>(locals_source, effective_num_locals as usize);
         for src in rt::each(range.begin(), range.end()) {
             if (*src).is_reg() {
                 LiftoffRegList::set_liftoff_register(&raw mut used_regs, (*src).reg());
@@ -2826,10 +2857,7 @@ impl LiftoffAssembler {
         let allow_registers: MergeAllowRegisters =
             if arity <= 1 { MergeAllowRegisters::RegistersAllowed } else { MergeAllowRegisters::RegistersNotAllowed };
         if !matches!(allow_registers, MergeAllowRegisters::RegistersNotAllowed) {
-            let range_2 = vector_of_with_size::<*const LiftoffVarState, ConstVector<LiftoffVarState>>(
-                merge_source,
-                arity as usize,
-            );
+            let range_2 = vector_of_with_size::<_, ConstVector<LiftoffVarState>>(merge_source, arity as usize);
             for src in rt::each(range_2.begin(), range_2.end()) {
                 if (*src).is_reg() {
                     LiftoffRegList::set_liftoff_register(&raw mut used_regs, (*src).reg());
@@ -2887,6 +2915,7 @@ impl LiftoffAssembler {
             );
         }
         // Consistency check: All the {used_regs} are really in use now.
+        // DCHECK_EQ(used_regs, target.used_registers & used_regs);
         // Last, initialize the "stack prefix" region. Here, constants are allowed,
         // but registers which are already used for the merge region or locals must be
         // moved to other registers or spilled. If a register appears twice in the
@@ -2948,8 +2977,8 @@ impl CacheState {
         spill_location: SpillLocation,
     ) {
         for slot in rt::each(
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::begin_mut(&raw mut (*this).stack_state.base),
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).stack_state.base),
+            SmallVectorZoneAllocator::begin_mut(&raw mut (*this).stack_state.base),
+            SmallVectorZoneAllocator::end_mut(&raw mut (*this).stack_state.base),
         ) {
             if !is_reference((*slot).kind()) {
                 continue;
@@ -2961,6 +2990,7 @@ impl CacheState {
                 LiftoffRegList::set_liftoff_register(spills, (*slot).reg());
                 continue;
             }
+            rt::dcheck!(!(*slot).is_reg() || matches!(spill_location, SpillLocation::StackSlots));
             IntVector::push_back(slots, &mut get_safepoint_index_for_stack_slot(*slot));
         }
         if matches!(spill_location, SpillLocation::TopOfStack) && (*this).cached_instance_data.base.ne(NO_REG.base) {
@@ -2971,10 +3001,10 @@ impl CacheState {
     pub unsafe fn define_safepoint(this: *mut Self, safepoint: *mut SafepointTableBuilderSafepoint) {
         // Go in reversed order to set the higher bits first; this avoids cost for
         // growing the underlying bitvector.
-        let range = reversed_liftoff_var_state(&raw mut (*this).stack_state);
+        let range = reversed(&raw mut (*this).stack_state);
         let mut begin = range.begin();
         let end = range.end();
-        while ne::<LiftoffVarState>(begin, end) {
+        while ne_2(begin, end) {
             'next: {
                 let slot = begin.deref() as *const LiftoffVarState;
                 if is_reference((*slot).kind()) {
@@ -2990,7 +3020,7 @@ impl CacheState {
                     );
                 }
             }
-            reverse_iterator::<*mut LiftoffVarState>::inc(&raw mut begin);
+            reverse_iterator::<*mut LiftoffVarState>::inc_2(&raw mut begin);
         }
     }
 
@@ -2999,8 +3029,8 @@ impl CacheState {
         safepoint: *mut SafepointTableBuilderSafepoint,
     ) {
         for slot in rt::each(
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::begin_mut(&raw mut (*this).stack_state.base),
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).stack_state.base),
+            SmallVectorZoneAllocator::begin_mut(&raw mut (*this).stack_state.base),
+            SmallVectorZoneAllocator::end_mut(&raw mut (*this).stack_state.base),
         ) {
             if !is_reference((*slot).kind()) {
                 continue;
@@ -3011,6 +3041,7 @@ impl CacheState {
                     get_safepoint_index_for_stack_slot(*slot),
                 );
             } else {
+                rt::dcheck!((*slot).is_reg());
                 SafepointTableBuilderSafepoint::define_tagged_register(
                     safepoint,
                     (*slot).reg().gp().base.code() as i32,
@@ -3053,7 +3084,7 @@ pub unsafe fn default_liftoff_options() -> AssemblerOptions {
         generating_embedded_builtin: false,
         code_range_base: 0,
         collect_win64_unwind_info: false,
-        emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+        emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
         is_wasm: true,
     }
 }
@@ -3067,12 +3098,10 @@ impl LiftoffAssembler {
         let _buffer = rt::guard(&raw mut buffer);
         MacroAssembler::construct_zone_zone(
             this as *mut MacroAssembler,
-            variant_2::<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>::from_0::<*mut Zone, *mut *mut Zone>(
-                zone,
-            ),
+            variant_2::from_0::<_, *mut *mut Zone>(zone),
             default_liftoff_options(),
             CodeObjectRequired::new(false),
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
+            unique_ptr::new_move(&raw mut buffer),
         );
         (*this).base.base.vptr = rt::table!(LIFTOFF_ASSEMBLER_VTABLE);
         (*this).num_locals = 0;
@@ -3081,7 +3110,7 @@ impl LiftoffAssembler {
         (*this).ool_spill_space_size = 0;
         (*this).max_pushed_argument_slots = 0;
         (*this).bailout_reason = LiftoffBailoutReason::NoReason;
-        (*this).bailout_detail = std::ptr::null::<i8>();
+        (*this).bailout_detail = ptr::null();
         MacroAssemblerBase::set_abort_hard(this as *mut MacroAssemblerBase, true); // Avoid calls to Abort.
     }
 
@@ -3100,6 +3129,7 @@ impl LiftoffAssembler {
         slot: LiftoffVarState,
         pinned: LiftoffRegList,
     ) -> LiftoffRegister {
+        rt::dcheck!(!slot.is_reg());
         let reg = Self::get_unused_register_reg_class(this, reg_class_for(slot.kind()), pinned);
         Self::load_to_fixed_register(this, slot, reg);
         reg
@@ -3119,6 +3149,7 @@ impl LiftoffAssembler {
             Self::fill_i64_half(this, dst.gp(), slot.offset(), half);
             return dst;
         }
+        rt::dcheck!(slot.is_const());
         let half_word = if matches!(half, RegPairHalf::LowWord) {
             WasmValue::to_i64(&LiftoffVarState::constant(&raw const slot))
         } else {
@@ -3137,8 +3168,7 @@ impl LiftoffAssembler {
     /// the bottom of the stack.
     pub unsafe fn drop_exception_value_at_offset(this: *mut Self, offset: i32) {
         let dropped =
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::begin_mut(&raw mut (*this).cache_state.stack_state.base)
-                .offset(offset as isize);
+            SmallVectorZoneAllocator::begin_mut(&raw mut (*this).cache_state.stack_state.base).offset(offset as isize);
         if (*dropped).is_reg() {
             CacheState::dec_used(&raw mut (*this).cache_state, (*dropped).reg());
         }
@@ -3147,9 +3177,7 @@ impl LiftoffAssembler {
             if offset == 0 { Self::static_stack_frame_size() } else { (*dropped.offset(-1)).offset() };
         // Move remaining slots down.
         let mut slot = dropped;
-        let end =
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).cache_state.stack_state.base)
-                .sub(1);
+        let end = SmallVectorZoneAllocator::end_mut(&raw mut (*this).cache_state.stack_state.base).sub(1);
         while slot != end {
             *slot = *slot.add(1);
             stack_offset = Self::next_spill_offset_with_top_spill_offset((*slot).kind(), stack_offset);
@@ -3162,14 +3190,14 @@ impl LiftoffAssembler {
             }
             slot = slot.add(1);
         }
-        SmallVectorZoneAllocator::<LiftoffVarState, 16>::pop_back(&raw mut (*this).cache_state.stack_state.base, 1);
+        SmallVectorZoneAllocator::pop_back(&raw mut (*this).cache_state.stack_state.base, 1);
     }
 
     /// Spill all loop inputs to the stack to free registers and to ensure that we
     /// can merge different values on the back-edge.
     pub unsafe fn spill_loop_args(this: *mut Self, num: i32) {
-        let range = vector_of_with_size::<*mut LiftoffVarState, Vector<LiftoffVarState>>(
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).cache_state.stack_state.base)
+        let range = vector_of_with_size::<_, Vector<LiftoffVarState>>(
+            SmallVectorZoneAllocator::end_mut(&raw mut (*this).cache_state.stack_state.base)
                 .offset((num as isize).wrapping_neg()),
             num as usize,
         );
@@ -3179,22 +3207,16 @@ impl LiftoffAssembler {
     }
 
     pub unsafe fn prepare_for_branch(this: *mut Self, arity: u32, pinned: LiftoffRegList, ignore_locals: IgnoreLocals) {
-        let stack_base =
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::data(&raw mut (*this).cache_state.stack_state.base);
+        let stack_base = SmallVectorZoneAllocator::data(&raw mut (*this).cache_state.stack_state.base);
         let mut seen_regs = LiftoffRegList::new();
         let mut vectors: [Vector<LiftoffVarState>; 2] = [
-            vector_of_with_size::<*mut LiftoffVarState, Vector<LiftoffVarState>>(
+            vector_of_with_size::<_, Vector<LiftoffVarState>>(
                 stack_base
-                    .add(SmallVectorZoneAllocator::<LiftoffVarState, 16>::size(
-                        &raw const (*this).cache_state.stack_state.base,
-                    ))
+                    .add(SmallVectorZoneAllocator::size(&raw const (*this).cache_state.stack_state.base))
                     .offset((arity as isize).wrapping_neg()),
                 arity as usize,
             ),
-            vector_of_with_size::<*mut LiftoffVarState, Vector<LiftoffVarState>>(
-                stack_base,
-                Self::num_locals(this) as usize,
-            ),
+            vector_of_with_size::<_, Vector<LiftoffVarState>>(stack_base, Self::num_locals(this) as usize),
         ];
         let num_vectors = if !matches!(ignore_locals, IgnoreLocals::IncludeLocals) { 1i32 } else { 2i32 } as usize;
         for i in 0..num_vectors {
@@ -3236,6 +3258,7 @@ impl LiftoffAssembler {
     }
 
     pub unsafe fn merge_full_stack_with(this: *mut Self, target: *mut CacheState) {
+        rt::dcheck!(CacheState::stack_height(&raw const (*this).cache_state) == CacheState::stack_height(target));
         // TODO(clemensb): Reuse the same ParallelMove object to save some
         // allocations.
         rt::object!(parallel_move = ParallelMove::construct(this));
@@ -3244,15 +3267,10 @@ impl LiftoffAssembler {
         while i < e {
             ParallelMove::transfer(
                 parallel_move,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
-                    &raw mut (*target).stack_state.base,
-                    i as usize,
-                ),
-                SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
-                    &raw mut (*this).cache_state.stack_state.base,
-                    i as usize,
-                ),
+                *SmallVectorZoneAllocator::index_mut(&raw mut (*target).stack_state.base, i as usize),
+                SmallVectorZoneAllocator::index_mut(&raw mut (*this).cache_state.stack_state.base, i as usize),
             );
+            // DCHECK(!SlotInterference(target.stack_state[i], base::vector_of(cache_state.stack_state) + i + 1));
             i += 1;
         }
         // Full stack merging is only done for forward jumps, so we can just clear the
@@ -3280,34 +3298,36 @@ impl LiftoffAssembler {
         //             ^target_stack_base
         let stack_height = CacheState::stack_height(&raw const (*this).cache_state);
         let target_stack_height = CacheState::stack_height(target);
+        rt::dcheck!(target_stack_height <= stack_height);
+        rt::dcheck!(arity <= target_stack_height);
         let stack_base = stack_height.wrapping_sub(arity);
         let target_stack_base = target_stack_height.wrapping_sub(arity);
         rt::object!(parallel_move = ParallelMove::construct(this));
         for i in 0..target_stack_base {
             ParallelMove::transfer(
                 parallel_move,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
-                    &raw mut (*target).stack_state.base,
-                    i as usize,
-                ),
-                SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
-                    &raw mut (*this).cache_state.stack_state.base,
-                    i as usize,
-                ),
+                *SmallVectorZoneAllocator::index_mut(&raw mut (*target).stack_state.base, i as usize),
+                SmallVectorZoneAllocator::index_mut(&raw mut (*this).cache_state.stack_state.base, i as usize),
             );
+            // DCHECK(!SlotInterference(target.stack_state[i], base::vector_of(cache_state.stack_state.data() + i + 1,
+            //     target_stack_base - i - 1)));
+            // DCHECK(!SlotInterference(target.stack_state[i], base::vector_of(cache_state.stack_state.data() + stack_base,
+            //     arity)));
         }
         for i in 0..arity {
             ParallelMove::transfer(
                 parallel_move,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
+                *SmallVectorZoneAllocator::index_mut(
                     &raw mut (*target).stack_state.base,
                     target_stack_base.wrapping_add(i) as usize,
                 ),
-                SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
+                SmallVectorZoneAllocator::index_mut(
                     &raw mut (*this).cache_state.stack_state.base,
                     stack_base.wrapping_add(i) as usize,
                 ),
             );
+            // DCHECK(!SlotInterference(target.stack_state[target_stack_base + i],
+            //     base::vector_of(cache_state.stack_state.data() + stack_base + i + 1, arity - i - 1)));
         }
         // Check whether the cached instance and/or memory start need to be moved to
         // another register. Register moves are executed as part of the
@@ -3339,6 +3359,7 @@ impl LiftoffAssembler {
         let mut reload_mem_start = false;
         // If the cached memory start registers match, or the destination has no cache
         // register, nothing needs to be done.
+        // DCHECK_EQ(target.cached_mem_start == no_reg, target.cached_mem_index == CacheState::NO_CACHED_MEM_INDEX);
         if ((*this).cache_state.cached_mem_start.base.ne((*target).cached_mem_start.base)
             || (*this).cache_state.cached_mem_index != (*target).cached_mem_index)
             && (*target).cached_mem_start.base.ne(NO_REG.base)
@@ -3347,6 +3368,7 @@ impl LiftoffAssembler {
             if matches!(jump_direction, JumpDirection::ForwardJump) {
                 CacheState::clear_cached_mem_start_register(target);
             } else if (*this).cache_state.cached_mem_index == (*target).cached_mem_index {
+                // DCHECK_NE(no_reg, cache_state.cached_mem_start);
                 // If the source has the content but in the wrong register, execute a
                 // register move as part of the stack transfer.
                 ParallelMove::move_register(
@@ -3387,8 +3409,8 @@ impl LiftoffAssembler {
     }
 
     pub unsafe fn spill_locals(this: *mut Self) {
-        let range = vector_of_with_size::<*mut LiftoffVarState, Vector<LiftoffVarState>>(
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::data(&raw mut (*this).cache_state.stack_state.base),
+        let range = vector_of_with_size::<_, Vector<LiftoffVarState>>(
+            SmallVectorZoneAllocator::data(&raw mut (*this).cache_state.stack_state.base),
             (*this).num_locals as usize,
         );
         for local_slot in rt::each(range.begin(), range.end()) {
@@ -3398,8 +3420,8 @@ impl LiftoffAssembler {
 
     pub unsafe fn spill_all_registers(this: *mut Self) {
         for slot in rt::each(
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::begin_mut(&raw mut (*this).cache_state.stack_state.base),
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).cache_state.stack_state.base),
+            SmallVectorZoneAllocator::begin_mut(&raw mut (*this).cache_state.stack_state.base),
+            SmallVectorZoneAllocator::end_mut(&raw mut (*this).cache_state.stack_state.base),
         ) {
             if !(*slot).is_reg() {
                 continue;
@@ -3462,14 +3484,15 @@ pub unsafe fn prepare_stack_transfers(
     // the most common case - a normal Wasm Call. Slots will be mostly unsorted
     // in the Builtin call case.
     let mut call_desc_input_idx = CallDescriptor::input_count(call_descriptor) as u32;
-    let num_params = Signature::<ValueKind>::parameter_count(sig) as u32;
+    let num_params = Signature::parameter_count(sig) as u32;
     let mut i = num_params;
     while i > 0 {
         let param = i - 1;
-        let kind = Signature::<ValueKind>::get_param(sig, param as usize);
+        let kind = Signature::get_param(sig, param as usize);
         let is_gp_pair = NEED_I64_REG_PAIR && matches!(kind, ValueKind::I64);
         let num_lowered_params: i32 = if is_gp_pair { 2 } else { 1 };
         let slot = slots.offset(param as isize);
+        // DCHECK(CompatibleStackSlotTypes(slot.kind(), kind));
         // Process both halfs of a register pair separately, because they are passed
         // as separate parameters. One or both of them could end up on the stack.
         for lowered_idx in 0..num_lowered_params {
@@ -3478,6 +3501,7 @@ pub unsafe fn prepare_stack_transfers(
             call_desc_input_idx = call_desc_input_idx.wrapping_sub(1);
             let loc = CallDescriptor::get_input_location(call_descriptor, call_desc_input_idx as usize);
             if loc.is_register() {
+                rt::dcheck!(!loc.is_any_register());
                 let rc: RegClass = if is_gp_pair { RegClass::GpReg } else { reg_class_for(kind) };
                 let reg_code = loc.as_register();
                 let reg = LiftoffRegister::from_external_code(rc, kind, reg_code);
@@ -3488,6 +3512,7 @@ pub unsafe fn prepare_stack_transfers(
                     ParallelMove::load_into_register(parallel_move, reg, *slot);
                 }
             } else {
+                rt::dcheck!(loc.is_caller_frame_slot());
                 let param_offset = loc.get_location().wrapping_neg().wrapping_sub(1);
                 LiftoffStackSlots::add(stack_slots, slot, (*slot).offset() as u32, half, param_offset);
             }
@@ -3530,7 +3555,7 @@ impl LiftoffAssembler {
         target: *mut Register,
         mut target_instance_data: Register,
     ) {
-        let num_params = Signature::<ValueKind>::parameter_count(sig) as u32;
+        let num_params = Signature::parameter_count(sig) as u32;
         rt::object!(stack_slots = LiftoffStackSlots::construct(this));
         rt::object!(parallel_move = ParallelMove::construct(this));
         let mut param_regs = LiftoffRegList::new();
@@ -3538,6 +3563,7 @@ impl LiftoffAssembler {
         let instance_reg = (*GP_PARAM_REGISTERS.p())[0];
         // Check that the call descriptor agrees. Input 0 is the call target, 1 is the
         // instance.
+        // DCHECK_EQ(instance_reg, Register::from_code(call_descriptor->get_input_location(1).as_register()));
         LiftoffRegList::set(&raw mut param_regs, instance_reg);
         if target_instance_data.base.eq(NO_REG.base) {
             target_instance_data = (*this).cache_state.cached_instance_data;
@@ -3556,10 +3582,7 @@ impl LiftoffAssembler {
             prepare_stack_transfers(
                 sig,
                 call_descriptor,
-                SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
-                    &raw mut (*this).cache_state.stack_state.base,
-                    param_base as usize,
-                ),
+                SmallVectorZoneAllocator::index_mut(&raw mut (*this).cache_state.stack_state.base, param_base as usize),
                 stack_slots,
                 parallel_move,
                 &raw mut param_regs,
@@ -3571,6 +3594,7 @@ impl LiftoffAssembler {
             // Find another free register. Since all platforms have more cache regs
             // than param regs, this will always succeed.
             let free_regs = GP_CACHE_REG_LIST.mask_out(param_regs);
+            rt::dcheck!(!free_regs.is_empty());
             let new_target = free_regs.get_first_reg_set();
             const { assert!(size_of::<WasmCodePointer>() == UINT32_SIZE as usize) };
             ParallelMove::move_register(parallel_move, new_target, LiftoffRegister::new(*target), ValueKind::I32);
@@ -3583,11 +3607,10 @@ impl LiftoffAssembler {
         CacheState::clear_all_cache_registers(&raw mut (*this).cache_state);
         // Iterate backwards, spilling register slots until all registers are free.
         if !(*this).cache_state.used_registers.is_empty() {
-            let mut slot =
-                SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).cache_state.stack_state.base)
-                    .sub(1);
+            let mut slot = SmallVectorZoneAllocator::end_mut(&raw mut (*this).cache_state.stack_state.base).sub(1);
             'outer: loop {
                 'next: {
+                    // DCHECK_LE(cache_state.stack_state.begin(), slot);
                     if !(*slot).is_reg() {
                         break 'next;
                     }
@@ -3602,6 +3625,8 @@ impl LiftoffAssembler {
             }
         }
         // All slots are either spilled on the stack, or hold constants now.
+        // DCHECK(std::all_of(cache_state.stack_state.begin(), cache_state.stack_state.end(), [](const VarState&
+        //     slot) { return slot.is_stack() || slot.is_const(); }));
         if param_slots > 0 {
             Self::record_pushed_call_args(this, param_slots);
             LiftoffStackSlots::construct_i32(stack_slots, param_slots);
@@ -3634,8 +3659,9 @@ impl LiftoffAssembler {
     /// Process return values of the call.
     pub unsafe fn finish_call(this: *mut Self, sig: *const Signature<ValueKind>, call_descriptor: *mut CallDescriptor) {
         let mut call_desc_return_idx: i32 = 0;
-        let range = Signature::<ValueKind>::returns(sig);
+        let range = Signature::returns(sig);
         for return_kind in rt::values(range.begin(), range.end()) {
+            rt::dcheck!((call_desc_return_idx as i128) < CallDescriptor::return_count(call_descriptor) as i128);
             let needs_gp_pair = needs_gp_reg_pair(return_kind);
             let num_lowered_params: i32 = 1 + needs_gp_pair as i32;
             let lowered_kind: ValueKind = if needs_gp_pair { ValueKind::I32 } else { return_kind };
@@ -3650,13 +3676,16 @@ impl LiftoffAssembler {
                 let loc = CallDescriptor::get_return_location(call_descriptor, call_desc_return_idx as usize);
                 call_desc_return_idx = call_desc_return_idx.wrapping_add(1);
                 if loc.is_register() {
+                    rt::dcheck!(!loc.is_any_register());
                     *(&raw mut reg_pair as *mut LiftoffRegister).offset(pair_idx as isize) =
                         LiftoffRegister::from_external_code(rc, lowered_kind, loc.as_register());
                     // See explanation in `LiftoffCompiler::ParameterProcessor`.
                     if matches!(return_kind, ValueKind::I32) {
+                        rt::dcheck!(!needs_gp_pair);
                         Self::clear_i32_upper_half(this, reg_pair[0].gp());
                     }
                 } else {
+                    rt::dcheck!(loc.is_caller_frame_slot());
                     *(&raw mut reg_pair as *mut LiftoffRegister).offset(pair_idx as isize) =
                         Self::get_unused_register_reg_class(this, rc, pinned);
                     // Get slot offset relative to the stack pointer.
@@ -3697,6 +3726,8 @@ impl LiftoffAssembler {
 
     /// Move {src} into {dst}. {src} and {dst} must be different.
     pub unsafe fn move_liftoff_register(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, kind: ValueKind) {
+        rt::dcheck!(dst.reg_class() == src.reg_class());
+        rt::dcheck!(!dst.eq(src));
         if NEED_I64_REG_PAIR && dst.is_gp_pair() {
             // Use the {ParallelMove} to move pairs, as the registers in the
             // pairs might overlap.
@@ -3714,6 +3745,7 @@ impl LiftoffAssembler {
         } else if HAS_INDEPENDENT_SIMD128_REGS && dst.is_simd128() {
             Self::move_xmm_register(this, dst.simd128(), src.simd128(), kind);
         } else {
+            rt::dcheck!(dst.is_fp());
             Self::move_xmm_register(this, dst.fp(), src.fp(), kind);
         }
     }
@@ -3731,6 +3763,7 @@ impl LiftoffAssembler {
     /// Move the top stack values into the expected return locations specified by
     /// the given call descriptor.
     pub unsafe fn move_to_return_locations(this: *mut Self, sig: *const FunctionSig, descriptor: *mut CallDescriptor) {
+        // DCHECK_LT(0, sig->return_count());
         if FunctionSig::return_count(sig) > 1 {
             Self::move_to_return_locations_multi_return(this, sig, descriptor);
             return;
@@ -3746,9 +3779,9 @@ impl LiftoffAssembler {
             return_reg = LiftoffRegister::from_xmm_register((*FP_RETURN_REGISTERS.p())[0]);
         } else if matches!(reg_class_for(return_kind), RegClass::SIMD128_REG) {
             return_reg = LiftoffRegister::from_xmm_register(*(*SIMD128_RETURN_REGISTERS.p()).index(0));
+            // DCHECK_EQ(GpReg, reg_class_for(return_kind));
         }
-        let slot =
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(&raw mut (*this).cache_state.stack_state.base);
+        let slot = SmallVectorZoneAllocator::back_mut(&raw mut (*this).cache_state.stack_state.base);
         if (*slot).is_reg() {
             if !(*slot).reg().eq(return_reg) {
                 Self::move_liftoff_register(this, return_reg, (*slot).reg(), (*slot).kind());
@@ -3756,9 +3789,7 @@ impl LiftoffAssembler {
         } else {
             Self::load_to_fixed_register(
                 this,
-                *SmallVectorZoneAllocator::<LiftoffVarState, 16>::back_mut(
-                    &raw mut (*this).cache_state.stack_state.base,
-                ),
+                *SmallVectorZoneAllocator::back_mut(&raw mut (*this).cache_state.stack_state.base),
                 return_reg,
             );
         }
@@ -3771,6 +3802,7 @@ impl LiftoffAssembler {
         sig: *const FunctionSig,
         descriptor: *mut CallDescriptor,
     ) {
+        // DCHECK_LT(1, sig->return_count());
         rt::object!(parallel_move = ParallelMove::construct(this));
         // We sometimes allocate a register to perform stack-to-stack moves, which can
         // cause a spill in the cache state. Conservatively save and restore the
@@ -3778,9 +3810,9 @@ impl LiftoffAssembler {
         // (conditional branch).
         rt::object!(saved_state = SaveAndUnfreezeCacheState::construct(&raw mut (*this).cache_state, Self::zone(this)));
         let mut call_desc_return_idx: i32 = 0;
-        let slots =
-            SmallVectorZoneAllocator::<LiftoffVarState, 16>::end_mut(&raw mut (*this).cache_state.stack_state.base)
-                .offset((FunctionSig::return_count(sig) as isize).wrapping_neg());
+        // DCHECK_LE(sig->return_count(), cache_state.stack_height());
+        let slots = SmallVectorZoneAllocator::end_mut(&raw mut (*this).cache_state.stack_state.base)
+            .offset((FunctionSig::return_count(sig) as isize).wrapping_neg());
         let pinned = LiftoffRegList::new();
         // Fill return frame slots first to ensure that all potential spills happen
         // before we prepare the stack transfers.
@@ -3823,6 +3855,7 @@ impl LiftoffAssembler {
                 let loc = CallDescriptor::get_return_location(descriptor, call_desc_return_idx as usize);
                 call_desc_return_idx = call_desc_return_idx.wrapping_add(1);
                 if loc.is_register() {
+                    rt::dcheck!(!loc.is_any_register());
                     let reg_code = loc.as_register();
                     let lowered_kind: ValueKind = if needs_gp_pair { ValueKind::I32 } else { return_kind };
                     let rc = reg_class_for(lowered_kind);
@@ -3859,6 +3892,9 @@ impl LiftoffAssembler {
         // [1] NEED_S128_REG_PAIR, and
         // [2] there are no pair of adjacent FP registers that are free
         rt::check!(NEED_S128_REG_PAIR, v8_fatal, c"kNeedS128RegPair");
+        rt::dcheck!(
+            !FP_CACHE_REG_LIST.mask_out(pinned).mask_out((*this).cache_state.used_registers).has_adjacent_fp_regs_set()
+        );
         // Special logic, if the top fp register is even, we might hit a case of an
         // invalid register in case 2.
         let last_fp = FP_CACHE_REG_LIST.get_last_reg_set();
@@ -3896,6 +3932,7 @@ impl LiftoffAssembler {
 
     #[inline(never)]
     pub unsafe fn spill_register(this: *mut Self, reg: LiftoffRegister) {
+        // DCHECK(!cache_state.frozen);
         if reg.is_gp() && (*this).cache_state.cached_instance_data.base.eq(reg.gp().base) {
             CacheState::clear_cached_instance_register(&raw mut (*this).cache_state);
             return;
@@ -3905,13 +3942,13 @@ impl LiftoffAssembler {
             return;
         }
         let mut remaining_uses = CacheState::get_use_count(&raw const (*this).cache_state, reg) as i32;
+        rt::dcheck!(0 < remaining_uses);
         let mut idx = CacheState::stack_height(&raw const (*this).cache_state).wrapping_sub(1);
         'outer: loop {
             'next: {
-                let slot = SmallVectorZoneAllocator::<LiftoffVarState, 16>::index_mut(
-                    &raw mut (*this).cache_state.stack_state.base,
-                    idx as usize,
-                );
+                rt::dcheck!(CacheState::stack_height(&raw const (*this).cache_state) > idx);
+                let slot =
+                    SmallVectorZoneAllocator::index_mut(&raw mut (*this).cache_state.stack_state.base, idx as usize);
                 if !(*slot).is_reg() || !LiftoffRegister::overlaps(&(*slot).reg(), reg) {
                     break 'next;
                 }
@@ -3943,9 +3980,11 @@ impl LiftoffAssembler {
     }
 
     pub unsafe fn set_num_locals(this: *mut Self, num_locals: u32) {
+        rt::dcheck!(0 == (*this).num_locals); // only call this once.
         (*this).num_locals = num_locals;
         if num_locals > Self::INLINE_LOCAL_KINDS {
             *(*this).more_local_kinds() = malloc(num_locals as usize * size_of::<ValueKind>()) as *mut ValueKind;
+            rt::dcheck!(!(*(*this).more_local_kinds()).is_null());
         }
     }
 }

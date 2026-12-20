@@ -4,13 +4,12 @@
 //
 // From src/torque/ls/json.cc, src/torque/ls/json.h
 
-use crate::include::v8_maybe::{Destroy, New, NewWithZone};
+use crate::include::v8_maybe::{Dtor, New, NewWithZone};
 use crate::lib::map::{JsonObject, MapConstIteratorJsonValue, ne_tree_const_iterator};
 use crate::lib::memory::{default_delete, make_unique_with_args_3, make_unique_with_args_4, unique_ptr};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::lib::tree::TreeNodeJsonValue;
 use crate::lib::utility::pair;
 use crate::lib::vector::JsonArray;
 use crate::src::base::logging::{check, v8_fatal};
@@ -37,7 +36,7 @@ impl JsonValue {
     }
 }
 
-rt::forward!(JsonValue as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(JsonValue as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub type JsonValueEnum = u32;
 impl JsonValue {
@@ -56,8 +55,8 @@ impl JsonValue {
             number: 0.0,
             flag: false,
             string: string::new(),
-            object: unique_ptr::<JsonObject, default_delete<JsonObject>>::new(),
-            array: unique_ptr::<JsonArray, default_delete<JsonArray>>::new(),
+            object: unique_ptr::new(),
+            array: unique_ptr::new(),
         }
     }
 
@@ -68,8 +67,8 @@ impl JsonValue {
             number: (*other).number,
             flag: (*other).flag,
             string: string::new_move(&raw mut (*other).string),
-            object: unique_ptr::<JsonObject, default_delete<JsonObject>>::new_move(&raw mut (*other).object),
-            array: unique_ptr::<JsonArray, default_delete<JsonArray>>::new_move(&raw mut (*other).array),
+            object: unique_ptr::new_move(&raw mut (*other).object),
+            array: unique_ptr::new_move(&raw mut (*other).array),
         }
     }
 
@@ -106,7 +105,7 @@ impl JsonValue {
         (*ret).tag = Self::OBJECT;
         unique_ptr::<JsonObject, default_delete<JsonObject>>::assign_move_json_object(
             &raw mut (*ret).object,
-            &mut rt::scoped(make_unique_with_args_3::<*mut JsonObject, JsonObject>(object)).0,
+            &mut rt::scoped(make_unique_with_args_3::<JsonObject, _>(object)).0,
         );
         core::mem::forget(_result);
     }
@@ -136,7 +135,7 @@ impl JsonValue {
         (*ret).tag = Self::ARRAY;
         unique_ptr::<JsonArray, default_delete<JsonArray>>::assign_move_json_array(
             &raw mut (*ret).array,
-            &mut rt::scoped(make_unique_with_args_4::<*mut JsonArray, JsonArray>(array)).0,
+            &mut rt::scoped(make_unique_with_args_4::<JsonArray, _>(array)).0,
         );
         core::mem::forget(_result);
     }
@@ -246,7 +245,7 @@ pub unsafe fn serialize_to_string_stringstream(str_: *mut stringstream, value: *
                 let range: *const JsonObject = JsonValue::to_object(value);
                 let mut begin: MapConstIteratorJsonValue = JsonObject::begin(range);
                 let end: MapConstIteratorJsonValue = JsonObject::end(range);
-                while ne_tree_const_iterator::<string, JsonValue, TreeNodeJsonValue>(begin, end) {
+                while ne_tree_const_iterator(begin, end) {
                     let pair: *const pair<string, JsonValue> = MapConstIteratorJsonValue::deref(&raw const begin);
                     print_str(
                         print_string(

@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/turboshaft/wasm-simd-unittest.cc
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::memory::{
     UniquePtrWasmSimdTestAddPairwiseMulI8DotTest, UniquePtrWasmSimdTestAlmostPairwiseF32x4AddReduceTest,
@@ -30,7 +31,7 @@ use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor, AssemblerOpInterfaceValueNumberingReducer,
     AssemblerOpInterfaceVariableReducer, EmitProjectionReducer,
 };
-use crate::src::compiler::turboshaft::index::{Any, ConstOrV, Float32, Simd128, V, Word32};
+use crate::src::compiler::turboshaft::index::{ConstOrV, Simd128, V, Word32};
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operations::{
@@ -86,7 +87,7 @@ pub struct WasmSimdTestVtable {
 
 pub static WASM_SIMD_TEST_VTABLE: rt::Const<(rt::VTable<WasmSimdTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestVtable {
         destroy: WasmSimdTest::destroy,
         delete: |p0| unsafe {
@@ -128,7 +129,7 @@ impl WasmSimdTestUpperToLowerF32x4AddReduceTest {
         // We can only match pairwise fp operations.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Reduce)".as_ptr(),
                 c"0u".as_ptr(),
@@ -161,7 +162,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UpperToLowerF32x4AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 26), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 26), UniquePtrWasmSimdTestUpperToLowerF32x4AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestUpperToLowerF32x4AddReduceTest>, UniquePtrWasmSimdTestUpperToLowerF32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestUpperToLowerF32x4AddReduceTest>::new_wasm_simd_test_upper_to_lower_f32x4_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UpperToLowerF32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 26), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 26), UniquePtrWasmSimdTestUpperToLowerF32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestUpperToLowerF32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestUpperToLowerF32x4AddReduceTest>::new_wasm_simd_test_upper_to_lower_f32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -180,7 +181,7 @@ impl WasmSimdTestUpperToLowerF32x4AddReduceTestTestBodyClosure {
         let shuffle_kind = Simd128ShuffleOpKind::I8x16;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Float32>(AssemblerOpInterfaceVariableReducer::float32_constant_f32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::float32_constant_f32_2(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 1.0f64 as f32,
             )),
@@ -214,7 +215,7 @@ impl WasmSimdTestUpperToLowerF32x4AddReduceTestTestBodyClosure {
         );
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+            AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 second_add,
                 extract_kind,
@@ -256,7 +257,7 @@ pub static WASM_SIMD_TEST_UPPER_TO_LOWER_F32X4_ADD_REDUCE_TEST_VTABLE: rt::Const
     rt::VTable<WasmSimdTestUpperToLowerF32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestUpperToLowerF32x4AddReduceTestVtable {
         destroy: WasmSimdTestUpperToLowerF32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -300,7 +301,7 @@ impl WasmSimdTestAlmostUpperToLowerI16x8AddReduceTest {
         // The first shuffle is not the one we're looking for.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Reduce)".as_ptr(),
                 c"0u".as_ptr(),
@@ -334,7 +335,7 @@ pub static WASM_SIMD_TEST_ALMOST_UPPER_TO_LOWER_I16X8_ADD_REDUCE_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_simd_test_almost_upper_to_lower_i16x8_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_ALMOST_UPPER_TO_LOWER_I16X8_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlmostUpperToLowerI16x8AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 54), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 54), UniquePtrWasmSimdTestAlmostUpperToLowerI16x8AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestAlmostUpperToLowerI16x8AddReduceTest>, UniquePtrWasmSimdTestAlmostUpperToLowerI16x8AddReduceTest>(TestFactoryImpl::<WasmSimdTestAlmostUpperToLowerI16x8AddReduceTest>::new_wasm_simd_test_almost_upper_to_lower_i16x8_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlmostUpperToLowerI16x8AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 54), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 54), UniquePtrWasmSimdTestAlmostUpperToLowerI16x8AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestAlmostUpperToLowerI16x8AddReduceTest>(TestFactoryImpl::<WasmSimdTestAlmostUpperToLowerI16x8AddReduceTest>::new_wasm_simd_test_almost_upper_to_lower_i16x8_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -353,7 +354,7 @@ impl WasmSimdTestAlmostUpperToLowerI16x8AddReduceTestTestBodyClosure {
         let shuffle_kind = Simd128ShuffleOpKind::I8x16;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
+            V::from_v(TestInstance::get_parameter::<Object>(asm, 0)),
             splat_kind,
         );
         let first_shuffle = AssemblerOpInterfaceVariableReducer::simd128_shuffle(
@@ -397,7 +398,7 @@ impl WasmSimdTestAlmostUpperToLowerI16x8AddReduceTestTestBodyClosure {
         );
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+            AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 third_add,
                 extract_kind,
@@ -443,7 +444,7 @@ pub static WASM_SIMD_TEST_ALMOST_UPPER_TO_LOWER_I16X8_ADD_REDUCE_TEST_VTABLE: rt
     rt::VTable<WasmSimdTestAlmostUpperToLowerI16x8AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestAlmostUpperToLowerI16x8AddReduceTestVtable {
         destroy: WasmSimdTestAlmostUpperToLowerI16x8AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -486,7 +487,7 @@ impl WasmSimdTestUpperToLowerI32x4AddReduceTest {
         TestInstance::run_dead_code_elimination_reducer(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Reduce)".as_ptr(),
                 c"0u".as_ptr(),
@@ -519,7 +520,7 @@ pub static WASM_SIMD_TEST_UPPER_TO_LOWER_I32X4_ADD_REDUCE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_simd_test_upper_to_lower_i32x4_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_UPPER_TO_LOWER_I32X4_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UpperToLowerI32x4AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 89), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 89), UniquePtrWasmSimdTestUpperToLowerI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestUpperToLowerI32x4AddReduceTest>, UniquePtrWasmSimdTestUpperToLowerI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestUpperToLowerI32x4AddReduceTest>::new_wasm_simd_test_upper_to_lower_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UpperToLowerI32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 89), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 89), UniquePtrWasmSimdTestUpperToLowerI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestUpperToLowerI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestUpperToLowerI32x4AddReduceTest>::new_wasm_simd_test_upper_to_lower_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -538,7 +539,7 @@ impl WasmSimdTestUpperToLowerI32x4AddReduceTestTestBodyClosure {
         let shuffle_kind = Simd128ShuffleOpKind::I8x16;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
+            V::from_v(TestInstance::get_parameter::<Object>(asm, 0)),
             splat_kind,
         );
         let first_shuffle = AssemblerOpInterfaceVariableReducer::simd128_shuffle(
@@ -569,7 +570,7 @@ impl WasmSimdTestUpperToLowerI32x4AddReduceTestTestBodyClosure {
         );
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+            AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 second_add,
                 extract_kind,
@@ -612,7 +613,7 @@ pub static WASM_SIMD_TEST_UPPER_TO_LOWER_I32X4_ADD_REDUCE_TEST_VTABLE: rt::Const
     rt::VTable<WasmSimdTestUpperToLowerI32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestUpperToLowerI32x4AddReduceTestVtable {
         destroy: WasmSimdTestUpperToLowerI32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -655,7 +656,7 @@ impl WasmSimdTestPairwiseF32x4AddReduceTest {
         TestInstance::run_dead_code_elimination_reducer(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Reduce)".as_ptr(),
                 c"0u".as_ptr(),
@@ -688,7 +689,7 @@ pub static WASM_SIMD_TEST_PAIRWISE_F32X4_ADD_REDUCE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_simd_test_pairwise_f32x4_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_PAIRWISE_F32X4_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PairwiseF32x4AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 123), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 123), UniquePtrWasmSimdTestPairwiseF32x4AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestPairwiseF32x4AddReduceTest>, UniquePtrWasmSimdTestPairwiseF32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestPairwiseF32x4AddReduceTest>::new_wasm_simd_test_pairwise_f32x4_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PairwiseF32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 123), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 123), UniquePtrWasmSimdTestPairwiseF32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestPairwiseF32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestPairwiseF32x4AddReduceTest>::new_wasm_simd_test_pairwise_f32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -707,7 +708,7 @@ impl WasmSimdTestPairwiseF32x4AddReduceTestTestBodyClosure {
         let shuffle_kind = Simd128ShuffleOpKind::I8x16;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Float32>(AssemblerOpInterfaceVariableReducer::float32_constant_f32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::float32_constant_f32_2(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 1.0f64 as f32,
             )),
@@ -741,7 +742,7 @@ impl WasmSimdTestPairwiseF32x4AddReduceTestTestBodyClosure {
         );
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+            AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 second_add,
                 extract_kind,
@@ -784,7 +785,7 @@ pub static WASM_SIMD_TEST_PAIRWISE_F32X4_ADD_REDUCE_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmSimdTestPairwiseF32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestPairwiseF32x4AddReduceTestVtable {
         destroy: WasmSimdTestPairwiseF32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -828,7 +829,7 @@ impl WasmSimdTestAlmostPairwiseF32x4AddReduceTest {
         // There's an additional addition.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Reduce)".as_ptr(),
                 c"0u".as_ptr(),
@@ -861,7 +862,7 @@ pub static WASM_SIMD_TEST_ALMOST_PAIRWISE_F32X4_ADD_REDUCE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_wasm_simd_test_almost_pairwise_f32x4_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_ALMOST_PAIRWISE_F32X4_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlmostPairwiseF32x4AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 157)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 157), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 157), UniquePtrWasmSimdTestAlmostPairwiseF32x4AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestAlmostPairwiseF32x4AddReduceTest>, UniquePtrWasmSimdTestAlmostPairwiseF32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestAlmostPairwiseF32x4AddReduceTest>::new_wasm_simd_test_almost_pairwise_f32x4_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlmostPairwiseF32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 157)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 157), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 157), UniquePtrWasmSimdTestAlmostPairwiseF32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestAlmostPairwiseF32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestAlmostPairwiseF32x4AddReduceTest>::new_wasm_simd_test_almost_pairwise_f32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -880,7 +881,7 @@ impl WasmSimdTestAlmostPairwiseF32x4AddReduceTestTestBodyClosure {
         let shuffle_kind = Simd128ShuffleOpKind::I8x16;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Float32>(AssemblerOpInterfaceVariableReducer::float32_constant_f32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::float32_constant_f32_2(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 1.0f64 as f32,
             )),
@@ -920,7 +921,7 @@ impl WasmSimdTestAlmostPairwiseF32x4AddReduceTestTestBodyClosure {
         );
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+            AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 second_add,
                 extract_kind,
@@ -963,7 +964,7 @@ pub static WASM_SIMD_TEST_ALMOST_PAIRWISE_F32X4_ADD_REDUCE_TEST_VTABLE: rt::Cons
     rt::VTable<WasmSimdTestAlmostPairwiseF32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestAlmostPairwiseF32x4AddReduceTestVtable {
         destroy: WasmSimdTestAlmostPairwiseF32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -995,10 +996,8 @@ impl WasmSimdTestSingleExtMulI8DotTest {
                 Simd128UnaryOpKind::I16x8UConvertI8x16High,
             ],
         };
-        for mut unop_kind in rt::values(
-            array::<Simd128UnaryOpKind, 4>::begin_mut(&raw mut converts).__i,
-            array::<Simd128UnaryOpKind, 4>::end_mut(&raw mut converts).__i,
-        ) {
+        for mut unop_kind in rt::values(array::begin_mut(&raw mut converts).__i, array::end_mut(&raw mut converts).__i)
+        {
             rt::object!(
                 TestInstance,
                 test = ReducerTest::create_from_graph::<WasmSimdTestSingleExtMulI8DotTestTestBodyClosure>(
@@ -1012,13 +1011,13 @@ impl WasmSimdTestSingleExtMulI8DotTest {
                 InstructionSelectionNormalizationReducer<
                     EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>,
                 >,
-                (),
-                (),
+                _,
+                _,
             >(test);
             TestInstance::run_dead_code_elimination_reducer(test);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, u32>(
+                EqHelper::compare::<_, u32>(
                     &raw mut gtest_ar,
                     c"test.CountOp(Opcode::kSimd128Unary)".as_ptr(),
                     c"2u".as_ptr(),
@@ -1046,7 +1045,7 @@ impl WasmSimdTestSingleExtMulI8DotTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, u32>(
+                EqHelper::compare::<_, u32>(
                     &raw mut gtest_ar,
                     c"test.CountOp(Opcode::kSimd128Binop)".as_ptr(),
                     c"1u".as_ptr(),
@@ -1081,12 +1080,12 @@ pub static WASM_SIMD_TEST_SINGLE_EXT_MUL_I8_DOT_TEST_TEST_INFO: rt::Late<*mut Te
 pub unsafe fn start_wasm_simd_test_single_ext_mul_i8_dot_test_test_info() {
     *WASM_SIMD_TEST_SINGLE_EXT_MUL_I8_DOT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SingleExtMulI8Dot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1104,10 +1103,7 @@ pub unsafe fn start_wasm_simd_test_single_ext_mul_i8_dot_test_test_info() {
                 188,
             ),
             UniquePtrWasmSimdTestSingleExtMulI8DotTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmSimdTestSingleExtMulI8DotTest>,
-                    UniquePtrWasmSimdTestSingleExtMulI8DotTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestSingleExtMulI8DotTest>(
                     TestFactoryImpl::<WasmSimdTestSingleExtMulI8DotTest>::new_wasm_simd_test_single_ext_mul_i8_dot_test(
                     ),
                 ))
@@ -1129,7 +1125,7 @@ impl WasmSimdTestSingleExtMulI8DotTestTestBodyClosure {
         let splat_kind = Simd128SplatOpKind::I8x16;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 16,
             )),
@@ -1184,7 +1180,7 @@ pub static WASM_SIMD_TEST_SINGLE_EXT_MUL_I8_DOT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmSimdTestSingleExtMulI8DotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestSingleExtMulI8DotTestVtable {
         destroy: WasmSimdTestSingleExtMulI8DotTest::destroy,
         delete: |p0| unsafe {
@@ -1221,13 +1217,13 @@ impl WasmSimdTestAddPairwiseMulI8DotTest {
             InstructionSelectionNormalizationReducer<
                 EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>,
             >,
-            (),
-            (),
+            _,
+            _,
         >(test);
         TestInstance::run_dead_code_elimination_reducer(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Unary)".as_ptr(),
                 c"2u".as_ptr(),
@@ -1255,7 +1251,7 @@ impl WasmSimdTestAddPairwiseMulI8DotTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Binop)".as_ptr(),
                 c"1u".as_ptr(),
@@ -1288,7 +1284,7 @@ pub static WASM_SIMD_TEST_ADD_PAIRWISE_MUL_I8_DOT_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_wasm_simd_test_add_pairwise_mul_i8_dot_test_test_info() {
     *WASM_SIMD_TEST_ADD_PAIRWISE_MUL_I8_DOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddPairwiseMulI8Dot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 219)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 219), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 219), UniquePtrWasmSimdTestAddPairwiseMulI8DotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestAddPairwiseMulI8DotTest>, UniquePtrWasmSimdTestAddPairwiseMulI8DotTest>(TestFactoryImpl::<WasmSimdTestAddPairwiseMulI8DotTest>::new_wasm_simd_test_add_pairwise_mul_i8_dot_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddPairwiseMulI8Dot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 219)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 219), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 219), UniquePtrWasmSimdTestAddPairwiseMulI8DotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestAddPairwiseMulI8DotTest>(TestFactoryImpl::<WasmSimdTestAddPairwiseMulI8DotTest>::new_wasm_simd_test_add_pairwise_mul_i8_dot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1304,7 +1300,7 @@ impl WasmSimdTestAddPairwiseMulI8DotTestTestBodyClosure {
         let splat_kind = Simd128SplatOpKind::I8x16;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 16,
             )),
@@ -1359,7 +1355,7 @@ pub static WASM_SIMD_TEST_ADD_PAIRWISE_MUL_I8_DOT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmSimdTestAddPairwiseMulI8DotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestAddPairwiseMulI8DotTestVtable {
         destroy: WasmSimdTestAddPairwiseMulI8DotTest::destroy,
         delete: |p0| unsafe {
@@ -1404,13 +1400,13 @@ impl WasmSimdTestSimd256Extract128LaneConstantFoldingTest {
         TestInstance::run::<
             AssemblerGraphVisitor,
             EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         // The simd256_constant and the Extract should have been eliminated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd256Constant)".as_ptr(),
                 c"0u".as_ptr(),
@@ -1438,7 +1434,7 @@ impl WasmSimdTestSimd256Extract128LaneConstantFoldingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd256Extract128Lane)".as_ptr(),
                 c"0u".as_ptr(),
@@ -1465,30 +1461,30 @@ impl WasmSimdTestSimd256Extract128LaneConstantFoldingTest {
             }
         }
         // Testing that `low` and `high` have the right value.
-        let actual_low = array::<u8, 16>::data(
+        let actual_low = array::data(
             &raw const (*CapturedOperation::get_as::<
                 Simd128ConstantOp,
                 { OperationT::<Simd128ConstantOp>::OPCODE as u8 },
             >(TestInstance::get_capture(
                 test,
-                &rt::scoped(string::with_s(c"low".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"low".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             )))
             .value,
         );
-        let actual_high = array::<u8, 16>::data(
+        let actual_high = array::data(
             &raw const (*CapturedOperation::get_as::<
                 Simd128ConstantOp,
                 { OperationT::<Simd128ConstantOp>::OPCODE as u8 },
             >(TestInstance::get_capture(
                 test,
-                &rt::scoped(string::with_s(c"high".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"high".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             )))
             .value,
         );
         for i in 0..SIMD128_SIZE {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u8, u8>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_low[i]".as_ptr(),
                     c"actual_low[i]".as_ptr(),
@@ -1516,7 +1512,7 @@ impl WasmSimdTestSimd256Extract128LaneConstantFoldingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u8, u8>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_high[i]".as_ptr(),
                     c"actual_high[i]".as_ptr(),
@@ -1551,40 +1547,7 @@ pub static WASM_SIMD_TEST_SIMD256_EXTRACT128_LANE_CONSTANT_FOLDING_TEST_TEST_INF
 
 pub unsafe fn start_wasm_simd_test_simd256_extract128_lane_constant_folding_test_test_info() {
     *WASM_SIMD_TEST_SIMD256_EXTRACT128_LANE_CONSTANT_FOLDING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Simd256Extract128Lane_ConstantFolding".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                300,
-            ))
-            .0,
-            get_type_id_wasm_simd_test(),
-            SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
-                300,
-            ),
-            SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
-                300,
-            ),
-            UniquePtrWasmSimdTestSimd256Extract128LaneConstantFoldingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmSimdTestSimd256Extract128LaneConstantFoldingTest>,
-                    UniquePtrWasmSimdTestSimd256Extract128LaneConstantFoldingTest,
-                >(TestFactoryImpl::<
-                    WasmSimdTestSimd256Extract128LaneConstantFoldingTest,
-                >::new_wasm_simd_test_simd256_extract128_lane_constant_folding_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd256Extract128Lane_ConstantFolding".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 300)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 300), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 300), UniquePtrWasmSimdTestSimd256Extract128LaneConstantFoldingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestSimd256Extract128LaneConstantFoldingTest>(TestFactoryImpl::<WasmSimdTestSimd256Extract128LaneConstantFoldingTest>::new_wasm_simd_test_simd256_extract128_lane_constant_folding_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1606,20 +1569,22 @@ impl WasmSimdTestSimd256Extract128LaneConstantFoldingTestTestBodyClosure {
             simd256_cst,
             0,
         ));
-        TestInstance::capture_v::<Simd128>(
+        // DCHECK(__ output_graph().Get(low).template Is<Simd256Extract128LaneOp>());
+        TestInstance::capture_v(
             asm,
             low,
-            &rt::scoped(string::with_s(c"low".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"low".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         let high = V::<Simd128>::from_op_index(AssemblerOpInterfaceVariableReducer::simd256_extract128_lane(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             simd256_cst,
             1,
         ));
-        TestInstance::capture_v::<Simd128>(
+        // DCHECK(__ output_graph().Get(high).template Is<Simd256Extract128LaneOp>());
+        TestInstance::capture_v(
             asm,
             high,
-            &rt::scoped(string::with_s(c"high".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"high".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
@@ -1674,7 +1639,7 @@ pub static WASM_SIMD_TEST_SIMD256_EXTRACT128_LANE_CONSTANT_FOLDING_TEST_VTABLE: 
     rt::VTable<WasmSimdTestSimd256Extract128LaneConstantFoldingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestSimd256Extract128LaneConstantFoldingTestVtable {
         destroy: WasmSimdTestSimd256Extract128LaneConstantFoldingTest::destroy,
         delete: |p0| unsafe {
@@ -1720,7 +1685,7 @@ impl WasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest {
         TestInstance::run_dead_code_elimination_reducer(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128ExtractLane)".as_ptr(),
                 c"4u".as_ptr(),
@@ -1754,7 +1719,7 @@ pub static WASM_SIMD_TEST_OPTIMIZATION_CASE_ASYMMETRICAL_I32X4_ADD_REDUCE_TEST_T
 
 pub unsafe fn start_wasm_simd_test_optimization_case_asymmetrical_i32x4_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_OPTIMIZATION_CASE_ASYMMETRICAL_I32X4_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizationCaseAsymmetricalI32x4AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 346)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 346), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 346), UniquePtrWasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest>, UniquePtrWasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest>::new_wasm_simd_test_optimization_case_asymmetrical_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizationCaseAsymmetricalI32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 346)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 346), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 346), UniquePtrWasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest>::new_wasm_simd_test_optimization_case_asymmetrical_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1772,47 +1737,47 @@ impl WasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTestTestBodyClosure {
         // Testing graph like (i.3 ADD (i.2 ADD (i.1 ADD i.0)))
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 9,
             )),
             splat_kind,
         );
-        let extract1 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract1 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             0,
         ));
-        let extract2 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract2 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             1,
         ));
-        let extract3 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract3 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             2,
         ));
-        let extract4 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract4 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             3,
         ));
-        let add1 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add1 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract1),
             ConstOrV::<Word32, u32>::from_v(extract2),
         );
-        let add2 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add2 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(add1),
             ConstOrV::<Word32, u32>::from_v(extract3),
         );
-        let add3 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add3 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(add2),
             ConstOrV::<Word32, u32>::from_v(extract4),
@@ -1853,7 +1818,7 @@ pub static WASM_SIMD_TEST_OPTIMIZATION_CASE_ASYMMETRICAL_I32X4_ADD_REDUCE_TEST_V
     rt::VTable<WasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTestVtable {
         destroy: WasmSimdTestOptimizationCaseAsymmetricalI32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -1899,7 +1864,7 @@ impl WasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest {
         TestInstance::run_dead_code_elimination_reducer(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128ExtractLane)".as_ptr(),
                 c"4u".as_ptr(),
@@ -1933,7 +1898,7 @@ pub static WASM_SIMD_TEST_OPTIMIZATION_CASE_SYMMETRICAL_I32X4_ADD_REDUCE_TEST_TE
 
 pub unsafe fn start_wasm_simd_test_optimization_case_symmetrical_i32x4_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_OPTIMIZATION_CASE_SYMMETRICAL_I32X4_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizationCaseSymmetricalI32x4AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 381), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 381), UniquePtrWasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest>, UniquePtrWasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest>::new_wasm_simd_test_optimization_case_symmetrical_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizationCaseSymmetricalI32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 381), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 381), UniquePtrWasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest>::new_wasm_simd_test_optimization_case_symmetrical_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1951,47 +1916,47 @@ impl WasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTestTestBodyClosure {
         // Testing graph like ((i.3 ADD i.2) ADD (i.1 ADD i.0)))
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 9,
             )),
             splat_kind,
         );
-        let extract1 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract1 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             0,
         ));
-        let extract2 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract2 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             1,
         ));
-        let extract3 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract3 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             2,
         ));
-        let extract4 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract4 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             3,
         ));
-        let add1 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add1 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract1),
             ConstOrV::<Word32, u32>::from_v(extract2),
         );
-        let add2 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add2 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract3),
             ConstOrV::<Word32, u32>::from_v(extract4),
         );
-        let add3 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add3 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(add1),
             ConstOrV::<Word32, u32>::from_v(add2),
@@ -2031,7 +1996,7 @@ pub static WASM_SIMD_TEST_OPTIMIZATION_CASE_SYMMETRICAL_I32X4_ADD_REDUCE_TEST_VT
     rt::VTable<WasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTestVtable {
         destroy: WasmSimdTestOptimizationCaseSymmetricalI32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -2077,7 +2042,7 @@ impl WasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest {
         TestInstance::run_dead_code_elimination_reducer(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Reduce)".as_ptr(),
                 c"0u".as_ptr(),
@@ -2111,7 +2076,7 @@ pub static WASM_SIMD_TEST_FAILURE_CASE_DUPLICATE_INPUTS_I32X4_ADD_REDUCE_TEST_TE
 
 pub unsafe fn start_wasm_simd_test_failure_case_duplicate_inputs_i32x4_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_FAILURE_CASE_DUPLICATE_INPUTS_I32X4_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailureCaseDuplicateInputsI32x4AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 416)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 416), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 416), UniquePtrWasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest>, UniquePtrWasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest>::new_wasm_simd_test_failure_case_duplicate_inputs_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailureCaseDuplicateInputsI32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 416)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 416), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 416), UniquePtrWasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest>::new_wasm_simd_test_failure_case_duplicate_inputs_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2129,47 +2094,47 @@ impl WasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTestTestBodyClosure {
         // Testing graph like (i.0 ADD (i.0 ADD (i.0 ADD i.0)))
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 9,
             )),
             splat_kind,
         );
-        let extract1 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract1 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             0,
         ));
-        let extract2 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract2 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             0,
         ));
-        let extract3 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract3 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             0,
         ));
-        let extract4 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract4 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             0,
         ));
-        let add1 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add1 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract1),
             ConstOrV::<Word32, u32>::from_v(extract2),
         );
-        let add2 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add2 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(add1),
             ConstOrV::<Word32, u32>::from_v(extract3),
         );
-        let add3 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add3 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(add2),
             ConstOrV::<Word32, u32>::from_v(extract4),
@@ -2209,7 +2174,7 @@ pub static WASM_SIMD_TEST_FAILURE_CASE_DUPLICATE_INPUTS_I32X4_ADD_REDUCE_TEST_VT
     rt::VTable<WasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTestVtable {
         destroy: WasmSimdTestFailureCaseDuplicateInputsI32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -2255,7 +2220,7 @@ impl WasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest {
         TestInstance::run_dead_code_elimination_reducer(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Reduce)".as_ptr(),
                 c"0u".as_ptr(),
@@ -2289,7 +2254,7 @@ pub static WASM_SIMD_TEST_FAILURE_CASE_DUPLICATE_INPUTS2_I32X4_ADD_REDUCE_TEST_T
 
 pub unsafe fn start_wasm_simd_test_failure_case_duplicate_inputs2_i32x4_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_FAILURE_CASE_DUPLICATE_INPUTS2_I32X4_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailureCaseDuplicateInputs2I32x4AddReduce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 451), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 451), UniquePtrWasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest>, UniquePtrWasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest>::new_wasm_simd_test_failure_case_duplicate_inputs2_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailureCaseDuplicateInputs2I32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 451), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 451), UniquePtrWasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest>::new_wasm_simd_test_failure_case_duplicate_inputs2_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2306,57 +2271,57 @@ impl WasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTestTestBodyClosure {
         let extract_kind = Simd128ExtractLaneOpKind::I32x4;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 9,
             )),
             splat_kind,
         );
-        let extract1 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract1 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             0,
         ));
-        let extract2 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract2 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             1,
         ));
-        let extract3 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract3 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             2,
         ));
-        let extract4 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract4 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input,
             extract_kind,
             3,
         ));
-        let add1 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add1 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract3),
             ConstOrV::<Word32, u32>::from_v(extract4),
         );
-        AssemblerOpInterfaceVariableReducer::word32_add(
+        AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract3),
             ConstOrV::<Word32, u32>::from_v(extract3),
         );
-        let add2 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add2 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract2),
             ConstOrV::<Word32, u32>::from_v(extract1),
         );
-        let add3 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add3 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract2),
             ConstOrV::<Word32, u32>::from_v(add1),
         );
-        let add4 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add4 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(add2),
             ConstOrV::<Word32, u32>::from_v(add3),
@@ -2396,7 +2361,7 @@ pub static WASM_SIMD_TEST_FAILURE_CASE_DUPLICATE_INPUTS2_I32X4_ADD_REDUCE_TEST_V
     rt::VTable<WasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTestVtable {
         destroy: WasmSimdTestFailureCaseDuplicateInputs2I32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -2442,7 +2407,7 @@ impl WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest {
         TestInstance::run_dead_code_elimination_reducer(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Reduce)".as_ptr(),
                 c"0u".as_ptr(),
@@ -2476,40 +2441,7 @@ pub static WASM_SIMD_TEST_FAILURE_CASE_MIXED_INPUTS_I32X4_ADD_REDUCE_TEST_TEST_I
 
 pub unsafe fn start_wasm_simd_test_failure_case_mixed_inputs_i32x4_add_reduce_test_test_info() {
     *WASM_SIMD_TEST_FAILURE_CASE_MIXED_INPUTS_I32X4_ADD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FailureCaseMixedInputsI32x4AddReduce".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                487,
-            ))
-            .0,
-            get_type_id_wasm_simd_test(),
-            SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
-                487,
-            ),
-            SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
-                487,
-            ),
-            UniquePtrWasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest>,
-                    UniquePtrWasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest,
-                >(TestFactoryImpl::<
-                    WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest,
-                >::new_wasm_simd_test_failure_case_mixed_inputs_i32x4_add_reduce_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailureCaseMixedInputsI32x4AddReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 487), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 487), UniquePtrWasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest>(TestFactoryImpl::<WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest>::new_wasm_simd_test_failure_case_mixed_inputs_i32x4_add_reduce_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2527,7 +2459,7 @@ impl WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTestTestBodyClosure {
         // Testing graph like (i.3 ADD (i.2 ADD (j.1 ADD j.0)))
         let input1 = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 9,
             )),
@@ -2535,47 +2467,47 @@ impl WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTestTestBodyClosure {
         );
         let input2 = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 9,
             )),
             splat_kind,
         );
-        let extract1 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract1 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input1,
             extract_kind,
             0,
         ));
-        let extract2 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract2 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input1,
             extract_kind,
             1,
         ));
-        let extract3 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract3 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input2,
             extract_kind,
             2,
         ));
-        let extract4 = V::<Word32>::cast::<Any>(AssemblerOpInterfaceVariableReducer::simd128_extract_lane(
+        let extract4 = V::<Word32>::cast(AssemblerOpInterfaceVariableReducer::simd128_extract_lane_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             input2,
             extract_kind,
             3,
         ));
-        let add1 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add1 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(extract1),
             ConstOrV::<Word32, u32>::from_v(extract2),
         );
-        let add2 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add2 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(add1),
             ConstOrV::<Word32, u32>::from_v(extract3),
         );
-        let add3 = AssemblerOpInterfaceVariableReducer::word32_add(
+        let add3 = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(add2),
             ConstOrV::<Word32, u32>::from_v(extract4),
@@ -2615,7 +2547,7 @@ pub static WASM_SIMD_TEST_FAILURE_CASE_MIXED_INPUTS_I32X4_ADD_REDUCE_TEST_VTABLE
     rt::VTable<WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTestVtable {
         destroy: WasmSimdTestFailureCaseMixedInputsI32x4AddReduceTest::destroy,
         delete: |p0| unsafe {
@@ -2652,7 +2584,7 @@ impl WasmSimdTestSimd128ConstantValueNumberingTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Constant)".as_ptr(),
                 c"2u".as_ptr(),
@@ -2681,12 +2613,12 @@ impl WasmSimdTestSimd128ConstantValueNumberingTest {
         TestInstance::run::<
             AssemblerValueNumberingReducer,
             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Constant)".as_ptr(),
                 c"1u".as_ptr(),
@@ -2719,7 +2651,7 @@ pub static WASM_SIMD_TEST_SIMD128_CONSTANT_VALUE_NUMBERING_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_wasm_simd_test_simd128_constant_value_numbering_test_test_info() {
     *WASM_SIMD_TEST_SIMD128_CONSTANT_VALUE_NUMBERING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd128ConstantValueNumbering".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 526)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 526), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 526), UniquePtrWasmSimdTestSimd128ConstantValueNumberingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestSimd128ConstantValueNumberingTest>, UniquePtrWasmSimdTestSimd128ConstantValueNumberingTest>(TestFactoryImpl::<WasmSimdTestSimd128ConstantValueNumberingTest>::new_wasm_simd_test_simd128_constant_value_numbering_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd128ConstantValueNumbering".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 526)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 526), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 526), UniquePtrWasmSimdTestSimd128ConstantValueNumberingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestSimd128ConstantValueNumberingTest>(TestFactoryImpl::<WasmSimdTestSimd128ConstantValueNumberingTest>::new_wasm_simd_test_simd128_constant_value_numbering_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2784,7 +2716,7 @@ pub static WASM_SIMD_TEST_SIMD128_CONSTANT_VALUE_NUMBERING_TEST_VTABLE: rt::Cons
     rt::VTable<WasmSimdTestSimd128ConstantValueNumberingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestSimd128ConstantValueNumberingTestVtable {
         destroy: WasmSimdTestSimd128ConstantValueNumberingTest::destroy,
         delete: |p0| unsafe {
@@ -2822,12 +2754,12 @@ impl WasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest {
         TestInstance::run::<
             AssemblerValueNumberingReducer,
             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Constant)".as_ptr(),
                 c"2u".as_ptr(),
@@ -2861,7 +2793,7 @@ pub static WASM_SIMD_TEST_SIMD128_CONSTANT_VALUE_NUMBERING_DISTINCT_VALUES_TEST_
 
 pub unsafe fn start_wasm_simd_test_simd128_constant_value_numbering_distinct_values_test_test_info() {
     *WASM_SIMD_TEST_SIMD128_CONSTANT_VALUE_NUMBERING_DISTINCT_VALUES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd128ConstantValueNumberingDistinctValues".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 541)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 541), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 541), UniquePtrWasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest>, UniquePtrWasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest>(TestFactoryImpl::<WasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest>::new_wasm_simd_test_simd128_constant_value_numbering_distinct_values_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd128ConstantValueNumberingDistinctValues".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 541)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 541), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 541), UniquePtrWasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest>(TestFactoryImpl::<WasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest>::new_wasm_simd_test_simd128_constant_value_numbering_distinct_values_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2933,7 +2865,7 @@ pub static WASM_SIMD_TEST_SIMD128_CONSTANT_VALUE_NUMBERING_DISTINCT_VALUES_TEST_
     rt::VTable<WasmSimdTestSimd128ConstantValueNumberingDistinctValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestSimd128ConstantValueNumberingDistinctValuesTestVtable {
         destroy: WasmSimdTestSimd128ConstantValueNumberingDistinctValuesTest::destroy,
         delete: |p0| unsafe {
@@ -2967,7 +2899,7 @@ impl WasmSimdTestSimd128ShuffleValueNumberingTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Shuffle)".as_ptr(),
                 c"3u".as_ptr(),
@@ -2996,13 +2928,13 @@ impl WasmSimdTestSimd128ShuffleValueNumberingTest {
         TestInstance::run::<
             AssemblerValueNumberingReducer,
             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         // {a} and {b} collapse; {c} has a different shuffle and stays.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd128Shuffle)".as_ptr(),
                 c"2u".as_ptr(),
@@ -3035,7 +2967,7 @@ pub static WASM_SIMD_TEST_SIMD128_SHUFFLE_VALUE_NUMBERING_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_simd_test_simd128_shuffle_value_numbering_test_test_info() {
     *WASM_SIMD_TEST_SIMD128_SHUFFLE_VALUE_NUMBERING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd128ShuffleValueNumbering".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 557), UniquePtrWasmSimdTestSimd128ShuffleValueNumberingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestSimd128ShuffleValueNumberingTest>, UniquePtrWasmSimdTestSimd128ShuffleValueNumberingTest>(TestFactoryImpl::<WasmSimdTestSimd128ShuffleValueNumberingTest>::new_wasm_simd_test_simd128_shuffle_value_numbering_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd128ShuffleValueNumbering".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 557), UniquePtrWasmSimdTestSimd128ShuffleValueNumberingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestSimd128ShuffleValueNumberingTest>(TestFactoryImpl::<WasmSimdTestSimd128ShuffleValueNumberingTest>::new_wasm_simd_test_simd128_shuffle_value_numbering_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3052,7 +2984,7 @@ impl WasmSimdTestSimd128ShuffleValueNumberingTestTestBodyClosure {
         let shuffle_kind = Simd128ShuffleOpKind::I8x16;
         let input = AssemblerOpInterfaceVariableReducer::simd128_splat(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<Any>::from_v::<Float32>(AssemblerOpInterfaceVariableReducer::float32_constant_f32(
+            V::from_v(AssemblerOpInterfaceVariableReducer::float32_constant_f32_2(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 1.0f64 as f32,
             )),
@@ -3131,7 +3063,7 @@ pub static WASM_SIMD_TEST_SIMD128_SHUFFLE_VALUE_NUMBERING_TEST_VTABLE: rt::Const
     rt::VTable<WasmSimdTestSimd128ShuffleValueNumberingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestSimd128ShuffleValueNumberingTestVtable {
         destroy: WasmSimdTestSimd128ShuffleValueNumberingTest::destroy,
         delete: |p0| unsafe {
@@ -3165,7 +3097,7 @@ impl WasmSimdTestSimd256ConstantValueNumberingTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd256Constant)".as_ptr(),
                 c"2u".as_ptr(),
@@ -3194,12 +3126,12 @@ impl WasmSimdTestSimd256ConstantValueNumberingTest {
         TestInstance::run::<
             AssemblerValueNumberingReducer,
             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kSimd256Constant)".as_ptr(),
                 c"1u".as_ptr(),
@@ -3232,7 +3164,7 @@ pub static WASM_SIMD_TEST_SIMD256_CONSTANT_VALUE_NUMBERING_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_wasm_simd_test_simd256_constant_value_numbering_test_test_info() {
     *WASM_SIMD_TEST_SIMD256_CONSTANT_VALUE_NUMBERING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd256ConstantValueNumbering".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 581)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 581), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 581), UniquePtrWasmSimdTestSimd256ConstantValueNumberingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSimdTestSimd256ConstantValueNumberingTest>, UniquePtrWasmSimdTestSimd256ConstantValueNumberingTest>(TestFactoryImpl::<WasmSimdTestSimd256ConstantValueNumberingTest>::new_wasm_simd_test_simd256_constant_value_numbering_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Simd256ConstantValueNumbering".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 581)).0, get_type_id_wasm_simd_test(), SuiteApiResolver::<WasmSimdTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 581), SuiteApiResolver::<WasmSimdTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(), 581), UniquePtrWasmSimdTestSimd256ConstantValueNumberingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSimdTestSimd256ConstantValueNumberingTest>(TestFactoryImpl::<WasmSimdTestSimd256ConstantValueNumberingTest>::new_wasm_simd_test_simd256_constant_value_numbering_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3298,7 +3230,7 @@ pub static WASM_SIMD_TEST_SIMD256_CONSTANT_VALUE_NUMBERING_TEST_VTABLE: rt::Cons
     rt::VTable<WasmSimdTestSimd256ConstantValueNumberingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSimdTestSimd256ConstantValueNumberingTestVtable {
         destroy: WasmSimdTestSimd256ConstantValueNumberingTest::destroy,
         delete: |p0| unsafe {

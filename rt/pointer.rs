@@ -215,31 +215,57 @@ pub trait Place: Sized {
 }
 impl<T> Place for T {}
 
-/// The first base of a class, which is the field `base`: an object finds by itself what that has. `array.map()`, `array.map_ = map`
+/// The first base of a class, which is the field `base`: an object finds by itself what that has. `array.map()`, `array.map_`.
+/// `Node as NodeBase`: the fields of the base are written out in the class, and start where it starts.
 #[macro_export]
 macro_rules! derives {
     ([$($parameters:tt)*] $class:ty, $field:ident: $base:ty) => {
+        $crate::derives!([$($parameters)*] $class, $base, |this| &this.$field, |this| &mut this.$field);
+    };
+    ([$($parameters:tt)*] $class:ty as $base:ty) => {
+        $crate::derives!([$($parameters)*] $class, $base, |this| unsafe { &*(&raw const *this).cast() }, |this| unsafe { &mut *(&raw mut *this).cast() });
+    };
+    ([$($parameters:tt)*] $class:ty, $base:ty, |$this:ident| $from:expr, |$this_mut:ident| $from_mut:expr) => {
         impl<$($parameters)*> core::ops::Deref for $class {
             type Target = $base;
             #[inline(always)]
-            fn deref(&self) -> &$base { &self.$field }
+            fn deref(&self) -> &$base {
+                let $this = self;
+                $from
+            }
         }
         impl<$($parameters)*> core::ops::DerefMut for $class {
             #[inline(always)]
-            fn deref_mut(&mut self) -> &mut $base { &mut self.$field }
+            fn deref_mut(&mut self) -> &mut $base {
+                let $this_mut = self;
+                $from_mut
+            }
         }
     };
-    ($class:ty, $field:ident: $base:ty) => {
-        impl core::ops::Deref for $class {
-            type Target = $base;
+    ($($class:tt)*) => { $crate::derives!([] $($class)*); };
+}
+
+/// What the `->` of a class of C++ leads to: its objects find what that has, as with `->`. `handle.map()`.
+#[macro_export]
+macro_rules! leads {
+    ([$($parameters:tt)*] $class:ty => $to:ty, |$this:ident| $pointer:expr $(, where $($bounds:tt)*)?) => {
+        impl<$($parameters)*> core::ops::Deref for $class $(where $($bounds)*)? {
+            type Target = $to;
             #[inline(always)]
-            fn deref(&self) -> &$base { &self.$field }
+            fn deref(&self) -> &$to {
+                let $this = self;
+                unsafe { &*$pointer.raw() }
+            }
         }
-        impl core::ops::DerefMut for $class {
+        impl<$($parameters)*> core::ops::DerefMut for $class $(where $($bounds)*)? {
             #[inline(always)]
-            fn deref_mut(&mut self) -> &mut $base { &mut self.$field }
+            fn deref_mut(&mut self) -> &mut $to {
+                let $this = &*self;
+                unsafe { &mut *$pointer.raw() }
+            }
         }
     };
+    ($($class:tt)*) => { $crate::leads!([] $($class)*); };
 }
 
 impl<T> crate::Walk for Ptr<T> {

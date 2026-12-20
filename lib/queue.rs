@@ -9,9 +9,10 @@
 //
 // From third_party/libc++/src/include/queue
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{IdleTask, Task};
 use crate::lib::algorithm::{SiftUpRarityStateEntry, push_heap};
+use crate::lib::compare::Lt;
 use crate::lib::deque::{deque, swap};
 use crate::lib::functional::less;
 use crate::lib::iterator::__wrap_iter;
@@ -20,6 +21,7 @@ use crate::lib::split_buffer::{SplitBufferAllocator, SplitBufferConstructTransac
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
+use std::marker::PhantomData;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::corpus::corpus::RarityStateEntry;
 #[cfg(feature = "v8")]
@@ -53,16 +55,16 @@ use crate::lib::memory::Delete;
 #[derive(Clone, Copy)]
 pub struct queue<_Tp, _Container> {
     pub c: _Container,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl<_Tp: Copy, _Container: Copy> queue<_Tp, _Container> {
     #[inline]
     pub unsafe fn destroy_2<const N: usize, const M: isize>(this: *mut Self)
     where
-        _Container: Destroy<(), (), (), N, M, 0>,
+        _Container: Dtor<(), (), (), N, M, 0>,
     {
-        <_Container as Destroy<(), (), (), N, M, 0>>::destroy(&raw mut (*this).c);
+        <_Container as Dtor<(), (), (), N, M, 0>>::dtor(&raw mut (*this).c);
     }
 }
 
@@ -89,7 +91,7 @@ impl<T: Copy> queue<unique_ptr<T, default_delete<T>>, deque<unique_ptr<T, defaul
     where
         T: Delete<(), (), ()>,
     {
-        deque::<unique_ptr<T, default_delete<T>>>::destroy_2::<64, 64>(&raw mut (*this).c);
+        deque::destroy_2::<64, 64>(&raw mut (*this).c);
     }
 
     #[cfg(feature = "v8")]
@@ -108,7 +110,7 @@ impl<T: Copy> queue<unique_ptr<T, default_delete<T>>, deque<unique_ptr<T, defaul
             unique_ptr<T, default_delete<T>>,
         >: rt::Destroy,
     {
-        deque::<unique_ptr<T, default_delete<T>>>::push_back::<64>(&raw mut (*this).c, __v);
+        deque::push_back::<64>(&raw mut (*this).c, __v);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -117,11 +119,11 @@ impl<T: Copy> queue<unique_ptr<T, default_delete<T>>, deque<unique_ptr<T, defaul
     where
         T: Delete<(), (), ()>,
     {
-        deque::<unique_ptr<T, default_delete<T>>>::pop_front_2::<64>(&raw mut (*this).c);
+        deque::pop_front_2::<64>(&raw mut (*this).c);
     }
 
     #[inline]
-    pub unsafe fn swap(this: *mut Self, __q: *mut Self) { swap::<T>(&raw mut (*this).c, &raw mut (*__q).c); }
+    pub unsafe fn swap(this: *mut Self, __q: *mut Self) { swap(&raw mut (*this).c, &raw mut (*__q).c); }
 }
 
 pub type QueueTask = queue<unique_ptr<Task, default_delete<Task>>, deque<unique_ptr<Task, default_delete<Task>>>>;
@@ -140,14 +142,15 @@ pub type QueueDeserializationUnit = queue<
 
 impl<_Tp: Copy> queue<_Tp, deque<_Tp>> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { c: deque::<_Tp>::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { c: deque::new(), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { deque::<_Tp>::empty(&raw const (*this).c) }
+    pub unsafe fn empty(this: *const Self) -> bool { deque::empty(&raw const (*this).c) }
 
     #[inline]
-    pub unsafe fn front<const N: usize>(this: *mut Self) -> *mut _Tp { deque::<_Tp>::front::<N>(&raw mut (*this).c) }
+    pub unsafe fn front<const N: usize>(this: *mut Self) -> *mut _Tp { deque::front::<N>(&raw mut (*this).c) }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn push_move<const N: usize>(this: *mut Self, __v: *mut _Tp)
@@ -156,25 +159,24 @@ impl<_Tp: Copy> queue<_Tp, deque<_Tp>> {
         SplitBufferAllocator<*mut _Tp>: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        deque::<_Tp>::push_back_move::<N>(&raw mut (*this).c, __v);
+        deque::push_back_move::<N>(&raw mut (*this).c, __v);
     }
 
     #[inline]
-    pub unsafe fn pop_2<const N: usize>(this: *mut Self) { deque::<_Tp>::pop_front::<N>(&raw mut (*this).c); }
+    pub unsafe fn pop_2<const N: usize>(this: *mut Self) { deque::pop_front::<N>(&raw mut (*this).c); }
 }
 
 #[cfg(feature = "v8")]
 impl<_Tp: Copy> queue<_Tp, ZoneDeque<_Tp>> {
     #[inline]
-    pub unsafe fn with_c(__c: *mut ZoneDeque<_Tp>) -> Self {
-        Self { c: ZoneDeque::<_Tp>::new_move(__c), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn with_move(__c: *mut ZoneDeque<_Tp>) -> Self { Self { c: ZoneDeque::new_move(__c), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        DequeRecyclingZoneAllocator::<_Tp>::empty(&raw const (*this).c as *const DequeRecyclingZoneAllocator<_Tp>)
+        DequeRecyclingZoneAllocator::empty(&raw const (*this).c as *const DequeRecyclingZoneAllocator<_Tp>)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn push<const N: usize>(this: *mut Self, __v: *mut _Tp)
     where
@@ -185,15 +187,12 @@ impl<_Tp: Copy> queue<_Tp, ZoneDeque<_Tp>> {
         >: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        DequeRecyclingZoneAllocator::<_Tp>::push_back::<N>(
-            &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>,
-            __v,
-        );
+        DequeRecyclingZoneAllocator::push_back::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>, __v);
     }
 
     #[inline]
     pub unsafe fn pop<const N: usize>(this: *mut Self) {
-        DequeRecyclingZoneAllocator::<_Tp>::pop_front::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>);
+        DequeRecyclingZoneAllocator::pop_front::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>);
     }
 }
 
@@ -201,9 +200,7 @@ impl<_Tp: Copy> queue<_Tp, ZoneDeque<_Tp>> {
 impl<T: Copy> queue<*mut T, ZoneDeque<*mut T>> {
     #[inline]
     pub unsafe fn front(this: *mut Self) -> *mut *mut T {
-        DequeRecyclingZoneAllocator::<*mut T>::front::<64>(
-            &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<*mut T>,
-        )
+        DequeRecyclingZoneAllocator::front::<64>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<*mut T>)
     }
 
     #[inline]
@@ -216,7 +213,7 @@ impl<T: Copy> queue<*mut T, ZoneDeque<*mut T>> {
         >: rt::Destroy,
         unique_ptr_2<*mut *mut T, __allocator_destructor<RecyclingZoneAllocator<*mut T>>, *mut T>: rt::Destroy,
     {
-        DequeRecyclingZoneAllocator::<*mut T>::push_back_copy::<64>(
+        DequeRecyclingZoneAllocator::push_back_copy::<64>(
             &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<*mut T>,
             __v,
         );
@@ -226,7 +223,7 @@ impl<T: Copy> queue<*mut T, ZoneDeque<*mut T>> {
 impl QueueUsize {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace<T: Copy, _Args0: Copy>(
+    pub unsafe fn emplace<_Args0: Copy, T: Copy>(
         this: *mut Self,
         __args: *mut T,
         __args_2: *mut usize,
@@ -234,7 +231,7 @@ impl QueueUsize {
     where
         *mut pair<usize, usize>: ConstructAt<T, usize, _Args0, *mut usize>,
     {
-        deque::<pair<usize, usize>>::emplace_back_2::<T, _Args0>(&raw mut (*this).c, __args, __args_2)
+        deque::<pair<usize, usize>>::emplace_back_2::<_Args0, T>(&raw mut (*this).c, __args, __args_2)
     }
 }
 
@@ -243,7 +240,7 @@ impl QueueUsize {
 pub struct priority_queue<_Tp, _Container, _Compare> {
     pub c: _Container,
     pub comp: _Compare,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 #[cfg(feature = "redline")]
@@ -252,13 +249,12 @@ pub type PriorityQueueRarityStateEntry =
 
 impl<_Tp: Copy, _Compare: Copy> priority_queue<_Tp, vector<_Tp, allocator<_Tp>>, _Compare> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<_Tp, allocator<_Tp>>::destroy(&raw mut (*this).c); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).c); }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { c: vector::<_Tp, allocator<_Tp>>::new(), comp: rt::zeroed::<_Compare>(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new() -> Self { Self { c: vector::new(), comp: rt::zeroed::<_Compare>(), _of: PhantomData } }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn push_move(this: *mut Self, __v: _Tp)
@@ -266,12 +262,8 @@ impl<_Tp: Copy, _Compare: Copy> priority_queue<_Tp, vector<_Tp, allocator<_Tp>>,
         __split_buffer<_Tp>: rt::Destroy,
         __wrap_iter<*mut _Tp>: SiftUpRarityStateEntry<_Compare>,
     {
-        vector::<_Tp, allocator<_Tp>>::push_back_move(&raw mut (*this).c, __v);
-        push_heap::<__wrap_iter<*mut _Tp>, _Compare>(
-            vector::<_Tp, allocator<_Tp>>::begin_mut(&raw mut (*this).c),
-            vector::<_Tp, allocator<_Tp>>::end_mut(&raw mut (*this).c),
-            (*this).comp,
-        );
+        vector::push_back(&raw mut (*this).c, __v);
+        push_heap(vector::begin_mut(&raw mut (*this).c), vector::end_mut(&raw mut (*this).c), (*this).comp);
     }
 }
 
@@ -327,26 +319,24 @@ impl<_Tp: Copy, _Container: Copy, _Compare: Copy> priority_queue<_Tp, _Container
 
 impl<_Tp: Copy> priority_queue<_Tp, vector<_Tp, allocator<_Tp>>, less<_Tp>> {
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { vector::<_Tp, allocator<_Tp>>::size(&raw const (*this).c) }
+    pub unsafe fn size(this: *const Self) -> usize { vector::size(&raw const (*this).c) }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace(this: *mut Self, __args: usize, __args_2: WasmCompilationUnit)
     where
         __split_buffer<_Tp>: rt::Destroy,
         *mut _Tp: ConstructAt<usize, WasmCompilationUnit, *mut usize, *mut WasmCompilationUnit>,
-        __wrap_iter<*mut _Tp>: SiftUpRarityStateEntry<less<_Tp>>,
+        _Tp: Lt,
     {
-        vector::<_Tp, allocator<_Tp>>::emplace_back::<usize, WasmCompilationUnit, *mut usize, *mut WasmCompilationUnit>(
-            &raw mut (*this).c,
-            __args,
-            __args_2,
-        );
-        push_heap::<__wrap_iter<*mut _Tp>, less<_Tp>>(
-            vector::<_Tp, allocator<_Tp>>::begin_mut(&raw mut (*this).c),
-            vector::<_Tp, allocator<_Tp>>::end_mut(&raw mut (*this).c),
-            (*this).comp,
-        );
+        vector::<_Tp, allocator<_Tp>>::emplace_back_with_2_args::<
+            *mut usize,
+            *mut WasmCompilationUnit,
+            usize,
+            WasmCompilationUnit,
+        >(&raw mut (*this).c, __args, __args_2);
+        push_heap(vector::begin_mut(&raw mut (*this).c), vector::end_mut(&raw mut (*this).c), (*this).comp);
     }
 }
 

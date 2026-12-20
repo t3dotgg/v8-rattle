@@ -6,20 +6,23 @@
 
 /// Return the largest multiple of m which is <= x.
 #[inline]
-pub unsafe fn round_down_with_m_i32(x: i32, m: isize) -> i32 {
+pub unsafe fn round_down_with_isize_i32(x: i32, m: isize) -> i32 {
     // m must be a power of two.
+    // DCHECK(m != 0 && ((m & (m - 1)) == 0));
     x & m.wrapping_neg() as i32
 }
 
 #[inline]
-pub unsafe fn round_down_with_m_isize(x: isize, m: isize) -> isize {
+pub unsafe fn round_down_with_isize_isize(x: isize, m: isize) -> isize {
     // m must be a power of two.
+    // DCHECK(m != 0 && ((m & (m - 1)) == 0));
     x & m.wrapping_neg()
 }
 
 #[inline]
-pub unsafe fn round_down_with_m_u32(x: u32, m: isize) -> u32 {
+pub unsafe fn round_down_with_isize_u32(x: u32, m: isize) -> u32 {
     // m must be a power of two.
+    // DCHECK(m != 0 && ((m & (m - 1)) == 0));
     x & m.wrapping_neg() as u32
 }
 
@@ -79,22 +82,30 @@ pub unsafe fn round_down_8(x: usize) -> usize {
 
 /// Return the smallest multiple of m which is >= x.
 #[inline]
-pub unsafe fn round_up_x_i32(x: i32, m: isize) -> i32 {
-    round_down_with_m_i32(x.wrapping_add((m as i32).wrapping_sub(1)), m)
+// DCHECK_GE(x, 0);
+// DCHECK_GE(std::numeric_limits<T>::max() - x, m - 1);  // Overflow check.
+pub unsafe fn round_up_value_i32(x: i32, m: isize) -> i32 {
+    round_down_with_isize_i32(x.wrapping_add((m as i32).wrapping_sub(1)), m)
 }
 
 #[inline]
-pub unsafe fn round_up_x_isize(x: isize, m: isize) -> isize {
-    round_down_with_m_isize(x.wrapping_add(m.wrapping_sub(1)), m)
+// DCHECK_GE(x, 0);
+// DCHECK_GE(std::numeric_limits<T>::max() - x, m - 1);  // Overflow check.
+pub unsafe fn round_up_value_isize(x: isize, m: isize) -> isize {
+    round_down_with_isize_isize(x.wrapping_add(m.wrapping_sub(1)), m)
 }
 
 #[inline]
-pub unsafe fn round_up_x_u32(x: u32, m: isize) -> u32 {
-    round_down_with_m_u32(x.wrapping_add((m as u32).wrapping_sub(1)), m)
+// DCHECK_GE(x, 0);
+// DCHECK_GE(std::numeric_limits<T>::max() - x, m - 1);  // Overflow check.
+pub unsafe fn round_up_value_u32(x: u32, m: isize) -> u32 {
+    round_down_with_isize_u32(x.wrapping_add((m as u32).wrapping_sub(1)), m)
 }
 
 #[inline]
-pub unsafe fn round_up(x: u32) -> u32 { round_down_64_u32((x as isize + (64 - 1)) as u32) }
+// DCHECK_GE(x, 0);
+// DCHECK_GE(std::numeric_limits<T>::max() - x, m - 1);  // Overflow check.
+pub unsafe fn round_up(x: u32) -> u32 { round_down_64_u32((x as isize).wrapping_add(64 - 1) as u32) }
 
 #[inline]
 pub unsafe fn is_aligned_i32_i32(value: i32, alignment: i32) -> bool { (value & alignment.wrapping_sub(1)) == 0 }

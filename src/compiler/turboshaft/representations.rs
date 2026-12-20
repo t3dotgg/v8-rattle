@@ -4,14 +4,16 @@
 //
 // From src/compiler/turboshaft/representations.cc, src/compiler/turboshaft/representations.h
 
+use std::marker::PhantomData;
 use crate::include::v8_fast_api_calls::{CTypeInfo, Int64Representation, c_type_info_type};
+use crate::include::v8_maybe::New;
 use crate::lib::compare::strong_ordering;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::{SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, TAGGED_SIZE_LOG2};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::compiler::turboshaft::utils::Encode;
 
 /// Optional register representation.
@@ -43,6 +45,7 @@ impl MaybeRegisterRepresentation {
     pub unsafe fn new() -> Self { Self { value: Self::INVALID } }
 
     #[inline]
+    // DCHECK(is_valid());
     pub unsafe fn value(self) -> MaybeRegisterRepresentationEnum { self.value }
 
     #[inline]
@@ -55,6 +58,7 @@ impl MaybeRegisterRepresentation {
     pub unsafe fn word64() -> Self { Self::with_value(maybe_register_representation_enum::WORD64) }
 
     #[inline]
+    // DCHECK_EQ(SYSTEM_POINTER_SIZE, 8);
     pub unsafe fn word_ptr() -> Self { Self::word64() }
 
     #[inline]
@@ -161,6 +165,8 @@ impl MaybeRegisterRepresentation {
     pub const INVALID: MaybeRegisterRepresentationEnum = 255;
 }
 
+rt::forward!(MaybeRegisterRepresentation as New: new() -> Self = Self::new);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterRepresentation {
@@ -263,6 +269,7 @@ impl RegisterRepresentation {
             MachineRepresentation::Simd256 => Self::simd256(),
             MachineRepresentation::MapWord => {
                 // Turboshaft does not support map packing.
+                rt::dcheck!(!false);
                 Self::tagged()
             }
             MachineRepresentation::TrustedPointer | MachineRepresentation::SandboxedPointer => {
@@ -325,7 +332,7 @@ pub unsafe fn hash_value(rep: MaybeRegisterRepresentation) -> usize { rep.value(
 #[derive(Clone, Copy)]
 pub struct MultiSwitch<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub const MAX_VALUE: usize = 8;
@@ -334,6 +341,7 @@ impl MultiSwitch<FloatRepresentation> {
     #[inline]
     pub unsafe fn encode(rep: FloatRepresentation) -> usize {
         let value = rep.value() as usize;
+        // DCHECK_LT(value, max_value);
         value
     }
 }
@@ -342,6 +350,7 @@ impl MultiSwitch<RegisterRepresentation> {
     #[inline]
     pub unsafe fn encode(rep: RegisterRepresentation) -> usize {
         let value = rep.value() as usize;
+        // DCHECK_LT(value, max_value);
         value
     }
 }
@@ -350,13 +359,14 @@ impl MultiSwitch<WordRepresentation> {
     #[inline]
     pub unsafe fn encode(rep: WordRepresentation) -> usize {
         let value = rep.value() as usize;
+        // DCHECK_LT(value, max_value);
         value
     }
 }
 
-rt::forward!(MultiSwitch<FloatRepresentation> as Encode<FloatRepresentation>: encode(rep: FloatRepresentation) -> usize = MultiSwitch::<FloatRepresentation>::encode);
-rt::forward!(MultiSwitch<RegisterRepresentation> as Encode<RegisterRepresentation>: encode(rep: RegisterRepresentation) -> usize = MultiSwitch::<RegisterRepresentation>::encode);
-rt::forward!(MultiSwitch<WordRepresentation> as Encode<WordRepresentation>: encode(rep: WordRepresentation) -> usize = MultiSwitch::<WordRepresentation>::encode);
+rt::forward!(MultiSwitch<FloatRepresentation> as Encode<FloatRepresentation>: encode(rep: FloatRepresentation) -> usize = Self::encode);
+rt::forward!(MultiSwitch<RegisterRepresentation> as Encode<RegisterRepresentation>: encode(rep: RegisterRepresentation) -> usize = Self::encode);
+rt::forward!(MultiSwitch<WordRepresentation> as Encode<WordRepresentation>: encode(rep: WordRepresentation) -> usize = Self::encode);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -392,6 +402,7 @@ impl WordRepresentation {
     pub unsafe fn new() -> Self { Self { base: RegisterRepresentation::new() } }
 
     #[inline]
+    // DCHECK(rep.is_word());
     pub unsafe fn with_rep(rep: RegisterRepresentation) -> Self {
         Self::with_value(WordRepresentationEnum::from_raw(rep.value() as u8))
     }
@@ -493,6 +504,7 @@ impl MemoryRepresentation {
     pub unsafe fn new(value: MemoryRepresentationEnum) -> Self { Self { value } }
 
     #[inline]
+    // DCHECK(is_valid());
     pub unsafe fn value(self) -> MemoryRepresentationEnum { self.value }
 
     #[inline]
@@ -712,6 +724,7 @@ impl MemoryRepresentation {
             MachineRepresentation::TaggedPointer => Self::tagged_pointer(),
             MachineRepresentation::MapWord => {
                 // Turboshaft does not support map packing.
+                rt::dcheck!(!false);
                 Self::tagged_pointer()
             }
             MachineRepresentation::ProtectedPointer => Self::protected_pointer(),
@@ -851,4 +864,4 @@ pub unsafe fn print_memory_representation(os: *mut ostream, rep: MemoryRepresent
     unreachable!()
 }
 
-rt::forward!(*mut ostream as PrintOpcode<MemoryRepresentation>: print_opcode(os: Self, rep: MemoryRepresentation) -> Self = print_memory_representation);
+rt::forward!(*mut ostream as OpShl<MemoryRepresentation>: op_shl(os: Self, rep: MemoryRepresentation) -> Self = print_memory_representation);

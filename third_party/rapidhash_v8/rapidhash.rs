@@ -133,6 +133,10 @@ impl PlainHashReader {
     }
 }
 
+rt::forward!(PlainHashReader as Read64: read64(p: *const u8) -> usize = Self::read64);
+rt::forward!(PlainHashReader as Read32: read32(p: *const u8) -> usize = Self::read32);
+rt::forward!(PlainHashReader as ReadSmall: read_small(p: *const u8, k: usize) -> usize = Self::read_small);
+
 // Likely and unlikely macros.
 
 /// 64*64 -> 128bit multiply function.
@@ -159,4 +163,119 @@ pub unsafe fn rapid_mul128(a: usize, b: usize) -> pair<usize, usize> {
 pub unsafe fn rapid_mix(mut a: usize, mut b: usize) -> usize {
     pair { first: a, second: b } = rapid_mul128(a, b);
     a ^ b
+}
+
+pub trait Read64: Sized {
+    unsafe fn read64(p: *const u8) -> usize;
+}
+
+pub trait Read32: Sized {
+    unsafe fn read32(p: *const u8) -> usize;
+}
+
+pub trait ReadSmall: Sized {
+    unsafe fn read_small(p: *const u8, k: usize) -> usize;
+}
+
+/// rapidhash main function.
+///
+/// @param key     Buffer to be hashed.
+/// @param len     Number of input bytes coming from the reader.
+/// @param seed    64-bit seed used to alter the hash result predictably.
+/// @param secret  Triplet of 64-bit secrets used to alter hash result
+///                predictably.
+///
+/// Returns a 64-bit hash.
+///
+/// The data flow is separated so that we never mix input data with pointers;
+///
+/// a, b, seed, secret[0], secret[1], secret[2], see1 and see2 are affected
+/// by the input data.
+///
+/// p is only ever indexed by len, delta (comes from len only), i (comes from
+/// len only) or integral constants. len is const, so no data can flow into it.
+///
+/// No other reads from memory take place. No writes to memory take place.
+#[inline(always)]
+pub unsafe fn rapidhash<Reader: Copy, const N: u32, const M: u32>(
+    mut p: *const u8,
+    len: usize,
+    mut seed: usize,
+    secret: *const usize,
+) -> usize
+where
+    Reader: Read32 + ReadSmall + Read64,
+{
+    // For brevity.
+    let x = N;
+    // DCHECK_EQ(len % y, 0u);
+    seed ^= rapid_mix(seed ^ *secret.add(0), *secret.add(1)) ^ len;
+    let mut a: usize;
+    let mut b: usize;
+    if len <= 16 {
+        if len >= 4 {
+            // Read the first and last 32 bits (they may overlap).
+            let plast = p.add((len - 4) * x as usize);
+            a = (<Reader as Read32>::read32(p) << 32) | <Reader as Read32>::read32(plast);
+            // This is equivalent to: delta = (len >= 8) ? 4 : 0;
+            let delta = ((len & 24) >> (len >> 3)) * x as usize;
+            b = (<Reader as Read32>::read32(p.add(delta)) << 32)
+                | <Reader as Read32>::read32(plast.offset((delta as isize).wrapping_neg()));
+        } else if len > 0 {
+            // 1, 2 or 3 bytes.
+            a = <Reader as ReadSmall>::read_small(p, len);
+            b = 0;
+        } else {
+            b = 0;
+            a = 0;
+        }
+    } else {
+        let mut i = len;
+        if i > 48 {
+            let mut see1 = seed;
+            let mut see2 = seed;
+            loop {
+                seed = rapid_mix(
+                    <Reader as Read64>::read64(p) ^ *secret.add(0),
+                    <Reader as Read64>::read64(p.offset((8 * N / M) as isize)) ^ seed,
+                );
+                see1 = rapid_mix(
+                    <Reader as Read64>::read64(p.offset((16 * N / M) as isize)) ^ *secret.add(1),
+                    <Reader as Read64>::read64(p.offset((24 * N / M) as isize)) ^ see1,
+                );
+                see2 = rapid_mix(
+                    <Reader as Read64>::read64(p.offset((32 * N / M) as isize)) ^ *secret.add(2),
+                    <Reader as Read64>::read64(p.offset((40 * N / M) as isize)) ^ see2,
+                );
+                p = p.offset((48 * N / M) as isize);
+                i = i.wrapping_sub(48);
+                if !(i >= 48) {
+                    break;
+                }
+            }
+            seed ^= see1 ^ see2;
+        }
+        if i > 16 {
+            seed = rapid_mix(
+                <Reader as Read64>::read64(p) ^ *secret.add(2),
+                <Reader as Read64>::read64(p.offset((8 * N / M) as isize)) ^ seed ^ *secret.add(1),
+            );
+            if i > 32 {
+                seed = rapid_mix(
+                    <Reader as Read64>::read64(p.offset((16 * N / M) as isize)) ^ *secret.add(2),
+                    <Reader as Read64>::read64(p.offset((24 * N / M) as isize)) ^ seed,
+                );
+            }
+        }
+        // Read the last 2x64 bits. Note that due to the division by y,
+        // this must be a signed quantity (or the division would become
+        // unsigned, possibly moving the sign bit down into the address).
+        // Similarly for x.
+        a = <Reader as Read64>::read64(p.offset((i as isize).wrapping_sub(16).wrapping_mul(x as i32 as isize)));
+        b = <Reader as Read64>::read64(p.offset((i as isize).wrapping_sub(8).wrapping_mul(x as i32 as isize)));
+    }
+    a ^= *secret.add(1);
+    b ^= seed;
+    pair { first: a, second: b } = rapid_mul128(a, b);
+    rapid_mix(a ^ *secret.add(0) ^ len, b ^ *secret.add(1))
 }

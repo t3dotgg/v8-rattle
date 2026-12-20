@@ -29,7 +29,7 @@ unsafe extern "C" fn empty_string_buffer_vtable_string(p0: *const EmptyStringBuf
 pub static EMPTY_STRING_BUFFER_VTABLE: rt::Const<(rt::VTable<EmptyStringBufferVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmptyStringBufferVtable {
             destroy: empty_string_buffer_vtable_destroy,
             delete: empty_string_buffer_vtable_delete,
@@ -56,7 +56,7 @@ unsafe extern "C" fn string_buffer8_vtable_string(p0: *const StringBuffer8) -> S
 
 pub static STRING_BUFFER8_VTABLE: rt::Const<(rt::VTable<StringBuffer8Vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringBuffer8Vtable {
         destroy: string_buffer8_vtable_destroy,
         delete: string_buffer8_vtable_delete,
@@ -85,7 +85,7 @@ unsafe extern "C" fn string_buffer16_vtable_string(p0: *const StringBuffer16) ->
 
 pub static STRING_BUFFER16_VTABLE: rt::Const<(rt::VTable<StringBuffer16Vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringBuffer16Vtable {
         destroy: string_buffer16_vtable_destroy,
         delete: string_buffer16_vtable_delete,

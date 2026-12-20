@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/loop-analysis-unittest.cc
 
+use std::ptr;
 use crate::lib::algorithm::find_ptr;
 use crate::lib::memory::{
     UniquePtrLoopAnalysisTestLaEdgeMatrix1Test, UniquePtrLoopAnalysisTestLaEdgeMatrix2_0Test,
@@ -40,14 +41,11 @@ use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::js_graph::JSGraph;
-use crate::src::compiler::js_operator::JSOperatorBuilder;
 use crate::src::compiler::loop_analysis::{LoopFinder, LoopTree, LoopTreeLoop};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{Operator, OperatorProperty};
-use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_graph_visualizer::AsRPO;
 use crate::src::execution::isolate::Isolate;
@@ -155,20 +153,20 @@ impl LoopFinderTester {
             isolate,
             &raw mut (*this).graph,
             &raw mut (*this).common,
-            std::ptr::null_mut::<JSOperatorBuilder>(),
-            std::ptr::null_mut::<SimplifiedOperatorBuilder>(),
-            std::ptr::null_mut::<MachineOperatorBuilder>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         );
         (*this).start =
             TFGraph::new_node_2(&raw mut (*this).graph, CommonOperatorBuilder::start(&raw mut (*this).common, 1));
-        (*this).end = TFGraph::new_node_operator_node(
+        (*this).end = TFGraph::new_node_with_node(
             &raw mut (*this).graph,
             CommonOperatorBuilder::end(&raw mut (*this).common, 1),
             (*this).start,
         );
-        (*this).p0 = TFGraph::new_node_operator_node(
+        (*this).p0 = TFGraph::new_node_with_node(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::parameter(&raw mut (*this).common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(&raw mut (*this).common, 0, ptr::null()),
             (*this).start,
         );
         (*this).zero = MachineGraph::int32_constant(&raw mut (*this).jsgraph.base, 0);
@@ -180,7 +178,7 @@ impl LoopFinderTester {
         );
         (*this).dead =
             TFGraph::new_node_2(&raw mut (*this).graph, CommonOperatorBuilder::dead(&raw mut (*this).common));
-        (*this).loop_tree = std::ptr::null_mut::<LoopTree>();
+        (*this).loop_tree = ptr::null_mut();
         TFGraph::set_end(&raw mut (*this).graph, (*this).end);
         TFGraph::set_start(&raw mut (*this).graph, (*this).start);
         (*this).leaf[0] = (*this).zero;
@@ -200,7 +198,7 @@ impl LoopFinderTester {
 
     #[inline]
     pub unsafe fn return_(this: *mut Self, val: *mut Node, effect: *mut Node, control: *mut Node) -> *mut Node {
-        let ret_ = TFGraph::new_node_node_node_node_16(
+        let ret_ = TFGraph::new_node_with_4_nodes(
             &raw mut (*this).graph,
             CommonOperatorBuilder::return_(&raw mut (*this).common, 1),
             (*this).zero,
@@ -215,7 +213,7 @@ impl LoopFinderTester {
     #[inline]
     pub unsafe fn get_loop_tree(this: *mut Self) -> *mut LoopTree {
         if (*this).loop_tree.is_null() {
-            if V8_FLAGS.trace_turbo_graph.to_bool() {
+            if V8_FLAGS.trace_turbo_graph.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
@@ -246,8 +244,7 @@ impl LoopFinderTester {
         );
         for i in 0..header_count {
             // Each header node should be in the loop.
-            let _cmp =
-                cmp_eq_impl_ptr::<LoopTreeLoop>(loop_, LoopTree::containing_loop(tree, *header.offset(i as isize)));
+            let _cmp = cmp_eq_impl_ptr(loop_, LoopTree::containing_loop(tree, *header.offset(i as isize)));
             rt::check!(_cmp, v8_fatal, c"loop == tree->ContainingLoop(header[i])");
             Self::check_range_contains(this, LoopTree::header_nodes(tree, loop_), *header.offset(i as isize));
         }
@@ -266,10 +263,7 @@ impl LoopFinderTester {
 
     #[inline]
     pub unsafe fn check_range_contains(this: *mut Self, range: iterator_range<*mut *mut Node>, node: *mut Node) {
-        let _cmp = cmp_ne_impl_ptr::<*mut Node>(
-            range.end(),
-            find_ptr::<*mut *mut Node, *const *mut Node, *mut Node>(range.begin(), range.end(), &raw const node),
-        );
+        let _cmp = cmp_ne_impl_ptr(range.end(), find_ptr(range.begin(), range.end(), &raw const node));
         rt::check!(_cmp, v8_fatal, c"range.end() != std::find(range.begin(), range.end(), node)");
     }
 
@@ -282,12 +276,9 @@ impl LoopFinderTester {
             let loop_ = LoopTree::containing_loop(tree, header);
             check_2!(loop_, c"loop");
             // Check parentage.
-            let parent: *mut LoopTreeLoop = if i == 0 {
-                std::ptr::null_mut::<LoopTreeLoop>()
-            } else {
-                LoopTree::containing_loop(tree, *chain.offset((i - 1) as isize))
-            };
-            let _cmp = cmp_eq_impl_ptr::<LoopTreeLoop>(parent, LoopTreeLoop::parent(loop_));
+            let parent: *mut LoopTreeLoop =
+                if i == 0 { ptr::null_mut() } else { LoopTree::containing_loop(tree, *chain.offset((i - 1) as isize)) };
+            let _cmp = cmp_eq_impl_ptr(parent, LoopTreeLoop::parent(loop_));
             rt::check!(_cmp, v8_fatal, c"parent == loop->parent()");
             let mut j = i - 1;
             while j >= 0 {
@@ -324,24 +315,24 @@ impl While {
     #[inline]
     pub unsafe fn construct(this: *mut Self, r: *mut LoopFinderTester, cond: *mut Node) {
         (*this).t = r;
-        (*this).loop_ = TFGraph::new_node_node_operator_node(
+        (*this).loop_ = TFGraph::new_node_with_2_nodes(
             &raw mut (*(*this).t).graph,
             CommonOperatorBuilder::loop_(&raw mut (*(*this).t).common, 2, &FeedbackSource::new()),
             (*(*this).t).start,
             (*(*this).t).start,
         );
-        (*this).branch = TFGraph::new_node_node_operator_node(
+        (*this).branch = TFGraph::new_node_with_2_nodes(
             &raw mut (*(*this).t).graph,
             CommonOperatorBuilder::branch(&raw mut (*(*this).t).common, BranchHint::None, BranchSemantics::Unspecified),
             cond,
             (*this).loop_,
         );
-        (*this).if_true = TFGraph::new_node_operator_node(
+        (*this).if_true = TFGraph::new_node_with_node(
             &raw mut (*(*this).t).graph,
             CommonOperatorBuilder::if_true(&raw mut (*(*this).t).common),
             (*this).branch,
         );
-        (*this).exit = TFGraph::new_node_operator_node(
+        (*this).exit = TFGraph::new_node_with_node(
             &raw mut (*(*this).t).graph,
             CommonOperatorBuilder::if_false(&raw mut (*(*this).t).common),
             (*this).branch,
@@ -374,31 +365,30 @@ impl Counter {
         let mut this = Self {
             base: MachineGraph::int32_constant(&raw mut (*(*w).t).jsgraph.base, b),
             inc: MachineGraph::int32_constant(&raw mut (*(*w).t).jsgraph.base, k),
-            phi: std::ptr::null_mut::<Node>(),
-            add: std::ptr::null_mut::<Node>(),
+            phi: ptr::null_mut(),
+            add: ptr::null_mut(),
         };
         Self::build(&raw mut this, w);
         this
     }
 
     #[inline]
-    pub unsafe fn new_node(w: *mut While, b: *mut Node, k: *mut Node) -> Self {
-        let mut this = Self { base: b, inc: k, phi: std::ptr::null_mut::<Node>(), add: std::ptr::null_mut::<Node>() };
+    pub unsafe fn with_base(w: *mut While, b: *mut Node, k: *mut Node) -> Self {
+        let mut this = Self { base: b, inc: k, phi: ptr::null_mut(), add: ptr::null_mut() };
         Self::build(&raw mut this, w);
         this
     }
 
     #[inline]
     pub unsafe fn build(this: *mut Self, w: *mut While) {
-        (*this).phi = TFGraph::new_node_node_node_operator_3(
+        (*this).phi = TFGraph::new_node_with_3_nodes(
             &raw mut (*(*w).t).graph,
             LoopFinderTester::op((*w).t, 2, false),
             (*this).base,
             (*this).base,
             (*w).loop_,
         );
-        (*this).add =
-            TFGraph::new_node_node_operator_node(&raw mut (*(*w).t).graph, INT_ADD.p(), (*this).phi, (*this).inc);
+        (*this).add = TFGraph::new_node_with_2_nodes(&raw mut (*(*w).t).graph, INT_ADD.p(), (*this).phi, (*this).inc);
         Node::replace_input((*this).phi, 1, (*this).add);
     }
 }
@@ -418,8 +408,8 @@ impl StoreLoop {
         let mut this = Self {
             base: TFGraph::start(&raw const (*(*w).t).graph),
             val: MachineGraph::int32_constant(&raw mut (*(*w).t).jsgraph.base, 13),
-            phi: std::ptr::null_mut::<Node>(),
-            store: std::ptr::null_mut::<Node>(),
+            phi: ptr::null_mut(),
+            store: ptr::null_mut(),
         };
         Self::build(&raw mut this, w);
         this
@@ -427,20 +417,15 @@ impl StoreLoop {
 
     #[inline]
     pub unsafe fn build(this: *mut Self, w: *mut While) {
-        (*this).phi = TFGraph::new_node_node_node_operator_3(
+        (*this).phi = TFGraph::new_node_with_3_nodes(
             &raw mut (*(*w).t).graph,
             LoopFinderTester::op((*w).t, 2, true),
             (*this).base,
             (*this).base,
             (*w).loop_,
         );
-        (*this).store = TFGraph::new_node_node_node_operator_3(
-            &raw mut (*(*w).t).graph,
-            STORE.p(),
-            (*this).val,
-            (*this).phi,
-            (*w).loop_,
-        );
+        (*this).store =
+            TFGraph::new_node_with_3_nodes(&raw mut (*(*w).t).graph, STORE.p(), (*this).val, (*this).phi, (*w).loop_);
         Node::replace_input((*this).phi, 1, (*this).store);
     }
 }
@@ -476,63 +461,63 @@ impl LoopAnalysisTest {
                 let p2 = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 22);
                 let p3 = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 33);
                 // outer loop.
-                let loop1 = TFGraph::new_node_node_operator_node(
+                let loop1 = TFGraph::new_node_with_2_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
                     (*t).start,
                     (*t).start,
                 );
-                let phi1 = TFGraph::new_node_node_node_operator_3(
+                let phi1 = TFGraph::new_node_with_3_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2),
                     (*t).one,
                     p1,
                     loop1,
                 );
-                let cond1 = TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), phi1, (*t).one);
-                let branch1 = TFGraph::new_node_node_operator_node(
+                let cond1 = TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), phi1, (*t).one);
+                let branch1 = TFGraph::new_node_with_2_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
                     cond1,
                     loop1,
                 );
-                let if_true1 = TFGraph::new_node_operator_node(
+                let if_true1 = TFGraph::new_node_with_node(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::if_true(&raw mut (*t).common),
                     branch1,
                 );
-                let exit1 = TFGraph::new_node_operator_node(
+                let exit1 = TFGraph::new_node_with_node(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::if_false(&raw mut (*t).common),
                     branch1,
                 );
                 // inner loop.
-                let loop2 = TFGraph::new_node_node_operator_node(
+                let loop2 = TFGraph::new_node_with_2_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
                     if_true1,
                     (*t).start,
                 );
-                let phi2 = TFGraph::new_node_node_node_operator_3(
+                let phi2 = TFGraph::new_node_with_3_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2),
                     (*t).one,
                     p2,
                     loop2,
                 );
-                let cond2 = TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), phi2, p3);
-                let branch2 = TFGraph::new_node_node_operator_node(
+                let cond2 = TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), phi2, p3);
+                let branch2 = TFGraph::new_node_with_2_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
                     cond2,
                     loop2,
                 );
-                let if_true2 = TFGraph::new_node_operator_node(
+                let if_true2 = TFGraph::new_node_with_node(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::if_true(&raw mut (*t).common),
                     branch2,
                 );
-                let exit2 = TFGraph::new_node_operator_node(
+                let exit2 = TFGraph::new_node_with_node(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::if_false(&raw mut (*t).common),
                     branch2,
@@ -543,7 +528,7 @@ impl LoopAnalysisTest {
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::int32_constant(&raw mut (*t).common, 0),
                 );
-                let ret_ = TFGraph::new_node_node_node_node_16(
+                let ret_ = TFGraph::new_node_with_4_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::return_(&raw mut (*t).common, 1),
                     zero,
@@ -613,94 +598,94 @@ impl LoopAnalysisTest {
         let p3b = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 88);
         let p3c = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 99);
         // L1 depth = 0
-        let loop1 = TFGraph::new_node_node_operator_node(
+        let loop1 = TFGraph::new_node_with_2_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
             (*t).start,
             (*t).start,
         );
-        let phi1 = TFGraph::new_node_node_node_operator_3(
+        let phi1 = TFGraph::new_node_with_3_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2),
             p1a,
             p1c,
             loop1,
         );
-        let cond1 = TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), phi1, p1b);
-        let branch1 = TFGraph::new_node_node_operator_node(
+        let cond1 = TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), phi1, p1b);
+        let branch1 = TFGraph::new_node_with_2_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
             cond1,
             loop1,
         );
-        let if_true1 = TFGraph::new_node_operator_node(
+        let if_true1 = TFGraph::new_node_with_node(
             &raw mut (*t).graph,
             CommonOperatorBuilder::if_true(&raw mut (*t).common),
             branch1,
         );
-        let exit1 = TFGraph::new_node_operator_node(
+        let exit1 = TFGraph::new_node_with_node(
             &raw mut (*t).graph,
             CommonOperatorBuilder::if_false(&raw mut (*t).common),
             branch1,
         );
         // L2 depth = 1
-        let loop2 = TFGraph::new_node_node_operator_node(
+        let loop2 = TFGraph::new_node_with_2_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
             if_true1,
             (*t).start,
         );
-        let phi2 = TFGraph::new_node_node_node_operator_3(
+        let phi2 = TFGraph::new_node_with_3_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2),
             p2a,
             p2c,
             loop2,
         );
-        let cond2 = TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), phi2, p2b);
-        let branch2 = TFGraph::new_node_node_operator_node(
+        let cond2 = TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), phi2, p2b);
+        let branch2 = TFGraph::new_node_with_2_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
             cond2,
             loop2,
         );
-        let if_true2 = TFGraph::new_node_operator_node(
+        let if_true2 = TFGraph::new_node_with_node(
             &raw mut (*t).graph,
             CommonOperatorBuilder::if_true(&raw mut (*t).common),
             branch2,
         );
-        let exit2 = TFGraph::new_node_operator_node(
+        let exit2 = TFGraph::new_node_with_node(
             &raw mut (*t).graph,
             CommonOperatorBuilder::if_false(&raw mut (*t).common),
             branch2,
         );
         // L3 depth = 2
-        let loop3 = TFGraph::new_node_node_operator_node(
+        let loop3 = TFGraph::new_node_with_2_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
             if_true2,
             (*t).start,
         );
-        let phi3 = TFGraph::new_node_node_node_operator_3(
+        let phi3 = TFGraph::new_node_with_3_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2),
             p3a,
             p3c,
             loop3,
         );
-        let cond3 = TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), phi3, p3b);
-        let branch3 = TFGraph::new_node_node_operator_node(
+        let cond3 = TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), phi3, p3b);
+        let branch3 = TFGraph::new_node_with_2_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
             cond3,
             loop3,
         );
-        let if_true3 = TFGraph::new_node_operator_node(
+        let if_true3 = TFGraph::new_node_with_node(
             &raw mut (*t).graph,
             CommonOperatorBuilder::if_true(&raw mut (*t).common),
             branch3,
         );
-        let exit3 = TFGraph::new_node_operator_node(
+        let exit3 = TFGraph::new_node_with_node(
             &raw mut (*t).graph,
             CommonOperatorBuilder::if_false(&raw mut (*t).common),
             branch3,
@@ -710,7 +695,7 @@ impl LoopAnalysisTest {
         Node::replace_input(loop1, 1, exit2);
         let zero =
             TFGraph::new_node_2(&raw mut (*t).graph, CommonOperatorBuilder::int32_constant(&raw mut (*t).common, 0));
-        let ret_ = TFGraph::new_node_node_node_node_16(
+        let ret_ = TFGraph::new_node_with_4_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::return_(&raw mut (*t).common, 1),
             zero,
@@ -789,31 +774,31 @@ impl LoopAnalysisTest {
         let mut last = (*t).start;
         // Build loops.
         for i in 0..count {
-            let loop_ = TFGraph::new_node_node_operator_node(
+            let loop_ = TFGraph::new_node_with_2_nodes(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
                 last,
                 (*t).start,
             );
-            let phi = TFGraph::new_node_node_node_operator_3(
+            let phi = TFGraph::new_node_with_3_nodes(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2),
                 _11,
                 _12,
                 loop_,
             );
-            let branch = TFGraph::new_node_node_operator_node(
+            let branch = TFGraph::new_node_with_2_nodes(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
                 phi,
                 loop_,
             );
-            let if_true = TFGraph::new_node_operator_node(
+            let if_true = TFGraph::new_node_with_node(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::if_true(&raw mut (*t).common),
                 branch,
             );
-            let exit = TFGraph::new_node_operator_node(
+            let exit = TFGraph::new_node_with_node(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::if_false(&raw mut (*t).common),
                 branch,
@@ -827,7 +812,7 @@ impl LoopAnalysisTest {
         }
         let zero =
             TFGraph::new_node_2(&raw mut (*t).graph, CommonOperatorBuilder::int32_constant(&raw mut (*t).common, 0));
-        let ret_ = TFGraph::new_node_node_node_node_16(
+        let ret_ = TFGraph::new_node_with_4_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::return_(&raw mut (*t).common, 1),
             zero,
@@ -859,37 +844,37 @@ impl LoopAnalysisTest {
         let nodes = Zone::allocate_array::<*mut Node>(LoopFinderTester::zone(t), count.wrapping_mul(5) as usize);
         let _11 = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 11);
         let _12 = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 12);
-        let mut outer: *mut Node = std::ptr::null_mut::<Node>();
+        let mut outer: *mut Node = ptr::null_mut();
         let mut entry = (*t).start;
         // Build loops.
         let zero =
             TFGraph::new_node_2(&raw mut (*t).graph, CommonOperatorBuilder::int32_constant(&raw mut (*t).common, 0));
         for i in 0..count {
-            let loop_ = TFGraph::new_node_node_operator_node(
+            let loop_ = TFGraph::new_node_with_2_nodes(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
                 entry,
                 (*t).start,
             );
-            let phi = TFGraph::new_node_node_node_operator_3(
+            let phi = TFGraph::new_node_with_3_nodes(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2),
                 _11,
                 _12,
                 loop_,
             );
-            let branch = TFGraph::new_node_node_operator_node(
+            let branch = TFGraph::new_node_with_2_nodes(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
                 phi,
                 loop_,
             );
-            let if_true = TFGraph::new_node_operator_node(
+            let if_true = TFGraph::new_node_with_node(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::if_true(&raw mut (*t).common),
                 branch,
             );
-            let exit = TFGraph::new_node_operator_node(
+            let exit = TFGraph::new_node_with_node(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::if_false(&raw mut (*t).common),
                 branch,
@@ -904,7 +889,7 @@ impl LoopAnalysisTest {
                 Node::replace_input(outer, 1, exit);
             } else {
                 // outer loop.
-                let ret_ = TFGraph::new_node_node_node_node_16(
+                let ret_ = TFGraph::new_node_with_4_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::return_(&raw mut (*t).common, 1),
                     zero,
@@ -945,7 +930,7 @@ pub struct LoopAnalysisTestVtable {
 
 pub static LOOP_ANALYSIS_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestVtable {
         destroy: LoopAnalysisTest::destroy,
         delete: |p0| unsafe {
@@ -989,12 +974,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaLoop1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1012,10 +997,7 @@ pub unsafe fn start_test_info() {
                 508,
             ),
             UniquePtrLoopAnalysisTestLaLoop1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaLoop1Test>,
-                    UniquePtrLoopAnalysisTestLaLoop1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaLoop1Test>(
                     TestFactoryImpl::<LoopAnalysisTestLaLoop1Test>::new_loop_analysis_test_la_loop1_test(),
                 ))
                 .0,
@@ -1049,7 +1031,7 @@ pub struct LoopAnalysisTestLaLoop1TestVtable {
 pub static LOOP_ANALYSIS_TEST_LA_LOOP1_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestLaLoop1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoopAnalysisTestLaLoop1TestVtable {
             destroy: LoopAnalysisTestLaLoop1Test::destroy,
             delete: |p0| unsafe {
@@ -1079,7 +1061,7 @@ impl LoopAnalysisTestLaLoop1phiTest {
             )
         );
         rt::local!(w = While::construct(t, (*t).p0));
-        let phi = TFGraph::new_node_node_node_operator_3(
+        let phi = TFGraph::new_node_with_3_nodes(
             &raw mut (*t).graph,
             CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Tagged, 2),
             (*t).zero,
@@ -1100,12 +1082,12 @@ pub static LOOP_ANALYSIS_TEST_LA_LOOP1PHI_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_loop_analysis_test_la_loop1phi_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_LOOP1PHI_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaLoop1phi".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1123,10 +1105,7 @@ pub unsafe fn start_loop_analysis_test_la_loop1phi_test_test_info() {
                 522,
             ),
             UniquePtrLoopAnalysisTestLaLoop1phiTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaLoop1phiTest>,
-                    UniquePtrLoopAnalysisTestLaLoop1phiTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaLoop1phiTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaLoop1phiTest>::new_loop_analysis_test_la_loop1phi_test(),
                 ))
                 .0,
@@ -1160,7 +1139,7 @@ pub struct LoopAnalysisTestLaLoop1phiTestVtable {
 pub static LOOP_ANALYSIS_TEST_LA_LOOP1PHI_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestLaLoop1phiTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoopAnalysisTestLaLoop1phiTestVtable {
             destroy: LoopAnalysisTestLaLoop1phiTest::destroy,
             delete: |p0| unsafe {
@@ -1205,12 +1184,12 @@ pub static LOOP_ANALYSIS_TEST_LA_LOOP1C_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_loop_analysis_test_la_loop1c_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_LOOP1C_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaLoop1c".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1228,10 +1207,7 @@ pub unsafe fn start_loop_analysis_test_la_loop1c_test_test_info() {
                 538,
             ),
             UniquePtrLoopAnalysisTestLaLoop1cTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaLoop1cTest>,
-                    UniquePtrLoopAnalysisTestLaLoop1cTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaLoop1cTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaLoop1cTest>::new_loop_analysis_test_la_loop1c_test(),
                 ))
                 .0,
@@ -1265,7 +1241,7 @@ pub struct LoopAnalysisTestLaLoop1cTestVtable {
 pub static LOOP_ANALYSIS_TEST_LA_LOOP1C_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestLaLoop1cTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoopAnalysisTestLaLoop1cTestVtable {
             destroy: LoopAnalysisTestLaLoop1cTest::destroy,
             delete: |p0| unsafe {
@@ -1310,12 +1286,12 @@ pub static LOOP_ANALYSIS_TEST_LA_LOOP1E_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_loop_analysis_test_la_loop1e_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_LOOP1E_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaLoop1e".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1333,10 +1309,7 @@ pub unsafe fn start_loop_analysis_test_la_loop1e_test_test_info() {
                 553,
             ),
             UniquePtrLoopAnalysisTestLaLoop1eTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaLoop1eTest>,
-                    UniquePtrLoopAnalysisTestLaLoop1eTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaLoop1eTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaLoop1eTest>::new_loop_analysis_test_la_loop1e_test(),
                 ))
                 .0,
@@ -1370,7 +1343,7 @@ pub struct LoopAnalysisTestLaLoop1eTestVtable {
 pub static LOOP_ANALYSIS_TEST_LA_LOOP1E_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestLaLoop1eTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoopAnalysisTestLaLoop1eTestVtable {
             destroy: LoopAnalysisTestLaLoop1eTest::destroy,
             delete: |p0| unsafe {
@@ -1404,7 +1377,7 @@ impl LoopAnalysisTestLaLoop1dTest {
         let c2 = Counter::new(w, 1, 1);
         LoopFinderTester::return_(
             t,
-            TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), c1.phi, c2.phi),
+            TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), c1.phi, c2.phi),
             (*t).start,
             (*w).exit,
         );
@@ -1421,12 +1394,12 @@ pub static LOOP_ANALYSIS_TEST_LA_LOOP1D_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_loop_analysis_test_la_loop1d_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_LOOP1D_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaLoop1d".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1444,10 +1417,7 @@ pub unsafe fn start_loop_analysis_test_la_loop1d_test_test_info() {
                 568,
             ),
             UniquePtrLoopAnalysisTestLaLoop1dTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaLoop1dTest>,
-                    UniquePtrLoopAnalysisTestLaLoop1dTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaLoop1dTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaLoop1dTest>::new_loop_analysis_test_la_loop1d_test(),
                 ))
                 .0,
@@ -1481,7 +1451,7 @@ pub struct LoopAnalysisTestLaLoop1dTestVtable {
 pub static LOOP_ANALYSIS_TEST_LA_LOOP1D_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestLaLoop1dTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoopAnalysisTestLaLoop1dTestVtable {
             destroy: LoopAnalysisTestLaLoop1dTest::destroy,
             delete: |p0| unsafe {
@@ -1534,12 +1504,12 @@ pub static LOOP_ANALYSIS_TEST_LA_LOOP2_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_loop_analysis_test_la_loop2_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_LOOP2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaLoop2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1557,10 +1527,7 @@ pub unsafe fn start_loop_analysis_test_la_loop2_test_test_info() {
                 584,
             ),
             UniquePtrLoopAnalysisTestLaLoop2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaLoop2Test>,
-                    UniquePtrLoopAnalysisTestLaLoop2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaLoop2Test>(
                     TestFactoryImpl::<LoopAnalysisTestLaLoop2Test>::new_loop_analysis_test_la_loop2_test(),
                 ))
                 .0,
@@ -1594,7 +1561,7 @@ pub struct LoopAnalysisTestLaLoop2TestVtable {
 pub static LOOP_ANALYSIS_TEST_LA_LOOP2_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestLaLoop2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoopAnalysisTestLaLoop2TestVtable {
             destroy: LoopAnalysisTestLaLoop2Test::destroy,
             delete: |p0| unsafe {
@@ -1630,7 +1597,7 @@ impl LoopAnalysisTestLaLoop2cTest {
         While::chain(w2, (*w1).exit);
         LoopFinderTester::return_(
             t,
-            TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), c1.phi, c2.phi),
+            TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), c1.phi, c2.phi),
             (*t).start,
             (*w2).exit,
         );
@@ -1654,12 +1621,12 @@ pub static LOOP_ANALYSIS_TEST_LA_LOOP2C_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_loop_analysis_test_la_loop2c_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_LOOP2C_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaLoop2c".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1677,10 +1644,7 @@ pub unsafe fn start_loop_analysis_test_la_loop2c_test_test_info() {
                 611,
             ),
             UniquePtrLoopAnalysisTestLaLoop2cTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaLoop2cTest>,
-                    UniquePtrLoopAnalysisTestLaLoop2cTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaLoop2cTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaLoop2cTest>::new_loop_analysis_test_la_loop2c_test(),
                 ))
                 .0,
@@ -1714,7 +1678,7 @@ pub struct LoopAnalysisTestLaLoop2cTestVtable {
 pub static LOOP_ANALYSIS_TEST_LA_LOOP2C_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestLaLoop2cTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoopAnalysisTestLaLoop2cTestVtable {
             destroy: LoopAnalysisTestLaLoop2cTest::destroy,
             delete: |p0| unsafe {
@@ -1748,7 +1712,7 @@ impl LoopAnalysisTestLaLoop2ccTest {
             rt::local!(w2 = While::construct(t, (*t).p0));
             let c1 = Counter::new(w1, 0, 1);
             // various usage scenarios for the second loop.
-            let c2 = Counter::new_node(
+            let c2 = Counter::with_base(
                 w2,
                 if (i & 1) != 0 { (*t).p0 } else { c1.phi },
                 if (i & 2) != 0 { (*t).p0 } else { c1.phi },
@@ -1759,7 +1723,7 @@ impl LoopAnalysisTestLaLoop2ccTest {
             While::chain(w2, (*w1).exit);
             LoopFinderTester::return_(
                 t,
-                TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), c1.phi, c2.phi),
+                TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), c1.phi, c2.phi),
                 (*t).start,
                 (*w2).exit,
             );
@@ -1790,12 +1754,12 @@ pub static LOOP_ANALYSIS_TEST_LA_LOOP2CC_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_loop_analysis_test_la_loop2cc_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_LOOP2CC_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaLoop2cc".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1813,10 +1777,7 @@ pub unsafe fn start_loop_analysis_test_la_loop2cc_test_test_info() {
                 640,
             ),
             UniquePtrLoopAnalysisTestLaLoop2ccTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaLoop2ccTest>,
-                    UniquePtrLoopAnalysisTestLaLoop2ccTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaLoop2ccTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaLoop2ccTest>::new_loop_analysis_test_la_loop2cc_test(),
                 ))
                 .0,
@@ -1850,7 +1811,7 @@ pub struct LoopAnalysisTestLaLoop2ccTestVtable {
 pub static LOOP_ANALYSIS_TEST_LA_LOOP2CC_TEST_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTestLaLoop2ccTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoopAnalysisTestLaLoop2ccTestVtable {
             destroy: LoopAnalysisTestLaLoop2ccTest::destroy,
             delete: |p0| unsafe {
@@ -1900,12 +1861,12 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_loop_analysis_test_la_nested_loop1_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaNestedLoop1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1923,10 +1884,7 @@ pub unsafe fn start_loop_analysis_test_la_nested_loop1_test_test_info() {
                 675,
             ),
             UniquePtrLoopAnalysisTestLaNestedLoop1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaNestedLoop1Test>,
-                    UniquePtrLoopAnalysisTestLaNestedLoop1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaNestedLoop1Test>(
                     TestFactoryImpl::<LoopAnalysisTestLaNestedLoop1Test>::new_loop_analysis_test_la_nested_loop1_test(),
                 ))
                 .0,
@@ -1961,7 +1919,7 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaNestedLoop1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaNestedLoop1TestVtable {
         destroy: LoopAnalysisTestLaNestedLoop1Test::destroy,
         delete: |p0| unsafe {
@@ -2014,12 +1972,12 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1C_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_loop_analysis_test_la_nested_loop1c_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1C_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaNestedLoop1c".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2037,10 +1995,7 @@ pub unsafe fn start_loop_analysis_test_la_nested_loop1c_test_test_info() {
                 695,
             ),
             UniquePtrLoopAnalysisTestLaNestedLoop1cTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaNestedLoop1cTest>,
-                    UniquePtrLoopAnalysisTestLaNestedLoop1cTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaNestedLoop1cTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaNestedLoop1cTest>::new_loop_analysis_test_la_nested_loop1c_test(
                     ),
                 ))
@@ -2076,7 +2031,7 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1C_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaNestedLoop1cTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaNestedLoop1cTestVtable {
         destroy: LoopAnalysisTestLaNestedLoop1cTest::destroy,
         delete: |p0| unsafe {
@@ -2109,10 +2064,10 @@ impl LoopAnalysisTestLaNestedLoop1xTest {
         rt::local!(w2 = While::construct(t, (*t).p0));
         While::nest(w2, w1);
         let op = CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2);
-        let p1a = TFGraph::new_node_node_node_operator_3(&raw mut (*t).graph, op, (*t).p0, (*t).p0, (*w1).loop_);
-        let p1b = TFGraph::new_node_node_node_operator_3(&raw mut (*t).graph, op, (*t).p0, (*t).p0, (*w1).loop_);
-        let p2a = TFGraph::new_node_node_node_operator_3(&raw mut (*t).graph, op, p1a, (*t).p0, (*w2).loop_);
-        let p2b = TFGraph::new_node_node_node_operator_3(&raw mut (*t).graph, op, p1b, (*t).p0, (*w2).loop_);
+        let p1a = TFGraph::new_node_with_3_nodes(&raw mut (*t).graph, op, (*t).p0, (*t).p0, (*w1).loop_);
+        let p1b = TFGraph::new_node_with_3_nodes(&raw mut (*t).graph, op, (*t).p0, (*t).p0, (*w1).loop_);
+        let p2a = TFGraph::new_node_with_3_nodes(&raw mut (*t).graph, op, p1a, (*t).p0, (*w2).loop_);
+        let p2b = TFGraph::new_node_with_3_nodes(&raw mut (*t).graph, op, p1b, (*t).p0, (*w2).loop_);
         Node::replace_input(p1a, 1, p2b);
         Node::replace_input(p1b, 1, p2a);
         Node::replace_input(p2a, 1, p2b);
@@ -2135,12 +2090,12 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1X_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_loop_analysis_test_la_nested_loop1x_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1X_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaNestedLoop1x".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2158,10 +2113,7 @@ pub unsafe fn start_loop_analysis_test_la_nested_loop1x_test_test_info() {
                 719,
             ),
             UniquePtrLoopAnalysisTestLaNestedLoop1xTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaNestedLoop1xTest>,
-                    UniquePtrLoopAnalysisTestLaNestedLoop1xTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaNestedLoop1xTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaNestedLoop1xTest>::new_loop_analysis_test_la_nested_loop1x_test(
                     ),
                 ))
@@ -2197,7 +2149,7 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP1X_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaNestedLoop1xTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaNestedLoop1xTestVtable {
         destroy: LoopAnalysisTestLaNestedLoop1xTest::destroy,
         delete: |p0| unsafe {
@@ -2265,12 +2217,12 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP2_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_loop_analysis_test_la_nested_loop2_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_NESTED_LOOP2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaNestedLoop2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2288,10 +2240,7 @@ pub unsafe fn start_loop_analysis_test_la_nested_loop2_test_test_info() {
                 753,
             ),
             UniquePtrLoopAnalysisTestLaNestedLoop2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaNestedLoop2Test>,
-                    UniquePtrLoopAnalysisTestLaNestedLoop2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaNestedLoop2Test>(
                     TestFactoryImpl::<LoopAnalysisTestLaNestedLoop2Test>::new_loop_analysis_test_la_nested_loop2_test(),
                 ))
                 .0,
@@ -2326,7 +2275,7 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP2_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaNestedLoop2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaNestedLoop2TestVtable {
         destroy: LoopAnalysisTestLaNestedLoop2Test::destroy,
         delete: |p0| unsafe {
@@ -2394,12 +2343,12 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP3_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_loop_analysis_test_la_nested_loop3_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_NESTED_LOOP3_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaNestedLoop3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2417,10 +2366,7 @@ pub unsafe fn start_loop_analysis_test_la_nested_loop3_test_test_info() {
                 784,
             ),
             UniquePtrLoopAnalysisTestLaNestedLoop3Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaNestedLoop3Test>,
-                    UniquePtrLoopAnalysisTestLaNestedLoop3Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaNestedLoop3Test>(
                     TestFactoryImpl::<LoopAnalysisTestLaNestedLoop3Test>::new_loop_analysis_test_la_nested_loop3_test(),
                 ))
                 .0,
@@ -2455,7 +2401,7 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP3_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaNestedLoop3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaNestedLoop3TestVtable {
         destroy: LoopAnalysisTestLaNestedLoop3Test::destroy,
         delete: |p0| unsafe {
@@ -2534,12 +2480,12 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP3C_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_loop_analysis_test_la_nested_loop3c_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_NESTED_LOOP3C_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaNestedLoop3c".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2557,10 +2503,7 @@ pub unsafe fn start_loop_analysis_test_la_nested_loop3c_test_test_info() {
                 813,
             ),
             UniquePtrLoopAnalysisTestLaNestedLoop3cTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaNestedLoop3cTest>,
-                    UniquePtrLoopAnalysisTestLaNestedLoop3cTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaNestedLoop3cTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaNestedLoop3cTest>::new_loop_analysis_test_la_nested_loop3c_test(
                     ),
                 ))
@@ -2596,7 +2539,7 @@ pub static LOOP_ANALYSIS_TEST_LA_NESTED_LOOP3C_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaNestedLoop3cTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaNestedLoop3cTestVtable {
         destroy: LoopAnalysisTestLaNestedLoop3cTest::destroy,
         delete: |p0| unsafe {
@@ -2632,7 +2575,7 @@ impl LoopAnalysisTestLaMultipleExit1Test {
             let cond = (*t).p0;
             let mut merge_count: i32 = 0;
             let mut body_count: i32 = 0;
-            let loop_ = TFGraph::new_node_node_operator_node(
+            let loop_ = TFGraph::new_node_with_2_nodes(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
                 (*t).start,
@@ -2640,18 +2583,18 @@ impl LoopAnalysisTestLaMultipleExit1Test {
             );
             let mut last = loop_;
             for _ in 0..i {
-                let branch = TFGraph::new_node_node_operator_node(
+                let branch = TFGraph::new_node_with_2_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
                     cond,
                     last,
                 );
-                let if_true = TFGraph::new_node_operator_node(
+                let if_true = TFGraph::new_node_with_node(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::if_true(&raw mut (*t).common),
                     branch,
                 );
-                let exit = TFGraph::new_node_operator_node(
+                let exit = TFGraph::new_node_with_node(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::if_false(&raw mut (*t).common),
                     branch,
@@ -2686,7 +2629,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MULTIPLE_EXIT1_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_multiple_exit1_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MULTIPLE_EXIT1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaMultipleExit1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 850)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 850), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 850), UniquePtrLoopAnalysisTestLaMultipleExit1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaMultipleExit1Test>, UniquePtrLoopAnalysisTestLaMultipleExit1Test>(TestFactoryImpl::<LoopAnalysisTestLaMultipleExit1Test>::new_loop_analysis_test_la_multiple_exit1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaMultipleExit1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 850)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 850), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 850), UniquePtrLoopAnalysisTestLaMultipleExit1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaMultipleExit1Test>(TestFactoryImpl::<LoopAnalysisTestLaMultipleExit1Test>::new_loop_analysis_test_la_multiple_exit1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2716,7 +2659,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MULTIPLE_EXIT1_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaMultipleExit1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaMultipleExit1TestVtable {
         destroy: LoopAnalysisTestLaMultipleExit1Test::destroy,
         delete: |p0| unsafe {
@@ -2765,18 +2708,18 @@ impl LoopAnalysisTestLaMultipleBackedge1Test {
             let mut body_count: i32 = 0;
             let mut exit = loop_;
             for b in 0..i {
-                let branch = TFGraph::new_node_node_operator_node(
+                let branch = TFGraph::new_node_with_2_nodes(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::branch(&raw mut (*t).common, BranchHint::None, BranchSemantics::Unspecified),
                     cond,
                     exit,
                 );
-                let if_true = TFGraph::new_node_operator_node(
+                let if_true = TFGraph::new_node_with_node(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::if_true(&raw mut (*t).common),
                     branch,
                 );
-                let if_false = TFGraph::new_node_operator_node(
+                let if_false = TFGraph::new_node_with_node(
                     &raw mut (*t).graph,
                     CommonOperatorBuilder::if_false(&raw mut (*t).common),
                     branch,
@@ -2806,7 +2749,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MULTIPLE_BACKEDGE1_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_loop_analysis_test_la_multiple_backedge1_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MULTIPLE_BACKEDGE1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaMultipleBackedge1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 885)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 885), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 885), UniquePtrLoopAnalysisTestLaMultipleBackedge1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaMultipleBackedge1Test>, UniquePtrLoopAnalysisTestLaMultipleBackedge1Test>(TestFactoryImpl::<LoopAnalysisTestLaMultipleBackedge1Test>::new_loop_analysis_test_la_multiple_backedge1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaMultipleBackedge1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 885)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 885), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 885), UniquePtrLoopAnalysisTestLaMultipleBackedge1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaMultipleBackedge1Test>(TestFactoryImpl::<LoopAnalysisTestLaMultipleBackedge1Test>::new_loop_analysis_test_la_multiple_backedge1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2836,7 +2779,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MULTIPLE_BACKEDGE1_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaMultipleBackedge1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaMultipleBackedge1TestVtable {
         destroy: LoopAnalysisTestLaMultipleBackedge1Test::destroy,
         delete: |p0| unsafe {
@@ -2871,21 +2814,21 @@ impl LoopAnalysisTestLaEdgeMatrix1Test {
                     let p1 = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 11);
                     let p2 = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 22);
                     let p3 = MachineGraph::int32_constant(&raw mut (*t).jsgraph.base, 33);
-                    let loop_ = TFGraph::new_node_node_operator_node(
+                    let loop_ = TFGraph::new_node_with_2_nodes(
                         &raw mut (*t).graph,
                         CommonOperatorBuilder::loop_(&raw mut (*t).common, 2, &FeedbackSource::new()),
                         (*t).start,
                         (*t).start,
                     );
-                    let phi = TFGraph::new_node_node_node_operator_3(
+                    let phi = TFGraph::new_node_with_3_nodes(
                         &raw mut (*t).graph,
                         CommonOperatorBuilder::phi(&raw mut (*t).common, MachineRepresentation::Word32, 2),
                         (*t).one,
                         p1,
                         loop_,
                     );
-                    let cond = TFGraph::new_node_node_operator_node(&raw mut (*t).graph, INT_ADD.p(), phi, p2);
-                    let branch = TFGraph::new_node_node_operator_node(
+                    let cond = TFGraph::new_node_with_2_nodes(&raw mut (*t).graph, INT_ADD.p(), phi, p2);
+                    let branch = TFGraph::new_node_with_2_nodes(
                         &raw mut (*t).graph,
                         CommonOperatorBuilder::branch(
                             &raw mut (*t).common,
@@ -2895,12 +2838,12 @@ impl LoopAnalysisTestLaEdgeMatrix1Test {
                         cond,
                         loop_,
                     );
-                    let if_true = TFGraph::new_node_operator_node(
+                    let if_true = TFGraph::new_node_with_node(
                         &raw mut (*t).graph,
                         CommonOperatorBuilder::if_true(&raw mut (*t).common),
                         branch,
                     );
-                    let exit = TFGraph::new_node_operator_node(
+                    let exit = TFGraph::new_node_with_node(
                         &raw mut (*t).graph,
                         CommonOperatorBuilder::if_false(&raw mut (*t).common),
                         branch,
@@ -2910,7 +2853,7 @@ impl LoopAnalysisTestLaEdgeMatrix1Test {
                         &raw mut (*t).graph,
                         CommonOperatorBuilder::int32_constant(&raw mut (*t).common, 0),
                     );
-                    let ret_ = TFGraph::new_node_node_node_node_16(
+                    let ret_ = TFGraph::new_node_with_4_nodes(
                         &raw mut (*t).graph,
                         CommonOperatorBuilder::return_(&raw mut (*t).common, 1),
                         zero,
@@ -2943,12 +2886,12 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX1_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_loop_analysis_test_la_edge_matrix1_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaEdgeMatrix1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2966,10 +2909,7 @@ pub unsafe fn start_loop_analysis_test_la_edge_matrix1_test_test_info() {
                 921,
             ),
             UniquePtrLoopAnalysisTestLaEdgeMatrix1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix1Test>,
-                    UniquePtrLoopAnalysisTestLaEdgeMatrix1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix1Test>(
                     TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix1Test>::new_loop_analysis_test_la_edge_matrix1_test(),
                 ))
                 .0,
@@ -3004,7 +2944,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX1_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix1TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix1Test::destroy,
         delete: |p0| unsafe {
@@ -3032,7 +2972,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_0_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix2_0_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 957)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 957), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 957), UniquePtrLoopAnalysisTestLaEdgeMatrix2_0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix2_0Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix2_0Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_0Test>::new_loop_analysis_test_la_edge_matrix2_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 957)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 957), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 957), UniquePtrLoopAnalysisTestLaEdgeMatrix2_0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix2_0Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_0Test>::new_loop_analysis_test_la_edge_matrix2_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3062,7 +3002,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_0_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix2_0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix2_0TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix2_0Test::destroy,
         delete: |p0| unsafe {
@@ -3090,7 +3030,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_1_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix2_1_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 959)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 959), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 959), UniquePtrLoopAnalysisTestLaEdgeMatrix2_1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix2_1Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix2_1Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_1Test>::new_loop_analysis_test_la_edge_matrix2_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 959)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 959), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 959), UniquePtrLoopAnalysisTestLaEdgeMatrix2_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix2_1Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_1Test>::new_loop_analysis_test_la_edge_matrix2_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3120,7 +3060,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_1_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix2_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix2_1TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix2_1Test::destroy,
         delete: |p0| unsafe {
@@ -3148,7 +3088,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_2_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix2_2_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 961)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 961), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 961), UniquePtrLoopAnalysisTestLaEdgeMatrix2_2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix2_2Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix2_2Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_2Test>::new_loop_analysis_test_la_edge_matrix2_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 961)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 961), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 961), UniquePtrLoopAnalysisTestLaEdgeMatrix2_2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix2_2Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_2Test>::new_loop_analysis_test_la_edge_matrix2_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3178,7 +3118,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_2_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix2_2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix2_2TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix2_2Test::destroy,
         delete: |p0| unsafe {
@@ -3206,7 +3146,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_3_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix2_3_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 963)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 963), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 963), UniquePtrLoopAnalysisTestLaEdgeMatrix2_3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix2_3Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix2_3Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_3Test>::new_loop_analysis_test_la_edge_matrix2_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 963)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 963), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 963), UniquePtrLoopAnalysisTestLaEdgeMatrix2_3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix2_3Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_3Test>::new_loop_analysis_test_la_edge_matrix2_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3236,7 +3176,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_3_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix2_3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix2_3TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix2_3Test::destroy,
         delete: |p0| unsafe {
@@ -3264,7 +3204,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_4_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix2_4_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 965)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 965), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 965), UniquePtrLoopAnalysisTestLaEdgeMatrix2_4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix2_4Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix2_4Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_4Test>::new_loop_analysis_test_la_edge_matrix2_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix2_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 965)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 965), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 965), UniquePtrLoopAnalysisTestLaEdgeMatrix2_4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix2_4Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix2_4Test>::new_loop_analysis_test_la_edge_matrix2_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3294,7 +3234,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX2_4_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix2_4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix2_4TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix2_4Test::destroy,
         delete: |p0| unsafe {
@@ -3323,7 +3263,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_0_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix3_0_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 968)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 968), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 968), UniquePtrLoopAnalysisTestLaEdgeMatrix3_0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix3_0Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix3_0Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_0Test>::new_loop_analysis_test_la_edge_matrix3_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 968)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 968), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 968), UniquePtrLoopAnalysisTestLaEdgeMatrix3_0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix3_0Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_0Test>::new_loop_analysis_test_la_edge_matrix3_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3354,7 +3294,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_0_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix3_0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix3_0TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix3_0Test::destroy,
         delete: |p0| unsafe {
@@ -3382,7 +3322,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_1_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix3_1_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 970)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 970), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 970), UniquePtrLoopAnalysisTestLaEdgeMatrix3_1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix3_1Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix3_1Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_1Test>::new_loop_analysis_test_la_edge_matrix3_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 970)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 970), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 970), UniquePtrLoopAnalysisTestLaEdgeMatrix3_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix3_1Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_1Test>::new_loop_analysis_test_la_edge_matrix3_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3412,7 +3352,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_1_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix3_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix3_1TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix3_1Test::destroy,
         delete: |p0| unsafe {
@@ -3440,7 +3380,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_2_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix3_2_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 972)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 972), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 972), UniquePtrLoopAnalysisTestLaEdgeMatrix3_2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix3_2Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix3_2Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_2Test>::new_loop_analysis_test_la_edge_matrix3_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 972)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 972), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 972), UniquePtrLoopAnalysisTestLaEdgeMatrix3_2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix3_2Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_2Test>::new_loop_analysis_test_la_edge_matrix3_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3470,7 +3410,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_2_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix3_2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix3_2TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix3_2Test::destroy,
         delete: |p0| unsafe {
@@ -3498,7 +3438,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_3_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix3_3_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 974)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 974), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 974), UniquePtrLoopAnalysisTestLaEdgeMatrix3_3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix3_3Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix3_3Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_3Test>::new_loop_analysis_test_la_edge_matrix3_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 974)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 974), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 974), UniquePtrLoopAnalysisTestLaEdgeMatrix3_3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix3_3Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_3Test>::new_loop_analysis_test_la_edge_matrix3_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3528,7 +3468,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_3_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix3_3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix3_3TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix3_3Test::destroy,
         delete: |p0| unsafe {
@@ -3556,7 +3496,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_4_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix3_4_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 976)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 976), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 976), UniquePtrLoopAnalysisTestLaEdgeMatrix3_4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix3_4Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix3_4Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_4Test>::new_loop_analysis_test_la_edge_matrix3_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 976)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 976), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 976), UniquePtrLoopAnalysisTestLaEdgeMatrix3_4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix3_4Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_4Test>::new_loop_analysis_test_la_edge_matrix3_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3586,7 +3526,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_4_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix3_4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix3_4TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix3_4Test::destroy,
         delete: |p0| unsafe {
@@ -3614,7 +3554,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_5_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_edge_matrix3_5_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_5_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 978)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 978), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 978), UniquePtrLoopAnalysisTestLaEdgeMatrix3_5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaEdgeMatrix3_5Test>, UniquePtrLoopAnalysisTestLaEdgeMatrix3_5Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_5Test>::new_loop_analysis_test_la_edge_matrix3_5_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaEdgeMatrix3_5".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 978)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 978), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 978), UniquePtrLoopAnalysisTestLaEdgeMatrix3_5Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaEdgeMatrix3_5Test>(TestFactoryImpl::<LoopAnalysisTestLaEdgeMatrix3_5Test>::new_loop_analysis_test_la_edge_matrix3_5_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3644,7 +3584,7 @@ pub static LOOP_ANALYSIS_TEST_LA_EDGE_MATRIX3_5_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaEdgeMatrix3_5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaEdgeMatrix3_5TestVtable {
         destroy: LoopAnalysisTestLaEdgeMatrix3_5Test::destroy,
         delete: |p0| unsafe {
@@ -3674,7 +3614,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_30_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_loop_analysis_test_la_many_chained_30_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_30_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_30".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 980)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 980), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 980), UniquePtrLoopAnalysisTestLaManyChained30Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyChained30Test>, UniquePtrLoopAnalysisTestLaManyChained30Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained30Test>::new_loop_analysis_test_la_many_chained_30_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_30".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 980)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 980), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 980), UniquePtrLoopAnalysisTestLaManyChained30Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyChained30Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained30Test>::new_loop_analysis_test_la_many_chained_30_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3704,7 +3644,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED30_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyChained30TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyChained30TestVtable {
         destroy: LoopAnalysisTestLaManyChained30Test::destroy,
         delete: |p0| unsafe {
@@ -3734,7 +3674,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_31_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_loop_analysis_test_la_many_chained_31_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_31_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_31".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 981)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 981), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 981), UniquePtrLoopAnalysisTestLaManyChained31Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyChained31Test>, UniquePtrLoopAnalysisTestLaManyChained31Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained31Test>::new_loop_analysis_test_la_many_chained_31_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_31".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 981)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 981), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 981), UniquePtrLoopAnalysisTestLaManyChained31Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyChained31Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained31Test>::new_loop_analysis_test_la_many_chained_31_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3764,7 +3704,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED31_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyChained31TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyChained31TestVtable {
         destroy: LoopAnalysisTestLaManyChained31Test::destroy,
         delete: |p0| unsafe {
@@ -3794,7 +3734,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_32_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_loop_analysis_test_la_many_chained_32_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 982)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 982), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 982), UniquePtrLoopAnalysisTestLaManyChained32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyChained32Test>, UniquePtrLoopAnalysisTestLaManyChained32Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained32Test>::new_loop_analysis_test_la_many_chained_32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 982)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 982), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 982), UniquePtrLoopAnalysisTestLaManyChained32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyChained32Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained32Test>::new_loop_analysis_test_la_many_chained_32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3824,7 +3764,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED32_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyChained32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyChained32TestVtable {
         destroy: LoopAnalysisTestLaManyChained32Test::destroy,
         delete: |p0| unsafe {
@@ -3854,7 +3794,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_33_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_loop_analysis_test_la_many_chained_33_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_33_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_33".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 983)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 983), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 983), UniquePtrLoopAnalysisTestLaManyChained33Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyChained33Test>, UniquePtrLoopAnalysisTestLaManyChained33Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained33Test>::new_loop_analysis_test_la_many_chained_33_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_33".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 983)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 983), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 983), UniquePtrLoopAnalysisTestLaManyChained33Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyChained33Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained33Test>::new_loop_analysis_test_la_many_chained_33_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3884,7 +3824,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED33_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyChained33TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyChained33TestVtable {
         destroy: LoopAnalysisTestLaManyChained33Test::destroy,
         delete: |p0| unsafe {
@@ -3914,7 +3854,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_34_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_loop_analysis_test_la_many_chained_34_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_34_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_34".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 984)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 984), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 984), UniquePtrLoopAnalysisTestLaManyChained34Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyChained34Test>, UniquePtrLoopAnalysisTestLaManyChained34Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained34Test>::new_loop_analysis_test_la_many_chained_34_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_34".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 984)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 984), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 984), UniquePtrLoopAnalysisTestLaManyChained34Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyChained34Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained34Test>::new_loop_analysis_test_la_many_chained_34_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3944,7 +3884,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED34_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyChained34TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyChained34TestVtable {
         destroy: LoopAnalysisTestLaManyChained34Test::destroy,
         delete: |p0| unsafe {
@@ -3974,7 +3914,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_62_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_loop_analysis_test_la_many_chained_62_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_62_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_62".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 985)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 985), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 985), UniquePtrLoopAnalysisTestLaManyChained62Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyChained62Test>, UniquePtrLoopAnalysisTestLaManyChained62Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained62Test>::new_loop_analysis_test_la_many_chained_62_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_62".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 985)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 985), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 985), UniquePtrLoopAnalysisTestLaManyChained62Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyChained62Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained62Test>::new_loop_analysis_test_la_many_chained_62_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4004,7 +3944,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED62_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyChained62TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyChained62TestVtable {
         destroy: LoopAnalysisTestLaManyChained62Test::destroy,
         delete: |p0| unsafe {
@@ -4034,7 +3974,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_63_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_loop_analysis_test_la_many_chained_63_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_63_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_63".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 986)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 986), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 986), UniquePtrLoopAnalysisTestLaManyChained63Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyChained63Test>, UniquePtrLoopAnalysisTestLaManyChained63Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained63Test>::new_loop_analysis_test_la_many_chained_63_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_63".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 986)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 986), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 986), UniquePtrLoopAnalysisTestLaManyChained63Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyChained63Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained63Test>::new_loop_analysis_test_la_many_chained_63_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4064,7 +4004,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED63_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyChained63TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyChained63TestVtable {
         destroy: LoopAnalysisTestLaManyChained63Test::destroy,
         delete: |p0| unsafe {
@@ -4094,7 +4034,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_64_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_loop_analysis_test_la_many_chained_64_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_CHAINED_64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 987)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 987), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 987), UniquePtrLoopAnalysisTestLaManyChained64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyChained64Test>, UniquePtrLoopAnalysisTestLaManyChained64Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained64Test>::new_loop_analysis_test_la_many_chained_64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyChained_64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 987)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 987), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 987), UniquePtrLoopAnalysisTestLaManyChained64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyChained64Test>(TestFactoryImpl::<LoopAnalysisTestLaManyChained64Test>::new_loop_analysis_test_la_many_chained_64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4124,7 +4064,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_CHAINED64_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyChained64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyChained64TestVtable {
         destroy: LoopAnalysisTestLaManyChained64Test::destroy,
         delete: |p0| unsafe {
@@ -4154,7 +4094,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED_30_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_many_nested_30_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_NESTED_30_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_30".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 989)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 989), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 989), UniquePtrLoopAnalysisTestLaManyNested30Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyNested30Test>, UniquePtrLoopAnalysisTestLaManyNested30Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested30Test>::new_loop_analysis_test_la_many_nested_30_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_30".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 989)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 989), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 989), UniquePtrLoopAnalysisTestLaManyNested30Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyNested30Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested30Test>::new_loop_analysis_test_la_many_nested_30_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4184,7 +4124,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED30_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyNested30TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyNested30TestVtable {
         destroy: LoopAnalysisTestLaManyNested30Test::destroy,
         delete: |p0| unsafe {
@@ -4214,7 +4154,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED_31_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_many_nested_31_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_NESTED_31_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_31".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 990)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 990), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 990), UniquePtrLoopAnalysisTestLaManyNested31Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyNested31Test>, UniquePtrLoopAnalysisTestLaManyNested31Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested31Test>::new_loop_analysis_test_la_many_nested_31_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_31".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 990)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 990), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 990), UniquePtrLoopAnalysisTestLaManyNested31Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyNested31Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested31Test>::new_loop_analysis_test_la_many_nested_31_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4244,7 +4184,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED31_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyNested31TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyNested31TestVtable {
         destroy: LoopAnalysisTestLaManyNested31Test::destroy,
         delete: |p0| unsafe {
@@ -4274,7 +4214,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED_32_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_many_nested_32_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_NESTED_32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 991)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 991), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 991), UniquePtrLoopAnalysisTestLaManyNested32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyNested32Test>, UniquePtrLoopAnalysisTestLaManyNested32Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested32Test>::new_loop_analysis_test_la_many_nested_32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 991)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 991), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 991), UniquePtrLoopAnalysisTestLaManyNested32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyNested32Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested32Test>::new_loop_analysis_test_la_many_nested_32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4304,7 +4244,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED32_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyNested32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyNested32TestVtable {
         destroy: LoopAnalysisTestLaManyNested32Test::destroy,
         delete: |p0| unsafe {
@@ -4334,7 +4274,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED_33_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_many_nested_33_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_NESTED_33_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_33".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 992)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 992), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 992), UniquePtrLoopAnalysisTestLaManyNested33Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyNested33Test>, UniquePtrLoopAnalysisTestLaManyNested33Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested33Test>::new_loop_analysis_test_la_many_nested_33_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_33".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 992)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 992), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 992), UniquePtrLoopAnalysisTestLaManyNested33Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyNested33Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested33Test>::new_loop_analysis_test_la_many_nested_33_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4364,7 +4304,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED33_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyNested33TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyNested33TestVtable {
         destroy: LoopAnalysisTestLaManyNested33Test::destroy,
         delete: |p0| unsafe {
@@ -4394,7 +4334,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED_34_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_many_nested_34_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_NESTED_34_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_34".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 993)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 993), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 993), UniquePtrLoopAnalysisTestLaManyNested34Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyNested34Test>, UniquePtrLoopAnalysisTestLaManyNested34Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested34Test>::new_loop_analysis_test_la_many_nested_34_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_34".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 993)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 993), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 993), UniquePtrLoopAnalysisTestLaManyNested34Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyNested34Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested34Test>::new_loop_analysis_test_la_many_nested_34_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4424,7 +4364,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED34_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyNested34TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyNested34TestVtable {
         destroy: LoopAnalysisTestLaManyNested34Test::destroy,
         delete: |p0| unsafe {
@@ -4454,7 +4394,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED_62_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_many_nested_62_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_NESTED_62_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_62".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 994)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 994), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 994), UniquePtrLoopAnalysisTestLaManyNested62Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyNested62Test>, UniquePtrLoopAnalysisTestLaManyNested62Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested62Test>::new_loop_analysis_test_la_many_nested_62_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_62".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 994)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 994), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 994), UniquePtrLoopAnalysisTestLaManyNested62Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyNested62Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested62Test>::new_loop_analysis_test_la_many_nested_62_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4484,7 +4424,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED62_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyNested62TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyNested62TestVtable {
         destroy: LoopAnalysisTestLaManyNested62Test::destroy,
         delete: |p0| unsafe {
@@ -4514,7 +4454,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED_63_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_many_nested_63_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_NESTED_63_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_63".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 995)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 995), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 995), UniquePtrLoopAnalysisTestLaManyNested63Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyNested63Test>, UniquePtrLoopAnalysisTestLaManyNested63Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested63Test>::new_loop_analysis_test_la_many_nested_63_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_63".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 995)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 995), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 995), UniquePtrLoopAnalysisTestLaManyNested63Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyNested63Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested63Test>::new_loop_analysis_test_la_many_nested_63_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4544,7 +4484,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED63_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyNested63TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyNested63TestVtable {
         destroy: LoopAnalysisTestLaManyNested63Test::destroy,
         delete: |p0| unsafe {
@@ -4574,7 +4514,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED_64_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_loop_analysis_test_la_many_nested_64_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_MANY_NESTED_64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 996)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 996), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 996), UniquePtrLoopAnalysisTestLaManyNested64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopAnalysisTestLaManyNested64Test>, UniquePtrLoopAnalysisTestLaManyNested64Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested64Test>::new_loop_analysis_test_la_many_nested_64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LaManyNested_64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 996)).0, get_type_id_loop_analysis_test(), SuiteApiResolver::<LoopAnalysisTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 996), SuiteApiResolver::<LoopAnalysisTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(), 996), UniquePtrLoopAnalysisTestLaManyNested64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaManyNested64Test>(TestFactoryImpl::<LoopAnalysisTestLaManyNested64Test>::new_loop_analysis_test_la_many_nested_64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4604,7 +4544,7 @@ pub static LOOP_ANALYSIS_TEST_LA_MANY_NESTED64_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaManyNested64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaManyNested64TestVtable {
         destroy: LoopAnalysisTestLaManyNested64Test::destroy,
         delete: |p0| unsafe {
@@ -4640,12 +4580,12 @@ pub static LOOP_ANALYSIS_TEST_LA_PHI_TANGLE_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_loop_analysis_test_la_phi_tangle_test_test_info() {
     *LOOP_ANALYSIS_TEST_LA_PHI_TANGLE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LaPhiTangle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4663,10 +4603,7 @@ pub unsafe fn start_loop_analysis_test_la_phi_tangle_test_test_info() {
                 998,
             ),
             UniquePtrLoopAnalysisTestLaPhiTangleTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoopAnalysisTestLaPhiTangleTest>,
-                    UniquePtrLoopAnalysisTestLaPhiTangleTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoopAnalysisTestLaPhiTangleTest>(
                     TestFactoryImpl::<LoopAnalysisTestLaPhiTangleTest>::new_loop_analysis_test_la_phi_tangle_test(),
                 ))
                 .0,
@@ -4701,7 +4638,7 @@ pub static LOOP_ANALYSIS_TEST_LA_PHI_TANGLE_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopAnalysisTestLaPhiTangleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopAnalysisTestLaPhiTangleTestVtable {
         destroy: LoopAnalysisTestLaPhiTangleTest::destroy,
         delete: |p0| unsafe {

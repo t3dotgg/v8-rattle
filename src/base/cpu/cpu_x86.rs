@@ -39,7 +39,7 @@ impl CPU {
         // before using memcpy to copy these three array elements to cpu_string.
         __cpuid(&raw mut cpu_info as *mut i32, 0);
         let num_ids = cpu_info[0] as u32;
-        swap_mut::<i32>(&raw mut cpu_info[2], &raw mut cpu_info[3]);
+        swap_mut(&raw mut cpu_info[2], &raw mut cpu_info[3]);
         rt::memcpy_inline(
             &raw mut (*this).vendor as *mut rt::c_void,
             (&raw mut cpu_info as *mut i32).add(1) as *const rt::c_void,
@@ -86,6 +86,7 @@ impl CPU {
                 let mut cpu_info24: [i32; 4] = [0; 4];
                 __cpuid(&raw mut cpu_info24 as *mut i32, 0x24);
                 (*this).has_avx10_1 = (cpu_info24[1] & 0xff) >= 1;
+                rt::dcheck!(!(*this).has_avx10_1 || (cpu_info24[1] & 0x70000) == 0x70000);
             }
             // CET shadow stack feature flag. See
             // https://en.wikipedia.org/wiki/CPUID#EAX=7,_ECX=0:_Extended_Features

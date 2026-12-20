@@ -37,7 +37,7 @@ use crate::src::builtins::copies::lib::source_location::{
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY;
 use crate::src::builtins::growable_fixed_array_gen::GrowableFixedArray;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_2, bind_4};
+use crate::src::codegen::define_code_stub_assembler_macros::bind;
 use crate::src::codegen::interface_descriptors::{
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_40, ArrayIncludesHoleyDoublesDescriptorParameterIndices_41,
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_42, ArrayIncludesHoleyDoublesDescriptorParameterIndices_43,
@@ -50,14 +50,13 @@ use crate::src::codegen::interface_descriptors::{
     SingleParameterOnStackDescriptorParameterIndices,
 };
 use crate::src::codegen::tnode::{
-    BoolT, Int32T, IntPtrT, IntegralT, PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_OBJECT,
-    TNode, Word32T, WordT,
+    BoolT, IntPtrT, PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode,
 };
 use crate::src::common::globals::{BranchHint, GotoHint};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast_2,
+    CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
@@ -67,15 +66,13 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_objects::{JSIteratorResult, JSMessageObject, JSReceiver};
+use crate::src::objects::js_objects::{JSIteratorResult, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::InternalizedString;
-use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Union, UnionHeapObject};
+use crate::src::objects::string::String;
+use crate::src::objects::union::{JSAny, JSAnyNotSmi};
 use crate::src::runtime::runtime::FunctionId;
 
 #[repr(C)]
@@ -128,10 +125,9 @@ impl IteratorBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             object,
-            Handle::<Name>::from_handle::<Symbol>(FactoryBase::<Factory>::iterator_symbol(CodeAssembler::factory(
+            Handle::from_handle(FactoryBase::<Factory>::iterator_symbol(CodeAssembler::factory(
                 &raw const (*this).base.base_code_assembler,
-            )
-                as *mut FactoryBase<Factory>)),
+            ) as *mut FactoryBase<Factory>)),
         )
     }
 
@@ -166,32 +162,32 @@ impl IteratorBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(method),
+                TNode::from_t_node_object(method),
             )),
             if_not_callable,
             GotoHint::None,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_callable(
+            TNode::from_t_node(CodeStubAssembler::is_callable(
                 this as *mut CodeStubAssembler,
-                cast_2!(this, method),
+                cast!(&raw mut (*this).base.base_code_assembler, method, HeapObject),
             )),
             if_callable,
             if_not_callable,
             BranchHint::None,
         );
-        bind!(this, if_not_callable);
-        CodeAssembler::call_runtime_object_function_id::<JSAny, Object>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_callable);
+        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ThrowIteratorError,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             object,
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-        bind!(this, if_callable);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_callable);
         {
             let iterator =
                 CodeStubAssembler::call_js_any_object(this as *mut CodeStubAssembler, context, method, object);
@@ -209,46 +205,41 @@ impl IteratorBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::from_t_node_js_any(iterator),
+                    TNode::from_t_node_js_any(iterator),
                 )),
                 if_notobject,
                 GotoHint::None,
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::js_any_is_not_primitive(
+                TNode::from_t_node(CodeStubAssembler::js_any_is_not_primitive(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        iterator,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, iterator, HeapObject),
                 )),
                 get_next,
                 if_notobject,
                 BranchHint::None,
             );
-            bind!(this, if_notobject);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notobject);
             CodeAssembler::call_runtime::<Object>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::ThrowSymbolIteratorInvalid,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
             );
             CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-            bind!(this, get_next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, get_next);
             let next = CodeStubAssembler::get_property(
                 this as *mut CodeStubAssembler,
                 context,
                 iterator,
-                Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::next_string::<Isolate>(
-                    CodeAssembler::factory(&raw const (*this).base.base_code_assembler) as *mut FactoryBase<Factory>,
-                )),
+                Handle::from_handle(FactoryBase::next_string::<Isolate>(CodeAssembler::factory(
+                    &raw const (*this).base.base_code_assembler,
+                )
+                    as *mut FactoryBase<Factory>)),
             );
-            TorqueStructIteratorRecord { object: TNode::<JSReceiver>::unchecked_cast(iterator.to_node_ptr()), next }
+            TorqueStructIteratorRecord { object: TNode::unchecked_cast(iterator.to_node_ptr()), next }
         }
     }
 
@@ -264,6 +255,7 @@ impl IteratorBuiltinsAssembler {
         if_done: *mut CodeAssemblerLabel,
         fast_iterator_result_map: optional<TNode<Map>>,
     ) -> TNode<JSReceiver> {
+        rt::dcheck!(!if_done.is_null());
         // iterator_step is used at the top of iterator loops, so check for stack
         // overflow and process pending interrupts here.
         CodeStubAssembler::perform_stack_check(this as *mut CodeStubAssembler, context);
@@ -289,27 +281,21 @@ impl IteratorBuiltinsAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_js_any(result),
+                TNode::from_t_node_js_any(result),
             )),
             if_notobject,
             GotoHint::None,
         );
-        let heap_object_result = <CodeAssemblerCheckedNode<JSAny, true>>::to_js_any_not_smi_t_node(
-            &mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base_code_assembler,
-                result,
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+        let heap_object_result = cast!(&raw mut (*this).base.base_code_assembler, result, JSAnyNotSmi);
         let result_map = CodeStubAssembler::load_map(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_any_not_smi(heap_object_result),
+            TNode::from_t_node_js_any_not_smi(heap_object_result),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::js_any_is_not_primitive_map(
+            TNode::from_t_node(CodeStubAssembler::js_any_is_not_primitive_map(
                 this as *mut CodeStubAssembler,
                 result_map,
             )),
@@ -326,22 +312,16 @@ impl IteratorBuiltinsAssembler {
             fast_iterator_result_map,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, return_result);
-        bind!(this, if_notobject);
-        CodeAssembler::call_runtime_object_function_id::<JSAny, Object>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notobject);
+        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ThrowIteratorResultNotAnObject,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             result,
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
-        bind!(this, return_result);
-        <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-            JSAnyNotSmi,
-        >(
-            &raw mut (*this).base.base_code_assembler,
-            heap_object_result,
-            rt::EMPTY.as_ptr(),
-        ))
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_result);
+        cast!(&raw mut (*this).base.base_code_assembler, heap_object_result, JSReceiver)
     }
 
     /// https://tc39.es/ecma262/#sec-iteratorcomplete
@@ -352,16 +332,15 @@ impl IteratorBuiltinsAssembler {
         if_done: *mut CodeAssemblerLabel,
         mut fast_iterator_result_map: optional<TNode<Map>>,
     ) {
+        rt::dcheck!(!if_done.is_null());
         rt::object!(
             return_result = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base_code_assembler,
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let result_map = CodeStubAssembler::load_map(
-            this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_any_not_smi(iterator),
-        );
+        let result_map =
+            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_any_not_smi(iterator));
         if fast_iterator_result_map.to_bool() {
             // Fast iterator result case:
             rt::object!(
@@ -373,12 +352,10 @@ impl IteratorBuiltinsAssembler {
             // 4. Return result.
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_map(result_map),
-                    TNode::<UnionHeapObject>::from_t_node_map(*optional::<TNode<Map>>::deref_mut(
-                        &raw mut fast_iterator_result_map,
-                    )),
+                    TNode::from_t_node_map(result_map),
+                    TNode::from_t_node_map(*optional::deref_mut(&raw mut fast_iterator_result_map)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_676_VALUE.p() }),
                 )),
                 if_generic,
@@ -387,7 +364,7 @@ impl IteratorBuiltinsAssembler {
             // 2. Return ToBoolean(? Get(iterResult, "done")).
             let done = CodeStubAssembler::load_object_field(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_any_not_smi(iterator),
+                TNode::from_t_node_js_any_not_smi(iterator),
                 JSIteratorResult::DONE_OFFSET as i32,
             );
             CodeStubAssembler::branch_if_to_boolean_is_true(
@@ -396,25 +373,25 @@ impl IteratorBuiltinsAssembler {
                 if_done,
                 return_result,
             );
-            bind!(this, if_generic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_generic);
         }
         // Generic iterator result case:
         // 2. Return ToBoolean(? Get(iterResult, "done")).
         let done = CodeStubAssembler::get_property(
             this as *mut CodeStubAssembler,
             context,
-            TNode::<JSAny>::from_t_node_js_any_not_smi(iterator),
-            Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::done_string::<Isolate>(
-                CodeAssembler::factory(&raw const (*this).base.base_code_assembler) as *mut FactoryBase<Factory>,
-            )),
+            TNode::from_t_node_js_any_not_smi(iterator),
+            Handle::from_handle(FactoryBase::done_string::<Isolate>(CodeAssembler::factory(
+                &raw const (*this).base.base_code_assembler,
+            ) as *mut FactoryBase<Factory>)),
         );
         CodeStubAssembler::branch_if_to_boolean_is_true(
             this as *mut CodeStubAssembler,
-            TNode::<Object>::from_t_node_js_any(done),
+            TNode::from_t_node_js_any(done),
             if_done,
             return_result,
         );
-        bind!(this, return_result);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_result);
     }
 
     /// https://tc39.es/ecma262/#sec-iteratorvalue
@@ -447,53 +424,50 @@ impl IteratorBuiltinsAssembler {
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            let map = CodeStubAssembler::load_map(
-                this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_receiver(result),
-            );
+            let map =
+                CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_receiver(result));
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_map(map),
-                    TNode::<UnionHeapObject>::from_t_node_map(*optional::<TNode<Map>>::deref_mut(
-                        &raw mut fast_iterator_result_map,
-                    )),
+                    TNode::from_t_node_map(map),
+                    TNode::from_t_node_map(*optional::deref_mut(&raw mut fast_iterator_result_map)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1514_VALUE.p() }),
                 )),
                 if_generic,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::<JSAny>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_value,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
                     &raw mut (*this).base.base_code_assembler,
                     CodeStubAssembler::load_object_field(
                         this as *mut CodeStubAssembler,
-                        TNode::<HeapObject>::from_t_node_js_receiver(result),
-                        JSIteratorResult::VALUE_OFFSET as i32,
+                        TNode::from_t_node_js_receiver(result),
+                        JSIteratorResult::VALUE_OFFSET as i32
                     ),
-                    rt::EMPTY.as_ptr(),
-                )),
+                    JSAny
+                ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, exit);
-            bind!(this, if_generic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_generic);
         }
         // Generic iterator result case:
-        TypedCodeAssemblerVariable::<JSAny>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_value,
             CodeStubAssembler::get_property(
                 this as *mut CodeStubAssembler,
                 context,
-                TNode::<JSAny>::from_t_node_js_receiver(result),
-                Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::value_string(
-                    CodeAssembler::factory(&raw const (*this).base.base_code_assembler) as *mut FactoryBase<Factory>,
-                )),
+                TNode::from_t_node_js_receiver(result),
+                Handle::from_handle(FactoryBase::<Factory>::value_string(CodeAssembler::factory(
+                    &raw const (*this).base.base_code_assembler,
+                )
+                    as *mut FactoryBase<Factory>)),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, exit);
-        bind!(this, exit);
-        TypedCodeAssemblerVariable::<JSAny>::value(var_value)
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, exit);
+        TypedCodeAssemblerVariable::value(var_value)
     }
 
     pub unsafe fn iterate(
@@ -507,8 +481,8 @@ impl IteratorBuiltinsAssembler {
             this,
             context,
             iterable,
-            TNode::<Object>::from_t_node_js_any(Self::get_iterator_method(this, context, iterable)),
-            &mut rt::scoped(function::<*const __policy_storage, *mut TNode<Object>>::new_copy(func)).0,
+            TNode::from_t_node_js_any(Self::get_iterator_method(this, context, iterable)),
+            &mut rt::scoped(function::new_copy(func)).0,
             merged_variables,
         );
     }
@@ -524,10 +498,7 @@ impl IteratorBuiltinsAssembler {
         {
             rt::temp!(t, function_2<TNode<BoolT>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Object>>);
-            function_2::<TNode<BoolT>>::construct::<IteratorBuiltinsAssemblerIterateClosure>(
-                t.p(),
-                IteratorBuiltinsAssemblerIterateClosure { this_: this },
-            );
+            function_2::<TNode<BoolT>>::construct(t.p(), IteratorBuiltinsAssemblerIterateClosure { this_: this });
             Self::iterate_object_fn(
                 this,
                 context,
@@ -535,7 +506,7 @@ impl IteratorBuiltinsAssembler {
                 iterable_fn,
                 t.live(),
                 {
-                    *t_2.p() = function::<*const __policy_storage, *mut TNode<Object>>::new_copy(func);
+                    *t_2.p() = function::new_copy(func);
                     t_2.live()
                 },
                 merged_variables,
@@ -557,7 +528,7 @@ impl IteratorBuiltinsAssemblerIterateClosure {
     }
 }
 
-rt::forward!(IteratorBuiltinsAssemblerIterateClosure as Call<TNode<BoolT>, 0, (), ()>: call(this: *const Self) -> TNode<BoolT> = Self::call);
+rt::forward!(IteratorBuiltinsAssemblerIterateClosure as Call<TNode<BoolT>, 0>: call(this: *const Self) -> TNode<BoolT> = Self::call);
 
 impl IteratorBuiltinsAssembler {
     pub unsafe fn iterate_object_fn(
@@ -602,10 +573,10 @@ impl IteratorBuiltinsAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_start);
-        bind!(this, loop_start);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, loop_start);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(function_2::<TNode<BoolT>>::call(condition)),
+            TNode::from_t_node(function_2::call(condition)),
             early_break,
             GotoHint::None,
         );
@@ -614,13 +585,13 @@ impl IteratorBuiltinsAssembler {
             context,
             &raw const iterator_record,
             done,
-            optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         let next_value = TNode::<Object>::from_t_node_js_any(Self::iterator_value(
             this,
             context,
             next,
-            optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         ));
         {
             rt::object!(
@@ -634,7 +605,7 @@ impl IteratorBuiltinsAssembler {
         }
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_start);
         if CodeAssemblerLabel::is_used(early_break) {
-            bind!(this, early_break);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, early_break);
             TorqueGeneratedExportedMacrosAssembler::IteratorClose(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
                 context,
@@ -643,31 +614,31 @@ impl IteratorBuiltinsAssembler {
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
         }
         if CodeAssemblerLabel::is_used(if_exception) {
-            bind!(this, if_exception);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
             let message = TNode::<HeapObject>::from_t_node_the_hole_union(CodeStubAssembler::get_pending_message(
                 this as *mut CodeStubAssembler,
             ));
             CodeStubAssembler::set_pending_message(
                 this as *mut CodeStubAssembler,
-                TNode::<Union<TheHole, JSMessageObject>>::from_t_node_the_hole_read_only(
-                    CodeStubAssembler::the_hole_constant(this as *mut CodeStubAssembler),
-                ),
+                TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
+                    this as *mut CodeStubAssembler,
+                )),
             );
             TorqueGeneratedExportedMacrosAssembler::IteratorCloseOnException(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
                 context,
                 iterator_record.object,
             );
-            CodeAssembler::call_runtime_function_id_object::<HeapObject>(
+            CodeAssembler::call_runtime_object_object_t_node(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::ReThrowWithMessage,
-                TNode::<Object>::from_t_node_context(context),
-                TypedCodeAssemblerVariable::<Object>::value(var_exception),
+                TNode::from_t_node_context(context),
+                TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
                 message,
             );
             CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
         }
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
     }
 
     /// https://tc39.es/ecma262/#sec-iterabletolist
@@ -718,7 +689,7 @@ impl IteratorBuiltinsAssembler {
         // 4. Repeat, while next is not false (handled by Iterate)
         {
             rt::temp!(t, function<*const __policy_storage, *mut TNode<Object>>);
-            function::<*const __policy_storage, *mut TNode<Object>>::construct::<FillFixedArrayFromIterableClosure>(
+            function::<*const __policy_storage, *mut TNode<Object>>::construct(
                 t.p(),
                 FillFixedArrayFromIterableClosure { values: &raw mut values },
             );
@@ -800,7 +771,7 @@ impl IterableToListAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_array(IteratorBuiltinsAssembler::iterable_to_list(
+            TNode::from_t_node_js_array(IteratorBuiltinsAssembler::iterable_to_list(
                 this as *mut IteratorBuiltinsAssembler,
                 context,
                 iterable,
@@ -825,12 +796,9 @@ impl IterableToListAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_43,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-iterabletolist
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -878,7 +846,7 @@ impl IterableToFixedArrayAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_fixed_array(IteratorBuiltinsAssembler::iterable_to_fixed_array(
+            TNode::from_t_node_fixed_array(IteratorBuiltinsAssembler::iterable_to_fixed_array(
                 this as *mut IteratorBuiltinsAssembler,
                 context,
                 iterable,
@@ -902,11 +870,8 @@ impl IterableToFixedArrayAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_40,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -976,13 +941,13 @@ impl IterableToFixedArrayForWasmAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+            TNode::from_t_node(CodeAssembler::word_equal(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::positive_smi_untag(
+                TNode::from_t_node_int_ptr_t(CodeStubAssembler::positive_smi_untag(
                     &raw mut (*this).base.base,
                     expected_length,
                 )),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                     GrowableFixedArray::var_length(values),
                 )),
             )),
@@ -991,22 +956,20 @@ impl IterableToFixedArrayForWasmAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_runtime_object_function_id::<Smi, Object>(
+            CodeAssembler::call_runtime_with_arg_2::<Object, _>(
                 &raw mut (*this).base.base.base_code_assembler,
                 FunctionId::ThrowTypeError,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 CodeAssembler::smi_constant_message_template(
                     &raw mut (*this).base.base.base_code_assembler,
                     MessageTemplate::WasmTrapMultiReturnLengthMismatch,
                 ),
             ),
         );
-        bind_2!(this, done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_fixed_array(TypedCodeAssemblerVariable::<FixedArray>::value(
-                GrowableFixedArray::var_array(values),
-            )),
+            TNode::from_t_node_fixed_array(TypedCodeAssemblerVariable::value(GrowableFixedArray::var_array(values))),
         );
     }
 
@@ -1061,9 +1024,9 @@ impl IteratorBuiltinsAssembler {
         //   a. Return a new empty List.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_js_any(iterable),
+                TNode::from_t_node_js_any(iterable),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1554_VALUE.p() }),
             )),
             done,
@@ -1082,7 +1045,7 @@ impl IteratorBuiltinsAssembler {
                 context,
                 iterable,
                 {
-                    function::<*const __policy_storage, *mut TNode<Object>>::construct::<StringListFromIterableClosure>(
+                    function::<*const __policy_storage, *mut TNode<Object>>::construct(
                         t.p(),
                         StringListFromIterableClosure { this_: this, list, context: &raw mut context },
                     );
@@ -1096,7 +1059,7 @@ impl IteratorBuiltinsAssembler {
             );
         }
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
         // 6. Return list.
         GrowableFixedArray::to_fixed_array(list)
     }
@@ -1134,16 +1097,16 @@ impl StringListFromIterableClosure {
         );
         CodeAssembler::goto_if(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 (*this).this_ as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(next_value),
+                TNode::from_t_node_object(next_value),
             )),
             if_isnotstringtype,
             GotoHint::None,
         );
         let next_value_type = CodeStubAssembler::load_instance_type(
             (*this).this_ as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            CodeAssemblerCheckedNode::to_t_node::<HeapObject>(&mut CodeAssembler::cast_t_node(
                 &raw mut (*(*this).this_).base.base_code_assembler,
                 next_value,
                 rt::EMPTY.as_ptr(),
@@ -1151,9 +1114,9 @@ impl StringListFromIterableClosure {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_string_instance_type(
                 (*this).this_ as *mut CodeStubAssembler,
-                TNode::<Int32T>::from_t_node_uint16_t(next_value_type),
+                TNode::from_t_node_uint16_t(next_value_type),
             )),
             if_isnotstringtype,
             GotoHint::None,
@@ -1162,13 +1125,13 @@ impl StringListFromIterableClosure {
         GrowableFixedArray::push((*this).list, next_value);
         CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, loop_body_end);
         // 5.b.ii
-        bind_4!(this, if_isnotstringtype);
+        bind!(this, if_isnotstringtype);
         // 1. Let error be ThrowCompletion(a newly created TypeError object).
 
-        CodeAssembler::call_runtime_function_id_2::<Smi, Object>(
+        CodeAssembler::call_runtime_object_t_node::<Object, _>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             FunctionId::ThrowTypeError,
-            TNode::<Object>::from_t_node_context(*(*this).context),
+            TNode::from_t_node_context(*(*this).context),
             CodeAssembler::smi_constant_message_template(
                 &raw mut (*(*this).this_).base.base_code_assembler,
                 MessageTemplate::IterableYieldedNonString,
@@ -1178,7 +1141,7 @@ impl StringListFromIterableClosure {
         // 2. Return ? IteratorClose(iteratorRecord, error). (handled by
         // Iterate).
         CodeAssembler::unreachable(&raw mut (*(*this).this_).base.base_code_assembler);
-        bind_4!(this, loop_body_end);
+        bind!(this, loop_body_end);
     }
 }
 
@@ -1220,7 +1183,7 @@ impl StringListFromIterableAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_fixed_array(IteratorBuiltinsAssembler::string_list_from_iterable(
+            TNode::from_t_node_fixed_array(IteratorBuiltinsAssembler::string_list_from_iterable(
                 this as *mut IteratorBuiltinsAssembler,
                 context,
                 iterable,
@@ -1238,12 +1201,9 @@ impl StringListFromIterableAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_63,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-createstringlistfromiterable
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -1326,28 +1286,26 @@ impl IterableToListMayPreserveHolesAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(
-                TorqueGeneratedExportedMacrosAssembler::IsFastJSArrayWithNoCustomIteration(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    iterable,
-                ),
-            ),
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsFastJSArrayWithNoCustomIteration(
+                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+                context,
+                iterable,
+            )),
             slow_path,
             GotoHint::None,
         );
         // The fast path will copy holes to the new array.
-        CodeAssembler::tail_call_builtin_object::<Object>(
+        CodeAssembler::tail_call_builtin_with_arg(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::CloneFastJSArray,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             iterable,
         );
-        bind_2!(this, slow_path);
-        CodeAssembler::tail_call_builtin_builtin::<Object, Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, slow_path);
+        CodeAssembler::tail_call_builtin_with_2_args(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::IterableToList,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             iterable,
             iterator_fn,
         );
@@ -1378,10 +1336,7 @@ impl IterableToListMayPreserveHolesAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_44,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // This builtin always returns a new JSArray and is thus safe to use even in the
         // presence of code that may call back into user-JS. This builtin will take the
         // fast path if the iterable is a fast array and the Array prototype and the
@@ -1392,7 +1347,7 @@ impl IterableToListMayPreserveHolesAssembler {
         // prototype has no elements). To maintain the correct behavior for holey
         // arrays, use the builtins IterableToList or IterableToListWithSymbolLookup or
         // IterableToListConvertHoles.
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -1462,28 +1417,26 @@ impl IterableToListConvertHolesAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(
-                TorqueGeneratedExportedMacrosAssembler::IsFastJSArrayWithNoCustomIteration(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    context,
-                    iterable,
-                ),
-            ),
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsFastJSArrayWithNoCustomIteration(
+                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+                context,
+                iterable,
+            )),
             slow_path,
             GotoHint::None,
         );
         // The fast path will convert holes to undefined values in the new array.
-        CodeAssembler::tail_call_builtin_object::<Object>(
+        CodeAssembler::tail_call_builtin_with_arg(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::CloneFastJSArrayFillingHoles,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             iterable,
         );
-        bind_2!(this, slow_path);
-        CodeAssembler::tail_call_builtin_builtin::<Object, Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, slow_path);
+        CodeAssembler::tail_call_builtin_with_2_args(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::IterableToList,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             iterable,
             iterator_fn,
         );
@@ -1511,10 +1464,7 @@ impl IterableToListConvertHolesAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_42,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // This builtin always returns a new JSArray and is thus safe to use even in the
         // presence of code that may call back into user-JS. This builtin will take the
         // fast path if the iterable is a fast array and the Array prototype and the
@@ -1522,7 +1472,7 @@ impl IterableToListConvertHolesAssembler {
         // backing store to the new array. Note that if the array has holes, the holes
         // will be converted to undefined values in the new array (unlike
         // IterableToListMayPreserveHoles builtin).
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -1552,26 +1502,20 @@ impl IteratorBuiltinsAssembler {
         // active, to ensure we capture side-effects correctly.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_debug_active(this as *mut CodeStubAssembler)),
+            TNode::from_t_node(CodeStubAssembler::is_debug_active(this as *mut CodeStubAssembler)),
             slow,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_js_any(maybe_iterable),
+                TNode::from_t_node_js_any(maybe_iterable),
             )),
             slow,
             GotoHint::None,
         );
-        let iterable = <CodeAssemblerCheckedNode<JSAny, true>>::to_js_any_not_smi_t_node(
-            &mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base_code_assembler,
-                maybe_iterable,
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+        let iterable = cast!(&raw mut (*this).base.base_code_assembler, maybe_iterable, JSAnyNotSmi);
         // Check FastJSArrayForReadWithNoCustomIteration case.
         {
             rt::object!(
@@ -1582,34 +1526,30 @@ impl IteratorBuiltinsAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(
-                    TorqueGeneratedExportedMacrosAssembler::IsFastJSArrayForReadWithNoCustomIteration(
-                        &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                        context,
-                        TNode::<Object>::from_t_node_js_any_not_smi(iterable),
-                    ),
-                ),
+                TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsFastJSArrayForReadWithNoCustomIteration(
+                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                    context,
+                    TNode::from_t_node_js_any_not_smi(iterable),
+                )),
                 check_next,
                 GotoHint::None,
             );
             // Fast path for fast JSArray.
-            TypedCodeAssemblerVariable::<JSArray>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_result,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssembler::call_builtin_with_arg(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_builtin_object::<JSAnyNotSmi>(
-                            &raw mut (*this).base.base_code_assembler,
-                            builtin::CloneFastJSArrayFillingHoles,
-                            TNode::<Object>::from_t_node_context(context),
-                            iterable,
-                        ),
-                        rt::EMPTY.as_ptr(),
+                        builtin::CloneFastJSArrayFillingHoles,
+                        TNode::from_t_node_context(context),
+                        iterable
                     ),
+                    JSArray
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            bind!(this, check_next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_next);
         }
         // Check StringPrimitiveWithNoCustomIteration case.
         {
@@ -1635,25 +1575,19 @@ impl IteratorBuiltinsAssembler {
                 if_fast,
                 check_next,
             );
-            bind!(this, if_fast);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast);
             let length = CodeStubAssembler::load_string_length_as_word32(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<
-                    JSAnyNotSmi,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    iterable,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, iterable, String),
             );
             // Use string length as conservative approximation of number of
             // codepoints.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_greater_than(
+                TNode::from_t_node(CodeAssembler::uint32_greater_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(length),
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
+                    TNode::from_t_node_uint32_t(length),
+                    TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         JSArray::MAX_FAST_ARRAY_LENGTH,
                     )),
@@ -1661,23 +1595,21 @@ impl IteratorBuiltinsAssembler {
                 slow,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::<JSArray>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_result,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssembler::call_builtin_with_arg(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_builtin_object::<JSAnyNotSmi>(
-                            &raw mut (*this).base.base_code_assembler,
-                            builtin::StringToList,
-                            TNode::<Object>::from_t_node_context(context),
-                            iterable,
-                        ),
-                        rt::EMPTY.as_ptr(),
+                        builtin::StringToList,
+                        TNode::from_t_node_context(context),
+                        iterable
                     ),
+                    JSArray
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            bind!(this, check_next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_next);
         }
         // Check FastIterableToListInterceptor case.
         {
@@ -1699,25 +1631,19 @@ impl IteratorBuiltinsAssembler {
                 if_fast,
                 check_next,
             );
-            bind!(this, if_fast);
-            let result = CodeAssembler::call_runtime_object_function_id::<JSAnyNotSmi, Object>(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast);
+            let result = CodeAssembler::call_runtime_with_arg_2::<Object, _>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::IterableToListWithInterceptor,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 iterable,
             );
-            TypedCodeAssemblerVariable::<JSArray>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_result,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        result,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, result, JSArray),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            bind!(this, check_next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_next);
         }
         // Check IterableWithOriginalKeyOrValueMapIterator case.
         {
@@ -1735,29 +1661,27 @@ impl IteratorBuiltinsAssembler {
             );
             branch_if_iterable_with_original_key_or_value_map_iterator(
                 CodeAssembler::state(&raw mut (*this).base.base_code_assembler),
-                TNode::<Object>::from_t_node_js_any_not_smi(iterable),
+                TNode::from_t_node_js_any_not_smi(iterable),
                 context,
                 if_fast,
                 check_next,
             );
-            bind!(this, if_fast);
-            TypedCodeAssemblerVariable::<JSArray>::assign(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast);
+            TypedCodeAssemblerVariable::assign(
                 var_result,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssembler::call_builtin_with_arg(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_builtin_object::<JSAnyNotSmi>(
-                            &raw mut (*this).base.base_code_assembler,
-                            builtin::MapIteratorToList,
-                            TNode::<Object>::from_t_node_context(context),
-                            iterable,
-                        ),
-                        rt::EMPTY.as_ptr(),
+                        builtin::MapIteratorToList,
+                        TNode::from_t_node_context(context),
+                        iterable
                     ),
+                    JSArray
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            bind!(this, check_next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_next);
         }
         // Check IterableWithOriginalValueSetIterator case.
         {
@@ -1775,32 +1699,30 @@ impl IteratorBuiltinsAssembler {
             );
             branch_if_iterable_with_original_value_set_iterator(
                 CodeAssembler::state(&raw mut (*this).base.base_code_assembler),
-                TNode::<Object>::from_t_node_js_any_not_smi(iterable),
+                TNode::from_t_node_js_any_not_smi(iterable),
                 context,
                 if_fast,
                 check_next,
             );
-            bind!(this, if_fast);
-            TypedCodeAssemblerVariable::<JSArray>::assign(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast);
+            TypedCodeAssemblerVariable::assign(
                 var_result,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
+                cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssembler::call_builtin_with_arg(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_builtin_object::<JSAnyNotSmi>(
-                            &raw mut (*this).base.base_code_assembler,
-                            builtin::SetOrSetIteratorToList,
-                            TNode::<Object>::from_t_node_context(context),
-                            iterable,
-                        ),
-                        rt::EMPTY.as_ptr(),
+                        builtin::SetOrSetIteratorToList,
+                        TNode::from_t_node_context(context),
+                        iterable
                     ),
+                    JSArray
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            bind!(this, check_next);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_next);
         }
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, slow);
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
     }
 
     pub unsafe fn fast_iterable_to_list(
@@ -1816,7 +1738,7 @@ impl IteratorBuiltinsAssembler {
             >(&raw mut (*this).base.base_code_assembler)
         );
         Self::fast_iterable_to_list_js_array(this, context, iterable, var_fast_result, slow);
-        TypedCodeAssemblerVariable::<JSArray>::value(var_fast_result)
+        TypedCodeAssemblerVariable::value(var_fast_result)
     }
 }
 
@@ -1899,18 +1821,18 @@ impl IterableToListWithSymbolLookupAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_array(TypedCodeAssemblerVariable::<JSArray>::value(var_result)),
+            TNode::from_t_node_js_array(TypedCodeAssemblerVariable::value(var_result)),
         );
-        bind_2!(this, slow_path);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, slow_path);
         let iterator_fn = TNode::<Object>::from_t_node_js_any(IteratorBuiltinsAssembler::get_iterator_method(
             this as *mut IteratorBuiltinsAssembler,
             context,
             iterable,
         ));
-        CodeAssembler::tail_call_builtin_builtin::<JSAny, Object>(
+        CodeAssembler::tail_call_builtin_with_2_args(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::IterableToList,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             iterable,
             iterator_fn,
         );
@@ -1942,10 +1864,7 @@ impl IterableToListWithSymbolLookupAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_59,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // This builtin loads the property Symbol.iterator as the iterator, and has fast
         // paths for fast arrays, for primitive strings, for sets and set iterators, and
         // for map iterators. These fast paths will only be taken if Symbol.iterator and
@@ -1957,7 +1876,7 @@ impl IterableToListWithSymbolLookupAssembler {
         // * In case of map/set iterators, there is an additional requirement that the
         //   iterator is not partially consumed. To be spec-compliant, after spreading
         //   the iterator is set to be exhausted.
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2020,10 +1939,10 @@ impl GetIteratorWithFeedbackLazyDeoptContinuationAssembler {
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_322_VALUE.p() }),
         );
         // Note, that the builtin also expects the call_slot as a Smi.
-        let result = CodeAssembler::call_builtin_t_node_builtin::<Object, Object, Smi, FeedbackVector, Object>(
+        let result = CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::CallIteratorWithFeedback,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             iterator_method,
             call_slot_smi,
@@ -2122,11 +2041,8 @@ impl CallIteratorWithFeedbackLazyDeoptContinuationAssembler {
         this: *mut Self,
         index: SingleParameterOnStackDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2190,18 +2106,14 @@ impl ForOfNextResultDeoptContinuationAssembler {
             is_jsreceiver,
             if_notjsreceiver,
         );
-        bind_2!(this, is_jsreceiver);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, is_jsreceiver);
         let var_done = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::get_property(
             &raw mut (*this).base.base,
             context,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                result_object,
-                rt::EMPTY.as_ptr(),
-            )),
-            Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::done_string::<Isolate>(
-                CodeAssembler::factory(&raw const (*this).base.base.base_code_assembler) as *mut FactoryBase<Factory>,
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, result_object, JSAny),
+            Handle::from_handle(FactoryBase::done_string::<Isolate>(CodeAssembler::factory(
+                &raw const (*this).base.base.base_code_assembler,
+            ) as *mut FactoryBase<Factory>)),
         ));
         rt::object!(
             if_done = CodeAssemblerLabel::construct(
@@ -2216,32 +2128,26 @@ impl ForOfNextResultDeoptContinuationAssembler {
             )
         );
         CodeStubAssembler::branch_if_to_boolean_is_true(&raw mut (*this).base.base, var_done, if_done, if_not_done);
-        bind_2!(this, if_done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_done);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                &raw mut (*this).base.base,
-            )),
+            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(&raw mut (*this).base.base)),
         );
-        bind_2!(this, if_not_done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_not_done);
         let value = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::get_property(
             &raw mut (*this).base.base,
             context,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                result_object,
-                rt::EMPTY.as_ptr(),
-            )),
-            Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::value_string(
-                CodeAssembler::factory(&raw const (*this).base.base.base_code_assembler) as *mut FactoryBase<Factory>,
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, result_object, JSAny),
+            Handle::from_handle(FactoryBase::<Factory>::value_string(CodeAssembler::factory(
+                &raw const (*this).base.base.base_code_assembler,
+            ) as *mut FactoryBase<Factory>)),
         ));
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, value);
-        bind_2!(this, if_notjsreceiver);
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_notjsreceiver);
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base.base_code_assembler,
             FunctionId::ThrowIteratorResultNotAnObject,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             result_object,
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base.base_code_assembler);
@@ -2262,11 +2168,8 @@ impl ForOfNextResultDeoptContinuationAssembler {
         this: *mut Self,
         index: ForOfNextResultDeoptContinuationDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2332,25 +2235,19 @@ impl ForOfNextLoadDoneLazyDeoptContinuationAssembler {
             )
         );
         CodeStubAssembler::branch_if_to_boolean_is_true(&raw mut (*this).base.base, done, if_done, if_not_done);
-        bind_2!(this, if_done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_done);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                &raw mut (*this).base.base,
-            )),
+            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(&raw mut (*this).base.base)),
         );
-        bind_2!(this, if_not_done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_not_done);
         let value = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::get_property(
             &raw mut (*this).base.base,
             context,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                result_object,
-                rt::EMPTY.as_ptr(),
-            )),
-            Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::value_string(
-                CodeAssembler::factory(&raw const (*this).base.base.base_code_assembler) as *mut FactoryBase<Factory>,
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, result_object, JSAny),
+            Handle::from_handle(FactoryBase::<Factory>::value_string(CodeAssembler::factory(
+                &raw const (*this).base.base.base_code_assembler,
+            ) as *mut FactoryBase<Factory>)),
         ));
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, value);
     }
@@ -2370,11 +2267,8 @@ impl ForOfNextLoadDoneLazyDeoptContinuationAssembler {
         this: *mut Self,
         index: ForOfNextLoadDoneLazyDeoptContinuationDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2423,14 +2317,10 @@ impl ForOfNextLoadValueEagerDeoptContinuationAssembler {
         let value = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::get_property(
             &raw mut (*this).base.base,
             context,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base_code_assembler,
-                result_object,
-                rt::EMPTY.as_ptr(),
-            )),
-            Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::value_string(
-                CodeAssembler::factory(&raw const (*this).base.base.base_code_assembler) as *mut FactoryBase<Factory>,
-            )),
+            cast!(&raw mut (*this).base.base.base_code_assembler, result_object, JSAny),
+            Handle::from_handle(FactoryBase::<Factory>::value_string(CodeAssembler::factory(
+                &raw const (*this).base.base.base_code_assembler,
+            ) as *mut FactoryBase<Factory>)),
         ));
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, value);
     }
@@ -2450,11 +2340,8 @@ impl ForOfNextLoadValueEagerDeoptContinuationAssembler {
         this: *mut Self,
         index: ForOfNextLoadValueEagerDeoptContinuationDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2516,7 +2403,7 @@ impl ForOfNextLoadValueLazyDeoptContinuationAssembler {
         index: ForOfNextLoadValueLazyDeoptContinuationDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -2571,10 +2458,10 @@ impl IterableToFixedArrayWithSymbolLookupSlowAssembler {
             context,
             iterable,
         ));
-        CodeAssembler::tail_call_builtin_builtin::<JSAny, Object>(
+        CodeAssembler::tail_call_builtin_with_2_args(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::IterableToFixedArray,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             iterable,
             iterator_fn,
         );
@@ -2597,13 +2484,10 @@ impl IterableToFixedArrayWithSymbolLookupSlowAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_58,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // This builtin creates a FixedArray based on an Iterable and doesn't have a
         // fast path for anything.
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 

@@ -17,97 +17,62 @@ impl FinalizerTraitImplDestructor<ChannelWrapper> {
 
 impl<T: Copy> FinalizerTraitImpl<T> {
     #[inline]
-    pub unsafe fn finalize<U: Copy>(obj: *mut rt::c_void)
+    pub unsafe fn finalize(obj: *mut rt::c_void)
     where
-        U: Call,
+        FinalizerTraitImplDestructor<T>: Call,
     {
-        <U as Call>::call(obj);
+        <FinalizerTraitImplDestructor<T> as Call>::call(obj);
     }
 }
 
-impl FinalizerTraitImpl<ChannelWrapper> {
-    #[inline]
-    pub unsafe fn finalize_channel_wrapper(obj: *mut rt::c_void) {
-        FinalizerTraitImplDestructor::<ChannelWrapper>::call_channel_wrapper(obj);
-    }
-}
+rt::forward!(FinalizerTraitImplDestructor<CppGCManagedWrapper> as Call: call(obj: *mut rt::c_void) = Self::call);
 
-impl<T: Copy> Call for FinalizerTraitImplCustom<T>
-where
-    T: FinalizeGarbageCollectedObject,
-{
-    #[inline(always)]
-    unsafe fn call(obj: *mut rt::c_void) { FinalizerTraitImplCustom::<T>::call(obj) }
-}
+rt::forward!(FinalizerTraitImplDestructor<ExternalStringResourceWrapper> as Call: call(obj: *mut rt::c_void) = Self::call);
 
-impl<T: Copy> Call for FinalizerTraitImplDestructor<T>
-where
-    T: DynDestroy,
-{
-    #[inline(always)]
-    unsafe fn call(obj: *mut rt::c_void) { FinalizerTraitImplDestructor::<T>::call(obj) }
-}
+rt::forward!(FinalizerTraitImplDestructor<MicrotaskQueue> as Call: call(obj: *mut rt::c_void) = Self::call);
+
+rt::forward!(FinalizerTraitImplDestructor<WasmMemoryMapDescriptor> as Call: call(obj: *mut rt::c_void) = Self::call);
+
+rt::forward!(FinalizerTraitImplDestructor<TaskInfo> as Call: call(obj: *mut rt::c_void) = Self::call);
+
+rt::forward!(FinalizerTraitImplDestructor<ChannelWrapper> as Call: call(obj: *mut rt::c_void) = Self::call_channel_wrapper);
 
 pub trait Call: Sized {
     unsafe fn call(obj: *mut rt::c_void);
 }
 
-impl<T: Copy> FinalizerTrait<T> {
-    #[inline]
-    pub unsafe fn finalize_console_impl(obj: *mut rt::c_void)
-    where
-        T: DynDestroy,
-    {
-        FinalizerTraitImpl::<T>::finalize::<FinalizerTraitImplDestructor<T>>(obj);
-    }
-
-    #[inline]
-    pub unsafe fn finalize_g_ced_with_weak_member(obj: *mut rt::c_void) {}
-
-    #[inline]
-    pub unsafe fn finalize_type_with_custom_finalization_method(obj: *mut rt::c_void)
-    where
-        T: FinalizeGarbageCollectedObject,
-    {
-        FinalizerTraitImpl::<T>::finalize::<FinalizerTraitImplCustom<T>>(obj);
-    }
-}
-
 impl FinalizerTrait<CppGCManagedWrapper> {
-    pub unsafe extern "C" fn finalize_c_cpp_gc_managed_wrapper(p0: *mut rt::c_void) { Self::finalize_console_impl(p0) }
+    pub unsafe extern "C" fn finalize_c_cpp_gc_managed_wrapper(p0: *mut rt::c_void) {
+        Self::finalize_cpp_gc_managed_wrapper(p0)
+    }
 }
 
 impl FinalizerTrait<ExternalStringResourceWrapper> {
     pub unsafe extern "C" fn finalize_c_external_string_resource_wrapper(p0: *mut rt::c_void) {
-        Self::finalize_console_impl(p0)
+        Self::finalize_external_string_resource_wrapper(p0)
     }
 }
 
 impl FinalizerTrait<MicrotaskQueue> {
-    pub unsafe extern "C" fn finalize_c_microtask_queue(p0: *mut rt::c_void) { Self::finalize_console_impl(p0) }
+    pub unsafe extern "C" fn finalize_c_microtask_queue(p0: *mut rt::c_void) { Self::finalize_microtask_queue(p0) }
 }
 
 impl FinalizerTrait<WasmMemoryMapDescriptor> {
     pub unsafe extern "C" fn finalize_c_wasm_memory_map_descriptor(p0: *mut rt::c_void) {
-        Self::finalize_console_impl(p0)
+        Self::finalize_wasm_memory_map_descriptor(p0)
     }
 }
 
 impl FinalizerTrait<ChannelWrapper> {
-    #[inline]
-    pub unsafe fn finalize_channel_wrapper(obj: *mut rt::c_void) {
-        FinalizerTraitImpl::<ChannelWrapper>::finalize_channel_wrapper(obj);
-    }
-
     pub unsafe extern "C" fn finalize_c_channel_wrapper(p0: *mut rt::c_void) { Self::finalize_channel_wrapper(p0) }
 }
 
 impl FinalizerTrait<TaskInfo> {
-    pub unsafe extern "C" fn finalize_c_task_info(p0: *mut rt::c_void) { Self::finalize_console_impl(p0) }
+    pub unsafe extern "C" fn finalize_c_task_info(p0: *mut rt::c_void) { Self::finalize_task_info(p0) }
 }
 
 impl FinalizerTrait<V8Console> {
-    pub unsafe extern "C" fn finalize_c_v8_console(p0: *mut rt::c_void) { Self::finalize_g_ced_with_weak_member(p0) }
+    pub unsafe extern "C" fn finalize_c_v8_console(p0: *mut rt::c_void) { Self::finalize_v8_console(p0) }
 }
 
 /// The callback used to finalize an object of type T.

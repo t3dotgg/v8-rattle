@@ -4,6 +4,7 @@
 //
 // From src/heap/mark-sweep-utilities.cc, src/heap/mark-sweep-utilities.h
 
+use std::ptr;
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::marking::MarkingHelper;
@@ -12,10 +13,12 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::slots::{FullObjectSlot, SlotBase};
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE, SlotBase};
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_external_string, src::objects::heap_object::is_thin_string};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -53,7 +56,7 @@ pub static EXTERNAL_STRING_TABLE_CLEANER_VISITOR_VTABLE: rt::Const<(
     rt::VTable<ExternalStringTableCleanerVisitorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExternalStringTableCleanerVisitorVtable {
         destroy: ExternalStringTableCleanerVisitor::destroy,
         delete: |p0| unsafe {
@@ -102,6 +105,7 @@ impl ExternalStringTableCleanerVisitor {
         end: FullObjectSlot,
     ) {
         // Visit all HeapObject pointers in [start, end).
+        rt::dcheck!(matches!(root, Root::ExternalStringsTable));
         let marking_state = Heap::non_atomic_marking_state((*this).heap);
         let the_hole =
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_heap((*this).heap).the_hole_value().base.base.base);
@@ -112,7 +116,7 @@ impl ExternalStringTableCleanerVisitor {
                 if !is_heap_object(o) {
                     break 'next;
                 }
-                let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(o);
+                let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(o);
                 // MinorMS doesn't update the young strings set and so it may contain
                 // strings that are already in old space.
                 if MarkingHelper::is_marked_or_always_live_non_atomic_marking_state(
@@ -123,11 +127,12 @@ impl ExternalStringTableCleanerVisitor {
                     break 'next;
                 }
                 // The original external string may have been internalized.
+                rt::dcheck!(is_external_string(o) || is_thin_string(o));
                 // Set the entry to the_hole_value (as deleted). The resource is disposed by
                 // the ExternalStringResourceWrapper destructor.
                 p.store(the_hole);
             }
-            SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut p.base);
+            SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut p.base);
         }
     }
 }

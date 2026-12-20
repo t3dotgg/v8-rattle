@@ -4,6 +4,7 @@
 //
 // From src/libplatform/worker-thread.cc, src/libplatform/worker-thread.h
 
+use std::ptr;
 use crate::include::v8_platform::Task;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::logging::check;
@@ -34,7 +35,7 @@ impl rt::Destroy for WorkerThread {
 
 pub static WORKER_THREAD_VTABLE: rt::Const<(rt::VTable<WorkerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WorkerThreadVtable {
         destroy: WorkerThread::destroy,
         delete: |p0| unsafe {

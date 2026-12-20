@@ -4,6 +4,7 @@
 //
 // From src/compiler/compiler-source-position-table.cc, src/compiler/compiler-source-position-table.h
 
+use std::ptr;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::node::Node;
@@ -111,7 +112,7 @@ pub struct SourcePositionTableDecoratorVtable {
 pub static SOURCE_POSITION_TABLE_DECORATOR_VTABLE: rt::Const<(rt::VTable<SourcePositionTableDecoratorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SourcePositionTableDecoratorVtable {
             destroy: SourcePositionTableDecorator::destroy,
             delete: |p0| unsafe {
@@ -125,9 +126,9 @@ pub static SOURCE_POSITION_TABLE_DECORATOR_VTABLE: rt::Const<(rt::VTable<SourceP
 impl SourcePositionTable {
     pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph) {
         (*this).graph = graph;
-        (*this).decorator = std::ptr::null_mut::<SourcePositionTableDecorator>();
+        (*this).decorator = ptr::null_mut();
         (*this).current_position = SourcePosition::unknown();
-        (*this).table = NodeAuxData::<SourcePosition>::new(TFGraph::zone(graph));
+        (*this).table = NodeAuxData::new(TFGraph::zone(graph));
         (*this).enabled = true;
     }
 }
@@ -136,22 +137,22 @@ rt::forward!(SourcePositionTable as ConstructWithGraph: construct(this: *mut Sel
 
 impl SourcePositionTable {
     pub unsafe fn add_decorator(this: *mut Self) {
+        rt::dcheck!((*this).decorator.is_null());
         if !(*this).enabled {
             return;
         }
-        (*this).decorator = Zone::make::<SourcePositionTableDecorator>(
-            TFGraph::zone((*this).graph),
-            SourcePositionTableDecorator::new(this),
-        );
+        (*this).decorator = Zone::make(TFGraph::zone((*this).graph), SourcePositionTableDecorator::new(this));
         TFGraph::add_decorator((*this).graph, (*this).decorator as *mut GraphDecorator);
     }
 
     pub unsafe fn remove_decorator(this: *mut Self) {
         if !(*this).enabled {
+            rt::dcheck!((*this).decorator.is_null());
             return;
         }
+        rt::dcheck!(!(*this).decorator.is_null());
         TFGraph::remove_decorator((*this).graph, (*this).decorator as *mut GraphDecorator);
-        (*this).decorator = std::ptr::null_mut::<SourcePositionTableDecorator>();
+        (*this).decorator = ptr::null_mut();
     }
 
     pub unsafe fn get_source_position(this: *const Self, node: *mut Node) -> SourcePosition {
@@ -163,14 +164,15 @@ impl SourcePositionTable {
     }
 
     pub unsafe fn set_source_position(this: *mut Self, node: *mut Node, position: SourcePosition) {
-        NodeAuxData::<SourcePosition>::set(&raw mut (*this).table, node, &raw const position);
+        rt::dcheck!(Self::is_enabled(this));
+        NodeAuxData::set(&raw mut (*this).table, node, &raw const position);
     }
 
     pub unsafe fn print_json(this: *const Self, os: *mut ostream) {
         print_str(os, c"{".as_ptr());
         let mut needs_comma = false;
-        let mut begin = NodeAuxData::<SourcePosition>::begin(&raw const (*this).table);
-        let end = NodeAuxData::<SourcePosition>::end(&raw const (*this).table);
+        let mut begin = NodeAuxData::begin(&raw const (*this).table);
+        let end = NodeAuxData::end(&raw const (*this).table);
         while begin.ne(end) {
             let i = NodeAuxDataConstIterator::<SourcePosition>::deref(&raw const begin);
             let pos = i.second;
@@ -182,7 +184,7 @@ impl SourcePositionTable {
                 SourcePosition::print_json(&raw const pos, os);
                 needs_comma = true;
             }
-            NodeAuxDataConstIterator::<SourcePosition>::inc(&raw mut begin);
+            NodeAuxDataConstIterator::inc(&raw mut begin);
         }
         print_str(os, c"}".as_ptr());
     }

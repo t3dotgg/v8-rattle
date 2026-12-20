@@ -6,9 +6,9 @@
 
 use crate::src::base::numerics::checked_math::check_mul;
 use crate::src::base::numerics::safe_conversions_impl::IntegerRepresentation;
-use crate::src::execution::isolate::Isolate;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::Allocator;
 
@@ -33,15 +33,11 @@ pub unsafe fn sandbox_alloc_array(num_elements: usize) -> *mut u8 {
     // TODO(427464384): this is a little too strict, e.g. for std::atomic.
     let size = check_mul(num_elements, size_of::<u8>())
         .value_or_die::<{ IntegerRepresentation::Unsigned as i32 }>()
-        .to_usize();
+        .to_value();
     let allocator = IsolateGroup::get_in_sandbox_allocator(IsolateGroup::current());
     let raw_memory = Allocator::allocate_uninitialized(allocator, size);
     if raw_memory.is_null() {
-        V8::fatal_process_out_of_memory(
-            std::ptr::null_mut::<Isolate>(),
-            c"SandboxAllocArray".as_ptr(),
-            NO_OOM_DETAILS.p(),
-        );
+        V8::fatal_process_out_of_memory(ptr::null_mut(), c"SandboxAllocArray".as_ptr(), NO_OOM_DETAILS.p());
     }
     rt::memset(raw_memory, 0i32, size);
     raw_memory as *mut u8

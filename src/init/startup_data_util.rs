@@ -4,6 +4,7 @@
 //
 // From src/init/startup-data-util.cc
 
+use std::ptr;
 use crate::imports::{atexit, fseek, ftell, rewind, stderr};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_snapshot::StartupData;
@@ -12,12 +13,12 @@ use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::src::base::file_utils::relative_path;
 use crate::src::base::logging::check_2;
 use crate::src::base::platform::wrappers::{fclose, fopen};
-use crate::src::utils::utils::print_f_io_file;
+use crate::src::utils::utils::printf_io_file;
 
 pub static G_SNAPSHOT: rt::Global<StartupData> = rt::Global::zeroed();
 
 pub unsafe fn clear_startup_data(data: *mut StartupData) {
-    (*data).data = std::ptr::null::<i8>();
+    (*data).data = ptr::null();
     (*data).raw_size = 0;
 }
 
@@ -39,7 +40,7 @@ pub unsafe fn load(
     check_2!(blob_file, c"blob_file");
     let file = fopen(blob_file, c"rb".as_ptr());
     if file.is_null() {
-        print_f_io_file(*stderr.p(), c"Failed to open startup resource '%s'.\n".as_ptr(), rt::va!(blob_file));
+        printf_io_file(*stderr.p(), c"Failed to open startup resource '%s'.\n".as_ptr(), rt::va!(blob_file));
         return;
     }
     fseek(file, 0, 2);
@@ -52,7 +53,7 @@ pub unsafe fn load(
     if (*startup_data).raw_size == read_size {
         rt::known(setter_fn)(startup_data);
     } else {
-        print_f_io_file(*stderr.p(), c"Corrupted startup resource '%s'.\n".as_ptr(), rt::va!(blob_file));
+        printf_io_file(*stderr.p(), c"Corrupted startup resource '%s'.\n".as_ptr(), rt::va!(blob_file));
     }
 }
 

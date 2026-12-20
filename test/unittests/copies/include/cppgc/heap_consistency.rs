@@ -30,9 +30,8 @@ impl HeapConsistency {
         params: *mut WriteBarrierParams,
     ) -> WriteBarrierType {
         WriteBarrier::get_write_barrier_type_compressed_pointer(
-            MemberBase::<CompressedPointer>::get_raw_slot(value as *const MemberBase<CompressedPointer>)
-                as *const rt::c_void,
-            <BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_raw_storage(value),
+            MemberBase::get_raw_slot(value as *const MemberBase<CompressedPointer>) as *const rt::c_void,
+            BasicMember::get_raw_storage(value),
             params,
         )
     }

@@ -75,10 +75,10 @@ pub unsafe fn get_0_launch_closure(
 
 #[inline]
 pub unsafe fn get_1_run_closure(__t: *mut TupleThreadStructRunClosure) -> *mut HarnessRunClosure {
-    __tuple_leaf::<1, HarnessRunClosure>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_1_launch_closure(__t: *mut TupleThreadStructLaunchClosure) -> *mut LaunchClosure {
-    __tuple_leaf::<1, LaunchClosure>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }

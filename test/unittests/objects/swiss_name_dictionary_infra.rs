@@ -12,11 +12,13 @@ use crate::lib::optional::{FakeH1Opt, FakeH2Opt, OptionalStringBasicString, opti
 use crate::lib::string::string;
 use crate::lib::unordered_map::{KeyCache, eq};
 use crate::lib::vector::vector;
+use crate::src::base::flags::Eq;
 use crate::src::base::logging::{
-    check, check_implies, cmp_eq_impl_6, cmp_eq_impl_i32_2, cmp_eq_impl_tagged_object_2, cmp_lt_impl_lhs, v8_fatal,
+    check, check_implies, cmp_eq_impl_12, cmp_eq_impl_9, cmp_eq_impl_i32_2, cmp_eq_impl_tagged_object_2,
+    cmp_lt_impl_lhs, v8_fatal,
 };
 use crate::src::common::globals::AllocationType;
-use crate::src::copies::base::logging::{cmp_eq_impl_internal_index, cmp_ne_impl_u32};
+use crate::src::copies::base::logging::cmp_ne_impl_u32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
@@ -25,16 +27,13 @@ use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::name::{HashFieldType, Name, Symbol};
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property_details::{
     DONT_DELETE, DONT_ENUM, NONE, PropertyCellType, PropertyConstness, PropertyDetails, PropertyKind, READ_ONLY,
     property_attributes_from_int,
 };
-use crate::src::objects::string::String;
 use crate::src::objects::swiss_hash_table_helpers::{H2_BITS, h2};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::TaggedUnion;
-use crate::src::objects::union::Union;
 use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_smi_object;
 use crate::test_::unittests::objects::swiss_name_dictionary_csa_unittest::CSATestRunner;
 use crate::test_::unittests::objects::swiss_name_dictionary_unittest::RuntimeTestRunner;
@@ -50,15 +49,14 @@ pub static INDEX_UNKNOWN: rt::Const<optional<InternalIndex>> = rt::Const::new(rt
 pub static INTERESTING_INITIAL_CAPACITIES: rt::Late<vector<u32, allocator<u32>>> = rt::Late::zeroed();
 
 pub unsafe fn start_interesting_initial_capacities() {
-    *INTERESTING_INITIAL_CAPACITIES.start() =
-        vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::of(&[
-            4,
-            8,
-            16,
-            128,
-            (1i32 << (size_of::<u16>() * 8)) as u32,
-            (1i32 << (size_of::<u16>() * 8 + 1)) as u32,
-        ]));
+    *INTERESTING_INITIAL_CAPACITIES.start() = vector::from_initializer_list(initializer_list::of(&[
+        4,
+        8,
+        16,
+        128,
+        (1i32 << (size_of::<u16>() * 8)) as u32,
+        (1i32 << (size_of::<u16>() * 8 + 1)) as u32,
+    ]));
     rt::at_exit!(INTERESTING_INITIAL_CAPACITIES.start());
 }
 
@@ -66,7 +64,7 @@ pub static CAPACITIES_FOR_SLOW_SANITIZER_TESTS: rt::Late<vector<u32, allocator<u
 
 pub unsafe fn start_capacities_for_slow_sanitizer_tests() {
     *CAPACITIES_FOR_SLOW_SANITIZER_TESTS.start() =
-        vector::<u32, allocator<u32>>::new_copy(INTERESTING_INITIAL_CAPACITIES.p());
+        vector::<u32, allocator<u32>>::new_copy_u32(INTERESTING_INITIAL_CAPACITIES.p());
     rt::at_exit!(CAPACITIES_FOR_SLOW_SANITIZER_TESTS.start());
 }
 
@@ -74,7 +72,7 @@ pub static CAPACITIES_FOR_SLOW_DEBUG_TESTS: rt::Late<vector<u32, allocator<u32>>
 
 pub unsafe fn start_capacities_for_slow_debug_tests() {
     *CAPACITIES_FOR_SLOW_DEBUG_TESTS.start() =
-        vector::<u32, allocator<u32>>::new_copy(INTERESTING_INITIAL_CAPACITIES.p());
+        vector::<u32, allocator<u32>>::new_copy_u32(INTERESTING_INITIAL_CAPACITIES.p());
     rt::at_exit!(CAPACITIES_FOR_SLOW_DEBUG_TESTS.start());
 }
 
@@ -93,6 +91,8 @@ impl FakeH1 {
     pub unsafe fn eq(self, other: Self) -> bool { self.value == other.value }
 }
 
+rt::forward!(FakeH1 as Eq<FakeH1>: eq(this: Self, other: Self) -> bool = Self::eq);
+
 /// Wrapping this in a struct makes the tests a bit more readable.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -104,6 +104,8 @@ impl FakeH2 {
     #[inline]
     pub unsafe fn eq(self, other: Self) -> bool { self.value == other.value }
 }
+
+rt::forward!(FakeH2 as Eq<FakeH2>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 /// Representation of keys used when writing test cases.
 #[repr(C)]
@@ -140,7 +142,7 @@ pub struct CachedKey {
 impl CachedKey {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { key_symbol: Handle::<Symbol>::new(), h1_override: FakeH1Opt::new(), h2_override: FakeH2Opt::new() }
+        Self { key_symbol: Handle::new(), h1_override: FakeH1Opt::new(), h2_override: FakeH2Opt::new() }
     }
 
     #[inline]
@@ -192,19 +194,18 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
         TestRunner: Add + VerifyHeap,
     {
         if !OptionalStringBasicString::to_bool(value) {
-            OptionalStringBasicString::assign_v_string(value, rt::literal(b"dummy_value\0"));
+            OptionalStringBasicString::assign_value_string(value, rt::literal(b"dummy_value\0"));
         }
         if !details.to_bool() {
-            optional::<PropertyDetails>::assign_v(&raw mut details, PropertyDetails::empty(PropertyCellType::NO_CELL));
+            optional::assign_value(&raw mut details, PropertyDetails::empty(PropertyCellType::NO_CELL));
         }
         let key_handle = create_key_with_hash((*this).isolate, &raw mut (*this).keys, key);
-        let value_handle =
-            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                string::c_str(OptionalStringBasicString::value_mut(value)),
-                AllocationType::Young,
-            ));
-        Self::add(this, key_handle, value_handle, *optional::<PropertyDetails>::value_mut(&raw mut details));
+        let value_handle = DirectHandle::<Object>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
+            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            string::c_str_i8(OptionalStringBasicString::value_mut(value)),
+            AllocationType::Young,
+        ));
+        Self::add(this, key_handle, value_handle, *optional::value_mut(&raw mut details));
     }
 
     #[inline]
@@ -234,12 +235,11 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
         TestRunner: FindEntry + Put + VerifyHeap,
     {
         let key_handle = create_key_with_hash((*this).isolate, &raw mut (*this).keys, existing_key);
-        let value_handle =
-            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                string::c_str(new_value),
-                AllocationType::Young,
-            ));
+        let value_handle = DirectHandle::<Object>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
+            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            string::c_str_i8(new_value),
+            AllocationType::Young,
+        ));
         Self::update_by_key(this, key_handle, value_handle, new_details);
     }
 
@@ -277,15 +277,12 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
     {
         let actual_index = <TestRunner as FindEntry>::find_entry(&raw mut (*this).runner, key);
         if expected_index_opt.to_bool() {
-            let _cmp = cmp_eq_impl_internal_index(
-                *optional::<InternalIndex>::value_mut(&raw mut expected_index_opt),
-                actual_index,
-            );
+            let _cmp = cmp_eq_impl_12(*optional::value_mut(&raw mut expected_index_opt), actual_index);
             rt::check!(_cmp, v8_fatal, c"expected_index_opt.value() == actual_index");
         }
         if actual_index.is_found() {
             let data = <TestRunner as GetData>::get_data(&raw mut (*this).runner, actual_index);
-            let _cmp = cmp_eq_impl_tagged_object_2::<Name>(
+            let _cmp = cmp_eq_impl_tagged_object_2(
                 key.deref(),
                 <TaggedArrayBase<FixedArray, Object>>::get(
                     data.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -296,7 +293,7 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
             if expected_value_opt.to_bool() {
                 check!(
                     Object::strict_equals(
-                        (*optional::<Handle<Object>>::value_mut(&raw mut expected_value_opt)).deref_object(),
+                        (*optional::value_mut(&raw mut expected_value_opt)).deref_object(),
                         <TaggedArrayBase<FixedArray, Object>>::get(
                             data.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             1
@@ -307,7 +304,7 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
             }
             if expected_details_opt.to_bool() {
                 let _cmp = cmp_eq_impl_smi_object(
-                    (*optional::<PropertyDetails>::value_mut(&raw mut expected_details_opt)).as_smi(),
+                    (*optional::value_mut(&raw mut expected_details_opt)).as_smi(),
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         data.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         2,
@@ -331,11 +328,11 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
         let key_handle = create_key_with_hash((*this).isolate, &raw mut (*this).keys, expected_key);
         let mut value_handle_opt = optional::<Handle<Object>>::new();
         if OptionalStringBasicString::to_bool(expected_value) {
-            optional::<Handle<Object>>::assign_v_move::<Handle<String>>(
+            optional::assign_value_move(
                 &raw mut value_handle_opt,
-                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                FactoryBase::new_string_from_ascii_checked(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                    string::c_str(OptionalStringBasicString::value_mut(expected_value)),
+                    string::c_str_i8(OptionalStringBasicString::value_mut(expected_value)),
                     AllocationType::Young,
                 ),
             );
@@ -427,14 +424,10 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
         if capacity == 4 && SwissNameDictionary::max_usable_capacity(4) < 4 {
             // If we cannot put 4 entries in a capacity 4 table without resizing, just
             // work with 3 boundary indices.
-            *ret = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::of(&[
-                0,
-                capacity - 2,
-                capacity - 1,
-            ]));
+            *ret = vector::from_initializer_list(initializer_list::of(&[0, capacity - 2, capacity - 1]));
             return;
         }
-        *ret = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::of(&[
+        *ret = vector::from_initializer_list(initializer_list::of(&[
             0,
             1,
             capacity.wrapping_sub(2),
@@ -473,7 +466,7 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
     {
         Self::with_initial_capacities(
             isolate,
-            &rt::scoped(vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::of(&[capacity]))).0,
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[capacity]))).0,
             &mut rt::scoped(function::<*const __policy_storage, *mut TestSequence<TestRunner>>::new_copy(
                 manipulate_sequence,
             ))
@@ -491,13 +484,10 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
     ) where
         Self: Construct,
     {
-        for capacity in rt::values(
-            vector::<u32, allocator<u32>>::begin(capacities).__i,
-            vector::<u32, allocator<u32>>::end(capacities).__i,
-        ) {
+        for capacity in rt::values(vector::begin(capacities).__i, vector::end(capacities).__i) {
             let _scope = rt::scoped(HandleScope::new(isolate));
             rt::object!(Self, s = <Self as Construct>::construct(isolate, capacity));
-            function::<*const __policy_storage, *mut TestSequence<TestRunner>>::call_2(manipulate_sequence, s);
+            function::call_2(manipulate_sequence, s);
         }
     }
 }
@@ -528,11 +518,11 @@ pub const VERIFY_AFTER_EACH_STEP: bool = false;
 
 impl<TestRunner: Copy> rt::Destroy for TestSequence<TestRunner> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestSequence<TestRunner>) { TestSequence::<TestRunner>::destroy(this) }
+    unsafe fn destroy(this: *mut TestSequence<TestRunner>) { TestSequence::destroy(this) }
 }
 
-rt::forward!(TestSequence<CSATestRunner> as Construct: construct(this: *mut Self, isolate: *mut Isolate, initial_capacity: u32) = TestSequence::<CSATestRunner>::construct);
-rt::forward!(TestSequence<RuntimeTestRunner> as Construct: construct(this: *mut Self, isolate: *mut Isolate, initial_capacity: u32) = TestSequence::<RuntimeTestRunner>::construct);
+rt::forward!(TestSequence<CSATestRunner> as Construct: construct(this: *mut Self, isolate: *mut Isolate, initial_capacity: u32) = Self::construct);
+rt::forward!(TestSequence<RuntimeTestRunner> as Construct: construct(this: *mut Self, isolate: *mut Isolate, initial_capacity: u32) = Self::construct);
 
 pub trait Add: Sized {
     unsafe fn add(this: *mut Self, key: DirectHandle<Name>, value: DirectHandle<Object>, details: PropertyDetails);
@@ -579,10 +569,7 @@ pub trait Construct: Sized {
 }
 
 pub unsafe fn make_distinct_details(ret: *mut vector<PropertyDetails, allocator<PropertyDetails>>) {
-    *ret = vector::<PropertyDetails, allocator<PropertyDetails>>::with_n_and_x(
-        32,
-        &PropertyDetails::empty(PropertyCellType::NO_CELL),
-    );
+    *ret = vector::with_n_and_value_2(32, &PropertyDetails::empty(PropertyCellType::NO_CELL));
     let _result = rt::guard(ret);
     let mut i: i32 = 0;
     {
@@ -633,9 +620,7 @@ pub unsafe fn make_distinct_details(ret: *mut vector<PropertyDetails, allocator<
                                                 0,
                                             );
                                             details = details.copy_with_constness(constness);
-                                            *vector::<PropertyDetails, allocator<PropertyDetails>>::index_mut(
-                                                ret, i as usize,
-                                            ) = details;
+                                            *vector::index_mut(ret, i as usize) = details;
                                             i = i.wrapping_add(1);
                                         }
                                     }
@@ -661,25 +646,25 @@ pub unsafe fn make_distinct_details(ret: *mut vector<PropertyDetails, allocator<
 pub unsafe fn create_key_with_hash(isolate: *mut Isolate, keys: *mut KeyCache, key: *const Key) -> DirectHandle<Name> {
     let iter = KeyCache::find_mut(keys, &raw const (*key).str_);
     let key_symbol: Handle<Symbol>;
-    if eq::<string, CachedKey>(iter, KeyCache::end_mut(keys)) {
+    if eq(iter, KeyCache::end_mut(keys)) {
         // We haven't seen the given string as a key in the current
         // TestSequence. Create it, fake its hash if requested and cache it.
 
         key_symbol = Factory::new_symbol(Isolate::factory(isolate), AllocationType::Old);
         // We use the description field to store the original string key for
         // debugging.
-        let description = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let description = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            string::c_str(&raw const (*key).str_),
+            string::c_str_i8(&raw const (*key).str_),
             AllocationType::Young,
         ));
         Symbol::set_description(
             key_symbol.arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(description.deref()),
+            TaggedUnion::from_tagged(description.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         let new_info = CachedKey { key_symbol, h1_override: (*key).h1_override, h2_override: (*key).h2_override };
-        CachedKey::assign(KeyCache::index_copy(keys, &raw const (*key).str_), &raw const new_info);
+        CachedKey::assign(KeyCache::index_copy_4(keys, &raw const (*key).str_), &raw const new_info);
         if (*key).h1_override.to_bool() || (*key).h2_override.to_bool() {
             let actual_hash = Name::hash(key_symbol.arrow().arrow() as *const Name);
             let mut fake_hash = actual_hash as i32;
@@ -705,8 +690,7 @@ pub unsafe fn create_key_with_hash(isolate: *mut Isolate, keys: *mut KeyCache, k
                     (*key).h1_override.to_bool() && (*FakeH1Opt::value(&raw const (*key).h1_override)).value != 0,
                     c"override_with == 0 implies key.h1_override && key.h1_override.value().value != 0"
                 );
-                let _cmp =
-                    cmp_lt_impl_lhs::<u8>((*FakeH2Opt::value(&raw const (*key).h2_override)).value, 1 << H2_BITS);
+                let _cmp = cmp_lt_impl_lhs((*FakeH2Opt::value(&raw const (*key).h2_override)).value, 1 << H2_BITS);
                 rt::check!(_cmp, v8_fatal, c"key.h2_override.value().value < 1 << swiss_table::kH2Bits");
                 fake_hash |= h2(override_with as u32) as i32;
             }
@@ -726,11 +710,9 @@ pub unsafe fn create_key_with_hash(isolate: *mut Isolate, keys: *mut KeyCache, k
         // else w.r.t. hash faking when using this key before. If so, the test case
         // would make inconsistent assumptions about how the hashes should be faked
         // and be broken.
-        let _cmp =
-            cmp_eq_impl_6::<FakeH1, FakeH1Opt>(&raw const (*cached_info).h1_override, &raw const (*key).h1_override);
+        let _cmp = cmp_eq_impl_9(&raw const (*cached_info).h1_override, &raw const (*key).h1_override);
         rt::check!(_cmp, v8_fatal, c"cached_info.h1_override == key.h1_override");
-        let _cmp =
-            cmp_eq_impl_6::<FakeH2, FakeH2Opt>(&raw const (*cached_info).h2_override, &raw const (*key).h2_override);
+        let _cmp = cmp_eq_impl_9(&raw const (*cached_info).h2_override, &raw const (*key).h2_override);
         rt::check!(_cmp, v8_fatal, c"cached_info.h2_override == key.h2_override");
         DirectHandle::<Name>::from_handle_symbol((*cached_info).key_symbol)
     }

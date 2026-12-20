@@ -4,13 +4,10 @@
 //
 // From test/fuzzer/wasm/compile.cc
 
-use crate::lib::memory::allocator;
-use crate::lib::vector::vector;
+use std::ptr;
 use crate::src::base::vector::ConstVector;
 use crate::src::execution::isolate::Isolate;
-use crate::src::wasm::fuzzing::random_module_generation::{
-    ExportData, WasmModuleGenerationOptions, generate_random_wasm_module,
-};
+use crate::src::wasm::fuzzing::random_module_generation::{WasmModuleGenerationOptions, generate_random_wasm_module};
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::fuzzer_common::WasmExecutionFuzzer;
@@ -45,10 +42,10 @@ impl WasmCompileMVPFuzzer {
             zone,
             WasmModuleGenerationOptions::mvp(),
             data,
-            std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
-            std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         )
-        .to_u8_vector();
+        .to_vector();
         ZoneBuffer::write(buffer, wire_bytes.data(), wire_bytes.size());
         // Without SIMD expressions we are always able to produce a valid module.
         true
@@ -73,7 +70,7 @@ impl rt::Destroy for WasmCompileMVPFuzzer {
 pub static WASM_COMPILE_MVP_FUZZER_VTABLE: rt::Const<(rt::VTable<WasmCompileMVPFuzzerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCompileMVPFuzzerVtable {
             destroy: WasmCompileMVPFuzzer::destroy,
             delete: |p0| unsafe {
@@ -96,7 +93,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     let require_valid = true;
     WasmExecutionFuzzer::fuzz_wasm_module(
         &mut rt::scoped(WasmCompileMVPFuzzer::new()).0.base,
-        ConstVector::<u8>::with_data(data, size),
+        ConstVector::with_data(data, size),
         require_valid,
     )
 }

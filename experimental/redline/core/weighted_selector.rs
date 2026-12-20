@@ -4,6 +4,7 @@
 //
 // From experimental/redline/core/weighted_selector.h
 
+use std::ptr;
 use crate::experimental::redline::base::json::JsonObject;
 use crate::experimental::redline::core_::adaptive_selector::{Destroy, Weight};
 use crate::experimental::redline::core_::component::Component;
@@ -15,7 +16,7 @@ use crate::lib::functional::function_3;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{Delete, NewWithKind, allocator};
-use crate::lib::string::{add_copy, add_str_copy, add_str_string, string};
+use crate::lib::string::{add_str_copy, add_string, add_string_string_copy, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorConstructTransaction, VectorStringPairF64, vector};
@@ -50,8 +51,8 @@ impl<T: Copy> WeightedSelector<T> {
     where
         Selector<T>: Destroy,
     {
-        vector::<f64, allocator<f64>>::destroy(&raw mut (*this).weights);
-        vector::<*mut T, allocator<*mut T>>::destroy(&raw mut (*this).candidates);
+        vector::destroy(&raw mut (*this).weights);
+        vector::destroy(&raw mut (*this).candidates);
         VectorStringPairF64::destroy_5(&raw mut (*this).overrides);
         string::destroy(&raw mut (*this).kind);
         <Selector<T> as Destroy>::destroy(this as *mut Selector<T>);
@@ -59,7 +60,7 @@ impl<T: Copy> WeightedSelector<T> {
 
     #[inline]
     pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
-        *ret = vector::<ParamSpec, allocator<ParamSpec>>::from_initializer_list(initializer_list::of(&[ParamSpec {
+        *ret = vector::from_initializer_list(initializer_list::of(&[ParamSpec {
             name: string_view::of(c"weights"),
             type_: ParamSpecType::Object,
             default_value: string_view::of(c"{}"),
@@ -77,34 +78,31 @@ impl<T: Copy> WeightedSelector<T> {
         VectorConstructTransaction<*mut T, allocator<*mut T>, vector<*mut T, allocator<*mut T>>>: rt::Destroy,
         T: Weight,
     {
-        vector::<*mut T, allocator<*mut T>>::assign_x(&raw mut (*this).candidates, candidates);
-        vector::<f64, allocator<f64>>::clear(&raw mut (*this).weights);
-        vector::<f64, allocator<f64>>::reserve(
-            &raw mut (*this).weights,
-            vector::<*mut T, allocator<*mut T>>::size(candidates),
-        );
-        let mut begin = vector::<*mut T, allocator<*mut T>>::begin(candidates);
-        let end = vector::<*mut T, allocator<*mut T>>::end(candidates);
-        while !eq_wrap_iter_wrap_iter::<*mut T>(begin, end) {
+        vector::assign_value(&raw mut (*this).candidates, candidates);
+        vector::clear(&raw mut (*this).weights);
+        vector::reserve(&raw mut (*this).weights, vector::size(candidates));
+        let mut begin = vector::begin(candidates);
+        let end = vector::end(candidates);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let c = *begin.deref() as *const T;
-            vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).weights, <T as Weight>::weight(c));
+            vector::push_back(&raw mut (*this).weights, <T as Weight>::weight(c));
             __wrap_iter::<*const *mut T>::inc(&raw mut begin);
         }
         let mut begin_2 = VectorStringPairF64::begin_mut(&raw mut (*this).overrides);
         let end_2 = VectorStringPairF64::end_mut(&raw mut (*this).overrides);
-        while !eq_wrap_iter::<pair<string, f64>>(begin_2, end_2) {
+        while !eq_wrap_iter(begin_2, end_2) {
             let parts = begin_2.deref() as *const pair<string, f64>;
             let name = &raw const (*parts).first;
             let weight = &raw const (*parts).second;
-            if !Self::set_weight(this, string::to_string_view(name), *weight) {
+            if !Self::set_weight(this, string::to_basic_string_view(name), *weight) {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_3.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
                                     add_str_copy(t.p(), c"unknown ".as_ptr(), &raw const (*this).kind);
@@ -132,20 +130,19 @@ impl<T: Copy> WeightedSelector<T> {
         rng: *mut Random,
         eligible: *const function_3<*const T>,
     ) -> usize {
-        rt::scoped!(vector<f64, allocator<f64>>, weights = vector::<f64, allocator<f64>>::with_n_and_x(vector::<*mut T, allocator<*mut T>>::size(candidates), &0.0));
+        rt::scoped!(vector<f64, allocator<f64>>, weights = vector::<f64, allocator<f64>>::with_n_and_value_2(vector::size(candidates), &0.0));
         let mut total: f64 = 0.0;
         let mut i: usize = 0;
-        while i < vector::<*mut T, allocator<*mut T>>::size(candidates) {
+        while i < vector::size(candidates) {
             'next: {
-                if *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).weights, i) <= 0.0 {
+                if *vector::index_mut(&raw mut (*this).weights, i) <= 0.0 {
                     break 'next;
                 }
-                if !<function_3<*const T>>::call(eligible, *vector::<*mut T, allocator<*mut T>>::index(candidates, i)) {
+                if !<function_3<*const T>>::call(eligible, *vector::index(candidates, i)) {
                     break 'next;
                 }
-                *vector::<f64, allocator<f64>>::index_mut(&raw mut weights, i) =
-                    *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).weights, i);
-                total += *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).weights, i);
+                *vector::index_mut(&raw mut weights, i) = *vector::index_mut(&raw mut (*this).weights, i);
+                total += *vector::index_mut(&raw mut (*this).weights, i);
             }
             i += 1;
         }
@@ -157,9 +154,9 @@ impl<T: Copy> WeightedSelector<T> {
 
     #[inline]
     pub unsafe fn weight_of(this: *const Self, candidate: *const T) -> f64 {
-        for i in 0..vector::<*mut T, allocator<*mut T>>::size(&raw const (*this).candidates) {
-            if *vector::<*mut T, allocator<*mut T>>::index(&raw const (*this).candidates, i) as *const T == candidate {
-                return *vector::<f64, allocator<f64>>::index(&raw const (*this).weights, i);
+        for i in 0..vector::size(&raw const (*this).candidates) {
+            if *vector::index(&raw const (*this).candidates, i) as *const T == candidate {
+                return *vector::index(&raw const (*this).weights, i);
             }
         }
         0.0
@@ -168,15 +165,14 @@ impl<T: Copy> WeightedSelector<T> {
     #[inline]
     pub unsafe fn set_weight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool {
         let mut i: usize = 0;
-        while i < vector::<*mut T, allocator<*mut T>>::size(&raw const (*this).candidates) {
+        while i < vector::size(&raw const (*this).candidates) {
             if eq(
                 candidate_name,
-                string::to_string_view(Component::name(*vector::<*mut T, allocator<*mut T>>::index_mut(
-                    &raw mut (*this).candidates,
-                    i,
-                ) as *const Component)),
+                string::to_basic_string_view(Component::name(
+                    *vector::index_mut(&raw mut (*this).candidates, i) as *const Component
+                )),
             ) {
-                *vector::<f64, allocator<f64>>::index_mut(&raw mut (*this).weights, i) = weight;
+                *vector::index_mut(&raw mut (*this).weights, i) = weight;
                 return true;
             }
             i += 1;
@@ -188,14 +184,13 @@ impl<T: Copy> WeightedSelector<T> {
     pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
         rt::scoped!(JsonObject, weights = JsonObject::new());
         let mut i: usize = 0;
-        while i < vector::<*mut T, allocator<*mut T>>::size(&raw const (*this).candidates) {
+        while i < vector::size(&raw const (*this).candidates) {
             JsonObject::add_f64(
                 &raw mut weights,
-                string::to_string_view(Component::name(*vector::<*mut T, allocator<*mut T>>::index(
-                    &raw const (*this).candidates,
-                    i,
-                ) as *const Component)),
-                *vector::<f64, allocator<f64>>::index(&raw const (*this).weights, i),
+                string::to_basic_string_view(Component::name(
+                    *vector::index(&raw const (*this).candidates, i) as *const Component
+                )),
+                *vector::index(&raw const (*this).weights, i),
             );
             i += 1;
         }
@@ -206,7 +201,7 @@ impl<T: Copy> WeightedSelector<T> {
             JsonObject::add_raw(
                 ret,
                 string_view::of(c"weights"),
-                string::to_string_view({
+                string::to_basic_string_view({
                     JsonObject::to_string(t.p(), &raw const weights);
                     t.live()
                 }),
@@ -226,8 +221,8 @@ impl WeightedSelector<Generator> {
             base: Selector::<Generator>::new(),
             kind: string::new_move(kind),
             overrides: VectorStringPairF64::new_move(overrides),
-            candidates: vector::<*mut Generator, allocator<*mut Generator>>::new(),
-            weights: vector::<f64, allocator<f64>>::new(),
+            candidates: vector::new(),
+            weights: vector::new(),
         };
         this.base.vptr = rt::table!(WEIGHTED_SELECTOR_GENERATOR_VTABLE);
         this
@@ -273,8 +268,8 @@ impl WeightedSelector<Mutator> {
             base: Selector::<Mutator>::new(),
             kind: string::new_move(kind),
             overrides: VectorStringPairF64::new_move(overrides),
-            candidates: vector::<*mut Mutator, allocator<*mut Mutator>>::new(),
-            weights: vector::<f64, allocator<f64>>::new(),
+            candidates: vector::new(),
+            weights: vector::new(),
         };
         this.base.vptr = rt::table!(WEIGHTED_SELECTOR_MUTATOR_VTABLE);
         this
@@ -351,11 +346,11 @@ pub struct WeightedSelectorVtable<T> {
 pub static WEIGHTED_SELECTOR_GENERATOR_VTABLE: rt::Const<(rt::VTable<WeightedSelectorVtable<Generator>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeightedSelectorVtable::<Generator> {
             destroy: WeightedSelector::<Generator>::destroy_by_pointer,
             delete: |p0| unsafe {
-                WeightedSelector::<Generator>::destroy(p0);
+                WeightedSelector::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             name: WeightedSelector::<Generator>::name,
@@ -384,11 +379,11 @@ pub static WEIGHTED_SELECTOR_GENERATOR_VTABLE: rt::Const<(rt::VTable<WeightedSel
 pub static WEIGHTED_SELECTOR_MUTATOR_VTABLE: rt::Const<(rt::VTable<WeightedSelectorVtable<Mutator>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeightedSelectorVtable::<Mutator> {
             destroy: WeightedSelector::<Mutator>::dispose,
             delete: |p0| unsafe {
-                WeightedSelector::<Mutator>::destroy(p0);
+                WeightedSelector::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             name: WeightedSelector::<Mutator>::name,
@@ -410,5 +405,5 @@ pub static WEIGHTED_SELECTOR_MUTATOR_VTABLE: rt::Const<(rt::VTable<WeightedSelec
         },
     },));
 
-rt::forward!(WeightedSelector<Generator> as NewWithKind: new(kind: *mut string, overrides: *mut VectorStringPairF64) -> Self = WeightedSelector::<Generator>::new);
-rt::forward!(WeightedSelector<Mutator> as NewWithKind: new(kind: *mut string, overrides: *mut VectorStringPairF64) -> Self = WeightedSelector::<Mutator>::new);
+rt::forward!(WeightedSelector<Generator> as NewWithKind: new(kind: *mut string, overrides: *mut VectorStringPairF64) -> Self = Self::new);
+rt::forward!(WeightedSelector<Mutator> as NewWithKind: new(kind: *mut string, overrides: *mut VectorStringPairF64) -> Self = Self::new);

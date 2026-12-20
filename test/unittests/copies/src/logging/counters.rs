@@ -4,6 +4,7 @@
 //
 // From src/logging/counters.h
 
+use std::ptr;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::test_::unittests::logging::counters_unittest::MockHistogram;
 
@@ -44,7 +45,7 @@ impl AggregatedMemoryHistogram {
             last_ms: 0.0,
             aggregate_value: 0.0,
             last_value: 0.0,
-            backing_histogram: std::ptr::null_mut::<MockHistogram>(),
+            backing_histogram: ptr::null_mut(),
         }
     }
 
@@ -71,7 +72,7 @@ impl AggregatedMemoryHistogram {
                 // Two samples have the same time, remember the last one.
                 (*this).last_value = current_value;
             } else {
-                let sample_interval_ms = V8_FLAGS.histogram_interval.to_i32() as f64;
+                let sample_interval_ms = V8_FLAGS.histogram_interval.to_value() as f64;
                 let mut end_ms = (*this).start_ms + sample_interval_ms;
                 if end_ms <= current_ms + epsilon {
                     // Linearly interpolate between the last_ms and the current_ms.

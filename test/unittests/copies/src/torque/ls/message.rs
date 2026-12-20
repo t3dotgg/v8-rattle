@@ -4,6 +4,7 @@
 //
 // From src/torque/ls/message.h
 
+use std::marker::PhantomData;
 use crate::lib::map::JsonObject;
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::ls::message::{
@@ -32,7 +33,7 @@ impl GotoDefinitionRequest {
 impl PublishDiagnosticsNotification {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(REQUEST_PUBLISH_DIAGNOSTICS_PARAMS_VTABLE);
         this
@@ -42,7 +43,7 @@ impl PublishDiagnosticsNotification {
 impl RegistrationRequest {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(REQUEST_REGISTRATION_PARAMS_VTABLE);
         this
@@ -76,7 +77,7 @@ impl InitializeRequest {
 impl InitializeResponse {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(RESPONSE_INITIALIZE_RESULT_VTABLE);
         this
@@ -86,7 +87,7 @@ impl InitializeResponse {
 impl GotoDefinitionResponse {
     #[inline]
     pub unsafe fn new(value: *mut JsonValue) -> Self {
-        let mut this = Self { base: rt::room!(Message), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room!(Message), _of: PhantomData };
         Message::construct_with_value(&raw mut this as *mut Message, &mut rt::scoped(JsonValue::new_move(value)).0);
         this.base.base.vptr = rt::table!(RESPONSE_LOCATION_VTABLE);
         this
@@ -104,7 +105,7 @@ impl DocumentSymbolResponse {
 
     #[inline]
     pub unsafe fn id(this: *const Self) -> i32 {
-        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8::<3>(
+        rt::f64_to_i32(JsonValue::to_number(JsonObject::at_i8(
             Message::object(this as *const Message),
             rt::literal(b"id\0"),
         )))

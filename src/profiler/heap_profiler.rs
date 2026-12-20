@@ -14,10 +14,10 @@ use crate::include::v8_profiler::{
 use crate::include::v8_sandbox::ANY_CPP_HEAP_POINTER;
 use crate::include::v8_value::Value;
 use crate::lib::absl::functional::function_ref::FunctionRef;
-use crate::lib::algorithm::find_wrap_iter_3;
+use crate::lib::algorithm::{find_if, find_wrap_iter_3};
 use crate::lib::iterator::{WrapIterFn, __wrap_iter, eq_wrap_iter};
 use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
-use crate::lib::string::{add, add_str, add_str_string, string};
+use crate::lib::string::{add_str, add_string, add_string_string, string};
 use crate::lib::type_traits::Call_2;
 use crate::lib::utility::PairFn_2;
 use crate::lib::vector::{VectorFn_2, VectorHeapSnapshot, VectorJSTypedArray, VectorObjectGlobal, VectorValueLocal, vector};
@@ -26,7 +26,6 @@ use crate::src::base::logging::check;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::OS;
 use crate::src::common::globals::GarbageCollectionReason;
-use crate::src::copies::lib::algorithm::find_if_heap_snapshot;
 use crate::src::execution::isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_tagged, handle};
@@ -53,7 +52,7 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::is_inaccessible;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use crate::src::profiler::allocation_tracker::{AddressToTraceMap, AllocationTracker};
 use crate::src::profiler::heap_snapshot_generator::{
     HeapObjectsMap, HeapSnapshot, HeapSnapshotGenerator, HeapSnapshotJSONSerializer,
@@ -62,14 +61,17 @@ use crate::src::profiler::sampling_heap_profiler::SamplingHeapProfiler;
 use crate::src::profiler::strings_storage::StringsStorage;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::utils::output_stream::{FileOutputStream, StringOutputStream};
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::third_party::libc__::src::src::string::{to_string, to_string_isize};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::Platform;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::utility::{make_pair, pair};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::concurrent_marking::Construct;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::oddball_predicates::is_wasm_null_heap_object};
 
 /// A class which can notify the corresponding HeapProfiler when the embedder
 /// heap moves its objects to different locations, so that heap snapshots can
@@ -109,7 +111,7 @@ pub struct HeapProfilerNativeMoveListenerVtable {
 pub static HEAP_PROFILER_NATIVE_MOVE_LISTENER_VTABLE: rt::Const<(rt::VTable<HeapProfilerNativeMoveListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HeapProfilerNativeMoveListenerVtable {
             destroy: HeapProfilerNativeMoveListener::destroy,
             delete: |p0| unsafe {
@@ -177,11 +179,7 @@ impl HeapProfiler {
         mut listener: unique_ptr<HeapProfilerNativeMoveListener, default_delete<HeapProfilerNativeMoveListener>>,
     ) {
         let _listener = rt::guard(&raw mut listener);
-        unique_ptr::<HeapProfilerNativeMoveListener, default_delete<HeapProfilerNativeMoveListener>>::assign_move::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).native_move_listener, &raw mut listener);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).native_move_listener, &raw mut listener);
         if Self::is_tracking_object_moves(this) && (*this).native_move_listener.to_bool() {
             MoveListenerImpl::start_listening((*this).native_move_listener.arrow() as *mut MoveListenerImpl);
         }
@@ -200,7 +198,7 @@ pub struct HeapProfilerVtable {
 
 pub static HEAP_PROFILER_VTABLE: rt::Const<(rt::VTable<HeapProfilerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapProfilerVtable {
         allocation_event: HeapProfiler::allocation_event,
         move_event: |p0, p1, p2, p3| unsafe {
@@ -223,21 +221,19 @@ impl HeapProfiler {
         (*this).base.vptr = rt::table!(HEAP_PROFILER_VTABLE);
         let p = rt::operator_new(size_of::<HeapObjectsMap>()) as *mut HeapObjectsMap;
         HeapObjectsMap::construct(p, heap);
-        (*this).ids = unique_ptr::<HeapObjectsMap, default_delete<HeapObjectsMap>>::with_p(p);
+        (*this).ids = unique_ptr::with_ptr(p);
         (*this).snapshots = VectorHeapSnapshot::new();
         let p_2 = rt::operator_new(size_of::<StringsStorage>()) as *mut StringsStorage;
         StringsStorage::construct(p_2, V8_FLAGS.heap_snapshot_string_limit.value());
-        (*this).names = unique_ptr::<StringsStorage, default_delete<StringsStorage>>::with_p(p_2);
-        (*this).allocation_tracker = unique_ptr::<AllocationTracker, default_delete<AllocationTracker>>::new();
+        (*this).names = unique_ptr::with_ptr(p_2);
+        (*this).allocation_tracker = unique_ptr::new();
         (*this).is_tracking_object_moves = false;
         (*this).is_taking_snapshot = false;
         Mutex::construct(&raw mut (*this).profiler_mutex);
-        (*this).sampling_heap_profiler =
-            unique_ptr::<SamplingHeapProfiler, default_delete<SamplingHeapProfiler>>::new();
+        (*this).sampling_heap_profiler = unique_ptr::new();
         (*this).build_embedder_graph_callbacks = VectorFn_2::new();
         (*this).get_detachedness_callback = PairFn_2::new_fn();
-        (*this).native_move_listener =
-            unique_ptr::<HeapProfilerNativeMoveListener, default_delete<HeapProfilerNativeMoveListener>>::new();
+        (*this).native_move_listener = unique_ptr::new();
     }
 }
 
@@ -247,11 +243,7 @@ rt::forward!(HeapProfiler as Construct<Heap>: construct(this: *mut Self, heap: *
 impl HeapProfiler {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(HEAP_PROFILER_VTABLE);
-        unique_ptr::<HeapProfilerNativeMoveListener, default_delete<HeapProfilerNativeMoveListener>>::destroy::<
-            (),
-            (),
-            (),
-        >(&raw mut (*this).native_move_listener);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).native_move_listener);
         VectorFn_2::destroy(&raw mut (*this).build_embedder_graph_callbacks);
         unique_ptr::<SamplingHeapProfiler, default_delete<SamplingHeapProfiler>>::destroy_2::<()>(
             &raw mut (*this).sampling_heap_profiler,
@@ -286,13 +278,11 @@ impl HeapProfiler {
     pub unsafe fn remove_snapshot(this: *mut Self, snapshot: *mut HeapSnapshot) {
         VectorHeapSnapshot::erase_unique_ptr(
             &raw mut (*this).snapshots,
-            __wrap_iter::<*const unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>>::from_ptr(
-                find_if_heap_snapshot(
-                    VectorHeapSnapshot::begin_mut(&raw mut (*this).snapshots),
-                    VectorHeapSnapshot::end_mut(&raw mut (*this).snapshots),
-                    move |entry: unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>| entry.get() == snapshot,
-                ),
-            ),
+            __wrap_iter::from_ptr(find_if::<_, unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>, _>(
+                VectorHeapSnapshot::begin_mut(&raw mut (*this).snapshots),
+                VectorHeapSnapshot::end_mut(&raw mut (*this).snapshots),
+                move |entry: unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>| entry.get() == snapshot,
+            )),
         );
     }
 
@@ -311,12 +301,7 @@ impl HeapProfiler {
                     break 'next;
                 }
                 // Ensure object is wrappable, otherwise get_detachedness() can crash
-                let wrapper = CppHeapObjectWrapper::from_js_object(cast::<
-                    TaggedHeapObject,
-                    Tagged<JSObject>,
-                    JSObject,
-                    HeapObject,
-                >(obj));
+                let wrapper = CppHeapObjectWrapper::from_js_object(cast::<JSObject, HeapObject, _, _>(obj));
                 if wrapper
                     .get_cpp_heap_wrappable(
                         IsolateForPointerCompression::new(Self::isolate(this)),
@@ -327,10 +312,10 @@ impl HeapProfiler {
                     break 'next;
                 }
                 let data = Local::<Value>::from_local_object(Utils::to_local_js_object(direct_handle_tagged::<
-                    Tagged<JSObject>,
                     JSObject,
+                    Tagged<JSObject>,
                 >(
-                    cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(obj),
+                    cast::<JSObject, HeapObject, _, Tagged<JSObject>>(obj),
                     Self::isolate(this),
                 )));
                 let detachedness = Self::get_detachedness(this, data, 0);
@@ -350,7 +335,7 @@ impl HeapProfiler {
         callback: Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>,
         data: *mut rt::c_void,
     ) {
-        VectorFn_2::push_back_move(
+        VectorFn_2::push_back(
             &raw mut (*this).build_embedder_graph_callbacks,
             pair::<Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>::with_u1(
                 callback, data,
@@ -364,20 +349,12 @@ impl HeapProfiler {
         callback: Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>,
         data: *mut rt::c_void,
     ) {
-        let it = find_wrap_iter_3::<
-            *mut pair<Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>,
-            pair<Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>,
-        >(
+        let it = find_wrap_iter_3(
             VectorFn_2::begin_mut(&raw mut (*this).build_embedder_graph_callbacks),
             VectorFn_2::end_mut(&raw mut (*this).build_embedder_graph_callbacks),
-            &make_pair::<Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>(
-                callback, data,
-            ),
+            &make_pair::<Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, _>(callback, data),
         );
-        if !eq_wrap_iter::<pair<Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>>(
-            it,
-            VectorFn_2::end_mut(&raw mut (*this).build_embedder_graph_callbacks),
-        ) {
+        if !eq_wrap_iter(it, VectorFn_2::end_mut(&raw mut (*this).build_embedder_graph_callbacks)) {
             VectorFn_2::erase_pair(&raw mut (*this).build_embedder_graph_callbacks, WrapIterFn::from_ptr(it));
         }
     }
@@ -400,6 +377,7 @@ impl HeapProfiler {
         PairFn_2::assign_move(&raw mut (*this).get_detachedness_callback, &mut PairFn_2::with_u1(callback, data));
     }
 
+    // DCHECK(has_get_detachedness_callback());
     pub unsafe fn get_detachedness(this: *mut Self, v8_value: Local<Value>, class_id: u16) -> NodeDetachedness {
         NodeDetachedness::from_raw(rt::known((*this).get_detachedness_callback.first)(
             Heap::isolate(Self::heap(this)) as *mut Isolate,
@@ -424,9 +402,11 @@ impl HeapProfiler {
         // should scan the same part of the stack.
         Stack::set_marker_if_needed_and_callback(
             Heap::stack_mut(Self::heap(this)),
-            FunctionRef::<unsafe fn(usize)>::new::<*mut TakeSnapshotClosure, TakeSnapshotClosure>(
-                &mut TakeSnapshotClosure { this_: this, options: &raw const options, result: &raw mut result },
-            ),
+            FunctionRef::new::<TakeSnapshotClosure, *mut TakeSnapshotClosure>(&mut TakeSnapshotClosure {
+                this_: this,
+                options: &raw const options,
+                result: &raw mut result,
+            }),
         );
         HeapObjectsMap::remove_dead_entries((*this).ids.arrow());
         if (*this).native_move_listener.to_bool() {
@@ -468,9 +448,9 @@ impl TakeSnapshotClosure {
                 HeapSnapshot::destroy(*(*this).result);
                 rt::operator_delete(*(*this).result as *mut rt::c_void);
             }
-            *(*this).result = std::ptr::null_mut::<HeapSnapshot>();
+            *(*this).result = ptr::null_mut();
         } else {
-            VectorHeapSnapshot::emplace_back_14::<HeapSnapshot, default_delete<HeapSnapshot>, (), ()>(
+            VectorHeapSnapshot::emplace_back_with_arg_5::<_, default_delete<HeapSnapshot>, (), ()>(
                 &raw mut (*(*this).this_).snapshots,
                 (*this).result,
             );
@@ -488,10 +468,9 @@ impl HeapProfiler {
         // snapshot generator to work.
         Stack::set_marker_if_needed_and_callback(
             Heap::stack_mut(Self::heap(this)),
-            FunctionRef::<unsafe fn(usize)>::new::<
-                *mut WriteSnapshotToDiskAfterGCClosure,
-                WriteSnapshotToDiskAfterGCClosure,
-            >(&mut WriteSnapshotToDiskAfterGCClosure { this_: this, options }),
+            FunctionRef::new::<WriteSnapshotToDiskAfterGCClosure, *mut WriteSnapshotToDiskAfterGCClosure>(
+                &mut WriteSnapshotToDiskAfterGCClosure { this_: this, options },
+            ),
         );
         HeapObjectsMap::remove_dead_entries((*this).ids.arrow());
     }
@@ -517,10 +496,10 @@ impl WriteSnapshotToDiskAfterGCClosure {
             rt::temp!(t_2, string);
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            add(
+            add_string_string(
                 t_5.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str(t_3.p(), c"v8-heap-".as_ptr(), {
@@ -538,7 +517,7 @@ impl WriteSnapshotToDiskAfterGCClosure {
                     t_4.live()
                 },
             );
-            add_str_string(&raw mut filename, t_5.live(), c".heapsnapshot".as_ptr());
+            add_string(&raw mut filename, t_5.live(), c".heapsnapshot".as_ptr());
         }
         let _filename = rt::guard(&raw mut filename);
         if !V8_FLAGS.heap_snapshot_path.value().is_null() {
@@ -546,7 +525,7 @@ impl WriteSnapshotToDiskAfterGCClosure {
         }
         let p = rt::operator_new(size_of::<HeapSnapshot>()) as *mut HeapSnapshot;
         HeapSnapshot::construct(p, (*this).this_);
-        rt::scoped!(unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>, result = unique_ptr::<HeapSnapshot, default_delete<HeapSnapshot>>::with_p(p));
+        rt::scoped!(unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>, result = unique_ptr::<HeapSnapshot, default_delete<HeapSnapshot>>::with_ptr(p));
         rt::object!(
             generator = HeapSnapshotGenerator::construct(
                 result.get(),
@@ -559,15 +538,15 @@ impl WriteSnapshotToDiskAfterGCClosure {
         if !HeapSnapshotGenerator::generate_snapshot_after_gc(generator) {
             return;
         }
-        rt::object!(stream = FileOutputStream::construct(string::c_str(&raw const filename)));
+        rt::object!(stream = FileOutputStream::construct(string::c_str_i8(&raw const filename)));
         if FileOutputStream::is_open(stream) {
             rt::object!(serializer = HeapSnapshotJSONSerializer::construct(result.get()));
             HeapSnapshotJSONSerializer::serialize(serializer, stream as *mut OutputStream);
-            print_f(c"Wrote heap snapshot to %s.\n".as_ptr(), rt::va!(string::c_str(&raw const filename)));
+            printf(c"Wrote heap snapshot to %s.\n".as_ptr(), rt::va!(string::c_str_i8(&raw const filename)));
         } else {
-            print_f(
+            printf(
                 c"Failed to open heap snapshot file '%s' for writing.\n".as_ptr(),
-                rt::va!(string::c_str(&raw const filename)),
+                rt::va!(string::c_str_i8(&raw const filename)),
             );
         }
     }
@@ -593,7 +572,7 @@ impl HeapProfiler {
         if snapshot.is_null() {
             return;
         }
-        rt::object!(stream = FileOutputStream::construct(string::c_str(filename)));
+        rt::object!(stream = FileOutputStream::construct(string::c_str_i8(filename)));
         if FileOutputStream::is_open(stream) {
             rt::object!(serializer = HeapSnapshotJSONSerializer::construct(snapshot));
             HeapSnapshotJSONSerializer::serialize(serializer, stream as *mut OutputStream);
@@ -641,7 +620,7 @@ impl HeapProfiler {
     pub unsafe fn stop_sampling_heap_profiler(this: *mut Self) {
         unique_ptr::<SamplingHeapProfiler, default_delete<SamplingHeapProfiler>>::reset::<()>(
             &raw mut (*this).sampling_heap_profiler,
-            std::ptr::null_mut::<SamplingHeapProfiler>(),
+            ptr::null_mut(),
         );
         Self::maybe_clear_strings_storage(this);
     }
@@ -657,7 +636,7 @@ impl HeapProfiler {
         this: *mut Self,
     ) {
         if !(*this).sampling_heap_profiler.to_bool() {
-            *ret = vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::new();
+            *ret = vector::new();
             return;
         }
         SamplingHeapProfiler::get_samples(ret, (*this).sampling_heap_profiler.arrow());
@@ -667,7 +646,7 @@ impl HeapProfiler {
         if (*this).sampling_heap_profiler.to_bool() {
             SamplingHeapProfiler::get_allocation_profile((*this).sampling_heap_profiler.arrow())
         } else {
-            std::ptr::null_mut::<AllocationProfile>()
+            ptr::null_mut()
         }
     }
 
@@ -678,6 +657,7 @@ impl HeapProfiler {
         }
         (*this).is_tracking_object_moves = true;
         isolate::Isolate::update_log_object_relocation(Heap::isolate(Self::heap(this)));
+        // DCHECK(!allocation_tracker);
         if track_allocations {
             let p = rt::operator_new(size_of::<AllocationTracker>()) as *mut AllocationTracker;
             AllocationTracker::construct(p, (*this).ids.get(), (*this).names.get());
@@ -698,7 +678,7 @@ impl HeapProfiler {
         if (*this).allocation_tracker.to_bool() {
             unique_ptr::<AllocationTracker, default_delete<AllocationTracker>>::reset::<()>(
                 &raw mut (*this).allocation_tracker,
-                std::ptr::null_mut::<AllocationTracker>(),
+                ptr::null_mut(),
             );
             Self::maybe_clear_strings_storage(this);
             Heap::remove_heap_object_allocation_tracker(Self::heap(this), this as *mut HeapObjectAllocationTracker);
@@ -721,7 +701,7 @@ impl HeapProfiler {
         }
         HeapObjectsMap::find_entry(
             (*this).ids.arrow(),
-            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj.deref_object()).address(),
+            cast::<HeapObject, Object, _, TaggedHeapObject>(obj.deref_object()).address(),
         )
     }
 
@@ -776,6 +756,7 @@ impl HeapProfiler {
         while !obj.is_null() {
             if HeapObjectsMap::find_entry((*this).ids.arrow(), obj.address()) == id {
                 if is_inaccessible(obj) {
+                    rt::dcheck!(is_wasm_null_heap_object(obj)); // Currently the only inaccessible object.
                     return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
                         isolate::Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
                     ));
@@ -815,9 +796,11 @@ impl HeapProfiler {
         // same part of the stack.
         Stack::set_marker_if_needed_and_callback(
             Heap::stack_mut(Self::heap(this)),
-            FunctionRef::<unsafe fn(usize)>::new::<*mut QueryObjectsClosure, QueryObjectsClosure>(
-                &mut QueryObjectsClosure { this_: this, predicate, objects },
-            ),
+            FunctionRef::new::<QueryObjectsClosure, *mut QueryObjectsClosure>(&mut QueryObjectsClosure {
+                this_: this,
+                predicate,
+                objects,
+            }),
         );
     }
 }
@@ -851,21 +834,20 @@ impl QueryObjectsClosure {
                     }
                     if is_feedback_vector_heap_object(heap_obj) {
                         FeedbackVector::clear_slots(
-                            cast::<TaggedHeapObject, Tagged<FeedbackVector>, FeedbackVector, HeapObject>(heap_obj)
-                                .arrow(),
+                            cast::<FeedbackVector, HeapObject, _, Tagged<FeedbackVector>>(heap_obj).arrow(),
                             HeapProfiler::isolate((*this).this_),
                         );
                     } else if is_js_typed_array_heap_object(heap_obj)
                         && JSTypedArray::is_on_heap(
-                            cast::<TaggedHeapObject, Tagged<JSTypedArray>, JSTypedArray, HeapObject>(heap_obj).arrow(),
+                            cast::<JSTypedArray, HeapObject, _, Tagged<JSTypedArray>>(heap_obj).arrow(),
                         )
                     {
                         // Cannot call typed_array->get_buffer() here directly because it may
                         // trigger GC. Defer that call by collecting the object in a vector.
-                        VectorJSTypedArray::push_back_move(
+                        VectorJSTypedArray::push_back(
                             &raw mut on_heap_typed_arrays,
-                            handle::<Tagged<JSTypedArray>, JSTypedArray>(
-                                cast::<TaggedHeapObject, Tagged<JSTypedArray>, JSTypedArray, HeapObject>(heap_obj),
+                            handle::<JSTypedArray, Tagged<JSTypedArray>>(
+                                cast::<JSTypedArray, HeapObject, _, Tagged<JSTypedArray>>(heap_obj),
                                 HeapProfiler::isolate((*this).this_),
                             ),
                         );
@@ -900,18 +882,18 @@ impl QueryObjectsClosure {
                 if !is_js_object_heap_object(heap_obj) || is_js_external_object_heap_object(heap_obj) {
                     break 'next;
                 }
-                let mut v8_obj = Utils::to_local_js_object(direct_handle_tagged::<Tagged<JSObject>, JSObject>(
-                    cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(heap_obj),
+                let mut v8_obj = Utils::to_local_js_object(direct_handle_tagged::<JSObject, Tagged<JSObject>>(
+                    cast::<JSObject, HeapObject, _, Tagged<JSObject>>(heap_obj),
                     HeapProfiler::isolate((*this).this_),
                 ));
                 if !QueryObjectPredicate::filter((*this).predicate, v8_obj) {
                     break 'next;
                 }
-                VectorObjectGlobal::emplace_back_7::<
+                VectorObjectGlobal::emplace_back_with_2_args_2::<
+                    *mut Isolate,
+                    *mut Local<v8_object::Object>,
                     *mut Isolate,
                     Local<v8_object::Object>,
-                    Isolate,
-                    *mut Local<v8_object::Object>,
                 >(
                     (*this).objects, &mut (HeapProfiler::isolate((*this).this_) as *mut Isolate), &raw mut v8_obj
                 );

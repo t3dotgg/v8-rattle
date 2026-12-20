@@ -4,10 +4,11 @@
 //
 // From src/compiler/turboshaft/copying-phase.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal::CppHeapPointerTagRange;
 use crate::lib::array::array;
 use crate::lib::optional::optional;
-use crate::lib::tuple::{TupleHandle, tuple_1_5};
+use crate::lib::tuple::tuple_1_5;
 use crate::lib::utility::{
     integer_sequence, integer_sequence_0, integer_sequence_1, integer_sequence_2, integer_sequence_4,
     integer_sequence_5,
@@ -67,8 +68,8 @@ use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEli
 use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OpIndexIterator};
 use crate::src::compiler::turboshaft::index::{
-    Any, CallTarget, EagerFrameState, Float64, LazyFrameState, None_, OpIndex, OptionalOpIndex, OptionalV, Simd128,
-    Simd256, Untagged, V, Word, Word32, Word64, Word64Pair,
+    Any, Float64, LazyFrameState, None_, OpIndex, OptionalOpIndex, OptionalV, Simd128, Untagged, V, Word, Word32,
+    Word64, Word64Pair,
 };
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer;
@@ -143,12 +144,8 @@ use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeChec
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_32, INLINE_SIZE_64};
 use crate::src::copies::lib::tuple::{
-    TupleAbortReason, TupleArgumentsLengthOpKind, TupleBigIntBinopOpKind, TupleBigIntComparisonOpKind,
-    TupleBigIntUnaryOpKind, TupleConvertOpKind, TupleConvertReceiverMode, TupleCreateArgumentsType,
-    TupleDoubleArrayMinMaxOpKind, TupleElementsKind, TupleElementsTransition,
-    TupleElementsTransitionWithMultipleSources, TupleFeedbackSource, TupleJSPrimitiveKind, TupleMapRef,
-    TupleNewArrayOpKind, TupleNumericKind, TupleSameValueOpMode, TupleStringAtOpKind, TupleStringComparisonOpKind,
-    TupleStringToCaseIntlOpKind, TupleUntaggedKind, TupleUntaggedKind_2,
+    TupleAbortReason, TupleArgumentsLengthOpKind, TupleBigIntUnaryOpKind, TupleDoubleArrayMinMaxOpKind,
+    TupleElementsKind, TupleElementsTransition, TupleFeedbackSource, TupleMapRef, TupleStringToCaseIntlOpKind,
 };
 use crate::src::copies::lib::utility::integer_sequence_6;
 use crate::src::handles::handles::Handle;
@@ -158,14 +155,12 @@ use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::fixed_array::FixedArray;
-use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, ObjectConversion};
 use crate::src::objects::oddball::Boolean;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{ConsString, String};
-use crate::src::objects::union::{JSPrimitive, Number, Union};
+use crate::src::objects::string::String;
+use crate::src::objects::union::{JSPrimitive, Number};
 use crate::src::roots::roots::RootIndex;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::wasm::struct_types::{ArrayType, StructType};
@@ -186,31 +181,23 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_red
 impl OutputGraphAssemblerStackBottomBranchEliminationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>,
-        >::map_to_new_graph_op_index_op_index::<AssemblerBranchEliminationReducer>(
-            Self::derived_this(this), index, -1
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerBranchEliminationReducer>(
+            Self::derived_this(this),
+            index,
+            -1,
         )
     }
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerBranchEliminationReducer {
-        GraphVisitor::<
-            BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>,
-        >::asm::<AssemblerBranchEliminationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerBranchEliminationReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerGraphEmitterBranchEliminationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            BranchEliminationReducer<
-                MachineOptimizationReducer<
-                    EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
-                >,
-            >,
-        >::map_to_new_graph_op_index_op_index::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -219,24 +206,14 @@ impl OutputGraphAssemblerGraphEmitterBranchEliminationReducer {
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerBranchEliminationReducerMachineOptimizationReducer {
-        GraphVisitor::<
-            BranchEliminationReducer<
-                MachineOptimizationReducer<
-                    EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
-                >,
-            >,
-        >::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            DeadCodeEliminationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
-            >,
-        >::map_to_new_graph_op_index_op_index::<AssemblerDeadCodeEliminationReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerDeadCodeEliminationReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -248,11 +225,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const AbortCSADcheckOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, AbortCSADcheckOp>::explode_1_assemble_output_graph_abort_csa_dcheck_closure(
+        FixedArityOperationT::<1, AbortCSADcheckOp>::explode_1_abort_csa_dcheck_op(
             op as *const FixedArityOperationT<1, AbortCSADcheckOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -260,11 +237,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_allocate_stack_bottom(this: *mut Self, op: *const AllocateOp) -> OpIndex {
-        FixedArityOperationT::<1, AllocateOp>::explode_1_assemble_output_graph_allocate_closure(
+        FixedArityOperationT::<1, AllocateOp>::explode_1_allocate_op_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<1, AllocateOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -275,14 +252,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const AnyConvertExternOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, AnyConvertExternOp>::explode_1_assemble_output_graph_any_convert_extern_closure(
-            op as *const FixedArityOperationT<1, AnyConvertExternOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<1, AnyConvertExternOp>::explode_1_any_convert_extern_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, AnyConvertExternOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -290,11 +260,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ArgumentsLengthOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, ArgumentsLengthOp>::explode_0_assemble_output_graph_arguments_length_closure(
+        FixedArityOperationT::<0, ArgumentsLengthOp>::explode_0_arguments_length_op(
             op as *const FixedArityOperationT<0, ArgumentsLengthOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -309,7 +279,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -321,7 +291,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, ArrayGetOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -336,7 +306,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -344,11 +314,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_array_set_stack_bottom(this: *mut Self, op: *const ArraySetOp) -> OpIndex {
-        FixedArityOperationT::<3, ArraySetOp>::explode_3_assemble_output_graph_array_set_closure(
+        FixedArityOperationT::<3, ArraySetOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, ArraySetOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -363,7 +333,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -374,11 +344,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const AssumeMapOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, AssumeMapOp>::explode_1_assemble_output_graph_assume_map_closure(
+        FixedArityOperationT::<1, AssumeMapOp>::explode_1_assume_map_op(
             op as *const FixedArityOperationT<1, AssumeMapOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -390,7 +360,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -405,7 +375,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -416,11 +386,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const BigIntBinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, BigIntBinopOp>::explode_3_assemble_output_graph_bigint_binop_closure(
+        FixedArityOperationT::<3, BigIntBinopOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, BigIntBinopOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -431,14 +401,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const BigIntComparisonOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, BigIntComparisonOp>::explode_2_assemble_output_graph_bigint_comparison_closure(
-            op as *const FixedArityOperationT<2, BigIntComparisonOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, BigIntComparisonOp>::explode_2_assemble_output_graph_bigint_comparison_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, BigIntComparisonOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -446,11 +409,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const BigIntUnaryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, BigIntUnaryOp>::explode_1_assemble_output_graph_bigint_unary_closure(
+        FixedArityOperationT::<1, BigIntUnaryOp>::explode_1_bigint_unary_op(
             op as *const FixedArityOperationT<1, BigIntUnaryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -461,7 +424,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const BitcastWord32PairToFloat64Op,
     ) -> OpIndex {
-        FixedArityOperationT::<2, BitcastWord32PairToFloat64Op>::explode_2_assemble_output_graph_bitcast_word32_pair_to_float64_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, BitcastWord32PairToFloat64Op>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, BitcastWord32PairToFloat64Op>::explode_2_assemble_output_graph_bitcast_word32_pair_to_float64_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, BitcastWord32PairToFloat64Op>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -469,16 +432,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const CatchBlockBeginOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, CatchBlockBeginOp>::explode_0_assemble_output_graph_catch_block_begin_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<0, CatchBlockBeginOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this).base
+        FixedArityOperationT::<0, CatchBlockBeginOp>::explode_0_catch_block_begin_op_graph_emitter_emit_projection_reducer(op as *const FixedArityOperationT<0, CatchBlockBeginOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_change_stack_bottom(this: *mut Self, op: *const ChangeOp) -> OpIndex {
-        FixedArityOperationT::<1, ChangeOp>::explode_1_assemble_output_graph_change_closure(
+        FixedArityOperationT::<1, ChangeOp>::explode_1_change_op(
             op as *const FixedArityOperationT<1, ChangeOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -493,7 +456,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, ChangeOrDeoptOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -504,7 +467,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const CheckEqualsInternalizedStringOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, CheckEqualsInternalizedStringOp>::explode_3_assemble_output_graph_check_equals_internalized_string_closure(op as *const FixedArityOperationT<3, CheckEqualsInternalizedStringOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<3, CheckEqualsInternalizedStringOp>::explode_3_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<3, CheckEqualsInternalizedStringOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -516,7 +479,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, CheckHomomorphicOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -527,11 +490,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const CheckMaglevTypeOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, CheckMaglevTypeOp>::explode_1_assemble_output_graph_check_maglev_type_closure(
+        FixedArityOperationT::<1, CheckMaglevTypeOp>::explode_1_check_maglev_type_op(
             op as *const FixedArityOperationT<1, CheckMaglevTypeOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -546,7 +509,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -557,7 +520,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const CheckTurboshaftTypeOfOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, CheckTurboshaftTypeOfOp>::explode_1_assemble_output_graph_check_turboshaft_type_of_closure_graph_emitter(op as *const FixedArityOperationT<1, CheckTurboshaftTypeOfOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, CheckTurboshaftTypeOfOp>::explode_1_check_turboshaft_type_of_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, CheckTurboshaftTypeOfOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -565,23 +528,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const CheckedClosureOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, CheckedClosureOp>::explode_2_assemble_output_graph_checked_closure_closure(
-            op as *const FixedArityOperationT<2, CheckedClosureOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, CheckedClosureOp>::explode_2_assemble_output_graph_checked_closure_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, CheckedClosureOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_comment_stack_bottom(this: *mut Self, op: *const CommentOp) -> OpIndex {
-        FixedArityOperationT::<0, CommentOp>::explode_0_assemble_output_graph_comment_closure(
+        FixedArityOperationT::<0, CommentOp>::explode_0_comment_op(
             op as *const FixedArityOperationT<0, CommentOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -596,7 +552,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -604,23 +560,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_comparison_stack_bottom(this: *mut Self, op: *const ComparisonOp) -> OpIndex {
-        FixedArityOperationT::<2, ComparisonOp>::explode_2_assemble_output_graph_comparison_closure(
-            op as *const FixedArityOperationT<2, ComparisonOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, ComparisonOp>::explode_2_assemble_output_graph_comparison_closure_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, ComparisonOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_constant_stack_bottom(this: *mut Self, op: *const ConstantOp) -> OpIndex {
-        FixedArityOperationT::<0, ConstantOp>::explode_0_assemble_output_graph_constant_closure_graph_emitter(
+        FixedArityOperationT::<0, ConstantOp>::explode_0_constant_op(
             op as *const FixedArityOperationT<0, ConstantOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -631,11 +580,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ConvertOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ConvertOp>::explode_1_assemble_output_graph_convert_closure(
+        FixedArityOperationT::<1, ConvertOp>::explode_1_convert_op_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<1, ConvertOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -646,7 +595,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ConvertJSPrimitiveToObjectOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, ConvertJSPrimitiveToObjectOp>::explode_3_assemble_output_graph_convert_js_primitive_to_object_closure(op as *const FixedArityOperationT<3, ConvertJSPrimitiveToObjectOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<3, ConvertJSPrimitiveToObjectOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
+            op as *const FixedArityOperationT<3, ConvertJSPrimitiveToObjectOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -654,7 +610,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ConvertJSPrimitiveToUntaggedOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ConvertJSPrimitiveToUntaggedOp>::explode_1_assemble_output_graph_convert_js_primitive_to_untagged_closure(op as *const FixedArityOperationT<1, ConvertJSPrimitiveToUntaggedOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, ConvertJSPrimitiveToUntaggedOp>::explode_1_convert_js_primitive_to_untagged_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, ConvertJSPrimitiveToUntaggedOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -662,7 +618,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ConvertJSPrimitiveToUntaggedOrDeoptOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, ConvertJSPrimitiveToUntaggedOrDeoptOp>::explode_2_assemble_output_graph_convert_js_primitive_to_untagged_or_deopt_closure(op as *const FixedArityOperationT<2, ConvertJSPrimitiveToUntaggedOrDeoptOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, ConvertJSPrimitiveToUntaggedOrDeoptOp>::explode_2_assemble_output_graph_convert_js_primitive_to_untagged_or_deopt_closure(op as *const FixedArityOperationT<2, ConvertJSPrimitiveToUntaggedOrDeoptOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -670,7 +626,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ConvertUntaggedToJSPrimitiveOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ConvertUntaggedToJSPrimitiveOp>::explode_1_assemble_output_graph_convert_untagged_to_js_primitive_closure(op as *const FixedArityOperationT<1, ConvertUntaggedToJSPrimitiveOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, ConvertUntaggedToJSPrimitiveOp>::explode_1_convert_untagged_to_js_primitive_op(
+            op as *const FixedArityOperationT<1, ConvertUntaggedToJSPrimitiveOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -678,16 +641,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ConvertWordToSmiOrDeoptOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, ConvertWordToSmiOrDeoptOp>::explode_2_assemble_output_graph_convert_word_to_smi_or_deopt_closure(op as *const FixedArityOperationT<2, ConvertWordToSmiOrDeoptOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, ConvertWordToSmiOrDeoptOp>::explode_2_assemble_output_graph_convert_word_to_smi_or_deopt_closure(op as *const FixedArityOperationT<2, ConvertWordToSmiOrDeoptOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_dead_stack_bottom(this: *mut Self, op: *const DeadOp) -> OpIndex {
-        FixedArityOperationT::<0, DeadOp>::explode_0_assemble_output_graph_dead_closure(
+        FixedArityOperationT::<0, DeadOp>::explode_0_dead_op(
             op as *const FixedArityOperationT<0, DeadOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -695,11 +658,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_debug_break_stack_bottom(this: *mut Self, op: *const DebugBreakOp) -> OpIndex {
-        FixedArityOperationT::<0, DebugBreakOp>::explode_0_assemble_output_graph_debug_break_closure(
+        FixedArityOperationT::<0, DebugBreakOp>::explode_0_debug_break_op(
             op as *const FixedArityOperationT<0, DebugBreakOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -711,7 +674,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -719,11 +682,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_deoptimize_stack_bottom(this: *mut Self, op: *const DeoptimizeOp) -> OpIndex {
-        FixedArityOperationT::<1, DeoptimizeOp>::explode_1_assemble_output_graph_deoptimize_closure(
+        FixedArityOperationT::<1, DeoptimizeOp>::explode_1_deoptimize_op(
             op as *const FixedArityOperationT<1, DeoptimizeOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -734,7 +697,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const DeoptimizeIfOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, DeoptimizeIfOp>::explode_2_assemble_output_graph_deoptimize_if_closure_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, DeoptimizeIfOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, DeoptimizeIfOp>::explode_2_assemble_output_graph_deoptimize_if_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, DeoptimizeIfOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -742,11 +705,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const DoubleArrayMinMaxOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, DoubleArrayMinMaxOp>::explode_1_assemble_output_graph_double_array_min_max_closure(
+        FixedArityOperationT::<1, DoubleArrayMinMaxOp>::explode_1_double_array_min_max_op(
             op as *const FixedArityOperationT<1, DoubleArrayMinMaxOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -757,7 +720,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const EnsureWritableFastElementsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, EnsureWritableFastElementsOp>::explode_2_assemble_output_graph_ensure_writable_fast_elements_closure(op as *const FixedArityOperationT<2, EnsureWritableFastElementsOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, EnsureWritableFastElementsOp>::explode_2_assemble_output_graph_ensure_writable_fast_elements_closure(op as *const FixedArityOperationT<2, EnsureWritableFastElementsOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -765,11 +728,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ExternConvertAnyOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ExternConvertAnyOp>::explode_1_assemble_output_graph_extern_convert_any_closure(
+        FixedArityOperationT::<1, ExternConvertAnyOp>::explode_1_extern_convert_any_op(
             op as *const FixedArityOperationT<1, ExternConvertAnyOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -784,7 +747,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -795,7 +758,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const FindOrderedHashEntryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, FindOrderedHashEntryOp>::explode_2_assemble_output_graph_find_ordered_hash_entry_closure(op as *const FixedArityOperationT<2, FindOrderedHashEntryOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, FindOrderedHashEntryOp>::explode_2_assemble_output_graph_find_ordered_hash_entry_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, FindOrderedHashEntryOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -807,7 +770,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, Float64SameValueOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -815,14 +778,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_float_binop_stack_bottom(this: *mut Self, op: *const FloatBinopOp) -> OpIndex {
-        FixedArityOperationT::<2, FloatBinopOp>::explode_2_assemble_output_graph_float_binop_closure(
-            op as *const FixedArityOperationT<2, FloatBinopOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, FloatBinopOp>::explode_2_assemble_output_graph_float_binop_closure_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, FloatBinopOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -830,11 +786,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const FloatIsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, FloatIsOp>::explode_1_assemble_output_graph_float_is_closure(
+        FixedArityOperationT::<1, FloatIsOp>::explode_1_float_is_op_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<1, FloatIsOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -842,11 +798,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_float_unary_stack_bottom(this: *mut Self, op: *const FloatUnaryOp) -> OpIndex {
-        FixedArityOperationT::<1, FloatUnaryOp>::explode_1_assemble_output_graph_float_unary_closure(
+        FixedArityOperationT::<1, FloatUnaryOp>::explode_1_float_unary_op_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<1, FloatUnaryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -857,41 +813,41 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const FrameConstantOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, FrameConstantOp>::explode_0_assemble_output_graph_frame_constant_closure(
+        FixedArityOperationT::<0, FrameConstantOp>::explode_0_frame_constant_op(
             op as *const FixedArityOperationT<0, FrameConstantOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
     }
 
     #[inline]
-    pub unsafe fn assemble_output_graph_generic_binop_stack_bottom(
+    pub unsafe fn assemble_output_graph_generic_binop_emit_projection_reducer(
         this: *mut Self,
         op: *const GenericBinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<4, GenericBinopOp>::explode_4_assemble_output_graph_generic_binop_closure(
+        FixedArityOperationT::<4, GenericBinopOp>::explode_4_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<4, GenericBinopOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
     }
 
     #[inline]
-    pub unsafe fn assemble_output_graph_generic_unop_stack_bottom(
+    pub unsafe fn assemble_output_graph_generic_unop_emit_projection_reducer(
         this: *mut Self,
         op: *const GenericUnopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, GenericUnopOp>::explode_3_assemble_output_graph_generic_unop_closure(
+        FixedArityOperationT::<3, GenericUnopOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, GenericUnopOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -902,16 +858,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const GetContinuationPreservedEmbedderDataOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, GetContinuationPreservedEmbedderDataOp>::explode_0_assemble_output_graph_get_continuation_preserved_embedder_data_closure(op as *const FixedArityOperationT<0, GetContinuationPreservedEmbedderDataOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<0, GetContinuationPreservedEmbedderDataOp>::explode_0_get_continuation_preserved_embedder_data_op(op as *const FixedArityOperationT<0, GetContinuationPreservedEmbedderDataOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_global_get_stack_bottom(this: *mut Self, op: *const GlobalGetOp) -> OpIndex {
-        FixedArityOperationT::<1, GlobalGetOp>::explode_1_assemble_output_graph_global_get_closure(
+        FixedArityOperationT::<1, GlobalGetOp>::explode_1_global_get_op(
             op as *const FixedArityOperationT<1, GlobalGetOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -919,23 +875,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_global_set_stack_bottom(this: *mut Self, op: *const GlobalSetOp) -> OpIndex {
-        FixedArityOperationT::<2, GlobalSetOp>::explode_2_assemble_output_graph_global_set_closure(
-            op as *const FixedArityOperationT<2, GlobalSetOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, GlobalSetOp>::explode_2_assemble_output_graph_global_set_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, GlobalSetOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_is_null_stack_bottom(this: *mut Self, op: *const IsNullOp) -> OpIndex {
-        FixedArityOperationT::<1, IsNullOp>::explode_1_assemble_output_graph_is_null_closure(
+        FixedArityOperationT::<1, IsNullOp>::explode_1_is_null_op(
             op as *const FixedArityOperationT<1, IsNullOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -946,11 +895,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const IsRootConstantOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, IsRootConstantOp>::explode_1_assemble_output_graph_is_root_constant_closure(
+        FixedArityOperationT::<1, IsRootConstantOp>::explode_1_is_root_constant_op(
             op as *const FixedArityOperationT<1, IsRootConstantOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -965,7 +914,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -977,7 +926,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -988,7 +937,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const LoadDataViewElementOp,
     ) -> OpIndex {
-        FixedArityOperationT::<4, LoadDataViewElementOp>::explode_4_assemble_output_graph_load_data_view_element_closure_graph_emitter(op as *const FixedArityOperationT<4, LoadDataViewElementOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<4, LoadDataViewElementOp>::explode_4_graph_emitter_dead_code_elimination_reducer(
+            op as *const FixedArityOperationT<4, LoadDataViewElementOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -996,11 +952,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const LoadDictionaryFieldOp,
     ) -> OpIndex {
-        FixedArityOperationT::<4, LoadDictionaryFieldOp>::explode_4_assemble_output_graph_load_dictionary_field_closure(
+        FixedArityOperationT::<4, LoadDictionaryFieldOp>::explode_4_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<4, LoadDictionaryFieldOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1011,11 +967,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const LoadExternalPointerOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, LoadExternalPointerOp>::explode_1_assemble_output_graph_load_external_pointer_closure(
+        FixedArityOperationT::<1, LoadExternalPointerOp>::explode_1_load_external_pointer_op(
             op as *const FixedArityOperationT<1, LoadExternalPointerOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1030,7 +986,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, LoadFieldByIndexOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1041,11 +997,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const LoadMessageOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, LoadMessageOp>::explode_1_assemble_output_graph_load_message_closure(
+        FixedArityOperationT::<1, LoadMessageOp>::explode_1_load_message_op(
             op as *const FixedArityOperationT<1, LoadMessageOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1056,11 +1012,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const LoadRootRegisterOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, LoadRootRegisterOp>::explode_0_assemble_output_graph_load_root_register_closure(
+        FixedArityOperationT::<0, LoadRootRegisterOp>::explode_0_load_root_register_op(
             op as *const FixedArityOperationT<0, LoadRootRegisterOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1075,7 +1031,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, LoadStackArgumentOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1086,11 +1042,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const LoadStackPointerOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, LoadStackPointerOp>::explode_0_assemble_output_graph_load_stack_pointer_closure(
+        FixedArityOperationT::<0, LoadStackPointerOp>::explode_0_load_stack_pointer_op(
             op as *const FixedArityOperationT<0, LoadStackPointerOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1105,7 +1061,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, LoadTrustedPointerOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1116,11 +1072,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const LoadTypedElementOp,
     ) -> OpIndex {
-        FixedArityOperationT::<4, LoadTypedElementOp>::explode_4_assemble_output_graph_load_typed_element_closure(
+        FixedArityOperationT::<4, LoadTypedElementOp>::explode_4_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<4, LoadTypedElementOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1131,7 +1087,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const MajorGCForCompilerTestingOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, MajorGCForCompilerTestingOp>::explode_0_assemble_output_graph_major_gc_for_compiler_testing_closure(op as *const FixedArityOperationT<0, MajorGCForCompilerTestingOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<0, MajorGCForCompilerTestingOp>::explode_0_major_gc_for_compiler_testing_op(
+            op as *const FixedArityOperationT<0, MajorGCForCompilerTestingOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -1140,7 +1103,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1151,7 +1114,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const MaybeGrowFastElementsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<5, MaybeGrowFastElementsOp>::explode_5_assemble_output_graph_maybe_grow_fast_elements_closure(op as *const FixedArityOperationT<5, MaybeGrowFastElementsOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<5, MaybeGrowFastElementsOp>::explode_5_assemble_output_graph_maybe_grow_fast_elements_closure(op as *const FixedArityOperationT<5, MaybeGrowFastElementsOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1159,11 +1122,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const MemoryBarrierOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, MemoryBarrierOp>::explode_0_assemble_output_graph_memory_barrier_closure(
+        FixedArityOperationT::<0, MemoryBarrierOp>::explode_0_memory_barrier_op(
             op as *const FixedArityOperationT<0, MemoryBarrierOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1171,11 +1134,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_memory_copy_stack_bottom(this: *mut Self, op: *const MemoryCopyOp) -> OpIndex {
-        FixedArityOperationT::<3, MemoryCopyOp>::explode_3_assemble_output_graph_memory_copy_closure(
+        FixedArityOperationT::<3, MemoryCopyOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, MemoryCopyOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1183,11 +1146,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_memory_fill_stack_bottom(this: *mut Self, op: *const MemoryFillOp) -> OpIndex {
-        FixedArityOperationT::<3, MemoryFillOp>::explode_3_assemble_output_graph_memory_fill_closure(
+        FixedArityOperationT::<3, MemoryFillOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, MemoryFillOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1198,7 +1161,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const NewArgumentsElementsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, NewArgumentsElementsOp>::explode_1_assemble_output_graph_new_arguments_elements_closure(op as *const FixedArityOperationT<1, NewArgumentsElementsOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, NewArgumentsElementsOp>::explode_1_new_arguments_elements_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, NewArgumentsElementsOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1206,11 +1169,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const NewArrayOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, NewArrayOp>::explode_1_assemble_output_graph_new_array_closure(
+        FixedArityOperationT::<1, NewArrayOp>::explode_1_new_array_op_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<1, NewArrayOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1221,11 +1184,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const NewConsStringOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, NewConsStringOp>::explode_3_assemble_output_graph_new_cons_string_closure(
+        FixedArityOperationT::<3, NewConsStringOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, NewConsStringOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1233,11 +1196,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_null_stack_bottom(this: *mut Self, op: *const NullOp) -> OpIndex {
-        FixedArityOperationT::<0, NullOp>::explode_0_assemble_output_graph_null_closure(
+        FixedArityOperationT::<0, NullOp>::explode_0_null_op(
             op as *const FixedArityOperationT<0, NullOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1248,11 +1211,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ObjectIsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ObjectIsOp>::explode_1_assemble_output_graph_object_is_closure(
+        FixedArityOperationT::<1, ObjectIsOp>::explode_1_object_is_op_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<1, ObjectIsOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1263,16 +1226,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ObjectIsNumericValueOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ObjectIsNumericValueOp>::explode_1_assemble_output_graph_object_is_numeric_value_closure(op as *const FixedArityOperationT<1, ObjectIsNumericValueOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, ObjectIsNumericValueOp>::explode_1_object_is_numeric_value_op_assemble_output_graph_object_is_numeric_value_closure(op as *const FixedArityOperationT<1, ObjectIsNumericValueOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_osr_value_stack_bottom(this: *mut Self, op: *const OsrValueOp) -> OpIndex {
-        FixedArityOperationT::<0, OsrValueOp>::explode_0_assemble_output_graph_osr_value_closure(
+        FixedArityOperationT::<0, OsrValueOp>::explode_0_osr_value_op(
             op as *const FixedArityOperationT<0, OsrValueOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1283,7 +1246,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const OverflowCheckedBinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, OverflowCheckedBinopOp>::explode_2_assemble_output_graph_overflow_checked_binop_closure_graph_emitter(op as *const FixedArityOperationT<2, OverflowCheckedBinopOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, OverflowCheckedBinopOp>::explode_2_assemble_output_graph_overflow_checked_binop_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, OverflowCheckedBinopOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1291,16 +1254,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const OverflowCheckedUnaryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, OverflowCheckedUnaryOp>::explode_1_assemble_output_graph_overflow_checked_unary_closure(op as *const FixedArityOperationT<1, OverflowCheckedUnaryOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, OverflowCheckedUnaryOp>::explode_1_overflow_checked_unary_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, OverflowCheckedUnaryOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_pause_stack_bottom(this: *mut Self, op: *const PauseOp) -> OpIndex {
-        FixedArityOperationT::<0, PauseOp>::explode_0_assemble_output_graph_pause_closure(
+        FixedArityOperationT::<0, PauseOp>::explode_0_pause_op(
             op as *const FixedArityOperationT<0, PauseOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1311,11 +1274,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const PrepareForLoopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, PrepareForLoopOp>::explode_1_assemble_output_graph_prepare_for_loop_closure(
+        FixedArityOperationT::<1, PrepareForLoopOp>::explode_1_prepare_for_loop_op(
             op as *const FixedArityOperationT<1, PrepareForLoopOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1326,16 +1289,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const ProcessWasmArgumentOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, ProcessWasmArgumentOp>::explode_2_assemble_output_graph_process_wasm_argument_closure_graph_emitter(op as *const FixedArityOperationT<2, ProcessWasmArgumentOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, ProcessWasmArgumentOp>::explode_2_assemble_output_graph_process_wasm_argument_closure_graph_emitter(op as *const FixedArityOperationT<2, ProcessWasmArgumentOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_retain_stack_bottom(this: *mut Self, op: *const RetainOp) -> OpIndex {
-        FixedArityOperationT::<1, RetainOp>::explode_1_assemble_output_graph_retain_closure(
+        FixedArityOperationT::<1, RetainOp>::explode_1_retain_op(
             op as *const FixedArityOperationT<1, RetainOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1347,7 +1310,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1358,11 +1321,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const RootConstantOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, RootConstantOp>::explode_0_assemble_output_graph_root_constant_closure(
+        FixedArityOperationT::<0, RootConstantOp>::explode_0_root_constant_op(
             op as *const FixedArityOperationT<0, RootConstantOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1370,11 +1333,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_rtt_canon_stack_bottom(this: *mut Self, op: *const RttCanonOp) -> OpIndex {
-        FixedArityOperationT::<1, RttCanonOp>::explode_1_assemble_output_graph_rtt_canon_closure(
+        FixedArityOperationT::<1, RttCanonOp>::explode_1_rtt_canon_op(
             op as *const FixedArityOperationT<1, RttCanonOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1385,11 +1348,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const RuntimeAbortOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, RuntimeAbortOp>::explode_0_assemble_output_graph_runtime_abort_closure(
+        FixedArityOperationT::<0, RuntimeAbortOp>::explode_0_runtime_abort_op(
             op as *const FixedArityOperationT<0, RuntimeAbortOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1400,14 +1363,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const SameValueOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, SameValueOp>::explode_2_assemble_output_graph_same_value_closure(
-            op as *const FixedArityOperationT<2, SameValueOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, SameValueOp>::explode_2_assemble_output_graph_same_value_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, SameValueOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1415,7 +1371,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const SelectOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, SelectOp>::explode_3_assemble_output_graph_select_closure_dead_code_elimination_reducer(op as *const FixedArityOperationT<3, SelectOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<3, SelectOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
+            op as *const FixedArityOperationT<3, SelectOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -1423,7 +1386,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const SetContinuationPreservedEmbedderDataOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, SetContinuationPreservedEmbedderDataOp>::explode_1_assemble_output_graph_set_continuation_preserved_embedder_data_closure(op as *const FixedArityOperationT<1, SetContinuationPreservedEmbedderDataOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, SetContinuationPreservedEmbedderDataOp>::explode_1_set_continuation_preserved_embedder_data_op(op as *const FixedArityOperationT<1, SetContinuationPreservedEmbedderDataOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1431,11 +1394,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const SetStackPointerOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, SetStackPointerOp>::explode_1_assemble_output_graph_set_stack_pointer_closure(
+        FixedArityOperationT::<1, SetStackPointerOp>::explode_1_set_stack_pointer_op(
             op as *const FixedArityOperationT<1, SetStackPointerOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1443,14 +1406,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_shift_stack_bottom(this: *mut Self, op: *const ShiftOp) -> OpIndex {
-        FixedArityOperationT::<2, ShiftOp>::explode_2_assemble_output_graph_shift_closure(
-            op as *const FixedArityOperationT<2, ShiftOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, ShiftOp>::explode_2_assemble_output_graph_shift_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, ShiftOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1458,14 +1414,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128BinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd128BinopOp>::explode_2_assemble_output_graph_simd128_binop_closure(
-            op as *const FixedArityOperationT<2, Simd128BinopOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Simd128BinopOp>::explode_2_assemble_output_graph_simd128_binop_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd128BinopOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1473,11 +1422,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128ConstantOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, Simd128ConstantOp>::explode_0_assemble_output_graph_simd128_constant_closure(
+        FixedArityOperationT::<0, Simd128ConstantOp>::explode_0_simd128_constant_op(
             op as *const FixedArityOperationT<0, Simd128ConstantOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1488,14 +1437,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128ExtractLaneOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd128ExtractLaneOp>::explode_1_assemble_output_graph_simd128_extract_lane_closure(
-            op as *const FixedArityOperationT<1, Simd128ExtractLaneOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<1, Simd128ExtractLaneOp>::explode_1_simd128_extract_lane_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, Simd128ExtractLaneOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1503,11 +1445,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128LaneMemoryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, Simd128LaneMemoryOp>::explode_3_assemble_output_graph_simd128_lane_memory_closure(
+        FixedArityOperationT::<3, Simd128LaneMemoryOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, Simd128LaneMemoryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1518,7 +1460,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128LoadPairDeinterleaveOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd128LoadPairDeinterleaveOp>::explode_2_assemble_output_graph_simd128_load_pair_deinterleave_closure(op as *const FixedArityOperationT<2, Simd128LoadPairDeinterleaveOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, Simd128LoadPairDeinterleaveOp>::explode_2_assemble_output_graph_simd128_load_pair_deinterleave_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd128LoadPairDeinterleaveOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1526,7 +1468,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128LoadTransformOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd128LoadTransformOp>::explode_2_assemble_output_graph_simd128_load_transform_closure(op as *const FixedArityOperationT<2, Simd128LoadTransformOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, Simd128LoadTransformOp>::explode_2_assemble_output_graph_simd128_load_transform_closure(op as *const FixedArityOperationT<2, Simd128LoadTransformOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1538,7 +1480,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, Simd128MoveLaneOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1549,11 +1491,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128ReduceOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd128ReduceOp>::explode_1_assemble_output_graph_simd128_reduce_closure(
+        FixedArityOperationT::<1, Simd128ReduceOp>::explode_1_simd128_reduce_op(
             op as *const FixedArityOperationT<1, Simd128ReduceOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1564,14 +1506,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128ReplaceLaneOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd128ReplaceLaneOp>::explode_2_assemble_output_graph_simd128_replace_lane_closure(
-            op as *const FixedArityOperationT<2, Simd128ReplaceLaneOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Simd128ReplaceLaneOp>::explode_2_assemble_output_graph_simd128_replace_lane_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd128ReplaceLaneOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1579,14 +1514,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128ShiftOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd128ShiftOp>::explode_2_assemble_output_graph_simd128_shift_closure(
-            op as *const FixedArityOperationT<2, Simd128ShiftOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Simd128ShiftOp>::explode_2_assemble_output_graph_simd128_shift_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd128ShiftOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1594,14 +1522,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128ShuffleOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd128ShuffleOp>::explode_2_assemble_output_graph_simd128_shuffle_closure(
-            op as *const FixedArityOperationT<2, Simd128ShuffleOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Simd128ShuffleOp>::explode_2_assemble_output_graph_simd128_shuffle_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd128ShuffleOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1609,11 +1530,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128SplatOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd128SplatOp>::explode_1_assemble_output_graph_simd128_splat_closure(
+        FixedArityOperationT::<1, Simd128SplatOp>::explode_1_simd128_splat_op(
             op as *const FixedArityOperationT<1, Simd128SplatOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1624,11 +1545,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128TernaryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, Simd128TernaryOp>::explode_3_assemble_output_graph_simd128_ternary_closure(
+        FixedArityOperationT::<3, Simd128TernaryOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, Simd128TernaryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1639,11 +1560,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128TestOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd128TestOp>::explode_1_assemble_output_graph_simd128_test_closure(
+        FixedArityOperationT::<1, Simd128TestOp>::explode_1_simd128_test_op(
             op as *const FixedArityOperationT<1, Simd128TestOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1654,11 +1575,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd128UnaryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd128UnaryOp>::explode_1_assemble_output_graph_simd128_unary_closure(
+        FixedArityOperationT::<1, Simd128UnaryOp>::explode_1_simd128_unary_op(
             op as *const FixedArityOperationT<1, Simd128UnaryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1669,14 +1590,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256BinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd256BinopOp>::explode_2_assemble_output_graph_simd256_binop_closure(
-            op as *const FixedArityOperationT<2, Simd256BinopOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Simd256BinopOp>::explode_2_assemble_output_graph_simd256_binop_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd256BinopOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1684,11 +1598,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256ConstantOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, Simd256ConstantOp>::explode_0_assemble_output_graph_simd256_constant_closure(
+        FixedArityOperationT::<0, Simd256ConstantOp>::explode_0_simd256_constant_op(
             op as *const FixedArityOperationT<0, Simd256ConstantOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1699,7 +1613,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256Extract128LaneOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd256Extract128LaneOp>::explode_1_assemble_output_graph_simd256_extract128_lane_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, Simd256Extract128LaneOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, Simd256Extract128LaneOp>::explode_1_simd256_extract128_lane_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, Simd256Extract128LaneOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1707,7 +1621,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256LoadTransformOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd256LoadTransformOp>::explode_2_assemble_output_graph_simd256_load_transform_closure(op as *const FixedArityOperationT<2, Simd256LoadTransformOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, Simd256LoadTransformOp>::explode_2_assemble_output_graph_simd256_load_transform_closure(op as *const FixedArityOperationT<2, Simd256LoadTransformOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1715,14 +1629,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256ShiftOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd256ShiftOp>::explode_2_assemble_output_graph_simd256_shift_closure(
-            op as *const FixedArityOperationT<2, Simd256ShiftOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Simd256ShiftOp>::explode_2_assemble_output_graph_simd256_shift_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd256ShiftOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1730,11 +1637,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256ShufdOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd256ShufdOp>::explode_1_assemble_output_graph_simd256_shufd_closure(
+        FixedArityOperationT::<1, Simd256ShufdOp>::explode_1_simd256_shufd_op(
             op as *const FixedArityOperationT<1, Simd256ShufdOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1745,14 +1652,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256ShufpsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd256ShufpsOp>::explode_2_assemble_output_graph_simd256_shufps_closure(
-            op as *const FixedArityOperationT<2, Simd256ShufpsOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Simd256ShufpsOp>::explode_2_assemble_output_graph_simd256_shufps_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd256ShufpsOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1760,11 +1660,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256SplatOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd256SplatOp>::explode_1_assemble_output_graph_simd256_splat_closure(
+        FixedArityOperationT::<1, Simd256SplatOp>::explode_1_simd256_splat_op(
             op as *const FixedArityOperationT<1, Simd256SplatOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1775,11 +1675,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256TernaryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, Simd256TernaryOp>::explode_3_assemble_output_graph_simd256_ternary_closure(
+        FixedArityOperationT::<3, Simd256TernaryOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, Simd256TernaryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1790,11 +1690,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256UnaryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, Simd256UnaryOp>::explode_1_assemble_output_graph_simd256_unary_closure(
+        FixedArityOperationT::<1, Simd256UnaryOp>::explode_1_simd256_unary_op(
             op as *const FixedArityOperationT<1, Simd256UnaryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1805,14 +1705,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Simd256UnpackOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd256UnpackOp>::explode_2_assemble_output_graph_simd256_unpack_closure(
-            op as *const FixedArityOperationT<2, Simd256UnpackOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Simd256UnpackOp>::explode_2_assemble_output_graph_simd256_unpack_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Simd256UnpackOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1824,7 +1717,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, SimdPack128To256Op>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1835,16 +1728,23 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StackPointerGreaterThanOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, StackPointerGreaterThanOp>::explode_1_assemble_output_graph_stack_pointer_greater_than_closure(op as *const FixedArityOperationT<1, StackPointerGreaterThanOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, StackPointerGreaterThanOp>::explode_1_stack_pointer_greater_than_op(
+            op as *const FixedArityOperationT<1, StackPointerGreaterThanOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_stack_slot_stack_bottom(this: *mut Self, op: *const StackSlotOp) -> OpIndex {
-        FixedArityOperationT::<0, StackSlotOp>::explode_0_assemble_output_graph_stack_slot_closure(
+        FixedArityOperationT::<0, StackSlotOp>::explode_0_stack_slot_op_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<0, StackSlotOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1855,7 +1755,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StaticAssertOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, StaticAssertOp>::explode_1_assemble_output_graph_static_assert_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, StaticAssertOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, StaticAssertOp>::explode_1_static_assert_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, StaticAssertOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1867,7 +1767,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1878,7 +1778,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StoreDataViewElementOp,
     ) -> OpIndex {
-        FixedArityOperationT::<5, StoreDataViewElementOp>::explode_5_assemble_output_graph_store_data_view_element_closure_graph_emitter(op as *const FixedArityOperationT<5, StoreDataViewElementOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<5, StoreDataViewElementOp>::explode_5_assemble_output_graph_store_data_view_element_closure_graph_emitter(op as *const FixedArityOperationT<5, StoreDataViewElementOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1890,7 +1790,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, StoreMessageOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1905,7 +1805,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<5, StoreTypedElementOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1916,11 +1816,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringAsWtf16Op,
     ) -> OpIndex {
-        FixedArityOperationT::<1, StringAsWtf16Op>::explode_1_assemble_output_graph_string_as_wtf16_closure(
+        FixedArityOperationT::<1, StringAsWtf16Op>::explode_1_string_as_wtf16_op(
             op as *const FixedArityOperationT<1, StringAsWtf16Op>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1931,14 +1831,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringAtOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StringAtOp>::explode_2_assemble_output_graph_string_at_closure(
-            op as *const FixedArityOperationT<2, StringAtOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, StringAtOp>::explode_2_assemble_output_graph_string_at_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, StringAtOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1946,14 +1839,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringComparisonOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StringComparisonOp>::explode_2_assemble_output_graph_string_comparison_closure(
-            op as *const FixedArityOperationT<2, StringComparisonOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, StringComparisonOp>::explode_2_assemble_output_graph_string_comparison_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, StringComparisonOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1961,11 +1847,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringConcatOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringConcatOp>::explode_3_assemble_output_graph_string_concat_closure(
+        FixedArityOperationT::<3, StringConcatOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, StringConcatOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1976,7 +1862,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringFromCodePointAtOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StringFromCodePointAtOp>::explode_2_assemble_output_graph_string_from_code_point_at_closure(op as *const FixedArityOperationT<2, StringFromCodePointAtOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, StringFromCodePointAtOp>::explode_2_assemble_output_graph_string_from_code_point_at_closure(op as *const FixedArityOperationT<2, StringFromCodePointAtOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -1984,11 +1870,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringIndexOfOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringIndexOfOp>::explode_3_assemble_output_graph_string_index_of_closure(
+        FixedArityOperationT::<3, StringIndexOfOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, StringIndexOfOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -1999,11 +1885,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringLengthOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, StringLengthOp>::explode_1_assemble_output_graph_string_length_closure(
+        FixedArityOperationT::<1, StringLengthOp>::explode_1_string_length_op(
             op as *const FixedArityOperationT<1, StringLengthOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2014,11 +1900,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringLocaleCompareIntlOp,
     ) -> OpIndex {
-        FixedArityOperationT::<6, StringLocaleCompareIntlOp>::explode_6(
+        FixedArityOperationT::<6, StringLocaleCompareIntlOp>::explode_6_emit_projection_reducer(
             op as *const FixedArityOperationT<6, StringLocaleCompareIntlOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2029,7 +1915,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringOrOddballStrictEqualOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StringOrOddballStrictEqualOp>::explode_2_assemble_output_graph_string_or_oddball_strict_equal_closure(op as *const FixedArityOperationT<2, StringOrOddballStrictEqualOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, StringOrOddballStrictEqualOp>::explode_2_assemble_output_graph_string_or_oddball_strict_equal_closure(op as *const FixedArityOperationT<2, StringOrOddballStrictEqualOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -2037,7 +1923,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringPrepareForGetCodeUnitOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, StringPrepareForGetCodeUnitOp>::explode_1_assemble_output_graph_string_prepare_for_get_code_unit_closure(op as *const FixedArityOperationT<1, StringPrepareForGetCodeUnitOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, StringPrepareForGetCodeUnitOp>::explode_1_string_prepare_for_get_code_unit_op(
+            op as *const FixedArityOperationT<1, StringPrepareForGetCodeUnitOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -2045,11 +1938,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringSliceOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringSliceOp>::explode_3_assemble_output_graph_string_slice_closure(
+        FixedArityOperationT::<3, StringSliceOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, StringSliceOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2060,11 +1953,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringSubstringOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringSubstringOp>::explode_3_assemble_output_graph_string_substring_closure(
+        FixedArityOperationT::<3, StringSubstringOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, StringSubstringOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2075,11 +1968,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const StringToCaseIntlOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringToCaseIntlOp>::explode_3_assemble_output_graph_string_to_case_intl_closure(
+        FixedArityOperationT::<3, StringToCaseIntlOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, StringToCaseIntlOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2094,7 +1987,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2106,7 +1999,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2118,7 +2011,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2129,7 +2022,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const TaggedBitcastOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, TaggedBitcastOp>::explode_1_assemble_output_graph_tagged_bitcast_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, TaggedBitcastOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, TaggedBitcastOp>::explode_1_tagged_bitcast_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, TaggedBitcastOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -2138,18 +2031,25 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
     }
 
     #[inline]
-    pub unsafe fn assemble_output_graph_to_number_or_numeric_stack_bottom(
+    pub unsafe fn assemble_output_graph_to_number_or_numeric_emit_projection_reducer(
         this: *mut Self,
         op: *const ToNumberOrNumericOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, ToNumberOrNumericOp>::explode_3_assemble_output_graph_to_number_or_numeric_closure_graph_emitter(op as *const FixedArityOperationT<3, ToNumberOrNumericOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<3, ToNumberOrNumericOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
+            op as *const FixedArityOperationT<3, ToNumberOrNumericOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -2157,7 +2057,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const TransitionAndStoreArrayElementOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, TransitionAndStoreArrayElementOp>::explode_3_assemble_output_graph_transition_and_store_array_element_closure(op as *const FixedArityOperationT<3, TransitionAndStoreArrayElementOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<3, TransitionAndStoreArrayElementOp>::explode_3_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<3, TransitionAndStoreArrayElementOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -2165,7 +2065,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const TransitionElementsKindOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, TransitionElementsKindOp>::explode_1_assemble_output_graph_transition_elements_kind_closure(op as *const FixedArityOperationT<1, TransitionElementsKindOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, TransitionElementsKindOp>::explode_1_transition_elements_kind_op(
+            op as *const FixedArityOperationT<1, TransitionElementsKindOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -2173,7 +2080,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const TransitionElementsKindOrCheckMapOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, TransitionElementsKindOrCheckMapOp>::explode_3_assemble_output_graph_transition_elements_kind_or_check_map_closure(op as *const FixedArityOperationT<3, TransitionElementsKindOrCheckMapOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<3, TransitionElementsKindOrCheckMapOp>::explode_3_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<3, TransitionElementsKindOrCheckMapOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -2185,7 +2092,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2196,7 +2103,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const TruncateJSPrimitiveToUntaggedOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, TruncateJSPrimitiveToUntaggedOp>::explode_1_assemble_output_graph_truncate_js_primitive_to_untagged_closure(op as *const FixedArityOperationT<1, TruncateJSPrimitiveToUntaggedOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, TruncateJSPrimitiveToUntaggedOp>::explode_1_truncate_js_primitive_to_untagged_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, TruncateJSPrimitiveToUntaggedOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -2204,16 +2111,16 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const TruncateJSPrimitiveToWord32OrDeoptOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, TruncateJSPrimitiveToWord32OrDeoptOp>::explode_2_assemble_output_graph_truncate_js_primitive_to_word32_or_deopt_closure(op as *const FixedArityOperationT<2, TruncateJSPrimitiveToWord32OrDeoptOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<2, TruncateJSPrimitiveToWord32OrDeoptOp>::explode_2_assemble_output_graph_truncate_js_primitive_to_word32_or_deopt_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, TruncateJSPrimitiveToWord32OrDeoptOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_try_change_stack_bottom(this: *mut Self, op: *const TryChangeOp) -> OpIndex {
-        FixedArityOperationT::<1, TryChangeOp>::explode_1_assemble_output_graph_try_change_closure(
+        FixedArityOperationT::<1, TryChangeOp>::explode_1_try_change_op_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<1, TryChangeOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2224,11 +2131,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const TypedArrayLengthOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, TypedArrayLengthOp>::explode_1_assemble_output_graph_typed_array_length_closure(
+        FixedArityOperationT::<1, TypedArrayLengthOp>::explode_1_typed_array_length_op(
             op as *const FixedArityOperationT<1, TypedArrayLengthOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2236,11 +2143,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_unreachable_stack_bottom(this: *mut Self, op: *const UnreachableOp) -> OpIndex {
-        FixedArityOperationT::<0, UnreachableOp>::explode_0_assemble_output_graph_unreachable_closure(
+        FixedArityOperationT::<0, UnreachableOp>::explode_0_unreachable_op(
             op as *const FixedArityOperationT<0, UnreachableOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2251,14 +2158,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const WasmAllocateArrayOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, WasmAllocateArrayOp>::explode_2_assemble_output_graph_wasm_allocate_array_closure(
-            op as *const FixedArityOperationT<2, WasmAllocateArrayOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, WasmAllocateArrayOp>::explode_2_assemble_output_graph_wasm_allocate_array_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, WasmAllocateArrayOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -2266,14 +2166,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const WasmAllocateStructOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, WasmAllocateStructOp>::explode_1_assemble_output_graph_wasm_allocate_struct_closure(
-            op as *const FixedArityOperationT<1, WasmAllocateStructOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<1, WasmAllocateStructOp>::explode_1_wasm_allocate_struct_op_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, WasmAllocateStructOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -2281,11 +2174,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const WasmFXArgBufferOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, WasmFXArgBufferOp>::explode_0_assemble_output_graph_wasm_fx_arg_buffer_closure(
+        FixedArityOperationT::<0, WasmFXArgBufferOp>::explode_0_wasm_fx_arg_buffer_op(
             op as *const FixedArityOperationT<0, WasmFXArgBufferOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2296,7 +2189,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const WasmIncCoverageCounterOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, WasmIncCoverageCounterOp>::explode_0_assemble_output_graph_wasm_inc_coverage_counter_closure(op as *const FixedArityOperationT<0, WasmIncCoverageCounterOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<0, WasmIncCoverageCounterOp>::explode_0_wasm_inc_coverage_counter_op(
+            op as *const FixedArityOperationT<0, WasmIncCoverageCounterOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -2304,11 +2204,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const WasmRefFuncOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, WasmRefFuncOp>::explode_1_assemble_output_graph_wasm_ref_func_closure(
+        FixedArityOperationT::<1, WasmRefFuncOp>::explode_1_wasm_ref_func_op(
             op as *const FixedArityOperationT<1, WasmRefFuncOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2319,11 +2219,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const WasmStackCheckOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, WasmStackCheckOp>::explode_0_assemble_output_graph_wasm_stack_check_closure(
+        FixedArityOperationT::<0, WasmStackCheckOp>::explode_0_wasm_stack_check_op(
             op as *const FixedArityOperationT<0, WasmStackCheckOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2335,7 +2235,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2346,11 +2246,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const WasmTypeAnnotationOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, WasmTypeAnnotationOp>::explode_1_assemble_output_graph_wasm_type_annotation_closure(
+        FixedArityOperationT::<1, WasmTypeAnnotationOp>::explode_1_wasm_type_annotation_op(
             op as *const FixedArityOperationT<1, WasmTypeAnnotationOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2365,7 +2265,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2380,7 +2280,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2395,7 +2295,7 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
             op as *const FixedArityOperationT<2, WeakCollectionGetOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2406,11 +2306,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Word32PairBinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<4, Word32PairBinopOp>::explode_4_assemble_output_graph_word32_pair_binop_closure(
+        FixedArityOperationT::<4, Word32PairBinopOp>::explode_4_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<4, Word32PairBinopOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2418,11 +2318,11 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn assemble_output_graph_word64_add3_stack_bottom(this: *mut Self, op: *const Word64Add3Op) -> OpIndex {
-        FixedArityOperationT::<3, Word64Add3Op>::explode_3_assemble_output_graph_word64_add3_closure(
+        FixedArityOperationT::<3, Word64Add3Op>::explode_3_graph_emitter_dead_code_elimination_reducer(
             op as *const FixedArityOperationT<3, Word64Add3Op>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2433,7 +2333,14 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Word64AddSub128BinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<4, Word64AddSub128BinopOp>::explode_4_assemble_output_graph_word64_add_sub128_binop_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<4, Word64AddSub128BinopOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<4, Word64AddSub128BinopOp>::explode_4_graph_emitter_dead_code_elimination_reducer(
+            op as *const FixedArityOperationT<4, Word64AddSub128BinopOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
@@ -2441,26 +2348,12 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const Word64MulWideOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Word64MulWideOp>::explode_2_assemble_output_graph_word64_mul_wide_closure(
-            op as *const FixedArityOperationT<2, Word64MulWideOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, Word64MulWideOp>::explode_2_assemble_output_graph_word64_mul_wide_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, Word64MulWideOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_word_binop_stack_bottom(this: *mut Self, op: *const WordBinopOp) -> OpIndex {
-        FixedArityOperationT::<2, WordBinopOp>::explode_2_assemble_output_graph_word_binop_closure(
-            op as *const FixedArityOperationT<2, WordBinopOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
+        FixedArityOperationT::<2, WordBinopOp>::explode_2_assemble_output_graph_word_binop_closure_dead_code_elimination_reducer(op as *const FixedArityOperationT<2, WordBinopOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: PhantomData }, this)
     }
 
     #[inline]
@@ -2468,30 +2361,38 @@ impl OutputGraphAssemblerStackBottomDeadCodeEliminationReducer {
         this: *mut Self,
         op: *const WordBinopDeoptOnOverflowOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, WordBinopDeoptOnOverflowOp>::explode_3_assemble_output_graph_word_binop_deopt_on_overflow_closure(op as *const FixedArityOperationT<3, WordBinopDeoptOnOverflowOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<3, WordBinopDeoptOnOverflowOp>::explode_3_graph_emitter_dead_code_elimination_reducer(
+            op as *const FixedArityOperationT<3, WordBinopDeoptOnOverflowOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
     pub unsafe fn assemble_output_graph_word_unary_stack_bottom(this: *mut Self, op: *const WordUnaryOp) -> OpIndex {
-        FixedArityOperationT::<1, WordUnaryOp>::explode_1_assemble_output_graph_word_unary_closure_graph_emitter_dead_code_elimination_reducer(op as *const FixedArityOperationT<1, WordUnaryOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this)
+        FixedArityOperationT::<1, WordUnaryOp>::explode_1_word_unary_op_graph_emitter_dead_code_elimination_reducer(
+            op as *const FixedArityOperationT<1, WordUnaryOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerDeadCodeEliminationReducer {
-        GraphVisitor::<
-            DeadCodeEliminationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
-            >,
-        >::asm::<AssemblerDeadCodeEliminationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerDeadCodeEliminationReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomDuplicationOptimizationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-        >::map_to_new_graph_op_index_op_index::<AssemblerDuplicationOptimizationReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerDuplicationOptimizationReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -2500,16 +2401,18 @@ impl OutputGraphAssemblerStackBottomDuplicationOptimizationReducer {
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerDuplicationOptimizationReducer {
-        GraphVisitor::<
-            DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-        >::asm::<AssemblerDuplicationOptimizationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerDuplicationOptimizationReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomEmitProjectionReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::map_to_new_graph_op_index_op_index::<AssemblerValueNumberingReducer>(Self::derived_this(this), index, -1)
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerValueNumberingReducer>(
+            Self::derived_this(this),
+            index,
+            -1,
+        )
     }
 
     #[inline]
@@ -2517,25 +2420,109 @@ impl OutputGraphAssemblerStackBottomEmitProjectionReducer {
         this: *mut Self,
         op: *const CatchBlockBeginOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, CatchBlockBeginOp>::explode_0_assemble_output_graph_catch_block_begin_closure_graph_emitter_emit_projection_reducer(op as *const FixedArityOperationT<0, CatchBlockBeginOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this).base
+        FixedArityOperationT::<0, CatchBlockBeginOp>::explode_0_catch_block_begin_op_graph_emitter_value_numbering_reducer(op as *const FixedArityOperationT<0, CatchBlockBeginOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer { a: Self::assembler(this), _of: PhantomData }, this).base
+    }
+
+    #[inline]
+    pub unsafe fn assemble_output_graph_generic_binop_value_numbering_reducer(
+        this: *mut Self,
+        op: *const GenericBinopOp,
+    ) -> OpIndex {
+        FixedArityOperationT::<4, GenericBinopOp>::explode_4_graph_emitter_emit_projection_reducer(
+            op as *const FixedArityOperationT<4, GenericBinopOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn assemble_output_graph_generic_unop_value_numbering_reducer(
+        this: *mut Self,
+        op: *const GenericUnopOp,
+    ) -> OpIndex {
+        FixedArityOperationT::<3, GenericUnopOp>::explode_3_graph_emitter_emit_projection_reducer(
+            op as *const FixedArityOperationT<3, GenericUnopOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn assemble_output_graph_load_dictionary_field_emit_projection_reducer(
+        this: *mut Self,
+        op: *const LoadDictionaryFieldOp,
+    ) -> OpIndex {
+        FixedArityOperationT::<4, LoadDictionaryFieldOp>::explode_4_graph_emitter_emit_projection_reducer(
+            op as *const FixedArityOperationT<4, LoadDictionaryFieldOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn assemble_output_graph_string_locale_compare_intl_emit_projection_reducer(
+        this: *mut Self,
+        op: *const StringLocaleCompareIntlOp,
+    ) -> OpIndex {
+        FixedArityOperationT::<6, StringLocaleCompareIntlOp>::explode_6_value_numbering_reducer(
+            op as *const FixedArityOperationT<6, StringLocaleCompareIntlOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn assemble_output_graph_string_to_case_intl_emit_projection_reducer(
+        this: *mut Self,
+        op: *const StringToCaseIntlOp,
+    ) -> OpIndex {
+        FixedArityOperationT::<3, StringToCaseIntlOp>::explode_3_graph_emitter_emit_projection_reducer(
+            op as *const FixedArityOperationT<3, StringToCaseIntlOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn assemble_output_graph_to_number_or_numeric_value_numbering_reducer(
+        this: *mut Self,
+        op: *const ToNumberOrNumericOp,
+    ) -> OpIndex {
+        FixedArityOperationT::<3, ToNumberOrNumericOp>::explode_3_graph_emitter_emit_projection_reducer(
+            op as *const FixedArityOperationT<3, ToNumberOrNumericOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
     }
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerValueNumberingReducer {
-        GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::asm::<
-            AssemblerValueNumberingReducer,
-        >(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerValueNumberingReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomInstructionSelectionNormalizationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            InstructionSelectionNormalizationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>,
-            >,
-        >::map_to_new_graph_op_index_op_index::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
             Self::derived_this(this),
             index,
             -1,
@@ -2547,41 +2534,19 @@ impl OutputGraphAssemblerStackBottomInstructionSelectionNormalizationReducer {
         this: *mut Self,
         op: *const Simd128BinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Simd128BinopOp>::explode_assemble_output_graph_simd128_binop_closure_2::<
-            InstructionSelectionNormalizationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>,
-            >,
-            AssemblerInstructionSelectionNormalizationReducerGraphVisitor,
-            List1GraphEmitter,
-        >(
-            op as *const FixedArityOperationT<2, Simd128BinopOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomInstructionSelectionNormalizationReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<2, Simd128BinopOp>::explode_2_assemble_output_graph_simd128_binop_closure_graph_emitter_instruction_selection_normalization_reducer(op as *const FixedArityOperationT<2, Simd128BinopOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomInstructionSelectionNormalizationReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
-        GraphVisitor::<
-            InstructionSelectionNormalizationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>,
-            >,
-        >::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomLateLoadEliminationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            LateLoadEliminationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
-            >,
-        >::map_to_new_graph_op_index_op_index::<AssemblerLateLoadEliminationReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerLateLoadEliminationReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -2593,13 +2558,13 @@ impl OutputGraphAssemblerStackBottomLateLoadEliminationReducer {
         this: *mut Self,
         op: *const AssumeMapOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, AssumeMapOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomLateLoadEliminationReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<None_>,
             integer_sequence_1,
             integer_sequence_1,
-            Self,
             0,
             TupleMapRef,
             ZoneCompactSet<MapRef>,
@@ -2620,11 +2585,20 @@ impl OutputGraphAssemblerStackBottomLateLoadEliminationReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<1, AssumeMapOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomLateLoadEliminationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2633,22 +2607,14 @@ impl OutputGraphAssemblerStackBottomLateLoadEliminationReducer {
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerLateLoadEliminationReducer {
-        GraphVisitor::<
-            LateLoadEliminationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
-            >,
-        >::asm::<AssemblerLateLoadEliminationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerLateLoadEliminationReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomLoadStoreSimplificationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            LoadStoreSimplificationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
-            >,
-        >::map_to_new_graph_op_index_op_index::<AssemblerLoadStoreSimplificationReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerLoadStoreSimplificationReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -2660,14 +2626,11 @@ impl OutputGraphAssemblerStackBottomLoadStoreSimplificationReducer {
         this: *mut Self,
         op: *const AtomicWord32PairOp,
     ) -> OpIndex {
-        AtomicWord32PairOp::explode_load_store_simplification_reducer::<
-            EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
-            AssemblerLoadStoreSimplificationReducer,
-        >(
+        AtomicWord32PairOp::explode_load_store_simplification_reducer(
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomLoadStoreSimplificationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2679,21 +2642,19 @@ impl OutputGraphAssemblerStackBottomLoadStoreSimplificationReducer {
         op: *const StoreOp,
     ) -> OpIndex {
         StoreOp::explode_graph_visitor_output_graph_assembler::<
-            LoadStoreSimplificationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
-            >,
-            AssemblerLoadStoreSimplificationReducer,
+            _,
+            _,
             OpIndex,
             LoadStoreSimplificationReducer<
                 EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
             >,
-            (),
-            (),
+            _,
+            _,
         >(
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomLoadStoreSimplificationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2701,18 +2662,14 @@ impl OutputGraphAssemblerStackBottomLoadStoreSimplificationReducer {
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerLoadStoreSimplificationReducer {
-        GraphVisitor::<
-            LoadStoreSimplificationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
-            >,
-        >::asm::<AssemblerLoadStoreSimplificationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerLoadStoreSimplificationReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssembler<GraphVisitor<LoopPeelingReducerAssembler>, VariableReducer<LoopPeelingReducerAssembler>> {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<LoopPeelingReducerAssembler>::map_to_new_graph_op_index_op_index::<AssemblerLoopPeelingReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerLoopPeelingReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -2721,14 +2678,18 @@ impl OutputGraphAssembler<GraphVisitor<LoopPeelingReducerAssembler>, VariableRed
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerLoopPeelingReducer {
-        GraphVisitor::<LoopPeelingReducerAssembler>::asm::<AssemblerLoopPeelingReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerLoopPeelingReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>::map_to_new_graph_op_index_op_index::<AssemblerMachineLoweringReducer>(Self::derived_this(this), index, -1)
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerMachineLoweringReducer>(
+            Self::derived_this(this),
+            index,
+            -1,
+        )
     }
 
     #[inline]
@@ -2736,13 +2697,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ArgumentsLengthOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, ArgumentsLengthOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<Smi>,
             integer_sequence_0<usize>,
             integer_sequence_2<usize>,
-            Self,
             1,
             TupleArgumentsLengthOpKind,
             ArgumentsLengthOpKind,
@@ -2761,11 +2722,20 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<0, ArgumentsLengthOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2777,30 +2747,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const BigIntBinopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, BigIntBinopOp>::explode_3::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
-            V<BigInt>,
-            integer_sequence<usize>,
-            integer_sequence_1,
-            1,
-            2,
-            0,
-            TupleBigIntBinopOpKind,
-            BigIntBinopOpKind,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<3, BigIntBinopOp>::explode_3_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<3, BigIntBinopOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2812,34 +2763,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const BigIntComparisonOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, BigIntComparisonOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Boolean>,
-            integer_sequence_2<usize>,
-            integer_sequence_1,
-            Self,
-            1,
-            0,
-            TupleBigIntComparisonOpKind,
-            BigIntComparisonOpKind,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<2, BigIntComparisonOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<2, BigIntComparisonOp>::explode_2_assemble_output_graph_bigint_comparison_closure_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<2, BigIntComparisonOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -2847,13 +2771,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const BigIntUnaryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, BigIntUnaryOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<BigInt>,
             integer_sequence_1,
             integer_sequence_1,
-            Self,
             0,
             TupleBigIntUnaryOpKind,
             BigIntUnaryOpKind,
@@ -2872,11 +2796,20 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<1, BigIntUnaryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2888,9 +2821,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ChangeOrDeoptOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, ChangeOrDeoptOp>::explode_4::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_2::<
+            _,
+            _,
             V<Untagged>,
             integer_sequence_2<usize>,
             integer_sequence<usize>,
@@ -2908,11 +2841,25 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<2, ChangeOrDeoptOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2924,30 +2871,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const CheckEqualsInternalizedStringOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, CheckEqualsInternalizedStringOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<None_>,
-            integer_sequence<usize>,
-            integer_sequence_0<usize>,
-            Self,
-            1,
-            2,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<3, CheckEqualsInternalizedStringOp>::explode_3_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<3, CheckEqualsInternalizedStringOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2959,9 +2887,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const CheckHomomorphicOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, CheckHomomorphicOp>::explode_8::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_5::<
+            _,
+            _,
             V<None_>,
             integer_sequence_2<usize>,
             integer_sequence_5<usize>,
@@ -2978,13 +2906,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
-            (),
-            (),
         >(
             op as *const FixedArityOperationT<2, CheckHomomorphicOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -2997,11 +2923,19 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         op: *const CheckMapsOp,
     ) -> OpIndex {
         CheckMapsOp::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+            _,
+            _,
             V<None_>,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             AssemblerMachineLoweringReducer,
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            (),
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -3011,7 +2945,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3023,34 +2957,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const CheckedClosureOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, CheckedClosureOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Object>,
-            integer_sequence_2<usize>,
-            integer_sequence_1,
-            Self,
-            1,
-            0,
-            TupleHandle<Handle<FeedbackCell>>,
-            Handle<FeedbackCell>,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<2, CheckedClosureOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<2, CheckedClosureOp>::explode_2_assemble_output_graph_checked_closure_closure_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<2, CheckedClosureOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -3059,21 +2966,23 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         op: *const CompareMapsOp,
     ) -> OpIndex {
         CompareMapsOp::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+            _,
+            _,
             V<Word32>,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             AssemblerMachineLoweringReducer,
-            (),
-            (),
-            (),
-            (),
-            (),
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3085,30 +2994,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ConvertOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ConvertOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Object>,
-            integer_sequence_1,
-            integer_sequence_2<usize>,
-            Self,
-            0,
-            1,
-            TupleConvertOpKind,
-            ConvertOpKind,
-            ConvertOpKind,
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<1, ConvertOp>::explode_1_convert_op_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<1, ConvertOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3120,30 +3010,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ConvertJSPrimitiveToObjectOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, ConvertJSPrimitiveToObjectOp>::explode_3::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
-            V<Object>,
-            integer_sequence<usize>,
-            integer_sequence_1,
-            1,
-            2,
-            0,
-            TupleConvertReceiverMode,
-            ConvertReceiverMode,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<3, ConvertJSPrimitiveToObjectOp>::explode_3_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<3, ConvertJSPrimitiveToObjectOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3155,34 +3026,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ConvertJSPrimitiveToUntaggedOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ConvertJSPrimitiveToUntaggedOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Untagged>,
-            integer_sequence_1,
-            integer_sequence_2<usize>,
-            Self,
-            0,
-            1,
-            TupleUntaggedKind,
-            ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-            ConvertJSPrimitiveToUntaggedOpInputAssumptions,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<1, ConvertJSPrimitiveToUntaggedOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<1, ConvertJSPrimitiveToUntaggedOp>::explode_1_convert_js_primitive_to_untagged_op_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<1, ConvertJSPrimitiveToUntaggedOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -3190,9 +3034,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ConvertJSPrimitiveToUntaggedOrDeoptOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, ConvertJSPrimitiveToUntaggedOrDeoptOp>::explode_7::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_4::<
+            _,
+            _,
             V<Untagged>,
             integer_sequence_2<usize>,
             integer_sequence_4<usize>,
@@ -3206,6 +3050,18 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             FeedbackSource,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
+            CheckForMinusZeroMode,
+            FeedbackSource,
+            (),
+            (),
+            CheckForMinusZeroMode,
+            (),
+            (),
+            (),
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -3217,7 +3073,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<2, ConvertJSPrimitiveToUntaggedOrDeoptOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3229,9 +3085,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ConvertUntaggedToJSPrimitiveOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ConvertUntaggedToJSPrimitiveOp>::explode_4::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_2::<
+            _,
+            _,
             V<JSPrimitive>,
             integer_sequence_1,
             integer_sequence_4<usize>,
@@ -3249,11 +3105,25 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<1, ConvertUntaggedToJSPrimitiveOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3265,9 +3135,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ConvertWordToSmiOrDeoptOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, ConvertWordToSmiOrDeoptOp>::explode_4::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_2::<
+            _,
+            _,
             V<JSPrimitive>,
             integer_sequence_2<usize>,
             integer_sequence<usize>,
@@ -3285,11 +3155,25 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<2, ConvertWordToSmiOrDeoptOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3301,13 +3185,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const DoubleArrayMinMaxOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, DoubleArrayMinMaxOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<Number>,
             integer_sequence_1,
             integer_sequence_1,
-            Self,
             0,
             TupleDoubleArrayMinMaxOpKind,
             DoubleArrayMinMaxOpKind,
@@ -3326,11 +3210,20 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<1, DoubleArrayMinMaxOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3342,15 +3235,24 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const EnsureWritableFastElementsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, EnsureWritableFastElementsOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<Object>,
             integer_sequence_2<usize>,
             integer_sequence_0<usize>,
-            Self,
             1,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -3371,7 +3273,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<2, EnsureWritableFastElementsOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3383,15 +3285,15 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const FindOrderedHashEntryOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, FindOrderedHashEntryOp>::explode_assemble_output_graph_find_ordered_hash_entry_closure::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            AssemblerMachineLoweringReducer,
+        FixedArityOperationT::explode_assemble_output_graph_find_ordered_hash_entry_closure::<
+            _,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
         >(
             op as *const FixedArityOperationT<2, FindOrderedHashEntryOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3402,15 +3304,24 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const Float64SameValueOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, Float64SameValueOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<Word32>,
             integer_sequence_2<usize>,
             integer_sequence_0<usize>,
-            Self,
             1,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -3431,7 +3342,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<2, Float64SameValueOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3443,30 +3354,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const FloatIsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, FloatIsOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Word32>,
-            integer_sequence_1,
-            integer_sequence_2<usize>,
-            Self,
-            0,
-            1,
-            TupleNumericKind,
-            NumericKind,
-            FloatRepresentation,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<1, FloatIsOp>::explode_1_float_is_op_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<1, FloatIsOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3478,7 +3370,27 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const GetContinuationPreservedEmbedderDataOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, GetContinuationPreservedEmbedderDataOp>::explode_assemble_output_graph_get_continuation_preserved_embedder_data_closure::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>, AssemblerMachineLoweringReducer, V<Object>, MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>, (), (), (), (), ()>(op as *const FixedArityOperationT<0, GetContinuationPreservedEmbedderDataOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this).base
+        FixedArityOperationT::explode_assemble_output_graph_get_continuation_preserved_embedder_data_closure::<
+            _,
+            _,
+            V<Object>,
+            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+        >(
+            op as *const FixedArityOperationT<0, GetContinuationPreservedEmbedderDataOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
+        .base
     }
 
     #[inline]
@@ -3487,18 +3399,16 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         op: *const LoadDictionaryFieldOp,
     ) -> OpIndex {
         FixedArityOperationT::<4, LoadDictionaryFieldOp>::explode_6::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+            _,
+            _,
             V<Object>,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
+            _,
         >(
             op as *const FixedArityOperationT<4, LoadDictionaryFieldOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3510,15 +3420,15 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const LoadFieldByIndexOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, LoadFieldByIndexOp>::explode_assemble_output_graph_load_field_by_index_closure::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            AssemblerMachineLoweringReducer,
+        FixedArityOperationT::explode_assemble_output_graph_load_field_by_index_closure::<
+            _,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
         >(
             op as *const FixedArityOperationT<2, LoadFieldByIndexOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3530,13 +3440,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const LoadMessageOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, LoadMessageOp>::explode_5::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode_3::<
+            _,
+            Self,
+            _,
             V<Object>,
             integer_sequence_1,
             integer_sequence_0<usize>,
-            Self,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
             (),
@@ -3545,6 +3455,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
             (),
             (),
@@ -3554,7 +3465,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<1, LoadMessageOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3566,15 +3477,15 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const LoadStackArgumentOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, LoadStackArgumentOp>::explode_assemble_output_graph_load_stack_argument_closure::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            AssemblerMachineLoweringReducer,
+        FixedArityOperationT::explode_assemble_output_graph_load_stack_argument_closure::<
+            _,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
         >(
             op as *const FixedArityOperationT<2, LoadStackArgumentOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3586,9 +3497,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const LoadTypedElementOp,
     ) -> OpIndex {
-        FixedArityOperationT::<4, LoadTypedElementOp>::explode_4::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_2::<
+            _,
+            _,
             V<Any>,
             integer_sequence_4<usize>,
             integer_sequence_1,
@@ -3606,11 +3517,25 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<4, LoadTypedElementOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3622,9 +3547,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const MaybeGrowFastElementsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<5, MaybeGrowFastElementsOp>::explode_8::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_5::<
+            _,
+            _,
             V<Object>,
             integer_sequence_5<usize>,
             integer_sequence_2<usize>,
@@ -3641,13 +3566,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
-            (),
-            (),
         >(
             op as *const FixedArityOperationT<5, MaybeGrowFastElementsOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3659,34 +3582,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const NewArgumentsElementsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, NewArgumentsElementsOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Object>,
-            integer_sequence_1,
-            integer_sequence_2<usize>,
-            Self,
-            0,
-            1,
-            TupleCreateArgumentsType,
-            CreateArgumentsType,
-            i32,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<1, NewArgumentsElementsOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<1, NewArgumentsElementsOp>::explode_1_new_arguments_elements_op_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<1, NewArgumentsElementsOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -3694,30 +3590,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const NewArrayOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, NewArrayOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Union<FixedArray, FixedDoubleArray>>,
-            integer_sequence_1,
-            integer_sequence_2<usize>,
-            Self,
-            0,
-            1,
-            TupleNewArrayOpKind,
-            NewArrayOpKind,
-            AllocationType,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<1, NewArrayOp>::explode_1_new_array_op_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<1, NewArrayOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3729,30 +3606,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const NewConsStringOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, NewConsStringOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<ConsString>,
-            integer_sequence<usize>,
-            integer_sequence_0<usize>,
-            Self,
-            1,
-            2,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<3, NewConsStringOp>::explode_3_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<3, NewConsStringOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3764,16 +3622,16 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ObjectIsOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ObjectIsOp>::explode_assemble_output_graph_object_is_closure::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            AssemblerMachineLoweringReducer,
+        FixedArityOperationT::explode_assemble_output_graph_object_is_closure::<
+            _,
+            _,
             V<Word32>,
             MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
         >(
             op as *const FixedArityOperationT<1, ObjectIsOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3785,7 +3643,19 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const ObjectIsNumericValueOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, ObjectIsNumericValueOp>::explode_assemble_output_graph_object_is_numeric_value_closure::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>, AssemblerMachineLoweringReducer, EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>(op as *const FixedArityOperationT<1, ObjectIsNumericValueOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this).base
+        FixedArityOperationT::explode_assemble_output_graph_object_is_numeric_value_closure::<
+            _,
+            _,
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+        >(
+            op as *const FixedArityOperationT<1, ObjectIsNumericValueOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
+        .base
     }
 
     #[inline]
@@ -3793,13 +3663,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const PrepareForLoopOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, PrepareForLoopOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<None_>,
             integer_sequence_1,
             integer_sequence_1,
-            Self,
             0,
             TupleFeedbackSource,
             FeedbackSource,
@@ -3818,11 +3688,20 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<1, PrepareForLoopOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3834,17 +3713,18 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const RuntimeAbortOp,
     ) -> OpIndex {
-        FixedArityOperationT::<0, RuntimeAbortOp>::explode_5::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode_3::<
+            _,
+            Self,
+            _,
             V<None_>,
             integer_sequence_0<usize>,
             integer_sequence_1,
-            Self,
             TupleAbortReason,
             AbortReason,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
             (),
             (),
@@ -3858,7 +3738,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<0, RuntimeAbortOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3870,34 +3750,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const SameValueOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, SameValueOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Boolean>,
-            integer_sequence_2<usize>,
-            integer_sequence_1,
-            Self,
-            1,
-            0,
-            TupleSameValueOpMode,
-            SameValueOpMode,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<2, SameValueOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<2, SameValueOp>::explode_2_assemble_output_graph_same_value_closure_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<2, SameValueOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -3905,13 +3758,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const SetContinuationPreservedEmbedderDataOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, SetContinuationPreservedEmbedderDataOp>::explode_5::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode_3::<
+            _,
+            Self,
+            _,
             V<None_>,
             integer_sequence_1,
             integer_sequence_0<usize>,
-            Self,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
             (),
@@ -3920,6 +3773,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
             (),
             (),
@@ -3929,7 +3783,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<1, SetContinuationPreservedEmbedderDataOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3941,15 +3795,24 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StoreMessageOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StoreMessageOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<None_>,
             integer_sequence_2<usize>,
             integer_sequence_0<usize>,
-            Self,
             1,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -3970,7 +3833,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<2, StoreMessageOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -3982,9 +3845,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StoreTypedElementOp,
     ) -> OpIndex {
-        FixedArityOperationT::<5, StoreTypedElementOp>::explode_7::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_4::<
+            _,
+            _,
             V<None_>,
             integer_sequence_5<usize>,
             integer_sequence_1,
@@ -4005,11 +3868,23 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<5, StoreTypedElementOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4021,34 +3896,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringAtOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StringAtOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Word32>,
-            integer_sequence_2<usize>,
-            integer_sequence_1,
-            Self,
-            1,
-            0,
-            TupleStringAtOpKind,
-            StringAtOpKind,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<2, StringAtOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<2, StringAtOp>::explode_2_assemble_output_graph_string_at_closure_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<2, StringAtOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -4056,34 +3904,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringComparisonOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StringComparisonOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Boolean>,
-            integer_sequence_2<usize>,
-            integer_sequence_1,
-            Self,
-            1,
-            0,
-            TupleStringComparisonOpKind,
-            StringComparisonOpKind,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<2, StringComparisonOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<2, StringComparisonOp>::explode_2_assemble_output_graph_string_comparison_closure_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<2, StringComparisonOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -4091,30 +3912,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringConcatOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringConcatOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<String>,
-            integer_sequence<usize>,
-            integer_sequence_0<usize>,
-            Self,
-            1,
-            2,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<3, StringConcatOp>::explode_3_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<3, StringConcatOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4126,15 +3928,24 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringFromCodePointAtOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StringFromCodePointAtOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<String>,
             integer_sequence_2<usize>,
             integer_sequence_0<usize>,
-            Self,
             1,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -4155,7 +3966,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<2, StringFromCodePointAtOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4167,30 +3978,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringIndexOfOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringIndexOfOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Smi>,
-            integer_sequence<usize>,
-            integer_sequence_0<usize>,
-            Self,
-            1,
-            2,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<3, StringIndexOfOp>::explode_3_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<3, StringIndexOfOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4202,13 +3994,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringLengthOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, StringLengthOp>::explode_5::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode_3::<
+            _,
+            Self,
+            _,
             V<Word32>,
             integer_sequence_1,
             integer_sequence_0<usize>,
-            Self,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
             (),
@@ -4217,6 +4009,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
             (),
             (),
@@ -4226,7 +4019,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<1, StringLengthOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4238,9 +4031,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringLocaleCompareIntlOp,
     ) -> OpIndex {
-        FixedArityOperationT::<6, StringLocaleCompareIntlOp>::explode_8::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_5::<
+            _,
+            _,
             V<Smi>,
             integer_sequence_6,
             integer_sequence_1,
@@ -4257,13 +4050,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
-            (),
-            (),
         >(
             op as *const FixedArityOperationT<6, StringLocaleCompareIntlOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4275,15 +4066,24 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringOrOddballStrictEqualOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, StringOrOddballStrictEqualOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<Boolean>,
             integer_sequence_2<usize>,
             integer_sequence_0<usize>,
-            Self,
             1,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -4304,7 +4104,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<2, StringOrOddballStrictEqualOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4316,15 +4116,15 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringSliceOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringSliceOp>::explode_assemble_output_graph_string_slice_closure::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            AssemblerMachineLoweringReducer,
+        FixedArityOperationT::explode_assemble_output_graph_string_slice_closure::<
+            _,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
         >(
             op as *const FixedArityOperationT<3, StringSliceOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4336,15 +4136,15 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringSubstringOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringSubstringOp>::explode_assemble_output_graph_string_substring_closure::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            AssemblerMachineLoweringReducer,
+        FixedArityOperationT::explode_assemble_output_graph_string_substring_closure::<
+            _,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
         >(
             op as *const FixedArityOperationT<3, StringSubstringOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4356,9 +4156,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const StringToCaseIntlOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, StringToCaseIntlOp>::explode_4::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_2::<
+            _,
+            _,
             V<String>,
             integer_sequence<usize>,
             integer_sequence_2<usize>,
@@ -4376,11 +4176,25 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<3, StringToCaseIntlOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4392,9 +4206,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const TransitionAndStoreArrayElementOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, TransitionAndStoreArrayElementOp>::explode_7::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_4::<
+            _,
+            _,
             V<None_>,
             integer_sequence<usize>,
             integer_sequence<usize>,
@@ -4408,6 +4222,18 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
             (),
             (),
+            MaybeHandle<Map>,
+            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
+            (),
+            (),
+            MaybeHandle<Map>,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -4419,7 +4245,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             op as *const FixedArityOperationT<3, TransitionAndStoreArrayElementOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4431,13 +4257,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const TransitionElementsKindOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, TransitionElementsKindOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<None_>,
             integer_sequence_1,
             integer_sequence_1,
-            Self,
             0,
             TupleElementsTransition,
             ElementsTransition,
@@ -4456,11 +4282,20 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<1, TransitionElementsKindOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4472,30 +4307,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const TransitionElementsKindOrCheckMapOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, TransitionElementsKindOrCheckMapOp>::explode_3::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
-            V<None_>,
-            integer_sequence<usize>,
-            integer_sequence_1,
-            1,
-            2,
-            0,
-            TupleElementsTransitionWithMultipleSources,
-            ElementsTransitionWithMultipleSources,
-            EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        FixedArityOperationT::<3, TransitionElementsKindOrCheckMapOp>::explode_3_graph_emitter_machine_lowering_reducer(
             op as *const FixedArityOperationT<3, TransitionElementsKindOrCheckMapOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4507,34 +4323,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const TruncateJSPrimitiveToUntaggedOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, TruncateJSPrimitiveToUntaggedOp>::explode::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
-            V<Word>,
-            integer_sequence_1,
-            integer_sequence_2<usize>,
-            Self,
-            0,
-            1,
-            TupleUntaggedKind_2,
-            TruncateJSPrimitiveToUntaggedOpUntaggedKind,
-            TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<1, TruncateJSPrimitiveToUntaggedOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<1, TruncateJSPrimitiveToUntaggedOp>::explode_1_truncate_js_primitive_to_untagged_op_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<1, TruncateJSPrimitiveToUntaggedOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -4542,34 +4331,7 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const TruncateJSPrimitiveToWord32OrDeoptOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, TruncateJSPrimitiveToWord32OrDeoptOp>::explode_3::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
-            V<Word>,
-            integer_sequence_2<usize>,
-            integer_sequence_2<usize>,
-            1,
-            0,
-            1,
-            TupleJSPrimitiveKind,
-            ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-            FeedbackSource,
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            op as *const FixedArityOperationT<2, TruncateJSPrimitiveToWord32OrDeoptOp>,
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
-                a: Self::assembler(this),
-                _of: std::marker::PhantomData,
-            },
-            this,
-        )
-        .base
+        FixedArityOperationT::<2, TruncateJSPrimitiveToWord32OrDeoptOp>::explode_2_assemble_output_graph_truncate_js_primitive_to_word32_or_deopt_closure_graph_emitter_machine_lowering_reducer(op as *const FixedArityOperationT<2, TruncateJSPrimitiveToWord32OrDeoptOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -4577,13 +4339,13 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const TypedArrayLengthOp,
     ) -> OpIndex {
-        FixedArityOperationT::<1, TypedArrayLengthOp>::explode_2::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            *mut Self,
+        FixedArityOperationT::explode::<
+            _,
+            Self,
+            _,
             V<Word64>,
             integer_sequence_1,
             integer_sequence_1,
-            Self,
             0,
             TupleElementsKind,
             ElementsKind,
@@ -4602,11 +4364,20 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
             op as *const FixedArityOperationT<1, TypedArrayLengthOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4618,15 +4389,15 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const WeakCollectionGetOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, WeakCollectionGetOp>::explode_assemble_output_graph_weak_collection_get_closure::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-            AssemblerMachineLoweringReducer,
+        FixedArityOperationT::explode_assemble_output_graph_weak_collection_get_closure::<
+            _,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>,
         >(
             op as *const FixedArityOperationT<2, WeakCollectionGetOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4638,9 +4409,9 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
         this: *mut Self,
         op: *const WordBinopDeoptOnOverflowOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, WordBinopDeoptOnOverflowOp>::explode_8::<
-            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer,
-            Self,
+        FixedArityOperationT::explode_5::<
+            _,
+            _,
             V<Word>,
             integer_sequence<usize>,
             integer_sequence_4<usize>,
@@ -4657,13 +4428,11 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
             (),
             (),
             (),
-            (),
-            (),
         >(
             op as *const FixedArityOperationT<3, WordBinopDeoptOnOverflowOp>,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineLoweringReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4672,20 +4441,14 @@ impl OutputGraphAssemblerStackBottomMachineLoweringReducer {
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerMachineLoweringReducer {
-        GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>::asm::<
-            AssemblerMachineLoweringReducer,
-        >(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerMachineLoweringReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomMachineOptimizationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            MachineOptimizationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
-            >,
-        >::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerMachineOptimizationReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -4697,7 +4460,7 @@ impl OutputGraphAssemblerStackBottomMachineOptimizationReducer {
         this: *mut Self,
         op: *const DeoptimizeIfOp,
     ) -> OpIndex {
-        FixedArityOperationT::<2, DeoptimizeIfOp>::explode_2_assemble_output_graph_deoptimize_if_closure_machine_optimization_reducer(op as *const FixedArityOperationT<2, DeoptimizeIfOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this).base
+        FixedArityOperationT::<2, DeoptimizeIfOp>::explode_2_assemble_output_graph_deoptimize_if_closure_graph_emitter_machine_optimization_reducer(op as *const FixedArityOperationT<2, DeoptimizeIfOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationReducer { a: Self::assembler(this), _of: PhantomData }, this).base
     }
 
     #[inline]
@@ -4705,7 +4468,15 @@ impl OutputGraphAssemblerStackBottomMachineOptimizationReducer {
         this: *mut Self,
         op: *const SelectOp,
     ) -> OpIndex {
-        FixedArityOperationT::<3, SelectOp>::explode_3_assemble_output_graph_select_closure_machine_optimization_reducer(op as *const FixedArityOperationT<3, SelectOp>, AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationReducer { a: Self::assembler(this), _of: std::marker::PhantomData }, this).base
+        FixedArityOperationT::<3, SelectOp>::explode_3_graph_emitter_machine_optimization_reducer(
+            op as *const FixedArityOperationT<3, SelectOp>,
+            AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationReducer {
+                a: Self::assembler(this),
+                _of: PhantomData,
+            },
+            this,
+        )
+        .base
     }
 
     #[inline]
@@ -4717,7 +4488,7 @@ impl OutputGraphAssemblerStackBottomMachineOptimizationReducer {
             op,
             AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationReducer {
                 a: Self::assembler(this),
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             this,
         )
@@ -4726,34 +4497,30 @@ impl OutputGraphAssemblerStackBottomMachineOptimizationReducer {
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerMachineOptimizationReducer {
-        GraphVisitor::<
-            MachineOptimizationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
-            >,
-        >::asm::<AssemblerMachineOptimizationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerMachineOptimizationReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomSelectLoweringReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>>::map_to_new_graph_op_index_op_index::<AssemblerSelectLoweringReducer>(Self::derived_this(this), index, -1)
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerSelectLoweringReducer>(
+            Self::derived_this(this),
+            index,
+            -1,
+        )
     }
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerSelectLoweringReducer {
-        GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>>::asm::<
-            AssemblerSelectLoweringReducer,
-        >(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerSelectLoweringReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomStoreStoreEliminationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            StoreStoreEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceStoreStoreEliminationReducer>>,
-        >::map_to_new_graph_op_index_op_index::<AssemblerStoreStoreEliminationReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerStoreStoreEliminationReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -4762,20 +4529,14 @@ impl OutputGraphAssemblerStackBottomStoreStoreEliminationReducer {
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerStoreStoreEliminationReducer {
-        GraphVisitor::<
-            StoreStoreEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceStoreStoreEliminationReducer>>,
-        >::asm::<AssemblerStoreStoreEliminationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerStoreStoreEliminationReducer>(Self::derived_this(this))
     }
 }
 
 impl OutputGraphAssemblerStackBottomWasmLoadEliminationReducer {
     #[inline]
     pub unsafe fn map(this: *mut Self, index: OpIndex) -> OpIndex {
-        GraphVisitor::<
-            WasmLoadEliminationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
-            >,
-        >::map_to_new_graph_op_index_op_index::<AssemblerWasmLoadEliminationReducer>(
+        GraphVisitor::map_to_new_graph_op_index_op_index::<AssemblerWasmLoadEliminationReducer>(
             Self::derived_this(this),
             index,
             -1,
@@ -4784,17 +4545,13 @@ impl OutputGraphAssemblerStackBottomWasmLoadEliminationReducer {
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut AssemblerWasmLoadEliminationReducer {
-        GraphVisitor::<
-            WasmLoadEliminationReducer<
-                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
-            >,
-        >::asm::<AssemblerWasmLoadEliminationReducer>(Self::derived_this(this))
+        GraphVisitor::asm::<AssemblerWasmLoadEliminationReducer>(Self::derived_this(this))
     }
 }
 
 impl AssembleOutputGraphToNumberOrNumericClosureGraphEmitterBranchEliminationReducer {
     #[inline]
-    pub unsafe fn call_with_2_args_graph_emitter_machine_optimization_reducer_op_index(
+    pub unsafe fn call_with_2_args_graph_emitter_op_index(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -4803,43 +4560,33 @@ impl AssembleOutputGraphToNumberOrNumericClosureGraphEmitterBranchEliminationRed
             EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
         >::reduce_bitcast_word32_pair_to_float64_2(
             rt::base_after::<AssemblerData, _, _>((*this).a),
-            V::<Word32>::from_op_index(args),
-            V::<Word32>::from_op_index(args_2),
+            V::from_op_index(args),
+            V::from_op_index(args_2),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_2_args_graph_emitter_machine_optimization_reducer_u8(
-        this: *const Self,
-        args: OpIndex,
-        args_2: u8,
-    ) -> V<Simd128> {
+    pub unsafe fn call_with_2_args_graph_emitter_u8(this: *const Self, args: OpIndex, args_2: u8) -> V<Simd128> {
         MachineOptimizationReducer::<
             EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
         >::reduce_simd256_extract128_lane_2(
             rt::base_after::<AssemblerData, _, _>((*this).a),
-            V::<Simd256>::from_op_index(args),
+            V::from_op_index(args),
             args_2,
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_2_args_graph_emitter_machine_optimization_reducer_str(
-        this: *const Self,
-        args: OpIndex,
-        args_2: *const i8,
-    ) -> V<None_> {
+    pub unsafe fn call_with_2_args_graph_emitter_str(this: *const Self, args: OpIndex, args_2: *const i8) -> V<None_> {
         MachineOptimizationReducer::<
             EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
         >::reduce_static_assert_2(
-            rt::base_after::<AssemblerData, _, _>((*this).a),
-            V::<Word32>::from_op_index(args),
-            args_2,
+            rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), args_2
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_4_args_stack_bottom_machine_optimization_reducer(
+    pub unsafe fn call_with_4_args_stack_bottom(
         this: *const Self,
         args: OpIndex,
         args_2: RegisterRepresentation,
@@ -4850,7 +4597,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureGraphEmitterBranchEliminationRed
             EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
         >::reduce_tagged_bitcast_2(
             rt::base_after::<AssemblerData, _, _>((*this).a),
-            V::<Any>::from_op_index(args),
+            V::from_op_index(args),
             args_2,
             args_3,
             args_4,
@@ -4870,10 +4617,10 @@ impl AssembleOutputGraphToNumberOrNumericClosureGraphEmitterBranchEliminationRed
             EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
         >::reduce_word64_add_sub128_binop_2(
             rt::base_after::<AssemblerData, _, _>((*this).a),
-            V::<Word64>::from_op_index(args),
-            V::<Word64>::from_op_index(args_2),
-            V::<Word64>::from_op_index(args_3),
-            V::<Word64>::from_op_index(args_4),
+            V::from_op_index(args),
+            V::from_op_index(args_2),
+            V::from_op_index(args_3),
+            V::from_op_index(args_4),
             args_5,
         )
     }
@@ -4888,10 +4635,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureGraphEmitterBranchEliminationRed
         MachineOptimizationReducer::<
             EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
         >::reduce_word_unary_2(
-            rt::base_after::<AssemblerData, _, _>((*this).a),
-            V::<Word>::from_op_index(args),
-            args_2,
-            args_3,
+            rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), args_2, args_3
         )
     }
 }
@@ -5006,7 +4750,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_with_9_args_assembler_optional_op_index(
+    pub unsafe fn call_with_9_args_assembler_dead_code_elimination_reducer_optional_op_index(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -5076,7 +4820,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer(this: *const Self) -> V<Object> {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer(this: *const Self) -> V<Object> {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_catch_block_begin_3(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -5115,7 +4859,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_with_7_args_assembler_bool(
+    pub unsafe fn call_with_7_args_assembler_emit_projection_reducer_bool(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -5275,12 +5019,12 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_2(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_2(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_dead_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_3(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_3(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_debug_break_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -5422,7 +5166,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
         args_5: GenericBinopOpKind,
         args_6: LazyDeoptOnThrow,
     ) -> OpIndex {
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_generic_binop_op_index_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_generic_binop_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
@@ -5434,11 +5178,11 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
         args_4: GenericUnopOpKind,
         args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_generic_unop_op_index_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_generic_unop_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_4(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_4(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_get_continuation_preserved_embedder_data_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -5490,7 +5234,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_with_7_args_assembler_i32(
+    pub unsafe fn call_with_7_args_assembler_emit_projection_reducer_i32(
         this: *const Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -5516,7 +5260,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_with_9_args_assembler_op_index(
+    pub unsafe fn call_with_9_args_assembler_dead_code_elimination_reducer_op_index(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -5528,7 +5272,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
         args_8: bool,
         args_9: LazyDeoptOnThrow,
     ) -> OpIndex {
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_load_dictionary_field_op_index_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_load_dictionary_field_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
     }
 
     #[inline]
@@ -5555,7 +5299,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_5(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_5(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_load_root_register_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -5569,7 +5313,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_6(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_6(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_load_stack_pointer_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -5598,7 +5342,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_7(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_7(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_major_gc_for_compiler_testing_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -5608,7 +5352,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_with_7_args_assembler_grow_fast_elements_mode(
+    pub unsafe fn call_with_7_args_assembler_emit_projection_reducer_grow_fast_elements_mode(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -5731,7 +5475,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_8(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_8(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_pause_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -6238,7 +5982,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_with_7_args_assembler_op_index(
+    pub unsafe fn call_with_7_args_assembler_emit_projection_reducer_op_index(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -6248,7 +5992,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
         args_6: OpIndex,
         args_7: LazyDeoptOnThrow,
     ) -> OpIndex {
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_string_locale_compare_intl_op_index_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6, args_7)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_string_locale_compare_intl_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 
     #[inline]
@@ -6294,11 +6038,11 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
         args_4: StringToCaseIntlOpKind,
         args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_string_to_case_intl_op_index_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_string_to_case_intl_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn call_with_9_args_assembler_bin_op(
+    pub unsafe fn call_with_9_args_assembler_dead_code_elimination_reducer_bin_op(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -6375,7 +6119,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
         args_4: ObjectConversion,
         args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_to_number_or_numeric_op_index_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_to_number_or_numeric_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
@@ -6464,7 +6208,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_9(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_9(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_unreachable_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -6489,7 +6233,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_stack_bottom_dead_code_elimination_reducer_10(this: *const Self) -> OpIndex {
+    pub unsafe fn call_stack_bottom_emit_projection_reducer_10(this: *const Self) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_wasm_fx_arg_buffer_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
     }
 
@@ -6619,7 +6363,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
     }
 
     #[inline]
-    pub unsafe fn call_with_7_args_assembler_feedback_source(
+    pub unsafe fn call_with_7_args_assembler_emit_projection_reducer_feedback_source(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -6645,8 +6389,87 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomDeadCodeEliminationRe
 
 impl AssembleOutputGraphToNumberOrNumericClosureStackBottomEmitProjectionReducer {
     #[inline]
-    pub unsafe fn call_stack_bottom_emit_projection_reducer(this: *const Self) -> V<Object> {
+    pub unsafe fn call_stack_bottom_value_numbering_reducer(this: *const Self) -> V<Object> {
         EmitProjectionReducer::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_catch_block_begin_assembler_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>((*this).a))
+    }
+
+    #[inline]
+    pub unsafe fn call_with_6_args_assembler_emit_projection_reducer(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: GenericBinopOpKind,
+        args_6: LazyDeoptOnThrow,
+    ) -> OpIndex {
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_generic_binop_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6)
+    }
+
+    #[inline]
+    pub unsafe fn call_with_5_args_assembler_emit_projection_reducer_generic_unop_op_kind(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: GenericUnopOpKind,
+        args_5: LazyDeoptOnThrow,
+    ) -> OpIndex {
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_generic_unop_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
+    }
+
+    #[inline]
+    pub unsafe fn call_with_9_args_assembler_emit_projection_reducer(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: usize,
+        args_6: NameRef,
+        args_7: FeedbackSource,
+        args_8: bool,
+        args_9: LazyDeoptOnThrow,
+    ) -> OpIndex {
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_load_dictionary_field_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
+    }
+
+    #[inline]
+    pub unsafe fn call_with_7_args_assembler_value_numbering_reducer(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: OpIndex,
+        args_6: OpIndex,
+        args_7: LazyDeoptOnThrow,
+    ) -> OpIndex {
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_string_locale_compare_intl_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5, args_6, args_7)
+    }
+
+    #[inline]
+    pub unsafe fn call_with_5_args_assembler_emit_projection_reducer_string_to_case_intl_op_kind(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: StringToCaseIntlOpKind,
+        args_5: LazyDeoptOnThrow,
+    ) -> OpIndex {
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_string_to_case_intl_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
+    }
+
+    #[inline]
+    pub unsafe fn call_with_5_args_assembler_emit_projection_reducer_object_conversion(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: ObjectConversion,
+        args_5: LazyDeoptOnThrow,
+    ) -> OpIndex {
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_to_number_or_numeric_op_index(rt::base_after::<AssemblerData, _, _>((*this).a), args, args_2, args_3, args_4, args_5)
     }
 }
 
@@ -6657,7 +6480,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args: OpIndex,
         args_2: OpIndex,
     ) -> V<Float64> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_bitcast_word32_pair_to_float64_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Word32>::from_op_index(args), V::<Word32>::from_op_index(args_2))
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_bitcast_word32_pair_to_float64_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), V::from_op_index(args_2))
     }
 
     #[inline]
@@ -6668,7 +6491,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args_3: bool,
         args_4: *const DeoptimizeParameters,
     ) -> V<None_> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_deoptimize_if_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Word32>::from_op_index(args), V::<EagerFrameState>::from_op_index(args_2), args_3, args_4)
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_deoptimize_if_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), V::from_op_index(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -6681,7 +6504,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args_5: BranchHint,
         args_6: SelectOpImplementation,
     ) -> V<Any> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_select_3(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Word32>::from_op_index(args), V::<Any>::from_op_index(args_2), V::<Any>::from_op_index(args_3), args_4, args_5, args_6)
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_select_3(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), V::from_op_index(args_2), V::from_op_index(args_3), args_4, args_5, args_6)
     }
 
     #[inline]
@@ -6690,7 +6513,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args: OpIndex,
         args_2: u8,
     ) -> V<Simd128> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_simd256_extract128_lane_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Simd256>::from_op_index(args), args_2)
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_simd256_extract128_lane_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), args_2)
     }
 
     #[inline]
@@ -6699,7 +6522,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args: OpIndex,
         args_2: *const i8,
     ) -> V<None_> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_static_assert_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Word32>::from_op_index(args), args_2)
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_static_assert_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), args_2)
     }
 
     #[inline]
@@ -6710,7 +6533,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args_3: RegisterRepresentation,
         args_4: TaggedBitcastOpKind,
     ) -> V<Any> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_tagged_bitcast_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Any>::from_op_index(args), args_2, args_3, args_4)
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_tagged_bitcast_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), args_2, args_3, args_4)
     }
 
     #[inline]
@@ -6721,7 +6544,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args_3: bool,
         args_4: TrapId,
     ) -> V<None_> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_trap_if_3(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Word32>::from_op_index(args), OptionalV::<EagerFrameState>::from_index(args_2), args_3, args_4)
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_trap_if_3(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), OptionalV::from_index(args_2), args_3, args_4)
     }
 
     #[inline]
@@ -6733,7 +6556,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args_4: OpIndex,
         args_5: Word64AddSub128BinopOpKind,
     ) -> V<Word64Pair> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_word64_add_sub128_binop_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Word64>::from_op_index(args), V::<Word64>::from_op_index(args_2), V::<Word64>::from_op_index(args_3), V::<Word64>::from_op_index(args_4), args_5)
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_word64_add_sub128_binop_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), V::from_op_index(args_2), V::from_op_index(args_3), V::from_op_index(args_4), args_5)
     }
 
     #[inline]
@@ -6743,7 +6566,7 @@ impl AssembleOutputGraphToNumberOrNumericClosureStackBottomMachineOptimizationRe
         args_2: WordUnaryOpKind,
         args_3: WordRepresentation,
     ) -> V<Word> {
-        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_word_unary_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::<Word>::from_op_index(args), args_2, args_3)
+        MachineOptimizationReducer::<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>::reduce_word_unary_2(rt::base_after::<AssemblerData, _, _>((*this).a), V::from_op_index(args), args_2, args_3)
     }
 }
 
@@ -6754,6 +6577,7 @@ impl
 {
     #[inline]
     pub unsafe fn visit_block_body_assembler_branch_elimination_reducer(this: *mut Self, input_block: *const Block) {
+        // DCHECK_NOT_NULL(Asm().current_block());
         (*this).current_input_block = input_block;
         // Phis could be mutually recursive, for instance (in a loop header):
         //
@@ -6782,8 +6606,8 @@ impl
             AssemblerBranchEliminationReducer::input_graph(Self::asm::<AssemblerBranchEliminationReducer>(this)),
             input_block,
         );
-        let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-        let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             'next: {
                 let index = begin.deref();
@@ -6795,6 +6619,7 @@ impl
                 )) {
                     break 'next;
                 }
+                // DCHECK_NOT_NULL(Asm().current_block());
                 if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
                     AssemblerBranchEliminationReducer::input_graph(Self::asm::<AssemblerBranchEliminationReducer>(
                         this,
@@ -6802,7 +6627,7 @@ impl
                     index,
                 )) {
                     let new_index = Self::visit_op_no_mapping_update(this, index, input_block);
-                    <SmallVector<OpIndex, 64>>::push_back(new_phi_values, new_index);
+                    SmallVector::push_back(new_phi_values, new_index);
                     if AssemblerBranchEliminationReducer::current_block(Self::asm::<AssemblerBranchEliminationReducer>(
                         this,
                     ))
@@ -6817,16 +6642,17 @@ impl
             }
             OpIndexIterator::inc(&raw mut begin);
         }
+        // DCHECK_NOT_NULL(Asm().current_block());
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
         let mut phi_num: i32 = 0;
         let mut stopped_early = false;
-        let range_2 = iterate_without_last::<OpIndexIterator>(&Graph::operation_indices(
+        let range_2 = iterate_without_last(&Graph::operation_indices(
             AssemblerBranchEliminationReducer::input_graph(Self::asm::<AssemblerBranchEliminationReducer>(this)),
             input_block,
         ));
-        let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range_2);
-        let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range_2);
+        let mut begin_2 = iterator_range::begin_2(&raw const range_2);
+        let end_2 = iterator_range::end_2(&raw const range_2);
         'outer: while begin_2.ne(end_2) {
             'next: {
                 let index = begin_2.deref();
@@ -6848,7 +6674,7 @@ impl
                     Self::create_old_to_new_mapping::<AssemblerBranchEliminationReducer>(
                         this,
                         index,
-                        *<SmallVector<OpIndex, 64>>::index_mut(new_phi_values, phi_num as usize),
+                        *SmallVector::index_mut(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -6856,6 +6682,7 @@ impl
                 // Blocks with a single predecessor (for which CanHavePhis might be No)
                 // can still have phis if they used to be loop header that were turned
                 // into regular blocks.
+                // DCHECK_IMPLIES(op.Is<PhiOp>(), op.input_count == 1);
                 if !Self::visit_op_and_update_mapping_assembler_branch_elimination_reducer(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -6882,6 +6709,7 @@ impl
             input_block,
             AssemblerBranchEliminationReducer::input_graph(Self::asm::<AssemblerBranchEliminationReducer>(this)),
         );
+        // DCHECK(terminator.is_block_terminator());
         Self::visit_block_terminator::<AssemblerBranchEliminationReducer, List1GraphEmitter, ()>(
             this,
             terminator,
@@ -6915,6 +6743,7 @@ impl
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block =
             AssemblerBranchEliminationReducer::current_block(Self::asm::<AssemblerBranchEliminationReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerBranchEliminationReducer::set_current_origin(
             Self::asm::<AssemblerBranchEliminationReducer>(this),
             index,
@@ -7352,7 +7181,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -7424,7 +7253,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -7550,7 +7379,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -7982,7 +7811,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -8067,6 +7896,8 @@ impl
     pub unsafe fn assemble_output_graph_goto_assembler(this: *mut Self, op: *const GotoOp) -> OpIndex {
         let destination = Self::map_to_new_graph(this, (*op).destination);
         if (*op).is_backedge {
+            // DCHECK(destination->is_bound());
+            // DCHECK(destination->is_loop());
             Self::fix_loop_phis::<
                 AssemblerBranchEliminationReducer,
                 ReducerBase<GraphEmitter<StackBottom<AssemblerBranchEliminationReducer, List1GraphEmitter>>>,
@@ -8104,6 +7935,7 @@ impl
         this: *mut Self,
         input_block: *const Block,
     ) {
+        // DCHECK_NOT_NULL(Asm().current_block());
         (*this).current_input_block = input_block;
         // Phis could be mutually recursive, for instance (in a loop header):
         //
@@ -8134,8 +7966,8 @@ impl
             >(this)),
             input_block,
         );
-        let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-        let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             'next: {
                 let index = begin.deref();
@@ -8149,6 +7981,7 @@ impl
                 )) {
                     break 'next;
                 }
+                // DCHECK_NOT_NULL(Asm().current_block());
                 if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
                     AssemblerBranchEliminationReducerMachineOptimizationReducer::input_graph(Self::asm::<
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -8158,7 +7991,7 @@ impl
                     index,
                 )) {
                     let new_index = Self::visit_op_no_mapping_update(this, index, input_block);
-                    <SmallVector<OpIndex, 64>>::push_back(new_phi_values, new_index);
+                    SmallVector::push_back(new_phi_values, new_index);
                     if AssemblerBranchEliminationReducerMachineOptimizationReducer::current_block(Self::asm::<
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                     >(
@@ -8175,18 +8008,19 @@ impl
             }
             OpIndexIterator::inc(&raw mut begin);
         }
+        // DCHECK_NOT_NULL(Asm().current_block());
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
         let mut phi_num: i32 = 0;
         let mut stopped_early = false;
-        let range_2 = iterate_without_last::<OpIndexIterator>(&Graph::operation_indices(
+        let range_2 = iterate_without_last(&Graph::operation_indices(
             AssemblerBranchEliminationReducerMachineOptimizationReducer::input_graph(Self::asm::<
                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
             >(this)),
             input_block,
         ));
-        let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range_2);
-        let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range_2);
+        let mut begin_2 = iterator_range::begin_2(&raw const range_2);
+        let end_2 = iterator_range::end_2(&raw const range_2);
         'outer: while begin_2.ne(end_2) {
             'next: {
                 let index = begin_2.deref();
@@ -8212,7 +8046,7 @@ impl
                     Self::create_old_to_new_mapping::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(
                         this,
                         index,
-                        *<SmallVector<OpIndex, 64>>::index_mut(new_phi_values, phi_num as usize),
+                        *SmallVector::index_mut(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -8220,6 +8054,7 @@ impl
                 // Blocks with a single predecessor (for which CanHavePhis might be No)
                 // can still have phis if they used to be loop header that were turned
                 // into regular blocks.
+                // DCHECK_IMPLIES(op.Is<PhiOp>(), op.input_count == 1);
                 if !Self::visit_op_and_update_mapping_stack_bottom_machine_optimization_reducer(
                     this,
                     index,
@@ -8254,6 +8089,7 @@ impl
                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
             >(this)),
         );
+        // DCHECK(terminator.is_block_terminator());
         Self::visit_block_terminator::<AssemblerBranchEliminationReducerMachineOptimizationReducer, List1ReducerBase, ()>(
             this,
             terminator,
@@ -8294,6 +8130,7 @@ impl
         let current_block = AssemblerBranchEliminationReducerMachineOptimizationReducer::current_block(Self::asm::<
             AssemblerBranchEliminationReducerMachineOptimizationReducer,
         >(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerBranchEliminationReducerMachineOptimizationReducer::set_current_origin(
             Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this),
             index,
@@ -8733,7 +8570,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_overflow_checked_binop_op_index::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_overflow_checked_binop_op_index_4::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -8751,7 +8588,7 @@ impl
                 if may_throw(Opcode::FloatUnary) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_float_unary_op_index_4::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>, MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<FloatUnaryOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_float_unary_op_index_4::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<FloatUnaryOp>(op))
             }
             Opcode::Shift => {
                 if may_throw(Opcode::Shift) {
@@ -8805,7 +8642,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -8931,7 +8768,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -9363,7 +9200,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -9445,6 +9282,8 @@ impl
     pub unsafe fn assemble_output_graph_goto_stack_bottom(this: *mut Self, op: *const GotoOp) -> OpIndex {
         let destination = Self::map_to_new_graph(this, (*op).destination);
         if (*op).is_backedge {
+            // DCHECK(destination->is_bound());
+            // DCHECK(destination->is_loop());
             Self::fix_loop_phis::<
                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                 ReducerBase<
@@ -9487,6 +9326,7 @@ impl
 {
     #[inline]
     pub unsafe fn visit_block_body_assembler_dead_code_elimination_reducer(this: *mut Self, input_block: *const Block) {
+        // DCHECK_NOT_NULL(Asm().current_block());
         (*this).current_input_block = input_block;
         // Phis could be mutually recursive, for instance (in a loop header):
         //
@@ -9515,8 +9355,8 @@ impl
             AssemblerDeadCodeEliminationReducer::input_graph(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)),
             input_block,
         );
-        let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-        let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             'next: {
                 let index = begin.deref();
@@ -9528,6 +9368,7 @@ impl
                 )) {
                     break 'next;
                 }
+                // DCHECK_NOT_NULL(Asm().current_block());
                 if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
                     AssemblerDeadCodeEliminationReducer::input_graph(Self::asm::<AssemblerDeadCodeEliminationReducer>(
                         this,
@@ -9535,7 +9376,7 @@ impl
                     index,
                 )) {
                     let new_index = Self::visit_op_no_mapping_update(this, index, input_block);
-                    <SmallVector<OpIndex, 64>>::push_back(new_phi_values, new_index);
+                    SmallVector::push_back(new_phi_values, new_index);
                     if AssemblerDeadCodeEliminationReducer::current_block(Self::asm::<
                         AssemblerDeadCodeEliminationReducer,
                     >(this))
@@ -9550,16 +9391,17 @@ impl
             }
             OpIndexIterator::inc(&raw mut begin);
         }
+        // DCHECK_NOT_NULL(Asm().current_block());
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
         let mut phi_num: i32 = 0;
         let mut stopped_early = false;
-        let range_2 = iterate_without_last::<OpIndexIterator>(&Graph::operation_indices(
+        let range_2 = iterate_without_last(&Graph::operation_indices(
             AssemblerDeadCodeEliminationReducer::input_graph(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)),
             input_block,
         ));
-        let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range_2);
-        let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range_2);
+        let mut begin_2 = iterator_range::begin_2(&raw const range_2);
+        let end_2 = iterator_range::end_2(&raw const range_2);
         'outer: while begin_2.ne(end_2) {
             'next: {
                 let index = begin_2.deref();
@@ -9581,7 +9423,7 @@ impl
                     Self::create_old_to_new_mapping::<AssemblerDeadCodeEliminationReducer>(
                         this,
                         index,
-                        *<SmallVector<OpIndex, 64>>::index_mut(new_phi_values, phi_num as usize),
+                        *SmallVector::index_mut(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -9589,6 +9431,7 @@ impl
                 // Blocks with a single predecessor (for which CanHavePhis might be No)
                 // can still have phis if they used to be loop header that were turned
                 // into regular blocks.
+                // DCHECK_IMPLIES(op.Is<PhiOp>(), op.input_count == 1);
                 if !Self::visit_op_and_update_mapping_assembler_dead_code_elimination_reducer(this, index, input_block)
                 {
                     stopped_early = true;
@@ -9618,6 +9461,7 @@ impl
             input_block,
             AssemblerDeadCodeEliminationReducer::input_graph(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)),
         );
+        // DCHECK(terminator.is_block_terminator());
         Self::visit_block_terminator_2::<
             DeadCodeEliminationReducer<
                 EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
@@ -9652,6 +9496,7 @@ impl
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block =
             AssemblerDeadCodeEliminationReducer::current_block(Self::asm::<AssemblerDeadCodeEliminationReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerDeadCodeEliminationReducer::set_current_origin(
             Self::asm::<AssemblerDeadCodeEliminationReducer>(this),
             index,
@@ -9679,7 +9524,7 @@ impl
                     EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
                 >::reduce_input_graph_goto(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)),
-                    V::<None_>::from_op_index(index),
+                    V::from_op_index(index),
                     Operation::cast::<GotoOp>(op),
                 )
                 .base
@@ -9710,7 +9555,7 @@ impl
                     EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
                 >::reduce_input_graph_branch(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)),
-                    V::<None_>::from_op_index(index),
+                    V::from_op_index(index),
                     Operation::cast::<BranchOp>(op),
                 )
                 .base
@@ -9719,7 +9564,7 @@ impl
                 if may_throw(Opcode::Switch) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_input_graph_switch_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), index, Operation::cast::<SwitchOp>(op))
+                UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_input_graph_switch_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), index, Operation::cast::<SwitchOp>(op))
             }
             Opcode::Deoptimize => {
                 if may_throw(Opcode::Deoptimize) {
@@ -10812,57 +10657,66 @@ impl
     }
 
     #[inline(always)]
-    pub unsafe fn assemble_output_graph_branch_assembler(this: *mut Self, op: *const BranchOp) -> OpIndex {
+    pub unsafe fn assemble_output_graph_branch_assembler_emit_projection_reducer(
+        this: *mut Self,
+        op: *const BranchOp,
+    ) -> OpIndex {
         // Did you forget to Bind/BIND a Block/Label that you are branching to?
+        // DCHECK(op.if_true->index().valid());
+        // DCHECK(op.if_false->index().valid());
         let if_true = Self::map_to_new_graph(this, (*op).if_true);
         let if_false = Self::map_to_new_graph(this, (*op).if_false);
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_branch_word32_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), Self::map_to_new_graph_v::<Word32, false, AssemblerDeadCodeEliminationReducer>(this, BranchOp::condition(op), -1), if_true, if_false, (*op).hint)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_branch_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), Self::map_to_new_graph_v::<false, _, AssemblerDeadCodeEliminationReducer>(this, BranchOp::condition(op), -1), if_true, if_false, (*op).hint)
     }
 
     #[inline]
-    pub unsafe fn assemble_output_graph_switch_assembler(this: *mut Self, op: *const SwitchOp) -> OpIndex {
+    pub unsafe fn assemble_output_graph_switch_assembler_emit_projection_reducer(
+        this: *mut Self,
+        op: *const SwitchOp,
+    ) -> OpIndex {
         rt::object!(SmallVector<SwitchOpCase, 16>, cases = <SmallVector<SwitchOpCase, 16>>::construct::<{ INLINE_SIZE_16 }>());
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            <SmallVector<SwitchOpCase, 16>>::emplace_back_2::<i32, *mut Block, BranchHint, *mut i32, *mut BranchHint>(
+            SmallVector::emplace_back_2::<*mut i32, _, *mut BranchHint, _, _>(
                 cases,
                 &raw mut c.value,
                 &mut Self::map_to_new_graph(this, c.destination),
                 &raw mut c.hint,
             );
         }
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_switch_word32_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), Self::map_to_new_graph_v::<Word32, false, AssemblerDeadCodeEliminationReducer>(this, SwitchOp::input(op), -1), Zone::clone_vector::<SwitchOpCase>(AssemblerDeadCodeEliminationReducer::graph_zone(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), vector_of::<SmallVector<SwitchOpCase, 16>, SwitchOpCase>(cases)), Self::map_to_new_graph(this, (*op).default_case), (*op).default_hint)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_switch_word32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), Self::map_to_new_graph_v::<false, _, AssemblerDeadCodeEliminationReducer>(this, SwitchOp::input(op), -1), Zone::clone_vector(AssemblerDeadCodeEliminationReducer::graph_zone(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), vector_of::<_, SwitchOpCase>(cases)), Self::map_to_new_graph(this, (*op).default_case), (*op).default_hint)
     }
 
     #[inline(always)]
     pub unsafe fn assemble_output_graph_frame_state_assembler(this: *mut Self, op: *const FrameStateOp) -> OpIndex {
-        rt::object!(SmallVector<OpIndex, 32>, inputs = Self::map_to_new_graph_op_index::<32, { INLINE_SIZE_32 }, AssemblerDeadCodeEliminationReducer>(this, OperationT::<FrameStateOp>::inputs_2(op as *const OperationT<FrameStateOp>)));
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_frame_state_4::<Vector<OpIndex>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), vector_of::<SmallVector<OpIndex, 32>, OpIndex>(inputs), (*op).inlined, (*op).data)
+        rt::object!(SmallVector<OpIndex, 32>, inputs = Self::map_to_new_graph_op_index::<32, { INLINE_SIZE_32 }, AssemblerDeadCodeEliminationReducer>(this, OperationT::inputs(op as *const OperationT<FrameStateOp>)));
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_frame_state_4::<Vector<OpIndex>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), vector_of::<_, OpIndex>(inputs), (*op).inlined, (*op).data)
     }
 
     #[inline]
-    pub unsafe fn assemble_output_graph_call_assembler(this: *mut Self, op: *const CallOp) -> OpIndex {
-        let callee = Self::map_to_new_graph_v::<CallTarget, false, AssemblerDeadCodeEliminationReducer>(
-            this,
-            CallOp::callee(op),
-            -1,
-        );
+    pub unsafe fn assemble_output_graph_call_assembler_emit_projection_reducer(
+        this: *mut Self,
+        op: *const CallOp,
+    ) -> OpIndex {
+        let callee =
+            Self::map_to_new_graph_v::<false, _, AssemblerDeadCodeEliminationReducer>(this, CallOp::callee(op), -1);
         let frame_state = OptionalV::<LazyFrameState>::from_index(Self::map_to_new_graph_optional_op_index::<
             AssemblerDeadCodeEliminationReducer,
         >(this, CallOp::frame_state(op).base, -1));
         let mut arguments = rt::room!(SmallVector<OpIndex, 16>);
-        Self::map_to_new_graph_op_index::<16, { INLINE_SIZE_16 }, AssemblerDeadCodeEliminationReducer>(
+        Self::map_to_new_graph_op_index::<_, { INLINE_SIZE_16 }, AssemblerDeadCodeEliminationReducer>(
             &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
         let _arguments = rt::guard(&raw mut arguments);
-        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_call_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), callee, frame_state, vector_of::<SmallVector<OpIndex, 16>, OpIndex>(&raw mut arguments), (*op).descriptor, CallOp::effects(op))
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>::reduce_call_3(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)), callee, frame_state, vector_of(&raw mut arguments), (*op).descriptor, CallOp::effects(op))
     }
 }
 
 impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>> {
     #[inline]
     pub unsafe fn visit_block_body_assembler_emit_projection_reducer(this: *mut Self, input_block: *const Block) {
+        // DCHECK_NOT_NULL(Asm().current_block());
         (*this).current_input_block = input_block;
         // Phis could be mutually recursive, for instance (in a loop header):
         //
@@ -10891,8 +10745,8 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
             AssemblerValueNumberingReducer::input_graph(Self::asm::<AssemblerValueNumberingReducer>(this)),
             input_block,
         );
-        let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-        let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             'next: {
                 let index = begin.deref();
@@ -10902,12 +10756,13 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
                 )) {
                     break 'next;
                 }
+                // DCHECK_NOT_NULL(Asm().current_block());
                 if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
                     AssemblerValueNumberingReducer::input_graph(Self::asm::<AssemblerValueNumberingReducer>(this)),
                     index,
                 )) {
                     let new_index = Self::visit_op_no_mapping_update(this, index, input_block);
-                    <SmallVector<OpIndex, 64>>::push_back(new_phi_values, new_index);
+                    SmallVector::push_back(new_phi_values, new_index);
                     if AssemblerValueNumberingReducer::current_block(Self::asm::<AssemblerValueNumberingReducer>(this))
                         .is_null()
                     {
@@ -10920,16 +10775,17 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
             }
             OpIndexIterator::inc(&raw mut begin);
         }
+        // DCHECK_NOT_NULL(Asm().current_block());
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
         let mut phi_num: i32 = 0;
         let mut stopped_early = false;
-        let range_2 = iterate_without_last::<OpIndexIterator>(&Graph::operation_indices(
+        let range_2 = iterate_without_last(&Graph::operation_indices(
             AssemblerValueNumberingReducer::input_graph(Self::asm::<AssemblerValueNumberingReducer>(this)),
             input_block,
         ));
-        let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range_2);
-        let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range_2);
+        let mut begin_2 = iterator_range::begin_2(&raw const range_2);
+        let end_2 = iterator_range::end_2(&raw const range_2);
         'outer: while begin_2.ne(end_2) {
             'next: {
                 let index = begin_2.deref();
@@ -10947,7 +10803,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
                     Self::create_old_to_new_mapping::<AssemblerValueNumberingReducer>(
                         this,
                         index,
-                        *<SmallVector<OpIndex, 64>>::index_mut(new_phi_values, phi_num as usize),
+                        *SmallVector::index_mut(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -10955,6 +10811,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
                 // Blocks with a single predecessor (for which CanHavePhis might be No)
                 // can still have phis if they used to be loop header that were turned
                 // into regular blocks.
+                // DCHECK_IMPLIES(op.Is<PhiOp>(), op.input_count == 1);
                 if !Self::visit_op_and_update_mapping_assembler_emit_projection_reducer(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -10981,6 +10838,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
             input_block,
             AssemblerValueNumberingReducer::input_graph(Self::asm::<AssemblerValueNumberingReducer>(this)),
         );
+        // DCHECK(terminator.is_block_terminator());
         Self::visit_block_terminator::<AssemblerValueNumberingReducer, List1GraphEmitter, ()>(
             this,
             terminator,
@@ -11012,6 +10870,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block =
             AssemblerValueNumberingReducer::current_block(Self::asm::<AssemblerValueNumberingReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerValueNumberingReducer::set_current_origin(Self::asm::<AssemblerValueNumberingReducer>(this), index);
         Block::set_origin(current_block, input_block);
         let op = Graph::get(
@@ -11446,7 +11305,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -11518,7 +11377,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -12076,7 +11935,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -12153,6 +12012,77 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfa
         };
         new_index
     }
+
+    #[inline(always)]
+    pub unsafe fn assemble_output_graph_branch_assembler_value_numbering_reducer(
+        this: *mut Self,
+        op: *const BranchOp,
+    ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
+        // DCHECK(op.if_true->index().valid());
+        // DCHECK(op.if_false->index().valid());
+        let if_true = Self::map_to_new_graph(this, (*op).if_true);
+        let if_false = Self::map_to_new_graph(this, (*op).if_false);
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_branch_2(
+            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)),
+            Self::map_to_new_graph_v::<false, _, AssemblerValueNumberingReducer>(this, BranchOp::condition(op), -1),
+            if_true,
+            if_false,
+            (*op).hint,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn assemble_output_graph_switch_assembler_value_numbering_reducer(
+        this: *mut Self,
+        op: *const SwitchOp,
+    ) -> OpIndex {
+        rt::object!(SmallVector<SwitchOpCase, 16>, cases = <SmallVector<SwitchOpCase, 16>>::construct::<{ INLINE_SIZE_16 }>());
+        for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
+            SmallVector::emplace_back_2::<*mut i32, _, *mut BranchHint, _, _>(
+                cases,
+                &raw mut c.value,
+                &mut Self::map_to_new_graph(this, c.destination),
+                &raw mut c.hint,
+            );
+        }
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_switch_word32(
+            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)),
+            Self::map_to_new_graph_v::<false, _, AssemblerValueNumberingReducer>(this, SwitchOp::input(op), -1),
+            Zone::clone_vector(
+                AssemblerValueNumberingReducer::graph_zone(Self::asm::<AssemblerValueNumberingReducer>(this)),
+                vector_of::<_, SwitchOpCase>(cases),
+            ),
+            Self::map_to_new_graph(this, (*op).default_case),
+            (*op).default_hint,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn assemble_output_graph_call_assembler_value_numbering_reducer(
+        this: *mut Self,
+        op: *const CallOp,
+    ) -> OpIndex {
+        let callee = Self::map_to_new_graph_v::<false, _, AssemblerValueNumberingReducer>(this, CallOp::callee(op), -1);
+        let frame_state = OptionalV::<LazyFrameState>::from_index(Self::map_to_new_graph_optional_op_index::<
+            AssemblerValueNumberingReducer,
+        >(this, CallOp::frame_state(op).base, -1));
+        let mut arguments = rt::room!(SmallVector<OpIndex, 16>);
+        Self::map_to_new_graph_op_index::<_, { INLINE_SIZE_16 }, AssemblerValueNumberingReducer>(
+            &raw mut arguments,
+            this,
+            CallOp::arguments(op),
+        );
+        let _arguments = rt::guard(&raw mut arguments);
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_call_3(
+            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerValueNumberingReducer>(this)),
+            callee,
+            frame_state,
+            vector_of(&raw mut arguments),
+            (*op).descriptor,
+            CallOp::effects(op),
+        )
+    }
 }
 
 impl
@@ -12167,6 +12097,7 @@ impl
         this: *mut Self,
         input_block: *const Block,
     ) {
+        // DCHECK_NOT_NULL(Asm().current_block());
         (*this).current_input_block = input_block;
         // Phis could be mutually recursive, for instance (in a loop header):
         //
@@ -12197,8 +12128,8 @@ impl
             )),
             input_block,
         );
-        let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-        let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             'next: {
                 let index = begin.deref();
@@ -12210,6 +12141,7 @@ impl
                 )) {
                     break 'next;
                 }
+                // DCHECK_NOT_NULL(Asm().current_block());
                 if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
                     AssemblerLoadStoreSimplificationReducer::input_graph(Self::asm::<
                         AssemblerLoadStoreSimplificationReducer,
@@ -12217,7 +12149,7 @@ impl
                     index,
                 )) {
                     let new_index = Self::visit_op_no_mapping_update(this, index, input_block);
-                    <SmallVector<OpIndex, 64>>::push_back(new_phi_values, new_index);
+                    SmallVector::push_back(new_phi_values, new_index);
                     if AssemblerLoadStoreSimplificationReducer::current_block(Self::asm::<
                         AssemblerLoadStoreSimplificationReducer,
                     >(this))
@@ -12232,18 +12164,19 @@ impl
             }
             OpIndexIterator::inc(&raw mut begin);
         }
+        // DCHECK_NOT_NULL(Asm().current_block());
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
         let mut phi_num: i32 = 0;
         let mut stopped_early = false;
-        let range_2 = iterate_without_last::<OpIndexIterator>(&Graph::operation_indices(
+        let range_2 = iterate_without_last(&Graph::operation_indices(
             AssemblerLoadStoreSimplificationReducer::input_graph(Self::asm::<AssemblerLoadStoreSimplificationReducer>(
                 this,
             )),
             input_block,
         ));
-        let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range_2);
-        let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range_2);
+        let mut begin_2 = iterator_range::begin_2(&raw const range_2);
+        let end_2 = iterator_range::end_2(&raw const range_2);
         'outer: while begin_2.ne(end_2) {
             'next: {
                 let index = begin_2.deref();
@@ -12265,7 +12198,7 @@ impl
                     Self::create_old_to_new_mapping::<AssemblerLoadStoreSimplificationReducer>(
                         this,
                         index,
-                        *<SmallVector<OpIndex, 64>>::index_mut(new_phi_values, phi_num as usize),
+                        *SmallVector::index_mut(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -12273,6 +12206,7 @@ impl
                 // Blocks with a single predecessor (for which CanHavePhis might be No)
                 // can still have phis if they used to be loop header that were turned
                 // into regular blocks.
+                // DCHECK_IMPLIES(op.Is<PhiOp>(), op.input_count == 1);
                 if !Self::visit_op_and_update_mapping_assembler_load_store_simplification_reducer(
                     this,
                     index,
@@ -12307,6 +12241,7 @@ impl
                 this,
             )),
         );
+        // DCHECK(terminator.is_block_terminator());
         Self::visit_block_terminator::<AssemblerLoadStoreSimplificationReducer, List1GraphEmitter, ()>(
             this,
             terminator,
@@ -12345,6 +12280,7 @@ impl
         let current_block = AssemblerLoadStoreSimplificationReducer::current_block(Self::asm::<
             AssemblerLoadStoreSimplificationReducer,
         >(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerLoadStoreSimplificationReducer::set_current_origin(
             Self::asm::<AssemblerLoadStoreSimplificationReducer>(this),
             index,
@@ -12784,7 +12720,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -12856,7 +12792,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -12982,7 +12918,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -13414,7 +13350,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -13500,6 +13436,7 @@ impl
 {
     #[inline]
     pub unsafe fn visit_block_body_assembler_machine_optimization_reducer(this: *mut Self, input_block: *const Block) {
+        // DCHECK_NOT_NULL(Asm().current_block());
         (*this).current_input_block = input_block;
         // Phis could be mutually recursive, for instance (in a loop header):
         //
@@ -13528,8 +13465,8 @@ impl
             AssemblerMachineOptimizationReducer::input_graph(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
             input_block,
         );
-        let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-        let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             'next: {
                 let index = begin.deref();
@@ -13541,6 +13478,7 @@ impl
                 )) {
                     break 'next;
                 }
+                // DCHECK_NOT_NULL(Asm().current_block());
                 if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
                     AssemblerMachineOptimizationReducer::input_graph(Self::asm::<AssemblerMachineOptimizationReducer>(
                         this,
@@ -13548,7 +13486,7 @@ impl
                     index,
                 )) {
                     let new_index = Self::visit_op_no_mapping_update(this, index, input_block);
-                    <SmallVector<OpIndex, 64>>::push_back(new_phi_values, new_index);
+                    SmallVector::push_back(new_phi_values, new_index);
                     if AssemblerMachineOptimizationReducer::current_block(Self::asm::<
                         AssemblerMachineOptimizationReducer,
                     >(this))
@@ -13563,16 +13501,17 @@ impl
             }
             OpIndexIterator::inc(&raw mut begin);
         }
+        // DCHECK_NOT_NULL(Asm().current_block());
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
         let mut phi_num: i32 = 0;
         let mut stopped_early = false;
-        let range_2 = iterate_without_last::<OpIndexIterator>(&Graph::operation_indices(
+        let range_2 = iterate_without_last(&Graph::operation_indices(
             AssemblerMachineOptimizationReducer::input_graph(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
             input_block,
         ));
-        let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range_2);
-        let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range_2);
+        let mut begin_2 = iterator_range::begin_2(&raw const range_2);
+        let end_2 = iterator_range::end_2(&raw const range_2);
         'outer: while begin_2.ne(end_2) {
             'next: {
                 let index = begin_2.deref();
@@ -13594,7 +13533,7 @@ impl
                     Self::create_old_to_new_mapping::<AssemblerMachineOptimizationReducer>(
                         this,
                         index,
-                        *<SmallVector<OpIndex, 64>>::index_mut(new_phi_values, phi_num as usize),
+                        *SmallVector::index_mut(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -13602,6 +13541,7 @@ impl
                 // Blocks with a single predecessor (for which CanHavePhis might be No)
                 // can still have phis if they used to be loop header that were turned
                 // into regular blocks.
+                // DCHECK_IMPLIES(op.Is<PhiOp>(), op.input_count == 1);
                 if !Self::visit_op_and_update_mapping_assembler_machine_optimization_reducer(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -13630,6 +13570,7 @@ impl
             input_block,
             AssemblerMachineOptimizationReducer::input_graph(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
         );
+        // DCHECK(terminator.is_block_terminator());
         Self::visit_block_terminator::<AssemblerMachineOptimizationReducer, List1GraphEmitter, ()>(
             this,
             terminator,
@@ -13663,6 +13604,7 @@ impl
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block =
             AssemblerMachineOptimizationReducer::current_block(Self::asm::<AssemblerMachineOptimizationReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerMachineOptimizationReducer::set_current_origin(
             Self::asm::<AssemblerMachineOptimizationReducer>(this),
             index,
@@ -14100,7 +14042,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_op_index::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_op_index_4::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -14118,7 +14060,7 @@ impl
                 if may_throw(Opcode::FloatUnary) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_float_unary_op_index_4::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>, MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<FloatUnaryOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_float_unary_op_index_4::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<FloatUnaryOp>(op))
             }
             Opcode::Shift => {
                 if may_throw(Opcode::Shift) {
@@ -14172,7 +14114,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -14298,7 +14240,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -14730,7 +14672,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -14819,6 +14761,7 @@ impl
         let current_block = AssemblerDuplicationOptimizationReducer::current_block(Self::asm::<
             AssemblerDuplicationOptimizationReducer,
         >(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerDuplicationOptimizationReducer::set_current_origin(
             Self::asm::<AssemblerDuplicationOptimizationReducer>(this),
             index,
@@ -14880,7 +14823,7 @@ impl
                     EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>,
                 >::reduce_input_graph_branch(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)),
-                    V::<None_>::from_op_index(index),
+                    V::from_op_index(index),
                     Operation::cast::<BranchOp>(op),
                 )
                 .base
@@ -15281,7 +15224,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -15353,7 +15296,7 @@ impl
                     EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>,
                 >::reduce_input_graph_select(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)),
-                    V::<Any>::from_op_index(index),
+                    V::from_op_index(index),
                     Operation::cast::<SelectOp>(op),
                 )
                 .base
@@ -15368,7 +15311,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -15514,7 +15457,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -15954,7 +15897,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -16046,6 +15989,7 @@ impl
             AssemblerInstructionSelectionNormalizationReducerGraphVisitor::current_block(Self::asm::<
                 AssemblerInstructionSelectionNormalizationReducerGraphVisitor,
             >(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerInstructionSelectionNormalizationReducerGraphVisitor::set_current_origin(
             Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this),
             index,
@@ -16485,7 +16429,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -16557,7 +16501,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -16683,7 +16627,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -17115,7 +17059,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -17203,6 +17147,7 @@ impl
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block =
             AssemblerLateLoadEliminationReducer::current_block(Self::asm::<AssemblerLateLoadEliminationReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerLateLoadEliminationReducer::set_current_origin(
             Self::asm::<AssemblerLateLoadEliminationReducer>(this),
             index,
@@ -17640,7 +17585,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -17724,7 +17669,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -17752,7 +17697,7 @@ impl
                     EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
                 >::reduce_input_graph_load_trusted_pointer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)),
-                    V::<Object>::from_op_index(index),
+                    V::from_op_index(index),
                     Operation::cast::<LoadTrustedPointerOp>(op),
                 )
                 .base
@@ -17863,7 +17808,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -18295,7 +18240,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLateLoadEliminationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -18378,6 +18323,7 @@ impl GraphVisitor<LoopPeelingReducerAssembler> {
     #[inline]
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block = AssemblerLoopPeelingReducer::current_block(Self::asm::<AssemblerLoopPeelingReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerLoopPeelingReducer::set_current_origin(Self::asm::<AssemblerLoopPeelingReducer>(this), index);
         Block::set_origin(current_block, input_block);
         let op =
@@ -18398,7 +18344,7 @@ impl GraphVisitor<LoopPeelingReducerAssembler> {
                 }
                 LoopPeelingReducerAssembler::reduce_input_graph_goto(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)),
-                    V::<None_>::from_op_index(index),
+                    V::from_op_index(index),
                     Operation::cast::<GotoOp>(op),
                 )
                 .base
@@ -18463,7 +18409,7 @@ impl GraphVisitor<LoopPeelingReducerAssembler> {
                 }
                 LoopPeelingReducerAssembler::reduce_input_graph_wasm_stack_check(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)),
-                    V::<None_>::from_op_index(index),
+                    V::from_op_index(index),
                     Operation::cast::<WasmStackCheckOp>(op),
                 )
                 .base
@@ -18836,7 +18782,7 @@ impl GraphVisitor<LoopPeelingReducerAssembler> {
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -18920,7 +18866,7 @@ impl GraphVisitor<LoopPeelingReducerAssembler> {
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -19066,7 +19012,7 @@ impl GraphVisitor<LoopPeelingReducerAssembler> {
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -19506,7 +19452,7 @@ impl GraphVisitor<LoopPeelingReducerAssembler> {
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -19574,7 +19520,7 @@ impl GraphVisitor<LoopPeelingReducerAssembler> {
                 }
                 LoopPeelingReducerAssembler::reduce_input_graph_js_stack_check(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopPeelingReducer>(this)),
-                    V::<None_>::from_op_index(index),
+                    V::from_op_index(index),
                     Operation::cast::<JSStackCheckOp>(op),
                 )
                 .base
@@ -19595,6 +19541,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterf
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block =
             AssemblerMachineLoweringReducer::current_block(Self::asm::<AssemblerMachineLoweringReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerMachineLoweringReducer::set_current_origin(Self::asm::<AssemblerMachineLoweringReducer>(this), index);
         Block::set_origin(current_block, input_block);
         let op = Graph::get(
@@ -20177,7 +20124,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterf
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -20199,7 +20146,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterf
                 if may_throw(Opcode::FloatUnary) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_float_unary_op_index_4::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>, MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)), index, Operation::cast::<FloatUnaryOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_float_unary_op_index_4::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)), index, Operation::cast::<FloatUnaryOp>(op))
             }
             Opcode::Shift => {
                 if may_throw(Opcode::Shift) {
@@ -20277,7 +20224,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterf
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_constant_4(
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_constant_2(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)),
                     index,
                     Operation::cast::<ConstantOp>(op),
@@ -20465,7 +20412,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterf
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -20949,7 +20896,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterf
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineLoweringReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -21049,6 +20996,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfa
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block =
             AssemblerSelectLoweringReducer::current_block(Self::asm::<AssemblerSelectLoweringReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerSelectLoweringReducer::set_current_origin(Self::asm::<AssemblerSelectLoweringReducer>(this), index);
         Block::set_origin(current_block, input_block);
         let op = Graph::get(
@@ -21663,7 +21611,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfa
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -21769,7 +21717,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfa
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_input_graph_constant_4(
+                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_input_graph_constant_2(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
                     index,
                     Operation::cast::<ConstantOp>(op),
@@ -21955,7 +21903,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfa
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -22519,7 +22467,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfa
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -22622,6 +22570,7 @@ impl
         let current_block = AssemblerStoreStoreEliminationReducer::current_block(Self::asm::<
             AssemblerStoreStoreEliminationReducer,
         >(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerStoreStoreEliminationReducer::set_current_origin(
             Self::asm::<AssemblerStoreStoreEliminationReducer>(this),
             index,
@@ -23085,7 +23034,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerStoreStoreEliminationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerStoreStoreEliminationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -23169,7 +23118,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_constant_4(
+                UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_constant_2(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerStoreStoreEliminationReducer>(this)),
                     index,
                     Operation::cast::<ConstantOp>(op),
@@ -23319,7 +23268,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerStoreStoreEliminationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerStoreStoreEliminationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -23771,7 +23720,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerStoreStoreEliminationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerStoreStoreEliminationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {
@@ -23863,6 +23812,7 @@ impl
     pub unsafe fn visit_op_no_mapping_update(this: *mut Self, index: OpIndex, input_block: *const Block) -> OpIndex {
         let current_block =
             AssemblerWasmLoadEliminationReducer::current_block(Self::asm::<AssemblerWasmLoadEliminationReducer>(this));
+        // DCHECK_NOT_NULL(current_block);
         AssemblerWasmLoadEliminationReducer::set_current_origin(
             Self::asm::<AssemblerWasmLoadEliminationReducer>(this),
             index,
@@ -24336,7 +24286,7 @@ impl
                 if may_throw(Opcode::OverflowCheckedBinop) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_5(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_overflow_checked_binop_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)), index, Operation::cast::<OverflowCheckedBinopOp>(op))
             }
             Opcode::WordUnary => {
                 if may_throw(Opcode::WordUnary) {
@@ -24408,7 +24358,7 @@ impl
                 if may_throw(Opcode::Constant) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_constant_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)), index, Operation::cast::<ConstantOp>(op))
             }
             Opcode::LoadRootRegister => {
                 if may_throw(Opcode::LoadRootRegister) {
@@ -24534,7 +24484,7 @@ impl
                 if may_throw(Opcode::CatchBlockBegin) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_catch_block_begin_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)), index, Operation::cast::<CatchBlockBeginOp>(op))
             }
             Opcode::DidntThrow => {
                 if may_throw(Opcode::DidntThrow) {
@@ -24966,7 +24916,7 @@ impl
                 if may_throw(Opcode::CheckTurboshaftTypeOf) {
                     return OpIndex::invalid();
                 }
-                UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
+                UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_check_turboshaft_type_of_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)), index, Operation::cast::<CheckTurboshaftTypeOfOp>(op))
             }
             Opcode::CheckMaglevType => {
                 if may_throw(Opcode::CheckMaglevType) {

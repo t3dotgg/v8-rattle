@@ -16,8 +16,7 @@ use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::code_stub_assembler::OffsetOfDataStart;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    AllocationHint, AllocationType, HeapObjectReferenceType, MinimumCapacity, RELEASE_STORE, ReleaseStoreTag,
-    TAGGED_SIZE,
+    AllocationHint, AllocationType, MinimumCapacity, RELEASE_STORE, ReleaseStoreTag, TAGGED_SIZE,
 };
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::execution::isolate::Isolate;
@@ -55,7 +54,6 @@ use crate::src::objects::js_regexp::{JSRegExp, RegExpData};
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{AccessorComponent, Brief, Object, WriteBarrierMode, print_brief};
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property::Descriptor;
 use crate::src::objects::property_details::{
     DONT_DELETE, DONT_ENUM, MAX_NUMBER_OF_DESCRIPTORS, PropertyAttributes, PropertyCellType, PropertyDetails,
@@ -64,18 +62,19 @@ use crate::src::objects::property_details::{
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::struct_::{AccessorPair, ClassPositions, Struct};
+use crate::src::objects::struct_::{AccessorPair, Struct};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionInternalizedString};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{MaybeObject, Union3};
+use crate::src::objects::union::Union3;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::sandbox::isolate::{IsolateForSandbox, get_current_isolate_for_sandbox};
 use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
 use crate::src::sandbox::trusted_pointer_tag::REGEXP_DATA_TRUSTED_POINTER_TAG;
 use crate::src::zone::zone_list::ZoneList;
 use rt::offset_of;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::interpreter::bytecode_generator;
 
@@ -214,18 +213,22 @@ impl ObjectBoilerplateDescription {
         // even on empty descriptions.
 
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result = cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate::<
-            { Self::MAP_ROOT_INDEX as u16 },
-        >(
-            isolate,
-            capacity,
-            &raw mut no_gc,
-            allocation,
-            AllocationHint::new(),
-        ));
+        let result =
+            cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBase<Self, Object>>::allocate::<
+                { Self::MAP_ROOT_INDEX as u16 },
+            >(
+                isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()
+            ));
         Self::set_flags(result.arrow().arrow(), 0);
         Self::set_backing_store_size(result.arrow().arrow(), backing_store_size as i32);
-        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.deref().arrow() as *const TaggedArrayBase<Self, Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_isolate(isolate).undefined_value()), capacity as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, Object>
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
+            capacity as usize,
+        );
         result
     }
 
@@ -244,18 +247,21 @@ impl ObjectBoilerplateDescription {
 
         let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result =
-            cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate_local_isolate::<
+            cast::<Self, Self, _, Handle<Self>>(<TaggedArrayBase<Self, Object>>::allocate_local_isolate::<
                 { Self::MAP_ROOT_INDEX as u16 },
             >(
-                isolate,
-                capacity,
-                &raw mut no_gc,
-                allocation,
-                AllocationHint::new(),
+                isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()
             ));
         Self::set_flags(result.arrow().arrow(), 0);
         Self::set_backing_store_size(result.arrow().arrow(), backing_store_size as i32);
-        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.deref().arrow() as *const TaggedArrayBase<Self, Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_local_isolate(isolate).undefined_value()), capacity as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, Object>
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_local_isolate(isolate).undefined_value()),
+            capacity as usize,
+        );
         result
     }
 }
@@ -294,12 +300,10 @@ impl ObjectBoilerplateDescription {
 
     #[inline]
     pub unsafe fn name(this: *const Self, index: i32) -> TaggedUnionInternalizedString {
-        cast::<TaggedObject, TaggedUnionInternalizedString, Union3<Smi, InternalizedString, HeapNumber>, Object>(
-            <TaggedArrayBase<Self, Object>>::get(
-                this as *const TaggedArrayBase<Self, Object>,
-                Self::name_index(index) as u32,
-            ),
-        )
+        cast::<Union3<Smi, InternalizedString, HeapNumber>, Object, _, _>(<TaggedArrayBase<Self, Object>>::get(
+            this as *const TaggedArrayBase<Self, Object>,
+            Self::name_index(index) as u32,
+        ))
     }
 
     #[inline]
@@ -312,6 +316,7 @@ impl ObjectBoilerplateDescription {
 
     #[inline]
     pub unsafe fn set_key_value(this: *mut Self, index: i32, key: TaggedUnionInternalizedString, value: TaggedObject) {
+        rt::dcheck!((index as u32 as i128) < Self::boilerplate_properties_count(this) as i128);
         <TaggedArrayBase<Self, Object>>::set_value(
             this as *mut TaggedArrayBase<Self, Object>,
             Self::name_index(index) as u32,
@@ -328,6 +333,7 @@ impl ObjectBoilerplateDescription {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, index: i32, value: TaggedObject) {
+        rt::dcheck!((index as u32 as i128) < Self::boilerplate_properties_count(this) as i128);
         <TaggedArrayBase<Self, Object>>::set_value(
             this as *mut TaggedArrayBase<Self, Object>,
             Self::value_index(index) as u32,
@@ -339,9 +345,10 @@ impl ObjectBoilerplateDescription {
     /// TODO(375937549): Convert to uint32_t.
     #[inline]
     pub unsafe fn boilerplate_properties_count(this: *const Self) -> i32 {
-        let cap = *SafeHeapObjectSize::value_move(&mut <TaggedArrayBase<Self, Object>>::capacity(
+        let cap = *SafeHeapObjectSize::value_move(&mut TaggedArrayBase::capacity(
             this as *const TaggedArrayBase<Self, Object>,
         ));
+        rt::dcheck!(0 == cap % Self::ELEMENTS_PER_ENTRY as u32);
         (cap / Self::ELEMENTS_PER_ENTRY as u32) as i32
     }
 }
@@ -364,32 +371,32 @@ impl ClassBoilerplate {
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).class_boilerplate_map());
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).arguments_count, Smi::from_int(arguments_count));
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).static_properties_template,
             witness,
             static_properties_template,
         );
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).static_elements_template,
             witness,
             static_elements_template,
         );
-        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).static_computed_properties,
             witness,
             static_computed_properties,
         );
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).instance_properties_template,
             witness,
             instance_properties_template,
         );
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).instance_elements_template,
             witness,
             instance_elements_template,
         );
-        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).instance_computed_properties,
             witness,
             instance_computed_properties,
@@ -440,11 +447,7 @@ impl ArrayBoilerplateDescription {
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).array_boilerplate_description_map());
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).flags, Smi::from_int(elements_kind as i32));
-        <TaggedMember<FixedArrayBase>>::construct_with_witness::<Tagged<FixedArrayBase>>(
-            &raw mut (*this).constant_elements,
-            witness,
-            constant_values,
-        );
+        TaggedMember::construct_with_witness(&raw mut (*this).constant_elements, witness, constant_values);
     }
 }
 
@@ -475,7 +478,7 @@ impl RegExpBoilerplateDescription {
         flags: TaggedSmi,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).regexp_boilerplate_description_map());
-        TrustedPointerMember::<RegExpData>::construct(&raw mut (*this).data, witness, data);
+        TrustedPointerMember::construct(&raw mut (*this).data, witness, data);
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).flags, flags);
     }
 }
@@ -485,10 +488,7 @@ rt::forward!(RegExpBoilerplateDescription as ConstructWithSource<Tagged<RegExpDa
 impl RegExpBoilerplateDescription {
     #[inline]
     pub unsafe fn data(this: *const Self, isolate: IsolateForSandbox) -> Tagged<RegExpData> {
-        TrustedPointerMember::<RegExpData>::load::<{ REGEXP_DATA_TRUSTED_POINTER_TAG }>(
-            &raw const (*this).data,
-            isolate,
-        )
+        TrustedPointerMember::load::<{ REGEXP_DATA_TRUSTED_POINTER_TAG }>(&raw const (*this).data, isolate)
     }
 
     #[inline]
@@ -505,17 +505,17 @@ impl PrototypeSharedClosureInfo {
         context: Tagged<Context>,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).prototype_shared_closure_info_map());
-        <TaggedMember<ObjectBoilerplateDescription>>::construct_with_witness::<Tagged<ObjectBoilerplateDescription>>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).boilerplate_description,
             witness,
             boilerplate_description,
         );
-        <TaggedMember<ClosureFeedbackCellArray>>::construct_with_witness::<Tagged<ClosureFeedbackCellArray>>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).closure_feedback_cell_array,
             witness,
             closure_feedback_cell_array,
         );
-        <TaggedMember<Context>>::construct_with_witness::<Tagged<Context>>(&raw mut (*this).context, witness, context);
+        TaggedMember::construct_with_witness(&raw mut (*this).context, witness, context);
     }
 }
 
@@ -664,15 +664,12 @@ pub unsafe fn add_to_descriptor_array_template<IsolateT: Copy, T: Copy>(
         if matches!(value_kind, ClassBoilerplateValueKind::Data) {
             *d = Descriptor::data_constant(name, value, DONT_ENUM);
         } else {
-            let pair =
-                DirectHandle::<AccessorPair>::from_handle(<FactoryBase<T> as NewAccessorPair>::new_accessor_pair(
-                    <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                ));
-            set_accessor_placeholder_indices(
-                pair.deref(),
-                value_kind,
-                cast::<TaggedObject, TaggedSmi, Smi, Object>(value.deref_object()),
-            );
+            // DCHECK(value_kind == ClassBoilerplate::Getter || value_kind == ClassBoilerplate::Setter || value_kind ==
+            //     ClassBoilerplate::AutoAccessor);
+            let pair = DirectHandle::from_handle(<FactoryBase<T> as NewAccessorPair>::new_accessor_pair(
+                <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+            ));
+            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<Smi, Object, _, _>(value.deref_object()));
             *d = Descriptor::accessor_constant(
                 name,
                 DirectHandle::<Object>::from_direct_handle_accessor_pair(pair),
@@ -690,15 +687,16 @@ pub unsafe fn add_to_descriptor_array_template<IsolateT: Copy, T: Copy>(
             Descriptor::set_sorted_key_index(&raw mut d, sorted_index);
             DescriptorArray::set(descriptor_array_template.arrow().arrow().arrow(), entry, &raw mut d);
         } else {
+            // DCHECK(value_kind == ClassBoilerplate::Getter || value_kind == ClassBoilerplate::Setter || value_kind ==
+            //     ClassBoilerplate::AutoAccessor);
             let raw_accessor =
                 DescriptorArray::get_strong_value(descriptor_array_template.arrow().arrow().arrow(), entry);
             let pair: Tagged<AccessorPair> = if is_accessor_pair(raw_accessor) {
-                cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(raw_accessor)
+                cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(raw_accessor)
             } else {
-                let new_pair =
-                    DirectHandle::<AccessorPair>::from_handle(<FactoryBase<T> as NewAccessorPair>::new_accessor_pair(
-                        <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                    ));
+                let new_pair = DirectHandle::from_handle(<FactoryBase<T> as NewAccessorPair>::new_accessor_pair(
+                    <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                ));
                 let mut d = Descriptor::accessor_constant(
                     name,
                     DirectHandle::<Object>::from_direct_handle_accessor_pair(new_pair),
@@ -711,7 +709,7 @@ pub unsafe fn add_to_descriptor_array_template<IsolateT: Copy, T: Copy>(
             set_accessor_placeholder_indices_with_tag(
                 pair,
                 value_kind,
-                cast::<TaggedObject, TaggedSmi, Smi, Object>(value.deref_object()),
+                cast::<Smi, Object, _, _>(value.deref_object()),
                 RELEASE_STORE,
             );
         }
@@ -732,6 +730,8 @@ where
             Handle<NameDictionary>,
             DirectHandle<Name>,
             BaseNameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionary::ENTRY_VALUE_INDEX },
             { HAS_DETAILS },
             BaseDictionaryShape<DirectHandle<Name>>,
@@ -756,7 +756,7 @@ pub unsafe fn dictionary_add_no_update_next_enumeration_index(
 ) -> Handle<SwissNameDictionary> {
     // SwissNameDictionary does not maintain the enumeration order in property
     // details, so it's a normal Add().
-    SwissNameDictionary::add_handle(isolate, dictionary, name, value, details, std::ptr::null_mut::<InternalIndex>())
+    SwissNameDictionary::add(isolate, dictionary, name, value, details, ptr::null_mut())
 }
 
 pub unsafe fn dictionary_add_no_update_next_enumeration_index_isolate_number_dictionary<IsolateT: Copy>(
@@ -773,6 +773,8 @@ where
             Handle<NumberDictionary>,
             u32,
             NumberDictionaryBaseShape,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionary::ENTRY_VALUE_INDEX },
             { HAS_DETAILS },
             BaseDictionaryShape<u32>,
@@ -789,6 +791,8 @@ where
         Handle<NumberDictionary>,
         u32,
         NumberDictionaryBaseShape,
+        { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+        { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
         { NumberDictionary::ENTRY_VALUE_INDEX },
         { HAS_DETAILS },
         BaseDictionaryShape<u32>,
@@ -799,8 +803,21 @@ where
     >>::add(isolate, dictionary, element, value, details, entry_out))
 }
 
-pub trait Add<IsolateT, T, U, V, const N: i32, const M: bool, W, X, const K: i32, const L: i32, const N2: i32>:
-    Sized
+pub trait Add<
+    IsolateT,
+    T,
+    U,
+    V,
+    const N: i32,
+    const M: i32,
+    const K: i32,
+    const L: bool,
+    W,
+    X,
+    const N2: i32,
+    const N2_2: i32,
+    const N2_3: i32,
+>: Sized
 {
     unsafe fn add(
         isolate: *mut IsolateT,
@@ -813,11 +830,7 @@ pub trait Add<IsolateT, T, U, V, const N: i32, const M: bool, W, X, const K: i32
 }
 
 pub unsafe fn dictionary_update_max_number_key(dictionary: DirectHandle<NumberDictionary>, element: u32) {
-    NumberDictionary::update_max_number_key(
-        dictionary.arrow().arrow().arrow(),
-        element,
-        DirectHandle::<JSObject>::new(),
-    );
+    NumberDictionary::update_max_number_key(dictionary.arrow().arrow().arrow(), element, DirectHandle::new());
     NumberDictionary::set_requires_slow_elements(dictionary.arrow().arrow().arrow());
 }
 
@@ -838,7 +851,7 @@ pub unsafe fn get_existing_value_index(value: TaggedObject) -> i32 {
     if is_smi_object(value) { Smi::to_int(value) } else { ACCESSOR_NOT_DEFINED }
 }
 
-pub trait FindEntry<IsolateT, T, const N: bool, U, V>: Sized {
+pub trait FindEntry<IsolateT, T, const N: i32, const M: i32, const K: bool, U, V>: Sized {
     unsafe fn find_entry(this: *mut Self, isolate: *mut IsolateT, key: T) -> InternalIndex;
 }
 
@@ -853,6 +866,8 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
     HashTable<NameDictionary, NameDictionaryShape>: FindEntry<
             IsolateT,
             DirectHandle<Name>,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             BaseNameDictionaryShape,
             T,
@@ -865,6 +880,8 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
             Handle<NameDictionary>,
             DirectHandle<Name>,
             BaseNameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionary::ENTRY_VALUE_INDEX },
             { HAS_DETAILS },
             BaseDictionaryShape<DirectHandle<Name>>,
@@ -877,13 +894,15 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
     let mut entry = <HashTable<NameDictionary, NameDictionaryShape> as FindEntry<
         IsolateT,
         DirectHandle<Name>,
+        { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+        { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
         { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
         BaseNameDictionaryShape,
         T,
     >>::find_entry(
         dictionary.arrow().arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
         isolate,
-        DirectHandle::<Name>::from_handle(key),
+        DirectHandle::from_handle(key),
     );
     let is_elements_dictionary = false;
     if entry.is_not_found() {
@@ -908,29 +927,27 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                 <TaggedSmi as ast::DirectHandle<IsolateT, Smi>>::direct_handle(value, isolate),
             )
         } else {
-            let pair =
-                DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
-                    <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
-                ));
-            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<TaggedSmi, TaggedSmi, Smi, Smi>(value));
+            // DCHECK(value_kind == ClassBoilerplate::Getter || value_kind == ClassBoilerplate::Setter || value_kind ==
+            //     ClassBoilerplate::AutoAccessor);
+            let pair = DirectHandle::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
+                <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
+            ));
+            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<Smi, Smi, _, _>(value));
             DirectHandle::<Object>::from_direct_handle_accessor_pair(pair)
         };
         // Add value to the dictionary without updating next enumeration index.
-        let dict =
-            DirectHandle::<NameDictionary>::from_handle(dictionary_add_no_update_next_enumeration_index_isolate::<
-                IsolateT,
-            >(
-                isolate,
-                dictionary,
-                DirectHandle::<Name>::from_handle(key),
-                value_handle,
-                details,
-                &raw mut entry,
-            ));
+        let dict = DirectHandle::from_handle(dictionary_add_no_update_next_enumeration_index_isolate::<IsolateT>(
+            isolate,
+            dictionary,
+            DirectHandle::from_handle(key),
+            value_handle,
+            details,
+            &raw mut entry,
+        ));
         // It is crucial to avoid dictionary reallocations because it may remove
         // potential gaps in enumeration indices values that are necessary for
         // inserting computed properties into right places in the enumeration order.
-        let _cmp = cmp_eq_impl_tagged::<NameDictionary, NameDictionary>(dict.deref(), dictionary.deref());
+        let _cmp = cmp_eq_impl_tagged(dict.deref(), dictionary.deref());
         rt::check!(_cmp, v8_fatal, c"*dict == *dictionary");
     } else {
         // Entry found, update it.
@@ -949,17 +966,19 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
             compute_enumeration_index(key_index)
         };
         let existing_value =
-            Dictionary::<NameDictionary, NameDictionaryShape>::value_at::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
-                dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-            );
+            Dictionary::value_at::<
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                { NameDictionary::ENTRY_VALUE_INDEX },
+            >(dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry);
         if matches!(value_kind, ClassBoilerplateValueKind::Data) {
             // Computed value is a normal method.
             if is_accessor_pair(existing_value) {
-                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let current_pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(existing_value);
                 let existing_getter_index = get_existing_value_index(AccessorPair::getter(current_pair.arrow()));
                 let existing_setter_index = get_existing_value_index(AccessorPair::setter(current_pair.arrow()));
                 // At least one of the accessors must already be defined.
+                // DCHECK(existing_getter_index >= 0 || existing_setter_index >= 0);
                 if existing_getter_index < key_index && existing_setter_index < key_index {
                     // Either both getter and setter were defined before the computed
                     // method or just one of them was defined before while the other one
@@ -970,7 +989,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                         PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_existing,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                    Dictionary::details_at_put::<
                         BaseDictionaryShape<DirectHandle<Name>>,
                         NameDictionaryShape,
                         { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
@@ -981,7 +1000,9 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                         entry,
                         details,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::value_at_put::<
+                    Dictionary::value_at_put::<
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                         { NameDictionary::ENTRY_VALUE_INDEX },
                     >(
                         dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
@@ -990,6 +1011,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 } else if existing_getter_index != ACCESSOR_NOT_DEFINED && existing_getter_index < key_index {
+                    // DCHECK_LT(key_index, existing_setter_index);
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the setter method. So we clear
@@ -1007,6 +1029,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 } else if existing_setter_index != ACCESSOR_NOT_DEFINED && existing_setter_index < key_index {
+                    // DCHECK_LT(key_index, existing_getter_index);
                     // Setter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the getter method. So we clear
@@ -1031,6 +1054,9 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                     // 3.) the setter, and the getter isn't defined.
                     // Therefore, the computed value is overwritten, receiving the
                     // computed property's enum index.
+                    // DCHECK(key_index < existing_getter_index || existing_getter_index == ACCESSOR_NOT_DEFINED);
+                    // DCHECK(key_index < existing_setter_index || existing_setter_index == ACCESSOR_NOT_DEFINED);
+                    // DCHECK(existing_getter_index != ACCESSOR_NOT_DEFINED || existing_setter_index != ACCESSOR_NOT_DEFINED);
                     if !is_elements_dictionary {
                         // The enum index is unused by elements dictionaries,
                         // which is why we don't need to update the property details if
@@ -1040,7 +1066,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                             entry,
                         );
                         details = details.set_index(enum_order_computed);
-                        Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                        Dictionary::details_at_put::<
                             BaseDictionaryShape<DirectHandle<Name>>,
                             NameDictionaryShape,
                             { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
@@ -1055,6 +1081,11 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                 }
             } else {
                 // if (existing_value.IsAccessorPair()) ends here
+                // DCHECK(value_kind == ClassBoilerplate::Data);
+                // DCHECK_IMPLIES(!is_smi(existing_value), IsAccessorInfo(existing_value));
+                // DCHECK_IMPLIES(!is_smi(existing_value), Cast<AccessorInfo>(existing_value)->name() ==
+                //     *isolate->factory()->length_string() || Cast<AccessorInfo>(existing_value)->name() ==
+                //     *isolate->factory()->name_string());
                 if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                     // Overwrite existing value because it was defined before the computed
                     // one (AccessorInfo "length" and "name" properties are always defined
@@ -1065,7 +1096,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                         PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_existing,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                    Dictionary::details_at_put::<
                         BaseDictionaryShape<DirectHandle<Name>>,
                         NameDictionaryShape,
                         { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
@@ -1076,7 +1107,9 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                         entry,
                         details,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::value_at_put::<
+                    Dictionary::value_at_put::<
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                         { NameDictionary::ENTRY_VALUE_INDEX },
                     >(
                         dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
@@ -1097,7 +1130,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                             PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                             enum_order_computed,
                         );
-                        Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                        Dictionary::details_at_put::<
                             BaseDictionaryShape<DirectHandle<Name>>,
                             NameDictionaryShape,
                             { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
@@ -1115,7 +1148,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
             // if (value_kind == ClassBoilerplate::Data) ends here
             if is_accessor_pair(existing_value) {
                 // Update respective component of existing AccessorPair.
-                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let current_pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(existing_value);
                 let mut updated = false;
                 match value_kind {
                     ClassBoilerplateValueKind::AutoAccessor => {
@@ -1180,7 +1213,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                             PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                             enum_order_computed,
                         );
-                        Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                        Dictionary::details_at_put::<
                             BaseDictionaryShape<DirectHandle<Name>>,
                             NameDictionaryShape,
                             { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
@@ -1196,10 +1229,9 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
             } else if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                 // Overwrite the existing data property because it was defined before
                 // the computed accessor property.
-                let pair =
-                    DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
-                        <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
-                    ));
+                let pair = DirectHandle::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
+                    <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
+                ));
                 set_accessor_placeholder_indices(pair.deref(), value_kind, value);
                 let mut details = PropertyDetails::with_kind_and_constness(
                     PropertyKind::Accessor,
@@ -1207,7 +1239,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                     PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                     enum_order_existing,
                 );
-                Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                Dictionary::details_at_put::<
                     BaseDictionaryShape<DirectHandle<Name>>,
                     NameDictionaryShape,
                     { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
@@ -1216,7 +1248,11 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                 >(
                     dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details
                 );
-                Dictionary::<NameDictionary, NameDictionaryShape>::value_at_put::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
+                Dictionary::value_at_put::<
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                    { NameDictionary::ENTRY_VALUE_INDEX },
+                >(
                     dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
                     entry,
                     TaggedObject::from_tagged_impl(pair.deref().base.base),
@@ -1237,7 +1273,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
                         PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_computed,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                    Dictionary::details_at_put::<
                         BaseDictionaryShape<DirectHandle<Name>>,
                         NameDictionaryShape,
                         { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
@@ -1262,8 +1298,15 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
     value_kind: ClassBoilerplateValueKind,
     value: TaggedSmi,
 ) where
-    HashTable<NumberDictionary, NumberDictionaryShape>:
-        FindEntry<IsolateT, u32, { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK }, NumberDictionaryBaseShape, T>,
+    HashTable<NumberDictionary, NumberDictionaryShape>: FindEntry<
+            IsolateT,
+            u32,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+            { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
+            NumberDictionaryBaseShape,
+            T,
+        >,
     TaggedSmi: ast::DirectHandle<IsolateT, Smi>,
     FactoryBase<U>: NewAccessorPair + NullValue,
     IsolateT: Factory<U>,
@@ -1272,6 +1315,8 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
             Handle<NumberDictionary>,
             u32,
             NumberDictionaryBaseShape,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionary::ENTRY_VALUE_INDEX },
             { HAS_DETAILS },
             BaseDictionaryShape<u32>,
@@ -1284,6 +1329,8 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
     let mut entry = <HashTable<NumberDictionary, NumberDictionaryShape> as FindEntry<
         IsolateT,
         u32,
+        { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+        { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
         { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
         NumberDictionaryBaseShape,
         T,
@@ -1315,11 +1362,12 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                 <TaggedSmi as ast::DirectHandle<IsolateT, Smi>>::direct_handle(value, isolate),
             )
         } else {
-            let pair =
-                DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
-                    <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
-                ));
-            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<TaggedSmi, TaggedSmi, Smi, Smi>(value));
+            // DCHECK(value_kind == ClassBoilerplate::Getter || value_kind == ClassBoilerplate::Setter || value_kind ==
+            //     ClassBoilerplate::AutoAccessor);
+            let pair = DirectHandle::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
+                <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
+            ));
+            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<Smi, Smi, _, _>(value));
             DirectHandle::<Object>::from_direct_handle_accessor_pair(pair)
         };
         // Add value to the dictionary without updating next enumeration index.
@@ -1334,9 +1382,9 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
         // It is crucial to avoid dictionary reallocations because it may remove
         // potential gaps in enumeration indices values that are necessary for
         // inserting computed properties into right places in the enumeration order.
-        let _cmp = cmp_eq_impl_tagged::<NumberDictionary, NumberDictionary>(dict.deref(), dictionary.deref());
+        let _cmp = cmp_eq_impl_tagged(dict.deref(), dictionary.deref());
         rt::check!(_cmp, v8_fatal, c"*dict == *dictionary");
-        dictionary_update_max_number_key(DirectHandle::<NumberDictionary>::from_handle(dictionary), key);
+        dictionary_update_max_number_key(DirectHandle::from_handle(dictionary), key);
     } else {
         // Entry found, update it.
         let enum_order_existing: i32 = if IS_ORDERED_DICTIONARY_TYPE {
@@ -1354,17 +1402,19 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
             compute_enumeration_index(key_index)
         };
         let existing_value =
-            Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at::<{ NumberDictionary::ENTRY_VALUE_INDEX }>(
-                dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                entry,
-            );
+            Dictionary::value_at::<
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                { NumberDictionary::ENTRY_VALUE_INDEX },
+            >(dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry);
         if matches!(value_kind, ClassBoilerplateValueKind::Data) {
             // Computed value is a normal method.
             if is_accessor_pair(existing_value) {
-                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let current_pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(existing_value);
                 let existing_getter_index = get_existing_value_index(AccessorPair::getter(current_pair.arrow()));
                 let existing_setter_index = get_existing_value_index(AccessorPair::setter(current_pair.arrow()));
                 // At least one of the accessors must already be defined.
+                // DCHECK(existing_getter_index >= 0 || existing_setter_index >= 0);
                 if existing_getter_index < key_index && existing_setter_index < key_index {
                     // Either both getter and setter were defined before the computed
                     // method or just one of them was defined before while the other one
@@ -1375,7 +1425,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                         PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_existing,
                     );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                    Dictionary::details_at_put::<
                         BaseDictionaryShape<u32>,
                         NumberDictionaryShape,
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
@@ -1386,7 +1436,9 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                         entry,
                         details,
                     );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at_put::<
+                    Dictionary::value_at_put::<
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                         { NumberDictionary::ENTRY_VALUE_INDEX },
                     >(
                         dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
@@ -1395,6 +1447,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 } else if existing_getter_index != ACCESSOR_NOT_DEFINED && existing_getter_index < key_index {
+                    // DCHECK_LT(key_index, existing_setter_index);
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the setter method. So we clear
@@ -1412,6 +1465,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 } else if existing_setter_index != ACCESSOR_NOT_DEFINED && existing_setter_index < key_index {
+                    // DCHECK_LT(key_index, existing_getter_index);
                     // Setter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the getter method. So we clear
@@ -1436,6 +1490,9 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                     // 3.) the setter, and the getter isn't defined.
                     // Therefore, the computed value is overwritten, receiving the
                     // computed property's enum index.
+                    // DCHECK(key_index < existing_getter_index || existing_getter_index == ACCESSOR_NOT_DEFINED);
+                    // DCHECK(key_index < existing_setter_index || existing_setter_index == ACCESSOR_NOT_DEFINED);
+                    // DCHECK(existing_getter_index != ACCESSOR_NOT_DEFINED || existing_setter_index != ACCESSOR_NOT_DEFINED);
                     if !is_elements_dictionary {
                         // The enum index is unused by elements dictionaries,
                         // which is why we don't need to update the property details if
@@ -1446,7 +1503,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                                 entry,
                             );
                         details = details.set_index(enum_order_computed);
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                        Dictionary::details_at_put::<
                             BaseDictionaryShape<u32>,
                             NumberDictionaryShape,
                             { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
@@ -1461,6 +1518,11 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                 }
             } else {
                 // if (existing_value.IsAccessorPair()) ends here
+                // DCHECK(value_kind == ClassBoilerplate::Data);
+                // DCHECK_IMPLIES(!is_smi(existing_value), IsAccessorInfo(existing_value));
+                // DCHECK_IMPLIES(!is_smi(existing_value), Cast<AccessorInfo>(existing_value)->name() ==
+                //     *isolate->factory()->length_string() || Cast<AccessorInfo>(existing_value)->name() ==
+                //     *isolate->factory()->name_string());
                 if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                     // Overwrite existing value because it was defined before the computed
                     // one (AccessorInfo "length" and "name" properties are always defined
@@ -1471,7 +1533,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                         PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_existing,
                     );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                    Dictionary::details_at_put::<
                         BaseDictionaryShape<u32>,
                         NumberDictionaryShape,
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
@@ -1482,7 +1544,9 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                         entry,
                         details,
                     );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at_put::<
+                    Dictionary::value_at_put::<
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                         { NumberDictionary::ENTRY_VALUE_INDEX },
                     >(
                         dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
@@ -1503,7 +1567,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                             PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                             enum_order_computed,
                         );
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                        Dictionary::details_at_put::<
                             BaseDictionaryShape<u32>,
                             NumberDictionaryShape,
                             { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
@@ -1521,7 +1585,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
             // if (value_kind == ClassBoilerplate::Data) ends here
             if is_accessor_pair(existing_value) {
                 // Update respective component of existing AccessorPair.
-                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let current_pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(existing_value);
                 let mut updated = false;
                 match value_kind {
                     ClassBoilerplateValueKind::AutoAccessor => {
@@ -1586,7 +1650,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                             PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                             enum_order_computed,
                         );
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                        Dictionary::details_at_put::<
                             BaseDictionaryShape<u32>,
                             NumberDictionaryShape,
                             { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
@@ -1602,10 +1666,9 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
             } else if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                 // Overwrite the existing data property because it was defined before
                 // the computed accessor property.
-                let pair =
-                    DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
-                        <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
-                    ));
+                let pair = DirectHandle::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
+                    <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
+                ));
                 set_accessor_placeholder_indices(pair.deref(), value_kind, value);
                 let mut details = PropertyDetails::with_kind_and_constness(
                     PropertyKind::Accessor,
@@ -1613,7 +1676,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                     PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                     enum_order_existing,
                 );
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                Dictionary::details_at_put::<
                     BaseDictionaryShape<u32>,
                     NumberDictionaryShape,
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
@@ -1624,7 +1687,9 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                     entry,
                     details,
                 );
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at_put::<
+                Dictionary::value_at_put::<
+                    { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                     { NumberDictionary::ENTRY_VALUE_INDEX },
                 >(
                     dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
@@ -1647,7 +1712,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
                         PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_computed,
                     );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                    Dictionary::details_at_put::<
                         BaseDictionaryShape<u32>,
                         NumberDictionaryShape,
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
@@ -1696,26 +1761,29 @@ pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
             enum_order,
         );
         let value_handle: DirectHandle<Object> = if matches!(value_kind, ClassBoilerplateValueKind::Data) {
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(value, isolate))
+            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(value, isolate))
         } else {
-            let pair = DirectHandle::<AccessorPair>::from_handle(FactoryBase::<factory::Factory>::new_accessor_pair(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            ));
-            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<TaggedSmi, TaggedSmi, Smi, Smi>(value));
+            // DCHECK(value_kind == ClassBoilerplate::Getter || value_kind == ClassBoilerplate::Setter || value_kind ==
+            //     ClassBoilerplate::AutoAccessor);
+            let pair = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_accessor_pair(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<factory::Factory>));
+            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<Smi, Smi, _, _>(value));
             DirectHandle::<Object>::from_direct_handle_accessor_pair(pair)
         };
         // Add value to the dictionary without updating next enumeration index.
-        let dict = DirectHandle::<SwissNameDictionary>::from_handle(dictionary_add_no_update_next_enumeration_index(
+        let dict = DirectHandle::from_handle(dictionary_add_no_update_next_enumeration_index(
             isolate,
             dictionary,
-            DirectHandle::<Name>::from_handle(key),
+            DirectHandle::from_handle(key),
             value_handle,
             details,
         ));
         // It is crucial to avoid dictionary reallocations because it may remove
         // potential gaps in enumeration indices values that are necessary for
         // inserting computed properties into right places in the enumeration order.
-        let _cmp = cmp_eq_impl_tagged::<SwissNameDictionary, SwissNameDictionary>(dict.deref(), dictionary.deref());
+        let _cmp = cmp_eq_impl_tagged(dict.deref(), dictionary.deref());
         rt::check!(_cmp, v8_fatal, c"*dict == *dictionary");
     } else {
         // Entry found, update it.
@@ -1733,10 +1801,11 @@ pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
         if matches!(value_kind, ClassBoilerplateValueKind::Data) {
             // Computed value is a normal method.
             if is_accessor_pair(existing_value) {
-                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let current_pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(existing_value);
                 let existing_getter_index = get_existing_value_index(AccessorPair::getter(current_pair.arrow()));
                 let existing_setter_index = get_existing_value_index(AccessorPair::setter(current_pair.arrow()));
                 // At least one of the accessors must already be defined.
+                // DCHECK(existing_getter_index >= 0 || existing_setter_index >= 0);
                 if existing_getter_index < key_index && existing_setter_index < key_index {
                     // Either both getter and setter were defined before the computed
                     // method or just one of them was defined before while the other one
@@ -1754,6 +1823,7 @@ pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
                         TaggedObject::from_tagged_impl(value.base),
                     );
                 } else if existing_getter_index != ACCESSOR_NOT_DEFINED && existing_getter_index < key_index {
+                    // DCHECK_LT(key_index, existing_setter_index);
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the setter method. So we clear
@@ -1771,6 +1841,7 @@ pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 } else if existing_setter_index != ACCESSOR_NOT_DEFINED && existing_setter_index < key_index {
+                    // DCHECK_LT(key_index, existing_getter_index);
                     // Setter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the getter method. So we clear
@@ -1795,6 +1866,9 @@ pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
                     // 3.) the setter, and the getter isn't defined.
                     // Therefore, the computed value is overwritten, receiving the
                     // computed property's enum index.
+                    // DCHECK(key_index < existing_getter_index || existing_getter_index == ACCESSOR_NOT_DEFINED);
+                    // DCHECK(key_index < existing_setter_index || existing_setter_index == ACCESSOR_NOT_DEFINED);
+                    // DCHECK(existing_getter_index != ACCESSOR_NOT_DEFINED || existing_setter_index != ACCESSOR_NOT_DEFINED);
                     if !is_elements_dictionary {
                         // The enum index is unused by elements dictionaries,
                         // which is why we don't need to update the property details if
@@ -1807,6 +1881,11 @@ pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
                 }
             } else {
                 // if (existing_value.IsAccessorPair()) ends here
+                // DCHECK(value_kind == ClassBoilerplate::Data);
+                // DCHECK_IMPLIES(!is_smi(existing_value), IsAccessorInfo(existing_value));
+                // DCHECK_IMPLIES(!is_smi(existing_value), Cast<AccessorInfo>(existing_value)->name() ==
+                //     *isolate->factory()->length_string() || Cast<AccessorInfo>(existing_value)->name() ==
+                //     *isolate->factory()->name_string());
                 if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                     // Overwrite existing value because it was defined before the computed
                     // one (AccessorInfo "length" and "name" properties are always defined
@@ -1844,7 +1923,7 @@ pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
             // if (value_kind == ClassBoilerplate::Data) ends here
             if is_accessor_pair(existing_value) {
                 // Update respective component of existing AccessorPair.
-                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let current_pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(existing_value);
                 let mut updated = false;
                 match value_kind {
                     ClassBoilerplateValueKind::AutoAccessor => {
@@ -1915,10 +1994,9 @@ pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
             } else if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                 // Overwrite the existing data property because it was defined before
                 // the computed accessor property.
-                let pair =
-                    DirectHandle::<AccessorPair>::from_handle(FactoryBase::<factory::Factory>::new_accessor_pair(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                    ));
+                let pair = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_accessor_pair(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                ));
                 set_accessor_placeholder_indices(pair.deref(), value_kind, value);
                 let mut details = PropertyDetails::with_kind_and_constness(
                     PropertyKind::Accessor,
@@ -1959,6 +2037,8 @@ where
     HashTable<NameDictionary, NameDictionaryShape>: FindEntry<
             IsolateT,
             DirectHandle<Name>,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             BaseNameDictionaryShape,
             T,
@@ -1971,6 +2051,8 @@ where
             Handle<NameDictionary>,
             DirectHandle<Name>,
             BaseNameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionary::ENTRY_VALUE_INDEX },
             { HAS_DETAILS },
             BaseDictionaryShape<DirectHandle<Name>>,
@@ -2013,7 +2095,7 @@ pub struct ObjectDescriptor<IsolateT> {
     pub computed_properties: Handle<FixedArray>,
     /// This temporary handle is used for storing to descriptor array.
     pub temp_handle: Handle<Object>,
-    pub _of: std::marker::PhantomData<IsolateT>,
+    pub _of: PhantomData<IsolateT>,
 }
 
 impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
@@ -2039,12 +2121,12 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
             element_count: 0,
             computed_count: 0,
             current_computed_index: 0,
-            descriptor_array_template: Handle::<DescriptorArray>::new(),
-            properties_dictionary_template: Handle::<HeapObject>::new(),
-            elements_dictionary_template: Handle::<NumberDictionary>::new(),
-            computed_properties: Handle::<FixedArray>::new(),
-            temp_handle: Handle::<Object>::new(),
-            _of: std::marker::PhantomData,
+            descriptor_array_template: Handle::new(),
+            properties_dictionary_template: Handle::new(),
+            elements_dictionary_template: Handle::new(),
+            computed_properties: Handle::new(),
+            temp_handle: Handle::new(),
+            _of: PhantomData,
         }
     }
 
@@ -2057,9 +2139,9 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
     #[inline]
     pub unsafe fn properties_template(this: *const Self) -> Handle<Object> {
         if Self::has_dictionary_properties(this) {
-            Handle::<Object>::from_handle::<HeapObject>((*this).properties_dictionary_template)
+            Handle::<Object>::from_handle((*this).properties_dictionary_template)
         } else {
-            cast::<Handle<DescriptorArray>, Handle<Object>, Object, DescriptorArray>((*this).descriptor_array_template)
+            cast::<Object, DescriptorArray, _, Handle<Object>>((*this).descriptor_array_template)
         }
     }
 
@@ -2088,20 +2170,19 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
         let factory = <IsolateT as Factory<T>>::factory(isolate);
         (*this).descriptor_array_template =
             FactoryBase::<T>::empty_descriptor_array::<IsolateT>(factory as *mut FactoryBase<T>);
-        (*this).properties_dictionary_template = Handle::<HeapObject>::from_handle::<NameDictionary>(
-            FactoryBase::<T>::empty_property_dictionary::<IsolateT>(factory as *mut FactoryBase<T>),
-        );
+        (*this).properties_dictionary_template = Handle::from_handle(FactoryBase::<T>::empty_property_dictionary::<
+            IsolateT,
+        >(factory as *mut FactoryBase<T>));
         if (*this).property_count != 0 || (*this).computed_count != 0 || (*this).property_slack != 0 {
             if Self::has_dictionary_properties(this) {
                 let need_space_for =
                     (*this).property_count.wrapping_add((*this).computed_count).wrapping_add((*this).property_slack);
-                (*this).properties_dictionary_template =
-                    Handle::<HeapObject>::from_handle::<NameDictionary>(NameDictionary::make::<IsolateT>(
-                        isolate,
-                        need_space_for,
-                        AllocationType::Old,
-                        MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-                    ));
+                (*this).properties_dictionary_template = Handle::from_handle(NameDictionary::make::<IsolateT>(
+                    isolate,
+                    need_space_for,
+                    AllocationType::Old,
+                    MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+                ));
             } else {
                 (*this).descriptor_array_template = DescriptorArray::allocate::<IsolateT, T>(
                     isolate,
@@ -2131,9 +2212,8 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
         } else {
             <FactoryBase<T> as EmptyFixedArray>::empty_fixed_array(factory as *mut FactoryBase<T>)
         };
-        (*this).temp_handle = Handle::<Object>::from_handle::<Smi>(
-            <TaggedSmi as modules::Handle<IsolateT, Smi>>::handle(Smi::zero(), isolate),
-        );
+        (*this).temp_handle =
+            Handle::from_handle(<TaggedSmi as modules::Handle<IsolateT, Smi>>::handle(Smi::zero(), isolate));
     }
 
     #[inline]
@@ -2149,6 +2229,8 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
                 Handle<NameDictionary>,
                 DirectHandle<Name>,
                 BaseNameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<DirectHandle<Name>>,
@@ -2159,21 +2241,21 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
             >,
     {
         let is_accessor = is_accessor_info(value.deref_object());
+        // DCHECK(!IsAccessorPair(*value));
         if Self::has_dictionary_properties(this) {
             let kind: PropertyKind = if is_accessor { PropertyKind::Accessor } else { PropertyKind::Data };
             let enum_order = (*this).next_enumeration_index;
             (*this).next_enumeration_index = enum_order.wrapping_add(1);
             let details = PropertyDetails::with_kind(kind, attribs, PropertyCellType::NO_CELL, enum_order);
-            (*this).properties_dictionary_template = Handle::<HeapObject>::from_handle::<NameDictionary>(
-                dictionary_add_no_update_next_enumeration_index_isolate::<IsolateT>(
+            (*this).properties_dictionary_template =
+                Handle::from_handle(dictionary_add_no_update_next_enumeration_index_isolate::<IsolateT>(
                     isolate,
                     Self::properties_dictionary_template(this),
                     name,
                     value,
                     details,
-                    std::ptr::null_mut::<InternalIndex>(),
-                ),
-            );
+                    ptr::null_mut(),
+                ));
         } else {
             let mut d: Descriptor = if is_accessor {
                 Descriptor::accessor_constant(name, value, attribs)
@@ -2195,6 +2277,8 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
         HashTable<NameDictionary, NameDictionaryShape>: FindEntry<
                 IsolateT,
                 DirectHandle<Name>,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 BaseNameDictionaryShape,
                 T,
@@ -2207,6 +2291,8 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
                 Handle<NameDictionary>,
                 DirectHandle<Name>,
                 BaseNameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<DirectHandle<Name>>,
@@ -2232,12 +2318,12 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
                 &raw mut (*this).temp_handle,
                 TaggedObject::from_tagged_impl(value.base),
             );
-            add_to_descriptor_array_template::<IsolateT, U>(
+            add_to_descriptor_array_template::<_, U>(
                 isolate,
-                DirectHandle::<DescriptorArray>::from_handle((*this).descriptor_array_template),
-                DirectHandle::<Name>::from_handle(name),
+                DirectHandle::from_handle((*this).descriptor_array_template),
+                DirectHandle::from_handle(name),
                 value_kind,
-                DirectHandle::<Object>::from_handle((*this).temp_handle),
+                DirectHandle::from_handle((*this).temp_handle),
             );
         }
     }
@@ -2253,6 +2339,8 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
         HashTable<NumberDictionary, NumberDictionaryShape>: FindEntry<
                 IsolateT,
                 u32,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
                 NumberDictionaryBaseShape,
                 T,
@@ -2265,6 +2353,8 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
                 Handle<NumberDictionary>,
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -2304,27 +2394,28 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
     #[inline]
     pub unsafe fn update_next_enumeration_index(this: *mut Self, value_index: i32) {
         let current_index = compute_enumeration_index(value_index);
+        // DCHECK_LE(next_enumeration_index, current_index);
         (*this).next_enumeration_index = current_index.wrapping_add(1);
     }
 
     #[inline]
     pub unsafe fn finalize(this: *mut Self, isolate: *mut IsolateT) {
         if Self::has_dictionary_properties(this) {
+            // DCHECK_EQ(current_computed_index, computed_properties->ulength().value());
             if !false {
-                BaseNameDictionary::<NameDictionary, NameDictionaryShape>::set_next_enumeration_index(
+                BaseNameDictionary::set_next_enumeration_index(
                     Self::properties_dictionary_template(this).arrow().arrow()
                         as *mut BaseNameDictionary<NameDictionary, NameDictionaryShape>,
                     (*this).next_enumeration_index,
                 );
             }
+            // DCHECK(descriptor_array_template->IsSortedNoDuplicates());
         }
     }
 
     #[inline]
     pub unsafe fn properties_dictionary_template(this: *const Self) -> Handle<NameDictionary> {
-        cast::<Handle<HeapObject>, Handle<NameDictionary>, NameDictionary, HeapObject>(
-            (*this).properties_dictionary_template,
-        )
+        cast::<NameDictionary, HeapObject, _, _>((*this).properties_dictionary_template)
     }
 }
 
@@ -2375,6 +2466,8 @@ impl ClassBoilerplate {
         HashTable<NumberDictionary, NumberDictionaryShape>: FindEntry<
                 IsolateT,
                 u32,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
                 NumberDictionaryBaseShape,
                 T,
@@ -2387,6 +2480,8 @@ impl ClassBoilerplate {
                 Handle<NumberDictionary>,
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -2414,18 +2509,18 @@ impl ClassBoilerplate {
         let mut static_desc = ObjectDescriptor::<Isolate>::new(Self::MINIMUM_CLASS_PROPERTIES_COUNT);
         let mut instance_desc = ObjectDescriptor::<Isolate>::new(Self::MINIMUM_PROTOTYPE_PROPERTIES_COUNT);
         let mut i: i32 = 0;
-        while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(expr)) {
-            let property = *ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(expr), i);
+        while i < ZoneList::length(ClassLiteral::public_members(expr)) {
+            let property = *ZoneList::at(ClassLiteral::public_members(expr), i);
             let desc: *mut ObjectDescriptor<Isolate> =
                 if ClassLiteralProperty::is_static(property) { &raw mut static_desc } else { &raw mut instance_desc };
             if (*property).base.is_computed_name() {
                 if !matches!(ClassLiteralProperty::kind(property), ClassLiteralPropertyKind::FIELD) {
-                    ObjectDescriptor::<Isolate>::inc_computed_count(desc);
+                    ObjectDescriptor::inc_computed_count(desc);
                 }
             } else if Literal::is_property_name(AstNode::as_literal_mut((*property).base.key() as *mut AstNode)) {
-                ObjectDescriptor::<Isolate>::inc_properties_count(desc);
+                ObjectDescriptor::inc_properties_count(desc);
             } else {
-                ObjectDescriptor::<Isolate>::inc_elements_count(desc);
+                ObjectDescriptor::inc_elements_count(desc);
             }
             i += 1;
         }
@@ -2438,7 +2533,7 @@ impl ClassBoilerplate {
         ObjectDescriptor::<Isolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
                 factory as *mut FactoryBase<factory::Factory>,
             )),
             DirectHandle::<Object>::from_handle_accessor_info(factory::Factory::function_length_accessor(factory)),
@@ -2450,7 +2545,7 @@ impl ClassBoilerplate {
         ObjectDescriptor::<Isolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::name_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::name_string(
                 factory as *mut FactoryBase<factory::Factory>,
             )),
             DirectHandle::<Object>::from_handle_accessor_info(factory::Factory::function_name_accessor(factory)),
@@ -2461,27 +2556,23 @@ impl ClassBoilerplate {
         ObjectDescriptor::<Isolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::prototype_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::prototype_string(
                 factory as *mut FactoryBase<factory::Factory>,
             )),
             DirectHandle::<Object>::from_handle_accessor_info(factory::Factory::function_prototype_accessor(factory)),
             attribs,
         );
-        let class_positions = DirectHandle::<ClassPositions>::from_handle(
-            FactoryBase::<factory::Factory>::new_class_positions::<Isolate>(
-                factory as *mut FactoryBase<factory::Factory>,
-                ClassLiteral::start_position(expr),
-                ClassLiteral::end_position(expr),
-            ),
-        );
+        let class_positions = DirectHandle::from_handle(FactoryBase::new_class_positions::<Isolate>(
+            factory as *mut FactoryBase<factory::Factory>,
+            ClassLiteral::start_position(expr),
+            ClassLiteral::end_position(expr),
+        ));
         ObjectDescriptor::<Isolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_symbol(
-                FactoryBase::<factory::Factory>::class_positions_symbol::<Isolate>(
-                    factory as *mut FactoryBase<factory::Factory>,
-                ),
-            ),
+            DirectHandle::from_handle_symbol(FactoryBase::class_positions_symbol::<Isolate>(
+                factory as *mut FactoryBase<factory::Factory>,
+            )),
             DirectHandle::<Object>::from_direct_handle_class_positions(class_positions),
             DONT_ENUM,
         );
@@ -2496,7 +2587,7 @@ impl ClassBoilerplate {
         ObjectDescriptor::<Isolate>::add_constant(
             &raw mut instance_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::constructor_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::constructor_string(
                 factory as *mut FactoryBase<factory::Factory>,
             )),
             value,
@@ -2507,9 +2598,9 @@ impl ClassBoilerplate {
         //
         let mut dynamic_argument_index = Self::FIRST_DYNAMIC_ARGUMENT_INDEX as i32;
         let mut i: i32 = 0;
-        while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(expr)) {
+        while i < ZoneList::length(ClassLiteral::public_members(expr)) {
             'next: {
-                let property = *ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(expr), i);
+                let property = *ZoneList::at(ClassLiteral::public_members(expr), i);
                 let mut value_kind = ClassBoilerplateValueKind::Data;
                 let value_index = dynamic_argument_index;
                 match ClassLiteralProperty::kind(property) {
@@ -2523,6 +2614,7 @@ impl ClassBoilerplate {
                         value_kind = ClassBoilerplateValueKind::Setter;
                     }
                     ClassLiteralPropertyKind::FIELD => {
+                        // DCHECK_IMPLIES(property->is_computed_name(), !property->is_private());
                         if (*property).base.is_computed_name() {
                             dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
                         }
@@ -2542,7 +2634,7 @@ impl ClassBoilerplate {
                 if (*property).base.is_computed_name() {
                     let computed_name_index = value_index;
                     dynamic_argument_index = dynamic_argument_index.wrapping_add(2); // Computed name and value indices.
-                    ObjectDescriptor::<Isolate>::add_computed(desc, value_kind, computed_name_index);
+                    ObjectDescriptor::add_computed(desc, value_kind, computed_name_index);
                     break 'next;
                 }
                 dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
@@ -2557,13 +2649,13 @@ impl ClassBoilerplate {
                         value_index,
                     );
                 } else {
-                    let name = Handle::<String>::from_handle::<InternalizedString>(AstRawString::string(
-                        Literal::as_raw_property_name(key_literal),
-                    ));
+                    let name =
+                        Handle::<String>::from_handle(AstRawString::string(Literal::as_raw_property_name(key_literal)));
+                    // DCHECK(is_internalized_string(*name));
                     ObjectDescriptor::<Isolate>::add_named_property::<BaseNameDictionaryShape, factory::Factory>(
                         desc,
                         isolate,
-                        Handle::<Name>::from_handle::<String>(name),
+                        Handle::from_handle(name),
                         value_kind,
                         value_index,
                     );
@@ -2571,23 +2663,23 @@ impl ClassBoilerplate {
             }
             i += 1;
         }
-        ObjectDescriptor::<Isolate>::finalize(&raw mut static_desc, isolate);
-        ObjectDescriptor::<Isolate>::finalize(&raw mut instance_desc, isolate);
-        let result = indirect_handle_with_isolate::<Self>(
-            FactoryBase::<factory::Factory>::make_with_allocation_number_dictionary::<Isolate>(
+        ObjectDescriptor::finalize(&raw mut static_desc, isolate);
+        ObjectDescriptor::finalize(&raw mut instance_desc, isolate);
+        let result = indirect_handle_with_isolate(
+            FactoryBase::make_with_allocation_number_dictionary::<Isolate>(
                 factory as *mut FactoryBase<factory::Factory>,
                 allocation,
                 &raw mut dynamic_argument_index,
-                &mut ObjectDescriptor::<Isolate>::properties_template(&raw const static_desc),
-                &mut ObjectDescriptor::<Isolate>::elements_template(&raw const static_desc),
-                &mut ObjectDescriptor::<Isolate>::computed_properties(&raw const static_desc),
-                &mut ObjectDescriptor::<Isolate>::properties_template(&raw const instance_desc),
-                &mut ObjectDescriptor::<Isolate>::elements_template(&raw const instance_desc),
-                &mut ObjectDescriptor::<Isolate>::computed_properties(&raw const instance_desc),
+                &mut ObjectDescriptor::properties_template(&raw const static_desc),
+                &mut ObjectDescriptor::elements_template(&raw const static_desc),
+                &mut ObjectDescriptor::computed_properties(&raw const static_desc),
+                &mut ObjectDescriptor::properties_template(&raw const instance_desc),
+                &mut ObjectDescriptor::elements_template(&raw const instance_desc),
+                &mut ObjectDescriptor::computed_properties(&raw const instance_desc),
             ),
             isolate,
         );
-        HandleScope::close_and_escape::<Self>(&raw mut scope, result)
+        HandleScope::close_and_escape::<_, Tagged<Self>>(&raw mut scope, result)
     }
 
     pub unsafe fn make_local_isolate(
@@ -2603,18 +2695,18 @@ impl ClassBoilerplate {
         let mut static_desc = ObjectDescriptor::<LocalIsolate>::new(Self::MINIMUM_CLASS_PROPERTIES_COUNT);
         let mut instance_desc = ObjectDescriptor::<LocalIsolate>::new(Self::MINIMUM_PROTOTYPE_PROPERTIES_COUNT);
         let mut i: i32 = 0;
-        while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(expr)) {
-            let property = *ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(expr), i);
+        while i < ZoneList::length(ClassLiteral::public_members(expr)) {
+            let property = *ZoneList::at(ClassLiteral::public_members(expr), i);
             let desc: *mut ObjectDescriptor<LocalIsolate> =
                 if ClassLiteralProperty::is_static(property) { &raw mut static_desc } else { &raw mut instance_desc };
             if (*property).base.is_computed_name() {
                 if !matches!(ClassLiteralProperty::kind(property), ClassLiteralPropertyKind::FIELD) {
-                    ObjectDescriptor::<LocalIsolate>::inc_computed_count(desc);
+                    ObjectDescriptor::inc_computed_count(desc);
                 }
             } else if Literal::is_property_name(AstNode::as_literal_mut((*property).base.key() as *mut AstNode)) {
-                ObjectDescriptor::<LocalIsolate>::inc_properties_count(desc);
+                ObjectDescriptor::inc_properties_count(desc);
             } else {
-                ObjectDescriptor::<LocalIsolate>::inc_elements_count(desc);
+                ObjectDescriptor::inc_elements_count(desc);
             }
             i += 1;
         }
@@ -2627,7 +2719,7 @@ impl ClassBoilerplate {
         ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<LocalFactory>::length_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<LocalFactory>::length_string(
                 factory as *mut FactoryBase<LocalFactory>,
             )),
             DirectHandle::<Object>::from_direct_handle_accessor_info(LocalFactory::function_length_accessor(factory)),
@@ -2639,7 +2731,7 @@ impl ClassBoilerplate {
         ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<LocalFactory>::name_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<LocalFactory>::name_string(
                 factory as *mut FactoryBase<LocalFactory>,
             )),
             DirectHandle::<Object>::from_direct_handle_accessor_info(LocalFactory::function_name_accessor(factory)),
@@ -2650,7 +2742,7 @@ impl ClassBoilerplate {
         ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<LocalFactory>::prototype_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<LocalFactory>::prototype_string(
                 factory as *mut FactoryBase<LocalFactory>,
             )),
             DirectHandle::<Object>::from_direct_handle_accessor_info(LocalFactory::function_prototype_accessor(
@@ -2658,21 +2750,17 @@ impl ClassBoilerplate {
             )),
             attribs,
         );
-        let class_positions = DirectHandle::<ClassPositions>::from_handle(
-            FactoryBase::<LocalFactory>::new_class_positions::<LocalIsolate>(
-                factory as *mut FactoryBase<LocalFactory>,
-                ClassLiteral::start_position(expr),
-                ClassLiteral::end_position(expr),
-            ),
-        );
+        let class_positions = DirectHandle::from_handle(FactoryBase::new_class_positions::<LocalIsolate>(
+            factory as *mut FactoryBase<LocalFactory>,
+            ClassLiteral::start_position(expr),
+            ClassLiteral::end_position(expr),
+        ));
         ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_symbol(
-                FactoryBase::<LocalFactory>::class_positions_symbol::<LocalIsolate>(
-                    factory as *mut FactoryBase<LocalFactory>,
-                ),
-            ),
+            DirectHandle::from_handle_symbol(FactoryBase::class_positions_symbol::<LocalIsolate>(
+                factory as *mut FactoryBase<LocalFactory>,
+            )),
             DirectHandle::<Object>::from_direct_handle_class_positions(class_positions),
             DONT_ENUM,
         );
@@ -2687,7 +2775,7 @@ impl ClassBoilerplate {
         ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut instance_desc,
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<LocalFactory>::constructor_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<LocalFactory>::constructor_string(
                 factory as *mut FactoryBase<LocalFactory>,
             )),
             value,
@@ -2698,9 +2786,9 @@ impl ClassBoilerplate {
         //
         let mut dynamic_argument_index = Self::FIRST_DYNAMIC_ARGUMENT_INDEX as i32;
         let mut i: i32 = 0;
-        while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(expr)) {
+        while i < ZoneList::length(ClassLiteral::public_members(expr)) {
             'next: {
-                let property = *ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(expr), i);
+                let property = *ZoneList::at(ClassLiteral::public_members(expr), i);
                 let mut value_kind = ClassBoilerplateValueKind::Data;
                 let value_index = dynamic_argument_index;
                 match ClassLiteralProperty::kind(property) {
@@ -2714,6 +2802,7 @@ impl ClassBoilerplate {
                         value_kind = ClassBoilerplateValueKind::Setter;
                     }
                     ClassLiteralPropertyKind::FIELD => {
+                        // DCHECK_IMPLIES(property->is_computed_name(), !property->is_private());
                         if (*property).base.is_computed_name() {
                             dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
                         }
@@ -2733,7 +2822,7 @@ impl ClassBoilerplate {
                 if (*property).base.is_computed_name() {
                     let computed_name_index = value_index;
                     dynamic_argument_index = dynamic_argument_index.wrapping_add(2); // Computed name and value indices.
-                    ObjectDescriptor::<LocalIsolate>::add_computed(desc, value_kind, computed_name_index);
+                    ObjectDescriptor::add_computed(desc, value_kind, computed_name_index);
                     break 'next;
                 }
                 dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
@@ -2748,13 +2837,13 @@ impl ClassBoilerplate {
                         value_index,
                     );
                 } else {
-                    let name = Handle::<String>::from_handle::<InternalizedString>(AstRawString::string(
-                        Literal::as_raw_property_name(key_literal),
-                    ));
+                    let name =
+                        Handle::<String>::from_handle(AstRawString::string(Literal::as_raw_property_name(key_literal)));
+                    // DCHECK(is_internalized_string(*name));
                     ObjectDescriptor::<LocalIsolate>::add_named_property::<(), LocalFactory>(
                         desc,
                         isolate,
-                        Handle::<Name>::from_handle::<String>(name),
+                        Handle::from_handle(name),
                         value_kind,
                         value_index,
                     );
@@ -2762,23 +2851,23 @@ impl ClassBoilerplate {
             }
             i += 1;
         }
-        ObjectDescriptor::<LocalIsolate>::finalize(&raw mut static_desc, isolate);
-        ObjectDescriptor::<LocalIsolate>::finalize(&raw mut instance_desc, isolate);
-        let result = indirect_handle_with_isolate_local_isolate::<Self>(
-            FactoryBase::<LocalFactory>::make_with_allocation_number_dictionary::<LocalIsolate>(
+        ObjectDescriptor::finalize(&raw mut static_desc, isolate);
+        ObjectDescriptor::finalize(&raw mut instance_desc, isolate);
+        let result = indirect_handle_with_isolate_local_isolate(
+            FactoryBase::make_with_allocation_number_dictionary::<LocalIsolate>(
                 factory as *mut FactoryBase<LocalFactory>,
                 allocation,
                 &raw mut dynamic_argument_index,
-                &mut ObjectDescriptor::<LocalIsolate>::properties_template(&raw const static_desc),
-                &mut ObjectDescriptor::<LocalIsolate>::elements_template(&raw const static_desc),
-                &mut ObjectDescriptor::<LocalIsolate>::computed_properties(&raw const static_desc),
-                &mut ObjectDescriptor::<LocalIsolate>::properties_template(&raw const instance_desc),
-                &mut ObjectDescriptor::<LocalIsolate>::elements_template(&raw const instance_desc),
-                &mut ObjectDescriptor::<LocalIsolate>::computed_properties(&raw const instance_desc),
+                &mut ObjectDescriptor::properties_template(&raw const static_desc),
+                &mut ObjectDescriptor::elements_template(&raw const static_desc),
+                &mut ObjectDescriptor::computed_properties(&raw const static_desc),
+                &mut ObjectDescriptor::properties_template(&raw const instance_desc),
+                &mut ObjectDescriptor::elements_template(&raw const instance_desc),
+                &mut ObjectDescriptor::computed_properties(&raw const instance_desc),
             ),
             isolate,
         );
-        LocalHandleScope::close_and_escape_class_boilerplate(scope, result)
+        LocalHandleScope::close_and_escape::<_, Tagged<Self>>(scope, result)
     }
 }
 
@@ -2794,7 +2883,7 @@ impl ArrayBoilerplateDescription {
                 print_str(print_str(os, c" ".as_ptr()), elements_kind_to_string(Self::elements_kind(this))),
                 c", ".as_ptr(),
             ),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::constant_elements(this).base.base),
+            &Brief::new(Self::constant_elements(this).base.base),
         );
     }
 }
@@ -2809,10 +2898,7 @@ impl RegExpBoilerplateDescription {
         let isolate = get_current_isolate_for_sandbox();
         ostream::shl_i32(
             print_str(
-                print_brief(
-                    print_str(os, c" ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::data(this, isolate).base.base),
-                ),
+                print_brief(print_str(os, c" ".as_ptr()), &Brief::new(Self::data(this, isolate).base.base)),
                 c", ".as_ptr(),
             ),
             Self::flags(this),

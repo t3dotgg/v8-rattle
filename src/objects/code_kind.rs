@@ -4,6 +4,7 @@
 //
 // From src/objects/code-kind.cc, src/objects/code-kind.h
 
+use std::marker::PhantomData;
 use crate::src::base::bounds::is_in_range_code_kind;
 use crate::src::base::flags::Flags;
 use crate::src::flags::flags::V8_FLAGS;
@@ -73,7 +74,7 @@ pub unsafe fn code_kind_is_builtin_or_js_function(kind: CodeKind) -> bool {
 #[inline]
 pub unsafe fn code_kind_can_deoptimize(kind: CodeKind) -> bool {
     code_kind_is_optimized_js_function(kind)
-        || (matches!(kind, CodeKind::WASM_FUNCTION) && V8_FLAGS.wasm_deopt.to_bool())
+        || (matches!(kind, CodeKind::WASM_FUNCTION) && V8_FLAGS.wasm_deopt.to_value())
 }
 
 /// TODO(jgruber): Rename or remove this predicate. Currently it means 'is this
@@ -160,11 +161,10 @@ pub unsafe fn code_kind_to_code_kind_flag(kind: CodeKind) -> CodeKindFlag {
     }
 }
 
-pub const JS_FUNCTION_CODE_KINDS_MASK: Flags<i32, i32, i32> =
-    Flags::<i32, i32, i32> { mask: 15360, _of: std::marker::PhantomData };
+pub const JS_FUNCTION_CODE_KINDS_MASK: Flags<i32, i32, i32> = Flags::<i32, i32, i32> { mask: 15360, _of: PhantomData };
 
 pub const OPTIMIZED_JS_FUNCTION_CODE_KINDS_MASK: Flags<i32, i32, i32> =
-    Flags::<i32, i32, i32> { mask: 12288, _of: std::marker::PhantomData };
+    Flags::<i32, i32, i32> { mask: 12288, _of: PhantomData };
 
 pub unsafe fn code_kind_to_string(kind: CodeKind) -> *const i8 {
     match kind {
@@ -193,12 +193,14 @@ pub unsafe fn code_kind_to_marker(kind: CodeKind, context_specialized: bool, osr
         CodeKind::BASELINE => c"^".as_ptr(),
         CodeKind::MAGLEV => {
             if !osr_offset.is_none() {
+                rt::dcheck!(!context_specialized);
                 return c"o+".as_ptr();
             }
             if context_specialized { c"+'".as_ptr() } else { c"+".as_ptr() }
         }
         CodeKind::TURBOFAN_JS => {
             if !osr_offset.is_none() {
+                rt::dcheck!(!context_specialized);
                 return c"o*".as_ptr();
             }
             if context_specialized { c"*'".as_ptr() } else { c"*".as_ptr() }

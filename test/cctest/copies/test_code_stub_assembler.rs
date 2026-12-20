@@ -16,15 +16,14 @@ use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{IntPtrT, TNode, WordT};
 use crate::src::compiler::code_assembler::CodeAssembler;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, is_js_any, is_object};
+use crate::src::handles::handles::{DirectHandle, Handle, is, is_js_any};
 use crate::src::objects::casting::{CastTraitsSmi, cast};
-use crate::src::objects::code::Code;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::{JSAny, JSAnyNotSmi, UnionHeapObject};
+use crate::src::objects::union::{JSAny, JSAnyNotSmi};
 use crate::test_::cctest::cctest_utils::get_stack_pointer;
 use crate::test_::cctest::compiler::function_tester::FunctionTester;
 use crate::test_::cctest::copies::lib::source_location::{SOURCE_LOCATION_IMPL_118_VALUE, SOURCE_LOCATION_IMPL_13_VALUE};
@@ -39,7 +38,7 @@ pub enum TestNameDictionaryLookupResult {
 }
 
 pub unsafe fn make_constant_node_object(m: *mut CodeStubAssembler, value: Handle<Object>) -> TNode<Object> {
-    if is_object::<Smi>(value) {
+    if is::<Smi, _, TaggedObject>(value) {
         return TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
             m as *mut CodeAssembler,
             Smi::to_int(value.deref_object()),
@@ -47,7 +46,7 @@ pub unsafe fn make_constant_node_object(m: *mut CodeStubAssembler, value: Handle
     }
     TNode::from_t_node_heap_object(CodeAssembler::heap_constant_no_hole_heap_object(
         m as *mut CodeAssembler,
-        cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(value),
+        cast::<HeapObject, Object, _, _>(value),
     ))
 }
 
@@ -65,9 +64,9 @@ pub unsafe fn make_constant_node_js_any(m: *mut CodeStubAssembler, value: Handle
             Smi::to_int(value.deref_2().base),
         ));
     }
-    TNode::from_t_node_js_any_not_smi(CodeAssembler::heap_constant_no_hole::<JSAnyNotSmi>(
+    TNode::from_t_node_js_any_not_smi(CodeAssembler::heap_constant_no_hole(
         m as *mut CodeAssembler,
-        cast::<Handle<JSAny>, Handle<JSAnyNotSmi>, JSAnyNotSmi, JSAny>(value),
+        cast::<JSAnyNotSmi, JSAny, _, Handle<JSAnyNotSmi>>(value),
     ))
 }
 
@@ -95,7 +94,7 @@ pub unsafe fn call_function_with_stack_pointer_checks(
     );
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let mut context = CodeAssembler::parameter_context(
+        let mut context = CodeAssembler::parameter::<Context>(
             m as *mut CodeAssembler,
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_13_VALUE.p() }),
@@ -114,10 +113,10 @@ pub unsafe fn call_function_with_stack_pointer_checks(
         let type_intptr = MachineType::IntPtr();
         let stack_pointer0 = CodeAssembler::unchecked_cast::<WordT>(
             m as *mut CodeAssembler,
-            CodeAssembler::call_c_function_2(
+            CodeAssembler::call_c_function(
                 m as *mut CodeAssembler,
                 get_stack_ptr.to_node_ptr(),
-                optional::<MachineType>::from_v_ref(type_intptr),
+                optional::from_value_ref(type_intptr),
             ),
         );
         // CSA::call_c_function() aligns stack pointer before the call, so off-by one
@@ -131,9 +130,7 @@ pub unsafe fn call_function_with_stack_pointer_checks(
                 CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 0),
                 CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 153),
                 {
-                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
-                        CallFunctionWithStackPointerChecksClosure,
-                    >(
+                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(
                         t.p(),
                         CallFunctionWithStackPointerChecksClosure {
                             m,
@@ -156,10 +153,10 @@ pub unsafe fn call_function_with_stack_pointer_checks(
         }
         let stack_pointer1 = CodeAssembler::unchecked_cast::<WordT>(
             m as *mut CodeAssembler,
-            CodeAssembler::call_c_function_2(
+            CodeAssembler::call_c_function(
                 m as *mut CodeAssembler,
                 get_stack_ptr.to_node_ptr(),
-                optional::<MachineType>::from_v_ref(type_intptr),
+                optional::from_value_ref(type_intptr),
             ),
         );
         CodeStubAssembler::fast_check(
@@ -168,18 +165,18 @@ pub unsafe fn call_function_with_stack_pointer_checks(
         );
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 42)),
+            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 42)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             1
         )
     );
     let mut result = DirectHandle::<Object>::new();
     for _ in 0..100i32 {
-        result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
+        result = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
         let _cmp = cmp_eq_impl_smi_object(Smi::from_int(42), result.deref_object());
         rt::check!(_cmp, v8_fatal, c"Smi::FromInt(42) == *result");
     }
@@ -202,7 +199,7 @@ pub struct CallFunctionWithStackPointerChecksClosure {
 impl CallFunctionWithStackPointerChecksClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        let result = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_t_node_js_any::<Smi>(
+        let result = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_with_4_args(
             (*this).m,
             *(*this).context,
             make_constant_node_js_any((*this).m, *(*this).target),
@@ -216,11 +213,8 @@ impl CallFunctionWithStackPointerChecksClosure {
             (*this).m,
             CodeStubAssembler::tagged_equal(
                 (*this).m,
-                TNode::<UnionHeapObject>::from_t_node_object(result),
-                TNode::<UnionHeapObject>::from_t_node_object(make_constant_node_object(
-                    (*this).m,
-                    *(*this).expected_result,
-                )),
+                TNode::from_t_node_object(result),
+                TNode::from_t_node_object(make_constant_node_object((*this).m, *(*this).expected_result)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_118_VALUE.p() }),
             ),
         );

@@ -379,7 +379,7 @@ impl BlockPositioningPhase {
             block_permutation =
                 BlockPositionNumberer::compute_profile_guided_block_position(&raw mut block_position_numberer)
         );
-        InstructionSequence::reorder_blocks(sequence, vector_of::<IntVector, i32>(block_permutation));
+        InstructionSequence::reorder_blocks(sequence, vector_of(block_permutation));
     }
 }
 
@@ -458,6 +458,7 @@ impl AssembleCodePhase {
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         let code_generator = PipelineData::code_generator(data);
+        rt::dcheck!(!code_generator.is_null());
         CodeGenerator::assemble_code(code_generator);
         if !PipelineData::broker(data).is_null() {
             CodeGenerator::prepare_code_on_background(
@@ -489,6 +490,7 @@ impl FinalizeCodePhase {
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         let code_generator = PipelineData::code_generator(data);
+        rt::dcheck!(!code_generator.is_null());
         PipelineData::set_code(data, CodeGenerator::finalize_code(code_generator));
     }
 }

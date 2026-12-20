@@ -25,6 +25,7 @@ use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::concurrent_marking::Construct;
 
@@ -64,7 +65,7 @@ pub static FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FinalizationRegistryCleanupTaskVtable {
             destroy: FinalizationRegistryCleanupTask::destroy,
             delete: |p0| unsafe {
@@ -77,7 +78,7 @@ pub static FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(FinalizationRegistryCleanupTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: |p0| unsafe {
                 FinalizationRegistryCleanupTask::destroy(
@@ -134,7 +135,7 @@ impl FinalizationRegistryCleanupTask {
         JSFinalizationRegistry::set_scheduled_for_cleanup(finalization_registry.arrow().arrow().arrow(), false);
         // Since FinalizationRegistry cleanup callbacks are scheduled by V8, enter the
         // FinalizationRegistry's context.
-        let native_context = DirectHandle::<NativeContext>::with_object(
+        let native_context = DirectHandle::with_object(
             JSFinalizationRegistry::native_context(finalization_registry.arrow().arrow().arrow()),
             isolate,
         );
@@ -155,13 +156,13 @@ impl FinalizationRegistryCleanupTask {
             // invoke_finalization_registry_cleanup_from_task will call into V8 API methods,
             // so we need a valid microtasks scope on the stack to avoid running into
             // the CallDepthScope check.
-            OptionalMicrotasksScope::emplace_2::<
-                Isolate,
-                *mut MicrotaskQueue,
-                MicrotasksScopeType,
-                *mut Isolate,
+            OptionalMicrotasksScope::emplace_with_3_args::<
                 *mut *mut MicrotaskQueue,
                 MicrotasksScopeType,
+                _,
+                _,
+                _,
+                *mut Isolate,
             >(
                 &raw mut microtasks_scope,
                 &raw mut v8_isolate,
@@ -190,7 +191,7 @@ impl FinalizationRegistryCleanupTask {
                     (*this).heap,
                     finalization_registry.deref(),
                     {
-                        function_7::<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>::construct::<RunInternalClosure>(t.p(), nop);
+                        function_7::<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>::construct(t.p(), nop);
                         t.live()
                     },
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,

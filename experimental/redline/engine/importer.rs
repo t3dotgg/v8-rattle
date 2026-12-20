@@ -4,16 +4,17 @@
 //
 // From experimental/redline/engine/importer.cc, experimental/redline/engine/importer.h
 
+use std::ptr;
 use crate::experimental::redline::base::file_util::{file_exists, read_file_to_string};
 use crate::experimental::redline::base::log::{LogLevel, log};
 use crate::experimental::redline::fast::ast::{
-    CallExpression, Expression, ExpressionStatement, Identifier, MemberExpression, Node, Statement, StringLiteral,
+    CallExpression, ExpressionStatement, Identifier, MemberExpression, Node, Statement, StringLiteral,
 };
 use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parser};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, unique_ptr};
-use crate::lib::string::{add_copy, add_copy_copy_str, add_str_string, string};
+use crate::lib::string::{add_string, add_string_copy, add_string_string_copy, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::vector::vector;
 
@@ -51,17 +52,12 @@ pub struct ImportInfo {
 
 impl ImportInfo {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            inlined: vector::<string, allocator<string>>::new(),
-            dropped: vector::<string, allocator<string>>::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { inlined: vector::new(), dropped: vector::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).dropped);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).inlined);
+        vector::destroy_2(&raw mut (*this).dropped);
+        vector::destroy_2(&raw mut (*this).inlined);
     }
 }
 
@@ -77,32 +73,29 @@ pub unsafe fn loaded_file(ret: *mut string, statement: *const Statement) {
     let expression_statement =
         Node::as_::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(statement as *const Node);
     if expression_statement.is_null() {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let call =
         Node::as_mut::<CallExpression, { CallExpression::KIND as u8 }>((*expression_statement).expression as *mut Node)
             as *const CallExpression;
-    if call.is_null() || vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*call).arguments) != 1
-    {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    if call.is_null() || vector::size(&raw const (*call).arguments) != 1 {
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    let argument = Node::as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>(*vector::<
-        *mut Expression,
-        allocator<*mut Expression>,
-    >::index(
-        &raw const (*call).arguments, 0
+    let argument = Node::as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>(*vector::index(
+        &raw const (*call).arguments,
+        0,
     ) as *mut Node) as *const StringLiteral;
     if argument.is_null() {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let callee =
         Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*call).callee as *mut Node) as *const Identifier;
     if !callee.is_null() {
         if !eq((*callee).name, string_view::of(c"load")) {
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         *ret = string::new_copy(&raw const (*argument).value);
@@ -112,19 +105,19 @@ pub unsafe fn loaded_file(ret: *mut string, statement: *const Statement) {
     let execute = Node::as_mut::<MemberExpression, { MemberExpression::KIND as u8 }>((*call).callee as *mut Node)
         as *const MemberExpression;
     if execute.is_null() || (*execute).computed {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let execute_name =
         Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*execute).property as *mut Node) as *const Identifier;
     if execute_name.is_null() || !eq((*execute_name).name, string_view::of(c"execute")) {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let file = Node::as_mut::<MemberExpression, { MemberExpression::KIND as u8 }>((*execute).object as *mut Node)
         as *const MemberExpression;
     if file.is_null() || (*file).computed {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let file_name =
@@ -135,7 +128,7 @@ pub unsafe fn loaded_file(ret: *mut string, statement: *const Statement) {
         || d8.is_null()
         || !eq((*d8).name, string_view::of(c"d8"))
     {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     *ret = string::new_copy(&raw const (*argument).value);
@@ -144,11 +137,11 @@ pub unsafe fn loaded_file(ret: *mut string, statement: *const Statement) {
 pub unsafe fn dir_name(ret: *mut string, path: *const string) {
     let slash = string::rfind_2(path, b'/' as i8, usize::MAX);
     if slash == usize::MAX {
-        *ret = string::with_s(c".".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c".".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if slash == 0 {
-        *ret = string::with_s(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     string::substr(ret, path, 0, slash);
@@ -156,7 +149,7 @@ pub unsafe fn dir_name(ret: *mut string, path: *const string) {
 
 pub unsafe fn ends_with(text: *const string, suffix: *const i8) -> bool {
     let n: usize = rt::strlen(suffix);
-    string::size(text) >= n && string::compare_usize_s(text, string::size(text).wrapping_sub(n), n, suffix) == 0
+    string::size(text) >= n && string::compare_usize_value(text, string::size(text).wrapping_sub(n), n, suffix) == 0
 }
 
 /// Finds the file a load() refers to: relative to the import root, then to
@@ -175,25 +168,25 @@ pub unsafe fn resolve(
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_copy(
+                add_string_string_copy(
                     t_2.p(),
                     {
-                        add_copy_copy_str(t.p(), &raw const (*options).root, c"/".as_ptr());
+                        add_string_copy(t.p(), &raw const (*options).root, c"/".as_ptr());
                         t.live()
                     },
                     file,
                 );
-                vector::<string, allocator<string>>::push_back(&raw mut candidates, t_2.live());
+                vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut candidates, t_2.live());
             }
         }
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            add_copy(
+            add_string_string_copy(
                 t_3.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             dir_name(t.p(), loader_path);
@@ -205,14 +198,11 @@ pub unsafe fn resolve(
                 },
                 file,
             );
-            vector::<string, allocator<string>>::push_back(&raw mut candidates, t_3.live());
+            vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut candidates, t_3.live());
         }
         vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut candidates, file);
     }
-    for candidate in rt::each(
-        vector::<string, allocator<string>>::begin_mut(&raw mut candidates).__i,
-        vector::<string, allocator<string>>::end_mut(&raw mut candidates).__i,
-    ) {
+    for candidate in rt::each(vector::begin_mut(&raw mut candidates).__i, vector::end_mut(&raw mut candidates).__i) {
         if file_exists(candidate) {
             string::assign_str_str_2(resolved, candidate);
             return true;
@@ -232,21 +222,13 @@ pub unsafe fn inline_loads(
 ) {
     let body = &raw mut (*Tree::root(tree)).body;
     let mut i: usize = 0;
-    while i < vector::<*mut Statement, allocator<*mut Statement>>::size(body) {
-        rt::object!(
-            string,
-            file = loaded_file(*vector::<*mut Statement, allocator<*mut Statement>>::index_mut(body, i))
-        );
+    while i < vector::size(body) {
+        rt::object!(string, file = loaded_file(*vector::index_mut(body, i)));
         if string::empty(file) {
             i += 1;
             continue;
         }
-        vector::<*mut Statement, allocator<*mut Statement>>::erase_ptr(
-            body,
-            __wrap_iter::<*const *mut Statement>::from_ptr(
-                vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(body).add(i as isize),
-            ),
-        );
+        vector::erase_ptr(body, __wrap_iter::from_ptr(vector::begin_mut(body).add(i as isize)));
         // The mjsunit harness is provided by the execution prelude.
         if ends_with(file, c"mjsunit.js".as_ptr()) {
             continue;
@@ -263,8 +245,8 @@ pub unsafe fn inline_loads(
             continue;
         }
         rt::scoped!(ParseError, parse_error = ParseError::new());
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, loaded = Parser::parse_script(string::to_string_view(&raw const source), &ParseOptions::new(), &raw mut parse_error));
-        if eq_unique_ptr::<Tree, default_delete<Tree>>(loaded, std::ptr::null_mut::<rt::c_void>()) {
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, loaded = Parser::parse_script(string::to_basic_string_view(&raw const source), &ParseOptions::new(), &raw mut parse_error));
+        if eq_unique_ptr(loaded, ptr::null_mut()) {
             {
                 rt::temp!(t, string);
                 log(
@@ -272,9 +254,9 @@ pub unsafe fn inline_loads(
                     LOG.p() as *const i8,
                     c"%s: cannot inline %s: %s".as_ptr(),
                     rt::va!(
-                        string::c_str(path),
-                        string::c_str(&raw const resolved),
-                        string::c_str({
+                        string::c_str_i8(path),
+                        string::c_str_i8(&raw const resolved),
+                        string::c_str_i8({
                             ParseError::to_string(t.p(), &raw const parse_error);
                             t.live()
                         })
@@ -290,29 +272,24 @@ pub unsafe fn inline_loads(
             clones = vector::<*mut Statement, allocator<*mut Statement>>::new()
         );
         let range = &raw mut (*Tree::root(loaded.arrow())).body;
-        let mut begin = vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(range);
-        let end = vector::<*mut Statement, allocator<*mut Statement>>::end_mut(range);
-        while !eq_wrap_iter::<*mut Statement>(begin, end) {
+        let mut begin = vector::begin_mut(range);
+        let end = vector::end_mut(range);
+        while !eq_wrap_iter(begin, end) {
             let statement = *begin.deref() as *const Statement;
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                &raw mut clones,
-                Tree::clone_node::<Statement>(tree, statement),
-            );
+            vector::push_back(&raw mut clones, Tree::clone_node(tree, statement));
             __wrap_iter::<*mut *mut Statement>::inc(&raw mut begin);
         }
-        vector::<*mut Statement, allocator<*mut Statement>>::insert_copy_with_last(
+        vector::insert_copy_with_last(
             body,
-            __wrap_iter::<*const *mut Statement>::from_ptr(
-                vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(body).add(i as isize),
-            ),
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut clones),
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut clones),
+            __wrap_iter::from_ptr(vector::begin_mut(body).add(i as isize)),
+            vector::begin_mut(&raw mut clones),
+            vector::end_mut(&raw mut clones),
         );
         vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
             &raw mut (*info).inlined,
             &raw const resolved,
         );
-        i = i.wrapping_add(vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const clones));
+        i = i.wrapping_add(vector::size(&raw const clones));
     }
 }
 
@@ -331,13 +308,13 @@ pub unsafe fn import_source(
 ) -> unique_ptr<Tree, default_delete<Tree>> {
     rt::scoped!(ParseError, parse_error = ParseError::new());
     rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(source, &ParseOptions::new(), &raw mut parse_error));
-    if eq_unique_ptr::<Tree, default_delete<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
+    if eq_unique_ptr(tree, ptr::null_mut()) {
         {
             rt::temp!(t, string);
             ParseError::to_string(t.p(), &raw const parse_error);
             string::assign_move(error, t.live());
         }
-        return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return unique_ptr::from_mutrtcvoid(ptr::null_mut());
     }
     inline_loads(tree.get(), path, options, 0, info);
     unique_ptr::new_move(&raw mut tree)

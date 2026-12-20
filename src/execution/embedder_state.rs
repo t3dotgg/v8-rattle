@@ -9,7 +9,7 @@ use crate::include::v8_context::Context;
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::src::api::api::Utils;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::contexts;
@@ -49,21 +49,23 @@ impl EmbedderState {
         (*this).previous_embedder_state = Isolate::current_embedder_state((*this).isolate);
         if !context.base.base.is_empty() {
             (*this).native_context_address = contexts::Context::native_context(
-                Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context)).arrow().arrow().arrow()
+                Utils::open_direct_handle_context(Local::deref(&raw const context)).arrow().arrow().arrow()
                     as *const contexts::Context,
             )
             .base
             .address();
         }
+        rt::dcheck!(this != Isolate::current_embedder_state((*this).isolate));
         Isolate::set_current_embedder_state((*this).isolate, this);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!(this == Isolate::current_embedder_state((*this).isolate));
         Isolate::set_current_embedder_state((*this).isolate, (*this).previous_embedder_state);
     }
 }
 
-rt::forward!(EmbedderState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(EmbedderState as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl EmbedderState {
     pub unsafe fn on_move_event(this: *mut Self, from: usize, to: usize) {

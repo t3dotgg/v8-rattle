@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/testing-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, make_garbage_collected_allocation_handle};
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::Heap;
@@ -70,7 +71,7 @@ pub struct TestingTestVtable {
 
 pub static TESTING_TEST_VTABLE: rt::Const<(rt::VTable<TestingTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestingTestVtable {
         destroy: TestingTest::destroy,
         delete: |p0| unsafe {
@@ -118,7 +119,7 @@ impl TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(weak),
+                        assertion_result: AssertionResult::new(weak),
                         expected_result: false
                     }
                 );
@@ -134,7 +135,7 @@ impl TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/testing-unittest.cc"),
                             32,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -176,7 +177,7 @@ impl TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(weak),
+                        assertion_result: AssertionResult::new(weak),
                         expected_result: false
                     }
                 );
@@ -192,7 +193,7 @@ impl TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/testing-unittest.cc"),
                             42,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -234,7 +235,7 @@ impl TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(weak),
+                        assertion_result: AssertionResult::new(weak),
                         expected_result: true
                     }
                 );
@@ -250,7 +251,7 @@ impl TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/testing-unittest.cc"),
                             51,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -273,7 +274,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_testing_test(), SuiteApiResolver::<TestingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 26), SuiteApiResolver::<TestingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 26), UniquePtrTestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>, UniquePtrTestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>(TestFactoryImpl::<TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>::new_testing_test_override_embeddertack_state_scope_does_not_override_explicit_calls_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_testing_test(), SuiteApiResolver::<TestingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 26), SuiteApiResolver::<TestingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 26), UniquePtrTestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>(TestFactoryImpl::<TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>::new_testing_test_override_embeddertack_state_scope_does_not_override_explicit_calls_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -306,7 +307,7 @@ pub static TESTING_TEST_OVERRIDE_EMBEDDERTACK_STATE_SCOPE_DOES_NOT_OVERRIDE_EXPL
     rt::VTable<TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTestVtable {
         destroy: TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest::destroy,
         delete: |p0| unsafe {
@@ -344,7 +345,7 @@ pub static TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_testing_test_standalone_testing_heap_test_test_info() {
     *TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StandaloneTestingHeap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_testing_test(), SuiteApiResolver::<TestingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 55), UniquePtrTestingTestStandaloneTestingHeapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestingTestStandaloneTestingHeapTest>, UniquePtrTestingTestStandaloneTestingHeapTest>(TestFactoryImpl::<TestingTestStandaloneTestingHeapTest>::new_testing_test_standalone_testing_heap_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StandaloneTestingHeap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_testing_test(), SuiteApiResolver::<TestingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 55), UniquePtrTestingTestStandaloneTestingHeapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestingTestStandaloneTestingHeapTest>(TestFactoryImpl::<TestingTestStandaloneTestingHeapTest>::new_testing_test_standalone_testing_heap_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -374,7 +375,7 @@ pub static TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_VTABLE: rt::Const<(
     rt::VTable<TestingTestStandaloneTestingHeapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestingTestStandaloneTestingHeapTestVtable {
         destroy: TestingTestStandaloneTestingHeapTest::destroy,
         delete: |p0| unsafe {

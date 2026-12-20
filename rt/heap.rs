@@ -74,6 +74,8 @@ struct Shelf {
 /// No shelf holds more blocks than this, or more bytes.
 const MOST_BLOCKS: usize = 128;
 const MOST_BYTES: usize = 8192;
+/// Each shelf has room for a block.
+const _: () = assert!(MOST_BYTES >= SMALL);
 static MOST: [u32; BINS] = {
     let mut most = [1; BINS];
     let mut bin = 1;

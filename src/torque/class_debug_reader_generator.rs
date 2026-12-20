@@ -10,12 +10,13 @@ use crate::lib::optional::{OptionalUsizeTuple, __optional_destruct_base, __optio
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetCppInclude;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, string};
+use crate::lib::string::{
+    add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, string,
+};
 use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
 use crate::lib::unordered_set::UnorderedSetClassType;
 use crate::lib::vector::vector;
 use crate::src::base::logging::unreachable;
-use crate::src::torque::ast::ClassFieldIndexInfo;
 use crate::src::torque::copies::lib::tuple::{TupleUsizeString, get_0};
 use crate::src::torque::global_context::{CppInclude, GlobalContext, TargetArchitecture};
 use crate::src::torque::implementation_visitor::ImplementationVisitor;
@@ -25,7 +26,7 @@ use crate::src::torque::types::{
     AggregateType, BitField, BitFieldStructType, ClassType, Field, NameAndType, StructType, Type, TypeBase, size_of_,
 };
 use crate::src::torque::utils::{
-    IncludeGuardScope, MessageBuilder, NamespaceScope, camelify_string, error_i8_5, string_literal_quote,
+    IncludeGuardScope, MessageBuilder, NamespaceScope, camelify_string, error_2, string_literal_quote,
 };
 use rt::offset_of;
 
@@ -77,15 +78,13 @@ impl ValueTypeFieldIterator {
         let mut struct_type: optional<*const StructType> = Type::struct_supertype((*this).type_);
         if struct_type.to_bool() {
             let field: *const Field = vector::<Field, allocator<Field>>::index(
-                rt::ok!(AggregateType::fields(
-                    *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-                )),
+                rt::ok!(AggregateType::fields(*optional::deref_mut(&raw mut struct_type) as *const AggregateType)),
                 (*this).index,
             );
             *ret = ValueTypeFieldIteratorResult {
                 name_and_type: NameAndType::new_copy(&raw const (*field).name_and_type),
                 pos: (*field).pos,
-                offset_bytes: *optional::<usize>::deref(&raw const (*field).offset),
+                offset_bytes: *optional::deref(&raw const (*field).offset),
                 num_bits: 0,
                 shift_bits: 0,
             };
@@ -96,7 +95,7 @@ impl ValueTypeFieldIterator {
         let type_wrapped_in_smi: optional<*const Type> =
             Type::match_unary_generic((*this).type_, rt::ok!(TypeOracle::get_smi_tagged_generic()));
         if type_wrapped_in_smi.to_bool() {
-            type_ = *optional::<*const Type>::deref(&raw const type_wrapped_in_smi);
+            type_ = *optional::deref(&raw const type_wrapped_in_smi);
             bitfield_start_offset = TargetArchitecture::smi_tag_and_shift_size();
         }
         let bit_field_struct_type: *const BitFieldStructType =
@@ -151,18 +150,19 @@ impl ValueTypeFieldsRange {
         let mut index: usize = 0;
         let mut struct_type: optional<*const StructType> = Type::struct_supertype((*this).type_);
         if struct_type.to_bool()
-            && *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const Type
+            && *optional::deref_mut(&raw mut struct_type) as *const Type
                 != rt::ok!(TypeOracle::get_float64_or_undefined_or_hole_type())
         {
-            index = vector::<Field, allocator<Field>>::size(rt::ok!(AggregateType::fields(
-                *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-            )));
+            index = vector::<Field, allocator<Field>>::size(rt::ok!(AggregateType::fields(*optional::deref_mut(
+                &raw mut struct_type
+            )
+                as *const AggregateType)));
         }
         let mut type_ = (*this).type_;
         let type_wrapped_in_smi: optional<*const Type> =
             Type::match_unary_generic((*this).type_, rt::ok!(TypeOracle::get_smi_tagged_generic()));
         if type_wrapped_in_smi.to_bool() {
-            type_ = *optional::<*const Type>::deref(&raw const type_wrapped_in_smi);
+            type_ = *optional::deref(&raw const type_wrapped_in_smi);
         }
         let bit_field_struct_type: *const BitFieldStructType =
             BitFieldStructType::dynamic_cast(type_ as *const TypeBase);
@@ -208,7 +208,7 @@ impl DebugFieldType {
     #[inline]
     pub unsafe fn get_value_type(ret: *mut string, this: *const Self, storage: TypeStorage) {
         if rt::ok!(Self::is_tagged(this)) {
-            *ret = string::with_s(
+            *ret = string::with_value(
                 if matches!(storage, TypeStorage::AsStoredInHeap) {
                     c"i::Tagged_t".as_ptr()
                 } else {
@@ -222,7 +222,7 @@ impl DebugFieldType {
         // wrong, but we can include a comment that might be helpful.
         {
             rt::temp!(t, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
                     rt::ok!(Self::get_original_type(t.p(), this, storage));
@@ -244,7 +244,7 @@ impl DebugFieldType {
         if Type::struct_supertype((*this).name_and_type.type_).to_bool() {
             // There's no meaningful type we could use here, because the V8 symbols
             // don't have any definition of a C++ struct matching this struct type.
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if rt::ok!(Self::is_tagged(this)) {
@@ -255,10 +255,10 @@ impl DebugFieldType {
                     if field_class_type.base.base.base.base.base.has_value() {
                         rt::ok!(Type::get_generated_t_node_type_name(
                             t.p(),
-                            *optional::<*const ClassType>::deref_mut(&raw mut field_class_type) as *const Type
+                            *optional::deref_mut(&raw mut field_class_type) as *const Type
                         ));
                     } else {
-                        *t.p() = string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(c"Object".as_ptr(), rt::zeroed!(allocator<i8>));
                     }
                     t.live()
                 });
@@ -269,7 +269,7 @@ impl DebugFieldType {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
                     string::assign_move(ret, {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
                                 add_str_copy(t.p(), c"v8::internal::TaggedMember<".as_ptr(), ret);
@@ -299,7 +299,7 @@ impl DebugFieldType {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str(t_2.p(), c"\"".as_ptr(), {
@@ -324,13 +324,13 @@ impl DebugFieldType {
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
             rt::temp!(t_3, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
-                    add(
+                    add_string_string(
                         t_3.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_4.p(),
                                 {
                                     add_str(t_2.p(), c"CheckTypeName<".as_ptr(), {
@@ -369,7 +369,7 @@ impl DebugFieldType {
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8_5::<24, *mut string, string>(t_2.p(), rt::literal(b"Size required for type \0"), {
+                        error_2::<string, _, *mut string>(t_2.p(), rt::literal(b"Size required for type \0"), {
                             rt::ok!(Type::to_string(t.p(), (*this).name_and_type.type_));
                             t.live()
                         });
@@ -389,7 +389,7 @@ impl DebugFieldType {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
                     add_str(t_2.p(), c"Get".as_ptr(), {
@@ -440,7 +440,7 @@ pub unsafe fn generate_field_address_accessor(
     print_str(
         ostream::shl_usize(
             print_str(cc_contents, c"  return address_ - i::kHeapObjectTag + ".as_ptr()),
-            *optional::<usize>::deref(&raw const (*field).offset),
+            *optional::deref(&raw const (*field).offset),
         ),
         c";\n".as_ptr(),
     );
@@ -493,7 +493,7 @@ pub unsafe fn generate_field_value_accessor(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             &raw mut field_getter,
             {
                 add_str(t_2.p(), c"Get".as_ptr(), {
@@ -508,7 +508,7 @@ pub unsafe fn generate_field_value_accessor(
     let _field_getter = rt::guard(&raw mut field_getter);
     rt::scoped!(string, index_param = string::new());
     rt::scoped!(string, index_offset = string::new());
-    if optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*field).index) {
+    if optional::to_bool_2(&raw const (*field).index) {
         string::assign_str_2(&raw mut index_param, c", size_t offset".as_ptr());
         string::assign_str_2(&raw mut index_offset, c" + offset * sizeof(value)".as_ptr());
     }
@@ -642,7 +642,7 @@ pub unsafe fn generate_field_value_accessor(
 /// // Fetch the slice.
 /// auto indexed_field_slice_descriptors =
 ///     TqDebugFieldSliceDescriptorArrayDescriptors(accessor, address);
-/// if (indexed_field_slice_descriptors.validity == d::MemoryAccessResult::Ok) {
+/// if (indexed_field_slice_descriptors.validity == d::MemoryAccessResult::kOk) {
 ///   result.push_back(std::make_unique<ObjectProperty>(
 ///     "descriptors",                                 // Field name
 ///     "",                                            // Field type
@@ -663,11 +663,7 @@ pub unsafe fn generate_get_props_chunk_for_field(
     // If the current field is a struct or bitfield struct, create a vector
     // describing its fields. Otherwise this vector will be empty.
     let mut struct_field_list = rt::room!(string);
-    add_copy_copy_str(
-        &raw mut struct_field_list,
-        &raw const (*field).name_and_type.name,
-        c"_struct_field_list".as_ptr(),
-    );
+    add_string_copy(&raw mut struct_field_list, &raw const (*field).name_and_type.name, c"_struct_field_list".as_ptr());
     let _struct_field_list = rt::guard(&raw mut struct_field_list);
     print_str(
         print_string(
@@ -745,7 +741,7 @@ pub unsafe fn generate_get_props_chunk_for_field(
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         string::assign_move(&raw mut struct_field_list, {
-            add_str_string(
+            add_string(
                 t_2.p(),
                 {
                     add_str_copy(t.p(), c"std::move(".as_ptr(), &raw const struct_field_list);
@@ -757,14 +753,14 @@ pub unsafe fn generate_get_props_chunk_for_field(
         });
     }
     // The number of values and property kind for non-indexed properties:
-    rt::scoped!(string, count_value = string::with_s(c"1".as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, count_value = string::with_value(c"1".as_ptr(), rt::zeroed!(allocator<i8>)));
     rt::scoped!(
         string,
-        property_kind = string::with_s(c"d::PropertyKind::kSingle".as_ptr(), rt::zeroed!(allocator<i8>))
+        property_kind = string::with_value(c"d::PropertyKind::kSingle".as_ptr(), rt::zeroed!(allocator<i8>))
     );
     // If the field is indexed, emit a fetch of the array length, and change
     // count_value and property_kind to be the correct values for an array.
-    if optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*field).index) {
+    if optional::to_bool_2(&raw const (*field).index) {
         let mut indexed_field_slice = rt::room!(string);
         add_str_copy(
             &raw mut indexed_field_slice,
@@ -798,16 +794,16 @@ pub unsafe fn generate_get_props_chunk_for_field(
             );
         }
         let mut validity = rt::room!(string);
-        add_copy_copy_str(&raw mut validity, &raw const indexed_field_slice, c".validity".as_ptr());
+        add_string_copy(&raw mut validity, &raw const indexed_field_slice, c".validity".as_ptr());
         let _validity = rt::guard(&raw mut validity);
         let mut value = rt::room!(string);
-        add_copy_copy_str(&raw mut value, &raw const indexed_field_slice, c".value".as_ptr());
+        add_string_copy(&raw mut value, &raw const indexed_field_slice, c".value".as_ptr());
         let _value = rt::guard(&raw mut value);
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             string::assign_move(&raw mut property_kind, {
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"GetArrayKind(".as_ptr(), &raw const validity);
@@ -881,7 +877,7 @@ pub unsafe fn generate_class_debug_reader(
     done: *mut UnorderedSetClassType,
 ) {
     // Make sure each class only gets generated once.
-    if !UnorderedSetClassType::insert_2(done, &mut { type_ }).second {
+    if !UnorderedSetClassType::insert_class_type(done, &mut { type_ }).second {
         return;
     }
     let super_type: *const ClassType = ClassType::get_super_class(type_);
@@ -899,7 +895,7 @@ pub unsafe fn generate_class_debug_reader(
     rt::scoped!(
         string,
         super_name = if super_type.is_null() {
-            string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))
+            string::with_value(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))
         } else {
             string::new_copy(AggregateType::name(super_type as *const AggregateType))
         }
@@ -975,9 +971,7 @@ pub unsafe fn generate_class_debug_reader(
     stringstream::construct(get_props_impl);
     let _get_props_impl = rt::guard(get_props_impl);
     let range: *const vector<Field, allocator<Field>> = rt::ok!(AggregateType::fields(type_ as *const AggregateType));
-    for field in
-        rt::each(vector::<Field, allocator<Field>>::begin(range).__i, vector::<Field, allocator<Field>>::end(range).__i)
-    {
+    for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
         if (*field).name_and_type.type_ == rt::ok!(TypeOracle::get_void_type()) {
             continue;
         }
@@ -1021,7 +1015,10 @@ pub unsafe fn generate_class_debug_reader(
 
 impl ImplementationVisitor {
     pub unsafe fn generate_class_debug_readers(this: *mut Self, output_directory: *const string) {
-        rt::scoped!(string, file_name = string::with_s(c"class-debug-readers".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(
+            string,
+            file_name = string::with_value(c"class-debug-readers".as_ptr(), rt::zeroed!(allocator<i8>))
+        );
         rt::local!(h_contents, stringstream);
         stringstream::construct(h_contents);
         let _h_contents = rt::guard(h_contents);
@@ -1052,7 +1049,7 @@ impl ImplementationVisitor {
                     include_guard,
                     (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     {
-                        add_copy_copy_str(t.p(), &raw const file_name, c".h".as_ptr());
+                        add_string_copy(t.p(), &raw const file_name, c".h".as_ptr());
                         t.live()
                     },
                 );
@@ -1072,11 +1069,8 @@ impl ImplementationVisitor {
                     SetCppInclude::begin(range);
                 let end: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
                     SetCppInclude::end(range);
-                while ne_tree_const_iterator::<CppInclude, __tree_node<CppInclude, CppInclude>>(begin, end) {
-                    let include: *const CppInclude = __tree_const_iterator::<
-                        CppInclude,
-                        *mut __tree_node<CppInclude, CppInclude>,
-                    >::deref::<CppInclude>(&raw const begin);
+                while ne_tree_const_iterator(begin, end) {
+                    let include: *const CppInclude = __tree_const_iterator::deref::<CppInclude>(&raw const begin);
                     if CppInclude::csa_selected(include) {
                         {
                             rt::temp!(t, string);
@@ -1095,7 +1089,7 @@ impl ImplementationVisitor {
                             );
                         }
                     }
-                    __tree_const_iterator::<CppInclude, *mut __tree_node<CppInclude, CppInclude>>::inc(&raw mut begin);
+                    __tree_const_iterator::inc(&raw mut begin);
                 }
             }
             print_str(
@@ -1141,9 +1135,9 @@ impl ImplementationVisitor {
                 (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"debug_helper_internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"debug_helper_internal".as_ptr(), rt::zeroed!(allocator<i8>)),
                     ])
                     .0,
                 ),
@@ -1155,9 +1149,9 @@ impl ImplementationVisitor {
                 (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"debug_helper_internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"debug_helper_internal".as_ptr(), rt::zeroed!(allocator<i8>)),
                     ])
                     .0,
                 ),
@@ -1183,10 +1177,7 @@ impl ImplementationVisitor {
                 rt::local!(range, vector<*const ClassType, allocator<*const ClassType>>);
                 TypeOracle::get_classes(range);
                 let _range = rt::guard(range);
-                for type_ in rt::values(
-                    vector::<*const ClassType, allocator<*const ClassType>>::begin_mut(range).__i,
-                    vector::<*const ClassType, allocator<*const ClassType>>::end_mut(range).__i,
-                ) {
+                for type_ in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     rt::ok!(generate_class_debug_reader(
                         type_,
                         (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -1213,13 +1204,13 @@ impl ImplementationVisitor {
             Self::write_file(
                 this,
                 {
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
-                            add_copy(
+                            add_string_string_copy(
                                 t_2.p(),
                                 {
-                                    add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
+                                    add_string_copy(t.p(), output_directory, c"/".as_ptr());
                                     t.live()
                                 },
                                 &raw const file_name,
@@ -1244,13 +1235,13 @@ impl ImplementationVisitor {
             Self::write_file(
                 this,
                 {
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
-                            add_copy(
+                            add_string_string_copy(
                                 t_2.p(),
                                 {
-                                    add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
+                                    add_string_copy(t.p(), output_directory, c"/".as_ptr());
                                     t.live()
                                 },
                                 &raw const file_name,

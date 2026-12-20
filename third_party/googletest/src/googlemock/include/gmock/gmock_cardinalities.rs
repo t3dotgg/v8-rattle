@@ -29,6 +29,7 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-cardinalities.h
 
+use std::ptr;
 use crate::lib::memory::{Delete, UniquePtrDefaultDelete, shared_ptr, shared_ptr_shared_ptr_default_delete};
 use crate::lib::ostream::ostream;
 use crate::third_party::googletest::src::googlemock::src::gmock_cardinalities::BetweenCardinalityImpl;
@@ -94,7 +95,7 @@ pub struct CardinalityInterfaceVtable {
 pub static CARDINALITY_INTERFACE_VTABLE: rt::Const<(rt::VTable<CardinalityInterfaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CardinalityInterfaceVtable {
             destroy: CardinalityInterface::destroy,
             delete: |p0| unsafe {
@@ -124,22 +125,20 @@ pub struct Cardinality {
 impl Cardinality {
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: Self) -> *mut Self {
-        shared_ptr::<CardinalityInterface, *const CardinalityInterface>::assign(&raw mut (*this).impl_, other.impl_);
+        shared_ptr::assign(&raw mut (*this).impl_, other.impl_);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        shared_ptr::<CardinalityInterface, *const CardinalityInterface>::destroy(&raw mut (*this).impl_);
-    }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).impl_); }
 
     /// Constructs a Cardinality from its implementation.
     #[inline]
     pub unsafe fn new(impl_: *const CardinalityInterface) -> Self {
         Self {
-            impl_: shared_ptr::<CardinalityInterface, *const CardinalityInterface>::with_p::<
-                UniquePtrDefaultDelete<CardinalityInterface>,
+            impl_: shared_ptr::with_ptr::<
                 CardinalityInterface,
+                UniquePtrDefaultDelete<CardinalityInterface>,
                 shared_ptr_shared_ptr_default_delete<CardinalityInterface, CardinalityInterface>,
             >(impl_),
         }

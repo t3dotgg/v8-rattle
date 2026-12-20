@@ -17,6 +17,7 @@ pub(crate) use field_addr;
 
 macro_rules! write_barrier {
     ($object:expr, $offset:expr, $value:expr) => {
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         crate::src::heap::heap_write_barrier::WriteBarrier::for_value_object(
             $object,
             crate::src::objects::heap_object::HeapObject::raw_maybe_weak_field($object.arrow(), $offset),

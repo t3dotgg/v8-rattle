@@ -9,12 +9,14 @@
 //
 // From third_party/libc++/src/include/__functional/function.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::functional::{
     __is_null, __maybe_derive_from_unary_function, __policy, __policy_func, __policy_func_11, __policy_storage,
     __throw_bad_function_call_2, function, function_14,
 };
 use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::type_traits::{__invoke_r_void, false_type};
+use crate::lib::type_traits::{__invoke_r_ref_void_2, false_type};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::ThreadRunnerBase;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_runner::DoNIterationsClosure;
@@ -46,7 +48,7 @@ impl __policy_func_11 {
 
     #[inline]
     pub unsafe fn assign_move_fn(this: *mut Self, __f: *mut Self) -> *mut Self {
-        Self::assign(this, std::ptr::null_mut::<rt::c_void>());
+        Self::assign(this, ptr::null_mut());
         (*this).__buf = (*__f).__buf;
         (*this).__func = (*__f).__func;
         (*this).__policy = (*__f).__policy;
@@ -122,7 +124,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, i32)> {
     #[inline]
     pub unsafe fn __call_func_do_n_iterations_closure(__buf: *const __policy_storage, __args: i32) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut DoNIterationsClosure;
-        __invoke_r_void::<*mut DoNIterationsClosure, i32, DoNIterationsClosure, i32, ()>(func, __args);
+        __invoke_r_ref_void_2::<i32, _, _, DoNIterationsClosure, ()>(func, __args);
     }
 
     #[inline]
@@ -133,7 +135,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, i32)> {
         }
         (*this).__func = Some(Self::__call_func_do_n_iterations_closure);
         (*this).__policy = __policy::__create::<DoNIterationsClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut DoNIterationsClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -185,9 +187,7 @@ impl function_14 {
 
 impl rt::Destroy for function<*const __policy_storage, *const State> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function<*const __policy_storage, *const State>) {
-        function::<*const __policy_storage, *const State>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *const State>) { function::destroy(this) }
 }
 
 impl rt::Destroy for function<*const __policy_storage, i32> {

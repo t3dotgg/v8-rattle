@@ -4,7 +4,6 @@ pub mod call_runtime_unittest;
 pub mod control_flow_unittest;
 #[cfg(feature = "unittests")]
 pub mod duplication_optimization_reducer_unittest;
-#[cfg(feature = "unittests")]
 pub mod late_load_elimination_reducer_unittest;
 #[cfg(feature = "unittests")]
 pub mod load_store_address_hoisting_unittest;

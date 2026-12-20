@@ -25,7 +25,7 @@ impl BasicMarkingState {
         {
             return;
         }
-        WorklistLocal::<WeakCallbackItem, 64>::push(
+        WorklistLocal::push(
             &raw mut (*this).parallel_weak_callback_worklist,
             WeakCallbackItem { callback: weak_callback, parameter },
         );
@@ -37,7 +37,7 @@ impl BasicMarkingState {
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         object: *const rt::c_void,
     ) {
-        WorklistLocal::<WeakCallbackItem, 64>::push(
+        WorklistLocal::push(
             &raw mut (*this).weak_container_callback_worklist,
             WeakCallbackItem { callback, parameter: object },
         );
@@ -49,7 +49,7 @@ impl BasicMarkingState {
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         object: *const rt::c_void,
     ) {
-        WorklistLocal::<WeakCallbackItem, 16>::push(
+        WorklistLocal::push(
             &raw mut (*this).weak_custom_callback_worklist,
             WeakCallbackItem { callback, parameter: object },
         );

@@ -13,6 +13,7 @@
 //
 // From third_party/re2/src/util/rune.cc
 
+use std::ptr;
 use crate::lib::string::strchr;
 use crate::third_party::re2::src::util::utf::{RUNEERROR, RUNEMAX, RUNESELF, RUNESYNC};
 
@@ -200,7 +201,7 @@ pub unsafe fn utfrune(mut s: *const i8, c: i32) -> *mut i8 {
         c1 = *(s as *mut u8) as i32;
         if c1 < RUNESELF as i32 {
             if c1 == 0 {
-                return std::ptr::null_mut::<i8>();
+                return ptr::null_mut();
             }
             if c1 == c {
                 return s as *mut i8;

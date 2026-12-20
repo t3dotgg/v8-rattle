@@ -4,7 +4,8 @@
 //
 // From test/unittests/heap/cppgc/finalizer-trait-unittest.cc
 
-use crate::include::cppgc::internal::finalizer_trait::{DynDestroy, FinalizeGarbageCollectedObject, FinalizerTrait};
+use std::ptr;
+use crate::include::cppgc::internal::finalizer_trait::{Dtor, FinalizeGarbageCollectedObject, FinalizerTrait};
 use crate::lib::memory::{
     UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest,
     UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodTest,
@@ -56,7 +57,7 @@ impl TypeWithDestructor {
     pub unsafe fn destroy(this: *mut Self) { InvokeCounter::invoke(); }
 }
 
-rt::forward!(TypeWithDestructor as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TypeWithDestructor as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -87,7 +88,7 @@ pub struct TypeWithVirtualDestructorBaseVtable {
 pub static TYPE_WITH_VIRTUAL_DESTRUCTOR_BASE_VTABLE: rt::Const<(rt::VTable<TypeWithVirtualDestructorBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypeWithVirtualDestructorBaseVtable {
             destroy: TypeWithVirtualDestructorBase::destroy,
             delete: |p0| unsafe {
@@ -97,7 +98,7 @@ pub static TYPE_WITH_VIRTUAL_DESTRUCTOR_BASE_VTABLE: rt::Const<(rt::VTable<TypeW
         },
     },));
 
-rt::forward!(TypeWithVirtualDestructorBase as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(TypeWithVirtualDestructorBase as Dtor: dtor(this: *mut Self) = Self::dyn_destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -130,7 +131,7 @@ pub struct TypeWithVirtualDestructorChildVtable {
 pub static TYPE_WITH_VIRTUAL_DESTRUCTOR_CHILD_VTABLE: rt::Const<(rt::VTable<TypeWithVirtualDestructorChildVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypeWithVirtualDestructorChildVtable {
             destroy: TypeWithVirtualDestructorChild::destroy,
             delete: |p0| unsafe {
@@ -197,7 +198,7 @@ where
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"FinalizerTrait<Type>::kCallback".as_ptr(),
-            &std::ptr::null_mut::<rt::c_void>(),
+            &ptr::null_mut::<rt::c_void>(),
             <FinalizerTrait<Type> as Callback>::value().p(),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -263,7 +264,7 @@ impl FinalizerTraitTypeWithoutDestructorHasNoFinalizerTest {
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"FinalizerTrait<TypeWithoutDestructor>::kCallback".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 *FINALIZER_TRAIT_CALLBACK.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -291,40 +292,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TypeWithoutDestructorHasNoFinalizer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                88,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                88,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                88,
-            ),
-            UniquePtrFinalizerTraitTypeWithoutDestructorHasNoFinalizerTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FinalizerTraitTypeWithoutDestructorHasNoFinalizerTest>,
-                    UniquePtrFinalizerTraitTypeWithoutDestructorHasNoFinalizerTest,
-                >(TestFactoryImpl::<
-                    FinalizerTraitTypeWithoutDestructorHasNoFinalizerTest,
-                >::new_finalizer_trait_type_without_destructor_has_no_finalizer_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeWithoutDestructorHasNoFinalizer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 88), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 88), UniquePtrFinalizerTraitTypeWithoutDestructorHasNoFinalizerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFinalizerTraitTypeWithoutDestructorHasNoFinalizerTest>(TestFactoryImpl::<FinalizerTraitTypeWithoutDestructorHasNoFinalizerTest>::new_finalizer_trait_type_without_destructor_has_no_finalizer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -355,7 +323,7 @@ pub static FINALIZER_TRAIT_TYPE_WITHOUT_DESTRUCTOR_HAS_NO_FINALIZER_TEST_VTABLE:
     rt::VTable<FinalizerTraitTypeWithoutDestructorHasNoFinalizerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FinalizerTraitTypeWithoutDestructorHasNoFinalizerTestVtable {
         destroy: FinalizerTraitTypeWithoutDestructorHasNoFinalizerTest::destroy,
         delete: |p0| unsafe {
@@ -383,7 +351,7 @@ impl FinalizerTraitTypeWithPrimitiveHasNoFinalizerTest {
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"FinalizerTrait<TypeWithPrimitive>::kCallback".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 *FINALIZER_TRAIT_CALLBACK.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -412,7 +380,7 @@ pub static FINALIZER_TRAIT_TYPE_WITH_PRIMITIVE_HAS_NO_FINALIZER_TEST_TEST_INFO: 
 
 pub unsafe fn start_finalizer_trait_type_with_primitive_has_no_finalizer_test_test_info() {
     *FINALIZER_TRAIT_TYPE_WITH_PRIMITIVE_HAS_NO_FINALIZER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeWithPrimitiveHasNoFinalizer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 94), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 94), UniquePtrFinalizerTraitTypeWithPrimitiveHasNoFinalizerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FinalizerTraitTypeWithPrimitiveHasNoFinalizerTest>, UniquePtrFinalizerTraitTypeWithPrimitiveHasNoFinalizerTest>(TestFactoryImpl::<FinalizerTraitTypeWithPrimitiveHasNoFinalizerTest>::new_finalizer_trait_type_with_primitive_has_no_finalizer_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeWithPrimitiveHasNoFinalizer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 94), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 94), UniquePtrFinalizerTraitTypeWithPrimitiveHasNoFinalizerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFinalizerTraitTypeWithPrimitiveHasNoFinalizerTest>(TestFactoryImpl::<FinalizerTraitTypeWithPrimitiveHasNoFinalizerTest>::new_finalizer_trait_type_with_primitive_has_no_finalizer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -442,7 +410,7 @@ pub static FINALIZER_TRAIT_TYPE_WITH_PRIMITIVE_HAS_NO_FINALIZER_TEST_VTABLE: rt:
     rt::VTable<FinalizerTraitTypeWithPrimitiveHasNoFinalizerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FinalizerTraitTypeWithPrimitiveHasNoFinalizerTestVtable {
         destroy: FinalizerTraitTypeWithPrimitiveHasNoFinalizerTest::destroy,
         delete: |p0| unsafe {
@@ -464,9 +432,7 @@ pub struct FinalizerTraitFinalizerForTypeWithDestructorTest {
 
 impl FinalizerTraitFinalizerForTypeWithDestructorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        expect_finalizer_is_invoked::<TypeWithDestructor>(
-            rt::operator_new(size_of::<TypeWithDestructor>()) as *mut TypeWithDestructor
-        );
+        expect_finalizer_is_invoked(rt::operator_new(size_of::<TypeWithDestructor>()) as *mut TypeWithDestructor);
     }
 }
 
@@ -475,7 +441,7 @@ pub static FINALIZER_TRAIT_FINALIZER_FOR_TYPE_WITH_DESTRUCTOR_TEST_TEST_INFO: rt
 
 pub unsafe fn start_finalizer_trait_finalizer_for_type_with_destructor_test_test_info() {
     *FINALIZER_TRAIT_FINALIZER_FOR_TYPE_WITH_DESTRUCTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinalizerForTypeWithDestructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 100), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 100), UniquePtrFinalizerTraitFinalizerForTypeWithDestructorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FinalizerTraitFinalizerForTypeWithDestructorTest>, UniquePtrFinalizerTraitFinalizerForTypeWithDestructorTest>(TestFactoryImpl::<FinalizerTraitFinalizerForTypeWithDestructorTest>::new_finalizer_trait_finalizer_for_type_with_destructor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinalizerForTypeWithDestructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 100), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 100), UniquePtrFinalizerTraitFinalizerForTypeWithDestructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFinalizerTraitFinalizerForTypeWithDestructorTest>(TestFactoryImpl::<FinalizerTraitFinalizerForTypeWithDestructorTest>::new_finalizer_trait_finalizer_for_type_with_destructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -505,7 +471,7 @@ pub static FINALIZER_TRAIT_FINALIZER_FOR_TYPE_WITH_DESTRUCTOR_TEST_VTABLE: rt::C
     rt::VTable<FinalizerTraitFinalizerForTypeWithDestructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FinalizerTraitFinalizerForTypeWithDestructorTestVtable {
         destroy: FinalizerTraitFinalizerForTypeWithDestructorTest::destroy,
         delete: |p0| unsafe {
@@ -531,7 +497,7 @@ impl FinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest {
             rt::operator_new(size_of::<TypeWithVirtualDestructorChild>()) as *mut TypeWithVirtualDestructorChild,
             TypeWithVirtualDestructorChild::new(),
         ) as *mut TypeWithVirtualDestructorBase;
-        expect_finalizer_is_invoked::<TypeWithVirtualDestructorBase>(base);
+        expect_finalizer_is_invoked(base);
     }
 }
 
@@ -540,40 +506,7 @@ pub static FINALIZER_TRAIT_FINALIZER_FOR_TYPE_WITH_VIRTUAL_BASE_DTOR_TEST_TEST_I
 
 pub unsafe fn start_finalizer_trait_finalizer_for_type_with_virtual_base_dtor_test_test_info() {
     *FINALIZER_TRAIT_FINALIZER_FOR_TYPE_WITH_VIRTUAL_BASE_DTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FinalizerForTypeWithVirtualBaseDtor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                104,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                104,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                104,
-            ),
-            UniquePtrFinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest>,
-                    UniquePtrFinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest,
-                >(TestFactoryImpl::<
-                    FinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest,
-                >::new_finalizer_trait_finalizer_for_type_with_virtual_base_dtor_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinalizerForTypeWithVirtualBaseDtor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 104), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 104), UniquePtrFinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest>(TestFactoryImpl::<FinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest>::new_finalizer_trait_finalizer_for_type_with_virtual_base_dtor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -604,7 +537,7 @@ pub static FINALIZER_TRAIT_FINALIZER_FOR_TYPE_WITH_VIRTUAL_BASE_DTOR_TEST_VTABLE
     rt::VTable<FinalizerTraitFinalizerForTypeWithVirtualBaseDtorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FinalizerTraitFinalizerForTypeWithVirtualBaseDtorTestVtable {
         destroy: FinalizerTraitFinalizerForTypeWithVirtualBaseDtorTest::destroy,
         delete: |p0| unsafe {
@@ -626,10 +559,9 @@ pub struct FinalizerTraitFinalizerForCustomFinalizationMethodTest {
 
 impl FinalizerTraitFinalizerForCustomFinalizationMethodTest {
     pub unsafe fn test_body(this: *mut Self) {
-        expect_finalizer_is_invoked::<TypeWithCustomFinalizationMethod>(rt::operator_new(size_of::<
-            TypeWithCustomFinalizationMethod,
-        >())
-            as *mut TypeWithCustomFinalizationMethod);
+        expect_finalizer_is_invoked(
+            rt::operator_new(size_of::<TypeWithCustomFinalizationMethod>()) as *mut TypeWithCustomFinalizationMethod
+        );
     }
 }
 
@@ -638,40 +570,7 @@ pub static FINALIZER_TRAIT_FINALIZER_FOR_CUSTOM_FINALIZATION_METHOD_TEST_TEST_IN
 
 pub unsafe fn start_finalizer_trait_finalizer_for_custom_finalization_method_test_test_info() {
     *FINALIZER_TRAIT_FINALIZER_FOR_CUSTOM_FINALIZATION_METHOD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FinalizerForCustomFinalizationMethod".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                109,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                109,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                109,
-            ),
-            UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FinalizerTraitFinalizerForCustomFinalizationMethodTest>,
-                    UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodTest,
-                >(TestFactoryImpl::<
-                    FinalizerTraitFinalizerForCustomFinalizationMethodTest,
-                >::new_finalizer_trait_finalizer_for_custom_finalization_method_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinalizerForCustomFinalizationMethod".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 109), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 109), UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodTest>(TestFactoryImpl::<FinalizerTraitFinalizerForCustomFinalizationMethodTest>::new_finalizer_trait_finalizer_for_custom_finalization_method_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -702,7 +601,7 @@ pub static FINALIZER_TRAIT_FINALIZER_FOR_CUSTOM_FINALIZATION_METHOD_TEST_VTABLE:
     rt::VTable<FinalizerTraitFinalizerForCustomFinalizationMethodTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FinalizerTraitFinalizerForCustomFinalizationMethodTestVtable {
         destroy: FinalizerTraitFinalizerForCustomFinalizationMethodTest::destroy,
         delete: |p0| unsafe {
@@ -726,7 +625,7 @@ impl FinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest {
     pub unsafe fn test_body(this: *mut Self) {
         let base = rt::operator_new(size_of::<TypeWithCustomFinalizationMethodAtBaseChild>())
             as *mut TypeWithCustomFinalizationMethodAtBase;
-        expect_finalizer_is_invoked::<TypeWithCustomFinalizationMethodAtBase>(base);
+        expect_finalizer_is_invoked(base);
     }
 }
 
@@ -735,42 +634,7 @@ pub static FINALIZER_TRAIT_FINALIZER_FOR_CUSTOM_FINALIZATION_METHOD_IN_BASE_TEST
 
 pub unsafe fn start_finalizer_trait_finalizer_for_custom_finalization_method_in_base_test_test_info() {
     *FINALIZER_TRAIT_FINALIZER_FOR_CUSTOM_FINALIZATION_METHOD_IN_BASE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FinalizerForCustomFinalizationMethodInBase".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                113,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                113,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                113,
-            ),
-            UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<FinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest>,
-                        UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest,
-                    >(TestFactoryImpl::<
-                        FinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest,
-                    >::new_finalizer_trait_finalizer_for_custom_finalization_method_in_base_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinalizerForCustomFinalizationMethodInBase".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 113), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(), 113), UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest>(TestFactoryImpl::<FinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest>::new_finalizer_trait_finalizer_for_custom_finalization_method_in_base_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -802,7 +666,7 @@ pub static FINALIZER_TRAIT_FINALIZER_FOR_CUSTOM_FINALIZATION_METHOD_IN_BASE_TEST
     rt::VTable<FinalizerTraitFinalizerForCustomFinalizationMethodInBaseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FinalizerTraitFinalizerForCustomFinalizationMethodInBaseTestVtable {
         destroy: FinalizerTraitFinalizerForCustomFinalizationMethodInBaseTest::destroy,
         delete: |p0| unsafe {

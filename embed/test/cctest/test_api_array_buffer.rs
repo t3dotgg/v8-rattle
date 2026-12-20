@@ -6,7 +6,6 @@
 // What libv8.so has in another form than test/cctest/test_api_array_buffer.rs, or alone.
 
 use super::*;
-use crate::include::cppgc::allocation::New_2_2;
 use crate::include::v8_array_buffer::ArrayBufferAllocatorVtable;
 
 impl RestrictedAllocator {
@@ -95,7 +94,7 @@ unsafe extern "C" fn restricted_allocator_vtable_get_page_allocator(
 pub static RESTRICTED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<RestrictedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RestrictedAllocatorVtable {
             destroy: restricted_allocator_vtable_destroy,
             delete: restricted_allocator_vtable_delete,
@@ -111,7 +110,7 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         check!(
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).remaining.base.base,
                 MEMORY_ORDER_SEQ_CST
             ) == (*this).limit,
@@ -128,12 +127,12 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
         if length
-            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).remaining.base.base,
                 MEMORY_ORDER_SEQ_CST,
             )
         {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         let result: *mut rt::c_void = ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable))
             .allocate)((*this).underlying_allocator, length);
@@ -144,12 +143,12 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
         if length
-            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).remaining.base.base,
                 MEMORY_ORDER_SEQ_CST,
             )
         {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         let result: *mut rt::c_void = ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable))
             .allocate_uninitialized)((*this).underlying_allocator, length);
@@ -212,7 +211,7 @@ unsafe extern "C" fn total_allocator_vtable_get_page_allocator(p0: *mut TotalAll
 
 pub static TOTAL_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<TotalAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TotalAllocatorVtable {
         destroy: total_allocator_vtable_destroy,
         delete: total_allocator_vtable_delete,
@@ -232,9 +231,7 @@ pub struct TestSkipArrayBufferBackingStoreDuringGCClosure {
 
 impl TestSkipArrayBufferBackingStoreDuringGCClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), p1, p2, p3);
-    }
+    pub unsafe fn __invoke(p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) { Self::call(ptr::null(), p1, p2, p3); }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut rt::c_void, p1: usize, p2: *mut rt::c_void) {
         Self::__invoke(p0, p1, p2)
@@ -257,9 +254,7 @@ pub struct TestSkipArrayBufferDuringScavengeClosure {
 
 impl TestSkipArrayBufferDuringScavengeClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), p1, p2, p3);
-    }
+    pub unsafe fn __invoke(p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) { Self::call(ptr::null(), p1, p2, p3); }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut rt::c_void, p1: usize, p2: *mut rt::c_void) {
         Self::__invoke(p0, p1, p2)
@@ -272,18 +267,6 @@ impl TestSkipArrayBufferDuringScavengeClosure {
 
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {}
-}
-
-impl DummyAllocator {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(Self::allocation_count(this), 0);
-        rt::check!(_cmp, v8_fatal, c"allocation_count() == 0");
-        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::destroy_array_buffer_allocator(
-            &raw mut (*this).allocator,
-        );
-        ArrayBufferAllocator::destroy(this as *mut ArrayBufferAllocator);
-    }
 }
 
 #[repr(C)]
@@ -342,7 +325,7 @@ unsafe extern "C" fn nullptr_allocator_vtable_get_page_allocator(p0: *mut Nullpt
 
 pub static NULLPTR_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<NullptrAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NullptrAllocatorVtable {
         destroy: nullptr_allocator_vtable_destroy,
         delete: nullptr_allocator_vtable_delete,
@@ -362,7 +345,7 @@ pub struct TestArrayBufferDetachCallbackNonWrappedClosure {
 
 impl TestArrayBufferDetachCallbackNonWrappedClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut Isolate, p2: Local<ArrayBuffer>) { Self::call(std::ptr::null::<Self>(), p1, p2); }
+    pub unsafe fn __invoke(p1: *mut Isolate, p2: Local<ArrayBuffer>) { Self::call(ptr::null(), p1, p2); }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut Isolate, p1: usize) { Self::__invoke(p0, rt::same_bytes(p1)) }
 
@@ -424,7 +407,7 @@ pub static TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER_VTABLE: rt::Const<(
     rt::VTable<TestArrayBufferDetachCallbackWrappedWrapperVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestArrayBufferDetachCallbackWrappedWrapperVtable {
         destroy: test_array_buffer_detach_callback_wrapped_wrapper_vtable_destroy,
         delete: test_array_buffer_detach_callback_wrapped_wrapper_vtable_delete,
@@ -443,7 +426,7 @@ pub struct TestArrayBufferDetachCallbackWrappedClosure {
 impl TestArrayBufferDetachCallbackWrappedClosure {
     #[inline]
     pub unsafe fn __invoke(isolate: *mut Isolate, buffer: Local<ArrayBuffer>) {
-        Self::call(std::ptr::null::<Self>(), isolate, buffer);
+        Self::call(ptr::null(), isolate, buffer);
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut Isolate, p1: usize) { Self::__invoke(p0, rt::same_bytes(p1)) }
@@ -456,12 +439,10 @@ impl TestArrayBufferDetachCallbackWrappedClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut Isolate, buffer: Local<ArrayBuffer>) {
         let wrapper = Object::unwrap::<
-            TestArrayBufferDetachCallbackWrappedWrapper,
             { cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG },
+            TestArrayBufferDetachCallbackWrappedWrapper,
         >(isolate, &Local::<Object>::from_local_array_buffer(buffer));
         check_not_null!(wrapper, c"(wrapper) != nullptr");
         (*wrapper).detach_count = (*wrapper).detach_count.wrapping_add(1);
     }
 }
-
-rt::forward!(TestArrayBufferDetachCallbackWrappedWrapper as New_2_2: new() -> Self = Self::new);

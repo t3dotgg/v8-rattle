@@ -65,9 +65,9 @@ pub unsafe fn is_fault_address_covered(fault_addr: usize) -> bool {
                         == offset
                     {
                         // Hurray again, we found the actual instruction.
-                        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+                        __atomic_base::store(
                             &raw mut (*G_RECOVERED_TRAP_COUNT.p()).base.base,
-                            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                                 &raw const (*G_RECOVERED_TRAP_COUNT.p()).base.base,
                                 MEMORY_ORDER_RELAXED,
                             )

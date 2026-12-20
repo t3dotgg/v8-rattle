@@ -14,6 +14,8 @@ use crate::src::base::macros::bit_cast;
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
 use crate::src::sandbox::isolate::IsolateForSandbox;
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::EXTERNAL_POINTER_NULL_TAG};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,9 +44,7 @@ impl ExternalPointerMember {
     }
 
     #[inline]
-    pub unsafe fn load_encoded(this: *const Self) -> u32 {
-        bit_cast::<[i8; 4], u32>(&raw const (*this).storage as *const [i8; 4])
-    }
+    pub unsafe fn load_encoded(this: *const Self) -> u32 { bit_cast(&raw const (*this).storage as *const [i8; 4]) }
 
     #[inline]
     pub unsafe fn storage_address(this: *const Self) -> usize { &raw const (*this).storage as *const i8 as usize }
@@ -171,7 +171,7 @@ pub unsafe fn init_external_pointer_field<const TAG: u16>(
     // table is not reordered after the store of the handle. Otherwise, other
     // threads may access an uninitialized table entry and crash.
     let location = field_address as *mut u32;
-    AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
+    AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(location, handle);
     handle
 }
 
@@ -183,6 +183,7 @@ pub unsafe fn init_external_pointer_field_external_pointer_tag(
     tag: ExternalPointerTag,
     value: usize,
 ) -> u32 {
+    rt::dcheck!(tag != EXTERNAL_POINTER_NULL_TAG);
     let table = IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(tag));
     let handle = ExternalPointerTable::allocate_and_initialize_entry(
         table,
@@ -198,7 +199,7 @@ pub unsafe fn init_external_pointer_field_external_pointer_tag(
     // table is not reordered after the store of the handle. Otherwise, other
     // threads may access an uninitialized table entry and crash.
     let location = field_address as *mut u32;
-    AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
+    AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(location, handle);
     handle
 }
 
@@ -257,6 +258,7 @@ pub unsafe fn read_external_pointer_field_with_tag_range(
     mut isolate: IsolateForSandbox,
     tag_range: CppHeapPointerTagRange,
 ) -> usize {
+    rt::dcheck!(tag_range.first != EXTERNAL_POINTER_NULL_TAG);
     let handle = relaxed_read_external_pointer_handle(field_address);
     ExternalPointerTable::get(
         IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, tag_range),

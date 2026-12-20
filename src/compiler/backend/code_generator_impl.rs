@@ -4,6 +4,7 @@
 //
 // From src/compiler/backend/code-generator-impl.h
 
+use std::ptr;
 use crate::src::base::macros::bit_cast;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::label::Label;
@@ -68,9 +69,7 @@ impl InstructionOperandConverter {
     }
 
     #[inline]
-    pub unsafe fn input_uint32(this: *mut Self, index: usize) -> u32 {
-        bit_cast::<i32, u32>(&Self::input_int32(this, index))
-    }
+    pub unsafe fn input_uint32(this: *mut Self, index: usize) -> u32 { bit_cast(&Self::input_int32(this, index)) }
 
     #[inline]
     pub unsafe fn input_int64(this: *mut Self, index: usize) -> isize {
@@ -81,9 +80,7 @@ impl InstructionOperandConverter {
     pub unsafe fn input_int8(this: *mut Self, index: usize) -> i8 { Self::input_int32(this, index) as i8 }
 
     #[inline]
-    pub unsafe fn input_uint8(this: *mut Self, index: usize) -> u8 {
-        bit_cast::<i8, u8>(&Self::input_int8(this, index))
-    }
+    pub unsafe fn input_uint8(this: *mut Self, index: usize) -> u8 { bit_cast(&Self::input_int8(this, index)) }
 
     #[inline]
     pub unsafe fn input_int16(this: *mut Self, index: usize) -> i16 { Self::input_int32(this, index) as i16 }
@@ -274,12 +271,13 @@ impl DeoptimizationExit {
             kind,
             reason,
             node_id,
-            immediate_args: std::ptr::null_mut::<ZoneVector<*mut ImmediateOperand>>(),
+            immediate_args: ptr::null_mut(),
             emitted: false,
         }
     }
 
     #[inline]
+    // DCHECK(has_deoptimization_id());
     pub unsafe fn deoptimization_id(this: *const Self) -> i32 { (*this).deoptimization_id }
 
     #[inline]
@@ -375,7 +373,7 @@ pub struct OutOfLineCodeVtable {
 
 pub static OUT_OF_LINE_CODE_VTABLE: rt::Const<(rt::VTable<OutOfLineCodeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OutOfLineCodeVtable {
         destroy: OutOfLineCode::destroy,
         delete: |p0| unsafe {

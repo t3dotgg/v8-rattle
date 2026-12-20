@@ -126,7 +126,7 @@ unsafe extern "C" fn recorder_vtable_notify_isolate_disposal(p0: *mut Recorder) 
 
 pub static RECORDER_VTABLE: rt::Const<(rt::VTable<RecorderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RecorderVtable {
         destroy: recorder_vtable_destroy,
         delete: recorder_vtable_delete,

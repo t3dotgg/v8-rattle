@@ -36,7 +36,7 @@ impl BackingStore {
                 if !region.is_empty() && !(*this).page_allocator.expired() {
                     rt::scoped!(
                         shared_ptr<PageAllocator>,
-                        page_allocator = weak_ptr::<PageAllocator>::lock(&raw const (*this).page_allocator)
+                        page_allocator = weak_ptr::lock(&raw const (*this).page_allocator)
                     );
                     free_pages(page_allocator.get(), region.begin() as *mut rt::c_void, region.size());
                 }
@@ -47,8 +47,8 @@ impl BackingStore {
                     (*this).byte_capacity,
                     Self::wasm_memory_flag(this),
                 );
-                if FlagValues::TRACE_BACKING_STORE.to_bool() {
-                    print_f(
+                if FlagValues::TRACE_BACKING_STORE.to_value() {
+                    printf(
                         c"BSw:free  bs=%p mem=%p (length=%zu, capacity=%zu, reservation=%zu)\n".as_ptr(),
                         rt::va!(
                             this,
@@ -59,10 +59,10 @@ impl BackingStore {
                         ),
                     );
                 }
-                if *HasGuardRegions::to_bool(&Self::has_guard_regions(this)) {
+                if *HasGuardRegions::to_ref(&Self::has_guard_regions(this)) {
                     unregister_covered_memory((*this).buffer_start as usize, reservation_size);
                 }
-                if *SharedFlag::to_bool(&Self::is_shared(this)) {
+                if *SharedFlag::to_ref(&Self::is_shared(this)) {
                     // Deallocate the list of attached memory objects.
                     let shared_data = Self::get_shared_wasm_memory_data(this);
                     if !shared_data.is_null() {
@@ -74,13 +74,13 @@ impl BackingStore {
                 free_resizable_memory();
                 break 'body;
             }
-            if *ResizableFlag::to_bool(&Self::is_resizable_by_js(this)) {
+            if *ResizableFlag::to_ref(&Self::is_resizable_by_js(this)) {
                 free_resizable_memory();
                 break 'body;
             }
             if Self::custom_deleter(this) {
-                if FlagValues::TRACE_BACKING_STORE.to_bool() {
-                    print_f(
+                if FlagValues::TRACE_BACKING_STORE.to_value() {
+                    printf(
                         c"BS:custom deleter bs=%p mem=%p (length=%zu, capacity=%zu)\n".as_ptr(),
                         rt::va!(
                             this,
@@ -101,8 +101,8 @@ impl BackingStore {
             }
             // JSArrayBuffer backing store. Deallocate through the embedder's allocator.
             let allocator = Self::get_v8_api_array_buffer_allocator(this);
-            if FlagValues::TRACE_BACKING_STORE.to_bool() {
-                print_f(
+            if FlagValues::TRACE_BACKING_STORE.to_value() {
+                printf(
                     c"BS:free   bs=%p mem=%p (length=%zu, capacity=%zu)\n".as_ptr(),
                     rt::va!(
                         this,
@@ -121,7 +121,7 @@ impl BackingStore {
             );
         }
         TypeSpecificData::destroy(&raw mut (*this).type_specific_data);
-        weak_ptr::<PageAllocator>::destroy(&raw mut (*this).page_allocator);
+        weak_ptr::destroy(&raw mut (*this).page_allocator);
     }
 }
 
@@ -135,7 +135,7 @@ impl BackingStore {
         shared: SharedFlag,
         initialized: InitializedFlag,
     ) -> unique_ptr<Self, default_delete<Self>> {
-        let mut buffer_start: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
+        let mut buffer_start: *mut rt::c_void = ptr::null_mut();
         let allocator = Isolate::array_buffer_allocator(isolate);
         check_not_null!(allocator, c"(allocator) != nullptr");
         if byte_length > ((**(allocator as *const *const ArrayBufferAllocatorVtable)).max_allocation_size)(allocator) {
@@ -153,7 +153,7 @@ impl BackingStore {
                 buffer_start = Heap::allocate_external_backing_store(
                     Isolate::heap_mut(isolate),
                     {
-                        function_3::<usize, *mut rt::c_void>::construct_2::<AllocateClosure>(t.p(), allocate_buffer);
+                        function_3::<usize, *mut rt::c_void>::construct_2(t.p(), allocate_buffer);
                         t.live()
                     },
                     byte_length,
@@ -186,21 +186,21 @@ impl BackingStore {
             result,
             IsolateGroup::get_backing_store_page_allocator(Isolate::isolate_group(isolate)),
         );
-        if FlagValues::TRACE_BACKING_STORE.to_bool() {
-            print_f(
+        if FlagValues::TRACE_BACKING_STORE.to_value() {
+            printf(
                 c"BS:alloc  bs=%p mem=%p (length=%zu)\n".as_ptr(),
                 rt::va!(result, Self::buffer_start(result), byte_length),
             );
         }
         Self::set_allocator_from_isolate(result, isolate);
-        unique_ptr::with_p(result)
+        unique_ptr::with_ptr(result)
     }
 }
 
 impl AllocateClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, byte_length: usize) -> *mut rt::c_void {
-        if !*InitializedFlag::to_bool(&raw const (*this).initialized) {
+        if !*InitializedFlag::to_ref(&raw const (*this).initialized) {
             return ((**((*this).allocator as *const *const ArrayBufferAllocatorVtable)).allocate_uninitialized)(
                 (*this).allocator,
                 byte_length,
@@ -240,12 +240,12 @@ impl BackingStore {
             EmptyDeleter::from_copy(is_empty_deleter),
         );
         *(*result).type_specific_data.deleter() = DeleterInfo { callback: deleter, data: deleter_data };
-        if FlagValues::TRACE_BACKING_STORE.to_bool() {
-            print_f(
+        if FlagValues::TRACE_BACKING_STORE.to_value() {
+            printf(
                 c"BS:wrap   bs=%p mem=%p (length=%zu)\n".as_ptr(),
                 rt::va!(result, Self::buffer_start(result), Self::byte_length(result, MEMORY_ORDER_RELAXED)),
             );
         }
-        unique_ptr::with_p(result)
+        unique_ptr::with_ptr(result)
     }
 }

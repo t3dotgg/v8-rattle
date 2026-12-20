@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/use-map.cc, src/compiler/turboshaft/use-map.h
 
+use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::lib::utility::pair;
 use crate::src::base::iterator::iterator_range;
@@ -58,7 +59,7 @@ pub struct UseMapClosure {
 impl UseMapClosure {
     #[inline]
     pub unsafe fn __invoke(graph: *const Graph, op: *const Operation, zone: *mut Zone) -> bool {
-        Self::call(std::ptr::null::<Self>(), graph, op, zone)
+        Self::call(ptr::null(), graph, op, zone)
     }
 
     #[inline]
@@ -101,7 +102,7 @@ pub struct Simd128UseMapClosure {
 impl Simd128UseMapClosure {
     #[inline]
     pub unsafe fn __invoke(graph: *const Graph, op: *const Operation, zone: *mut Zone) -> bool {
-        Self::call(std::ptr::null::<Self>(), graph, op, zone)
+        Self::call(ptr::null(), graph, op, zone)
     }
 
     #[inline]
@@ -152,12 +153,12 @@ impl UseMap {
         mut zone: *mut Zone,
         filter: Option<unsafe fn(*const Graph, *const Operation, *mut Zone) -> bool>,
     ) {
-        (*this).table = FixedOpIndexSidetable::<PerOperationUses>::new(Graph::op_id_count(graph) as usize, zone, graph);
-        (*this).uses = ZoneVector::<OpIndex>::new(zone);
-        (*this).saturated_uses = ZoneVector::<ZoneVector<OpIndex>>::new(zone);
+        (*this).table = FixedOpIndexSidetable::new(Graph::op_id_count(graph) as usize, zone, graph);
+        (*this).uses = ZoneVector::new(zone);
+        (*this).saturated_uses = ZoneVector::new(zone);
         let mut delayed_phi_uses = ZoneVector::<pair<OpIndex, OpIndex>>::new(zone);
         // We preallocate for 2 uses per operation.
-        ZoneVector::<OpIndex>::reserve(&raw mut (*this).uses, Graph::op_id_count(graph).wrapping_mul(2) as usize);
+        ZoneVector::reserve(&raw mut (*this).uses, Graph::op_id_count(graph).wrapping_mul(2) as usize);
         // We skip {offset:0} to use {offset == 0} as uninitialized.
         let mut offset: u32 = 1;
         let mut index: u32 = 0;
@@ -165,8 +166,8 @@ impl UseMap {
             let block_index = BlockIndex::with_id(index);
             let block = Graph::get_block_index(graph, block_index);
             let block_ops = Graph::operation_indices(graph, block);
-            let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const block_ops);
-            let end = iterator_range::<OpIndexIterator>::end_2(&raw const block_ops);
+            let mut begin = iterator_range::begin_2(&raw const block_ops);
+            let end = iterator_range::end_2(&raw const block_ops);
             while begin.ne(end) {
                 'next: {
                     let mut op_index = begin.deref();
@@ -179,25 +180,20 @@ impl UseMap {
                         break 'next;
                     }
                     // When we see a definition, we allocate space in the {uses}.
+                    // DCHECK_EQ(table[op_index].offset, 0);
+                    // DCHECK_EQ(table[op_index].count, 0);
                     if (*op).saturated_use_count.is_saturated() {
-                        (*FixedOpIndexSidetable::<PerOperationUses>::index_mut(&raw mut (*this).table, op_index))
-                            .offset = (ZoneVector::<ZoneVector<OpIndex>>::size(&raw const (*this).saturated_uses)
-                            as i32)
-                            .wrapping_neg()
-                            .wrapping_sub(1);
+                        (*FixedOpIndexSidetable::index_mut(&raw mut (*this).table, op_index)).offset =
+                            (ZoneVector::size(&raw const (*this).saturated_uses) as i32).wrapping_neg().wrapping_sub(1);
                         ZoneVector::<ZoneVector<OpIndex>>::emplace_back_zone(
                             &raw mut (*this).saturated_uses,
                             &raw mut zone,
                         );
-                        ZoneVector::<OpIndex>::reserve(
-                            ZoneVector::<ZoneVector<OpIndex>>::back_mut(&raw mut (*this).saturated_uses),
-                            u8::MAX as usize,
-                        );
+                        ZoneVector::reserve(ZoneVector::back_mut(&raw mut (*this).saturated_uses), u8::MAX as usize);
                     } else {
-                        (*FixedOpIndexSidetable::<PerOperationUses>::index_mut(&raw mut (*this).table, op_index))
-                            .offset = offset as i32;
+                        (*FixedOpIndexSidetable::index_mut(&raw mut (*this).table, op_index)).offset = offset as i32;
                         offset = offset.wrapping_add((*op).saturated_use_count.get_unsaturated() as u32);
-                        ZoneVector::<OpIndex>::resize_2(&raw mut (*this).uses, offset as usize);
+                        ZoneVector::resize(&raw mut (*this).uses, offset as usize);
                     }
                     if rt::known(filter)(graph, op, zone) {
                         break 'next;
@@ -205,6 +201,7 @@ impl UseMap {
                     if Block::is_loop(block) {
                         let phi = Operation::try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(op);
                         if !phi.is_null() {
+                            // DCHECK_EQ(phi->input_count, PhiOp::kLoopPhiInputCount);
                             Self::add_use(this, graph, PhiOp::forward_edge(phi).base, op_index);
                             // Delay back edge of loop Phis.
                             ZoneVector::<pair<OpIndex, OpIndex>>::emplace_back_op_index(
@@ -225,26 +222,24 @@ impl UseMap {
             }
             index += 1;
         }
-        for at_3 in rt::each(
-            ZoneVector::<pair<OpIndex, OpIndex>>::begin_mut(&raw mut delayed_phi_uses),
-            ZoneVector::<pair<OpIndex, OpIndex>>::end_mut(&raw mut delayed_phi_uses),
-        ) {
+        for at_3 in
+            rt::each(ZoneVector::begin_mut(&raw mut delayed_phi_uses), ZoneVector::end_mut(&raw mut delayed_phi_uses))
+        {
             let pair { first: input_index, second: mut op_index } = *at_3;
             Self::add_use(this, graph, input_index, op_index);
         }
     }
 
     pub unsafe fn uses(this: *const Self, index: OpIndex) -> ConstVector<OpIndex> {
-        let offset = (*FixedOpIndexSidetable::<PerOperationUses>::index(&raw const (*this).table, index)).offset;
-        let count = (*FixedOpIndexSidetable::<PerOperationUses>::index(&raw const (*this).table, index)).count;
+        rt::dcheck!(index.valid());
+        let offset = (*FixedOpIndexSidetable::index(&raw const (*this).table, index)).offset;
+        let count = (*FixedOpIndexSidetable::index(&raw const (*this).table, index)).count;
+        rt::dcheck!(offset != 0);
         if offset > 0 {
-            ConstVector::<OpIndex>::with_data(
-                ZoneVector::<OpIndex>::data(&raw const (*this).uses).offset(offset as isize),
-                count as usize,
-            )
+            ConstVector::with_data(ZoneVector::data(&raw const (*this).uses).offset(offset as isize), count as usize)
         } else {
-            ConstVector::<OpIndex>::with_data(
-                ZoneVector::<OpIndex>::data(ZoneVector::<ZoneVector<OpIndex>>::index(
+            ConstVector::with_data(
+                ZoneVector::data(ZoneVector::index(
                     &raw const (*this).saturated_uses,
                     offset.wrapping_neg().wrapping_sub(1) as usize,
                 )),
@@ -254,20 +249,21 @@ impl UseMap {
     }
 
     pub unsafe fn add_use(this: *mut Self, graph: *const Graph, node: OpIndex, mut use_: OpIndex) {
-        let input_offset = (*FixedOpIndexSidetable::<PerOperationUses>::index_mut(&raw mut (*this).table, node)).offset;
-        let input_count =
-            &raw mut (*FixedOpIndexSidetable::<PerOperationUses>::index_mut(&raw mut (*this).table, node)).count;
+        let input_offset = (*FixedOpIndexSidetable::index_mut(&raw mut (*this).table, node)).offset;
+        let input_count = &raw mut (*FixedOpIndexSidetable::index_mut(&raw mut (*this).table, node)).count;
+        rt::dcheck!(input_offset != 0);
         if input_offset > 0 {
-            *ZoneVector::<OpIndex>::index_mut(
-                &raw mut (*this).uses,
-                (input_offset as u32).wrapping_add(*input_count) as usize,
-            ) = use_;
+            rt::dcheck!(*input_count < (*Graph::get(graph, node)).saturated_use_count.get_maybe_saturated() as u32);
+            // DCHECK(!uses[input_offset + input_count].valid());
+            *ZoneVector::index_mut(&raw mut (*this).uses, (input_offset as u32).wrapping_add(*input_count) as usize) =
+                use_;
         } else {
-            let uses = ZoneVector::<ZoneVector<OpIndex>>::index_mut(
+            let uses = ZoneVector::index_mut(
                 &raw mut (*this).saturated_uses,
                 input_offset.wrapping_neg().wrapping_sub(1) as usize,
             );
-            ZoneVector::<OpIndex>::emplace_back(uses, &raw mut use_);
+            // DCHECK_EQ(uses.size(), input_count);
+            ZoneVector::emplace_back(uses, &raw mut use_);
         }
         *input_count = (*input_count).wrapping_add(1);
     }

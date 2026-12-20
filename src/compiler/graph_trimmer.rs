@@ -4,6 +4,7 @@
 //
 // From src/compiler/graph-trimmer.cc, src/compiler/graph-trimmer.h
 
+use std::ptr;
 use crate::lib::ostream::{ostream, shl, shl_2, shl_3};
 use crate::src::compiler::node::{Edge, InputsConstIterator, Node, UseEdgesIterator};
 use crate::src::compiler::node_marker::NodeMarker;
@@ -45,6 +46,7 @@ impl GraphTrimmer {
 
     #[inline(always)]
     pub unsafe fn mark_as_live(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(!Node::is_dead(node));
         if !Self::is_live(this, node) {
             NodeMarker::<bool>::set(&raw mut (*this).is_live, node, true);
             NodeVector::push_back_copy(&raw mut (*this).live, &raw const node);
@@ -63,7 +65,7 @@ impl rt::Destroy for GraphTrimmer {
 impl GraphTrimmer {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph) {
         (*this).graph = graph;
-        NodeMarker::<bool>::construct(&raw mut (*this).is_live, graph, 2);
+        NodeMarker::construct(&raw mut (*this).is_live, graph, 2);
         (*this).live = NodeVector::new(zone);
         NodeVector::reserve(&raw mut (*this).live, TFGraph::node_count(graph));
     }
@@ -91,6 +93,7 @@ impl GraphTrimmer {
         // Remove dead->live edges.
         for live in rt::values(NodeVector::begin_mut(&raw mut (*this).live), NodeVector::end_mut(&raw mut (*this).live))
         {
+            rt::dcheck!(Self::is_live(this, live));
             let range = Node::use_edges(live);
             let mut begin = range.begin();
             let end = range.end();
@@ -98,17 +101,17 @@ impl GraphTrimmer {
                 let mut edge = begin.deref();
                 let user = edge.from();
                 if !Self::is_live(this, user) {
-                    if FlagValues::TRACE_TURBO_TRIMMING.to_bool() {
+                    if FlagValues::TRACE_TURBO_TRIMMING.to_value() {
                         {
                             rt::temp!(t, StdoutStream);
                             StdoutStream::construct(t.p());
                             ostream::shl(
-                                shl_3::<StdoutStream, *const Node>(
-                                    shl::<StdoutStream, 6>(
-                                        shl_2::<StdoutStream, i32>(
-                                            shl::<StdoutStream, 2>(
-                                                shl_3::<StdoutStream, *const Node>(
-                                                    shl::<StdoutStream, 11>(t.live(), rt::literal(b"DeadLink: \0")),
+                                shl_3::<_, *const Node>(
+                                    shl(
+                                        shl_2(
+                                            shl(
+                                                shl_3::<_, *const Node>(
+                                                    shl::<StdoutStream, _>(t.live(), rt::literal(b"DeadLink: \0")),
                                                     user,
                                                 ),
                                                 rt::literal(b"(\0"),
@@ -123,7 +126,7 @@ impl GraphTrimmer {
                             );
                         }
                     }
-                    Edge::update_to(&raw mut edge, std::ptr::null_mut::<Node>());
+                    Edge::update_to(&raw mut edge, ptr::null_mut());
                 }
                 UseEdgesIterator::inc(&raw mut begin);
             }

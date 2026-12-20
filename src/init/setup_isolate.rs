@@ -4,6 +4,7 @@
 //
 // From src/init/setup-isolate.h
 
+use std::ptr;
 use crate::src::execution::isolate::Isolate;
 
 /// This class is an abstraction layer around initialization of components
@@ -82,7 +83,7 @@ pub struct SetupIsolateDelegateVtable {
 pub static SETUP_ISOLATE_DELEGATE_VTABLE: rt::Const<(rt::VTable<SetupIsolateDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetupIsolateDelegateVtable {
             destroy: SetupIsolateDelegate::destroy,
             delete: |p0| unsafe {

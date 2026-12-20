@@ -27,15 +27,14 @@
 //
 // From test/cctest/print-extension.cc, test/cctest/print-extension.h
 
-use crate::include::v8_data::Data;
+use std::ptr;
 use crate::include::v8_extension::Extension;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::{String, Utf8Value};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::memory::Delete;
 use crate::src::base::lazy_instance::Construct;
@@ -64,7 +63,7 @@ impl PrintExtension {
             c"v8/print".as_ptr(),
             c"native function print();".as_ptr(),
             0,
-            std::ptr::null_mut::<*const i8>(),
+            ptr::null_mut(),
             -1,
         );
         (*this).base.vptr = rt::table!(PRINT_EXTENSION_VTABLE);
@@ -81,7 +80,7 @@ pub struct PrintExtensionVtable {
 
 pub static PRINT_EXTENSION_VTABLE: rt::Const<(rt::VTable<PrintExtensionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrintExtensionVtable {
         destroy: PrintExtension::destroy,
         delete: |p0| unsafe {
@@ -105,12 +104,12 @@ impl PrintExtension {
         FunctionTemplate::make(
             isolate,
             Some(Self::print),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,

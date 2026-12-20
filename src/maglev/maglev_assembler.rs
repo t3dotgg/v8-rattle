@@ -5,11 +5,14 @@
 //
 // From src/maglev/maglev-assembler-inl.h, src/maglev/maglev-assembler.cc, src/maglev/maglev-assembler.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::pointer_compression_is_enabled;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::iterator::Ne;
+use crate::lib::memory::unique_ptr;
 use crate::lib::optional::optional;
 use crate::lib::ranges::transform_view;
 use crate::lib::source_location::{
@@ -18,30 +21,29 @@ use crate::lib::source_location::{
 };
 use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
-    TupleBuiltinStringPrototypeCharCodeOrCodePointAtModeRegisterSnapshot, TupleFeedbackVectorFeedbackVector,
-    TupleHandle, TupleI32IotaView, TupleInputFeedbackVectorHandleI32, TupleInputMoveI32IotaView,
-    TupleInputMoveI32MoveFeedbackVector, TupleInputMoveInputInput, TupleInputTaggedIndexTaggedI32,
-    TupleMaglevAssemblerI32RegisterSnapshot, TupleMaglevAssemblerRegisterFeedbackSlot,
-    TupleMaglevAssemblerRegisterMaybeGrowFastElements, TupleMaglevAssemblerRegisterMigrateMapIfNeeded,
-    TupleMaglevAssemblerRegisterRegister, TupleMaglevAssemblerRegisterRegisterSnapshot,
-    TupleMaglevAssemblerRegisterRegisterSnapshot_2, TupleMaglevAssemblerRegisterRegisterSnapshot_3,
-    TupleMaglevAssemblerRegisterRegister_3, TupleMaglevAssemblerRegisterRegister_4,
-    TupleMaglevAssemblerRegisterSnapshotRegister, TupleMaglevAssemblerRegisterZoneLabelRef,
-    TupleMaglevAssemblerToNumberOrNumeric, TupleMaglevAssemblerZoneLabelRefRegister, TupleObjectConversionRegister,
-    TupleRegisterMapRef, TupleRegisterRegister, TupleRegisterRegisterSnapshot, TupleRegisterSnapshotMigrateMapIfNeeded,
+    TupleBuiltinStringPrototypeCharCodeOrCodePointAtModeRegisterSnapshot, TupleI32IotaView, TupleInputMoveI32IotaView,
+    TupleInputMoveI32MoveFeedbackVector, TupleInputMoveInputInput, TupleMaglevAssemblerI32RegisterSnapshot,
+    TupleMaglevAssemblerRegisterFeedbackSlot, TupleMaglevAssemblerRegisterMaybeGrowFastElements,
+    TupleMaglevAssemblerRegisterMigrateMapIfNeeded, TupleMaglevAssemblerRegisterRegister,
+    TupleMaglevAssemblerRegisterRegisterSnapshot, TupleMaglevAssemblerRegisterRegisterSnapshot_2,
+    TupleMaglevAssemblerRegisterRegisterSnapshot_3, TupleMaglevAssemblerRegisterRegister_3,
+    TupleMaglevAssemblerRegisterRegister_4, TupleMaglevAssemblerRegisterSnapshotRegister,
+    TupleMaglevAssemblerRegisterZoneLabelRef, TupleMaglevAssemblerToNumberOrNumeric,
+    TupleMaglevAssemblerZoneLabelRefRegister, TupleObjectConversionRegister, TupleRegisterMapRef,
+    TupleRegisterRegister, TupleRegisterRegisterSnapshot, TupleRegisterSnapshotMigrateMapIfNeeded,
     TupleRegisterSnapshotRegisterRegister, TupleRegisterSnapshotRegisterZoneLabelRef,
     TupleRegisterSnapshotZoneLabelRefI32, TupleRegisterSnapshotZoneLabelRefRegister, TupleRegisterZoneLabelRef,
     TupleZoneLabelRefFeedbackSlot, TupleZoneLabelRefMaybeGrowFastElements, TupleZoneLabelRefRegister,
     TupleZoneLabelRefRegisterSnapshotI32, TupleZoneLabelRefRegisterSnapshotI32_2,
     TupleZoneLabelRefRegisterSnapshotRegister, apply_2, apply_3, apply_6, apply_fn_ref, apply_fn_ref_2, apply_move_8,
-    apply_tuple, apply_tuple_2, get_mut_0_4, get_mut_0_5, get_mut_0_8, get_mut_0_tuple_3, make_tuple_13, tuple,
+    apply_tuple, apply_tuple_2, get_mut_0_4, get_mut_0_5, get_mut_0_8, get_mut_0_tuple_3, make_tuple_with_arg, tuple,
     tuple_1_2, tuple_2, tuple_4, tuple_5, tuple_6, tuple_7, tuple_cat_maglev_assembler_register,
     tuple_cat_maglev_assembler_tuple, tuple_cat_maglev_assembler_tuple_2, tuple_cat_tuple, tuple_cat_tuple_tuple,
     tuple_cat_tuple_tuple_2, tuple_cat_tuple_tuple_3,
 };
 use crate::lib::type_traits::{CallWithAlt, integral_constant};
 use crate::lib::utility::{__integer_sequence_0, __integer_sequence_2};
-use crate::lib::variant::{UnionZone, __traits_2, variant_2};
+use crate::lib::variant::variant_2;
 use crate::lib::vector::vector;
 use crate::src::base::template_utils;
 use crate::src::base::bit_field::{BIT_FIELD_MASK_8, BitField};
@@ -49,7 +51,7 @@ use crate::src::base::iterator::{Dec, iterator_range, make_iterator_range};
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::strong_alias::CodeObjectRequired;
 use crate::src::base::template_utils::{
-    Call, CallInput, CallInput_2, CallInput_3, CallRegister, CallTaggedIndex, GetOperation, NewWithU,
+    Call, CallInput, CallInput_2, CallInput_3, CallRegister, CallTaggedIndex, GetOperation, NewWithValue,
     TupleForEachWithIndexImpl, TupleForEachWithIndexImpl_2, TupleSliceImpl, TupleSliceImplNativeContext_2, tuple_drop,
     tuple_drop_0, tuple_drop_0_2, tuple_drop_1_input, tuple_drop_1_input_2, tuple_drop_1_move, tuple_drop_1_move_2,
     tuple_drop_1_move_3, tuple_drop_1_tuple, tuple_drop_5, tuple_for_each_with_index, tuple_for_each_with_index_input,
@@ -58,7 +60,7 @@ use crate::src::base::template_utils::{
     tuple_head_2, tuple_head_3, tuple_head_4, tuple_head_5,
 };
 use crate::src::builtins::builtins::{Builtin, Builtins};
-use crate::src::codegen::assembler::{AssemblerBase, AssemblerBuffer};
+use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
@@ -145,7 +147,7 @@ use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{InstanceType, LAST_STRING_TYPE};
 use crate::src::objects::instance_type_checker::STRING_MAP_UPPER_BOUND;
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
@@ -164,8 +166,8 @@ use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::allocation::Malloced;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::utils::FeedbackSlot;
-use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Deref;
 use rt::offset_of;
 
 #[inline]
@@ -173,6 +175,7 @@ pub unsafe fn space_allocation_top_address(alloc_type: AllocationType) -> Isolat
     if matches!(alloc_type, AllocationType::Young) {
         return IsolateFieldId::NewAllocationInfoTop;
     }
+    rt::dcheck!(matches!(alloc_type, AllocationType::Old));
     IsolateFieldId::OldAllocationInfoTop
 }
 
@@ -181,6 +184,7 @@ pub unsafe fn space_allocation_limit_address(alloc_type: AllocationType) -> Isol
     if matches!(alloc_type, AllocationType::Young) {
         return IsolateFieldId::NewAllocationInfoLimit;
     }
+    rt::dcheck!(matches!(alloc_type, AllocationType::Old));
     IsolateFieldId::OldAllocationInfoLimit
 }
 
@@ -189,6 +193,7 @@ pub unsafe fn allocate_builtin(alloc_type: AllocationType) -> Builtin {
     if matches!(alloc_type, AllocationType::Young) {
         return builtin::AllocateInYoungGeneration;
     }
+    rt::dcheck!(matches!(alloc_type, AllocationType::Old));
     builtin::AllocateInOldGeneration
 }
 
@@ -201,7 +206,7 @@ pub struct ZoneLabelRef {
 
 impl ZoneLabelRef {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { label: Zone::make::<Label>(zone, Label::new()) } }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { label: Zone::make(zone, Label::new()) } }
 
     #[inline]
     pub unsafe fn unsafe_from_label_pointer(label: *mut Label) -> Self {
@@ -285,15 +290,13 @@ impl MaglevAssembler {
         MacroAssembler::construct_zone(
             this as *mut MacroAssembler,
             isolate,
-            variant_2::<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>::from_0::<*mut Zone, *mut *mut Zone>(
-                zone,
-            ),
+            variant_2::from_0::<_, *mut *mut Zone>(zone),
             CodeObjectRequired::new(false),
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new(),
+            unique_ptr::new(),
         );
         *(this as *mut *const rt::Table) = rt::table!(MAGLEV_ASSEMBLER_VTABLE);
         (*this).code_gen_state = code_gen_state;
-        (*this).scratch_register_scope = std::ptr::null_mut::<TemporaryRegisterScope>();
+        (*this).scratch_register_scope = ptr::null_mut();
     }
 
     #[inline]
@@ -328,6 +331,7 @@ impl MaglevAssembler {
         reason: DeoptimizeReason,
     ) -> *mut Label {
         let deopt_info = NodeBase::eager_deopt_info_mut(node as *mut NodeBase);
+        // DCHECK_EQ(deopt_info->reason(), reason);
         if !matches!(EagerDeoptInfo::reason(deopt_info), DeoptimizeReason::Unknown) {}
         if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
             MaglevCodeGenState::push_eager_deopt(Self::code_gen_state(this), deopt_info);
@@ -346,7 +350,7 @@ impl MaglevAssembler {
             string_view::of(c"-- jump to eager deopt"),
             SourceLocation::current(source_location { __ptr: <NodeT as EmitEagerDeoptValue>::value().p() }),
         );
-        Self::jump_to_deopt(this, Self::get_deopt_label::<NodeT>(this, node, reason));
+        Self::jump_to_deopt(this, Self::get_deopt_label(this, node, reason));
     }
 
     #[inline]
@@ -363,7 +367,7 @@ impl MaglevAssembler {
             string_view::of(c"-- Jump to eager deopt"),
             SourceLocation::current(source_location { __ptr: <NodeT as EmitEagerDeoptIfValue>::value().p() }),
         );
-        Self::jump_if(this, cond, Self::get_deopt_label::<NodeT>(this, node, reason), LabelDistance::Far);
+        Self::jump_if(this, cond, Self::get_deopt_label(this, node, reason), LabelDistance::Far);
     }
 
     #[inline]
@@ -380,7 +384,7 @@ impl MaglevAssembler {
             string_view::of(c"-- Jump to eager deopt"),
             SourceLocation::current(source_location { __ptr: <NodeT as EmitEagerDeoptIfSmiValue>::value().p() }),
         );
-        Self::jump_if_smi(this, object, Self::get_deopt_label::<NodeT>(this, node, reason), LabelDistance::Far);
+        Self::jump_if_smi(this, object, Self::get_deopt_label(this, node, reason), LabelDistance::Far);
     }
 
     #[inline]
@@ -397,11 +401,13 @@ impl MaglevAssembler {
             string_view::of(c"-- Jump to eager deopt"),
             SourceLocation::current(source_location { __ptr: <NodeT as EmitEagerDeoptIfNotSmiValue>::value().p() }),
         );
-        Self::jump_if_not_smi(this, object, Self::get_deopt_label::<NodeT>(this, node, reason), LabelDistance::Far);
+        Self::jump_if_not_smi(this, object, Self::get_deopt_label(this, node, reason), LabelDistance::Far);
     }
 
     #[inline]
     pub unsafe fn make_deferred_code_3<
+        Args0: Copy,
+        Args2: Copy,
         T: Copy,
         U: Copy,
         V: Copy,
@@ -412,9 +418,7 @@ impl MaglevAssembler {
         T2: Copy,
         T2_2: Copy,
         T2_3: Copy,
-        Args0: Copy,
         T2_4: Copy,
-        Args2: Copy,
         T2_5: Copy,
         T2_6: Copy,
     >(
@@ -431,7 +435,7 @@ impl MaglevAssembler {
             NewObjectConversion<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, Args0, *mut T2_4, Args2, *mut T2_5, *mut T2_6>,
     {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W, X)>, tuple_5<Y, Z, T2, T2_2, T2_3>>>(MaglevCompilationInfo::zone(Self::compilation_info(this)), <DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W, X)>, tuple_5<Y, Z, T2, T2_2, T2_3>> as NewObjectConversion<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, Args0, *mut T2_4, Args2, *mut T2_5, *mut T2_6>>::new(Self::compilation_info(this), TemporaryRegisterScope::copy_for_defer(scratch_scope), deferred_code_gen, *args, *args_2, *args_3, *args_4, *args_5));
+        let deferred_code = Zone::make(MaglevCompilationInfo::zone(Self::compilation_info(this)), <DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W, X)>, tuple_5<Y, Z, T2, T2_2, T2_3>> as NewObjectConversion<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, Args0, *mut T2_4, Args2, *mut T2_5, *mut T2_6>>::new(Self::compilation_info(this), TemporaryRegisterScope::copy_for_defer(scratch_scope), deferred_code_gen, *args, *args_2, *args_3, *args_4, *args_5));
         MaglevCodeGenState::push_deferred_code(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
     }
@@ -459,10 +463,34 @@ impl MaglevAssembler {
     ) -> *mut Label
     where
         DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W)>, tuple_4<X, Y, Z, T2>>:
-            NewRegisterRegister<T, U, V, W, X, Y, Z, T2, *mut X, *mut T2_2, *mut T2_3, *mut T2_4>,
+            New2Registers<T, U, V, W, X, Y, Z, T2, *mut X, *mut T2_2, *mut T2_3, *mut T2_4>,
     {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W)>, tuple_4<X, Y, Z, T2>>>(MaglevCompilationInfo::zone(Self::compilation_info(this)), <DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W)>, tuple_4<X, Y, Z, T2>> as NewRegisterRegister<T, U, V, W, X, Y, Z, T2, *mut X, *mut T2_2, *mut T2_3, *mut T2_4>>::new(Self::compilation_info(this), TemporaryRegisterScope::copy_for_defer(scratch_scope), deferred_code_gen, *args, *args_2, *args_3, *args_4));
+        let deferred_code = Zone::make(
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
+            <DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W)>, tuple_4<X, Y, Z, T2>> as New2Registers<
+                T,
+                U,
+                V,
+                W,
+                X,
+                Y,
+                Z,
+                T2,
+                *mut X,
+                *mut T2_2,
+                *mut T2_3,
+                *mut T2_4,
+            >>::new(
+                Self::compilation_info(this),
+                TemporaryRegisterScope::copy_for_defer(scratch_scope),
+                deferred_code_gen,
+                *args,
+                *args_2,
+                *args_3,
+                *args_4,
+            ),
+        );
         MaglevCodeGenState::push_deferred_code(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
     }
@@ -479,7 +507,7 @@ impl MaglevAssembler {
     {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
         let deferred_code =
-            Zone::make::<DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U)>, X>>(
+            Zone::make(
                 MaglevCompilationInfo::zone(Self::compilation_info(this)),
                 <DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U)>, X> as NewRegister<
                     T,
@@ -501,7 +529,7 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn make_deferred_code_4<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, Args2: Copy>(
+    pub unsafe fn make_deferred_code_4<Args2: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
         this: *mut Self,
         deferred_code_gen: Option<unsafe fn(*mut Self, T, U, V)>,
         args: *mut W,
@@ -513,7 +541,7 @@ impl MaglevAssembler {
             NewRegisterWithArgs<T, U, V, W, X, Y, *mut Z, *mut X, Args2>,
     {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V)>, tuple<W, X, Y>>>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             <DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V)>, tuple<W, X, Y>> as NewRegisterWithArgs<
                 T,
@@ -581,12 +609,7 @@ impl MaglevAssembler {
                 >,
     {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<
-            DeferredCodeInfoImpl<
-                Option<unsafe fn(*mut Self, T, U, V, u8, W, X)>,
-                tuple_6<Y, Z, T2, Register, T2_2, T2_3>,
-            >,
-        >(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             <DeferredCodeInfoImpl<
                 Option<unsafe fn(*mut Self, T, U, V, u8, W, X)>,
@@ -633,7 +656,7 @@ impl MaglevAssembler {
         DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, *mut T)>, tuple_1_2<*mut T>>: New<T>,
     {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, *mut T)>, tuple_1_2<*mut T>>>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             <DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, *mut T)>, tuple_1_2<*mut T>> as New<T>>::new(
                 Self::compilation_info(this),
@@ -651,6 +674,8 @@ impl MaglevAssembler {
     /// non-capturing lambda, or a plain function pointer.
     #[inline]
     pub unsafe fn jump_to_deferred_if_ref<
+        Args0: Copy,
+        Args2: Copy,
         T: Copy,
         U: Copy,
         V: Copy,
@@ -661,8 +686,6 @@ impl MaglevAssembler {
         T2: Copy,
         T2_2: Copy,
         T2_3: Copy,
-        Args0: Copy,
-        Args2: Copy,
         T2_4: Copy,
     >(
         this: *mut Self,
@@ -679,7 +702,7 @@ impl MaglevAssembler {
         DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W, X)>, tuple_5<Y, Z, T2, T2_2, T2_3>>:
             NewObjectConversion<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, Args0, *mut Z, Args2, *mut T2_4, *mut T2_3>,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             AssemblerBase::record_comment(
                 this as *mut AssemblerBase,
                 string_view::of(c"-- Jump to deferred code"),
@@ -698,7 +721,7 @@ impl MaglevAssembler {
         Self::jump_if(
             this,
             cond,
-            Self::make_deferred_code_3::<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, Args0, Z, Args2, T2_4, T2_3>(
+            Self::make_deferred_code_3::<Args0, Args2, T, U, V, W, X, _, _, _, _, _, Z, T2_4, T2_3>(
                 this,
                 deferred_code_gen,
                 args,
@@ -713,6 +736,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn jump_to_deferred_if_condition<
+        Args3: Copy,
         T: Copy,
         U: Copy,
         V: Copy,
@@ -723,7 +747,6 @@ impl MaglevAssembler {
         T2: Copy,
         T2_2: Copy,
         T2_3: Copy,
-        Args3: Copy,
     >(
         this: *mut Self,
         cond: Condition,
@@ -750,7 +773,7 @@ impl MaglevAssembler {
                 Args3,
             >,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             AssemblerBase::record_comment(
                 this as *mut AssemblerBase,
                 string_view::of(c"-- Jump to deferred code"),
@@ -800,7 +823,7 @@ impl MaglevAssembler {
         DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V)>, tuple<W, X, Y>>:
             NewRegisterWithArgs<T, U, V, W, X, Y, *mut W, *mut X, *mut Z>,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             AssemblerBase::record_comment(
                 this as *mut AssemblerBase,
                 string_view::of(c"-- Jump to deferred code"),
@@ -815,7 +838,7 @@ impl MaglevAssembler {
         Self::jump_if(
             this,
             cond,
-            Self::make_deferred_code_4::<T, U, V, W, X, Y, W, *mut Z>(this, deferred_code_gen, args, args_2, args_3),
+            Self::make_deferred_code_4::<*mut Z, T, U, V, _, _, _, W>(this, deferred_code_gen, args, args_2, args_3),
             LabelDistance::Far,
         );
     }
@@ -830,7 +853,7 @@ impl MaglevAssembler {
         Option<unsafe fn(*mut Self, *mut T)>: JumpToDeferredIfValue_4,
         DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, *mut T)>, tuple_1_2<*mut T>>: New<T>,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             AssemblerBase::record_comment(
                 this as *mut AssemblerBase,
                 string_view::of(c"-- Jump to deferred code"),
@@ -839,7 +862,7 @@ impl MaglevAssembler {
                 }),
             );
         }
-        Self::jump_if(this, cond, Self::make_deferred_code_2::<T>(this, deferred_code_gen, args), LabelDistance::Far);
+        Self::jump_if(this, cond, Self::make_deferred_code_2(this, deferred_code_gen, args), LabelDistance::Far);
     }
 
     #[inline]
@@ -854,19 +877,19 @@ impl MaglevAssembler {
         NodeT: EmitEagerDeoptIfValue,
     {
         MacroAssembler::compare_root_register(this as *mut MacroAssembler, reg, index, ComparisonMode::Default);
-        Self::emit_eager_deopt_if::<NodeT>(this, cond, reason, node);
+        Self::emit_eager_deopt_if(this, cond, reason, node);
     }
 
     #[inline]
-    pub unsafe fn call_builtin_args_4<
+    pub unsafe fn call_builtin_args<
+        const BUILTIN: i32,
         Args0: Copy,
-        T: Copy,
+        Args1: Copy,
         Args2: Copy,
         Args3: Copy,
-        U: Copy,
-        const BUILTIN: i32,
-        Args1: Copy,
         Args4: Copy,
+        T: Copy,
+        U: Copy,
         V: Copy,
         W: Copy,
     >(
@@ -895,14 +918,14 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_builtin_args<
-        T: Copy,
-        U: Copy,
-        V: Copy,
+    pub unsafe fn call_builtin_args_with_3_args<
         const BUILTIN: i32,
         Args0: Copy,
         Args1: Copy,
         Args2: Copy,
+        T: Copy,
+        U: Copy,
+        V: Copy,
         W: Copy,
         const N: usize,
         const M: usize,
@@ -922,12 +945,12 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_builtin_args_2<
-        T: Copy,
-        U: Copy,
+    pub unsafe fn call_builtin_args_with_2_args<
         const BUILTIN: i32,
         Args0: Copy,
         Args1: Copy,
+        T: Copy,
+        U: Copy,
         V: Copy,
         const N: usize,
         const M: usize,
@@ -945,13 +968,13 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_builtin_args_move<
+    pub unsafe fn call_builtin_args_3<
+        const BUILTIN: i32,
         Args0: Copy,
-        T: Copy,
+        Args1: Copy,
         Args2: Copy,
         Args3: Copy,
-        const BUILTIN: i32,
-        Args1: Copy,
+        T: Copy,
         U: Copy,
     >(
         this: *mut Self,
@@ -967,14 +990,7 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_builtin_args_input<
-        Args1: Copy,
-        Args3: Copy,
-        Args5: Copy,
-        Args6: Copy,
-        const BUILTIN: i32,
-        T: Copy,
-    >(
+    pub unsafe fn call_builtin_args_2<const BUILTIN: i32, Args1: Copy, Args3: Copy, Args5: Copy, Args6: Copy, T: Copy>(
         this: *mut Self,
         args: *mut Input,
         args_2: *mut Args1,
@@ -991,8 +1007,10 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_builtin_args_3<T: Copy, const BUILTIN: i32, Args0: Copy, U: Copy>(this: *mut Self, args: *mut T)
-    where
+    pub unsafe fn call_builtin_args_with_arg<const BUILTIN: i32, Args0: Copy, T: Copy, U: Copy>(
+        this: *mut Self,
+        args: *mut T,
+    ) where
         *mut Self: MoveArgumentsForBuiltin<T, BUILTIN, Args0, U>,
     {
         <*mut Self as MoveArgumentsForBuiltin<T, BUILTIN, Args0, U>>::move_arguments_for_builtin(this, args);
@@ -1000,13 +1018,13 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_builtin_args_tagged_index<
-        T: Copy,
-        U: Copy,
-        Args3: Copy,
+    pub unsafe fn call_builtin_args_feedback_vector<
         const BUILTIN: i32,
         Args1: Copy,
         Args2: Copy,
+        Args3: Copy,
+        T: Copy,
+        U: Copy,
     >(
         this: *mut Self,
         args: *mut Input,
@@ -1021,7 +1039,7 @@ impl MaglevAssembler {
                 *mut MoveArgumentsForBuiltinClosureTaggedIndex<BUILTIN, Args1, Args2, Args3>,
             >,
     {
-        move_arguments_for_builtin_tagged_index::<T, U, Args3, BUILTIN, Args1, Args2>(
+        move_arguments_for_builtin_tagged_index::<BUILTIN, Args1, Args2, _, _, _>(
             this, args, args_2, args_3, args_4, args_5, args_6,
         );
         Self::call_builtin(this, BUILTIN);
@@ -1095,7 +1113,7 @@ pub struct MaglevAssemblerVtable {
 
 pub static MAGLEV_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<MaglevAssemblerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MaglevAssemblerVtable {
         destroy: MaglevAssembler::destroy,
         delete: |p0| unsafe {
@@ -1149,12 +1167,12 @@ impl TemporaryRegisterScopeBase {
         if !(*masm).scratch_register_scope.is_null() {
             (*this).available = (*((*this).prev_scope as *mut Self)).available;
         } else {
-            (*this).available = RegListBase::<Register>::new();
+            (*this).available = RegListBase::new();
         }
         if !(*masm).scratch_register_scope.is_null() {
             (*this).available_double = (*((*this).prev_scope as *mut Self)).available_double;
         } else {
-            (*this).available_double = RegListBase::<XMMRegister>::new();
+            (*this).available_double = RegListBase::new();
         }
         (*(*this).masm).scratch_register_scope = this as *mut TemporaryRegisterScope;
     }
@@ -1180,30 +1198,32 @@ impl TemporaryRegisterScopeBase {
 
     #[inline]
     pub unsafe fn reset_to_default(this: *mut Self) {
-        (*this).available = RegListBase::<Register>::new();
-        (*this).available_double = RegListBase::<XMMRegister>::new();
+        (*this).available = RegListBase::new();
+        (*this).available_double = RegListBase::new();
         TemporaryRegisterScope::reset_to_default_impl(this as *mut TemporaryRegisterScope);
     }
 
     #[inline]
     pub unsafe fn acquire(this: *mut Self) -> Register {
         check!(!(*this).available.is_empty(), c"!available_.is_empty()");
-        RegListBase::<Register>::pop_first(&raw mut (*this).available)
+        RegListBase::pop_first(&raw mut (*this).available)
     }
 
     #[inline]
     pub unsafe fn include(this: *mut Self, list: RegListBase<Register>) {
+        // DCHECK((list - ALLOCATABLE_GENERAL_REGISTERS).is_empty());
         (*this).available = (*this).available.bitor(list);
     }
 
     #[inline]
     pub unsafe fn acquire_double(this: *mut Self) -> XMMRegister {
         check!(!(*this).available_double.is_empty(), c"!available_double_.is_empty()");
-        RegListBase::<XMMRegister>::pop_first(&raw mut (*this).available_double)
+        RegListBase::pop_first(&raw mut (*this).available_double)
     }
 
     #[inline]
     pub unsafe fn include_double(this: *mut Self, list: RegListBase<XMMRegister>) {
+        // DCHECK((list - ALLOCATABLE_DOUBLE_REGISTERS).is_empty());
         (*this).available_double = (*this).available_double.bitor(list);
     }
 
@@ -1263,13 +1283,13 @@ impl SaveRegisterStateForCall {
         let mut pushed_reg_index: i32 = 0;
         let mut begin = (*this).snapshot.live_registers.begin();
         let end = (*this).snapshot.live_registers.end();
-        while RegListBaseIterator::<Register>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<Register>::deref(&raw mut begin);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
             if (*this).snapshot.live_tagged_registers.has(reg) {
                 MaglevSafepointTableBuilderSafepoint::define_tagged_register(safepoint, pushed_reg_index);
             }
             pushed_reg_index = pushed_reg_index.wrapping_add(1);
-            RegListBaseIterator::<Register>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
         let num_double_slots =
             ((*this).snapshot.live_double_registers.count() as i32).wrapping_mul(DOUBLE_SIZE / SYSTEM_POINTER_SIZE);
@@ -1300,10 +1320,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn is_deopt_label(this: *mut Self, label: *mut Label) -> bool {
         let range = MaglevCodeGenState::eager_deopts((*this).code_gen_state);
-        for deopt in rt::values(
-            vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::begin(range).__i,
-            vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::end(range).__i,
-        ) {
+        for deopt in rt::values(vector::begin(range).__i, vector::end(range).__i) {
             if DeoptInfo::deopt_entry_label(deopt as *mut DeoptInfo) == label {
                 return true;
             }
@@ -1353,10 +1370,12 @@ impl RepeatIterator {
     pub unsafe fn ne(self, that: Self) -> bool { self.count != that.count }
 }
 
+rt::forward!(RepeatIterator as Deref<Register, 0>: deref(this: Self) -> Register = Self::deref);
 rt::forward!(RepeatIterator as Dec: dec(this: *mut Self) -> *mut Self = Self::dec);
+rt::forward!(RepeatIterator as Ne: ne(this: Self, that: Self) -> bool = Self::ne);
 
 pub unsafe fn repeat_value(val: Register, count: i32) -> iterator_range<RepeatIterator> {
-    make_iterator_range::<RepeatIterator>(RepeatIterator::new(val, 0), RepeatIterator::new(val, count))
+    make_iterator_range(RepeatIterator::new(val, 0), RepeatIterator::new(val, count))
 }
 
 // General helpers.
@@ -1406,7 +1425,7 @@ pub unsafe fn unsigned_condition_for(operation: Operation) -> Condition {
 #[derive(Clone, Copy)]
 pub struct CopyForDeferredByValue<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> CopyForDeferredByValue<T> {
@@ -1426,11 +1445,11 @@ pub unsafe fn copy_for_deferred_mut_map_compare(
     compilation_info: *mut MaglevCompilationInfo,
     value: *mut MapCompare,
 ) -> MapCompare {
-    CopyForDeferredByValue::<MapCompare>::copy(compilation_info, *value)
+    CopyForDeferredByValue::copy(compilation_info, *value)
 }
 
 pub unsafe fn copy_for_deferred_copy<T: Copy>(compilation_info: *mut MaglevCompilationInfo, value: T) -> T {
-    CopyForDeferredByValue::<T>::copy(compilation_info, value)
+    CopyForDeferredByValue::copy(compilation_info, value)
 }
 
 #[repr(C)]
@@ -1639,12 +1658,12 @@ impl DeferredCodeInfoImpl_2 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleObjectConversionRegister::with_5_u(
-                copy_for_deferred::<ObjectConversion>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred::<*mut ToNumberOrNumeric>(compilation_info, args_4),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_5),
+            args: TupleObjectConversionRegister::with_5_values_0(
+                copy_for_deferred(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -1659,31 +1678,23 @@ impl DeferredCodeInfoImpl_2 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, i32, u8, u8, *mut ToNumberOrNumeric, usize)>,
             *mut TupleMaglevAssemblerToNumberOrNumeric,
-            *mut Option<unsafe fn(*mut MaglevAssembler, i32, u8, u8, *mut ToNumberOrNumeric, usize)>,
-            TupleMaglevAssemblerToNumberOrNumeric,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<
-                ObjectConversion,
-                Register,
-                Register,
-                *mut ToNumberOrNumeric,
-                ZoneLabelRef,
-            >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -1710,13 +1721,13 @@ impl DeferredCodeInfoImpl_3 {
             base: DeferredCodeInfo::new(),
             function,
             args: TupleRegisterRegister::new_0(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred::<*mut StoreContextSlotWithWriteBarrier>(compilation_info, args_5),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_6),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_7),
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred(compilation_info, args_5),
+                copy_for_deferred_mut(compilation_info, args_6),
+                copy_for_deferred_mut(compilation_info, args_7),
             ),
             deferred_scratch,
         };
@@ -1730,17 +1741,10 @@ impl DeferredCodeInfoImpl_3 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref_2::<u8, u8, *mut StoreContextSlotWithWriteBarrier, usize, Register, Register, ZoneLabelRef>(
+        apply_fn_ref_2::<u8, u8, _, usize, _, _, _>(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_register::<
-                Register,
-                Register,
-                *mut StoreContextSlotWithWriteBarrier,
-                ZoneLabelRef,
-            >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_register(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -1762,12 +1766,12 @@ impl DeferredCodeInfoImpl_4 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleRegisterRegisterSnapshot::with_5_u(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_copy::<RegisterSnapshot>(compilation_info, args_4),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_5),
+            args: TupleRegisterRegisterSnapshot::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_copy(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -1782,25 +1786,23 @@ impl DeferredCodeInfoImpl_4 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, RegisterSnapshot, usize)>,
             *mut TupleMaglevAssemblerRegisterSnapshotRegister,
-            *mut Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, RegisterSnapshot, usize)>,
-            TupleMaglevAssemblerRegisterSnapshotRegister,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<Register, Register, Register, RegisterSnapshot, ZoneLabelRef>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -1822,12 +1824,12 @@ impl DeferredCodeInfoImpl_5 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleRegisterZoneLabelRef::with_5_u(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_4),
-                copy_for_deferred::<*mut Int32ToNumber>(compilation_info, args_5),
+            args: TupleRegisterZoneLabelRef::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -1842,25 +1844,23 @@ impl DeferredCodeInfoImpl_5 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, usize, *mut Int32ToNumber)>,
             *mut TupleMaglevAssemblerZoneLabelRefRegister,
-            *mut Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, usize, *mut Int32ToNumber)>,
-            TupleMaglevAssemblerZoneLabelRefRegister,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<Register, Register, Register, ZoneLabelRef, *mut Int32ToNumber>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -1881,11 +1881,11 @@ impl DeferredCodeInfoImpl_6 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<Register, Register, *mut LoadContextSlot, ZoneLabelRef>::with_4_u(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred::<*mut LoadContextSlot>(compilation_info, args_3),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -1899,11 +1899,12 @@ impl DeferredCodeInfoImpl_6 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<u8, u8, *mut LoadContextSlot, usize, Register, Register, *mut LoadContextSlot, ZoneLabelRef>(
+        apply_fn_ref::<u8, u8, *mut LoadContextSlot, usize, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<Register, Register, *mut LoadContextSlot, ZoneLabelRef>,
                 *mut MaglevAssembler,
                 Register,
                 Register,
@@ -1914,15 +1915,10 @@ impl DeferredCodeInfoImpl_6 {
                 *mut Register,
                 *mut *mut LoadContextSlot,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -1947,13 +1943,13 @@ impl DeferredCodeInfoImpl_7 {
             base: DeferredCodeInfo::new(),
             function,
             args: TupleRegisterMapRef::new_0(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_copy::<RegisterSnapshot>(compilation_info, args_3),
-                copy_for_deferred_copy::<MapRef>(compilation_info, args_4),
-                copy_for_deferred_mut::<bool>(compilation_info, args_5),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_6),
-                copy_for_deferred_mut::<optional<Register>>(compilation_info, args_7),
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_copy(compilation_info, args_3),
+                copy_for_deferred_copy(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
+                copy_for_deferred_mut(compilation_info, args_6),
+                copy_for_deferred_mut(compilation_info, args_7),
             ),
             deferred_scratch,
         };
@@ -1967,12 +1963,10 @@ impl DeferredCodeInfoImpl_7 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref_2::<RegisterSnapshot, usize, bool, u16, RegisterSnapshot, MapRef, optional<Register>>(
+        apply_fn_ref_2::<RegisterSnapshot, usize, _, u16, _, _, _>(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_register::<RegisterSnapshot, MapRef, bool, optional<Register>>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_register(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -1993,11 +1987,11 @@ impl DeferredCodeInfoImpl_8 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<Register, Register, ZoneLabelRef, *mut CheckedObjectToIndex>::with_4_u(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_3),
-                copy_for_deferred::<*mut CheckedObjectToIndex>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -2011,20 +2005,12 @@ impl DeferredCodeInfoImpl_8 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<
-            u8,
-            u8,
-            usize,
-            *mut CheckedObjectToIndex,
-            Register,
-            Register,
-            ZoneLabelRef,
-            *mut CheckedObjectToIndex,
-        >(
+        apply_fn_ref::<u8, u8, usize, *mut CheckedObjectToIndex, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<Register, Register, ZoneLabelRef, *mut CheckedObjectToIndex>,
                 *mut MaglevAssembler,
                 Register,
                 Register,
@@ -2035,15 +2021,10 @@ impl DeferredCodeInfoImpl_8 {
                 *mut Register,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2064,11 +2045,11 @@ impl DeferredCodeInfoImpl_9 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<Register, Register, ZoneLabelRef, *mut IntPtrToNumber>::with_4_u(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_3),
-                copy_for_deferred::<*mut IntPtrToNumber>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -2082,11 +2063,12 @@ impl DeferredCodeInfoImpl_9 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<u8, u8, usize, *mut IntPtrToNumber, Register, Register, ZoneLabelRef, *mut IntPtrToNumber>(
+        apply_fn_ref::<u8, u8, usize, *mut IntPtrToNumber, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<Register, Register, ZoneLabelRef, *mut IntPtrToNumber>,
                 *mut MaglevAssembler,
                 Register,
                 Register,
@@ -2097,15 +2079,10 @@ impl DeferredCodeInfoImpl_9 {
                 *mut Register,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2126,11 +2103,11 @@ impl DeferredCodeInfoImpl_10 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<Register, Register, ZoneLabelRef, *mut Uint32ToNumber>::with_4_u(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_3),
-                copy_for_deferred::<*mut Uint32ToNumber>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -2144,11 +2121,12 @@ impl DeferredCodeInfoImpl_10 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<u8, u8, usize, *mut Uint32ToNumber, Register, Register, ZoneLabelRef, *mut Uint32ToNumber>(
+        apply_fn_ref::<u8, u8, usize, *mut Uint32ToNumber, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<Register, Register, ZoneLabelRef, *mut Uint32ToNumber>,
                 *mut MaglevAssembler,
                 Register,
                 Register,
@@ -2159,15 +2137,10 @@ impl DeferredCodeInfoImpl_10 {
                 *mut Register,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2188,11 +2161,11 @@ impl DeferredCodeInfoImpl_11 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<Register, Register, ZoneLabelRef, ZoneLabelRef>::with_4_u(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_3),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -2206,11 +2179,12 @@ impl DeferredCodeInfoImpl_11 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<u8, u8, usize, usize, Register, Register, ZoneLabelRef, ZoneLabelRef>(
+        apply_fn_ref::<u8, u8, usize, usize, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<Register, Register, ZoneLabelRef, ZoneLabelRef>,
                 *mut MaglevAssembler,
                 Register,
                 Register,
@@ -2221,15 +2195,10 @@ impl DeferredCodeInfoImpl_11 {
                 *mut Register,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2254,8 +2223,8 @@ impl
             base: DeferredCodeInfo::new(),
             function,
             args: crate::src::copies::lib::tuple::TupleRegisterZoneLabelRef::new(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
             ),
             deferred_scratch,
         };
@@ -2270,38 +2239,34 @@ impl
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_6::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, u8, usize)>,
             *mut tuple<*mut MaglevAssembler, Register, ZoneLabelRef>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, u8, usize)>,
-            tuple<*mut MaglevAssembler, Register, ZoneLabelRef>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
             &mut tuple_cat_tuple_tuple_3::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                crate::src::copies::lib::tuple::TupleRegisterZoneLabelRef,
                 *mut MaglevAssembler,
                 Register,
                 ZoneLabelRef,
                 *mut *mut MaglevAssembler,
                 *mut Register,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_2,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_2,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2321,10 +2286,10 @@ impl DeferredCodeInfoImpl_12 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple::<Register, ZoneLabelRef, ZoneLabelRef>::with_3_u(
-                copy_for_deferred_mut::<Register>(compilation_info, args),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_2),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_3),
+            args: tuple::with_3_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
             ),
             deferred_scratch,
         };
@@ -2339,15 +2304,17 @@ impl DeferredCodeInfoImpl_12 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_3::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, u8, usize, usize)>,
             *mut tuple_4<*mut MaglevAssembler, Register, ZoneLabelRef, ZoneLabelRef>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, u8, usize, usize)>,
-            tuple_4<*mut MaglevAssembler, Register, ZoneLabelRef, ZoneLabelRef>,
         >(
             (*this).function,
             &mut tuple_cat_tuple::<
-                *mut tuple_1_2<*mut MaglevAssembler>,
+                tuple_1_2<*mut MaglevAssembler>,
                 tuple<Register, ZoneLabelRef, ZoneLabelRef>,
+                *mut tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut MaglevAssembler,
                 Register,
                 ZoneLabelRef,
@@ -2356,16 +2323,10 @@ impl DeferredCodeInfoImpl_12 {
                 *mut Register,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple<Register, ZoneLabelRef, ZoneLabelRef>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_3,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_3,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2385,10 +2346,10 @@ impl DeferredCodeInfoImpl_13 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple::<XMMRegister, Register, ZoneLabelRef>::with_3_u(
-                copy_for_deferred_mut::<XMMRegister>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_3),
+            args: tuple::with_3_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
             ),
             deferred_scratch,
         };
@@ -2403,15 +2364,17 @@ impl DeferredCodeInfoImpl_13 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_3::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize)>,
             *mut tuple_4<*mut MaglevAssembler, XMMRegister, Register, ZoneLabelRef>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize)>,
-            tuple_4<*mut MaglevAssembler, XMMRegister, Register, ZoneLabelRef>,
         >(
             (*this).function,
             &mut tuple_cat_tuple::<
-                *mut tuple_1_2<*mut MaglevAssembler>,
+                tuple_1_2<*mut MaglevAssembler>,
                 tuple<XMMRegister, Register, ZoneLabelRef>,
+                *mut tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut MaglevAssembler,
                 XMMRegister,
                 Register,
@@ -2420,16 +2383,10 @@ impl DeferredCodeInfoImpl_13 {
                 *mut XMMRegister,
                 *mut Register,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple<XMMRegister, Register, ZoneLabelRef>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_3,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_3,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2450,11 +2407,11 @@ impl DeferredCodeInfoImpl_14 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<XMMRegister, Register, ZoneLabelRef, ZoneLabelRef>::with_4_u(
-                copy_for_deferred_mut::<XMMRegister>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_3),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -2468,11 +2425,12 @@ impl DeferredCodeInfoImpl_14 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<u8, u8, usize, usize, XMMRegister, Register, ZoneLabelRef, ZoneLabelRef>(
+        apply_fn_ref::<u8, u8, usize, usize, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<XMMRegister, Register, ZoneLabelRef, ZoneLabelRef>,
                 *mut MaglevAssembler,
                 XMMRegister,
                 Register,
@@ -2483,15 +2441,10 @@ impl DeferredCodeInfoImpl_14 {
                 *mut Register,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2515,12 +2468,12 @@ impl DeferredCodeInfoImpl_15 {
             base: DeferredCodeInfo::new(),
             function,
             args: TupleBuiltinStringPrototypeCharCodeOrCodePointAtModeRegisterSnapshot::new_0(
-                copy_for_deferred_mut::<BuiltinStringPrototypeCharCodeOrCodePointAtMode>(compilation_info, args),
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args_2),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<Register>(compilation_info, args_5),
-                copy_for_deferred_mut::<Register>(compilation_info, args_6),
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
+                copy_for_deferred_mut(compilation_info, args_6),
             ),
             deferred_scratch,
         };
@@ -2535,30 +2488,22 @@ impl DeferredCodeInfoImpl_15 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, u32, RegisterSnapshot, usize, u8, u8, u8)>,
             *mut TupleMaglevAssemblerRegisterRegister,
-            *mut Option<unsafe fn(*mut MaglevAssembler, u32, RegisterSnapshot, usize, u8, u8, u8)>,
-            TupleMaglevAssemblerRegisterRegister,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple_2::<
-                BuiltinStringPrototypeCharCodeOrCodePointAtMode,
-                RegisterSnapshot,
-                ZoneLabelRef,
-                Register,
-                Register,
-            >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple_2(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2581,15 +2526,14 @@ impl
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_1_2::<*mut CheckDerivedConstructResult>::new_2(copy_for_deferred::<
-                *mut CheckDerivedConstructResult,
-            >(compilation_info, args)),
+            args: tuple_1_2::new_2(copy_for_deferred(compilation_info, args)),
             deferred_scratch,
         };
         this.base.vptr = rt::table!(DEFERRED_CODE_INFO_IMPL_16_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn generate(this: *mut Self, masm: *mut MaglevAssembler) {
         rt::object!(
@@ -2597,37 +2541,34 @@ impl
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>,
             *mut tuple_2<*mut MaglevAssembler, *mut CheckDerivedConstructResult>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>,
-            tuple_2<*mut MaglevAssembler, *mut CheckDerivedConstructResult>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
             &mut tuple_cat_tuple_tuple::<
+                _,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut CheckDerivedConstructResult>,
                 tuple_2<*mut MaglevAssembler, *mut CheckDerivedConstructResult>,
                 tuple_2<*mut *mut MaglevAssembler, *mut *mut CheckDerivedConstructResult>,
                 *mut CheckDerivedConstructResult,
-                tuple_1_2<*mut *mut MaglevAssembler>,
+                *mut MaglevAssembler,
+                __integer_sequence_0,
                 *mut *mut MaglevAssembler,
-                *mut CheckDerivedConstructResult,
-                *mut MaglevAssembler,
-                *mut MaglevAssembler,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2647,10 +2588,10 @@ impl DeferredCodeInfoImpl_16 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple::<*mut CheckValueEqualsString, ZoneLabelRef, DeoptimizeReason>::with_3_u(
-                copy_for_deferred::<*mut CheckValueEqualsString>(compilation_info, args),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_2),
-                copy_for_deferred::<DeoptimizeReason>(compilation_info, args_3),
+            args: tuple::with_3_values_0(
+                copy_for_deferred(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred(compilation_info, args_3),
             ),
             deferred_scratch,
         };
@@ -2665,15 +2606,17 @@ impl DeferredCodeInfoImpl_16 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_3::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, *mut CheckValueEqualsString, usize, u8)>,
             *mut tuple_4<*mut MaglevAssembler, *mut CheckValueEqualsString, ZoneLabelRef, DeoptimizeReason>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, *mut CheckValueEqualsString, usize, u8)>,
-            tuple_4<*mut MaglevAssembler, *mut CheckValueEqualsString, ZoneLabelRef, DeoptimizeReason>,
         >(
             (*this).function,
             &mut tuple_cat_tuple::<
-                *mut tuple_1_2<*mut MaglevAssembler>,
+                tuple_1_2<*mut MaglevAssembler>,
                 tuple<*mut CheckValueEqualsString, ZoneLabelRef, DeoptimizeReason>,
+                *mut tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut MaglevAssembler,
                 *mut CheckValueEqualsString,
                 ZoneLabelRef,
@@ -2682,16 +2625,10 @@ impl DeferredCodeInfoImpl_16 {
                 *mut *mut CheckValueEqualsString,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple<*mut CheckValueEqualsString, ZoneLabelRef, DeoptimizeReason>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_3,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_3,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2713,12 +2650,12 @@ impl DeferredCodeInfoImpl_17 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleRegisterSnapshotZoneLabelRefI32::with_5_u(
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred::<Builtin>(compilation_info, args_3),
-                copy_for_deferred_mut::<i32>(compilation_info, args_4),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_5),
+            args: TupleRegisterSnapshotZoneLabelRefI32::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -2733,25 +2670,23 @@ impl DeferredCodeInfoImpl_17 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize)>,
             *mut TupleMaglevAssemblerI32RegisterSnapshot,
-            *mut Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize)>,
-            TupleMaglevAssemblerI32RegisterSnapshot,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<RegisterSnapshot, Register, Builtin, i32, ZoneLabelRef>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2773,12 +2708,12 @@ impl DeferredCodeInfoImpl_18 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleRegisterSnapshotZoneLabelRefRegister::with_5_u(
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred::<Builtin>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_5),
+            args: TupleRegisterSnapshotZoneLabelRefRegister::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -2793,25 +2728,23 @@ impl DeferredCodeInfoImpl_18 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize)>,
             *mut TupleMaglevAssemblerRegisterZoneLabelRef,
-            *mut Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize)>,
-            TupleMaglevAssemblerRegisterZoneLabelRef,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<RegisterSnapshot, Register, Builtin, Register, ZoneLabelRef>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2851,15 +2784,15 @@ impl DeferredCodeInfoImpl_19 {
             base: DeferredCodeInfo::new(),
             function,
             args: TupleRegisterSnapshotRegisterRegister::new(
-                copy_for_deferred_copy::<RegisterSnapshot>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<Register>(compilation_info, args_5),
-                copy_for_deferred_mut::<Register>(compilation_info, args_6),
-                copy_for_deferred::<*mut HasInPrototypeChain>(compilation_info, args_7),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_8),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_9),
+                copy_for_deferred_copy(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
+                copy_for_deferred_mut(compilation_info, args_6),
+                copy_for_deferred(compilation_info, args_7),
+                copy_for_deferred_mut(compilation_info, args_8),
+                copy_for_deferred_mut(compilation_info, args_9),
             ),
             deferred_scratch,
         };
@@ -2876,9 +2809,7 @@ impl DeferredCodeInfoImpl_19 {
         apply_fn(
             (*this).function,
             &mut tuple_cat(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2900,11 +2831,12 @@ impl DeferredCodeInfoImpl_20 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple::<RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt>::with_3_u_map_compare(
-                copy_for_deferred_copy::<RegisterSnapshot>(compilation_info, args),
-                &mut copy_for_deferred_mut_map_compare(compilation_info, args_2),
-                copy_for_deferred::<*mut CheckMapsWithMigrationAndDeopt>(compilation_info, args_3),
-            ),
+            args:
+                tuple::<RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt>::with_3_values_0_map_compare(
+                    copy_for_deferred_copy(compilation_info, args),
+                    &mut copy_for_deferred_mut_map_compare(compilation_info, args_2),
+                    copy_for_deferred(compilation_info, args_3),
+                ),
             deferred_scratch,
         };
         this.base.vptr = rt::table!(DEFERRED_CODE_INFO_IMPL_21_VTABLE);
@@ -2920,9 +2852,7 @@ impl DeferredCodeInfoImpl_20 {
         apply_fn_2(
             (*this).function,
             &mut tuple_cat_2(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -2944,12 +2874,12 @@ impl DeferredCodeInfoImpl_21 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleRegisterSnapshotRegisterZoneLabelRef::with_5_u(
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<Register>(compilation_info, args_5),
+            args: TupleRegisterSnapshotRegisterZoneLabelRef::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -2964,25 +2894,23 @@ impl DeferredCodeInfoImpl_21 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, u8)>,
             *mut TupleMaglevAssemblerRegisterRegister_3,
-            *mut Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, u8)>,
-            TupleMaglevAssemblerRegisterRegister_3,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<RegisterSnapshot, ZoneLabelRef, Register, Register, Register>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3004,12 +2932,12 @@ impl DeferredCodeInfoImpl_22 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleRegisterSnapshotMigrateMapIfNeeded::with_5_u(
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred::<*mut MigrateMapIfNeeded>(compilation_info, args_5),
+            args: TupleRegisterSnapshotMigrateMapIfNeeded::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -3024,31 +2952,23 @@ impl DeferredCodeInfoImpl_22 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded)>,
             *mut TupleMaglevAssemblerRegisterMigrateMapIfNeeded,
-            *mut Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded)>,
-            TupleMaglevAssemblerRegisterMigrateMapIfNeeded,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<
-                RegisterSnapshot,
-                ZoneLabelRef,
-                Register,
-                Register,
-                *mut MigrateMapIfNeeded,
-            >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3068,7 +2988,17 @@ impl DeferredCodeInfoImpl_23 {
         args_3: *mut MapCompare,
         args_4: *mut CheckMapsWithMigration,
     ) -> Self {
-        let mut this = Self { base: DeferredCodeInfo::new(), function, args: tuple_4::<RegisterSnapshot, ZoneLabelRef, MapCompare, *mut CheckMapsWithMigration>::with_4_u_move_map_compare(copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args), copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_2), &mut copy_for_deferred_mut_map_compare(compilation_info, args_3), copy_for_deferred::<*mut CheckMapsWithMigration>(compilation_info, args_4)), deferred_scratch };
+        let mut this = Self {
+            base: DeferredCodeInfo::new(),
+            function,
+            args: tuple_4::with_4_values_0_move_map_compare(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                &mut copy_for_deferred_mut_map_compare(compilation_info, args_3),
+                copy_for_deferred(compilation_info, args_4),
+            ),
+            deferred_scratch,
+        };
         this.base.vptr = rt::table!(DEFERRED_CODE_INFO_IMPL_24_VTABLE);
         this
     }
@@ -3082,9 +3012,7 @@ impl DeferredCodeInfoImpl_23 {
         apply_fn_3(
             (*this).function,
             &mut tuple_cat_3(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3107,16 +3035,14 @@ impl
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_1_2::<*mut ThrowIfNotCallable>::new_2(copy_for_deferred::<*mut ThrowIfNotCallable>(
-                compilation_info,
-                args,
-            )),
+            args: tuple_1_2::new_2(copy_for_deferred(compilation_info, args)),
             deferred_scratch,
         };
         this.base.vptr = rt::table!(DEFERRED_CODE_INFO_IMPL_25_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn generate(this: *mut Self, masm: *mut MaglevAssembler) {
         rt::object!(
@@ -3124,37 +3050,34 @@ impl
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>,
             *mut tuple_2<*mut MaglevAssembler, *mut ThrowIfNotCallable>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>,
-            tuple_2<*mut MaglevAssembler, *mut ThrowIfNotCallable>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
             &mut tuple_cat_tuple_tuple::<
+                _,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut ThrowIfNotCallable>,
                 tuple_2<*mut MaglevAssembler, *mut ThrowIfNotCallable>,
                 tuple_2<*mut *mut MaglevAssembler, *mut *mut ThrowIfNotCallable>,
                 *mut ThrowIfNotCallable,
-                tuple_1_2<*mut *mut MaglevAssembler>,
+                *mut MaglevAssembler,
+                __integer_sequence_0,
                 *mut *mut MaglevAssembler,
-                *mut ThrowIfNotCallable,
-                *mut MaglevAssembler,
-                *mut MaglevAssembler,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3177,15 +3100,14 @@ impl
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_1_2::<*mut ThrowIfNotSuperConstructor>::new_2(copy_for_deferred::<
-                *mut ThrowIfNotSuperConstructor,
-            >(compilation_info, args)),
+            args: tuple_1_2::new_2(copy_for_deferred(compilation_info, args)),
             deferred_scratch,
         };
         this.base.vptr = rt::table!(DEFERRED_CODE_INFO_IMPL_26_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn generate(this: *mut Self, masm: *mut MaglevAssembler) {
         rt::object!(
@@ -3193,37 +3115,34 @@ impl
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>,
             *mut tuple_2<*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>,
-            tuple_2<*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
             &mut tuple_cat_tuple_tuple::<
+                _,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut ThrowIfNotSuperConstructor>,
                 tuple_2<*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor>,
                 tuple_2<*mut *mut MaglevAssembler, *mut *mut ThrowIfNotSuperConstructor>,
                 *mut ThrowIfNotSuperConstructor,
-                tuple_1_2<*mut *mut MaglevAssembler>,
+                *mut MaglevAssembler,
+                __integer_sequence_0,
                 *mut *mut MaglevAssembler,
-                *mut ThrowIfNotSuperConstructor,
-                *mut MaglevAssembler,
-                *mut MaglevAssembler,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3246,15 +3165,14 @@ impl
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_1_2::<*mut ThrowReferenceErrorIfTdzHole>::new_2(copy_for_deferred::<
-                *mut ThrowReferenceErrorIfTdzHole,
-            >(compilation_info, args)),
+            args: tuple_1_2::new_2(copy_for_deferred(compilation_info, args)),
             deferred_scratch,
         };
         this.base.vptr = rt::table!(DEFERRED_CODE_INFO_IMPL_27_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn generate(this: *mut Self, masm: *mut MaglevAssembler) {
         rt::object!(
@@ -3262,37 +3180,34 @@ impl
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>,
             *mut tuple_2<*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>,
-            tuple_2<*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
             &mut tuple_cat_tuple_tuple::<
+                _,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut ThrowReferenceErrorIfTdzHole>,
                 tuple_2<*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole>,
                 tuple_2<*mut *mut MaglevAssembler, *mut *mut ThrowReferenceErrorIfTdzHole>,
                 *mut ThrowReferenceErrorIfTdzHole,
-                tuple_1_2<*mut *mut MaglevAssembler>,
+                *mut MaglevAssembler,
+                __integer_sequence_0,
                 *mut *mut MaglevAssembler,
-                *mut ThrowReferenceErrorIfTdzHole,
-                *mut MaglevAssembler,
-                *mut MaglevAssembler,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3315,15 +3230,14 @@ impl
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_1_2::<*mut ThrowSuperAlreadyCalledIfNotTdzHole>::new_2(copy_for_deferred::<
-                *mut ThrowSuperAlreadyCalledIfNotTdzHole,
-            >(compilation_info, args)),
+            args: tuple_1_2::new_2(copy_for_deferred(compilation_info, args)),
             deferred_scratch,
         };
         this.base.vptr = rt::table!(DEFERRED_CODE_INFO_IMPL_28_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn generate(this: *mut Self, masm: *mut MaglevAssembler) {
         rt::object!(
@@ -3331,37 +3245,34 @@ impl
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>,
             *mut tuple_2<*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>,
-            tuple_2<*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
             &mut tuple_cat_tuple_tuple::<
+                _,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut ThrowSuperAlreadyCalledIfNotTdzHole>,
                 tuple_2<*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole>,
                 tuple_2<*mut *mut MaglevAssembler, *mut *mut ThrowSuperAlreadyCalledIfNotTdzHole>,
                 *mut ThrowSuperAlreadyCalledIfNotTdzHole,
-                tuple_1_2<*mut *mut MaglevAssembler>,
+                *mut MaglevAssembler,
+                __integer_sequence_0,
                 *mut *mut MaglevAssembler,
-                *mut ThrowSuperAlreadyCalledIfNotTdzHole,
-                *mut MaglevAssembler,
-                *mut MaglevAssembler,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3384,15 +3295,14 @@ impl
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_1_2::<*mut ThrowSuperNotCalledIfTdzHole>::new_2(copy_for_deferred::<
-                *mut ThrowSuperNotCalledIfTdzHole,
-            >(compilation_info, args)),
+            args: tuple_1_2::new_2(copy_for_deferred(compilation_info, args)),
             deferred_scratch,
         };
         this.base.vptr = rt::table!(DEFERRED_CODE_INFO_IMPL_29_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn generate(this: *mut Self, masm: *mut MaglevAssembler) {
         rt::object!(
@@ -3400,37 +3310,34 @@ impl
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>,
             *mut tuple_2<*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>,
-            tuple_2<*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
             &mut tuple_cat_tuple_tuple::<
+                _,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut ThrowSuperNotCalledIfTdzHole>,
                 tuple_2<*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole>,
                 tuple_2<*mut *mut MaglevAssembler, *mut *mut ThrowSuperNotCalledIfTdzHole>,
                 *mut ThrowSuperNotCalledIfTdzHole,
-                tuple_1_2<*mut *mut MaglevAssembler>,
+                *mut MaglevAssembler,
+                __integer_sequence_0,
                 *mut *mut MaglevAssembler,
-                *mut ThrowSuperNotCalledIfTdzHole,
-                *mut MaglevAssembler,
-                *mut MaglevAssembler,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3454,12 +3361,12 @@ impl DeferredCodeInfoImpl_24 {
             base: DeferredCodeInfo::new(),
             function,
             args: TupleZoneLabelRefRegisterSnapshotI32::new_0(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<i32>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args_5),
-                copy_for_deferred_mut::<TrustedPointerTag>(compilation_info, args_6),
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
+                copy_for_deferred_mut(compilation_info, args_6),
             ),
             deferred_scratch,
         };
@@ -3474,24 +3381,22 @@ impl DeferredCodeInfoImpl_24 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, TrustedPointerTag)>,
             *mut TupleMaglevAssemblerRegisterRegisterSnapshot,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, TrustedPointerTag)>,
-            TupleMaglevAssemblerRegisterRegisterSnapshot,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple_2::<ZoneLabelRef, Register, i32, RegisterSnapshot, TrustedPointerTag>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple_2(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3515,12 +3420,12 @@ impl DeferredCodeInfoImpl_25 {
             base: DeferredCodeInfo::new(),
             function,
             args: TupleZoneLabelRefRegisterSnapshotI32_2::new_0(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<i32>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args_5),
-                copy_for_deferred_mut::<ValueIsCompressed>(compilation_info, args_6),
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
+                copy_for_deferred_mut(compilation_info, args_6),
             ),
             deferred_scratch,
         };
@@ -3535,24 +3440,22 @@ impl DeferredCodeInfoImpl_25 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, u32)>,
             *mut TupleMaglevAssemblerRegisterRegisterSnapshot_2,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, u32)>,
-            TupleMaglevAssemblerRegisterRegisterSnapshot_2,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple_2::<ZoneLabelRef, Register, i32, RegisterSnapshot, ValueIsCompressed>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple_2(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3574,12 +3477,12 @@ impl DeferredCodeInfoImpl_26 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleZoneLabelRefMaybeGrowFastElements::with_5_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred::<*mut MaybeGrowFastElements>(compilation_info, args_5),
+            args: TupleZoneLabelRefMaybeGrowFastElements::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -3594,31 +3497,23 @@ impl DeferredCodeInfoImpl_26 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, *mut MaybeGrowFastElements)>,
             *mut TupleMaglevAssemblerRegisterMaybeGrowFastElements,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, *mut MaybeGrowFastElements)>,
-            TupleMaglevAssemblerRegisterMaybeGrowFastElements,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<
-                ZoneLabelRef,
-                Register,
-                Register,
-                Register,
-                *mut MaybeGrowFastElements,
-            >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3642,12 +3537,12 @@ impl DeferredCodeInfoImpl_27 {
             base: DeferredCodeInfo::new(),
             function,
             args: TupleZoneLabelRefRegisterSnapshotRegister::new_0(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args_5),
-                copy_for_deferred_mut::<ValueIsCompressed>(compilation_info, args_6),
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
+                copy_for_deferred_mut(compilation_info, args_6),
             ),
             deferred_scratch,
         };
@@ -3662,30 +3557,22 @@ impl DeferredCodeInfoImpl_27 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple_2::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, u32)>,
             *mut TupleMaglevAssemblerRegisterRegisterSnapshot_3,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, u32)>,
-            TupleMaglevAssemblerRegisterRegisterSnapshot_3,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple_2::<
-                ZoneLabelRef,
-                Register,
-                Register,
-                RegisterSnapshot,
-                ValueIsCompressed,
-            >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple_2(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3706,11 +3593,11 @@ impl DeferredCodeInfoImpl_28 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<ZoneLabelRef, Register, Register, *mut Int32ModulusWithOverflow>::with_4_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred::<*mut Int32ModulusWithOverflow>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -3724,20 +3611,12 @@ impl DeferredCodeInfoImpl_28 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<
-            usize,
-            u8,
-            u8,
-            *mut Int32ModulusWithOverflow,
-            ZoneLabelRef,
-            Register,
-            Register,
-            *mut Int32ModulusWithOverflow,
-        >(
+        apply_fn_ref::<usize, u8, u8, *mut Int32ModulusWithOverflow, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<ZoneLabelRef, Register, Register, *mut Int32ModulusWithOverflow>,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 Register,
@@ -3748,15 +3627,10 @@ impl DeferredCodeInfoImpl_28 {
                 *mut Register,
                 *mut Register,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3777,11 +3651,11 @@ impl DeferredCodeInfoImpl_29 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<ZoneLabelRef, Register, Register, RegisterSnapshot>::with_4_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<RegisterSnapshot>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -3795,11 +3669,12 @@ impl DeferredCodeInfoImpl_29 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<usize, u8, u8, RegisterSnapshot, ZoneLabelRef, Register, Register, RegisterSnapshot>(
+        apply_fn_ref::<usize, u8, u8, RegisterSnapshot, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<ZoneLabelRef, Register, Register, RegisterSnapshot>,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 Register,
@@ -3810,15 +3685,10 @@ impl DeferredCodeInfoImpl_29 {
                 *mut Register,
                 *mut Register,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3838,10 +3708,10 @@ impl DeferredCodeInfoImpl_30 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple::<ZoneLabelRef, Register, *mut Int32DivideWithOverflow>::with_3_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred::<*mut Int32DivideWithOverflow>(compilation_info, args_3),
+            args: tuple::with_3_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred(compilation_info, args_3),
             ),
             deferred_scratch,
         };
@@ -3856,15 +3726,17 @@ impl DeferredCodeInfoImpl_30 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_3::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32DivideWithOverflow)>,
             *mut tuple_4<*mut MaglevAssembler, ZoneLabelRef, Register, *mut Int32DivideWithOverflow>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32DivideWithOverflow)>,
-            tuple_4<*mut MaglevAssembler, ZoneLabelRef, Register, *mut Int32DivideWithOverflow>,
         >(
             (*this).function,
             &mut tuple_cat_tuple::<
-                *mut tuple_1_2<*mut MaglevAssembler>,
+                tuple_1_2<*mut MaglevAssembler>,
                 tuple<ZoneLabelRef, Register, *mut Int32DivideWithOverflow>,
+                *mut tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 Register,
@@ -3873,16 +3745,10 @@ impl DeferredCodeInfoImpl_30 {
                 *mut ZoneLabelRef,
                 *mut Register,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple<ZoneLabelRef, Register, *mut Int32DivideWithOverflow>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_3,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_3,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3902,10 +3768,10 @@ impl DeferredCodeInfoImpl_31 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple::<ZoneLabelRef, Register, *mut Int32ModulusWithOverflow>::with_3_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<Register>(compilation_info, args_2),
-                copy_for_deferred::<*mut Int32ModulusWithOverflow>(compilation_info, args_3),
+            args: tuple::with_3_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred(compilation_info, args_3),
             ),
             deferred_scratch,
         };
@@ -3920,15 +3786,17 @@ impl DeferredCodeInfoImpl_31 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_3::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32ModulusWithOverflow)>,
             *mut tuple_4<*mut MaglevAssembler, ZoneLabelRef, Register, *mut Int32ModulusWithOverflow>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32ModulusWithOverflow)>,
-            tuple_4<*mut MaglevAssembler, ZoneLabelRef, Register, *mut Int32ModulusWithOverflow>,
         >(
             (*this).function,
             &mut tuple_cat_tuple::<
-                *mut tuple_1_2<*mut MaglevAssembler>,
+                tuple_1_2<*mut MaglevAssembler>,
                 tuple<ZoneLabelRef, Register, *mut Int32ModulusWithOverflow>,
+                *mut tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 Register,
@@ -3937,16 +3805,10 @@ impl DeferredCodeInfoImpl_31 {
                 *mut ZoneLabelRef,
                 *mut Register,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple<ZoneLabelRef, Register, *mut Int32ModulusWithOverflow>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_3,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_3,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -3967,11 +3829,11 @@ impl DeferredCodeInfoImpl_32 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<ZoneLabelRef, *mut CheckedInternalizedString, Register, Register>::with_4_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred::<*mut CheckedInternalizedString>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -3985,20 +3847,12 @@ impl DeferredCodeInfoImpl_32 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<
-            usize,
-            *mut CheckedInternalizedString,
-            u8,
-            u8,
-            ZoneLabelRef,
-            *mut CheckedInternalizedString,
-            Register,
-            Register,
-        >(
+        apply_fn_ref::<usize, *mut CheckedInternalizedString, u8, u8, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<ZoneLabelRef, *mut CheckedInternalizedString, Register, Register>,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 *mut CheckedInternalizedString,
@@ -4009,15 +3863,10 @@ impl DeferredCodeInfoImpl_32 {
                 *mut *mut CheckedInternalizedString,
                 *mut Register,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -4038,11 +3887,11 @@ impl DeferredCodeInfoImpl_33 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_4::<ZoneLabelRef, *mut FunctionEntryStackCheck, Builtin, i32>::with_4_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred::<*mut FunctionEntryStackCheck>(compilation_info, args_2),
-                copy_for_deferred_mut::<Builtin>(compilation_info, args_3),
-                copy_for_deferred_copy::<i32>(compilation_info, args_4),
+            args: tuple_4::with_4_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_copy(compilation_info, args_4),
             ),
             deferred_scratch,
         };
@@ -4056,20 +3905,12 @@ impl DeferredCodeInfoImpl_33 {
             scratch_scope =
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
-        apply_fn_ref::<
-            usize,
-            *mut FunctionEntryStackCheck,
-            Builtin,
-            i32,
-            ZoneLabelRef,
-            *mut FunctionEntryStackCheck,
-            Builtin,
-            i32,
-        >(
+        apply_fn_ref::<usize, *mut FunctionEntryStackCheck, Builtin, i32, _, _, _, _>(
             (*this).function,
             &mut tuple_cat_tuple_tuple_2::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                tuple_4<ZoneLabelRef, *mut FunctionEntryStackCheck, Builtin, i32>,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 *mut FunctionEntryStackCheck,
@@ -4080,15 +3921,10 @@ impl DeferredCodeInfoImpl_33 {
                 *mut *mut FunctionEntryStackCheck,
                 *mut Builtin,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_4,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_4,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -4110,12 +3946,12 @@ impl DeferredCodeInfoImpl_34 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleZoneLabelRefRegister::with_5_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred::<*mut LoadDictionaryField>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<Register>(compilation_info, args_5),
+            args: TupleZoneLabelRefRegister::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -4130,25 +3966,23 @@ impl DeferredCodeInfoImpl_34 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, *mut LoadDictionaryField, u8, u8, u8)>,
             *mut TupleMaglevAssemblerRegisterRegister_4,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, *mut LoadDictionaryField, u8, u8, u8)>,
-            TupleMaglevAssemblerRegisterRegister_4,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<ZoneLabelRef, *mut LoadDictionaryField, Register, Register, Register>(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -4168,8 +4002,8 @@ impl DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, usize, *mut Nod
             base: DeferredCodeInfo::new(),
             function,
             args: TupleZoneLabelRef::new(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred::<*mut HandleNoHeapWritesInterrupt>(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred(compilation_info, args_2),
             ),
             deferred_scratch,
         };
@@ -4184,38 +4018,34 @@ impl DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, usize, *mut Nod
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_6::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>,
             *mut tuple<*mut MaglevAssembler, ZoneLabelRef, *mut Node>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>,
-            tuple<*mut MaglevAssembler, ZoneLabelRef, *mut Node>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
             &mut tuple_cat_tuple_tuple_3::<
+                tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut tuple_1_2<*mut MaglevAssembler>,
-                TupleZoneLabelRef,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 *mut Node,
                 *mut *mut MaglevAssembler,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_2,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_2,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -4235,10 +4065,10 @@ impl DeferredCodeInfoImpl_35 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple::<ZoneLabelRef, *mut Node, ReduceInterruptBudgetType>::with_3_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<*mut Node>(compilation_info, args_2),
-                copy_for_deferred_mut::<ReduceInterruptBudgetType>(compilation_info, args_3),
+            args: tuple::with_3_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
             ),
             deferred_scratch,
         };
@@ -4253,15 +4083,17 @@ impl DeferredCodeInfoImpl_35 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_3::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node, i32)>,
             *mut tuple_4<*mut MaglevAssembler, ZoneLabelRef, *mut Node, ReduceInterruptBudgetType>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node, i32)>,
-            tuple_4<*mut MaglevAssembler, ZoneLabelRef, *mut Node, ReduceInterruptBudgetType>,
         >(
             (*this).function,
             &mut tuple_cat_tuple::<
-                *mut tuple_1_2<*mut MaglevAssembler>,
+                tuple_1_2<*mut MaglevAssembler>,
                 tuple<ZoneLabelRef, *mut Node, ReduceInterruptBudgetType>,
+                *mut tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 *mut Node,
@@ -4270,16 +4102,10 @@ impl DeferredCodeInfoImpl_35 {
                 *mut ZoneLabelRef,
                 *mut *mut Node,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple<ZoneLabelRef, *mut Node, ReduceInterruptBudgetType>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_3,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_3,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -4301,12 +4127,12 @@ impl DeferredCodeInfoImpl_36 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: TupleZoneLabelRefFeedbackSlot::with_5_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<*mut ReduceInterruptBudgetForLoop>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
-                copy_for_deferred_mut::<Register>(compilation_info, args_4),
-                copy_for_deferred_mut::<FeedbackSlot>(compilation_info, args_5),
+            args: TupleZoneLabelRefFeedbackSlot::with_5_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
+                copy_for_deferred_mut(compilation_info, args_4),
+                copy_for_deferred_mut(compilation_info, args_5),
             ),
             deferred_scratch,
         };
@@ -4321,31 +4147,23 @@ impl DeferredCodeInfoImpl_36 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_tuple::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32)>,
             *mut TupleMaglevAssemblerRegisterFeedbackSlot,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32)>,
-            TupleMaglevAssemblerRegisterFeedbackSlot,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
         >(
             (*this).function,
-            &mut tuple_cat_maglev_assembler_tuple::<
-                ZoneLabelRef,
-                *mut ReduceInterruptBudgetForLoop,
-                Register,
-                Register,
-                FeedbackSlot,
-            >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+            &mut tuple_cat_maglev_assembler_tuple(
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -4365,10 +4183,10 @@ impl DeferredCodeInfoImpl_37 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple::<ZoneLabelRef, ZoneLabelRef, Register>::with_3_u(
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args),
-                copy_for_deferred_mut::<ZoneLabelRef>(compilation_info, args_2),
-                copy_for_deferred_mut::<Register>(compilation_info, args_3),
+            args: tuple::with_3_values_0(
+                copy_for_deferred_mut(compilation_info, args),
+                copy_for_deferred_mut(compilation_info, args_2),
+                copy_for_deferred_mut(compilation_info, args_3),
             ),
             deferred_scratch,
         };
@@ -4383,15 +4201,17 @@ impl DeferredCodeInfoImpl_37 {
                 TemporaryRegisterScope::construct_with_saved_data(masm, &raw const (*this).deferred_scratch)
         );
         apply_3::<
+            _,
+            _,
             Option<unsafe fn(*mut MaglevAssembler, usize, usize, u8)>,
             *mut tuple_4<*mut MaglevAssembler, ZoneLabelRef, ZoneLabelRef, Register>,
-            *mut Option<unsafe fn(*mut MaglevAssembler, usize, usize, u8)>,
-            tuple_4<*mut MaglevAssembler, ZoneLabelRef, ZoneLabelRef, Register>,
         >(
             (*this).function,
             &mut tuple_cat_tuple::<
-                *mut tuple_1_2<*mut MaglevAssembler>,
+                tuple_1_2<*mut MaglevAssembler>,
                 tuple<ZoneLabelRef, ZoneLabelRef, Register>,
+                *mut tuple_1_2<*mut MaglevAssembler>,
+                _,
                 *mut MaglevAssembler,
                 ZoneLabelRef,
                 ZoneLabelRef,
@@ -4400,16 +4220,10 @@ impl DeferredCodeInfoImpl_37 {
                 *mut ZoneLabelRef,
                 *mut ZoneLabelRef,
                 __integer_sequence_0,
-                tuple_1_2<*mut MaglevAssembler>,
-                tuple<ZoneLabelRef, ZoneLabelRef, Register>,
-                tuple_1_2<*mut *mut MaglevAssembler>,
-                __integer_sequence_3,
-                *mut *mut MaglevAssembler,
                 *mut MaglevAssembler,
+                __integer_sequence_3,
             >(
-                &mut make_tuple_13::<*mut MaglevAssembler, tuple_1_2<*mut MaglevAssembler>, *mut *mut MaglevAssembler>(
-                    masm,
-                ),
+                &mut make_tuple_with_arg::<*mut *mut MaglevAssembler, _, tuple_1_2<*mut MaglevAssembler>>(masm),
                 &raw mut (*this).args,
             ),
         );
@@ -4430,7 +4244,7 @@ pub type DeferredCodeInfoImplVtable_2 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_2>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_2 { generate: DeferredCodeInfoImpl_2::generate },
     },));
 
@@ -4442,7 +4256,7 @@ pub type DeferredCodeInfoImplVtable_3 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_2_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_3>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_3 { generate: DeferredCodeInfoImpl_3::generate },
     },));
 
@@ -4454,7 +4268,7 @@ pub type DeferredCodeInfoImplVtable_4 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_3_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_4>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_4 { generate: DeferredCodeInfoImpl_4::generate },
     },));
 
@@ -4466,7 +4280,7 @@ pub type DeferredCodeInfoImplVtable_5 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_4_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_5>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_5 { generate: DeferredCodeInfoImpl_5::generate },
     },));
 
@@ -4478,7 +4292,7 @@ pub type DeferredCodeInfoImplVtable_6 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_5_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_6>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_6 { generate: DeferredCodeInfoImpl_6::generate },
     },));
 
@@ -4490,7 +4304,7 @@ pub type DeferredCodeInfoImplVtable_7 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_6_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_7>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_7 { generate: DeferredCodeInfoImpl_7::generate },
     },));
 
@@ -4502,7 +4316,7 @@ pub type DeferredCodeInfoImplVtable_8 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_7_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_8>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_8 { generate: DeferredCodeInfoImpl_8::generate },
     },));
 
@@ -4514,7 +4328,7 @@ pub type DeferredCodeInfoImplVtable_9 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_8_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_9>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_9 { generate: DeferredCodeInfoImpl_9::generate },
     },));
 
@@ -4526,7 +4340,7 @@ pub type DeferredCodeInfoImplVtable_10 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_9_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_10>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_10 { generate: DeferredCodeInfoImpl_10::generate },
     },));
 
@@ -4538,7 +4352,7 @@ pub type DeferredCodeInfoImplVtable_11 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_10_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_11>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_11 { generate: DeferredCodeInfoImpl_11::generate },
     },));
 
@@ -4551,7 +4365,7 @@ pub static DEFERRED_CODE_INFO_IMPL_11_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredCodeInfoImplVtable::<
         Option<unsafe fn(*mut MaglevAssembler, u8, usize)>,
         crate::src::copies::lib::tuple::TupleRegisterZoneLabelRef,
@@ -4571,7 +4385,7 @@ pub type DeferredCodeInfoImplVtable_12 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_12_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_12>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_12 { generate: DeferredCodeInfoImpl_12::generate },
     },));
 
@@ -4583,7 +4397,7 @@ pub type DeferredCodeInfoImplVtable_13 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_13_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_13>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_13 { generate: DeferredCodeInfoImpl_13::generate },
     },));
 
@@ -4595,7 +4409,7 @@ pub type DeferredCodeInfoImplVtable_14 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_14_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_14>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_14 { generate: DeferredCodeInfoImpl_14::generate },
     },));
 
@@ -4607,7 +4421,7 @@ pub type DeferredCodeInfoImplVtable_15 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_15_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_15>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_15 { generate: DeferredCodeInfoImpl_15::generate },
     },));
 
@@ -4620,7 +4434,7 @@ pub static DEFERRED_CODE_INFO_IMPL_16_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredCodeInfoImplVtable::<
         Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>,
         tuple_1_2<*mut CheckDerivedConstructResult>,
@@ -4640,7 +4454,7 @@ pub type DeferredCodeInfoImplVtable_16 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_17_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_16>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_16 { generate: DeferredCodeInfoImpl_16::generate },
     },));
 
@@ -4652,7 +4466,7 @@ pub type DeferredCodeInfoImplVtable_17 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_18_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_17>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_17 { generate: DeferredCodeInfoImpl_17::generate },
     },));
 
@@ -4664,7 +4478,7 @@ pub type DeferredCodeInfoImplVtable_18 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_19_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_18>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_18 { generate: DeferredCodeInfoImpl_18::generate },
     },));
 
@@ -4678,7 +4492,7 @@ pub type DeferredCodeInfoImplVtable_19 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_20_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_19>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_19 { generate: DeferredCodeInfoImpl_19::generate },
     },));
 
@@ -4690,7 +4504,7 @@ pub type DeferredCodeInfoImplVtable_20 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_21_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_20>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_20 { generate: DeferredCodeInfoImpl_20::generate },
     },));
 
@@ -4702,7 +4516,7 @@ pub type DeferredCodeInfoImplVtable_21 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_22_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_21>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_21 { generate: DeferredCodeInfoImpl_21::generate },
     },));
 
@@ -4714,7 +4528,7 @@ pub type DeferredCodeInfoImplVtable_22 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_23_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_22>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_22 { generate: DeferredCodeInfoImpl_22::generate },
     },));
 
@@ -4726,7 +4540,7 @@ pub type DeferredCodeInfoImplVtable_23 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_24_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_23>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_23 { generate: DeferredCodeInfoImpl_23::generate },
     },));
 
@@ -4739,7 +4553,7 @@ pub static DEFERRED_CODE_INFO_IMPL_25_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredCodeInfoImplVtable::<
         Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>,
         tuple_1_2<*mut ThrowIfNotCallable>,
@@ -4760,7 +4574,7 @@ pub static DEFERRED_CODE_INFO_IMPL_26_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredCodeInfoImplVtable::<
         Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>,
         tuple_1_2<*mut ThrowIfNotSuperConstructor>,
@@ -4781,7 +4595,7 @@ pub static DEFERRED_CODE_INFO_IMPL_27_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredCodeInfoImplVtable::<
         Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>,
         tuple_1_2<*mut ThrowReferenceErrorIfTdzHole>,
@@ -4802,7 +4616,7 @@ pub static DEFERRED_CODE_INFO_IMPL_28_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredCodeInfoImplVtable::<
         Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>,
         tuple_1_2<*mut ThrowSuperAlreadyCalledIfNotTdzHole>,
@@ -4823,7 +4637,7 @@ pub static DEFERRED_CODE_INFO_IMPL_29_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredCodeInfoImplVtable::<
         Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>,
         tuple_1_2<*mut ThrowSuperNotCalledIfTdzHole>,
@@ -4843,7 +4657,7 @@ pub type DeferredCodeInfoImplVtable_24 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_30_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_24>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_24 { generate: DeferredCodeInfoImpl_24::generate },
     },));
 
@@ -4855,7 +4669,7 @@ pub type DeferredCodeInfoImplVtable_25 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_31_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_25>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_25 { generate: DeferredCodeInfoImpl_25::generate },
     },));
 
@@ -4867,7 +4681,7 @@ pub type DeferredCodeInfoImplVtable_26 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_32_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_26>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_26 { generate: DeferredCodeInfoImpl_26::generate },
     },));
 
@@ -4879,7 +4693,7 @@ pub type DeferredCodeInfoImplVtable_27 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_33_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_27>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_27 { generate: DeferredCodeInfoImpl_27::generate },
     },));
 
@@ -4891,7 +4705,7 @@ pub type DeferredCodeInfoImplVtable_28 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_34_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_28>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_28 { generate: DeferredCodeInfoImpl_28::generate },
     },));
 
@@ -4903,7 +4717,7 @@ pub type DeferredCodeInfoImplVtable_29 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_35_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_29>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_29 { generate: DeferredCodeInfoImpl_29::generate },
     },));
 
@@ -4915,7 +4729,7 @@ pub type DeferredCodeInfoImplVtable_30 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_36_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_30>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_30 { generate: DeferredCodeInfoImpl_30::generate },
     },));
 
@@ -4927,7 +4741,7 @@ pub type DeferredCodeInfoImplVtable_31 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_37_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_31>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_31 { generate: DeferredCodeInfoImpl_31::generate },
     },));
 
@@ -4939,7 +4753,7 @@ pub type DeferredCodeInfoImplVtable_32 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_38_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_32>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_32 { generate: DeferredCodeInfoImpl_32::generate },
     },));
 
@@ -4951,7 +4765,7 @@ pub type DeferredCodeInfoImplVtable_33 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_39_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_33>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_33 { generate: DeferredCodeInfoImpl_33::generate },
     },));
 
@@ -4963,7 +4777,7 @@ pub type DeferredCodeInfoImplVtable_34 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_40_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_34>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_34 { generate: DeferredCodeInfoImpl_34::generate },
     },));
 
@@ -4973,7 +4787,7 @@ pub static DEFERRED_CODE_INFO_IMPL_41_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots:
         DeferredCodeInfoImplVtable::<Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>, TupleZoneLabelRef> {
             generate: DeferredCodeInfoImpl::<
@@ -4991,7 +4805,7 @@ pub type DeferredCodeInfoImplVtable_35 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_42_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_35>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_35 { generate: DeferredCodeInfoImpl_35::generate },
     },));
 
@@ -5003,7 +4817,7 @@ pub type DeferredCodeInfoImplVtable_36 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_43_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_36>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_36 { generate: DeferredCodeInfoImpl_36::generate },
     },));
 
@@ -5015,44 +4829,44 @@ pub type DeferredCodeInfoImplVtable_37 = DeferredCodeInfoImplVtable<
 pub static DEFERRED_CODE_INFO_IMPL_44_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoImplVtable_37>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredCodeInfoImplVtable_37 { generate: DeferredCodeInfoImpl_37::generate },
     },));
 
 rt::forward!(DeferredCodeInfoImpl_2 as NewObjectConversion<i32, u8, u8, *mut ToNumberOrNumeric, usize, ObjectConversion, Register, Register, *mut ToNumberOrNumeric, ZoneLabelRef, ObjectConversion, *mut Register, *mut Register, *mut ToNumberOrNumeric, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, i32, u8, u8, *mut ToNumberOrNumeric, usize)>, args: ObjectConversion, args_2: Register, args_3: Register, args_4: *mut ToNumberOrNumeric, args_5: ZoneLabelRef) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_5 as NewObjectConversion<u8, u8, u8, usize, *mut Int32ToNumber, Register, Register, Register, ZoneLabelRef, *mut Int32ToNumber, *mut Register, *mut Register, Register, *mut ZoneLabelRef, *mut Int32ToNumber>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, usize, *mut Int32ToNumber)>, args: Register, args_2: Register, args_3: Register, args_4: ZoneLabelRef, args_5: *mut Int32ToNumber) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_6 as NewRegisterRegister<u8, u8, *mut LoadContextSlot, usize, Register, Register, *mut LoadContextSlot, ZoneLabelRef, *mut Register, *mut Register, *mut LoadContextSlot, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, *mut LoadContextSlot, usize)>, args: Register, args_2: Register, args_3: *mut LoadContextSlot, args_4: ZoneLabelRef) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_8 as NewRegisterRegister<u8, u8, usize, *mut CheckedObjectToIndex, Register, Register, ZoneLabelRef, *mut CheckedObjectToIndex, *mut Register, *mut Register, *mut ZoneLabelRef, *mut CheckedObjectToIndex>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut CheckedObjectToIndex)>, args: Register, args_2: Register, args_3: ZoneLabelRef, args_4: *mut CheckedObjectToIndex) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_9 as NewRegisterRegister<u8, u8, usize, *mut IntPtrToNumber, Register, Register, ZoneLabelRef, *mut IntPtrToNumber, *mut Register, *mut Register, *mut ZoneLabelRef, *mut IntPtrToNumber>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut IntPtrToNumber)>, args: Register, args_2: Register, args_3: ZoneLabelRef, args_4: *mut IntPtrToNumber) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_10 as NewRegisterRegister<u8, u8, usize, *mut Uint32ToNumber, Register, Register, ZoneLabelRef, *mut Uint32ToNumber, *mut Register, *mut Register, *mut ZoneLabelRef, *mut Uint32ToNumber>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut Uint32ToNumber)>, args: Register, args_2: Register, args_3: ZoneLabelRef, args_4: *mut Uint32ToNumber) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_11 as NewRegisterRegister<u8, u8, usize, usize, Register, Register, ZoneLabelRef, ZoneLabelRef, *mut Register, *mut Register, *mut ZoneLabelRef, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize)>, args: Register, args_2: Register, args_3: ZoneLabelRef, args_4: ZoneLabelRef) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, u8, usize)>, crate::src::copies::lib::tuple::TupleRegisterZoneLabelRef> as NewRegister<u8, usize, Register, ZoneLabelRef, *mut Register, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, usize)>, args: Register, args_2: ZoneLabelRef) -> Self = DeferredCodeInfoImpl::<Option<unsafe fn(*mut MaglevAssembler, u8, usize)>, crate::src::copies::lib::tuple::TupleRegisterZoneLabelRef>::new);
+rt::forward!(DeferredCodeInfoImpl_6 as New2Registers<u8, u8, *mut LoadContextSlot, usize, Register, Register, *mut LoadContextSlot, ZoneLabelRef, *mut Register, *mut Register, *mut LoadContextSlot, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, *mut LoadContextSlot, usize)>, args: Register, args_2: Register, args_3: *mut LoadContextSlot, args_4: ZoneLabelRef) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl_8 as New2Registers<u8, u8, usize, *mut CheckedObjectToIndex, Register, Register, ZoneLabelRef, *mut CheckedObjectToIndex, *mut Register, *mut Register, *mut ZoneLabelRef, *mut CheckedObjectToIndex>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut CheckedObjectToIndex)>, args: Register, args_2: Register, args_3: ZoneLabelRef, args_4: *mut CheckedObjectToIndex) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl_9 as New2Registers<u8, u8, usize, *mut IntPtrToNumber, Register, Register, ZoneLabelRef, *mut IntPtrToNumber, *mut Register, *mut Register, *mut ZoneLabelRef, *mut IntPtrToNumber>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut IntPtrToNumber)>, args: Register, args_2: Register, args_3: ZoneLabelRef, args_4: *mut IntPtrToNumber) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl_10 as New2Registers<u8, u8, usize, *mut Uint32ToNumber, Register, Register, ZoneLabelRef, *mut Uint32ToNumber, *mut Register, *mut Register, *mut ZoneLabelRef, *mut Uint32ToNumber>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut Uint32ToNumber)>, args: Register, args_2: Register, args_3: ZoneLabelRef, args_4: *mut Uint32ToNumber) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl_11 as New2Registers<u8, u8, usize, usize, Register, Register, ZoneLabelRef, ZoneLabelRef, *mut Register, *mut Register, *mut ZoneLabelRef, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize)>, args: Register, args_2: Register, args_3: ZoneLabelRef, args_4: ZoneLabelRef) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, u8, usize)>, crate::src::copies::lib::tuple::TupleRegisterZoneLabelRef> as NewRegister<u8, usize, Register, ZoneLabelRef, *mut Register, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, usize)>, args: Register, args_2: ZoneLabelRef) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_12 as NewRegisterWithArgs<u8, usize, usize, Register, ZoneLabelRef, ZoneLabelRef, *mut Register, *mut ZoneLabelRef, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, usize, usize)>, args: Register, args_2: ZoneLabelRef, args_3: ZoneLabelRef) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_13 as NewRegisterWithArgs<u8, u8, usize, XMMRegister, Register, ZoneLabelRef, *mut XMMRegister, *mut Register, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize)>, args: XMMRegister, args_2: Register, args_3: ZoneLabelRef) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_14 as NewRegisterRegister<u8, u8, usize, usize, XMMRegister, Register, ZoneLabelRef, ZoneLabelRef, *mut XMMRegister, *mut Register, *mut ZoneLabelRef, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize)>, args: XMMRegister, args_2: Register, args_3: ZoneLabelRef, args_4: ZoneLabelRef) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl_14 as New2Registers<u8, u8, usize, usize, XMMRegister, Register, ZoneLabelRef, ZoneLabelRef, *mut XMMRegister, *mut Register, *mut ZoneLabelRef, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize)>, args: XMMRegister, args_2: Register, args_3: ZoneLabelRef, args_4: ZoneLabelRef) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_15 as NewBuiltinStringPrototypeCharCodeOrCodePointAtMode<u32, RegisterSnapshot, usize, u8, u8, BuiltinStringPrototypeCharCodeOrCodePointAtMode, RegisterSnapshot, ZoneLabelRef, Register, Register, *mut BuiltinStringPrototypeCharCodeOrCodePointAtMode, *mut RegisterSnapshot, *mut ZoneLabelRef, *mut Register, *mut Register>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, u32, RegisterSnapshot, usize, u8, u8, u8)>, args: BuiltinStringPrototypeCharCodeOrCodePointAtMode, args_2: RegisterSnapshot, args_3: ZoneLabelRef, args_4: Register, args_5: Register, args_6: Register) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>, tuple_1_2<*mut CheckDerivedConstructResult>> as New<CheckDerivedConstructResult>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>, args: *mut CheckDerivedConstructResult) -> Self = DeferredCodeInfoImpl::<Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>, tuple_1_2<*mut CheckDerivedConstructResult>>::new);
+rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>, tuple_1_2<*mut CheckDerivedConstructResult>> as New<CheckDerivedConstructResult>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>, args: *mut CheckDerivedConstructResult) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_16 as NewRegisterWithArgs<*mut CheckValueEqualsString, usize, u8, *mut CheckValueEqualsString, ZoneLabelRef, DeoptimizeReason, *mut CheckValueEqualsString, *mut ZoneLabelRef, DeoptimizeReason>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut CheckValueEqualsString, usize, u8)>, args: *mut CheckValueEqualsString, args_2: ZoneLabelRef, args_3: DeoptimizeReason) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_17 as NewObjectConversion<RegisterSnapshot, u8, Builtin, i32, usize, RegisterSnapshot, Register, Builtin, i32, ZoneLabelRef, *mut RegisterSnapshot, *mut Register, Builtin, *mut i32, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize)>, args: RegisterSnapshot, args_2: Register, args_3: Builtin, args_4: i32, args_5: ZoneLabelRef) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_18 as NewObjectConversion<RegisterSnapshot, u8, Builtin, u8, usize, RegisterSnapshot, Register, Builtin, Register, ZoneLabelRef, *mut RegisterSnapshot, *mut Register, Builtin, *mut Register, *mut ZoneLabelRef>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize)>, args: RegisterSnapshot, args_2: Register, args_3: Builtin, args_4: Register, args_5: ZoneLabelRef) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_21 as NewObjectConversion<RegisterSnapshot, usize, u8, u8, u8, RegisterSnapshot, ZoneLabelRef, Register, Register, Register, *mut RegisterSnapshot, *mut ZoneLabelRef, *mut Register, *mut Register, *mut Register>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, u8)>, args: RegisterSnapshot, args_2: ZoneLabelRef, args_3: Register, args_4: Register, args_5: Register) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_22 as NewObjectConversion<RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded, RegisterSnapshot, ZoneLabelRef, Register, Register, *mut MigrateMapIfNeeded, *mut RegisterSnapshot, *mut ZoneLabelRef, *mut Register, *mut Register, *mut MigrateMapIfNeeded>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded)>, args: RegisterSnapshot, args_2: ZoneLabelRef, args_3: Register, args_4: Register, args_5: *mut MigrateMapIfNeeded) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>, tuple_1_2<*mut ThrowIfNotCallable>> as New<ThrowIfNotCallable>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>, args: *mut ThrowIfNotCallable) -> Self = DeferredCodeInfoImpl::<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>, tuple_1_2<*mut ThrowIfNotCallable>>::new);
-rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>, tuple_1_2<*mut ThrowIfNotSuperConstructor>> as New<ThrowIfNotSuperConstructor>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>, args: *mut ThrowIfNotSuperConstructor) -> Self = DeferredCodeInfoImpl::<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>, tuple_1_2<*mut ThrowIfNotSuperConstructor>>::new);
-rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>, tuple_1_2<*mut ThrowReferenceErrorIfTdzHole>> as New<ThrowReferenceErrorIfTdzHole>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>, args: *mut ThrowReferenceErrorIfTdzHole) -> Self = DeferredCodeInfoImpl::<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>, tuple_1_2<*mut ThrowReferenceErrorIfTdzHole>>::new);
-rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>, tuple_1_2<*mut ThrowSuperAlreadyCalledIfNotTdzHole>> as New<ThrowSuperAlreadyCalledIfNotTdzHole>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>, args: *mut ThrowSuperAlreadyCalledIfNotTdzHole) -> Self = DeferredCodeInfoImpl::<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>, tuple_1_2<*mut ThrowSuperAlreadyCalledIfNotTdzHole>>::new);
-rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>, tuple_1_2<*mut ThrowSuperNotCalledIfTdzHole>> as New<ThrowSuperNotCalledIfTdzHole>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>, args: *mut ThrowSuperNotCalledIfTdzHole) -> Self = DeferredCodeInfoImpl::<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>, tuple_1_2<*mut ThrowSuperNotCalledIfTdzHole>>::new);
+rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>, tuple_1_2<*mut ThrowIfNotCallable>> as New<ThrowIfNotCallable>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>, args: *mut ThrowIfNotCallable) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>, tuple_1_2<*mut ThrowIfNotSuperConstructor>> as New<ThrowIfNotSuperConstructor>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>, args: *mut ThrowIfNotSuperConstructor) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>, tuple_1_2<*mut ThrowReferenceErrorIfTdzHole>> as New<ThrowReferenceErrorIfTdzHole>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>, args: *mut ThrowReferenceErrorIfTdzHole) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>, tuple_1_2<*mut ThrowSuperAlreadyCalledIfNotTdzHole>> as New<ThrowSuperAlreadyCalledIfNotTdzHole>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>, args: *mut ThrowSuperAlreadyCalledIfNotTdzHole) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>, tuple_1_2<*mut ThrowSuperNotCalledIfTdzHole>> as New<ThrowSuperNotCalledIfTdzHole>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>, args: *mut ThrowSuperNotCalledIfTdzHole) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_24 as NewBuiltinStringPrototypeCharCodeOrCodePointAtMode<usize, u8, i32, RegisterSnapshot, TrustedPointerTag, ZoneLabelRef, Register, i32, RegisterSnapshot, TrustedPointerTag, *mut ZoneLabelRef, *mut Register, *mut i32, *mut RegisterSnapshot, *mut TrustedPointerTag>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, TrustedPointerTag)>, args: ZoneLabelRef, args_2: Register, args_3: i32, args_4: Register, args_5: RegisterSnapshot, args_6: TrustedPointerTag) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_25 as NewBuiltinStringPrototypeCharCodeOrCodePointAtMode<usize, u8, i32, RegisterSnapshot, u32, ZoneLabelRef, Register, i32, RegisterSnapshot, ValueIsCompressed, *mut ZoneLabelRef, *mut Register, *mut i32, *mut RegisterSnapshot, *mut ValueIsCompressed>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, u32)>, args: ZoneLabelRef, args_2: Register, args_3: i32, args_4: Register, args_5: RegisterSnapshot, args_6: ValueIsCompressed) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_26 as NewObjectConversion<usize, u8, u8, u8, *mut MaybeGrowFastElements, ZoneLabelRef, Register, Register, Register, *mut MaybeGrowFastElements, *mut ZoneLabelRef, *mut Register, *mut Register, *mut Register, *mut MaybeGrowFastElements>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, *mut MaybeGrowFastElements)>, args: ZoneLabelRef, args_2: Register, args_3: Register, args_4: Register, args_5: *mut MaybeGrowFastElements) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_27 as NewBuiltinStringPrototypeCharCodeOrCodePointAtMode<usize, u8, u8, RegisterSnapshot, u32, ZoneLabelRef, Register, Register, RegisterSnapshot, ValueIsCompressed, *mut ZoneLabelRef, *mut Register, *mut Register, *mut RegisterSnapshot, *mut ValueIsCompressed>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, u32)>, args: ZoneLabelRef, args_2: Register, args_3: Register, args_4: Register, args_5: RegisterSnapshot, args_6: ValueIsCompressed) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_28 as NewRegisterRegister<usize, u8, u8, *mut Int32ModulusWithOverflow, ZoneLabelRef, Register, Register, *mut Int32ModulusWithOverflow, *mut ZoneLabelRef, *mut Register, *mut Register, *mut Int32ModulusWithOverflow>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, *mut Int32ModulusWithOverflow)>, args: ZoneLabelRef, args_2: Register, args_3: Register, args_4: *mut Int32ModulusWithOverflow) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_29 as NewRegisterRegister<usize, u8, u8, RegisterSnapshot, ZoneLabelRef, Register, Register, RegisterSnapshot, *mut ZoneLabelRef, *mut Register, *mut Register, *mut RegisterSnapshot>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, RegisterSnapshot)>, args: ZoneLabelRef, args_2: Register, args_3: Register, args_4: RegisterSnapshot) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl_28 as New2Registers<usize, u8, u8, *mut Int32ModulusWithOverflow, ZoneLabelRef, Register, Register, *mut Int32ModulusWithOverflow, *mut ZoneLabelRef, *mut Register, *mut Register, *mut Int32ModulusWithOverflow>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, *mut Int32ModulusWithOverflow)>, args: ZoneLabelRef, args_2: Register, args_3: Register, args_4: *mut Int32ModulusWithOverflow) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl_29 as New2Registers<usize, u8, u8, RegisterSnapshot, ZoneLabelRef, Register, Register, RegisterSnapshot, *mut ZoneLabelRef, *mut Register, *mut Register, *mut RegisterSnapshot>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, RegisterSnapshot)>, args: ZoneLabelRef, args_2: Register, args_3: Register, args_4: RegisterSnapshot) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_30 as NewRegisterWithArgs<usize, u8, *mut Int32DivideWithOverflow, ZoneLabelRef, Register, *mut Int32DivideWithOverflow, *mut ZoneLabelRef, *mut Register, *mut Int32DivideWithOverflow>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32DivideWithOverflow)>, args: ZoneLabelRef, args_2: Register, args_3: *mut Int32DivideWithOverflow) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_31 as NewRegisterWithArgs<usize, u8, *mut Int32ModulusWithOverflow, ZoneLabelRef, Register, *mut Int32ModulusWithOverflow, *mut ZoneLabelRef, *mut Register, *mut Int32ModulusWithOverflow>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32ModulusWithOverflow)>, args: ZoneLabelRef, args_2: Register, args_3: *mut Int32ModulusWithOverflow) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl_32 as NewRegisterRegister<usize, *mut CheckedInternalizedString, u8, u8, ZoneLabelRef, *mut CheckedInternalizedString, Register, Register, *mut ZoneLabelRef, *mut CheckedInternalizedString, *mut Register, *mut Register>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut CheckedInternalizedString, u8, u8)>, args: ZoneLabelRef, args_2: *mut CheckedInternalizedString, args_3: Register, args_4: Register) -> Self = Self::new);
+rt::forward!(DeferredCodeInfoImpl_32 as New2Registers<usize, *mut CheckedInternalizedString, u8, u8, ZoneLabelRef, *mut CheckedInternalizedString, Register, Register, *mut ZoneLabelRef, *mut CheckedInternalizedString, *mut Register, *mut Register>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut CheckedInternalizedString, u8, u8)>, args: ZoneLabelRef, args_2: *mut CheckedInternalizedString, args_3: Register, args_4: Register) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_34 as NewObjectConversion<usize, *mut LoadDictionaryField, u8, u8, u8, ZoneLabelRef, *mut LoadDictionaryField, Register, Register, Register, *mut ZoneLabelRef, *mut LoadDictionaryField, *mut Register, *mut Register, *mut Register>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut LoadDictionaryField, u8, u8, u8)>, args: ZoneLabelRef, args_2: *mut LoadDictionaryField, args_3: Register, args_4: Register, args_5: Register) -> Self = Self::new);
-rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>, TupleZoneLabelRef> as NewRegister<usize, *mut Node, ZoneLabelRef, *mut HandleNoHeapWritesInterrupt, *mut ZoneLabelRef, *mut HandleNoHeapWritesInterrupt>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>, args: ZoneLabelRef, args_2: *mut HandleNoHeapWritesInterrupt) -> Self = DeferredCodeInfoImpl::<Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>, TupleZoneLabelRef>::new);
+rt::forward!(DeferredCodeInfoImpl<Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>, TupleZoneLabelRef> as NewRegister<usize, *mut Node, ZoneLabelRef, *mut HandleNoHeapWritesInterrupt, *mut ZoneLabelRef, *mut HandleNoHeapWritesInterrupt>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>, args: ZoneLabelRef, args_2: *mut HandleNoHeapWritesInterrupt) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_35 as NewRegisterWithArgs<usize, *mut Node, i32, ZoneLabelRef, *mut Node, ReduceInterruptBudgetType, *mut ZoneLabelRef, *mut *mut Node, *mut ReduceInterruptBudgetType>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node, i32)>, args: ZoneLabelRef, args_2: *mut Node, args_3: ReduceInterruptBudgetType) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_36 as NewObjectConversion<usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32, ZoneLabelRef, *mut ReduceInterruptBudgetForLoop, Register, Register, FeedbackSlot, *mut ZoneLabelRef, *mut *mut ReduceInterruptBudgetForLoop, *mut Register, *mut Register, *mut FeedbackSlot>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32)>, args: ZoneLabelRef, args_2: *mut ReduceInterruptBudgetForLoop, args_3: Register, args_4: Register, args_5: FeedbackSlot) -> Self = Self::new);
 rt::forward!(DeferredCodeInfoImpl_37 as NewRegisterWithArgs<usize, usize, u8, ZoneLabelRef, ZoneLabelRef, Register, *mut ZoneLabelRef, *mut ZoneLabelRef, *mut Register>: new(compilation_info: *mut MaglevCompilationInfo, deferred_scratch: TemporaryRegisterScopeSavedData, function: Option<unsafe fn(*mut MaglevAssembler, usize, usize, u8)>, args: ZoneLabelRef, args_2: ZoneLabelRef, args_3: Register) -> Self = Self::new);
@@ -5072,7 +4886,7 @@ pub trait NewObjectConversion<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, InArgs0, InAr
     ) -> Self;
 }
 
-pub trait NewRegisterRegister<T, U, V, W, X, Y, Z, T2, InArgs0, InArgs1, InArgs2, InArgs3>: Sized {
+pub trait New2Registers<T, U, V, W, X, Y, Z, T2, InArgs0, InArgs1, InArgs2, InArgs3>: Sized {
     unsafe fn new(
         compilation_info: *mut MaglevCompilationInfo,
         deferred_scratch: TemporaryRegisterScopeSavedData,
@@ -5161,7 +4975,7 @@ impl MaglevAssembler {
         args_7: *mut ZoneLabelRef,
     ) -> *mut Label {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl_3>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             DeferredCodeInfoImpl_3::new(
                 Self::compilation_info(this),
@@ -5191,7 +5005,7 @@ impl MaglevAssembler {
         args_5: *mut ZoneLabelRef,
     ) -> *mut Label {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl_4>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             DeferredCodeInfoImpl_4::new(
                 Self::compilation_info(this),
@@ -5221,7 +5035,7 @@ impl MaglevAssembler {
         args_7: *mut optional<Register>,
     ) -> *mut Label {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl_7>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             DeferredCodeInfoImpl_7::new(
                 Self::compilation_info(this),
@@ -5257,7 +5071,7 @@ impl MaglevAssembler {
         args_9: *mut ZoneLabelRef,
     ) -> *mut Label {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl_19>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             DeferredCodeInfoImpl_19::new(
                 Self::compilation_info(this),
@@ -5289,7 +5103,7 @@ impl MaglevAssembler {
         args_3: *mut *mut CheckMapsWithMigrationAndDeopt,
     ) -> *mut Label {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl_20>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             DeferredCodeInfoImpl_20::new(
                 Self::compilation_info(this),
@@ -5316,7 +5130,7 @@ impl MaglevAssembler {
         args_4: *mut *mut CheckMapsWithMigration,
     ) -> *mut Label {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl_23>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             DeferredCodeInfoImpl_23::new(
                 Self::compilation_info(this),
@@ -5342,7 +5156,7 @@ impl MaglevAssembler {
         args_4: *const i32,
     ) -> *mut Label {
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(this));
-        let deferred_code = Zone::make::<DeferredCodeInfoImpl_33>(
+        let deferred_code = Zone::make(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
             DeferredCodeInfoImpl_33::new(
                 Self::compilation_info(this),
@@ -5377,7 +5191,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2
     > for MaglevAssembler
 where
     DeferredCodeInfoImpl<Option<unsafe fn(*mut Self, T, U, V, W)>, tuple_4<X, Y, Z, T2>>:
-        NewRegisterRegister<T, U, V, W, X, Y, Z, T2, *mut X, *mut T2_2, *mut T2_3, *mut T2_4>,
+        New2Registers<T, U, V, W, X, Y, Z, T2, *mut X, *mut T2_2, *mut T2_3, *mut T2_4>,
 {
     #[inline(always)]
     unsafe fn make_deferred_code(
@@ -5428,7 +5242,7 @@ impl MaglevAssembler {
         args_6: *mut ZoneLabelRef,
         args_7: *mut ZoneLabelRef,
     ) {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             AssemblerBase::record_comment(
                 this as *mut AssemblerBase,
                 string_view::of(c"-- Jump to deferred code"),
@@ -5470,7 +5284,7 @@ impl MaglevAssembler {
         args_8: *mut ZoneLabelRef,
         args_9: *mut ZoneLabelRef,
     ) {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             AssemblerBase::record_comment(
                 this as *mut AssemblerBase,
                 string_view::of(c"-- Jump to deferred code"),
@@ -5543,7 +5357,7 @@ pub unsafe fn allocate_slow<T: Copy>(
         );
         MaglevAssembler::call_builtin(masm, builtin);
         SaveRegisterStateForCall::define_safepoint(&raw mut save_register_state);
-        MaglevAssembler::move_register_register(masm, object, RETURN_REGISTER0);
+        MaglevAssembler::move_2_registers(masm, object, RETURN_REGISTER0);
     }
     MaglevAssembler::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
 }
@@ -5556,7 +5370,7 @@ pub unsafe fn allocate_slow_plain_i32(
     p4: i32,
     p5: usize,
 ) {
-    allocate_slow::<i32>(p0, p1, rt::same_bytes(p2), p3, p4, rt::same_bytes(p5))
+    allocate_slow(p0, p1, rt::same_bytes(p2), p3, p4, rt::same_bytes(p5))
 }
 
 pub unsafe fn allocate_slow_plain_register(
@@ -5582,7 +5396,7 @@ impl MaglevAssembler {
         state: ContextCellState,
         condition: Condition,
     ) {
-        if !FlagValues::SLOW_DEBUG_CODE.to_bool() {
+        if !FlagValues::SLOW_DEBUG_CODE.to_value() {
             return;
         }
         rt::object!(temps = TemporaryRegisterScope::construct(this));
@@ -5641,7 +5455,7 @@ impl MaglevAssembler {
         node: *mut CheckNumber,
     ) {
         Self::compare_map_with_root(this, reg, index, scratch);
-        Self::emit_eager_deopt_if::<CheckNumber>(this, cond, reason, node);
+        Self::emit_eager_deopt_if(this, cond, reason, node);
     }
 
     #[inline]
@@ -5654,7 +5468,7 @@ impl MaglevAssembler {
         node: *mut CheckNumber,
     ) {
         MacroAssembler::compare_tagged_root(this as *mut MacroAssembler, reg, index);
-        Self::emit_eager_deopt_if::<CheckNumber>(this, cond, reason, node);
+        Self::emit_eager_deopt_if(this, cond, reason, node);
     }
 
     #[inline]
@@ -5667,7 +5481,7 @@ impl MaglevAssembler {
         node: *mut CheckUint32IsSmi,
     ) {
         MacroAssembler::cmp(this as *mut MacroAssembler, reg, imm);
-        Self::emit_eager_deopt_if::<CheckUint32IsSmi>(this, cond, reason, node);
+        Self::emit_eager_deopt_if(this, cond, reason, node);
     }
 
     #[inline]
@@ -5776,6 +5590,7 @@ impl MaglevAssembler {
         if fallthrough_when_false {
             if fallthrough_when_true {
                 // If both paths are a fallthrough, do nothing.
+                rt::dcheck!(if_true == if_false);
                 return;
             }
             // Jump over the false block if true, otherwise fall through into it.
@@ -5812,15 +5627,15 @@ impl MaglevAssembler {
     }
 }
 
-pub unsafe fn push_arguments_for_builtin<T: Copy, Descriptor: Copy, Args0: Copy, const N: i32, const M: usize>(
+pub unsafe fn push_arguments_for_builtin<Descriptor: Copy, Args0: Copy, T: Copy, const N: i32, const M: usize>(
     mut masm: *mut MaglevAssembler,
     mut args: T,
 ) where
     PushAllHelper<Args0>: PushWithMasm<Args0, M> + PushReverse<Args0, M>,
     *mut T: Get<Args0>,
 {
-    apply_move_8::<PushArgumentsForBuiltinClosure<Descriptor, Args0>, *mut T, N, (), 0, M>(
-        &mut PushArgumentsForBuiltinClosure::<Descriptor, Args0> { masm: &raw mut masm, _of: std::marker::PhantomData },
+    apply_move_8::<_, _, N, _, _, M>(
+        &mut PushArgumentsForBuiltinClosure::<Descriptor, Args0> { masm: &raw mut masm, _of: PhantomData },
         &raw mut args,
     );
 }
@@ -5829,7 +5644,7 @@ pub unsafe fn push_arguments_for_builtin<T: Copy, Descriptor: Copy, Args0: Copy,
 #[derive(Clone, Copy)]
 pub struct PushArgumentsForBuiltinClosure<Descriptor, Args0> {
     pub masm: *mut *mut MaglevAssembler,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0)>,
+    pub _of: PhantomData<(Descriptor, Args0)>,
 }
 
 impl<Descriptor: Copy, Args0: Copy> PushArgumentsForBuiltinClosure<Descriptor, Args0> {
@@ -5839,9 +5654,9 @@ impl<Descriptor: Copy, Args0: Copy> PushArgumentsForBuiltinClosure<Descriptor, A
         PushAllHelper<Args0>: PushWithMasm<Args0, M> + PushReverse<Args0, M>,
     {
         if matches!(StackArgumentOrder::from_raw(N), StackArgumentOrder::DEFAULT) {
-            MaglevAssembler::push_3::<Args0, PushAllHelper<Args0>, M>(*(*this).masm, stack_args);
+            MaglevAssembler::push_3::<_, PushAllHelper<Args0>, M>(*(*this).masm, stack_args);
         } else {
-            MaglevAssembler::push_reverse::<Args0, M>(*(*this).masm, stack_args);
+            MaglevAssembler::push_reverse::<_, M>(*(*this).masm, stack_args);
         }
     }
 }
@@ -5881,11 +5696,11 @@ pub trait TupleForEachWithIndex_2<Function, T>: Sized {
 }
 
 pub unsafe fn move_arguments_for_builtin_native_context<
+    const BUILTIN: i32,
     Args1: Copy,
     Args2: Copy,
     Args3: Copy,
     Args4: Copy,
-    const BUILTIN: i32,
     T: Copy,
 >(
     mut masm: *mut MaglevAssembler,
@@ -5901,20 +5716,14 @@ pub unsafe fn move_arguments_for_builtin_native_context<
         >,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple =
-        tuple_5::<*mut Handle<NativeContext>, *mut Args1, *mut Args2, *mut Args3, *mut Args4>::with_5_u(
-            args, args_2, args_3, args_4, args_5,
-        );
+    let mut args_tuple = tuple_5::with_5_values_0(args, args_2, args_3, args_4, args_5);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context =
-        tuple_drop_1_move::<Handle<NativeContext>, Args1, Args2, Args3, *mut Args4, Args4>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_1_move(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_4::<tuple_4<Args1, Args2, Args3, Args4>, Args1, Args2, Args3, Args4>(
-        &raw mut args_tuple_without_context,
-    );
+    let mut register_args = tuple_head_4(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -5929,12 +5738,14 @@ pub unsafe fn move_arguments_for_builtin_native_context<
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosure::<BUILTIN, Handle<NativeContext>, Args1, Args2, Args3, Args4> {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
-    let context =
-        get_mut_0_8::<*mut Handle<NativeContext>, *mut Args1, *mut Args2, *mut Args3, *mut Args4>(&raw mut args_tuple);
+    let context = get_mut_0_8(&raw mut args_tuple);
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -5942,7 +5753,7 @@ pub unsafe fn move_arguments_for_builtin_native_context<
     MaglevAssembler::move_register_heap_object(
         masm,
         CallInterfaceDescriptor::context_register(),
-        Handle::<HeapObject>::from_handle::<NativeContext>(*context),
+        Handle::from_handle(*context),
     );
 }
 
@@ -5953,17 +5764,14 @@ pub unsafe fn move_arguments_for_builtin_native_context_2<const BUILTIN: i32, T:
     args_3: *mut Input,
 ) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple::<*mut Handle<NativeContext>, *mut Input, *mut Input>::with_3_u(args, args_2, args_3);
+    let mut args_tuple = tuple::with_3_values_0(args, args_2, args_3);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context =
-        tuple_drop::<tuple<*mut Handle<NativeContext>, *mut Input, *mut Input>, TupleInputInput, 1>(
-            &raw mut args_tuple,
-        );
+    let mut args_tuple_without_context = tuple_drop::<1, _, TupleInputInput>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_2::<TupleInputInput, Input, Input>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_2(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -5971,15 +5779,18 @@ pub unsafe fn move_arguments_for_builtin_native_context_2<const BUILTIN: i32, T:
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_input::<BUILTIN, Handle<NativeContext>, T>(
+    tuple_for_each_with_index_input::<_, _, T>(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosure_2::<BUILTIN, Handle<NativeContext>, Input, Input> {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
-    let context = get_mut_0_4::<*mut Handle<NativeContext>, *mut Input, *mut Input>(&raw mut args_tuple);
+    let context = get_mut_0_4(&raw mut args_tuple);
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -5987,28 +5798,28 @@ pub unsafe fn move_arguments_for_builtin_native_context_2<const BUILTIN: i32, T:
     MaglevAssembler::move_register_heap_object(
         masm,
         CallInterfaceDescriptor::context_register(),
-        Handle::<HeapObject>::from_handle::<NativeContext>(*context),
+        Handle::from_handle(*context),
     );
 }
 
-pub unsafe fn move_arguments_for_builtin_native_context_3<T: Copy, U: Copy, const BUILTIN: i32, Args1: Copy, V: Copy>(
+pub unsafe fn move_arguments_for_builtin_native_context_3<const BUILTIN: i32, Args1: Copy, T: Copy, U: Copy, V: Copy>(
     mut masm: *mut MaglevAssembler,
     args: *mut Handle<NativeContext>,
     args_2: *mut T,
 ) where
-    U: NewWithU<T, *mut T> + template_utils::New<T>,
+    U: NewWithValue<T, *mut T> + template_utils::New<T>,
     *const U: GetOperation<*const T, T>,
     *mut U: TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<BUILTIN, Handle<NativeContext>, Args1>, V>,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_2::<*mut Handle<NativeContext>, *mut T>::new_0(args, args_2);
+    let mut args_tuple = tuple_2::new_0(args, args_2);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_move_2::<Handle<NativeContext>, T, U>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_1_move_2::<_, _, U>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head::<U, T>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<_, T>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6016,9 +5827,12 @@ pub unsafe fn move_arguments_for_builtin_native_context_3<T: Copy, U: Copy, cons
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    <*mut U as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<BUILTIN, Handle<NativeContext>, Args1>, V>>::tuple_for_each_with_index(&raw mut register_args, &mut MoveArgumentsForBuiltinClosure_4::<BUILTIN, Handle<NativeContext>, Args1> { masm: &raw mut masm, _of: std::marker::PhantomData });
+    <*mut U as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<BUILTIN, Handle<NativeContext>, Args1>, V>>::tuple_for_each_with_index(&raw mut register_args, &mut MoveArgumentsForBuiltinClosure_4::<BUILTIN, Handle<NativeContext>, Args1> { masm: &raw mut masm, _of: PhantomData });
     // Set the context last (to avoid clobbering).
-    let context = get_mut_0_5::<Handle<NativeContext>, T>(&raw mut args_tuple);
+    let context = get_mut_0_5(&raw mut args_tuple);
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -6026,15 +5840,15 @@ pub unsafe fn move_arguments_for_builtin_native_context_3<T: Copy, U: Copy, cons
     MaglevAssembler::move_register_heap_object(
         masm,
         CallInterfaceDescriptor::context_register(),
-        Handle::<HeapObject>::from_handle::<NativeContext>(*context),
+        Handle::from_handle(*context),
     );
 }
 
 pub unsafe fn move_arguments_for_builtin_maglev_assembler_native_context<
-    T: Copy,
-    U: Copy,
     const BUILTIN: i32,
     Args1: Copy,
+    T: Copy,
+    U: Copy,
     V: Copy,
 >(
     mut masm: *mut MaglevAssembler,
@@ -6049,16 +5863,14 @@ pub unsafe fn move_arguments_for_builtin_maglev_assembler_native_context<
         >,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple =
-        tuple_4::<*mut Handle<NativeContext>, *mut T, *mut i32, *mut Handle<U>>::with_4_u(args, args_2, args_3, args_4);
+    let mut args_tuple = tuple_4::with_4_values_0(args, args_2, args_3, args_4);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context =
-        tuple_drop_1_move_3::<Handle<NativeContext>, T, i32, Handle<U>>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_1_move_3(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_3::<T, i32, Handle<U>>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_3(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6073,12 +5885,14 @@ pub unsafe fn move_arguments_for_builtin_maglev_assembler_native_context<
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosure_3::<BUILTIN, Handle<NativeContext>, Args1, i32, Handle<U>> {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
-    let context =
-        get_mut_0_tuple_3::<*mut Handle<NativeContext>, *mut T, *mut i32, *mut Handle<U>>(&raw mut args_tuple);
+    let context = get_mut_0_tuple_3(&raw mut args_tuple);
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -6086,15 +5900,15 @@ pub unsafe fn move_arguments_for_builtin_maglev_assembler_native_context<
     MaglevAssembler::move_register_heap_object(
         masm,
         CallInterfaceDescriptor::context_register(),
-        Handle::<HeapObject>::from_handle::<NativeContext>(*context),
+        Handle::from_handle(*context),
     );
 }
 
 pub unsafe fn move_arguments_for_builtin_maglev_assembler_input<
+    const BUILTIN: i32,
     Args1: Copy,
     Args2: Copy,
     Args3: Copy,
-    const BUILTIN: i32,
     T: Copy,
 >(
     mut masm: *mut MaglevAssembler,
@@ -6107,15 +5921,14 @@ pub unsafe fn move_arguments_for_builtin_maglev_assembler_input<
         TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_3<BUILTIN, Input, Args1, Args2, Args3>, T>,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple =
-        tuple_4::<*mut Input, *mut Args1, *mut Args2, *mut Args3>::with_4_u(args, args_2, args_3, args_4);
+    let mut args_tuple = tuple_4::with_4_values_0(args, args_2, args_3, args_4);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_move_3::<Input, Args1, Args2, Args3>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_1_move_3(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_3::<Args1, Args2, Args3>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_3(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6130,13 +5943,21 @@ pub unsafe fn move_arguments_for_builtin_maglev_assembler_input<
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosure_3::<BUILTIN, Input, Args1, Args2, Args3> {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
+    // DCHECK_EQ(Descriptor::context_register(), context.location()->assigned_general_register());
 }
 
 pub unsafe fn move_arguments_for_builtin<
+    const BUILTIN: i32,
+    Args0: Copy,
+    Args1: Copy,
+    Args2: Copy,
     T: Copy,
     U: Copy,
     V: Copy,
@@ -6145,10 +5966,6 @@ pub unsafe fn move_arguments_for_builtin<
     const M: usize,
     X: Copy,
     Y: Copy,
-    const BUILTIN: i32,
-    Args0: Copy,
-    Args1: Copy,
-    Args2: Copy,
     Z: Copy,
 >(
     mut masm: *mut MaglevAssembler,
@@ -6161,7 +5978,7 @@ pub unsafe fn move_arguments_for_builtin<
         + TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_2<BUILTIN, Args0, Args1, Args2>, Z>,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple::<*mut T, *mut U, *mut V>::with_3_u(args, args_2, args_3);
+    let mut args_tuple = tuple::with_3_values_0(args, args_2, args_3);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
@@ -6177,8 +5994,12 @@ pub unsafe fn move_arguments_for_builtin<
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    <*mut W as TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_2<BUILTIN, Args0, Args1, Args2>, Z>>::tuple_for_each_with_index(&raw mut register_args, &mut MoveArgumentsForBuiltinClosure_2::<BUILTIN, Args0, Args1, Args2> { masm: &raw mut masm, _of: std::marker::PhantomData });
+    <*mut W as TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_2<BUILTIN, Args0, Args1, Args2>, Z>>::tuple_for_each_with_index(&raw mut register_args, &mut MoveArgumentsForBuiltinClosure_2::<BUILTIN, Args0, Args1, Args2> { masm: &raw mut masm, _of: PhantomData });
     // Set the context last (to avoid clobbering).
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
+    // DCHECK_EQ(Descriptor::context_register(), context.location()->assigned_general_register());
 }
 
 pub unsafe fn move_arguments_for_builtin_i32_iota_view(
@@ -6190,19 +6011,12 @@ pub unsafe fn move_arguments_for_builtin_i32_iota_view(
     args_5: *mut transform_view<CallWithSpreadArgsNoSpreadClosure>,
 ) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = TupleInputMoveI32IotaView::with_5_u(args, args_2, args_3, args_4, args_5);
+    let mut args_tuple = TupleInputMoveI32IotaView::with_5_values_0(args, args_2, args_3, args_4, args_5);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_move::<
-        Input,
-        Input,
-        i32,
-        Input,
-        *mut transform_view<CallWithSpreadArgsNoSpreadClosure>,
-        transform_view<CallWithSpreadArgsNoSpreadClosure>,
-    >(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_1_move(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = crate::src::copies::base::template_utils::tuple_head(&raw mut args_tuple_without_context);
     let mut stack_args = tuple_drop_input_tuple(&raw mut args_tuple_without_context);
@@ -6216,35 +6030,40 @@ pub unsafe fn move_arguments_for_builtin_i32_iota_view(
     // of padding between them.
     if matches!(CallWithSpreadDescriptor::STACK_ARGUMENT_ORDER, StackArgumentOrder::DEFAULT) {
         push_arguments_for_builtin::<
-            TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>>,
             CallWithSpreadDescriptor,
-            transform_view<CallWithSpreadArgsNoSpreadClosure>,
+            _,
+            _,
             { CallWithSpreadDescriptor::STACK_ARGUMENT_ORDER as i32 },
             0,
         >(masm, vararg_stack_args);
     } else {
         push_arguments_for_builtin::<
-            TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>>,
             CallWithSpreadDescriptor,
-            transform_view<CallWithSpreadArgsNoSpreadClosure>,
+            _,
+            _,
             { CallWithSpreadDescriptor::STACK_ARGUMENT_ORDER as i32 },
             0,
         >(masm, vararg_stack_args);
     }
     crate::src::copies::base::template_utils::tuple_for_each_with_index_input(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltinClosureCallWithSpread { masm: &raw mut masm, _of: std::marker::PhantomData },
+        &mut MoveArgumentsForBuiltinClosureCallWithSpread { masm: &raw mut masm, _of: PhantomData },
     );
     // Set the context last (to avoid clobbering).
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
+    // DCHECK_EQ(Descriptor::context_register(), context.location()->assigned_general_register());
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn move_arguments_for_builtin_move<
+    const BUILTIN: i32,
     Args1: Copy,
     T: Copy,
     const N: usize,
     const M: usize,
     U: Copy,
-    const BUILTIN: i32,
     V: Copy,
 >(
     mut masm: *mut MaglevAssembler,
@@ -6256,7 +6075,7 @@ pub unsafe fn move_arguments_for_builtin_move<
         TupleHead<T, M, Input, U> + TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<BUILTIN, Input, Args1>, V>,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_2::<*mut Input, *mut Args1>::new_0(args, args_2);
+    let mut args_tuple = tuple_2::new_0(args, args_2);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
@@ -6272,19 +6091,19 @@ pub unsafe fn move_arguments_for_builtin_move<
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    <*mut T as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<BUILTIN, Input, Args1>, V>>::tuple_for_each_with_index(&raw mut register_args, &mut MoveArgumentsForBuiltinClosure_4::<BUILTIN, Input, Args1> { masm: &raw mut masm, _of: std::marker::PhantomData });
+    <*mut T as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<BUILTIN, Input, Args1>, V>>::tuple_for_each_with_index(&raw mut register_args, &mut MoveArgumentsForBuiltinClosure_4::<BUILTIN, Input, Args1> { masm: &raw mut masm, _of: PhantomData });
     // Set the context last (to avoid clobbering).
 }
 
 pub unsafe fn move_arguments_for_builtin_input_2<
-    T: Copy,
-    Args2: Copy,
-    Args3: Copy,
-    U: Copy,
-    V: Copy,
     const BUILTIN: i32,
     Args1: Copy,
+    Args2: Copy,
+    Args3: Copy,
     Args4: Copy,
+    T: Copy,
+    U: Copy,
+    V: Copy,
     W: Copy,
 >(
     mut masm: *mut MaglevAssembler,
@@ -6299,16 +6118,14 @@ pub unsafe fn move_arguments_for_builtin_input_2<
         TupleForEachWithIndexName<MoveArgumentsForBuiltinClosure<BUILTIN, Input, Args1, Args2, Args3, Args4>, W>,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple =
-        tuple_5::<*mut Input, *mut T, *mut Args2, *mut Args3, U>::with_5_u(args, args_2, args_3, args_4, args_5);
+    let mut args_tuple = tuple_5::with_5_values_0(args, args_2, args_3, args_4, args_5);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_move::<Input, T, Args2, Args3, U, V>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_1_move::<_, _, _, _, _, V>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args =
-        tuple_head_4::<tuple_4<T, Args2, Args3, V>, T, Args2, Args3, V>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_4(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6323,10 +6140,14 @@ pub unsafe fn move_arguments_for_builtin_input_2<
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosure::<BUILTIN, Input, Args1, Args2, Args3, Args4> {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
+    // DCHECK_EQ(Descriptor::context_register(), context.location()->assigned_general_register());
 }
 
 pub unsafe fn move_arguments_for_builtin_input_construct_with_spread_with_feedback(
@@ -6348,22 +6169,14 @@ pub unsafe fn move_arguments_for_builtin_input_construct_with_spread_with_feedba
     // arguments.
     let mut args_tuple_without_context = tuple_drop_input_move(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_5::<TupleInputTaggedIndexTaggedI32, Input, Input, i32, Input, TaggedTaggedIndex>(
-        &raw mut args_tuple_without_context,
-    );
-    let mut stack_args = tuple_drop::<
-        TupleInputTaggedIndexTaggedI32,
-        TupleFeedbackVectorFeedbackVector<transform_view<ConstructWithSpreadArgsNoSpreadClosure>>,
-        5,
-    >(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_5(&raw mut args_tuple_without_context);
+    let mut stack_args = tuple_drop::<5, _, _>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_1::<ConstructWithSpreadArgsNoSpreadClosure>(&raw mut stack_args);
-    let vararg_stack_args = tuple_drop_1_tuple::<
-        TupleFeedbackVectorFeedbackVector<transform_view<ConstructWithSpreadArgsNoSpreadClosure>>,
-        TupleI32IotaView<transform_view<ConstructWithSpreadArgsNoSpreadClosure>>,
-        transform_view<ConstructWithSpreadArgsNoSpreadClosure>,
-        Handle<FeedbackVector>,
-    >(&raw mut stack_args);
+    let fixed_stack_args = tuple_head_1(&raw mut stack_args);
+    let vararg_stack_args =
+        tuple_drop_1_tuple::<_, TupleI32IotaView<transform_view<ConstructWithSpreadArgsNoSpreadClosure>>, _, _>(
+            &raw mut stack_args,
+        );
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
@@ -6372,47 +6185,44 @@ pub unsafe fn move_arguments_for_builtin_input_construct_with_spread_with_feedba
     // of padding between them.
     if matches!(ConstructWithSpreadWithFeedbackDescriptor::STACK_ARGUMENT_ORDER, StackArgumentOrder::DEFAULT) {
         push_arguments_for_builtin::<
-            TupleHandle<Handle<FeedbackVector>>,
             ConstructWithSpreadWithFeedbackDescriptor,
-            Handle<FeedbackVector>,
+            _,
+            _,
             { ConstructWithSpreadWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
-            0,
+            _,
         >(masm, fixed_stack_args);
         push_arguments_for_builtin::<
-            TupleI32IotaView<transform_view<ConstructWithSpreadArgsNoSpreadClosure>>,
             ConstructWithSpreadWithFeedbackDescriptor,
-            transform_view<ConstructWithSpreadArgsNoSpreadClosure>,
+            _,
+            _,
             { ConstructWithSpreadWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
             0,
         >(masm, vararg_stack_args);
     } else {
         push_arguments_for_builtin::<
-            TupleI32IotaView<transform_view<ConstructWithSpreadArgsNoSpreadClosure>>,
             ConstructWithSpreadWithFeedbackDescriptor,
-            transform_view<ConstructWithSpreadArgsNoSpreadClosure>,
+            _,
+            _,
             { ConstructWithSpreadWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
             0,
         >(masm, vararg_stack_args);
         push_arguments_for_builtin::<
-            TupleHandle<Handle<FeedbackVector>>,
             ConstructWithSpreadWithFeedbackDescriptor,
-            Handle<FeedbackVector>,
+            _,
+            _,
             { ConstructWithSpreadWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
-            0,
+            _,
         >(masm, fixed_stack_args);
     }
-    tuple_for_each_with_index_tuple_ref_4::<
-        Input,
-        Input,
-        i32,
-        Input,
-        TaggedTaggedIndex,
-        MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback,
-    >(
+    tuple_for_each_with_index_tuple_ref_4(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback { masm: &raw mut masm },
     );
     // Set the context last (to avoid clobbering).
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
+    // DCHECK_EQ(Descriptor::context_register(), context.location()->assigned_general_register());
 }
 
 pub unsafe fn move_arguments_for_builtin_i32(
@@ -6432,26 +6242,16 @@ pub unsafe fn move_arguments_for_builtin_i32(
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context =
-        tuple_drop_1_input::<Input, i32, Handle<FeedbackVector>, transform_view<ArgsFromToClosure<3, Construct>>>(
-            &raw mut args_tuple,
-        );
+    let mut args_tuple_without_context = tuple_drop_1_input(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args =
-        tuple_head_4::<TupleInputFeedbackVectorHandleI32, Input, Input, i32, i32>(&raw mut args_tuple_without_context);
-    let mut stack_args = tuple_drop::<
-        TupleInputFeedbackVectorHandleI32,
-        TupleFeedbackVectorFeedbackVector<transform_view<ArgsFromToClosure<3, Construct>>>,
-        4,
-    >(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_4(&raw mut args_tuple_without_context);
+    let mut stack_args = tuple_drop::<4, _, _>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_1::<ArgsFromToClosure<3, Construct>>(&raw mut stack_args);
-    let vararg_stack_args = tuple_drop_1_tuple::<
-        TupleFeedbackVectorFeedbackVector<transform_view<ArgsFromToClosure<3, Construct>>>,
-        TupleI32IotaView<transform_view<ArgsFromToClosure<3, Construct>>>,
-        transform_view<ArgsFromToClosure<3, Construct>>,
-        Handle<FeedbackVector>,
-    >(&raw mut stack_args);
+    let fixed_stack_args = tuple_head_1(&raw mut stack_args);
+    let vararg_stack_args =
+        tuple_drop_1_tuple::<_, TupleI32IotaView<transform_view<ArgsFromToClosure<3, Construct>>>, _, _>(
+            &raw mut stack_args,
+        );
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
@@ -6460,59 +6260,63 @@ pub unsafe fn move_arguments_for_builtin_i32(
     // of padding between them.
     if matches!(ConstructWithFeedbackDescriptor::STACK_ARGUMENT_ORDER, StackArgumentOrder::DEFAULT) {
         push_arguments_for_builtin::<
-            TupleHandle<Handle<FeedbackVector>>,
             ConstructWithFeedbackDescriptor,
-            Handle<FeedbackVector>,
+            _,
+            _,
             { ConstructWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
-            0,
+            _,
         >(masm, fixed_stack_args);
         push_arguments_for_builtin::<
-            TupleI32IotaView<transform_view<ArgsFromToClosure<3, Construct>>>,
             ConstructWithFeedbackDescriptor,
-            transform_view<ArgsFromToClosure<3, Construct>>,
+            _,
+            _,
             { ConstructWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { FIXED_INPUT_COUNT_3 },
         >(masm, vararg_stack_args);
     } else {
         push_arguments_for_builtin::<
-            TupleI32IotaView<transform_view<ArgsFromToClosure<3, Construct>>>,
             ConstructWithFeedbackDescriptor,
-            transform_view<ArgsFromToClosure<3, Construct>>,
+            _,
+            _,
             { ConstructWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { FIXED_INPUT_COUNT_3 },
         >(masm, vararg_stack_args);
         push_arguments_for_builtin::<
-            TupleHandle<Handle<FeedbackVector>>,
             ConstructWithFeedbackDescriptor,
-            Handle<FeedbackVector>,
+            _,
+            _,
             { ConstructWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
-            0,
+            _,
         >(masm, fixed_stack_args);
     }
-    tuple_for_each_with_index_tuple_ref_3::<Input, i32, i32, MoveArgumentsForBuiltinClosureConstructWithFeedback, ()>(
+    tuple_for_each_with_index_tuple_ref_3::<_, _, _, _, ()>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltinClosureConstructWithFeedback { masm: &raw mut masm, _of: std::marker::PhantomData },
+        &mut MoveArgumentsForBuiltinClosureConstructWithFeedback { masm: &raw mut masm, _of: PhantomData },
     );
     // Set the context last (to avoid clobbering).
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
+    // DCHECK_EQ(Descriptor::context_register(), context.location()->assigned_general_register());
 }
 
-pub unsafe fn move_arguments_for_builtin_ref<T: Copy, U: Copy, const BUILTIN: i32>(
+pub unsafe fn move_arguments_for_builtin_ref<const BUILTIN: i32, T: Copy, U: Copy>(
     mut masm: *mut MaglevAssembler,
     args: *mut T,
 ) where
-    U: NewWithU<T, *mut T> + template_utils::New<T>,
+    U: NewWithValue<T, *mut T> + template_utils::New<T>,
     *const U: GetOperation<*const T, T>,
     MoveArgumentsForBuiltinClosure_5<BUILTIN, *mut T>: CallRegister<T, *const T, (), 0>,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_1_2::<*mut T>::new(args);
+    let mut args_tuple = tuple_1_2::new(args);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_2::<T, U>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_0_2::<_, U>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head::<U, T>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<_, T>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6520,14 +6324,14 @@ pub unsafe fn move_arguments_for_builtin_ref<T: Copy, U: Copy, const BUILTIN: i3
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_tuple_ref_2::<U, MoveArgumentsForBuiltinClosure_5<BUILTIN, *mut T>, T, ()>(
+    tuple_for_each_with_index_tuple_ref_2::<_, _, T, ()>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltinClosure_5::<BUILTIN, *mut T> { masm: &raw mut masm, _of: std::marker::PhantomData },
+        &mut MoveArgumentsForBuiltinClosure_5::<BUILTIN, *mut T> { masm: &raw mut masm, _of: PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn move_arguments_for_builtin_input_3<Args1: Copy, Args5: Copy, T: Copy, const BUILTIN: i32>(
+pub unsafe fn move_arguments_for_builtin_input_3<const BUILTIN: i32, Args1: Copy, Args5: Copy, T: Copy>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_2: *mut Args1,
@@ -6545,34 +6349,17 @@ pub unsafe fn move_arguments_for_builtin_input_3<Args1: Copy, Args5: Copy, T: Co
         >,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7::<
-        *mut Input,
-        *mut Args1,
-        *mut Input,
-        *mut Input,
-        *mut Input,
-        *mut Args5,
-        *mut Handle<FeedbackVector>,
-    >::new_0(args, args_2, args_3, args_4, args_5, args_6, args_7);
+    let mut args_tuple = tuple_7::new_0(args, args_2, args_3, args_4, args_5, args_6, args_7);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context =
-        tuple_drop_1_input::<Args1, Input, Args5, Handle<FeedbackVector>>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_1_input(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_5::<
-        tuple_6<Args1, Input, Input, Input, Args5, Handle<FeedbackVector>>,
-        Args1,
-        Input,
-        Input,
-        Input,
-        Args5,
-    >(&raw mut args_tuple_without_context);
-    let mut stack_args = tuple_drop_5::<Args1, Args5>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_5::<_, Args1, Input, Input, Input, Args5>(&raw mut args_tuple_without_context);
+    let mut stack_args = tuple_drop_5(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args =
-        tuple_head::<TupleHandle<Handle<FeedbackVector>>, Handle<FeedbackVector>>(&raw mut stack_args);
+    let fixed_stack_args = tuple_head(&raw mut stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
@@ -6580,46 +6367,31 @@ pub unsafe fn move_arguments_for_builtin_input_3<Args1: Copy, Args5: Copy, T: Co
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
     if matches!(STACK_ARGUMENT_ORDER, StackArgumentOrder::DEFAULT) {
-        push_arguments_for_builtin::<
-            TupleHandle<Handle<FeedbackVector>>,
-            T,
-            Handle<FeedbackVector>,
-            { STACK_ARGUMENT_ORDER as i32 },
-            0,
-        >(masm, fixed_stack_args);
+        push_arguments_for_builtin::<T, _, _, { STACK_ARGUMENT_ORDER as i32 }, _>(masm, fixed_stack_args);
     } else {
-        push_arguments_for_builtin::<
-            TupleHandle<Handle<FeedbackVector>>,
-            T,
-            Handle<FeedbackVector>,
-            { STACK_ARGUMENT_ORDER as i32 },
-            0,
-        >(masm, fixed_stack_args);
+        push_arguments_for_builtin::<T, _, _, { STACK_ARGUMENT_ORDER as i32 }, _>(masm, fixed_stack_args);
     }
-    tuple_for_each_with_index_tuple_ref_4::<
-        Args1,
-        Input,
-        Input,
-        Input,
-        Args5,
-        MoveArgumentsForBuiltinClosureInput<BUILTIN, Args1, Input, Args5, Handle<FeedbackVector>>,
-    >(
+    tuple_for_each_with_index_tuple_ref_4(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosureInput::<BUILTIN, Args1, Input, Args5, Handle<FeedbackVector>> {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
+    // DCHECK_EQ(Descriptor::context_register(), context.location()->assigned_general_register());
 }
 
 pub unsafe fn move_arguments_for_builtin_tagged_index<
-    T: Copy,
-    U: Copy,
-    Args3: Copy,
     const BUILTIN: i32,
     Args1: Copy,
     Args2: Copy,
+    Args3: Copy,
+    T: Copy,
+    U: Copy,
 >(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
@@ -6635,24 +6407,14 @@ pub unsafe fn move_arguments_for_builtin_tagged_index<
         >,
 {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple =
-        tuple_6::<*mut Input, *mut T, *mut U, *mut Args3, *mut TaggedTaggedIndex, *mut Handle<FeedbackVector>>::new_0(
-            args, args_2, args_3, args_4, args_5, args_6,
-        );
+    let mut args_tuple = tuple_6::new_0(args, args_2, args_3, args_4, args_5, args_6);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_input_2::<T, U, Args3>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_1_input_2(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_5::<
-        tuple_5<T, U, Args3, TaggedTaggedIndex, Handle<FeedbackVector>>,
-        T,
-        U,
-        Args3,
-        TaggedTaggedIndex,
-        Handle<FeedbackVector>,
-    >(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_5(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6660,42 +6422,36 @@ pub unsafe fn move_arguments_for_builtin_tagged_index<
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_tuple_ref_4::<
-        T,
-        U,
-        Args3,
-        TaggedTaggedIndex,
-        Handle<FeedbackVector>,
-        MoveArgumentsForBuiltinClosureTaggedIndex<BUILTIN, Args1, Args2, Args3>,
-    >(
+    tuple_for_each_with_index_tuple_ref_4(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosureTaggedIndex::<BUILTIN, Args1, Args2, Args3> {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
+    // DCHECK(!ClobberedBy(written_registers, context));
+    // DCHECK(!ClobberedBy(written_double_registers, context));
+    // DCHECK(MachineTypeMatches(MachineType::any_tagged(), context));
+    // DCHECK_EQ(Descriptor::context_register(), context.location()->assigned_general_register());
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn move_arguments_for_builtin_register<const BUILTIN: i32>(
     mut masm: *mut MaglevAssembler,
     args: *mut Register,
     args_2: *mut Register,
 ) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_2::<*mut Register, *mut Register>::new(args, args_2);
+    let mut args_tuple = tuple_2::new(args, args_2);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
     let mut args_tuple_without_context =
-        tuple_drop::<tuple_2<*mut Register, *mut Register>, crate::src::copies::lib::tuple::TupleRegisterRegister, 0>(
-            &raw mut args_tuple,
-        );
+        tuple_drop::<0, _, crate::src::copies::lib::tuple::TupleRegisterRegister>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_2::<crate::src::copies::lib::tuple::TupleRegisterRegister, Register, Register>(
-        &raw mut args_tuple_without_context,
-    );
+    let mut register_args = tuple_head_2(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6703,18 +6459,11 @@ pub unsafe fn move_arguments_for_builtin_register<const BUILTIN: i32>(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_tuple_ref::<
-        crate::src::copies::lib::tuple::TupleRegisterRegister,
-        MoveArgumentsForBuiltinClosure_4<BUILTIN, *mut Register, *mut Register>,
-        Register,
-        (),
-        Register,
-        1,
-    >(
+    tuple_for_each_with_index_tuple_ref::<_, _, _, _, _, 1>(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosure_4::<BUILTIN, *mut Register, *mut Register> {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
@@ -6725,14 +6474,14 @@ pub unsafe fn move_arguments_for_builtin_input<const BUILTIN: i32, T: Copy>(
     args: *mut Input,
 ) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_1_2::<*mut Input>::new_2(args);
+    let mut args_tuple = tuple_1_2::new_2(args);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_2::<Input, TupleInput>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_0_2::<_, TupleInput>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head::<TupleInput, Input>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6740,9 +6489,9 @@ pub unsafe fn move_arguments_for_builtin_input<const BUILTIN: i32, T: Copy>(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_input_2::<MoveArgumentsForBuiltinClosure_5<BUILTIN, Input>, T>(
+    tuple_for_each_with_index_input_2::<_, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltinClosure_5::<BUILTIN, Input> { masm: &raw mut masm, _of: std::marker::PhantomData },
+        &mut MoveArgumentsForBuiltinClosure_5::<BUILTIN, Input> { masm: &raw mut masm, _of: PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -6754,14 +6503,14 @@ pub unsafe fn move_arguments_for_builtin_register_string_substring(
     args_3: *mut Register,
 ) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple::<*mut Register, *mut Register, *mut Register>::with_3_t(args, args_2, args_3);
+    let mut args_tuple = tuple::with_3_values(args, args_2, args_3);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_0::<Register, Register, Register>(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop_0(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_3::<Register, Register, Register>(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head_3(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -6769,15 +6518,7 @@ pub unsafe fn move_arguments_for_builtin_register_string_substring(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index::<
-        Register,
-        Register,
-        Register,
-        MoveArgumentsForBuiltinClosure_2<{ builtin::StringSubstring }, *mut Register, *mut Register, *mut Register>,
-        StringSubstringDescriptor,
-        1,
-        2,
-    >(
+    tuple_for_each_with_index::<_, _, _, _, StringSubstringDescriptor, 1, 2>(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltinClosure_2::<
             { builtin::StringSubstring },
@@ -6786,7 +6527,7 @@ pub unsafe fn move_arguments_for_builtin_register_string_substring(
             *mut Register,
         > {
             masm: &raw mut masm,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     );
     // Set the context last (to avoid clobbering).
@@ -6820,7 +6561,7 @@ where
         args_4: *mut Args3,
         args_5: *mut Args4,
     ) {
-        move_arguments_for_builtin_native_context::<Args1, Args2, Args3, Args4, BUILTIN, T>(
+        move_arguments_for_builtin_native_context::<BUILTIN, Args1, Args2, Args3, Args4, T>(
             masm, args, args_2, args_3, args_4, args_5,
         )
     }
@@ -6858,13 +6599,13 @@ impl<T: Copy, const BUILTIN: i32, Args1: Copy, U: Copy, V: Copy>
     MoveArgumentsForBuiltinWithArgs<Handle<NativeContext>, T, BUILTIN, Handle<NativeContext>, Args1, U, 0, 0, V, ()>
     for *mut MaglevAssembler
 where
-    U: NewWithU<T, *mut T> + template_utils::New<T>,
+    U: NewWithValue<T, *mut T> + template_utils::New<T>,
     *const U: GetOperation<*const T, T>,
     *mut U: TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<BUILTIN, Handle<NativeContext>, Args1>, V>,
 {
     #[inline(always)]
     unsafe fn move_arguments_for_builtin(masm: Self, args: *mut Handle<NativeContext>, args_2: *mut T) {
-        move_arguments_for_builtin_native_context_3::<T, U, BUILTIN, Args1, V>(masm, args, args_2)
+        move_arguments_for_builtin_native_context_3::<BUILTIN, Args1, T, U, V>(masm, args, args_2)
     }
 }
 
@@ -6885,7 +6626,7 @@ where
         args_3: *mut i32,
         args_4: *mut Handle<U>,
     ) {
-        move_arguments_for_builtin_maglev_assembler_native_context::<T, U, BUILTIN, Args1, V>(
+        move_arguments_for_builtin_maglev_assembler_native_context::<BUILTIN, Args1, T, U, V>(
             masm, args, args_2, args_3, args_4,
         )
     }
@@ -6905,7 +6646,7 @@ where
         args_3: *mut Args2,
         args_4: *mut Args3,
     ) {
-        move_arguments_for_builtin_maglev_assembler_input::<Args1, Args2, Args3, BUILTIN, T>(
+        move_arguments_for_builtin_maglev_assembler_input::<BUILTIN, Args1, Args2, Args3, T>(
             masm, args, args_2, args_3, args_4,
         )
     }
@@ -6919,11 +6660,11 @@ where
 {
     #[inline(always)]
     unsafe fn move_arguments_for_builtin(masm: Self, args: *mut Input, args_2: *mut T, args_3: *mut U) {
-        move_arguments_for_builtin::<Input, T, U, W, M, K, X, Y, N, Input, T, V, Z>(masm, args, args_2, args_3)
+        move_arguments_for_builtin::<N, Input, T, V, Input, T, U, W, M, K, X, Y, Z>(masm, args, args_2, args_3)
     }
 }
 
-rt::forward!(*mut MaglevAssembler as MoveArgumentsForBuiltinWith2Args<Register, Register, i32, { builtin::DetachContextCell }, *mut Register, *mut Register, i32, (), 0, 0, (), (), ()>: move_arguments_for_builtin(masm: Self, args: *mut Register, args_2: *mut Register, args_3: *mut i32) = move_arguments_for_builtin::<Register, Register, i32, tuple<Register, Register, i32>, 0, 3, (), (), { builtin::DetachContextCell }, *mut Register, *mut Register, i32, DetachContextCellDescriptor>);
+rt::forward!(*mut MaglevAssembler as MoveArgumentsForBuiltinWith2Args<Register, Register, i32, { builtin::DetachContextCell }, *mut Register, *mut Register, i32, (), 0, 0, (), (), ()>: move_arguments_for_builtin(masm: Self, args: *mut Register, args_2: *mut Register, args_3: *mut i32) = move_arguments_for_builtin::<{ builtin::DetachContextCell }, *mut Register, *mut Register, i32, Register, Register, i32, tuple<Register, Register, i32>, 0, 3, (), (), DetachContextCellDescriptor>);
 
 impl<const N: i32, T: Copy>
     MoveArgumentsForBuiltinWith2Args<Register, i32, Register, N, Register, i32, *mut Register, T, 0, 0, (), (), ()>
@@ -6932,6 +6673,10 @@ impl<const N: i32, T: Copy>
     #[inline(always)]
     unsafe fn move_arguments_for_builtin(masm: Self, args: *mut Register, args_2: *mut i32, args_3: *mut Register) {
         move_arguments_for_builtin::<
+            N,
+            Register,
+            i32,
+            *mut Register,
             Register,
             i32,
             Register,
@@ -6940,10 +6685,6 @@ impl<const N: i32, T: Copy>
             3,
             (),
             (),
-            N,
-            Register,
-            i32,
-            *mut Register,
             T,
         >(masm, args, args_2, args_3)
     }
@@ -6951,6 +6692,7 @@ impl<const N: i32, T: Copy>
 
 rt::forward!(*mut MaglevAssembler as MoveArgumentsForBuiltinNativeContextInput<Input, Input, i32, Input, *mut transform_view<CallWithSpreadArgsNoSpreadClosure>, { builtin::CallWithSpread }, Input, transform_view<CallWithSpreadArgsNoSpreadClosure>, (), ()>: move_arguments_for_builtin(masm: Self, args: *mut Input, args_2: *mut Input, args_3: *mut i32, args_4: *mut Input, args_5: *mut transform_view<CallWithSpreadArgsNoSpreadClosure>) = move_arguments_for_builtin_i32_iota_view);
 
+#[cfg(not(feature = "libv8.so"))]
 impl<Args1: Copy, const BUILTIN: i32, T: Copy, const N: usize, const M: usize, U: Copy, V: Copy>
     MoveArgumentsForBuiltinWithArgs<Input, Args1, BUILTIN, Input, Args1, T, N, M, U, V> for *mut MaglevAssembler
 where
@@ -6960,7 +6702,7 @@ where
 {
     #[inline(always)]
     unsafe fn move_arguments_for_builtin(masm: Self, args: *mut Input, args_2: *mut Args1) {
-        move_arguments_for_builtin_move::<Args1, T, N, M, U, BUILTIN, V>(masm, args, args_2)
+        move_arguments_for_builtin_move::<BUILTIN, Args1, T, N, M, U, V>(masm, args, args_2)
     }
 }
 
@@ -6984,7 +6726,7 @@ where
         args_4: *mut i32,
         args_5: T,
     ) {
-        move_arguments_for_builtin_input_2::<Input, Input, i32, T, V, N, Input, U, W>(
+        move_arguments_for_builtin_input_2::<N, Input, Input, i32, U, Input, T, V, W>(
             masm, args, args_2, args_3, args_4, args_5,
         )
     }
@@ -7019,13 +6761,13 @@ where
         args_5: *mut Handle<FeedbackVector>,
     ) {
         move_arguments_for_builtin_input_2::<
-            T,
-            U,
-            TaggedTaggedIndex,
-            *mut Handle<FeedbackVector>,
-            Handle<FeedbackVector>,
             N,
             V,
+            U,
+            TaggedTaggedIndex,
+            Handle<FeedbackVector>,
+            T,
+            *mut Handle<FeedbackVector>,
             Handle<FeedbackVector>,
             (),
         >(masm, args, args_2, args_3, args_4, args_5)
@@ -7036,13 +6778,13 @@ rt::forward!(*mut MaglevAssembler as MoveArgumentsForBuiltinWith6Args<Input, i32
 
 impl<T: Copy, const BUILTIN: i32, U: Copy> MoveArgumentsForBuiltin<T, BUILTIN, *mut T, U> for *mut MaglevAssembler
 where
-    U: NewWithU<T, *mut T> + template_utils::New<T>,
+    U: NewWithValue<T, *mut T> + template_utils::New<T>,
     *const U: GetOperation<*const T, T>,
     MoveArgumentsForBuiltinClosure_5<BUILTIN, *mut T>: CallRegister<T, *const T, (), 0>,
 {
     #[inline(always)]
     unsafe fn move_arguments_for_builtin(masm: Self, args: *mut T) {
-        move_arguments_for_builtin_ref::<T, U, BUILTIN>(masm, args)
+        move_arguments_for_builtin_ref::<BUILTIN, T, U>(masm, args)
     }
 }
 
@@ -7067,7 +6809,7 @@ where
         args_6: *mut Args5,
         args_7: *mut Handle<FeedbackVector>,
     ) {
-        move_arguments_for_builtin_input_3::<Args1, Args5, T, BUILTIN>(
+        move_arguments_for_builtin_input_3::<BUILTIN, Args1, Args5, T>(
             masm, args, args_2, args_3, args_4, args_5, args_6, args_7,
         )
     }
@@ -7096,35 +6838,35 @@ rt::forward!(*mut MaglevAssembler as MoveArgumentsForBuiltinWith2Args<Register, 
 #[derive(Clone, Copy)]
 pub struct MoveArgumentsForBuiltinClosureTaggedIndex<const BUILTIN: i32, Args1, Args2, Args3> {
     pub masm: *mut *mut MaglevAssembler,
-    pub _of: std::marker::PhantomData<(Args1, Args2, Args3)>,
+    pub _of: PhantomData<(Args1, Args2, Args3)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveArgumentsForBuiltinClosure<const BUILTIN: i32, Args0, Args1, Args2, Args3, Args4> {
     pub masm: *mut *mut MaglevAssembler,
-    pub _of: std::marker::PhantomData<(Args0, Args1, Args2, Args3, Args4)>,
+    pub _of: PhantomData<(Args0, Args1, Args2, Args3, Args4)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveArgumentsForBuiltinClosure_2<const BUILTIN: i32, Args0, Args1, Args2> {
     pub masm: *mut *mut MaglevAssembler,
-    pub _of: std::marker::PhantomData<(Args0, Args1, Args2)>,
+    pub _of: PhantomData<(Args0, Args1, Args2)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveArgumentsForBuiltinClosure_5<const BUILTIN: i32, Args0> {
     pub masm: *mut *mut MaglevAssembler,
-    pub _of: std::marker::PhantomData<Args0>,
+    pub _of: PhantomData<Args0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveArgumentsForBuiltinClosure_3<const BUILTIN: i32, Args0, Args1, Args2, Args3> {
     pub masm: *mut *mut MaglevAssembler,
-    pub _of: std::marker::PhantomData<(Args0, Args1, Args2, Args3)>,
+    pub _of: PhantomData<(Args0, Args1, Args2, Args3)>,
 }
 
 #[repr(C)]
@@ -7137,14 +6879,14 @@ pub struct MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback {
 #[derive(Clone, Copy)]
 pub struct MoveArgumentsForBuiltinClosure_4<const BUILTIN: i32, Args0, Args1> {
     pub masm: *mut *mut MaglevAssembler,
-    pub _of: std::marker::PhantomData<(Args0, Args1)>,
+    pub _of: PhantomData<(Args0, Args1)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveArgumentsForBuiltinClosureInput<const BUILTIN: i32, Args1, Args3, Args5, Args6> {
     pub masm: *mut *mut MaglevAssembler,
-    pub _of: std::marker::PhantomData<(Args1, Args3, Args5, Args6)>,
+    pub _of: PhantomData<(Args1, Args3, Args5, Args6)>,
 }
 
 impl<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy>
@@ -7157,7 +6899,10 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy>
         MaglevAssembler: Move<Register, T>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32_4(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target =
+            StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32_4(index.to_value_type::<N>() as i32);
         <MaglevAssembler as Move<Register, T>>::move_(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
@@ -7175,8 +6920,11 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy, T: Copy>
         V: Registers<3>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<V>::get_register_parameter_i32_4(index.to_usize::<N>() as i32);
-        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::<HeapObject>::from_handle::<U>(arg));
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target =
+            StaticCallInterfaceDescriptor::<V>::get_register_parameter_i32_4(index.to_value_type::<N>() as i32);
+        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::from_handle(arg));
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7191,8 +6939,10 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, Arg
         index: integral_constant<usize>,
     ) {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_usize::<N>() as i32);
-        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::<HeapObject>::from_handle::<T>(arg));
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_value_type::<N>() as i32);
+        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::from_handle(arg));
         // TODO(leszeks): Support iterator range for register args.
     }
 
@@ -7202,7 +6952,9 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, Arg
         MaglevAssembler: Move<Register, T>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_value_type::<N>() as i32);
         <MaglevAssembler as Move<Register, T>>::move_(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
@@ -7214,7 +6966,10 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, Arg
         index: integral_constant<usize>,
     ) {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_value_type::<N>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7223,10 +6978,12 @@ impl MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumber }, Handle<NativeContex
     #[inline]
     pub unsafe fn call_to_number(this: *const Self, arg: Register, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<TypeConversionDescriptor>::get_register_parameter_i32_6(
-            index.to_usize::<0>() as i32,
+            index.to_value_type::<0>() as i32,
         );
-        MaglevAssembler::move_register_register(*(*this).masm, target, arg);
+        MaglevAssembler::move_2_registers(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7238,7 +6995,9 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy> MoveArgumentsForBuiltinClosur
         MaglevAssembler: Move<Register, T>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_value_type::<N>() as i32);
         <MaglevAssembler as Move<Register, T>>::move_(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
@@ -7246,7 +7005,10 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy> MoveArgumentsForBuiltinClosur
     #[inline]
     pub unsafe fn call<T: Copy>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_usize::<0>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_value_type::<0>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7260,7 +7022,9 @@ impl<const BUILTIN: i32, Args0: Copy, Args2: Copy, Args3: Copy>
         MaglevAssembler: Move<Register, T>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_value_type::<N>() as i32);
         <MaglevAssembler as Move<Register, T>>::move_(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
@@ -7272,7 +7036,10 @@ impl<const BUILTIN: i32, Args0: Copy, Args2: Copy, Args3: Copy>
         index: integral_constant<usize>,
     ) {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_value_type::<N>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7283,8 +7050,10 @@ impl<const BUILTIN: i32, Args0: Copy, Args2: Copy, T: Copy>
     #[inline]
     pub unsafe fn call_handle_2<U: Copy>(this: *const Self, arg: Handle<T>, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_usize::<2>() as i32);
-        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::<HeapObject>::from_handle::<T>(arg));
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_value_type::<2>() as i32);
+        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::from_handle(arg));
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7295,7 +7064,10 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy>
     #[inline]
     pub unsafe fn call<T: Copy, const N: usize>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_value_type::<N>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 
@@ -7305,7 +7077,9 @@ impl<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy>
         MaglevAssembler: Move<Register, T>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter(index.to_value_type::<N>() as i32);
         <MaglevAssembler as Move<Register, T>>::move_(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
@@ -7315,10 +7089,12 @@ impl MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, 
     #[inline]
     pub unsafe fn call(this: *const Self, arg: Register, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<CopyFastSmiOrObjectElementsDescriptor>::get_register_parameter(
-            index.to_usize::<0>() as i32,
+            index.to_value_type::<0>() as i32,
         );
-        MaglevAssembler::move_register_register(*(*this).masm, target, arg);
+        MaglevAssembler::move_2_registers(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7327,10 +7103,12 @@ impl<const BUILTIN: i32> MoveArgumentsForBuiltinClosure_4<BUILTIN, *mut Register
     #[inline]
     pub unsafe fn call_register<const N: usize>(this: *const Self, arg: Register, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<GrowArrayElementsDescriptor>::get_register_parameter_i32_3(
-            index.to_usize::<N>() as i32,
+            index.to_value_type::<N>() as i32,
         );
-        MaglevAssembler::move_register_register(*(*this).masm, target, arg);
+        MaglevAssembler::move_2_registers(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7339,10 +7117,12 @@ impl MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegist
     #[inline]
     pub unsafe fn call(this: *const Self, arg: XMMRegister, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<NewHeapNumberDescriptor>::get_double_register_parameter(
-            index.to_usize::<0>() as i32,
+            index.to_value_type::<0>() as i32,
         );
-        MaglevAssembler::move_xmm_register_xmm_register_xmm_register(*(*this).masm, target, arg);
+        MaglevAssembler::move_2_xmm_registers(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7351,7 +7131,10 @@ impl<const BUILTIN: i32> MoveArgumentsForBuiltinClosure_5<BUILTIN, Input> {
     #[inline]
     pub unsafe fn call<T: Copy>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_usize::<0>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<T>::get_register_parameter(index.to_value_type::<0>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7360,8 +7143,11 @@ impl MoveArgumentsForBuiltinClosureForInNext {
     #[inline]
     pub unsafe fn call_i32(this: *const Self, arg: i32, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target =
-            StaticCallInterfaceDescriptor::<ForInNextDescriptor>::get_register_parameter(index.to_usize::<0>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<ForInNextDescriptor>::get_register_parameter(
+            index.to_value_type::<0>() as i32,
+        );
         MaglevAssembler::move_register_i32(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
@@ -7369,7 +7155,10 @@ impl MoveArgumentsForBuiltinClosureForInNext {
     #[inline]
     pub unsafe fn call<const N: usize>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<ForInNextDescriptor>::get_register_parameter(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<ForInNextDescriptor>::get_register_parameter(index.to_value_type::<N>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7382,8 +7171,10 @@ impl<const BUILTIN: i32, T: Copy, Args2: Copy> MoveArgumentsForBuiltinClosure_2<
         index: integral_constant<usize>,
     ) {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<V>::get_register_parameter(index.to_usize::<N>() as i32);
-        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::<HeapObject>::from_handle::<U>(arg));
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<V>::get_register_parameter(index.to_value_type::<N>() as i32);
+        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::from_handle(arg));
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7400,8 +7191,11 @@ impl<const BUILTIN: i32, Args1: Copy, Args2: Copy>
         U: Registers<4>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32_2(index.to_usize::<N>() as i32);
-        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::<HeapObject>::from_handle::<T>(arg));
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target =
+            StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32_2(index.to_value_type::<N>() as i32);
+        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::from_handle(arg));
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7416,7 +7210,10 @@ impl<const BUILTIN: i32, Args1: Copy, Args2: Copy, Args3: Copy, Args4: Copy>
         MaglevAssembler: Move<Register, T>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32_2(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target =
+            StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32_2(index.to_value_type::<N>() as i32);
         <MaglevAssembler as Move<Register, T>>::move_(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
@@ -7430,7 +7227,10 @@ impl<const BUILTIN: i32, Args1: Copy, Args2: Copy, Args3: Copy, Args4: Copy>
         T: Registers<4>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<T>::get_register_parameter_i32_2(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<T>::get_register_parameter_i32_2(index.to_value_type::<N>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7447,8 +7247,10 @@ impl<const BUILTIN: i32, Args1: Copy, Args2: Copy, Args3: Copy>
         U: Registers<5>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32(index.to_usize::<N>() as i32);
-        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::<HeapObject>::from_handle::<T>(arg));
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32(index.to_value_type::<N>() as i32);
+        MaglevAssembler::move_register_heap_object(*(*this).masm, target, Handle::from_handle(arg));
         // TODO(leszeks): Support iterator range for register args.
     }
 
@@ -7459,7 +7261,9 @@ impl<const BUILTIN: i32, Args1: Copy, Args2: Copy, Args3: Copy>
         MaglevAssembler: Move<Register, T>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        let target = StaticCallInterfaceDescriptor::<U>::get_register_parameter_i32(index.to_value_type::<N>() as i32);
         <MaglevAssembler as Move<Register, T>>::move_(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
     }
@@ -7469,9 +7273,12 @@ impl<const BUILTIN: i32> MoveArgumentsForBuiltinClosure_3<BUILTIN, Input, Input,
     #[inline]
     pub unsafe fn call_input_2(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::get_register_parameter_i32_4(
-            index.to_usize::<0>() as i32,
+            index.to_value_type::<0>() as i32,
         );
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7480,8 +7287,10 @@ impl MoveArgumentsForBuiltinClosureCallWithSpread {
     #[inline]
     pub unsafe fn call_i32(this: *const Self, arg: i32, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::get_register_parameter_i32_4(
-            index.to_usize::<1>() as i32,
+            index.to_value_type::<1>() as i32,
         );
         MaglevAssembler::move_register_i32(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
@@ -7490,9 +7299,12 @@ impl MoveArgumentsForBuiltinClosureCallWithSpread {
     #[inline]
     pub unsafe fn call_input_3<const N: usize>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::get_register_parameter_i32_4(
-            index.to_usize::<N>() as i32
+            index.to_value_type::<N>() as i32,
         );
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7501,8 +7313,10 @@ impl<const BUILTIN: i32> MoveArgumentsForBuiltinClosure_2<BUILTIN, Input, Input,
     #[inline]
     pub unsafe fn call_u32(this: *const Self, arg: u32, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::get_register_parameter_i32_3(
-            index.to_usize::<1>() as i32,
+            index.to_value_type::<1>() as i32,
         );
         MaglevAssembler::move_register_u32(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
@@ -7519,7 +7333,10 @@ impl<const BUILTIN: i32, Args2: Copy> MoveArgumentsForBuiltinClosure_2<BUILTIN, 
         T: Registers<2>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<T>::get_register_parameter_i32_3(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<T>::get_register_parameter_i32_3(index.to_value_type::<N>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7533,7 +7350,10 @@ impl<const BUILTIN: i32, Args2: Copy, Args3: Copy>
         T: Registers<5>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
-        StaticCallInterfaceDescriptor::<T>::get_register_parameter_i32(index.to_usize::<N>() as i32);
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
+        StaticCallInterfaceDescriptor::<T>::get_register_parameter_i32(index.to_value_type::<N>() as i32);
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7542,8 +7362,10 @@ impl MoveArgumentsForBuiltinClosureConstructWithFeedback {
     #[inline]
     pub unsafe fn call<const N: usize>(this: *const Self, arg: i32, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<ConstructWithFeedbackDescriptor>::get_register_parameter_i32_5(
-            index.to_usize::<N>() as i32,
+            index.to_value_type::<N>() as i32,
         );
         MaglevAssembler::move_register_i32(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
@@ -7552,9 +7374,12 @@ impl MoveArgumentsForBuiltinClosureConstructWithFeedback {
     #[inline]
     pub unsafe fn call_input<const N: usize>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         StaticCallInterfaceDescriptor::<ConstructWithFeedbackDescriptor>::get_register_parameter_i32_5(
-            index.to_usize::<N>() as i32,
+            index.to_value_type::<N>() as i32,
         );
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7566,8 +7391,10 @@ impl MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback {
         MaglevAssembler: Move<Register, T>,
     {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<ConstructWithSpreadWithFeedbackDescriptor>::get_register_parameter(
-            index.to_usize::<N>() as i32,
+            index.to_value_type::<N>() as i32,
         );
         <MaglevAssembler as Move<Register, T>>::move_(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
@@ -7576,9 +7403,12 @@ impl MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback {
     #[inline]
     pub unsafe fn call<const N: usize>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         StaticCallInterfaceDescriptor::<ConstructWithSpreadWithFeedbackDescriptor>::get_register_parameter(
-            index.to_usize::<N>() as i32,
+            index.to_value_type::<N>() as i32,
         );
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -7587,8 +7417,10 @@ impl MoveArgumentsForBuiltinClosureDefineKeyedOwnIC {
     #[inline]
     pub unsafe fn call_tagged_index(this: *const Self, arg: TaggedTaggedIndex, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         let target = StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::get_register_parameter_i32(
-            index.to_usize::<4>() as i32,
+            index.to_value_type::<4>() as i32,
         );
         MaglevAssembler::move_register_tagged_index(*(*this).masm, target, arg);
         // TODO(leszeks): Support iterator range for register args.
@@ -7597,9 +7429,12 @@ impl MoveArgumentsForBuiltinClosureDefineKeyedOwnIC {
     #[inline]
     pub unsafe fn call<const N: usize>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
         // Make sure the argument wasn't clobbered by any previous write.
+        // DCHECK(!ClobberedBy(written_registers, arg));
+        // DCHECK(!ClobberedBy(written_double_registers, arg));
         StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::get_register_parameter_i32(
-            index.to_usize::<N>() as i32,
+            index.to_value_type::<N>() as i32,
         );
+        // DCHECK_EQ(target, arg.location()->assigned_general_register());
         // TODO(leszeks): Support iterator range for register args.
     }
 }
@@ -8259,7 +8094,7 @@ impl<const N: i32, T: Copy> Call<u32, *const u32, T, 0>
     }
 }
 
-rt::forward!(MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, *mut Register> as CallRegister<Register, *const Register, (), 0>: call(this: *const Self, arg: Register, index: integral_constant<usize>) = MoveArgumentsForBuiltinClosure_5::<{ builtin::CopyFastSmiOrObjectElements }, *mut Register>::call);
+rt::forward!(MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, *mut Register> as CallRegister<Register, *const Register, (), 0>: call(this: *const Self, arg: Register, index: integral_constant<usize>) = Self::call);
 
 impl<const BUILTIN: i32, const N: usize> Call<Register, *const Register, (), N>
     for MoveArgumentsForBuiltinClosure_4<BUILTIN, *mut Register, *mut Register>
@@ -8270,7 +8105,7 @@ impl<const BUILTIN: i32, const N: usize> Call<Register, *const Register, (), N>
     }
 }
 
-rt::forward!(MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegister> as CallRegister<XMMRegister, *const XMMRegister, (), 0>: call(this: *const Self, arg: XMMRegister, index: integral_constant<usize>) = MoveArgumentsForBuiltinClosure_5::<{ builtin::NewHeapNumber }, *mut XMMRegister>::call);
+rt::forward!(MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegister> as CallRegister<XMMRegister, *const XMMRegister, (), 0>: call(this: *const Self, arg: XMMRegister, index: integral_constant<usize>) = Self::call);
 
 impl<const BUILTIN: i32, T: Copy> CallInput_3<T> for MoveArgumentsForBuiltinClosure_5<BUILTIN, Input> {
     #[inline(always)]
@@ -8333,6 +8168,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn call_js_builtin(this: *mut Self, builtin: Builtin, parameter_count: u16) {
         // Non-JS builtins must be called via call_builtin().
+        rt::dcheck!(Builtins::HasJSLinkage(builtin));
         // This SBXCHECK is a defense-in-depth measure to ensure that we always
         // generate valid calls here (with matching signatures).
         sbxcheck!(
@@ -8345,6 +8181,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn call_builtin(this: *mut Self, builtin: Builtin) {
         // JS builtins must be called via call_js_builtin().
+        rt::dcheck!(!Builtins::HasJSLinkage(builtin));
         Self::call_builtin_impl(this, builtin);
     }
 
@@ -8352,11 +8189,15 @@ impl MaglevAssembler {
     pub unsafe fn call_builtin_impl(this: *mut Self, builtin: Builtin) {
         // Special case allowing calls to DoubleToI, which takes care to preserve all
         // registers and therefore doesn't require special spill handling.
+        // DCHECK(allow_call() || builtin == Builtin::kDoubleToI #ifdef V8_DUMPLING || builtin == Builtin::kDumpFrame
+        //     #endif );
         // Checking that the allow_allocate effect is correct.
         // TODO(dmercadier): also check this on Bazel (currently disabled by the
         // "ifndef GOOGLE3" check), which requires linking the dynamically generated
         // builtins-effects.cc in the final v8 binary.
 
+        // DCHECK_IMPLIES(!allow_allocate(), builtin == Builtin::kDoubleToI || #ifdef V8_DUMPLING builtin ==
+        //     Builtin::kDumpFrame || #endif !builtin_can_allocate(builtin));
         // Temporaries have to be reset before calling call_builtin, in case it uses
         // temporaries that alias register parameters.
         rt::object!(reset_temps = TemporaryRegisterScope::construct(this));
@@ -8442,7 +8283,7 @@ pub trait MoveArgumentsForBuiltin<T, const BUILTIN: i32, Args0, U>: Sized {
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn call_builtin_args_input_2(
+    pub unsafe fn call_builtin_args_tagged_index(
         this: *mut Self,
         args: *mut Input,
         args_2: *mut Input,
@@ -8461,6 +8302,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn call_runtime(this: *mut Self, fid: FunctionId) {
+        // DCHECK(allow_call());
         // Temporaries have to be reset before calling CallRuntime, in case it uses
         // temporaries that alias register parameters.
         rt::object!(reset_temps = TemporaryRegisterScope::construct(this));
@@ -8470,6 +8312,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn call_runtime_with_num_args(this: *mut Self, fid: FunctionId, num_args: i32) {
+        // DCHECK(allow_call());
         // Temporaries have to be reset before calling CallRuntime, in case it uses
         // temporaries that alias register parameters.
         rt::object!(reset_temps = TemporaryRegisterScope::construct(this));
@@ -8603,7 +8446,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn unchecked_smi_tag_uint32_with_src(this: *mut Self, dst: Register, src: Register) {
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             // Perform an unsigned comparison against Smi::MAX_VALUE.
             Self::compare_int32_and_assert_i32(
                 this,
@@ -8720,7 +8563,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn string_length(this: *mut Self, result: Register, string: Register) {
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             // Check if {string} is a string.
             Self::assert_object_type_in_range(
                 this,
@@ -8845,12 +8688,15 @@ impl MaglevAssembler {
         if InstructionOperand::is_register(&raw const operand.base.base) {
             to_register(input.operand())
         } else {
+            rt::dcheck!(InstructionOperand::is_stack_slot(&raw const operand.base.base));
             Self::move_register_operand(this, scratch, Self::to_mem_operand(this, input.operand()));
             scratch
         }
     }
 
     pub unsafe fn load_single_character_string(this: *mut Self, result: Register, char_code: i32) {
+        rt::dcheck!(char_code >= 0);
+        rt::dcheck!(char_code <= String::MAX_ONE_BYTE_CHAR_CODE);
         MacroAssembler::load_root(
             this as *mut MacroAssembler,
             result,
@@ -8872,9 +8718,7 @@ impl MaglevAssembler {
             Self::move_register_heap_object(
                 this,
                 load_source,
-                Handle::<HeapObject>::from_handle::<JSObject>(JSObjectRef::object(
-                    &PolymorphicAccessInfo::holder(access_info).value(),
-                )),
+                Handle::from_handle(JSObjectRef::object(&PolymorphicAccessInfo::holder(access_info).value())),
             );
         }
         let field_index = PolymorphicAccessInfo::field_index(access_info);
@@ -8905,7 +8749,7 @@ impl MaglevAssembler {
         if matches!(check_type, CheckType::CheckHeapObject) {
             Self::jump_if_smi(this, object, target, distance);
         } else {
-            FlagValues::DEBUG_CODE.to_bool();
+            FlagValues::DEBUG_CODE.to_value();
         }
         // For heap objects, check the map's undetectable bit.
         MacroAssembler::load_map(this as *mut MacroAssembler, scratch, object);
@@ -8930,7 +8774,7 @@ impl MaglevAssembler {
         if matches!(check_type, CheckType::CheckHeapObject) {
             Self::jump_if_smi(this, object, &raw mut detectable, LabelDistance::Near);
         } else {
-            FlagValues::DEBUG_CODE.to_bool();
+            FlagValues::DEBUG_CODE.to_value();
         }
         // For heap objects, check the map's undetectable bit.
         MacroAssembler::load_map(this as *mut MacroAssembler, scratch, object);
@@ -8955,7 +8799,7 @@ impl MaglevAssembler {
         if matches!(check_type, CheckType::CheckHeapObject) {
             Self::jump_if_smi(this, object, target, distance);
         } else {
-            FlagValues::DEBUG_CODE.to_bool();
+            FlagValues::DEBUG_CODE.to_value();
         }
         MacroAssembler::load_map(this as *mut MacroAssembler, scratch, object);
         Self::test_uint8_and_jump_if_all_clear(
@@ -8977,17 +8821,17 @@ impl MaglevAssembler {
         let mut done = ZoneLabelRef::from_maglev_assembler(this);
         Self::compare_map_with_root(this, elements, RootIndex::FixedArrayMap, scratch);
         Self::jump_to_deferred_if_condition::<
+            *mut RegisterSnapshot,
             usize,
             u8,
             u8,
             RegisterSnapshot,
-            ZoneLabelRef,
+            _,
+            _,
+            _,
+            _,
             Register,
             Register,
-            *mut RegisterSnapshot,
-            Register,
-            Register,
-            *mut RegisterSnapshot,
         >(
             this,
             Condition::NOT_EQUAL,
@@ -9002,14 +8846,14 @@ impl MaglevAssembler {
                         SaveRegisterStateForCall,
                         save_register_state = SaveRegisterStateForCall::new(masm, snapshot)
                     );
-                    Self::call_builtin_args_3::<
-                        Register,
+                    Self::call_builtin_args_with_arg::<
                         { builtin::CopyFastSmiOrObjectElements },
                         *mut Register,
+                        _,
                         TupleRegister,
                     >(masm, &raw mut object);
                     SaveRegisterStateForCall::define_safepoint(&raw mut save_register_state);
-                    Self::move_register_register(masm, result_reg, RETURN_REGISTER0);
+                    Self::move_2_registers(masm, result_reg, RETURN_REGISTER0);
                 }
                 Self::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
             }),
@@ -9033,7 +8877,7 @@ impl MaglevAssembler {
         if matches!(check_type, CheckType::CheckHeapObject) {
             // Check if {{value}} is Smi. Going through jump_if_smi rather than a
             // CheckSmi condition lets arm64 use tbz instead of tst+b.eq.
-            if FlagValues::CODE_COMMENTS.to_bool() {
+            if FlagValues::CODE_COMMENTS.to_value() {
                 AssemblerBase::record_comment(
                     this as *mut AssemblerBase,
                     string_view::of(c"-- Jump to deferred code"),
@@ -9043,16 +8887,7 @@ impl MaglevAssembler {
             Self::jump_if_smi(
                 this,
                 value,
-                Self::make_deferred_code_4::<
-                    u8,
-                    usize,
-                    usize,
-                    Register,
-                    ZoneLabelRef,
-                    ZoneLabelRef,
-                    Register,
-                    *mut ZoneLabelRef,
-                >(
+                Self::make_deferred_code_4::<*mut ZoneLabelRef, u8, usize, usize, _, _, _, Register>(
                     this,
                     Some(|masm: *mut Self, value: u8, is_true: usize, is_false: usize| {
                         let mut value: Register = rt::same_bytes(value);
@@ -9076,7 +8911,7 @@ impl MaglevAssembler {
                 LabelDistance::Far,
             );
         } else {
-            FlagValues::DEBUG_CODE.to_bool();
+            FlagValues::DEBUG_CODE.to_value();
         }
         // Check if {{value}} is a falsey root or the true value.
         // Undefined is the first root, so it's the smallest possible pointer
@@ -9123,16 +8958,7 @@ impl MaglevAssembler {
             this,
             map,
             RootIndex::HeapNumberMap,
-            Self::make_deferred_code_4::<
-                u8,
-                usize,
-                usize,
-                Register,
-                ZoneLabelRef,
-                ZoneLabelRef,
-                Register,
-                *mut ZoneLabelRef,
-            >(
+            Self::make_deferred_code_4::<*mut ZoneLabelRef, u8, usize, usize, _, _, _, Register>(
                 this,
                 Some(|masm: *mut Self, value: u8, is_true: usize, is_false: usize| {
                     let mut value: Register = rt::same_bytes(value);
@@ -9159,19 +8985,7 @@ impl MaglevAssembler {
             this,
             map,
             RootIndex::BigIntMap,
-            Self::make_deferred_code::<
-                u8,
-                u8,
-                usize,
-                usize,
-                Register,
-                Register,
-                ZoneLabelRef,
-                ZoneLabelRef,
-                Register,
-                ZoneLabelRef,
-                ZoneLabelRef,
-            >(
+            Self::make_deferred_code::<u8, u8, usize, usize, _, _, _, _, Register, ZoneLabelRef, ZoneLabelRef>(
                 this,
                 Some(|masm: *mut Self, value: u8, map: u8, is_true: usize, is_false: usize| {
                     let mut value: Register = rt::same_bytes(value);
@@ -9222,7 +9036,7 @@ impl MaglevAssembler {
         match NodeBase::opcode(&raw const (*value).base.base) {
             Opcode::Int32Constant => {
                 let int_value = Int32Constant::value(NodeBase::cast_mut::<Int32Constant>(&raw mut (*value).base.base));
-                if Smi::is_valid::<i32>(int_value) {
+                if Smi::is_valid(int_value) {
                     Self::move_register_smi(this, dst, Smi::from_int(int_value));
                 } else {
                     Self::move_heap_number(this, dst, int_value as f64);
@@ -9232,7 +9046,7 @@ impl MaglevAssembler {
             Opcode::IntPtrConstant => {
                 let intptr_value =
                     IntPtrConstant::value(NodeBase::cast_mut::<IntPtrConstant>(&raw mut (*value).base.base));
-                if intptr_value <= i32::MAX as isize && Smi::is_valid::<i32>(intptr_value as i32) {
+                if intptr_value <= i32::MAX as isize && Smi::is_valid(intptr_value as i32) {
                     Self::move_register_smi(this, dst, Smi::from_int(intptr_value as i32));
                 } else {
                     Self::move_heap_number(this, dst, intptr_value as f64);
@@ -9280,6 +9094,10 @@ impl MaglevAssembler {
             }
             _ => {}
         }
+        rt::dcheck!(!RegallocValueNodeInfo::allocation(ValueNode::regalloc_info(value)).is_constant());
+        rt::dcheck!(InstructionOperand::is_any_stack_slot(&RegallocValueNodeInfo::allocation(
+            ValueNode::regalloc_info(value)
+        )));
         let mut builtin_input_value =
             StaticCallInterfaceDescriptor::<NewHeapNumberDescriptor>::get_double_register_parameter(
                 NewHeapNumberDescriptorParameterIndices::Value as i32,
@@ -9295,11 +9113,11 @@ impl MaglevAssembler {
                 // If smi tagging fails, instead of bailing out (deopting), we change
                 // representation to a HeapNumber.
                 Self::int32_to_double(this, builtin_input_value, scratch);
-                Self::call_builtin_args_3::<XMMRegister, { builtin::NewHeapNumber }, *mut XMMRegister, TupleXMMRegister>(
+                Self::call_builtin_args_with_arg::<{ builtin::NewHeapNumber }, *mut XMMRegister, _, TupleXMMRegister>(
                     this,
                     &raw mut builtin_input_value,
                 );
-                Self::move_register_register(this, dst, RETURN_REGISTER0);
+                Self::move_2_registers(this, dst, RETURN_REGISTER0);
                 Assembler::bind(this as *mut Assembler, &raw mut done);
             }
             ValueRepresentation::Uint32 => {
@@ -9311,20 +9129,20 @@ impl MaglevAssembler {
                 // If smi tagging fails, instead of bailing out (deopting), we change
                 // representation to a HeapNumber.
                 Self::uint32_to_double(this, builtin_input_value, scratch);
-                Self::call_builtin_args_3::<XMMRegister, { builtin::NewHeapNumber }, *mut XMMRegister, TupleXMMRegister>(
+                Self::call_builtin_args_with_arg::<{ builtin::NewHeapNumber }, *mut XMMRegister, _, TupleXMMRegister>(
                     this,
                     &raw mut builtin_input_value,
                 );
-                Self::move_register_register(this, dst, RETURN_REGISTER0);
+                Self::move_2_registers(this, dst, RETURN_REGISTER0);
                 Assembler::bind(this as *mut Assembler, &raw mut done);
             }
             ValueRepresentation::Float64 => {
                 Self::load_float64(this, builtin_input_value, src);
-                Self::call_builtin_args_3::<XMMRegister, { builtin::NewHeapNumber }, *mut XMMRegister, TupleXMMRegister>(
+                Self::call_builtin_args_with_arg::<{ builtin::NewHeapNumber }, *mut XMMRegister, _, TupleXMMRegister>(
                     this,
                     &raw mut builtin_input_value,
                 );
-                Self::move_register_register(this, dst, RETURN_REGISTER0);
+                Self::move_2_registers(this, dst, RETURN_REGISTER0);
             }
             ValueRepresentation::HoleyFloat64 => {
                 let mut load_undefined = Label::new();
@@ -9332,11 +9150,11 @@ impl MaglevAssembler {
                 Self::jump_if_hole_nan_operand(this, src, &raw mut load_undefined, LabelDistance::Near);
                 Self::jump_if_undefined_nan_operand(this, src, &raw mut load_undefined, LabelDistance::Near);
                 Self::load_float64(this, builtin_input_value, src);
-                Self::call_builtin_args_3::<XMMRegister, { builtin::NewHeapNumber }, *mut XMMRegister, TupleXMMRegister>(
+                Self::call_builtin_args_with_arg::<{ builtin::NewHeapNumber }, *mut XMMRegister, _, TupleXMMRegister>(
                     this,
                     &raw mut builtin_input_value,
                 );
-                Self::move_register_register(this, dst, RETURN_REGISTER0);
+                Self::move_2_registers(this, dst, RETURN_REGISTER0);
                 Self::jump(this, &raw mut done, LabelDistance::Far);
                 Assembler::bind(this as *mut Assembler, &raw mut load_undefined);
                 MacroAssembler::load_root(this as *mut MacroAssembler, dst, RootIndex::UndefinedValue);
@@ -9351,11 +9169,11 @@ impl MaglevAssembler {
                 // If smi tagging fails, instead of bailing out (deopting), we change
                 // representation to a HeapNumber.
                 Self::int_ptr_to_double(this, builtin_input_value, scratch);
-                Self::call_builtin_args_3::<XMMRegister, { builtin::NewHeapNumber }, *mut XMMRegister, TupleXMMRegister>(
+                Self::call_builtin_args_with_arg::<{ builtin::NewHeapNumber }, *mut XMMRegister, _, TupleXMMRegister>(
                     this,
                     &raw mut builtin_input_value,
                 );
-                Self::move_register_register(this, dst, RETURN_REGISTER0);
+                Self::move_2_registers(this, dst, RETURN_REGISTER0);
                 Assembler::bind(this as *mut Assembler, &raw mut done);
             }
             ValueRepresentation::Tagged | ValueRepresentation::RawPtr | ValueRepresentation::None => {
@@ -9463,6 +9281,9 @@ impl MaglevAssembler {
                 rt::object!(temps = TemporaryRegisterScope::construct(this));
                 let map = TemporaryRegisterScope::acquire_scratch(temps);
                 // Make sure `object` isn't a valid temp here, since we reuse it.
+                rt::dcheck!(
+                    !TemporaryRegisterScopeBase::available(temps as *mut TemporaryRegisterScopeBase).has(object)
+                );
                 Self::jump_if_smi(this, object, is_false, false_distance);
                 // Check it has the undetectable bit set and it is not null.
                 MacroAssembler::load_map(this as *mut MacroAssembler, map, object);
@@ -9553,103 +9374,96 @@ impl MaglevAssembler {
         value_can_be_smi: ValueCanBeSmi,
     ) {
         let mut done = ZoneLabelRef::from_maglev_assembler(this);
-        let deferred_write_barrier = Self::make_deferred_code_ref_2::<
-            usize,
-            u8,
-            i32,
-            RegisterSnapshot,
-            u32,
-            ZoneLabelRef,
-            Register,
-            i32,
-            RegisterSnapshot,
-            ValueIsCompressed,
-        >(
-            this,
-            Some(
-                |masm: *mut Self,
-                 done: usize,
-                 object: u8,
-                 offset: i32,
-                 value: u8,
-                 register_snapshot: RegisterSnapshot,
-                 value_type: u32| {
-                    let mut done: ZoneLabelRef = rt::same_bytes(done);
-                    let mut object: Register = rt::same_bytes(object);
-                    let mut value: Register = rt::same_bytes(value);
-                    let value_type = ValueIsCompressed::from_raw(value_type);
-                    if pointer_compression_is_enabled() && matches!(value_type, ValueIsCompressed::ValueIsCompressed) {
-                        MacroAssembler::decompress_tagged_register(masm as *mut MacroAssembler, value, value);
-                    }
-                    {
-                        // Use the value as the scratch register if possible, since
-                        // check_page_flag emits slightly better code when value == scratch.
-                        rt::object!(temp = TemporaryRegisterScope::construct(masm));
-                        let mut scratch = TemporaryRegisterScope::acquire_scratch(temp);
-                        if value.base.ne(object.base) && !register_snapshot.live_registers.has(value) {
-                            scratch = value;
+        let deferred_write_barrier =
+            Self::make_deferred_code_ref_2::<usize, u8, i32, RegisterSnapshot, u32, _, _, _, _, _>(
+                this,
+                Some(
+                    |masm: *mut Self,
+                     done: usize,
+                     object: u8,
+                     offset: i32,
+                     value: u8,
+                     register_snapshot: RegisterSnapshot,
+                     value_type: u32| {
+                        let mut done: ZoneLabelRef = rt::same_bytes(done);
+                        let mut object: Register = rt::same_bytes(object);
+                        let mut value: Register = rt::same_bytes(value);
+                        let value_type = ValueIsCompressed::from_raw(value_type);
+                        if pointer_compression_is_enabled()
+                            && matches!(value_type, ValueIsCompressed::ValueIsCompressed)
+                        {
+                            MacroAssembler::decompress_tagged_register(masm as *mut MacroAssembler, value, value);
                         }
-                        MacroAssembler::check_page_flag(
-                            masm as *mut MacroAssembler,
-                            value,
-                            scratch,
-                            MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
-                            Condition::EQUAL,
-                            ZoneLabelRef::deref(&raw mut done),
-                            LabelDistance::Far,
+                        {
+                            // Use the value as the scratch register if possible, since
+                            // check_page_flag emits slightly better code when value == scratch.
+                            rt::object!(temp = TemporaryRegisterScope::construct(masm));
+                            let mut scratch = TemporaryRegisterScope::acquire_scratch(temp);
+                            if value.base.ne(object.base) && !register_snapshot.live_registers.has(value) {
+                                scratch = value;
+                            }
+                            MacroAssembler::check_page_flag(
+                                masm as *mut MacroAssembler,
+                                value,
+                                scratch,
+                                MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING_MASK.to_mask_type() as i32,
+                                Condition::EQUAL,
+                                ZoneLabelRef::deref(&raw mut done),
+                                LabelDistance::Far,
+                            );
+                        }
+                        let stub_object_reg = WriteBarrierDescriptor::object_register();
+                        let slot_reg = WriteBarrierDescriptor::slot_address_register();
+                        let mut saved = RegListBase::<Register>::new();
+                        // The record_write stub promises to restore all allocatable registers,
+                        // but not necessarily non-allocatable registers like temporaries. Make
+                        // sure we're not trying to keep any non-allocatable registers alive.
+                        check!(
+                            register_snapshot.live_registers.sub(ALLOCATABLE_GENERAL_REGISTERS).is_empty(),
+                            c"(register_snapshot.live_registers - kAllocatableGeneralRegisters) .is_empty()"
                         );
-                    }
-                    let stub_object_reg = WriteBarrierDescriptor::object_register();
-                    let slot_reg = WriteBarrierDescriptor::slot_address_register();
-                    let mut saved = RegListBase::<Register>::new();
-                    // The record_write stub promises to restore all allocatable registers,
-                    // but not necessarily non-allocatable registers like temporaries. Make
-                    // sure we're not trying to keep any non-allocatable registers alive.
-                    check!(
-                        register_snapshot.live_registers.sub(ALLOCATABLE_GENERAL_REGISTERS).is_empty(),
-                        c"(register_snapshot.live_registers - kAllocatableGeneralRegisters) .is_empty()"
-                    );
-                    if object.base.ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg) {
-                        RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
-                    }
-                    if register_snapshot.live_registers.has(slot_reg) {
-                        RegListBase::<Register>::set(&raw mut saved, slot_reg);
-                    }
-                    MacroAssembler::push_all(masm as *mut MacroAssembler, saved);
-                    {
-                        rt::object!(temp = TemporaryRegisterScope::construct(masm));
-                        if object.base.ne(stub_object_reg.base) {
-                            // Move the object into the right register before setting the slot
-                            // address, in case object == slot_reg and overridden by
-                            // SetSlotAddress.
-                            Self::move_register_register(masm, stub_object_reg, object);
-                            object = stub_object_reg;
+                        if object.base.ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg)
+                        {
+                            RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
                         }
-                        Self::set_slot_address_for_tagged_field(masm, slot_reg, object, offset);
-                    }
-                    let save_fp_mode: SaveFPRegsMode = if !register_snapshot.live_double_registers.is_empty() {
-                        SaveFPRegsMode::Save
-                    } else {
-                        SaveFPRegsMode::Ignore
-                    };
-                    MacroAssembler::call_record_write_stub(
-                        masm as *mut MacroAssembler,
-                        object,
-                        slot_reg,
-                        save_fp_mode,
-                        StubCallMode::CallBuiltinPointer,
-                    );
-                    MacroAssembler::pop_all(masm as *mut MacroAssembler, saved);
-                    Self::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
-                },
-            ),
-            &raw mut done,
-            &raw mut object,
-            &raw mut offset,
-            &raw mut value,
-            &raw mut register_snapshot,
-            &raw mut value_is_compressed,
-        );
+                        if register_snapshot.live_registers.has(slot_reg) {
+                            RegListBase::<Register>::set(&raw mut saved, slot_reg);
+                        }
+                        MacroAssembler::push_all(masm as *mut MacroAssembler, saved);
+                        {
+                            rt::object!(temp = TemporaryRegisterScope::construct(masm));
+                            if object.base.ne(stub_object_reg.base) {
+                                // Move the object into the right register before setting the slot
+                                // address, in case object == slot_reg and overridden by
+                                // SetSlotAddress.
+                                Self::move_2_registers(masm, stub_object_reg, object);
+                                object = stub_object_reg;
+                            }
+                            Self::set_slot_address_for_tagged_field(masm, slot_reg, object, offset);
+                        }
+                        let save_fp_mode: SaveFPRegsMode = if !register_snapshot.live_double_registers.is_empty() {
+                            SaveFPRegsMode::Save
+                        } else {
+                            SaveFPRegsMode::Ignore
+                        };
+                        MacroAssembler::call_record_write_stub(
+                            masm as *mut MacroAssembler,
+                            object,
+                            slot_reg,
+                            save_fp_mode,
+                            StubCallMode::CallBuiltinPointer,
+                        );
+                        MacroAssembler::pop_all(masm as *mut MacroAssembler, saved);
+                        Self::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
+                    },
+                ),
+                &raw mut done,
+                &raw mut object,
+                &raw mut offset,
+                &raw mut value,
+                &raw mut register_snapshot,
+                &raw mut value_is_compressed,
+            );
         MacroAssembler::maybe_jump_if_read_only_or_small_smi(
             this as *mut MacroAssembler,
             value,
@@ -9664,7 +9478,7 @@ impl MaglevAssembler {
             this as *mut MacroAssembler,
             object,
             scratch,
-            MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
+            MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_mask_type() as i32,
             Condition::NOT_EQUAL,
             deferred_write_barrier,
             LabelDistance::Far,
@@ -9682,116 +9496,109 @@ impl MaglevAssembler {
         value_can_be_smi: ValueCanBeSmi,
     ) {
         let mut done = ZoneLabelRef::from_maglev_assembler(this);
-        let deferred_write_barrier = Self::make_deferred_code_ref_2::<
-            usize,
-            u8,
-            u8,
-            RegisterSnapshot,
-            u32,
-            ZoneLabelRef,
-            Register,
-            Register,
-            RegisterSnapshot,
-            ValueIsCompressed,
-        >(
-            this,
-            Some(
-                |masm: *mut Self,
-                 done: usize,
-                 object: u8,
-                 offset: u8,
-                 value: u8,
-                 register_snapshot: RegisterSnapshot,
-                 value_type: u32| {
-                    let mut done: ZoneLabelRef = rt::same_bytes(done);
-                    let mut object: Register = rt::same_bytes(object);
-                    let mut offset: Register = rt::same_bytes(offset);
-                    let mut value: Register = rt::same_bytes(value);
-                    let value_type = ValueIsCompressed::from_raw(value_type);
-                    if pointer_compression_is_enabled() && matches!(value_type, ValueIsCompressed::ValueIsCompressed) {
-                        MacroAssembler::decompress_tagged_register(masm as *mut MacroAssembler, value, value);
-                    }
-                    {
-                        // Use the value as the scratch register if possible, since
-                        // check_page_flag emits slightly better code when value == scratch.
-                        rt::object!(temp = TemporaryRegisterScope::construct(masm));
-                        let mut scratch = TemporaryRegisterScope::acquire_scratch(temp);
-                        if value.base.ne(object.base) && !register_snapshot.live_registers.has(value) {
-                            scratch = value;
+        let deferred_write_barrier =
+            Self::make_deferred_code_ref_2::<usize, u8, u8, RegisterSnapshot, u32, _, _, _, _, _>(
+                this,
+                Some(
+                    |masm: *mut Self,
+                     done: usize,
+                     object: u8,
+                     offset: u8,
+                     value: u8,
+                     register_snapshot: RegisterSnapshot,
+                     value_type: u32| {
+                        let mut done: ZoneLabelRef = rt::same_bytes(done);
+                        let mut object: Register = rt::same_bytes(object);
+                        let mut offset: Register = rt::same_bytes(offset);
+                        let mut value: Register = rt::same_bytes(value);
+                        let value_type = ValueIsCompressed::from_raw(value_type);
+                        if pointer_compression_is_enabled()
+                            && matches!(value_type, ValueIsCompressed::ValueIsCompressed)
+                        {
+                            MacroAssembler::decompress_tagged_register(masm as *mut MacroAssembler, value, value);
                         }
-                        MacroAssembler::check_page_flag(
-                            masm as *mut MacroAssembler,
-                            value,
-                            scratch,
-                            MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
-                            Condition::EQUAL,
-                            ZoneLabelRef::deref(&raw mut done),
-                            LabelDistance::Far,
-                        );
-                    }
-                    let stub_object_reg = WriteBarrierDescriptor::object_register();
-                    let slot_reg = WriteBarrierDescriptor::slot_address_register();
-                    let mut saved = RegListBase::<Register>::new();
-                    // The record_write stub promises to restore all allocatable registers,
-                    // but not necessarily non-allocatable registers like temporaries. Make
-                    // sure we're not trying to keep any non-allocatable registers alive.
-                    check!(
-                        register_snapshot.live_registers.sub(ALLOCATABLE_GENERAL_REGISTERS).is_empty(),
-                        c"(register_snapshot.live_registers - kAllocatableGeneralRegisters) .is_empty()"
-                    );
-                    if object.base.ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg) {
-                        RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
-                    }
-                    if register_snapshot.live_registers.has(slot_reg) {
-                        RegListBase::<Register>::set(&raw mut saved, slot_reg);
-                    }
-                    MacroAssembler::push_all(masm as *mut MacroAssembler, saved);
-                    {
-                        rt::object!(temp = TemporaryRegisterScope::construct(masm));
-                        if offset.base.eq(stub_object_reg.base) || offset.base.eq(slot_reg.base) {
-                            // Move the offset into a scratch register before setting up
-                            // stub_object_reg or slot_reg, in case it aliases one of them and
-                            // is clobbered by the write to them.
-                            // TODO(leszeks): We could instead be smarter in
-                            // set_slot_address_for_fixed_array_element and allow the slot_reg to
-                            // alias either object or offset.
+                        {
+                            // Use the value as the scratch register if possible, since
+                            // check_page_flag emits slightly better code when value == scratch.
+                            rt::object!(temp = TemporaryRegisterScope::construct(masm));
                             let mut scratch = TemporaryRegisterScope::acquire_scratch(temp);
-                            Self::move_register_register(masm, scratch, offset);
-                            offset = scratch;
+                            if value.base.ne(object.base) && !register_snapshot.live_registers.has(value) {
+                                scratch = value;
+                            }
+                            MacroAssembler::check_page_flag(
+                                masm as *mut MacroAssembler,
+                                value,
+                                scratch,
+                                MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING_MASK.to_mask_type() as i32,
+                                Condition::EQUAL,
+                                ZoneLabelRef::deref(&raw mut done),
+                                LabelDistance::Far,
+                            );
                         }
-                        if object.base.ne(stub_object_reg.base) {
-                            // Move the object into the right register before setting the slot
-                            // address, in case object == slot_reg and overridden by
-                            // SetSlotAddress.
-                            Self::move_register_register(masm, stub_object_reg, object);
-                            object = stub_object_reg;
+                        let stub_object_reg = WriteBarrierDescriptor::object_register();
+                        let slot_reg = WriteBarrierDescriptor::slot_address_register();
+                        let mut saved = RegListBase::<Register>::new();
+                        // The record_write stub promises to restore all allocatable registers,
+                        // but not necessarily non-allocatable registers like temporaries. Make
+                        // sure we're not trying to keep any non-allocatable registers alive.
+                        check!(
+                            register_snapshot.live_registers.sub(ALLOCATABLE_GENERAL_REGISTERS).is_empty(),
+                            c"(register_snapshot.live_registers - kAllocatableGeneralRegisters) .is_empty()"
+                        );
+                        if object.base.ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg)
+                        {
+                            RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
                         }
-                        check!(!are_aliased(slot_reg, object, offset), c"!AreAliased(slot_reg, object, offset)");
-                        Self::set_slot_address_for_fixed_array_element(masm, slot_reg, object, offset);
-                    }
-                    let save_fp_mode: SaveFPRegsMode = if !register_snapshot.live_double_registers.is_empty() {
-                        SaveFPRegsMode::Save
-                    } else {
-                        SaveFPRegsMode::Ignore
-                    };
-                    MacroAssembler::call_record_write_stub(
-                        masm as *mut MacroAssembler,
-                        object,
-                        slot_reg,
-                        save_fp_mode,
-                        StubCallMode::CallBuiltinPointer,
-                    );
-                    MacroAssembler::pop_all(masm as *mut MacroAssembler, saved);
-                    Self::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
-                },
-            ),
-            &raw mut done,
-            &raw mut object,
-            &raw mut offset,
-            &raw mut value,
-            &raw mut register_snapshot,
-            &raw mut value_is_compressed,
-        );
+                        if register_snapshot.live_registers.has(slot_reg) {
+                            RegListBase::<Register>::set(&raw mut saved, slot_reg);
+                        }
+                        MacroAssembler::push_all(masm as *mut MacroAssembler, saved);
+                        {
+                            rt::object!(temp = TemporaryRegisterScope::construct(masm));
+                            if offset.base.eq(stub_object_reg.base) || offset.base.eq(slot_reg.base) {
+                                // Move the offset into a scratch register before setting up
+                                // stub_object_reg or slot_reg, in case it aliases one of them and
+                                // is clobbered by the write to them.
+                                // TODO(leszeks): We could instead be smarter in
+                                // set_slot_address_for_fixed_array_element and allow the slot_reg to
+                                // alias either object or offset.
+                                let mut scratch = TemporaryRegisterScope::acquire_scratch(temp);
+                                Self::move_2_registers(masm, scratch, offset);
+                                offset = scratch;
+                            }
+                            if object.base.ne(stub_object_reg.base) {
+                                // Move the object into the right register before setting the slot
+                                // address, in case object == slot_reg and overridden by
+                                // SetSlotAddress.
+                                Self::move_2_registers(masm, stub_object_reg, object);
+                                object = stub_object_reg;
+                            }
+                            check!(!are_aliased(slot_reg, object, offset), c"!AreAliased(slot_reg, object, offset)");
+                            Self::set_slot_address_for_fixed_array_element(masm, slot_reg, object, offset);
+                        }
+                        let save_fp_mode: SaveFPRegsMode = if !register_snapshot.live_double_registers.is_empty() {
+                            SaveFPRegsMode::Save
+                        } else {
+                            SaveFPRegsMode::Ignore
+                        };
+                        MacroAssembler::call_record_write_stub(
+                            masm as *mut MacroAssembler,
+                            object,
+                            slot_reg,
+                            save_fp_mode,
+                            StubCallMode::CallBuiltinPointer,
+                        );
+                        MacroAssembler::pop_all(masm as *mut MacroAssembler, saved);
+                        Self::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
+                    },
+                ),
+                &raw mut done,
+                &raw mut object,
+                &raw mut offset,
+                &raw mut value,
+                &raw mut register_snapshot,
+                &raw mut value_is_compressed,
+            );
         MacroAssembler::maybe_jump_if_read_only_or_small_smi(
             this as *mut MacroAssembler,
             value,
@@ -9806,7 +9613,7 @@ impl MaglevAssembler {
             this as *mut MacroAssembler,
             object,
             scratch,
-            MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
+            MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_mask_type() as i32,
             Condition::NOT_EQUAL,
             deferred_write_barrier,
             LabelDistance::Far,
@@ -9823,67 +9630,58 @@ impl MaglevAssembler {
         mut tag: TrustedPointerTag,
     ) {
         let mut done = ZoneLabelRef::from_maglev_assembler(this);
-        let deferred_write_barrier = Self::make_deferred_code_ref_2::<
-            usize,
-            u8,
-            i32,
-            RegisterSnapshot,
-            TrustedPointerTag,
-            ZoneLabelRef,
-            Register,
-            i32,
-            RegisterSnapshot,
-            TrustedPointerTag,
-        >(
-            this,
-            Some(
-                |masm: *mut Self,
-                 done: usize,
-                 object: u8,
-                 offset: i32,
-                 value: u8,
-                 register_snapshot: RegisterSnapshot,
-                 tag: TrustedPointerTag| {
-                    let mut done: ZoneLabelRef = rt::same_bytes(done);
-                    let mut object: Register = rt::same_bytes(object);
-                    rt::same_bytes::<_, Register>(value);
-                    let stub_object_reg = TrustedPointerWriteBarrierDescriptor::object_register();
-                    let slot_reg = TrustedPointerWriteBarrierDescriptor::slot_address_register();
-                    let tag_reg = TrustedPointerWriteBarrierDescriptor::trusted_pointer_tag_register();
-                    let mut saved = RegListBase::<Register>::new();
-                    if object.base.ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg) {
-                        RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
-                    }
-                    if register_snapshot.live_registers.has(slot_reg) {
-                        RegListBase::<Register>::set(&raw mut saved, slot_reg);
-                    }
-                    if register_snapshot.live_registers.has(tag_reg) {
-                        RegListBase::<Register>::set(&raw mut saved, tag_reg);
-                    }
-                    MacroAssembler::push_all(masm as *mut MacroAssembler, saved);
-                    if object.base.ne(stub_object_reg.base) {
-                        Self::move_register_register(masm, stub_object_reg, object);
-                        object = stub_object_reg;
-                    }
-                    Self::set_slot_address_for_tagged_field(masm, slot_reg, object, offset);
-                    Self::move_register_trusted_pointer_tag(masm, tag_reg, tag);
-                    let save_fp_mode: SaveFPRegsMode = if !register_snapshot.live_double_registers.is_empty() {
-                        SaveFPRegsMode::Save
-                    } else {
-                        SaveFPRegsMode::Ignore
-                    };
-                    Self::call_builtin(masm, Builtins::TrustedPointerBarrier(save_fp_mode));
-                    MacroAssembler::pop_all(masm as *mut MacroAssembler, saved);
-                    Self::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
-                },
-            ),
-            &raw mut done,
-            &raw mut object,
-            &raw mut offset,
-            &raw mut value,
-            &raw mut register_snapshot,
-            &raw mut tag,
-        );
+        let deferred_write_barrier =
+            Self::make_deferred_code_ref_2::<usize, u8, i32, RegisterSnapshot, TrustedPointerTag, _, _, _, _, _>(
+                this,
+                Some(
+                    |masm: *mut Self,
+                     done: usize,
+                     object: u8,
+                     offset: i32,
+                     value: u8,
+                     register_snapshot: RegisterSnapshot,
+                     tag: TrustedPointerTag| {
+                        let mut done: ZoneLabelRef = rt::same_bytes(done);
+                        let mut object: Register = rt::same_bytes(object);
+                        rt::same_bytes::<_, Register>(value);
+                        let stub_object_reg = TrustedPointerWriteBarrierDescriptor::object_register();
+                        let slot_reg = TrustedPointerWriteBarrierDescriptor::slot_address_register();
+                        let tag_reg = TrustedPointerWriteBarrierDescriptor::trusted_pointer_tag_register();
+                        let mut saved = RegListBase::<Register>::new();
+                        if object.base.ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg)
+                        {
+                            RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
+                        }
+                        if register_snapshot.live_registers.has(slot_reg) {
+                            RegListBase::<Register>::set(&raw mut saved, slot_reg);
+                        }
+                        if register_snapshot.live_registers.has(tag_reg) {
+                            RegListBase::<Register>::set(&raw mut saved, tag_reg);
+                        }
+                        MacroAssembler::push_all(masm as *mut MacroAssembler, saved);
+                        if object.base.ne(stub_object_reg.base) {
+                            Self::move_2_registers(masm, stub_object_reg, object);
+                            object = stub_object_reg;
+                        }
+                        Self::set_slot_address_for_tagged_field(masm, slot_reg, object, offset);
+                        Self::move_register_trusted_pointer_tag(masm, tag_reg, tag);
+                        let save_fp_mode: SaveFPRegsMode = if !register_snapshot.live_double_registers.is_empty() {
+                            SaveFPRegsMode::Save
+                        } else {
+                            SaveFPRegsMode::Ignore
+                        };
+                        Self::call_builtin(masm, Builtins::TrustedPointerBarrier(save_fp_mode));
+                        MacroAssembler::pop_all(masm as *mut MacroAssembler, saved);
+                        Self::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
+                    },
+                ),
+                &raw mut done,
+                &raw mut object,
+                &raw mut offset,
+                &raw mut value,
+                &raw mut register_snapshot,
+                &raw mut tag,
+            );
         MacroAssembler::jump_if_marking(this as *mut MacroAssembler, deferred_write_barrier, LabelDistance::Far);
         Assembler::bind(this as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
     }
@@ -9946,7 +9744,7 @@ impl MaglevAssembler {
         value: Register,
         register_snapshot: RegisterSnapshot,
     ) {
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             let mut ok = Label::new();
             // Allow WeakHomomorphicFixedArray down this FixedArray path since it has
             // the same data start offset.
@@ -10002,13 +9800,11 @@ impl MaglevAssembler {
                 SaveRegisterStateForCall,
                 save_register_state = SaveRegisterStateForCall::new(this, *register_snapshot)
             );
-            Self::push::<Register>(this, object);
+            Self::push(this, object);
             Self::move_register_heap_object(
                 this,
                 CONTEXT_REGISTER,
-                Handle::<HeapObject>::from_handle::<NativeContext>(NativeContextRef::object(&Self::native_context(
-                    this,
-                ))),
+                Handle::from_handle(NativeContextRef::object(&Self::native_context(this))),
             );
             Self::call_runtime(this, FunctionId::TryMigrateInstance);
             SaveRegisterStateForCall::define_safepoint(&raw mut save_register_state);
@@ -10018,7 +9814,8 @@ impl MaglevAssembler {
             rt::object!(temps = TemporaryRegisterScope::construct(this));
             let scratch = TemporaryRegisterScope::acquire_scratch(temps);
             if (*register_snapshot).live_registers.has(return_val) {
-                Self::move_register_register(this, scratch, return_val);
+                rt::dcheck!(!(*register_snapshot).live_registers.has(scratch));
+                Self::move_2_registers(this, scratch, return_val);
                 return_val = scratch;
             }
         }
@@ -10035,17 +9832,18 @@ impl MaglevAssembler {
             SaveRegisterStateForCall,
             save_register_state = SaveRegisterStateForCall::new(this, *register_snapshot)
         );
-        Self::push::<Register>(this, object);
+        Self::push(this, object);
         Self::move_register_heap_object(
             this,
             CONTEXT_REGISTER,
-            Handle::<HeapObject>::from_handle::<NativeContext>(NativeContextRef::object(&Self::native_context(this))),
+            Handle::from_handle(NativeContextRef::object(&Self::native_context(this))),
         );
         Self::call_runtime(this, FunctionId::TryMigrateInstanceAndMarkMapAsMigrationTarget);
         SaveRegisterStateForCall::define_safepoint(&raw mut save_register_state);
     }
 
     pub unsafe fn reset_last_young_allocation(this: *mut Self) {
+        // DCHECK(v8_flags.verify_write_barriers);
         let last_young_allocation_address =
             ExternalReference::last_young_allocation_address((*(this as *mut MacroAssemblerBase)).isolate);
         Self::move_external_reference(this, last_young_allocation_address, 0);
@@ -10110,21 +9908,17 @@ pub unsafe fn attempt_on_stack_replacement(
         // The osr_urgency exceeds the current loop_depth, signaling an OSR
         // request. Call into runtime to compile.
         let snapshot = *NodeBase::register_snapshot(&raw const (*node).base.base.base.base.base);
+        rt::dcheck!(!snapshot.live_registers.has(scratch1));
         rt::scoped!(SaveRegisterStateForCall, save_register_state = SaveRegisterStateForCall::new(masm, snapshot));
-        MaglevAssembler::push::<TaggedSmi>(
-            masm,
-            Smi::from_int(ReduceInterruptBudgetForLoop::osr_offset(node).to_int()),
-        );
+        MaglevAssembler::push(masm, Smi::from_int(ReduceInterruptBudgetForLoop::osr_offset(node).to_int()));
         MaglevAssembler::move_register_heap_object(
             masm,
             CONTEXT_REGISTER,
-            Handle::<HeapObject>::from_handle::<NativeContext>(NativeContextRef::object(
-                &MaglevAssembler::native_context(masm),
-            )),
+            Handle::from_handle(NativeContextRef::object(&MaglevAssembler::native_context(masm))),
         );
         MaglevAssembler::call_runtime_with_num_args(masm, FunctionId::CompileOptimizedOSRFromMaglev, 1);
         SaveRegisterStateForCall::define_safepoint(&raw mut save_register_state);
-        MaglevAssembler::move_register_register(masm, scratch1, RETURN_REGISTER0);
+        MaglevAssembler::move_2_registers(masm, scratch1, RETURN_REGISTER0);
     }
     // A `0` return value means there is no OSR code available yet. Continue
     // execution in Maglev, OSR code will be picked up once it exists and is
@@ -10138,14 +9932,12 @@ pub unsafe fn attempt_on_stack_replacement(
         LabelDistance::Far,
     );
     Assembler::bind(masm as *mut Assembler, &raw mut deopt);
-    if V8_FLAGS.turbofan.to_bool() {
+    if V8_FLAGS.turbofan.to_value() {
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt::<ReduceInterruptBudgetForLoop>(
-            masm,
-            node,
-            DeoptimizeReason::PrepareForOnStackReplacement,
-        );
+        // DCHECK_REGLIST_EMPTY(RegList{scratch0, scratch1} &
+        //     GetGeneralRegistersUsedAsInputs(node->eager_deopt_info()));
+        MaglevAssembler::emit_eager_deopt(masm, node, DeoptimizeReason::PrepareForOnStackReplacement);
     } else {
         // Continue execution in Maglev. With TF disabled we cannot OSR and thus it
         // doesn't make sense to start the process. We do still perform all
@@ -10179,15 +9971,13 @@ impl MaglevAssembler {
         Self::move_register_heap_object(
             this,
             scratch0,
-            Handle::<HeapObject>::from_handle::<FeedbackVector>(FeedbackVectorRef::object(
-                &MaglevCompilationUnit::feedback(MaglevCompilationInfo::toplevel_compilation_unit(
-                    Self::compilation_info(this),
-                )),
-            )),
+            Handle::from_handle(FeedbackVectorRef::object(&MaglevCompilationUnit::feedback(
+                MaglevCompilationInfo::toplevel_compilation_unit(Self::compilation_info(this)),
+            ))),
         );
         Self::load_byte(this, osr_state, field_mem_operand(scratch0, offset_of!(FeedbackVector, osr_state) as i32));
         let mut no_code_for_osr = ZoneLabelRef::from_maglev_assembler(this);
-        if V8_FLAGS.maglev_osr.to_bool() {
+        if V8_FLAGS.maglev_osr.to_value() {
             // In case we use maglev_osr, we need to explicitly know if there is
             // turbofan code waiting for us (i.e., ignore the
             // MaybeHasMaglevOsrCodeBit).
@@ -10204,19 +9994,19 @@ impl MaglevAssembler {
             ReduceInterruptBudgetForLoop::loop_depth(node),
             Condition::UNSIGNED_GREATER_THAN,
             Self::make_deferred_code_3::<
+                *mut ZoneLabelRef,
+                *mut Register,
                 usize,
                 *mut ReduceInterruptBudgetForLoop,
                 u8,
                 u8,
                 u32,
-                ZoneLabelRef,
+                _,
+                _,
+                _,
+                _,
+                _,
                 *mut ReduceInterruptBudgetForLoop,
-                Register,
-                Register,
-                FeedbackSlot,
-                *mut ZoneLabelRef,
-                *mut ReduceInterruptBudgetForLoop,
-                *mut Register,
                 Register,
                 FeedbackSlot,
             >(
@@ -10233,3 +10023,9 @@ impl MaglevAssembler {
         Assembler::bind(this as *mut Assembler, ZoneLabelRef::deref(&raw mut no_code_for_osr));
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/maglev/maglev_assembler.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

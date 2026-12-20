@@ -4,6 +4,7 @@
 //
 // From src/objects/bit-field-group.h
 
+use std::marker::PhantomData;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_6, BitField};
 use crate::src::common::globals::LanguageMode;
 use crate::src::objects::api_callbacks::AccessorInfoFlags;
@@ -53,15 +54,12 @@ use crate::src::objects::templates::FunctionTemplateInfoFlags;
 #[derive(Clone, Copy)]
 pub struct BitFieldGroup<Derived, U> {
     pub value: U,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 impl<Derived: Copy> BitFieldGroup<Derived, u32> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: 0, _of: std::marker::PhantomData } }
-
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value }
+    pub unsafe fn new() -> Self { Self { value: 0, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn value(self) -> u32 { self.value }
@@ -99,21 +97,21 @@ impl<Derived: Copy> BitFieldGroup<Derived, u32> {
 
 impl<Derived: Copy> BitFieldGroup<Derived, u8> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: 0, _of: std::marker::PhantomData } }
-
-    #[inline]
-    pub unsafe fn to_u8(self) -> u8 { self.value }
+    pub unsafe fn new() -> Self { Self { value: 0, _of: PhantomData } }
 }
 
 impl BitFieldGroup<FeedbackVectorFlags, u16> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { value: 0, _of: PhantomData } }
 }
 
 impl<Derived: Copy, U: Copy> BitFieldGroup<Derived, U> {
     /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
-    pub unsafe fn from_value(value: U) -> Self { Self { value, _of: std::marker::PhantomData } }
+    pub unsafe fn from_value(value: U) -> Self { Self { value, _of: PhantomData } }
+
+    #[inline]
+    pub unsafe fn to_value(self) -> U { self.value }
 
     #[inline]
     pub unsafe fn get<T: Copy, const N: i32, const M: i32, const K: u32, const L: i32, const N2: u8, const N2_2: u16>(

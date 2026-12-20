@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/heap-object-header-unittest.cc
 
+use std::ptr;
 use crate::lib::atomic::{MEMORY_ORDER_RELAXED, atomic_ref};
 use crate::lib::memory::{
     UniquePtrHeapObjectHeaderTestAllocatedSizeTest,
@@ -22,6 +23,7 @@ use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, ALLOCATI
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_2, expect_false_4,
+    expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -48,7 +50,7 @@ impl HeapObjectHeaderTestConstructorTest {
         rt::local!(header = HeapObjectHeader::construct(size, gc_info_index));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSize".as_ptr(),
                 c"header.AllocatedSize()".as_ptr(),
@@ -75,7 +77,7 @@ impl HeapObjectHeaderTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
@@ -104,7 +106,7 @@ impl HeapObjectHeaderTestConstructorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_in_construction::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_in_construction::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -122,7 +124,7 @@ impl HeapObjectHeaderTestConstructorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         26,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -141,7 +143,7 @@ impl HeapObjectHeaderTestConstructorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -159,7 +161,7 @@ impl HeapObjectHeaderTestConstructorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         27,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -181,7 +183,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Constructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 20), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 20), UniquePtrHeapObjectHeaderTestConstructorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapObjectHeaderTestConstructorTest>, UniquePtrHeapObjectHeaderTestConstructorTest>(TestFactoryImpl::<HeapObjectHeaderTestConstructorTest>::new_heap_object_header_test_constructor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Constructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 20), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 20), UniquePtrHeapObjectHeaderTestConstructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestConstructorTest>(TestFactoryImpl::<HeapObjectHeaderTestConstructorTest>::new_heap_object_header_test_constructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -211,7 +213,7 @@ pub static HEAP_OBJECT_HEADER_TEST_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapObjectHeaderTestConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestConstructorTestVtable {
         destroy: HeapObjectHeaderTestConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -271,12 +273,12 @@ pub static HEAP_OBJECT_HEADER_TEST_PAYLOAD_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_heap_object_header_test_payload_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_PAYLOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Payload".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -294,10 +296,7 @@ pub unsafe fn start_heap_object_header_test_payload_test_test_info() {
                 30,
             ),
             UniquePtrHeapObjectHeaderTestPayloadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HeapObjectHeaderTestPayloadTest>,
-                    UniquePtrHeapObjectHeaderTestPayloadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestPayloadTest>(
                     TestFactoryImpl::<HeapObjectHeaderTestPayloadTest>::new_heap_object_header_test_payload_test(),
                 ))
                 .0,
@@ -332,7 +331,7 @@ pub static HEAP_OBJECT_HEADER_TEST_PAYLOAD_TEST_VTABLE: rt::Const<
     (rt::VTable<HeapObjectHeaderTestPayloadTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestPayloadTestVtable {
         destroy: HeapObjectHeaderTestPayloadTest::destroy,
         delete: |p0| unsafe {
@@ -392,12 +391,12 @@ pub static HEAP_OBJECT_HEADER_TEST_PAYLOAD_END_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_heap_object_header_test_payload_end_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_PAYLOAD_END_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PayloadEnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -415,10 +414,7 @@ pub unsafe fn start_heap_object_header_test_payload_end_test_test_info() {
                 38,
             ),
             UniquePtrHeapObjectHeaderTestPayloadEndTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HeapObjectHeaderTestPayloadEndTest>,
-                    UniquePtrHeapObjectHeaderTestPayloadEndTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestPayloadEndTest>(
                     TestFactoryImpl::<HeapObjectHeaderTestPayloadEndTest>::new_heap_object_header_test_payload_end_test(
                     ),
                 ))
@@ -454,7 +450,7 @@ pub static HEAP_OBJECT_HEADER_TEST_PAYLOAD_END_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapObjectHeaderTestPayloadEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestPayloadEndTestVtable {
         destroy: HeapObjectHeaderTestPayloadEndTest::destroy,
         delete: |p0| unsafe {
@@ -481,7 +477,7 @@ impl HeapObjectHeaderTestGetGCInfoIndexTest {
         rt::local!(header = HeapObjectHeader::construct(size, gc_info_index));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
@@ -508,7 +504,7 @@ impl HeapObjectHeaderTestGetGCInfoIndexTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex<AccessMode::kAtomic>()".as_ptr(),
@@ -540,7 +536,7 @@ pub static HEAP_OBJECT_HEADER_TEST_GET_GC_INFO_INDEX_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_heap_object_header_test_get_gc_info_index_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_GET_GC_INFO_INDEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetGCInfoIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 46)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 46), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 46), UniquePtrHeapObjectHeaderTestGetGCInfoIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapObjectHeaderTestGetGCInfoIndexTest>, UniquePtrHeapObjectHeaderTestGetGCInfoIndexTest>(TestFactoryImpl::<HeapObjectHeaderTestGetGCInfoIndexTest>::new_heap_object_header_test_get_gc_info_index_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetGCInfoIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 46)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 46), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 46), UniquePtrHeapObjectHeaderTestGetGCInfoIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestGetGCInfoIndexTest>(TestFactoryImpl::<HeapObjectHeaderTestGetGCInfoIndexTest>::new_heap_object_header_test_get_gc_info_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -570,7 +566,7 @@ pub static HEAP_OBJECT_HEADER_TEST_GET_GC_INFO_INDEX_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapObjectHeaderTestGetGCInfoIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestGetGCInfoIndexTestVtable {
         destroy: HeapObjectHeaderTestGetGCInfoIndexTest::destroy,
         delete: |p0| unsafe {
@@ -597,7 +593,7 @@ impl HeapObjectHeaderTestAllocatedSizeTest {
         rt::local!(header = HeapObjectHeader::construct(size, gc_info_index));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSize".as_ptr(),
                 c"header.AllocatedSize()".as_ptr(),
@@ -624,7 +620,7 @@ impl HeapObjectHeaderTestAllocatedSizeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSize".as_ptr(),
                 c"header.AllocatedSize<AccessMode::kAtomic>()".as_ptr(),
@@ -656,7 +652,7 @@ pub static HEAP_OBJECT_HEADER_TEST_ALLOCATED_SIZE_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_heap_object_header_test_allocated_size_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_ALLOCATED_SIZE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocatedSize".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 54), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 54), UniquePtrHeapObjectHeaderTestAllocatedSizeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapObjectHeaderTestAllocatedSizeTest>, UniquePtrHeapObjectHeaderTestAllocatedSizeTest>(TestFactoryImpl::<HeapObjectHeaderTestAllocatedSizeTest>::new_heap_object_header_test_allocated_size_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocatedSize".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 54), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 54), UniquePtrHeapObjectHeaderTestAllocatedSizeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestAllocatedSizeTest>(TestFactoryImpl::<HeapObjectHeaderTestAllocatedSizeTest>::new_heap_object_header_test_allocated_size_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -686,7 +682,7 @@ pub static HEAP_OBJECT_HEADER_TEST_ALLOCATED_SIZE_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapObjectHeaderTestAllocatedSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestAllocatedSizeTestVtable {
         destroy: HeapObjectHeaderTestAllocatedSizeTest::destroy,
         delete: |p0| unsafe {
@@ -713,7 +709,7 @@ impl HeapObjectHeaderTestIsLargeObjectTest {
         rt::local!(header = HeapObjectHeader::construct(size, gc_info_index));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"false".as_ptr(),
                 c"header.IsLargeObject()".as_ptr(),
@@ -740,7 +736,7 @@ impl HeapObjectHeaderTestIsLargeObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"false".as_ptr(),
                 c"header.IsLargeObject<AccessMode::kAtomic>()".as_ptr(),
@@ -768,7 +764,7 @@ impl HeapObjectHeaderTestIsLargeObjectTest {
         rt::local!(large_header = HeapObjectHeader::construct(0, (17i32 + 1) as u16));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"true".as_ptr(),
                 c"large_header.IsLargeObject()".as_ptr(),
@@ -795,7 +791,7 @@ impl HeapObjectHeaderTestIsLargeObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"true".as_ptr(),
                 c"large_header.IsLargeObject<AccessMode::kAtomic>()".as_ptr(),
@@ -827,7 +823,7 @@ pub static HEAP_OBJECT_HEADER_TEST_IS_LARGE_OBJECT_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_heap_object_header_test_is_large_object_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_IS_LARGE_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsLargeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 62), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 62), UniquePtrHeapObjectHeaderTestIsLargeObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapObjectHeaderTestIsLargeObjectTest>, UniquePtrHeapObjectHeaderTestIsLargeObjectTest>(TestFactoryImpl::<HeapObjectHeaderTestIsLargeObjectTest>::new_heap_object_header_test_is_large_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsLargeObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 62), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 62), UniquePtrHeapObjectHeaderTestIsLargeObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestIsLargeObjectTest>(TestFactoryImpl::<HeapObjectHeaderTestIsLargeObjectTest>::new_heap_object_header_test_is_large_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -857,7 +853,7 @@ pub static HEAP_OBJECT_HEADER_TEST_IS_LARGE_OBJECT_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapObjectHeaderTestIsLargeObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestIsLargeObjectTestVtable {
         destroy: HeapObjectHeaderTestIsLargeObjectTest::destroy,
         delete: |p0| unsafe {
@@ -886,7 +882,7 @@ impl HeapObjectHeaderTestMarkObjectAsFullyConstructedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_in_construction::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_in_construction::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -904,7 +900,7 @@ impl HeapObjectHeaderTestMarkObjectAsFullyConstructedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         77,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -924,7 +920,7 @@ impl HeapObjectHeaderTestMarkObjectAsFullyConstructedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_in_construction::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_in_construction::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -942,7 +938,7 @@ impl HeapObjectHeaderTestMarkObjectAsFullyConstructedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         79,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -961,7 +957,7 @@ impl HeapObjectHeaderTestMarkObjectAsFullyConstructedTest {
         // mark_object_as_fully_constructed.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kSize".as_ptr(),
                 c"header.AllocatedSize()".as_ptr(),
@@ -994,40 +990,7 @@ pub static HEAP_OBJECT_HEADER_TEST_MARK_OBJECT_AS_FULLY_CONSTRUCTED_TEST_TEST_IN
 
 pub unsafe fn start_heap_object_header_test_mark_object_as_fully_constructed_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_MARK_OBJECT_AS_FULLY_CONSTRUCTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MarkObjectAsFullyConstructed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                73,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                73,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                73,
-            ),
-            UniquePtrHeapObjectHeaderTestMarkObjectAsFullyConstructedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HeapObjectHeaderTestMarkObjectAsFullyConstructedTest>,
-                    UniquePtrHeapObjectHeaderTestMarkObjectAsFullyConstructedTest,
-                >(TestFactoryImpl::<
-                    HeapObjectHeaderTestMarkObjectAsFullyConstructedTest,
-                >::new_heap_object_header_test_mark_object_as_fully_constructed_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkObjectAsFullyConstructed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 73), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 73), UniquePtrHeapObjectHeaderTestMarkObjectAsFullyConstructedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestMarkObjectAsFullyConstructedTest>(TestFactoryImpl::<HeapObjectHeaderTestMarkObjectAsFullyConstructedTest>::new_heap_object_header_test_mark_object_as_fully_constructed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1058,7 +1021,7 @@ pub static HEAP_OBJECT_HEADER_TEST_MARK_OBJECT_AS_FULLY_CONSTRUCTED_TEST_VTABLE:
     rt::VTable<HeapObjectHeaderTestMarkObjectAsFullyConstructedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestMarkObjectAsFullyConstructedTestVtable {
         destroy: HeapObjectHeaderTestMarkObjectAsFullyConstructedTest::destroy,
         delete: |p0| unsafe {
@@ -1087,7 +1050,7 @@ impl HeapObjectHeaderTestTryMarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1105,7 +1068,7 @@ impl HeapObjectHeaderTestTryMarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         89,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1124,7 +1087,7 @@ impl HeapObjectHeaderTestTryMarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(header)),
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(header)),
                     expected_result: true
                 }
             );
@@ -1140,7 +1103,7 @@ impl HeapObjectHeaderTestTryMarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         90,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1159,7 +1122,7 @@ impl HeapObjectHeaderTestTryMarkTest {
         // try_mark_atomic.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
@@ -1188,7 +1151,7 @@ impl HeapObjectHeaderTestTryMarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(header)),
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(header)),
                     expected_result: false
                 }
             );
@@ -1204,7 +1167,7 @@ impl HeapObjectHeaderTestTryMarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         94,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1223,7 +1186,7 @@ impl HeapObjectHeaderTestTryMarkTest {
         // try_mark_atomic.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
@@ -1252,7 +1215,7 @@ impl HeapObjectHeaderTestTryMarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -1270,7 +1233,7 @@ impl HeapObjectHeaderTestTryMarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         98,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1293,12 +1256,12 @@ pub static HEAP_OBJECT_HEADER_TEST_TRY_MARK_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_heap_object_header_test_try_mark_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_TRY_MARK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryMark".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1316,10 +1279,7 @@ pub unsafe fn start_heap_object_header_test_try_mark_test_test_info() {
                 85,
             ),
             UniquePtrHeapObjectHeaderTestTryMarkTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HeapObjectHeaderTestTryMarkTest>,
-                    UniquePtrHeapObjectHeaderTestTryMarkTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestTryMarkTest>(
                     TestFactoryImpl::<HeapObjectHeaderTestTryMarkTest>::new_heap_object_header_test_try_mark_test(),
                 ))
                 .0,
@@ -1354,7 +1314,7 @@ pub static HEAP_OBJECT_HEADER_TEST_TRY_MARK_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapObjectHeaderTestTryMarkTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestTryMarkTestVtable {
         destroy: HeapObjectHeaderTestTryMarkTest::destroy,
         delete: |p0| unsafe {
@@ -1383,7 +1343,7 @@ impl HeapObjectHeaderTestUnmarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1401,7 +1361,7 @@ impl HeapObjectHeaderTestUnmarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1416,44 +1376,14 @@ impl HeapObjectHeaderTestUnmarkTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(header)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
-                        106,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"header.TryMarkAtomic()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_4!(
+            HeapObjectHeader::try_mark_atomic(header),
+            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc",
+            c"header.TryMarkAtomic()"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
@@ -1482,7 +1412,7 @@ impl HeapObjectHeaderTestUnmarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -1500,7 +1430,7 @@ impl HeapObjectHeaderTestUnmarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         108,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1519,7 +1449,7 @@ impl HeapObjectHeaderTestUnmarkTest {
         // GCInfoIndex shares the same bitfield and should be unaffected by Unmark.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kGCInfoIndex".as_ptr(),
                 c"header.GetGCInfoIndex()".as_ptr(),
@@ -1559,7 +1489,7 @@ impl HeapObjectHeaderTestUnmarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(header2)),
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(header2)),
                     expected_result: true
                 }
             );
@@ -1575,7 +1505,7 @@ impl HeapObjectHeaderTestUnmarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         115,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1594,7 +1524,7 @@ impl HeapObjectHeaderTestUnmarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header2)),
                     expected_result: true
@@ -1612,7 +1542,7 @@ impl HeapObjectHeaderTestUnmarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         116,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1631,7 +1561,7 @@ impl HeapObjectHeaderTestUnmarkTest {
         // GCInfoIndex shares the same bitfield and should be unaffected by Unmark.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kGCInfoIndex".as_ptr(),
                 c"header2.GetGCInfoIndex()".as_ptr(),
@@ -1660,7 +1590,7 @@ impl HeapObjectHeaderTestUnmarkTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header2)),
                     expected_result: false
@@ -1678,7 +1608,7 @@ impl HeapObjectHeaderTestUnmarkTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         120,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1701,12 +1631,12 @@ pub static HEAP_OBJECT_HEADER_TEST_UNMARK_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_heap_object_header_test_unmark_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_UNMARK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unmark".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1724,10 +1654,7 @@ pub unsafe fn start_heap_object_header_test_unmark_test_test_info() {
                 101,
             ),
             UniquePtrHeapObjectHeaderTestUnmarkTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HeapObjectHeaderTestUnmarkTest>,
-                    UniquePtrHeapObjectHeaderTestUnmarkTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestUnmarkTest>(
                     TestFactoryImpl::<HeapObjectHeaderTestUnmarkTest>::new_heap_object_header_test_unmark_test(),
                 ))
                 .0,
@@ -1761,7 +1688,7 @@ pub struct HeapObjectHeaderTestUnmarkTestVtable {
 pub static HEAP_OBJECT_HEADER_TEST_UNMARK_TEST_VTABLE: rt::Const<(rt::VTable<HeapObjectHeaderTestUnmarkTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HeapObjectHeaderTestUnmarkTestVtable {
             destroy: HeapObjectHeaderTestUnmarkTest::destroy,
             delete: |p0| unsafe {
@@ -1809,9 +1736,7 @@ impl ConcurrentGCThread {
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         while HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>((*this).header) {}
-        use_2!(Use::new::<usize>(
-            &mut atomic_ref::<usize>::new::<8>(&raw mut (*(*this).payload).value).base.load(MEMORY_ORDER_RELAXED)
-        ));
+        use_2!(Use::new(&mut atomic_ref::new::<8>(&raw mut (*(*this).payload).value).base.load(MEMORY_ORDER_RELAXED)));
     }
 }
 
@@ -1833,7 +1758,7 @@ impl rt::Destroy for ConcurrentGCThread {
 pub static CONCURRENT_GC_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentGCThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentGCThreadVtable {
             destroy: ConcurrentGCThread::destroy,
             delete: |p0| unsafe {
@@ -1876,42 +1801,7 @@ pub static HEAP_OBJECT_HEADER_TEST_CONSTRUCTION_BIT_PROTECTS_NON_ATOMIC_WRITES_T
 
 pub unsafe fn start_heap_object_header_test_construction_bit_protects_non_atomic_writes_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_CONSTRUCTION_BIT_PROTECTS_NON_ATOMIC_WRITES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ConstructionBitProtectsNonAtomicWrites".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                150,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                150,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                150,
-            ),
-            UniquePtrHeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest>,
-                        UniquePtrHeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest,
-                    >(TestFactoryImpl::<
-                        HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest,
-                    >::new_heap_object_header_test_construction_bit_protects_non_atomic_writes_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructionBitProtectsNonAtomicWrites".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 150), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 150), UniquePtrHeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest>(TestFactoryImpl::<HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest>::new_heap_object_header_test_construction_bit_protects_non_atomic_writes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1943,7 +1833,7 @@ pub static HEAP_OBJECT_HEADER_TEST_CONSTRUCTION_BIT_PROTECTS_NON_ATOMIC_WRITES_T
     rt::VTable<HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTestVtable {
         destroy: HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest::destroy,
         delete: |p0| unsafe {

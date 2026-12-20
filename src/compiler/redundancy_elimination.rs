@@ -4,6 +4,7 @@
 //
 // From src/compiler/redundancy-elimination.cc, src/compiler/redundancy-elimination.h
 
+use std::ptr;
 use crate::src::base::flags::bitand_4;
 use crate::src::compiler::common_operator::type_guard_type_of;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
@@ -15,7 +16,7 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::{
-    CheckBoundsFlag, CheckBoundsParameters, CheckMinusZeroParameters, CheckTaggedInputMode, CheckTaggedInputParameters,
+    CheckBoundsParameters, CheckMinusZeroParameters, CheckTaggedInputMode, CheckTaggedInputParameters,
     NumberOperationHint, check_bounds_flag, check_bounds_parameters_of, check_minus_zero_parameters_of,
     check_tagged_input_parameters_of, number_operation_hint_of,
 };
@@ -67,9 +68,7 @@ pub struct PathChecksForEffectNodes {
 
 impl PathChecksForEffectNodes {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { info_for_node: ZoneVector::<*const EffectPathChecks>::new(zone) }
-    }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { info_for_node: ZoneVector::new(zone) } }
 }
 
 impl RedundancyElimination {
@@ -98,7 +97,7 @@ impl rt::Destroy for RedundancyElimination {
 pub static REDUNDANCY_ELIMINATION_VTABLE: rt::Const<(rt::VTable<RedundancyEliminationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RedundancyEliminationVtable {
             destroy: RedundancyElimination::destroy,
             delete: |p0| unsafe {
@@ -231,11 +230,9 @@ impl RedundancyElimination {
 }
 
 impl EffectPathChecks {
-    pub unsafe fn copy(zone: *mut Zone, checks: *const Self) -> *mut Self { Zone::make::<Self>(zone, *checks) }
+    pub unsafe fn copy(zone: *mut Zone, checks: *const Self) -> *mut Self { Zone::make(zone, *checks) }
 
-    pub unsafe fn empty(zone: *mut Zone) -> *const Self {
-        Zone::make::<Self>(zone, Self::new(std::ptr::null_mut::<RedundancyEliminationCheck>(), 0))
-    }
+    pub unsafe fn empty(zone: *mut Zone) -> *const Self { Zone::make(zone, Self::new(ptr::null_mut(), 0)) }
 
     pub unsafe fn equals(this: *const Self, that: *const Self) -> bool {
         if (*this).size != (*that).size {
@@ -272,6 +269,8 @@ impl EffectPathChecks {
         // Then we go through both lists in lock-step until we find
         // the common tail.
         while (*this).head != that_head {
+            rt::dcheck!(0 < (*this).size);
+            rt::dcheck!(!(*this).head.is_null());
             (*this).size = (*this).size.wrapping_sub(1);
             (*this).head = (*(*this).head).next;
             that_head = (*that_head).next;
@@ -279,8 +278,8 @@ impl EffectPathChecks {
     }
 
     pub unsafe fn add_check(this: *const Self, zone: *mut Zone, node: *mut Node) -> *const Self {
-        let head = Zone::make::<RedundancyEliminationCheck>(zone, RedundancyEliminationCheck::new(node, (*this).head));
-        Zone::make::<Self>(zone, Self::new(head, (*this).size.wrapping_add(1)))
+        let head = Zone::make(zone, RedundancyEliminationCheck::new(node, (*this).head));
+        Zone::make(zone, Self::new(head, (*this).size.wrapping_add(1)))
     }
 }
 
@@ -301,10 +300,10 @@ pub enum SubsumptionKind {
 
 impl Subsumption {
     #[inline]
-    pub unsafe fn none() -> Self { Self::new(SubsumptionKind::None, std::ptr::null::<Operator>()) }
+    pub unsafe fn none() -> Self { Self::new(SubsumptionKind::None, ptr::null()) }
 
     #[inline]
-    pub unsafe fn implicit() -> Self { Self::new(SubsumptionKind::Implicit, std::ptr::null::<Operator>()) }
+    pub unsafe fn implicit() -> Self { Self::new(SubsumptionKind::Implicit, ptr::null()) }
 
     #[inline]
     pub unsafe fn with_conversion(conversion_op: *const Operator) -> Self {
@@ -318,9 +317,11 @@ impl Subsumption {
     pub unsafe fn is_with_conversion(self) -> bool { matches!(self.kind, SubsumptionKind::WithConversion) }
 
     #[inline]
+    // DCHECK(is_with_conversion());
     pub unsafe fn conversion_operator(self) -> *const Operator { self.conversion_op }
 
     #[inline]
+    // DCHECK_EQ(kind == Kind::WithConversion, conversion_op != nullptr);
     pub unsafe fn new(kind: SubsumptionKind, conversion_op: *const Operator) -> Self { Self { kind, conversion_op } }
 }
 
@@ -439,6 +440,7 @@ pub unsafe fn check_subsumes(a: *const Node, b: *const Node, machine: *mut Machi
                         return Subsumption::none();
                     }
                 }
+                // DCHECK(!is_checked_with_feedback(a->op()));
                 _ => return Subsumption::none(),
             }
         }
@@ -474,9 +476,10 @@ impl EffectPathChecks {
             let subsumption =
                 check_subsumes((*check).node, node, MachineGraph::machine(jsgraph as *const MachineGraph));
             if !subsumption.is_none() && type_subsumes(node, (*check).node) {
+                rt::dcheck!(!Node::is_dead((*check).node));
                 let mut result = (*check).node;
                 if subsumption.is_with_conversion() {
-                    result = TFGraph::new_node_operator_node(
+                    result = TFGraph::new_node_with_node(
                         MachineGraph::graph(jsgraph as *const MachineGraph),
                         subsumption.conversion_operator(),
                         result,
@@ -486,7 +489,7 @@ impl EffectPathChecks {
             }
             check = (*check).next;
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 
     pub unsafe fn lookup_bounds_check_for(this: *const Self, node: *mut Node) -> *mut Node {
@@ -495,7 +498,7 @@ impl EffectPathChecks {
             if matches!(Node::opcode((*check).node), IrOpcodeValue::CheckBounds)
                 && Node::input_at((*check).node, 0) == node
                 && type_subsumes(node, (*check).node)
-                && bitand_4::<CheckBoundsFlag, u8>(
+                && bitand_4(
                     CheckBoundsParameters::flags(check_bounds_parameters_of(Node::op((*check).node))),
                     check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO,
                 )
@@ -505,29 +508,25 @@ impl EffectPathChecks {
             }
             check = (*check).next;
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 }
 
 impl PathChecksForEffectNodes {
     pub unsafe fn get(this: *const Self, node: *mut Node) -> *const EffectPathChecks {
         let id = Node::id(node) as usize;
-        if id < ZoneVector::<*const EffectPathChecks>::size(&raw const (*this).info_for_node) {
-            return *ZoneVector::<*const EffectPathChecks>::index(&raw const (*this).info_for_node, id);
+        if id < ZoneVector::size(&raw const (*this).info_for_node) {
+            return *ZoneVector::index(&raw const (*this).info_for_node, id);
         }
-        std::ptr::null::<EffectPathChecks>()
+        ptr::null()
     }
 
     pub unsafe fn set(this: *mut Self, node: *mut Node, checks: *const EffectPathChecks) {
         let id = Node::id(node) as usize;
-        if id >= ZoneVector::<*const EffectPathChecks>::size(&raw const (*this).info_for_node) {
-            ZoneVector::<*const EffectPathChecks>::resize_with_value(
-                &raw mut (*this).info_for_node,
-                id + 1,
-                &std::ptr::null::<EffectPathChecks>(),
-            );
+        if id >= ZoneVector::size(&raw const (*this).info_for_node) {
+            ZoneVector::resize_with_value(&raw mut (*this).info_for_node, id + 1, &ptr::null::<EffectPathChecks>());
         }
-        *ZoneVector::<*const EffectPathChecks>::index_mut(&raw mut (*this).info_for_node, id) = checks;
+        *ZoneVector::index_mut(&raw mut (*this).info_for_node, id) = checks;
     }
 }
 
@@ -547,8 +546,8 @@ impl RedundancyElimination {
                 this as *mut AdvancedReducer,
                 node,
                 check,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(check);
         }
@@ -564,6 +563,7 @@ impl RedundancyElimination {
             // the information from the loop entry edge.
             return Self::take_checks_from_first_effect(this, node);
         }
+        rt::dcheck!(matches!(Node::opcode(control), IrOpcodeValue::Merge));
         // Shortcut for the case when we do not know anything about some input.
         let input_count = Operator::effect_input_count(Node::op(node));
         for i in 0..input_count {
@@ -644,6 +644,17 @@ impl RedundancyElimination {
     }
 
     pub unsafe fn reduce_speculative_number_operation(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::SpeculativeNumberAdd)
+                || matches!(Node::opcode(node), IrOpcodeValue::SpeculativeNumberSubtract)
+                || matches!(Node::opcode(node), IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd)
+                || matches!(Node::opcode(node), IrOpcodeValue::SpeculativeAdditiveSafeIntegerSubtract)
+                || matches!(Node::opcode(node), IrOpcodeValue::SpeculativeSmallIntegerAdd)
+                || matches!(Node::opcode(node), IrOpcodeValue::SpeculativeSmallIntegerSubtract)
+                || matches!(Node::opcode(node), IrOpcodeValue::SpeculativeToNumber)
+        );
+        rt::dcheck!(1 == Operator::effect_input_count(Node::op(node)));
+        rt::dcheck!(1 == Operator::effect_output_count(Node::op(node)));
         let first = NodeProperties::get_value_input(node, 0);
         let effect = NodeProperties::get_effect_input(node, 0);
         let checks = PathChecksForEffectNodes::get(&raw const (*this).node_checks, effect);
@@ -682,10 +693,13 @@ impl RedundancyElimination {
                 return Reducer::no_change();
             }
         }
+        rt::dcheck!(0 == Operator::effect_input_count(Node::op(node)));
+        rt::dcheck!(0 == Operator::effect_output_count(Node::op(node)));
         Reducer::no_change()
     }
 
     pub unsafe fn take_checks_from_first_effect(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(1 == Operator::effect_output_count(Node::op(node)));
         let effect = NodeProperties::get_effect_input(node, 0);
         let checks = PathChecksForEffectNodes::get(&raw const (*this).node_checks, effect);
         // If we do not know anything about the predecessor, do not propagate just yet

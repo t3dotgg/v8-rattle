@@ -64,6 +64,7 @@ impl MemoryChunkLayout {
 
     #[inline]
     pub unsafe fn allocatable_memory_in_memory_chunk(space: AllocationSpace) -> usize {
+        rt::dcheck!(!matches!(space, AllocationSpace::CODE_LO_SPACE));
         if matches!(space, AllocationSpace::CODE_SPACE) {
             return Self::allocatable_memory_in_code_page();
         }

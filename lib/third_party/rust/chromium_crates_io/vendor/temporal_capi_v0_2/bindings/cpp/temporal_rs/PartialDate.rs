@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDate.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDate.hpp
 
-use crate::include::v8_maybe::{AssignMove, New};
+use crate::include::v8_maybe::{New, OpAssign};
 use crate::lib::optional::optional;
 use crate::lib::string_view::string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::{AnyCalendarKind,
@@ -67,7 +67,7 @@ impl PartialDate {
 }
 
 rt::forward!(PartialDate as New: new() -> Self = Self::new);
-rt::forward!(PartialDate as AssignMove<*const PartialDate, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(PartialDate as OpAssign<*const PartialDate, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
 
 impl PartialDate {
     #[inline]
@@ -81,24 +81,24 @@ impl PartialDate {
         // .calendar =
         CapiPartialDate {
             year: if (*this).year.base.base.base.base.base.has_value() {
-                OptionI32 { ok: *optional::<i32>::value(&raw const (*this).year), is_ok: true }
+                OptionI32 { ok: *optional::value(&raw const (*this).year), is_ok: true }
             } else {
                 OptionI32 { ok: 0, is_ok: false }
             },
             month: if (*this).month.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::<u8>::value(&raw const (*this).month), is_ok: true }
+                OptionU8 { ok: *optional::value(&raw const (*this).month), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
             month_code: DiplomatStringView { data: (*this).month_code.data(), len: (*this).month_code.size() },
             day: if (*this).day.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::<u8>::value(&raw const (*this).day), is_ok: true }
+                OptionU8 { ok: *optional::value(&raw const (*this).day), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
             era: DiplomatStringView { data: (*this).era.data(), len: (*this).era.size() },
             era_year: if (*this).era_year.base.base.base.base.base.has_value() {
-                OptionI32 { ok: *optional::<i32>::value(&raw const (*this).era_year), is_ok: true }
+                OptionI32 { ok: *optional::value(&raw const (*this).era_year), is_ok: true }
             } else {
                 OptionI32 { ok: 0, is_ok: false }
             },

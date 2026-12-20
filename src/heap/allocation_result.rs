@@ -60,31 +60,31 @@ impl AllocationResult {
     pub unsafe fn is_failure(self) -> bool { self.object.is_null() }
 
     #[inline]
-    pub unsafe fn to<T: Copy, T_2: Copy>(self, obj: *mut T) -> bool
+    pub unsafe fn to<T_2: Copy, T: Copy>(self, obj: *mut T) -> bool
     where
         T: New<usize>,
     {
         if self.is_failure() {
             return false;
         }
-        *obj = cast::<TaggedHeapObject, T, T_2, HeapObject>(self.object);
+        *obj = cast::<T_2, HeapObject, _, _>(self.object);
         true
     }
 
     #[inline]
     pub unsafe fn to_object_checked(self) -> TaggedHeapObject {
         check!(!self.is_failure(), c"!IsFailure()");
-        cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(self.object)
+        cast::<HeapObject, HeapObject, _, _>(self.object)
     }
 
     #[inline]
-    pub unsafe fn to_object(self) -> TaggedHeapObject {
-        cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(self.object)
-    }
+    // DCHECK(!is_failure());
+    pub unsafe fn to_object(self) -> TaggedHeapObject { cast::<HeapObject, HeapObject, _, _>(self.object) }
 
     #[inline]
+    // DCHECK(!is_failure());
     pub unsafe fn to_address(self) -> usize {
-        cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(self.object).address()
+        cast::<HeapObject, HeapObject, _, TaggedHeapObject>(self.object).address()
     }
 
     #[inline]

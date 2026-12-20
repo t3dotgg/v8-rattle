@@ -4,6 +4,7 @@
 //
 // From src/wasm/well-known-imports.cc, src/wasm/well-known-imports.h
 
+use std::marker::PhantomData;
 use crate::lib::atomic::{AtomicWellKnownImport, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::memory::UniquePtrArray_2;
 use crate::opaque::UpdateResultTag;
@@ -136,15 +137,13 @@ pub struct WellKnownImportsList {
 
 impl WellKnownImportsList {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrArray_2::<[AtomicWellKnownImport; 0], *mut AtomicWellKnownImport>::destroy(&raw mut (*this).statuses);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::destroy(&raw mut (*this).statuses); }
 
     pub const FOUND_INCOMPATIBILITY: StrongAlias<UpdateResultTag, bool> =
-        StrongAlias::<UpdateResultTag, bool> { value: false, _of: std::marker::PhantomData };
+        StrongAlias::<UpdateResultTag, bool> { value: false, _of: PhantomData };
 
     pub const OK: StrongAlias<UpdateResultTag, bool> =
-        StrongAlias::<UpdateResultTag, bool> { value: true, _of: std::marker::PhantomData };
+        StrongAlias::<UpdateResultTag, bool> { value: true, _of: PhantomData };
 
     #[inline]
     pub unsafe fn new() -> Self {
@@ -155,15 +154,16 @@ impl WellKnownImportsList {
     #[inline]
     pub unsafe fn initialize(this: *mut Self, size: i32) {
         const { assert!(WellKnownImport::Uninstantiated as i32 == 0) };
-        UniquePtrArray_2::<[AtomicWellKnownImport; 0], *mut AtomicWellKnownImport>::assign_move(
+        UniquePtrArray_2::assign_move(
             &raw mut (*this).statuses,
             &mut rt::scoped(make_unique_usize_well_known_import(size as usize)).0,
         );
     }
 
     #[inline]
+    // DCHECK_LT(index, size);
     pub unsafe fn get(self, index: i32) -> WellKnownImport {
-        __atomic_base::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::load(
+        __atomic_base::load(
             self.statuses.index(index as usize)
                 as *const __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
             MEMORY_ORDER_RELAXED,
@@ -268,9 +268,11 @@ impl WellKnownImportsList {
     /// Note: you probably want to be holding the associated NativeModule's
     /// {allocation_lock} when calling this method.
     pub unsafe fn update(this: *mut Self, entries: Vector<WellKnownImport>) -> StrongAlias<UpdateResultTag, bool> {
+        // DCHECK_EQ(entries.size(), static_cast<size_t>(size));
         for i in 0..entries.size() {
             let entry = *entries.index(i);
-            let old = __atomic_base::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::load(
+            rt::dcheck!(!matches!(entry, WellKnownImport::Uninstantiated));
+            let old = __atomic_base::load(
                 (*this).statuses.index(i)
                     as *const __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
                 MEMORY_ORDER_RELAXED,
@@ -282,7 +284,7 @@ impl WellKnownImportsList {
                 continue;
             }
             if matches!(old, WellKnownImport::Uninstantiated) {
-                __atomic_base::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::store(
+                __atomic_base::store(
                     (*this).statuses.index(i)
                         as *mut __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
                     entry,
@@ -297,20 +299,19 @@ impl WellKnownImportsList {
                 // against pathological cases seems more important than being lenient
                 // towards almost-well-behaved modules.
                 for j in 0..entries.size() {
-                    if is_compile_time_import(
-                        __atomic_base::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::load(
-                            (*this).statuses.index(j)
-                                as *const __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
-                            MEMORY_ORDER_RELAXED,
-                        ),
-                    ) {
+                    if is_compile_time_import(__atomic_base::load(
+                        (*this).statuses.index(j)
+                            as *const __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
+                        MEMORY_ORDER_RELAXED,
+                    )) {
                         // Since compile-time imports take precedence over provided imports,
                         // they cannot cause an invalidation of a well-known import and
                         // we can keep their status; and that is load-bearing so that
                         // instantiation knows which imports to provide "magically".
+                        rt::dcheck!(i != j);
                         continue;
                     }
-                    __atomic_base::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::store(
+                    __atomic_base::store(
                         (*this).statuses.index(j)
                             as *mut __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
                         WellKnownImport::Generic,
@@ -325,8 +326,10 @@ impl WellKnownImportsList {
 
     /// Intended for deserialization. Does not check consistency with code.
     pub unsafe fn initialize_well_known_import(this: *mut Self, entries: ConstVector<WellKnownImport>) {
+        // DCHECK_EQ(entries.size(), static_cast<size_t>(size));
         for i in 0..entries.size() {
-            __atomic_base::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::store(
+            // DCHECK_EQ(WellKnownImport::Uninstantiated, statuses[i].load(std::memory_order_relaxed));
+            __atomic_base::store(
                 (*this).statuses.index(i)
                     as *mut __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
                 *entries.index(i),

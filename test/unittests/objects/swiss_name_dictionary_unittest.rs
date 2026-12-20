@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/swiss-name-dictionary-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrSwissNameDictionaryTestAddAtBoundariesTest, UniquePtrSwissNameDictionaryTestAllocationTest,
     UniquePtrSwissNameDictionaryTestAtFullCapacityTest, UniquePtrSwissNameDictionaryTestBeyondInitialGroupTest,
@@ -65,14 +66,13 @@ pub struct RuntimeTestRunner {
 impl RuntimeTestRunner {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, initial_capacity: u32, keys: *mut KeyCache) -> Self {
-        let mut this = Self { table: DirectHandle::<SwissNameDictionary>::new(), isolate, keys };
-        this.table = DirectHandle::<SwissNameDictionary>::from_handle(
-            FactoryBase::<Factory>::new_swiss_name_dictionary_with_capacity::<Isolate>(
+        let mut this = Self { table: DirectHandle::new(), isolate, keys };
+        this.table =
+            DirectHandle::from_handle(FactoryBase::<Factory>::new_swiss_name_dictionary_with_capacity::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 initial_capacity,
                 AllocationType::Young,
-            ),
-        );
+            ));
         this
     }
 
@@ -82,14 +82,8 @@ impl RuntimeTestRunner {
     pub unsafe fn is_enabled() -> bool { true }
 
     pub unsafe fn add(this: *mut Self, key: DirectHandle<Name>, value: DirectHandle<Object>, details: PropertyDetails) {
-        let updated_table = SwissNameDictionary::add_direct_handle(
-            (*this).isolate,
-            (*this).table,
-            key,
-            value,
-            details,
-            std::ptr::null_mut::<InternalIndex>(),
-        );
+        let updated_table =
+            SwissNameDictionary::add((*this).isolate, (*this).table, key, value, details, ptr::null_mut());
         (*this).table = updated_table;
     }
 }
@@ -101,7 +95,7 @@ impl RuntimeTestRunner {
         SwissNameDictionary::find_entry_direct_handle(
             (*this).table.arrow().arrow().arrow(),
             (*this).isolate,
-            DirectHandle::<Object>::from_direct_handle_name(key),
+            DirectHandle::from_direct_handle_name(key),
         )
     }
 }
@@ -114,7 +108,7 @@ impl RuntimeTestRunner {
     /// in that order.
     pub unsafe fn get_data(this: *mut Self, entry: InternalIndex) -> DirectHandle<FixedArray> {
         if entry.is_found() {
-            let data = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let data = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                 3,
                 AllocationType::Young,
@@ -140,8 +134,8 @@ impl RuntimeTestRunner {
             data
         } else {
             DirectHandle::<FixedArray>::from_direct_handle_fixed_array_read_only(direct_handle_tagged::<
-                TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>,
                 ReadOnly<FixedArray>,
+                TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>,
             >(
                 ReadOnlyRoots::from_isolate((*this).isolate).empty_fixed_array(),
                 (*this).isolate,
@@ -192,21 +186,21 @@ impl RuntimeTestRunner {
     ) {
         if capacity.base.base.base.base.base.has_value() {
             check_eq_2!(
-                *optional::<u32>::value_mut(&raw mut capacity),
+                *optional::value_mut(&raw mut capacity),
                 SwissNameDictionary::capacity((*this).table.arrow().arrow().arrow()),
                 c"capacity.value() == table->Capacity()"
             );
         }
         if elements.base.base.base.base.base.has_value() {
             check_eq_2!(
-                *optional::<u32>::value_mut(&raw mut elements),
+                *optional::value_mut(&raw mut elements),
                 SwissNameDictionary::number_of_elements((*this).table.arrow().arrow().arrow()),
                 c"elements.value() == table->NumberOfElements()"
             );
         }
         if deleted.base.base.base.base.base.has_value() {
             check_eq_2!(
-                *optional::<u32>::value_mut(&raw mut deleted),
+                *optional::value_mut(&raw mut deleted),
                 SwissNameDictionary::number_of_deleted_elements((*this).table.arrow().arrow().arrow()),
                 c"deleted.value() == table->NumberOfDeletedElements()"
             );
@@ -234,24 +228,28 @@ impl RuntimeTestRunner {
                 index,
                 &raw mut key,
             ) {
-                check_lt_3!(i, vector::<string, allocator<string>>::size(expected_keys), c"i < expected_keys.size()");
+                check_lt_3!(
+                    i,
+                    vector::<string, allocator<string>>::size_string(expected_keys),
+                    c"i < expected_keys.size()"
+                );
                 let expected_key = create_key_with_hash(
                     (*this).isolate,
                     (*this).keys,
                     &rt::scoped(Key {
-                        str_: string::new_copy(vector::<string, allocator<string>>::index(expected_keys, i)),
+                        str_: string::new_copy(vector::<string, allocator<string>>::index_string(expected_keys, i)),
                         h1_override: FakeH1Opt::new(),
                         h2_override: FakeH2Opt::new(),
                     })
                     .0,
                 );
-                let _cmp = cmp_eq_impl_object_2::<Name>(key, expected_key.deref());
+                let _cmp = cmp_eq_impl_object_2(key, expected_key.deref());
                 rt::check!(_cmp, v8_fatal, c"key == *expected_key");
                 i = i.wrapping_add(1);
             }
             IndexIterator::inc(&raw mut begin);
         }
-        check_eq_3!(i, vector::<string, allocator<string>>::size(expected_keys), c"i == expected_keys.size()");
+        check_eq_3!(i, vector::<string, allocator<string>>::size_string(expected_keys), c"i == expected_keys.size()");
     }
 }
 
@@ -336,7 +334,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CapacityFor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 163), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 163), UniquePtrSwissNameDictionaryTestCapacityForTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestCapacityForTest>, UniquePtrSwissNameDictionaryTestCapacityForTest>(TestFactoryImpl::<SwissNameDictionaryTestCapacityForTest>::new_swiss_name_dictionary_test_capacity_for_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CapacityFor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 163), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 163), UniquePtrSwissNameDictionaryTestCapacityForTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestCapacityForTest>(TestFactoryImpl::<SwissNameDictionaryTestCapacityForTest>::new_swiss_name_dictionary_test_capacity_for_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -372,7 +370,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_CAPACITY_FOR_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestCapacityForTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestCapacityForTestVtable {
         destroy: SwissNameDictionaryTestCapacityForTest::destroy,
         delete: |p0| unsafe {
@@ -423,7 +421,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_MAX_USABLE_CAPACITY_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_swiss_name_dictionary_test_max_usable_capacity_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_MAX_USABLE_CAPACITY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MaxUsableCapacity".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 185)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 185), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 185), UniquePtrSwissNameDictionaryTestMaxUsableCapacityTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestMaxUsableCapacityTest>, UniquePtrSwissNameDictionaryTestMaxUsableCapacityTest>(TestFactoryImpl::<SwissNameDictionaryTestMaxUsableCapacityTest>::new_swiss_name_dictionary_test_max_usable_capacity_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MaxUsableCapacity".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 185)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 185), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 185), UniquePtrSwissNameDictionaryTestMaxUsableCapacityTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestMaxUsableCapacityTest>(TestFactoryImpl::<SwissNameDictionaryTestMaxUsableCapacityTest>::new_swiss_name_dictionary_test_max_usable_capacity_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -459,7 +457,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_MAX_USABLE_CAPACITY_TEST_VTABLE: rt::Const
     rt::VTable<SwissNameDictionaryTestMaxUsableCapacityTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestMaxUsableCapacityTestVtable {
         destroy: SwissNameDictionaryTestMaxUsableCapacityTest::destroy,
         delete: |p0| unsafe {
@@ -506,12 +504,12 @@ pub static SWISS_NAME_DICTIONARY_TEST_SIZE_FOR_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_swiss_name_dictionary_test_size_for_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_SIZE_FOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SizeFor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -529,10 +527,7 @@ pub unsafe fn start_swiss_name_dictionary_test_size_for_test_test_info() {
                 196,
             ),
             UniquePtrSwissNameDictionaryTestSizeForTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SwissNameDictionaryTestSizeForTest>,
-                    UniquePtrSwissNameDictionaryTestSizeForTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestSizeForTest>(
                     TestFactoryImpl::<SwissNameDictionaryTestSizeForTest>::new_swiss_name_dictionary_test_size_for_test(
                     ),
                 ))
@@ -574,7 +569,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SIZE_FOR_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestSizeForTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestSizeForTestVtable {
         destroy: SwissNameDictionaryTestSizeForTest::destroy,
         delete: |p0| unsafe {
@@ -614,7 +609,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_ADD_AT_BOUNDARIES_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_swiss_name_dictionary_test_add_at_boundaries_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_ADD_AT_BOUNDARIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddAtBoundaries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestAddAtBoundariesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestAddAtBoundariesTest>, UniquePtrSwissNameDictionaryTestAddAtBoundariesTest>(TestFactoryImpl::<SwissNameDictionaryTestAddAtBoundariesTest>::new_swiss_name_dictionary_test_add_at_boundaries_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddAtBoundaries".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestAddAtBoundariesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestAddAtBoundariesTest>(TestFactoryImpl::<SwissNameDictionaryTestAddAtBoundariesTest>::new_swiss_name_dictionary_test_add_at_boundaries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -640,7 +635,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_ALLOCATION_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_swiss_name_dictionary_test_allocation_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Allocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestAllocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestAllocationTest>, UniquePtrSwissNameDictionaryTestAllocationTest>(TestFactoryImpl::<SwissNameDictionaryTestAllocationTest>::new_swiss_name_dictionary_test_allocation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Allocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestAllocationTest>(TestFactoryImpl::<SwissNameDictionaryTestAllocationTest>::new_swiss_name_dictionary_test_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -666,7 +661,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_AT_FULL_CAPACITY_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_swiss_name_dictionary_test_at_full_capacity_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_AT_FULL_CAPACITY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AtFullCapacity".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestAtFullCapacityTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestAtFullCapacityTest>, UniquePtrSwissNameDictionaryTestAtFullCapacityTest>(TestFactoryImpl::<SwissNameDictionaryTestAtFullCapacityTest>::new_swiss_name_dictionary_test_at_full_capacity_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AtFullCapacity".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestAtFullCapacityTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestAtFullCapacityTest>(TestFactoryImpl::<SwissNameDictionaryTestAtFullCapacityTest>::new_swiss_name_dictionary_test_at_full_capacity_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -692,7 +687,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_BEYOND_INITIAL_GROUP_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_swiss_name_dictionary_test_beyond_initial_group_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_BEYOND_INITIAL_GROUP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BeyondInitialGroup".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestBeyondInitialGroupTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestBeyondInitialGroupTest>, UniquePtrSwissNameDictionaryTestBeyondInitialGroupTest>(TestFactoryImpl::<SwissNameDictionaryTestBeyondInitialGroupTest>::new_swiss_name_dictionary_test_beyond_initial_group_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BeyondInitialGroup".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestBeyondInitialGroupTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestBeyondInitialGroupTest>(TestFactoryImpl::<SwissNameDictionaryTestBeyondInitialGroupTest>::new_swiss_name_dictionary_test_beyond_initial_group_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -719,12 +714,12 @@ pub static SWISS_NAME_DICTIONARY_TEST_COPY_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_swiss_name_dictionary_test_copy_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_COPY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Copy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -742,10 +737,7 @@ pub unsafe fn start_swiss_name_dictionary_test_copy_test_test_info() {
                 234,
             ),
             UniquePtrSwissNameDictionaryTestCopyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SwissNameDictionaryTestCopyTest>,
-                    UniquePtrSwissNameDictionaryTestCopyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestCopyTest>(
                     TestFactoryImpl::<SwissNameDictionaryTestCopyTest>::new_swiss_name_dictionary_test_copy_test(),
                 ))
                 .0,
@@ -776,7 +768,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_DELETE_AT_BOUNDARIES_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_swiss_name_dictionary_test_delete_at_boundaries_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_DELETE_AT_BOUNDARIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeleteAtBoundaries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestDeleteAtBoundariesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestDeleteAtBoundariesTest>, UniquePtrSwissNameDictionaryTestDeleteAtBoundariesTest>(TestFactoryImpl::<SwissNameDictionaryTestDeleteAtBoundariesTest>::new_swiss_name_dictionary_test_delete_at_boundaries_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeleteAtBoundaries".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestDeleteAtBoundariesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestDeleteAtBoundariesTest>(TestFactoryImpl::<SwissNameDictionaryTestDeleteAtBoundariesTest>::new_swiss_name_dictionary_test_delete_at_boundaries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -803,12 +795,12 @@ pub static SWISS_NAME_DICTIONARY_TEST_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_swiss_name_dictionary_test_empty_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_EMPTY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -826,10 +818,7 @@ pub unsafe fn start_swiss_name_dictionary_test_empty_test_test_info() {
                 234,
             ),
             UniquePtrSwissNameDictionaryTestEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SwissNameDictionaryTestEmptyTest>,
-                    UniquePtrSwissNameDictionaryTestEmptyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestEmptyTest>(
                     TestFactoryImpl::<SwissNameDictionaryTestEmptyTest>::new_swiss_name_dictionary_test_empty_test(),
                 ))
                 .0,
@@ -860,7 +849,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_ENUMERATION_ORDER_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_swiss_name_dictionary_test_enumeration_order_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_ENUMERATION_ORDER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnumerationOrder".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestEnumerationOrderTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestEnumerationOrderTest>, UniquePtrSwissNameDictionaryTestEnumerationOrderTest>(TestFactoryImpl::<SwissNameDictionaryTestEnumerationOrderTest>::new_swiss_name_dictionary_test_enumeration_order_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnumerationOrder".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestEnumerationOrderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestEnumerationOrderTest>(TestFactoryImpl::<SwissNameDictionaryTestEnumerationOrderTest>::new_swiss_name_dictionary_test_enumeration_order_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -887,40 +876,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_OVERWRITE_PRESENT_AT_BOUNDARIES_TEST_TEST_
 
 pub unsafe fn start_swiss_name_dictionary_test_overwrite_present_at_boundaries_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_OVERWRITE_PRESENT_AT_BOUNDARIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OverwritePresentAtBoundaries".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                234,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
-                234,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
-                234,
-            ),
-            UniquePtrSwissNameDictionaryTestOverwritePresentAtBoundariesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SwissNameDictionaryTestOverwritePresentAtBoundariesTest>,
-                    UniquePtrSwissNameDictionaryTestOverwritePresentAtBoundariesTest,
-                >(TestFactoryImpl::<
-                    SwissNameDictionaryTestOverwritePresentAtBoundariesTest,
-                >::new_swiss_name_dictionary_test_overwrite_present_at_boundaries_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OverwritePresentAtBoundaries".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestOverwritePresentAtBoundariesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestOverwritePresentAtBoundariesTest>(TestFactoryImpl::<SwissNameDictionaryTestOverwritePresentAtBoundariesTest>::new_swiss_name_dictionary_test_overwrite_present_at_boundaries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -946,7 +902,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_RE_ADD_SAME_KEY_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_swiss_name_dictionary_test_re_add_same_key_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_RE_ADD_SAME_KEY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReAddSameKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestReAddSameKeyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestReAddSameKeyTest>, UniquePtrSwissNameDictionaryTestReAddSameKeyTest>(TestFactoryImpl::<SwissNameDictionaryTestReAddSameKeyTest>::new_swiss_name_dictionary_test_re_add_same_key_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReAddSameKey".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestReAddSameKeyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestReAddSameKeyTest>(TestFactoryImpl::<SwissNameDictionaryTestReAddSameKeyTest>::new_swiss_name_dictionary_test_re_add_same_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -972,7 +928,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_REHASH_INPLACE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_swiss_name_dictionary_test_rehash_inplace_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_REHASH_INPLACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RehashInplace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestRehashInplaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestRehashInplaceTest>, UniquePtrSwissNameDictionaryTestRehashInplaceTest>(TestFactoryImpl::<SwissNameDictionaryTestRehashInplaceTest>::new_swiss_name_dictionary_test_rehash_inplace_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RehashInplace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestRehashInplaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestRehashInplaceTest>(TestFactoryImpl::<SwissNameDictionaryTestRehashInplaceTest>::new_swiss_name_dictionary_test_rehash_inplace_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -999,12 +955,12 @@ pub static SWISS_NAME_DICTIONARY_TEST_RESIZE1_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_swiss_name_dictionary_test_resize1_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_RESIZE1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Resize1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1022,10 +978,7 @@ pub unsafe fn start_swiss_name_dictionary_test_resize1_test_test_info() {
                 234,
             ),
             UniquePtrSwissNameDictionaryTestResize1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SwissNameDictionaryTestResize1Test>,
-                    UniquePtrSwissNameDictionaryTestResize1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestResize1Test>(
                     TestFactoryImpl::<SwissNameDictionaryTestResize1Test>::new_swiss_name_dictionary_test_resize1_test(
                     ),
                 ))
@@ -1058,12 +1011,12 @@ pub static SWISS_NAME_DICTIONARY_TEST_RESIZE2_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_swiss_name_dictionary_test_resize2_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_RESIZE2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Resize2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1081,10 +1034,7 @@ pub unsafe fn start_swiss_name_dictionary_test_resize2_test_test_info() {
                 234,
             ),
             UniquePtrSwissNameDictionaryTestResize2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SwissNameDictionaryTestResize2Test>,
-                    UniquePtrSwissNameDictionaryTestResize2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestResize2Test>(
                     TestFactoryImpl::<SwissNameDictionaryTestResize2Test>::new_swiss_name_dictionary_test_resize2_test(
                     ),
                 ))
@@ -1117,12 +1067,12 @@ pub static SWISS_NAME_DICTIONARY_TEST_SAME_H2_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_swiss_name_dictionary_test_same_h2_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_SAME_H2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SameH2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1140,10 +1090,7 @@ pub unsafe fn start_swiss_name_dictionary_test_same_h2_test_test_info() {
                 234,
             ),
             UniquePtrSwissNameDictionaryTestSameH2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SwissNameDictionaryTestSameH2Test>,
-                    UniquePtrSwissNameDictionaryTestSameH2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestSameH2Test>(
                     TestFactoryImpl::<SwissNameDictionaryTestSameH2Test>::new_swiss_name_dictionary_test_same_h2_test(),
                 ))
                 .0,
@@ -1174,7 +1121,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SHRINK_ON_DELETE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_swiss_name_dictionary_test_shrink_on_delete_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_SHRINK_ON_DELETE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkOnDelete".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestShrinkOnDeleteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestShrinkOnDeleteTest>, UniquePtrSwissNameDictionaryTestShrinkOnDeleteTest>(TestFactoryImpl::<SwissNameDictionaryTestShrinkOnDeleteTest>::new_swiss_name_dictionary_test_shrink_on_delete_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkOnDelete".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestShrinkOnDeleteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestShrinkOnDeleteTest>(TestFactoryImpl::<SwissNameDictionaryTestShrinkOnDeleteTest>::new_swiss_name_dictionary_test_shrink_on_delete_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1200,7 +1147,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SHRINK_TO_INITIAL_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_swiss_name_dictionary_test_shrink_to_initial_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_SHRINK_TO_INITIAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkToInitial".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestShrinkToInitialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestShrinkToInitialTest>, UniquePtrSwissNameDictionaryTestShrinkToInitialTest>(TestFactoryImpl::<SwissNameDictionaryTestShrinkToInitialTest>::new_swiss_name_dictionary_test_shrink_to_initial_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkToInitial".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestShrinkToInitialTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestShrinkToInitialTest>(TestFactoryImpl::<SwissNameDictionaryTestShrinkToInitialTest>::new_swiss_name_dictionary_test_shrink_to_initial_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1227,12 +1174,12 @@ pub static SWISS_NAME_DICTIONARY_TEST_SHRINK_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_swiss_name_dictionary_test_shrink_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_SHRINK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Shrink".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1250,10 +1197,7 @@ pub unsafe fn start_swiss_name_dictionary_test_shrink_test_test_info() {
                 234,
             ),
             UniquePtrSwissNameDictionaryTestShrinkTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SwissNameDictionaryTestShrinkTest>,
-                    UniquePtrSwissNameDictionaryTestShrinkTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestShrinkTest>(
                     TestFactoryImpl::<SwissNameDictionaryTestShrinkTest>::new_swiss_name_dictionary_test_shrink_test(),
                 ))
                 .0,
@@ -1284,7 +1228,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SIMPLE_ADD_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_swiss_name_dictionary_test_simple_add_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_SIMPLE_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestSimpleAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestSimpleAddTest>, UniquePtrSwissNameDictionaryTestSimpleAddTest>(TestFactoryImpl::<SwissNameDictionaryTestSimpleAddTest>::new_swiss_name_dictionary_test_simple_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestSimpleAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestSimpleAddTest>(TestFactoryImpl::<SwissNameDictionaryTestSimpleAddTest>::new_swiss_name_dictionary_test_simple_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1310,7 +1254,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SIMPLE_DELETE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_swiss_name_dictionary_test_simple_delete_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_SIMPLE_DELETE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleDelete".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestSimpleDeleteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestSimpleDeleteTest>, UniquePtrSwissNameDictionaryTestSimpleDeleteTest>(TestFactoryImpl::<SwissNameDictionaryTestSimpleDeleteTest>::new_swiss_name_dictionary_test_simple_delete_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleDelete".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestSimpleDeleteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestSimpleDeleteTest>(TestFactoryImpl::<SwissNameDictionaryTestSimpleDeleteTest>::new_swiss_name_dictionary_test_simple_delete_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1336,7 +1280,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SIMPLE_UPDATE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_swiss_name_dictionary_test_simple_update_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_SIMPLE_UPDATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleUpdate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestSimpleUpdateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestSimpleUpdateTest>, UniquePtrSwissNameDictionaryTestSimpleUpdateTest>(TestFactoryImpl::<SwissNameDictionaryTestSimpleUpdateTest>::new_swiss_name_dictionary_test_simple_update_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleUpdate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestSimpleUpdateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestSimpleUpdateTest>(TestFactoryImpl::<SwissNameDictionaryTestSimpleUpdateTest>::new_swiss_name_dictionary_test_simple_update_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1362,7 +1306,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_UPDATE_AT_BOUNDARIES_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_swiss_name_dictionary_test_update_at_boundaries_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_UPDATE_AT_BOUNDARIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UpdateAtBoundaries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestUpdateAtBoundariesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestUpdateAtBoundariesTest>, UniquePtrSwissNameDictionaryTestUpdateAtBoundariesTest>(TestFactoryImpl::<SwissNameDictionaryTestUpdateAtBoundariesTest>::new_swiss_name_dictionary_test_update_at_boundaries_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UpdateAtBoundaries".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestUpdateAtBoundariesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestUpdateAtBoundariesTest>(TestFactoryImpl::<SwissNameDictionaryTestUpdateAtBoundariesTest>::new_swiss_name_dictionary_test_update_at_boundaries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1388,7 +1332,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_WRAP_AROUND_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_swiss_name_dictionary_test_wrap_around_test_test_info() {
     *SWISS_NAME_DICTIONARY_TEST_WRAP_AROUND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapAround".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestWrapAroundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SwissNameDictionaryTestWrapAroundTest>, UniquePtrSwissNameDictionaryTestWrapAroundTest>(TestFactoryImpl::<SwissNameDictionaryTestWrapAroundTest>::new_swiss_name_dictionary_test_wrap_around_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SwissNameDictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapAround".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/swiss-name-dictionary-unittest.cc".as_ptr(), 234), UniquePtrSwissNameDictionaryTestWrapAroundTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSwissNameDictionaryTestWrapAroundTest>(TestFactoryImpl::<SwissNameDictionaryTestWrapAroundTest>::new_swiss_name_dictionary_test_wrap_around_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1870,7 +1814,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_ADD_AT_BOUNDARIES_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestAddAtBoundariesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestAddAtBoundariesTestVtable {
         destroy: SwissNameDictionaryTestAddAtBoundariesTest::destroy,
         delete: |p0| unsafe {
@@ -1899,7 +1843,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_ALLOCATION_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestAllocationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestAllocationTestVtable {
         destroy: SwissNameDictionaryTestAllocationTest::destroy,
         delete: |p0| unsafe {
@@ -1928,7 +1872,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_AT_FULL_CAPACITY_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestAtFullCapacityTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestAtFullCapacityTestVtable {
         destroy: SwissNameDictionaryTestAtFullCapacityTest::destroy,
         delete: |p0| unsafe {
@@ -1957,7 +1901,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_BEYOND_INITIAL_GROUP_TEST_VTABLE: rt::Cons
     rt::VTable<SwissNameDictionaryTestBeyondInitialGroupTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestBeyondInitialGroupTestVtable {
         destroy: SwissNameDictionaryTestBeyondInitialGroupTest::destroy,
         delete: |p0| unsafe {
@@ -1986,7 +1930,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_COPY_TEST_VTABLE: rt::Const<
     (rt::VTable<SwissNameDictionaryTestCopyTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestCopyTestVtable {
         destroy: SwissNameDictionaryTestCopyTest::destroy,
         delete: |p0| unsafe {
@@ -2015,7 +1959,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_DELETE_AT_BOUNDARIES_TEST_VTABLE: rt::Cons
     rt::VTable<SwissNameDictionaryTestDeleteAtBoundariesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestDeleteAtBoundariesTestVtable {
         destroy: SwissNameDictionaryTestDeleteAtBoundariesTest::destroy,
         delete: |p0| unsafe {
@@ -2044,7 +1988,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_EMPTY_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestEmptyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestEmptyTestVtable {
         destroy: SwissNameDictionaryTestEmptyTest::destroy,
         delete: |p0| unsafe {
@@ -2073,7 +2017,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_ENUMERATION_ORDER_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestEnumerationOrderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestEnumerationOrderTestVtable {
         destroy: SwissNameDictionaryTestEnumerationOrderTest::destroy,
         delete: |p0| unsafe {
@@ -2103,7 +2047,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_OVERWRITE_PRESENT_AT_BOUNDARIES_TEST_VTABL
     rt::VTable<SwissNameDictionaryTestOverwritePresentAtBoundariesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestOverwritePresentAtBoundariesTestVtable {
         destroy: SwissNameDictionaryTestOverwritePresentAtBoundariesTest::destroy,
         delete: |p0| unsafe {
@@ -2132,7 +2076,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_RE_ADD_SAME_KEY_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestReAddSameKeyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestReAddSameKeyTestVtable {
         destroy: SwissNameDictionaryTestReAddSameKeyTest::destroy,
         delete: |p0| unsafe {
@@ -2161,7 +2105,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_REHASH_INPLACE_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestRehashInplaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestRehashInplaceTestVtable {
         destroy: SwissNameDictionaryTestRehashInplaceTest::destroy,
         delete: |p0| unsafe {
@@ -2190,7 +2134,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_RESIZE1_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestResize1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestResize1TestVtable {
         destroy: SwissNameDictionaryTestResize1Test::destroy,
         delete: |p0| unsafe {
@@ -2219,7 +2163,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_RESIZE2_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestResize2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestResize2TestVtable {
         destroy: SwissNameDictionaryTestResize2Test::destroy,
         delete: |p0| unsafe {
@@ -2248,7 +2192,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SAME_H2_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestSameH2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestSameH2TestVtable {
         destroy: SwissNameDictionaryTestSameH2Test::destroy,
         delete: |p0| unsafe {
@@ -2277,7 +2221,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SHRINK_ON_DELETE_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestShrinkOnDeleteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestShrinkOnDeleteTestVtable {
         destroy: SwissNameDictionaryTestShrinkOnDeleteTest::destroy,
         delete: |p0| unsafe {
@@ -2306,7 +2250,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SHRINK_TO_INITIAL_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestShrinkToInitialTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestShrinkToInitialTestVtable {
         destroy: SwissNameDictionaryTestShrinkToInitialTest::destroy,
         delete: |p0| unsafe {
@@ -2335,7 +2279,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SHRINK_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestShrinkTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestShrinkTestVtable {
         destroy: SwissNameDictionaryTestShrinkTest::destroy,
         delete: |p0| unsafe {
@@ -2364,7 +2308,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SIMPLE_ADD_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestSimpleAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestSimpleAddTestVtable {
         destroy: SwissNameDictionaryTestSimpleAddTest::destroy,
         delete: |p0| unsafe {
@@ -2393,7 +2337,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SIMPLE_DELETE_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestSimpleDeleteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestSimpleDeleteTestVtable {
         destroy: SwissNameDictionaryTestSimpleDeleteTest::destroy,
         delete: |p0| unsafe {
@@ -2422,7 +2366,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_SIMPLE_UPDATE_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestSimpleUpdateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestSimpleUpdateTestVtable {
         destroy: SwissNameDictionaryTestSimpleUpdateTest::destroy,
         delete: |p0| unsafe {
@@ -2451,7 +2395,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_UPDATE_AT_BOUNDARIES_TEST_VTABLE: rt::Cons
     rt::VTable<SwissNameDictionaryTestUpdateAtBoundariesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestUpdateAtBoundariesTestVtable {
         destroy: SwissNameDictionaryTestUpdateAtBoundariesTest::destroy,
         delete: |p0| unsafe {
@@ -2480,7 +2424,7 @@ pub static SWISS_NAME_DICTIONARY_TEST_WRAP_AROUND_TEST_VTABLE: rt::Const<(
     rt::VTable<SwissNameDictionaryTestWrapAroundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwissNameDictionaryTestWrapAroundTestVtable {
         destroy: SwissNameDictionaryTestWrapAroundTest::destroy,
         delete: |p0| unsafe {

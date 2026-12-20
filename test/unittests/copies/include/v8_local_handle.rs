@@ -18,23 +18,21 @@ impl Local<Number> {
     /// target type or if the handle is empty.
     #[inline(always)]
     pub unsafe fn cast_uint32(that: Local<Uint32>) -> Self {
-        Self::with_other(LocalBase::<Number>::from_local_base::<Uint32>(that.base))
+        Self::with_other(LocalBase::<Number>::from_local_base(that.base))
     }
 }
 
 impl Local<Object> {
     #[inline(always)]
     pub unsafe fn cast_map(that: Local<Map>) -> Self {
-        Self::with_other(LocalBase::<Object>::from_local_base::<Map>(that.base))
+        Self::with_other(LocalBase::<Object>::from_local_base(that.base))
     }
 
     /// Calling this is equivalent to Local<S>::Cast().
     /// In particular, this is only valid if the handle actually refers to a value
     /// of the target type or if the handle is empty.
     #[inline(always)]
-    pub unsafe fn as_wasm_module_object(self) -> Local<WasmModuleObject> {
-        Local::<WasmModuleObject>::cast_object(self)
-    }
+    pub unsafe fn as_wasm_module_object(self) -> Local<WasmModuleObject> { Local::cast_object(self) }
 }
 
 impl LocalVector<Value> {

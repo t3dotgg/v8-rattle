@@ -4,6 +4,7 @@
 //
 // From src/compiler/control-path-state.h
 
+use std::ptr;
 use crate::lib::utility::pair;
 use crate::src::compiler::branch_elimination::BranchCondition;
 use crate::src::compiler::functional_list::{FunctionalList, FunctionalListIterator};
@@ -58,10 +59,7 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
     where
         NodeState: New,
     {
-        Self {
-            blocks: FunctionalList::<FunctionalList<NodeState>>::new(),
-            states: PersistentMap::<pair<*mut Node, usize>, NodeState>::new(zone, <NodeState as New>::new()),
-        }
+        Self { blocks: FunctionalList::new(), states: PersistentMap::new(zone, <NodeState as New>::new()) }
     }
 
     #[inline]
@@ -89,14 +87,14 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
         if NODE_UNIQUENESS == NodeUniqueness::UniqueInstance as u32 {
             return *PersistentMap::<pair<*mut Node, usize>, NodeState>::get(
                 &raw const (*this).states,
-                &pair::<*mut Node, usize>::with_u1_i32(node, 0),
+                &pair::with_u1_i32(node, 0),
             );
         }
         let mut depth = (*this).blocks.size();
         while depth > 0 {
             let mut state = *PersistentMap::<pair<*mut Node, usize>, NodeState>::get(
                 &raw const (*this).states,
-                &pair::<*mut Node, usize>::with_u1(node, depth),
+                &pair::with_u1(node, depth),
             );
             if <NodeState as IsSet>::is_set(&raw mut state) {
                 return state;
@@ -111,7 +109,7 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
     pub unsafe fn add_state(this: *mut Self, zone: *mut Zone, node: *mut Node, state: NodeState, hint: Self)
     where
         NodeState: IsSet + New + Eq + Ne,
-        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<NodeState>,
+        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<pair<*mut Node, usize>, NodeState>,
     {
         let mut previous_state = Self::lookup_state(this, node);
         if if NODE_UNIQUENESS == NodeUniqueness::UniqueInstance as u32 {
@@ -125,13 +123,13 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
         if hint.blocks.size() > 0 {
             FunctionalList::<NodeState>::push_front_with_hint(&raw mut prev_front, state, zone, *hint.blocks.front());
         } else {
-            FunctionalList::<NodeState>::push_front(&raw mut prev_front, state, zone);
+            FunctionalList::push_front(&raw mut prev_front, state, zone);
         }
-        FunctionalList::<FunctionalList<NodeState>>::drop_front(&raw mut (*this).blocks);
-        FunctionalList::<FunctionalList<NodeState>>::push_front(&raw mut (*this).blocks, prev_front, zone);
-        <PersistentMap<pair<*mut Node, usize>, NodeState> as Set<NodeState>>::set(
+        FunctionalList::drop_front(&raw mut (*this).blocks);
+        FunctionalList::push_front(&raw mut (*this).blocks, prev_front, zone);
+        <PersistentMap<pair<*mut Node, usize>, NodeState> as Set<pair<*mut Node, usize>, NodeState>>::set(
             &raw mut (*this).states,
-            pair::<*mut Node, usize>::with_u1(node, Self::depth(this, (*this).blocks.size())),
+            pair::with_u1(node, Self::depth(this, (*this).blocks.size())),
             state,
         );
     }
@@ -140,7 +138,7 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
     pub unsafe fn add_state_in_new_block(this: *mut Self, zone: *mut Zone, node: *mut Node, state: NodeState)
     where
         NodeState: IsSet + New + Ne,
-        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<NodeState>,
+        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<pair<*mut Node, usize>, NodeState>,
     {
         let mut new_block = FunctionalList::<NodeState>::new();
         let mut previous_state = Self::lookup_state(this, node);
@@ -149,14 +147,14 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
         } else {
             <NodeState as Ne>::ne(&raw const previous_state, &raw const state)
         } {
-            FunctionalList::<NodeState>::push_front(&raw mut new_block, state, zone);
-            <PersistentMap<pair<*mut Node, usize>, NodeState> as Set<NodeState>>::set(
+            FunctionalList::push_front(&raw mut new_block, state, zone);
+            <PersistentMap<pair<*mut Node, usize>, NodeState> as Set<pair<*mut Node, usize>, NodeState>>::set(
                 &raw mut (*this).states,
-                pair::<*mut Node, usize>::with_u1(node, Self::depth(this, (*this).blocks.size().wrapping_add(1))),
+                pair::with_u1(node, Self::depth(this, (*this).blocks.size().wrapping_add(1))),
                 state,
             );
         }
-        FunctionalList::<FunctionalList<NodeState>>::push_front(&raw mut (*this).blocks, new_block, zone);
+        FunctionalList::push_front(&raw mut (*this).blocks, new_block, zone);
     }
 }
 
@@ -182,7 +180,12 @@ impl AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::Uniq
 
     #[inline]
     pub unsafe fn new(editor: *mut AdvancedReducerEditor, zone: *mut Zone, graph: *mut TFGraph) -> Self {
-        let mut this = Self { base: AdvancedReducer::new(editor), zone, node_states: NodeAuxData::<ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>>::with_initial_size_usize(TFGraph::node_count(graph), zone), reduced: NodeAuxData::<bool>::with_initial_size_bool(TFGraph::node_count(graph), zone) };
+        let mut this = Self {
+            base: AdvancedReducer::new(editor),
+            zone,
+            node_states: NodeAuxData::with_initial_size_2(TFGraph::node_count(graph), zone),
+            reduced: NodeAuxData::with_initial_size(TFGraph::node_count(graph), zone),
+        };
         this.base.base.vptr = rt::table!(ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_BRANCH_CONDITION_VTABLE);
         this
     }
@@ -194,7 +197,12 @@ impl AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::Multipl
 
     #[inline]
     pub unsafe fn new(editor: *mut AdvancedReducerEditor, zone: *mut Zone, graph: *mut TFGraph) -> Self {
-        let mut this = Self { base: AdvancedReducer::new(editor), zone, node_states: NodeAuxData::<ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>>::with_initial_size_usize(TFGraph::node_count(graph), zone), reduced: NodeAuxData::<bool>::with_initial_size_bool(TFGraph::node_count(graph), zone) };
+        let mut this = Self {
+            base: AdvancedReducer::new(editor),
+            zone,
+            node_states: NodeAuxData::with_initial_size_2(TFGraph::node_count(graph), zone),
+            reduced: NodeAuxData::with_initial_size(TFGraph::node_count(graph), zone),
+        };
         this.base.base.vptr = rt::table!(ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_NODE_WITH_TYPE_VTABLE);
         this
     }
@@ -214,7 +222,7 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> AdvancedReducerWithControlPath
 
     #[inline]
     pub unsafe fn is_reduced(this: *mut Self, node: *mut Node) -> bool {
-        NodeAuxData::<bool>::get(&raw const (*this).reduced, node)
+        NodeAuxData::get(&raw const (*this).reduced, node)
     }
 
     pub unsafe fn take_states_from_first_control(this: *mut Self, node: *mut Node) -> Reduction
@@ -224,7 +232,7 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> AdvancedReducerWithControlPath
         // We just propagate the information from the control input (ideally,
         // we would only revisit control uses if there is change).
         let input = NodeProperties::get_control_input(node, 0);
-        if !NodeAuxData::<bool>::get(&raw const (*this).reduced, input) {
+        if !NodeAuxData::get(&raw const (*this).reduced, input) {
             return Reducer::no_change();
         }
         Self::update_states(
@@ -247,12 +255,8 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> AdvancedReducerWithControlPath
         NodeState: New + Ne,
     {
         // Only signal that the node has {Changed} if its state has changed.
-        let reduced_changed = NodeAuxData::<bool>::set(&raw mut (*this).reduced, state_owner, &true);
-        let node_states_changed = NodeAuxData::<ControlPathState<NodeState, NODE_UNIQUENESS>>::set(
-            &raw mut (*this).node_states,
-            state_owner,
-            &raw const new_state,
-        );
+        let reduced_changed = NodeAuxData::set(&raw mut (*this).reduced, state_owner, &true);
+        let node_states_changed = NodeAuxData::set(&raw mut (*this).node_states, state_owner, &raw const new_state);
         if reduced_changed || node_states_changed {
             return Reducer::changed(state_owner);
         }
@@ -272,9 +276,9 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> AdvancedReducerWithControlPath
     ) -> Reduction
     where
         NodeState: IsSet + New + Ne + Eq,
-        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<NodeState>,
+        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<pair<*mut Node, usize>, NodeState>,
     {
-        if in_new_block || ControlPathState::<NodeState, NODE_UNIQUENESS>::is_empty(&raw mut prev_states) {
+        if in_new_block || ControlPathState::is_empty(&raw mut prev_states) {
             ControlPathState::<NodeState, NODE_UNIQUENESS>::add_state_in_new_block(
                 &raw mut prev_states,
                 (*this).zone,
@@ -312,7 +316,7 @@ pub static ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_BRANCH_CONDITION_VTABLE: rt:
     rt::VTable<AdvancedReducerWithControlPathStateVtable<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AdvancedReducerWithControlPathStateVtable::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }> {
         destroy:
             AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::destroy,
@@ -332,7 +336,7 @@ pub static ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_NODE_WITH_TYPE_VTABLE: rt::C
     rt::VTable<AdvancedReducerWithControlPathStateVtable<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AdvancedReducerWithControlPathStateVtable::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }> {
         destroy:
             AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::destroy,
@@ -356,8 +360,8 @@ pub trait Eq: Sized {
     unsafe fn eq(this: *const Self, other: *const Self) -> bool;
 }
 
-pub trait Set<Value>: Sized {
-    unsafe fn set(this: *mut Self, key: pair<*mut Node, usize>, new_value: Value);
+pub trait Set<Key, Value>: Sized {
+    unsafe fn set(this: *mut Self, key: Key, new_value: Value);
 }
 
 pub trait Ne: Sized {
@@ -369,7 +373,7 @@ impl ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }
     /// {other}.
     pub unsafe fn reset_to_common_ancestor(this: *mut Self, mut other: Self) {
         while other.blocks.size() > (*this).blocks.size() {
-            FunctionalList::<FunctionalList<BranchCondition>>::drop_front(&raw mut other.blocks);
+            FunctionalList::drop_front(&raw mut other.blocks);
         }
         while (*this).blocks.size() > other.blocks.size() {
             let range = (*this).blocks.front();
@@ -377,14 +381,14 @@ impl ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }
             let end = (*range).end();
             while begin.ne(end) {
                 let state = *begin.deref();
-                PersistentMap::<pair<*mut Node, usize>, BranchCondition>::set(
+                PersistentMap::set_2(
                     &raw mut (*this).states,
-                    pair::<*mut Node, usize>::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
+                    pair::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
                     BranchCondition::new(),
                 );
-                FunctionalListIterator::<BranchCondition>::inc(&raw mut begin);
+                FunctionalListIterator::inc(&raw mut begin);
             }
-            FunctionalList::<FunctionalList<BranchCondition>>::drop_front(&raw mut (*this).blocks);
+            FunctionalList::drop_front(&raw mut (*this).blocks);
         }
         while (*this).blocks.ne(other.blocks) {
             let range = (*this).blocks.front();
@@ -392,15 +396,15 @@ impl ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }
             let end = (*range).end();
             while begin.ne(end) {
                 let state = *begin.deref();
-                PersistentMap::<pair<*mut Node, usize>, BranchCondition>::set(
+                PersistentMap::set_2(
                     &raw mut (*this).states,
-                    pair::<*mut Node, usize>::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
+                    pair::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
                     BranchCondition::new(),
                 );
-                FunctionalListIterator::<BranchCondition>::inc(&raw mut begin);
+                FunctionalListIterator::inc(&raw mut begin);
             }
-            FunctionalList::<FunctionalList<BranchCondition>>::drop_front(&raw mut (*this).blocks);
-            FunctionalList::<FunctionalList<BranchCondition>>::drop_front(&raw mut other.blocks);
+            FunctionalList::drop_front(&raw mut (*this).blocks);
+            FunctionalList::drop_front(&raw mut other.blocks);
         }
     }
 }
@@ -408,7 +412,7 @@ impl ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }
 impl ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }> {
     pub unsafe fn reset_to_common_ancestor(this: *mut Self, mut other: Self) {
         while other.blocks.size() > (*this).blocks.size() {
-            FunctionalList::<FunctionalList<NodeWithType>>::drop_front(&raw mut other.blocks);
+            FunctionalList::drop_front(&raw mut other.blocks);
         }
         while (*this).blocks.size() > other.blocks.size() {
             let range = (*this).blocks.front();
@@ -416,14 +420,14 @@ impl ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }
             let end = (*range).end();
             while begin.ne(end) {
                 let state = *begin.deref();
-                PersistentMap::<pair<*mut Node, usize>, NodeWithType>::set(
+                PersistentMap::set(
                     &raw mut (*this).states,
-                    pair::<*mut Node, usize>::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
+                    pair::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
                     NodeWithType::new(),
                 );
-                FunctionalListIterator::<NodeWithType>::inc(&raw mut begin);
+                FunctionalListIterator::inc(&raw mut begin);
             }
-            FunctionalList::<FunctionalList<NodeWithType>>::drop_front(&raw mut (*this).blocks);
+            FunctionalList::drop_front(&raw mut (*this).blocks);
         }
         while (*this).blocks.ne(other.blocks) {
             let range = (*this).blocks.front();
@@ -431,15 +435,15 @@ impl ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }
             let end = (*range).end();
             while begin.ne(end) {
                 let state = *begin.deref();
-                PersistentMap::<pair<*mut Node, usize>, NodeWithType>::set(
+                PersistentMap::set(
                     &raw mut (*this).states,
-                    pair::<*mut Node, usize>::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
+                    pair::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
                     NodeWithType::new(),
                 );
-                FunctionalListIterator::<NodeWithType>::inc(&raw mut begin);
+                FunctionalListIterator::inc(&raw mut begin);
             }
-            FunctionalList::<FunctionalList<NodeWithType>>::drop_front(&raw mut (*this).blocks);
-            FunctionalList::<FunctionalList<NodeWithType>>::drop_front(&raw mut other.blocks);
+            FunctionalList::drop_front(&raw mut (*this).blocks);
+            FunctionalList::drop_front(&raw mut other.blocks);
         }
     }
 }

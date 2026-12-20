@@ -5,6 +5,7 @@
 //
 // From src/interpreter/bytecode-array-iterator.cc, src/interpreter/bytecode-array-iterator.h
 
+use std::ptr;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::lib::ostream::ostream;
 use crate::lib::utility::{make_pair, pair};
@@ -122,6 +123,7 @@ impl BytecodeArrayIterator {
     }
 
     #[inline]
+    // DCHECK(!done());
     pub unsafe fn current_offset(this: *const Self) -> i32 {
         (rt::ptr_diff((*this).cursor, (*this).start) as i32).wrapping_sub((*this).prefix_size)
     }
@@ -140,8 +142,9 @@ impl BytecodeArrayIterator {
     pub unsafe fn current_operand_scale(this: *const Self) -> OperandScale { (*this).operand_scale }
 
     #[inline]
+    // DCHECK(!bytecode_array.is_null());
     pub unsafe fn bytecode_array(this: *const Self) -> DirectHandle<BytecodeArray> {
-        DirectHandle::<BytecodeArray>::from_handle((*this).bytecode_array)
+        DirectHandle::from_handle((*this).bytecode_array)
     }
 
     #[inline]
@@ -160,23 +163,26 @@ impl BytecodeArrayIterator {
             current_bytecode: (*other).current_bytecode,
             operand_scale: (*other).operand_scale,
             prefix_size: (*other).prefix_size,
-            local_heap: std::ptr::null_mut::<LocalHeap>(),
+            local_heap: ptr::null_mut(),
         }
     }
 
     #[inline]
     pub unsafe fn update_current_bytecode(this: *mut Self) {
         if (*this).cursor >= (*this).end {
-            (*this).cursor = std::ptr::null_mut::<u8>();
+            (*this).cursor = ptr::null_mut();
             (*this).prefix_size = 0;
             (*this).current_bytecode = Bytecode::Illegal;
+            rt::dcheck!(Self::done(this));
             return;
         }
+        rt::dcheck!(!Self::done(this));
         (*this).current_bytecode = Bytecodes::from_byte(*(*this).cursor);
         if Bytecodes::is_prefix_scaling_bytecode((*this).current_bytecode) {
             (*this).operand_scale = Bytecodes::prefix_bytecode_to_operand_scale((*this).current_bytecode);
             (*this).cursor = (*this).cursor.add(1);
             (*this).current_bytecode = Bytecodes::from_byte(*(*this).cursor);
+            rt::dcheck!(!Bytecodes::is_prefix_scaling_bytecode((*this).current_bytecode));
             (*this).prefix_size = 1;
         } else {
             (*this).operand_scale = operand_scale::SINGLE;
@@ -232,13 +238,13 @@ impl BytecodeArrayIterator {
         initial_offset: i32,
         no_gc: *mut DisallowGarbageCollection,
     ) {
-        (*this).bytecode_array = Handle::<BytecodeArray>::new();
+        (*this).bytecode_array = Handle::new();
         (*this).start = BytecodeArray::get_first_bytecode_address(bytecode_array.arrow()) as *mut u8;
         (*this).end = (*this).start.offset(BytecodeArray::length(bytecode_array.arrow()) as isize);
         (*this).cursor = (*this).start;
         (*this).operand_scale = operand_scale::SINGLE;
         (*this).prefix_size = 0;
-        (*this).local_heap = std::ptr::null_mut::<LocalHeap>();
+        (*this).local_heap = ptr::null_mut();
         // Don't add a GC callback, since we're in a no_gc scope.
         Self::update_current_bytecode(this);
         if initial_offset != 0 {
@@ -260,6 +266,12 @@ impl BytecodeArrayIterator {
     /// Prefer AdvanceTo over set_offset if the new offset is greater than the
     /// current offset as it is more efficient.
     pub unsafe fn advance_to(this: *mut Self, offset: i32) {
+        rt::dcheck!(is_in_range_void(
+            (*this).cursor.offset(((*this).prefix_size as isize).wrapping_neg()) as *mut rt::c_void,
+            (*this).start as *mut rt::c_void,
+            (*this).start.offset(offset as isize) as *mut rt::c_void
+        ));
+        rt::dcheck!(Self::current_offset(this) <= offset);
         while Self::current_offset(this) < offset {
             Self::advance(this);
         }
@@ -268,6 +280,7 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn set_offset(this: *mut Self, offset: i32) {
+        rt::dcheck!(offset >= 0);
         if !is_in_range_void(
             (*this).cursor.offset(((*this).prefix_size as isize).wrapping_neg()) as *mut rt::c_void,
             (*this).start as *mut rt::c_void,
@@ -287,6 +300,7 @@ impl BytecodeArrayIterator {
 
     /// protected
     pub unsafe fn set_offset_unchecked(this: *mut Self, offset: i32) {
+        rt::dcheck!(offset >= 0);
         (*this).cursor = (*this).start.offset(offset as isize);
         Self::update_current_bytecode(this);
     }
@@ -331,6 +345,10 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn get_unsigned_operand(this: *const Self, operand_index: i32, operand_type: OperandType) -> u32 {
+        rt::dcheck!(operand_index >= 0);
+        rt::dcheck!(operand_index < Bytecodes::number_of_operands(Self::current_bytecode(this)));
+        rt::dcheck!(operand_type == Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index));
+        rt::dcheck!(Bytecodes::is_unsigned_operand_type(operand_type));
         let operand_start = ((*this).cursor as usize).wrapping_add(Bytecodes::get_operand_offset(
             Self::current_bytecode(this),
             operand_index,
@@ -340,6 +358,10 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn get_signed_operand(this: *const Self, operand_index: i32, operand_type: OperandType) -> i32 {
+        rt::dcheck!(operand_index >= 0);
+        rt::dcheck!(operand_index < Bytecodes::number_of_operands(Self::current_bytecode(this)));
+        rt::dcheck!(operand_type == Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index));
+        rt::dcheck!(!Bytecodes::is_unsigned_operand_type(operand_type));
         let operand_start = ((*this).cursor as usize).wrapping_add(Bytecodes::get_operand_offset(
             Self::current_bytecode(this),
             operand_index,
@@ -348,43 +370,52 @@ impl BytecodeArrayIterator {
         BytecodeDecoder::decode_signed_operand(operand_start, operand_type, Self::current_operand_scale(this))
     }
 
+    // DCHECK_EQ(Bytecodes::get_operand_type(current_bytecode(), operand_index), OperandType::Flag8);
     pub unsafe fn get_flag8_operand(this: *const Self, operand_index: i32) -> u32 {
         Self::get_unsigned_operand(this, operand_index, OperandType::Flag8)
     }
 
+    // DCHECK_EQ(Bytecodes::get_operand_type(current_bytecode(), operand_index), OperandType::Flag16);
     pub unsafe fn get_flag16_operand(this: *const Self, operand_index: i32) -> u32 {
         Self::get_unsigned_operand(this, operand_index, OperandType::Flag16)
     }
 
+    // DCHECK_EQ(Bytecodes::get_operand_type(current_bytecode(), operand_index), OperandType::UImm);
     pub unsafe fn get_unsigned_immediate_operand(this: *const Self, operand_index: i32) -> u32 {
         Self::get_unsigned_operand(this, operand_index, OperandType::UImm)
     }
 
+    // DCHECK_EQ(Bytecodes::get_operand_type(current_bytecode(), operand_index), OperandType::Imm);
     pub unsafe fn get_immediate_operand(this: *const Self, operand_index: i32) -> i32 {
         Self::get_signed_operand(this, operand_index, OperandType::Imm)
     }
 
+    // DCHECK_EQ(Bytecodes::get_operand_type(current_bytecode(), operand_index), OperandType::RegCount);
     pub unsafe fn get_register_count_operand(this: *const Self, operand_index: i32) -> u32 {
         Self::get_unsigned_operand(this, operand_index, OperandType::RegCount)
     }
 
     pub unsafe fn get_constant_pool_index_operand(this: *const Self, operand_index: i32) -> u32 {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
+        rt::dcheck!(matches!(operand_type, OperandType::ConstantPoolIndex));
         Self::get_unsigned_operand(this, operand_index, operand_type)
     }
 
     pub unsafe fn get_feedback_slot_operand(this: *const Self, operand_index: i32) -> u32 {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
+        rt::dcheck!(matches!(operand_type, OperandType::FeedbackSlot));
         Self::get_unsigned_operand(this, operand_index, operand_type)
     }
 
     pub unsafe fn get_context_slot_operand(this: *const Self, operand_index: i32) -> u32 {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
+        rt::dcheck!(matches!(operand_type, OperandType::ContextSlot));
         Self::get_unsigned_operand(this, operand_index, operand_type)
     }
 
     pub unsafe fn get_coverage_slot_operand(this: *const Self, operand_index: i32) -> u32 {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
+        rt::dcheck!(matches!(operand_type, OperandType::CoverageSlot));
         Self::get_unsigned_operand(this, operand_index, operand_type)
     }
 
@@ -394,6 +425,7 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn get_parameter(this: *const Self, parameter_index: i32) -> Register {
+        rt::dcheck!(parameter_index >= 0);
         // The parameter indices are shifted by 1 (receiver is the
         // first entry).
         Register::from_parameter_index(parameter_index.wrapping_add(1))
@@ -411,6 +443,7 @@ impl BytecodeArrayIterator {
 
     pub unsafe fn get_star_target_register(this: *const Self) -> Register {
         let bytecode = Self::current_bytecode(this);
+        rt::dcheck!(Bytecodes::is_any_star(bytecode));
         if Bytecodes::is_short_star(bytecode) {
             Register::from_short_star(bytecode)
         } else {
@@ -421,7 +454,7 @@ impl BytecodeArrayIterator {
     pub unsafe fn get_register_pair_operand(this: *const Self, operand_index: i32) -> pair<Register, Register> {
         let first = Self::get_register_operand(this, operand_index);
         let second = Register::new(first.index().wrapping_add(1));
-        make_pair::<Register, Register>(first, second)
+        make_pair(first, second)
     }
 
     pub unsafe fn get_register_list_operand(this: *const Self, operand_index: i32) -> RegisterList {
@@ -431,8 +464,10 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn get_register_operand_range(this: *const Self, operand_index: i32) -> u32 {
+        rt::dcheck!(operand_index <= Bytecodes::number_of_operands(Self::current_bytecode(this)));
         let operand_types = Bytecodes::get_operand_types(Self::current_bytecode(this));
         let operand_type = *operand_types.offset(operand_index as isize);
+        rt::dcheck!(Bytecodes::is_register_operand_type(operand_type));
         if matches!(operand_type, OperandType::RegList | OperandType::RegOutList) {
             Self::get_register_count_operand(this, operand_index.wrapping_add(1))
         } else {
@@ -442,23 +477,27 @@ impl BytecodeArrayIterator {
 
     pub unsafe fn get_runtime_id_operand(this: *const Self, operand_index: i32) -> FunctionId {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
+        rt::dcheck!(matches!(operand_type, OperandType::RuntimeId));
         let raw_id = Self::get_unsigned_operand(this, operand_index, operand_type);
         FunctionId::from_raw(raw_id as i32)
     }
 
     pub unsafe fn get_native_context_index_operand(this: *const Self, operand_index: i32) -> u32 {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
+        rt::dcheck!(matches!(operand_type, OperandType::NativeContextIndex));
         Self::get_unsigned_operand(this, operand_index, operand_type)
     }
 
     pub unsafe fn get_intrinsic_id_operand(this: *const Self, operand_index: i32) -> FunctionId {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
+        rt::dcheck!(matches!(operand_type, OperandType::IntrinsicId));
         let raw_id = Self::get_unsigned_operand(this, operand_index, operand_type);
         IntrinsicsHelper::to_runtime_id(IntrinsicId::from_raw(raw_id as i32))
     }
 
     pub unsafe fn get_abort_reason_operand(this: *const Self, operand_index: i32) -> AbortReason {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
+        rt::dcheck!(matches!(operand_type, OperandType::AbortReason));
         AbortReason::from_raw(Self::get_unsigned_operand(this, operand_index, operand_type) as u8)
     }
 
@@ -485,7 +524,7 @@ impl BytecodeArrayIterator {
         index: i32,
         isolate: *mut Isolate,
     ) -> Handle<Object> {
-        handle::<TaggedObject, Object>(Self::get_constant_at_index(this, index), isolate)
+        handle::<Object, TaggedObject>(Self::get_constant_at_index(this, index), isolate)
     }
 
     pub unsafe fn get_constant_at_index_with_isolate_local_isolate(
@@ -493,13 +532,13 @@ impl BytecodeArrayIterator {
         index: i32,
         isolate: *mut LocalIsolate,
     ) -> Handle<Object> {
-        handle_local_isolate::<TaggedObject, Object>(Self::get_constant_at_index(this, index), isolate)
+        handle_local_isolate::<Object, TaggedObject>(Self::get_constant_at_index(this, index), isolate)
     }
 
     pub unsafe fn get_constant_at_index_as_smi(this: *const Self, index: i32) -> TaggedSmi {
         let object = Self::get_constant_at_index(this, index);
         check_with_msg!(is_smi_object(object), c"Constant pool entry is not a Smi");
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(object)
+        cast::<Smi, Object, _, _>(object)
     }
 
     pub unsafe fn get_constant_for_operand(
@@ -564,6 +603,7 @@ impl BytecodeArrayIterator {
             table_size = Self::get_unsigned_immediate_operand(this, 2);
             case_value_base = 0;
         } else {
+            rt::dcheck!(matches!(Self::current_bytecode(this), Bytecode::SwitchOnSmiNoFeedback));
             table_start = Self::get_constant_pool_index_operand(this, 0);
             table_size = Self::get_unsigned_immediate_operand(this, 1);
             case_value_base = Self::get_immediate_operand(this, 2);
@@ -582,6 +622,7 @@ impl BytecodeArrayIterator {
         Self::current_offset(this).wrapping_add(relative_offset).wrapping_add((*this).prefix_size)
     }
 
+    // DCHECK(!bytecode_array.is_null());
     pub unsafe fn print_current_bytecode_to(this: *const Self, os: *mut ostream) -> *mut ostream {
         BytecodeDecoder::decode(
             os,
@@ -592,6 +633,7 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn update_pointers(this: *mut Self) {
+        rt::dcheck!(!(*this).bytecode_array.base.is_null());
         let start = BytecodeArray::get_first_bytecode_address((*this).bytecode_array.arrow().arrow()) as *mut u8;
         if start != (*this).start {
             (*this).start = start;
@@ -605,6 +647,12 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn get_embedded_feedback(this: *const Self, operand_index: i32) -> u8 {
+        rt::dcheck!(operand_index >= 0);
+        rt::dcheck!(operand_index < Bytecodes::number_of_operands(Self::current_bytecode(this)));
+        rt::dcheck!(matches!(
+            Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index),
+            OperandType::EmbeddedFeedback
+        ));
         let embedded_feedback_start =
             ((*this).cursor as usize).wrapping_add(Self::current_operand_offset(this, operand_index) as usize);
         BytecodeDecoder::racy_decode_embedded_feedback(embedded_feedback_start)
@@ -625,6 +673,7 @@ impl EmbeddedFeedbackHintTraitsBinaryOperationFeedback {
 
 impl BytecodeArrayIterator {
     pub unsafe fn get_embedded_operation_hint_binary_operation_feedback(this: *mut Self) -> BinaryOperationHint {
+        // DCHECK(Traits::IsWithEmbeddedFeedbackOp(current_bytecode()));
         let operand_index: i32 = if Bytecodes::is_unary_op_with_embedded_feedback(Self::current_bytecode(this)) {
             UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX
         } else {
@@ -637,6 +686,7 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn get_embedded_operation_hint_compare_operation_feedback(this: *mut Self) -> CompareOperationHint {
+        // DCHECK(Traits::IsWithEmbeddedFeedbackOp(current_bytecode()));
         let operand_index: i32 = if Bytecodes::is_unary_op_with_embedded_feedback(Self::current_bytecode(this)) {
             UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX
         } else {
@@ -648,6 +698,7 @@ impl BytecodeArrayIterator {
         EmbeddedFeedbackHintTraitsCompareOperationFeedback::from_feedback(type_feedback)
     }
 
+    // DCHECK_EQ(Bytecodes::get_operand_type(current_bytecode(), operand_index), OperandType::EmbeddedFeedback);
     pub unsafe fn get_embedded_feedback_offset(this: *const Self, operand_index: i32) -> i32 {
         (BytecodeArray::HEADER_SIZE - HEAP_OBJECT_TAG)
             .wrapping_add(Self::current_offset(this))
@@ -712,6 +763,7 @@ impl JumpTableTargetOffsetsIterator {
         (*this).table_end = table_end;
     }
 
+    // DCHECK_LT(table_offset, table_end);
     pub unsafe fn deref(this: *mut Self) -> JumpTableTargetOffset {
         JumpTableTargetOffset {
             case_value: (*this).index,
@@ -725,11 +777,15 @@ impl JumpTableTargetOffsetsIterator {
     }
 
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        rt::dcheck!((*this).table_offset < (*this).table_end);
         (*this).table_offset = (*this).table_offset.wrapping_add(1);
         (*this).index = (*this).index.wrapping_add(1);
         this
     }
 
+    // DCHECK_EQ(iterator, other.iterator);
+    // DCHECK_EQ(table_end, other.table_end);
+    // DCHECK_EQ(index - other.index, table_offset - other.table_offset);
     pub unsafe fn ne(this: *mut Self, other: *const Self) -> bool { (*this).index != (*other).index }
 }
 

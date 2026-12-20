@@ -19,14 +19,14 @@ use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::marking_state::{
-    BasicMarkingState, ConcurrentMarkingState, MarkingStateBase, drain_worklist_with_predicate_750,
-    drain_worklist_with_predicate_750_2, drain_worklist_with_predicate_750_3, dynamically_trace_marked_object,
+    BasicMarkingState, ConcurrentMarkingState, MarkingStateBase, dynamically_trace_marked_object,
 };
 use crate::src::heap::cppgc_internal::marking_visitor::ConcurrentMarkingVisitor;
 use crate::src::heap::cppgc_internal::marking_worklists::{EphemeronPairItem, MarkingWorklists};
 use crate::src::heap::cppgc_internal::stats_collector::{
     ConcurrentScopeId, InternalScope, ScopeContext, StatsCollector, TraceCategory,
 };
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -58,7 +58,7 @@ impl ConcurrentMarkerBase {
 
     #[inline]
     pub unsafe fn concurrently_marked_bytes(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).concurrently_marked_bytes.base.base,
             MEMORY_ORDER_RELAXED,
         )
@@ -87,7 +87,7 @@ pub struct ConcurrentMarkerBaseVtable {
 pub static CONCURRENT_MARKER_BASE_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkerBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentMarkerBaseVtable {
             destroy: ConcurrentMarkerBase::destroy,
             delete: |p0| unsafe {
@@ -138,7 +138,7 @@ pub struct ConcurrentMarkerVtable {
 
 pub static CONCURRENT_MARKER_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentMarkerVtable {
         destroy: ConcurrentMarker::destroy,
         delete: |p0| unsafe {
@@ -152,15 +152,18 @@ pub static CONCURRENT_MARKER_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkerVtabl
 pub const MARKING_SCHEDULE_RATIO_BEFORE_CONCURRENT_PRIORITY_INCREASE: f64 = 0.5;
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn drain_worklist_with_yielding_concurrent_mark_process_ephemeron_worklist(
+pub unsafe fn drain_worklist_with_yielding<const SCOPE_ID: u32, T: Copy, const N: u16, U: Copy>(
     job_delegate: *mut JobDelegate,
     stats_collector: *mut StatsCollector,
     marking_state: *mut ConcurrentMarkingState,
     concurrent_marker: *mut ConcurrentMarkerBase,
-    worklist_local: *mut WorklistLocal<EphemeronPairItem, 64>,
-    callback: impl Fn(*const EphemeronPairItem) + Copy,
-) -> bool {
-    drain_worklist_with_predicate_750_3(
+    worklist_local: *mut WorklistLocal<T, N>,
+    callback: impl Fn(U) + Copy,
+) -> bool
+where
+    *mut WorklistLocal<T, N>: DrainWorklistWithPredicate<U>,
+{
+    <*mut WorklistLocal<T, N> as DrainWorklistWithPredicate<U>>::drain_worklist_with_predicate(
         move || -> bool {
             ConcurrentMarkerBase::add_concurrently_marked_bytes(
                 concurrent_marker,
@@ -173,11 +176,7 @@ pub unsafe fn drain_worklist_with_yielding_concurrent_mark_process_ephemeron_wor
             { ScopeContext::ConcurrentThread as u32 },
             ConcurrentScopeId,
         >| {
-            *ret = InternalScope::<
-                { TraceCategory::Disabled as u32 },
-                { ScopeContext::ConcurrentThread as u32 },
-                ConcurrentScopeId,
-            >::new(stats_collector, ConcurrentScopeId::ConcurrentMarkProcessEphemeronWorklist);
+            *ret = InternalScope::new(stats_collector, ConcurrentScopeId::from_raw(SCOPE_ID));
         },
         worklist_local,
         callback,
@@ -185,90 +184,34 @@ pub unsafe fn drain_worklist_with_yielding_concurrent_mark_process_ephemeron_wor
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn drain_worklist_with_yielding_concurrent_mark_process_marking_worklist(
-    job_delegate: *mut JobDelegate,
-    stats_collector: *mut StatsCollector,
-    marking_state: *mut ConcurrentMarkingState,
-    concurrent_marker: *mut ConcurrentMarkerBase,
-    worklist_local: *mut WorklistLocal<TraceDescriptor, 512>,
-    callback: impl Fn(*const TraceDescriptor) + Copy,
-) -> bool {
-    drain_worklist_with_predicate_750_2(
-        move || -> bool {
-            ConcurrentMarkerBase::add_concurrently_marked_bytes(
-                concurrent_marker,
-                BasicMarkingState::recently_marked_bytes(marking_state as *mut BasicMarkingState),
-            );
-            JobDelegate::should_yield(job_delegate)
-        },
-        move |ret: *mut InternalScope<
-            { TraceCategory::Disabled as u32 },
-            { ScopeContext::ConcurrentThread as u32 },
-            ConcurrentScopeId,
-        >| {
-            *ret = InternalScope::<
+pub trait DrainWorklistWithPredicate<T>: Sized {
+    unsafe fn drain_worklist_with_predicate(
+        should_yield: impl Fn() -> bool + Copy,
+        create_stats_scope: impl Fn(
+            *mut InternalScope<
                 { TraceCategory::Disabled as u32 },
                 { ScopeContext::ConcurrentThread as u32 },
                 ConcurrentScopeId,
-            >::new(stats_collector, ConcurrentScopeId::ConcurrentMarkProcessMarkingWorklist);
-        },
-        worklist_local,
-        callback,
-    )
-}
-
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn drain_worklist_with_yielding<const N: u16, const SCOPE_ID: u32>(
-    job_delegate: *mut JobDelegate,
-    stats_collector: *mut StatsCollector,
-    marking_state: *mut ConcurrentMarkingState,
-    concurrent_marker: *mut ConcurrentMarkerBase,
-    worklist_local: *mut WorklistLocal<*mut HeapObjectHeader, N>,
-    callback: impl Fn(*mut HeapObjectHeader) + Copy,
-) -> bool {
-    drain_worklist_with_predicate_750::<N>(
-        move || -> bool {
-            ConcurrentMarkerBase::add_concurrently_marked_bytes(
-                concurrent_marker,
-                BasicMarkingState::recently_marked_bytes(marking_state as *mut BasicMarkingState),
-            );
-            JobDelegate::should_yield(job_delegate)
-        },
-        move |ret: *mut InternalScope<
-            { TraceCategory::Disabled as u32 },
-            { ScopeContext::ConcurrentThread as u32 },
-            ConcurrentScopeId,
-        >| {
-            *ret = InternalScope::<
-                { TraceCategory::Disabled as u32 },
-                { ScopeContext::ConcurrentThread as u32 },
-                ConcurrentScopeId,
-            >::new(stats_collector, ConcurrentScopeId::from_raw(SCOPE_ID));
-        },
-        worklist_local,
-        callback,
-    )
+            >,
+        ) + Copy,
+        worklist_local: Self,
+        process_worklist_item: impl Fn(T) + Copy,
+    ) -> bool;
 }
 
 pub unsafe fn work_size_for_concurrent_marking(marking_worklists: *mut MarkingWorklists) -> usize {
-    Worklist::<TraceDescriptor, 512>::size(MarkingWorklists::marking_worklist(marking_worklists))
-        .wrapping_add(Worklist::<*mut HeapObjectHeader, 64>::size(MarkingWorklists::write_barrier_worklist(
-            marking_worklists,
-        )))
-        .wrapping_add(Worklist::<*mut HeapObjectHeader, 16>::size(
-            MarkingWorklists::previously_not_fully_constructed_worklist(marking_worklists),
-        ))
+    Worklist::size(MarkingWorklists::marking_worklist(marking_worklists))
+        .wrapping_add(Worklist::size(MarkingWorklists::write_barrier_worklist(marking_worklists)))
+        .wrapping_add(Worklist::size(MarkingWorklists::previously_not_fully_constructed_worklist(marking_worklists)))
 }
 
 /// Checks whether worklists' global pools hold any segment a concurrent marker
 /// can steal. This is called before the concurrent marker holds any Locals, so
 /// no need to check local segments.
 pub unsafe fn has_work_for_concurrent_marking(marking_worklists: *mut MarkingWorklists) -> bool {
-    !Worklist::<TraceDescriptor, 512>::is_empty(MarkingWorklists::marking_worklist(marking_worklists))
-        || !Worklist::<*mut HeapObjectHeader, 64>::is_empty(MarkingWorklists::write_barrier_worklist(marking_worklists))
-        || !Worklist::<*mut HeapObjectHeader, 16>::is_empty(
-            MarkingWorklists::previously_not_fully_constructed_worklist(marking_worklists),
-        )
+    !Worklist::is_empty(MarkingWorklists::marking_worklist(marking_worklists))
+        || !Worklist::is_empty(MarkingWorklists::write_barrier_worklist(marking_worklists))
+        || !Worklist::is_empty(MarkingWorklists::previously_not_fully_constructed_worklist(marking_worklists))
 }
 
 #[repr(C)]
@@ -304,7 +247,7 @@ pub struct ConcurrentMarkingTaskVtable {
 pub static CONCURRENT_MARKING_TASK_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentMarkingTaskVtable {
             destroy: ConcurrentMarkingTask::destroy,
             delete: |p0| unsafe {
@@ -368,8 +311,10 @@ impl ConcurrentMarkingTask {
         let stats_collector = HeapBase::stats_collector(ConcurrentMarkerBase::heap((*this).concurrent_marker));
         loop {
             if !drain_worklist_with_yielding::<
-                16,
                 { ConcurrentScopeId::ConcurrentMarkProcessNotFullyconstructedWorklist as u32 },
+                _,
+                _,
+                _,
             >(
                 job_delegate,
                 stats_collector,
@@ -385,7 +330,12 @@ impl ConcurrentMarkingTask {
             ) {
                 return;
             }
-            if !drain_worklist_with_yielding_concurrent_mark_process_marking_worklist(
+            if !drain_worklist_with_yielding::<
+                { ConcurrentScopeId::ConcurrentMarkProcessMarkingWorklist as u32 },
+                _,
+                _,
+                _,
+            >(
                 job_delegate,
                 stats_collector,
                 concurrent_marking_state,
@@ -393,6 +343,8 @@ impl ConcurrentMarkingTask {
                 MarkingStateBase::marking_worklist(concurrent_marking_state as *mut MarkingStateBase),
                 move |item: *const TraceDescriptor| {
                     let header = HeapObjectHeader::from_object((*item).base_object_payload);
+                    // DCHECK(!header.is_in_construction<AccessMode::Atomic>());
+                    // DCHECK(header.IsMarked<AccessMode::Atomic>());
                     BasicMarkingState::account_marked_bytes(concurrent_marking_state as *mut BasicMarkingState, header);
                     rt::known((*item).callback)(concurrent_marking_visitor, (*item).base_object_payload);
                 },
@@ -400,8 +352,10 @@ impl ConcurrentMarkingTask {
                 return;
             }
             if !drain_worklist_with_yielding::<
-                64,
                 { ConcurrentScopeId::ConcurrentMarkProcessWriteBarrierWorklist as u32 },
+                _,
+                _,
+                _,
             >(
                 job_delegate,
                 stats_collector,
@@ -415,7 +369,12 @@ impl ConcurrentMarkingTask {
             ) {
                 return;
             }
-            if !drain_worklist_with_yielding_concurrent_mark_process_ephemeron_worklist(
+            if !drain_worklist_with_yielding::<
+                { ConcurrentScopeId::ConcurrentMarkProcessEphemeronWorklist as u32 },
+                _,
+                _,
+                _,
+            >(
                 job_delegate,
                 stats_collector,
                 concurrent_marking_state,
@@ -435,7 +394,7 @@ impl ConcurrentMarkingTask {
             ) {
                 return;
             }
-            if WorklistLocal::<TraceDescriptor, 512>::is_local_and_global_empty(MarkingStateBase::marking_worklist(
+            if WorklistLocal::is_local_and_global_empty(MarkingStateBase::marking_worklist(
                 concurrent_marking_state as *mut MarkingStateBase,
             )) {
                 break;
@@ -457,25 +416,22 @@ impl ConcurrentMarkerBase {
         (*this).marking_worklists = marking_worklists;
         (*this).incremental_marking_schedule = incremental_marking_schedule;
         (*this).platform = platform;
-        (*this).concurrent_marking_handle =
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
-        (*this).concurrently_marked_bytes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).concurrent_marking_handle = unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        (*this).concurrently_marked_bytes = atomic::from_value(0);
         (*this).concurrent_marking_priority_increased = false;
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn start(this: *mut Self) {
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move::<(), (), ()>(
+        rt::dcheck!(!(*this).platform.is_null());
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).concurrent_marking_handle,
             &mut rt::scoped(Platform::dyn_post_job(
                 (*this).platform,
                 TaskPriority::UserVisible,
-                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                    unique_ptr<ConcurrentMarkingTask, default_delete<ConcurrentMarkingTask>>,
-                    ConcurrentMarkingTask,
-                >(
+                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(
                     &mut rt::scoped(make_unique::<
-                        ConcurrentMarkingTask,
+                        _,
                         unique_ptr<ConcurrentMarkingTask, default_delete<ConcurrentMarkingTask>>,
                     >(ConcurrentMarkingTask::new(this)))
                     .0,
@@ -516,11 +472,7 @@ impl ConcurrentMarkerBase {
     }
 
     pub unsafe fn add_concurrently_marked_bytes(this: *mut Self, marked_bytes: usize) {
-        AtomicBaseTrue::<usize>::fetch_add(
-            &raw mut (*this).concurrently_marked_bytes.base,
-            marked_bytes,
-            MEMORY_ORDER_RELAXED,
-        );
+        AtomicBaseTrue::fetch_add(&raw mut (*this).concurrently_marked_bytes.base, marked_bytes, MEMORY_ORDER_RELAXED);
         IncrementalMarkingSchedule::add_concurrently_marked_bytes(
             Self::incremental_marking_schedule(this),
             marked_bytes,
@@ -536,13 +488,12 @@ impl ConcurrentMarkerBase {
             v8_fatal,
             c"concurrent_marking_handle_ implies !concurrent_marking_handle_->IsValid()"
         );
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy::<(), (), ()>(
-            &raw mut (*this).concurrent_marking_handle,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).concurrent_marking_handle);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn notify_incremental_mutator_step_completed(this: *mut Self) {
+        // DCHECK(concurrent_marking_handle);
         if has_work_for_concurrent_marking((*this).marking_worklists) {
             // Notifies the scheduler that max concurrency might have increased.
             // This will adjust the number of markers if necessary.
@@ -596,7 +547,7 @@ impl ConcurrentMarker {
         marking_state: *mut ConcurrentMarkingState,
     ) -> unique_ptr<Visitor, default_delete<Visitor>> {
         unique_ptr::<Visitor, default_delete<Visitor>>::from_unique_ptr_concurrent_marking_visitor(
-            &mut rt::scoped(make_unique_7::<HeapBase, *mut ConcurrentMarkingState, ConcurrentMarkingVisitor>(
+            &mut rt::scoped(make_unique_7::<ConcurrentMarkingVisitor, _, _>(
                 ConcurrentMarkerBase::heap(this as *const ConcurrentMarkerBase),
                 marking_state,
             ))

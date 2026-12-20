@@ -4,12 +4,13 @@
 //
 // From src/execution/isolate-data.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{HandleScopeData, Internals, NULL_ADDRESS};
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::enum_set::CpuFeatureSet;
-use crate::src::base::flags::{FlagsIsolateExecutionModeFlag, IsolateMarkingFlags, bitand};
+use crate::src::base::flags::{FlagsIsolateExecutionModeFlag, IsolateMarkingFlags, bitand_3};
 use crate::src::base::logging::unreachable;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
@@ -100,7 +101,7 @@ impl JSBuiltinDispatchHandleRootIdx {
 impl JSBuiltinDispatchHandleRoot {
     #[inline]
     pub unsafe fn to_builtin(idx: JSBuiltinDispatchHandleRootIdx) -> Builtin {
-        *array::<Builtin, 28>::index_mut(
+        *array::index_mut(
             &mut array::<Builtin, 28> {
                 __elems: [
                     builtin::ProxyRevoke,
@@ -778,7 +779,7 @@ impl IsolateData {
         );
         (*this).stack_is_iterable = 1;
         (*this).has_lazy_closures = 0;
-        (*this).regexp_static_result_offsets_vector = std::ptr::null_mut::<i32>();
+        (*this).regexp_static_result_offsets_vector = ptr::null_mut();
         (*this).builtin_tier0_entry_table = [0; crate::builtin_definitions::TIER0_COUNT as usize];
         (*this).builtin_tier0_table = [0; crate::builtin_definitions::TIER0_COUNT as usize];
         (*this).new_allocation_info = LinearAllocationArea::new();
@@ -790,27 +791,27 @@ impl IsolateData {
         (*this).long_task_stats_counter = 0;
         ThreadLocalTop::construct(&raw mut (*this).thread_local_top);
         (*this).handle_scope_implementer = HandleScopeImplementer::new();
-        (*this).embedder_data = [std::ptr::null_mut::<rt::c_void>(); Internals::NUM_ISOLATE_DATA_SLOTS as usize];
+        (*this).embedder_data = [ptr::null_mut(); Internals::NUM_ISOLATE_DATA_SLOTS as usize];
         (*this).external_pointer_table = ExternalPointerTable::new();
-        (*this).shared_external_pointer_table = std::ptr::null_mut::<ExternalPointerTable>();
+        (*this).shared_external_pointer_table = ptr::null_mut();
         (*this).cpp_heap_pointer_table = CppHeapPointerTable::new();
         (*this).trusted_cage_base = IsolateGroup::get_trusted_ptr_compr_cage_base(group);
         (*this).trusted_pointer_table = TrustedPointerTable::new();
-        (*this).shared_trusted_pointer_table = std::ptr::null_mut::<TrustedPointerTable>();
-        (*this).trusted_pointer_publishing_scope = std::ptr::null_mut::<TrustedPointerPublishingScope>();
+        (*this).shared_trusted_pointer_table = ptr::null_mut();
+        (*this).trusted_pointer_publishing_scope = ptr::null_mut();
         (*this).js_dispatch_table = JSDispatchTable::new();
         (*this).api_callback_thunk_argument = NULL_ADDRESS;
         (*this).regexp_exec_vector_argument = NULL_ADDRESS;
         (*this).continuation_preserved_embedder_data = TaggedObject::from_tagged_impl(Smi::zero().base);
-        (*this).current_microtask_queue = std::ptr::null_mut::<MicrotaskQueue>();
+        (*this).current_microtask_queue = ptr::null_mut();
         (*this).current_microtask_native_context = TaggedObject::from_tagged_impl(Smi::zero().base);
-        (*this).allocation_site_cache = std::ptr::null_mut::<AllocationSiteCache>();
+        (*this).allocation_site_cache = ptr::null_mut();
         RootsTable::construct(&raw mut (*this).roots_table);
         ExternalReferenceTable::construct(&raw mut (*this).external_reference_table);
         (*this).builtin_entry_table = [0; crate::builtin_definitions::COUNT as usize];
         (*this).builtin_table = [0; crate::builtin_definitions::COUNT as usize];
-        (*this).active_stack = std::ptr::null_mut::<StackMemory>();
-        (*this).active_suspender = <Tagged<WasmSuspenderObject>>::new();
+        (*this).active_stack = ptr::null_mut();
+        (*this).active_suspender = Tagged::new();
         (*this).date_cache_stamp = 0;
         (*this).is_date_cache_used = false as u8;
         (*this).default_locale_may_require_special_case_mapping = true as u8;
@@ -1679,6 +1680,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn builtin_entry_slot_offset(id: Builtin) -> i32 {
+        rt::dcheck!(Builtins::IsBuiltinId(id));
         (if Builtins::IsTier0(id) {
             Self::builtin_tier0_entry_table_offset()
         } else {
@@ -1752,7 +1754,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn continuation_preserved_embedder_data_handle(this: *mut Self) -> Handle<Object> {
-        Handle::<Object>::with_location(&raw mut (*this).continuation_preserved_embedder_data as *mut usize)
+        Handle::with_location(&raw mut (*this).continuation_preserved_embedder_data as *mut usize)
     }
 
     #[inline]
@@ -1802,6 +1804,7 @@ impl IsolateData {
 
     /// Accessors for storage of raw arguments for runtime functions.
     #[inline]
+    // DCHECK_LT(index, GetRawArgumentCount());
     pub unsafe fn get_raw_argument<T: Copy>(this: *const Self, index: u32) -> T {
         *(&raw const (*(&raw const (*this).raw_arguments as *const RawArgument).offset(index as isize)).storage
             as *const T)
@@ -1816,6 +1819,7 @@ impl IsolateData {
     }
 
     #[inline]
+    // DCHECK(stack_is_iterable == 0 || stack_is_iterable == 1);
     pub unsafe fn stack_is_iterable(this: *const Self) -> bool { (*this).stack_is_iterable != 0 }
 
     #[inline]
@@ -1823,7 +1827,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn is_local_marking(this: *const Self) -> bool {
-        !bitand::<IsolateMarkingFlag>(
+        !bitand_3(
             (*this).is_marking_flag,
             bitor(IsolateMarkingFlag::LocalMajorMarking, IsolateMarkingFlag::LocalMinorMarking),
         )

@@ -5,6 +5,7 @@
 //
 // From src/objects/js-collection-iterator-inl.h, src/objects/js-collection-iterator.h
 
+use std::marker::PhantomData;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
@@ -39,7 +40,7 @@ impl JSCollectionIterator {
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableIterator<Derived, TableType> {
     pub base: JSCollectionIterator,
-    pub _of: std::marker::PhantomData<(Derived, TableType)>,
+    pub _of: PhantomData<(Derived, TableType)>,
 }
 
 impl<Derived: Copy, TableType: Copy> OrderedHashTableIterator<Derived, TableType> {

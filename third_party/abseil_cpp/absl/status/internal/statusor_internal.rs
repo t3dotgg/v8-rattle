@@ -14,7 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/status/internal/statusor_internal.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::array::array;
 use crate::lib::list::list;
 use crate::lib::memory::allocator;
@@ -23,14 +23,14 @@ use crate::lib::string::string;
 use crate::lib::tuple::{TupleListList, tuple, tuple_4};
 use crate::lib::utility::in_place_t;
 use crate::lib::vector::vector;
-use crate::src::heap::memory_pool::ConstructMove;
-use crate::third_party::abseil_cpp::absl::status::statusor;
+use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::{
-    Construct, ConstructInPlaceT, StatusOr, throw_bad_status_or_access,
+    Construct, ConstructInPlaceT, Destroy, StatusOr, throw_bad_status_or_access,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::Deref;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::lib::tuple::{TupleI8Variant, TupleU8ListU8};
 #[cfg(feature = "unittests")]
@@ -58,7 +58,7 @@ use crate::third_party::abseil_cpp::absl::status::statusor::ConstructWithOther;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::{
-    UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits_2, variant_2,
+    UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits, variant_2,
     variant_3,
 };
 #[cfg(feature = "v8")]
@@ -100,7 +100,7 @@ pub struct StatusOrData_2<T> {
     /// When T is const, we need some non-const object we can cast to void* for
     /// the placement new. dummy is that object.
     pub dummy: StatusOrDataDummy<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> StatusOrData_2<T> {
@@ -141,25 +141,25 @@ pub type StatusOrDataTuple = StatusOrData<
 pub type StatusOrDataVariant = StatusOrData<TupleList<list<VariantVariant, allocator<VariantVariant>>>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrDataI8 = StatusOrData<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type StatusOrDataI8 = StatusOrData<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrDataElementOfImplCorpusTypeVariantI32 =
-    StatusOrData<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    StatusOrData<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrDataElementOfImplCorpusTypeVariantU32 =
-    StatusOrData<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    StatusOrData<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrDataFlag = StatusOrData<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type StatusOrDataFlag = StatusOrData<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 /// data is active iff status.ok()==true
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusOrDataDummy<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> StatusOrData<T> {
@@ -175,12 +175,9 @@ impl<T: Copy> StatusOrData<T> {
     #[inline]
     pub unsafe fn construct_in_place_t(this: *mut Self, p1: in_place_t, args: *mut T)
     where
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <T as ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
-            &raw mut (*this).data,
-            args,
-        );
+        <T as Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(&raw mut (*this).data, args);
         Self::make_status(this);
     }
 
@@ -202,9 +199,9 @@ impl<T: Copy> StatusOrData<T> {
     #[inline]
     pub unsafe fn construct_from_status<U: Copy>(this: *mut Self, v: U)
     where
-        Status: NewCopy<U>,
+        Status: New<U>,
     {
-        (*this).status = <Status as NewCopy<U>>::new_copy(v);
+        (*this).status = <Status as New<U>>::new(v);
         Self::ensure_not_ok(this);
     }
 
@@ -220,11 +217,11 @@ impl<T: Copy> StatusOrData<T> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         if Self::ok(this) {
             Status::destroy(&raw mut (*this).status);
-            <T as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).data);
+            <T as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).data);
         } else {
             Status::destroy(&raw mut (*this).status);
         }
@@ -251,12 +248,12 @@ impl<T: Copy> StatusOrData<T> {
     /// argument.
     #[inline]
     pub unsafe fn make_status(this: *mut Self) {
-        placement_new::<Status>(&raw mut (*this).status as *mut rt::c_void, Status::new());
+        placement_new(&raw mut (*this).status as *mut rt::c_void, Status::new());
     }
 
     #[inline]
     pub unsafe fn make_status_status(this: *mut Self, args: *mut Status) {
-        placement_new::<Status>(&raw mut (*this).status as *mut rt::c_void, Status::new_move(args));
+        placement_new(&raw mut (*this).status as *mut rt::c_void, Status::new_move(args));
     }
 }
 
@@ -270,9 +267,9 @@ impl<T: Copy> StatusOrData_2<T> {
     #[inline]
     pub unsafe fn construct<U: Copy>(this: *mut Self, v: U)
     where
-        Status: NewCopy<U>,
+        Status: New<U>,
     {
-        (*this).status = <Status as NewCopy<U>>::new_copy(v);
+        (*this).status = <Status as New<U>>::new(v);
         Self::ensure_not_ok(this);
     }
 
@@ -304,7 +301,7 @@ impl<T: Copy> StatusOrData_2<T> {
 
     #[inline]
     pub unsafe fn make_status(this: *mut Self) {
-        placement_new::<Status>(&raw mut (*this).status as *mut rt::c_void, Status::new());
+        placement_new(&raw mut (*this).status as *mut rt::c_void, Status::new());
     }
 }
 
@@ -321,9 +318,9 @@ impl<T: Copy> StatusOrData<list<T, allocator<T>>> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(StatusOrData<*mut RemoteFile> as ConstructWithOther<*mut LocalRemoteFile>: construct(this: *mut Self, other: *mut StatusOrData<*mut LocalRemoteFile>) = StatusOrData::<*mut RemoteFile>::construct);
+rt::forward!(StatusOrData<*mut RemoteFile> as ConstructWithOther<*mut LocalRemoteFile>: construct(this: *mut Self, other: *mut StatusOrData<*mut LocalRemoteFile>) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(StatusOrData<OptionalStringBasicString> as ConstructWithOther<string>: construct(this: *mut Self, other: *mut StatusOrData<string>) = StatusOrData::<OptionalStringBasicString>::construct);
+rt::forward!(StatusOrData<OptionalStringBasicString> as ConstructWithOther<string>: construct(this: *mut Self, other: *mut StatusOrData<string>) = Self::construct);
 
 impl<T: Copy> ConstructInPlaceT<T, T> for StatusOrData_2<T> {
     #[inline(always)]
@@ -334,7 +331,7 @@ impl<T: Copy> ConstructInPlaceT<T, T> for StatusOrData_2<T> {
 
 impl<T: Copy> ConstructInPlaceT<*mut T, T> for StatusOrData<T>
 where
-    T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, p1: in_place_t, args: *mut T) {
@@ -343,15 +340,15 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(StatusOrData<string_view> as ConstructInPlaceT<*const [i8; 12], *const [i8; 12]>: construct(this: *mut Self, p1: in_place_t, args: *const [i8; 12]) = StatusOrData::<string_view>::construct_in_place_t_i8);
+rt::forward!(StatusOrData<string_view> as ConstructInPlaceT<*const [i8; 12], *const [i8; 12]>: construct(this: *mut Self, p1: in_place_t, args: *const [i8; 12]) = Self::construct_in_place_t_i8);
 
-pub trait NewCopy<T>: Sized {
-    unsafe fn new_copy(x: T) -> Status;
+pub trait New<T>: Sized {
+    unsafe fn new(x: T) -> Status;
 }
 
 impl<U: Copy, T: Copy> Construct<U> for StatusOrData<T>
 where
-    Status: NewCopy<U>,
+    Status: New<U>,
 {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, v: U) { StatusOrData::<T>::construct_from_status::<U>(this, v) }
@@ -359,20 +356,20 @@ where
 
 impl<U: Copy, T: Copy> Construct<U> for StatusOrData_2<T>
 where
-    Status: NewCopy<U>,
+    Status: New<U>,
 {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, v: U) { StatusOrData_2::<T>::construct::<U>(this, v) }
 }
 
-impl<T: Copy> statusor::Destroy for StatusOrData_2<T> {
+impl<T: Copy> Destroy for StatusOrData_2<T> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { StatusOrData_2::<T>::destroy(this) }
 }
 
-impl<T: Copy> statusor::Destroy for StatusOrData<T>
+impl<T: Copy> Destroy for StatusOrData<T>
 where
-    T: Destroy<(), (), (), 0, 0, 0>,
+    T: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { StatusOrData::<T>::destroy_2(this) }
@@ -412,24 +409,24 @@ pub type StatusOrDataDummyTuple = StatusOrDataDummy<
 pub type StatusOrDataDummyVariant = StatusOrDataDummy<TupleList<list<VariantVariant, allocator<VariantVariant>>>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrDataDummyI8 = StatusOrDataDummy<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type StatusOrDataDummyI8 = StatusOrDataDummy<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrDataDummyElementOfImplCorpusTypeVariantI32 =
-    StatusOrDataDummy<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    StatusOrDataDummy<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrDataDummyElementOfImplCorpusTypeVariantU32 =
-    StatusOrDataDummy<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    StatusOrDataDummy<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrDataDummyFlag = StatusOrDataDummy<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type StatusOrDataDummyFlag = StatusOrDataDummy<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OperatorBase<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "unittests")]
@@ -465,18 +462,18 @@ pub type OperatorBaseTuple = OperatorBase<
 pub type OperatorBaseVariant = OperatorBase<TupleList<list<VariantVariant, allocator<VariantVariant>>>>;
 
 #[cfg(feature = "unittests")]
-pub type OperatorBaseI8 = OperatorBase<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type OperatorBaseI8 = OperatorBase<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OperatorBaseElementOfImplCorpusTypeVariantI32 =
-    OperatorBase<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    OperatorBase<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type OperatorBaseElementOfImplCorpusTypeVariantU32 =
-    OperatorBase<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    OperatorBase<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type OperatorBaseFlag = OperatorBase<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type OperatorBaseFlag = OperatorBase<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 impl<T: Copy> OperatorBase<T> {
     #[inline]
@@ -484,19 +481,19 @@ impl<T: Copy> OperatorBase<T> {
 
     #[inline]
     pub unsafe fn deref_mut(this: *mut Self) -> *mut T {
-        StatusOrData::<T>::ensure_ok(Self::self_mut::<StatusOrData<T>>(this) as *const StatusOrData<T>);
+        StatusOrData::ensure_ok(Self::self_mut::<StatusOrData<T>>(this) as *const StatusOrData<T>);
         &raw mut (*Self::self_mut::<StatusOrData<T>>(this)).base.data
     }
 
     #[inline]
     pub unsafe fn deref_move_2(this: *mut Self) -> *mut T {
-        StatusOrData_2::<T>::ensure_ok(Self::self_mut::<StatusOrData_2<T>>(this) as *const StatusOrData_2<T>);
+        StatusOrData_2::ensure_ok(Self::self_mut::<StatusOrData_2<T>>(this) as *const StatusOrData_2<T>);
         (*Self::self_mut::<StatusOrData_2<T>>(this)).base.data()
     }
 
     #[inline]
     pub unsafe fn deref_move(this: *mut Self) -> *mut T {
-        StatusOrData::<T>::ensure_ok(Self::self_mut::<StatusOrData<T>>(this) as *const StatusOrData<T>);
+        StatusOrData::ensure_ok(Self::self_mut::<StatusOrData<T>>(this) as *const StatusOrData<T>);
         &raw mut (*Self::self_mut::<StatusOrData<T>>(this)).base.data
     }
 
@@ -573,7 +570,7 @@ rt::forward!(OperatorBase<TupleElementOfImplCorpusTypeVariantVariant> as Deref<T
 #[cfg(feature = "unittests")]
 rt::forward!(OperatorBase<TupleU8ElementOfImplCorpusType> as Deref<TupleU8ElementOfImplCorpusType>: deref(this: *mut Self) -> *mut TupleU8ElementOfImplCorpusType = Self::deref_move);
 #[cfg(feature = "unittests")]
-rt::forward!(OperatorBaseElementOfImplCorpusTypeVariantI32 as Deref<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>: deref(this: *mut Self) -> *mut variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> = Self::deref_move);
+rt::forward!(OperatorBaseElementOfImplCorpusTypeVariantI32 as Deref<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>: deref(this: *mut Self) -> *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> = Self::deref_move);
 #[cfg(feature = "unittests")]
 rt::forward!(OperatorBase<VariantVariant> as Deref<VariantVariant>: deref(this: *mut Self) -> *mut VariantVariant = Self::deref_move);
 #[cfg(feature = "unittests")]

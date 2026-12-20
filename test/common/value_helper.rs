@@ -4,6 +4,7 @@
 //
 // From test/common/value-helper.h
 
+use crate::src::base::flags::Eq;
 use crate::src::base::vector::{ConstVector, array_vector_const};
 use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest;
 #[cfg(feature = "unittests")]
@@ -140,7 +141,7 @@ pub static FLOAT32_ARRAY: rt::Const<[f32; 116]> = rt::Const::new([
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn float32_vector() -> ConstVector<f32> { array_vector_const::<f32, 116>(FLOAT32_ARRAY.p()) }
+    pub unsafe fn float32_vector() -> ConstVector<f32> { array_vector_const::<_, 116>(FLOAT32_ARRAY.p()) }
 }
 
 pub static FLOAT64_ARRAY: rt::Const<[f64; 49]> = rt::Const::new([
@@ -198,7 +199,7 @@ pub static FLOAT64_ARRAY: rt::Const<[f64; 49]> = rt::Const::new([
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn float64_vector() -> ConstVector<f64> { array_vector_const::<f64, 49>(FLOAT64_ARRAY.p()) }
+    pub unsafe fn float64_vector() -> ConstVector<f64> { array_vector_const::<_, 49>(FLOAT64_ARRAY.p()) }
 }
 
 pub static UINT32_ARRAY: rt::Const<[u32; 60]> = rt::Const::new([
@@ -213,11 +214,11 @@ pub static UINT32_ARRAY: rt::Const<[u32; 60]> = rt::Const::new([
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uint32_vector() -> ConstVector<u32> { array_vector_const::<u32, 60>(UINT32_ARRAY.p()) }
+    pub unsafe fn uint32_vector() -> ConstVector<u32> { array_vector_const::<_, 60>(UINT32_ARRAY.p()) }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn int32_vector() -> ConstVector<i32> { ConstVector::<i32>::cast_vector::<u32>(Self::uint32_vector()) }
+    pub unsafe fn int32_vector() -> ConstVector<i32> { ConstVector::cast_const(Self::uint32_vector()) }
 }
 
 pub static UINT64_ARRAY: rt::Const<[usize; 83]> = rt::Const::new([
@@ -309,13 +310,11 @@ pub static UINT64_ARRAY: rt::Const<[usize; 83]> = rt::Const::new([
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uint64_vector() -> ConstVector<usize> { array_vector_const::<usize, 83>(UINT64_ARRAY.p()) }
+    pub unsafe fn uint64_vector() -> ConstVector<usize> { array_vector_const::<_, 83>(UINT64_ARRAY.p()) }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn int64_vector() -> ConstVector<isize> {
-        ConstVector::<isize>::cast_vector::<usize>(Self::uint64_vector())
-    }
+    pub unsafe fn int64_vector() -> ConstVector<isize> { ConstVector::cast_const(Self::uint64_vector()) }
 }
 
 pub static INT16_ARRAY: rt::Const<[i16; 9]> =
@@ -324,11 +323,11 @@ pub static INT16_ARRAY: rt::Const<[i16; 9]> =
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn int16_vector() -> ConstVector<i16> { array_vector_const::<i16, 9>(INT16_ARRAY.p()) }
+    pub unsafe fn int16_vector() -> ConstVector<i16> { array_vector_const::<_, 9>(INT16_ARRAY.p()) }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uint16_vector() -> ConstVector<u16> { ConstVector::<u16>::cast_vector::<i16>(Self::int16_vector()) }
+    pub unsafe fn uint16_vector() -> ConstVector<u16> { ConstVector::cast_const(Self::int16_vector()) }
 }
 
 pub static INT8_ARRAY: rt::Const<[i8; 9]> = rt::Const::new([0, 1, 2, 127 - 1, 127, -128, -128 + 1, -2, -1]);
@@ -336,13 +335,11 @@ pub static INT8_ARRAY: rt::Const<[i8; 9]> = rt::Const::new([0, 1, 2, 127 - 1, 12
 impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn int8_vector() -> ConstVector<i8> { array_vector_const::<i8, 9>(INT8_ARRAY.p()) }
+    pub unsafe fn int8_vector() -> ConstVector<i8> { array_vector_const::<_, 9>(INT8_ARRAY.p()) }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uint8_vector() -> ConstVector<u8> {
-        ConstVector::<u8>::cast::<i8>(array_vector_const::<i8, 9>(INT8_ARRAY.p()))
-    }
+    pub unsafe fn uint8_vector() -> ConstVector<u8> { ConstVector::cast(array_vector_const::<i8, 9>(INT8_ARRAY.p())) }
 
     #[cfg(feature = "unittests")]
     #[inline]
@@ -436,27 +433,50 @@ impl<type_: Copy> FloatCompareWrapper<type_> {
 }
 
 #[cfg(feature = "unittests")]
+rt::forward!(FloatCompareWrapper<f64> as Eq<FloatCompareWrapper<f64>>: eq(this: Self, other: Self) -> bool = Self::eq);
+#[cfg(feature = "unittests")]
+rt::forward!(FloatCompareWrapper<f32> as Eq<FloatCompareWrapper<f32>>: eq(this: Self, other: Self) -> bool = Self::eq);
+
 macro_rules! check_float_eq {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_f32_float_compare_wrapper(
-            crate::test_::common::value_helper::FloatCompareWrapper::<f32>::new($lhs),
-            crate::test_::common::value_helper::FloatCompareWrapper::<f32>::new($rhs),
+        let _cmp = crate::src::base::logging::cmp_eq_impl_4(
+            crate::test_::common::value_helper::FloatCompareWrapper::new($lhs),
+            crate::test_::common::value_helper::FloatCompareWrapper::new($rhs),
         );
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
-#[cfg(feature = "unittests")]
 pub(crate) use check_float_eq;
 
-#[cfg(feature = "unittests")]
-macro_rules! check_double_eq {
+macro_rules! check_float_eq_2 {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_f64_float_compare_wrapper(
-            crate::test_::common::value_helper::FloatCompareWrapper::<f64>::new($lhs),
-            crate::test_::common::value_helper::FloatCompareWrapper::<f64>::new($rhs),
+        let _cmp = crate::src::base::logging::cmp_eq_impl_4(
+            crate::test_::common::value_helper::FloatCompareWrapper::<f32>::new($lhs),
+            crate::test_::common::value_helper::FloatCompareWrapper::new($rhs),
         );
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
-#[cfg(feature = "unittests")]
+pub(crate) use check_float_eq_2;
+
+macro_rules! check_double_eq {
+    ($lhs:expr, $rhs:expr, $text:literal) => {
+        let _cmp = crate::src::base::logging::cmp_eq_impl_4(
+            crate::test_::common::value_helper::FloatCompareWrapper::new($lhs),
+            crate::test_::common::value_helper::FloatCompareWrapper::new($rhs),
+        );
+        rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
+    };
+}
 pub(crate) use check_double_eq;
+
+macro_rules! check_double_eq_2 {
+    ($lhs:expr, $rhs:expr, $text:literal) => {
+        let _cmp = crate::src::base::logging::cmp_eq_impl_4(
+            crate::test_::common::value_helper::FloatCompareWrapper::<f64>::new($lhs),
+            crate::test_::common::value_helper::FloatCompareWrapper::new($rhs),
+        );
+        rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
+    };
+}
+pub(crate) use check_double_eq_2;

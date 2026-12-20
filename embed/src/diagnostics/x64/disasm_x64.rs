@@ -9,10 +9,10 @@ use super::*;
 
 impl DisassemblerX64 {
     pub unsafe fn append_to_buffer(this: *mut Self, format: *const i8, va_: rt::Varargs) {
-        let buf = vector_of::<array<i8, 128>, i8>(&raw mut (*this).tmp_buffer).add((*this).tmp_buffer_pos as usize);
+        let buf = vector_of(&raw mut (*this).tmp_buffer).add((*this).tmp_buffer_pos as usize);
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start_of_any(&raw mut args as *mut rt::VaList, va_);
-        let result = vsn_print_f(<span<i8>>::from_r(buf), format, &raw mut args as *mut __va_list_tag);
+        let result = vsnprintf(<span<i8>>::from_value(buf), format, &raw mut args as *mut __va_list_tag);
         (*this).tmp_buffer_pos = (*this).tmp_buffer_pos.wrapping_add(result as u32);
     }
 }

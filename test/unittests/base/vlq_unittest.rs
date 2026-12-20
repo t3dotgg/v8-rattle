@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/vlq-unittest.cc
 
+use std::ptr;
 use crate::lib::math::ceil_2;
 use crate::lib::memory::{
     UniquePtrVLQLimitsSignedTest, UniquePtrVLQLimitsUnsignedTest, UniquePtrVLQNegativeTest, UniquePtrVLQPositiveTest,
@@ -43,11 +44,11 @@ pub unsafe fn expected_bytes_used(value: isize, is_signed: bool) -> i32 {
 pub unsafe fn test_vlq_unsigned_equals(value: u32) {
     rt::scoped!(vector<u8, allocator<u8>>, buffer = vector::<u8, allocator<u8>>::new());
     vlq_encode_unsigned_u8(&raw mut buffer, value);
-    let data_start = vector::<u8, allocator<u8>>::data_mut(&raw mut buffer);
+    let data_start = vector::data_mut(&raw mut buffer);
     let mut index: i32 = 0;
     let expected_bytes_used = self::expected_bytes_used(value as isize, false);
     expect_eq_3!(
-        &vector::<u8, allocator<u8>>::size(&raw const buffer),
+        &vector::size(&raw const buffer),
         &(expected_bytes_used as usize),
         c"buffer.size()",
         c"static_cast<size_t>(expected_bytes_used)",
@@ -82,7 +83,7 @@ pub unsafe fn test_vlq_unsigned_equals(value: u32) {
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<i32, i32>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"index".as_ptr(),
             c"expected_bytes_used".as_ptr(),
@@ -112,16 +113,16 @@ pub unsafe fn test_vlq_unsigned_equals(value: u32) {
 pub unsafe fn test_vlq_equals(value: i32) {
     rt::scoped!(vector<u8, allocator<u8>>, buffer = vector::<u8, allocator<u8>>::new());
     vlq_encode_u8(&raw mut buffer, value);
-    let data_start = vector::<u8, allocator<u8>>::data_mut(&raw mut buffer);
+    let data_start = vector::data_mut(&raw mut buffer);
     let mut index: i32 = 0;
     let expected_bytes_used = self::expected_bytes_used(value as isize, true);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"buffer.size()".as_ptr(),
             c"static_cast<size_t>(expected_bytes_used)".as_ptr(),
-            &vector::<u8, allocator<u8>>::size(&raw const buffer),
+            &vector::size(&raw const buffer),
             &(expected_bytes_used as usize),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -144,7 +145,7 @@ pub unsafe fn test_vlq_equals(value: i32) {
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<i32, i32>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"value".as_ptr(),
             c"VLQDecode(data_start, &index)".as_ptr(),
@@ -171,7 +172,7 @@ pub unsafe fn test_vlq_equals(value: i32) {
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<i32, i32>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"index".as_ptr(),
             c"expected_bytes_used".as_ptr(),
@@ -221,12 +222,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unsigned".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -244,7 +245,7 @@ pub unsafe fn start_test_info() {
                 52,
             ),
             UniquePtrVLQUnsignedTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<VLQUnsignedTest>, UniquePtrVLQUnsignedTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQUnsignedTest>(
                     TestFactoryImpl::<VLQUnsignedTest>::new_vlq_unsigned_test(),
                 ))
                 .0,
@@ -277,7 +278,7 @@ pub struct VLQUnsignedTestVtable {
 
 pub static VLQ_UNSIGNED_TEST_VTABLE: rt::Const<(rt::VTable<VLQUnsignedTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VLQUnsignedTestVtable {
         destroy: VLQUnsignedTest::destroy,
         delete: |p0| unsafe {
@@ -314,12 +315,12 @@ pub static VLQ_POSITIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_vlq_positive_test_test_info() {
     *VLQ_POSITIVE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Positive".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -337,7 +338,7 @@ pub unsafe fn start_vlq_positive_test_test_info() {
                 62,
             ),
             UniquePtrVLQPositiveTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<VLQPositiveTest>, UniquePtrVLQPositiveTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQPositiveTest>(
                     TestFactoryImpl::<VLQPositiveTest>::new_vlq_positive_test(),
                 ))
                 .0,
@@ -370,7 +371,7 @@ pub struct VLQPositiveTestVtable {
 
 pub static VLQ_POSITIVE_TEST_VTABLE: rt::Const<(rt::VTable<VLQPositiveTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VLQPositiveTestVtable {
         destroy: VLQPositiveTest::destroy,
         delete: |p0| unsafe {
@@ -406,12 +407,12 @@ pub static VLQ_NEGATIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_vlq_negative_test_test_info() {
     *VLQ_NEGATIVE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Negative".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -429,7 +430,7 @@ pub unsafe fn start_vlq_negative_test_test_info() {
                 72,
             ),
             UniquePtrVLQNegativeTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<VLQNegativeTest>, UniquePtrVLQNegativeTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQNegativeTest>(
                     TestFactoryImpl::<VLQNegativeTest>::new_vlq_negative_test(),
                 ))
                 .0,
@@ -462,7 +463,7 @@ pub struct VLQNegativeTestVtable {
 
 pub static VLQ_NEGATIVE_TEST_VTABLE: rt::Const<(rt::VTable<VLQNegativeTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VLQNegativeTestVtable {
         destroy: VLQNegativeTest::destroy,
         delete: |p0| unsafe {
@@ -500,12 +501,12 @@ pub static VLQ_LIMITS_UNSIGNED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 pub unsafe fn start_vlq_limits_unsigned_test_test_info() {
     *VLQ_LIMITS_UNSIGNED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LimitsUnsigned".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -523,9 +524,10 @@ pub unsafe fn start_vlq_limits_unsigned_test_test_info() {
                 81,
             ),
             UniquePtrVLQLimitsUnsignedTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<VLQLimitsUnsignedTest>, UniquePtrVLQLimitsUnsignedTest>(
-                    TestFactoryImpl::<VLQLimitsUnsignedTest>::new_vlq_limits_unsigned_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQLimitsUnsignedTest>(TestFactoryImpl::<
+                    VLQLimitsUnsignedTest,
+                >::new_vlq_limits_unsigned_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -557,7 +559,7 @@ pub struct VLQLimitsUnsignedTestVtable {
 pub static VLQ_LIMITS_UNSIGNED_TEST_VTABLE: rt::Const<(rt::VTable<VLQLimitsUnsignedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VLQLimitsUnsignedTestVtable {
             destroy: VLQLimitsUnsignedTest::destroy,
             delete: |p0| unsafe {
@@ -603,12 +605,12 @@ pub static VLQ_LIMITS_SIGNED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 pub unsafe fn start_vlq_limits_signed_test_test_info() {
     *VLQ_LIMITS_SIGNED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LimitsSigned".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -626,7 +628,7 @@ pub unsafe fn start_vlq_limits_signed_test_test_info() {
                 92,
             ),
             UniquePtrVLQLimitsSignedTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<VLQLimitsSignedTest>, UniquePtrVLQLimitsSignedTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQLimitsSignedTest>(
                     TestFactoryImpl::<VLQLimitsSignedTest>::new_vlq_limits_signed_test(),
                 ))
                 .0,
@@ -660,7 +662,7 @@ pub struct VLQLimitsSignedTestVtable {
 pub static VLQ_LIMITS_SIGNED_TEST_VTABLE: rt::Const<(rt::VTable<VLQLimitsSignedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VLQLimitsSignedTestVtable {
             destroy: VLQLimitsSignedTest::destroy,
             delete: |p0| unsafe {
@@ -697,12 +699,12 @@ pub static VLQ_RANDOM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed
 pub unsafe fn start_vlq_random_test_test_info() {
     *VLQ_RANDOM_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Random".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -720,7 +722,7 @@ pub unsafe fn start_vlq_random_test_test_info() {
                 111,
             ),
             UniquePtrVLQRandomTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<VLQRandomTest>, UniquePtrVLQRandomTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrVLQRandomTest>(
                     TestFactoryImpl::<VLQRandomTest>::new_vlq_random_test(),
                 ))
                 .0,
@@ -755,7 +757,7 @@ pub struct VLQRandomTestVtable {
 
 pub static VLQ_RANDOM_TEST_VTABLE: rt::Const<(rt::VTable<VLQRandomTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VLQRandomTestVtable {
         destroy: VLQRandomTest::destroy,
         delete: |p0| unsafe {

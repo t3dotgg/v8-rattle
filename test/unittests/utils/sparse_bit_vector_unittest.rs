@@ -4,6 +4,7 @@
 //
 // From test/unittests/utils/sparse-bit-vector-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrSparseBitVectorTestConstructionAndIterationTest, UniquePtrSparseBitVectorTestContainsTest,
     UniquePtrSparseBitVectorTestRemoveTest, UniquePtrSparseBitVectorTestReuseEmptySegmentsTest, allocator, make_unique,
@@ -26,7 +27,8 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     ElementsAreMatcher, ElementsAreMatcherI32, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherI32,
-    elements_are, elements_are_2, elements_are_3, make_predicate_formatter_from_matcher_2,
+    elements_are_with_2_matchers, elements_are_with_6_matchers, elements_are_with_matcher,
+    make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -34,6 +36,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -54,7 +57,7 @@ impl SparseBitVectorBuilder {
     pub unsafe fn new(zone: *mut Zone) -> Self { Self { vector: SparseBitVector::new(zone) } }
 
     #[inline]
-    pub unsafe fn add_i32_i32_i32(
+    pub unsafe fn add_with_7_values(
         this: *mut Self,
         values: i32,
         values_2: i32,
@@ -75,7 +78,7 @@ impl SparseBitVectorBuilder {
     }
 
     #[inline]
-    pub unsafe fn add_i32_i32(
+    pub unsafe fn add_with_6_values(
         this: *mut Self,
         values: i32,
         values_2: i32,
@@ -94,7 +97,13 @@ impl SparseBitVectorBuilder {
     }
 
     #[inline]
-    pub unsafe fn add_i32(this: *mut Self, values: i32, values_2: i32, values_3: i32, values_4: i32) -> *mut Self {
+    pub unsafe fn add_with_4_values(
+        this: *mut Self,
+        values: i32,
+        values_2: i32,
+        values_3: i32,
+        values_4: i32,
+    ) -> *mut Self {
         SparseBitVector::add(&raw mut (*this).vector, values);
         SparseBitVector::add(&raw mut (*this).vector, values_2);
         SparseBitVector::add(&raw mut (*this).vector, values_3);
@@ -103,7 +112,7 @@ impl SparseBitVectorBuilder {
     }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, values: i32, values_2: i32, values_3: i32) -> *mut Self {
+    pub unsafe fn add_with_3_values(this: *mut Self, values: i32, values_2: i32, values_3: i32) -> *mut Self {
         SparseBitVector::add(&raw mut (*this).vector, values);
         SparseBitVector::add(&raw mut (*this).vector, values_2);
         SparseBitVector::add(&raw mut (*this).vector, values_3);
@@ -157,7 +166,7 @@ impl SparseBitVectorTest {
         values_3: i32,
         values_4: i32,
     ) -> SparseBitVector {
-        SparseBitVectorBuilder::get(SparseBitVectorBuilder::add_i32(
+        SparseBitVectorBuilder::get(SparseBitVectorBuilder::add_with_4_values(
             &mut Self::b(this),
             values,
             values_2,
@@ -168,11 +177,16 @@ impl SparseBitVectorTest {
 
     #[inline]
     pub unsafe fn make(this: *mut Self, values: i32, values_2: i32, values_3: i32) -> SparseBitVector {
-        SparseBitVectorBuilder::get(SparseBitVectorBuilder::add(&mut Self::b(this), values, values_2, values_3))
+        SparseBitVectorBuilder::get(SparseBitVectorBuilder::add_with_3_values(
+            &mut Self::b(this),
+            values,
+            values_2,
+            values_3,
+        ))
     }
 
     #[inline]
-    pub unsafe fn vector_of_i32_i32_i32(
+    pub unsafe fn vector_of_with_7_values(
         ret: *mut vector<i32, allocator<i32>>,
         this: *mut Self,
         values: i32,
@@ -185,7 +199,7 @@ impl SparseBitVectorTest {
     ) {
         SparseBitVectorBuilder::to_std_vector(
             ret,
-            SparseBitVectorBuilder::add_i32_i32_i32(
+            SparseBitVectorBuilder::add_with_7_values(
                 &mut Self::b(this),
                 values,
                 values_2,
@@ -199,7 +213,7 @@ impl SparseBitVectorTest {
     }
 
     #[inline]
-    pub unsafe fn vector_of_i32_i32(
+    pub unsafe fn vector_of_with_6_values(
         ret: *mut vector<i32, allocator<i32>>,
         this: *mut Self,
         values: i32,
@@ -211,7 +225,7 @@ impl SparseBitVectorTest {
     ) {
         SparseBitVectorBuilder::to_std_vector(
             ret,
-            SparseBitVectorBuilder::add_i32_i32(
+            SparseBitVectorBuilder::add_with_6_values(
                 &mut Self::b(this),
                 values,
                 values_2,
@@ -224,7 +238,7 @@ impl SparseBitVectorTest {
     }
 
     #[inline]
-    pub unsafe fn vector_of_i32(
+    pub unsafe fn vector_of_with_4_values(
         ret: *mut vector<i32, allocator<i32>>,
         this: *mut Self,
         values: i32,
@@ -234,12 +248,12 @@ impl SparseBitVectorTest {
     ) {
         SparseBitVectorBuilder::to_std_vector(
             ret,
-            SparseBitVectorBuilder::add_i32(&mut Self::b(this), values, values_2, values_3, values_4),
+            SparseBitVectorBuilder::add_with_4_values(&mut Self::b(this), values, values_2, values_3, values_4),
         );
     }
 
     #[inline]
-    pub unsafe fn vector_of(
+    pub unsafe fn vector_of_with_3_values(
         ret: *mut vector<i32, allocator<i32>>,
         this: *mut Self,
         values: i32,
@@ -248,7 +262,7 @@ impl SparseBitVectorTest {
     ) {
         SparseBitVectorBuilder::to_std_vector(
             ret,
-            SparseBitVectorBuilder::add(&mut Self::b(this), values, values_2, values_3),
+            SparseBitVectorBuilder::add_with_3_values(&mut Self::b(this), values, values_2, values_3),
         );
     }
 }
@@ -267,7 +281,7 @@ pub struct SparseBitVectorTestVtable {
 pub static SPARSE_BIT_VECTOR_TEST_VTABLE: rt::Const<(rt::VTable<SparseBitVectorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SparseBitVectorTestVtable {
             destroy: SparseBitVectorTest::destroy,
             delete: |p0| unsafe {
@@ -296,16 +310,15 @@ impl SparseBitVectorTestConstructionAndIterationTest {
                 PredicateFormatterFromMatcherI32::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<tuple<i32, i32, i32>>,
+                    Matcher<*const i32, i32>,
                     3,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
-                        elements_are_i32(0, 2, 4),
-                    ),
+                    &make_predicate_formatter_from_matcher_2(elements_are_i32(0, 2, 4)),
                     c"VectorOf(0, 2, 4)".as_ptr(),
                     {
-                        SparseBitVectorTest::vector_of(t.p(), this as *mut SparseBitVectorTest, 0, 2, 4);
+                        SparseBitVectorTest::vector_of_with_3_values(t.p(), this as *mut SparseBitVectorTest, 0, 2, 4);
                         t.live()
                     },
                 );
@@ -335,16 +348,15 @@ impl SparseBitVectorTestConstructionAndIterationTest {
                 PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcherI32,
+                    Matcher<*const i32, i32>,
                     4,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(elements_are_i32_i32(
-                        2000, 6000, 8000, 10000,
-                    )),
+                    &make_predicate_formatter_from_matcher_2(elements_are_i32_i32(2000, 6000, 8000, 10000)),
                     c"VectorOf(2000, 8000, 6000, 10000)".as_ptr(),
                     {
-                        SparseBitVectorTest::vector_of_i32(
+                        SparseBitVectorTest::vector_of_with_4_values(
                             t.p(),
                             this as *mut SparseBitVectorTest,
                             2000,
@@ -381,16 +393,15 @@ impl SparseBitVectorTestConstructionAndIterationTest {
                 PredicateFormatterFromMatcherI32::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<tuple<i32, i32, i32>>,
+                    Matcher<*const i32, i32>,
                     3,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
-                        elements_are_i32(0, 2, 4),
-                    ),
+                    &make_predicate_formatter_from_matcher_2(elements_are_i32(0, 2, 4)),
                     c"VectorOf(0, 2, 2, 0, 4, 2, 4)".as_ptr(),
                     {
-                        SparseBitVectorTest::vector_of_i32_i32_i32(
+                        SparseBitVectorTest::vector_of_with_7_values(
                             t.p(),
                             this as *mut SparseBitVectorTest,
                             0,
@@ -430,16 +441,17 @@ impl SparseBitVectorTestConstructionAndIterationTest {
                 PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32>>::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<TupleI32I32I32>,
+                    Matcher<*const i32, i32>,
                     6,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32>>(
-                        elements_are_2::<i32>(7, 15, 31, 63, 127, 255),
-                    ),
+                    &make_predicate_formatter_from_matcher_2(elements_are_with_6_matchers::<i32>(
+                        7, 15, 31, 63, 127, 255,
+                    )),
                     c"VectorOf(7, 15, 31, 63, 127, 255)".as_ptr(),
                     {
-                        SparseBitVectorTest::vector_of_i32_i32(
+                        SparseBitVectorTest::vector_of_with_6_values(
                             t.p(),
                             this as *mut SparseBitVectorTest,
                             7,
@@ -478,16 +490,17 @@ impl SparseBitVectorTestConstructionAndIterationTest {
                 PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32>>::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<TupleI32I32I32>,
+                    Matcher<*const i32, i32>,
                     6,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32>>(
-                        elements_are_2::<i32>(7, 15, 31, 63, 127, 255),
-                    ),
+                    &make_predicate_formatter_from_matcher_2(elements_are_with_6_matchers::<i32>(
+                        7, 15, 31, 63, 127, 255,
+                    )),
                     c"VectorOf(255, 127, 63, 31, 15, 7)".as_ptr(),
                     {
-                        SparseBitVectorTest::vector_of_i32_i32(
+                        SparseBitVectorTest::vector_of_with_6_values(
                             t.p(),
                             this as *mut SparseBitVectorTest,
                             255,
@@ -526,7 +539,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructionAndIteration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_sparse_bit_vector_test(), SuiteApiResolver::<SparseBitVectorTest>::get_set_up_case_or_suite(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), 62), SuiteApiResolver::<SparseBitVectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), 62), UniquePtrSparseBitVectorTestConstructionAndIterationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SparseBitVectorTestConstructionAndIterationTest>, UniquePtrSparseBitVectorTestConstructionAndIterationTest>(TestFactoryImpl::<SparseBitVectorTestConstructionAndIterationTest>::new_sparse_bit_vector_test_construction_and_iteration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructionAndIteration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_sparse_bit_vector_test(), SuiteApiResolver::<SparseBitVectorTest>::get_set_up_case_or_suite(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), 62), SuiteApiResolver::<SparseBitVectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), 62), UniquePtrSparseBitVectorTestConstructionAndIterationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSparseBitVectorTestConstructionAndIterationTest>(TestFactoryImpl::<SparseBitVectorTestConstructionAndIterationTest>::new_sparse_bit_vector_test_construction_and_iteration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -556,7 +569,7 @@ pub static SPARSE_BIT_VECTOR_TEST_CONSTRUCTION_AND_ITERATION_TEST_VTABLE: rt::Co
     rt::VTable<SparseBitVectorTestConstructionAndIterationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SparseBitVectorTestConstructionAndIterationTestVtable {
         destroy: SparseBitVectorTestConstructionAndIterationTest::destroy,
         delete: |p0| unsafe {
@@ -582,7 +595,7 @@ impl SparseBitVectorTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SparseBitVector::contains(
+                    assertion_result: AssertionResult::from_bool_2(SparseBitVector::contains(
                         &SparseBitVectorTest::make(this as *mut SparseBitVectorTest, 0, 2, 4),
                         0
                     )),
@@ -601,7 +614,7 @@ impl SparseBitVectorTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc"),
                         74,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -620,7 +633,7 @@ impl SparseBitVectorTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SparseBitVector::contains(
+                    assertion_result: AssertionResult::from_bool_2(SparseBitVector::contains(
                         &SparseBitVectorTest::make(this as *mut SparseBitVectorTest, 0, 2, 4),
                         1
                     )),
@@ -639,7 +652,7 @@ impl SparseBitVectorTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc"),
                         75,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -658,7 +671,7 @@ impl SparseBitVectorTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SparseBitVector::contains(
+                    assertion_result: AssertionResult::from_bool_2(SparseBitVector::contains(
                         &SparseBitVectorTest::make(this as *mut SparseBitVectorTest, 0, 2, 4),
                         2
                     )),
@@ -677,7 +690,7 @@ impl SparseBitVectorTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc"),
                         76,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -696,7 +709,7 @@ impl SparseBitVectorTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SparseBitVector::contains(
+                    assertion_result: AssertionResult::from_bool_2(SparseBitVector::contains(
                         &SparseBitVectorTest::make(this as *mut SparseBitVectorTest, 0, 2, 4),
                         3
                     )),
@@ -715,7 +728,7 @@ impl SparseBitVectorTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc"),
                         77,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -734,7 +747,7 @@ impl SparseBitVectorTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SparseBitVector::contains(
+                    assertion_result: AssertionResult::from_bool_2(SparseBitVector::contains(
                         &SparseBitVectorTest::make(this as *mut SparseBitVectorTest, 0, 2, 4),
                         4
                     )),
@@ -753,7 +766,7 @@ impl SparseBitVectorTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc"),
                         78,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -772,7 +785,7 @@ impl SparseBitVectorTestContainsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SparseBitVector::contains(
+                    assertion_result: AssertionResult::from_bool_2(SparseBitVector::contains(
                         &SparseBitVectorTest::make_i32(this as *mut SparseBitVectorTest, 2000, 8000, 6000, 10000),
                         6000
                     )),
@@ -791,7 +804,7 @@ impl SparseBitVectorTestContainsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc"),
                         79,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -814,12 +827,12 @@ pub static SPARSE_BIT_VECTOR_TEST_CONTAINS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_sparse_bit_vector_test_contains_test_test_info() {
     *SPARSE_BIT_VECTOR_TEST_CONTAINS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Contains".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -837,10 +850,7 @@ pub unsafe fn start_sparse_bit_vector_test_contains_test_test_info() {
                 73,
             ),
             UniquePtrSparseBitVectorTestContainsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SparseBitVectorTestContainsTest>,
-                    UniquePtrSparseBitVectorTestContainsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSparseBitVectorTestContainsTest>(
                     TestFactoryImpl::<SparseBitVectorTestContainsTest>::new_sparse_bit_vector_test_contains_test(),
                 ))
                 .0,
@@ -875,7 +885,7 @@ pub static SPARSE_BIT_VECTOR_TEST_CONTAINS_TEST_VTABLE: rt::Const<
     (rt::VTable<SparseBitVectorTestContainsTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SparseBitVectorTestContainsTestVtable {
         destroy: SparseBitVectorTestContainsTest::destroy,
         delete: |p0| unsafe {
@@ -905,22 +915,18 @@ impl SparseBitVectorTestRemoveTest {
                 PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<TupleI32I32>,
+                    Matcher<*const i32, i32>,
                     2,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                        i32,
-                        TupleI32I32,
-                    >(
-                        2, 4
-                    )),
+                    &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(2, 4)),
                     c"B().Add(0, 2, 4).Remove(0).ToStdVector()".as_ptr(),
                     {
                         SparseBitVectorBuilder::to_std_vector(
                             t_2.p(),
                             SparseBitVectorBuilder::remove(
-                                SparseBitVectorBuilder::add(
+                                SparseBitVectorBuilder::add_with_3_values(
                                     {
                                         t = SparseBitVectorTest::b(this as *mut SparseBitVectorTest);
                                         &raw mut t
@@ -962,19 +968,18 @@ impl SparseBitVectorTestRemoveTest {
                 PredicateFormatterFromMatcherI32::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<tuple<i32, i32, i32>>,
+                    Matcher<*const i32, i32>,
                     3,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
-                        elements_are_i32(0, 2, 4),
-                    ),
+                    &make_predicate_formatter_from_matcher_2(elements_are_i32(0, 2, 4)),
                     c"B().Add(0, 2, 4).Remove(1).ToStdVector()".as_ptr(),
                     {
                         SparseBitVectorBuilder::to_std_vector(
                             t_2.p(),
                             SparseBitVectorBuilder::remove(
-                                SparseBitVectorBuilder::add(
+                                SparseBitVectorBuilder::add_with_3_values(
                                     {
                                         t = SparseBitVectorTest::b(this as *mut SparseBitVectorTest);
                                         &raw mut t
@@ -1016,22 +1021,18 @@ impl SparseBitVectorTestRemoveTest {
                 PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<TupleI32I32>,
+                    Matcher<*const i32, i32>,
                     2,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                        i32,
-                        TupleI32I32,
-                    >(
-                        0, 4
-                    )),
+                    &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(0, 4)),
                     c"B().Add(0, 2, 4).Remove(2).ToStdVector()".as_ptr(),
                     {
                         SparseBitVectorBuilder::to_std_vector(
                             t_2.p(),
                             SparseBitVectorBuilder::remove(
-                                SparseBitVectorBuilder::add(
+                                SparseBitVectorBuilder::add_with_3_values(
                                     {
                                         t = SparseBitVectorTest::b(this as *mut SparseBitVectorTest);
                                         &raw mut t
@@ -1073,19 +1074,18 @@ impl SparseBitVectorTestRemoveTest {
                 PredicateFormatterFromMatcherI32::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<tuple<i32, i32, i32>>,
+                    Matcher<*const i32, i32>,
                     3,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
-                        elements_are_i32(0, 2, 4),
-                    ),
+                    &make_predicate_formatter_from_matcher_2(elements_are_i32(0, 2, 4)),
                     c"B().Add(0, 2, 4).Remove(3).ToStdVector()".as_ptr(),
                     {
                         SparseBitVectorBuilder::to_std_vector(
                             t_2.p(),
                             SparseBitVectorBuilder::remove(
-                                SparseBitVectorBuilder::add(
+                                SparseBitVectorBuilder::add_with_3_values(
                                     {
                                         t = SparseBitVectorTest::b(this as *mut SparseBitVectorTest);
                                         &raw mut t
@@ -1127,22 +1127,18 @@ impl SparseBitVectorTestRemoveTest {
                 PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<TupleI32I32>,
+                    Matcher<*const i32, i32>,
                     2,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                        i32,
-                        TupleI32I32,
-                    >(
-                        0, 2
-                    )),
+                    &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(0, 2)),
                     c"B().Add(0, 2, 4).Remove(4).ToStdVector()".as_ptr(),
                     {
                         SparseBitVectorBuilder::to_std_vector(
                             t_2.p(),
                             SparseBitVectorBuilder::remove(
-                                SparseBitVectorBuilder::add(
+                                SparseBitVectorBuilder::add_with_3_values(
                                     {
                                         t = SparseBitVectorTest::b(this as *mut SparseBitVectorTest);
                                         &raw mut t
@@ -1184,19 +1180,18 @@ impl SparseBitVectorTestRemoveTest {
                 PredicateFormatterFromMatcherI32::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<tuple<i32, i32, i32>>,
+                    Matcher<*const i32, i32>,
                     3,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
-                        elements_are_i32(2000, 6000, 8000),
-                    ),
+                    &make_predicate_formatter_from_matcher_2(elements_are_i32(2000, 6000, 8000)),
                     c"B().Add(2000, 8000, 6000).Remove(kMaxInt).ToStdVector()".as_ptr(),
                     {
                         SparseBitVectorBuilder::to_std_vector(
                             t_2.p(),
                             SparseBitVectorBuilder::remove(
-                                SparseBitVectorBuilder::add(
+                                SparseBitVectorBuilder::add_with_3_values(
                                     {
                                         t = SparseBitVectorTest::b(this as *mut SparseBitVectorTest);
                                         &raw mut t
@@ -1238,22 +1233,20 @@ impl SparseBitVectorTestRemoveTest {
                 PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<TupleI32I32>,
+                    Matcher<*const i32, i32>,
                     2,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                        i32,
-                        TupleI32I32,
-                    >(
-                        2000, 6000
+                    &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(
+                        2000, 6000,
                     )),
                     c"B().Add(2000, 8000, 6000).Remove(8000).ToStdVector()".as_ptr(),
                     {
                         SparseBitVectorBuilder::to_std_vector(
                             t_2.p(),
                             SparseBitVectorBuilder::remove(
-                                SparseBitVectorBuilder::add(
+                                SparseBitVectorBuilder::add_with_3_values(
                                     {
                                         t = SparseBitVectorTest::b(this as *mut SparseBitVectorTest);
                                         &raw mut t
@@ -1295,22 +1288,20 @@ impl SparseBitVectorTestRemoveTest {
                 PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     vector<i32, allocator<i32>>,
                     ElementsAreMatcher<TupleI32I32>,
+                    Matcher<*const i32, i32>,
                     2,
-                    (),
+                    i32,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                        i32,
-                        TupleI32I32,
-                    >(
-                        6000, 8000
+                    &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(
+                        6000, 8000,
                     )),
                     c"B().Add(2000, 8000, 6000).Remove(2000).ToStdVector()".as_ptr(),
                     {
                         SparseBitVectorBuilder::to_std_vector(
                             t_2.p(),
                             SparseBitVectorBuilder::remove(
-                                SparseBitVectorBuilder::add(
+                                SparseBitVectorBuilder::add_with_3_values(
                                     {
                                         t = SparseBitVectorTest::b(this as *mut SparseBitVectorTest);
                                         &raw mut t
@@ -1352,12 +1343,12 @@ pub static SPARSE_BIT_VECTOR_TEST_REMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_sparse_bit_vector_test_remove_test_test_info() {
     *SPARSE_BIT_VECTOR_TEST_REMOVE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Remove".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1375,10 +1366,7 @@ pub unsafe fn start_sparse_bit_vector_test_remove_test_test_info() {
                 82,
             ),
             UniquePtrSparseBitVectorTestRemoveTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SparseBitVectorTestRemoveTest>,
-                    UniquePtrSparseBitVectorTestRemoveTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSparseBitVectorTestRemoveTest>(
                     TestFactoryImpl::<SparseBitVectorTestRemoveTest>::new_sparse_bit_vector_test_remove_test(),
                 ))
                 .0,
@@ -1412,7 +1400,7 @@ pub struct SparseBitVectorTestRemoveTestVtable {
 pub static SPARSE_BIT_VECTOR_TEST_REMOVE_TEST_VTABLE: rt::Const<(rt::VTable<SparseBitVectorTestRemoveTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SparseBitVectorTestRemoveTestVtable {
             destroy: SparseBitVectorTestRemoveTest::destroy,
             delete: |p0| unsafe {
@@ -1470,7 +1458,7 @@ impl SparseBitVectorTestReuseEmptySegmentsTest {
         SparseBitVector::add(&raw mut vec, 2000);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_with_one_segment".as_ptr(),
                 c"zone()->allocation_size()".as_ptr(),
@@ -1499,7 +1487,7 @@ impl SparseBitVectorTestReuseEmptySegmentsTest {
         SparseBitVector::add(&raw mut vec, 500);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_with_one_segment".as_ptr(),
                 c"zone()->allocation_size()".as_ptr(),
@@ -1529,14 +1517,12 @@ impl SparseBitVectorTestReuseEmptySegmentsTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_3>>::call::<
                 vector<i32, allocator<i32>>,
                 ElementsAreMatcher<tuple_1_3>,
+                Matcher<*const i32, i32>,
                 1,
-                (),
+                i32,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_3>>(elements_are_3::<
-                    i32,
-                    tuple_1_3,
-                >(500)),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_3>(500)),
                 c"std::vector<int>(vec.begin(), vec.end())".as_ptr(),
                 &rt::scoped(vector::<i32, allocator<i32>>::with_first_first_sparse_bit_vector_iterator(
                     SparseBitVector::begin(&raw const vec),
@@ -1597,7 +1583,7 @@ impl SparseBitVectorTestReuseEmptySegmentsTest {
         SparseBitVector::add(&raw mut vec, 3000);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_with_two_segments".as_ptr(),
                 c"zone()->allocation_size()".as_ptr(),
@@ -1627,16 +1613,12 @@ impl SparseBitVectorTestReuseEmptySegmentsTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                 vector<i32, allocator<i32>>,
                 ElementsAreMatcher<TupleI32I32>,
+                Matcher<*const i32, i32>,
                 2,
-                (),
+                i32,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                    i32,
-                    TupleI32I32,
-                >(
-                    2000, 3000
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(2000, 3000)),
                 c"std::vector<int>(vec.begin(), vec.end())".as_ptr(),
                 &rt::scoped(vector::<i32, allocator<i32>>::with_first_first_sparse_bit_vector_iterator(
                     SparseBitVector::begin(&raw const vec),
@@ -1669,7 +1651,7 @@ impl SparseBitVectorTestReuseEmptySegmentsTest {
         SparseBitVector::add(&raw mut vec, 5000);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_with_two_segments".as_ptr(),
                 c"zone()->allocation_size()".as_ptr(),
@@ -1699,16 +1681,12 @@ impl SparseBitVectorTestReuseEmptySegmentsTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                 vector<i32, allocator<i32>>,
                 ElementsAreMatcher<TupleI32I32>,
+                Matcher<*const i32, i32>,
                 2,
-                (),
+                i32,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                    i32,
-                    TupleI32I32,
-                >(
-                    4000, 5000
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(4000, 5000)),
                 c"std::vector<int>(vec.begin(), vec.end())".as_ptr(),
                 &rt::scoped(vector::<i32, allocator<i32>>::with_first_first_sparse_bit_vector_iterator(
                     SparseBitVector::begin(&raw const vec),
@@ -1741,7 +1719,7 @@ pub static SPARSE_BIT_VECTOR_TEST_REUSE_EMPTY_SEGMENTS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_sparse_bit_vector_test_reuse_empty_segments_test_test_info() {
     *SPARSE_BIT_VECTOR_TEST_REUSE_EMPTY_SEGMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReuseEmptySegments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 96)).0, get_type_id_sparse_bit_vector_test(), SuiteApiResolver::<SparseBitVectorTest>::get_set_up_case_or_suite(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), 96), SuiteApiResolver::<SparseBitVectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), 96), UniquePtrSparseBitVectorTestReuseEmptySegmentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SparseBitVectorTestReuseEmptySegmentsTest>, UniquePtrSparseBitVectorTestReuseEmptySegmentsTest>(TestFactoryImpl::<SparseBitVectorTestReuseEmptySegmentsTest>::new_sparse_bit_vector_test_reuse_empty_segments_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReuseEmptySegments".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 96)).0, get_type_id_sparse_bit_vector_test(), SuiteApiResolver::<SparseBitVectorTest>::get_set_up_case_or_suite(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), 96), SuiteApiResolver::<SparseBitVectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(), 96), UniquePtrSparseBitVectorTestReuseEmptySegmentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSparseBitVectorTestReuseEmptySegmentsTest>(TestFactoryImpl::<SparseBitVectorTestReuseEmptySegmentsTest>::new_sparse_bit_vector_test_reuse_empty_segments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1771,7 +1749,7 @@ pub static SPARSE_BIT_VECTOR_TEST_REUSE_EMPTY_SEGMENTS_TEST_VTABLE: rt::Const<(
     rt::VTable<SparseBitVectorTestReuseEmptySegmentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SparseBitVectorTestReuseEmptySegmentsTestVtable {
         destroy: SparseBitVectorTestReuseEmptySegmentsTest::destroy,
         delete: |p0| unsafe {

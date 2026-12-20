@@ -17,7 +17,8 @@ use crate::experimental::redline::exec::reprl::ReprlChild;
 use crate::experimental::redline::exec::runner::{ScriptRunner, ScriptRunnerResult};
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::imports::{fclose, fopen};
-use crate::lib::algorithm::{shuffle_string, sort_wrap_iter};
+use crate::lib::algorithm;
+use crate::lib::algorithm::sort_wrap_iter;
 use crate::lib::iterator::{__wrap_iter, back_inserter};
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::random::Mt19937_64;
@@ -77,12 +78,12 @@ pub unsafe fn check_determinism(
 ) -> usize {
     rt::scoped!(vector<u32, allocator<u32>>, flaky = vector::<u32, allocator<u32>>::new());
     let mut i: i32 = 0;
-    'outer: while i < attempts && !vector::<u32, allocator<u32>>::empty(new_edges) {
+    'outer: while i < attempts && !vector::empty(new_edges) {
         'next: {
             rt::scoped!(Execution, execution = Execution::new());
             if !ScriptRunner::run_without_evaluation(
                 runner,
-                string::to_string_view(script),
+                string::to_basic_string_view(script),
                 (*ScriptRunner::options(runner)).timeout_us,
                 &raw mut execution,
                 error,
@@ -93,57 +94,54 @@ pub unsafe fn check_determinism(
             if !Execution::succeeded(&raw const execution) {
                 // A program that does not reliably succeed does not reliably cover
                 // anything either.
-                vector::<u32, allocator<u32>>::assign_x(&raw mut missing, new_edges);
+                vector::<u32, allocator<u32>>::assign_value_u32(&raw mut missing, new_edges);
             } else {
                 {
                     rt::temp!(t, vector<u32, allocator<u32>>);
                     CoverageMap::missing_edges(t.p(), ScriptRunner::coverage(runner), new_edges);
-                    vector::<u32, allocator<u32>>::assign_move(&raw mut missing, t.live());
+                    vector::assign_move(&raw mut missing, t.live());
                 }
             }
-            if vector::<u32, allocator<u32>>::empty(&raw const missing) {
+            if vector::empty(&raw const missing) {
                 break 'next;
             }
             rt::scoped!(vector<u32, allocator<u32>>, kept = vector::<u32, allocator<u32>>::new());
             set_difference(
-                vector::<u32, allocator<u32>>::begin_mut(new_edges),
-                vector::<u32, allocator<u32>>::end_mut(new_edges),
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut missing),
-                vector::<u32, allocator<u32>>::end_mut(&raw mut missing),
-                back_inserter::<vector<u32, allocator<u32>>>(&raw mut kept),
+                vector::begin_mut(new_edges),
+                vector::end_mut(new_edges),
+                vector::begin_mut(&raw mut missing),
+                vector::end_mut(&raw mut missing),
+                back_inserter(&raw mut kept),
             );
-            vector::<u32, allocator<u32>>::swap(new_edges, &raw mut kept);
-            vector::<u32, allocator<u32>>::insert_copy_with_last(
+            vector::swap(new_edges, &raw mut kept);
+            vector::<u32, allocator<u32>>::insert_copy_with_last_u32(
                 &raw mut flaky,
-                __wrap_iter::<*const u32>::from_ptr(vector::<u32, allocator<u32>>::end_mut(&raw mut flaky)),
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut missing),
-                vector::<u32, allocator<u32>>::end_mut(&raw mut missing),
+                __wrap_iter::from_ptr(vector::end_mut(&raw mut flaky)),
+                vector::begin_mut(&raw mut missing),
+                vector::end_mut(&raw mut missing),
             );
         }
         i += 1;
     }
-    if !vector::<u32, allocator<u32>>::empty(&raw const flaky) {
+    if !vector::empty(&raw const flaky) {
         CoverageMap::forget_edges(ScriptRunner::coverage(runner), &raw const flaky);
     }
-    vector::<u32, allocator<u32>>::size(&raw const flaky)
+    vector::<u32, allocator<u32>>::size_u32(&raw const flaky)
 }
 
 pub unsafe fn run_replay(flags: *const Flags) -> i32 {
     rt::object!(target = TargetOptions::construct());
     rt::scoped!(string, error = string::new());
     if !TargetOptions::from_flags(flags, target, &raw mut error) {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_USAGE;
     }
     rt::object!(vector<string, allocator<string>>, inputs = Flags::get_list(flags, string_view::of(c"corpus"), b',' as i8));
     let range = Flags::positional(flags);
-    for p in rt::each(
-        vector::<string, allocator<string>>::begin(range).__i,
-        vector::<string, allocator<string>>::end(range).__i,
-    ) {
+    for p in rt::each(vector::begin(range).__i, vector::end(range).__i) {
         vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(inputs, p);
     }
-    if vector::<string, allocator<string>>::empty(inputs) {
+    if vector::<string, allocator<string>>::empty_string(inputs) {
         log(LogLevel::Error, *LOG.p(), c"No corpus given: pass --corpus=DIR or directories".as_ptr(), rt::va!());
         return EXIT_USAGE;
     }
@@ -152,7 +150,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
         suffix = Flags::get_string(
             flags,
             string_view::of(c"suffix"),
-            &mut rt::scoped(string::with_s(c".js".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(c".js".as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     let max_files = Flags::get_int(flags, string_view::of(c"max-files"), 0);
@@ -164,7 +162,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
         events_path = Flags::get_string(
             flags,
             string_view::of(c"events"),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     rt::object!(
@@ -172,43 +170,36 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
         dump_edges_path = Flags::get_string(
             flags,
             string_view::of(c"dump-edges"),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     let progress_every = Flags::get_int(flags, string_view::of(c"progress-every"), 500);
     rt::scoped!(vector<string, allocator<string>>, files = vector::<string, allocator<string>>::new());
-    for input in rt::each(
-        vector::<string, allocator<string>>::begin_mut(inputs).__i,
-        vector::<string, allocator<string>>::end_mut(inputs).__i,
-    ) {
+    for input in rt::each(vector::begin_mut(inputs).__i, vector::end_mut(inputs).__i) {
         rt::object!(vector<string, allocator<string>>, listed = list_files(input, suffix));
-        if vector::<string, allocator<string>>::empty(listed) {
+        if vector::<string, allocator<string>>::empty_string(listed) {
             log(
                 LogLevel::Warning,
                 *LOG.p(),
                 c"No *%s files found in %s".as_ptr(),
-                rt::va!(string::c_str(suffix), string::c_str(input)),
+                rt::va!(string::c_str_i8(suffix), string::c_str_i8(input)),
             );
         }
         vector::<string, allocator<string>>::insert_copy_with_last_string_2(
             &raw mut files,
-            __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(&raw mut files)),
-            vector::<string, allocator<string>>::begin_mut(listed),
-            vector::<string, allocator<string>>::end_mut(listed),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut files)),
+            vector::begin_mut(listed),
+            vector::end_mut(listed),
         );
     }
     if shuffle {
         rt::local!(rng = Mt19937_64::construct(seed));
-        shuffle_string::<Mt19937_64>(
-            vector::<string, allocator<string>>::begin_mut(&raw mut files),
-            vector::<string, allocator<string>>::end_mut(&raw mut files),
-            rng,
-        );
+        algorithm::shuffle::<_, _, usize>(vector::begin_mut(&raw mut files), vector::end_mut(&raw mut files), rng);
     }
-    if max_files > 0 && vector::<string, allocator<string>>::size(&raw const files) as isize > max_files {
-        vector::<string, allocator<string>>::resize_usize_2(&raw mut files, max_files as usize);
+    if max_files > 0 && vector::<string, allocator<string>>::size_string(&raw const files) as isize > max_files {
+        vector::<string, allocator<string>>::resize_string_2(&raw mut files, max_files as usize);
     }
-    if vector::<string, allocator<string>>::empty(&raw const files) {
+    if vector::<string, allocator<string>>::empty_string(&raw const files) {
         log(LogLevel::Error, *LOG.p(), c"Nothing to replay".as_ptr(), rt::va!());
         return EXIT_FAILURE;
     }
@@ -219,7 +210,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
     }
     rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = ScriptRunner::create(target, 0, &raw mut error));
     if !runner.to_bool() || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
-        redline_error!(*LOG.p(), c"Cannot start target: %s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"Cannot start target: %s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     {
@@ -228,7 +219,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
             LogLevel::Info,
             *LOG.p(),
             c"Target: %s".as_ptr(),
-            rt::va!(string::c_str({
+            rt::va!(string::c_str_i8({
                 TargetOptions::command_line(t.p(), target);
                 t.live()
             })),
@@ -240,7 +231,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
         c"%u edges instrumented; replaying %zu files".as_ptr(),
         rt::va!(
             CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow())),
-            vector::<string, allocator<string>>::size(&raw const files)
+            vector::<string, allocator<string>>::size_string(&raw const files)
         ),
     );
     if JsonlWriter::is_open(&raw const events) {
@@ -265,7 +256,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                                             c"replay".as_ptr(),
                                         ),
                                         string_view::of(c"target"),
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             TargetOptions::command_line(t.p(), target);
                                             t.live()
                                         }),
@@ -274,7 +265,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                                     CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow())),
                                 ),
                                 string_view::of(c"files"),
-                                vector::<string, allocator<string>>::size(&raw const files),
+                                vector::<string, allocator<string>>::size_string(&raw const files),
                             ),
                             string_view::of(c"timeout_us"),
                             (*target).timeout_us,
@@ -283,7 +274,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                         determinism,
                     ),
                     string_view::of(c"flags"),
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         Flags::to_string(t_2.p(), flags);
                         t_2.live()
                     }),
@@ -297,20 +288,20 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
     let stopwatch = Stopwatch::new();
     let mut totals = ReplayTotals::new();
     let mut i: usize = 0;
-    while i < vector::<string, allocator<string>>::size(&raw const files) {
+    while i < vector::<string, allocator<string>>::size_string(&raw const files) {
         'next: {
-            let path = vector::<string, allocator<string>>::index_mut(&raw mut files, i) as *const string;
+            let path = vector::<string, allocator<string>>::index_mut_string(&raw mut files, i) as *const string;
             totals.files = totals.files.wrapping_add(1);
             rt::scoped!(string, script = string::new());
             if !read_file_to_string(path, &raw mut script, &raw mut error) {
-                redline_warn!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+                redline_warn!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
                 totals.unreadable = totals.unreadable.wrapping_add(1);
                 break 'next;
             }
             rt::scoped!(ScriptRunnerResult, result = ScriptRunnerResult::new());
             if !ScriptRunner::run(
                 runner.arrow(),
-                string::to_string_view(&raw const script),
+                string::to_basic_string_view(&raw const script),
                 &raw mut result,
                 &raw mut error,
             ) {
@@ -318,7 +309,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                     LogLevel::Error,
                     *LOG.p(),
                     c"%s: %s".as_ptr(),
-                    rt::va!(string::c_str(path), string::c_str(&raw const error)),
+                    rt::va!(string::c_str_i8(path), string::c_str_i8(&raw const error)),
                 );
                 return EXIT_FAILURE;
             }
@@ -336,7 +327,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                         LogLevel::Warning,
                         *LOG.p(),
                         c"%s crashed the target (signal %d)".as_ptr(),
-                        rt::va!(string::c_str(path), (*execution).signal),
+                        rt::va!(string::c_str_i8(path), (*execution).signal),
                     );
                 }
                 Outcome::TimedOut => {
@@ -344,7 +335,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                 }
             }
             let mut flaky: usize = 0;
-            if !vector::<u32, allocator<u32>>::empty(&raw const result.new_edges) && determinism > 0 {
+            if !vector::empty(&raw const result.new_edges) && determinism > 0 {
                 flaky = check_determinism(
                     runner.get(),
                     &raw const script,
@@ -355,18 +346,16 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                 totals.determinism_runs = totals.determinism_runs.wrapping_add(determinism as usize);
                 totals.nondeterministic_edges = totals.nondeterministic_edges.wrapping_add(flaky);
             }
-            if !vector::<u32, allocator<u32>>::empty(&raw const result.new_edges) {
-                vector::<u32, allocator<u32>>::insert_copy_with_last(
+            if !vector::empty(&raw const result.new_edges) {
+                vector::<u32, allocator<u32>>::insert_copy_with_last_u32(
                     &raw mut all_covered_edges,
-                    __wrap_iter::<*const u32>::from_ptr(vector::<u32, allocator<u32>>::end_mut(
-                        &raw mut all_covered_edges,
-                    )),
-                    vector::<u32, allocator<u32>>::begin_mut(&raw mut result.new_edges),
-                    vector::<u32, allocator<u32>>::end_mut(&raw mut result.new_edges),
+                    __wrap_iter::from_ptr(vector::end_mut(&raw mut all_covered_edges)),
+                    vector::begin_mut(&raw mut result.new_edges),
+                    vector::end_mut(&raw mut result.new_edges),
                 );
                 totals.with_new_edges = totals.with_new_edges.wrapping_add(1);
                 totals.new_edges =
-                    totals.new_edges.wrapping_add(vector::<u32, allocator<u32>>::size(&raw const result.new_edges));
+                    totals.new_edges.wrapping_add(vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges));
             }
             if JsonlWriter::is_open(&raw const events) {
                 rt::scoped!(JsonObject, event = JsonObject::new());
@@ -389,7 +378,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                                                         i,
                                                     ),
                                                     string_view::of(c"file"),
-                                                    string::to_string_view(path),
+                                                    string::to_basic_string_view(path),
                                                 ),
                                                 string_view::of(c"outcome"),
                                                 outcome_name((*execution).outcome),
@@ -407,7 +396,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                                 result.edges_hit,
                             ),
                             string_view::of(c"new_edges"),
-                            vector::<u32, allocator<u32>>::size(&raw const result.new_edges),
+                            vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges),
                         ),
                         string_view::of(c"flaky_edges"),
                         flaky,
@@ -424,7 +413,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                     c"%zu/%zu files, %u edges (%.3f%%), %.1f execs/s".as_ptr(),
                     rt::va!(
                         i + 1,
-                        vector::<string, allocator<string>>::size(&raw const files),
+                        vector::<string, allocator<string>>::size_string(&raw const files),
                         CoverageMap::found_edges(ScriptRunner::coverage(runner.arrow())),
                         CoverageMap::coverage_fraction(ScriptRunner::coverage(runner.arrow())) * 100.0,
                         (*ScriptRunner::stats(runner.arrow())).executions as f64
@@ -442,7 +431,7 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
         rt::temp!(t, string);
         rt::printf(c"replay: %llu files (%llu unreadable): %llu succeeded, %llu failed, %llu crashed, %llu timed out\nreplay: %llu files found new edges; %llu edges found of %u (%.4f%%)%s\nreplay: %llu executions in %.1f s (%.1f execs/s, %.1f ms avg target time), %llu target spawns, %llu infrastructure failures\n".as_ptr(), rt::va!(totals.files as u64, totals.unreadable as u64, totals.succeeded as u64, totals.failed as u64, totals.crashed as u64, totals.timed_out as u64, totals.with_new_edges as u64, CoverageMap::found_edges(coverage) as u64, CoverageMap::num_edges(coverage), CoverageMap::coverage_fraction(coverage) * 100.0, if determinism > 0 {
             string_printf(t.p(), c" after dropping %llu non-deterministic edges".as_ptr(), rt::va!(totals.nondeterministic_edges as u64));
-            string::c_str(t.live())
+            string::c_str_i8(t.live())
         } else { rt::EMPTY.as_ptr() }, (*stats).executions as u64, wall_s, (*stats).executions as f64 / rt::max(wall_s, 1e-9f64), if (*stats).executions == 0 { 0.0f64 } else { (*stats).total_exec_time_us as f64 / (*stats).executions as f64 / 1000.0 }, ReprlChild::total_spawns(ScriptRunner::child(runner.arrow())) as u64, (*stats).infrastructure_failures as u64));
     }
     if JsonlWriter::is_open(&raw const events) {
@@ -520,15 +509,12 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
         JsonlWriter::flush(&raw mut events);
     }
     if !string::empty(dump_edges_path) {
-        sort_wrap_iter::<u32>(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut all_covered_edges),
-            vector::<u32, allocator<u32>>::end_mut(&raw mut all_covered_edges),
-        );
-        let f = fopen(string::c_str(dump_edges_path), c"w".as_ptr());
+        sort_wrap_iter(vector::begin_mut(&raw mut all_covered_edges), vector::end_mut(&raw mut all_covered_edges));
+        let f = fopen(string::c_str_i8(dump_edges_path), c"w".as_ptr());
         if !f.is_null() {
             for e in rt::values(
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut all_covered_edges).__i,
-                vector::<u32, allocator<u32>>::end_mut(&raw mut all_covered_edges).__i,
+                vector::begin_mut(&raw mut all_covered_edges).__i,
+                vector::end_mut(&raw mut all_covered_edges).__i,
             ) {
                 rt::fprintf(f, c"%u\n".as_ptr(), rt::va!(e));
             }

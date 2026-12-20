@@ -4,6 +4,7 @@
 //
 // From src/base/enum-set.h
 
+use std::marker::PhantomData;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::enum_set::CcTestExtensionFlags;
 use crate::test_::cctest::cctest::CcTestExtensionId;
@@ -15,9 +16,10 @@ impl CcTestExtensionFlags {
         for e in rt::values(init.begin(), init.end()) {
             bits |= Self::mask(e);
         }
-        Self { bits, _of: std::marker::PhantomData }
+        Self { bits, _of: PhantomData }
     }
 
     #[inline]
+    // DCHECK_GT(sizeof(T) * 8, static_cast<size_t>(element));
     pub unsafe fn mask(element: CcTestExtensionId) -> i32 { 1i32.wrapping_shl(element as u32) }
 }

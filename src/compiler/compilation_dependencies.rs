@@ -4,9 +4,10 @@
 //
 // From src/compiler/compilation-dependencies.cc, src/compiler/compilation-dependencies.h
 
+use std::ptr;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
-use crate::lib::algorithm::{__unwrap_iter_impl, sort};
-use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
+use crate::lib::algorithm::{__unwrap_iter_impl, sort, sort_with_comp_2};
+use crate::lib::hash_table::{__hash_const_iterator, ne_hash_const_iterator};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
@@ -16,8 +17,8 @@ use crate::lib::unordered_set::UnorderedSetCompilationDependencyEqual;
 use crate::lib::vector::vector;
 use crate::src::base::flags::{Flags, GCFlags};
 use crate::src::base::hashing::{
-    hash_combine_2, hash_combine_4, hash_combine_5, hash_combine_7, hash_combine_i32, hash_combine_i32_2,
-    hash_combine_usize_2, hash_value_usize,
+    hash_combine, hash_combine_2, hash_combine_usize_2, hash_combine_with_2_args_3, hash_combine_with_2_args_4,
+    hash_combine_with_3_args, hash_combine_with_4_args, hash_combine_with_arg, hash_value_usize,
 };
 use crate::src::base::hashmap::TemplateHashMapImplHandleValueEqual;
 use crate::src::base::hashmap_entry::TemplateHashMapEntryMap;
@@ -29,11 +30,10 @@ use crate::src::compiler::heap_refs::{
     PropertyCellRef, RefSerializationKind, RefTraitsJSObject, ScopeInfoRef,
 };
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_handle};
-use crate::src::copies::base::hashing::hash_combine_usize_i32;
+use crate::src::copies::base::hashing::{hash_combine_usize_bool, hash_combine_usize_representation_kind};
 use crate::src::copies::base::logging::{
     cmp_eq_impl_field_type_2, cmp_eq_impl_oddball_type, cmp_eq_impl_property_constness,
 };
-use crate::src::copies::lib::algorithm::sort_with_comp_map;
 use crate::src::copies::lib::ostream::{endl, shl_string_2};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::protectors::Protectors;
@@ -47,7 +47,7 @@ use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
-use crate::src::objects::contexts::{Context, ContextCell, ContextCellState};
+use crate::src::objects::contexts::{Context, ContextCellState};
 use crate::src::objects::dependent_code::{DependencyGroup, DependentCode};
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{BaseNameDictionaryShape, Dictionary, NameDictionary, NameDictionaryShape};
@@ -60,13 +60,10 @@ use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::{AccessorComponent, Object};
 use crate::src::objects::property_cell::PropertyCell;
-use crate::src::objects::property_details::{
-    PropertyCellType, PropertyConstness, PropertyKind, Representation, RepresentationKind,
-};
+use crate::src::objects::property_details::{PropertyCellType, PropertyConstness, PropertyKind, Representation};
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::AccessorPair;
@@ -75,7 +72,7 @@ use crate::src::objects::tagged_field::TaggedField;
 use crate::src::objects::union::UnionContextCell;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 use crate::src::zone::zone_containers::{ZoneUnorderedSet, ZoneVector};
 use rt::offset_of;
@@ -108,9 +105,7 @@ pub struct CompilationDependencies {
 impl CompilationDependencies {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneUnorderedSet::<*const CompilationDependency, CompilationDependencyHash, CompilationDependencyEqual>::destroy(&raw mut (*this).dependencies);
-    }
+    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedSet::destroy(&raw mut (*this).dependencies); }
 }
 
 #[repr(C)]
@@ -129,7 +124,7 @@ impl CompilationDependencies {
     pub unsafe fn construct(this: *mut Self, broker: *mut JSHeapBroker, zone: *mut Zone) {
         (*this).zone = zone;
         (*this).broker = broker;
-        ZoneUnorderedSet::<*const CompilationDependency, CompilationDependencyHash, CompilationDependencyEqual>::construct(&raw mut (*this).dependencies, zone, 0);
+        ZoneUnorderedSet::construct(&raw mut (*this).dependencies, zone, 0);
         JSHeapBroker::set_dependencies(broker, this);
     }
 }
@@ -246,7 +241,7 @@ pub struct CompilationDependencyVtable {
 pub static COMPILATION_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<CompilationDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilationDependencyVtable {
             is_valid: |p0, p1| rt::pure_virtual(),
             prepare_install: CompilationDependency::prepare_install,
@@ -258,7 +253,7 @@ pub static COMPILATION_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<CompilationDepen
 
 impl CompilationDependencyHash {
     pub unsafe fn call(this: *const Self, dep: *const CompilationDependency) -> usize {
-        hash_combine_7::<CompilationDependencyKind, usize, CompilationDependencyKind>(
+        hash_combine_with_2_args_3::<CompilationDependencyKind, usize, CompilationDependencyKind>(
             (*dep).kind,
             &CompilationDependency::hash(dep),
         )
@@ -300,7 +295,7 @@ impl HandleValueEqual {
         lhs: DirectHandle<UnionContextCell>,
         rhs: Handle<UnionContextCell>,
     ) -> bool {
-        hash1 == hash2 && lhs.is_identical_to::<UnionContextCell>(rhs)
+        hash1 == hash2 && lhs.is_identical_to(rhs)
     }
 }
 
@@ -327,11 +322,11 @@ impl PendingDependencies {
         {
             return;
         }
-        Flags::<u32, u32, u32>::bitor_assign(
+        Flags::bitor_assign(
             &raw mut (*TemplateHashMapImplHandleValueEqual::lookup_or_insert(
                 &raw mut (*this).deps,
                 &raw const object,
-                Self::handle_value_hash(this, DirectHandle::<UnionContextCell>::from_handle(object)),
+                Self::handle_value_hash(this, DirectHandle::from_handle(object)),
             ))
             .value,
             group,
@@ -340,7 +335,7 @@ impl PendingDependencies {
 
     #[inline]
     pub unsafe fn install_all(this: *mut Self, isolate: *mut Isolate, code: Handle<Code>) {
-        if V8_FLAGS.predictable.to_bool() {
+        if V8_FLAGS.predictable.to_value() {
             Self::install_all_predictable(this, isolate, code);
             return;
         }
@@ -362,7 +357,7 @@ impl PendingDependencies {
             vector<*const TemplateHashMapEntryMap, allocator<*const TemplateHashMapEntryMap>>,
             entries = vector::<*const TemplateHashMapEntryMap, allocator<*const TemplateHashMapEntryMap>>::new()
         );
-        vector::<*const TemplateHashMapEntryMap, allocator<*const TemplateHashMapEntryMap>>::reserve(
+        vector::reserve(
             &raw mut entries,
             TemplateHashMapImplHandleValueEqual::occupancy(&raw const (*this).deps) as usize,
         );
@@ -374,29 +369,21 @@ impl PendingDependencies {
             );
             entry = TemplateHashMapImplHandleValueEqual::next(&raw const (*this).deps, entry);
         }
-        sort_with_comp_map(
-            vector::<*const TemplateHashMapEntryMap, allocator<*const TemplateHashMapEntryMap>>::begin_mut(
-                &raw mut entries,
-            ),
-            vector::<*const TemplateHashMapEntryMap, allocator<*const TemplateHashMapEntryMap>>::end_mut(
-                &raw mut entries,
-            ),
+        sort_with_comp_2::<
+            _,
+            *const TemplateHashMapEntryMap,
+            *mut *const TemplateHashMapEntryMap,
+            __unwrap_iter_impl<__wrap_iter<*mut *const TemplateHashMapEntryMap>>,
+        >(
+            vector::begin_mut(&raw mut entries),
+            vector::end_mut(&raw mut entries),
             |lhs: *const TemplateHashMapEntryMap, rhs: *const TemplateHashMapEntryMap| {
                 HeapObject::ptr((*lhs).key.arrow_2().base.arrow()) < HeapObject::ptr((*rhs).key.arrow_2().base.arrow())
             },
         );
         // With deduplication done we no longer rely on the object address for
         // hashing.
-        for entry in rt::values(
-            vector::<*const TemplateHashMapEntryMap, allocator<*const TemplateHashMapEntryMap>>::begin_mut(
-                &raw mut entries,
-            )
-            .__i,
-            vector::<*const TemplateHashMapEntryMap, allocator<*const TemplateHashMapEntryMap>>::end_mut(
-                &raw mut entries,
-            )
-            .__i,
-        ) {
+        for entry in rt::values(vector::begin_mut(&raw mut entries).__i, vector::end_mut(&raw mut entries).__i) {
             DependentCode::install_dependency(isolate, code, (*entry).key, (*entry).value);
         }
         TemplateHashMapImplHandleValueEqual::invalidate(&raw mut (*this).deps);
@@ -427,7 +414,7 @@ impl InitialMapDependency {
 
     #[inline]
     pub unsafe fn is_valid(this: *const Self, broker: *mut JSHeapBroker) -> bool {
-        let function = DirectHandle::<JSFunction>::from_handle(JSFunctionRef::object(&raw const (*this).function));
+        let function = DirectHandle::from_handle(JSFunctionRef::object(&raw const (*this).function));
         JSFunction::has_initial_map(function.arrow().arrow().arrow())
             && JSFunction::initial_map(function.arrow().arrow().arrow()).base.base.eq(MapRef::object(
                 &raw const (*this).initial_map,
@@ -441,7 +428,7 @@ impl InitialMapDependency {
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<Map>(MapRef::object(&raw const (*this).initial_map)),
+            Handle::from_handle(MapRef::object(&raw const (*this).initial_map)),
             DependentCode::INITIAL_MAP_CHANGED_GROUP,
         );
     }
@@ -473,7 +460,7 @@ pub struct InitialMapDependencyVtable {
 pub static INITIAL_MAP_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<InitialMapDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InitialMapDependencyVtable {
             is_valid: InitialMapDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -502,12 +489,18 @@ impl PrototypePropertyDependency {
             prototype,
         };
         this.base.vptr = rt::table!(PROTOTYPE_PROPERTY_DEPENDENCY_VTABLE);
+        rt::dcheck!(JSFunctionRef::has_instance_prototype(&raw const this.function, broker));
+        rt::dcheck!(!JSFunctionRef::prototype_requires_runtime_lookup(&raw const this.function, broker));
+        rt::dcheck!(ObjectRef::equals(
+            &JSFunctionRef::instance_prototype(&raw const this.function, broker).base,
+            this.prototype
+        ));
         this
     }
 
     #[inline]
     pub unsafe fn is_valid(this: *const Self, broker: *mut JSHeapBroker) -> bool {
-        let function = DirectHandle::<JSFunction>::from_handle(JSFunctionRef::object(&raw const (*this).function));
+        let function = DirectHandle::from_handle(JSFunctionRef::object(&raw const (*this).function));
         JSFunction::has_prototype_slot(function.arrow().arrow().arrow())
             && JSFunction::has_instance_prototype(function.arrow().arrow().arrow())
             && !JSFunction::prototype_requires_runtime_lookup(function.arrow().arrow().arrow())
@@ -520,7 +513,7 @@ impl PrototypePropertyDependency {
 
     #[inline]
     pub unsafe fn prepare_install(this: *const Self, broker: *mut JSHeapBroker) {
-        let function = DirectHandle::<JSFunction>::from_handle(JSFunctionRef::object(&raw const (*this).function));
+        let function = DirectHandle::from_handle(JSFunctionRef::object(&raw const (*this).function));
         if !JSFunction::has_initial_map(function.arrow().arrow().arrow()) {
             JSFunction::ensure_has_initial_map(JSHeapBroker::isolate(broker), function);
         }
@@ -528,17 +521,13 @@ impl PrototypePropertyDependency {
 
     #[inline]
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
-        let function = DirectHandle::<JSFunction>::from_handle(JSFunctionRef::object(&raw const (*this).function));
+        let function = DirectHandle::from_handle(JSFunctionRef::object(&raw const (*this).function));
         check!(JSFunction::has_initial_map(function.arrow().arrow().arrow()), c"function->has_initial_map()");
-        let initial_map = Handle::<Map>::with_object(
+        let initial_map = Handle::with_object(
             JSFunction::initial_map(function.arrow().arrow().arrow()),
             JSHeapBroker::isolate(broker),
         );
-        PendingDependencies::register(
-            deps,
-            Handle::<UnionContextCell>::from_handle::<Map>(initial_map),
-            DependentCode::INITIAL_MAP_CHANGED_GROUP,
-        );
+        PendingDependencies::register(deps, Handle::from_handle(initial_map), DependentCode::INITIAL_MAP_CHANGED_GROUP);
     }
 
     #[inline]
@@ -568,7 +557,7 @@ pub struct PrototypePropertyDependencyVtable {
 pub static PROTOTYPE_PROPERTY_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<PrototypePropertyDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PrototypePropertyDependencyVtable {
             is_valid: PrototypePropertyDependency::is_valid,
             prepare_install: PrototypePropertyDependency::prepare_install,
@@ -606,7 +595,7 @@ impl StableMapDependency {
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<Map>(MapRef::object(&raw const (*this).map)),
+            Handle::from_handle(MapRef::object(&raw const (*this).map)),
             DependentCode::PROTOTYPE_CHECK_GROUP,
         );
     }
@@ -614,7 +603,7 @@ impl StableMapDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_2::<usize, usize>(h.call((*this).map.base.base))
+        hash_combine_with_arg::<usize>(h.call((*this).map.base.base))
     }
 
     #[inline]
@@ -637,7 +626,7 @@ pub struct StableMapDependencyVtable {
 pub static STABLE_MAP_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<StableMapDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StableMapDependencyVtable {
             is_valid: StableMapDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -670,6 +659,7 @@ impl ConstantInDictionaryPrototypeChainDependency {
             kind,
         };
         this.base.vptr = rt::table!(CONSTANT_IN_DICTIONARY_PROTOTYPE_CHAIN_DEPENDENCY_VTABLE);
+        rt::dcheck!(false);
         this
     }
 
@@ -683,20 +673,18 @@ impl ConstantInDictionaryPrototypeChainDependency {
     #[inline]
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         let isolate = JSHeapBroker::isolate(broker);
-        let holder = DirectHandle::<JSObject>::from_handle(Self::get_holder_if_valid(this, broker).to_handle_checked());
+        let holder = DirectHandle::from_handle(Self::get_holder_if_valid(this, broker).to_handle_checked());
         let mut map = MapRef::object(&raw const (*this).receiver_map);
         while Map::prototype(map.arrow().arrow()).base.base.ne(holder.deref().base.base) {
             map =
-                handle::<Tagged<Map>, Map>(HeapObject::map(Map::prototype(map.arrow().arrow()).base.arrow()), isolate);
-            PendingDependencies::register(
-                deps,
-                Handle::<UnionContextCell>::from_handle::<Map>(map),
-                DependentCode::PROTOTYPE_CHECK_GROUP,
-            );
+                handle::<Map, Tagged<Map>>(HeapObject::map(Map::prototype(map.arrow().arrow()).base.arrow()), isolate);
+            // DCHECK(is_js_object_map(*map));  // Due to is_valid holding.
+            PendingDependencies::register(deps, Handle::from_handle(map), DependentCode::PROTOTYPE_CHECK_GROUP);
         }
+        // DCHECK(is_js_object_map(map->prototype()->map()));  // Due to is_valid holding.
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<Map>(handle::<Tagged<Map>, Map>(
+            Handle::from_handle(handle::<Map, Tagged<Map>>(
                 HeapObject::map(Map::prototype(map.arrow().arrow()).base.arrow()),
                 isolate,
             )),
@@ -720,7 +708,7 @@ impl ConstantInDictionaryPrototypeChainDependency {
             // We only care about JSObjects because that's the only type of holder
             // (and types of prototypes on the chain to the holder) that
             // AccessInfoFactory::compute_property_access_info allows.
-            let object = cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(prototype);
+            let object = cast::<JSObject, HeapObject, _, Tagged<JSObject>>(prototype);
             // We only support dictionary mode prototypes on the chain for this kind
             // of dependency.
             check!(
@@ -732,7 +720,7 @@ impl ConstantInDictionaryPrototypeChainDependency {
                 JSReceiver::property_dictionary(object.arrow() as *const JSReceiver),
             );
             if matches!(result, ValidationResult::FoundCorrect) {
-                return MaybeHandle::from_handle::<JSObject>(handle::<Tagged<JSObject>, JSObject>(object, isolate));
+                return MaybeHandle::from_handle(handle::<JSObject, Tagged<JSObject>>(object, isolate));
             } else if matches!(result, ValidationResult::FoundIncorrect) {
                 return MaybeHandle::new();
             }
@@ -761,15 +749,17 @@ pub struct GetHolderIfValidClosure {
 impl GetHolderIfValidClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, dictionary: Tagged<NameDictionary>) -> ValidationResult {
-        let entry = HashTable::<NameDictionary, NameDictionaryShape>::find_entry::<
-            DirectHandle<Name>,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             BaseNameDictionaryShape,
             BaseNameDictionaryShape,
         >(
             dictionary.arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
             *(*this).isolate,
-            DirectHandle::<Name>::from_handle(NameRef::object(&raw const (*(*this).this_).property_name)),
+            DirectHandle::from_handle(NameRef::object(&raw const (*(*this).this_).property_name)),
         );
         if entry.is_not_found() {
             return ValidationResult::NotFound;
@@ -781,11 +771,12 @@ impl GetHolderIfValidClosure {
         if !matches!(details.constness(), PropertyConstness::Const) {
             return ValidationResult::FoundIncorrect;
         }
-        let dictionary_value = Dictionary::<NameDictionary, NameDictionaryShape>::value_at::<
-            { NameDictionary::ENTRY_VALUE_INDEX },
-        >(
-            dictionary.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry
-        );
+        let dictionary_value =
+            Dictionary::value_at::<
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                { NameDictionary::ENTRY_VALUE_INDEX },
+            >(dictionary.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry);
         // We must be able to detect the case that the property |property_name|
         // of |holder| was originally a plain function |constant| (when creating
         // this dependency) and has since become an accessor whose getter is
@@ -802,7 +793,7 @@ impl GetHolderIfValidClosure {
             // Only supporting loading at the moment, so we only ever want the
             // getter.
             AccessorPair::get(
-                cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(dictionary_value).arrow(),
+                cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(dictionary_value).arrow(),
                 AccessorComponent::ACCESSOR_GETTER,
             )
         } else {
@@ -820,7 +811,7 @@ impl ConstantInDictionaryPrototypeChainDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_4::<usize, *const usize, *const usize, i32, usize, usize>(
+        hash_combine_with_4_args::<usize, usize, usize, i32, *const usize, *const usize>(
             h.call((*this).receiver_map.base.base),
             &h.call((*this).property_name.base.base),
             &h.call((*this).constant),
@@ -853,7 +844,7 @@ pub static CONSTANT_IN_DICTIONARY_PROTOTYPE_CHAIN_DEPENDENCY_VTABLE: rt::Const<(
     rt::VTable<ConstantInDictionaryPrototypeChainDependencyVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantInDictionaryPrototypeChainDependencyVtable {
         is_valid: ConstantInDictionaryPrototypeChainDependency::is_valid,
         prepare_install: |p0, p1| unsafe {
@@ -910,14 +901,14 @@ impl OwnConstantDataPropertyDependency {
                     rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl::<StdoutStream, 2>(
-                            shl_2::<StdoutStream, i32>(
-                                shl::<StdoutStream, 2>(
-                                    shl::<StdoutStream, 47>(
-                                        shl::<StdoutStream, 3>(
-                                            shl_4::<StdoutStream, Handle<JSObject>, JSObject>(
-                                                shl::<StdoutStream, 24>(
-                                                    shl::<StdoutStream, 9>(
+                        shl(
+                            shl_2(
+                                shl(
+                                    shl(
+                                        shl(
+                                            shl_4(
+                                                shl(
+                                                    shl(
                                                         shl_string_2(t.live(), {
                                                             JSHeapBroker::trace(t_2.p(), (*this).broker);
                                                             t_2.live()
@@ -957,16 +948,16 @@ impl OwnConstantDataPropertyDependency {
                     rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl::<StdoutStream, 2>(
-                            shl_2::<StdoutStream, i32>(
-                                shl::<StdoutStream, 2>(
-                                    shl::<StdoutStream, 47>(
-                                        shl::<StdoutStream, 3>(
-                                            shl_2::<StdoutStream, i32>(
-                                                shl::<StdoutStream, 16>(
-                                                    shl_4::<StdoutStream, Handle<JSObject>, JSObject>(
-                                                        shl::<StdoutStream, 36>(
-                                                            shl::<StdoutStream, 9>(
+                        shl(
+                            shl_2(
+                                shl(
+                                    shl(
+                                        shl(
+                                            shl_2(
+                                                shl(
+                                                    shl_4(
+                                                        shl(
+                                                            shl(
                                                                 shl_string_2(t.live(), {
                                                                     JSHeapBroker::trace(t_2.p(), (*this).broker);
                                                                     t_2.live()
@@ -1006,7 +997,7 @@ impl OwnConstantDataPropertyDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_4::<usize, *const usize, *const usize, usize, usize, usize>(
+        hash_combine_with_4_args::<usize, usize, usize, usize, *const usize, *const usize>(
             h.call((*this).holder.base.base.base),
             &h.call((*this).map.base.base),
             &(*this).index.bit_field(),
@@ -1038,7 +1029,7 @@ pub static OWN_CONSTANT_DATA_PROPERTY_DEPENDENCY_VTABLE: rt::Const<(
     rt::VTable<OwnConstantDataPropertyDependencyVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OwnConstantDataPropertyDependencyVtable {
         is_valid: OwnConstantDataPropertyDependency::is_valid,
         prepare_install: |p0, p1| unsafe {
@@ -1095,14 +1086,14 @@ impl OwnConstantDoublePropertyDependency {
                     rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl::<StdoutStream, 2>(
-                            shl_2::<StdoutStream, i32>(
-                                shl::<StdoutStream, 2>(
-                                    shl::<StdoutStream, 47>(
-                                        shl::<StdoutStream, 3>(
-                                            shl_4::<StdoutStream, Handle<JSObject>, JSObject>(
-                                                shl::<StdoutStream, 24>(
-                                                    shl::<StdoutStream, 9>(
+                        shl(
+                            shl_2(
+                                shl(
+                                    shl(
+                                        shl(
+                                            shl_4(
+                                                shl(
+                                                    shl(
                                                         shl_string_2(t.live(), {
                                                             JSHeapBroker::trace(t_2.p(), (*this).broker);
                                                             t_2.live()
@@ -1137,9 +1128,8 @@ impl OwnConstantDoublePropertyDependency {
         let used_value = (*this).value;
         // Compare doubles by bit pattern.
         if !is_heap_number(current_value)
-            || HeapNumber::value_as_bits(
-                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(current_value).arrow(),
-            ) != used_value.get_bits()
+            || HeapNumber::value_as_bits(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(current_value).arrow())
+                != used_value.get_bits()
         {
             if JSHeapBroker::tracing_enabled((*this).broker) {
                 {
@@ -1147,16 +1137,16 @@ impl OwnConstantDoublePropertyDependency {
                     rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl::<StdoutStream, 2>(
-                            shl_2::<StdoutStream, i32>(
-                                shl::<StdoutStream, 2>(
-                                    shl::<StdoutStream, 47>(
-                                        shl::<StdoutStream, 3>(
-                                            shl_2::<StdoutStream, i32>(
-                                                shl::<StdoutStream, 16>(
-                                                    shl_4::<StdoutStream, Handle<JSObject>, JSObject>(
-                                                        shl::<StdoutStream, 43>(
-                                                            shl::<StdoutStream, 9>(
+                        shl(
+                            shl_2(
+                                shl(
+                                    shl(
+                                        shl(
+                                            shl_2(
+                                                shl(
+                                                    shl_4(
+                                                        shl(
+                                                            shl(
                                                                 shl_string_2(t.live(), {
                                                                     JSHeapBroker::trace(t_2.p(), (*this).broker);
                                                                     t_2.live()
@@ -1198,7 +1188,7 @@ impl OwnConstantDoublePropertyDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_4::<usize, *const usize, *const usize, usize, usize, usize>(
+        hash_combine_with_4_args::<usize, usize, usize, usize, *const usize, *const usize>(
             h.call((*this).holder.base.base.base),
             &h.call((*this).map.base.base),
             &(*this).index.bit_field(),
@@ -1230,7 +1220,7 @@ pub static OWN_CONSTANT_DOUBLE_PROPERTY_DEPENDENCY_VTABLE: rt::Const<(
     rt::VTable<OwnConstantDoublePropertyDependencyVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OwnConstantDoublePropertyDependencyVtable {
         is_valid: OwnConstantDoublePropertyDependency::is_valid,
         prepare_install: |p0, p1| unsafe {
@@ -1281,14 +1271,14 @@ impl OwnConstantDictionaryPropertyDependency {
                     rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl::<StdoutStream, 2>(
-                            shl_2::<StdoutStream, i32>(
-                                shl::<StdoutStream, 2>(
-                                    shl::<StdoutStream, 47>(
-                                        shl::<StdoutStream, 3>(
-                                            shl_4::<StdoutStream, Handle<JSObject>, JSObject>(
-                                                shl::<StdoutStream, 24>(
-                                                    shl::<StdoutStream, 9>(
+                        shl(
+                            shl_2(
+                                shl(
+                                    shl(
+                                        shl(
+                                            shl_4(
+                                                shl(
+                                                    shl(
                                                         shl_string_2(t.live(), {
                                                             JSHeapBroker::trace(t_2.p(), broker);
                                                             t_2.live()
@@ -1316,7 +1306,7 @@ impl OwnConstantDictionaryPropertyDependency {
             return false;
         }
         let mut maybe_value = JSObject::dictionary_property_at_js_object(
-            DirectHandle::<JSObject>::from_handle(JSObjectRef::object(&raw const (*this).holder)),
+            DirectHandle::from_handle(JSObjectRef::object(&raw const (*this).holder)),
             (*this).index,
             Isolate::heap_mut(JSHeapBroker::isolate(broker)),
         );
@@ -1327,15 +1317,15 @@ impl OwnConstantDictionaryPropertyDependency {
                     rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl::<StdoutStream, 2>(
-                            shl_2::<StdoutStream, i32>(
-                                shl::<StdoutStream, 2>(
-                                    shl::<StdoutStream, 47>(
-                                        shl::<StdoutStream, 3>(
-                                            shl_2::<StdoutStream, i32>(
-                                                shl::<StdoutStream, 50>(
-                                                    shl_4::<StdoutStream, Handle<JSObject>, JSObject>(
-                                                        shl::<StdoutStream, 9>(
+                        shl(
+                            shl_2(
+                                shl(
+                                    shl(
+                                        shl(
+                                            shl_2(
+                                                shl(
+                                                    shl_4(
+                                                        shl(
                                                             shl_string_2(t.live(), {
                                                                 JSHeapBroker::trace(t_2.p(), broker);
                                                                 t_2.live()
@@ -1364,7 +1354,7 @@ impl OwnConstantDictionaryPropertyDependency {
             }
             return false;
         }
-        let object = &raw const (*optional::<TaggedObject>::deref_mut(&raw mut maybe_value)).base;
+        let object = &raw const (*optional::deref_mut(&raw mut maybe_value)).base;
         let a = ObjectRef::object(&raw const (*this).value).deref_object().base;
         if (*object).ne(a) {
             if JSHeapBroker::tracing_enabled(broker) {
@@ -1373,16 +1363,16 @@ impl OwnConstantDictionaryPropertyDependency {
                     rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl::<StdoutStream, 2>(
-                            shl_2::<StdoutStream, i32>(
-                                shl::<StdoutStream, 2>(
-                                    shl::<StdoutStream, 47>(
-                                        shl::<StdoutStream, 3>(
-                                            shl_2::<StdoutStream, i32>(
-                                                shl::<StdoutStream, 19>(
-                                                    shl_4::<StdoutStream, Handle<JSObject>, JSObject>(
-                                                        shl::<StdoutStream, 36>(
-                                                            shl::<StdoutStream, 9>(
+                        shl(
+                            shl_2(
+                                shl(
+                                    shl(
+                                        shl(
+                                            shl_2(
+                                                shl(
+                                                    shl_4(
+                                                        shl(
+                                                            shl(
                                                                 shl_string_2(t.live(), {
                                                                     JSHeapBroker::trace(t_2.p(), broker);
                                                                     t_2.live()
@@ -1422,7 +1412,7 @@ impl OwnConstantDictionaryPropertyDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_4::<usize, *const usize, *const usize, usize, usize, usize>(
+        hash_combine_with_4_args::<usize, usize, usize, usize, *const usize, *const usize>(
             h.call((*this).holder.base.base.base),
             &h.call((*this).map.base.base),
             &(*this).index.raw_value(),
@@ -1454,7 +1444,7 @@ pub static OWN_CONSTANT_DICTIONARY_PROPERTY_DEPENDENCY_VTABLE: rt::Const<(
     rt::VTable<OwnConstantDictionaryPropertyDependencyVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OwnConstantDictionaryPropertyDependencyVtable {
         is_valid: OwnConstantDictionaryPropertyDependency::is_valid,
         prepare_install: |p0, p1| unsafe {
@@ -1493,7 +1483,7 @@ impl ConsistentJSFunctionViewDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_2::<usize, usize>(h.call((*this).function.base.base.base.base))
+        hash_combine_with_arg::<usize>(h.call((*this).function.base.base.base.base))
     }
 
     #[inline]
@@ -1517,7 +1507,7 @@ pub static CONSISTENT_JS_FUNCTION_VIEW_DEPENDENCY_VTABLE: rt::Const<(
     rt::VTable<ConsistentJSFunctionViewDependencyVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConsistentJSFunctionViewDependencyVtable {
         is_valid: ConsistentJSFunctionViewDependency::is_valid,
         prepare_install: |p0, p1| unsafe {
@@ -1541,6 +1531,7 @@ impl TransitionDependency {
     pub unsafe fn new(map: MapRef) -> Self {
         let mut this = Self { base: CompilationDependency::new(CompilationDependencyKind::Transition), map };
         this.base.vptr = rt::table!(TRANSITION_DEPENDENCY_VTABLE);
+        rt::dcheck!(MapRef::can_be_deprecated(&raw const this.map));
         this
     }
 
@@ -1553,7 +1544,7 @@ impl TransitionDependency {
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<Map>(MapRef::object(&raw const (*this).map)),
+            Handle::from_handle(MapRef::object(&raw const (*this).map)),
             DependentCode::TRANSITION_GROUP,
         );
     }
@@ -1561,7 +1552,7 @@ impl TransitionDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_2::<usize, usize>(h.call((*this).map.base.base))
+        hash_combine_with_arg::<usize>(h.call((*this).map.base.base))
     }
 
     #[inline]
@@ -1584,7 +1575,7 @@ pub struct TransitionDependencyVtable {
 pub static TRANSITION_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<TransitionDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TransitionDependencyVtable {
             is_valid: TransitionDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -1648,17 +1639,13 @@ impl FieldRepresentationDependency {
             ),
             c"representation_.Equals(owner->instance_descriptors() ->GetDetails(descriptor_) .representation())"
         );
-        PendingDependencies::register(
-            deps,
-            Handle::<UnionContextCell>::from_handle::<Map>(owner),
-            DependentCode::FIELD_REPRESENTATION_GROUP,
-        );
+        PendingDependencies::register(deps, Handle::from_handle(owner), DependentCode::FIELD_REPRESENTATION_GROUP);
     }
 
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_i32::<usize, RepresentationKind>(
+        hash_combine_usize_representation_kind(
             h.call((*this).map.base.base),
             &(*this).descriptor.as_int(),
             &(*this).representation.kind(),
@@ -1687,7 +1674,7 @@ pub struct FieldRepresentationDependencyVtable {
 pub static FIELD_REPRESENTATION_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<FieldRepresentationDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FieldRepresentationDependencyVtable {
             is_valid: FieldRepresentationDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -1748,17 +1735,13 @@ impl FieldTypeDependency {
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*type_.object() == owner->instance_descriptors()->GetFieldType(descriptor_)");
-        PendingDependencies::register(
-            deps,
-            Handle::<UnionContextCell>::from_handle::<Map>(owner),
-            DependentCode::FIELD_TYPE_GROUP,
-        );
+        PendingDependencies::register(deps, Handle::from_handle(owner), DependentCode::FIELD_TYPE_GROUP);
     }
 
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_i32::<usize, usize>(
+        hash_combine_2::<usize, usize>(
             h.call((*this).map.base.base),
             &(*this).descriptor.as_int(),
             &h.call((*this).type_),
@@ -1787,7 +1770,7 @@ pub struct FieldTypeDependencyVtable {
 pub static FIELD_TYPE_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<FieldTypeDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FieldTypeDependencyVtable {
             is_valid: FieldTypeDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -1850,17 +1833,13 @@ impl FieldConstnessDependency {
             v8_fatal,
             c"PropertyConstness::kConst == owner->instance_descriptors()->GetDetails(descriptor_).constness()"
         );
-        PendingDependencies::register(
-            deps,
-            Handle::<UnionContextCell>::from_handle::<Map>(owner),
-            DependentCode::FIELD_CONST_GROUP,
-        );
+        PendingDependencies::register(deps, Handle::from_handle(owner), DependentCode::FIELD_CONST_GROUP);
     }
 
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_i32_2::<usize>(h.call((*this).map.base.base), &(*this).descriptor.as_int())
+        hash_combine::<usize>(h.call((*this).map.base.base), &(*this).descriptor.as_int())
     }
 
     #[inline]
@@ -1884,7 +1863,7 @@ pub struct FieldConstnessDependencyVtable {
 pub static FIELD_CONSTNESS_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<FieldConstnessDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FieldConstnessDependencyVtable {
             is_valid: FieldConstnessDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -1923,22 +1902,23 @@ impl GlobalPropertyDependency {
             value_map,
         };
         this.base.vptr = rt::table!(GLOBAL_PROPERTY_DEPENDENCY_VTABLE);
+        rt::dcheck!(this.type_ == PropertyCellRef::property_details(&raw const this.cell).cell_type());
+        rt::dcheck!(this.read_only == PropertyCellRef::property_details(&raw const this.cell).is_read_only());
         this
     }
 
     #[inline]
     pub unsafe fn is_valid(this: *const Self, broker: *mut JSHeapBroker) -> bool {
-        let cell = DirectHandle::<PropertyCell>::from_handle(PropertyCellRef::object(&raw const (*this).cell));
+        let cell = DirectHandle::from_handle(PropertyCellRef::object(&raw const (*this).cell));
         // The dependency is never valid if the cell is 'invalidated'. This is
         // marked by setting the value to the hole.
-        if PropertyCell::value(cell.arrow().arrow().arrow()).base.eq(
-            FactoryBase::<Factory>::property_cell_hole_value::<Isolate>(
-                Isolate::factory(JSHeapBroker::isolate(broker)) as *mut FactoryBase<Factory>,
-            )
-            .deref()
-            .base
-            .base,
-        ) {
+        if PropertyCell::value(cell.arrow().arrow().arrow()).base.eq(FactoryBase::property_cell_hole_value::<Isolate>(
+            Isolate::factory(JSHeapBroker::isolate(broker)) as *mut FactoryBase<Factory>,
+        )
+        .deref()
+        .base
+        .base)
+        {
             return false;
         }
         if (*this).type_ != PropertyCell::property_details(cell.arrow().arrow().arrow()).cell_type()
@@ -1953,13 +1933,10 @@ impl GlobalPropertyDependency {
         if (*this).value_map.has_value() {
             let value = PropertyCell::value(cell.arrow().arrow().arrow());
             if !is_heap_object(value)
-                || HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(value).arrow())
+                || HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(value).arrow())
                     .base
                     .base
-                    .ne(MapRef::object(ArrowOperatorHelper::<MapRef>::arrow(&mut (*this).value_map.arrow()))
-                        .deref()
-                        .base
-                        .base)
+                    .ne(MapRef::object(ArrowOperatorHelper::arrow(&mut (*this).value_map.arrow())).deref().base.base)
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
@@ -1967,14 +1944,14 @@ impl GlobalPropertyDependency {
                         rt::temp!(t_2, string);
                         StdoutStream::construct(t.p());
                         ostream::shl(
-                            shl::<StdoutStream, 2>(
-                                shl_2::<StdoutStream, i32>(
-                                    shl::<StdoutStream, 2>(
-                                        shl::<StdoutStream, 47>(
-                                            shl::<StdoutStream, 3>(
-                                                shl_4::<StdoutStream, DirectHandle<PropertyCell>, PropertyCell>(
-                                                    shl::<StdoutStream, 30>(
-                                                        shl::<StdoutStream, 9>(
+                            shl(
+                                shl_2(
+                                    shl(
+                                        shl(
+                                            shl(
+                                                shl_4(
+                                                    shl(
+                                                        shl(
                                                             shl_string_2(t.live(), {
                                                                 JSHeapBroker::trace(t_2.p(), broker);
                                                                 t_2.live()
@@ -2009,7 +1986,7 @@ impl GlobalPropertyDependency {
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<PropertyCell>(PropertyCellRef::object(&raw const (*this).cell)),
+            Handle::from_handle(PropertyCellRef::object(&raw const (*this).cell)),
             DependentCode::PROPERTY_CELL_CHANGED_GROUP,
         );
     }
@@ -2017,7 +1994,7 @@ impl GlobalPropertyDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_usize_i32(
+        hash_combine_usize_bool(
             h.call((*this).cell.base.base),
             &((*this).type_ as i32),
             &raw const (*this).read_only,
@@ -2033,7 +2010,7 @@ impl GlobalPropertyDependency {
         }
         if (*this).value_map.has_value()
             && !ObjectRef::equals(
-                ArrowOperatorHelper::<MapRef>::arrow(&mut (*this).value_map.arrow()) as *const ObjectRef,
+                ArrowOperatorHelper::arrow(&mut (*this).value_map.arrow()) as *const ObjectRef,
                 (*zat).value_map.deref().base.base,
             )
         {
@@ -2058,7 +2035,7 @@ pub struct GlobalPropertyDependencyVtable {
 pub static GLOBAL_PROPERTY_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<GlobalPropertyDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GlobalPropertyDependencyVtable {
             is_valid: GlobalPropertyDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -2095,7 +2072,7 @@ impl ContextCellDependency {
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<ContextCell>(ContextCellRef::object(&raw const (*this).slot)),
+            Handle::from_handle(ContextCellRef::object(&raw const (*this).slot)),
             DependentCode::CONTEXT_CELL_CHANGED_GROUP,
         );
     }
@@ -2103,7 +2080,10 @@ impl ContextCellDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_7::<usize, ContextCellState, usize>(h.call((*this).slot.base.base), &raw const (*this).state)
+        hash_combine_with_2_args_4::<usize, ContextCellState, ContextCellState>(
+            h.call((*this).slot.base.base),
+            &raw const (*this).state,
+        )
     }
 
     #[inline]
@@ -2126,7 +2106,7 @@ pub struct ContextCellDependencyVtable {
 pub static CONTEXT_CELL_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<ContextCellDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ContextCellDependencyVtable {
             is_valid: ContextCellDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -2151,6 +2131,9 @@ impl EmptyContextExtensionDependency {
         let mut this =
             Self { base: CompilationDependency::new(CompilationDependencyKind::EmptyContextExtension), scope_info };
         this.base.vptr = rt::table!(EMPTY_CONTEXT_EXTENSION_DEPENDENCY_VTABLE);
+        // DCHECK(v8_flags.empty_context_extension_dep);
+        rt::dcheck!(ScopeInfoRef::sloppy_eval_can_extend_vars(&raw const scope_info));
+        // DCHECK(!HeapLayout::in_read_only_space(*scope_info.object()));
         this
     }
 
@@ -2163,7 +2146,7 @@ impl EmptyContextExtensionDependency {
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<ScopeInfo>(ScopeInfoRef::object(&raw const (*this).scope_info)),
+            Handle::from_handle(ScopeInfoRef::object(&raw const (*this).scope_info)),
             DependentCode::EMPTY_CONTEXT_EXTENSION_GROUP,
         );
     }
@@ -2171,7 +2154,7 @@ impl EmptyContextExtensionDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_2::<usize, usize>(h.call((*this).scope_info.base.base))
+        hash_combine_with_arg::<usize>(h.call((*this).scope_info.base.base))
     }
 
     #[inline]
@@ -2194,7 +2177,7 @@ pub struct EmptyContextExtensionDependencyVtable {
 pub static EMPTY_CONTEXT_EXTENSION_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<EmptyContextExtensionDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmptyContextExtensionDependencyVtable {
             is_valid: EmptyContextExtensionDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -2223,7 +2206,7 @@ impl ProtectorDependency {
 
     #[inline]
     pub unsafe fn is_valid(this: *const Self, broker: *mut JSHeapBroker) -> bool {
-        let cell = DirectHandle::<PropertyCell>::from_handle(PropertyCellRef::object(&raw const (*this).cell));
+        let cell = DirectHandle::from_handle(PropertyCellRef::object(&raw const (*this).cell));
         PropertyCell::value(cell.arrow().arrow().arrow()).base.eq(Smi::from_int(Protectors::PROTECTOR_VALID).base)
     }
 
@@ -2231,7 +2214,7 @@ impl ProtectorDependency {
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<PropertyCell>(PropertyCellRef::object(&raw const (*this).cell)),
+            Handle::from_handle(PropertyCellRef::object(&raw const (*this).cell)),
             DependentCode::PROPERTY_CELL_CHANGED_GROUP,
         );
     }
@@ -2239,7 +2222,7 @@ impl ProtectorDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_2::<usize, usize>(h.call((*this).cell.base.base))
+        hash_combine_with_arg::<usize>(h.call((*this).cell.base.base))
     }
 
     #[inline]
@@ -2262,7 +2245,7 @@ pub struct ProtectorDependencyVtable {
 pub static PROTECTOR_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<ProtectorDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProtectorDependencyVtable {
             is_valid: ProtectorDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -2312,7 +2295,7 @@ impl ObjectSlotValueDependency {
 
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
-        hash_combine_i32::<usize, usize>(
+        hash_combine_2::<usize, usize>(
             (*this).object.base.address(),
             &raw const (*this).offset,
             &(*this).value.base.address(),
@@ -2342,7 +2325,7 @@ pub struct ObjectSlotValueDependencyVtable {
 pub static OBJECT_SLOT_VALUE_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<ObjectSlotValueDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectSlotValueDependencyVtable {
             is_valid: ObjectSlotValueDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -2367,12 +2350,13 @@ impl ElementsKindDependency {
     pub unsafe fn new(site: AllocationSiteRef, kind: ElementsKind) -> Self {
         let mut this = Self { base: CompilationDependency::new(CompilationDependencyKind::ElementsKind), site, kind };
         this.base.vptr = rt::table!(ELEMENTS_KIND_DEPENDENCY_VTABLE);
+        rt::dcheck!(AllocationSite::should_track(this.kind));
         this
     }
 
     #[inline]
     pub unsafe fn is_valid(this: *const Self, broker: *mut JSHeapBroker) -> bool {
-        let site = DirectHandle::<AllocationSite>::from_handle(AllocationSiteRef::object(&raw const (*this).site));
+        let site = DirectHandle::from_handle(AllocationSiteRef::object(&raw const (*this).site));
         let kind: ElementsKind = if AllocationSite::points_to_literal(site.arrow().arrow().arrow()) {
             Map::elements_kind(
                 HeapObject::map(
@@ -2391,9 +2375,7 @@ impl ElementsKindDependency {
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {
         PendingDependencies::register(
             deps,
-            Handle::<UnionContextCell>::from_handle::<AllocationSite>(AllocationSiteRef::object(
-                &raw const (*this).site,
-            )),
+            Handle::from_handle(AllocationSiteRef::object(&raw const (*this).site)),
             DependentCode::ALLOCATION_SITE_TRANSITION_CHANGED_GROUP,
         );
     }
@@ -2401,7 +2383,7 @@ impl ElementsKindDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_i32_2::<usize>(h.call((*this).site.base.base), &((*this).kind as i32))
+        hash_combine::<usize>(h.call((*this).site.base.base), &((*this).kind as i32))
     }
 
     #[inline]
@@ -2424,7 +2406,7 @@ pub struct ElementsKindDependencyVtable {
 pub static ELEMENTS_KIND_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<ElementsKindDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ElementsKindDependencyVtable {
             is_valid: ElementsKindDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -2473,7 +2455,7 @@ impl OwnConstantElementDependency {
         if !maybe_element.base.base.base.base.base.has_value() {
             return false;
         }
-        let object = &raw const (*optional::<TaggedObject>::value_mut(&raw mut maybe_element)).base;
+        let object = &raw const (*optional::value_mut(&raw mut maybe_element)).base;
         let a = ObjectRef::object(&raw const (*this).element).deref_object().base;
         (*object).eq(a)
     }
@@ -2484,7 +2466,7 @@ impl OwnConstantElementDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_5::<usize, u32, usize>(
+        hash_combine_with_3_args::<usize, u32, usize>(
             h.call((*this).holder.base.base.base),
             &raw const (*this).index,
             &h.call((*this).element),
@@ -2513,7 +2495,7 @@ pub struct OwnConstantElementDependencyVtable {
 pub static OWN_CONSTANT_ELEMENT_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<OwnConstantElementDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OwnConstantElementDependencyVtable {
             is_valid: OwnConstantElementDependency::is_valid,
             prepare_install: |p0, p1| unsafe {
@@ -2563,7 +2545,7 @@ impl NoSlackTrackingChangeDependency {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_2::<usize, usize>(h.call((*this).map.base.base))
+        hash_combine_with_arg::<usize>(h.call((*this).map.base.base))
     }
 
     #[inline]
@@ -2586,7 +2568,7 @@ pub struct NoSlackTrackingChangeDependencyVtable {
 pub static NO_SLACK_TRACKING_CHANGE_DEPENDENCY_VTABLE: rt::Const<(rt::VTable<NoSlackTrackingChangeDependencyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NoSlackTrackingChangeDependencyVtable {
             is_valid: NoSlackTrackingChangeDependency::is_valid,
             prepare_install: NoSlackTrackingChangeDependency::prepare_install,
@@ -2639,12 +2621,13 @@ impl InitialMapInstanceSizePredictionDependency {
     }
 
     #[inline]
+    // DCHECK(!function.object() ->initial_map() ->is_inobject_slack_tracking_in_progress());
     pub unsafe fn install(this: *const Self, broker: *mut JSHeapBroker, deps: *mut PendingDependencies) {}
 
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize {
         let h = rt::room!(ObjectRefHash);
-        hash_combine_i32_2::<usize>(h.call((*this).function.base.base.base.base), &raw const (*this).instance_size)
+        hash_combine::<usize>(h.call((*this).function.base.base.base.base), &raw const (*this).instance_size)
     }
 
     #[inline]
@@ -2670,7 +2653,7 @@ pub static INITIAL_MAP_INSTANCE_SIZE_PREDICTION_DEPENDENCY_VTABLE: rt::Const<(
     rt::VTable<InitialMapInstanceSizePredictionDependencyVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InitialMapInstanceSizePredictionDependencyVtable {
         is_valid: InitialMapInstanceSizePredictionDependency::is_valid,
         prepare_install: InitialMapInstanceSizePredictionDependency::prepare_install,
@@ -2697,7 +2680,7 @@ impl CompilationDependencies {
         let map = JSFunctionRef::initial_map(&raw const function, (*this).broker);
         Self::record_dependency(
             this,
-            Zone::make::<InitialMapDependency>((*this).zone, InitialMapDependency::new((*this).broker, function, map))
+            Zone::make((*this).zone, InitialMapDependency::new((*this).broker, function, map))
                 as *const CompilationDependency,
         );
         map
@@ -2709,10 +2692,8 @@ impl CompilationDependencies {
         let prototype = JSFunctionRef::instance_prototype(&raw const function, (*this).broker);
         Self::record_dependency(
             this,
-            Zone::make::<PrototypePropertyDependency>(
-                (*this).zone,
-                PrototypePropertyDependency::new((*this).broker, function, prototype.base),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, PrototypePropertyDependency::new((*this).broker, function, prototype.base))
+                as *const CompilationDependency,
         );
         prototype
     }
@@ -2722,8 +2703,7 @@ impl CompilationDependencies {
         if MapRef::can_transition(&raw const map) {
             Self::record_dependency(
                 this,
-                Zone::make::<StableMapDependency>((*this).zone, StableMapDependency::new(map))
-                    as *const CompilationDependency,
+                Zone::make((*this).zone, StableMapDependency::new(map)) as *const CompilationDependency,
             );
         }
     }
@@ -2746,7 +2726,7 @@ impl CompilationDependencies {
     ) {
         Self::record_dependency(
             this,
-            Zone::make::<ConstantInDictionaryPrototypeChainDependency>(
+            Zone::make(
                 (*this).zone,
                 ConstantInDictionaryPrototypeChainDependency::new(receiver_map, property_name, constant, kind),
             ) as *const CompilationDependency,
@@ -2780,9 +2760,10 @@ impl CompilationDependencies {
             }
             Self::depend_on_stable_map(this, map);
         }
+        rt::dcheck!(matches!(constness, PropertyConstness::Const));
         Self::record_dependency(
             this,
-            Zone::make::<FieldConstnessDependency>((*this).zone, FieldConstnessDependency::new(map, owner, descriptor))
+            Zone::make((*this).zone, FieldConstnessDependency::new(map, owner, descriptor))
                 as *const CompilationDependency,
         );
         PropertyConstness::Const
@@ -2794,6 +2775,10 @@ impl CompilationDependencies {
         owner: MapRef,
         descriptor: InternalIndex,
     ) -> optional<*const CompilationDependency> {
+        rt::dcheck!(matches!(
+            MapRef::get_property_details(&raw const map, (*this).broker, descriptor).constness(),
+            PropertyConstness::Const
+        ));
         // If the map can have fast elements transitions, then the field can be only
         // considered constant if the map does not transition.
         if Map::can_have_fast_transitionable_elements_kind_with_instance_type(MapRef::instance_type(&raw const map)) {
@@ -2804,9 +2789,7 @@ impl CompilationDependencies {
             }
             Self::depend_on_stable_map(this, map);
         }
-        optional::<*const CompilationDependency>::from_v_field_constness_dependency(Zone::make::<
-            FieldConstnessDependency,
-        >(
+        optional::<*const CompilationDependency>::from_value_field_constness_dependency(Zone::make(
             (*this).zone,
             FieldConstnessDependency::new(map, owner, descriptor),
         ))
@@ -2831,10 +2814,8 @@ impl CompilationDependencies {
         }
         Self::record_dependency(
             this,
-            Zone::make::<GlobalPropertyDependency>(
-                (*this).zone,
-                GlobalPropertyDependency::new(cell, type_, read_only, value_map),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, GlobalPropertyDependency::new(cell, type_, read_only, value_map))
+                as *const CompilationDependency,
         );
     }
 
@@ -2850,16 +2831,13 @@ impl CompilationDependencies {
             return false;
         }
         let value = ContextRef::get(&raw const script_context, broker, index as i32);
-        if !value.to_bool()
-            || !ObjectRef::is_context_cell(ArrowOperatorHelper::<ObjectRef>::arrow(&mut value.arrow_object_ref()))
-        {
+        if !value.to_bool() || !ObjectRef::is_context_cell(ArrowOperatorHelper::arrow(&mut value.arrow_object_ref())) {
             return false;
         }
-        let slot = ObjectRef::as_context_cell(ArrowOperatorHelper::<ObjectRef>::arrow(&mut value.arrow_object_ref()));
+        let slot = ObjectRef::as_context_cell(ArrowOperatorHelper::arrow(&mut value.arrow_object_ref()));
         Self::record_dependency(
             this,
-            Zone::make::<ContextCellDependency>((*this).zone, ContextCellDependency::new(slot, state))
-                as *const CompilationDependency,
+            Zone::make((*this).zone, ContextCellDependency::new(slot, state)) as *const CompilationDependency,
         );
         true
     }
@@ -2867,8 +2845,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_context_cell(this: *mut Self, slot: ContextCellRef, state: ContextCellState) -> bool {
         Self::record_dependency(
             this,
-            Zone::make::<ContextCellDependency>((*this).zone, ContextCellDependency::new(slot, state))
-                as *const CompilationDependency,
+            Zone::make((*this).zone, ContextCellDependency::new(slot, state)) as *const CompilationDependency,
         );
         true
     }
@@ -2876,9 +2853,10 @@ impl CompilationDependencies {
     /// Record the assumption that respective contexts do not have context
     /// extension, if true.
     pub unsafe fn depend_on_empty_context_extension(this: *mut Self, scope_info: ScopeInfoRef) -> bool {
-        if !V8_FLAGS.empty_context_extension_dep.to_bool() {
+        if !V8_FLAGS.empty_context_extension_dep.to_value() {
             return false;
         }
+        rt::dcheck!(ScopeInfoRef::sloppy_eval_can_extend_vars(&raw const scope_info));
         if HeapLayout::in_read_only_space(ScopeInfoRef::object(&raw const scope_info).deref().base)
             || ScopeInfo::some_context_has_extension(ScopeInfoRef::object(&raw const scope_info).arrow().arrow())
         {
@@ -2888,10 +2866,7 @@ impl CompilationDependencies {
         }
         Self::record_dependency(
             this,
-            Zone::make::<EmptyContextExtensionDependency>(
-                (*this).zone,
-                EmptyContextExtensionDependency::new(scope_info),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, EmptyContextExtensionDependency::new(scope_info)) as *const CompilationDependency,
         );
         true
     }
@@ -2905,8 +2880,7 @@ impl CompilationDependencies {
         }
         Self::record_dependency(
             this,
-            Zone::make::<ProtectorDependency>((*this).zone, ProtectorDependency::new(cell))
-                as *const CompilationDependency,
+            Zone::make((*this).zone, ProtectorDependency::new(cell)) as *const CompilationDependency,
         );
         true
     }
@@ -2914,7 +2888,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_mega_dom_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::mega_dom_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -2927,7 +2901,7 @@ impl CompilationDependencies {
         }
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::no_profiling_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -2937,7 +2911,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_no_undetectable_objects_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::no_undetectable_objects_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -2948,7 +2922,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_array_buffer_detaching_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::array_buffer_detaching_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -2958,7 +2932,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_array_buffer_mutable_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::array_buffer_mutable_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -2968,7 +2942,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_array_iterator_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::array_iterator_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -2978,7 +2952,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_array_species_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::array_species_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -2988,7 +2962,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_no_elements_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::no_elements_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -2998,7 +2972,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_no_date_time_configuration_change_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::no_date_time_configuration_change_protector(Isolate::factory(JSHeapBroker::isolate(
                     (*this).broker,
@@ -3010,7 +2984,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_promise_hook_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::promise_hook_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -3020,7 +2994,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_promise_species_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::promise_species_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -3030,7 +3004,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_promise_then_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::promise_then_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -3040,7 +3014,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_string_wrapper_to_primitive_protector(this: *mut Self) -> bool {
         Self::depend_on_protector(
             this,
-            make_ref_handle::<PropertyCell, PropertyCellRef>(
+            make_ref_handle(
                 (*this).broker,
                 Factory::string_wrapper_to_primitive_protector(Isolate::factory(JSHeapBroker::isolate((*this).broker))),
             ),
@@ -3061,8 +3035,7 @@ impl CompilationDependencies {
         if AllocationSite::should_track(kind) {
             Self::record_dependency(
                 this,
-                Zone::make::<ElementsKindDependency>((*this).zone, ElementsKindDependency::new(site, kind))
-                    as *const CompilationDependency,
+                Zone::make((*this).zone, ElementsKindDependency::new(site, kind)) as *const CompilationDependency,
             );
         }
     }
@@ -3071,7 +3044,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_object_slot_value(this: *mut Self, object: HeapObjectRef, offset: i32, value: ObjectRef) {
         Self::record_dependency(
             this,
-            Zone::make::<ObjectSlotValueDependency>((*this).zone, ObjectSlotValueDependency::new(object, offset, value))
+            Zone::make((*this).zone, ObjectSlotValueDependency::new(object, offset, value))
                 as *const CompilationDependency,
         );
     }
@@ -3079,10 +3052,8 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_own_constant_element(this: *mut Self, holder: JSObjectRef, index: u32, element: ObjectRef) {
         Self::record_dependency(
             this,
-            Zone::make::<OwnConstantElementDependency>(
-                (*this).zone,
-                OwnConstantElementDependency::new(holder, index, element),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, OwnConstantElementDependency::new(holder, index, element))
+                as *const CompilationDependency,
         );
     }
 
@@ -3097,10 +3068,8 @@ impl CompilationDependencies {
     ) {
         Self::record_dependency(
             this,
-            Zone::make::<OwnConstantDataPropertyDependency>(
-                (*this).zone,
-                OwnConstantDataPropertyDependency::new((*this).broker, holder, map, index, value),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, OwnConstantDataPropertyDependency::new((*this).broker, holder, map, index, value))
+                as *const CompilationDependency,
         );
     }
 
@@ -3113,7 +3082,7 @@ impl CompilationDependencies {
     ) {
         Self::record_dependency(
             this,
-            Zone::make::<OwnConstantDoublePropertyDependency>(
+            Zone::make(
                 (*this).zone,
                 OwnConstantDoublePropertyDependency::new((*this).broker, holder, map, index, value),
             ) as *const CompilationDependency,
@@ -3130,17 +3099,17 @@ impl CompilationDependencies {
     ) {
         Self::record_dependency(
             this,
-            Zone::make::<OwnConstantDictionaryPropertyDependency>(
-                (*this).zone,
-                OwnConstantDictionaryPropertyDependency::new((*this).broker, holder, index, value),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, OwnConstantDictionaryPropertyDependency::new((*this).broker, holder, index, value))
+                as *const CompilationDependency,
         );
     }
 }
 
 #[inline(always)]
 pub unsafe fn trace_invalid_compilation_dependency(broker: *mut JSHeapBroker, d: *const CompilationDependency) {
-    print_f(
+    // DCHECK(v8_flags.trace_compilation_dependencies);
+    rt::dcheck!(!CompilationDependency::is_valid(d, broker));
+    printf(
         c"Compilation aborted due to invalid dependency: %s\n".as_ptr(),
         rt::va!(CompilationDependency::to_string(d)),
     );
@@ -3155,7 +3124,7 @@ impl CompilationDependencies {
             rt::local!(pending_deps = PendingDependencies::construct((*this).zone));
             let mut begin = UnorderedSetCompilationDependencyEqual::begin_mut(&raw mut (*this).dependencies.base);
             let end = UnorderedSetCompilationDependencyEqual::end_mut(&raw mut (*this).dependencies.base);
-            while ne_hash_const_iterator::<*const CompilationDependency, *const CompilationDependency>(begin, end) {
+            while ne_hash_const_iterator(begin, end) {
                 let dep = *begin.deref();
                 // Check each dependency's validity again right before installing it,
                 // because the first iteration above might have invalidated some
@@ -3163,14 +3132,14 @@ impl CompilationDependencies {
                 // can call ensure_has_initial_map, which can invalidate a
                 // StableMapDependency on the prototype object's map.
                 if !CompilationDependency::is_valid(dep, (*this).broker) {
-                    if V8_FLAGS.trace_compilation_dependencies.to_bool() {
+                    if V8_FLAGS.trace_compilation_dependencies.to_value() {
                         trace_invalid_compilation_dependency((*this).broker, dep);
                     }
                     UnorderedSetCompilationDependencyEqual::clear(&raw mut (*this).dependencies.base);
                     return false;
                 }
                 CompilationDependency::install(dep, (*this).broker, pending_deps);
-                __hash_const_iterator::<*mut __hash_node<*const CompilationDependency, *const CompilationDependency>>::inc(&raw mut begin);
+                __hash_const_iterator::inc(&raw mut begin);
             }
             PendingDependencies::install_all(pending_deps, JSHeapBroker::isolate((*this).broker), code);
         }
@@ -3180,7 +3149,7 @@ impl CompilationDependencies {
         // successfully in this case, because since the function state was deemed
         // consistent above, that means the compilation saw a self-consistent state
         // of the jsfunction.
-        if V8_FLAGS.stress_gc_during_compilation.to_bool() {
+        if V8_FLAGS.stress_gc_during_compilation.to_value() {
             Heap::precise_collect_all_garbage(
                 Isolate::heap_mut(JSHeapBroker::isolate((*this).broker)),
                 GCFlags::from_flag_gc_flag(GCFlag::Forced),
@@ -3193,24 +3162,22 @@ impl CompilationDependencies {
     }
 
     pub unsafe fn prepare_install(this: *mut Self) -> bool {
-        if V8_FLAGS.predictable.to_bool() {
+        if V8_FLAGS.predictable.to_value() {
             return Self::prepare_install_predictable(this);
         }
         let mut begin = UnorderedSetCompilationDependencyEqual::begin_mut(&raw mut (*this).dependencies.base);
         let end = UnorderedSetCompilationDependencyEqual::end_mut(&raw mut (*this).dependencies.base);
-        while ne_hash_const_iterator::<*const CompilationDependency, *const CompilationDependency>(begin, end) {
+        while ne_hash_const_iterator(begin, end) {
             let dep = *begin.deref();
             if !CompilationDependency::is_valid(dep, (*this).broker) {
-                if V8_FLAGS.trace_compilation_dependencies.to_bool() {
+                if V8_FLAGS.trace_compilation_dependencies.to_value() {
                     trace_invalid_compilation_dependency((*this).broker, dep);
                 }
                 UnorderedSetCompilationDependencyEqual::clear(&raw mut (*this).dependencies.base);
                 return false;
             }
             CompilationDependency::dyn_prepare_install(dep, (*this).broker);
-            __hash_const_iterator::<*mut __hash_node<*const CompilationDependency, *const CompilationDependency>>::inc(
-                &raw mut begin,
-            );
+            __hash_const_iterator::inc(&raw mut begin);
         }
         true
     }
@@ -3219,29 +3186,20 @@ impl CompilationDependencies {
         check_3!(V8_FLAGS.predictable, c"v8_flags.predictable");
         rt::scoped!(
             vector<*const CompilationDependency, allocator<*const CompilationDependency>>,
-            deps = vector::<*const CompilationDependency, allocator<*const CompilationDependency>>::with_first_first_4::<
-                __hash_const_iterator<*mut __hash_node<*const CompilationDependency, *const CompilationDependency>>,
-                *mut __hash_node<*const CompilationDependency, *const CompilationDependency>,
-            >(
+            deps = vector::<*const CompilationDependency, allocator<*const CompilationDependency>>::with_first_first_3(
                 UnorderedSetCompilationDependencyEqual::begin_mut(&raw mut (*this).dependencies.base),
                 UnorderedSetCompilationDependencyEqual::end_mut(&raw mut (*this).dependencies.base)
             )
         );
         sort::<
-            __wrap_iter<*mut *const CompilationDependency>,
+            _,
             *mut *const CompilationDependency,
+            _,
             __unwrap_iter_impl<__wrap_iter<*mut *const CompilationDependency>>,
-        >(
-            vector::<*const CompilationDependency, allocator<*const CompilationDependency>>::begin_mut(&raw mut deps),
-            vector::<*const CompilationDependency, allocator<*const CompilationDependency>>::end_mut(&raw mut deps),
-        );
-        for dep in rt::values(
-            vector::<*const CompilationDependency, allocator<*const CompilationDependency>>::begin_mut(&raw mut deps)
-                .__i,
-            vector::<*const CompilationDependency, allocator<*const CompilationDependency>>::end_mut(&raw mut deps).__i,
-        ) {
+        >(vector::begin_mut(&raw mut deps), vector::end_mut(&raw mut deps));
+        for dep in rt::values(vector::begin_mut(&raw mut deps).__i, vector::end_mut(&raw mut deps).__i) {
             if !CompilationDependency::is_valid(dep, (*this).broker) {
-                if V8_FLAGS.trace_compilation_dependencies.to_bool() {
+                if V8_FLAGS.trace_compilation_dependencies.to_value() {
                     trace_invalid_compilation_dependency((*this).broker, dep);
                 }
                 UnorderedSetCompilationDependencyEqual::clear(&raw mut (*this).dependencies.base);
@@ -3254,86 +3212,107 @@ impl CompilationDependencies {
 }
 
 impl CompilationDependency {
+    // DCHECK(Is##Name());
     pub unsafe fn as_consistent_js_function_view(this: *const Self) -> *const ConsistentJSFunctionViewDependency {
         this as *const ConsistentJSFunctionViewDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_constant_in_dictionary_prototype_chain(
         this: *const Self,
     ) -> *const ConstantInDictionaryPrototypeChainDependency {
         this as *const ConstantInDictionaryPrototypeChainDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_context_cell(this: *const Self) -> *const ContextCellDependency {
         this as *const ContextCellDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_elements_kind(this: *const Self) -> *const ElementsKindDependency {
         this as *const ElementsKindDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_empty_context_extension(this: *const Self) -> *const EmptyContextExtensionDependency {
         this as *const EmptyContextExtensionDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_field_constness(this: *const Self) -> *const FieldConstnessDependency {
         this as *const FieldConstnessDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_field_representation(this: *const Self) -> *const FieldRepresentationDependency {
         this as *const FieldRepresentationDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_field_type(this: *const Self) -> *const FieldTypeDependency { this as *const FieldTypeDependency }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_global_property(this: *const Self) -> *const GlobalPropertyDependency {
         this as *const GlobalPropertyDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_initial_map(this: *const Self) -> *const InitialMapDependency {
         this as *const InitialMapDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_initial_map_instance_size_prediction(
         this: *const Self,
     ) -> *const InitialMapInstanceSizePredictionDependency {
         this as *const InitialMapInstanceSizePredictionDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_no_slack_tracking_change(this: *const Self) -> *const NoSlackTrackingChangeDependency {
         this as *const NoSlackTrackingChangeDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_object_slot_value(this: *const Self) -> *const ObjectSlotValueDependency {
         this as *const ObjectSlotValueDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_own_constant_data_property(this: *const Self) -> *const OwnConstantDataPropertyDependency {
         this as *const OwnConstantDataPropertyDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_own_constant_dictionary_property(
         this: *const Self,
     ) -> *const OwnConstantDictionaryPropertyDependency {
         this as *const OwnConstantDictionaryPropertyDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_own_constant_double_property(this: *const Self) -> *const OwnConstantDoublePropertyDependency {
         this as *const OwnConstantDoublePropertyDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_own_constant_element(this: *const Self) -> *const OwnConstantElementDependency {
         this as *const OwnConstantElementDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_protector(this: *const Self) -> *const ProtectorDependency { this as *const ProtectorDependency }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_prototype_property(this: *const Self) -> *const PrototypePropertyDependency {
         this as *const PrototypePropertyDependency
     }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_stable_map(this: *const Self) -> *const StableMapDependency { this as *const StableMapDependency }
 
+    // DCHECK(Is##Name());
     pub unsafe fn as_transition(this: *const Self) -> *const TransitionDependency {
         this as *const TransitionDependency
     }
@@ -3348,9 +3327,7 @@ impl CompilationDependencies {
         start: WhereToStart,
         last_prototype: OptionalJSObjectRef,
     ) {
-        for receiver_map in
-            rt::values(ZoneVector::<MapRef>::begin(receiver_maps), ZoneVector::<MapRef>::end(receiver_maps))
-        {
+        for receiver_map in rt::values(ZoneVector::begin(receiver_maps), ZoneVector::end(receiver_maps)) {
             Self::depend_on_stable_prototype_chain(this, receiver_map, start, last_prototype);
         }
     }
@@ -3419,10 +3396,7 @@ impl CompilationDependencies {
     pub unsafe fn depend_on_consistent_js_function_view(this: *mut Self, function: JSFunctionRef) {
         Self::record_dependency(
             this,
-            Zone::make::<ConsistentJSFunctionViewDependency>(
-                (*this).zone,
-                ConsistentJSFunctionViewDependency::new(function),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, ConsistentJSFunctionViewDependency::new(function)) as *const CompilationDependency,
         );
     }
 
@@ -3436,8 +3410,7 @@ impl CompilationDependencies {
         }
         Self::record_dependency(
             this,
-            Zone::make::<NoSlackTrackingChangeDependency>((*this).zone, NoSlackTrackingChangeDependency::new(map))
-                as *const CompilationDependency,
+            Zone::make((*this).zone, NoSlackTrackingChangeDependency::new(map)) as *const CompilationDependency,
         );
     }
 }
@@ -3468,10 +3441,8 @@ impl CompilationDependencies {
         // tracking is active.
         Self::record_dependency(
             this,
-            Zone::make::<InitialMapInstanceSizePredictionDependency>(
-                (*this).zone,
-                InitialMapInstanceSizePredictionDependency::new(function, instance_size),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, InitialMapInstanceSizePredictionDependency::new(function, instance_size))
+                as *const CompilationDependency,
         );
         check_le_2!(
             instance_size,
@@ -3495,10 +3466,9 @@ impl CompilationDependencies {
         target_map: MapRef,
     ) -> *const CompilationDependency {
         if MapRef::can_be_deprecated(&raw const target_map) {
-            Zone::make::<TransitionDependency>((*this).zone, TransitionDependency::new(target_map))
-                as *const CompilationDependency
+            Zone::make((*this).zone, TransitionDependency::new(target_map)) as *const CompilationDependency
         } else {
-            std::ptr::null::<CompilationDependency>()
+            ptr::null()
         }
     }
 
@@ -3511,10 +3481,8 @@ impl CompilationDependencies {
         descriptor: InternalIndex,
         representation: Representation,
     ) -> *const CompilationDependency {
-        Zone::make::<FieldRepresentationDependency>(
-            (*this).zone,
-            FieldRepresentationDependency::new(map, owner, descriptor, representation),
-        ) as *const CompilationDependency
+        Zone::make((*this).zone, FieldRepresentationDependency::new(map, owner, descriptor, representation))
+            as *const CompilationDependency
     }
 
     /// Gather the assumption that the field type of a field does not change. The
@@ -3526,7 +3494,7 @@ impl CompilationDependencies {
         descriptor: InternalIndex,
         type_: ObjectRef,
     ) -> *const CompilationDependency {
-        Zone::make::<FieldTypeDependency>((*this).zone, FieldTypeDependency::new(map, owner, descriptor, type_))
+        Zone::make((*this).zone, FieldTypeDependency::new(map, owner, descriptor, type_))
             as *const CompilationDependency
     }
 
@@ -3539,10 +3507,8 @@ impl CompilationDependencies {
     ) {
         Self::record_dependency(
             this,
-            Zone::make::<FieldRepresentationDependency>(
-                (*this).zone,
-                FieldRepresentationDependency::new(map, owner, descriptor, representation),
-            ) as *const CompilationDependency,
+            Zone::make((*this).zone, FieldRepresentationDependency::new(map, owner, descriptor, representation))
+                as *const CompilationDependency,
         );
     }
 }

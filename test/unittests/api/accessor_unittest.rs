@@ -4,24 +4,21 @@
 //
 // From test/unittests/api/accessor-unittest.cc
 
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use std::ptr;
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{DONT_DELETE, NONE, Object, Private, SideEffectType};
 use crate::include::v8_primitive::{Boolean, Integer, Name, NewStringType, String, Utf8Value, undefined};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrAccessorTestAccessorSetHasNoSideEffectTest,
@@ -45,7 +42,7 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::lib::vector::vector;
-use crate::src::base::logging::{check, check_3, check_eq, check_ne, unreachable, v8_fatal};
+use crate::src::base::logging::{check, check_3, check_eq, check_ne_2, unreachable, v8_fatal};
 use crate::src::debug::debug::Debug;
 use crate::src::debug::debug_interface::{DebugDelegate, EvaluateGlobalMode, ExceptionType, evaluate_global};
 use crate::src::debug::interface_types::Location;
@@ -90,47 +87,45 @@ impl AccessorTestCachedAccessorTest {
         let isolate = TestWithIsolate::isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Create 'foo' class, with a hidden property.
-        let foo = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let foo = ObjectTemplate::make(isolate, Local::new());
         let priv_ =
             Private::for_api(isolate, TestWithIsolate::new_string(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()));
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const foo) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
+            Local::arrow(&raw const foo) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
             FunctionTemplate::new_with_cache(
                 isolate,
                 Some(unreachable_callback),
                 priv_,
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 0,
                 SideEffectType::HasSideEffect,
             ),
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         // Create 'obj', instance of 'foo'.
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const foo),
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const foo),
             TestWithContext::context(this as *const TestWithContext),
         ));
         // Install the private property on the instance.
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 Isolate::get_current_context(isolate),
                 priv_,
-                Local::<Value>::from_local_primitive(undefined(isolate))
+                Local::from_local_primitive(undefined(isolate))
             )),
             c"obj->SetPrivate(isolate->GetCurrentContext(), priv, v8::Undefined(isolate)) .FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
@@ -139,7 +134,7 @@ impl AccessorTestCachedAccessorTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsUndefinedMatcher>::call_2::<Local<Value>, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsUndefinedMatcher>(is_undefined()),
+                &make_predicate_formatter_from_matcher_2(is_undefined()),
                 c"RunJS(\"obj.draft\")".as_ptr(),
                 &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"obj.draft".as_ptr()),
             );
@@ -163,11 +158,11 @@ impl AccessorTestCachedAccessorTest {
         }
         // Set hidden property.
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 Isolate::get_current_context(isolate),
                 priv_,
-                Local::<Value>::from_local(TestWithIsolate::new_string(
+                Local::from_local(TestWithIsolate::new_string(
                     this as *mut TestWithIsolate,
                     c"Shhh, I'm private!".as_ptr()
                 ))
@@ -176,9 +171,9 @@ impl AccessorTestCachedAccessorTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(
+            PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, (), 0, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"Shhh, I'm private!".as_ptr())),
+                &make_predicate_formatter_from_matcher_2(is_string(c"Shhh, I'm private!".as_ptr())),
                 c"RunJS(\"obj.draft\")".as_ptr(),
                 &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"obj.draft".as_ptr()),
             );
@@ -203,7 +198,7 @@ impl AccessorTestCachedAccessorTest {
         // Stress the accessor to use the IC.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"Shhh, I'm private!".as_ptr())), c"RunJS(\"var result = '';\" \"for (var i = 0; i < 10; ++i) { \" \"  result = obj.draft; \" \"} \" \"result; \")".as_ptr(), &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result = '';for (var i = 0; i < 10; ++i) {   result = obj.draft; } result; ".as_ptr()));
+            PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, (), 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2(is_string(c"Shhh, I'm private!".as_ptr())), c"RunJS(\"var result = '';\" \"for (var i = 0; i < 10; ++i) { \" \"  result = obj.draft; \" \"} \" \"result; \")".as_ptr(), &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result = '';for (var i = 0; i < 10; ++i) {   result = obj.draft; } result; ".as_ptr()));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -230,12 +225,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CachedAccessor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -253,10 +248,7 @@ pub unsafe fn start_test_info() {
                 34,
             ),
             UniquePtrAccessorTestCachedAccessorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AccessorTestCachedAccessorTest>,
-                    UniquePtrAccessorTestCachedAccessorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAccessorTestCachedAccessorTest>(
                     TestFactoryImpl::<AccessorTestCachedAccessorTest>::new_accessor_test_cached_accessor_test(),
                 ))
                 .0,
@@ -292,7 +284,7 @@ pub struct AccessorTestCachedAccessorTestVtable {
 pub static ACCESSOR_TEST_CACHED_ACCESSOR_TEST_VTABLE: rt::Const<(rt::VTable<AccessorTestCachedAccessorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AccessorTestCachedAccessorTestVtable {
             destroy: AccessorTestCachedAccessorTest::destroy,
             delete: |p0| unsafe {
@@ -318,50 +310,48 @@ impl AccessorTestCachedAccessorTurboFanTest {
         let isolate = TestWithIsolate::isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Create 'foo' class, with a hidden property.
-        let foo = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let foo = ObjectTemplate::make(isolate, Local::new());
         let priv_ =
             Private::for_api(isolate, TestWithIsolate::new_string(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()));
         // Install the private property on the template.
         // foo->set_private(priv, v8::Undefined(isolate));
 
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const foo) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
+            Local::arrow(&raw const foo) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
             FunctionTemplate::new_with_cache(
                 isolate,
                 Some(unreachable_callback),
                 priv_,
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 0,
                 SideEffectType::HasSideEffect,
             ),
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         // Create 'obj', instance of 'foo'.
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const foo),
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const foo),
             TestWithContext::context(this as *const TestWithContext),
         ));
         // Install the private property on the instance.
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 Isolate::get_current_context(isolate),
                 priv_,
-                Local::<Value>::from_local_primitive(undefined(isolate))
+                Local::from_local_primitive(undefined(isolate))
             )),
             c"obj->SetPrivate(isolate->GetCurrentContext(), priv, v8::Undefined(isolate)) .FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
@@ -370,7 +360,7 @@ impl AccessorTestCachedAccessorTurboFanTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsUndefinedMatcher>::call_2::<Local<Value>, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsUndefinedMatcher>(is_undefined()),
+                &make_predicate_formatter_from_matcher_2(is_undefined()),
                 c"RunJS(\"obj.draft\")".as_ptr(),
                 &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"obj.draft".as_ptr()),
             );
@@ -394,11 +384,11 @@ impl AccessorTestCachedAccessorTurboFanTest {
         }
         // Set hidden property.
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 TestWithContext::context(this as *const TestWithContext),
                 priv_,
-                Local::<Value>::from_local_integer(Integer::make(isolate, 123))
+                Local::from_local_integer(Integer::make(isolate, 123))
             )),
             c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate, 123)) .FromJust()"
         );
@@ -406,9 +396,9 @@ impl AccessorTestCachedAccessorTurboFanTest {
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function f() {  var x;  for (var i = 0; i < 100; i++) {    x = obj.draft;  }  return x;};%PrepareFunctionForOptimization(f);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                &make_predicate_formatter_from_matcher_2(is_int32(123)),
                 c"RunJS(\"f()\")".as_ptr(),
                 &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"f()".as_ptr()),
             );
@@ -432,11 +422,11 @@ impl AccessorTestCachedAccessorTurboFanTest {
         }
         // Reset hidden property.
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 TestWithContext::context(this as *const TestWithContext),
                 priv_,
-                Local::<Value>::from_local_integer(Integer::make(isolate, 456))
+                Local::from_local_integer(Integer::make(isolate, 456))
             )),
             c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate, 456)) .FromJust()"
         );
@@ -444,9 +434,9 @@ impl AccessorTestCachedAccessorTurboFanTest {
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(f);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(456)),
+                &make_predicate_formatter_from_matcher_2(is_int32(456)),
                 c"RunJS(\"f()\")".as_ptr(),
                 &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"f()".as_ptr()),
             );
@@ -469,11 +459,11 @@ impl AccessorTestCachedAccessorTurboFanTest {
             }
         }
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 TestWithContext::context(this as *const TestWithContext),
                 priv_,
-                Local::<Value>::from_local_integer(Integer::make(isolate, 456))
+                Local::from_local_integer(Integer::make(isolate, 456))
             )),
             c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate, 456)) .FromJust()"
         );
@@ -481,9 +471,9 @@ impl AccessorTestCachedAccessorTurboFanTest {
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function g() {  var x = obj;  var r = 0;  for (var i = 0; i < 100; i++) {    r = x.draft;  }  return r;};%PrepareFunctionForOptimization(g);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(456)),
+                &make_predicate_formatter_from_matcher_2(is_int32(456)),
                 c"RunJS(\"g()\")".as_ptr(),
                 &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"g()".as_ptr()),
             );
@@ -507,11 +497,11 @@ impl AccessorTestCachedAccessorTurboFanTest {
         }
         // Reset hidden property.
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 TestWithContext::context(this as *const TestWithContext),
                 priv_,
-                Local::<Value>::from_local_integer(Integer::make(isolate, 789))
+                Local::from_local_integer(Integer::make(isolate, 789))
             )),
             c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate, 789)) .FromJust()"
         );
@@ -519,9 +509,9 @@ impl AccessorTestCachedAccessorTurboFanTest {
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(g);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(789)),
+                &make_predicate_formatter_from_matcher_2(is_int32(789)),
                 c"RunJS(\"g()\")".as_ptr(),
                 &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"g()".as_ptr()),
             );
@@ -550,7 +540,7 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_TURBO_FAN_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_accessor_test_cached_accessor_turbo_fan_test_test_info() {
     *ACCESSOR_TEST_CACHED_ACCESSOR_TURBO_FAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedAccessorTurboFan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 78), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 78), UniquePtrAccessorTestCachedAccessorTurboFanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestCachedAccessorTurboFanTest>, UniquePtrAccessorTestCachedAccessorTurboFanTest>(TestFactoryImpl::<AccessorTestCachedAccessorTurboFanTest>::new_accessor_test_cached_accessor_turbo_fan_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedAccessorTurboFan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 78), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 78), UniquePtrAccessorTestCachedAccessorTurboFanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestCachedAccessorTurboFanTest>(TestFactoryImpl::<AccessorTestCachedAccessorTurboFanTest>::new_accessor_test_cached_accessor_turbo_fan_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -582,7 +572,7 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_TURBO_FAN_TEST_VTABLE: rt::Const<(
     rt::VTable<AccessorTestCachedAccessorTurboFanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestCachedAccessorTurboFanTestVtable {
         destroy: AccessorTestCachedAccessorTurboFanTest::destroy,
         delete: |p0| unsafe {
@@ -609,56 +599,54 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
         let templ = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let object_template = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ));
+        let object_template = FunctionTemplate::instance_template(Local::arrow(&raw const templ));
         let priv_ = Private::for_api(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()),
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
+            Local::arrow(&raw const object_template) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
             FunctionTemplate::new_with_cache(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(unreachable_callback),
                 priv_,
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 0,
                 SideEffectType::HasSideEffect,
             ),
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         let ctx = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(object_template),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(object_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
-        let obj = Context::global(Local::<Context>::arrow(&raw const ctx));
+        let obj = Context::global(Local::arrow(&raw const ctx));
         // Install the private property on the instance.
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 priv_,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate
-                )))
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate)))
             )),
             c"obj->SetPrivate(isolate()->GetCurrentContext(), priv, v8::Undefined(isolate())) .FromJust()"
         );
@@ -669,7 +657,7 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 PredicateFormatterFromMatcher::<IsUndefinedMatcher>::call_2::<Local<Value>, false>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsUndefinedMatcher>(is_undefined()),
+                    &make_predicate_formatter_from_matcher_2(is_undefined()),
                     c"RunJS(\"draft\")".as_ptr(),
                     &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"draft".as_ptr()),
                 );
@@ -693,11 +681,11 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
             }
             // Set hidden property.
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set_private(
-                    Local::<Object>::arrow(&raw const obj),
+                Maybe::from_just_move(&mut Object::set_private(
+                    Local::arrow(&raw const obj),
                     TestWithContext::context(this as *const TestWithContext),
                     priv_,
-                    Local::<Value>::from_local_integer(Integer::make(
+                    Local::from_local_integer(Integer::make(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         123
                     ))
@@ -708,9 +696,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function f() {  var x;  for (var i = 0; i < 100; i++) {    x = draft;  }  return x;}%PrepareFunctionForOptimization(f);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(\"f()\")".as_ptr(),
                     &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"f()".as_ptr()),
                 );
@@ -734,11 +722,11 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
             }
             // Reset hidden property.
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set_private(
-                    Local::<Object>::arrow(&raw const obj),
+                Maybe::from_just_move(&mut Object::set_private(
+                    Local::arrow(&raw const obj),
                     TestWithContext::context(this as *const TestWithContext),
                     priv_,
-                    Local::<Value>::from_local_integer(Integer::make(
+                    Local::from_local_integer(Integer::make(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         456
                     ))
@@ -749,9 +737,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(f);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(456)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(456)),
                     c"RunJS(\"f()\")".as_ptr(),
                     &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"f()".as_ptr()),
                 );
@@ -774,11 +762,11 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
                 }
             }
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set_private(
-                    Local::<Object>::arrow(&raw const obj),
+                Maybe::from_just_move(&mut Object::set_private(
+                    Local::arrow(&raw const obj),
                     TestWithContext::context(this as *const TestWithContext),
                     priv_,
-                    Local::<Value>::from_local_integer(Integer::make(
+                    Local::from_local_integer(Integer::make(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         456
                     ))
@@ -789,9 +777,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var x = this;function g() {  var r = 0;  for (var i = 0; i < 100; i++) {    r = x.draft;  }  return r;}%PrepareFunctionForOptimization(g);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(456)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(456)),
                     c"RunJS(\"g()\")".as_ptr(),
                     &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"g()".as_ptr()),
                 );
@@ -815,11 +803,11 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
             }
             // Reset hidden property.
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set_private(
-                    Local::<Object>::arrow(&raw const obj),
+                Maybe::from_just_move(&mut Object::set_private(
+                    Local::arrow(&raw const obj),
                     TestWithContext::context(this as *const TestWithContext),
                     priv_,
-                    Local::<Value>::from_local_integer(Integer::make(
+                    Local::from_local_integer(Integer::make(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         789
                     ))
@@ -830,9 +818,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectTest {
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(g);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(789)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(789)),
                     c"RunJS(\"g()\")".as_ptr(),
                     &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"g()".as_ptr()),
                 );
@@ -862,7 +850,7 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_accessor_test_cached_accessor_on_global_object_test_test_info() {
     *ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedAccessorOnGlobalObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 161), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 161), UniquePtrAccessorTestCachedAccessorOnGlobalObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestCachedAccessorOnGlobalObjectTest>, UniquePtrAccessorTestCachedAccessorOnGlobalObjectTest>(TestFactoryImpl::<AccessorTestCachedAccessorOnGlobalObjectTest>::new_accessor_test_cached_accessor_on_global_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedAccessorOnGlobalObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 161), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 161), UniquePtrAccessorTestCachedAccessorOnGlobalObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestCachedAccessorOnGlobalObjectTest>(TestFactoryImpl::<AccessorTestCachedAccessorOnGlobalObjectTest>::new_accessor_test_cached_accessor_on_global_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -894,7 +882,7 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_TEST_VTABLE: rt::Const
     rt::VTable<AccessorTestCachedAccessorOnGlobalObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestCachedAccessorOnGlobalObjectTestVtable {
         destroy: AccessorTestCachedAccessorOnGlobalObjectTest::destroy,
         delete: |p0| unsafe {
@@ -927,42 +915,42 @@ impl AccessorTestCachedAccessorOnGlobalObjectStoreTest {
         let templ = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let object_template = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ));
+        let object_template = FunctionTemplate::instance_template(Local::arrow(&raw const templ));
         let priv_ = Private::for_api(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()),
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
+            Local::arrow(&raw const object_template) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
             FunctionTemplate::new_with_cache(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(unreachable_callback),
                 priv_,
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 0,
                 SideEffectType::HasSideEffect,
             ),
             FunctionTemplate::make(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(counting_setter_callback),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -971,48 +959,42 @@ impl AccessorTestCachedAccessorOnGlobalObjectStoreTest {
         );
         let ctx = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(object_template),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(object_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
-        let obj = Context::global(Local::<Context>::arrow(&raw const ctx));
+        let obj = Context::global(Local::arrow(&raw const ctx));
         *CACHED_ACCESSOR_SETTER_CALL_COUNT.p() = 0;
         // Write the cache a few times so that its PropertyCell leaves the kConstant
         // state and becomes kMutable.
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 ctx,
                 priv_,
-                Local::<Value>::from_local_integer(Integer::make(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    11
-                ))
+                Local::from_local_integer(Integer::make(TestWithIsolate::isolate(this as *const TestWithIsolate), 11))
             )),
             c"obj->SetPrivate(ctx, priv, v8::Integer::New(isolate(), 11)).FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 ctx,
                 priv_,
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"str".as_ptr()))
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"str".as_ptr()))
             )),
             c"obj->SetPrivate(ctx, priv, NewString(\"str\")).FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_private(
-                Local::<Object>::arrow(&raw const obj),
+            Maybe::from_just_move(&mut Object::set_private(
+                Local::arrow(&raw const obj),
                 ctx,
                 priv_,
-                Local::<Value>::from_local_integer(Integer::make(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    123
-                ))
+                Local::from_local_integer(Integer::make(TestWithIsolate::isolate(this as *const TestWithIsolate), 123))
             )),
             c"obj->SetPrivate(ctx, priv, v8::Integer::New(isolate(), 123)).FromJust()"
         );
@@ -1024,9 +1006,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectStoreTest {
             check_eq!(4, *CACHED_ACCESSOR_SETTER_CALL_COUNT.p(), c"4 == cached_accessor_setter_call_count");
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"draft\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"draft".as_ptr()),
                 );
@@ -1057,7 +1039,7 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_STORE_TEST_TEST_INFO: 
 
 pub unsafe fn start_accessor_test_cached_accessor_on_global_object_store_test_test_info() {
     *ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_STORE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedAccessorOnGlobalObjectStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 250)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 250), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 250), UniquePtrAccessorTestCachedAccessorOnGlobalObjectStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestCachedAccessorOnGlobalObjectStoreTest>, UniquePtrAccessorTestCachedAccessorOnGlobalObjectStoreTest>(TestFactoryImpl::<AccessorTestCachedAccessorOnGlobalObjectStoreTest>::new_accessor_test_cached_accessor_on_global_object_store_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedAccessorOnGlobalObjectStore".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 250)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 250), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 250), UniquePtrAccessorTestCachedAccessorOnGlobalObjectStoreTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestCachedAccessorOnGlobalObjectStoreTest>(TestFactoryImpl::<AccessorTestCachedAccessorOnGlobalObjectStoreTest>::new_accessor_test_cached_accessor_on_global_object_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1089,7 +1071,7 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_STORE_TEST_VTABLE: rt:
     rt::VTable<AccessorTestCachedAccessorOnGlobalObjectStoreTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestCachedAccessorOnGlobalObjectStoreTestVtable {
         destroy: AccessorTestCachedAccessorOnGlobalObjectStoreTest::destroy,
         delete: |p0| unsafe {
@@ -1116,17 +1098,17 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
         let templ = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let object_template = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ));
+        let object_template = FunctionTemplate::instance_template(Local::arrow(&raw const templ));
         let priv_ = Private::for_api(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()),
@@ -1135,66 +1117,63 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(unreachable_callback),
             priv_,
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             0,
             SideEffectType::HasSideEffect,
         );
         Template::set_private(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             priv_,
-            Local::<Data>::from_local_integer(Integer::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                123,
-            )),
+            Local::from_local_integer(Integer::make(TestWithIsolate::isolate(this as *const TestWithIsolate), 123)),
             DONT_DELETE,
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
+            Local::arrow(&raw const object_template) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft".as_ptr())),
             cached_getter,
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft2".as_ptr())),
+            Local::arrow(&raw const object_template) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft2".as_ptr())),
             cached_getter,
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft3".as_ptr())),
+            Local::arrow(&raw const object_template) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"draft3".as_ptr())),
             cached_getter,
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"keep".as_ptr())),
+            Local::arrow(&raw const object_template) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"keep".as_ptr())),
             cached_getter,
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             DONT_DELETE,
         );
         let ctx = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(object_template),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(object_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         {
             rt::object!(context_scope = ContextScope::construct(ctx));
             TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"function loadGlobal() { return draft; }function loadProp(o) { return o.draft; }function loadGlobal2() { return draft2; }function loadProp2(o) { return o.draft2; }function loadGlobal3() { return draft3; }function loadProp3(o) { return o.draft3; }function loadKeep() { return keep; }%PrepareFunctionForOptimization(loadGlobal);%PrepareFunctionForOptimization(loadProp);%PrepareFunctionForOptimization(loadGlobal2);%PrepareFunctionForOptimization(loadProp2);%PrepareFunctionForOptimization(loadGlobal3);%PrepareFunctionForOptimization(loadProp3);%PrepareFunctionForOptimization(loadKeep);for (let i = 0; i < 10; i++) {  loadGlobal(); loadProp(globalThis);  loadGlobal2(); loadProp2(globalThis);  loadGlobal3(); loadProp3(globalThis);  loadKeep();}%OptimizeFunctionOnNextCall(loadGlobal);%OptimizeFunctionOnNextCall(loadProp);%OptimizeFunctionOnNextCall(loadGlobal2);%OptimizeFunctionOnNextCall(loadProp2);%OptimizeFunctionOnNextCall(loadGlobal3);%OptimizeFunctionOnNextCall(loadProp3);%OptimizeFunctionOnNextCall(loadKeep);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadGlobal()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadGlobal()".as_ptr()),
                 );
@@ -1218,9 +1197,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadProp(globalThis)\")".as_ptr(),
                     &TestWithIsolate::run_js_context(
                         this as *mut TestWithIsolate,
@@ -1248,9 +1227,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadGlobal2()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadGlobal2()".as_ptr()),
                 );
@@ -1274,9 +1253,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(),
                     &TestWithIsolate::run_js_context(
                         this as *mut TestWithIsolate,
@@ -1304,9 +1283,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadGlobal3()".as_ptr()),
                 );
@@ -1330,9 +1309,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(),
                     &TestWithIsolate::run_js_context(
                         this as *mut TestWithIsolate,
@@ -1360,9 +1339,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadKeep()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadKeep()".as_ptr()),
                 );
@@ -1394,9 +1373,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(42)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(42)),
                     c"RunJS(ctx, \"loadGlobal()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadGlobal()".as_ptr()),
                 );
@@ -1420,9 +1399,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(42)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(42)),
                     c"RunJS(ctx, \"loadProp(globalThis)\")".as_ptr(),
                     &TestWithIsolate::run_js_context(
                         this as *mut TestWithIsolate,
@@ -1450,9 +1429,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadKeep()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadKeep()".as_ptr()),
                 );
@@ -1479,9 +1458,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"for (let i = 0; i < 10; i++) {  loadGlobal2(); loadProp2(globalThis);}%OptimizeFunctionOnNextCall(loadGlobal2);%OptimizeFunctionOnNextCall(loadProp2);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadGlobal2()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadGlobal2()".as_ptr()),
                 );
@@ -1505,9 +1484,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(),
                     &TestWithIsolate::run_js_context(
                         this as *mut TestWithIsolate,
@@ -1538,7 +1517,7 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 PredicateFormatterFromMatcher::<IsUndefinedMatcher>::call_2::<Local<Value>, false>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsUndefinedMatcher>(is_undefined()),
+                    &make_predicate_formatter_from_matcher_2(is_undefined()),
                     c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(),
                     &TestWithIsolate::run_js_context(
                         this as *mut TestWithIsolate,
@@ -1566,9 +1545,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"undefined".as_ptr())),
+                    &make_predicate_formatter_from_matcher_2(is_string(c"undefined".as_ptr())),
                     c"RunJS(ctx, \"typeof draft2\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"typeof draft2".as_ptr()),
                 );
@@ -1592,9 +1571,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadKeep()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadKeep()".as_ptr()),
                 );
@@ -1621,9 +1600,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"for (let i = 0; i < 10; i++) {  loadGlobal3(); loadProp3(globalThis);}%OptimizeFunctionOnNextCall(loadGlobal3);%OptimizeFunctionOnNextCall(loadProp3);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadGlobal3()".as_ptr()),
                 );
@@ -1647,9 +1626,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(),
                     &TestWithIsolate::run_js_context(
                         this as *mut TestWithIsolate,
@@ -1678,9 +1657,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"let draft3 = 99;".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(99)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(99)),
                     c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadGlobal3()".as_ptr()),
                 );
@@ -1704,9 +1683,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(),
                     &TestWithIsolate::run_js_context(
                         this as *mut TestWithIsolate,
@@ -1734,9 +1713,9 @@ impl AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, (), 0, ()>(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(123)),
+                    &make_predicate_formatter_from_matcher_2(is_int32(123)),
                     c"RunJS(ctx, \"loadKeep()\")".as_ptr(),
                     &TestWithIsolate::run_js_context(this as *mut TestWithIsolate, ctx, c"loadKeep()".as_ptr()),
                 );
@@ -1768,7 +1747,7 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_RECONFIGURE_AND_DELETE
 
 pub unsafe fn start_accessor_test_cached_accessor_on_global_object_reconfigure_and_delete_test_test_info() {
     *ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_RECONFIGURE_AND_DELETE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedAccessorOnGlobalObjectReconfigureAndDelete".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 296)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 296), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 296), UniquePtrAccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest>, UniquePtrAccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest>(TestFactoryImpl::<AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest>::new_accessor_test_cached_accessor_on_global_object_reconfigure_and_delete_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedAccessorOnGlobalObjectReconfigureAndDelete".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 296)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 296), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 296), UniquePtrAccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest>(TestFactoryImpl::<AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest>::new_accessor_test_cached_accessor_on_global_object_reconfigure_and_delete_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1803,7 +1782,7 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_RECONFIGURE_AND_DELETE
     rt::VTable<AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTestVtable {
         destroy: AccessorTestCachedAccessorOnGlobalObjectReconfigureAndDeleteTest::destroy,
         delete: |p0| unsafe {
@@ -1819,9 +1798,9 @@ pub static ACCESSOR_TEST_CACHED_ACCESSOR_ON_GLOBAL_OBJECT_RECONFIGURE_AND_DELETE
 
 /// Getter return value should be non-null to trigger lazy property paths.
 pub unsafe fn getter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
-    ReturnValue::<Value>::set_local::<String>(
+    ReturnValue::set_local(
         &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             PropertyCallbackInfo::<Value>::get_isolate(info),
             c"return value".as_ptr(),
             NewStringType::Normal,
@@ -1863,45 +1842,45 @@ impl AccessorTestRedeclareAccessorTest {
         let templ = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let object_template = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ));
+        let object_template = FunctionTemplate::instance_template(Local::arrow(&raw const templ));
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::arrow(&raw const object_template) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             None,
             Some(setter_plain),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             DONT_DELETE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
         let ctx = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(object_template),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(object_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         // Declare function.
         let code = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"function foo() {};".as_ptr());
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 ctx,
                 code,
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             ctx,
         )
@@ -1915,12 +1894,12 @@ pub static ACCESSOR_TEST_REDECLARE_ACCESSOR_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_accessor_test_redeclare_accessor_test_test_info() {
     *ACCESSOR_TEST_REDECLARE_ACCESSOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RedeclareAccessor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1938,10 +1917,7 @@ pub unsafe fn start_accessor_test_redeclare_accessor_test_test_info() {
                 430,
             ),
             UniquePtrAccessorTestRedeclareAccessorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AccessorTestRedeclareAccessorTest>,
-                    UniquePtrAccessorTestRedeclareAccessorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAccessorTestRedeclareAccessorTest>(
                     TestFactoryImpl::<AccessorTestRedeclareAccessorTest>::new_accessor_test_redeclare_accessor_test(),
                 ))
                 .0,
@@ -1979,7 +1955,7 @@ pub static ACCESSOR_TEST_REDECLARE_ACCESSOR_TEST_VTABLE: rt::Const<(
     rt::VTable<AccessorTestRedeclareAccessorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestRedeclareAccessorTestVtable {
         destroy: AccessorTestRedeclareAccessorTest::destroy,
         delete: |p0| unsafe {
@@ -2028,7 +2004,7 @@ pub struct NoopDelegateVtable {
 
 pub static NOOP_DELEGATE_VTABLE: rt::Const<(rt::VTable<NoopDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NoopDelegateVtable {
         destroy: NoopDelegate::destroy,
         delete: |p0| unsafe {
@@ -2085,37 +2061,24 @@ pub unsafe fn check_side_effect_free_accesses(
     let i_isolate = isolate as *mut isolate::Isolate;
     let mut delegate = NoopDelegate::new();
     Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-    let mut func = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
-        context,
-        call_getter,
-        std::ptr::null_mut::<ScriptOrigin>(),
-    ));
+    let mut func =
+        MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, call_getter, ptr::null_mut()));
     // Check getter. Run enough number of times to ensure IC creates data handler.
     for _ in 0..iterations_count_for_ic_progression {
         rt::object!(try_catch = TryCatch::construct(isolate));
         check!(evaluate_global(isolate, call_getter, EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, true).is_empty(), c"EvaluateGlobal( isolate, call_getter, v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect, true) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         // Ensure that IC state progresses.
-        check!(
-            !Script::run(Local::<Script>::arrow(&raw const func), context).is_empty(),
-            c"!func->Run(context).IsEmpty()"
-        );
+        check!(!Script::run(Local::arrow(&raw const func), context).is_empty(), c"!func->Run(context).IsEmpty()");
     }
-    func = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
-        context,
-        call_setter,
-        std::ptr::null_mut::<ScriptOrigin>(),
-    ));
+    func = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, call_setter, ptr::null_mut()));
     // Check setter. Run enough number of times to ensure IC creates data handler.
     for _ in 0..iterations_count_for_ic_progression {
         rt::object!(try_catch = TryCatch::construct(isolate));
         check!(evaluate_global(isolate, call_setter, EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, true).is_empty(), c"EvaluateGlobal( isolate, call_setter, v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect, true) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         // Ensure that IC state progresses.
-        check!(
-            !Script::run(Local::<Script>::arrow(&raw const func), context).is_empty(),
-            c"!func->Run(context).IsEmpty()"
-        );
+        check!(!Script::run(Local::arrow(&raw const func), context).is_empty(), c"!func->Run(context).IsEmpty()");
     }
 }
 
@@ -2131,34 +2094,29 @@ impl AccessorTestAccessorsWithSideEffectsTest {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
         let templ_with_sideffect = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(empty_callback),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -2166,36 +2124,36 @@ impl AccessorTestAccessorsWithSideEffectsTest {
         let templ_no_sideffect = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(empty_callback),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasNoSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         // Install non-native properties with side effects
         Object::set_accessor_property(
-            Local::<Object>::arrow(&raw const obj),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"get".as_ptr())),
-            MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                Local::<FunctionTemplate>::arrow(&raw const templ_with_sideffect),
+            Local::arrow(&raw const obj),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"get".as_ptr())),
+            MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::arrow(&raw const templ_with_sideffect),
                 TestWithContext::context(this as *const TestWithContext),
             )),
-            Local::<Function>::new(),
+            Local::new(),
             NONE,
         );
         Object::set_accessor_property(
-            Local::<Object>::arrow(&raw const obj),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"set".as_ptr())),
-            MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                Local::<FunctionTemplate>::arrow(&raw const templ_no_sideffect),
+            Local::arrow(&raw const obj),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"set".as_ptr())),
+            MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::arrow(&raw const templ_no_sideffect),
                 TestWithContext::context(this as *const TestWithContext),
             )),
-            MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                Local::<FunctionTemplate>::arrow(&raw const templ_with_sideffect),
+            MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::arrow(&raw const templ_with_sideffect),
                 TestWithContext::context(this as *const TestWithContext),
             )),
             NONE,
@@ -2216,7 +2174,7 @@ pub static ACCESSOR_TEST_ACCESSORS_WITH_SIDE_EFFECTS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_accessor_test_accessors_with_side_effects_test_test_info() {
     *ACCESSOR_TEST_ACCESSORS_WITH_SIDE_EFFECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessorsWithSideEffects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 496), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 496), UniquePtrAccessorTestAccessorsWithSideEffectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestAccessorsWithSideEffectsTest>, UniquePtrAccessorTestAccessorsWithSideEffectsTest>(TestFactoryImpl::<AccessorTestAccessorsWithSideEffectsTest>::new_accessor_test_accessors_with_side_effects_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessorsWithSideEffects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 496), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 496), UniquePtrAccessorTestAccessorsWithSideEffectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestAccessorsWithSideEffectsTest>(TestFactoryImpl::<AccessorTestAccessorsWithSideEffectsTest>::new_accessor_test_accessors_with_side_effects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2248,7 +2206,7 @@ pub static ACCESSOR_TEST_ACCESSORS_WITH_SIDE_EFFECTS_TEST_VTABLE: rt::Const<(
     rt::VTable<AccessorTestAccessorsWithSideEffectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestAccessorsWithSideEffectsTestVtable {
         destroy: AccessorTestAccessorsWithSideEffectsTest::destroy,
         delete: |p0| unsafe {
@@ -2277,12 +2235,12 @@ impl AccessorTestTemplateAccessorsWithSideEffectsTest {
         let templ_with_sideffect = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(empty_callback),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -2290,46 +2248,41 @@ impl AccessorTestTemplateAccessorsWithSideEffectsTest {
         let templ_no_sideffect = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(empty_callback),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasNoSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"get".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"get".as_ptr())),
             templ_with_sideffect,
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"set".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"set".as_ptr())),
             templ_no_sideffect,
             templ_with_sideffect,
             NONE,
         );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
@@ -2350,7 +2303,7 @@ pub static ACCESSOR_TEST_TEMPLATE_ACCESSORS_WITH_SIDE_EFFECTS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_accessor_test_template_accessors_with_side_effects_test_test_info() {
     *ACCESSOR_TEST_TEMPLATE_ACCESSORS_WITH_SIDE_EFFECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TemplateAccessorsWithSideEffects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 537)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 537), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 537), UniquePtrAccessorTestTemplateAccessorsWithSideEffectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestTemplateAccessorsWithSideEffectsTest>, UniquePtrAccessorTestTemplateAccessorsWithSideEffectsTest>(TestFactoryImpl::<AccessorTestTemplateAccessorsWithSideEffectsTest>::new_accessor_test_template_accessors_with_side_effects_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TemplateAccessorsWithSideEffects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 537)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 537), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 537), UniquePtrAccessorTestTemplateAccessorsWithSideEffectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestTemplateAccessorsWithSideEffectsTest>(TestFactoryImpl::<AccessorTestTemplateAccessorsWithSideEffectsTest>::new_accessor_test_template_accessors_with_side_effects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2382,7 +2335,7 @@ pub static ACCESSOR_TEST_TEMPLATE_ACCESSORS_WITH_SIDE_EFFECTS_TEST_VTABLE: rt::C
     rt::VTable<AccessorTestTemplateAccessorsWithSideEffectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestTemplateAccessorsWithSideEffectsTestVtable {
         destroy: AccessorTestTemplateAccessorsWithSideEffectsTest::destroy,
         delete: |p0| unsafe {
@@ -2408,42 +2361,37 @@ impl AccessorTestNativeTemplateAccessorWithSideEffectsTest {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"get".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"get".as_ptr())),
             Some(getter_plain),
             None,
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"set".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"set".as_ptr())),
             Some(getter_plain),
             Some(setter_plain),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffect,
         );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
@@ -2464,40 +2412,7 @@ pub static ACCESSOR_TEST_NATIVE_TEMPLATE_ACCESSOR_WITH_SIDE_EFFECTS_TEST_TEST_IN
 
 pub unsafe fn start_accessor_test_native_template_accessor_with_side_effects_test_test_info() {
     *ACCESSOR_TEST_NATIVE_TEMPLATE_ACCESSOR_WITH_SIDE_EFFECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NativeTemplateAccessorWithSideEffects".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                569,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                569,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                569,
-            ),
-            UniquePtrAccessorTestNativeTemplateAccessorWithSideEffectsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AccessorTestNativeTemplateAccessorWithSideEffectsTest>,
-                    UniquePtrAccessorTestNativeTemplateAccessorWithSideEffectsTest,
-                >(TestFactoryImpl::<
-                    AccessorTestNativeTemplateAccessorWithSideEffectsTest,
-                >::new_accessor_test_native_template_accessor_with_side_effects_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeTemplateAccessorWithSideEffects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 569)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 569), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 569), UniquePtrAccessorTestNativeTemplateAccessorWithSideEffectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestNativeTemplateAccessorWithSideEffectsTest>(TestFactoryImpl::<AccessorTestNativeTemplateAccessorWithSideEffectsTest>::new_accessor_test_native_template_accessor_with_side_effects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2531,7 +2446,7 @@ pub static ACCESSOR_TEST_NATIVE_TEMPLATE_ACCESSOR_WITH_SIDE_EFFECTS_TEST_VTABLE:
     rt::VTable<AccessorTestNativeTemplateAccessorWithSideEffectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestNativeTemplateAccessorWithSideEffectsTestVtable {
         destroy: AccessorTestNativeTemplateAccessorWithSideEffectsTest::destroy,
         delete: |p0| unsafe {
@@ -2554,44 +2469,39 @@ pub struct AccessorTestNativeAccessorsWithSideEffectsTest {
 impl AccessorTestNativeAccessorsWithSideEffectsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
         // Install native data property with side effects.
-        Maybe::<bool>::to_checked(&Object::set_native_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_native_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"get".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"get".as_ptr())),
             Some(getter_plain),
             None,
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         ));
-        Maybe::<bool>::to_checked(&Object::set_native_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_native_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"set".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"set".as_ptr())),
             Some(getter_plain),
             Some(setter_plain),
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffect,
@@ -2613,7 +2523,7 @@ pub static ACCESSOR_TEST_NATIVE_ACCESSORS_WITH_SIDE_EFFECTS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_accessor_test_native_accessors_with_side_effects_test_test_info() {
     *ACCESSOR_TEST_NATIVE_ACCESSORS_WITH_SIDE_EFFECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeAccessorsWithSideEffects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 595)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 595), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 595), UniquePtrAccessorTestNativeAccessorsWithSideEffectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestNativeAccessorsWithSideEffectsTest>, UniquePtrAccessorTestNativeAccessorsWithSideEffectsTest>(TestFactoryImpl::<AccessorTestNativeAccessorsWithSideEffectsTest>::new_accessor_test_native_accessors_with_side_effects_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeAccessorsWithSideEffects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 595)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 595), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 595), UniquePtrAccessorTestNativeAccessorsWithSideEffectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestNativeAccessorsWithSideEffectsTest>(TestFactoryImpl::<AccessorTestNativeAccessorsWithSideEffectsTest>::new_accessor_test_native_accessors_with_side_effects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2645,7 +2555,7 @@ pub static ACCESSOR_TEST_NATIVE_ACCESSORS_WITH_SIDE_EFFECTS_TEST_VTABLE: rt::Con
     rt::VTable<AccessorTestNativeAccessorsWithSideEffectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestNativeAccessorsWithSideEffectsTestVtable {
         destroy: AccessorTestNativeAccessorsWithSideEffectsTest::destroy,
         delete: |p0| unsafe {
@@ -2672,49 +2582,44 @@ impl AccessorTestAccessorSetHasNoSideEffectTest {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        Maybe::<bool>::to_checked(&Object::set_native_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_native_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
             None,
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         ));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        Maybe::<bool>::to_checked(&Object::set_native_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_native_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
             None,
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffect,
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(
+        MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
             EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect,
@@ -2724,7 +2629,7 @@ impl AccessorTestAccessorSetHasNoSideEffectTest {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo = 1".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        check_ne!(1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
+        check_ne_2!(1, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
         check_eq!(0, *SET_ACCESSOR_CALL_COUNT.p(), c"0 == set_accessor_call_count");
     }
 }
@@ -2733,7 +2638,7 @@ pub static ACCESSOR_TEST_ACCESSOR_SET_HAS_NO_SIDE_EFFECT_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_accessor_test_accessor_set_has_no_side_effect_test_test_info() {
     *ACCESSOR_TEST_ACCESSOR_SET_HAS_NO_SIDE_EFFECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessorSetHasNoSideEffect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 621)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 621), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 621), UniquePtrAccessorTestAccessorSetHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestAccessorSetHasNoSideEffectTest>, UniquePtrAccessorTestAccessorSetHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestAccessorSetHasNoSideEffectTest>::new_accessor_test_accessor_set_has_no_side_effect_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessorSetHasNoSideEffect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 621)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 621), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 621), UniquePtrAccessorTestAccessorSetHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestAccessorSetHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestAccessorSetHasNoSideEffectTest>::new_accessor_test_accessor_set_has_no_side_effect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2766,7 +2671,7 @@ pub static ACCESSOR_TEST_ACCESSOR_SET_HAS_NO_SIDE_EFFECT_TEST_VTABLE: rt::Const<
     rt::VTable<AccessorTestAccessorSetHasNoSideEffectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestAccessorSetHasNoSideEffectTestVtable {
         destroy: AccessorTestAccessorSetHasNoSideEffectTest::destroy,
         delete: |p0| unsafe {
@@ -2794,37 +2699,32 @@ impl AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        Maybe::<bool>::to_checked(&Object::set_native_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_native_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
             Some(setter_plain),
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffectToReceiver,
         ));
-        check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false))), TestWithContext::context(this as *const TestWithContext), Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"return value".as_ptr())))), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
+        check!(Maybe::from_just_move(&mut Value::equals(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false))), TestWithContext::context(this as *const TestWithContext), Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"return value".as_ptr())))), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo = 1".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
@@ -2838,7 +2738,7 @@ pub static ACCESSOR_TEST_SET_NATIVE_DATA_PROPERTY_SET_SIDE_EFFECT_RECEIVER_CHECK
 
 pub unsafe fn start_accessor_test_set_native_data_property_set_side_effect_receiver_check1_test_test_info() {
     *ACCESSOR_TEST_SET_NATIVE_DATA_PROPERTY_SET_SIDE_EFFECT_RECEIVER_CHECK1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetNativeDataPropertySetSideEffectReceiverCheck1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 663)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 663), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 663), UniquePtrAccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test>, UniquePtrAccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test>(TestFactoryImpl::<AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test>::new_accessor_test_set_native_data_property_set_side_effect_receiver_check1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetNativeDataPropertySetSideEffectReceiverCheck1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 663)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 663), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 663), UniquePtrAccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test>(TestFactoryImpl::<AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test>::new_accessor_test_set_native_data_property_set_side_effect_receiver_check1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2875,7 +2775,7 @@ pub static ACCESSOR_TEST_SET_NATIVE_DATA_PROPERTY_SET_SIDE_EFFECT_RECEIVER_CHECK
     rt::VTable<AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1TestVtable {
         destroy: AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck1Test::destroy,
         delete: |p0| unsafe {
@@ -2906,31 +2806,29 @@ impl AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test {
         let templ = FunctionTemplate::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(construct_callback),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasNoSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bar".as_ptr())),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bar".as_ptr())),
             Some(getter_plain),
             Some(setter_plain),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             NONE,
             SideEffectType::HasSideEffectToReceiver,
             SideEffectType::HasSideEffectToReceiver,
         );
-        check!(Maybe::<bool>::from_just_move(&mut Object::set(Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(this as *const TestWithContext)))), TestWithContext::context(this as *const TestWithContext), Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())), Local::<Value>::from_local_function(MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const templ), TestWithContext::context(this as *const TestWithContext)))))), c"context() ->Global() ->Set(context(), NewString(\"f\"), templ->GetFunction(context()).ToLocalChecked()) .FromJust()");
-        check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"new f().bar".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false))), TestWithContext::context(this as *const TestWithContext), Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"return value".as_ptr())))), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"new f().bar\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
-        MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(
+        check!(Maybe::from_just_move(&mut Object::set(Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))), TestWithContext::context(this as *const TestWithContext), Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())), Local::from_local_function(MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(Local::arrow(&raw const templ), TestWithContext::context(this as *const TestWithContext)))))), c"context() ->Global() ->Set(context(), NewString(\"f\"), templ->GetFunction(context()).ToLocalChecked()) .FromJust()");
+        check!(Maybe::from_just_move(&mut Value::equals(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"new f().bar".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false))), TestWithContext::context(this as *const TestWithContext), Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"return value".as_ptr())))), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"new f().bar\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
+        MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"new f().bar = 1".as_ptr()),
             EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect,
@@ -2946,7 +2844,7 @@ pub static ACCESSOR_TEST_SET_NATIVE_DATA_PROPERTY_SET_SIDE_EFFECT_RECEIVER_CHECK
 
 pub unsafe fn start_accessor_test_set_native_data_property_set_side_effect_receiver_check2_test_test_info() {
     *ACCESSOR_TEST_SET_NATIVE_DATA_PROPERTY_SET_SIDE_EFFECT_RECEIVER_CHECK2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetNativeDataPropertySetSideEffectReceiverCheck2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 696)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 696), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 696), UniquePtrAccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test>, UniquePtrAccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test>(TestFactoryImpl::<AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test>::new_accessor_test_set_native_data_property_set_side_effect_receiver_check2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetNativeDataPropertySetSideEffectReceiverCheck2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 696)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 696), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 696), UniquePtrAccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test>(TestFactoryImpl::<AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test>::new_accessor_test_set_native_data_property_set_side_effect_receiver_check2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2981,7 +2879,7 @@ pub static ACCESSOR_TEST_SET_NATIVE_DATA_PROPERTY_SET_SIDE_EFFECT_RECEIVER_CHECK
     rt::VTable<AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2TestVtable {
         destroy: AccessorTestSetNativeDataPropertySetSideEffectReceiverCheck2Test::destroy,
         delete: |p0| unsafe {
@@ -3008,49 +2906,44 @@ impl AccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        Maybe::<bool>::to_checked(&Object::set_native_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_native_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
             None,
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         ));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        Maybe::<bool>::to_checked(&Object::set_native_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_native_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
             None,
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffect,
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(
+        MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
             EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect,
@@ -3060,7 +2953,7 @@ impl AccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo = 1".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        check_ne!(1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
+        check_ne_2!(1, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
     }
 }
 
@@ -3069,42 +2962,7 @@ pub static ACCESSOR_TEST_ACCESSOR_SET_NATIVE_DATA_PROPERTY_HAS_NO_SIDE_EFFECT_TE
 
 pub unsafe fn start_accessor_test_accessor_set_native_data_property_has_no_side_effect_test_test_info() {
     *ACCESSOR_TEST_ACCESSOR_SET_NATIVE_DATA_PROPERTY_HAS_NO_SIDE_EFFECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AccessorSetNativeDataPropertyHasNoSideEffect".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                730,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                730,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                730,
-            ),
-            UniquePtrAccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<AccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest>,
-                        UniquePtrAccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest,
-                    >(TestFactoryImpl::<
-                        AccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest,
-                    >::new_accessor_test_accessor_set_native_data_property_has_no_side_effect_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessorSetNativeDataPropertyHasNoSideEffect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 730)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 730), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 730), UniquePtrAccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest>::new_accessor_test_accessor_set_native_data_property_has_no_side_effect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3140,7 +2998,7 @@ pub static ACCESSOR_TEST_ACCESSOR_SET_NATIVE_DATA_PROPERTY_HAS_NO_SIDE_EFFECT_TE
     rt::VTable<AccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTestVtable {
         destroy: AccessorTestAccessorSetNativeDataPropertyHasNoSideEffectTest::destroy,
         delete: |p0| unsafe {
@@ -3167,47 +3025,42 @@ impl AccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        Maybe::<bool>::to_checked(&Object::set_lazy_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_lazy_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         ));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        Maybe::<bool>::to_checked(&Object::set_lazy_data_property(
-            Local::<Object>::arrow(&raw const obj),
+        Maybe::to_checked(&Object::set_lazy_data_property(
+            Local::arrow(&raw const obj),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffect,
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(
+        MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
             EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect,
@@ -3217,7 +3070,7 @@ impl AccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo = 1".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        check_ne!(1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
+        check_ne_2!(1, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
     }
 }
 
@@ -3226,7 +3079,7 @@ pub static ACCESSOR_TEST_ACCESSOR_SET_LAZY_DATA_PROPERTY_HAS_NO_SIDE_EFFECT_TEST
 
 pub unsafe fn start_accessor_test_accessor_set_lazy_data_property_has_no_side_effect_test_test_info() {
     *ACCESSOR_TEST_ACCESSOR_SET_LAZY_DATA_PROPERTY_HAS_NO_SIDE_EFFECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessorSetLazyDataPropertyHasNoSideEffect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 770)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 770), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 770), UniquePtrAccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest>, UniquePtrAccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest>::new_accessor_test_accessor_set_lazy_data_property_has_no_side_effect_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessorSetLazyDataPropertyHasNoSideEffect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 770)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 770), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 770), UniquePtrAccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest>::new_accessor_test_accessor_set_lazy_data_property_has_no_side_effect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3262,7 +3115,7 @@ pub static ACCESSOR_TEST_ACCESSOR_SET_LAZY_DATA_PROPERTY_HAS_NO_SIDE_EFFECT_TEST
     rt::VTable<AccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTestVtable {
         destroy: AccessorTestAccessorSetLazyDataPropertyHasNoSideEffectTest::destroy,
         delete: |p0| unsafe {
@@ -3288,47 +3141,42 @@ impl AccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(string_getter_plain),
             None,
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo2".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo2".as_ptr())),
             Some(string_getter_plain),
             None,
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffect,
         );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(
+        MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
             EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect,
@@ -3338,7 +3186,7 @@ impl AccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2 = 1".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        check_ne!(1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo2\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
+        check_ne_2!(1, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo2\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
     }
 }
 
@@ -3348,7 +3196,7 @@ pub static ACCESSOR_TEST_OBJECT_TEMPLATE_SET_NATIVE_DATA_PROPERTY_HAS_NO_SIDE_EF
 
 pub unsafe fn start_accessor_test_object_template_set_native_data_property_has_no_side_effect_test_test_info() {
     *ACCESSOR_TEST_OBJECT_TEMPLATE_SET_NATIVE_DATA_PROPERTY_HAS_NO_SIDE_EFFECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectTemplateSetNativeDataPropertyHasNoSideEffect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 809)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 809), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 809), UniquePtrAccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest>, UniquePtrAccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest>::new_accessor_test_object_template_set_native_data_property_has_no_side_effect_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectTemplateSetNativeDataPropertyHasNoSideEffect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 809)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 809), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 809), UniquePtrAccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest>::new_accessor_test_object_template_set_native_data_property_has_no_side_effect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3383,7 +3231,7 @@ pub static ACCESSOR_TEST_OBJECT_TEMPLATE_SET_NATIVE_DATA_PROPERTY_HAS_NO_SIDE_EF
     rt::VTable<AccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTestVtable {
         destroy: AccessorTestObjectTemplateSetNativeDataPropertyHasNoSideEffectTest::destroy,
         delete: |p0| unsafe {
@@ -3409,47 +3257,42 @@ impl AccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
             None,
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo2".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo2".as_ptr())),
             Some(getter_plain),
             None,
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffect,
         );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(
+        MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
             EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect,
@@ -3459,7 +3302,7 @@ impl AccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2 = 1".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        check_ne!(1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo2\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
+        check_ne_2!(1, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo2\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
     }
 }
 
@@ -3469,7 +3312,7 @@ pub static ACCESSOR_TEST_OBJECT_TEMPLATE_SET_NATIVE_PROPERTY_HAS_NO_SIDE_EFFECT_
 
 pub unsafe fn start_accessor_test_object_template_set_native_property_has_no_side_effect_test_test_info() {
     *ACCESSOR_TEST_OBJECT_TEMPLATE_SET_NATIVE_PROPERTY_HAS_NO_SIDE_EFFECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectTemplateSetNativePropertyHasNoSideEffect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 847)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 847), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 847), UniquePtrAccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest>, UniquePtrAccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest>::new_accessor_test_object_template_set_native_property_has_no_side_effect_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectTemplateSetNativePropertyHasNoSideEffect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 847)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 847), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 847), UniquePtrAccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest>::new_accessor_test_object_template_set_native_property_has_no_side_effect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3504,7 +3347,7 @@ pub static ACCESSOR_TEST_OBJECT_TEMPLATE_SET_NATIVE_PROPERTY_HAS_NO_SIDE_EFFECT_
     rt::VTable<AccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTestVtable {
         destroy: AccessorTestObjectTemplateSetNativePropertyHasNoSideEffectTest::destroy,
         delete: |p0| unsafe {
@@ -3530,45 +3373,40 @@ impl AccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest {
         let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::set_debug_delegate(isolate::Isolate::debug(i_isolate), &raw mut delegate as *mut DebugDelegate);
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         Template::set_lazy_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
             Some(getter_plain),
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
         Template::set_lazy_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
-            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo2".as_ptr())),
+            Local::arrow(&raw const templ) as *mut Template,
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo2".as_ptr())),
             Some(getter_plain),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             NONE,
             SideEffectType::HasNoSideEffect,
             SideEffectType::HasSideEffect,
         );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const templ),
             TestWithContext::context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                    this as *const TestWithContext
-                )))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
+                Local::from_local_object(obj)
             )),
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
-        MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(
+        MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
             EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect,
@@ -3578,7 +3416,7 @@ impl AccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         check!(evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2 = 1".as_ptr()), EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect, false).is_empty(), c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        check_ne!(1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo2\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
+        check_ne_2!(1, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut evaluate_global(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()), EvaluateGlobalMode::Default, false))), TestWithContext::context(this as *const TestWithContext))), c"1 != v8::debug::EvaluateGlobal(isolate(), NewString(\"obj.foo2\"), v8::debug::EvaluateGlobalMode::kDefault) .ToLocalChecked() ->Int32Value(context()) .FromJust()");
     }
 }
 
@@ -3587,42 +3425,7 @@ pub static ACCESSOR_TEST_OBJECT_TEMPLATE_SET_LAZY_PROPERTY_HAS_NO_SIDE_EFFECT_TE
 
 pub unsafe fn start_accessor_test_object_template_set_lazy_property_has_no_side_effect_test_test_info() {
     *ACCESSOR_TEST_OBJECT_TEMPLATE_SET_LAZY_PROPERTY_HAS_NO_SIDE_EFFECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ObjectTemplateSetLazyPropertyHasNoSideEffect".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                885,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                885,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                885,
-            ),
-            UniquePtrAccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<AccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest>,
-                        UniquePtrAccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest,
-                    >(TestFactoryImpl::<
-                        AccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest,
-                    >::new_accessor_test_object_template_set_lazy_property_has_no_side_effect_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectTemplateSetLazyPropertyHasNoSideEffect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 885)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 885), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 885), UniquePtrAccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest>(TestFactoryImpl::<AccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest>::new_accessor_test_object_template_set_lazy_property_has_no_side_effect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3657,7 +3460,7 @@ pub static ACCESSOR_TEST_OBJECT_TEMPLATE_SET_LAZY_PROPERTY_HAS_NO_SIDE_EFFECT_TE
     rt::VTable<AccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTestVtable {
         destroy: AccessorTestObjectTemplateSetLazyPropertyHasNoSideEffectTest::destroy,
         delete: |p0| unsafe {
@@ -3678,7 +3481,7 @@ pub unsafe fn function_native_getter_plain(p0: usize, p1: *const PropertyCallbac
 pub unsafe fn function_native_getter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     Isolate::throw_error_string(
         PropertyCallbackInfo::<Value>::get_isolate(info),
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             PropertyCallbackInfo::<Value>::get_isolate(info),
             c"side effect in getter".as_ptr(),
             NewStringType::Normal,
@@ -3701,41 +3504,38 @@ impl AccessorTestBindFunctionTemplateSetNativeDataPropertyTest {
             let templ = FunctionTemplate::make(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 None,
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             );
             Template::set_native_data_property(
-                Local::<FunctionTemplate>::arrow(&raw const templ) as *mut Template,
-                Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"name".as_ptr())),
+                Local::arrow(&raw const templ) as *mut Template,
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"name".as_ptr())),
                 Some(function_native_getter_plain),
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 NONE,
                 SideEffectType::HasSideEffect,
                 SideEffectType::HasSideEffect,
             );
-            let func = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                Local::<FunctionTemplate>::arrow(&raw const templ),
+            let func = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::arrow(&raw const templ),
                 TestWithContext::context(this as *const TestWithContext),
             ));
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
+                Maybe::from_just_move(&mut Object::set(
+                    Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(
                         this as *const TestWithContext
                     )))),
                     TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        c"func".as_ptr()
-                    )),
-                    Local::<Value>::from_local_function(func)
+                    Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"func".as_ptr())),
+                    Local::from_local_function(func)
                 )),
                 c"context() ->Global() ->Set(context(), NewString(\"func\"), func) .FromJust()"
             );
@@ -3751,44 +3551,38 @@ impl AccessorTestBindFunctionTemplateSetNativeDataPropertyTest {
             let templ = FunctionTemplate::make(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 None,
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             );
             Template::set_native_data_property(
-                Local::<FunctionTemplate>::arrow(&raw const templ) as *mut Template,
-                Local::<Name>::from_local(TestWithIsolate::new_string(
-                    this as *mut TestWithIsolate,
-                    c"length".as_ptr(),
-                )),
+                Local::arrow(&raw const templ) as *mut Template,
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"length".as_ptr())),
                 Some(function_native_getter_plain),
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 NONE,
                 SideEffectType::HasSideEffect,
                 SideEffectType::HasSideEffect,
             );
-            let func = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                Local::<FunctionTemplate>::arrow(&raw const templ),
+            let func = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::arrow(&raw const templ),
                 TestWithContext::context(this as *const TestWithContext),
             ));
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
+                Maybe::from_just_move(&mut Object::set(
+                    Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(
                         this as *const TestWithContext
                     )))),
                     TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        c"func".as_ptr()
-                    )),
-                    Local::<Value>::from_local_function(func)
+                    Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"func".as_ptr())),
+                    Local::from_local_function(func)
                 )),
                 c"context() ->Global() ->Set(context(), NewString(\"func\"), func) .FromJust()"
             );
@@ -3807,7 +3601,7 @@ pub static ACCESSOR_TEST_BIND_FUNCTION_TEMPLATE_SET_NATIVE_DATA_PROPERTY_TEST_TE
 
 pub unsafe fn start_accessor_test_bind_function_template_set_native_data_property_test_test_info() {
     *ACCESSOR_TEST_BIND_FUNCTION_TEMPLATE_SET_NATIVE_DATA_PROPERTY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BindFunctionTemplateSetNativeDataProperty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 932)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 932), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 932), UniquePtrAccessorTestBindFunctionTemplateSetNativeDataPropertyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestBindFunctionTemplateSetNativeDataPropertyTest>, UniquePtrAccessorTestBindFunctionTemplateSetNativeDataPropertyTest>(TestFactoryImpl::<AccessorTestBindFunctionTemplateSetNativeDataPropertyTest>::new_accessor_test_bind_function_template_set_native_data_property_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BindFunctionTemplateSetNativeDataProperty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 932)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 932), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 932), UniquePtrAccessorTestBindFunctionTemplateSetNativeDataPropertyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestBindFunctionTemplateSetNativeDataPropertyTest>(TestFactoryImpl::<AccessorTestBindFunctionTemplateSetNativeDataPropertyTest>::new_accessor_test_bind_function_template_set_native_data_property_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3841,7 +3635,7 @@ pub static ACCESSOR_TEST_BIND_FUNCTION_TEMPLATE_SET_NATIVE_DATA_PROPERTY_TEST_VT
     rt::VTable<AccessorTestBindFunctionTemplateSetNativeDataPropertyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestBindFunctionTemplateSetNativeDataPropertyTestVtable {
         destroy: AccessorTestBindFunctionTemplateSetNativeDataPropertyTest::destroy,
         delete: |p0| unsafe {
@@ -3860,22 +3654,21 @@ pub unsafe fn test_host_create_shadow_realm_context_callback(initiator_context: 
     let global_constructor = FunctionTemplate::make(
         isolate,
         None,
-        Local::<Data>::new(),
-        Local::<Signature>::new(),
+        Local::new(),
+        Local::new(),
         0,
         ConstructorBehavior::Allow,
         SideEffectType::HasSideEffect,
-        std::ptr::null::<CFunction>(),
+        ptr::null(),
         0,
         0,
         0,
     );
-    let global_template =
-        FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const global_constructor));
+    let global_template = FunctionTemplate::instance_template(Local::arrow(&raw const global_constructor));
     // Check that getter is called on Function.prototype.bind.
     Template::set_native_data_property(
-        Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
-        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Local::arrow(&raw const global_template) as *mut Template,
+        Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"func1".as_ptr(),
             NewStringType::Normal,
@@ -3887,19 +3680,19 @@ pub unsafe fn test_host_create_shadow_realm_context_callback(initiator_context: 
             let templ = FunctionTemplate::make(
                 isolate,
                 None,
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             );
             Template::set_native_data_property(
-                Local::<FunctionTemplate>::arrow(&raw const templ) as *mut Template,
-                Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                Local::arrow(&raw const templ) as *mut Template,
+                Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                     isolate,
                     c"name".as_ptr(),
                     NewStringType::Normal,
@@ -3907,29 +3700,29 @@ pub unsafe fn test_host_create_shadow_realm_context_callback(initiator_context: 
                 ))),
                 Some(function_native_getter_plain),
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 NONE,
                 SideEffectType::HasSideEffect,
                 SideEffectType::HasSideEffect,
             );
-            ReturnValue::<Value>::set_local::<Function>(
+            ReturnValue::set_local(
                 &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-                MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                    Local::<FunctionTemplate>::arrow(&raw const templ),
+                MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                    Local::arrow(&raw const templ),
                     Isolate::get_current_context(isolate),
                 )),
             );
         }),
         None,
-        Local::<Data>::new(),
+        Local::new(),
         NONE,
         SideEffectType::HasSideEffect,
         SideEffectType::HasSideEffect,
     );
     // Check that getter is called on Function.prototype.bind.
     Template::set_native_data_property(
-        Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
-        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Local::arrow(&raw const global_template) as *mut Template,
+        Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"func2".as_ptr(),
             NewStringType::Normal,
@@ -3941,19 +3734,19 @@ pub unsafe fn test_host_create_shadow_realm_context_callback(initiator_context: 
             let templ = FunctionTemplate::make(
                 isolate,
                 None,
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             );
             Template::set_native_data_property(
-                Local::<FunctionTemplate>::arrow(&raw const templ) as *mut Template,
-                Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                Local::arrow(&raw const templ) as *mut Template,
+                Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                     isolate,
                     c"length".as_ptr(),
                     NewStringType::Normal,
@@ -3961,34 +3754,34 @@ pub unsafe fn test_host_create_shadow_realm_context_callback(initiator_context: 
                 ))),
                 Some(function_native_getter_plain),
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 NONE,
                 SideEffectType::HasSideEffect,
                 SideEffectType::HasSideEffect,
             );
-            ReturnValue::<Value>::set_local::<Function>(
+            ReturnValue::set_local(
                 &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-                MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                    Local::<FunctionTemplate>::arrow(&raw const templ),
+                MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                    Local::arrow(&raw const templ),
                     Isolate::get_current_context(isolate),
                 )),
             );
         }),
         None,
-        Local::<Data>::new(),
+        Local::new(),
         NONE,
         SideEffectType::HasSideEffect,
         SideEffectType::HasSideEffect,
     );
     MaybeLocal::from_local(Context::make(
         isolate,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal::<ObjectTemplate>::from_local(global_template),
-        MaybeLocal::<Value>::new(),
-        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        std::ptr::null_mut::<MicrotaskQueue>(),
-        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        ptr::null_mut(),
+        MaybeLocal::from_local(global_template),
+        MaybeLocal::new(),
+        DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+        ptr::null_mut(),
+        DeserializeContextDataCallback::new(None, ptr::null_mut()),
+        DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
     ))
 }
 
@@ -4006,12 +3799,7 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
     pub unsafe fn test_body(this: *mut Self) {
         check_3!(V8_FLAGS.harmony_shadow_realm, c"i::v8_flags.harmony_shadow_realm");
         Isolate::set_host_create_shadow_realm_context_callback(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
@@ -4021,12 +3809,7 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
             ),
             Some(test_host_create_shadow_realm_context_callback_plain),
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin<
-                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
-                { CountersMode::NoCounters as u32 },
-            >,
-        >::isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<
                     WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
@@ -4037,12 +3820,7 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
         // Check that getter is called on WrappedFunctionCreate.
         {
             rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
@@ -4052,12 +3830,7 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
                 ))
             );
             check!(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::try_run_js(
+                WithIsolateScopeMixin::try_run_js(
                     this as *mut WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
@@ -4076,12 +3849,7 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
                     rt::temp!(t, Utf8Value);
                     Utf8Value::construct(
                         t.p(),
-                        WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
@@ -4091,12 +3859,12 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
                         ),
                         TryCatch::exception(try_catch),
                     );
-                    string::with_s(Utf8Value::deref_mut(t.live()), rt::zeroed!(allocator<i8>))
+                    string::with_value(Utf8Value::deref_mut(t.live()), rt::zeroed!(allocator<i8>))
                 }
             );
             let _cmp = cmp_eq_impl_string_2(
                 &raw const message,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"TypeError: Cannot wrap target callable (Error: side effect in getter)".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4107,12 +3875,7 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
         // Check that getter is called on WrappedFunctionCreate.
         {
             rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
@@ -4122,12 +3885,7 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
                 ))
             );
             check!(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::try_run_js(
+                WithIsolateScopeMixin::try_run_js(
                     this as *mut WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
@@ -4146,12 +3904,7 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
                     rt::temp!(t, Utf8Value);
                     Utf8Value::construct(
                         t.p(),
-                        WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
@@ -4161,12 +3914,12 @@ impl AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest {
                         ),
                         TryCatch::exception(try_catch),
                     );
-                    string::with_s(Utf8Value::deref_mut(t.live()), rt::zeroed!(allocator<i8>))
+                    string::with_value(Utf8Value::deref_mut(t.live()), rt::zeroed!(allocator<i8>))
                 }
             );
             let _cmp = cmp_eq_impl_string_2(
                 &raw const message,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"TypeError: Cannot wrap target callable (Error: side effect in getter)".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4183,7 +3936,7 @@ pub static ACCESSOR_TEST_WITH_SHADOW_REALM_WRAP_FUNCTION_TEMPLATE_SET_NATIVE_DAT
 
 pub unsafe fn start_accessor_test_with_shadow_realm_wrap_function_template_set_native_data_property_test_test_info() {
     *ACCESSOR_TEST_WITH_SHADOW_REALM_WRAP_FUNCTION_TEMPLATE_SET_NATIVE_DATA_PROPERTY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AccessorTestWithShadowRealm".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapFunctionTemplateSetNativeDataProperty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1013)).0, get_type_id_test_shadow_realm_with_context(), SuiteApiResolver::<TestShadowRealmWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 1013), SuiteApiResolver::<TestShadowRealmWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 1013), UniquePtrAccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest>, UniquePtrAccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest>(TestFactoryImpl::<AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest>::new_accessor_test_with_shadow_realm_wrap_function_template_set_native_data_property_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AccessorTestWithShadowRealm".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapFunctionTemplateSetNativeDataProperty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1013)).0, get_type_id_test_shadow_realm_with_context(), SuiteApiResolver::<TestShadowRealmWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 1013), SuiteApiResolver::<TestShadowRealmWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 1013), UniquePtrAccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest>(TestFactoryImpl::<AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest>::new_accessor_test_with_shadow_realm_wrap_function_template_set_native_data_property_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4218,7 +3971,7 @@ pub static ACCESSOR_TEST_WITH_SHADOW_REALM_WRAP_FUNCTION_TEMPLATE_SET_NATIVE_DAT
     rt::VTable<AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTestVtable {
         destroy: AccessorTestWithShadowRealmWrapFunctionTemplateSetNativeDataPropertyTest::destroy,
         delete: |p0| unsafe {

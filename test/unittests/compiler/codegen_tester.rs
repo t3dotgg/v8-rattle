@@ -4,6 +4,8 @@
 //
 // From test/unittests/compiler/codegen-tester.cc, test/unittests/compiler/codegen-tester.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_maybe::New;
 use crate::lib::array::{array, array_0};
@@ -11,7 +13,7 @@ use crate::lib::string_view::string_view;
 use crate::lib::utility::__empty;
 use crate::src::base::logging;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{CmpEqImpl, check, check_eq_2, check_gt_2, cmp_eq_impl_i32, unreachable, v8_fatal};
+use crate::src::base::logging::{CmpEqImpl, check, check_eq_2, check_gt_3, cmp_eq_impl_i32, unreachable, v8_fatal};
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::machine_type::MachineType;
@@ -61,12 +63,12 @@ pub struct RawMachineAssemblerTester<ReturnType> {
     pub zone: *mut Zone,
     pub kind: CodeKind,
     pub code: MaybeHandle<Code>,
-    pub _of: std::marker::PhantomData<ReturnType>,
+    pub _of: PhantomData<ReturnType>,
 }
 
 impl RawMachineAssemblerTester<bool> {
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_bool(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -76,7 +78,7 @@ impl RawMachineAssemblerTester<bool> {
         CallHelper::<bool>::construct(
             this as *mut CallHelper<bool>,
             isolate,
-            CSignature::make_zone(zone, machine_type_for_c_bool(), p, p_2) as *mut MachineSignature,
+            CSignature::make_with_2_params(zone, machine_type_for_c_bool(), p, p_2) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<bool>, _, _>(this),
@@ -84,7 +86,7 @@ impl RawMachineAssemblerTester<bool> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_zone(zone, machine_type_for_c_bool(), p, p_2) as *const MachineSignature,
+                CSignature::make_with_2_params(zone, machine_type_for_c_bool(), p, p_2) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -98,7 +100,7 @@ impl RawMachineAssemblerTester<bool> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -109,7 +111,7 @@ impl RawMachineAssemblerTester<bool> {
 
 impl RawMachineAssemblerTester<f64> {
     #[inline]
-    pub unsafe fn construct_f64(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<f64>::construct(
             this as *mut CallHelper<f64>,
             isolate,
@@ -135,11 +137,11 @@ impl RawMachineAssemblerTester<f64> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type(
+    pub unsafe fn construct_with_10_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -157,7 +159,7 @@ impl RawMachineAssemblerTester<f64> {
         CallHelper::<f64>::construct(
             this as *mut CallHelper<f64>,
             isolate,
-            CSignature::make_machine_type_machine_type_machine_type_3(
+            CSignature::make_with_10_params(
                 zone,
                 machine_type_for_c_f64(),
                 p,
@@ -178,7 +180,7 @@ impl RawMachineAssemblerTester<f64> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type_machine_type_3(
+                CSignature::make_with_10_params(
                     zone,
                     machine_type_for_c_f64(),
                     p,
@@ -205,11 +207,11 @@ impl RawMachineAssemblerTester<f64> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type_2(
+    pub unsafe fn construct_with_9_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -226,19 +228,8 @@ impl RawMachineAssemblerTester<f64> {
         CallHelper::<f64>::construct(
             this as *mut CallHelper<f64>,
             isolate,
-            CSignature::make_machine_type_machine_type_machine_type_4(
-                zone,
-                machine_type_for_c_f64(),
-                p,
-                p_2,
-                p_3,
-                p_4,
-                p_5,
-                p_6,
-                p_7,
-                p_8,
-                p_9,
-            ) as *mut MachineSignature,
+            CSignature::make_with_9_params(zone, machine_type_for_c_f64(), p, p_2, p_3, p_4, p_5, p_6, p_7, p_8, p_9)
+                as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<f64>, _, _>(this),
@@ -246,7 +237,7 @@ impl RawMachineAssemblerTester<f64> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type_machine_type_4(
+                CSignature::make_with_9_params(
                     zone,
                     machine_type_for_c_f64(),
                     p,
@@ -272,11 +263,11 @@ impl RawMachineAssemblerTester<f64> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type_3(
+    pub unsafe fn construct_with_8_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -292,18 +283,8 @@ impl RawMachineAssemblerTester<f64> {
         CallHelper::<f64>::construct(
             this as *mut CallHelper<f64>,
             isolate,
-            CSignature::make_machine_type_machine_type_zone(
-                zone,
-                machine_type_for_c_f64(),
-                p,
-                p_2,
-                p_3,
-                p_4,
-                p_5,
-                p_6,
-                p_7,
-                p_8,
-            ) as *mut MachineSignature,
+            CSignature::make_with_8_params(zone, machine_type_for_c_f64(), p, p_2, p_3, p_4, p_5, p_6, p_7, p_8)
+                as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<f64>, _, _>(this),
@@ -311,18 +292,8 @@ impl RawMachineAssemblerTester<f64> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type_zone(
-                    zone,
-                    machine_type_for_c_f64(),
-                    p,
-                    p_2,
-                    p_3,
-                    p_4,
-                    p_5,
-                    p_6,
-                    p_7,
-                    p_8,
-                ) as *const MachineSignature,
+                CSignature::make_with_8_params(zone, machine_type_for_c_f64(), p, p_2, p_3, p_4, p_5, p_6, p_7, p_8)
+                    as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -336,11 +307,11 @@ impl RawMachineAssemblerTester<f64> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_f64(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -350,7 +321,7 @@ impl RawMachineAssemblerTester<f64> {
         CallHelper::<f64>::construct(
             this as *mut CallHelper<f64>,
             isolate,
-            CSignature::make_zone(zone, machine_type_for_c_f64(), p, p_2) as *mut MachineSignature,
+            CSignature::make_with_2_params(zone, machine_type_for_c_f64(), p, p_2) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<f64>, _, _>(this),
@@ -358,7 +329,7 @@ impl RawMachineAssemblerTester<f64> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_zone(zone, machine_type_for_c_f64(), p, p_2) as *const MachineSignature,
+                CSignature::make_with_2_params(zone, machine_type_for_c_f64(), p, p_2) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -372,15 +343,15 @@ impl RawMachineAssemblerTester<f64> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_f64(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
         CallHelper::<f64>::construct(
             this as *mut CallHelper<f64>,
             isolate,
-            CSignature::make_machine_type(zone, machine_type_for_c_f64(), p) as *mut MachineSignature,
+            CSignature::make_with_param(zone, machine_type_for_c_f64(), p) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<f64>, _, _>(this),
@@ -388,7 +359,7 @@ impl RawMachineAssemblerTester<f64> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type(zone, machine_type_for_c_f64(), p) as *const MachineSignature,
+                CSignature::make_with_param(zone, machine_type_for_c_f64(), p) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -402,7 +373,7 @@ impl RawMachineAssemblerTester<f64> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -413,7 +384,7 @@ impl RawMachineAssemblerTester<f64> {
 
 impl RawMachineAssemblerTester<*mut i32> {
     #[inline]
-    pub unsafe fn construct_i32_ptr(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<*mut i32>::construct(
             this as *mut CallHelper<*mut i32>,
             isolate,
@@ -439,7 +410,7 @@ impl RawMachineAssemblerTester<*mut i32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -450,7 +421,7 @@ impl RawMachineAssemblerTester<*mut i32> {
 
 impl RawMachineAssemblerTester<i32> {
     #[inline]
-    pub unsafe fn construct_i32(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<i32>::construct(
             this as *mut CallHelper<i32>,
             isolate,
@@ -476,11 +447,11 @@ impl RawMachineAssemblerTester<i32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type(
+    pub unsafe fn construct_with_5_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -493,15 +464,8 @@ impl RawMachineAssemblerTester<i32> {
         CallHelper::<i32>::construct(
             this as *mut CallHelper<i32>,
             isolate,
-            CSignature::make_machine_type_machine_type_machine_type_5(
-                zone,
-                machine_type_for_c_i32_i32(),
-                p,
-                p_2,
-                p_3,
-                p_4,
-                p_5,
-            ) as *mut MachineSignature,
+            CSignature::make_with_5_params(zone, machine_type_for_c_i32_i32(), p, p_2, p_3, p_4, p_5)
+                as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<i32>, _, _>(this),
@@ -509,15 +473,8 @@ impl RawMachineAssemblerTester<i32> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type_machine_type_5(
-                    zone,
-                    machine_type_for_c_i32_i32(),
-                    p,
-                    p_2,
-                    p_3,
-                    p_4,
-                    p_5,
-                ) as *const MachineSignature,
+                CSignature::make_with_5_params(zone, machine_type_for_c_i32_i32(), p, p_2, p_3, p_4, p_5)
+                    as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -531,11 +488,11 @@ impl RawMachineAssemblerTester<i32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type_2(
+    pub unsafe fn construct_with_4_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -547,7 +504,7 @@ impl RawMachineAssemblerTester<i32> {
         CallHelper::<i32>::construct(
             this as *mut CallHelper<i32>,
             isolate,
-            CSignature::make_machine_type_zone(zone, machine_type_for_c_i32_i32(), p, p_2, p_3, p_4)
+            CSignature::make_with_4_params(zone, machine_type_for_c_i32_i32(), p, p_2, p_3, p_4)
                 as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
@@ -556,7 +513,7 @@ impl RawMachineAssemblerTester<i32> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_zone(zone, machine_type_for_c_i32_i32(), p, p_2, p_3, p_4)
+                CSignature::make_with_4_params(zone, machine_type_for_c_i32_i32(), p, p_2, p_3, p_4)
                     as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
@@ -571,11 +528,11 @@ impl RawMachineAssemblerTester<i32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type_3(
+    pub unsafe fn construct_with_3_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -586,8 +543,7 @@ impl RawMachineAssemblerTester<i32> {
         CallHelper::<i32>::construct(
             this as *mut CallHelper<i32>,
             isolate,
-            CSignature::make_machine_type_machine_type(zone, machine_type_for_c_i32_i32(), p, p_2, p_3)
-                as *mut MachineSignature,
+            CSignature::make_with_3_params(zone, machine_type_for_c_i32_i32(), p, p_2, p_3) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<i32>, _, _>(this),
@@ -595,7 +551,7 @@ impl RawMachineAssemblerTester<i32> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type(zone, machine_type_for_c_i32_i32(), p, p_2, p_3)
+                CSignature::make_with_3_params(zone, machine_type_for_c_i32_i32(), p, p_2, p_3)
                     as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
@@ -610,11 +566,11 @@ impl RawMachineAssemblerTester<i32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_i32(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -624,7 +580,7 @@ impl RawMachineAssemblerTester<i32> {
         CallHelper::<i32>::construct(
             this as *mut CallHelper<i32>,
             isolate,
-            CSignature::make_zone(zone, machine_type_for_c_i32_i32(), p, p_2) as *mut MachineSignature,
+            CSignature::make_with_2_params(zone, machine_type_for_c_i32_i32(), p, p_2) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<i32>, _, _>(this),
@@ -632,7 +588,7 @@ impl RawMachineAssemblerTester<i32> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_zone(zone, machine_type_for_c_i32_i32(), p, p_2) as *const MachineSignature,
+                CSignature::make_with_2_params(zone, machine_type_for_c_i32_i32(), p, p_2) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -646,15 +602,15 @@ impl RawMachineAssemblerTester<i32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_i32(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
         CallHelper::<i32>::construct(
             this as *mut CallHelper<i32>,
             isolate,
-            CSignature::make_machine_type(zone, machine_type_for_c_i32_i32(), p) as *mut MachineSignature,
+            CSignature::make_with_param(zone, machine_type_for_c_i32_i32(), p) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<i32>, _, _>(this),
@@ -662,7 +618,7 @@ impl RawMachineAssemblerTester<i32> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type(zone, machine_type_for_c_i32_i32(), p) as *const MachineSignature,
+                CSignature::make_with_param(zone, machine_type_for_c_i32_i32(), p) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -676,7 +632,7 @@ impl RawMachineAssemblerTester<i32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -693,7 +649,7 @@ impl RawMachineAssemblerTester<i32> {
 
 impl RawMachineAssemblerTester<isize> {
     #[inline]
-    pub unsafe fn construct_isize(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<isize>::construct(
             this as *mut CallHelper<isize>,
             isolate,
@@ -719,11 +675,11 @@ impl RawMachineAssemblerTester<isize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type(
+    pub unsafe fn construct_with_20_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -751,7 +707,7 @@ impl RawMachineAssemblerTester<isize> {
         CallHelper::<isize>::construct(
             this as *mut CallHelper<isize>,
             isolate,
-            CSignature::make_machine_type_machine_type_machine_type(
+            CSignature::make_with_20_params(
                 zone,
                 machine_type_for_c_isize(),
                 p,
@@ -782,7 +738,7 @@ impl RawMachineAssemblerTester<isize> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type_machine_type(
+                CSignature::make_with_20_params(
                     zone,
                     machine_type_for_c_isize(),
                     p,
@@ -819,11 +775,11 @@ impl RawMachineAssemblerTester<isize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type_2(
+    pub unsafe fn construct_with_11_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -842,7 +798,7 @@ impl RawMachineAssemblerTester<isize> {
         CallHelper::<isize>::construct(
             this as *mut CallHelper<isize>,
             isolate,
-            CSignature::make_machine_type_machine_type_machine_type_2(
+            CSignature::make_with_11_params(
                 zone,
                 machine_type_for_c_isize(),
                 p,
@@ -864,7 +820,7 @@ impl RawMachineAssemblerTester<isize> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type_machine_type_2(
+                CSignature::make_with_11_params(
                     zone,
                     machine_type_for_c_isize(),
                     p,
@@ -892,11 +848,11 @@ impl RawMachineAssemblerTester<isize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type_3(
+    pub unsafe fn construct_with_10_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -914,7 +870,7 @@ impl RawMachineAssemblerTester<isize> {
         CallHelper::<isize>::construct(
             this as *mut CallHelper<isize>,
             isolate,
-            CSignature::make_machine_type_machine_type_machine_type_3(
+            CSignature::make_with_10_params(
                 zone,
                 machine_type_for_c_isize(),
                 p,
@@ -935,7 +891,7 @@ impl RawMachineAssemblerTester<isize> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type_machine_type_3(
+                CSignature::make_with_10_params(
                     zone,
                     machine_type_for_c_isize(),
                     p,
@@ -962,11 +918,11 @@ impl RawMachineAssemblerTester<isize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type_4(
+    pub unsafe fn construct_with_3_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -977,8 +933,7 @@ impl RawMachineAssemblerTester<isize> {
         CallHelper::<isize>::construct(
             this as *mut CallHelper<isize>,
             isolate,
-            CSignature::make_machine_type_machine_type(zone, machine_type_for_c_isize(), p, p_2, p_3)
-                as *mut MachineSignature,
+            CSignature::make_with_3_params(zone, machine_type_for_c_isize(), p, p_2, p_3) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<isize>, _, _>(this),
@@ -986,7 +941,7 @@ impl RawMachineAssemblerTester<isize> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type(zone, machine_type_for_c_isize(), p, p_2, p_3)
+                CSignature::make_with_3_params(zone, machine_type_for_c_isize(), p, p_2, p_3)
                     as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
@@ -1001,11 +956,11 @@ impl RawMachineAssemblerTester<isize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_isize(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1015,7 +970,7 @@ impl RawMachineAssemblerTester<isize> {
         CallHelper::<isize>::construct(
             this as *mut CallHelper<isize>,
             isolate,
-            CSignature::make_zone(zone, machine_type_for_c_isize(), p, p_2) as *mut MachineSignature,
+            CSignature::make_with_2_params(zone, machine_type_for_c_isize(), p, p_2) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<isize>, _, _>(this),
@@ -1023,7 +978,7 @@ impl RawMachineAssemblerTester<isize> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_zone(zone, machine_type_for_c_isize(), p, p_2) as *const MachineSignature,
+                CSignature::make_with_2_params(zone, machine_type_for_c_isize(), p, p_2) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -1037,20 +992,15 @@ impl RawMachineAssemblerTester<isize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_isize(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
         CallHelper::<isize>::construct(
             this as *mut CallHelper<isize>,
             isolate,
-            CSignature::make_machine_type(zone, machine_type_for_c_isize(), p) as *mut MachineSignature,
+            CSignature::make_with_param(zone, machine_type_for_c_isize(), p) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<isize>, _, _>(this),
@@ -1058,7 +1008,7 @@ impl RawMachineAssemblerTester<isize> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type(zone, machine_type_for_c_isize(), p) as *const MachineSignature,
+                CSignature::make_with_param(zone, machine_type_for_c_isize(), p) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -1072,7 +1022,7 @@ impl RawMachineAssemblerTester<isize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1086,7 +1036,7 @@ impl RawMachineAssemblerTester<isize> {
 
 impl RawMachineAssemblerTester<i16> {
     #[inline]
-    pub unsafe fn construct_i16(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<i16>::construct(
             this as *mut CallHelper<i16>,
             isolate,
@@ -1112,7 +1062,7 @@ impl RawMachineAssemblerTester<i16> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1123,7 +1073,7 @@ impl RawMachineAssemblerTester<i16> {
 
 impl RawMachineAssemblerTester<i8> {
     #[inline]
-    pub unsafe fn construct_i8(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<i8>::construct(
             this as *mut CallHelper<i8>,
             isolate,
@@ -1149,7 +1099,7 @@ impl RawMachineAssemblerTester<i8> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1160,7 +1110,7 @@ impl RawMachineAssemblerTester<i8> {
 
 impl RawMachineAssemblerTester<u8> {
     #[inline]
-    pub unsafe fn construct_u8(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<u8>::construct(
             this as *mut CallHelper<u8>,
             isolate,
@@ -1186,7 +1136,7 @@ impl RawMachineAssemblerTester<u8> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1197,7 +1147,7 @@ impl RawMachineAssemblerTester<u8> {
 
 impl RawMachineAssemblerTester<u32> {
     #[inline]
-    pub unsafe fn construct_u32(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<u32>::construct(
             this as *mut CallHelper<u32>,
             isolate,
@@ -1223,11 +1173,11 @@ impl RawMachineAssemblerTester<u32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type(
+    pub unsafe fn construct_with_3_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1238,8 +1188,7 @@ impl RawMachineAssemblerTester<u32> {
         CallHelper::<u32>::construct(
             this as *mut CallHelper<u32>,
             isolate,
-            CSignature::make_machine_type_machine_type(zone, machine_type_for_c_u32(), p, p_2, p_3)
-                as *mut MachineSignature,
+            CSignature::make_with_3_params(zone, machine_type_for_c_u32(), p, p_2, p_3) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<u32>, _, _>(this),
@@ -1247,8 +1196,7 @@ impl RawMachineAssemblerTester<u32> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type(zone, machine_type_for_c_u32(), p, p_2, p_3)
-                    as *const MachineSignature,
+                CSignature::make_with_3_params(zone, machine_type_for_c_u32(), p, p_2, p_3) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -1262,15 +1210,15 @@ impl RawMachineAssemblerTester<u32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_u32(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
         CallHelper::<u32>::construct(
             this as *mut CallHelper<u32>,
             isolate,
-            CSignature::make_machine_type(zone, machine_type_for_c_u32(), p) as *mut MachineSignature,
+            CSignature::make_with_param(zone, machine_type_for_c_u32(), p) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<u32>, _, _>(this),
@@ -1278,7 +1226,7 @@ impl RawMachineAssemblerTester<u32> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type(zone, machine_type_for_c_u32(), p) as *const MachineSignature,
+                CSignature::make_with_param(zone, machine_type_for_c_u32(), p) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -1292,7 +1240,7 @@ impl RawMachineAssemblerTester<u32> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1303,7 +1251,7 @@ impl RawMachineAssemblerTester<u32> {
 
 impl RawMachineAssemblerTester<usize> {
     #[inline]
-    pub unsafe fn construct_usize(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<usize>::construct(
             this as *mut CallHelper<usize>,
             isolate,
@@ -1329,20 +1277,15 @@ impl RawMachineAssemblerTester<usize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_usize(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
         CallHelper::<usize>::construct(
             this as *mut CallHelper<usize>,
             isolate,
-            CSignature::make_machine_type(zone, machine_type_for_c_usize(), p) as *mut MachineSignature,
+            CSignature::make_with_param(zone, machine_type_for_c_usize(), p) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<usize>, _, _>(this),
@@ -1350,7 +1293,7 @@ impl RawMachineAssemblerTester<usize> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type(zone, machine_type_for_c_usize(), p) as *const MachineSignature,
+                CSignature::make_with_param(zone, machine_type_for_c_usize(), p) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -1364,7 +1307,7 @@ impl RawMachineAssemblerTester<usize> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1375,7 +1318,7 @@ impl RawMachineAssemblerTester<usize> {
 
 impl RawMachineAssemblerTester<u16> {
     #[inline]
-    pub unsafe fn construct_u16(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<u16>::construct(
             this as *mut CallHelper<u16>,
             isolate,
@@ -1401,7 +1344,7 @@ impl RawMachineAssemblerTester<u16> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1412,7 +1355,7 @@ impl RawMachineAssemblerTester<u16> {
 
 impl RawMachineAssemblerTester<TaggedObject> {
     #[inline]
-    pub unsafe fn construct_object(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<TaggedObject>::construct(
             this as *mut CallHelper<TaggedObject>,
             isolate,
@@ -1438,20 +1381,15 @@ impl RawMachineAssemblerTester<TaggedObject> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_object(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
         CallHelper::<TaggedObject>::construct(
             this as *mut CallHelper<TaggedObject>,
             isolate,
-            CSignature::make_machine_type(zone, machine_type_for_c(), p) as *mut MachineSignature,
+            CSignature::make_with_param(zone, machine_type_for_c(), p) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<TaggedObject>, _, _>(this),
@@ -1459,7 +1397,7 @@ impl RawMachineAssemblerTester<TaggedObject> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type(zone, machine_type_for_c(), p) as *const MachineSignature,
+                CSignature::make_with_param(zone, machine_type_for_c(), p) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -1473,7 +1411,7 @@ impl RawMachineAssemblerTester<TaggedObject> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1508,7 +1446,7 @@ impl RawMachineAssemblerTester<TaggedObject> {
                         Isolate::factory(RawMachineAssembler::isolate(
                             rt::base_after::<CallHelper<TaggedObject>, _, _>(this)
                         )),
-                        string_view::from_s(expected)
+                        string_view::from_value(expected)
                     )
                     .deref()
                     .base
@@ -1525,7 +1463,7 @@ impl RawMachineAssemblerTester<TaggedObject> {
 
 impl RawMachineAssemblerTester<*mut rt::c_void> {
     #[inline]
-    pub unsafe fn construct_void_ptr(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<*mut rt::c_void>::construct(
             this as *mut CallHelper<*mut rt::c_void>,
             isolate,
@@ -1551,7 +1489,7 @@ impl RawMachineAssemblerTester<*mut rt::c_void> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1564,7 +1502,7 @@ impl RawMachineAssemblerTester<*mut rt::c_void> {
 
 impl RawMachineAssemblerTester<()> {
     #[inline]
-    pub unsafe fn construct_void(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
         CallHelper::<()>::construct(
             this as *mut CallHelper<()>,
             isolate,
@@ -1590,11 +1528,11 @@ impl RawMachineAssemblerTester<()> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type(
+    pub unsafe fn construct_with_4_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1606,7 +1544,7 @@ impl RawMachineAssemblerTester<()> {
         CallHelper::<()>::construct(
             this as *mut CallHelper<()>,
             isolate,
-            CSignature::make_machine_type_zone(zone, machine_type_for_c_void_void(), p, p_2, p_3, p_4)
+            CSignature::make_with_4_params(zone, machine_type_for_c_void_void(), p, p_2, p_3, p_4)
                 as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
@@ -1615,7 +1553,7 @@ impl RawMachineAssemblerTester<()> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_zone(zone, machine_type_for_c_void_void(), p, p_2, p_3, p_4)
+                CSignature::make_with_4_params(zone, machine_type_for_c_void_void(), p, p_2, p_3, p_4)
                     as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
@@ -1630,11 +1568,11 @@ impl RawMachineAssemblerTester<()> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_machine_type_2(
+    pub unsafe fn construct_with_3_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1645,8 +1583,7 @@ impl RawMachineAssemblerTester<()> {
         CallHelper::<()>::construct(
             this as *mut CallHelper<()>,
             isolate,
-            CSignature::make_machine_type_machine_type(zone, machine_type_for_c_void_void(), p, p_2, p_3)
-                as *mut MachineSignature,
+            CSignature::make_with_3_params(zone, machine_type_for_c_void_void(), p, p_2, p_3) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<()>, _, _>(this),
@@ -1654,7 +1591,7 @@ impl RawMachineAssemblerTester<()> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type_machine_type(zone, machine_type_for_c_void_void(), p, p_2, p_3)
+                CSignature::make_with_3_params(zone, machine_type_for_c_void_void(), p, p_2, p_3)
                     as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
@@ -1669,11 +1606,11 @@ impl RawMachineAssemblerTester<()> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type_void(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1683,7 +1620,7 @@ impl RawMachineAssemblerTester<()> {
         CallHelper::<()>::construct(
             this as *mut CallHelper<()>,
             isolate,
-            CSignature::make_zone(zone, machine_type_for_c_void_void(), p, p_2) as *mut MachineSignature,
+            CSignature::make_with_2_params(zone, machine_type_for_c_void_void(), p, p_2) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<()>, _, _>(this),
@@ -1691,7 +1628,7 @@ impl RawMachineAssemblerTester<()> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_zone(zone, machine_type_for_c_void_void(), p, p_2) as *const MachineSignature,
+                CSignature::make_with_2_params(zone, machine_type_for_c_void_void(), p, p_2) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -1705,15 +1642,15 @@ impl RawMachineAssemblerTester<()> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_void(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
         CallHelper::<()>::construct(
             this as *mut CallHelper<()>,
             isolate,
-            CSignature::make_machine_type(zone, machine_type_for_c_void_void(), p) as *mut MachineSignature,
+            CSignature::make_with_param(zone, machine_type_for_c_void_void(), p) as *mut MachineSignature,
         );
         RawMachineAssembler::construct(
             rt::base_after::<CallHelper<()>, _, _>(this),
@@ -1721,7 +1658,7 @@ impl RawMachineAssemblerTester<()> {
             Zone::make_zone::<TFGraph>(zone, zone),
             Linkage::get_simplified_c_descriptor(
                 zone,
-                CSignature::make_machine_type(zone, machine_type_for_c_void_void(), p) as *const MachineSignature,
+                CSignature::make_with_param(zone, machine_type_for_c_void_void(), p) as *const MachineSignature,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -1735,7 +1672,7 @@ impl RawMachineAssemblerTester<()> {
         (*this).isolate = isolate;
         (*this).zone = zone;
         (*this).kind = CodeKind::FOR_TESTING;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
     }
 
     #[inline]
@@ -1787,7 +1724,7 @@ pub struct RawMachineAssemblerTesterVtable<ReturnType> {
     pub destroy: unsafe fn(*mut RawMachineAssemblerTester<ReturnType>),
     pub delete: unsafe fn(*mut RawMachineAssemblerTester<ReturnType>),
     pub generate: unsafe fn(*mut RawMachineAssemblerTester<ReturnType>) -> usize,
-    pub _of: std::marker::PhantomData<ReturnType>,
+    pub _of: PhantomData<ReturnType>,
 }
 
 impl rt::Destroy for RawMachineAssemblerTester<bool> {
@@ -1798,7 +1735,7 @@ impl rt::Destroy for RawMachineAssemblerTester<bool> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_BOOL_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<bool>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<bool> {
             destroy: RawMachineAssemblerTester::<bool>::destroy,
             delete: |p0| unsafe {
@@ -1806,7 +1743,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_BOOL_VTABLE: rt::Const<(rt::VTable<RawMa
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<bool>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1818,7 +1755,7 @@ impl rt::Destroy for RawMachineAssemblerTester<f64> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<f64> {
             destroy: RawMachineAssemblerTester::<f64>::destroy,
             delete: |p0| unsafe {
@@ -1826,7 +1763,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE: rt::Const<(rt::VTable<RawMac
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<f64>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1841,7 +1778,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_I32_PTR_VTABLE: rt::Const<(
     rt::VTable<RawMachineAssemblerTesterVtable<*mut i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RawMachineAssemblerTesterVtable::<*mut i32> {
         destroy: RawMachineAssemblerTester::<*mut i32>::destroy,
         delete: |p0| unsafe {
@@ -1849,7 +1786,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_I32_PTR_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: RawMachineAssemblerTester::<*mut i32>::generate_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1861,7 +1798,7 @@ impl rt::Destroy for RawMachineAssemblerTester<i32> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_I32_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<i32> {
             destroy: RawMachineAssemblerTester::<i32>::destroy,
             delete: |p0| unsafe {
@@ -1869,7 +1806,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_I32_VTABLE: rt::Const<(rt::VTable<RawMac
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<i32>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1881,7 +1818,7 @@ impl rt::Destroy for RawMachineAssemblerTester<isize> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<isize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<isize> {
             destroy: RawMachineAssemblerTester::<isize>::destroy,
             delete: |p0| unsafe {
@@ -1889,7 +1826,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE: rt::Const<(rt::VTable<RawM
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<isize>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1901,7 +1838,7 @@ impl rt::Destroy for RawMachineAssemblerTester<i16> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_I16_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<i16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<i16> {
             destroy: RawMachineAssemblerTester::<i16>::destroy,
             delete: |p0| unsafe {
@@ -1909,7 +1846,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_I16_VTABLE: rt::Const<(rt::VTable<RawMac
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<i16>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1921,7 +1858,7 @@ impl rt::Destroy for RawMachineAssemblerTester<i8> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_I8_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<i8> {
             destroy: RawMachineAssemblerTester::<i8>::destroy,
             delete: |p0| unsafe {
@@ -1929,7 +1866,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_I8_VTABLE: rt::Const<(rt::VTable<RawMach
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<i8>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1941,7 +1878,7 @@ impl rt::Destroy for RawMachineAssemblerTester<u8> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_U8_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<u8> {
             destroy: RawMachineAssemblerTester::<u8>::destroy,
             delete: |p0| unsafe {
@@ -1949,7 +1886,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_U8_VTABLE: rt::Const<(rt::VTable<RawMach
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<u8>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1961,7 +1898,7 @@ impl rt::Destroy for RawMachineAssemblerTester<u32> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_U32_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<u32> {
             destroy: RawMachineAssemblerTester::<u32>::destroy,
             delete: |p0| unsafe {
@@ -1969,7 +1906,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_U32_VTABLE: rt::Const<(rt::VTable<RawMac
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<u32>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1981,7 +1918,7 @@ impl rt::Destroy for RawMachineAssemblerTester<usize> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_USIZE_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<usize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<usize> {
             destroy: RawMachineAssemblerTester::<usize>::destroy,
             delete: |p0| unsafe {
@@ -1989,7 +1926,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_USIZE_VTABLE: rt::Const<(rt::VTable<RawM
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<usize>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2001,7 +1938,7 @@ impl rt::Destroy for RawMachineAssemblerTester<u16> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_U16_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<u16> {
             destroy: RawMachineAssemblerTester::<u16>::destroy,
             delete: |p0| unsafe {
@@ -2009,7 +1946,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_U16_VTABLE: rt::Const<(rt::VTable<RawMac
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<u16>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2024,7 +1961,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_OBJECT_VTABLE: rt::Const<(
     rt::VTable<RawMachineAssemblerTesterVtable<TaggedObject>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RawMachineAssemblerTesterVtable::<TaggedObject> {
         destroy: RawMachineAssemblerTester::<TaggedObject>::destroy,
         delete: |p0| unsafe {
@@ -2032,7 +1969,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_OBJECT_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: RawMachineAssemblerTester::<TaggedObject>::generate_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2047,7 +1984,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_VOID_PTR_VTABLE: rt::Const<(
     rt::VTable<RawMachineAssemblerTesterVtable<*mut rt::c_void>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RawMachineAssemblerTesterVtable::<*mut rt::c_void> {
         destroy: RawMachineAssemblerTester::<*mut rt::c_void>::destroy,
         delete: |p0| unsafe {
@@ -2055,7 +1992,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_VOID_PTR_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: RawMachineAssemblerTester::<*mut rt::c_void>::generate_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2067,7 +2004,7 @@ impl rt::Destroy for RawMachineAssemblerTester<()> {
 pub static RAW_MACHINE_ASSEMBLER_TESTER_VOID_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTesterVtable<()>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RawMachineAssemblerTesterVtable::<()> {
             destroy: RawMachineAssemblerTester::<()>::destroy,
             delete: |p0| unsafe {
@@ -2075,7 +2012,7 @@ pub static RAW_MACHINE_ASSEMBLER_TESTER_VOID_VTABLE: rt::Const<(rt::VTable<RawMa
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             generate: RawMachineAssemblerTester::<()>::generate_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2086,7 +2023,7 @@ pub struct BufferedRawMachineAssemblerTester<ReturnType> {
     pub test_graph_signature: *mut CSignature,
     pub parameter_nodes: [*mut Node; 4],
     pub return_parameter_index: u32,
-    pub _of: std::marker::PhantomData<ReturnType>,
+    pub _of: PhantomData<ReturnType>,
 }
 
 impl BufferedRawMachineAssemblerTester<f64> {
@@ -2096,8 +2033,8 @@ impl BufferedRawMachineAssemblerTester<f64> {
     }
 
     #[inline]
-    pub unsafe fn construct_f64(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2105,12 +2042,11 @@ impl BufferedRawMachineAssemblerTester<f64> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -2123,7 +2059,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_f64(
+    pub unsafe fn construct_with_4_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -2132,7 +2068,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         p_3: MachineType,
         p_4: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type(
+        RawMachineAssemblerTester::<i32>::construct_with_5_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2143,8 +2079,8 @@ impl BufferedRawMachineAssemblerTester<f64> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_4_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2157,7 +2093,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 4>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2165,7 +2101,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_isolate(
+    pub unsafe fn construct_with_3_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -2173,7 +2109,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         p_2: MachineType,
         p_3: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type_2(
+        RawMachineAssemblerTester::<i32>::construct_with_4_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2183,8 +2119,8 @@ impl BufferedRawMachineAssemblerTester<f64> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_3_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2196,7 +2132,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 3>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2204,14 +2140,14 @@ impl BufferedRawMachineAssemblerTester<f64> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_zone(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
         p: MachineType,
         p_2: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type_3(
+        RawMachineAssemblerTester::<i32>::construct_with_3_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2220,8 +2156,8 @@ impl BufferedRawMachineAssemblerTester<f64> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE);
-        (*this).test_graph_signature = CSignature::make_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_2_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2232,7 +2168,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 2>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2240,13 +2176,8 @@ impl BufferedRawMachineAssemblerTester<f64> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+        RawMachineAssemblerTester::<i32>::construct_with_2_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2254,8 +2185,8 @@ impl BufferedRawMachineAssemblerTester<f64> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_param(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
         );
@@ -2265,7 +2196,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 1>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2274,7 +2205,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     /// The BufferedRawMachineAssemblerTester adds a Store node to the IR graph
@@ -2320,7 +2251,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         let mut return_value = 0.0f64;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f64>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 
@@ -2330,7 +2261,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         let mut return_value = 0.0f64;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f64>());
         CSignature::verify_params_f64_f64_2((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_8::<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void>(
+        CallHelper::call_with_4_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -2348,8 +2279,8 @@ impl BufferedRawMachineAssemblerTester<f32> {
     }
 
     #[inline]
-    pub unsafe fn construct_f32(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2357,12 +2288,11 @@ impl BufferedRawMachineAssemblerTester<f32> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F32_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -2375,7 +2305,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_f32(
+    pub unsafe fn construct_with_4_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -2384,7 +2314,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
         p_3: MachineType,
         p_4: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type(
+        RawMachineAssemblerTester::<i32>::construct_with_5_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2395,8 +2325,8 @@ impl BufferedRawMachineAssemblerTester<f32> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F32_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_4_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2409,7 +2339,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 4>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2417,14 +2347,14 @@ impl BufferedRawMachineAssemblerTester<f32> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_zone(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
         p: MachineType,
         p_2: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type_3(
+        RawMachineAssemblerTester::<i32>::construct_with_3_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2433,8 +2363,8 @@ impl BufferedRawMachineAssemblerTester<f32> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F32_VTABLE);
-        (*this).test_graph_signature = CSignature::make_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_2_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2445,7 +2375,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 2>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2453,13 +2383,8 @@ impl BufferedRawMachineAssemblerTester<f32> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+        RawMachineAssemblerTester::<i32>::construct_with_2_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2467,8 +2392,8 @@ impl BufferedRawMachineAssemblerTester<f32> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F32_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_param(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
         );
@@ -2478,7 +2403,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 1>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2487,7 +2412,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -2529,7 +2454,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
         let mut return_value = 0.0f32;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f32>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 }
@@ -2541,8 +2466,8 @@ impl BufferedRawMachineAssemblerTester<i32> {
     }
 
     #[inline]
-    pub unsafe fn construct_i32(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2550,12 +2475,11 @@ impl BufferedRawMachineAssemblerTester<i32> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I32_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -2568,7 +2492,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_isolate(
+    pub unsafe fn construct_with_3_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -2576,7 +2500,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
         p_2: MachineType,
         p_3: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type_2(
+        RawMachineAssemblerTester::<i32>::construct_with_4_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2586,8 +2510,8 @@ impl BufferedRawMachineAssemblerTester<i32> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I32_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_3_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2599,7 +2523,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 3>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2607,14 +2531,14 @@ impl BufferedRawMachineAssemblerTester<i32> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_zone(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
         p: MachineType,
         p_2: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type_3(
+        RawMachineAssemblerTester::<i32>::construct_with_3_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2623,8 +2547,8 @@ impl BufferedRawMachineAssemblerTester<i32> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I32_VTABLE);
-        (*this).test_graph_signature = CSignature::make_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_2_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2635,7 +2559,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 2>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2643,13 +2567,8 @@ impl BufferedRawMachineAssemblerTester<i32> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+        RawMachineAssemblerTester::<i32>::construct_with_2_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2657,8 +2576,8 @@ impl BufferedRawMachineAssemblerTester<i32> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I32_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_param(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
         );
@@ -2668,7 +2587,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 1>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2677,7 +2596,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -2719,7 +2638,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
         let mut return_value: i32 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i32>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 
@@ -2729,7 +2648,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
         let mut return_value: i32 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i32>());
         CSignature::verify_params_i32_i32_i32((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_8::<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void>(
+        CallHelper::call_with_4_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -2745,7 +2664,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
         let mut return_value: i32 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i32>());
         CSignature::verify_params_i32_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_5::<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void>(
+        CallHelper::call_with_3_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -2762,8 +2681,8 @@ impl BufferedRawMachineAssemblerTester<isize> {
     }
 
     #[inline]
-    pub unsafe fn construct_isize(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2771,12 +2690,11 @@ impl BufferedRawMachineAssemblerTester<isize> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -2789,7 +2707,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_isize(
+    pub unsafe fn construct_with_4_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -2798,7 +2716,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         p_3: MachineType,
         p_4: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type(
+        RawMachineAssemblerTester::<i32>::construct_with_5_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2809,8 +2727,8 @@ impl BufferedRawMachineAssemblerTester<isize> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_4_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2823,7 +2741,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 4>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2831,7 +2749,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_isolate(
+    pub unsafe fn construct_with_3_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -2839,7 +2757,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         p_2: MachineType,
         p_3: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type_2(
+        RawMachineAssemblerTester::<i32>::construct_with_4_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2849,8 +2767,8 @@ impl BufferedRawMachineAssemblerTester<isize> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_3_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2862,7 +2780,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 3>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2870,14 +2788,14 @@ impl BufferedRawMachineAssemblerTester<isize> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_zone(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
         p: MachineType,
         p_2: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type_3(
+        RawMachineAssemblerTester::<i32>::construct_with_3_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2886,8 +2804,8 @@ impl BufferedRawMachineAssemblerTester<isize> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE);
-        (*this).test_graph_signature = CSignature::make_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_2_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -2898,7 +2816,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 2>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2906,13 +2824,8 @@ impl BufferedRawMachineAssemblerTester<isize> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+        RawMachineAssemblerTester::<i32>::construct_with_2_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -2920,8 +2833,8 @@ impl BufferedRawMachineAssemblerTester<isize> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_param(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
         );
@@ -2931,7 +2844,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 1>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -2940,7 +2853,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -2982,7 +2895,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         let mut return_value: isize = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<isize>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 
@@ -2998,7 +2911,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         let mut return_value: isize = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<isize>());
         CSignature::verify_params_isize_isize_2((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_void_ptr_ptr(
+        CallHelper::<i32>::call_with_5_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -3017,8 +2930,8 @@ impl BufferedRawMachineAssemblerTester<i16> {
     }
 
     #[inline]
-    pub unsafe fn construct_i16(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3026,12 +2939,11 @@ impl BufferedRawMachineAssemblerTester<i16> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I16_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3045,7 +2957,7 @@ impl BufferedRawMachineAssemblerTester<i16> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -3087,7 +2999,7 @@ impl BufferedRawMachineAssemblerTester<i16> {
         let mut return_value: i16 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i16>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 }
@@ -3099,8 +3011,8 @@ impl BufferedRawMachineAssemblerTester<i8> {
     }
 
     #[inline]
-    pub unsafe fn construct_i8(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3108,12 +3020,11 @@ impl BufferedRawMachineAssemblerTester<i8> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I8_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3127,7 +3038,7 @@ impl BufferedRawMachineAssemblerTester<i8> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -3169,7 +3080,7 @@ impl BufferedRawMachineAssemblerTester<i8> {
         let mut return_value: i8 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i8>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 }
@@ -3181,8 +3092,8 @@ impl BufferedRawMachineAssemblerTester<u8> {
     }
 
     #[inline]
-    pub unsafe fn construct_u8(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3190,12 +3101,11 @@ impl BufferedRawMachineAssemblerTester<u8> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U8_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3209,7 +3119,7 @@ impl BufferedRawMachineAssemblerTester<u8> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -3251,7 +3161,7 @@ impl BufferedRawMachineAssemblerTester<u8> {
         let mut return_value: u8 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u8>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 }
@@ -3263,8 +3173,8 @@ impl BufferedRawMachineAssemblerTester<u32> {
     }
 
     #[inline]
-    pub unsafe fn construct_u32(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3272,12 +3182,11 @@ impl BufferedRawMachineAssemblerTester<u32> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U32_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3290,7 +3199,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_u32(
+    pub unsafe fn construct_with_4_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -3299,7 +3208,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
         p_3: MachineType,
         p_4: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type(
+        RawMachineAssemblerTester::<i32>::construct_with_5_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3310,8 +3219,8 @@ impl BufferedRawMachineAssemblerTester<u32> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U32_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_4_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -3324,7 +3233,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 4>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -3332,13 +3241,8 @@ impl BufferedRawMachineAssemblerTester<u32> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+        RawMachineAssemblerTester::<i32>::construct_with_2_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3346,8 +3250,8 @@ impl BufferedRawMachineAssemblerTester<u32> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U32_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_param(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
         );
@@ -3357,7 +3261,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 1>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -3366,7 +3270,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -3408,7 +3312,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
         let mut return_value: u32 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u32>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 }
@@ -3420,7 +3324,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_usize(
+    pub unsafe fn construct_with_4_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -3429,7 +3333,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
         p_3: MachineType,
         p_4: MachineType,
     ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type(
+        RawMachineAssemblerTester::<i32>::construct_with_5_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3440,8 +3344,8 @@ impl BufferedRawMachineAssemblerTester<usize> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_USIZE_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_zone(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_4_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
             p_2,
@@ -3454,7 +3358,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 4>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -3462,13 +3366,8 @@ impl BufferedRawMachineAssemblerTester<usize> {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type_machine_type(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        p: MachineType,
-    ) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+        RawMachineAssemblerTester::<i32>::construct_with_2_args(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3476,8 +3375,8 @@ impl BufferedRawMachineAssemblerTester<usize> {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_USIZE_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+        (*this).test_graph_signature = CSignature::make_with_param(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
             p,
         );
@@ -3487,7 +3386,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 1>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -3496,7 +3395,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -3540,8 +3439,8 @@ impl BufferedRawMachineAssemblerTester<u16> {
     }
 
     #[inline]
-    pub unsafe fn construct_u16(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3549,12 +3448,11 @@ impl BufferedRawMachineAssemblerTester<u16> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U16_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3568,7 +3466,7 @@ impl BufferedRawMachineAssemblerTester<u16> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -3610,7 +3508,7 @@ impl BufferedRawMachineAssemblerTester<u16> {
         let mut return_value: u16 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u16>());
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 }
@@ -3622,8 +3520,8 @@ impl BufferedRawMachineAssemblerTester<TaggedHeapObject> {
     }
 
     #[inline]
-    pub unsafe fn construct_heap_object(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3631,12 +3529,11 @@ impl BufferedRawMachineAssemblerTester<TaggedHeapObject> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_HEAP_OBJECT_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3650,7 +3547,7 @@ impl BufferedRawMachineAssemblerTester<TaggedHeapObject> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 }
 
@@ -3661,8 +3558,8 @@ impl BufferedRawMachineAssemblerTester<TaggedObject> {
     }
 
     #[inline]
-    pub unsafe fn construct_object(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3670,12 +3567,11 @@ impl BufferedRawMachineAssemblerTester<TaggedObject> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_OBJECT_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3689,7 +3585,7 @@ impl BufferedRawMachineAssemblerTester<TaggedObject> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 }
 
@@ -3700,8 +3596,8 @@ impl BufferedRawMachineAssemblerTester<TaggedSmi> {
     }
 
     #[inline]
-    pub unsafe fn construct_smi(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3709,12 +3605,11 @@ impl BufferedRawMachineAssemblerTester<TaggedSmi> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_SMI_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3728,7 +3623,7 @@ impl BufferedRawMachineAssemblerTester<TaggedSmi> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 }
 
@@ -3739,8 +3634,8 @@ impl BufferedRawMachineAssemblerTester<*mut rt::c_void> {
     }
 
     #[inline]
-    pub unsafe fn construct_void(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
@@ -3748,12 +3643,11 @@ impl BufferedRawMachineAssemblerTester<*mut rt::c_void> {
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<i32>::zone(this as *mut RawMachineAssemblerTester<i32>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<i32>),
             MachineType::Int32(),
         );
         (*this).return_parameter_index = 0;
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -3767,7 +3661,7 @@ impl BufferedRawMachineAssemblerTester<*mut rt::c_void> {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<i32>::generate(this as *mut RawMachineAssemblerTester<i32>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<i32>)
     }
 
     #[inline]
@@ -3806,14 +3700,14 @@ impl BufferedRawMachineAssemblerTester<*mut rt::c_void> {
     #[inline]
     pub unsafe fn call(this: *mut Self) -> *mut rt::c_void {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
-        let mut return_value = std::ptr::null_mut::<rt::c_void>();
+        let mut return_value = ptr::null_mut::<rt::c_void>();
         mem_copy(
             &raw mut return_value as *mut rt::c_void,
             &raw mut zap_data as *const rt::c_void,
             size_of::<*mut rt::c_void>(),
         );
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 }
@@ -3826,7 +3720,7 @@ impl<ReturnType: Copy> BufferedRawMachineAssemblerTester<ReturnType> {
     /// to the IR graph.
     #[inline]
     pub unsafe fn parameter(this: *mut Self, index: usize) -> *mut Node {
-        check_gt_2!(arraysize!((*this).parameter_nodes), index, c"(sizeof(ArraySizeHelper(parameter_nodes_))) > index");
+        check_gt_3!(arraysize!((*this).parameter_nodes), index, c"(sizeof(ArraySizeHelper(parameter_nodes_))) > index");
         *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(index)
     }
 
@@ -3876,7 +3770,7 @@ impl<ReturnType: Copy> BufferedRawMachineAssemblerTester<ReturnType> {
             size_of::<ReturnType>(),
         );
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_i32(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
+        CallHelper::<i32>::call_with_arg_3(this as *mut CallHelper<i32>, &raw mut return_value as *mut rt::c_void);
         return_value
     }
 }
@@ -3893,7 +3787,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         <CSignature as call_tester::VerifyParams_3<Params0, Params1>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_5::<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void>(
+        CallHelper::call_with_3_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -3913,7 +3807,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         <CSignature as call_tester::VerifyParams<Params0>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut return_value as *mut rt::c_void,
@@ -3936,7 +3830,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
         let mut return_value = 0.0f64;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f64>());
         <CSignature as VerifyParams<Params0>>::verify_params((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_void_ptr_ptr(
+        CallHelper::<i32>::call_with_5_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -3960,7 +3854,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
         <CSignature as call_tester::VerifyParams<Params0>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut return_value as *mut rt::c_void,
@@ -3977,7 +3871,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
         let mut return_value = 0.0f32;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f32>());
         <CSignature as VerifyParams_6<Params0>>::verify_params((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_5::<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void>(
+        CallHelper::call_with_3_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4001,7 +3895,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
         let mut return_value = 0.0f32;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f32>());
         <CSignature as VerifyParams_2<Params0>>::verify_params((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_void_ptr_ptr(
+        CallHelper::<i32>::call_with_5_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4025,7 +3919,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
         <CSignature as call_tester::VerifyParams<Params0>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut return_value as *mut rt::c_void,
@@ -4046,7 +3940,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         <CSignature as call_tester::VerifyParams<Params0>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut return_value as *mut rt::c_void,
@@ -4065,7 +3959,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         <CSignature as call_tester::VerifyParams_3<isize, Params1>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_5::<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void>(
+        CallHelper::call_with_3_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4083,7 +3977,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
         let mut return_value: isize = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<isize>());
         <CSignature as VerifyParams_4<Params2>>::verify_params((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_8::<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void>(
+        CallHelper::call_with_4_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4106,7 +4000,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
         <CSignature as call_tester::VerifyParams<Params0>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut return_value as *mut rt::c_void,
@@ -4129,7 +4023,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
         let mut return_value: u32 = 0;
         mem_copy(&raw mut return_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u32>());
         <CSignature as VerifyParams_3<Params0>>::verify_params((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<i32>::call_void_ptr_void_ptr_ptr(
+        CallHelper::<i32>::call_with_5_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4153,7 +4047,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
         <CSignature as call_tester::VerifyParams<Params0>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut return_value as *mut rt::c_void,
@@ -4178,7 +4072,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
         <CSignature as call_tester::VerifyParams_2<Params0, usize, usize>>::verify_params(
             (*this).test_graph_signature as *mut MachineSignature,
         );
-        CallHelper::<i32>::call_void_ptr_void_ptr_ptr(
+        CallHelper::<i32>::call_with_5_args(
             this as *mut CallHelper<i32>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4196,7 +4090,7 @@ pub struct BufferedRawMachineAssemblerTesterVtable<ReturnType> {
     pub destroy: unsafe fn(*mut BufferedRawMachineAssemblerTester<ReturnType>),
     pub delete: unsafe fn(*mut BufferedRawMachineAssemblerTester<ReturnType>),
     pub generate: unsafe fn(*mut BufferedRawMachineAssemblerTester<ReturnType>) -> usize,
-    pub _of: std::marker::PhantomData<ReturnType>,
+    pub _of: PhantomData<ReturnType>,
 }
 
 impl rt::Destroy for BufferedRawMachineAssemblerTester<f64> {
@@ -4210,7 +4104,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<f64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<f64> {
         destroy: BufferedRawMachineAssemblerTester::<f64>::destroy,
         delete: |p0| unsafe {
@@ -4218,7 +4112,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F64_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<f64>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4233,7 +4127,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F32_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<f32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<f32> {
         destroy: BufferedRawMachineAssemblerTester::<f32>::destroy,
         delete: |p0| unsafe {
@@ -4241,7 +4135,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_F32_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<f32>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4256,7 +4150,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I32_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<i32> {
         destroy: BufferedRawMachineAssemblerTester::<i32>::destroy,
         delete: |p0| unsafe {
@@ -4264,7 +4158,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I32_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<i32>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4279,7 +4173,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<isize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<isize> {
         destroy: BufferedRawMachineAssemblerTester::<isize>::destroy,
         delete: |p0| unsafe {
@@ -4287,7 +4181,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_ISIZE_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<isize>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4302,7 +4196,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I16_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<i16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<i16> {
         destroy: BufferedRawMachineAssemblerTester::<i16>::destroy,
         delete: |p0| unsafe {
@@ -4310,7 +4204,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I16_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<i16>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4325,7 +4219,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I8_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<i8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<i8> {
         destroy: BufferedRawMachineAssemblerTester::<i8>::destroy,
         delete: |p0| unsafe {
@@ -4333,7 +4227,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_I8_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<i8>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4348,7 +4242,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U8_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<u8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<u8> {
         destroy: BufferedRawMachineAssemblerTester::<u8>::destroy,
         delete: |p0| unsafe {
@@ -4356,7 +4250,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U8_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<u8>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4371,7 +4265,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U32_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<u32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<u32> {
         destroy: BufferedRawMachineAssemblerTester::<u32>::destroy,
         delete: |p0| unsafe {
@@ -4379,7 +4273,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U32_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<u32>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4394,7 +4288,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_USIZE_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<usize> {
         destroy: BufferedRawMachineAssemblerTester::<usize>::destroy,
         delete: |p0| unsafe {
@@ -4402,7 +4296,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_USIZE_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<usize>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4417,7 +4311,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U16_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<u16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<u16> {
         destroy: BufferedRawMachineAssemblerTester::<u16>::destroy,
         delete: |p0| unsafe {
@@ -4425,7 +4319,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_U16_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<u16>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4440,7 +4334,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_HEAP_OBJECT_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<TaggedHeapObject>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<TaggedHeapObject> {
         destroy: BufferedRawMachineAssemblerTester::<TaggedHeapObject>::destroy,
         delete: |p0| unsafe {
@@ -4448,7 +4342,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_HEAP_OBJECT_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<TaggedHeapObject>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4463,7 +4357,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_OBJECT_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<TaggedObject>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<TaggedObject> {
         destroy: BufferedRawMachineAssemblerTester::<TaggedObject>::destroy,
         delete: |p0| unsafe {
@@ -4471,7 +4365,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_OBJECT_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<TaggedObject>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4486,7 +4380,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_SMI_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<TaggedSmi>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<TaggedSmi> {
         destroy: BufferedRawMachineAssemblerTester::<TaggedSmi>::destroy,
         delete: |p0| unsafe {
@@ -4494,7 +4388,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_SMI_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<TaggedSmi>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -4509,7 +4403,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVtable<*mut rt::c_void>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVtable::<*mut rt::c_void> {
         destroy: BufferedRawMachineAssemblerTester::<*mut rt::c_void>::destroy,
         delete: |p0| unsafe {
@@ -4517,36 +4411,36 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         generate: BufferedRawMachineAssemblerTester::<*mut rt::c_void>::generate,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
-rt::forward!(BufferedRawMachineAssemblerTester<f64> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<f64>::construct_f64);
-rt::forward!(BufferedRawMachineAssemblerTester<f64> as run_native_calls_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) = BufferedRawMachineAssemblerTester::<f64>::construct_machine_type_machine_type);
-rt::forward!(BufferedRawMachineAssemblerTester<f32> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<f32>::construct_f32);
-rt::forward!(BufferedRawMachineAssemblerTester<f32> as run_native_calls_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) = BufferedRawMachineAssemblerTester::<f32>::construct_machine_type_machine_type);
-rt::forward!(BufferedRawMachineAssemblerTester<i32> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<i32>::construct_i32);
-rt::forward!(BufferedRawMachineAssemblerTester<i32> as run_native_calls_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) = BufferedRawMachineAssemblerTester::<i32>::construct_machine_type_machine_type);
-rt::forward!(BufferedRawMachineAssemblerTester<isize> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<isize>::construct_isize);
-rt::forward!(BufferedRawMachineAssemblerTester<isize> as run_native_calls_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) = BufferedRawMachineAssemblerTester::<isize>::construct_machine_type_machine_type);
-rt::forward!(BufferedRawMachineAssemblerTester<i16> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<i16>::construct_i16);
-rt::forward!(BufferedRawMachineAssemblerTester<i8> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<i8>::construct_i8);
-rt::forward!(BufferedRawMachineAssemblerTester<u32> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<u32>::construct_u32);
-rt::forward!(BufferedRawMachineAssemblerTester<u16> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<u16>::construct_u16);
-rt::forward!(BufferedRawMachineAssemblerTester<TaggedHeapObject> as atomic_load_store_codegen_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<TaggedHeapObject>::construct_heap_object);
-rt::forward!(BufferedRawMachineAssemblerTester<TaggedObject> as atomic_load_store_codegen_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<TaggedObject>::construct_object);
-rt::forward!(BufferedRawMachineAssemblerTester<TaggedSmi> as atomic_load_store_codegen_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<TaggedSmi>::construct_smi);
-rt::forward!(BufferedRawMachineAssemblerTester<*mut rt::c_void> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = BufferedRawMachineAssemblerTester::<*mut rt::c_void>::construct_void);
-rt::forward!(BufferedRawMachineAssemblerTester<f64> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<f64>::return_f64);
-rt::forward!(BufferedRawMachineAssemblerTester<f32> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<f32>::return_f32);
-rt::forward!(BufferedRawMachineAssemblerTester<i32> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<i32>::return_i32);
-rt::forward!(BufferedRawMachineAssemblerTester<isize> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<isize>::return_isize);
-rt::forward!(BufferedRawMachineAssemblerTester<i16> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<i16>::return_i16);
-rt::forward!(BufferedRawMachineAssemblerTester<i8> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<i8>::return_i8);
-rt::forward!(BufferedRawMachineAssemblerTester<u32> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<u32>::return_u32);
-rt::forward!(BufferedRawMachineAssemblerTester<usize> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<usize>::return_usize);
-rt::forward!(BufferedRawMachineAssemblerTester<u16> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<u16>::return_u16);
-rt::forward!(BufferedRawMachineAssemblerTester<*mut rt::c_void> as Return: return_(this: *mut Self, input: *mut Node) = BufferedRawMachineAssemblerTester::<*mut rt::c_void>::return_void);
+rt::forward!(BufferedRawMachineAssemblerTester<f64> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<f64> as run_native_calls_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) = Self::construct_with_arg);
+rt::forward!(BufferedRawMachineAssemblerTester<f32> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<f32> as run_native_calls_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) = Self::construct_with_arg);
+rt::forward!(BufferedRawMachineAssemblerTester<i32> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<i32> as run_native_calls_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) = Self::construct_with_arg);
+rt::forward!(BufferedRawMachineAssemblerTester<isize> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<isize> as run_native_calls_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) = Self::construct_with_arg);
+rt::forward!(BufferedRawMachineAssemblerTester<i16> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<i8> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<u32> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<u16> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<TaggedHeapObject> as atomic_load_store_codegen_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<TaggedObject> as atomic_load_store_codegen_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<TaggedSmi> as atomic_load_store_codegen_unittest::Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<*mut rt::c_void> as Construct: construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) = Self::construct);
+rt::forward!(BufferedRawMachineAssemblerTester<f64> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_f64);
+rt::forward!(BufferedRawMachineAssemblerTester<f32> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_f32);
+rt::forward!(BufferedRawMachineAssemblerTester<i32> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_i32);
+rt::forward!(BufferedRawMachineAssemblerTester<isize> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_isize);
+rt::forward!(BufferedRawMachineAssemblerTester<i16> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_i16);
+rt::forward!(BufferedRawMachineAssemblerTester<i8> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_i8);
+rt::forward!(BufferedRawMachineAssemblerTester<u32> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_u32);
+rt::forward!(BufferedRawMachineAssemblerTester<usize> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_usize);
+rt::forward!(BufferedRawMachineAssemblerTester<u16> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_u16);
+rt::forward!(BufferedRawMachineAssemblerTester<*mut rt::c_void> as Return: return_(this: *mut Self, input: *mut Node) = Self::return_void);
 
 pub trait VerifyParams_4<Params2>: Sized {
     unsafe fn verify_params(sig: *mut MachineSignature);
@@ -4564,7 +4458,7 @@ pub trait VerifyParams_3<Params0>: Sized {
     unsafe fn verify_params(sig: *mut MachineSignature);
 }
 
-rt::forward!(BufferedRawMachineAssemblerTester<f64> as Call<f64>: call(this: *mut Self) -> f64 = BufferedRawMachineAssemblerTester::<f64>::call_f64);
+rt::forward!(BufferedRawMachineAssemblerTester<f64> as Call<f64>: call(this: *mut Self) -> f64 = Self::call_f64);
 
 impl<Params0: Copy> run_native_calls_unittest::Call<Params0, f64> for BufferedRawMachineAssemblerTester<f64>
 where
@@ -4576,7 +4470,7 @@ where
     }
 }
 
-rt::forward!(BufferedRawMachineAssemblerTester<f32> as Call<f32>: call(this: *mut Self) -> f32 = BufferedRawMachineAssemblerTester::<f32>::call_f32);
+rt::forward!(BufferedRawMachineAssemblerTester<f32> as Call<f32>: call(this: *mut Self) -> f32 = Self::call_f32);
 
 impl<Params0: Copy> run_native_calls_unittest::Call<Params0, f32> for BufferedRawMachineAssemblerTester<f32>
 where
@@ -4588,7 +4482,7 @@ where
     }
 }
 
-rt::forward!(BufferedRawMachineAssemblerTester<i32> as Call<i32>: call(this: *mut Self) -> i32 = BufferedRawMachineAssemblerTester::<i32>::call_i32);
+rt::forward!(BufferedRawMachineAssemblerTester<i32> as Call<i32>: call(this: *mut Self) -> i32 = Self::call_i32);
 
 impl<Params0: Copy> run_native_calls_unittest::Call<Params0, i32> for BufferedRawMachineAssemblerTester<i32>
 where
@@ -4600,7 +4494,7 @@ where
     }
 }
 
-rt::forward!(BufferedRawMachineAssemblerTester<isize> as Call<isize>: call(this: *mut Self) -> isize = BufferedRawMachineAssemblerTester::<isize>::call_isize);
+rt::forward!(BufferedRawMachineAssemblerTester<isize> as Call<isize>: call(this: *mut Self) -> isize = Self::call_isize);
 
 impl<Params0: Copy> run_native_calls_unittest::Call<Params0, isize> for BufferedRawMachineAssemblerTester<isize>
 where
@@ -4612,11 +4506,11 @@ where
     }
 }
 
-rt::forward!(BufferedRawMachineAssemblerTester<i16> as Call<i16>: call(this: *mut Self) -> i16 = BufferedRawMachineAssemblerTester::<i16>::call);
-rt::forward!(BufferedRawMachineAssemblerTester<i8> as Call<i8>: call(this: *mut Self) -> i8 = BufferedRawMachineAssemblerTester::<i8>::call);
-rt::forward!(BufferedRawMachineAssemblerTester<u32> as Call<u32>: call(this: *mut Self) -> u32 = BufferedRawMachineAssemblerTester::<u32>::call_u32);
-rt::forward!(BufferedRawMachineAssemblerTester<u16> as Call<u16>: call(this: *mut Self) -> u16 = BufferedRawMachineAssemblerTester::<u16>::call);
-rt::forward!(BufferedRawMachineAssemblerTester<*mut rt::c_void> as Call<*mut rt::c_void>: call(this: *mut Self) -> *mut rt::c_void = BufferedRawMachineAssemblerTester::<*mut rt::c_void>::call);
+rt::forward!(BufferedRawMachineAssemblerTester<i16> as Call<i16>: call(this: *mut Self) -> i16 = Self::call);
+rt::forward!(BufferedRawMachineAssemblerTester<i8> as Call<i8>: call(this: *mut Self) -> i8 = Self::call);
+rt::forward!(BufferedRawMachineAssemblerTester<u32> as Call<u32>: call(this: *mut Self) -> u32 = Self::call_u32);
+rt::forward!(BufferedRawMachineAssemblerTester<u16> as Call<u16>: call(this: *mut Self) -> u16 = Self::call);
+rt::forward!(BufferedRawMachineAssemblerTester<*mut rt::c_void> as Call<*mut rt::c_void>: call(this: *mut Self) -> *mut rt::c_void = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4634,14 +4528,13 @@ impl BufferedRawMachineAssemblerTesterVoid {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<()>::construct_void(this as *mut RawMachineAssemblerTester<()>, isolate, zone);
+        RawMachineAssemblerTester::<()>::construct(this as *mut RawMachineAssemblerTester<()>, isolate, zone);
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_2_VTABLE);
         (*this).test_graph_signature = CSignature::make(
-            RawMachineAssemblerTester::<()>::zone(this as *mut RawMachineAssemblerTester<()>),
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<()>),
             MachineType::None_(),
         );
-        let mut p_arr =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let mut p_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let mut i: usize = 0;
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
@@ -4654,7 +4547,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
     }
 
     #[inline]
-    pub unsafe fn construct_machine_type(
+    pub unsafe fn construct_with_4_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -4663,7 +4556,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
         p_3: MachineType,
         p_4: MachineType,
     ) {
-        RawMachineAssemblerTester::<()>::construct_machine_type_machine_type_machine_type(
+        RawMachineAssemblerTester::<()>::construct_with_4_args(
             this as *mut RawMachineAssemblerTester<()>,
             isolate,
             zone,
@@ -4673,8 +4566,8 @@ impl BufferedRawMachineAssemblerTesterVoid {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_2_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_zone(
-            RawMachineAssemblerTester::<()>::zone(this as *mut RawMachineAssemblerTester<()>),
+        (*this).test_graph_signature = CSignature::make_with_4_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<()>),
             MachineType::None_(),
             p,
             p_2,
@@ -4686,7 +4579,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 4>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -4694,7 +4587,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
     }
 
     #[inline]
-    pub unsafe fn construct_void(
+    pub unsafe fn construct_with_3_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -4702,7 +4595,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
         p_2: MachineType,
         p_3: MachineType,
     ) {
-        RawMachineAssemblerTester::<()>::construct_machine_type_machine_type_machine_type_2(
+        RawMachineAssemblerTester::<()>::construct_with_3_args(
             this as *mut RawMachineAssemblerTester<()>,
             isolate,
             zone,
@@ -4711,8 +4604,8 @@ impl BufferedRawMachineAssemblerTesterVoid {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_2_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type_machine_type(
-            RawMachineAssemblerTester::<()>::zone(this as *mut RawMachineAssemblerTester<()>),
+        (*this).test_graph_signature = CSignature::make_with_3_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<()>),
             MachineType::None_(),
             p,
             p_2,
@@ -4723,7 +4616,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 3>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -4731,14 +4624,14 @@ impl BufferedRawMachineAssemblerTesterVoid {
     }
 
     #[inline]
-    pub unsafe fn construct_isolate(
+    pub unsafe fn construct_with_2_args(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
         p: MachineType,
         p_2: MachineType,
     ) {
-        RawMachineAssemblerTester::<()>::construct_machine_type_machine_type_void(
+        RawMachineAssemblerTester::<()>::construct_with_2_args(
             this as *mut RawMachineAssemblerTester<()>,
             isolate,
             zone,
@@ -4746,8 +4639,8 @@ impl BufferedRawMachineAssemblerTesterVoid {
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_2_VTABLE);
-        (*this).test_graph_signature = CSignature::make_zone(
-            RawMachineAssemblerTester::<()>::zone(this as *mut RawMachineAssemblerTester<()>),
+        (*this).test_graph_signature = CSignature::make_with_2_params(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<()>),
             MachineType::None_(),
             p,
             p_2,
@@ -4757,7 +4650,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 2>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -4765,16 +4658,16 @@ impl BufferedRawMachineAssemblerTesterVoid {
     }
 
     #[inline]
-    pub unsafe fn construct_zone(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
-        RawMachineAssemblerTester::<()>::construct_machine_type_void(
+    pub unsafe fn construct_with_arg(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType) {
+        RawMachineAssemblerTester::<()>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<()>,
             isolate,
             zone,
             MachineType::Pointer(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_2_VTABLE);
-        (*this).test_graph_signature = CSignature::make_machine_type(
-            RawMachineAssemblerTester::<()>::zone(this as *mut RawMachineAssemblerTester<()>),
+        (*this).test_graph_signature = CSignature::make_with_param(
+            RawMachineAssemblerTester::zone(this as *mut RawMachineAssemblerTester<()>),
             MachineType::None_(),
             p,
         );
@@ -4783,7 +4676,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
         while i < p_arr.size() {
             *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(i) = RawMachineAssembler::load(
                 &raw mut (*this).base.base_raw_machine_assembler,
-                *array::<MachineType, 1>::index_mut(&raw mut p_arr, i),
+                *array::index_mut(&raw mut p_arr, i),
                 RawMachineAssembler::parameter(&raw mut (*this).base.base_raw_machine_assembler, i),
             );
             i += 1;
@@ -4792,7 +4685,7 @@ impl BufferedRawMachineAssemblerTesterVoid {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) -> usize {
-        RawMachineAssemblerTester::<()>::generate(this as *mut RawMachineAssemblerTester<()>)
+        RawMachineAssemblerTester::generate(this as *mut RawMachineAssemblerTester<()>)
     }
 
     /// The BufferedRawMachineAssemblerTester does not pass parameters directly
@@ -4802,12 +4695,12 @@ impl BufferedRawMachineAssemblerTesterVoid {
     /// to the IR graph.
     #[inline]
     pub unsafe fn parameter(this: *mut Self, index: usize) -> *mut Node {
-        check_gt_2!(arraysize!((*this).parameter_nodes), index, c"(sizeof(ArraySizeHelper(parameter_nodes_))) > index");
+        check_gt_3!(arraysize!((*this).parameter_nodes), index, c"(sizeof(ArraySizeHelper(parameter_nodes_))) > index");
         *(&raw mut (*this).parameter_nodes as *mut *mut Node).add(index)
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
+    pub unsafe fn call_void(this: *mut Self) {
         CSignature::verify_params_machine_signature((*this).test_graph_signature as *mut MachineSignature);
         CallHelper::<()>::call_void(this as *mut CallHelper<()>);
     }
@@ -4815,13 +4708,13 @@ impl BufferedRawMachineAssemblerTesterVoid {
     #[inline]
     pub unsafe fn call_f64(this: *mut Self, mut p: f64) {
         CSignature::verify_params_f64_machine_signature((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<()>::call_void_ptr_void(this as *mut CallHelper<()>, &raw mut p as *mut rt::c_void);
+        CallHelper::<()>::call_with_arg_3(this as *mut CallHelper<()>, &raw mut p as *mut rt::c_void);
     }
 
     #[inline]
-    pub unsafe fn call_isize_isize(this: *mut Self, mut p: isize, mut p_2: isize, mut p_3: isize, mut p_4: isize) {
+    pub unsafe fn call_with_4_args(this: *mut Self, mut p: isize, mut p_2: isize, mut p_3: isize, mut p_4: isize) {
         CSignature::verify_params_isize_isize_2((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<()>::call_void_ptr_void_ptr_ptr(
+        CallHelper::<()>::call_with_4_args_2(
             this as *mut CallHelper<()>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4831,9 +4724,9 @@ impl BufferedRawMachineAssemblerTesterVoid {
     }
 
     #[inline]
-    pub unsafe fn call_isize_void(this: *mut Self, mut p: isize, mut p_2: isize, mut p_3: isize) {
+    pub unsafe fn call_with_3_args(this: *mut Self, mut p: isize, mut p_2: isize, mut p_3: isize) {
         CSignature::verify_params_isize_isize_3((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<()>::call_void_ptr_void_ptr(
+        CallHelper::<()>::call_with_3_args_2(
             this as *mut CallHelper<()>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4842,9 +4735,9 @@ impl BufferedRawMachineAssemblerTesterVoid {
     }
 
     #[inline]
-    pub unsafe fn call_void(this: *mut Self, mut p: isize, mut p_2: isize) {
+    pub unsafe fn call_with_2_args(this: *mut Self, mut p: isize, mut p_2: isize) {
         CSignature::verify_params_isize_machine_signature_isize((*this).test_graph_signature as *mut MachineSignature);
-        CallHelper::<()>::call_void_2(
+        CallHelper::<()>::call_with_2_args(
             this as *mut CallHelper<()>,
             &raw mut p as *mut rt::c_void,
             &raw mut p_2 as *mut rt::c_void,
@@ -4871,7 +4764,7 @@ pub static BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_VOID_2_VTABLE: rt::Const<(
     rt::VTable<BufferedRawMachineAssemblerTesterVoidVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BufferedRawMachineAssemblerTesterVoidVtable {
         destroy: BufferedRawMachineAssemblerTesterVoid::destroy,
         delete: |p0| unsafe {
@@ -4970,7 +4863,7 @@ impl BinopTester<i32, false> {
     pub unsafe fn call(this: *mut Self, a0: i32, a1: i32) -> i32 {
         (*this).p0 = a0;
         (*this).p1 = a1;
-        CallHelper::<i32>::call((*this).t as *mut CallHelper<i32>)
+        CallHelper::call((*this).t as *mut CallHelper<i32>)
     }
 }
 
@@ -5000,7 +4893,7 @@ impl BinopTester<isize, false> {
     pub unsafe fn call(this: *mut Self, a0: isize, a1: isize) -> isize {
         (*this).p0 = a0;
         (*this).p1 = a1;
-        CallHelper::<i32>::call((*this).t as *mut CallHelper<i32>) as isize
+        CallHelper::call((*this).t as *mut CallHelper<i32>) as isize
     }
 }
 
@@ -5032,7 +4925,7 @@ impl<CType: Copy> BinopTester<CType, true> {
     pub unsafe fn call(this: *mut Self, a0: CType, a1: CType) -> CType {
         (*this).p0 = a0;
         (*this).p1 = a1;
-        let _cmp = cmp_eq_impl_i32(CHECK_VALUE, CallHelper::<i32>::call((*this).t as *mut CallHelper<i32>));
+        let _cmp = cmp_eq_impl_i32(CHECK_VALUE, CallHelper::call((*this).t as *mut CallHelper<i32>));
         rt::check!(_cmp, v8_fatal, c"CHECK_VALUE == T->Call()");
         (*this).result
     }
@@ -5112,7 +5005,7 @@ impl Uint32BinopTester {
     pub unsafe fn call(this: *mut Self, a0: u32, a1: u32) -> u32 {
         (*this).base.p0 = a0;
         (*this).base.p1 = a1;
-        CallHelper::<i32>::call((*this).base.t as *mut CallHelper<i32>) as u32
+        CallHelper::call((*this).base.t as *mut CallHelper<i32>) as u32
     }
 }
 
@@ -5152,12 +5045,12 @@ impl Float64BinopTester {
 #[derive(Clone, Copy)]
 pub struct IntBinopWrapper<T> {
     pub opcode: IrOpcodeValue,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> IntBinopWrapper<T> {
     #[inline]
-    pub unsafe fn new(op: IrOpcodeValue) -> Self { Self { opcode: op, _of: std::marker::PhantomData } }
+    pub unsafe fn new(op: IrOpcodeValue) -> Self { Self { opcode: op, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn op(self, machine: *mut MachineOperatorBuilder) -> *const Operator {
@@ -5223,7 +5116,7 @@ impl CompareWrapper {
 
     #[inline]
     pub unsafe fn make_node(self, m: *mut RawMachineAssemblerTester<i32>, a: *mut Node, b: *mut Node) -> *mut Node {
-        RawMachineAssembler::add_node_with_n1_node(
+        RawMachineAssembler::add_node_with_n1_with_arg(
             rt::base_after::<CallHelper<i32>, _, _>(m),
             self.op(RawMachineAssembler::machine(rt::base_after::<CallHelper<i32>, _, _>(m))),
             a,
@@ -5325,7 +5218,7 @@ pub struct BinopGenVtable {
 
 pub static BINOP_GEN_VTABLE: rt::Const<(rt::VTable<BinopGenVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BinopGenVtable {
         gen_: |p0, p1, p2, p3| rt::pure_virtual(),
         expected: |p0, p1, p2| rt::pure_virtual(),
@@ -5410,7 +5303,7 @@ impl Int32BinopInputShapeTester {
                     break;
                 }
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                         (*this).isolate,
                         (*this).zone,
                         MachineType::Int32(),
@@ -5475,7 +5368,7 @@ impl Int32BinopInputShapeTester {
                 let expect = BinopGen::expected((*this).gen_, (*this).input_a, (*this).input_b);
                 logging::check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, (*this).input_a, (*this).input_b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, (*this).input_a, (*this).input_b),
                     c"expect == m->Call(input_a, input_b)"
                 );
             }
@@ -5489,7 +5382,7 @@ impl Int32BinopInputShapeTester {
             let expect = BinopGen::expected((*this).gen_, (*this).input_a, (*this).input_b);
             logging::check_eq!(
                 expect,
-                CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, (*this).input_a, (*this).input_b),
+                CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, (*this).input_a, (*this).input_b),
                 c"expect == m->Call(input_a, input_b)"
             );
         }
@@ -5502,7 +5395,7 @@ impl Int32BinopInputShapeTester {
             let expect = BinopGen::expected((*this).gen_, (*this).input_a, (*this).input_b);
             logging::check_eq!(
                 expect,
-                CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, (*this).input_a, (*this).input_b),
+                CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, (*this).input_a, (*this).input_b),
                 c"expect == m->Call(input_a, input_b)"
             );
         }

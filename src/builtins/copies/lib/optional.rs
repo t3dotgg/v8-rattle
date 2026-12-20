@@ -8,26 +8,23 @@
 //
 // From third_party/libc++/src/include/__optional/comparison.h, third_party/libc++/src/include/__optional/optional.h
 
+use std::marker::PhantomData;
 use crate::gen_::torque_generated::csa_types::TorqueStructArguments;
 use crate::lib::optional::{
-    OptionalCopyAssignBaseTrue, OptionalDestructBaseTrue, OptionalMoveAssignBaseTrue, OptionalMoveBaseAllocationSite,
-    OptionalMoveBaseTrue, OptionalStorageBaseAllocationSite, __optional_copy_base, __optional_storage_base, nullopt_t,
-    optional,
+    OptionalDestructBaseTrue, OptionalMoveBaseTrue, __optional_copy_assign_base, __optional_copy_base,
+    __optional_move_assign_base, __optional_storage_base, nullopt_t, optional,
 };
 use crate::lib::utility::{IN_PLACE, in_place_t};
 use crate::src::builtins::torque_runtime::Function;
 use crate::src::codegen::code_stub_assembler::CodeStubArguments;
 use crate::src::codegen::tnode::TNode;
-use crate::src::compiler::code_assembler::CodeAssemblerCheckedNode;
-use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::RootIndex;
 
 #[inline]
 pub unsafe fn ne(__x: *const optional<TNode<JSAny>>, __v: *const TNode<JSAny>) -> bool {
     if (*__x).base.base.base.base.base.has_value() {
-        return (*optional::<TNode<JSAny>>::deref(__x)).to_node_ptr() != (*__v).to_node_ptr();
+        return (*optional::deref(__x)).to_node_ptr() != (*__v).to_node_ptr();
     }
     true
 }
@@ -39,33 +36,10 @@ impl OptionalDestructBaseTrue<isize> {
     }
 }
 
-impl OptionalDestructBaseTrue<TNode<AllocationSite>> {
-    #[inline]
-    pub unsafe fn with_in_place_t_heap_object(
-        p1: in_place_t,
-        __args: *mut CodeAssemblerCheckedNode<HeapObject, true>,
-    ) -> Self {
-        Self { __val: <CodeAssemblerCheckedNode<HeapObject, true>>::to_allocation_site_t_node(__args), __engaged: true }
-    }
-}
-
 impl __optional_storage_base<isize, OptionalDestructBaseTrue<isize>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
-        Self { base: OptionalDestructBaseTrue::<isize>::with_in_place_t_usize(p1, p2), _of: std::marker::PhantomData }
-    }
-}
-
-impl OptionalStorageBaseAllocationSite {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
-        p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<HeapObject, true>,
-    ) -> Self {
-        Self {
-            base: OptionalDestructBaseTrue::<TNode<AllocationSite>>::with_in_place_t_heap_object(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalDestructBaseTrue::<isize>::with_in_place_t_usize(p1, p2), _of: PhantomData }
     }
 }
 
@@ -78,90 +52,38 @@ impl __optional_copy_base<isize> {
     }
 }
 
-impl __optional_copy_base<TNode<AllocationSite>> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
-        p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<HeapObject, true>,
-    ) -> Self {
-        Self { base: OptionalStorageBaseAllocationSite::with_in_place_t_and__in_place_t(p1, p2) }
-    }
-}
-
 impl OptionalMoveBaseTrue<isize, __optional_copy_base<isize>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
-        Self { base: __optional_copy_base::<isize>::with_in_place_t_and__usize(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_copy_base::<isize>::with_in_place_t_and__usize(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveBaseAllocationSite {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
-        p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<HeapObject, true>,
-    ) -> Self {
-        Self {
-            base: __optional_copy_base::<TNode<AllocationSite>>::with_in_place_t_and__in_place_t(p1, p2),
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl OptionalCopyAssignBaseTrue<isize> {
+impl __optional_copy_assign_base<isize> {
     #[inline]
     pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
         Self { base: OptionalMoveBaseTrue::<isize, __optional_copy_base<isize>>::with_in_place_t_and__usize(p1, p2) }
     }
 }
 
-impl OptionalCopyAssignBaseTrue<TNode<AllocationSite>> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
-        p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<HeapObject, true>,
-    ) -> Self {
-        Self { base: OptionalMoveBaseAllocationSite::with_in_place_t_and__in_place_t(p1, p2) }
-    }
-}
-
-impl OptionalMoveAssignBaseTrue<isize> {
+impl __optional_move_assign_base<isize> {
     #[inline]
     pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<isize>::with_in_place_t_and__usize(p1, p2) }
-    }
-}
-
-impl OptionalMoveAssignBaseTrue<TNode<AllocationSite>> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
-        p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<HeapObject, true>,
-    ) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<TNode<AllocationSite>>::with_in_place_t_and__in_place_t(p1, p2) }
+        Self { base: __optional_copy_assign_base::<isize>::with_in_place_t_and__usize(p1, p2) }
     }
 }
 
 impl optional<RootIndex> {
     #[inline]
     pub unsafe fn from_nullopt_t_root_index(p1: nullopt_t) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<RootIndex>::new_root_index() }
+        Self { base: __optional_move_assign_base::<RootIndex>::new_root_index() }
     }
 }
 
 impl optional<isize> {
     #[inline]
-    pub unsafe fn from_v_usize(__v: usize) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<isize>::with_in_place_t_and__usize(IN_PLACE, __v) }
-    }
-}
-
-impl optional<TNode<AllocationSite>> {
-    #[inline]
-    pub unsafe fn from_v_heap_object(__v: *mut CodeAssemblerCheckedNode<HeapObject, true>) -> Self {
-        Self {
-            base: OptionalMoveAssignBaseTrue::<TNode<AllocationSite>>::with_in_place_t_and__in_place_t(IN_PLACE, __v),
-        }
+    pub unsafe fn from_value_usize(__v: usize) -> Self {
+        Self { base: __optional_move_assign_base::<isize>::with_in_place_t_and__usize(IN_PLACE, __v) }
     }
 }
 
@@ -172,13 +94,8 @@ impl optional<CodeStubArguments> {
         __args: *mut *mut Function,
         __args_2: *mut TorqueStructArguments,
     ) -> *mut CodeStubArguments {
-        OptionalDestructBaseTrue::<CodeStubArguments>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<CodeStubArguments, OptionalDestructBaseTrue<CodeStubArguments>>::__construct_3::<
-            *mut Function,
-            *mut TorqueStructArguments,
-            *mut *mut Function,
-            *mut TorqueStructArguments,
-        >(&raw mut (*this).base.base.base.base.base, *__args, __args_2);
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<CodeStubArguments, OptionalDestructBaseTrue<CodeStubArguments>>::__construct_with_2_args::<*mut *mut Function, *mut TorqueStructArguments, *mut Function, *mut TorqueStructArguments>(&raw mut (*this).base.base.base.base.base, *__args, __args_2);
         __optional_storage_base::<CodeStubArguments, OptionalDestructBaseTrue<CodeStubArguments>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )

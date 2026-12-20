@@ -4,6 +4,7 @@
 //
 // From test/unittests/parser/ast-value-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrAstValueTestAstRawStringAsArrayIndexTest, UniquePtrAstValueTestBigIntToBooleanIsTrueTest,
     UniquePtrAstValueTestGetStringNormalizesOneByteContentTest, allocator, make_unique,
@@ -84,8 +85,8 @@ impl AstValueTest {
     #[inline]
     pub unsafe fn create_two_byte_string(this: *mut Self, str_: *const i8) -> DirectHandle<String> {
         let length = rt::strlen(str_) as i32;
-        let result = DirectHandle::<SeqTwoByteString>::from_handle(
-            FactoryBase::<Factory>::new_raw_two_byte_string(
+        let result = DirectHandle::from_handle(
+            FactoryBase::new_raw_two_byte_string(
                 Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     as *mut FactoryBase<Factory>,
                 length as u32,
@@ -101,8 +102,8 @@ impl AstValueTest {
 
     #[inline]
     pub unsafe fn create_two_byte_string_with_non_one_byte(this: *mut Self) -> DirectHandle<String> {
-        let result = DirectHandle::<SeqTwoByteString>::from_handle(
-            FactoryBase::<Factory>::new_raw_two_byte_string(
+        let result = DirectHandle::from_handle(
+            FactoryBase::new_raw_two_byte_string(
                 Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     as *mut FactoryBase<Factory>,
                 1,
@@ -130,7 +131,7 @@ pub struct AstValueTestVtable {
 
 pub static AST_VALUE_TEST_VTABLE: rt::Const<(rt::VTable<AstValueTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AstValueTestVtable {
         destroy: AstValueTest::destroy,
         delete: |p0| unsafe {
@@ -158,7 +159,7 @@ impl AstValueTestAstRawStringAsArrayIndexTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(AstRawString::is_one_byte(one_byte)),
+                        assertion_result: AssertionResult::from_bool_2(AstRawString::is_one_byte(one_byte)),
                         expected_result: true
                     }
                 );
@@ -174,7 +175,7 @@ impl AstValueTestAstRawStringAsArrayIndexTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                             58,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -192,7 +193,7 @@ impl AstValueTestAstRawStringAsArrayIndexTest {
             let mut index: u32 = 0;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<bool, bool>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"one_byte->AsArrayIndex(&index)".as_ptr(),
                     c"expected_success".as_ptr(),
@@ -271,7 +272,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AstRawStringAsArrayIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 54), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 54), UniquePtrAstValueTestAstRawStringAsArrayIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AstValueTestAstRawStringAsArrayIndexTest>, UniquePtrAstValueTestAstRawStringAsArrayIndexTest>(TestFactoryImpl::<AstValueTestAstRawStringAsArrayIndexTest>::new_ast_value_test_ast_raw_string_as_array_index_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AstRawStringAsArrayIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 54), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 54), UniquePtrAstValueTestAstRawStringAsArrayIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestAstRawStringAsArrayIndexTest>(TestFactoryImpl::<AstValueTestAstRawStringAsArrayIndexTest>::new_ast_value_test_ast_raw_string_as_array_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -301,7 +302,7 @@ pub static AST_VALUE_TEST_AST_RAW_STRING_AS_ARRAY_INDEX_TEST_VTABLE: rt::Const<(
     rt::VTable<AstValueTestAstRawStringAsArrayIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AstValueTestAstRawStringAsArrayIndexTestVtable {
         destroy: AstValueTestAstRawStringAsArrayIndexTest::destroy,
         delete: |p0| unsafe {
@@ -328,7 +329,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_two_byte_representation(
+                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
                         two_byte_str.arrow().arrow().arrow()
                     )),
                     expected_result: true
@@ -346,7 +347,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         92,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -372,7 +373,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(AstRawString::is_one_byte(raw)),
+                    assertion_result: AssertionResult::from_bool_2(AstRawString::is_one_byte(raw)),
                     expected_result: true
                 }
             );
@@ -388,7 +389,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         95,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -408,7 +409,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(AstRawString::as_array_index(raw, &raw mut index)),
+                    assertion_result: AssertionResult::from_bool_2(AstRawString::as_array_index(raw, &raw mut index)),
                     expected_result: true
                 }
             );
@@ -424,7 +425,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         97,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -476,7 +477,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_one_byte_representation(
+                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
                         internalized_unhashed.arrow().arrow().arrow()
                     )),
                     expected_result: true
@@ -494,7 +495,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         104,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -520,7 +521,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_one_byte_representation(
+                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
                         internalized_prehashed.arrow().arrow().arrow()
                     )),
                     expected_result: true
@@ -538,7 +539,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -558,7 +559,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_two_byte_representation(
+                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
                         non_one_byte_str.arrow().arrow().arrow()
                     )),
                     expected_result: true
@@ -576,7 +577,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         114,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -609,7 +610,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(AstRawString::as_array_index(
+                    assertion_result: AssertionResult::from_bool_2(AstRawString::as_array_index(
                         raw_non_one_byte,
                         &raw mut index
                     )),
@@ -628,7 +629,7 @@ impl AstValueTestGetStringNormalizesOneByteContentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         118,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -651,7 +652,7 @@ pub static AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_TEST_INFO:
 
 pub unsafe fn start_ast_value_test_get_string_normalizes_one_byte_content_test_test_info() {
     *AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetStringNormalizesOneByteContent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 90), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 90), UniquePtrAstValueTestGetStringNormalizesOneByteContentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AstValueTestGetStringNormalizesOneByteContentTest>, UniquePtrAstValueTestGetStringNormalizesOneByteContentTest>(TestFactoryImpl::<AstValueTestGetStringNormalizesOneByteContentTest>::new_ast_value_test_get_string_normalizes_one_byte_content_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetStringNormalizesOneByteContent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 90), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 90), UniquePtrAstValueTestGetStringNormalizesOneByteContentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestGetStringNormalizesOneByteContentTest>(TestFactoryImpl::<AstValueTestGetStringNormalizesOneByteContentTest>::new_ast_value_test_get_string_normalizes_one_byte_content_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -682,7 +683,7 @@ pub static AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_VTABLE: rt
     rt::VTable<AstValueTestGetStringNormalizesOneByteContentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AstValueTestGetStringNormalizesOneByteContentTestVtable {
         destroy: AstValueTestGetStringNormalizesOneByteContentTest::destroy,
         delete: |p0| unsafe {
@@ -708,7 +709,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0".as_ptr())
                     )),
                     expected_result: false
@@ -726,7 +727,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         122,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -745,7 +746,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0b0".as_ptr())
                     )),
                     expected_result: false
@@ -763,7 +764,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         123,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -782,7 +783,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0o0".as_ptr())
                     )),
                     expected_result: false
@@ -800,7 +801,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -819,7 +820,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0x0".as_ptr())
                     )),
                     expected_result: false
@@ -837,7 +838,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -856,7 +857,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0b000".as_ptr())
                     )),
                     expected_result: false
@@ -874,7 +875,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         126,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -893,7 +894,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0o00000".as_ptr())
                     )),
                     expected_result: false
@@ -911,7 +912,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         127,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -935,7 +936,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"3".as_ptr())
                     )),
                     expected_result: true
@@ -953,7 +954,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         130,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -972,7 +973,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0b1".as_ptr())
                     )),
                     expected_result: true
@@ -990,7 +991,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1009,7 +1010,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0o6".as_ptr())
                     )),
                     expected_result: true
@@ -1027,7 +1028,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         132,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1046,7 +1047,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0xA".as_ptr())
                     )),
                     expected_result: true
@@ -1064,7 +1065,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         133,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1083,7 +1084,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0b0000001".as_ptr())
                     )),
                     expected_result: true
@@ -1101,7 +1102,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1125,7 +1126,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Literal::to_boolean_is_true(
+                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
                         AstValueTest::new_bigint(this as *mut AstValueTest, c"0x0000D00C0".as_ptr())
                     )),
                     expected_result: true
@@ -1143,7 +1144,7 @@ impl AstValueTestBigIntToBooleanIsTrueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
                         136,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1165,7 +1166,7 @@ pub static AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_ast_value_test_bigint_to_boolean_is_true_test_test_info() {
     *AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BigIntToBooleanIsTrue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 121), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 121), UniquePtrAstValueTestBigIntToBooleanIsTrueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AstValueTestBigIntToBooleanIsTrueTest>, UniquePtrAstValueTestBigIntToBooleanIsTrueTest>(TestFactoryImpl::<AstValueTestBigIntToBooleanIsTrueTest>::new_ast_value_test_bigint_to_boolean_is_true_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BigIntToBooleanIsTrue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 121), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 121), UniquePtrAstValueTestBigIntToBooleanIsTrueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestBigIntToBooleanIsTrueTest>(TestFactoryImpl::<AstValueTestBigIntToBooleanIsTrueTest>::new_ast_value_test_bigint_to_boolean_is_true_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1195,7 +1196,7 @@ pub static AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_VTABLE: rt::Const<(
     rt::VTable<AstValueTestBigIntToBooleanIsTrueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AstValueTestBigIntToBooleanIsTrueTestVtable {
         destroy: AstValueTestBigIntToBooleanIsTrueTest::destroy,
         delete: |p0| unsafe {

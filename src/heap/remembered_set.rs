@@ -84,7 +84,8 @@ impl RememberedSetOperations {
             let chunk = BasePage::chunk_mut(page as *mut BasePage);
             let start_offset = MemoryChunk::offset(chunk, start);
             let end_offset = MemoryChunk::offset_maybe_out_of_range(chunk, end);
-            BasicSlotSet::<4>::remove_range::<
+            rt::dcheck!(start_offset <= end_offset);
+            BasicSlotSet::remove_range::<
                 { BasicSlotSet::<4>::BITS_PER_BUCKET },
                 { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
             >(
@@ -130,7 +131,7 @@ impl<const TYPE: u32> RememberedSet<TYPE> {
             return;
         }
         slot_set::SlotSet::merge(slot_set, other_slot_set, MutablePage::buckets_in_slot_set(chunk));
-        BasicSlotSet::<4>::delete(other_slot_set as *mut BasicSlotSet<4>);
+        BasicSlotSet::delete(other_slot_set as *mut BasicSlotSet<4>);
     }
 
     /// Given a page and a range of slots in that page, this function removes the
@@ -189,7 +190,7 @@ impl<const TYPE: u32> RememberedSet<TYPE> {
                 possibly_empty_buckets,
             ) as i32);
             if !PossiblyEmptyBuckets::is_empty(possibly_empty_buckets) {
-                WorklistLocal::<*mut MutablePage, 64>::push(empty_chunks, chunk);
+                WorklistLocal::push(empty_chunks, chunk);
             }
         }
         slots
@@ -197,6 +198,7 @@ impl<const TYPE: u32> RememberedSet<TYPE> {
 
     #[inline]
     pub unsafe fn check_possibly_empty_buckets(chunk: *mut MutablePage) -> bool {
+        // DCHECK(type == OLD_TO_NEW || type == OLD_TO_NEW_BACKGROUND);
         let slot_set = MutablePage::slot_set_non_atomic::<TYPE>(chunk);
         if !slot_set.is_null()
             && slot_set::SlotSet::check_possibly_empty_buckets(
@@ -258,6 +260,7 @@ impl<const TYPE: u32> RememberedSet<TYPE> {
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(slot_set);
     pub unsafe fn iterate_typed_typed_slot_set(
         slot_set: *mut TypedSlotSet,
         callback: impl Fn(SlotType, usize) -> SlotCallbackResult + Copy,
@@ -323,6 +326,7 @@ impl UpdateTypedSlotHelper {
         let mut code = InstructionStream::from_entry_address(entry_address);
         let old_code = code;
         let result: SlotCallbackResult = callback(FullMaybeObjectSlot::from_tagged_impl(&raw mut code.base.base));
+        // DCHECK(!HasWeakHeapObjectTag(code));
         if code.base.base.ne(old_code.base.base) {
             *memory::<usize>(entry_address) = InstructionStream::instruction_start(code.arrow());
         }
@@ -336,9 +340,11 @@ impl UpdateTypedSlotHelper {
         rinfo: *mut WritableRelocInfo,
         callback: impl Fn(FullMaybeObjectSlot) -> SlotCallbackResult + Copy,
     ) -> SlotCallbackResult {
+        // DCHECK(RelocInfo::is_code_target_mode(rinfo->rmode()));
         let old_target = InstructionStream::from_target_address(RelocInfo::target_address(rinfo as *mut RelocInfo));
         let mut new_target = old_target;
         let result: SlotCallbackResult = callback(FullMaybeObjectSlot::from_tagged_impl(&raw mut new_target.base.base));
+        // DCHECK(!HasWeakHeapObjectTag(new_target));
         if new_target.base.base.ne(old_target.base.base) {
             WritableRelocInfo::set_target_address(
                 rinfo,
@@ -357,15 +363,17 @@ impl UpdateTypedSlotHelper {
         rinfo: *mut WritableRelocInfo,
         callback: impl Fn(FullMaybeObjectSlot) -> SlotCallbackResult + Copy,
     ) -> SlotCallbackResult {
+        // DCHECK(RelocInfo::is_embedded_object_mode(rinfo->rmode()));
         let old_target = RelocInfo::target_object(rinfo as *mut RelocInfo);
         let mut new_target = old_target;
         let result: SlotCallbackResult = callback(FullMaybeObjectSlot::from_tagged_impl(
             &raw mut new_target as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
         ));
+        // DCHECK(!HasWeakHeapObjectTag(new_target));
         if new_target.base.ne(old_target.base) {
             WritableRelocInfo::set_target_object(
                 rinfo,
-                cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(new_target),
+                cast::<HeapObject, HeapObject, _, _>(new_target),
                 ICacheFlushMode::FLUSH_ICACHE_IF_NEEDED,
             );
         }
@@ -400,15 +408,16 @@ impl UpdateTypedSlotHelper {
                 return Self::update_embedded_pointer(heap, &raw mut rinfo, callback);
             }
             SlotType::ConstPoolEmbeddedObjectCompressed => {
-                let old_target = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
+                let old_target = cast::<HeapObject, Object, _, TaggedHeapObject>(TaggedObject::with_usize(
                     V8HeapCompressionScheme::decompress_tagged(*memory::<u32>(addr)),
                 ));
                 let mut new_target = old_target;
                 let result: SlotCallbackResult = callback(FullMaybeObjectSlot::from_tagged_impl(
                     &raw mut new_target as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
                 ));
+                // DCHECK(!HasWeakHeapObjectTag(new_target));
                 if new_target.base.ne(old_target.base) {
-                    WritableJitAllocation::write_value::<u32>(
+                    WritableJitAllocation::write_value(
                         jit_allocation,
                         addr,
                         V8HeapCompressionScheme::compress_object(new_target.base.ptr()),
@@ -417,15 +426,14 @@ impl UpdateTypedSlotHelper {
                 return result;
             }
             SlotType::ConstPoolEmbeddedObjectFull => {
-                let old_target = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
-                    *memory::<usize>(addr),
-                ));
+                let old_target =
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(TaggedObject::with_usize(*memory::<usize>(addr)));
                 let mut new_target = old_target;
                 let result: SlotCallbackResult = callback(FullMaybeObjectSlot::from_tagged_impl(
                     &raw mut new_target as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
                 ));
                 if new_target.base.ne(old_target.base) {
-                    WritableJitAllocation::write_value::<usize>(jit_allocation, addr, new_target.base.ptr());
+                    WritableJitAllocation::write_value(jit_allocation, addr, new_target.base.ptr());
                 }
                 return result;
             }
@@ -453,7 +461,7 @@ impl UpdateTypedSlotHelper {
             }
             SlotType::ConstPoolEmbeddedObjectCompressed => {
                 let full = V8HeapCompressionScheme::decompress_tagged(*memory::<u32>(addr));
-                return cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(full));
+                return cast::<HeapObject, Object, _, _>(TaggedObject::with_usize(full));
             }
             SlotType::ConstPoolEmbeddedObjectFull => {
                 let slot = FullHeapObjectSlot::new(addr);

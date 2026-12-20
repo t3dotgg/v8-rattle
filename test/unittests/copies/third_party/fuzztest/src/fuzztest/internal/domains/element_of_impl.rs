@@ -14,6 +14,7 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/element_of_impl.h
 
+use std::marker::PhantomData;
 use crate::experimental::fuzztests::modules_fuzztest::{
     DefaultExportKind, DriverActionKind, EdgeKind, OpKind, SyntheticModuleKind, ThenSettleKind, WrapperKind,
 };
@@ -31,7 +32,7 @@ use crate::lib::json::value::Value;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::string_view::string_view;
-use crate::lib::vector::{VectorU16Vector, VectorU8Vector, vector};
+use crate::lib::vector::vector;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::copies::lib::algorithm::find_str_wrap_iter;
 use crate::src::copies::lib::vector::VectorBool;
@@ -39,9 +40,7 @@ use crate::src::wasm::value_type::{GenericKind, Nullability, ValueType};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::FuzzExtMulPairwiseTree;
 use crate::third_party::abseil_cpp::absl::status::status::{Status, invalid_argument_error, ok_status};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBaseBoolElementOfImpl, DomainBaseU16ElementOfImpl, DomainBaseU8ElementOfImpl,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{DomainBase, DomainBaseBoolElementOfImpl};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
@@ -55,25 +54,23 @@ impl ElementOfImpl<Value> {
     #[inline]
     pub unsafe fn new_copy_value(other: *const Self) -> Self {
         Self {
-            base: <DomainBase<ElementOfImpl<Value>, Value, ElementOfImplCorpusType>>::new_copy_domain_base_2(
+            base: DomainBase::new_copy(
                 other as *const DomainBase<ElementOfImpl<Value>, Value, ElementOfImplCorpusType>,
             ),
             values: vector::<Value, allocator<Value>>::new_copy_value(&raw const (*other).values),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn destroy_value(this: *mut Self) {
         vector::<Value, allocator<Value>>::destroy_value(&raw mut (*this).values);
-        <DomainBase<ElementOfImpl<Value>, Value, ElementOfImplCorpusType>>::destroy(
-            this as *mut DomainBase<ElementOfImpl<Value>, Value, ElementOfImplCorpusType>,
-        );
+        DomainBase::destroy(this as *mut DomainBase<ElementOfImpl<Value>, Value, ElementOfImplCorpusType>);
     }
 
     #[inline]
     pub unsafe fn get_value_value(ret: *mut Value, this: *const Self, value: ElementOfImplCorpusType) {
-        construct_copy_value(ret, vector::<Value, allocator<Value>>::index(&raw const (*this).values, value));
+        construct_copy_value(ret, vector::index(&raw const (*this).values, value));
     }
 }
 
@@ -81,7 +78,7 @@ impl ElementOfImpl<bool, VectorBool> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBaseBoolElementOfImpl) =
-            DomainBaseBoolElementOfImpl::new_copy_domain_base_2(other as *const DomainBaseBoolElementOfImpl);
+            DomainBaseBoolElementOfImpl::new_copy(other as *const DomainBaseBoolElementOfImpl);
         VectorBool::construct_copy(&raw mut (*this).values, &raw const (*other).values);
     }
 
@@ -98,8 +95,8 @@ impl ElementOfImpl<bool, VectorBool> {
                     47,
                     c"!values_.empty()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<37>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -123,57 +120,103 @@ impl ElementOfImpl<bool, VectorBool> {
         // where `operator==` exists but it either doens't compile or it gives the
         // wrong answer.
         // TODO(b/298068402): Improve this.
-        let it = find_bit_iterator::<VectorBool>(
+        let it = find_bit_iterator(
             VectorBool::begin(&raw const (*this).values),
             VectorBool::end(&raw const (*this).values),
             v,
         );
-        if eq::<VectorBool>(it, VectorBool::end(&raw const (*this).values)) {
+        if eq(it, VectorBool::end(&raw const (*this).values)) {
             optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
         } else {
-            optional::<usize>::from_v(
-                sub::<VectorBool>(it, VectorBool::begin(&raw const (*this).values)) as ElementOfImplCorpusType
-            )
+            optional::from_value(sub(it, VectorBool::begin(&raw const (*this).values)) as ElementOfImplCorpusType)
         }
     }
 }
 
-impl ElementOfImpl<vector<u8, allocator<u8>>> {
+impl ElementOfImpl<u32> {
     #[inline]
-    pub unsafe fn new_copy_u8(other: *const Self) -> Self {
+    pub unsafe fn new_copy_u32(other: *const Self) -> Self {
         Self {
-            base: DomainBaseU8ElementOfImpl::new_copy_domain_base_2(other as *const DomainBaseU8ElementOfImpl),
-            values: VectorU8Vector::new_copy_u8(&raw const (*other).values),
-            _of: std::marker::PhantomData,
+            base: DomainBase::new_copy(other as *const DomainBase<ElementOfImpl<u32>, u32, ElementOfImplCorpusType>),
+            values: vector::<u32, allocator<u32>>::new_copy_u32(&raw const (*other).values),
+            _of: PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn get_value_u8(ret: *mut vector<u8, allocator<u8>>, this: *const Self, value: ElementOfImplCorpusType) {
-        *ret = vector::<u8, allocator<u8>>::new_copy_vector(VectorU8Vector::index(&raw const (*this).values, value));
-    }
-
-    #[inline]
-    pub unsafe fn get_printer_u8(this: *const Self) -> StringPrinter { autodetect_type_printer_5() }
-}
-
-impl ElementOfImpl<vector<u16, allocator<u16>>> {
-    #[inline]
-    pub unsafe fn new_copy_u16(other: *const Self) -> Self {
-        Self {
-            base: DomainBaseU16ElementOfImpl::new_copy_domain_base_2(other as *const DomainBaseU16ElementOfImpl),
-            values: VectorU16Vector::new_copy_vector_vector(&raw const (*other).values),
-            _of: std::marker::PhantomData,
+    pub unsafe fn init_u32(this: *mut Self, mut prng: BitGenRef) -> ElementOfImplCorpusType {
+        let mut seed = <DomainBase<ElementOfImpl<u32>, u32, ElementOfImplCorpusType>>::maybe_get_random_seed_u32(
+            this as *mut DomainBase<ElementOfImpl<u32>, u32, ElementOfImplCorpusType>,
+            prng,
+        );
+        if seed.to_bool() {
+            return *optional::deref_mut(&raw mut seed);
         }
+        uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
+            &raw mut prng,
+            0,
+            vector::<u32, allocator<u32>>::size_u32(&raw const (*this).values),
+        )
     }
 
     #[inline]
-    pub unsafe fn get_value_u16(
-        ret: *mut vector<u16, allocator<u16>>,
-        this: *const Self,
-        value: ElementOfImplCorpusType,
+    pub unsafe fn mutate_u32(
+        this: *mut Self,
+        val: *mut ElementOfImplCorpusType,
+        mut prng: BitGenRef,
+        p3: *const MutationMetadata,
+        only_shrink: bool,
     ) {
-        *ret = vector::<u16, allocator<u16>>::new_copy(VectorU16Vector::index(&raw const (*this).values, value));
+        if vector::<u32, allocator<u32>>::size_u32(&raw const (*this).values) <= 1 {
+            return;
+        }
+        if only_shrink {
+            let mut index = *val;
+            if index == 0 {
+                return;
+            }
+            index = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, index);
+            *val = index;
+            return;
+        }
+        // Choose a different index.
+        let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
+            &raw mut prng,
+            1,
+            vector::<u32, allocator<u32>>::size_u32(&raw const (*this).values),
+        );
+        let mut index = *val;
+        index = index.wrapping_add(offset);
+        if index >= vector::<u32, allocator<u32>>::size_u32(&raw const (*this).values) {
+            index = index.wrapping_sub(vector::<u32, allocator<u32>>::size_u32(&raw const (*this).values));
+        }
+        *val = index;
+    }
+
+    #[inline]
+    pub unsafe fn get_value_u32(this: *const Self, value: ElementOfImplCorpusType) -> u32 {
+        *vector::<u32, allocator<u32>>::index_u32(&raw const (*this).values, value)
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value_u32(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: ElementOfImplCorpusType,
+    ) {
+        if corpus_value < vector::<u32, allocator<u32>>::size_u32(&raw const (*this).values) {
+            ok_status(ret);
+            return;
+        }
+        invalid_argument_error(
+            ret,
+            string_view::of(c"Invalid ElementOf() value"),
+            SourceLocation::current(
+                rt::zeroed!(PrivateTag),
+                114,
+                c"../../third_party/fuzztest/src/fuzztest/internal/domains/element_of_impl.h".as_ptr(),
+            ),
+        );
     }
 }
 
@@ -191,7 +234,7 @@ impl ElementOfImplGenericKind {
             base: <DomainBase<Self, GenericKind, ElementOfImplCorpusType>>::new_copy_generic_kind(
                 other as *const DomainBase<Self, GenericKind, ElementOfImplCorpusType>,
             ),
-            values: vector::<u32, allocator<u32>>::new_copy(&raw const (*other).values),
+            values: vector::new_copy(&raw const (*other).values),
         }
     }
 
@@ -201,13 +244,13 @@ impl ElementOfImplGenericKind {
             base: <DomainBase<Self, GenericKind, ElementOfImplCorpusType>>::new_move_generic_kind(
                 other as *mut DomainBase<Self, GenericKind, ElementOfImplCorpusType>,
             ),
-            values: vector::<u32, allocator<u32>>::new_move(&raw mut (*other).values),
+            values: vector::new_move(&raw mut (*other).values),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).values);
+        vector::destroy(&raw mut (*this).values);
         <DomainBase<Self, GenericKind, ElementOfImplCorpusType>>::destroy_generic_kind(
             this as *mut DomainBase<Self, GenericKind, ElementOfImplCorpusType>,
         );
@@ -217,18 +260,18 @@ impl ElementOfImplGenericKind {
     pub unsafe fn construct(this: *mut Self, values: *mut vector<u32, allocator<u32>>) {
         *(this as *mut DomainBase<Self, GenericKind, ElementOfImplCorpusType>) =
             <DomainBase<Self, GenericKind, ElementOfImplCorpusType>>::new_generic_kind();
-        (*this).values = vector::<u32, allocator<u32>>::new_move(values);
+        (*this).values = vector::new_move(values);
         {
             rt::temp!(t, LogMessageFatal);
-            if !!vector::<u32, allocator<u32>>::empty(&raw const (*this).values) {
+            if !!vector::empty(&raw const (*this).values) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/element_of_impl.h".as_ptr(),
                     47,
                     c"!values_.empty()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<37>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -245,12 +288,12 @@ impl ElementOfImplGenericKind {
             prng,
         );
         if seed.to_bool() {
-            return *optional::<usize>::deref_mut(&raw mut seed);
+            return *optional::deref_mut(&raw mut seed);
         }
-        uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+        uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
             &raw mut prng,
             0,
-            vector::<u32, allocator<u32>>::size(&raw const (*this).values),
+            vector::size(&raw const (*this).values),
         )
     }
 
@@ -262,7 +305,7 @@ impl ElementOfImplGenericKind {
         p3: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        if vector::<u32, allocator<u32>>::size(&raw const (*this).values) <= 1 {
+        if vector::size(&raw const (*this).values) <= 1 {
             return;
         }
         if only_shrink {
@@ -270,27 +313,27 @@ impl ElementOfImplGenericKind {
             if index == 0 {
                 return;
             }
-            index = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 0, index);
+            index = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, index);
             *val = index;
             return;
         }
         // Choose a different index.
-        let offset = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+        let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
             &raw mut prng,
             1,
-            vector::<u32, allocator<u32>>::size(&raw const (*this).values),
+            vector::size(&raw const (*this).values),
         );
         let mut index = *val;
         index = index.wrapping_add(offset);
-        if index >= vector::<u32, allocator<u32>>::size(&raw const (*this).values) {
-            index = index.wrapping_sub(vector::<u32, allocator<u32>>::size(&raw const (*this).values));
+        if index >= vector::size(&raw const (*this).values) {
+            index = index.wrapping_sub(vector::size(&raw const (*this).values));
         }
         *val = index;
     }
 
     #[inline]
     pub unsafe fn get_value(this: *const Self, value: ElementOfImplCorpusType) -> GenericKind {
-        *vector::<u32, allocator<u32>>::index(&raw const (*this).values, value)
+        *vector::index(&raw const (*this).values, value)
     }
 
     #[inline]
@@ -302,18 +345,11 @@ impl ElementOfImplGenericKind {
         // where `operator==` exists but it either doens't compile or it gives the
         // wrong answer.
         // TODO(b/298068402): Improve this.
-        let it = find_wrap_iter_6::<GenericKind>(
-            vector::<u32, allocator<u32>>::begin(&raw const (*this).values),
-            vector::<u32, allocator<u32>>::end(&raw const (*this).values),
-            v,
-        );
-        if eq_wrap_iter_wrap_iter::<GenericKind>(it, vector::<u32, allocator<u32>>::end(&raw const (*this).values)) {
+        let it = find_wrap_iter_6(vector::begin(&raw const (*this).values), vector::end(&raw const (*this).values), v);
+        if eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*this).values)) {
             optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
         } else {
-            optional::<usize>::from_v(sub_wrap_iter::<GenericKind>(
-                it,
-                vector::<u32, allocator<u32>>::begin(&raw const (*this).values),
-            ) as ElementOfImplCorpusType)
+            optional::from_value(sub_wrap_iter(it, vector::begin(&raw const (*this).values)) as ElementOfImplCorpusType)
         }
     }
 
@@ -327,12 +363,12 @@ impl ElementOfImplGenericKind {
 
     #[inline]
     pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: ElementOfImplCorpusType) {
-        IRObject::from_corpus::<ElementOfImplCorpusType>(ret, v);
+        IRObject::from_corpus(ret, v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: ElementOfImplCorpusType) {
-        if corpus_value < vector::<u32, allocator<u32>>::size(&raw const (*this).values) {
+        if corpus_value < vector::size(&raw const (*this).values) {
             ok_status(ret);
             return;
         }
@@ -362,7 +398,7 @@ impl ElementOfImplWasmOpcode {
             base: <DomainBase<Self, WasmOpcode, ElementOfImplCorpusType>>::new_copy_wasm_opcode_element_of_impl(
                 other as *const DomainBase<Self, WasmOpcode, ElementOfImplCorpusType>,
             ),
-            values: vector::<u32, allocator<u32>>::new_copy(&raw const (*other).values),
+            values: vector::new_copy(&raw const (*other).values),
         }
     }
 
@@ -372,13 +408,13 @@ impl ElementOfImplWasmOpcode {
             base: <DomainBase<Self, WasmOpcode, ElementOfImplCorpusType>>::new_move_wasm_opcode(
                 other as *mut DomainBase<Self, WasmOpcode, ElementOfImplCorpusType>,
             ),
-            values: vector::<u32, allocator<u32>>::new_move(&raw mut (*other).values),
+            values: vector::new_move(&raw mut (*other).values),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).values);
+        vector::destroy(&raw mut (*this).values);
         <DomainBase<Self, WasmOpcode, ElementOfImplCorpusType>>::destroy_wasm_opcode(
             this as *mut DomainBase<Self, WasmOpcode, ElementOfImplCorpusType>,
         );
@@ -388,18 +424,18 @@ impl ElementOfImplWasmOpcode {
     pub unsafe fn construct(this: *mut Self, values: *mut vector<u32, allocator<u32>>) {
         *(this as *mut DomainBase<Self, WasmOpcode, ElementOfImplCorpusType>) =
             <DomainBase<Self, WasmOpcode, ElementOfImplCorpusType>>::new_wasm_opcode();
-        (*this).values = vector::<u32, allocator<u32>>::new_move(values);
+        (*this).values = vector::new_move(values);
         {
             rt::temp!(t, LogMessageFatal);
-            if !!vector::<u32, allocator<u32>>::empty(&raw const (*this).values) {
+            if !!vector::empty(&raw const (*this).values) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/element_of_impl.h".as_ptr(),
                     47,
                     c"!values_.empty()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<37>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -417,12 +453,12 @@ impl ElementOfImplWasmOpcode {
                 prng,
             );
         if seed.to_bool() {
-            return *optional::<usize>::deref_mut(&raw mut seed);
+            return *optional::deref_mut(&raw mut seed);
         }
-        uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+        uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
             &raw mut prng,
             0,
-            vector::<u32, allocator<u32>>::size(&raw const (*this).values),
+            vector::size(&raw const (*this).values),
         )
     }
 
@@ -434,7 +470,7 @@ impl ElementOfImplWasmOpcode {
         p3: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        if vector::<u32, allocator<u32>>::size(&raw const (*this).values) <= 1 {
+        if vector::size(&raw const (*this).values) <= 1 {
             return;
         }
         if only_shrink {
@@ -442,27 +478,27 @@ impl ElementOfImplWasmOpcode {
             if index == 0 {
                 return;
             }
-            index = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 0, index);
+            index = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, index);
             *val = index;
             return;
         }
         // Choose a different index.
-        let offset = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+        let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
             &raw mut prng,
             1,
-            vector::<u32, allocator<u32>>::size(&raw const (*this).values),
+            vector::size(&raw const (*this).values),
         );
         let mut index = *val;
         index = index.wrapping_add(offset);
-        if index >= vector::<u32, allocator<u32>>::size(&raw const (*this).values) {
-            index = index.wrapping_sub(vector::<u32, allocator<u32>>::size(&raw const (*this).values));
+        if index >= vector::size(&raw const (*this).values) {
+            index = index.wrapping_sub(vector::size(&raw const (*this).values));
         }
         *val = index;
     }
 
     #[inline]
     pub unsafe fn get_value(this: *const Self, value: ElementOfImplCorpusType) -> WasmOpcode {
-        *vector::<u32, allocator<u32>>::index(&raw const (*this).values, value)
+        *vector::index(&raw const (*this).values, value)
     }
 
     #[inline]
@@ -474,18 +510,11 @@ impl ElementOfImplWasmOpcode {
         // where `operator==` exists but it either doens't compile or it gives the
         // wrong answer.
         // TODO(b/298068402): Improve this.
-        let it = find_wrap_iter_6::<WasmOpcode>(
-            vector::<u32, allocator<u32>>::begin(&raw const (*this).values),
-            vector::<u32, allocator<u32>>::end(&raw const (*this).values),
-            v,
-        );
-        if eq_wrap_iter_wrap_iter::<WasmOpcode>(it, vector::<u32, allocator<u32>>::end(&raw const (*this).values)) {
+        let it = find_wrap_iter_6(vector::begin(&raw const (*this).values), vector::end(&raw const (*this).values), v);
+        if eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*this).values)) {
             optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
         } else {
-            optional::<usize>::from_v(sub_wrap_iter::<WasmOpcode>(
-                it,
-                vector::<u32, allocator<u32>>::begin(&raw const (*this).values),
-            ) as ElementOfImplCorpusType)
+            optional::from_value(sub_wrap_iter(it, vector::begin(&raw const (*this).values)) as ElementOfImplCorpusType)
         }
     }
 
@@ -499,12 +528,12 @@ impl ElementOfImplWasmOpcode {
 
     #[inline]
     pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: ElementOfImplCorpusType) {
-        IRObject::from_corpus::<ElementOfImplCorpusType>(ret, v);
+        IRObject::from_corpus(ret, v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: ElementOfImplCorpusType) {
-        if corpus_value < vector::<u32, allocator<u32>>::size(&raw const (*this).values) {
+        if corpus_value < vector::size(&raw const (*this).values) {
             ok_status(ret);
             return;
         }
@@ -530,20 +559,19 @@ impl ElementOfImpl<i8> {
         // where `operator==` exists but it either doens't compile or it gives the
         // wrong answer.
         // TODO(b/298068402): Improve this.
-        let it = find_str_wrap_iter(
-            vector::<i8, allocator<i8>>::begin(&raw const (*this).values),
-            vector::<i8, allocator<i8>>::end(&raw const (*this).values),
-            v,
-        );
-        if eq_wrap_iter_wrap_iter::<i8>(it, vector::<i8, allocator<i8>>::end(&raw const (*this).values)) {
+        let it =
+            find_str_wrap_iter(vector::begin(&raw const (*this).values), vector::end(&raw const (*this).values), v);
+        if eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*this).values)) {
             optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
         } else {
-            optional::<usize>::from_v(sub_wrap_iter::<i8>(
-                it,
-                vector::<i8, allocator<i8>>::begin(&raw const (*this).values),
-            ) as ElementOfImplCorpusType)
+            optional::from_value(sub_wrap_iter(it, vector::begin(&raw const (*this).values)) as ElementOfImplCorpusType)
         }
     }
+}
+
+impl ElementOfImpl<vector<u8, allocator<u8>>> {
+    #[inline]
+    pub unsafe fn get_printer_u8(this: *const Self) -> StringPrinter { autodetect_type_printer_5() }
 }
 
 impl rt::Destroy for ElementOfImpl<Value> {
@@ -553,85 +581,77 @@ impl rt::Destroy for ElementOfImpl<Value> {
 
 impl rt::Destroy for ElementOfImpl<bool, VectorBool> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<bool, VectorBool>) { ElementOfImpl::<bool, VectorBool>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<bool, VectorBool>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<i8>) { <ElementOfImpl<i8>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<i8>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<i32>) { <ElementOfImpl<i32>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<i32>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<vector<u8, allocator<u8>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<vector<u8, allocator<u8>>>) {
-        <ElementOfImpl<vector<u8, allocator<u8>>>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<vector<u8, allocator<u8>>>) { ElementOfImpl::destroy_2(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<vector<u16, allocator<u16>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<vector<u16, allocator<u16>>>) {
-        <ElementOfImpl<vector<u16, allocator<u16>>>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<vector<u16, allocator<u16>>>) { ElementOfImpl::destroy_2(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<u32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<u32>) { <ElementOfImpl<u32>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<u32>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<DefaultExportKind> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<DefaultExportKind>) { <ElementOfImpl<DefaultExportKind>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<DefaultExportKind>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<DriverActionKind> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<DriverActionKind>) { <ElementOfImpl<DriverActionKind>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<DriverActionKind>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<EdgeKind> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<EdgeKind>) { <ElementOfImpl<EdgeKind>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<EdgeKind>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<OpKind> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<OpKind>) { <ElementOfImpl<OpKind>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<OpKind>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<SyntheticModuleKind> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<SyntheticModuleKind>) {
-        <ElementOfImpl<SyntheticModuleKind>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<SyntheticModuleKind>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<ThenSettleKind> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<ThenSettleKind>) { <ElementOfImpl<ThenSettleKind>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<ThenSettleKind>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<WrapperKind> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<WrapperKind>) { <ElementOfImpl<WrapperKind>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<WrapperKind>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<SharedFlag> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<SharedFlag>) { <ElementOfImpl<SharedFlag>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<SharedFlag>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<FuzzExtMulPairwiseTree> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<FuzzExtMulPairwiseTree>) {
-        <ElementOfImpl<FuzzExtMulPairwiseTree>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<FuzzExtMulPairwiseTree>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImplGenericKind {
@@ -641,12 +661,12 @@ impl rt::Destroy for ElementOfImplGenericKind {
 
 impl rt::Destroy for ElementOfImpl<Nullability> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<Nullability>) { <ElementOfImpl<Nullability>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<Nullability>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImpl<ValueType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<ValueType>) { <ElementOfImpl<ValueType>>::destroy(this) }
+    unsafe fn destroy(this: *mut ElementOfImpl<ValueType>) { ElementOfImpl::destroy(this) }
 }
 
 impl rt::Destroy for ElementOfImplWasmOpcode {

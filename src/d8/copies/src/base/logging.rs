@@ -12,7 +12,7 @@ pub unsafe fn cmp_eq_impl(
     lhs: __hash_const_iterator<*mut __hash_node<*mut DynamicImportData, *mut DynamicImportData>>,
     rhs: __hash_const_iterator<*mut __hash_node<*mut DynamicImportData, *mut DynamicImportData>>,
 ) -> bool {
-    eq_hash_const_iterator::<*mut DynamicImportData, *mut DynamicImportData>(lhs, rhs)
+    eq_hash_const_iterator(lhs, rhs)
 }
 
 #[inline(always)]
@@ -20,5 +20,5 @@ pub unsafe fn cmp_ne_impl(
     lhs: __hash_const_iterator<*mut __hash_node<*mut DynamicImportData, *mut DynamicImportData>>,
     rhs: __hash_const_iterator<*mut __hash_node<*mut DynamicImportData, *mut DynamicImportData>>,
 ) -> bool {
-    ne_hash_const_iterator::<*mut DynamicImportData, *mut DynamicImportData>(lhs, rhs)
+    ne_hash_const_iterator(lhs, rhs)
 }

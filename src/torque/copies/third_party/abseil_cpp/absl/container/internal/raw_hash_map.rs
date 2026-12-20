@@ -15,7 +15,7 @@
 // From third_party/abseil-cpp/absl/container/internal/raw_hash_map.h
 
 use crate::lib::set::SetItem;
-use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_move, tuple_1_2};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2};
 use crate::lib::utility::{PIECEWISE_CONSTRUCT, PairUsizePairPtr, pair};
 use crate::src::torque::earley_parser::Symbol;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
@@ -32,7 +32,7 @@ impl raw_hash_map<RawHashSetUsize> {
     /// arguments as `std::unordered_map::try_emplace()`, namely that these
     /// functions will not move from rvalue arguments if insertions do not happen.
     #[inline]
-    pub unsafe fn try_emplace_usize(
+    pub unsafe fn try_emplace(
         this: *mut Self,
         k: *mut pair<usize, *mut Symbol>,
     ) -> pair<RawHashSetIteratorUsizePair, bool> {
@@ -44,7 +44,7 @@ impl raw_hash_map<RawHashSetUsize> {
         // It is safe to use unchecked_deref here because try_emplace
         // will always return an iterator pointing to a valid item in the table,
         // since it inserts if nothing is found for the given key.
-        NodeHashMapPolicy::value(RawHashSetUsize::unchecked_deref(Self::try_emplace_usize(this, key).first))
+        NodeHashMapPolicy::value(RawHashSetUsize::unchecked_deref(Self::try_emplace(this, key).first))
     }
 
     #[inline]
@@ -53,7 +53,7 @@ impl raw_hash_map<RawHashSetUsize> {
         k: *mut pair<usize, *mut Symbol>,
     ) -> pair<RawHashSetIteratorUsizePair, bool> {
         let res: PairUsizePairPtr = RawHashSetUsize::find_or_prepare_insert::<
-            pair<usize, *mut Symbol>,
+            _,
             *mut pair<pair<usize, *mut Symbol>, SetItem>,
         >(this as *mut RawHashSetUsize, k);
         if res.second {
@@ -67,19 +67,12 @@ impl raw_hash_map<RawHashSetUsize> {
                 this as *mut RawHashSetUsize,
                 res.first,
                 PIECEWISE_CONSTRUCT,
-                forward_as_tuple_move::<
-                    *mut pair<usize, *mut Symbol>,
-                    tuple_1_2<*mut pair<usize, *mut Symbol>>,
-                    pair<usize, *mut Symbol>,
-                >(k),
+                forward_as_tuple_2::<pair<usize, *mut Symbol>, _, _>(k),
                 forward_as_tuple(),
             );
         }
         pair::with_u1(
-            RawHashSetUsize::non_iterable_iterator_at_slot::<*mut pair<pair<usize, *mut Symbol>, SetItem>>(
-                this as *mut RawHashSetUsize,
-                res.first,
-            ),
+            RawHashSetUsize::non_iterable_iterator_at_slot(this as *mut RawHashSetUsize, res.first),
             res.second,
         )
     }

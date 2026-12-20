@@ -4,6 +4,8 @@
 //
 // From experimental/redline/mutators/mutators.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::{redline_error, string_printf};
 use crate::experimental::redline::copies::lib::memory::{make_unique_0, make_unique_bool, make_unique_string};
@@ -15,10 +17,10 @@ use crate::experimental::redline::core_::ast_builder::{
     return_, seq, spread, str_, try_, unary,
 };
 use crate::experimental::redline::core_::builder::{
-    Builder, BuilderContext, BuilderSlot, ExpressionRole, JsType, MemberSlot, Variable,
+    Builder, BuilderContext, BuilderSlot, ExpressionRole, JsType, MemberSlot, Variable, js_type,
 };
 use crate::experimental::redline::core_::component::Component;
-use crate::experimental::redline::core_::environment::{BuiltinFunction, Environment};
+use crate::experimental::redline::core_::environment::Environment;
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::selection::{
     NO_CHOICE, Selector, SelectorRegistry, SelectorRegistryEntry, read_weight_overrides,
@@ -37,7 +39,7 @@ use crate::experimental::redline::fast::ast::{
     UnaryOp, UpdateExpression, UpdateOp, VariableDeclaration, VariableKind, as_function_data_mut, count_nodes,
     for_each_child, operator_text, operator_text_assign_op, operator_text_binary_op, operator_text_logical_op, walk,
 };
-use crate::experimental::redline::fast::printer::{NodeSpan, PrintOptions, print_with_spans};
+use crate::experimental::redline::fast::printer::{PrintOptions, print_with_spans};
 use crate::experimental::redline::fast::scope::{Binding, ScopeAnalysis, rename_binding};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::codegen::{CodeGen, is_identifier_name};
@@ -54,19 +56,20 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::math::{abs_f64, isinf_f64};
 use crate::lib::memory::{
-    Delete, ProgramPtr, UniquePtrMutatorAdaptiveSelector, UniquePtrMutatorSelector, UniquePtrMutatorWeightedSelector,
-    allocator, default_delete, eq_x_const, make_unique, make_unique_2, make_unique_with_args_i8,
-    make_unique_with_args_string_pair, unique_ptr,
+    Delete, ProgramPtr, UniquePtrMutatorSelector, allocator, default_delete, eq_value, make_unique, make_unique_2,
+    make_unique_with_args_i8, make_unique_with_args_string_pair, unique_ptr,
 };
 use crate::lib::string::{
-    add, add_copy, add_copy_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, eq_str, string,
+    add, add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, eq_str, string,
 };
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::type_traits::CallWithSeed;
-use crate::lib::utility::swap_mut;
+use crate::lib::utility::{pair, swap_mut};
 use crate::lib::vector::{VectorMutator, VectorStringPairF64, vector};
 use crate::src::base::lazy_instance::Construct;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapNode, FlatHashMapPolicy};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapNode, FlatHashMapPolicy, FlatHashMapPolicyBase,
+};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetBinding, FlatHashSetBinding_2, FlatHashSetNode, FlatHashSetPolicy, FlatHashSetStringView,
 };
@@ -130,7 +133,7 @@ impl Requirements {
             needs_new_target: false,
             has_external_label: false,
             has_lexical_declaration: false,
-            declared_labels: vector::<string_view, allocator<string_view>>::new(),
+            declared_labels: vector::new(),
         }
     }
 
@@ -148,9 +151,7 @@ impl Requirements {
             needs_new_target: (*other).needs_new_target,
             has_external_label: (*other).has_external_label,
             has_lexical_declaration: (*other).has_lexical_declaration,
-            declared_labels: vector::<string_view, allocator<string_view>>::new_copy(
-                &raw const (*other).declared_labels,
-            ),
+            declared_labels: vector::new_copy(&raw const (*other).declared_labels),
         }
     }
 
@@ -167,17 +168,12 @@ impl Requirements {
         (*this).needs_new_target = (*other).needs_new_target;
         (*this).has_external_label = (*other).has_external_label;
         (*this).has_lexical_declaration = (*other).has_lexical_declaration;
-        vector::<string_view, allocator<string_view>>::assign_move(
-            &raw mut (*this).declared_labels,
-            &raw mut (*other).declared_labels,
-        );
+        vector::assign_move(&raw mut (*this).declared_labels, &raw mut (*other).declared_labels);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).declared_labels);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).declared_labels); }
 }
 
 impl rt::Destroy for Requirements {
@@ -201,13 +197,11 @@ pub struct RequirementsAnalyzer {
 
 impl RequirementsAnalyzer {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { req: Requirements::new(), labels: vector::<string_view, allocator<string_view>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { req: Requirements::new(), labels: vector::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).labels);
+        vector::destroy(&raw mut (*this).labels);
         Requirements::destroy(&raw mut (*this).req);
     }
 
@@ -317,37 +311,31 @@ impl RequirementsAnalyzer {
             NodeKind::FunctionDeclaration | NodeKind::FunctionExpression | NodeKind::ArrowFunctionExpression => {
                 let fn_ = as_function_data_mut(node) as *const FunctionData;
                 let next_this = this_fn_depth.wrapping_add(if (*fn_).is_arrow { 0 } else { 1 });
-                rt::scoped!(vector<string_view, allocator<string_view>>, saved = vector::<string_view, allocator<string_view>>::new_move(&raw mut (*this).labels));
-                vector::<string_view, allocator<string_view>>::clear(&raw mut (*this).labels);
+                rt::scoped!(vector<string_view, allocator<string_view>>, saved = vector::new_move(&raw mut (*this).labels));
+                vector::clear(&raw mut (*this).labels);
                 for_each_child(node, move |child: *mut Node| {
                     Self::visit(this, child, fn_depth.wrapping_add(1), next_this, 0, 0);
                 });
-                vector::<string_view, allocator<string_view>>::assign_move(&raw mut (*this).labels, &raw mut saved);
+                vector::assign_move(&raw mut (*this).labels, &raw mut saved);
                 return;
             }
             NodeKind::PropertyDefinition | NodeKind::StaticBlock => {
-                rt::scoped!(vector<string_view, allocator<string_view>>, saved = vector::<string_view, allocator<string_view>>::new_move(&raw mut (*this).labels));
-                vector::<string_view, allocator<string_view>>::clear(&raw mut (*this).labels);
+                rt::scoped!(vector<string_view, allocator<string_view>>, saved = vector::new_move(&raw mut (*this).labels));
+                vector::clear(&raw mut (*this).labels);
                 for_each_child(node, move |child: *mut Node| {
                     Self::visit(this, child, fn_depth.wrapping_add(1), this_fn_depth.wrapping_add(1), 0, 0);
                 });
-                vector::<string_view, allocator<string_view>>::assign_move(&raw mut (*this).labels, &raw mut saved);
+                vector::assign_move(&raw mut (*this).labels, &raw mut saved);
                 return;
             }
             NodeKind::LabeledStatement => {
                 let l = Node::cast_mut::<LabeledStatement>(node);
                 if fn_depth == 0 {
-                    vector::<string_view, allocator<string_view>>::push_back_copy(
-                        &raw mut (*this).req.declared_labels,
-                        (*(*l).label).name,
-                    );
+                    vector::push_back_copy(&raw mut (*this).req.declared_labels, (*(*l).label).name);
                 }
-                vector::<string_view, allocator<string_view>>::push_back_copy(
-                    &raw mut (*this).labels,
-                    (*(*l).label).name,
-                );
+                vector::push_back_copy(&raw mut (*this).labels, (*(*l).label).name);
                 Self::visit(this, (*l).body as *mut Node, fn_depth, this_fn_depth, loop_depth, switch_depth);
-                vector::<string_view, allocator<string_view>>::pop_back(&raw mut (*this).labels);
+                vector::pop_back(&raw mut (*this).labels);
                 return;
             }
             NodeKind::WhileStatement
@@ -380,13 +368,13 @@ impl RequirementsAnalyzer {
 
     #[inline]
     pub unsafe fn has_label(this: *const Self, name: string_view) -> bool {
-        !eq_wrap_iter_wrap_iter::<string_view>(
-            find_wrap_iter_3::<*const string_view, string_view>(
-                vector::<string_view, allocator<string_view>>::begin(&raw const (*this).labels),
-                vector::<string_view, allocator<string_view>>::end(&raw const (*this).labels),
+        !eq_wrap_iter_wrap_iter(
+            find_wrap_iter_3(
+                vector::begin(&raw const (*this).labels),
+                vector::end(&raw const (*this).labels),
                 &raw const name,
             ),
-            vector::<string_view, allocator<string_view>>::end(&raw const (*this).labels),
+            vector::end(&raw const (*this).labels),
         )
     }
 }
@@ -406,16 +394,16 @@ pub unsafe fn compatible(req: *const Requirements, ctx: *const BuilderContext) -
         return false;
     }
     for label in rt::values(
-        vector::<string_view, allocator<string_view>>::begin(&raw const (*req).declared_labels).__i,
-        vector::<string_view, allocator<string_view>>::end(&raw const (*req).declared_labels).__i,
+        vector::begin(&raw const (*req).declared_labels).__i,
+        vector::end(&raw const (*req).declared_labels).__i,
     ) {
-        if !eq_wrap_iter_wrap_iter::<string_view>(
-            find_wrap_iter_3::<*const string_view, string_view>(
-                vector::<string_view, allocator<string_view>>::begin(&raw const (*ctx).labels),
-                vector::<string_view, allocator<string_view>>::end(&raw const (*ctx).labels),
+        if !eq_wrap_iter_wrap_iter(
+            find_wrap_iter_3(
+                vector::begin(&raw const (*ctx).labels),
+                vector::end(&raw const (*ctx).labels),
                 &raw const label,
             ),
-            vector::<string_view, allocator<string_view>>::end(&raw const (*ctx).labels),
+            vector::end(&raw const (*ctx).labels),
         ) {
             return false;
         }
@@ -461,24 +449,18 @@ pub unsafe fn parallel_walk(a: *mut Node, b: *mut Node, f: impl Fn(*mut Node, *m
     for_each_child(a, {
         let ca = &raw mut ca;
         move |c: *mut Node| {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(ca, c);
+            vector::push_back_copy(ca, c);
         }
     });
     for_each_child(b, {
         let cb = &raw mut cb;
         move |c: *mut Node| {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(cb, c);
+            vector::push_back_copy(cb, c);
         }
     });
     let mut i: usize = 0;
-    while i < vector::<*mut Node, allocator<*mut Node>>::size(&raw const ca)
-        && i < vector::<*mut Node, allocator<*mut Node>>::size(&raw const cb)
-    {
-        parallel_walk(
-            *vector::<*mut Node, allocator<*mut Node>>::index_mut(&raw mut ca, i),
-            *vector::<*mut Node, allocator<*mut Node>>::index_mut(&raw mut cb, i),
-            f,
-        );
+    while i < vector::size(&raw const ca) && i < vector::size(&raw const cb) {
+        parallel_walk(*vector::index_mut(&raw mut ca, i), *vector::index_mut(&raw mut cb, i), f);
         i += 1;
     }
 }
@@ -526,7 +508,7 @@ pub unsafe fn uses(
     root: *mut Node,
     bindings: *const vector<*mut Binding, allocator<*mut Binding>>,
 ) -> bool {
-    if vector::<*mut Binding, allocator<*mut Binding>>::empty(bindings) {
+    if vector::empty(bindings) {
         return false;
     }
     rt::object!(
@@ -538,8 +520,8 @@ pub unsafe fn uses(
             allocator<*const Binding>,
             true,
         >(
-            vector::<*mut Binding, allocator<*mut Binding>>::begin(bindings),
-            vector::<*mut Binding, allocator<*mut Binding>>::end(bindings),
+            vector::begin(bindings),
+            vector::end(bindings),
             0,
             rt::zeroed!(HashEqHash<*const Binding>),
             rt::zeroed!(HashEqEq<*const Binding>),
@@ -556,10 +538,10 @@ pub unsafe fn uses(
             let id = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>(n);
             if !id.is_null()
                 && ScopeAnalysis::is_reference(Builder::scopes(b), id)
-                && raw_hash_set_2::<FlatHashSetPolicy<*const Binding>>::count::<
-                    *mut Binding,
-                    (),
-                    (),
+                && raw_hash_set_2::count::<
+                    _,
+                    *const Binding,
+                    FlatHashSetPolicy<*const Binding>,
                     HashEqHash<*const Binding>,
                 >(
                     set as *const raw_hash_set_2<FlatHashSetPolicy<*const Binding>>,
@@ -592,7 +574,7 @@ pub unsafe fn context_for_slot(
     {
         rt::temp!(t, vector<Variable, allocator<Variable>>);
         Builder::visible_at_slot(t.p(), b, slot);
-        vector::<Variable, allocator<Variable>>::assign_move(&raw mut (*ret).visible, t.live());
+        vector::assign_move(&raw mut (*ret).visible, t.live());
     }
     core::mem::forget(_gen);
 }
@@ -613,7 +595,7 @@ pub unsafe fn context_for_node(ret: *mut GenContext, b: *mut Builder, node: *mut
     {
         rt::temp!(t, vector<Variable, allocator<Variable>>);
         Builder::visible_at(t.p(), b, node);
-        vector::<Variable, allocator<Variable>>::assign_move(&raw mut (*ret).visible, t.live());
+        vector::assign_move(&raw mut (*ret).visible, t.live());
     }
     core::mem::forget(_gen);
 }
@@ -622,22 +604,17 @@ pub unsafe fn replace_anchored(b: *mut Builder, old_node: *mut Node, new_node: *
     if (*old_node).start >= 0 {
         anchor(new_node, (*old_node).start);
     }
-    if Builder::replace(b, old_node, new_node) { new_node } else { std::ptr::null_mut::<Node>() }
+    if Builder::replace(b, old_node, new_node) { new_node } else { ptr::null_mut() }
 }
 
 pub unsafe fn describe(ret: *mut string, node: *mut Node) {
-    print_with_spans(
-        ret,
-        node,
-        &PrintOptions { pretty: true, node_ids: false },
-        std::ptr::null_mut::<vector<NodeSpan, allocator<NodeSpan>>>(),
-    );
+    print_with_spans(ret, node, &PrintOptions { pretty: true, node_ids: false }, ptr::null_mut());
     let _s = rt::guard(ret);
     if string::size(ret) > 60 {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 t_2.p(),
                 {
                     string::substr(t.p(), ret, 0, 57);
@@ -780,7 +757,7 @@ impl OperationMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Operation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Operation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"changes an operator, literal value or property name in place"),
             1.0,
             false,
@@ -795,21 +772,13 @@ impl OperationMutator {
         rt::local!(candidates, vector<*mut Node, allocator<*mut Node>>);
         {
             rt::temp!(t, function_3<*mut Node>);
-            <function_3<*mut Node>>::construct_2::<OperationMutatorMutateClosure>(
-                t.p(),
-                OperationMutatorMutateClosure { r },
-            );
+            <function_3<*mut Node>>::construct_2(t.p(), OperationMutatorMutateClosure { r });
             Builder::collect(candidates, b, t.live());
         }
         let _candidates = rt::guard(candidates);
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(OPERATION_MAX_ATTEMPTS.p())
-            && !vector::<*mut Node, allocator<*mut Node>>::empty(candidates)
-        {
-            let node = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                candidates,
-                Random::index(r, vector::<*mut Node, allocator<*mut Node>>::size(candidates)),
-            );
+        while attempt < Tunable::as_int(OPERATION_MAX_ATTEMPTS.p()) && !vector::empty(candidates) {
+            let node = *vector::index_mut(candidates, Random::index(r, vector::size(candidates)));
             if Self::mutate_node(this, b, node, ctx) {
                 return true;
             }
@@ -876,16 +845,17 @@ impl OperationMutator {
                     rt::temp!(t_3, string);
                     rt::temp!(t_2, string);
                     rt::temp!(t_5, string);
-                    add_str_string(
+                    add_string(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
-                                            *t_4.p() = string::with_s(c"binary ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            *t_4.p() =
+                                                string::with_value(c"binary ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_4.live()
                                         },
                                         operator_text_binary_op((*e).op),
@@ -916,16 +886,17 @@ impl OperationMutator {
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
                     rt::temp!(t_5, string);
-                    add_str_string(
+                    add_string(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_4.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
-                                            *t_2.p() = string::with_s(c"logical ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            *t_2.p() =
+                                                string::with_value(c"logical ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_2.live()
                                         },
                                         operator_text_logical_op((*e).op),
@@ -966,16 +937,17 @@ impl OperationMutator {
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
                     rt::temp!(t_5, string);
-                    add_str_string(
+                    add_string(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_4.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
-                                            *t_2.p() = string::with_s(c"unary ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            *t_2.p() =
+                                                string::with_value(c"unary ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_2.live()
                                         },
                                         operator_text((*e).op),
@@ -1025,17 +997,17 @@ impl OperationMutator {
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
                     rt::temp!(t_5, string);
-                    add_str_string(
+                    add_string(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_4.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
                                             *t_2.p() =
-                                                string::with_s(c"assignment ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                string::with_value(c"assignment ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_2.live()
                                         },
                                         operator_text_assign_op((*e).op),
@@ -1061,7 +1033,7 @@ impl OperationMutator {
                     1 => old - 1.0,
                     2 => -old,
                     3 => old * 2.0,
-                    4 => *Random::pick::<f64>(r, Environment::numbers((*ctx).env)),
+                    4 => *Random::pick(r, Environment::numbers((*ctx).env)),
                     5 => Random::range(r, 0, Tunable::as_int(OPERATION_RANDOM_NUMBER_MAX.p()) as isize) as f64,
                     6 => old / 2.0,
                     _ => (Random::next(r) >> 32) as f64,
@@ -1142,8 +1114,8 @@ impl OperationMutator {
                             let t_2: allocator<i8> = rt::zeroed!(allocator<i8>);
                             string::assign_move(
                                 &raw mut v,
-                                &mut rt::scoped(string::with_t(
-                                    *Random::pick::<string_view>(r, Environment::strings((*ctx).env)),
+                                &mut rt::scoped(string::with_string_view(
+                                    *Random::pick(r, Environment::strings((*ctx).env)),
                                     t_2,
                                 ))
                                 .0,
@@ -1153,8 +1125,8 @@ impl OperationMutator {
                             let t_2: allocator<i8> = rt::zeroed!(allocator<i8>);
                             string::assign_move(
                                 &raw mut v,
-                                &mut rt::scoped(string::with_t(
-                                    *Random::pick::<string_view>(r, Environment::property_names((*ctx).env)),
+                                &mut rt::scoped(string::with_string_view(
+                                    *Random::pick(r, Environment::property_names((*ctx).env)),
                                     t_2,
                                 ))
                                 .0,
@@ -1162,7 +1134,7 @@ impl OperationMutator {
                         }
                         2 => {
                             rt::temp!(t_2, string);
-                            add_copy_copy(t_2.p(), &raw const old, &raw const old);
+                            add(t_2.p(), &raw const old, &raw const old);
                             string::assign_move(&raw mut v, t_2.live());
                         }
                         3 => {
@@ -1172,7 +1144,7 @@ impl OperationMutator {
                         }
                         _ => {
                             rt::temp!(t_2, string);
-                            add_copy_copy_str(t_2.p(), &raw const old, c"x".as_ptr());
+                            add_string_copy(t_2.p(), &raw const old, c"x".as_ptr());
                             string::assign_move(&raw mut v, t_2.live());
                         }
                     }
@@ -1191,18 +1163,18 @@ impl OperationMutator {
                     rt::temp!(t_7, string);
                     rt::temp!(t_8, string);
                     rt::temp!(t_9, string);
-                    add_str_string(
+                    add_string(
                         t_9.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_8.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_5.p(),
                                         {
                                             add_str(t_4.p(), c"string \"".as_ptr(), {
                                                 if string::size(&raw const old) > 20 {
-                                                    add_str_string(
+                                                    add_string(
                                                         t_3.p(),
                                                         {
                                                             string::substr(t_2.p(), &raw const old, 0, 20);
@@ -1223,7 +1195,7 @@ impl OperationMutator {
                                 },
                                 {
                                     if string::size(&raw const v) > 20 {
-                                        add_str_string(
+                                        add_string(
                                             t_7.p(),
                                             {
                                                 string::substr(t_6.p(), &raw const v, 0, 20);
@@ -1261,15 +1233,13 @@ impl OperationMutator {
                 let mut i: i32 = 0;
                 while i < Tunable::as_int(OPERATION_PROPERTY_NAME_ATTEMPTS.p()) && eq(name, old) {
                     if !bt.is_null() && Random::coin(r) {
-                        if !vector::<BuiltinFunction, allocator<BuiltinFunction>>::empty(&raw const (*bt).methods)
-                            && Random::coin(r)
-                        {
-                            name = (*Random::pick::<BuiltinFunction>(r, &raw const (*bt).methods)).name;
-                        } else if !vector::<string_view, allocator<string_view>>::empty(&raw const (*bt).properties) {
-                            name = *Random::pick::<string_view>(r, &raw const (*bt).properties);
+                        if !vector::empty(&raw const (*bt).methods) && Random::coin(r) {
+                            name = (*Random::pick(r, &raw const (*bt).methods)).name;
+                        } else if !vector::empty(&raw const (*bt).properties) {
+                            name = *Random::pick(r, &raw const (*bt).properties);
                         }
                     } else {
-                        name = *Random::pick::<string_view>(r, Environment::property_names((*ctx).env));
+                        name = *Random::pick(r, Environment::property_names((*ctx).env));
                     }
                     if !is_identifier_name(name) {
                         name = old;
@@ -1286,14 +1256,14 @@ impl OperationMutator {
                     rt::temp!(t_4, string);
                     rt::temp!(t_5, string);
                     rt::temp!(t_6, string);
-                    add(
+                    add_string_string(
                         t_6.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_4.p(),
                                 {
                                     add_str(t_3.p(), c"property .".as_ptr(), {
-                                        *t_2.p() = string::with_t(old, rt::zeroed!(allocator<i8>));
+                                        *t_2.p() = string::with_string_view(old, rt::zeroed!(allocator<i8>));
                                         t_2.live()
                                     });
                                     t_3.live()
@@ -1303,7 +1273,7 @@ impl OperationMutator {
                             t_4.live()
                         },
                         {
-                            *t_5.p() = string::with_t(name, rt::zeroed!(allocator<i8>));
+                            *t_5.p() = string::with_string_view(name, rt::zeroed!(allocator<i8>));
                             t_5.live()
                         },
                     );
@@ -1315,7 +1285,7 @@ impl OperationMutator {
                 // Toggles one flag that does not change the pattern syntax.
                 let re = Node::cast_mut::<RegExpLiteral>(node);
                 let flag = *(*SYNTAX_NEUTRAL_REGEXP_FLAGS.p()).index(Random::index(r, 6));
-                rt::scoped!(string, flags = string::with_t((*re).regexp_flags, rt::zeroed!(allocator<i8>)));
+                rt::scoped!(string, flags = string::with_string_view((*re).regexp_flags, rt::zeroed!(allocator<i8>)));
                 let at = string::find_2(&raw const flags, flag, 0);
                 if at == usize::MAX {
                     string::push_back(&raw mut flags, flag);
@@ -1327,14 +1297,15 @@ impl OperationMutator {
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
                     rt::temp!(t_5, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_4.p(),
                                 {
                                     add_str(t_3.p(), c"regexp flags /".as_ptr(), {
-                                        *t_2.p() = string::with_t((*re).regexp_flags, rt::zeroed!(allocator<i8>));
+                                        *t_2.p() =
+                                            string::with_string_view((*re).regexp_flags, rt::zeroed!(allocator<i8>));
                                         t_2.live()
                                     });
                                     t_3.live()
@@ -1347,7 +1318,7 @@ impl OperationMutator {
                     );
                     string::assign_move(&raw mut (*ctx).detail, t_5.live());
                 }
-                (*re).regexp_flags = Tree::intern(t, string::to_string_view(&raw const flags));
+                (*re).regexp_flags = Tree::intern(t, string::to_basic_string_view(&raw const flags));
                 true
             }
             NodeKind::IfStatement => {
@@ -1384,7 +1355,7 @@ pub struct OperationMutatorVtable {
 
 pub static OPERATION_MUTATOR_VTABLE: rt::Const<(rt::VTable<OperationMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperationMutatorVtable {
         destroy: OperationMutator::destroy,
         delete: |p0| unsafe {
@@ -1467,35 +1438,35 @@ pub unsafe fn start_input_subtype_chance() {
 /// (aware) uses subtypes the same way.
 pub unsafe fn is_object_subtype(type_: JsType) -> bool {
     match type_ {
-        JsType::Array
-        | JsType::Function
-        | JsType::Class
-        | JsType::RegExp
-        | JsType::Map
-        | JsType::Set
-        | JsType::Promise
-        | JsType::TypedArray
-        | JsType::ArrayBuffer
-        | JsType::Date
-        | JsType::Error
-        | JsType::DataView
-        | JsType::SharedArrayBuffer
-        | JsType::WeakMap
-        | JsType::WeakSet
-        | JsType::WeakRef
-        | JsType::FinalizationRegistry
-        | JsType::Iterator
-        | JsType::DisposableStack
-        | JsType::AsyncDisposableStack
-        | JsType::TemporalInstant
-        | JsType::TemporalDuration
-        | JsType::TemporalPlainDate
-        | JsType::TemporalPlainTime
-        | JsType::TemporalPlainDateTime
-        | JsType::TemporalPlainYearMonth
-        | JsType::TemporalPlainMonthDay
-        | JsType::TemporalZonedDateTime
-        | JsType::IntlLocale => true,
+        js_type::ARRAY
+        | js_type::FUNCTION
+        | js_type::CLASS
+        | js_type::REGEXP
+        | js_type::MAP
+        | js_type::SET
+        | js_type::PROMISE
+        | js_type::TYPED_ARRAY
+        | js_type::ARRAY_BUFFER
+        | js_type::DATE
+        | js_type::ERROR
+        | js_type::DATA_VIEW
+        | js_type::SHARED_ARRAY_BUFFER
+        | js_type::WEAK_MAP
+        | js_type::WEAK_SET
+        | js_type::WEAK_REF
+        | js_type::FINALIZATION_REGISTRY
+        | js_type::ITERATOR
+        | js_type::DISPOSABLE_STACK
+        | js_type::ASYNC_DISPOSABLE_STACK
+        | js_type::TEMPORAL_INSTANT
+        | js_type::TEMPORAL_DURATION
+        | js_type::TEMPORAL_PLAIN_DATE
+        | js_type::TEMPORAL_PLAIN_TIME
+        | js_type::TEMPORAL_PLAIN_DATE_TIME
+        | js_type::TEMPORAL_PLAIN_YEAR_MONTH
+        | js_type::TEMPORAL_PLAIN_MONTH_DAY
+        | js_type::TEMPORAL_ZONED_DATE_TIME
+        | js_type::INTL_LOCALE => true,
         _ => false,
     }
 }
@@ -1522,7 +1493,7 @@ impl InputMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Input".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Input".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"replaces a variable reference by another visible variable"),
             3.0,
             false,
@@ -1538,35 +1509,27 @@ impl InputMutator {
         rt::local!(candidates, vector<*mut Node, allocator<*mut Node>>);
         {
             rt::temp!(t, function_3<*mut Node>);
-            <function_3<*mut Node>>::construct_2::<InputMutatorMutateClosure>(
-                t.p(),
-                InputMutatorMutateClosure { scopes, r, b },
-            );
+            <function_3<*mut Node>>::construct_2(t.p(), InputMutatorMutateClosure { scopes, r, b });
             Builder::collect(candidates, b, t.live());
         }
         let _candidates = rt::guard(candidates);
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(INPUT_MAX_ATTEMPTS.p())
-            && !vector::<*mut Node, allocator<*mut Node>>::empty(candidates)
-        {
+        while attempt < Tunable::as_int(INPUT_MAX_ATTEMPTS.p()) && !vector::empty(candidates) {
             'next: {
-                let id = Node::cast_mut::<Identifier>(*vector::<*mut Node, allocator<*mut Node>>::index_mut(
+                let id = Node::cast_mut::<Identifier>(*vector::index_mut(
                     candidates,
-                    Random::index(r, vector::<*mut Node, allocator<*mut Node>>::size(candidates)),
+                    Random::index(r, vector::size(candidates)),
                 ));
-                let role = Builder::role_of(b, &raw mut (*id).base.base);
-                rt::object!(vector<Variable, allocator<Variable>>, visible = Builder::visible_at(b, &raw mut (*id).base.base));
+                let role = Builder::role_of(b, id as *mut Node);
+                rt::object!(vector<Variable, allocator<Variable>>, visible = Builder::visible_at(b, id as *mut Node));
                 let binding = ScopeAnalysis::binding_of(scopes, id);
                 let type_: JsType =
-                    if !binding.is_null() { Builder::guess_type_binding(b, binding) } else { JsType::Unknown };
+                    if !binding.is_null() { Builder::guess_type_binding(b, binding) } else { js_type::UNKNOWN };
                 rt::scoped!(
                     vector<*const Variable, allocator<*const Variable>>,
                     options = vector::<*const Variable, allocator<*const Variable>>::new()
                 );
-                for v in rt::each(
-                    vector::<Variable, allocator<Variable>>::begin_mut(visible).__i,
-                    vector::<Variable, allocator<Variable>>::end_mut(visible).__i,
-                ) {
+                for v in rt::each(vector::begin_mut(visible).__i, vector::end_mut(visible).__i) {
                     if eq((*v).name, (*id).name) {
                         continue;
                     }
@@ -1574,7 +1537,7 @@ impl InputMutator {
                         rt::temp!(t, BuilderContext);
                         eq((*v).name, string_view::of(c"arguments"))
                             && !(*{
-                                Builder::context_at(t.p(), b, &raw mut (*id).base.base);
+                                Builder::context_at(t.p(), b, id as *mut Node);
                                 t.live()
                             })
                             .has_arguments
@@ -1586,29 +1549,29 @@ impl InputMutator {
                     {
                         continue;
                     }
-                    if matches!(type_, JsType::Unknown)
+                    if type_ == js_type::UNKNOWN
                         || (*v).type_ == type_
-                        || matches!((*v).type_, JsType::Unknown)
-                        || (matches!(type_, JsType::Object)
+                        || (*v).type_ == js_type::UNKNOWN
+                        || (type_ == js_type::OBJECT
                             && is_object_subtype((*v).type_)
                             && Random::chance(r, Tunable::call(INPUT_SUBTYPE_CHANCE.p())))
                         || Random::chance(r, Tunable::call(INPUT_TYPE_MISMATCH_CHANCE.p()))
                     {
-                        vector::<*const Variable, allocator<*const Variable>>::push_back_move(&raw mut options, v);
+                        vector::<*const Variable, allocator<*const Variable>>::push_back(&raw mut options, v);
                     }
                 }
                 if matches!(role, ExpressionRole::Value) && Random::chance(r, Tunable::call(INPUT_LITERAL_CHANCE.p())) {
                     // Replace by a literal of the same type instead.
-                    rt::object!(GenContext, gen_ = context_for_node(b, &raw mut (*id).base.base, ctx));
+                    rt::object!(GenContext, gen_ = context_for_node(b, id as *mut Node, ctx));
                     let mut cg = CodeGen::new(gen_);
-                    rt::scoped!(string, old = string::with_t((*id).name, rt::zeroed!(allocator<i8>)));
-                    if !replace_anchored(b, &raw mut (*id).base.base, CodeGen::literal(&raw mut cg, type_) as *mut Node)
+                    rt::scoped!(string, old = string::with_string_view((*id).name, rt::zeroed!(allocator<i8>)));
+                    if !replace_anchored(b, id as *mut Node, CodeGen::literal(&raw mut cg, type_) as *mut Node)
                         .is_null()
                     {
                         {
                             rt::temp!(t, string);
                             rt::temp!(t_2, string);
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
                                     add_str_copy(t.p(), c"input ".as_ptr(), &raw const old);
@@ -1622,15 +1585,12 @@ impl InputMutator {
                     }
                     break 'next;
                 }
-                if vector::<*const Variable, allocator<*const Variable>>::empty(&raw const options) {
+                if vector::empty(&raw const options) {
                     break 'next;
                 }
-                let choice = *vector::<*const Variable, allocator<*const Variable>>::index_mut(
-                    &raw mut options,
-                    Random::index(r, vector::<*const Variable, allocator<*const Variable>>::size(&raw const options)),
-                );
+                let choice = *vector::index_mut(&raw mut options, Random::index(r, vector::size(&raw const options)));
                 // Don't create `delete name` in strict code.
-                let parent = Builder::parent_of(b, &raw mut (*id).base.base);
+                let parent = Builder::parent_of(b, id as *mut Node);
                 if !parent.is_null()
                     && (*parent).is::<{ UnaryExpression::KIND as u8 }>()
                     && matches!((*Node::cast_mut::<UnaryExpression>(parent)).op, UnaryOp::Delete)
@@ -1643,14 +1603,14 @@ impl InputMutator {
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
                     rt::temp!(t_5, string);
-                    add(
+                    add_string_string(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
                                     add_str(t_2.p(), c"input ".as_ptr(), {
-                                        *t.p() = string::with_t((*id).name, rt::zeroed!(allocator<i8>));
+                                        *t.p() = string::with_string_view((*id).name, rt::zeroed!(allocator<i8>));
                                         t.live()
                                     });
                                     t_2.live()
@@ -1660,7 +1620,7 @@ impl InputMutator {
                             t_3.live()
                         },
                         {
-                            *t_4.p() = string::with_t((*choice).name, rt::zeroed!(allocator<i8>));
+                            *t_4.p() = string::with_string_view((*choice).name, rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                     );
@@ -1716,7 +1676,7 @@ pub struct InputMutatorVtable {
 
 pub static INPUT_MUTATOR_VTABLE: rt::Const<(rt::VTable<InputMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InputMutatorVtable {
         destroy: InputMutator::destroy,
         delete: |p0| unsafe {
@@ -1785,7 +1745,7 @@ impl RemoveMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Remove".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Remove".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"removes a statement, argument, element or property"),
             0.0,
             false,
@@ -1802,14 +1762,9 @@ impl RemoveMutator {
         }
         rt::object!(vector<BuilderSlot, allocator<BuilderSlot>>, slots = Builder::statement_slots(b));
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(REMOVE_MAX_ATTEMPTS.p())
-            && !vector::<BuilderSlot, allocator<BuilderSlot>>::empty(slots)
-        {
+        while attempt < Tunable::as_int(REMOVE_MAX_ATTEMPTS.p()) && !vector::empty(slots) {
             'next: {
-                let slot = vector::<BuilderSlot, allocator<BuilderSlot>>::index_mut(
-                    slots,
-                    Random::index(r, vector::<BuilderSlot, allocator<BuilderSlot>>::size(slots)),
-                ) as *const BuilderSlot;
+                let slot = vector::index_mut(slots, Random::index(r, vector::size(slots))) as *const BuilderSlot;
                 let s = BuilderSlot::statement(slot);
                 if s.is_null() || is_directive(s) {
                     break 'next;
@@ -1825,12 +1780,7 @@ impl RemoveMutator {
                         b,
                         {
                             t = [s as *mut Node];
-                            *t_2.p() =
-                                vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::<
-                                    *mut Node,
-                                >::of(
-                                    &raw const t
-                                ));
+                            *t_2.p() = vector::from_initializer_list(initializer_list::<*mut Node>::of(&raw const t));
                             t_2.live()
                         },
                         /* block_scoped_only= */ false,
@@ -1846,19 +1796,19 @@ impl RemoveMutator {
                     rt::temp!(t_6, string);
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, string);
-                    add_str_string(
+                    add_string(
                         t_4.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_5.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_2.p(),
                                                 {
-                                                    *t.p() = string::with_s(
+                                                    *t.p() = string::with_value(
                                                         c"removed ".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
                                                     );
@@ -1897,71 +1847,46 @@ impl RemoveMutator {
         rt::local!(candidates, vector<*mut Node, allocator<*mut Node>>);
         {
             rt::temp!(t, function_3<*mut Node>);
-            <function_3<*mut Node>>::construct_2::<RemoveElementClosure>(t.p(), RemoveElementClosure { _empty: 0 });
+            <function_3<*mut Node>>::construct_2(t.p(), RemoveElementClosure { _empty: 0 });
             Builder::collect(candidates, b, t.live());
         }
         let _candidates = rt::guard(candidates);
-        if vector::<*mut Node, allocator<*mut Node>>::empty(candidates) {
+        if vector::empty(candidates) {
             return false;
         }
-        let node = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-            candidates,
-            Random::index(r, vector::<*mut Node, allocator<*mut Node>>::size(candidates)),
-        );
+        let node = *vector::index_mut(candidates, Random::index(r, vector::size(candidates)));
         match (*node).kind {
             NodeKind::CallExpression => {
                 let args = &raw mut (*Node::cast_mut::<CallExpression>(node)).arguments;
-                vector::<*mut Expression, allocator<*mut Expression>>::erase_ptr(
+                vector::erase_ptr(
                     args,
-                    __wrap_iter::<*const *mut Expression>::from_ptr(
-                        vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(args).add(Random::index(
-                            r,
-                            vector::<*mut Expression, allocator<*mut Expression>>::size(args),
-                        )
-                            as isize),
-                    ),
+                    __wrap_iter::from_ptr(vector::begin_mut(args).add(Random::index(r, vector::size(args)) as isize)),
                 );
                 string::assign_str_2(&raw mut (*ctx).detail, c"removed call argument".as_ptr());
             }
             NodeKind::NewExpression => {
                 let args = &raw mut (*Node::cast_mut::<NewExpression>(node)).arguments;
-                vector::<*mut Expression, allocator<*mut Expression>>::erase_ptr(
+                vector::erase_ptr(
                     args,
-                    __wrap_iter::<*const *mut Expression>::from_ptr(
-                        vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(args).add(Random::index(
-                            r,
-                            vector::<*mut Expression, allocator<*mut Expression>>::size(args),
-                        )
-                            as isize),
-                    ),
+                    __wrap_iter::from_ptr(vector::begin_mut(args).add(Random::index(r, vector::size(args)) as isize)),
                 );
                 string::assign_str_2(&raw mut (*ctx).detail, c"removed constructor argument".as_ptr());
             }
             NodeKind::ArrayExpression => {
                 let elements = &raw mut (*Node::cast_mut::<ArrayExpression>(node)).elements;
-                vector::<*mut Expression, allocator<*mut Expression>>::erase_ptr(
+                vector::erase_ptr(
                     elements,
-                    __wrap_iter::<*const *mut Expression>::from_ptr(
-                        vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(elements).add(Random::index(
-                            r,
-                            vector::<*mut Expression, allocator<*mut Expression>>::size(elements),
-                        )
-                            as isize),
+                    __wrap_iter::from_ptr(
+                        vector::begin_mut(elements).add(Random::index(r, vector::size(elements)) as isize),
                     ),
                 );
                 string::assign_str_2(&raw mut (*ctx).detail, c"removed array element".as_ptr());
             }
             NodeKind::ObjectExpression => {
                 let props = &raw mut (*Node::cast_mut::<ObjectExpression>(node)).properties;
-                vector::<*mut Node, allocator<*mut Node>>::erase_ptr(
+                vector::erase_ptr(
                     props,
-                    __wrap_iter::<*const *mut Node>::from_ptr(
-                        vector::<*mut Node, allocator<*mut Node>>::begin_mut(props).add(Random::index(
-                            r,
-                            vector::<*mut Node, allocator<*mut Node>>::size(props),
-                        )
-                            as isize),
-                    ),
+                    __wrap_iter::from_ptr(vector::begin_mut(props).add(Random::index(r, vector::size(props)) as isize)),
                 );
                 string::assign_str_2(&raw mut (*ctx).detail, c"removed object property".as_ptr());
             }
@@ -1982,18 +1907,12 @@ impl RemoveElementClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, n: *mut Node) -> bool {
         match (*n).kind {
-            NodeKind::CallExpression => !vector::<*mut Expression, allocator<*mut Expression>>::empty(
-                &raw const (*Node::cast_mut::<CallExpression>(n)).arguments,
-            ),
-            NodeKind::NewExpression => !vector::<*mut Expression, allocator<*mut Expression>>::empty(
-                &raw const (*Node::cast_mut::<NewExpression>(n)).arguments,
-            ),
-            NodeKind::ArrayExpression => !vector::<*mut Expression, allocator<*mut Expression>>::empty(
-                &raw const (*Node::cast_mut::<ArrayExpression>(n)).elements,
-            ),
-            NodeKind::ObjectExpression => !vector::<*mut Node, allocator<*mut Node>>::empty(
-                &raw const (*Node::cast_mut::<ObjectExpression>(n)).properties,
-            ),
+            NodeKind::CallExpression => !vector::empty(&raw const (*Node::cast_mut::<CallExpression>(n)).arguments),
+            NodeKind::NewExpression => !vector::empty(&raw const (*Node::cast_mut::<NewExpression>(n)).arguments),
+            NodeKind::ArrayExpression => !vector::empty(&raw const (*Node::cast_mut::<ArrayExpression>(n)).elements),
+            NodeKind::ObjectExpression => {
+                !vector::empty(&raw const (*Node::cast_mut::<ObjectExpression>(n)).properties)
+            }
             _ => false,
         }
     }
@@ -2012,7 +1931,7 @@ pub struct RemoveMutatorVtable {
 
 pub static REMOVE_MUTATOR_VTABLE: rt::Const<(rt::VTable<RemoveMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RemoveMutatorVtable {
         destroy: RemoveMutator::destroy,
         delete: |p0| unsafe {
@@ -2082,7 +2001,7 @@ impl InsertMutator {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).generator_names);
+        vector::destroy_2(&raw mut (*this).generator_names);
         Mutator::destroy(this as *mut Mutator);
     }
 }
@@ -2118,7 +2037,7 @@ impl InsertMutator {
             max_simultaneous,
         );
         (*this).base.base.vptr = rt::table!(INSERT_MUTATOR_VTABLE);
-        (*this).generator_names = vector::<string, allocator<string>>::new_move(generator_names);
+        (*this).generator_names = vector::new_move(generator_names);
         (*this).prefer_functions = prefer_functions;
         (*this).min_count = min_count;
         (*this).extra_count = extra_count;
@@ -2142,29 +2061,25 @@ impl InsertMutator {
         // Like Fuzzilli's CodeGenMutator, CodeGen also inserts into class bodies
         // and object literals: member slots compete with statement slots.
         if !(*this).at_top
-            && vector::<string, allocator<string>>::empty(&raw const (*this).generator_names)
+            && vector::<string, allocator<string>>::empty_string(&raw const (*this).generator_names)
             && Tunable::call(INSERT_MEMBER_SLOT_WEIGHT.p()) > 0.0
         {
             rt::object!(vector<MemberSlot, allocator<MemberSlot>>, member_slots = Builder::member_slots(b));
-            if !vector::<MemberSlot, allocator<MemberSlot>>::empty(member_slots) {
-                let members = Tunable::call(INSERT_MEMBER_SLOT_WEIGHT.p())
-                    * vector::<MemberSlot, allocator<MemberSlot>>::size(member_slots) as f64;
+            if !vector::empty(member_slots) {
+                let members = Tunable::call(INSERT_MEMBER_SLOT_WEIGHT.p()) * vector::size(member_slots) as f64;
                 let statements: f64 = {
                     rt::temp!(t, vector<BuilderSlot, allocator<BuilderSlot>>);
                     Builder::insertion_slots(t.p(), b);
                     vector::<BuilderSlot, allocator<BuilderSlot>>::size(t.live()) as f64
                 };
                 if Random::chance(r, members / (members + statements)) {
-                    return Self::insert_members(this, b, ctx, Random::pick_mut::<MemberSlot>(r, member_slots));
+                    return Self::insert_members(this, b, ctx, Random::pick_mut(r, member_slots));
                 }
             }
         }
         if (*this).at_top {
             rt::object!(vector<BuilderSlot, allocator<BuilderSlot>>, slots = Builder::insertion_slots(b));
-            for s in rt::each(
-                vector::<BuilderSlot, allocator<BuilderSlot>>::begin_mut(slots).__i,
-                vector::<BuilderSlot, allocator<BuilderSlot>>::end_mut(slots).__i,
-            ) {
+            for s in rt::each(vector::begin_mut(slots).__i, vector::end_mut(slots).__i) {
                 if (*s).owner == Builder::root(b) as *mut Node {
                     slot = *s;
                     break;
@@ -2187,7 +2102,7 @@ impl InsertMutator {
                 rt::object!(vector<Variable, allocator<Variable>>, visible = Builder::visible_at_slot(b, &raw const slot));
                 if {
                     rt::temp!(t, vector<Variable, allocator<Variable>>);
-                    Builder::of_type(t.p(), visible, JsType::Function);
+                    Builder::of_type(t.p(), visible, js_type::FUNCTION);
                     !vector::<Variable, allocator<Variable>>::empty(t.live())
                 } {
                     break;
@@ -2217,9 +2132,8 @@ impl InsertMutator {
                 &raw mut (*Component::stats_mut(g as *mut Component)).invocations.base,
                 0,
             );
-            let before = vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const out);
-            if FnGenerator::generate(g as *mut FnGenerator, gen_, &raw mut out)
-                && vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const out) > before
+            let before = vector::size(&raw const out);
+            if FnGenerator::generate(g as *mut FnGenerator, gen_, &raw mut out) && vector::size(&raw const out) > before
             {
                 AtomicBaseTrue::<usize>::post_inc(
                     &raw mut (*Component::stats_mut(g as *mut Component)).produced.base,
@@ -2231,10 +2145,10 @@ impl InsertMutator {
                 }
                 string::add_assign(&raw mut names, Component::name(g as *const Component));
             } else {
-                vector::<*mut Statement, allocator<*mut Statement>>::resize(&raw mut out, before);
+                vector::resize(&raw mut out, before);
             }
         }
-        if vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const out) {
+        if vector::empty(&raw const out) {
             return false;
         }
         Builder::insert_all(b, &raw const slot, &raw const out);
@@ -2270,18 +2184,13 @@ impl InsertMutator {
             return false;
         }
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Component::stats_mut(g as *mut Component)).invocations.base, 0);
-        if !FnGenerator::generate(g as *mut FnGenerator, gen_, &raw mut unused)
-            || vector::<*mut Node, allocator<*mut Node>>::empty(&raw const members)
-        {
+        if !FnGenerator::generate(g as *mut FnGenerator, gen_, &raw mut unused) || vector::empty(&raw const members) {
             return false;
         }
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Component::stats_mut(g as *mut Component)).produced.base, 0);
         note_generator_used(g);
         let mut cursor = *slot;
-        for member in rt::values(
-            vector::<*mut Node, allocator<*mut Node>>::begin_mut(&raw mut members).__i,
-            vector::<*mut Node, allocator<*mut Node>>::end_mut(&raw mut members).__i,
-        ) {
+        for member in rt::values(vector::begin_mut(&raw mut members).__i, vector::end_mut(&raw mut members).__i) {
             Builder::insert_member(b, &raw const cursor, member);
             cursor.index = cursor.index.wrapping_add(1);
         }
@@ -2306,16 +2215,12 @@ impl InsertMutator {
                 GeneratorSet::candidates(set),
                 Builder::rng((*gen_).builder),
                 {
-                    <function_3<*const Generator>>::construct_2::<PickGeneratorClosure>(t.p(), eligible);
+                    <function_3<*const Generator>>::construct_2(t.p(), eligible);
                     t.live()
                 },
             )
         };
-        if index == NO_CHOICE {
-            std::ptr::null_mut::<Generator>()
-        } else {
-            *vector::<*mut Generator, allocator<*mut Generator>>::index(GeneratorSet::candidates(set), index)
-        }
+        if index == NO_CHOICE { ptr::null_mut() } else { *vector::index(GeneratorSet::candidates(set), index) }
     }
 }
 
@@ -2329,14 +2234,14 @@ pub struct PickGeneratorClosure {
 impl PickGeneratorClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, g: *const Generator) -> bool {
-        if !vector::<string, allocator<string>>::empty(&raw const (*(*this).this_).generator_names)
-            && eq_wrap_iter::<string>(
-                find_wrap_iter_2::<string, string>(
-                    vector::<string, allocator<string>>::begin_mut(&raw mut (*(*this).this_).generator_names),
-                    vector::<string, allocator<string>>::end_mut(&raw mut (*(*this).this_).generator_names),
+        if !vector::<string, allocator<string>>::empty_string(&raw const (*(*this).this_).generator_names)
+            && eq_wrap_iter(
+                find_wrap_iter_2(
+                    vector::begin_mut(&raw mut (*(*this).this_).generator_names),
+                    vector::end_mut(&raw mut (*(*this).this_).generator_names),
                     Component::name(g as *const Component),
                 ),
-                vector::<string, allocator<string>>::end_mut(&raw mut (*(*this).this_).generator_names),
+                vector::end_mut(&raw mut (*(*this).this_).generator_names),
             )
         {
             return false;
@@ -2358,7 +2263,7 @@ pub struct InsertMutatorVtable {
 
 pub static INSERT_MUTATOR_VTABLE: rt::Const<(rt::VTable<InsertMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InsertMutatorVtable {
         destroy: InsertMutator::destroy,
         delete: |p0| unsafe {
@@ -2483,8 +2388,8 @@ pub unsafe fn method_can_become_returned_function(fn_: *mut FunctionExpression) 
         return false;
     }
     for param in rt::values(
-        vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(&raw mut (*fn_).base_function_data.params).__i,
-        vector::<*mut Expression, allocator<*mut Expression>>::end_mut(&raw mut (*fn_).base_function_data.params).__i,
+        vector::begin_mut(&raw mut (*fn_).base_function_data.params).__i,
+        vector::end_mut(&raw mut (*fn_).base_function_data.params).__i,
     ) {
         if {
             rt::temp!(t, Requirements);
@@ -2588,7 +2493,7 @@ impl ExpressionMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Expression".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Expression".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"replaces or wraps an expression in value position"),
             0.5,
             false,
@@ -2605,14 +2510,9 @@ impl ExpressionMutator {
         }
         rt::object!(vector<*mut Expression, allocator<*mut Expression>>, candidates = Builder::value_expressions(b));
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(EXPRESSION_MAX_ATTEMPTS.p())
-            && !vector::<*mut Expression, allocator<*mut Expression>>::empty(candidates)
-        {
+        while attempt < Tunable::as_int(EXPRESSION_MAX_ATTEMPTS.p()) && !vector::empty(candidates) {
             'next: {
-                let e = *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(
-                    candidates,
-                    Random::index(r, vector::<*mut Expression, allocator<*mut Expression>>::size(candidates)),
-                );
+                let e = *vector::index_mut(candidates, Random::index(r, vector::size(candidates)));
                 if ((*e).base.is::<{ SpreadElement::KIND as u8 }>()
                     || (*e).base.is::<{ TemplateLiteral::KIND as u8 }>()
                     || (*e).base.is::<{ FunctionExpression::KIND as u8 }>()
@@ -2704,16 +2604,15 @@ impl ExpressionMutator {
         let r = CodeGen::rng(cg);
         let t = CodeGen::tree(cg);
         match Random::index(r, 14) {
-            0 => {
-                binary(t, CodeGen::random_arithmetic_op(r), e, CodeGen::value(cg, JsType::Number, 1)) as *mut Expression
-            }
-            1 => binary(t, CodeGen::random_arithmetic_op(r), CodeGen::value(cg, JsType::Unknown, 1), e)
+            0 => binary(t, CodeGen::random_arithmetic_op(r), e, CodeGen::value(cg, js_type::NUMBER, 1))
+                as *mut Expression,
+            1 => binary(t, CodeGen::random_arithmetic_op(r), CodeGen::value(cg, js_type::UNKNOWN, 1), e)
                 as *mut Expression,
             2 => call(
                 t,
                 id(
                     t,
-                    string_view::from_s(Random::pick_initializer_list::<*const i8>(
+                    string_view::from_value(Random::pick_initializer_list(
                         r,
                         initializer_list::<*const i8>::of(&[
                             c"String".as_ptr(),
@@ -2725,15 +2624,12 @@ impl ExpressionMutator {
                         ]),
                     )),
                 ) as *mut Expression,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[e]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[e]))).0,
             ) as *mut Expression,
             3 => call_method(
                 t,
                 id(t, string_view::of(c"Math")) as *mut Expression,
-                string_view::from_s(Random::pick_initializer_list::<*const i8>(
+                string_view::from_value(Random::pick_initializer_list(
                     r,
                     initializer_list::<*const i8>::of(&[
                         c"abs".as_ptr(),
@@ -2745,38 +2641,31 @@ impl ExpressionMutator {
                         c"sign".as_ptr(),
                     ]),
                 )),
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[e]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[e]))).0,
             ) as *mut Expression,
-            4 => array(
-                t,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[e]),
-                ))
-                .0,
-            ) as *mut Expression,
+            4 => array(t, &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[e]))).0)
+                as *mut Expression,
             5 => object(
                 t,
-                &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(
-                    initializer_list::of(&[prop(t, string_view::of(c"x"), e) as *mut Node]),
-                ))
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                    prop(t, string_view::of(c"x"), e) as *mut Node,
+                ])))
                 .0,
             ) as *mut Expression,
             6 => {
                 if exp_left {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 unary(t, CodeGen::random_unary_op(r), e) as *mut Expression
             }
-            7 => cond(t, CodeGen::condition(cg, 1), e, CodeGen::value(cg, JsType::Unknown, 1)) as *mut Expression,
-            8 => cond(t, CodeGen::condition(cg, 1), CodeGen::value(cg, JsType::Unknown, 1), e) as *mut Expression,
+            7 => cond(t, CodeGen::condition(cg, 1), e, CodeGen::value(cg, js_type::UNKNOWN, 1)) as *mut Expression,
+            8 => cond(t, CodeGen::condition(cg, 1), CodeGen::value(cg, js_type::UNKNOWN, 1), e) as *mut Expression,
             9 => seq(
                 t,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[CodeGen::value(cg, JsType::Unknown, 1), e]),
-                ))
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                    CodeGen::value(cg, js_type::UNKNOWN, 1),
+                    e,
+                ])))
                 .0,
             ) as *mut Expression,
             10 => {
@@ -2784,7 +2673,7 @@ impl ExpressionMutator {
                     return await_(t, e) as *mut Expression;
                 }
                 if !can_move_into_accessor(e) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 call(
                     t,
@@ -2794,23 +2683,19 @@ impl ExpressionMutator {
                 ) as *mut Expression
             }
             11 => {
-                logical(t, CodeGen::random_logical_op(r), e, CodeGen::value(cg, JsType::Unknown, 1)) as *mut Expression
+                logical(t, CodeGen::random_logical_op(r), e, CodeGen::value(cg, js_type::UNKNOWN, 1)) as *mut Expression
             }
             12 => call_method(
                 t,
                 id(t, string_view::of(c"JSON")) as *mut Expression,
                 string_view::of(c"parse"),
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[call_method(
-                        t,
-                        id(t, string_view::of(c"JSON")) as *mut Expression,
-                        string_view::of(c"stringify"),
-                        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                            initializer_list::of(&[e]),
-                        ))
-                        .0,
-                    ) as *mut Expression]),
-                ))
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[call_method(
+                    t,
+                    id(t, string_view::of(c"JSON")) as *mut Expression,
+                    string_view::of(c"stringify"),
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[e]))).0,
+                )
+                    as *mut Expression])))
                 .0,
             ) as *mut Expression,
             _ => {
@@ -2819,17 +2704,11 @@ impl ExpressionMutator {
                     t,
                     arrow_expr(
                         t,
-                        &mut rt::scoped(vector::<string_view, allocator<string_view>>::from_initializer_list(
-                            initializer_list::of(&[p]),
-                        ))
-                        .0,
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[p]))).0,
                         id(t, p) as *mut Expression,
                         false,
                     ) as *mut Expression,
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::of(&[e]),
-                    ))
-                    .0,
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[e]))).0,
                 ) as *mut Expression
             }
         }
@@ -2844,7 +2723,7 @@ impl ExpressionMutator {
             NodeKind::AssignmentExpression => {
                 let e = Node::cast_mut::<AssignmentExpression>(n);
                 if !matches!((*e).op, AssignOp::Assign)
-                    || !matches!(Builder::role_of(b, &raw mut (*e).base.base), ExpressionRole::Value)
+                    || !matches!(Builder::role_of(b, e as *mut Node), ExpressionRole::Value)
                     || !(*(*e).left).base.is::<{ MemberExpression::KIND as u8 }>()
                 {
                     return false;
@@ -2914,18 +2793,13 @@ impl ExpressionMutator {
         rt::local!(candidates, vector<*mut Node, allocator<*mut Node>>);
         {
             rt::temp!(t, function_3<*mut Node>);
-            <function_3<*mut Node>>::construct_2::<MutateAccessorClosure>(t.p(), MutateAccessorClosure { b });
+            <function_3<*mut Node>>::construct_2(t.p(), MutateAccessorClosure { b });
             Builder::collect(candidates, b, t.live());
         }
         let _candidates = rt::guard(candidates);
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(EXPRESSION_MAX_ATTEMPTS.p())
-            && !vector::<*mut Node, allocator<*mut Node>>::empty(candidates)
-        {
-            let node = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                candidates,
-                Random::index(r, vector::<*mut Node, allocator<*mut Node>>::size(candidates)),
-            );
+        while attempt < Tunable::as_int(EXPRESSION_MAX_ATTEMPTS.p()) && !vector::empty(candidates) {
+            let node = *vector::index_mut(candidates, Random::index(r, vector::size(candidates)));
             if Self::convert_to_accessor(this, b, node, ctx) {
                 return true;
             }
@@ -2983,21 +2857,17 @@ impl ExpressionMutator {
                         vector<*mut Statement, allocator<*mut Statement>>,
                         g_body = CodeGen::body(&mut CodeGen::new(g_ctx), g_ctx, n_stmts)
                     );
-                    vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                        g_body,
-                        return_(t, (*e).right) as *mut Statement,
-                    );
-                    vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                    vector::push_back(g_body, return_(t, (*e).right) as *mut Statement);
+                    vector::push_back(
                         &raw mut desc_props,
                         method(
                             t,
                             string_view::of(c"get"),
                             function(
                                 t,
-                                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                                 &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(g_body))
-                                    .0,
+                                &mut rt::scoped(vector::new_move(g_body)).0,
                                 false,
                                 false,
                             ),
@@ -3007,44 +2877,37 @@ impl ExpressionMutator {
                 if has_set {
                     let param = Builder::fresh_name(b, string_view::of(c"v"));
                     rt::object!(s_ctx = GenContext::nested(gen_, true, false, false, false));
-                    GenContext::declare(s_ctx, param, JsType::Unknown, false);
+                    GenContext::declare(s_ctx, param, js_type::UNKNOWN, false);
                     let n_stmts = Random::range(r, 0, max_stmts as isize) as i32;
                     rt::object!(
                         vector<*mut Statement, allocator<*mut Statement>>,
                         s_body = CodeGen::body(&mut CodeGen::new(s_ctx), s_ctx, n_stmts)
                     );
                     if !has_get {
-                        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                            s_body,
-                            expr_stmt(t, (*e).right) as *mut Statement,
-                        );
+                        vector::push_back(s_body, expr_stmt(t, (*e).right) as *mut Statement);
                     }
-                    vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                    vector::push_back(
                         &raw mut desc_props,
                         method(
                             t,
                             string_view::of(c"set"),
                             function(
                                 t,
-                                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
-                                &mut rt::scoped(vector::<string_view, allocator<string_view>>::from_initializer_list(
-                                    initializer_list::of(&[param]),
-                                ))
-                                .0,
-                                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(s_body))
-                                    .0,
+                                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+                                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param]))).0,
+                                &mut rt::scoped(vector::new_move(s_body)).0,
                                 false,
                                 false,
                             ),
                         ) as *mut Node,
                     );
                 }
-                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                vector::push_back(
                     &raw mut desc_props,
                     ast_builder::prop(t, string_view::of(c"configurable"), bool_(t, true) as *mut Expression)
                         as *mut Node,
                 );
-                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                vector::push_back(
                     &raw mut desc_props,
                     ast_builder::prop(t, string_view::of(c"enumerable"), bool_(t, Random::coin(r)) as *mut Expression)
                         as *mut Node,
@@ -3053,29 +2916,21 @@ impl ExpressionMutator {
                     t,
                     id(t, string_view::of(c"Object")) as *mut Expression,
                     string_view::of(c"defineProperty"),
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::of(&[
-                            (*m).object,
-                            key_expr,
-                            object(
-                                t,
-                                &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::new_move(
-                                    &raw mut desc_props,
-                                ))
-                                .0,
-                            ) as *mut Expression,
-                        ]),
-                    ))
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                        (*m).object,
+                        key_expr,
+                        object(t, &mut rt::scoped(vector::new_move(&raw mut desc_props)).0) as *mut Expression,
+                    ])))
                     .0,
                 ) as *mut Expression;
-                rt::object!(string, old = describe(&raw mut (*e).base.base));
-                if replace_anchored(b, &raw mut (*e).base.base, replacement as *mut Node).is_null() {
+                rt::object!(string, old = describe(e as *mut Node));
+                if replace_anchored(b, e as *mut Node, replacement as *mut Node).is_null() {
                     return false;
                 }
                 {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str_copy(t_2.p(), c"expression `".as_ptr(), old);
@@ -3092,27 +2947,24 @@ impl ExpressionMutator {
                 rt::object!(string, old = describe(prop as *mut Node));
                 if (*prop).method {
                     let fn_ = Node::cast_mut::<FunctionExpression>((*prop).value as *mut Node);
-                    (*rt::base_after::<Expression, _, FunctionData>(fn_)).name = std::ptr::null_mut::<Identifier>();
+                    (*rt::base_after::<Expression, _, FunctionData>(fn_)).name = ptr::null_mut();
                     rt::object!(g_ctx = GenContext::nested(gen_, true, false, false, false));
                     let n_stmts = Random::range(r, 0, max_stmts as isize) as i32;
                     rt::object!(
                         vector<*mut Statement, allocator<*mut Statement>>,
                         g_body = CodeGen::body(&mut CodeGen::new(g_ctx), g_ctx, n_stmts)
                     );
-                    vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                        g_body,
-                        return_(t, fn_ as *mut Expression) as *mut Statement,
-                    );
+                    vector::push_back(g_body, return_(t, fn_ as *mut Expression) as *mut Statement);
                     let getter = function(
                         t,
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                         &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(g_body)).0,
+                        &mut rt::scoped(vector::new_move(g_body)).0,
                         false,
                         false,
                     );
-                    if (*prop).base.start >= 0 {
-                        anchor(getter as *mut Node, (*prop).base.start);
+                    if (*(prop as *mut Node)).start >= 0 {
+                        anchor(getter as *mut Node, (*(prop as *mut Node)).start);
                     }
                     (*prop).property_kind = PropertyKind::Get;
                     (*prop).method = false;
@@ -3122,7 +2974,7 @@ impl ExpressionMutator {
                     {
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, string);
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
                                 add_str_copy(t_2.p(), c"property `".as_ptr(), old);
@@ -3148,15 +3000,12 @@ impl ExpressionMutator {
                         vector<*mut Statement, allocator<*mut Statement>>,
                         g_body = CodeGen::body(&mut CodeGen::new(g_ctx), g_ctx, n_stmts)
                     );
-                    vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                        g_body,
-                        return_(t, old_val) as *mut Statement,
-                    );
+                    vector::push_back(g_body, return_(t, old_val) as *mut Statement);
                     acc_fn = function(
                         t,
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                         &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(g_body)).0,
+                        &mut rt::scoped(vector::new_move(g_body)).0,
                         false,
                         false,
                     );
@@ -3164,33 +3013,27 @@ impl ExpressionMutator {
                 } else {
                     let param = Builder::fresh_name(b, string_view::of(c"v"));
                     rt::object!(s_ctx = GenContext::nested(gen_, true, false, false, false));
-                    GenContext::declare(s_ctx, param, JsType::Unknown, false);
+                    GenContext::declare(s_ctx, param, js_type::UNKNOWN, false);
                     let n_stmts = Random::range(r, 0, max_stmts as isize) as i32;
                     rt::object!(
                         vector<*mut Statement, allocator<*mut Statement>>,
                         s_body = CodeGen::body(&mut CodeGen::new(s_ctx), s_ctx, n_stmts)
                     );
                     if !old_val.is_null() {
-                        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                            s_body,
-                            expr_stmt(t, old_val) as *mut Statement,
-                        );
+                        vector::push_back(s_body, expr_stmt(t, old_val) as *mut Statement);
                     }
                     acc_fn = function(
                         t,
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
-                        &mut rt::scoped(vector::<string_view, allocator<string_view>>::from_initializer_list(
-                            initializer_list::of(&[param]),
-                        ))
-                        .0,
-                        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(s_body)).0,
+                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param]))).0,
+                        &mut rt::scoped(vector::new_move(s_body)).0,
                         false,
                         false,
                     );
                     (*prop).property_kind = PropertyKind::Set;
                 }
-                if (*prop).base.start >= 0 {
-                    anchor(acc_fn as *mut Node, (*prop).base.start);
+                if (*(prop as *mut Node)).start >= 0 {
+                    anchor(acc_fn as *mut Node, (*(prop as *mut Node)).start);
                 }
                 (*prop).shorthand = false;
                 (*prop).method = false;
@@ -3199,7 +3042,7 @@ impl ExpressionMutator {
                 {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str_copy(t_2.p(), c"property `".as_ptr(), old);
@@ -3215,27 +3058,24 @@ impl ExpressionMutator {
                 let m = Node::cast_mut::<MethodDefinition>(node);
                 rt::object!(string, old = describe(m as *mut Node));
                 let fn_ = (*m).value;
-                (*fn_).base_function_data.name = std::ptr::null_mut::<Identifier>();
+                (*fn_).base_function_data.name = ptr::null_mut();
                 rt::object!(g_ctx = GenContext::nested(gen_, true, false, false, false));
                 let n_stmts = Random::range(r, 0, max_stmts as isize) as i32;
                 rt::object!(
                     vector<*mut Statement, allocator<*mut Statement>>,
                     g_body = CodeGen::body(&mut CodeGen::new(g_ctx), g_ctx, n_stmts)
                 );
-                vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                    g_body,
-                    return_(t, fn_ as *mut Expression) as *mut Statement,
-                );
+                vector::push_back(g_body, return_(t, fn_ as *mut Expression) as *mut Statement);
                 let getter = function(
                     t,
-                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                     &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                    &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(g_body)).0,
+                    &mut rt::scoped(vector::new_move(g_body)).0,
                     false,
                     false,
                 );
-                if (*m).base.start >= 0 {
-                    anchor(getter as *mut Node, (*m).base.start);
+                if (*(m as *mut Node)).start >= 0 {
+                    anchor(getter as *mut Node, (*(m as *mut Node)).start);
                 }
                 (*m).method_kind = MethodKind::Get;
                 (*m).value = getter;
@@ -3243,7 +3083,7 @@ impl ExpressionMutator {
                 {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str_copy(t_2.p(), c"class method `".as_ptr(), old);
@@ -3270,43 +3110,34 @@ impl ExpressionMutator {
                     let ret_val: *mut Expression = if !(*f).value.is_null() {
                         (*f).value
                     } else {
-                        CodeGen::value(&raw mut cg, JsType::Unknown, 1)
+                        CodeGen::value(&raw mut cg, js_type::UNKNOWN, 1)
                     };
-                    vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                        g_body,
-                        return_(t, ret_val) as *mut Statement,
-                    );
+                    vector::push_back(g_body, return_(t, ret_val) as *mut Statement);
                     function(
                         t,
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                         &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(g_body)).0,
+                        &mut rt::scoped(vector::new_move(g_body)).0,
                         false,
                         false,
                     )
                 } else {
                     let param = Builder::fresh_name(b, string_view::of(c"v"));
                     rt::object!(s_ctx = GenContext::nested(gen_, true, false, false, false));
-                    GenContext::declare(s_ctx, param, JsType::Unknown, false);
+                    GenContext::declare(s_ctx, param, js_type::UNKNOWN, false);
                     let n_stmts = Random::range(r, 0, max_stmts as isize) as i32;
                     rt::object!(
                         vector<*mut Statement, allocator<*mut Statement>>,
                         s_body = CodeGen::body(&mut CodeGen::new(s_ctx), s_ctx, n_stmts)
                     );
                     if !(*f).value.is_null() {
-                        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                            s_body,
-                            expr_stmt(t, (*f).value) as *mut Statement,
-                        );
+                        vector::push_back(s_body, expr_stmt(t, (*f).value) as *mut Statement);
                     }
                     function(
                         t,
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
-                        &mut rt::scoped(vector::<string_view, allocator<string_view>>::from_initializer_list(
-                            initializer_list::of(&[param]),
-                        ))
-                        .0,
-                        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(s_body)).0,
+                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param]))).0,
+                        &mut rt::scoped(vector::new_move(s_body)).0,
                         false,
                         false,
                     )
@@ -3325,7 +3156,7 @@ impl ExpressionMutator {
                 {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str_copy(t_2.p(), c"class field `".as_ptr(), old);
@@ -3356,7 +3187,7 @@ pub struct ExpressionMutatorVtable {
 pub static EXPRESSION_MUTATOR_VTABLE: rt::Const<(rt::VTable<ExpressionMutatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExpressionMutatorVtable {
             destroy: ExpressionMutator::destroy,
             delete: |p0| unsafe {
@@ -3437,7 +3268,7 @@ impl WrapMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Wrap".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Wrap".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"wraps statements in a loop, if, try, label or IIFE"),
             0.0,
             false,
@@ -3451,14 +3282,9 @@ impl WrapMutator {
         let r = Builder::rng(b);
         rt::object!(vector<BuilderSlot, allocator<BuilderSlot>>, slots = Builder::statement_slots(b));
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(WRAP_MAX_ATTEMPTS.p())
-            && !vector::<BuilderSlot, allocator<BuilderSlot>>::empty(slots)
-        {
+        while attempt < Tunable::as_int(WRAP_MAX_ATTEMPTS.p()) && !vector::empty(slots) {
             'next: {
-                let slot = *vector::<BuilderSlot, allocator<BuilderSlot>>::index_mut(
-                    slots,
-                    Random::index(r, vector::<BuilderSlot, allocator<BuilderSlot>>::size(slots)),
-                );
+                let slot = *vector::index_mut(slots, Random::index(r, vector::size(slots)));
                 let first = BuilderSlot::statement(&raw const slot);
                 if first.is_null() || is_directive(first) {
                     break 'next;
@@ -3469,18 +3295,14 @@ impl WrapMutator {
                     Tunable::as_int(WRAP_MAX_EXTRA_STATEMENTS.p()),
                     Tunable::call(WRAP_EXTRA_STATEMENT_CHANCE.p()),
                 ) as usize);
-                count = count
-                    .min(vector::<*mut Statement, allocator<*mut Statement>>::size(slot.list).wrapping_sub(slot.index));
+                count = count.min(vector::size(slot.list).wrapping_sub(slot.index));
                 rt::scoped!(
                     vector<*mut Statement, allocator<*mut Statement>>,
                     run = vector::<*mut Statement, allocator<*mut Statement>>::new()
                 );
                 rt::scoped!(Requirements, req = Requirements::new());
                 for i in 0..count {
-                    let s = *vector::<*mut Statement, allocator<*mut Statement>>::index_mut(
-                        slot.list,
-                        slot.index.wrapping_add(i),
-                    );
+                    let s = *vector::index_mut(slot.list, slot.index.wrapping_add(i));
                     if is_directive(s) {
                         break;
                     }
@@ -3495,21 +3317,18 @@ impl WrapMutator {
                     req.needs_super |= (*sr).needs_super;
                     req.needs_new_target |= (*sr).needs_new_target;
                     req.has_external_label |= (*sr).has_external_label;
-                    vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut run, s);
+                    vector::push_back_copy(&raw mut run, s);
                 }
-                if vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const run) {
+                if vector::empty(&raw const run) {
                     break 'next;
                 }
                 // Moving block-scoped declarations into a block hides them from the
                 // code that uses them; `var`s survive every wrapper except the IIFE.
                 rt::scoped!(
                     vector<*mut Node, allocator<*mut Node>>,
-                    run_nodes = vector::<*mut Node, allocator<*mut Node>>::with_first_first_3::<
-                        __wrap_iter<*mut *mut Statement>,
-                        *mut *mut Statement,
-                    >(
-                        vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut run),
-                        vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut run)
+                    run_nodes = vector::<*mut Node, allocator<*mut Node>>::with_first_first_2(
+                        vector::begin_mut(&raw mut run),
+                        vector::end_mut(&raw mut run)
                     )
                 );
                 if {
@@ -3536,13 +3355,7 @@ impl WrapMutator {
                             t,
                             counter,
                             num(t, *(MUTATE_COUNTS.p() as *const f64).add(Random::index(r, 7))) as *mut Expression,
-                            block(
-                                t,
-                                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_copy(
-                                    &raw const run,
-                                ))
-                                .0,
-                            ) as *mut Statement,
+                            block(t, &mut rt::scoped(vector::new_copy(&raw const run)).0) as *mut Statement,
                         ) as *mut Statement;
                         string::assign_str_2(&raw mut how, c"loop".as_ptr());
                     }
@@ -3550,27 +3363,18 @@ impl WrapMutator {
                         wrapper = if_(
                             t,
                             CodeGen::condition(&raw mut cg, 1),
-                            block(
-                                t,
-                                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_copy(
-                                    &raw const run,
-                                ))
-                                .0,
-                            ) as *mut Statement,
-                            std::ptr::null_mut::<Statement>(),
+                            block(t, &mut rt::scoped(vector::new_copy(&raw const run)).0) as *mut Statement,
+                            ptr::null_mut(),
                         ) as *mut Statement;
                         string::assign_str_2(&raw mut how, c"if".as_ptr());
                     }
                     3 => {
                         wrapper = try_(
                             t,
-                            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_copy(
-                                &raw const run,
-                            ))
-                            .0,
+                            &mut rt::scoped(vector::new_copy(&raw const run)).0,
                             Builder::fresh_name(b, string_view::of(c"e")),
                             &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
-                            std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
+                            ptr::null_mut(),
                         ) as *mut Statement;
                         string::assign_str_2(&raw mut how, c"try".as_ptr());
                     }
@@ -3581,10 +3385,7 @@ impl WrapMutator {
                         );
                         wrapper = try_(
                             t,
-                            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_copy(
-                                &raw const run,
-                            ))
-                            .0,
+                            &mut rt::scoped(vector::new_copy(&raw const run)).0,
                             string_view::new(),
                             &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
                             &raw mut finalizer,
@@ -3596,13 +3397,7 @@ impl WrapMutator {
                         wrapper = labeled(
                             t,
                             label,
-                            block(
-                                t,
-                                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_copy(
-                                    &raw const run,
-                                ))
-                                .0,
-                            ) as *mut Statement,
+                            block(t, &mut rt::scoped(vector::new_copy(&raw const run)).0) as *mut Statement,
                         ) as *mut Statement;
                         string::assign_str_2(&raw mut how, c"label".as_ptr());
                     }
@@ -3618,10 +3413,7 @@ impl WrapMutator {
                         let fn_ = arrow(
                             t,
                             &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_copy(
-                                &raw const run,
-                            ))
-                            .0,
+                            &mut rt::scoped(vector::new_copy(&raw const run)).0,
                             req.needs_async,
                         ) as *mut Expression;
                         wrapper = expr_stmt(
@@ -3641,31 +3433,19 @@ impl WrapMutator {
                             VariableKind::Const,
                             e,
                             CodeGen::array_literal(&raw mut cg, 1),
-                            block(
-                                t,
-                                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_copy(
-                                    &raw const run,
-                                ))
-                                .0,
-                            ) as *mut Statement,
+                            block(t, &mut rt::scoped(vector::new_copy(&raw const run)).0) as *mut Statement,
                             false,
                         ) as *mut Statement;
                         string::assign_str_2(&raw mut how, c"for-of".as_ptr());
                     }
                 }
                 // Replace the run by the wrapper.
-                vector::<*mut Statement, allocator<*mut Statement>>::erase_wrap_iter(
+                vector::erase_wrap_iter(
                     slot.list,
-                    __wrap_iter::<*const *mut Statement>::from_ptr(
-                        vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(slot.list)
-                            .add(slot.index as isize),
-                    ),
-                    __wrap_iter::<*const *mut Statement>::from_ptr(
-                        vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(slot.list).add(
-                            slot.index
-                                .wrapping_add(vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const run))
-                                as isize,
-                        ),
+                    __wrap_iter::from_ptr(vector::begin_mut(slot.list).add(slot.index as isize)),
+                    __wrap_iter::from_ptr(
+                        vector::begin_mut(slot.list)
+                            .add(slot.index.wrapping_add(vector::size(&raw const run)) as isize),
                     ),
                 );
                 Builder::invalidate(b);
@@ -3675,17 +3455,14 @@ impl WrapMutator {
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, string);
                     rt::temp!(t_3, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_3.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_4.p(),
                                 {
                                     add_str(t_5.p(), c"wrapped ".as_ptr(), {
-                                        to_string_usize(
-                                            t_2.p(),
-                                            vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const run),
-                                        );
+                                        to_string_usize(t_2.p(), vector::size(&raw const run));
                                         t_2.live()
                                     });
                                     t_5.live()
@@ -3721,7 +3498,7 @@ pub struct WrapMutatorVtable {
 
 pub static WRAP_MUTATOR_VTABLE: rt::Const<(rt::VTable<WrapMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WrapMutatorVtable {
         destroy: WrapMutator::destroy,
         delete: |p0| unsafe {
@@ -3775,7 +3552,7 @@ impl DuplicateMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Duplicate".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Duplicate".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"duplicates a statement"),
             0.0,
             false,
@@ -3789,14 +3566,9 @@ impl DuplicateMutator {
         let r = Builder::rng(b);
         rt::object!(vector<BuilderSlot, allocator<BuilderSlot>>, slots = Builder::statement_slots(b));
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(DUPLICATE_MAX_ATTEMPTS.p())
-            && !vector::<BuilderSlot, allocator<BuilderSlot>>::empty(slots)
-        {
+        while attempt < Tunable::as_int(DUPLICATE_MAX_ATTEMPTS.p()) && !vector::empty(slots) {
             'next: {
-                let slot = *vector::<BuilderSlot, allocator<BuilderSlot>>::index_mut(
-                    slots,
-                    Random::index(r, vector::<BuilderSlot, allocator<BuilderSlot>>::size(slots)),
-                );
+                let slot = *vector::index_mut(slots, Random::index(r, vector::size(slots)));
                 let s = BuilderSlot::statement(&raw const slot);
                 if s.is_null() || is_directive(s) || is_lexical_declaration(s) {
                     break 'next;
@@ -3812,16 +3584,12 @@ impl DuplicateMutator {
                         break 'next;
                     }
                 }
-                let copy = Tree::clone_node::<Statement>(Builder::tree(b), s);
+                let copy = Tree::clone_node(Builder::tree(b), s);
                 let mut where_ = slot;
                 where_.index = if Random::coin(r) {
                     slot.index.wrapping_add(1)
                 } else {
-                    Random::range(
-                        r,
-                        (slot.index as isize).wrapping_add(1),
-                        vector::<*mut Statement, allocator<*mut Statement>>::size(slot.list) as isize,
-                    ) as usize
+                    Random::range(r, (slot.index as isize).wrapping_add(1), vector::size(slot.list) as isize) as usize
                 };
                 Builder::insert(b, &raw const where_, copy);
                 {
@@ -3831,19 +3599,19 @@ impl DuplicateMutator {
                     rt::temp!(t_5, string);
                     rt::temp!(t_2, string);
                     rt::temp!(t_6, string);
-                    add_str_string(
+                    add_string(
                         t_6.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_2.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_4.p(),
                                                 {
-                                                    *t.p() = string::with_s(
+                                                    *t.p() = string::with_value(
                                                         c"duplicated ".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
                                                     );
@@ -3889,7 +3657,7 @@ pub struct DuplicateMutatorVtable {
 
 pub static DUPLICATE_MUTATOR_VTABLE: rt::Const<(rt::VTable<DuplicateMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicateMutatorVtable {
         destroy: DuplicateMutator::destroy,
         delete: |p0| unsafe {
@@ -3940,7 +3708,7 @@ impl ReorderMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Reorder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Reorder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"swaps two adjacent statements"),
             0.0,
             false,
@@ -3954,22 +3722,14 @@ impl ReorderMutator {
         let r = Builder::rng(b);
         rt::object!(vector<BuilderSlot, allocator<BuilderSlot>>, slots = Builder::statement_slots(b));
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(REORDER_MAX_ATTEMPTS.p())
-            && !vector::<BuilderSlot, allocator<BuilderSlot>>::empty(slots)
-        {
+        while attempt < Tunable::as_int(REORDER_MAX_ATTEMPTS.p()) && !vector::empty(slots) {
             'next: {
-                let slot = *vector::<BuilderSlot, allocator<BuilderSlot>>::index_mut(
-                    slots,
-                    Random::index(r, vector::<BuilderSlot, allocator<BuilderSlot>>::size(slots)),
-                );
-                if slot.index.wrapping_add(1) >= vector::<*mut Statement, allocator<*mut Statement>>::size(slot.list) {
+                let slot = *vector::index_mut(slots, Random::index(r, vector::size(slots)));
+                if slot.index.wrapping_add(1) >= vector::size(slot.list) {
                     break 'next;
                 }
-                let a = *vector::<*mut Statement, allocator<*mut Statement>>::index_mut(slot.list, slot.index);
-                let c = *vector::<*mut Statement, allocator<*mut Statement>>::index_mut(
-                    slot.list,
-                    slot.index.wrapping_add(1),
-                );
+                let a = *vector::index_mut(slot.list, slot.index);
+                let c = *vector::index_mut(slot.list, slot.index.wrapping_add(1));
                 if is_directive(a) || is_directive(c) {
                     break 'next;
                 }
@@ -3986,12 +3746,7 @@ impl ReorderMutator {
                         b,
                         {
                             t = [a as *mut Node];
-                            *t_3.p() =
-                                vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::<
-                                    *mut Node,
-                                >::of(
-                                    &raw const t
-                                ));
+                            *t_3.p() = vector::from_initializer_list(initializer_list::<*mut Node>::of(&raw const t));
                             t_3.live()
                         },
                         false,
@@ -4003,9 +3758,9 @@ impl ReorderMutator {
                                 b,
                                 {
                                     t_5 = [c as *mut Node];
-                                    *t_6.p() = vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(
-                                        initializer_list::<*mut Node>::of(&raw const t_5),
-                                    );
+                                    *t_6.p() = vector::from_initializer_list(initializer_list::<*mut Node>::of(
+                                        &raw const t_5,
+                                    ));
                                     t_6.live()
                                 },
                                 false,
@@ -4015,12 +3770,9 @@ impl ReorderMutator {
                 } {
                     break 'next;
                 }
-                swap_mut::<*mut Statement>(
-                    vector::<*mut Statement, allocator<*mut Statement>>::index_mut(slot.list, slot.index),
-                    vector::<*mut Statement, allocator<*mut Statement>>::index_mut(
-                        slot.list,
-                        slot.index.wrapping_add(1),
-                    ),
+                swap_mut(
+                    vector::index_mut(slot.list, slot.index),
+                    vector::index_mut(slot.list, slot.index.wrapping_add(1)),
                 );
                 Builder::invalidate(b);
                 {
@@ -4028,16 +3780,17 @@ impl ReorderMutator {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
-                    add_str_string(
+                    add_string(
                         t_4.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_2.p(),
                                         {
-                                            *t.p() = string::with_s(c"swapped ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            *t.p() =
+                                                string::with_value(c"swapped ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t.live()
                                         },
                                         (*a).base.kind_name(),
@@ -4073,7 +3826,7 @@ pub struct ReorderMutatorVtable {
 
 pub static REORDER_MUTATOR_VTABLE: rt::Const<(rt::VTable<ReorderMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ReorderMutatorVtable {
         destroy: ReorderMutator::destroy,
         delete: |p0| unsafe {
@@ -4128,7 +3881,7 @@ impl CallMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Call".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Call".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"adds/removes/spreads arguments, swaps callees, call <-> new"),
             0.5,
             false,
@@ -4143,22 +3896,14 @@ impl CallMutator {
         rt::local!(candidates, vector<*mut Node, allocator<*mut Node>>);
         {
             rt::temp!(t, function_3<*mut Node>);
-            <function_3<*mut Node>>::construct_2::<CallMutatorMutateClosure>(
-                t.p(),
-                CallMutatorMutateClosure { _empty: 0 },
-            );
+            <function_3<*mut Node>>::construct_2(t.p(), CallMutatorMutateClosure { _empty: 0 });
             Builder::collect(candidates, b, t.live());
         }
         let _candidates = rt::guard(candidates);
         let mut attempt: i32 = 0;
-        while attempt < Tunable::as_int(CALL_MAX_ATTEMPTS.p())
-            && !vector::<*mut Node, allocator<*mut Node>>::empty(candidates)
-        {
+        while attempt < Tunable::as_int(CALL_MAX_ATTEMPTS.p()) && !vector::empty(candidates) {
             'next: {
-                let node = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                    candidates,
-                    Random::index(r, vector::<*mut Node, allocator<*mut Node>>::size(candidates)),
-                );
+                let node = *vector::index_mut(candidates, Random::index(r, vector::size(candidates)));
                 let parent = Builder::parent_of(b, node);
                 if parent.is_null() {
                     break 'next;
@@ -4182,49 +3927,42 @@ impl CallMutator {
                 };
                 match Random::index(r, 6) {
                     0 | 1 => {
-                        let at = Random::index(
-                            r,
-                            vector::<*mut Expression, allocator<*mut Expression>>::size(args).wrapping_add(1),
-                        );
-                        vector::<*mut Expression, allocator<*mut Expression>>::insert(
+                        let at = Random::index(r, vector::size(args).wrapping_add(1));
+                        vector::insert(
                             args,
-                            __wrap_iter::<*const *mut Expression>::from_ptr(
-                                vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(args).add(at as isize),
-                            ),
-                            &mut CodeGen::value(&raw mut cg, JsType::Unknown, 1),
+                            __wrap_iter::from_ptr(vector::begin_mut(args).add(at as isize)),
+                            &mut CodeGen::value(&raw mut cg, js_type::UNKNOWN, 1),
                         );
                         string::assign_str_2(&raw mut (*ctx).detail, c"added argument".as_ptr());
                     }
                     2 => {
-                        if vector::<*mut Expression, allocator<*mut Expression>>::empty(args) {
+                        if vector::empty(args) {
                             break 'next;
                         }
-                        let at = Random::index(r, vector::<*mut Expression, allocator<*mut Expression>>::size(args));
-                        let old = *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(args, at);
+                        let at = Random::index(r, vector::size(args));
+                        let old = *vector::index_mut(args, at);
                         if (*old).base.is::<{ SpreadElement::KIND as u8 }>() {
                             break 'next;
                         }
                         {
                             let mut t_2 = rt::room!([*mut Expression; 1]);
                             rt::temp!(t_3, vector<*mut Expression, allocator<*mut Expression>>);
-                            *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(args, at) =
-                                if Random::coin(r) {
-                                    t_2 = [old];
-                                    *t_3.p() =
-                                        vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                                            initializer_list::<*mut Expression>::of(&raw const t_2),
-                                        );
-                                    spread(t, array(t, t_3.live()) as *mut Expression) as *mut Expression
-                                } else {
-                                    CodeGen::value(&raw mut cg, JsType::Unknown, 1)
-                                };
+                            *vector::index_mut(args, at) = if Random::coin(r) {
+                                t_2 = [old];
+                                *t_3.p() = vector::from_initializer_list(initializer_list::<*mut Expression>::of(
+                                    &raw const t_2,
+                                ));
+                                spread(t, array(t, t_3.live()) as *mut Expression) as *mut Expression
+                            } else {
+                                CodeGen::value(&raw mut cg, js_type::UNKNOWN, 1)
+                            };
                         }
                         string::assign_str_2(&raw mut (*ctx).detail, c"replaced argument".as_ptr());
                     }
                     3 => {
-                        let mut f = CodeGen::variable(&raw mut cg, JsType::Function);
+                        let mut f = CodeGen::variable(&raw mut cg, js_type::FUNCTION);
                         if f.is_null() {
-                            f = CodeGen::variable(&raw mut cg, JsType::Class);
+                            f = CodeGen::variable(&raw mut cg, js_type::CLASS);
                         }
                         if f.is_null() {
                             break 'next;
@@ -4238,7 +3976,7 @@ impl CallMutator {
                             rt::temp!(t_2, string);
                             rt::temp!(t_3, string);
                             add_str(t_3.p(), c"callee -> ".as_ptr(), {
-                                *t_2.p() = string::with_t((*f).name, rt::zeroed!(allocator<i8>));
+                                *t_2.p() = string::with_string_view((*f).name, rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             });
                             string::assign_move(&raw mut (*ctx).detail, t_3.live());
@@ -4258,23 +3996,13 @@ impl CallMutator {
                             {
                                 break 'next;
                             }
-                            let n = make(
-                                t,
-                                *callee,
-                                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_copy(args))
-                                    .0,
-                            );
+                            let n = make(t, *callee, &mut rt::scoped(vector::new_copy(args)).0);
                             if replace_anchored(b, node, &raw mut (*n).base.base).is_null() {
                                 break 'next;
                             }
                             string::assign_str_2(&raw mut (*ctx).detail, c"call -> new".as_ptr());
                         } else {
-                            let c = call(
-                                t,
-                                *callee,
-                                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_copy(args))
-                                    .0,
-                            );
+                            let c = call(t, *callee, &mut rt::scoped(vector::new_copy(args)).0);
                             if replace_anchored(b, node, &raw mut (*c).base.base).is_null() {
                                 break 'next;
                             }
@@ -4289,29 +4017,21 @@ impl CallMutator {
                         // f(args) -> f.call(thisArg, args) / Reflect.apply
                         rt::scoped!(
                             vector<*mut Expression, allocator<*mut Expression>>,
-                            new_args = vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                                initializer_list::of(&[CodeGen::object_like(&raw mut cg)])
-                            )
+                            new_args = vector::from_initializer_list(initializer_list::of(&[CodeGen::object_like(
+                                &raw mut cg
+                            )]))
                         );
-                        vector::<*mut Expression, allocator<*mut Expression>>::insert_copy_with_last(
+                        vector::insert_copy_with_last(
                             &raw mut new_args,
-                            __wrap_iter::<*const *mut Expression>::from_ptr(vector::<
-                                *mut Expression,
-                                allocator<*mut Expression>,
-                            >::end_mut(
-                                &raw mut new_args
-                            )),
-                            vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(args),
-                            vector::<*mut Expression, allocator<*mut Expression>>::end_mut(args),
+                            __wrap_iter::from_ptr(vector::end_mut(&raw mut new_args)),
+                            vector::begin_mut(args),
+                            vector::end_mut(args),
                         );
                         let c = call_method(
                             t,
                             *callee,
                             if Random::coin(r) { string_view::of(c"call") } else { string_view::of(c"bind") },
-                            &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(
-                                &raw mut new_args,
-                            ))
-                            .0,
+                            &mut rt::scoped(vector::new_move(&raw mut new_args)).0,
                         );
                         if replace_anchored(b, node, &raw mut (*c).base.base).is_null() {
                             break 'next;
@@ -4359,7 +4079,7 @@ pub struct CallMutatorVtable {
 
 pub static CALL_MUTATOR_VTABLE: rt::Const<(rt::VTable<CallMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallMutatorVtable {
         destroy: CallMutator::destroy,
         delete: |p0| unsafe {
@@ -4513,7 +4233,7 @@ impl SpliceMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Splice".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Splice".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"copies a statement from another program and rewires its inputs"),
             2.0,
             true,
@@ -4524,7 +4244,7 @@ impl SpliceMutator {
 
     #[inline]
     pub unsafe fn mutate(this: *mut Self, b: *mut Builder, ctx: *mut MutationContext) -> bool {
-        if eq_x_const::<program::Program>((*ctx).partner, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_value((*ctx).partner, ptr::null_mut()) {
             return false;
         }
         let r = Builder::rng(b);
@@ -4534,23 +4254,17 @@ impl SpliceMutator {
         rt::local!(candidates, vector<*mut Node, allocator<*mut Node>>);
         {
             rt::temp!(t, function_3<*mut Node>);
-            <function_3<*mut Node>>::construct_2::<SpliceMutatorMutateClosure>(
-                t.p(),
-                SpliceMutatorMutateClosure { donor },
-            );
+            <function_3<*mut Node>>::construct_2(t.p(), SpliceMutatorMutateClosure { donor });
             Builder::collect(candidates, donor, t.live());
         }
         let _candidates = rt::guard(candidates);
-        if vector::<*mut Node, allocator<*mut Node>>::empty(candidates) {
+        if vector::empty(candidates) {
             return false;
         }
         let mut attempt: i32 = 0;
         while attempt < Tunable::as_int(SPLICE_MAX_ATTEMPTS.p()) {
             'next: {
-                let donor_node = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                    candidates,
-                    Random::index(r, vector::<*mut Node, allocator<*mut Node>>::size(candidates)),
-                );
+                let donor_node = *vector::index_mut(candidates, Random::index(r, vector::size(candidates)));
                 rt::object!(Requirements, req = analyze_requirements(donor_node));
                 // Find a compatible insertion slot.
                 let mut slot = BuilderSlot::new();
@@ -4644,10 +4358,7 @@ impl SpliceMutator {
         let donor_scopes = Builder::scopes(donor);
         rt::scoped!(
             vector<*mut Statement, allocator<*mut Statement>>,
-            slice =
-                vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(initializer_list::of(&[
-                    donor_stmt
-                ]))
+            slice = vector::from_initializer_list(initializer_list::of(&[donor_stmt]))
         );
         let max_extra = Tunable::as_int(SPLICE_MAX_SLICE_STATEMENTS.p());
         if max_extra > 0 && Random::chance(r, Tunable::call(SPLICE_SLICE_CHANCE.p())) {
@@ -4656,19 +4367,12 @@ impl SpliceMutator {
                 rt::object!(BuilderContext, dest_ctx = Builder::context_at_slot(b, slot));
                 let max_nodes = Tunable::as_int(SPLICE_MAX_DONOR_NODES.p()) as usize;
                 let mut idx = donor_slot.index;
-                while idx > 0
-                    && (vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const slice) as i32)
-                        .wrapping_sub(1)
-                        < max_extra
-                {
+                while idx > 0 && (vector::size(&raw const slice) as i32).wrapping_sub(1) < max_extra {
                     rt::scoped!(FlatHashSetNode, slice_nodes = FlatHashSetNode::new());
-                    for s in rt::values(
-                        vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut slice).__i,
-                        vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut slice).__i,
-                    ) {
+                    for s in rt::values(vector::begin_mut(&raw mut slice).__i, vector::end_mut(&raw mut slice).__i) {
                         let slice_nodes = &raw mut slice_nodes;
                         walk(s as *mut Node, move |n: *mut Node| -> bool {
-                            raw_hash_set_2::<FlatHashSetPolicy<*const Node>>::insert_0::<*mut Node>(
+                            raw_hash_set_2::insert_0::<_, *const Node, FlatHashSetPolicy<*const Node>>(
                                 slice_nodes as *mut raw_hash_set_2<FlatHashSetPolicy<*const Node>>,
                                 &raw const n,
                             );
@@ -4676,10 +4380,7 @@ impl SpliceMutator {
                         });
                     }
                     rt::scoped!(FlatHashSetBinding_2, needed = FlatHashSetBinding_2::new());
-                    for s in rt::values(
-                        vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut slice).__i,
-                        vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut slice).__i,
-                    ) {
+                    for s in rt::values(vector::begin_mut(&raw mut slice).__i, vector::end_mut(&raw mut slice).__i) {
                         let slice_nodes = &raw mut slice_nodes;
                         let needed = &raw mut needed;
                         walk(s as *mut Node, move |n: *mut Node| -> bool {
@@ -4689,19 +4390,13 @@ impl SpliceMutator {
                                 if !binding.is_null() && !eq((*binding).name, string_view::of(c"arguments")) {
                                     let mut declared_in_slice = false;
                                     for d in rt::values(
-                                        vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(
-                                            &raw mut (*binding).declarations,
-                                        )
-                                        .__i,
-                                        vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(
-                                            &raw mut (*binding).declarations,
-                                        )
-                                        .__i,
+                                        vector::begin_mut(&raw mut (*binding).declarations).__i,
+                                        vector::end_mut(&raw mut (*binding).declarations).__i,
                                     ) {
-                                        if raw_hash_set_2::<FlatHashSetPolicy<*const Node>>::count::<
-                                            *mut Identifier,
-                                            (),
-                                            (),
+                                        if raw_hash_set_2::count::<
+                                            _,
+                                            *const Node,
+                                            FlatHashSetPolicy<*const Node>,
                                             HashEqHash<*const Node>,
                                         >(
                                             slice_nodes as *const raw_hash_set_2<FlatHashSetPolicy<*const Node>>,
@@ -4723,11 +4418,11 @@ impl SpliceMutator {
                             true
                         });
                     }
-                    if raw_hash_set_2::<FlatHashSetPolicy<*mut Binding>>::empty(&raw const needed.base) {
+                    if raw_hash_set_2::empty(&raw const needed.base) {
                         break;
                     }
                     idx -= 1;
-                    let prev = *vector::<*mut Statement, allocator<*mut Statement>>::index_mut(donor_slot.list, idx);
+                    let prev = *vector::index_mut(donor_slot.list, idx);
                     if is_directive(prev)
                         || (*prev).base.is::<{ EmptyStatement::KIND as u8 }>()
                         || (*prev).base.is::<{ BreakStatement::KIND as u8 }>()
@@ -4769,29 +4464,23 @@ impl SpliceMutator {
                             if !id.is_null() {
                                 let binding = ScopeAnalysis::binding_of(donor_scopes, id);
                                 if !binding.is_null()
-                                    && raw_hash_set_2::<FlatHashSetPolicy<*mut Binding>>::count::<
+                                    && raw_hash_set_2::count::<
+                                        _,
                                         *mut Binding,
-                                        (),
-                                        (),
+                                        FlatHashSetPolicy<*mut Binding>,
                                         HashEqHash<*mut Binding>,
                                     >(
                                         needed as *const raw_hash_set_2<FlatHashSetPolicy<*mut Binding>>,
                                         &raw const binding,
                                     ) != 0
                                 {
-                                    if !eq_wrap_iter::<*mut Identifier>(
-                                        find_wrap_iter::<*mut *mut Identifier, *mut Identifier>(
-                                            vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(
-                                                &raw mut (*binding).declarations,
-                                            ),
-                                            vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(
-                                                &raw mut (*binding).declarations,
-                                            ),
+                                    if !eq_wrap_iter(
+                                        find_wrap_iter(
+                                            vector::begin_mut(&raw mut (*binding).declarations),
+                                            vector::end_mut(&raw mut (*binding).declarations),
                                             &raw const id,
                                         ),
-                                        vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(
-                                            &raw mut (*binding).declarations,
-                                        ),
+                                        vector::end_mut(&raw mut (*binding).declarations),
                                     ) {
                                         *declares_needed = true;
                                     } else {
@@ -4805,14 +4494,9 @@ impl SpliceMutator {
                     if declares_needed
                         || (uses_needed && Random::chance(r, Tunable::call(SPLICE_MUTATING_STATEMENT_CHANCE.p())))
                     {
-                        vector::<*mut Statement, allocator<*mut Statement>>::insert_copy(
+                        vector::insert_copy(
                             &raw mut slice,
-                            __wrap_iter::<*const *mut Statement>::from_ptr(vector::<
-                                *mut Statement,
-                                allocator<*mut Statement>,
-                            >::begin_mut(
-                                &raw mut slice
-                            )),
+                            __wrap_iter::from_ptr(vector::begin_mut(&raw mut slice)),
                             &raw const prev,
                         );
                     }
@@ -4821,13 +4505,10 @@ impl SpliceMutator {
         }
         // Nodes inside the donor slice.
         rt::scoped!(FlatHashSetNode, inside = FlatHashSetNode::new());
-        for s in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut slice).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut slice).__i,
-        ) {
+        for s in rt::values(vector::begin_mut(&raw mut slice).__i, vector::end_mut(&raw mut slice).__i) {
             let inside = &raw mut inside;
             walk(s as *mut Node, move |n: *mut Node| -> bool {
-                raw_hash_set_2::<FlatHashSetPolicy<*const Node>>::insert_0::<*mut Node>(
+                raw_hash_set_2::insert_0::<_, *const Node, FlatHashSetPolicy<*const Node>>(
                     inside as *mut raw_hash_set_2<FlatHashSetPolicy<*const Node>>,
                     &raw const n,
                 );
@@ -4839,21 +4520,15 @@ impl SpliceMutator {
             vector<*mut Statement, allocator<*mut Statement>>,
             clones = vector::<*mut Statement, allocator<*mut Statement>>::new()
         );
-        vector::<*mut Statement, allocator<*mut Statement>>::reserve(
-            &raw mut clones,
-            vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const slice),
-        );
+        vector::reserve(&raw mut clones, vector::size(&raw const slice));
         rt::scoped!(FlatHashMapNode, to_clone = FlatHashMapNode::new());
         let mut total_nodes: usize = 0;
-        for s in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut slice).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut slice).__i,
-        ) {
-            let clone = Tree::clone_node::<Statement>(t, s);
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut clones, clone);
+        for s in rt::values(vector::begin_mut(&raw mut slice).__i, vector::end_mut(&raw mut slice).__i) {
+            let clone = Tree::clone_node(t, s);
+            vector::push_back_copy(&raw mut clones, clone);
             let to_clone = &raw mut to_clone;
             parallel_walk(s as *mut Node, clone as *mut Node, move |a: *mut Node, c: *mut Node| {
-                *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>>>::index_flat_hash_map_policy_2::<*mut Node>(to_clone as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>>>, &raw const a) = c;
+                *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>>>::index_flat_hash_map_policy_3::<*mut Node>(to_clone as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>>>, &raw const a) = c;
             });
             total_nodes = total_nodes.wrapping_add(count_nodes(s as *const Node));
         }
@@ -4869,10 +4544,7 @@ impl SpliceMutator {
             external = vector::<*mut Binding, allocator<*mut Binding>>::new()
         );
         rt::scoped!(FlatHashSetBinding_2, seen = FlatHashSetBinding_2::new());
-        for s in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut slice).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut slice).__i,
-        ) {
+        for s in rt::values(vector::begin_mut(&raw mut slice).__i, vector::end_mut(&raw mut slice).__i) {
             let seen = &raw mut seen;
             let inside = &raw mut inside;
             let internal = &raw mut internal;
@@ -4892,19 +4564,13 @@ impl SpliceMutator {
                     }
                     let mut declared_inside = false;
                     for d in rt::values(
-                        vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(
-                            &raw mut (*binding).declarations,
-                        )
-                        .__i,
-                        vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(
-                            &raw mut (*binding).declarations,
-                        )
-                        .__i,
+                        vector::begin_mut(&raw mut (*binding).declarations).__i,
+                        vector::end_mut(&raw mut (*binding).declarations).__i,
                     ) {
-                        if raw_hash_set_2::<FlatHashSetPolicy<*const Node>>::count::<
-                            *mut Identifier,
-                            (),
-                            (),
+                        if raw_hash_set_2::count::<
+                            _,
+                            *const Node,
+                            FlatHashSetPolicy<*const Node>,
                             HashEqHash<*const Node>,
                         >(
                             inside as *const raw_hash_set_2<FlatHashSetPolicy<*const Node>>, &raw const d
@@ -4913,10 +4579,7 @@ impl SpliceMutator {
                             declared_inside = true;
                         }
                     }
-                    vector::<*mut Binding, allocator<*mut Binding>>::push_back_copy(
-                        if declared_inside { internal } else { external },
-                        binding,
-                    );
+                    vector::push_back_copy(if declared_inside { internal } else { external }, binding);
                 }
                 true
             });
@@ -4934,12 +4597,10 @@ impl SpliceMutator {
                 *const allocator<string_view>,
                 false,
             >(
-                raw_hash_set_2::<FlatHashSetPolicy<string_view>>::begin::<string_view>(
+                raw_hash_set_2::begin::<string_view>(
                     dest_names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>
                 ),
-                raw_hash_set_2::<FlatHashSetPolicy<string_view>>::end::<string_view>(
-                    dest_names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>
-                ),
+                raw_hash_set_2::end::<string_view>(dest_names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>),
                 0,
                 &rt::zeroed!(StringHash),
                 &rt::zeroed!(StringEq),
@@ -4951,42 +4612,40 @@ impl SpliceMutator {
         let rename = move |binding: *mut Binding, new_name: string_view| {
             let interned = Tree::intern(t, new_name);
             for d in rt::values(
-                vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(&raw mut (*binding).declarations).__i,
-                vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(&raw mut (*binding).declarations).__i,
+                vector::begin_mut(&raw mut (*binding).declarations).__i,
+                vector::end_mut(&raw mut (*binding).declarations).__i,
             ) {
-                let it = raw_hash_set_2::<FlatHashMapPolicy<*const Node, *mut Node>>::find_mut::<
-                    *mut Identifier,
+                let it = raw_hash_set_2::find_mut::<
+                    _,
                     map_slot_type<*const Node, *mut Node>,
-                    (),
-                    (),
+                    *const Node,
+                    pair<*const Node, *mut Node>,
+                    FlatHashMapPolicyBase,
                     HashEqHash<*const Node>,
                 >(&raw mut (*to_clone).base.base, &raw const d);
-                if ne::<FlatHashMapPolicy<*const Node, *mut Node>, map_slot_type<*const Node, *mut Node>>(
+                if ne(
                     &raw const it,
-                    &raw_hash_set_2::<FlatHashMapPolicy<*const Node, *mut Node>>::end_mut::<
-                        map_slot_type<*const Node, *mut Node>,
-                    >(&raw mut (*to_clone).base.base),
+                    &raw_hash_set_2::end_mut::<map_slot_type<*const Node, *mut Node>>(&raw mut (*to_clone).base.base),
                 ) {
                     (*Node::cast_mut::<Identifier>((*RawHashSetIteratorNode::arrow(&raw const it)).second)).name =
                         interned;
                 }
             }
             for ref_ in rt::values(
-                vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(&raw mut (*binding).references).__i,
-                vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(&raw mut (*binding).references).__i,
+                vector::begin_mut(&raw mut (*binding).references).__i,
+                vector::end_mut(&raw mut (*binding).references).__i,
             ) {
-                let it = raw_hash_set_2::<FlatHashMapPolicy<*const Node, *mut Node>>::find_mut::<
-                    *mut Identifier,
+                let it = raw_hash_set_2::find_mut::<
+                    _,
                     map_slot_type<*const Node, *mut Node>,
-                    (),
-                    (),
+                    *const Node,
+                    pair<*const Node, *mut Node>,
+                    FlatHashMapPolicyBase,
                     HashEqHash<*const Node>,
                 >(&raw mut (*to_clone).base.base, &raw const ref_);
-                if ne::<FlatHashMapPolicy<*const Node, *mut Node>, map_slot_type<*const Node, *mut Node>>(
+                if ne(
                     &raw const it,
-                    &raw_hash_set_2::<FlatHashMapPolicy<*const Node, *mut Node>>::end_mut::<
-                        map_slot_type<*const Node, *mut Node>,
-                    >(&raw mut (*to_clone).base.base),
+                    &raw_hash_set_2::end_mut::<map_slot_type<*const Node, *mut Node>>(&raw mut (*to_clone).base.base),
                 ) {
                     (*Node::cast_mut::<Identifier>((*RawHashSetIteratorNode::arrow(&raw const it)).second)).name =
                         interned;
@@ -4996,20 +4655,13 @@ impl SpliceMutator {
         let mut renamed: i32 = 0;
         let mut rewired: i32 = 0;
         let mut declared: i32 = 0;
-        for binding in rt::values(
-            vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(&raw mut internal).__i,
-            vector::<*mut Binding, allocator<*mut Binding>>::end_mut(&raw mut internal).__i,
-        ) {
+        for binding in rt::values(vector::begin_mut(&raw mut internal).__i, vector::end_mut(&raw mut internal).__i) {
             if eq((*binding).name, string_view::of(c"arguments")) {
                 continue;
             }
-            if raw_hash_set_2::<FlatHashSetPolicy<string_view>>::count::<
-                string_view,
-                string_view,
-                FlatHashSetPolicy<string_view>,
-                StringHash,
-            >(
-                used_names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>, &raw const (*binding).name
+            if raw_hash_set_2::count::<_, (), (), StringHash>(
+                used_names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>,
+                &raw const (*binding).name,
             ) != 0
             {
                 let fresh = Builder::fresh_name(b, (*binding).name);
@@ -5030,10 +4682,7 @@ impl SpliceMutator {
             vector<*mut Statement, allocator<*mut Statement>>,
             prologue = vector::<*mut Statement, allocator<*mut Statement>>::new()
         );
-        for binding in rt::values(
-            vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(&raw mut external).__i,
-            vector::<*mut Binding, allocator<*mut Binding>>::end_mut(&raw mut external).__i,
-        ) {
+        for binding in rt::values(vector::begin_mut(&raw mut external).__i, vector::end_mut(&raw mut external).__i) {
             if eq((*binding).name, string_view::of(c"arguments")) {
                 continue;
             }
@@ -5042,48 +4691,33 @@ impl SpliceMutator {
                 vector<*const Variable, allocator<*const Variable>>,
                 options = vector::<*const Variable, allocator<*const Variable>>::new()
             );
-            for v in rt::each(
-                vector::<Variable, allocator<Variable>>::begin_mut(visible).__i,
-                vector::<Variable, allocator<Variable>>::end_mut(visible).__i,
-            ) {
+            for v in rt::each(vector::begin_mut(visible).__i, vector::end_mut(visible).__i) {
                 if eq((*v).name, string_view::of(c"arguments")) {
                     continue;
                 }
                 if (*binding).assigned && (*v).is_constant {
                     continue;
                 }
-                if matches!(type_, JsType::Unknown) || (*v).type_ == type_ {
-                    vector::<*const Variable, allocator<*const Variable>>::push_back_move(&raw mut options, v);
+                if type_ == js_type::UNKNOWN || (*v).type_ == type_ {
+                    vector::<*const Variable, allocator<*const Variable>>::push_back(&raw mut options, v);
                 }
             }
-            if vector::<*const Variable, allocator<*const Variable>>::empty(&raw const options)
-                && Random::chance(r, Tunable::call(SPLICE_ANY_TYPE_REWIRE_CHANCE.p()))
+            if vector::empty(&raw const options) && Random::chance(r, Tunable::call(SPLICE_ANY_TYPE_REWIRE_CHANCE.p()))
             {
-                for v in rt::each(
-                    vector::<Variable, allocator<Variable>>::begin_mut(visible).__i,
-                    vector::<Variable, allocator<Variable>>::end_mut(visible).__i,
-                ) {
+                for v in rt::each(vector::begin_mut(visible).__i, vector::end_mut(visible).__i) {
                     if eq((*v).name, string_view::of(c"arguments")) || ((*binding).assigned && (*v).is_constant) {
                         continue;
                     }
-                    vector::<*const Variable, allocator<*const Variable>>::push_back_move(&raw mut options, v);
+                    vector::<*const Variable, allocator<*const Variable>>::push_back(&raw mut options, v);
                 }
             }
-            if !vector::<*const Variable, allocator<*const Variable>>::empty(&raw const options) {
-                let choice = *vector::<*const Variable, allocator<*const Variable>>::index_mut(
-                    &raw mut options,
-                    Random::index(r, vector::<*const Variable, allocator<*const Variable>>::size(&raw const options)),
-                );
+            if !vector::empty(&raw const options) {
+                let choice = *vector::index_mut(&raw mut options, Random::index(r, vector::size(&raw const options)));
                 rename(binding, (*choice).name);
                 rewired = rewired.wrapping_add(1);
             } else {
                 // Declare a stand-in before the spliced statement.
-                let name: string_view = if raw_hash_set_2::<FlatHashSetPolicy<string_view>>::count::<
-                    string_view,
-                    string_view,
-                    FlatHashSetPolicy<string_view>,
-                    StringHash,
-                >(
+                let name: string_view = if raw_hash_set_2::count::<_, (), (), StringHash>(
                     used_names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>,
                     &raw const (*binding).name,
                 ) != 0
@@ -5101,18 +4735,15 @@ impl SpliceMutator {
                 }
                 rt::object!(GenContext, gen_ = context_for_slot(b, slot, ctx));
                 let mut cg = CodeGen::new(gen_);
-                vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+                vector::push_back(
                     &raw mut prologue,
                     let_(t, name, CodeGen::literal(&raw mut cg, type_)) as *mut Statement,
                 );
                 declared = declared.wrapping_add(1);
             }
         }
-        for c in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut clones).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut clones).__i,
-        ) {
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut prologue, c);
+        for c in rt::values(vector::begin_mut(&raw mut clones).__i, vector::end_mut(&raw mut clones).__i) {
+            vector::push_back_copy(&raw mut prologue, c);
         }
         Builder::insert_all(b, slot, &raw const prologue);
         {
@@ -5122,7 +4753,7 @@ impl SpliceMutator {
                 c"spliced %s (%zu stmts, %zu nodes; %d renamed, %d rewired, %d declared)".as_ptr(),
                 rt::va!(
                     (*donor_stmt).base.kind_name(),
-                    vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const slice),
+                    vector::size(&raw const slice),
                     total_nodes,
                     renamed,
                     rewired,
@@ -5148,7 +4779,7 @@ pub struct SpliceMutatorVtable {
 
 pub static SPLICE_MUTATOR_VTABLE: rt::Const<(rt::VTable<SpliceMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpliceMutatorVtable {
         destroy: SpliceMutator::destroy,
         delete: |p0| unsafe {
@@ -5244,7 +4875,7 @@ impl CombineMutator {
     pub unsafe fn construct(this: *mut Self) {
         Mutator::construct(
             this as *mut Mutator,
-            &mut rt::scoped(string::with_s(c"Combine".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Combine".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             string_view::of(c"merges another whole program in (as an IIFE or flat with renaming)"),
             1.0,
             true,
@@ -5255,7 +4886,7 @@ impl CombineMutator {
 
     #[inline]
     pub unsafe fn mutate(this: *mut Self, b: *mut Builder, ctx: *mut MutationContext) -> bool {
-        if eq_x_const::<program::Program>((*ctx).partner, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_value((*ctx).partner, ptr::null_mut()) {
             return false;
         }
         let r = Builder::rng(b);
@@ -5263,7 +4894,7 @@ impl CombineMutator {
         let mut donor_rng = Random::fork(r);
         rt::object!(donor = Builder::construct(donor_tree.get(), &raw mut donor_rng));
         let donor_root = Builder::root(donor);
-        if vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const (*donor_root).body) {
+        if vector::empty(&raw const (*donor_root).body) {
             return false;
         }
         rt::object!(Requirements, req = analyze_requirements(donor_root as *mut Node));
@@ -5278,9 +4909,7 @@ impl CombineMutator {
                     slot = if Random::chance(r, Tunable::call(COMBINE_IIFE_AT_END_CHANCE.p())) {
                         BuilderSlot {
                             list: &raw mut (*Builder::root(b)).body,
-                            index: vector::<*mut Statement, allocator<*mut Statement>>::size(
-                                &raw const (*Builder::root(b)).body,
-                            ),
+                            index: vector::size(&raw const (*Builder::root(b)).body),
                             owner: Builder::root(b) as *mut Node,
                         }
                     } else {
@@ -5304,24 +4933,18 @@ impl CombineMutator {
                 vector<*mut Statement, allocator<*mut Statement>>,
                 body = vector::<*mut Statement, allocator<*mut Statement>>::new()
             );
-            vector::<*mut Statement, allocator<*mut Statement>>::reserve(
-                &raw mut body,
-                vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const (*donor_root).body),
-            );
+            vector::reserve(&raw mut body, vector::size(&raw const (*donor_root).body));
             for s in rt::values(
-                vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut (*donor_root).body).__i,
-                vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut (*donor_root).body).__i,
+                vector::begin_mut(&raw mut (*donor_root).body).__i,
+                vector::end_mut(&raw mut (*donor_root).body).__i,
             ) {
-                vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                    &raw mut body,
-                    Tree::clone_node::<Statement>(t, s),
-                );
+                vector::push_back(&raw mut body, Tree::clone_node(t, s));
             }
             let fn_ = function(
                 t,
-                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                 &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+                &mut rt::scoped(vector::new_move(&raw mut body)).0,
                 false,
                 false,
             ) as *mut Expression;
@@ -5339,7 +4962,7 @@ impl CombineMutator {
                 string_printf(
                     t_2.p(),
                     c"combined as IIFE (%zu statements)".as_ptr(),
-                    rt::va!(vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const (*donor_root).body)),
+                    rt::va!(vector::size(&raw const (*donor_root).body)),
                 );
                 string::assign_move(&raw mut (*ctx).detail, t_2.live());
             }
@@ -5358,26 +4981,16 @@ impl CombineMutator {
             clashing = vector::<*mut Binding, allocator<*mut Binding>>::new()
         );
         let range = &raw mut (*ScopeAnalysis::root(donor_scopes)).bindings;
-        for binding in rt::values(
-            vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(range).__i,
-            vector::<*mut Binding, allocator<*mut Binding>>::end_mut(range).__i,
-        ) {
-            if raw_hash_set_2::<FlatHashSetPolicy<string_view>>::count::<
-                string_view,
-                string_view,
-                FlatHashSetPolicy<string_view>,
-                StringHash,
-            >(
-                dest_names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>, &raw const (*binding).name
+        for binding in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+            if raw_hash_set_2::count::<_, (), (), StringHash>(
+                dest_names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>,
+                &raw const (*binding).name,
             ) != 0
             {
-                vector::<*mut Binding, allocator<*mut Binding>>::push_back_copy(&raw mut clashing, binding);
+                vector::push_back_copy(&raw mut clashing, binding);
             }
         }
-        for binding in rt::values(
-            vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(&raw mut clashing).__i,
-            vector::<*mut Binding, allocator<*mut Binding>>::end_mut(&raw mut clashing).__i,
-        ) {
+        for binding in rt::values(vector::begin_mut(&raw mut clashing).__i, vector::end_mut(&raw mut clashing).__i) {
             rename_binding(donor_tree.get(), binding, Builder::fresh_name(b, (*binding).name));
             renamed = renamed.wrapping_add(1);
         }
@@ -5386,32 +4999,26 @@ impl CombineMutator {
             statements = vector::<*mut Statement, allocator<*mut Statement>>::new()
         );
         for s in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut (*donor_root).body).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut (*donor_root).body).__i,
+            vector::begin_mut(&raw mut (*donor_root).body).__i,
+            vector::end_mut(&raw mut (*donor_root).body).__i,
         ) {
             if is_directive(s) {
                 continue;
             }
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                &raw mut statements,
-                Tree::clone_node::<Statement>(t, s),
-            );
+            vector::push_back(&raw mut statements, Tree::clone_node(t, s));
         }
-        if vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const statements) {
+        if vector::empty(&raw const statements) {
             return false;
         }
         let dest = &raw mut (*Builder::root(b)).body;
         let mut first: usize = 0;
-        while first < vector::<*mut Statement, allocator<*mut Statement>>::size(dest)
-            && is_directive(*vector::<*mut Statement, allocator<*mut Statement>>::index_mut(dest, first))
-        {
+        while first < vector::size(dest) && is_directive(*vector::index_mut(dest, first)) {
             first += 1;
         }
         let index: usize = if Random::chance(r, Tunable::call(COMBINE_FLAT_AT_END_CHANCE.p())) {
-            vector::<*mut Statement, allocator<*mut Statement>>::size(dest)
+            vector::size(dest)
         } else {
-            Random::range(r, first as isize, vector::<*mut Statement, allocator<*mut Statement>>::size(dest) as isize)
-                as usize
+            Random::range(r, first as isize, vector::size(dest) as isize) as usize
         };
         let mut slot = BuilderSlot { list: dest, index, owner: Builder::root(b) as *mut Node };
         Builder::insert_all(b, &raw const slot, &raw const statements);
@@ -5420,7 +5027,7 @@ impl CombineMutator {
             string_printf(
                 t_2.p(),
                 c"combined flat (%zu statements, %d renamed)".as_ptr(),
-                rt::va!(vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const statements), renamed),
+                rt::va!(vector::size(&raw const statements), renamed),
             );
             string::assign_move(&raw mut (*ctx).detail, t_2.live());
         }
@@ -5441,7 +5048,7 @@ pub struct CombineMutatorVtable {
 
 pub static COMBINE_MUTATOR_VTABLE: rt::Const<(rt::VTable<CombineMutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CombineMutatorVtable {
         destroy: CombineMutator::destroy,
         delete: |p0| unsafe {
@@ -5462,25 +5069,19 @@ impl MutatorSet {
     // ------------------------------------------------------------------------------
 
     pub unsafe fn create_default() -> unique_ptr<Self, default_delete<Self>> {
-        rt::scoped!(unique_ptr<Self, default_delete<Self>>, set = make_unique::<Self, unique_ptr<Self, default_delete<Self>>>(Self::new()));
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, set = make_unique::<_, unique_ptr<Self, default_delete<Self>>>(Self::new()));
         let add = {
             let set = &raw const set;
             move |mut m: unique_ptr<Mutator, default_delete<Mutator>>| {
                 let _m = rt::guard(&raw mut m);
-                vector::<*mut Mutator, allocator<*mut Mutator>>::push_back_move(
-                    &raw mut (*(*set).arrow()).candidates,
-                    m.get(),
-                );
-                VectorMutator::push_back(&raw mut (*(*set).arrow()).mutators, &raw mut m);
+                vector::push_back(&raw mut (*(*set).arrow()).candidates, m.get());
+                VectorMutator::push_back_move(&raw mut (*(*set).arrow()).mutators, &raw mut m);
             }
         };
         // Fuzzilli: CodeGenMutator, weight 2, 1-3 insertion points per
         // application, each with about five instructions' worth of new code
         // (defaultCodeGenerationAmount) = 1-3 generator outputs here.
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<InsertMutator, default_delete<InsertMutator>>,
-            InsertMutator,
-        >(
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
             &mut rt::scoped(make_unique_0(
                 rt::literal(b"CodeGen\0"),
                 rt::literal(b"inserts freshly generated statements\0"),
@@ -5494,14 +5095,12 @@ impl MutatorSet {
             ))
             .0,
         ));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<ExploreMutator, default_delete<ExploreMutator>>,
-            ExploreMutator,
-        >(&mut rt::scoped(make_unique_2::<ExploreMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<ProbingMutator, default_delete<ProbingMutator>>,
-            ProbingMutator,
-        >(&mut rt::scoped(make_unique_2::<ProbingMutator>()).0));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<ExploreMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<ProbingMutator>()).0,
+        ));
         // Weight 0: never picked at random; the worker applies it to the parent of
         // every mutation chain so that the mutators have fresh values to work with
         // (10-15 values, like Fuzzilli's buildPrefix()). Only generators that
@@ -5510,31 +5109,25 @@ impl MutatorSet {
         rt::scoped!(vector<string, allocator<string>>, prefix_generators = {
             rt::temp!(t, [string; 12]);
             let a = t.p() as *mut string;
-            *a = string::with_s(c"IntegerDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(1) = string::with_s(c"FloatDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(2) = string::with_s(c"StringDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(3) = string::with_s(c"BooleanDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(4) = string::with_s(c"BigIntDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(5) = string::with_s(c"RegExpDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(6) = string::with_s(c"SymbolDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(7) = string::with_s(c"ArrayDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(8) = string::with_s(c"ObjectDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(9) = string::with_s(c"TypedArrayDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(10) = string::with_s(c"ArrowDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(11) = string::with_s(c"TemplateDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(t.live()))
+            *a = string::with_value(c"IntegerDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(1) = string::with_value(c"FloatDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(2) = string::with_value(c"StringDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(3) = string::with_value(c"BooleanDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(4) = string::with_value(c"BigIntDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(5) = string::with_value(c"RegExpDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(6) = string::with_value(c"SymbolDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(7) = string::with_value(c"ArrayDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(8) = string::with_value(c"ObjectDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(9) = string::with_value(c"TypedArrayDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(10) = string::with_value(c"ArrowDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(11) = string::with_value(c"TemplateDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live()))
         });
         let range = cannot_throw_value_generators();
-        for name in rt::each(
-            vector::<string, allocator<string>>::begin(range).__i,
-            vector::<string, allocator<string>>::end(range).__i,
-        ) {
+        for name in rt::each(vector::begin(range).__i, vector::end(range).__i) {
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut prefix_generators, name);
         }
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<InsertMutator, default_delete<InsertMutator>>,
-            InsertMutator,
-        >(
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
             &mut rt::scoped(make_unique_bool(
                 rt::literal(b"Prefix\0"),
                 rt::literal(b"fresh value declarations at the top of a mutation chain's parent\0"),
@@ -5549,46 +5142,36 @@ impl MutatorSet {
             ))
             .0,
         ));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<SpliceMutator, default_delete<SpliceMutator>>,
-            SpliceMutator,
-        >(&mut rt::scoped(make_unique_2::<SpliceMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<CombineMutator, default_delete<CombineMutator>>,
-            CombineMutator,
-        >(&mut rt::scoped(make_unique_2::<CombineMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<InputMutator, default_delete<InputMutator>>,
-            InputMutator,
-        >(&mut rt::scoped(make_unique_2::<InputMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<OperationMutator, default_delete<OperationMutator>>,
-            OperationMutator,
-        >(&mut rt::scoped(make_unique_2::<OperationMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<ExpressionMutator, default_delete<ExpressionMutator>>,
-            ExpressionMutator,
-        >(&mut rt::scoped(make_unique_2::<ExpressionMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<CallMutator, default_delete<CallMutator>>,
-            CallMutator,
-        >(&mut rt::scoped(make_unique_2::<CallMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<RemoveMutator, default_delete<RemoveMutator>>,
-            RemoveMutator,
-        >(&mut rt::scoped(make_unique_2::<RemoveMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<WrapMutator, default_delete<WrapMutator>>,
-            WrapMutator,
-        >(&mut rt::scoped(make_unique_2::<WrapMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<DuplicateMutator, default_delete<DuplicateMutator>>,
-            DuplicateMutator,
-        >(&mut rt::scoped(make_unique_2::<DuplicateMutator>()).0));
-        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-            unique_ptr<ReorderMutator, default_delete<ReorderMutator>>,
-            ReorderMutator,
-        >(&mut rt::scoped(make_unique_2::<ReorderMutator>()).0));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<SpliceMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<CombineMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<InputMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<OperationMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<ExpressionMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<CallMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<RemoveMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<WrapMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<DuplicateMutator>()).0,
+        ));
+        add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<ReorderMutator>()).0,
+        ));
         // No Fuzzilli counterpart as a mutator (Fuzzilli reaches the JIT through
         // its code generators, which CodeGen also has): weight 0 by default.
         {
@@ -5601,31 +5184,29 @@ impl MutatorSet {
                 &mut 0,
                 {
                     let a = t.p() as *mut string;
-                    *a = string::with_s(c"JitOptimize".as_ptr(), rt::zeroed!(allocator<i8>));
-                    *a.add(1) = string::with_s(c"JitBaseline".as_ptr(), rt::zeroed!(allocator<i8>));
-                    *a.add(2) = string::with_s(c"Deopt".as_ptr(), rt::zeroed!(allocator<i8>));
-                    *a.add(3) = string::with_s(c"OsrLoop".as_ptr(), rt::zeroed!(allocator<i8>));
-                    *a.add(4) = string::with_s(c"NativeCall".as_ptr(), rt::zeroed!(allocator<i8>));
-                    *a.add(5) = string::with_s(c"Gc".as_ptr(), rt::zeroed!(allocator<i8>));
-                    *a.add(6) = string::with_s(c"ElementsKind".as_ptr(), rt::zeroed!(allocator<i8>));
-                    *a.add(7) = string::with_s(c"ShapeChange".as_ptr(), rt::zeroed!(allocator<i8>));
-                    *t_2.p() = vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                        initializer_list::<string>::of(t.live()),
-                    );
+                    *a = string::with_value(c"JitOptimize".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(1) = string::with_value(c"JitBaseline".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(2) = string::with_value(c"Deopt".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(3) = string::with_value(c"OsrLoop".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(4) = string::with_value(c"NativeCall".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(5) = string::with_value(c"Gc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(6) = string::with_value(c"ElementsKind".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(7) = string::with_value(c"ShapeChange".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live()));
                     t_2.live()
                 },
                 &mut true,
             );
             add(unique_ptr::<Mutator, default_delete<Mutator>>::from_unique_ptr::<
-                unique_ptr<InsertMutator, default_delete<InsertMutator>>,
                 InsertMutator,
+                unique_ptr<InsertMutator, default_delete<InsertMutator>>,
             >(t_3.live()));
         }
         rt::scoped!(string, error = string::new());
         if !Self::set_selector(
             set.arrow(),
-            UniquePtrMutatorSelector::from_unique_ptr::<UniquePtrMutatorWeightedSelector, WeightedSelector<Mutator>>(
-                &mut rt::scoped(make_unique_with_args_string_pair::<8, Mutator>(
+            UniquePtrMutatorSelector::from_unique_ptr(
+                &mut rt::scoped(make_unique_with_args_string_pair::<_, Mutator>(
                     rt::literal(b"mutator\0"),
                     &mut rt::scoped(VectorStringPairF64::new()).0,
                 ))
@@ -5636,9 +5217,9 @@ impl MutatorSet {
             redline_error!(
                 c"mutators".as_ptr(),
                 c"default mutator strategy: %s".as_ptr(),
-                string::c_str(&raw const error)
+                string::c_str_i8(&raw const error)
             );
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         unique_ptr::new_move(&raw mut set)
     }
@@ -5666,17 +5247,17 @@ impl MutatorSet {
             VectorMutator::begin(&raw const (*this).mutators).__i,
             VectorMutator::end(&raw const (*this).mutators).__i,
         ) {
-            if eq(name, string::to_string_view(Component::name((*m).arrow() as *const Component))) {
+            if eq(name, string::to_basic_string_view(Component::name((*m).arrow() as *const Component))) {
                 return (*m).get();
             }
         }
-        std::ptr::null_mut::<Mutator>()
+        ptr::null_mut()
     }
 
     pub unsafe fn names(ret: *mut vector<string, allocator<string>>, this: *const Self) {
-        *ret = vector::<string, allocator<string>>::new();
+        *ret = vector::new();
         let _names = rt::guard(ret);
-        vector::<string, allocator<string>>::reserve(ret, VectorMutator::size(&raw const (*this).mutators));
+        vector::<string, allocator<string>>::reserve_string(ret, VectorMutator::size(&raw const (*this).mutators));
         for m in rt::each(
             VectorMutator::begin(&raw const (*this).mutators).__i,
             VectorMutator::end(&raw const (*this).mutators).__i,
@@ -5695,18 +5276,11 @@ impl MutatorSet {
         let index: usize = {
             rt::temp!(t, function_3<*const Mutator>);
             Selector::<Mutator>::pick::<*mut Mutator>((*this).selector.arrow(), &raw const (*this).candidates, rng, {
-                <function_3<*const Mutator>>::construct_2::<MutatorSetPickClosure>(
-                    t.p(),
-                    MutatorSetPickClosure { has_partner },
-                );
+                <function_3<*const Mutator>>::construct_2(t.p(), MutatorSetPickClosure { has_partner });
                 t.live()
             })
         };
-        if index == NO_CHOICE {
-            std::ptr::null_mut::<Mutator>()
-        } else {
-            *vector::<*mut Mutator, allocator<*mut Mutator>>::index(&raw const (*this).candidates, index)
-        }
+        if index == NO_CHOICE { ptr::null_mut() } else { *vector::index(&raw const (*this).candidates, index) }
     }
 }
 
@@ -5735,8 +5309,8 @@ pub unsafe fn register_builtin_selectors(registry: *mut SelectorRegistry<Mutator
     {
         rt::temp!(t, SelectorRegistryEntry<Mutator>);
         let v = t.p();
-        (*v).name = string::with_t(*WEIGHTED_SELECTOR_NAME.p(), rt::zeroed!(allocator<i8>));
-        (*v).doc = string::with_s(
+        (*v).name = string::with_string_view(*WEIGHTED_SELECTOR_NAME.p(), rt::zeroed!(allocator<i8>));
+        (*v).doc = string::with_value(
             c"one weighted random draw among the eligible mutators".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
@@ -5744,26 +5318,26 @@ pub unsafe fn register_builtin_selectors(registry: *mut SelectorRegistry<Mutator
         (*v).factory = Some(|params: *const JsonValue, error: *mut string| -> UniquePtrMutatorSelector {
             rt::scoped!(VectorStringPairF64, overrides = VectorStringPairF64::new());
             if !read_weight_overrides(params, &raw mut overrides, error) {
-                return UniquePtrMutatorSelector::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return UniquePtrMutatorSelector::from_mutrtcvoid(ptr::null_mut());
             }
             // Names are checked against the mutators in
             // Initialize().
-            UniquePtrMutatorSelector::from_unique_ptr::<UniquePtrMutatorWeightedSelector, WeightedSelector<Mutator>>(
-                &mut rt::scoped(make_unique_with_args_string_pair::<8, Mutator>(
+            UniquePtrMutatorSelector::from_unique_ptr(
+                &mut rt::scoped(make_unique_with_args_string_pair::<_, Mutator>(
                     rt::literal(b"mutator\0"),
                     &raw mut overrides,
                 ))
                 .0,
             )
         });
-        SelectorRegistry::<Mutator>::register(registry, t.live());
+        SelectorRegistry::register(registry, t.live());
     }
-    SelectorRegistry::<Mutator>::set_default(registry, *WEIGHTED_SELECTOR_NAME.p());
+    SelectorRegistry::set_default(registry, *WEIGHTED_SELECTOR_NAME.p());
     {
         rt::temp!(t, SelectorRegistryEntry<Mutator>);
         let v = t.p();
-        (*v).name = string::with_t(*ADAPTIVE_SELECTOR_NAME.p(), rt::zeroed!(allocator<i8>));
-        (*v).doc = string::with_s(
+        (*v).name = string::with_string_view(*ADAPTIVE_SELECTOR_NAME.p(), rt::zeroed!(allocator<i8>));
+        (*v).doc = string::with_value(
             c"weighted draw whose weights follow each mutator's recent yield (new corpus programs per execution)"
                 .as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -5772,41 +5346,30 @@ pub unsafe fn register_builtin_selectors(registry: *mut SelectorRegistry<Mutator
         (*v).factory = Some(|params: *const JsonValue, error: *mut string| -> UniquePtrMutatorSelector {
             rt::scoped!(VectorStringPairF64, overrides = VectorStringPairF64::new());
             if !read_weight_overrides(params, &raw mut overrides, error) {
-                return UniquePtrMutatorSelector::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return UniquePtrMutatorSelector::from_mutrtcvoid(ptr::null_mut());
             }
             let mut p = AdaptiveSelector::<Mutator>::read_params(params);
-            if !AdaptiveSelector::<Mutator>::validate(&raw const p, error) {
-                return UniquePtrMutatorSelector::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            if !AdaptiveSelector::validate(&raw const p, error) {
+                return UniquePtrMutatorSelector::from_mutrtcvoid(ptr::null_mut());
             }
-            UniquePtrMutatorSelector::from_unique_ptr::<UniquePtrMutatorAdaptiveSelector, AdaptiveSelector<Mutator>>(
-                &mut rt::scoped(make_unique_with_args_i8::<8, Mutator>(
-                    rt::literal(b"mutator\0"),
-                    &raw mut overrides,
-                    &raw mut p,
-                ))
-                .0,
+            UniquePtrMutatorSelector::from_unique_ptr(
+                &mut rt::scoped(make_unique_with_args_i8(rt::literal(b"mutator\0"), &raw mut overrides, &raw mut p)).0,
             )
         });
-        SelectorRegistry::<Mutator>::register(registry, t.live());
+        SelectorRegistry::register(registry, t.live());
     }
 }
 
 impl MutatorSet {
     pub unsafe fn components(ret: *mut vector<*const Component, allocator<*const Component>>, this: *const Self) {
-        *ret = vector::<*const Component, allocator<*const Component>>::new();
+        *ret = vector::new();
         let _components = rt::guard(ret);
-        vector::<*const Component, allocator<*const Component>>::reserve(
-            ret,
-            VectorMutator::size(&raw const (*this).mutators),
-        );
+        vector::reserve(ret, VectorMutator::size(&raw const (*this).mutators));
         for m in rt::each(
             VectorMutator::begin(&raw const (*this).mutators).__i,
             VectorMutator::end(&raw const (*this).mutators).__i,
         ) {
-            vector::<*const Component, allocator<*const Component>>::push_back_move(
-                ret,
-                (*m).get() as *const Component,
-            );
+            vector::push_back(ret, (*m).get() as *const Component);
         }
         core::mem::forget(_components);
     }
@@ -5816,14 +5379,14 @@ impl MutationContext {
     pub unsafe fn construct(this: *mut Self) {
         (*this).parent = ProgramPtr::new();
         (*this).partner = ProgramPtr::new();
-        (*this).env = std::ptr::null::<Environment>();
-        (*this).generators = std::ptr::null::<GeneratorSet>();
+        (*this).env = ptr::null();
+        (*this).generators = ptr::null();
         (*this).detail = string::new();
-        (*this).probes = vector::<ExploreProbe, allocator<ExploreProbe>>::new();
+        (*this).probes = vector::new();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<ExploreProbe, allocator<ExploreProbe>>::destroy_2(&raw mut (*this).probes);
+        vector::destroy_2(&raw mut (*this).probes);
         string::destroy(&raw mut (*this).detail);
         ProgramPtr::destroy(&raw mut (*this).partner);
         ProgramPtr::destroy(&raw mut (*this).parent);
@@ -5875,14 +5438,14 @@ pub unsafe fn apply_mutation(
         }
     }
     if applied == 0 {
-        return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return unique_ptr::from_mutrtcvoid(ptr::null_mut());
     }
     AtomicBaseTrue::<usize>::post_inc(&raw mut (*Component::stats_mut(mutator as *mut Component)).produced.base, 0);
     if !detail.is_null() {
         string::assign_str_str_2(detail, &raw const all);
     }
     if !probes.is_null() {
-        vector::<ExploreProbe, allocator<ExploreProbe>>::assign_move_move(probes, &raw mut (*ctx).probes);
+        vector::assign_move_move(probes, &raw mut (*ctx).probes);
     }
     unique_ptr::new_move(&raw mut tree)
 }

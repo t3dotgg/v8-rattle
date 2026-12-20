@@ -17,9 +17,9 @@ use crate::lib::string::{CharTraitsI8, string};
 use crate::lib::string_view::string_view;
 use crate::lib::type_traits::__to_unsigned_like_i32;
 use crate::src::base::logging::Shl;
-use crate::src::base::string_format::PrintArrayType;
-use crate::src::compiler::operator::PrintOpcode;
-use crate::src::maglev::maglev_tracer::PrintIomT5;
+use crate::src::base::string_format::OpShl;
+use crate::src::compiler::operator;
+use crate::src::maglev::maglev_tracer;
 #[cfg(feature = "v8")]
 use crate::src::utils::ostreams::StdoutStream;
 use rt::offset_of;
@@ -205,25 +205,23 @@ impl ostream {
 
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {}
 
-    pub unsafe fn shl_bool(this: *mut Self, __n: bool) -> *mut Self { Self::__put_num::<bool>(this, __n) }
+    pub unsafe fn shl_bool(this: *mut Self, __n: bool) -> *mut Self { Self::__put_num(this, __n) }
 
     pub unsafe fn shl_i32(this: *mut Self, __n: i32) -> *mut Self { Self::__put_num_integer_promote_i32(this, __n) }
 
     pub unsafe fn shl_u32(this: *mut Self, __n: u32) -> *mut Self { Self::__put_num_integer_promote_u32(this, __n) }
 
-    pub unsafe fn shl_isize(this: *mut Self, __n: isize) -> *mut Self { Self::__put_num::<isize>(this, __n) }
+    pub unsafe fn shl_isize(this: *mut Self, __n: isize) -> *mut Self { Self::__put_num(this, __n) }
 
-    pub unsafe fn shl_usize(this: *mut Self, __n: usize) -> *mut Self { Self::__put_num::<usize>(this, __n) }
+    pub unsafe fn shl_usize(this: *mut Self, __n: usize) -> *mut Self { Self::__put_num(this, __n) }
 
-    pub unsafe fn shl_i64(this: *mut Self, __n: i64) -> *mut Self { Self::__put_num_2::<i64>(this, __n) }
+    pub unsafe fn shl_i64(this: *mut Self, __n: i64) -> *mut Self { Self::__put_num_2(this, __n) }
 
-    pub unsafe fn shl_u64(this: *mut Self, __n: u64) -> *mut Self { Self::__put_num_2::<u64>(this, __n) }
+    pub unsafe fn shl_u64(this: *mut Self, __n: u64) -> *mut Self { Self::__put_num_2(this, __n) }
 
-    pub unsafe fn shl_f64(this: *mut Self, __n: f64) -> *mut Self { Self::__put_num::<f64>(this, __n) }
+    pub unsafe fn shl_f64(this: *mut Self, __n: f64) -> *mut Self { Self::__put_num(this, __n) }
 
-    pub unsafe fn shl_void(this: *mut Self, __n: *const rt::c_void) -> *mut Self {
-        Self::__put_num::<*const rt::c_void>(this, __n)
-    }
+    pub unsafe fn shl_void(this: *mut Self, __n: *const rt::c_void) -> *mut Self { Self::__put_num(this, __n) }
 
     pub unsafe fn flush(this: *mut Self) -> *mut Self {
         'tried: {
@@ -352,19 +350,19 @@ pub unsafe fn print_i8(__os: *mut ostream, __c: i8) -> *mut ostream {
     __put_character_sequence(__os, &raw const __c, 1)
 }
 
-rt::forward!(*mut ostream as PrintArrayType<i8, CharTraitsI8>: print_array_type(__os: Self, __c: i8) -> Self = print_i8);
+rt::forward!(*mut ostream as OpShl<i8, CharTraitsI8>: op_shl(__os: Self, __c: i8) -> Self = print_i8);
 
 pub unsafe fn print_u8(__os: *mut ostream, mut __c: u8) -> *mut ostream {
     __put_character_sequence(__os, &raw mut __c as *const i8, 1)
 }
 
-rt::forward!(*mut ostream as PrintArrayType<u8, CharTraitsI8>: print_array_type(__os: Self, __c: u8) -> Self = print_u8);
+rt::forward!(*mut ostream as OpShl<u8, CharTraitsI8>: op_shl(__os: Self, __c: u8) -> Self = print_u8);
 
 pub unsafe fn print_str(__os: *mut ostream, __str: *const i8) -> *mut ostream {
     __put_character_sequence(__os, __str, CharTraitsI8::length(__str))
 }
 
-rt::forward!(*mut ostream as PrintArrayType<*const i8, CharTraitsI8>: print_array_type(__os: Self, __str: *const i8) -> Self = print_str);
+rt::forward!(*mut ostream as OpShl<*const i8, CharTraitsI8>: op_shl(__os: Self, __str: *const i8) -> Self = print_str);
 
 #[inline]
 pub unsafe fn flush(__os: *mut ostream) -> *mut ostream {
@@ -374,9 +372,9 @@ pub unsafe fn flush(__os: *mut ostream) -> *mut ostream {
 
 pub unsafe fn shl_4<_Stream: Copy, T: Copy, U: Copy>(__os: *mut _Stream, __x: T) -> *mut _Stream
 where
-    *mut ostream: PrintArrayType<T, U>,
+    *mut ostream: OpShl<T, U>,
 {
-    <*mut ostream as PrintArrayType<T, U>>::print_array_type(__os as *mut ostream, __x);
+    <*mut ostream as OpShl<T, U>>::op_shl(__os as *mut ostream, __x);
     __os
 }
 
@@ -395,18 +393,18 @@ pub unsafe fn shl<_Stream: Copy, const N: usize>(__os: *mut _Stream, __x: *const
 
 pub unsafe fn shl_3<_Stream: Copy, T: Copy>(__os: *mut _Stream, __x: T) -> *mut _Stream
 where
-    *mut ostream: PrintOpcode<T>,
+    *mut ostream: operator::OpShl<T>,
 {
-    <*mut ostream as PrintOpcode<T>>::print_opcode(__os as *mut ostream, __x);
+    <*mut ostream as operator::OpShl<T>>::op_shl(__os as *mut ostream, __x);
     __os
 }
 
 #[cfg(feature = "v8")]
 pub unsafe fn shl_stdout_stream<_Tp: Copy, T: Copy, U: Copy>(__os: *mut StdoutStream, __x: _Tp) -> *mut StdoutStream
 where
-    *mut ostream: PrintIomT5<_Tp, T, U>,
+    *mut ostream: maglev_tracer::OpShl<_Tp, T, U>,
 {
-    <*mut ostream as PrintIomT5<_Tp, T, U>>::print___iom_t5(__os as *mut ostream, __x);
+    <*mut ostream as maglev_tracer::OpShl<_Tp, T, U>>::op_shl(__os as *mut ostream, __x);
     __os
 }
 

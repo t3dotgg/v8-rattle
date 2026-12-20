@@ -28,7 +28,7 @@ unsafe extern "C" fn domain_vtable_delete(p0: *mut Domain) {
 
 pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DomainVtable {
         append_serialized: domain_vtable_append_serialized,
         destroy: domain_vtable_destroy,

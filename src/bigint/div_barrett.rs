@@ -4,6 +4,7 @@
 //
 // From src/bigint/div-barrett.cc
 
+use std::ptr;
 use crate::src::bigint::bigint::{
     BURNIKEL_THRESHOLD, DIGIT_BITS, Digits, NEWTON_INVERSION_THRESHOLD, Processor, RWDigits, WritableDigitReference,
     add, add_digits_, digit_div, digit_sub2, div_ceil, greater_than_or_equal, inplace_add_and_return_carry,
@@ -32,7 +33,7 @@ impl ProcessorImpl {
             WritableDigitReference::assign(&mut RWDigits::index(&raw mut x, i), a);
             i += 1;
         }
-        let mut r = RWDigits::new(std::ptr::null_mut::<usize>(), 0); // We don't need the remainder.
+        let mut r = RWDigits::new(ptr::null_mut(), 0); // We don't need the remainder.
         if n < BURNIKEL_THRESHOLD {
             Self::divide_schoolbook(this, &raw mut z, &raw mut r, &raw mut x.base, &raw mut v);
         } else {
@@ -191,7 +192,7 @@ impl ProcessorImpl {
     /// Computes Q(uotient) and R(emainder) for A/B using I, which is a
     /// precomputed approximation of 1/B (e.g. with invert() above).
     /// Needs divide_barrett_scratch_space(A.len) scratch space.
-    pub unsafe fn divide_barrett_with_i(
+    pub unsafe fn divide_barrett_with_digits(
         this: *mut Self,
         mut q: RWDigits,
         mut r: RWDigits,
@@ -329,7 +330,7 @@ impl ProcessorImpl {
             rt::scoped!(ScratchDigits, ri = ScratchDigits::new(n, Processor::platform(this as *mut Processor)));
             // First iteration unrolled and specialized.
             let mut i_2 = t.wrapping_sub(2);
-            Self::divide_barrett_with_i(this, qi.base, ri.base, z.base.base, b, i.base.base, scratch.base);
+            Self::divide_barrett_with_digits(this, qi.base, ri.base, z.base.base, b, i.base.base, scratch.base);
             if Self::should_terminate(this) {
                 return;
             }
@@ -355,7 +356,7 @@ impl ProcessorImpl {
                 put_at(RWDigits::add(&raw mut z.base, n), ri.base.base, n);
                 put_at(z.base, Digits::add(&raw mut a, n.wrapping_mul(i_2 as u32)), n);
                 // (8a): Compute Qi, Ri such that Zi = B*Qi + Ri.
-                Self::divide_barrett_with_i(this, qi.base, ri.base, z.base.base, b, i.base.base, scratch.base);
+                Self::divide_barrett_with_digits(this, qi.base, ri.base, z.base.base, b, i.base.base, scratch.base);
                 if Self::should_terminate(this) {
                     return;
                 }
@@ -367,7 +368,7 @@ impl ProcessorImpl {
             // (9): ...and R = R_0 * 2^(-leading_zeros).
             right_shift(r, ri.base.base, ShiftedDigits::shift(&raw mut b_normalized));
         } else {
-            Self::divide_barrett_with_i(this, q, r, a, b, i.base.base, scratch.base);
+            Self::divide_barrett_with_digits(this, q, r, a, b, i.base.base, scratch.base);
             if Self::should_terminate(this) {
                 return;
             }

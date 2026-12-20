@@ -4,14 +4,11 @@
 //
 // From test/fuzzer/wasm/compile-wasmgc.cc
 
-use crate::lib::memory::allocator;
-use crate::lib::vector::vector;
+use std::ptr;
 use crate::src::base::vector::ConstVector;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
-use crate::src::wasm::fuzzing::random_module_generation::{
-    ExportData, WasmModuleGenerationOptions, generate_random_wasm_module,
-};
+use crate::src::wasm::fuzzing::random_module_generation::{WasmModuleGenerationOptions, generate_random_wasm_module};
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::fuzzer_common::WasmExecutionFuzzer;
@@ -47,10 +44,10 @@ impl WasmCompileWasmGCFuzzer {
             zone,
             WasmModuleGenerationOptions::wasm_gc(),
             data,
-            std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
-            std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         )
-        .to_u8_vector();
+        .to_vector();
         if wire_bytes.empty() {
             return false;
         }
@@ -77,7 +74,7 @@ impl rt::Destroy for WasmCompileWasmGCFuzzer {
 pub static WASM_COMPILE_WASM_GC_FUZZER_VTABLE: rt::Const<(rt::VTable<WasmCompileWasmGCFuzzerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCompileWasmGCFuzzerVtable {
             destroy: WasmCompileWasmGCFuzzer::destroy,
             delete: |p0| unsafe {
@@ -105,7 +102,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     let require_valid = true;
     WasmExecutionFuzzer::fuzz_wasm_module(
         &mut rt::scoped(WasmCompileWasmGCFuzzer::new()).0.base,
-        ConstVector::<u8>::with_data(data, size),
+        ConstVector::with_data(data, size),
         require_valid,
     )
 }

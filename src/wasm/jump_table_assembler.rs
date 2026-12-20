@@ -14,6 +14,8 @@ use crate::src::common::code_memory_access::{
 use crate::src::common::globals::{RELAXED_STORE, RelaxedStoreTag, SYSTEM_POINTER_SIZE};
 use crate::src::copies::base::macros::round_up;
 use crate::src::utils::utils::is_int32;
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::NULL_ADDRESS, src::copies::base::macros::is_aligned_usize_i32};
 
 /// The jump table is the central dispatch point for all (direct and indirect)
 /// invocations in WebAssembly. It holds one slot per function in a module, with
@@ -71,6 +73,7 @@ impl JumpTableAssembler {
     pub unsafe fn slot_offset_to_index(slot_offset: u32) -> u32 {
         let line_index = slot_offset / Self::JUMP_TABLE_LINE_SIZE as u32;
         let line_offset = slot_offset % Self::JUMP_TABLE_LINE_SIZE as u32;
+        rt::dcheck!(0 == line_offset % Self::JUMP_TABLE_SLOT_SIZE as u32);
         line_index * Self::JUMP_TABLE_SLOTS_PER_LINE as u32 + line_offset / Self::JUMP_TABLE_SLOT_SIZE as u32
     }
 
@@ -99,6 +102,7 @@ impl JumpTableAssembler {
 
     /// Translate a far jump table offset to the index into the table.
     #[inline]
+    // DCHECK_EQ(0, offset % FAR_JUMP_TABLE_SLOT_SIZE);
     pub unsafe fn far_jump_slot_offset_to_index(offset: u32) -> u32 { offset / Self::FAR_JUMP_TABLE_SLOT_SIZE as u32 }
 
     /// Determine the size of a far jump table containing the given number of
@@ -134,6 +138,7 @@ impl JumpTableAssembler {
         let mut jtasm = Self::new(jit_allocation, base);
         let mut offset: i32 = 0;
         for index in 0..num_runtime_slots.wrapping_add(num_function_slots) {
+            rt::dcheck!(offset as i128 == Self::far_jump_slot_index_to_offset(index as u32) as i128);
             // Functions slots initially jump to themselves. They are patched before
             // being used.
             let target: usize = if index < num_runtime_slots {
@@ -143,6 +148,7 @@ impl JumpTableAssembler {
             };
             Self::emit_far_jump_slot(&raw mut jtasm, target);
             offset = offset.wrapping_add(Self::FAR_JUMP_TABLE_SLOT_SIZE);
+            rt::dcheck!(offset == Self::pc_offset(&raw const jtasm));
         }
         flush_instruction_cache(base, table_size as usize);
     }
@@ -159,6 +165,7 @@ impl JumpTableAssembler {
         if !Self::emit_jump_slot(&raw mut jtasm, target) {
             // If that fails, we need to patch the far jump table slot, and then
             // update the jump table slot to jump to this far jump table slot.
+            rt::dcheck!(NULL_ADDRESS != far_jump_table_slot);
             Self::patch_far_jump_slot(
                 WritableJumpTablePair::far_jump_table(jump_table_pair),
                 far_jump_table_slot,
@@ -172,6 +179,7 @@ impl JumpTableAssembler {
         // We write nops here instead of skipping to avoid partial instructions in
         // the jump table. Partial instructions can cause problems for the
         // disassembler.
+        rt::dcheck!(Self::JUMP_TABLE_SLOT_SIZE == Self::pc_offset(&raw const jtasm));
         flush_instruction_cache(jump_table_slot, Self::JUMP_TABLE_SLOT_SIZE as usize);
     }
 
@@ -215,12 +223,17 @@ impl JumpTableAssembler {
         // Assume enough space, so the Assembler does not try to grow the buffer.
         let mut jtasm = Self::new(jit_allocation, base);
         for slot_index in 0..num_slots {
+            rt::dcheck!(
+                slot_index.wrapping_mul(Self::LAZY_COMPILE_TABLE_SLOT_SIZE as u32) as i128
+                    == Self::pc_offset(&raw const jtasm) as i128
+            );
             Self::emit_lazy_compile_jump_slot(
                 &raw mut jtasm,
                 slot_index.wrapping_add(num_imported_functions),
                 wasm_compile_lazy_target,
             );
         }
+        rt::dcheck!(lazy_compile_table_size as i128 == Self::pc_offset(&raw const jtasm) as i128);
         flush_instruction_cache(base, lazy_compile_table_size as usize);
     }
 
@@ -255,12 +268,13 @@ impl JumpTableAssembler {
             // or the code space was allocated larger than the maximum near-jump
             // distance.
             check!(Self::emit_jump_slot(&raw mut jtasm, target), c"jtasm.EmitJumpSlot(target)");
+            // DCHECK_EQ(JUMP_TABLE_SLOT_SIZE, jtasm.pc_offset() - offset_before_emit);
         }
         flush_instruction_cache(base, jump_table_size as usize);
     }
 
     pub unsafe fn emit<T: Copy>(this: *mut Self, value: T) {
-        WritableJitAllocation::write_unaligned_value::<T>((*this).jit_allocation, (*this).pc, value);
+        WritableJitAllocation::write_unaligned_value((*this).jit_allocation, (*this).pc, value);
         (*this).pc = (*this).pc.wrapping_add(size_of::<T>());
     }
 
@@ -277,10 +291,10 @@ impl JumpTableAssembler {
         let displacement = lazy_compile_target
             .wrapping_sub((*this).pc.wrapping_add(Self::LAZY_COMPILE_TABLE_SLOT_SIZE as usize))
             as isize;
-        Self::emit::<u8>(this, (*EMIT_LAZY_COMPILE_JUMP_SLOT_INST.p())[0]);
-        Self::emit::<u32>(this, func_index);
-        Self::emit::<u8>(this, (*EMIT_LAZY_COMPILE_JUMP_SLOT_INST.p())[5]);
-        Self::emit::<i32>(this, checked_cast_i32_isize(displacement));
+        Self::emit(this, (*EMIT_LAZY_COMPILE_JUMP_SLOT_INST.p())[0]);
+        Self::emit(this, func_index);
+        Self::emit(this, (*EMIT_LAZY_COMPILE_JUMP_SLOT_INST.p())[5]);
+        Self::emit(this, checked_cast_i32_isize(displacement));
     }
 }
 
@@ -310,8 +324,8 @@ impl JumpTableAssembler {
 
     /// Initially emit a far jump slot.
     pub unsafe fn emit_far_jump_slot(this: *mut Self, target: usize) {
-        Self::emit::<usize>(this, *(EMIT_FAR_JUMP_SLOT_INST.p() as *const usize));
-        Self::emit::<usize>(this, target);
+        Self::emit(this, *(EMIT_FAR_JUMP_SLOT_INST.p() as *const usize));
+        Self::emit(this, target);
     }
 }
 
@@ -323,6 +337,7 @@ impl JumpTableAssembler {
     /// becomes available to all execution units that might execute this code.
     pub unsafe fn patch_far_jump_slot(jit_allocation: *mut WritableJitAllocation, slot: usize, target: usize) {
         // The slot needs to be pointer-size aligned so we can atomically update it.
+        rt::dcheck!(is_aligned_usize_i32(slot, SYSTEM_POINTER_SIZE));
         // Offset of the target is at 8 bytes, see {emit_far_jump_slot}.
         WritableJitAllocation::write_value_usize(
             jit_allocation,
@@ -336,6 +351,7 @@ impl JumpTableAssembler {
     }
 
     pub unsafe fn skip_until(this: *mut Self, offset: i32) {
+        rt::dcheck!(offset >= Self::pc_offset(this));
         (*this).pc = (*this).pc.wrapping_add(offset.wrapping_sub(Self::pc_offset(this)) as usize);
     }
 }

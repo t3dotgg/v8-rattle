@@ -4,7 +4,8 @@
 //
 // From src/torque/instance-type-generator.cc
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::functional::less;
 use crate::lib::map::{
     MapInstanceTypeTree, MapIteratorInstanceTypeTreeI32, MapIteratorInstanceTypeTreeInstanceTypeTree,
@@ -14,12 +15,10 @@ use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, make_unique_w
 use crate::lib::optional::{OptionalMoveBaseI32Pair, optional, optional_2};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{add_copy, add_copy_copy_str, add_str_string, string};
-use crate::lib::tree::__tree_node;
+use crate::lib::string::{add_string, add_string_copy, add_string_string_copy, string};
 use crate::lib::unordered_map::UnorderedMapInstanceTypeTree;
 use crate::lib::utility::{PairI32ConstInstanceTypeTree, PairInstanceTypeTree, make_pair, make_pair_move, pair};
 use crate::lib::vector::{VectorDeclarable, VectorInstanceTypeTree};
-use crate::opaque::{ValueTypeInstanceTypeTreeI32, ValueTypeInstanceTypeTreeInstanceTypeTree};
 use crate::src::torque::ast::InstanceTypeConstraints;
 use crate::src::torque::declarable::TypeAlias;
 use crate::src::torque::global_context::GlobalContext;
@@ -27,7 +26,7 @@ use crate::src::torque::implementation_visitor::ImplementationVisitor;
 use crate::src::torque::source_positions::print_source_position;
 use crate::src::torque::types::{AggregateType, ClassType, Type, TypeBase};
 use crate::src::torque::utils::{
-    IncludeGuardScope, MessageBuilder, capify_string_with_underscores, error_3, error_4, error_i8_5,
+    IncludeGuardScope, MessageBuilder, capify_string_with_underscores, error_2, error_with_4_args, error_with_6_args,
 };
 use rt::offset_of;
 
@@ -56,7 +55,7 @@ impl InstanceTypeTree {
     pub unsafe fn destroy(this: *mut Self) { VectorInstanceTypeTree::destroy_6(&raw mut (*this).children); }
 }
 
-rt::forward!(InstanceTypeTree as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(InstanceTypeTree as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl InstanceTypeTree {
     #[inline]
@@ -91,15 +90,17 @@ pub unsafe fn build_instance_type_tree() -> unique_ptr<InstanceTypeTree, default
             if class_type.is_null() {
                 continue;
             }
-            let map_slot: *mut *mut InstanceTypeTree =
-                UnorderedMapInstanceTypeTree::index_copy_3(&raw mut map_by_type, &raw const class_type);
+            let map_slot: *mut *mut InstanceTypeTree = UnorderedMapInstanceTypeTree::index_copy_instance_type_tree(
+                &raw mut map_by_type,
+                &raw const class_type,
+            );
             if !(*map_slot).is_null() {
                 // We already encountered this type.
                 continue;
             }
-            rt::scoped!(unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>, type_tree = make_unique_with_args_4::<*const ClassType, InstanceTypeTree>(class_type));
+            rt::scoped!(unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>, type_tree = make_unique_with_args_4::<InstanceTypeTree, _>(class_type));
             *map_slot = type_tree.get();
-            VectorInstanceTypeTree::push_back_move_5(&raw mut unparented_types, &raw mut type_tree);
+            VectorInstanceTypeTree::push_back_move_4(&raw mut unparented_types, &raw mut type_tree);
         }
     }
     // Second, assemble them all into a tree following the inheritance hierarchy.
@@ -112,15 +113,12 @@ pub unsafe fn build_instance_type_tree() -> unique_ptr<InstanceTypeTree, default
     ) {
         let parent: *const ClassType = ClassType::get_super_class((*(*type_tree).arrow()).type_);
         if parent.is_null() {
-            if !eq_unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>(
-                root,
-                std::ptr::null_mut::<rt::c_void>(),
-            ) {
+            if !eq_unique_ptr(root, ptr::null_mut()) {
                 {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_4::<*const [i8; 43], *const string, *const [i8; 6], *const string, *const string>(
+                            error_with_4_args::<_, *const string, _, *const string, *const string>(
                                 t.p(),
                                 rt::literal(b"Expected only one root class type. Found: \0"),
                                 AggregateType::name((*root.arrow()).type_ as *const AggregateType),
@@ -133,14 +131,14 @@ pub unsafe fn build_instance_type_tree() -> unique_ptr<InstanceTypeTree, default
                     );
                 }
             }
-            unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::assign_move_unique_ptr(
-                &raw mut root,
-                type_tree,
-            );
+            unique_ptr::assign_move_unique_ptr(&raw mut root, type_tree);
         } else {
-            VectorInstanceTypeTree::push_back_move_5(
-                &raw mut (**UnorderedMapInstanceTypeTree::index_copy_3(&raw mut map_by_type, &raw const parent))
-                    .children,
+            VectorInstanceTypeTree::push_back_move_4(
+                &raw mut (**UnorderedMapInstanceTypeTree::index_copy_instance_type_tree(
+                    &raw mut map_by_type,
+                    &raw const parent,
+                ))
+                .children,
                 type_tree,
             );
         }
@@ -183,7 +181,7 @@ pub unsafe fn propagate_instance_type_constraints(root: *mut InstanceTypeTree) {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8_5::<50, *const string, *const string>(
+                        error_2::<*const string, _, *const string>(
                             t.p(),
                             rt::literal(b"Instance type value requested for abstract class \0"),
                             AggregateType::name((*root).type_ as *const AggregateType),
@@ -214,7 +212,7 @@ pub unsafe fn select_own_values(root: *mut InstanceTypeTree, start_value: i32) -
             rt::temp!(t, MessageBuilder);
             MessageBuilder::position(
                 {
-                    error_4::<*const [i8; 32], *mut i32, *const [i8; 5], *const string, *const string>(
+                    error_with_4_args::<_, _, _, *const string, *const string>(
                         t.p(),
                         rt::literal(b"Failed to assign instance type \0"),
                         &raw mut (*root).value,
@@ -247,7 +245,7 @@ impl CompareUnconstrainedTypes {
         } else if (*a).num_values < (*b).num_values {
             false
         } else {
-            rt::zeroed!(less<string>).call(
+            rt::zeroed!(less<string>).call_string(
                 AggregateType::name((*a).type_ as *const AggregateType),
                 AggregateType::name((*b).type_ as *const AggregateType),
             )
@@ -270,7 +268,7 @@ pub unsafe fn solve_instance_type_constraints_with_start_value(
             rt::temp!(t, MessageBuilder);
             MessageBuilder::position(
                 {
-                    error_4::<*const [i8; 32], *mut i32, *const [i8; 5], *const string, *const string>(
+                    error_with_4_args::<_, _, _, *const string, *const string>(
                         t.p(),
                         rt::literal(b"Failed to assign instance type \0"),
                         &raw mut (*root.arrow()).start,
@@ -305,13 +303,13 @@ pub unsafe fn solve_instance_type_constraints_with_start_value(
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_3::<
-                                *const [i8; 56],
+                            error_with_6_args::<
+                                _,
                                 *const string,
-                                [i8; 6],
                                 *const string,
-                                *const [i8; 32],
+                                _,
                                 *const string,
+                                _,
                                 *const string,
                                 *const string,
                             >(
@@ -334,30 +332,27 @@ pub unsafe fn solve_instance_type_constraints_with_start_value(
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_i8_5::<86, *const string, *const string>(t.p(), rt::literal(b"Class requested to be both highest and lowest instance type within its parent range: \0"), AggregateType::name((*(*child).arrow()).type_ as *const AggregateType));
+                            error_2::<*const string, _, *const string>(t.p(), rt::literal(b"Class requested to be both highest and lowest instance type within its parent range: \0"), AggregateType::name((*(*child).arrow()).type_ as *const AggregateType));
                             t.live()
                         },
                         ClassType::get_position((*(*child).arrow()).type_),
                     );
                 }
             }
-            unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::assign_move_unique_ptr(
-                &raw mut highest_child,
-                child,
-            );
+            unique_ptr::assign_move_unique_ptr(&raw mut highest_child, child);
         } else if ClassType::is_lowest_instance_type_within_parent((*(*child).arrow()).type_) {
             if lowest_child.to_bool() {
                 {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_3::<
-                                *const [i8; 55],
+                            error_with_6_args::<
+                                _,
                                 *const string,
-                                [i8; 6],
                                 *const string,
-                                *const [i8; 32],
+                                _,
                                 *const string,
+                                _,
                                 *const string,
                                 *const string,
                             >(
@@ -375,56 +370,37 @@ pub unsafe fn solve_instance_type_constraints_with_start_value(
                     );
                 }
             }
-            unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::assign_move_unique_ptr(
-                &raw mut lowest_child,
-                child,
-            );
+            unique_ptr::assign_move_unique_ptr(&raw mut lowest_child, child);
         } else if (*(*child).arrow()).start > (*(*child).arrow()).end {
-            MapInstanceTypeTree::insert_pair(
+            MapInstanceTypeTree::insert_pair_pair_move_2(
                 unconstrained_children_by_size,
-                &mut rt::scoped(make_pair_move::<
-                    *mut InstanceTypeTree,
-                    unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>,
-                >((*child).get(), child))
-                .0,
+                &mut rt::scoped(make_pair_move::<_, *mut InstanceTypeTree>((*child).get(), child)).0,
             );
         } else {
             MultimapInstanceTypeTree::insert(
                 constrained_children_by_start,
-                &mut rt::scoped(make_pair_move::<i32, unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>>(
-                    (*(*child).arrow()).start,
-                    child,
-                ))
-                .0,
+                &mut rt::scoped(make_pair_move((*(*child).arrow()).start, child)).0,
             );
         }
     }
     VectorInstanceTypeTree::clear_4(&raw mut (*root.arrow()).children);
     let mut own_type_pending = (*root.arrow()).num_own_values > 0;
     // Second, iterate and place the children in ascending order.
-    if !eq_unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>(
-        lowest_child,
-        std::ptr::null_mut::<rt::c_void>(),
-    ) {
+    if !eq_unique_ptr(lowest_child, ptr::null_mut()) {
         start_value = solve_instance_type_constraints_with_start_value(
-            unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::new_move(&raw mut lowest_child),
+            unique_ptr::new_move(&raw mut lowest_child),
             start_value,
             &raw mut (*root.arrow()).children,
         );
     }
     let mut begin: MapIteratorInstanceTypeTreeI32 = MultimapInstanceTypeTree::begin_mut(constrained_children_by_start);
     let end: MapIteratorInstanceTypeTreeI32 = MultimapInstanceTypeTree::end_mut(constrained_children_by_start);
-    while ne::<
-        i32,
-        unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>,
-        __tree_node<ValueTypeInstanceTypeTreeI32, PairI32ConstInstanceTypeTree>,
-    >(begin, end)
-    {
+    while ne(begin, end) {
         {
             let constrained_child_pair: *mut PairI32ConstInstanceTypeTree =
                 MapIteratorInstanceTypeTreeI32::deref(&raw const begin);
             // Select the next constrained child type in ascending order.
-            rt::scoped!(unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>, constrained_child = unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::new_move(&raw mut (*constrained_child_pair).second));
+            rt::scoped!(unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>, constrained_child = unique_ptr::new_move(&raw mut (*constrained_child_pair).second));
             // Try to place the root type before the constrained child type if it fits.
             if own_type_pending {
                 if ((*root.arrow()).value != -1 && (*root.arrow()).value < (*constrained_child.arrow()).start)
@@ -442,19 +418,14 @@ pub unsafe fn solve_instance_type_constraints_with_start_value(
             // possible but is good enough for our needs.
             let mut it: MapIteratorInstanceTypeTreeInstanceTypeTree =
                 MapInstanceTypeTree::begin_mut(unconstrained_children_by_size);
-            while ne::<
-                *mut InstanceTypeTree,
-                unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>,
-                __tree_node<ValueTypeInstanceTypeTreeInstanceTypeTree, PairInstanceTypeTree>,
-            >(it, MapInstanceTypeTree::end_mut(unconstrained_children_by_size))
-            {
+            while ne(it, MapInstanceTypeTree::end_mut(unconstrained_children_by_size)) {
                 if (*(*MapIteratorInstanceTypeTreeInstanceTypeTree::arrow(&raw const it)).second.arrow())
                     .num_values
                     .wrapping_add(start_value)
                     <= (*constrained_child.arrow()).start
                 {
                     start_value = solve_instance_type_constraints_with_start_value(
-                        unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::new_move(
+                        unique_ptr::new_move(
                             &raw mut (*MapIteratorInstanceTypeTreeInstanceTypeTree::arrow(&raw const it)).second,
                         ),
                         start_value,
@@ -467,7 +438,7 @@ pub unsafe fn solve_instance_type_constraints_with_start_value(
             }
             // Place the constrained child type.
             start_value = solve_instance_type_constraints_with_start_value(
-                unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::new_move(&raw mut constrained_child),
+                unique_ptr::new_move(&raw mut constrained_child),
                 start_value,
                 &raw mut (*root.arrow()).children,
             );
@@ -482,27 +453,19 @@ pub unsafe fn solve_instance_type_constraints_with_start_value(
         MapInstanceTypeTree::begin_mut(unconstrained_children_by_size);
     let end_2: MapIteratorInstanceTypeTreeInstanceTypeTree =
         MapInstanceTypeTree::end_mut(unconstrained_children_by_size);
-    while ne::<
-        *mut InstanceTypeTree,
-        unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>,
-        __tree_node<ValueTypeInstanceTypeTreeInstanceTypeTree, PairInstanceTypeTree>,
-    >(begin_2, end_2)
-    {
+    while ne(begin_2, end_2) {
         let child_pair: *mut PairInstanceTypeTree =
             MapIteratorInstanceTypeTreeInstanceTypeTree::deref(&raw const begin_2);
         start_value = solve_instance_type_constraints_with_start_value(
-            unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::new_move(&raw mut (*child_pair).second),
+            unique_ptr::new_move(&raw mut (*child_pair).second),
             start_value,
             &raw mut (*root.arrow()).children,
         );
         MapIteratorInstanceTypeTreeInstanceTypeTree::inc(&raw mut begin_2);
     }
-    if !eq_unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>(
-        highest_child,
-        std::ptr::null_mut::<rt::c_void>(),
-    ) {
+    if !eq_unique_ptr(highest_child, ptr::null_mut()) {
         start_value = solve_instance_type_constraints_with_start_value(
-            unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::new_move(&raw mut highest_child),
+            unique_ptr::new_move(&raw mut highest_child),
             start_value,
             &raw mut (*root.arrow()).children,
         );
@@ -523,15 +486,15 @@ pub unsafe fn solve_instance_type_constraints_with_start_value(
         if (*root.arrow()).value == -1 {
             optional::<i32>::new_2()
         } else {
-            optional::<i32>::from_v_ref((*root.arrow()).value)
+            optional::from_value_ref((*root.arrow()).value)
         },
-        optional_2::<pair<i32, i32>, OptionalMoveBaseI32Pair>::from_v(make_pair::<i32, i32>(
+        optional_2::<pair<i32, i32>, OptionalMoveBaseI32Pair>::from_value(make_pair(
             (*root.arrow()).start,
             (*root.arrow()).end,
         )),
     );
     if (*root.arrow()).num_values > 0 {
-        VectorInstanceTypeTree::push_back_move_5(destination, &raw mut root);
+        VectorInstanceTypeTree::push_back_move_4(destination, &raw mut root);
     }
     start_value
 }
@@ -541,15 +504,9 @@ pub unsafe fn solve_instance_type_constraints(
 ) -> unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>> {
     let _root = rt::guard(&raw mut root);
     rt::scoped!(VectorInstanceTypeTree, destination = VectorInstanceTypeTree::new());
-    solve_instance_type_constraints_with_start_value(
-        unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::new_move(&raw mut root),
-        0,
-        &raw mut destination,
-    );
+    solve_instance_type_constraints_with_start_value(unique_ptr::new_move(&raw mut root), 0, &raw mut destination);
     if VectorInstanceTypeTree::empty(&raw const destination) {
-        unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::from_mutrtcvoid(std::ptr::null_mut::<
-            rt::c_void,
-        >())
+        unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::from_mutrtcvoid(ptr::null_mut())
     } else {
         unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::new_move(VectorInstanceTypeTree::front_mut(
             &raw mut destination,
@@ -560,15 +517,11 @@ pub unsafe fn solve_instance_type_constraints(
 pub unsafe fn assign_instance_types() -> unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>> {
     let mut root: unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>> = rt::ok!(build_instance_type_tree());
     let _root = rt::guard(&raw mut root);
-    if !eq_unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>(root, std::ptr::null_mut::<rt::c_void>()) {
+    if !eq_unique_ptr(root, ptr::null_mut()) {
         propagate_instance_type_constraints(root.get());
-        unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut root,
-            &mut rt::scoped(solve_instance_type_constraints(unique_ptr::<
-                InstanceTypeTree,
-                default_delete<InstanceTypeTree>,
-            >::new_move(&raw mut root)))
-            .0,
+            &mut rt::scoped(solve_instance_type_constraints(unique_ptr::new_move(&raw mut root))).0,
         );
     }
     core::mem::forget(_root);
@@ -616,7 +569,7 @@ pub unsafe fn print_instance_types(
     let mut type_name = rt::room!(string);
     {
         rt::temp!(t, string);
-        add_str_string(
+        add_string(
             &raw mut type_name,
             {
                 capify_string_with_underscores(t.p(), AggregateType::name((*root).type_ as *const AggregateType));
@@ -832,10 +785,7 @@ impl ImplementationVisitor {
         rt::local!(it_list_range, stringstream);
         stringstream::construct(it_list_range);
         let _it_list_range = rt::guard(it_list_range);
-        if !eq_unique_ptr::<InstanceTypeTree, default_delete<InstanceTypeTree>>(
-            instance_types,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq_unique_ptr(instance_types, ptr::null_mut()) {
             print_instance_types(
                 instance_types.get(),
                 (assigned_instance_types as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -846,7 +796,7 @@ impl ImplementationVisitor {
                 (it_list_single as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 (it_list_multiple as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 (it_list_range as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                &rt::scoped(string::with_s(c"  ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"  ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
         }
         // Emit `torque-generated/instance-types.h`: IT enum + IT-name list. Pure
@@ -855,7 +805,7 @@ impl ImplementationVisitor {
         rt::local!(header, stringstream);
         stringstream::construct(header);
         let _header = rt::guard(header);
-        rt::scoped!(string, file_name = string::with_s(c"instance-types.h".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, file_name = string::with_value(c"instance-types.h".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             rt::local!(guard, IncludeGuardScope);
             IncludeGuardScope::construct(
@@ -908,10 +858,10 @@ impl ImplementationVisitor {
             Self::write_file(
                 this,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_2.p(),
                         {
-                            add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
+                            add_string_copy(t.p(), output_directory, c"/".as_ptr());
                             t.live()
                         },
                         &raw const file_name,
@@ -935,7 +885,8 @@ impl ImplementationVisitor {
         let _debug_classes_header = rt::guard(debug_classes_header);
         rt::scoped!(
             string,
-            debug_classes_file = string::with_s(c"debug-reader-classes-list.h".as_ptr(), rt::zeroed!(allocator<i8>))
+            debug_classes_file =
+                string::with_value(c"debug-reader-classes-list.h".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         {
             rt::local!(debug_classes_guard, IncludeGuardScope);
@@ -1013,10 +964,10 @@ impl ImplementationVisitor {
             Self::write_file(
                 this,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_2.p(),
                         {
-                            add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
+                            add_string_copy(t.p(), output_directory, c"/".as_ptr());
                             t.live()
                         },
                         &raw const debug_classes_file,
@@ -1042,7 +993,7 @@ impl ImplementationVisitor {
         let _it_lists_header = rt::guard(it_lists_header);
         rt::scoped!(
             string,
-            it_lists_file = string::with_s(c"instance-type-checker-lists.h".as_ptr(), rt::zeroed!(allocator<i8>))
+            it_lists_file = string::with_value(c"instance-type-checker-lists.h".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         {
             rt::local!(it_lists_guard, IncludeGuardScope);
@@ -1116,10 +1067,10 @@ impl ImplementationVisitor {
             Self::write_file(
                 this,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_2.p(),
                         {
-                            add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
+                            add_string_copy(t.p(), output_directory, c"/".as_ptr());
                             t.live()
                         },
                         &raw const it_lists_file,

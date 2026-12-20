@@ -6,7 +6,7 @@
 
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::hashing::HashValueWithId;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -234,7 +234,7 @@ pub unsafe fn print_deoptimize_reason(os: *mut ostream, reason: DeoptimizeReason
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<DeoptimizeReason>: print_opcode(os: Self, reason: DeoptimizeReason) -> Self = print_deoptimize_reason);
+rt::forward!(*mut ostream as OpShl<DeoptimizeReason>: op_shl(os: Self, reason: DeoptimizeReason) -> Self = print_deoptimize_reason);
 
 pub unsafe fn hash_value(reason: DeoptimizeReason) -> usize { reason as usize }
 
@@ -242,6 +242,7 @@ rt::forward!(DeoptimizeReason as HashValueWithId: hash_value(reason: Self) -> us
 
 pub unsafe fn deoptimize_reason_to_string(reason: DeoptimizeReason) -> *const i8 {
     let index = reason as usize;
+    rt::dcheck!(index < rt::len(DEOPTIMIZE_REASON_STRINGS.p()));
     *(DEOPTIMIZE_REASON_STRINGS.p() as *mut *const i8).add(index)
 }
 
@@ -318,6 +319,7 @@ pub static DEOPTIMIZE_REASON_STRINGS: rt::Global<[*const i8; 68]> = rt::Global::
 
 pub unsafe fn deoptimize_reason_to_string_lazy_deoptimize_reason(reason: LazyDeoptimizeReason) -> *const i8 {
     let index = reason as usize;
+    rt::dcheck!(index < rt::len(DEOPTIMIZE_REASON_TO_STRING_DEOPTIMIZE_REASON_STRINGS.p()));
     *(DEOPTIMIZE_REASON_TO_STRING_DEOPTIMIZE_REASON_STRINGS.p() as *mut *const i8).add(index)
 }
 

@@ -45,20 +45,16 @@ use crate::src::handles::persistent_handles::{PersistentHandles, PersistentHandl
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::is_minus_zero;
-use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::cast;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::is_heap_number;
-use crate::src::objects::hole::{Hole, TheHole, UninitializedHole};
-use crate::src::objects::js_array::JSArray;
+use crate::src::objects::hole::Hole;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::{Oddball, Undefined};
+use crate::src::objects::oddball::Oddball;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
+use crate::src::objects::tagged::Tagged;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -298,9 +294,9 @@ impl Types {
         (*this).array_constant = Type::new();
         (*this).uninitialized_constant = Type::new();
         (*this).integer = Type::new();
-        (*this).types = vector::<Type, allocator<Type>>::new();
+        (*this).types = vector::new();
         (*this).values = VectorObjectHandle::new();
-        (*this).integers = DirectHandleVector::<Object>::new(isolate);
+        (*this).integers = DirectHandleVector::new(isolate);
         (*this).zone = zone;
         JSHeapBroker::construct(&raw mut (*this).js_heap_broker, isolate, zone);
         (*this).js_heap_broker_scope =
@@ -309,216 +305,207 @@ impl Types {
         _ = CurrentHeapBrokerScope::new(&raw mut (*this).js_heap_broker);
         (*this).rng = rng;
         (*this).none = Type::none();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).none);
+        vector::push_back_copy(&raw mut (*this).types, (*this).none);
         (*this).negative31 = Type::negative31();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).negative31);
+        vector::push_back_copy(&raw mut (*this).types, (*this).negative31);
         (*this).null = Type::null();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).null);
+        vector::push_back_copy(&raw mut (*this).types, (*this).null);
         (*this).undefined = Type::undefined();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).undefined);
+        vector::push_back_copy(&raw mut (*this).types, (*this).undefined);
         (*this).boolean = Type::boolean();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).boolean);
+        vector::push_back_copy(&raw mut (*this).types, (*this).boolean);
         (*this).unsigned30 = Type::unsigned30();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).unsigned30);
+        vector::push_back_copy(&raw mut (*this).types, (*this).unsigned30);
         (*this).minus_zero = Type::minus_zero();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).minus_zero);
+        vector::push_back_copy(&raw mut (*this).types, (*this).minus_zero);
         (*this).nan = Type::nan();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).nan);
+        vector::push_back_copy(&raw mut (*this).types, (*this).nan);
         (*this).symbol = Type::symbol();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).symbol);
+        vector::push_back_copy(&raw mut (*this).types, (*this).symbol);
         (*this).internalized_string = Type::internalized_string();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).internalized_string);
+        vector::push_back_copy(&raw mut (*this).types, (*this).internalized_string);
         (*this).other_callable = Type::other_callable();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).other_callable);
+        vector::push_back_copy(&raw mut (*this).types, (*this).other_callable);
         (*this).other_object = Type::other_object();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).other_object);
+        vector::push_back_copy(&raw mut (*this).types, (*this).other_object);
         (*this).other_undetectable = Type::other_undetectable();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).other_undetectable);
+        vector::push_back_copy(&raw mut (*this).types, (*this).other_undetectable);
         (*this).callable_proxy = Type::callable_proxy();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).callable_proxy);
+        vector::push_back_copy(&raw mut (*this).types, (*this).callable_proxy);
         (*this).other_proxy = Type::other_proxy();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).other_proxy);
+        vector::push_back_copy(&raw mut (*this).types, (*this).other_proxy);
         (*this).callable_function = Type::callable_function();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).callable_function);
+        vector::push_back_copy(&raw mut (*this).types, (*this).callable_function);
         (*this).class_constructor = Type::class_constructor();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).class_constructor);
+        vector::push_back_copy(&raw mut (*this).types, (*this).class_constructor);
         (*this).bound_function = Type::bound_function();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).bound_function);
+        vector::push_back_copy(&raw mut (*this).types, (*this).bound_function);
         (*this).other_internal = Type::other_internal();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).other_internal);
+        vector::push_back_copy(&raw mut (*this).types, (*this).other_internal);
         (*this).external_pointer = Type::external_pointer();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).external_pointer);
+        vector::push_back_copy(&raw mut (*this).types, (*this).external_pointer);
         (*this).array = Type::array();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).array);
+        vector::push_back_copy(&raw mut (*this).types, (*this).array);
         (*this).unsigned_bigint63 = Type::unsigned_bigint63();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).unsigned_bigint63);
+        vector::push_back_copy(&raw mut (*this).types, (*this).unsigned_bigint63);
         (*this).other_unsigned_bigint64 = Type::other_unsigned_bigint64();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).other_unsigned_bigint64);
+        vector::push_back_copy(&raw mut (*this).types, (*this).other_unsigned_bigint64);
         (*this).negative_bigint63 = Type::negative_bigint63();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).negative_bigint63);
+        vector::push_back_copy(&raw mut (*this).types, (*this).negative_bigint63);
         (*this).other_bigint = Type::other_bigint();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).other_bigint);
+        vector::push_back_copy(&raw mut (*this).types, (*this).other_bigint);
         (*this).wasm_object = Type::wasm_object();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).wasm_object);
+        vector::push_back_copy(&raw mut (*this).types, (*this).wasm_object);
         (*this).sandboxed_pointer = Type::sandboxed_pointer();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).sandboxed_pointer);
+        vector::push_back_copy(&raw mut (*this).types, (*this).sandboxed_pointer);
         (*this).machine = Type::machine();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).machine);
+        vector::push_back_copy(&raw mut (*this).types, (*this).machine);
         (*this).hole = Type::hole();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).hole);
+        vector::push_back_copy(&raw mut (*this).types, (*this).hole);
         (*this).string_wrapper = Type::string_wrapper();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).string_wrapper);
+        vector::push_back_copy(&raw mut (*this).types, (*this).string_wrapper);
         (*this).typed_array = Type::typed_array();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).typed_array);
+        vector::push_back_copy(&raw mut (*this).types, (*this).typed_array);
         (*this).signed31 = Type::signed31();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).signed31);
+        vector::push_back_copy(&raw mut (*this).types, (*this).signed31);
         (*this).signed32 = Type::signed32();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).signed32);
+        vector::push_back_copy(&raw mut (*this).types, (*this).signed32);
         (*this).signed32_or_minus_zero = Type::signed32_or_minus_zero();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).signed32_or_minus_zero);
+        vector::push_back_copy(&raw mut (*this).types, (*this).signed32_or_minus_zero);
         (*this).signed32_or_minus_zero_or_nan = Type::signed32_or_minus_zero_or_nan();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).signed32_or_minus_zero_or_nan);
+        vector::push_back_copy(&raw mut (*this).types, (*this).signed32_or_minus_zero_or_nan);
         (*this).negative32 = Type::negative32();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).negative32);
+        vector::push_back_copy(&raw mut (*this).types, (*this).negative32);
         (*this).unsigned31 = Type::unsigned31();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).unsigned31);
+        vector::push_back_copy(&raw mut (*this).types, (*this).unsigned31);
         (*this).unsigned32 = Type::unsigned32();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).unsigned32);
+        vector::push_back_copy(&raw mut (*this).types, (*this).unsigned32);
         (*this).unsigned32_or_minus_zero = Type::unsigned32_or_minus_zero();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).unsigned32_or_minus_zero);
+        vector::push_back_copy(&raw mut (*this).types, (*this).unsigned32_or_minus_zero);
         (*this).unsigned32_or_minus_zero_or_nan = Type::unsigned32_or_minus_zero_or_nan();
-        vector::<Type, allocator<Type>>::push_back_copy(
-            &raw mut (*this).types,
-            (*this).unsigned32_or_minus_zero_or_nan,
-        );
+        vector::push_back_copy(&raw mut (*this).types, (*this).unsigned32_or_minus_zero_or_nan);
         (*this).integral32 = Type::integral32();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).integral32);
+        vector::push_back_copy(&raw mut (*this).types, (*this).integral32);
         (*this).integral32_or_minus_zero = Type::integral32_or_minus_zero();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).integral32_or_minus_zero);
+        vector::push_back_copy(&raw mut (*this).types, (*this).integral32_or_minus_zero);
         (*this).integral32_or_minus_zero_or_nan = Type::integral32_or_minus_zero_or_nan();
-        vector::<Type, allocator<Type>>::push_back_copy(
-            &raw mut (*this).types,
-            (*this).integral32_or_minus_zero_or_nan,
-        );
+        vector::push_back_copy(&raw mut (*this).types, (*this).integral32_or_minus_zero_or_nan);
         (*this).plain_number = Type::plain_number();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).plain_number);
+        vector::push_back_copy(&raw mut (*this).types, (*this).plain_number);
         (*this).ordered_number = Type::ordered_number();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).ordered_number);
+        vector::push_back_copy(&raw mut (*this).types, (*this).ordered_number);
         (*this).minus_zero_or_nan = Type::minus_zero_or_nan();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).minus_zero_or_nan);
+        vector::push_back_copy(&raw mut (*this).types, (*this).minus_zero_or_nan);
         (*this).number = Type::number();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).number);
+        vector::push_back_copy(&raw mut (*this).types, (*this).number);
         (*this).signed_bigint64 = Type::signed_bigint64();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).signed_bigint64);
+        vector::push_back_copy(&raw mut (*this).types, (*this).signed_bigint64);
         (*this).unsigned_bigint64 = Type::unsigned_bigint64();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).unsigned_bigint64);
+        vector::push_back_copy(&raw mut (*this).types, (*this).unsigned_bigint64);
         (*this).bigint = Type::bigint();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).bigint);
+        vector::push_back_copy(&raw mut (*this).types, (*this).bigint);
         (*this).numeric = Type::numeric();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).numeric);
+        vector::push_back_copy(&raw mut (*this).types, (*this).numeric);
         (*this).string = Type::string();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).string);
+        vector::push_back_copy(&raw mut (*this).types, (*this).string);
         (*this).string_or_string_wrapper = Type::string_or_string_wrapper();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).string_or_string_wrapper);
+        vector::push_back_copy(&raw mut (*this).types, (*this).string_or_string_wrapper);
         (*this).unique_name = Type::unique_name();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).unique_name);
+        vector::push_back_copy(&raw mut (*this).types, (*this).unique_name);
         (*this).name = Type::name();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).name);
+        vector::push_back_copy(&raw mut (*this).types, (*this).name);
         (*this).internalized_string_or_null = Type::internalized_string_or_null();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).internalized_string_or_null);
+        vector::push_back_copy(&raw mut (*this).types, (*this).internalized_string_or_null);
         (*this).boolean_or_number = Type::boolean_or_number();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).boolean_or_number);
+        vector::push_back_copy(&raw mut (*this).types, (*this).boolean_or_number);
         (*this).boolean_or_null_or_number = Type::boolean_or_null_or_number();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).boolean_or_null_or_number);
+        vector::push_back_copy(&raw mut (*this).types, (*this).boolean_or_null_or_number);
         (*this).boolean_or_null_or_undefined = Type::boolean_or_null_or_undefined();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).boolean_or_null_or_undefined);
+        vector::push_back_copy(&raw mut (*this).types, (*this).boolean_or_null_or_undefined);
         (*this).null_or_number = Type::null_or_number();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).null_or_number);
+        vector::push_back_copy(&raw mut (*this).types, (*this).null_or_number);
         (*this).null_or_undefined = Type::null_or_undefined();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).null_or_undefined);
+        vector::push_back_copy(&raw mut (*this).types, (*this).null_or_undefined);
         (*this).undetectable = Type::undetectable();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).undetectable);
+        vector::push_back_copy(&raw mut (*this).types, (*this).undetectable);
         (*this).number_or_hole = Type::number_or_hole();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).number_or_hole);
+        vector::push_back_copy(&raw mut (*this).types, (*this).number_or_hole);
         (*this).number_or_oddball = Type::number_or_oddball();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).number_or_oddball);
+        vector::push_back_copy(&raw mut (*this).types, (*this).number_or_oddball);
         (*this).number_or_oddball_or_hole = Type::number_or_oddball_or_hole();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).number_or_oddball_or_hole);
+        vector::push_back_copy(&raw mut (*this).types, (*this).number_or_oddball_or_hole);
         (*this).numeric_or_string = Type::numeric_or_string();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).numeric_or_string);
+        vector::push_back_copy(&raw mut (*this).types, (*this).numeric_or_string);
         (*this).number_or_undefined = Type::number_or_undefined();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).number_or_undefined);
+        vector::push_back_copy(&raw mut (*this).types, (*this).number_or_undefined);
         (*this).number_or_undefined_or_hole = Type::number_or_undefined_or_hole();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).number_or_undefined_or_hole);
+        vector::push_back_copy(&raw mut (*this).types, (*this).number_or_undefined_or_hole);
         (*this).plain_primitive = Type::plain_primitive();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).plain_primitive);
+        vector::push_back_copy(&raw mut (*this).types, (*this).plain_primitive);
         (*this).non_bigint_primitive = Type::non_bigint_primitive();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).non_bigint_primitive);
+        vector::push_back_copy(&raw mut (*this).types, (*this).non_bigint_primitive);
         (*this).primitive = Type::primitive();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).primitive);
+        vector::push_back_copy(&raw mut (*this).types, (*this).primitive);
         (*this).other_undetectable_or_undefined = Type::other_undetectable_or_undefined();
-        vector::<Type, allocator<Type>>::push_back_copy(
-            &raw mut (*this).types,
-            (*this).other_undetectable_or_undefined,
-        );
+        vector::push_back_copy(&raw mut (*this).types, (*this).other_undetectable_or_undefined);
         (*this).proxy = Type::proxy();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).proxy);
+        vector::push_back_copy(&raw mut (*this).types, (*this).proxy);
         (*this).array_or_other_object = Type::array_or_other_object();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).array_or_other_object);
+        vector::push_back_copy(&raw mut (*this).types, (*this).array_or_other_object);
         (*this).array_or_proxy = Type::array_or_proxy();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).array_or_proxy);
+        vector::push_back_copy(&raw mut (*this).types, (*this).array_or_proxy);
         (*this).string_wrapper_or_other_object = Type::string_wrapper_or_other_object();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).string_wrapper_or_other_object);
+        vector::push_back_copy(&raw mut (*this).types, (*this).string_wrapper_or_other_object);
         (*this).function = Type::function();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).function);
+        vector::push_back_copy(&raw mut (*this).types, (*this).function);
         (*this).detectable_callable = Type::detectable_callable();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).detectable_callable);
+        vector::push_back_copy(&raw mut (*this).types, (*this).detectable_callable);
         (*this).callable = Type::callable();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).callable);
+        vector::push_back_copy(&raw mut (*this).types, (*this).callable);
         (*this).non_callable = Type::non_callable();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).non_callable);
+        vector::push_back_copy(&raw mut (*this).types, (*this).non_callable);
         (*this).non_callable_or_null = Type::non_callable_or_null();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).non_callable_or_null);
+        vector::push_back_copy(&raw mut (*this).types, (*this).non_callable_or_null);
         (*this).detectable_object = Type::detectable_object();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).detectable_object);
+        vector::push_back_copy(&raw mut (*this).types, (*this).detectable_object);
         (*this).detectable_receiver = Type::detectable_receiver();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).detectable_receiver);
+        vector::push_back_copy(&raw mut (*this).types, (*this).detectable_receiver);
         (*this).detectable_receiver_or_null = Type::detectable_receiver_or_null();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).detectable_receiver_or_null);
+        vector::push_back_copy(&raw mut (*this).types, (*this).detectable_receiver_or_null);
         (*this).object = Type::object();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).object);
+        vector::push_back_copy(&raw mut (*this).types, (*this).object);
         (*this).receiver = Type::receiver();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).receiver);
+        vector::push_back_copy(&raw mut (*this).types, (*this).receiver);
         (*this).receiver_or_undefined = Type::receiver_or_undefined();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).receiver_or_undefined);
+        vector::push_back_copy(&raw mut (*this).types, (*this).receiver_or_undefined);
         (*this).receiver_or_null = Type::receiver_or_null();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).receiver_or_null);
+        vector::push_back_copy(&raw mut (*this).types, (*this).receiver_or_null);
         (*this).receiver_or_null_or_undefined = Type::receiver_or_null_or_undefined();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).receiver_or_null_or_undefined);
+        vector::push_back_copy(&raw mut (*this).types, (*this).receiver_or_null_or_undefined);
         (*this).symbol_or_receiver = Type::symbol_or_receiver();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).symbol_or_receiver);
+        vector::push_back_copy(&raw mut (*this).types, (*this).symbol_or_receiver);
         (*this).string_or_receiver = Type::string_or_receiver();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).string_or_receiver);
+        vector::push_back_copy(&raw mut (*this).types, (*this).string_or_receiver);
         (*this).unique = Type::unique();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).unique);
+        vector::push_back_copy(&raw mut (*this).types, (*this).unique);
         (*this).internal = Type::internal();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).internal);
+        vector::push_back_copy(&raw mut (*this).types, (*this).internal);
         (*this).non_internal = Type::non_internal();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).non_internal);
+        vector::push_back_copy(&raw mut (*this).types, (*this).non_internal);
         (*this).non_bigint = Type::non_bigint();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).non_bigint);
+        vector::push_back_copy(&raw mut (*this).types, (*this).non_bigint);
         (*this).non_number = Type::non_number();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).non_number);
+        vector::push_back_copy(&raw mut (*this).types, (*this).non_number);
         (*this).string_or_oddball = Type::string_or_oddball();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).string_or_oddball);
+        vector::push_back_copy(&raw mut (*this).types, (*this).string_or_oddball);
         (*this).any = Type::any();
-        vector::<Type, allocator<Type>>::push_back_copy(&raw mut (*this).types, (*this).any);
+        vector::push_back_copy(&raw mut (*this).types, (*this).any);
         if !PersistentHandlesScope::is_active(isolate) {
-            OptionalPersistentHandlesScope::emplace_3::<Isolate>(&raw mut (*this).persistent_scope, &raw mut isolate);
+            OptionalPersistentHandlesScope::emplace_with_arg_2(&raw mut (*this).persistent_scope, &raw mut isolate);
         }
         (*this).signed_small = Type::signed_small();
         (*this).unsigned_small = Type::unsigned_small();
-        let object_map = DirectHandle::<Map>::from_handle(Self::canonical_handle_handle::<Map>(
+        let object_map = DirectHandle::from_handle(Self::canonical_handle_handle(
             this,
             Factory::new_contextful_map_for_current_context(
                 Isolate::factory(isolate),
@@ -529,56 +516,56 @@ impl Types {
                 AllocationType::Map,
             ),
         ));
-        let smi = Self::canonical_handle::<TaggedSmi, Smi>(this, Smi::from_int(666));
-        let boxed_smi = Self::canonical_handle_handle::<HeapNumber>(
+        let smi = Self::canonical_handle(this, Smi::from_int(666));
+        let boxed_smi = Self::canonical_handle_handle(
             this,
             FactoryBase::<Factory>::new_heap_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 666.0,
             ),
         );
-        let signed32 = Self::canonical_handle_handle::<HeapNumber>(
+        let signed32 = Self::canonical_handle_handle(
             this,
             FactoryBase::<Factory>::new_heap_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 1073741824.0,
             ),
         );
-        let float1 = Self::canonical_handle_handle::<HeapNumber>(
+        let float1 = Self::canonical_handle_handle(
             this,
             FactoryBase::<Factory>::new_heap_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1.53),
         );
-        let float2 = Self::canonical_handle_handle::<HeapNumber>(
+        let float2 = Self::canonical_handle_handle(
             this,
             FactoryBase::<Factory>::new_heap_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 0.53),
         );
         // float3 is identical to float1 in order to test that other_number_constant
         // types are equal by double value and not by handle pointer value.
-        let float3 = Self::canonical_handle_handle::<HeapNumber>(
+        let float3 = Self::canonical_handle_handle(
             this,
             FactoryBase::<Factory>::new_heap_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1.53),
         );
-        let object1 = Self::canonical_handle_handle::<JSObject>(
+        let object1 = Self::canonical_handle_handle(
             this,
             Factory::new_js_object_from_map(
                 Isolate::factory(isolate),
                 object_map,
                 AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ),
         );
-        let object2 = Self::canonical_handle_handle::<JSObject>(
+        let object2 = Self::canonical_handle_handle(
             this,
             Factory::new_js_object_from_map(
                 Isolate::factory(isolate),
                 object_map,
                 AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ),
         );
-        let array = Self::canonical_handle_handle::<JSArray>(
+        let array = Self::canonical_handle_handle(
             this,
             Factory::new_js_array(
                 Isolate::factory(isolate),
@@ -587,98 +574,64 @@ impl Types {
                 AllocationType::Young,
             ),
         );
-        let uninitialized = Handle::<Hole>::from_handle::<UninitializedHole>(
-            FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        );
-        let undefined = Handle::<Oddball>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+        let uninitialized = Handle::<Hole>::from_handle(FactoryBase::<Factory>::uninitialized_value(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
+        let undefined = Handle::<Oddball>::from_handle(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
         let nan = FactoryBase::<Factory>::nan_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
-        let the_hole_value = Handle::<Hole>::from_handle::<TheHole>(FactoryBase::<Factory>::the_hole_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+        let the_hole_value = Handle::<Hole>::from_handle(FactoryBase::<Factory>::the_hole_value(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
         (*this).smi_constant =
-            Type::constant_js_heap_broker(Self::js_heap_broker(this), Handle::<Object>::from_handle::<Smi>(smi), zone);
+            Type::constant_js_heap_broker(Self::js_heap_broker(this), Handle::from_handle(smi), zone);
         (*this).signed32_constant = Type::constant(HeapNumber::value(signed32.arrow().arrow()), zone);
-        (*this).object_constant1 = Type::constant_js_heap_broker(
-            Self::js_heap_broker(this),
-            Handle::<Object>::from_handle::<JSObject>(object1),
-            zone,
-        );
-        (*this).object_constant2 = Type::constant_js_heap_broker(
-            Self::js_heap_broker(this),
-            Handle::<Object>::from_handle::<JSObject>(object2),
-            zone,
-        );
-        (*this).array_constant = Type::constant_js_heap_broker(
-            Self::js_heap_broker(this),
-            Handle::<Object>::from_handle::<JSArray>(array),
-            zone,
-        );
-        (*this).uninitialized_constant = Type::constant_js_heap_broker(
-            Self::js_heap_broker(this),
-            Handle::<Object>::from_handle::<Hole>(uninitialized),
-            zone,
-        );
-        VectorObjectHandle::push_back_move(&raw mut (*this).values, Handle::<Object>::from_handle::<Smi>(smi));
-        VectorObjectHandle::push_back_move(
+        (*this).object_constant1 =
+            Type::constant_js_heap_broker(Self::js_heap_broker(this), Handle::from_handle(object1), zone);
+        (*this).object_constant2 =
+            Type::constant_js_heap_broker(Self::js_heap_broker(this), Handle::from_handle(object2), zone);
+        (*this).array_constant =
+            Type::constant_js_heap_broker(Self::js_heap_broker(this), Handle::from_handle(array), zone);
+        (*this).uninitialized_constant =
+            Type::constant_js_heap_broker(Self::js_heap_broker(this), Handle::from_handle(uninitialized), zone);
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(smi));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(boxed_smi));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(signed32));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(object1));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(object2));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(array));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(uninitialized));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(undefined));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(nan));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(the_hole_value));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(float1));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(float2));
+        VectorObjectHandle::push_back(&raw mut (*this).values, Handle::<Object>::from_handle(float3));
+        VectorObjectHandle::push_back(
             &raw mut (*this).values,
-            Handle::<Object>::from_handle::<HeapNumber>(boxed_smi),
-        );
-        VectorObjectHandle::push_back_move(
-            &raw mut (*this).values,
-            Handle::<Object>::from_handle::<HeapNumber>(signed32),
-        );
-        VectorObjectHandle::push_back_move(&raw mut (*this).values, Handle::<Object>::from_handle::<JSObject>(object1));
-        VectorObjectHandle::push_back_move(&raw mut (*this).values, Handle::<Object>::from_handle::<JSObject>(object2));
-        VectorObjectHandle::push_back_move(&raw mut (*this).values, Handle::<Object>::from_handle::<JSArray>(array));
-        VectorObjectHandle::push_back_move(
-            &raw mut (*this).values,
-            Handle::<Object>::from_handle::<Hole>(uninitialized),
-        );
-        VectorObjectHandle::push_back_move(
-            &raw mut (*this).values,
-            Handle::<Object>::from_handle::<Oddball>(undefined),
-        );
-        VectorObjectHandle::push_back_move(&raw mut (*this).values, Handle::<Object>::from_handle::<HeapNumber>(nan));
-        VectorObjectHandle::push_back_move(
-            &raw mut (*this).values,
-            Handle::<Object>::from_handle::<Hole>(the_hole_value),
-        );
-        VectorObjectHandle::push_back_move(
-            &raw mut (*this).values,
-            Handle::<Object>::from_handle::<HeapNumber>(float1),
-        );
-        VectorObjectHandle::push_back_move(
-            &raw mut (*this).values,
-            Handle::<Object>::from_handle::<HeapNumber>(float2),
-        );
-        VectorObjectHandle::push_back_move(
-            &raw mut (*this).values,
-            Handle::<Object>::from_handle::<HeapNumber>(float3),
-        );
-        VectorObjectHandle::push_back_move(
-            &raw mut (*this).values,
-            Handle::<Object>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            Handle::<Object>::from_handle(FactoryBase::<Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )),
         );
-        VectorObjectHandle::push_back_move(
+        VectorObjectHandle::push_back(
             &raw mut (*this).values,
-            Handle::<Object>::from_handle::<String>(Self::canonical_handle_handle::<String>(
+            Handle::<Object>::from_handle(Self::canonical_handle_handle(
                 this,
-                Factory::new_string_from_static_chars::<46>(
+                Factory::new_string_from_static_chars(
                     Isolate::factory(isolate),
                     rt::literal(b"I'm a little string value, short and stout...\0"),
                     AllocationType::Young,
                 ),
             )),
         );
-        VectorObjectHandle::push_back_move(
+        VectorObjectHandle::push_back(
             &raw mut (*this).values,
-            Handle::<Object>::from_handle::<String>(Self::canonical_handle_handle::<String>(
+            Handle::<Object>::from_handle(Self::canonical_handle_handle(
                 this,
-                Factory::new_string_from_static_chars::<53>(
+                Factory::new_string_from_static_chars(
                     Isolate::factory(isolate),
                     rt::literal(b"Ask not for whom the typer types; it types for thee.\0"),
                     AllocationType::Young,
@@ -689,33 +642,33 @@ impl Types {
             VectorObjectHandle::begin_mut(&raw mut (*this).values).__i,
             VectorObjectHandle::end_mut(&raw mut (*this).values).__i,
         ) {
-            vector::<Type, allocator<Type>>::push_back_move(
+            vector::push_back(
                 &raw mut (*this).types,
                 Type::constant_js_heap_broker(Self::js_heap_broker(this), obj, zone),
             );
         }
-        DirectHandleVector::<Object>::push_back(
+        DirectHandleVector::push_back(
             &raw mut (*this).integers,
             DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 -f64::INFINITY,
             )),
         );
-        DirectHandleVector::<Object>::push_back(
+        DirectHandleVector::push_back(
             &raw mut (*this).integers,
             DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 f64::INFINITY,
             )),
         );
-        DirectHandleVector::<Object>::push_back(
+        DirectHandleVector::push_back(
             &raw mut (*this).integers,
             DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 RandomNumberGenerator::next_int_with_max((*this).rng, 10).wrapping_neg() as f64,
             )),
         );
-        DirectHandleVector::<Object>::push_back(
+        DirectHandleVector::push_back(
             &raw mut (*this).integers,
             DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -724,7 +677,7 @@ impl Types {
         );
         for _ in 0..10i32 {
             let mut x = RandomNumberGenerator::next_int((*this).rng) as f64;
-            DirectHandleVector::<Object>::push_back(
+            DirectHandleVector::push_back(
                 &raw mut (*this).integers,
                 DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -733,7 +686,7 @@ impl Types {
             );
             x *= RandomNumberGenerator::next_int((*this).rng) as f64;
             if !is_minus_zero(x) {
-                DirectHandleVector::<Object>::push_back(
+                DirectHandleVector::push_back(
                     &raw mut (*this).integers,
                     DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -744,7 +697,7 @@ impl Types {
         }
         (*this).integer = Type::range_f64(-f64::INFINITY, f64::INFINITY, zone);
         for _ in 0..30i32 {
-            vector::<Type, allocator<Type>>::push_back_move(&raw mut (*this).types, Self::fuzz(this, 4));
+            vector::push_back(&raw mut (*this).types, Self::fuzz(this, 4));
         }
     }
 
@@ -759,9 +712,9 @@ impl Types {
         OptionalPersistentHandlesScope::destroy(&raw mut (*this).persistent_scope);
         JSHeapBrokerScopeForTesting::destroy(&raw mut (*this).js_heap_broker_scope);
         JSHeapBroker::destroy(&raw mut (*this).js_heap_broker);
-        DirectHandleVector::<Object>::destroy(&raw mut (*this).integers);
+        DirectHandleVector::destroy(&raw mut (*this).integers);
         VectorObjectHandle::destroy(&raw mut (*this).values);
-        vector::<Type, allocator<Type>>::destroy(&raw mut (*this).types);
+        vector::destroy(&raw mut (*this).types);
     }
 
     #[inline]
@@ -1972,7 +1925,7 @@ impl Types {
                 {
                     return Type::constant(
                         HeapNumber::value(
-                            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(
+                            cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(
                                 (*VectorObjectHandle::index_mut(&raw mut (*this).values, i as usize)).deref_object(),
                             )
                             .arrow(),
@@ -1990,20 +1943,20 @@ impl Types {
                 // range
                 let mut i = RandomNumberGenerator::next_int_with_max(
                     (*this).rng,
-                    DirectHandleVector::<Object>::size(&raw const (*this).integers) as i32,
+                    DirectHandleVector::size(&raw const (*this).integers) as i32,
                 );
                 let mut j = RandomNumberGenerator::next_int_with_max(
                     (*this).rng,
-                    DirectHandleVector::<Object>::size(&raw const (*this).integers) as i32,
+                    DirectHandleVector::size(&raw const (*this).integers) as i32,
                 );
                 let mut min = Object::number_value_object(
-                    (*DirectHandleVector::<Object>::index_mut(&raw mut (*this).integers, i as usize)).deref_object(),
+                    (*DirectHandleVector::index_mut(&raw mut (*this).integers, i as usize)).deref_object(),
                 );
                 let mut max = Object::number_value_object(
-                    (*DirectHandleVector::<Object>::index_mut(&raw mut (*this).integers, j as usize)).deref_object(),
+                    (*DirectHandleVector::index_mut(&raw mut (*this).integers, j as usize)).deref_object(),
                 );
                 if min > max {
-                    swap_mut::<f64>(&raw mut min, &raw mut max);
+                    swap_mut(&raw mut min, &raw mut max);
                 }
                 Type::range_f64(min, max, (*this).zone)
             }
@@ -2024,7 +1977,7 @@ impl Types {
     pub unsafe fn js_heap_broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*this).js_heap_broker }
 
     #[inline]
-    pub unsafe fn canonical_handle<T: Copy, T_2: Copy>(this: *mut Self, object: T) -> Handle<T_2>
+    pub unsafe fn canonical_handle<T_2: Copy, T: Copy>(this: *mut Self, object: T) -> Handle<T_2>
     where
         JSHeapBroker: CanonicalPersistentHandle<T, T_2>,
     {
@@ -2036,6 +1989,6 @@ impl Types {
 
     #[inline]
     pub unsafe fn canonical_handle_handle<T: Copy>(this: *mut Self, handle: Handle<T>) -> Handle<T> {
-        Self::canonical_handle::<Tagged<T>, T>(this, handle.deref())
+        Self::canonical_handle::<T, _>(this, handle.deref())
     }
 }

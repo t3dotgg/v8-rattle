@@ -4,6 +4,7 @@
 //
 // From src/interpreter/bytecode-register-allocator.h
 
+use std::ptr;
 use crate::src::base::logging::check_eq;
 use crate::src::interpreter::bytecode_register::{Register, RegisterList};
 use crate::src::interpreter::bytecode_register_optimizer::BytecodeRegisterOptimizer;
@@ -49,7 +50,7 @@ pub static BYTECODE_REGISTER_ALLOCATOR_OBSERVER_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterAllocatorObserverVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeRegisterAllocatorObserverVtable {
         destroy: BytecodeRegisterAllocatorObserver::destroy,
         delete: |p0| unsafe {
@@ -66,11 +67,7 @@ pub static BYTECODE_REGISTER_ALLOCATOR_OBSERVER_VTABLE: rt::Const<(
 impl BytecodeRegisterAllocator {
     #[inline]
     pub unsafe fn new(start_index: i32) -> Self {
-        Self {
-            next_register_index: start_index,
-            max_register_count: start_index,
-            observer: std::ptr::null_mut::<BytecodeRegisterAllocatorObserver>(),
-        }
+        Self { next_register_index: start_index, max_register_count: start_index, observer: ptr::null_mut() }
     }
 
     /// Returns a new register.
@@ -144,6 +141,7 @@ impl BytecodeRegisterAllocator {
     /// Release last allocated register
     #[inline]
     pub unsafe fn release_register(this: *mut Self, reg: Register) {
+        rt::dcheck!((*this).next_register_index.wrapping_sub(1) == reg.index());
         if !(*this).observer.is_null() {
             BytecodeRegisterOptimizer::register_free_event((*this).observer as *mut BytecodeRegisterOptimizer, reg);
         }

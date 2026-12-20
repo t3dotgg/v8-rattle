@@ -4,6 +4,8 @@
 //
 // From include/cppgc/name-provider.h
 
+use std::ptr;
+
 #[cfg(not(feature = "libv8.so"))]
 /// NameProvider allows for providing a human-readable name for garbage-collected
 /// objects.
@@ -81,7 +83,7 @@ pub struct NameProviderVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static NAME_PROVIDER_VTABLE: rt::Const<(rt::VTable<NameProviderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NameProviderVtable {
         destroy: NameProvider::destroy,
         delete: |p0| unsafe {

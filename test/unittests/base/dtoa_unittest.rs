@@ -27,6 +27,7 @@
 //
 // From test/unittests/base/dtoa-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::lib::memory::{
     UniquePtrDtoaTestDtoaGayFixedTest, UniquePtrDtoaTestDtoaGayPrecisionTest, UniquePtrDtoaTestDtoaGayShortestTest,
@@ -70,7 +71,7 @@ pub struct DtoaTestDtoaVariousDoublesTest {
 impl DtoaTestDtoaVariousDoublesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let mut sign: i32 = 0;
@@ -78,7 +79,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             0.0,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -89,7 +90,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             0.0,
             DtoaMode::DTOA_FIXED,
             2,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -101,7 +102,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             0.0,
             DtoaMode::DTOA_PRECISION,
             3,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -113,7 +114,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             1.0,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -124,7 +125,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             1.0,
             DtoaMode::DTOA_FIXED,
             3,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -137,7 +138,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             1.0,
             DtoaMode::DTOA_PRECISION,
             3,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -150,7 +151,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             1.5,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -161,7 +162,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             1.5,
             DtoaMode::DTOA_FIXED,
             10,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -174,7 +175,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             1.5,
             DtoaMode::DTOA_PRECISION,
             10,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -188,7 +189,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             min_double,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -199,7 +200,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             min_double,
             DtoaMode::DTOA_FIXED,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -212,7 +213,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             min_double,
             DtoaMode::DTOA_PRECISION,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -226,7 +227,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             max_double,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -241,7 +242,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             max_double,
             DtoaMode::DTOA_PRECISION,
             7,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -254,7 +255,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             4294967272.0,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -265,7 +266,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             4294967272.0,
             DtoaMode::DTOA_FIXED,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -278,7 +279,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             4294967272.0,
             DtoaMode::DTOA_PRECISION,
             14,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -291,7 +292,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             4.1855804968213567e298,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -306,7 +307,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             4.1855804968213567e298,
             DtoaMode::DTOA_PRECISION,
             20,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -323,7 +324,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             5.5626846462680035e-309,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -338,7 +339,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             5.5626846462680035e-309,
             DtoaMode::DTOA_PRECISION,
             1,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -351,7 +352,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             -2147483648.0,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -363,7 +364,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             -2147483648.0,
             DtoaMode::DTOA_FIXED,
             2,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -377,7 +378,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             -2147483648.0,
             DtoaMode::DTOA_PRECISION,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -391,7 +392,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             -3.5844466002796428e+298,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -407,7 +408,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             -3.5844466002796428e+298,
             DtoaMode::DTOA_PRECISION,
             10,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -423,7 +424,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             v,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -438,7 +439,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             v,
             DtoaMode::DTOA_PRECISION,
             20,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -457,7 +458,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             v,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -472,7 +473,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             v,
             DtoaMode::DTOA_PRECISION,
             20,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -489,7 +490,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             4128420500802942e-24,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -506,7 +507,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             v,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -521,7 +522,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             v,
             DtoaMode::DTOA_FIXED,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -534,7 +535,7 @@ impl DtoaTestDtoaVariousDoublesTest {
             v,
             DtoaMode::DTOA_PRECISION,
             19,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut sign,
             &raw mut length,
             &raw mut point,
@@ -555,12 +556,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DtoaVariousDoubles".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -578,10 +579,7 @@ pub unsafe fn start_test_info() {
                 55,
             ),
             UniquePtrDtoaTestDtoaVariousDoublesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DtoaTestDtoaVariousDoublesTest>,
-                    UniquePtrDtoaTestDtoaVariousDoublesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDtoaTestDtoaVariousDoublesTest>(
                     TestFactoryImpl::<DtoaTestDtoaVariousDoublesTest>::new_dtoa_test_dtoa_various_doubles_test(),
                 ))
                 .0,
@@ -615,7 +613,7 @@ pub struct DtoaTestDtoaVariousDoublesTestVtable {
 pub static DTOA_TEST_DTOA_VARIOUS_DOUBLES_TEST_VTABLE: rt::Const<(rt::VTable<DtoaTestDtoaVariousDoublesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DtoaTestDtoaVariousDoublesTestVtable {
             destroy: DtoaTestDtoaVariousDoublesTest::destroy,
             delete: |p0| unsafe {
@@ -638,7 +636,7 @@ pub struct DtoaTestDtoaGayShortestTest {
 impl DtoaTestDtoaGayShortestTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut sign: i32 = 0;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -651,7 +649,7 @@ impl DtoaTestDtoaGayShortestTest {
                 v,
                 DtoaMode::DTOA_SHORTEST,
                 0,
-                <span<i8>>::from_r(buffer),
+                <span<i8>>::from_value(buffer),
                 &raw mut sign,
                 &raw mut length,
                 &raw mut point,
@@ -675,12 +673,12 @@ pub static DTOA_TEST_DTOA_GAY_SHORTEST_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_dtoa_test_dtoa_gay_shortest_test_test_info() {
     *DTOA_TEST_DTOA_GAY_SHORTEST_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DtoaGayShortest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -698,10 +696,7 @@ pub unsafe fn start_dtoa_test_dtoa_gay_shortest_test_test_info() {
                 260,
             ),
             UniquePtrDtoaTestDtoaGayShortestTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DtoaTestDtoaGayShortestTest>,
-                    UniquePtrDtoaTestDtoaGayShortestTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDtoaTestDtoaGayShortestTest>(
                     TestFactoryImpl::<DtoaTestDtoaGayShortestTest>::new_dtoa_test_dtoa_gay_shortest_test(),
                 ))
                 .0,
@@ -735,7 +730,7 @@ pub struct DtoaTestDtoaGayShortestTestVtable {
 pub static DTOA_TEST_DTOA_GAY_SHORTEST_TEST_VTABLE: rt::Const<(rt::VTable<DtoaTestDtoaGayShortestTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DtoaTestDtoaGayShortestTestVtable {
             destroy: DtoaTestDtoaGayShortestTest::destroy,
             delete: |p0| unsafe {
@@ -758,7 +753,7 @@ pub struct DtoaTestDtoaGayFixedTest {
 impl DtoaTestDtoaGayFixedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut sign: i32 = 0;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -772,7 +767,7 @@ impl DtoaTestDtoaGayFixedTest {
                 v,
                 DtoaMode::DTOA_FIXED,
                 number_digits,
-                <span<i8>>::from_r(buffer),
+                <span<i8>>::from_value(buffer),
                 &raw mut sign,
                 &raw mut length,
                 &raw mut point,
@@ -798,12 +793,12 @@ pub static DTOA_TEST_DTOA_GAY_FIXED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_dtoa_test_dtoa_gay_fixed_test_test_info() {
     *DTOA_TEST_DTOA_GAY_FIXED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DtoaGayFixed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -821,12 +816,10 @@ pub unsafe fn start_dtoa_test_dtoa_gay_fixed_test_test_info() {
                 279,
             ),
             UniquePtrDtoaTestDtoaGayFixedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DtoaTestDtoaGayFixedTest>,
-                    UniquePtrDtoaTestDtoaGayFixedTest,
-                >(
-                    TestFactoryImpl::<DtoaTestDtoaGayFixedTest>::new_dtoa_test_dtoa_gay_fixed_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDtoaTestDtoaGayFixedTest>(TestFactoryImpl::<
+                    DtoaTestDtoaGayFixedTest,
+                >::new_dtoa_test_dtoa_gay_fixed_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -858,7 +851,7 @@ pub struct DtoaTestDtoaGayFixedTestVtable {
 pub static DTOA_TEST_DTOA_GAY_FIXED_TEST_VTABLE: rt::Const<(rt::VTable<DtoaTestDtoaGayFixedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DtoaTestDtoaGayFixedTestVtable {
             destroy: DtoaTestDtoaGayFixedTest::destroy,
             delete: |p0| unsafe {
@@ -881,7 +874,7 @@ pub struct DtoaTestDtoaGayPrecisionTest {
 impl DtoaTestDtoaGayPrecisionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut sign: i32 = 0;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -895,7 +888,7 @@ impl DtoaTestDtoaGayPrecisionTest {
                 v,
                 DtoaMode::DTOA_PRECISION,
                 number_digits,
-                <span<i8>>::from_r(buffer),
+                <span<i8>>::from_value(buffer),
                 &raw mut sign,
                 &raw mut length,
                 &raw mut point,
@@ -921,12 +914,12 @@ pub static DTOA_TEST_DTOA_GAY_PRECISION_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_dtoa_test_dtoa_gay_precision_test_test_info() {
     *DTOA_TEST_DTOA_GAY_PRECISION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DtoaGayPrecision".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -944,10 +937,7 @@ pub unsafe fn start_dtoa_test_dtoa_gay_precision_test_test_info() {
                 301,
             ),
             UniquePtrDtoaTestDtoaGayPrecisionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DtoaTestDtoaGayPrecisionTest>,
-                    UniquePtrDtoaTestDtoaGayPrecisionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDtoaTestDtoaGayPrecisionTest>(
                     TestFactoryImpl::<DtoaTestDtoaGayPrecisionTest>::new_dtoa_test_dtoa_gay_precision_test(),
                 ))
                 .0,
@@ -981,7 +971,7 @@ pub struct DtoaTestDtoaGayPrecisionTestVtable {
 pub static DTOA_TEST_DTOA_GAY_PRECISION_TEST_VTABLE: rt::Const<(rt::VTable<DtoaTestDtoaGayPrecisionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DtoaTestDtoaGayPrecisionTestVtable {
             destroy: DtoaTestDtoaGayPrecisionTest::destroy,
             delete: |p0| unsafe {

@@ -4,7 +4,9 @@
 //
 // From src/heap/base/worklist.cc, src/heap/base/worklist.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::marker::PhantomData;
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::memory::Construct;
 use crate::lib::utility::{exchange, swap_mut};
@@ -12,7 +14,7 @@ use crate::src::base::logging::{OOMType, check, fatal_oom, v8_fatal};
 use crate::src::base::platform::memory::{AllocationResult, free, malloc};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::copies::base::platform::memory::allocate_at_least;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::heap::scavenger::ScavengedObjectListEntry;
 use crate::src::objects::hash_table::EphemeronHashTable;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
@@ -72,7 +74,7 @@ pub struct Worklist<EntryType, const MIN_SEGMENT_SIZE: u16> {
     pub lock: Mutex,
     pub top: *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>,
     pub size: atomic<usize, AtomicBaseTrue<usize>>,
-    pub _of: std::marker::PhantomData<EntryType>,
+    pub _of: PhantomData<EntryType>,
 }
 
 #[cfg(feature = "testing")]
@@ -86,8 +88,8 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Worklist<EntryType, MIN_SEGME
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Mutex::construct(&raw mut (*this).lock);
-        (*this).top = std::ptr::null_mut::<WorklistSegment<EntryType, MIN_SEGMENT_SIZE>>();
-        (*this).size = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).top = ptr::null_mut();
+        (*this).size = atomic::from_value(0);
     }
 
     #[inline]
@@ -97,10 +99,11 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Worklist<EntryType, MIN_SEGME
     }
 
     pub unsafe fn push(this: *mut Self, segment: *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>) {
+        // DCHECK(!segment->IsEmpty());
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-        WorklistSegment::<EntryType, MIN_SEGMENT_SIZE>::set_next(segment, (*this).top);
+        WorklistSegment::set_next(segment, (*this).top);
         (*this).top = segment;
-        AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).size.base, 1, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_add(&raw mut (*this).size.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     pub unsafe fn pop(this: *mut Self, segment: *mut *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>) -> bool {
@@ -108,7 +111,8 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Worklist<EntryType, MIN_SEGME
         if (*this).top.is_null() {
             return false;
         }
-        AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size.base, 1, MEMORY_ORDER_RELAXED);
+        // DCHECK_LT(0U, size);
+        AtomicBaseTrue::fetch_sub(&raw mut (*this).size.base, 1, MEMORY_ORDER_RELAXED);
         *segment = (*this).top;
         (*this).top = (*(*this).top).next();
         true
@@ -124,7 +128,7 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Worklist<EntryType, MIN_SEGME
         // It is safe to read |size| without a lock since this variable is
         // atomic, keeping in mind that threads may not immediately see the new
         // value when it is updated.
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).size.base.base,
             MEMORY_ORDER_RELAXED,
         )
@@ -133,26 +137,20 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Worklist<EntryType, MIN_SEGME
     /// Removes all segments from the worklist.
     pub unsafe fn clear(this: *mut Self) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).size.base.base,
-            0,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).size.base.base, 0, MEMORY_ORDER_RELAXED);
         let mut current = (*this).top;
         while !current.is_null() {
             let tmp = current;
             current = (*current).next();
-            WorklistSegment::<EntryType, MIN_SEGMENT_SIZE>::delete(tmp);
+            WorklistSegment::delete(tmp);
         }
-        (*this).top = std::ptr::null_mut::<WorklistSegment<EntryType, MIN_SEGMENT_SIZE>>();
+        (*this).top = ptr::null_mut();
     }
 }
 
 impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> rt::Destroy for Worklist<EntryType, MIN_SEGMENT_SIZE> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Worklist<EntryType, MIN_SEGMENT_SIZE>) {
-        Worklist::<EntryType, MIN_SEGMENT_SIZE>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Worklist<EntryType, MIN_SEGMENT_SIZE>) { Worklist::destroy(this) }
 }
 
 impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Construct for Worklist<EntryType, MIN_SEGMENT_SIZE> {
@@ -160,11 +158,9 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Construct for Worklist<EntryT
     unsafe fn construct(this: *mut Self) { Worklist::<EntryType, MIN_SEGMENT_SIZE>::construct(this) }
 }
 
-impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Destroy<(), (), (), 0, 0, 0>
-    for Worklist<EntryType, MIN_SEGMENT_SIZE>
-{
+impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Dtor<(), (), (), 0, 0, 0> for Worklist<EntryType, MIN_SEGMENT_SIZE> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Worklist::<EntryType, MIN_SEGMENT_SIZE>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { Worklist::<EntryType, MIN_SEGMENT_SIZE>::destroy(this) }
 }
 
 impl Worklist<Tagged<EphemeronHashTable>, 128> {
@@ -190,15 +186,9 @@ impl<EntryType: Copy> Worklist<EntryType, 64> {
             if (*other).top.is_null() {
                 return;
             }
-            other_top = exchange::<*mut WorklistSegment<EntryType, 64>, *mut *mut rt::c_void, *mut rt::c_void>(
-                &raw mut (*other).top,
-                &mut std::ptr::null_mut::<rt::c_void>(),
-            );
-            other_size = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::exchange(
-                &raw mut (*other).size.base.base,
-                0,
-                MEMORY_ORDER_RELAXED,
-            );
+            other_top =
+                exchange::<_, _, *mut *mut rt::c_void>(&raw mut (*other).top, &mut ptr::null_mut::<rt::c_void>());
+            other_size = __atomic_base::exchange(&raw mut (*other).size.base.base, 0, MEMORY_ORDER_RELAXED);
         }
         // It's safe to iterate through these segments because the top was
         // extracted from `other`.
@@ -208,8 +198,8 @@ impl<EntryType: Copy> Worklist<EntryType, 64> {
         }
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-            AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).size.base, other_size, MEMORY_ORDER_RELAXED);
-            WorklistSegment::<EntryType, 64>::set_next(end, (*this).top);
+            AtomicBaseTrue::fetch_add(&raw mut (*this).size.base, other_size, MEMORY_ORDER_RELAXED);
+            WorklistSegment::set_next(end, (*this).top);
             (*this).top = other_top;
         }
     }
@@ -220,7 +210,7 @@ impl<EntryType: Copy> Worklist<EntryType, 64> {
 pub struct WorklistSegment<EntryType, const MIN_SEGMENT_SIZE: u16> {
     pub base: SegmentBase,
     pub next: *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>,
-    pub _of: std::marker::PhantomData<EntryType>,
+    pub _of: PhantomData<EntryType>,
 }
 
 impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistSegment<EntryType, MIN_SEGMENT_SIZE> {
@@ -261,11 +251,7 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistSegment<EntryType, MI
 
     #[inline]
     pub unsafe fn new(capacity: usize) -> Self {
-        Self {
-            base: SegmentBase::new(capacity as u16),
-            next: std::ptr::null_mut::<Self>(),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: SegmentBase::new(capacity as u16), next: ptr::null_mut(), _of: PhantomData }
     }
 
     #[inline]
@@ -275,6 +261,7 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistSegment<EntryType, MI
 
     #[inline(always)]
     pub unsafe fn push(this: *mut Self, e: EntryType) {
+        // DCHECK(!is_full());
         let v = (*this).base.index;
         (*this).base.index = v.wrapping_add(1);
         *Self::entry_mut(this, v as usize) = e;
@@ -282,6 +269,7 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistSegment<EntryType, MI
 
     #[inline(always)]
     pub unsafe fn pop(this: *mut Self, e: *mut EntryType) {
+        // DCHECK(!IsEmpty());
         (*this).base.index = (*this).base.index.wrapping_sub(1);
         *e = *Self::entry_mut(this, (*this).base.index as usize);
     }
@@ -305,6 +293,7 @@ impl WorklistSegment<Tagged<EphemeronHashTable>, 128> {
 impl WorklistSegment<ScavengedObjectListEntry, 256> {
     #[inline(always)]
     pub unsafe fn push_scavenged_object_list_entry(this: *mut Self, e: ScavengedObjectListEntry) {
+        // DCHECK(!is_full());
         let v = (*this).base.index;
         (*this).base.index = v.wrapping_add(1);
         ScavengedObjectListEntry::assign(Self::entry_mut(this, v as usize), &raw const e);
@@ -312,6 +301,7 @@ impl WorklistSegment<ScavengedObjectListEntry, 256> {
 
     #[inline(always)]
     pub unsafe fn pop_scavenged_object_list_entry(this: *mut Self, e: *mut ScavengedObjectListEntry) {
+        // DCHECK(!IsEmpty());
         (*this).base.index = (*this).base.index.wrapping_sub(1);
         ScavengedObjectListEntry::assign(e, Self::entry_mut(this, (*this).base.index as usize));
     }
@@ -349,7 +339,7 @@ pub struct WorklistLocal<EntryType, const MIN_SEGMENT_SIZE: u16> {
     pub worklist: *mut Worklist<EntryType, MIN_SEGMENT_SIZE>,
     pub push_segment: *mut SegmentBase,
     pub pop_segment: *mut SegmentBase,
-    pub _of: std::marker::PhantomData<EntryType>,
+    pub _of: PhantomData<EntryType>,
 }
 
 impl WorklistLocal<TaggedHeapObject, 64> {
@@ -358,10 +348,10 @@ impl WorklistLocal<TaggedHeapObject, 64> {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         (*this).worklist = (*other).worklist;
-        (*this).push_segment = std::ptr::null_mut::<SegmentBase>();
-        (*this).pop_segment = std::ptr::null_mut::<SegmentBase>();
-        swap_mut::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*other).push_segment);
-        swap_mut::<*mut SegmentBase>(&raw mut (*this).pop_segment, &raw mut (*other).pop_segment);
+        (*this).push_segment = ptr::null_mut();
+        (*this).pop_segment = ptr::null_mut();
+        swap_mut(&raw mut (*this).push_segment, &raw mut (*other).push_segment);
+        swap_mut(&raw mut (*this).pop_segment, &raw mut (*other).pop_segment);
     }
 }
 
@@ -385,7 +375,7 @@ impl WorklistLocal<ScavengedObjectListEntry, 256> {
     pub unsafe fn pop_scavenged_object_list_entry(this: *mut Self, entry: *mut ScavengedObjectListEntry) -> bool {
         if (*(*this).pop_segment).is_empty() {
             if !(*(*this).push_segment).is_empty() {
-                swap_mut::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*this).pop_segment);
+                swap_mut(&raw mut (*this).push_segment, &raw mut (*this).pop_segment);
             } else if !Self::steal_pop_segment(this) {
                 return false;
             }
@@ -410,17 +400,17 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistLocal<EntryType, MIN_
         if segment == SegmentBase::get_sentinel_segment_address() {
             return;
         }
-        WorklistSegment::<EntryType, MIN_SEGMENT_SIZE>::delete(
-            segment as *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>,
-        );
+        WorklistSegment::delete(segment as *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>);
     }
 
     #[inline]
+    // DCHECK_NE(internal::SegmentBase::get_sentinel_segment_address(), push_segment);
     pub unsafe fn push_segment(this: *mut Self) -> *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE> {
         (*this).push_segment as *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>
     }
 
     #[inline]
+    // DCHECK_NE(internal::SegmentBase::get_sentinel_segment_address(), pop_segment);
     pub unsafe fn pop_segment(this: *mut Self) -> *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE> {
         (*this).pop_segment as *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>
     }
@@ -430,7 +420,7 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistLocal<EntryType, MIN_
             worklist,
             push_segment: SegmentBase::get_sentinel_segment_address(),
             pop_segment: SegmentBase::get_sentinel_segment_address(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -455,19 +445,19 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistLocal<EntryType, MIN_
             Self::publish_push_segment(this);
             (*this).push_segment = Self::new_segment(this) as *mut SegmentBase;
         }
-        WorklistSegment::<EntryType, MIN_SEGMENT_SIZE>::push(Self::push_segment(this), entry);
+        WorklistSegment::push(Self::push_segment(this), entry);
     }
 
     #[inline(always)]
     pub unsafe fn pop(this: *mut Self, entry: *mut EntryType) -> bool {
         if (*(*this).pop_segment).is_empty() {
             if !(*(*this).push_segment).is_empty() {
-                swap_mut::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*this).pop_segment);
+                swap_mut(&raw mut (*this).push_segment, &raw mut (*this).pop_segment);
             } else if !Self::steal_pop_segment(this) {
                 return false;
             }
         }
-        WorklistSegment::<EntryType, MIN_SEGMENT_SIZE>::pop(Self::pop_segment(this), entry);
+        WorklistSegment::pop(Self::pop_segment(this), entry);
         true
     }
 
@@ -479,9 +469,7 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistLocal<EntryType, MIN_
         (*(*this).push_segment).is_empty() && (*(*this).pop_segment).is_empty()
     }
 
-    pub unsafe fn is_global_empty(this: *const Self) -> bool {
-        Worklist::<EntryType, MIN_SEGMENT_SIZE>::is_empty((*this).worklist)
-    }
+    pub unsafe fn is_global_empty(this: *const Self) -> bool { Worklist::is_empty((*this).worklist) }
 
     pub unsafe fn publish(this: *mut Self) {
         if !(*(*this).push_segment).is_empty() {
@@ -496,23 +484,22 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistLocal<EntryType, MIN_
 
     pub unsafe fn publish_push_segment(this: *mut Self) {
         if (*this).push_segment != SegmentBase::get_sentinel_segment_address() {
-            Worklist::<EntryType, MIN_SEGMENT_SIZE>::push((*this).worklist, Self::push_segment(this));
+            Worklist::push((*this).worklist, Self::push_segment(this));
         }
     }
 
     pub unsafe fn publish_pop_segment(this: *mut Self) {
         if (*this).pop_segment != SegmentBase::get_sentinel_segment_address() {
-            Worklist::<EntryType, MIN_SEGMENT_SIZE>::push((*this).worklist, Self::pop_segment(this));
+            Worklist::push((*this).worklist, Self::pop_segment(this));
         }
     }
 
     pub unsafe fn steal_pop_segment(this: *mut Self) -> bool {
-        if Worklist::<EntryType, MIN_SEGMENT_SIZE>::is_empty((*this).worklist) {
+        if Worklist::is_empty((*this).worklist) {
             return false;
         }
-        let mut new_segment: *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE> =
-            std::ptr::null_mut::<WorklistSegment<EntryType, MIN_SEGMENT_SIZE>>();
-        if Worklist::<EntryType, MIN_SEGMENT_SIZE>::pop((*this).worklist, &raw mut new_segment) {
+        let mut new_segment: *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE> = ptr::null_mut();
+        if Worklist::pop((*this).worklist, &raw mut new_segment) {
             Self::delete_segment(this, (*this).pop_segment);
             (*this).pop_segment = new_segment as *mut SegmentBase;
             return true;
@@ -523,12 +510,10 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistLocal<EntryType, MIN_
 
 impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> rt::Destroy for WorklistLocal<EntryType, MIN_SEGMENT_SIZE> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WorklistLocal<EntryType, MIN_SEGMENT_SIZE>) {
-        WorklistLocal::<EntryType, MIN_SEGMENT_SIZE>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut WorklistLocal<EntryType, MIN_SEGMENT_SIZE>) { WorklistLocal::destroy(this) }
 }
 
-rt::forward!(WorklistLocal<TaggedHeapObject, 64> as ConstructMove<*mut WorklistLocal<TaggedHeapObject, 64>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = WorklistLocal::<TaggedHeapObject, 64>::construct_move);
+rt::forward!(WorklistLocal<TaggedHeapObject, 64> as Ctor<*mut WorklistLocal<TaggedHeapObject, 64>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16>
     NewWithZone<*mut Worklist<EntryType, MIN_SEGMENT_SIZE>, (), false, (), (), false>
@@ -540,17 +525,15 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16>
     }
 }
 
-impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Destroy<(), (), (), 0, 0, 0>
+impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Dtor<(), (), (), 0, 0, 0>
     for WorklistLocal<EntryType, MIN_SEGMENT_SIZE>
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WorklistLocal::<EntryType, MIN_SEGMENT_SIZE>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { WorklistLocal::<EntryType, MIN_SEGMENT_SIZE>::destroy(this) }
 }
 
 impl<EntryType: Copy> WorklistLocal<EntryType, 64> {
-    pub unsafe fn merge(this: *mut Self, other: *mut Self) {
-        Worklist::<EntryType, 64>::merge((*this).worklist, (*other).worklist);
-    }
+    pub unsafe fn merge(this: *mut Self, other: *mut Self) { Worklist::merge((*this).worklist, (*other).worklist); }
 }
 
 pub static PREDICTABLE_ORDER: rt::Global<bool> = rt::Global::new(false);

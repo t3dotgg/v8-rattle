@@ -14,6 +14,7 @@
 //
 // From third_party/google_benchmark_chrome/src/src/benchmark.cc
 
+use std::ptr;
 use crate::imports::{
     _exit_2, call, cerr, close, construct_16, cout, execv, exit, fork, personality, pipe, stderr, stdout, strncmp,
     waitpid, write,
@@ -22,16 +23,19 @@ use crate::lib::algorithm::{fill_n, shuffle};
 use crate::lib::fstream::ofstream;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{IosBaseInit, ios_base};
-use crate::lib::iterator::{__wrap_iter, back_insert_iterator, back_inserter};
-use crate::lib::map::{MapIteratorStringConst, MapPerFamilyRunReports, MapStringBasicStringString, UserCounters, ne};
+use crate::lib::iterator::{__wrap_iter, back_inserter};
+use crate::lib::map::{
+    LazySynthThreeWayComparatorStringConst, MapIteratorStringConst, MapPerFamilyRunReports, MapStringBasicStringString,
+    UserCounters, ne,
+};
 use crate::lib::math::abs_f64;
-use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::memory::{UniquePtrStringValueTypeString, allocator, default_delete, unique_ptr, unique_ptr_2};
 use crate::lib::ostream::{flush, ostream, print_str, print_string};
 use crate::lib::random::{Mt19937, random_device};
 use crate::lib::stdlib::atoi;
 use crate::lib::string::{eq_str, string};
 use crate::lib::string_view::string_view;
-use crate::lib::tree::TreeNodeStringConst;
+use crate::lib::tree::{TreeNodePerFamilyRunReports, TreeNodeStringConst, __tree_node_destructor};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairF64, vector};
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
@@ -44,7 +48,7 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::report
     JSONReporter, OutputOptions, PerFamilyRunReports,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{BigO, Skipped, Statistics};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{BigO, Skipped};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::types::TimeUnit;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::find_benchmarks_internal;
@@ -81,8 +85,10 @@ pub unsafe fn start_flags_benchmark_list_tests() {
 pub static FLAGS_BENCHMARK_FILTER: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_benchmark_filter() {
-    *FLAGS_BENCHMARK_FILTER.p() =
-        string::with_s(string_from_env(c"benchmark_filter".as_ptr(), rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
+    *FLAGS_BENCHMARK_FILTER.p() = string::with_value(
+        string_from_env(c"benchmark_filter".as_ptr(), rt::EMPTY.as_ptr()),
+        rt::zeroed!(allocator<i8>),
+    );
     rt::at_exit!(FLAGS_BENCHMARK_FILTER.p());
 }
 
@@ -103,7 +109,7 @@ pub unsafe fn start_flags_benchmark_filter() {
 pub static FLAGS_BENCHMARK_MIN_TIME: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_benchmark_min_time() {
-    *FLAGS_BENCHMARK_MIN_TIME.p() = string::with_s(
+    *FLAGS_BENCHMARK_MIN_TIME.p() = string::with_value(
         string_from_env(c"benchmark_min_time".as_ptr(), DEFAULT_MIN_TIME_STR.p() as *const i8),
         rt::zeroed!(allocator<i8>),
     );
@@ -172,8 +178,10 @@ pub unsafe fn start_flags_benchmark_display_aggregates_only() {
 pub static FLAGS_BENCHMARK_FORMAT: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_benchmark_format() {
-    *FLAGS_BENCHMARK_FORMAT.p() =
-        string::with_s(string_from_env(c"benchmark_format".as_ptr(), c"console".as_ptr()), rt::zeroed!(allocator<i8>));
+    *FLAGS_BENCHMARK_FORMAT.p() = string::with_value(
+        string_from_env(c"benchmark_format".as_ptr(), c"console".as_ptr()),
+        rt::zeroed!(allocator<i8>),
+    );
     rt::at_exit!(FLAGS_BENCHMARK_FORMAT.p());
 }
 
@@ -182,8 +190,10 @@ pub unsafe fn start_flags_benchmark_format() {
 pub static FLAGS_BENCHMARK_OUT_FORMAT: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_benchmark_out_format() {
-    *FLAGS_BENCHMARK_OUT_FORMAT.p() =
-        string::with_s(string_from_env(c"benchmark_out_format".as_ptr(), c"json".as_ptr()), rt::zeroed!(allocator<i8>));
+    *FLAGS_BENCHMARK_OUT_FORMAT.p() = string::with_value(
+        string_from_env(c"benchmark_out_format".as_ptr(), c"json".as_ptr()),
+        rt::zeroed!(allocator<i8>),
+    );
     rt::at_exit!(FLAGS_BENCHMARK_OUT_FORMAT.p());
 }
 
@@ -192,7 +202,7 @@ pub static FLAGS_BENCHMARK_OUT: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_benchmark_out() {
     *FLAGS_BENCHMARK_OUT.p() =
-        string::with_s(string_from_env(c"benchmark_out".as_ptr(), rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
+        string::with_value(string_from_env(c"benchmark_out".as_ptr(), rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
     rt::at_exit!(FLAGS_BENCHMARK_OUT.p());
 }
 
@@ -204,7 +214,7 @@ pub static FLAGS_BENCHMARK_COLOR: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_benchmark_color() {
     *FLAGS_BENCHMARK_COLOR.p() =
-        string::with_s(string_from_env(c"benchmark_color".as_ptr(), c"auto".as_ptr()), rt::zeroed!(allocator<i8>));
+        string::with_value(string_from_env(c"benchmark_color".as_ptr(), c"auto".as_ptr()), rt::zeroed!(allocator<i8>));
     rt::at_exit!(FLAGS_BENCHMARK_COLOR.p());
 }
 
@@ -221,7 +231,7 @@ pub unsafe fn start_flags_benchmark_counters_tabular() {
 pub static FLAGS_BENCHMARK_PERF_COUNTERS: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_benchmark_perf_counters() {
-    *FLAGS_BENCHMARK_PERF_COUNTERS.p() = string::with_s(
+    *FLAGS_BENCHMARK_PERF_COUNTERS.p() = string::with_value(
         string_from_env(c"benchmark_perf_counters".as_ptr(), rt::EMPTY.as_ptr()),
         rt::zeroed!(allocator<i8>),
     );
@@ -248,7 +258,7 @@ pub unsafe fn start_flags_benchmark_context() {
 pub static FLAGS_BENCHMARK_TIME_UNIT: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_benchmark_time_unit() {
-    *FLAGS_BENCHMARK_TIME_UNIT.p() = string::with_s(
+    *FLAGS_BENCHMARK_TIME_UNIT.p() = string::with_value(
         string_from_env(c"benchmark_time_unit".as_ptr(), rt::EMPTY.as_ptr()),
         rt::zeroed!(allocator<i8>),
     );
@@ -261,8 +271,7 @@ pub static FLAGS_V: rt::Global<i32> = rt::Global::zeroed();
 pub unsafe fn start_flags_v() { *FLAGS_V.p() = int32_from_env(c"v".as_ptr(), 0); }
 
 /// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-pub static GLOBAL_CONTEXT: rt::Global<*mut MapStringBasicStringString> =
-    rt::Global::new(std::ptr::null_mut::<MapStringBasicStringString>());
+pub static GLOBAL_CONTEXT: rt::Global<*mut MapStringBasicStringString> = rt::Global::new(ptr::null_mut());
 
 pub unsafe fn get_global_context() -> *mut *mut MapStringBasicStringString { GLOBAL_CONTEXT.p() }
 
@@ -297,7 +306,7 @@ impl State {
         (*this).started = false;
         (*this).finished = false;
         (*this).skipped = Skipped::NotSkipped;
-        (*this).range = vector::<isize, allocator<isize>>::new_copy(ranges);
+        (*this).range = vector::new_copy(ranges);
         (*this).complexity_n = 0;
         UserCounters::construct(&raw mut (*this).counters);
         (*this).name = string::new_move(name);
@@ -307,19 +316,16 @@ impl State {
         (*this).manager = manager;
         (*this).perf_counters_measurement = perf_counters_measurement;
         (*this).profiler_manager = profiler_manager;
-        shl_i8_array::<35>(get_null_log_instance(), rt::literal(b"At least one iteration must be run\0"));
-        shl_i8_array::<39>(get_null_log_instance(), rt::literal(b"thread_index must be less than threads\0"));
+        shl_i8_array(get_null_log_instance(), rt::literal(b"At least one iteration must be run\0"));
+        shl_i8_array(get_null_log_instance(), rt::literal(b"thread_index must be less than threads\0"));
         // Add counters with correct flag now.  If added with `counters[name]` in
         // `pause_timing`, a new `Counter` will be inserted the first time, which
         // won't have the flag.  Inserting them now also reduces the allocations
         // during the benchmark.
         if !(*this).perf_counters_measurement.is_null() {
             let range = PerfCountersMeasurement::names((*this).perf_counters_measurement);
-            for counter_name in rt::each(
-                vector::<string, allocator<string>>::begin(range).__i,
-                vector::<string, allocator<string>>::end(range).__i,
-            ) {
-                *UserCounters::index_copy_counter(&raw mut (*this).counters, counter_name) =
+            for counter_name in rt::each(vector::begin(range).__i, vector::end(range).__i) {
+                *UserCounters::index_copy_string_3(&raw mut (*this).counters, counter_name) =
                     Counter::new(0.0, CounterFlags::AvgIterations, Counter::IS1000);
             }
         }
@@ -331,13 +337,13 @@ impl State {
         // cache_line_size=
         {
             rt::temp!(t, CheckHandler);
-            shl_i8_array::<72>(
+            shl_i8_array(
                 if rt::ptr_diff(&raw mut (*this).skipped as *const i8, this as *const i8)
                     <= 64 - size_of::<Skipped>() as isize
                 {
                     get_null_log_instance()
                 } else {
-                    CheckHandler::construct(t.p(), string_view::of(c"reinterpret_cast<const char*>(&skipped_) - reinterpret_cast<const char*>(this) <= 64 - static_cast<std::ptrdiff_t>(sizeof(skipped_))"), string_view::of(c"../../third_party/google_benchmark_chrome/src/src/benchmark.cc"), string_view::from_s(c"State".as_ptr()), 234);
+                    CheckHandler::construct(t.p(), string_view::of(c"reinterpret_cast<const char*>(&skipped_) - reinterpret_cast<const char*>(this) <= 64 - static_cast<std::ptrdiff_t>(sizeof(skipped_))"), string_view::of(c"../../third_party/google_benchmark_chrome/src/src/benchmark.cc"), string_view::from_value(c"State".as_ptr()), 234);
                     CheckHandler::get_log(t.live())
                 },
                 rt::literal(b"the commonly accessed members of State must fit in the first cache line\0"),
@@ -354,7 +360,7 @@ impl State {
         if !(*this).perf_counters_measurement.is_null() {
             rt::scoped!(VectorStringPairF64, measurements = VectorStringPairF64::new());
             if !PerfCountersMeasurement::stop((*this).perf_counters_measurement, &raw mut measurements) {
-                shl_i8_array::<37>(get_null_log_instance(), rt::literal(b"Perf counters read the value failed.\0"));
+                shl_i8_array(get_null_log_instance(), rt::literal(b"Perf counters read the value failed.\0"));
             }
             for name_and_measurement in rt::each(
                 VectorStringPairF64::begin_mut(&raw mut measurements).__i,
@@ -363,7 +369,7 @@ impl State {
                 let name = &raw const (*name_and_measurement).first;
                 let measurement = (*name_and_measurement).second;
                 // Counter was inserted with `AvgIterations` flag by the constructor.
-                (*UserCounters::index_copy_counter(&raw mut (*this).counters, name)).value += measurement;
+                (*UserCounters::index_copy_string_3(&raw mut (*this).counters, name)).value += measurement;
             }
         }
     }
@@ -460,15 +466,11 @@ pub unsafe fn report(
 ) {
     let report_one = |reporter: *mut BenchmarkReporter, mut aggregates_only: bool, results: *const RunResults| {
         // If there are no aggregates, do output non-aggregates.
-        aggregates_only &= !vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::empty(
-            &raw const (*results).aggregates_only,
-        );
+        aggregates_only &= !vector::empty(&raw const (*results).aggregates_only);
         if !aggregates_only {
             BenchmarkReporter::report_runs(reporter, &raw const (*results).non_aggregates);
         }
-        if !vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::empty(
-            &raw const (*results).aggregates_only,
-        ) {
+        if !vector::empty(&raw const (*results).aggregates_only) {
             BenchmarkReporter::report_runs(reporter, &raw const (*results).aggregates_only);
         }
     };
@@ -491,10 +493,7 @@ pub unsafe fn run_benchmarks(
     let mut might_have_aggregates = *FLAGS_BENCHMARK_REPETITIONS.p() > 1;
     let mut name_field_width: usize = 10;
     let mut stat_field_width: usize = 0;
-    for benchmark in rt::each(
-        vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::begin(benchmarks).__i,
-        vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::end(benchmarks).__i,
-    ) {
+    for benchmark in rt::each(vector::begin(benchmarks).__i, vector::end(benchmarks).__i) {
         {
             rt::temp!(t, string);
             name_field_width = name_field_width.max(string::size({
@@ -504,10 +503,7 @@ pub unsafe fn run_benchmarks(
         }
         might_have_aggregates |= BenchmarkInstance::repetitions(benchmark) > 1;
         let range = BenchmarkInstance::statistics(benchmark);
-        for stat in rt::each(
-            vector::<Statistics, allocator<Statistics>>::begin(range).__i,
-            vector::<Statistics, allocator<Statistics>>::end(range).__i,
-        ) {
+        for stat in rt::each(vector::begin(range).__i, vector::end(range).__i) {
             stat_field_width = stat_field_width.max(string::size(&raw const (*stat).name));
         }
     }
@@ -537,24 +533,23 @@ pub unsafe fn run_benchmarks(
         let _perfcounters = rt::guard(perfcounters);
         // Vector of benchmarks to run
         rt::scoped!(vector<BenchmarkRunner, allocator<BenchmarkRunner>>, runners = vector::<BenchmarkRunner, allocator<BenchmarkRunner>>::new());
-        vector::<BenchmarkRunner, allocator<BenchmarkRunner>>::reserve_3(
-            &raw mut runners,
-            vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::size(benchmarks),
-        );
+        vector::reserve_3(&raw mut runners, vector::size(benchmarks));
         // Count the number of benchmarks with threads to warn the user in case
         // performance counters are used.
         let mut benchmarks_with_threads: i32 = 0;
         // Loop through all benchmarks
-        for benchmark in rt::each(
-            vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::begin(benchmarks).__i,
-            vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::end(benchmarks).__i,
-        ) {
-            let mut reports_for_family: *mut PerFamilyRunReports = std::ptr::null_mut::<PerFamilyRunReports>();
+        for benchmark in rt::each(vector::begin(benchmarks).__i, vector::end(benchmarks).__i) {
+            let mut reports_for_family: *mut PerFamilyRunReports = ptr::null_mut();
             if !matches!(BenchmarkInstance::complexity(benchmark), BigO::ONone) {
-                reports_for_family = MapPerFamilyRunReports::index_per_family_run_reports(
-                    per_family_reports,
-                    &mut BenchmarkInstance::family_index(benchmark),
-                );
+                reports_for_family =
+                    MapPerFamilyRunReports::index::<
+                        unique_ptr_2<
+                            TreeNodePerFamilyRunReports,
+                            __tree_node_destructor<allocator<TreeNodePerFamilyRunReports>>,
+                        >,
+                        (),
+                        (),
+                    >(per_family_reports, &mut BenchmarkInstance::family_index(benchmark));
             }
             benchmarks_with_threads =
                 benchmarks_with_threads.wrapping_add((BenchmarkInstance::threads(benchmark) > 1) as i32);
@@ -564,10 +559,7 @@ pub unsafe fn run_benchmarks(
                 &mut { perfcounters },
                 &raw mut reports_for_family,
             );
-            let num_repeats_of_this_instance =
-                BenchmarkRunner::get_num_repeats(vector::<BenchmarkRunner, allocator<BenchmarkRunner>>::back_mut(
-                    &raw mut runners,
-                ));
+            let num_repeats_of_this_instance = BenchmarkRunner::get_num_repeats(vector::back_mut(&raw mut runners));
             num_repetitions_total = num_repetitions_total.wrapping_add(num_repeats_of_this_instance as usize);
             if !reports_for_family.is_null() {
                 (*reports_for_family).num_runs_total =
@@ -577,18 +569,16 @@ pub unsafe fn run_benchmarks(
         // The use of performance counters with threads would be unintuitive for
         // the average user so we need to warn them about this case
         if benchmarks_with_threads > 0 && PerfCountersMeasurement::num_counters(perfcounters) > 0 {
-            shl_i8_array::<107>(shl::<usize>(shl_i8_array::<30>(shl::<i32>(shl_i8_array::<25>(get_error_log_instance(), rt::literal(b"***WARNING*** There are \0")), &raw const benchmarks_with_threads), rt::literal(b" benchmarks with threads and \0")), &PerfCountersMeasurement::num_counters(perfcounters)), rt::literal(b" performance counters were requested. Beware counters will reflect the combined usage across all threads.\n\0"));
+            shl_i8_array(shl(shl_i8_array(shl(shl_i8_array(get_error_log_instance(), rt::literal(b"***WARNING*** There are \0")), &raw const benchmarks_with_threads), rt::literal(b" benchmarks with threads and \0")), &PerfCountersMeasurement::num_counters(perfcounters)), rt::literal(b" performance counters were requested. Beware counters will reflect the combined usage across all threads.\n\0"));
         }
         rt::scoped!(vector<usize, allocator<usize>>, repetition_indices = vector::<usize, allocator<usize>>::new());
         vector::<usize, allocator<usize>>::reserve_usize(&raw mut repetition_indices, num_repetitions_total);
         let mut runner_index: usize = 0;
-        let num_runners = vector::<BenchmarkRunner, allocator<BenchmarkRunner>>::size(&raw const runners);
+        let num_runners = vector::size(&raw const runners);
         while runner_index != num_runners {
-            let runner =
-                vector::<BenchmarkRunner, allocator<BenchmarkRunner>>::index_mut(&raw mut runners, runner_index)
-                    as *const BenchmarkRunner;
-            fill_n::<back_insert_iterator<vector<usize, allocator<usize>>>, i32, usize>(
-                back_inserter::<vector<usize, allocator<usize>>>(&raw mut repetition_indices),
+            let runner = vector::index_mut(&raw mut runners, runner_index) as *const BenchmarkRunner;
+            fill_n(
+                back_inserter(&raw mut repetition_indices),
                 BenchmarkRunner::get_num_repeats(runner),
                 &raw const runner_index,
             );
@@ -597,18 +587,17 @@ pub unsafe fn run_benchmarks(
         if *FLAGS_BENCHMARK_ENABLE_RANDOM_INTERLEAVING.p() {
             rt::object!(rd = random_device::construct());
             rt::local!(g = Mt19937::construct(call(rd) as usize));
-            shuffle::<usize, Mt19937, usize>(
-                vector::<usize, allocator<usize>>::begin_mut(&raw mut repetition_indices),
-                vector::<usize, allocator<usize>>::end_mut(&raw mut repetition_indices),
+            shuffle::<_, _, usize>(
+                vector::begin_mut(&raw mut repetition_indices),
+                vector::end_mut(&raw mut repetition_indices),
                 g,
             );
         }
         for repetition_index in rt::values(
-            vector::<usize, allocator<usize>>::begin_mut(&raw mut repetition_indices).__i,
-            vector::<usize, allocator<usize>>::end_mut(&raw mut repetition_indices).__i,
+            vector::begin_mut(&raw mut repetition_indices).__i,
+            vector::end_mut(&raw mut repetition_indices).__i,
         ) {
-            let runner =
-                vector::<BenchmarkRunner, allocator<BenchmarkRunner>>::index_mut(&raw mut runners, repetition_index);
+            let runner = vector::index_mut(&raw mut runners, repetition_index);
             BenchmarkRunner::do_one_repetition(runner);
             if BenchmarkRunner::has_repeats_remaining(runner) {
                 continue;
@@ -635,13 +624,10 @@ pub unsafe fn run_benchmarks(
             if !reports_for_family.is_null() {
                 if (*reports_for_family).num_runs_done == (*reports_for_family).num_runs_total {
                     rt::object!(vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>, additional_run_stats = compute_big_o(&raw const (*reports_for_family).runs));
-                    vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::insert_copy_with_last_benchmark_reporter_run(&raw mut run_results.aggregates_only, __wrap_iter::<*const BenchmarkReporterRun>::from_ptr(vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::end_mut(&raw mut run_results.aggregates_only)), vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::begin_mut(additional_run_stats), vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::end_mut(additional_run_stats));
-                    MapPerFamilyRunReports::erase_k_i32(
+                    vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::insert_copy_with_last_benchmark_reporter_run(&raw mut run_results.aggregates_only, __wrap_iter::from_ptr(vector::end_mut(&raw mut run_results.aggregates_only)), vector::begin_mut(additional_run_stats), vector::end_mut(additional_run_stats));
+                    MapPerFamilyRunReports::erase_value_3(
                         per_family_reports,
-                        &((*vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::front(
-                            &raw const (*reports_for_family).runs,
-                        ))
-                        .family_index as i32),
+                        &((*vector::front(&raw const (*reports_for_family).runs)).family_index as i32),
                     );
                 }
             }
@@ -663,17 +649,17 @@ pub unsafe fn create_reporter(
     if eq_str(name, c"console".as_ptr()) {
         let p = rt::operator_new(size_of::<ConsoleReporter>()) as *mut ConsoleReporter;
         ConsoleReporter::construct(p, output_opts);
-        return unique_ptr::with_p(p as *mut BenchmarkReporter);
+        return unique_ptr::with_ptr(p as *mut BenchmarkReporter);
     }
     if eq_str(name, c"json".as_ptr()) {
         let p = rt::operator_new(size_of::<JSONReporter>()) as *mut JSONReporter;
         JSONReporter::construct(p);
-        return unique_ptr::with_p(p as *mut BenchmarkReporter);
+        return unique_ptr::with_ptr(p as *mut BenchmarkReporter);
     }
     if eq_str(name, c"csv".as_ptr()) {
         let p = rt::operator_new(size_of::<CSVReporter>()) as *mut CSVReporter;
         CSVReporter::construct(p);
-        return unique_ptr::with_p(p as *mut BenchmarkReporter);
+        return unique_ptr::with_ptr(p as *mut BenchmarkReporter);
     }
     print_str(print_string(print_str(cerr.p(), c"Unexpected format: '".as_ptr()), name), c"'\n".as_ptr());
     flush(cerr.p());
@@ -712,16 +698,16 @@ pub unsafe fn create_default_display_reporter() -> unique_ptr<BenchmarkReporter,
 
 pub unsafe fn run_specified_benchmarks() -> usize {
     run_specified_benchmarks_with_display_reporter_and_file_reporter_and_spec(
-        std::ptr::null_mut::<BenchmarkReporter>(),
-        std::ptr::null_mut::<BenchmarkReporter>(),
+        ptr::null_mut(),
+        ptr::null_mut(),
         &mut rt::scoped(string::new_copy(FLAGS_BENCHMARK_FILTER.p())).0,
     )
 }
 
 pub unsafe fn run_specified_benchmarks_with_spec(spec_: *mut string) -> usize {
     run_specified_benchmarks_with_display_reporter_and_file_reporter_and_spec(
-        std::ptr::null_mut::<BenchmarkReporter>(),
-        std::ptr::null_mut::<BenchmarkReporter>(),
+        ptr::null_mut(),
+        ptr::null_mut(),
         &mut rt::scoped(string::new_move(spec_)).0,
     )
 }
@@ -729,7 +715,7 @@ pub unsafe fn run_specified_benchmarks_with_spec(spec_: *mut string) -> usize {
 pub unsafe fn run_specified_benchmarks_with_display_reporter(display_reporter: *mut BenchmarkReporter) -> usize {
     run_specified_benchmarks_with_display_reporter_and_file_reporter_and_spec(
         display_reporter,
-        std::ptr::null_mut::<BenchmarkReporter>(),
+        ptr::null_mut(),
         &mut rt::scoped(string::new_copy(FLAGS_BENCHMARK_FILTER.p())).0,
     )
 }
@@ -740,7 +726,7 @@ pub unsafe fn run_specified_benchmarks_with_display_reporter_and_spec(
 ) -> usize {
     run_specified_benchmarks_with_display_reporter_and_file_reporter_and_spec(
         display_reporter,
-        std::ptr::null_mut::<BenchmarkReporter>(),
+        ptr::null_mut(),
         &mut rt::scoped(string::new_move(spec_)).0,
     )
 }
@@ -769,7 +755,7 @@ pub unsafe fn run_specified_benchmarks_with_display_reporter_and_file_reporter_a
     rt::scoped!(unique_ptr<BenchmarkReporter, default_delete<BenchmarkReporter>>, default_display_reporter = unique_ptr::<BenchmarkReporter, default_delete<BenchmarkReporter>>::new());
     rt::scoped!(unique_ptr<BenchmarkReporter, default_delete<BenchmarkReporter>>, default_file_reporter = unique_ptr::<BenchmarkReporter, default_delete<BenchmarkReporter>>::new());
     if display_reporter.is_null() {
-        unique_ptr::<BenchmarkReporter, default_delete<BenchmarkReporter>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut default_display_reporter,
             &mut rt::scoped(create_default_display_reporter()).0,
         );
@@ -793,7 +779,7 @@ pub unsafe fn run_specified_benchmarks_with_display_reporter_and_file_reporter_a
             exit(1);
         }
         if file_reporter.is_null() {
-            unique_ptr::<BenchmarkReporter, default_delete<BenchmarkReporter>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut default_file_reporter,
                 &mut rt::scoped(create_reporter(
                     FLAGS_BENCHMARK_OUT_FORMAT.p(),
@@ -816,7 +802,7 @@ pub unsafe fn run_specified_benchmarks_with_display_reporter_and_file_reporter_a
         ostream::flush(err);
         return 0;
     }
-    if vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::empty(&raw const benchmarks) {
+    if vector::empty(&raw const benchmarks) {
         print_str(
             print_string(print_str(err, c"Failed to match any benchmarks against regex: ".as_ptr()), spec_),
             c"\n".as_ptr(),
@@ -832,7 +818,7 @@ pub unsafe fn run_specified_benchmarks_with_display_reporter_and_file_reporter_a
     }
     ostream::flush(out);
     ostream::flush(err);
-    vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::size(&raw const benchmarks)
+    vector::size(&raw const benchmarks)
 }
 
 /// stores the time unit benchmarks use by default
@@ -864,7 +850,19 @@ pub unsafe fn add_custom_context(key: *mut string, value: *mut string) {
         MapStringBasicStringString::construct(p);
         *GLOBAL_CONTEXT.p() = p;
     }
-    if !MapStringBasicStringString::emplace_string_basic_string(*GLOBAL_CONTEXT.p(), key, value).second {
+    if !MapStringBasicStringString::emplace::<
+        string,
+        string,
+        _,
+        _,
+        TreeNodeStringConst,
+        (),
+        (),
+        UniquePtrStringValueTypeString,
+        LazySynthThreeWayComparatorStringConst,
+    >(*GLOBAL_CONTEXT.p(), key, value)
+    .second
+    {
         print_str(
             print_string(
                 print_str(
@@ -1005,13 +1003,13 @@ pub unsafe fn parse_command_line_flags(argc: *mut i32, argv: *mut *mut i8) {
     }
     if *FLAGS_BENCHMARK_DRY_RUN.p() {
         add_custom_context(
-            &mut rt::scoped(string::with_s(c"dry_run".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(string::with_s(c"true".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"dry_run".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"true".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
     let mut begin = MapStringBasicStringString::begin_mut_3(FLAGS_BENCHMARK_CONTEXT.p());
     let end = MapStringBasicStringString::end_mut_2(FLAGS_BENCHMARK_CONTEXT.p());
-    while ne::<string, string, TreeNodeStringConst>(begin, end) {
+    while ne(begin, end) {
         let kv = MapIteratorStringConst::deref(&raw const begin) as *const pair<string, string>;
         add_custom_context(
             &mut rt::scoped(string::new_copy(&raw const (*kv).first)).0,
@@ -1069,7 +1067,7 @@ pub unsafe fn validate_no_aslr_personality_sticks(argv0: *mut i8) -> bool {
         );
         get_null_log_instance();
         // Simple argv with just the executable and test argument
-        let mut child_argv: [*mut i8; 3] = [argv0, test_arg as *mut i8, std::ptr::null_mut::<i8>()];
+        let mut child_argv: [*mut i8; 3] = [argv0, test_arg as *mut i8, ptr::null_mut()];
         execv(argv0, &raw mut child_argv as *const *mut i8);
         // If exec fails, exit
         _exit_2(1);
@@ -1150,7 +1148,7 @@ pub unsafe fn maybe_reenter_without_aslr(argc: i32, argv: *mut *mut i8) {
 pub const TEST_CHILD_ARG_LEN: usize = rt::len(TEST_CHILD_ARG.p()) - 1;
 
 pub unsafe fn get_benchmark_version(ret: *mut string) {
-    *ret = string::with_s(c"1.9.0".as_ptr(), rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(c"1.9.0".as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn print_default_help() {

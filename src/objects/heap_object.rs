@@ -143,6 +143,7 @@ pub enum EmitWriteBarrier {
 impl HeapObject {
     /// Converts an address to a HeapObject pointer.
     #[inline]
+    // DCHECK_TAG_ALIGNED(address);
     pub unsafe fn from_address(address: usize) -> TaggedHeapObject {
         TaggedHeapObject::with_ptr(address.wrapping_add(HEAP_OBJECT_TAG as usize))
     }
@@ -158,12 +159,12 @@ impl HeapObject {
 
     #[inline]
     pub unsafe fn read_field<T: Copy>(this: *const Self, offset: usize) -> T {
-        read_maybe_unaligned_value::<T>(Self::field_address(this, offset))
+        read_maybe_unaligned_value(Self::field_address(this, offset))
     }
 
     #[inline]
     pub unsafe fn write_field<T: Copy>(this: *const Self, offset: usize, value: T) {
-        write_maybe_unaligned_value::<T>(Self::field_address(this, offset), value);
+        write_maybe_unaligned_value(Self::field_address(this, offset), value);
     }
 
     /// Static overwrites of TaggedImpl's IsSmi/IsHeapObject, to avoid conflicts
@@ -266,8 +267,7 @@ pub unsafe fn is_abstract_code(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_accessor_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_accessor_info_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_accessor_info_heap_object(ho)
 }
 
 #[inline(always)]
@@ -279,8 +279,7 @@ pub unsafe fn is_accessor_info_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_accessor_pair(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_accessor_pair_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_accessor_pair_heap_object(ho)
 }
 
 #[inline(always)]
@@ -292,7 +291,7 @@ pub unsafe fn is_accessor_pair_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_aliased_arguments_entry(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_aliased_arguments_entry_heap_object(ho)
 }
 
@@ -305,8 +304,7 @@ pub unsafe fn is_aliased_arguments_entry_heap_object(obj: TaggedHeapObject) -> b
 #[inline(always)]
 pub unsafe fn is_allocation_site(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_allocation_site_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_allocation_site_heap_object(ho)
 }
 
 #[inline(always)]
@@ -318,7 +316,7 @@ pub unsafe fn is_allocation_site_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_array_boilerplate_description(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_array_boilerplate_description_heap_object(ho)
 }
 
@@ -337,8 +335,7 @@ pub unsafe fn is_array_list(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_async_resume_task(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_async_resume_task_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_async_resume_task_heap_object(ho)
 }
 
 #[inline(always)]
@@ -356,8 +353,7 @@ pub unsafe fn is_atom_regexp_data(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_bigint(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_bigint_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_bigint_heap_object(ho)
 }
 
 #[inline(always)]
@@ -369,8 +365,7 @@ pub unsafe fn is_bigint_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_byte_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_byte_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_byte_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -382,8 +377,7 @@ pub unsafe fn is_byte_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_bytecode_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_bytecode_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_bytecode_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -395,8 +389,7 @@ pub unsafe fn is_bytecode_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_bytecode_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_bytecode_wrapper_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_bytecode_wrapper_heap_object(ho)
 }
 
 #[inline(always)]
@@ -408,7 +401,7 @@ pub unsafe fn is_bytecode_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_callable_js_function(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_callable_js_function_heap_object(ho)
 }
 
@@ -427,8 +420,7 @@ pub unsafe fn is_callable_task(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_callback_task(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_callback_task_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_callback_task_heap_object(ho)
 }
 
 #[inline(always)]
@@ -440,8 +432,7 @@ pub unsafe fn is_callback_task_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_cell(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_cell_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_cell_heap_object(ho)
 }
 
 #[inline(always)]
@@ -453,8 +444,7 @@ pub unsafe fn is_cell_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_class_positions(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_class_positions_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_class_positions_heap_object(ho)
 }
 
 #[inline(always)]
@@ -472,8 +462,7 @@ pub unsafe fn is_closure_feedback_cell_array(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_code(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_code_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_code_heap_object(ho)
 }
 
 #[inline(always)]
@@ -485,8 +474,7 @@ pub unsafe fn is_code_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_code_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_code_wrapper_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_code_wrapper_heap_object(ho)
 }
 
 #[inline(always)]
@@ -504,8 +492,7 @@ pub unsafe fn is_cons_string(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_context(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_context_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_context_heap_object(ho)
 }
 
 #[inline(always)]
@@ -517,8 +504,7 @@ pub unsafe fn is_context_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_context_cell(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_context_cell_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_context_cell_heap_object(ho)
 }
 
 #[inline(always)]
@@ -530,7 +516,7 @@ pub unsafe fn is_context_cell_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_cpp_gc_managed_base(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_cpp_gc_managed_base_heap_object(ho)
 }
 
@@ -543,7 +529,7 @@ pub unsafe fn is_cpp_gc_managed_base_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_cpp_heap_external_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_cpp_heap_external_object_heap_object(ho)
 }
 
@@ -556,8 +542,7 @@ pub unsafe fn is_cpp_heap_external_object_heap_object(obj: TaggedHeapObject) -> 
 #[inline(always)]
 pub unsafe fn is_data_handler(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_data_handler_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_data_handler_heap_object(ho)
 }
 
 #[inline(always)]
@@ -575,8 +560,7 @@ pub unsafe fn is_debug_info(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_descriptor_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_descriptor_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_descriptor_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -588,7 +572,7 @@ pub unsafe fn is_descriptor_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_dictionary_template_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_dictionary_template_info_heap_object(ho)
 }
 
@@ -619,8 +603,7 @@ pub unsafe fn is_ephemeron_hash_table(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_error_stack_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_error_stack_data_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_error_stack_data_heap_object(ho)
 }
 
 #[inline(always)]
@@ -638,7 +621,7 @@ pub unsafe fn is_exposed_trusted_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_external_one_byte_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_external_one_byte_string_heap_object(ho)
 }
 
@@ -651,8 +634,7 @@ pub unsafe fn is_external_one_byte_string_heap_object(obj: TaggedHeapObject) -> 
 #[inline(always)]
 pub unsafe fn is_external_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_external_string_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_external_string_heap_object(ho)
 }
 
 #[inline(always)]
@@ -664,7 +646,7 @@ pub unsafe fn is_external_string_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_external_two_byte_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_external_two_byte_string_heap_object(ho)
 }
 
@@ -677,8 +659,7 @@ pub unsafe fn is_external_two_byte_string_heap_object(obj: TaggedHeapObject) -> 
 #[inline(always)]
 pub unsafe fn is_feedback_cell(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_feedback_cell_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_feedback_cell_heap_object(ho)
 }
 
 #[inline(always)]
@@ -696,8 +677,7 @@ pub unsafe fn is_feedback_metadata(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_feedback_vector(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_feedback_vector_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_feedback_vector_heap_object(ho)
 }
 
 #[inline(always)]
@@ -715,8 +695,7 @@ pub unsafe fn is_filler(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_fixed_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_fixed_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_fixed_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -728,8 +707,7 @@ pub unsafe fn is_fixed_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_fixed_array_base(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_fixed_array_base_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_fixed_array_base_heap_object(ho)
 }
 
 #[inline(always)]
@@ -741,8 +719,7 @@ pub unsafe fn is_fixed_array_base_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_fixed_array_exact(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_fixed_array_exact_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_fixed_array_exact_heap_object(ho)
 }
 
 #[inline(always)]
@@ -754,8 +731,7 @@ pub unsafe fn is_fixed_array_exact_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_fixed_double_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_fixed_double_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_fixed_double_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -767,8 +743,7 @@ pub unsafe fn is_fixed_double_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_foreign(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_foreign_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_foreign_heap_object(ho)
 }
 
 #[inline(always)]
@@ -792,7 +767,7 @@ pub unsafe fn is_free_space_or_filler(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_function_template_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_function_template_info_heap_object(ho)
 }
 
@@ -805,7 +780,7 @@ pub unsafe fn is_function_template_info_heap_object(obj: TaggedHeapObject) -> bo
 #[inline(always)]
 pub unsafe fn is_function_template_rare_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_function_template_rare_data_heap_object(ho)
 }
 
@@ -830,8 +805,7 @@ pub unsafe fn is_hash_table(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_heap_number(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_heap_number_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_heap_number_heap_object(ho)
 }
 
 #[inline(always)]
@@ -861,7 +835,7 @@ pub unsafe fn is_interceptor_info(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_internalized_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_internalized_string_heap_object(ho)
 }
 
@@ -874,8 +848,7 @@ pub unsafe fn is_internalized_string_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_interpreter_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_interpreter_data_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_interpreter_data_heap_object(ho)
 }
 
 #[inline(always)]
@@ -893,8 +866,7 @@ pub unsafe fn is_ir_regexp_data(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_api_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_api_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_api_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -912,7 +884,7 @@ pub unsafe fn is_js_api_wrapper_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_arguments_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_arguments_object_heap_object(ho)
 }
 
@@ -925,8 +897,7 @@ pub unsafe fn is_js_arguments_object_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_js_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -938,8 +909,7 @@ pub unsafe fn is_js_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_array_buffer(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_array_buffer_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_array_buffer_heap_object(ho)
 }
 
 #[inline(always)]
@@ -951,7 +921,7 @@ pub unsafe fn is_js_array_buffer_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_array_buffer_view(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_array_buffer_view_heap_object(ho)
 }
 
@@ -982,7 +952,7 @@ pub unsafe fn is_js_array_iterator_prototype(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_async_disposable_stack(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_async_disposable_stack_heap_object(ho)
 }
 
@@ -1007,8 +977,7 @@ pub unsafe fn is_js_async_generator_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_bound_function(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_bound_function_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_bound_function_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1020,8 +989,7 @@ pub unsafe fn is_js_bound_function_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_collator(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_collator_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_collator_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1039,7 +1007,7 @@ pub unsafe fn is_js_collection(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_context_extension_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_context_extension_object_heap_object(ho)
 }
 
@@ -1052,8 +1020,7 @@ pub unsafe fn is_js_context_extension_object_heap_object(obj: TaggedHeapObject) 
 #[inline(always)]
 pub unsafe fn is_js_data_view(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_data_view_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_data_view_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1065,8 +1032,7 @@ pub unsafe fn is_js_data_view_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_date(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_date_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_date_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1078,7 +1044,7 @@ pub unsafe fn is_js_date_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_date_time_format(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_date_time_format_heap_object(ho)
 }
 
@@ -1091,7 +1057,7 @@ pub unsafe fn is_js_date_time_format_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_js_deferred_module_namespace(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_deferred_module_namespace_heap_object(ho)
 }
 
@@ -1104,8 +1070,7 @@ pub unsafe fn is_js_deferred_module_namespace_heap_object(obj: TaggedHeapObject)
 #[inline(always)]
 pub unsafe fn is_js_display_names(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_display_names_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_display_names_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1123,8 +1088,7 @@ pub unsafe fn is_js_disposable_stack_base(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_duration_format(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_duration_format_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_duration_format_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1136,8 +1100,7 @@ pub unsafe fn is_js_duration_format_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_error(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_error_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_error_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1149,8 +1112,7 @@ pub unsafe fn is_js_error_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_external_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_external_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_external_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1162,7 +1124,7 @@ pub unsafe fn is_js_external_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_finalization_registry(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_finalization_registry_heap_object(ho)
 }
 
@@ -1175,8 +1137,7 @@ pub unsafe fn is_js_finalization_registry_heap_object(obj: TaggedHeapObject) -> 
 #[inline(always)]
 pub unsafe fn is_js_function(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_function_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_function_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1188,7 +1149,7 @@ pub unsafe fn is_js_function_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_function_or_bound_function_or_wrapped_function(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_function_or_bound_function_or_wrapped_function_heap_object(ho)
 }
 
@@ -1201,7 +1162,7 @@ pub unsafe fn is_js_function_or_bound_function_or_wrapped_function_heap_object(o
 #[inline(always)]
 pub unsafe fn is_js_function_with_prototype(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_function_with_prototype_heap_object(ho)
 }
 
@@ -1214,7 +1175,7 @@ pub unsafe fn is_js_function_with_prototype_heap_object(obj: TaggedHeapObject) -
 #[inline(always)]
 pub unsafe fn is_js_function_without_prototype(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_function_without_prototype_heap_object(ho)
 }
 
@@ -1227,7 +1188,7 @@ pub unsafe fn is_js_function_without_prototype_heap_object(obj: TaggedHeapObject
 #[inline(always)]
 pub unsafe fn is_js_generator_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_generator_object_heap_object(ho)
 }
 
@@ -1240,8 +1201,7 @@ pub unsafe fn is_js_generator_object_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_js_global_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_global_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_global_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1253,8 +1213,7 @@ pub unsafe fn is_js_global_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_global_proxy(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_global_proxy_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_global_proxy_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1272,8 +1231,7 @@ pub unsafe fn is_js_iterator_prototype(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_list_format(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_list_format_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_list_format_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1285,8 +1243,7 @@ pub unsafe fn is_js_list_format_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_locale(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_locale_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_locale_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1298,8 +1255,7 @@ pub unsafe fn is_js_locale_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_map(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_map_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_map_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1311,8 +1267,7 @@ pub unsafe fn is_js_map_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_map_iterator(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_map_iterator_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_map_iterator_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1330,8 +1285,7 @@ pub unsafe fn is_js_map_iterator_prototype(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_message_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_message_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_message_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1343,7 +1297,7 @@ pub unsafe fn is_js_message_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_module_namespace(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_module_namespace_heap_object(ho)
 }
 
@@ -1356,8 +1310,7 @@ pub unsafe fn is_js_module_namespace_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_js_number_format(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_number_format_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_number_format_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1369,8 +1322,7 @@ pub unsafe fn is_js_number_format_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1382,8 +1334,7 @@ pub unsafe fn is_js_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline]
 pub unsafe fn is_js_object_exact(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_object_exact_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_object_exact_heap_object(ho)
 }
 
 #[inline]
@@ -1401,8 +1352,7 @@ pub unsafe fn is_js_object_prototype(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_plural_rules(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_plural_rules_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_plural_rules_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1414,7 +1364,7 @@ pub unsafe fn is_js_plural_rules_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_primitive_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_primitive_wrapper_heap_object(ho)
 }
 
@@ -1427,8 +1377,7 @@ pub unsafe fn is_js_primitive_wrapper_heap_object(obj: TaggedHeapObject) -> bool
 #[inline(always)]
 pub unsafe fn is_js_promise(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_promise_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_promise_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1452,8 +1401,7 @@ pub unsafe fn is_js_promise_prototype(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_proxy(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_proxy_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_proxy_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1465,7 +1413,7 @@ pub unsafe fn is_js_proxy_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_rab_gsab_data_view(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_rab_gsab_data_view_heap_object(ho)
 }
 
@@ -1478,8 +1426,7 @@ pub unsafe fn is_js_rab_gsab_data_view_heap_object(obj: TaggedHeapObject) -> boo
 #[inline(always)]
 pub unsafe fn is_js_raw_json(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_raw_json_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_raw_json_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1491,8 +1438,7 @@ pub unsafe fn is_js_raw_json_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_receiver(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_receiver_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_receiver_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1504,8 +1450,7 @@ pub unsafe fn is_js_receiver_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_regexp(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_regexp_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_regexp_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1529,7 +1474,7 @@ pub unsafe fn is_js_regexp_prototype(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_relative_time_format(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_relative_time_format_heap_object(ho)
 }
 
@@ -1542,7 +1487,7 @@ pub unsafe fn is_js_relative_time_format_heap_object(obj: TaggedHeapObject) -> b
 #[inline(always)]
 pub unsafe fn is_js_segment_iterator(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_segment_iterator_heap_object(ho)
 }
 
@@ -1555,8 +1500,7 @@ pub unsafe fn is_js_segment_iterator_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_js_segmenter(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_segmenter_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_segmenter_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1568,8 +1512,7 @@ pub unsafe fn is_js_segmenter_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_segments(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_segments_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_segments_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1581,8 +1524,7 @@ pub unsafe fn is_js_segments_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_set(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_set_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_set_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1594,8 +1536,7 @@ pub unsafe fn is_js_set_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_set_iterator(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_set_iterator_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_set_iterator_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1625,8 +1566,7 @@ pub unsafe fn is_js_set_value_iterator(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_shadow_realm(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_shadow_realm_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_shadow_realm_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1656,7 +1596,7 @@ pub unsafe fn is_js_string_iterator_prototype(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_sync_disposable_stack(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_sync_disposable_stack_heap_object(ho)
 }
 
@@ -1669,7 +1609,7 @@ pub unsafe fn is_js_sync_disposable_stack_heap_object(obj: TaggedHeapObject) -> 
 #[inline(always)]
 pub unsafe fn is_js_temporal_duration(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_temporal_duration_heap_object(ho)
 }
 
@@ -1682,7 +1622,7 @@ pub unsafe fn is_js_temporal_duration_heap_object(obj: TaggedHeapObject) -> bool
 #[inline(always)]
 pub unsafe fn is_js_temporal_instant(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_temporal_instant_heap_object(ho)
 }
 
@@ -1695,7 +1635,7 @@ pub unsafe fn is_js_temporal_instant_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_date(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_temporal_plain_date_heap_object(ho)
 }
 
@@ -1708,7 +1648,7 @@ pub unsafe fn is_js_temporal_plain_date_heap_object(obj: TaggedHeapObject) -> bo
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_date_time(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_temporal_plain_date_time_heap_object(ho)
 }
 
@@ -1721,7 +1661,7 @@ pub unsafe fn is_js_temporal_plain_date_time_heap_object(obj: TaggedHeapObject) 
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_month_day(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_temporal_plain_month_day_heap_object(ho)
 }
 
@@ -1734,7 +1674,7 @@ pub unsafe fn is_js_temporal_plain_month_day_heap_object(obj: TaggedHeapObject) 
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_time(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_temporal_plain_time_heap_object(ho)
 }
 
@@ -1747,7 +1687,7 @@ pub unsafe fn is_js_temporal_plain_time_heap_object(obj: TaggedHeapObject) -> bo
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_year_month(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_temporal_plain_year_month_heap_object(ho)
 }
 
@@ -1760,7 +1700,7 @@ pub unsafe fn is_js_temporal_plain_year_month_heap_object(obj: TaggedHeapObject)
 #[inline(always)]
 pub unsafe fn is_js_temporal_zoned_date_time(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_temporal_zoned_date_time_heap_object(ho)
 }
 
@@ -1773,8 +1713,7 @@ pub unsafe fn is_js_temporal_zoned_date_time_heap_object(obj: TaggedHeapObject) 
 #[inline(always)]
 pub unsafe fn is_js_typed_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_typed_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_typed_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1792,7 +1731,7 @@ pub unsafe fn is_js_typed_array_prototype(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_jsv8_break_iterator(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_jsv8_break_iterator_heap_object(ho)
 }
 
@@ -1805,8 +1744,7 @@ pub unsafe fn is_jsv8_break_iterator_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_js_weak_collection(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_weak_collection_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_weak_collection_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1818,8 +1756,7 @@ pub unsafe fn is_js_weak_collection_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_weak_map(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_weak_map_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_weak_map_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1831,8 +1768,7 @@ pub unsafe fn is_js_weak_map_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_weak_ref(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_weak_ref_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_weak_ref_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1844,8 +1780,7 @@ pub unsafe fn is_js_weak_ref_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_weak_set(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_js_weak_set_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_js_weak_set_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1857,7 +1792,7 @@ pub unsafe fn is_js_weak_set_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_js_wrapped_function(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_js_wrapped_function_heap_object(ho)
 }
 
@@ -1870,8 +1805,7 @@ pub unsafe fn is_js_wrapped_function_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_load_handler(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_load_handler_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_load_handler_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1883,8 +1817,7 @@ pub unsafe fn is_load_handler_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_map(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_map_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_map_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1896,8 +1829,7 @@ pub unsafe fn is_map_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_module(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_module_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_module_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1909,8 +1841,7 @@ pub unsafe fn is_module_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_module_request(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_module_request_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_module_request_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1922,8 +1853,7 @@ pub unsafe fn is_module_request_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_name(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_name_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_name_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1935,8 +1865,7 @@ pub unsafe fn is_name_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_name_dictionary(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_name_dictionary_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_name_dictionary_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1948,7 +1877,7 @@ pub unsafe fn is_name_dictionary_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_name_to_index_hash_table(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_name_to_index_hash_table_heap_object(ho)
 }
 
@@ -1961,8 +1890,7 @@ pub unsafe fn is_name_to_index_hash_table_heap_object(obj: TaggedHeapObject) -> 
 #[inline(always)]
 pub unsafe fn is_native_context(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_native_context_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_native_context_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1974,8 +1902,7 @@ pub unsafe fn is_native_context_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_number_dictionary(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_number_dictionary_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_number_dictionary_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1987,7 +1914,7 @@ pub unsafe fn is_number_dictionary_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_object_boilerplate_description(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_object_boilerplate_description_heap_object(ho)
 }
 
@@ -2000,7 +1927,7 @@ pub unsafe fn is_object_boilerplate_description_heap_object(obj: TaggedHeapObjec
 #[inline(always)]
 pub unsafe fn is_object_template_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_object_template_info_heap_object(ho)
 }
 
@@ -2013,8 +1940,7 @@ pub unsafe fn is_object_template_info_heap_object(obj: TaggedHeapObject) -> bool
 #[inline(always)]
 pub unsafe fn is_oddball(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_oddball_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_oddball_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2032,8 +1958,7 @@ pub unsafe fn is_ordered_hash_map(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_ordered_hash_set(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_ordered_hash_set_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_ordered_hash_set_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2063,8 +1988,7 @@ pub unsafe fn is_primitive_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_promise_capability(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_promise_capability_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_promise_capability_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2082,8 +2006,7 @@ pub unsafe fn is_promise_fulfill_reaction_job_task(obj: TaggedHeapObject) -> boo
 #[inline(always)]
 pub unsafe fn is_promise_reaction(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_promise_reaction_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_promise_reaction_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2095,7 +2018,7 @@ pub unsafe fn is_promise_reaction_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_promise_reaction_job_task(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_promise_reaction_job_task_heap_object(ho)
 }
 
@@ -2114,7 +2037,7 @@ pub unsafe fn is_promise_reject_reaction_job_task(obj: TaggedHeapObject) -> bool
 #[inline(always)]
 pub unsafe fn is_promise_resolve_thenable_job_task(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_promise_resolve_thenable_job_task_heap_object(ho)
 }
 
@@ -2127,8 +2050,7 @@ pub unsafe fn is_promise_resolve_thenable_job_task_heap_object(obj: TaggedHeapOb
 #[inline(always)]
 pub unsafe fn is_property_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_property_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_property_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2140,8 +2062,7 @@ pub unsafe fn is_property_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_property_cell(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_property_cell_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_property_cell_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2153,7 +2074,7 @@ pub unsafe fn is_property_cell_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_property_dictionary(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_property_dictionary_heap_object(ho)
 }
 
@@ -2166,8 +2087,7 @@ pub unsafe fn is_property_dictionary_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_prototype_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_prototype_info_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_prototype_info_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2179,7 +2099,7 @@ pub unsafe fn is_prototype_info_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_prototype_shared_closure_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_prototype_shared_closure_info_heap_object(ho)
 }
 
@@ -2192,7 +2112,7 @@ pub unsafe fn is_prototype_shared_closure_info_heap_object(obj: TaggedHeapObject
 #[inline(always)]
 pub unsafe fn is_regexp_boilerplate_description(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_regexp_boilerplate_description_heap_object(ho)
 }
 
@@ -2205,8 +2125,7 @@ pub unsafe fn is_regexp_boilerplate_description_heap_object(obj: TaggedHeapObjec
 #[inline(always)]
 pub unsafe fn is_regexp_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_regexp_data_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_regexp_data_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2218,7 +2137,7 @@ pub unsafe fn is_regexp_data_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_regexp_data_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_regexp_data_wrapper_heap_object(ho)
 }
 
@@ -2231,8 +2150,7 @@ pub unsafe fn is_regexp_data_wrapper_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_scope_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_scope_info_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_scope_info_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2244,8 +2162,7 @@ pub unsafe fn is_scope_info_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_script(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_script_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_script_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2257,7 +2174,7 @@ pub unsafe fn is_script_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_script_context_table(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_script_context_table_heap_object(ho)
 }
 
@@ -2270,7 +2187,7 @@ pub unsafe fn is_script_context_table_heap_object(obj: TaggedHeapObject) -> bool
 #[inline(always)]
 pub unsafe fn is_seq_one_byte_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_seq_one_byte_string_heap_object(ho)
 }
 
@@ -2283,8 +2200,7 @@ pub unsafe fn is_seq_one_byte_string_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_seq_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_seq_string_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_seq_string_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2296,7 +2212,7 @@ pub unsafe fn is_seq_string_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_seq_two_byte_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_seq_two_byte_string_heap_object(ho)
 }
 
@@ -2309,7 +2225,7 @@ pub unsafe fn is_seq_two_byte_string_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_shared_function_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_shared_function_info_heap_object(ho)
 }
 
@@ -2322,8 +2238,7 @@ pub unsafe fn is_shared_function_info_heap_object(obj: TaggedHeapObject) -> bool
 #[inline(always)]
 pub unsafe fn is_sliced_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_sliced_string_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_sliced_string_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2353,8 +2268,7 @@ pub unsafe fn is_small_ordered_name_dictionary(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_source_text_module(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_source_text_module_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_source_text_module_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2366,8 +2280,7 @@ pub unsafe fn is_source_text_module_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_stack_trace_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_stack_trace_info_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_stack_trace_info_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2379,8 +2292,7 @@ pub unsafe fn is_stack_trace_info_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_store_handler(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_store_handler_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_store_handler_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2392,8 +2304,7 @@ pub unsafe fn is_store_handler_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_string_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_string_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2405,8 +2316,7 @@ pub unsafe fn is_string_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_symbol(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_symbol_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_symbol_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2424,8 +2334,7 @@ pub unsafe fn is_synthetic_module(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_template_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_template_info_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_template_info_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2437,7 +2346,7 @@ pub unsafe fn is_template_info_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_template_object_description(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_template_object_description_heap_object(ho)
 }
 
@@ -2450,8 +2359,7 @@ pub unsafe fn is_template_object_description_heap_object(obj: TaggedHeapObject) 
 #[inline(always)]
 pub unsafe fn is_thin_string(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_thin_string_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_thin_string_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2475,8 +2383,7 @@ pub unsafe fn is_transition_array(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_trusted_byte_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_trusted_byte_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_trusted_byte_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2488,7 +2395,7 @@ pub unsafe fn is_trusted_byte_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_trusted_fixed_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_trusted_fixed_array_heap_object(ho)
 }
 
@@ -2501,8 +2408,7 @@ pub unsafe fn is_trusted_fixed_array_heap_object(obj: TaggedHeapObject) -> bool 
 #[inline(always)]
 pub unsafe fn is_trusted_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_trusted_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_trusted_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2514,8 +2420,7 @@ pub unsafe fn is_trusted_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_tuple2(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_tuple2_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_tuple2_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2533,8 +2438,7 @@ pub unsafe fn is_typed_array_constructor(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_uncompiled_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_uncompiled_data_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_uncompiled_data_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2546,7 +2450,7 @@ pub unsafe fn is_uncompiled_data_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_uncompiled_data_with_preparse_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_uncompiled_data_with_preparse_data_heap_object(ho)
 }
 
@@ -2565,7 +2469,7 @@ pub unsafe fn is_uncompiled_data_with_preparse_data_and_job(obj: TaggedHeapObjec
 #[inline(always)]
 pub unsafe fn is_uncompiled_data_without_preparse_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_uncompiled_data_without_preparse_data_heap_object(ho)
 }
 
@@ -2584,7 +2488,7 @@ pub unsafe fn is_uncompiled_data_without_preparse_data_with_job(obj: TaggedHeapO
 #[inline(always)]
 pub unsafe fn is_uninitialized_heap_number(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_uninitialized_heap_number_heap_object(ho)
 }
 
@@ -2597,8 +2501,7 @@ pub unsafe fn is_uninitialized_heap_number_heap_object(obj: TaggedHeapObject) ->
 #[inline(always)]
 pub unsafe fn is_wasm_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2610,7 +2513,7 @@ pub unsafe fn is_wasm_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_capi_function_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_wasm_capi_function_data_heap_object(ho)
 }
 
@@ -2623,7 +2526,7 @@ pub unsafe fn is_wasm_capi_function_data_heap_object(obj: TaggedHeapObject) -> b
 #[inline(always)]
 pub unsafe fn is_wasm_continuation_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_wasm_continuation_object_heap_object(ho)
 }
 
@@ -2636,8 +2539,7 @@ pub unsafe fn is_wasm_continuation_object_heap_object(obj: TaggedHeapObject) -> 
 #[inline(always)]
 pub unsafe fn is_wasm_custom_map(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_custom_map_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_custom_map_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2649,7 +2551,7 @@ pub unsafe fn is_wasm_custom_map_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_custom_map_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_wasm_custom_map_wrapper_heap_object(ho)
 }
 
@@ -2668,7 +2570,7 @@ pub unsafe fn is_wasm_dispatch_table(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_exception_package(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_wasm_exception_package_heap_object(ho)
 }
 
@@ -2681,8 +2583,7 @@ pub unsafe fn is_wasm_exception_package_heap_object(obj: TaggedHeapObject) -> bo
 #[inline(always)]
 pub unsafe fn is_wasm_exception_tag(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_exception_tag_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_exception_tag_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2694,7 +2595,7 @@ pub unsafe fn is_wasm_exception_tag_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_exported_function_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_wasm_exported_function_data_heap_object(ho)
 }
 
@@ -2707,8 +2608,7 @@ pub unsafe fn is_wasm_exported_function_data_heap_object(obj: TaggedHeapObject) 
 #[inline(always)]
 pub unsafe fn is_wasm_func_ref(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_func_ref_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_func_ref_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2720,8 +2620,7 @@ pub unsafe fn is_wasm_func_ref_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_function_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_function_data_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_function_data_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2733,8 +2632,7 @@ pub unsafe fn is_wasm_function_data_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_global_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_global_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_global_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2746,8 +2644,7 @@ pub unsafe fn is_wasm_global_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_import_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_import_data_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_import_data_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2759,7 +2656,7 @@ pub unsafe fn is_wasm_import_data_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_instance_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_wasm_instance_object_heap_object(ho)
 }
 
@@ -2772,8 +2669,7 @@ pub unsafe fn is_wasm_instance_object_heap_object(obj: TaggedHeapObject) -> bool
 #[inline(always)]
 pub unsafe fn is_wasm_memory_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_memory_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_memory_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2785,8 +2681,7 @@ pub unsafe fn is_wasm_memory_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_module_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_module_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_module_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2798,8 +2693,7 @@ pub unsafe fn is_wasm_module_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2811,8 +2705,7 @@ pub unsafe fn is_wasm_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_resume_data(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_resume_data_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_resume_data_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2824,7 +2717,7 @@ pub unsafe fn is_wasm_resume_data_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_string_view_iter(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_wasm_string_view_iter_heap_object(ho)
 }
 
@@ -2837,8 +2730,7 @@ pub unsafe fn is_wasm_string_view_iter_heap_object(obj: TaggedHeapObject) -> boo
 #[inline(always)]
 pub unsafe fn is_wasm_struct(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_struct_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_struct_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2850,7 +2742,7 @@ pub unsafe fn is_wasm_struct_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_suspending_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_wasm_suspending_object_heap_object(ho)
 }
 
@@ -2863,8 +2755,7 @@ pub unsafe fn is_wasm_suspending_object_heap_object(obj: TaggedHeapObject) -> bo
 #[inline(always)]
 pub unsafe fn is_wasm_table_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_table_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_table_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2876,8 +2767,7 @@ pub unsafe fn is_wasm_table_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_tag_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_tag_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_tag_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2895,8 +2785,7 @@ pub unsafe fn is_wasm_trusted_instance_data(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_type_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_type_info_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_type_info_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2908,8 +2797,7 @@ pub unsafe fn is_wasm_type_info_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_wasm_value_object(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_wasm_value_object_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_wasm_value_object_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2921,8 +2809,7 @@ pub unsafe fn is_wasm_value_object_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_weak_array_list(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_weak_array_list_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_weak_array_list_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2940,8 +2827,7 @@ pub unsafe fn is_weak_cell(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_weak_fixed_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_weak_fixed_array_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_weak_fixed_array_heap_object(ho)
 }
 
 #[inline(always)]
@@ -2953,7 +2839,7 @@ pub unsafe fn is_weak_fixed_array_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_weak_homomorphic_fixed_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_weak_homomorphic_fixed_array_heap_object(ho)
 }
 
@@ -2966,8 +2852,7 @@ pub unsafe fn is_weak_homomorphic_fixed_array_heap_object(obj: TaggedHeapObject)
 #[inline(always)]
 pub unsafe fn is_dependent_code(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_dependent_code_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_dependent_code_heap_object(ho)
 }
 
 #[inline(always)]

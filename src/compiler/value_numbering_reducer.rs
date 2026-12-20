@@ -4,6 +4,7 @@
 //
 // From src/compiler/value-numbering-reducer.cc, src/compiler/value-numbering-reducer.h
 
+use std::ptr;
 use crate::src::compiler::graph_reducer::{Reducer, Reduction};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
@@ -51,7 +52,7 @@ impl rt::Destroy for ValueNumberingReducer {
 pub static VALUE_NUMBERING_REDUCER_VTABLE: rt::Const<(rt::VTable<ValueNumberingReducerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueNumberingReducerVtable {
             destroy: ValueNumberingReducer::destroy,
             delete: |p0| unsafe {
@@ -68,7 +69,7 @@ impl ValueNumberingReducer {
     pub unsafe fn construct(this: *mut Self, temp_zone: *mut Zone, graph_zone: *mut Zone) {
         *(this as *mut Reducer) = Reducer::new();
         (*this).base.vptr = rt::table!(VALUE_NUMBERING_REDUCER_VTABLE);
-        (*this).entries = std::ptr::null_mut::<*mut Node>();
+        (*this).entries = ptr::null_mut();
         (*this).capacity = 0;
         (*this).size = 0;
         (*this).temp_zone = temp_zone;
@@ -83,6 +84,8 @@ impl ValueNumberingReducer {
         }
         let hash = NodeProperties::hash_code(node);
         if (*this).entries.is_null() {
+            rt::dcheck!(0 == (*this).size);
+            rt::dcheck!(0 == (*this).capacity);
             // Allocate the initial entries and insert the first entry.
             (*this).capacity = Self::INITIAL_CAPACITY as usize;
             (*this).entries = Zone::allocate_array::<*mut Node>(Self::temp_zone(this), Self::INITIAL_CAPACITY as usize);
@@ -95,6 +98,8 @@ impl ValueNumberingReducer {
             (*this).size = 1;
             return Reducer::no_change();
         }
+        rt::dcheck!((*this).size < (*this).capacity);
+        rt::dcheck!((*this).size.wrapping_add((*this).size / 4) < (*this).capacity);
         let mask = (*this).capacity.wrapping_sub(1);
         let mut dead = (*this).capacity;
         let mut i = hash & mask;
@@ -114,6 +119,7 @@ impl ValueNumberingReducer {
                             Self::grow(this);
                         }
                     }
+                    rt::dcheck!((*this).size.wrapping_add((*this).size / 4) < (*this).capacity);
                     return Reducer::no_change();
                 }
                 if entry == node {
@@ -143,7 +149,7 @@ impl ValueNumberingReducer {
                                 // Opportunistically clean-up the duplicate entry if we're at the end
                                 // of a bucket.
                                 if (*(*this).entries.add(j.wrapping_add(1) & mask)).is_null() {
-                                    *(*this).entries.add(j) = std::ptr::null_mut::<Node>();
+                                    *(*this).entries.add(j) = ptr::null_mut();
                                     (*this).size = (*this).size.wrapping_sub(1);
                                     return Reducer::no_change();
                                 }
@@ -158,7 +164,7 @@ impl ValueNumberingReducer {
                                     // Opportunistically clean-up the duplicate entry if we're at the
                                     // end of a bucket.
                                     if (*(*this).entries.add(j.wrapping_add(1) & mask)).is_null() {
-                                        *(*this).entries.add(j) = std::ptr::null_mut::<Node>();
+                                        *(*this).entries.add(j) = ptr::null_mut();
                                         (*this).size = (*this).size.wrapping_sub(1);
                                     }
                                 }

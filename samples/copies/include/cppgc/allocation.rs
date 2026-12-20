@@ -4,6 +4,7 @@
 //
 // From include/cppgc/allocation.h
 
+use std::ptr;
 use crate::include::cppgc::allocation::{
     AllocationDispatcher, CanContainMixins, MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase,
 };
@@ -26,7 +27,7 @@ impl MakeGarbageCollectedTrait<Rope> {
         let object: *mut Rope = {
             rt::temp!(t, string);
             let p = memory as *mut Rope;
-            *t.p() = string::with_s(args as *const i8, rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(args as *const i8, rt::zeroed!(allocator<i8>));
             Rope::construct(p, t.live(), *args_2);
             p
         };
@@ -43,8 +44,8 @@ impl MakeGarbageCollectedTrait<Rope> {
         let object: *mut Rope = {
             rt::temp!(t, string);
             let p = memory as *mut Rope;
-            *t.p() = string::with_s(args as *const i8, rt::zeroed!(allocator<i8>));
-            Rope::construct(p, t.live(), std::ptr::null_mut::<Rope>());
+            *t.p() = string::with_value(args as *const i8, rt::zeroed!(allocator<i8>));
+            Rope::construct(p, t.live(), ptr::null_mut());
             p
         };
         MakeGarbageCollectedTraitBase::<Rope>::mark_object_as_fully_constructed(object as *const rt::c_void);

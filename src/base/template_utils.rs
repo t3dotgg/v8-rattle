@@ -16,7 +16,6 @@ use crate::lib::type_traits::integral_constant;
 use crate::lib::utility::{
     integer_sequence, integer_sequence_1, integer_sequence_2, integer_sequence_4, integer_sequence_5,
 };
-use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::builtin_definitions::builtin;
 #[cfg(feature = "v8")]
@@ -52,8 +51,7 @@ use crate::src::copies::base::template_utils::{
     tuple_for_each_with_index_impl_name, tuple_for_each_with_index_impl_register_5,
     tuple_for_each_with_index_impl_shared_function_info, tuple_for_each_with_index_register,
     tuple_for_each_with_index_register_2, tuple_slice_impl_0_i32, tuple_slice_impl_0_input_4,
-    tuple_slice_impl_0_input_5, tuple_slice_impl_0_input_5_2, tuple_slice_impl_1_4, tuple_slice_impl_4,
-    tuple_slice_impl_5,
+    tuple_slice_impl_0_input_5, tuple_slice_impl_0_input_5_2, tuple_slice_impl_4, tuple_slice_impl_5,
 };
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::tuple::{
@@ -65,6 +63,8 @@ use crate::src::copies::lib::tuple::{
 use crate::src::copies::lib::utility::integer_sequence_6;
 #[cfg(feature = "v8")]
 use crate::src::gen_::intl_wasm::interface_descriptors::{CreateRegExpLiteralDescriptor, ToNumericDescriptor};
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_assembler::{
     MoveArgumentsForBuiltinClosure, MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback,
@@ -106,7 +106,7 @@ use crate::src::objects::tagged::{TaggedSmi, TaggedTaggedIndex};
 use crate::src::objects::templates::FunctionTemplateInfo;
 
 #[inline]
-pub unsafe fn tuple_slice_impl_0_0<T: Copy, U: Copy>(tpl: *const T, p2: integer_sequence_1) -> T
+pub unsafe fn tuple_slice_impl_0_<T: Copy, U: Copy>(tpl: *const T, p2: integer_sequence_1) -> T
 where
     T: New<U>,
     *const T: GetOperation<*const U, U>,
@@ -115,19 +115,15 @@ where
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_3_0<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn tuple_slice_impl_3__2<T: Copy, U: Copy, V: Copy>(
     tpl: *const tuple<T, U, V>,
     p2: integer_sequence<usize>,
 ) -> tuple<T, U, V> {
-    tuple::<T, U, V>::with_3_t(
-        *get_copy_0_tuple::<T, U, V>(tpl),
-        *get_copy_1_tuple::<T, U, V>(tpl),
-        *get_copy_2_2::<T, U, V>(tpl),
-    )
+    tuple::with_3_values(*get_copy_0_tuple(tpl), *get_copy_1_tuple(tpl), *get_copy_2_2(tpl))
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl<T: Copy, U: Copy, V: Copy, const N: usize, W: Copy, X: Copy>(
+pub unsafe fn tuple_slice_impl<const N: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     tpl: *const T,
     p2: integer_sequence_1,
 ) -> U
@@ -139,20 +135,15 @@ where
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_4_0<T: Copy, U: Copy, V: Copy, W: Copy>(
+pub unsafe fn tuple_slice_impl_4__2<T: Copy, U: Copy, V: Copy, W: Copy>(
     tpl: *const tuple_4<T, U, V, W>,
     p2: integer_sequence_4<usize>,
 ) -> tuple_4<T, U, V, W> {
-    tuple_4::<T, U, V, W>::with_4_t(
-        *get_copy_0_3::<T, U, V, W>(tpl),
-        *get_copy_1_3::<T, U, V, W>(tpl),
-        *get_copy_2_tuple::<T, U, V, W>(tpl),
-        *get_copy_3_2::<T, U, V, W>(tpl),
-    )
+    tuple_4::with_4_values(*get_copy_0_3(tpl), *get_copy_1_3(tpl), *get_copy_2_tuple(tpl), *get_copy_3_2(tpl))
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_2_0<T: Copy, U: Copy, V: Copy>(tpl: *const T, p2: integer_sequence_2<usize>) -> T
+pub unsafe fn tuple_slice_impl_2_<T: Copy, U: Copy, V: Copy>(tpl: *const T, p2: integer_sequence_2<usize>) -> T
 where
     T: NewScopeInfo<U, V>,
     *const T: GetScopeInfo<U, V> + GetScopeInfo_2<V, U>,
@@ -164,60 +155,57 @@ where
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_3_0_2<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn tuple_slice_impl_3__3<T: Copy, U: Copy, V: Copy>(
     tpl: *const tuple<*mut T, *mut U, *mut V>,
     p2: integer_sequence<usize>,
 ) -> tuple<T, U, V> {
-    tuple::<T, U, V>::with_3_u(
-        *get_copy_0_tuple_3::<*mut T, *mut U, *mut V>(tpl),
-        *get_copy_1_tuple_3::<*mut T, *mut U, *mut V>(tpl),
-        *get_copy_2_4::<*mut T, *mut U, *mut V>(tpl),
-    )
+    tuple::with_3_values_0(*get_copy_0_tuple_3(tpl), *get_copy_1_tuple_3(tpl), *get_copy_2_4(tpl))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn tuple_slice_impl_2_0_2<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn tuple_slice_impl_2__2<T: Copy, U: Copy, V: Copy>(
     tpl: *const tuple_2<*mut T, *mut U>,
     p2: integer_sequence_2<usize>,
 ) -> V
 where
-    V: NewWithUAndU<T, U, *mut T, *mut U>,
+    V: NewWithValueAndRegister<T, U, *mut T, *mut U>,
 {
-    <V as NewWithUAndU<T, U, *mut T, *mut U>>::new(*get_copy_0::<T, U>(tpl), *get_copy_1::<T, U>(tpl))
+    <V as NewWithValueAndRegister<T, U, *mut T, *mut U>>::new(*get_copy_0(tpl), *get_copy_1(tpl))
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_0_0_2<T: Copy, U: Copy>(tpl: *const tuple_1_2<*mut T>, p2: integer_sequence_1) -> U
+pub unsafe fn tuple_slice_impl_0__2<T: Copy, U: Copy>(tpl: *const tuple_1_2<*mut T>, p2: integer_sequence_1) -> U
 where
-    U: NewWithU<T, *mut T>,
+    U: NewWithValue<T, *mut T>,
 {
-    <U as NewWithU<T, *mut T>>::new(*get_copy_tuple_2::<T>(tpl))
+    <U as NewWithValue<T, *mut T>>::new(*get_copy_tuple_2(tpl))
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn tuple_slice_impl_5_0<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn tuple_slice_impl_5__3<T: Copy, U: Copy, V: Copy>(
     tpl: *const tuple_5<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>,
     p2: integer_sequence_5<usize>,
 ) -> tuple_5<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>> {
-    tuple_5::<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>::with_5_t(
-        *get_copy_0_5::<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
-        *get_copy_1_5::<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
-        *get_copy_2_5::<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
-        *get_copy_3_tuple::<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
-        *get_copy_4_tuple::<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+    tuple_5::with_5_values(
+        *get_copy_0_5(tpl),
+        *get_copy_1_5(tpl),
+        *get_copy_2_5(tpl),
+        *get_copy_3_tuple(tpl),
+        *get_copy_4_tuple(tpl),
     )
 }
 
 #[inline]
 pub unsafe fn tuple_slice_impl_3<
+    const N: usize,
     T: Copy,
     U: Copy,
     V: Copy,
     W: Copy,
     X: Copy,
     Y: Copy,
-    const N: usize,
     const M: usize,
     const K: usize,
 >(
@@ -228,7 +216,7 @@ where
     *const tuple_4<T, U, V, W>:
         Get<*const X, N, T, U, V, W, 0> + Get<*const Y, M, T, U, V, W, 0> + Get<*const V, K, T, U, V, W, 0>,
 {
-    tuple::<X, Y, V>::with_3_t(
+    tuple::with_3_values(
         *<*const tuple_4<T, U, V, W> as Get<*const X, N, T, U, V, W, 0>>::get(tpl),
         *<*const tuple_4<T, U, V, W> as Get<*const Y, M, T, U, V, W, 0>>::get(tpl),
         *<*const tuple_4<T, U, V, W> as Get<*const V, K, T, U, V, W, 0>>::get(tpl),
@@ -236,53 +224,42 @@ where
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_3_1<T: Copy, U: Copy, V: Copy, W: Copy>(
+pub unsafe fn tuple_slice_impl_4_<T: Copy, U: Copy, V: Copy, W: Copy>(
     tpl: *const tuple_4<*mut T, *mut U, *mut V, *mut W>,
     p2: integer_sequence<usize>,
 ) -> tuple<U, V, W> {
-    tuple::<U, V, W>::with_3_u(
-        *get_copy_1_move_2::<T, U, V, W>(tpl),
-        *get_copy_2_move::<T, U, V, W>(tpl),
-        *get_copy_3_3::<T, U, V, W>(tpl),
-    )
+    tuple::with_3_values_0(*get_copy_1_move_2(tpl), *get_copy_2_move(tpl), *get_copy_3_3(tpl))
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_4_1<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+pub unsafe fn tuple_slice_impl_5__2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     tpl: *const tuple_5<*mut T, *mut U, *mut V, *mut W, *mut X>,
     p2: integer_sequence_4<usize>,
 ) -> tuple_4<U, V, W, X> {
-    tuple_4::<U, V, W, X>::with_4_u(
-        *get_copy_1_move::<T, U, V, W, *mut X>(tpl),
-        *get_copy_2_7::<T, U, V, W, *mut X>(tpl),
-        *get_copy_3_move::<T, U, V, W, *mut X>(tpl),
-        *get_copy_4_move::<T, U, V, W, *mut X>(tpl),
-    )
+    tuple_4::with_4_values_0(*get_copy_1_move(tpl), *get_copy_2_7(tpl), *get_copy_3_move(tpl), *get_copy_4_move(tpl))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn tuple_slice_impl_0_1<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn tuple_slice_impl_1_<T: Copy, U: Copy, V: Copy>(
     tpl: *const tuple_2<*mut T, *mut U>,
     p2: integer_sequence_1,
 ) -> V
 where
-    V: NewWithU<U, *mut U>,
+    V: NewWithValue<U, *mut U>,
 {
-    <V as NewWithU<U, *mut U>>::new(*get_copy_1::<T, U>(tpl))
+    <V as NewWithValue<U, *mut U>>::new(*get_copy_1(tpl))
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_2_1<T: Copy, U: Copy, V: Copy, W: Copy>(
+pub unsafe fn tuple_slice_impl_3_<T: Copy, U: Copy, V: Copy, W: Copy>(
     tpl: *const tuple<*mut T, *mut U, *mut V>,
     p2: integer_sequence_2<usize>,
 ) -> W
 where
-    W: NewWithUScopeInfo<U, V, *mut U, *mut V>,
+    W: NewWithValueScopeInfo<U, V, *mut U, *mut V>,
 {
-    <W as NewWithUScopeInfo<U, V, *mut U, *mut V>>::new(
-        *get_copy_1_tuple_3::<*mut T, *mut U, *mut V>(tpl),
-        *get_copy_2_4::<*mut T, *mut U, *mut V>(tpl),
-    )
+    <W as NewWithValueScopeInfo<U, V, *mut U, *mut V>>::new(*get_copy_1_tuple_3(tpl), *get_copy_2_4(tpl))
 }
 
 #[cfg(feature = "v8")]
@@ -292,37 +269,37 @@ pub unsafe fn tuple_slice_impl_6<T: Copy, U: Copy, V: Copy, W: Copy>(
     p2: integer_sequence_6,
 ) -> tuple_6<T, Input, U, U, V, W> {
     tuple_6::new_0(
-        *get_copy_move_1::<T, U, V, W>(tpl),
-        *get_copy_move_2::<T, U, V, W>(tpl),
-        *get_copy_move_3::<T, U, V, W>(tpl),
-        *get_copy_move_4::<T, U, V, W>(tpl),
-        *get_copy_move_5::<T, U, V, W>(tpl),
-        *get_copy_move_6::<T, U, V, W>(tpl),
+        *get_copy_move_1(tpl),
+        *get_copy_move_2(tpl),
+        *get_copy_move_3(tpl),
+        *get_copy_move_4(tpl),
+        *get_copy_move_5(tpl),
+        *get_copy_move_6(tpl),
     )
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn tuple_slice_impl_5_1<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn tuple_slice_impl_6_<T: Copy, U: Copy, V: Copy>(
     tpl: *const tuple_6<*mut Input, *mut T, *mut U, *mut V, *mut TaggedTaggedIndex, *mut Handle<FeedbackVector>>,
     p2: integer_sequence_5<usize>,
 ) -> tuple_5<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>> {
-    tuple_5::<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>::with_5_u(
-        *get_copy_1_11::<Input, T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
-        *get_copy_2_8::<Input, T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
-        *get_copy_3_5::<Input, T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
-        *get_copy_4_3::<Input, T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
-        *get_copy_5_2::<Input, T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+    tuple_5::with_5_values_0(
+        *get_copy_1_11(tpl),
+        *get_copy_2_8(tpl),
+        *get_copy_3_5(tpl),
+        *get_copy_4_3(tpl),
+        *get_copy_5_2(tpl),
     )
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn tuple_slice_impl_0_5<T: Copy, U: Copy>(
+pub unsafe fn tuple_slice_impl_5_<T: Copy, U: Copy>(
     tpl: *const tuple_6<T, Input, Input, Input, U, Handle<FeedbackVector>>,
     p2: integer_sequence_1,
 ) -> TupleHandle<Handle<FeedbackVector>> {
-    TupleHandle::<Handle<FeedbackVector>>::new(*get_copy_input::<T, U, Handle<FeedbackVector>, 5, 72>(tpl))
+    TupleHandle::new(*get_copy_input::<5, _, _, Handle<FeedbackVector>, 72>(tpl))
 }
 
 pub trait New<A00>: Sized {
@@ -333,15 +310,15 @@ pub trait NewScopeInfo<A00, A01>: Sized {
     unsafe fn new(__t: A00, __t_2: A01) -> Self;
 }
 
-pub trait NewWithUScopeInfo<A00, A01, _Up0, _Up1>: Sized {
+pub trait NewWithValueScopeInfo<A00, A01, _Up0, _Up1>: Sized {
     unsafe fn new(__u: A00, __u_2: A01) -> Self;
 }
 
-pub trait NewWithUAndU<A00, A01, _Up0, _Up1>: Sized {
+pub trait NewWithValueAndRegister<A00, A01, _Up0, _Up1>: Sized {
     unsafe fn new(__u: A00, __u_2: A01) -> Self;
 }
 
-pub trait NewWithU<A00, _Up0>: Sized {
+pub trait NewWithValue<A00, _Up0>: Sized {
     unsafe fn new(__u: A00) -> Self;
 }
 
@@ -371,17 +348,18 @@ rt::forward!(*const TupleI32InputFeedbackVector as TupleSliceImpl<i32, Input, In
 impl<T: Copy, U: Copy, V: Copy, W: Copy> TupleSliceImplFeedbackVector<T, U, V, W> for *const tuple_4<T, U, V, W> {
     #[inline(always)]
     unsafe fn tuple_slice_impl(tpl: Self, p2: integer_sequence_4<usize>) -> tuple_4<T, U, V, W> {
-        tuple_slice_impl_4_0::<T, U, V, W>(tpl, p2)
+        tuple_slice_impl_4__2::<T, U, V, W>(tpl, p2)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<V: Copy, T: Copy, U: Copy> TupleSliceImplNativeContext<V, 0> for *const tuple_2<*mut T, *mut U>
 where
-    V: NewWithUAndU<T, U, *mut T, *mut U>,
+    V: NewWithValueAndRegister<T, U, *mut T, *mut U>,
 {
     #[inline(always)]
     unsafe fn tuple_slice_impl(tpl: Self, p2: integer_sequence_2<usize>) -> V {
-        tuple_slice_impl_2_0_2::<T, U, V>(tpl, p2)
+        tuple_slice_impl_2__2::<T, U, V>(tpl, p2)
     }
 }
 
@@ -394,7 +372,7 @@ impl<T: Copy, U: Copy, V: Copy> TupleSliceImpl<T, U, V, TaggedTaggedIndex, Handl
         tpl: Self,
         p2: integer_sequence_5<usize>,
     ) -> tuple_5<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>> {
-        tuple_slice_impl_5_0::<T, U, V>(tpl, p2)
+        tuple_slice_impl_5__3::<T, U, V>(tpl, p2)
     }
 }
 
@@ -410,22 +388,22 @@ impl<U: Copy, V: Copy, W: Copy, X: Copy, T: Copy> TupleSliceImplNativeContext_2<
 {
     #[inline(always)]
     unsafe fn tuple_slice_impl(tpl: Self, p2: integer_sequence_4<usize>) -> tuple_4<U, V, W, X> {
-        tuple_slice_impl_4_1::<T, U, V, W, X>(tpl, p2)
+        tuple_slice_impl_5__2::<T, U, V, W, X>(tpl, p2)
     }
 }
 
 impl<W: Copy, T: Copy, U: Copy, V: Copy> TupleSliceImplNativeContext<W, 1> for *const tuple<*mut T, *mut U, *mut V>
 where
-    W: NewWithUScopeInfo<U, V, *mut U, *mut V>,
+    W: NewWithValueScopeInfo<U, V, *mut U, *mut V>,
 {
     #[inline(always)]
     unsafe fn tuple_slice_impl(tpl: Self, p2: integer_sequence_2<usize>) -> W {
-        tuple_slice_impl_2_1::<T, U, V, W>(tpl, p2)
+        tuple_slice_impl_3_::<T, U, V, W>(tpl, p2)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleInputMoveFeedbackVector as TupleSliceImplNativeContext_2<Input, Input, i32, Handle<FeedbackVector>>: tuple_slice_impl(tpl: Self, p2: integer_sequence_4<usize>) -> TupleInputFeedbackVector = tuple_slice_impl_1_4);
+rt::forward!(*const TupleInputMoveFeedbackVector as TupleSliceImplNativeContext_2<Input, Input, i32, Handle<FeedbackVector>>: tuple_slice_impl(tpl: Self, p2: integer_sequence_4<usize>) -> TupleInputFeedbackVector = template_utils::tuple_slice_impl_5_);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleInputFeedbackVectorHandleI32 as TupleSliceImplNativeContext<TupleFeedbackVectorFeedbackVector<transform_view<ArgsFromToClosure<3, Construct>>>, 4>: tuple_slice_impl(tpl: Self, p2: integer_sequence_2<usize>) -> TupleFeedbackVectorFeedbackVector<transform_view<ArgsFromToClosure<3, Construct>>> = tuple_slice_impl_4);
 #[cfg(feature = "v8")]
@@ -447,21 +425,9 @@ pub unsafe fn tuple_for_each_with_index_impl_3_tuple<
 ) where
     W: Call<T, *const T, X, 0> + Call<U, *const U, X, N> + Call<V, *const V, X, M>,
 {
-    <W as Call<T, *const T, X, 0>>::call(
-        function,
-        *get_copy_0_tuple::<T, U, V>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
-    <W as Call<U, *const U, X, N>>::call(
-        function,
-        *get_copy_1_tuple::<T, U, V>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
-    <W as Call<V, *const V, X, M>>::call(
-        function,
-        *get_copy_2_2::<T, U, V>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
+    <W as Call<T, *const T, X, 0>>::call(function, *get_copy_0_tuple(tpl), rt::zeroed!(integral_constant<usize>));
+    <W as Call<U, *const U, X, N>>::call(function, *get_copy_1_tuple(tpl), rt::zeroed!(integral_constant<usize>));
+    <W as Call<V, *const V, X, M>>::call(function, *get_copy_2_2(tpl), rt::zeroed!(integral_constant<usize>));
 }
 
 #[cfg(feature = "v8")]
@@ -478,52 +444,24 @@ pub unsafe fn tuple_for_each_with_index_impl_4_feedback_vector_2<const N: i32, T
     >,
     p3: integer_sequence_4<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure::<
-        N,
-        Handle<NativeContext>,
-        Handle<FeedbackVector>,
-        TaggedTaggedIndex,
-        Handle<HeapObject>,
-        TaggedSmi,
-    >::call_handle::<FeedbackVector, T, 0>(
+    MoveArgumentsForBuiltinClosure::call_handle::<_, T, 0>(
         function,
-        *get_copy_0_3::<Handle<FeedbackVector>, TaggedTaggedIndex, Handle<HeapObject>, TaggedSmi>(tpl),
+        *get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<
-        N,
-        Handle<NativeContext>,
-        Handle<FeedbackVector>,
-        TaggedTaggedIndex,
-        Handle<HeapObject>,
-        TaggedSmi,
-    >::call::<TaggedTaggedIndex, T, 1>(
+    MoveArgumentsForBuiltinClosure::call::<_, T, 1>(
         function,
-        *get_copy_1_3::<Handle<FeedbackVector>, TaggedTaggedIndex, Handle<HeapObject>, TaggedSmi>(tpl),
+        *get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<
-        N,
-        Handle<NativeContext>,
-        Handle<FeedbackVector>,
-        TaggedTaggedIndex,
-        Handle<HeapObject>,
-        TaggedSmi,
-    >::call::<Handle<HeapObject>, T, 2>(
+    MoveArgumentsForBuiltinClosure::call::<_, T, 2>(
         function,
-        *get_copy_2_tuple::<Handle<FeedbackVector>, TaggedTaggedIndex, Handle<HeapObject>, TaggedSmi>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<
-        N,
-        Handle<NativeContext>,
-        Handle<FeedbackVector>,
-        TaggedTaggedIndex,
-        Handle<HeapObject>,
-        TaggedSmi,
-    >::call::<TaggedSmi, T, 3>(
+    MoveArgumentsForBuiltinClosure::call::<_, T, 3>(
         function,
-        *get_copy_3_2::<Handle<FeedbackVector>, TaggedTaggedIndex, Handle<HeapObject>, TaggedSmi>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -542,52 +480,24 @@ pub unsafe fn tuple_for_each_with_index_impl_4_feedback_vector<T: Copy, const N:
     >,
     p3: integer_sequence_4<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure::<
-        N,
-        Handle<NativeContext>,
-        Handle<FeedbackVector>,
-        TaggedTaggedIndex,
-        Handle<T>,
-        TaggedSmi,
-    >::call_handle::<FeedbackVector, U, 0>(
+    MoveArgumentsForBuiltinClosure::call_handle::<_, U, 0>(
         function,
-        *get_copy_0_3::<Handle<FeedbackVector>, TaggedTaggedIndex, Handle<T>, TaggedSmi>(tpl),
+        *get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<
-        N,
-        Handle<NativeContext>,
-        Handle<FeedbackVector>,
-        TaggedTaggedIndex,
-        Handle<T>,
-        TaggedSmi,
-    >::call::<TaggedTaggedIndex, U, 1>(
+    MoveArgumentsForBuiltinClosure::call::<_, U, 1>(
         function,
-        *get_copy_1_3::<Handle<FeedbackVector>, TaggedTaggedIndex, Handle<T>, TaggedSmi>(tpl),
+        *get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<
-        N,
-        Handle<NativeContext>,
-        Handle<FeedbackVector>,
-        TaggedTaggedIndex,
-        Handle<T>,
-        TaggedSmi,
-    >::call_handle::<T, U, 2>(
+    MoveArgumentsForBuiltinClosure::call_handle::<_, U, 2>(
         function,
-        *get_copy_2_tuple::<Handle<FeedbackVector>, TaggedTaggedIndex, Handle<T>, TaggedSmi>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<
-        N,
-        Handle<NativeContext>,
-        Handle<FeedbackVector>,
-        TaggedTaggedIndex,
-        Handle<T>,
-        TaggedSmi,
-    >::call::<TaggedSmi, U, 3>(
+    MoveArgumentsForBuiltinClosure::call::<_, U, 3>(
         function,
-        *get_copy_3_2::<Handle<FeedbackVector>, TaggedTaggedIndex, Handle<T>, TaggedSmi>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -636,19 +546,19 @@ pub unsafe fn tuple_for_each_with_index_impl_3_input_2<const N: i32>(
     function: *mut MoveArgumentsForBuiltinClosure_3<N, Input, Input, i32, i32>,
     p3: integer_sequence<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure_3::<N, Input, Input, i32, i32>::call_input_2(
+    MoveArgumentsForBuiltinClosure_3::call_input_2(
         function,
-        get_copy_0_tuple::<Input, i32, i32>(tpl),
+        get_copy_0_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure_3::<N, Input, Input, i32, i32>::call::<i32, CallForwardVarargsDescriptor, 1>(
+    MoveArgumentsForBuiltinClosure_3::call::<_, CallForwardVarargsDescriptor, 1>(
         function,
-        *get_copy_1_tuple::<Input, i32, i32>(tpl),
+        *get_copy_1_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure_3::<N, Input, Input, i32, i32>::call::<i32, CallForwardVarargsDescriptor, 2>(
+    MoveArgumentsForBuiltinClosure_3::call::<_, CallForwardVarargsDescriptor, 2>(
         function,
-        *get_copy_2_2::<Input, i32, i32>(tpl),
+        *get_copy_2_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -670,17 +580,9 @@ pub unsafe fn tuple_for_each_with_index_impl_3_input<
 ) where
     V: CallInput<W, 0> + Call<T, *const T, X, N> + Call<U, *const U, W, M>,
 {
-    <V as CallInput<W, 0>>::call(function, get_copy_0_tuple::<Input, T, U>(tpl), rt::zeroed!(integral_constant<usize>));
-    <V as Call<T, *const T, X, N>>::call(
-        function,
-        *get_copy_1_tuple::<Input, T, U>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
-    <V as Call<U, *const U, W, M>>::call(
-        function,
-        *get_copy_2_2::<Input, T, U>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
+    <V as CallInput<W, 0>>::call(function, get_copy_0_tuple(tpl), rt::zeroed!(integral_constant<usize>));
+    <V as Call<T, *const T, X, N>>::call(function, *get_copy_1_tuple(tpl), rt::zeroed!(integral_constant<usize>));
+    <V as Call<U, *const U, W, M>>::call(function, *get_copy_2_2(tpl), rt::zeroed!(integral_constant<usize>));
 }
 
 #[cfg(feature = "v8")]
@@ -690,12 +592,12 @@ pub unsafe fn tuple_for_each_with_index_impl_2_input_2<const N: i32>(
     function: *mut MoveArgumentsForBuiltinClosure_2<N, Input, Input, *mut u32>,
     p3: integer_sequence_2<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure_2::<N, Input, Input, *mut u32>::call_input::<CallTrampolineDescriptor, 0>(
+    MoveArgumentsForBuiltinClosure_2::call_input::<CallTrampolineDescriptor, 0>(
         function,
         get_copy_input_u32_0(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure_2::<N, Input, Input, *mut u32>::call_u32(
+    MoveArgumentsForBuiltinClosure_2::call_u32(
         function,
         *get_copy_input_u32_1(tpl),
         rt::zeroed!(integral_constant<usize>),
@@ -709,41 +611,29 @@ pub unsafe fn tuple_for_each_with_index_impl_5<const N: i32>(
     function: *mut MoveArgumentsForBuiltinClosureTaggedIndex<N, Input, Handle<Name>, Input>,
     p3: integer_sequence_5<usize>,
 ) {
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Handle<Name>, Input>::call::<StoreWithVectorDescriptor, 0>(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call::<StoreWithVectorDescriptor, 0>(
         function,
-        get_copy_0_5::<Input, Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_0_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Handle<Name>, Input>::call_handle::<
-        Name,
-        StoreWithVectorDescriptor,
-        1,
-    >(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call_handle::<_, StoreWithVectorDescriptor, 1>(
         function,
-        *get_copy_1_5::<Input, Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_1_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Handle<Name>, Input>::call::<StoreWithVectorDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call::<StoreWithVectorDescriptor, 2>(
         function,
-        get_copy_2_5::<Input, Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_2_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Handle<Name>, Input>::call_2::<
-        TaggedTaggedIndex,
-        StoreWithVectorDescriptor,
-        3,
-    >(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call_2::<_, StoreWithVectorDescriptor, 3>(
         function,
-        *get_copy_3_tuple::<Input, Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Handle<Name>, Input>::call_handle::<
-        FeedbackVector,
-        StoreWithVectorDescriptor,
-        4,
-    >(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call_handle::<_, StoreWithVectorDescriptor, 4>(
         function,
-        *get_copy_4_tuple::<Input, Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_4_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -760,24 +650,16 @@ pub unsafe fn tuple_for_each_with_index_impl_4_input<T: Copy, U: Copy>(
         + CallTaggedIndex<i32, *const i32, U, 2>
         + CallTaggedIndex<i32, *const i32, U, 3>,
 {
-    <T as CallInput_2<U, 0>>::call(
-        function,
-        get_copy_0_3::<Input, Input, i32, i32>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
-    <T as CallInput_2<U, 1>>::call(
-        function,
-        get_copy_1_3::<Input, Input, i32, i32>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
+    <T as CallInput_2<U, 0>>::call(function, get_copy_0_3(tpl), rt::zeroed!(integral_constant<usize>));
+    <T as CallInput_2<U, 1>>::call(function, get_copy_1_3(tpl), rt::zeroed!(integral_constant<usize>));
     <T as CallTaggedIndex<i32, *const i32, U, 2>>::call(
         function,
-        *get_copy_2_tuple::<Input, Input, i32, i32>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     <T as CallTaggedIndex<i32, *const i32, U, 3>>::call(
         function,
-        *get_copy_3_2::<Input, Input, i32, i32>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -789,24 +671,24 @@ pub unsafe fn tuple_for_each_with_index_impl<T: Copy, const N: i32, U: Copy, V: 
     function: *mut MoveArgumentsForBuiltinClosure<N, U, Input, Input, i32, V>,
     p3: integer_sequence_4<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure::<N, U, Input, Input, i32, V>::call_input::<W, 0>(
+    MoveArgumentsForBuiltinClosure::call_input::<W, 0>(
         function,
-        get_copy_0_3::<Input, Input, i32, Handle<T>>(tpl),
+        get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<N, U, Input, Input, i32, V>::call_input::<W, 1>(
+    MoveArgumentsForBuiltinClosure::call_input::<W, 1>(
         function,
-        get_copy_1_3::<Input, Input, i32, Handle<T>>(tpl),
+        get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<N, U, Input, Input, i32, V>::call::<i32, W, 2>(
+    MoveArgumentsForBuiltinClosure::call::<_, W, 2>(
         function,
-        *get_copy_2_tuple::<Input, Input, i32, Handle<T>>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure::<N, U, Input, Input, i32, V>::call_handle::<T, W, 3>(
+    MoveArgumentsForBuiltinClosure::call_handle::<_, W, 3>(
         function,
-        *get_copy_3_2::<Input, Input, i32, Handle<T>>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -820,21 +702,9 @@ pub unsafe fn tuple_for_each_with_index_impl_3_input_3<T: Copy, U: Copy, V: Copy
 ) where
     U: CallInput<V, 0> + CallInput<V, 1> + Call<T, *const T, W, N>,
 {
-    <U as CallInput<V, 0>>::call(
-        function,
-        get_copy_0_tuple::<Input, Input, T>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
-    <U as CallInput<V, 1>>::call(
-        function,
-        get_copy_1_tuple::<Input, Input, T>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
-    <U as Call<T, *const T, W, N>>::call(
-        function,
-        *get_copy_2_2::<Input, Input, T>(tpl),
-        rt::zeroed!(integral_constant<usize>),
-    );
+    <U as CallInput<V, 0>>::call(function, get_copy_0_tuple(tpl), rt::zeroed!(integral_constant<usize>));
+    <U as CallInput<V, 1>>::call(function, get_copy_1_tuple(tpl), rt::zeroed!(integral_constant<usize>));
+    <U as Call<T, *const T, W, N>>::call(function, *get_copy_2_2(tpl), rt::zeroed!(integral_constant<usize>));
 }
 
 #[cfg(feature = "v8")]
@@ -844,37 +714,29 @@ pub unsafe fn tuple_for_each_with_index_impl_5_2<const N: i32>(
     function: *mut MoveArgumentsForBuiltinClosureTaggedIndex<N, Input, Input, Input>,
     p3: integer_sequence_5<usize>,
 ) {
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Input, Input>::call::<StoreWithVectorDescriptor, 0>(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call::<StoreWithVectorDescriptor, 0>(
         function,
-        get_copy_0_5::<Input, Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_0_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Input, Input>::call::<StoreWithVectorDescriptor, 1>(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call::<StoreWithVectorDescriptor, 1>(
         function,
-        get_copy_1_5::<Input, Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_1_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Input, Input>::call::<StoreWithVectorDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call::<StoreWithVectorDescriptor, 2>(
         function,
-        get_copy_2_5::<Input, Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_2_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Input, Input>::call_2::<
-        TaggedTaggedIndex,
-        StoreWithVectorDescriptor,
-        3,
-    >(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call_2::<_, StoreWithVectorDescriptor, 3>(
         function,
-        *get_copy_3_tuple::<Input, Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureTaggedIndex::<N, Input, Input, Input>::call_handle::<
-        FeedbackVector,
-        StoreWithVectorDescriptor,
-        4,
-    >(
+    MoveArgumentsForBuiltinClosureTaggedIndex::call_handle::<_, StoreWithVectorDescriptor, 4>(
         function,
-        *get_copy_4_tuple::<Input, Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_4_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -886,12 +748,12 @@ pub unsafe fn tuple_for_each_with_index_impl_2_input<const N: i32, T: Copy>(
     function: *mut MoveArgumentsForBuiltinClosure_2<N, Handle<NativeContext>, Input, Input>,
     p3: integer_sequence_2<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure_2::<N, Handle<NativeContext>, Input, Input>::call::<T, 0>(
+    MoveArgumentsForBuiltinClosure_2::call::<T, 0>(
         function,
         get_copy_input_input_input_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure_2::<N, Handle<NativeContext>, Input, Input>::call::<T, 1>(
+    MoveArgumentsForBuiltinClosure_2::call::<T, 1>(
         function,
         get_copy_input_input_input_tuple_2(tpl),
         rt::zeroed!(integral_constant<usize>),
@@ -1058,14 +920,7 @@ pub trait TupleSliceImplFeedbackVector<T, U, V, W>: Sized {
 pub unsafe fn tuple_head_1<T: Copy>(
     tpl: *mut TupleFeedbackVectorFeedbackVector<transform_view<T>>,
 ) -> TupleHandle<Handle<FeedbackVector>> {
-    tuple_slice_impl::<
-        TupleFeedbackVectorFeedbackVector<transform_view<T>>,
-        TupleHandle<Handle<FeedbackVector>>,
-        Handle<FeedbackVector>,
-        0,
-        Handle<FeedbackVector>,
-        transform_view<T>,
-    >(tpl, rt::zeroed!(integer_sequence_1))
+    tuple_slice_impl::<0, _, _, _, _, _>(tpl, rt::zeroed!(integer_sequence_1))
 }
 
 #[inline]
@@ -1074,7 +929,7 @@ where
     T: New<U>,
     *const T: GetOperation<*const U, U>,
 {
-    tuple_slice_impl_0_0::<T, U>(tpl, rt::zeroed!(integer_sequence_1))
+    tuple_slice_impl_0_::<_, U>(tpl, rt::zeroed!(integer_sequence_1))
 }
 
 #[inline]
@@ -1083,12 +938,12 @@ where
     T: NewScopeInfo<U, V>,
     *const T: GetScopeInfo<U, V> + GetScopeInfo_2<V, U>,
 {
-    tuple_slice_impl_2_0::<T, U, V>(tpl, rt::zeroed!(integer_sequence_2<usize>))
+    tuple_slice_impl_2_::<_, U, V>(tpl, rt::zeroed!(integer_sequence_2<usize>))
 }
 
 #[inline]
 pub unsafe fn tuple_head_3<T: Copy, U: Copy, V: Copy>(tpl: *mut tuple<T, U, V>) -> tuple<T, U, V> {
-    tuple_slice_impl_3_0::<T, U, V>(tpl, rt::zeroed!(integer_sequence<usize>))
+    tuple_slice_impl_3__2(tpl, rt::zeroed!(integer_sequence<usize>))
 }
 
 #[inline]
@@ -1147,11 +1002,11 @@ pub trait TupleSliceImplNativeContext_2<T, U, V, W>: Sized {
 /// Drop the first N elements from a tuple.
 #[inline]
 pub unsafe fn tuple_drop_0<T: Copy, U: Copy, V: Copy>(tpl: *mut tuple<*mut T, *mut U, *mut V>) -> tuple<T, U, V> {
-    tuple_slice_impl_3_0_2::<T, U, V>(tpl, rt::zeroed!(integer_sequence<usize>))
+    tuple_slice_impl_3__3(tpl, rt::zeroed!(integer_sequence<usize>))
 }
 
 #[inline]
-pub unsafe fn tuple_drop<T: Copy, U: Copy, const N: usize>(tpl: *mut T) -> U
+pub unsafe fn tuple_drop<const N: usize, T: Copy, U: Copy>(tpl: *mut T) -> U
 where
     *const T: TupleSliceImplNativeContext<U, N>,
 {
@@ -1161,9 +1016,9 @@ where
 #[inline]
 pub unsafe fn tuple_drop_0_2<T: Copy, U: Copy>(tpl: *mut tuple_1_2<*mut T>) -> U
 where
-    U: NewWithU<T, *mut T>,
+    U: NewWithValue<T, *mut T>,
 {
-    tuple_slice_impl_0_0_2::<T, U>(tpl, rt::zeroed!(integer_sequence_1))
+    tuple_slice_impl_0__2(tpl, rt::zeroed!(integer_sequence_1))
 }
 
 #[inline]
@@ -1172,14 +1027,14 @@ where
     U: New<V>,
     *const T: Get_2<V, 1, W, V>,
 {
-    tuple_slice_impl::<T, U, V, 1, W, V>(tpl, rt::zeroed!(integer_sequence_1))
+    tuple_slice_impl::<1, _, _, V, W, V>(tpl, rt::zeroed!(integer_sequence_1))
 }
 
 #[inline]
 pub unsafe fn tuple_drop_1_move_3<T: Copy, U: Copy, V: Copy, W: Copy>(
     tpl: *mut tuple_4<*mut T, *mut U, *mut V, *mut W>,
 ) -> tuple<U, V, W> {
-    tuple_slice_impl_3_1::<T, U, V, W>(tpl, rt::zeroed!(integer_sequence<usize>))
+    tuple_slice_impl_4_(tpl, rt::zeroed!(integer_sequence<usize>))
 }
 
 #[inline]
@@ -1195,12 +1050,13 @@ where
     )
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn tuple_drop_1_move_2<T: Copy, U: Copy, V: Copy>(tpl: *mut tuple_2<*mut T, *mut U>) -> V
 where
-    V: NewWithU<U, *mut U>,
+    V: NewWithValue<U, *mut U>,
 {
-    tuple_slice_impl_0_1::<T, U, V>(tpl, rt::zeroed!(integer_sequence_1))
+    tuple_slice_impl_1_(tpl, rt::zeroed!(integer_sequence_1))
 }
 
 #[cfg(feature = "v8")]
@@ -1208,7 +1064,7 @@ where
 pub unsafe fn tuple_drop_1_input<T: Copy, U: Copy, V: Copy, W: Copy>(
     tpl: *mut tuple_7<*mut Input, *mut T, *mut Input, *mut U, *mut U, *mut V, *mut W>,
 ) -> tuple_6<T, Input, U, U, V, W> {
-    tuple_slice_impl_6::<T, U, V, W>(tpl, rt::zeroed!(integer_sequence_6))
+    tuple_slice_impl_6(tpl, rt::zeroed!(integer_sequence_6))
 }
 
 #[cfg(feature = "v8")]
@@ -1216,7 +1072,7 @@ pub unsafe fn tuple_drop_1_input<T: Copy, U: Copy, V: Copy, W: Copy>(
 pub unsafe fn tuple_drop_1_input_2<T: Copy, U: Copy, V: Copy>(
     tpl: *mut tuple_6<*mut Input, *mut T, *mut U, *mut V, *mut TaggedTaggedIndex, *mut Handle<FeedbackVector>>,
 ) -> tuple_5<T, U, V, TaggedTaggedIndex, Handle<FeedbackVector>> {
-    tuple_slice_impl_5_1::<T, U, V>(tpl, rt::zeroed!(integer_sequence_5<usize>))
+    tuple_slice_impl_6_(tpl, rt::zeroed!(integer_sequence_5<usize>))
 }
 
 #[cfg(feature = "v8")]
@@ -1224,7 +1080,7 @@ pub unsafe fn tuple_drop_1_input_2<T: Copy, U: Copy, V: Copy>(
 pub unsafe fn tuple_drop_5<T: Copy, U: Copy>(
     tpl: *mut tuple_6<T, Input, Input, Input, U, Handle<FeedbackVector>>,
 ) -> TupleHandle<Handle<FeedbackVector>> {
-    tuple_slice_impl_0_5::<T, U>(tpl, rt::zeroed!(integer_sequence_1))
+    tuple_slice_impl_5_(tpl, rt::zeroed!(integer_sequence_1))
 }
 
 #[cfg(feature = "v8")]
@@ -1233,25 +1089,27 @@ impl<T: Copy, U: Copy, V: Copy> TupleDrop<tuple<T, U, V>, 0> for *mut tuple<*mut
     unsafe fn tuple_drop(tpl: Self) -> tuple<T, U, V> { tuple_drop_0::<T, U, V>(tpl) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*mut tuple_2<*mut Register, *mut Register> as TupleDrop<TupleRegisterRegister, 0>: tuple_drop(tpl: Self) -> TupleRegisterRegister = tuple_drop::<tuple_2<*mut Register, *mut Register>, TupleRegisterRegister, 0>);
+rt::forward!(*mut tuple_2<*mut Register, *mut Register> as TupleDrop<TupleRegisterRegister, 0>: tuple_drop(tpl: Self) -> TupleRegisterRegister = tuple_drop::<0, tuple_2<*mut Register, *mut Register>, TupleRegisterRegister>);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*mut tuple_2<*mut Input, *mut TaggedSmi> as TupleDrop<TupleInputSmi, 0>: tuple_drop(tpl: Self) -> TupleInputSmi = tuple_drop::<tuple_2<*mut Input, *mut TaggedSmi>, TupleInputSmi, 0>);
+rt::forward!(*mut tuple_2<*mut Input, *mut TaggedSmi> as TupleDrop<TupleInputSmi, 0>: tuple_drop(tpl: Self) -> TupleInputSmi = tuple_drop::<0, tuple_2<*mut Input, *mut TaggedSmi>, TupleInputSmi>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy> TupleDrop<TupleInputInput, 1> for *mut tuple<*mut T, *mut Input, *mut Input> {
     #[inline(always)]
     unsafe fn tuple_drop(tpl: Self) -> TupleInputInput {
-        tuple_drop::<tuple<*mut T, *mut Input, *mut Input>, TupleInputInput, 1>(tpl)
+        tuple_drop::<1, tuple<*mut T, *mut Input, *mut Input>, TupleInputInput>(tpl)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut tuple<*mut Input, *mut Handle<ScopeInfo>, *mut u32> as TupleDrop<TupleScopeInfo, 1>: tuple_drop(tpl: Self) -> TupleScopeInfo = tuple_drop::<tuple<*mut Input, *mut Handle<ScopeInfo>, *mut u32>, TupleScopeInfo, 1>);
+rt::forward!(*mut tuple<*mut Input, *mut Handle<ScopeInfo>, *mut u32> as TupleDrop<TupleScopeInfo, 1>: tuple_drop(tpl: Self) -> TupleScopeInfo = tuple_drop::<1, tuple<*mut Input, *mut Handle<ScopeInfo>, *mut u32>, TupleScopeInfo>);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleInputMoveSharedFunctionInfo as TupleDrop<TupleSharedFunctionInfoFeedbackCell, 1>: tuple_drop(tpl: Self) -> TupleSharedFunctionInfoFeedbackCell = tuple_drop::<TupleInputMoveSharedFunctionInfo, TupleSharedFunctionInfoFeedbackCell, 1>);
+rt::forward!(*mut TupleInputMoveSharedFunctionInfo as TupleDrop<TupleSharedFunctionInfoFeedbackCell, 1>: tuple_drop(tpl: Self) -> TupleSharedFunctionInfoFeedbackCell = tuple_drop::<1, TupleInputMoveSharedFunctionInfo, TupleSharedFunctionInfoFeedbackCell>);
 #[cfg(feature = "v8")]
-rt::forward!(*mut tuple<*mut Input, *mut Input, *mut u32> as TupleDrop<TupleInputU32, 1>: tuple_drop(tpl: Self) -> TupleInputU32 = tuple_drop::<tuple<*mut Input, *mut Input, *mut u32>, TupleInputU32, 1>);
+rt::forward!(*mut tuple<*mut Input, *mut Input, *mut u32> as TupleDrop<TupleInputU32, 1>: tuple_drop(tpl: Self) -> TupleInputU32 = tuple_drop::<1, tuple<*mut Input, *mut Input, *mut u32>, TupleInputU32>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, const N: usize, U: Copy> TupleDrop<TupleFeedbackVectorFeedbackVector<transform_view<T>>, N> for *mut U
@@ -1260,13 +1118,15 @@ where
 {
     #[inline(always)]
     unsafe fn tuple_drop(tpl: Self) -> TupleFeedbackVectorFeedbackVector<transform_view<T>> {
-        tuple_drop::<U, TupleFeedbackVectorFeedbackVector<transform_view<T>>, N>(tpl)
+        tuple_drop::<N, U, TupleFeedbackVectorFeedbackVector<transform_view<T>>>(tpl)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut tuple_2<*mut Handle<NativeContext>, *mut Register> as TupleDrop<TupleRegister, 1>: tuple_drop(tpl: Self) -> TupleRegister = tuple_drop_1_move_2::<Handle<NativeContext>, Register, TupleRegister>);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy> TupleDrop<TupleInput, 1> for *mut tuple_2<*mut T, *mut Input> {
     #[inline(always)]
@@ -1294,7 +1154,7 @@ pub trait TupleForEachWithIndexImpl_3<const N: i32, T, Function, U>: Sized {
 /// `i` is passed as an std::integral_constant<size_t>, rather than a raw size_t,
 /// to allow it to be used
 #[inline]
-pub unsafe fn tuple_for_each_with_index_tuple_ref_4<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Function: Copy>(
+pub unsafe fn tuple_for_each_with_index_tuple_ref_4<Function: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     tpl: *mut tuple_5<T, U, V, W, X>,
     function: *mut Function,
 ) where
@@ -1305,10 +1165,10 @@ pub unsafe fn tuple_for_each_with_index_tuple_ref_4<T: Copy, U: Copy, V: Copy, W
 
 #[inline]
 pub unsafe fn tuple_for_each_with_index<
+    Function: Copy,
     T: Copy,
     U: Copy,
     V: Copy,
-    Function: Copy,
     W: Copy,
     const N: usize,
     const M: usize,
@@ -1318,11 +1178,7 @@ pub unsafe fn tuple_for_each_with_index<
 ) where
     Function: Call<T, *const T, W, 0> + Call<U, *const U, W, N> + Call<V, *const V, W, M>,
 {
-    tuple_for_each_with_index_impl_3_tuple::<T, U, V, Function, W, N, M>(
-        tpl,
-        function,
-        rt::zeroed!(integer_sequence<usize>),
-    );
+    tuple_for_each_with_index_impl_3_tuple::<_, _, _, _, W, N, M>(tpl, function, rt::zeroed!(integer_sequence<usize>));
 }
 
 #[cfg(feature = "v8")]
@@ -1338,7 +1194,7 @@ pub unsafe fn tuple_for_each_with_index_feedback_vector_2<const N: i32, T: Copy>
         TaggedSmi,
     >,
 ) {
-    tuple_for_each_with_index_impl_4_feedback_vector_2::<N, T>(tpl, function, rt::zeroed!(integer_sequence_4<usize>));
+    tuple_for_each_with_index_impl_4_feedback_vector_2::<_, T>(tpl, function, rt::zeroed!(integer_sequence_4<usize>));
 }
 
 #[cfg(feature = "v8")]
@@ -1354,12 +1210,12 @@ pub unsafe fn tuple_for_each_with_index_feedback_vector<T: Copy, const N: i32, U
         TaggedSmi,
     >,
 ) {
-    tuple_for_each_with_index_impl_4_feedback_vector::<T, N, U>(tpl, function, rt::zeroed!(integer_sequence_4<usize>));
+    tuple_for_each_with_index_impl_4_feedback_vector::<_, _, U>(tpl, function, rt::zeroed!(integer_sequence_4<usize>));
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn tuple_for_each_with_index_tuple_ref_3<T: Copy, U: Copy, V: Copy, Function: Copy, W: Copy>(
+pub unsafe fn tuple_for_each_with_index_tuple_ref_3<Function: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
     tpl: *mut tuple_4<T, Input, U, V>,
     function: *mut Function,
 ) where
@@ -1369,29 +1225,25 @@ pub unsafe fn tuple_for_each_with_index_tuple_ref_3<T: Copy, U: Copy, V: Copy, F
 }
 
 #[inline]
-pub unsafe fn tuple_for_each_with_index_tuple_ref<T: Copy, Function: Copy, U: Copy, V: Copy, W: Copy, const N: usize>(
+pub unsafe fn tuple_for_each_with_index_tuple_ref<Function: Copy, T: Copy, U: Copy, V: Copy, W: Copy, const N: usize>(
     tpl: *mut T,
     function: *mut Function,
 ) where
     Function: Call<U, *const U, V, 0> + Call<W, *const W, V, N>,
     *const T: GetScopeInfo<U, W> + GetScopeInfo_2<W, U>,
 {
-    tuple_for_each_with_index_impl_2_tuple::<T, Function, U, V, W, N>(
-        tpl,
-        function,
-        rt::zeroed!(integer_sequence_2<usize>),
-    );
+    tuple_for_each_with_index_impl_2_tuple::<_, _, U, V, W, N>(tpl, function, rt::zeroed!(integer_sequence_2<usize>));
 }
 
 #[inline]
-pub unsafe fn tuple_for_each_with_index_tuple_ref_2<T: Copy, Function: Copy, U: Copy, V: Copy>(
+pub unsafe fn tuple_for_each_with_index_tuple_ref_2<Function: Copy, T: Copy, U: Copy, V: Copy>(
     tpl: *mut T,
     function: *mut Function,
 ) where
     Function: CallRegister<U, *const U, V, 0>,
     *const T: GetOperation<*const U, U>,
 {
-    tuple_for_each_with_index_impl_0_tuple::<T, Function, U, V>(tpl, function, rt::zeroed!(integer_sequence_1));
+    tuple_for_each_with_index_impl_0_tuple::<_, _, U, V>(tpl, function, rt::zeroed!(integer_sequence_1));
 }
 
 #[cfg(feature = "v8")]
@@ -1400,15 +1252,15 @@ pub unsafe fn tuple_for_each_with_index_input_6<const N: i32>(
     tpl: *mut tuple<Input, i32, i32>,
     function: *mut MoveArgumentsForBuiltinClosure_3<N, Input, Input, i32, i32>,
 ) {
-    tuple_for_each_with_index_impl_3_input_2::<N>(tpl, function, rt::zeroed!(integer_sequence<usize>));
+    tuple_for_each_with_index_impl_3_input_2(tpl, function, rt::zeroed!(integer_sequence<usize>));
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn tuple_for_each_with_index_input_3<
+    Function: Copy,
     T: Copy,
     U: Copy,
-    Function: Copy,
     V: Copy,
     W: Copy,
     const N: usize,
@@ -1419,11 +1271,7 @@ pub unsafe fn tuple_for_each_with_index_input_3<
 ) where
     Function: CallInput<V, 0> + Call<T, *const T, W, N> + Call<U, *const U, V, M>,
 {
-    tuple_for_each_with_index_impl_3_input::<T, U, Function, V, W, N, M>(
-        tpl,
-        function,
-        rt::zeroed!(integer_sequence<usize>),
-    );
+    tuple_for_each_with_index_impl_3_input::<_, _, _, V, W, N, M>(tpl, function, rt::zeroed!(integer_sequence<usize>));
 }
 
 #[cfg(feature = "v8")]
@@ -1432,22 +1280,18 @@ pub unsafe fn tuple_for_each_with_index_input_5<const N: i32>(
     tpl: *mut TupleInputU32,
     function: *mut MoveArgumentsForBuiltinClosure_2<N, Input, Input, *mut u32>,
 ) {
-    tuple_for_each_with_index_impl_2_input_2::<N>(tpl, function, rt::zeroed!(integer_sequence_2<usize>));
+    tuple_for_each_with_index_impl_2_input_2(tpl, function, rt::zeroed!(integer_sequence_2<usize>));
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn tuple_for_each_with_index_input_4<T: Copy, Function: Copy, U: Copy, V: Copy, const N: usize>(
+pub unsafe fn tuple_for_each_with_index_input_4<Function: Copy, T: Copy, U: Copy, V: Copy, const N: usize>(
     tpl: *mut tuple<Input, Input, T>,
     function: *mut Function,
 ) where
     Function: CallInput<U, 0> + CallInput<U, 1> + Call<T, *const T, V, N>,
 {
-    tuple_for_each_with_index_impl_3_input_3::<T, Function, U, V, N>(
-        tpl,
-        function,
-        rt::zeroed!(integer_sequence<usize>),
-    );
+    tuple_for_each_with_index_impl_3_input_3::<_, _, U, V, N>(tpl, function, rt::zeroed!(integer_sequence<usize>));
 }
 
 #[cfg(feature = "v8")]
@@ -1473,7 +1317,7 @@ pub unsafe fn tuple_for_each_with_index_input_2<Function: Copy, T: Copy>(tpl: *m
 where
     Function: CallInput_3<T>,
 {
-    tuple_for_each_with_index_impl_0_input::<Function, T>(tpl, function, rt::zeroed!(integer_sequence_1));
+    tuple_for_each_with_index_impl_0_input::<_, T>(tpl, function, rt::zeroed!(integer_sequence_1));
 }
 
 #[cfg(feature = "v8")]
@@ -1501,9 +1345,6 @@ impl<const N: i32>
         >,
     ) {
         tuple_for_each_with_index::<
-            ExternalReference,
-            i32,
-            Handle<FunctionTemplateInfo>,
             MoveArgumentsForBuiltinClosure_3<
                 N,
                 Handle<NativeContext>,
@@ -1511,6 +1352,9 @@ impl<const N: i32>
                 i32,
                 Handle<FunctionTemplateInfo>,
             >,
+            ExternalReference,
+            i32,
+            Handle<FunctionTemplateInfo>,
             (),
             0,
             0,
@@ -1537,10 +1381,10 @@ impl<const N: i32>
         >,
     ) {
         tuple_for_each_with_index::<
+            MoveArgumentsForBuiltinClosure_3<N, Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>,
             Handle<Name>,
             TaggedTaggedIndex,
             Handle<FeedbackVector>,
-            MoveArgumentsForBuiltinClosure_3<N, Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>,
             (),
             0,
             2,
@@ -1556,7 +1400,7 @@ where
 {
     #[inline(always)]
     unsafe fn tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_2<N, T, U, V>) {
-        tuple_for_each_with_index::<Register, W, X, MoveArgumentsForBuiltinClosure_2<N, T, U, V>, Y, 1, 2>(
+        tuple_for_each_with_index::<MoveArgumentsForBuiltinClosure_2<N, T, U, V>, Register, W, X, Y, 1, 2>(
             tpl, function,
         )
     }
@@ -1644,10 +1488,10 @@ where
         function: *mut MoveArgumentsForBuiltinClosure<N, Input, T, Input, TaggedTaggedIndex, Handle<FeedbackVector>>,
     ) {
         tuple_for_each_with_index_tuple_ref_3::<
+            MoveArgumentsForBuiltinClosure<N, Input, T, Input, TaggedTaggedIndex, Handle<FeedbackVector>>,
             T,
             TaggedTaggedIndex,
             Handle<FeedbackVector>,
-            MoveArgumentsForBuiltinClosure<N, Input, T, Input, TaggedTaggedIndex, Handle<FeedbackVector>>,
             (),
         >(tpl, function)
     }
@@ -1660,7 +1504,7 @@ where
 {
     #[inline(always)]
     unsafe fn tuple_for_each_with_index(tpl: Self, function: *mut T) {
-        tuple_for_each_with_index_tuple_ref_3::<U, i32, V, T, W>(tpl, function)
+        tuple_for_each_with_index_tuple_ref_3::<T, U, i32, V, W>(tpl, function)
     }
 }
 
@@ -1674,8 +1518,8 @@ impl<const N: i32, T: Copy> TupleForEachWithIndex<MoveArgumentsForBuiltinClosure
         function: *mut MoveArgumentsForBuiltinClosure_2<N, Input, Handle<ScopeInfo>, u32>,
     ) {
         tuple_for_each_with_index_tuple_ref::<
-            TupleScopeInfo,
             MoveArgumentsForBuiltinClosure_2<N, Input, Handle<ScopeInfo>, u32>,
+            TupleScopeInfo,
             Handle<ScopeInfo>,
             T,
             u32,
@@ -1685,7 +1529,7 @@ impl<const N: i32, T: Copy> TupleForEachWithIndex<MoveArgumentsForBuiltinClosure
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleSharedFunctionInfoFeedbackCell as TupleForEachWithIndex<MoveArgumentsForBuiltinClosureFastNewClosure, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureFastNewClosure) = tuple_for_each_with_index_tuple_ref::<TupleSharedFunctionInfoFeedbackCell, MoveArgumentsForBuiltinClosureFastNewClosure, Handle<SharedFunctionInfo>, FastNewClosureDescriptor, Handle<FeedbackCell>, 1>);
+rt::forward!(*mut TupleSharedFunctionInfoFeedbackCell as TupleForEachWithIndex<MoveArgumentsForBuiltinClosureFastNewClosure, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureFastNewClosure) = tuple_for_each_with_index_tuple_ref::<MoveArgumentsForBuiltinClosureFastNewClosure, TupleSharedFunctionInfoFeedbackCell, Handle<SharedFunctionInfo>, FastNewClosureDescriptor, Handle<FeedbackCell>, 1>);
 
 #[cfg(feature = "v8")]
 impl<const N: i32> TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_4<N, *mut Register, *mut Register>, ()>
@@ -1697,8 +1541,8 @@ impl<const N: i32> TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_4<N, *mu
         function: *mut MoveArgumentsForBuiltinClosure_4<N, *mut Register, *mut Register>,
     ) {
         tuple_for_each_with_index_tuple_ref::<
-            TupleRegisterRegister,
             MoveArgumentsForBuiltinClosure_4<N, *mut Register, *mut Register>,
+            TupleRegisterRegister,
             Register,
             (),
             Register,
@@ -1710,11 +1554,11 @@ impl<const N: i32> TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_4<N, *mu
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleRegisterFeedbackVector as TupleForEachWithIndexName<MoveArgumentsForBuiltinClosureLoadICRegister, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureLoadICRegister) = tuple_for_each_with_index_register);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleRegister as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, *mut Register>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, *mut Register>) = tuple_for_each_with_index_tuple_ref_2::<TupleRegister, MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, *mut Register>, Register, ()>);
+rt::forward!(*mut TupleRegister as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, *mut Register>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, *mut Register>) = tuple_for_each_with_index_tuple_ref_2::<MoveArgumentsForBuiltinClosure_5<{ builtin::CopyFastSmiOrObjectElements }, *mut Register>, TupleRegister, Register, ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleRegister as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumeric }, Handle<NativeContext>, *mut Register>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumeric }, Handle<NativeContext>, *mut Register>) = tuple_for_each_with_index_tuple_ref_2::<TupleRegister, MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumeric }, Handle<NativeContext>, *mut Register>, Register, ToNumericDescriptor>);
+rt::forward!(*mut TupleRegister as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumeric }, Handle<NativeContext>, *mut Register>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumeric }, Handle<NativeContext>, *mut Register>) = tuple_for_each_with_index_tuple_ref_2::<MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumeric }, Handle<NativeContext>, *mut Register>, TupleRegister, Register, ToNumericDescriptor>);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleXMMRegister as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegister>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegister>) = tuple_for_each_with_index_tuple_ref_2::<TupleXMMRegister, MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegister>, XMMRegister, ()>);
+rt::forward!(*mut TupleXMMRegister as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegister>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegister>) = tuple_for_each_with_index_tuple_ref_2::<MoveArgumentsForBuiltinClosure_5<{ builtin::NewHeapNumber }, *mut XMMRegister>, TupleXMMRegister, XMMRegister, ()>);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleRegister as TupleForEachWithIndex_2<MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumber }, Handle<NativeContext>, *mut Register>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_4<{ builtin::ToNumber }, Handle<NativeContext>, *mut Register>) = tuple_for_each_with_index_register_2);
 
@@ -1744,9 +1588,9 @@ where
         function: *mut MoveArgumentsForBuiltinClosure_3<N, T, Input, U, Handle<V>>,
     ) {
         tuple_for_each_with_index_input_3::<
+            MoveArgumentsForBuiltinClosure_3<N, T, Input, U, Handle<V>>,
             U,
             Handle<V>,
-            MoveArgumentsForBuiltinClosure_3<N, T, Input, U, Handle<V>>,
             W,
             (),
             0,
@@ -1756,7 +1600,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut tuple<Input, Handle<InternalizedString>, Register> as TupleForEachWithIndex<MoveArgumentsForBuiltinClosureStringEqual, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureStringEqual) = tuple_for_each_with_index_input_3::<Handle<InternalizedString>, Register, MoveArgumentsForBuiltinClosureStringEqual, StringEqualDescriptor, StringEqualDescriptor, 1, 2>);
+rt::forward!(*mut tuple<Input, Handle<InternalizedString>, Register> as TupleForEachWithIndex<MoveArgumentsForBuiltinClosureStringEqual, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureStringEqual) = tuple_for_each_with_index_input_3::<MoveArgumentsForBuiltinClosureStringEqual, Handle<InternalizedString>, Register, StringEqualDescriptor, StringEqualDescriptor, 1, 2>);
 
 #[cfg(feature = "v8")]
 impl<const N: i32> TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_2<N, Input, Input, *mut u32>, ()>
@@ -1778,9 +1622,9 @@ rt::forward!(*mut TupleInputSmi as TupleForEachWithIndex_2<MoveArgumentsForBuilt
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleInputTaggedIndexTaggedIndex as TupleForEachWithIndexName<MoveArgumentsForBuiltinClosureGetIteratorWithFeedback, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureGetIteratorWithFeedback) = template_utils::tuple_for_each_with_index_input_4);
 #[cfg(feature = "v8")]
-rt::forward!(*mut tuple<Input, Input, Register> as TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_2<{ builtin::StringEqual }, Input, Input, Register>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_2<{ builtin::StringEqual }, Input, Input, Register>) = tuple_for_each_with_index_input_4::<Register, MoveArgumentsForBuiltinClosure_2<{ builtin::StringEqual }, Input, Input, Register>, StringEqualDescriptor, StringEqualDescriptor, 2>);
+rt::forward!(*mut tuple<Input, Input, Register> as TupleForEachWithIndex<MoveArgumentsForBuiltinClosure_2<{ builtin::StringEqual }, Input, Input, Register>, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosure_2<{ builtin::StringEqual }, Input, Input, Register>) = tuple_for_each_with_index_input_4::<MoveArgumentsForBuiltinClosure_2<{ builtin::StringEqual }, Input, Input, Register>, Register, StringEqualDescriptor, StringEqualDescriptor, 2>);
 #[cfg(feature = "v8")]
-rt::forward!(*mut tuple<Input, Input, TaggedSmi> as TupleForEachWithIndex<MoveArgumentsForBuiltinClosureDeleteProperty, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureDeleteProperty) = tuple_for_each_with_index_input_4::<TaggedSmi, MoveArgumentsForBuiltinClosureDeleteProperty, DeletePropertyDescriptor, (), 0>);
+rt::forward!(*mut tuple<Input, Input, TaggedSmi> as TupleForEachWithIndex<MoveArgumentsForBuiltinClosureDeleteProperty, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureDeleteProperty) = tuple_for_each_with_index_input_4::<MoveArgumentsForBuiltinClosureDeleteProperty, TaggedSmi, DeletePropertyDescriptor, (), 0>);
 #[cfg(feature = "v8")]
 rt::forward!(*mut tuple_4<Input, Input, Input, Input> as TupleForEachWithIndexName<MoveArgumentsForBuiltinClosureStringFastLocaleCompare, ()>: tuple_for_each_with_index(tpl: Self, function: *mut MoveArgumentsForBuiltinClosureStringFastLocaleCompare) = template_utils::tuple_for_each_with_index_input_5);
 #[cfg(feature = "v8")]
@@ -1812,3 +1656,9 @@ where
         tuple_for_each_with_index_input_2::<Function, T>(tpl, function)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/base/template_utils.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

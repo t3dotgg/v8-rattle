@@ -4,28 +4,27 @@
 //
 // From test/cctest/test-api-incumbent.cc
 
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
-use crate::include::v8_data::Data;
+use std::ptr;
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_external::External;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_primitive::{Integer, undefined};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, ObjectTemplate};
+use crate::include::v8_template::ConstructorBehavior;
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
 use crate::lib::optional::OptionalBackupIncumbentScope;
 use crate::lib::span::span;
 use crate::src::api::api::validate_callback_info_value;
 use crate::src::base::logging::{check, check_lt, cmp_eq_impl_local, v8_fatal};
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::copies::base::logging::cmp_eq_impl_isize_3;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::test_::cctest::cctest::{ApiTestFuzzer, CcTest, RegisterThreadedTest, compile_run_str, v8_str};
@@ -46,7 +45,7 @@ pub struct IncumbentTestExpectations {
 impl IncumbentTestExpectations {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { incumbent_context: Local::<Context>::new(), function_context: Local::<Context>::new(), call_count: 0 }
+        Self { incumbent_context: Local::new(), function_context: Local::new(), call_count: 0 }
     }
 }
 
@@ -60,44 +59,41 @@ pub unsafe fn function_with_incumbent_check(info: *const FunctionCallbackInfo<Va
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
     ApiTestFuzzer::fuzz();
     let expected = External::value(
-        Local::<External>::arrow(&FunctionCallbackInfo::<Value>::data_v2(info).as_external()),
+        Local::arrow(&FunctionCallbackInfo::<Value>::data_v2(info).as_external()),
         INCUMBENT_TEST_EXPECTATIONS_TAG,
     ) as *mut IncumbentTestExpectations;
     (*expected).call_count = (*expected).call_count.wrapping_add(1);
     let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
     let context = Isolate::get_current_context(isolate);
-    let _cmp = cmp_eq_impl_local::<Context, Context>(&raw const (*expected).function_context, &raw const context);
+    let _cmp = cmp_eq_impl_local(&raw const (*expected).function_context, &raw const context);
     rt::check!(_cmp, v8_fatal, c"expected->function_context == context");
-    let _cmp = cmp_eq_impl_local::<Context, Context>(
-        &raw const (*expected).incumbent_context,
-        &Isolate::get_incumbent_context(isolate),
-    );
+    let _cmp = cmp_eq_impl_local(&raw const (*expected).incumbent_context, &Isolate::get_incumbent_context(isolate));
     rt::check!(_cmp, v8_fatal, c"expected->incumbent_context == isolate->GetIncumbentContext()");
     if FunctionCallbackInfo::<Value>::is_construct_call(info) {
         let mut instance = Function::new_instance_with_argc(
-            Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+            Local::arrow(&MaybeLocal::to_local_checked(&mut Function::make(
                 context,
                 Some(empty_handler),
-                Local::<Data>::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
             ))),
             context,
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         );
-        ReturnValue::<Value>::set_local::<Object>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            MaybeLocal::<Object>::to_local_checked(&raw mut instance),
+            MaybeLocal::to_local_checked(&raw mut instance),
         );
     } else {
-        let value = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+        let value = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(v8_str(c"id".as_ptr())),
+            Local::from_local(v8_str(c"id".as_ptr())),
         ));
-        ReturnValue::<Value>::set_local::<Value>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), value);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), value);
     }
 }
 
@@ -123,33 +119,29 @@ pub unsafe fn setup_cross_context_test(
     let n: i32 = 4; // Ignition, Sparkplug, Maglev, TurboFan.
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).baseline_batch_compilation, false);
-    *ret = LocalVector::<Context>::new(isolate);
+    *ret = LocalVector::new(isolate);
     let _contexts = rt::guard(ret);
     let token = v8_str(c"<security token>".as_ptr());
     for i in 0..n {
         let context = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
-        LocalVector::<Context>::push_back(ret, context);
+        LocalVector::push_back(ret, context);
         // Allow cross-domain access.
-        Context::set_security_token(Local::<Context>::arrow(&raw const context), Local::<Value>::from_local(token));
+        Context::set_security_token(Local::arrow(&raw const context), Local::from_local(token));
         // Set 'id' property on the Object.prototype in each realm.
         {
             rt::object!(context_scope = ContextScope::construct(context));
             rt::local!(src, array<i8, 30>);
-            sn_print_f(
-                <span<i8>>::from_array_mut::<array<i8, 30>, 30>(src),
-                c"Object.prototype.id = %d".as_ptr(),
-                rt::va!(i),
-            );
-            compile_run_str(array::<i8, 30>::data_mut(src));
+            snprintf(<span<i8>>::from_array_mut::<30, _>(src), c"Object.prototype.id = %d".as_ptr(), rt::va!(i));
+            compile_run_str(array::data_mut(src));
         }
     }
     let expected_incumbent_context_ptr =
@@ -157,29 +149,27 @@ pub unsafe fn setup_cross_context_test(
     // Create cross-realm references in every realm's global object and
     // a constructor function that also checks the incumbent context.
     for i in 0..n {
-        let context = *LocalVector::<Context>::index(ret, i as usize);
+        let context = *LocalVector::index(ret, i as usize);
         rt::object!(context_scope = ContextScope::construct(context));
         // Add "realmX" properties referencing contextX->global.
         for j in 0..n {
-            let another_context = *LocalVector::<Context>::index(ret, j as usize);
+            let another_context = *LocalVector::index(ret, j as usize);
             rt::local!(name, array<i8, 30>);
-            sn_print_f(<span<i8>>::from_array_mut::<array<i8, 30>, 30>(name), c"realm%d".as_ptr(), rt::va!(j));
+            snprintf(<span<i8>>::from_array_mut::<30, _>(name), c"realm%d".as_ptr(), rt::va!(j));
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set(
-                    Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+                Maybe::from_just_move(&mut Object::set(
+                    Local::arrow(&Context::global(Local::arrow(&raw const context))),
                     context,
-                    Local::<Value>::from_local(v8_str(array::<i8, 30>::data_mut(name))),
-                    Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(
-                        &raw const another_context
-                    )))
+                    Local::from_local(v8_str(array::data_mut(name))),
+                    Local::from_local_object(Context::global(Local::arrow(&raw const another_context)))
                 )),
                 c"context->Global() ->Set(context, v8_str(name.data()), another_context->Global()) .FromJust()"
             );
             // Check that 'id' property matches the realm index.
             rt::local!(src, array<i8, 30>);
-            sn_print_f(<span<i8>>::from_array_mut::<array<i8, 30>, 30>(src), c"realm%d.id".as_ptr(), rt::va!(j));
-            let value = compile_run_str(array::<i8, 30>::data_mut(src));
-            let _cmp = cmp_eq_impl_isize_3(j, Integer::value(Local::<Integer>::arrow(&value.as_integer())));
+            snprintf(<span<i8>>::from_array_mut::<30, _>(src), c"realm%d.id".as_ptr(), rt::va!(j));
+            let value = compile_run_str(array::data_mut(src));
+            let _cmp = cmp_eq_impl_isize_3(j, Integer::value(Local::arrow(&value.as_integer())));
             rt::check!(_cmp, v8_fatal, c"j == value.As<Integer>()->Value()");
         }
         // Create some helper functions so we can chain calls:
@@ -189,23 +179,23 @@ pub unsafe fn setup_cross_context_test(
         // and tier them up to the i-th level.
         compile_run_str(c"\n        // This funcs set is used for collecting the names of the helper\n        // functions defined below. We have to query the property names\n        // in a separate script because otherwise the function definitions\n        // would be hoisted above and it wouldn't be possible to compute the\n        // diff of properties set before and after the functions are defined.\n        var funcs = Object.getOwnPropertyNames(globalThis);\n    ".as_ptr());
         compile_run_str(c"\n        function call_spread(g, ...args) { return g(...args); }\n        function call_via_apply(g, args_array) {\n          return g.apply(undefined, args_array);\n        }\n        function call_via_reflect(g, args_array) {\n          return Reflect.apply(g, undefined, args_array);\n        }\n        function construct_spread(g, ...args) { return new g(...args); }\n        function construct_via_reflect(g, args_array) {\n          return Reflect.construct(g, args_array);\n        }\n\n        function call0(g) { return g(); }\n        function call0_via_call(g, self) { return g.call(self); }\n\n        function construct0(g) { return new g(); }\n\n        function call1(f, arg) { return f(arg); }\n        function call1_via_call(g, self, arg) { return g.call(self, arg); }\n\n        function call2(f, arg1, arg2) { return f(arg1, arg2); }\n        function call2_via_call(g, self, arg1, arg2) {\n          return g.call(self, arg1, arg2);\n        }\n\n        // Get only names of the functions added above.\n        funcs = (Object.getOwnPropertyNames(globalThis).filter(\n          (name) => { return !funcs.includes(name); }\n        ));\n        if (funcs.length == 0) {\n          // Sanity check that the script is not broken.\n          %SystemBreak();\n        }\n        // Convert names to functions.\n        funcs = funcs.map((name) => globalThis[name]);\n\n        // Compile them according to current context's level ('id' value).\n        if (id > 0) {\n          console.log(\"=== #\"+id);\n          if (id == 1 && %IsSparkplugEnabled()) {\n            funcs.forEach((f) => {\n              %CompileBaseline(f);\n            });\n          } else if (id == 2 && %IsMaglevEnabled()) {\n            funcs.forEach((f) => {\n              %PrepareFunctionForOptimization(f);\n              %OptimizeMaglevOnNextCall(f);\n            });\n          } else if (id == 3 && %IsTurbofanEnabled()) {\n            funcs.forEach((f) => {\n              %PrepareFunctionForOptimization(f);\n              %OptimizeFunctionOnNextCall(f);\n            });\n          }\n        }\n    ".as_ptr());
-        let func = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let func = MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(function_with_incumbent_check),
-            Local::<Data>::from_local_external(expected_incumbent_context_ptr),
+            Local::from_local_external(expected_incumbent_context_ptr),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ));
         rt::local!(name, array<i8, 30>);
-        sn_print_f(<span<i8>>::from_array_mut::<array<i8, 30>, 30>(name), c"realm%d.f".as_ptr(), rt::va!(i));
-        Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(array::<i8, 30>::data_mut(name)));
+        snprintf(<span<i8>>::from_array_mut::<30, _>(name), c"realm%d.f".as_ptr(), rt::va!(i));
+        Function::set_name(Local::arrow(&raw const func), v8_str(array::data_mut(name)));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&raw const context))),
                 context,
-                Local::<Value>::from_local(v8_str(c"f".as_ptr())),
-                Local::<Value>::from_local_function(func)
+                Local::from_local(v8_str(c"f".as_ptr())),
+                Local::from_local_function(func)
             )),
             c"context->Global()->Set(context, v8_str(\"f\"), func).FromJust()"
         );
@@ -222,14 +212,14 @@ pub unsafe fn incumbent_context_test_api(with_api_incumbent: bool) {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
     rt::object!(LocalVector<Context>, contexts = setup_cross_context_test(isolate, &raw mut expected));
-    let n = LocalVector::<Context>::size(contexts) as i32;
+    let n = LocalVector::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector::<Context>::index(contexts, i as usize);
+        let context = *LocalVector::index(contexts, i as usize);
         rt::object!(context_scope = ContextScope::construct(context));
-        let context0 = *LocalVector::<Context>::index(contexts, 0);
-        let mut context2 = *LocalVector::<Context>::index(contexts, 2);
+        let context0 = *LocalVector::index(contexts, 0);
+        let mut context2 = *LocalVector::index(contexts, 2);
         rt::scoped!(OptionalBackupIncumbentScope, incumbent_scope = OptionalBackupIncumbentScope::new());
         if with_api_incumbent {
             // context -> set incumbent (context2) -> context0.
@@ -242,24 +232,21 @@ pub unsafe fn incumbent_context_test_api(with_api_incumbent: bool) {
             expected.function_context = context0;
         }
         // realm0.f()
-        let realm0_f = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context0))),
+        let realm0_f = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&raw const context0))),
             context,
-            Local::<Value>::from_local(v8_str(c"f".as_ptr())),
+            Local::from_local(v8_str(c"f".as_ptr())),
         ))
         .as_function();
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const realm0_f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const realm0_f),
             context,
-            Local::<Value>::from_local_primitive(undefined(isolate)),
+            Local::from_local_primitive(undefined(isolate)),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // new realm0.f()
-        MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const realm0_f),
-            context,
-        ));
+        MaybeLocal::to_local_checked(&mut Function::new_instance(Local::arrow(&raw const realm0_f), context));
     }
     check_lt!(0, expected.call_count, c"0 < expected.call_count");
 }
@@ -286,7 +273,7 @@ pub unsafe fn start_register_test_incumbent_context_test_api() {
         c"IncumbentContextTest_Api".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INCUMBENT_CONTEXT_TEST_API.p());
@@ -314,7 +301,7 @@ pub unsafe fn start_register_test_incumbent_context_test_api_with_incumbent() {
         c"IncumbentContextTest_ApiWithIncumbent".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INCUMBENT_CONTEXT_TEST_API_WITH_INCUMBENT.p());
@@ -325,15 +312,15 @@ pub unsafe fn test_incumbent_context_test_basic1() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
     rt::object!(LocalVector<Context>, contexts = setup_cross_context_test(isolate, &raw mut expected));
-    let n = LocalVector::<Context>::size(contexts) as i32;
+    let n = LocalVector::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector::<Context>::index(contexts, i as usize);
+        let context = *LocalVector::index(contexts, i as usize);
         rt::object!(context_scope = ContextScope::construct(context));
         // context -> context0.
         expected.incumbent_context = context;
-        expected.function_context = *LocalVector::<Context>::index(contexts, 0);
+        expected.function_context = *LocalVector::index(contexts, 0);
         run(c"realm0.f()".as_ptr());
         run(c"realm0.f.call(realm0)".as_ptr());
         run(c"realm0.f.apply(realm0)".as_ptr());
@@ -364,7 +351,7 @@ pub unsafe fn start_register_test_incumbent_context_test_basic1() {
         c"IncumbentContextTest_Basic1".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INCUMBENT_CONTEXT_TEST_BASIC1.p());
@@ -375,15 +362,15 @@ pub unsafe fn test_incumbent_context_test_basic2() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
     rt::object!(LocalVector<Context>, contexts = setup_cross_context_test(isolate, &raw mut expected));
-    let n = LocalVector::<Context>::size(contexts) as i32;
+    let n = LocalVector::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector::<Context>::index(contexts, i as usize);
+        let context = *LocalVector::index(contexts, i as usize);
         rt::object!(context_scope = ContextScope::construct(context));
         // context -> context -> context0.
         expected.incumbent_context = context;
-        expected.function_context = *LocalVector::<Context>::index(contexts, 0);
+        expected.function_context = *LocalVector::index(contexts, 0);
         run(c"call0(realm0.f)".as_ptr());
         run(c"call0_via_call(realm0.f, realm0)".as_ptr());
         run(c"call_via_apply(realm0.f, [realm0])".as_ptr());
@@ -416,7 +403,7 @@ pub unsafe fn start_register_test_incumbent_context_test_basic2() {
         c"IncumbentContextTest_Basic2".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INCUMBENT_CONTEXT_TEST_BASIC2.p());
@@ -427,14 +414,14 @@ pub unsafe fn test_incumbent_context_test_with_builtins3() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
     rt::object!(LocalVector<Context>, contexts = setup_cross_context_test(isolate, &raw mut expected));
-    let n = LocalVector::<Context>::size(contexts) as i32;
+    let n = LocalVector::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector::<Context>::index(contexts, i as usize);
+        let context = *LocalVector::index(contexts, i as usize);
         rt::object!(context_scope = ContextScope::construct(context));
         // context -> context2 -> context1 -> context.
-        expected.incumbent_context = *LocalVector::<Context>::index(contexts, 1);
+        expected.incumbent_context = *LocalVector::index(contexts, 1);
         expected.function_context = context;
         run(c"realm2.call1(realm1.call0, f)".as_ptr());
         run(c"realm2.call1_via_call(realm1.call0, realm1, f)".as_ptr());
@@ -468,7 +455,7 @@ pub unsafe fn start_register_test_incumbent_context_test_with_builtins3() {
         c"IncumbentContextTest_WithBuiltins3".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INCUMBENT_CONTEXT_TEST_WITH_BUILTINS3.p());
@@ -479,15 +466,15 @@ pub unsafe fn test_incumbent_context_test_with_builtins4() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut expected = IncumbentTestExpectations::new();
     rt::object!(LocalVector<Context>, contexts = setup_cross_context_test(isolate, &raw mut expected));
-    let n = LocalVector::<Context>::size(contexts) as i32;
+    let n = LocalVector::size(contexts) as i32;
     // Check calls and construct calls using various sequences of context to
     // context switches.
     for i in 0..n {
-        let context = *LocalVector::<Context>::index(contexts, i as usize);
+        let context = *LocalVector::index(contexts, i as usize);
         rt::object!(context_scope = ContextScope::construct(context));
         // context -> context0 -> context -> context1.
         expected.incumbent_context = context;
-        expected.function_context = *LocalVector::<Context>::index(contexts, 1);
+        expected.function_context = *LocalVector::index(contexts, 1);
         run(c"realm0.call1(call0, realm1.f)".as_ptr());
         run(c"realm0.call1_via_call(call0, undefined, realm1.f)".as_ptr());
         run(c"realm0.call_via_apply(call0, [realm1.f])".as_ptr());
@@ -520,7 +507,7 @@ pub unsafe fn start_register_test_incumbent_context_test_with_builtins4() {
         c"IncumbentContextTest_WithBuiltins4".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INCUMBENT_CONTEXT_TEST_WITH_BUILTINS4.p());

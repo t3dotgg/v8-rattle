@@ -4,8 +4,11 @@
 //
 // From src/heap/cppgc-internal/virtual-memory.cc, src/heap/cppgc-internal/virtual-memory.h
 
+use std::ptr;
 use crate::include::v8_platform::{PageAllocator, PageAllocatorPermission};
 use crate::src::base::macros::round_up_usize;
+#[cfg(feature = "dchecks")]
+use crate::{src::base::macros::is_aligned};
 
 /// Represents and controls an area of reserved memory.
 #[repr(C)]
@@ -22,6 +25,7 @@ impl VirtualMemory {
     pub unsafe fn is_reserved(this: *const Self) -> bool { !(*this).start.is_null() }
 
     #[inline]
+    // DCHECK(is_reserved());
     pub unsafe fn address(this: *const Self) -> *mut rt::c_void { (*this).start }
 }
 
@@ -43,8 +47,10 @@ impl VirtualMemory {
         hint: *mut rt::c_void,
     ) {
         (*this).page_allocator = page_allocator;
-        (*this).start = std::ptr::null_mut::<rt::c_void>();
+        (*this).start = ptr::null_mut();
         (*this).size = 0;
+        rt::dcheck!(!page_allocator.is_null());
+        rt::dcheck!(is_aligned(size, PageAllocator::commit_page_size(page_allocator)));
         let page_size = PageAllocator::allocate_page_size((*this).page_allocator);
         (*this).start = PageAllocator::allocate_pages(
             page_allocator,
@@ -68,6 +74,8 @@ impl VirtualMemory {
         (*this).page_allocator = page_allocator;
         (*this).start = reserved;
         (*this).size = size;
+        rt::dcheck!(!page_allocator.is_null());
+        rt::dcheck!(is_aligned(size, PageAllocator::commit_page_size(page_allocator)));
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -87,6 +95,7 @@ impl VirtualMemory {
     }
 
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        rt::dcheck!(!Self::is_reserved(this));
         (*this).page_allocator = (*other).page_allocator;
         (*this).start = (*other).start;
         (*this).size = (*other).size;
@@ -96,7 +105,7 @@ impl VirtualMemory {
 
     /// Resets to the default state.
     pub unsafe fn reset(this: *mut Self) {
-        (*this).start = std::ptr::null_mut::<rt::c_void>();
+        (*this).start = ptr::null_mut();
         (*this).size = 0;
     }
 }

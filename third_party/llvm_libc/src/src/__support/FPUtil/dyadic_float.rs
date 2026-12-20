@@ -8,15 +8,16 @@
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/dyadic_float.h
 
+use crate::third_party::llvm_libc::src::src::__support::sign;
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits, FPLayoutIEEE754Binary32, FPLayoutIEEE754Binary64, FPRepImplIEEE754Binary64, FPRepSemIEEE754Binary64,
-    FPStorage, FPType,
+    BiasedExponent_2, FPBits, FPLayoutIEEE754Binary64, FPRepImplIEEE754Binary64, FPRepSem, FPRepSemIEEE754Binary64,
+    FPStorage, FPType, IsZero, New,
 };
 use crate::third_party::llvm_libc::src::src::__support::big_int::{
     BigInt, QuickMulHi, Shift, Shift_2, WORD_SIZE, bitand, countl_zero_bigint, ge,
 };
-use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, eq, ne};
+use crate::third_party::llvm_libc::src::src::__support::sign::{eq, ne};
 
 /// A generic class to perform computations of high precision floating points.
 /// We store the value in dyadic format, including 3 fields:
@@ -32,7 +33,7 @@ use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, eq, ne};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DyadicFloat<const BITS: usize, const N: usize> {
-    pub sign: Sign,
+    pub sign: sign::Sign,
     pub exponent: i32,
     pub mantissa: BigInt<BITS, N>,
 }
@@ -40,25 +41,41 @@ pub struct DyadicFloat<const BITS: usize, const N: usize> {
 impl<const BITS: usize, const N: usize> DyadicFloat<BITS, N> {
     #[inline]
     pub unsafe fn construct<const M: usize>(this: *mut Self) {
-        (*this).sign = Sign::POS;
+        (*this).sign = sign::Sign::POS;
         (*this).exponent = 0;
-        BigInt::<BITS, N>::construct_from_v::<M>(&raw mut (*this).mantissa, 0);
+        BigInt::construct_from_value::<M>(&raw mut (*this).mantissa, 0);
     }
 
     #[inline]
-    pub unsafe fn construct_from_x<const M: usize>(this: *mut Self, x: f64)
-    where
+    pub unsafe fn construct_from_value<
+        T: Copy,
+        const M: usize,
+        const K: i32,
+        U: Copy,
+        const L: i32,
+        const N2: i32,
+        const N2_2: usize,
+    >(
+        this: *mut Self,
+        x: T,
+    ) where
+        FPStorage<K, U>: New + Sign + BiasedExponent_2<K>,
+        FPRepSem<K, FPBits<T, K, U>, U>: IsZero + GetExplicitMantissa<U>,
+        BigInt<BITS, N>: Construct<U, N2_2>,
         array<N>: Shift,
     {
-        (*this).sign = Sign::POS;
+        (*this).sign = sign::Sign::POS;
         (*this).exponent = 0;
-        BigInt::<BITS, N>::construct_from_v::<M>(&raw mut (*this).mantissa, 0);
-        let x_bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-        (*this).sign = x_bits.base.base.base.sign();
-        (*this).exponent = x_bits.base.get_explicit_exponent().wrapping_sub(FPLayoutIEEE754Binary64::FRACTION_LEN);
+        BigInt::construct_from_value::<M>(&raw mut (*this).mantissa, 0);
+        let x_bits = FPBits::<T, K, U>::new(x);
+        (*this).sign = <FPStorage<K, U> as Sign>::sign(x_bits.base.base.base);
+        (*this).exponent = x_bits.base.get_explicit_exponent::<L>().wrapping_sub(N2);
         {
             let mut t = rt::room::<BigInt<BITS, N>>();
-            BigInt::<BITS, N>::construct_from_v_usize::<M>(&raw mut t, x_bits.base.base.get_explicit_mantissa());
+            <BigInt<BITS, N> as Construct<U, N2_2>>::construct(
+                &raw mut t,
+                <FPRepSem<K, FPBits<T, K, U>, U> as GetExplicitMantissa<U>>::get_explicit_mantissa(x_bits.base.base),
+            );
             (*this).mantissa = t;
         }
         Self::normalize(this);
@@ -71,8 +88,8 @@ impl<const BITS: usize, const N: usize> DyadicFloat<BITS, N> {
     where
         array<N>: Shift,
     {
-        if !BigInt::<BITS, N>::is_zero(&raw const (*this).mantissa) {
-            let shift_length = countl_zero_bigint::<BITS, N>(&raw const (*this).mantissa);
+        if !BigInt::is_zero(&raw const (*this).mantissa) {
+            let shift_length = countl_zero_bigint(&raw const (*this).mantissa);
             (*this).exponent = (*this).exponent.wrapping_sub(shift_length);
             BigInt::<BITS, N>::shl_assign(&raw mut (*this).mantissa, shift_length as usize);
         }
@@ -91,7 +108,7 @@ impl<const BITS: usize, const N: usize> DyadicFloat<BITS, N> {
         } else {
             {
                 let mut t = rt::room::<BigInt<BITS, N>>();
-                BigInt::<BITS, N>::construct_from_v::<K>(&raw mut t, 0);
+                BigInt::construct_from_value::<K>(&raw mut t, 0);
                 (*this).mantissa = t;
             }
         }
@@ -110,7 +127,7 @@ impl<const BITS: usize, const N: usize> DyadicFloat<BITS, N> {
         } else {
             {
                 let mut t = rt::room::<BigInt<BITS, N>>();
-                BigInt::<BITS, N>::construct_from_v::<K>(&raw mut t, 0);
+                BigInt::construct_from_value::<K>(&raw mut t, 0);
                 (*this).mantissa = t;
             }
         }
@@ -128,7 +145,7 @@ impl<const BITS: usize, const N: usize> DyadicFloat<BITS, N> {
     }
 
     #[inline]
-    pub unsafe fn to_f64(this: *const Self) -> f64
+    pub unsafe fn to_value(this: *const Self) -> f64
     where
         Self: FastAs,
     {
@@ -139,23 +156,7 @@ impl<const BITS: usize, const N: usize> DyadicFloat<BITS, N> {
 
 impl DyadicFloat<128, 2> {
     #[inline]
-    pub unsafe fn construct_from_x_f32(this: *mut Self, x: f32) {
-        (*this).sign = Sign::POS;
-        (*this).exponent = 0;
-        BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut (*this).mantissa, 0);
-        let x_bits = <FPBits<f32, { FPType::IEEE754_Binary32 as i32 }>>::new(x);
-        (*this).sign = x_bits.base.base.base.sign();
-        (*this).exponent = x_bits.base.get_explicit_exponent().wrapping_sub(FPLayoutIEEE754Binary32::FRACTION_LEN);
-        {
-            let mut t = rt::room!(BigInt<128, 2>);
-            BigInt::<128, 2>::construct_from_v_u32(&raw mut t, x_bits.base.base.get_explicit_mantissa());
-            (*this).mantissa = t;
-        }
-        Self::normalize(this);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_s(this: *mut Self, s: Sign, e: i32, m: BigInt<128, 2>) {
+    pub unsafe fn construct_with_sign(this: *mut Self, s: sign::Sign, e: i32, m: BigInt<128, 2>) {
         (*this).sign = s;
         (*this).exponent = e;
         (*this).mantissa = m;
@@ -164,7 +165,7 @@ impl DyadicFloat<128, 2> {
 
     #[inline]
     pub unsafe fn fast_as(this: *const Self) -> f64 {
-        if BigInt::<128, 2>::is_zero(&raw const (*this).mantissa) {
+        if BigInt::is_zero(&raw const (*this).mantissa) {
             return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::zero(
                 (*this).sign,
             ));
@@ -187,14 +188,14 @@ impl DyadicFloat<128, 2> {
         if exp_hi <= 0 {
             // Output is denormal.
             denorm = true;
-            shift = (128 - (FPLayoutIEEE754Binary64::FRACTION_LEN + 1) as u32 as usize
-                + 1i32.wrapping_sub(exp_hi) as u32 as usize) as u32;
+            shift = (128 - (FPLayoutIEEE754Binary64::FRACTION_LEN + 1) as u32 as usize)
+                .wrapping_add(1i32.wrapping_sub(exp_hi) as u32 as usize) as u32;
             exp_hi = FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS;
         }
         let exp_lo = exp_hi.wrapping_sub(precision as i32).wrapping_sub(1);
         let mut m_hi = rt::room!(BigInt<128, 2>);
         if shift as usize >= BigInt::<128, 2>::BITS {
-            BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut m_hi, 0);
+            BigInt::construct_from_value::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut m_hi, 0);
         } else {
             m_hi = (*this).mantissa.shr(shift as usize);
         }
@@ -202,8 +203,7 @@ impl DyadicFloat<128, 2> {
             &FPRepImplIEEE754Binary64::create_value(
                 (*this).sign,
                 exp_hi as usize,
-                (BigInt::<128, 2>::to_usize(&raw const m_hi)
-                    & FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::SIG_MASK)
+                (BigInt::to_value(&raw const m_hi) & FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::SIG_MASK)
                     | implicit_mask,
             ),
         );
@@ -211,22 +211,22 @@ impl DyadicFloat<128, 2> {
         {
             let mut t = rt::room!(BigInt<128, 2>);
             if shift.wrapping_sub(1) as usize >= BigInt::<128, 2>::BITS {
-                BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut round_mask, 0);
+                BigInt::construct_from_value::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut round_mask, 0);
             } else {
-                BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, 1);
+                BigInt::construct_from_value::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, 1);
                 round_mask = t.shl(shift.wrapping_sub(1) as usize);
             }
         }
         let sticky_mask: BigInt<128, 2> = {
             let mut t = rt::room!(BigInt<128, 2>);
-            BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, 1);
+            BigInt::construct_from_value::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, 1);
             round_mask.sub(&raw mut t)
         };
-        let round_bit = !BigInt::<128, 2>::is_zero(&bitand::<128, 2, { BigInt::<128, 2>::WORD_COUNT }>(
+        let round_bit = !BigInt::is_zero(&bitand::<_, _, { BigInt::<128, 2>::WORD_COUNT }>(
             &raw const (*this).mantissa,
             &raw const round_mask,
         ));
-        let sticky_bit = !BigInt::<128, 2>::is_zero(&bitand::<128, 2, { BigInt::<128, 2>::WORD_COUNT }>(
+        let sticky_bit = !BigInt::is_zero(&bitand::<_, _, { BigInt::<128, 2>::WORD_COUNT }>(
             &raw const (*this).mantissa,
             &raw const sticky_mask,
         ));
@@ -237,7 +237,7 @@ impl DyadicFloat<128, 2> {
             let scale_up_exponent: i32 = 1i32.wrapping_sub(exp_lo);
             let scale_up_factor = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
                 &FPRepImplIEEE754Binary64::create_value(
-                    Sign::POS,
+                    sign::Sign::POS,
                     FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS.wrapping_add(scale_up_exponent)
                         as usize,
                     implicit_mask,
@@ -245,7 +245,7 @@ impl DyadicFloat<128, 2> {
             );
             let scale_down_factor = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
                 &FPRepImplIEEE754Binary64::create_value(
-                    Sign::POS,
+                    sign::Sign::POS,
                     FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS.wrapping_sub(scale_up_exponent)
                         as usize,
                     implicit_mask,
@@ -276,7 +276,7 @@ impl DyadicFloat<128, 2> {
         if denorm {
             // Exponent before rounding is in denormal range, simply clear the
             // exponent field.
-            let clear_exp = (exp_hi as usize) << FPLayoutIEEE754Binary64::SIG_LEN;
+            let clear_exp = (exp_hi as usize).wrapping_shl(FPLayoutIEEE754Binary64::SIG_LEN as u32);
             let mut r_bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(r)
                 .base
                 .uintval()
@@ -284,7 +284,7 @@ impl DyadicFloat<128, 2> {
             if (r_bits & FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_MASK) == 0 {
                 // Output is denormal after rounding, clear the implicit bit for
                 // 80-bit long double.
-                r_bits -= implicit_mask;
+                r_bits = r_bits.wrapping_sub(implicit_mask);
             }
             // Underflow exception and ERANGE are signaled when an unrounded result
             // in the denormal range is inexact, even if destination rounding rounds
@@ -302,14 +302,14 @@ impl DyadicFloat<128, 2> {
 
     #[inline]
     pub unsafe fn neg(this: *const Self) -> Self {
-        rt::local!(v = Self::construct_with_s((*this).sign.negate(), (*this).exponent, (*this).mantissa));
+        rt::local!(v = Self::construct_with_sign((*this).sign.negate(), (*this).exponent, (*this).mantissa));
         *v
     }
 }
 
 impl DyadicFloat<256, 4> {
     #[inline]
-    pub unsafe fn construct_with_s(this: *mut Self, s: Sign, e: i32, m: *const BigInt<256, 4>) {
+    pub unsafe fn construct_with_sign(this: *mut Self, s: sign::Sign, e: i32, m: *const BigInt<256, 4>) {
         (*this).sign = s;
         (*this).exponent = e;
         (*this).mantissa = *m;
@@ -318,7 +318,7 @@ impl DyadicFloat<256, 4> {
 
     #[inline]
     pub unsafe fn fast_as(this: *const Self) -> f64 {
-        if BigInt::<256, 4>::is_zero(&raw const (*this).mantissa) {
+        if BigInt::is_zero(&raw const (*this).mantissa) {
             return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::zero(
                 (*this).sign,
             ));
@@ -341,14 +341,14 @@ impl DyadicFloat<256, 4> {
         if exp_hi <= 0 {
             // Output is denormal.
             denorm = true;
-            shift = (256 - (FPLayoutIEEE754Binary64::FRACTION_LEN + 1) as u32 as usize
-                + 1i32.wrapping_sub(exp_hi) as u32 as usize) as u32;
+            shift = (256 - (FPLayoutIEEE754Binary64::FRACTION_LEN + 1) as u32 as usize)
+                .wrapping_add(1i32.wrapping_sub(exp_hi) as u32 as usize) as u32;
             exp_hi = FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS;
         }
         let exp_lo = exp_hi.wrapping_sub(precision as i32).wrapping_sub(1);
         let mut m_hi = rt::room!(BigInt<256, 4>);
         if shift as usize >= BigInt::<256, 4>::BITS {
-            BigInt::<256, 4>::construct_from_v::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut m_hi, 0);
+            BigInt::construct_from_value::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut m_hi, 0);
         } else {
             m_hi = BigInt::<256, 4>::shr(&raw const (*this).mantissa, shift as usize);
         }
@@ -356,8 +356,7 @@ impl DyadicFloat<256, 4> {
             &FPRepImplIEEE754Binary64::create_value(
                 (*this).sign,
                 exp_hi as usize,
-                (BigInt::<256, 4>::to_usize(&raw const m_hi)
-                    & FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::SIG_MASK)
+                (BigInt::to_value(&raw const m_hi) & FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::SIG_MASK)
                     | implicit_mask,
             ),
         );
@@ -365,22 +364,22 @@ impl DyadicFloat<256, 4> {
         {
             let mut t = rt::room!(BigInt<256, 4>);
             if shift.wrapping_sub(1) as usize >= BigInt::<256, 4>::BITS {
-                BigInt::<256, 4>::construct_from_v::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut round_mask, 0);
+                BigInt::construct_from_value::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut round_mask, 0);
             } else {
-                BigInt::<256, 4>::construct_from_v::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut t, 1);
+                BigInt::construct_from_value::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut t, 1);
                 round_mask = BigInt::<256, 4>::shl(&raw mut t, shift.wrapping_sub(1) as usize);
             }
         }
         let sticky_mask: BigInt<256, 4> = {
             let mut t = rt::room!(BigInt<256, 4>);
-            BigInt::<256, 4>::construct_from_v::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut t, 1);
+            BigInt::construct_from_value::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut t, 1);
             BigInt::<256, 4>::sub(&raw const round_mask, &raw mut t)
         };
-        let round_bit = !BigInt::<256, 4>::is_zero(&bitand::<256, 4, { BigInt::<256, 4>::WORD_COUNT }>(
+        let round_bit = !BigInt::is_zero(&bitand::<_, _, { BigInt::<256, 4>::WORD_COUNT }>(
             &raw const (*this).mantissa,
             &raw const round_mask,
         ));
-        let sticky_bit = !BigInt::<256, 4>::is_zero(&bitand::<256, 4, { BigInt::<256, 4>::WORD_COUNT }>(
+        let sticky_bit = !BigInt::is_zero(&bitand::<_, _, { BigInt::<256, 4>::WORD_COUNT }>(
             &raw const (*this).mantissa,
             &raw const sticky_mask,
         ));
@@ -391,7 +390,7 @@ impl DyadicFloat<256, 4> {
             let scale_up_exponent: i32 = 1i32.wrapping_sub(exp_lo);
             let scale_up_factor = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
                 &FPRepImplIEEE754Binary64::create_value(
-                    Sign::POS,
+                    sign::Sign::POS,
                     FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS.wrapping_add(scale_up_exponent)
                         as usize,
                     implicit_mask,
@@ -399,7 +398,7 @@ impl DyadicFloat<256, 4> {
             );
             let scale_down_factor = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
                 &FPRepImplIEEE754Binary64::create_value(
-                    Sign::POS,
+                    sign::Sign::POS,
                     FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS.wrapping_sub(scale_up_exponent)
                         as usize,
                     implicit_mask,
@@ -430,7 +429,7 @@ impl DyadicFloat<256, 4> {
         if denorm {
             // Exponent before rounding is in denormal range, simply clear the
             // exponent field.
-            let clear_exp = (exp_hi as usize) << FPLayoutIEEE754Binary64::SIG_LEN;
+            let clear_exp = (exp_hi as usize).wrapping_shl(FPLayoutIEEE754Binary64::SIG_LEN as u32);
             let mut r_bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(r)
                 .base
                 .uintval()
@@ -438,7 +437,7 @@ impl DyadicFloat<256, 4> {
             if (r_bits & FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_MASK) == 0 {
                 // Output is denormal after rounding, clear the implicit bit for
                 // 80-bit long double.
-                r_bits -= implicit_mask;
+                r_bits = r_bits.wrapping_sub(implicit_mask);
             }
             // Underflow exception and ERANGE are signaled when an unrounded result
             // in the denormal range is inexact, even if destination rounding rounds
@@ -456,13 +455,25 @@ impl DyadicFloat<256, 4> {
 
     #[inline]
     pub unsafe fn neg(this: *const Self) -> Self {
-        rt::local!(v = Self::construct_with_s((*this).sign.negate(), (*this).exponent, &raw const (*this).mantissa));
+        rt::local!(v = Self::construct_with_sign((*this).sign.negate(), (*this).exponent, &raw const (*this).mantissa));
         *v
     }
 }
 
-rt::forward!(DyadicFloat<128, 2> as FastAs: fast_as(this: *const Self) -> f64 = DyadicFloat::<128, 2>::fast_as);
-rt::forward!(DyadicFloat<256, 4> as FastAs: fast_as(this: *const Self) -> f64 = DyadicFloat::<256, 4>::fast_as);
+pub trait Sign: Sized {
+    unsafe fn sign(this: Self) -> sign::Sign;
+}
+
+pub trait GetExplicitMantissa<T>: Sized {
+    unsafe fn get_explicit_mantissa(this: Self) -> T;
+}
+
+pub trait Construct<T, const N: usize>: Sized {
+    unsafe fn construct(this: *mut Self, v: T);
+}
+
+rt::forward!(DyadicFloat<128, 2> as FastAs: fast_as(this: *const Self) -> f64 = Self::fast_as);
+rt::forward!(DyadicFloat<256, 4> as FastAs: fast_as(this: *const Self) -> f64 = Self::fast_as);
 
 pub trait FastAs: Sized {
     unsafe fn fast_as(this: *const Self) -> f64;
@@ -482,20 +493,20 @@ pub trait FastAs: Sized {
 /// inputs are not normalized, the results might lose precision significantly.
 #[inline]
 pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
-    if BigInt::<128, 2>::is_zero(&raw const a.mantissa) {
+    if BigInt::is_zero(&raw const a.mantissa) {
         return b;
     }
-    if BigInt::<128, 2>::is_zero(&raw const b.mantissa) {
+    if BigInt::is_zero(&raw const b.mantissa) {
         return a;
     }
     // Align exponents
     if a.exponent > b.exponent {
-        DyadicFloat::<128, 2>::shift_right::<128, { BigInt::<128, 2>::WORD_COUNT }>(
+        DyadicFloat::shift_right::<128, { BigInt::<128, 2>::WORD_COUNT }>(
             &raw mut b,
             a.exponent.wrapping_sub(b.exponent) as u32,
         );
     } else if b.exponent > a.exponent {
-        DyadicFloat::<128, 2>::shift_right::<128, { BigInt::<128, 2>::WORD_COUNT }>(
+        DyadicFloat::shift_right::<128, { BigInt::<128, 2>::WORD_COUNT }>(
             &raw mut a,
             b.exponent.wrapping_sub(a.exponent) as u32,
         );
@@ -506,16 +517,16 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 
         (*result).sign = a.sign;
         (*result).exponent = a.exponent;
         (*result).mantissa = a.mantissa;
-        if BigInt::<128, 2>::add_overflow(&raw mut (*result).mantissa, &raw const b.mantissa) != 0 {
+        if BigInt::add_overflow(&raw mut (*result).mantissa, &raw const b.mantissa) != 0 {
             // Mantissa addition overflow.
-            DyadicFloat::<128, 2>::shift_right::<128, { BigInt::<128, 2>::WORD_COUNT }>(result, 1);
-            *array::<2>::index_mut(&raw mut (*result).mantissa.val, BigInt::<128, 2>::WORD_COUNT - 1) |= 1 << 63;
+            DyadicFloat::shift_right::<128, { BigInt::<128, 2>::WORD_COUNT }>(result, 1);
+            *array::index_mut(&raw mut (*result).mantissa.val, BigInt::<128, 2>::WORD_COUNT - 1) |= 1 << 63;
         }
         // Result is already normalized.
         return *result;
     }
     // Subtraction
-    if ge::<128, 2, { BigInt::<128, 2>::WORD_COUNT }>(&raw const a.mantissa, &raw const b.mantissa) {
+    if ge::<_, _, { BigInt::<128, 2>::WORD_COUNT }>(&raw const a.mantissa, &raw const b.mantissa) {
         (*result).sign = a.sign;
         (*result).exponent = a.exponent;
         (*result).mantissa = a.mantissa.sub_copy(&raw const b.mantissa);
@@ -524,25 +535,25 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 
         (*result).exponent = b.exponent;
         (*result).mantissa = b.mantissa.sub_copy(&raw const a.mantissa);
     }
-    *DyadicFloat::<128, 2>::normalize(result)
+    *DyadicFloat::normalize(result)
 }
 
 #[inline]
 pub unsafe fn quick_add_256(mut a: DyadicFloat<256, 4>, mut b: DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
-    if BigInt::<256, 4>::is_zero(&raw const a.mantissa) {
+    if BigInt::is_zero(&raw const a.mantissa) {
         return b;
     }
-    if BigInt::<256, 4>::is_zero(&raw const b.mantissa) {
+    if BigInt::is_zero(&raw const b.mantissa) {
         return a;
     }
     // Align exponents
     if a.exponent > b.exponent {
-        DyadicFloat::<256, 4>::shift_right::<256, { BigInt::<256, 4>::WORD_COUNT }>(
+        DyadicFloat::shift_right::<256, { BigInt::<256, 4>::WORD_COUNT }>(
             &raw mut b,
             a.exponent.wrapping_sub(b.exponent) as u32,
         );
     } else if b.exponent > a.exponent {
-        DyadicFloat::<256, 4>::shift_right::<256, { BigInt::<256, 4>::WORD_COUNT }>(
+        DyadicFloat::shift_right::<256, { BigInt::<256, 4>::WORD_COUNT }>(
             &raw mut a,
             b.exponent.wrapping_sub(a.exponent) as u32,
         );
@@ -553,16 +564,16 @@ pub unsafe fn quick_add_256(mut a: DyadicFloat<256, 4>, mut b: DyadicFloat<256, 
         (*result).sign = a.sign;
         (*result).exponent = a.exponent;
         (*result).mantissa = a.mantissa;
-        if BigInt::<256, 4>::add_overflow(&raw mut (*result).mantissa, &raw const b.mantissa) != 0 {
+        if BigInt::add_overflow(&raw mut (*result).mantissa, &raw const b.mantissa) != 0 {
             // Mantissa addition overflow.
-            DyadicFloat::<256, 4>::shift_right::<256, { BigInt::<256, 4>::WORD_COUNT }>(result, 1);
-            *array::<4>::index_mut(&raw mut (*result).mantissa.val, BigInt::<256, 4>::WORD_COUNT - 1) |= 1 << 63;
+            DyadicFloat::shift_right::<256, { BigInt::<256, 4>::WORD_COUNT }>(result, 1);
+            *array::index_mut(&raw mut (*result).mantissa.val, BigInt::<256, 4>::WORD_COUNT - 1) |= 1 << 63;
         }
         // Result is already normalized.
         return *result;
     }
     // Subtraction
-    if ge::<256, 4, { BigInt::<256, 4>::WORD_COUNT }>(&raw const a.mantissa, &raw const b.mantissa) {
+    if ge::<_, _, { BigInt::<256, 4>::WORD_COUNT }>(&raw const a.mantissa, &raw const b.mantissa) {
         (*result).sign = a.sign;
         (*result).exponent = a.exponent;
         (*result).mantissa = BigInt::<256, 4>::sub_copy(&raw const a.mantissa, &raw const b.mantissa);
@@ -571,7 +582,7 @@ pub unsafe fn quick_add_256(mut a: DyadicFloat<256, 4>, mut b: DyadicFloat<256, 
         (*result).exponent = b.exponent;
         (*result).mantissa = BigInt::<256, 4>::sub_copy(&raw const b.mantissa, &raw const a.mantissa);
     }
-    *DyadicFloat::<256, 4>::normalize(result)
+    *DyadicFloat::normalize(result)
 }
 
 /// Quick Mul - Slightly less accurate but efficient multiplication of 2 dyadic
@@ -594,19 +605,19 @@ where
     array<N>: Shift,
 {
     rt::local!(DyadicFloat<BITS, N>, result = DyadicFloat::<BITS, N>::construct::<M>());
-    (*result).sign = if ne((*a).sign, (*b).sign) { Sign::NEG } else { Sign::POS };
+    (*result).sign = if ne((*a).sign, (*b).sign) { sign::Sign::NEG } else { sign::Sign::POS };
     (*result).exponent = (*a).exponent.wrapping_add((*b).exponent).wrapping_add(K);
-    if !(BigInt::<BITS, N>::is_zero(&raw const (*a).mantissa) || BigInt::<BITS, N>::is_zero(&raw const (*b).mantissa)) {
+    if !(BigInt::is_zero(&raw const (*a).mantissa) || BigInt::is_zero(&raw const (*b).mantissa)) {
         (*result).mantissa = BigInt::<BITS, N>::quick_mul_hi(&raw const (*a).mantissa, &raw const (*b).mantissa);
         // Check the leading bit directly, should be faster than using clz in
         // normalize().
-        if *array::<N>::index_mut(&raw mut (*result).mantissa.val, M - 1) >> (WORD_SIZE - 1) == 0 {
+        if (*array::index_mut(&raw mut (*result).mantissa.val, M - 1)).wrapping_shr((WORD_SIZE - 1) as u32) == 0 {
             DyadicFloat::<BITS, N>::shift_left::<L, M>(result, 1);
         }
     } else {
         {
             let mut t = rt::room::<BigInt<BITS, N>>();
-            BigInt::<BITS, N>::construct_from_v::<M>(&raw mut t, 0);
+            BigInt::construct_from_value::<M>(&raw mut t, 0);
             (*result).mantissa = t;
         }
     }
@@ -620,5 +631,5 @@ pub unsafe fn multiply_add(
     b: *const DyadicFloat<128, 2>,
     c: *const DyadicFloat<128, 2>,
 ) -> DyadicFloat<128, 2> {
-    quick_add_128(*c, quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(a, b))
+    quick_add_128(*c, quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(a, b))
 }

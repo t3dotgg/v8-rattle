@@ -4,12 +4,13 @@
 //
 // From third_party/re2/src/re2/tostring.cc
 
+use std::ptr;
 use crate::imports::construct_with_file_and_severity;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::internal::str_format::bind::{FormatSpecTemplate, FormatSpecTemplate2};
-use crate::lib::absl::strings::str_format::{str_format, str_format_3};
+use crate::lib::absl::strings::str_format::{str_format_with_2_args, str_format_with_arg};
 use crate::lib::string::{strchr_str, string};
 use crate::third_party::re2::src::re2::regexp::{
     CharClass, REGEXP_ALTERNATE, REGEXP_ANY_BYTE, REGEXP_ANY_CHAR, REGEXP_BEGIN_LINE, REGEXP_BEGIN_TEXT,
@@ -49,7 +50,7 @@ impl ToStringWalker {
 
     #[inline]
     pub unsafe fn new(t: *mut string) -> Self {
-        let mut this = Self { base: rt::room!(RegexpWalker<i32>), t: std::ptr::null_mut::<string>() };
+        let mut this = Self { base: rt::room!(RegexpWalker<i32>), t: ptr::null_mut() };
         RegexpWalker::<i32>::construct(&raw mut this as *mut RegexpWalker<i32>);
         this.base.vptr = rt::table!(TO_STRING_WALKER_VTABLE);
         this.t = t;
@@ -78,7 +79,7 @@ impl rt::Destroy for ToStringWalker {
 
 pub static TO_STRING_WALKER_VTABLE: rt::Const<(rt::VTable<ToStringWalkerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ToStringWalkerVtable {
         destroy: ToStringWalker::destroy,
         delete: |p0| unsafe {
@@ -99,8 +100,8 @@ impl Regexp {
         *ret = string::new();
         let _t = rt::guard(ret);
         rt::scoped!(ToStringWalker, w = ToStringWalker::new(ret));
-        RegexpWalker::<i32>::walk_exponential(&raw mut w.base, this, PREC_TOPLEVEL as i32, 100000);
-        if RegexpWalker::<i32>::stopped_early(&raw mut w.base) {
+        RegexpWalker::walk_exponential(&raw mut w.base, this, PREC_TOPLEVEL as i32, 100000);
+        if RegexpWalker::stopped_early(&raw mut w.base) {
             string::add_assign_2(ret, c" [truncated]".as_ptr());
         }
         core::mem::forget(_t);
@@ -152,7 +153,7 @@ impl ToStringWalker {
                             105,
                             LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<26>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                             LogMessage::internal_stream(t.live()),
                             rt::literal(b"kRegexpCapture cap() == 0\0"),
                         ));
@@ -256,8 +257,8 @@ impl ToStringWalker {
                             188,
                             LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_v_string(
-                            LogMessage::shl_i8::<17>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_value_string(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"Bad final char: \0"),
                             ),
@@ -303,7 +304,7 @@ impl ToStringWalker {
                         let mut t_3 = rt::room!(i32);
                         rt::temp!(t_2, string);
                         string::append((*this).t, {
-                            str_format::<655355, *const i32, i32>(
+                            str_format_with_arg::<_, 655355, *const i32>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<655355>::new(c"{%d,}".as_ptr());
@@ -323,7 +324,7 @@ impl ToStringWalker {
                         let mut t_2 = rt::room!(i32);
                         rt::temp!(t_3, string);
                         string::append((*this).t, {
-                            str_format::<655355, *const i32, i32>(
+                            str_format_with_arg::<_, 655355, *const i32>(
                                 t_3.p(),
                                 {
                                     t = FormatSpecTemplate::<655355>::new(c"{%d}".as_ptr());
@@ -344,7 +345,7 @@ impl ToStringWalker {
                         let mut t_3 = rt::room!(i32);
                         rt::temp!(t_4, string);
                         string::append((*this).t, {
-                            str_format_3::<655355, 655355, i32, i32>(
+                            str_format_with_2_args::<i32, i32, 655355, 655355>(
                                 t_4.p(),
                                 {
                                     t = FormatSpecTemplate2::<655355, 655355>::new(c"{%d,%d}".as_ptr());
@@ -433,7 +434,7 @@ impl ToStringWalker {
                     let mut t_2 = rt::room!(i32);
                     rt::temp!(t_3, string);
                     string::append((*this).t, {
-                        str_format::<655355, *const i32, i32>(
+                        str_format_with_arg::<_, 655355, *const i32>(
                             t_3.p(),
                             {
                                 t = FormatSpecTemplate::<655355>::new(c"(?HaveMatch:%d)".as_ptr());
@@ -491,7 +492,7 @@ pub unsafe fn append_cc_char(t: *mut string, r: i32) {
             let mut t_2 = rt::room!(FormatSpecTemplate<655355>);
             let mut t_3 = rt::room!(i32);
             rt::temp!(t_4, string);
-            str_format::<655355, *const i32, i32>(
+            str_format_with_arg::<_, 655355, *const i32>(
                 t_4.p(),
                 {
                     t_2 = FormatSpecTemplate::<655355>::new(c"\\x%02x".as_ptr());
@@ -510,7 +511,7 @@ pub unsafe fn append_cc_char(t: *mut string, r: i32) {
         let mut t_2 = rt::room!(FormatSpecTemplate<655355>);
         let mut t_3 = rt::room!(i32);
         rt::temp!(t_4, string);
-        str_format::<655355, *const i32, i32>(
+        str_format_with_arg::<_, 655355, *const i32>(
             t_4.p(),
             {
                 t_2 = FormatSpecTemplate::<655355>::new(c"\\x{%x}".as_ptr());

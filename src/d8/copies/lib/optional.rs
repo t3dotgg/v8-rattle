@@ -8,11 +8,12 @@
 //
 // From third_party/libc++/src/include/__optional/optional.h
 
+use std::marker::PhantomData;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_local_handle::Local;
 use crate::lib::optional::{
-    OptionalContextScope, OptionalCopyAssignBaseTrue, OptionalCopyBaseI8UniqueArray, OptionalDestructBaseTrue,
-    OptionalMoveAssignBaseTrue, OptionalMoveBaseI8UniqueArray, OptionalMoveBaseTrue, OptionalStorageBaseI8UniqueArray,
+    OptionalContextScope, OptionalCopyAssignBaseFalse, OptionalCopyBaseI8UniqueArray, OptionalDestructBaseTrue,
+    OptionalMoveAssignBaseFalse, OptionalMoveBaseI8UniqueArray, OptionalMoveBaseTrue, OptionalStorageBaseI8UniqueArray,
     __optional_copy_assign_base, __optional_copy_base, __optional_destruct_base, __optional_move_assign_base,
     __optional_storage_base, optional, optional_2,
 };
@@ -25,7 +26,7 @@ use crate::src::d8::copies::lib::memory::__construct_at_context;
 impl __optional_destruct_base<UniqueArray<i8>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_i8(this: *mut Self, p1: in_place_t, __args: *mut UniqueArray<i8>) {
-        <UniqueArray<i8>>::construct(&raw mut (*this).__val, __args);
+        UniqueArray::construct(&raw mut (*this).__val, __args);
         (*this).__engaged = true;
     }
 }
@@ -33,17 +34,14 @@ impl __optional_destruct_base<UniqueArray<i8>> {
 impl OptionalDestructBaseTrue<string_view> {
     #[inline]
     pub unsafe fn with_in_place_t_string(p1: in_place_t, __args: *const string) -> Self {
-        Self { __val: string::to_string_view(__args), __engaged: true }
+        Self { __val: string::to_basic_string_view(__args), __engaged: true }
     }
 }
 
 impl __optional_storage_base<string_view, OptionalDestructBaseTrue<string_view>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8_char_traits(p1: in_place_t, p2: *const string) -> Self {
-        Self {
-            base: OptionalDestructBaseTrue::<string_view>::with_in_place_t_string(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalDestructBaseTrue::<string_view>::with_in_place_t_string(p1, p2), _of: PhantomData }
     }
 }
 
@@ -60,7 +58,7 @@ impl OptionalStorageBaseI8UniqueArray {
 
 impl __optional_storage_base<ContextScope, __optional_destruct_base<ContextScope>> {
     #[inline]
-    pub unsafe fn __construct_context_scope(this: *mut Self, __args: Local<Context>) {
+    pub unsafe fn __construct_context(this: *mut Self, __args: Local<Context>) {
         __construct_at_context(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
@@ -87,10 +85,7 @@ impl OptionalCopyBaseI8UniqueArray {
 impl OptionalMoveBaseTrue<string_view, __optional_copy_base<string_view>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8_2(p1: in_place_t, p2: *const string) -> Self {
-        Self {
-            base: __optional_copy_base::<string_view>::with_in_place_t_and__i8_2(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_copy_base::<string_view>::with_in_place_t_and__i8_2(p1, p2), _of: PhantomData }
     }
 }
 
@@ -101,7 +96,7 @@ impl OptionalMoveBaseI8UniqueArray {
     }
 }
 
-impl OptionalCopyAssignBaseTrue<string_view> {
+impl __optional_copy_assign_base<string_view> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8_2(p1: in_place_t, p2: *const string) -> Self {
         Self {
@@ -112,25 +107,25 @@ impl OptionalCopyAssignBaseTrue<string_view> {
     }
 }
 
-impl __optional_copy_assign_base<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray> {
+impl OptionalCopyAssignBaseFalse<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_i8(this: *mut Self, p1: in_place_t, p2: *mut UniqueArray<i8>) {
         OptionalMoveBaseI8UniqueArray::construct_with_in_place_t_i8(this as *mut OptionalMoveBaseI8UniqueArray, p1, p2);
     }
 }
 
-impl OptionalMoveAssignBaseTrue<string_view> {
+impl __optional_move_assign_base<string_view> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8_2(p1: in_place_t, p2: *const string) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<string_view>::with_in_place_t_and__i8_2(p1, p2) }
+        Self { base: __optional_copy_assign_base::<string_view>::with_in_place_t_and__i8_2(p1, p2) }
     }
 }
 
-impl __optional_move_assign_base<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray> {
+impl OptionalMoveAssignBaseFalse<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_i8(this: *mut Self, p1: in_place_t, p2: *mut UniqueArray<i8>) {
-        __optional_copy_assign_base::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::construct_with_in_place_t_i8(
-            this as *mut __optional_copy_assign_base<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>,
+        OptionalCopyAssignBaseFalse::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::construct_with_in_place_t_i8(
+            this as *mut OptionalCopyAssignBaseFalse<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>,
             p1,
             p2,
         );
@@ -139,16 +134,16 @@ impl __optional_move_assign_base<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>
 
 impl optional<string_view> {
     #[inline]
-    pub unsafe fn from_v_string(__v: *const string) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<string_view>::with_in_place_t_and__i8_2(IN_PLACE, __v) }
+    pub unsafe fn from_value_string(__v: *const string) -> Self {
+        Self { base: __optional_move_assign_base::<string_view>::with_in_place_t_and__i8_2(IN_PLACE, __v) }
     }
 }
 
 impl optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray> {
     #[inline]
-    pub unsafe fn construct_from_v_i8(this: *mut Self, __v: *mut UniqueArray<i8>) {
-        __optional_move_assign_base::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::construct_with_in_place_t_i8(
-            this as *mut __optional_move_assign_base<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>,
+    pub unsafe fn construct_from_value_i8(this: *mut Self, __v: *mut UniqueArray<i8>) {
+        OptionalMoveAssignBaseFalse::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::construct_with_in_place_t_i8(
+            this as *mut OptionalMoveAssignBaseFalse<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>,
             IN_PLACE,
             __v,
         );
@@ -158,8 +153,8 @@ impl optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray> {
 impl OptionalContextScope {
     #[inline]
     pub unsafe fn emplace_context(this: *mut Self, __args: *mut Local<Context>) -> *mut ContextScope {
-        __optional_destruct_base::<ContextScope>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<ContextScope, __optional_destruct_base<ContextScope>>::__construct_context_scope(
+        __optional_destruct_base::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<ContextScope, __optional_destruct_base<ContextScope>>::__construct_context(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );
@@ -190,6 +185,6 @@ impl rt::Destroy for OptionalContextScope {
 impl rt::Destroy for optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray> {
     #[inline(always)]
     unsafe fn destroy(this: *mut optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>) {
-        optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::destroy(this)
+        optional_2::destroy(this)
     }
 }

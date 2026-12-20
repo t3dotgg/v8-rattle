@@ -4,6 +4,7 @@
 //
 // From src/interpreter/bytecode-array-builder.cc, src/interpreter/bytecode-array-builder.h
 
+use std::ptr;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::ast::modules;
@@ -18,9 +19,8 @@ use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::handler_table::CatchPrediction;
 use crate::src::codegen::source_position_table::{RecordingMode, SourcePositionTableBuilder};
 use crate::src::common::globals::{
-    AddStringConstantAndInternalizeVariant, ContextMode, CreateArgumentsType, DefineKeyedOwnPropertyFlag,
-    DefineKeyedOwnPropertyInLiteralFlag, LanguageMode, LookupHoistingMode, MaybeAssignedFlag, NO_SOURCE_POSITION,
-    TypeofMode, UNINITIALIZED_EMBEDDED_FEEDBACK,
+    AddStringConstantAndInternalizeVariant, ContextMode, CreateArgumentsType, LanguageMode, LookupHoistingMode,
+    MaybeAssignedFlag, NO_SOURCE_POSITION, TypeofMode, UNINITIALIZED_EMBEDDED_FEEDBACK,
 };
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles;
@@ -63,6 +63,12 @@ use crate::src::parsing::token::TokenValue;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::sandbox::isolate::ForSandbox;
 use crate::src::zone::zone::{Zone, ZoneObject};
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::globals::FEEDBACK_IS_EMBEDDED, src::common::globals::VariableMode,
+    src::common::globals::kJSArgcReceiverSlots, src::interpreter::bytecode_operands::OperandSize,
+    src::runtime::runtime::Runtime,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -122,6 +128,7 @@ impl BytecodeArrayBuilder {
 
     /// Get the number of locals required for bytecode array.
     #[inline]
+    // DCHECK_GE(local_register_count, 0);
     pub unsafe fn locals_count(this: *const Self) -> i32 { (*this).local_register_count }
 
     #[inline]
@@ -135,6 +142,7 @@ impl BytecodeArrayBuilder {
 
     /// Returns the number of fixed and temporary registers.
     #[inline]
+    // DCHECK_LE(fixed_register_count(), register_allocator()->maximum_register_count());
     pub unsafe fn total_register_count(this: *const Self) -> i32 {
         BytecodeRegisterAllocator::maximum_register_count(Self::register_allocator(this))
     }
@@ -165,11 +173,12 @@ impl BytecodeArrayBuilder {
         }
         let mut source_info = (*this).latest_source_info;
         BytecodeSourceInfo::set_invalid(&raw mut (*this).latest_source_info);
-        optional::from_v_4(&raw mut source_info)
+        optional::from_value_4(&raw mut source_info)
     }
 
     #[inline]
     pub unsafe fn push_source_position(this: *mut Self, source_info: *mut BytecodeSourceInfo) {
+        rt::dcheck!(!BytecodeSourceInfo::is_valid(&raw const (*this).latest_source_info));
         (*this).latest_source_info = *source_info;
     }
 
@@ -328,7 +337,7 @@ pub struct RegisterTransferWriterVtable {
 pub static REGISTER_TRANSFER_WRITER_VTABLE: rt::Const<(rt::VTable<RegisterTransferWriterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegisterTransferWriterVtable {
             destroy: RegisterTransferWriter::destroy,
             delete: |p0| unsafe {
@@ -367,24 +376,27 @@ impl BytecodeArrayBuilder {
             &raw mut (*this).constant_array_builder,
             source_position_mode,
         );
-        (*this).register_optimizer = std::ptr::null_mut::<BytecodeRegisterOptimizer>();
+        (*this).register_optimizer = ptr::null_mut();
         (*this).latest_source_info = BytecodeSourceInfo::new();
         (*this).deferred_source_info = BytecodeSourceInfo::new();
         (*this).potentially_throwing_bytecode_count = 0;
-        if V8_FLAGS.ignition_reo.to_bool() {
+        rt::dcheck!((*this).parameter_count as i32 >= kJSArgcReceiverSlots);
+        rt::dcheck!((*this).parameter_count <= u16::MAX);
+        rt::dcheck!((*this).local_register_count >= 0);
+        if V8_FLAGS.ignition_reo.to_value() {
             (*this).register_optimizer = Zone::make_bytecode_register_optimizer(
                 zone,
                 zone,
                 &raw mut (*this).register_allocator,
                 Self::fixed_register_count(this),
                 parameter_count,
-                Zone::make::<RegisterTransferWriter>(zone, RegisterTransferWriter::new(this))
-                    as *mut BytecodeRegisterOptimizerBytecodeWriter,
+                Zone::make(zone, RegisterTransferWriter::new(this)) as *mut BytecodeRegisterOptimizerBytecodeWriter,
             );
         }
     }
 
     pub unsafe fn parameter(this: *const Self, parameter_index: i32) -> Register {
+        rt::dcheck!(parameter_index >= 0);
         // The parameter indices are shifted by 1 (receiver is the
         // first entry).
         Register::from_parameter_index(parameter_index.wrapping_add(1))
@@ -392,6 +404,7 @@ impl BytecodeArrayBuilder {
 
     pub unsafe fn receiver(this: *const Self) -> Register { Register::from_parameter_index(0) }
 
+    // DCHECK_LT(index, locals_count());
     pub unsafe fn local(this: *const Self, index: i32) -> Register { Register::new(index) }
 
     pub unsafe fn to_bytecode_array<IsolateT: Copy, T: Copy>(
@@ -422,6 +435,8 @@ impl BytecodeArrayBuilder {
         ExposedTrustedObject: InitDontPublish<IsolateT>,
         Tagged<BytecodeArray>: modules::Handle<IsolateT, BytecodeArray>,
     {
+        // DCHECK(remainder_of_block_is_dead());
+        // DCHECK(!bytecode_generated);
         (*this).bytecode_generated = true;
         let mut register_count = Self::total_register_count(this);
         if !(*this).register_optimizer.is_null() {
@@ -429,8 +444,7 @@ impl BytecodeArrayBuilder {
             register_count =
                 BytecodeRegisterOptimizer::maxiumum_register_index((*this).register_optimizer).wrapping_add(1);
         }
-        let handler_table =
-            HandlerTableBuilder::to_handler_table::<IsolateT, T>(Self::handler_table_builder(this), isolate);
+        let handler_table = HandlerTableBuilder::to_handler_table::<_, T>(Self::handler_table_builder(this), isolate);
         BytecodeArrayWriter::to_bytecode_array::<IsolateT, T>(
             &raw mut (*this).bytecode_array_writer,
             isolate,
@@ -441,6 +455,7 @@ impl BytecodeArrayBuilder {
         )
     }
 
+    // DCHECK(remainder_of_block_is_dead());
     pub unsafe fn to_source_position_table<IsolateT: Copy>(
         this: *mut Self,
         isolate: *mut IsolateT,
@@ -481,7 +496,7 @@ impl BytecodeArrayBuilder {
             // throw (if expression position filtering is turned on). We only
             // invalidate the existing source position information if it is used.
             if BytecodeSourceInfo::is_statement(&raw const (*this).latest_source_info)
-                || !V8_FLAGS.ignition_filter_expression_positions.to_bool()
+                || !V8_FLAGS.ignition_filter_expression_positions.to_value()
                 || !Bytecodes::is_without_external_side_effects(bytecode)
                 || Bytecodes::is_jump_if_to_boolean(bytecode)
             {
@@ -554,7 +569,8 @@ impl BytecodeArrayBuilder {
             }
             (*writer).last_bytecode = bytecode;
             (*writer).last_bytecode_had_source_info = one_has;
-            (*writer).last_bytecode_offset = ((*bytes).end as usize).wrapping_sub((*bytes).data as usize);
+            (*writer).last_bytecode_offset = (rt::Pointer::address((*bytes).end) as usize)
+                .wrapping_sub(rt::Pointer::address((*bytes).data) as usize);
         }
         // Most functions are compiled without positions, and again if an error needs them.
         if has_position && !SourcePositionTableBuilder::omit(&raw const (*writer).source_position_table_builder) {
@@ -565,6 +581,7 @@ impl BytecodeArrayBuilder {
 
     pub unsafe fn write_jump(this: *mut Self, node: *mut BytecodeNode, label: *mut BytecodeLabel) {
         Self::attach_or_emit_deferred_source_info(this, node);
+        rt::dcheck!(Bytecodes::is_without_external_side_effects(BytecodeNode::bytecode(node)));
         BytecodeArrayWriter::write_jump(&raw mut (*this).bytecode_array_writer, node, label);
     }
 
@@ -577,6 +594,7 @@ impl BytecodeArrayBuilder {
 
     pub unsafe fn write_switch(this: *mut Self, node: *mut BytecodeNode, jump_table: *mut BytecodeJumpTable) {
         Self::attach_or_emit_deferred_source_info(this, node);
+        rt::dcheck!(Bytecodes::is_without_external_side_effects(BytecodeNode::bytecode(node)));
         BytecodeArrayWriter::write_switch(&raw mut (*this).bytecode_array_writer, node, jump_table);
     }
 
@@ -592,7 +610,7 @@ impl BytecodeArrayBuilder {
         let operand = reg.to_operand() as u32;
         let mut short_code = reg.try_to_short_star();
         let mut node: BytecodeNode = if short_code.to_bool() {
-            BytecodeNode::new(*optional::<Bytecode>::deref_mut(&raw mut short_code), &mut BytecodeSourceInfo::new())
+            BytecodeNode::new(*optional::deref_mut(&raw mut short_code), &mut BytecodeSourceInfo::new())
         } else {
             BytecodeNode::star(&mut BytecodeSourceInfo::new(), operand)
         };
@@ -615,9 +633,11 @@ pub struct UnsignedOperandHelper<const TYPE_INFO: u8> {
 
 impl<const TYPE_INFO: u8> UnsignedOperandHelper<TYPE_INFO> {
     #[inline(always)]
+    // DCHECK(is_valid(value));
     pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, value: usize) -> u32 { value as u32 }
 
     #[inline(always)]
+    // DCHECK_GE(value, 0);
     pub unsafe fn convert_i32(builder: *mut BytecodeArrayBuilder, value: i32) -> u32 {
         Self::convert(builder, value as usize)
     }
@@ -688,6 +708,7 @@ pub struct OperandHelperRegPair {
 
 impl OperandHelperRegPair {
     #[inline(always)]
+    // DCHECK_EQ(reg_list.register_count(), 2);
     pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 {
         BytecodeArrayBuilder::get_input_register_list_operand(builder, reg_list)
     }
@@ -733,6 +754,7 @@ pub struct OperandHelperRegOutPair {
 
 impl OperandHelperRegOutPair {
     #[inline(always)]
+    // DCHECK_EQ(2, reg_list.register_count());
     pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 {
         BytecodeArrayBuilder::get_output_register_list_operand(builder, reg_list)
     }
@@ -748,6 +770,7 @@ pub struct OperandHelperRegOutTriple {
 
 impl OperandHelperRegOutTriple {
     #[inline(always)]
+    // DCHECK_EQ(3, reg_list.register_count());
     pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 {
         BytecodeArrayBuilder::get_output_register_list_operand(builder, reg_list)
     }
@@ -1273,7 +1296,7 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: 
         {
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create_with_operand0::<OPERAND_TYPES0, BYTECODE>(
+            BytecodeNode::create_with_operand0::<BYTECODE, OPERAND_TYPES0>(
                 &raw mut t,
                 <T as Convert<Operands0>>::convert(builder, operands),
             )
@@ -1305,7 +1328,7 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: 
         {
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create_with_operand0_and_operand1::<OPERAND_TYPES0, OPERAND_TYPES1, BYTECODE>(
+            BytecodeNode::create_with_operand0_and_operand1::<BYTECODE, OPERAND_TYPES0, OPERAND_TYPES1>(
                 &raw mut t,
                 <T as Convert<Operands0>>::convert(builder, operands),
                 <U as Convert<Operands1>>::convert(builder, operands_2),
@@ -1341,10 +1364,10 @@ impl BytecodeNodeBuilderAddStringConstantInternalize {
                 Bytecode::Add_StringConstant_Internalize,
             );
             BytecodeNode::create_with_operand0_and_operand1_and_operand2::<
+                { Bytecode::Add_StringConstant_Internalize as u8 },
                 { OperandType::Reg as u8 },
                 { OperandType::FeedbackSlot as u8 },
                 { OperandType::Flag8 as u8 },
-                { Bytecode::Add_StringConstant_Internalize as u8 },
             >(
                 &raw mut t,
                 OperandHelperReg::convert(builder, operands),
@@ -1400,11 +1423,11 @@ impl<
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
             BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
+                BYTECODE,
                 { OperandType::Reg as u8 },
                 OPERAND_TYPES1,
                 OPERAND_TYPES2,
                 OPERAND_TYPES3,
-                BYTECODE,
             >(
                 &raw mut t,
                 OperandHelperReg::convert(builder, operands),
@@ -1450,10 +1473,10 @@ impl<
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
             BytecodeNode::create_with_operand0_and_operand1_and_operand2::<
+                BYTECODE,
                 OPERAND_TYPES0,
                 OPERAND_TYPES1,
                 OPERAND_TYPES2,
-                BYTECODE,
             >(
                 &raw mut t,
                 <T as Convert<Operands0>>::convert(builder, operands),
@@ -1491,9 +1514,9 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: 
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
             BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3_and_operand4::<
+                BYTECODE,
                 OPERAND_TYPES1,
                 OPERAND_TYPES2,
-                BYTECODE,
             >(
                 &raw mut t,
                 OperandHelperReg::convert(builder, operands),
@@ -1532,11 +1555,11 @@ impl BytecodeNodeBuilderCallRuntimeForPair {
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::CallRuntimeForPair);
             BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
+                { Bytecode::CallRuntimeForPair as u8 },
                 { OperandType::RuntimeId as u8 },
                 { OperandType::RegList as u8 },
                 { OperandType::RegCount as u8 },
                 { OperandType::RegOutPair as u8 },
-                { Bytecode::CallRuntimeForPair as u8 },
             >(
                 &raw mut t,
                 UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedShort as u8 }>::convert_i32(
@@ -1602,18 +1625,18 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
             BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
+                BYTECODE,
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
                 { OperandType::Flag8 as u8 },
                 { OperandType::FeedbackSlot as u8 },
-                BYTECODE,
             >(
                 &raw mut t,
                 OperandHelperReg::convert(builder, operands),
                 OperandHelperReg::convert(builder, operands_2),
                 UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
                     builder,
-                    operands_3.to_i32(),
+                    operands_3.to_mask_type(),
                 ),
                 UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(
                     builder, operands_4,
@@ -1648,9 +1671,9 @@ impl
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::StaLookupSlot);
             BytecodeNode::create_with_operand0_and_operand1::<
+                { Bytecode::StaLookupSlot as u8 },
                 { OperandType::ConstantPoolIndex as u8 },
                 { OperandType::Flag8 as u8 },
-                { Bytecode::StaLookupSlot as u8 },
             >(
                 &raw mut t,
                 UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert(builder, operands),
@@ -1686,7 +1709,7 @@ impl
         {
             let mut t = rt::room!(BytecodeSourceInfo);
             BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::TestTypeOf);
-            BytecodeNode::create_with_operand0::<{ OperandType::Flag8 as u8 }, { Bytecode::TestTypeOf as u8 }>(
+            BytecodeNode::create_with_operand0::<{ Bytecode::TestTypeOf as u8 }, { OperandType::Flag8 as u8 }>(
                 &raw mut t,
                 UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
                     builder,
@@ -1708,7 +1731,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::Abort as u8 },
             { implicit_register_use::NONE },
             { OperandType::AbortReason as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -1718,7 +1741,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1730,7 +1753,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1756,12 +1779,9 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
             { OperandType::RegOutList as u8 },
             { OperandType::RegCount as u8 },
-        >::make::<
-            RegisterList,
-            i32,
-            OperandHelperRegOutList,
-            UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >::make::<_, _, OperandHelperRegOutList, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+            this, operands, operands_2,
+        )
     }
 
     #[inline(always)]
@@ -1771,7 +1791,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1783,7 +1803,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1794,7 +1814,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::BitwiseNot as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -1804,7 +1824,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1816,7 +1836,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1828,7 +1848,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1840,7 +1860,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1854,8 +1874,8 @@ impl BytecodeArrayBuilder {
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallAnyReceiver::make::<
-            RegisterList,
-            i32,
+            _,
+            _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2, operands_3, operands_4)
@@ -1869,9 +1889,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallJSRuntime::make::<
-            i32,
-            RegisterList,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -1886,9 +1906,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallProperty0::make::<
-            Register,
-            Register,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -1903,7 +1923,7 @@ impl BytecodeArrayBuilder {
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderCallProperty1::make::<Register, Register, OperandHelperReg, OperandHelperReg>(
+        BytecodeNodeBuilderCallProperty1::make::<_, _, OperandHelperReg, OperandHelperReg>(
             this, operands, operands_2, operands_3, operands_4,
         )
     }
@@ -1922,7 +1942,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::Reg as u8 },
-        >::make::<Register, OperandHelperReg>(this, operands, operands_2, operands_3, operands_4, operands_5)
+        >::make::<_, OperandHelperReg>(this, operands, operands_2, operands_3, operands_4, operands_5)
     }
 
     #[inline(always)]
@@ -1934,8 +1954,8 @@ impl BytecodeArrayBuilder {
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallProperty::make::<
-            RegisterList,
-            i32,
+            _,
+            _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2, operands_3, operands_4)
@@ -1960,9 +1980,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallRuntime::make::<
-            i32,
-            RegisterList,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedShort as u8 }>,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -1980,7 +2000,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -1993,9 +2013,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallUndefinedReceiver1::make::<
-            Register,
-            Register,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2010,7 +2030,7 @@ impl BytecodeArrayBuilder {
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderCallUndefinedReceiver2::make::<Register, Register, OperandHelperReg, OperandHelperReg>(
+        BytecodeNodeBuilderCallUndefinedReceiver2::make::<_, _, OperandHelperReg, OperandHelperReg>(
             this, operands, operands_2, operands_3, operands_4,
         )
     }
@@ -2024,8 +2044,8 @@ impl BytecodeArrayBuilder {
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallUndefinedReceiver::make::<
-            RegisterList,
-            i32,
+            _,
+            _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2, operands_3, operands_4)
@@ -2040,8 +2060,8 @@ impl BytecodeArrayBuilder {
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallWithSpread::make::<
-            RegisterList,
-            i32,
+            _,
+            _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2, operands_3, operands_4)
@@ -2055,9 +2075,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCloneObject::make::<
-            Register,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2075,7 +2095,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -2089,8 +2109,8 @@ impl BytecodeArrayBuilder {
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderConstruct::make::<
-            RegisterList,
-            i32,
+            _,
+            _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2, operands_3, operands_4)
@@ -2105,8 +2125,8 @@ impl BytecodeArrayBuilder {
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderConstructWithSpread::make::<
-            RegisterList,
-            i32,
+            _,
+            _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2, operands_3, operands_4)
@@ -2128,9 +2148,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCreateArrayLiteral::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
@@ -2143,7 +2163,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::CreateBlockContext as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<usize, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2157,12 +2177,9 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<
-            Register,
-            usize,
-            OperandHelperReg,
-            UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+            this, operands, operands_2,
+        )
     }
 
     #[inline(always)]
@@ -2173,9 +2190,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCreateClosure::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
@@ -2188,7 +2205,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::CreateEmptyArrayLiteral as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2204,8 +2221,8 @@ impl BytecodeArrayBuilder {
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::UImm as u8 },
         >::make::<
-            usize,
-            i32,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2)
@@ -2223,8 +2240,8 @@ impl BytecodeArrayBuilder {
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::UImm as u8 },
         >::make::<
-            usize,
-            i32,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2)
@@ -2242,8 +2259,8 @@ impl BytecodeArrayBuilder {
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::UImm as u8 },
         >::make::<
-            usize,
-            i32,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2)
@@ -2262,9 +2279,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCreateObjectLiteral::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
@@ -2279,9 +2296,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCreateRegExpLiteral::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedShort as u8 }>,
@@ -2309,12 +2326,9 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<
-            Register,
-            usize,
-            OperandHelperReg,
-            UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+            this, operands, operands_2,
+        )
     }
 
     #[inline(always)]
@@ -2328,7 +2342,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::Dec as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2339,7 +2353,7 @@ impl BytecodeArrayBuilder {
         operands_3: DefineKeyedOwnPropertyInLiteralFlags,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderDefineKeyedOwnPropertyInLiteral::make_register::<DefineKeyedOwnPropertyInLiteralFlag>(
+        BytecodeNodeBuilderDefineKeyedOwnPropertyInLiteral::make_register(
             this, operands, operands_2, operands_3, operands_4,
         )
     }
@@ -2352,9 +2366,7 @@ impl BytecodeArrayBuilder {
         operands_3: DefineKeyedOwnPropertyFlags,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderDefineKeyedOwnProperty::make_register::<DefineKeyedOwnPropertyFlag>(
-            this, operands, operands_2, operands_3, operands_4,
-        )
+        BytecodeNodeBuilderDefineKeyedOwnProperty::make_register(this, operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
@@ -2365,9 +2377,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderDefineNamedOwnPropertyInLiteral::make::<
-            Register,
-            usize,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2382,9 +2394,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderDefineNamedOwnProperty::make::<
-            Register,
-            usize,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2397,7 +2409,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::DeletePropertySloppy as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<Register, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(this, operands)
     }
 
     #[inline(always)]
@@ -2406,7 +2418,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::DeletePropertyStrict as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<Register, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(this, operands)
     }
 
     #[inline(always)]
@@ -2416,7 +2428,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -2428,7 +2440,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -2440,7 +2452,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -2452,7 +2464,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -2465,9 +2477,9 @@ impl BytecodeArrayBuilder {
         operands_3: RegisterList,
     ) -> BytecodeNode {
         BytecodeNodeBuilderFindNonDefaultConstructorOrConstruct::make::<
-            Register,
-            Register,
-            RegisterList,
+            _,
+            _,
+            _,
             OperandHelperReg,
             OperandHelperReg,
             OperandHelperRegOutPair,
@@ -2480,7 +2492,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::ForInEnumerate as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<Register, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(this, operands)
     }
 
     #[inline(always)]
@@ -2491,7 +2503,7 @@ impl BytecodeArrayBuilder {
         operands_3: RegisterList,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderForInNext::make::<Register, RegisterList, OperandHelperReg, OperandHelperRegPair>(
+        BytecodeNodeBuilderForInNext::make::<_, _, OperandHelperReg, OperandHelperRegPair>(
             this, operands, operands_2, operands_3, operands_4,
         )
     }
@@ -2503,12 +2515,9 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
             { OperandType::RegOutTriple as u8 },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<
-            RegisterList,
-            i32,
-            OperandHelperRegOutTriple,
-            UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >::make::<_, _, OperandHelperRegOutTriple, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+            this, operands, operands_2,
+        )
     }
 
     #[inline(always)]
@@ -2517,7 +2526,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::ForInStep as u8 },
             { implicit_register_use::NONE },
             { OperandType::RegInOut as u8 },
-        >::make::<Register, OperandHelperRegInOut>(this, operands)
+        >::make::<_, OperandHelperRegInOut>(this, operands)
     }
 
     #[inline(always)]
@@ -2528,9 +2537,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderForOfNext::make::<
-            Register,
-            Register,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2545,7 +2554,7 @@ impl BytecodeArrayBuilder {
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderGetEnumeratedKeyedProperty::make::<Register, Register, OperandHelperReg, OperandHelperReg>(
+        BytecodeNodeBuilderGetEnumeratedKeyedProperty::make::<_, _, OperandHelperReg, OperandHelperReg>(
             this, operands, operands_2, operands_3, operands_4,
         )
     }
@@ -2558,9 +2567,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderGetIterator::make::<
-            Register,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2574,7 +2583,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -2587,9 +2596,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderGetNamedPropertyFromSuper::make::<
-            Register,
-            usize,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2604,9 +2613,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderGetNamedProperty::make::<
-            Register,
-            usize,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2627,7 +2636,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2, operands_3, operands_4, operands_5,
         )
     }
@@ -2638,7 +2647,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::GetSuperConstructor as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::RegOut as u8 },
-        >::make::<Register, OperandHelperRegOut>(this, operands)
+        >::make::<_, OperandHelperRegOut>(this, operands)
     }
 
     #[inline(always)]
@@ -2649,8 +2658,8 @@ impl BytecodeArrayBuilder {
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<
-            usize,
-            i32,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2)
@@ -2662,7 +2671,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::IncBlockCounter as u8 },
             { implicit_register_use::NONE },
             { OperandType::CoverageSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2671,7 +2680,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::Inc as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2682,9 +2691,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderInvokeIntrinsic::make::<
-            i32,
-            RegisterList,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2697,7 +2706,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfFalse as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2708,9 +2717,9 @@ impl BytecodeArrayBuilder {
         operands_3: Register,
     ) -> BytecodeNode {
         BytecodeNodeBuilderJumpIfForInDone::make::<
-            i32,
-            Register,
-            Register,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             OperandHelperReg,
             OperandHelperReg,
@@ -2723,7 +2732,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfJSReceiver as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2732,7 +2741,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfNotNull as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2741,7 +2750,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfNotUndefined as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2750,7 +2759,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfNull as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2759,7 +2768,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfToBooleanFalse as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2768,7 +2777,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfToBooleanTrue as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2777,7 +2786,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfTrue as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2786,7 +2795,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfUndefined as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2795,7 +2804,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::JumpIfUndefinedOrNull as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2806,9 +2815,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderJumpLoop::make::<
-            i32,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             OperandHelperImm,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2817,7 +2826,7 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn create_jump_node(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder1::<{ Bytecode::Jump as u8 }, { implicit_register_use::NONE }, { OperandType::UImm as u8 }>::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        BytecodeNodeBuilder1::<{ Bytecode::Jump as u8 }, { implicit_register_use::NONE }, { OperandType::UImm as u8 }>::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2826,7 +2835,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::LdaConstant as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<usize, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2837,9 +2846,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaContextSlotNoCell::make::<
-            Register,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2854,9 +2863,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaContextSlot::make::<
-            Register,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2869,7 +2878,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::LdaCurrentContextSlotNoCell as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2878,7 +2887,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::LdaCurrentContextSlot as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2898,8 +2907,8 @@ impl BytecodeArrayBuilder {
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<
-            usize,
-            i32,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2)
@@ -2913,8 +2922,8 @@ impl BytecodeArrayBuilder {
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<
-            usize,
-            i32,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2)
@@ -2928,9 +2937,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaImmutableContextSlot::make::<
-            Register,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2943,7 +2952,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::LdaImmutableCurrentContextSlot as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -2954,9 +2963,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaLookupContextSlotInsideTypeof::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2971,9 +2980,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaLookupContextSlotNoCellInsideTypeof::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -2988,9 +2997,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaLookupContextSlotNoCell::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3005,9 +3014,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaLookupContextSlot::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3022,9 +3031,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaLookupGlobalSlotInsideTypeof::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3039,9 +3048,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderLdaLookupGlobalSlot::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3054,7 +3063,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::LdaLookupSlotInsideTypeof as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<usize, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -3063,7 +3072,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::LdaLookupSlot as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<usize, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -3073,7 +3082,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::UImm as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3089,7 +3098,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::LdaSmi as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
-        >::make::<i32, OperandHelperImm>(this, operands)
+        >::make::<_, OperandHelperImm>(this, operands)
     }
 
     #[inline(always)]
@@ -3125,7 +3134,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::Ldar as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<Register, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(this, operands)
     }
 
     #[inline(always)]
@@ -3142,7 +3151,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3154,7 +3163,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3166,7 +3175,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::NONE },
             { OperandType::Reg as u8 },
             { OperandType::RegOut as u8 },
-        >::make::<Register, Register, OperandHelperReg, OperandHelperRegOut>(this, operands, operands_2)
+        >::make::<_, _, OperandHelperReg, OperandHelperRegOut>(this, operands, operands_2)
     }
 
     #[inline(always)]
@@ -3176,7 +3185,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3188,7 +3197,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3199,7 +3208,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::Negate as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -3208,7 +3217,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::PopContext as u8 },
             { implicit_register_use::NONE },
             { OperandType::Reg as u8 },
-        >::make::<Register, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(this, operands)
     }
 
     #[inline(always)]
@@ -3217,7 +3226,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::PushContext as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::RegOut as u8 },
-        >::make::<Register, OperandHelperRegOut>(this, operands)
+        >::make::<_, OperandHelperRegOut>(this, operands)
     }
 
     #[inline(always)]
@@ -3233,9 +3242,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderResumeGenerator::make::<
-            Register,
-            RegisterList,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             OperandHelperRegOutList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3255,9 +3264,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderSetKeyedProperty::make::<
-            Register,
-            Register,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3272,9 +3281,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderSetNamedProperty::make::<
-            Register,
-            usize,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3300,7 +3309,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
             { OperandType::UImm as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2, operands_3, operands_4, operands_5,
         )
     }
@@ -3317,8 +3326,8 @@ impl BytecodeArrayBuilder {
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<
-            usize,
-            usize,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2)
@@ -3331,7 +3340,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3343,7 +3352,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3359,7 +3368,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3371,7 +3380,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3383,7 +3392,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3395,7 +3404,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3408,9 +3417,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderStaContextSlotNoCell::make::<
-            Register,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3425,9 +3434,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderStaContextSlot::make::<
-            Register,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3440,7 +3449,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::StaCurrentContextSlotNoCell as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -3449,7 +3458,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::StaCurrentContextSlot as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -3460,8 +3469,8 @@ impl BytecodeArrayBuilder {
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<
-            usize,
-            i32,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2)
@@ -3475,9 +3484,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderStaInArrayLiteral::make::<
-            Register,
-            Register,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3501,7 +3510,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::UImm as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3513,7 +3522,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3525,7 +3534,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<i32, i32, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3539,8 +3548,8 @@ impl BytecodeArrayBuilder {
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderSuspendGenerator::make::<
-            RegisterList,
-            i32,
+            _,
+            _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
         >(this, operands, operands_2, operands_3, operands_4)
@@ -3554,9 +3563,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderSwitchOnGeneratorState::make::<
-            Register,
-            usize,
-            i32,
+            _,
+            _,
+            _,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
@@ -3571,9 +3580,9 @@ impl BytecodeArrayBuilder {
         operands_3: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderSwitchOnSmiNoFeedback::make::<
-            usize,
-            i32,
-            i32,
+            _,
+            _,
+            _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             OperandHelperImm,
@@ -3587,7 +3596,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3599,7 +3608,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3611,7 +3620,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3627,7 +3636,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3639,7 +3648,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3651,7 +3660,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3663,7 +3672,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3679,7 +3688,7 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<Register, i32, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
+        >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
             this, operands, operands_2,
         )
     }
@@ -3697,7 +3706,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::TestReferenceEqual as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<Register, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(this, operands)
     }
 
     #[inline(always)]
@@ -3725,7 +3734,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::ThrowIfNotSuperConstructor as u8 },
             { implicit_register_use::NONE },
             { OperandType::Reg as u8 },
-        >::make::<Register, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(this, operands)
     }
 
     #[inline(always)]
@@ -3739,7 +3748,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::ThrowReferenceErrorIfTdzHole as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<usize, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -3783,7 +3792,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::ToNumber as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -3792,7 +3801,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::ToNumeric as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -3801,7 +3810,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::ToObject as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::RegOut as u8 },
-        >::make::<Register, OperandHelperRegOut>(this, operands)
+        >::make::<_, OperandHelperRegOut>(this, operands)
     }
 
     #[inline(always)]
@@ -3817,7 +3826,7 @@ impl BytecodeArrayBuilder {
             { Bytecode::TypeOf as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<i32, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
     }
 
     #[inline(always)]
@@ -4392,12 +4401,14 @@ impl BytecodeArrayBuilder {
 
     #[inline(always)]
     pub unsafe fn output_jump(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_false(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_false_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
@@ -4410,60 +4421,70 @@ impl BytecodeArrayBuilder {
         operands_2: Register,
         operands_3: Register,
     ) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_for_in_done_node(this, operands, operands_2, operands_3);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_js_receiver(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_js_receiver_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_not_null(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_not_null_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_not_undefined(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_not_undefined_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_null(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_null_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_to_boolean_false(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_to_boolean_false_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_to_boolean_true(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_to_boolean_true_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_true(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_true_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_undefined(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_undefined_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_undefined_or_null(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+        // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
         let mut node = Self::create_jump_if_undefined_or_null_node(this, operands);
         Self::write_jump(this, &raw mut node, label);
     }
@@ -5081,6 +5102,7 @@ impl BytecodeArrayBuilder {
     /// Type feedback will be recorded in the |feedback_slot|
     pub unsafe fn binary_operation(this: *mut Self, op: TokenValue, reg: Register, feedback_slot: i32) -> *mut Self {
         // feedback is embedded into bytecode array for binary operations
+        rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
         match op {
             TokenValue::Add => {
                 Self::output_add(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
@@ -5132,6 +5154,7 @@ impl BytecodeArrayBuilder {
         feedback_slot: i32,
         as_variant: AddStringConstantAndInternalizeVariant,
     ) -> *mut Self {
+        rt::dcheck!(matches!(op, TokenValue::Add));
         Self::output_add_string_constant_internalize(this, reg, feedback_slot, as_variant as u8);
         this
     }
@@ -5143,6 +5166,7 @@ impl BytecodeArrayBuilder {
         literal: TaggedSmi,
         feedback_slot: i32,
     ) -> *mut Self {
+        rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
         match op {
             TokenValue::Add => {
                 Self::output_add_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
@@ -5192,18 +5216,22 @@ impl BytecodeArrayBuilder {
     pub unsafe fn unary_operation(this: *mut Self, op: TokenValue, feedback_slot: i32) -> *mut Self {
         match op {
             TokenValue::Inc => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_inc(this, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Dec => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_dec(this, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Add => {
                 Self::output_to_number(this, feedback_slot);
             }
             TokenValue::Sub => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_negate(this, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::BitNot => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_bitwise_not(this, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             _ => {
@@ -5218,6 +5246,7 @@ impl BytecodeArrayBuilder {
         if matches!(mode, ToBooleanMode::AlreadyBoolean) {
             Self::output_logical_not(this);
         } else {
+            rt::dcheck!(matches!(mode, ToBooleanMode::ConvertToBoolean));
             Self::output_to_boolean_logical_not(this);
         }
         this
@@ -5250,22 +5279,28 @@ impl BytecodeArrayBuilder {
     pub unsafe fn compare_operation(this: *mut Self, op: TokenValue, reg: Register, feedback_slot: i32) -> *mut Self {
         match op {
             TokenValue::Eq => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_test_equal(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::EqStrict => {
                 // feedback is embedded into bytecode array for strict equal
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_test_equal_strict(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::LessThan => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_test_less_than(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::GreaterThan => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_test_greater_than(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::LessThanEq => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_test_less_than_or_equal(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::GreaterThanEq => {
+                rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
                 Self::output_test_greater_than_or_equal(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::InstanceOf => {
@@ -5312,6 +5347,7 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn compare_type_of(this: *mut Self, literal_flag: LiteralFlag) -> *mut Self {
+        rt::dcheck!(!matches!(literal_flag, LiteralFlag::Other));
         Self::output_test_type_of(this, TestTypeOfFlags::encode(literal_flag));
         this
     }
@@ -5437,6 +5473,7 @@ impl BytecodeArrayBuilder {
 
     /// Register-register transfer.
     pub unsafe fn move_register(this: *mut Self, from: Register, to: Register) -> *mut Self {
+        rt::dcheck!(from.ne(to));
         if !(*this).register_optimizer.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
             // the source info to a subsequent bytecode if it exists.
@@ -5468,6 +5505,8 @@ impl BytecodeArrayBuilder {
     ) -> *mut Self {
         let name_index = Self::get_constant_pool_entry(this, name);
         // Ensure that typeof mode is in sync with the IC slot kind.
+        // DCHECK_EQ(GetTypeofModeFromSlotKind(feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot))),
+        //     typeof_mode);
         match typeof_mode {
             TypeofMode::Inside => {
                 Self::output_lda_global_inside_typeof(this, name_index, feedback_slot);
@@ -5501,6 +5540,7 @@ impl BytecodeArrayBuilder {
                 Self::output_lda_immutable_context_slot(this, context, slot_index, depth);
             }
         } else if Scope::has_context_cells(Variable::scope(variable)) {
+            rt::dcheck!(!matches!(Variable::mode(variable), VariableMode::Const));
             if context.is_current_context() && depth == 0 {
                 Self::output_lda_current_context_slot(this, slot_index);
             } else {
@@ -5526,6 +5566,7 @@ impl BytecodeArrayBuilder {
         if !matches!(Variable::maybe_assigned(variable), MaybeAssignedFlag::NotAssigned)
             && Scope::has_context_cells(Variable::scope(variable))
         {
+            rt::dcheck!(!matches!(Variable::mode(variable), VariableMode::Const));
             if context.is_current_context() && depth == 0 {
                 Self::output_sta_current_context_slot(this, slot_index);
             } else {
@@ -5742,6 +5783,9 @@ impl BytecodeArrayBuilder {
         language_mode: LanguageMode,
     ) -> *mut Self {
         // Ensure that language mode is in sync with the IC slot kind.
+        //
+        //     DCHECK_EQ(get_language_mode_from_slot_kind(feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot))),
+        //     language_mode);
         Self::output_set_named_property(this, object, name_index, feedback_slot);
         this
     }
@@ -5771,6 +5815,8 @@ impl BytecodeArrayBuilder {
     ) -> *mut Self {
         let name_index = Self::get_constant_pool_entry(this, name);
         // Ensure that the store operation is in sync with the IC slot kind.
+        // DCHECK_EQ(FeedbackSlotKind::DefineNamedOwn,
+        //     feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot)));
         Self::output_define_named_own_property(this, object, name_index, feedback_slot);
         this
     }
@@ -5787,6 +5833,8 @@ impl BytecodeArrayBuilder {
     ) -> *mut Self {
         let name_index = Self::get_constant_pool_entry(this, name);
         // Ensure that the store operation is in sync with the IC slot kind.
+        // DCHECK_EQ(FeedbackSlotKind::DefineNamedOwn,
+        //     feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot)));
         Self::output_define_named_own_property_in_literal(this, object, name_index, feedback_slot);
         this
     }
@@ -5802,6 +5850,9 @@ impl BytecodeArrayBuilder {
         language_mode: LanguageMode,
     ) -> *mut Self {
         // Ensure that language mode is in sync with the IC slot kind.
+        //
+        //     DCHECK_EQ(get_language_mode_from_slot_kind(feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot))),
+        //     language_mode);
         Self::output_set_keyed_property(this, object, key, feedback_slot);
         this
     }
@@ -5818,6 +5869,9 @@ impl BytecodeArrayBuilder {
     ) -> *mut Self {
         // Ensure that the IC uses a strict language mode, as this is the only
         // supported mode for this use case.
+        //
+        //     DCHECK_EQ(get_language_mode_from_slot_kind(feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot))),
+        //     LanguageMode::Strict);
         Self::output_define_keyed_own_property(this, object, key, flags, feedback_slot);
         this
     }
@@ -6022,6 +6076,7 @@ impl BytecodeArrayBuilder {
             // No-op, the accumulator is already a boolean and ToBoolean both reads and
             // writes the accumulator.
         } else {
+            rt::dcheck!(matches!(mode, ToBooleanMode::ConvertToBoolean));
             Self::output_to_boolean(this);
         }
         this
@@ -6084,6 +6139,14 @@ impl BytecodeArrayBuilder {
     pub unsafe fn mark_handler(this: *mut Self, handler_id: i32, catch_prediction: CatchPrediction) -> *mut Self {
         // The handler starts a new basic block, and any reasonable try block won't
         // let control fall through into it.
+        rt::dcheck!(
+            (*this).register_optimizer.is_null()
+                || BytecodeRegisterOptimizer::ensure_all_registers_are_flushed((*this).register_optimizer)
+        );
+        rt::dcheck!(
+            (*this).register_optimizer.is_null()
+                || BytecodeRegisterOptimizer::is_accumulator_reset((*this).register_optimizer)
+        );
         BytecodeArrayWriter::bind_handler_target(
             &raw mut (*this).bytecode_array_writer,
             Self::handler_table_builder(this),
@@ -6126,49 +6189,59 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn jump(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         Self::output_jump(this, label, 0);
         this
     }
 
     pub unsafe fn jump_if_true(this: *mut Self, mode: ToBooleanMode, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         if matches!(mode, ToBooleanMode::AlreadyBoolean) {
             Self::output_jump_if_true(this, label, 0);
         } else {
+            rt::dcheck!(matches!(mode, ToBooleanMode::ConvertToBoolean));
             Self::output_jump_if_to_boolean_true(this, label, 0);
         }
         this
     }
 
     pub unsafe fn jump_if_false(this: *mut Self, mode: ToBooleanMode, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         if matches!(mode, ToBooleanMode::AlreadyBoolean) {
             Self::output_jump_if_false(this, label, 0);
         } else {
+            rt::dcheck!(matches!(mode, ToBooleanMode::ConvertToBoolean));
             Self::output_jump_if_to_boolean_false(this, label, 0);
         }
         this
     }
 
     pub unsafe fn jump_if_null(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         Self::output_jump_if_null(this, label, 0);
         this
     }
 
     pub unsafe fn jump_if_not_null(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         Self::output_jump_if_not_null(this, label, 0);
         this
     }
 
     pub unsafe fn jump_if_undefined(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         Self::output_jump_if_undefined(this, label, 0);
         this
     }
 
     pub unsafe fn jump_if_undefined_or_null(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         Self::output_jump_if_undefined_or_null(this, label, 0);
         this
     }
 
     pub unsafe fn jump_if_not_undefined(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         Self::output_jump_if_not_undefined(this, label, 0);
         this
     }
@@ -6201,6 +6274,7 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn jump_if_js_receiver(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+        // DCHECK(!label->is_bound());
         Self::output_jump_if_js_receiver(this, label, 0);
         this
     }
@@ -6211,6 +6285,7 @@ impl BytecodeArrayBuilder {
         index: Register,
         cache_length: Register,
     ) -> *mut Self {
+        // DCHECK(!label->is_bound());
         Self::output_jump_if_for_in_done(this, label, 0, index, cache_length);
         this
     }
@@ -6261,6 +6336,8 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn abort(this: *mut Self, reason: AbortReason) -> *mut Self {
+        rt::dcheck!((reason as u8) < AbortReason::LastErrorMessage as u8);
+        rt::dcheck!(reason as u8 >= AbortReason::NoReason as u8);
         Self::output_abort(this, reason as i32);
         this
     }
@@ -6310,6 +6387,7 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn for_in_prepare(this: *mut Self, cache_info_triple: RegisterList, feedback_slot: i32) -> *mut Self {
+        rt::dcheck!(3 == cache_info_triple.register_count());
         Self::output_for_in_prepare(this, cache_info_triple, feedback_slot);
         this
     }
@@ -6321,6 +6399,7 @@ impl BytecodeArrayBuilder {
         cache_type_array_pair: RegisterList,
         feedback_slot: i32,
     ) -> *mut Self {
+        rt::dcheck!(2 == cache_type_array_pair.register_count());
         Self::output_for_in_next(this, receiver, index, cache_type_array_pair, feedback_slot);
         this
     }
@@ -6360,6 +6439,7 @@ impl BytecodeArrayBuilder {
         generator: Register,
         jump_table: *mut BytecodeJumpTable,
     ) -> *mut Self {
+        rt::dcheck!(BytecodeJumpTable::case_value_base(jump_table) == 0);
         let mut node = Self::create_switch_on_generator_state_node(
             this,
             generator,
@@ -6485,6 +6565,8 @@ impl BytecodeArrayBuilder {
 
     /// Call the runtime function with |function_id| and arguments |args|.
     pub unsafe fn call_runtime_with_args(this: *mut Self, function_id: FunctionId, args: RegisterList) -> *mut Self {
+        rt::dcheck!(1 == (*Runtime::function_for_id(function_id)).result_size);
+        rt::dcheck!(Bytecodes::size_for_unsigned_operand(function_id as u32) as u8 <= OperandSize::Short as u8);
         Self::update_max_arguments(this, args.register_count());
         if IntrinsicsHelper::is_supported(function_id) {
             let intrinsic_id = IntrinsicsHelper::from_runtime_id(function_id);
@@ -6497,7 +6579,7 @@ impl BytecodeArrayBuilder {
 
     /// Call the runtime function with |function_id| with single argument |arg|.
     pub unsafe fn call_runtime_with_arg(this: *mut Self, function_id: FunctionId, arg: Register) -> *mut Self {
-        Self::call_runtime_with_args(this, function_id, RegisterList::with_r(arg))
+        Self::call_runtime_with_args(this, function_id, RegisterList::with_register(arg))
     }
 
     /// Call the runtime function with |function_id| with no arguments.
@@ -6514,6 +6596,9 @@ impl BytecodeArrayBuilder {
         args: RegisterList,
         return_pair: RegisterList,
     ) -> *mut Self {
+        rt::dcheck!(2 == (*Runtime::function_for_id(function_id)).result_size);
+        rt::dcheck!(Bytecodes::size_for_unsigned_operand(function_id as u32) as u8 <= OperandSize::Short as u8);
+        rt::dcheck!(2 == return_pair.register_count());
         Self::update_max_arguments(this, args.register_count());
         Self::output_call_runtime_for_pair(this, function_id as u16, args, args.register_count(), return_pair);
         this
@@ -6528,7 +6613,7 @@ impl BytecodeArrayBuilder {
         arg: Register,
         return_pair: RegisterList,
     ) -> *mut Self {
-        Self::call_runtime_for_pair(this, function_id, RegisterList::with_r(arg), return_pair)
+        Self::call_runtime_for_pair(this, function_id, RegisterList::with_register(arg), return_pair)
     }
 
     /// Call the JS runtime function with |context_index| and arguments |args|,
@@ -6545,6 +6630,7 @@ impl BytecodeArrayBuilder {
         if matches!(language_mode, LanguageMode::Sloppy) {
             Self::output_delete_property_sloppy(this, object);
         } else {
+            rt::dcheck!(matches!(language_mode, LanguageMode::Strict));
             Self::output_delete_property_strict(this, object);
         }
         this
@@ -6606,9 +6692,11 @@ impl BytecodeArrayBuilder {
     /// Allocates a new jump table of given |size| and |case_value_base| in the
     /// constant pool.
     pub unsafe fn allocate_jump_table(this: *mut Self, size: i32, case_value_base: i32) -> *mut BytecodeJumpTable {
+        rt::dcheck!(size > 0);
+        rt::dcheck!(!Self::remainder_of_block_is_dead(this));
         let constant_pool_index =
             ConstantArrayBuilder::insert_jump_table(Self::constant_array_builder(this), size as usize);
-        Zone::make::<BytecodeJumpTable>(
+        Zone::make(
             Self::zone(this),
             BytecodeJumpTable::new(constant_pool_index, size, case_value_base, Self::zone(this)),
         )
@@ -6663,6 +6751,7 @@ impl BytecodeArrayBuilder {
 
     /// Returns the raw operand value for the given register or register list.
     pub unsafe fn get_input_register_operand(this: *mut Self, mut reg: Register) -> u32 {
+        rt::dcheck!(Self::register_is_valid(this, reg));
         if !(*this).register_optimizer.is_null() {
             reg = BytecodeRegisterOptimizer::get_input_register((*this).register_optimizer, reg);
         }
@@ -6670,6 +6759,7 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn get_output_register_operand(this: *mut Self, reg: Register) -> u32 {
+        rt::dcheck!(Self::register_is_valid(this, reg));
         if !(*this).register_optimizer.is_null() {
             BytecodeRegisterOptimizer::prepare_output_register((*this).register_optimizer, reg);
         }
@@ -6677,13 +6767,16 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn get_input_output_register_operand(this: *mut Self, reg: Register) -> u32 {
+        rt::dcheck!(Self::register_is_valid(this, reg));
         if !(*this).register_optimizer.is_null() {
             BytecodeRegisterOptimizer::prepare_output_register((*this).register_optimizer, reg);
+            rt::dcheck!(reg.eq(BytecodeRegisterOptimizer::get_input_register((*this).register_optimizer, reg)));
         }
         reg.to_operand() as u32
     }
 
     pub unsafe fn get_input_register_list_operand(this: *mut Self, mut reg_list: RegisterList) -> u32 {
+        rt::dcheck!(Self::register_list_is_valid(this, reg_list));
         if !(*this).register_optimizer.is_null() {
             reg_list = BytecodeRegisterOptimizer::get_input_register_list((*this).register_optimizer, reg_list);
         }
@@ -6691,6 +6784,7 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn get_output_register_list_operand(this: *mut Self, reg_list: RegisterList) -> u32 {
+        rt::dcheck!(Self::register_list_is_valid(this, reg_list));
         if !(*this).register_optimizer.is_null() {
             BytecodeRegisterOptimizer::prepare_output_register_list((*this).register_optimizer, reg_list);
         }

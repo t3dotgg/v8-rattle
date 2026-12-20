@@ -5,6 +5,7 @@
 //
 // From src/profiler/circular-queue-inl.h, src/profiler/circular-queue.h
 
+use std::ptr;
 use crate::src::base::atomicops::{acquire_load_i32, release_store_i32, seq_cst_memory_fence};
 use crate::src::profiler::circular_queue::{EMPTY, FULL, SamplingCircularQueueEntry};
 
@@ -55,7 +56,7 @@ impl SamplingCircularQueue12 {
         if acquire_load_i32(&raw const (*(*this).dequeue_pos).marker) == FULL as i32 {
             return &raw mut (*(*this).dequeue_pos).record;
         }
-        std::ptr::null_mut::<isize>()
+        ptr::null_mut()
     }
 
     pub unsafe fn remove(this: *mut Self) {
@@ -70,7 +71,7 @@ impl SamplingCircularQueue12 {
         if acquire_load_i32(&raw const (*(*this).enqueue_pos).marker) == EMPTY as i32 {
             return &raw mut (*(*this).enqueue_pos).record;
         }
-        std::ptr::null_mut::<isize>()
+        ptr::null_mut()
     }
 
     /// Notifies the queue that the producer has complete writing data into the
@@ -108,7 +109,7 @@ impl SamplingCircularQueue4 {
         if acquire_load_i32(&raw const (*(*this).dequeue_pos).marker) == FULL as i32 {
             return &raw mut (*(*this).dequeue_pos).record;
         }
-        std::ptr::null_mut::<isize>()
+        ptr::null_mut()
     }
 
     pub unsafe fn remove(this: *mut Self) {
@@ -121,7 +122,7 @@ impl SamplingCircularQueue4 {
         if acquire_load_i32(&raw const (*(*this).enqueue_pos).marker) == EMPTY as i32 {
             return &raw mut (*(*this).enqueue_pos).record;
         }
-        std::ptr::null_mut::<isize>()
+        ptr::null_mut()
     }
 
     pub unsafe fn finish_enqueue(this: *mut Self) {

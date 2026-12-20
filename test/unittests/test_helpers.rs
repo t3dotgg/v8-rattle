@@ -4,6 +4,7 @@
 //
 // From test/unittests/test-helpers.cc, test/unittests/test-helpers.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_primitive::{ExternalOneByteStringResource, ExternalStringResourceBase, SharedMemoryUsageRecorder};
@@ -15,17 +16,14 @@ use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
-use crate::src::objects::fixed_array::WeakFixedArray;
 use crate::src::objects::function_kind::FunctionKind;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::Script;
-use crate::src::objects::shared_function_info::{
-    SharedFunctionInfo, UncompiledData, UncompiledDataWithoutPreparseDataWithJob,
-};
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedUnion};
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::Union;
 use crate::src::parsing::scanner::Utf16CharacterStream;
 use crate::src::parsing::scanner_character_streams::ScannerStream;
@@ -82,7 +80,7 @@ pub struct ScriptResourceVtable {
 
 pub static SCRIPT_RESOURCE_VTABLE: rt::Const<(rt::VTable<ScriptResourceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ScriptResourceVtable {
         destroy: ScriptResource::destroy,
         delete: |p0| unsafe {
@@ -124,19 +122,19 @@ pub unsafe fn create_shared_function_info(
 ) -> Handle<SharedFunctionInfo> {
     rt::scoped!(HandleScope, scope = HandleScope::new(isolate));
     let resource = create_source(maybe_resource);
-    let source = DirectHandle::<String>::from_handle(
+    let source = DirectHandle::from_handle(
         Factory::new_external_string_from_one_byte(
             isolate::Isolate::factory(isolate),
             resource as *mut ExternalOneByteStringResource,
         )
         .to_handle_checked(),
     );
-    let script = DirectHandle::<Script>::from_handle(FactoryBase::<Factory>::new_script(
+    let script = DirectHandle::from_handle(FactoryBase::<Factory>::new_script(
         isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        DirectHandle::<Union<String, Undefined>>::from_direct_handle(source),
+        DirectHandle::from_direct_handle(source),
         ScriptEventType::Create,
     ));
-    let infos = DirectHandle::<WeakFixedArray>::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
+    let infos = DirectHandle::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
         isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         3,
         AllocationType::Young,
@@ -144,7 +142,7 @@ pub unsafe fn create_shared_function_info(
     Script::set_infos(script.arrow().arrow().arrow(), infos.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     let shared = Factory::new_shared_function_info_for_builtin(
         isolate::Isolate::factory(isolate),
-        MaybeDirectHandle::<String>::from_handle::<String>(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             c"f".as_ptr(),
             AllocationType::Young,
@@ -163,10 +161,10 @@ pub unsafe fn create_shared_function_info(
     // Ensure that the function can be compiled lazily.
     SharedFunctionInfo::set_uncompiled_data(
         shared.arrow().arrow(),
-        <Tagged<UncompiledData>>::from_tagged::<UncompiledDataWithoutPreparseDataWithJob>(
+        Tagged::from_tagged(
             FactoryBase::<Factory>::new_uncompiled_data_without_preparse_data_with_job::<isolate::Isolate>(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                     isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
                 0,
@@ -178,13 +176,13 @@ pub unsafe fn create_shared_function_info(
     );
     SharedFunctionInfo::set_script_isolate_for_sandbox(
         shared.arrow().arrow(),
-        IsolateForSandbox::new::<isolate::Isolate>(isolate),
+        IsolateForSandbox::new(isolate),
         ReadOnlyRoots::from_isolate(isolate),
         script.deref().base,
         function_literal_id,
         true,
     );
-    HandleScope::close_and_escape::<SharedFunctionInfo>(&raw mut scope, shared)
+    HandleScope::close_and_escape::<_, Tagged<SharedFunctionInfo>>(&raw mut scope, shared)
 }
 
 pub unsafe fn source_character_stream_for_shared(
@@ -193,16 +191,13 @@ pub unsafe fn source_character_stream_for_shared(
 ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
     // Create a character stream to simulate the parser having done so for the
     // top-level parse_program.
-    let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-        shared.arrow().arrow().arrow(),
-    ));
-    let source = Handle::<String>::with_object(
-        cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-            Script::source(script.arrow()),
-        ),
+    let script =
+        cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared.arrow().arrow().arrow()));
+    let source = Handle::with_object(
+        cast::<String, Union<String, Undefined>, _, Tagged<String>>(Script::source(script.arrow())),
         isolate,
     );
-    let mut stream = unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_p(
+    let mut stream = unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_ptr(
         ScannerStream::for_(isolate, source),
     );
     let _stream = rt::guard(&raw mut stream);

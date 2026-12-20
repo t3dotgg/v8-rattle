@@ -27,6 +27,7 @@
 //
 // From test/unittests/base/double-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrDoubleTestAsDiyFpTest, UniquePtrDoubleTestAsNormalizedDiyFpTest, UniquePtrDoubleTestIsDenormalTest,
     UniquePtrDoubleTestIsInfiniteTest, UniquePtrDoubleTestIsSpecialTest, UniquePtrDoubleTestNextDoubleTest,
@@ -34,7 +35,7 @@ use crate::lib::memory::{
     allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::src::base::logging::{check, check_eq, check_gt_2, cmp_eq_impl_i32_usize, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_gt_3, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::base::numbers::diy_fp::DiyFp;
 use crate::src::base::numbers::double::Double;
 use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
@@ -72,12 +73,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Uint64Conversions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -95,10 +96,7 @@ pub unsafe fn start_test_info() {
                 42,
             ),
             UniquePtrDoubleTestUint64ConversionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DoubleTestUint64ConversionsTest>,
-                    UniquePtrDoubleTestUint64ConversionsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestUint64ConversionsTest>(
                     TestFactoryImpl::<DoubleTestUint64ConversionsTest>::new_double_test_uint64_conversions_test(),
                 ))
                 .0,
@@ -132,7 +130,7 @@ pub struct DoubleTestUint64ConversionsTestVtable {
 pub static DOUBLE_TEST_UINT64_CONVERSIONS_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestUint64ConversionsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleTestUint64ConversionsTestVtable {
             destroy: DoubleTestUint64ConversionsTest::destroy,
             delete: |p0| unsafe {
@@ -179,12 +177,12 @@ pub static DOUBLE_TEST_AS_DIY_FP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 pub unsafe fn start_double_test_as_diy_fp_test_test_info() {
     *DOUBLE_TEST_AS_DIY_FP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AsDiyFp".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -202,9 +200,10 @@ pub unsafe fn start_double_test_as_diy_fp_test_test_info() {
                 54,
             ),
             UniquePtrDoubleTestAsDiyFpTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<DoubleTestAsDiyFpTest>, UniquePtrDoubleTestAsDiyFpTest>(
-                    TestFactoryImpl::<DoubleTestAsDiyFpTest>::new_double_test_as_diy_fp_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestAsDiyFpTest>(TestFactoryImpl::<
+                    DoubleTestAsDiyFpTest,
+                >::new_double_test_as_diy_fp_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -236,7 +235,7 @@ pub struct DoubleTestAsDiyFpTestVtable {
 pub static DOUBLE_TEST_AS_DIY_FP_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestAsDiyFpTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleTestAsDiyFpTestVtable {
             destroy: DoubleTestAsDiyFpTest::destroy,
             delete: |p0| unsafe {
@@ -285,12 +284,12 @@ pub static DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_double_test_as_normalized_diy_fp_test_test_info() {
     *DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AsNormalizedDiyFp".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -308,10 +307,7 @@ pub unsafe fn start_double_test_as_normalized_diy_fp_test_test_info() {
                 73,
             ),
             UniquePtrDoubleTestAsNormalizedDiyFpTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DoubleTestAsNormalizedDiyFpTest>,
-                    UniquePtrDoubleTestAsNormalizedDiyFpTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestAsNormalizedDiyFpTest>(
                     TestFactoryImpl::<DoubleTestAsNormalizedDiyFpTest>::new_double_test_as_normalized_diy_fp_test(),
                 ))
                 .0,
@@ -346,7 +342,7 @@ pub static DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_VTABLE: rt::Const<(
     rt::VTable<DoubleTestAsNormalizedDiyFpTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DoubleTestAsNormalizedDiyFpTestVtable {
         destroy: DoubleTestAsNormalizedDiyFpTest::destroy,
         delete: |p0| unsafe {
@@ -382,12 +378,12 @@ pub static DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_double_test_is_denormal_test_test_info() {
     *DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsDenormal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -405,12 +401,10 @@ pub unsafe fn start_double_test_is_denormal_test_test_info() {
                 91,
             ),
             UniquePtrDoubleTestIsDenormalTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DoubleTestIsDenormalTest>,
-                    UniquePtrDoubleTestIsDenormalTest,
-                >(
-                    TestFactoryImpl::<DoubleTestIsDenormalTest>::new_double_test_is_denormal_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestIsDenormalTest>(TestFactoryImpl::<
+                    DoubleTestIsDenormalTest,
+                >::new_double_test_is_denormal_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -442,7 +436,7 @@ pub struct DoubleTestIsDenormalTestVtable {
 pub static DOUBLE_TEST_IS_DENORMAL_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestIsDenormalTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleTestIsDenormalTestVtable {
             destroy: DoubleTestIsDenormalTest::destroy,
             delete: |p0| unsafe {
@@ -491,12 +485,12 @@ pub static DOUBLE_TEST_IS_SPECIAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_double_test_is_special_test_test_info() {
     *DOUBLE_TEST_IS_SPECIAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsSpecial".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -514,12 +508,10 @@ pub unsafe fn start_double_test_is_special_test_test_info() {
                 100,
             ),
             UniquePtrDoubleTestIsSpecialTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DoubleTestIsSpecialTest>,
-                    UniquePtrDoubleTestIsSpecialTest,
-                >(
-                    TestFactoryImpl::<DoubleTestIsSpecialTest>::new_double_test_is_special_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestIsSpecialTest>(TestFactoryImpl::<
+                    DoubleTestIsSpecialTest,
+                >::new_double_test_is_special_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -551,7 +543,7 @@ pub struct DoubleTestIsSpecialTestVtable {
 pub static DOUBLE_TEST_IS_SPECIAL_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestIsSpecialTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleTestIsSpecialTestVtable {
             destroy: DoubleTestIsSpecialTest::destroy,
             delete: |p0| unsafe {
@@ -590,12 +582,12 @@ pub static DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_double_test_is_infinite_test_test_info() {
     *DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsInfinite".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -613,12 +605,10 @@ pub unsafe fn start_double_test_is_infinite_test_test_info() {
                 122,
             ),
             UniquePtrDoubleTestIsInfiniteTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DoubleTestIsInfiniteTest>,
-                    UniquePtrDoubleTestIsInfiniteTest,
-                >(
-                    TestFactoryImpl::<DoubleTestIsInfiniteTest>::new_double_test_is_infinite_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestIsInfiniteTest>(TestFactoryImpl::<
+                    DoubleTestIsInfiniteTest,
+                >::new_double_test_is_infinite_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -650,7 +640,7 @@ pub struct DoubleTestIsInfiniteTestVtable {
 pub static DOUBLE_TEST_IS_INFINITE_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestIsInfiniteTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleTestIsInfiniteTestVtable {
             destroy: DoubleTestIsInfiniteTest::destroy,
             delete: |p0| unsafe {
@@ -691,12 +681,12 @@ pub static DOUBLE_TEST_SIGN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::
 pub unsafe fn start_double_test_sign_test_test_info() {
     *DOUBLE_TEST_SIGN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Sign".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -714,7 +704,7 @@ pub unsafe fn start_double_test_sign_test_test_info() {
                 134,
             ),
             UniquePtrDoubleTestSignTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<DoubleTestSignTest>, UniquePtrDoubleTestSignTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestSignTest>(
                     TestFactoryImpl::<DoubleTestSignTest>::new_double_test_sign_test(),
                 ))
                 .0,
@@ -748,7 +738,7 @@ pub struct DoubleTestSignTestVtable {
 pub static DOUBLE_TEST_SIGN_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestSignTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleTestSignTestVtable {
             destroy: DoubleTestSignTest::destroy,
             delete: |p0| unsafe {
@@ -792,7 +782,7 @@ impl DoubleTestNormalizedBoundariesTest {
         check_eq!(diy_fp.e(), boundary_plus.e(), c"diy_fp.e() == boundary_plus.e()");
         // 1.0 does have a significand of the form 2^p (for some p).
         // Therefore its lower boundary is twice as close as the upper boundary.
-        check_gt_2!(
+        check_gt_3!(
             boundary_plus.f().wrapping_sub(diy_fp.f()),
             diy_fp.f().wrapping_sub(boundary_minus.f()),
             c"boundary_plus.f() - diy_fp.f() > diy_fp.f() - boundary_minus.f()"
@@ -872,12 +862,12 @@ pub static DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_double_test_normalized_boundaries_test_test_info() {
     *DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NormalizedBoundaries".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -895,10 +885,7 @@ pub unsafe fn start_double_test_normalized_boundaries_test_test_info() {
                 144,
             ),
             UniquePtrDoubleTestNormalizedBoundariesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DoubleTestNormalizedBoundariesTest>,
-                    UniquePtrDoubleTestNormalizedBoundariesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestNormalizedBoundariesTest>(
                     TestFactoryImpl::<DoubleTestNormalizedBoundariesTest>::new_double_test_normalized_boundaries_test(),
                 ))
                 .0,
@@ -933,7 +920,7 @@ pub static DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_VTABLE: rt::Const<(
     rt::VTable<DoubleTestNormalizedBoundariesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DoubleTestNormalizedBoundariesTestVtable {
         destroy: DoubleTestNormalizedBoundariesTest::destroy,
         delete: |p0| unsafe {
@@ -990,12 +977,12 @@ pub static DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_double_test_next_double_test_test_info() {
     *DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NextDouble".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1013,12 +1000,10 @@ pub unsafe fn start_double_test_next_double_test_test_info() {
                 208,
             ),
             UniquePtrDoubleTestNextDoubleTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DoubleTestNextDoubleTest>,
-                    UniquePtrDoubleTestNextDoubleTest,
-                >(
-                    TestFactoryImpl::<DoubleTestNextDoubleTest>::new_double_test_next_double_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestNextDoubleTest>(TestFactoryImpl::<
+                    DoubleTestNextDoubleTest,
+                >::new_double_test_next_double_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1050,7 +1035,7 @@ pub struct DoubleTestNextDoubleTestVtable {
 pub static DOUBLE_TEST_NEXT_DOUBLE_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestNextDoubleTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleTestNextDoubleTestVtable {
             destroy: DoubleTestNextDoubleTest::destroy,
             delete: |p0| unsafe {

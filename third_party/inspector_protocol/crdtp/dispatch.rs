@@ -4,18 +4,20 @@
 //
 // From third_party/inspector_protocol/crdtp/dispatch.cc, third_party/inspector_protocol/crdtp/dispatch.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::marker::PhantomData;
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::algorithm::inplace_merge;
 use crate::lib::functional::{function_28, swap};
 use crate::lib::fwd::DYNAMIC_EXTENT;
-use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
+use crate::lib::hash_table::{__hash_const_iterator, ne_hash_const_iterator};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
     Delete, NewWithData, NewWithIsolateAndToken, allocator, default_delete, make_unique_with_args_move,
     make_unique_with_args_ref, unique_ptr,
 };
 use crate::lib::span::span;
-use crate::lib::string::{add_str, add_str_string, memchr, string};
+use crate::lib::string::{add_str, add_string, memchr, string};
 use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::UnorderedSetWeakPtr;
 use crate::lib::utility::{PairU8SpanDomainDispatcher, PairU8SpanU8, make_pair_move, pair};
@@ -24,7 +26,7 @@ use crate::src::copies::lib::memory::make_unique_weak_ptr;
 use crate::third_party::inspector_protocol::crdtp::cbor::{
     CBORTokenTag, CBORTokenizer, check_cbor_message, new_cbor_encoder,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::{find_by_first, find_by_first_with_default_value_u8};
+use crate::third_party::inspector_protocol::crdtp::find_by_first::{find_by_first, find_by_first_with_default_value};
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
 use crate::third_party::inspector_protocol::crdtp::parser_handler::ParserHandler;
 use crate::third_party::inspector_protocol::crdtp::protocol_core::DeserializerState;
@@ -202,7 +204,7 @@ impl WeakPtr {
     pub unsafe fn get(this: *mut Self) -> *mut DomainDispatcher { (*this).dispatcher }
 
     #[inline]
-    pub unsafe fn dispose(this: *mut Self) { (*this).dispatcher = std::ptr::null_mut::<DomainDispatcher>(); }
+    pub unsafe fn dispose(this: *mut Self) { (*this).dispatcher = ptr::null_mut(); }
 }
 
 #[repr(C)]
@@ -229,7 +231,7 @@ pub struct DomainDispatcherCallbackVtable {
 pub static DOMAIN_DISPATCHER_CALLBACK_VTABLE: rt::Const<(rt::VTable<DomainDispatcherCallbackVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainDispatcherCallbackVtable {
             destroy: DomainDispatcherCallback::destroy,
             delete: |p0| unsafe {
@@ -265,7 +267,7 @@ pub struct DomainDispatcherVtable {
 
 pub static DOMAIN_DISPATCHER_VTABLE: rt::Const<(rt::VTable<DomainDispatcherVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DomainDispatcherVtable {
         destroy: DomainDispatcher::destroy,
         delete: |p0| unsafe {
@@ -314,7 +316,7 @@ impl rt::Destroy for UberDispatcher {
 
 pub static UBER_DISPATCHER_VTABLE: rt::Const<(rt::VTable<UberDispatcherVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: UberDispatcherVtable {
         destroy: UberDispatcher::destroy,
         delete: |p0| unsafe {
@@ -653,7 +655,7 @@ impl Dispatchable {
     pub unsafe fn take_fallthrough_callback(ret: *mut function_28, this: *mut Self) {
         *ret = function_28::new();
         let _result = rt::guard(ret);
-        swap::<function_28>(ret, &raw mut (*this).fallthrough_callback);
+        swap(ret, &raw mut (*this).fallthrough_callback);
         core::mem::forget(_result);
     }
 
@@ -671,7 +673,7 @@ impl Dispatchable {
                 (*this).call_id,
                 (*this).method,
                 (*this).serialized,
-                string::to_string_view(associated_data),
+                string::to_basic_string_view(associated_data),
             );
         }
     }
@@ -762,7 +764,7 @@ pub struct ProtocolErrorVtable {
 
 pub static PROTOCOL_ERROR_VTABLE: rt::Const<(rt::VTable<ProtocolErrorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProtocolErrorVtable {
         append_serialized: ProtocolError::append_serialized,
         destroy: ProtocolError::destroy,
@@ -790,12 +792,9 @@ pub unsafe fn create_error_response(
     call_id: i32,
     dispatch_response: *mut DispatchResponse,
 ) -> unique_ptr<Serializable, default_delete<Serializable>> {
-    rt::scoped!(unique_ptr<ProtocolError, default_delete<ProtocolError>>, protocol_error = make_unique_with_args_move::<DispatchResponse, ProtocolError>(dispatch_response));
+    rt::scoped!(unique_ptr<ProtocolError, default_delete<ProtocolError>>, protocol_error = make_unique_with_args_move::<ProtocolError, _>(dispatch_response));
     ProtocolError::set_call_id(protocol_error.arrow(), call_id);
-    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr::<
-        unique_ptr<ProtocolError, default_delete<ProtocolError>>,
-        ProtocolError,
-    >(&raw mut protocol_error)
+    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr(&raw mut protocol_error)
 }
 
 pub unsafe fn create_error_response_with_state(
@@ -803,29 +802,25 @@ pub unsafe fn create_error_response_with_state(
     dispatch_response: *mut DispatchResponse,
     state: *const DeserializerState,
 ) -> unique_ptr<Serializable, default_delete<Serializable>> {
-    rt::scoped!(unique_ptr<ProtocolError, default_delete<ProtocolError>>, protocol_error = make_unique_with_args_move::<DispatchResponse, ProtocolError>(dispatch_response));
+    rt::scoped!(unique_ptr<ProtocolError, default_delete<ProtocolError>>, protocol_error = make_unique_with_args_move::<ProtocolError, _>(dispatch_response));
     ProtocolError::set_call_id(protocol_error.arrow(), call_id);
     // TODO(caseq): should we plumb the call name here?
     {
         rt::temp!(t, string);
         ProtocolError::set_data(protocol_error.arrow(), {
-            DeserializerState::error_message(t.p(), state, make_span::<7>(rt::literal(b"params\0")));
+            DeserializerState::error_message(t.p(), state, make_span(rt::literal(b"params\0")));
             t.live()
         });
     }
-    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr::<
-        unique_ptr<ProtocolError, default_delete<ProtocolError>>,
-        ProtocolError,
-    >(&raw mut protocol_error)
+    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr(&raw mut protocol_error)
 }
 
 pub unsafe fn create_error_notification(
     dispatch_response: *mut DispatchResponse,
 ) -> unique_ptr<Serializable, default_delete<Serializable>> {
-    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr::<
-        unique_ptr<ProtocolError, default_delete<ProtocolError>>,
-        ProtocolError,
-    >(&mut rt::scoped(make_unique_with_args_move::<DispatchResponse, ProtocolError>(dispatch_response)).0)
+    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr(
+        &mut rt::scoped(make_unique_with_args_move::<ProtocolError, _>(dispatch_response)).0,
+    )
 }
 
 #[repr(C)]
@@ -843,7 +838,7 @@ impl Response {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(RESPONSE_VTABLE);
-        unique_ptr::<Serializable, default_delete<Serializable>>::destroy::<(), (), ()>(&raw mut (*this).params);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).params);
         Serializable::destroy(this as *mut Serializable);
     }
 }
@@ -854,11 +849,7 @@ impl Response {
     #[inline]
     pub unsafe fn new(call_id: i32, mut params: unique_ptr<Serializable, default_delete<Serializable>>) -> Self {
         let _params = rt::guard(&raw mut params);
-        let mut this = Self {
-            base: Serializable::new(),
-            call_id,
-            params: unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut params),
-        };
+        let mut this = Self { base: Serializable::new(), call_id, params: unique_ptr::new_move(&raw mut params) };
         this.base.vptr = rt::table!(RESPONSE_VTABLE);
         this
     }
@@ -891,7 +882,7 @@ pub struct ResponseVtable {
 
 pub static RESPONSE_VTABLE: rt::Const<(rt::VTable<ResponseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ResponseVtable {
         append_serialized: Response::append_serialized,
         destroy: Response::destroy,
@@ -919,7 +910,7 @@ impl Notification {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(NOTIFICATION_VTABLE);
-        unique_ptr::<Serializable, default_delete<Serializable>>::destroy::<(), (), ()>(&raw mut (*this).params);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).params);
         Serializable::destroy(this as *mut Serializable);
     }
 }
@@ -930,11 +921,7 @@ impl Notification {
     #[inline]
     pub unsafe fn new(method: *const i8, mut params: unique_ptr<Serializable, default_delete<Serializable>>) -> Self {
         let _params = rt::guard(&raw mut params);
-        let mut this = Self {
-            base: Serializable::new(),
-            method,
-            params: unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut params),
-        };
+        let mut this = Self { base: Serializable::new(), method, params: unique_ptr::new_move(&raw mut params) };
         this.base.vptr = rt::table!(NOTIFICATION_VTABLE);
         this
     }
@@ -967,7 +954,7 @@ pub struct NotificationVtable {
 
 pub static NOTIFICATION_VTABLE: rt::Const<(rt::VTable<NotificationVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NotificationVtable {
         append_serialized: Notification::append_serialized,
         destroy: Notification::destroy,
@@ -985,17 +972,8 @@ pub unsafe fn create_response(
     mut params: unique_ptr<Serializable, default_delete<Serializable>>,
 ) -> unique_ptr<Serializable, default_delete<Serializable>> {
     let _params = rt::guard(&raw mut params);
-    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr::<
-        unique_ptr<Response, default_delete<Response>>,
-        Response,
-    >(
-        &mut rt::scoped(make_unique_with_args_ref::<
-            i32,
-            *mut unique_ptr<Serializable, default_delete<Serializable>>,
-            Response,
-            unique_ptr<Serializable, default_delete<Serializable>>,
-        >(call_id, &raw mut params))
-        .0,
+    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr(
+        &mut rt::scoped(make_unique_with_args_ref::<Response, _, _, _>(call_id, &raw mut params)).0,
     )
 }
 
@@ -1004,17 +982,8 @@ pub unsafe fn create_notification(
     mut params: unique_ptr<Serializable, default_delete<Serializable>>,
 ) -> unique_ptr<Serializable, default_delete<Serializable>> {
     let _params = rt::guard(&raw mut params);
-    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr::<
-        unique_ptr<Notification, default_delete<Notification>>,
-        Notification,
-    >(
-        &mut rt::scoped(make_unique_with_args_ref::<
-            *const i8,
-            *mut unique_ptr<Serializable, default_delete<Serializable>>,
-            Notification,
-            unique_ptr<Serializable, default_delete<Serializable>>,
-        >(method, &raw mut params))
-        .0,
+    unique_ptr::<Serializable, default_delete<Serializable>>::from_unique_ptr(
+        &mut rt::scoped(make_unique_with_args_ref::<Notification, _, _, _>(method, &raw mut params)).0,
     )
 }
 
@@ -1026,26 +995,23 @@ impl WeakPtr {
 
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).dispatcher.is_null() {
-            UnorderedSetWeakPtr::erase_k(&raw mut (*(*this).dispatcher).weak_ptrs, &{ this });
+            UnorderedSetWeakPtr::erase_value(&raw mut (*(*this).dispatcher).weak_ptrs, &{ this });
         }
     }
 }
 
-rt::forward!(WeakPtr as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WeakPtr as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl DomainDispatcherCallback {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(DOMAIN_DISPATCHER_CALLBACK_VTABLE);
         function_28::destroy(&raw mut (*this).fallthrough_callback);
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).message);
+        vector::destroy(&raw mut (*this).message);
         unique_ptr::<WeakPtr, default_delete<WeakPtr>>::destroy_2::<()>(&raw mut (*this).backend_impl);
     }
 
     pub unsafe fn dispose(this: *mut Self) {
-        unique_ptr::<WeakPtr, default_delete<WeakPtr>>::assign_mutrtcvoid_mutrtcvoid(
-            &raw mut (*this).backend_impl,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid_mutrtcvoid(&raw mut (*this).backend_impl, ptr::null_mut());
     }
 
     /// |method| must point at static storage (a C++ string literal in practice).
@@ -1056,10 +1022,10 @@ impl DomainDispatcherCallback {
     ) {
         let _backend_impl = rt::guard(&raw mut backend_impl);
         (*this).vptr = rt::table!(DOMAIN_DISPATCHER_CALLBACK_VTABLE);
-        (*this).backend_impl = unique_ptr::<WeakPtr, default_delete<WeakPtr>>::new_move(&raw mut backend_impl);
+        (*this).backend_impl = unique_ptr::new_move(&raw mut backend_impl);
         (*this).call_id = Dispatchable::call_id(dispatchable);
         (*this).method = Dispatchable::method(dispatchable);
-        (*this).message = vector::<u8, allocator<u8>>::with_first_first_2::<__wrap_iter<*const u8>>(
+        (*this).message = vector::with_first_first(
             Dispatchable::serialized(dispatchable).begin(),
             Dispatchable::serialized(dispatchable).end(),
         );
@@ -1079,12 +1045,9 @@ impl DomainDispatcherCallback {
             WeakPtr::get((*this).backend_impl.arrow()),
             (*this).call_id,
             response,
-            unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut partial_message),
+            unique_ptr::new_move(&raw mut partial_message),
         );
-        unique_ptr::<WeakPtr, default_delete<WeakPtr>>::assign_mutrtcvoid_mutrtcvoid(
-            &raw mut (*this).backend_impl,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid_mutrtcvoid(&raw mut (*this).backend_impl, ptr::null_mut());
     }
 
     pub unsafe fn fall_through_if_active(this: *mut Self) {
@@ -1097,14 +1060,11 @@ impl DomainDispatcherCallback {
             &raw const (*this).fallthrough_callback,
             (*this).call_id,
             (*this).method,
-            span_from_vector::<u8>(&raw const (*this).message),
+            span_from_vector(&raw const (*this).message),
             string_view::new(),
         );
-        function_28::assign(&raw mut (*this).fallthrough_callback, std::ptr::null_mut::<rt::c_void>());
-        unique_ptr::<WeakPtr, default_delete<WeakPtr>>::assign_mutrtcvoid_mutrtcvoid(
-            &raw mut (*this).backend_impl,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        function_28::assign(&raw mut (*this).fallthrough_callback, ptr::null_mut());
+        unique_ptr::assign_mutrtcvoid_mutrtcvoid(&raw mut (*this).backend_impl, ptr::null_mut());
     }
 }
 
@@ -1141,7 +1101,7 @@ impl DomainDispatcher {
         }
         rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, serializable = unique_ptr::<Serializable, default_delete<Serializable>>::new());
         if DispatchResponse::is_error(response) {
-            unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut serializable,
                 &mut rt::scoped(create_error_response(
                     call_id,
@@ -1150,19 +1110,15 @@ impl DomainDispatcher {
                 .0,
             );
         } else {
-            unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut serializable,
-                &mut rt::scoped(create_response(
-                    call_id,
-                    unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
-                ))
-                .0,
+                &mut rt::scoped(create_response(call_id, unique_ptr::new_move(&raw mut result))).0,
             );
         }
         FrontendChannel::send_protocol_response(
             (*this).frontend_channel,
             call_id,
-            unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut serializable),
+            unique_ptr::new_move(&raw mut serializable),
         );
     }
 
@@ -1182,7 +1138,7 @@ impl DomainDispatcher {
                         Dispatchable::call_id(dispatchable),
                         {
                             DispatchResponse::invalid_params(t_2.p(), {
-                                *t.p() = string::with_s(c"Invalid parameters".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t.p() = string::with_value(c"Invalid parameters".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             });
                             t_2.live()
@@ -1195,13 +1151,13 @@ impl DomainDispatcher {
     }
 
     pub unsafe fn clear_frontend(this: *mut Self) {
-        (*this).frontend_channel = std::ptr::null_mut::<FrontendChannel>();
+        (*this).frontend_channel = ptr::null_mut();
         let mut begin = UnorderedSetWeakPtr::begin_mut(&raw mut (*this).weak_ptrs);
         let end = UnorderedSetWeakPtr::end_mut(&raw mut (*this).weak_ptrs);
-        while ne_hash_const_iterator::<*mut WeakPtr, *mut WeakPtr>(begin, end) {
+        while ne_hash_const_iterator(begin, end) {
             let weak = begin.deref();
             WeakPtr::dispose(*weak);
-            __hash_const_iterator::<*mut __hash_node<*mut WeakPtr, *mut WeakPtr>>::inc(&raw mut begin);
+            __hash_const_iterator::inc(&raw mut begin);
         }
         UnorderedSetWeakPtr::clear_2(&raw mut (*this).weak_ptrs);
     }
@@ -1223,16 +1179,14 @@ impl UberDispatcher {
     pub unsafe fn construct(this: *mut Self, frontend_channel: *mut FrontendChannel) {
         (*this).vptr = rt::table!(UBER_DISPATCHER_VTABLE);
         (*this).frontend_channel = frontend_channel;
-        (*this).redirects = vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::new();
-        (*this).dispatchers = vector::<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>::new();
+        (*this).redirects = vector::new();
+        (*this).dispatchers = vector::new();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(UBER_DISPATCHER_VTABLE);
-        vector::<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>::destroy_2(
-            &raw mut (*this).dispatchers,
-        );
-        vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::destroy(&raw mut (*this).redirects);
+        vector::destroy_2(&raw mut (*this).dispatchers);
+        vector::destroy(&raw mut (*this).redirects);
     }
 }
 
@@ -1249,7 +1203,7 @@ impl UberDispatcher {
     /// |dispatchable.ok()| must hold - callers must check this separately and
     /// deal with errors.
     pub unsafe fn dispatch(this: *mut Self, dispatchable: *mut Dispatchable) {
-        let method = find_by_first_with_default_value_u8(
+        let method = find_by_first_with_default_value(
             &raw const (*this).redirects,
             Dispatchable::method(dispatchable),
             /* default_value= */ Dispatchable::method(dispatchable),
@@ -1292,11 +1246,11 @@ impl UberDispatcher {
                 call_id,
                 create_error_response(call_id, {
                     DispatchResponse::method_not_found(t_4.p(), {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
                                 add_str(t_3.p(), c"'".as_ptr(), {
-                                    *t.p() = string::with_first::<__wrap_iter<*const u8>, ()>(
+                                    *t.p() = string::with_first::<_, ()>(
                                         method.begin(),
                                         method.end(),
                                         rt::zeroed!(allocator<i8>),
@@ -1320,7 +1274,7 @@ impl UberDispatcher {
 #[derive(Clone, Copy)]
 pub struct FirstLessThan<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> FirstLessThan<T> {
@@ -1347,40 +1301,25 @@ impl UberDispatcher {
         let _dispatcher = rt::guard(&raw mut dispatcher);
         let it = vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::insert_copy_with_last_u8_span(
             &raw mut (*this).redirects,
-            __wrap_iter::<*const PairU8SpanU8>::from_ptr(vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::end_mut(
-                &raw mut (*this).redirects,
-            )),
-            vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::begin(sorted_redirects),
-            vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::end(sorted_redirects),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).redirects)),
+            vector::begin(sorted_redirects),
+            vector::end(sorted_redirects),
         );
-        inplace_merge::<span<u8, *const u8>>(
-            vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::begin_mut(&raw mut (*this).redirects),
+        inplace_merge(
+            vector::begin_mut(&raw mut (*this).redirects),
             it,
-            vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::end_mut(&raw mut (*this).redirects),
+            vector::end_mut(&raw mut (*this).redirects),
             rt::zeroed!(FirstLessThan<span<u8, *const u8>>),
         );
         let jt = vector::<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>::insert_u8(
             &raw mut (*this).dispatchers,
-            __wrap_iter::<*const PairU8SpanDomainDispatcher>::from_ptr(vector::<
-                PairU8SpanDomainDispatcher,
-                allocator<PairU8SpanDomainDispatcher>,
-            >::end_mut(
-                &raw mut (*this).dispatchers
-            )),
-            &mut rt::scoped(make_pair_move::<
-                span<u8, *const u8>,
-                unique_ptr<DomainDispatcher, default_delete<DomainDispatcher>>,
-            >(domain, &raw mut dispatcher))
-            .0,
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).dispatchers)),
+            &mut rt::scoped(make_pair_move(domain, &raw mut dispatcher)).0,
         );
-        inplace_merge::<unique_ptr<DomainDispatcher, default_delete<DomainDispatcher>>>(
-            vector::<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>::begin_mut(
-                &raw mut (*this).dispatchers,
-            ),
+        inplace_merge(
+            vector::begin_mut(&raw mut (*this).dispatchers),
             jt,
-            vector::<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>::end_mut(
-                &raw mut (*this).dispatchers,
-            ),
+            vector::end_mut(&raw mut (*this).dispatchers),
             rt::zeroed!(FirstLessThan<unique_ptr<DomainDispatcher, default_delete<DomainDispatcher>>>),
         );
     }

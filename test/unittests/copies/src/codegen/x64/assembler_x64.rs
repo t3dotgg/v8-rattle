@@ -57,7 +57,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vsd_operand(this: *mut Self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: Operand) {
-        Self::vinstr_ymm_register::<Operand>(
+        Self::vinstr_ymm_register_ymm_register(
             this,
             op,
             dst,
@@ -72,7 +72,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vsd_ymm_register(this: *mut Self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: YMMRegister) {
-        Self::vinstr_ymm_register_ymm_register(
+        Self::vinstr_ymm_register_ymm_register_ymm_register(
             this,
             op,
             dst,

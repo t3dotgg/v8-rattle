@@ -4,18 +4,18 @@
 //
 // From test/unittests/heap/cppgc/allocation-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::heap;
 use crate::include::cppgc::allocation::{
-    AllocationDispatcher, AllocationDispatcherVoid, CanContainMixins, Construct, ConstructWithAllocationHandle,
-    Construct_2, make_garbage_collected_4, make_garbage_collected_allocation_handle,
-    make_garbage_collected_allocation_handle_2, make_garbage_collected_allocation_handle_3,
-    make_garbage_collected_allocation_handle_4,
+    AllocationDispatcher, AllocationDispatcherVoid, CanContainMixins, Construct, Construct_2, Ctor,
+    make_garbage_collected_4, make_garbage_collected_allocation_handle, make_garbage_collected_allocation_handle_2,
+    make_garbage_collected_allocation_handle_3, make_garbage_collected_allocation_handle_4,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::custom_space::{CustomSpace, CustomSpaceIndex};
 use crate::include::cppgc::explicit_management::free_unreferenced_object;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapOptions, HeapSweepingType};
-use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
 use crate::include::cppgc::member::BasicMemberMovableSampledGCed;
 use crate::include::cppgc::persistent::BasicPersistent;
@@ -23,7 +23,7 @@ use crate::include::cppgc::platform::{AllocationSampler, Platform};
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::algorithm::{count, find_void, find_wrap_iter};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
+use crate::lib::iterator::eq_wrap_iter;
 use crate::lib::memory::{
     Delete, UniquePtrCppgcAllocationTestAlignToDoubleWordFromAlignedTest,
     UniquePtrCppgcAllocationTestAlignToDoubleWordFromUnalignedTest,
@@ -35,7 +35,7 @@ use crate::lib::memory::{
     UniquePtrCppgcAllocationTestLargeDoubleWordAlignedAllocationTest,
     UniquePtrCppgcAllocationTestLargePagesAreZeroedOutTest,
     UniquePtrCppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest,
-    UniquePtrCppgcAllocationTestReuseMemoryFromFreelistTest, allocator, default_delete, make_shared_2, make_unique,
+    UniquePtrCppgcAllocationTestReuseMemoryFromFreelistTest, allocator, default_delete, make_shared, make_unique,
     shared_ptr, unique_ptr,
 };
 use crate::lib::source_location::source_location;
@@ -67,8 +67,8 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_3, cmp_helper_ne_mutrtcvoid,
-    cmp_helper_ne_ptr_ptr, expect_eq_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_4, cmp_helper_ne_mutrtcvoid,
+    cmp_helper_ne_ptr_ptr,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -113,7 +113,7 @@ pub struct CppgcAllocationTestVtable {
 pub static CPPGC_ALLOCATION_TEST_VTABLE: rt::Const<(rt::VTable<CppgcAllocationTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CppgcAllocationTestVtable {
             destroy: CppgcAllocationTest::destroy,
             delete: |p0| unsafe {
@@ -283,7 +283,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MakeGarbageCollectedPreservesPayload".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 52), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 52), UniquePtrCppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest>, UniquePtrCppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest>(TestFactoryImpl::<CppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest>::new_cppgc_allocation_test_make_garbage_collected_preserves_payload_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MakeGarbageCollectedPreservesPayload".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 52), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 52), UniquePtrCppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest>(TestFactoryImpl::<CppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest>::new_cppgc_allocation_test_make_garbage_collected_preserves_payload_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -316,7 +316,7 @@ pub static CPPGC_ALLOCATION_TEST_MAKE_GARBAGE_COLLECTED_PRESERVES_PAYLOAD_TEST_V
     rt::VTable<CppgcAllocationTestMakeGarbageCollectedPreservesPayloadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestMakeGarbageCollectedPreservesPayloadTestVtable {
         destroy: CppgcAllocationTestMakeGarbageCollectedPreservesPayloadTest::destroy,
         delete: |p0| unsafe {
@@ -382,7 +382,7 @@ impl CppgcAllocationTestReuseMemoryFromFreelistTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(reused_memory_found),
+                    assertion_result: AssertionResult::from_bool_2(reused_memory_found),
                     expected_result: true
                 }
             );
@@ -398,7 +398,7 @@ impl CppgcAllocationTestReuseMemoryFromFreelistTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         87,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -421,7 +421,7 @@ pub static CPPGC_ALLOCATION_TEST_REUSE_MEMORY_FROM_FREELIST_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_cppgc_allocation_test_reuse_memory_from_freelist_test_test_info() {
     *CPPGC_ALLOCATION_TEST_REUSE_MEMORY_FROM_FREELIST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReuseMemoryFromFreelist".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 64), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 64), UniquePtrCppgcAllocationTestReuseMemoryFromFreelistTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CppgcAllocationTestReuseMemoryFromFreelistTest>, UniquePtrCppgcAllocationTestReuseMemoryFromFreelistTest>(TestFactoryImpl::<CppgcAllocationTestReuseMemoryFromFreelistTest>::new_cppgc_allocation_test_reuse_memory_from_freelist_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReuseMemoryFromFreelist".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 64), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 64), UniquePtrCppgcAllocationTestReuseMemoryFromFreelistTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestReuseMemoryFromFreelistTest>(TestFactoryImpl::<CppgcAllocationTestReuseMemoryFromFreelistTest>::new_cppgc_allocation_test_reuse_memory_from_freelist_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -451,7 +451,7 @@ pub static CPPGC_ALLOCATION_TEST_REUSE_MEMORY_FROM_FREELIST_TEST_VTABLE: rt::Con
     rt::VTable<CppgcAllocationTestReuseMemoryFromFreelistTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestReuseMemoryFromFreelistTestVtable {
         destroy: CppgcAllocationTestReuseMemoryFromFreelistTest::destroy,
         delete: |p0| unsafe {
@@ -502,7 +502,7 @@ impl CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_free::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_free::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(obj as *mut rt::c_void)
@@ -522,7 +522,7 @@ impl CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         106,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -546,7 +546,7 @@ pub static CPPGC_ALLOCATION_TEST_CONSERVATIVE_GC_DURING_ALLOCATION_DOES_NOT_RECL
 
 pub unsafe fn start_cppgc_allocation_test_conservative_gc_during_allocation_does_not_reclaim_object_test_test_info() {
     *CPPGC_ALLOCATION_TEST_CONSERVATIVE_GC_DURING_ALLOCATION_DOES_NOT_RECLAIM_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCDuringAllocationDoesNotReclaimObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 103), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 103), UniquePtrCppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest>, UniquePtrCppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest>(TestFactoryImpl::<CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest>::new_cppgc_allocation_test_conservative_gc_during_allocation_does_not_reclaim_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCDuringAllocationDoesNotReclaimObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 103), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 103), UniquePtrCppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest>(TestFactoryImpl::<CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest>::new_cppgc_allocation_test_conservative_gc_during_allocation_does_not_reclaim_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -590,7 +590,7 @@ pub static CPPGC_ALLOCATION_TEST_CONSERVATIVE_GC_DURING_ALLOCATION_DOES_NOT_RECL
     rt::VTable<CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTestVtable {
         destroy: CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTest::destroy,
         delete: |p0| unsafe {
@@ -623,7 +623,7 @@ impl LargeObjectCheckingPayloadForZeroMemory {
         for i in 0..Self::DATA_SIZE {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i8>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"0".as_ptr(),
                     c"data[i]".as_ptr(),
@@ -656,7 +656,7 @@ impl LargeObjectCheckingPayloadForZeroMemory {
 }
 
 rt::forward!(LargeObjectCheckingPayloadForZeroMemory as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(LargeObjectCheckingPayloadForZeroMemory as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(LargeObjectCheckingPayloadForZeroMemory as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 pub static DESTRUCTOR_CALLS: rt::Global<usize> = rt::Global::new(0);
 
@@ -715,10 +715,7 @@ impl CppgcAllocationTestLargePagesAreZeroedOutTest {
         // and the test doesn't check anything.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<
-                *mut LargeObjectCheckingPayloadForZeroMemory,
-                *mut LargeObjectCheckingPayloadForZeroMemory,
-            >(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"initial_object".as_ptr(),
                 c"new_object".as_ptr(),
@@ -751,7 +748,7 @@ pub static CPPGC_ALLOCATION_TEST_LARGE_PAGES_ARE_ZEROED_OUT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_cppgc_allocation_test_large_pages_are_zeroed_out_test_test_info() {
     *CPPGC_ALLOCATION_TEST_LARGE_PAGES_ARE_ZEROED_OUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargePagesAreZeroedOut".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 135), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 135), UniquePtrCppgcAllocationTestLargePagesAreZeroedOutTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CppgcAllocationTestLargePagesAreZeroedOutTest>, UniquePtrCppgcAllocationTestLargePagesAreZeroedOutTest>(TestFactoryImpl::<CppgcAllocationTestLargePagesAreZeroedOutTest>::new_cppgc_allocation_test_large_pages_are_zeroed_out_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargePagesAreZeroedOut".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 135), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 135), UniquePtrCppgcAllocationTestLargePagesAreZeroedOutTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestLargePagesAreZeroedOutTest>(TestFactoryImpl::<CppgcAllocationTestLargePagesAreZeroedOutTest>::new_cppgc_allocation_test_large_pages_are_zeroed_out_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -781,7 +778,7 @@ pub static CPPGC_ALLOCATION_TEST_LARGE_PAGES_ARE_ZEROED_OUT_TEST_VTABLE: rt::Con
     rt::VTable<CppgcAllocationTestLargePagesAreZeroedOutTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestLargePagesAreZeroedOutTestVtable {
         destroy: CppgcAllocationTestLargePagesAreZeroedOutTest::destroy,
         delete: |p0| unsafe {
@@ -835,7 +832,7 @@ pub struct LargeDoubleWordAlignedVtable {
 pub static LARGE_DOUBLE_WORD_ALIGNED_VTABLE: rt::Const<(rt::VTable<LargeDoubleWordAlignedVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LargeDoubleWordAlignedVtable { trace: LargeDoubleWordAligned::trace },
     },));
 
@@ -870,7 +867,7 @@ impl CppgcAllocationTestDoubleWordAlignedAllocationTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"reinterpret_cast<uintptr_t>(gced) & kAlignmentMask".as_ptr(),
@@ -903,7 +900,7 @@ pub static CPPGC_ALLOCATION_TEST_DOUBLE_WORD_ALIGNED_ALLOCATION_TEST_TEST_INFO: 
 
 pub unsafe fn start_cppgc_allocation_test_double_word_aligned_allocation_test_test_info() {
     *CPPGC_ALLOCATION_TEST_DOUBLE_WORD_ALIGNED_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoubleWordAlignedAllocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 192), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 192), UniquePtrCppgcAllocationTestDoubleWordAlignedAllocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CppgcAllocationTestDoubleWordAlignedAllocationTest>, UniquePtrCppgcAllocationTestDoubleWordAlignedAllocationTest>(TestFactoryImpl::<CppgcAllocationTestDoubleWordAlignedAllocationTest>::new_cppgc_allocation_test_double_word_aligned_allocation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoubleWordAlignedAllocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 192), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 192), UniquePtrCppgcAllocationTestDoubleWordAlignedAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestDoubleWordAlignedAllocationTest>(TestFactoryImpl::<CppgcAllocationTestDoubleWordAlignedAllocationTest>::new_cppgc_allocation_test_double_word_aligned_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -935,7 +932,7 @@ pub static CPPGC_ALLOCATION_TEST_DOUBLE_WORD_ALIGNED_ALLOCATION_TEST_VTABLE: rt:
     rt::VTable<CppgcAllocationTestDoubleWordAlignedAllocationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestDoubleWordAlignedAllocationTestVtable {
         destroy: CppgcAllocationTestDoubleWordAlignedAllocationTest::destroy,
         delete: |p0| unsafe {
@@ -961,12 +958,33 @@ impl CppgcAllocationTestLargeDoubleWordAlignedAllocationTest {
             LargeDoubleWordAligned,
             AllocationDispatcherVoid<LargeDoubleWordAligned>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        expect_eq_4!(
-            &0,
-            &(gced as usize & TEST_BODY_ALIGNMENT_MASK),
-            c"reinterpret_cast<uintptr_t>(gced) & kAlignmentMask",
-            c"../../test/unittests/heap/cppgc/allocation-unittest.cc"
-        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<u32, _>(
+                &raw mut gtest_ar,
+                c"0u".as_ptr(),
+                c"reinterpret_cast<uintptr_t>(gced) & kAlignmentMask".as_ptr(),
+                &0,
+                &(gced as usize & TEST_BODY_ALIGNMENT_MASK),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
+                        202,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
     }
 }
 
@@ -975,40 +993,7 @@ pub static CPPGC_ALLOCATION_TEST_LARGE_DOUBLE_WORD_ALIGNED_ALLOCATION_TEST_TEST_
 
 pub unsafe fn start_cppgc_allocation_test_large_double_word_aligned_allocation_test_test_info() {
     *CPPGC_ALLOCATION_TEST_LARGE_DOUBLE_WORD_ALIGNED_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LargeDoubleWordAlignedAllocation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                198,
-            ))
-            .0,
-            get_type_id_cppgc_allocation_test(),
-            SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                198,
-            ),
-            SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                198,
-            ),
-            UniquePtrCppgcAllocationTestLargeDoubleWordAlignedAllocationTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CppgcAllocationTestLargeDoubleWordAlignedAllocationTest>,
-                    UniquePtrCppgcAllocationTestLargeDoubleWordAlignedAllocationTest,
-                >(TestFactoryImpl::<
-                    CppgcAllocationTestLargeDoubleWordAlignedAllocationTest,
-                >::new_cppgc_allocation_test_large_double_word_aligned_allocation_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeDoubleWordAlignedAllocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 198), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 198), UniquePtrCppgcAllocationTestLargeDoubleWordAlignedAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestLargeDoubleWordAlignedAllocationTest>(TestFactoryImpl::<CppgcAllocationTestLargeDoubleWordAlignedAllocationTest>::new_cppgc_allocation_test_large_double_word_aligned_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1042,7 +1027,7 @@ pub static CPPGC_ALLOCATION_TEST_LARGE_DOUBLE_WORD_ALIGNED_ALLOCATION_TEST_VTABL
     rt::VTable<CppgcAllocationTestLargeDoubleWordAlignedAllocationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestLargeDoubleWordAlignedAllocationTestVtable {
         destroy: CppgcAllocationTestLargeDoubleWordAlignedAllocationTest::destroy,
         delete: |p0| unsafe {
@@ -1068,7 +1053,7 @@ impl CppgcAllocationTestAlignToDoubleWordFromUnalignedTest {
         // |padding_object|, should not be double-word aligned. Allocate extra objects
         // to ensure padding in case payload start is 16-byte aligned.
         const { assert!((size_of::<HeapObjectHeader>() + size_of::<CustomPadding>()) % DOUBLE_WORD == WORD) };
-        let mut padding_object: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
+        let mut padding_object: *mut rt::c_void = ptr::null_mut();
         if NormalPage::payload_size() % DOUBLE_WORD == 0 {
             padding_object = make_garbage_collected_allocation_handle_4::<
                 CustomPadding,
@@ -1078,7 +1063,7 @@ impl CppgcAllocationTestAlignToDoubleWordFromUnalignedTest {
                 as *mut rt::c_void;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare::<usize, _>(
                     &raw mut gtest_ar,
                     c"kWord".as_ptr(),
                     c"(reinterpret_cast<uintptr_t>(padding_object) + sizeof(PaddingObject)) & kAlignmentMask".as_ptr(),
@@ -1113,7 +1098,7 @@ impl CppgcAllocationTestAlignToDoubleWordFromUnalignedTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"reinterpret_cast<uintptr_t>(aligned_object) & kAlignmentMask".as_ptr(),
@@ -1144,7 +1129,7 @@ impl CppgcAllocationTestAlignToDoubleWordFromUnalignedTest {
             // other.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"reinterpret_cast<uintptr_t>(padding_object) + sizeof(PaddingObject) + sizeof(HeapObjectHeader)"
                         .as_ptr(),
@@ -1182,40 +1167,7 @@ pub static CPPGC_ALLOCATION_TEST_ALIGN_TO_DOUBLE_WORD_FROM_UNALIGNED_TEST_TEST_I
 
 pub unsafe fn start_cppgc_allocation_test_align_to_double_word_from_unaligned_test_test_info() {
     *CPPGC_ALLOCATION_TEST_ALIGN_TO_DOUBLE_WORD_FROM_UNALIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AlignToDoubleWordFromUnaligned".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                205,
-            ))
-            .0,
-            get_type_id_cppgc_allocation_test(),
-            SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                205,
-            ),
-            SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                205,
-            ),
-            UniquePtrCppgcAllocationTestAlignToDoubleWordFromUnalignedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CppgcAllocationTestAlignToDoubleWordFromUnalignedTest>,
-                    UniquePtrCppgcAllocationTestAlignToDoubleWordFromUnalignedTest,
-                >(TestFactoryImpl::<
-                    CppgcAllocationTestAlignToDoubleWordFromUnalignedTest,
-                >::new_cppgc_allocation_test_align_to_double_word_from_unaligned_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignToDoubleWordFromUnaligned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 205), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 205), UniquePtrCppgcAllocationTestAlignToDoubleWordFromUnalignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestAlignToDoubleWordFromUnalignedTest>(TestFactoryImpl::<CppgcAllocationTestAlignToDoubleWordFromUnalignedTest>::new_cppgc_allocation_test_align_to_double_word_from_unaligned_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1250,7 +1202,7 @@ pub static CPPGC_ALLOCATION_TEST_ALIGN_TO_DOUBLE_WORD_FROM_UNALIGNED_TEST_VTABLE
     rt::VTable<CppgcAllocationTestAlignToDoubleWordFromUnalignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestAlignToDoubleWordFromUnalignedTestVtable {
         destroy: CppgcAllocationTestAlignToDoubleWordFromUnalignedTest::destroy,
         delete: |p0| unsafe {
@@ -1276,7 +1228,7 @@ impl CppgcAllocationTestAlignToDoubleWordFromAlignedTest {
         // |padding_object|, should be double-word aligned. Allocate extra objects to
         // ensure padding in case payload start is 8-byte aligned.
         const { assert!((size_of::<HeapObjectHeader>() + size_of::<CustomPadding>()) % DOUBLE_WORD == WORD) };
-        let mut padding_object: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
+        let mut padding_object: *mut rt::c_void = ptr::null_mut();
         if NormalPage::payload_size() % DOUBLE_WORD == WORD {
             padding_object = make_garbage_collected_allocation_handle_4::<
                 CustomPadding,
@@ -1286,7 +1238,7 @@ impl CppgcAllocationTestAlignToDoubleWordFromAlignedTest {
                 as *mut rt::c_void;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0u".as_ptr(),
                     c"(reinterpret_cast<uintptr_t>(padding_object) + sizeof(PaddingObject)) & kAlignmentMask".as_ptr(),
@@ -1321,7 +1273,7 @@ impl CppgcAllocationTestAlignToDoubleWordFromAlignedTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"reinterpret_cast<uintptr_t>(aligned_object) & kAlignmentMask".as_ptr(),
@@ -1352,7 +1304,7 @@ impl CppgcAllocationTestAlignToDoubleWordFromAlignedTest {
             // other.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"reinterpret_cast<uintptr_t>(padding_object) + sizeof(PaddingObject) + 2 * sizeof(HeapObjectHeader)".as_ptr(), c"reinterpret_cast<uintptr_t>(aligned_object)".as_ptr(), &(padding_object as usize).wrapping_add(size_of::<CustomPadding>()).wrapping_add(2 * size_of::<HeapObjectHeader>()), &(aligned_object as usize));
+                EqHelper::compare(&raw mut gtest_ar, c"reinterpret_cast<uintptr_t>(padding_object) + sizeof(PaddingObject) + 2 * sizeof(HeapObjectHeader)".as_ptr(), c"reinterpret_cast<uintptr_t>(aligned_object)".as_ptr(), &(padding_object as usize).wrapping_add(size_of::<CustomPadding>()).wrapping_add(2 * size_of::<HeapObjectHeader>()), &(aligned_object as usize));
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1381,40 +1333,7 @@ pub static CPPGC_ALLOCATION_TEST_ALIGN_TO_DOUBLE_WORD_FROM_ALIGNED_TEST_TEST_INF
 
 pub unsafe fn start_cppgc_allocation_test_align_to_double_word_from_aligned_test_test_info() {
     *CPPGC_ALLOCATION_TEST_ALIGN_TO_DOUBLE_WORD_FROM_ALIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AlignToDoubleWordFromAligned".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                234,
-            ))
-            .0,
-            get_type_id_cppgc_allocation_test(),
-            SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                234,
-            ),
-            SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
-                234,
-            ),
-            UniquePtrCppgcAllocationTestAlignToDoubleWordFromAlignedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CppgcAllocationTestAlignToDoubleWordFromAlignedTest>,
-                    UniquePtrCppgcAllocationTestAlignToDoubleWordFromAlignedTest,
-                >(TestFactoryImpl::<
-                    CppgcAllocationTestAlignToDoubleWordFromAlignedTest,
-                >::new_cppgc_allocation_test_align_to_double_word_from_aligned_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignToDoubleWordFromAligned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 234), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 234), UniquePtrCppgcAllocationTestAlignToDoubleWordFromAlignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestAlignToDoubleWordFromAlignedTest>(TestFactoryImpl::<CppgcAllocationTestAlignToDoubleWordFromAlignedTest>::new_cppgc_allocation_test_align_to_double_word_from_aligned_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1449,7 +1368,7 @@ pub static CPPGC_ALLOCATION_TEST_ALIGN_TO_DOUBLE_WORD_FROM_ALIGNED_TEST_VTABLE: 
     rt::VTable<CppgcAllocationTestAlignToDoubleWordFromAlignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestAlignToDoubleWordFromAlignedTestVtable {
         destroy: CppgcAllocationTestAlignToDoubleWordFromAlignedTest::destroy,
         delete: |p0| unsafe {
@@ -1478,8 +1397,8 @@ impl TestAllocationSampler {
         let mut this = Self {
             base: AllocationSampler::new(),
             sample_interval: 0,
-            allocations: vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::new(),
-            freed: vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::new(),
+            allocations: vector::new(),
+            freed: vector::new(),
         };
         this.base.vptr = rt::table!(TEST_ALLOCATION_SAMPLER_VTABLE);
         this
@@ -1488,10 +1407,8 @@ impl TestAllocationSampler {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TEST_ALLOCATION_SAMPLER_VTABLE);
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::destroy(&raw mut (*this).freed);
-        vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::destroy(
-            &raw mut (*this).allocations,
-        );
+        vector::destroy(&raw mut (*this).freed);
+        vector::destroy(&raw mut (*this).allocations);
         AllocationSampler::destroy(this as *mut AllocationSampler);
     }
 }
@@ -1509,16 +1426,13 @@ impl TestAllocationSampler {
 
     #[inline]
     pub unsafe fn on_allocated(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::push_back_move(
-            &raw mut (*this).allocations,
-            TestAllocationSamplerAllocation { address, size },
-        );
+        vector::push_back(&raw mut (*this).allocations, TestAllocationSamplerAllocation { address, size });
         true
     }
 
     #[inline]
     pub unsafe fn on_freed(this: *mut Self, address: *mut rt::c_void) {
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::push_back_copy(&raw mut (*this).freed, address);
+        vector::push_back_copy(&raw mut (*this).freed, address);
     }
 
     #[inline]
@@ -1547,7 +1461,7 @@ impl rt::Destroy for TestAllocationSampler {
 pub static TEST_ALLOCATION_SAMPLER_VTABLE: rt::Const<(rt::VTable<TestAllocationSamplerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestAllocationSamplerVtable {
             destroy: TestAllocationSampler::destroy,
             delete: |p0| unsafe {
@@ -1583,20 +1497,18 @@ impl CppgcAllocationTestAllocationSamplerTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(TestAllocationSampler, sampler = TestAllocationSampler::new());
         sampler.sample_interval = 1024; // Clamp LAB to 1KB.
-        rt::scoped!(shared_ptr<TestPlatform>, platform = make_shared_2::<TestPlatform>());
+        rt::scoped!(shared_ptr<TestPlatform>, platform = make_shared::<TestPlatform>());
         rt::scoped!(HeapOptions, options = HeapOptions::new());
         options.allocation_sampler = &raw mut sampler as *mut AllocationSampler;
-        rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(platform), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
+        rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy(platform), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"sampler.allocations.size()".as_ptr(),
                 &0,
-                &vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::size(
-                    &raw const sampler.allocations,
-                ),
+                &vector::size(&raw const sampler.allocations),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1625,11 +1537,11 @@ impl CppgcAllocationTestAllocationSamplerTest {
         >(heap::Heap::get_allocation_handle(heap.arrow()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_3::<SampledObject>(
+            cmp_helper_ne_4(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"obj1".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const obj1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1656,9 +1568,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                 &raw mut gtest_ar,
                 c"sampler.allocations.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::size(
-                    &raw const sampler.allocations,
-                ),
+                &vector::size(&raw const sampler.allocations),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1682,7 +1592,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<SampledObject, rt::c_void>(&raw mut gtest_ar, c"obj1".as_ptr(), c"sampler.allocations[0].address".as_ptr(), &raw const obj1, &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::index_mut(&raw mut sampler.allocations, 0)).address);
+            EqHelper::compare_ptr_ptr(
+                &raw mut gtest_ar,
+                c"obj1".as_ptr(),
+                c"sampler.allocations[0].address".as_ptr(),
+                &raw const obj1,
+                &raw const (*vector::index_mut(&raw mut sampler.allocations, 0)).address,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1703,7 +1619,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"sizeof(SampledObject) + sizeof(HeapObjectHeader)".as_ptr(), c"sampler.allocations[0].size".as_ptr(), &(size_of::<SampledObject>() + size_of::<HeapObjectHeader>()), &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::index_mut(&raw mut sampler.allocations, 0)).size);
+            EqHelper::compare::<usize, _>(
+                &raw mut gtest_ar,
+                c"sizeof(SampledObject) + sizeof(HeapObjectHeader)".as_ptr(),
+                c"sampler.allocations[0].size".as_ptr(),
+                &(size_of::<SampledObject>() + size_of::<HeapObjectHeader>()),
+                &raw const (*vector::index_mut(&raw mut sampler.allocations, 0)).size,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1723,10 +1645,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
             }
         }
         // Allocate a large object (> LARGE_OBJECT_SIZE_THRESHOLD).
-        let prev_allocations =
-            vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::size(
-                &raw const sampler.allocations,
-            );
+        let prev_allocations = vector::size(&raw const sampler.allocations);
         let large_obj = make_garbage_collected_allocation_handle_4::<
             LargeSampledObject,
             AllocationDispatcher<LargeSampledObject, { CanContainMixins::No as i32 }>,
@@ -1734,11 +1653,11 @@ impl CppgcAllocationTestAllocationSamplerTest {
         >(heap::Heap::get_allocation_handle(heap.arrow()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_3::<LargeSampledObject>(
+            cmp_helper_ne_4(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"large_obj".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const large_obj,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1761,13 +1680,11 @@ impl CppgcAllocationTestAllocationSamplerTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sampler.allocations.size()".as_ptr(),
                 c"prev_allocations + 1".as_ptr(),
-                &vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::size(
-                    &raw const sampler.allocations,
-                ),
+                &vector::size(&raw const sampler.allocations),
                 &prev_allocations.wrapping_add(1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1790,7 +1707,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<LargeSampledObject, rt::c_void>(&raw mut gtest_ar, c"large_obj".as_ptr(), c"sampler.allocations.back().address".as_ptr(), &raw const large_obj, &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(&raw mut sampler.allocations)).address);
+            EqHelper::compare_ptr_ptr(
+                &raw mut gtest_ar,
+                c"large_obj".as_ptr(),
+                c"sampler.allocations.back().address".as_ptr(),
+                &raw const large_obj,
+                &raw const (*vector::back_mut(&raw mut sampler.allocations)).address,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1811,7 +1734,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"sizeof(LargeSampledObject) + sizeof(HeapObjectHeader)".as_ptr(), c"sampler.allocations.back().size".as_ptr(), &(size_of::<LargeSampledObject>() + size_of::<HeapObjectHeader>()), &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(&raw mut sampler.allocations)).size);
+            EqHelper::compare::<usize, _>(
+                &raw mut gtest_ar,
+                c"sizeof(LargeSampledObject) + sizeof(HeapObjectHeader)".as_ptr(),
+                c"sampler.allocations.back().size".as_ptr(),
+                &(size_of::<LargeSampledObject>() + size_of::<HeapObjectHeader>()),
+                &raw const (*vector::back_mut(&raw mut sampler.allocations)).size,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1848,7 +1777,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"surviving_obj".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 surviving_obj,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1871,7 +1800,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<LargeSampledObject, rt::c_void>(&raw mut gtest_ar, c"surviving_obj.Get()".as_ptr(), c"sampler.allocations.back().address".as_ptr(), &BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::get(surviving_obj), &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(&raw mut sampler.allocations)).address);
+            EqHelper::compare_ptr_ptr(
+                &raw mut gtest_ar,
+                c"surviving_obj.Get()".as_ptr(),
+                c"sampler.allocations.back().address".as_ptr(),
+                &BasicPersistent::get(surviving_obj),
+                &raw const (*vector::back_mut(&raw mut sampler.allocations)).address,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1902,13 +1837,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!eq_wrap_iter::<*mut rt::c_void>(
-                        find_void::<SampledObject>(
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
+                    assertion_result: AssertionResult::from_bool_2(!eq_wrap_iter(
+                        find_void(
+                            vector::begin_mut(&raw mut sampler.freed),
+                            vector::end_mut(&raw mut sampler.freed),
                             &raw const obj1
                         ),
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed)
+                        vector::end_mut(&raw mut sampler.freed)
                     )),
                     expected_result: true
                 }
@@ -1925,7 +1860,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         339,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1945,13 +1880,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!eq_wrap_iter::<*mut rt::c_void>(
-                        find_void::<LargeSampledObject>(
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
+                    assertion_result: AssertionResult::from_bool_2(!eq_wrap_iter(
+                        find_void(
+                            vector::begin_mut(&raw mut sampler.freed),
+                            vector::end_mut(&raw mut sampler.freed),
                             &raw const large_obj
                         ),
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed)
+                        vector::end_mut(&raw mut sampler.freed)
                     )),
                     expected_result: true
                 }
@@ -1968,7 +1903,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         341,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), large_obj) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -1981,13 +1916,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(eq_wrap_iter::<*mut rt::c_void>(
-                        find_void::<LargeSampledObject>(
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
-                            &BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::get(surviving_obj)
+                    assertion_result: AssertionResult::from_bool_2(eq_wrap_iter(
+                        find_void(
+                            vector::begin_mut(&raw mut sampler.freed),
+                            vector::end_mut(&raw mut sampler.freed),
+                            &BasicPersistent::get(surviving_obj)
                         ),
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed)
+                        vector::end_mut(&raw mut sampler.freed)
                     )),
                     expected_result: true
                 }
@@ -2004,7 +1939,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         343,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), surviving_obj.Get()) == sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2014,9 +1949,8 @@ impl CppgcAllocationTestAllocationSamplerTest {
             }
         }
         // Clear root and trigger second GC. The object should now be freed.
-        let surviving_address =
-            BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::get(surviving_obj) as *mut rt::c_void;
-        BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::clear(surviving_obj);
+        let surviving_address = BasicPersistent::get(surviving_obj) as *mut rt::c_void;
+        BasicPersistent::clear(surviving_obj);
         heap::Heap::force_garbage_collection_slow(
             heap.arrow(),
             c"Testing".as_ptr(),
@@ -2027,13 +1961,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!eq_wrap_iter::<*mut rt::c_void>(
-                        find_wrap_iter::<*mut *mut rt::c_void, *mut rt::c_void>(
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
+                    assertion_result: AssertionResult::from_bool_2(!eq_wrap_iter(
+                        find_wrap_iter(
+                            vector::begin_mut(&raw mut sampler.freed),
+                            vector::end_mut(&raw mut sampler.freed),
                             &raw const surviving_address
                         ),
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed)
+                        vector::end_mut(&raw mut sampler.freed)
                     )),
                     expected_result: true
                 }
@@ -2050,7 +1984,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         351,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), surviving_address) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2069,7 +2003,13 @@ impl CppgcAllocationTestAllocationSamplerTest {
         let explicitly_freed_address = explicitly_freed_obj as *mut rt::c_void;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(&raw mut gtest_ar, c"explicitly_freed_address".as_ptr(), c"sampler.allocations.back().address".as_ptr(), &raw const explicitly_freed_address, &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(&raw mut sampler.allocations)).address);
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"explicitly_freed_address".as_ptr(),
+                c"sampler.allocations.back().address".as_ptr(),
+                &raw const explicitly_freed_address,
+                &raw const (*vector::back_mut(&raw mut sampler.allocations)).address,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2088,18 +2028,18 @@ impl CppgcAllocationTestAllocationSamplerTest {
                 }
             }
         }
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::clear(&raw mut sampler.freed);
-        free_unreferenced_object::<LargeSampledObject>(heap::Heap::get_heap_handle(heap.arrow()), explicitly_freed_obj);
+        vector::clear(&raw mut sampler.freed);
+        free_unreferenced_object(heap::Heap::get_heap_handle(heap.arrow()), explicitly_freed_obj);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"std::count(sampler.freed.begin(), sampler.freed.end(), explicitly_freed_address)".as_ptr(),
                 &1,
-                &count::<__wrap_iter<*mut *mut rt::c_void>, *const *mut rt::c_void>(
-                    vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                    vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
+                &count(
+                    vector::begin_mut(&raw mut sampler.freed),
+                    vector::end_mut(&raw mut sampler.freed),
                     &raw const explicitly_freed_address,
                 ),
             );
@@ -2121,7 +2061,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                 }
             }
         }
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::clear(&raw mut sampler.freed);
+        vector::clear(&raw mut sampler.freed);
         heap::Heap::force_garbage_collection_slow(
             heap.arrow(),
             c"Testing".as_ptr(),
@@ -2132,9 +2072,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::empty(&raw const sampler.freed)
-                    ),
+                    assertion_result: AssertionResult::from_bool_2(vector::empty(&raw const sampler.freed)),
                     expected_result: true
                 }
             );
@@ -2150,7 +2088,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         366,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2177,19 +2115,18 @@ impl CppgcAllocationTestAllocationSamplerTest {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_449_VALUE.p() })
                 )
         );
-        let teardown_address =
-            BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::get(teardown_obj) as *mut rt::c_void;
+        let teardown_address = BasicPersistent::get(teardown_obj) as *mut rt::c_void;
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(eq_wrap_iter::<*mut rt::c_void>(
-                        find_wrap_iter::<*mut *mut rt::c_void, *mut rt::c_void>(
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
+                    assertion_result: AssertionResult::from_bool_2(eq_wrap_iter(
+                        find_wrap_iter(
+                            vector::begin_mut(&raw mut sampler.freed),
+                            vector::end_mut(&raw mut sampler.freed),
                             &raw const teardown_address
                         ),
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed)
+                        vector::end_mut(&raw mut sampler.freed)
                     )),
                     expected_result: true
                 }
@@ -2206,7 +2143,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         373,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), teardown_address) == sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2216,21 +2153,18 @@ impl CppgcAllocationTestAllocationSamplerTest {
             }
         }
         // Destroy the heap. Remaining sampled objects should notify on_freed.
-        unique_ptr::<heap::Heap, default_delete<heap::Heap>>::reset_ptr::<(), (), ()>(
-            &raw mut heap,
-            std::ptr::null_mut::<heap::Heap>(),
-        );
+        unique_ptr::<heap::Heap, default_delete<heap::Heap>>::reset_ptr::<(), (), ()>(&raw mut heap, ptr::null_mut());
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!eq_wrap_iter::<*mut rt::c_void>(
-                        find_wrap_iter::<*mut *mut rt::c_void, *mut rt::c_void>(
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
+                    assertion_result: AssertionResult::from_bool_2(!eq_wrap_iter(
+                        find_wrap_iter(
+                            vector::begin_mut(&raw mut sampler.freed),
+                            vector::end_mut(&raw mut sampler.freed),
                             &raw const teardown_address
                         ),
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed)
+                        vector::end_mut(&raw mut sampler.freed)
                     )),
                     expected_result: true
                 }
@@ -2247,7 +2181,7 @@ impl CppgcAllocationTestAllocationSamplerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         378,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), teardown_address) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2263,7 +2197,7 @@ pub static CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_cppgc_allocation_test_allocation_sampler_test_test_info() {
     *CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocationSampler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 299)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 299), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 299), UniquePtrCppgcAllocationTestAllocationSamplerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CppgcAllocationTestAllocationSamplerTest>, UniquePtrCppgcAllocationTestAllocationSamplerTest>(TestFactoryImpl::<CppgcAllocationTestAllocationSamplerTest>::new_cppgc_allocation_test_allocation_sampler_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocationSampler".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 299)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 299), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 299), UniquePtrCppgcAllocationTestAllocationSamplerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestAllocationSamplerTest>(TestFactoryImpl::<CppgcAllocationTestAllocationSamplerTest>::new_cppgc_allocation_test_allocation_sampler_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2293,7 +2227,7 @@ pub static CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_TEST_VTABLE: rt::Const<(
     rt::VTable<CppgcAllocationTestAllocationSamplerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestAllocationSamplerTestVtable {
         destroy: CppgcAllocationTestAllocationSamplerTest::destroy,
         delete: |p0| unsafe {
@@ -2317,10 +2251,10 @@ impl CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(TestAllocationSampler, sampler = TestAllocationSampler::new());
         sampler.sample_interval = 1024;
-        rt::scoped!(shared_ptr<TestPlatform>, platform = make_shared_2::<TestPlatform>());
+        rt::scoped!(shared_ptr<TestPlatform>, platform = make_shared::<TestPlatform>());
         rt::scoped!(HeapOptions, options = HeapOptions::new());
         options.allocation_sampler = &raw mut sampler as *mut AllocationSampler;
-        rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(platform), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
+        rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy(platform), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
         // Allocating an object in normal space larger than sample_interval should
         // succeed without infinite recursion or crashing, and clamp LAB
         // appropriately.
@@ -2331,11 +2265,11 @@ impl CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest {
         >(heap::Heap::get_allocation_handle(heap.arrow()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_3::<LargeNormalObject>(
+            cmp_helper_ne_4(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"obj".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const obj,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2362,9 +2296,7 @@ impl CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest {
                 &raw mut gtest_ar,
                 c"sampler.allocations.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::size(
-                    &raw const sampler.allocations,
-                ),
+                &vector::size(&raw const sampler.allocations),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2388,7 +2320,13 @@ impl CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<LargeNormalObject, rt::c_void>(&raw mut gtest_ar, c"obj".as_ptr(), c"sampler.allocations.back().address".as_ptr(), &raw const obj, &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(&raw mut sampler.allocations)).address);
+            EqHelper::compare_ptr_ptr(
+                &raw mut gtest_ar,
+                c"obj".as_ptr(),
+                c"sampler.allocations.back().address".as_ptr(),
+                &raw const obj,
+                &raw const (*vector::back_mut(&raw mut sampler.allocations)).address,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2416,7 +2354,7 @@ pub static CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_OBJECT_LARGER_THAN_SAMPLE_IN
 
 pub unsafe fn start_cppgc_allocation_test_allocation_sampler_object_larger_than_sample_interval_test_test_info() {
     *CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_OBJECT_LARGER_THAN_SAMPLE_INTERVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocationSamplerObjectLargerThanSampleInterval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 381), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 381), UniquePtrCppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest>, UniquePtrCppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest>(TestFactoryImpl::<CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest>::new_cppgc_allocation_test_allocation_sampler_object_larger_than_sample_interval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocationSamplerObjectLargerThanSampleInterval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 381), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 381), UniquePtrCppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest>(TestFactoryImpl::<CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest>::new_cppgc_allocation_test_allocation_sampler_object_larger_than_sample_interval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2455,7 +2393,7 @@ pub static CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_OBJECT_LARGER_THAN_SAMPLE_IN
     rt::VTable<CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTestVtable {
         destroy: CppgcAllocationTestAllocationSamplerObjectLargerThanSampleIntervalTest::destroy,
         delete: |p0| unsafe {
@@ -2513,7 +2451,7 @@ pub static COMPACTABLE_CUSTOM_SPACE_FOR_SAMPLER_VTABLE: rt::Const<(
     rt::VTable<CompactableCustomSpaceForSamplerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompactableCustomSpaceForSamplerVtable {
         destroy: CompactableCustomSpaceForSampler::destroy,
         delete: |p0| unsafe {
@@ -2567,11 +2505,11 @@ impl MovableSampledHolder {
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
         for i in 0..2i32 {
-            Visitor::trace_3::<MovableSampledGCed>(
+            Visitor::trace_3(
                 visitor,
                 (&raw const (*this).objects as *const BasicMemberMovableSampledGCed).offset(i as isize),
             );
-            Visitor::register_movable_reference::<MovableSampledGCed>(
+            Visitor::register_movable_reference(
                 visitor,
                 BasicMemberMovableSampledGCed::get_slot_for_testing(
                     (&raw const (*this).objects as *const BasicMemberMovableSampledGCed).offset(i as isize),
@@ -2581,7 +2519,7 @@ impl MovableSampledHolder {
     }
 }
 
-rt::forward!(MovableSampledHolder as ConstructWithAllocationHandle<AllocationHandle>: construct(this: *mut Self, allocation_handle: *mut AllocationHandle) = Self::construct);
+rt::forward!(MovableSampledHolder as Ctor<AllocationHandle>: ctor(this: *mut Self, allocation_handle: *mut AllocationHandle) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2593,40 +2531,39 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(TestAllocationSampler, sampler = TestAllocationSampler::new());
         sampler.sample_interval = size_of::<MovableSampledGCed>();
-        rt::scoped!(shared_ptr<TestPlatform>, platform = make_shared_2::<TestPlatform>());
+        rt::scoped!(shared_ptr<TestPlatform>, platform = make_shared::<TestPlatform>());
         rt::scoped!(HeapOptions, options = HeapOptions::new());
         options.allocation_sampler = &raw mut sampler as *mut AllocationSampler;
         VectorCustomSpaceBase::emplace_back_compactable_custom_space_for_sampler(
             &raw mut options.custom_spaces,
             &mut rt::scoped(make_unique::<
-                CompactableCustomSpaceForSampler,
+                _,
                 unique_ptr<CompactableCustomSpaceForSampler, default_delete<CompactableCustomSpaceForSampler>>,
             >(CompactableCustomSpaceForSampler::new()))
             .0,
         );
-        rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(platform), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
+        rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy(platform), &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0));
         rt::object!(
             holder = BasicPersistent::<MovableSampledHolder, StrongPersistentPolicy>::construct_movable_sampled_holder(
-                make_garbage_collected_4::<AllocationHandle, MovableSampledHolder>(
+                make_garbage_collected_4::<MovableSampledHolder, _>(
                     heap::Heap::get_allocation_handle(heap.arrow()),
                     heap::Heap::get_allocation_handle(heap.arrow())
                 ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_460_VALUE.p() })
             )
         );
-        let first_address = BasicMemberMovableSampledGCed::get(
-            &raw const (*BasicPersistent::<MovableSampledHolder, StrongPersistentPolicy>::arrow(holder)).objects[0],
-        ) as *mut rt::c_void;
-        let original_address = BasicMemberMovableSampledGCed::get(
-            &raw const (*BasicPersistent::<MovableSampledHolder, StrongPersistentPolicy>::arrow(holder)).objects[1],
-        ) as *mut rt::c_void;
+        let first_address = BasicMemberMovableSampledGCed::get(&raw const (*BasicPersistent::arrow(holder)).objects[0])
+            as *mut rt::c_void;
+        let original_address =
+            BasicMemberMovableSampledGCed::get(&raw const (*BasicPersistent::arrow(holder)).objects[1])
+                as *mut rt::c_void;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid::<rt::c_void>(
+            cmp_helper_ne_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"original_address".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const original_address,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2649,7 +2586,7 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr::<rt::c_void>(
+            cmp_helper_ne_ptr_ptr(
                 &raw mut gtest_ar,
                 c"first_address".as_ptr(),
                 c"original_address".as_ptr(),
@@ -2676,7 +2613,13 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(&raw mut gtest_ar, c"original_address".as_ptr(), c"sampler.allocations.back().address".as_ptr(), &raw const original_address, &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(&raw mut sampler.allocations)).address);
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"original_address".as_ptr(),
+                c"sampler.allocations.back().address".as_ptr(),
+                &raw const original_address,
+                &raw const (*vector::back_mut(&raw mut sampler.allocations)).address,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2695,11 +2638,7 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
                 }
             }
         }
-        let expected_size =
-            (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(
-                &raw mut sampler.allocations,
-            ))
-            .size;
+        let expected_size = (*vector::back_mut(&raw mut sampler.allocations)).size;
         // Start incremental GC with compaction enabled, free objects[0], and compact
         // so that objects[1] is relocated to objects[0]'s former address.
         let internal_heap = Heap::from_mut(heap.get());
@@ -2712,8 +2651,8 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
         );
         Heap::start_incremental_garbage_collection(internal_heap, GCConfig::precise_incremental_config());
         BasicMemberMovableSampledGCed::assign_mutrtcvoid(
-            &raw mut (*BasicPersistent::<MovableSampledHolder, StrongPersistentPolicy>::arrow(holder)).objects[0],
-            std::ptr::null_mut::<rt::c_void>(),
+            &raw mut (*BasicPersistent::arrow(holder)).objects[0],
+            ptr::null_mut(),
         );
         MarkerBase::finish_marking(
             HeapBase::marker(internal_heap as *const HeapBase),
@@ -2721,7 +2660,7 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
         );
         unique_ptr::<MarkerBase, default_delete<MarkerBase>>::reset_ptr::<(), (), ()>(
             HeapBase::get_marker_ref_for_testing(internal_heap as *mut HeapBase),
-            std::ptr::null_mut::<MarkerBase>(),
+            ptr::null_mut(),
         );
         HeapBase::filter_sampled_objects(internal_heap as *mut HeapBase);
         let compactable_space_handling = Compactor::compact_spaces_if_enabled(compactor);
@@ -2734,12 +2673,12 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
             },
         );
         Sweeper::finish_if_running(HeapBase::sweeper_mut(internal_heap as *mut HeapBase));
-        let current_address = BasicMemberMovableSampledGCed::get(
-            &raw const (*BasicPersistent::<MovableSampledHolder, StrongPersistentPolicy>::arrow(holder)).objects[1],
-        ) as *mut rt::c_void;
+        let current_address =
+            BasicMemberMovableSampledGCed::get(&raw const (*BasicPersistent::arrow(holder)).objects[1])
+                as *mut rt::c_void;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr::<rt::c_void>(
+            cmp_helper_ne_ptr_ptr(
                 &raw mut gtest_ar,
                 c"current_address".as_ptr(),
                 c"original_address".as_ptr(),
@@ -2766,7 +2705,7 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"current_address".as_ptr(),
                 c"first_address".as_ptr(),
@@ -2795,13 +2734,13 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!eq_wrap_iter::<*mut rt::c_void>(
-                        find_wrap_iter::<*mut *mut rt::c_void, *mut rt::c_void>(
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
+                    assertion_result: AssertionResult::from_bool_2(!eq_wrap_iter(
+                        find_wrap_iter(
+                            vector::begin_mut(&raw mut sampler.freed),
+                            vector::end_mut(&raw mut sampler.freed),
                             &raw const original_address
                         ),
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed)
+                        vector::end_mut(&raw mut sampler.freed)
                     )),
                     expected_result: true
                 }
@@ -2818,7 +2757,7 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         483,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), original_address) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2829,7 +2768,13 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(&raw mut gtest_ar, c"current_address".as_ptr(), c"sampler.allocations.back().address".as_ptr(), &raw const current_address, &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(&raw mut sampler.allocations)).address);
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"current_address".as_ptr(),
+                c"sampler.allocations.back().address".as_ptr(),
+                &raw const current_address,
+                &raw const (*vector::back_mut(&raw mut sampler.allocations)).address,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2850,7 +2795,13 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"expected_size".as_ptr(), c"sampler.allocations.back().size".as_ptr(), &raw const expected_size, &raw const (*vector::<TestAllocationSamplerAllocation, allocator<TestAllocationSamplerAllocation>>::back_mut(&raw mut sampler.allocations)).size);
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"expected_size".as_ptr(),
+                c"sampler.allocations.back().size".as_ptr(),
+                &raw const expected_size,
+                &raw const (*vector::back_mut(&raw mut sampler.allocations)).size,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2871,8 +2822,8 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
         }
         // Clear root and trigger GC. The object at its relocated address should now
         // be freed.
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::clear(&raw mut sampler.freed);
-        BasicPersistent::<MovableSampledHolder, StrongPersistentPolicy>::clear(holder);
+        vector::clear(&raw mut sampler.freed);
+        BasicPersistent::clear(holder);
         heap::Heap::force_garbage_collection_slow(
             heap.arrow(),
             c"Testing".as_ptr(),
@@ -2883,13 +2834,13 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!eq_wrap_iter::<*mut rt::c_void>(
-                        find_wrap_iter::<*mut *mut rt::c_void, *mut rt::c_void>(
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin_mut(&raw mut sampler.freed),
-                            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed),
+                    assertion_result: AssertionResult::from_bool_2(!eq_wrap_iter(
+                        find_wrap_iter(
+                            vector::begin_mut(&raw mut sampler.freed),
+                            vector::end_mut(&raw mut sampler.freed),
                             &raw const current_address
                         ),
-                        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end_mut(&raw mut sampler.freed)
+                        vector::end_mut(&raw mut sampler.freed)
                     )),
                     expected_result: true
                 }
@@ -2906,7 +2857,7 @@ impl CppgcAllocationTestAllocationSamplerCompactionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/allocation-unittest.cc"),
                         494,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), current_address) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2923,7 +2874,7 @@ pub static CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_COMPACTION_TEST_TEST_INFO: r
 
 pub unsafe fn start_cppgc_allocation_test_allocation_sampler_compaction_test_test_info() {
     *CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_COMPACTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocationSamplerCompaction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 441)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 441), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 441), UniquePtrCppgcAllocationTestAllocationSamplerCompactionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CppgcAllocationTestAllocationSamplerCompactionTest>, UniquePtrCppgcAllocationTestAllocationSamplerCompactionTest>(TestFactoryImpl::<CppgcAllocationTestAllocationSamplerCompactionTest>::new_cppgc_allocation_test_allocation_sampler_compaction_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocationSamplerCompaction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 441)).0, get_type_id_cppgc_allocation_test(), SuiteApiResolver::<CppgcAllocationTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 441), SuiteApiResolver::<CppgcAllocationTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(), 441), UniquePtrCppgcAllocationTestAllocationSamplerCompactionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppgcAllocationTestAllocationSamplerCompactionTest>(TestFactoryImpl::<CppgcAllocationTestAllocationSamplerCompactionTest>::new_cppgc_allocation_test_allocation_sampler_compaction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2953,7 +2904,7 @@ pub static CPPGC_ALLOCATION_TEST_ALLOCATION_SAMPLER_COMPACTION_TEST_VTABLE: rt::
     rt::VTable<CppgcAllocationTestAllocationSamplerCompactionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppgcAllocationTestAllocationSamplerCompactionTestVtable {
         destroy: CppgcAllocationTestAllocationSamplerCompactionTest::destroy,
         delete: |p0| unsafe {

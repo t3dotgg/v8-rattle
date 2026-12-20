@@ -8,6 +8,7 @@ use crate::include::v8_internal::MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX;
 use crate::include::v8_platform::PageAllocator;
 use crate::include::v8_value::Value;
 use crate::lib::memory::OperatorDelete_2;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -152,7 +153,7 @@ impl ArrayBufferAllocator {
     /// sandbox's page allocator.
     /// Otherwise, it should return system page allocator.
     #[inline]
-    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
+    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { ptr::null_mut() }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -177,7 +178,7 @@ impl ArrayBufferAllocator {
 pub static ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ArrayBufferAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArrayBufferAllocatorVtable {
             destroy: ArrayBufferAllocator::destroy,
             delete: |p0| unsafe {

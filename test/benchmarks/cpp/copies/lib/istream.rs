@@ -18,7 +18,7 @@ use crate::lib::locale_dir::locale;
 use crate::test_::common::copies::lib::locale_dir::{num_get, use_facet};
 
 impl istream {
-    pub unsafe fn shr(this: *mut Self, __n: *mut isize) -> *mut Self { __input_arithmetic::<isize>(this, __n) }
+    pub unsafe fn shr(this: *mut Self, __n: *mut isize) -> *mut Self { __input_arithmetic(this, __n) }
 
     pub unsafe fn shr_i32(this: *mut Self, __n: *mut i32) -> *mut Self {
         __input_arithmetic_with_numeric_limits(this, __n)

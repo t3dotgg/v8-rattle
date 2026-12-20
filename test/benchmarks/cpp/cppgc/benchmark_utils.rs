@@ -5,10 +5,11 @@
 //
 // From test/benchmarks/cpp/cppgc/benchmark_utils.cc, test/benchmarks/cpp/cppgc/benchmark_utils.h
 
+use std::ptr;
 use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::cppgc::heap::{Heap, HeapOptions};
 use crate::include::cppgc::platform::Platform;
-use crate::lib::memory::{default_delete, make_shared_2, shared_ptr, unique_ptr};
+use crate::lib::memory::{default_delete, make_shared, shared_ptr, unique_ptr};
 use crate::src::heap::cppgc_internal::platform::{initialize_process, shutdown_process};
 use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Fixture;
@@ -26,13 +27,13 @@ impl BenchmarkWithHeap {
     pub unsafe fn construct(this: *mut Self) {
         Fixture::construct(this as *mut Fixture);
         (*this).base.base.vptr = rt::table!(BENCHMARK_WITH_HEAP_VTABLE);
-        (*this).heap = unique_ptr::<Heap, default_delete<Heap>>::new();
+        (*this).heap = unique_ptr::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(BENCHMARK_WITH_HEAP_VTABLE);
-        unique_ptr::<Heap, default_delete<Heap>>::destroy::<(), (), ()>(&raw mut (*this).heap);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).heap);
         Fixture::destroy(this as *mut Fixture);
     }
 
@@ -43,29 +44,24 @@ impl BenchmarkWithHeap {
             rt::temp!(t_2, HeapOptions);
             rt::temp!(t_3, unique_ptr<Heap, default_delete<Heap>>);
             *t.p() = Self::get_platform();
-            *t_3.p() = Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(t.live()), {
+            *t_3.p() = Heap::create(<shared_ptr<Platform>>::from_shared_ptr::<TestPlatform>(t.live()), {
                 HeapOptions::default(t_2.p());
                 t_2.live()
             });
-            unique_ptr::<Heap, default_delete<Heap>>::assign_move::<(), (), ()>(&raw mut (*this).heap, t_3.live());
+            unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).heap, t_3.live());
         }
     }
 
     #[inline]
     pub unsafe fn tear_down(this: *mut Self, state: *mut State) {
-        unique_ptr::<Heap, default_delete<Heap>>::reset_ptr::<(), (), ()>(
-            &raw mut (*this).heap,
-            std::ptr::null_mut::<Heap>(),
-        );
+        unique_ptr::<Heap, default_delete<Heap>>::reset_ptr::<(), (), ()>(&raw mut (*this).heap, ptr::null_mut());
     }
 
     #[inline]
     pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap.get() }
 
     #[inline]
-    pub unsafe fn get_platform() -> shared_ptr<TestPlatform> {
-        <shared_ptr<TestPlatform>>::new_copy(*BENCHMARK_WITH_HEAP_PLATFORM.p())
-    }
+    pub unsafe fn get_platform() -> shared_ptr<TestPlatform> { shared_ptr::new_copy(*BENCHMARK_WITH_HEAP_PLATFORM.p()) }
 }
 
 #[repr(C)]
@@ -84,7 +80,7 @@ pub struct BenchmarkWithHeapVtable {
 pub static BENCHMARK_WITH_HEAP_VTABLE: rt::Const<(rt::VTable<BenchmarkWithHeapVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BenchmarkWithHeapVtable {
             destroy: BenchmarkWithHeap::destroy,
             delete: |p0| unsafe {
@@ -108,10 +104,7 @@ pub unsafe fn start_benchmark_with_heap_platform() {
 
 impl BenchmarkWithHeap {
     pub unsafe fn initialize_process() {
-        <shared_ptr<TestPlatform>>::assign_move(
-            BENCHMARK_WITH_HEAP_PLATFORM.p(),
-            &mut rt::scoped(make_shared_2::<TestPlatform>()).0,
-        );
+        shared_ptr::assign_move(BENCHMARK_WITH_HEAP_PLATFORM.p(), &mut rt::scoped(make_shared::<TestPlatform>()).0);
         initialize_process(
             DefaultPlatform::get_page_allocator((*BENCHMARK_WITH_HEAP_PLATFORM.p()).arrow() as *mut DefaultPlatform),
             0,

@@ -34,12 +34,12 @@ impl MaglevPipelineStatistics {
             this as *mut PipelineStatisticsBase,
             MaglevCompilationInfo::zone(info),
             zone_stats,
-            <shared_ptr<CompilationStatistics>>::new_copy(compilation_stats),
+            shared_ptr::new_copy(compilation_stats),
             CodeKind::MAGLEV,
         );
         PipelineStatisticsBase::set_function_name(
             this as *mut PipelineStatisticsBase,
-            &mut rt::scoped(string::with_s(
+            &mut rt::scoped(string::with_value(
                 rt::scoped(SharedFunctionInfo::debug_name_c_str(
                     JSFunction::shared(MaglevCompilationInfo::toplevel_function(info).arrow().arrow()).arrow(),
                 ))

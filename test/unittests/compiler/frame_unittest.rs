@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/frame-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrFrameTestAlignFrameTest, UniquePtrFrameTestAlignSavedCalleeRegisterSlotsTest,
     UniquePtrFrameTestAllocateSavedCalleeRegisterSlotsTest, UniquePtrFrameTestAllocateSpillSlotAlignedTest,
@@ -15,11 +16,9 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::src::codegen::aligned_slot_allocator::AlignedSlotAllocator;
 use crate::src::compiler::frame::Frame;
-use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_frame_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_eq_3,
-    expect_eq_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -69,7 +68,7 @@ pub struct FrameTestVtable {
 
 pub static FRAME_TEST_VTABLE: rt::Const<(rt::VTable<FrameTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrameTestVtable {
         destroy: FrameTest::destroy,
         delete: |p0| unsafe {
@@ -91,10 +90,10 @@ pub struct FrameTestConstructorTest {
 
 impl FrameTestConstructorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED3, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED3, ptr::null_mut()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -121,7 +120,7 @@ impl FrameTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -148,7 +147,7 @@ impl FrameTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -175,7 +174,7 @@ impl FrameTestConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -208,12 +207,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -231,12 +230,10 @@ pub unsafe fn start_test_info() {
                 27,
             ),
             UniquePtrFrameTestConstructorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FrameTestConstructorTest>,
-                    UniquePtrFrameTestConstructorTest,
-                >(
-                    TestFactoryImpl::<FrameTestConstructorTest>::new_frame_test_constructor_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrFrameTestConstructorTest>(TestFactoryImpl::<
+                    FrameTestConstructorTest,
+                >::new_frame_test_constructor_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -268,7 +265,7 @@ pub struct FrameTestConstructorTestVtable {
 pub static FRAME_TEST_CONSTRUCTOR_TEST_VTABLE: rt::Const<(rt::VTable<FrameTestConstructorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FrameTestConstructorTestVtable {
             destroy: FrameTestConstructorTest::destroy,
             delete: |p0| unsafe {
@@ -290,12 +287,12 @@ pub struct FrameTestReserveSpillSlotsTest {
 
 impl FrameTestReserveSpillSlotsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED3, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED3, ptr::null_mut()));
         let reserve2: i32 = 2;
         Frame::reserve_spill_slots(frame, reserve2 as usize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kReserve2".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -322,7 +319,7 @@ impl FrameTestReserveSpillSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -349,7 +346,7 @@ impl FrameTestReserveSpillSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kReserve2".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -376,7 +373,7 @@ impl FrameTestReserveSpillSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -409,12 +406,12 @@ pub static FRAME_TEST_RESERVE_SPILL_SLOTS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_frame_test_reserve_spill_slots_test_test_info() {
     *FRAME_TEST_RESERVE_SPILL_SLOTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReserveSpillSlots".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -432,10 +429,7 @@ pub unsafe fn start_frame_test_reserve_spill_slots_test_test_info() {
                 35,
             ),
             UniquePtrFrameTestReserveSpillSlotsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FrameTestReserveSpillSlotsTest>,
-                    UniquePtrFrameTestReserveSpillSlotsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFrameTestReserveSpillSlotsTest>(
                     TestFactoryImpl::<FrameTestReserveSpillSlotsTest>::new_frame_test_reserve_spill_slots_test(),
                 ))
                 .0,
@@ -469,7 +463,7 @@ pub struct FrameTestReserveSpillSlotsTestVtable {
 pub static FRAME_TEST_RESERVE_SPILL_SLOTS_TEST_VTABLE: rt::Const<(rt::VTable<FrameTestReserveSpillSlotsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FrameTestReserveSpillSlotsTestVtable {
             destroy: FrameTestReserveSpillSlotsTest::destroy,
             delete: |p0| unsafe {
@@ -491,14 +485,14 @@ pub struct FrameTestEnsureReturnSlotsTest {
 
 impl FrameTestEnsureReturnSlotsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED3, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED3, ptr::null_mut()));
         let return3: i32 = 3;
         let return5: i32 = 5;
         let return2: i32 = 2;
         Frame::ensure_return_slots(frame, return3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -525,7 +519,7 @@ impl FrameTestEnsureReturnSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -552,7 +546,7 @@ impl FrameTestEnsureReturnSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -579,7 +573,7 @@ impl FrameTestEnsureReturnSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kReturn3".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -606,17 +600,36 @@ impl FrameTestEnsureReturnSlotsTest {
         }
         // Returns should grow by 2 slots.
         Frame::ensure_return_slots(frame, return5);
-        expect_eq!(
-            t,
-            &(FIXED3 + 5),
-            &Frame::get_total_frame_slot_count(frame),
-            c"kFixed3 + kReturn5",
-            c"frame.GetTotalFrameSlotCount()",
-            c"../../test/unittests/compiler/frame-unittest.cc"
-        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"kFixed3 + kReturn5".as_ptr(),
+                c"frame.GetTotalFrameSlotCount()".as_ptr(),
+                &(FIXED3 + 5),
+                &Frame::get_total_frame_slot_count(frame),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
+                        60,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -643,7 +656,7 @@ impl FrameTestEnsureReturnSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -668,19 +681,38 @@ impl FrameTestEnsureReturnSlotsTest {
                 }
             }
         }
-        expect_eq_2!(
-            t,
-            &raw const return5,
-            &Frame::get_return_slot_count(frame),
-            c"kReturn5",
-            c"frame.GetReturnSlotCount()",
-            c"../../test/unittests/compiler/frame-unittest.cc"
-        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"kReturn5".as_ptr(),
+                c"frame.GetReturnSlotCount()".as_ptr(),
+                &raw const return5,
+                &Frame::get_return_slot_count(frame),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
+                        63,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
         // Returns shouldn't grow.
         Frame::ensure_return_slots(frame, return2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -707,7 +739,7 @@ impl FrameTestEnsureReturnSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -734,7 +766,7 @@ impl FrameTestEnsureReturnSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -761,7 +793,7 @@ impl FrameTestEnsureReturnSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kReturn5".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -794,12 +826,12 @@ pub static FRAME_TEST_ENSURE_RETURN_SLOTS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_frame_test_ensure_return_slots_test_test_info() {
     *FRAME_TEST_ENSURE_RETURN_SLOTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EnsureReturnSlots".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -817,10 +849,7 @@ pub unsafe fn start_frame_test_ensure_return_slots_test_test_info() {
                 46,
             ),
             UniquePtrFrameTestEnsureReturnSlotsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FrameTestEnsureReturnSlotsTest>,
-                    UniquePtrFrameTestEnsureReturnSlotsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrFrameTestEnsureReturnSlotsTest>(
                     TestFactoryImpl::<FrameTestEnsureReturnSlotsTest>::new_frame_test_ensure_return_slots_test(),
                 ))
                 .0,
@@ -854,7 +883,7 @@ pub struct FrameTestEnsureReturnSlotsTestVtable {
 pub static FRAME_TEST_ENSURE_RETURN_SLOTS_TEST_VTABLE: rt::Const<(rt::VTable<FrameTestEnsureReturnSlotsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FrameTestEnsureReturnSlotsTestVtable {
             destroy: FrameTestEnsureReturnSlotsTest::destroy,
             delete: |p0| unsafe {
@@ -876,13 +905,13 @@ pub struct FrameTestAllocateSavedCalleeRegisterSlotsTest {
 
 impl FrameTestAllocateSavedCalleeRegisterSlotsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED3, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED3, ptr::null_mut()));
         let first_slots: i32 = 2;
         let second_slots: i32 = 3;
         Frame::allocate_saved_callee_register_slots(frame, first_slots);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kFirstSlots".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -909,7 +938,7 @@ impl FrameTestAllocateSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -936,7 +965,7 @@ impl FrameTestAllocateSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -963,7 +992,7 @@ impl FrameTestAllocateSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -991,7 +1020,7 @@ impl FrameTestAllocateSavedCalleeRegisterSlotsTest {
         Frame::allocate_saved_callee_register_slots(frame, second_slots);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kFirstSlots + kSecondSlots".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -1018,7 +1047,7 @@ impl FrameTestAllocateSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -1045,7 +1074,7 @@ impl FrameTestAllocateSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -1072,7 +1101,7 @@ impl FrameTestAllocateSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -1104,7 +1133,7 @@ pub static FRAME_TEST_ALLOCATE_SAVED_CALLEE_REGISTER_SLOTS_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_frame_test_allocate_saved_callee_register_slots_test_test_info() {
     *FRAME_TEST_ALLOCATE_SAVED_CALLEE_REGISTER_SLOTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSavedCalleeRegisterSlots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 73), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 73), UniquePtrFrameTestAllocateSavedCalleeRegisterSlotsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FrameTestAllocateSavedCalleeRegisterSlotsTest>, UniquePtrFrameTestAllocateSavedCalleeRegisterSlotsTest>(TestFactoryImpl::<FrameTestAllocateSavedCalleeRegisterSlotsTest>::new_frame_test_allocate_saved_callee_register_slots_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSavedCalleeRegisterSlots".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 73), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 73), UniquePtrFrameTestAllocateSavedCalleeRegisterSlotsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFrameTestAllocateSavedCalleeRegisterSlotsTest>(TestFactoryImpl::<FrameTestAllocateSavedCalleeRegisterSlotsTest>::new_frame_test_allocate_saved_callee_register_slots_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1134,7 +1163,7 @@ pub static FRAME_TEST_ALLOCATE_SAVED_CALLEE_REGISTER_SLOTS_TEST_VTABLE: rt::Cons
     rt::VTable<FrameTestAllocateSavedCalleeRegisterSlotsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrameTestAllocateSavedCalleeRegisterSlotsTestVtable {
         destroy: FrameTestAllocateSavedCalleeRegisterSlotsTest::destroy,
         delete: |p0| unsafe {
@@ -1156,14 +1185,14 @@ pub struct FrameTestAlignSavedCalleeRegisterSlotsTest {
 
 impl FrameTestAlignSavedCalleeRegisterSlotsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED3, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED3, ptr::null_mut()));
         let slots: i32 = 2; // An even number leaves the slots misaligned.
         Frame::allocate_saved_callee_register_slots(frame, slots);
         // Align, which should add 1 padding slot.
         Frame::align_saved_callee_register_slots(frame, 2 * SLOT_SIZE);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kSlots + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -1190,7 +1219,7 @@ impl FrameTestAlignSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -1217,7 +1246,7 @@ impl FrameTestAlignSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -1244,7 +1273,7 @@ impl FrameTestAlignSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -1273,7 +1302,7 @@ impl FrameTestAlignSavedCalleeRegisterSlotsTest {
         Frame::align_saved_callee_register_slots(frame, 2 * SLOT_SIZE);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kSlots + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -1300,7 +1329,7 @@ impl FrameTestAlignSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -1327,7 +1356,7 @@ impl FrameTestAlignSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -1354,7 +1383,7 @@ impl FrameTestAlignSavedCalleeRegisterSlotsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -1386,7 +1415,7 @@ pub static FRAME_TEST_ALIGN_SAVED_CALLEE_REGISTER_SLOTS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_frame_test_align_saved_callee_register_slots_test_test_info() {
     *FRAME_TEST_ALIGN_SAVED_CALLEE_REGISTER_SLOTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignSavedCalleeRegisterSlots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 92), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 92), UniquePtrFrameTestAlignSavedCalleeRegisterSlotsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FrameTestAlignSavedCalleeRegisterSlotsTest>, UniquePtrFrameTestAlignSavedCalleeRegisterSlotsTest>(TestFactoryImpl::<FrameTestAlignSavedCalleeRegisterSlotsTest>::new_frame_test_align_saved_callee_register_slots_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignSavedCalleeRegisterSlots".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 92), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 92), UniquePtrFrameTestAlignSavedCalleeRegisterSlotsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFrameTestAlignSavedCalleeRegisterSlotsTest>(TestFactoryImpl::<FrameTestAlignSavedCalleeRegisterSlotsTest>::new_frame_test_align_saved_callee_register_slots_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1416,7 +1445,7 @@ pub static FRAME_TEST_ALIGN_SAVED_CALLEE_REGISTER_SLOTS_TEST_VTABLE: rt::Const<(
     rt::VTable<FrameTestAlignSavedCalleeRegisterSlotsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrameTestAlignSavedCalleeRegisterSlotsTestVtable {
         destroy: FrameTestAlignSavedCalleeRegisterSlotsTest::destroy,
         delete: |p0| unsafe {
@@ -1438,14 +1467,14 @@ pub struct FrameTestAllocateSpillSlotAlignedTest {
 
 impl FrameTestAllocateSpillSlotAlignedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED1, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED1, ptr::null_mut()));
         // Allocate a quad slot, which must add 3 padding slots. Frame returns the
         // last index of the 4 slot allocation.
         let end = FIXED1 + 3 + 4;
         let mut slot = FIXED1 + 3 + 4 - 1;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"slot".as_ptr(),
                 c"frame.AllocateSpillSlot(4 * kSlotSize, 4 * kSlotSize)".as_ptr(),
@@ -1472,7 +1501,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"end".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -1499,7 +1528,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -1526,7 +1555,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"end - kFixed1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -1553,7 +1582,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -1583,7 +1612,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         slot = FIXED1 + 1 + 2 - 1;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"slot".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, 2 * kSlotSize)".as_ptr(),
@@ -1610,7 +1639,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"end".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -1637,7 +1666,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -1664,7 +1693,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"end - kFixed1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -1691,7 +1720,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -1720,7 +1749,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         slot = FIXED1;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"slot".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
@@ -1747,7 +1776,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"end".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -1774,7 +1803,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -1801,7 +1830,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"end - kFixed1".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -1828,7 +1857,7 @@ impl FrameTestAllocateSpillSlotAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -1860,7 +1889,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_ALIGNED_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_frame_test_allocate_spill_slot_aligned_test_test_info() {
     *FRAME_TEST_ALLOCATE_SPILL_SLOT_ALIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotAligned".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 113), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 113), UniquePtrFrameTestAllocateSpillSlotAlignedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FrameTestAllocateSpillSlotAlignedTest>, UniquePtrFrameTestAllocateSpillSlotAlignedTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotAlignedTest>::new_frame_test_allocate_spill_slot_aligned_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotAligned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 113), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 113), UniquePtrFrameTestAllocateSpillSlotAlignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFrameTestAllocateSpillSlotAlignedTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotAlignedTest>::new_frame_test_allocate_spill_slot_aligned_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1890,7 +1919,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_ALIGNED_TEST_VTABLE: rt::Const<(
     rt::VTable<FrameTestAllocateSpillSlotAlignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrameTestAllocateSpillSlotAlignedTestVtable {
         destroy: FrameTestAllocateSpillSlotAlignedTest::destroy,
         delete: |p0| unsafe {
@@ -1912,7 +1941,7 @@ pub struct FrameTestAllocateSpillSlotAlignedWithReturnsTest {
 
 impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED3, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED3, ptr::null_mut()));
         let return3: i32 = 3;
         let return5: i32 = 5;
         Frame::ensure_return_slots(frame, return3);
@@ -1920,7 +1949,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         // slots 4 and 5, and allocate_spill_slot returns the last slot index.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + 2".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, 2 * kSlotSize)".as_ptr(),
@@ -1947,7 +1976,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn3 + 3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -1974,7 +2003,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -2001,7 +2030,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -2028,7 +2057,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kReturn3".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -2057,7 +2086,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         // Allocate a single slot, which should take the padding slot.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
@@ -2084,7 +2113,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn5 + 3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -2111,7 +2140,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -2138,7 +2167,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -2165,7 +2194,7 @@ impl FrameTestAllocateSpillSlotAlignedWithReturnsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kReturn5".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -2198,7 +2227,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_ALIGNED_WITH_RETURNS_TEST_TEST_INFO: r
 
 pub unsafe fn start_frame_test_allocate_spill_slot_aligned_with_returns_test_test_info() {
     *FRAME_TEST_ALLOCATE_SPILL_SLOT_ALIGNED_WITH_RETURNS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotAlignedWithReturns".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 144)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 144), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 144), UniquePtrFrameTestAllocateSpillSlotAlignedWithReturnsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FrameTestAllocateSpillSlotAlignedWithReturnsTest>, UniquePtrFrameTestAllocateSpillSlotAlignedWithReturnsTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotAlignedWithReturnsTest>::new_frame_test_allocate_spill_slot_aligned_with_returns_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotAlignedWithReturns".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 144)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 144), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 144), UniquePtrFrameTestAllocateSpillSlotAlignedWithReturnsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFrameTestAllocateSpillSlotAlignedWithReturnsTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotAlignedWithReturnsTest>::new_frame_test_allocate_spill_slot_aligned_with_returns_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2228,7 +2257,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_ALIGNED_WITH_RETURNS_TEST_VTABLE: rt::
     rt::VTable<FrameTestAllocateSpillSlotAlignedWithReturnsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrameTestAllocateSpillSlotAlignedWithReturnsTestVtable {
         destroy: FrameTestAllocateSpillSlotAlignedWithReturnsTest::destroy,
         delete: |p0| unsafe {
@@ -2250,11 +2279,11 @@ pub struct FrameTestAllocateSpillSlotAndEndSpillAreaTest {
 
 impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED3, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED3, ptr::null_mut()));
         // Allocate a double slot, which must add 1 padding slot.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + 2".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, 2 * kSlotSize)".as_ptr(),
@@ -2282,7 +2311,7 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
         // Allocate an unaligned double slot. This should be at the end.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + 4".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize)".as_ptr(),
@@ -2309,7 +2338,7 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + 5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -2336,7 +2365,7 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -2363,7 +2392,7 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -2390,7 +2419,7 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -2419,7 +2448,7 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
         // area has been closed by the unaligned allocation.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + 5".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
@@ -2444,17 +2473,36 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
                 }
             }
         }
-        expect_eq_3!(
-            a,
-            &(FIXED3 + 6),
-            &Frame::get_total_frame_slot_count(frame),
-            c"kFixed3 + 6",
-            c"frame.GetTotalFrameSlotCount()",
-            c"../../test/unittests/compiler/frame-unittest.cc"
-        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"kFixed3 + 6".as_ptr(),
+                c"frame.GetTotalFrameSlotCount()".as_ptr(),
+                &(FIXED3 + 6),
+                &Frame::get_total_frame_slot_count(frame),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
+                        185,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -2481,7 +2529,7 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"6".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -2508,7 +2556,7 @@ impl FrameTestAllocateSpillSlotAndEndSpillAreaTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -2541,7 +2589,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_AND_END_SPILL_AREA_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_frame_test_allocate_spill_slot_and_end_spill_area_test_test_info() {
     *FRAME_TEST_ALLOCATE_SPILL_SLOT_AND_END_SPILL_AREA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotAndEndSpillArea".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 169), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 169), UniquePtrFrameTestAllocateSpillSlotAndEndSpillAreaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FrameTestAllocateSpillSlotAndEndSpillAreaTest>, UniquePtrFrameTestAllocateSpillSlotAndEndSpillAreaTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotAndEndSpillAreaTest>::new_frame_test_allocate_spill_slot_and_end_spill_area_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotAndEndSpillArea".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 169), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 169), UniquePtrFrameTestAllocateSpillSlotAndEndSpillAreaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFrameTestAllocateSpillSlotAndEndSpillAreaTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotAndEndSpillAreaTest>::new_frame_test_allocate_spill_slot_and_end_spill_area_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2571,7 +2619,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_AND_END_SPILL_AREA_TEST_VTABLE: rt::Co
     rt::VTable<FrameTestAllocateSpillSlotAndEndSpillAreaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrameTestAllocateSpillSlotAndEndSpillAreaTestVtable {
         destroy: FrameTestAllocateSpillSlotAndEndSpillAreaTest::destroy,
         delete: |p0| unsafe {
@@ -2593,12 +2641,12 @@ pub struct FrameTestAllocateSpillSlotOverAlignedTest {
 
 impl FrameTestAllocateSpillSlotOverAlignedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED1, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED1, ptr::null_mut()));
         // Allocate a 4-aligned double slot, which must add 3 padding slots. This
         // also terminates the slot area. Returns the starting slot in this case.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed1 + 4".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, 4 * kSlotSize)".as_ptr(),
@@ -2625,7 +2673,7 @@ impl FrameTestAllocateSpillSlotOverAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed1 + 5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -2652,7 +2700,7 @@ impl FrameTestAllocateSpillSlotOverAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -2679,7 +2727,7 @@ impl FrameTestAllocateSpillSlotOverAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -2706,7 +2754,7 @@ impl FrameTestAllocateSpillSlotOverAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -2734,7 +2782,7 @@ impl FrameTestAllocateSpillSlotOverAlignedTest {
         // Allocate a single slot. This should not use any padding slot.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed1 + 5".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
@@ -2761,7 +2809,7 @@ impl FrameTestAllocateSpillSlotOverAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed1 + 6".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -2788,7 +2836,7 @@ impl FrameTestAllocateSpillSlotOverAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -2813,17 +2861,36 @@ impl FrameTestAllocateSpillSlotOverAlignedTest {
                 }
             }
         }
-        expect_eq_4!(
-            a,
-            &6,
-            &Frame::get_spill_slot_count(frame),
-            c"6",
-            c"frame.GetSpillSlotCount()",
-            c"../../test/unittests/compiler/frame-unittest.cc"
-        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
+                &raw mut gtest_ar,
+                c"6".as_ptr(),
+                c"frame.GetSpillSlotCount()".as_ptr(),
+                &6,
+                &Frame::get_spill_slot_count(frame),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
+                        206,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -2855,7 +2922,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_OVER_ALIGNED_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_frame_test_allocate_spill_slot_over_aligned_test_test_info() {
     *FRAME_TEST_ALLOCATE_SPILL_SLOT_OVER_ALIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotOverAligned".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 191)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 191), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 191), UniquePtrFrameTestAllocateSpillSlotOverAlignedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FrameTestAllocateSpillSlotOverAlignedTest>, UniquePtrFrameTestAllocateSpillSlotOverAlignedTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotOverAlignedTest>::new_frame_test_allocate_spill_slot_over_aligned_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotOverAligned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 191)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 191), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 191), UniquePtrFrameTestAllocateSpillSlotOverAlignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFrameTestAllocateSpillSlotOverAlignedTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotOverAlignedTest>::new_frame_test_allocate_spill_slot_over_aligned_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2885,7 +2952,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_OVER_ALIGNED_TEST_VTABLE: rt::Const<(
     rt::VTable<FrameTestAllocateSpillSlotOverAlignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrameTestAllocateSpillSlotOverAlignedTestVtable {
         destroy: FrameTestAllocateSpillSlotOverAlignedTest::destroy,
         delete: |p0| unsafe {
@@ -2907,11 +2974,11 @@ pub struct FrameTestAllocateSpillSlotUnderAlignedTest {
 
 impl FrameTestAllocateSpillSlotUnderAlignedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED1, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED1, ptr::null_mut()));
         // Allocate a 1-aligned double slot. This also terminates the slot area.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed1 + 1".as_ptr(),
                 c"frame.AllocateSpillSlot(2 * kSlotSize, kSlotSize)".as_ptr(),
@@ -2938,7 +3005,7 @@ impl FrameTestAllocateSpillSlotUnderAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed1 + 2".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -2965,7 +3032,7 @@ impl FrameTestAllocateSpillSlotUnderAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed1".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -2992,7 +3059,7 @@ impl FrameTestAllocateSpillSlotUnderAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -3019,7 +3086,7 @@ impl FrameTestAllocateSpillSlotUnderAlignedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -3051,7 +3118,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_UNDER_ALIGNED_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_frame_test_allocate_spill_slot_under_aligned_test_test_info() {
     *FRAME_TEST_ALLOCATE_SPILL_SLOT_UNDER_ALIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotUnderAligned".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 210), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 210), UniquePtrFrameTestAllocateSpillSlotUnderAlignedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FrameTestAllocateSpillSlotUnderAlignedTest>, UniquePtrFrameTestAllocateSpillSlotUnderAlignedTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotUnderAlignedTest>::new_frame_test_allocate_spill_slot_under_aligned_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateSpillSlotUnderAligned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0, get_type_id_frame_test(), SuiteApiResolver::<FrameTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 210), SuiteApiResolver::<FrameTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(), 210), UniquePtrFrameTestAllocateSpillSlotUnderAlignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFrameTestAllocateSpillSlotUnderAlignedTest>(TestFactoryImpl::<FrameTestAllocateSpillSlotUnderAlignedTest>::new_frame_test_allocate_spill_slot_under_aligned_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3081,7 +3148,7 @@ pub static FRAME_TEST_ALLOCATE_SPILL_SLOT_UNDER_ALIGNED_TEST_VTABLE: rt::Const<(
     rt::VTable<FrameTestAllocateSpillSlotUnderAlignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FrameTestAllocateSpillSlotUnderAlignedTestVtable {
         destroy: FrameTestAllocateSpillSlotUnderAlignedTest::destroy,
         delete: |p0| unsafe {
@@ -3103,13 +3170,13 @@ pub struct FrameTestAlignFrameTest {
 
 impl FrameTestAlignFrameTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(frame = Frame::construct(FIXED3, std::ptr::null_mut::<Zone>()));
+        rt::local!(frame = Frame::construct(FIXED3, ptr::null_mut()));
         let return3: i32 = 3;
         Frame::ensure_return_slots(frame, return3);
         // Allocate two single slots, which leaves spill slots not 2-aligned.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
@@ -3136,7 +3203,7 @@ impl FrameTestAlignFrameTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + 1".as_ptr(),
                 c"frame.AllocateSpillSlot(kSlotSize, kSlotSize)".as_ptr(),
@@ -3165,7 +3232,7 @@ impl FrameTestAlignFrameTest {
         Frame::align_frame(frame, 2 * SLOT_SIZE);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kFixed3 + 3 + kReturn3 + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
@@ -3192,7 +3259,7 @@ impl FrameTestAlignFrameTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"kFixed3".as_ptr(),
                 c"frame.GetFixedSlotCount()".as_ptr(),
@@ -3219,7 +3286,7 @@ impl FrameTestAlignFrameTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"frame.GetSpillSlotCount()".as_ptr(),
@@ -3246,7 +3313,7 @@ impl FrameTestAlignFrameTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kReturn3 + 1".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
@@ -3279,12 +3346,12 @@ pub static FRAME_TEST_ALIGN_FRAME_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_frame_test_align_frame_test_test_info() {
     *FRAME_TEST_ALIGN_FRAME_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AlignFrame".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3302,12 +3369,10 @@ pub unsafe fn start_frame_test_align_frame_test_test_info() {
                 221,
             ),
             UniquePtrFrameTestAlignFrameTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FrameTestAlignFrameTest>,
-                    UniquePtrFrameTestAlignFrameTest,
-                >(
-                    TestFactoryImpl::<FrameTestAlignFrameTest>::new_frame_test_align_frame_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrFrameTestAlignFrameTest>(TestFactoryImpl::<
+                    FrameTestAlignFrameTest,
+                >::new_frame_test_align_frame_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -3339,7 +3404,7 @@ pub struct FrameTestAlignFrameTestVtable {
 pub static FRAME_TEST_ALIGN_FRAME_TEST_VTABLE: rt::Const<(rt::VTable<FrameTestAlignFrameTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FrameTestAlignFrameTestVtable {
             destroy: FrameTestAlignFrameTest::destroy,
             delete: |p0| unsafe {

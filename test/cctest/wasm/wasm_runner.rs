@@ -4,10 +4,9 @@
 //
 // From test/cctest/wasm/wasm-runner.h
 
+use std::ptr;
 use crate::test_::cctest::cctest::CcTest;
-use crate::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunner0, CommonWasmRunner2, ManuallyImportedJSFunction, TestExecutionTier,
-};
+use crate::test_::common::wasm::wasm_run_utils::{CommonWasmRunner0, CommonWasmRunner2, TestExecutionTier};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -18,17 +17,17 @@ pub struct WasmRunnerI32 {
 impl WasmRunnerI32 {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        CommonWasmRunner2::<i32, i32, i32>::destroy(this as *mut CommonWasmRunner2<i32, i32, i32>);
+        CommonWasmRunner2::destroy(this as *mut CommonWasmRunner2<i32, i32, i32>);
     }
 
     /// If the caller does not provide an isolate, use CcTest's main isolate.
     #[inline]
     pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner2::<i32, i32, i32>::construct(
+        CommonWasmRunner2::construct(
             this as *mut CommonWasmRunner2<i32, i32, i32>,
             CcTest::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }
@@ -42,15 +41,15 @@ pub struct WasmRunner {
 
 impl WasmRunner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CommonWasmRunner0::<i32>::destroy(this as *mut CommonWasmRunner0<i32>); }
+    pub unsafe fn destroy(this: *mut Self) { CommonWasmRunner0::destroy(this as *mut CommonWasmRunner0<i32>); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner0::<i32>::construct(
+        CommonWasmRunner0::construct(
             this as *mut CommonWasmRunner0<i32>,
             CcTest::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }

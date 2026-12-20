@@ -12,6 +12,8 @@ use crate::src::base::logging::{check, check_with_msg};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::strings::unicode::Utf8;
 use crate::src::utils::memcopy::mem_copy;
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::MAX_INT};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,7 +27,7 @@ pub struct OutputStreamWriter {
 
 impl OutputStreamWriter {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <UniqueArray<i8>>::destroy(&raw mut (*this).chunk); }
+    pub unsafe fn destroy(this: *mut Self) { UniqueArray::destroy(&raw mut (*this).chunk); }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -37,9 +39,10 @@ impl OutputStreamWriter {
             chunk_pos: 0,
             aborted: false,
         };
-        <UniqueArray<i8>>::new_for_overwrite(&raw mut this.chunk, this.chunk_size as usize);
+        UniqueArray::new_for_overwrite(&raw mut this.chunk, this.chunk_size as usize);
         this.chunk_pos = 0;
         this.aborted = false;
+        rt::dcheck!(this.chunk_size > 0);
         this
     }
 
@@ -48,20 +51,24 @@ impl OutputStreamWriter {
 
     #[inline]
     pub unsafe fn add_character(this: *mut Self, c: i8) {
+        rt::dcheck!(c != 0);
+        rt::dcheck!((*this).chunk_pos < (*this).chunk_size);
         let v = (*this).chunk_pos;
         (*this).chunk_pos = v.wrapping_add(1);
-        *<UniqueArray<i8>>::index(&raw const (*this).chunk, v as usize) = c;
+        *UniqueArray::index(&raw const (*this).chunk, v as usize) = c;
         Self::maybe_write_chunk(this);
     }
 
     #[inline]
     pub unsafe fn add_string(this: *mut Self, mut s: *const i8) {
         let len: usize = rt::strlen(s);
+        rt::dcheck!(MAX_INT as usize >= len);
         let s_end = s.add(len);
         while s < s_end {
             let s_chunk_size = (*this).chunk_size.wrapping_sub((*this).chunk_pos).min(rt::ptr_diff(s_end, s) as i32);
+            rt::dcheck!(s_chunk_size > 0);
             mem_copy(
-                <UniqueArray<i8>>::begin(&raw const (*this).chunk).offset((*this).chunk_pos as isize)
+                <UniqueArray<i8>>::begin_i8(&raw const (*this).chunk).offset((*this).chunk_pos as isize)
                     as *mut rt::c_void,
                 s as *const rt::c_void,
                 s_chunk_size as usize,
@@ -78,12 +85,12 @@ impl OutputStreamWriter {
         *mut i8: ToChars<T>,
     {
         let result = <*mut i8 as ToChars<T>>::to_chars(
-            <UniqueArray<i8>>::begin(&raw const (*this).chunk).offset((*this).chunk_pos as isize),
+            <UniqueArray<i8>>::begin_i8(&raw const (*this).chunk).offset((*this).chunk_pos as isize),
             <UniqueArray<i8>>::end(&raw const (*this).chunk),
             n,
         );
         if result.ec == 0 {
-            (*this).chunk_pos = rt::ptr_diff(result.ptr, <UniqueArray<i8>>::begin(&raw const (*this).chunk)) as i32;
+            (*this).chunk_pos = rt::ptr_diff(result.ptr, <UniqueArray<i8>>::begin_i8(&raw const (*this).chunk)) as i32;
             Self::maybe_write_chunk(this);
         } else {
             // Expected to be the only possible reason for `to_chars` to fail.
@@ -91,7 +98,7 @@ impl OutputStreamWriter {
             // Write the current chunk and try again if we haven't already.
             check_with_msg!((*this).chunk_pos > 0, c"Chunk size insufficient to serialize number");
             Self::write_chunk(this);
-            Self::add_number::<T>(this, n);
+            Self::add_number(this, n);
         }
     }
 
@@ -101,6 +108,7 @@ impl OutputStreamWriter {
         if (*this).aborted {
             return;
         }
+        rt::dcheck!((*this).chunk_pos < (*this).chunk_size);
         if (*this).chunk_pos != 0 {
             Self::write_chunk(this);
         }
@@ -114,6 +122,7 @@ impl OutputStreamWriter {
 
     #[inline]
     pub unsafe fn maybe_write_chunk(this: *mut Self) {
+        rt::dcheck!((*this).chunk_pos <= (*this).chunk_size);
         if (*this).chunk_pos == (*this).chunk_size {
             Self::write_chunk(this);
         }
@@ -128,7 +137,7 @@ impl OutputStreamWriter {
         if matches!(
             OutputStream::write_ascii_chunk(
                 (*this).stream,
-                <UniqueArray<i8>>::begin(&raw const (*this).chunk),
+                <UniqueArray<i8>>::begin_i8(&raw const (*this).chunk),
                 (*this).chunk_pos
             ),
             WriteResult::Abort
@@ -198,6 +207,7 @@ impl OutputStreamWriter {
                         let c = Utf8::calculate_value(s, length, &raw mut cursor);
                         if c != Utf8::BAD_CHAR {
                             write_u_char(this, c);
+                            rt::dcheck!(cursor != 0);
                             s = s.add(cursor.wrapping_sub(1));
                         } else {
                             Self::add_character(this, b'?' as i8);

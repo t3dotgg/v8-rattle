@@ -117,7 +117,7 @@ pub unsafe fn __construct_at_function(
     __args: *mut Function,
     __args_2: *mut TorqueStructArguments,
 ) -> *mut CodeStubArguments {
-    construct_at::<CodeStubArguments>(__location, CodeStubArguments::new(__args as *mut CodeStubAssembler, *__args_2))
+    construct_at(__location, CodeStubArguments::new(__args as *mut CodeStubAssembler, *__args_2))
 }
 
 #[inline]

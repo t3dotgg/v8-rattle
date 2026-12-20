@@ -4,11 +4,12 @@
 //
 // From src/logging/counters.cc, src/logging/counters.h
 
+use std::ptr;
 use crate::include::v8_callbacks::LogEventStatus;
 use crate::include::v8_internal::{
     GARBAGE_COLLECTION_REASON_MAX_VALUE, GB, KB, MAX_CPP_HEAP_POINTERS, MAX_EXTERNAL_POINTERS, MAX_TRUSTED_POINTERS,
 };
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::atomic::{
     AtomicBaseI32, AtomicBaseTrue, AtomicBool, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED,
     MEMORY_ORDER_RELEASE, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
@@ -66,7 +67,7 @@ impl StatsTable {
     #[inline]
     pub unsafe fn find_location(this: *mut Self, name: *const i8) -> *mut i32 {
         if (*this).lookup_function.is_none() {
-            return std::ptr::null_mut::<i32>();
+            return ptr::null_mut();
         }
         rt::known((*this).lookup_function)(name)
     }
@@ -85,7 +86,7 @@ impl StatsTable {
         buckets: usize,
     ) -> *mut rt::c_void {
         if (*this).create_histogram_function.is_none() {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         rt::known((*this).create_histogram_function)(name, min, max, buckets)
     }
@@ -124,39 +125,30 @@ impl StatsCounter {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            counters: std::ptr::null_mut::<Counters>(),
-            name: std::ptr::null::<i8>(),
-            ptr: AtomicPtr::<*mut atomic<i32, AtomicBaseTrue<i32>>>::from_d(std::ptr::null_mut::<
-                atomic<i32, AtomicBaseTrue<i32>>,
-            >()),
+            counters: ptr::null_mut(),
+            name: ptr::null(),
+            ptr: AtomicPtr::<*mut atomic<i32, AtomicBaseTrue<i32>>>::from_value(ptr::null_mut()),
         }
     }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, value: i32) {
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
-            &raw mut (*Self::get_ptr(this)).base.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*Self::get_ptr(this)).base.base, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn get(this: *mut Self) -> i32 {
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-            &raw const (*Self::get_ptr(this)).base.base,
-            MEMORY_ORDER_SEQ_CST,
-        )
+        __atomic_base::load(&raw const (*Self::get_ptr(this)).base.base, MEMORY_ORDER_SEQ_CST)
     }
 
     #[inline]
     pub unsafe fn increment(this: *mut Self, value: i32) {
-        AtomicBaseTrue::<i32>::fetch_add(Self::get_ptr(this) as *mut AtomicBaseTrue<i32>, value, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_add(Self::get_ptr(this) as *mut AtomicBaseTrue<i32>, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn decrement(this: *mut Self, value: i32) {
-        AtomicBaseTrue::<i32>::fetch_sub(Self::get_ptr(this) as *mut AtomicBaseTrue<i32>, value, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_sub(Self::get_ptr(this) as *mut AtomicBaseTrue<i32>, value, MEMORY_ORDER_RELAXED);
     }
 
     /// Get the internal pointer to the counter. This is used
@@ -167,7 +159,10 @@ impl StatsCounter {
 
     #[inline]
     pub unsafe fn initialize(this: *mut Self, name: *const i8, counters: *mut Counters) {
+        rt::dcheck!((*this).counters.is_null());
+        rt::dcheck!(!counters.is_null());
         // Counter names always start with "c:V8.".
+        rt::dcheck!(0 == rt::memcmp(name as *const rt::c_void, c"c:V8.".as_ptr() as *const rt::c_void, 5usize));
         (*this).counters = counters;
         (*this).name = name;
     }
@@ -175,11 +170,7 @@ impl StatsCounter {
     /// Reset the cached internal pointer.
     #[inline]
     pub unsafe fn reset(this: *mut Self) {
-        AtomicBaseI32::store(
-            &raw mut (*this).ptr.base,
-            std::ptr::null_mut::<atomic<i32, AtomicBaseTrue<i32>>>(),
-            MEMORY_ORDER_RELAXED,
-        );
+        AtomicBaseI32::store(&raw mut (*this).ptr.base, ptr::null_mut(), MEMORY_ORDER_RELAXED);
     }
 
     /// Returns the cached address of this counter location.
@@ -215,19 +206,15 @@ impl Histogram {
     /// Returns true if this histogram is enabled.
     #[inline]
     pub unsafe fn enabled(this: *mut Self) -> bool {
-        !__atomic_base::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::to_void_ptr(
-            &raw const (*this).histogram.base,
-        )
-        .is_null()
+        !__atomic_base::to_value(&raw const (*this).histogram.base).is_null()
     }
 
     #[inline]
     pub unsafe fn name(this: *const Self) -> *const i8 { (*this).name }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).histogram = AtomicPtr::<*mut rt::c_void>::new();
+        (*this).histogram = AtomicPtr::new();
         Mutex::construct(&raw mut (*this).mutex);
     }
 
@@ -245,8 +232,9 @@ impl Histogram {
         (*this).min = min;
         (*this).max = max;
         (*this).num_buckets = num_buckets;
-        AtomicPtr::<*mut rt::c_void>::assign(&raw mut (*this).histogram, std::ptr::null_mut::<rt::c_void>());
+        AtomicPtr::<*mut rt::c_void>::assign(&raw mut (*this).histogram, ptr::null_mut());
         (*this).counters = counters;
+        rt::dcheck!(!(*this).counters.is_null());
     }
 
     #[inline]
@@ -257,27 +245,16 @@ impl Histogram {
     /// created lazily, the first time it is needed.
     #[inline]
     pub unsafe fn reset(this: *mut Self) {
-        AtomicPtr::<*mut rt::c_void>::assign(&raw mut (*this).histogram, std::ptr::null_mut::<rt::c_void>());
+        AtomicPtr::<*mut rt::c_void>::assign(&raw mut (*this).histogram, ptr::null_mut());
     }
 
     /// Lazily create the histogram, if it has not been created yet.
     #[inline]
     pub unsafe fn ensure_created(this: *mut Self, create_new: bool) {
-        if create_new
-            && __atomic_base::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::load(
-                &raw const (*this).histogram.base,
-                MEMORY_ORDER_ACQUIRE,
-            )
-            .is_null()
-        {
+        if create_new && __atomic_base::load(&raw const (*this).histogram.base, MEMORY_ORDER_ACQUIRE).is_null() {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            if __atomic_base::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::load(
-                &raw const (*this).histogram.base,
-                MEMORY_ORDER_RELAXED,
-            )
-            .is_null()
-            {
-                __atomic_base::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::store(
+            if __atomic_base::load(&raw const (*this).histogram.base, MEMORY_ORDER_RELAXED).is_null() {
+                __atomic_base::store(
                     &raw mut (*this).histogram.base,
                     Self::create_histogram(this),
                     MEMORY_ORDER_RELEASE,
@@ -413,7 +390,7 @@ impl NestedTimedHistogram {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TimedHistogram::construct(this as *mut TimedHistogram);
-        (*this).current = std::ptr::null_mut::<NestedTimedHistogramScope>();
+        (*this).current = ptr::null_mut();
     }
 }
 
@@ -868,11 +845,11 @@ impl Counters {
         Histogram::destroy(&raw mut (*this).incremental_marking_sum);
         Histogram::destroy(&raw mut (*this).incremental_marking_reason);
         Histogram::destroy(&raw mut (*this).code_cache_reject_reason);
-        enable_shared_from_this::<Self>::destroy(this as *mut enable_shared_from_this<Self>);
+        enable_shared_from_this::destroy(this as *mut enable_shared_from_this<Self>);
     }
 }
 
-rt::forward!(Counters as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Counters as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Counters {
     #[cfg(not(feature = "libv8.so"))]
@@ -1306,7 +1283,7 @@ impl Counters {
 
     #[inline]
     pub unsafe fn execute(this: *mut Self) -> *mut NestedTimedHistogram {
-        Histogram::ensure_created(&raw mut (*this).execute.base.base, V8_FLAGS.slow_histograms.to_bool());
+        Histogram::ensure_created(&raw mut (*this).execute.base.base, V8_FLAGS.slow_histograms.to_value());
         &raw mut (*this).execute
     }
 
@@ -1897,13 +1874,11 @@ impl Counters {
     pub unsafe fn write_barriers(this: *mut Self) -> *mut StatsCounter { &raw mut (*this).write_barriers }
 
     #[inline]
-    pub unsafe fn runtime_call_stats(this: *mut Self) -> *mut RuntimeCallStats {
-        std::ptr::null_mut::<RuntimeCallStats>()
-    }
+    pub unsafe fn runtime_call_stats(this: *mut Self) -> *mut RuntimeCallStats { ptr::null_mut() }
 
     #[inline]
     pub unsafe fn worker_thread_runtime_call_stats(this: *mut Self) -> *mut WorkerThreadRuntimeCallStats {
-        std::ptr::null_mut::<WorkerThreadRuntimeCallStats>()
+        ptr::null_mut()
     }
 
     #[inline]
@@ -2052,7 +2027,7 @@ pub struct CountersVisitorVtable {
 
 pub static COUNTERS_VISITOR_VTABLE: rt::Const<(rt::VTable<CountersVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CountersVisitorVtable {
         visit_histograms: CountersVisitor::visit_histograms,
         visit_stats_counters: CountersVisitor::visit_stats_counters,
@@ -2106,7 +2081,7 @@ pub struct CountersInitializerVtable {
 pub static COUNTERS_INITIALIZER_VTABLE: rt::Const<(rt::VTable<CountersInitializerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CountersInitializerVtable {
             visit_histograms: |p0| unsafe { CountersVisitor::visit_histograms(p0 as *mut CountersVisitor) },
             visit_stats_counters: |p0| unsafe { CountersVisitor::visit_stats_counters(p0 as *mut CountersVisitor) },
@@ -2173,7 +2148,7 @@ pub struct StatsCounterResetterVtable {
 pub static STATS_COUNTER_RESETTER_VTABLE: rt::Const<(rt::VTable<StatsCounterResetterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StatsCounterResetterVtable {
             visit_histograms: StatsCounterResetter::visit_histograms,
             visit_stats_counters: |p0| unsafe { CountersVisitor::visit_stats_counters(p0 as *mut CountersVisitor) },
@@ -2250,7 +2225,7 @@ pub struct HistogramResetterVtable {
 pub static HISTOGRAM_RESETTER_VTABLE: rt::Const<(rt::VTable<HistogramResetterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HistogramResetterVtable {
             visit_histograms: |p0| unsafe { CountersVisitor::visit_histograms(p0 as *mut CountersVisitor) },
             visit_stats_counters: HistogramResetter::visit_stats_counters,
@@ -2310,14 +2285,12 @@ impl DelayedCounterUpdates {
     pub unsafe fn construct(this: *mut Self) {
         (*this).has_updates = AtomicBool::new_bool();
         Mutex::construct(&raw mut (*this).mutex);
-        (*this).outstanding_updates = vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::new();
+        (*this).outstanding_updates = vector::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::destroy(
-            &raw mut (*this).outstanding_updates,
-        );
+        vector::destroy(&raw mut (*this).outstanding_updates);
         Mutex::destroy(&raw mut (*this).mutex);
     }
 }
@@ -2347,10 +2320,7 @@ impl DelayedCounterUpdates {
     /// `publish` will add any outstanding samples to the given isolate.
     #[inline]
     pub unsafe fn publish(this: *mut Self, isolate: *mut Isolate) {
-        if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
-            &raw const (*this).has_updates.base,
-            MEMORY_ORDER_RELAXED,
-        ) {
+        if !__atomic_base::load(&raw const (*this).has_updates.base, MEMORY_ORDER_RELAXED) {
             return;
         }
         Self::publish_impl(this, isolate);
@@ -2359,84 +2329,57 @@ impl DelayedCounterUpdates {
     #[inline]
     pub unsafe fn add_sample(this: *mut Self, fn_: rt::MemberFn, sample: i32) {
         let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::push_back_move_4(
+        vector::push_back_move_3(
             &raw mut (*this).outstanding_updates,
             &mut VariantStatsCounterUpdate::from_move(&mut HistogramUpdate { fn_, sample }),
         );
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).has_updates.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).has_updates.base, true, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn add_timed_sample(this: *mut Self, fn_: rt::MemberFn, sample: TimeDelta) {
         let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::push_back_move_4(
+        vector::push_back_move_3(
             &raw mut (*this).outstanding_updates,
             &mut VariantStatsCounterUpdate::from_histogram_update(&mut TimedHistogramUpdate { fn_, sample }),
         );
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).has_updates.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).has_updates.base, true, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn add_increment(this: *mut Self, fn_: rt::MemberFn, increment: i32) {
         let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::push_back_move_4(
+        vector::push_back_move_3(
             &raw mut (*this).outstanding_updates,
             &mut VariantStatsCounterUpdate::from_2::<*mut StatsCounterUpdate, StatsCounterUpdate>(
                 &mut StatsCounterUpdate { fn_, increment },
             ),
         );
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).has_updates.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).has_updates.base, true, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn add_all(this: *mut Self, other: *mut Self) {
         // No need to take `other`'s mutex, as it's an r-value ref, so unshared.
-        if vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::empty(
-            &raw const (*other).outstanding_updates,
-        ) {
+        if vector::empty(&raw const (*other).outstanding_updates) {
             return;
         }
         let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::empty(
-            &raw const (*this).outstanding_updates,
-        ) {
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::swap(
-                &raw mut (*this).outstanding_updates,
-                &raw mut (*other).outstanding_updates,
-            );
+        if vector::empty(&raw const (*this).outstanding_updates) {
+            vector::swap(&raw mut (*this).outstanding_updates, &raw mut (*other).outstanding_updates);
         } else {
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::insert_copy_with_last_histogram_update(&raw mut (*this).outstanding_updates, __wrap_iter::<*const VariantStatsCounterUpdate>::from_ptr(vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::end_mut(&raw mut (*this).outstanding_updates)), vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::begin_mut(&raw mut (*other).outstanding_updates), vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::end_mut(&raw mut (*other).outstanding_updates));
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::clear(
-                &raw mut (*other).outstanding_updates,
-            );
+            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::insert_copy_with_last_histogram_update(&raw mut (*this).outstanding_updates, __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).outstanding_updates)), vector::begin_mut(&raw mut (*other).outstanding_updates), vector::end_mut(&raw mut (*other).outstanding_updates));
+            vector::clear(&raw mut (*other).outstanding_updates);
         }
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).has_updates.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).has_updates.base, true, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn estimate_current_memory_consumption(this: *const Self) -> usize {
         let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         size_of::<*const Self>().wrapping_add(
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::capacity(
-                &raw const (*this).outstanding_updates,
-            )
-            .wrapping_mul(size_of::<VariantStatsCounterUpdate>()),
+            vector::capacity(&raw const (*this).outstanding_updates)
+                .wrapping_mul(size_of::<VariantStatsCounterUpdate>()),
         )
     }
 }
@@ -2469,6 +2412,8 @@ impl StatsCounter {
     #[inline(never)]
     pub unsafe fn setup_ptr_from_stats_table(this: *mut Self) -> *mut atomic<i32, AtomicBaseTrue<i32>> {
         // {Init} must have been called.
+        rt::dcheck!(!(*this).counters.is_null());
+        rt::dcheck!(!(*this).name.is_null());
         let location = Counters::find_location((*this).counters, (*this).name);
         let ptr: *mut atomic<i32, AtomicBaseTrue<i32>> =
             if !location.is_null() { as_atomic_ptr(location) } else { UNUSED_COUNTER_DUMP.p() };
@@ -2482,7 +2427,7 @@ impl Histogram {
         if Self::enabled(this) {
             Counters::add_histogram_sample(
                 (*this).counters,
-                __atomic_base::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::to_void_ptr(
+                __atomic_base::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::to_value(
                     &raw const (*this).histogram.base,
                 ),
                 sample,
@@ -2503,6 +2448,7 @@ impl Histogram {
 
 impl TimedHistogram {
     pub unsafe fn stop(this: *mut Self, timer: *mut ElapsedTimer) {
+        rt::dcheck!(Histogram::enabled(this as *mut Histogram));
         Self::add_timed_sample(this, ElapsedTimer::elapsed(timer));
         ElapsedTimer::stop(timer);
     }
@@ -2518,10 +2464,11 @@ impl TimedHistogram {
         }
     }
 
-    /// Records a TimeDelta::Max() result. Useful to record percentage of tasks
+    /// Records a TimeDelta::max() result. Useful to record percentage of tasks
     /// that never got to run in a given scenario. Log if isolate non-null.
     pub unsafe fn record_abandon(this: *mut Self, timer: *mut ElapsedTimer, isolate: *mut Isolate) {
         if Histogram::enabled(this as *mut Histogram) {
+            rt::dcheck!((*timer).is_started());
             ElapsedTimer::stop(timer);
             let sample: isize = if matches!((*this).resolution, TimedHistogramResolution::MICROSECOND) {
                 TimeDelta::in_microseconds(&TimeDelta::max())
@@ -2652,7 +2599,7 @@ impl CountersInitializer {
 
 impl Counters {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        *(this as *mut enable_shared_from_this<Self>) = enable_shared_from_this::<Self>::new();
+        *(this as *mut enable_shared_from_this<Self>) = enable_shared_from_this::new();
         Histogram::construct(&raw mut (*this).code_cache_reject_reason);
         Histogram::construct(&raw mut (*this).incremental_marking_reason);
         Histogram::construct(&raw mut (*this).incremental_marking_sum);
@@ -4218,28 +4165,17 @@ impl CountersVisitor {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl DelayedCounterUpdates {
     #[inline(never)]
     pub unsafe fn publish_impl(this: *mut Self, isolate: *mut Isolate) {
         rt::scoped!(vector<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>, updates = vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::new());
         {
             let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::swap(
-                &raw mut updates,
-                &raw mut (*this).outstanding_updates,
-            );
-            __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-                &raw mut (*this).has_updates.base,
-                false,
-                MEMORY_ORDER_RELAXED,
-            );
+            vector::swap(&raw mut updates, &raw mut (*this).outstanding_updates);
+            __atomic_base::store(&raw mut (*this).has_updates.base, false, MEMORY_ORDER_RELAXED);
         }
-        for update in rt::each(
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::begin_mut(&raw mut updates).__i,
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::end_mut(&raw mut updates).__i,
-        ) {
-            let histogram_update = get_if_2::<VariantStatsCounterUpdate, HistogramUpdate, 0>(update);
+        for update in rt::each(vector::begin_mut(&raw mut updates).__i, vector::end_mut(&raw mut updates).__i) {
+            let histogram_update = get_if_2::<HistogramUpdate, _, 0>(update);
             if !histogram_update.is_null() {
                 let object = Isolate::counters(isolate);
                 let histogram: *mut Histogram =
@@ -4248,7 +4184,7 @@ impl DelayedCounterUpdates {
                     );
                 Histogram::add_sample(histogram, (*histogram_update).sample);
             } else {
-                let timed_histogram_update = get_if_2::<VariantStatsCounterUpdate, TimedHistogramUpdate, 1>(update);
+                let timed_histogram_update = get_if_2::<TimedHistogramUpdate, _, 1>(update);
                 if !timed_histogram_update.is_null() {
                     let object = Isolate::counters(isolate);
                     let histogram: *mut TimedHistogram = (*timed_histogram_update).fn_.get::<unsafe fn(
@@ -4261,7 +4197,7 @@ impl DelayedCounterUpdates {
                     );
                     TimedHistogram::add_timed_sample(histogram, (*timed_histogram_update).sample);
                 } else {
-                    let stats_counter_update = *get_3::<VariantStatsCounterUpdate, StatsCounterUpdate, 2>(update);
+                    let stats_counter_update = *get_3::<StatsCounterUpdate, _, 2>(update);
                     let object = Isolate::counters(isolate);
                     let stats_counter: *mut StatsCounter =
                         stats_counter_update.fn_.get::<unsafe fn(*mut Counters) -> *mut StatsCounter, _>(object)(

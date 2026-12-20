@@ -4,9 +4,10 @@
 //
 // From src/maglev/maglev-inlining.cc, src/maglev/maglev-inlining.h
 
+use std::ptr;
 use crate::imports::cout;
 use crate::lib::algorithm::find_ptr;
-use crate::lib::iomanip::{IomT5, IomT6, setprecision_2, setw};
+use crate::lib::iomanip::{setprecision_2, setw};
 use crate::lib::ios::{fixed, ios_base, right};
 use crate::lib::iterator::distance;
 use crate::lib::memory::{allocator, unique_ptr};
@@ -16,8 +17,8 @@ use crate::lib::vector::vector;
 use crate::src::base::logging::{check_ge, cmp_ne_impl_ptr_2, unreachable, v8_fatal};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::compiler::heap_refs::{
-    ArrowOperatorHelper, CodeRef, FeedbackCellRef, HeapObjectRef, JSFunctionRef, ObjectRef,
-    OptionalSharedFunctionInfoRef, SharedFunctionInfoRef, print_object_ref,
+    ArrowOperatorHelper, CodeRef, FeedbackCellRef, JSFunctionRef, ObjectRef, OptionalSharedFunctionInfoRef,
+    SharedFunctionInfoRef, print_object_ref,
 };
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::copies::lib::ostream::endl;
@@ -39,14 +40,13 @@ use crate::src::maglev::maglev_graph_processor::{
 use crate::src::maglev::maglev_interpreter_frame_state::MergePointInterpreterFrameState;
 use crate::src::maglev::maglev_ir::{
     CallKnownJSFunction, CreateClosure, DeoptFrame, ExceptionHandlerInfo, FastCreateClosure, Float64ToTagged,
-    HeapConstant, HoleyFloat64ToTagged, Int32ToNumber, Node, NodeBase, NumberConversionMode, ReturnedValue, ValueNode,
-    ValueRepresentation, is_constant_node,
+    HeapConstant, HoleyFloat64ToTagged, Int32ToNumber, IntPtrToNumber, Node, NodeBase, NumberConversionMode,
+    ReturnedValue, Uint32ToNumber, ValueNode, ValueRepresentation, is_constant_node,
 };
 use crate::src::maglev::maglev_kna_processor::RecomputeKnownNodeAspectsProcessor;
 use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects, KnownNodeAspectsDeleter};
 use crate::src::maglev::maglev_phase::MaglevPhase;
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::ReachableExceptionHandlerTracker;
-use crate::src::maglev::maglev_range_analysis::NodeRanges;
 use crate::src::maglev::maglev_reducer::is_small_function;
 use crate::src::maglev::maglev_tracer::{TraceColor, TraceIdent, TraceInline, TraceLogger, TraceSkip, TraceTry, Tracer};
 use crate::src::zone::zone::Zone;
@@ -127,9 +127,9 @@ impl MaglevInliner {
     #[inline]
     pub unsafe fn should_print_maglev_graph(this: *const Self) -> bool {
         if MaglevCompilationInfo::is_turbolev(Graph::compilation_info((*this).graph)) {
-            return V8_FLAGS.trace_turbo_graph.to_bool() || V8_FLAGS.print_turbolev_frontend.to_bool();
+            return V8_FLAGS.trace_turbo_graph.to_value() || V8_FLAGS.print_turbolev_frontend.to_value();
         }
-        V8_FLAGS.print_maglev_graphs.to_bool() && Self::is_tracing_enabled(this)
+        V8_FLAGS.print_maglev_graphs.to_value() && Self::is_tracing_enabled(this)
     }
 }
 
@@ -166,7 +166,7 @@ impl MaglevInliner {
         if !code.to_bool() {
             return 0;
         }
-        let size = CodeRef::get_inlined_bytecode_size(ArrowOperatorHelper::<CodeRef>::arrow(&mut code.arrow())) as i32;
+        let size = CodeRef::get_inlined_bytecode_size(ArrowOperatorHelper::arrow(&mut code.arrow())) as i32;
         if size > 0 {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining
                 && Tracer::is_enabled(&raw const (*this).tracer)
@@ -174,8 +174,8 @@ impl MaglevInliner {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl::<i32>(
-                        TraceLogger::shl_i8::<44>(
+                    TraceLogger::shl(
+                        TraceLogger::shl_i8(
                             TraceLogger::shl_trace_ident(t.live(), TraceIdent { _empty: 0 }),
                             rt::literal(b"Existing opt code's inlined bytecode size: \0"),
                         ),
@@ -191,7 +191,14 @@ impl MaglevInliner {
         // We stop inlining entirely if the small budget is exhausted.
         // Inlining decisions after that become bad if we stop inlining small
         // functions, but keep inlining large ones.
-        !priority_queue::<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>::empty(Graph::inlineable_calls((*this).graph) as *const priority_queue<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>) && Graph::total_inlined_bytecode_size_small((*this).graph) < (*this).flags.max_inlined_bytecode_size_small_total
+        !priority_queue::empty(Graph::inlineable_calls((*this).graph)
+            as *const priority_queue<
+                *mut MaglevCallSiteInfo,
+                ZoneVector<*mut MaglevCallSiteInfo>,
+                MaglevCallSiteInfoCompare,
+            >)
+            && Graph::total_inlined_bytecode_size_small((*this).graph)
+                < (*this).flags.max_inlined_bytecode_size_small_total
     }
 }
 
@@ -209,7 +216,7 @@ impl ClearCallSiteKnaScope {
     pub unsafe fn destroy(this: *mut Self) {
         unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::reset(
             &raw mut (*(*this).call_site).caller_details.known_node_aspects,
-            std::ptr::null_mut::<KnownNodeAspects>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -221,35 +228,97 @@ impl rt::Destroy for ClearCallSiteKnaScope {
 
 impl MaglevInliner {
     pub unsafe fn inline_call_sites(this: *mut Self) -> bool {
-        while !priority_queue::<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>::empty(Graph::inlineable_calls((*this).graph) as *const priority_queue<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>) {
+        rt::dcheck!(Self::can_inline_call(this));
+        while !priority_queue::empty(Graph::inlineable_calls((*this).graph)
+            as *const priority_queue<
+                *mut MaglevCallSiteInfo,
+                ZoneVector<*mut MaglevCallSiteInfo>,
+                MaglevCallSiteInfoCompare,
+            >)
+        {
             let call_site = Self::choose_next_call_site(this);
             let _clear_kna = rt::scoped(ClearCallSiteKnaScope::new(call_site));
             let shared = CallKnownJSFunction::shared_function_info((*call_site).generic_call_node);
-            if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining && Tracer::is_enabled(&raw const (*this).tracer) {
+            if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining
+                && Tracer::is_enabled(&raw const (*this).tracer)
+            {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl::<i32>(TraceLogger::shl_i8::<10>(TraceLogger::shl::<f32>(TraceLogger::shl_4::<IomT5>(TraceLogger::shl::<Option<unsafe fn(*mut ios_base) -> *mut ios_base>>(TraceLogger::shl_4::<IomT6>(TraceLogger::shl::<Option<unsafe fn(*mut ios_base) -> *mut ios_base>>(TraceLogger::shl_i8::<8>(TraceLogger::shl_trace_try(t.live(), &{
-                        let mut v = rt::room!(TraceTry);
-                        v.shared = shared;
-                        v
-                    }), rt::literal(b"Score: \0")), Some(right)), setw(6)), Some(fixed)), setprecision_2(2)), (*call_site).score), rt::literal(b", Node: n\0")), MaglevGraphLabeller::node_id(Graph::graph_labeller((*this).graph), &raw const (*(*call_site).generic_call_node).base.base));
+                    TraceLogger::shl(
+                        TraceLogger::shl_i8(
+                            TraceLogger::shl(
+                                TraceLogger::shl_4(
+                                    TraceLogger::shl::<Option<unsafe fn(*mut ios_base) -> *mut ios_base>>(
+                                        TraceLogger::shl_4(
+                                            TraceLogger::shl::<Option<unsafe fn(*mut ios_base) -> *mut ios_base>>(
+                                                TraceLogger::shl_i8(
+                                                    TraceLogger::shl_trace_try(t.live(), &{
+                                                        let mut v = rt::room!(TraceTry);
+                                                        v.shared = shared;
+                                                        v
+                                                    }),
+                                                    rt::literal(b"Score: \0"),
+                                                ),
+                                                Some(right),
+                                            ),
+                                            setw(6),
+                                        ),
+                                        Some(fixed),
+                                    ),
+                                    setprecision_2(2),
+                                ),
+                                (*call_site).score,
+                            ),
+                            rt::literal(b", Node: n\0"),
+                        ),
+                        MaglevGraphLabeller::node_id(
+                            Graph::graph_labeller((*this).graph),
+                            &raw const (*(*call_site).generic_call_node).base.base,
+                        ),
+                    );
                 }
             }
-            let small_exhausted = Graph::total_inlined_bytecode_size_small((*this).graph) > (*this).flags.max_inlined_bytecode_size_small_total;
+            let small_exhausted = Graph::total_inlined_bytecode_size_small((*this).graph)
+                > (*this).flags.max_inlined_bytecode_size_small_total;
             if small_exhausted {
                 // We stop inlining entirely if the small budget is exhausted.
                 // Inlining decisions after that become bad if we stop inlining small
                 // functions, but keep inlining large ones.
                 MaglevCompilationInfo::set_could_not_inline_all_candidates(Graph::compilation_info((*this).graph));
-                if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining && Tracer::is_enabled(&raw const (*this).tracer) {
+                if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining
+                    && Tracer::is_enabled(&raw const (*this).tracer)
+                {
                     {
                         rt::temp!(t, TraceLogger);
                         TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                        TraceLogger::shl_2::<TraceColor>(TraceLogger::shl_i8::<2>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<4>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<25>(TraceLogger::shl_2::<TraceColor>(TraceLogger::shl_trace_ident(t.live(), TraceIdent { _empty: 0 }), TraceColor::Red), rt::literal(b"Small budget exhausted (\0")), Graph::total_inlined_bytecode_size_small((*this).graph)), rt::literal(b" > \0")), (*this).flags.max_inlined_bytecode_size_small_total), rt::literal(b")\0")), TraceColor::Reset);
+                        TraceLogger::shl_2(
+                            TraceLogger::shl_i8(
+                                TraceLogger::shl(
+                                    TraceLogger::shl_i8(
+                                        TraceLogger::shl(
+                                            TraceLogger::shl_i8(
+                                                TraceLogger::shl_2(
+                                                    TraceLogger::shl_trace_ident(t.live(), TraceIdent { _empty: 0 }),
+                                                    TraceColor::Red,
+                                                ),
+                                                rt::literal(b"Small budget exhausted (\0"),
+                                            ),
+                                            Graph::total_inlined_bytecode_size_small((*this).graph),
+                                        ),
+                                        rt::literal(b" > \0"),
+                                    ),
+                                    (*this).flags.max_inlined_bytecode_size_small_total,
+                                ),
+                                rt::literal(b")\0"),
+                            ),
+                            TraceColor::Reset,
+                        );
                     }
                 }
-                if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining && Tracer::is_enabled(&raw const (*this).tracer) {
+                if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining
+                    && Tracer::is_enabled(&raw const (*this).tracer)
+                {
                     {
                         rt::temp!(t, TraceLogger);
                         TraceLogger::construct(t.p(), &raw const (*this).tracer);
@@ -262,19 +331,61 @@ impl MaglevInliner {
                 }
                 break;
             }
-            let is_small = is_small_function((*call_site).bytecode_length, (*call_site).caller_details.arguments, CallKnownJSFunction::use_repr_hints((*call_site).generic_call_node), &raw const (*this).flags);
+            let is_small = is_small_function(
+                (*call_site).bytecode_length,
+                (*call_site).caller_details.arguments,
+                CallKnownJSFunction::use_repr_hints((*call_site).generic_call_node),
+                &raw const (*this).flags,
+            );
             if !is_small {
-                let estimated_size = (*call_site).bytecode_length.wrapping_add(Self::get_existing_inlined_size(this, call_site));
-                if Graph::total_inlined_bytecode_size((*this).graph).wrapping_add(estimated_size) > (*this).flags.max_inlined_bytecode_size_cumulative {
+                let estimated_size =
+                    (*call_site).bytecode_length.wrapping_add(Self::get_existing_inlined_size(this, call_site));
+                if Graph::total_inlined_bytecode_size((*this).graph).wrapping_add(estimated_size)
+                    > (*this).flags.max_inlined_bytecode_size_cumulative
+                {
                     MaglevCompilationInfo::set_could_not_inline_all_candidates(Graph::compilation_info((*this).graph));
-                    if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining && Tracer::is_enabled(&raw const (*this).tracer) {
+                    if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining
+                        && Tracer::is_enabled(&raw const (*this).tracer)
+                    {
                         {
                             rt::temp!(t, TraceLogger);
                             TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                            TraceLogger::shl_2::<TraceColor>(TraceLogger::shl_i8::<2>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<4>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<4>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<39>(TraceLogger::shl_2::<TraceColor>(TraceLogger::shl_trace_ident(t.live(), TraceIdent { _empty: 0 }), TraceColor::Red), rt::literal(b"Main budget exhausted with candidate (\0")), Graph::total_inlined_bytecode_size((*this).graph)), rt::literal(b" + \0")), estimated_size), rt::literal(b" > \0")), (*this).flags.max_inlined_bytecode_size_cumulative), rt::literal(b")\0")), TraceColor::Reset);
+                            TraceLogger::shl_2(
+                                TraceLogger::shl_i8(
+                                    TraceLogger::shl(
+                                        TraceLogger::shl_i8(
+                                            TraceLogger::shl(
+                                                TraceLogger::shl_i8(
+                                                    TraceLogger::shl(
+                                                        TraceLogger::shl_i8(
+                                                            TraceLogger::shl_2(
+                                                                TraceLogger::shl_trace_ident(
+                                                                    t.live(),
+                                                                    TraceIdent { _empty: 0 },
+                                                                ),
+                                                                TraceColor::Red,
+                                                            ),
+                                                            rt::literal(b"Main budget exhausted with candidate (\0"),
+                                                        ),
+                                                        Graph::total_inlined_bytecode_size((*this).graph),
+                                                    ),
+                                                    rt::literal(b" + \0"),
+                                                ),
+                                                estimated_size,
+                                            ),
+                                            rt::literal(b" > \0"),
+                                        ),
+                                        (*this).flags.max_inlined_bytecode_size_cumulative,
+                                    ),
+                                    rt::literal(b")\0"),
+                                ),
+                                TraceColor::Reset,
+                            );
                         }
                     }
-                    if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining && Tracer::is_enabled(&raw const (*this).tracer) {
+                    if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_inlining
+                        && Tracer::is_enabled(&raw const (*this).tracer)
+                    {
                         {
                             rt::temp!(t, TraceLogger);
                             TraceLogger::construct(t.p(), &raw const (*this).tracer);
@@ -295,12 +406,19 @@ impl MaglevInliner {
             if matches!(result, InliningResult::Fail) {
                 continue;
             }
+            rt::dcheck!(matches!(result, InliningResult::Done));
             // Remove unreachable blocks if we have any.
             if Graph::may_have_unreachable_blocks((*this).graph) {
                 Graph::remove_unreachable_blocks((*this).graph);
             }
             if Self::should_print_maglev_graph(this) {
-                Self::print_maglev_graph(this, c"After inlining".as_ptr(), OptionalSharedFunctionInfoRef::from_ref_shared_function_info_ref(CallKnownJSFunction::shared_function_info((*call_site).generic_call_node)));
+                Self::print_maglev_graph(
+                    this,
+                    c"After inlining".as_ptr(),
+                    OptionalSharedFunctionInfoRef::from_ref_shared_function_info_ref(
+                        CallKnownJSFunction::shared_function_info((*call_site).generic_call_node),
+                    ),
+                );
             }
         }
         true
@@ -311,10 +429,7 @@ impl MaglevInliner {
         rt::object!(
             kna_processor = RecomputeKnownNodeAspectsProcessor::construct((*this).graph, exception_handler_tracker)
         );
-        rt::object!(
-            optimizer =
-                MaglevGraphOptimizer::construct((*this).graph, kna_processor, std::ptr::null_mut::<NodeRanges>())
-        );
+        rt::object!(optimizer = MaglevGraphOptimizer::construct((*this).graph, kna_processor, ptr::null_mut()));
         let mut optimization_pass =
             GraphProcessor::<
                 NodeMultiProcessor3<
@@ -340,7 +455,13 @@ impl MaglevInliner {
     }
 
     pub unsafe fn run(this: *mut Self) -> bool {
-        if priority_queue::<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>::empty(Graph::inlineable_calls((*this).graph) as *const priority_queue<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>) {
+        if priority_queue::empty(Graph::inlineable_calls((*this).graph)
+            as *const priority_queue<
+                *mut MaglevCallSiteInfo,
+                ZoneVector<*mut MaglevCallSiteInfo>,
+                MaglevCallSiteInfoCompare,
+            >)
+        {
             return true;
         }
         // Only the Turbolev pipeline runs the optimizer in a later phase.
@@ -359,8 +480,17 @@ impl MaglevInliner {
         // If inlining stopped early (e.g. when the small-function budget was
         // exhausted), release the remaining call sites' KnownNodeAspects back to the
         // compilation's KNAPool before subsequent optimizer passes.
-        while !priority_queue::<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>::empty(Graph::inlineable_calls((*this).graph) as *const priority_queue<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>) {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::reset(&raw mut (*Self::choose_next_call_site(this)).caller_details.known_node_aspects, std::ptr::null_mut::<KnownNodeAspects>());
+        while !priority_queue::empty(Graph::inlineable_calls((*this).graph)
+            as *const priority_queue<
+                *mut MaglevCallSiteInfo,
+                ZoneVector<*mut MaglevCallSiteInfo>,
+                MaglevCallSiteInfoCompare,
+            >)
+        {
+            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::reset(
+                &raw mut (*Self::choose_next_call_site(this)).caller_details.known_node_aspects,
+                ptr::null_mut(),
+            );
         }
         if !result {
             return false;
@@ -371,19 +501,13 @@ impl MaglevInliner {
     }
 
     pub unsafe fn choose_next_call_site(this: *mut Self) -> *mut MaglevCallSiteInfo {
-        let call_site = *priority_queue::<
-            *mut MaglevCallSiteInfo,
-            ZoneVector<*mut MaglevCallSiteInfo>,
-            MaglevCallSiteInfoCompare,
-        >::top(Graph::inlineable_calls((*this).graph)
+        let call_site = *priority_queue::top(Graph::inlineable_calls((*this).graph)
             as *const priority_queue<
                 *mut MaglevCallSiteInfo,
                 ZoneVector<*mut MaglevCallSiteInfo>,
                 MaglevCallSiteInfoCompare,
             >);
-        priority_queue::<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>::pop::<
-            *mut *mut MaglevCallSiteInfo,
-        >(Graph::inlineable_calls((*this).graph)
+        priority_queue::pop::<*mut *mut MaglevCallSiteInfo>(Graph::inlineable_calls((*this).graph)
             as *mut priority_queue<
                 *mut MaglevCallSiteInfo,
                 ZoneVector<*mut MaglevCallSiteInfo>,
@@ -459,7 +583,7 @@ impl MaglevInliner {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl_i8::<46>(
+                    TraceLogger::shl_i8(
                         TraceLogger::shl_trace_skip(t.live(), &{
                             let mut v = rt::room!(TraceSkip);
                             v.shared = shared;
@@ -479,7 +603,7 @@ impl MaglevInliner {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl_i8::<51>(
+                    TraceLogger::shl_i8(
                         TraceLogger::shl_trace_skip(t.live(), &{
                             let mut v = rt::room!(TraceSkip);
                             v.shared = shared;
@@ -619,7 +743,7 @@ impl MaglevInliner {
         let generated_node_count = Graph::total_nodes((*this).graph).wrapping_sub(start_node_count);
         check_ge!(generated_node_count, 0, c"generated_node_count >= 0");
         let bytecode_length = (*call_site).bytecode_length;
-        let is_small_graph = generated_node_count <= V8_FLAGS.maglev_max_small_graph_size.to_i32();
+        let is_small_graph = generated_node_count <= V8_FLAGS.maglev_max_small_graph_size.to_value();
         if is_small || is_small_graph {
             (*caller_details).is_small_function = true;
             Graph::add_inlined_bytecode_size_small((*this).graph, bytecode_length);
@@ -629,12 +753,12 @@ impl MaglevInliner {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl::<i32>(
-                        TraceLogger::shl_i8::<6>(
-                            TraceLogger::shl::<i32>(
-                                TraceLogger::shl_i8::<25>(
-                                    TraceLogger::shl::<i32>(
-                                        TraceLogger::shl_i8::<11>(
+                    TraceLogger::shl(
+                        TraceLogger::shl_i8(
+                            TraceLogger::shl(
+                                TraceLogger::shl_i8(
+                                    TraceLogger::shl(
+                                        TraceLogger::shl_i8(
                                             TraceLogger::shl_trace_ident(t.live(), TraceIdent { _empty: 0 }),
                                             rt::literal(b"Generated \0"),
                                         ),
@@ -658,12 +782,12 @@ impl MaglevInliner {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl::<i32>(
-                        TraceLogger::shl_i8::<6>(
-                            TraceLogger::shl::<i32>(
-                                TraceLogger::shl_i8::<27>(
-                                    TraceLogger::shl::<i32>(
-                                        TraceLogger::shl_i8::<11>(
+                    TraceLogger::shl(
+                        TraceLogger::shl_i8(
+                            TraceLogger::shl(
+                                TraceLogger::shl_i8(
+                                    TraceLogger::shl(
+                                        TraceLogger::shl_i8(
                                             TraceLogger::shl_trace_ident(t.live(), TraceIdent { _empty: 0 }),
                                             rt::literal(b"Generated \0"),
                                         ),
@@ -686,20 +810,16 @@ impl MaglevInliner {
         if result.base.is_done_with_abort() {
             // Since the rest of the block is dead, these nodes don't belong
             // to any basic block anymore.
-            for node in rt::values(
-                ZoneVector::<*mut Node>::begin_mut(rem_nodes_in_call_block),
-                ZoneVector::<*mut Node>::end_mut(rem_nodes_in_call_block),
-            ) {
+            for node in
+                rt::values(ZoneVector::begin_mut(rem_nodes_in_call_block), ZoneVector::end_mut(rem_nodes_in_call_block))
+            {
                 if node.is_null() {
                     continue;
                 }
-                NodeBase::set_owner(node as *mut NodeBase, std::ptr::null_mut::<BasicBlock>());
+                NodeBase::set_owner(node as *mut NodeBase, ptr::null_mut());
             }
             // Restore the rest of the graph.
-            for bb in rt::values(
-                vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::begin_mut(saved_bb).__i,
-                vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::end_mut(saved_bb).__i,
-            ) {
+            for bb in rt::values(vector::begin_mut(saved_bb).__i, vector::end_mut(saved_bb).__i) {
                 Graph::add((*this).graph, bb);
             }
             BasicBlock::remove_predecessor_following(call_block, control_node);
@@ -709,12 +829,11 @@ impl MaglevInliner {
             Graph::set_may_have_unreachable_blocks((*this).graph, true);
             return InliningResult::Done;
         }
+        rt::dcheck!(result.base.is_done_with_value());
         let returned_value = ValueNode::unwrap(result.base.value());
         let constant = ValueNode::try_get_constant(returned_value, Self::broker(this));
         if constant.to_bool() {
-            if ObjectRef::is_js_function_(
-                ArrowOperatorHelper::<HeapObjectRef>::arrow(&mut constant.arrow()) as *const ObjectRef
-            ) {
+            if ObjectRef::is_js_function_(ArrowOperatorHelper::arrow(&mut constant.arrow()) as *const ObjectRef) {
                 (*this).returned_constant_function = true;
             }
         }
@@ -725,16 +844,14 @@ impl MaglevInliner {
             rt::local!(t = ZoneVector::<*mut Node>::construct_copy(rem_nodes_in_call_block));
             MaglevGraphBuilder::finish_inlined_block_for_caller(inner_graph_builder, control_node, t)
         };
+        rt::dcheck!(!final_block.is_null());
         // Update the predecessor of the successors of the {final_block}, that were
         // previously pointing to {call_block}.
         BasicBlock::for_each_successor(final_block, move |successor: *mut BasicBlock| {
             Self::update_predecessors_of(successor, call_block, final_block);
         });
         // Restore the rest of the graph.
-        for bb in rt::values(
-            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::begin_mut(saved_bb).__i,
-            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::end_mut(saved_bb).__i,
-        ) {
+        for bb in rt::values(vector::begin_mut(saved_bb).__i, vector::end_mut(saved_bb).__i) {
             Graph::add((*this).graph, bb);
         }
         NodeBase::overwrite_with_return_value(&raw mut (*call_node).base.base, returned_value);
@@ -751,29 +868,20 @@ impl MaglevInliner {
     ) {
         // TODO(victorgomes): Consider using a linked list of basic blocks in Maglev
         // instead of a vector.
-        let it = find_ptr::<*mut *mut BasicBlock, *const *mut BasicBlock, *mut BasicBlock>(
-            ZoneVector::<*mut BasicBlock>::begin_mut(Graph::blocks((*this).graph)),
-            ZoneVector::<*mut BasicBlock>::end_mut(Graph::blocks((*this).graph)),
+        let it = find_ptr(
+            ZoneVector::begin_mut(Graph::blocks((*this).graph)),
+            ZoneVector::end_mut(Graph::blocks((*this).graph)),
             &raw const block,
         );
-        let _cmp = cmp_ne_impl_ptr_2::<*mut BasicBlock>(
-            it,
-            ZoneVector::<*mut BasicBlock>::end_mut(Graph::blocks((*this).graph)),
-        );
+        let _cmp = cmp_ne_impl_ptr_2(it, ZoneVector::end_mut(Graph::blocks((*this).graph)));
         rt::check!(_cmp, v8_fatal, c"it != graph_->blocks().end()");
-        let index = distance::<*mut *mut BasicBlock>(
-            ZoneVector::<*mut BasicBlock>::begin_mut(Graph::blocks((*this).graph)),
-            it,
-        ) as usize;
-        *ret = vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::with_first_first::<
-            *mut *mut BasicBlock,
-            *mut *mut BasicBlock,
-        >(
-            ZoneVector::<*mut BasicBlock>::begin_mut(Graph::blocks((*this).graph)).add(index).add(1),
-            ZoneVector::<*mut BasicBlock>::end_mut(Graph::blocks((*this).graph)),
+        let index = distance(ZoneVector::begin_mut(Graph::blocks((*this).graph)), it) as usize;
+        *ret = vector::with_first_first(
+            ZoneVector::begin_mut(Graph::blocks((*this).graph)).add(index).add(1),
+            ZoneVector::end_mut(Graph::blocks((*this).graph)),
         );
         let _saved_bb = rt::guard(ret);
-        ZoneVector::<*mut BasicBlock>::resize(Graph::blocks((*this).graph), index);
+        ZoneVector::<*mut BasicBlock>::resize_basic_block(Graph::blocks((*this).graph), index);
         core::mem::forget(_saved_bb);
     }
 
@@ -811,6 +919,7 @@ impl MaglevInliner {
         new_pred: *mut BasicBlock,
     ) {
         if !BasicBlock::has_state(block) {
+            rt::dcheck!(BasicBlock::predecessor(block) == prev_pred);
             BasicBlock::set_predecessor(block, new_pred);
             return;
         }
@@ -836,15 +945,27 @@ impl ReturnedValueRepresentationSelector {
         match ValueNode::value_representation(input) {
             ValueRepresentation::Int32 => {
                 Int32ToNumber::set_mode(
-                    NodeBase::overwrite_with_int32_to_number(&raw mut (*node).base.base.base.base),
+                    NodeBase::overwrite_with::<
+                        Int32ToNumber,
+                        { NodeBase::OPCODE_OF_INT32_TO_NUMBER as u16 },
+                        Int32ToNumber,
+                    >(&raw mut (*node).base.base.base.base),
                     NumberConversionMode::CanonicalizeSmi,
                 );
             }
             ValueRepresentation::Uint32 => {
-                NodeBase::overwrite_with_uint32_to_number(&raw mut (*node).base.base.base.base);
+                NodeBase::overwrite_with::<
+                    Uint32ToNumber,
+                    { NodeBase::OPCODE_OF_UINT32_TO_NUMBER as u16 },
+                    Uint32ToNumber,
+                >(&raw mut (*node).base.base.base.base);
             }
             ValueRepresentation::Float64 => {
-                NodeBase::overwrite_with_float64_to_tagged(&raw mut (*node).base.base.base.base);
+                NodeBase::overwrite_with::<
+                    Float64ToTagged,
+                    { NodeBase::OPCODE_OF_FLOAT64_TO_TAGGED as u16 },
+                    Float64ToTagged,
+                >(&raw mut (*node).base.base.base.base);
                 // Note: it's important to use CanonicalizeSmi here so that CheckSmis can
                 // be replaced by CheckSmiSizedInt32 while having the guarantee that
                 // re-tagged version of this node will indeed be Smis (and not Smi-sized
@@ -855,7 +976,11 @@ impl ReturnedValueRepresentationSelector {
                 );
             }
             ValueRepresentation::HoleyFloat64 => {
-                NodeBase::overwrite_with_holey_float64_to_tagged(&raw mut (*node).base.base.base.base);
+                NodeBase::overwrite_with::<
+                    HoleyFloat64ToTagged,
+                    { NodeBase::OPCODE_OF_HOLEY_FLOAT64_TO_TAGGED as u16 },
+                    HoleyFloat64ToTagged,
+                >(&raw mut (*node).base.base.base.base);
                 // Note: it's important to use CanonicalizeSmi here so that CheckSmis can
                 // be replaced by CheckSmiSizedInt32 while having the guarantee that
                 // re-tagged version of this node will indeed be Smis (and not Smi-sized
@@ -866,7 +991,11 @@ impl ReturnedValueRepresentationSelector {
                 );
             }
             ValueRepresentation::IntPtr => {
-                NodeBase::overwrite_with_int_ptr_to_number(&raw mut (*node).base.base.base.base);
+                NodeBase::overwrite_with::<
+                    IntPtrToNumber,
+                    { NodeBase::OPCODE_OF_INT_PTR_TO_NUMBER as u16 },
+                    IntPtrToNumber,
+                >(&raw mut (*node).base.base.base.base);
             }
             ValueRepresentation::Tagged | ValueRepresentation::RawPtr | ValueRepresentation::None => {
                 unreachable!();

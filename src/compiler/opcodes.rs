@@ -6,7 +6,7 @@
 // From src/compiler/opcodes.cc, src/compiler/opcodes.h
 
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 
 /// Declare an enumeration with all the opcodes at all levels so that they
 /// can be globally, uniquely numbered.
@@ -2280,6 +2280,8 @@ pub static MNEMONICS: rt::Const<[*const i8; 1038]> = rt::Const::new([
 impl IrOpcode {
     /// Returns the mnemonic name of an opcode.
     pub unsafe fn mnemonic(value: IrOpcodeValue) -> *const i8 {
+        rt::dcheck!(0 <= value as i32);
+        rt::dcheck!(value as i32 <= IrOpcodeValue::LAST as i32);
         let n = (value as usize).min(rt::len(MNEMONICS.p()) - 1);
         *(MNEMONICS.p() as *const *const i8).add(n)
     }
@@ -2289,4 +2291,4 @@ pub unsafe fn print_ir_opcode_value(os: *mut ostream, opcode: IrOpcodeValue) -> 
     print_str(os, IrOpcode::mnemonic(opcode))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<IrOpcodeValue>: print_opcode(os: Self, opcode: IrOpcodeValue) -> Self = print_ir_opcode_value);
+rt::forward!(*mut ostream as OpShl<IrOpcodeValue>: op_shl(os: Self, opcode: IrOpcodeValue) -> Self = print_ir_opcode_value);

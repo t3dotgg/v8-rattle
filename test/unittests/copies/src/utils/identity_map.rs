@@ -4,6 +4,8 @@
 //
 // From src/utils/identity-map.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::memory::uninitialized_fill_n;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::heap::Heap;
@@ -22,7 +24,7 @@ impl IdentityMapIterator<*mut rt::c_void, ZoneAllocationPolicy, IdentityMapZoneA
 impl IdentityMapZoneAllocationPolicy<i32> {
     #[inline]
     pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
-        let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: std::marker::PhantomData };
+        let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: PhantomData };
         this.base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE);
         this
     }
@@ -40,7 +42,7 @@ impl IdentityMapZoneAllocationPolicy<i32> {
     #[inline]
     pub unsafe fn new_pointer_array(this: *mut Self, length: usize, value: usize) -> *mut usize {
         let result = ZoneAllocationPolicy::allocate_array::<usize>(&raw mut (*this).allocator, length);
-        uninitialized_fill_n::<usize, usize>(result, length, &raw const value);
+        uninitialized_fill_n(result, length, &raw const value);
         result
     }
 
@@ -51,7 +53,7 @@ impl IdentityMapZoneAllocationPolicy<i32> {
 impl IdentityMapZoneAllocationPolicy<*mut rt::c_void> {
     #[inline]
     pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
-        let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: std::marker::PhantomData };
+        let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: PhantomData };
         this.base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE);
         this
     }
@@ -89,7 +91,7 @@ impl IdentityMapZoneAllocationPolicy<*mut rt::c_void> {
     #[inline]
     pub unsafe fn new_pointer_array(this: *mut Self, length: usize, value: usize) -> *mut usize {
         let result = ZoneAllocationPolicy::allocate_array::<usize>(&raw mut (*this).allocator, length);
-        uninitialized_fill_n::<usize, usize>(result, length, &raw const value);
+        uninitialized_fill_n(result, length, &raw const value);
         result
     }
 
@@ -121,7 +123,7 @@ pub static IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE: rt::Const<(
     rt::VTable<IdentityMapVtable<i32, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<i32>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IdentityMapVtable::<i32, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<i32>> {
         destroy: IdentityMapZoneAllocationPolicy::<i32>::destroy,
         delete: |p0| unsafe {
@@ -134,7 +136,7 @@ pub static IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE: rt::Const<(
         },
         new_pointer_array: IdentityMapZoneAllocationPolicy::<i32>::new_pointer_array,
         delete_pointer_array: IdentityMapZoneAllocationPolicy::<i32>::delete_pointer_array,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -144,7 +146,7 @@ pub static IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IdentityMapVtable::<*mut rt::c_void, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<*mut rt::c_void>> {
         destroy: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::destroy,
         delete: |p0| unsafe {
@@ -157,6 +159,6 @@ pub static IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE: rt::Const<(
         },
         new_pointer_array: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::new_pointer_array,
         delete_pointer_array: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::delete_pointer_array,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));

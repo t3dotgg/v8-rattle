@@ -17,7 +17,7 @@ impl Calendar {
     #[inline]
     pub unsafe fn identifier(this: *const Self) -> string_view {
         let result = temporal_rs_calendar_identifier(Self::as_ffi(this));
-        string_view::with_s(result.data, result.len)
+        string_view::with_value(result.data, result.len)
     }
 
     /// Returns the kind of this calendar

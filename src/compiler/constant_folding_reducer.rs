@@ -4,6 +4,7 @@
 //
 // From src/compiler/constant-folding-reducer.cc, src/compiler/constant-folding-reducer.h
 
+use std::ptr;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
@@ -50,7 +51,7 @@ impl rt::Destroy for ConstantFoldingReducer {
 pub static CONSTANT_FOLDING_REDUCER_VTABLE: rt::Const<(rt::VTable<ConstantFoldingReducerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConstantFoldingReducerVtable {
             destroy: ConstantFoldingReducer::destroy,
             delete: |p0| unsafe {
@@ -66,7 +67,7 @@ pub static CONSTANT_FOLDING_REDUCER_VTABLE: rt::Const<(rt::VTable<ConstantFoldin
 pub unsafe fn try_get_constant(jsgraph: *mut JSGraph, node: *mut Node, broker: *mut JSHeapBroker) -> *mut Node {
     let type_ = NodeProperties::get_type(node);
     let result: *mut Node = if type_.is_none() {
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     } else if Type::is(&raw const type_, Type::null()) {
         JSGraph::null_constant(jsgraph).to_node_ptr()
     } else if Type::is(&raw const type_, Type::undefined()) {
@@ -86,8 +87,10 @@ pub unsafe fn try_get_constant(jsgraph: *mut JSGraph, node: *mut Node, broker: *
     {
         JSGraph::constant_no_hole(jsgraph, Type::min(&raw const type_))
     } else {
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     };
+    rt::dcheck!(!result.is_null() == Type::is_singleton(&raw const type_));
+    rt::dcheck!(!!result.is_null() || Type::equals(&raw const type_, NodeProperties::get_type(result)));
     result
 }
 
@@ -115,12 +118,14 @@ impl ConstantFoldingReducer {
         {
             let constant = try_get_constant(Self::jsgraph(this), node, Self::broker(this));
             if !constant.is_null() {
+                rt::dcheck!(NodeProperties::is_typed(constant));
+                rt::dcheck!(Operator::control_output_count(Node::op(node)) == 0);
                 AdvancedReducer::replace_with_value(
                     this as *mut AdvancedReducer,
                     node,
                     constant,
-                    std::ptr::null_mut::<Node>(),
-                    std::ptr::null_mut::<Node>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
                 return AdvancedReducer::replace(constant);
             }

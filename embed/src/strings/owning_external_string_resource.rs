@@ -7,14 +7,6 @@
 
 use super::*;
 
-impl<CharT: Copy, FlatStringCharT: Copy, Base: Copy> OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base> {
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const CharT { (*this).storage.get() }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base> {
@@ -36,7 +28,7 @@ pub struct OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base> 
     pub data:
         unsafe extern "C" fn(*const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>) -> *const CharT,
     pub length: unsafe extern "C" fn(*const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>) -> usize,
-    pub _of: std::marker::PhantomData<FlatStringCharT>,
+    pub _of: PhantomData<FlatStringCharT>,
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_destroy(
@@ -112,7 +104,7 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE: rt::Const<(
     rt::VTable<OwningExternalOneByteStringResourceVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OwningExternalOneByteStringResourceVtable {
         destroy: owning_external_string_resource_impl_i8_vtable_destroy,
         delete: owning_external_string_resource_impl_i8_vtable_delete,
@@ -125,7 +117,7 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE: rt::Const<(
         unlock: owning_external_string_resource_impl_i8_vtable_unlock,
         data: owning_external_string_resource_impl_i8_vtable_data,
         length: owning_external_string_resource_impl_i8_vtable_length,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -192,7 +184,7 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE: rt::Const<(
     rt::VTable<OwningExternalStringResourceVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OwningExternalStringResourceVtable {
         destroy: owning_external_string_resource_impl_u16_vtable_destroy,
         delete: owning_external_string_resource_impl_u16_vtable_delete,
@@ -205,6 +197,6 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE: rt::Const<(
         unlock: owning_external_string_resource_impl_u16_vtable_unlock,
         data: owning_external_string_resource_impl_u16_vtable_data,
         length: owning_external_string_resource_impl_u16_vtable_length,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));

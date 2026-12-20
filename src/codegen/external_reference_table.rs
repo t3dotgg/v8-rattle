@@ -11,7 +11,7 @@ use crate::include::v8_value::Value;
 use crate::lib::algorithm::copy;
 use crate::lib::array::array;
 use crate::lib::span::span;
-use crate::src::base::logging::{check_eq, unreachable, v8_fatal};
+use crate::src::base::logging::{check_eq, cmp_eq_impl_i32, unreachable, v8_fatal};
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::{Builtins, inc};
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
@@ -22,10 +22,6 @@ use crate::src::execution::isolate_data_fields::{IsolateFieldId, NUM_ISOLATE_FIE
 use crate::src::ic::stub_cache::{StubCache, StubCacheTable};
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::runtime::runtime::{FunctionId, Runtime};
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::logging::cmp_eq_impl_i32;
-#[cfg(feature = "libv8.so")]
-use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 /// ExternalReferenceTable is a helper class that defines the relationship
 /// between external references and their encodings. It is used to build
@@ -1320,6 +1316,7 @@ impl ExternalReferenceTable {
 
     /// Step 1.
     pub unsafe fn init_isolate_independent(this: *mut Self, shared_external_references: span<usize>) {
+        rt::dcheck!(matches!((*this).is_initialized, ExternalReferenceTableInitializationState::Uninitialized));
         let mut index: i32 = 0;
         Self::copy_isolate_independent_references(this, &raw mut index, shared_external_references);
         let _cmp = cmp_eq_impl_i32(Self::SIZE_ISOLATE_INDEPENDENT, index);
@@ -1329,6 +1326,10 @@ impl ExternalReferenceTable {
 
     /// Step 2.
     pub unsafe fn init(this: *mut Self, isolate: *mut Isolate) {
+        rt::dcheck!(matches!(
+            (*this).is_initialized,
+            ExternalReferenceTableInitializationState::InitializedIsolateIndependent
+        ));
         let mut index = Self::SIZE_ISOLATE_INDEPENDENT;
         Self::add_isolate_dependent_references(this, isolate, &raw mut index);
         Self::add_isolate_fields(this, isolate, &raw mut index);
@@ -3717,7 +3718,8 @@ impl ExternalReferenceTable {
         shared_external_references: span<usize>,
     ) {
         check_eq!(0, *index, c"0 == *index");
-        copy::<*mut usize, *mut usize, *mut usize>(
+        // DCHECK_GE(shared_external_references.size(), SIZE_ISOLATE_INDEPENDENT);
+        copy::<_, _, *mut usize>(
             shared_external_references.data(),
             shared_external_references.data().offset(Self::SIZE_ISOLATE_INDEPENDENT as isize),
             &raw mut (*this).ref_addr as *mut usize,
@@ -3791,10 +3793,9 @@ impl ExternalReferenceTable {
                 Isolate::has_stub_cache(isolate),
             ],
         };
-        for stub_cache in rt::values(
-            array::<*mut StubCache, 4>::begin_mut(&raw mut stub_caches).__i,
-            array::<*mut StubCache, 4>::end_mut(&raw mut stub_caches).__i,
-        ) {
+        for stub_cache in
+            rt::values(array::begin_mut(&raw mut stub_caches).__i, array::end_mut(&raw mut stub_caches).__i)
+        {
             Self::add(this, StubCache::key_reference(stub_cache, StubCacheTable::Primary).address(), index);
             Self::add(this, StubCache::value_reference(stub_cache, StubCacheTable::Primary).address(), index);
             Self::add(this, StubCache::map_reference(stub_cache, StubCacheTable::Primary).address(), index);

@@ -4,6 +4,7 @@
 //
 // From test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest,
     UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest,
@@ -31,7 +32,6 @@ use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::feedback_vector::FeedbackVectorSpec;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::TaggedSmi;
 use crate::src::parsing::token::TokenValue;
 use crate::src::runtime::runtime::FunctionId;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_array_random_iterator_test;
@@ -83,7 +83,7 @@ pub struct BytecodeArrayRandomIteratorTestVtable {
 pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_VTABLE: rt::Const<(rt::VTable<BytecodeArrayRandomIteratorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytecodeArrayRandomIteratorTestVtable {
             destroy: BytecodeArrayRandomIteratorTest::destroy,
             delete: |p0| unsafe {
@@ -159,7 +159,7 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -175,7 +175,7 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         73,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -196,7 +196,7 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: false
                 }
             );
@@ -212,7 +212,7 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         75,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -235,40 +235,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"InvalidBeforeStart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                26,
-            ))
-            .0,
-            get_type_id_bytecode_array_random_iterator_test(),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                26,
-            ),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                26,
-            ),
-            UniquePtrBytecodeArrayRandomIteratorTestInvalidBeforeStartTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeArrayRandomIteratorTestInvalidBeforeStartTest>,
-                    UniquePtrBytecodeArrayRandomIteratorTestInvalidBeforeStartTest,
-                >(TestFactoryImpl::<
-                    BytecodeArrayRandomIteratorTestInvalidBeforeStartTest,
-                >::new_bytecode_array_random_iterator_test_invalid_before_start_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidBeforeStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 26), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 26), UniquePtrBytecodeArrayRandomIteratorTestInvalidBeforeStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayRandomIteratorTestInvalidBeforeStartTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestInvalidBeforeStartTest>::new_bytecode_array_random_iterator_test_invalid_before_start_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -302,7 +269,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_BEFORE_START_TEST_VTABLE:
     rt::VTable<BytecodeArrayRandomIteratorTestInvalidBeforeStartTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeArrayRandomIteratorTestInvalidBeforeStartTestVtable {
         destroy: BytecodeArrayRandomIteratorTestInvalidBeforeStartTest::destroy,
         delete: |p0| unsafe {
@@ -378,7 +345,7 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -394,7 +361,7 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -415,7 +382,7 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: false
                 }
             );
@@ -431,7 +398,7 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         127,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -455,7 +422,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_AFTER_END_TEST_TEST_INFO:
 
 pub unsafe fn start_bytecode_array_random_iterator_test_invalid_after_end_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_AFTER_END_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidAfterEnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 78), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 78), UniquePtrBytecodeArrayRandomIteratorTestInvalidAfterEndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestInvalidAfterEndTest>, UniquePtrBytecodeArrayRandomIteratorTestInvalidAfterEndTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestInvalidAfterEndTest>::new_bytecode_array_random_iterator_test_invalid_after_end_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidAfterEnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 78), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 78), UniquePtrBytecodeArrayRandomIteratorTestInvalidAfterEndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayRandomIteratorTestInvalidAfterEndTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestInvalidAfterEndTest>::new_bytecode_array_random_iterator_test_invalid_after_end_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -488,7 +455,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_AFTER_END_TEST_VTABLE: rt
     rt::VTable<BytecodeArrayRandomIteratorTestInvalidAfterEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeArrayRandomIteratorTestInvalidAfterEndTestVtable {
         destroy: BytecodeArrayRandomIteratorTestInvalidAfterEndTest::destroy,
         delete: |p0| unsafe {
@@ -562,7 +529,7 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
         BytecodeArrayRandomIterator::go_to_start(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
@@ -589,7 +556,7 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"0".as_ptr(),
@@ -616,7 +583,7 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"0".as_ptr(),
@@ -670,7 +637,7 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
                 c"heap_num_0".as_ptr(),
@@ -706,7 +673,7 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -722,7 +689,7 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         184,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -746,7 +713,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_FIRST_TEST_TEST_INFO: rt
 
 pub unsafe fn start_bytecode_array_random_iterator_test_accesses_first_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_FIRST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessesFirst".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 130), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 130), UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestAccessesFirstTest>, UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestAccessesFirstTest>::new_bytecode_array_random_iterator_test_accesses_first_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessesFirst".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 130), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 130), UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestAccessesFirstTest>::new_bytecode_array_random_iterator_test_accesses_first_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -778,7 +745,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_FIRST_TEST_VTABLE: rt::C
     rt::VTable<BytecodeArrayRandomIteratorTestAccessesFirstTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeArrayRandomIteratorTestAccessesFirstTestVtable {
         destroy: BytecodeArrayRandomIteratorTestAccessesFirstTest::destroy,
         delete: |p0| unsafe {
@@ -854,7 +821,7 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
             .wrapping_sub(Bytecodes::size(Bytecode::Return, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
@@ -881,7 +848,7 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"20".as_ptr(),
@@ -908,7 +875,7 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -964,7 +931,7 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -980,7 +947,7 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         241,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1004,7 +971,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_LAST_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_bytecode_array_random_iterator_test_accesses_last_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_LAST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessesLast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 187)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 187), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 187), UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestAccessesLastTest>, UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestAccessesLastTest>::new_bytecode_array_random_iterator_test_accesses_last_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessesLast".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 187)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 187), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 187), UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestAccessesLastTest>::new_bytecode_array_random_iterator_test_accesses_last_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1036,7 +1003,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_LAST_TEST_VTABLE: rt::Co
     rt::VTable<BytecodeArrayRandomIteratorTestAccessesLastTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeArrayRandomIteratorTestAccessesLastTestVtable {
         destroy: BytecodeArrayRandomIteratorTestAccessesLastTest::destroy,
         delete: |p0| unsafe {
@@ -1124,7 +1091,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Ldar, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
@@ -1151,7 +1118,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"11".as_ptr(),
@@ -1178,7 +1145,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1232,7 +1199,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -1288,7 +1255,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -1304,7 +1271,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         314,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1325,7 +1292,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
@@ -1352,7 +1319,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"2".as_ptr(),
@@ -1379,7 +1346,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1433,7 +1400,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
                 c"heap_num_1".as_ptr(),
@@ -1469,7 +1436,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -1485,7 +1452,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         326,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1521,7 +1488,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntimeForPair".as_ptr(),
@@ -1548,7 +1515,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"16".as_ptr(),
@@ -1575,7 +1542,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1629,7 +1596,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionId, FunctionId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadLookupSlotForCall".as_ptr(),
@@ -1656,7 +1623,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"param.index()".as_ptr(),
@@ -1737,7 +1704,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(3).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -1793,7 +1760,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -1809,7 +1776,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         357,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1831,7 +1798,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::GetNamedProperty, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kGetNamedProperty".as_ptr(),
@@ -1858,7 +1825,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"13".as_ptr(),
@@ -1885,7 +1852,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1939,7 +1906,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -2022,7 +1989,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -2038,7 +2005,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         371,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2059,7 +2026,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Add, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -2086,7 +2053,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"15".as_ptr(),
@@ -2113,7 +2080,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2167,7 +2134,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"param.index()".as_ptr(),
@@ -2223,7 +2190,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -2239,7 +2206,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         383,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2279,7 +2246,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Debugger, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
@@ -2306,7 +2273,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"20".as_ptr(),
@@ -2333,7 +2300,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2389,7 +2356,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -2405,7 +2372,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         413,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2426,7 +2393,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: false
                 }
             );
@@ -2442,7 +2409,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         416,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2462,7 +2429,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: false
                 }
             );
@@ -2478,7 +2445,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         419,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2501,40 +2468,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_RANDOM_ACCESS_VALID_TEST_TEST_INF
 
 pub unsafe fn start_bytecode_array_random_iterator_test_random_access_valid_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_RANDOM_ACCESS_VALID_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RandomAccessValid".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                244,
-            ))
-            .0,
-            get_type_id_bytecode_array_random_iterator_test(),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                244,
-            ),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                244,
-            ),
-            UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeArrayRandomIteratorTestRandomAccessValidTest>,
-                    UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest,
-                >(TestFactoryImpl::<
-                    BytecodeArrayRandomIteratorTestRandomAccessValidTest,
-                >::new_bytecode_array_random_iterator_test_random_access_valid_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomAccessValid".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 244), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 244), UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestRandomAccessValidTest>::new_bytecode_array_random_iterator_test_random_access_valid_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2568,7 +2502,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_RANDOM_ACCESS_VALID_TEST_VTABLE: 
     rt::VTable<BytecodeArrayRandomIteratorTestRandomAccessValidTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeArrayRandomIteratorTestRandomAccessValidTestVtable {
         destroy: BytecodeArrayRandomIteratorTestRandomAccessValidTest::destroy,
         delete: |p0| unsafe {
@@ -2644,7 +2578,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         let mut offset: i32 = 0;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
@@ -2671,7 +2605,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"0".as_ptr(),
@@ -2698,7 +2632,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2752,7 +2686,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
                 c"heap_num_0".as_ptr(),
@@ -2788,7 +2722,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -2804,7 +2738,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         478,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2824,7 +2758,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -2851,7 +2785,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"1".as_ptr(),
@@ -2878,7 +2812,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2934,7 +2868,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -2950,7 +2884,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         486,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2970,7 +2904,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
@@ -2997,7 +2931,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"2".as_ptr(),
@@ -3024,7 +2958,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -3078,7 +3012,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
                 c"heap_num_1".as_ptr(),
@@ -3114,7 +3048,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -3130,7 +3064,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         496,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3150,7 +3084,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -3177,7 +3111,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"3".as_ptr(),
@@ -3204,7 +3138,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -3260,7 +3194,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -3276,7 +3210,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         504,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3296,7 +3230,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaZero".as_ptr(),
@@ -3323,7 +3257,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"4".as_ptr(),
@@ -3350,7 +3284,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -3406,7 +3340,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -3422,7 +3356,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         512,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3442,7 +3376,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -3469,7 +3403,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"5".as_ptr(),
@@ -3496,7 +3430,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -3552,7 +3486,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -3568,7 +3502,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         520,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3588,7 +3522,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
@@ -3615,7 +3549,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"6".as_ptr(),
@@ -3642,7 +3576,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -3696,7 +3630,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedSmi, TaggedSmi>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_0".as_ptr(),
@@ -3728,7 +3662,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -3744,7 +3678,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         529,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3764,7 +3698,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -3791,7 +3725,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"7".as_ptr(),
@@ -3818,7 +3752,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -3874,7 +3808,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -3890,7 +3824,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         537,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3910,7 +3844,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
@@ -3937,7 +3871,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"8".as_ptr(),
@@ -3964,7 +3898,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -4018,7 +3952,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedSmi, TaggedSmi>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_1".as_ptr(),
@@ -4050,7 +3984,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -4066,7 +4000,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         546,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4087,7 +4021,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -4114,7 +4048,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"9".as_ptr(),
@@ -4141,7 +4075,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -4195,7 +4129,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -4251,7 +4185,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -4267,7 +4201,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         557,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4287,7 +4221,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdar".as_ptr(),
@@ -4314,7 +4248,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"10".as_ptr(),
@@ -4341,7 +4275,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -4395,7 +4329,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -4424,7 +4358,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -4440,7 +4374,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         566,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4460,7 +4394,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
@@ -4487,7 +4421,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"11".as_ptr(),
@@ -4514,7 +4448,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -4568,7 +4502,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -4624,7 +4558,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -4640,7 +4574,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         576,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4660,7 +4594,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -4687,7 +4621,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"12".as_ptr(),
@@ -4714,7 +4648,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -4768,7 +4702,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -4824,7 +4758,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -4840,7 +4774,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         586,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4860,7 +4794,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kGetNamedProperty".as_ptr(),
@@ -4887,7 +4821,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"13".as_ptr(),
@@ -4914,7 +4848,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -4968,7 +4902,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -5051,7 +4985,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -5067,7 +5001,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         597,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5087,7 +5021,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
@@ -5114,7 +5048,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"14".as_ptr(),
@@ -5141,7 +5075,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -5195,7 +5129,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -5251,7 +5185,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -5267,7 +5201,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         607,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5287,7 +5221,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -5314,7 +5248,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"15".as_ptr(),
@@ -5341,7 +5275,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -5395,7 +5329,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"param.index()".as_ptr(),
@@ -5451,7 +5385,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -5467,7 +5401,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         617,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5487,7 +5421,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntimeForPair".as_ptr(),
@@ -5514,7 +5448,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"16".as_ptr(),
@@ -5541,7 +5475,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -5595,7 +5529,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionId, FunctionId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadLookupSlotForCall".as_ptr(),
@@ -5622,7 +5556,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"param.index()".as_ptr(),
@@ -5703,7 +5637,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(3).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -5759,7 +5693,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -5775,7 +5709,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         631,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5795,7 +5729,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kForInPrepare".as_ptr(),
@@ -5822,7 +5756,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"17".as_ptr(),
@@ -5849,7 +5783,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -5903,7 +5837,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -5986,7 +5920,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -6002,7 +5936,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         643,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6022,7 +5956,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntime".as_ptr(),
@@ -6049,7 +5983,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"18".as_ptr(),
@@ -6076,7 +6010,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -6130,7 +6064,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionId, FunctionId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadIC_Miss".as_ptr(),
@@ -6157,7 +6091,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -6213,7 +6147,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -6229,7 +6163,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         654,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6249,7 +6183,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kDebugger".as_ptr(),
@@ -6276,7 +6210,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"19".as_ptr(),
@@ -6303,7 +6237,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -6359,7 +6293,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -6375,7 +6309,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         662,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6395,7 +6329,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayRandomIterator::inc(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
@@ -6422,7 +6356,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"20".as_ptr(),
@@ -6449,7 +6383,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -6505,7 +6439,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -6521,7 +6455,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         670,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6542,7 +6476,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(!BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -6558,7 +6492,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         672,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6582,7 +6516,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_TEST
 
 pub unsafe fn start_bytecode_array_random_iterator_test_iterates_bytecode_array_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 422)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 422), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 422), UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>, UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_random_iterator_test_iterates_bytecode_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 422)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 422), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 422), UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_random_iterator_test_iterates_bytecode_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6616,7 +6550,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTAB
     rt::VTable<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTestVtable {
         destroy: BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest::destroy,
         delete: |p0| unsafe {
@@ -6695,7 +6629,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Return, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
@@ -6722,7 +6656,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"20".as_ptr(),
@@ -6749,7 +6683,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -6805,7 +6739,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -6821,7 +6755,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         732,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6841,7 +6775,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Debugger, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kDebugger".as_ptr(),
@@ -6868,7 +6802,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"19".as_ptr(),
@@ -6895,7 +6829,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -6951,7 +6885,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -6967,7 +6901,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         740,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6987,7 +6921,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::CallRuntime, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntime".as_ptr(),
@@ -7014,7 +6948,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"18".as_ptr(),
@@ -7041,7 +6975,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -7095,7 +7029,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionId, FunctionId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadIC_Miss".as_ptr(),
@@ -7122,7 +7056,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -7178,7 +7112,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -7194,7 +7128,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         751,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7214,7 +7148,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::ForInPrepare, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kForInPrepare".as_ptr(),
@@ -7241,7 +7175,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"17".as_ptr(),
@@ -7268,7 +7202,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -7322,7 +7256,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -7405,7 +7339,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -7421,7 +7355,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         762,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7441,7 +7375,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::CallRuntimeForPair, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntimeForPair".as_ptr(),
@@ -7468,7 +7402,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"16".as_ptr(),
@@ -7495,7 +7429,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -7549,7 +7483,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionId, FunctionId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadLookupSlotForCall".as_ptr(),
@@ -7576,7 +7510,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"param.index()".as_ptr(),
@@ -7657,7 +7591,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(3).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -7713,7 +7647,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -7729,7 +7663,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         777,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7749,7 +7683,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Star, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -7776,7 +7710,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"15".as_ptr(),
@@ -7803,7 +7737,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -7857,7 +7791,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"param.index()".as_ptr(),
@@ -7913,7 +7847,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -7929,7 +7863,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         787,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7949,7 +7883,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Add, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
@@ -7976,7 +7910,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"14".as_ptr(),
@@ -8003,7 +7937,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -8057,7 +7991,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -8113,7 +8047,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -8129,7 +8063,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         797,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8149,7 +8083,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::GetNamedProperty, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kGetNamedProperty".as_ptr(),
@@ -8176,7 +8110,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"13".as_ptr(),
@@ -8203,7 +8137,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -8257,7 +8191,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -8340,7 +8274,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -8356,7 +8290,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         808,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8376,7 +8310,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Star, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -8403,7 +8337,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"12".as_ptr(),
@@ -8430,7 +8364,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -8484,7 +8418,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -8540,7 +8474,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -8556,7 +8490,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         818,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8576,7 +8510,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Add, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
@@ -8603,7 +8537,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"11".as_ptr(),
@@ -8630,7 +8564,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -8684,7 +8618,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -8740,7 +8674,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -8756,7 +8690,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         828,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8776,7 +8710,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Ldar, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdar".as_ptr(),
@@ -8803,7 +8737,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"10".as_ptr(),
@@ -8830,7 +8764,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -8884,7 +8818,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -8913,7 +8847,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -8929,7 +8863,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         837,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8949,7 +8883,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Star, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -8976,7 +8910,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"9".as_ptr(),
@@ -9003,7 +8937,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -9057,7 +8991,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -9113,7 +9047,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -9129,7 +9063,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         847,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9150,7 +9084,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             .wrapping_sub(Bytecodes::size(Bytecode::LdaSmi, operand_scale::QUADRUPLE).wrapping_add(prefix_byte_size));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
@@ -9177,7 +9111,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"8".as_ptr(),
@@ -9204,7 +9138,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -9258,7 +9192,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedSmi, TaggedSmi>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_1".as_ptr(),
@@ -9290,7 +9224,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -9306,7 +9240,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         857,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9326,7 +9260,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -9353,7 +9287,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"7".as_ptr(),
@@ -9380,7 +9314,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -9436,7 +9370,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -9452,7 +9386,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         865,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9472,7 +9406,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::LdaSmi, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
@@ -9499,7 +9433,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"6".as_ptr(),
@@ -9526,7 +9460,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -9580,7 +9514,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedSmi, TaggedSmi>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_0".as_ptr(),
@@ -9612,7 +9546,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -9628,7 +9562,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         874,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9648,7 +9582,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -9675,7 +9609,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"5".as_ptr(),
@@ -9702,7 +9636,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -9758,7 +9692,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -9774,7 +9708,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         882,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9794,7 +9728,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::LdaZero, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaZero".as_ptr(),
@@ -9821,7 +9755,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"4".as_ptr(),
@@ -9848,7 +9782,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -9904,7 +9838,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -9920,7 +9854,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         890,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9940,7 +9874,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -9967,7 +9901,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"3".as_ptr(),
@@ -9994,7 +9928,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -10050,7 +9984,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -10066,7 +10000,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         898,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10086,7 +10020,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::LdaConstant, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
@@ -10113,7 +10047,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"2".as_ptr(),
@@ -10140,7 +10074,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -10194,7 +10128,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
                 c"heap_num_1".as_ptr(),
@@ -10230,7 +10164,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -10246,7 +10180,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         908,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10266,7 +10200,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -10293,7 +10227,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"1".as_ptr(),
@@ -10320,7 +10254,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -10376,7 +10310,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -10392,7 +10326,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         916,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10412,7 +10346,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         offset = offset.wrapping_sub(Bytecodes::size(Bytecode::LdaConstant, operand_scale::SINGLE));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
@@ -10439,7 +10373,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_index()".as_ptr(),
                 c"0".as_ptr(),
@@ -10466,7 +10400,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -10520,7 +10454,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
                 c"heap_num_0".as_ptr(),
@@ -10556,7 +10490,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: true
                 }
             );
@@ -10572,7 +10506,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         926,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10593,7 +10527,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayRandomIterator::is_valid(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayRandomIterator::is_valid(iterator)),
                     expected_result: false
                 }
             );
@@ -10609,7 +10543,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         928,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10634,7 +10568,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_BACKWARDS
 
 pub unsafe fn start_bytecode_array_random_iterator_test_iterates_bytecode_array_backwards_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_BACKWARDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArrayBackwards".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 675)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 675), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 675), UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>, UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>::new_bytecode_array_random_iterator_test_iterates_bytecode_array_backwards_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArrayBackwards".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 675)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 675), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 675), UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>::new_bytecode_array_random_iterator_test_iterates_bytecode_array_backwards_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10669,7 +10603,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_BACKWARDS
     rt::VTable<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTestVtable {
         destroy: BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest::destroy,
         delete: |p0| unsafe {

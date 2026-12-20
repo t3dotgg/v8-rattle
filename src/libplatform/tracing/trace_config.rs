@@ -15,17 +15,17 @@ use crate::lib::vector::vector;
 impl TraceConfig {
     pub unsafe fn create_default_trace_config() -> *mut Self {
         let trace_config = rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new());
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*trace_config).included_categories,
-            &mut rt::scoped(string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         trace_config
     }
 
     pub unsafe fn is_category_group_enabled(this: *const Self, category_group: *const i8) -> bool {
         rt::object!(
-            category_stream = stringstream::construct_with_s(
-                &mut rt::scoped(string::with_s(category_group, rt::zeroed!(allocator<i8>))).0,
+            category_stream = stringstream::construct_with_string(
+                &mut rt::scoped(string::with_value(category_group, rt::zeroed!(allocator<i8>))).0,
                 ios_base::OUT | ios_base::IN
             )
         );
@@ -33,8 +33,8 @@ impl TraceConfig {
             rt::scoped!(string, category = string::new());
             getline_with_dlm(category_stream as *mut istream, &raw mut category, b',' as i8);
             for included_category in rt::each(
-                vector::<string, allocator<string>>::begin(&raw const (*this).included_categories).__i,
-                vector::<string, allocator<string>>::end(&raw const (*this).included_categories).__i,
+                vector::begin(&raw const (*this).included_categories).__i,
+                vector::end(&raw const (*this).included_categories).__i,
             ) {
                 if eq(&raw const category, included_category) {
                     return true;
@@ -45,9 +45,10 @@ impl TraceConfig {
     }
 
     pub unsafe fn add_included_category(this: *mut Self, included_category: *const i8) {
-        vector::<string, allocator<string>>::push_back(
+        rt::dcheck!(!included_category.is_null() && rt::strlen(included_category) > 0);
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*this).included_categories,
-            &mut rt::scoped(string::with_s(included_category, rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(included_category, rt::zeroed!(allocator<i8>))).0,
         );
     }
 }

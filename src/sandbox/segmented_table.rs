@@ -5,9 +5,11 @@
 //
 // From src/sandbox/segmented-table-inl.h, src/sandbox/segmented-table.cc, src/sandbox/segmented-table.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::KB;
 use crate::include::v8_platform::{PagePermissions, VirtualAddressSpace};
-use crate::lib::iterator::{prev, reverse_iterator};
+use crate::lib::iterator::{Arrow_2, Ne, prev, reverse_iterator};
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::optional::{
     NULLOPT, OptionalMoveBaseTrue, OptionalSegmentBase, OptionalSegmentedTableSegmentFreelistHead_5,
@@ -16,6 +18,7 @@ use crate::lib::optional::{
 use crate::lib::string::string;
 use crate::lib::utility::{PairSegmentedTableSegment_5, exchange, pair};
 use crate::src::base::emulated_virtual_address_subspace::EmulatedVirtualAddressSubspace;
+use crate::src::base::flags::Eq;
 use crate::src::base::iterator::Dec;
 use crate::src::base::logging::{check, check_le, check_lt_3, check_null, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::base::macros::is_aligned;
@@ -23,7 +26,6 @@ use crate::src::base::small_map::Inc;
 use crate::src::common::code_memory_access::{NopRwxMemoryWriteScope, RwxMemoryWriteScope, ThreadIsolation};
 use crate::src::common::globals::POINTER_TABLE_ADDRESS_SPACE_NAME;
 use crate::src::copies::base::logging::cmp_eq_impl_usize;
-use crate::src::execution::isolate::Isolate;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry;
 use crate::src::sandbox::external_entity_table::InitializeFreeList;
@@ -32,6 +34,7 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 use crate::src::utils::allocation::get_platform_virtual_address_space;
 use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTableEntry;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Deref;
 use rt::offset_of;
 
 /// A table with a fixed maximum size split into segments.
@@ -79,20 +82,17 @@ impl SegmentedTableBase {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: std::ptr::null_mut::<rt::c_void>(),
-            vas: std::ptr::null_mut::<VirtualAddressSpace>(),
-            read_only_segments_used: 0,
-            read_only_reservation_size: 0,
-        }
+        Self { base: ptr::null_mut(), vas: ptr::null_mut(), read_only_segments_used: 0, read_only_reservation_size: 0 }
     }
 
     /// Returns true if this table has been initialized.
     #[inline]
+    // DCHECK_IMPLIES(base, reinterpret_cast<Address>(base) == vas->base());
     pub unsafe fn is_initialized(this: *const Self) -> bool { !(*this).vas.is_null() }
 
     /// Returns the base address of this table.
     #[inline]
+    // DCHECK(is_initialized());
     pub unsafe fn base(this: *const Self) -> usize { (*this).base as usize }
 
     /// Returns the number of read-only segments allocated and in-use.
@@ -116,6 +116,7 @@ impl SegmentedTableBaseSegmentBase {
     /// table.
     #[inline]
     pub unsafe fn at(offset: u32) -> Self {
+        // DCHECK(is_aligned(offset, SEGMENT_SIZE));
         let number = (offset as usize / SegmentedTableBase::SEGMENT_SIZE) as u32;
         Self::new(number)
     }
@@ -143,6 +144,8 @@ impl SegmentedTableBaseSegmentBase {
     #[inline]
     pub unsafe fn new(number: u32) -> Self { Self { number } }
 }
+
+rt::forward!(SegmentedTableBaseSegmentBase as Eq<SegmentedTableBaseSegmentBase>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -187,7 +190,7 @@ impl rt::Destroy for UnsealReadOnlySegmentScope {
 #[derive(Clone, Copy)]
 pub struct SegmentedTable<Entry, const SIZE: usize> {
     pub base: SegmentedTableBase,
-    pub _of: std::marker::PhantomData<Entry>,
+    pub _of: PhantomData<Entry>,
 }
 
 impl SegmentedTable<CppHeapPointerTableEntry, 536870912> {
@@ -228,7 +231,7 @@ impl SegmentedTable<WasmCodePointerTableEntry, 134217728> {
             return *OptionalSegmentedTableSegmentFreelistHead_5::deref_mut(&raw mut res);
         }
         V8::fatal_process_out_of_memory(
-            std::ptr::null_mut::<Isolate>(),
+            ptr::null_mut(),
             c"SegmentedTable::AllocateAndInitializeSegment".as_ptr(),
             NO_OOM_DETAILS.p(),
         )
@@ -237,7 +240,7 @@ impl SegmentedTable<WasmCodePointerTableEntry, 134217728> {
 
 impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: SegmentedTableBase::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { base: SegmentedTableBase::new(), _of: PhantomData } }
 
     /// Access the entry at the specified index.
     pub unsafe fn at_mut(this: *mut Self, index: u32) -> *mut Entry {
@@ -280,14 +283,14 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
         let last = segment.last_entry::<N>();
         {
             let mut write_range = rt::room::<WritableRange<Entry, SIZE>>();
-            Self::get_writable_range::<NopRwxMemoryWriteScope>(&raw mut write_range, this, segment);
-            let mut it = <WritableRange<Entry, SIZE>>::begin::<N>(&raw const write_range);
-            while it.ne(<WritableRange<Entry, SIZE>>::end::<N>(&raw const write_range)) {
+            Self::get_writable_range(&raw mut write_range, this, segment);
+            let mut it = WritableRange::begin::<N>(&raw const write_range);
+            while it.ne(WritableRange::end::<N>(&raw const write_range)) {
                 <Entry as MakeFreelistEntry>::make_freelist_entry(
                     it.arrow(),
                     if it.index() == last { 0 } else { it.index().wrapping_add(1) },
                 );
-                WriteIterator::<Entry, SIZE>::inc(&raw mut it);
+                WriteIterator::inc(&raw mut it);
             }
         }
         FreelistHead::with_next(first, num_entries)
@@ -305,15 +308,15 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
         let last = segment.last_entry::<N>();
         {
             let mut write_range = rt::room::<WritableRange<Entry, SIZE, RwxMemoryWriteScope>>();
-            Self::get_writable_range::<RwxMemoryWriteScope>(&raw mut write_range, this, segment);
+            Self::get_writable_range(&raw mut write_range, this, segment);
             let _write_range = rt::guard(&raw mut write_range);
-            let mut it = WritableRange::<Entry, SIZE, RwxMemoryWriteScope>::begin::<N>(&raw const write_range);
-            while it.ne(WritableRange::<Entry, SIZE, RwxMemoryWriteScope>::end::<N>(&raw const write_range)) {
+            let mut it = WritableRange::begin::<N>(&raw const write_range);
+            while it.ne(WritableRange::end::<N>(&raw const write_range)) {
                 <Entry as MakeFreelistEntry_2>::make_freelist_entry(
                     it.arrow(),
                     if it.index() == last { 0 } else { it.index().wrapping_add(1) },
                 );
-                WriteIterator::<Entry, SIZE>::inc(&raw mut it);
+                WriteIterator::inc(&raw mut it);
             }
         }
         FreelistHead::with_next(first, num_entries)
@@ -334,13 +337,7 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
     {
         let mut segment_base = SegmentedTableBase::try_allocate_segment(this as *mut SegmentedTableBase);
         if !segment_base.to_bool_2() {
-            return optional_2::<
-                pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>,
-                OptionalMoveBaseTrue<
-                    pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>,
-                    __optional_copy_base<pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>>,
-                >,
-            >::new();
+            return optional_2::new();
         }
         let segment =
             SegmentedTableSegment::<Entry, SIZE>::from(*OptionalSegmentBase::deref_mut(&raw mut segment_base));
@@ -351,9 +348,7 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
                 pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>,
                 __optional_copy_base<pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>>,
             >,
-        >::from_v(pair::<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>::with_u1(
-            segment, freelist,
-        ))
+        >::from_value(pair::with_u1(segment, freelist))
     }
 }
 
@@ -361,7 +356,7 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
 #[derive(Clone, Copy)]
 pub struct SegmentedTableSegment<Entry, const SIZE: usize> {
     pub base: SegmentedTableBaseSegmentBase,
-    pub _of: std::marker::PhantomData<Entry>,
+    pub _of: PhantomData<Entry>,
 }
 
 impl<Entry: Copy, const SIZE: usize> SegmentedTableSegment<Entry, SIZE> {
@@ -382,13 +377,13 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTableSegment<Entry, SIZE> {
     /// Initialize a segment given its number.
     #[inline]
     pub unsafe fn new(number: u32) -> Self {
-        Self { base: SegmentedTableBaseSegmentBase::new(number), _of: std::marker::PhantomData }
+        Self { base: SegmentedTableBaseSegmentBase::new(number), _of: PhantomData }
     }
 
     /// Create from untyped base class.
     #[inline]
     pub unsafe fn from_segment_base(base: SegmentedTableBaseSegmentBase) -> Self {
-        Self { base: SegmentedTableBaseSegmentBase::new(base.number()), _of: std::marker::PhantomData }
+        Self { base: SegmentedTableBaseSegmentBase::new(base.number()), _of: PhantomData }
     }
 
     /// Returns the segment containing the entry at the given index.
@@ -403,15 +398,15 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTableSegment<Entry, SIZE> {
 pub struct FreelistHead<Entry, const SIZE: usize> {
     pub next: u32,
     pub length: u32,
-    pub _of: std::marker::PhantomData<Entry>,
+    pub _of: PhantomData<Entry>,
 }
 
 impl<Entry: Copy, const SIZE: usize> FreelistHead<Entry, SIZE> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { next: 0, length: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { next: 0, length: 0, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn with_next(next: u32, length: u32) -> Self { Self { next, length, _of: std::marker::PhantomData } }
+    pub unsafe fn with_next(next: u32, length: u32) -> Self { Self { next, length, _of: PhantomData } }
 
     /// Returns the index of the next entry on the freelist. Returns zero for an
     /// empty freelist.
@@ -437,6 +432,8 @@ pub struct WriteIterator<Entry, const SIZE: usize> {
 
 impl<Entry: Copy, const SIZE: usize> WriteIterator<Entry, SIZE> {
     #[inline]
+    // DCHECK_GE(index, segment.first_entry());
+    // DCHECK_LE(index, segment.last_entry() + 1);
     pub unsafe fn new(base: *mut Entry, segment: SegmentedTableSegment<Entry, SIZE>, index: u32) -> Self {
         Self { base, segment, index }
     }
@@ -445,28 +442,42 @@ impl<Entry: Copy, const SIZE: usize> WriteIterator<Entry, SIZE> {
     pub unsafe fn index(self) -> u32 { self.index }
 
     #[inline]
+    // DCHECK_GE(index, segment.first_entry());
+    // DCHECK_LE(index, segment.last_entry());
     pub unsafe fn arrow(self) -> *mut Entry { self.base.offset(self.index as isize) }
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        // DCHECK_LE(index, segment.last_entry());
         (*this).index = (*this).index.wrapping_add(1);
         this
     }
 
     #[inline]
     pub unsafe fn dec(this: *mut Self) -> *mut Self {
+        // DCHECK_GT(index, segment.first_entry());
         (*this).index = (*this).index.wrapping_sub(1);
         this
     }
 
     #[inline]
+    // DCHECK_EQ(segment, other.segment);
     pub unsafe fn ne(self, other: Self) -> bool { self.index != other.index }
 }
 
 impl WriteIterator<JSDispatchEntry, 536870912> {
     #[inline]
+    // DCHECK_GE(index, segment.first_entry());
+    // DCHECK_LE(index, segment.last_entry());
     pub unsafe fn deref(self) -> *mut JSDispatchEntry { self.base.offset(self.index as isize) }
 }
+
+impl<Entry: Copy, const SIZE: usize> Arrow_2<*mut Entry> for WriteIterator<Entry, SIZE> {
+    #[inline(always)]
+    unsafe fn arrow(this: Self) -> *mut Entry { WriteIterator::<Entry, SIZE>::arrow(this) }
+}
+
+rt::forward!(WriteIterator<JSDispatchEntry, 536870912> as Deref<*mut JSDispatchEntry, 0>: deref(this: Self) -> *mut JSDispatchEntry = Self::deref);
 
 impl<Entry: Copy, const SIZE: usize> Inc for WriteIterator<Entry, SIZE> {
     #[inline(always)]
@@ -478,6 +489,11 @@ impl<Entry: Copy, const SIZE: usize> Dec for WriteIterator<Entry, SIZE> {
     unsafe fn dec(this: *mut Self) -> *mut Self { WriteIterator::<Entry, SIZE>::dec(this) }
 }
 
+impl<Entry: Copy, const SIZE: usize> Ne for WriteIterator<Entry, SIZE> {
+    #[inline(always)]
+    unsafe fn ne(this: Self, other: Self) -> bool { WriteIterator::<Entry, SIZE>::ne(this, other) }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReverseWriteIterator<Entry, const SIZE: usize> {
@@ -486,12 +502,10 @@ pub struct ReverseWriteIterator<Entry, const SIZE: usize> {
 
 impl<Entry: Copy, const SIZE: usize> ReverseWriteIterator<Entry, SIZE> {
     #[inline]
-    pub unsafe fn new(p1: WriteIterator<Entry, SIZE>) -> Self {
-        Self { base: reverse_iterator::<WriteIterator<Entry, SIZE>>::new(p1) }
-    }
+    pub unsafe fn new(p1: WriteIterator<Entry, SIZE>) -> Self { Self { base: reverse_iterator::new(p1) } }
 
     #[inline]
-    pub unsafe fn index(self) -> u32 { prev::<WriteIterator<Entry, SIZE>>(self.base.base()).index() }
+    pub unsafe fn index(self) -> u32 { prev(self.base.base()).index() }
 }
 
 #[repr(C)]
@@ -518,34 +532,28 @@ impl<Entry: Copy, const SIZE: usize, T: Copy> WritableRange<Entry, SIZE, T> {
 
     #[inline]
     pub unsafe fn begin<const N: usize>(this: *const Self) -> WriteIterator<Entry, SIZE> {
-        WriteIterator::<Entry, SIZE>::new((*this).base, (*this).segment, (*this).segment.first_entry::<N>())
+        WriteIterator::new((*this).base, (*this).segment, (*this).segment.first_entry::<N>())
     }
 
     #[inline]
     pub unsafe fn end<const N: usize>(this: *const Self) -> WriteIterator<Entry, SIZE> {
-        WriteIterator::<Entry, SIZE>::new(
-            (*this).base,
-            (*this).segment,
-            (*this).segment.last_entry::<N>().wrapping_add(1),
-        )
+        WriteIterator::new((*this).base, (*this).segment, (*this).segment.last_entry::<N>().wrapping_add(1))
     }
 
     #[inline]
     pub unsafe fn rbegin<const N: usize>(this: *const Self) -> ReverseWriteIterator<Entry, SIZE> {
-        ReverseWriteIterator::<Entry, SIZE>::new(Self::end::<N>(this))
+        ReverseWriteIterator::new(Self::end::<N>(this))
     }
 
     #[inline]
     pub unsafe fn rend<const N: usize>(this: *const Self) -> ReverseWriteIterator<Entry, SIZE> {
-        ReverseWriteIterator::<Entry, SIZE>::new(Self::begin::<N>(this))
+        ReverseWriteIterator::new(Self::begin::<N>(this))
     }
 }
 
 impl<Entry: Copy, const SIZE: usize> rt::Destroy for WritableRange<Entry, SIZE, RwxMemoryWriteScope> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WritableRange<Entry, SIZE, RwxMemoryWriteScope>) {
-        WritableRange::<Entry, SIZE, RwxMemoryWriteScope>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut WritableRange<Entry, SIZE, RwxMemoryWriteScope>) { WritableRange::destroy(this) }
 }
 
 pub trait New: Sized {
@@ -589,13 +597,12 @@ impl SegmentedTableBase {
         );
         let mut pkey = optional::<i32>::new_2();
         if Self::USE_CONTIGUOUS_MEMORY && wants_write_protection && ThreadIsolation::enabled() {
-            pkey = optional::<i32>::from_v(ThreadIsolation::pkey());
+            pkey = optional::from_value(ThreadIsolation::pkey());
         }
         if VirtualAddressSpace::can_allocate_subspaces(root_space) {
             {
                 rt::scoped!(unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>, subspace = VirtualAddressSpace::allocate_subspace(root_space, VirtualAddressSpace::NO_HINT, reservation_size, Self::ALIGNMENT, PagePermissions::ReadWrite, pkey, PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)));
-                (*this).vas =
-                    unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::release(&raw mut subspace);
+                (*this).vas = unique_ptr::release(&raw mut subspace);
             }
         } else {
             // This may be required on old Windows versions that don't support
@@ -624,14 +631,14 @@ impl SegmentedTableBase {
         }
         if (*this).vas.is_null() {
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
+                ptr::null_mut(),
                 c"SegmentedTable::InitializeTable (subspace allocation)".as_ptr(),
                 NO_OOM_DETAILS.p(),
             );
         }
         VirtualAddressSpace::dyn_set_name(
             (*this).vas,
-            &rt::scoped(string::with_s(*POINTER_TABLE_ADDRESS_SPACE_NAME.p(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(*POINTER_TABLE_ADDRESS_SPACE_NAME.p(), rt::zeroed!(allocator<i8>))).0,
         );
         (*this).base = VirtualAddressSpace::base((*this).vas) as *mut rt::c_void;
         if read_only_reservation_size != 0 {
@@ -648,7 +655,7 @@ impl SegmentedTableBase {
             );
             if first_segment != VirtualAddressSpace::base((*this).vas) {
                 V8::fatal_process_out_of_memory(
-                    std::ptr::null_mut::<Isolate>(),
+                    ptr::null_mut(),
                     c"SegmentedTableBase::Initialize (r/o segments allocation)".as_ptr(),
                     NO_OOM_DETAILS.p(),
                 );
@@ -673,11 +680,11 @@ impl SegmentedTableBase {
                 (*this).read_only_reservation_size,
             );
         }
-        (*this).base = std::ptr::null_mut::<rt::c_void>();
+        (*this).base = ptr::null_mut();
         if !(*this).vas.is_null() {
             VirtualAddressSpace::delete((*this).vas);
         }
-        (*this).vas = std::ptr::null_mut::<VirtualAddressSpace>();
+        (*this).vas = ptr::null_mut();
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -705,7 +712,11 @@ impl SegmentedTableBase {
         }
         let offset = start.wrapping_sub(VirtualAddressSpace::base((*this).vas)) as u32;
         let segment = SegmentedTableBaseSegmentBase::at(offset);
-        OptionalSegmentBase::from_v(segment)
+        rt::dcheck!(
+            !(Self::USE_CONTIGUOUS_MEMORY && (*this).read_only_reservation_size != 0)
+                || segment.number() as usize >= (*this).read_only_reservation_size / Self::SEGMENT_SIZE
+        );
+        OptionalSegmentBase::from_value(segment)
     }
 
     /// Allocates a read-only segment.
@@ -727,7 +738,7 @@ impl SegmentedTableBase {
     /// Resets the read-only segments. Doesn't actually free any of the pages.
     /// Returns the number of segments that were used.
     pub unsafe fn reset_read_only_segments(this: *mut Self) -> u32 {
-        exchange::<u32, i32, i32>(&raw mut (*this).read_only_segments_used, 0)
+        exchange(&raw mut (*this).read_only_segments_used, 0)
     }
 
     #[cfg(not(feature = "libv8.so"))]

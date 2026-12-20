@@ -6,15 +6,17 @@
 // From src/handles/maybe-handles-inl.h, src/handles/maybe-handles.h
 
 use crate::include::v8_maybe::NullMaybeType;
-use crate::lib::optional::NewWithNullMaybeType;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::api::api::New;
 use crate::src::base::logging::check;
+use crate::src::builtins::builtins_intl::To;
+use crate::src::codegen::compiler;
 use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleBase, direct_handle_tagged, print_code};
-use crate::src::heap::local_heap::LocalHeap;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleBase, direct_handle_tagged};
+use crate::src::heap::local_heap::{LocalHeap, ToHandle};
+use crate::src::objects::{js_objects, objects};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::{UncheckedCast, cast};
 use crate::src::objects::code::CodeWrapper;
@@ -44,6 +46,8 @@ use crate::src::objects::union::{HeapObjectReference, JSAny, JSPrototype, MaybeO
 use crate::src::wasm::wasm_objects::{
     WasmCapiFunctionData, WasmCustomMap, WasmExportedFunctionData, WasmFuncRef, WasmResumeData,
 };
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::interpreter::bytecode_generator;
 
@@ -69,14 +73,12 @@ pub static NULL_MAYBE_HANDLE_STATIC: rt::Const<NullMaybeHandleType> = rt::Const:
 #[derive(Clone, Copy)]
 pub struct MaybeHandle<T> {
     pub base: HandleBase,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> MaybeHandle<T> {
     #[inline(always)]
-    pub unsafe fn new() -> Self {
-        Self { base: HandleBase::new(std::ptr::null_mut::<usize>()), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new() -> Self { Self { base: HandleBase::new(ptr::null_mut()), _of: PhantomData } }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type(p1: NullMaybeType) -> Self { Self::new() }
@@ -87,16 +89,14 @@ impl<T: Copy> MaybeHandle<T> {
     /// Constructor for handling automatic up casting from Handle.
     /// Ex. Handle<JSArray> can be passed when MaybeHandle<Object> is expected.
     #[inline(always)]
-    pub unsafe fn from_handle<S: Copy>(handle: Handle<S>) -> Self {
-        Self { base: handle.base, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_handle<S: Copy>(handle: Handle<S>) -> Self { Self { base: handle.base, _of: PhantomData } }
 
     /// Constructor for handling automatic up casting.
     /// Ex. MaybeHandle<JSArray> can be passed when MaybeHandle<Object> is
     /// expected.
     #[inline(always)]
     pub unsafe fn from_maybe_handle<S: Copy>(maybe_handle: MaybeHandle<S>) -> Self {
-        Self { base: maybe_handle.base, _of: std::marker::PhantomData }
+        Self { base: maybe_handle.base, _of: PhantomData }
     }
 
     #[inline(always)]
@@ -114,10 +114,10 @@ impl<T: Copy> MaybeHandle<T> {
     #[inline(always)]
     pub unsafe fn to_handle(self, out: *mut Handle<T>) -> bool {
         if self.base.is_null() {
-            *out = Handle::<T>::null();
+            *out = Handle::null();
             false
         } else {
-            *out = Handle::<T>::with_location(self.base.location);
+            *out = Handle::with_location(self.base.location);
             true
         }
     }
@@ -125,10 +125,10 @@ impl<T: Copy> MaybeHandle<T> {
     #[inline(always)]
     pub unsafe fn to_handle_2<S: Copy>(self, out: *mut Handle<S>) -> bool {
         if self.base.is_null() {
-            *out = Handle::<S>::from_handle::<T>(Handle::<T>::null());
+            *out = Handle::from_handle(Handle::<T>::null());
             false
         } else {
-            *out = Handle::<S>::from_handle::<T>(Handle::<T>::with_location(self.base.location));
+            *out = Handle::from_handle(Handle::<T>::with_location(self.base.location));
             true
         }
     }
@@ -139,7 +139,7 @@ impl<T: Copy> MaybeHandle<T> {
     pub unsafe fn to(self, out: *mut Handle<T>) -> bool { self.to_handle(out) }
 
     #[inline(always)]
-    pub unsafe fn to_object(self, out: *mut Handle<Object>) -> bool { self.to_handle_2::<Object>(out) }
+    pub unsafe fn to_object(self, out: *mut Handle<Object>) -> bool { self.to_handle_2(out) }
 
     #[inline(always)]
     pub unsafe fn to_direct_handle(self, out: *mut DirectHandle<T>) -> bool { self.to_handle_direct_handle(out) }
@@ -158,7 +158,7 @@ impl<T: Copy> MaybeHandle<T> {
 
     #[inline(always)]
     pub unsafe fn with_location(location: *mut usize) -> Self {
-        Self { base: HandleBase::new(location), _of: std::marker::PhantomData }
+        Self { base: HandleBase::new(location), _of: PhantomData }
     }
 
     // Include the non-inl header before the rest of the headers.
@@ -166,18 +166,18 @@ impl<T: Copy> MaybeHandle<T> {
     #[inline(always)]
     pub unsafe fn with_object<U: Copy>(object: U, isolate: *mut Isolate) -> Self
     where
-        Handle<T>: handles::New<U, *mut Isolate>,
+        Handle<T>: compiler::New<U, *mut Isolate>,
     {
-        Self::from_handle::<T>(handles::handle::<U, T>(object, isolate))
+        Self::from_handle(handles::handle::<T, U>(object, isolate))
     }
 
     #[inline(always)]
     pub unsafe fn to_handle_direct_handle(self, out: *mut DirectHandle<T>) -> bool {
         if self.base.location.is_null() {
-            *out = DirectHandle::<T>::null();
+            *out = DirectHandle::null();
             false
         } else {
-            *out = DirectHandle::<T>::from_handle(Handle::<T>::with_location(self.base.location));
+            *out = DirectHandle::from_handle(Handle::<T>::with_location(self.base.location));
             true
         }
     }
@@ -191,7 +191,7 @@ impl<T: Copy> MaybeHandle<T> {
             *out = <DirectHandle<S> as New<DirectHandle<T>, T>>::new(DirectHandle::<T>::null());
             false
         } else {
-            *out = <DirectHandle<S> as New<DirectHandle<T>, T>>::new(DirectHandle::<T>::from_handle(
+            *out = <DirectHandle<S> as New<DirectHandle<T>, T>>::new(DirectHandle::from_handle(
                 Handle::<T>::with_location(self.base.location),
             ));
             true
@@ -201,6 +201,7 @@ impl<T: Copy> MaybeHandle<T> {
 
 impl MaybeHandle<Object> {
     #[inline(always)]
+    // DCHECK(!is_null());
     pub unsafe fn assert(self) {}
 
     #[inline]
@@ -209,12 +210,37 @@ impl MaybeHandle<Object> {
 
 impl MaybeHandle<JSObject> {
     #[inline(always)]
-    pub unsafe fn to_js_receiver(self, out: *mut Handle<JSReceiver>) -> bool { self.to_handle_2::<JSReceiver>(out) }
+    pub unsafe fn to_js_receiver(self, out: *mut Handle<JSReceiver>) -> bool { self.to_handle_2(out) }
+}
+
+impl<T: Copy> js_objects::New<NullMaybeType> for MaybeHandle<T> {
+    #[inline(always)]
+    unsafe fn new(p1: NullMaybeType) -> Self { MaybeHandle::<T>::from_null_maybe_type(p1) }
 }
 
 impl<S: Copy, T: Copy> New<Handle<S>, S> for MaybeHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: Handle<S>) -> Self { MaybeHandle::<T>::from_handle::<S>(handle) }
+}
+
+impl<S: Copy, T: Copy> objects::New<MaybeHandle<S>, S> for MaybeHandle<T> {
+    #[inline(always)]
+    unsafe fn new(maybe_handle: MaybeHandle<S>) -> Self { MaybeHandle::<T>::from_maybe_handle::<S>(maybe_handle) }
+}
+
+impl<T: Copy> ToHandle<Handle<T>, T> for MaybeHandle<T> {
+    #[inline(always)]
+    unsafe fn to_handle(this: Self, out: *mut Handle<T>) -> bool { MaybeHandle::<T>::to_handle(this, out) }
+}
+
+impl<T: Copy> To<Handle<T>, T> for MaybeHandle<T> {
+    #[inline(always)]
+    unsafe fn to(this: Self, out: *mut Handle<T>) -> bool { MaybeHandle::<T>::to(this, out) }
+}
+
+impl<T: Copy> To<DirectHandle<T>, T> for MaybeHandle<T> {
+    #[inline(always)]
+    unsafe fn to(this: Self, out: *mut DirectHandle<T>) -> bool { MaybeHandle::<T>::to_direct_handle(this, out) }
 }
 
 /// A handle which contains a potentially weak pointer. Keeps it alive (strongly)
@@ -228,9 +254,7 @@ pub struct MaybeObjectHandle {
 
 impl MaybeObjectHandle {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { reference_type: HeapObjectReferenceType::STRONG, handle: MaybeHandle::<Object>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { reference_type: HeapObjectReferenceType::STRONG, handle: MaybeHandle::new() } }
 
     #[inline]
     pub unsafe fn is_null(self) -> bool { self.handle.base.is_null() }
@@ -240,92 +264,92 @@ impl MaybeObjectHandle {
 #[derive(Clone, Copy)]
 pub struct MaybeDirectHandle<T> {
     pub handle: MaybeHandle<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> MaybeDirectHandle<T> {
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle: MaybeHandle::<T>::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { handle: MaybeHandle::new(), _of: PhantomData } }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type(p1: NullMaybeType) -> Self {
-        Self { handle: MaybeHandle::<T>::new(), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::new(), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_handle_type(p1: NullMaybeHandleType) -> Self {
-        Self { handle: MaybeHandle::<T>::new(), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::new(), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn with_object<U: Copy>(object: U, isolate: *mut Isolate) -> Self
     where
-        Handle<T>: handles::New<U, *mut Isolate>,
+        Handle<T>: compiler::New<U, *mut Isolate>,
     {
-        Self { handle: MaybeHandle::<T>::with_object::<U>(object, isolate), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::<T>::with_object::<U>(object, isolate), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle(handle: DirectHandle<T>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<T>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_typed_array(handle: DirectHandle<JSTypedArray>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<JSTypedArray>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_object(handle: DirectHandle<JSObject>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<JSObject>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_string(handle: DirectHandle<String>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<String>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_seq_one_byte_string(handle: DirectHandle<SeqOneByteString>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<SeqOneByteString>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_seq_two_byte_string(handle: DirectHandle<SeqTwoByteString>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<SeqTwoByteString>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_smi(handle: DirectHandle<Smi>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<Smi>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_number(handle: DirectHandle<Number>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<Number>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle<S: Copy>(handle: Handle<S>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_handle::<S>(handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_maybe_direct_handle<S: Copy>(handle: MaybeDirectHandle<S>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_maybe_handle::<S>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_maybe_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_maybe_handle(handle: MaybeHandle<T>) -> Self { Self { handle, _of: std::marker::PhantomData } }
+    pub unsafe fn from_maybe_handle(handle: MaybeHandle<T>) -> Self { Self { handle, _of: PhantomData } }
 
     #[inline(always)]
     pub unsafe fn from_maybe_handle_2<S: Copy>(handle: MaybeHandle<S>) -> Self {
-        Self { handle: MaybeHandle::<T>::from_maybe_handle::<S>(handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_maybe_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn to_handle_checked(self) -> DirectHandle<T> {
-        DirectHandle::<T>::from_handle(self.handle.to_handle_checked())
+        DirectHandle::from_handle(self.handle.to_handle_checked())
     }
 
     #[inline(always)]
@@ -362,59 +386,41 @@ impl<T: Copy> MaybeDirectHandle<T> {
 impl MaybeDirectHandle<FixedArrayBase> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_fixed_array(handle: DirectHandle<FixedArray>) -> Self {
-        Self {
-            handle: MaybeHandle::<FixedArrayBase>::from_handle::<FixedArray>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
 impl MaybeDirectHandle<HeapObject> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_for_in_enumerator_holder(handle: DirectHandle<ForInEnumeratorHolder>) -> Self {
-        Self {
-            handle: MaybeHandle::<HeapObject>::from_handle::<ForInEnumeratorHolder>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_function_template_info(handle: DirectHandle<FunctionTemplateInfo>) -> Self {
-        Self {
-            handle: MaybeHandle::<HeapObject>::from_handle::<FunctionTemplateInfo>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_map(handle: DirectHandle<Map>) -> Self {
-        Self { handle: MaybeHandle::<HeapObject>::from_handle::<Map>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_capi_function_data(handle: DirectHandle<WasmCapiFunctionData>) -> Self {
-        Self {
-            handle: MaybeHandle::<HeapObject>::from_handle::<WasmCapiFunctionData>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_exported_function_data(
         handle: DirectHandle<WasmExportedFunctionData>,
     ) -> Self {
-        Self {
-            handle: MaybeHandle::<HeapObject>::from_handle::<WasmExportedFunctionData>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_resume_data(handle: DirectHandle<WasmResumeData>) -> Self {
-        Self {
-            handle: MaybeHandle::<HeapObject>::from_handle::<WasmResumeData>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
@@ -423,122 +429,101 @@ impl MaybeDirectHandle<JSArrayBufferView> {
     pub unsafe fn from_direct_handle_js_data_view_or_rab_gsab_data_view(
         handle: DirectHandle<JSDataViewOrRabGsabDataView>,
     ) -> Self {
-        Self {
-            handle: MaybeHandle::<JSArrayBufferView>::from_handle::<JSDataViewOrRabGsabDataView>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
 impl MaybeDirectHandle<JSReceiver> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_iterator_result(handle: DirectHandle<JSIteratorResult>) -> Self {
-        Self {
-            handle: MaybeHandle::<JSReceiver>::from_handle::<JSIteratorResult>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn to_js_any(self, out: *mut DirectHandle<JSAny>) -> bool { self.to_handle_2::<JSAny>(out) }
+    pub unsafe fn to_js_any(self, out: *mut DirectHandle<JSAny>) -> bool { self.to_handle_2(out) }
 }
 
 impl MaybeDirectHandle<Name> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_internalized_string(handle: DirectHandle<InternalizedString>) -> Self {
-        Self {
-            handle: MaybeHandle::<Name>::from_handle::<InternalizedString>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_symbol(handle: DirectHandle<Symbol>) -> Self {
-        Self { handle: MaybeHandle::<Name>::from_handle::<Symbol>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
 impl MaybeDirectHandle<Object> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_accessor_pair(handle: DirectHandle<AccessorPair>) -> Self {
-        Self {
-            handle: MaybeHandle::<Object>::from_handle::<AccessorPair>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_code_wrapper(handle: DirectHandle<CodeWrapper>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<CodeWrapper>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_heap_object(handle: DirectHandle<HeapObject>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<HeapObject>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_array(handle: DirectHandle<JSArray>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<JSArray>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_function(handle: DirectHandle<JSFunction>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<JSFunction>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_receiver(handle: DirectHandle<JSReceiver>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<JSReceiver>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_regexp(handle: DirectHandle<JSRegExp>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<JSRegExp>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_wrapped_function(handle: DirectHandle<JSWrappedFunction>) -> Self {
-        Self {
-            handle: MaybeHandle::<Object>::from_handle::<JSWrappedFunction>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_name(handle: DirectHandle<Name>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<Name>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_regexp_match_info(handle: DirectHandle<RegExpMatchInfo>) -> Self {
-        Self {
-            handle: MaybeHandle::<Object>::from_handle::<RegExpMatchInfo>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_prototype(handle: DirectHandle<JSPrototype>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<JSPrototype>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_any(handle: DirectHandle<JSAny>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<JSAny>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_custom_map(handle: DirectHandle<WasmCustomMap>) -> Self {
-        Self {
-            handle: MaybeHandle::<Object>::from_handle::<WasmCustomMap>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_func_ref(handle: DirectHandle<WasmFuncRef>) -> Self {
-        Self { handle: MaybeHandle::<Object>::from_handle::<WasmFuncRef>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -553,21 +538,18 @@ impl MaybeDirectHandle<UncompiledData> {
     pub unsafe fn from_direct_handle_uncompiled_data_without_preparse_data(
         handle: DirectHandle<UncompiledDataWithoutPreparseData>,
     ) -> Self {
-        Self {
-            handle: MaybeHandle::<UncompiledData>::from_handle::<UncompiledDataWithoutPreparseData>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
 impl MaybeDirectHandle<Numeric> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_bigint(handle: DirectHandle<BigInt>) -> Self {
-        Self { handle: MaybeHandle::<Numeric>::from_handle::<BigInt>(handle.handle), _of: std::marker::PhantomData }
+        Self { handle: MaybeHandle::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
-impl<T: Copy> NewWithNullMaybeType<NullMaybeType> for MaybeDirectHandle<T> {
+impl<T: Copy> js_objects::New<NullMaybeType> for MaybeDirectHandle<T> {
     #[inline(always)]
     unsafe fn new(p1: NullMaybeType) -> Self { MaybeDirectHandle::<T>::from_null_maybe_type(p1) }
 }
@@ -578,16 +560,33 @@ impl<T: Copy> New<DirectHandle<T>, T> for MaybeDirectHandle<T> {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(MaybeDirectHandle<Name> as bytecode_generator::New: new(handle: DirectHandle<InternalizedString>) -> Self = MaybeDirectHandle::<Name>::from_direct_handle_internalized_string);
+rt::forward!(MaybeDirectHandle<Name> as bytecode_generator::New: new(handle: DirectHandle<InternalizedString>) -> Self = Self::from_direct_handle_internalized_string);
 
 impl<S: Copy, T: Copy> New<Handle<S>, S> for MaybeDirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: Handle<S>) -> Self { MaybeDirectHandle::<T>::from_handle::<S>(handle) }
 }
 
+impl<S: Copy, T: Copy> objects::New<MaybeDirectHandle<S>, S> for MaybeDirectHandle<T> {
+    #[inline(always)]
+    unsafe fn new(handle: MaybeDirectHandle<S>) -> Self {
+        MaybeDirectHandle::<T>::from_maybe_direct_handle::<S>(handle)
+    }
+}
+
 impl<T: Copy> New<MaybeHandle<T>, T> for MaybeDirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: MaybeHandle<T>) -> Self { MaybeDirectHandle::<T>::from_maybe_handle(handle) }
+}
+
+impl<T: Copy> ToHandle<DirectHandle<T>, T> for MaybeDirectHandle<T> {
+    #[inline(always)]
+    unsafe fn to_handle(this: Self, out: *mut DirectHandle<T>) -> bool { MaybeDirectHandle::<T>::to_handle(this, out) }
+}
+
+impl<T: Copy> To<DirectHandle<T>, T> for MaybeDirectHandle<T> {
+    #[inline(always)]
+    unsafe fn to(this: Self, out: *mut DirectHandle<T>) -> bool { MaybeDirectHandle::<T>::to(this, out) }
 }
 
 #[repr(C)]
@@ -600,15 +599,12 @@ pub struct MaybeObjectDirectHandle {
 impl MaybeObjectDirectHandle {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { reference_type: HeapObjectReferenceType::STRONG, handle: MaybeDirectHandle::<Object>::new() }
+        Self { reference_type: HeapObjectReferenceType::STRONG, handle: MaybeDirectHandle::new() }
     }
 
     #[inline]
     pub unsafe fn with_object(object: DirectHandle<Object>) -> Self {
-        Self {
-            reference_type: HeapObjectReferenceType::STRONG,
-            handle: MaybeDirectHandle::<Object>::from_direct_handle(object),
-        }
+        Self { reference_type: HeapObjectReferenceType::STRONG, handle: MaybeDirectHandle::from_direct_handle(object) }
     }
 
     #[inline]
@@ -630,18 +626,25 @@ impl MaybeObjectDirectHandle {
         object: DirectHandle<Object>,
         reference_type: HeapObjectReferenceType,
     ) -> Self {
-        Self { reference_type, handle: MaybeDirectHandle::<Object>::from_direct_handle(object) }
+        Self { reference_type, handle: MaybeDirectHandle::from_direct_handle(object) }
     }
 }
 
 #[inline]
-pub unsafe fn unchecked_cast<From: Copy, To: Copy>(value: MaybeHandle<From>) -> MaybeHandle<To> {
-    MaybeHandle::<To>::with_location(value.base.location())
+pub unsafe fn unchecked_cast<To: Copy, From: Copy>(value: MaybeHandle<From>) -> MaybeHandle<To> {
+    MaybeHandle::with_location(value.base.location())
 }
 
 impl<To: Copy, From: Copy> UncheckedCast<MaybeHandle<To>, To, From> for MaybeHandle<From> {
     #[inline(always)]
-    unsafe fn unchecked_cast(value: Self) -> MaybeHandle<To> { unchecked_cast::<From, To>(value) }
+    unsafe fn unchecked_cast(value: Self) -> MaybeHandle<To> { unchecked_cast::<To, From>(value) }
+}
+
+impl<T: Copy> ToHandle<DirectHandle<T>, T> for MaybeHandle<T> {
+    #[inline(always)]
+    unsafe fn to_handle(this: Self, out: *mut DirectHandle<T>) -> bool {
+        MaybeHandle::<T>::to_handle_direct_handle(this, out)
+    }
 }
 
 impl MaybeObjectHandle {
@@ -650,22 +653,18 @@ impl MaybeObjectHandle {
         object: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         isolate: *mut Isolate,
     ) -> Self {
-        let mut this = Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeHandle::<Object>::new() };
+        let mut this = Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeHandle::new() };
         let mut heap_object = TaggedHeapObject::new();
+        rt::dcheck!(!object.base.is_cleared_weak());
         if object.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
-            this.handle = MaybeHandle::<Object>::from_handle::<HeapObject>(handles::handle::<
-                TaggedHeapObject,
-                HeapObject,
-            >(heap_object, isolate));
+            this.handle = MaybeHandle::<Object>::from_handle(handles::handle::<HeapObject, TaggedHeapObject>(
+                heap_object,
+                isolate,
+            ));
             this.reference_type = HeapObjectReferenceType::WEAK;
         } else {
-            this.handle = MaybeHandle::<Object>::from_handle::<Object>(handles::handle::<TaggedObject, Object>(
-                cast::<
-                    TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-                    TaggedObject,
-                    Object,
-                    MaybeObject,
-                >(object),
+            this.handle = MaybeHandle::<Object>::from_handle(handles::handle::<Object, TaggedObject>(
+                cast::<Object, MaybeObject, _, TaggedObject>(object),
                 isolate,
             ));
             this.reference_type = HeapObjectReferenceType::STRONG;
@@ -678,25 +677,19 @@ impl MaybeObjectHandle {
         object: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         local_heap: *mut LocalHeap,
     ) -> Self {
-        let mut this = Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeHandle::<Object>::new() };
+        let mut this = Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeHandle::new() };
         let mut heap_object = TaggedHeapObject::new();
+        rt::dcheck!(!object.base.is_cleared_weak());
         if object.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
-            this.handle = MaybeHandle::<Object>::from_handle::<HeapObject>(handles::handle_local_heap::<
-                TaggedHeapObject,
-                HeapObject,
-            >(heap_object, local_heap));
+            this.handle = MaybeHandle::<Object>::from_handle(
+                handles::handle_local_heap::<HeapObject, TaggedHeapObject>(heap_object, local_heap),
+            );
             this.reference_type = HeapObjectReferenceType::WEAK;
         } else {
-            this.handle =
-                MaybeHandle::<Object>::from_handle::<Object>(handles::handle_local_heap::<TaggedObject, Object>(
-                    cast::<
-                        TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-                        TaggedObject,
-                        Object,
-                        MaybeObject,
-                    >(object),
-                    local_heap,
-                ));
+            this.handle = MaybeHandle::<Object>::from_handle(handles::handle_local_heap::<Object, TaggedObject>(
+                cast::<Object, MaybeObject, _, TaggedObject>(object),
+                local_heap,
+            ));
             this.reference_type = HeapObjectReferenceType::STRONG;
         }
         this
@@ -704,10 +697,7 @@ impl MaybeObjectHandle {
 
     #[inline]
     pub unsafe fn with_object(object: Handle<Object>) -> Self {
-        Self {
-            reference_type: HeapObjectReferenceType::STRONG,
-            handle: MaybeHandle::<Object>::from_handle::<Object>(object),
-        }
+        Self { reference_type: HeapObjectReferenceType::STRONG, handle: MaybeHandle::from_handle(object) }
     }
 
     #[inline]
@@ -726,9 +716,7 @@ impl MaybeObjectHandle {
     ) -> Self {
         Self {
             reference_type,
-            handle: MaybeHandle::<Object>::from_handle::<Object>(handles::handle::<TaggedObject, Object>(
-                object, isolate,
-            )),
+            handle: MaybeHandle::from_handle(handles::handle::<Object, TaggedObject>(object, isolate)),
         }
     }
 
@@ -737,7 +725,7 @@ impl MaybeObjectHandle {
         object: Handle<Object>,
         reference_type: HeapObjectReferenceType,
     ) -> Self {
-        Self { reference_type, handle: MaybeHandle::<Object>::from_handle::<Object>(object) }
+        Self { reference_type, handle: MaybeHandle::from_handle(object) }
     }
 
     #[inline]
@@ -753,7 +741,7 @@ impl MaybeObjectHandle {
     #[inline]
     pub unsafe fn deref(self) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         if matches!(self.reference_type, HeapObjectReferenceType::WEAK) {
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object_reference(cast::<TaggedObject, TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>, HeapObjectReference, Object>(self.handle.to_handle_checked().deref_object())))
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object_reference(cast::<HeapObjectReference, Object, _, _>(self.handle.to_handle_checked().deref_object())))
         } else {
             TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
                 self.handle.to_handle_checked().deref_object(),
@@ -786,14 +774,14 @@ pub unsafe fn print_map(os: *mut ostream, handle: MaybeHandle<Map>) -> *mut ostr
     if handle.base.is_null() {
         return print_str(os, c"null".as_ptr());
     }
-    print_code::<Map>(os, handle.to_handle_checked())
+    handles::print_map(os, handle.to_handle_checked())
 }
 
 #[inline]
 pub unsafe fn unchecked_cast_maybe_direct_handle<From: Copy>(
     value: MaybeDirectHandle<From>,
 ) -> MaybeDirectHandle<TrustedByteArray> {
-    MaybeDirectHandle::<TrustedByteArray>::from_maybe_handle(unchecked_cast::<From, TrustedByteArray>(value.handle))
+    MaybeDirectHandle::from_maybe_handle(unchecked_cast::<TrustedByteArray, _>(value.handle))
 }
 
 impl MaybeObjectDirectHandle {
@@ -802,27 +790,20 @@ impl MaybeObjectDirectHandle {
         object: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         isolate: *mut Isolate,
     ) -> Self {
-        let mut this =
-            Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeDirectHandle::<Object>::new() };
+        let mut this = Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeDirectHandle::new() };
         let mut heap_object = TaggedHeapObject::new();
         if object.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
             this.handle =
                 MaybeDirectHandle::<Object>::from_direct_handle_heap_object(direct_handle_tagged::<
-                    TaggedHeapObject,
                     HeapObject,
+                    TaggedHeapObject,
                 >(heap_object, isolate));
             this.reference_type = HeapObjectReferenceType::WEAK;
         } else {
-            this.handle =
-                MaybeDirectHandle::<Object>::from_direct_handle(direct_handle_tagged::<TaggedObject, Object>(
-                    cast::<
-                        TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-                        TaggedObject,
-                        Object,
-                        MaybeObject,
-                    >(object),
-                    isolate,
-                ));
+            this.handle = MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Object, TaggedObject>(
+                cast::<Object, MaybeObject, _, TaggedObject>(object),
+                isolate,
+            ));
             this.reference_type = HeapObjectReferenceType::STRONG;
         }
         this
@@ -833,15 +814,13 @@ impl MaybeObjectDirectHandle {
         object: TaggedWeak<Weak<CodeWrapper>>,
         isolate: *mut Isolate,
     ) -> Self {
-        let mut this =
-            Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeDirectHandle::<Object>::new() };
-        this.handle = MaybeDirectHandle::<Object>::from_direct_handle_code_wrapper(direct_handle_tagged::<
-            Tagged<CodeWrapper>,
-            CodeWrapper,
-        >(
-            make_strong::<CodeWrapper>(object),
-            isolate,
-        ));
+        let mut this = Self { reference_type: HeapObjectReferenceType::WEAK, handle: MaybeDirectHandle::new() };
+        // DCHECK(!object.IsCleared());
+        this.handle =
+            MaybeDirectHandle::<Object>::from_direct_handle_code_wrapper(direct_handle_tagged::<
+                CodeWrapper,
+                Tagged<CodeWrapper>,
+            >(make_strong(object), isolate));
         this.reference_type = HeapObjectReferenceType::WEAK;
         this
     }
@@ -858,10 +837,7 @@ impl MaybeObjectDirectHandle {
     /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn from_maybe_object_handle(object: MaybeObjectHandle) -> Self {
-        Self {
-            reference_type: object.reference_type,
-            handle: MaybeDirectHandle::<Object>::from_maybe_handle(object.handle),
-        }
+        Self { reference_type: object.reference_type, handle: MaybeDirectHandle::from_maybe_handle(object.handle) }
     }
 
     #[inline]
@@ -875,13 +851,13 @@ impl MaybeObjectDirectHandle {
         let mut other_handle = DirectHandle::<Object>::new();
         self.reference_type == (*other).reference_type
             && self.handle.to_handle(&raw mut this_handle) == (*other).handle.to_handle(&raw mut other_handle)
-            && this_handle.is_identical_to_direct_handle::<Object>(other_handle)
+            && this_handle.is_identical_to_direct_handle(other_handle)
     }
 
     #[inline]
     pub unsafe fn deref(self) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         if matches!(self.reference_type, HeapObjectReferenceType::WEAK) {
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object_reference(cast::<TaggedObject, TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>, HeapObjectReference, Object>(self.handle.to_handle_checked().deref_object())))
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object_reference(cast::<HeapObjectReference, Object, _, _>(self.handle.to_handle_checked().deref_object())))
         } else {
             TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
                 self.handle.to_handle_checked().deref_object(),

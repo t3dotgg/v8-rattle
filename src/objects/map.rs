@@ -5,12 +5,13 @@
 //
 // From src/objects/map-inl.h, src/objects/map.cc, src/objects/map.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::v8_internal::Internals;
 use crate::lib::algorithm::min;
 use crate::lib::atomic::{
     AtomicBaseTrue, AtomicBitsEx, AtomicMapBits1, AtomicMapBits3, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED,
-    MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, atomic,
+    MEMORY_ORDER_RELEASE, __atomic_base, atomic,
 };
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::optional::optional;
@@ -48,7 +49,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_layout::AllowFrom;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::init::bootstrapper::Bootstrapper;
-use crate::src::logging::log::{V8FileLogger, log};
+use crate::src::logging::log::V8FileLogger;
 use crate::src::objects::objects;
 use crate::src::objects::arguments::SloppyArgumentsElements;
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
@@ -96,7 +97,6 @@ use crate::src::objects::objects::{
     AccessorComponent, Object, PropertyNormalizationMode, TransitionFlag, TransitionKindFlag, WriteBarrierMode,
     is_custom_elements_receiver_map, is_special_receiver_map,
 };
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{
     is_null, is_null_object, is_undefined, is_undefined_object, is_uninitialized_hole_object,
 };
@@ -108,6 +108,7 @@ use crate::src::objects::property_details::{
 };
 use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::prototype_info::PrototypeInfo;
+use crate::src::objects::slots::SLOT_DATA_SIZE_U32;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged::{
@@ -122,6 +123,12 @@ use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
 use crate::src::utils::memcopy::copy_tagged;
 use crate::src::wasm::wasm_objects::{WasmCustomMap, WasmStruct, WasmTypeInfo};
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::heap::heap_layout::HeapLayout, src::objects::elements_kind::get_packed_elements_kind,
+    src::objects::elements_kind::is_holey_elements_kind, src::objects::heap_object::is_function_template_info,
+    src::objects::property_details::is_generalizable_to,
+};
 
 /// Objects with the same visitor id are processed in the same way by
 /// the heap visitors. The visitor ids for data only objects must precede
@@ -316,6 +323,7 @@ pub struct Map {
 }
 // Ensure that Torque-defined bit widths for |bit_field3| are as expected.
 const _: () = assert!(BIT_FIELD_SIZE_10 == DESCRIPTOR_INDEX_BIT_COUNT);
+const _: () = assert!(BIT_FIELD_SIZE_10 == DESCRIPTOR_INDEX_BIT_COUNT);
 const _: () = assert!(<BitField<i32, 10, 10>>::MAX >= MAX_NUMBER_OF_DESCRIPTORS as u32);
 const _: () = assert!(Map::SLACK_TRACKING_COUNTER_START as u32 <= <BitField<i32, 29, 3>>::MAX);
 
@@ -349,8 +357,7 @@ impl MapBits2 {
 
     #[inline]
     pub unsafe fn with_elements_kind(self, value: ElementsKind) -> Self {
-        self.base
-            .with::<ElementsKind, 2, 6, 0, 0, { BitField::<ElementsKind, 2, 6, u8>::MASK_ELEMENTS_KIND }, 0, 0>(value)
+        self.base.with::<_, 2, 6, 0, 0, { BitField::<ElementsKind, 2, 6, u8>::MASK_ELEMENTS_KIND }, 0, 0>(value)
     }
 }
 
@@ -392,22 +399,22 @@ impl MapBits3 {
 
     #[inline]
     pub unsafe fn with_is_dictionary_map(self, value: bool) -> Self {
-        self.base.with::<bool, 21, 1, { <BitField<bool, 21, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_21 }, 0, 0, 0>(value)
+        self.base.with::<_, 21, 1, { <BitField<bool, 21, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_21 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn with_owns_descriptors(self, value: bool) -> Self {
-        self.base.with::<bool, 22, 1, { <BitField<bool, 22, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0, 0, 0>(value)
+        self.base.with::<_, 22, 1, { <BitField<bool, 22, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn with_is_in_retained_map_list(self, value: bool) -> Self {
-        self.base.with::<bool, 23, 1, { <BitField<bool, 23, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0, 0, 0>(value)
+        self.base.with::<_, 23, 1, { <BitField<bool, 23, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn with_is_deprecated(self, value: bool) -> Self {
-        self.base.with::<bool, 24, 1, { <BitField<bool, 24, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0, 0, 0>(value)
+        self.base.with::<_, 24, 1, { <BitField<bool, 24, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -417,7 +424,7 @@ impl MapBits3 {
 
     #[inline]
     pub unsafe fn with_is_unstable(self, value: bool) -> Self {
-        self.base.with::<bool, 25, 1, { <BitField<bool, 25, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_25 }, 0, 0, 0>(value)
+        self.base.with::<_, 25, 1, { <BitField<bool, 25, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_25 }, 0, 0, 0>(value)
     }
 }
 
@@ -446,21 +453,18 @@ impl Map {
     pub unsafe fn instance_type(this: *const Self) -> InstanceType {
         // TODO(solanes, v8:7790, v8:11353, v8:11945): Make this and the setter
         // non-atomic when TSAN sees the map's store synchronization.
-        __atomic_base::<u16, __cxx_atomic_base_impl<u16>>::load(
-            &raw const (*this).instance_type.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).instance_type.base.base, MEMORY_ORDER_RELAXED)
     }
 }
 
 impl MapBits1 {
     #[inline]
-    pub unsafe fn new(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::from_value(p1) } }
+    pub unsafe fn new(p1: u8) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 impl MapBits2 {
     #[inline]
-    pub unsafe fn from_u8(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::from_value(p1) } }
+    pub unsafe fn from_u8(p1: u8) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u8>::new() } }
@@ -468,7 +472,7 @@ impl MapBits2 {
 
 impl MapBits3 {
     #[inline]
-    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
@@ -622,7 +626,7 @@ impl BitsEx {
 
     #[inline]
     pub unsafe fn with_map_kind(self, value: ExtendedMapKind) -> Self {
-        self.base.with::<ExtendedMapKind, 0, 3, 0, 0, { BitField::<ExtendedMapKind, 0, 3, u8>::MASK_EXTENDED_MAP_KIND }, 0, 0>(value)
+        self.base.with::<_, 0, 3, 0, 0, { BitField::<ExtendedMapKind, 0, 3, u8>::MASK_EXTENDED_MAP_KIND }, 0, 0>(value)
     }
 
     #[inline]
@@ -630,11 +634,11 @@ impl BitsEx {
 
     #[inline]
     pub unsafe fn with_map_size_in_words(self, value: u8) -> Self {
-        self.base.with::<u8, 3, 5, 0, 0, { BitField::<u8, 3, 5, u8>::MASK_U8 }, 0, 0>(value)
+        self.base.with::<_, 3, 5, 0, 0, { BitField::<u8, 3, 5, u8>::MASK_U8 }, 0, 0>(value)
     }
 
     #[inline]
-    pub unsafe fn from_u8(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::from_value(p1) } }
+    pub unsafe fn from_u8(p1: u8) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u8>::new() } }
@@ -677,23 +681,22 @@ impl Map {
     /// [instance descriptors]: describes the object.
     #[inline]
     pub unsafe fn instance_descriptors(this: *const Self) -> Tagged<DescriptorArray> {
-        let value = cast::<
-            TaggedUnion<Union<DescriptorArray, WasmStruct>>,
-            Tagged<DescriptorArray>,
-            DescriptorArray,
-            Union<DescriptorArray, WasmStruct>,
-        >((*this).instance_descriptors.load_2());
+        let value = cast::<DescriptorArray, Union<DescriptorArray, WasmStruct>, _, Tagged<DescriptorArray>>(
+            (*this).instance_descriptors.load_2(),
+        );
         // Fetching the instance descriptors of a Wasm map is safe as long as
         // that's the empty descriptor array (and not a Custom Descriptor).
+        // DCHECK(!is_wasm_struct_map(this) || HeapLayout::in_read_only_space(value));
         value
     }
 
     #[inline]
     pub unsafe fn set_custom_descriptor(this: *mut Self, value: Tagged<WasmStruct>, mode: WriteBarrierMode) {
-        <TaggedMember<Union<DescriptorArray, WasmStruct>>>::store_heap_object_ptr(
+        // DCHECK(is_wasm_struct_map(this));
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).instance_descriptors,
             this as *mut HeapObject,
-            <TaggedUnion<Union<DescriptorArray, WasmStruct>>>::from_tagged::<WasmStruct>(value),
+            <TaggedUnion<Union<DescriptorArray, WasmStruct>>>::from_tagged(value),
             mode,
         );
     }
@@ -703,14 +706,11 @@ impl Map {
         this: *const Self,
         p1: AcquireLoadTag,
     ) -> Tagged<DescriptorArray> {
-        cast::<
+        cast::<DescriptorArray, Union<DescriptorArray, WasmStruct>, _, _>(TaggedMember::acquire_load::<
             TaggedUnion<Union<DescriptorArray, WasmStruct>>,
-            Tagged<DescriptorArray>,
-            DescriptorArray,
-            Union<DescriptorArray, WasmStruct>,
-        >(<TaggedMember<Union<DescriptorArray, WasmStruct>>>::acquire_load::<
-            TaggedUnion<Union<DescriptorArray, WasmStruct>>,
-        >(&raw const (*this).instance_descriptors))
+        >(
+            &raw const (*this).instance_descriptors
+        ))
     }
 
     /// Use the high-level instance_descriptors/SetInstanceDescriptors instead.
@@ -721,12 +721,10 @@ impl Map {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<DescriptorArray, WasmStruct>>>::release_store::<
-            TaggedUnion<Union<DescriptorArray, WasmStruct>>,
-        >(
+        TaggedMember::release_store(
             &raw mut (*this).instance_descriptors,
             this as *mut HeapObject,
-            <TaggedUnion<Union<DescriptorArray, WasmStruct>>>::from_tagged::<DescriptorArray>(value),
+            <TaggedUnion<Union<DescriptorArray, WasmStruct>>>::from_tagged(value),
             mode,
         );
     }
@@ -751,7 +749,7 @@ impl Map {
         value: TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<UnionTransitionArray>>::store_heap_object_ptr_3(
+        TaggedMember::store_heap_object_ptr_3(
             &raw mut (*this).transitions_or_prototype_info,
             this as *mut HeapObject,
             value,
@@ -764,9 +762,7 @@ impl Map {
         this: *const Self,
         p1: AcquireLoadTag,
     ) -> TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        <TaggedMember<UnionTransitionArray>>::acquire_load::<
-            TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(&raw const (*this).transitions_or_prototype_info)
+        TaggedMember::acquire_load(&raw const (*this).transitions_or_prototype_info)
     }
 
     #[inline]
@@ -776,9 +772,12 @@ impl Map {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<UnionTransitionArray>>::release_store::<
-            TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(&raw mut (*this).transitions_or_prototype_info, this as *mut HeapObject, value, mode);
+        TaggedMember::release_store(
+            &raw mut (*this).transitions_or_prototype_info,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     /// [prototype]: implicit prototype object.
@@ -788,24 +787,19 @@ impl Map {
     /// [prototype]: implicit prototype object.
     #[inline]
     pub unsafe fn set_prototype(this: *mut Self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
-        <TaggedMember<JSPrototype>>::store_heap_object_ptr(
-            &raw mut (*this).prototype,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        // DCHECK(IsNull(value) || is_js_proxy(value) || is_wasm_object(value) || (is_js_object(value) &&
+        //     (HeapLayout::in_writable_shared_space(value) || value->map()->is_prototype_map())));
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).prototype, this as *mut HeapObject, value, mode);
     }
 
     /// [prototype_info]: Per-prototype metadata. Aliased with transitions
     /// (which prototype maps don't have).
     #[inline]
+    // DCHECK(this->is_prototype_map() || is_any_wasm_object_map(this));
     pub unsafe fn prototype_info(this: *const Self) -> TaggedUnionPrototypeInfo {
-        cast::<
-            TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            TaggedUnionPrototypeInfo,
-            Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>,
-            UnionTransitionArray,
-        >((*this).transitions_or_prototype_info.load_4())
+        cast::<Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>, UnionTransitionArray, _, _>(
+            (*this).transitions_or_prototype_info.load_4(),
+        )
     }
 
     #[inline]
@@ -813,14 +807,11 @@ impl Map {
         this: *const Self,
         p1: AcquireLoadTag,
     ) -> TaggedUnionPrototypeInfo {
-        cast::<
-            TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            TaggedUnionPrototypeInfo,
-            Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>,
-            UnionTransitionArray,
-        >(<TaggedMember<UnionTransitionArray>>::acquire_load::<
-            TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(&raw const (*this).transitions_or_prototype_info))
+        cast::<Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>, UnionTransitionArray, _, _>(
+            TaggedMember::acquire_load::<
+                TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            >(&raw const (*this).transitions_or_prototype_info),
+        )
     }
 
     #[inline]
@@ -830,7 +821,7 @@ impl Map {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<UnionTransitionArray>>::release_store::<TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>(&raw mut (*this).transitions_or_prototype_info, this as *mut HeapObject, TaggedUnion::<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_union::<Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>>(value), mode);
+        TaggedMember::release_store(&raw mut (*this).transitions_or_prototype_info, this as *mut HeapObject, TaggedUnion::<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_union(value), mode);
     }
 
     /// Sets prototype and constructor fields to null.
@@ -843,10 +834,10 @@ impl Map {
             TaggedObject::from_tagged_impl(null.base),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        <TaggedMember<JSPrototype>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).prototype,
             this as *mut HeapObject,
-            cast::<TaggedHeapObject, TaggedUnion<JSPrototype>, JSPrototype, HeapObject>(null),
+            cast::<JSPrototype, HeapObject, _, TaggedUnion<JSPrototype>>(null),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
@@ -868,7 +859,7 @@ impl Map {
         // UncheckedCast because Cast<JSPrototype>'s IsNull check goes through
         // get_read_only_roots() which is not yet usable during early RO-heap
         // initialization.
-        <TaggedMember<JSPrototype>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).prototype,
             this as *mut HeapObject,
             unchecked_cast_heap_object::<TaggedUnion<JSPrototype>>(null),
@@ -901,7 +892,7 @@ impl Map {
             this,
             Self::relaxed_bit_field(this)
                 .base
-                .with::<bool, 6, 1, 0, { BIT_FIELD_SHIFT_6 }, { BitField::<bool, 6, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 6, 1, 0, { BIT_FIELD_SHIFT_6 }, { BitField::<bool, 6, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -927,7 +918,7 @@ impl Map {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 0, 1, 0, { BIT_FIELD_SHIFT_0 }, { BitField::<bool, 0, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 0, 1, 0, { BIT_FIELD_SHIFT_0 }, { BitField::<bool, 0, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -943,7 +934,7 @@ impl Map {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 2, 1, 0, { BIT_FIELD_SHIFT_2 }, { BitField::<bool, 2, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 2, 1, 0, { BIT_FIELD_SHIFT_2 }, { BitField::<bool, 2, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -959,7 +950,7 @@ impl Map {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 4, 1, 0, { BIT_FIELD_SHIFT_4 }, { BitField::<bool, 4, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 4, 1, 0, { BIT_FIELD_SHIFT_4 }, { BitField::<bool, 4, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -980,7 +971,7 @@ impl Map {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 1, 1, 0, { BIT_FIELD_SHIFT_1 }, { BitField::<bool, 1, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 1, 1, 0, { BIT_FIELD_SHIFT_1 }, { BitField::<bool, 1, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -997,7 +988,7 @@ impl Map {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 3, 1, 0, { BIT_FIELD_SHIFT_3 }, { BitField::<bool, 3, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 3, 1, 0, { BIT_FIELD_SHIFT_3 }, { BitField::<bool, 3, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -1014,7 +1005,7 @@ impl Map {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 5, 1, 0, { BIT_FIELD_SHIFT_5 }, { BitField::<bool, 5, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 5, 1, 0, { BIT_FIELD_SHIFT_5 }, { BitField::<bool, 5, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -1032,7 +1023,7 @@ impl Map {
             this,
             Self::bit_field2(this)
                 .base
-                .with::<bool, 0, 1, 0, { BIT_FIELD_SHIFT_0 }, { BitField::<bool, 0, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 0, 1, 0, { BIT_FIELD_SHIFT_0 }, { BitField::<bool, 0, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -1047,7 +1038,7 @@ impl Map {
             this,
             Self::bit_field2(this)
                 .base
-                .with::<bool, 1, 1, 0, { BIT_FIELD_SHIFT_1 }, { BitField::<bool, 1, 1, u8>::MASK_BOOL }, 0, 0>(value),
+                .with::<_, 1, 1, 0, { BIT_FIELD_SHIFT_1 }, { BitField::<bool, 1, 1, u8>::MASK_BOOL }, 0, 0>(value),
         );
     }
 
@@ -1065,7 +1056,7 @@ impl Map {
             this,
             Self::relaxed_bit_field3(this)
                 .base
-                .with::<bool, 22, 1, { <BitField<bool, 22, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0, 0, 0>(value),
+                .with::<_, 22, 1, { <BitField<bool, 22, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0, 0, 0>(value),
         );
     }
 
@@ -1082,7 +1073,7 @@ impl Map {
             this,
             Self::release_acquire_bit_field3(this)
                 .base
-                .with::<bool, 24, 1, { <BitField<bool, 24, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0, 0, 0>(value),
+                .with::<_, 24, 1, { <BitField<bool, 24, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0, 0, 0>(value),
         );
     }
 
@@ -1099,7 +1090,7 @@ impl Map {
             this,
             Self::relaxed_bit_field3(this)
                 .base
-                .with::<bool, 23, 1, { <BitField<bool, 23, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0, 0, 0>(value),
+                .with::<_, 23, 1, { <BitField<bool, 23, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0, 0, 0>(value),
         );
     }
 
@@ -1116,7 +1107,7 @@ impl Map {
             this,
             Self::release_acquire_bit_field3(this)
                 .base
-                .with::<bool, 20, 1, { <BitField<bool, 20, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_20 }, 0, 0, 0>(value),
+                .with::<_, 20, 1, { <BitField<bool, 20, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_20 }, 0, 0, 0>(value),
         );
     }
 
@@ -1131,7 +1122,7 @@ impl Map {
             this,
             Self::relaxed_bit_field3(this)
                 .base
-                .with::<bool, 26, 1, { <BitField<bool, 26, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_26 }, 0, 0, 0>(value),
+                .with::<_, 26, 1, { <BitField<bool, 26, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_26 }, 0, 0, 0>(value),
         );
     }
 
@@ -1146,7 +1137,7 @@ impl Map {
             this,
             Self::bit_field3(this)
                 .base
-                .with::<bool, 27, 1, { <BitField<bool, 27, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_27 }, 0, 0, 0>(value),
+                .with::<_, 27, 1, { <BitField<bool, 27, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_27 }, 0, 0, 0>(value),
         );
     }
 
@@ -1165,7 +1156,7 @@ impl Map {
             this,
             Self::bit_field3(this)
                 .base
-                .with::<bool, 28, 1, { <BitField<bool, 28, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_28 }, 0, 0, 0>(value),
+                .with::<_, 28, 1, { <BitField<bool, 28, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_28 }, 0, 0, 0>(value),
         );
     }
 
@@ -1204,7 +1195,7 @@ pub unsafe fn is_meta_map_heap_object(obj: TaggedHeapObject) -> bool {
     if !is_map_heap_object(obj) {
         return false;
     }
-    is_meta_map(unchecked_cast_heap_object::<Tagged<Map>>(obj))
+    is_meta_map(unchecked_cast_heap_object(obj))
 }
 
 #[inline]
@@ -1213,6 +1204,7 @@ pub unsafe fn is_meta_map_heap_object_ptr(obj: *const HeapObject) -> bool {
 }
 
 #[inline]
+// DCHECK_IMPLIES(map->is_extended_map(), !is_meta_map(map));
 pub unsafe fn is_extended_map(map: Tagged<Map>) -> bool { Map::is_extended_map(map.arrow()) }
 
 #[inline(always)]
@@ -1220,14 +1212,14 @@ pub unsafe fn is_extended_map_heap_object(obj: TaggedHeapObject) -> bool {
     if !is_map_heap_object(obj) {
         return false;
     }
-    is_extended_map(unchecked_cast_heap_object::<Tagged<Map>>(obj))
+    is_extended_map(unchecked_cast_heap_object(obj))
 }
 
 #[inline]
 pub unsafe fn is_js_interceptor_map(map: Tagged<Map>) -> bool {
     is_extended_map(map)
         && matches!(
-            ExtendedMap::map_kind(unchecked_cast_2::<Map, Tagged<ExtendedMap>>(map).arrow()),
+            ExtendedMap::map_kind(unchecked_cast_2::<_, Tagged<ExtendedMap>>(map).arrow()),
             ExtendedMapKind::JSInterceptorMap
         )
 }
@@ -1324,7 +1316,7 @@ impl Map {
             isolate,
             fast_map,
             Self::elements_kind(fast_map.arrow().arrow().arrow()),
-            DirectHandle::<JSPrototype>::new(),
+            DirectHandle::new(),
             mode,
             use_cache,
             reason,
@@ -1359,6 +1351,7 @@ impl Map {
     #[inline]
     pub unsafe fn last_added(this: *const Self) -> InternalIndex {
         let number_of_own_descriptors = Self::number_of_own_descriptors(this);
+        rt::dcheck!(number_of_own_descriptors > 0);
         InternalIndex::new(number_of_own_descriptors.wrapping_sub(1) as usize)
     }
 
@@ -1370,6 +1363,7 @@ impl Map {
 
     #[inline]
     pub unsafe fn set_number_of_own_descriptors(this: *mut Self, number: i32) {
+        // DCHECK_LE(number, instance_descriptors()->number_of_descriptors());
         check_le_3!(
             number as u32,
             MAX_NUMBER_OF_DESCRIPTORS as u32,
@@ -1389,6 +1383,7 @@ impl Map {
     #[inline]
     pub unsafe fn set_enum_length(this: *mut Self, length: i32) {
         if length != INVALID_ENUM_CACHE_SENTINEL {
+            rt::dcheck!(length <= Self::number_of_own_descriptors(this));
             check_le_3!(
                 length as u32,
                 MAX_NUMBER_OF_DESCRIPTORS as u32,
@@ -1416,64 +1411,44 @@ impl Map {
         } else {
             unreachable!();
         }
+        rt::dcheck!(!HeapLayout::in_young_generation_heap_object(result.base));
         result
     }
 
     #[inline]
     pub unsafe fn visitor_id(this: *const Self) -> VisitorId {
-        VisitorId::from_raw(__atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
-            &raw const (*this).visitor_id.base.base,
-            MEMORY_ORDER_RELAXED,
-        ) as u32)
+        VisitorId::from_raw(__atomic_base::load(&raw const (*this).visitor_id.base.base, MEMORY_ORDER_RELAXED) as u32)
     }
 
     #[inline]
     pub unsafe fn set_visitor_id(this: *mut Self, id: VisitorId) {
-        let _cmp = cmp_lt_impl_lhs::<u32>(id as u32, 256);
+        let _cmp = cmp_lt_impl_lhs(id as u32, 256);
         rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(id) < 256");
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::store(
-            &raw mut (*this).visitor_id.base.base,
-            id as u8,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).visitor_id.base.base, id as u8, MEMORY_ORDER_RELAXED);
     }
 
     /// Size in words or VARIABLE_SIZE_SENTINEL if instances do not have
     /// a fixed size.
     #[inline]
     pub unsafe fn instance_size_in_words(this: *const Self) -> i32 {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
-            &raw const (*this).instance_size_in_words.base.base,
-            MEMORY_ORDER_RELAXED,
-        ) as i32
+        __atomic_base::load(&raw const (*this).instance_size_in_words.base.base, MEMORY_ORDER_RELAXED) as i32
     }
 
     #[inline]
     pub unsafe fn instance_size_in_words_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> i32 {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
-            &raw const (*this).instance_size_in_words.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        ) as i32
+        __atomic_base::load(&raw const (*this).instance_size_in_words.base.base, MEMORY_ORDER_ACQUIRE) as i32
     }
 
     /// Size in words or VARIABLE_SIZE_SENTINEL if instances do not have
     /// a fixed size.
     #[inline]
     pub unsafe fn set_instance_size_in_words(this: *mut Self, value: i32) {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::store(
-            &raw mut (*this).instance_size_in_words.base.base,
-            value as u8,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).instance_size_in_words.base.base, value as u8, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn set_instance_size_in_words_with_release_store_tag(this: *mut Self, value: i32, p2: ReleaseStoreTag) {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::store(
-            &raw mut (*this).instance_size_in_words.base.base,
-            value as u8,
-            MEMORY_ORDER_RELEASE,
-        );
+        __atomic_base::store(&raw mut (*this).instance_size_in_words.base.base, value as u8, MEMORY_ORDER_RELEASE);
     }
 
     /// Instance size.
@@ -1490,8 +1465,9 @@ impl Map {
     #[inline(always)]
     pub unsafe fn instance_size_in_words_from_bytes(size_in_bytes: i32) -> i32 {
         check!(is_aligned_i32_i32(size_in_bytes, TAGGED_SIZE), c"IsAligned(size_in_bytes, kTaggedSize)");
+        rt::dcheck!(size_in_bytes as u32 <= JSObject::MAX_INSTANCE_SIZE as u32);
         let size_in_words = size_in_bytes >> TAGGED_SIZE_LOG2;
-        let _cmp = cmp_le_impl_i32_lhs::<u32>(size_in_words as u32, MAX_UINT8);
+        let _cmp = cmp_le_impl_i32_lhs(size_in_words as u32, MAX_UINT8);
         rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(size_in_words) <= kMaxUInt8");
         size_in_words
     }
@@ -1520,7 +1496,7 @@ impl Map {
     pub unsafe fn inobject_properties_start_or_constructor_function_index(this: *const Self) -> u8 {
         // TODO(solanes, v8:7790, v8:11353): Make this and the setter non-atomic
         // when TSAN sees the map's store synchronization.
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
+        __atomic_base::load(
             &raw const (*this).inobject_properties_start_or_constructor_function_index.base.base,
             MEMORY_ORDER_RELAXED,
         )
@@ -1531,7 +1507,7 @@ impl Map {
     /// JSObject maps, or the constructor function index in case of primitive maps.
     #[inline]
     pub unsafe fn set_inobject_properties_start_or_constructor_function_index(this: *mut Self, value: u8) {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::store(
+        __atomic_base::store(
             &raw mut (*this).inobject_properties_start_or_constructor_function_index.base.base,
             value,
             MEMORY_ORDER_RELAXED,
@@ -1540,13 +1516,14 @@ impl Map {
 
     /// Get/set the in-object property area start offset in words in the object.
     #[inline]
+    // DCHECK(is_js_object_map(this));
     pub unsafe fn get_in_object_properties_start_in_words(this: *const Self) -> u8 {
         Self::inobject_properties_start_or_constructor_function_index(this)
     }
 
     #[inline]
     pub unsafe fn set_in_object_properties_start_in_words(this: *mut Self, value: u8) {
-        check!(is_js_object_map(<Tagged<Self>>::from_ptr(this)), c"IsJSObjectMap(this)");
+        check!(is_js_object_map(Tagged::from_ptr(this)), c"IsJSObjectMap(this)");
         Self::set_inobject_properties_start_or_constructor_function_index(this, value);
     }
 
@@ -1558,11 +1535,15 @@ impl Map {
     #[inline]
     pub unsafe fn has_out_of_object_properties(this: *const Self) -> bool {
         let ret_ = Self::used_or_unused_instance_size_in_words(this) < JSObject::FIELDS_ADDED;
+        rt::dcheck!(
+            ret_ == (Self::get_in_object_properties(this) < Self::number_of_fields(this, ConcurrencyMode::Synchronous))
+        );
         ret_
     }
 
     /// Count of properties allocated in the object (JSObject only).
     #[inline]
+    // DCHECK(is_js_object_map(this));
     pub unsafe fn get_in_object_properties(this: *const Self) -> i32 {
         Self::instance_size_in_words(this).wrapping_sub(Self::get_in_object_properties_start_in_words(this) as i32)
     }
@@ -1572,12 +1553,13 @@ impl Map {
         // We allow WasmNull here so builtins can produce error messages when
         // called from Wasm, without having to special-case WasmNull at every
         // caller of such a builtin.
+        // DCHECK(is_primitive_map(this) || instance_type() == WASM_NULL_TYPE);
         Self::inobject_properties_start_or_constructor_function_index(this) as i32
     }
 
     #[inline]
     pub unsafe fn set_constructor_function_index(this: *mut Self, value: i32) {
-        check!(is_primitive_map(<Tagged<Self>>::from_ptr(this)), c"IsPrimitiveMap(this)");
+        check!(is_primitive_map(Tagged::from_ptr(this)), c"IsPrimitiveMap(this)");
         Self::set_inobject_properties_start_or_constructor_function_index(this, value as u8);
     }
 
@@ -1588,11 +1570,7 @@ impl Map {
 
     #[inline]
     pub unsafe fn set_instance_type(this: *mut Self, value: InstanceType) {
-        __atomic_base::<u16, __cxx_atomic_base_impl<u16>>::store(
-            &raw mut (*this).instance_type.base.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).instance_type.base.base, value, MEMORY_ORDER_RELAXED);
     }
 
     /// Size of this map object.
@@ -1600,7 +1578,8 @@ impl Map {
     pub unsafe fn allocated_size(this: *const Self) -> i32 {
         if Self::is_extended_map(this) {
             // This is an extended map, figure out its size from the extended map kind.
-            let self_ = unchecked_cast_ptr::<Self, ExtendedMap, Tagged<Self>>(this);
+            let self_ = unchecked_cast_ptr::<ExtendedMap, _, Tagged<Self>>(this);
+            // DCHECK_LE(ExtendedMap::MINIMUM_SIZE, self->map_size());
             return ExtendedMap::map_size(self_.arrow());
         }
         // This is either a meta map or a regular map. Currently they have the same
@@ -1612,7 +1591,9 @@ impl Map {
     /// available in the instance (only used for JSObject in fast mode).
     #[inline]
     pub unsafe fn unused_property_fields(this: *const Self) -> i32 {
+        // DCHECK(!is_any_wasm_object_map(this));
         let value = Self::used_or_unused_instance_size_in_words(this);
+        // DCHECK_IMPLIES(!is_js_object_map(this), value == 0);
         let unused: i32 = if value >= JSObject::FIELDS_ADDED {
             Self::instance_size_in_words(this).wrapping_sub(value)
         } else {
@@ -1629,7 +1610,9 @@ impl Map {
         // Like Map::unused_property_fields(), but returns 0 for out of object
         // properties.
 
+        // DCHECK(!is_any_wasm_object_map(this));
         let value = Self::used_or_unused_instance_size_in_words(this);
+        // DCHECK_IMPLIES(!is_js_object_map(this), value == 0);
         if value >= JSObject::FIELDS_ADDED {
             return Self::instance_size_in_words(this).wrapping_sub(value);
         }
@@ -1649,10 +1632,8 @@ impl Map {
     /// Note that this encoding requires that H = JSObject::FIELDS_ADDED.
     #[inline]
     pub unsafe fn used_or_unused_instance_size_in_words(this: *const Self) -> i32 {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
-            &raw const (*this).used_or_unused_instance_size_in_words.base.base,
-            MEMORY_ORDER_RELAXED,
-        ) as i32
+        __atomic_base::load(&raw const (*this).used_or_unused_instance_size_in_words.base.base, MEMORY_ORDER_RELAXED)
+            as i32
     }
 
     /// This byte encodes either the instance size without the in-object slack or
@@ -1668,9 +1649,9 @@ impl Map {
     /// Note that this encoding requires that H = JSObject::FIELDS_ADDED.
     #[inline]
     pub unsafe fn set_used_or_unused_instance_size_in_words(this: *mut Self, value: i32) {
-        let _cmp = cmp_le_impl_i32_lhs::<u32>(value as u32, 255);
+        let _cmp = cmp_le_impl_i32_lhs(value as u32, 255);
         rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(value) <= 255");
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::store(
+        __atomic_base::store(
             &raw mut (*this).used_or_unused_instance_size_in_words.base.base,
             value as u8,
             MEMORY_ORDER_RELAXED,
@@ -1682,6 +1663,7 @@ impl Map {
     /// is equal to the instance size).
     #[inline]
     pub unsafe fn used_instance_size(this: *const Self) -> i32 {
+        // DCHECK(!is_any_wasm_object_map(this));
         let words = Self::used_or_unused_instance_size_in_words(this);
         if words < JSObject::FIELDS_ADDED {
             // All in-object properties are used and the words is tracking the slack
@@ -1695,33 +1677,37 @@ impl Map {
     #[inline]
     pub unsafe fn set_in_object_unused_property_fields(this: *mut Self, value: i32) {
         const { assert!(JSObject::FIELDS_ADDED == JSObject::HEADER_SIZE / TAGGED_SIZE) };
-        if !is_js_object_map(<Tagged<Self>>::from_ptr(this)) {
+        if !is_js_object_map(Tagged::from_ptr(this)) {
             check_eq!(0, value, c"0 == value");
             Self::set_used_or_unused_instance_size_in_words(this, 0);
             return;
         }
         check_le_2!(0, value, c"0 <= value");
+        rt::dcheck!(value <= Self::get_in_object_properties(this));
         let used_inobject_properties = Self::get_in_object_properties(this).wrapping_sub(value);
         Self::set_used_or_unused_instance_size_in_words(
             this,
             Self::get_in_object_property_offset(this, used_inobject_properties) / TAGGED_SIZE,
         );
+        rt::dcheck!(value == Self::unused_property_fields(this));
     }
 
     /// Updates the counters tracking unused fields in the property array.
     #[inline]
     pub unsafe fn set_out_of_object_unused_property_fields(this: *mut Self, value: i32) {
         const { assert!(JSObject::FIELDS_ADDED == JSObject::HEADER_SIZE / TAGGED_SIZE) };
-        let _cmp = cmp_lt_impl_lhs::<u32>(value as u32, JSObject::FIELDS_ADDED);
+        let _cmp = cmp_lt_impl_lhs(value as u32, JSObject::FIELDS_ADDED);
         rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(value) < JSObject::kFieldsAdded");
         // For out of object properties "used_instance_size_in_words" byte encodes
         // the slack in the property array.
         Self::set_used_or_unused_instance_size_in_words(this, value);
+        rt::dcheck!(value == Self::unused_property_fields(this));
     }
 
     #[inline]
     pub unsafe fn copy_unused_property_fields(this: *mut Self, map: Tagged<Self>) {
         Self::set_used_or_unused_instance_size_in_words(this, Self::used_or_unused_instance_size_in_words(map.arrow()));
+        // DCHECK_EQ(unused_property_fields(), map->unused_property_fields());
     }
 
     #[inline]
@@ -1739,6 +1725,7 @@ impl Map {
         } else {
             Self::account_added_out_of_object_property_field(this, value);
         }
+        // DCHECK_EQ(new_unused, unused_property_fields());
     }
 
     #[inline]
@@ -1747,29 +1734,32 @@ impl Map {
         if unused_in_property_array < 0 {
             unused_in_property_array += JSObject::FIELDS_ADDED;
         }
-        let _cmp = cmp_lt_impl_lhs::<u32>(unused_in_property_array as u32, JSObject::FIELDS_ADDED);
+        let _cmp = cmp_lt_impl_lhs(unused_in_property_array as u32, JSObject::FIELDS_ADDED);
         rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(unused_in_property_array) < JSObject::kFieldsAdded");
         Self::set_used_or_unused_instance_size_in_words(this, unused_in_property_array);
+        rt::dcheck!(unused_in_property_array == Self::unused_property_fields(this));
     }
 
     /// Maps for Wasm objects can use certain fields for other purposes.
     #[inline]
+    // DCHECK(is_any_wasm_object_map(this));
     pub unsafe fn wasm_byte1(this: *const Self) -> u8 {
         Self::inobject_properties_start_or_constructor_function_index(this)
     }
 
     #[inline]
+    // DCHECK(is_any_wasm_object_map(this));
     pub unsafe fn wasm_byte2(this: *const Self) -> u8 { Self::used_or_unused_instance_size_in_words(this) as u8 }
 
     #[inline]
     pub unsafe fn set_wasm_byte1(this: *mut Self, value: u8) {
-        check!(is_any_wasm_object_map(<Tagged<Self>>::from_ptr(this)), c"IsAnyWasmObjectMap(this)");
+        check!(is_any_wasm_object_map(Tagged::from_ptr(this)), c"IsAnyWasmObjectMap(this)");
         Self::set_inobject_properties_start_or_constructor_function_index(this, value);
     }
 
     #[inline]
     pub unsafe fn set_wasm_byte2(this: *mut Self, value: u8) {
-        check!(is_any_wasm_object_map(<Tagged<Self>>::from_ptr(this)), c"IsAnyWasmObjectMap(this)");
+        check!(is_any_wasm_object_map(Tagged::from_ptr(this)), c"IsAnyWasmObjectMap(this)");
         Self::set_used_or_unused_instance_size_in_words(this, value as i32);
     }
 
@@ -1802,20 +1792,13 @@ impl Map {
     /// Atomic accessors, used for allowlisting legitimate concurrent accesses.
     #[inline]
     pub unsafe fn relaxed_bit_field(this: *const Self) -> MapBits1 {
-        __atomic_base::<MapBits1, __cxx_atomic_base_impl<MapBits1>>::load(
-            &raw const (*this).bit_field.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).bit_field.base, MEMORY_ORDER_RELAXED)
     }
 
     /// Atomic accessors, used for allowlisting legitimate concurrent accesses.
     #[inline]
     pub unsafe fn set_relaxed_bit_field(this: *mut Self, value: MapBits1) {
-        __atomic_base::<MapBits1, __cxx_atomic_base_impl<MapBits1>>::store(
-            &raw mut (*this).bit_field.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).bit_field.base, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
@@ -1846,36 +1829,22 @@ impl Map {
 
     #[inline]
     pub unsafe fn relaxed_bit_field3(this: *const Self) -> MapBits3 {
-        __atomic_base::<MapBits3, __cxx_atomic_base_impl<MapBits3>>::load(
-            &raw const (*this).bit_field3.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).bit_field3.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn set_relaxed_bit_field3(this: *mut Self, value: MapBits3) {
-        __atomic_base::<MapBits3, __cxx_atomic_base_impl<MapBits3>>::store(
-            &raw mut (*this).bit_field3.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).bit_field3.base, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn release_acquire_bit_field3(this: *const Self) -> MapBits3 {
-        __atomic_base::<MapBits3, __cxx_atomic_base_impl<MapBits3>>::load(
-            &raw const (*this).bit_field3.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
+        __atomic_base::load(&raw const (*this).bit_field3.base, MEMORY_ORDER_ACQUIRE)
     }
 
     #[inline]
     pub unsafe fn set_release_acquire_bit_field3(this: *mut Self, value: MapBits3) {
-        __atomic_base::<MapBits3, __cxx_atomic_base_impl<MapBits3>>::store(
-            &raw mut (*this).bit_field3.base,
-            value,
-            MEMORY_ORDER_RELEASE,
-        );
+        __atomic_base::store(&raw mut (*this).bit_field3.base, value, MEMORY_ORDER_RELEASE);
     }
 
     #[inline]
@@ -1885,30 +1854,30 @@ impl Map {
 
     #[inline]
     pub unsafe fn should_be_fast_prototype_map(this: *const Self) -> bool {
+        rt::dcheck!(Self::is_prototype_map(this));
         if !Self::has_prototype_info(this) {
             return false;
         }
         PrototypeInfo::should_be_fast_map(
-            cast::<
-                TaggedUnionPrototypeInfo,
-                Tagged<PrototypeInfo>,
-                PrototypeInfo,
-                Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>,
-            >(Self::prototype_info(this))
+            cast::<PrototypeInfo, Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>, _, Tagged<PrototypeInfo>>(
+                Self::prototype_info(this),
+            )
             .arrow(),
         )
     }
 
     #[inline]
+    // DCHECK(is_prototype_map());
     pub unsafe fn has_prototype_info(this: *const Self) -> bool { is_prototype_info(Self::prototype_info(this).base) }
 
     #[inline]
     pub unsafe fn try_get_prototype_info(this: *const Self, result: *mut Tagged<PrototypeInfo>) -> bool {
+        // DCHECK(is_prototype_map() || is_any_wasm_object_map(this));
         let maybe_proto_info = Self::prototype_info(this).base;
         if !is_prototype_info(maybe_proto_info) {
             return false;
         }
-        *result = cast::<TaggedObject, Tagged<PrototypeInfo>, PrototypeInfo, Object>(maybe_proto_info);
+        *result = cast::<PrototypeInfo, Object, _, _>(maybe_proto_info);
         true
     }
 
@@ -1925,38 +1894,18 @@ impl Map {
             let maybe_proto_shared_closure_info = TaggedObject::from_tagged_impl(
                 PrototypeInfo::prototype_shared_closure_info(proto_info.arrow()).base.base,
             );
-            if try_cast::<
-                TaggedObject,
-                Tagged<PrototypeSharedClosureInfo>,
-                PrototypeSharedClosureInfo,
-                Object,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                false,
-            >(maybe_proto_shared_closure_info, result)
-            {
+            if try_cast::<PrototypeSharedClosureInfo, _, _, _, _, _, _, _, _, _, _>(
+                maybe_proto_shared_closure_info,
+                result,
+            ) {
                 return true;
             }
         } else {
             let maybe_proto_shared_closure_info = Self::prototype_info(this).base;
-            if try_cast::<
-                TaggedObject,
-                Tagged<PrototypeSharedClosureInfo>,
-                PrototypeSharedClosureInfo,
-                Object,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                false,
-            >(maybe_proto_shared_closure_info, result)
-            {
+            if try_cast::<PrototypeSharedClosureInfo, _, _, _, _, _, _, _, _, _, _>(
+                maybe_proto_shared_closure_info,
+                result,
+            ) {
                 return true;
             }
         }
@@ -1968,19 +1917,18 @@ impl Map {
         this: *mut Self,
         closure_infos: Tagged<PrototypeSharedClosureInfo>,
     ) {
+        rt::dcheck!(Self::is_prototype_map(this));
         let mut proto_info = <Tagged<PrototypeInfo>>::new();
         if Self::try_get_prototype_info(this, &raw mut proto_info) {
             PrototypeInfo::set_prototype_shared_closure_info(
                 proto_info.arrow(),
-                <TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>>>::from_tagged::<PrototypeSharedClosureInfo>(
-                    closure_infos,
-                ),
+                TaggedUnion::from_tagged(closure_infos),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
             Self::set_prototype_info(
                 this,
-                TaggedUnionPrototypeInfo::from_tagged::<PrototypeSharedClosureInfo>(closure_infos),
+                TaggedUnionPrototypeInfo::from_tagged(closure_infos),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
@@ -2005,9 +1953,9 @@ impl Map {
         if !is_any_object_that_can_be_tracked_as_prototype(maybe_prototype) {
             return false;
         }
-        *out_validity_cell_holder_map =
-            HeapObject::map(cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(maybe_prototype).arrow()
-                as *const HeapObject);
+        *out_validity_cell_holder_map = HeapObject::map(
+            cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(maybe_prototype).arrow() as *const HeapObject,
+        );
         true
     }
 
@@ -2127,10 +2075,10 @@ impl Map {
     pub unsafe fn notify_leaf_map_layout_change(this: *mut Self, isolate: *mut Isolate) {
         if Self::is_stable(this) {
             Self::mark_unstable(this);
-            DependentCode::deoptimize_dependency_groups_tagged::<Self>(
+            DependentCode::deoptimize_dependency_groups_tagged(
                 isolate,
-                <Tagged<Self>>::from_ptr(this),
-                Flags::<u32, u32, u32>::from_flag(DependentCode::PROTOTYPE_CHECK_GROUP),
+                Tagged::from_ptr(this),
+                Flags::from_flag(DependentCode::PROTOTYPE_CHECK_GROUP),
             );
         }
     }
@@ -2141,6 +2089,10 @@ impl Map {
         let type_ = Self::instance_type(this);
         // JSExternalObjects are non-extensible and thus the map is allocated in
         // read only sapce.
+        rt::dcheck!(
+            !is_maybe_read_only_js_object(type_)
+                || HeapLayout::in_read_only_space(TaggedHeapObject::from_heap_object(this as *const HeapObject))
+        );
         is_js_object(type_) && !is_maybe_read_only_js_object(type_)
     }
 }
@@ -2166,7 +2118,7 @@ pub unsafe fn is_primitive(obj: TaggedObject) -> bool {
     if obj.base.is_smi() {
         return true;
     }
-    is_primitive_map(HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj).arrow()))
+    is_primitive_map(HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(obj).arrow()))
 }
 
 impl Map {
@@ -2196,8 +2148,10 @@ impl Map {
 
     #[inline]
     pub unsafe fn append_descriptor(this: *mut Self, isolate: *mut Isolate, desc: *mut Descriptor) {
+        rt::dcheck!(AllowJSObjectModification::is_allowed(isolate));
         let descriptors = Self::instance_descriptors(this);
         let number_of_own_descriptors = Self::number_of_own_descriptors(this);
+        // DCHECK(descriptors->number_of_descriptors() == number_of_own_descriptors);
         // The following two operations need to happen before the marking write
         // barrier.
         DescriptorArray::append(descriptors.arrow(), desc);
@@ -2208,6 +2162,7 @@ impl Map {
         }
         let details = Descriptor::get_details(desc);
         if matches!(details.location(), PropertyLocation::Field) {
+            rt::dcheck!(Self::unused_property_fields(this) > 0);
             Self::account_added_property_field(this);
         }
     }
@@ -2220,7 +2175,7 @@ impl Map {
         if !HeapObject::is_heap_object_object(object) {
             return false;
         }
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object);
+        let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(object);
         HeapObject::map(heap_object.arrow()).base.base.eq(meta_map.base.base)
     }
 
@@ -2242,12 +2197,15 @@ impl Map {
         // so just compare object's map against current map's meta map.
         let meta_map = HeapObject::map(this as *const HeapObject);
         if Self::concurrent_is_heap_object_with_map(object, meta_map) {
+            rt::dcheck!(is_map(object));
             // Sanity check - only contextful maps can transition.
-            *back_pointer = cast::<TaggedObject, Tagged<Self>, Self, Object>(object);
+            // DCHECK(IsNativeContext(meta_map->native_context_or_null()));
+            *back_pointer = cast::<Self, Object, _, _>(object);
             return true;
         }
         // If it was a map that'd mean that there are maps from different native
         // contexts in the transition tree.
+        rt::dcheck!(!is_map(object));
         false
     }
 
@@ -2258,7 +2216,7 @@ impl Map {
         check!(is_map_heap_object(value), c"IsMap(value)");
         check!(is_undefined(Self::get_back_pointer(this)), c"IsUndefined(GetBackPointer())");
         let _cmp = cmp_eq_impl_object_object(
-            Self::get_constructor_raw(cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(value).arrow()),
+            Self::get_constructor_raw(cast::<Self, HeapObject, _, Tagged<Self>>(value).arrow()),
             Self::constructor_or_back_pointer(this),
         );
         rt::check!(_cmp, v8_fatal, c"Cast<Map>(value)->GetConstructorRaw() == constructor_or_back_pointer()");
@@ -2272,8 +2230,8 @@ impl Map {
         cmode: ConcurrencyMode,
     ) -> Tagged<Self> {
         TransitionsAccessor::search_special(
-            &mut TransitionsAccessor::new(isolate, <Tagged<Self>>::from_ptr(this), is_concurrent(cmode)),
-            <Tagged<Symbol>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).elements_transition_symbol()),
+            &mut TransitionsAccessor::new(isolate, Tagged::from_ptr(this), is_concurrent(cmode)),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).elements_transition_symbol()),
         )
     }
 
@@ -2282,9 +2240,10 @@ impl Map {
     pub unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> {
         let value = TaggedObject::from_tagged_impl((*this).dependent_code.load_2().base.base);
         if !is_dependent_code(value) {
+            // DCHECK(is_wasm_struct_map(this) || is_wasm_custom_map(Tagged<Map>(this)));
             return DependentCode::empty_dependent_code(&get_read_only_roots());
         }
-        cast::<TaggedObject, Tagged<DependentCode>, DependentCode, Object>(value)
+        cast::<DependentCode, Object, _, _>(value)
     }
 }
 
@@ -2296,10 +2255,11 @@ impl Map {
     pub unsafe fn set_dependent_code(this: *mut Self, value: Tagged<DependentCode>, mode: WriteBarrierMode) {
         // Only the Factory may call this for Wasm object maps, when default-
         // initializing them. Use the WB mode as a sentinel for that situation.
-        <TaggedMember<Union<DependentCode, Self>>>::store_heap_object_ptr(
+        // DCHECK(mode == SKIP_WRITE_BARRIER || !is_any_wasm_object_map(this));
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).dependent_code,
             this as *mut HeapObject,
-            <TaggedUnion<Union<DependentCode, Self>>>::from_tagged::<DependentCode>(value),
+            <TaggedUnion<Union<DependentCode, Self>>>::from_tagged(value),
             mode,
         );
     }
@@ -2310,17 +2270,15 @@ impl Map {
     /// from type checks in generated code.
     #[inline]
     pub unsafe fn immediate_supertype_map(this: *const Self) -> Tagged<Self> {
+        // DCHECK(is_any_wasm_object_map(this));
         // dependent_code slot is reused for the supertype map on Wasm maps.
-        cast::<TaggedUnion<Union<DependentCode, Self>>, Tagged<Self>, Self, Union<DependentCode, Self>>(
-            (*this).dependent_code.load_2(),
-        )
+        cast::<Self, Union<DependentCode, Self>, _, _>((*this).dependent_code.load_2())
     }
 
     #[inline]
+    // DCHECK(is_any_wasm_object_map(this));
     pub unsafe fn has_immediate_supertype_map(this: *const Self) -> bool {
-        is_union_tagged::<Union<DependentCode, Self>, TaggedHeapObject, Self, CastTraitsMap, ()>(
-            (*this).dependent_code.load_2(),
-        )
+        is_union_tagged::<Self, _, _, CastTraitsMap, _>((*this).dependent_code.load_2())
     }
 
     /// [immediate_supertype_map]: overlaid onto the "dependent_code" field,
@@ -2329,10 +2287,11 @@ impl Map {
     /// from type checks in generated code.
     #[inline]
     pub unsafe fn set_immediate_supertype_map(this: *mut Self, value: Tagged<Self>, mode: WriteBarrierMode) {
-        <TaggedMember<Union<DependentCode, Self>>>::store_heap_object_ptr(
+        // DCHECK(is_any_wasm_object_map(this));
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).dependent_code,
             this as *mut HeapObject,
-            <TaggedUnion<Union<DependentCode, Self>>>::from_tagged::<Self>(value),
+            <TaggedUnion<Union<DependentCode, Self>>>::from_tagged(value),
             mode,
         );
     }
@@ -2354,9 +2313,7 @@ impl Map {
         this: *const Self,
         p1: RelaxedLoadTag,
     ) -> TaggedUnion<Union<Smi, Cell>, TaggedObject> {
-        <TaggedMember<Union<Smi, Cell>>>::relaxed_load::<TaggedUnion<Union<Smi, Cell>, TaggedObject>>(
-            &raw const (*this).prototype_validity_cell,
-        )
+        TaggedMember::relaxed_load(&raw const (*this).prototype_validity_cell)
     }
 
     /// [prototype_validity_cell]: Cell containing the validity bit for prototype
@@ -2378,12 +2335,7 @@ impl Map {
         p2: RelaxedStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Smi, Cell>>>::relaxed_store::<TaggedUnion<Union<Smi, Cell>, TaggedObject>>(
-            &raw mut (*this).prototype_validity_cell,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::relaxed_store(&raw mut (*this).prototype_validity_cell, this as *mut HeapObject, value, mode);
     }
 
     /// [constructor]: points back to the function or FunctionTemplateInfo
@@ -2398,6 +2350,7 @@ impl Map {
     #[inline]
     pub unsafe fn constructor_or_back_pointer(this: *const Self) -> TaggedObject {
         let value = (*this).constructor_or_back_pointer_or_native_context.load_object();
+        // DCHECK(!is_context_map(this));
         value
     }
 
@@ -2412,6 +2365,7 @@ impl Map {
     /// and with the Wasm type info for WebAssembly object maps.
     #[inline]
     pub unsafe fn set_constructor_or_back_pointer(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        // DCHECK(IsNull(value) || !is_context_map(this));
         <TaggedMember<Object>>::store_object(
             &raw mut (*this).constructor_or_back_pointer_or_native_context,
             this as *mut HeapObject,
@@ -2425,21 +2379,22 @@ impl Map {
         this: *const Self,
         p1: RelaxedLoadTag,
     ) -> TaggedObject {
-        let value = <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
+        let value = TaggedMember::relaxed_load::<TaggedObject>(
             &raw const (*this).constructor_or_back_pointer_or_native_context,
         );
+        // DCHECK(!is_context_map(this));
         value
     }
 
     #[inline]
+    // DCHECK(is_context_map(this) || is_meta_map(this));
     pub unsafe fn native_context(this: *const Self) -> Tagged<NativeContext> {
-        cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(
-            (*this).constructor_or_back_pointer_or_native_context.load_object(),
-        )
+        cast::<NativeContext, Object, _, _>((*this).constructor_or_back_pointer_or_native_context.load_object())
     }
 
     #[inline]
     pub unsafe fn set_native_context(this: *mut Self, value: Tagged<NativeContext>, mode: WriteBarrierMode) {
+        // DCHECK(is_context_map(this) || is_meta_map(this));
         <TaggedMember<Object>>::store_object(
             &raw mut (*this).constructor_or_back_pointer_or_native_context,
             this as *mut HeapObject,
@@ -2451,6 +2406,7 @@ impl Map {
     #[inline]
     pub unsafe fn native_context_or_null(this: *const Self) -> TaggedObject {
         let value = (*this).constructor_or_back_pointer_or_native_context.load_object();
+        // DCHECK((IsNull(value) || IsNativeContext(value)) && (is_context_map(this) || is_meta_map(this)));
         value
     }
 
@@ -2459,18 +2415,22 @@ impl Map {
     #[inline]
     pub unsafe fn raw_native_context_or_null(this: *const Self) -> TaggedObject {
         let value = (*this).constructor_or_back_pointer_or_native_context.load_object();
+        // DCHECK(IsNull(value) || IsNativeContext(value) || value == Smi::uninitialized_deserialization_value());
+        // DCHECK(is_context_map(this) || is_meta_map(this));
         value
     }
 
     #[inline]
+    // DCHECK(is_wasm_struct_map(this) || is_wasm_array_map(this) || is_wasm_func_ref_map(this) ||
+    //     is_wasm_continuation_object_map(this) || is_wasm_custom_map_map(this));
     pub unsafe fn wasm_type_info(this: *const Self) -> Tagged<WasmTypeInfo> {
-        cast::<TaggedObject, Tagged<WasmTypeInfo>, WasmTypeInfo, Object>(
-            (*this).constructor_or_back_pointer_or_native_context.load_object(),
-        )
+        cast::<WasmTypeInfo, Object, _, _>((*this).constructor_or_back_pointer_or_native_context.load_object())
     }
 
     #[inline]
     pub unsafe fn set_wasm_type_info(this: *mut Self, value: Tagged<WasmTypeInfo>, mode: WriteBarrierMode) {
+        // DCHECK(is_wasm_struct_map(this) || is_wasm_array_map(this) || is_wasm_func_ref_map(this) ||
+        //     is_wasm_continuation_object_map(this) || is_wasm_custom_map_map(this));
         <TaggedMember<Object>>::store_object(
             &raw mut (*this).constructor_or_back_pointer_or_native_context,
             this as *mut HeapObject,
@@ -2488,7 +2448,7 @@ impl Map {
             // Smi validity cells should always be considered valid.
             return true;
         }
-        Cell::maybe_value(cast::<TaggedObject, Tagged<Cell>, Cell, Object>(validity_cell).arrow())
+        Cell::maybe_value(cast::<Cell, Object, _, Tagged<Cell>>(validity_cell).arrow())
             .base
             .ne(Self::PROTOTYPE_CHAIN_INVALID.base)
     }
@@ -2498,6 +2458,7 @@ impl Map {
         let context_meta_map =
             HeapObject::map(HeapObject::map(context.arrow() as *const HeapObject).arrow() as *const HeapObject);
         let this_meta_map = HeapObject::map(this as *const HeapObject);
+        // DCHECK_NE(context_meta_map, get_read_only_roots().meta_map());
         this_meta_map.base.base.eq(context_meta_map.base.base)
     }
 
@@ -2512,13 +2473,15 @@ impl Map {
         // so just compare object's map against current map's meta map.
         let meta_map = HeapObject::map(this as *const HeapObject);
         while Self::concurrent_is_heap_object_with_map(maybe_constructor, meta_map) {
+            rt::dcheck!(is_map(maybe_constructor));
             // Sanity check - only contextful maps can transition.
-            maybe_constructor = Self::constructor_or_back_pointer(
-                cast::<TaggedObject, Tagged<Self>, Self, Object>(maybe_constructor).arrow(),
-            );
+            // DCHECK(IsNativeContext(meta_map->native_context_or_null()));
+            maybe_constructor =
+                Self::constructor_or_back_pointer(cast::<Self, Object, _, Tagged<Self>>(maybe_constructor).arrow());
         }
         // If it was a map that'd mean that there are maps from different native
         // contexts in the transition tree.
+        rt::dcheck!(!is_map(maybe_constructor));
         maybe_constructor
     }
 
@@ -2556,6 +2519,7 @@ impl Map {
     #[inline]
     pub unsafe fn inobject_slack_tracking_step(this: *mut Self, isolate: *mut Isolate) {
         // Slack tracking should only be performed on an initial map.
+        rt::dcheck!(is_undefined(Self::get_back_pointer(this)));
         if !Self::is_inobject_slack_tracking_in_progress(this) {
             return;
         }
@@ -2563,7 +2527,7 @@ impl Map {
         if counter == Self::SLACK_TRACKING_COUNTER_END {
             // The last decrement must happen under the map_updater_access mutex,
             // together with the instance size changes.
-            MapUpdater::complete_inobject_slack_tracking(isolate, <Tagged<Self>>::from_ptr(this));
+            MapUpdater::complete_inobject_slack_tracking(isolate, Tagged::from_ptr(this));
         } else {
             Self::set_construction_counter(this, counter.wrapping_sub(1));
         }
@@ -2574,6 +2538,7 @@ impl Map {
         let max_slack = size_limit.wrapping_sub(old_size);
         check_le_2!(0, max_slack, c"0 <= max_slack");
         if old_size < 4 {
+            rt::dcheck!(1 <= max_slack);
             return 1;
         }
         max_slack.min(old_size / 4)
@@ -2595,19 +2560,12 @@ pub unsafe fn extended_map_size_for_kind(kind: ExtendedMapKind) -> i32 {
 impl ExtendedMap {
     #[inline]
     pub unsafe fn relaxed_bit_field_ex(this: *const Self) -> BitsEx {
-        __atomic_base::<BitsEx, __cxx_atomic_base_impl<BitsEx>>::load(
-            &raw const (*this).bit_field_ex.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).bit_field_ex.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn set_relaxed_bit_field_ex(this: *mut Self, value: BitsEx) {
-        __atomic_base::<BitsEx, __cxx_atomic_base_impl<BitsEx>>::store(
-            &raw mut (*this).bit_field_ex.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).bit_field_ex.base, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
@@ -2635,8 +2593,9 @@ impl ExtendedMap {
 
     #[inline]
     pub unsafe fn set_map_kind_and_size(this: *mut Self, kind: ExtendedMapKind, size_in_bytes: i32) {
+        rt::dcheck!(is_aligned_i32_i32(size_in_bytes, TAGGED_SIZE));
         let size_in_words = size_in_bytes >> TAGGED_SIZE_LOG2;
-        let _cmp = cmp_le_impl_i32_lhs::<u32>(size_in_words as u32, MAX_UINT8);
+        let _cmp = cmp_le_impl_i32_lhs(size_in_words as u32, MAX_UINT8);
         rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(size_in_words) <= kMaxUInt8");
         Self::set_relaxed_bit_field_ex(
             this,
@@ -2655,7 +2614,7 @@ impl NormalizedMapCache {
 #[inline(always)]
 pub unsafe fn is_normalized_map_cache(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_normalized_map_cache_heap_object(ho)
 }
 
@@ -2665,8 +2624,7 @@ pub unsafe fn is_normalized_map_cache_heap_object(obj: TaggedHeapObject) -> bool
         return false;
     }
     if *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-        cast::<TaggedHeapObject, Tagged<WeakFixedArray>, WeakFixedArray, HeapObject>(obj).arrow()
-            as *const FixedArrayBase,
+        cast::<WeakFixedArray, HeapObject, _, Tagged<WeakFixedArray>>(obj).arrow() as *const FixedArrayBase,
     )) != NormalizedMapCache::ENTRIES
     {
         return false;
@@ -2677,17 +2635,17 @@ pub unsafe fn is_normalized_map_cache_heap_object(obj: TaggedHeapObject) -> bool
 impl Map {
     /// Return the map of the root of object's prototype chain.
     pub unsafe fn get_prototype_chain_root_map(this: *const Self, isolate: *mut Isolate) -> Tagged<Self> {
-        if is_js_receiver_map(<Tagged<Self>>::from_ptr(this)) {
-            return <Tagged<Self>>::from_ptr(this);
+        if is_js_receiver_map(Tagged::from_ptr(this)) {
+            return Tagged::from_ptr(this);
         }
         let constructor_function_index = Self::get_constructor_function_index(this);
         if constructor_function_index != Self::NO_CONSTRUCTOR_FUNCTION_INDEX {
-            let native_context = <Tagged<Context>>::from_tagged::<NativeContext>(Context::native_context(
-                Isolate::context(isolate).arrow(),
+            let native_context =
+                <Tagged<Context>>::from_tagged(Context::native_context(Isolate::context(isolate).arrow()));
+            let constructor_function = cast::<JSFunction, Object, _, Tagged<JSFunction>>(Context::get_no_cell(
+                native_context.arrow(),
+                constructor_function_index,
             ));
-            let constructor_function = cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(
-                Context::get_no_cell(native_context.arrow(), constructor_function_index),
-            );
             return JSFunction::initial_map(constructor_function.arrow());
         }
         HeapObject::map(ReadOnlyRoots::from_isolate(isolate).null_value().base.arrow() as *const HeapObject)
@@ -2700,9 +2658,10 @@ impl Map {
         if is_primitive_map(map) {
             let constructor_function_index = Self::get_constructor_function_index(map.arrow());
             if constructor_function_index != Self::NO_CONSTRUCTOR_FUNCTION_INDEX {
-                return optional::from_v(cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(
-                    Context::get_no_cell(native_context.arrow(), constructor_function_index),
-                ));
+                return optional::from_value(cast::<JSFunction, Object, _, Tagged<JSFunction>>(Context::get_no_cell(
+                    native_context.arrow(),
+                    constructor_function_index,
+                )));
             }
         }
         optional::new()
@@ -3065,7 +3024,7 @@ impl Map {
         rt::object!(string, name = objects::to_string(Self::instance_type(map.arrow())));
         v8_fatal(
             c"Instance type %s (code %d) not mapped to VisitorId.".as_ptr(),
-            rt::va!(string::c_str(name), instance_type),
+            rt::va!(string::c_str_i8(name), instance_type),
         )
     }
 
@@ -3073,7 +3032,7 @@ impl Map {
 
     pub unsafe fn wrap_field_type(type_: DirectHandle<FieldType>) -> MaybeObjectDirectHandle {
         if is_class(type_.deref_field_type()) {
-            return MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_map(
+            return MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_map(
                 FieldType::as_class_direct_handle(type_),
             ));
         }
@@ -3083,16 +3042,12 @@ impl Map {
     pub unsafe fn unwrap_field_type(
         wrapped_type: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) -> Tagged<FieldType, TaggedObject> {
+        rt::dcheck!(!wrapped_type.base.is_cleared_weak());
         let mut heap_object = TaggedHeapObject::new();
         if wrapped_type.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
-            return cast::<TaggedHeapObject, Tagged<FieldType, TaggedObject>, FieldType, HeapObject>(heap_object);
+            return cast::<FieldType, HeapObject, _, _>(heap_object);
         }
-        cast::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            Tagged<FieldType, TaggedObject>,
-            FieldType,
-            MaybeObject,
-        >(wrapped_type)
+        cast::<FieldType, MaybeObject, _, _>(wrapped_type)
     }
 
     pub unsafe fn copy_with_field(
@@ -3105,6 +3060,7 @@ impl Map {
         mut representation: Representation,
         flag: TransitionFlag,
     ) -> MaybeHandle<Self> {
+        // DCHECK(map->instance_descriptors() ->search(*name, map->number_of_own_descriptors()) .is_not_found());
         // Ensure the descriptor array does not get too big.
         if Self::number_of_own_descriptors(map.arrow().arrow().arrow()) >= MAX_NUMBER_OF_DESCRIPTORS {
             return MaybeHandle::new();
@@ -3126,7 +3082,7 @@ impl Map {
         let wrapped_type = Self::wrap_field_type(type_);
         let mut d =
             Descriptor::data_field(name, offset, attributes, constness, representation, &raw const wrapped_type);
-        MaybeHandle::from_handle::<Self>(Self::copy_add_descriptor(isolate, map, &raw mut d, flag))
+        MaybeHandle::from_handle(Self::copy_add_descriptor(isolate, map, &raw mut d, flag))
     }
 
     pub unsafe fn copy_with_constant(
@@ -3174,6 +3130,7 @@ impl Map {
     ) -> bool {
         // If fields were added (or removed), rewrite the instance.
         *old_number_of_fields = Self::number_of_fields(this, cmode);
+        rt::dcheck!(target_number_of_fields >= *old_number_of_fields);
         if target_number_of_fields != *old_number_of_fields {
             return true;
         }
@@ -3208,7 +3165,9 @@ impl Map {
         // In-object slack tracking may have reduced the object size of the new map.
         // In that case, succeed if all existing fields were inobject, and they still
         // fit within the new inobject size.
+        rt::dcheck!(target_inobject < Self::get_in_object_properties(this));
         if target_number_of_fields <= target_inobject {
+            rt::dcheck!(target_number_of_fields.wrapping_add(target_unused) == target_inobject);
             return false;
         }
         // Otherwise, properties will need to be moved to the backing store.
@@ -3262,6 +3221,7 @@ impl Map {
 
     pub unsafe fn deprecate_transition_tree(this: *mut Self, isolate: *mut Isolate) {
         check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
+        rt::dcheck!(Self::can_be_deprecated(this));
         Self::deprecate_transition_tree_impl(this, isolate);
     }
 
@@ -3270,33 +3230,34 @@ impl Map {
             return;
         }
         let mut no_gc = DisallowGarbageCollection::new();
-        let mut transitions = TransitionsAccessor::new(isolate, <Tagged<Self>>::from_ptr(this), false);
+        let mut transitions = TransitionsAccessor::new(isolate, Tagged::from_ptr(this), false);
         TransitionsAccessor::for_each_transition_mutrtcvoid(
             &raw mut transitions,
             &raw mut no_gc,
             move |map: Tagged<Self>| {
                 Self::deprecate_transition_tree_impl(map.arrow(), isolate);
             },
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
         );
+        rt::dcheck!(!is_function_template_info(Self::constructor_or_back_pointer(this)));
         Self::set_is_deprecated(this, true);
-        if V8_FLAGS.log_maps.to_bool() {
-            if V8_FLAGS.log.to_bool() {
+        if V8_FLAGS.log_maps.to_value() {
+            if V8_FLAGS.log.to_value() {
                 V8FileLogger::map_event_disallow_garbage_collection(
                     Isolate::v8_file_logger(isolate),
                     &raw mut no_gc,
                     c"Deprecate".as_ptr(),
-                    <Tagged<Self>>::from_ptr(this),
+                    Tagged::from_ptr(this),
                     <Tagged<Self>>::new(),
-                    std::ptr::null::<i8>(),
+                    ptr::null(),
                     TaggedHeapObject::new(),
                 );
             }
         }
-        DependentCode::deoptimize_dependency_groups_tagged::<Self>(
+        DependentCode::deoptimize_dependency_groups_tagged(
             isolate,
-            <Tagged<Self>>::from_ptr(this),
-            Flags::<u32, u32, u32>::from_flag(DependentCode::TRANSITION_GROUP),
+            Tagged::from_ptr(this),
+            Flags::from_flag(DependentCode::TRANSITION_GROUP),
         );
         Self::notify_leaf_map_layout_change(this, isolate);
     }
@@ -3316,8 +3277,7 @@ impl Map {
         let back_pointer = TaggedObject::from_tagged_impl(Self::get_back_pointer(this).base);
         if nof == 0
             || is_undefined_object(back_pointer)
-            || Self::number_of_own_descriptors(cast::<TaggedObject, Tagged<Self>, Self, Object>(back_pointer).arrow())
-                == nof
+            || Self::number_of_own_descriptors(cast::<Self, Object, _, Tagged<Self>>(back_pointer).arrow()) == nof
         {
             return;
         }
@@ -3325,7 +3285,7 @@ impl Map {
         // Replace descriptors by new_descriptors in all maps that share it. The old
         // descriptors will not be trimmed in the mark-compactor, we need to mark
         // all its elements.
-        let mut current = <Tagged<Self>>::from_ptr(this);
+        let mut current = Tagged::from_ptr(this);
         while Self::instance_descriptors(current.arrow()).base.base.eq(to_replace.base.base) {
             let mut next = <Tagged<Self>>::new();
             if !Self::try_get_back_pointer(current.arrow(), &raw mut next) {
@@ -3344,7 +3304,7 @@ impl Map {
     }
 
     pub unsafe fn find_root_map(this: *const Self) -> Tagged<Self> {
-        let mut result = <Tagged<Self>>::from_ptr(this);
+        let mut result = Tagged::from_ptr(this);
         loop {
             let mut parent = <Tagged<Self>>::new();
             if !Self::try_get_back_pointer(result.arrow(), &raw mut parent) {
@@ -3355,7 +3315,8 @@ impl Map {
     }
 
     pub unsafe fn find_field_owner(this: *const Self, descriptor: InternalIndex) -> Tagged<Self> {
-        let mut result = <Tagged<Self>>::from_ptr(this);
+        // DCHECK_EQ(PropertyLocation::kField, instance_descriptors(ACQUIRE_LOAD)->get_details(descriptor).location());
+        let mut result = Tagged::from_ptr(this);
         loop {
             let mut parent = <Tagged<Self>>::new();
             if !Self::try_get_back_pointer(result.arrow(), &raw mut parent) {
@@ -3379,7 +3340,7 @@ pub unsafe fn search_migration_target(isolate: *mut Isolate, old_map: Tagged<Map
         }
     }
     if target.base.is_null() {
-        return <Tagged<Map>>::new();
+        return Tagged::new();
     }
     target
 }
@@ -3388,29 +3349,26 @@ impl Map {
     pub unsafe fn try_update(isolate: *mut Isolate, old_map: Handle<Self>) -> MaybeHandle<Self> {
         rt::object!(no_deoptimization = DisallowDeoptimization::construct_with_isolate(isolate));
         if !Self::is_deprecated(old_map.arrow().arrow()) {
-            return MaybeHandle::from_handle::<Self>(old_map);
+            return MaybeHandle::from_handle(old_map);
         }
-        if FlagValues::FAST_MAP_UPDATE.to_bool() {
+        if FlagValues::FAST_MAP_UPDATE.to_value() {
             let target_map = search_migration_target(isolate, old_map.deref());
             if !target_map.base.is_null() {
-                return MaybeHandle::from_handle::<Self>(handle::<Tagged<Self>, Self>(target_map, isolate));
+                return MaybeHandle::from_handle(handle::<Self, Tagged<Self>>(target_map, isolate));
             }
         }
         let mut new_map = MapUpdater::try_update_no_lock(isolate, old_map.deref(), ConcurrencyMode::Synchronous);
         if !new_map.base.base.base.base.base.has_value() {
             return MaybeHandle::new();
         }
-        if FlagValues::FAST_MAP_UPDATE.to_bool() {
+        if FlagValues::FAST_MAP_UPDATE.to_value() {
             TransitionsAccessor::set_migration_target(
                 isolate,
-                DirectHandle::<Self>::from_handle(old_map),
-                *optional::<Tagged<Self>>::deref_mut(&raw mut new_map),
+                DirectHandle::from_handle(old_map),
+                *optional::deref_mut(&raw mut new_map),
             );
         }
-        MaybeHandle::from_handle::<Self>(handle::<Tagged<Self>, Self>(
-            *optional::<Tagged<Self>>::deref_mut(&raw mut new_map),
-            isolate,
-        ))
+        MaybeHandle::from_handle(handle::<Self, Tagged<Self>>(*optional::deref_mut(&raw mut new_map), isolate))
     }
 
     /// Tries to replay property transitions starting from this (root) map using
@@ -3430,7 +3388,7 @@ impl Map {
         // reads, but this currently leads to odd behavior (see the linked bug).
         // Investigate and fix this properly. Also below and in called functions.
         let old_descriptors = Self::instance_descriptors_with_acquire_load_tag(old_map.arrow(), ACQUIRE_LOAD);
-        let mut new_map = <Tagged<Self>>::from_ptr(this);
+        let mut new_map = Tagged::from_ptr(this);
         let mut range = InternalIndexRange::with_max(root_nof as usize, old_nof as usize);
         let mut begin = InternalIndexRange::begin(&raw mut range);
         let end = InternalIndexRange::end(&raw mut range);
@@ -3444,25 +3402,31 @@ impl Map {
                 old_details.attributes(),
             );
             if transition.base.is_null() {
-                return <Tagged<Self>>::new();
+                return Tagged::new();
             }
             new_map = transition;
             let new_descriptors = Self::instance_descriptors_with_acquire_load_tag(new_map.arrow(), ACQUIRE_LOAD);
             let new_details = DescriptorArray::get_details(new_descriptors.arrow(), i);
+            rt::dcheck!(old_details.kind() == new_details.kind());
+            rt::dcheck!(old_details.attributes() == new_details.attributes());
             if !is_generalizable_to_property_constness(old_details.constness(), new_details.constness()) {
-                return <Tagged<Self>>::new();
+                return Tagged::new();
             }
+            rt::dcheck!(is_generalizable_to(old_details.location(), new_details.location()));
             if !Representation::fits_into(&old_details.representation(), new_details.representation()) {
-                return <Tagged<Self>>::new();
+                return Tagged::new();
             }
             if matches!(new_details.location(), PropertyLocation::Field) {
                 if matches!(new_details.kind(), PropertyKind::Data) {
                     let new_type = DescriptorArray::get_field_type(new_descriptors.arrow(), i);
+                    rt::dcheck!(matches!(old_details.kind(), PropertyKind::Data));
+                    rt::dcheck!(matches!(old_details.location(), PropertyLocation::Field));
                     let old_type = DescriptorArray::get_field_type(old_descriptors.arrow(), i);
                     if !FieldType::now_is(old_type, new_type) {
-                        return <Tagged<Self>>::new();
+                        return Tagged::new();
                     }
                 } else {
+                    rt::dcheck!(matches!(new_details.kind(), PropertyKind::Accessor));
                     unreachable!();
                 }
             } else if matches!(old_details.location(), PropertyLocation::Field)
@@ -3470,12 +3434,12 @@ impl Map {
                     .base
                     .ne(DescriptorArray::get_strong_value(new_descriptors.arrow(), i).base)
             {
-                return <Tagged<Self>>::new();
+                return Tagged::new();
             }
             InternalIndex::inc(&raw mut begin);
         }
         if Self::number_of_own_descriptors(new_map.arrow()) != old_nof {
-            return <Tagged<Self>>::new();
+            return Tagged::new();
         }
         new_map
     }
@@ -3484,7 +3448,7 @@ impl Map {
         if !Self::is_deprecated(map.arrow().arrow().arrow()) {
             return map;
         }
-        if FlagValues::FAST_MAP_UPDATE.to_bool() {
+        if FlagValues::FAST_MAP_UPDATE.to_value() {
             let target_map = search_migration_target(isolate, map.deref());
             if !target_map.base.is_null() {
                 return DirectHandle::with_object(target_map, isolate);
@@ -3492,7 +3456,7 @@ impl Map {
         }
         {
             rt::local!(t = MapUpdater::construct(isolate, map));
-            DirectHandle::<Self>::from_handle(MapUpdater::update(t))
+            DirectHandle::from_handle(MapUpdater::update(t))
         }
     }
 
@@ -3500,10 +3464,7 @@ impl Map {
         check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
         // Only supports adding slack to owned descriptors.
         check!(Self::owns_descriptors(map.arrow().arrow().arrow()), c"map->owns_descriptors()");
-        let descriptors = DirectHandle::<DescriptorArray>::with_object(
-            Self::instance_descriptors(map.arrow().arrow().arrow()),
-            isolate,
-        );
+        let descriptors = DirectHandle::with_object(Self::instance_descriptors(map.arrow().arrow().arrow()), isolate);
         let old_size = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
         if slack <= DescriptorArray::number_of_slack_descriptors(descriptors.arrow().arrow().arrow()) as i32 {
             return;
@@ -3538,19 +3499,20 @@ impl Map {
         if is_undefined_object(next) {
             return;
         }
-        let mut current = cast::<TaggedObject, Tagged<Self>, Self, Object>(next);
+        let mut current = cast::<Self, Object, _, Tagged<Self>>(next);
         while Self::instance_descriptors(current.arrow()).base.base.eq(descriptors.deref().base.base) {
             TaggedObject::assign(&raw mut next, Self::get_back_pointer(current.arrow()).base);
             // Initial maps and special transition maps never share their descriptors
             // with child property transitions, so {current} must be a property
             // transition map and cannot be an initial map or a special transition map.
             check!(!is_undefined_object(next), c"!IsUndefined(next)");
+            // DCHECK_NE(Cast<Map>(next)->number_of_own_descriptors(), current->number_of_own_descriptors());
             Self::update_descriptors(
                 current.arrow(),
                 new_descriptors.deref(),
                 Self::number_of_own_descriptors(current.arrow()),
             );
-            current = cast::<TaggedObject, Tagged<Self>, Self, Object>(next);
+            current = cast::<Self, Object, _, Tagged<Self>>(next);
         }
     }
 
@@ -3560,7 +3522,7 @@ impl Map {
         isolate: *mut Isolate,
         prototype: DirectHandle<JSPrototype>,
     ) -> DirectHandle<Self> {
-        let mut map = DirectHandle::<Self>::with_object(
+        let mut map = DirectHandle::with_object(
             JSFunction::initial_map(
                 Context::object_function(Isolate::native_context(isolate).arrow().arrow() as *const Context).arrow(),
             ),
@@ -3573,8 +3535,7 @@ impl Map {
             return DirectHandle::from_handle(Isolate::slow_object_with_null_prototype_map(isolate));
         }
         if is_js_object_that_can_be_tracked_as_prototype_heap_object(prototype.deref_3().base) {
-            let js_prototype =
-                cast::<DirectHandle<JSPrototype>, DirectHandle<JSObject>, JSObject, JSPrototype>(prototype);
+            let js_prototype = cast::<JSObject, JSPrototype, _, DirectHandle<JSObject>>(prototype);
             if !Self::is_prototype_map(
                 HeapObject::map(js_prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
             ) {
@@ -3585,7 +3546,7 @@ impl Map {
                 Isolate::context(isolate),
             ) {
                 let info = Self::get_or_create_prototype_info(
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(js_prototype),
+                    DirectHandle::from_direct_handle_js_object(js_prototype),
                     isolate,
                 );
                 // TODO(verwaest): Use inobject slack tracking for this map.
@@ -3594,12 +3555,12 @@ impl Map {
                     .base
                     .get_heap_object_if_weak_weak(&raw mut map_obj)
                 {
-                    map = direct_handle_tagged::<Tagged<Self>, Self>(
-                        cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(map_obj),
+                    map = direct_handle_tagged::<Self, Tagged<Self>>(
+                        cast::<Self, HeapObject, _, Tagged<Self>>(map_obj),
                         isolate,
                     );
                 } else {
-                    map = DirectHandle::<Self>::from_handle(Self::copy_initial_map(isolate, map));
+                    map = DirectHandle::from_handle(Self::copy_initial_map(isolate, map));
                     Self::set_prototype_isolate(isolate, map, prototype, true);
                     PrototypeInfo::set_object_create_map(info, map, isolate);
                 }
@@ -3616,57 +3577,53 @@ impl Map {
         from: DirectHandle<Self>,
         prototype: DirectHandle<JSReceiver>,
     ) -> Handle<Self> {
+        // DCHECK(IsUndefined(from->get_back_pointer()));
         if is_js_object_that_can_be_tracked_as_prototype_heap_object(prototype.deref().base) {
-            let js_prototype =
-                cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(prototype);
+            let js_prototype = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(prototype);
             if !Self::is_prototype_map(
                 HeapObject::map(js_prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
             ) {
                 JSObject::optimize_as_prototype(js_prototype, true);
             }
-            let info = Self::get_or_create_prototype_info(
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(js_prototype),
-                isolate,
-            );
+            let info =
+                Self::get_or_create_prototype_info(DirectHandle::from_direct_handle_js_object(js_prototype), isolate);
             let mut map_obj = TaggedHeapObject::new();
             let map: Handle<Self>;
             if PrototypeInfo::get_derived_map(info.arrow().arrow().arrow(), from)
                 .base
                 .get_heap_object_if_weak_weak(&raw mut map_obj)
             {
-                map = handle::<Tagged<Self>, Self>(
-                    cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(map_obj),
-                    isolate,
-                );
+                map = handle::<Self, Tagged<Self>>(cast::<Self, HeapObject, _, Tagged<Self>>(map_obj), isolate);
             } else {
                 map = Self::copy_initial_map(isolate, from);
                 Self::set_new_target_is_base(map.arrow().arrow(), false);
                 if Self::prototype(map.arrow().arrow()).base.base.ne(prototype.deref().base.base) {
                     Self::set_prototype_isolate(
                         isolate,
-                        DirectHandle::<Self>::from_handle(map),
-                        DirectHandle::<JSPrototype>::from_direct_handle_js_receiver(prototype),
+                        DirectHandle::from_handle(map),
+                        DirectHandle::from_direct_handle_js_receiver(prototype),
                         true,
                     );
                 }
-                PrototypeInfo::add_derived_map(info, DirectHandle::<Self>::from_handle(map), isolate);
+                PrototypeInfo::add_derived_map(info, DirectHandle::from_handle(map), isolate);
             }
             return map;
         }
         if Self::prototype(from.arrow().arrow().arrow()).base.base.eq(prototype.deref().base.base) {
-            return handle::<Tagged<Self>, Self>(from.deref(), isolate);
+            return handle::<Self, Tagged<Self>>(from.deref(), isolate);
         }
         // The TransitionToPrototype map will not have new_target_is_base reset. But
         // we don't need it to for proxies.
         Self::transition_root_map_to_prototype_for_new_object(
             isolate,
             from,
-            DirectHandle::<JSPrototype>::from_direct_handle_js_receiver(prototype),
+            DirectHandle::from_direct_handle_js_receiver(prototype),
         )
     }
 }
 
 pub unsafe fn contains_map(maps: span<DirectHandle<Map>>, map: Tagged<Map>) -> bool {
+    rt::dcheck!(!map.base.is_null());
     for current in rt::values(maps.begin().__i, maps.end().__i) {
         if !current.is_null() && current.deref().base.base.eq(map.base.base) {
             return true;
@@ -3692,7 +3649,7 @@ impl Map {
         cmode: ConcurrencyMode,
     ) -> Tagged<Self> {
         if Self::is_detached(this, isolate) {
-            return <Tagged<Self>>::new();
+            return Tagged::new();
         }
         let kind = Self::elements_kind(this);
         let mut is_packed = is_fast_packed_elements_kind(kind);
@@ -3701,9 +3658,10 @@ impl Map {
             // Check the state of the root map.
             let mut root_map = Self::find_root_map(this);
             if !Self::equivalent_to_for_elements_kind_transition(this, root_map, cmode) {
-                return <Tagged<Self>>::new();
+                return Tagged::new();
             }
             root_map = Self::lookup_elements_transition_map(root_map.arrow(), isolate, kind, cmode);
+            rt::dcheck!(!root_map.base.is_null());
             // Starting from the next existing elements kind transition try to
             // replay the property transitions that does not involve instance rewriting
             // (ElementsTransitionAndStoreStub does not support that).
@@ -3715,12 +3673,8 @@ impl Map {
                     if !has_elements_kind(candidates, Self::elements_kind(root_map.arrow())) {
                         break 'next;
                     }
-                    let current = Self::try_replay_property_transitions(
-                        root_map.arrow(),
-                        isolate,
-                        <Tagged<Self>>::from_ptr(this),
-                        cmode,
-                    );
+                    let current =
+                        Self::try_replay_property_transitions(root_map.arrow(), isolate, Tagged::from_ptr(this), cmode);
                     if current.base.is_null() {
                         break 'next;
                     }
@@ -3747,6 +3701,7 @@ pub unsafe fn find_closest_elements_transition(
     cmode: ConcurrencyMode,
 ) -> Tagged<Map> {
     // Ensure we are requested to search elements kind transition "near the root".
+    // DCHECK_EQ(map->find_root_map()->number_of_own_descriptors(), map->number_of_own_descriptors());
     let mut current_map = map;
     let mut kind = Map::elements_kind(map.arrow());
     while kind != to_kind {
@@ -3757,6 +3712,7 @@ pub unsafe fn find_closest_elements_transition(
         kind = Map::elements_kind(next_map.arrow());
         current_map = next_map;
     }
+    // DCHECK_EQ(to_kind, current_map->elements_kind());
     current_map
 }
 
@@ -3769,11 +3725,11 @@ impl Map {
         to_kind: ElementsKind,
         cmode: ConcurrencyMode,
     ) -> Tagged<Self> {
-        let to_map = find_closest_elements_transition(isolate, <Tagged<Self>>::from_ptr(this), to_kind, cmode);
+        let to_map = find_closest_elements_transition(isolate, Tagged::from_ptr(this), to_kind, cmode);
         if Self::elements_kind(to_map.arrow()) == to_kind {
             return to_map;
         }
-        <Tagged<Self>>::new()
+        Tagged::new()
     }
 
     /// Returns true if this map belongs to the initial Array.prototype or
@@ -3815,18 +3771,20 @@ impl Map {
             return map;
         }
         // We should never be trying to go backwards in the elements kind manifold.
-        let native_context =
-            <Tagged<Context>>::from_tagged::<NativeContext>(Context::native_context(Isolate::context(isolate).arrow()));
+        rt::dcheck!(!is_holey_elements_kind(from_kind) || to_kind != get_packed_elements_kind(from_kind));
+        let native_context = <Tagged<Context>>::from_tagged(Context::native_context(Isolate::context(isolate).arrow()));
         if matches!(from_kind, ElementsKind::FAST_SLOPPY_ARGUMENTS_ELEMENTS) {
             if map.deref().base.base.eq(Context::fast_aliased_arguments_map(native_context.arrow()).base.base) {
-                return direct_handle_tagged::<Tagged<Self>, Self>(
+                rt::dcheck!(matches!(to_kind, ElementsKind::SLOW_SLOPPY_ARGUMENTS_ELEMENTS));
+                return direct_handle_tagged::<Self, Tagged<Self>>(
                     Context::slow_aliased_arguments_map(native_context.arrow()),
                     isolate,
                 );
             }
         } else if matches!(from_kind, ElementsKind::SLOW_SLOPPY_ARGUMENTS_ELEMENTS) {
             if map.deref().base.base.eq(Context::slow_aliased_arguments_map(native_context.arrow()).base.base) {
-                return direct_handle_tagged::<Tagged<Self>, Self>(
+                rt::dcheck!(matches!(to_kind, ElementsKind::FAST_SLOPPY_ARGUMENTS_ELEMENTS));
+                return direct_handle_tagged::<Self, Tagged<Self>>(
                     Context::fast_aliased_arguments_map(native_context.arrow()),
                     isolate,
                 );
@@ -3838,13 +3796,14 @@ impl Map {
                 let maybe_transitioned_map =
                     Context::get_no_cell(native_context.arrow(), Context::array_map_index(to_kind));
                 if is_map(maybe_transitioned_map) {
-                    return direct_handle_tagged::<Tagged<Self>, Self>(
-                        cast::<TaggedObject, Tagged<Self>, Self, Object>(maybe_transitioned_map),
+                    return direct_handle_tagged::<Self, Tagged<Self>>(
+                        cast::<Self, Object, _, Tagged<Self>>(maybe_transitioned_map),
                         isolate,
                     );
                 }
             }
         }
+        // DCHECK(!IsUndefined(*map));
         let mut allow_store_transition = is_transition_elements_kind(from_kind);
         // Only store fast element maps in ascending generality.
         if is_fast_elements_kind(to_kind) {
@@ -3872,6 +3831,7 @@ pub unsafe fn add_missing_elements_transitions(
     map: Handle<Map>,
     to_kind: ElementsKind,
 ) -> Handle<Map> {
+    // DCHECK(is_transition_elements_kind(map->elements_kind()));
     let mut current_map = map;
     let mut kind = Map::elements_kind(map.arrow().arrow());
     let mut flag = TransitionFlag::INSERT_TRANSITION;
@@ -3882,16 +3842,16 @@ pub unsafe fn add_missing_elements_transitions(
         if is_fast_elements_kind(kind) {
             while kind != to_kind && !is_terminal_elements_kind(kind) {
                 kind = get_next_transition_elements_kind(kind);
-                current_map =
-                    Map::copy_as_elements_kind(isolate, DirectHandle::<Map>::from_handle(current_map), kind, flag);
+                current_map = Map::copy_as_elements_kind(isolate, DirectHandle::from_handle(current_map), kind, flag);
             }
         }
     }
     // In case we are exiting the fast elements kind system, just add the map in
     // the end.
     if kind != to_kind {
-        current_map = Map::copy_as_elements_kind(isolate, DirectHandle::<Map>::from_handle(current_map), to_kind, flag);
+        current_map = Map::copy_as_elements_kind(isolate, DirectHandle::from_handle(current_map), to_kind, flag);
     }
+    // DCHECK(current_map->elements_kind() == to_kind);
     current_map
 }
 
@@ -3906,11 +3866,11 @@ impl Map {
         if Self::elements_kind(closest_map.arrow()) != kind {
             return optional::new();
         }
-        optional::from_v(closest_map)
+        optional::from_value(closest_map)
     }
 
     pub unsafe fn as_elements_kind(isolate: *mut Isolate, map: DirectHandle<Self>, kind: ElementsKind) -> Handle<Self> {
-        let closest_map = Handle::<Self>::with_object(
+        let closest_map = Handle::with_object(
             find_closest_elements_transition(isolate, map.deref(), kind, ConcurrencyMode::Synchronous),
             isolate,
         );
@@ -3971,7 +3931,7 @@ impl Map {
         // Wrapped string elements aren't explicitly stored in the elements backing
         // store, but are loaded indirectly from the underlying string.
         !is_string_wrapper_elements_kind(Self::elements_kind(this))
-            && !is_special_receiver_map(<Tagged<Self>>::from_ptr(this))
+            && !is_special_receiver_map(Tagged::from_ptr(this))
             && !Self::is_dictionary_map(this)
     }
 
@@ -3988,17 +3948,17 @@ impl Map {
         if is_typed_array_elements_kind(Self::elements_kind(this)) {
             return false;
         }
-        let mut iter = PrototypeIterator::new(isolate, <Tagged<Self>>::from_ptr(this), WhereToEnd::END_AT_NULL);
+        let mut iter = PrototypeIterator::new(isolate, Tagged::from_ptr(this), WhereToEnd::END_AT_NULL);
         while !PrototypeIterator::is_at_end(&raw const iter) {
             // Be conservative, don't look into any JSReceivers that may have custom
             // elements. For example, into JSProxies, String wrappers (which have have
             // non-configurable, non-writable elements), API objects, etc.
             if is_custom_elements_receiver_map(HeapObject::map(
-                PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(&raw const iter).base.arrow(),
+                PrototypeIterator::get_current::<JSPrototype, TaggedUnion<JSPrototype>>(&raw const iter).base.arrow(),
             )) {
                 return true;
             }
-            let current = PrototypeIterator::get_current::<Tagged<JSObject>, JSObject>(&raw const iter);
+            let current = PrototypeIterator::get_current::<JSObject, Tagged<JSObject>>(&raw const iter);
             let elements_kind = JSObject::get_elements_kind(current.arrow());
             // If this prototype has TypedArray elements kind, we won't look any further
             // in the prototype chain, so we can return early.
@@ -4014,16 +3974,13 @@ impl Map {
                 return true;
             }
             if is_slow_arguments_elements_kind(elements_kind) {
-                let elements = cast::<
-                    Tagged<FixedArrayBase>,
-                    Tagged<SloppyArgumentsElements>,
-                    SloppyArgumentsElements,
-                    FixedArrayBase,
-                >(JSObject::elements(current.arrow()));
+                let elements = cast::<SloppyArgumentsElements, FixedArrayBase, _, Tagged<SloppyArgumentsElements>>(
+                    JSObject::elements(current.arrow()),
+                );
                 let arguments =
                     TaggedObject::from_tagged_impl(SloppyArgumentsElements::arguments(elements.arrow()).base.base);
                 if NumberDictionary::requires_slow_elements(
-                    cast::<TaggedObject, Tagged<NumberDictionary>, NumberDictionary, Object>(arguments).arrow(),
+                    cast::<NumberDictionary, Object, _, Tagged<NumberDictionary>>(arguments).arrow(),
                 ) {
                     return true;
                 }
@@ -4042,7 +3999,7 @@ impl Map {
         let map_size = Self::allocated_size(src_handle.arrow().arrow().arrow());
         let result = Factory::new_map(
             Isolate::factory(isolate),
-            DirectHandle::<HeapObject>::from_direct_handle_map(src_handle),
+            DirectHandle::from_direct_handle_map(src_handle),
             map_size,
             Self::instance_type(src_handle.arrow().arrow().arrow()),
             instance_size,
@@ -4072,16 +4029,18 @@ impl Map {
         }
         // Same as bit_field comment above.
         Self::set_bit_field3(raw.arrow(), bits3);
-        if V8_FLAGS.proto_assign_seq_lazy_func_opt.to_bool() {
+        if V8_FLAGS.proto_assign_seq_lazy_func_opt.to_value() {
             let mut infos = <Tagged<PrototypeSharedClosureInfo>>::new();
             if Self::try_get_prototype_shared_closure_info(src_handle.arrow().arrow().arrow(), &raw mut infos) {
                 Self::set_prototype_shared_closure_info(raw.arrow(), infos);
             }
         }
         if Self::is_extended_map(raw.arrow()) {
+            rt::dcheck!(ExtendedMap::MINIMUM_SIZE <= map_size);
             let src_addr = HeapObject::address(src.arrow() as *const HeapObject).wrapping_add(Self::SIZE as usize);
             let raw_addr = HeapObject::address(raw.arrow() as *const HeapObject).wrapping_add(Self::SIZE as usize);
             let mut count = map_size.wrapping_sub(Self::SIZE) / TAGGED_SIZE;
+            rt::dcheck!(0 < count);
             // Copy bit_field_ex along with other raw bitfields and padding
             // (within one TAGGED_SIZE), followed by other tagged fields.
             copy_tagged(raw_addr, src_addr, count as u32);
@@ -4089,19 +4048,17 @@ impl Map {
             if count != 0 {
                 // Trigger write barrier for the remaining tagged fields.
                 let slot = CompressedObjectSlot::new(raw_addr.wrapping_add(TAGGED_SIZE as usize));
-                WriteBarrier::for_range::<CompressedObjectSlot>(
+                WriteBarrier::for_range(
                     Isolate::heap_mut(isolate),
                     raw.base,
                     slot,
-                    slot.base.add(count as u32),
+                    slot.base.add::<{ SLOT_DATA_SIZE_U32 }>(count as u32),
                 );
             }
         }
-        let prototype = DirectHandle::<JSPrototype>::with_object_tagged_2(
-            Self::prototype(src_handle.arrow().arrow().arrow()),
-            isolate,
-        );
-        Self::set_prototype_isolate(isolate, DirectHandle::<Self>::from_handle(result), prototype, true);
+        let prototype =
+            DirectHandle::with_object_tagged_2(Self::prototype(src_handle.arrow().arrow().arrow()), isolate);
+        Self::set_prototype_isolate(isolate, DirectHandle::from_handle(result), prototype, true);
         result
     }
 
@@ -4115,6 +4072,7 @@ impl Map {
         mut use_cache: bool,
         reason: *const i8,
     ) -> Handle<Self> {
+        // DCHECK(!fast_map->is_dictionary_map());
         let meta_map = HeapObject::map(fast_map.arrow().arrow().arrow() as *const HeapObject);
         if Self::is_prototype_map(fast_map.arrow().arrow().arrow()) {
             use_cache = false;
@@ -4125,15 +4083,20 @@ impl Map {
         let mut cache = DirectHandle::<NormalizedMapCache>::new();
         if use_cache {
             let maybe_native_context = Self::native_context_or_null(meta_map.arrow());
+            rt::dcheck!(!is_null_object(maybe_native_context));
             let normalized_map_cache = Context::normalized_map_cache(
-                cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(maybe_native_context).arrow()
-                    as *const Context,
+                cast::<NativeContext, Object, _, Tagged<NativeContext>>(maybe_native_context).arrow() as *const Context,
             );
             use_cache = !is_undefined_object(normalized_map_cache);
             if use_cache {
-                cache = cast::<DirectHandle<Object>, DirectHandle<NormalizedMapCache>, NormalizedMapCache, Object>(
-                    direct_handle_tagged::<TaggedObject, Object>(normalized_map_cache, isolate),
-                );
+                cache =
+                    cast::<NormalizedMapCache, Object, _, DirectHandle<NormalizedMapCache>>(direct_handle_tagged::<
+                        Object,
+                        TaggedObject,
+                    >(
+                        normalized_map_cache,
+                        isolate,
+                    ));
             }
         }
         let mut new_map = Handle::<Self>::new();
@@ -4153,13 +4116,13 @@ impl Map {
             )
             .to_handle(&raw mut new_map)
         {
-            if V8_FLAGS.log_maps.to_bool() {
-                if V8_FLAGS.log.to_bool() {
+            if V8_FLAGS.log_maps.to_value() {
+                if V8_FLAGS.log.to_value() {
                     V8FileLogger::map_event(
                         Isolate::v8_file_logger(isolate),
                         c"NormalizeCached".as_ptr(),
                         fast_map,
-                        DirectHandle::<Self>::from_handle(new_map),
+                        DirectHandle::from_handle(new_map),
                         reason,
                         DirectHandle::<HeapObject>::new(),
                     );
@@ -4170,23 +4133,24 @@ impl Map {
             Self::set_instance_type(new_map.arrow().arrow(), new_instance_type);
             Self::set_elements_kind(new_map.arrow().arrow(), new_elements_kind);
             if !new_prototype.is_null() {
-                Self::set_prototype_isolate(isolate, DirectHandle::<Self>::from_handle(new_map), new_prototype, true);
+                Self::set_prototype_isolate(isolate, DirectHandle::from_handle(new_map), new_prototype, true);
+                // DCHECK(new_map->is_dictionary_map() && !new_map->is_deprecated());
             }
             if use_cache {
                 NormalizedMapCache::set(
                     cache.arrow().arrow().arrow(),
                     isolate,
                     fast_map,
-                    DirectHandle::<Self>::from_handle(new_map),
+                    DirectHandle::from_handle(new_map),
                 );
             }
-            if V8_FLAGS.log_maps.to_bool() {
-                if V8_FLAGS.log.to_bool() {
+            if V8_FLAGS.log_maps.to_value() {
+                if V8_FLAGS.log.to_value() {
                     V8FileLogger::map_event(
                         Isolate::v8_file_logger(isolate),
                         c"Normalize".as_ptr(),
                         fast_map,
-                        DirectHandle::<Self>::from_handle(new_map),
+                        DirectHandle::from_handle(new_map),
                         reason,
                         DirectHandle::<HeapObject>::new(),
                     );
@@ -4234,7 +4198,7 @@ impl Map {
     // memory on the map transition tree.
 
     pub unsafe fn transition_to_immutable_proto(isolate: *mut Isolate, map: DirectHandle<Self>) -> DirectHandle<Self> {
-        let new_map = DirectHandle::<Self>::from_handle(Self::copy(
+        let new_map = DirectHandle::from_handle(Self::copy(
             isolate,
             map,
             c"ImmutablePrototype".as_ptr(),
@@ -4268,6 +4232,8 @@ impl Map {
             let descriptors = Self::instance_descriptors(map.arrow().arrow().arrow());
             Self::set_owns_descriptors(result.arrow().arrow(), false);
             Self::update_descriptors(result.arrow().arrow(), descriptors, number_of_own_descriptors);
+            // DCHECK_EQ(result->number_of_fields(ConcurrencyMode::Synchronous), result->get_in_object_properties() -
+            //     result->unused_property_fields());
         }
         result
     }
@@ -4296,6 +4262,7 @@ impl Map {
         // Sanity check. This path is only to be taken if the map owns its descriptor
         // array, implying that its number_of_own_descriptors equals the number of
         // descriptors in the descriptor array.
+        // DCHECK_EQ(map->number_of_own_descriptors(), map->instance_descriptors()->number_of_descriptors());
         let result = Self::copy_drop_descriptors(isolate, map);
         let name = Descriptor::get_key(descriptor);
         // Properly mark the {result} if the {name} is an "interesting symbol".
@@ -4306,13 +4273,16 @@ impl Map {
         if DescriptorArray::number_of_slack_descriptors(descriptors.arrow().arrow().arrow()) == 0 {
             let old_size = DescriptorArray::number_of_descriptors(descriptors.arrow().arrow().arrow()) as i32;
             if old_size == 0 {
-                descriptors = DirectHandle::<DescriptorArray>::from_handle(
-                    DescriptorArray::allocate::<Isolate, Factory>(isolate, 0, 1, AllocationType::Young),
-                );
+                descriptors = DirectHandle::from_handle(DescriptorArray::allocate::<Isolate, Factory>(
+                    isolate,
+                    0,
+                    1,
+                    AllocationType::Young,
+                ));
             } else {
                 let slack = Self::slack_for_array_size(old_size, MAX_NUMBER_OF_DESCRIPTORS);
                 Self::ensure_descriptor_slack(isolate, map, slack);
-                descriptors = direct_handle_tagged::<Tagged<DescriptorArray>, DescriptorArray>(
+                descriptors = direct_handle_tagged::<DescriptorArray, Tagged<DescriptorArray>>(
                     Self::instance_descriptors(map.arrow().arrow().arrow()),
                     isolate,
                 );
@@ -4324,10 +4294,11 @@ impl Map {
         if matches!(Descriptor::get_details(descriptor).location(), PropertyLocation::Field) {
             Self::account_added_property_field(result.arrow().arrow());
         }
+        // DCHECK(result->number_of_own_descriptors() == map->number_of_own_descriptors() + 1);
         Self::connect_transition(
             isolate,
             map,
-            DirectHandle::<Self>::from_handle(result),
+            DirectHandle::from_handle(result),
             name,
             TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
             false,
@@ -4344,15 +4315,20 @@ impl Map {
         force_connect: bool,
     ) {
         check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
+        // DCHECK_EQ(parent->map(), child->map());
+        // DCHECK_IMPLIES(name->is_interesting(isolate), child->may_have_interesting_properties());
+        // DCHECK_IMPLIES(parent->may_have_interesting_properties(), child->may_have_interesting_properties());
         if !is_undefined(Self::get_back_pointer(parent.arrow().arrow().arrow())) {
             Self::set_owns_descriptors(parent.arrow().arrow().arrow(), false);
         } else if !Self::is_detached(parent.arrow().arrow().arrow(), isolate) {
             // |parent| is initial map and it must not contain descriptors in the
             // descriptors array that do not belong to the map.
+            // DCHECK_EQ(parent->number_of_own_descriptors(), parent->instance_descriptors()->number_of_descriptors());
         }
         if Self::is_detached(parent.arrow().arrow().arrow(), isolate) && !force_connect {
-            if V8_FLAGS.log_maps.to_bool() {
-                if V8_FLAGS.log.to_bool() {
+            // DCHECK(child->is_detached(isolate));
+            if V8_FLAGS.log_maps.to_value() {
+                if V8_FLAGS.log.to_value() {
                     V8FileLogger::map_event(
                         Isolate::v8_file_logger(isolate),
                         c"Transition".as_ptr(),
@@ -4365,8 +4341,8 @@ impl Map {
             }
         } else {
             TransitionsAccessor::insert(isolate, parent, name, child, transition_kind);
-            if V8_FLAGS.log_maps.to_bool() {
-                if V8_FLAGS.log.to_bool() {
+            if V8_FLAGS.log_maps.to_value() {
+                if V8_FLAGS.log.to_value() {
                     V8FileLogger::map_event(
                         Isolate::v8_file_logger(isolate),
                         c"Transition".as_ptr(),
@@ -4414,6 +4390,7 @@ impl Map {
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle<Self> {
+        // DCHECK(descriptors->IsSortedNoDuplicates());
         let result = Self::copy_drop_descriptors(isolate, map);
         let mut is_connected = false;
         // Properly mark the {result} if the {name} is an "interesting symbol".
@@ -4429,6 +4406,7 @@ impl Map {
         {
             insert_transition = true;
             Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
+            // DCHECK(!maybe_name.is_null());
             is_connected = true;
         } else if matches!(transition_kind, TransitionKindFlag::PROTOTYPE_TRANSITION)
             || Bootstrapper::is_active(Isolate::bootstrapper(isolate))
@@ -4436,23 +4414,30 @@ impl Map {
             // Prototype transitions are always between root maps. UpdatePrototype
             // uses the MapUpdater and instance migration. Thus, field generalization
             // is allowed to happen lazily.
+            // DCHECK_IMPLIES(transition_kind == PROTOTYPE_TRANSITION, IsUndefined(map->get_back_pointer()));
             Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         } else {
             DescriptorArray::generalize_all_fields(descriptors.arrow().arrow().arrow());
             Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         }
         if insert_transition {
-            Self::connect_transition(
-                isolate,
-                map,
-                DirectHandle::<Self>::from_handle(result),
-                name,
-                transition_kind,
-                false,
-            );
+            Self::connect_transition(isolate, map, DirectHandle::from_handle(result), name, transition_kind, false);
         }
-        if V8_FLAGS.log_maps.to_bool() && !is_connected {
-            log!(isolate, map, result, reason, maybe_name, name);
+        if V8_FLAGS.log_maps.to_value() && !is_connected {
+            if V8_FLAGS.log.to_value() {
+                V8FileLogger::map_event(
+                    Isolate::v8_file_logger(isolate),
+                    c"ReplaceDescriptors".as_ptr(),
+                    map,
+                    DirectHandle::from_handle(result),
+                    reason,
+                    if maybe_name.is_null() {
+                        DirectHandle::<HeapObject>::new()
+                    } else {
+                        DirectHandle::<HeapObject>::from_direct_handle_name(name)
+                    },
+                );
+            }
         }
         result
     }
@@ -4467,6 +4452,7 @@ impl Map {
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle<Self> {
+        // DCHECK(descriptors->IsSortedNoDuplicates());
         let result = Self::copy_drop_descriptors(isolate, map);
         let mut is_connected = false;
         // Properly mark the {result} if the {name} is an "interesting symbol".
@@ -4482,6 +4468,7 @@ impl Map {
         {
             insert_transition = true;
             Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
+            // DCHECK(!maybe_name.is_null());
             is_connected = true;
         } else if matches!(transition_kind, TransitionKindFlag::PROTOTYPE_TRANSITION)
             || Bootstrapper::is_active(Isolate::bootstrapper(isolate))
@@ -4489,6 +4476,7 @@ impl Map {
             // Prototype transitions are always between root maps. UpdatePrototype
             // uses the MapUpdater and instance migration. Thus, field generalization
             // is allowed to happen lazily.
+            // DCHECK_IMPLIES(transition_kind == PROTOTYPE_TRANSITION, IsUndefined(map->get_back_pointer()));
             Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         } else {
             DescriptorArray::generalize_all_fields(descriptors.arrow().arrow().arrow());
@@ -4496,17 +4484,23 @@ impl Map {
         }
         init_map(result);
         if insert_transition {
-            Self::connect_transition(
-                isolate,
-                map,
-                DirectHandle::<Self>::from_handle(result),
-                name,
-                transition_kind,
-                false,
-            );
+            Self::connect_transition(isolate, map, DirectHandle::from_handle(result), name, transition_kind, false);
         }
-        if V8_FLAGS.log_maps.to_bool() && !is_connected {
-            log!(isolate, map, result, reason, maybe_name, name);
+        if V8_FLAGS.log_maps.to_value() && !is_connected {
+            if V8_FLAGS.log.to_value() {
+                V8FileLogger::map_event(
+                    Isolate::v8_file_logger(isolate),
+                    c"ReplaceDescriptors".as_ptr(),
+                    map,
+                    DirectHandle::from_handle(result),
+                    reason,
+                    if maybe_name.is_null() {
+                        DirectHandle::<HeapObject>::new()
+                    } else {
+                        DirectHandle::<HeapObject>::from_direct_handle_name(name)
+                    },
+                );
+            }
         }
         result
     }
@@ -4521,6 +4515,7 @@ impl Map {
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle<Self> {
+        // DCHECK(descriptors->IsSortedNoDuplicates());
         let result = Self::copy_drop_descriptors(isolate, map);
         let mut is_connected = false;
         // Properly mark the {result} if the {name} is an "interesting symbol".
@@ -4536,6 +4531,7 @@ impl Map {
         {
             insert_transition = true;
             Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
+            // DCHECK(!maybe_name.is_null());
             is_connected = true;
         } else if matches!(transition_kind, TransitionKindFlag::PROTOTYPE_TRANSITION)
             || Bootstrapper::is_active(Isolate::bootstrapper(isolate))
@@ -4543,24 +4539,31 @@ impl Map {
             // Prototype transitions are always between root maps. UpdatePrototype
             // uses the MapUpdater and instance migration. Thus, field generalization
             // is allowed to happen lazily.
+            // DCHECK_IMPLIES(transition_kind == PROTOTYPE_TRANSITION, IsUndefined(map->get_back_pointer()));
             Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         } else {
             DescriptorArray::generalize_all_fields(descriptors.arrow().arrow().arrow());
             Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         }
-        init_map(DirectHandle::<Self>::from_handle(result));
+        init_map(DirectHandle::from_handle(result));
         if insert_transition {
-            Self::connect_transition(
-                isolate,
-                map,
-                DirectHandle::<Self>::from_handle(result),
-                name,
-                transition_kind,
-                false,
-            );
+            Self::connect_transition(isolate, map, DirectHandle::from_handle(result), name, transition_kind, false);
         }
-        if V8_FLAGS.log_maps.to_bool() && !is_connected {
-            log!(isolate, map, result, reason, maybe_name, name);
+        if V8_FLAGS.log_maps.to_value() && !is_connected {
+            if V8_FLAGS.log.to_value() {
+                V8FileLogger::map_event(
+                    Isolate::v8_file_logger(isolate),
+                    c"ReplaceDescriptors".as_ptr(),
+                    map,
+                    DirectHandle::from_handle(result),
+                    reason,
+                    if maybe_name.is_null() {
+                        DirectHandle::<HeapObject>::new()
+                    } else {
+                        DirectHandle::<HeapObject>::from_direct_handle_name(name)
+                    },
+                );
+            }
         }
         result
     }
@@ -4574,6 +4577,7 @@ impl Map {
         split_map: DirectHandle<Self>,
         descriptors: DirectHandle<DescriptorArray>,
     ) -> Handle<Self> {
+        // DCHECK(descriptors->IsSortedNoDuplicates());
         let split_nof = Self::number_of_own_descriptors(split_map.arrow().arrow().arrow());
         let nof_descriptors = DescriptorArray::number_of_descriptors(descriptors.arrow().arrow().arrow()) as i32;
         check_lt!(split_nof, nof_descriptors, c"split_nof < nof_descriptors");
@@ -4601,10 +4605,11 @@ impl Map {
         let end = InternalIndexRange::end(&raw mut range);
         while begin.ne(end) {
             let i = InternalIndex::deref(&raw mut begin);
-            let new_map = DirectHandle::<Self>::from_handle(Self::copy_drop_descriptors(isolate, map));
+            let new_map = DirectHandle::from_handle(Self::copy_drop_descriptors(isolate, map));
             // Force connection of these maps to prevent split_map being a root map to
             // be treated as detached.
             Self::install_descriptors(isolate, map, new_map, i, descriptors, /* force_connect */ true);
+            // DCHECK_EQ(new_map->get_back_pointer(), *map);
             map = new_map;
             InternalIndex::inc(&raw mut begin);
         }
@@ -4613,7 +4618,7 @@ impl Map {
         Self::install_descriptors(
             isolate,
             map,
-            DirectHandle::<Self>::from_handle(last_map),
+            DirectHandle::from_handle(last_map),
             InternalIndex::new((nof_descriptors - 1) as usize),
             descriptors,
             false,
@@ -4631,6 +4636,7 @@ impl Map {
         descriptors: DirectHandle<DescriptorArray>,
         force_connect: bool,
     ) {
+        // DCHECK(descriptors->IsSortedNoDuplicates());
         Self::set_instance_descriptors_i32(
             child.arrow().arrow().arrow(),
             descriptors.deref(),
@@ -4642,7 +4648,7 @@ impl Map {
         if matches!(details.location(), PropertyLocation::Field) {
             Self::account_added_property_field(child.arrow().arrow().arrow());
         }
-        let name = DirectHandle::<Name>::with_object(
+        let name = DirectHandle::with_object(
             DescriptorArray::get_key(descriptors.arrow().arrow().arrow(), new_descriptor),
             isolate,
         );
@@ -4662,26 +4668,26 @@ impl Map {
     }
 
     pub unsafe fn as_detached_typed_array(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
+        // DCHECK(InstanceTypeChecker::is_js_typed_array(map->instance_type()));
         let roots = ReadOnlyRoots::from_isolate(isolate);
         let mut new_map = Handle::<Self>::new();
         if !TransitionsAccessor::search_special_isolate(
             isolate,
             map,
-            <Tagged<Symbol>>::from_tagged_read_only(roots.detached_symbol()),
+            Tagged::from_tagged_read_only(roots.detached_symbol()),
         )
         .to_handle(&raw mut new_map)
         {
             new_map = Self::copy(isolate, map, c"detached TypedArray".as_ptr(), TransitionKindFlag::SPECIAL_TRANSITION);
             Self::set_instance_type(new_map.arrow().arrow(), instance_types::JS_DETACHED_TYPED_ARRAY_TYPE);
             if TransitionsAccessor::can_have_more_transitions(isolate, map) {
-                let name =
-                    DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::detached_symbol::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    ));
+                let name = DirectHandle::<Name>::from_handle_symbol(FactoryBase::detached_symbol::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                ));
                 Self::connect_transition(
                     isolate,
                     map,
-                    DirectHandle::<Self>::from_handle(new_map),
+                    DirectHandle::from_handle(new_map),
                     name,
                     TransitionKindFlag::SPECIAL_TRANSITION,
                     false,
@@ -4700,11 +4706,19 @@ impl Map {
     ) -> Handle<Self> {
         // Only certain objects are allowed to have non-terminal fast transitional
         // elements kinds.
+        // DCHECK(is_js_object_map(*map));
+        // DCHECK_IMPLIES(!map->can_have_fast_transitionable_elements_kind(), is_dictionary_elements_kind(kind) ||
+        //     is_terminal_elements_kind(kind));
         let mut maybe_elements_transition_map = <Tagged<Self>>::new();
         if matches!(flag, TransitionFlag::INSERT_TRANSITION) {
             // Ensure we are requested to add elements kind transition "near the root".
+            // DCHECK_EQ(map->find_root_map()->number_of_own_descriptors(), map->number_of_own_descriptors());
             maybe_elements_transition_map =
                 Self::elements_transition_map(map.arrow().arrow().arrow(), isolate, ConcurrencyMode::Synchronous);
+            // DCHECK(maybe_elements_transition_map.is_null() || (maybe_elements_transition_map->elements_kind() ==
+            //     DICTIONARY_ELEMENTS && kind == DICTIONARY_ELEMENTS));
+            // DCHECK(!IsFastElementsKind(kind) || is_more_general_elements_kind_transition(map->elements_kind(), kind));
+            // DCHECK(kind != map->elements_kind());
         }
         let insert_transition = matches!(flag, TransitionFlag::INSERT_TRANSITION)
             && TransitionsAccessor::can_have_more_transitions(isolate, map)
@@ -4712,15 +4726,13 @@ impl Map {
         if insert_transition {
             let new_map = Self::copy_for_elements_transition(isolate, map);
             Self::set_elements_kind(new_map.arrow().arrow(), kind);
-            let name = DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::elements_transition_symbol::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            let name = DirectHandle::<Name>::from_handle_symbol(FactoryBase::elements_transition_symbol::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
             Self::connect_transition(
                 isolate,
                 map,
-                DirectHandle::<Self>::from_handle(new_map),
+                DirectHandle::from_handle(new_map),
                 name,
                 TransitionKindFlag::SPECIAL_TRANSITION,
                 false,
@@ -4737,6 +4749,8 @@ impl Map {
     /// tree (if the |map| owns descriptors then the new one will share
     /// descriptors with |map|).
     pub unsafe fn copy_for_elements_transition(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
+        // DCHECK(!map->is_detached(isolate));
+        // DCHECK(!map->is_dictionary_map());
         let new_map = Self::copy_drop_descriptors(isolate, map);
         if Self::owns_descriptors(map.arrow().arrow().arrow()) {
             // In case the map owned its own descriptors, share the descriptors and
@@ -4750,10 +4764,8 @@ impl Map {
         } else {
             // In case the map did not own its own descriptors, a split is forced by
             // copying the map; creating a new descriptor array cell.
-            let descriptors = DirectHandle::<DescriptorArray>::with_object(
-                Self::instance_descriptors(map.arrow().arrow().arrow()),
-                isolate,
-            );
+            let descriptors =
+                DirectHandle::with_object(Self::instance_descriptors(map.arrow().arrow().arrow()), isolate);
             let number_of_own_descriptors = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
             let new_descriptors =
                 DescriptorArray::copy_up_to(isolate, descriptors, number_of_own_descriptors, 0, false);
@@ -4773,7 +4785,7 @@ impl Map {
         // share them in some situations.
         let new_map =
             Self::copy(isolate, map, c"TransitionToPrototype".as_ptr(), TransitionKindFlag::PROTOTYPE_TRANSITION);
-        Self::set_prototype_isolate(isolate, DirectHandle::<Self>::from_handle(new_map), prototype, true);
+        Self::set_prototype_isolate(isolate, DirectHandle::from_handle(new_map), prototype, true);
         new_map
     }
 
@@ -4785,10 +4797,7 @@ impl Map {
         reason: *const i8,
         kind: TransitionKindFlag,
     ) -> Handle<Self> {
-        let descriptors = DirectHandle::<DescriptorArray>::with_object(
-            Self::instance_descriptors(map.arrow().arrow().arrow()),
-            isolate,
-        );
+        let descriptors = DirectHandle::with_object(Self::instance_descriptors(map.arrow().arrow().arrow()), isolate);
         let number_of_own_descriptors = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
         let new_descriptors = DescriptorArray::copy_up_to(isolate, descriptors, number_of_own_descriptors, 0, false);
         let res = Self::copy_replace_descriptors(
@@ -4796,7 +4805,7 @@ impl Map {
             map,
             new_descriptors,
             TransitionFlag::OMIT_TRANSITION,
-            MaybeDirectHandle::<Name>::new(),
+            MaybeDirectHandle::new(),
             reason,
             kind,
         );
@@ -4806,7 +4815,7 @@ impl Map {
     pub unsafe fn create(isolate: *mut Isolate, mut inobject_properties: i32) -> Handle<Self> {
         let copy_handle = Self::copy(
             isolate,
-            direct_handle_tagged::<Tagged<Self>, Self>(
+            direct_handle_tagged::<Self, Tagged<Self>>(
                 JSFunction::initial_map(Isolate::object_function(isolate).arrow().arrow()),
                 isolate,
             ),
@@ -4824,6 +4833,7 @@ impl Map {
         // Adjust the map with the extra inobject properties.
         Self::set_instance_size(copy.arrow(), new_instance_size);
         Self::set_in_object_properties_start_in_words_i32(copy.arrow(), JSObject::HEADER_SIZE / TAGGED_SIZE);
+        // DCHECK_EQ(copy->get_in_object_properties(), inobject_properties);
         Self::set_in_object_unused_property_fields(copy.arrow(), inobject_properties);
         Self::set_visitor_id(copy.arrow(), Self::get_visitor_id(copy));
         copy_handle
@@ -4840,7 +4850,7 @@ impl Map {
         let num_descriptors = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
         let new_desc = DescriptorArray::copy_up_to_add_attributes(
             isolate,
-            direct_handle_tagged::<Tagged<DescriptorArray>, DescriptorArray>(
+            direct_handle_tagged::<DescriptorArray, Tagged<DescriptorArray>>(
                 Self::instance_descriptors(map.arrow().arrow().arrow()),
                 isolate,
             ),
@@ -4995,7 +5005,9 @@ impl Map {
         value: DirectHandle<Object>,
     ) -> DirectHandle<Self> {
         // The map should already be fully updated before storing the property.
+        // DCHECK(!map->is_deprecated());
         // Dictionaries can store any property value.
+        // DCHECK(!map->is_dictionary_map());
         update_descriptor_for_value(isolate, map, descriptor, constness, value)
     }
 
@@ -5008,15 +5020,18 @@ impl Map {
         constness: PropertyConstness,
         store_origin: StoreOrigin,
     ) -> DirectHandle<Self> {
+        // DCHECK(is_unique_name(*name));
+        // DCHECK(!map->is_dictionary_map());
         check!(!Self::is_deprecated(map.arrow().arrow().arrow()), c"!map->is_deprecated()");
         let maybe_transition =
             TransitionsAccessor::search_transition_isolate(isolate, map, name.deref(), PropertyKind::Data, attributes);
         let mut transition = Handle::<Self>::new();
         if maybe_transition.to_handle(&raw mut transition) {
             let descriptor = Self::last_added(transition.arrow().arrow());
+            // DCHECK_EQ(attributes, transition->instance_descriptors() ->get_details(descriptor) .attributes());
             return update_descriptor_for_value(
                 isolate,
-                DirectHandle::<Self>::from_handle(transition),
+                DirectHandle::from_handle(transition),
                 descriptor,
                 constness,
                 value,
@@ -5032,7 +5047,7 @@ impl Map {
         if !Self::too_many_fast_properties(map.arrow().arrow().arrow(), store_origin) {
             let representation = Object::optimal_representation(value.deref_object());
             let type_ = Object::optimal_type(value.deref_object(), isolate, representation);
-            maybe_map = MaybeDirectHandle::<Self>::from_maybe_handle(Self::copy_with_field(
+            maybe_map = MaybeDirectHandle::from_maybe_handle(Self::copy_with_field(
                 isolate,
                 map,
                 name,
@@ -5066,6 +5081,8 @@ impl Map {
         attributes: PropertyAttributes,
     ) -> DirectHandle<Self> {
         // At least one of the accessors needs to be a new value.
+        rt::dcheck!(!is_null_object(getter.deref_object()) || !is_null_object(setter.deref_object()));
+        // DCHECK(is_unique_name(*name));
         // Migrate to the newest map before transitioning to the new property.
         map = Self::update(isolate, map);
         // Dictionary maps can always have additional data properties.
@@ -5077,18 +5094,20 @@ impl Map {
         } else {
             PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES
         };
-        let maybe_transition =
-            MaybeDirectHandle::<Self>::from_maybe_handle(TransitionsAccessor::search_transition_isolate(
-                isolate,
-                map,
-                name.deref(),
-                PropertyKind::Accessor,
-                attributes,
-            ));
+        let maybe_transition = MaybeDirectHandle::from_maybe_handle(TransitionsAccessor::search_transition_isolate(
+            isolate,
+            map,
+            name.deref(),
+            PropertyKind::Accessor,
+            attributes,
+        ));
         let mut transition = DirectHandle::<Self>::new();
         if maybe_transition.to_handle(&raw mut transition) {
             let descriptors = Self::instance_descriptors(transition.arrow().arrow().arrow());
             let last_descriptor = Self::last_added(transition.arrow().arrow().arrow());
+            // DCHECK(descriptors->GetKey(last_descriptor)->Equals(*name));
+            // DCHECK_EQ(PropertyKind::Accessor, descriptors->get_details(last_descriptor).kind());
+            // DCHECK_EQ(attributes, descriptors->get_details(last_descriptor).attributes());
             let maybe_pair = DirectHandle::<Object>::with_object_object(
                 DescriptorArray::get_strong_value(descriptors.arrow(), last_descriptor),
                 isolate,
@@ -5101,7 +5120,7 @@ impl Map {
                     c"TransitionToAccessorFromNonPair".as_ptr(),
                 ));
             }
-            let pair = cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(maybe_pair);
+            let pair = cast::<AccessorPair, Object, _, DirectHandle<AccessorPair>>(maybe_pair);
             if !AccessorPair::equals(pair.arrow().arrow().arrow(), getter.deref_object(), setter.deref_object()) {
                 return DirectHandle::from_handle(Self::normalize(
                     isolate,
@@ -5151,8 +5170,7 @@ impl Map {
                     c"AccessorsOverwritingNonPair".as_ptr(),
                 ));
             }
-            let current_pair =
-                cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(maybe_pair);
+            let current_pair = cast::<AccessorPair, Object, _, DirectHandle<AccessorPair>>(maybe_pair);
             if AccessorPair::equals(current_pair.arrow().arrow().arrow(), getter.deref_object(), setter.deref_object())
             {
                 return map;
@@ -5188,24 +5206,20 @@ impl Map {
                     c"AccessorsOverwritingAccessors".as_ptr(),
                 ));
             }
-            AccessorPair::copy(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(maybe_pair),
-            )
+            AccessorPair::copy(isolate, cast::<AccessorPair, Object, _, _>(maybe_pair))
         } else if Self::number_of_own_descriptors(map.arrow().arrow().arrow()) >= MAX_NUMBER_OF_DESCRIPTORS
             || Self::too_many_fast_properties(map.arrow().arrow().arrow(), StoreOrigin::Named)
         {
-            return DirectHandle::<Self>::from_handle(Self::normalize(
+            return DirectHandle::from_handle(Self::normalize(
                 isolate,
                 map,
                 PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES,
                 c"TooManyAccessors".as_ptr(),
             ));
         } else {
-            DirectHandle::<AccessorPair>::from_handle(FactoryBase::<Factory>::new_accessor_pair(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase<Factory>))
+            DirectHandle::from_handle(FactoryBase::<Factory>::new_accessor_pair(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ))
         };
         AccessorPair::set_components(pair.arrow().arrow().arrow(), getter.deref_object(), setter.deref_object());
         // Do not track transitions during bootstrapping.
@@ -5228,10 +5242,7 @@ impl Map {
         descriptor: *mut Descriptor,
         flag: TransitionFlag,
     ) -> Handle<Self> {
-        let descriptors = DirectHandle::<DescriptorArray>::with_object(
-            Self::instance_descriptors(map.arrow().arrow().arrow()),
-            isolate,
-        );
+        let descriptors = DirectHandle::with_object(Self::instance_descriptors(map.arrow().arrow().arrow()), isolate);
         let nof = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
         // Share descriptors only if map owns descriptors and is not an initial map
         // or a special transition (such as an elements kind transition or integrity
@@ -5240,10 +5251,7 @@ impl Map {
             && Self::owns_descriptors(map.arrow().arrow().arrow())
             && !is_undefined(Self::get_back_pointer(map.arrow().arrow().arrow()))
             && Self::number_of_own_descriptors(
-                cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(Self::get_back_pointer(
-                    map.arrow().arrow().arrow(),
-                ))
-                .arrow(),
+                cast::<Self, HeapObject, _, Tagged<Self>>(Self::get_back_pointer(map.arrow().arrow().arrow())).arrow(),
             ) != nof
             && TransitionsAccessor::can_have_more_transitions(isolate, map)
         {
@@ -5262,7 +5270,7 @@ impl Map {
             new_descriptors,
             flag,
             init_map,
-            MaybeDirectHandle::<Name>::from_direct_handle(Descriptor::get_key(descriptor)),
+            MaybeDirectHandle::from_direct_handle(Descriptor::get_key(descriptor)),
             c"CopyAddDescriptor".as_ptr(),
             TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
         )
@@ -5274,10 +5282,8 @@ impl Map {
         descriptor: *mut Descriptor,
         flag: TransitionFlag,
     ) -> Handle<Self> {
-        let old_descriptors = DirectHandle::<DescriptorArray>::with_object(
-            Self::instance_descriptors(map.arrow().arrow().arrow()),
-            isolate,
-        );
+        let old_descriptors =
+            DirectHandle::with_object(Self::instance_descriptors(map.arrow().arrow().arrow()), isolate);
         // We replace the key if it is already present.
         let index = DescriptorArray::search_with_cache(
             old_descriptors.arrow().arrow().arrow(),
@@ -5300,8 +5306,11 @@ impl Map {
         flag: TransitionFlag,
     ) -> Handle<Self> {
         let key = Descriptor::get_key(descriptor);
+        // DCHECK_EQ(*key, descriptors->GetKey(insertion_index));
         // This function does not support replacing property fields as
         // that would break property field counters.
+        rt::dcheck!(!matches!(Descriptor::get_details(descriptor).location(), PropertyLocation::Field));
+        // DCHECK_NE(PropertyLocation::kField, descriptors->get_details(insertion_index).location());
         let new_descriptors = DescriptorArray::copy_up_to(
             isolate,
             descriptors,
@@ -5322,7 +5331,7 @@ impl Map {
             map,
             new_descriptors,
             flag,
-            MaybeDirectHandle::<Name>::from_direct_handle(key),
+            MaybeDirectHandle::from_direct_handle(key),
             c"CopyReplaceDescriptor".as_ptr(),
             simple_flag,
         )
@@ -5340,12 +5349,12 @@ impl Map {
             // No identity hash for null, so just pick a random number.
             1
         } else {
-            let receiver = cast::<TaggedHeapObject, Tagged<JSReceiver>, JSReceiver, HeapObject>(prototype);
+            let receiver = cast::<JSReceiver, HeapObject, _, Tagged<JSReceiver>>(prototype);
             JSReceiver::get_or_create_identity_hash(receiver.arrow(), isolate).value()
         };
-        let hash = Hasher::combine_i32_i32_i32_2(
+        let hash = Hasher::combine_with_3_args_2(
             prototype_hash,
-            &(Self::bit_field2(this).base.to_u8() as i32),
+            &(Self::bit_field2(this).base.to_value() as i32),
             &(Self::instance_type(this) as i32),
         );
         (hash & 0x7FFFFFFF) as i32
@@ -5355,7 +5364,7 @@ impl Map {
 pub unsafe fn check_equivalent_modulo_proto(first: Tagged<Map>, second: Tagged<Map>) -> bool {
     Map::get_constructor_raw(first.arrow()).base.eq(Map::get_constructor_raw(second.arrow()).base)
         && Map::instance_type(first.arrow()) == Map::instance_type(second.arrow())
-        && Map::bit_field(first.arrow()).base.to_u8() == Map::bit_field(second.arrow()).base.to_u8()
+        && Map::bit_field(first.arrow()).base.to_value() == Map::bit_field(second.arrow()).base.to_value()
         && Map::is_extensible(first.arrow()) == Map::is_extensible(second.arrow())
         && Map::new_target_is_base(first.arrow()) == Map::new_target_is_base(second.arrow())
 }
@@ -5371,13 +5380,13 @@ impl Map {
         let _cmp = cmp_eq_impl_object_object(Self::get_constructor(this), Self::get_constructor(other.arrow()));
         rt::check!(_cmp, v8_fatal, c"GetConstructor() == other->GetConstructor()");
         if new_instance_type.to_bool() {
-            if *optional::<u16>::deref_mut(&raw mut new_instance_type) != Self::instance_type(other.arrow()) {
+            if *optional::deref_mut(&raw mut new_instance_type) != Self::instance_type(other.arrow()) {
                 return false;
             }
         } else if Self::instance_type(this) != Self::instance_type(other.arrow()) {
             return false;
         }
-        if Self::bit_field(this).base.to_u8() != Self::bit_field(other.arrow()).base.to_u8() {
+        if Self::bit_field(this).base.to_value() != Self::bit_field(other.arrow()).base.to_value() {
             return false;
         }
         if new_prototype.is_null() {
@@ -5398,13 +5407,7 @@ impl Map {
         other: Tagged<Self>,
         cmode: ConcurrencyMode,
     ) -> bool {
-        if !Self::equivalent_to_for_transition(
-            this,
-            other,
-            cmode,
-            DirectHandle::<HeapObject>::new(),
-            optional::<u16>::new_2(),
-        ) {
+        if !Self::equivalent_to_for_transition(this, other, cmode, DirectHandle::new(), optional::<u16>::new_2()) {
             return false;
         }
         true
@@ -5428,21 +5431,24 @@ impl Map {
             Self::get_in_object_properties(other.arrow())
         };
         // Make sure the elements_kind bits are in bit_field2.
+        rt::dcheck!(Self::elements_kind(this) == Self::bit_field2(this).elements_kind());
         let adjusted_other_bit_field2 = Self::bit_field2(other.arrow()).with_elements_kind(elements_kind);
-        check_equivalent_modulo_proto(<Tagged<Self>>::from_ptr(this), other)
+        check_equivalent_modulo_proto(Tagged::from_ptr(this), other)
             && Self::prototype(this).base.base.eq(other_prototype.base)
-            && Self::bit_field2(this).base.to_u8() == adjusted_other_bit_field2.base.to_u8()
+            && Self::bit_field2(this).base.to_value() == adjusted_other_bit_field2.base.to_value()
             && Self::get_in_object_properties(this) == properties
-            && JSObject::get_embedder_field_count_with_map(<Tagged<Self>>::from_ptr(this))
+            && JSObject::get_embedder_field_count_with_map(Tagged::from_ptr(this))
                 == JSObject::get_embedder_field_count_with_map(other)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Computes inobject slack for the transition tree starting at this initial
     /// map.
     pub unsafe fn compute_min_object_slack(this: *mut Self, isolate: *mut Isolate) -> i32 {
         // Has to be an initial map.
+        rt::dcheck!(is_undefined(Self::get_back_pointer(this)));
         let mut slack = Self::unused_property_fields(this);
-        let mut transitions = TransitionsAccessor::new(isolate, <Tagged<Self>>::from_ptr(this), false);
+        let mut transitions = TransitionsAccessor::new(isolate, Tagged::from_ptr(this), false);
         rt::object!(
             function<*const __policy_storage, *mut Tagged<Self>>,
             callback = function::<*const __policy_storage, *mut Tagged<Self>>::construct::<ComputeMinObjectSlackClosure>(
@@ -5463,7 +5469,7 @@ pub struct ComputeMinObjectSlackClosure {
 impl ComputeMinObjectSlackClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, map: Tagged<Map>) {
-        *(*this).slack = *min::<i32>((*this).slack, &Map::unused_property_fields(map.arrow()));
+        *(*this).slack = *min((*this).slack, &Map::unused_property_fields(map.arrow()));
     }
 }
 
@@ -5476,6 +5482,10 @@ impl Map {
         number_of_own_descriptors: i32,
         barrier_mode: WriteBarrierMode,
     ) {
+        rt::dcheck!(
+            !matches!(barrier_mode, WriteBarrierMode::SKIP_WRITE_BARRIER)
+                || HeapLayout::in_read_only_space(descriptors.base)
+        );
         Self::set_instance_descriptors(this, descriptors, RELEASE_STORE, barrier_mode);
         Self::set_number_of_own_descriptors(this, number_of_own_descriptors);
     }
@@ -5486,15 +5496,16 @@ impl Map {
         prototype: DirectHandle<JSReceiver>,
         isolate: *mut Isolate,
     ) -> DirectHandle<PrototypeInfo> {
+        // DCHECK(is_any_object_that_can_be_tracked_as_prototype(*prototype));
         let mut prototype_info = <Tagged<PrototypeInfo>>::new();
         if Self::try_get_prototype_info(
             HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
             &raw mut prototype_info,
         ) {
-            return direct_handle_tagged::<Tagged<PrototypeInfo>, PrototypeInfo>(prototype_info, isolate);
+            return direct_handle_tagged::<PrototypeInfo, Tagged<PrototypeInfo>>(prototype_info, isolate);
         }
         let proto_info = Factory::new_prototype_info(Isolate::factory(isolate));
-        if V8_FLAGS.proto_assign_seq_lazy_func_opt.to_bool() {
+        if V8_FLAGS.proto_assign_seq_lazy_func_opt.to_value() {
             let mut closure_infos = <Tagged<PrototypeSharedClosureInfo>>::new();
             if Self::try_get_prototype_shared_closure_info(
                 HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
@@ -5502,16 +5513,14 @@ impl Map {
             ) {
                 PrototypeInfo::set_prototype_shared_closure_info(
                     proto_info.arrow().arrow().arrow(),
-                    <TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>>>::from_tagged::<
-                        PrototypeSharedClosureInfo,
-                    >(closure_infos),
+                    TaggedUnion::from_tagged(closure_infos),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
         }
         Self::set_prototype_info(
             HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
-            TaggedUnionPrototypeInfo::from_tagged::<PrototypeInfo>(proto_info.deref()),
+            TaggedUnionPrototypeInfo::from_tagged(proto_info.deref()),
             RELEASE_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -5524,13 +5533,13 @@ impl Map {
     ) -> DirectHandle<PrototypeInfo> {
         let maybe_proto_info = Self::prototype_info(prototype_map.arrow().arrow().arrow()).base;
         if is_prototype_info(maybe_proto_info) {
-            return direct_handle_tagged::<Tagged<PrototypeInfo>, PrototypeInfo>(
-                cast::<TaggedObject, Tagged<PrototypeInfo>, PrototypeInfo, Object>(maybe_proto_info),
+            return direct_handle_tagged::<PrototypeInfo, Tagged<PrototypeInfo>>(
+                cast::<PrototypeInfo, Object, _, Tagged<PrototypeInfo>>(maybe_proto_info),
                 isolate,
             );
         }
         let proto_info = Factory::new_prototype_info(Isolate::factory(isolate));
-        if V8_FLAGS.proto_assign_seq_lazy_func_opt.to_bool() {
+        if V8_FLAGS.proto_assign_seq_lazy_func_opt.to_value() {
             let mut closure_infos = <Tagged<PrototypeSharedClosureInfo>>::new();
             if Self::try_get_prototype_shared_closure_info(
                 prototype_map.arrow().arrow().arrow(),
@@ -5538,16 +5547,14 @@ impl Map {
             ) {
                 PrototypeInfo::set_prototype_shared_closure_info(
                     proto_info.arrow().arrow().arrow(),
-                    <TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>>>::from_tagged::<
-                        PrototypeSharedClosureInfo,
-                    >(closure_infos),
+                    TaggedUnion::from_tagged(closure_infos),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
         }
         Self::set_prototype_info(
             prototype_map.arrow().arrow().arrow(),
-            TaggedUnionPrototypeInfo::from_tagged::<PrototypeInfo>(proto_info.deref()),
+            TaggedUnionPrototypeInfo::from_tagged(proto_info.deref()),
             RELEASE_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -5555,6 +5562,7 @@ impl Map {
     }
 
     pub unsafe fn set_should_be_fast_prototype_map(map: DirectHandle<Self>, value: bool, isolate: *mut Isolate) {
+        // DCHECK(map->is_prototype_map());
         if value == false && !Self::has_prototype_info(map.arrow().arrow().arrow()) {
             // "False" is the implicit default value, so there's nothing to do.
             return;
@@ -5581,9 +5589,9 @@ impl Map {
         let mut holder_map = <Tagged<Self>>::new();
         if !Self::try_get_validity_cell_holder_map(map.deref(), isolate, &raw mut holder_map) {
             // Prototype value is not a JSObject.
-            return Handle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Self::NO_VALIDITY_CELL_SENTINEL, isolate));
+            return Handle::from_handle(handle::<Smi, TaggedSmi>(Self::NO_VALIDITY_CELL_SENTINEL, isolate));
         }
-        let validity_cell_holder_map = direct_handle_tagged::<Tagged<Self>, Self>(holder_map, isolate);
+        let validity_cell_holder_map = direct_handle_tagged::<Self, Tagged<Self>>(holder_map, isolate);
         // Ensure the prototype is registered with its own prototypes so its cell
         // will be invalidated when necessary.
         JSObject::lazy_register_prototype_user(validity_cell_holder_map, isolate);
@@ -5594,9 +5602,9 @@ impl Map {
             Self::prototype_validity_cell(validity_cell_holder_map.arrow().arrow().arrow(), RELAXED_LOAD).base;
         // Return existing cell if it's still valid.
         if maybe_cell.base.ne(Self::NO_VALIDITY_CELL_SENTINEL.base) {
-            let cell = cast::<TaggedObject, Tagged<Cell>, Cell, Object>(maybe_cell);
+            let cell = cast::<Cell, Object, _, Tagged<Cell>>(maybe_cell);
             if Cell::maybe_value(cell.arrow()).base.ne(Self::PROTOTYPE_CHAIN_INVALID.base) {
-                return Handle::from_handle::<Cell>(handle::<Tagged<Cell>, Cell>(cell, isolate));
+                return Handle::from_handle(handle::<Cell, Tagged<Cell>>(cell, isolate));
             }
         }
         // Otherwise create a new cell.
@@ -5604,9 +5612,20 @@ impl Map {
         'once: {
             let meta_map = HeapObject::map(validity_cell_holder_map.arrow().arrow().arrow() as *const HeapObject);
             if !is_meta_map(meta_map) {
-                Cell::set_maybe_value(cell.arrow().arrow(), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<NativeContext>(make_weak::<NativeContext>(WasmCustomMap::native_context_for_wrapper(cast::<DirectHandle<Self>, DirectHandle<WasmCustomMap>, WasmCustomMap, Self>(validity_cell_holder_map).arrow().arrow().arrow()))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+                // DCHECK(is_wasm_custom_map(*validity_cell_holder_map));
+                Cell::set_maybe_value(
+                    cell.arrow().arrow(),
+                    TaggedUnion::from_tagged_weak(make_weak(WasmCustomMap::native_context_for_wrapper(
+                        cast::<WasmCustomMap, Self, _, DirectHandle<WasmCustomMap>>(validity_cell_holder_map)
+                            .arrow()
+                            .arrow()
+                            .arrow(),
+                    ))),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
                 break 'once;
             }
+            rt::dcheck!(is_meta_map(meta_map));
             // The meta map's context slot is Null for the RO meta map (shared
             // across all contexts). Legacy code reinterpret-loaded the slot as
             // NativeContext and MakeWeak'd it; since Null is immortal the
@@ -5618,18 +5637,29 @@ impl Map {
             // holders instead of creating a cell at all.
             let maybe_context = Self::raw_native_context_or_null(meta_map.arrow());
             if is_native_context(maybe_context) {
-                Cell::set_maybe_value(cell.arrow().arrow(), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<NativeContext>(make_weak::<NativeContext>(cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(maybe_context))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+                Cell::set_maybe_value(
+                    cell.arrow().arrow(),
+                    TaggedUnion::from_tagged_weak(make_weak(cast::<NativeContext, Object, _, Tagged<NativeContext>>(
+                        maybe_context,
+                    ))),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
             } else {
-                Cell::set_maybe_value(cell.arrow().arrow(), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(maybe_context), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+                rt::dcheck!(is_null_object(maybe_context));
+                Cell::set_maybe_value(
+                    cell.arrow().arrow(),
+                    TaggedUnion::from_tagged_object(maybe_context),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
             }
         }
         Self::set_prototype_validity_cell(
             validity_cell_holder_map.arrow().arrow().arrow(),
-            TaggedUnion::<Union<Smi, Cell>, TaggedObject>::from_tagged::<Cell>(cell.deref()),
+            TaggedUnion::from_tagged(cell.deref()),
             RELAXED_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Handle::from_handle::<Cell>(cell)
+        Handle::from_handle(cell)
     }
 
     pub unsafe fn set_prototype_isolate(
@@ -5639,18 +5669,17 @@ impl Map {
         enable_prototype_setup_mode: bool,
     ) {
         if is_js_object_that_can_be_tracked_as_prototype_heap_object(prototype.deref_3().base) {
-            let prototype_jsobj =
-                cast::<DirectHandle<JSPrototype>, DirectHandle<JSObject>, JSObject, JSPrototype>(prototype);
+            let prototype_jsobj = cast::<JSObject, JSPrototype, _, DirectHandle<JSObject>>(prototype);
             JSObject::optimize_as_prototype(prototype_jsobj, enable_prototype_setup_mode);
+            // DCHECK(IsNull(*prototype) || is_js_proxy(*prototype) || is_wasm_object(*prototype) ||
+            //     HeapLayout::in_writable_shared_space(*prototype));
         }
         if is_js_interceptor_map(map.deref())
             && Self::prototype(map.arrow().arrow().arrow()).base.base.ne(prototype.deref_3().base.base)
         {
             JSInterceptorMap::set_fast_case_validity_cell(
-                cast::<Tagged<Self>, Tagged<JSInterceptorMap>, JSInterceptorMap, Self>(map.deref()).arrow(),
-                <Tagged<Cell>>::from_tagged_read_only(
-                    ReadOnlyRoots::from_isolate(isolate).invalid_prototype_validity_cell(),
-                ),
+                cast::<JSInterceptorMap, Self, _, Tagged<JSInterceptorMap>>(map.deref()).arrow(),
+                Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).invalid_prototype_validity_cell()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
@@ -5664,6 +5693,7 @@ impl Map {
 
     /// Starts the tracking by initializing object constructions countdown counter.
     pub unsafe fn start_inobject_slack_tracking(this: *mut Self) {
+        rt::dcheck!(!Self::is_inobject_slack_tracking_in_progress(this));
         if Self::unused_property_fields(this) == 0 {
             return;
         }
@@ -5675,6 +5705,8 @@ impl Map {
         map: DirectHandle<Self>,
         prototype: DirectHandle<JSPrototype>,
     ) -> Handle<Self> {
+        // DCHECK(IsUndefined(map->get_back_pointer()));
+        // DCHECK_NE(map->prototype(), *prototype);
         let new_map = Self::transition_to_update_prototype(isolate, map, prototype);
         if Self::get_back_pointer(new_map.arrow().arrow()).base.ne(map.deref().base.base)
             && Self::is_inobject_slack_tracking_in_progress(map.arrow().arrow().arrow())
@@ -5691,6 +5723,8 @@ impl Map {
         map: DirectHandle<Self>,
         prototype: DirectHandle<JSPrototype>,
     ) -> Handle<Self> {
+        // DCHECK(IsUndefined(map->get_back_pointer()));
+        // DCHECK_NE(map->prototype(), *prototype);
         let mut maybe_map = TransitionsAccessor::get_prototype_transition_isolate(
             isolate,
             map.deref(),
@@ -5698,18 +5732,19 @@ impl Map {
         );
         let new_map: Handle<Self>;
         if maybe_map.to_bool() {
-            new_map = handle::<Tagged<Self>, Self>(*optional::<Tagged<Self>>::deref_mut(&raw mut maybe_map), isolate);
+            new_map = handle::<Self, Tagged<Self>>(*optional::deref_mut(&raw mut maybe_map), isolate);
         } else {
             new_map = Self::copy_for_prototype_transition(isolate, map, prototype);
             if !Self::is_detached(map.arrow().arrow().arrow(), isolate) {
                 TransitionsAccessor::put_prototype_transition(
                     isolate,
                     map,
-                    DirectHandle::<Object>::from_direct_handle_js_prototype(prototype),
-                    DirectHandle::<Self>::from_handle(new_map),
+                    DirectHandle::from_direct_handle_js_prototype(prototype),
+                    DirectHandle::from_handle(new_map),
                 );
             }
         }
+        // DCHECK_IMPLIES(map->is_inobject_slack_tracking_in_progress(), new_map->is_inobject_slack_tracking_in_progress());
         check_implies!(Self::is_inobject_slack_tracking_in_progress(map.arrow().arrow().arrow()), Self::construction_counter(map.arrow().arrow().arrow()) <= Self::construction_counter(new_map.arrow().arrow()), c"map->IsInobjectSlackTrackingInProgress() implies map->construction_counter() <= new_map->construction_counter()");
         new_map
     }
@@ -5717,12 +5752,12 @@ impl Map {
 
 impl NormalizedMapCache {
     pub unsafe fn make(isolate: *mut Isolate) -> DirectHandle<Self> {
-        let array = DirectHandle::<WeakFixedArray>::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
+        let array = DirectHandle::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             Self::ENTRIES,
             AllocationType::Old,
         ));
-        cast::<DirectHandle<WeakFixedArray>, DirectHandle<Self>, Self, WeakFixedArray>(array)
+        cast::<Self, WeakFixedArray, _, _>(array)
     }
 
     pub unsafe fn get(
@@ -5741,7 +5776,7 @@ impl NormalizedMapCache {
         if !value.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
             return MaybeHandle::new();
         }
-        let normalized_map = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(heap_object);
+        let normalized_map = cast::<Map, HeapObject, _, Tagged<Map>>(heap_object);
         check!(Map::is_dictionary_map(normalized_map.arrow()), c"normalized_map->is_dictionary_map()");
         if !Map::equivalent_to_for_normalization(
             normalized_map.arrow(),
@@ -5752,7 +5787,7 @@ impl NormalizedMapCache {
         ) {
             return MaybeHandle::new();
         }
-        MaybeHandle::from_handle::<Map>(handle::<Tagged<Map>, Map>(normalized_map, isolate))
+        MaybeHandle::from_handle(handle::<Map, Tagged<Map>>(normalized_map, isolate))
     }
 
     pub unsafe fn set(
@@ -5761,13 +5796,12 @@ impl NormalizedMapCache {
         fast_map: DirectHandle<Map>,
         normalized_map: DirectHandle<Map>,
     ) {
+        // DCHECK(normalized_map->is_dictionary_map());
         <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
             this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Self::get_index(isolate, fast_map.deref(), Map::prototype(normalized_map.arrow().arrow().arrow()).base)
                 as u32,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                Map,
-            >(make_weak::<Map>(normalized_map.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(normalized_map.deref())),
             DEFAULT_MODE,
         );
     }
@@ -5924,3 +5958,9 @@ pub unsafe fn to_string(visitor_id: VisitorId) -> *const i8 {
         VisitorId::VisitorIdCount => c"VisitorIdCount".as_ptr(),
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/map.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

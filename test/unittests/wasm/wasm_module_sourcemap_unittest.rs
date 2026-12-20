@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/wasm-module-sourcemap-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_primitive::{NewStringType, String};
@@ -64,7 +65,7 @@ pub struct WasmModuleSourceMapTestVtable {
 pub static WASM_MODULE_SOURCE_MAP_TEST_VTABLE: rt::Const<(rt::VTable<WasmModuleSourceMapTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmModuleSourceMapTestVtable {
             destroy: WasmModuleSourceMapTest::destroy,
             delete: |p0| unsafe {
@@ -92,7 +93,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         let mut incomplete_src_map: [i8; 156] = const {
             rt::chars(b"{\"version\":3,\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let incomplete_src_map_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let incomplete_src_map_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut incomplete_src_map as *const i8,
             NewStringType::Normal,
@@ -100,12 +101,12 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         ));
         let p = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p, v8_isolate, incomplete_src_map_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, incomplete_src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, incomplete_src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(
                         incomplete_src_map_ptr.arrow()
                     )),
                     expected_result: false
@@ -123,7 +124,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         34,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -142,7 +143,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         let mut wrong_key: [i8; 189] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mapping\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let wrong_key_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let wrong_key_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut wrong_key as *const i8,
             NewStringType::Normal,
@@ -150,12 +151,14 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         ));
         let p_2 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p_2, v8_isolate, wrong_key_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, wrong_key_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p_2));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, wrong_key_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p_2));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(wrong_key_ptr.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(
+                        wrong_key_ptr.arrow()
+                    )),
                     expected_result: false
                 }
             );
@@ -171,7 +174,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         46,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -190,7 +193,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         let mut wrong_ver: [i8; 190] = const {
             rt::chars(b"{\"version\":2,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let wrong_ver_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let wrong_ver_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut wrong_ver as *const i8,
             NewStringType::Normal,
@@ -198,12 +201,14 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         ));
         let p_3 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p_3, v8_isolate, wrong_ver_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, wrong_ver_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p_3));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, wrong_ver_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p_3));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(wrong_ver_ptr.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(
+                        wrong_ver_ptr.arrow()
+                    )),
                     expected_result: false
                 }
             );
@@ -219,7 +224,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         58,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -238,7 +243,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         let mut ver_as_arr: [i8; 192] = const {
             rt::chars(b"{\"version\":[3],\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let ver_as_arr_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let ver_as_arr_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut ver_as_arr as *const i8,
             NewStringType::Normal,
@@ -246,12 +251,14 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         ));
         let p_4 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p_4, v8_isolate, ver_as_arr_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, ver_as_arr_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p_4));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, ver_as_arr_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p_4));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(ver_as_arr_ptr.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(
+                        ver_as_arr_ptr.arrow()
+                    )),
                     expected_result: false
                 }
             );
@@ -267,7 +274,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         70,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -286,7 +293,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         let mut sources_as_str: [i8; 186] = const {
             rt::chars(b"{\"version\":3,\"sources\":\"./test.h,main.cpp\",\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let sources_as_str_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let sources_as_str_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut sources_as_str as *const i8,
             NewStringType::Normal,
@@ -294,12 +301,12 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         ));
         let p_5 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p_5, v8_isolate, sources_as_str_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, sources_as_str_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p_5));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, sources_as_str_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p_5));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(
                         sources_as_str_ptr.arrow()
                     )),
                     expected_result: false
@@ -317,7 +324,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         82,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -336,7 +343,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         let mut wrong_mappings: [i8; 191] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/&BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let wrong_mappings_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let wrong_mappings_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut wrong_mappings as *const i8,
             NewStringType::Normal,
@@ -344,12 +351,12 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
         ));
         let p_6 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p_6, v8_isolate, wrong_mappings_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, wrong_mappings_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p_6));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, wrong_mappings_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p_6));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(
                         wrong_mappings_ptr.arrow()
                     )),
                     expected_result: false
@@ -367,7 +374,7 @@ impl WasmModuleSourceMapTestInvalidSourceMapTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         94,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -389,7 +396,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidSourceMap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 21), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 21), UniquePtrWasmModuleSourceMapTestInvalidSourceMapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmModuleSourceMapTestInvalidSourceMapTest>, UniquePtrWasmModuleSourceMapTestInvalidSourceMapTest>(TestFactoryImpl::<WasmModuleSourceMapTestInvalidSourceMapTest>::new_wasm_module_source_map_test_invalid_source_map_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidSourceMap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 21), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 21), UniquePtrWasmModuleSourceMapTestInvalidSourceMapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmModuleSourceMapTestInvalidSourceMapTest>(TestFactoryImpl::<WasmModuleSourceMapTestInvalidSourceMapTest>::new_wasm_module_source_map_test_invalid_source_map_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -419,7 +426,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_INVALID_SOURCE_MAP_TEST_VTABLE: rt::Const
     rt::VTable<WasmModuleSourceMapTestInvalidSourceMapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmModuleSourceMapTestInvalidSourceMapTestVtable {
         destroy: WasmModuleSourceMapTestInvalidSourceMapTest::destroy,
         delete: |p0| unsafe {
@@ -446,7 +453,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
         };
         let i_isolate = InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate);
         let v8_isolate = i_isolate as *mut Isolate;
-        let src_map_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let src_map_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut src_map as *const i8,
             NewStringType::Normal,
@@ -454,12 +461,12 @@ impl WasmModuleSourceMapTestHasSourceTest {
         ));
         let p = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p, v8_isolate, src_map_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(src_map_ptr.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(src_map_ptr.arrow())),
                     expected_result: true
                 }
             );
@@ -475,7 +482,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         109,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -494,7 +501,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x387,
                         0x3AF
@@ -514,7 +521,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -538,7 +545,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x3B6,
                         0x3BC
@@ -558,7 +565,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         113,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -582,7 +589,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x3C8,
                         0x3DA
@@ -602,7 +609,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         115,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -621,7 +628,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x3DB,
                         0x414
@@ -641,7 +648,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         116,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -660,7 +667,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x415,
                         0x44E
@@ -680,7 +687,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         117,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -699,7 +706,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x450,
                         0x4DC
@@ -719,7 +726,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         118,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -738,7 +745,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x5F1
@@ -758,7 +765,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         119,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -777,7 +784,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x5F3,
                         0x437A
@@ -797,7 +804,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         120,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -816,7 +823,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x437C,
                         0x5507
@@ -836,7 +843,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         121,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -855,7 +862,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x5508,
                         0x5557
@@ -875,7 +882,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         122,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -894,7 +901,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x5559,
                         0x5609
@@ -914,7 +921,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         123,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -933,7 +940,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x560A,
                         0x563D
@@ -953,7 +960,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -972,7 +979,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x563E,
                         0x564A
@@ -992,7 +999,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1011,7 +1018,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x564B,
                         0x5656
@@ -1031,7 +1038,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         126,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1050,7 +1057,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x5658,
                         0x5713
@@ -1070,7 +1077,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         127,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1094,7 +1101,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x59B1,
                         0x59BC
@@ -1114,7 +1121,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         129,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1133,7 +1140,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x59BD,
                         0x59C6
@@ -1153,7 +1160,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         130,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1172,7 +1179,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x59C7,
                         0x59D8
@@ -1192,7 +1199,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1211,7 +1218,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x59D9,
                         0x59E7
@@ -1231,7 +1238,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         132,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1250,7 +1257,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x59E9,
                         0x5B50
@@ -1270,7 +1277,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         133,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1289,7 +1296,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x5B52,
                         0x5C53
@@ -1309,7 +1316,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1328,7 +1335,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x5C54,
                         0x5C57
@@ -1348,7 +1355,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         135,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1367,7 +1374,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x5C59,
                         0x5EBD
@@ -1387,7 +1394,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         136,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1406,7 +1413,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x5EBF,
                         0x6030
@@ -1426,7 +1433,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1445,7 +1452,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x6031,
                         0x608D
@@ -1465,7 +1472,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1484,7 +1491,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x608E,
                         0x609E
@@ -1504,7 +1511,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         139,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1523,7 +1530,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x609F,
                         0x60B3
@@ -1543,7 +1550,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         140,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1562,7 +1569,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_source(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_source(
                         src_map_ptr.arrow(),
                         0x60B4,
                         0x60BD
@@ -1582,7 +1589,7 @@ impl WasmModuleSourceMapTestHasSourceTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         141,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1604,7 +1611,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_HAS_SOURCE_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_wasm_module_source_map_test_has_source_test_test_info() {
     *WASM_MODULE_SOURCE_MAP_TEST_HAS_SOURCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HasSource".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 97), UniquePtrWasmModuleSourceMapTestHasSourceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmModuleSourceMapTestHasSourceTest>, UniquePtrWasmModuleSourceMapTestHasSourceTest>(TestFactoryImpl::<WasmModuleSourceMapTestHasSourceTest>::new_wasm_module_source_map_test_has_source_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HasSource".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 97), UniquePtrWasmModuleSourceMapTestHasSourceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmModuleSourceMapTestHasSourceTest>(TestFactoryImpl::<WasmModuleSourceMapTestHasSourceTest>::new_wasm_module_source_map_test_has_source_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1634,7 +1641,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_HAS_SOURCE_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmModuleSourceMapTestHasSourceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmModuleSourceMapTestHasSourceTestVtable {
         destroy: WasmModuleSourceMapTestHasSourceTest::destroy,
         delete: |p0| unsafe {
@@ -1661,7 +1668,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
         };
         let i_isolate = InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate);
         let v8_isolate = i_isolate as *mut Isolate;
-        let src_map_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let src_map_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut src_map as *const i8,
             NewStringType::Normal,
@@ -1669,12 +1676,12 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
         ));
         let p = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p, v8_isolate, src_map_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(src_map_ptr.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(src_map_ptr.arrow())),
                     expected_result: true
                 }
             );
@@ -1690,7 +1697,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         156,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1709,7 +1716,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x450,
                         0x467
@@ -1729,7 +1736,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         158,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1748,7 +1755,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x450,
                         0x450
@@ -1768,7 +1775,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         159,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1787,7 +1794,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x450,
                         0x47A
@@ -1807,7 +1814,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         160,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1826,7 +1833,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x450,
                         0x4A9
@@ -1846,7 +1853,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         161,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1865,7 +1872,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x4F5
@@ -1885,7 +1892,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         162,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1904,7 +1911,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x541
@@ -1924,7 +1931,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         163,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1943,7 +1950,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x57D
@@ -1963,7 +1970,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         164,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1982,7 +1989,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x5B7
@@ -2002,7 +2009,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         165,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2021,7 +2028,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x4DE
@@ -2041,7 +2048,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         166,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2060,7 +2067,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x500
@@ -2080,7 +2087,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         167,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2099,7 +2106,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x521
@@ -2119,7 +2126,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         168,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2138,7 +2145,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x560
@@ -2158,7 +2165,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         169,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2177,7 +2184,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::has_valid_entry(
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::has_valid_entry(
                         src_map_ptr.arrow(),
                         0x4DE,
                         0x597
@@ -2197,7 +2204,7 @@ impl WasmModuleSourceMapTestHasValidEntryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         170,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2219,7 +2226,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_HAS_VALID_ENTRY_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_module_source_map_test_has_valid_entry_test_test_info() {
     *WASM_MODULE_SOURCE_MAP_TEST_HAS_VALID_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HasValidEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 144)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 144), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 144), UniquePtrWasmModuleSourceMapTestHasValidEntryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmModuleSourceMapTestHasValidEntryTest>, UniquePtrWasmModuleSourceMapTestHasValidEntryTest>(TestFactoryImpl::<WasmModuleSourceMapTestHasValidEntryTest>::new_wasm_module_source_map_test_has_valid_entry_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HasValidEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 144)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 144), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 144), UniquePtrWasmModuleSourceMapTestHasValidEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmModuleSourceMapTestHasValidEntryTest>(TestFactoryImpl::<WasmModuleSourceMapTestHasValidEntryTest>::new_wasm_module_source_map_test_has_valid_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2249,7 +2256,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_HAS_VALID_ENTRY_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmModuleSourceMapTestHasValidEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmModuleSourceMapTestHasValidEntryTestVtable {
         destroy: WasmModuleSourceMapTestHasValidEntryTest::destroy,
         delete: |p0| unsafe {
@@ -2276,7 +2283,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
         };
         let i_isolate = InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate);
         let v8_isolate = i_isolate as *mut Isolate;
-        let src_map_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let src_map_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut src_map as *const i8,
             NewStringType::Normal,
@@ -2284,12 +2291,12 @@ impl WasmModuleSourceMapTestGetFilenameTest {
         ));
         let p = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p, v8_isolate, src_map_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(src_map_ptr.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(src_map_ptr.arrow())),
                     expected_result: true
                 }
             );
@@ -2305,7 +2312,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         185,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2329,7 +2336,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"./test.h\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x47A).c_str()".as_ptr(),
                     c"./test.h".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x47A);
                         t.live()
                     }),
@@ -2362,7 +2369,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"./test.h\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x4A9).c_str()".as_ptr(),
                     c"./test.h".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x4A9);
                         t.live()
                     }),
@@ -2395,7 +2402,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x500).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x500);
                         t.live()
                     }),
@@ -2428,7 +2435,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x521).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x521);
                         t.live()
                     }),
@@ -2461,7 +2468,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x541).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x541);
                         t.live()
                     }),
@@ -2494,7 +2501,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x560).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x560);
                         t.live()
                     }),
@@ -2527,7 +2534,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x57D).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x57D);
                         t.live()
                     }),
@@ -2560,7 +2567,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x597).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x597);
                         t.live()
                     }),
@@ -2593,7 +2600,7 @@ impl WasmModuleSourceMapTestGetFilenameTest {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x5B7).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::c_str_i8({
                         WasmModuleSourceMap::get_filename(t.p(), src_map_ptr.arrow(), 0x5B7);
                         t.live()
                     }),
@@ -2624,7 +2631,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_GET_FILENAME_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_module_source_map_test_get_filename_test_test_info() {
     *WASM_MODULE_SOURCE_MAP_TEST_GET_FILENAME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetFilename".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 173)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 173), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 173), UniquePtrWasmModuleSourceMapTestGetFilenameTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmModuleSourceMapTestGetFilenameTest>, UniquePtrWasmModuleSourceMapTestGetFilenameTest>(TestFactoryImpl::<WasmModuleSourceMapTestGetFilenameTest>::new_wasm_module_source_map_test_get_filename_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetFilename".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 173)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 173), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 173), UniquePtrWasmModuleSourceMapTestGetFilenameTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmModuleSourceMapTestGetFilenameTest>(TestFactoryImpl::<WasmModuleSourceMapTestGetFilenameTest>::new_wasm_module_source_map_test_get_filename_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2654,7 +2661,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_GET_FILENAME_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmModuleSourceMapTestGetFilenameTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmModuleSourceMapTestGetFilenameTestVtable {
         destroy: WasmModuleSourceMapTestGetFilenameTest::destroy,
         delete: |p0| unsafe {
@@ -2681,7 +2688,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         };
         let i_isolate = InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate);
         let v8_isolate = i_isolate as *mut Isolate;
-        let src_map_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let src_map_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             &raw mut src_map as *const i8,
             NewStringType::Normal,
@@ -2689,12 +2696,12 @@ impl WasmModuleSourceMapTestSourceLineTest {
         ));
         let p = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::construct(p, v8_isolate, src_map_str);
-        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_p(p));
+        rt::scoped!(unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>, src_map_ptr = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::with_ptr(p));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(WasmModuleSourceMap::is_valid(src_map_ptr.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(WasmModuleSourceMap::is_valid(src_map_ptr.arrow())),
                     expected_result: true
                 }
             );
@@ -2710,7 +2717,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc"),
                         210,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2727,7 +2734,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"13ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x47A)".as_ptr(),
@@ -2754,7 +2761,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"14ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x4A9)".as_ptr(),
@@ -2781,7 +2788,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"5ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x500)".as_ptr(),
@@ -2808,7 +2815,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"7ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x521)".as_ptr(),
@@ -2835,7 +2842,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"8ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x541)".as_ptr(),
@@ -2862,7 +2869,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"11ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x560)".as_ptr(),
@@ -2889,7 +2896,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"12ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x57D)".as_ptr(),
@@ -2916,7 +2923,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"15ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x597)".as_ptr(),
@@ -2943,7 +2950,7 @@ impl WasmModuleSourceMapTestSourceLineTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"16ul".as_ptr(),
                 c"src_map_ptr->GetSourceLine(0x5B7)".as_ptr(),
@@ -2975,7 +2982,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_SOURCE_LINE_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_module_source_map_test_source_line_test_test_info() {
     *WASM_MODULE_SOURCE_MAP_TEST_SOURCE_LINE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SourceLine".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 198), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 198), UniquePtrWasmModuleSourceMapTestSourceLineTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmModuleSourceMapTestSourceLineTest>, UniquePtrWasmModuleSourceMapTestSourceLineTest>(TestFactoryImpl::<WasmModuleSourceMapTestSourceLineTest>::new_wasm_module_source_map_test_source_line_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SourceLine".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0, get_type_id_wasm_module_source_map_test(), SuiteApiResolver::<WasmModuleSourceMapTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 198), SuiteApiResolver::<WasmModuleSourceMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(), 198), UniquePtrWasmModuleSourceMapTestSourceLineTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmModuleSourceMapTestSourceLineTest>(TestFactoryImpl::<WasmModuleSourceMapTestSourceLineTest>::new_wasm_module_source_map_test_source_line_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3005,7 +3012,7 @@ pub static WASM_MODULE_SOURCE_MAP_TEST_SOURCE_LINE_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmModuleSourceMapTestSourceLineTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmModuleSourceMapTestSourceLineTestVtable {
         destroy: WasmModuleSourceMapTestSourceLineTest::destroy,
         delete: |p0| unsafe {

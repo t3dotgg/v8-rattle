@@ -4,7 +4,7 @@
 //
 // From src/torque/cpp-builder.cc, src/torque/cpp-builder.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::deque::deque;
 use crate::lib::functional::{__policy_storage, function, function_7};
 use crate::lib::ios::streampos;
@@ -20,6 +20,8 @@ use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::torque::copies::lib::algorithm::transform_function_parameter;
 use crate::src::torque::copies::lib::ios::ne;
 use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition, print_source_position};
+#[cfg(feature = "dchecks")]
+use crate::{lib::string::eq};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,7 +44,7 @@ impl TemplateParameter {
 }
 
 rt::forward!(TemplateParameter as NewWithZone<*const TemplateParameter, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(TemplateParameter as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TemplateParameter as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl TemplateParameter {
     #[inline]
@@ -65,15 +67,12 @@ impl Class {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         string::destroy(&raw mut (*this).name);
-        vector::<TemplateParameter, allocator<TemplateParameter>>::destroy_4(&raw mut (*this).template_parameters);
+        vector::destroy_4(&raw mut (*this).template_parameters);
     }
 
     #[inline]
     pub unsafe fn new(name: *mut string) -> Self {
-        Self {
-            template_parameters: vector::<TemplateParameter, allocator<TemplateParameter>>::new(),
-            name: string::new_move(name),
-        }
+        Self { template_parameters: vector::new(), name: string::new_move(name) }
     }
 
     #[inline]
@@ -81,12 +80,7 @@ impl Class {
         template_parameters: *mut vector<TemplateParameter, allocator<TemplateParameter>>,
         name: *mut string,
     ) -> Self {
-        Self {
-            template_parameters: vector::<TemplateParameter, allocator<TemplateParameter>>::new_move(
-                template_parameters,
-            ),
-            name: string::new_move(name),
-        }
+        Self { template_parameters: vector::new_move(template_parameters), name: string::new_move(name) }
     }
 
     #[inline]
@@ -97,9 +91,7 @@ impl Class {
         ret: *mut vector<TemplateParameter, allocator<TemplateParameter>>,
         this: *const Self,
     ) {
-        *ret = vector::<TemplateParameter, allocator<TemplateParameter>>::new_copy_3(
-            &raw const (*this).template_parameters,
-        );
+        *ret = vector::new_copy_3(&raw const (*this).template_parameters);
     }
 }
 
@@ -178,7 +170,7 @@ impl Function {
 
         (*this).return_type = string::new();
 
-        (*this).parameters = vector::<FunctionParameter, allocator<FunctionParameter>>::new();
+        (*this).parameters = vector::new();
 
         (*this).flags = Flags::<u32, u32, u32>::new();
         (*this).kythe_cb = <function_7<*mut ostream, usize>>::new();
@@ -186,8 +178,8 @@ impl Function {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <function_7<*mut ostream, usize>>::destroy(&raw mut (*this).kythe_cb);
-        vector::<FunctionParameter, allocator<FunctionParameter>>::destroy_4(&raw mut (*this).parameters);
+        function_7::destroy(&raw mut (*this).kythe_cb);
+        vector::destroy_4(&raw mut (*this).parameters);
         string::destroy(&raw mut (*this).return_type);
         string::destroy(&raw mut (*this).name);
         string::destroy(&raw mut (*this).description);
@@ -205,13 +197,11 @@ impl Function {
 
     #[inline]
     pub unsafe fn set_flag(this: *mut Self, flag: FunctionFlag, value: bool) {
-        Flags::<u32, u32, u32>::set(&raw mut (*this).flags, flag, value);
+        Flags::set(&raw mut (*this).flags, flag, value);
     }
 
     #[inline]
-    pub unsafe fn has_flag(this: *const Self, flag: FunctionFlag) -> bool {
-        bitand_4::<FunctionFlag, u32>((*this).flags, flag).eq_2(flag)
-    }
+    pub unsafe fn has_flag(this: *const Self, flag: FunctionFlag) -> bool { bitand_4((*this).flags, flag).eq_2(flag) }
 
     #[inline]
     pub unsafe fn is_const(this: *const Self) -> bool { Self::has_flag(this, Self::CONST) }
@@ -244,7 +234,7 @@ impl Function {
 
     #[inline]
     pub unsafe fn add_parameter(this: *mut Self, type_: *mut string, name: *mut string, default_value: *mut string) {
-        vector::<FunctionParameter, allocator<FunctionParameter>>::emplace_back_string_basic_string(
+        vector::<FunctionParameter, allocator<FunctionParameter>>::emplace_back_string_basic_string_string_basic_string(
             &raw mut (*this).parameters,
             type_,
             name,
@@ -254,12 +244,12 @@ impl Function {
 
     #[inline]
     pub unsafe fn get_parameter_names(ret: *mut vector<string, allocator<string>>, this: *const Self) {
-        *ret = vector::<string, allocator<string>>::new();
+        *ret = vector::new();
         let _names = rt::guard(ret);
         transform_function_parameter(
-            vector::<FunctionParameter, allocator<FunctionParameter>>::begin(&raw const (*this).parameters),
-            vector::<FunctionParameter, allocator<FunctionParameter>>::end(&raw const (*this).parameters),
-            back_inserter::<vector<string, allocator<string>>>(ret),
+            vector::begin(&raw const (*this).parameters),
+            vector::end(&raw const (*this).parameters),
+            back_inserter(ret),
             GetParameterNamesClosure { _empty: 0 },
         );
         core::mem::forget(_names);
@@ -294,7 +284,7 @@ impl rt::Destroy for Function {
 }
 
 rt::forward!(FunctionParameter as NewWithZone<*mut FunctionParameter, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(FunctionParameter as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(FunctionParameter as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -316,7 +306,7 @@ impl File {
         (*this).stream = stream;
         SetStringString::construct(&raw mut (*this).includes);
 
-        (*this).namespaces = stack::<string, deque<string>>::new();
+        (*this).namespaces = stack::new();
     }
 
     #[inline]
@@ -371,7 +361,7 @@ impl IncludeGuardScope {
     }
 }
 
-rt::forward!(IncludeGuardScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(IncludeGuardScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Function {
     pub unsafe fn print_declaration_header(this: *const Self, stream: *mut ostream, indentation: i32) {
@@ -425,7 +415,7 @@ impl Function {
         let begin: streampos = ostream::tellp(stream);
         print_string(stream, &raw const (*this).name);
         let end: streampos = ostream::tellp(stream);
-        if <function_7<*mut ostream, usize>>::to_bool(&raw const (*this).kythe_cb) && ne(end, streampos::new(-1)) {
+        if function_7::to_bool(&raw const (*this).kythe_cb) && ne(end, streampos::new(-1)) {
             <function_7<*mut ostream, usize>>::call(
                 &raw const (*this).kythe_cb,
                 stream,
@@ -435,10 +425,9 @@ impl Function {
         }
         print_str(stream, c"(".as_ptr());
         let mut first = true;
-        for p in rt::each(
-            vector::<FunctionParameter, allocator<FunctionParameter>>::begin(&raw const (*this).parameters).__i,
-            vector::<FunctionParameter, allocator<FunctionParameter>>::end(&raw const (*this).parameters).__i,
-        ) {
+        for p in
+            rt::each(vector::begin(&raw const (*this).parameters).__i, vector::end(&raw const (*this).parameters).__i)
+        {
             if !first {
                 print_str(stream, c", ".as_ptr());
             }
@@ -472,7 +461,7 @@ impl Function {
         indentation: i32,
     ) {
         Self::print_begin_definition(this, stream, indentation);
-        if function::<*const __policy_storage, *mut ostream>::to_bool(builder) {
+        if function::to_bool(builder) {
             rt::ok!(function::<*const __policy_storage, *mut ostream>::call_ostream(builder, stream));
         }
         Self::print_end_definition(this, stream, indentation);
@@ -486,7 +475,7 @@ impl Function {
     ) {
         Self::print_declaration_header(this, stream, indentation);
         print_str(stream, c" {\n".as_ptr());
-        if function::<*const __policy_storage, *mut ostream>::to_bool(builder) {
+        if function::to_bool(builder) {
             function::<*const __policy_storage, *mut ostream>::call_ostream(builder, stream);
         }
         Self::print_end_definition(this, stream, indentation);
@@ -518,7 +507,7 @@ impl Function {
             let mut class_template_parameters = rt::room!(vector<TemplateParameter, allocator<TemplateParameter>>);
             Class::get_template_parameters(&raw mut class_template_parameters, (*this).owning_class);
             let _class_template_parameters = rt::guard(&raw mut class_template_parameters);
-            if !vector::<TemplateParameter, allocator<TemplateParameter>>::empty(&raw const class_template_parameters) {
+            if !vector::empty(&raw const class_template_parameters) {
                 print_string(
                     stream,
                     &rt::scoped(string::with_n(indentation as usize, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
@@ -527,14 +516,8 @@ impl Function {
                 string::add_assign_i8(&raw mut scope, b'<' as i8);
                 let mut first = true;
                 for p in rt::each(
-                    vector::<TemplateParameter, allocator<TemplateParameter>>::begin(
-                        &raw const class_template_parameters,
-                    )
-                    .__i,
-                    vector::<TemplateParameter, allocator<TemplateParameter>>::end(
-                        &raw const class_template_parameters,
-                    )
-                    .__i,
+                    vector::begin(&raw const class_template_parameters).__i,
+                    vector::end(&raw const class_template_parameters).__i,
                 ) {
                     if !first {
                         print_str(stream, c", ".as_ptr());
@@ -572,7 +555,7 @@ impl Function {
         let begin: streampos = ostream::tellp(stream);
         print_string(stream, &raw const (*this).name);
         let end: streampos = ostream::tellp(stream);
-        if <function_7<*mut ostream, usize>>::to_bool(&raw const (*this).kythe_cb) && ne(end, streampos::new(-1)) {
+        if function_7::to_bool(&raw const (*this).kythe_cb) && ne(end, streampos::new(-1)) {
             <function_7<*mut ostream, usize>>::call(
                 &raw const (*this).kythe_cb,
                 stream,
@@ -582,10 +565,9 @@ impl Function {
         }
         print_str(stream, c"(".as_ptr());
         let mut first = true;
-        for p in rt::each(
-            vector::<FunctionParameter, allocator<FunctionParameter>>::begin(&raw const (*this).parameters).__i,
-            vector::<FunctionParameter, allocator<FunctionParameter>>::end(&raw const (*this).parameters).__i,
-        ) {
+        for p in
+            rt::each(vector::begin(&raw const (*this).parameters).__i, vector::end(&raw const (*this).parameters).__i)
+        {
             if !first {
                 print_str(stream, c", ".as_ptr());
             }
@@ -627,6 +609,8 @@ impl File {
     }
 
     pub unsafe fn begin_namespace(this: *mut Self, name: *mut string) {
+        // DCHECK(!name.empty());
+        // DCHECK_EQ(name.find(':'), std::string::npos);
         print_str(print_string(print_str(Self::s(this), c"namespace ".as_ptr()), name), c" {\n".as_ptr());
         stack::<string, deque<string>>::push_string(&raw mut (*this).namespaces, name);
     }
@@ -637,6 +621,8 @@ impl File {
     }
 
     pub unsafe fn end_namespace(this: *mut Self, name: *const string) {
+        // DCHECK(!namespaces.empty());
+        rt::dcheck!(eq(stack::<string, deque<string>>::top_mut_string(&raw mut (*this).namespaces), name));
         print_str(
             print_string(
                 print_str(Self::s(this), c"} // namespace ".as_ptr()),

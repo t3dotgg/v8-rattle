@@ -4,9 +4,10 @@
 //
 // From test/inspector/devtools-session.cc, test/inspector/devtools-session.h
 
+use std::ptr;
 use crate::include::cppgc::allocation::make_garbage_collected_allocation_handle_7;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
-use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_inspector::{
@@ -37,8 +38,8 @@ impl DevToolsSession {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(DEV_TOOLS_SESSION_VTABLE);
-        <shared_ptr<V8InspectorChannel>>::destroy(&raw mut (*this).channel);
-        <shared_ptr<V8InspectorSession>>::destroy(&raw mut (*this).v8_session);
+        shared_ptr::destroy(&raw mut (*this).channel);
+        shared_ptr::destroy(&raw mut (*this).v8_session);
         ManagedChannel::destroy(this as *mut ManagedChannel);
     }
 
@@ -68,7 +69,7 @@ pub struct DevToolsSessionVtable {
 
 pub static DEV_TOOLS_SESSION_VTABLE: rt::Const<(rt::VTable<DevToolsSessionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DevToolsSessionVtable {
         destroy: DevToolsSession::destroy,
         delete: |p0| unsafe {
@@ -82,7 +83,7 @@ pub static DEV_TOOLS_SESSION_VTABLE: rt::Const<(rt::VTable<DevToolsSessionVtable
     },
 },));
 
-rt::forward!(DevToolsSession as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(DevToolsSession as Dtor: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl DevToolsSession {
     pub unsafe fn connect(
@@ -97,23 +98,17 @@ impl DevToolsSession {
     ) -> *mut Self {
         let _channel = rt::guard(&raw mut channel);
         rt::object!(seal_handle_scope = SealHandleScope::construct(isolate));
-        let session = make_garbage_collected_allocation_handle_7::<
-            i32,
-            i32,
-            shared_ptr<V8InspectorChannel>,
-            Self,
-            *mut i32,
-            shared_ptr<V8InspectorChannel>,
-        >(
-            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)),
-            {
-                *LAST_SESSION_ID.p() = (*LAST_SESSION_ID.p()).wrapping_add(1);
-                LAST_SESSION_ID.p()
-            },
-            &raw mut context_group_id,
-            &raw mut channel,
-        );
-        <shared_ptr<V8InspectorSession>>::assign_move(
+        let session =
+            make_garbage_collected_allocation_handle_7::<Self, *mut i32, shared_ptr<V8InspectorChannel>, i32, _, _>(
+                CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)),
+                {
+                    *LAST_SESSION_ID.p() = (*LAST_SESSION_ID.p()).wrapping_add(1);
+                    LAST_SESSION_ID.p()
+                },
+                &raw mut context_group_id,
+                &raw mut channel,
+            );
+        shared_ptr::assign_move(
             &raw mut (*session).v8_session,
             &mut rt::scoped(V8InspectorImpl::connect_shared_managed_channel(
                 inspector as *mut V8InspectorImpl,
@@ -131,7 +126,7 @@ impl DevToolsSession {
 
     pub unsafe fn disconnect(this: *mut Self) {
         rt::check!((*this).v8_session.to_bool(), v8_fatal, c"v8_session_");
-        <shared_ptr<V8InspectorSession>>::reset(&raw mut (*this).v8_session);
+        shared_ptr::reset(&raw mut (*this).v8_session);
         (*this).disconnected = true;
     }
 
@@ -161,11 +156,7 @@ impl DevToolsSession {
         if (*this).disconnected {
             return;
         }
-        V8InspectorChannel::send_response(
-            (*this).channel.arrow(),
-            call_id,
-            unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(&raw mut message),
-        );
+        V8InspectorChannel::send_response((*this).channel.arrow(), call_id, unique_ptr::new_move(&raw mut message));
     }
 
     pub unsafe fn send_notification(
@@ -176,10 +167,7 @@ impl DevToolsSession {
         if (*this).disconnected {
             return;
         }
-        V8InspectorChannel::send_notification(
-            (*this).channel.arrow(),
-            unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(&raw mut message),
-        );
+        V8InspectorChannel::send_notification((*this).channel.arrow(), unique_ptr::new_move(&raw mut message));
     }
 
     pub unsafe fn flush_protocol_notifications(this: *mut Self) {}

@@ -4,6 +4,7 @@
 //
 // From src/objects/string-comparator.cc, src/objects/string-comparator.h
 
+use std::ptr;
 use crate::src::objects::string::{
     ConsStringIterator, SharedStringAccessGuardIfNeeded, String, VisitOneByteString, VisitTwoByteString,
 };
@@ -37,7 +38,7 @@ impl StringComparatorState {
         ConsStringIterator::construct(&raw mut (*this).iter);
         (*this).is_one_byte = true;
         (*this).length = 0;
-        (*this).buffer8 = std::ptr::null::<u8>();
+        (*this).buffer8 = ptr::null();
     }
 
     #[inline]
@@ -70,7 +71,7 @@ impl StringComparator {
     ) -> bool {
         let a = (*state_1).buffer8;
         let b = (*state_2).buffer8;
-        compare_chars_equal::<u8, u8>(a, b, to_check as usize)
+        compare_chars_equal(a, b, to_check as usize)
     }
 
     #[inline]
@@ -81,7 +82,7 @@ impl StringComparator {
     ) -> bool {
         let a = (*state_1).buffer8;
         let b = (*state_2).buffer8 as *const u16;
-        compare_chars_equal::<u8, u16>(a, b, to_check as usize)
+        compare_chars_equal(a, b, to_check as usize)
     }
 
     #[inline]
@@ -92,7 +93,7 @@ impl StringComparator {
     ) -> bool {
         let a = (*state_1).buffer8 as *const u16;
         let b = (*state_2).buffer8;
-        compare_chars_equal::<u16, u8>(a, b, to_check as usize)
+        compare_chars_equal(a, b, to_check as usize)
     }
 
     #[inline]
@@ -103,7 +104,7 @@ impl StringComparator {
     ) -> bool {
         let a = (*state_1).buffer8 as *const u16;
         let b = (*state_2).buffer8 as *const u16;
-        compare_chars_equal::<u16, u16>(a, b, to_check as usize)
+        compare_chars_equal(a, b, to_check as usize)
     }
 }
 
@@ -116,18 +117,20 @@ impl StringComparatorState {
         mut string: Tagged<String>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) {
-        let cons_string = String::visit_flat_visitor::<Self>(this, string, 0, access_guard);
+        let cons_string = String::visit_flat_visitor(this, string, 0, access_guard);
         ConsStringIterator::reset(&raw mut (*this).iter, cons_string, 0);
         if !cons_string.base.is_null() {
             let mut offset: u32 = 0;
             string = ConsStringIterator::next(&raw mut (*this).iter, &raw mut offset);
             // We are resetting the iterator with zero offset, so we should never have
             // a per-segment offset.
-            String::visit_flat_visitor::<Self>(this, string, 0, access_guard);
+            rt::dcheck!(offset == 0);
+            String::visit_flat_visitor(this, string, 0, access_guard);
         }
     }
 
     pub unsafe fn advance(this: *mut Self, consumed: i32, access_guard: *const SharedStringAccessGuardIfNeeded) {
+        rt::dcheck!(consumed <= (*this).length);
         // Still in buffer.
         if (*this).length != consumed {
             if (*this).is_one_byte {
@@ -142,7 +145,9 @@ impl StringComparatorState {
         // Advance state.
         let mut offset: u32 = 0;
         let next = ConsStringIterator::next(&raw mut (*this).iter, &raw mut offset);
-        String::visit_flat_visitor::<Self>(this, next, 0, access_guard);
+        rt::dcheck!(0 == offset);
+        rt::dcheck!(!next.base.is_null());
+        String::visit_flat_visitor(this, next, 0, access_guard);
     }
 }
 
@@ -158,6 +163,7 @@ impl StringComparator {
         StringComparatorState::init(&raw mut (*this).state_2, string_2, access_guard);
         loop {
             let to_check = (*this).state_1.length.min((*this).state_2.length);
+            rt::dcheck!(to_check > 0 && to_check <= length);
             let is_equal: bool = if (*this).state_1.is_one_byte {
                 if (*this).state_2.is_one_byte {
                     Self::equals_u8_u8(&raw mut (*this).state_1, &raw mut (*this).state_2, to_check)

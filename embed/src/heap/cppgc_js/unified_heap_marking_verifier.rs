@@ -202,7 +202,7 @@ unsafe extern "C" fn unified_heap_verification_visitor_vtable_visit_2(
 pub static UNIFIED_HEAP_VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<UnifiedHeapVerificationVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UnifiedHeapVerificationVisitorVtable {
             destroy: unified_heap_verification_visitor_vtable_destroy,
             delete: unified_heap_verification_visitor_vtable_delete,
@@ -236,7 +236,7 @@ impl UnifiedHeapVerificationState {
         // Verification runs after unamrked nodes are freed. The node for this
         // TracedReference should still be marked as in use.
         if !TracedHandles::is_valid_in_use_node(traced_handle_location) {
-            v8_fatal(c"MarkingVerifier: Encountered unmarked TracedReference.\n#\n# Hint:\n#   %s (%p)\n#     \\-> TracedReference (%p)".as_ptr(), rt::va!(if !(*this).base.parent.is_null() { HeapObjectHeader::get_name_with_heap_object_name((*this).base.parent, HeapObjectNameForUnnamedObject::UseClassNameIfSupported).value } else { c"Stack".as_ptr() }, if !(*this).base.parent.is_null() { HeapObjectHeader::object_start((*this).base.parent) } else { std::ptr::null_mut::<u8>() }, ref_));
+            v8_fatal(c"MarkingVerifier: Encountered unmarked TracedReference.\n#\n# Hint:\n#   %s (%p)\n#     \\-> TracedReference (%p)".as_ptr(), rt::va!(if !(*this).base.parent.is_null() { HeapObjectHeader::get_name_with_heap_object_name((*this).base.parent, HeapObjectNameForUnnamedObject::UseClassNameIfSupported).value } else { c"Stack".as_ptr() }, if !(*this).base.parent.is_null() { HeapObjectHeader::object_start((*this).base.parent) } else { ptr::null_mut::<u8>() }, ref_));
         }
     }
 }

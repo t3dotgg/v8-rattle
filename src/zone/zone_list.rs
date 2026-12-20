@@ -5,15 +5,16 @@
 //
 // From src/zone/zone-list-inl.h, src/zone/zone-list.h
 
+use std::ptr;
 use crate::lib::algorithm::{CallWithContext, stable_sort};
 use crate::lib::utility::AssignMoveWithOther;
 use crate::src::ast::ast::Statement;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::handles::handles::New;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::codegen::compiler::New;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::regexp::experimental::experimental_interpreter::InterpreterThread;
-use crate::src::regexp::regexp_ast::{CharacterRange, Tree};
+use crate::src::regexp::regexp_ast::Tree;
 use crate::src::regexp::regexp_compiler_tonode::SortConsecutiveAtomsClosure;
 use crate::src::utils::memcopy::mem_copy;
 use crate::src::zone::zone::Zone;
@@ -36,103 +37,25 @@ pub struct ZoneList<T> {
     pub length: i32,
 }
 
-impl ZoneList<bool> {
+impl<T: Copy> ZoneList<T> {
     /// Construct a new ZoneList with the given capacity; the length is
     /// always zero. The capacity must be non-negative.
     #[inline]
-    pub unsafe fn new_bool(capacity: i32, zone: *mut Zone) -> Self {
-        let mut this = Self { data: std::ptr::null_mut::<bool>(), capacity, length: 0 };
-        if capacity > 0 {
-            this.data = Zone::allocate_array_2::<bool>(zone, capacity as usize);
-        } else {
-            this.data = std::ptr::null_mut::<bool>();
-        }
-        this
-    }
-
-    // Include the non-inl header before the rest of the headers.
-
-    /// Adds a copy of the given 'element' to the end of the list,
-    /// expanding the list if necessary.
-    pub unsafe fn add_bool(this: *mut Self, element: bool, zone: *mut Zone) {
-        if (*this).length < (*this).capacity {
-            *(*this).data.offset({
-                let v = (*this).length;
-                (*this).length = v.wrapping_add(1);
-                v
-            } as isize) = element;
-        } else {
-            Self::resize_add_bool(this, element, zone);
-        }
-    }
-
-    /// Increase the capacity of a full list, and add an element.
-    /// List must be full already.
-    /// Use two layers of inlining so that the non-inlined function can
-    /// use the same implementation as the inlined version.
-    pub unsafe fn resize_add_bool(this: *mut Self, element: bool, zone: *mut Zone) {
-        Self::resize_add_internal_bool(this, element, zone);
-    }
-
-    /// Inlined implementation of resize_add, shared by inlined and
-    /// non-inlined versions of resize_add.
-    pub unsafe fn resize_add_internal_bool(this: *mut Self, element: bool, zone: *mut Zone) {
-        // Grow the list capacity by 100%, but make sure to let it grow
-        // even when the capacity is zero (possible initial case).
-        let new_capacity: i32 = 1i32.wrapping_add(2i32.wrapping_mul((*this).capacity));
-        // Since the element reference could be an element of the list, copy
-        // it out of the old backing storage before resizing.
-        let temp = element;
-        Self::resize_bool(this, new_capacity, zone);
-        *(*this).data.offset({
-            let v = (*this).length;
-            (*this).length = v.wrapping_add(1);
-            v
-        } as isize) = temp;
-    }
-
-    /// Resize the list.
-    pub unsafe fn resize_bool(this: *mut Self, new_capacity: i32, zone: *mut Zone) {
-        let new_data = Zone::allocate_array_2::<bool>(zone, new_capacity as usize);
-        if (*this).length > 0 {
-            mem_copy(
-                new_data as *mut rt::c_void,
-                (*this).data as *const rt::c_void,
-                (*this).length as usize * size_of::<bool>(),
-            );
-        }
-        if !(*this).data.is_null() {}
-        (*this).data = new_data;
-        (*this).capacity = new_capacity;
-    }
-
-    /// Added 'count' elements with the value 'value' and returns a
-    /// vector that allows access to the elements. The vector is valid
-    /// until the next change is made to this list.
-    pub unsafe fn add_block(this: *mut Self, value: bool, count: i32, zone: *mut Zone) -> Vector<bool> {
-        let start = (*this).length;
-        for _ in 0..count {
-            Self::add_bool(this, value, zone);
-        }
-        Vector::with_data((*this).data.offset(start as isize), count as usize)
-    }
-}
-
-impl<T: Copy> ZoneList<T> {
-    #[inline]
     pub unsafe fn new(capacity: i32, zone: *mut Zone) -> Self {
-        let mut this = Self { data: std::ptr::null_mut::<T>(), capacity, length: 0 };
+        let mut this = Self { data: ptr::null_mut(), capacity, length: 0 };
+        // DCHECK_GE(capacity, 0);
         if capacity > 0 {
+            // DCHECK_NOT_NULL(zone);
             this.data = Zone::allocate_array::<T>(zone, capacity as usize);
         } else {
-            this.data = std::ptr::null_mut::<T>();
+            this.data = ptr::null_mut();
         }
         this
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).data = std::ptr::null_mut::<T>();
+        (*this).data = ptr::null_mut();
         (*this).capacity = 0;
         (*this).length = 0;
         Self::assign_move(this, other);
@@ -144,6 +67,7 @@ impl<T: Copy> ZoneList<T> {
         // If this assert ever fails, consider calling Clear(Zone*) or
         // drop_and_clear() before the move assignment to make it explicit what's
         // happenning with the lvalue.
+        // DCHECK_NULL(data);
         (*this).data = (*other).data;
         (*this).capacity = (*other).capacity;
         (*this).length = (*other).length;
@@ -155,6 +79,8 @@ impl<T: Copy> ZoneList<T> {
     /// to use after operations that can change the list's backing store
     /// (e.g. Add).
     #[inline]
+    // DCHECK_LE(0, i);
+    // DCHECK_GT(static_cast<unsigned>(length), static_cast<unsigned>(i));
     pub unsafe fn index(this: *const Self, i: i32) -> *mut T { (*this).data.offset(i as isize) }
 
     #[inline]
@@ -185,13 +111,11 @@ impl<T: Copy> ZoneList<T> {
     pub unsafe fn length(this: *const Self) -> i32 { (*this).length }
 
     #[inline]
-    pub unsafe fn to_vector(this: *const Self) -> Vector<T> {
-        Vector::<T>::with_data((*this).data, (*this).length as usize)
-    }
+    pub unsafe fn to_vector(this: *const Self) -> Vector<T> { Vector::with_data((*this).data, (*this).length as usize) }
 
     #[inline]
     pub unsafe fn to_const_vector(this: *const Self) -> ConstVector<T> {
-        ConstVector::<T>::with_data((*this).data, (*this).length as usize)
+        ConstVector::with_data((*this).data, (*this).length as usize)
     }
 
     /// Clears the list but unlike Clear(), it doesn't free the storage memory.
@@ -199,11 +123,15 @@ impl<T: Copy> ZoneList<T> {
     /// released but the list will be used further.
     #[inline(always)]
     pub unsafe fn drop_and_clear(this: *mut Self) {
-        (*this).data = std::ptr::null_mut::<T>();
+        (*this).data = ptr::null_mut();
         (*this).capacity = 0;
         (*this).length = 0;
     }
 
+    // Include the non-inl header before the rest of the headers.
+
+    /// Adds a copy of the given 'element' to the end of the list,
+    /// expanding the list if necessary.
     pub unsafe fn add_2(this: *mut Self, element: T, zone: *mut Zone) {
         if (*this).length < (*this).capacity {
             *(*this).data.offset({
@@ -229,6 +157,11 @@ impl<T: Copy> ZoneList<T> {
         }
     }
 
+    /// Add all the elements from the argument list to this list.
+    pub unsafe fn add_all(this: *mut Self, other: *const Self, zone: *mut Zone) {
+        Self::add_all_vector(this, Self::to_vector(other).to_vector(), zone);
+    }
+
     /// Add all the elements from the vector to this list.
     pub unsafe fn add_all_vector(this: *mut Self, other: ConstVector<T>, zone: *mut Zone) {
         let length = other.length();
@@ -247,11 +180,18 @@ impl<T: Copy> ZoneList<T> {
         (*this).length = result_length;
     }
 
+    /// Increase the capacity of a full list, and add an element.
+    /// List must be full already.
+    /// Use two layers of inlining so that the non-inlined function can
+    /// use the same implementation as the inlined version.
     pub unsafe fn resize_add(this: *mut Self, element: T, zone: *mut Zone) {
         Self::resize_add_internal(this, element, zone);
     }
 
+    /// Inlined implementation of resize_add, shared by inlined and
+    /// non-inlined versions of resize_add.
     pub unsafe fn resize_add_internal(this: *mut Self, element: T, zone: *mut Zone) {
+        // DCHECK(length >= capacity);
         // Grow the list capacity by 100%, but make sure to let it grow
         // even when the capacity is zero (possible initial case).
         let new_capacity: i32 = 1i32.wrapping_add(2i32.wrapping_mul((*this).capacity));
@@ -266,7 +206,9 @@ impl<T: Copy> ZoneList<T> {
         } as isize) = temp;
     }
 
+    /// Resize the list.
     pub unsafe fn resize(this: *mut Self, new_capacity: i32, zone: *mut Zone) {
+        // DCHECK_LE(length, new_capacity);
         let new_data = Zone::allocate_array::<T>(zone, new_capacity as usize);
         if (*this).length > 0 {
             mem_copy(
@@ -281,11 +223,17 @@ impl<T: Copy> ZoneList<T> {
     }
 
     /// Overwrites the element at the specific index.
-    pub unsafe fn set(this: *mut Self, index: i32, elm: T) { *(*this).data.offset(index as isize) = elm; }
+    pub unsafe fn set(this: *mut Self, index: i32, elm: T) {
+        // DCHECK(index >= 0 && index <= length);
+        *(*this).data.offset(index as isize) = elm;
+    }
 
     /// Drops all but the first 'pos' elements from the list.
     #[inline(always)]
-    pub unsafe fn rewind(this: *mut Self, pos: i32) { (*this).length = pos; }
+    pub unsafe fn rewind(this: *mut Self, pos: i32) {
+        // DCHECK(0 <= pos && pos <= length);
+        (*this).length = pos;
+    }
 }
 
 impl ZoneList<*const AstRawString> {
@@ -295,11 +243,6 @@ impl ZoneList<*const AstRawString> {
         let mut this = Self::new(Self::length(other), zone);
         Self::add_all(&raw mut this, other, zone);
         this
-    }
-
-    /// Add all the elements from the argument list to this list.
-    pub unsafe fn add_all(this: *mut Self, other: *const Self, zone: *mut Zone) {
-        Self::add_all_vector(this, Self::to_vector(other).to_ast_raw_string_ptr_vector(), zone);
     }
 }
 
@@ -323,7 +266,7 @@ impl<T: Copy> ZoneList<InterpreterThread<T>> {
 
     pub unsafe fn add_interpreter_thread(this: *mut Self, element: *const InterpreterThread<T>, zone: *mut Zone) {
         if (*this).length < (*this).capacity {
-            InterpreterThread::<T>::assign(
+            InterpreterThread::assign(
                 (*this).data.offset({
                     let v = (*this).length;
                     (*this).length = v.wrapping_add(1);
@@ -349,6 +292,7 @@ impl<T: Copy> ZoneList<InterpreterThread<T>> {
         element: *const InterpreterThread<T>,
         zone: *mut Zone,
     ) {
+        // DCHECK(length >= capacity);
         // Grow the list capacity by 100%, but make sure to let it grow
         // even when the capacity is zero (possible initial case).
         let new_capacity: i32 = 1i32.wrapping_add(2i32.wrapping_mul((*this).capacity));
@@ -356,7 +300,7 @@ impl<T: Copy> ZoneList<InterpreterThread<T>> {
         // it out of the old backing storage before resizing.
         let temp = *element;
         Self::resize(this, new_capacity, zone);
-        InterpreterThread::<T>::assign(
+        InterpreterThread::assign(
             (*this).data.offset({
                 let v = (*this).length;
                 (*this).length = v.wrapping_add(1);
@@ -374,7 +318,7 @@ impl<T: Copy> ZoneList<InterpreterThread<T>> {
         let element = *Self::at(this, i);
         (*this).length = (*this).length.wrapping_sub(1);
         while i < (*this).length {
-            InterpreterThread::<T>::assign((*this).data.offset(i as isize), (*this).data.offset((i + 1) as isize));
+            InterpreterThread::assign((*this).data.offset(i as isize), (*this).data.offset((i + 1) as isize));
             i += 1;
         }
         element
@@ -398,9 +342,9 @@ impl<T: Copy> New<i32, *mut Zone> for ZoneList<T> {
     unsafe fn new(capacity: i32, zone: *mut Zone) -> Self { ZoneList::<T>::new(capacity, zone) }
 }
 
-impl<T: Copy> ConstructMove<*mut ZoneList<T>, 0, (), (), (), (), (), (), (), (), (), ()> for ZoneList<T> {
+impl<T: Copy> Ctor<*mut ZoneList<T>, 0, (), (), (), (), (), (), (), (), (), ()> for ZoneList<T> {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) { ZoneList::<T>::construct_move(this, other) }
+    unsafe fn ctor(this: *mut Self, other: *mut Self) { ZoneList::<T>::construct_move(this, other) }
 }
 
 impl<T: Copy> AssignMoveWithOther for ZoneList<T> {
@@ -408,15 +352,23 @@ impl<T: Copy> AssignMoveWithOther for ZoneList<T> {
     unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self { ZoneList::<T>::assign_move(this, other) }
 }
 
-impl ZoneList<CharacterRange> {
-    pub unsafe fn add_all(this: *mut Self, other: *const Self, zone: *mut Zone) {
-        Self::add_all_vector(this, Self::to_vector(other).to_character_range_vector(), zone);
+impl ZoneList<bool> {
+    /// Added 'count' elements with the value 'value' and returns a
+    /// vector that allows access to the elements. The vector is valid
+    /// until the next change is made to this list.
+    pub unsafe fn add_block(this: *mut Self, value: bool, count: i32, zone: *mut Zone) -> Vector<bool> {
+        let start = (*this).length;
+        for _ in 0..count {
+            Self::add_2(this, value, zone);
+        }
+        Vector::with_data((*this).data.offset(start as isize), count as usize)
     }
 }
 
 impl ZoneList<*mut Statement> {
     /// Inserts the element at the specific index.
     pub unsafe fn insert_at(this: *mut Self, index: i32, elm: *const *mut Statement, zone: *mut Zone) {
+        // DCHECK(index >= 0 && index <= length);
         Self::add_2(this, *elm, zone);
         let mut i = (*this).length.wrapping_sub(1);
         while i > index {
@@ -432,7 +384,7 @@ impl ZoneList<*mut Tree> {
     where
         StableSortClosure<CompareFunction>: CallWithContext<*const *mut Tree, *const *mut Tree, bool>,
     {
-        stable_sort::<*mut *mut Tree, StableSortClosure<CompareFunction>, 128>(
+        stable_sort::<_, _, 128>(
             Self::begin_mut(this).add(s),
             Self::begin_mut(this).add(s).add(l),
             StableSortClosure::<CompareFunction> { cmp },
@@ -460,5 +412,5 @@ impl StableSortClosure<Option<unsafe fn(*const *mut Tree, *const *mut Tree) -> i
     }
 }
 
-rt::forward!(StableSortClosure<SortConsecutiveAtomsClosure> as CallWithContext<*const *mut Tree, *const *mut Tree, bool>: call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool = StableSortClosure::<SortConsecutiveAtomsClosure>::call);
-rt::forward!(StableSortClosure<Option<unsafe fn(*const *mut Tree, *const *mut Tree) -> i32>> as CallWithContext<*const *mut Tree, *const *mut Tree, bool>: call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool = StableSortClosure::<Option<unsafe fn(*const *mut Tree, *const *mut Tree) -> i32>>::call);
+rt::forward!(StableSortClosure<SortConsecutiveAtomsClosure> as CallWithContext<*const *mut Tree, *const *mut Tree, bool>: call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool = Self::call);
+rt::forward!(StableSortClosure<Option<unsafe fn(*const *mut Tree, *const *mut Tree) -> i32>> as CallWithContext<*const *mut Tree, *const *mut Tree, bool>: call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool = Self::call);

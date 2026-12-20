@@ -75,6 +75,8 @@ impl CaseFolding {
     /// units; Unicode inputs are code points.
     #[inline]
     pub unsafe fn equivalence_key(c: i32, mode: CaseFoldingMode) -> i32 {
+        rt::dcheck!(c >= 0);
+        rt::dcheck!(c <= if matches!(mode, CaseFoldingMode::NonUnicode) { 0xffff } else { 0x10ffff });
         if matches!(mode, CaseFoldingMode::NonUnicode) && contains(Self::ignore_set(), c) != 0 {
             return c;
         }
@@ -89,6 +91,7 @@ impl CaseFolding {
             close_over(set, USET_SIMPLE_CASE_INSENSITIVE as i32);
             return;
         }
+        rt::dcheck!(UnicodeSet::contains_some(set, 0x10000, 0x10ffff) == 0);
         if contains_none(Self::ignore_set(), set) != 0 {
             Self::close_over_non_unicode(set);
             return;

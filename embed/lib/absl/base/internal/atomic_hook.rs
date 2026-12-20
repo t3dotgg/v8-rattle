@@ -16,6 +16,7 @@
 // What libv8.so has in another form than lib/absl/base/internal/atomic_hook.rs, or alone.
 
 use super::*;
+use crate::lib::atomic::__cxx_atomic_base_impl;
 
 /// `AtomicHook` is a helper class, templatized on a raw function pointer type,
 /// for implementing Abseil customization hooks.  It is a callable object that

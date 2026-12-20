@@ -17,6 +17,7 @@
 //
 // From third_party/libc++/src/include/__string/char_traits.h, third_party/libc++/src/include/string
 
+use std::marker::PhantomData;
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::{iterator, memory};
 use crate::lib::algorithm::__find_end_classic_2;
@@ -53,7 +54,7 @@ pub unsafe fn __str_rfind_i8(__p: *const i8, __sz: usize, __s: *const i8, mut __
     } else {
         __pos = __sz;
     }
-    let r = __find_end_classic_2::<i8>(__p, __p.add(__pos), __s, __s.add(__n), Some(CharTraitsI8::eq_2));
+    let r = __find_end_classic_2(__p, __p.add(__pos), __s, __s.add(__n), Some(CharTraitsI8::eq_2));
     if __n > 0 && r == __p.add(__pos) {
         return usize::MAX;
     }
@@ -68,8 +69,7 @@ pub unsafe fn __str_rfind_u16(__p: *const u16, __sz: usize, __s: *const u16, mut
     } else {
         __pos = __sz;
     }
-    let r =
-        __find_end_classic_2::<u16>(__p, __p.add(__pos), __s, __s.add(__n), Some(__char_traits_base::<u16, u16>::eq));
+    let r = __find_end_classic_2(__p, __p.add(__pos), __s, __s.add(__n), Some(__char_traits_base::<u16, u16>::eq));
     if __n > 0 && r == __p.add(__pos) {
         return usize::MAX;
     }
@@ -89,11 +89,9 @@ impl u16string {
 impl string {
     #[inline]
     pub unsafe fn with_str(__str: *mut Self, __a: allocator<i8>) -> Self {
-        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: PhantomData };
         // copy, not move
-        if Self::__is_long_i8(__str)
-            && !memory::eq::<i8>(__a, allocator::<i8> { _empty: 0, _of: std::marker::PhantomData })
-        {
+        if Self::__is_long_i8(__str) && !memory::eq(__a, allocator::<i8> { _empty: 0, _of: PhantomData }) {
             Self::__init(&raw mut this, Self::__get_long_pointer_mut(__str), Self::__get_long_size(__str));
         } else {
             if !Self::__is_long_i8(__str) {}
@@ -130,7 +128,7 @@ impl string {
     ) -> *mut Self {
         let sz = Self::size(this);
         let cap = Self::capacity::<{ Self::MIN_CAP }>(this);
-        let n = distance_2::<__wrap_iter<*const i8>, *const i8>(__first, __last) as usize;
+        let n = distance_2(__first, __last) as usize;
         if n == 0 {
             return this;
         }
@@ -145,11 +143,7 @@ impl string {
         } else {
             rt::scoped!(
                 Self,
-                temp = Self::with_first::<__wrap_iter<*const i8>, ()>(
-                    __first,
-                    __last,
-                    allocator::<i8> { _empty: 0, _of: std::marker::PhantomData }
-                )
+                temp = Self::with_first::<_, ()>(__first, __last, allocator::<i8> { _empty: 0, _of: PhantomData })
             );
             Self::append_with_n(this, Self::data(&raw const temp), Self::size(&raw const temp))
         }
@@ -182,7 +176,7 @@ impl string {
     #[inline]
     pub unsafe fn assign(this: *mut Self, __t: string_view) -> *mut Self {
         let sv = __t;
-        Self::assign_s::<{ Self::MIN_CAP }, CharTraitsI8>(this, sv.data(), sv.size())
+        Self::assign_value::<{ Self::MIN_CAP }, CharTraitsI8>(this, sv.data(), sv.size())
     }
 
     #[inline]
@@ -192,7 +186,7 @@ impl string {
 
     #[inline]
     pub unsafe fn insert(this: *mut Self, __pos1: usize, __str: *const Self) -> *mut Self {
-        Self::insert_s_with_n(this, __pos1, Self::data(__str), Self::size(__str))
+        Self::insert_value_with_n(this, __pos1, Self::data(__str), Self::size(__str))
     }
 
     #[inline]
@@ -208,7 +202,7 @@ impl string {
 
     #[inline]
     pub unsafe fn compare(this: *const Self, __str: *const Self) -> i32 {
-        Self::compare_string_view(this, Self::to_string_view(__str))
+        Self::compare_string_view(this, Self::to_basic_string_view(__str))
     }
 
     #[inline]
@@ -239,7 +233,7 @@ impl string {
 
     #[inline]
     pub unsafe fn ends_with_str(this: *const Self, __s: *const i8) -> bool {
-        Self::ends_with(this, string_view::from_s(__s))
+        Self::ends_with(this, string_view::from_value(__s))
     }
 
     /// Copy [__first, __last) into [__dest, __dest + (__last - __first)). Assumes that the ranges don't overlap.
@@ -263,8 +257,8 @@ impl string {
         __last: __wrap_iter<*const i8>,
         __dest: *mut i8,
     ) -> *mut i8 {
-        CharTraitsI8::copy_2(__dest, __to_address::<*const i8>(__first), sub_wrap_iter::<i8>(__last, __first) as usize);
-        __dest.offset(sub_wrap_iter::<i8>(__last, __first))
+        CharTraitsI8::copy_2(__dest, __to_address(__first), sub_wrap_iter(__last, __first) as usize);
+        __dest.offset(sub_wrap_iter(__last, __first))
     }
 
     #[inline]
@@ -273,7 +267,7 @@ impl string {
         __last: __wrap_iter<*const u8>,
         mut __dest: *mut i8,
     ) -> *mut i8 {
-        while !eq_wrap_iter_wrap_iter::<u8>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             CharTraitsI8::assign_2(__dest, *__first.deref() as i8);
             __dest = __dest.add(1);
             __wrap_iter::<*const u8>::inc(&raw mut __first);
@@ -285,15 +279,12 @@ impl string {
     pub unsafe fn __init_with_sentinel_str(this: *mut Self, mut __first: *const i8, __last: *const i8) {
         (*this).__rep = rt::zeroed!(basic_string_rep<i8>);
         let mut guard = rt::room!(__exception_guard_noexceptions<InitWithSentinelClosure<*const i8>>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<InitWithSentinelClosure<*const i8>>,
-            InitWithSentinelClosure<*const i8>,
-        >(&raw mut guard, InitWithSentinelClosure::<*const i8> { this_: this, _of: std::marker::PhantomData });
+        __make_exception_guard(&raw mut guard, InitWithSentinelClosure::<*const i8> { this_: this, _of: PhantomData });
         while __first != __last {
             Self::push_back(this, *__first);
             __first = __first.add(1);
         }
-        __exception_guard_noexceptions::<InitWithSentinelClosure<*const i8>>::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
     }
 
     #[inline]
@@ -304,18 +295,15 @@ impl string {
     ) {
         (*this).__rep = rt::zeroed!(basic_string_rep<i8>);
         let mut guard = rt::room!(__exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*mut i8>>>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*mut i8>>>,
-            InitWithSentinelClosure<__wrap_iter<*mut i8>>,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            InitWithSentinelClosure::<__wrap_iter<*mut i8>> { this_: this, _of: std::marker::PhantomData },
+            InitWithSentinelClosure::<__wrap_iter<*mut i8>> { this_: this, _of: PhantomData },
         );
-        while !eq_wrap_iter::<i8>(__first, __last) {
+        while !eq_wrap_iter(__first, __last) {
             Self::push_back(this, *__first.deref());
             __wrap_iter::<*mut i8>::inc(&raw mut __first);
         }
-        __exception_guard_noexceptions::<InitWithSentinelClosure<__wrap_iter<*mut i8>>>::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
     }
 
     #[inline]
@@ -326,18 +314,15 @@ impl string {
     ) {
         (*this).__rep = rt::zeroed!(basic_string_rep<i8>);
         let mut guard = rt::room!(__exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*const i8>>>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*const i8>>>,
-            InitWithSentinelClosure<__wrap_iter<*const i8>>,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            InitWithSentinelClosure::<__wrap_iter<*const i8>> { this_: this, _of: std::marker::PhantomData },
+            InitWithSentinelClosure::<__wrap_iter<*const i8>> { this_: this, _of: PhantomData },
         );
-        while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             Self::push_back(this, *__first.deref());
             __wrap_iter::<*const i8>::inc(&raw mut __first);
         }
-        __exception_guard_noexceptions::<InitWithSentinelClosure<__wrap_iter<*const i8>>>::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
     }
 
     #[inline]
@@ -348,18 +333,15 @@ impl string {
     ) {
         (*this).__rep = rt::zeroed!(basic_string_rep<i8>);
         let mut guard = rt::room!(__exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*const u8>>>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*const u8>>>,
-            InitWithSentinelClosure<__wrap_iter<*const u8>>,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            InitWithSentinelClosure::<__wrap_iter<*const u8>> { this_: this, _of: std::marker::PhantomData },
+            InitWithSentinelClosure::<__wrap_iter<*const u8>> { this_: this, _of: PhantomData },
         );
-        while !eq_wrap_iter_wrap_iter::<u8>(__first, __last) {
+        while !eq_wrap_iter_wrap_iter(__first, __last) {
             Self::push_back(this, *__first.deref() as i8);
             __wrap_iter::<*const u8>::inc(&raw mut __first);
         }
-        __exception_guard_noexceptions::<InitWithSentinelClosure<__wrap_iter<*const u8>>>::__complete(&raw mut guard);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
     }
 
     #[inline]
@@ -370,29 +352,23 @@ impl string {
         __last: *const i8,
         __n: usize,
     ) -> __wrap_iter<*mut i8> {
-        let ip = sub_wrap_iter_ptr_wrap_iter::<i8>(__pos, Self::begin_mut(this)) as usize;
+        let ip = sub_wrap_iter_ptr_wrap_iter(__pos, Self::begin_mut(this)) as usize;
         if __n == 0 {
             return Self::begin_mut(this).add(ip as isize);
         }
         if !Self::__addr_in_range_i8(this, __first) {
-            Self::__insert_from_safe_copy::<*const i8>(this, __n, ip, __first, __last)
+            Self::__insert_from_safe_copy(this, __n, ip, __first, __last)
         } else {
             rt::scoped!(
                 Self,
-                temp = Self::with___init_with_sentinel_tag::<*const i8>(
+                temp = Self::with___init_with_sentinel_tag(
                     rt::zeroed!(__init_with_sentinel_tag),
                     __first,
                     __last,
-                    allocator::<i8> { _empty: 0, _of: std::marker::PhantomData }
+                    allocator::<i8> { _empty: 0, _of: PhantomData }
                 )
             );
-            Self::__insert_from_safe_copy::<__wrap_iter<*const i8>>(
-                this,
-                __n,
-                ip,
-                Self::begin(&raw const temp),
-                Self::end(&raw const temp),
-            )
+            Self::__insert_from_safe_copy(this, __n, ip, Self::begin(&raw const temp), Self::end(&raw const temp))
         }
     }
 
@@ -404,29 +380,23 @@ impl string {
         __last: __wrap_iter<*mut i8>,
         __n: usize,
     ) -> __wrap_iter<*mut i8> {
-        let ip = sub_wrap_iter_ptr_wrap_iter::<i8>(__pos, Self::begin_mut(this)) as usize;
+        let ip = sub_wrap_iter_ptr_wrap_iter(__pos, Self::begin_mut(this)) as usize;
         if __n == 0 {
             return Self::begin_mut(this).add(ip as isize);
         }
         if !Self::__addr_in_range_i8(this, __first.deref()) {
-            Self::__insert_from_safe_copy::<__wrap_iter<*mut i8>>(this, __n, ip, __first, __last)
+            Self::__insert_from_safe_copy(this, __n, ip, __first, __last)
         } else {
             rt::scoped!(
                 Self,
-                temp = Self::with___init_with_sentinel_tag::<__wrap_iter<*mut i8>>(
+                temp = Self::with___init_with_sentinel_tag(
                     rt::zeroed!(__init_with_sentinel_tag),
                     __first,
                     __last,
-                    allocator::<i8> { _empty: 0, _of: std::marker::PhantomData }
+                    allocator::<i8> { _empty: 0, _of: PhantomData }
                 )
             );
-            Self::__insert_from_safe_copy::<__wrap_iter<*const i8>>(
-                this,
-                __n,
-                ip,
-                Self::begin(&raw const temp),
-                Self::end(&raw const temp),
-            )
+            Self::__insert_from_safe_copy(this, __n, ip, Self::begin(&raw const temp), Self::end(&raw const temp))
         }
     }
 
@@ -436,18 +406,18 @@ impl string {
         __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) -> __wrap_iter<*mut i8> {
-        rt::check!(le_2(iterator::cmp::<i8>(__first, __last), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:3312: libc++ Hardening assertion __first <= __last failed: string::erase(first, last) called with invalid range\n".as_ptr()));
+        rt::check!(le_2(iterator::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:3312: libc++ Hardening assertion __first <= __last failed: string::erase(first, last) called with invalid range\n".as_ptr()));
         let b = Self::begin_mut(this);
-        let r = sub_wrap_iter_ptr_wrap_iter::<i8>(__first, b) as usize;
-        Self::erase_usize(this, r, sub_wrap_iter::<i8>(__last, __first) as usize);
+        let r = sub_wrap_iter_ptr_wrap_iter(__first, b) as usize;
+        Self::erase_usize(this, r, sub_wrap_iter(__last, __first) as usize);
         b.add(r as isize)
     }
 }
 
 impl u16string {
     #[inline]
-    pub unsafe fn with_s(__s: *const u16, __a: allocator<u16>) -> Self {
-        let mut this = Self { __rep: rt::room!(BasicStringRepU16), _of: std::marker::PhantomData };
+    pub unsafe fn with_value(__s: *const u16, __a: allocator<u16>) -> Self {
+        let mut this = Self { __rep: rt::room!(BasicStringRepU16), _of: PhantomData };
         rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1012: libc++ Hardening assertion __s != nullptr failed: basic_string(const char*, allocator) detected nullptr\n".as_ptr()));
         Self::__init(&raw mut this, __s, CharTraitsU16::length(__s));
         this
@@ -455,7 +425,7 @@ impl u16string {
 
     #[inline]
     pub unsafe fn with_str_str(__str: *const Self, __pos: usize, __n: usize, __a: allocator<u16>) -> Self {
-        let mut this = Self { __rep: rt::room!(BasicStringRepU16), _of: std::marker::PhantomData };
+        let mut this = Self { __rep: rt::room!(BasicStringRepU16), _of: PhantomData };
         let str_sz = Self::size(__str);
         if __pos > str_sz {
             Self::__throw_out_of_range();
@@ -476,20 +446,9 @@ impl u16string {
     }
 
     #[inline]
-    pub unsafe fn to_u16string_view(this: *const Self) -> u16string_view {
-        u16string_view::with___assume_valid(
-            rt::zeroed!(__assume_valid<u16, CharTraitsU16>),
-            Self::data(this),
-            Self::size(this),
-        )
-    }
-
-    #[inline]
     pub unsafe fn max_size_u16(this: *const Self) -> usize {
-        let m = allocator_traits::<allocator<u16>>::max_size::<allocator<u16>, u16>(allocator::<u16> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        });
+        let m =
+            allocator_traits::<allocator<u16>>::max_size::<_, u16>(allocator::<u16> { _empty: 0, _of: PhantomData });
         if m <= usize::MAX / 2 {
             let res = m.wrapping_sub(16);
             // When the __endian_factor == 2, our string representation assumes that the capacity
@@ -518,12 +477,12 @@ impl u16string {
     #[inline]
     pub unsafe fn find_with_n_u16(this: *const Self, __s: *const u16, __pos: usize, __n: usize) -> usize {
         rt::check!(__n == 0 || !__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1758: libc++ Hardening assertion __n == 0 || __s != nullptr failed: string::find(): received nullptr\n".as_ptr()));
-        __str_find_with_n::<u16, CharTraitsU16>(Self::data(this), Self::size(this), __s, __pos, __n)
+        __str_find_with_n::<_, CharTraitsU16>(Self::data(this), Self::size(this), __s, __pos, __n)
     }
 
     #[inline]
     pub unsafe fn find_u16_2(this: *const Self, __c: u16, __pos: usize) -> usize {
-        __str_find::<u16, CharTraitsU16>(Self::data(this), Self::size(this), __c, __pos)
+        __str_find::<_, CharTraitsU16>(Self::data(this), Self::size(this), __c, __pos)
     }
 
     #[inline]
@@ -546,6 +505,7 @@ impl u16string {
     // These functions are only responsible for managing the buffer itself, not the value inside the buffer. As such,
     // none of these facilities ensure that there is a null terminator at `data()[size()]`.
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Allocate a buffer of __capacity size with __alloc and return it
     #[inline]
     pub unsafe fn __allocate_long_buffer_with_min_capacity(
@@ -553,8 +513,7 @@ impl u16string {
         __size: usize,
         __min_capacity: usize,
     ) -> basic_string_long<u16, CharTraitsU16> {
-        let buffer =
-            __allocate_at_least_mut::<allocator<u16>, u16>(__alloc, Self::__align_allocation_size_u16(__min_capacity));
+        let buffer = __allocate_at_least_mut(__alloc, Self::__align_allocation_size_u16(__min_capacity));
         basic_string_long::new(buffer, __size)
     }
 
@@ -562,7 +521,7 @@ impl u16string {
     #[inline]
     pub unsafe fn __reset_internal_buffer_u16(this: *mut Self, __new_rep: BasicStringRepU16) {
         if Self::__is_long(this) {
-            allocator_traits::<allocator<u16>>::deallocate::<u16>(
+            allocator_traits::deallocate(
                 &raw mut (*this).__rep as *mut allocator<u16>,
                 Self::__get_long_pointer_mut(this),
                 Self::__get_long_cap(this),
@@ -578,7 +537,7 @@ impl u16string {
     pub unsafe fn __align_allocation_size_u16(__size: usize) -> usize {
         let mut guess = Self::__align_it::<8>(__size.wrapping_add(1));
         if guess == (Self::MIN_CAP as i32 + 1) as usize {
-            guess += 1;
+            guess = guess.wrapping_add(1);
         }
         guess
     }
@@ -641,7 +600,7 @@ impl u16string {
         );
         let old_p = Self::__data(this);
         let mut guard = rt::room!(__scope_guard<AnnotateNewSizeU16>);
-        __make_scope_guard::<AnnotateNewSizeU16>(&raw mut guard, AnnotateNewSizeU16::new(this));
+        __make_scope_guard(&raw mut guard, AnnotateNewSizeU16::new(this));
         if __n_copy != 0 {
             __char_traits_base::<u16, u16>::copy(buffer.__data, old_p, __n_copy);
         }
@@ -718,7 +677,7 @@ impl u16string {
             return this;
         }
         let mut guard = rt::room!(__scope_guard<AnnotateNewSizeU16>);
-        __make_scope_guard::<AnnotateNewSizeU16>(&raw mut guard, AnnotateNewSizeU16::new(this));
+        __make_scope_guard(&raw mut guard, AnnotateNewSizeU16::new(this));
         let p = Self::__get_long_pointer_mut(this);
         Self::__set_long_size(this, __n);
         __char_traits_base::<u16, u16>::copy(p, __s, __n);
@@ -731,11 +690,20 @@ impl u16string {
         let cap: usize = 11;
         let size = Self::__get_short_size(this);
         if __n >= cap {
-            Self::__grow_by_and_replace(this, cap - 1, __n - cap + 1, size, 0, size, __n, __s);
+            Self::__grow_by_and_replace(
+                this,
+                cap.wrapping_sub(1),
+                __n.wrapping_sub(cap).wrapping_add(1),
+                size,
+                0,
+                size,
+                __n,
+                __s,
+            );
             return this;
         }
         let mut guard = rt::room!(__scope_guard<AnnotateNewSizeU16>);
-        __make_scope_guard::<AnnotateNewSizeU16>(&raw mut guard, AnnotateNewSizeU16::new(this));
+        __make_scope_guard(&raw mut guard, AnnotateNewSizeU16::new(this));
         let p = Self::__get_short_pointer_mut(this);
         Self::__set_short_size(this, __n);
         __char_traits_base::<u16, u16>::copy(p, __s, __n);
@@ -861,10 +829,7 @@ pub unsafe fn eq(__lhs: *const u16string, __rhs: *const u16string) -> bool {
 
 #[inline]
 pub unsafe fn cmp(__lhs: *const u16string, __rhs: *const u16string) -> strong_ordering {
-    crate::lib::string_view::cmp::<u16, CharTraitsU16>(
-        u16string::to_u16string_view(__lhs),
-        u16string::to_u16string_view(__rhs),
-    )
+    crate::lib::string_view::cmp(u16string::to_basic_string_view(__lhs), u16string::to_basic_string_view(__rhs))
 }
 
 // basic_string
@@ -881,7 +846,7 @@ pub unsafe fn __concatenate_strings(
     *ret = u16string::with___uninitialized_size_tag::<{ u16string::MIN_CAP }>(
         rt::zeroed!(__uninitialized_size_tag),
         __str1.size().wrapping_add(__str2.size()),
-        allocator_traits::<allocator<u16>>::select_on_container_copy_construction(__alloc),
+        allocator_traits::select_on_container_copy_construction(__alloc),
     );
     let _r = rt::guard(ret);
     let ptr = u16string::__data(ret);
@@ -892,32 +857,28 @@ pub unsafe fn __concatenate_strings(
 }
 
 #[inline]
-pub unsafe fn add(ret: *mut u16string, __lhs: *const u16string, __rhs: *const u16string) {
-    __concatenate_strings(
-        ret,
-        u16string::get_allocator(__lhs),
-        u16string::to_u16string_view(__lhs),
-        u16string::to_u16string_view(__rhs),
-    );
-}
-
-#[inline]
-pub unsafe fn add_string_copy(ret: *mut string, __lhs: *const string, __rhs: i8) {
+pub unsafe fn add_copy(ret: *mut string, __lhs: *const string, __rhs: i8) {
     crate::lib::string::__concatenate_strings(
         ret,
         string::get_allocator(__lhs),
-        string::to_string_view(__lhs),
-        string_view::with_s(&raw const __rhs, 1),
+        string::to_basic_string_view(__lhs),
+        string_view::with_value(&raw const __rhs, 1),
     );
 }
 
 #[inline]
-pub unsafe fn add_string_copy_string(ret: *mut string, __lhs: *const string, __rhs: *mut string) {
+pub unsafe fn add_copy_string(ret: *mut string, __lhs: *const string, __rhs: *mut string) {
     *ret = string::new_move(string::insert(__rhs, 0, __lhs));
 }
 
 #[inline]
-pub unsafe fn add_string(ret: *mut string, __lhs: *mut string, __rhs: i8) {
+pub unsafe fn add(ret: *mut string, __lhs: *mut string, __rhs: i8) {
     string::push_back(__lhs, __rhs);
     *ret = string::new_move(__lhs);
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/copies/lib/string.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

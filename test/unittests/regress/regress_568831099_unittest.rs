@@ -4,6 +4,7 @@
 //
 // From test/unittests/regress/regress-568831099-unittest.cc
 
+use std::ptr;
 use crate::include::v8_object;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
@@ -26,7 +27,7 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::script::{CompilationKind, Script};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedUnionInterpreterData};
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::MaybeObject;
 use crate::src::parsing::parse_info::UnoptimizedCompileFlags;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
@@ -56,32 +57,25 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var anonymous = 40;\nvar fn = new Function('a', 'if (a === 0) { anonymous; a.x } a.s = 1; return a.s + anonymous;');\nfor (var i = 0; i < 20; i++) fn({s: 0});\n".as_ptr());
-        let global =
-            Context::global(Local::<Context>::arrow(&TestWithContext::context(this as *const TestWithContext)));
-        let fn_ =
-            cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(Utils::open_direct_handle_data(
-                Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                    Local::<v8_object::Object>::arrow(&raw const global),
-                    TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        c"fn".as_ptr(),
-                    )),
-                ))) as *const Data,
-            ));
-        let inner_sfi = Handle::<SharedFunctionInfo>::with_object(
+        let global = Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)));
+        let fn_ = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_data(
+            Local::deref(&MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&raw const global),
+                TestWithContext::context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"fn".as_ptr())),
+            ))) as *const Data,
+        ));
+        let inner_sfi = Handle::with_object(
             JSFunction::shared(fn_.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                inner_sfi.arrow().arrow(),
-            )),
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(inner_sfi.arrow().arrow())),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<CompilationKind, CompilationKind>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"script->compilation_kind()".as_ptr(),
                 c"Script::CompilationKind::kFunctionConstructor".as_ptr(),
@@ -108,7 +102,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionSyntaxKind, FunctionSyntaxKind>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"inner_sfi->syntax_kind()".as_ptr(),
                 c"FunctionSyntaxKind::kAnonymousExpression".as_ptr(),
@@ -139,7 +133,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(JSFunction::has_feedback_vector(
+                    assertion_result: AssertionResult::from_bool_2(JSFunction::has_feedback_vector(
                         fn_.arrow().arrow().arrow()
                     )),
                     expected_result: true
@@ -157,7 +151,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         41,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -175,7 +169,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"static_cast<int>(fn->feedback_vector()->length().value())".as_ptr(),
                 c"expected_slot_count".as_ptr(),
@@ -207,8 +201,8 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                 as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             FUNCTION_LITERAL_ID_TOP_LEVEL as u32,
         );
-        let toplevel_sfi = Handle::<SharedFunctionInfo>::with_object(
-            cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(
+        let toplevel_sfi = Handle::with_object(
+            cast::<SharedFunctionInfo, HeapObject, _, Tagged<SharedFunctionInfo>>(
                 maybe_toplevel.base.get_heap_object_assume_weak_weak(),
             ),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -217,7 +211,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_toplevel(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_toplevel(
                         toplevel_sfi.arrow().arrow()
                     )),
                     expected_result: true
@@ -235,7 +229,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         50,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -260,7 +254,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ParseRestriction, ParseRestriction>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"toplevel_flags.parse_restriction()".as_ptr(),
                 c"ONLY_SINGLE_FUNCTION_LITERAL".as_ptr(),
@@ -291,7 +285,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ParseRestriction, ParseRestriction>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"inner_flags.parse_restriction()".as_ptr(),
                 c"NO_PARSE_RESTRICTION".as_ptr(),
@@ -319,26 +313,23 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         // Exercise source position collection on the top-level SFI while compiled.
         SharedFunctionInfo::ensure_source_positions_available(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<SharedFunctionInfo>::from_handle(toplevel_sfi),
+            DirectHandle::from_handle(toplevel_sfi),
         );
         // Flush bytecode from both the top-level SFI and the inner function SFI,
         // while `fn` keeps its FeedbackVector.
-        if SharedFunctionInfo::can_discard_compiled(
-            toplevel_sfi.arrow().arrow(),
-            std::ptr::null_mut::<TaggedUnionInterpreterData>(),
-        ) {
+        if SharedFunctionInfo::can_discard_compiled(toplevel_sfi.arrow().arrow(), ptr::null_mut()) {
             SharedFunctionInfo::discard_compiled(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<SharedFunctionInfo>::from_handle(toplevel_sfi),
+                DirectHandle::from_handle(toplevel_sfi),
             );
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::can_discard_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::can_discard_compiled(
                         inner_sfi.arrow().arrow(),
-                        std::ptr::null_mut::<TaggedUnionInterpreterData>()
+                        ptr::null_mut()
                     )),
                     expected_result: true
                 }
@@ -355,7 +346,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         71,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -373,13 +364,13 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         }
         SharedFunctionInfo::discard_compiled(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<SharedFunctionInfo>::from_handle(inner_sfi),
+            DirectHandle::from_handle(inner_sfi),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         toplevel_sfi.arrow().arrow()
                     )),
                     expected_result: false
@@ -397,7 +388,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         73,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -417,7 +408,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         inner_sfi.arrow().arrow()
                     )),
                     expected_result: false
@@ -435,7 +426,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         74,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -466,7 +457,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         toplevel_sfi.arrow().arrow()
                     )),
                     expected_result: true
@@ -484,7 +475,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         84,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -503,7 +494,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         inner_sfi.arrow().arrow()
                     )),
                     expected_result: true
@@ -521,7 +512,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         85,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -538,7 +529,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionSyntaxKind, FunctionSyntaxKind>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"inner_sfi->syntax_kind()".as_ptr(),
                 c"FunctionSyntaxKind::kAnonymousExpression".as_ptr(),
@@ -565,7 +556,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"inner_sfi->feedback_metadata()->slot_count()".as_ptr(),
                 c"expected_slot_count".as_ptr(),
@@ -593,12 +584,12 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         let result = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"fn({s: 0})".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"result->Int32Value(context()).FromJust()".as_ptr(),
                 c"41".as_ptr(),
-                &Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                    Local::<Value>::arrow(&raw const result),
+                &Maybe::from_just_move(&mut Value::int32_value(
+                    Local::arrow(&raw const result),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
                 &41,
@@ -628,7 +619,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"Regress568831099Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReparseFunctionConstructorToplevel".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), 21), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), 21), UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<Regress568831099TestReparseFunctionConstructorToplevelTest>, UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest>(TestFactoryImpl::<Regress568831099TestReparseFunctionConstructorToplevelTest>::new_regress568831099_test_reparse_function_constructor_toplevel_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"Regress568831099Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReparseFunctionConstructorToplevel".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), 21), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), 21), UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest>(TestFactoryImpl::<Regress568831099TestReparseFunctionConstructorToplevelTest>::new_regress568831099_test_reparse_function_constructor_toplevel_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -663,7 +654,7 @@ pub static REGRESS568831099_TEST_REPARSE_FUNCTION_CONSTRUCTOR_TOPLEVEL_TEST_VTAB
     rt::VTable<Regress568831099TestReparseFunctionConstructorToplevelTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Regress568831099TestReparseFunctionConstructorToplevelTestVtable {
         destroy: Regress568831099TestReparseFunctionConstructorToplevelTest::destroy,
         delete: |p0| unsafe {

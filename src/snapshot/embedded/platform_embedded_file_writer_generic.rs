@@ -4,6 +4,7 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-generic.cc, src/snapshot/embedded/platform-embedded-file-writer-generic.h
 
+use std::ptr;
 use crate::lib::algorithm::replace;
 use crate::lib::memory::{Delete, allocator};
 use crate::lib::string::string;
@@ -40,6 +41,13 @@ impl PlatformEmbeddedFileWriterGeneric {
     pub unsafe fn new(target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) -> Self {
         let mut this = Self { base: PlatformEmbeddedFileWriterBase::new(), target_arch, target_os };
         this.base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_GENERIC_VTABLE);
+        rt::dcheck!(matches!(
+            this.target_os,
+            EmbeddedTargetOs::Android
+                | EmbeddedTargetOs::ChromeOS
+                | EmbeddedTargetOs::Fuchsia
+                | EmbeddedTargetOs::Generic
+        ));
         this
     }
 }
@@ -79,7 +87,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_GENERIC_VTABLE: rt::Const<(
     rt::VTable<PlatformEmbeddedFileWriterGenericVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PlatformEmbeddedFileWriterGenericVtable {
         destroy: PlatformEmbeddedFileWriterGeneric::destroy,
         delete: |p0| unsafe {
@@ -220,7 +228,7 @@ impl PlatformEmbeddedFileWriterGeneric {
     pub unsafe fn declare_external_filename(this: *mut Self, fileid: i32, filename: *const i8) {
         // Replace any Windows style paths (backslashes) with forward
         // slashes.
-        rt::scoped!(string, fixed_filename = string::with_s(filename, rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, fixed_filename = string::with_value(filename, rt::zeroed!(allocator<i8>)));
         replace(
             string::begin_mut(&raw mut fixed_filename),
             string::end_mut(&raw mut fixed_filename),
@@ -230,7 +238,7 @@ impl PlatformEmbeddedFileWriterGeneric {
         rt::fprintf(
             (*this).base.fp,
             c".file %d \"%s\"\n".as_ptr(),
-            rt::va!(fileid, string::c_str(&raw const fixed_filename)),
+            rt::va!(fileid, string::c_str_i8(&raw const fixed_filename)),
         );
     }
 

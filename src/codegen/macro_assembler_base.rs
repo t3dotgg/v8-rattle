@@ -4,9 +4,10 @@
 //
 // From src/codegen/macro-assembler-base.cc, src/codegen/macro-assembler-base.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::variant::{UnionZone, __traits_2, variant_2};
+use crate::lib::variant::{UnionZone, __traits, variant_2};
 use crate::src::base::logging::check;
 use crate::src::base::strong_alias::CodeObjectRequired;
 use crate::src::builtins::builtins::{Builtin, Builtins};
@@ -24,7 +25,6 @@ use crate::src::execution::isolate_data::IsolateData;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::object_predicates::is_heap_object;
-use crate::src::objects::objects::Object;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable};
 use crate::src::sandbox::code_sandboxing_mode::CodeSandboxingMode;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
@@ -78,7 +78,7 @@ impl MacroAssemblerBase {
             isolate,
             &AssemblerOptions::default(isolate),
             create_code_object,
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
+            unique_ptr::new_move(&raw mut buffer),
         );
     }
 
@@ -86,7 +86,7 @@ impl MacroAssemblerBase {
     pub unsafe fn construct_with_zone(
         this: *mut Self,
         isolate: *mut Isolate,
-        zone: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
+        zone: variant_2<__traits<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         create_code_object: CodeObjectRequired,
         mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
@@ -97,7 +97,7 @@ impl MacroAssemblerBase {
             zone,
             AssemblerOptions::default(isolate),
             create_code_object,
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
+            unique_ptr::new_move(&raw mut buffer),
         );
     }
 
@@ -105,7 +105,7 @@ impl MacroAssemblerBase {
     #[inline]
     pub unsafe fn construct_with_zone_and_zone(
         this: *mut Self,
-        zone: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
+        zone: variant_2<__traits<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         options: AssemblerOptions,
         create_code_object: CodeObjectRequired,
         mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
@@ -113,11 +113,11 @@ impl MacroAssemblerBase {
         let _buffer = rt::guard(&raw mut buffer);
         Self::construct_with_zone_and_options(
             this,
-            std::ptr::null_mut::<Isolate>(),
+            ptr::null_mut(),
             zone,
             options,
             create_code_object,
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
+            unique_ptr::new_move(&raw mut buffer),
         );
     }
 
@@ -125,6 +125,7 @@ impl MacroAssemblerBase {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
 
     #[inline]
+    // DCHECK(!code_object.is_null());
     pub unsafe fn code_object(this: *const Self) -> Handle<HeapObject> { (*this).code_object }
 
     #[inline]
@@ -143,6 +144,7 @@ impl MacroAssemblerBase {
     /// mode of the generated code.
     #[inline]
     pub unsafe fn set_builtin(this: *mut Self, builtin: Builtin) {
+        rt::dcheck!(AssemblerBase::pc_offset(this as *const AssemblerBase) == 0);
         (*this).maybe_builtin = builtin;
         if builtin != builtin::NoBuiltinId {
             (*this).sandboxing_mode = Builtins::SandboxingModeOf(builtin);
@@ -163,6 +165,7 @@ impl MacroAssemblerBase {
     /// sandboxed execution mode). It should not be used by any other builtins.
     #[inline]
     pub unsafe fn set_sandboxing_mode_for_current_builtin(this: *mut Self, mode: CodeSandboxingMode) {
+        rt::dcheck!((*this).maybe_builtin != builtin::NoBuiltinId);
         (*this).sandboxing_mode = mode;
     }
 
@@ -193,7 +196,7 @@ pub struct MacroAssemblerBaseVtable {
 pub static MACRO_ASSEMBLER_BASE_VTABLE: rt::Const<(rt::VTable<MacroAssemblerBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MacroAssemblerBaseVtable {
             destroy: MacroAssemblerBase::destroy,
             delete: |p0| unsafe {
@@ -250,20 +253,17 @@ impl MacroAssemblerBase {
         Self::construct_with_zone_and_options(
             this,
             isolate,
-            variant_2::<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>::new::<
-                *mut AccountingAllocator,
-                *mut AccountingAllocator,
-            >(Isolate::allocator(isolate)),
+            variant_2::new::<_, *mut AccountingAllocator>(Isolate::allocator(isolate)),
             *options,
             create_code_object,
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
+            unique_ptr::new_move(&raw mut buffer),
         );
     }
 
     pub unsafe fn construct_with_zone_and_options(
         this: *mut Self,
         isolate: *mut Isolate,
-        zone: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
+        zone: variant_2<__traits<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         options: AssemblerOptions,
         create_code_object: CodeObjectRequired,
         mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
@@ -273,18 +273,18 @@ impl MacroAssemblerBase {
             this as *mut Assembler,
             &raw const zone,
             &raw const options,
-            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
+            unique_ptr::new_move(&raw mut buffer),
         );
         (*this).base.base.vptr = rt::table!(MACRO_ASSEMBLER_BASE_VTABLE);
         (*this).isolate = isolate;
-        (*this).code_object = Handle::<HeapObject>::new();
+        (*this).code_object = Handle::new();
         (*this).root_array_available = true;
         (*this).hard_abort = false;
         (*this).has_frame = false;
         (*this).sandboxing_mode = CodeSandboxingMode::Sandboxed;
         (*this).maybe_builtin = builtin::NoBuiltinId;
         (*this).comment_depth = 0;
-        if *CodeObjectRequired::to_bool(&raw const create_code_object) {
+        if *CodeObjectRequired::to_ref(&raw const create_code_object) {
             (*this).code_object = Handle::<HeapObject>::make_heap_object(
                 ReadOnlyRoots::from_isolate(isolate).self_reference_marker().base.base,
                 isolate,
@@ -293,8 +293,16 @@ impl MacroAssemblerBase {
     }
 
     pub unsafe fn builtin_entry(this: *mut Self, builtin: Builtin) -> usize {
+        rt::dcheck!(Builtins::IsBuiltinId(builtin));
         if !(*this).isolate.is_null() {
             let entry = *Isolate::builtin_entry_table((*this).isolate).offset(Builtins::ToInt(builtin) as isize);
+            rt::dcheck!(
+                entry
+                    == EmbeddedData::instruction_start_of(
+                        &EmbeddedData::from_blob_with_isolate((*this).isolate),
+                        builtin
+                    )
+            );
             return entry;
         }
         let d = EmbeddedData::from_blob();
@@ -338,8 +346,7 @@ impl MacroAssemblerBase {
             // Ensure the given object is in the builtins constants table and fetch its
             // index.
             let builder = Isolate::builtins_constants_table_builder(Self::isolate(this));
-            let index =
-                BuiltinsConstantsTableBuilder::add_object(builder, Handle::<Object>::from_handle::<HeapObject>(object));
+            let index = BuiltinsConstantsTableBuilder::add_object(builder, Handle::from_handle(object));
             // Slow load from the constants table.
             MacroAssembler::load_from_constants_table(this as *mut MacroAssembler, destination, index as i32);
         }
@@ -420,6 +427,7 @@ impl MacroAssemblerBase {
     }
 
     pub unsafe fn read_only_root_ptr_with_isolate(index: RootIndex, isolate: *mut Isolate) -> u32 {
+        rt::dcheck!(Self::can_be_immediate(index));
         let obj = Isolate::root(isolate, index);
         check!(is_heap_object(obj), c"IsHeapObject(obj)");
         V8HeapCompressionScheme::compress_object(obj.base.ptr())

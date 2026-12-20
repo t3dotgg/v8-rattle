@@ -51,8 +51,8 @@ impl IsEmptyMatcher {
         if UnorderedSetString::empty(c) {
             return true;
         }
-        MatchResultListener::shl::<usize>(
-            MatchResultListener::shl_i8::<15>(listener, rt::literal(b"whose size is \0")),
+        MatchResultListener::shl(
+            MatchResultListener::shl_i8(listener, rt::literal(b"whose size is \0")),
             &UnorderedSetString::size(c),
         );
         false

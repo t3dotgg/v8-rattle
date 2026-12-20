@@ -9,10 +9,10 @@
 //
 // From third_party/libc++/src/include/__algorithm/equal.h
 
+use crate::lib::type_traits;
 use crate::lib::algorithm::{__equal_impl_ptr, __equal_to, __unwrap_iter};
 use crate::lib::functional::__identity;
 use crate::lib::string::string;
-use crate::lib::type_traits::__invoke_identity;
 use crate::test_::cctest::copies::lib::type_traits::__invoke;
 
 #[inline]
@@ -27,8 +27,8 @@ pub unsafe fn __equal_iter_impl(
     while __first1 != __last1 {
         if !__invoke(
             __pred,
-            __invoke_identity::<*mut string>(__proj1, __first1),
-            __invoke_identity::<*const string>(__proj2, __first2),
+            type_traits::__invoke::<*mut string, _, _, _>(__proj1, __first1),
+            type_traits::__invoke::<*const string, _, _, _>(__proj2, __first2),
         ) {
             return false;
         }
@@ -50,11 +50,11 @@ pub unsafe fn equal_with_pred(
         return false;
     }
     let proj = rt::room!(__identity);
-    __equal_impl_ptr::<*mut string, *const string, __equal_to, __identity, __equal_to>(
-        __unwrap_iter::<*mut string>(__first1),
-        __unwrap_iter::<*mut string>(__last1),
-        __unwrap_iter::<*const string>(__first2),
-        __unwrap_iter::<*const string>(__last2),
+    __equal_impl_ptr::<_, _, __equal_to, _, _>(
+        __unwrap_iter(__first1),
+        __unwrap_iter(__last1),
+        __unwrap_iter(__first2),
+        __unwrap_iter(__last2),
         __pred,
         proj,
         proj,

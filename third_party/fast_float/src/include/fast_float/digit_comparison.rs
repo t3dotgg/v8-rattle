@@ -62,7 +62,7 @@ pub unsafe fn to_extended(value: f64) -> adjusted_mantissa {
     let hidden_bit_mask: usize = 4503599627370496;
     let mut am = adjusted_mantissa::new();
     let bias = binary_format::mantissa_explicit_bits().wrapping_sub(binary_format::minimum_exponent());
-    let bits = bit_cast::<f64, usize>(&raw const value);
+    let bits = bit_cast::<usize, _>(&raw const value);
     if (bits & exponent_mask) == 0 {
         // denormal
         am.power2 = 1i32.wrapping_sub(bias);
@@ -151,7 +151,7 @@ pub unsafe fn round_down(am: *mut adjusted_mantissa, shift: i32) {
 #[inline(always)]
 pub unsafe fn skip_zeros_u16(first: *mut *const u16, last: *const u16) {
     let mut val: usize = 0;
-    while !cpp20_and_in_constexpr() && distance::<*const u16>(*first, last) >= int_cmp_len::<u16>() as isize {
+    while !cpp20_and_in_constexpr() && distance(*first, last) >= int_cmp_len::<u16>() as isize {
         val = (*first as *const usize).read_unaligned();
         if val != int_cmp_zeros::<u16>() {
             break;
@@ -169,7 +169,7 @@ pub unsafe fn skip_zeros_u16(first: *mut *const u16, last: *const u16) {
 #[inline(always)]
 pub unsafe fn skip_zeros_i8(first: *mut *const i8, last: *const i8) {
     let mut val: usize = 0;
-    while !cpp20_and_in_constexpr() && distance::<*const i8>(*first, last) >= int_cmp_len::<i8>() as isize {
+    while !cpp20_and_in_constexpr() && distance(*first, last) >= int_cmp_len::<i8>() as isize {
         val = (*first as *const usize).read_unaligned();
         if val != int_cmp_zeros::<i8>() {
             break;
@@ -193,7 +193,7 @@ rt::forward!(*mut *const i8 as SkipZeros<i8>: skip_zeros(first: Self, last: *con
 pub unsafe fn is_truncated_first_u16(mut first: *const u16, last: *const u16) -> bool {
     // do 8-bit optimizations, can just compare to 8 literal 0s.
     let mut val: usize = 0;
-    while !cpp20_and_in_constexpr() && distance::<*const u16>(first, last) >= int_cmp_len::<u16>() as isize {
+    while !cpp20_and_in_constexpr() && distance(first, last) >= int_cmp_len::<u16>() as isize {
         val = (first as *const usize).read_unaligned();
         if val != int_cmp_zeros::<u16>() {
             return true;
@@ -213,7 +213,7 @@ pub unsafe fn is_truncated_first_u16(mut first: *const u16, last: *const u16) ->
 pub unsafe fn is_truncated_first_i8(mut first: *const i8, last: *const i8) -> bool {
     // do 8-bit optimizations, can just compare to 8 literal 0s.
     let mut val: usize = 0;
-    while !cpp20_and_in_constexpr() && distance::<*const i8>(first, last) >= int_cmp_len::<i8>() as isize {
+    while !cpp20_and_in_constexpr() && distance(first, last) >= int_cmp_len::<i8>() as isize {
         val = (first as *const usize).read_unaligned();
         if val != int_cmp_zeros::<i8>() {
             return true;
@@ -326,11 +326,8 @@ pub unsafe fn parse_mantissa<UC: Copy>(
     <*mut *const UC as SkipZeros<UC>>::skip_zeros(&raw mut p, pend);
     // process all digits, in increments of step per loop
     while p != pend {
-        while distance::<*const UC>(p, pend) >= 8
-            && step.wrapping_sub(counter) >= 8
-            && max_digits.wrapping_sub(*digits) >= 8
-        {
-            parse_eight_digits::<UC>(&raw mut p, &raw mut value, &raw mut counter, digits);
+        while distance(p, pend) >= 8 && step.wrapping_sub(counter) >= 8 && max_digits.wrapping_sub(*digits) >= 8 {
+            parse_eight_digits(&raw mut p, &raw mut value, &raw mut counter, digits);
         }
         while counter < step && p != pend && *digits < max_digits {
             <*mut *const UC as ParseOneDigit>::parse_one_digit(&raw mut p, &raw mut value, &raw mut counter, digits);
@@ -340,7 +337,7 @@ pub unsafe fn parse_mantissa<UC: Copy>(
             add_native(result, *(POWERS_OF_TEN_UINT64.p() as *const usize).add(counter), value);
             let mut truncated = <*const UC as IsTruncated>::is_truncated(p, pend);
             if !(*num).fraction.ptr.is_null() {
-                truncated |= is_truncated::<UC>((*num).fraction);
+                truncated |= is_truncated((*num).fraction);
             }
             if truncated {
                 round_up_bigint(result, digits);
@@ -361,11 +358,8 @@ pub unsafe fn parse_mantissa<UC: Copy>(
         }
         // process all digits, in increments of step per loop
         while p != pend {
-            while distance::<*const UC>(p, pend) >= 8
-                && step.wrapping_sub(counter) >= 8
-                && max_digits.wrapping_sub(*digits) >= 8
-            {
-                parse_eight_digits::<UC>(&raw mut p, &raw mut value, &raw mut counter, digits);
+            while distance(p, pend) >= 8 && step.wrapping_sub(counter) >= 8 && max_digits.wrapping_sub(*digits) >= 8 {
+                parse_eight_digits(&raw mut p, &raw mut value, &raw mut counter, digits);
             }
             while counter < step && p != pend && *digits < max_digits {
                 <*mut *const UC as ParseOneDigit>::parse_one_digit(
@@ -482,7 +476,7 @@ where
     let max_digits = binary_format::max_digits();
     let mut digits: usize = 0;
     rt::local!(bigmant = bigint::construct());
-    parse_mantissa::<UC>(bigmant, num, max_digits, &raw mut digits);
+    parse_mantissa(bigmant, num, max_digits, &raw mut digits);
     // can't underflow, since digits is at most max_digits.
     let exponent = sci_exp.wrapping_add(1).wrapping_sub(digits as i32);
     if exponent >= 0 { positive_digit_comp(bigmant, exponent) } else { negative_digit_comp(bigmant, am, exponent) }

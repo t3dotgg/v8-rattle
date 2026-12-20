@@ -40,28 +40,16 @@ pub const MAX_REGIONS: u32 = 8;
 pub const MAX_BUILD_ID_SIZE: u32 = 32;
 
 /// The instrumentation of d8 (sanitizer_coverage_flags).
-#[repr(u32)]
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Mode {
+pub type Mode = u32;
+pub mod mode {
     /// no instrumentation
-    None = 0,
+    pub const NONE: u32 = 0;
     /// trace-pc-guard: one bit per edge
-    TracePcGuard = 1,
+    pub const TRACE_PC_GUARD: u32 = 1;
     /// inline-bool-flag: one bit per edge
-    InlineBoolFlag = 2,
+    pub const INLINE_BOOL_FLAG: u32 = 2;
     /// inline-8bit-counters: one byte per edge
-    Inline8bitCounters = 3,
-}
-
-impl Mode {
-    // The one with this number. There has to be one.
-    #[inline(always)]
-    pub const fn from_raw(number: u32) -> Self {
-        if number > Self::Inline8bitCounters as u32 {
-            rt::no_enumerator();
-        }
-        unsafe { std::mem::transmute(number) }
-    }
+    pub const INLINE8BIT_COUNTERS: u32 = 3;
 }
 
 /// The kind of the edges of a region.
@@ -124,9 +112,7 @@ const _: () = assert!(size_of::<Header>() <= HEADER_SIZE as usize);
 const _: () = assert!(HEADER_SIZE % 8 == 0);
 
 #[inline]
-pub unsafe fn bits_per_edge(mode: Mode) -> u32 {
-    (if matches!(mode, Mode::Inline8bitCounters) { 8i32 } else { 1i32 }) as u32
-}
+pub unsafe fn bits_per_edge(mode: Mode) -> u32 { (if mode == mode::INLINE8BIT_COUNTERS { 8i32 } else { 1i32 }) as u32 }
 
 /// The largest edge index that fits into the data of a shared memory of
 /// `shm_size` bytes. A reader reads the data in 8-byte words, so one word at

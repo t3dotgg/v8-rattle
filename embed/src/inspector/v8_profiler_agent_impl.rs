@@ -33,7 +33,7 @@ pub unsafe fn current_debug_location(
         let object = stack_trace.arrow() as *const V8StackTraceImpl;
         ((**(object as *const *const V8StackTraceImplVtable)).is_empty)(object)
     } {
-        return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return unique_ptr::from_mutrtcvoid(ptr::null_mut());
     }
     {
         rt::temp!(t, LocationBuilder<0>);

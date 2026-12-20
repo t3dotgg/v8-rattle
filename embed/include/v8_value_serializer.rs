@@ -118,7 +118,7 @@ unsafe extern "C" fn value_serializer_delegate_vtable_free_buffer_memory(
 pub static VALUE_SERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueSerializerDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueSerializerDelegateVtable {
             destroy: value_serializer_delegate_vtable_destroy,
             delete: value_serializer_delegate_vtable_delete,
@@ -211,7 +211,7 @@ unsafe extern "C" fn value_deserializer_delegate_vtable_get_shared_value_conveyo
 pub static VALUE_DESERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueDeserializerDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueDeserializerDelegateVtable {
             destroy: value_deserializer_delegate_vtable_destroy,
             delete: value_deserializer_delegate_vtable_delete,

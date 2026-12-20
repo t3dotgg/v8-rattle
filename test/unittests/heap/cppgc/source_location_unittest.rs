@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/source-location-unittest.cc
 
+use std::ptr;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
     UniquePtrSourceLocationTestCurrentTest, UniquePtrSourceLocationTestDefaultCtorTest,
@@ -47,7 +48,7 @@ impl SourceLocationTestDefaultCtorTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], *const i8>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"loc.Function()".as_ptr(),
@@ -74,7 +75,7 @@ impl SourceLocationTestDefaultCtorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], *const i8>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"loc.FileName()".as_ptr(),
@@ -122,7 +123,7 @@ impl SourceLocationTestDefaultCtorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, SourceLocation>(
+            EqHelper::compare::<_, SourceLocation>(
                 &raw mut gtest_ar,
                 c"false".as_ptr(),
                 c"loc".as_ptr(),
@@ -155,12 +156,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DefaultCtor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/source-location-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -178,10 +179,7 @@ pub unsafe fn start_test_info() {
                 21,
             ),
             UniquePtrSourceLocationTestDefaultCtorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SourceLocationTestDefaultCtorTest>,
-                    UniquePtrSourceLocationTestDefaultCtorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSourceLocationTestDefaultCtorTest>(
                     TestFactoryImpl::<SourceLocationTestDefaultCtorTest>::new_source_location_test_default_ctor_test(),
                 ))
                 .0,
@@ -218,7 +216,7 @@ pub static SOURCE_LOCATION_TEST_DEFAULT_CTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<SourceLocationTestDefaultCtorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SourceLocationTestDefaultCtorTestVtable {
         destroy: SourceLocationTestDefaultCtorTest::destroy,
         delete: |p0| unsafe {
@@ -235,7 +233,7 @@ pub static SOURCE_LOCATION_TEST_DEFAULT_CTOR_TEST_VTABLE: rt::Const<(
 pub unsafe fn test_source_location_current() {
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, SourceLocation>(
+        EqHelper::compare::<_, SourceLocation>(
             &raw mut gtest_ar,
             c"true".as_ptr(),
             c"loc".as_ptr(),
@@ -291,13 +289,13 @@ pub unsafe fn test_source_location_current() {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(contains(
-                    &rt::scoped(string::with_s(
+                assertion_result: AssertionResult::from_bool_2(contains(
+                    &rt::scoped(string::with_value(
                         (*TEST_SOURCE_LOCATION_CURRENT_LOC.p()).file_name(),
                         rt::zeroed!(allocator<i8>)
                     ))
                     .0,
-                    &rt::scoped(string::with_s(FILE_NAME.p() as *const i8, rt::zeroed!(allocator<i8>))).0
+                    &rt::scoped(string::with_value(FILE_NAME.p() as *const i8, rt::zeroed!(allocator<i8>))).0
                 )),
                 expected_result: true
             }
@@ -314,7 +312,7 @@ pub unsafe fn test_source_location_current() {
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/source-location-unittest.cc"),
                     35,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -333,13 +331,13 @@ pub unsafe fn test_source_location_current() {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(contains(
-                    &rt::scoped(string::with_s(
+                assertion_result: AssertionResult::from_bool_2(contains(
+                    &rt::scoped(string::with_value(
                         (*TEST_SOURCE_LOCATION_CURRENT_LOC.p()).function(),
                         rt::zeroed!(allocator<i8>)
                     ))
                     .0,
-                    &rt::scoped(string::with_s(FUNCTION_NAME.p() as *const i8, rt::zeroed!(allocator<i8>))).0
+                    &rt::scoped(string::with_value(FUNCTION_NAME.p() as *const i8, rt::zeroed!(allocator<i8>))).0
                 )),
                 expected_result: true
             }
@@ -356,7 +354,7 @@ pub unsafe fn test_source_location_current() {
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/source-location-unittest.cc"),
                     36,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -397,12 +395,12 @@ pub static SOURCE_LOCATION_TEST_CURRENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_source_location_test_current_test_test_info() {
     *SOURCE_LOCATION_TEST_CURRENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Current".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/source-location-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -420,10 +418,7 @@ pub unsafe fn start_source_location_test_current_test_test_info() {
                 39,
             ),
             UniquePtrSourceLocationTestCurrentTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SourceLocationTestCurrentTest>,
-                    UniquePtrSourceLocationTestCurrentTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSourceLocationTestCurrentTest>(
                     TestFactoryImpl::<SourceLocationTestCurrentTest>::new_source_location_test_current_test(),
                 ))
                 .0,
@@ -457,7 +452,7 @@ pub struct SourceLocationTestCurrentTestVtable {
 pub static SOURCE_LOCATION_TEST_CURRENT_TEST_VTABLE: rt::Const<(rt::VTable<SourceLocationTestCurrentTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SourceLocationTestCurrentTestVtable {
             destroy: SourceLocationTestCurrentTest::destroy,
             delete: |p0| unsafe {
@@ -491,7 +486,7 @@ pub unsafe fn test_to_string() {
     rt::object!(string, string = SourceLocation::to_string(TEST_TO_STRING_LOC.p()));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+        EqHelper::compare_6::<_, i8, CharTraitsI8, ()>(
             &raw mut gtest_ar,
             c"kDescriptor".as_ptr(),
             c"string".as_ptr(),
@@ -540,12 +535,12 @@ pub static SOURCE_LOCATION_TEST_TO_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_source_location_test_to_string_test_test_info() {
     *SOURCE_LOCATION_TEST_TO_STRING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ToString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/source-location-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -563,10 +558,7 @@ pub unsafe fn start_source_location_test_to_string_test_test_info() {
                 50,
             ),
             UniquePtrSourceLocationTestToStringTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SourceLocationTestToStringTest>,
-                    UniquePtrSourceLocationTestToStringTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSourceLocationTestToStringTest>(
                     TestFactoryImpl::<SourceLocationTestToStringTest>::new_source_location_test_to_string_test(),
                 ))
                 .0,
@@ -600,7 +592,7 @@ pub struct SourceLocationTestToStringTestVtable {
 pub static SOURCE_LOCATION_TEST_TO_STRING_TEST_VTABLE: rt::Const<(rt::VTable<SourceLocationTestToStringTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SourceLocationTestToStringTestVtable {
             destroy: SourceLocationTestToStringTest::destroy,
             delete: |p0| unsafe {

@@ -4,6 +4,7 @@
 //
 // From src/objects/heap-object-set-map-inl.h
 
+use std::ptr;
 use crate::src::common::code_memory_access::WritableFreeSpace;
 use crate::src::common::globals::{AllocationType, RELAXED_STORE, RELEASE_STORE, RelaxedStoreTag, ReleaseStoreTag};
 use crate::src::execution::isolate::Isolate;
@@ -27,7 +28,7 @@ impl HeapObject {
 
     #[inline]
     pub unsafe fn set_map(this: *mut Self, isolate: *mut Isolate, value: Tagged<Map>) {
-        Self::set_map_isolate_order::<Isolate, RelaxedStoreTag, { EmitWriteBarrier::Yes as i32 }>(
+        Self::set_map_isolate_order::<{ EmitWriteBarrier::Yes as i32 }, _, _>(
             this,
             isolate,
             value,
@@ -43,7 +44,7 @@ impl HeapObject {
         value: Tagged<Map>,
         tag: ReleaseStoreTag,
     ) {
-        Self::set_map_isolate_order::<IsolateT, ReleaseStoreTag, { EmitWriteBarrier::Yes as i32 }>(
+        Self::set_map_isolate_order::<{ EmitWriteBarrier::Yes as i32 }, _, _>(
             this,
             isolate,
             value,
@@ -59,7 +60,7 @@ impl HeapObject {
         value: Tagged<Map>,
         tag: ReleaseStoreTag,
     ) {
-        Self::set_map_isolate_order::<IsolateT, ReleaseStoreTag, { EmitWriteBarrier::Yes as i32 }>(
+        Self::set_map_isolate_order::<{ EmitWriteBarrier::Yes as i32 }, _, _>(
             this,
             isolate,
             value,
@@ -69,7 +70,7 @@ impl HeapObject {
     }
 
     #[inline(always)]
-    pub unsafe fn set_map_isolate_order<IsolateT: Copy, MemoryOrder: Copy, const EMIT_WRITE_BARRIER: i32>(
+    pub unsafe fn set_map_isolate_order<const EMIT_WRITE_BARRIER: i32, MemoryOrder: Copy, IsolateT: Copy>(
         this: *mut Self,
         isolate: *mut IsolateT,
         value: Tagged<Map>,
@@ -80,16 +81,19 @@ impl HeapObject {
     {
         // In {WasmGraphBuilder::set_map} and {WasmGraphBuilder::load_map}, we treat
         // maps as immutable. Therefore we are not allowed to mutate them here.
-        FlagValues::VERIFY_HEAP.to_bool();
+        // DCHECK(!is_wasm_struct_map(value) && !is_wasm_array_map(value) && !is_wasm_custom_map_map(value));
+        // DCHECK_EQ(mode, VerificationMode::PotentialLayoutChange);
+        FlagValues::VERIFY_HEAP.to_value();
         <Self as SetMapWord<MemoryOrder>>::set_map_word(this, value, order);
         Heap::notify_object_layout_change_done(TaggedHeapObject::from_heap_object(this));
         if EMIT_WRITE_BARRIER == EmitWriteBarrier::Yes as i32 {
-            WriteBarrier::for_value_ptr_compressed_maybe_object_slot::<Map>(
+            WriteBarrier::for_value_ptr_compressed_maybe_object_slot(
                 this,
-                CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(Self::map_slot(this).base),
+                CompressedMaybeObjectSlot::from_slot_base(Self::map_slot(this).base),
                 value,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
+            // DCHECK_EQ(emit_write_barrier, EmitWriteBarrier::No);
         }
     }
 
@@ -104,9 +108,10 @@ impl HeapObject {
     ) {
         Self::set_map_word(this, value, RELAXED_STORE);
         if !matches!(mode, WriteBarrierMode::SKIP_WRITE_BARRIER) {
-            WriteBarrier::for_value_ptr_compressed_maybe_object_slot::<Map>(
+            // DCHECK(!value.is_null());
+            WriteBarrier::for_value_ptr_compressed_maybe_object_slot(
                 this,
-                CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(Self::map_slot(this).base),
+                CompressedMaybeObjectSlot::from_slot_base(Self::map_slot(this).base),
                 value,
                 mode,
             );
@@ -115,7 +120,7 @@ impl HeapObject {
 
     #[inline]
     pub unsafe fn set_map_safe_transition_no_write_barrier(this: *mut Self, isolate: *mut Isolate, value: Tagged<Map>) {
-        Self::set_map_isolate_order::<Isolate, RelaxedStoreTag, { EmitWriteBarrier::No as i32 }>(
+        Self::set_map_isolate_order::<{ EmitWriteBarrier::No as i32 }, _, _>(
             this,
             isolate,
             value,
@@ -130,7 +135,7 @@ impl HeapObject {
     /// Unsafe accessor omitting write barrier.
     #[inline]
     pub unsafe fn set_map_no_write_barrier(this: *mut Self, isolate: *mut Isolate, value: Tagged<Map>) {
-        Self::set_map_isolate_order::<Isolate, RelaxedStoreTag, { EmitWriteBarrier::No as i32 }>(
+        Self::set_map_isolate_order::<{ EmitWriteBarrier::No as i32 }, _, _>(
             this,
             isolate,
             value,
@@ -150,7 +155,7 @@ impl AllocationWitness {
         object: TaggedHeapObject,
         allocation: AllocationType,
     ) -> WriteBarrierMode {
-        if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
+        if FlagValues::DISABLE_WRITE_BARRIERS.to_value() {
             return WriteBarrierMode::SKIP_WRITE_BARRIER;
         }
         if matches!(allocation, AllocationType::ReadOnly) {
@@ -180,21 +185,24 @@ impl AllocationWitness {
 impl HeapObject {
     #[inline]
     pub unsafe fn construct(this: *mut Self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>) {
-        (*this).map = <TaggedMember<Map>>::new();
+        (*this).map = TaggedMember::new();
+        rt::dcheck!(!map.base.base.is_null());
         Self::set_map_after_allocation::<Isolate>(
             this,
-            std::ptr::null_mut::<Isolate>(),
-            <Tagged<Map>>::from_tagged_read_only(map),
+            ptr::null_mut(),
+            Tagged::from_tagged_read_only(map),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
 
     #[inline]
     pub unsafe fn construct_with_witness(this: *mut Self, witness: *const AllocationWitness, map: Tagged<Map>) {
-        (*this).map = <TaggedMember<Map>>::new();
+        (*this).map = TaggedMember::new();
+        rt::dcheck!(AllocationWitness::object(witness) == this);
+        rt::dcheck!(!map.base.is_null());
         Self::set_map_after_allocation::<Isolate>(
             this,
-            std::ptr::null_mut::<Isolate>(),
+            ptr::null_mut(),
             map,
             AllocationWitness::write_barrier_mode(witness),
         );

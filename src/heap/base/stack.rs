@@ -4,7 +4,8 @@
 //
 // From src/heap/base/stack.cc, src/heap/base/stack.h
 
-use crate::include::v8_maybe::{Destroy, New};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, New};
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::map::{MapConstIteratorStackSegment, MapIteratorStackSegment, MapStackSegment, ne, ne_tree_const_iterator};
 use crate::lib::memory::{Construct, allocator};
@@ -47,7 +48,7 @@ pub struct StackVisitorVtable {
 
 pub static STACK_VISITOR_VTABLE: rt::Const<(rt::VTable<StackVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackVisitorVtable {
         destroy: StackVisitor::destroy,
         delete: |p0| unsafe {
@@ -96,7 +97,7 @@ impl Stack {
 }
 
 rt::forward!(Stack as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(Stack as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Stack as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// Stack segments that may contain pointers and should be scanned.
 #[repr(C)]
@@ -111,7 +112,7 @@ pub struct StackSegment {
 
 impl StackSegment {
     #[inline]
-    pub unsafe fn new() -> Self { Self { start: std::ptr::null::<rt::c_void>(), top: std::ptr::null::<rt::c_void>() } }
+    pub unsafe fn new() -> Self { Self { start: ptr::null(), top: ptr::null() } }
 
     #[inline]
     pub unsafe fn with_stack_start(stack_start: *const rt::c_void, stack_top: *const rt::c_void) -> Self {
@@ -150,6 +151,7 @@ impl Stack {
                 Some(Self::set_marker_and_callback_impl),
             );
         } else {
+            // DCHECK(IsOnCurrentStack(current_segment.top));
             callback.call_fn();
         }
     }
@@ -161,7 +163,7 @@ impl Stack {
         thread: i32,
         mut callback: FunctionRef<unsafe fn(usize)>,
     ) {
-        let mut info = pair::<i32, *mut FunctionRef<unsafe fn(usize)>>::with_u1(thread, &raw mut callback);
+        let mut info = pair::with_u1(thread, &raw mut callback);
         Self::trampoline_callback_helper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -210,15 +212,18 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
+        // DCHECK(IsOnCurrentStack(stack_end));
         let pair { first: thread, second: callback } =
             *(argument as *mut pair<i32, *mut FunctionRef<unsafe fn(usize)>>);
         let background_stacks = &raw mut (*stack).background_stacks;
         let mut previous_segment = StackSegment::new();
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock));
-            let it = MapStackSegment::find_mut_3(background_stacks, &raw const thread);
-            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end_mut(background_stacks)) {
+            let it = MapStackSegment::find_mut(background_stacks, &raw const thread);
+            if ne(it, MapStackSegment::end_mut(background_stacks)) {
                 previous_segment = (*MapIteratorStackSegment::arrow(&raw const it)).second;
+                rt::dcheck!(!previous_segment.top.is_null());
+                // DCHECK_NULL(previous_segment.top);
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -227,15 +232,18 @@ impl Stack {
             let segment =
                 StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
             platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
-            *MapStackSegment::index_copy_2(background_stacks, &raw const thread) = segment;
+            *MapStackSegment::index_copy_3(background_stacks, &raw const thread) = segment;
         }
         (*callback).call_fn();
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock));
             if !previous_segment.top.is_null() {
-                *MapStackSegment::index_copy_2(background_stacks, &raw const thread) = previous_segment;
+                *MapStackSegment::index_copy_3(background_stacks, &raw const thread) = previous_segment;
             } else {
-                MapStackSegment::erase_k::<allocator<TreeNodeStackSegment>>(background_stacks, &raw const thread);
+                MapStackSegment::erase_value::<TreeNodeStackSegment, allocator<TreeNodeStackSegment>>(
+                    background_stacks,
+                    &raw const thread,
+                );
             }
         }
     }
@@ -290,10 +298,9 @@ impl Stack {
     pub unsafe fn iterate_pointers_for_testing(this: *mut Self, visitor: *mut StackVisitor) {
         Self::set_marker_and_callback(
             this,
-            FunctionRef::<unsafe fn(usize)>::new::<
-                *mut IteratePointersForTestingClosure,
-                IteratePointersForTestingClosure,
-            >(&mut IteratePointersForTestingClosure { this_: this, visitor }),
+            FunctionRef::new::<IteratePointersForTestingClosure, *mut IteratePointersForTestingClosure>(
+                &mut IteratePointersForTestingClosure { this_: this, visitor },
+            ),
         );
     }
 }
@@ -329,6 +336,8 @@ impl Stack {
         visitor: *mut StackVisitor,
         address: *const rt::c_void,
     ) {
+        rt::dcheck!(!address.is_null());
+        // DCHECK(current_segment.Contains(address));
         let segment = StackSegment::with_stack_start(address, (*this).current_segment.top);
         Self::iterate_pointers_in_segment(this, visitor, segment);
     }
@@ -352,7 +361,7 @@ impl Stack {
         rt::object!(s = SuspendTagCheckingScope::construct());
         let mut begin = MapStackSegment::begin(&raw const (*this).background_stacks);
         let end = MapStackSegment::end(&raw const (*this).background_stacks);
-        while ne_tree_const_iterator::<i32, StackSegment, TreeNodeStackSegment>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let parts = MapConstIteratorStackSegment::deref(&raw const begin);
             let segment = &raw const (*parts).second;
             // All supported platforms should have their stack aligned to at least

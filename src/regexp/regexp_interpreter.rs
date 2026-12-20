@@ -4,6 +4,7 @@
 //
 // From src/regexp/regexp-interpreter.cc, src/regexp/regexp-interpreter.h
 
+use std::marker::PhantomData;
 use crate::lib::algorithm::CallWithOps;
 use crate::lib::memory::allocator;
 use crate::lib::tuple::{
@@ -17,7 +18,7 @@ use crate::lib::tuple::{
     TupleBytecodeOperandNamesOperandOnLessThan, TupleBytecodeOperandNamesOperandOnNotEqualCharacter,
     TupleBytecodeOperandNamesOperandOnNotEqualCharacters, TupleBytecodeOperandNamesOperandOnNotInRange,
     TupleBytecodeOperandNamesOperand_2, TupleI16I32Str, TupleI16I32U16, TupleI16Str, TupleI16U16U32, TupleI16U32U32,
-    TupleI32_2, TupleImplBytecodeOperandNamesOperand,
+    TupleI32, TupleImplBytecodeOperandNamesOperand,
     TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
     TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable,
     TupleImplBytecodeOperandNamesOperandCpOffsetChar2, TupleImplBytecodeOperandNamesOperandCpOffsetMask,
@@ -29,14 +30,15 @@ use crate::lib::tuple::{
     TupleImplBytecodeOperandNamesOperandOnNotEqualCharacters, TupleImplBytecodeOperandNamesOperandOnNotInRange,
     TupleImplUsizeBytecodeOperandNamesOperand, apply, apply_4, apply_move, apply_move_2,
     apply_move_bytecode_operand_names_operand, apply_move_bytecode_operand_names_operand_2,
-    apply_move_bytecode_operand_names_operand_3, apply_raw_match_closure, make_tuple, make_tuple_10, make_tuple_13,
-    make_tuple_2, make_tuple_5, make_tuple_7, make_tuple_8, make_tuple_9, tuple, tuple_1_5, tuple_4,
+    apply_move_bytecode_operand_names_operand_3, apply_raw_match_closure, make_tuple_with_12_args,
+    make_tuple_with_20_args, make_tuple_with_2_args, make_tuple_with_3_args, make_tuple_with_4_args,
+    make_tuple_with_6_args, make_tuple_with_7_args, make_tuple_with_arg, tuple, tuple_1_5, tuple_4,
 };
 use crate::lib::type_traits::{
     CallWith12Ops_2, CallWith3Args, CallWith4Ops, CallWith6Ops_2, CallWith7Ops, CallWithArgsAndArgs, integral_constant,
 };
 use crate::src::base::bounds::is_in_range_u32_i8;
-use crate::src::base::logging::{check, cmp_le_impl, cmp_le_impl_i32, cmp_lt_impl_lhs, unreachable, v8_fatal};
+use crate::src::base::logging::{check, cmp_le_impl, cmp_le_impl_i32, unreachable, v8_fatal};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strings::UC16_SIZE;
 use crate::src::base::vector::ConstVector;
@@ -108,7 +110,7 @@ use crate::src::regexp::regexp_flags::is_either_unicode;
 use crate::src::regexp::regexp_macro_assembler::{RegExpMacroAssembler, StackCheckFlag};
 use crate::src::regexp::regexp_stack::Stack;
 use crate::src::regexp::regexp_utils::Utils;
-use crate::src::sandbox::check::{sbxcheck, sbxcheck_ge};
+use crate::src::sandbox::check::{sbxcheck, sbxcheck_ge, sbxcheck_lt};
 use crate::src::utils::memcopy::mem_copy;
 use crate::src::utils::utils::compare_chars_equal;
 
@@ -242,39 +244,38 @@ pub struct BacktrackStack {
 
 impl BacktrackStack {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <SmallVector<i32, 64>>::destroy(&raw mut (*this).data); }
+    pub unsafe fn destroy(this: *mut Self) { SmallVector::destroy(&raw mut (*this).data); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        <SmallVector<i32, 64>>::construct::<{ INLINE_SIZE_64 }>(&raw mut (*this).data);
-    }
+    pub unsafe fn construct(this: *mut Self) { SmallVector::construct::<{ INLINE_SIZE_64 }>(&raw mut (*this).data); }
 
     #[inline]
     pub unsafe fn push(this: *mut Self, mut v: i32) -> bool {
-        <SmallVector<i32, 64>>::emplace_back(&raw mut (*this).data, &raw mut v);
-        <SmallVector<i32, 64>>::size(&raw const (*this).data) as i32 <= Self::MAX_SIZE
+        SmallVector::emplace_back(&raw mut (*this).data, &raw mut v);
+        SmallVector::size(&raw const (*this).data) as i32 <= Self::MAX_SIZE
     }
 
     #[inline]
     pub unsafe fn peek(this: *const Self) -> i32 {
-        sbxcheck!(!<SmallVector<i32, 64>>::empty(&raw const (*this).data), c"!data_.empty()");
+        sbxcheck!(!SmallVector::empty(&raw const (*this).data), c"!data_.empty()");
         *<SmallVector<i32, 64>>::back(&raw const (*this).data)
     }
 
     #[inline]
     pub unsafe fn pop(this: *mut Self) -> i32 {
         let v = Self::peek(this);
-        <SmallVector<i32, 64>>::pop_back(&raw mut (*this).data, 1);
+        SmallVector::pop_back(&raw mut (*this).data, 1);
         v
     }
 
     /// The 'sp' is the index of the first empty element in the stack.
     #[inline]
-    pub unsafe fn sp(this: *const Self) -> i32 { <SmallVector<i32, 64>>::size(&raw const (*this).data) as i32 }
+    pub unsafe fn sp(this: *const Self) -> i32 { SmallVector::size(&raw const (*this).data) as i32 }
 
     #[inline]
     pub unsafe fn set_sp(this: *mut Self, new_sp: u32) {
-        <SmallVector<i32, 64>>::resize(&raw mut (*this).data, new_sp as usize);
+        rt::dcheck!(new_sp as i128 <= Self::sp(this) as i128);
+        SmallVector::resize(&raw mut (*this).data, new_sp as usize);
     }
 
     pub const MAX_SIZE: i32 = (Stack::MAXIMUM_STACK_SIZE / size_of::<i32>()) as i32;
@@ -301,7 +302,7 @@ pub struct InterpreterRegisters {
 
 impl InterpreterRegisters {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <SmallVector<i32, 64>>::destroy(&raw mut (*this).registers); }
+    pub unsafe fn destroy(this: *mut Self) { SmallVector::destroy(&raw mut (*this).registers); }
 
     pub const NO_MATCH_VALUE: i32 = -1;
 }
@@ -316,7 +317,7 @@ impl InterpreterRegisters {
         output_registers: *mut i32,
         output_register_count: i32,
     ) {
-        <SmallVector<i32, 64>>::construct_with_size_and_initial_value::<{ INLINE_SIZE_64 }>(
+        SmallVector::construct_with_size_and_initial_value::<{ INLINE_SIZE_64 }>(
             &raw mut (*this).registers,
             total_register_count as usize,
             NO_MATCH_VALUE_STATIC.p(),
@@ -333,20 +334,20 @@ impl InterpreterRegisters {
         sbxcheck_ge!(total_register_count, output_register_count, c"total_register_count >= output_register_count");
         let _cmp = cmp_le_impl_i32(total_register_count, RegExpMacroAssembler::MAX_REGISTER_COUNT);
         rt::check!(_cmp, v8_fatal, c"total_register_count <= RegExpMacroAssembler::kMaxRegisterCount");
+        rt::dcheck!(!output_registers.is_null());
     }
 
     #[inline]
     pub unsafe fn index(this: *mut Self, index: usize) -> *mut i32 {
-        let _cmp = cmp_lt_impl_lhs::<usize>(index, (*this).total_register_count);
-        rt::check!(_cmp, v8_fatal, c"index < total_register_count_");
-        <SmallVector<i32, 64>>::index_mut(&raw mut (*this).registers, index)
+        sbxcheck_lt!(index, (*this).total_register_count, c"index < total_register_count_");
+        SmallVector::index_mut(&raw mut (*this).registers, index)
     }
 
     #[inline]
     pub unsafe fn copy_to_output_registers(this: *mut Self) {
         mem_copy(
             (*this).output_registers as *mut rt::c_void,
-            <SmallVector<i32, 64>>::data_mut(&raw mut (*this).registers) as *const rt::c_void,
+            SmallVector::data_mut(&raw mut (*this).registers) as *const rt::c_void,
             ((*this).output_register_count as usize).wrapping_mul(size_of::<i32>()),
         );
     }
@@ -398,11 +399,13 @@ pub unsafe fn update_code_and_subject_references<Char: Copy>(
     {
         *code_array_out = code_array.deref();
         let pc_offset: isize = rt::ptr_diff(*pc_out, *code_base_out);
+        // DCHECK_GT(pc_offset, 0);
         *code_base_out = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
             code_array.arrow().arrow().arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
         );
         *pc_out = (*code_base_out).offset(pc_offset);
     }
+    // DCHECK(subject_string->is_flat());
     *subject_string_out = subject_string.deref();
     *subject_string_vector_out =
         <String as GetCharVector<Char>>::get_char_vector(subject_string.arrow().arrow().arrow(), &raw const no_gc);
@@ -436,10 +439,11 @@ where
             return IrregexpInterpreterResult::RETRY;
         }
     } else {
+        // DCHECK(call_origin == RegExp::CallOrigin::FromRuntime);
         // Prepare for possible GC.
         let _handles = rt::scoped(HandleScope::new(isolate));
-        let code_handle = DirectHandle::<TrustedByteArray>::with_object(*code_array_out, isolate);
-        let subject_handle = DirectHandle::<String>::with_object(*subject_string_out, isolate);
+        let code_handle = DirectHandle::with_object(*code_array_out, isolate);
+        let subject_handle = DirectHandle::with_object(*subject_string_out, isolate);
         if js_has_overflowed {
             return throw_stack_overflow(isolate, call_origin);
         } else if StackLimitCheck::interrupt_requested(&raw mut check, InterruptLevel::AnyEffect) {
@@ -454,7 +458,7 @@ where
             if String::is_one_byte_representation_underneath(subject_handle.deref()) != was_one_byte {
                 return IrregexpInterpreterResult::RETRY;
             }
-            update_code_and_subject_references::<Char>(
+            update_code_and_subject_references(
                 isolate,
                 code_handle,
                 subject_handle,
@@ -482,6 +486,7 @@ pub unsafe fn index_is_in_bounds(index: i32, length: i32) -> bool { (index as us
 macro_rules! advance_current_position {
     ($by:expr, $current:expr) => {
         $current = $current.wrapping_add($by as i32);
+        // DCHECK(base::IsInRange(current, 0, subject.length()));
     };
 }
 pub(crate) use advance_current_position;
@@ -489,6 +494,7 @@ pub(crate) use advance_current_position;
 pub unsafe fn check_special_class_ranges_u8(current_char: u32, character_set: StandardCharacterSet) -> bool {
     match character_set {
         standard_character_set::WHITESPACE => {
+            // DCHECK(is_one_byte);
             if current_char == b' ' as u32 || is_in_range_u32_i8(current_char, 9, 13) || current_char == 0xA0 {
                 return true;
             }
@@ -499,10 +505,12 @@ pub unsafe fn check_special_class_ranges_u8(current_char: u32, character_set: St
         }
         standard_character_set::WORD => {
             let word_character_map = RegExpMacroAssembler::word_character_map();
+            // DCHECK_EQ(0, word_character_map[0]);  // Character '\0' is not a word char.
             return *word_character_map.index(current_char as usize) != 0;
         }
         standard_character_set::NOT_WORD => {
             let word_character_map = RegExpMacroAssembler::word_character_map();
+            // DCHECK_EQ(0, word_character_map[0]);  // Character '\0' is not a word char.
             return *word_character_map.index(current_char as usize) == 0;
         }
         standard_character_set::DIGIT => {
@@ -539,6 +547,7 @@ pub unsafe fn check_special_class_ranges_u8(current_char: u32, character_set: St
 pub unsafe fn check_special_class_ranges_u16(current_char: u32, character_set: StandardCharacterSet) -> bool {
     match character_set {
         standard_character_set::WHITESPACE => {
+            // DCHECK(is_one_byte);
             if current_char == b' ' as u32 || is_in_range_u32_i8(current_char, 9, 13) || current_char == 0xA0 {
                 return true;
             }
@@ -552,6 +561,7 @@ pub unsafe fn check_special_class_ranges_u16(current_char: u32, character_set: S
                 return false;
             }
             let word_character_map = RegExpMacroAssembler::word_character_map();
+            // DCHECK_EQ(0, word_character_map[0]);  // Character '\0' is not a word char.
             return *word_character_map.index(current_char as usize) != 0;
         }
         standard_character_set::NOT_WORD => {
@@ -559,6 +569,7 @@ pub unsafe fn check_special_class_ranges_u16(current_char: u32, character_set: S
                 return true;
             }
             let word_character_map = RegExpMacroAssembler::word_character_map();
+            // DCHECK_EQ(0, word_character_map[0]);  // Character '\0' is not a word char.
             return *word_character_map.index(current_char as usize) == 0;
         }
         standard_character_set::DIGIT => {
@@ -635,18 +646,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::PushBacktrack => {
                     let current_bc = Bytecode::PushBacktrack;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_27<u8>,
-                        TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandPushBacktrack>>,
-                        tuple_1_5,
-                        integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
-                        integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
-                    >(
-                        &mut RawMatchClosure_27::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_28::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
                         > {
@@ -654,9 +655,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let label = argument_tuple.parts().0;
@@ -669,32 +670,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::PushRegister => {
                     let current_bc = Bytecode::PushRegister;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_3<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandPushRegister>,
+                            integral_constant<BytecodeOperandNamesOperandPushRegister>,
+                        >,
+                        *mut RawMatchClosure_2<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandPushRegister>,
                             integral_constant<BytecodeOperandNamesOperandPushRegister>,
                         >,
                         TupleU16StackCheckFlag,
-                        RawMatchClosure_3<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandPushRegister>,
-                            integral_constant<BytecodeOperandNamesOperandPushRegister>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandPushRegister>,
                         integral_constant<BytecodeOperandNamesOperandPushRegister>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_3::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_2::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandPushRegister>,
                             integral_constant<BytecodeOperandNamesOperandPushRegister>,
@@ -704,9 +701,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandPushRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -723,32 +720,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::SetRegister => {
                     let current_bc = Bytecode::SetRegister;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_4<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandSetRegister>,
+                            integral_constant<BytecodeOperandNamesOperandSetRegister>,
+                        >,
+                        *mut RawMatchClosure_3<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandSetRegister>,
                             integral_constant<BytecodeOperandNamesOperandSetRegister>,
                         >,
                         TupleU16I32,
-                        RawMatchClosure_4<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandSetRegister>,
-                            integral_constant<BytecodeOperandNamesOperandSetRegister>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandSetRegister>,
                         integral_constant<BytecodeOperandNamesOperandSetRegister>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_4::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_3::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandSetRegister>,
                             integral_constant<BytecodeOperandNamesOperandSetRegister>,
@@ -758,9 +751,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandSetRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, value) = argument_tuple.parts();
@@ -771,32 +764,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::ClearRegisters => {
                     let current_bc = Bytecode::ClearRegisters;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_5<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandClearRegisters>,
+                            integral_constant<BytecodeOperandNamesOperandClearRegisters>,
+                        >,
+                        *mut RawMatchClosure_4<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                             integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                         >,
                         TupleU16U16,
-                        RawMatchClosure_5<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandClearRegisters>,
-                            integral_constant<BytecodeOperandNamesOperandClearRegisters>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                         integral_constant<BytecodeOperandNamesOperandClearRegisters>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_5::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_4::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                             integral_constant<BytecodeOperandNamesOperandClearRegisters>,
@@ -806,9 +795,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (from_register, to_register) = argument_tuple.parts();
@@ -825,32 +814,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::AdvanceRegister => {
                     let current_bc = Bytecode::AdvanceRegister;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_6<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
+                            integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
+                        >,
+                        *mut RawMatchClosure_5<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                             integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                         >,
                         TupleU16I16,
-                        RawMatchClosure_6<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
-                            integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                         integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_6::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_5::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                             integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
@@ -860,9 +845,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, by) = argument_tuple.parts();
@@ -874,32 +859,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::WriteCurrentPositionToRegister => {
                     let current_bc = Bytecode::WriteCurrentPositionToRegister;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_7<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
+                            integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
+                        >,
+                        *mut RawMatchClosure_6<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                             integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                         >,
                         TupleU16I16,
-                        RawMatchClosure_7<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-                            integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                         integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_7::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_6::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                             integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
@@ -909,9 +890,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, cp_offset) = argument_tuple.parts();
@@ -922,20 +903,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::ReadCurrentPositionFromRegister => {
                     let current_bc = Bytecode::ReadCurrentPositionFromRegister;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_28<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-                        >,
-                        TupleU16,
-                        integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-                        integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-                    >(
-                        &mut RawMatchClosure_28::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_29::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
                         > {
@@ -943,9 +912,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -955,20 +924,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::WriteStackPointerToRegister => {
                     let current_bc = Bytecode::WriteStackPointerToRegister;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_29<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
-                        >,
-                        TupleU16,
-                        integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
-                        integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
-                    >(
-                        &mut RawMatchClosure_29::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_30::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
                         > {
@@ -976,9 +933,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -989,20 +946,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::ReadStackPointerFromRegister => {
                     let current_bc = Bytecode::ReadStackPointerFromRegister;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_30<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
-                        >,
-                        TupleU16,
-                        integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
-                        integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
-                    >(
-                        &mut RawMatchClosure_30::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_31::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
                         > {
@@ -1010,9 +955,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -1030,18 +975,8 @@ pub unsafe fn raw_match_u8(
                     pc = next_pc;
                 }
                 Bytecode::Backtrack => {
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_31<u8>,
-                        TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandBacktrack>>,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandBacktrack>,
-                        integral_constant<BytecodeOperandNamesOperandBacktrack>,
-                    >(
-                        &mut RawMatchClosure_31::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_32::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandBacktrack>,
                         > {
@@ -1049,9 +984,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandBacktrack>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let return_code = argument_tuple.parts().0;
@@ -1059,7 +994,7 @@ pub unsafe fn raw_match_u8(
                     if backtrack_count == backtrack_limit {
                         return IrregexpInterpreterResult::from_raw(return_code as i32);
                     }
-                    let result = handle_interrupts::<u8>(
+                    let result = handle_interrupts(
                         isolate,
                         call_origin,
                         code_array,
@@ -1076,18 +1011,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::PopRegister => {
                     let current_bc = Bytecode::PopRegister;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_32<u8>,
-                        TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandPopRegister>>,
-                        TupleU16,
-                        integral_constant<BytecodeOperandNamesOperandPopRegister>,
-                        integral_constant<BytecodeOperandNamesOperandPopRegister>,
-                    >(
-                        &mut RawMatchClosure_32::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_33::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandPopRegister>,
                         > {
@@ -1095,9 +1020,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandPopRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -1123,20 +1048,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::AdvanceCurrentPosition => {
                     let current_bc = Bytecode::AdvanceCurrentPosition;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_33<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
-                        integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
-                    >(
-                        &mut RawMatchClosure_33::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_34::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
                         > {
@@ -1144,9 +1057,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let by = argument_tuple.parts().0;
@@ -1155,26 +1068,16 @@ pub unsafe fn raw_match_u8(
                     pc = next_pc;
                 }
                 Bytecode::GoTo => {
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_34<u8>,
-                        TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandGoTo>>,
-                        tuple_1_5,
-                        integral_constant<BytecodeOperandNamesOperandGoTo>,
-                        integral_constant<BytecodeOperandNamesOperandGoTo>,
-                    >(
-                        &mut RawMatchClosure_34::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_35::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<integral_constant<BytecodeOperandNamesOperandGoTo>> {
                             __base: TupleImplUsizeBytecodeOperandNamesOperand::<
                                 integral_constant<BytecodeOperandNamesOperandGoTo>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let label = argument_tuple.parts().0;
@@ -1183,32 +1086,28 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::AdvanceCpAndGoto => {
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_8<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
+                            integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
+                        >,
+                        *mut RawMatchClosure_7<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                             integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                         >,
                         TupleI16U32,
-                        RawMatchClosure_8<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
-                            integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                         integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_8::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_7::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                             integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
@@ -1218,9 +1117,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (by, on_goto) = argument_tuple.parts();
@@ -1230,20 +1129,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::CheckFixedLengthLoop => {
                     let current_bc = Bytecode::CheckFixedLengthLoop;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_35<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
-                        >,
-                        tuple_1_5,
-                        integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
-                        integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
-                    >(
-                        &mut RawMatchClosure_35::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_36::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
                         > {
@@ -1251,9 +1138,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let on_tos_equals_current_position = argument_tuple.parts().0;
@@ -1267,26 +1154,11 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::LoadCurrentCharacter => {
                     let current_bc = Bytecode::LoadCurrentCharacter;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_36<u8>,
-                        TupleBytecodeOperandNamesOperandOnFailure_3,
-                        tuple<i16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-                    >(
-                        &mut RawMatchClosure_36::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_37::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnFailure_3 {
-                            __base: TupleImplBytecodeOperandNamesOperandOnFailure_3 {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnFailure_3 { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
@@ -1300,20 +1172,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::LoadCurrentCharacterUnchecked => {
                     let current_bc = Bytecode::LoadCurrentCharacterUnchecked;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_37<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
-                    >(
-                        &mut RawMatchClosure_37::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_38::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
                         > {
@@ -1321,9 +1181,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let cp_offset = argument_tuple.parts().0;
@@ -1334,26 +1194,11 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::Load2CurrentChars => {
                     let current_bc = Bytecode::Load2CurrentChars;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_38<u8>,
-                        TupleBytecodeOperandNamesOperandOnFailure,
-                        tuple<i16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-                    >(
-                        &mut RawMatchClosure_38::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_39::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnFailure {
-                            __base: TupleImplBytecodeOperandNamesOperandOnFailure {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnFailure { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
@@ -1367,20 +1212,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::Load2CurrentCharsUnchecked => {
                     let current_bc = Bytecode::Load2CurrentCharsUnchecked;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_39<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
-                    >(
-                        &mut RawMatchClosure_39::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_40::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
                         > {
@@ -1388,9 +1221,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let cp_offset = argument_tuple.parts().0;
@@ -1401,29 +1234,15 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::Load4CurrentChars => {
                     let current_bc = Bytecode::Load4CurrentChars;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_40<u8>,
-                        TupleBytecodeOperandNamesOperandOnFailure_2,
-                        tuple<i16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
-                    >(
-                        &mut RawMatchClosure_40::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_41::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnFailure_2 {
-                            __base: TupleImplBytecodeOperandNamesOperandOnFailure_2 {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnFailure_2 { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
+                    // DCHECK_EQ(1, sizeof(Char));
                     if !index_is_in_bounds(current.wrapping_add(bounds_check_offset), subject.length()) {
                         next_pc = code_base.offset(on_failure as isize);
                     } else {
@@ -1434,20 +1253,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::Load4CurrentCharsUnchecked => {
                     let current_bc = Bytecode::Load4CurrentCharsUnchecked;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_41<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
-                    >(
-                        &mut RawMatchClosure_41::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_42::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
                         > {
@@ -1455,13 +1262,14 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let cp_offset = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::size(current_bc) as isize);
+                    // DCHECK_EQ(1, sizeof(Char));
                     let mut pos = current.wrapping_add(cp_offset as i32);
                     current_char = load4_characters(subject, pos);
                     pc = next_pc;
@@ -1469,32 +1277,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::Check4Chars => {
                     let current_bc = Bytecode::Check4Chars;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_9<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+                            integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+                        >,
+                        *mut RawMatchClosure_8<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                             integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                         >,
                         TupleU32U32,
-                        RawMatchClosure_9<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-                            integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                         integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_9::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_8::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                             integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
@@ -1504,9 +1308,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (characters, on_equal) = argument_tuple.parts();
@@ -1520,32 +1324,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckCharacter => {
                     let current_bc = Bytecode::CheckCharacter;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_10<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+                        >,
+                        *mut RawMatchClosure_9<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_10<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_10::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_9::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
@@ -1555,9 +1355,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character, on_equal) = argument_tuple.parts();
@@ -1571,32 +1371,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNot4Chars => {
                     let current_bc = Bytecode::CheckNot4Chars;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_11<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
+                        >,
+                        *mut RawMatchClosure_10<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                             integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                         >,
                         TupleU32U32,
-                        RawMatchClosure_11<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                         integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_11::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_10::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                             integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
@@ -1606,9 +1402,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (characters, on_not_equal) = argument_tuple.parts();
@@ -1622,32 +1418,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotCharacter => {
                     let current_bc = Bytecode::CheckNotCharacter;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_12<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
+                        >,
+                        *mut RawMatchClosure_11<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_12<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_12::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_11::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
@@ -1657,9 +1449,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character, on_not_equal) = argument_tuple.parts();
@@ -1672,26 +1464,14 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::AndCheck4Chars => {
                     let current_bc = Bytecode::AndCheck4Chars;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_42<u8>,
-                        TupleBytecodeOperandNamesOperandOnEqualCharacters,
-                        tuple<u32, u32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
-                    >(
-                        &mut RawMatchClosure_42::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_43::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnEqualCharacters {
                             __base: TupleImplBytecodeOperandNamesOperandOnEqualCharacters {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (characters, mask, on_equal) = argument_tuple.parts();
@@ -1704,26 +1484,14 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::CheckCharacterAfterAnd => {
                     let current_bc = Bytecode::CheckCharacterAfterAnd;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_43<u8>,
-                        TupleBytecodeOperandNamesOperandOnEqualCharacter,
-                        tuple<u16, u32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
-                    >(
-                        &mut RawMatchClosure_43::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_44::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnEqualCharacter {
                             __base: TupleImplBytecodeOperandNamesOperandOnEqualCharacter {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character, mask, on_equal) = argument_tuple.parts();
@@ -1736,26 +1504,14 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::AndCheckNot4Chars => {
                     let current_bc = Bytecode::AndCheckNot4Chars;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_44<u8>,
-                        TupleBytecodeOperandNamesOperandOnNotEqualCharacters,
-                        tuple<u32, u32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
-                    >(
-                        &mut RawMatchClosure_44::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_45::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnNotEqualCharacters {
                             __base: TupleImplBytecodeOperandNamesOperandOnNotEqualCharacters {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (characters, mask, on_not_equal) = argument_tuple.parts();
@@ -1768,26 +1524,14 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::CheckNotCharacterAfterAnd => {
                     let current_bc = Bytecode::CheckNotCharacterAfterAnd;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_45<u8>,
-                        TupleBytecodeOperandNamesOperandOnNotEqualCharacter,
-                        tuple<u16, u32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
-                    >(
-                        &mut RawMatchClosure_45::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_46::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnNotEqualCharacter {
                             __base: TupleImplBytecodeOperandNamesOperandOnNotEqualCharacter {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character, mask, on_not_equal) = argument_tuple.parts();
@@ -1801,24 +1545,20 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotCharacterAfterMinusAnd => {
                     let current_bc = Bytecode::CheckNotCharacterAfterMinusAnd;
                     let argument_tuple = apply_4::<
+                        _,
+                        _,
                         *mut RawMatchClosure<u8>,
                         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
-                        tuple_4<u16, u16, u16, u32>,
-                        RawMatchClosure<u8>,
-                        TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual {
                             __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual {
                                 _empty: 0,
@@ -1835,26 +1575,11 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::CheckCharacterInRange => {
                     let current_bc = Bytecode::CheckCharacterInRange;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_46<u8>,
-                        TupleBytecodeOperandNamesOperandOnInRange,
-                        tuple<u16, u16, u32>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
-                    >(
-                        &mut RawMatchClosure_46::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_47::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnInRange {
-                            __base: TupleImplBytecodeOperandNamesOperandOnInRange {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnInRange { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (from, to, on_in_range) = argument_tuple.parts();
@@ -1867,26 +1592,11 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::CheckCharacterNotInRange => {
                     let current_bc = Bytecode::CheckCharacterNotInRange;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_47<u8>,
-                        TupleBytecodeOperandNamesOperandOnNotInRange,
-                        tuple<u16, u16, u32>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
-                    >(
-                        &mut RawMatchClosure_47::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_48::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnNotInRange {
-                            __base: TupleImplBytecodeOperandNamesOperandOnNotInRange {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnNotInRange { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (from, to, on_not_in_range) = argument_tuple.parts();
@@ -1900,32 +1610,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckBitInTable => {
                     let current_bc = Bytecode::CheckBitInTable;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_13<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+                            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+                        >,
+                        *mut RawMatchClosure_12<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                             integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                         >,
                         TupleU32Str,
-                        RawMatchClosure_13<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-                            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                         integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_13::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_12::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                             integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
@@ -1935,9 +1641,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (on_bit_set, table) = argument_tuple.parts();
@@ -1951,32 +1657,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckCharacterLT => {
                     let current_bc = Bytecode::CheckCharacterLT;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_14<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
+                        >,
+                        *mut RawMatchClosure_13<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_14<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_14::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_13::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
@@ -1986,9 +1688,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (limit, on_less) = argument_tuple.parts();
@@ -2002,32 +1704,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckCharacterGT => {
                     let current_bc = Bytecode::CheckCharacterGT;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_15<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+                        >,
+                        *mut RawMatchClosure_14<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_15<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_15::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_14::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
@@ -2037,9 +1735,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (limit, on_greater) = argument_tuple.parts();
@@ -2052,26 +1750,11 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::IfRegisterLT => {
                     let current_bc = Bytecode::IfRegisterLT;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_48<u8>,
-                        TupleBytecodeOperandNamesOperandOnLessThan,
-                        tuple<u16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-                    >(
-                        &mut RawMatchClosure_48::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_49::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnLessThan {
-                            __base: TupleImplBytecodeOperandNamesOperandOnLessThan {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnLessThan { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, comparand, on_less_than) = argument_tuple.parts();
@@ -2084,26 +1767,14 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::IfRegisterGE => {
                     let current_bc = Bytecode::IfRegisterGE;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_49<u8>,
-                        TupleBytecodeOperandNamesOperandOnGreaterOrEqual,
-                        tuple<u16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-                    >(
-                        &mut RawMatchClosure_49::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_50::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnGreaterOrEqual {
                             __base: TupleImplBytecodeOperandNamesOperandOnGreaterOrEqual {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, comparand, on_greater_or_equal) = argument_tuple.parts();
@@ -2117,32 +1788,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::IfRegisterEqPos => {
                     let current_bc = Bytecode::IfRegisterEqPos;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_16<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+                            integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+                        >,
+                        *mut RawMatchClosure_15<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                             integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_16<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-                            integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                         integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_16::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_15::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                             integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
@@ -2152,9 +1819,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, on_eq) = argument_tuple.parts();
@@ -2168,32 +1835,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotBackRef => {
                     let current_bc = Bytecode::CheckNotBackRef;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_17<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+                        >,
+                        *mut RawMatchClosure_16<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_17<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_17::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_16::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
@@ -2203,9 +1866,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -2214,7 +1877,7 @@ pub unsafe fn raw_match_u8(
                         (*InterpreterRegisters::index(registers, (start_reg as i32 + 1) as usize)).wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_add(len) > subject.length()
-                            || !compare_chars_equal::<u8, u8>(
+                            || !compare_chars_equal(
                                 subject.index(from as usize),
                                 subject.index(current as usize),
                                 len as usize,
@@ -2232,32 +1895,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotBackRefBackward => {
                     let current_bc = Bytecode::CheckNotBackRefBackward;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_18<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+                        >,
+                        *mut RawMatchClosure_17<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_18<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_18::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_17::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
@@ -2267,9 +1926,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -2278,7 +1937,7 @@ pub unsafe fn raw_match_u8(
                         (*InterpreterRegisters::index(registers, (start_reg as i32 + 1) as usize)).wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_sub(len) < 0
-                            || !compare_chars_equal::<u8, u8>(
+                            || !compare_chars_equal(
                                 subject.index(from as usize),
                                 subject.index(current.wrapping_sub(len) as usize),
                                 len as usize,
@@ -2296,32 +1955,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotBackRefNoCaseUnicode => {
                     let current_bc = Bytecode::CheckNotBackRefNoCaseUnicode;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_19<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+                        >,
+                        *mut RawMatchClosure_18<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_19<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_19::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_18::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
@@ -2331,9 +1986,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -2356,32 +2011,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotBackRefNoCase => {
                     let current_bc = Bytecode::CheckNotBackRefNoCase;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_20<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+                        >,
+                        *mut RawMatchClosure_19<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_20<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_20::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_19::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
@@ -2391,9 +2042,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -2416,32 +2067,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotBackRefNoCaseUnicodeBackward => {
                     let current_bc = Bytecode::CheckNotBackRefNoCaseUnicodeBackward;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_21<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+                        >,
+                        *mut RawMatchClosure_20<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_21<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_21::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_20::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
@@ -2451,9 +2098,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -2483,32 +2130,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotBackRefNoCaseBackward => {
                     let current_bc = Bytecode::CheckNotBackRefNoCaseBackward;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_22<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+                        >,
+                        *mut RawMatchClosure_21<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_22<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_22::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_21::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
@@ -2518,9 +2161,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -2550,32 +2193,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckAtStart => {
                     let current_bc = Bytecode::CheckAtStart;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_23<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+                            integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+                        >,
+                        *mut RawMatchClosure_22<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                             integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                         >,
                         TupleI16U32,
-                        RawMatchClosure_23<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-                            integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                         integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_23::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_22::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                             integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
@@ -2585,9 +2224,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, on_at_start) = argument_tuple.parts();
@@ -2601,32 +2240,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckNotAtStart => {
                     let current_bc = Bytecode::CheckNotAtStart;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_24<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+                        >,
+                        *mut RawMatchClosure_23<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                         >,
                         TupleI16U32,
-                        RawMatchClosure_24<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_24::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_23::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
@@ -2636,9 +2271,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, on_not_at_start) = argument_tuple.parts();
@@ -2651,20 +2286,8 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::SetCurrentPositionFromEnd => {
                     let current_bc = Bytecode::SetCurrentPositionFromEnd;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_50<u8>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-                        integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-                    >(
-                        &mut RawMatchClosure_50::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_51::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
                         > {
@@ -2672,9 +2295,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let by = argument_tuple.parts().0;
@@ -2688,32 +2311,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckPosition => {
                     let current_bc = Bytecode::CheckPosition;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_25<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckPosition>,
+                            integral_constant<BytecodeOperandNamesOperandCheckPosition>,
+                        >,
+                        *mut RawMatchClosure_24<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                             integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                         >,
                         TupleI16U32,
-                        RawMatchClosure_25<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-                            integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                         integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_25::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_24::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                             integral_constant<BytecodeOperandNamesOperandCheckPosition>,
@@ -2723,9 +2342,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, on_failure) = argument_tuple.parts();
@@ -2740,32 +2359,28 @@ pub unsafe fn raw_match_u8(
                 Bytecode::CheckSpecialClassRanges => {
                     let current_bc = Bytecode::CheckSpecialClassRanges;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_26<u8>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
+                            integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
+                        >,
+                        *mut RawMatchClosure_25<u8>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                             integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                         >,
                         TupleStandardCharacterSetU32,
-                        RawMatchClosure_26<u8>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
-                            integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                         integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_26::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_25::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                             integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
@@ -2775,9 +2390,9 @@ pub unsafe fn raw_match_u8(
                                 integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character_set, on_no_match) = argument_tuple.parts();
@@ -2791,23 +2406,19 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::SkipUntilChar => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand_2::<
-                        RawMatchClosure_51<u8>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
                         u16,
-                        u32,
-                        TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
+                        _,
                     >(
-                        &mut RawMatchClosure_51::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_52::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter {
                             __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match) =
@@ -2826,32 +2437,25 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::SkipUntilCharAnd => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand::<
-                        RawMatchClosure_52<u8>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandCpOffsetMask,
                         u32,
-                        u32,
-                        TupleBytecodeOperandNamesOperandCpOffsetMask,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_52::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_53::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandCpOffsetMask {
-                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetMask {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetMask { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match) =
@@ -2870,23 +2474,19 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::SkipUntilBitInTable => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand_2::<
-                        RawMatchClosure_53<u8>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable,
                         *const u8,
-                        u32,
-                        TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable,
+                        _,
                     >(
-                        &mut RawMatchClosure_53::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_54::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable {
                             __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match) =
@@ -2905,32 +2505,25 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::SkipUntilGtOrNotBitInTable => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand::<
-                        RawMatchClosure_54<u8>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandCpOffsetTable,
                         *const u8,
-                        u32,
-                        TupleBytecodeOperandNamesOperandCpOffsetTable,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_54::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_55::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandCpOffsetTable {
-                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetTable {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetTable { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match) =
@@ -2954,32 +2547,25 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::SkipUntilCharOrChar => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand::<
-                        RawMatchClosure_55<u8>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandCpOffsetChar2,
                         u16,
-                        u32,
-                        TupleBytecodeOperandNamesOperandCpOffsetChar2,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_55::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_56::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandCpOffsetChar2 {
-                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetChar2 {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetChar2 { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match) =
@@ -3006,16 +2592,12 @@ pub unsafe fn raw_match_u8(
                 }
                 Bytecode::SkipUntilOneOfMasked => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand_3::<
-                        RawMatchClosure_2<u8>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
-                        u32,
-                        TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
+                        _,
                     >(
-                        &mut RawMatchClosure_2::<u8> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_26::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant {
                             __base:
                                 TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantUsize {
@@ -3037,7 +2619,10 @@ pub unsafe fn raw_match_u8(
                         on_match2,
                         on_failure,
                     ) = argument_tuple.parts();
+                    // DCHECK_GE(cp_offset, 0);
+                    // DCHECK_GE(max_offset, cp_offset + 3);
                     // We should only get here in 1-byte mode.
+                    // DCHECK_EQ(1, sizeof(Char));
                     while index_is_in_bounds(current.wrapping_add(max_offset), subject.length()) {
                         let mut pos = current.wrapping_add(cp_offset as i32);
                         current_char = load4_characters(subject, pos);
@@ -3059,7 +2644,7 @@ pub unsafe fn raw_match_u8(
                     pc = next_pc;
                 }
                 Bytecode::SkipUntilOneOfMasked3 => {
-                    let argument_tuple = apply_raw_match_closure::<u8>(&mut RawMatchClosure_56::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: std::marker::PhantomData }, &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant { __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand { _empty: 0 } });
+                    let argument_tuple = apply_raw_match_closure(&mut RawMatchClosure_27::<u8> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData }, &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant { __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand { _empty: 0 } });
                     let (
                         bc0_cp_offset,
                         bc0_advance_by,
@@ -3083,6 +2668,7 @@ pub unsafe fn raw_match_u8(
                         fallthrough_jump_target,
                     ) = argument_tuple.parts();
                     // We should only get here in 1-byte mode.
+                    // DCHECK_EQ(1, sizeof(Char));
                     loop {
                         // bc0: SkipUntilBitInTable
                         // on_match and on_no_match are constrained to jump to bc1.
@@ -3188,18 +2774,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::PushBacktrack => {
                     let current_bc = Bytecode::PushBacktrack;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_27<u16>,
-                        TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandPushBacktrack>>,
-                        tuple_1_5,
-                        integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
-                        integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
-                    >(
-                        &mut RawMatchClosure_27::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_28::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
                         > {
@@ -3207,9 +2783,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let label = argument_tuple.parts().0;
@@ -3222,32 +2798,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::PushRegister => {
                     let current_bc = Bytecode::PushRegister;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_3<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandPushRegister>,
+                            integral_constant<BytecodeOperandNamesOperandPushRegister>,
+                        >,
+                        *mut RawMatchClosure_2<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandPushRegister>,
                             integral_constant<BytecodeOperandNamesOperandPushRegister>,
                         >,
                         TupleU16StackCheckFlag,
-                        RawMatchClosure_3<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandPushRegister>,
-                            integral_constant<BytecodeOperandNamesOperandPushRegister>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandPushRegister>,
                         integral_constant<BytecodeOperandNamesOperandPushRegister>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_3::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_2::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandPushRegister>,
                             integral_constant<BytecodeOperandNamesOperandPushRegister>,
@@ -3257,9 +2829,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandPushRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -3276,32 +2848,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::SetRegister => {
                     let current_bc = Bytecode::SetRegister;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_4<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandSetRegister>,
+                            integral_constant<BytecodeOperandNamesOperandSetRegister>,
+                        >,
+                        *mut RawMatchClosure_3<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandSetRegister>,
                             integral_constant<BytecodeOperandNamesOperandSetRegister>,
                         >,
                         TupleU16I32,
-                        RawMatchClosure_4<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandSetRegister>,
-                            integral_constant<BytecodeOperandNamesOperandSetRegister>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandSetRegister>,
                         integral_constant<BytecodeOperandNamesOperandSetRegister>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_4::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_3::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandSetRegister>,
                             integral_constant<BytecodeOperandNamesOperandSetRegister>,
@@ -3311,9 +2879,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandSetRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, value) = argument_tuple.parts();
@@ -3324,32 +2892,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::ClearRegisters => {
                     let current_bc = Bytecode::ClearRegisters;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_5<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandClearRegisters>,
+                            integral_constant<BytecodeOperandNamesOperandClearRegisters>,
+                        >,
+                        *mut RawMatchClosure_4<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                             integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                         >,
                         TupleU16U16,
-                        RawMatchClosure_5<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandClearRegisters>,
-                            integral_constant<BytecodeOperandNamesOperandClearRegisters>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                         integral_constant<BytecodeOperandNamesOperandClearRegisters>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_5::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_4::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                             integral_constant<BytecodeOperandNamesOperandClearRegisters>,
@@ -3359,9 +2923,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandClearRegisters>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (from_register, to_register) = argument_tuple.parts();
@@ -3378,32 +2942,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::AdvanceRegister => {
                     let current_bc = Bytecode::AdvanceRegister;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_6<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
+                            integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
+                        >,
+                        *mut RawMatchClosure_5<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                             integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                         >,
                         TupleU16I16,
-                        RawMatchClosure_6<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
-                            integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                         integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_6::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_5::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                             integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
@@ -3413,9 +2973,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, by) = argument_tuple.parts();
@@ -3427,32 +2987,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::WriteCurrentPositionToRegister => {
                     let current_bc = Bytecode::WriteCurrentPositionToRegister;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_7<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
+                            integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
+                        >,
+                        *mut RawMatchClosure_6<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                             integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                         >,
                         TupleU16I16,
-                        RawMatchClosure_7<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-                            integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                         integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_7::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_6::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                             integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
@@ -3462,9 +3018,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, cp_offset) = argument_tuple.parts();
@@ -3475,20 +3031,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::ReadCurrentPositionFromRegister => {
                     let current_bc = Bytecode::ReadCurrentPositionFromRegister;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_28<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-                        >,
-                        TupleU16,
-                        integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-                        integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-                    >(
-                        &mut RawMatchClosure_28::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_29::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
                         > {
@@ -3496,9 +3040,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -3508,20 +3052,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::WriteStackPointerToRegister => {
                     let current_bc = Bytecode::WriteStackPointerToRegister;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_29<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
-                        >,
-                        TupleU16,
-                        integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
-                        integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
-                    >(
-                        &mut RawMatchClosure_29::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_30::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
                         > {
@@ -3529,9 +3061,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -3542,20 +3074,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::ReadStackPointerFromRegister => {
                     let current_bc = Bytecode::ReadStackPointerFromRegister;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_30<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
-                        >,
-                        TupleU16,
-                        integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
-                        integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
-                    >(
-                        &mut RawMatchClosure_30::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_31::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
                         > {
@@ -3563,9 +3083,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -3583,18 +3103,8 @@ pub unsafe fn raw_match_u16(
                     pc = next_pc;
                 }
                 Bytecode::Backtrack => {
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_31<u16>,
-                        TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandBacktrack>>,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandBacktrack>,
-                        integral_constant<BytecodeOperandNamesOperandBacktrack>,
-                    >(
-                        &mut RawMatchClosure_31::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_32::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandBacktrack>,
                         > {
@@ -3602,9 +3112,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandBacktrack>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let return_code = argument_tuple.parts().0;
@@ -3612,7 +3122,7 @@ pub unsafe fn raw_match_u16(
                     if backtrack_count == backtrack_limit {
                         return IrregexpInterpreterResult::from_raw(return_code as i32);
                     }
-                    let result = handle_interrupts::<u16>(
+                    let result = handle_interrupts(
                         isolate,
                         call_origin,
                         code_array,
@@ -3629,18 +3139,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::PopRegister => {
                     let current_bc = Bytecode::PopRegister;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_32<u16>,
-                        TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandPopRegister>>,
-                        TupleU16,
-                        integral_constant<BytecodeOperandNamesOperandPopRegister>,
-                        integral_constant<BytecodeOperandNamesOperandPopRegister>,
-                    >(
-                        &mut RawMatchClosure_32::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_33::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandPopRegister>,
                         > {
@@ -3648,9 +3148,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandPopRegister>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let register_index = argument_tuple.parts().0;
@@ -3676,20 +3176,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::AdvanceCurrentPosition => {
                     let current_bc = Bytecode::AdvanceCurrentPosition;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_33<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
-                        integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
-                    >(
-                        &mut RawMatchClosure_33::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_34::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
                         > {
@@ -3697,9 +3185,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let by = argument_tuple.parts().0;
@@ -3708,26 +3196,16 @@ pub unsafe fn raw_match_u16(
                     pc = next_pc;
                 }
                 Bytecode::GoTo => {
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_34<u16>,
-                        TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandGoTo>>,
-                        tuple_1_5,
-                        integral_constant<BytecodeOperandNamesOperandGoTo>,
-                        integral_constant<BytecodeOperandNamesOperandGoTo>,
-                    >(
-                        &mut RawMatchClosure_34::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_35::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<integral_constant<BytecodeOperandNamesOperandGoTo>> {
                             __base: TupleImplUsizeBytecodeOperandNamesOperand::<
                                 integral_constant<BytecodeOperandNamesOperandGoTo>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let label = argument_tuple.parts().0;
@@ -3736,32 +3214,28 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::AdvanceCpAndGoto => {
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_8<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
+                            integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
+                        >,
+                        *mut RawMatchClosure_7<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                             integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                         >,
                         TupleI16U32,
-                        RawMatchClosure_8<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
-                            integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                         integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_8::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_7::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                             integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
@@ -3771,9 +3245,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (by, on_goto) = argument_tuple.parts();
@@ -3783,20 +3257,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::CheckFixedLengthLoop => {
                     let current_bc = Bytecode::CheckFixedLengthLoop;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_35<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
-                        >,
-                        tuple_1_5,
-                        integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
-                        integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
-                    >(
-                        &mut RawMatchClosure_35::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_36::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
                         > {
@@ -3804,9 +3266,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let on_tos_equals_current_position = argument_tuple.parts().0;
@@ -3820,26 +3282,11 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::LoadCurrentCharacter => {
                     let current_bc = Bytecode::LoadCurrentCharacter;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_36<u16>,
-                        TupleBytecodeOperandNamesOperandOnFailure_3,
-                        tuple<i16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-                    >(
-                        &mut RawMatchClosure_36::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_37::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnFailure_3 {
-                            __base: TupleImplBytecodeOperandNamesOperandOnFailure_3 {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnFailure_3 { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
@@ -3853,20 +3300,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::LoadCurrentCharacterUnchecked => {
                     let current_bc = Bytecode::LoadCurrentCharacterUnchecked;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_37<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
-                        integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
-                    >(
-                        &mut RawMatchClosure_37::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_38::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
                         > {
@@ -3874,9 +3309,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let cp_offset = argument_tuple.parts().0;
@@ -3887,26 +3322,11 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::Load2CurrentChars => {
                     let current_bc = Bytecode::Load2CurrentChars;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_38<u16>,
-                        TupleBytecodeOperandNamesOperandOnFailure,
-                        tuple<i16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-                    >(
-                        &mut RawMatchClosure_38::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_39::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnFailure {
-                            __base: TupleImplBytecodeOperandNamesOperandOnFailure {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnFailure { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
@@ -3920,20 +3340,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::Load2CurrentCharsUnchecked => {
                     let current_bc = Bytecode::Load2CurrentCharsUnchecked;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_39<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
-                        integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
-                    >(
-                        &mut RawMatchClosure_39::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_40::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
                         > {
@@ -3941,9 +3349,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let cp_offset = argument_tuple.parts().0;
@@ -3954,29 +3362,15 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::Load4CurrentChars => {
                     let current_bc = Bytecode::Load4CurrentChars;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_40<u16>,
-                        TupleBytecodeOperandNamesOperandOnFailure_2,
-                        tuple<i16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
-                    >(
-                        &mut RawMatchClosure_40::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_41::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnFailure_2 {
-                            __base: TupleImplBytecodeOperandNamesOperandOnFailure_2 {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnFailure_2 { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
+                    // DCHECK_EQ(1, sizeof(Char));
                     if !index_is_in_bounds(current.wrapping_add(bounds_check_offset), subject.length()) {
                         next_pc = code_base.offset(on_failure as isize);
                     } else {
@@ -3987,20 +3381,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::Load4CurrentCharsUnchecked => {
                     let current_bc = Bytecode::Load4CurrentCharsUnchecked;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_41<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
-                        integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
-                    >(
-                        &mut RawMatchClosure_41::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_42::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
                         > {
@@ -4008,13 +3390,14 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let cp_offset = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::size(current_bc) as isize);
+                    // DCHECK_EQ(1, sizeof(Char));
                     let mut pos = current.wrapping_add(cp_offset as i32);
                     current_char = load4_characters_u16(&raw const subject, pos);
                     pc = next_pc;
@@ -4022,32 +3405,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::Check4Chars => {
                     let current_bc = Bytecode::Check4Chars;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_9<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+                            integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+                        >,
+                        *mut RawMatchClosure_8<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                             integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                         >,
                         TupleU32U32,
-                        RawMatchClosure_9<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-                            integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                         integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_9::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_8::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                             integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
@@ -4057,9 +3436,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (characters, on_equal) = argument_tuple.parts();
@@ -4073,32 +3452,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckCharacter => {
                     let current_bc = Bytecode::CheckCharacter;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_10<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+                        >,
+                        *mut RawMatchClosure_9<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_10<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_10::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_9::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
@@ -4108,9 +3483,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character, on_equal) = argument_tuple.parts();
@@ -4124,32 +3499,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNot4Chars => {
                     let current_bc = Bytecode::CheckNot4Chars;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_11<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
+                        >,
+                        *mut RawMatchClosure_10<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                             integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                         >,
                         TupleU32U32,
-                        RawMatchClosure_11<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                         integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_11::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_10::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                             integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
@@ -4159,9 +3530,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (characters, on_not_equal) = argument_tuple.parts();
@@ -4175,32 +3546,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotCharacter => {
                     let current_bc = Bytecode::CheckNotCharacter;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_12<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
+                        >,
+                        *mut RawMatchClosure_11<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_12<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_12::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_11::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
@@ -4210,9 +3577,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character, on_not_equal) = argument_tuple.parts();
@@ -4225,26 +3592,14 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::AndCheck4Chars => {
                     let current_bc = Bytecode::AndCheck4Chars;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_42<u16>,
-                        TupleBytecodeOperandNamesOperandOnEqualCharacters,
-                        tuple<u32, u32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
-                    >(
-                        &mut RawMatchClosure_42::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_43::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnEqualCharacters {
                             __base: TupleImplBytecodeOperandNamesOperandOnEqualCharacters {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (characters, mask, on_equal) = argument_tuple.parts();
@@ -4257,26 +3612,14 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::CheckCharacterAfterAnd => {
                     let current_bc = Bytecode::CheckCharacterAfterAnd;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_43<u16>,
-                        TupleBytecodeOperandNamesOperandOnEqualCharacter,
-                        tuple<u16, u32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
-                    >(
-                        &mut RawMatchClosure_43::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_44::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnEqualCharacter {
                             __base: TupleImplBytecodeOperandNamesOperandOnEqualCharacter {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character, mask, on_equal) = argument_tuple.parts();
@@ -4289,26 +3632,14 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::AndCheckNot4Chars => {
                     let current_bc = Bytecode::AndCheckNot4Chars;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_44<u16>,
-                        TupleBytecodeOperandNamesOperandOnNotEqualCharacters,
-                        tuple<u32, u32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
-                        integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
-                    >(
-                        &mut RawMatchClosure_44::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_45::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnNotEqualCharacters {
                             __base: TupleImplBytecodeOperandNamesOperandOnNotEqualCharacters {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (characters, mask, on_not_equal) = argument_tuple.parts();
@@ -4321,26 +3652,14 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::CheckNotCharacterAfterAnd => {
                     let current_bc = Bytecode::CheckNotCharacterAfterAnd;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_45<u16>,
-                        TupleBytecodeOperandNamesOperandOnNotEqualCharacter,
-                        tuple<u16, u32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
-                        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
-                    >(
-                        &mut RawMatchClosure_45::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_46::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnNotEqualCharacter {
                             __base: TupleImplBytecodeOperandNamesOperandOnNotEqualCharacter {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character, mask, on_not_equal) = argument_tuple.parts();
@@ -4354,24 +3673,20 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotCharacterAfterMinusAnd => {
                     let current_bc = Bytecode::CheckNotCharacterAfterMinusAnd;
                     let argument_tuple = apply_4::<
+                        _,
+                        _,
                         *mut RawMatchClosure<u16>,
                         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
-                        tuple_4<u16, u16, u16, u32>,
-                        RawMatchClosure<u16>,
-                        TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual {
                             __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual {
                                 _empty: 0,
@@ -4388,26 +3703,11 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::CheckCharacterInRange => {
                     let current_bc = Bytecode::CheckCharacterInRange;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_46<u16>,
-                        TupleBytecodeOperandNamesOperandOnInRange,
-                        tuple<u16, u16, u32>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
-                    >(
-                        &mut RawMatchClosure_46::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_47::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnInRange {
-                            __base: TupleImplBytecodeOperandNamesOperandOnInRange {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnInRange { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (from, to, on_in_range) = argument_tuple.parts();
@@ -4420,26 +3720,11 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::CheckCharacterNotInRange => {
                     let current_bc = Bytecode::CheckCharacterNotInRange;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_47<u16>,
-                        TupleBytecodeOperandNamesOperandOnNotInRange,
-                        tuple<u16, u16, u32>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
-                        integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
-                    >(
-                        &mut RawMatchClosure_47::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_48::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnNotInRange {
-                            __base: TupleImplBytecodeOperandNamesOperandOnNotInRange {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnNotInRange { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (from, to, on_not_in_range) = argument_tuple.parts();
@@ -4453,32 +3738,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckBitInTable => {
                     let current_bc = Bytecode::CheckBitInTable;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_13<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+                            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+                        >,
+                        *mut RawMatchClosure_12<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                             integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                         >,
                         TupleU32Str,
-                        RawMatchClosure_13<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-                            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                         integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_13::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_12::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                             integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
@@ -4488,9 +3769,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (on_bit_set, table) = argument_tuple.parts();
@@ -4504,32 +3785,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckCharacterLT => {
                     let current_bc = Bytecode::CheckCharacterLT;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_14<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
+                        >,
+                        *mut RawMatchClosure_13<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_14<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_14::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_13::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
@@ -4539,9 +3816,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (limit, on_less) = argument_tuple.parts();
@@ -4555,32 +3832,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckCharacterGT => {
                     let current_bc = Bytecode::CheckCharacterGT;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_15<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+                            integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+                        >,
+                        *mut RawMatchClosure_14<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_15<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-                            integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                         integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_15::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_14::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                             integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
@@ -4590,9 +3863,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (limit, on_greater) = argument_tuple.parts();
@@ -4605,26 +3878,11 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::IfRegisterLT => {
                     let current_bc = Bytecode::IfRegisterLT;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_48<u16>,
-                        TupleBytecodeOperandNamesOperandOnLessThan,
-                        tuple<u16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-                    >(
-                        &mut RawMatchClosure_48::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_49::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnLessThan {
-                            __base: TupleImplBytecodeOperandNamesOperandOnLessThan {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandOnLessThan { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, comparand, on_less_than) = argument_tuple.parts();
@@ -4637,26 +3895,14 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::IfRegisterGE => {
                     let current_bc = Bytecode::IfRegisterGE;
-                    let argument_tuple = apply_move_2::<
-                        RawMatchClosure_49<u16>,
-                        TupleBytecodeOperandNamesOperandOnGreaterOrEqual,
-                        tuple<u16, i32, u32>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-                        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-                    >(
-                        &mut RawMatchClosure_49::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move_2(
+                        &mut RawMatchClosure_50::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandOnGreaterOrEqual {
                             __base: TupleImplBytecodeOperandNamesOperandOnGreaterOrEqual {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, comparand, on_greater_or_equal) = argument_tuple.parts();
@@ -4670,32 +3916,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::IfRegisterEqPos => {
                     let current_bc = Bytecode::IfRegisterEqPos;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_16<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+                            integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+                        >,
+                        *mut RawMatchClosure_15<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                             integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_16<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-                            integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                         integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_16::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_15::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                             integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
@@ -4705,9 +3947,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (register_index, on_eq) = argument_tuple.parts();
@@ -4721,32 +3963,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotBackRef => {
                     let current_bc = Bytecode::CheckNotBackRef;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_17<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+                        >,
+                        *mut RawMatchClosure_16<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_17<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_17::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_16::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
@@ -4756,9 +3994,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -4767,7 +4005,7 @@ pub unsafe fn raw_match_u16(
                         (*InterpreterRegisters::index(registers, (start_reg as i32 + 1) as usize)).wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_add(len) > subject.length()
-                            || !compare_chars_equal::<u16, u16>(
+                            || !compare_chars_equal(
                                 subject.index(from as usize),
                                 subject.index(current as usize),
                                 len as usize,
@@ -4785,32 +4023,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotBackRefBackward => {
                     let current_bc = Bytecode::CheckNotBackRefBackward;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_18<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+                        >,
+                        *mut RawMatchClosure_17<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_18<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_18::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_17::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
@@ -4820,9 +4054,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -4831,7 +4065,7 @@ pub unsafe fn raw_match_u16(
                         (*InterpreterRegisters::index(registers, (start_reg as i32 + 1) as usize)).wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_sub(len) < 0
-                            || !compare_chars_equal::<u16, u16>(
+                            || !compare_chars_equal(
                                 subject.index(from as usize),
                                 subject.index(current.wrapping_sub(len) as usize),
                                 len as usize,
@@ -4849,32 +4083,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotBackRefNoCaseUnicode => {
                     let current_bc = Bytecode::CheckNotBackRefNoCaseUnicode;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_19<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+                        >,
+                        *mut RawMatchClosure_18<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_19<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_19::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_18::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
@@ -4884,9 +4114,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -4909,32 +4139,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotBackRefNoCase => {
                     let current_bc = Bytecode::CheckNotBackRefNoCase;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_20<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+                        >,
+                        *mut RawMatchClosure_19<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_20<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_20::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_19::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
@@ -4944,9 +4170,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -4969,32 +4195,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotBackRefNoCaseUnicodeBackward => {
                     let current_bc = Bytecode::CheckNotBackRefNoCaseUnicodeBackward;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_21<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+                        >,
+                        *mut RawMatchClosure_20<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_21<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_21::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_20::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
@@ -5004,9 +4226,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -5029,32 +4251,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotBackRefNoCaseBackward => {
                     let current_bc = Bytecode::CheckNotBackRefNoCaseBackward;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_22<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+                        >,
+                        *mut RawMatchClosure_21<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                         >,
                         TupleU16U32,
-                        RawMatchClosure_22<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_22::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_21::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
@@ -5064,9 +4282,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (start_reg, on_not_equal) = argument_tuple.parts();
@@ -5089,32 +4307,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckAtStart => {
                     let current_bc = Bytecode::CheckAtStart;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_23<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+                            integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+                        >,
+                        *mut RawMatchClosure_22<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                             integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                         >,
                         TupleI16U32,
-                        RawMatchClosure_23<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-                            integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                         integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_23::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_22::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                             integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
@@ -5124,9 +4338,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, on_at_start) = argument_tuple.parts();
@@ -5140,32 +4354,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckNotAtStart => {
                     let current_bc = Bytecode::CheckNotAtStart;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_24<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+                            integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+                        >,
+                        *mut RawMatchClosure_23<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                         >,
                         TupleI16U32,
-                        RawMatchClosure_24<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-                            integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                         integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_24::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_23::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                             integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
@@ -5175,9 +4385,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, on_not_at_start) = argument_tuple.parts();
@@ -5190,20 +4400,8 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::SetCurrentPositionFromEnd => {
                     let current_bc = Bytecode::SetCurrentPositionFromEnd;
-                    let argument_tuple = apply_move::<
-                        RawMatchClosure_50<u16>,
-                        TupleBytecodeOperandNamesOperand_2<
-                            integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-                        >,
-                        TupleI16,
-                        integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-                        integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-                    >(
-                        &mut RawMatchClosure_50::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                    let argument_tuple = apply_move(
+                        &mut RawMatchClosure_51::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperand_2::<
                             integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
                         > {
@@ -5211,9 +4409,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let by = argument_tuple.parts().0;
@@ -5227,32 +4425,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckPosition => {
                     let current_bc = Bytecode::CheckPosition;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_25<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckPosition>,
+                            integral_constant<BytecodeOperandNamesOperandCheckPosition>,
+                        >,
+                        *mut RawMatchClosure_24<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                             integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                         >,
                         TupleI16U32,
-                        RawMatchClosure_25<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-                            integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                         integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_25::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_24::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                             integral_constant<BytecodeOperandNamesOperandCheckPosition>,
@@ -5262,9 +4456,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckPosition>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, on_failure) = argument_tuple.parts();
@@ -5279,32 +4473,28 @@ pub unsafe fn raw_match_u16(
                 Bytecode::CheckSpecialClassRanges => {
                     let current_bc = Bytecode::CheckSpecialClassRanges;
                     let argument_tuple = apply::<
-                        *mut RawMatchClosure_26<u16>,
+                        _,
+                        TupleBytecodeOperandNamesOperandIntegralConstant<
+                            integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
+                            integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
+                        >,
+                        *mut RawMatchClosure_25<u16>,
                         *mut TupleBytecodeOperandNamesOperandIntegralConstant<
                             integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                             integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                         >,
                         TupleStandardCharacterSetU32,
-                        RawMatchClosure_26<u16>,
-                        TupleBytecodeOperandNamesOperandIntegralConstant<
-                            integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
-                            integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
-                        >,
                         integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                         integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
-                        (),
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_26::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_25::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandIntegralConstant::<
                             integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                             integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
@@ -5314,9 +4504,9 @@ pub unsafe fn raw_match_u16(
                                 integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
                             > {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (character_set, on_no_match) = argument_tuple.parts();
@@ -5330,23 +4520,19 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::SkipUntilChar => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand_2::<
-                        RawMatchClosure_51<u16>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
                         u16,
-                        u32,
-                        TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
+                        _,
                     >(
-                        &mut RawMatchClosure_51::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_52::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter {
                             __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match) =
@@ -5365,32 +4551,25 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::SkipUntilCharAnd => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand::<
-                        RawMatchClosure_52<u16>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandCpOffsetMask,
                         u32,
-                        u32,
-                        TupleBytecodeOperandNamesOperandCpOffsetMask,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_52::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_53::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandCpOffsetMask {
-                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetMask {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetMask { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match) =
@@ -5409,23 +4588,19 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::SkipUntilBitInTable => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand_2::<
-                        RawMatchClosure_53<u16>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable,
                         *const u8,
-                        u32,
-                        TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable,
+                        _,
                     >(
-                        &mut RawMatchClosure_53::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_54::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable {
                             __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable {
                                 _empty: 0,
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
-                            _of: std::marker::PhantomData,
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match) =
@@ -5444,32 +4619,25 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::SkipUntilGtOrNotBitInTable => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand::<
-                        RawMatchClosure_54<u16>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandCpOffsetTable,
                         *const u8,
-                        u32,
-                        TupleBytecodeOperandNamesOperandCpOffsetTable,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_54::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_55::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandCpOffsetTable {
-                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetTable {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetTable { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match) =
@@ -5493,32 +4661,25 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::SkipUntilCharOrChar => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand::<
-                        RawMatchClosure_55<u16>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandCpOffsetChar2,
                         u16,
-                        u32,
-                        TupleBytecodeOperandNamesOperandCpOffsetChar2,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
                     >(
-                        &mut RawMatchClosure_55::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_56::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandCpOffsetChar2 {
-                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetChar2 {
-                                _empty: 0,
-                                _of: std::marker::PhantomData,
-                            },
-                            _of: std::marker::PhantomData,
+                            __base: TupleImplBytecodeOperandNamesOperandCpOffsetChar2 { _empty: 0, _of: PhantomData },
+                            _of: PhantomData,
                         },
                     );
                     let (cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match) =
@@ -5545,16 +4706,12 @@ pub unsafe fn raw_match_u16(
                 }
                 Bytecode::SkipUntilOneOfMasked => {
                     let argument_tuple = apply_move_bytecode_operand_names_operand_3::<
-                        RawMatchClosure_2<u16>,
+                        _,
+                        _,
                         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
-                        u32,
-                        TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
+                        _,
                     >(
-                        &mut RawMatchClosure_2::<u16> {
-                            pc: &raw mut pc,
-                            no_gc: &raw mut no_gc,
-                            _of: std::marker::PhantomData,
-                        },
+                        &mut RawMatchClosure_26::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData },
                         &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant {
                             __base:
                                 TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantUsize {
@@ -5576,7 +4733,10 @@ pub unsafe fn raw_match_u16(
                         on_match2,
                         on_failure,
                     ) = argument_tuple.parts();
+                    // DCHECK_GE(cp_offset, 0);
+                    // DCHECK_GE(max_offset, cp_offset + 3);
                     // We should only get here in 1-byte mode.
+                    // DCHECK_EQ(1, sizeof(Char));
                     while index_is_in_bounds(current.wrapping_add(max_offset), subject.length()) {
                         let mut pos = current.wrapping_add(cp_offset as i32);
                         current_char = load4_characters_u16(&raw const subject, pos);
@@ -5598,7 +4758,7 @@ pub unsafe fn raw_match_u16(
                     pc = next_pc;
                 }
                 Bytecode::SkipUntilOneOfMasked3 => {
-                    let argument_tuple = apply_raw_match_closure::<u16>(&mut RawMatchClosure_56::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: std::marker::PhantomData }, &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant { __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand { _empty: 0 } });
+                    let argument_tuple = apply_raw_match_closure(&mut RawMatchClosure_27::<u16> { pc: &raw mut pc, no_gc: &raw mut no_gc, _of: PhantomData }, &mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant { __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand { _empty: 0 } });
                     let (
                         bc0_cp_offset,
                         bc0_advance_by,
@@ -5622,6 +4782,7 @@ pub unsafe fn raw_match_u16(
                         fallthrough_jump_target,
                     ) = argument_tuple.parts();
                     // We should only get here in 1-byte mode.
+                    // DCHECK_EQ(1, sizeof(Char));
                     loop {
                         // bc0: SkipUntilBitInTable
                         // on_match and on_no_match are constrained to jump to bc1.
@@ -5689,19 +4850,19 @@ pub unsafe fn raw_match_u16(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_27<Char> {
+pub struct RawMatchClosure_28<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_27<Char> {
+impl<Char: Copy> RawMatchClosure_28<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
     ) -> tuple_1_5 {
-        make_tuple_13::<u32, tuple_1_5, u32>(BytecodeOperandsBase1::<
+        make_tuple_with_arg(BytecodeOperandsBase1::<
             { Bytecode::PushBacktrack as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
         >::get::<u32, 4>(*(*this).pc, *(*this).no_gc))
@@ -5710,20 +4871,20 @@ impl<Char: Copy> RawMatchClosure_27<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_3<Char> {
+pub struct RawMatchClosure_2<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_3<Char> {
+impl<Char: Copy> RawMatchClosure_2<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandPushRegister>,
         ops_2: integral_constant<BytecodeOperandNamesOperandPushRegister>,
     ) -> TupleU16StackCheckFlag {
-        make_tuple_2::<u16, StackCheckFlag, TupleU16StackCheckFlag, u16, StackCheckFlag>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::PushRegister as u8 },
                 { BytecodeOperandType::Register as u8 },
@@ -5740,20 +4901,20 @@ impl<Char: Copy> RawMatchClosure_3<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_4<Char> {
+pub struct RawMatchClosure_3<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_4<Char> {
+impl<Char: Copy> RawMatchClosure_3<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandSetRegister>,
         ops_2: integral_constant<BytecodeOperandNamesOperandSetRegister>,
     ) -> TupleU16I32 {
-        make_tuple_2::<u16, i32, TupleU16I32, u16, i32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::SetRegister as u8 },
                 { BytecodeOperandType::Register as u8 },
@@ -5770,20 +4931,20 @@ impl<Char: Copy> RawMatchClosure_4<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_5<Char> {
+pub struct RawMatchClosure_4<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_5<Char> {
+impl<Char: Copy> RawMatchClosure_4<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandClearRegisters>,
         ops_2: integral_constant<BytecodeOperandNamesOperandClearRegisters>,
     ) -> TupleU16U16 {
-        make_tuple_2::<u16, u16, TupleU16U16, u16, u16>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::ClearRegisters as u8 },
                 { BytecodeOperandType::Register as u8 },
@@ -5800,20 +4961,20 @@ impl<Char: Copy> RawMatchClosure_5<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_6<Char> {
+pub struct RawMatchClosure_5<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_6<Char> {
+impl<Char: Copy> RawMatchClosure_5<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
         ops_2: integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
     ) -> TupleU16I16 {
-        make_tuple_2::<u16, i16, TupleU16I16, u16, i16>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::AdvanceRegister as u8 },
                 { BytecodeOperandType::Register as u8 },
@@ -5830,20 +4991,20 @@ impl<Char: Copy> RawMatchClosure_6<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_7<Char> {
+pub struct RawMatchClosure_6<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_7<Char> {
+impl<Char: Copy> RawMatchClosure_6<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
         ops_2: integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
     ) -> TupleU16I16 {
-        make_tuple_2::<u16, i16, TupleU16I16, u16, i16>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::WriteCurrentPositionToRegister as u8 },
                 { BytecodeOperandType::Register as u8 },
@@ -5855,27 +5016,6 @@ impl<Char: Copy> RawMatchClosure_7<Char> {
                 { BytecodeOperandType::Offset as u8 },
             >::get::<i16, 4>(*(*this).pc, *(*this).no_gc),
         )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_28<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_28<Char> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-    ) -> TupleU16 {
-        make_tuple_13::<u16, TupleU16, u16>(BytecodeOperandsBase1::<
-            { Bytecode::ReadCurrentPositionFromRegister as u8 },
-            { BytecodeOperandType::Register as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc))
     }
 }
 
@@ -5884,17 +5024,17 @@ impl<Char: Copy> RawMatchClosure_28<Char> {
 pub struct RawMatchClosure_29<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_29<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
+        ops: integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
     ) -> TupleU16 {
-        make_tuple_13::<u16, TupleU16, u16>(BytecodeOperandsBase1::<
-            { Bytecode::WriteStackPointerToRegister as u8 },
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::ReadCurrentPositionFromRegister as u8 },
             { BytecodeOperandType::Register as u8 },
         >::get::<u16, 2>(*(*this).pc, *(*this).no_gc))
     }
@@ -5905,17 +5045,17 @@ impl<Char: Copy> RawMatchClosure_29<Char> {
 pub struct RawMatchClosure_30<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_30<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
+        ops: integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
     ) -> TupleU16 {
-        make_tuple_13::<u16, TupleU16, u16>(BytecodeOperandsBase1::<
-            { Bytecode::ReadStackPointerFromRegister as u8 },
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::WriteStackPointerToRegister as u8 },
             { BytecodeOperandType::Register as u8 },
         >::get::<u16, 2>(*(*this).pc, *(*this).no_gc))
     }
@@ -5926,16 +5066,19 @@ impl<Char: Copy> RawMatchClosure_30<Char> {
 pub struct RawMatchClosure_31<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_31<Char> {
     #[inline]
-    pub unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandBacktrack>) -> TupleI16 {
-        make_tuple_13::<i16, TupleI16, i16>(BytecodeOperandsBase1::<
-            { Bytecode::Backtrack as u8 },
-            { BytecodeOperandType::Int16 as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
+    ) -> TupleU16 {
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::ReadStackPointerFromRegister as u8 },
+            { BytecodeOperandType::Register as u8 },
+        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc))
     }
 }
 
@@ -5944,16 +5087,18 @@ impl<Char: Copy> RawMatchClosure_31<Char> {
 pub struct RawMatchClosure_32<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_32<Char> {
     #[inline]
-    pub unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandPopRegister>) -> TupleU16 {
-        make_tuple_13::<u16, TupleU16, u16>(BytecodeOperandsBase1::<
-            { Bytecode::PopRegister as u8 },
-            { BytecodeOperandType::Register as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandBacktrack>) -> TupleI16 {
+        make_tuple_with_arg(
+            BytecodeOperandsBase1::<{ Bytecode::Backtrack as u8 }, { BytecodeOperandType::Int16 as u8 }>::get::<i16, 2>(
+                *(*this).pc,
+                *(*this).no_gc,
+            ),
+        )
     }
 }
 
@@ -5962,19 +5107,16 @@ impl<Char: Copy> RawMatchClosure_32<Char> {
 pub struct RawMatchClosure_33<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_33<Char> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
-    ) -> TupleI16 {
-        make_tuple_13::<i16, TupleI16, i16>(BytecodeOperandsBase1::<
-            { Bytecode::AdvanceCurrentPosition as u8 },
-            { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
+    pub unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandPopRegister>) -> TupleU16 {
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::PopRegister as u8 },
+            { BytecodeOperandType::Register as u8 },
+        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc))
     }
 }
 
@@ -5983,46 +5125,19 @@ impl<Char: Copy> RawMatchClosure_33<Char> {
 pub struct RawMatchClosure_34<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_34<Char> {
     #[inline]
-    pub unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandGoTo>) -> tuple_1_5 {
-        make_tuple_13::<u32, tuple_1_5, u32>(BytecodeOperandsBase1::<
-            { Bytecode::GoTo as u8 },
-            { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_8<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_8<Char> {
-    #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
-    ) -> TupleI16U32 {
-        make_tuple_2::<i16, u32, TupleI16U32, i16, u32>(
-            BytecodeOperandsBase::<
-                { Bytecode::AdvanceCpAndGoto as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase::<
-                { Bytecode::AdvanceCpAndGoto as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
-        )
+        ops: integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
+    ) -> TupleI16 {
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::AdvanceCurrentPosition as u8 },
+            { BytecodeOperandType::Offset as u8 },
+        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
     }
 }
 
@@ -6031,19 +5146,48 @@ impl<Char: Copy> RawMatchClosure_8<Char> {
 pub struct RawMatchClosure_35<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_35<Char> {
     #[inline]
+    pub unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandGoTo>) -> tuple_1_5 {
+        make_tuple_with_arg(
+            BytecodeOperandsBase1::<{ Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }>::get::<u32, 4>(
+                *(*this).pc,
+                *(*this).no_gc,
+            ),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_7<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_7<Char> {
+    #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
-    ) -> tuple_1_5 {
-        make_tuple_13::<u32, tuple_1_5, u32>(BytecodeOperandsBase1::<
-            { Bytecode::CheckFixedLengthLoop as u8 },
-            { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc))
+        ops: integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
+    ) -> TupleI16U32 {
+        make_tuple_with_2_args(
+            BytecodeOperandsBase::<
+                { Bytecode::AdvanceCpAndGoto as u8 },
+                { BytecodeOperandType::Offset as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase::<
+                { Bytecode::AdvanceCpAndGoto as u8 },
+                { BytecodeOperandType::Offset as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+        )
     }
 }
 
@@ -6052,34 +5196,19 @@ impl<Char: Copy> RawMatchClosure_35<Char> {
 pub struct RawMatchClosure_36<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_36<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
-    ) -> tuple<i16, i32, u32> {
-        make_tuple::<i16, i32, u32>(
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::LoadCurrentCharacter as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::BoundsCheckOffset as u8 },
-            >::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::LoadCurrentCharacter as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::BoundsCheckOffset as u8 },
-            >::get::<i32, 4>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::LoadCurrentCharacter as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::BoundsCheckOffset as u8 },
-            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
-        )
+        ops: integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
+    ) -> tuple_1_5 {
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::CheckFixedLengthLoop as u8 },
+            { BytecodeOperandType::JumpTarget as u8 },
+        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc))
     }
 }
 
@@ -6088,19 +5217,34 @@ impl<Char: Copy> RawMatchClosure_36<Char> {
 pub struct RawMatchClosure_37<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_37<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
-    ) -> TupleI16 {
-        make_tuple_13::<i16, TupleI16, i16>(BytecodeOperandsBase1::<
-            { Bytecode::LoadCurrentCharacterUnchecked as u8 },
-            { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
+        ops: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
+        ops_3: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
+    ) -> tuple<i16, i32, u32> {
+        make_tuple_with_3_args(
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::LoadCurrentCharacter as u8 },
+                { BytecodeOperandType::Offset as u8 },
+                { BytecodeOperandType::BoundsCheckOffset as u8 },
+            >::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::LoadCurrentCharacter as u8 },
+                { BytecodeOperandType::Offset as u8 },
+                { BytecodeOperandType::BoundsCheckOffset as u8 },
+            >::get::<i32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::LoadCurrentCharacter as u8 },
+                { BytecodeOperandType::Offset as u8 },
+                { BytecodeOperandType::BoundsCheckOffset as u8 },
+            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+        )
     }
 }
 
@@ -6109,34 +5253,19 @@ impl<Char: Copy> RawMatchClosure_37<Char> {
 pub struct RawMatchClosure_38<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_38<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
-    ) -> tuple<i16, i32, u32> {
-        make_tuple::<i16, i32, u32>(
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::Load2CurrentChars as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::BoundsCheckOffset as u8 },
-            >::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::Load2CurrentChars as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::BoundsCheckOffset as u8 },
-            >::get::<i32, 4>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::Load2CurrentChars as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::BoundsCheckOffset as u8 },
-            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
-        )
+        ops: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
+    ) -> TupleI16 {
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::LoadCurrentCharacterUnchecked as u8 },
+            { BytecodeOperandType::Offset as u8 },
+        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
     }
 }
 
@@ -6145,19 +5274,34 @@ impl<Char: Copy> RawMatchClosure_38<Char> {
 pub struct RawMatchClosure_39<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_39<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
-    ) -> TupleI16 {
-        make_tuple_13::<i16, TupleI16, i16>(BytecodeOperandsBase1::<
-            { Bytecode::Load2CurrentCharsUnchecked as u8 },
-            { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
+        ops: integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
+        ops_3: integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
+    ) -> tuple<i16, i32, u32> {
+        make_tuple_with_3_args(
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::Load2CurrentChars as u8 },
+                { BytecodeOperandType::Offset as u8 },
+                { BytecodeOperandType::BoundsCheckOffset as u8 },
+            >::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::Load2CurrentChars as u8 },
+                { BytecodeOperandType::Offset as u8 },
+                { BytecodeOperandType::BoundsCheckOffset as u8 },
+            >::get::<i32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::Load2CurrentChars as u8 },
+                { BytecodeOperandType::Offset as u8 },
+                { BytecodeOperandType::BoundsCheckOffset as u8 },
+            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+        )
     }
 }
 
@@ -6166,10 +5310,31 @@ impl<Char: Copy> RawMatchClosure_39<Char> {
 pub struct RawMatchClosure_40<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_40<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
+    ) -> TupleI16 {
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::Load2CurrentCharsUnchecked as u8 },
+            { BytecodeOperandType::Offset as u8 },
+        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_41<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_41<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6177,7 +5342,7 @@ impl<Char: Copy> RawMatchClosure_40<Char> {
         ops_2: integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
         ops_3: integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
     ) -> tuple<i16, i32, u32> {
-        make_tuple::<i16, i32, u32>(
+        make_tuple_with_3_args(
             BytecodeOperandsBaseJumpTarget::<
                 { Bytecode::Load4CurrentChars as u8 },
                 { BytecodeOperandType::Offset as u8 },
@@ -6193,147 +5358,6 @@ impl<Char: Copy> RawMatchClosure_40<Char> {
                 { BytecodeOperandType::Offset as u8 },
                 { BytecodeOperandType::BoundsCheckOffset as u8 },
             >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_41<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_41<Char> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
-    ) -> TupleI16 {
-        make_tuple_13::<i16, TupleI16, i16>(BytecodeOperandsBase1::<
-            { Bytecode::Load4CurrentCharsUnchecked as u8 },
-            { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_9<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_9<Char> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-    ) -> TupleU32U32 {
-        make_tuple_2::<u32, u32, TupleU32U32, u32, u32>(
-            BytecodeOperandsBase::<
-                { Bytecode::Check4Chars as u8 },
-                { BytecodeOperandType::Uint32 as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase::<
-                { Bytecode::Check4Chars as u8 },
-                { BytecodeOperandType::Uint32 as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_10<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_10<Char> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-    ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
-            BytecodeOperandsBase::<
-                { Bytecode::CheckCharacter as u8 },
-                { BytecodeOperandType::Char as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase::<
-                { Bytecode::CheckCharacter as u8 },
-                { BytecodeOperandType::Char as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_11<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_11<Char> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
-    ) -> TupleU32U32 {
-        make_tuple_2::<u32, u32, TupleU32U32, u32, u32>(
-            BytecodeOperandsBase::<
-                { Bytecode::CheckNot4Chars as u8 },
-                { BytecodeOperandType::Uint32 as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase::<
-                { Bytecode::CheckNot4Chars as u8 },
-                { BytecodeOperandType::Uint32 as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_12<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_12<Char> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
-    ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
-            BytecodeOperandsBase::<
-                { Bytecode::CheckNotCharacter as u8 },
-                { BytecodeOperandType::Char as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase::<
-                { Bytecode::CheckNotCharacter as u8 },
-                { BytecodeOperandType::Char as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
@@ -6343,10 +5367,151 @@ impl<Char: Copy> RawMatchClosure_12<Char> {
 pub struct RawMatchClosure_42<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_42<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
+    ) -> TupleI16 {
+        make_tuple_with_arg(BytecodeOperandsBase1::<
+            { Bytecode::Load4CurrentCharsUnchecked as u8 },
+            { BytecodeOperandType::Offset as u8 },
+        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_8<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_8<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+    ) -> TupleU32U32 {
+        make_tuple_with_2_args(
+            BytecodeOperandsBase::<
+                { Bytecode::Check4Chars as u8 },
+                { BytecodeOperandType::Uint32 as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase::<
+                { Bytecode::Check4Chars as u8 },
+                { BytecodeOperandType::Uint32 as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_9<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_9<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+    ) -> TupleU16U32 {
+        make_tuple_with_2_args(
+            BytecodeOperandsBase::<
+                { Bytecode::CheckCharacter as u8 },
+                { BytecodeOperandType::Char as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase::<
+                { Bytecode::CheckCharacter as u8 },
+                { BytecodeOperandType::Char as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_10<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_10<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
+    ) -> TupleU32U32 {
+        make_tuple_with_2_args(
+            BytecodeOperandsBase::<
+                { Bytecode::CheckNot4Chars as u8 },
+                { BytecodeOperandType::Uint32 as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase::<
+                { Bytecode::CheckNot4Chars as u8 },
+                { BytecodeOperandType::Uint32 as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_11<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_11<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
+    ) -> TupleU16U32 {
+        make_tuple_with_2_args(
+            BytecodeOperandsBase::<
+                { Bytecode::CheckNotCharacter as u8 },
+                { BytecodeOperandType::Char as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase::<
+                { Bytecode::CheckNotCharacter as u8 },
+                { BytecodeOperandType::Char as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_43<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_43<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6354,7 +5519,7 @@ impl<Char: Copy> RawMatchClosure_42<Char> {
         ops_2: integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
         ops_3: integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
     ) -> tuple<u32, u32, u32> {
-        make_tuple::<u32, u32, u32>(
+        make_tuple_with_3_args(
             BytecodeOperandsBaseJumpTarget::<
                 { Bytecode::AndCheck4Chars as u8 },
                 { BytecodeOperandType::Uint32 as u8 },
@@ -6376,13 +5541,13 @@ impl<Char: Copy> RawMatchClosure_42<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_43<Char> {
+pub struct RawMatchClosure_44<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_43<Char> {
+impl<Char: Copy> RawMatchClosure_44<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6390,7 +5555,7 @@ impl<Char: Copy> RawMatchClosure_43<Char> {
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
     ) -> tuple<u16, u32, u32> {
-        make_tuple::<u16, u32, u32>(
+        make_tuple_with_3_args(
             BytecodeOperandsBaseJumpTarget::<
                 { Bytecode::CheckCharacterAfterAnd as u8 },
                 { BytecodeOperandType::Char as u8 },
@@ -6412,13 +5577,13 @@ impl<Char: Copy> RawMatchClosure_43<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_44<Char> {
+pub struct RawMatchClosure_45<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_44<Char> {
+impl<Char: Copy> RawMatchClosure_45<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6426,7 +5591,7 @@ impl<Char: Copy> RawMatchClosure_44<Char> {
         ops_2: integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
         ops_3: integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
     ) -> tuple<u32, u32, u32> {
-        make_tuple::<u32, u32, u32>(
+        make_tuple_with_3_args(
             BytecodeOperandsBaseJumpTarget::<
                 { Bytecode::AndCheckNot4Chars as u8 },
                 { BytecodeOperandType::Uint32 as u8 },
@@ -6448,13 +5613,13 @@ impl<Char: Copy> RawMatchClosure_44<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_45<Char> {
+pub struct RawMatchClosure_46<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_45<Char> {
+impl<Char: Copy> RawMatchClosure_46<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6462,7 +5627,7 @@ impl<Char: Copy> RawMatchClosure_45<Char> {
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
     ) -> tuple<u16, u32, u32> {
-        make_tuple::<u16, u32, u32>(
+        make_tuple_with_3_args(
             BytecodeOperandsBaseJumpTarget::<
                 { Bytecode::CheckNotCharacterAfterAnd as u8 },
                 { BytecodeOperandType::Char as u8 },
@@ -6487,7 +5652,7 @@ impl<Char: Copy> RawMatchClosure_45<Char> {
 pub struct RawMatchClosure<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure<Char> {
@@ -6499,7 +5664,7 @@ impl<Char: Copy> RawMatchClosure<Char> {
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
     ) -> tuple_4<u16, u16, u16, u32> {
-        make_tuple_10::<u32>(
+        make_tuple_with_4_args(
             BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get::<u16, 4>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get::<u16, 6>(*(*this).pc, *(*this).no_gc),
@@ -6510,13 +5675,13 @@ impl<Char: Copy> RawMatchClosure<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_46<Char> {
+pub struct RawMatchClosure_47<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_46<Char> {
+impl<Char: Copy> RawMatchClosure_47<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6524,7 +5689,7 @@ impl<Char: Copy> RawMatchClosure_46<Char> {
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
     ) -> tuple<u16, u16, u32> {
-        make_tuple::<u16, u16, u32>(
+        make_tuple_with_3_args(
             BytecodeOperandsBaseJumpTarget::<
                 { Bytecode::CheckCharacterInRange as u8 },
                 { BytecodeOperandType::Char as u8 },
@@ -6546,13 +5711,13 @@ impl<Char: Copy> RawMatchClosure_46<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_47<Char> {
+pub struct RawMatchClosure_48<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_47<Char> {
+impl<Char: Copy> RawMatchClosure_48<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6560,7 +5725,7 @@ impl<Char: Copy> RawMatchClosure_47<Char> {
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
     ) -> tuple<u16, u16, u32> {
-        make_tuple::<u16, u16, u32>(
+        make_tuple_with_3_args(
             BytecodeOperandsBaseJumpTarget::<
                 { Bytecode::CheckCharacterNotInRange as u8 },
                 { BytecodeOperandType::Char as u8 },
@@ -6582,20 +5747,20 @@ impl<Char: Copy> RawMatchClosure_47<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_13<Char> {
+pub struct RawMatchClosure_12<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_13<Char> {
+impl<Char: Copy> RawMatchClosure_12<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
     ) -> TupleU32Str {
-        make_tuple_2::<u32, *const u8, TupleU32Str, u32, *const u8>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::CheckBitInTable as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
@@ -6612,20 +5777,20 @@ impl<Char: Copy> RawMatchClosure_13<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_14<Char> {
+pub struct RawMatchClosure_13<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_14<Char> {
+impl<Char: Copy> RawMatchClosure_13<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
     ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::CheckCharacterLT as u8 },
                 { BytecodeOperandType::Char as u8 },
@@ -6642,20 +5807,20 @@ impl<Char: Copy> RawMatchClosure_14<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_15<Char> {
+pub struct RawMatchClosure_14<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_15<Char> {
+impl<Char: Copy> RawMatchClosure_14<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
     ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::CheckCharacterGT as u8 },
                 { BytecodeOperandType::Char as u8 },
@@ -6666,42 +5831,6 @@ impl<Char: Copy> RawMatchClosure_15<Char> {
                 { BytecodeOperandType::Char as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_48<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_48<Char> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-    ) -> tuple<u16, i32, u32> {
-        make_tuple::<u16, i32, u32>(
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::IfRegisterLT as u8 },
-                { BytecodeOperandType::Register as u8 },
-                { BytecodeOperandType::Int32 as u8 },
-            >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::IfRegisterLT as u8 },
-                { BytecodeOperandType::Register as u8 },
-                { BytecodeOperandType::Int32 as u8 },
-            >::get::<i32, 4>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBaseJumpTarget::<
-                { Bytecode::IfRegisterLT as u8 },
-                { BytecodeOperandType::Register as u8 },
-                { BytecodeOperandType::Int32 as u8 },
-            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
         )
     }
 }
@@ -6711,10 +5840,46 @@ impl<Char: Copy> RawMatchClosure_48<Char> {
 pub struct RawMatchClosure_49<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_49<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        ops_3: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+    ) -> tuple<u16, i32, u32> {
+        make_tuple_with_3_args(
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::IfRegisterLT as u8 },
+                { BytecodeOperandType::Register as u8 },
+                { BytecodeOperandType::Int32 as u8 },
+            >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::IfRegisterLT as u8 },
+                { BytecodeOperandType::Register as u8 },
+                { BytecodeOperandType::Int32 as u8 },
+            >::get::<i32, 4>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBaseJumpTarget::<
+                { Bytecode::IfRegisterLT as u8 },
+                { BytecodeOperandType::Register as u8 },
+                { BytecodeOperandType::Int32 as u8 },
+            >::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_50<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_50<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6722,7 +5887,7 @@ impl<Char: Copy> RawMatchClosure_49<Char> {
         ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
         ops_3: integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
     ) -> tuple<u16, i32, u32> {
-        make_tuple::<u16, i32, u32>(
+        make_tuple_with_3_args(
             BytecodeOperandsBaseJumpTarget::<
                 { Bytecode::IfRegisterGE as u8 },
                 { BytecodeOperandType::Register as u8 },
@@ -6744,20 +5909,20 @@ impl<Char: Copy> RawMatchClosure_49<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_16<Char> {
+pub struct RawMatchClosure_15<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_16<Char> {
+impl<Char: Copy> RawMatchClosure_15<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
         ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
     ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::IfRegisterEqPos as u8 },
                 { BytecodeOperandType::Register as u8 },
@@ -6765,6 +5930,36 @@ impl<Char: Copy> RawMatchClosure_16<Char> {
             >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase::<
                 { Bytecode::IfRegisterEqPos as u8 },
+                { BytecodeOperandType::Register as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawMatchClosure_16<Char> {
+    pub pc: *mut *const u8,
+    pub no_gc: *mut DisallowGarbageCollection,
+    pub _of: PhantomData<Char>,
+}
+
+impl<Char: Copy> RawMatchClosure_16<Char> {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+    ) -> TupleU16U32 {
+        make_tuple_with_2_args(
+            BytecodeOperandsBase::<
+                { Bytecode::CheckNotBackRef as u8 },
+                { BytecodeOperandType::Register as u8 },
+                { BytecodeOperandType::JumpTarget as u8 },
+            >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            BytecodeOperandsBase::<
+                { Bytecode::CheckNotBackRef as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
@@ -6777,24 +5972,24 @@ impl<Char: Copy> RawMatchClosure_16<Char> {
 pub struct RawMatchClosure_17<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_17<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
     ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRef as u8 },
+                { Bytecode::CheckNotBackRefBackward as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRef as u8 },
+                { Bytecode::CheckNotBackRefBackward as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
@@ -6807,24 +6002,24 @@ impl<Char: Copy> RawMatchClosure_17<Char> {
 pub struct RawMatchClosure_18<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_18<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
     ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefBackward as u8 },
+                { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefBackward as u8 },
+                { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
@@ -6837,24 +6032,24 @@ impl<Char: Copy> RawMatchClosure_18<Char> {
 pub struct RawMatchClosure_19<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_19<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
     ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
+                { Bytecode::CheckNotBackRefNoCase as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
+                { Bytecode::CheckNotBackRefNoCase as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
@@ -6867,24 +6062,24 @@ impl<Char: Copy> RawMatchClosure_19<Char> {
 pub struct RawMatchClosure_20<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_20<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
     ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefNoCase as u8 },
+                { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefNoCase as u8 },
+                { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
@@ -6897,24 +6092,24 @@ impl<Char: Copy> RawMatchClosure_20<Char> {
 pub struct RawMatchClosure_21<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_21<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
     ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
+                { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
+                { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
                 { BytecodeOperandType::Register as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
@@ -6927,25 +6122,25 @@ impl<Char: Copy> RawMatchClosure_21<Char> {
 pub struct RawMatchClosure_22<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_22<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-    ) -> TupleU16U32 {
-        make_tuple_2::<u16, u32, TupleU16U32, u16, u32>(
+        ops: integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+    ) -> TupleI16U32 {
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
-                { BytecodeOperandType::Register as u8 },
+                { Bytecode::CheckAtStart as u8 },
+                { BytecodeOperandType::Offset as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u16, 2>(*(*this).pc, *(*this).no_gc),
+            >::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBase::<
-                { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
-                { BytecodeOperandType::Register as u8 },
+                { Bytecode::CheckAtStart as u8 },
+                { BytecodeOperandType::Offset as u8 },
                 { BytecodeOperandType::JumpTarget as u8 },
             >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
         )
@@ -6957,47 +6152,17 @@ impl<Char: Copy> RawMatchClosure_22<Char> {
 pub struct RawMatchClosure_23<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
 impl<Char: Copy> RawMatchClosure_23<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-    ) -> TupleI16U32 {
-        make_tuple_2::<i16, u32, TupleI16U32, i16, u32>(
-            BytecodeOperandsBase::<
-                { Bytecode::CheckAtStart as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
-            BytecodeOperandsBase::<
-                { Bytecode::CheckAtStart as u8 },
-                { BytecodeOperandType::Offset as u8 },
-                { BytecodeOperandType::JumpTarget as u8 },
-            >::get::<u32, 4>(*(*this).pc, *(*this).no_gc),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RawMatchClosure_24<Char> {
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
-}
-
-impl<Char: Copy> RawMatchClosure_24<Char> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
     ) -> TupleI16U32 {
-        make_tuple_2::<i16, u32, TupleI16U32, i16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::CheckNotAtStart as u8 },
                 { BytecodeOperandType::Offset as u8 },
@@ -7014,19 +6179,19 @@ impl<Char: Copy> RawMatchClosure_24<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_50<Char> {
+pub struct RawMatchClosure_51<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_50<Char> {
+impl<Char: Copy> RawMatchClosure_51<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
     ) -> TupleI16 {
-        make_tuple_13::<i16, TupleI16, i16>(BytecodeOperandsBase1::<
+        make_tuple_with_arg(BytecodeOperandsBase1::<
             { Bytecode::SetCurrentPositionFromEnd as u8 },
             { BytecodeOperandType::Offset as u8 },
         >::get::<i16, 2>(*(*this).pc, *(*this).no_gc))
@@ -7035,20 +6200,20 @@ impl<Char: Copy> RawMatchClosure_50<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_25<Char> {
+pub struct RawMatchClosure_24<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_25<Char> {
+impl<Char: Copy> RawMatchClosure_24<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckPosition>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckPosition>,
     ) -> TupleI16U32 {
-        make_tuple_2::<i16, u32, TupleI16U32, i16, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::CheckPosition as u8 },
                 { BytecodeOperandType::Offset as u8 },
@@ -7065,20 +6230,20 @@ impl<Char: Copy> RawMatchClosure_25<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_26<Char> {
+pub struct RawMatchClosure_25<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_26<Char> {
+impl<Char: Copy> RawMatchClosure_25<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
     ) -> TupleStandardCharacterSetU32 {
-        make_tuple_2::<StandardCharacterSet, u32, TupleStandardCharacterSetU32, StandardCharacterSet, u32>(
+        make_tuple_with_2_args(
             BytecodeOperandsBase::<
                 { Bytecode::CheckSpecialClassRanges as u8 },
                 { BytecodeOperandType::StandardCharacterSet as u8 },
@@ -7095,13 +6260,13 @@ impl<Char: Copy> RawMatchClosure_26<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_51<Char> {
+pub struct RawMatchClosure_52<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_51<Char> {
+impl<Char: Copy> RawMatchClosure_52<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -7112,7 +6277,7 @@ impl<Char: Copy> RawMatchClosure_51<Char> {
         ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
     ) -> TupleI16I32U16 {
-        make_tuple_5::<i16, u16, u32>(
+        make_tuple_with_6_args(
             BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<
                 i16,
                 2,
@@ -7143,13 +6308,13 @@ impl<Char: Copy> RawMatchClosure_51<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_52<Char> {
+pub struct RawMatchClosure_53<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_52<Char> {
+impl<Char: Copy> RawMatchClosure_53<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -7161,19 +6326,19 @@ impl<Char: Copy> RawMatchClosure_52<Char> {
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilCharAnd>,
         ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilCharAnd>,
     ) -> crate::lib::tuple::TupleI16U32 {
-        make_tuple_8::<i16, u16, u32, u32>(BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i16, 2>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i16, 4>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u16, 6>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u32, 8>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i32, 12>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u32, 16>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u32, 20>(*(*this).pc, *(*this).no_gc))
+        make_tuple_with_7_args(BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i16, 2>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i16, 4>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u16, 6>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u32, 8>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i32, 12>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u32, 16>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u32, 20>(*(*this).pc, *(*this).no_gc))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_53<Char> {
+pub struct RawMatchClosure_54<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_53<Char> {
+impl<Char: Copy> RawMatchClosure_54<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -7184,19 +6349,19 @@ impl<Char: Copy> RawMatchClosure_53<Char> {
         ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
     ) -> TupleI16I32Str {
-        make_tuple_5::<i16, *const u8, u32>(BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<i16, 2>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<i16, 4>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get_table(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<i32, 24>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<u32, 28>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<u32, 32>(*(*this).pc, *(*this).no_gc))
+        make_tuple_with_6_args(BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<i16, 2>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<i16, 4>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get_table(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<i32, 24>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<u32, 28>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBase_2::<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>::get::<u32, 32>(*(*this).pc, *(*this).no_gc))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_54<Char> {
+pub struct RawMatchClosure_55<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_54<Char> {
+impl<Char: Copy> RawMatchClosure_55<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -7208,7 +6373,7 @@ impl<Char: Copy> RawMatchClosure_54<Char> {
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
         ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
     ) -> TupleI16Str {
-        make_tuple_8::<i16, u16, *const u8, u32>(
+        make_tuple_with_7_args(
             BytecodeOperandsBaseChar::<
                 { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                 { BytecodeOperandType::BitTable as u8 },
@@ -7243,13 +6408,13 @@ impl<Char: Copy> RawMatchClosure_54<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_55<Char> {
+pub struct RawMatchClosure_56<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_55<Char> {
+impl<Char: Copy> RawMatchClosure_56<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -7261,19 +6426,19 @@ impl<Char: Copy> RawMatchClosure_55<Char> {
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilCharOrChar>,
         ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilCharOrChar>,
     ) -> TupleI16U16U32 {
-        make_tuple_8::<i16, u16, u16, u32>(BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<i16, 2>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<i16, 4>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<u16, 6>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<u16, 8>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<i32, 12>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<u32, 16>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<u32, 20>(*(*this).pc, *(*this).no_gc))
+        make_tuple_with_7_args(BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<i16, 2>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<i16, 4>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<u16, 6>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<u16, 8>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<i32, 12>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<u32, 16>(*(*this).pc, *(*this).no_gc), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<u32, 20>(*(*this).pc, *(*this).no_gc))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_2<Char> {
+pub struct RawMatchClosure_26<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_2<Char> {
+impl<Char: Copy> RawMatchClosure_26<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -7290,7 +6455,7 @@ impl<Char: Copy> RawMatchClosure_2<Char> {
         ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
     ) -> TupleI16U32U32 {
-        make_tuple_9::<i16, u32>(
+        make_tuple_with_12_args(
             BytecodeOperandsBaseUint32::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBaseUint32::get::<i16, 4>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBaseUint32::get::<u32, 8>(*(*this).pc, *(*this).no_gc),
@@ -7309,13 +6474,13 @@ impl<Char: Copy> RawMatchClosure_2<Char> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMatchClosure_56<Char> {
+pub struct RawMatchClosure_27<Char> {
     pub pc: *mut *const u8,
     pub no_gc: *mut DisallowGarbageCollection,
-    pub _of: std::marker::PhantomData<Char>,
+    pub _of: PhantomData<Char>,
 }
 
-impl<Char: Copy> RawMatchClosure_56<Char> {
+impl<Char: Copy> RawMatchClosure_27<Char> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -7339,8 +6504,8 @@ impl<Char: Copy> RawMatchClosure_56<Char> {
         ops_18: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_19: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
-    ) -> TupleI32_2<i16, *const u8, u32> {
-        make_tuple_7::<i16, *const u8, u32>(
+    ) -> TupleI32<i16, *const u8, u32> {
+        make_tuple_with_20_args(
             BytecodeOperandsBaseBitTable::get::<i16, 2>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBaseBitTable::get::<i16, 4>(*(*this).pc, *(*this).no_gc),
             BytecodeOperandsBaseBitTable::get_bc0_table(*(*this).pc, *(*this).no_gc),
@@ -7374,11 +6539,11 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_27<Char>
+    > for RawMatchClosure_28<Char>
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandPushBacktrack>) -> tuple_1_5 {
-        RawMatchClosure_27::<Char>::call(this, ops)
+        RawMatchClosure_28::<Char>::call(this, ops)
     }
 }
 
@@ -7397,7 +6562,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-    > for RawMatchClosure_3<Char>
+    > for RawMatchClosure_2<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7405,7 +6570,7 @@ impl<Char: Copy>
         ops: integral_constant<BytecodeOperandNamesOperandPushRegister>,
         ops_2: integral_constant<BytecodeOperandNamesOperandPushRegister>,
     ) -> TupleU16StackCheckFlag {
-        RawMatchClosure_3::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_2::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -7424,7 +6589,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-    > for RawMatchClosure_4<Char>
+    > for RawMatchClosure_3<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7432,7 +6597,7 @@ impl<Char: Copy>
         ops: integral_constant<BytecodeOperandNamesOperandSetRegister>,
         ops_2: integral_constant<BytecodeOperandNamesOperandSetRegister>,
     ) -> TupleU16I32 {
-        RawMatchClosure_4::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_3::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -7451,7 +6616,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-    > for RawMatchClosure_5<Char>
+    > for RawMatchClosure_4<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7459,7 +6624,7 @@ impl<Char: Copy>
         ops: integral_constant<BytecodeOperandNamesOperandClearRegisters>,
         ops_2: integral_constant<BytecodeOperandNamesOperandClearRegisters>,
     ) -> TupleU16U16 {
-        RawMatchClosure_5::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_4::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -7470,6 +6635,33 @@ impl<Char: Copy>
         TupleU16I16,
         integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
         integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
+        (),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        (),
+    > for RawMatchClosure_5<Char>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
+    ) -> TupleU16I16 {
+        RawMatchClosure_5::<Char>::call(this, ops, ops_2)
+    }
+}
+
+impl<Char: Copy>
+    CallWithOps<
+        integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
+        integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
+        TupleU16I16,
+        integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
+        integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
         (),
         0,
         0,
@@ -7483,65 +6675,18 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandAdvanceRegister>,
+        ops: integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
     ) -> TupleU16I16 {
         RawMatchClosure_6::<Char>::call(this, ops, ops_2)
     }
 }
 
 impl<Char: Copy>
-    CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-        integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-        TupleU16I16,
-        integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-        integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-        (),
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        (),
-    > for RawMatchClosure_7<Char>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>,
-    ) -> TupleU16I16 {
-        RawMatchClosure_7::<Char>::call(this, ops, ops_2)
-    }
-}
-
-impl<Char: Copy>
     CallWithArgsAndArgs<
         integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
         TupleU16,
         integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-        (),
-        0,
-        0,
-        0,
-    > for RawMatchClosure_28<Char>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
-    ) -> TupleU16 {
-        RawMatchClosure_28::<Char>::call(this, ops)
-    }
-}
-
-impl<Char: Copy>
-    CallWithArgsAndArgs<
-        integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
-        TupleU16,
-        integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
         (),
         0,
         0,
@@ -7551,7 +6696,7 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
+        ops: integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>,
     ) -> TupleU16 {
         RawMatchClosure_29::<Char>::call(this, ops)
     }
@@ -7559,9 +6704,9 @@ impl<Char: Copy>
 
 impl<Char: Copy>
     CallWithArgsAndArgs<
-        integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
+        integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
         TupleU16,
-        integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
+        integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
         (),
         0,
         0,
@@ -7571,9 +6716,29 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
+        ops: integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>,
     ) -> TupleU16 {
         RawMatchClosure_30::<Char>::call(this, ops)
+    }
+}
+
+impl<Char: Copy>
+    CallWithArgsAndArgs<
+        integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
+        TupleU16,
+        integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
+        (),
+        0,
+        0,
+        0,
+    > for RawMatchClosure_31<Char>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>,
+    ) -> TupleU16 {
+        RawMatchClosure_31::<Char>::call(this, ops)
     }
 }
 
@@ -7586,11 +6751,11 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_31<Char>
+    > for RawMatchClosure_32<Char>
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandBacktrack>) -> TupleI16 {
-        RawMatchClosure_31::<Char>::call(this, ops)
+        RawMatchClosure_32::<Char>::call(this, ops)
     }
 }
 
@@ -7603,11 +6768,11 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_32<Char>
+    > for RawMatchClosure_33<Char>
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandPopRegister>) -> TupleU16 {
-        RawMatchClosure_32::<Char>::call(this, ops)
+        RawMatchClosure_33::<Char>::call(this, ops)
     }
 }
 
@@ -7620,14 +6785,14 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_33<Char>
+    > for RawMatchClosure_34<Char>
 {
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>,
     ) -> TupleI16 {
-        RawMatchClosure_33::<Char>::call(this, ops)
+        RawMatchClosure_34::<Char>::call(this, ops)
     }
 }
 
@@ -7640,11 +6805,11 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_34<Char>
+    > for RawMatchClosure_35<Char>
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandGoTo>) -> tuple_1_5 {
-        RawMatchClosure_34::<Char>::call(this, ops)
+        RawMatchClosure_35::<Char>::call(this, ops)
     }
 }
 
@@ -7663,7 +6828,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-    > for RawMatchClosure_8<Char>
+    > for RawMatchClosure_7<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7671,7 +6836,7 @@ impl<Char: Copy>
         ops: integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
         ops_2: integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>,
     ) -> TupleI16U32 {
-        RawMatchClosure_8::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_7::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -7684,18 +6849,17 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_35<Char>
+    > for RawMatchClosure_36<Char>
 {
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>,
     ) -> tuple_1_5 {
-        RawMatchClosure_35::<Char>::call(this, ops)
+        RawMatchClosure_36::<Char>::call(this, ops)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
@@ -7715,10 +6879,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_36<Char>
+    > for RawMatchClosure_37<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7727,7 +6888,7 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
         ops_3: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>,
     ) -> tuple<i16, i32, u32> {
-        RawMatchClosure_36::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_37::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
@@ -7740,18 +6901,17 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_37<Char>
+    > for RawMatchClosure_38<Char>
 {
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>,
     ) -> TupleI16 {
-        RawMatchClosure_37::<Char>::call(this, ops)
+        RawMatchClosure_38::<Char>::call(this, ops)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
@@ -7771,10 +6931,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_38<Char>
+    > for RawMatchClosure_39<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7783,7 +6940,7 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
         ops_3: integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>,
     ) -> tuple<i16, i32, u32> {
-        RawMatchClosure_38::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_39::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
@@ -7796,18 +6953,17 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_39<Char>
+    > for RawMatchClosure_40<Char>
 {
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>,
     ) -> TupleI16 {
-        RawMatchClosure_39::<Char>::call(this, ops)
+        RawMatchClosure_40::<Char>::call(this, ops)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
@@ -7827,10 +6983,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_40<Char>
+    > for RawMatchClosure_41<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7839,7 +6992,7 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
         ops_3: integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>,
     ) -> tuple<i16, i32, u32> {
-        RawMatchClosure_40::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_41::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
@@ -7852,14 +7005,14 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_41<Char>
+    > for RawMatchClosure_42<Char>
 {
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>,
     ) -> TupleI16 {
-        RawMatchClosure_41::<Char>::call(this, ops)
+        RawMatchClosure_42::<Char>::call(this, ops)
     }
 }
 
@@ -7870,6 +7023,33 @@ impl<Char: Copy>
         TupleU32U32,
         integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
         integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+        (),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        (),
+    > for RawMatchClosure_8<Char>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
+    ) -> TupleU32U32 {
+        RawMatchClosure_8::<Char>::call(this, ops, ops_2)
+    }
+}
+
+impl<Char: Copy>
+    CallWithOps<
+        integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+        integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+        TupleU16U32,
+        integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
+        integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
         (),
         0,
         0,
@@ -7883,37 +7063,10 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheck4Chars>,
-    ) -> TupleU32U32 {
-        RawMatchClosure_9::<Char>::call(this, ops, ops_2)
-    }
-}
-
-impl<Char: Copy>
-    CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-        integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-        TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-        integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
-        (),
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        (),
-    > for RawMatchClosure_10<Char>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacter>,
     ) -> TupleU16U32 {
-        RawMatchClosure_10::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_9::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -7932,7 +7085,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-    > for RawMatchClosure_11<Char>
+    > for RawMatchClosure_10<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7940,7 +7093,7 @@ impl<Char: Copy>
         ops: integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>,
     ) -> TupleU32U32 {
-        RawMatchClosure_11::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_10::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -7959,7 +7112,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-    > for RawMatchClosure_12<Char>
+    > for RawMatchClosure_11<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -7967,11 +7120,10 @@ impl<Char: Copy>
         ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>,
     ) -> TupleU16U32 {
-        RawMatchClosure_12::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_11::<Char>::call(this, ops, ops_2)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
@@ -7991,10 +7143,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_42<Char>
+    > for RawMatchClosure_43<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8003,11 +7152,10 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
         ops_3: integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>,
     ) -> tuple<u32, u32, u32> {
-        RawMatchClosure_42::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_43::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
@@ -8027,10 +7175,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_43<Char>
+    > for RawMatchClosure_44<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8039,11 +7184,10 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>,
     ) -> tuple<u16, u32, u32> {
-        RawMatchClosure_43::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_44::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
@@ -8063,10 +7207,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_44<Char>
+    > for RawMatchClosure_45<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8075,11 +7216,10 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
         ops_3: integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>,
     ) -> tuple<u32, u32, u32> {
-        RawMatchClosure_44::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_45::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
@@ -8099,10 +7239,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_45<Char>
+    > for RawMatchClosure_46<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8111,7 +7248,7 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>,
     ) -> tuple<u16, u32, u32> {
-        RawMatchClosure_45::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_46::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
@@ -8138,7 +7275,6 @@ impl<Char: Copy>
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
@@ -8158,10 +7294,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_46<Char>
+    > for RawMatchClosure_47<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8170,11 +7303,10 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>,
     ) -> tuple<u16, u16, u32> {
-        RawMatchClosure_46::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_47::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Char: Copy>
     CallWith3Args<
         integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
@@ -8194,10 +7326,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_47<Char>
+    > for RawMatchClosure_48<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8206,7 +7335,7 @@ impl<Char: Copy>
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>,
     ) -> tuple<u16, u16, u32> {
-        RawMatchClosure_47::<Char>::call(this, ops, ops_2, ops_3)
+        RawMatchClosure_48::<Char>::call(this, ops, ops_2, ops_3)
     }
 }
 
@@ -8225,7 +7354,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-    > for RawMatchClosure_13<Char>
+    > for RawMatchClosure_12<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8233,7 +7362,7 @@ impl<Char: Copy>
         ops: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
     ) -> TupleU32Str {
-        RawMatchClosure_13::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_12::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -8244,6 +7373,33 @@ impl<Char: Copy>
         TupleU16U32,
         integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
         integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
+        (),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        (),
+    > for RawMatchClosure_13<Char>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
+    ) -> TupleU16U32 {
+        RawMatchClosure_13::<Char>::call(this, ops, ops_2)
+    }
+}
+
+impl<Char: Copy>
+    CallWithOps<
+        integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+        integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+        TupleU16U32,
+        integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+        integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
         (),
         0,
         0,
@@ -8257,20 +7413,84 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
     ) -> TupleU16U32 {
         RawMatchClosure_14::<Char>::call(this, ops, ops_2)
     }
 }
 
 impl<Char: Copy>
+    CallWith3Args<
+        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        tuple<u16, i32, u32>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        (),
+    > for RawMatchClosure_49<Char>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+        ops_3: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
+    ) -> tuple<u16, i32, u32> {
+        RawMatchClosure_49::<Char>::call(this, ops, ops_2, ops_3)
+    }
+}
+
+impl<Char: Copy>
+    CallWith3Args<
+        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+        tuple<u16, i32, u32>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        (),
+    > for RawMatchClosure_50<Char>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+        ops_3: integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
+    ) -> tuple<u16, i32, u32> {
+        RawMatchClosure_50::<Char>::call(this, ops, ops_2, ops_3)
+    }
+}
+
+impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-        integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
         TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-        integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+        integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
         (),
         0,
         0,
@@ -8284,92 +7504,20 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>,
+        ops: integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
     ) -> TupleU16U32 {
         RawMatchClosure_15::<Char>::call(this, ops, ops_2)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl<Char: Copy>
-    CallWith3Args<
-        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        tuple<u16, i32, u32>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_48<Char>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandIfRegisterLT>,
-    ) -> tuple<u16, i32, u32> {
-        RawMatchClosure_48::<Char>::call(this, ops, ops_2, ops_3)
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<Char: Copy>
-    CallWith3Args<
-        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-        tuple<u16, i32, u32>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        (),
-        (),
-        (),
-        (),
-    > for RawMatchClosure_49<Char>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandIfRegisterGE>,
-    ) -> tuple<u16, i32, u32> {
-        RawMatchClosure_49::<Char>::call(this, ops, ops_2, ops_3)
-    }
-}
-
 impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
         TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-        integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
         (),
         0,
         0,
@@ -8383,8 +7531,8 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
     ) -> TupleU16U32 {
         RawMatchClosure_16::<Char>::call(this, ops, ops_2)
     }
@@ -8392,11 +7540,11 @@ impl<Char: Copy>
 
 impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
         TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
         (),
         0,
         0,
@@ -8410,8 +7558,8 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
     ) -> TupleU16U32 {
         RawMatchClosure_17::<Char>::call(this, ops, ops_2)
     }
@@ -8419,11 +7567,11 @@ impl<Char: Copy>
 
 impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
         TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
         (),
         0,
         0,
@@ -8437,8 +7585,8 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
     ) -> TupleU16U32 {
         RawMatchClosure_18::<Char>::call(this, ops, ops_2)
     }
@@ -8446,11 +7594,11 @@ impl<Char: Copy>
 
 impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
         TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
         (),
         0,
         0,
@@ -8464,8 +7612,8 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
     ) -> TupleU16U32 {
         RawMatchClosure_19::<Char>::call(this, ops, ops_2)
     }
@@ -8473,11 +7621,11 @@ impl<Char: Copy>
 
 impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
         TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
         (),
         0,
         0,
@@ -8491,8 +7639,8 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
     ) -> TupleU16U32 {
         RawMatchClosure_20::<Char>::call(this, ops, ops_2)
     }
@@ -8500,11 +7648,11 @@ impl<Char: Copy>
 
 impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
         TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
         (),
         0,
         0,
@@ -8518,8 +7666,8 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
     ) -> TupleU16U32 {
         RawMatchClosure_21::<Char>::call(this, ops, ops_2)
     }
@@ -8527,11 +7675,11 @@ impl<Char: Copy>
 
 impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-        TupleU16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
+        integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+        integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+        TupleI16U32,
+        integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+        integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
         (),
         0,
         0,
@@ -8545,20 +7693,20 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>,
-    ) -> TupleU16U32 {
+        ops: integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+    ) -> TupleI16U32 {
         RawMatchClosure_22::<Char>::call(this, ops, ops_2)
     }
 }
 
 impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-        integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
         TupleI16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-        integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+        integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
         (),
         0,
         0,
@@ -8572,20 +7720,40 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckAtStart>,
+        ops: integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
     ) -> TupleI16U32 {
         RawMatchClosure_23::<Char>::call(this, ops, ops_2)
     }
 }
 
 impl<Char: Copy>
+    CallWithArgsAndArgs<
+        integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
+        TupleI16,
+        integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
+        (),
+        0,
+        0,
+        0,
+    > for RawMatchClosure_51<Char>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        ops: integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
+    ) -> TupleI16 {
+        RawMatchClosure_51::<Char>::call(this, ops)
+    }
+}
+
+impl<Char: Copy>
     CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+        integral_constant<BytecodeOperandNamesOperandCheckPosition>,
+        integral_constant<BytecodeOperandNamesOperandCheckPosition>,
         TupleI16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
+        integral_constant<BytecodeOperandNamesOperandCheckPosition>,
+        integral_constant<BytecodeOperandNamesOperandCheckPosition>,
         (),
         0,
         0,
@@ -8599,57 +7767,10 @@ impl<Char: Copy>
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>,
-    ) -> TupleI16U32 {
-        RawMatchClosure_24::<Char>::call(this, ops, ops_2)
-    }
-}
-
-impl<Char: Copy>
-    CallWithArgsAndArgs<
-        integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-        TupleI16,
-        integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-        (),
-        0,
-        0,
-        0,
-    > for RawMatchClosure_50<Char>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>,
-    ) -> TupleI16 {
-        RawMatchClosure_50::<Char>::call(this, ops)
-    }
-}
-
-impl<Char: Copy>
-    CallWithOps<
-        integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-        integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-        TupleI16U32,
-        integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-        integral_constant<BytecodeOperandNamesOperandCheckPosition>,
-        (),
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        (),
-    > for RawMatchClosure_25<Char>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckPosition>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckPosition>,
     ) -> TupleI16U32 {
-        RawMatchClosure_25::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_24::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -8668,7 +7789,7 @@ impl<Char: Copy>
         0,
         0,
         (),
-    > for RawMatchClosure_26<Char>
+    > for RawMatchClosure_25<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8676,7 +7797,7 @@ impl<Char: Copy>
         ops: integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>,
     ) -> TupleStandardCharacterSetU32 {
-        RawMatchClosure_26::<Char>::call(this, ops, ops_2)
+        RawMatchClosure_25::<Char>::call(this, ops, ops_2)
     }
 }
 
@@ -8686,7 +7807,7 @@ impl<Char: Copy>
         u16,
         u32,
         integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
-    > for RawMatchClosure_51<Char>
+    > for RawMatchClosure_52<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8698,7 +7819,7 @@ impl<Char: Copy>
         ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
     ) -> TupleI16I32U16 {
-        RawMatchClosure_51::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6)
+        RawMatchClosure_52::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6)
     }
 }
 
@@ -8717,7 +7838,7 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_52<Char>
+    > for RawMatchClosure_53<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8730,7 +7851,7 @@ impl<Char: Copy>
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilCharAnd>,
         ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilCharAnd>,
     ) -> crate::lib::tuple::TupleI16U32 {
-        RawMatchClosure_52::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
+        RawMatchClosure_53::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
     }
 }
 
@@ -8740,7 +7861,7 @@ impl<Char: Copy>
         *const u8,
         u32,
         integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
-    > for RawMatchClosure_53<Char>
+    > for RawMatchClosure_54<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8752,7 +7873,7 @@ impl<Char: Copy>
         ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
     ) -> TupleI16I32Str {
-        RawMatchClosure_53::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6)
+        RawMatchClosure_54::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6)
     }
 }
 
@@ -8771,7 +7892,7 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_54<Char>
+    > for RawMatchClosure_55<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8784,7 +7905,7 @@ impl<Char: Copy>
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
         ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
     ) -> TupleI16Str {
-        RawMatchClosure_54::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
+        RawMatchClosure_55::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
     }
 }
 
@@ -8803,7 +7924,7 @@ impl<Char: Copy>
         0,
         0,
         0,
-    > for RawMatchClosure_55<Char>
+    > for RawMatchClosure_56<Char>
 {
     #[inline(always)]
     unsafe fn call(
@@ -8816,11 +7937,11 @@ impl<Char: Copy>
         ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilCharOrChar>,
         ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilCharOrChar>,
     ) -> TupleI16U16U32 {
-        RawMatchClosure_55::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
+        RawMatchClosure_56::<Char>::call(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
     }
 }
 
-impl<Char: Copy> CallWith12Ops_2<u32> for RawMatchClosure_2<Char> {
+impl<Char: Copy> CallWith12Ops_2<u32> for RawMatchClosure_26<Char> {
     #[inline(always)]
     unsafe fn call(
         this: *const Self,
@@ -8837,7 +7958,7 @@ impl<Char: Copy> CallWith12Ops_2<u32> for RawMatchClosure_2<Char> {
         ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
     ) -> TupleI16U32U32 {
-        RawMatchClosure_2::<Char>::call(
+        RawMatchClosure_26::<Char>::call(
             this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7, ops_8, ops_9, ops_10, ops_11, ops_12,
         )
     }
@@ -8853,7 +7974,7 @@ impl IrregexpInterpreter {
         mut start_position: i32,
         call_origin: RegExpCallOrigin,
     ) -> i32 {
-        if V8_FLAGS.regexp_tier_up.to_bool() {
+        if V8_FLAGS.regexp_tier_up.to_value() {
             IrRegExpData::tier_up_tick(regexp_data.arrow());
         }
         let is_any_unicode =
@@ -8870,6 +7991,7 @@ impl IrregexpInterpreter {
         // need to keep running until all matches are filled in.
         let registers_per_match =
             JSRegExp::registers_for_capture_count(IrRegExpData::capture_count(regexp_data.arrow()));
+        rt::dcheck!(registers_per_match <= output_register_count);
         let number_of_matches_in_output_registers: i32 = rt::div(output_register_count, registers_per_match);
         let backtrack_limit = IrRegExpData::backtrack_limit(regexp_data.arrow());
         let mut num_matches: i32 = 0;
@@ -8891,6 +8013,12 @@ impl IrregexpInterpreter {
             } else if matches!(current_result, IrregexpInterpreterResult::FAILURE) {
                 break;
             } else {
+                rt::dcheck!(matches!(
+                    current_result,
+                    IrregexpInterpreterResult::EXCEPTION
+                        | IrregexpInterpreterResult::FALLBACK_TO_EXPERIMENTAL
+                        | IrregexpInterpreterResult::RETRY
+                ));
                 return current_result as i32;
             }
             // Found a match. Advance the index.
@@ -8923,6 +8051,7 @@ impl IrregexpInterpreter {
         call_origin: RegExpCallOrigin,
         backtrack_limit: u32,
     ) -> IrregexpInterpreterResult {
+        // DCHECK((*subject_string)->is_flat());
         // Note: Heap allocation *is* allowed in two situations if calling from
         // Runtime:
         // 1. When creating & throwing a stack overflow exception. The interpreter
@@ -8955,6 +8084,7 @@ impl IrregexpInterpreter {
                 backtrack_limit,
             )
         } else {
+            rt::dcheck!(FlatContent::is_two_byte(&raw const subject_content));
             let subject_vector = FlatContent::to_uc16_vector(&raw const subject_content);
             if start_position != 0 {
                 previous_char = *subject_vector.index(start_position.wrapping_sub(1) as usize);
@@ -9000,16 +8130,18 @@ impl IrregexpInterpreter {
         regexp_data: usize,
     ) -> i32 {
         // TODO(422992937): investigate running the interpreter in sandboxed mode.
+        rt::dcheck!(!isolate.is_null());
+        rt::dcheck!(!output_registers.is_null());
+        rt::dcheck!(matches!(call_origin, RegExpCallOrigin::FromJs));
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
-        let subject_string = cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(subject));
-        let regexp_data_obj = sbx_cast::<TrustedObject, IrRegExpData, CastTraitsIrRegExpData>(trusted_cast::<
-            TaggedObject,
-            Tagged<TrustedObject>,
-            TrustedObject,
-            Object,
-        >(
-            TaggedObject::with_o(regexp_data),
-        ));
+        let subject_string = cast::<String, Object, _, Tagged<String>>(TaggedObject::with_usize(subject));
+        let regexp_data_obj =
+            sbx_cast::<IrRegExpData, _, CastTraitsIrRegExpData>(trusted_cast::<
+                TrustedObject,
+                Object,
+                _,
+                Tagged<TrustedObject>,
+            >(TaggedObject::with_usize(regexp_data)));
         if IrRegExpData::marked_for_tier_up(regexp_data_obj.arrow()) {
             // Returning RETRY will re-enter through runtime, where actual recompilation
             // for tier-up takes place.
@@ -9047,9 +8179,3 @@ impl IrregexpInterpreter {
         )
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/regexp/regexp_interpreter.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

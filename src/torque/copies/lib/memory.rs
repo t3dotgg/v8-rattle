@@ -1,11 +1,3 @@
-//===----------------------------------------------------------------------===//
-//
-// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
-// See https://llvm.org/LICENSE.txt for license information.
-// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//===----------------------------------------------------------------------===//
-//
 // -*- C++ -*-
 //===----------------------------------------------------------------------===//
 //
@@ -15,8 +7,18 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__memory/allocate_at_least.h, third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/assume_aligned.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/temp_value.h, third_party/libc++/src/include/__memory/uninitialized_algorithms.h, third_party/libc++/src/include/__memory/unique_ptr.h, third_party/libc++/src/include/__memory/unique_temporary_buffer.h
+//===----------------------------------------------------------------------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/assume_aligned.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/temp_value.h, third_party/libc++/src/include/__memory/uninitialized_algorithms.h, third_party/libc++/src/include/__memory/unique_ptr.h, third_party/libc++/src/include/__memory/unique_temporary_buffer.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::__get_deleter;
 use crate::lib::algorithm::{__rewrap_iter, __unwrap_iter, __unwrap_iter_impl, __unwrap_range, __unwrap_range_2};
 use crate::lib::hash_table::{
@@ -42,9 +44,9 @@ use crate::lib::memory::{
     UniquePtrCppInclude, UniquePtrI32ValueType, UniquePtrInstanceTypeTree, UniquePtrItem, UniquePtrLocalLabel,
     UniquePtrLocalValue, UniquePtrMacro, UniquePtrSourceIdTreeNode, UniquePtrSourceIdValueType,
     UniquePtrStringHashValueTypeDeclarable, UniquePtrStringValueTypeExternMacro, UniquePtrTypePtr, UniquePtrUnionType,
-    __allocation_result, __allocator_destroy, __allocator_destroy_pair, __destruct_n, __shared_ptr_emplace,
-    __shared_weak_count, __temp_value, __temporary_buffer_deleter, allocator, allocator_traits, default_delete,
-    pointer_traits, shared_ptr, unique_ptr, unique_ptr_2,
+    __allocator_destroy, __allocator_destroy_pair, __destruct_n, __shared_ptr_emplace, __shared_weak_count,
+    __temp_value, __temporary_buffer_deleter, allocator, allocator_traits, default_delete, pointer_traits, shared_ptr,
+    unique_ptr, unique_ptr_2,
 };
 use crate::lib::new::{__is_overaligned_for_new, align_val_t};
 use crate::lib::optional::{OptionalMoveBaseTypePtr, OptionalStringBasicString, nullopt_t, optional, optional_2};
@@ -102,38 +104,24 @@ use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::source_positions::SourcePosition;
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::{
-    AbstractType, AggregateType, BitFieldStructType, ClassType, ObjectSlotKind, StructType, TopType, Type, VisitResult,
+    AbstractType, AggregateType, BitFieldStructType, ClassType, StructType, TopType, Type, VisitResult,
 };
 use crate::src::torque::utils::Stack;
-
-#[inline]
-pub unsafe fn __allocate_at_least(
-    __alloc: *mut allocator<ObjectSlotKind>,
-    __n: usize,
-) -> __allocation_result<*mut ObjectSlotKind> {
-    __allocation_result::<*mut ObjectSlotKind>::new(allocator::<ObjectSlotKind>::allocate_4(__alloc, __n), __n)
-}
 
 impl AllocationGuardBlock {
     #[inline]
     pub unsafe fn construct_block(this: *mut Self, __alloc: allocator<__list_node<Block>>, __n: usize) {
         (*this).__n = __n;
-        (*this).__ptr = allocator_traits::<allocator<__list_node<Block>>>::allocate_allocator(
-            &raw mut (*this).__alloc,
-            (*this).__n,
-        );
+        (*this).__ptr = allocator_traits::allocate_allocator(&raw mut (*this).__alloc, (*this).__n);
     }
 }
 
 impl AllocationGuardLocationReference {
     #[inline]
     pub unsafe fn construct_location_reference(this: *mut Self, __alloc: allocator<LocationReference>, __n: usize) {
-        _ = allocator::<__shared_ptr_emplace<LocationReference>>::new::<LocationReference>(__alloc);
+        _ = allocator::<__shared_ptr_emplace<LocationReference>>::new(__alloc);
         (*this).__n = __n;
-        (*this).__ptr = allocator_traits::<allocator<__shared_ptr_emplace<LocationReference>>>::allocate_allocator(
-            &raw mut (*this).__alloc,
-            (*this).__n,
-        );
+        (*this).__ptr = allocator_traits::allocate_allocator(&raw mut (*this).__alloc, (*this).__n);
     }
 }
 
@@ -388,7 +376,7 @@ pub unsafe fn construct_at_callable(__location: *mut *const Callable, __args: *m
 
 #[inline]
 pub unsafe fn construct_at_type_ptr(__location: *mut *const Type) -> *mut *const Type {
-    rt::new_at(__location, std::ptr::null::<Type>())
+    rt::new_at(__location, ptr::null::<Type>())
 }
 
 #[inline]
@@ -412,7 +400,7 @@ pub unsafe fn construct_at_block(
     __args: *mut __list_node_base<Block>,
     __args_2: *mut __list_node_base<Block>,
 ) -> *mut __list_node<Block> {
-    rt::new_at(__location, __list_node::<Block>::new(__args, __args_2))
+    rt::new_at(__location, __list_node::new(__args, __args_2))
 }
 
 #[inline]
@@ -555,7 +543,7 @@ pub unsafe fn construct_at_class_type(
     __args_2: tuple_1<*const *const ClassType>,
     __args_3: tuple_0,
 ) -> *mut pair<*const ClassType, *mut InstanceTypeTree> {
-    rt::new_at(__location, pair::<*const ClassType, *mut InstanceTypeTree>::with_pc_tuple(__args, __args_2, __args_3))
+    rt::new_at(__location, pair::<*const ClassType, *mut InstanceTypeTree>::with_pc_tuple_2(__args, __args_2, __args_3))
 }
 
 #[inline]
@@ -583,7 +571,7 @@ pub unsafe fn construct_at_generic_callable(
     __location: *mut pair<*mut GenericCallable, string>,
     __args: *const pair<*mut GenericCallable, string>,
 ) -> *mut pair<*mut GenericCallable, string> {
-    rt::new_at(__location, pair::<*mut GenericCallable, string>::new_copy_pair(__args))
+    rt::new_at(__location, pair::new_copy_pair(__args))
 }
 
 #[inline]
@@ -592,12 +580,12 @@ pub unsafe fn construct_at_source_position(
     __args: *mut SourcePosition,
     __args_2: *mut SourcePosition,
 ) -> *mut pair<SourcePosition, SourcePosition> {
-    rt::new_at(__location, pair::<SourcePosition, SourcePosition>::with_u1_6(__args, __args_2))
+    rt::new_at(__location, pair::with_u1_6(__args, __args_2))
 }
 
 #[inline]
 pub unsafe fn construct_at_string_ptr(__location: *mut string, __args: string_view) -> *mut string {
-    rt::new_at(__location, string::with_t(__args, rt::zeroed!(allocator<i8>)))
+    rt::new_at(__location, string::with_string_view(__args, rt::zeroed!(allocator<i8>)))
 }
 
 #[inline]
@@ -617,7 +605,7 @@ pub unsafe fn construct_at_str(
         __location,
         __args,
         {
-            *t.p() = string::with_s(__args_2, rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(__args_2, rt::zeroed!(allocator<i8>));
             t.live()
         },
         __args_3,
@@ -639,7 +627,7 @@ pub unsafe fn construct_at_usize(
         __args,
         __args_2,
         {
-            optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::construct_move_optional_move(t.p(), __args_3);
+            optional_2::construct_move_optional_move(t.p(), __args_3);
             t.live()
         },
         *__args_4,
@@ -909,13 +897,11 @@ pub unsafe fn __destroy_at_string_pair_2(__loc: *mut pair<string, pair<Annotatio
 }
 
 #[inline]
-pub unsafe fn __destroy_at_string_vector(__loc: *mut vector<string, allocator<string>>) {
-    vector::<string, allocator<string>>::destroy_4(__loc);
-}
+pub unsafe fn __destroy_at_string_vector(__loc: *mut vector<string, allocator<string>>) { vector::destroy_4(__loc); }
 
 #[inline]
 pub unsafe fn __destroy_at_declaration(__loc: *mut vector<*mut Declaration, allocator<*mut Declaration>>) {
-    vector::<*mut Declaration, allocator<*mut Declaration>>::destroy_3(__loc);
+    vector::destroy_3(__loc);
 }
 
 impl __shared_ptr_emplace<LocationReference> {
@@ -924,38 +910,33 @@ impl __shared_ptr_emplace<LocationReference> {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
 
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_VTABLE);
-        allocator_traits::<allocator<LocationReference>>::construct_allocator_9::<
-            LocationReference,
-            *const LocationReference,
-        >(
-            allocator::<LocationReference> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args
+        allocator_traits::construct_with_arg_allocator_4::<LocationReference, _>(
+            allocator::<LocationReference> { _empty: 0, _of: PhantomData },
+            Self::__get_elem(this),
+            __args,
         );
     }
 
     #[inline]
     pub unsafe fn __on_zero_shared_weak_location_reference(this: *mut Self) {
-        let mut tmp: allocator<__shared_ptr_emplace<LocationReference>> = allocator::<
-            __shared_ptr_emplace<LocationReference>,
-        >::new::<LocationReference>(
-            allocator::<LocationReference> { _empty: 0, _of: std::marker::PhantomData },
-        );
-        allocator_traits::<allocator<__shared_ptr_emplace<LocationReference>>>::deallocate_allocator(
-            &raw mut tmp,
-            pointer_traits::<*mut __shared_ptr_emplace<LocationReference>>::pointer_to(this),
-            1,
-        );
+        let mut tmp: allocator<__shared_ptr_emplace<LocationReference>> =
+            allocator::<__shared_ptr_emplace<LocationReference>>::new(allocator::<LocationReference> {
+                _empty: 0,
+                _of: PhantomData,
+            });
+        allocator_traits::deallocate_allocator(&raw mut tmp, pointer_traits::pointer_to(this), 1);
     }
 }
 
 unsafe extern "C" fn shared_ptr_emplace_vtable_destroy(p0: *mut __shared_ptr_emplace<LocationReference>) {
-    __shared_ptr_emplace::<LocationReference>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable_delete(p0: *mut __shared_ptr_emplace<LocationReference>) {
-    __shared_ptr_emplace::<LocationReference>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<LocationReference>) {
-    __shared_ptr_emplace::<LocationReference>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<LocationReference>,
@@ -1015,7 +996,7 @@ pub unsafe fn __allocate_shared_impl(
     let control_block: *mut __shared_ptr_emplace<LocationReference> =
         AllocationGuardLocationReference::__release_ptr(guard);
     <shared_ptr<LocationReference>>::__create_with_control_block_location_reference(
-        __shared_ptr_emplace::<LocationReference>::__get_elem(control_block),
+        __shared_ptr_emplace::__get_elem(control_block),
         control_block,
     )
 }
@@ -1035,11 +1016,7 @@ impl __temp_value<string> {
     #[inline]
     pub unsafe fn construct_string(this: *mut Self, __alloc: *mut allocator<string>, __args: *mut string) {
         (*this).__a = __alloc;
-        allocator_traits::<allocator<string>>::construct_allocator_7::<string, *mut string>(
-            *(*this).__a,
-            Self::__addr(this),
-            __args,
-        );
+        allocator_traits::construct_with_arg_allocator_2::<string, _>(*(*this).__a, Self::__addr(this), __args);
     }
 }
 
@@ -1056,20 +1033,17 @@ pub unsafe fn __uninitialized_allocator_copy_impl_string_pair(
 ) -> *mut pair<string, string> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_exceptions<AllocatorDestroyRangeReverseStringPairString>);
-    __make_exception_guard::<
-        __exception_guard_exceptions<AllocatorDestroyRangeReverseStringPairString>,
-        AllocatorDestroyRangeReverseStringPairString,
-    >(
+    __make_exception_guard::<AllocatorDestroyRangeReverseStringPairString, _>(
         &raw mut guard,
         AllocatorDestroyRangeReverseStringPairString::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits::<allocator<pair<string, string>>>::construct_string_pair_2(*__alloc, __first2, __first1);
+        allocator_traits::construct_string_pair_2(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_exceptions::<AllocatorDestroyRangeReverseStringPairString>::__complete(&raw mut guard);
+    __exception_guard_exceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -1082,10 +1056,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_generic_callable(
 ) -> *mut pair<*mut GenericCallable, string> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_exceptions<AllocatorDestroyRangeReverseGenericCallable>);
-    __make_exception_guard::<
-        __exception_guard_exceptions<AllocatorDestroyRangeReverseGenericCallable>,
-        AllocatorDestroyRangeReverseGenericCallable,
-    >(
+    __make_exception_guard::<AllocatorDestroyRangeReverseGenericCallable, _>(
         &raw mut guard,
         AllocatorDestroyRangeReverseGenericCallable::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
@@ -1097,7 +1068,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_generic_callable(
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_exceptions::<AllocatorDestroyRangeReverseGenericCallable>::__complete(&raw mut guard);
+    __exception_guard_exceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -1111,26 +1082,17 @@ pub unsafe fn __uninitialized_allocator_copy_impl_string_allocator(
     let mut destruct_first = __first2;
     let mut guard =
         rt::room!(__exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<string>, *mut string>>);
-    __make_exception_guard::<
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<string>, *mut string>>,
-        AllocatorDestroyRangeReverse<allocator<string>, *mut string>,
-    >(
+    __make_exception_guard::<AllocatorDestroyRangeReverse<allocator<string>, *mut string>, _>(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<string>, *mut string>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     let _guard = rt::guard(&raw mut guard);
-    while ne_wrap_iter::<*mut string>(__first1, __last1) {
-        allocator_traits::<allocator<string>>::construct_allocator_10(*__alloc, __first2, __first1.deref());
-        reverse_iterator::<__wrap_iter<*mut string>>::inc_2(&raw mut __first1);
+    while ne_wrap_iter(__first1, __last1) {
+        allocator_traits::construct_with_arg_allocator_5(*__alloc, __first2, __first1.deref_2::<*mut string, 0>());
+        reverse_iterator::inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<string>, *mut string>>::__complete(
-        &raw mut guard,
-    );
+    __exception_guard_exceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -1144,28 +1106,17 @@ pub unsafe fn __uninitialized_allocator_copy_impl_visit_result(
     let mut destruct_first = __first2;
     let mut guard =
         rt::room!(__exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>>);
-    __make_exception_guard::<
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>>,
-        AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>,
-    >(
+    __make_exception_guard::<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>, _>(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<VisitResult>, *mut VisitResult>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits::<allocator<VisitResult>>::construct_allocator_9::<VisitResult, *const VisitResult>(
-            *__alloc, __first2, __first1,
-        );
+        allocator_traits::construct_with_arg_allocator_4(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>>::__complete(
-        &raw mut guard,
-    );
+    __exception_guard_exceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -1179,16 +1130,9 @@ pub unsafe fn __uninitialized_allocator_copy_impl_visit_result_2(
     let mut destruct_first = __first2;
     let mut guard =
         rt::room!(__exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>>);
-    __make_exception_guard::<
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>>,
-        AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>,
-    >(
+    __make_exception_guard::<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>, _>(
         &raw mut guard,
-        AllocatorDestroyRangeReverse::<allocator<VisitResult>, *mut VisitResult>::new(
-            __alloc,
-            &raw mut destruct_first,
-            &raw mut __first2,
-        ),
+        AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
@@ -1196,9 +1140,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_visit_result_2(
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>>::__complete(
-        &raw mut guard,
-    );
+    __exception_guard_exceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -1209,16 +1151,14 @@ pub unsafe fn __uninitialized_allocator_copy_string(
     __last1: *const pair<string, string>,
     __first2: *mut pair<string, string>,
 ) -> *mut pair<string, string> {
-    let unwrapped_range: PairStringPairPtr_2 = __unwrap_range::<*const pair<string, string>>(__first1, __last1);
+    let unwrapped_range: PairStringPairPtr_2 = __unwrap_range(__first1, __last1);
     let result: *mut pair<string, string> = __uninitialized_allocator_copy_impl_string_pair(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut pair<string, string>>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut pair<string, string>, *mut pair<string, string>, __unwrap_iter_impl<*mut pair<string, string>>>(
-        __first2, result,
-    )
+    __rewrap_iter::<*mut pair<string, string>, _, __unwrap_iter_impl<*mut pair<string, string>>>(__first2, result)
 }
 
 #[inline]
@@ -1228,17 +1168,16 @@ pub unsafe fn __uninitialized_allocator_copy_generic_callable(
     __last1: *const pair<*mut GenericCallable, string>,
     __first2: *mut pair<*mut GenericCallable, string>,
 ) -> *mut pair<*mut GenericCallable, string> {
-    let unwrapped_range: PairGenericCallable =
-        __unwrap_range::<*const pair<*mut GenericCallable, string>>(__first1, __last1);
+    let unwrapped_range: PairGenericCallable = __unwrap_range(__first1, __last1);
     let result: *mut pair<*mut GenericCallable, string> = __uninitialized_allocator_copy_impl_generic_callable(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut pair<*mut GenericCallable, string>>(__first2),
+        __unwrap_iter(__first2),
     );
     __rewrap_iter::<
         *mut pair<*mut GenericCallable, string>,
-        *mut pair<*mut GenericCallable, string>,
+        _,
         __unwrap_iter_impl<*mut pair<*mut GenericCallable, string>>,
     >(__first2, result)
 }
@@ -1250,15 +1189,14 @@ pub unsafe fn __uninitialized_allocator_copy_visit_result(
     __last1: *const VisitResult,
     __first2: *mut VisitResult,
 ) -> *mut VisitResult {
-    let unwrapped_range: pair<*const VisitResult, *const VisitResult> =
-        __unwrap_range::<*const VisitResult>(__first1, __last1);
+    let unwrapped_range: pair<*const VisitResult, *const VisitResult> = __unwrap_range(__first1, __last1);
     let result: *mut VisitResult = __uninitialized_allocator_copy_impl_visit_result(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut VisitResult>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut VisitResult, *mut VisitResult, __unwrap_iter_impl<*mut VisitResult>>(__first2, result)
+    __rewrap_iter::<*mut VisitResult, _, __unwrap_iter_impl<*mut VisitResult>>(__first2, result)
 }
 
 #[inline]
@@ -1268,18 +1206,15 @@ pub unsafe fn __uninitialized_allocator_copy_visit_result_wrap_iter(
     __last1: __wrap_iter<*mut VisitResult>,
     __first2: *mut VisitResult,
 ) -> *mut VisitResult {
-    let unwrapped_range: pair<*mut VisitResult, *mut VisitResult> = __unwrap_range_2::<
-        __wrap_iter<*mut VisitResult>,
-        *mut VisitResult,
-        __unwrap_iter_impl<__wrap_iter<*mut VisitResult>>,
-    >(__first1, __last1);
+    let unwrapped_range: pair<*mut VisitResult, *mut VisitResult> =
+        __unwrap_range_2::<_, *mut VisitResult, __unwrap_iter_impl<__wrap_iter<*mut VisitResult>>>(__first1, __last1);
     let result: *mut VisitResult = __uninitialized_allocator_copy_impl_visit_result_2(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __unwrap_iter::<*mut VisitResult>(__first2),
+        __unwrap_iter(__first2),
     );
-    __rewrap_iter::<*mut VisitResult, *mut VisitResult, __unwrap_iter_impl<*mut VisitResult>>(__first2, result)
+    __rewrap_iter::<*mut VisitResult, _, __unwrap_iter_impl<*mut VisitResult>>(__first2, result)
 }
 
 /// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
@@ -1304,24 +1239,19 @@ pub unsafe fn __uninitialized_allocator_relocate_string(
     {
         let mut destruct_first = __result;
         let mut guard = rt::room!(__exception_guard_exceptions<AllocatorDestroyRangeReverseStringPairJsonValue_2>);
-        __make_exception_guard::<
-            __exception_guard_exceptions<AllocatorDestroyRangeReverseStringPairJsonValue_2>,
-            AllocatorDestroyRangeReverseStringPairJsonValue_2,
-        >(
+        __make_exception_guard::<AllocatorDestroyRangeReverseStringPairJsonValue_2, _>(
             &raw mut guard,
             AllocatorDestroyRangeReverseStringPairJsonValue_2::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator<pair<string, JsonValue>>>::construct_string_move_string_pair(
-                *__alloc, __result, iter,
-            );
+            allocator_traits::construct_string_move_string_pair(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_exceptions::<AllocatorDestroyRangeReverseStringPairJsonValue_2>::__complete(&raw mut guard);
-        __allocator_destroy_pair::<string, JsonValue>(__alloc, __first, __last);
+        __exception_guard_exceptions::__complete(&raw mut guard);
+        __allocator_destroy_pair(__alloc, __first, __last);
     }
 }
 
@@ -1337,26 +1267,19 @@ pub unsafe fn __uninitialized_allocator_relocate_instruction(
         let mut guard = rt::room!(
             __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Instruction>, *mut Instruction>>
         );
-        __make_exception_guard::<
-            __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Instruction>, *mut Instruction>>,
-            AllocatorDestroyRangeReverse<allocator<Instruction>, *mut Instruction>,
-        >(
+        __make_exception_guard::<AllocatorDestroyRangeReverse<allocator<Instruction>, *mut Instruction>, _>(
             &raw mut guard,
-            AllocatorDestroyRangeReverse::<allocator<Instruction>, *mut Instruction>::new(
-                __alloc,
-                &raw mut destruct_first,
-                &raw mut __result,
-            ),
+            AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator<Instruction>>::construct_allocator_10(*__alloc, __result, iter);
+            allocator_traits::construct_with_arg_allocator_5(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<Instruction>, *mut Instruction>>::__complete(&raw mut guard);
-        __allocator_destroy::<Instruction, ()>(__alloc, __first, __last);
+        __exception_guard_exceptions::__complete(&raw mut guard);
+        __allocator_destroy::<_, ()>(__alloc, __first, __last);
     }
 }
 
@@ -1385,19 +1308,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_assume_type_impossible_expression(
         __u: *mut unique_ptr<AssumeTypeImpossibleExpression, default_delete<AssumeTypeImpossibleExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<
-                AssumeTypeImpossibleExpression,
-                default_delete<AssumeTypeImpossibleExpression>,
-            >::release(__u))
-            .base
-            .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<AssumeTypeImpossibleExpression>(*unique_ptr::<
-            AssumeTypeImpossibleExpression,
-            default_delete<AssumeTypeImpossibleExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1405,14 +1317,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_break_statement(
         __u: *mut unique_ptr<BreakStatement, default_delete<BreakStatement>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<BreakStatement, default_delete<BreakStatement>>::release(__u)).base.base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<BreakStatement>(*unique_ptr::<
-            BreakStatement,
-            default_delete<BreakStatement>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1420,16 +1326,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_conditional_expression(
         __u: *mut unique_ptr<ConditionalExpression, default_delete<ConditionalExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<ConditionalExpression, default_delete<ConditionalExpression>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<ConditionalExpression>(*unique_ptr::<
-            ConditionalExpression,
-            default_delete<ConditionalExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1437,14 +1335,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_const_declaration(
         __u: *mut unique_ptr<ConstDeclaration, default_delete<ConstDeclaration>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<ConstDeclaration, default_delete<ConstDeclaration>>::release(__u)).base.base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<ConstDeclaration>(*unique_ptr::<
-            ConstDeclaration,
-            default_delete<ConstDeclaration>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1452,16 +1344,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_continue_statement(
         __u: *mut unique_ptr<ContinueStatement, default_delete<ContinueStatement>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<ContinueStatement, default_delete<ContinueStatement>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<ContinueStatement>(*unique_ptr::<
-            ContinueStatement,
-            default_delete<ContinueStatement>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1469,14 +1353,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_debug_statement(
         __u: *mut unique_ptr<DebugStatement, default_delete<DebugStatement>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<DebugStatement, default_delete<DebugStatement>>::release(__u)).base.base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<DebugStatement>(*unique_ptr::<
-            DebugStatement,
-            default_delete<DebugStatement>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1484,17 +1362,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_dereference_expression(
         __u: *mut unique_ptr<DereferenceExpression, default_delete<DereferenceExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<DereferenceExpression, default_delete<DereferenceExpression>>::release(__u))
-                .base
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<DereferenceExpression>(*unique_ptr::<
-            DereferenceExpression,
-            default_delete<DereferenceExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1502,19 +1371,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_element_access_expression(
         __u: *mut unique_ptr<ElementAccessExpression, default_delete<ElementAccessExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<ElementAccessExpression, default_delete<ElementAccessExpression>>::release(
-                __u,
-            ))
-            .base
-            .base
-            .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<ElementAccessExpression>(*unique_ptr::<
-            ElementAccessExpression,
-            default_delete<ElementAccessExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1522,16 +1380,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_expression_statement(
         __u: *mut unique_ptr<ExpressionStatement, default_delete<ExpressionStatement>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<ExpressionStatement, default_delete<ExpressionStatement>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<ExpressionStatement>(*unique_ptr::<
-            ExpressionStatement,
-            default_delete<ExpressionStatement>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1539,17 +1389,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_field_access_expression(
         __u: *mut unique_ptr<FieldAccessExpression, default_delete<FieldAccessExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<FieldAccessExpression, default_delete<FieldAccessExpression>>::release(__u))
-                .base
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<FieldAccessExpression>(*unique_ptr::<
-            FieldAccessExpression,
-            default_delete<FieldAccessExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1557,19 +1398,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_floating_point_literal_expression(
         __u: *mut unique_ptr<FloatingPointLiteralExpression, default_delete<FloatingPointLiteralExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<
-                FloatingPointLiteralExpression,
-                default_delete<FloatingPointLiteralExpression>,
-            >::release(__u))
-            .base
-            .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<FloatingPointLiteralExpression>(*unique_ptr::<
-            FloatingPointLiteralExpression,
-            default_delete<FloatingPointLiteralExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1577,20 +1407,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_increment_decrement_expression(
         __u: *mut unique_ptr<IncrementDecrementExpression, default_delete<IncrementDecrementExpression>>,
     ) -> Self {
-        let this =
-            Self {
-                __ptr: &raw mut (*unique_ptr::<
-                    IncrementDecrementExpression,
-                    default_delete<IncrementDecrementExpression>,
-                >::release(__u))
-                .base
-                .base,
-                _of: std::marker::PhantomData,
-            };
-        _ = default_delete::<AstNode>::new::<IncrementDecrementExpression>(*unique_ptr::<
-            IncrementDecrementExpression,
-            default_delete<IncrementDecrementExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1598,19 +1416,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_integer_literal_expression(
         __u: *mut unique_ptr<IntegerLiteralExpression, default_delete<IntegerLiteralExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr:
-                &raw mut (*unique_ptr::<IntegerLiteralExpression, default_delete<IntegerLiteralExpression>>::release(
-                    __u,
-                ))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<IntegerLiteralExpression>(*unique_ptr::<
-            IntegerLiteralExpression,
-            default_delete<IntegerLiteralExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1618,16 +1425,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_logical_and_expression(
         __u: *mut unique_ptr<LogicalAndExpression, default_delete<LogicalAndExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<LogicalAndExpression, default_delete<LogicalAndExpression>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<LogicalAndExpression>(*unique_ptr::<
-            LogicalAndExpression,
-            default_delete<LogicalAndExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1635,16 +1434,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_logical_or_expression(
         __u: *mut unique_ptr<LogicalOrExpression, default_delete<LogicalOrExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<LogicalOrExpression, default_delete<LogicalOrExpression>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<LogicalOrExpression>(*unique_ptr::<
-            LogicalOrExpression,
-            default_delete<LogicalOrExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1652,19 +1443,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_precomputed_type_expression(
         __u: *mut unique_ptr<PrecomputedTypeExpression, default_delete<PrecomputedTypeExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr:
-                &raw mut (*unique_ptr::<PrecomputedTypeExpression, default_delete<PrecomputedTypeExpression>>::release(
-                    __u,
-                ))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<PrecomputedTypeExpression>(*unique_ptr::<
-            PrecomputedTypeExpression,
-            default_delete<PrecomputedTypeExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1672,14 +1452,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_return_statement(
         __u: *mut unique_ptr<ReturnStatement, default_delete<ReturnStatement>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<ReturnStatement, default_delete<ReturnStatement>>::release(__u)).base.base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<ReturnStatement>(*unique_ptr::<
-            ReturnStatement,
-            default_delete<ReturnStatement>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1687,14 +1461,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_spread_expression(
         __u: *mut unique_ptr<SpreadExpression, default_delete<SpreadExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<SpreadExpression, default_delete<SpreadExpression>>::release(__u)).base.base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<SpreadExpression>(*unique_ptr::<
-            SpreadExpression,
-            default_delete<SpreadExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1702,16 +1470,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_statement_expression(
         __u: *mut unique_ptr<StatementExpression, default_delete<StatementExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<StatementExpression, default_delete<StatementExpression>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<StatementExpression>(*unique_ptr::<
-            StatementExpression,
-            default_delete<StatementExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1719,18 +1479,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_string_literal_expression(
         __u: *mut unique_ptr<StringLiteralExpression, default_delete<StringLiteralExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<StringLiteralExpression, default_delete<StringLiteralExpression>>::release(
-                __u,
-            ))
-            .base
-            .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<StringLiteralExpression>(*unique_ptr::<
-            StringLiteralExpression,
-            default_delete<StringLiteralExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1738,16 +1488,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_tail_call_statement(
         __u: *mut unique_ptr<TailCallStatement, default_delete<TailCallStatement>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<TailCallStatement, default_delete<TailCallStatement>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<TailCallStatement>(*unique_ptr::<
-            TailCallStatement,
-            default_delete<TailCallStatement>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1755,16 +1497,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_try_label_expression(
         __u: *mut unique_ptr<TryLabelExpression, default_delete<TryLabelExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<TryLabelExpression, default_delete<TryLabelExpression>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<TryLabelExpression>(*unique_ptr::<
-            TryLabelExpression,
-            default_delete<TryLabelExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1772,17 +1506,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_type_alias_declaration(
         __u: *mut unique_ptr<TypeAliasDeclaration, default_delete<TypeAliasDeclaration>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<TypeAliasDeclaration, default_delete<TypeAliasDeclaration>>::release(__u))
-                .base
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<TypeAliasDeclaration>(*unique_ptr::<
-            TypeAliasDeclaration,
-            default_delete<TypeAliasDeclaration>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1790,16 +1515,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_union_type_expression(
         __u: *mut unique_ptr<UnionTypeExpression, default_delete<UnionTypeExpression>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<UnionTypeExpression, default_delete<UnionTypeExpression>>::release(__u))
-                .base
-                .base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<UnionTypeExpression>(*unique_ptr::<
-            UnionTypeExpression,
-            default_delete<UnionTypeExpression>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 
@@ -1807,14 +1524,8 @@ impl unique_ptr<AstNode, default_delete<AstNode>> {
     pub unsafe fn from_unique_ptr_while_statement(
         __u: *mut unique_ptr<WhileStatement, default_delete<WhileStatement>>,
     ) -> Self {
-        let this = Self {
-            __ptr: &raw mut (*unique_ptr::<WhileStatement, default_delete<WhileStatement>>::release(__u)).base.base,
-            _of: std::marker::PhantomData,
-        };
-        _ = default_delete::<AstNode>::new::<WhileStatement>(*unique_ptr::<
-            WhileStatement,
-            default_delete<WhileStatement>,
-        >::get_deleter(__u));
+        let this = Self { __ptr: &raw mut (*unique_ptr::release(__u)).base.base, _of: PhantomData };
+        _ = default_delete::<AstNode>::new(*unique_ptr::get_deleter(__u));
         this
     }
 }
@@ -1828,9 +1539,7 @@ impl unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMa
     }
 
     #[inline]
-    pub unsafe fn destroy_extern_macro(this: *mut Self) {
-        Self::reset_extern_macro(this, std::ptr::null_mut::<*const ExternMacro>());
-    }
+    pub unsafe fn destroy_extern_macro(this: *mut Self) { Self::reset_extern_macro(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_extern_macro(this: *mut Self, __p: *mut *const ExternMacro) {
@@ -1850,16 +1559,14 @@ impl unique_ptr<JsonObject, default_delete<JsonObject>> {
     }
 
     #[inline]
-    pub unsafe fn destroy_json_object(this: *mut Self) {
-        Self::reset_json_object(this, std::ptr::null_mut::<JsonObject>());
-    }
+    pub unsafe fn destroy_json_object(this: *mut Self) { Self::reset_json_object(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_json_object(this: *mut Self, __p: *mut JsonObject) {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<JsonObject> { _empty: 0, _of: std::marker::PhantomData }.call_json_object(tmp);
+            default_delete::<JsonObject> { _empty: 0, _of: PhantomData }.call_json_object(tmp);
         }
     }
 }
@@ -1872,28 +1579,21 @@ impl unique_ptr<JsonArray, default_delete<JsonArray>> {
     }
 
     #[inline]
-    pub unsafe fn destroy_json_array(this: *mut Self) {
-        Self::reset_json_array(this, std::ptr::null_mut::<JsonArray>());
-    }
+    pub unsafe fn destroy_json_array(this: *mut Self) { Self::reset_json_array(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_json_array(this: *mut Self, __p: *mut JsonArray) {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
-            default_delete::<JsonArray> { _empty: 0, _of: std::marker::PhantomData }.call_json_array(tmp);
+            default_delete::<JsonArray> { _empty: 0, _of: PhantomData }.call_json_array(tmp);
         }
     }
 }
 
 impl UniquePtrStringHashValueTypeDeclarable {
     #[inline]
-    pub unsafe fn destroy_declarable(this: *mut Self) {
-        Self::reset_string_hash_value_type(
-            this,
-            std::ptr::null_mut::<__hash_node<HashValueTypeDeclarable, PairStringBasicStringDeclarable>>(),
-        );
-    }
+    pub unsafe fn destroy_declarable(this: *mut Self) { Self::reset_string_hash_value_type(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_string_hash_value_type(
@@ -1910,9 +1610,7 @@ impl UniquePtrStringHashValueTypeDeclarable {
 
 impl unique_ptr_2<__tree_node<*const Type, *const Type>, TreeDeleterTypeLess> {
     #[inline]
-    pub unsafe fn destroy_type(this: *mut Self) {
-        Self::reset_type(this, std::ptr::null_mut::<__tree_node<*const Type, *const Type>>());
-    }
+    pub unsafe fn destroy_type(this: *mut Self) { Self::reset_type(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_type(this: *mut Self, __p: *mut __tree_node<*const Type, *const Type>) {
@@ -1927,7 +1625,7 @@ impl unique_ptr_2<__tree_node<*const Type, *const Type>, TreeDeleterTypeLess> {
 impl unique_ptr_2<TreeNodeStringMapSourcePosition, __tree_node_destructor<allocator<TreeNodeStringMapSourcePosition>>> {
     #[inline]
     pub unsafe fn destroy_string_map(this: *mut Self) {
-        Self::reset_string_value_type_value_type(this, std::ptr::null_mut::<TreeNodeStringMapSourcePosition>());
+        Self::reset_string_value_type_value_type(this, ptr::null_mut());
     }
 
     #[inline]
@@ -1946,7 +1644,7 @@ impl unique_ptr_2<TreeNodeStringMapSourcePosition, __tree_node_destructor<alloca
 impl unique_ptr_2<TreeNodeAnnotationParameter, __tree_node_destructor<allocator<TreeNodeAnnotationParameter>>> {
     #[inline]
     pub unsafe fn destroy_annotation_parameter(this: *mut Self) {
-        Self::reset_string_value_type_value_type(this, std::ptr::null_mut::<TreeNodeAnnotationParameter>());
+        Self::reset_string_value_type_value_type(this, ptr::null_mut());
     }
 
     #[inline]
@@ -1965,10 +1663,7 @@ impl unique_ptr_2<TreeNodeAnnotationParameter, __tree_node_destructor<allocator<
 impl UniquePtrStringValueTypeExternMacro {
     #[inline]
     pub unsafe fn destroy_extern_macro(this: *mut Self) {
-        Self::reset_string_value_type_value_type(
-            this,
-            std::ptr::null_mut::<__tree_node<ValueTypeExternMacro, PairStringBasicStringExternMacro>>(),
-        );
+        Self::reset_string_value_type_value_type(this, ptr::null_mut());
     }
 
     #[inline]
@@ -1986,9 +1681,7 @@ impl UniquePtrStringValueTypeExternMacro {
 
 impl unique_ptr_2<TreeNodeSourceIdSet, __tree_node_destructor<allocator<TreeNodeSourceIdSet>>> {
     #[inline]
-    pub unsafe fn destroy_source_id(this: *mut Self) {
-        Self::reset_source_id(this, std::ptr::null_mut::<TreeNodeSourceIdSet>());
-    }
+    pub unsafe fn destroy_source_id(this: *mut Self) { Self::reset_source_id(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_source_id(this: *mut Self, __p: *mut TreeNodeSourceIdSet) {
@@ -2002,9 +1695,7 @@ impl unique_ptr_2<TreeNodeSourceIdSet, __tree_node_destructor<allocator<TreeNode
 
 impl rt::Destroy for unique_ptr_2<*const ExternMacro, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_2<*const ExternMacro, *mut __destruct_n>) {
-        <unique_ptr_2<*const ExternMacro, *mut __destruct_n>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr_2<*const ExternMacro, *mut __destruct_n>) { unique_ptr_2::destroy_2(this) }
 }
 
 impl rt::Destroy for unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>> {
@@ -2485,35 +2176,35 @@ impl rt::Destroy for unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTre
 impl rt::Destroy for unique_ptr<AbstractType, default_delete<AbstractType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<AbstractType, default_delete<AbstractType>>) {
-        unique_ptr::<AbstractType, default_delete<AbstractType>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>>) {
-        unique_ptr::<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<AggregateType, default_delete<AggregateType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<AggregateType, default_delete<AggregateType>>) {
-        unique_ptr::<AggregateType, default_delete<AggregateType>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<AssertStatement, default_delete<AssertStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<AssertStatement, default_delete<AssertStatement>>) {
-        unique_ptr::<AssertStatement, default_delete<AssertStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<AssignmentExpression, default_delete<AssignmentExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<AssignmentExpression, default_delete<AssignmentExpression>>) {
-        unique_ptr::<AssignmentExpression, default_delete<AssignmentExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -2522,25 +2213,21 @@ impl rt::Destroy for unique_ptr<AssumeTypeImpossibleExpression, default_delete<A
     unsafe fn destroy(
         this: *mut unique_ptr<AssumeTypeImpossibleExpression, default_delete<AssumeTypeImpossibleExpression>>,
     ) {
-        unique_ptr::<AssumeTypeImpossibleExpression, default_delete<AssumeTypeImpossibleExpression>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<AstNode, default_delete<AstNode>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<AstNode, default_delete<AstNode>>) {
-        unique_ptr::<AstNode, default_delete<AstNode>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<BasicTypeExpression, default_delete<BasicTypeExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BasicTypeExpression, default_delete<BasicTypeExpression>>) {
-        unique_ptr::<BasicTypeExpression, default_delete<BasicTypeExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -2563,14 +2250,14 @@ impl rt::Destroy for UniquePtrLocalValue {
 impl rt::Destroy for unique_ptr<BitFieldStructDeclaration, default_delete<BitFieldStructDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BitFieldStructDeclaration, default_delete<BitFieldStructDeclaration>>) {
-        unique_ptr::<BitFieldStructDeclaration, default_delete<BitFieldStructDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<BitFieldStructType, default_delete<BitFieldStructType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BitFieldStructType, default_delete<BitFieldStructType>>) {
-        unique_ptr::<BitFieldStructType, default_delete<BitFieldStructType>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -2582,172 +2269,168 @@ impl rt::Destroy for UniquePtrBlockAllocator {
 impl rt::Destroy for unique_ptr<BlockStatement, default_delete<BlockStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BlockStatement, default_delete<BlockStatement>>) {
-        unique_ptr::<BlockStatement, default_delete<BlockStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<BreakStatement, default_delete<BreakStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BreakStatement, default_delete<BreakStatement>>) {
-        unique_ptr::<BreakStatement, default_delete<BreakStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<Builtin, default_delete<Builtin>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<Builtin, default_delete<Builtin>>) {
-        unique_ptr::<Builtin, default_delete<Builtin>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CallExpression, default_delete<CallExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CallExpression, default_delete<CallExpression>>) {
-        unique_ptr::<CallExpression, default_delete<CallExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CallMethodExpression, default_delete<CallMethodExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CallMethodExpression, default_delete<CallMethodExpression>>) {
-        unique_ptr::<CallMethodExpression, default_delete<CallMethodExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ClassBody, default_delete<ClassBody>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ClassBody, default_delete<ClassBody>>) {
-        unique_ptr::<ClassBody, default_delete<ClassBody>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ClassDeclaration, default_delete<ClassDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ClassDeclaration, default_delete<ClassDeclaration>>) {
-        unique_ptr::<ClassDeclaration, default_delete<ClassDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ClassType, default_delete<ClassType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ClassType, default_delete<ClassType>>) {
-        unique_ptr::<ClassType, default_delete<ClassType>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ConditionalExpression, default_delete<ConditionalExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ConditionalExpression, default_delete<ConditionalExpression>>) {
-        unique_ptr::<ConditionalExpression, default_delete<ConditionalExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ConstDeclaration, default_delete<ConstDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ConstDeclaration, default_delete<ConstDeclaration>>) {
-        unique_ptr::<ConstDeclaration, default_delete<ConstDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ContinueStatement, default_delete<ContinueStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ContinueStatement, default_delete<ContinueStatement>>) {
-        unique_ptr::<ContinueStatement, default_delete<ContinueStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CppIncludeDeclaration, default_delete<CppIncludeDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CppIncludeDeclaration, default_delete<CppIncludeDeclaration>>) {
-        unique_ptr::<CppIncludeDeclaration, default_delete<CppIncludeDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DebugStatement, default_delete<DebugStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DebugStatement, default_delete<DebugStatement>>) {
-        unique_ptr::<DebugStatement, default_delete<DebugStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<Declarable, default_delete<Declarable>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<Declarable, default_delete<Declarable>>) {
-        unique_ptr::<Declarable, default_delete<Declarable>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DereferenceExpression, default_delete<DereferenceExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DereferenceExpression, default_delete<DereferenceExpression>>) {
-        unique_ptr::<DereferenceExpression, default_delete<DereferenceExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ElementAccessExpression, default_delete<ElementAccessExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ElementAccessExpression, default_delete<ElementAccessExpression>>) {
-        unique_ptr::<ElementAccessExpression, default_delete<ElementAccessExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ExpressionStatement, default_delete<ExpressionStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ExpressionStatement, default_delete<ExpressionStatement>>) {
-        unique_ptr::<ExpressionStatement, default_delete<ExpressionStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ExternConstDeclaration, default_delete<ExternConstDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ExternConstDeclaration, default_delete<ExternConstDeclaration>>) {
-        unique_ptr::<ExternConstDeclaration, default_delete<ExternConstDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ExternConstant, default_delete<ExternConstant>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ExternConstant, default_delete<ExternConstant>>) {
-        unique_ptr::<ExternConstant, default_delete<ExternConstant>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ExternMacro, default_delete<ExternMacro>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ExternMacro, default_delete<ExternMacro>>) {
-        unique_ptr::<ExternMacro, default_delete<ExternMacro>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ExternalBuiltinDeclaration, default_delete<ExternalBuiltinDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ExternalBuiltinDeclaration, default_delete<ExternalBuiltinDeclaration>>) {
-        unique_ptr::<ExternalBuiltinDeclaration, default_delete<ExternalBuiltinDeclaration>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ExternalMacroDeclaration, default_delete<ExternalMacroDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ExternalMacroDeclaration, default_delete<ExternalMacroDeclaration>>) {
-        unique_ptr::<ExternalMacroDeclaration, default_delete<ExternalMacroDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ExternalRuntimeDeclaration, default_delete<ExternalRuntimeDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ExternalRuntimeDeclaration, default_delete<ExternalRuntimeDeclaration>>) {
-        unique_ptr::<ExternalRuntimeDeclaration, default_delete<ExternalRuntimeDeclaration>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<FieldAccessExpression, default_delete<FieldAccessExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<FieldAccessExpression, default_delete<FieldAccessExpression>>) {
-        unique_ptr::<FieldAccessExpression, default_delete<FieldAccessExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -2756,55 +2439,49 @@ impl rt::Destroy for unique_ptr<FloatingPointLiteralExpression, default_delete<F
     unsafe fn destroy(
         this: *mut unique_ptr<FloatingPointLiteralExpression, default_delete<FloatingPointLiteralExpression>>,
     ) {
-        unique_ptr::<FloatingPointLiteralExpression, default_delete<FloatingPointLiteralExpression>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ForLoopStatement, default_delete<ForLoopStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ForLoopStatement, default_delete<ForLoopStatement>>) {
-        unique_ptr::<ForLoopStatement, default_delete<ForLoopStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<FunctionTypeExpression, default_delete<FunctionTypeExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<FunctionTypeExpression, default_delete<FunctionTypeExpression>>) {
-        unique_ptr::<FunctionTypeExpression, default_delete<FunctionTypeExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<GenericCallable, default_delete<GenericCallable>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<GenericCallable, default_delete<GenericCallable>>) {
-        unique_ptr::<GenericCallable, default_delete<GenericCallable>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<GenericCallableDeclaration, default_delete<GenericCallableDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<GenericCallableDeclaration, default_delete<GenericCallableDeclaration>>) {
-        unique_ptr::<GenericCallableDeclaration, default_delete<GenericCallableDeclaration>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<GenericType, default_delete<GenericType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<GenericType, default_delete<GenericType>>) {
-        unique_ptr::<GenericType, default_delete<GenericType>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<GenericTypeDeclaration, default_delete<GenericTypeDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<GenericTypeDeclaration, default_delete<GenericTypeDeclaration>>) {
-        unique_ptr::<GenericTypeDeclaration, default_delete<GenericTypeDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -2818,28 +2495,28 @@ impl rt::Destroy for unique_ptr<GlobalContext, default_delete<GlobalContext>> {
 impl rt::Destroy for unique_ptr<GotoStatement, default_delete<GotoStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<GotoStatement, default_delete<GotoStatement>>) {
-        unique_ptr::<GotoStatement, default_delete<GotoStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<Identifier, default_delete<Identifier>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<Identifier, default_delete<Identifier>>) {
-        unique_ptr::<Identifier, default_delete<Identifier>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<IdentifierExpression, default_delete<IdentifierExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<IdentifierExpression, default_delete<IdentifierExpression>>) {
-        unique_ptr::<IdentifierExpression, default_delete<IdentifierExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<IfStatement, default_delete<IfStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<IfStatement, default_delete<IfStatement>>) {
-        unique_ptr::<IfStatement, default_delete<IfStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -2848,114 +2525,110 @@ impl rt::Destroy for unique_ptr<IncrementDecrementExpression, default_delete<Inc
     unsafe fn destroy(
         this: *mut unique_ptr<IncrementDecrementExpression, default_delete<IncrementDecrementExpression>>,
     ) {
-        unique_ptr::<IncrementDecrementExpression, default_delete<IncrementDecrementExpression>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<InstructionBase, default_delete<InstructionBase>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<InstructionBase, default_delete<InstructionBase>>) {
-        unique_ptr::<InstructionBase, default_delete<InstructionBase>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<IntegerLiteralExpression, default_delete<IntegerLiteralExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<IntegerLiteralExpression, default_delete<IntegerLiteralExpression>>) {
-        unique_ptr::<IntegerLiteralExpression, default_delete<IntegerLiteralExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<Intrinsic, default_delete<Intrinsic>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<Intrinsic, default_delete<Intrinsic>>) {
-        unique_ptr::<Intrinsic, default_delete<Intrinsic>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<IntrinsicCallExpression, default_delete<IntrinsicCallExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<IntrinsicCallExpression, default_delete<IntrinsicCallExpression>>) {
-        unique_ptr::<IntrinsicCallExpression, default_delete<IntrinsicCallExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<IntrinsicDeclaration, default_delete<IntrinsicDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<IntrinsicDeclaration, default_delete<IntrinsicDeclaration>>) {
-        unique_ptr::<IntrinsicDeclaration, default_delete<IntrinsicDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<LogicalAndExpression, default_delete<LogicalAndExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<LogicalAndExpression, default_delete<LogicalAndExpression>>) {
-        unique_ptr::<LogicalAndExpression, default_delete<LogicalAndExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<LogicalOrExpression, default_delete<LogicalOrExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<LogicalOrExpression, default_delete<LogicalOrExpression>>) {
-        unique_ptr::<LogicalOrExpression, default_delete<LogicalOrExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<Method, default_delete<Method>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Method, default_delete<Method>>) {
-        unique_ptr::<Method, default_delete<Method>>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Method, default_delete<Method>>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Namespace, default_delete<Namespace>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<Namespace, default_delete<Namespace>>) {
-        unique_ptr::<Namespace, default_delete<Namespace>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<NamespaceConstant, default_delete<NamespaceConstant>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<NamespaceConstant, default_delete<NamespaceConstant>>) {
-        unique_ptr::<NamespaceConstant, default_delete<NamespaceConstant>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<NamespaceDeclaration, default_delete<NamespaceDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<NamespaceDeclaration, default_delete<NamespaceDeclaration>>) {
-        unique_ptr::<NamespaceDeclaration, default_delete<NamespaceDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<NewExpression, default_delete<NewExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<NewExpression, default_delete<NewExpression>>) {
-        unique_ptr::<NewExpression, default_delete<NewExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ParseResultHolderBase, default_delete<ParseResultHolderBase>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ParseResultHolderBase, default_delete<ParseResultHolderBase>>) {
-        unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<PrecomputedTypeExpression, default_delete<PrecomputedTypeExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<PrecomputedTypeExpression, default_delete<PrecomputedTypeExpression>>) {
-        unique_ptr::<PrecomputedTypeExpression, default_delete<PrecomputedTypeExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<ReturnStatement, default_delete<ReturnStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<ReturnStatement, default_delete<ReturnStatement>>) {
-        unique_ptr::<ReturnStatement, default_delete<ReturnStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -2969,56 +2642,56 @@ impl rt::Destroy for unique_ptr<Rule, default_delete<Rule>> {
 impl rt::Destroy for unique_ptr<RuntimeFunction, default_delete<RuntimeFunction>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<RuntimeFunction, default_delete<RuntimeFunction>>) {
-        unique_ptr::<RuntimeFunction, default_delete<RuntimeFunction>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<SpecializationDeclaration, default_delete<SpecializationDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<SpecializationDeclaration, default_delete<SpecializationDeclaration>>) {
-        unique_ptr::<SpecializationDeclaration, default_delete<SpecializationDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<SpreadExpression, default_delete<SpreadExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<SpreadExpression, default_delete<SpreadExpression>>) {
-        unique_ptr::<SpreadExpression, default_delete<SpreadExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<StatementExpression, default_delete<StatementExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<StatementExpression, default_delete<StatementExpression>>) {
-        unique_ptr::<StatementExpression, default_delete<StatementExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<StringLiteralExpression, default_delete<StringLiteralExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<StringLiteralExpression, default_delete<StringLiteralExpression>>) {
-        unique_ptr::<StringLiteralExpression, default_delete<StringLiteralExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<StructDeclaration, default_delete<StructDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<StructDeclaration, default_delete<StructDeclaration>>) {
-        unique_ptr::<StructDeclaration, default_delete<StructDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<StructExpression, default_delete<StructExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<StructExpression, default_delete<StructExpression>>) {
-        unique_ptr::<StructExpression, default_delete<StructExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<StructType, default_delete<StructType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<StructType, default_delete<StructType>>) {
-        unique_ptr::<StructType, default_delete<StructType>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -3032,70 +2705,68 @@ impl rt::Destroy for unique_ptr<Symbol, default_delete<Symbol>> {
 impl rt::Destroy for unique_ptr<TailCallStatement, default_delete<TailCallStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TailCallStatement, default_delete<TailCallStatement>>) {
-        unique_ptr::<TailCallStatement, default_delete<TailCallStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TopType, default_delete<TopType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TopType, default_delete<TopType>>) {
-        unique_ptr::<TopType, default_delete<TopType>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TorqueBuiltinDeclaration, default_delete<TorqueBuiltinDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TorqueBuiltinDeclaration, default_delete<TorqueBuiltinDeclaration>>) {
-        unique_ptr::<TorqueBuiltinDeclaration, default_delete<TorqueBuiltinDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TorqueMacro, default_delete<TorqueMacro>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TorqueMacro, default_delete<TorqueMacro>>) {
-        unique_ptr::<TorqueMacro, default_delete<TorqueMacro>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TorqueMacroDeclaration, default_delete<TorqueMacroDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TorqueMacroDeclaration, default_delete<TorqueMacroDeclaration>>) {
-        unique_ptr::<TorqueMacroDeclaration, default_delete<TorqueMacroDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TryHandler, default_delete<TryHandler>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TryHandler, default_delete<TryHandler>>) {
-        unique_ptr::<TryHandler, default_delete<TryHandler>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TryLabelExpression, default_delete<TryLabelExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TryLabelExpression, default_delete<TryLabelExpression>>) {
-        unique_ptr::<TryLabelExpression, default_delete<TryLabelExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<Type, default_delete<Type>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Type, default_delete<Type>>) {
-        unique_ptr::<Type, default_delete<Type>>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Type, default_delete<Type>>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<TypeAlias, default_delete<TypeAlias>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypeAlias, default_delete<TypeAlias>>) {
-        unique_ptr::<TypeAlias, default_delete<TypeAlias>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TypeAliasDeclaration, default_delete<TypeAliasDeclaration>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TypeAliasDeclaration, default_delete<TypeAliasDeclaration>>) {
-        unique_ptr::<TypeAliasDeclaration, default_delete<TypeAliasDeclaration>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -3109,21 +2780,21 @@ impl rt::Destroy for unique_ptr<TypeOracle, default_delete<TypeOracle>> {
 impl rt::Destroy for unique_ptr<UnionTypeExpression, default_delete<UnionTypeExpression>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<UnionTypeExpression, default_delete<UnionTypeExpression>>) {
-        unique_ptr::<UnionTypeExpression, default_delete<UnionTypeExpression>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<VarDeclarationStatement, default_delete<VarDeclarationStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<VarDeclarationStatement, default_delete<VarDeclarationStatement>>) {
-        unique_ptr::<VarDeclarationStatement, default_delete<VarDeclarationStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<WhileStatement, default_delete<WhileStatement>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<WhileStatement, default_delete<WhileStatement>>) {
-        unique_ptr::<WhileStatement, default_delete<WhileStatement>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -3262,7 +2933,7 @@ pub unsafe fn make_unique_abstract_type_declaration_string_optional(
     __args_5: *mut OptionalStringBasicString,
 ) -> unique_ptr<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>> {
     rt::temp!(t, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
         AbstractTypeDeclaration::construct(p, *__args, __args_2, __args_3, __args_4, {
@@ -3282,20 +2953,13 @@ pub unsafe fn make_unique_abstract_type_declaration_string_basic_string_abstract
     __args_5: *mut string,
 ) -> unique_ptr<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>> {
     rt::temp!(t, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
-        AbstractTypeDeclaration::construct(
-            p,
-            *__args,
-            __args_2,
-            __args_3,
-            optional::<*mut TypeExpression>::from_v(__args_4),
-            {
-                *t.p() = OptionalStringBasicString::from_v(__args_5);
-                t.live()
-            },
-        );
+        AbstractTypeDeclaration::construct(p, *__args, __args_2, __args_3, optional::from_value(__args_4), {
+            *t.p() = OptionalStringBasicString::from_value(__args_5);
+            t.live()
+        });
         p
     })
 }
@@ -3309,7 +2973,7 @@ pub unsafe fn make_unique_abstract_type_declaration_nullopt_t_optional(
     __args_5: nullopt_t,
 ) -> unique_ptr<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>> {
     rt::temp!(t, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
         AbstractTypeDeclaration::construct(
@@ -3336,7 +3000,7 @@ pub unsafe fn make_unique_abstract_type_declaration_string_basic_string_abstract
     __args_5: *mut string,
 ) -> unique_ptr<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>> {
     rt::temp!(t, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
         AbstractTypeDeclaration::construct(
@@ -3346,7 +3010,7 @@ pub unsafe fn make_unique_abstract_type_declaration_string_basic_string_abstract
             AbstractTypeFlags::from_flag_abstract_type_flag(__args_3),
             __args_4,
             {
-                *t.p() = OptionalStringBasicString::from_v(__args_5);
+                *t.p() = OptionalStringBasicString::from_value(__args_5);
                 t.live()
             },
         );
@@ -3363,7 +3027,7 @@ pub unsafe fn make_unique_abstract_type_declaration_nullopt_t(
     __args_5: nullopt_t,
 ) -> unique_ptr<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>> {
     rt::temp!(t, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
         AbstractTypeDeclaration::construct(
@@ -3371,7 +3035,7 @@ pub unsafe fn make_unique_abstract_type_declaration_nullopt_t(
             *__args,
             __args_2,
             AbstractTypeFlags::from_flag_abstract_type_flag(__args_3),
-            optional::<*mut TypeExpression>::from_v(__args_4),
+            optional::from_value(__args_4),
             {
                 *t.p() = OptionalStringBasicString::from_nullopt_t(__args_5);
                 t.live()
@@ -3390,7 +3054,7 @@ pub unsafe fn make_unique_abstract_type_declaration_string_basic_string_abstract
     __args_5: *mut string,
 ) -> unique_ptr<AbstractTypeDeclaration, default_delete<AbstractTypeDeclaration>> {
     rt::temp!(t, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
         AbstractTypeDeclaration::construct(
@@ -3398,9 +3062,9 @@ pub unsafe fn make_unique_abstract_type_declaration_string_basic_string_abstract
             *__args,
             __args_2,
             AbstractTypeFlags::from_flag_abstract_type_flag(__args_3),
-            optional::<*mut TypeExpression>::from_v(__args_4),
+            optional::from_value(__args_4),
             {
-                *t.p() = OptionalStringBasicString::from_v(__args_5);
+                *t.p() = OptionalStringBasicString::from_value(__args_5);
                 t.live()
             },
         );
@@ -3416,7 +3080,7 @@ pub unsafe fn make_unique_assignment_expression_string(
     __args_4: *mut *mut Expression,
 ) -> unique_ptr<AssignmentExpression, default_delete<AssignmentExpression>> {
     rt::temp!(t, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<AssignmentExpression>()) as *mut AssignmentExpression;
 
         AssignmentExpression::construct_with_op(
@@ -3439,7 +3103,7 @@ pub unsafe fn make_unique_assignment_expression_identifier_expression(
     __args_2: *mut Expression,
     __args_3: *mut IdentifierExpression,
 ) -> unique_ptr<AssignmentExpression, default_delete<AssignmentExpression>> {
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<AssignmentExpression>()) as *mut AssignmentExpression;
 
         AssignmentExpression::construct(p, *__args, __args_2, __args_3 as *mut Expression);
@@ -3453,7 +3117,7 @@ pub unsafe fn make_unique_local_value(
     __args_2: *mut string,
     __args_3: *mut LocalValue,
 ) -> UniquePtrLocalValue {
-    UniquePtrLocalValue::with_p({
+    UniquePtrLocalValue::with_ptr({
         let p = rt::operator_new(size_of::<Binding<LocalValue>>()) as *mut Binding<LocalValue>;
 
         Binding::<LocalValue>::construct(p, __args, __args_2, __args_3);
@@ -3471,7 +3135,7 @@ pub unsafe fn make_unique_bit_field_struct_declaration(
 ) -> unique_ptr<BitFieldStructDeclaration, default_delete<BitFieldStructDeclaration>> {
     rt::temp!(t, vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>);
     rt::temp!(t_2, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<BitFieldStructDeclaration>()) as *mut BitFieldStructDeclaration;
 
         BitFieldStructDeclaration::construct(
@@ -3480,7 +3144,7 @@ pub unsafe fn make_unique_bit_field_struct_declaration(
             __args_2,
             __args_3,
             {
-                *t.p() = vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::new_move(__args_4);
+                *t.p() = vector::new_move(__args_4);
                 t.live()
             },
             {
@@ -3498,10 +3162,10 @@ pub unsafe fn make_unique_block_statement(
 ) -> unique_ptr<BlockStatement, default_delete<BlockStatement>> {
     rt::temp!(t, vector<*mut Statement, allocator<*mut Statement>>);
     rt::temp!(t_2, vector<*mut Statement, allocator<*mut Statement>>);
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<BlockStatement>()) as *mut BlockStatement,
         BlockStatement::new(*__args, false, {
-            *t_2.p() = vector::<*mut Statement, allocator<*mut Statement>>::new();
+            *t_2.p() = vector::new();
             t_2.live()
         }),
     ))
@@ -3521,7 +3185,7 @@ pub unsafe fn make_unique_class_declaration(
     rt::temp!(t, OptionalStringBasicString);
     rt::temp!(t_2, vector<*mut Declaration, allocator<*mut Declaration>>);
     rt::temp!(t_3, vector<ClassFieldExpression, allocator<ClassFieldExpression>>);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<ClassDeclaration>()) as *mut ClassDeclaration;
 
         ClassDeclaration::construct(
@@ -3535,11 +3199,11 @@ pub unsafe fn make_unique_class_declaration(
                 t.live()
             },
             {
-                *t_2.p() = vector::<*mut Declaration, allocator<*mut Declaration>>::new_move(__args_6);
+                *t_2.p() = vector::new_move(__args_6);
                 t_2.live()
             },
             {
-                *t_3.p() = vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::new_move(__args_7);
+                *t_3.p() = vector::new_move(__args_7);
                 t_3.live()
             },
             *__args_8,
@@ -3555,7 +3219,7 @@ pub unsafe fn make_unique_const_declaration(
     __args_3: *mut TypeExpression,
     __args_4: *mut IntrinsicCallExpression,
 ) -> unique_ptr<ConstDeclaration, default_delete<ConstDeclaration>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<ConstDeclaration>()) as *mut ConstDeclaration,
         ConstDeclaration::new(*__args, __args_2, __args_3, __args_4 as *mut Expression),
     ))
@@ -3570,7 +3234,7 @@ pub unsafe fn make_unique_extern_const_declaration(
 ) -> unique_ptr<ExternConstDeclaration, default_delete<ExternConstDeclaration>> {
     rt::temp!(t, string);
     rt::temp!(t_2, string);
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<ExternConstDeclaration>()) as *mut ExternConstDeclaration,
         ExternConstDeclaration::new(*__args, __args_2, __args_3 as *mut TypeExpression, {
             *t_2.p() = string::new_move(__args_4);
@@ -3589,7 +3253,7 @@ pub unsafe fn make_unique_external_builtin_declaration(
     __args_6: *mut *mut TypeExpression,
 ) -> unique_ptr<ExternalBuiltinDeclaration, default_delete<ExternalBuiltinDeclaration>> {
     rt::temp!(t, ParameterList);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<ExternalBuiltinDeclaration>()) as *mut ExternalBuiltinDeclaration;
 
         ExternalBuiltinDeclaration::construct(
@@ -3623,7 +3287,7 @@ pub unsafe fn make_unique_external_macro_declaration(
     rt::temp!(t_2, OptionalStringBasicString);
     rt::temp!(t_3, ParameterList);
     rt::temp!(t_4, LabelAndTypesVector);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<ExternalMacroDeclaration>()) as *mut ExternalMacroDeclaration;
 
         ExternalMacroDeclaration::construct(
@@ -3662,7 +3326,7 @@ pub unsafe fn make_unique_external_runtime_declaration(
     __args_5: *mut *mut TypeExpression,
 ) -> unique_ptr<ExternalRuntimeDeclaration, default_delete<ExternalRuntimeDeclaration>> {
     rt::temp!(t, ParameterList);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<ExternalRuntimeDeclaration>()) as *mut ExternalRuntimeDeclaration;
 
         ExternalRuntimeDeclaration::construct(
@@ -3688,7 +3352,7 @@ pub unsafe fn make_unique_for_loop_statement(
     __args_4: optional<*mut Statement>,
     __args_5: *mut Statement,
 ) -> unique_ptr<ForLoopStatement, default_delete<ForLoopStatement>> {
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<ForLoopStatement>()) as *mut ForLoopStatement;
 
         ForLoopStatement::construct(p, *__args, __args_2, __args_3, __args_4, __args_5);
@@ -3702,7 +3366,7 @@ pub unsafe fn make_unique_goto_statement(
     __args_2: *mut Identifier,
     __args_3: *mut vector<*mut Expression, allocator<*mut Expression>>,
 ) -> unique_ptr<GotoStatement, default_delete<GotoStatement>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<GotoStatement>()) as *mut GotoStatement,
         GotoStatement::new(*__args, __args_2, __args_3),
     ))
@@ -3715,10 +3379,10 @@ pub unsafe fn make_unique_identifier(
 ) -> unique_ptr<Identifier, default_delete<Identifier>> {
     rt::temp!(t, string);
     rt::temp!(t_2, string);
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<Identifier>()) as *mut Identifier,
         Identifier::new(*__args, {
-            *t_2.p() = string::with_s(__args_2, rt::zeroed!(allocator<i8>));
+            *t_2.p() = string::with_value(__args_2, rt::zeroed!(allocator<i8>));
             t_2.live()
         }),
     ))
@@ -3734,17 +3398,17 @@ pub unsafe fn make_unique_identifier_expression_string(
     rt::temp!(t_2, vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
     rt::temp!(t_3, vector<string, allocator<string>>);
     rt::temp!(t_4, vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<IdentifierExpression>()) as *mut IdentifierExpression,
         IdentifierExpression::with_namespace_qualification(
             *__args,
             {
-                *t_3.p() = vector::<string, allocator<string>>::new_move(__args_2);
+                *t_3.p() = vector::new_move(__args_2);
                 t_3.live()
             },
             *__args_3,
             {
-                *t_4.p() = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new();
+                *t_4.p() = vector::new();
                 t_4.live()
             },
         ),
@@ -3758,10 +3422,10 @@ pub unsafe fn make_unique_identifier_expression_identifier(
 ) -> unique_ptr<IdentifierExpression, default_delete<IdentifierExpression>> {
     rt::temp!(t, vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
     rt::temp!(t_2, vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<IdentifierExpression>()) as *mut IdentifierExpression,
         IdentifierExpression::new(*__args, __args_2, {
-            *t_2.p() = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new();
+            *t_2.p() = vector::new();
             t_2.live()
         }),
     ))
@@ -3775,7 +3439,7 @@ pub unsafe fn make_unique_intrinsic_declaration(
     __args_4: *mut *mut TypeExpression,
 ) -> unique_ptr<IntrinsicDeclaration, default_delete<IntrinsicDeclaration>> {
     rt::temp!(t, ParameterList);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<IntrinsicDeclaration>()) as *mut IntrinsicDeclaration;
 
         IntrinsicDeclaration::construct(
@@ -3795,11 +3459,11 @@ pub unsafe fn make_unique_intrinsic_declaration(
 #[inline]
 pub unsafe fn make_unique_namespace(__args: *const i8) -> unique_ptr<Namespace, default_delete<Namespace>> {
     rt::temp!(t, string);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<Namespace>()) as *mut Namespace;
 
         Namespace::construct(p, {
-            *t.p() = string::with_s(__args, rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(__args, rt::zeroed!(allocator<i8>));
             t.live()
         });
         p
@@ -3815,13 +3479,13 @@ pub unsafe fn make_unique_new_expression(
 ) -> unique_ptr<NewExpression, default_delete<NewExpression>> {
     rt::temp!(t, vector<NameAndExpression, allocator<NameAndExpression>>);
     rt::temp!(t_2, vector<NameAndExpression, allocator<NameAndExpression>>);
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<NewExpression>()) as *mut NewExpression,
         NewExpression::new(
             *__args,
             __args_2,
             {
-                *t_2.p() = vector::<NameAndExpression, allocator<NameAndExpression>>::new_move(__args_3);
+                *t_2.p() = vector::new_move(__args_3);
                 t_2.live()
             },
             *__args_4,
@@ -3834,7 +3498,7 @@ pub unsafe fn make_unique_precomputed_type_expression(
     __args: *mut SourcePosition,
     __args_2: *mut ClassType,
 ) -> unique_ptr<PrecomputedTypeExpression, default_delete<PrecomputedTypeExpression>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<PrecomputedTypeExpression>()) as *mut PrecomputedTypeExpression,
         PrecomputedTypeExpression::new(*__args, __args_2 as *const Type),
     ))
@@ -3845,9 +3509,9 @@ pub unsafe fn make_unique_return_statement_expression(
     __args: *mut SourcePosition,
     __args_2: *mut Expression,
 ) -> unique_ptr<ReturnStatement, default_delete<ReturnStatement>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<ReturnStatement>()) as *mut ReturnStatement,
-        ReturnStatement::new(*__args, optional::<*mut Expression>::from_v(__args_2)),
+        ReturnStatement::new(*__args, optional::from_value(__args_2)),
     ))
 }
 
@@ -3856,9 +3520,9 @@ pub unsafe fn make_unique_return_statement_intrinsic_call_expression(
     __args: *mut SourcePosition,
     __args_2: *mut IntrinsicCallExpression,
 ) -> unique_ptr<ReturnStatement, default_delete<ReturnStatement>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<ReturnStatement>()) as *mut ReturnStatement,
-        ReturnStatement::new(*__args, optional::<*mut Expression>::from_v_ptr::<IntrinsicCallExpression>(__args_2)),
+        ReturnStatement::new(*__args, optional::from_value_ptr(__args_2)),
     ))
 }
 
@@ -3876,7 +3540,7 @@ pub unsafe fn make_unique_specialization_declaration_return_statement(
     rt::temp!(t, vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
     rt::temp!(t_2, ParameterList);
     rt::temp!(t_3, LabelAndTypesVector);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<SpecializationDeclaration>()) as *mut SpecializationDeclaration;
 
         SpecializationDeclaration::construct(
@@ -3885,7 +3549,7 @@ pub unsafe fn make_unique_specialization_declaration_return_statement(
             __args_2,
             __args_3,
             {
-                *t.p() = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new_move(__args_4);
+                *t.p() = vector::new_move(__args_4);
                 t.live()
             },
             {
@@ -3917,7 +3581,7 @@ pub unsafe fn make_unique_specialization_declaration_statement(
     rt::temp!(t, vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
     rt::temp!(t_2, ParameterList);
     rt::temp!(t_3, LabelAndTypesVector);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<SpecializationDeclaration>()) as *mut SpecializationDeclaration;
 
         SpecializationDeclaration::construct(
@@ -3926,7 +3590,7 @@ pub unsafe fn make_unique_specialization_declaration_statement(
             __args_2,
             __args_3,
             {
-                *t.p() = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new_move(__args_4);
+                *t.p() = vector::new_move(__args_4);
                 t.live()
             },
             {
@@ -3959,7 +3623,7 @@ pub unsafe fn make_unique_torque_builtin_declaration(
 ) -> unique_ptr<TorqueBuiltinDeclaration, default_delete<TorqueBuiltinDeclaration>> {
     rt::temp!(t, ParameterList);
     rt::temp!(t_2, OptionalStringBasicString);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<TorqueBuiltinDeclaration>()) as *mut TorqueBuiltinDeclaration;
 
         TorqueBuiltinDeclaration::construct(
@@ -4001,7 +3665,7 @@ pub unsafe fn make_unique_torque_macro_declaration_optional(
     rt::temp!(t, OptionalStringBasicString);
     rt::temp!(t_2, ParameterList);
     rt::temp!(t_3, LabelAndTypesVector);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<TorqueMacroDeclaration>()) as *mut TorqueMacroDeclaration;
 
         TorqueMacroDeclaration::construct(
@@ -4046,7 +3710,7 @@ pub unsafe fn make_unique_torque_macro_declaration(
     rt::temp!(t, OptionalStringBasicString);
     rt::temp!(t_2, ParameterList);
     rt::temp!(t_3, LabelAndTypesVector);
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<TorqueMacroDeclaration>()) as *mut TorqueMacroDeclaration;
 
         TorqueMacroDeclaration::construct(
@@ -4069,7 +3733,7 @@ pub unsafe fn make_unique_torque_macro_declaration(
             },
             *__args_8,
             *__args_9,
-            optional::<*mut Statement>::from_v(*__args_10),
+            optional::from_value(*__args_10),
         );
         p
     })
@@ -4083,7 +3747,7 @@ pub unsafe fn make_unique_try_handler_block_statement(
     __args_4: *mut ParameterList,
     __args_5: *mut BlockStatement,
 ) -> unique_ptr<TryHandler, default_delete<TryHandler>> {
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<TryHandler>()) as *mut TryHandler;
 
         TryHandler::construct(p, *__args, __args_2, __args_3, __args_4, __args_5 as *mut Statement);
@@ -4099,7 +3763,7 @@ pub unsafe fn make_unique_try_handler_statement(
     __args_4: *mut ParameterList,
     __args_5: *mut Statement,
 ) -> unique_ptr<TryHandler, default_delete<TryHandler>> {
-    unique_ptr::with_p({
+    unique_ptr::with_ptr({
         let p = rt::operator_new(size_of::<TryHandler>()) as *mut TryHandler;
 
         TryHandler::construct(p, *__args, __args_2, __args_3, __args_4, __args_5);
@@ -4113,7 +3777,7 @@ pub unsafe fn make_unique_try_label_expression(
     __args_2: *mut StatementExpression,
     __args_3: *mut TryHandler,
 ) -> unique_ptr<TryLabelExpression, default_delete<TryLabelExpression>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<TryLabelExpression>()) as *mut TryLabelExpression,
         TryLabelExpression::new(*__args, __args_2 as *mut Expression, __args_3),
     ))
@@ -4125,7 +3789,7 @@ pub unsafe fn make_unique_union_type_expression(
     __args_2: *mut BasicTypeExpression,
     __args_3: *mut BasicTypeExpression,
 ) -> unique_ptr<UnionTypeExpression, default_delete<UnionTypeExpression>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<UnionTypeExpression>()) as *mut UnionTypeExpression,
         UnionTypeExpression::new(*__args, __args_2 as *mut TypeExpression, __args_3 as *mut TypeExpression),
     ))
@@ -4139,14 +3803,14 @@ pub unsafe fn make_unique_var_declaration_statement_nullopt_t(
     __args_4: nullopt_t,
     __args_5: *mut Expression,
 ) -> unique_ptr<VarDeclarationStatement, default_delete<VarDeclarationStatement>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<VarDeclarationStatement>()) as *mut VarDeclarationStatement,
         VarDeclarationStatement::new(
             *__args,
             __args_2,
             __args_3,
             optional::<*mut TypeExpression>::from_nullopt_t_nullopt_t(__args_4),
-            optional::<*mut Expression>::from_v(__args_5),
+            optional::from_value(__args_5),
         ),
     ))
 }
@@ -4159,15 +3823,9 @@ pub unsafe fn make_unique_var_declaration_statement_type_expression_optional(
     __args_4: optional<*mut TypeExpression>,
     __args_5: *mut Expression,
 ) -> unique_ptr<VarDeclarationStatement, default_delete<VarDeclarationStatement>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<VarDeclarationStatement>()) as *mut VarDeclarationStatement,
-        VarDeclarationStatement::new(
-            *__args,
-            __args_2,
-            __args_3,
-            __args_4,
-            optional::<*mut Expression>::from_v(__args_5),
-        ),
+        VarDeclarationStatement::new(*__args, __args_2, __args_3, __args_4, optional::from_value(__args_5)),
     ))
 }
 
@@ -4179,14 +3837,14 @@ pub unsafe fn make_unique_var_declaration_statement_type_expression(
     __args_4: *mut TypeExpression,
     __args_5: *mut Expression,
 ) -> unique_ptr<VarDeclarationStatement, default_delete<VarDeclarationStatement>> {
-    unique_ptr::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<VarDeclarationStatement>()) as *mut VarDeclarationStatement,
         VarDeclarationStatement::new(
             *__args,
             __args_2,
             __args_3,
-            optional::<*mut TypeExpression>::from_v(__args_4),
-            optional::<*mut Expression>::from_v(__args_5),
+            optional::from_value(__args_4),
+            optional::from_value(__args_5),
         ),
     ))
 }
@@ -4202,7 +3860,7 @@ impl __temporary_buffer_deleter<*const ExternMacro> {
 pub unsafe fn __allocate_unique_temporary_buffer(
     mut __count: isize,
 ) -> unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>> {
-    let mut ptr: *mut *const ExternMacro = std::ptr::null_mut::<*const ExternMacro>();
+    let mut ptr: *mut *const ExternMacro = ptr::null_mut();
     let max_count =
         ((!0isize ^ (1 << (size_of::<isize>() * 8 - 1))) as usize / size_of::<*const ExternMacro>()) as isize;
     if __count > max_count {
@@ -4222,7 +3880,7 @@ pub unsafe fn __allocate_unique_temporary_buffer(
         }
         __count /= 2;
     }
-    <unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>>>::with_p_move(
+    <unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>>>::with_ptr_move(
         ptr,
         __temporary_buffer_deleter::<*const ExternMacro>::with_count(__count),
     )

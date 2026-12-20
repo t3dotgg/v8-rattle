@@ -35,7 +35,7 @@ use crate::src::objects::dictionary::{
 use crate::src::objects::elements_kind::{ElementsKind, is_double_elements_kind, is_fast_elements_kind};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray};
+use crate::src::objects::fixed_array::{ELEMENT_SIZE, FixedArray, TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
 use crate::src::objects::hash_table::HashTableBase;
 use crate::src::objects::heap_number::HeapNumber;
@@ -54,7 +54,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Oddball;
-use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashTable};
+use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedHashTable};
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{Representation, RepresentationKind};
 use crate::src::objects::scope_info::ScopeInfo;
@@ -66,6 +66,8 @@ use crate::src::objects::union::MaybeObject;
 use crate::src::sandbox::trusted_pointer_tag::{REGEXP_DATA_TRUSTED_POINTER_TAG, TRUSTED_POINTER_NULL_TAG};
 use crate::src::wasm::wasm_objects::{WasmArray, WasmDispatchTable};
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::HEAP_OBJECT_TAG};
 
 /// This access builder provides a set of static methods constructing commonly
 /// used FieldAccess and ElementAccess descriptors. These descriptors serve as
@@ -291,6 +293,7 @@ impl AccessBuilder {
     /// Provides access to BigInt's least significant digit on 64 bit
     /// architectures. Do not use this on 32 bit architectures.
     pub unsafe fn for_bigint_least_significant_digit64() -> FieldAccess {
+        rt::dcheck!(BigInt::size_for(1).wrapping_sub(BigInt::size_for(0)) == 8);
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
@@ -634,7 +637,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, shared_function_info) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
@@ -659,7 +662,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, feedback_cell) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
@@ -690,7 +693,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, dispatch_handle) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
@@ -714,7 +717,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_target_function) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::callable(),
                 MachineType::TaggedPointer(),
@@ -738,7 +741,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_this) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
@@ -762,7 +765,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_arguments) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
@@ -786,7 +789,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, context) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
@@ -810,7 +813,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, function) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::callable_function(),
                 MachineType::TaggedPointer(),
@@ -834,7 +837,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, receiver) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
@@ -858,7 +861,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, continuation) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
@@ -882,7 +885,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, input_or_debug_pos) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
@@ -906,7 +909,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, parameters_and_registers) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
@@ -930,7 +933,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, resume_mode) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
@@ -954,7 +957,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, promise) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_object(),
                 MachineType::TaggedPointer(),
@@ -978,7 +981,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, await_resolve_closure) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
@@ -1002,7 +1005,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, await_reject_closure) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
@@ -1026,7 +1029,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncGeneratorObject, queue) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
@@ -1050,7 +1053,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncGeneratorObject, is_awaiting) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
@@ -1091,7 +1094,7 @@ impl AccessBuilder {
                 v = FieldAccess::construct(
                     BaseTaggedness::TaggedBase,
                     offset_of!(JSArray, length) as i32,
-                    MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                    MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                     OptionalMapRef::new(),
                     (*type_cache).js_array_length_type,
                     MachineType::AnyTagged(),
@@ -1356,6 +1359,7 @@ impl AccessBuilder {
 
     /// Provides access to JSDate fields.
     pub unsafe fn for_js_date_field(index: JSDateFieldIndex) -> FieldAccess {
+        rt::dcheck!((index as i32) < JSDateFieldIndex::FIRST_UNCACHED_FIELD as i32);
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
@@ -1713,7 +1717,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(DescriptorArray, enum_cache) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
@@ -1737,7 +1741,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).uint8,
                 MachineType::Uint8(),
@@ -1761,7 +1765,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field2) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).uint8,
                 MachineType::Uint8(),
@@ -1785,7 +1789,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field3) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
@@ -1809,7 +1813,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, instance_descriptors) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
@@ -1833,7 +1837,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, instance_type) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).uint16,
                 MachineType::Uint16(),
@@ -1858,7 +1862,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, prototype) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
@@ -1882,7 +1886,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
@@ -1906,7 +1910,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SourceTextModule, regular_exports) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
@@ -1930,7 +1934,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SourceTextModule, regular_imports) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
@@ -1954,7 +1958,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Name, raw_hash_field) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::unsigned32(),
                 MachineType::Uint32(),
@@ -1978,7 +1982,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(String, length) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).string_length_type,
                 MachineType::Uint32(),
@@ -2003,7 +2007,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ConsString, first) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
@@ -2029,7 +2033,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ConsString, second) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
@@ -2055,7 +2059,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ThinString, actual) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
@@ -2080,7 +2084,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SlicedString, offset) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
@@ -2105,7 +2109,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SlicedString, parent) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
@@ -2130,7 +2134,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ExternalString, resource_data) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::external_pointer(),
                 MachineType::Pointer(),
@@ -2178,7 +2182,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, iterated_object) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::receiver(),
                 MachineType::TaggedPointer(),
@@ -2204,7 +2208,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, next_index) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).positive_safe_integer,
                 MachineType::AnyTagged(),
@@ -2228,7 +2232,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, kind) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).js_array_iterator_kind_type,
                 MachineType::TaggedSigned(),
@@ -2252,7 +2256,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSStringIterator, string) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
@@ -2276,7 +2280,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSStringIterator, index) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).string_length_type,
                 MachineType::TaggedSigned(),
@@ -2302,7 +2306,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
@@ -2325,7 +2329,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 JSSloppyArgumentsObject::CALLEE_OFFSET,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
@@ -2350,7 +2354,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
@@ -2374,7 +2378,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
@@ -2427,7 +2431,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 machine_type,
@@ -2451,7 +2455,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
@@ -2475,7 +2479,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Cell, maybe_value) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
@@ -2520,11 +2524,12 @@ impl AccessBuilder {
     /// Provides access to Context slots.
     pub unsafe fn for_context_slot(index: usize) -> FieldAccess {
         let offset = Context::offset_of_element_at(index as i32);
+        rt::dcheck!(offset == Context::slot_offset(index as i32).wrapping_add(HEAP_OBJECT_TAG));
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
@@ -2545,11 +2550,12 @@ impl AccessBuilder {
     /// Provides access to Context slots that are known to be pointers.
     pub unsafe fn for_context_slot_known_pointer(index: usize) -> FieldAccess {
         let offset = Context::offset_of_element_at(index as i32);
+        rt::dcheck!(offset == Context::slot_offset(index as i32).wrapping_add(HEAP_OBJECT_TAG));
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
@@ -2570,11 +2576,12 @@ impl AccessBuilder {
     /// Provides access to Context slots that are known to be Smis.
     pub unsafe fn for_context_slot_smi(index: usize) -> FieldAccess {
         let offset = Context::offset_of_element_at(index as i32);
+        rt::dcheck!(offset == Context::slot_offset(index as i32).wrapping_add(HEAP_OBJECT_TAG));
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
@@ -2940,6 +2947,13 @@ impl AccessBuilder {
     pub unsafe fn for_ordered_hash_map_or_set_next_table() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
+        const {
+            assert!(
+                offset_of!(FixedArray, flexible_array_member_data) as i32 + OrderedHashMap::PREFIX_SIZE * ELEMENT_SIZE
+                    == offset_of!(FixedArray, flexible_array_member_data) as i32
+                        + OrderedHashSet::PREFIX_SIZE * ELEMENT_SIZE
+            )
+        };
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
@@ -2965,6 +2979,14 @@ impl AccessBuilder {
     pub unsafe fn for_ordered_hash_map_or_set_number_of_buckets() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
+        const {
+            assert!(
+                offset_of!(FixedArray, flexible_array_member_data) as i32
+                    + (OrderedHashMap::PREFIX_SIZE + 1 + 1) * ELEMENT_SIZE
+                    == offset_of!(FixedArray, flexible_array_member_data) as i32
+                        + (OrderedHashSet::PREFIX_SIZE + 1 + 1) * ELEMENT_SIZE
+            )
+        };
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
@@ -2990,6 +3012,14 @@ impl AccessBuilder {
     pub unsafe fn for_ordered_hash_map_or_set_number_of_deleted_elements() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
+        const {
+            assert!(
+                offset_of!(FixedArray, flexible_array_member_data) as i32
+                    + (OrderedHashMap::PREFIX_SIZE + 1) * ELEMENT_SIZE
+                    == offset_of!(FixedArray, flexible_array_member_data) as i32
+                        + (OrderedHashSet::PREFIX_SIZE + 1) * ELEMENT_SIZE
+            )
+        };
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
@@ -3017,6 +3047,13 @@ impl AccessBuilder {
     pub unsafe fn for_ordered_hash_map_or_set_number_of_elements() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
+        const {
+            assert!(
+                offset_of!(FixedArray, flexible_array_member_data) as i32 + OrderedHashMap::PREFIX_SIZE * ELEMENT_SIZE
+                    == offset_of!(FixedArray, flexible_array_member_data) as i32
+                        + OrderedHashSet::PREFIX_SIZE * ELEMENT_SIZE
+            )
+        };
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
@@ -3131,7 +3168,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackCell, interrupt_budget) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
@@ -3157,7 +3194,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackCell, dispatch_handle) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
@@ -3181,7 +3218,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, invocation_count) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
@@ -3204,7 +3241,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, flags) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 (*TypeCache::get()).uint16,
                 MachineType::Uint16(),
@@ -3227,7 +3264,7 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, closure_feedback_cell_array) as i32,
-                MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
+                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),

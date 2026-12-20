@@ -7,9 +7,10 @@
 use crate::include::cppgc::internal::api_constants::{
     CACHELINE_SIZE, CAGED_HEAP_RESERVATION_ALIGNMENT, POINTER_COMPRESSION_SHIFT,
 };
-use crate::include::cppgc::member::{EqWithA, LoadAtomic, New, NewWithPtr, StoreAtomic};
+use crate::include::cppgc::member::{EqWithValue, Load, LoadAtomic, New, NewWithPtr, StoreAtomic};
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::cppgc_internal::member_storage::G_BASE;
 #[cfg(feature = "libv8.so")]
@@ -75,7 +76,7 @@ impl CompressedPointer {
 
     #[inline(always)]
     pub unsafe fn load_atomic(this: *const Self) -> *const rt::c_void {
-        Self::decompress(__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
+        Self::decompress(__atomic_base::load(
             &raw const (*(&raw const (*this).value as *const atomic<u32, AtomicBaseTrue<u32>>)).base.base,
             MEMORY_ORDER_RELAXED,
         ))
@@ -83,7 +84,7 @@ impl CompressedPointer {
 
     #[inline(always)]
     pub unsafe fn store_atomic(this: *mut Self, value: *const rt::c_void) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*(&raw mut (*this).value as *mut atomic<u32, AtomicBaseTrue<u32>>)).base.base,
             Self::compress(value),
             MEMORY_ORDER_RELAXED,
@@ -144,9 +145,10 @@ impl CompressedPointer {
 
 rt::forward!(CompressedPointer as New: new() -> Self = Self::new);
 rt::forward!(CompressedPointer as NewWithPtr: new(ptr: *const rt::c_void) -> Self = Self::with_ptr);
+rt::forward!(CompressedPointer as Load: load(this: Self) -> *const rt::c_void = Self::load);
 rt::forward!(CompressedPointer as LoadAtomic: load_atomic(this: *const Self) -> *const rt::c_void = Self::load_atomic);
 rt::forward!(CompressedPointer as StoreAtomic: store_atomic(this: *mut Self, value: *const rt::c_void) = Self::store_atomic);
-rt::forward!(CompressedPointer as EqWithA: eq(a: Self, b: Self) -> bool = eq);
+rt::forward!(CompressedPointer as EqWithValue: eq(a: Self, b: Self) -> bool = eq);
 
 impl CompressedPointer {
     /// For a given memory `address`, this method iterates all possible pointers
@@ -184,7 +186,7 @@ pub struct RawPointer {
 
 impl RawPointer {
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { ptr: std::ptr::null::<rt::c_void>() } }
+    pub unsafe fn new() -> Self { Self { ptr: ptr::null() } }
 
     #[inline(always)]
     pub unsafe fn with_ptr(ptr: *const rt::c_void) -> Self { Self { ptr } }
@@ -194,7 +196,7 @@ impl RawPointer {
 
     #[inline(always)]
     pub unsafe fn load_atomic(this: *const Self) -> *const rt::c_void {
-        __atomic_base::<*const rt::c_void, __cxx_atomic_base_impl<*const rt::c_void>>::load(
+        __atomic_base::load(
             &raw const (*this).ptr
                 as *const __atomic_base<*const rt::c_void, __cxx_atomic_base_impl<*const rt::c_void>>,
             MEMORY_ORDER_RELAXED,
@@ -204,7 +206,7 @@ impl RawPointer {
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn store_atomic(this: *mut Self, ptr: *const rt::c_void) {
-        __atomic_base::<*const rt::c_void, __cxx_atomic_base_impl<*const rt::c_void>>::store(
+        __atomic_base::store(
             &raw mut (*this).ptr as *mut __atomic_base<*const rt::c_void, __cxx_atomic_base_impl<*const rt::c_void>>,
             ptr,
             MEMORY_ORDER_RELAXED,
@@ -217,7 +219,8 @@ pub unsafe fn eq_raw_pointer(a: RawPointer, b: RawPointer) -> bool { a.ptr == b.
 
 rt::forward!(RawPointer as New: new() -> Self = Self::new);
 rt::forward!(RawPointer as NewWithPtr: new(ptr: *const rt::c_void) -> Self = Self::with_ptr);
+rt::forward!(RawPointer as Load: load(this: Self) -> *const rt::c_void = Self::load);
 rt::forward!(RawPointer as LoadAtomic: load_atomic(this: *const Self) -> *const rt::c_void = Self::load_atomic);
 #[cfg(feature = "unittests")]
 rt::forward!(RawPointer as StoreAtomic: store_atomic(this: *mut Self, ptr: *const rt::c_void) = Self::store_atomic);
-rt::forward!(RawPointer as EqWithA: eq(a: Self, b: Self) -> bool = eq_raw_pointer);
+rt::forward!(RawPointer as EqWithValue: eq(a: Self, b: Self) -> bool = eq_raw_pointer);

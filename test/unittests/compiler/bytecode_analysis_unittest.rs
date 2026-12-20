@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/bytecode-analysis-unittest.cc
 
+use std::ptr;
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{
@@ -20,7 +21,6 @@ use crate::lib::string::{CharTraitsI8, string};
 use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
 use crate::lib::vector::VectorStringPairString;
-use crate::src::ast::ast::{AstNode, TryCatchStatement};
 use crate::src::base::logging::check_null;
 use crate::src::codegen::handler_table::CatchPrediction;
 use crate::src::codegen::source_position_table::RecordingMode;
@@ -31,7 +31,6 @@ use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::flags::save_flags::SaveFlags;
 use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
-use crate::src::interpreter::block_coverage_builder::BlockCoverageBuilder;
 use crate::src::interpreter::bytecode_array_builder::{BytecodeArrayBuilder, ToBooleanMode};
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecode_label::{BytecodeLabel, BytecodeLabels};
@@ -93,7 +92,7 @@ impl BytecodeAnalysisTest {
             SaveFlags::destroy(p);
             rt::operator_delete(p as *mut rt::c_void);
         }
-        *SAVE_FLAGS.p() = std::ptr::null_mut::<SaveFlags>();
+        *SAVE_FLAGS.p() = ptr::null_mut();
     }
 
     #[inline]
@@ -113,7 +112,7 @@ impl BytecodeAnalysisTest {
         rt::object!(iterator = BytecodeArrayIterator::construct(bytecode, 0));
         let mut begin = VectorStringPairString::begin(expected_liveness);
         let end = VectorStringPairString::end(expected_liveness);
-        while !eq_wrap_iter_wrap_iter::<pair<string, string>>(begin, end) {
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             {
                 rt::scoped!(pair<string, string>, liveness = pair::<string, string>::new_copy(begin.deref()));
                 rt::object!(ss = stringstream::construct());
@@ -132,7 +131,7 @@ impl BytecodeAnalysisTest {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
                         rt::temp!(t, string);
-                        EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+                        EqHelper::compare_6::<_, i8, CharTraitsI8, ()>(
                             &raw mut gtest_ar,
                             c"liveness.first".as_ptr(),
                             c"ToString(*analysis.GetInLivenessFor(iterator.current_offset()))".as_ptr(),
@@ -156,13 +155,11 @@ impl BytecodeAnalysisTest {
                             rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
-                            let a = Message::shl_string(
-                                Message::shl_i8_array::<14>(t.live(), rt::literal(b" at bytecode \0")),
-                                {
+                            let a =
+                                Message::shl_string(Message::shl_i8_array(t.live(), rt::literal(b" at bytecode \0")), {
                                     stringstream::str(t_2.p(), ss);
                                     t_2.live()
-                                },
-                            ) as *const Message;
+                                }) as *const Message;
                             AssertHelper::construct(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
@@ -178,7 +175,7 @@ impl BytecodeAnalysisTest {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
                         rt::temp!(t, string);
-                        EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+                        EqHelper::compare_6::<_, i8, CharTraitsI8, ()>(
                             &raw mut gtest_ar,
                             c"liveness.second".as_ptr(),
                             c"ToString(*analysis.GetOutLivenessFor(iterator.current_offset()))".as_ptr(),
@@ -202,13 +199,11 @@ impl BytecodeAnalysisTest {
                             rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
-                            let a = Message::shl_string(
-                                Message::shl_i8_array::<14>(t.live(), rt::literal(b" at bytecode \0")),
-                                {
+                            let a =
+                                Message::shl_string(Message::shl_i8_array(t.live(), rt::literal(b" at bytecode \0")), {
                                     stringstream::str(t_2.p(), ss);
                                     t_2.live()
-                                },
-                            ) as *const Message;
+                                }) as *const Message;
                             AssertHelper::construct(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
@@ -228,7 +223,7 @@ impl BytecodeAnalysisTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BytecodeArrayIterator::done(iterator)),
+                    assertion_result: AssertionResult::from_bool_2(BytecodeArrayIterator::done(iterator)),
                     expected_result: true
                 }
             );
@@ -244,7 +239,7 @@ impl BytecodeAnalysisTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc"),
                         70,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -276,7 +271,7 @@ pub struct BytecodeAnalysisTestVtable {
 pub static BYTECODE_ANALYSIS_TEST_VTABLE: rt::Const<(rt::VTable<BytecodeAnalysisTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytecodeAnalysisTestVtable {
             destroy: BytecodeAnalysisTest::destroy,
             delete: |p0| unsafe {
@@ -290,7 +285,7 @@ pub static BYTECODE_ANALYSIS_TEST_VTABLE: rt::Const<(rt::VTable<BytecodeAnalysis
         },
     },));
 
-pub static SAVE_FLAGS: rt::Global<*mut SaveFlags> = rt::Global::new(std::ptr::null_mut::<SaveFlags>());
+pub static SAVE_FLAGS: rt::Global<*mut SaveFlags> = rt::Global::new(ptr::null_mut());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -305,17 +300,18 @@ impl BytecodeAnalysisTestEmptyBlockTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
         rt::scoped!(VectorStringPairString, expected_liveness = VectorStringPairString::new());
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -333,12 +329,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EmptyBlock".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -356,10 +352,7 @@ pub unsafe fn start_test_info() {
                 79,
             ),
             UniquePtrBytecodeAnalysisTestEmptyBlockTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeAnalysisTestEmptyBlockTest>,
-                    UniquePtrBytecodeAnalysisTestEmptyBlockTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestEmptyBlockTest>(
                     TestFactoryImpl::<BytecodeAnalysisTestEmptyBlockTest>::new_bytecode_analysis_test_empty_block_test(
                     ),
                 ))
@@ -395,7 +388,7 @@ pub static BYTECODE_ANALYSIS_TEST_EMPTY_BLOCK_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeAnalysisTestEmptyBlockTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestEmptyBlockTestVtable {
         destroy: BytecodeAnalysisTestEmptyBlockTest::destroy,
         delete: |p0| unsafe {
@@ -422,23 +415,25 @@ impl BytecodeAnalysisTestSimpleLoadTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
         rt::scoped!(VectorStringPairString, expected_liveness = VectorStringPairString::new());
         BytecodeArrayBuilder::load_accumulator_with_register(builder, Register::new(0));
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"L...\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -456,12 +451,12 @@ pub static BYTECODE_ANALYSIS_TEST_SIMPLE_LOAD_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_bytecode_analysis_test_simple_load_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_SIMPLE_LOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimpleLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -479,10 +474,7 @@ pub unsafe fn start_bytecode_analysis_test_simple_load_test_test_info() {
                 91,
             ),
             UniquePtrBytecodeAnalysisTestSimpleLoadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeAnalysisTestSimpleLoadTest>,
-                    UniquePtrBytecodeAnalysisTestSimpleLoadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestSimpleLoadTest>(
                     TestFactoryImpl::<BytecodeAnalysisTestSimpleLoadTest>::new_bytecode_analysis_test_simple_load_test(
                     ),
                 ))
@@ -518,7 +510,7 @@ pub static BYTECODE_ANALYSIS_TEST_SIMPLE_LOAD_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeAnalysisTestSimpleLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestSimpleLoadTestVtable {
         destroy: BytecodeAnalysisTestSimpleLoadTest::destroy,
         delete: |p0| unsafe {
@@ -545,30 +537,33 @@ impl BytecodeAnalysisTestStoreThenLoadTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
         rt::scoped!(VectorStringPairString, expected_liveness = VectorStringPairString::new());
         let reg_0 = Register::new(0);
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"L...\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"L...\0"));
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"L...\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -585,7 +580,7 @@ pub static BYTECODE_ANALYSIS_TEST_STORE_THEN_LOAD_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_bytecode_analysis_test_store_then_load_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_STORE_THEN_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StoreThenLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 108), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 108), UniquePtrBytecodeAnalysisTestStoreThenLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeAnalysisTestStoreThenLoadTest>, UniquePtrBytecodeAnalysisTestStoreThenLoadTest>(TestFactoryImpl::<BytecodeAnalysisTestStoreThenLoadTest>::new_bytecode_analysis_test_store_then_load_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StoreThenLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 108), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 108), UniquePtrBytecodeAnalysisTestStoreThenLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestStoreThenLoadTest>(TestFactoryImpl::<BytecodeAnalysisTestStoreThenLoadTest>::new_bytecode_analysis_test_store_then_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -615,7 +610,7 @@ pub static BYTECODE_ANALYSIS_TEST_STORE_THEN_LOAD_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeAnalysisTestStoreThenLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestStoreThenLoadTestVtable {
         destroy: BytecodeAnalysisTestStoreThenLoadTest::destroy,
         delete: |p0| unsafe {
@@ -642,7 +637,7 @@ impl BytecodeAnalysisTestDiamondLoadTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
@@ -653,43 +648,49 @@ impl BytecodeAnalysisTestDiamondLoadTest {
         let mut ld1_label = BytecodeLabel::new();
         let mut end_label = BytecodeLabel::new();
         BytecodeArrayBuilder::jump_if_true(builder, ToBooleanMode::ConvertToBoolean, &raw mut ld1_label);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"LLLL\0"),
-            rt::literal(b"LLL.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"LLLL\0"), rt::literal(b"LLL.\0"));
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"L.L.\0"),
-            rt::literal(b"..L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"L.L.\0"), rt::literal(b"..L.\0"));
         BytecodeArrayBuilder::jump(builder, &raw mut end_label);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..L.\0"),
-            rt::literal(b"..L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..L.\0"), rt::literal(b"..L.\0"));
         BytecodeArrayBuilder::bind(builder, &raw mut ld1_label);
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_1);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b".LL.\0"),
-            rt::literal(b"..L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b".LL.\0"), rt::literal(b"..L.\0"));
         BytecodeArrayBuilder::bind(builder, &raw mut end_label);
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_2);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..L.\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..L.\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -706,7 +707,7 @@ pub static BYTECODE_ANALYSIS_TEST_DIAMOND_LOAD_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_bytecode_analysis_test_diamond_load_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_DIAMOND_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 128)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 128), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 128), UniquePtrBytecodeAnalysisTestDiamondLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeAnalysisTestDiamondLoadTest>, UniquePtrBytecodeAnalysisTestDiamondLoadTest>(TestFactoryImpl::<BytecodeAnalysisTestDiamondLoadTest>::new_bytecode_analysis_test_diamond_load_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 128)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 128), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 128), UniquePtrBytecodeAnalysisTestDiamondLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestDiamondLoadTest>(TestFactoryImpl::<BytecodeAnalysisTestDiamondLoadTest>::new_bytecode_analysis_test_diamond_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -736,7 +737,7 @@ pub static BYTECODE_ANALYSIS_TEST_DIAMOND_LOAD_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeAnalysisTestDiamondLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestDiamondLoadTestVtable {
         destroy: BytecodeAnalysisTestDiamondLoadTest::destroy,
         delete: |p0| unsafe {
@@ -763,7 +764,7 @@ impl BytecodeAnalysisTestDiamondLookupsAndBindsTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
@@ -774,55 +775,63 @@ impl BytecodeAnalysisTestDiamondLookupsAndBindsTest {
         let mut ld1_label = BytecodeLabel::new();
         let mut end_label = BytecodeLabel::new();
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b".LLL\0"),
-            rt::literal(b"LLLL\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b".LLL\0"), rt::literal(b"LLLL\0"));
         BytecodeArrayBuilder::jump_if_true(builder, ToBooleanMode::ConvertToBoolean, &raw mut ld1_label);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"LLLL\0"),
-            rt::literal(b"LLL.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"LLLL\0"), rt::literal(b"LLL.\0"));
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"L...\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_2);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"..L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"..L.\0"));
         BytecodeArrayBuilder::jump(builder, &raw mut end_label);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..L.\0"),
-            rt::literal(b"..L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..L.\0"), rt::literal(b"..L.\0"));
         BytecodeArrayBuilder::bind(builder, &raw mut ld1_label);
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_1);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b".LL.\0"),
-            rt::literal(b"..L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b".LL.\0"), rt::literal(b"..L.\0"));
         BytecodeArrayBuilder::bind(builder, &raw mut end_label);
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_2);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..L.\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..L.\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -840,7 +849,7 @@ pub static BYTECODE_ANALYSIS_TEST_DIAMOND_LOOKUPS_AND_BINDS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_bytecode_analysis_test_diamond_lookups_and_binds_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_DIAMOND_LOOKUPS_AND_BINDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondLookupsAndBinds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 165), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 165), UniquePtrBytecodeAnalysisTestDiamondLookupsAndBindsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeAnalysisTestDiamondLookupsAndBindsTest>, UniquePtrBytecodeAnalysisTestDiamondLookupsAndBindsTest>(TestFactoryImpl::<BytecodeAnalysisTestDiamondLookupsAndBindsTest>::new_bytecode_analysis_test_diamond_lookups_and_binds_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondLookupsAndBinds".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 165), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 165), UniquePtrBytecodeAnalysisTestDiamondLookupsAndBindsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestDiamondLookupsAndBindsTest>(TestFactoryImpl::<BytecodeAnalysisTestDiamondLookupsAndBindsTest>::new_bytecode_analysis_test_diamond_lookups_and_binds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -870,7 +879,7 @@ pub static BYTECODE_ANALYSIS_TEST_DIAMOND_LOOKUPS_AND_BINDS_TEST_VTABLE: rt::Con
     rt::VTable<BytecodeAnalysisTestDiamondLookupsAndBindsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestDiamondLookupsAndBindsTestVtable {
         destroy: BytecodeAnalysisTestDiamondLookupsAndBindsTest::destroy,
         delete: |p0| unsafe {
@@ -897,7 +906,7 @@ impl BytecodeAnalysisTestSimpleLoopTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
@@ -909,27 +918,22 @@ impl BytecodeAnalysisTestSimpleLoopTest {
         let reg_2 = Register::new(2);
         // Kill r0.
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..LL\0"),
-            rt::literal(b"L.L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..LL\0"), rt::literal(b"L.L.\0"));
         {
-            rt::object!(
-                loop_builder = LoopBuilder::construct(
-                    builder,
-                    std::ptr::null_mut::<BlockCoverageBuilder>(),
-                    std::ptr::null_mut::<AstNode>(),
-                    spec_
-                )
-            );
+            rt::object!(loop_builder = LoopBuilder::construct(builder, ptr::null_mut(), ptr::null_mut(), spec_));
             LoopBuilder::loop_header(loop_builder);
             BytecodeArrayBuilder::load_undefined(builder);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L.L.\0"),
-                rt::literal(b"L.LL\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L.L.\0"), rt::literal(b"L.LL\0"));
             BytecodeArrayBuilder::jump_if_true(
                 builder,
                 ToBooleanMode::ConvertToBoolean,
@@ -937,46 +941,52 @@ impl BytecodeAnalysisTestSimpleLoopTest {
                     loop_builder as *mut BreakableControlFlowBuilder,
                 )),
             );
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L.LL\0"),
-                rt::literal(b"L.L.\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L.LL\0"), rt::literal(b"L.L.\0"));
             // Gen r0.
             BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_0);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L...\0"),
-                rt::literal(b"L..L\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"L..L\0"));
             // Kill r2.
             BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_2);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L..L\0"),
-                rt::literal(b"L.L.\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L..L\0"), rt::literal(b"L.L.\0"));
             LoopBuilder::bind_continue_target(loop_builder);
-            LoopBuilder::jump_to_header(loop_builder, 0, std::ptr::null_mut::<LoopBuilder>());
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L.L.\0"),
-                rt::literal(b"L.L.\0"),
-            );
+            LoopBuilder::jump_to_header(loop_builder, 0, ptr::null_mut());
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L.L.\0"), rt::literal(b"L.L.\0"));
         }
         // Gen r2.
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_2);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..L.\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..L.\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -994,12 +1004,12 @@ pub static BYTECODE_ANALYSIS_TEST_SIMPLE_LOOP_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_bytecode_analysis_test_simple_loop_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_SIMPLE_LOOP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimpleLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1017,10 +1027,7 @@ pub unsafe fn start_bytecode_analysis_test_simple_loop_test_test_info() {
                 212,
             ),
             UniquePtrBytecodeAnalysisTestSimpleLoopTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeAnalysisTestSimpleLoopTest>,
-                    UniquePtrBytecodeAnalysisTestSimpleLoopTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestSimpleLoopTest>(
                     TestFactoryImpl::<BytecodeAnalysisTestSimpleLoopTest>::new_bytecode_analysis_test_simple_loop_test(
                     ),
                 ))
@@ -1056,7 +1063,7 @@ pub static BYTECODE_ANALYSIS_TEST_SIMPLE_LOOP_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeAnalysisTestSimpleLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestSimpleLoopTestVtable {
         destroy: BytecodeAnalysisTestSimpleLoopTest::destroy,
         delete: |p0| unsafe {
@@ -1083,7 +1090,7 @@ impl BytecodeAnalysisTestTryCatchTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
@@ -1093,68 +1100,71 @@ impl BytecodeAnalysisTestTryCatchTest {
         let reg_context = Register::new(2);
         // Kill r0.
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b".LLL\0"),
-            rt::literal(b"LLL.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b".LLL\0"), rt::literal(b"LLL.\0"));
         rt::scoped!(
             TryCatchBuilder,
-            try_builder = TryCatchBuilder::new(
-                builder,
-                std::ptr::null_mut::<BlockCoverageBuilder>(),
-                std::ptr::null_mut::<TryCatchStatement>(),
-                CatchPrediction::CAUGHT
-            )
+            try_builder = TryCatchBuilder::new(builder, ptr::null_mut(), ptr::null_mut(), CatchPrediction::CAUGHT)
         );
         TryCatchBuilder::begin_try(&raw mut try_builder, reg_context);
         // Gen r0.
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"LLL.\0"),
-            rt::literal(b".LLL\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"LLL.\0"), rt::literal(b".LLL\0"));
         // Kill r0.
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b".LLL\0"),
-            rt::literal(b".LL.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b".LLL\0"), rt::literal(b".LL.\0"));
         BytecodeArrayBuilder::call_runtime(builder, FunctionId::Throw);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b".LL.\0"),
-            rt::literal(b".LLL\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b".LL.\0"), rt::literal(b".LLL\0"));
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_0);
         // Star can't throw, so doesn't take handler liveness
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"...L\0"));
         TryCatchBuilder::end_try(&raw mut try_builder, true);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"...L\0"));
         // Catch
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_1);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b".L..\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b".L..\0"), rt::literal(b"...L\0"));
         TryCatchBuilder::end_catch(&raw mut try_builder);
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -1172,12 +1182,12 @@ pub static BYTECODE_ANALYSIS_TEST_TRY_CATCH_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_bytecode_analysis_test_try_catch_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_TRY_CATCH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryCatch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1195,10 +1205,7 @@ pub unsafe fn start_bytecode_analysis_test_try_catch_test_test_info() {
                 260,
             ),
             UniquePtrBytecodeAnalysisTestTryCatchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeAnalysisTestTryCatchTest>,
-                    UniquePtrBytecodeAnalysisTestTryCatchTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestTryCatchTest>(
                     TestFactoryImpl::<BytecodeAnalysisTestTryCatchTest>::new_bytecode_analysis_test_try_catch_test(),
                 ))
                 .0,
@@ -1233,7 +1240,7 @@ pub static BYTECODE_ANALYSIS_TEST_TRY_CATCH_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeAnalysisTestTryCatchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestTryCatchTestVtable {
         destroy: BytecodeAnalysisTestTryCatchTest::destroy,
         delete: |p0| unsafe {
@@ -1264,7 +1271,7 @@ impl BytecodeAnalysisTestDiamondInLoopTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
@@ -1274,21 +1281,15 @@ impl BytecodeAnalysisTestDiamondInLoopTest {
         rt::scoped!(VectorStringPairString, expected_liveness = VectorStringPairString::new());
         let reg_0 = Register::new(0);
         {
-            rt::object!(
-                loop_builder = LoopBuilder::construct(
-                    builder,
-                    std::ptr::null_mut::<BlockCoverageBuilder>(),
-                    std::ptr::null_mut::<AstNode>(),
-                    spec_
-                )
-            );
+            rt::object!(loop_builder = LoopBuilder::construct(builder, ptr::null_mut(), ptr::null_mut(), spec_));
             LoopBuilder::loop_header(loop_builder);
             BytecodeArrayBuilder::load_undefined(builder);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L...\0"),
-                rt::literal(b"L..L\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"L..L\0"));
             BytecodeArrayBuilder::jump_if_true(
                 builder,
                 ToBooleanMode::ConvertToBoolean,
@@ -1296,54 +1297,61 @@ impl BytecodeAnalysisTestDiamondInLoopTest {
                     loop_builder as *mut BreakableControlFlowBuilder,
                 )),
             );
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L..L\0"),
-                rt::literal(b"L..L\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L..L\0"), rt::literal(b"L..L\0"));
             let mut ld1_label = BytecodeLabel::new();
             let mut end_label = BytecodeLabel::new();
             BytecodeArrayBuilder::jump_if_true(builder, ToBooleanMode::ConvertToBoolean, &raw mut ld1_label);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L..L\0"),
-                rt::literal(b"L...\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L..L\0"), rt::literal(b"L...\0"));
             BytecodeArrayBuilder::jump(builder, &raw mut end_label);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L...\0"),
-                rt::literal(b"L...\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"L...\0"));
             BytecodeArrayBuilder::bind(builder, &raw mut ld1_label);
             // Gen r0.
             BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_0);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L...\0"),
-                rt::literal(b"L...\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"L...\0"));
             BytecodeArrayBuilder::bind(builder, &raw mut end_label);
             LoopBuilder::bind_continue_target(loop_builder);
-            LoopBuilder::jump_to_header(loop_builder, 0, std::ptr::null_mut::<LoopBuilder>());
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"L...\0"),
-                rt::literal(b"L...\0"),
-            );
+            LoopBuilder::jump_to_header(loop_builder, 0, ptr::null_mut());
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"L...\0"));
         }
         BytecodeArrayBuilder::load_undefined(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"....\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"....\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -1360,7 +1368,7 @@ pub static BYTECODE_ANALYSIS_TEST_DIAMOND_IN_LOOP_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_bytecode_analysis_test_diamond_in_loop_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_DIAMOND_IN_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondInLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 309), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 309), UniquePtrBytecodeAnalysisTestDiamondInLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeAnalysisTestDiamondInLoopTest>, UniquePtrBytecodeAnalysisTestDiamondInLoopTest>(TestFactoryImpl::<BytecodeAnalysisTestDiamondInLoopTest>::new_bytecode_analysis_test_diamond_in_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondInLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 309), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 309), UniquePtrBytecodeAnalysisTestDiamondInLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestDiamondInLoopTest>(TestFactoryImpl::<BytecodeAnalysisTestDiamondInLoopTest>::new_bytecode_analysis_test_diamond_in_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1390,7 +1398,7 @@ pub static BYTECODE_ANALYSIS_TEST_DIAMOND_IN_LOOP_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeAnalysisTestDiamondInLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestDiamondInLoopTestVtable {
         destroy: BytecodeAnalysisTestDiamondInLoopTest::destroy,
         delete: |p0| unsafe {
@@ -1437,7 +1445,7 @@ impl BytecodeAnalysisTestKillingLoopInsideLoopTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
@@ -1448,29 +1456,24 @@ impl BytecodeAnalysisTestKillingLoopInsideLoopTest {
         let reg_0 = Register::new(0);
         let reg_1 = Register::new(1);
         {
-            rt::object!(
-                loop_builder = LoopBuilder::construct(
-                    builder,
-                    std::ptr::null_mut::<BlockCoverageBuilder>(),
-                    std::ptr::null_mut::<AstNode>(),
-                    spec_
-                )
-            );
+            rt::object!(loop_builder = LoopBuilder::construct(builder, ptr::null_mut(), ptr::null_mut(), spec_));
             LoopBuilder::loop_header(loop_builder);
             // Gen r0.
             BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_0);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"LL..\0"),
-                rt::literal(b".L..\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"LL..\0"), rt::literal(b".L..\0"));
             // Gen r1.
             BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_1);
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b".L..\0"),
-                rt::literal(b".L.L\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b".L..\0"), rt::literal(b".L.L\0"));
             BytecodeArrayBuilder::jump_if_true(
                 builder,
                 ToBooleanMode::ConvertToBoolean,
@@ -1478,34 +1481,32 @@ impl BytecodeAnalysisTestKillingLoopInsideLoopTest {
                     loop_builder as *mut BreakableControlFlowBuilder,
                 )),
             );
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b".L.L\0"),
-                rt::literal(b".L..\0"),
-            );
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b".L.L\0"), rt::literal(b".L..\0"));
             {
                 rt::object!(
-                    inner_loop_builder = LoopBuilder::construct(
-                        builder,
-                        std::ptr::null_mut::<BlockCoverageBuilder>(),
-                        std::ptr::null_mut::<AstNode>(),
-                        spec_
-                    )
+                    inner_loop_builder = LoopBuilder::construct(builder, ptr::null_mut(), ptr::null_mut(), spec_)
                 );
                 LoopBuilder::loop_header(inner_loop_builder);
                 // Kill r0.
                 BytecodeArrayBuilder::load_undefined(builder);
-                VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                    &raw mut expected_liveness,
-                    rt::literal(b".L..\0"),
-                    rt::literal(b".L.L\0"),
-                );
+                VectorStringPairString::emplace_back_with_2_args::<
+                    *const [i8; 5],
+                    *const [i8; 5],
+                    *const [i8; 5],
+                    *const [i8; 5],
+                >(&raw mut expected_liveness, rt::literal(b".L..\0"), rt::literal(b".L.L\0"));
                 BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_0);
-                VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                    &raw mut expected_liveness,
-                    rt::literal(b".L.L\0"),
-                    rt::literal(b"LL.L\0"),
-                );
+                VectorStringPairString::emplace_back_with_2_args::<
+                    *const [i8; 5],
+                    *const [i8; 5],
+                    *const [i8; 5],
+                    *const [i8; 5],
+                >(&raw mut expected_liveness, rt::literal(b".L.L\0"), rt::literal(b"LL.L\0"));
                 BytecodeArrayBuilder::jump_if_true(
                     builder,
                     ToBooleanMode::ConvertToBoolean,
@@ -1513,39 +1514,44 @@ impl BytecodeAnalysisTestKillingLoopInsideLoopTest {
                         inner_loop_builder as *mut BreakableControlFlowBuilder,
                     )),
                 );
-                VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                    &raw mut expected_liveness,
-                    rt::literal(b"LL.L\0"),
-                    rt::literal(b"LL..\0"),
-                );
+                VectorStringPairString::emplace_back_with_2_args::<
+                    *const [i8; 5],
+                    *const [i8; 5],
+                    *const [i8; 5],
+                    *const [i8; 5],
+                >(&raw mut expected_liveness, rt::literal(b"LL.L\0"), rt::literal(b"LL..\0"));
                 LoopBuilder::bind_continue_target(inner_loop_builder);
                 LoopBuilder::jump_to_header(inner_loop_builder, 1, loop_builder);
-                VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                    &raw mut expected_liveness,
-                    rt::literal(b".L..\0"),
-                    rt::literal(b".L..\0"),
-                );
+                VectorStringPairString::emplace_back_with_2_args::<
+                    *const [i8; 5],
+                    *const [i8; 5],
+                    *const [i8; 5],
+                    *const [i8; 5],
+                >(&raw mut expected_liveness, rt::literal(b".L..\0"), rt::literal(b".L..\0"));
             }
             LoopBuilder::bind_continue_target(loop_builder);
-            LoopBuilder::jump_to_header(loop_builder, 0, std::ptr::null_mut::<LoopBuilder>());
-            VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-                &raw mut expected_liveness,
-                rt::literal(b"LL..\0"),
-                rt::literal(b"LL..\0"),
-            );
+            LoopBuilder::jump_to_header(loop_builder, 0, ptr::null_mut());
+            VectorStringPairString::emplace_back_with_2_args::<
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+                *const [i8; 5],
+            >(&raw mut expected_liveness, rt::literal(b"LL..\0"), rt::literal(b"LL..\0"));
         }
         BytecodeArrayBuilder::load_undefined(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"....\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"....\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -1562,7 +1568,7 @@ pub static BYTECODE_ANALYSIS_TEST_KILLING_LOOP_INSIDE_LOOP_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_bytecode_analysis_test_killing_loop_inside_loop_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_KILLING_LOOP_INSIDE_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KillingLoopInsideLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 364)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 364), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 364), UniquePtrBytecodeAnalysisTestKillingLoopInsideLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeAnalysisTestKillingLoopInsideLoopTest>, UniquePtrBytecodeAnalysisTestKillingLoopInsideLoopTest>(TestFactoryImpl::<BytecodeAnalysisTestKillingLoopInsideLoopTest>::new_bytecode_analysis_test_killing_loop_inside_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KillingLoopInsideLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 364)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 364), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 364), UniquePtrBytecodeAnalysisTestKillingLoopInsideLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestKillingLoopInsideLoopTest>(TestFactoryImpl::<BytecodeAnalysisTestKillingLoopInsideLoopTest>::new_bytecode_analysis_test_killing_loop_inside_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1592,7 +1598,7 @@ pub static BYTECODE_ANALYSIS_TEST_KILLING_LOOP_INSIDE_LOOP_TEST_VTABLE: rt::Cons
     rt::VTable<BytecodeAnalysisTestKillingLoopInsideLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestKillingLoopInsideLoopTestVtable {
         destroy: BytecodeAnalysisTestKillingLoopInsideLoopTest::destroy,
         delete: |p0| unsafe {
@@ -1619,7 +1625,7 @@ impl BytecodeAnalysisTestSuspendPointTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
@@ -1629,73 +1635,83 @@ impl BytecodeAnalysisTestSuspendPointTest {
         let reg_gen = Register::new(2);
         let gen_jump_table = BytecodeArrayBuilder::allocate_jump_table(builder, 1, 0);
         BytecodeArrayBuilder::switch_on_generator_state(builder, reg_gen, gen_jump_table);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..L.\0"),
-            rt::literal(b"..L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..L.\0"), rt::literal(b"..L.\0"));
         BytecodeArrayBuilder::load_undefined(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"....\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"....\0"), rt::literal(b"...L\0"));
         // Store some arbitrary value into the generator register so that this
         // register is dead by the time we reach switch_on_generator_state (this matches
         // real generator bytecode and is DCHECKed in the bytecode analysis).
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_gen);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"..L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"..L.\0"));
         BytecodeArrayBuilder::load_undefined(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..L.\0"),
-            rt::literal(b"..LL\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..L.\0"), rt::literal(b"..LL\0"));
         // Reg 0 is read after the resume, so should be live up to here (and is killed
         // here).
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"..LL\0"),
-            rt::literal(b"L.LL\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"..LL\0"), rt::literal(b"L.LL\0"));
         // Reg 1 is never read, so should be dead already and this store shouldn't
         // change it.
         BytecodeArrayBuilder::store_accumulator_in_register(builder, reg_1);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"L.LL\0"),
-            rt::literal(b"L.LL\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"L.LL\0"), rt::literal(b"L.LL\0"));
         BytecodeArrayBuilder::suspend_generator(builder, reg_gen, BytecodeUtils::new_register_list(0, 3), 0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"L.LL\0"),
-            rt::literal(b"L.L.\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"L.LL\0"), rt::literal(b"L.L.\0"));
         BytecodeArrayBuilder::bind_bytecode_jump_table(builder, gen_jump_table, 0);
         BytecodeArrayBuilder::resume_generator(builder, reg_gen, BytecodeUtils::new_register_list(0, 1));
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"L.L.\0"),
-            rt::literal(b"L...\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"L.L.\0"), rt::literal(b"L...\0"));
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_0);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"L...\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"L...\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -1712,7 +1728,7 @@ pub static BYTECODE_ANALYSIS_TEST_SUSPEND_POINT_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_bytecode_analysis_test_suspend_point_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_SUSPEND_POINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SuspendPoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 443), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 443), UniquePtrBytecodeAnalysisTestSuspendPointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeAnalysisTestSuspendPointTest>, UniquePtrBytecodeAnalysisTestSuspendPointTest>(TestFactoryImpl::<BytecodeAnalysisTestSuspendPointTest>::new_bytecode_analysis_test_suspend_point_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SuspendPoint".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 443), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 443), UniquePtrBytecodeAnalysisTestSuspendPointTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestSuspendPointTest>(TestFactoryImpl::<BytecodeAnalysisTestSuspendPointTest>::new_bytecode_analysis_test_suspend_point_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1742,7 +1758,7 @@ pub static BYTECODE_ANALYSIS_TEST_SUSPEND_POINT_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeAnalysisTestSuspendPointTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestSuspendPointTestVtable {
         destroy: BytecodeAnalysisTestSuspendPointTest::destroy,
         delete: |p0| unsafe {
@@ -1769,7 +1785,7 @@ impl BytecodeAnalysisTestJumpIfToBooleanTryCatchTest {
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
-                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                ptr::null_mut(),
                 RecordingMode::RECORD_SOURCE_POSITIONS
             )
         );
@@ -1778,42 +1794,41 @@ impl BytecodeAnalysisTestJumpIfToBooleanTryCatchTest {
         let reg_context = Register::new(2);
         rt::scoped!(
             TryCatchBuilder,
-            try_builder = TryCatchBuilder::new(
-                builder,
-                std::ptr::null_mut::<BlockCoverageBuilder>(),
-                std::ptr::null_mut::<TryCatchStatement>(),
-                CatchPrediction::CAUGHT
-            )
+            try_builder = TryCatchBuilder::new(builder, ptr::null_mut(), ptr::null_mut(), CatchPrediction::CAUGHT)
         );
         TryCatchBuilder::begin_try(&raw mut try_builder, reg_context);
         let mut label = BytecodeLabel::new();
         BytecodeArrayBuilder::jump_if_true(builder, ToBooleanMode::ConvertToBoolean, &raw mut label);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"...L\0"));
         BytecodeArrayBuilder::bind(builder, &raw mut label);
         TryCatchBuilder::end_try(&raw mut try_builder, true);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"...L\0"));
         // Catch
         BytecodeArrayBuilder::load_accumulator_with_register(builder, reg_1);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b".L..\0"),
-            rt::literal(b"...L\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b".L..\0"), rt::literal(b"...L\0"));
         TryCatchBuilder::end_catch(&raw mut try_builder);
         BytecodeArrayBuilder::return_(builder);
-        VectorStringPairString::emplace_back::<*const [i8; 5], *const [i8; 5], *const [i8; 5], *const [i8; 5]>(
-            &raw mut expected_liveness,
-            rt::literal(b"...L\0"),
-            rt::literal(b"....\0"),
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+            *const [i8; 5],
+        >(&raw mut expected_liveness, rt::literal(b"...L\0"), rt::literal(b"....\0"));
         let bytecode = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
@@ -1831,7 +1846,7 @@ pub static BYTECODE_ANALYSIS_TEST_JUMP_IF_TO_BOOLEAN_TRY_CATCH_TEST_TEST_INFO: r
 
 pub unsafe fn start_bytecode_analysis_test_jump_if_to_boolean_try_catch_test_test_info() {
     *BYTECODE_ANALYSIS_TEST_JUMP_IF_TO_BOOLEAN_TRY_CATCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpIfToBooleanTryCatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 499)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 499), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 499), UniquePtrBytecodeAnalysisTestJumpIfToBooleanTryCatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeAnalysisTestJumpIfToBooleanTryCatchTest>, UniquePtrBytecodeAnalysisTestJumpIfToBooleanTryCatchTest>(TestFactoryImpl::<BytecodeAnalysisTestJumpIfToBooleanTryCatchTest>::new_bytecode_analysis_test_jump_if_to_boolean_try_catch_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpIfToBooleanTryCatch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 499)).0, get_type_id_bytecode_analysis_test(), SuiteApiResolver::<BytecodeAnalysisTest>::get_set_up_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 499), SuiteApiResolver::<BytecodeAnalysisTest>::get_tear_down_case_or_suite_bytecode_analysis_test(c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(), 499), UniquePtrBytecodeAnalysisTestJumpIfToBooleanTryCatchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeAnalysisTestJumpIfToBooleanTryCatchTest>(TestFactoryImpl::<BytecodeAnalysisTestJumpIfToBooleanTryCatchTest>::new_bytecode_analysis_test_jump_if_to_boolean_try_catch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1861,7 +1876,7 @@ pub static BYTECODE_ANALYSIS_TEST_JUMP_IF_TO_BOOLEAN_TRY_CATCH_TEST_VTABLE: rt::
     rt::VTable<BytecodeAnalysisTestJumpIfToBooleanTryCatchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeAnalysisTestJumpIfToBooleanTryCatchTestVtable {
         destroy: BytecodeAnalysisTestJumpIfToBooleanTryCatchTest::destroy,
         delete: |p0| unsafe {

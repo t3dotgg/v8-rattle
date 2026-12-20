@@ -58,7 +58,7 @@ impl PlacementImpl<FlatHashMapFn> {
 
 impl NoDestructor<FlatHashMapFn> {
     #[inline]
-    pub unsafe fn construct_with_x(this: *mut Self, x: *mut FlatHashMapFn) {
+    pub unsafe fn construct_with_fast_type_id_type(this: *mut Self, x: *mut FlatHashMapFn) {
         PlacementImpl::<FlatHashMapFn>::construct_from_fast_type_id_type(&raw mut (*this).impl_, x);
     }
 

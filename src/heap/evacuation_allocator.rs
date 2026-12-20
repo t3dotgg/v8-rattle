@@ -15,10 +15,12 @@ use crate::src::common::globals::{
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::allocation_result::{AllocationOrigin, AllocationResult};
 use crate::src::heap::heap::Heap;
-use crate::src::heap::main_allocator::{IN_GC_STATIC, InGCTag, MainAllocator};
+use crate::src::heap::main_allocator::{IN_GC_STATIC, MainAllocator};
 use crate::src::heap::new_spaces::NewSpace;
-use crate::src::heap::paged_spaces::{CompactionSpace, CompactionSpaceCollection, PagedSpaceBase};
+use crate::src::heap::paged_spaces::{CompactionSpaceCollection, PagedSpaceBase};
 use crate::src::objects::tagged::TaggedHeapObject;
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::heap_allocator::HeapAllocator};
 
 /// Allocator encapsulating thread-local allocation durning collection. Assumes
 /// that all other allocations also go through EvacuationAllocator.
@@ -82,6 +84,7 @@ impl EvacuationAllocator {
     ) -> AllocationResult {
         // TODO(425150995): We should have uint versions for allocation to avoid
         // introducing OOBs via sign-extended ints along the way.
+        // DCHECK_IMPLIES(!shared_space_allocator, space != SHARED_SPACE);
         object_size = object_size;
         match space {
             AllocationSpace::NEW_SPACE => MainAllocator::allocate_raw(
@@ -133,6 +136,9 @@ impl EvacuationAllocator {
         OptionalMainAllocator::construct(&raw mut (*this).shared_space_allocator);
         OptionalMainAllocator::construct(&raw mut (*this).trusted_space_allocator);
         if !(*this).new_space.is_null() {
+            rt::dcheck!(!MainAllocator::is_lab_valid(HeapAllocator::new_space_allocator(Heap::allocator(
+                (*this).heap
+            ))));
             OptionalMainAllocator::emplace_heap_ref(
                 &raw mut (*this).new_space_allocator,
                 &raw mut heap,
@@ -140,27 +146,27 @@ impl EvacuationAllocator {
                 IN_GC_STATIC.p(),
             );
         }
-        OptionalMainAllocator::emplace_ref_ptr::<Heap, CompactionSpace, InGCTag>(
+        OptionalMainAllocator::emplace_ref_ptr(
             &raw mut (*this).old_space_allocator,
             &raw mut heap,
             &mut CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::OLD_SPACE),
             IN_GC_STATIC.p(),
         );
-        OptionalMainAllocator::emplace_ref_ptr::<Heap, CompactionSpace, InGCTag>(
+        OptionalMainAllocator::emplace_ref_ptr(
             &raw mut (*this).code_space_allocator,
             &raw mut heap,
             &mut CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::CODE_SPACE),
             IN_GC_STATIC.p(),
         );
         if Isolate::has_shared_space(Isolate::from_heap((*this).heap)) {
-            OptionalMainAllocator::emplace_ref_ptr::<Heap, CompactionSpace, InGCTag>(
+            OptionalMainAllocator::emplace_ref_ptr(
                 &raw mut (*this).shared_space_allocator,
                 &raw mut heap,
                 &mut CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::SHARED_SPACE),
                 IN_GC_STATIC.p(),
             );
         }
-        OptionalMainAllocator::emplace_ref_ptr::<Heap, CompactionSpace, InGCTag>(
+        OptionalMainAllocator::emplace_ref_ptr(
             &raw mut (*this).trusted_space_allocator,
             &raw mut heap,
             &mut CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::TRUSTED_SPACE),
@@ -174,6 +180,7 @@ impl EvacuationAllocator {
         object: TaggedHeapObject,
         mut object_size: SafeHeapObjectSize,
     ) {
+        // DCHECK_IMPLIES(!shared_space_allocator, space != SHARED_SPACE);
         // TODO(425150995): We should have uint versions for allocation to avoid
         // introducing OOBs via sign-extended ints along the way.
         let unsafe_object_size = *SafeHeapObjectSize::value_mut(&raw mut object_size) as i32;

@@ -56,8 +56,8 @@ pub unsafe fn atan(x: f64) -> f64 {
     let x_sign = xbits.base.is_neg();
     xbits = xbits.base.abs();
     let x_abs = xbits.base.uintval();
-    let x_exp = (x_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as i32
-        - FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS;
+    let x_exp = (x_abs.wrapping_shr(FPLayoutIEEE754Binary64::FRACTION_LEN as u32) as i32)
+        .wrapping_sub(FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS);
     // |x| < 1.
     if x_exp < 0 {
         if x_exp < -26 {

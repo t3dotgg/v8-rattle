@@ -4,11 +4,11 @@
 //
 // From test/unittests/compiler/run-jsexceptions-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::{Maybe, just};
 use crate::include::v8_message::Message;
-use crate::include::v8_primitive::String;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrRunJSExceptionsTestCatchBreakTest, UniquePtrRunJSExceptionsTestCatchCallTest,
@@ -23,7 +23,6 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq};
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::objects::Object;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
@@ -50,16 +49,16 @@ impl RunJSExceptionsTestThrowTest {
                 0
             )
         );
-        FunctionTester::check_throws_with_b(
+        FunctionTester::check_throws_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"new Error".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"new Error".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
         );
     }
 }
@@ -69,12 +68,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Throw".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -92,10 +91,7 @@ pub unsafe fn start_test_info() {
                 15,
             ),
             UniquePtrRunJSExceptionsTestThrowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSExceptionsTestThrowTest>,
-                    UniquePtrRunJSExceptionsTestThrowTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestThrowTest>(
                     TestFactoryImpl::<RunJSExceptionsTestThrowTest>::new_run_js_exceptions_test_throw_test(),
                 ))
                 .0,
@@ -131,7 +127,7 @@ pub struct RunJSExceptionsTestThrowTestVtable {
 pub static RUN_JS_EXCEPTIONS_TEST_THROW_TEST_VTABLE: rt::Const<(rt::VTable<RunJSExceptionsTestThrowTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSExceptionsTestThrowTestVtable {
             destroy: RunJSExceptionsTestThrowTest::destroy,
             delete: |p0| unsafe {
@@ -161,49 +157,49 @@ impl RunJSExceptionsTestThrowMessagePositionTest {
             )
         );
         let context = Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let mut message = FunctionTester::check_throws_return_message_with_b(
+        let mut message = FunctionTester::check_throws_return_message_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
         check_eq!(
             2,
-            Message::get_line_number(Local::<Message>::arrow(&raw const message), context).from_maybe(&-1),
+            Message::get_line_number(Local::arrow(&raw const message), context).from_maybe(&-1),
             c"2 == message->GetLineNumber(context).FromMaybe(-1)"
         );
         check_eq!(
             40,
-            Message::get_start_position(Local::<Message>::arrow(&raw const message)),
+            Message::get_start_position(Local::arrow(&raw const message)),
             c"40 == message->GetStartPosition()"
         );
-        message = FunctionTester::check_throws_return_message_with_b(
+        message = FunctionTester::check_throws_return_message_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
         check_eq!(
             3,
-            Message::get_line_number(Local::<Message>::arrow(&raw const message), context).from_maybe(&-1),
+            Message::get_line_number(Local::arrow(&raw const message), context).from_maybe(&-1),
             c"3 == message->GetLineNumber(context).FromMaybe(-1)"
         );
         check_eq!(
             67,
-            Message::get_start_position(Local::<Message>::arrow(&raw const message)),
+            Message::get_start_position(Local::arrow(&raw const message)),
             c"67 == message->GetStartPosition()"
         );
-        message = FunctionTester::check_throws_return_message_with_b(
+        message = FunctionTester::check_throws_return_message_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 3.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
         check_eq!(
             4,
-            Message::get_line_number(Local::<Message>::arrow(&raw const message), context).from_maybe(&-1),
+            Message::get_line_number(Local::arrow(&raw const message), context).from_maybe(&-1),
             c"4 == message->GetLineNumber(context).FromMaybe(-1)"
         );
         check_eq!(
             95,
-            Message::get_start_position(Local::<Message>::arrow(&raw const message)),
+            Message::get_start_position(Local::arrow(&raw const message)),
             c"95 == message->GetStartPosition()"
         );
     }
@@ -213,7 +209,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_POSITION_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_run_js_exceptions_test_throw_message_position_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_POSITION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessagePosition".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 23), UniquePtrRunJSExceptionsTestThrowMessagePositionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestThrowMessagePositionTest>, UniquePtrRunJSExceptionsTestThrowMessagePositionTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessagePositionTest>::new_run_js_exceptions_test_throw_message_position_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessagePosition".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 23), UniquePtrRunJSExceptionsTestThrowMessagePositionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestThrowMessagePositionTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessagePositionTest>::new_run_js_exceptions_test_throw_message_position_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -247,7 +243,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_POSITION_TEST_VTABLE: rt::Const<
     rt::VTable<RunJSExceptionsTestThrowMessagePositionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestThrowMessagePositionTestVtable {
         destroy: RunJSExceptionsTestThrowMessagePositionTest::destroy,
         delete: |p0| unsafe {
@@ -277,19 +273,19 @@ impl RunJSExceptionsTestThrowMessageDirectlyTest {
             )
         );
         let context = Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let t_2 = just::<bool>(true);
-        let mut message = FunctionTester::check_throws_return_message_with_b(
+        let t_2 = just(true);
+        let mut message = FunctionTester::check_throws_return_message_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"Wat?".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Wat?".as_ptr())),
         );
         check!(
             Maybe::<bool>::eq(
                 &raw const t_2,
                 &Value::equals(
-                    Local::<String>::arrow(&Message::get(Local::<Message>::arrow(&raw const message))) as *const Value,
+                    Local::arrow(&Message::get(Local::arrow(&raw const message))) as *const Value,
                     context,
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                    Local::from_local(TestWithIsolate::new_string(
                         this as *mut TestWithIsolate,
                         c"Uncaught Error: Wat?".as_ptr()
                     ))
@@ -297,18 +293,18 @@ impl RunJSExceptionsTestThrowMessageDirectlyTest {
             ),
             c"t == message->Get()->Equals(context, NewString(\"Uncaught Error: Wat?\"))"
         );
-        message = FunctionTester::check_throws_return_message_with_b(
+        message = FunctionTester::check_throws_return_message_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"Kaboom!".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Kaboom!".as_ptr())),
         );
         check!(
             Maybe::<bool>::eq(
                 &raw const t_2,
                 &Value::equals(
-                    Local::<String>::arrow(&Message::get(Local::<Message>::arrow(&raw const message))) as *const Value,
+                    Local::arrow(&Message::get(Local::arrow(&raw const message))) as *const Value,
                     context,
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                    Local::from_local(TestWithIsolate::new_string(
                         this as *mut TestWithIsolate,
                         c"Uncaught Kaboom!".as_ptr()
                     ))
@@ -323,7 +319,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_run_js_exceptions_test_throw_message_directly_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessageDirectly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 48)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 48), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 48), UniquePtrRunJSExceptionsTestThrowMessageDirectlyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestThrowMessageDirectlyTest>, UniquePtrRunJSExceptionsTestThrowMessageDirectlyTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessageDirectlyTest>::new_run_js_exceptions_test_throw_message_directly_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessageDirectly".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 48)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 48), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 48), UniquePtrRunJSExceptionsTestThrowMessageDirectlyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestThrowMessageDirectlyTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessageDirectlyTest>::new_run_js_exceptions_test_throw_message_directly_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -358,7 +354,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_VTABLE: rt::Const<
     rt::VTable<RunJSExceptionsTestThrowMessageDirectlyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestThrowMessageDirectlyTestVtable {
         destroy: RunJSExceptionsTestThrowMessageDirectlyTest::destroy,
         delete: |p0| unsafe {
@@ -388,19 +384,19 @@ impl RunJSExceptionsTestThrowMessageIndirectlyTest {
             )
         );
         let context = Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let t_2 = just::<bool>(true);
-        let mut message = FunctionTester::check_throws_return_message_with_b(
+        let t_2 = just(true);
+        let mut message = FunctionTester::check_throws_return_message_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"Wat?".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Wat?".as_ptr())),
         );
         check!(
             Maybe::<bool>::eq(
                 &raw const t_2,
                 &Value::equals(
-                    Local::<String>::arrow(&Message::get(Local::<Message>::arrow(&raw const message))) as *const Value,
+                    Local::arrow(&Message::get(Local::arrow(&raw const message))) as *const Value,
                     context,
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                    Local::from_local(TestWithIsolate::new_string(
                         this as *mut TestWithIsolate,
                         c"Uncaught Error: Wat?".as_ptr()
                     ))
@@ -408,18 +404,18 @@ impl RunJSExceptionsTestThrowMessageIndirectlyTest {
             ),
             c"t == message->Get()->Equals(context, NewString(\"Uncaught Error: Wat?\"))"
         );
-        message = FunctionTester::check_throws_return_message_with_b(
+        message = FunctionTester::check_throws_return_message_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"Kaboom!".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Kaboom!".as_ptr())),
         );
         check!(
             Maybe::<bool>::eq(
                 &raw const t_2,
                 &Value::equals(
-                    Local::<String>::arrow(&Message::get(Local::<Message>::arrow(&raw const message))) as *const Value,
+                    Local::arrow(&Message::get(Local::arrow(&raw const message))) as *const Value,
                     context,
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                    Local::from_local(TestWithIsolate::new_string(
                         this as *mut TestWithIsolate,
                         c"Uncaught Kaboom!".as_ptr()
                     ))
@@ -434,7 +430,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_run_js_exceptions_test_throw_message_indirectly_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessageIndirectly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 66), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 66), UniquePtrRunJSExceptionsTestThrowMessageIndirectlyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestThrowMessageIndirectlyTest>, UniquePtrRunJSExceptionsTestThrowMessageIndirectlyTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessageIndirectlyTest>::new_run_js_exceptions_test_throw_message_indirectly_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessageIndirectly".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 66), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 66), UniquePtrRunJSExceptionsTestThrowMessageIndirectlyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestThrowMessageIndirectlyTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessageIndirectlyTest>::new_run_js_exceptions_test_throw_message_indirectly_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -468,7 +464,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_VTABLE: rt::Cons
     rt::VTable<RunJSExceptionsTestThrowMessageIndirectlyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestThrowMessageIndirectlyTestVtable {
         destroy: RunJSExceptionsTestThrowMessageIndirectlyTest::destroy,
         delete: |p0| unsafe {
@@ -494,7 +490,7 @@ impl RunJSExceptionsTestCatchTest {
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-B-".as_ptr())),
         );
     }
 }
@@ -504,12 +500,12 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_run_js_exceptions_test_catch_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_CATCH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Catch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -527,10 +523,7 @@ pub unsafe fn start_run_js_exceptions_test_catch_test_test_info() {
                 88,
             ),
             UniquePtrRunJSExceptionsTestCatchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSExceptionsTestCatchTest>,
-                    UniquePtrRunJSExceptionsTestCatchTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestCatchTest>(
                     TestFactoryImpl::<RunJSExceptionsTestCatchTest>::new_run_js_exceptions_test_catch_test(),
                 ))
                 .0,
@@ -566,7 +559,7 @@ pub struct RunJSExceptionsTestCatchTestVtable {
 pub static RUN_JS_EXCEPTIONS_TEST_CATCH_TEST_VTABLE: rt::Const<(rt::VTable<RunJSExceptionsTestCatchTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSExceptionsTestCatchTestVtable {
             destroy: RunJSExceptionsTestCatchTest::destroy,
             delete: |p0| unsafe {
@@ -592,7 +585,7 @@ impl RunJSExceptionsTestCatchNestedTest {
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-C-".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-B-C-".as_ptr())),
         );
     }
 }
@@ -602,12 +595,12 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_NESTED_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_run_js_exceptions_test_catch_nested_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_CATCH_NESTED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CatchNested".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -625,10 +618,7 @@ pub unsafe fn start_run_js_exceptions_test_catch_nested_test_test_info() {
                 105,
             ),
             UniquePtrRunJSExceptionsTestCatchNestedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSExceptionsTestCatchNestedTest>,
-                    UniquePtrRunJSExceptionsTestCatchNestedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestCatchNestedTest>(
                     TestFactoryImpl::<RunJSExceptionsTestCatchNestedTest>::new_run_js_exceptions_test_catch_nested_test(
                     ),
                 ))
@@ -666,7 +656,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_NESTED_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSExceptionsTestCatchNestedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestCatchNestedTestVtable {
         destroy: RunJSExceptionsTestCatchNestedTest::destroy,
         delete: |p0| unsafe {
@@ -690,23 +680,23 @@ impl RunJSExceptionsTestCatchBreakTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  L: try {    r += 'A-';    if (a) break L;    r += 'B-';    throw 'C-';  } catch (e) {    if (b) break L;    r += e;  }  r += 'D-';  return r;})".as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-D-".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-D-".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-D-".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-B-D-".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-C-D-".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-B-C-D-".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
         );
     }
 }
@@ -716,12 +706,12 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_BREAK_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_run_js_exceptions_test_catch_break_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_CATCH_BREAK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CatchBreak".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -739,10 +729,7 @@ pub unsafe fn start_run_js_exceptions_test_catch_break_test_test_info() {
                 127,
             ),
             UniquePtrRunJSExceptionsTestCatchBreakTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSExceptionsTestCatchBreakTest>,
-                    UniquePtrRunJSExceptionsTestCatchBreakTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestCatchBreakTest>(
                     TestFactoryImpl::<RunJSExceptionsTestCatchBreakTest>::new_run_js_exceptions_test_catch_break_test(),
                 ))
                 .0,
@@ -779,7 +766,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_BREAK_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSExceptionsTestCatchBreakTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestCatchBreakTestVtable {
         destroy: RunJSExceptionsTestCatchBreakTest::destroy,
         delete: |p0| unsafe {
@@ -804,16 +791,16 @@ impl RunJSExceptionsTestCatchCallTest {
         let src: *const i8 = c"(function(fun) {  var r = '-';  try {    r += 'A-';    return r + 'B-' + fun();  } catch (e) {    r += e;  }  return r;})".as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"function thrower() { throw 'T-'; }".as_ptr());
-        FunctionTester::check_call_with_a(
+        FunctionTester::check_call_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-T-".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_function(FunctionTester::new_function(t, c"thrower".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-T-".as_ptr())),
+            DirectHandle::from_handle_js_function(FunctionTester::new_function(t, c"thrower".as_ptr())),
         );
         TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"function returner() { return 'R-'; }".as_ptr());
-        FunctionTester::check_call_with_a(
+        FunctionTester::check_call_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-R-".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_function(FunctionTester::new_function(t, c"returner".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-B-R-".as_ptr())),
+            DirectHandle::from_handle_js_function(FunctionTester::new_function(t, c"returner".as_ptr())),
         );
     }
 }
@@ -823,12 +810,12 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_CALL_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_run_js_exceptions_test_catch_call_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_CATCH_CALL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CatchCall".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -846,10 +833,7 @@ pub unsafe fn start_run_js_exceptions_test_catch_call_test_test_info() {
                 150,
             ),
             UniquePtrRunJSExceptionsTestCatchCallTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSExceptionsTestCatchCallTest>,
-                    UniquePtrRunJSExceptionsTestCatchCallTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestCatchCallTest>(
                     TestFactoryImpl::<RunJSExceptionsTestCatchCallTest>::new_run_js_exceptions_test_catch_call_test(),
                 ))
                 .0,
@@ -886,7 +870,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_CALL_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSExceptionsTestCatchCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestCatchCallTestVtable {
         destroy: RunJSExceptionsTestCatchCallTest::destroy,
         delete: |p0| unsafe {
@@ -913,7 +897,7 @@ impl RunJSExceptionsTestFinallyTest {
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-B-".as_ptr())),
         );
     }
 }
@@ -923,12 +907,12 @@ pub static RUN_JS_EXCEPTIONS_TEST_FINALLY_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_run_js_exceptions_test_finally_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_FINALLY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Finally".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -946,10 +930,7 @@ pub unsafe fn start_run_js_exceptions_test_finally_test_test_info() {
                 170,
             ),
             UniquePtrRunJSExceptionsTestFinallyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSExceptionsTestFinallyTest>,
-                    UniquePtrRunJSExceptionsTestFinallyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestFinallyTest>(
                     TestFactoryImpl::<RunJSExceptionsTestFinallyTest>::new_run_js_exceptions_test_finally_test(),
                 ))
                 .0,
@@ -985,7 +966,7 @@ pub struct RunJSExceptionsTestFinallyTestVtable {
 pub static RUN_JS_EXCEPTIONS_TEST_FINALLY_TEST_VTABLE: rt::Const<(rt::VTable<RunJSExceptionsTestFinallyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSExceptionsTestFinallyTestVtable {
             destroy: RunJSExceptionsTestFinallyTest::destroy,
             delete: |p0| unsafe {
@@ -1009,23 +990,23 @@ impl RunJSExceptionsTestFinallyBreakTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  L: try {    r += 'A-';    if (a) return r;    r += 'B-';    if (b) break L;    r += 'C-';  } finally {    r += 'D-';  }  return r;})".as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-D-".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-B-D-".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-C-D-".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-A-B-C-D-".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
         );
     }
 }
@@ -1034,7 +1015,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_FINALLY_BREAK_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_js_exceptions_test_finally_break_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_FINALLY_BREAK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinallyBreak".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 186)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 186), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 186), UniquePtrRunJSExceptionsTestFinallyBreakTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestFinallyBreakTest>, UniquePtrRunJSExceptionsTestFinallyBreakTest>(TestFactoryImpl::<RunJSExceptionsTestFinallyBreakTest>::new_run_js_exceptions_test_finally_break_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinallyBreak".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 186)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 186), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 186), UniquePtrRunJSExceptionsTestFinallyBreakTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestFinallyBreakTest>(TestFactoryImpl::<RunJSExceptionsTestFinallyBreakTest>::new_run_js_exceptions_test_finally_break_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1066,7 +1047,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_FINALLY_BREAK_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSExceptionsTestFinallyBreakTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestFinallyBreakTestVtable {
         destroy: RunJSExceptionsTestFinallyBreakTest::destroy,
         delete: |p0| unsafe {
@@ -1092,10 +1073,10 @@ impl RunJSExceptionsTestDeoptTryTest {
             c"(function f(a) {  try {    %DeoptimizeFunction(f);    throw a;  } catch (e) {    return e + 1;  }})"
                 .as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
-        FunctionTester::check_call_with_a(
+        FunctionTester::check_call_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
     }
 }
@@ -1105,12 +1086,12 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_TRY_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_run_js_exceptions_test_deopt_try_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_DEOPT_TRY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DeoptTry".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1128,10 +1109,7 @@ pub unsafe fn start_run_js_exceptions_test_deopt_try_test_test_info() {
                 208,
             ),
             UniquePtrRunJSExceptionsTestDeoptTryTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSExceptionsTestDeoptTryTest>,
-                    UniquePtrRunJSExceptionsTestDeoptTryTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestDeoptTryTest>(
                     TestFactoryImpl::<RunJSExceptionsTestDeoptTryTest>::new_run_js_exceptions_test_deopt_try_test(),
                 ))
                 .0,
@@ -1168,7 +1146,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_TRY_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSExceptionsTestDeoptTryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestDeoptTryTestVtable {
         destroy: RunJSExceptionsTestDeoptTryTest::destroy,
         delete: |p0| unsafe {
@@ -1194,10 +1172,10 @@ impl RunJSExceptionsTestDeoptCatchTest {
             c"(function f(a) {  try {    throw a;  } catch (e) {    %DeoptimizeFunction(f);    return e + 1;  }})"
                 .as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
-        FunctionTester::check_call_with_a(
+        FunctionTester::check_call_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
     }
 }
@@ -1207,12 +1185,12 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_CATCH_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_run_js_exceptions_test_deopt_catch_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_DEOPT_CATCH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DeoptCatch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1230,10 +1208,7 @@ pub unsafe fn start_run_js_exceptions_test_deopt_catch_test_test_info() {
                 223,
             ),
             UniquePtrRunJSExceptionsTestDeoptCatchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSExceptionsTestDeoptCatchTest>,
-                    UniquePtrRunJSExceptionsTestDeoptCatchTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestDeoptCatchTest>(
                     TestFactoryImpl::<RunJSExceptionsTestDeoptCatchTest>::new_run_js_exceptions_test_deopt_catch_test(),
                 ))
                 .0,
@@ -1270,7 +1245,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_CATCH_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSExceptionsTestDeoptCatchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestDeoptCatchTestVtable {
         destroy: RunJSExceptionsTestDeoptCatchTest::destroy,
         delete: |p0| unsafe {
@@ -1296,10 +1271,10 @@ impl RunJSExceptionsTestDeoptFinallyReturnTest {
             c"(function f(a) {  try {    throw a;  } finally {    %DeoptimizeFunction(f);    return a + 1;  }})"
                 .as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
-        FunctionTester::check_call_with_a(
+        FunctionTester::check_call_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
     }
 }
@@ -1308,7 +1283,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RETURN_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_run_js_exceptions_test_deopt_finally_return_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RETURN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptFinallyReturn".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 238), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 238), UniquePtrRunJSExceptionsTestDeoptFinallyReturnTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestDeoptFinallyReturnTest>, UniquePtrRunJSExceptionsTestDeoptFinallyReturnTest>(TestFactoryImpl::<RunJSExceptionsTestDeoptFinallyReturnTest>::new_run_js_exceptions_test_deopt_finally_return_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptFinallyReturn".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 238), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 238), UniquePtrRunJSExceptionsTestDeoptFinallyReturnTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestDeoptFinallyReturnTest>(TestFactoryImpl::<RunJSExceptionsTestDeoptFinallyReturnTest>::new_run_js_exceptions_test_deopt_finally_return_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1340,7 +1315,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RETURN_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSExceptionsTestDeoptFinallyReturnTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestDeoptFinallyReturnTestVtable {
         destroy: RunJSExceptionsTestDeoptFinallyReturnTest::destroy,
         delete: |p0| unsafe {
@@ -1365,10 +1340,10 @@ impl RunJSExceptionsTestDeoptFinallyReThrowTest {
         let src: *const i8 =
             c"(function f(a) {  try {    throw a;  } finally {    %DeoptimizeFunction(f);  }})".as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
-        FunctionTester::check_throws_with_b(
+        FunctionTester::check_throws_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"new Error".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"new Error".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
     }
 }
@@ -1377,7 +1352,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RE_THROW_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_run_js_exceptions_test_deopt_finally_re_throw_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RE_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptFinallyReThrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 253), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 253), UniquePtrRunJSExceptionsTestDeoptFinallyReThrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestDeoptFinallyReThrowTest>, UniquePtrRunJSExceptionsTestDeoptFinallyReThrowTest>(TestFactoryImpl::<RunJSExceptionsTestDeoptFinallyReThrowTest>::new_run_js_exceptions_test_deopt_finally_re_throw_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptFinallyReThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 253), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 253), UniquePtrRunJSExceptionsTestDeoptFinallyReThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSExceptionsTestDeoptFinallyReThrowTest>(TestFactoryImpl::<RunJSExceptionsTestDeoptFinallyReThrowTest>::new_run_js_exceptions_test_deopt_finally_re_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1409,7 +1384,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RE_THROW_TEST_VTABLE: rt::Const<
     rt::VTable<RunJSExceptionsTestDeoptFinallyReThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSExceptionsTestDeoptFinallyReThrowTestVtable {
         destroy: RunJSExceptionsTestDeoptFinallyReThrowTest::destroy,
         delete: |p0| unsafe {

@@ -9,6 +9,8 @@
 //
 // From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/operations.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::redline::commands::minimize_command::{RunClosure, RunClosure_2, RunClosure_3, RunClosure_4};
 use crate::experimental::redline::commands::selftest_command::{RunCoverageCounterChecksClosure, RunSelftestClosure};
 use crate::experimental::redline::commands::selftest_selection::{
@@ -20,7 +22,7 @@ use crate::experimental::redline::commands::shell_command::{
 use crate::experimental::redline::copies::lib::type_traits;
 use crate::experimental::redline::core_::program::Program;
 use crate::experimental::redline::core_::selection::PickRelatedClosure;
-use crate::experimental::redline::corpus::corpus::{CorpusPickClosure, PickPartnerClosure, RarityStateEntry};
+use crate::experimental::redline::corpus::corpus::{CorpusPickClosure, PickPartnerClosure};
 use crate::experimental::redline::engine::fuzzer::{
     CommitClosure, FuzzOneClosure, StartClosure, WorkerProcessCrashClosure, WorkerProcessCrashClosure_2,
 };
@@ -41,120 +43,119 @@ use crate::experimental::redline::mutators::probing::ProbingMutatorMutateClosure
 use crate::lib::functional;
 use crate::lib::functional::{
     __is_null, __policy, __policy_func, __policy_func_16, __policy_func_19, __policy_func_99, __policy_storage,
-    __throw_bad_function_call_2, equal_to, function_2, function_3, less,
+    __throw_bad_function_call_2, equal_to, function_2, function_3,
 };
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::type_traits::{
-    __invoke_r, __invoke_r_2, __invoke_r_ref_vector, __invoke_r_ref_void_2, __invoke_r_void_5, false_type,
+    __invoke_r, __invoke_r_ref_2, __invoke_r_vector, __invoke_r_void, __invoke_r_void_4, false_type,
 };
-use crate::lib::typeinfo::type_info;
 use crate::lib::vector::vector;
 
 pub static CREATE_POLICY_RUN_CLOSURE_2: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_run_closure_2),
     __destroy: Some(__policy::__large_destroy_c_run_closure_2),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_PICK_RELATED_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_pick_related_closure),
     __destroy: Some(__policy::__large_destroy_c_pick_related_closure_3),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_RUN_CLOSURE_3: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_run_closure),
     __destroy: Some(__policy::__large_destroy_c_run_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_COMMIT_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_commit_closure),
     __destroy: Some(__policy::__large_destroy_c_commit_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_GEN_JIT_OPTIMIZE_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_gen_jit_optimize_closure),
     __destroy: Some(__policy::__large_destroy_c_gen_jit_optimize_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_MUTATE_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_mutate_closure),
     __destroy: Some(__policy::__large_destroy_c_mutate_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_REDUCE_CLOSURE_3: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_reduce_closure_2),
     __destroy: Some(__policy::__large_destroy_c_reduce_closure_2),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_PROCESS_CRASH_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_process_crash_closure),
     __destroy: Some(__policy::__large_destroy_c_process_crash_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_PICK_RELATED_CLOSURE_3: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_pick_related_closure_2),
     __destroy: Some(__policy::__large_destroy_c_pick_related_closure_4),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_REDUCE_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_reduce_closure_3),
     __destroy: Some(__policy::__large_destroy_c_reduce_closure_3),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_PICK_RELATED_CLOSURE_2: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_pick_related_closure_3),
     __destroy: Some(__policy::__large_destroy_c_pick_related_closure_2),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_PICK_RELATED_CLOSURE_4: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_pick_related_closure_4),
     __destroy: Some(__policy::__large_destroy_c_pick_related_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_FUZZ_ONE_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_fuzz_one_closure),
     __destroy: Some(__policy::__large_destroy_c_fuzz_one_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_REDUCE_CLOSURE_2: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_reduce_closure),
     __destroy: Some(__policy::__large_destroy_c_reduce_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_RUN_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_run_closure_3),
     __destroy: Some(__policy::__large_destroy_c_run_closure_3),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 impl __policy {
@@ -286,7 +287,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> bool> {
     #[inline]
     pub unsafe fn __call_func_process_crash_closure(__buf: *const __policy_storage) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut WorkerProcessCrashClosure_2;
-        __invoke_r::<*mut WorkerProcessCrashClosure_2, bool, WorkerProcessCrashClosure_2, (), ()>(func)
+        __invoke_r::<_, _, WorkerProcessCrashClosure_2>(func)
     }
 
     #[inline]
@@ -306,7 +307,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_process_crash_closure);
         (*this).__policy = __policy::__create::<WorkerProcessCrashClosure_2>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut WorkerProcessCrashClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -326,25 +327,25 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
     #[inline]
     pub unsafe fn __call_func_run_closure(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = *(*__buf).__large() as *mut RunClosure_2;
-        __invoke_r_2::<*mut RunClosure_2, *const string, bool, RunClosure_2, *const string, 0>(func, __args)
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_run_closure_2(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunClosure_4;
-        __invoke_r_2::<*mut RunClosure_4, *const string, bool, RunClosure_4, *const string, 0>(func, __args)
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_run_closure_3(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = *(*__buf).__large() as *mut RunClosure;
-        __invoke_r_2::<*mut RunClosure, *const string, bool, RunClosure, *const string, 0>(func, __args)
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_run_closure_4(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = *(*__buf).__large() as *mut RunClosure_3;
-        __invoke_r_2::<*mut RunClosure_3, *const string, bool, RunClosure_3, *const string, 0>(func, __args)
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -353,50 +354,37 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         __args: *const string,
     ) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunCoverageCounterChecksClosure;
-        __invoke_r_2::<
-            *mut RunCoverageCounterChecksClosure,
-            *const string,
-            bool,
-            RunCoverageCounterChecksClosure,
-            *const string,
-            0,
-        >(func, __args)
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_reduce_closure(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = *(*__buf).__large() as *mut ShellReduceClosure;
-        __invoke_r_2::<*mut ShellReduceClosure, *const string, bool, ShellReduceClosure, *const string, 0>(func, __args)
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_reduce_closure_2(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = *(*__buf).__large() as *mut ShellReduceClosure_2;
-        __invoke_r_2::<*mut ShellReduceClosure_2, *const string, bool, ShellReduceClosure_2, *const string, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_reduce_closure_3(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut ShellReduceClosure_4;
-        __invoke_r_2::<*mut ShellReduceClosure_4, *const string, bool, ShellReduceClosure_4, *const string, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_reduce_closure_4(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = *(*__buf).__large() as *mut ShellReduceClosure_3;
-        __invoke_r_2::<*mut ShellReduceClosure_3, *const string, bool, ShellReduceClosure_3, *const string, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_commit_closure(__buf: *const __policy_storage, __args: *const string) -> bool {
         let func = *(*__buf).__large() as *mut CommitClosure;
-        __invoke_r_2::<*mut CommitClosure, *const string, bool, CommitClosure, *const string, 0>(func, __args)
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -405,9 +393,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         __args: *const string,
     ) -> bool {
         let func = *(*__buf).__large() as *mut WorkerProcessCrashClosure;
-        __invoke_r_2::<*mut WorkerProcessCrashClosure, *const string, bool, WorkerProcessCrashClosure, *const string, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -427,7 +413,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_run_closure);
         (*this).__policy = __policy::__create::<RunClosure_2>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RunClosure_2, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -443,7 +429,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_run_closure_2);
         (*this).__policy = __policy::__create::<RunClosure_4>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RunClosure_4, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -459,7 +445,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_run_closure_3);
         (*this).__policy = __policy::__create::<RunClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RunClosure, RunClosure::new_move(__f));
         } else {
             *(*this).__buf.__large() =
@@ -476,7 +462,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_run_closure_4);
         (*this).__policy = __policy::__create::<RunClosure_3>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RunClosure_3, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -495,7 +481,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_run_coverage_counter_checks_closure);
         (*this).__policy = __policy::__create::<RunCoverageCounterChecksClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut RunCoverageCounterChecksClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<RunCoverageCounterChecksClosure>());
@@ -510,7 +496,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_reduce_closure);
         (*this).__policy = __policy::__create::<ShellReduceClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ShellReduceClosure, ShellReduceClosure::new_move(__f));
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -528,7 +514,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_reduce_closure_2);
         (*this).__policy = __policy::__create::<ShellReduceClosure_2>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ShellReduceClosure_2,
                 ShellReduceClosure_2::new_move(__f),
@@ -549,7 +535,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_reduce_closure_3);
         (*this).__policy = __policy::__create::<ShellReduceClosure_4>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ShellReduceClosure_4, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -566,7 +552,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_reduce_closure_4);
         (*this).__policy = __policy::__create::<ShellReduceClosure_3>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ShellReduceClosure_3, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -583,7 +569,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_commit_closure);
         (*this).__policy = __policy::__create::<CommitClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CommitClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -599,7 +585,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_process_crash_closure_string);
         (*this).__policy = __policy::__create::<WorkerProcessCrashClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut WorkerProcessCrashClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -624,14 +610,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const FakeComponent) -> b
         __args: *const FakeComponent,
     ) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CheckAdaptiveWindowClosure_2;
-        __invoke_r_2::<
-            *mut CheckAdaptiveWindowClosure_2,
-            *const FakeComponent,
-            bool,
-            CheckAdaptiveWindowClosure_2,
-            *const FakeComponent,
-            0,
-        >(func, __args)
+        __invoke_r_ref_2::<_, *const FakeComponent, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -640,14 +619,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const FakeComponent) -> b
         __args: *const FakeComponent,
     ) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CheckAdaptiveWindowClosure_3;
-        __invoke_r_2::<
-            *mut CheckAdaptiveWindowClosure_3,
-            *const FakeComponent,
-            bool,
-            CheckAdaptiveWindowClosure_3,
-            *const FakeComponent,
-            0,
-        >(func, __args)
+        __invoke_r_ref_2::<_, *const FakeComponent, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -656,14 +628,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const FakeComponent) -> b
         __args: *const FakeComponent,
     ) -> bool {
         let func = *(*__buf).__large() as *mut PickRelatedClosure<FakeComponent>;
-        __invoke_r_2::<
-            *mut PickRelatedClosure<FakeComponent>,
-            *const FakeComponent,
-            bool,
-            PickRelatedClosure<FakeComponent>,
-            *const FakeComponent,
-            0,
-        >(func, __args)
+        __invoke_r_ref_2::<_, *const FakeComponent, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -677,7 +642,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const FakeComponent) -> b
         }
         (*this).__func = Some(Self::__call_func_check_adaptive_window_closure_fake_component);
         (*this).__policy = __policy::__create::<CheckAdaptiveWindowClosure_2>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut CheckAdaptiveWindowClosure_2;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<CheckAdaptiveWindowClosure_2>());
@@ -695,7 +660,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const FakeComponent) -> b
         }
         (*this).__func = Some(Self::__call_func_check_adaptive_window_closure_fake_component_2);
         (*this).__policy = __policy::__create::<CheckAdaptiveWindowClosure_3>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut CheckAdaptiveWindowClosure_3;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<CheckAdaptiveWindowClosure_3>());
@@ -710,7 +675,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const FakeComponent) -> b
         }
         (*this).__func = Some(Self::__call_func_pick_related_closure_fake_component);
         (*this).__policy = __policy::__create::<PickRelatedClosure<FakeComponent>>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut PickRelatedClosure<FakeComponent>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -736,30 +701,19 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Generator) -> bool>
         __args: *const Generator,
     ) -> bool {
         let func = *(*__buf).__large() as *mut PickRelatedClosure<Generator>;
-        __invoke_r_2::<
-            *mut PickRelatedClosure<Generator>,
-            *const Generator,
-            bool,
-            PickRelatedClosure<Generator>,
-            *const Generator,
-            0,
-        >(func, __args)
+        __invoke_r_ref_2::<_, *const Generator, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_pick_closure_generator(__buf: *const __policy_storage, __args: *const Generator) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GeneratorSetPickClosure;
-        __invoke_r_2::<*mut GeneratorSetPickClosure, *const Generator, bool, GeneratorSetPickClosure, *const Generator, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *const Generator, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_pick_generator_closure(__buf: *const __policy_storage, __args: *const Generator) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut PickGeneratorClosure;
-        __invoke_r_2::<*mut PickGeneratorClosure, *const Generator, bool, PickGeneratorClosure, *const Generator, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *const Generator, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -770,7 +724,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Generator) -> bool>
         }
         (*this).__func = Some(Self::__call_func_pick_related_closure_generator);
         (*this).__policy = __policy::__create::<PickRelatedClosure<Generator>>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut PickRelatedClosure<Generator>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -788,7 +742,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Generator) -> bool>
         }
         (*this).__func = Some(Self::__call_func_pick_closure_generator);
         (*this).__policy = __policy::__create::<GeneratorSetPickClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GeneratorSetPickClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -806,7 +760,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Generator) -> bool>
         }
         (*this).__func = Some(Self::__call_func_pick_generator_closure);
         (*this).__policy = __policy::__create::<PickGeneratorClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut PickGeneratorClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -830,22 +784,13 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Mutator) -> bool> {
         __args: *const Mutator,
     ) -> bool {
         let func = *(*__buf).__large() as *mut PickRelatedClosure<Mutator>;
-        __invoke_r_2::<
-            *mut PickRelatedClosure<Mutator>,
-            *const Mutator,
-            bool,
-            PickRelatedClosure<Mutator>,
-            *const Mutator,
-            0,
-        >(func, __args)
+        __invoke_r_ref_2::<_, *const Mutator, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_pick_closure_mutator(__buf: *const __policy_storage, __args: *const Mutator) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut MutatorSetPickClosure;
-        __invoke_r_2::<*mut MutatorSetPickClosure, *const Mutator, bool, MutatorSetPickClosure, *const Mutator, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *const Mutator, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -856,7 +801,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Mutator) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_pick_related_closure_mutator);
         (*this).__policy = __policy::__create::<PickRelatedClosure<Mutator>>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut PickRelatedClosure<Mutator>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -874,7 +819,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Mutator) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_pick_closure_mutator);
         (*this).__policy = __policy::__create::<MutatorSetPickClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut MutatorSetPickClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -898,28 +843,19 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Program) -> bool> {
         __args: *const Program,
     ) -> bool {
         let func = *(*__buf).__large() as *mut PickRelatedClosure<Program, *const Program>;
-        __invoke_r_2::<
-            *mut PickRelatedClosure<Program, *const Program>,
-            *const Program,
-            bool,
-            PickRelatedClosure<Program, *const Program>,
-            *const Program,
-            0,
-        >(func, __args)
+        __invoke_r_ref_2::<_, *const Program, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_pick_closure_program(__buf: *const __policy_storage, __args: *const Program) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CorpusPickClosure;
-        __invoke_r_2::<*mut CorpusPickClosure, *const Program, bool, CorpusPickClosure, *const Program, 0>(func, __args)
+        __invoke_r_ref_2::<_, *const Program, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_pick_partner_closure(__buf: *const __policy_storage, __args: *const Program) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut PickPartnerClosure;
-        __invoke_r_2::<*mut PickPartnerClosure, *const Program, bool, PickPartnerClosure, *const Program, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *const Program, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -933,7 +869,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Program) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_pick_related_closure_program);
         (*this).__policy = __policy::__create::<PickRelatedClosure<Program, *const Program>>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut PickRelatedClosure<Program, *const Program>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -952,7 +888,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Program) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_pick_closure_program);
         (*this).__policy = __policy::__create::<CorpusPickClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut CorpusPickClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<CorpusPickClosure>());
@@ -967,7 +903,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Program) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_pick_partner_closure);
         (*this).__policy = __policy::__create::<PickPartnerClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut PickPartnerClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<PickPartnerClosure>());
@@ -986,59 +922,49 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
     #[inline]
     pub unsafe fn __call_func_find_probe_closure(__buf: *const __policy_storage, __args: *mut Node) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut FindProbeClosure;
-        __invoke_r_2::<*mut FindProbeClosure, *mut Node, bool, FindProbeClosure, *mut Node, 0>(func, __args)
+        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_mutate_accessor_closure(__buf: *const __policy_storage, __args: *mut Node) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut MutateAccessorClosure;
-        __invoke_r_2::<*mut MutateAccessorClosure, *mut Node, bool, MutateAccessorClosure, *mut Node, 0>(func, __args)
+        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_mutate_closure(__buf: *const __policy_storage, __args: *mut Node) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CallMutatorMutateClosure;
-        __invoke_r_2::<*mut CallMutatorMutateClosure, *mut Node, bool, CallMutatorMutateClosure, *mut Node, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_mutate_closure_2(__buf: *const __policy_storage, __args: *mut Node) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SpliceMutatorMutateClosure;
-        __invoke_r_2::<*mut SpliceMutatorMutateClosure, *mut Node, bool, SpliceMutatorMutateClosure, *mut Node, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_mutate_closure_3(__buf: *const __policy_storage, __args: *mut Node) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut OperationMutatorMutateClosure;
-        __invoke_r_2::<*mut OperationMutatorMutateClosure, *mut Node, bool, OperationMutatorMutateClosure, *mut Node, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_mutate_closure_4(__buf: *const __policy_storage, __args: *mut Node) -> bool {
         let func = *(*__buf).__large() as *mut InputMutatorMutateClosure;
-        __invoke_r_2::<*mut InputMutatorMutateClosure, *mut Node, bool, InputMutatorMutateClosure, *mut Node, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_remove_element_closure(__buf: *const __policy_storage, __args: *mut Node) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RemoveElementClosure;
-        __invoke_r_2::<*mut RemoveElementClosure, *mut Node, bool, RemoveElementClosure, *mut Node, 0>(func, __args)
+        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn __call_func_mutate_closure_5(__buf: *const __policy_storage, __args: *mut Node) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut ProbingMutatorMutateClosure;
-        __invoke_r_2::<*mut ProbingMutatorMutateClosure, *mut Node, bool, ProbingMutatorMutateClosure, *mut Node, 0>(
-            func, __args,
-        )
+        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -1049,7 +975,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_find_probe_closure);
         (*this).__policy = __policy::__create::<FindProbeClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut FindProbeClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1066,7 +992,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_mutate_accessor_closure);
         (*this).__policy = __policy::__create::<MutateAccessorClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut MutateAccessorClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1083,7 +1009,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_mutate_closure);
         (*this).__policy = __policy::__create::<CallMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut CallMutatorMutateClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<CallMutatorMutateClosure>());
@@ -1098,7 +1024,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_mutate_closure_2);
         (*this).__policy = __policy::__create::<SpliceMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SpliceMutatorMutateClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -1116,7 +1042,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_mutate_closure_3);
         (*this).__policy = __policy::__create::<OperationMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut OperationMutatorMutateClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -1134,7 +1060,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_mutate_closure_4);
         (*this).__policy = __policy::__create::<InputMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InputMutatorMutateClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -1152,7 +1078,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_remove_element_closure);
         (*this).__policy = __policy::__create::<RemoveElementClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut RemoveElementClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<RemoveElementClosure>());
@@ -1167,7 +1093,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
         }
         (*this).__func = Some(Self::__call_func_mutate_closure_5);
         (*this).__policy = __policy::__create::<ProbingMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ProbingMutatorMutateClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -1192,7 +1118,7 @@ impl __policy_func_16 {
         __buf: *const __policy_storage,
     ) {
         let func = *(*__buf).__large() as *mut GenJitOptimizeClosure;
-        __invoke_r_ref_vector::<*mut Expression, GenJitOptimizeClosure>(ret, func);
+        __invoke_r_vector(ret, func);
     }
 
     #[inline]
@@ -1201,7 +1127,7 @@ impl __policy_func_16 {
         __buf: *const __policy_storage,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenLazyDeoptClosure;
-        __invoke_r_ref_vector::<*mut Expression, GenLazyDeoptClosure>(ret, func);
+        __invoke_r_vector(ret, func);
     }
 
     #[inline]
@@ -1212,7 +1138,7 @@ impl __policy_func_16 {
         }
         (*this).__func = Some(Self::__call_func_gen_jit_optimize_closure);
         (*this).__policy = __policy::__create::<GenJitOptimizeClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenJitOptimizeClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1229,7 +1155,7 @@ impl __policy_func_16 {
         }
         (*this).__func = Some(Self::__call_func_gen_lazy_deopt_closure);
         (*this).__policy = __policy::__create::<GenLazyDeoptClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenLazyDeoptClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1263,7 +1189,7 @@ impl __policy_func_19 {
         __buf: *const __policy_storage,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunSelftestClosure;
-        __invoke_r_ref_vector::<string, RunSelftestClosure>(ret, func);
+        __invoke_r_vector(ret, func);
     }
 
     #[inline]
@@ -1272,7 +1198,7 @@ impl __policy_func_19 {
         __buf: *const __policy_storage,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut StartClosure;
-        __invoke_r_ref_vector::<string, StartClosure>(ret, func);
+        __invoke_r_vector(ret, func);
     }
 
     #[inline]
@@ -1283,7 +1209,7 @@ impl __policy_func_19 {
         }
         (*this).__func = Some(Self::__call_func_run_selftest_closure);
         (*this).__policy = __policy::__create::<RunSelftestClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RunSelftestClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1300,7 +1226,7 @@ impl __policy_func_19 {
         }
         (*this).__func = Some(Self::__call_func_start_closure);
         (*this).__policy = __policy::__create::<StartClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StartClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1313,7 +1239,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> usize> {
     #[inline]
     pub unsafe fn __call_func_check_adaptive_window_closure(__buf: *const __policy_storage) -> usize {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CheckAdaptiveWindowClosure;
-        __invoke_r::<*mut CheckAdaptiveWindowClosure, usize, CheckAdaptiveWindowClosure, (), ()>(func)
+        __invoke_r::<_, _, CheckAdaptiveWindowClosure>(func)
     }
 
     #[inline]
@@ -1327,7 +1253,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> usize> {
         }
         (*this).__func = Some(Self::__call_func_check_adaptive_window_closure);
         (*this).__policy = __policy::__create::<CheckAdaptiveWindowClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CheckAdaptiveWindowClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -1339,7 +1265,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> usize> {
 
     #[inline]
     pub unsafe fn assign_move_fn_2(this: *mut Self, __f: *mut Self) -> *mut Self {
-        Self::assign_89(this, std::ptr::null_mut::<rt::c_void>());
+        Self::assign_89(this, ptr::null_mut());
         (*this).__buf = (*__f).__buf;
         (*this).__func = (*__f).__func;
         (*this).__policy = (*__f).__policy;
@@ -1364,7 +1290,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_fuzz_one_closure(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut FuzzOneClosure;
-        __invoke_r_ref_void_2::<*mut FuzzOneClosure, FuzzOneClosure>(func);
+        __invoke_r_void(func);
     }
 
     #[inline]
@@ -1375,7 +1301,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_fuzz_one_closure);
         (*this).__policy = __policy::__create::<FuzzOneClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut FuzzOneClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1409,7 +1335,7 @@ impl __policy_func_99 {
         }
         (*this).__func = Some(Self::__call_func_create_default_closure);
         (*this).__policy = __policy::__create::<CreateDefaultClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CreateDefaultClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1444,7 +1370,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Scope, i32)> {
     #[inline]
     pub unsafe fn __call_func_dump_closure(__buf: *const __policy_storage, __args: *const Scope, __args_2: i32) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut DumpClosure;
-        __invoke_r_void_5::<DumpClosure, *const Scope, i32>(func, __args, __args_2);
+        __invoke_r_void_4(func, __args, __args_2);
     }
 
     #[inline]
@@ -1455,7 +1381,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *const Scope, i32)> {
         }
         (*this).__func = Some(Self::__call_func_dump_closure);
         (*this).__policy = __policy::__create::<DumpClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut DumpClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -1550,14 +1476,14 @@ impl function_2<usize> {
 impl rt::Destroy for functional::function<*mut vector<*mut Expression, allocator<*mut Expression>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut functional::function<*mut vector<*mut Expression, allocator<*mut Expression>>>) {
-        <functional::function<*mut vector<*mut Expression, allocator<*mut Expression>>>>::destroy(this)
+        functional::function::destroy(this)
     }
 }
 
 impl rt::Destroy for functional::function<*mut vector<string, allocator<string>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut functional::function<*mut vector<string, allocator<string>>>) {
-        <functional::function<*mut vector<string, allocator<string>>>>::destroy(this)
+        functional::function::destroy(this)
     }
 }
 
@@ -1568,10 +1494,5 @@ impl rt::Destroy for function {
 
 impl equal_to<string_view> {
     #[inline]
-    pub unsafe fn call(self, __x: string_view, __y: string_view) -> bool { eq(__x, __y) }
-}
-
-impl less<RarityStateEntry> {
-    #[inline]
-    pub unsafe fn call(self, __x: RarityStateEntry, __y: RarityStateEntry) -> bool { __x.lt(__y) }
+    pub unsafe fn call_string_view(self, __x: string_view, __y: string_view) -> bool { eq(__x, __y) }
 }

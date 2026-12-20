@@ -26,5 +26,5 @@ pub unsafe fn write_sandboxed_pointer_field(field_address: usize, cage_base: Ptr
     check!(Sandbox::contains(Sandbox::current(), pointer), c"Sandbox::current()->Contains(pointer)");
     let offset = pointer.wrapping_sub(cage_base.address());
     let sandboxed_pointer = offset << SANDBOXED_POINTER_SHIFT;
-    write_unaligned_value::<usize>(field_address, sandboxed_pointer);
+    write_unaligned_value(field_address, sandboxed_pointer);
 }

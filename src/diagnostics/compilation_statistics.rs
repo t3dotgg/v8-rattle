@@ -4,8 +4,7 @@
 //
 // From src/diagnostics/compilation-statistics.cc, src/diagnostics/compilation-statistics.h
 
-use crate::include::v8_maybe;
-use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::map::{
     MapConstIteratorOrderedStats, MapConstIteratorPhaseStats, MapIteratorOrderedStats, MapIteratorPhaseStats,
@@ -15,7 +14,6 @@ use crate::lib::memory::{Destroy, allocator};
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::lib::tree::{TreeNodeOrderedStats, TreeNodePhaseStats};
 use crate::lib::utility::{make_pair_string_ref_ref, pair};
 use crate::lib::vector::vector;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
@@ -111,7 +109,7 @@ impl PhaseStats {
     pub unsafe fn new(insert_order: usize, phase_kind_name: *const i8) -> Self {
         Self {
             base: OrderedStats::new(insert_order),
-            phase_kind_name: string::with_s(phase_kind_name, rt::zeroed!(allocator<i8>)),
+            phase_kind_name: string::with_value(phase_kind_name, rt::zeroed!(allocator<i8>)),
         }
     }
 }
@@ -221,10 +219,10 @@ impl PhaseStats {
 
 rt::forward!(OrderedStats as NewWithZone<*const OrderedStats, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(OrderedStats as NewWithZone<*mut OrderedStats, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(OrderedStats as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OrderedStats as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(PhaseStats as NewWithZone<*const PhaseStats, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(PhaseStats as NewWithZone<*mut PhaseStats, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(PhaseStats as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PhaseStats as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl CompilationStatistics {
     pub unsafe fn record_phase_stats(
@@ -234,17 +232,17 @@ impl CompilationStatistics {
         stats: *const BasicStats,
     ) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex));
-        rt::scoped!(string, phase_name_str = string::with_s(phase_name, rt::zeroed!(allocator<i8>)));
-        let mut it = MapPhaseStats::find_mut_string(&raw mut (*this).phase_map, &raw const phase_name_str);
-        if eq::<string, PhaseStats, TreeNodePhaseStats>(it, MapPhaseStats::end_mut(&raw mut (*this).phase_map)) {
+        rt::scoped!(string, phase_name_str = string::with_value(phase_name, rt::zeroed!(allocator<i8>)));
+        let mut it = MapPhaseStats::find_mut(&raw mut (*this).phase_map, &raw const phase_name_str);
+        if eq(it, MapPhaseStats::end_mut(&raw mut (*this).phase_map)) {
             rt::scoped!(
                 PhaseStats,
                 phase_stats = PhaseStats::new(MapPhaseStats::size(&raw const (*this).phase_map), phase_kind_name)
             );
             {
                 rt::temp!(t, pair<string, PhaseStats>);
-                make_pair_string_ref_ref::<PhaseStats>(t.p(), &raw mut phase_name_str, &raw mut phase_stats);
-                it = MapPhaseStats::insert_pair(&raw mut (*this).phase_map, t.live()).first;
+                make_pair_string_ref_ref(t.p(), &raw mut phase_name_str, &raw mut phase_stats);
+                it = MapPhaseStats::insert_pair_string_pair(&raw mut (*this).phase_map, t.live()).first;
             }
         }
         BasicStats::accumulate(
@@ -255,24 +253,17 @@ impl CompilationStatistics {
 
     pub unsafe fn record_phase_kind_stats(this: *mut Self, phase_kind_name: *const i8, stats: *const BasicStats) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex));
-        rt::scoped!(string, phase_kind_name_str = string::with_s(phase_kind_name, rt::zeroed!(allocator<i8>)));
-        let mut it = MapOrderedStats::find_mut_string(&raw mut (*this).phase_kind_map, &raw const phase_kind_name_str);
-        if eq::<string, OrderedStats, TreeNodeOrderedStats>(
-            it,
-            MapOrderedStats::end_mut(&raw mut (*this).phase_kind_map),
-        ) {
+        rt::scoped!(string, phase_kind_name_str = string::with_value(phase_kind_name, rt::zeroed!(allocator<i8>)));
+        let mut it = MapOrderedStats::find_mut(&raw mut (*this).phase_kind_map, &raw const phase_kind_name_str);
+        if eq(it, MapOrderedStats::end_mut(&raw mut (*this).phase_kind_map)) {
             rt::scoped!(
                 OrderedStats,
                 phase_kind_stats = OrderedStats::new(MapOrderedStats::size(&raw const (*this).phase_kind_map))
             );
             {
                 rt::temp!(t, pair<string, OrderedStats>);
-                make_pair_string_ref_ref::<OrderedStats>(
-                    t.p(),
-                    &raw mut phase_kind_name_str,
-                    &raw mut phase_kind_stats,
-                );
-                it = MapOrderedStats::insert_pair(&raw mut (*this).phase_kind_map, t.live()).first;
+                make_pair_string_ref_ref(t.p(), &raw mut phase_kind_name_str, &raw mut phase_kind_stats);
+                it = MapOrderedStats::insert_pair_string_pair(&raw mut (*this).phase_kind_map, t.live()).first;
             }
         }
         BasicStats::accumulate(
@@ -304,6 +295,7 @@ impl BasicStats {
     pub unsafe fn as_json(ret: *mut string, this: *mut Self) {
         // clang-format off
 
+        rt::dcheck!(string::find_str(&raw const (*this).function_name, c"\"".as_ptr(), 0) == usize::MAX);
         rt::object!(stream = stringstream::construct());
         print_str(ostream::shl_usize(print_str(print_str(print_str(print_str(ostream::shl_usize(print_str(print_str(print_str(print_str(ostream::shl_usize(print_str(print_str(print_str(print_str(print_str(print_string(print_str(print_str(print_str(print_str(print_str(print_str((stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"function_name".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), &raw const (*this).function_name), c"\"".as_ptr()), c",\"".as_ptr()), c"total_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).total_allocated_bytes), c",\"".as_ptr()), c"max_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).max_allocated_bytes), c",\"".as_ptr()), c"absolute_max_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).absolute_max_allocated_bytes), c"}".as_ptr());
         stringstream::str(ret, stream);
@@ -327,7 +319,7 @@ pub unsafe fn write_line(
     let growth = (*stats).output_graph_size as f64 / (*stats).input_graph_size as f64;
     let mops_per_s = (*stats).output_graph_size as f64 / 1000000.0 / (ms / 1000.0);
     if machine_format {
-        OS::sn_print_f(
+        OS::snprintf(
             buffer as *mut i8,
             buffer_size,
             c"\"%s_%s_time\"=%.3f\n\"%s_%s_space\"=%zu".as_ptr(),
@@ -336,7 +328,7 @@ pub unsafe fn write_line(
         print_str(os, buffer as *const i8);
     } else {
         if (*stats).output_graph_size != 0 {
-            OS::sn_print_f(
+            OS::snprintf(
                 buffer as *mut i8,
                 buffer_size,
                 c"%34s %10.3f (%4.1f%%)  %10zu (%4.1f%%) %10zu %10zu   %5.3f %6.2f".as_ptr(),
@@ -353,7 +345,7 @@ pub unsafe fn write_line(
                 ),
             );
         } else {
-            OS::sn_print_f(
+            OS::snprintf(
                 buffer as *mut i8,
                 buffer_size,
                 c"%34s %10.3f (%4.1f%%)  %10zu (%4.1f%%) %10zu %10zu               ".as_ptr(),
@@ -370,7 +362,7 @@ pub unsafe fn write_line(
         }
         print_str(os, buffer as *const i8);
         if !string::empty(&raw const (*stats).function_name) {
-            print_str(print_str(os, c"  ".as_ptr()), string::c_str(&raw const (*stats).function_name));
+            print_str(print_str(os, c"  ".as_ptr()), string::c_str_i8(&raw const (*stats).function_name));
         }
         print_i8(os, b'\n' as i8);
     }
@@ -409,8 +401,8 @@ pub unsafe fn print_as_printable_statistics(os: *mut ostream, ps: *const AsPrint
     let _guard = rt::scoped(MutexGuard::new(&raw mut (*s).access_mutex));
     rt::scoped!(vector<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>, sorted_phase_kinds = vector::<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>::with_n(MapOrderedStats::size(&raw const (*s).phase_kind_map)));
     let mut it = MapOrderedStats::begin_mut(&raw mut (*s).phase_kind_map);
-    while ne::<string, OrderedStats, TreeNodeOrderedStats>(it, MapOrderedStats::end_mut(&raw mut (*s).phase_kind_map)) {
-        *vector::<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>::index_mut(
+    while ne(it, MapOrderedStats::end_mut(&raw mut (*s).phase_kind_map)) {
+        *vector::index_mut(
             &raw mut sorted_phase_kinds,
             (*MapIteratorOrderedStats::arrow(&raw const it)).second.insert_order,
         ) = MapConstIteratorOrderedStats::from___value_type_tree_iterator(it);
@@ -418,8 +410,8 @@ pub unsafe fn print_as_printable_statistics(os: *mut ostream, ps: *const AsPrint
     }
     rt::scoped!(vector<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>, sorted_phases = vector::<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>::with_n(MapPhaseStats::size(&raw const (*s).phase_map)));
     let mut it = MapPhaseStats::begin_mut(&raw mut (*s).phase_map);
-    while ne::<string, PhaseStats, TreeNodePhaseStats>(it, MapPhaseStats::end_mut(&raw mut (*s).phase_map)) {
-        *vector::<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>::index_mut(
+    while ne(it, MapPhaseStats::end_mut(&raw mut (*s).phase_map)) {
+        *vector::index_mut(
             &raw mut sorted_phases,
             (*(&raw mut (*MapIteratorPhaseStats::arrow(&raw const it)).second as *mut OrderedStats)).insert_order,
         ) = MapConstIteratorPhaseStats::from___value_type_tree_iterator(it);
@@ -428,28 +420,14 @@ pub unsafe fn print_as_printable_statistics(os: *mut ostream, ps: *const AsPrint
     if !(*ps).machine_output {
         write_header(os, (*ps).compiler);
     }
-    for phase_kind_it in rt::each(
-        vector::<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>::begin_mut(
-            &raw mut sorted_phase_kinds,
-        )
-        .__i,
-        vector::<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>::end_mut(
-            &raw mut sorted_phase_kinds,
-        )
-        .__i,
-    ) {
+    for phase_kind_it in
+        rt::each(vector::begin_mut(&raw mut sorted_phase_kinds).__i, vector::end_mut(&raw mut sorted_phase_kinds).__i)
+    {
         let phase_kind_name = &raw const (*MapConstIteratorOrderedStats::arrow(phase_kind_it)).first;
         if !(*ps).machine_output {
-            for phase_it in rt::each(
-                vector::<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>::begin_mut(
-                    &raw mut sorted_phases,
-                )
-                .__i,
-                vector::<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>::end_mut(
-                    &raw mut sorted_phases,
-                )
-                .__i,
-            ) {
+            for phase_it in
+                rt::each(vector::begin_mut(&raw mut sorted_phases).__i, vector::end_mut(&raw mut sorted_phases).__i)
+            {
                 let phase_stats = &raw const (*MapConstIteratorPhaseStats::arrow(phase_it)).second;
                 if !crate::lib::string::eq(&raw const (*phase_stats).phase_kind_name, phase_kind_name) {
                     continue;
@@ -458,7 +436,7 @@ pub unsafe fn print_as_printable_statistics(os: *mut ostream, ps: *const AsPrint
                 write_line(
                     os,
                     (*ps).machine_output,
-                    string::c_str(phase_name),
+                    string::c_str_i8(phase_name),
                     (*ps).compiler,
                     phase_stats as *const BasicStats,
                     &raw const (*s).total_stats.base,
@@ -470,7 +448,7 @@ pub unsafe fn print_as_printable_statistics(os: *mut ostream, ps: *const AsPrint
         write_line(
             os,
             (*ps).machine_output,
-            string::c_str(phase_kind_name),
+            string::c_str_i8(phase_kind_name),
             (*ps).compiler,
             phase_kind_stats as *const BasicStats,
             &raw const (*s).total_stats.base,

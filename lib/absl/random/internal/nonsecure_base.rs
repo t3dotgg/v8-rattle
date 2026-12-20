@@ -36,7 +36,7 @@ impl RandenPoolSeedSeq {
     /// Generate random unsigned values directly into the buffer.
     #[inline]
     pub unsafe fn generate_impl(this: *mut Self, p1: ContiguousTag, begin: *mut u32, end: *mut u32) {
-        let n = distance::<*mut u32>(begin, end) as usize;
+        let n = distance(begin, end) as usize;
         let a = begin;
         get_entropy_from_randen_pool(a as *mut rt::c_void, size_of::<u32>().wrapping_mul(n));
     }

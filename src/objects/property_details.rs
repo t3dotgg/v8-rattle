@@ -10,6 +10,7 @@ use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_19, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_30, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_8, BIT_FIELD_SHIFT_9,
     BitField,
 };
+use crate::src::base::flags::Eq;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{BITS_PER_BYTE, TAGGED_SIZE};
 use crate::src::objects::smi::Smi;
@@ -28,6 +29,7 @@ pub const FROZEN: PropertyAttributes = SEALED | READ_ONLY;
 pub const ABSENT: PropertyAttributes = 64;
 
 #[inline(always)]
+// DCHECK_EQ(value & ~PropertyAttributes::ALL_ATTRIBUTES_MASK, 0);
 pub unsafe fn property_attributes_from_int(value: i32) -> PropertyAttributes { value as PropertyAttributes }
 
 pub type PropertyFilter = u32;
@@ -164,25 +166,25 @@ impl Representation {
     pub unsafe fn new() -> Self { Self { kind: RepresentationKind::None as i8 } }
 
     #[inline]
-    pub unsafe fn none() -> Self { Self::with_k(RepresentationKind::None) }
+    pub unsafe fn none() -> Self { Self::with_kind(RepresentationKind::None) }
 
     #[inline]
-    pub unsafe fn tagged() -> Self { Self::with_k(RepresentationKind::Tagged) }
+    pub unsafe fn tagged() -> Self { Self::with_kind(RepresentationKind::Tagged) }
 
     #[inline]
-    pub unsafe fn smi() -> Self { Self::with_k(RepresentationKind::Smi) }
+    pub unsafe fn smi() -> Self { Self::with_kind(RepresentationKind::Smi) }
 
     #[inline]
-    pub unsafe fn double() -> Self { Self::with_k(RepresentationKind::Double) }
+    pub unsafe fn double() -> Self { Self::with_kind(RepresentationKind::Double) }
 
     #[inline]
-    pub unsafe fn heap_object() -> Self { Self::with_k(RepresentationKind::HeapObject) }
+    pub unsafe fn heap_object() -> Self { Self::with_kind(RepresentationKind::HeapObject) }
 
     #[inline]
-    pub unsafe fn wasm_value() -> Self { Self::with_k(RepresentationKind::WasmValue) }
+    pub unsafe fn wasm_value() -> Self { Self::with_kind(RepresentationKind::WasmValue) }
 
     #[inline]
-    pub unsafe fn from_kind(kind: RepresentationKind) -> Self { Self::with_k(kind) }
+    pub unsafe fn from_kind(kind: RepresentationKind) -> Self { Self::with_kind(kind) }
 
     #[inline]
     pub unsafe fn equals(self, other: Self) -> bool { self.kind == other.kind }
@@ -202,6 +204,7 @@ impl Representation {
         // None to double and smi to double representation changes require
         // deprecation, because doubles might require box allocation, see
         // can_be_in_place_changed_to().
+        rt::dcheck!(self.is_none() || self.is_smi());
         true
     }
 
@@ -224,6 +227,7 @@ impl Representation {
         if !other.is_tagged() {
             return false;
         }
+        rt::dcheck!(self.is_smi() || self.is_double() || self.is_heap_object());
         true
     }
 
@@ -301,7 +305,7 @@ impl Representation {
     }
 
     #[inline]
-    pub unsafe fn with_k(k: RepresentationKind) -> Self { Self { kind: k as i8 } }
+    pub unsafe fn with_kind(k: RepresentationKind) -> Self { Self { kind: k as i8 } }
 }
 
 pub const DESCRIPTOR_INDEX_BIT_COUNT: i32 = 10;
@@ -455,6 +459,7 @@ impl PropertyDetails {
 
     /// Property details for fast mode properties.
     #[inline]
+    // DCHECK(is_aligned(field_offset, TAGGED_SIZE));
     pub unsafe fn with_kind_and_location_and_field_offset(
         kind: PropertyKind,
         attributes: PropertyAttributes,
@@ -669,10 +674,13 @@ impl PropertyDetails {
         // AttributesField. We've statically asserted earlier that these fields fit
         // into a byte together.
 
+        rt::dcheck!(matches!((*this).location(), PropertyLocation::Field));
         const { assert!(PropertyLocation::Field as i32 == 0) };
+        rt::dcheck!(matches!((*this).cell_type(), PropertyCellType::NO_CELL));
         const { assert!(PropertyCellType::NO_CELL as i32 == 0) };
         // Only to be used when the enum index isn't actually maintained
         // by the PropertyDetails:
+        rt::dcheck!(0 == (*this).dictionary_index());
         (*this).value as u8
     }
 
@@ -684,6 +692,9 @@ impl PropertyDetails {
         // PropertyCellType to NO_CELL, and enumeration index to 0, as intended.
         // Everything else is obtained from |encoded_details|.
         let details = Self::new(encoded_details as u32);
+        rt::dcheck!(matches!(details.location(), PropertyLocation::Field));
+        rt::dcheck!(matches!(details.cell_type(), PropertyCellType::NO_CELL));
+        rt::dcheck!(0 == details.dictionary_index());
         details
     }
 
@@ -729,6 +740,8 @@ impl PropertyDetails {
     pub unsafe fn new(value: u32) -> Self { Self { value } }
 }
 
+rt::forward!(PropertyDetails as Eq<PropertyDetails>: eq(this: Self, other: Self) -> bool = Self::eq);
+
 /// kField location is more general than Descriptor, Descriptor generalizes
 /// only to itself.
 #[inline]
@@ -764,5 +777,6 @@ impl PropertyDetails {
     }
 
     #[inline]
+    // DCHECK_EQ(location(), PropertyLocation::kField);
     pub unsafe fn field_width_in_words(self) -> i32 { 1 }
 }

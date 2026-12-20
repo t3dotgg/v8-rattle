@@ -13,7 +13,6 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_unwinder::StateTag;
-use crate::include::v8_value::Value;
 use crate::src::api::api::{Utils, to_c_data};
 use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::base::strong_alias::SafeHeapObjectSize;
@@ -50,26 +49,29 @@ use crate::src::objects::heap_object::{
     HeapObject, is_callback_task, is_js_function, is_js_global_object, is_native_context_heap_object,
 };
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSObject, JSReceiver};
+use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_constructor_heap_object};
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_exception_hole_object, is_undefined_object};
 use crate::src::objects::scope_info::{LocalNamesRange, LocalNamesRangeIterator, ScopeInfo, VariableLookupResult, ne};
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
-use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::utils::utils::get_current_stack_position;
 use crate::src::wasm::wasm_constants::CWasmEntryParameters;
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_internal::API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::Platform;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::objects::heap_object::is_js_global_proxy, src::wasm::wasm_code_manager::WasmCodeManager,
+    src::wasm::wasm_engine::get_wasm_code_manager,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -98,14 +100,11 @@ pub unsafe fn normalize_receiver(isolate: *mut Isolate, receiver: DirectHandle<O
     // directly to a global object.
     if is_js_global_object(receiver.deref_object()) {
         return DirectHandle::from_direct_handle_js_global_proxy(direct_handle_tagged::<
-            Tagged<JSGlobalProxy>,
             JSGlobalProxy,
+            Tagged<JSGlobalProxy>,
         >(
             JSGlobalObject::global_proxy(
-                cast::<DirectHandle<Object>, DirectHandle<JSGlobalObject>, JSGlobalObject, Object>(receiver)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                cast::<JSGlobalObject, Object, _, DirectHandle<JSGlobalObject>>(receiver).arrow().arrow().arrow(),
             ),
             isolate,
         ));
@@ -132,13 +131,13 @@ impl InvokeParams {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            target: DirectHandle::<Object>::new(),
-            receiver: DirectHandle::<Object>::new(),
-            args: ConstVector::<DirectHandle<Object>>::new(),
-            new_target: DirectHandle::<Object>::new(),
-            microtask_queue: std::ptr::null_mut::<MicrotaskQueue>(),
+            target: DirectHandle::new(),
+            receiver: DirectHandle::new(),
+            args: ConstVector::new(),
+            new_target: DirectHandle::new(),
+            microtask_queue: ptr::null_mut(),
             message_handling: MessageHandling::Report,
-            exception_out: std::ptr::null_mut::<MaybeDirectHandle<Object>>(),
+            exception_out: ptr::null_mut(),
             is_construct: false,
             execution_target: ExecutionTarget::Callable,
             overrider_side_effect_type: SideEffectType::HasSideEffect,
@@ -147,9 +146,10 @@ impl InvokeParams {
 
     #[inline]
     pub unsafe fn get_and_reset_host_defined_options(this: *mut Self) -> DirectHandle<FixedArray> {
-        let options =
-            cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(*(*this).args.index(0));
-        (*this).args = ConstVector::<DirectHandle<Object>>::new();
+        // DCHECK(is_script());
+        // DCHECK_EQ(args.size(), 1);
+        let options = cast::<FixedArray, Object, _, DirectHandle<FixedArray>>(*(*this).args.index(0));
+        (*this).args = ConstVector::new();
         options
     }
 
@@ -165,11 +165,12 @@ impl InvokeParams {
         params.receiver = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
+        // DCHECK(!params.is_script());
         params.args = args;
         params.new_target = new_target;
-        params.microtask_queue = std::ptr::null_mut::<MicrotaskQueue>();
+        params.microtask_queue = ptr::null_mut();
         params.message_handling = MessageHandling::Report;
-        params.exception_out = std::ptr::null_mut::<MaybeDirectHandle<Object>>();
+        params.exception_out = ptr::null_mut();
         params.is_construct = true;
         params.execution_target = ExecutionTarget::Callable;
         params.overrider_side_effect_type = overrider_side_effect_type;
@@ -186,13 +187,15 @@ impl InvokeParams {
         params.target = callable;
         params.receiver = normalize_receiver(isolate, receiver);
         // Check for host-defined options argument for scripts.
+        // DCHECK_IMPLIES(params.is_script(), args.size() == 1);
+        // DCHECK_IMPLIES(params.is_script(), is_fixed_array(*args[0]));
         params.args = args;
         params.new_target = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
-        params.microtask_queue = std::ptr::null_mut::<MicrotaskQueue>();
+        params.microtask_queue = ptr::null_mut();
         params.message_handling = MessageHandling::Report;
-        params.exception_out = std::ptr::null_mut::<MaybeDirectHandle<Object>>();
+        params.exception_out = ptr::null_mut();
         params.is_construct = false;
         params.execution_target = ExecutionTarget::Callable;
         params
@@ -210,11 +213,13 @@ impl InvokeParams {
         params.target = callable;
         params.receiver = normalize_receiver(isolate, receiver);
         // Check for host-defined options argument for scripts.
+        // DCHECK_IMPLIES(params.is_script(), args.size() == 1);
+        // DCHECK_IMPLIES(params.is_script(), is_fixed_array(*args[0]));
         params.args = args;
         params.new_target = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
-        params.microtask_queue = std::ptr::null_mut::<MicrotaskQueue>();
+        params.microtask_queue = ptr::null_mut();
         params.message_handling = message_handling;
         params.exception_out = exception_out;
         params.is_construct = false;
@@ -231,7 +236,7 @@ impl InvokeParams {
         params.new_target = DirectHandle::<Object>::from_handle_undefined(undefined);
         params.microtask_queue = microtask_queue;
         params.message_handling = MessageHandling::Report;
-        params.exception_out = std::ptr::null_mut::<MaybeDirectHandle<Object>>();
+        params.exception_out = ptr::null_mut();
         params.is_construct = false;
         params.execution_target = ExecutionTarget::RunMicrotasks;
         params
@@ -244,14 +249,14 @@ pub unsafe fn js_entry(
     is_construct: bool,
 ) -> DirectHandle<Code> {
     if is_construct {
-        return DirectHandle::<Code>::from_handle(Builtins::code_handle(
-            Isolate::builtins(isolate),
-            builtin::JSConstructEntry,
-        ));
+        rt::dcheck!(matches!(execution_target, ExecutionTarget::Callable));
+        return DirectHandle::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin::JSConstructEntry));
     } else if matches!(execution_target, ExecutionTarget::Callable) {
-        return DirectHandle::<Code>::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin::JSEntry));
+        rt::dcheck!(!is_construct);
+        return DirectHandle::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin::JSEntry));
     } else if matches!(execution_target, ExecutionTarget::RunMicrotasks) {
-        return DirectHandle::<Code>::from_handle(Builtins::code_handle(
+        rt::dcheck!(!is_construct);
+        return DirectHandle::from_handle(Builtins::code_handle(
             Isolate::builtins(isolate),
             builtin::JSRunMicrotasksEntry,
         ));
@@ -276,34 +281,30 @@ pub unsafe fn new_script_context(
                     .base
                     .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         return MaybeDirectHandle::new();
     }
     rt::object!(save = SaveAndSwitchContext::construct(isolate, JSFunction::context(function.arrow().arrow().arrow())));
     let sfi = JSFunction::shared(function.arrow().arrow().arrow());
-    let script = Handle::<Script>::with_object(
-        cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(sfi.arrow())),
+    let script = Handle::with_object(
+        cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(sfi.arrow())),
         isolate,
     );
-    let scope_info = DirectHandle::<ScopeInfo>::with_object(SharedFunctionInfo::scope_info(sfi.arrow()), isolate);
+    let scope_info = DirectHandle::with_object(SharedFunctionInfo::scope_info(sfi.arrow()), isolate);
     // Make sure this is the first time we're running this function.
     check!(
         is_native_context_heap_object(JSFunction::context(function.arrow().arrow().arrow()).base),
         c"IsNativeContext(function->context())"
     );
-    let native_context = DirectHandle::<NativeContext>::with_object(
-        cast::<Tagged<Context>, Tagged<NativeContext>, NativeContext, Context>(JSFunction::context(
-            function.arrow().arrow().arrow(),
-        )),
+    let native_context = DirectHandle::with_object(
+        cast::<NativeContext, Context, _, Tagged<NativeContext>>(JSFunction::context(function.arrow().arrow().arrow())),
         isolate,
     );
-    let global_object = DirectHandle::<JSGlobalObject>::with_object(
-        NativeContext::global_object(native_context.arrow().arrow().arrow()),
-        isolate,
-    );
-    let mut script_context = Handle::<ScriptContextTable>::with_object(
+    let global_object =
+        DirectHandle::with_object(NativeContext::global_object(native_context.arrow().arrow().arrow()), isolate);
+    let mut script_context = Handle::with_object(
         Context::script_context_table(native_context.arrow().arrow().arrow() as *const Context),
         isolate,
     );
@@ -321,7 +322,7 @@ pub unsafe fn new_script_context(
             if !is_lexical_variable_mode(mode) && !is_lexical_variable_mode(lookup.mode) {
                 return false;
             }
-            let context = DirectHandle::<Context>::with_object(
+            let context = DirectHandle::with_object(
                 ScriptContextTable::get((*script_context).arrow().arrow(), lookup.context_index),
                 isolate,
             );
@@ -341,7 +342,7 @@ pub unsafe fn new_script_context(
             rt::local!(location = MessageLocation::construct_with_script(script, 0, 1));
             Isolate::throw_at(
                 isolate,
-                DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_args_direct_handle(
+                DirectHandle::from_handle(Factory::new_syntax_error_with_args_direct_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::VarRedeclaration,
                     name,
@@ -355,29 +356,26 @@ pub unsafe fn new_script_context(
     let initial_length =
         *SafeHeapObjectSize::value_move(&mut ScriptContextTable::length(script_context.arrow().arrow(), ACQUIRE_LOAD));
     let range = ScopeInfo::iterate_local_names(scope_info);
-    let mut begin = LocalNamesRange::<DirectHandle<ScopeInfo>>::begin(&raw const range);
-    let end = LocalNamesRange::<DirectHandle<ScopeInfo>>::end(&raw const range);
-    while ne::<DirectHandle<ScopeInfo>>(begin, end) {
-        let name_it = LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::deref(&raw const begin);
-        let name =
-            Handle::<String>::with_object(LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(name_it), isolate);
-        let mode = ScopeInfo::context_local_mode(
-            scope_info.arrow().arrow().arrow(),
-            LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::index(name_it),
-        );
-        if has_lexical_clash(DirectHandle::<String>::from_handle(name), mode) {
+    let mut begin = LocalNamesRange::begin(&raw const range);
+    let end = LocalNamesRange::end(&raw const range);
+    while ne(begin, end) {
+        let name_it = LocalNamesRangeIterator::deref(&raw const begin);
+        let name = Handle::with_object(LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(name_it), isolate);
+        let mode =
+            ScopeInfo::context_local_mode(scope_info.arrow().arrow().arrow(), LocalNamesRangeIterator::index(name_it));
+        if has_lexical_clash(DirectHandle::from_handle(name), mode) {
             return MaybeDirectHandle::new();
         }
         if is_lexical_variable_mode(mode) {
             let has_restricted = JSGlobalObject::has_restricted_global_property(
                 isolate,
                 global_object,
-                DirectHandle::<Name>::from_handle_string(name),
+                DirectHandle::from_handle_string(name),
             );
             if has_restricted.is_nothing() {
                 return MaybeDirectHandle::new();
             }
-            if Maybe::<bool>::from_just(&raw const has_restricted) {
+            if Maybe::from_just(&raw const has_restricted) {
                 // https://tc39.es/ecma262/#sec-globaldeclarationinstantiation 3.a:
                 // If envRec.HasVarDeclaration(name) is true, throw a syntax_error
                 // exception.
@@ -386,7 +384,7 @@ pub unsafe fn new_script_context(
                 rt::local!(location = MessageLocation::construct_with_script(script, 0, 1));
                 Isolate::throw_at(
                     isolate,
-                    DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_args_handle(
+                    DirectHandle::from_handle(Factory::new_syntax_error_with_args_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::VarRedeclaration,
                         name,
@@ -395,19 +393,19 @@ pub unsafe fn new_script_context(
                 );
                 return MaybeDirectHandle::new();
             }
-            JSGlobalObject::invalidate_property_cell(global_object, DirectHandle::<Name>::from_handle_string(name));
+            JSGlobalObject::invalidate_property_cell(global_object, DirectHandle::from_handle_string(name));
             // has_restricted_global_property can run user code via a global-object
             // property interceptor, which may re-entrantly add script contexts and
             // replace the table. Reload it so the clash checks above on later
             // iterations (and the extension below) observe those additions instead
             // of clobbering them. PatchValue reuses the handle rather than allocating
             // one per iteration.
-            Handle::<ScriptContextTable>::patch_value(
+            Handle::patch_value(
                 &raw mut script_context,
                 Context::script_context_table(native_context.arrow().arrow().arrow() as *const Context),
             );
         }
-        LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::inc(&raw mut begin);
+        LocalNamesRangeIterator::inc(&raw mut begin);
     }
     // The per-name check above runs before that name's interceptor, so a
     // re-entrant declaration clashing with the current or an already-checked
@@ -418,22 +416,19 @@ pub unsafe fn new_script_context(
         != initial_length
     {
         let range_2 = ScopeInfo::iterate_local_names(scope_info);
-        let mut begin_2 = LocalNamesRange::<DirectHandle<ScopeInfo>>::begin(&raw const range_2);
-        let end_2 = LocalNamesRange::<DirectHandle<ScopeInfo>>::end(&raw const range_2);
-        while ne::<DirectHandle<ScopeInfo>>(begin_2, end_2) {
-            let name_it = LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::deref(&raw const begin_2);
-            let name = Handle::<String>::with_object(
-                LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(name_it),
-                isolate,
-            );
+        let mut begin_2 = LocalNamesRange::begin(&raw const range_2);
+        let end_2 = LocalNamesRange::end(&raw const range_2);
+        while ne(begin_2, end_2) {
+            let name_it = LocalNamesRangeIterator::deref(&raw const begin_2);
+            let name = Handle::with_object(LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(name_it), isolate);
             let mode = ScopeInfo::context_local_mode(
                 scope_info.arrow().arrow().arrow(),
-                LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::index(name_it),
+                LocalNamesRangeIterator::index(name_it),
             );
-            if has_lexical_clash(DirectHandle::<String>::from_handle(name), mode) {
+            if has_lexical_clash(DirectHandle::from_handle(name), mode) {
                 return MaybeDirectHandle::new();
             }
-            LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::inc(&raw mut begin_2);
+            LocalNamesRangeIterator::inc(&raw mut begin_2);
         }
     }
     let result = Factory::new_script_context(Isolate::factory(isolate), native_context, scope_info);
@@ -441,12 +436,8 @@ pub unsafe fn new_script_context(
     // In REPL mode, we are allowed to add/modify let/const/using/await using
     // variables. We use the previous defined script context for those.
     let ignore_duplicates = ScopeInfo::is_repl_mode_scope(scope_info.arrow().arrow().arrow());
-    let new_script_context_table = DirectHandle::<ScriptContextTable>::from_handle(ScriptContextTable::add(
-        isolate,
-        script_context,
-        result,
-        ignore_duplicates,
-    ));
+    let new_script_context_table =
+        DirectHandle::from_handle(ScriptContextTable::add(isolate, script_context, result, ignore_duplicates));
     NativeContext::synchronized_set_script_context_table(
         native_context.arrow().arrow().arrow(),
         new_script_context_table.deref(),
@@ -456,14 +447,27 @@ pub unsafe fn new_script_context(
 
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> MaybeHandle<Object> {
+    rt::dcheck!(!is_js_global_object((*params).receiver.deref_object()));
+    // DCHECK_LE(params.args.size(), FixedArray::MAX_LENGTH);
+    rt::dcheck!(!Isolate::has_exception(isolate));
     // Runtime code must be able to get the "current" isolate from TLS, and this
     // must equal the isolate we execute in.
+    rt::dcheck!(isolate == Isolate::try_get_current());
     // If we have PKU support for Wasm, ensure that code is currently write
     // protected for this thread.
+    rt::dcheck!(
+        !{
+            get_wasm_code_manager();
+            WasmCodeManager::has_memory_protection_key_support()
+        } || !{
+            get_wasm_code_manager();
+            WasmCodeManager::memory_protection_key_writable()
+        }
+    );
     // api callbacks can be called directly, unless we want to take the detour
     // through JS to set up a frame for break-at-entry.
     if is_js_function((*params).target.deref_object()) {
-        let function = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>((*params).target);
+        let function = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>((*params).target);
         if (!(*params).is_construct || is_constructor_heap_object(function.deref().base))
             && SharedFunctionInfo::is_api_function(JSFunction::shared(function.arrow().arrow().arrow()).arrow())
             && !SharedFunctionInfo::break_at_entry(
@@ -474,14 +478,16 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             rt::object!(
                 save = SaveAndSwitchContext::construct(isolate, JSFunction::context(function.arrow().arrow().arrow()))
             );
+            // DCHECK(is_js_global_object(function->context()->global_object()));
             let receiver: DirectHandle<Object> = if (*params).is_construct {
-                DirectHandle::<Object>::from_handle_tdz_hole(FactoryBase::<Factory>::tdz_hole_value::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ))
+                DirectHandle::<Object>::from_handle_tdz_hole(FactoryBase::tdz_hole_value::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>))
             } else {
                 (*params).receiver
             };
-            let fun_data = DirectHandle::<FunctionTemplateInfo>::with_object(
+            let fun_data = DirectHandle::with_object(
                 SharedFunctionInfo::api_func_data(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
                 isolate,
             );
@@ -491,10 +497,11 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                 fun_data,
                 receiver,
                 (*params).args,
-                cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>((*params).new_target),
+                cast::<HeapObject, Object, _, _>((*params).new_target),
                 (*params).overrider_side_effect_type,
             );
             let has_exception = value.base.is_null();
+            rt::dcheck!(has_exception == Isolate::has_exception(isolate));
             if has_exception {
                 Isolate::report_pending_messages(
                     isolate,
@@ -543,28 +550,29 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             // TODO(crbug.com/576333024): Fix callers to handle empty return values
             // without a pending exception when DumpOnJavascriptExecution disallows
             // execution.
-            return MaybeHandle::from_handle::<JSObject>(Factory::new_js_object(
+            return MaybeHandle::from_handle(Factory::new_js_object(
                 Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+                DirectHandle::from_handle(Isolate::object_function(isolate)),
                 AllocationType::Young,
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ));
         }
-        return MaybeHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        return MaybeHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
     }
     Isolate::increment_javascript_execution_counter(isolate);
     if matches!((*params).execution_target, ExecutionTarget::Callable) {
-        let mut context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
+        let mut context = DirectHandle::from_handle(Isolate::native_context(isolate));
         if !is_undefined_object(Context::script_execution_callback(context.arrow().arrow().arrow() as *const Context)) {
-            let callback = to_c_data::<*mut v8_isolate::Isolate, { API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG }>(
+            let callback = to_c_data::<{ API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG }, *mut v8_isolate::Isolate>(
                 isolate,
                 Context::script_execution_callback(context.arrow().arrow().arrow() as *const Context),
             );
             let api_isolate = isolate as *mut v8_isolate::Isolate;
             let api_context = Utils::to_local_native_context(context);
             rt::known(callback)(api_isolate, rt::same_bytes(api_context));
+            rt::dcheck!(!Isolate::has_exception(isolate));
             // TODO(http://crbug.com/486958027): temporary measure for figuring out
             // who tries to throw exceptions in C++ microtasks.
             let maybe_microtask = TaggedObject::from_tagged_impl(
@@ -573,9 +581,8 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             if is_callback_task(maybe_microtask) {
                 let mut maybe_microtask_map = <Tagged<Map>>::new();
                 if is_heap_object(maybe_microtask) {
-                    maybe_microtask_map = HeapObject::map(
-                        cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(maybe_microtask).arrow(),
-                    );
+                    maybe_microtask_map =
+                        HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(maybe_microtask).arrow());
                 }
                 Isolate::push_stack_trace_and_continue(
                     isolate,
@@ -583,8 +590,8 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                     maybe_microtask.base.ptr() as *mut rt::c_void,
                     maybe_microtask_map.base.base.ptr() as *mut rt::c_void,
                     rt::fn_address(callback) as *mut rt::c_void,
-                    std::ptr::null_mut::<rt::c_void>(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
             }
             // Always throw an exception to abort execution, if callback exists.
@@ -597,7 +604,7 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
     let value: TaggedObject = {
         // Save and restore context around invocation.
         rt::object!(save = SaveContext::construct(isolate));
-        if V8_FLAGS.clear_exceptions_on_js_entry.to_bool() {
+        if V8_FLAGS.clear_exceptions_on_js_entry.to_value() {
             Isolate::clear_exception(isolate);
         }
         if matches!((*params).execution_target, ExecutionTarget::Callable) {
@@ -615,7 +622,7 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             let argc = (*params).args.size() as i32;
             let argv = (*params).args.data() as *mut *mut usize;
             // Block the allocation of handles without explicit handle scopes.
-            TaggedObject::with_o(GeneratedCodeUsizeUsizeUsize::call_usize_usize_usize(
+            TaggedObject::with_usize(GeneratedCodeUsizeUsizeUsize::call_usize_usize_usize(
                 &raw mut stub_entry.base,
                 IsolateData::isolate_root(Isolate::isolate_data_mut(isolate)),
                 orig_func,
@@ -625,13 +632,14 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                 argv,
             ))
         } else {
+            rt::dcheck!(matches!((*params).execution_target, ExecutionTarget::RunMicrotasks));
             // clang-format off
             // return value: tagged pointers
             // {microtask_queue}: pointer to a C++ object
             // clang-format on
-            let mut stub_entry = GeneratedCodeFn::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::new(GeneratedCode::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::from_address_usize_usize_microtask_queue(isolate, Code::instruction_start(code.arrow().arrow().arrow())));
+            let mut stub_entry = GeneratedCodeFn::new(GeneratedCode::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::from_address_usize_usize_microtask_queue(isolate, Code::instruction_start(code.arrow().arrow().arrow())));
             // Block the allocation of handles without explicit handle scopes.
-            TaggedObject::with_o(
+            TaggedObject::with_usize(
                 GeneratedCode::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::call_usize_microtask_queue(
                     &raw mut stub_entry.base,
                     IsolateData::isolate_root(Isolate::isolate_data_mut(isolate)),
@@ -642,18 +650,20 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
     };
     // Update the pending exception flag and return the value.
     let has_exception = is_exception_hole_object(value);
+    rt::dcheck!(has_exception == Isolate::has_exception(isolate));
     if has_exception {
         Isolate::report_pending_messages(isolate, matches!((*params).message_handling, MessageHandling::Report));
         return MaybeHandle::new();
     } else {
         Isolate::clear_pending_message(isolate);
     }
-    MaybeHandle::from_handle::<Object>(Handle::<Object>::with_object_object(value, isolate))
+    MaybeHandle::from_handle(Handle::<Object>::with_object_object(value, isolate))
 }
 
 pub unsafe fn invoke_with_try_catch(isolate: *mut Isolate, params: *const InvokeParams) -> MaybeDirectHandle<Object> {
+    // DCHECK_IMPLIES(v8_flags.strict_termination_checks, !isolate->is_execution_terminating());
     if !(*params).exception_out.is_null() {
-        *(*params).exception_out = MaybeDirectHandle::<Object>::new();
+        *(*params).exception_out = MaybeDirectHandle::new();
     }
     // Enter a try-block while executing the JavaScript code. To avoid
     // duplicate error printing it must be non-verbose.  Also, to avoid
@@ -663,17 +673,21 @@ pub unsafe fn invoke_with_try_catch(isolate: *mut Isolate, params: *const Invoke
     TryCatch::set_verbose(catcher, false);
     TryCatch::set_capture_message(catcher, false);
     Isolate::mark_try_catch_internal(catcher);
-    let maybe_result = MaybeDirectHandle::<Object>::from_maybe_handle(invoke(isolate, params));
+    let maybe_result = MaybeDirectHandle::from_maybe_handle(invoke(isolate, params));
     if !maybe_result.is_null() {
+        rt::dcheck!(!Isolate::has_exception(isolate));
         return maybe_result;
     }
+    rt::dcheck!(Isolate::has_exception(isolate));
     if Isolate::is_execution_terminating(isolate) {
         return maybe_result;
     }
     if !(*params).exception_out.is_null() {
-        *(*params).exception_out = MaybeDirectHandle::<Object>::from_direct_handle(Utils::open_direct_handle_data(
-            Local::<Value>::deref(&TryCatch::exception(catcher)) as *const Data,
-        ));
+        rt::dcheck!(TryCatch::has_caught(catcher));
+        *(*params).exception_out = MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_data(Local::deref(
+            &TryCatch::exception(catcher),
+        )
+            as *const Data));
     }
     maybe_result
 }
@@ -686,9 +700,12 @@ impl Execution {
         args: ConstVector<DirectHandle<Object>>,
     ) -> MaybeHandle<Object> {
         // Use Execution::call_script instead for scripts:
+        // DCHECK_IMPLIES(is_js_function(*callable), !Cast<JSFunction>(*callable)->shared()->is_script());
         invoke(isolate, &InvokeParams::set_up_for_call(isolate, callable, receiver, args))
     }
 
+    // DCHECK(script_function->shared()->is_script());
+    // DCHECK(is_js_global_proxy(*receiver) || is_js_global_object(*receiver));
     pub unsafe fn call_script(
         isolate: *mut Isolate,
         script_function: DirectHandle<JSFunction>,
@@ -699,9 +716,9 @@ impl Execution {
             isolate,
             &InvokeParams::set_up_for_call(
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_function(script_function),
+                DirectHandle::from_direct_handle_js_function(script_function),
                 receiver,
-                ConstVector::<DirectHandle<Object>>::with_data(&raw const host_defined_options, 1),
+                ConstVector::with_data(&raw const host_defined_options, 1),
             ),
         )
     }
@@ -712,12 +729,13 @@ impl Execution {
         receiver: DirectHandle<Object>,
         args: ConstVector<DirectHandle<Object>>,
     ) -> MaybeHandle<Object> {
+        // DCHECK(builtin->code(isolate)->is_builtin());
         let _no_break = rt::scoped(DisableBreak::new(Isolate::debug(isolate), true));
         invoke(
             isolate,
             &InvokeParams::set_up_for_call(
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_function(builtin),
+                DirectHandle::from_direct_handle_js_function(builtin),
                 receiver,
                 args,
             ),
@@ -741,12 +759,10 @@ impl Execution {
         args: ConstVector<DirectHandle<Object>>,
         overrider_side_effect_type: SideEffectType,
     ) -> MaybeDirectHandle<JSReceiver> {
-        MaybeDirectHandle::from_maybe_handle(cast::<MaybeHandle<Object>, MaybeHandle<JSReceiver>, JSReceiver, Object>(
-            invoke(
-                isolate,
-                &InvokeParams::set_up_for_new(isolate, constructor, new_target, args, overrider_side_effect_type),
-            ),
-        ))
+        MaybeDirectHandle::from_maybe_handle(cast::<JSReceiver, Object, _, MaybeHandle<JSReceiver>>(invoke(
+            isolate,
+            &InvokeParams::set_up_for_new(isolate, constructor, new_target, args, overrider_side_effect_type),
+        )))
     }
 
     pub unsafe fn try_call_script(
@@ -755,16 +771,18 @@ impl Execution {
         receiver: DirectHandle<Object>,
         host_defined_options: DirectHandle<FixedArray>,
     ) -> MaybeDirectHandle<Object> {
+        // DCHECK(script_function->shared()->is_script());
+        rt::dcheck!(is_js_global_proxy(receiver.deref_object()) || is_js_global_object(receiver.deref_object()));
         let argument = DirectHandle::<Object>::from_direct_handle_fixed_array(host_defined_options);
         invoke_with_try_catch(
             isolate,
             &InvokeParams::set_up_for_try_call(
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_function(script_function),
+                DirectHandle::from_direct_handle_js_function(script_function),
                 receiver,
-                ConstVector::<DirectHandle<Object>>::with_data(&raw const argument, 1),
+                ConstVector::with_data(&raw const argument, 1),
                 MessageHandling::KeepPending,
-                std::ptr::null_mut::<MaybeDirectHandle<Object>>(),
+                ptr::null_mut(),
             ),
         )
     }
@@ -778,6 +796,7 @@ impl Execution {
         exception_out: *mut MaybeDirectHandle<Object>,
     ) -> MaybeDirectHandle<Object> {
         // Use Execution::try_call_script instead for scripts:
+        // DCHECK_IMPLIES(is_js_function(*callable), !Cast<JSFunction>(*callable)->shared()->is_script());
         invoke_with_try_catch(
             isolate,
             &InvokeParams::set_up_for_try_call(isolate, callable, receiver, args, message_handling, exception_out),
@@ -816,6 +835,7 @@ impl Execution {
     ) {
         // Runtime code must be able to get the "current" isolate from TLS, and this
         // must equal the isolate we execute in.
+        rt::dcheck!(isolate == Isolate::try_get_current());
         let mut stub_entry = GeneratedCodeFn_2::new(GeneratedCodeUsizeUsizeU32::from_address_usize_u32(
             isolate,
             Code::instruction_start(wrapper_code.arrow().arrow().arrow()),
@@ -836,7 +856,7 @@ impl Execution {
         const { assert!(CWasmEntryParameters::ObjectRef as i32 == 1) };
         const { assert!(CWasmEntryParameters::ArgumentsBuffer as i32 == 2) };
         const { assert!(CWasmEntryParameters::CEntryFp as i32 == 3) };
-        let result = GeneratedCodeUsizeUsizeU32::call_sandboxed_5(
+        let result = GeneratedCodeUsizeUsizeU32::call_sandboxed_with_4_args(
             &raw mut stub_entry.base,
             wasm_call_target.value(),
             object_ref.deref_object().base.ptr(),
@@ -844,7 +864,7 @@ impl Execution {
             saved_c_entry_fp,
         );
         if result != NULL_ADDRESS {
-            Isolate::set_exception(isolate, TaggedObject::with_o(result));
+            Isolate::set_exception(isolate, TaggedObject::with_usize(result));
         }
         (*Isolate::thread_local_top_mut(isolate)).handler = stack_handler.next;
         if saved_js_entry_sp == NULL_ADDRESS {
